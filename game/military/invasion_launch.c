@@ -1,5 +1,6 @@
 /* Invasion troop and boat spawning. */
 #include "pharaoh/military/invasion_launch.h"
+#include "pharaoh/map/terrain_flags.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -241,8 +242,8 @@ int32_t pharaoh_invasion_launch(const PharaohInvasionLaunchContext *c,
     if ((terrain & 0x203u) != 0) {
         return -1;
     }
-    if ((terrain & 4u) != 0) {
-        if ((terrain & 0x40u) == 0) {
+    if ((terrain & TerrainFlagWater) != 0) {
+        if ((terrain & TerrainFlagRoad) == 0) {
             return -1;
         }
     } else if ((terrain & 0xc108u) != 0) {

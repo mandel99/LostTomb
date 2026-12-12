@@ -1,5 +1,6 @@
 /* Walker actions of immigrants, emigrants and the homeless. */
 #include "pharaoh/walker/migrant_actions_live.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/map/surface_queries.h"
@@ -60,7 +61,7 @@ static int swept(const PharaohMigrantActionContext *c, const PharaohWalkerQueryR
 
 static int in_water(const PharaohMigrantActionContext *c, const PharaohWalkerQueryRecord *w)
 {
-    return (c->terrain[w->grid_offset] & 4u) != 0 && c->water_tile_byte[w->grid_offset] == 0;
+    return (c->terrain[w->grid_offset] & TerrainFlagWater) != 0 && c->water_tile_byte[w->grid_offset] == 0;
 }
 
 static void advance_frame(PharaohWalkerQueryRecord *w)

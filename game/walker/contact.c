@@ -1,4 +1,5 @@
 #include "pharaoh/walker/contact.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/map/terrain_queries.h"
 
@@ -79,7 +80,7 @@ void pharaoh_walker_contact_damage(const PharaohWalkerContactContext *c,int32_t 
         pharaoh_walker_combat_sound(c->sound,id);return;
     }
     if((uint8_t)WalkerTypeIsDangerousAnimal(kind)==0){
-        if((uint8_t)WalkerTypeIsHerdAnimal(t->type)==0&&t->type!=23){
+        if((uint8_t)WalkerTypeIsHerdAnimal(t->type)==0&&t->type!=WalkerTypeCriminal){
             if((uint32_t)a->owner==(uint32_t)*c->current_player){
                 int32_t value=(int32_t)c->formations[group].strength+1;
                 if(value>=100)value=100;
@@ -154,21 +155,21 @@ void pharaoh_walker_contact_chain(const PharaohWalkerContactContext *c,int32_t i
                 default:break;
                 }
                 const uint8_t own_kind=a->type;
-                if(own_kind==23&&t->type==4&&t->resource_id==21){
+                if(own_kind==WalkerTypeCriminal&&t->type==WalkerTypeDeliveryMan&&t->resource_id==21){
                     a->action_state=10;a->wait_ticks=0;t->state=2;
                     PharaohWalkerContactPlayerRecord *p=&c->players[*c->current_player];
                     p->counter_ea5c88+=1u;return;
                 }
-                if(own_kind==4&&a->resource_id==21&&t->type==23){t->action_state=10;t->wait_ticks=0;a->state=2;return;}
-                if(own_kind==33&&t->type==98){t->state=2;return;}
-                if(own_kind==98&&t->type==33){a->state=2;return;}
+                if(own_kind==WalkerTypeDeliveryMan&&a->resource_id==21&&t->type==WalkerTypeCriminal){t->action_state=10;t->wait_ticks=0;a->state=2;return;}
+                if(own_kind==WalkerTypeHerbalist&&t->type==WalkerTypePlaguedCitizen){t->state=2;return;}
+                if(own_kind==WalkerTypePlaguedCitizen&&t->type==WalkerTypeHerbalist){a->state=2;return;}
                 PharaohWalkerContactPlayerRecord *p=&c->players[*c->current_player];
                 if(p->native_ea5ce8!=0){
                     if(pharaoh_building_group_index(c->buildings,p->building_ea5f9c)==4){
                         p=&c->players[*c->current_player];
                         if(pharaoh_temple_upgrade_present(c->buildings,p->building_ea5f9c,1)){
-                            if(a->type==27&&pharaoh_building_group_index(c->buildings,a->building_id)==4){if(t->type==98){t->state=2;return;}}
-                            if(a->type==98&&t->type==27){if(pharaoh_building_group_index(c->buildings,t->building_id)==4){a->state=2;return;}}
+                            if(a->type==WalkerTypePriest&&pharaoh_building_group_index(c->buildings,a->building_id)==4){if(t->type==WalkerTypePlaguedCitizen){t->state=2;return;}}
+                            if(a->type==WalkerTypePlaguedCitizen&&t->type==WalkerTypePriest){if(pharaoh_building_group_index(c->buildings,t->building_id)==4){a->state=2;return;}}
                         }
                     }
                 }

@@ -1,4 +1,5 @@
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/commerce/storage_queries.h"
 
@@ -156,7 +157,7 @@ void pharaoh_walker_count_active_transport_types(
     *count = 0;
     for (id = 1; id < PHARAOH_WALKER_RECORD_COUNT; ++id)
         if (walkers[id].state != 0 &&
-            (walkers[id].type == 0x5d || walkers[id].type == 0x64)) ++*count;
+            (walkers[id].type == WalkerTypeEnemyWarship || walkers[id].type == WalkerTypeEgyptianWarship)) ++*count;
 }
 
 /* Native0x004B32C0; completed C owner reused with explicit state. */
@@ -198,7 +199,7 @@ void pharaoh_ferry_check_passengers(
             for (owner_id = 1; owner_id < PHARAOH_WALKER_RECORD_COUNT;
                  ++owner_id) {
                 const PharaohWalkerQueryRecord *owner = &walkers[owner_id];
-                if (owner->state != 0 && owner->type == 0x4c &&
+                if (owner->state != 0 && owner->type == WalkerTypeFerryBoat &&
                     owner->formation_id == path_id) {
                     break;
                 }

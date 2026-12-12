@@ -1,4 +1,5 @@
 #include "pharaoh/walker/entertainer_destination.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 
@@ -38,11 +39,11 @@ int32_t pharaoh_entertainer_determine_destination(const PharaohEntertainerDestin
     *c->small_list_count = 0;
     /* Dispatch mapping from Ghidra + legacy; the jump table bytes are not in the pack. */
     switch (w->type) {
-    case 0x0f: first = 0x1f; /* fall through */
-    case 0x10: second = 0x1e; /* fall through */
-    case 0x11: third = 0x21; break;
-    case 0x12: first = 0x20; break;
-    case 0x69: first = 0xe2; break;
+    case WalkerTypeJuggler: first = 0x1f; /* fall through */
+    case WalkerTypeMusician: second = 0x1e; /* fall through */
+    case WalkerTypeDancer: third = 0x21; break;
+    case WalkerTypeSenetPlayer: first = 0x20; break;
+    case WalkerTypeZookeeper: first = 0xe2; break;
     default: return 0;
     }
     *c->candidate_count = 0;

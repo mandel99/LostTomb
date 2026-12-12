@@ -1,4 +1,5 @@
 #include "pharaoh/walker/target_extensions.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 #include "pharaoh/scenario/player_record.h"
@@ -42,8 +43,8 @@ void pharaoh_city_health_sweep(const PharaohCityHealthSweepLive *c,int32_t rate)
     for(int32_t id=1;id<2000;++id) {
         PharaohWalkerQueryRecord *w=&c->walkers[id];
         if(!w->state) continue;
-        if(w->type==0x5f) pharaoh_walker_detach_from_tile(c->tile_chain,id);
-        else if(w->type==0x19&&(w->action_state==9||w->action_state==10)) {
+        if(w->type==WalkerTypeFish) pharaoh_walker_detach_from_tile(c->tile_chain,id);
+        else if(w->type==WalkerTypeFishingBoat&&(w->action_state==9||w->action_state==10)) {
             w->wait_ticks=0; w->action_state=13; w->destination_x=w->source_x; w->destination_y=w->source_y;
             pharaoh_walker_detach_slot_link(c->walkers,c->slot_walkers,id);
         }

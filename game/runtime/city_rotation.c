@@ -1,4 +1,5 @@
 #include "pharaoh/runtime/city_rotation.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/map/terrain_queries.h"
 
 #include <stddef.h>
@@ -77,7 +78,7 @@ void pharaoh_city_rotation_repair_sentries(PharaohCityRotationWalkerContext *c)
     PharaohWalkerQueryRecord *const walkers=c->tile_chain->walkers;
     for(int32_t id=1;id<PHARAOH_WALKER_RECORD_COUNT;++id) {
         PharaohWalkerQueryRecord *const w=&walkers[id];
-        if(w->type!=42 || c->marked_tiles[w->grid_offset]==0)continue;
+        if(w->type!=WalkerTypeSentry || c->marked_tiles[w->grid_offset]==0)continue;
         const int32_t found=pharaoh_map_find_unmarked_tile_within_radius(
             c->marked_tiles,*c->origin,*c->width,*c->height,
             w->x,w->y,1,2,c->search_tile,c->result_x,c->result_y);

@@ -1,5 +1,6 @@
 /* City simulation tick phase dispatcher. */
 #include "pharaoh/simulation/tick_phases.h"
+#include "pharaoh/walker/walker_type_ids.h"
 
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/walker/record_queries.h"
@@ -118,7 +119,7 @@ void pharaoh_city_tick_phase(const PharaohTickPhaseContext *c, const PharaohTick
             for (int32_t w = 1; w < 2000; ++w) {
                 const PharaohWalkerQueryRecord *r =
                     (const PharaohWalkerQueryRecord *)(const void *)c->walkers + w;
-                if (r->state != 0 && r->type == 0x5f) {
+                if (r->state != 0 && r->type == WalkerTypeFish) {
                     o->attach_walker(o->user_data, w);
                 }
             }

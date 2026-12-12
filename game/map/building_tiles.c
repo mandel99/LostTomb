@@ -1,4 +1,5 @@
 #include "pharaoh/map/building_tiles.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 
@@ -60,8 +61,8 @@ void pharaoh_map_clear_building_tiles(PharaohMapBuildingTilesContext *c,
                         s->edge_flags[tile]=(edge&0xc0u)|64u;
                         const uint32_t terrain=s->map->terrain[tile];
                         c->native_adc36c[tile]=0;
-                        if ((terrain&4u) && !(terrain&0x10000u)) {
-                            s->map->terrain[tile]=terrain&4u;
+                        if ((terrain&TerrainFlagWater) && !(terrain&TerrainFlagFloodplain)) {
+                            s->map->terrain[tile]=terrain&TerrainFlagWater;
                             pharaoh_map_set_water_image(s,(int32_t)((uint32_t)x+column),
                                 (int32_t)((uint32_t)y+row),1);
                         } else {

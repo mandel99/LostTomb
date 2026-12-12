@@ -1,4 +1,5 @@
 #include "pharaoh/building/entertainment_construction.h"
+#include "pharaoh/map/terrain_flags.h"
 
 #include "pharaoh/building/construction_commit_support.h"
 #include "pharaoh/core/memory_strings.h"
@@ -72,7 +73,7 @@ uint32_t pharaoh_entertainment_site_valid(
             terrain = s->map->terrain[tile];
             if (object != NULL && object->is_floodplain == 0)
                 terrain_clear = 0;
-            if ((terrain & 0xeeffd77fu) != 0 && (terrain & 0x40u) == 0)
+            if ((terrain & 0xeeffd77fu) != 0 && (terrain & TerrainFlagRoad) == 0)
                 terrain_clear = 0;
             if (s->building_ids[tile] > 0) unoccupied = 0;
         }

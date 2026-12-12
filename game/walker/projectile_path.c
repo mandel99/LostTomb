@@ -1,4 +1,5 @@
 #include "pharaoh/walker/projectile_path.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/walker/cross_country_setup.h"
 
 _Static_assert(offsetof(PharaohWalkerQueryRecord,target_walker_id)==0x82,"linked target id");
@@ -95,7 +96,7 @@ uint32_t pharaoh_walker_projectile_path_clear(const PharaohProjectilePathContext
             (uint32_t)(int32_t)scratch->x;
         const uint32_t terrain=c->terrain[grid];
         if((terrain&0xc001u)!=0)return 0;
-        if((terrain&8u)!=0&&(c->bitfields[grid]&0x0fu)!=0)return 0;
+        if((terrain&TerrainFlagBuilding)!=0&&(c->bitfields[grid]&0x0fu)!=0)return 0;
     }
     return 0;
 }

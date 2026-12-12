@@ -1,4 +1,5 @@
 #include "pharaoh/walker/record_queries.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/building/model_types.h"
@@ -144,15 +145,15 @@ int32_t pharaoh_constable_find_closest_enemy(
             continue;
         if (count >= 100)
             break;
-        if (walker->type == 0x29 && walker->action_state == 0x0b) {
+        if (walker->type == WalkerTypeIndigenousNative && walker->action_state == 0x0b) {
             multiplier = 1;
         } else if ((walker->type >= 0x2b && walker->type <= 0x39) ||
-                   walker->type == 99) {
+                   walker->type == WalkerTypeBedouinInfantry) {
             multiplier = 2;
-        } else if (walker->type == 0x52 || walker->type == 0x53 ||
-                   walker->type == 0x54 || walker->type == 0x67 ||
-                   walker->type == 0x68 || walker->type == 0x66 ||
-                   walker->type == 0x6d) {
+        } else if (walker->type == WalkerTypeCrocodile || walker->type == WalkerTypeHyena ||
+                   walker->type == WalkerTypeHippo || walker->type == WalkerTypeLion ||
+                   walker->type == WalkerTypeScorpion || walker->type == WalkerTypeAsp ||
+                   walker->type == WalkerTypeMummy) {
             multiplier = 3;
         } else {
             continue;
@@ -627,13 +628,13 @@ uint8_t pharaoh_monument_worker_route_has_gap(
         const PharaohWalkerQueryRecord *other = &walkers[owner];
         int32_t linked_id;
         int32_t delta;
-        if (!((other->type == 81u && other->action_state == 10u) ||
-              (other->type == 80u && other->action_state == 11u)))
+        if (!((other->type == WalkerTypeStoneMason && other->action_state == 10u) ||
+              (other->type == WalkerTypeBricklayer && other->action_state == 11u)))
             continue;
         linked_id = other->leading_walker_id;
         if (linked_id == 0) continue;
         other = &walkers[linked_id];
-        if (other->type != 85u || other->action_state != 17u ||
+        if (other->type != WalkerTypeLaborer || other->action_state != 17u ||
             other->slot_link_id <= 0) continue;
         delta = (other->route_length - other->route_progress) - remaining;
         if (delta < 0) delta = -delta;
@@ -855,8 +856,8 @@ int32_t pharaoh_warship_find_target_at(
     while (walker_id != 0) {
         if (walker_id != excluded_walker_id) {
             uint8_t type = walkers[walker_id].type;
-            if (type == 0x5cu || type == 0x5du ||
-                type == 0x64u || type == 0x65u) {
+            if (type == WalkerTypeEnemyTransport || type == WalkerTypeEnemyWarship ||
+                type == WalkerTypeEgyptianWarship || type == WalkerTypeEgyptianTransport) {
                 return walker_id;
             }
         }
@@ -1055,7 +1056,7 @@ int32_t pharaoh_walker_enemy_near_building_site(
         int32_t dx, dy;
         if (walker->state != 1 ||
             !((walker->type >= 0x2b && walker->type <= 0x39) ||
-              walker->type == 99)) continue;
+              walker->type == WalkerTypeBedouinInfantry)) continue;
         dx = walker->x < first_x ? first_x - walker->x : walker->x - first_x;
         dy = walker->y < first_y ? first_y - walker->y : walker->y - first_y;
         if (dx <= 12 && dy <= 12) return 1;
@@ -1077,7 +1078,7 @@ void pharaoh_walker_kill_tower_sentries_at(
         PharaohWalkerQueryRecord *walker = &walkers[walker_id];
         uint32_t distance;
         int32_t walker_x, walker_y;
-        if (walker->state != 1 || walker->type != 42 ||
+        if (walker->state != 1 || walker->type != WalkerTypeSentry ||
             walker->action_state == 4) continue;
         walker_x = walker->x;
         walker_y = walker->y;
@@ -1161,7 +1162,7 @@ int32_t pharaoh_walker_find_linked_type_77(
 {
     int32_t walker_id = heads[head_index];
     while (walker_id != 0) {
-        if (walkers[walker_id].type == 77) return walker_id;
+        if (walkers[walker_id].type == WalkerTypeTransport) return walker_id;
         walker_id = walkers[walker_id].next_walker_id_on_same_tile;
     }
     return 0;
@@ -1173,7 +1174,7 @@ int32_t pharaoh_walker_find_linked_type_78(
 {
     int32_t walker_id = heads[head_index];
     while (walker_id != 0) {
-        if (walkers[walker_id].type == 78) return walker_id;
+        if (walkers[walker_id].type == WalkerTypeWarship) return walker_id;
         walker_id = walkers[walker_id].next_walker_id_on_same_tile;
     }
     return 0;
@@ -1345,7 +1346,7 @@ int32_t pharaoh_walker_find_chain_type_55(
     int32_t linked_id = walkers[walker_id].leading_walker_id;
     *depth = 1;
     do {
-        if (walkers[linked_id].type == 0x55) return linked_id;
+        if (walkers[linked_id].type == WalkerTypeLaborer) return linked_id;
         ++links;
         ++*depth;
         linked_id = walkers[linked_id].leading_walker_id;
@@ -1374,7 +1375,7 @@ int32_t pharaoh_walker_nth_active_player_type_78(
 {
     int32_t id, found = 1;
     for (id = 1; id < PHARAOH_WALKER_RECORD_COUNT; ++id) {
-        if (walkers[id].state != 0 && walkers[id].type == 78 &&
+        if (walkers[id].state != 0 && walkers[id].type == WalkerTypeWarship &&
             walkers[id].owner == current_player) {
             if (found == ordinal) return id;
             ++found;
@@ -1400,10 +1401,10 @@ void pharaoh_walker_recount_player_naval_types(
          ++walker_id) {
         const PharaohWalkerQueryRecord *walker = &walkers[walker_id];
         if (walker->state == 0 || walker->owner != current_player) continue;
-        if (walker->type == 78) {
+        if (walker->type == WalkerTypeWarship) {
             ++*type_78_count;
             if (((const uint8_t *)walker)[2] != 0) ++*flagged_type_78_count;
-        } else if (walker->type == 77) {
+        } else if (walker->type == WalkerTypeTransport) {
             ++*type_77_count;
         }
     }
@@ -1415,7 +1416,7 @@ void pharaoh_walker_save_type_78_sources(PharaohWalkerQueryRecord *walkers)
     int32_t id;
     for (id = 1; id < PHARAOH_WALKER_RECORD_COUNT; ++id) {
         PharaohWalkerQueryRecord *w = &walkers[id];
-        if (w->type == 78 && w->state == 1 && w->action_state != 4) {
+        if (w->type == WalkerTypeWarship && w->state == 1 && w->action_state != 4) {
             w->saved_source_x = w->x;
             w->saved_source_y = w->y;
         }
@@ -1438,9 +1439,9 @@ int32_t pharaoh_minimap_walker_ship_kind(
 {
     while (walker_id != 0) {
         const uint8_t type = walkers[walker_id].type;
-        if (type == 78 || type == 77 || type == 25 ||
-            type == 76 || type == 20) return 1;
-        if (type == 93 || type == 92 || type == 100 || type == 101) return 2;
+        if (type == WalkerTypeWarship || type == WalkerTypeTransport || type == WalkerTypeFishingBoat ||
+            type == WalkerTypeFerryBoat || type == WalkerTypeTradeShip) return 1;
+        if (type == WalkerTypeEnemyWarship || type == WalkerTypeEnemyTransport || type == WalkerTypeEgyptianWarship || type == WalkerTypeEgyptianTransport) return 2;
         walker_id = walkers[walker_id].next_walker_id_on_same_tile;
     }
     return 0;
@@ -1453,7 +1454,7 @@ void pharaoh_walker_sink_all_ships(
     for (walker_id = 1; walker_id < PHARAOH_WALKER_RECORD_COUNT; ++walker_id) {
         PharaohWalkerQueryRecord *ship = &walkers[walker_id];
         if (ship->state == 1 &&
-            (ship->type == 25 || ship->type == 77 || ship->type == 78)) {
+            (ship->type == WalkerTypeFishingBoat || ship->type == WalkerTypeTransport || ship->type == WalkerTypeWarship)) {
             const int32_t building_id = ship->building_id;
             ship->building_id = 0;
             ship->type = 67;
@@ -1469,7 +1470,7 @@ int32_t pharaoh_delivery_boy_find_buyer(
     int32_t depth;
     int32_t current = walkers[walker_id].leading_walker_id;
     for (depth = 0; depth < 8; ++depth) {
-        if (walkers[current].type == 39) return current;
+        if (walkers[current].type == WalkerTypeBazaarBuyer) return current;
         current = walkers[current].leading_walker_id;
     }
     return 0;
@@ -1504,19 +1505,19 @@ int32_t pharaoh_warship_find_enemy_at(
         int32_t score;
         if (candidate->state != 1 || candidate->action_state == 4) continue;
         switch (candidate->type) {
-            case 43: case 44: case 45: case 54: case 55: case 56: case 99:
+            case 43: case 44: case 45: case WalkerTypeEgyptianInfantry: case WalkerTypeEgyptianArcher: case WalkerTypeEgyptianChariot: case WalkerTypeBedouinInfantry:
                 distance = walker_chebyshev_distance(x, y, candidate->x, candidate->y,
                     distance_dx, distance_dy);
                 if (distance > properties[walkers[current_walker_id].type].missile_range)
                     continue;
                 score = 17;
                 break;
-            case 92: case 101:
+            case WalkerTypeEnemyTransport: case WalkerTypeEgyptianTransport:
                 score = candidate->transport_state_130 != 0 ? 25 : 10;
                 distance = walker_chebyshev_distance(x, y, candidate->x, candidate->y,
                     distance_dx, distance_dy);
                 break;
-            case 93: case 100:
+            case WalkerTypeEnemyWarship: case WalkerTypeEgyptianWarship:
                 distance = walker_chebyshev_distance(x, y, candidate->x, candidate->y,
                     distance_dx, distance_dy);
                 score = 15;
@@ -1628,60 +1629,60 @@ void pharaoh_walker_name_set(
 {
     PharaohWalkerQueryRecord *walker = &walkers[walker_id];
     switch (walker->type) {
-        case 6: case 14: case 63: case 65: case 72: case 95: case 97:
+        case WalkerTypeExplosion: case WalkerTypeStandardBearer: case WalkerTypeCreature: case WalkerTypeSeagulls: case WalkerTypeChariotRacer: case WalkerTypeFish: case WalkerTypeShowman:
             return;
 
-        case 1: case 2: case 4: case 5: case 9: case 35: case 38:
-        case 54: case 55: case 56: case 75: case 79: case 80: case 81:
-        case 85: case 87: case 90: case 96: case 98: case 108:
+        case WalkerTypeImmigrant: case WalkerTypeEmigrant: case WalkerTypeDeliveryMan: case WalkerTypeCitizen: case WalkerTypeWarehouseman: case WalkerTypeWorker: case WalkerTypeDocker:
+        case WalkerTypeEgyptianInfantry: case WalkerTypeEgyptianArcher: case WalkerTypeEgyptianChariot: case WalkerTypeLumberjack: case WalkerTypeCarpenter: case WalkerTypeBricklayer: case WalkerTypeStoneMason:
+        case WalkerTypeLaborer: case WalkerTypeWaterCarrier: case WalkerTypeReedGatherer: case WalkerTypeSledPuller: case WalkerTypePlaguedCitizen: case WalkerTypeTombArtisan:
             walker_assign_name(walker, counters, PHARAOH_NAME_CITIZEN, 128);
             return;
-        case 3:
+        case WalkerTypeHomeless:
             walker_assign_name(walker, counters, PHARAOH_NAME_HOMELESS, 32);
             return;
-        case 7:
+        case WalkerTypeTaxCollector:
             walker_assign_name(walker, counters, PHARAOH_NAME_TAX_COLLECTOR, 16);
             return;
-        case 8:
+        case WalkerTypeArchitect:
             walker_assign_name(walker, counters, PHARAOH_NAME_ARCHITECT, 16);
             return;
-        case 10:
+        case WalkerTypeFireMarshal:
             walker_assign_name(walker, counters, PHARAOH_NAME_FIREMAN, 16);
             return;
-        case 15: case 18: case 105:
+        case WalkerTypeJuggler: case WalkerTypeSenetPlayer: case WalkerTypeZookeeper:
             walker_assign_name(walker, counters, PHARAOH_NAME_ENTERTAINER, 32);
             return;
-        case 16:
+        case WalkerTypeMusician:
             walker_assign_name(walker, counters, PHARAOH_NAME_MUSICIAN, 32);
             return;
-        case 17:
+        case WalkerTypeDancer:
             walker_assign_name(walker, counters, PHARAOH_NAME_DANCER, 16);
             return;
         case 19: case 21:
             walker_assign_name(walker, counters, PHARAOH_NAME_TRADE_CARAVAN, 16);
             return;
-        case 20:
+        case WalkerTypeTradeShip:
             walker_assign_name(walker, counters, PHARAOH_NAME_TRADE_SHIP, 16);
             return;
-        case 22: case 23:
+        case WalkerTypeProtester: case WalkerTypeCriminal:
             walker_assign_name(walker, counters, PHARAOH_NAME_LABORER, 16);
             return;
-        case 26: case 39:
+        case WalkerTypeBazaarTrader: case WalkerTypeBazaarBuyer:
             walker_assign_name(walker, counters, PHARAOH_NAME_MARKET, 32);
             return;
-        case 29: case 30:
+        case WalkerTypeTeacher: case WalkerTypeLibrarian:
             walker_assign_name(walker, counters, PHARAOH_NAME_TEACHER, 32);
             return;
-        case 31: case 32: case 33:
+        case WalkerTypeDentist: case WalkerTypePhysician: case WalkerTypeHerbalist:
             walker_assign_name(walker, counters, PHARAOH_NAME_HEALTH_WORKER, 32);
             return;
-        case 34:
+        case WalkerTypeEmbalmer:
             walker_assign_name(walker, counters, PHARAOH_NAME_EMBALMER, 16);
             return;
-        case 40:
+        case WalkerTypeScribe:
             walker_assign_name(walker, counters, PHARAOH_NAME_PATRICIAN, 32);
             return;
-        case 42:
+        case WalkerTypeSentry:
             walker_assign_name(walker, counters, PHARAOH_NAME_TOWER_SENTRY, 32);
             return;
         case 43: case 44: case 45: {
@@ -1703,25 +1704,25 @@ void pharaoh_walker_name_set(
             }
             return;
         }
-        case 66:
+        case WalkerTypeDeliveryBoy:
             walker_assign_name(walker, counters, PHARAOH_NAME_DELIVERY_BOY, 16);
             return;
-        case 73:
+        case WalkerTypeHunter:
             walker_assign_name(walker, counters, PHARAOH_NAME_HUNTER, 16);
             return;
-        case 76:
+        case WalkerTypeFerryBoat:
             walker_assign_name(walker, counters, PHARAOH_NAME_FERRY_BOAT, 16);
             return;
-        case 88:
+        case WalkerTypeConstable:
             walker_assign_name(walker, counters, PHARAOH_NAME_CONSTABLE, 16);
             return;
-        case 89:
+        case WalkerTypeMagistrate:
             walker_assign_name(walker, counters, PHARAOH_NAME_MAGISTRATE, 16);
             return;
-        case 92: case 93: case 100: case 101:
+        case WalkerTypeEnemyTransport: case WalkerTypeEnemyWarship: case WalkerTypeEgyptianWarship: case WalkerTypeEgyptianTransport:
             walker_assign_name(walker, counters, PHARAOH_NAME_ENEMY_SHIP, 16);
             return;
-        case 99:
+        case WalkerTypeBedouinInfantry:
             walker_assign_name(walker, counters, PHARAOH_NAME_BEDOUIN, 16);
             return;
         default:

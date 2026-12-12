@@ -1,4 +1,5 @@
 #include "pharaoh/ui/unit_command_ui.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/core/static_objects.h"
 
 _Static_assert(sizeof(PharaohWalkerQueryRecord)==388 &&
@@ -339,7 +340,7 @@ PharaohPercentageScaleStatus pharaoh_unit_transport_target_input(const PharaohUn
     }
     case 13:
         if(w->transport_state_130==0)return PHARAOH_PERCENTAGE_SCALE_VALUE;
-        if((c->orders->line.terrain[cursor_tile(c)]&4u)==0){
+        if((c->orders->line.terrain[cursor_tile(c)]&TerrainFlagWater)==0){
             (void)pharaoh_legion_water_farthest_on_line(&c->orders->line,w->x,w->y,*c->cursor_x,*c->cursor_y,&x,&y);
             w->destination_x=(int16_t)x;w->destination_y=(int16_t)y;
             w->ship_landing_x=(int16_t)*c->cursor_x;w->ship_landing_y=(int16_t)*c->cursor_y;

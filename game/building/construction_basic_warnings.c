@@ -1,4 +1,5 @@
 #include "pharaoh/building/construction_basic_warnings.h"
+#include "pharaoh/map/terrain_flags.h"
 #include <string.h>
 #include "pharaoh/ui/warning_ids.h"
 #include "pharaoh/ui/message_tokens.h"
@@ -84,4 +85,4 @@ uint8_t pharaoh_construction_terrain_rule_00405b40(uint32_t terrain)
 uint8_t pharaoh_construction_terrain_rule_00405b60(uint32_t terrain)
 {return (terrain&UINT32_C(0x20300002))==2;}
 uint8_t pharaoh_construction_terrain_rule_00405b80(uint32_t terrain)
-{return (terrain&2)==2;}
+{return (terrain&TerrainFlagRock)==TerrainFlagRock;}

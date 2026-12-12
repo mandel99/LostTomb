@@ -1,8 +1,9 @@
 #include "pharaoh/map/bridge_removal.h"
+#include "pharaoh/map/terrain_flags.h"
 
 static int bridge_cell(const PharaohBridgeRemovalContext *c,uint32_t cell)
 {
-    return (c->terrain[cell]&4u)!=0 && c->pieces[cell]!=0;
+    return (c->terrain[cell]&TerrainFlagWater)!=0 && c->pieces[cell]!=0;
 }
 
 static uint32_t bridge_direction(

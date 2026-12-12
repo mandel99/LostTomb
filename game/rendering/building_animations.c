@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/building_animations.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include <stddef.h>
 
 _Static_assert(offsetof(PharaohSpriteImageRecord,sprite_offset_x)==0x22 && offsetof(PharaohSpriteImageRecord,sprite_offset_y)==0x24,"native sprite placement words");
@@ -52,7 +53,7 @@ void pharaoh_building_draw_shipwright_animation(const PharaohBuildingAnimationCo
     }else if(kind==WorldHolderWalkerId){
         const PharaohWalkerQueryRecord *walker=&c->walkers[id];
         if(walker->state!=1||walker->action_state==4)return;
-        if(walker->type==77)group=WorldGroupShipwrightTransportAnimation;
+        if(walker->type==WalkerTypeTransport)group=WorldGroupShipwrightTransportAnimation;
     }
     place=&places[(int32_t)((uint32_t)image-(uint32_t)pharaoh_sprite_group_first_image(c->groups,523))];
     (void)pharaoh_building_draw_sprite_at_offset(c,animation_image(c,group,frame),x,y,place->x,place->y);

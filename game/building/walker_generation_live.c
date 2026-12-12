@@ -1,4 +1,5 @@
 #include "pharaoh/building/walker_generation_live.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/core/percentage_adjust.h"
@@ -93,35 +94,35 @@ static void generic_service(PharaohWalkerGenerationLive *c,int32_t id,int type,i
 static void entertainment(PharaohWalkerGenerationLive *c,int32_t id,int n){
     PharaohBuildingTypeRecord *b=&c->buildings[id];warning(b);
     if(pharaoh_building_follow_link(c->buildings,id)!=id)return;
-    if(n==1&&valid_slot(c,id,15))return;
+    if(n==1&&valid_slot(c,id,WalkerTypeJuggler))return;
     if(!road(c,id,50))return;
-    if(n==1){if(delayed(c,b,fast)&&b->runtime_value_a7)spawn_slot(c,id,15,&b->walker_id,12,true);return;}
+    if(n==1){if(delayed(c,b,fast)&&b->runtime_value_a7)spawn_slot(c,id,WalkerTypeJuggler,&b->walker_id,12,true);return;}
     if(b->bazaar_pottery_supply&&b->bazaar_jewelry_supply&&(n==2||b->bazaar_linen_supply))return;
     if(!delayed(c,b,n==2?fast:triple))return;
-    if(b->runtime_value_a7&&!b->bazaar_pottery_supply){spawn_slot(c,id,15,&b->bazaar_pottery_supply,12,true);if(n==2)return;}
-    if(b->runtime_value_a8&&!b->bazaar_jewelry_supply)spawn_slot(c,id,16,&b->bazaar_jewelry_supply,12,true);
-    if(n==3&&b->bazaar_linen_buyer_enabled&&!b->bazaar_linen_supply)spawn_slot(c,id,17,&b->bazaar_linen_supply,12,true);
+    if(b->runtime_value_a7&&!b->bazaar_pottery_supply){spawn_slot(c,id,WalkerTypeJuggler,&b->bazaar_pottery_supply,12,true);if(n==2)return;}
+    if(b->runtime_value_a8&&!b->bazaar_jewelry_supply)spawn_slot(c,id,WalkerTypeMusician,&b->bazaar_jewelry_supply,12,true);
+    if(n==3&&b->bazaar_linen_buyer_enabled&&!b->bazaar_linen_supply)spawn_slot(c,id,WalkerTypeDancer,&b->bazaar_linen_supply,12,true);
 }
 static void tower(PharaohWalkerGenerationLive *c,int32_t id){
     PharaohBuildingTypeRecord *b=&c->buildings[id];warning(b);
     if(!road(c,id,50)||b->num_workers<=0)return;
-    if(!b->walker_id4&&b->walker_id){int32_t w=spawn(c,b,0x3e,0,true);b->walker_id4=(int16_t)w;c->walkers[w].building_id=(int16_t)id;c->walkers[w].action_state=8;}
-    (void)valid_slot(c,id,0x2a);if(b->walker_id<=0)*c->soldiers_available=2;
+    if(!b->walker_id4&&b->walker_id){int32_t w=spawn(c,b,WalkerTypeBallista,0,true);b->walker_id4=(int16_t)w;c->walkers[w].building_id=(int16_t)id;c->walkers[w].action_state=8;}
+    (void)valid_slot(c,id,WalkerTypeSentry);if(b->walker_id<=0)*c->soldiers_available=2;
 }
 static void industry(PharaohWalkerGenerationLive *c,int32_t id,bool *farm_seen){
     PharaohBuildingTypeRecord *b=&c->buildings[id];warning(b);
-    if(!road(c,id,50)||valid_slot(c,id,4))return;
+    if(!road(c,id,50)||valid_slot(c,id,WalkerTypeDeliveryMan))return;
     int32_t payload=100;
     if((uint8_t)pharaoh_building_is_farm(c->buildings,id)){
         payload=pharaoh_farm_harvest_loads(c->farm,id);if(!payload)return;*farm_seen=true;
     }else if(!c->produced(c->user,id))return;
     c->start_production(c->user,id);
-    int32_t w=spawn(c,b,4,4,false);uint8_t resource=b->resource_id;
+    int32_t w=spawn(c,b,WalkerTypeDeliveryMan,4,false);uint8_t resource=b->resource_id;
     b->walker_id=(int16_t)w;c->walkers[w].action_state=8;c->walkers[w].destination_payload_074=(uint16_t)payload;
     c->walkers[w].resource_id=resource;c->walkers[w].building_id=(int16_t)id;c->walkers[w].wait_ticks=30;
     /* Native local byte is sticky across buildings in this tick. */
     if(*farm_seen&&b->building_type==BuildingGrainFarm&&player(c)->resource_permissions[9]==0){
-        w=spawn(c,b,4,4,false);b->shipwright_boat_id=(int16_t)w;
+        w=spawn(c,b,WalkerTypeDeliveryMan,4,false);b->shipwright_boat_id=(int16_t)w;
         c->walkers[w].action_state=8;c->walkers[w].destination_payload_074=100;c->walkers[w].resource_id=9;c->walkers[w].building_id=(int16_t)id;c->walkers[w].wait_ticks=30;
     }
 }
@@ -129,10 +130,10 @@ static void dock_slots(PharaohWalkerGenerationLive *c,int32_t id){
     PharaohBuildingTypeRecord *b=&c->buildings[id];warning(b);if(!road(c,id,50))return;
     int32_t p=percent(c,b),want=p<=0?0:p<50?1:p<75?2:3,count=0;
     for(int i=0;i<3;i++){int16_t w=b->dock_walker_ids[i];if(!w)continue;
-        if(c->walkers[w].type==0x26&&c->walkers[w].building_id==id)++count;else b->dock_walker_ids[i]=0;}
+        if(c->walkers[w].type==WalkerTypeDocker&&c->walkers[w].building_id==id)++count;else b->dock_walker_ids[i]=0;}
     if(count>want){for(int i=2;i>=0;i--)if(b->dock_walker_ids[i]){c->walkers[b->dock_walker_ids[i]].state=2;break;}return;}
     if(count==want)return;
-    int32_t w=spawn(c,b,0x26,4,false);home(c,w,id,8,false);
+    int32_t w=spawn(c,b,WalkerTypeDocker,4,false);home(c,w,id,8,false);
     for(int i=0;i<3;i++)if(!b->dock_walker_ids[i]){b->dock_walker_ids[i]=(int16_t)w;break;}
 }
 static bool temple_bonus(PharaohWalkerGenerationLive *c,int32_t group,uint32_t upgrade){
@@ -154,34 +155,36 @@ static void stocked_patrol(PharaohWalkerGenerationLive *c,int32_t id,int t){
 static void water_supply(PharaohWalkerGenerationLive *c,int32_t id){
     static const uint8_t ticks[5]={1,3,7,15,29};
     PharaohBuildingTypeRecord *b=&c->buildings[id];pharaoh_water_supply_update_image(c->water_supply,id);warning(b);
-    if(valid_slot(c,id,0x57)||!pharaoh_map_has_road_access(c->road,b->x,b->y,b->size)||!b->farm_water_access)return;
+    if(valid_slot(c,id,WalkerTypeWaterCarrier)||!pharaoh_map_has_road_access(c->road,b->x,b->y,b->size)||!b->farm_water_access)return;
     if(b->houses_covered<=50)pharaoh_work_camp_spawn_floodplain_walker(c->camp,id);
     int32_t p=percent(c,b);if(c->desirability[b->grid_offset]<30)p/=2;
-    int32_t t=interval(p,ticks);if(t>=0&&++b->walker_spawn_delay>t)spawn_slot(c,id,0x57,&b->walker_id,1,true);
+    int32_t t=interval(p,ticks);if(t>=0&&++b->walker_spawn_delay>t)spawn_slot(c,id,WalkerTypeWaterCarrier,&b->walker_id,1,true);
 }
 static void clear_secondary(PharaohWalkerGenerationLive *c,PharaohBuildingTypeRecord *b,int type){
     int w=b->runtime_value_b4;if(w&&(c->walkers[w].state!=1||c->walkers[w].type!=type))b->runtime_value_b4=0;
 }
 static void gold_carrier(PharaohWalkerGenerationLive *c,int32_t id){
     PharaohBuildingTypeRecord *b=&c->buildings[id];warning(b);clear_secondary(c,b,0x19);
-    if(!road(c,id,50)||valid_slot(c,id,4)||!b->walker_spawn_delay)return;
+    if(!road(c,id,50)||valid_slot(c,id,WalkerTypeDeliveryMan)||!b->walker_spawn_delay)return;
     b->walker_spawn_delay=0;b->pyramid_worker_id_64=0;
     player(c)->exports_accumulator+=100u;b->resource_id=7;
-    int w=spawn(c,b,4,4,false);c->walkers[w].action_state=8;c->walkers[w].destination_payload_074=100;
+    int w=spawn(c,b,WalkerTypeDeliveryMan,4,false);c->walkers[w].action_state=8;c->walkers[w].destination_payload_074=100;
     if(temple_bonus(c,0,2))c->walkers[w].destination_payload_074=200;
     c->walkers[w].resource_id=7;b->walker_id=(int16_t)w;c->walkers[w].building_id=(int16_t)id;c->walkers[w].wait_ticks=30;
 }
+/* The native hut and meeting place (water_image_* hold their image base and
+   the random grid) spawn the indigenous native and the native trader. */
 static void water_service(PharaohWalkerGenerationLive *c,int32_t id,int type){
     PharaohBuildingTypeRecord *b=&c->buildings[id];
-    if(type==0x58){
+    if(type==BuildingNativeHut){
         c->image_grid[b->grid_offset]=(uint32_t)*c->water_image_base+(c->water_image_flags[b->grid_offset]&1u);
-        if(valid_slot(c,id,0x29)||b->subtype<=0)return;
+        if(valid_slot(c,id,WalkerTypeIndigenousNative)||b->subtype<=0)return;
     }else{
         pharaoh_map_place_surface_square(c->surface,(uint16_t)id,b->x,b->y,2,2,(uint32_t)*c->water_image_base+2u,8);
-        if(player(c)->walker_generation_spawn_gate<=0||valid_slot(c,id,0x3a))return;
+        if(player(c)->walker_generation_spawn_gate<=0||valid_slot(c,id,WalkerTypeNativeTrader))return;
     }
     if(!pharaoh_map_find_permitted_neighbor(c->water,b->x,b->y,b->size))return;
-    if(++b->walker_spawn_delay>(type==0x58?4:8))spawn_slot(c,id,type==0x58?0x29:0x3a,&b->walker_id,10,false);
+    if(++b->walker_spawn_delay>(type==BuildingNativeHut?4:8))spawn_slot(c,id,type==BuildingNativeHut?WalkerTypeIndigenousNative:WalkerTypeNativeTrader,&b->walker_id,10,false);
 }
 static void recruiter(PharaohWalkerGenerationLive *c,int32_t id){
     static const uint8_t ticks[5]={8,12,16,32,48};
@@ -210,8 +213,8 @@ static void gatherers(PharaohWalkerGenerationLive *c,int32_t id,int t){
     int32_t p=percent(c,b);if(p<1)return;
     bool first=t==BuildingWoodCutter;
     int32_t want=first?(p>=100?3:p>=50?2:1):(p>=100?5:p>=75?4:p>=50?2:1);
-    if(!valid_slot(c,id,4)&&(first?b->loads_stored_render>=100:b->loads_stored_render>50)){
-        int32_t w=spawn(c,b,4,4,false);b->walker_id=(int16_t)w;
+    if(!valid_slot(c,id,WalkerTypeDeliveryMan)&&(first?b->loads_stored_render>=100:b->loads_stored_render>50)){
+        int32_t w=spawn(c,b,WalkerTypeDeliveryMan,4,false);b->walker_id=(int16_t)w;
         b->loads_stored_render=(int16_t)((uint16_t)b->loads_stored_render-100u);
         if(first)b->resource_id=0x14;
         c->walkers[w].action_state=8;c->walkers[w].resource_id=first?0x14:0x16;
@@ -279,8 +282,8 @@ static void ferry_boat(PharaohWalkerGenerationLive *c,int32_t id){
     int32_t delay=p>=100?3:p>=75?7:p>=50?15:p>=25?29:-1;
     if(++b->walker_spawn_delay<=delay)return;
     b->walker_spawn_delay=0;
-    if(valid_slot(c,id,0x4c)||!c->water_next(c->user,b->x,b->y,b->size))return;
-    int32_t w=spawn(c,b,0x4c,0,false),path=c->ferry_allocate(c->user);
+    if(valid_slot(c,id,WalkerTypeFerryBoat)||!c->water_next(c->user,b->x,b->y,b->size))return;
+    int32_t w=spawn(c,b,WalkerTypeFerryBoat,0,false),path=c->ferry_allocate(c->user);
     b->walker_id=(int16_t)w;c->walkers[w].formation_id=path;c->walkers[w].action_state=8;
     for(int i=0;i<10;i++)c->ferry_path_words[path*11+i]=-1;
     c->walkers[w].building_id=(int16_t)id;
@@ -291,8 +294,8 @@ static void stock_gatherers(PharaohWalkerGenerationLive *c,int32_t id){
     if(!road(c,id,100))return;
     int32_t p=percent(c,b);if(p<1)return;
     int32_t want=p>=100?3:p>=75?2:p>=25?1:0;
-    if(!valid_slot(c,id,4)&&b->loads_stored_render>0){
-        int32_t w=spawn(c,b,4,4,false);
+    if(!valid_slot(c,id,WalkerTypeDeliveryMan)&&b->loads_stored_render>0){
+        int32_t w=spawn(c,b,WalkerTypeDeliveryMan,4,false);
         player(c)->imports_accumulator+=100u;
         b->walker_id=(int16_t)w;PharaohWalkerQueryRecord *v=&c->walkers[w];
         v->action_state=8;v->resource_id=8;v->building_id=(int16_t)id;v->wait_ticks=30;v->destination_payload_074=100;
@@ -304,7 +307,7 @@ static void stock_gatherers(PharaohWalkerGenerationLive *c,int32_t id){
     if(b->runtime_value_a6>=want)return;
     b->walker_spawn_delay=0;
     while(b->runtime_value_a6<want){
-        int32_t w=spawn(c,b,0x49,0,false);PharaohWalkerQueryRecord *v=&c->walkers[w];
+        int32_t w=spawn(c,b,WalkerTypeHunter,0,false);PharaohWalkerQueryRecord *v=&c->walkers[w];
         v->action_state=14;v->building_id=(int16_t)id;
         (void)gatherer_wait(c->random);v->wait_ticks=(int16_t)(c->random->values->random_1_15_bit&31u);++b->runtime_value_a6;
     }
@@ -314,7 +317,7 @@ static void priest(PharaohWalkerGenerationLive *c,int32_t id){
     static const uint8_t ticks[5]={3,7,10,15,20};
     PharaohBuildingTypeRecord *b=&c->buildings[id];
     if(b->runtime_value_038)return;
-    warning(b);if(valid_slot(c,id,0x1b))return;
+    warning(b);if(valid_slot(c,id,WalkerTypePriest))return;
     if(b->building_type>=BuildingTempleComplexOsiris&&b->building_type<=BuildingTempleComplexBast){
         if(!c->temple_road(c->user,b->x,b->y,b->industry_orientation))return;
     }else if(!pharaoh_map_has_road_access(c->road,b->x,b->y,b->size))return;
@@ -322,7 +325,7 @@ static void priest(PharaohWalkerGenerationLive *c,int32_t id){
     int32_t p=percent(c,b),delay=c->models[b->building_type].laborers<=0?7:interval(p,ticks);
     if(delay<0||++b->walker_spawn_delay<=delay)return;
     b->walker_spawn_delay=0;
-    int32_t w=spawn(c,b,0x1b,0,false);b->walker_id=(int16_t)w;home(c,w,id,1,false);
+    int32_t w=spawn(c,b,WalkerTypePriest,0,false);b->walker_id=(int16_t)w;home(c,w,id,1,false);
     int32_t group=pharaoh_building_group_index(c->buildings,(int16_t)id);
     if(group>=0&&group<5){
         int32_t *n=&c->priest_name_counters[4-group];
@@ -338,16 +341,16 @@ static int32_t stock_word(const PharaohBuildingTypeRecord *b,int slot){
     return slot<0?b->stock_slot_none:b->stock_slots[slot];
 }
 static bool buyer_active(PharaohWalkerGenerationLive *c,int32_t id,int type){
-    const PharaohWalkerQueryRecord *w=&c->walkers[id];return w->state==1&&(w->type==type||w->type==5);
+    const PharaohWalkerQueryRecord *w=&c->walkers[id];return w->state==1&&(w->type==type||w->type==WalkerTypeCitizen);
 }
 static void market_buyer(PharaohWalkerGenerationLive *c,int32_t id,int16_t *slot,int goods,int32_t serial,int32_t items[4]){
     PharaohBuildingTypeRecord *b=&c->buildings[id];
-    if(*slot){if(!buyer_active(c,*slot,0x27))*slot=0;return;}
+    if(*slot){if(!buyer_active(c,*slot,WalkerTypeBazaarBuyer))*slot=0;return;}
     if(*c->market_tick%8!=serial%8)return;
     (void)pharaoh_map_has_road_access(c->road,b->x,b->y,b->size);
     uint8_t routes_ready=0;int32_t dest=c->market_destination(c->user,id,(uint8_t)goods,items,&routes_ready);
     if(dest<=0)return;
-    int32_t w=spawn(c,b,0x27,0,false);*slot=(int16_t)w;PharaohWalkerQueryRecord *v=&c->walkers[w];
+    int32_t w=spawn(c,b,WalkerTypeBazaarBuyer,0,false);*slot=(int16_t)w;PharaohWalkerQueryRecord *v=&c->walkers[w];
     v->action_state=8;v->building_id=(int16_t)id;v->entertainment_building_id=(int16_t)dest;
     for(int i=0;i<4;i++){v->carried_goods[i]=items[i]; /* native +9c */
         /* Native clears the two following arrays, +ac and +bc. */
@@ -369,15 +372,15 @@ static void market(PharaohWalkerGenerationLive *c,int32_t id,int32_t serial){
         int32_t r=c->market_foods[i];if(r)stock+=stock_word(b,r>=1&&r<=19?market_food_slot[r-1]:-1);
     }
     for(int i=0;i<4;i++)stock+=stock_word(b,8+i); /* the four goods slots */
-    if(!valid_slot(c,id,0x1a)&&stock){
+    if(!valid_slot(c,id,WalkerTypeBazaarTrader)&&stock){
         if(++b->walker_spawn_delay<=delay)return;
-        spawn_slot(c,id,0x1a,&b->walker_id,1,true);
+        spawn_slot(c,id,WalkerTypeBazaarTrader,&b->walker_id,1,true);
     }else c->market_supply(c->user,id,10);
     market_buyer(c,id,&b->walker_id2,0,serial,items);
     market_buyer(c,id,&b->shipwright_boat_id,1,serial,items);
     if(second){
-        if(!b->runtime_value_b4&&stock){int32_t w=spawn(c,b,0x1a,0,false);b->runtime_value_b4=(int16_t)w;home(c,w,id,1,true);}
-        else if(!buyer_active(c,b->runtime_value_b4,0x1a))b->runtime_value_b4=0;
+        if(!b->runtime_value_b4&&stock){int32_t w=spawn(c,b,WalkerTypeBazaarTrader,0,false);b->runtime_value_b4=(int16_t)w;home(c,w,id,1,true);}
+        else if(!buyer_active(c,b->runtime_value_b4,WalkerTypeBazaarTrader))b->runtime_value_b4=0;
     }
 }
 /* 462FCF / 4633A0: storage-yard and granary cart dispatch. */
@@ -388,11 +391,11 @@ static bool slot_valid(PharaohWalkerGenerationLive *c,int32_t id,int16_t *slot,i
     *slot=0;return false;
 }
 static int32_t storage_cart(PharaohWalkerGenerationLive *c,PharaohBuildingTypeRecord *b){
-    return pharaoh_walker_create(c->create,b->player,9,b->road_access_x,b->road_access_y,4);
+    return pharaoh_walker_create(c->create,b->player,WalkerTypeWarehouseman,b->road_access_x,b->road_access_y,4);
 }
 static void storage_dispatch(PharaohWalkerGenerationLive *c,int32_t id,bool granary){
     PharaohBuildingTypeRecord *b=&c->buildings[id];
-    bool first=slot_valid(c,id,&b->walker_id,9),second=slot_valid(c,id,&b->shipwright_boat_id,9);
+    bool first=slot_valid(c,id,&b->walker_id,WalkerTypeWarehouseman),second=slot_valid(c,id,&b->shipwright_boat_id,WalkerTypeWarehouseman);
     warning(b);
     if(granary){if(!c->granary_road(c->user,b->x,b->y))return;}
     else{
@@ -446,7 +449,7 @@ static void prelude(PharaohWalkerGenerationLive *c){
     for(int32_t i=1;i<=top;i++)if(guild_type(c->buildings[i].building_type))c->buildings[i].runtime_value_a6=0;
     for(int32_t i=1;i<PHARAOH_WALKER_RECORD_COUNT;i++){
         PharaohWalkerQueryRecord *w=&c->walkers[i];if(!w->state)continue;
-        int type=w->type==0x4f?0xb1:w->type==0x50?0xb2:w->type==0x51?0xb3:w->type==0x6c?0xe7:0;
+        int type=w->type==WalkerTypeCarpenter?0xb1:w->type==WalkerTypeBricklayer?0xb2:w->type==WalkerTypeStoneMason?0xb3:w->type==WalkerTypeTombArtisan?0xe7:0;
         int id=w->building_id;if(!type||id<=0||id>top)continue;
         PharaohBuildingTypeRecord *b=&c->buildings[id];++b->runtime_value_a6;
         if(b->building_type==type&&b->runtime_value_a6>4){w->action_state=4;w->monument_action_120=0;w->is_ghost=1;}
@@ -458,21 +461,21 @@ static void pass(PharaohWalkerGenerationLive *c,int32_t id,bool *farm_seen,int32
     if(t!=BuildingStorageRoom)b->native_c3=0;
     switch(t){
     case BuildingHouseCommonManor:case BuildingHouseSpaciousManor:case BuildingHouseElegantManor:case BuildingHouseStatelyManor:case BuildingHouseModestEstate:case BuildingHousePalatialEstate:
-        if(pharaoh_map_has_road_access(c->road,b->x,b->y,b->size)&&++b->walker_spawn_delay>40&&!*c->special_spawned){b->walker_spawn_delay=0;*c->special_spawned=1;home(c,spawn(c,b,0x28,4,false),id,1,true);}break;
-    case BuildingSenetHouse:stocked(c,id,0x12,0x20,false);break;
-    case BuildingZoo:stocked(c,id,0x69,0xe2,true);break;
+        if(pharaoh_map_has_road_access(c->road,b->x,b->y,b->size)&&++b->walker_spawn_delay>40&&!*c->special_spawned){b->walker_spawn_delay=0;*c->special_spawned=1;home(c,spawn(c,b,WalkerTypeScribe,4,false),id,1,true);}break;
+    case BuildingSenetHouse:stocked(c,id,WalkerTypeSenetPlayer,0x20,false);break;
+    case BuildingZoo:stocked(c,id,WalkerTypeZookeeper,0xe2,true);break;
     case BuildingBandstand:entertainment(c,id,2);break;case BuildingBooth:entertainment(c,id,1);break;case BuildingPavilion:entertainment(c,id,3);break;
-    case BuildingConservatory:generic_service(c,id,16,50,fast,false,8,false);break;
-    case BuildingDanceSchool:generic_service(c,id,17,50,middle,false,8,false);break;
-    case BuildingJugglerSchool:generic_service(c,id,15,50,fast,false,8,false);break;
-    case BuildingBullfightSchool:generic_service(c,id,18,50,very_slow,false,8,false);break;
-    case BuildingArchitectPost:generic_service(c,id,8,100,immediate,true,8,false);break;
-    case BuildingCourthouse:generic_service(c,id,0x59,100,immediate,true,8,false);break;
-    case BuildingPoliceStation:generic_service(c,id,0x58,100,immediate,true,8,false);break;
-    case BuildingFirehouse:generic_service(c,id,0xa,100,immediate,true,8,false);break;
-    case BuildingPhysician:generic_service(c,id,0x20,50,fast,true,1,true);break;
-    case BuildingDentist:generic_service(c,id,0x1f,50,fast,true,1,true);break;
-    case BuildingApothecary:generic_service(c,id,0x21,50,fast,true,1,true);break;
+    case BuildingConservatory:generic_service(c,id,WalkerTypeMusician,50,fast,false,8,false);break;
+    case BuildingDanceSchool:generic_service(c,id,WalkerTypeDancer,50,middle,false,8,false);break;
+    case BuildingJugglerSchool:generic_service(c,id,WalkerTypeJuggler,50,fast,false,8,false);break;
+    case BuildingBullfightSchool:generic_service(c,id,WalkerTypeSenetPlayer,50,very_slow,false,8,false);break;
+    case BuildingArchitectPost:generic_service(c,id,WalkerTypeArchitect,100,immediate,true,8,false);break;
+    case BuildingCourthouse:generic_service(c,id,WalkerTypeMagistrate,100,immediate,true,8,false);break;
+    case BuildingPoliceStation:generic_service(c,id,WalkerTypeConstable,100,immediate,true,8,false);break;
+    case BuildingFirehouse:generic_service(c,id,WalkerTypeFireMarshal,100,immediate,true,8,false);break;
+    case BuildingPhysician:generic_service(c,id,WalkerTypePhysician,50,fast,true,1,true);break;
+    case BuildingDentist:generic_service(c,id,WalkerTypeDentist,50,fast,true,1,true);break;
+    case BuildingApothecary:generic_service(c,id,WalkerTypeHerbalist,50,fast,true,1,true);break;
     case BuildingMudTower:case BuildingBrickTower:case BuildingTower:tower(c,id);break;
     case BuildingCarpentersGuild:pharaoh_guild_spawn_monument_worker(c->guild,id);break;
     case BuildingBricklayersGuild:pharaoh_guild_spawn_walker_50(c->guild,id);break;
@@ -481,12 +484,12 @@ static void pass(PharaohWalkerGenerationLive *c,int32_t id,bool *farm_seen,int32
     case BuildingWorkCamp:pharaoh_work_camp_spawn_laborers(c->camp,id);break;
     case BuildingBarleyFarm:case BuildingFlaxFarm:case BuildingGrainFarm:case BuildingLettuceFarm:case BuildingPomegranatesFarm:case BuildingChickpeasFarm:case BuildingStoneQuarry:case BuildingLimestoneQuarry:case BuildingClayPit:case BuildingBrewery:case BuildingWeaver:case BuildingWeaponsmith:case BuildingJeweler:case BuildingPotter:case BuildingGoldMine:case BuildingGemstoneMine:case BuildingCattleRanch:case BuildingFigFarm:case BuildingPapyrusMaker:case BuildingBrickworks:case BuildingChariotMaker:case BuildingGraniteQuarry:case BuildingCopperMine:case BuildingSandstoneQuarry:case BuildingHennaFarm:case BuildingLampMaker:case BuildingPaintMaker:industry(c,id,farm_seen);break;
     case BuildingVillagePalace:case BuildingTownPalace:case BuildingTaxCollector:case BuildingTaxCollectorUp:case BuildingVillagePalaceUp:case BuildingTownPalaceUp:case BuildingCityPalace:{
-        warning(b);if(valid_slot(c,id,7)||!road(c,id,50))break;
+        warning(b);if(valid_slot(c,id,WalkerTypeTaxCollector)||!road(c,id,50))break;
         int32_t delay=interval(percent(c,b),immediate);if(delay<0)break;
         int32_t base_id=player(c)->walker_generation_base_building_id;int32_t p=percent(c,&c->buildings[base_id]);
-        if(++b->walker_spawn_delay>delay){b->walker_spawn_delay=0;if((b->building_type==BuildingTaxCollector||b->building_type==BuildingTaxCollectorUp)&&p>0){int32_t w=spawn(c,b,7,0,false);b->walker_id=(int16_t)w;home(c,w,id,8,false);}}break;}
+        if(++b->walker_spawn_delay>delay){b->walker_spawn_delay=0;if((b->building_type==BuildingTaxCollector||b->building_type==BuildingTaxCollectorUp)&&p>0){int32_t w=spawn(c,b,WalkerTypeTaxCollector,0,false);b->walker_id=(int16_t)w;home(c,w,id,8,false);}}break;}
     case BuildingMissionPost:
-        if(!valid_slot(c,id,0x40)&&pharaoh_map_has_road_access(c->road,b->x,b->y,b->size)&&player(c)->population>0){player(c)->walker_generation_spawn_gate=1;if(++b->walker_spawn_delay>1)spawn_slot(c,id,0x40,&b->walker_id,1,true);}break;
+        if(!valid_slot(c,id,WalkerTypeMissionary)&&pharaoh_map_has_road_access(c->road,b->x,b->y,b->size)&&player(c)->population>0){player(c)->walker_generation_spawn_gate=1;if(++b->walker_spawn_delay>1)spawn_slot(c,id,WalkerTypeMissionary,&b->walker_id,1,true);}break;
     case BuildingTempleOsiris:case BuildingTempleRa:case BuildingTemplePtah:case BuildingTempleSeth:case BuildingTempleBast:case BuildingTempleComplexOsiris:case BuildingTempleComplexRa:case BuildingTempleComplexPtah:case BuildingTempleComplexSeth:case BuildingTempleComplexBast:case BuildingTempleGod5:case BuildingTempleComplexGod5:priest(c,id);break;
     case BuildingStorageYard:case BuildingStorageYardUp:storage_dispatch(c,id,false);break;
     case BuildingGranary:case BuildingGranaryUp:storage_dispatch(c,id,true);break;
@@ -500,7 +503,7 @@ static void pass(PharaohWalkerGenerationLive *c,int32_t id,bool *farm_seen,int32
     case BuildingScribalSchool:case BuildingLibrary:case BuildingMortuary:stocked_patrol(c,id,t);break;
     case BuildingWaterSupply:water_supply(c,id);break;
     case BuildingFishingWharf:gold_carrier(c,id);break;
-    case 0x58:case 0x59:water_service(c,id,t);break;
+    case BuildingNativeHut:case BuildingNativeMeeting:water_service(c,id,t);break;
     case BuildingRecruiter:recruiter(c,id);break;
     case BuildingNativeCrops:c->native_crops(c->user,id);break;
     case BuildingFort:c->recruit_type(c->user,id);break;

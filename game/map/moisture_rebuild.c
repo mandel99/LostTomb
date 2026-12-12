@@ -1,4 +1,5 @@
 #include "surface_refresh_internal.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/map/moisture.h"
 #include "pharaoh/core/static_objects.h"
 
@@ -74,8 +75,8 @@ uint32_t pharaoh_map_adjust_moisture_neighbors(PharaohMapSurfaceContext *c,uint3
     static const uint32_t delta[8]={0xffffff1c,0xffffff1d,1,229,228,227,0xffffffff,0xffffff1b};
     uint32_t n=cell-228u,flags,level,i,value;
     flags=(uint8_t)c->map->terrain[n];
-    if((flags&4u)&&((uint8_t)c->map->terrain[(cell)+228u]&4u)){c->fertility[cell]=100;return 0;}
-    if(((uint8_t)c->map->terrain[(cell)-1u]&4u)&&((uint8_t)c->map->terrain[(cell)+1u]&4u)){c->fertility[cell]=100;return 0;}
+    if((flags&4u)&&((uint8_t)c->map->terrain[(cell)+228u]&TerrainFlagWater)){c->fertility[cell]=100;return 0;}
+    if(((uint8_t)c->map->terrain[(cell)-1u]&TerrainFlagWater)&&((uint8_t)c->map->terrain[(cell)+1u]&TerrainFlagWater)){c->fertility[cell]=100;return 0;}
     if(pharaoh_map_moisture_flood_objects_around(c->flood_tiles,(int32_t)cell)){c->fertility[cell]=100;return 0;}
     level=c->fertility[cell];
     if(level>90u||level<=40u){if(level==100u)c->fertility[cell]=100;return 0;}

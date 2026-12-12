@@ -1,5 +1,6 @@
 /* House merging, expansion and splitting (Pharaoh.exe 0x0046B840..0x0046CCF0). */
 #include "pharaoh/building/house_merge.h"
+#include "pharaoh/map/terrain_flags.h"
 
 #include "pharaoh/building/type_queries.h"
 
@@ -33,7 +34,7 @@ int32_t pharaoh_house_try_merge(PharaohHouseMergeContext *c, int32_t building_id
         const int32_t tile = c->tile_offsets[i] + b->grid_offset;
         int32_t other;
         const PharaohBuildingTypeRecord *o;
-        if (!(c->terrain[tile] & 8))
+        if (!(c->terrain[tile] & TerrainFlagBuilding))
             continue;
         other = c->building_ids[tile];
         o = building(c, other);
@@ -60,7 +61,7 @@ void pharaoh_house_split_neighbours(PharaohHouseMergeContext *c, int32_t buildin
         const int32_t tile = c->tile_offsets[i] + origin;
         int32_t other;
         const PharaohBuildingTypeRecord *o;
-        if (!(c->terrain[tile] & 8))
+        if (!(c->terrain[tile] & TerrainFlagBuilding))
             continue;
         other = c->building_ids[tile];
         o = building(c, other);

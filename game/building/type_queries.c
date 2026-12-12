@@ -1,4 +1,6 @@
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/map/terrain_flags.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/memory_fill.h"
@@ -323,7 +325,7 @@ int32_t pharaoh_shipwright_boat_destination(
         if (walker_id < 1) return id;
         if (walkers[walker_id].state == 0u ||
             (walkers[walker_id].type != boat_type &&
-             walkers[walker_id].type != 0u) ||
+             walkers[walker_id].type != WalkerTypeNone) ||
             walkers[walker_id].building_id != id) {
             building->shipwright_boat_id = 0;
             return id;
@@ -773,12 +775,12 @@ void pharaoh_transport_assign_dock(
     int16_t destination_y;
 
     if (building_id <= 0) {
-        if (walker->type == 77u || walker->type == 78u)
+        if (walker->type == WalkerTypeTransport || walker->type == WalkerTypeWarship)
             walker->action_state = 8;
         return;
     }
-    if (walker->type == 77u) walker->action_state = 11;
-    else if (walker->type == 78u) walker->action_state = 13;
+    if (walker->type == WalkerTypeTransport) walker->action_state = 11;
+    else if (walker->type == WalkerTypeWarship) walker->action_state = 13;
     resolve_tile(resolve_context, buildings[building_id].x,
         buildings[building_id].y, buildings[building_id].size,
         &destination_x, &destination_y);
@@ -1105,9 +1107,9 @@ void pharaoh_entertainer_update_show_days(
 {
     const PharaohWalkerQueryRecord *w = &walkers[walker_id];
     PharaohBuildingTypeRecord *b = &buildings[w->entertainment_building_id];
-    if (w->type == 0x0f) b->runtime_value_a7 = 0x20;
-    else if (w->type == 0x10) b->runtime_value_a8 = 0x20;
-    else if (w->type == 0x11) b->venue_show_days_a9 = 0x20;
+    if (w->type == WalkerTypeJuggler) b->runtime_value_a7 = 0x20;
+    else if (w->type == WalkerTypeMusician) b->runtime_value_a8 = 0x20;
+    else if (w->type == WalkerTypeDancer) b->venue_show_days_a9 = 0x20;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004B55F0. */
@@ -1514,7 +1516,7 @@ int32_t pharaoh_building_house_collect_expansion_stock(
         const int32_t tile = base + tile_offsets[index];
         int32_t donor_id;
         PharaohHouseExpansionRecord *donor;
-        if ((terrain[tile] & 8u) == 0) continue;
+        if ((terrain[tile] & TerrainFlagBuilding) == 0) continue;
         donor_id = building_ids[tile];
         if (donor_id == building_id) continue;
         donor = &buildings[donor_id];
@@ -1621,11 +1623,11 @@ uint32_t pharaoh_building_advisor_option_category(uint32_t building_type)
     case BuildingTemplePtah: return 13;
     case BuildingBooth:
     case BuildingSenetHouse:
-    case 48:
+    case BuildingMonuments:
     case BuildingLibrary:
     case BuildingFortGround:
     case BuildingPoliceStation:
-    case 56: return 8;
+    case BuildingTriumphalArch: return 8;
     case BuildingPavilion:
     case BuildingConservatory:
     case BuildingDanceSchool:
@@ -1643,7 +1645,7 @@ uint32_t pharaoh_building_advisor_option_category(uint32_t building_type)
     case BuildingApothecary: return 9;
     case BuildingDistributionCenter:
     case BuildingScribalSchool:
-    case 52: return 11;
+    case BuildingWaterCrossings: return 11;
     default: return 0;
     }
 }

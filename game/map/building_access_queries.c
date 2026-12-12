@@ -1,4 +1,5 @@
 #include "pharaoh/map/building_access_queries.h"
+#include "pharaoh/map/terrain_flags.h"
 #include <stddef.h>
 
 _Static_assert(sizeof(PharaohMastabaEntranceRow)==128 &&
@@ -32,8 +33,8 @@ uint32_t pharaoh_building_find_access(const PharaohRoadAccessMap *map,
         int32_t rank;
         if (delta == 0) break;
         tile = (int32_t)((uint32_t)base + (uint32_t)delta);
-        if ((map->terrain[tile] & 0x40u) == 0 ||
-            (map->terrain[tile] & 4u) != 0 || map->routing_distance[tile] <= 0)
+        if ((map->terrain[tile] & TerrainFlagRoad) == 0 ||
+            (map->terrain[tile] & TerrainFlagWater) != 0 || map->routing_distance[tile] <= 0)
             continue;
         rank = road_region_rank(map->preferred_regions, map->region_color[tile]);
         if (rank < best_rank) { best_rank = rank; best_index = index; }
@@ -86,7 +87,7 @@ uint32_t pharaoh_building_find_wide_access(const PharaohRoadAccessMap *map,
             int32_t rank;
             if (delta == 0) break;
             tile = (int32_t)((uint32_t)base + (uint32_t)shift + (uint32_t)delta);
-            if ((map->terrain[tile] & 0x40u) == 0 || map->routing_distance[tile] <= 0)
+            if ((map->terrain[tile] & TerrainFlagRoad) == 0 || map->routing_distance[tile] <= 0)
                 continue;
             rank = road_region_rank(map->preferred_regions, map->region_color[tile]);
             if (rank < best_rank) {
@@ -186,7 +187,7 @@ uint32_t pharaoh_building_has_access_neighbor(
         const uint32_t delta=(uint32_t)map->perimeter_offsets[size][i];
         if (delta==0) return 0;
         const uint32_t tile=base+delta;
-        if ((map->terrain[tile]&4u)!=0 && map->routing_distance[tile]!=0)
+        if ((map->terrain[tile]&TerrainFlagWater)!=0 && map->routing_distance[tile]!=0)
             return 1;
     }
     return 0;

@@ -1,4 +1,5 @@
 #include "pharaoh/ui/building_info_live.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/integer_clamp.h"
@@ -416,11 +417,11 @@ static int selectable_walker(const PharaohBuildingInfoLiveContext *c,
 {
     if(w->state==2||w->action_state==4)return 0;
     switch(w->type) {
-    case 0:case 6:case 36:case 37:case 59:case 60:case 61:case 62:case 63:
-    case 65:case 71:case 72:case 74:return 0;
-    case 11:case 12:case 13:case 14:
+    case WalkerTypeNone:case WalkerTypeExplosion:case WalkerTypeMapFlag:case WalkerTypeFlotsam:case WalkerTypeArrow:case WalkerTypeJavelin:case WalkerTypeBolt:case WalkerTypeBallista:case WalkerTypeCreature:
+    case WalkerTypeSeagulls:case WalkerTypeSpear:case WalkerTypeChariotRacer:case WalkerTypeHunterSpear:return 0;
+    case WalkerTypeArcher:case 12:case 13:case WalkerTypeStandardBearer:
         return c->formations[w->formation_id_60].deployment_status<0;
-    case 77:case 78:return w->request_event_id<0&&w->action_state!=17;
+    case WalkerTypeTransport:case WalkerTypeWarship:return w->request_event_id<0&&w->action_state!=17;
     default:return 1;
     }
 }

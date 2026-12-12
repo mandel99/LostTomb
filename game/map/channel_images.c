@@ -1,4 +1,5 @@
 #include "surface_refresh_internal.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 
 /* Complete typed reuse of MapImageContextAddCanalSide,0047EB60.
@@ -34,7 +35,7 @@ void pharaoh_map_adjacent_channel_flags(PharaohMapSurfaceContext *c)
     for(int32_t i=0;i<4;++i)pharaoh_map_adjacent_add_channel_side(c,i*2,&count);
     for(int32_t i=0;i<4;++i){
         const uint32_t neighbor=tile+(uint32_t)delta[i];
-        if(!(c->map->terrain[neighbor]&8u))continue;
+        if(!(c->map->terrain[neighbor]&TerrainFlagBuilding))continue;
         const PharaohBuildingTypeRecord *b=&c->buildings[c->building_ids[neighbor]];
         if(b->building_type!=BuildingWaterLift ||
             (c->map->terrain[tile+(uint32_t)opposite[i]]&current&0x40u))continue;
@@ -58,7 +59,7 @@ void pharaoh_map_set_channel_image(PharaohMapSurfaceContext *c,int32_t full)
     pharaoh_map_adjacent_channel_flags(c);
     (void)surface_match(c,c->channel_context,16,-1,0);
     tile=*c->current_tile;
-    if(c->map->terrain[tile]&0x40u){
+    if(c->map->terrain[tile]&TerrainFlagRoad){
         c->property_flags[tile]&=0x7fu;
         if(!c->selection->record_value)
             c->selection->orientation_offset=(c->map->terrain[tile-228u]&0x8000040u)==0;
@@ -69,7 +70,7 @@ void pharaoh_map_set_channel_image(PharaohMapSurfaceContext *c,int32_t full)
     tile=*c->current_tile;
     uint32_t result=c->groups[0x1fa].first_image+c->selection->frame+
         c->selection->orientation_offset+water;
-    if(c->map->terrain[tile]&0x10000u)
+    if(c->map->terrain[tile]&TerrainFlagFloodplain)
         result=(uint32_t)pharaoh_map_road_canal_floodplain_image((int32_t)result);
     tile=*c->current_tile;
     c->image_ids[tile]=result;c->property_flags[tile]&=0xf0u;
@@ -148,7 +149,7 @@ void pharaoh_map_refresh_channel_region(PharaohMapSurfaceContext *c,int32_t left
    if((flags&0x100u)&&!(flags&12u)&&c->canal_water[cell]<=15u){
     difference=c->image_ids[cell];difference-=c->groups[0x1fa].first_image;alternate=(((int32_t)(difference))<0||((int32_t)(difference))>=48)?48u:0u;if(refresh)alternate=48;
     pharaoh_map_adjacent_channel_flags(c);(void)surface_match(c,c->channel_context,16,-1,0);cell=(*c->current_tile);
-    if((uint8_t)c->map->terrain[cell]&64u){
+    if((uint8_t)c->map->terrain[cell]&TerrainFlagRoad){
      Access=c->property_flags[cell];pattern=(c->selection->record_value);c->property_flags[cell]=(uint8_t)(Access&127u);
      if(!pattern){flags=c->map->terrain[(cell-228u)];(c->selection->orientation_offset)=(flags&64u)==0;}
      result=pharaoh_map_last_tile_is_buildable_for_editor(c->map->terrain,c->height_values,(int32_t)*c->current_tile);offset=(c->selection->orientation_offset)+(result?42u:15u);cell=(*c->current_tile);(c->selection->orientation_offset)=offset;

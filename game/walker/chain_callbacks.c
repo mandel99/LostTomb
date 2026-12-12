@@ -1,4 +1,5 @@
 #include "pharaoh/walker/chain_callbacks.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/core/static_objects.h"
 
 _Static_assert(offsetof(PharaohWalkerQueryRecord,hunter_prey_id)==0x5e,"hunter target WORD");
@@ -71,7 +72,7 @@ void pharaoh_walker_carrier_tick(const PharaohWalkerChainCallbackContext *c)
         a->state=2;
         int16_t *stock=&c->buildings[home].granary_food_56[a->carrier_stock_index];
         *stock=(int16_t)((uint16_t)*stock+100u);
-    }else if(p->type!=39&&p->type!=66)a->state=2;
+    }else if(p->type!=WalkerTypeBazaarBuyer&&p->type!=WalkerTypeDeliveryBoy)a->state=2;
     else if(walkers[root].action_state!=7&&walkers[root].action_state!=6){
         pharaoh_walker_follow_chain_steps(c->motion,id,a->leading_walker_id,1);id=*c->current_walker_id;
     }

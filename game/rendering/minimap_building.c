@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/minimap_building.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/rendering/overlay_metrics.h"
 #include <string.h>
@@ -14,7 +15,7 @@ int32_t pharaoh_minimap_draw_building(PharaohMinimapBuilding *c,int32_t id,int32
 {
     PharaohMinimap *m=c->map;
     void *const metric_data=c->metric_user_data!=0?c->metric_user_data:c->user_data;
-    if((m->edges[m->tile]&0x40u)==0 || (m->terrain[m->tile]&8u)==0) return 0;
+    if((m->edges[m->tile]&0x40u)==0 || (m->terrain[m->tile]&TerrainFlagBuilding)==0) return 0;
     const int32_t mode=*m->overlay;
     int32_t image;
     switch(mode) {
@@ -50,7 +51,7 @@ int32_t pharaoh_minimap_draw_building(PharaohMinimapBuilding *c,int32_t id,int32
         image=add(*c->overlay_image,(int32_t)((uint32_t)image*5u));
     }
     const int32_t type=c->buildings[id].building_type;
-    if((type==BuildingBooth || type==BuildingBandstand || type==BuildingPavilion || type==BuildingFestivalSquare) && (m->terrain[m->tile]&0x40u)!=0)
+    if((type==BuildingBooth || type==BuildingBandstand || type==BuildingPavilion || type==BuildingFestivalSquare) && (m->terrain[m->tile]&TerrainFlagRoad)!=0)
         image=*c->building_image;
     const uint32_t footprint=c->footprints[m->tile]&15u;
     if(footprint==0) cell(m,image,x,y);

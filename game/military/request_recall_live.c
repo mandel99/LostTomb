@@ -1,4 +1,5 @@
 #include "pharaoh/military/request_recall_live.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/military/transport_boats.h"
 void pharaoh_formation_recall_request_live(const PharaohRequestRecallLive *c,int32_t request)
 {
@@ -24,7 +25,7 @@ void pharaoh_formation_recall_request_live(const PharaohRequestRecallLive *c,int
     int32_t old_x=*c->map_result_x,old_y=*c->map_result_y;
     for(int32_t i=1;i<2000;i++){
         PharaohWalkerQueryRecord *a=&w[i];
-        if(!a->state||a->type!=0x4e||a->request_event_id!=request||a->owner!=*c->current_player)continue;
+        if(!a->state||a->type!=WalkerTypeWarship||a->request_event_id!=request||a->owner!=*c->current_player)continue;
         a->source_x=a->x;a->source_y=a->y;
         const PharaohBuildingTypeRecord *b=&c->buildings[a->building_id];
         pharaoh_map_water_tile_next_to(c->ferry,b->x,b->y,b->size);

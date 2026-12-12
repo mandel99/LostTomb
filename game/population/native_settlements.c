@@ -1,5 +1,6 @@
 /* Native settlements from map images (Pharaoh.exe 0x0046D480). */
 #include "pharaoh/population/native_settlements.h"
+#include "pharaoh/map/terrain_flags.h"
 
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/scenario/player_record.h"
@@ -79,7 +80,7 @@ void pharaoh_native_settlements_build(PharaohNativeSettlementContext *c)
     for (y = 0; y < *c->map_height; ++y) {
         int32_t x;
         for (x = 0; x < *c->map_width; ++x, ++offset)
-            if ((c->terrain[offset] & 8) && c->building_ids[offset] == 0)
+            if ((c->terrain[offset] & TerrainFlagBuilding) && c->building_ids[offset] == 0)
                 convert_tile(c, offset, x, y);
         offset += *c->grid_row_skip;
     }

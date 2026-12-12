@@ -1,4 +1,5 @@
 #include "pharaoh/walker/follow_and_attack_live.h"
+#include "pharaoh/walker/walker_type_ids.h"
 /* 004B23C0 */
 void pharaoh_walker_follow_closely_live(const PharaohFollowerLive *c,int32_t id,int32_t leader,int32_t amount,int32_t delay){
     PharaohWalkerQueryRecord *w=c->walkers+id,*l=c->walkers+leader;
@@ -59,7 +60,7 @@ void pharaoh_enemy_warship_attack_live(const PharaohEnemyWarshipAttackLive *c,in
         PharaohWalkerQueryRecord *t=c->walkers+target;
         uint8_t blocked=c->water[(uint32_t)*c->map_base+(uint32_t)(int32_t)t->x+(uint32_t)((int32_t)t->y*228)]==255;
         uint8_t type=t->type;
-        if((ground_troop(type)||type==0x4d||type==0x4e)&&(pharaoh_crt_random_next(c->random)&1u))w->wait_ticks_next_target=(uint8_t)((int32_t)((uint32_t)*c->month+1u)%12);
+        if((ground_troop(type)||type==WalkerTypeTransport||type==WalkerTypeWarship)&&(pharaoh_crt_random_next(c->random)&1u))w->wait_ticks_next_target=(uint8_t)((int32_t)((uint32_t)*c->month+1u)%12);
         if(ground_troop(t->type)){w->destination_x=w->x;w->destination_y=w->y;}
         else if(blocked){int32_t tx=t->x-(w->x<t->x),ty=t->y-(w->y<t->y),slot;
             if(pharaoh_walker_route_get_first_available(c->walkers,target,c->route_owners,&slot)&&c->water_route(slot,w->x,w->y,tx,ty,0)){w->destination_x=(int16_t)tx;w->destination_y=(int16_t)ty;}

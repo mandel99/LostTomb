@@ -1,4 +1,5 @@
 #include "pharaoh/military/request_dispatch.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include <stddef.h>
 #include <string.h>
 
@@ -68,7 +69,7 @@ void pharaoh_formation_legions_dispatch_to_request(
         *legions->current_walker_id=2000;
         for(int32_t id=1;id<2000;++id){
             PharaohWalkerQueryRecord *const w=&legions->walkers[id];
-            if(w->state!=0 && w->type==78 && (uint32_t)w->owner==player &&
+            if(w->state!=0 && w->type==WalkerTypeWarship && (uint32_t)w->owner==player &&
                 w->kingdom_service!=0 && w->request_event_id<0){
                 w->request_event_id=(int16_t)event_id;
                 w->action_state=17;

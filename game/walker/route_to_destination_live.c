@@ -1,4 +1,5 @@
 #include "pharaoh/walker/route_to_destination_live.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include <stddef.h>
 _Static_assert(sizeof(PharaohWalkerQueryRecord)==0x184 && offsetof(PharaohWalkerQueryRecord,slot_link_id)==0x3a && offsetof(PharaohWalkerQueryRecord,is_boat)==0x76 && offsetof(PharaohWalkerQueryRecord,reserved_140)==0x140,"walker offsets");
 static int32_t load_direction(const PharaohWalkerQueryRecord *w) {
@@ -24,7 +25,7 @@ void pharaoh_walker_route_to_destination_live(const PharaohRouteDestinationLive 
         if(w->is_boat==2) length=c->water_path(c->user,slot,w->x,w->y,w->destination_x,w->destination_y,1);
         else {
             length=0;
-            if(w->type==0x4e && (w->action_state==9 || w->transport_order_15c==9))
+            if(w->type==WalkerTypeWarship && (w->action_state==9 || w->transport_order_15c==9))
                 length=c->directional_path(c->user,slot,w->x,w->y,w->destination_x,w->destination_y,load_direction(w));
             if(!length)length=c->water_path(c->user,slot,w->x,w->y,w->destination_x,w->destination_y,0);
         }

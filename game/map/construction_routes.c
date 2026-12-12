@@ -1,4 +1,5 @@
 #include "pharaoh/map/construction_routes.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/memory_fill.h"
 #include "pharaoh/map/ferry_routing.h"
@@ -46,7 +47,7 @@ uint8_t pharaoh_map_road_has_crossing(const uint32_t *terrain,int32_t tile)
 uint32_t pharaoh_map_can_place_road_on_canal_object(
     const PharaohConstructionRouteQueries *c,uint32_t tile)
 {
-    if(c->terrain[tile]&256u) return road_under(c,tile);
+    if(c->terrain[tile]&TerrainFlagCanal) return road_under(c,tile);
     const PharaohFloodTile *const object=c->flood_tiles[tile];
     if(object==0 || object->is_floodplain!=0) return 1;
     const uint32_t image=(uint32_t)c->image_ids[tile]-(uint32_t)*c->group_f56c34;
@@ -56,14 +57,14 @@ uint32_t pharaoh_map_can_place_road_on_canal_object(
     else return 0;
     if(*c->orientation==2 || *c->orientation==6) side^=1u;
     if(side){
-        if(c->terrain[tile-228u]&64u) return 0;
+        if(c->terrain[tile-228u]&TerrainFlagRoad) return 0;
         if(signed_bits(c->distances[tile-228u])>0) return 0;
-        if(c->terrain[tile+228u]&64u) return 0;
+        if(c->terrain[tile+228u]&TerrainFlagRoad) return 0;
         return signed_bits(c->distances[tile+228u])<=0;
     }
-    if(c->terrain[tile+1u]&64u) return 0;
+    if(c->terrain[tile+1u]&TerrainFlagRoad) return 0;
     if(signed_bits(c->distances[tile+1u])>0) return 0;
-    if(c->terrain[tile-1u]&64u) return 0;
+    if(c->terrain[tile-1u]&TerrainFlagRoad) return 0;
     return signed_bits(c->distances[tile-1u])<=0;
 }
 
@@ -96,11 +97,11 @@ uint32_t pharaoh_map_can_place_canal_on_road(
     }
     if(*c->orientation==2 || *c->orientation==6) side^=1u;
     if(side){
-        if(c->terrain[tile-228u]&256u) return 0;
-        return (c->terrain[tile+228u]&256u)==0;
+        if(c->terrain[tile-228u]&TerrainFlagCanal) return 0;
+        return (c->terrain[tile+228u]&TerrainFlagCanal)==0;
     }
-    if(c->terrain[tile+1u]&256u) return 0;
-    return (c->terrain[tile-1u]&256u)==0;
+    if(c->terrain[tile+1u]&TerrainFlagCanal) return 0;
+    return (c->terrain[tile-1u]&TerrainFlagCanal)==0;
 }
 
 static void enqueue(const PharaohConstructionRouteContext *c,uint32_t tile)
@@ -180,7 +181,7 @@ uint32_t pharaoh_map_construction_distances(const PharaohConstructionRouteContex
                     else if((flags&8u) && (cost!=(d==0?250:252) || mode!=1)) blocked=1;
                 }
             }
-            if((q->terrain[next]&64u) && mode!=0 && pharaoh_map_can_place_canal_on_road(q,next)==0){
+            if((q->terrain[next]&TerrainFlagRoad) && mode!=0 && pharaoh_map_can_place_canal_on_road(q,next)==0){
                 c->distances[next]=UINT32_MAX;continue;
             }
             if(blocked) continue;

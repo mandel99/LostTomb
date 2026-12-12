@@ -1,4 +1,5 @@
 #include "pharaoh/walker/create.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/scenario/scenario_new_game_setup.h"
 
 #include <stddef.h>
@@ -113,19 +114,19 @@ void pharaoh_walker_reserved_initialize(
     pharaoh_scenario_invasion_amounts_clear(context->invasion_reset);
 
     for (tag = 1; tag <= 3; ++tag) {
-        walker_id = pharaoh_walker_create(create, 1, 0x24, -1, -1, 0);
+        walker_id = pharaoh_walker_create(create, 1, WalkerTypeMapFlag, -1, -1, 0);
         create->walkers[walker_id].counting_action_00b = (uint8_t)tag;
     }
 
-    (void)pharaoh_walker_create(create, 1, 0x24, -1, -1, 0);
+    (void)pharaoh_walker_create(create, 1, WalkerTypeMapFlag, -1, -1, 0);
 
     for (tag = 0x0c; tag <= 0x20; ++tag) {
-        walker_id = pharaoh_walker_create(create, 1, 0x24, -1, -1, 0);
+        walker_id = pharaoh_walker_create(create, 1, WalkerTypeMapFlag, -1, -1, 0);
         create->walkers[walker_id].counting_action_00b = (uint8_t)tag;
     }
 
     for (tag = 0x32; tag <= 0x41; ++tag) {
-        walker_id = pharaoh_walker_create(create, 1, 0x24, -1, -1, 0);
+        walker_id = pharaoh_walker_create(create, 1, WalkerTypeMapFlag, -1, -1, 0);
         create->walkers[walker_id].counting_action_00b = (uint8_t)tag;
     }
 }

@@ -1,4 +1,5 @@
 #include "pharaoh/map/moisture.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/map/grid_geometry.h"
 
 static int map_object_blocks(PharaohFloodTile *const *objects, int32_t tile)
@@ -27,10 +28,10 @@ uint8_t pharaoh_map_opposite_pair_has_mask(
 uint32_t pharaoh_map_moisture_or_wet(const uint32_t *terrain,
     PharaohFloodTile *const *objects, const uint8_t *moisture, int32_t tile)
 {
-    if (((terrain[tile - PHARAOH_MAP_GRID_WIDTH] & 4u) != 0 &&
-         (terrain[tile + PHARAOH_MAP_GRID_WIDTH] & 4u) != 0) ||
-        ((terrain[tile - 1] & 4u) != 0 &&
-         (terrain[tile + 1] & 4u) != 0) ||
+    if (((terrain[tile - PHARAOH_MAP_GRID_WIDTH] & TerrainFlagWater) != 0 &&
+         (terrain[tile + PHARAOH_MAP_GRID_WIDTH] & TerrainFlagWater) != 0) ||
+        ((terrain[tile - 1] & TerrainFlagWater) != 0 &&
+         (terrain[tile + 1] & TerrainFlagWater) != 0) ||
         pharaoh_map_moisture_flood_objects_around(objects, tile)) return 100;
     return moisture[tile];
 }

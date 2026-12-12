@@ -1,4 +1,5 @@
 #include "pharaoh/ui/walker_portrait.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/walker/record_queries.h"
 
@@ -32,32 +33,32 @@ int32_t pharaoh_building_info_walker_big_image(
     const int32_t type = walker->type;
 
     switch (type) {
-    case 0x18: return images->big_people_4 + 3;
-    case 0x1b:
+    case WalkerTypeTombRobber: return images->big_people_4 + 3;
+    case WalkerTypePriest:
         return priest_portrait(buildings, walker->building_id, type, images);
-    case 0x1e: return images->big_people + 0x1d;
-    case 0x49:
+    case WalkerTypeLibrarian: return images->big_people + 0x1d;
+    case WalkerTypeHunter:
         switch (climate_prey[(uint8_t)*scenario_climate].walker_type) {
         case 0x44: return images->big_people_3;
         case 0x45: return images->big_people_2;
         case 0x46: return images->big_people + type;
         default: return images->big_people;
         }
-    case 0x5b: {
+    case WalkerTypeFestivalPriest: {
         const int32_t fallback_type = walker->counting_action_00b;
         if (fallback_type != 0x1b)
             return images->big_people + fallback_type;
         return priest_portrait(
             buildings, walker->building_id, fallback_type, images);
     }
-    case 0x66: return images->big_people_4 + 4;
-    case 0x67: return images->big_people_4 + 5;
-    case 0x68: return images->big_people_4 + 2;
-    case 0x69: return images->big_people_4;
-    case 0x6a: return images->big_people_4 + 6;
-    case 0x6b: return images->big_people_4 + 7;
-    case 0x6c: return images->big_people_4 + 1;
-    case 0x6d: return images->big_people_4 + 8;
+    case WalkerTypeAsp: return images->big_people_4 + 4;
+    case WalkerTypeLion: return images->big_people_4 + 5;
+    case WalkerTypeScorpion: return images->big_people_4 + 2;
+    case WalkerTypeZookeeper: return images->big_people_4;
+    case WalkerTypeFrog: return images->big_people_4 + 6;
+    case WalkerTypeLocust: return images->big_people_4 + 7;
+    case WalkerTypeTombArtisan: return images->big_people_4 + 1;
+    case WalkerTypeMummy: return images->big_people_4 + 8;
     default: return images->big_people + type;
     }
 }

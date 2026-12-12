@@ -1,4 +1,5 @@
 #include "surface_refresh_internal.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/map/moisture.h"
 #include "pharaoh/core/static_objects.h"
 
@@ -52,7 +53,7 @@ uint8_t pharaoh_map_remove_blocked_floodplain(PharaohMapSurfaceContext *c,int32_
 uint8_t pharaoh_map_trim_floodplain_spurs(PharaohMapSurfaceContext *c,int32_t x,int32_t y)
 {
     uint32_t offset=(c->map->origin),cell=offset+(uint32_t)y*228u+(uint32_t)x,next,flags;int32_t Direction,relative,nx,ny;
-    if(c->map->terrain[cell]&0x10000u)return 0;
+    if(c->map->terrain[cell]&TerrainFlagFloodplain)return 0;
     Direction=pharaoh_map_terrain_least_connected_neighbor(c->map->terrain,cell,0x10000u);if(!Direction)return 0;
     do{
         next=cell+(uint32_t)Direction;offset=(c->map->origin);flags=c->map->terrain[next];c->map->terrain[next]=(flags&0xfffeffffu)|128u;

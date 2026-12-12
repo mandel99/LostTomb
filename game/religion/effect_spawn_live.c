@@ -1,4 +1,5 @@
 #include "pharaoh/religion/effect_spawn_live.h"
+#include "pharaoh/walker/walker_type_ids.h"
 static uint32_t step(uint32_t x){return (x>>1)|((((x>>4)^x)&1u)<<30);}
 void pharaoh_effect_spawn_live(const PharaohEffectSpawnLive *c,int32_t selector)
 {
@@ -22,7 +23,7 @@ void pharaoh_effect_spawn_live(const PharaohEffectSpawnLive *c,int32_t selector)
         if(c->eligible(c->user,i)&&++seen==target){
             const PharaohBuildingTypeRecord *building=&c->buildings[i];
             pharaoh_map_road_exists_within_distance(c->road,building->road_access_x,building->road_access_y,1,6);
-            int32_t id=pharaoh_walker_create(c->create,(uint8_t)*c->current_player,0x6d,*c->road->result_x,*c->road->result_y,0);
+            int32_t id=pharaoh_walker_create(c->create,(uint8_t)*c->current_player,WalkerTypeMummy,*c->road->result_x,*c->road->result_y,0);
             PharaohWalkerQueryRecord *w=&c->create->walkers[id];w->building_id=(int16_t)i;w->action_state=9;w->wait_ticks=0;
             pharaoh_walker_patrol_set_target(c->god,id);w->roam_length=0;return;
         }

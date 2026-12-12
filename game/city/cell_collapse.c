@@ -1,5 +1,6 @@
 /* Tile collapse and robbery losses (Pharaoh.exe 0x004690F0, 0x00469140, 0x00469F80). */
 #include "pharaoh/city/cell_collapse.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/building/type_queries.h"
@@ -97,7 +98,7 @@ void pharaoh_city_cell_collapse(PharaohCellCollapseContext *c, int32_t x, int32_
 {
     const PharaohBuildingTypeRecord *records = (const PharaohBuildingTypeRecord *)c->buildings;
     if (c->building_ids[cell] < 1) {
-        if (c->terrain[cell] & 0x4000)
+        if (c->terrain[cell] & TerrainFlagWall)
             c->kill_sentries_at(c->user, x, y);
         c->clear_building_rect(c->user, 0, x, y, 1, 1);
     } else {

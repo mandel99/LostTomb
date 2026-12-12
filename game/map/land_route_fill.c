@@ -1,4 +1,5 @@
 #include "pharaoh/map/land_route_fill.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/memory_fill.h"
 
@@ -59,7 +60,7 @@ uint32_t pharaoh_map_construction_checked_distances(
             const uint32_t next=origin+delta[d];
             if(r->distances[next]!=0) continue;
             uint32_t blocked=0;
-            if((q->terrain[next]&256u)!=0 && road_under(q,next)!=0){
+            if((q->terrain[next]&TerrainFlagCanal)!=0 && road_under(q,next)!=0){
                 if(mode==0 && road_under(q,next)==0){
                     r->distances[next]=UINT32_MAX;blocked=1;
                 }
@@ -85,7 +86,7 @@ uint32_t pharaoh_map_construction_checked_distances(
                     }
                 }
             }
-            if((q->terrain[next]&64u)!=0 && mode!=0 &&
+            if((q->terrain[next]&TerrainFlagRoad)!=0 && mode!=0 &&
                 pharaoh_map_can_place_canal_on_road(q,next)==0){
                 r->distances[next]=UINT32_MAX;continue;
             }

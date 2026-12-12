@@ -1,6 +1,7 @@
 /* Desirability grid rebuild and ring terrain scores (Pharaoh.exe 0x0046A0C0,
    0x0046A140, 0x00481540, 0x00481690, 0x00481830). */
 #include "pharaoh/map/desirability_rebuild.h"
+#include "pharaoh/map/terrain_flags.h"
 
 #include <string.h>
 
@@ -56,9 +57,9 @@ void pharaoh_map_desirability_add_terrain(const PharaohDesirabilityRebuildContex
         for (x = 0; x < *c->rings->map_width; ++x, ++offset) {
             const uint32_t terrain = c->terrain[offset];
             if (c->footprint[offset] & 0x80) {
-                if (terrain & 0x40)
+                if (terrain & TerrainFlagRoad)
                     add_model(c, x, y, 1, 0x26);
-                else if (terrain & 2)
+                else if (terrain & TerrainFlagRock)
                     add_model(c, x, y, 1, 10);
                 else
                     c->footprint[offset] &= 0x7f;

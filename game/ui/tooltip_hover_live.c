@@ -1,4 +1,5 @@
 #include "pharaoh/ui/tooltip_hover_live.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/scenario/player_record.h"
 #include <stddef.h>
@@ -40,7 +41,7 @@ int32_t pharaoh_tooltip_handle_hover_live(PharaohTooltipHoverLive *c) {
                 if (image==20) *c->text_id=0xaf;
                 else if (image==21) *c->text_id=0xb0;
             }
-            while (walker!=0 && c->walkers[walker].type!=0x24)
+            while (walker!=0 && c->walkers[walker].type!=WalkerTypeMapFlag)
                 walker=c->walkers[walker].next_walker_id_on_same_tile;
             if (walker==0) goto reset;
             *c->panel_aux=*c->anchor_aux;

@@ -1,4 +1,6 @@
 #include "pharaoh/rendering/overlay_tiles.h"
+#include "pharaoh/map/terrain_flags.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/building/model_types.h"
 #include "pharaoh/building/type_queries.h"
@@ -213,7 +215,7 @@ void pharaoh_overlay_draw_water_ground(PharaohOverlayTileContext *c, int32_t x, 
     uint32_t terrain = c->terrain[cell(c)];
 
     if ((terrain & 0x26341777u) != 0) {
-        if ((terrain & 8u) != 0) {
+        if ((terrain & TerrainFlagBuilding) != 0) {
             *c->active_image = (uint32_t)group_base(c, GROUP_PROBLEM);
             pharaoh_overlay_draw_building_problems(c, c->building_ids[cell(c)], x, y, 0);
         } else {
@@ -225,9 +227,9 @@ void pharaoh_overlay_draw_water_ground(PharaohOverlayTileContext *c, int32_t x, 
         draw_water_house_tiles(c, x, y, terrain, terrain, 0);
         return;
     }
-    if ((terrain & 0x4000u) != 0) {
+    if ((terrain & TerrainFlagWall) != 0) {
         *c->active_image = (uint32_t)((c->random[cell(c)] & 7) + group_base(c, GROUP_MEADOW));
-    } else if ((terrain & 8u) != 0) {
+    } else if ((terrain & TerrainFlagBuilding) != 0) {
         if (c->ops->shows_building(c->ops->user_data, c->building_ids[cell(c)]) == 0)
             pharaoh_overlay_draw_water_building(c, x, y, terrain & 0x2080u, 0);
         else
@@ -250,11 +252,11 @@ void pharaoh_overlay_draw_water_top(PharaohOverlayTileContext *c, int32_t x, int
     uint32_t terrain = c->terrain[cell(c)];
 
     if ((terrain & 0x26341777u) != 0) {
-        if ((terrain & 8u) == 0)
+        if ((terrain & TerrainFlagBuilding) == 0)
             draw_map_image(c, x, y, 1, 0);
         return;
     }
-    if ((terrain & 8u) == 0) {
+    if ((terrain & TerrainFlagBuilding) == 0) {
         *c->active_image = (uint32_t)water_tile_image(c, terrain);
         draw_top(c, (int32_t)*c->active_image, x, y);
         return;
@@ -288,7 +290,7 @@ static int walker_is_busy_worker(const PharaohOverlayTileContext *c, const Phara
     if (walker == 0)
         return 0;
     w = walker_record(c, walker);
-    return w->type == 4 && w->action_state == 8 && w->reserved_066[0] != 0;
+    return w->type == WalkerTypeDeliveryMan && w->action_state == 8 && w->reserved_066[0] != 0;
 }
 
 static int listed_service_type(int32_t type)
@@ -609,10 +611,10 @@ void pharaoh_overlay_draw_desirability(PharaohOverlayTileContext *c, int32_t x, 
         top != 0 ? pharaoh_overlay_draw_top_forward
                  : pharaoh_overlay_draw_image_forward;
 
-    if ((terrain & 0x26341777u) == 0 || (terrain & 8u) != 0) {
+    if ((terrain & 0x26341777u) == 0 || (terrain & TerrainFlagBuilding) != 0) {
         int32_t group = GROUP_DESIRABILITY, level = 0, id;
 
-        if ((terrain & 0x4000u) != 0) {
+        if ((terrain & TerrainFlagWall) != 0) {
             *c->active_image = (uint32_t)((c->random[cell(c)] & 7) + group_base(c, GROUP_MEADOW));
             paint(c, (int32_t)*c->active_image, x, y);
             return;
@@ -660,7 +662,7 @@ void pharaoh_overlay_draw_goods_ground(PharaohOverlayTileContext *c, int32_t x, 
     double amount;
     int32_t level;
 
-    if ((terrain & 0x26341677u) != 0 && (terrain & 8u) == 0) {
+    if ((terrain & 0x26341677u) != 0 && (terrain & TerrainFlagBuilding) == 0) {
         if ((c->edges[cell(c)] & 0x40u) != 0)
             draw_map_image(c, x, y, 0, 0);
         return;
@@ -670,7 +672,7 @@ void pharaoh_overlay_draw_goods_ground(PharaohOverlayTileContext *c, int32_t x, 
         draw(c, (int32_t)*c->active_image, x, y);
         return;
     }
-    if ((terrain & 8u) == 0) {
+    if ((terrain & TerrainFlagBuilding) == 0) {
         *c->active_image = c->images[cell(c)];
         draw(c, (int32_t)*c->active_image, x, y);
         return;
@@ -721,7 +723,7 @@ static void draw_fertility(PharaohOverlayTileContext *c, int32_t x, int32_t y, i
 
     if (value != 0) {
         *c->active_image = (uint32_t)(group_base(c, GROUP_LEVEL_SHADES) + fertility_level(value));
-    } else if ((terrain & 0x26341677u) == 0 || (terrain & 8u) != 0) {
+    } else if ((terrain & 0x26341677u) == 0 || (terrain & TerrainFlagBuilding) != 0) {
         *c->active_image = c->images[cell(c)];
     } else {
         if ((c->edges[cell(c)] & 0x40u) != 0)

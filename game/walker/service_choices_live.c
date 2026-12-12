@@ -1,4 +1,5 @@
 #include "pharaoh/walker/service_choices_live.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/map/service_visit.h"
 #include "pharaoh/runtime/native_leaf_queries.h"
@@ -21,7 +22,7 @@ uint32_t pharaoh_walker_service_choices_live(const PharaohServiceChoicesContext 
     terrain[3]=c->terrain[tile-1];
     q[0]=terrain[0]&0x440u; q[2]=terrain[1]&0x440u; q[6]=terrain[3]&0x440u;
     for(int i=0;i<4;i++) {
-        if ((terrain[i]&8u) && blocked(c->buildings[c->building_ids[tile+offsets[i]]].building_type,type)) q[i*2]=0;
+        if ((terrain[i]&TerrainFlagBuilding) && blocked(c->buildings[c->building_ids[tile+offsets[i]]].building_type,type)) q[i*2]=0;
         count+=(q[i*2]!=0);
     }
     if(count>=3) {

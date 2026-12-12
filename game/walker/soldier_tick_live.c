@@ -1,4 +1,5 @@
 #include "pharaoh/walker/soldier_tick_live.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/map/terrain_queries.h"
 
@@ -53,7 +54,7 @@ static void formation_destination(PharaohWalkerQueryRecord *w,const PharaohNativ
 static void ranged_tick(PharaohSoldierTickContext *c,PharaohNativeLegionRecord *f,int32_t id) {
     PharaohWalkerQueryRecord *w=&c->walkers[id];
     switch(w->type) {
-        case 0x2b: case 0x2e: case 0x33: case 0x34: case 0x37: break;
+        case 0x2b: case 0x2e: case 0x33: case 0x34: case WalkerTypeEgyptianArcher: break;
         default: return;
     }
     ++w->reserved_06b;

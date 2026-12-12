@@ -1,4 +1,5 @@
 #include "pharaoh/walker/transport_unload_live.h"
+#include "pharaoh/walker/walker_type_ids.h"
 static void position(PharaohWalkerQueryRecord *a,int32_t x,int32_t y,int32_t origin)
 {
     a->previous_x=(int16_t)x;a->x=(int16_t)x;
@@ -23,8 +24,8 @@ void pharaoh_transport_unload_live(const PharaohTransportUnloadLive *c,int32_t s
             PharaohWalkerQueryRecord *p=&c->walkers[j];int32_t leader;
             switch(p->type){
                 case 0x15:leader=pharaoh_caravan_leader_of_donkey(c->walkers,j);break;
-                case 0x42:leader=pharaoh_delivery_boy_find_buyer(c->walkers,j);break;
-                case 0x56:case 0x60:leader=pharaoh_walker_train_leader(c->walkers,j);break;
+                case WalkerTypeDeliveryBoy:leader=pharaoh_delivery_boy_find_buyer(c->walkers,j);break;
+                case WalkerTypeSled:case WalkerTypeSledPuller:leader=pharaoh_walker_train_leader(c->walkers,j);break;
                 default:continue;
             }
             if(leader==id){position(p,a->x,a->y,*c->grid_origin);a->progress_on_tile=15;pharaoh_walker_attach_to_tile(c->tile_chain,j);}

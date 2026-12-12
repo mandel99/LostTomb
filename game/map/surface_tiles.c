@@ -1,4 +1,5 @@
 #include "pharaoh/map/surface_tiles.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/map/surface_queries.h"
 #include "pharaoh/core/x87_numeric.h"
@@ -134,7 +135,7 @@ static void redraw_floodplain(PharaohMapSurfaceContext *c,int32_t tile)
             }
         }
     }
-    if(c->map->terrain[tile]&0x40u)
+    if(c->map->terrain[tile]&TerrainFlagRoad)
         variant=(uint32_t)pharaoh_map_road_canal_crossing_image((uint32_t)tile,(int32_t)variant);
     c->image_ids[tile]=image_group(c,group)+variant;
 }

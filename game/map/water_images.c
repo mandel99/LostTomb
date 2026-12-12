@@ -1,4 +1,5 @@
 #include "surface_refresh_internal.h"
+#include "pharaoh/map/terrain_flags.h"
 
 void pharaoh_map_set_water_image(PharaohMapSurfaceContext *c,int32_t x,int32_t y,int32_t set)
 {
@@ -73,7 +74,7 @@ defaultRoad:
 signcheck:
             if((int32_t)sprite>=0)goto publish;
 fallback:
-            if(c->map->terrain[tile]&0x4000000u){
+            if(c->map->terrain[tile]&TerrainFlagDeepWater){
                 pharaoh_map_image_context_reset(c->floodplain_edges,26);((*c->current_tile) = (tile));pharaoh_map_adjacent_terrain_any(c->adjacent,c->map->terrain,(int32_t)*c->current_tile,0x4000000);pharaoh_map_adjacent_flags_invert(c->adjacent);
                 other=(*c->current_tile);surface_match(c,c->floodplain_edges,26,(int32_t)c->random[other],1);
                 if(water){frame=(c->selection->frame);base=c->groups[0x2ce].first_image;variant=(c->selection->orientation_offset);sprite=base+frame*15u+variant;}
@@ -106,7 +107,7 @@ void pharaoh_map_refresh_water(PharaohMapSurfaceContext *c,int32_t xmin,int32_t 
    scan=tile;tile+=(uint32_t)xmax-(uint32_t)xmin+1u;x=xmin;
    do{
     terrain=c->map->terrain[scan];
-    if((terrain&4u)&&!(terrain&8u))pharaoh_map_set_water_image(c,x,row,1);
+    if((terrain&TerrainFlagWater)&&!(terrain&TerrainFlagBuilding))pharaoh_map_set_water_image(c,x,row,1);
     x=(int32_t)((uint32_t)x+1u);++scan;
    }while(x<=xmax);
   }

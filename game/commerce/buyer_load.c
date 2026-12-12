@@ -1,4 +1,5 @@
 #include "pharaoh/commerce/buyer_load.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include <string.h>
 #include <stddef.h>
@@ -46,7 +47,7 @@ static uint32_t spawn(const PharaohBuyerLoadContext *c,int32_t resource,int32_t 
     int32_t count=loads>cap?cap:loads<1?1:loads;
     PharaohWalkerQueryRecord *buyer=&c->walkers[walker];
     for(int32_t i=0;i<count;++i) {
-        int32_t id=pharaoh_walker_create(c->create,(uint8_t)*c->current_player,0x42,buyer->x,buyer->y,0);
+        int32_t id=pharaoh_walker_create(c->create,(uint8_t)*c->current_player,WalkerTypeDeliveryBoy,buyer->x,buyer->y,0);
         PharaohWalkerQueryRecord *carrier=&c->walkers[id];
         carrier->leading_walker_id=(int16_t)predecessor;
         carrier->carrier_stock_index=category;

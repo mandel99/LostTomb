@@ -1,4 +1,5 @@
 #include "pharaoh/building/demolition.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/building/construction_commit_support.h"
 #include "pharaoh/building/venue_images.h"
@@ -249,7 +250,7 @@ void pharaoh_construction_request_demolition(const PharaohDemolitionContext *c,
         *s->scan_x=left;
         if(left<=right)do {
             const int32_t id=s->building_ids[cell];
-            const uint32_t marker=c->bridge->pieces[cell],water=s->map->terrain[cell]&4u;
+            const uint32_t marker=c->bridge->pieces[cell],water=s->map->terrain[cell]&TerrainFlagWater;
             if(id) {
                 const int32_t kind=s->buildings[id].building_type;
                 if(kind==BuildingFort||kind==BuildingFortGround)pair=1;

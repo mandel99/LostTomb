@@ -1,4 +1,5 @@
 #include "pharaoh/map/surface_queries.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/map/grid_geometry.h"
 
 uint8_t pharaoh_map_sweep_has_passed(
@@ -79,7 +80,7 @@ bool pharaoh_map_plaza_square_fits(const uint32_t *terrain,
 uint8_t pharaoh_map_last_tile_is_buildable_for_editor(
     const uint32_t *terrain, const int8_t *height_values, int32_t last_tile)
 {
-    if ((terrain[last_tile] & 0x10000u) != 0) return 0;
+    if ((terrain[last_tile] & TerrainFlagFloodplain) != 0) return 0;
     if (height_values[last_tile] > 4) return 1;
     if (height_values[last_tile] < 1) return 0;
     return (uint8_t)((terrain[last_tile] >> 13) & 1u);

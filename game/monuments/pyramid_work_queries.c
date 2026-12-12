@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/progress_reports.h"
+#include "pharaoh/walker/walker_type_ids.h"
 
 uint8_t pharaoh_pyramid_piece_has_pending_work(
     const PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT],
@@ -113,7 +114,7 @@ uint8_t pharaoh_pyramid_linked_worker_active(
 {
     const PharaohWalkerQueryRecord *walker = &walkers[walker_id];
     uint32_t state;
-    if (walker->state == 0 || walker->type != 85) return 0;
+    if (walker->state == 0 || walker->type != WalkerTypeLaborer) return 0;
     state = walker->action_state;
     if (state == 6 || state == 7) state = walker->action_state_before_6_7;
     switch (state) {

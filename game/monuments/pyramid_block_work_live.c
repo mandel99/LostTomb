@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/pyramid_block_work_live.h"
+#include "pharaoh/walker/walker_type_ids.h"
 static void finish(PharaohWalkerQueryRecord *w,uint8_t failed){w->action_state=failed;w->pyramid_walk_mode=0;}
 static void travel(const PharaohPyramidBlockWorkContext *c,int32_t walker,uint8_t ready,uint8_t select)
 {
@@ -13,8 +14,8 @@ void pharaoh_pyramid_block_work_tick_live(const PharaohPyramidBlockWorkContext *
     PharaohBuildingTypeRecord *b=&c->buildings[part];
     PharaohWalkerQueryRecord *w=&c->walkers[walker];
     uint8_t failed=0,ready=0,travelling=0;
-    if(w->type==0x51){failed=12;ready=16;travelling=15;}
-    else if(w->type==0x50){failed=9;ready=9;travelling=15;}
+    if(w->type==WalkerTypeStoneMason){failed=12;ready=16;travelling=15;}
+    else if(w->type==WalkerTypeBricklayer){failed=9;ready=9;travelling=15;}
     const int32_t root=part-b->subtype;
     PharaohBuildingTypeRecord *main=&c->buildings[root];
     const uint8_t kind=main->pyramid_size_variant;

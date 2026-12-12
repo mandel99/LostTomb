@@ -34,6 +34,26 @@ __declspec(noinline) int64_t pharaoh_x87_truncate80(const PharaohFloat80 *value)
     return result;
 }
 
+/* Whole0056133C with the live ST(0) operand of every native caller (each
+ * loads it and CALLs or JMPs here): FSTCW/WAIT, RC=toward zero, FISTP qword
+ * pops the operand (0x00561355), then the actual CW is restored. */
+__declspec(noinline) int64_t pharaoh_x87_ftol_live(void)
+{
+    uint16_t original,truncate;
+    int64_t result;
+    __asm {
+        fstcw original
+        fwait
+        mov ax,original
+        or ah,0ch
+        mov truncate,ax
+        fldcw truncate
+        fistp qword ptr result
+        fldcw original
+    }
+    return result;
+}
+
 __declspec(noinline) int32_t pharaoh_x87_scaled_progress(
     int32_t stage, const double *step)
 {

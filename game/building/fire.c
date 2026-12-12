@@ -1,5 +1,7 @@
 /* Fire, collapse and rubble branch of the city tick (0x00468B70 / 0x00469730). */
 #include "pharaoh/building/lifecycle.h"
+#include "pharaoh/map/terrain_flags.h"
+#include "pharaoh/walker/walker_type_ids.h"
 
 #include "pharaoh/walker/cross_country_setup.h"
 
@@ -77,11 +79,11 @@ __declspec(noinline) void pharaoh_map_clear_building_rect(PharaohLifecycleContex
             g->grid_a9cc1c[tile] = 0;
             g->grid_adc36c[tile] = 0;
             g->edge[tile] = 0x40;
-            if ((terrain & 4u) == 0) {
+            if ((terrain & TerrainFlagWater) == 0) {
                 g->terrain[tile] = (terrain & 0x3052e80u) | 0x1000u;
                 g->images[tile] = (uint32_t)(g->random[tile] & 7) + *c->cleared_image_base;
             } else {
-                g->terrain[tile] = terrain & 4u;
+                g->terrain[tile] = terrain & TerrainFlagWater;
                 pharaoh_map_set_water_image(c->surface, column + x, row + y, 1);
             }
         }
@@ -199,7 +201,7 @@ __declspec(noinline) void pharaoh_building_destroy_by_fire(PharaohLifecycleConte
     default: area = 0; break;
     }
     pharaoh_map_clear_building_tiles(c->tiles, building_id, b->x, b->y);
-    if ((c->grids.terrain[b->grid_offset] & 4u) == 0) {
+    if ((c->grids.terrain[b->grid_offset] & TerrainFlagWater) == 0) {
         b->type = RUBBLE;
         mark_rubble(b);
         b->size = 1;
@@ -212,7 +214,7 @@ __declspec(noinline) void pharaoh_building_destroy_by_fire(PharaohLifecycleConte
     for (int32_t i = 1; i < area; ++i) {
         const int32_t px = c->square_offsets[i][0] + b->x;
         const int32_t py = b->y + c->square_offsets[i][1];
-        if ((c->grids.terrain[*c->grids.grid_start + py * 0xe4 + px] & 4u) == 0) {
+        if ((c->grids.terrain[*c->grids.grid_start + py * 0xe4 + px] & TerrainFlagWater) == 0) {
             const int32_t id = add_rubble_tile(c, px, py,
                 small_house ? *c->house_rubble_image_base : 0);
             mark_rubble(&c->buildings[id]);
@@ -280,7 +282,7 @@ __declspec(noinline) void pharaoh_building_spawn_dust(PharaohLifecycleContext *c
 
     for (int32_t i = 0; i < count; ++i) {
         const int32_t id = pharaoh_walker_create(c->walker_create, (uint8_t)*c->current_player,
-            6, center + x, y + center, 0);
+            WalkerTypeExplosion, center + x, y + center, 0);
         if (id != 0) {
             PharaohLifecycleWalker *w = &c->walkers[id];
             w->cross_x = (int16_t)(w->cross_x + pixel);
@@ -353,7 +355,7 @@ void BuildingUpdateRisks(PharaohLifecycleContext *c)
         if (b->house_size != 0 && b->subtype < 2) {
             b->damage_risk = 0;
         }
-        if ((c->grids.terrain[b->grid_offset] & 0x10000u) != 0) {
+        if ((c->grids.terrain[b->grid_offset] & TerrainFlagFloodplain) != 0) {
             b->damage_risk = 0;
         }
         if (b->damage_risk < 1000) {

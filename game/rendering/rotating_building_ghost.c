@@ -1,5 +1,6 @@
 /* Rotatable building construction ghost. */
 #include "pharaoh/rendering/rotating_building_ghost.h"
+#include "pharaoh/map/terrain_flags.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -43,7 +44,7 @@ void pharaoh_rotating_building_ghost_draw(const PharaohRotatingGhostContext *c,
     for (int32_t i = 0; i < count; ++i) {
         const int32_t t = c->tile_offsets[o2][i] + tile;
         const PharaohFloodTile *flood = (const PharaohFloodTile *)(const void *)c->flood_tiles[t];
-        if ((c->terrain[t] & 0x10000u) != 0 || (flood != NULL && flood->is_floodplain == 0)) {
+        if ((c->terrain[t] & TerrainFlagFloodplain) != 0 || (flood != NULL && flood->is_floodplain == 0)) {
             red = blocked = 1;
         }
         if ((c->terrain[t] & 0xeefed77fu) != 0 || c->walker_ids[t] != 0) {

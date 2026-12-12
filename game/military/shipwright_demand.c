@@ -1,4 +1,5 @@
 #include "pharaoh/military/shipwright_demand.h"
+#include "pharaoh/walker/walker_type_ids.h"
 
 enum {
     FISHING_WHARF = 0x4c,
@@ -19,7 +20,7 @@ static int32_t valid_wharf_boat(PharaohBuildingTypeRecord *b,
     if (walker_id <= 0) return 0;
     if (walkers[walker_id].state == 0u ||
         (walkers[walker_id].type != expected_type &&
-         walkers[walker_id].type != 0u) ||
+         walkers[walker_id].type != WalkerTypeNone) ||
         walkers[walker_id].building_id != building_id) {
         b->shipwright_boat_id = 0;
         return 0;

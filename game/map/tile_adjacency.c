@@ -1,4 +1,5 @@
 #include "pharaoh/map/tile_adjacency.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 
 static const int32_t neighbor[8] = {-228,-227,1,229,228,227,-1,-229};
@@ -42,7 +43,7 @@ void pharaoh_map_adjacent_road_flags(uint32_t out[8],
 {
     for (int32_t i=0; i<8; ++i) {
         const int32_t at=tile+neighbor[i];
-        if ((uint8_t)terrain[at] & 2u) {
+        if ((uint8_t)terrain[at] & TerrainFlagRock) {
             const uint8_t properties=property_flags[at];
             out[i]=1;
             if (!(properties & 128u)) out[i]=0;

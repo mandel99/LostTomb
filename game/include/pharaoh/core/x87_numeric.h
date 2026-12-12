@@ -14,6 +14,9 @@ _Static_assert(sizeof(PharaohFloat80)==10,"native TBYTE");
 /* Typed memory input replaces the native live ST(0) argument. The current
  * thread's real x87 control word remains an inherited machine input. */
 int64_t pharaoh_x87_truncate80(const PharaohFloat80 *value);
+/* Whole0056133C (_ftol) with its native contract: it pops the operand its
+ * caller left in ST(0) and returns the truncated signed 64-bit integer. */
+int64_t pharaoh_x87_ftol_live(void);
 int32_t pharaoh_x87_scaled_progress(int32_t stage, const double *step);
 int32_t pharaoh_x87_tomb_percent(int32_t sum, int32_t count);
 int32_t pharaoh_x87_integer_ratio(int32_t numerator, int32_t denominator);

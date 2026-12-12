@@ -1,4 +1,5 @@
 #include "pharaoh/military/formation_create_live.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include <stddef.h>
 #include "pharaoh/military/army_update.h"
 _Static_assert(sizeof(PharaohArmyFormation)==sizeof(PharaohFormationTotalsRecord),"one native formation record");
@@ -22,7 +23,7 @@ int32_t pharaoh_formation_create_legion_live(const PharaohFormationCreateLive *c
         uint16_t x=(uint16_t)(b->x+3),y=(uint16_t)(b->y-1);
         army->x=(int16_t)x;army->y=(int16_t)y;army->order_x=(int16_t)x;army->order_y=(int16_t)y;army->home_x=(int16_t)x;army->home_y=(int16_t)y;
         army->move_order_ticks=0;army->move_order_active=0;
-        int32_t w=pharaoh_walker_create(c->create,b->player,14,0,0,0);
+        int32_t w=pharaoh_walker_create(c->create,b->player,WalkerTypeStandardBearer,0,0,0);
         army->standard_walker_id=(int16_t)w;int32_t last=*c->highest_formation_id;
         c->walkers[w].building_id=(int16_t)building;c->walkers[w].formation_id_60=(int16_t)i;
         *c->legion_count=(int32_t)((uint32_t)*c->legion_count+1u);if(i>last)*c->highest_formation_id=i;return i;

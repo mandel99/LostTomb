@@ -1,4 +1,5 @@
 #include "pharaoh/editor/terrain_kinds.h"
+#include "pharaoh/map/terrain_flags.h"
 
 enum { PHARAOH_EDITOR_GRID_WIDTH = 228 };
 
@@ -55,7 +56,7 @@ void pharaoh_editor_terrain_set_00477c20(
         (uint32_t)y * PHARAOH_EDITOR_GRID_WIDTH + (uint32_t)x;
     *state->current_grid_offset = offset;
     if (blocked[offset] != 0) return;
-    if ((state->terrain[offset] & 4u) != 0) {
+    if ((state->terrain[offset] & TerrainFlagWater) != 0) {
         *state->same_kind = 1;
         return;
     }

@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/stages.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/monuments/monument_objects.h"
 #include "pharaoh/rendering/monument_scene_data.h"
@@ -65,9 +66,9 @@ int32_t pharaoh_pyramid_pair_waiting_mason(
     if (paired_id < 1) return -1;
     walker_id = buildings[paired_id].walker_id;
     if (walker_id != 0) {
-        if (walkers[walker_id].type == 80)
+        if (walkers[walker_id].type == WalkerTypeBricklayer)
             return walkers[walker_id].action_state == 11 ? walker_id : 0;
-        if (walkers[walker_id].type == 81)
+        if (walkers[walker_id].type == WalkerTypeStoneMason)
             return walkers[walker_id].action_state == 14 ? walker_id : 0;
     }
     return 0;

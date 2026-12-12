@@ -175,7 +175,7 @@ int32_t pharaoh_sound_city_building_ambient_category(int32_t building_type)
         case BuildingFortArchers: case BuildingFortInfantry: case BuildingMortuary: case BuildingDentist: case BuildingScribalSchool:
         case BuildingLibrary: case BuildingPoliceStation: case BuildingMudGatehouse: case BuildingMudTower: case BuildingBazaar:
         case BuildingPersonalMansion: case BuildingFamilyMansion: case BuildingDynastyMansion: case BuildingArchitectPost: case BuildingWaterLift:
-        case BuildingWell: case BuildingMilitaryAcademy: case BuildingRecruiter: case 0x87: case BuildingShrineOsiris:
+        case BuildingWell: case BuildingMilitaryAcademy: case BuildingRecruiter: case BuildingIrrigation: case BuildingShrineOsiris:
         case BuildingShrineRa: case BuildingShrinePtah: case BuildingShrineSeth: case BuildingShrineBast: case BuildingShrineGod5:
         case BuildingTempleGod5: case BuildingTempleGod6: case BuildingTempleGod7: case BuildingTempleGod8: case BuildingTempleGod9:
         case BuildingTempleComplexGod5: case BuildingTempleComplexGod6: case BuildingTempleComplexGod7: case BuildingTempleComplexGod8: case BuildingTempleComplexGod9:

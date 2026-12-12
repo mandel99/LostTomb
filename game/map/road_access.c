@@ -1,4 +1,5 @@
 #include "pharaoh/map/road_access.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/scenario/player_record.h"
 
@@ -15,11 +16,11 @@ static int32_t usable(const PharaohRoadAccessContext *c,
     uint32_t tile, int32_t reject_water)
 {
     const uint32_t terrain = c->terrain[tile];
-    if (terrain & 8u) {
+    if (terrain & TerrainFlagBuilding) {
         const int32_t kind = c->buildings[c->building_ids[tile]].building_type;
         if (kind == BuildingRoadblock || kind == BuildingFerryLanding) return 0;
     }
-    return (terrain & 0x40u) != 0 && !(reject_water && (terrain & 4u));
+    return (terrain & TerrainFlagRoad) != 0 && !(reject_water && (terrain & TerrainFlagWater));
 }
 
 static int32_t rank(const PharaohRoadAccessContext *c, uint32_t tile)

@@ -1,4 +1,5 @@
 #include "pharaoh/map/route_walk.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 
 static int32_t signed_bits(uint32_t bits)
@@ -25,11 +26,11 @@ uint32_t pharaoh_map_place_routed_building(const PharaohRouteWalkContext *c,
             return 0;
         switch(mode){
         case 0:
-            if((q->terrain[tile]&256u)!=0 && road_under(q,tile)==0) return 0;
+            if((q->terrain[tile]&TerrainFlagCanal)!=0 && road_under(q,tile)==0) return 0;
             pharaoh_map_set_road_tile(c->tiles,x,y,1);break;
         case 2: ++*c->tiles->placed_count;break;
         case 3:
-            if((q->terrain[tile]&64u)!=0 &&
+            if((q->terrain[tile]&TerrainFlagRoad)!=0 &&
                 pharaoh_map_can_place_canal_on_road(q,tile)==0) return 0;
             pharaoh_map_set_canal_tile(c->tiles,x,y,1,1);break;
         default:break;
@@ -42,7 +43,7 @@ uint32_t pharaoh_map_place_routed_building(const PharaohRouteWalkContext *c,
             tile=*c->current_tile+(uint32_t)c->tile_deltas[step];
             const int32_t next=signed_bits(c->distances[tile]);
             if(next>0 && next<distance &&
-                ((q->terrain[tile]&256u)==0 || road_under(q,tile)!=0)) break;
+                ((q->terrain[tile]&TerrainFlagCanal)==0 || road_under(q,tile)!=0)) break;
         }
         if(i==4) return 0;
         x=signed_bits((uint32_t)x+(uint32_t)c->coordinate_deltas[step].x);

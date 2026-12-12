@@ -1,4 +1,5 @@
 #include "pharaoh/map/native_leaf_queries.h"
+#include "pharaoh/map/terrain_flags.h"
 #include <stddef.h>
 
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==264,"native building stride");
@@ -49,7 +50,7 @@ void pharaoh_map_rotate_bridge_sprites(const PharaohNativeMapLeafContext *c)
             uint32_t remaining=(uint32_t)right-(uint32_t)left;
             do{
                 /* Native tests BYTE at a DWORD terrain-pool unit. */
-                if((*(const volatile uint8_t *)&c->terrain[tile]&4u)!=0){
+                if((*(const volatile uint8_t *)&c->terrain[tile]&TerrainFlagWater)!=0){
                     uint8_t direction=c->bridge_sprites[tile];
                     switch(direction){
                     case 1:direction=(uint8_t)(turn==1?6:4);break;

@@ -1,4 +1,5 @@
 #include "surface_refresh_internal.h"
+#include "pharaoh/map/terrain_flags.h"
 
 void pharaoh_map_refresh_road_region(PharaohMapSurfaceContext *c,int32_t xmin,int32_t ymin,int32_t xmax,int32_t ymax)
 {
@@ -38,7 +39,7 @@ void pharaoh_map_set_road_image(PharaohMapSurfaceContext *c)
                 direction=(c->selection->orientation_offset);base=c->groups[0x1fa].first_image;tile=(*c->current_tile);sprite=base+direction+saved+42u;
             }else{
                 direction=(c->selection->orientation_offset);base=c->groups[0x1fa].first_image;sprite=base+direction+saved+15u;tile=(*c->current_tile);
-                if(c->map->terrain[tile]&0x10000u){sprite=(uint32_t)pharaoh_map_road_canal_floodplain_image((int32_t)sprite);tile=(*c->current_tile);}
+                if(c->map->terrain[tile]&TerrainFlagFloodplain){sprite=(uint32_t)pharaoh_map_road_canal_floodplain_image((int32_t)sprite);tile=(*c->current_tile);}
             }
         }else if(!(flags&0x10000u)&&(!(instance=c->flood_tiles[tile])||instance->is_floodplain!=0)){
             if(pharaoh_map_last_tile_is_buildable_for_editor(c->map->terrain,c->height_values,(int32_t)*c->current_tile)){

@@ -1,4 +1,5 @@
 #include "pharaoh/ui/walker_phrase_live.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/ui/city_undo_live.h"
 #include "pharaoh/core/static_objects.h"
 #include <stddef.h>
@@ -319,9 +320,9 @@ static PharaohWalkerPhraseStatus finish(const PharaohWalkerPhraseContext *c,
     static const uint8_t groups[8]={8,13,2,1,11,5,1,10};
     if(value==UINT32_MAX){
         switch(w->type){
-        case 5:case 7:case 10:case 15:case 16:case 17:case 18:case 27:
-        case 29:case 30:case 31:case 32:case 34:case 35:case 39:case 40:
-        case 87:case 88:case 89:case 105:{
+        case WalkerTypeCitizen:case WalkerTypeTaxCollector:case WalkerTypeFireMarshal:case WalkerTypeJuggler:case WalkerTypeMusician:case WalkerTypeDancer:case WalkerTypeSenetPlayer:case WalkerTypePriest:
+        case WalkerTypeTeacher:case WalkerTypeLibrarian:case WalkerTypeDentist:case WalkerTypePhysician:case WalkerTypeEmbalmer:case WalkerTypeWorker:case WalkerTypeBazaarBuyer:case WalkerTypeScribe:
+        case WalkerTypeWaterCarrier:case WalkerTypeConstable:case WalkerTypeMagistrate:case WalkerTypeZookeeper:{
             const PharaohWalkerPhraseResult selected=pharaoh_walker_phrase_choose_category(c);
             if(selected.status!=PHARAOH_WALKER_PHRASE_VALUE)return selected.status;
             value=selected.value;*c->shared_result=value;
@@ -353,48 +354,48 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
     const uint32_t kind=w->type;
     uint8_t state,amount;
     switch(kind){
-    case 1:cycle_counter(w,3,0);value=Counter(w);*c->shared_result=value;break;
-    case 2:
+    case WalkerTypeImmigrant:cycle_counter(w,3,0);value=Counter(w);*c->shared_result=value;break;
+    case WalkerTypeEmigrant:
         value=player(c)->native_ea5db0;
         if(value==1){Group(w)=1;return commit(c,w,1);}
         if(value==2){Group(w)=1;return commit(c,w,0);}
         if(value==3){Group(w)=12;return commit(c,w,2);}
         Group(w)=1;return commit(c,w,3);
-    case 3:case 23:
-        cycle_counter(w,kind==3?2:4,0);value=Counter(w);Group(w)=13;*c->shared_result=value;break;
-    case 24:cycle_counter(w,2,0);value=Counter(w);Group(w)=14;*c->shared_result=value;break;
-    case 98:Group(w)=8;return commit(c,w,0);
-    case 73:return commit(c,w,w->action_state==12);
-    case 25:
+    case WalkerTypeHomeless:case WalkerTypeCriminal:
+        cycle_counter(w,kind==WalkerTypeHomeless?2:4,0);value=Counter(w);Group(w)=13;*c->shared_result=value;break;
+    case WalkerTypeTombRobber:cycle_counter(w,2,0);value=Counter(w);Group(w)=14;*c->shared_result=value;break;
+    case WalkerTypePlaguedCitizen:Group(w)=8;return commit(c,w,0);
+    case WalkerTypeHunter:return commit(c,w,w->action_state==12);
+    case WalkerTypeFishingBoat:
         state=w->action_state;
         if(state==8 || state==12)return commit(c,w,2);
         if(state==9 || state==10)return commit(c,w,0);
         if(state==11 || state==13)return commit(c,w,1);
         goto existing;
-    case 85:
+    case WalkerTypeLaborer:
         state=w->action_state;
         current=state>=15 && state<=30 && state!=24 && state!=25 && state!=27 && state!=28 && state!=29;
         if(pharaoh_walker_phrase_processing_blocked(c)!=0)return commit(c,w,11);
         if(current!=0){Group(w)=14;return commit(c,w,12);}
         goto existing;
-    case 96:Group(w)=14;return commit(c,w,12);
-    case 5:{
+    case WalkerTypeSledPuller:Group(w)=14;return commit(c,w,12);
+    case WalkerTypeCitizen:{
         const volatile PharaohWalkerPhrasePlayer *const p=player(c);
         if(p->native_ea446c>5)return commit(c,w,10);
         if(p->native_ea4474>5)return commit(c,w,11);
         goto existing;
     }
-    case 75:case 90:value=w->action_state==11;Group(w)=6;*c->shared_result=value;break;
-    case 80:value=w->action_state!=10;Group(w)=14;*c->shared_result=value;break;
-    case 79:case 81:case 108:value=w->action_state!=9;Group(w)=14;*c->shared_result=value;break;
-    case 39:
+    case WalkerTypeLumberjack:case WalkerTypeReedGatherer:value=w->action_state==11;Group(w)=6;*c->shared_result=value;break;
+    case WalkerTypeBricklayer:value=w->action_state!=10;Group(w)=14;*c->shared_result=value;break;
+    case WalkerTypeCarpenter:case WalkerTypeStoneMason:case WalkerTypeTombArtisan:value=w->action_state!=9;Group(w)=14;*c->shared_result=value;break;
+    case WalkerTypeBazaarBuyer:
         state=w->action_state;
         if(state==8){Group(w)=6;return commit(c,w,10);}
         if(state==9){Group(w)=6;return commit(c,w,11);}
         goto existing;
-    case 26:value=w->action_state!=2;Group(w)=6;*c->shared_result=value;break;
-    case 66:cycle_counter(w,3,0);value=Counter(w);Group(w)=6;*c->shared_result=value;break;
-    case 4:
+    case WalkerTypeBazaarTrader:value=w->action_state!=2;Group(w)=6;*c->shared_result=value;break;
+    case WalkerTypeDeliveryBoy:cycle_counter(w,3,0);value=Counter(w);Group(w)=6;*c->shared_result=value;break;
+    case WalkerTypeDeliveryMan:
         state=w->action_state;
         if(state==8){
             amount=Amount(w);
@@ -404,19 +405,19 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
             if(target_distance(c,w)>=25)return commit(c,w,2);
         }
         goto existing;
-    case 9:
+    case WalkerTypeWarehouseman:
         state=w->action_state;
         if(state==8){if(Amount(w)==2)return commit(c,w,1);}
         else if(state==9){if(target_distance(c,w)>=25)return commit(c,w,2);}
         goto existing;
-    case 38:
+    case WalkerTypeDocker:
         state=w->action_state;
         if(state==11 || state==12){
             if(target_distance(c,w)>=25){value=2;Group(w)=6;*c->shared_result=value;break;}
             value=*c->shared_result;Group(w)=6;break;
         }
         goto existing;
-    case 20:{
+    case WalkerTypeTradeShip:{
         state=w->action_state;
         const uint32_t resource=w->trader_record_id;
         if(state==13){
@@ -455,8 +456,8 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
         }
         Group(w)=6;break;
     }
-    case 91:Group(w)=11;return commit(c,w,10);
-    case 27:
+    case WalkerTypeFestivalPriest:Group(w)=11;return commit(c,w,10);
+    case WalkerTypePriest:
         value=(uint32_t)pharaoh_building_group_index(c->buildings,w->building_id);
         switch(value){
         case 0:
@@ -481,19 +482,19 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
         default:goto existing;
         }
         Message(w)=(uint8_t)value;return PHARAOH_WALKER_PHRASE_VALUE;
-    case 32:case 34:
-        if(player(c)->native_ea1888>=(kind==32?40:30))goto existing;
+    case WalkerTypePhysician:case WalkerTypeEmbalmer:
+        if(player(c)->native_ea1888>=(kind==WalkerTypePhysician?40:30))goto existing;
         Group(w)=8;return commit(c,w,10);
-    case 33:
+    case WalkerTypeHerbalist:
         amount=Amount(w);Group(w)=8;
         value=(uint32_t)amount>800u?2u:1u;*c->shared_result=value;break;
-    case 10:
+    case WalkerTypeFireMarshal:
         cycle_counter(w,13,0);
         if(w->action_state!=13)goto existing;
         value=Counter(w);*c->shared_result=value;break;
-    case 8:
+    case WalkerTypeArchitect:
         amount=Amount(w);return commit(c,w,(uint32_t)amount>=600u?11u:10u);
-    case 88:{
+    case WalkerTypeConstable:{
         cycle_counter(w,4,0);
         if(w->action_state==5){
             const uint8_t first=c->walkers[w->target_walker_id].type;
@@ -507,7 +508,7 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
         if(amount<100)return commit(c,w,10);
         value=11;*c->shared_result=value;Group(w)=13;break;
     }
-    case 7:{
+    case WalkerTypeTaxCollector:{
         int32_t percentage;
         const PharaohWalkerPhraseStatus status=employment_percent(player(c),&percentage);
         if(status!=PHARAOH_WALKER_PHRASE_VALUE)return status;
@@ -517,13 +518,13 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
         if(amount>=1){value=12;*c->shared_result=value;Group(w)=12;break;}
         value=*c->shared_result;Group(w)=12;break;
     }
-    case 89:
+    case WalkerTypeMagistrate:
         if(player(c)->native_ea6090!=0)return commit(c,w,11);
         amount=Amount(w);
         if((uint32_t)amount>=500u){value=14;*c->shared_result=value;Group(w)=13;break;}
         if(amount>=100){value=13;*c->shared_result=value;Group(w)=13;break;}
         return commit(c,w,12);
-    case 78:{
+    case WalkerTypeWarship:{
         const volatile PharaohWalkerPhrasePlayer *const p=player(c);
         value=p->native_ea5ea4;
         if(value!=0){
@@ -536,21 +537,21 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
         }
         value=current!=0?3u:4u;Group(w)=3;*c->shared_result=value;break;
     }
-    case 77:{
+    case WalkerTypeTransport:{
         const volatile PharaohWalkerPhrasePlayer *const p=player(c);
         value=p->native_ea5ea4;
         if(value!=0 && w->action_state==10){value=0;Group(w)=3;*c->shared_result=value;break;}
         if(p->native_ea6210!=0){value=1;Group(w)=3;*c->shared_result=value;break;}
         value=current!=0?2u:3u;Group(w)=3;*c->shared_result=value;break;
     }
-    case 42:
+    case WalkerTypeSentry:
         value=player(c)->native_ea5ea4;
         if(value==0){Group(w)=2;return commit(c,w,value);}
         if(current!=0){Group(w)=2;return commit(c,w,1);}
         if((int32_t)value<=10){Group(w)=2;return commit(c,w,2);}
         if((int32_t)value<=30){Group(w)=2;return commit(c,w,3);}
         goto existing;
-    case 15:case 16:case 17:case 18:case 29:case 30:case 31:case 40:case 87:case 105:
+    case WalkerTypeJuggler:case WalkerTypeMusician:case WalkerTypeDancer:case WalkerTypeSenetPlayer:case WalkerTypeTeacher:case WalkerTypeLibrarian:case WalkerTypeDentist:case WalkerTypeScribe:case WalkerTypeWaterCarrier:case WalkerTypeZookeeper:
         goto existing;
     default:
         Message(w)=255;*c->shared_result=UINT32_MAX;return PHARAOH_WALKER_PHRASE_VALUE;

@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/city_building_ghost.h"
+#include "pharaoh/map/terrain_flags.h"
 #include <stddef.h>
 
 _Static_assert(sizeof(PharaohGhostDefinition)==20&&offsetof(PharaohGhostDefinition,image_group)==8,
@@ -87,7 +88,7 @@ static void well(const PharaohCityBuildingGhostContext *c)
     project(c,*c->tile_x,*c->tile_y,&x,&y);y=PvAdd(y,*c->half_height);
     if(!*c->native_6059e4) {
         tile=PvAdd(PvAdd(*c->map_origin,PvMul(*c->tile_y,228)),*c->tile_x);*c->surface->current_tile=tile;
-        if(terrain(c,tile)&0x40)invalid=pharaoh_map_can_place_canal_on_road(c->routes,tile)==0;
+        if(terrain(c,tile)&TerrainFlagRoad)invalid=pharaoh_map_can_place_canal_on_road(c->routes,tile)==0;
         else invalid=(terrain(c,tile)&0xeefed77f)!=0||LiveObject(c,tile);
     } else if(!*c->native_bc9724)invalid=1;
     if(treasury(c)<=-5000)invalid=1;
@@ -95,7 +96,7 @@ static void well(const PharaohCityBuildingGhostContext *c)
     screenY=PvSub(y,*c->half_height);
     if(invalid){draw_mask(c,*c->group_f56be4,x,screenY,0xfffff863u);return;}
     *c->tint=0x1fe3;*c->surface->current_tile=*c->selected_tile;pharaoh_map_adjacent_channel_flags(c->surface);channel_match(c);tile=*c->surface->current_tile;
-    if(terrain(c,tile)&0x40) {
+    if(terrain(c,tile)&TerrainFlagRoad) {
         if(!c->image_match->selection->record_value)c->image_match->selection->orientation_offset=((uint8_t)~(uint8_t)c->map->terrain[PvSub(tile,228)]>>6)&1;
         if(c->property_flags[tile]&0x80)image=PvSub(c->image_ids[tile],*c->group_f56b84);
         else {pharaoh_map_last_tile_is_buildable_for_editor(c->map->terrain,c->surface->height_values,(int32_t)*c->surface->current_tile);image=PvAdd(c->image_match->selection->orientation_offset,48);}
@@ -228,9 +229,9 @@ static void Building(const PharaohCityBuildingGhostContext *c)
         if(mode==0x7e||mode==0x7f||mode==0x80||mode==0x82||mode==0x83) {
             if(!pharaoh_map_grid_size_reaches_outside(c->geometry,PvAdd(*c->view_origin_x,*c->tile_x),PvAdd(*c->view_origin_y,*c->tile_y),4))allInvalid=anyInvalid=1;
             mode=*c->tool;
-            if(mode==0x7e){skipScenario=1;if(*c->native_605a28>8&&!(terrain(c,*c->selected_tile)&4))allInvalid=anyInvalid=1;}
+            if(mode==0x7e){skipScenario=1;if(*c->native_605a28>8&&!(terrain(c,*c->selected_tile)&TerrainFlagWater))allInvalid=anyInvalid=1;}
             else if((mode==0x82||mode==0x83)&&!pharaoh_map_water_corner_at(c->map->terrain,*c->selected_tile))allInvalid=anyInvalid=1;
-        } else if(mode==0x84){skipScenario=1;if(!(terrain(c,*c->selected_tile)&4))allInvalid=anyInvalid=1;}
+        } else if(mode==0x84){skipScenario=1;if(!(terrain(c,*c->selected_tile)&TerrainFlagWater))allInvalid=anyInvalid=1;}
         else if(mode==0x85||mode==0x8b){if(!(uint8_t)pharaoh_editor_terrain_kind_result(c->editor_terrain,terrain(c,*c->selected_tile),mode==0x8b))allInvalid=anyInvalid=1;}
         else if(mode==0xd6){if(!pharaoh_editor_tile_deep_water_edge(c->map->terrain,*c->map_origin,*c->tile_x,*c->tile_y))allInvalid=anyInvalid=1;}
         else if(mode>=0x29&&mode<=0x2b)image=PvAdd(image,*c->variant);

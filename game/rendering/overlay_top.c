@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/overlay_top.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/rendering/upper_sprite_draw.h"
 #include "pharaoh/runtime/platform_measure_speed.h"
@@ -145,7 +146,7 @@ static void DrawBuildingTop(PharaohOverlayTopContext *c,int32_t tomb, int32_t x,
         DrawTopBySize(c,x, y, 0);
         return;
     }
-    if ((terrain & 0x8u) == 0) {
+    if ((terrain & TerrainFlagBuilding) == 0) {
         if (TopShownWithoutBuilding(c,terrain)) {
             DrawTopBySize(c,x, y, 0);
         }

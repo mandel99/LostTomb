@@ -1,4 +1,5 @@
 #include "pharaoh/walker/walker_more_actions.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/map/terrain_queries.h"
 #define ADD(a,b) ((int32_t)((uint32_t)(a)+(uint32_t)(b)))
 /* 0x004B21D0 */
@@ -61,7 +62,7 @@ void pharaoh_flood_spawn_walkers(const PharaohFloodWalkerSpawnContext *c)
         *c->iv1=a; *c->iv2=b;
         *c->random1_15=a&0x7fff; *c->random1_7=a&0x7f; *c->random1_3=a&7;
         *c->random2_3=b&7; *c->random2_15=b&0x7fff; *c->random2_7=b&0x7f;
-        int32_t id=pharaoh_walker_create(c->create,1,0x5f,x,c->spawn_y[i],0);
+        int32_t id=pharaoh_walker_create(c->create,1,WalkerTypeFish,x,c->spawn_y[i],0);
         uint32_t random=pharaoh_crt_random_next(c->crt_random);
         c->walkers[id].animation_frame=(uint8_t)(random&31);
     }

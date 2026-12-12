@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/mausoleum_images.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include <stddef.h>
 
 _Static_assert(offsetof(PharaohBuildingTypeRecord,origin_x)==0x68 &&
@@ -174,7 +175,7 @@ void pharaoh_mausoleum_walker_work_tick(PharaohMausoleumImageContext *c,
     const uint32_t descriptor =
         (uint32_t)c->projection->initial_parts[building->subtype].kind;
 
-    if (walker->type == 0x55) {
+    if (walker->type == WalkerTypeLaborer) {
         int32_t stage = building->monument_stage;
         if (stage != 0 && stage != 1) {
             building->monument_stage = stage < 0 ? 0 : 2;
@@ -207,8 +208,8 @@ void pharaoh_mausoleum_walker_work_tick(PharaohMausoleumImageContext *c,
         return;
     }
 
-    const uint32_t carpenter = walker->type == 0x4f;
-    if (carpenter == 0 && walker->type != 0x51) {
+    const uint32_t carpenter = walker->type == WalkerTypeCarpenter;
+    if (carpenter == 0 && walker->type != WalkerTypeStoneMason) {
         walker->action_state = done_action;
         return;
     }
@@ -292,7 +293,7 @@ void pharaoh_mausoleum_reposition_part(PharaohMausoleumImageContext *c,int32_t i
                 const int32_t related=c->walkers[*c->current_walker_id].leading_walker_id;
                 if(related!=0){
                     w=&c->walkers[related];
-                    if(w->type==85 && w->action_state==26){
+                    if(w->type==WalkerTypeLaborer && w->action_state==26){
                         worker=related;w->destination_x=b->road_access_x;
                         w->destination_y=b->road_access_y;
                         w->destination_grid_offset=b->grid_offset;

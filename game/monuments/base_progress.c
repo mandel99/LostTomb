@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/base_progress.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/core/x87_numeric.h"
 
 _Static_assert(offsetof(PharaohBuildingTypeRecord,abu_simbel_stage)==0x54 &&
@@ -82,8 +83,8 @@ uint8_t pharaoh_abu_simbel_monument_worker_active(
     if (action == 6u || action == 7u)
         action = walkers[walker_id].action_state_before_6_7;
     const uint8_t type = walkers[walker_id].type;
-    if (type == 79u) return action == 9u || action == 10u;
-    if (type == 81u) return action == 9u || action == 11u;
+    if (type == WalkerTypeCarpenter) return action == 9u || action == 10u;
+    if (type == WalkerTypeStoneMason) return action == 9u || action == 11u;
     buildings[building_id].monument_worker_id = 0;
     return 0;
 }
@@ -102,9 +103,9 @@ static int count_worker(PharaohBaseMonumentProgress *c,int32_t root,
         const PharaohWalkerQueryRecord *w;
         if (!worker) return 0;
         w=&c->walkers[worker];
-        if (w->type==79) *o=1;
-        else if (w->type==81) {*q=1;if (w->action_state==10) *q10=1;}
-        else if (w->type==85) *u=1;
+        if (w->type==WalkerTypeCarpenter) *o=1;
+        else if (w->type==WalkerTypeStoneMason) {*q=1;if (w->action_state==10) *q10=1;}
+        else if (w->type==WalkerTypeLaborer) *u=1;
     }
     return 1;
 }
@@ -193,8 +194,8 @@ uint8_t pharaoh_royal_tomb_worker_active(PharaohBuildingTypeRecord *buildings,
     if (!w->state) {b->monument_worker_id=0;return 0;}
     state=w->action_state;
     if (state==6 || state==7) state=w->action_state_before_6_7;
-    if (w->type==81) return state==9 || state==11;
-    if (w->type==108) return state==9 || state==12;
+    if (w->type==WalkerTypeStoneMason) return state==9 || state==11;
+    if (w->type==WalkerTypeTombArtisan) return state==9 || state==12;
     b->monument_worker_id=0;
     return 0;
 }

@@ -1,4 +1,5 @@
 #include "pharaoh/runtime/ambient_tile_live.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 static int32_t scale(uint32_t random,int32_t n){return (int32_t)(random*(uint32_t)n)/32768;}
 static int32_t width(const PharaohAmbientTileLive *c){return *c->fullscreen?*c->fullscreen_width:*c->window_width;}
@@ -20,8 +21,8 @@ void pharaoh_ambient_tile_play_live(const PharaohAmbientTileLive *c)
         r=pharaoh_crt_random_next(c->random);sample=row[scale(r,row[4])];
     }else{
         unsigned k;
-        if(terrain&1)k=5;else if(terrain&2)k=2;else if((terrain&4)&&!(terrain&0x80000))k=1;
-        else if(terrain&0x800)k=3;else if(terrain&0x10000)k=4;else return;
+        if(terrain&1)k=5;else if(terrain&TerrainFlagRock)k=2;else if((terrain&TerrainFlagWater)&&!(terrain&0x80000))k=1;
+        else if(terrain&0x800)k=3;else if(terrain&TerrainFlagFloodplain)k=4;else return;
         const int32_t *row=c->terrain_samples[k];r=pharaoh_crt_random_next(c->random);sample=row[scale(r,row[11])];
     }
     if(sample<0)return;

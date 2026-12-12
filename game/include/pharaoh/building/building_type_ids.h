@@ -53,12 +53,15 @@ typedef enum PharaohBuildingTypeId {
     BuildingFortInfantry = 45,
     BuildingApothecary = 46,
     BuildingMortuary = 47,
+    BuildingMonuments = 48,                 /* text 41:48 and 28:48 "Monuments"; model row "Nothing" */
     BuildingDentist = 49,
     BuildingDistributionCenter = 50,        /* text 41:50 "Distribution center" */
     BuildingScribalSchool = 51,
+    BuildingWaterCrossings = 52,            /* text 41:52 and 28:52 "Water Crossings"; model row "Nothing" */
     BuildingLibrary = 53,
     BuildingFortGround = 54,                /* fort ground tile beside a fort */
     BuildingPoliceStation = 55,
+    BuildingTriumphalArch = 56,             /* model row "Triumphal Arch"; text 41:56 "unused 1315" */
     BuildingFort = 57,                      /* text 41:57 "Forts" */
     BuildingMudGatehouse = 58,
     BuildingMudTower = 59,
@@ -90,7 +93,9 @@ typedef enum PharaohBuildingTypeId {
     BuildingTownPalace = 85,
     BuildingTaxCollector = 86,
     BuildingTaxCollectorUp = 87,
-    BuildingNativeHut = 88,                 /* native settlement buildings (88, 89, 93) */
+    BuildingNativeHut = 88,                 /* native settlement buildings (88, 89, 93); text 41 "unused": */
+                                            /* the native hut spawns walker 41 "Indigenous native", */
+                                            /* the meeting place walker 58 (model "Native Trader") */
     BuildingNativeMeeting = 89,
     BuildingWaterLift = 90,
     BuildingWell = 92,
@@ -114,6 +119,7 @@ typedef enum PharaohBuildingTypeId {
     BuildingJeweler = 113,
     BuildingPotter = 114,
     BuildingHuntingLodge = 115,
+    BuildingIrrigation = 135,               /* text 41:135 "Irrigation"; model row "Nothing" */
     BuildingFerryLanding = 136,
     BuildingRoadblock = 138,
     BuildingShrineOsiris = 140,

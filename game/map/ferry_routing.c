@@ -1,4 +1,5 @@
 #include "pharaoh/map/ferry_routing.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/scenario/scene_routing.h"
 #include "pharaoh/map/tile_adjacency.h"
 #include "pharaoh/map/terrain_queries.h"
@@ -22,7 +23,7 @@ uint32_t pharaoh_map_shore_pattern(const PharaohFerryMapContext *c,int32_t x,int
         for(uint32_t side=0;side<4;++side){
             const uint32_t wanted=c->shore_patterns[pattern][side];
             const uint32_t at=tile+(uint32_t)c->corner_offsets[side];
-            if((wanted!=0)==((c->terrain[at]&4)!=0)) ++matches;
+            if((wanted!=0)==((c->terrain[at]&TerrainFlagWater)!=0)) ++matches;
         }
         if(matches==4) return pattern;
     }

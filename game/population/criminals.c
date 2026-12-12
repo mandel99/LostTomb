@@ -1,5 +1,6 @@
 /* House criminal and tomb robber spawning (Pharaoh.exe 0x00469B90..0x00469E40). */
 #include "pharaoh/population/criminals.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/building/model_types.h"
@@ -126,7 +127,7 @@ static int keeps_walker(PharaohCriminalContext *c, int32_t building_id, int16_t 
 {
     const PharaohWalkerQueryRecord *w = walker(c, id);
     return w->state != 0 &&
-        (w->type == type || w->type == 0) &&
+        (w->type == type || w->type == WalkerTypeNone) &&
         w->building_id == building_id;
 }
 

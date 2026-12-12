@@ -1,4 +1,6 @@
 #include "pharaoh/walker/random_destination_live.h"
+#include "pharaoh/map/terrain_flags.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohWalkerQueryRecord,reserved_140)==0x140,"walker fields");
 static void store32(uint8_t *p,uint32_t v) {for(unsigned i=0;i<4;i++) p[i]=(uint8_t)(v>>(i*8));}
@@ -35,7 +37,7 @@ uint32_t pharaoh_walker_random_destination_live(const PharaohRandomDestinationCo
         unsigned dir=a&7,i;
         for(i=0;i<8;i++,dir=(dir+1)&7) {
             uint32_t terrain=c->terrain[w->grid_offset+offsets[dir]];
-            if((terrain&4u)&&!(terrain&0x80000u)) {
+            if((terrain&TerrainFlagWater)&&!(terrain&0x80000u)) {
                 w->destination_x=(int16_t)(w->x+dx[dir]);w->destination_y=(int16_t)(w->y+dy[dir]);
                 result=(uint16_t)w->destination_y;break;
             }
@@ -56,7 +58,7 @@ void pharaoh_flood_spawn_effects_live(const PharaohFloodEffectsContext *c,int32_
             int32_t sx=c->spawn_x[i];
             if(sx<=0) continue;
             advance_random_pair(&c->random);
-            int32_t id=pharaoh_walker_create(c->create,1,0x41,sx,c->spawn_y[i],0);
+            int32_t id=pharaoh_walker_create(c->create,1,WalkerTypeSeagulls,sx,c->spawn_y[i],0);
             c->walkers[id].animation_frame=(uint8_t)(pharaoh_crt_random_next(c->crt_random)&31);
             uint32_t phase=pharaoh_crt_random_next(c->crt_random);
             PharaohWalkerQueryRecord *w=&c->walkers[*c->current_walker];
@@ -65,11 +67,11 @@ void pharaoh_flood_spawn_effects_live(const PharaohFloodEffectsContext *c,int32_
         }
     }
     if(generate && (*c->suppressed || *c->scenario_flag)) {
-        for(int32_t i=1;i<2000;i++) if(c->walkers[i].state && c->walkers[i].type==0x25) pharaoh_walker_delete(c->lifecycle,i);
+        for(int32_t i=1;i<2000;i++) if(c->walkers[i].state && c->walkers[i].type==WalkerTypeFlotsam) pharaoh_walker_delete(c->lifecycle,i);
         static const uint8_t variants[20]={3,1,3,2,1,3,2,3,2,1,3,3,2,3,3,3,1,2,0,1};
         static const int16_t ticks[20]={10,50,100,130,200,250,400,430,500,600,70,750,820,830,900,980,1010,1030,1200,1300};
         for(int i=0;i<20;i++) {
-            int32_t id=pharaoh_walker_create(c->create,1,0x25,x,y,0);
+            int32_t id=pharaoh_walker_create(c->create,1,WalkerTypeFlotsam,x,y,0);
             c->walkers[id].action_state=8;
             c->walkers[id].counting_action_00b=variants[i];
             c->walkers[id].wait_ticks=ticks[i];
@@ -94,7 +96,7 @@ void pharaoh_locust_event_start_live(const PharaohLocustEventContext *c) {
             int32_t offset=(int32_t)c->random.values->random_1_15_bit%(width/4);
             int32_t x=add32((int32_t)((uint32_t)width*7u)/8,-offset);
             int32_t y=add32((int32_t)((uint32_t)width*3u)/8,-offset);
-            int32_t id=pharaoh_walker_create(c->create,(uint8_t)*c->current_player,0x6b,x,y,0);
+            int32_t id=pharaoh_walker_create(c->create,(uint8_t)*c->current_player,WalkerTypeLocust,x,y,0);
             b->immigrant_walker_id=(int16_t)id;
             PharaohWalkerQueryRecord *w=&c->walkers[id];
             w->action_state=8;w->related_building_id_5c=(int16_t)i;
@@ -108,7 +110,7 @@ void pharaoh_locust_event_start_live(const PharaohLocustEventContext *c) {
             int32_t id=b->runtime_value_b4;
             if(id) {
                 PharaohWalkerQueryRecord *w=&c->walkers[id];
-                if(w->state!=2 && w->type==0x55) {w->state=2;pharaoh_walker_detach_from_tile(c->tile_chain,id);}
+                if(w->state!=2 && w->type==WalkerTypeLaborer) {w->state=2;pharaoh_walker_detach_from_tile(c->tile_chain,id);}
                 b->runtime_value_b4=0;
             }
         }

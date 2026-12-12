@@ -1,4 +1,5 @@
 #include "surface_refresh_internal.h"
+#include "pharaoh/map/terrain_flags.h"
 
 void pharaoh_map_refresh_paved_region(PharaohMapSurfaceContext *c,int32_t leftIn,int32_t topIn,int32_t rightIn,int32_t bottomIn,uint32_t clear)
 {
@@ -16,7 +17,7 @@ void pharaoh_map_refresh_paved_region(PharaohMapSurfaceContext *c,int32_t leftIn
     if(((int32_t)(left))<=((int32_t)(right))){
      columns=right-left+1u;
      do{
-      if((uint8_t)c->map->terrain[cell]&64u){
+      if((uint8_t)c->map->terrain[cell]&TerrainFlagRoad){
        Access=c->property_flags[cell];
        if(Access&128u){
         record=(uint32_t)(int32_t)(int16_t)c->building_ids[cell];
@@ -40,7 +41,7 @@ void pharaoh_map_refresh_paved_region(PharaohMapSurfaceContext *c,int32_t leftIn
  do{
   x=left;
   if(((int32_t)(x))<=((int32_t)(right)))do{
-   if(((uint8_t)c->map->terrain[cell]&64u)&&!c->image_ids[cell]&&(c->property_flags[cell]&128u)){
+   if(((uint8_t)c->map->terrain[cell]&TerrainFlagRoad)&&!c->image_ids[cell]&&(c->property_flags[cell]&128u)){
     variation=c->random[cell]&1u;
     if(pharaoh_map_plaza_square_fits(c->map->terrain,c->property_flags,c->image_ids,(int32_t)cell)){image=c->groups[0x1b5].first_image+6u+variation;pharaoh_map_place_surface_square(c,0,((int32_t)(x)),((int32_t)(y)),2,2,image,64);}
     else{
@@ -74,7 +75,7 @@ void pharaoh_map_set_fault_image(PharaohMapSurfaceContext *c,int32_t xIn,int32_t
     do{
         col=left;(*c->scan_x)=col;
         if((int32_t)col<(int32_t)endcol)do{
-            if(((uint8_t)c->map->terrain[cell]&2u)&&(c->property_flags[cell]&128u)){
+            if(((uint8_t)c->map->terrain[cell]&TerrainFlagRock)&&(c->property_flags[cell]&128u)){
                 pharaoh_map_adjacent_road_flags(c->adjacent,c->map->terrain,c->property_flags,(int32_t)*c->current_tile);pharaoh_map_adjacent_flags_normalize(c->adjacent);
                 if(surface_match(c,c->fault_context,17,-1,0)){
                     frame=(c->selection->frame);image=c->groups[0x1f7].first_image;variant=(c->selection->orientation_offset);image+=frame+variant;cell=(*c->current_tile);
@@ -99,7 +100,7 @@ void pharaoh_map_refresh_faults(PharaohMapSurfaceContext *c,int32_t leftIn,int32
     do{
         if((int32_t)left<=(int32_t)right){
             col=left;
-            do{if(((uint8_t)c->map->terrain[cell]&2u)&&(c->property_flags[cell]&128u))pharaoh_map_set_fault_image(c,(int32_t)col,(int32_t)row,1);++cell;++col;}while((int32_t)col<=(int32_t)right);
+            do{if(((uint8_t)c->map->terrain[cell]&TerrainFlagRock)&&(c->property_flags[cell]&128u))pharaoh_map_set_fault_image(c,(int32_t)col,(int32_t)row,1);++cell;++col;}while((int32_t)col<=(int32_t)right);
         }
         cell+=(*c->border_size)+stride;++row;
     }while((int32_t)row<=(int32_t)bottom);

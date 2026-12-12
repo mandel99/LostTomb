@@ -1,5 +1,6 @@
 /* Host owner of the city-map construction path. */
 #include "pharaoh/platform/windows_city_construction.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 
 #include <stdlib.h>
@@ -1609,7 +1610,7 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
                 walkers,builders[0],builders[1],builders[2],people,homes);
             for(int32_t i=1;i<PHARAOH_WALKER_RECORD_COUNT&&used>0&&used<(int32_t)sizeof census-48;++i) {
                 const PharaohWalkerQueryRecord *const w=&saved->view.walkers[i];
-                if(w->state!=0&&((w->type>=79&&w->type<=81)||w->type==85))
+                if(w->state!=0&&((w->type>=79&&w->type<=81)||w->type==WalkerTypeLaborer))
                     used+=snprintf(census+used,sizeof census-(size_t)used," builder#%d type %d at %d,%d action %u to %d",
                         i,w->type,w->x,w->y,w->action_state,w->destination_x);
             }

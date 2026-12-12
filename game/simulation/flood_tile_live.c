@@ -1,4 +1,5 @@
 #include "pharaoh/simulation/flood_tile_live.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/map/tile_adjacency.h"
 #include "pharaoh/ui/city_undo_live.h"
 #include <stddef.h>
@@ -147,7 +148,7 @@ void pharaoh_flood_tile_update_live(PharaohFloodTileLiveContext *c,
     }
     id=c->building_ids[offset];
     terrain=c->terrain[offset];
-    if(terrain&4u) {
+    if(terrain&TerrainFlagWater) {
         terrain &= UINT32_C(0xfbfffffb);
         c->terrain[offset]=terrain;
         if(terrain&UINT32_C(0x8000000)) c->terrain[offset]=(terrain&~UINT32_C(0x8000000))|0x40u;

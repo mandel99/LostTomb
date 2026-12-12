@@ -1,4 +1,5 @@
 #include "pharaoh/walker/contact.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/walker/projectile_path.h"
 
 _Static_assert(offsetof(PharaohWalkerQueryRecord,previous_x)==0x18,"old coordinate X");
@@ -41,7 +42,7 @@ int32_t pharaoh_walker_cross_country_advance(const PharaohWalkerMotionContext *c
     const uint32_t tile=base+(uint32_t)(int32_t)a->x+(uint32_t)y*228u;
     a->grid_offset=(int32_t)tile;
     /* Native is BYTE at terrain+tile*4; the pool's pointer unit stays DWORD. */
-    if((*(const uint8_t *)&c->terrain[tile]&8u)!=0)a->cross_country_terrain_timer=8;
+    if((*(const uint8_t *)&c->terrain[tile]&TerrainFlagBuilding)!=0)a->cross_country_terrain_timer=8;
     else{
         const uint8_t timer=a->cross_country_terrain_timer;
         if(timer!=0)a->cross_country_terrain_timer=(uint8_t)(timer-1u);
@@ -84,7 +85,7 @@ void pharaoh_walker_move_to_next_tile(const PharaohWalkerMotionContext *c,int32_
     if((terrain&0x40000040u)==0)a->is_on_road=0;
     else{
         a->is_on_road=1;
-        if((terrain&4u)!=0&&(sprite=c->bridge_sprites[tile])!=0){
+        if((terrain&TerrainFlagWater)!=0&&(sprite=c->bridge_sprites[tile])!=0){
             /* Query records start atBCD5F8; movement views start eight bytes later. */
             a->high_layer_077=18;a->target_height=bridge_height(sprite);
         }

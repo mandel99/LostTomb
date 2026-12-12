@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/progress_reports.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/static_objects.h"
 #include <stddef.h>
@@ -37,9 +38,9 @@ static uint8_t complex_worker(PharaohBuildingTypeRecord *buildings,
     if (!w->state) goto clear;
     state = w->action_state;
     if (state == 6 || state == 7) state = w->action_state_before_6_7;
-    if (w->type == 79 && (state == 9 || state == 10)) return 1;
-    if (w->type == 81 && (state == 9 || state == 10 || state == 11)) return 1;
-    if (w->type == 85 && (state == 15 || state == 16 ||
+    if (w->type == WalkerTypeCarpenter && (state == 9 || state == 10)) return 1;
+    if (w->type == WalkerTypeStoneMason && (state == 9 || state == 10 || state == 11)) return 1;
+    if (w->type == WalkerTypeLaborer && (state == 15 || state == 16 ||
         (mausoleum ? (state >= 26 && state <= 28) :
                      (state >= 23 && state <= 25)))) return 1;
 clear:
@@ -68,9 +69,9 @@ static int count_worker(PharaohComplexProgressContext *c, int32_t id,
     const PharaohWalkerQueryRecord *w;
     if (!worker) return 0;
     w = &c->walkers[worker];
-    if (w->type == 79) ++*o;
-    else if (w->type == 81) { if (w->action_state == 10) ++*q10; ++*q; }
-    else if (w->type == 85) ++*u;
+    if (w->type == WalkerTypeCarpenter) ++*o;
+    else if (w->type == WalkerTypeStoneMason) { if (w->action_state == 10) ++*q10; ++*q; }
+    else if (w->type == WalkerTypeLaborer) ++*u;
     return 1;
 }
 

@@ -1,4 +1,5 @@
 #include "pharaoh/map/terrain_updates_live.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/map/terrain_queries.h"
 #include "pharaoh/core/memory_fill.h"
 #include <stddef.h>
@@ -28,7 +29,7 @@ int32_t pharaoh_map_reduce_wall_and_building_values(PharaohWallServiceLive *c,in
                 reduction=c->models[0x51].service_reduction;
                 v=(int16_t)((uint16_t)v-(uint16_t)reduction);write46(b,v);if(v<0)write46(b,0);
                 if(b->house_size&&b->house_population>0)n++;
-            }else if(c->terrain[t]&0x4000u){
+            }else if(c->terrain[t]&TerrainFlagWall){
                 int16_t v=c->wall_values[t];if(v>maximum){maximum=v;*c->maximum=v;}
                 v=(int16_t)((uint16_t)v-(uint16_t)reduction);c->wall_values[t]=v;if(v<0)c->wall_values[t]=0;
             }
@@ -57,12 +58,12 @@ void pharaoh_map_update_undo_timer(PharaohUndoTickLive *c){
 void pharaoh_map_find_short_water_span(PharaohBridgeSpanLive *c,int32_t x,int32_t y){
     *c->end=0;*c->length=0;*c->step=0;*c->direction=0;
     int32_t t=*c->origin+y*228+x;*c->start=t;
-    if(!(c->terrain[t]&4u)||(c->terrain[t]&0x48u)||pharaoh_map_cardinal_neighbor_count(c->terrain,t,4)!=3||pharaoh_map_cardinal_neighbor_count(c->terrain,t,0x10000)!=0)return;
+    if(!(c->terrain[t]&TerrainFlagWater)||(c->terrain[t]&0x48u)||pharaoh_map_cardinal_neighbor_count(c->terrain,t,4)!=3||pharaoh_map_cardinal_neighbor_count(c->terrain,t,0x10000)!=0)return;
     int32_t step,dir;
-    if(!(c->terrain[t-228]&4u)){dir=4;step=228;}
-    else if(!(c->terrain[t+1]&4u)){dir=6;step=-1;}
-    else if(!(c->terrain[t+228]&4u)){dir=0;step=-228;}
-    else if(!(c->terrain[t-1]&4u)){dir=2;step=1;}
+    if(!(c->terrain[t-228]&TerrainFlagWater)){dir=4;step=228;}
+    else if(!(c->terrain[t+1]&TerrainFlagWater)){dir=6;step=-1;}
+    else if(!(c->terrain[t+228]&TerrainFlagWater)){dir=0;step=-228;}
+    else if(!(c->terrain[t-1]&TerrainFlagWater)){dir=2;step=1;}
     else return;
     *c->direction=dir;*c->step=step;*c->length=1;
     for(int i=0;i<4;i++){

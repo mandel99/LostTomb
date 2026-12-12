@@ -1,4 +1,5 @@
 #include "pharaoh/runtime/native_leaf_queries.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 
@@ -24,8 +25,8 @@ uint8_t pharaoh_walker_group_status_nonnegative(const PharaohWalkerQueryRecord *
 {
     const PharaohWalkerQueryRecord *w=&walkers[id];
     switch(w->type){
-    case 11:case 12:case 13:return (uint8_t)(formations[w->formation_id_60].deployment_status>=0);
-    case 77:case 78:return (uint8_t)(w->request_event_id>=0);
+    case WalkerTypeArcher:case 12:case 13:return (uint8_t)(formations[w->formation_id_60].deployment_status>=0);
+    case WalkerTypeTransport:case WalkerTypeWarship:return (uint8_t)(w->request_event_id>=0);
     default:return 0;
     }
 }

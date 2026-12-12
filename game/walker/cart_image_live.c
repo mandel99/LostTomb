@@ -1,4 +1,5 @@
 #include "pharaoh/walker/cart_image_live.h"
+#include "pharaoh/walker/walker_type_ids.h"
 static int special_resource(uint8_t resource)
 {
     switch(resource){case 0x0c:case 0x18:case 0x19:case 0x1a:case 0x1e:case 0x23:return 1;default:return 0;}
@@ -11,7 +12,7 @@ void pharaoh_walker_cart_image_live(const PharaohCartImageContext *c,int32_t wal
     const uint8_t resource=w->resource_id;
     int32_t offset=amount==0?-1:amount<=200?0:amount<=400?8:16;
     if(special_resource(resource) && offset!=-1)offset=0;
-    if(w->type==0x26){
+    if(w->type==WalkerTypeDocker){
         const uint8_t state=w->action_state;
         if(state==0x10 || state==0x0c || (state==7 && (w->action_state_before_6_7==0x10 || w->action_state_before_6_7==0x0c)))goto empty;
         offset=0;

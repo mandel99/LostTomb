@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/city_ground.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/map/surface_queries.h"
@@ -40,7 +41,7 @@ static int neighbor_occludes(PharaohCityGroundContext *c,uint32_t tile)
  while(id>0) {
   const PharaohWalkerQueryRecord *w=&c->walkers[id];
   if(w->is_ghost==0) {
-   switch(w->type) {case 13:case 45:case 50:case 56:case 57:return 1;default:break;}
+   switch(w->type) {case 13:case 45:case 50:case WalkerTypeEgyptianChariot:case 57:return 1;default:break;}
   }
   id=w->next_walker_id_on_same_tile;
  }

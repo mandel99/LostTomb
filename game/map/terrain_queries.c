@@ -1,4 +1,5 @@
 #include "pharaoh/map/terrain_queries.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/map/road_access.h"
 #include "pharaoh/simulation/flood_simulation.h"
@@ -702,11 +703,11 @@ int32_t pharaoh_map_can_place_road_under_canal(
     if (view_orientation == 2 || view_orientation == 6)
         east_west ^= 1;
     if (east_west != 0) {
-        if ((terrain[tile + 1] & 0x40u) != 0) return 0;
-        if ((terrain[tile - 1] & 0x40u) != 0) return 0;
+        if ((terrain[tile + 1] & TerrainFlagRoad) != 0) return 0;
+        if ((terrain[tile - 1] & TerrainFlagRoad) != 0) return 0;
     } else {
-        if ((terrain[tile - PHARAOH_MAP_GRID_WIDTH] & 0x40u) != 0) return 0;
-        if ((terrain[tile + PHARAOH_MAP_GRID_WIDTH] & 0x40u) != 0) return 0;
+        if ((terrain[tile - PHARAOH_MAP_GRID_WIDTH] & TerrainFlagRoad) != 0) return 0;
+        if ((terrain[tile + PHARAOH_MAP_GRID_WIDTH] & TerrainFlagRoad) != 0) return 0;
     }
     return 1;
 }
@@ -767,7 +768,7 @@ int32_t pharaoh_map_terrain_has_adjacent_y(
 uint8_t pharaoh_map_tile_is_buildable_for_editor_at(
     const uint32_t *terrain, const int8_t *height_values, int32_t offset)
 {
-    if ((terrain[offset] & 0x10000u) != 0) return 0;
+    if ((terrain[offset] & TerrainFlagFloodplain) != 0) return 0;
     if (height_values[offset] > 4) return 1;
     if (height_values[offset] < 1) return 0;
     return (uint8_t)((terrain[offset] >> 13) & 1u);
@@ -786,10 +787,10 @@ uint8_t pharaoh_map_tile_is_buildable_for_editor_at(
 int32_t pharaoh_map_water_corner_at(
     const uint32_t *terrain, int32_t offset)
 {
-    return (terrain[offset - PHARAOH_MAP_GRID_WIDTH] & 4u) != 0 &&
-        (terrain[offset + 1] & 4u) != 0 &&
-        (terrain[offset + PHARAOH_MAP_GRID_WIDTH] & 4u) != 0 &&
-        (terrain[offset - 1] & 4u) != 0;
+    return (terrain[offset - PHARAOH_MAP_GRID_WIDTH] & TerrainFlagWater) != 0 &&
+        (terrain[offset + 1] & TerrainFlagWater) != 0 &&
+        (terrain[offset + PHARAOH_MAP_GRID_WIDTH] & TerrainFlagWater) != 0 &&
+        (terrain[offset - 1] & TerrainFlagWater) != 0;
 }
 
 /* Complete C translation of Pharaoh.exe 0x0047E090. */
@@ -1050,8 +1051,8 @@ uint32_t pharaoh_editor_tile_deep_water_edge(
     };
     const int32_t tile = grid_start + y * 228 + x;
     int32_t direction;
-    if ((terrain[tile] & 4u) == 0 ||
-        (terrain[tile] & 0x4000000u) == 0) return 0;
+    if ((terrain[tile] & TerrainFlagWater) == 0 ||
+        (terrain[tile] & TerrainFlagDeepWater) == 0) return 0;
     for (direction = 0; direction < 8; ++direction)
         if ((terrain[tile + delta[direction]] & 0x4000000u) == 0) return 1;
     return 0;
