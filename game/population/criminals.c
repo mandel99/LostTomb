@@ -11,6 +11,8 @@
 
 #include <stddef.h>
 #include "pharaoh/core/x87_numeric.h"
+#include "pharaoh/building/building_state_ids.h"
+#include "pharaoh/walker/walker_state_ids.h"
 
 enum {
     THIEF = 0x17, ROBBER = 0x18
@@ -40,7 +42,7 @@ static void reset_crime(PharaohCriminalContext *c, PharaohBuildingTypeRecord *b)
 
 static int is_inhabited_house(const PharaohBuildingTypeRecord *b)
 {
-    return b->state == 1 && b->house_size != 0 &&
+    return b->state == BuildingStateInUse && b->house_size != 0 &&
         b->house_population != 0;
 }
 
@@ -82,7 +84,7 @@ void pharaoh_criminals_spawn_worst(PharaohCriminalContext *c, int32_t count)
             criminal = b->walker_id;
             if (criminal > 0) {
                 const PharaohWalkerQueryRecord *w = walker(c, criminal);
-                if (w->state != 0 &&
+                if (w->state != WalkerStateUnused &&
                     (w->type == THIEF || w->type == ROBBER) &&
                     w->building_id == id)
                     continue;
@@ -127,7 +129,7 @@ uint8_t pharaoh_criminals_robbers_have_target(PharaohCriminalContext *c)
 static int keeps_walker(PharaohCriminalContext *c, int32_t building_id, int16_t id, uint8_t type)
 {
     const PharaohWalkerQueryRecord *w = walker(c, id);
-    return w->state != 0 &&
+    return w->state != WalkerStateUnused &&
         (w->type == type || w->type == WalkerTypeNone) &&
         w->building_id == building_id;
 }

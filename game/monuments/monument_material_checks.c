@@ -1,5 +1,6 @@
 /* Library, caesareum and lighthouse work checks for laborers and workers. */
 #include "pharaoh/monuments/monument_laborer_checks.h"
+#include "pharaoh/walker/walker_state_ids.h"
 
 enum {
     WALKER_LABORER = 0x55,
@@ -38,7 +39,7 @@ static uint8_t carrier_ready(PharaohMonumentLaborerContext *c, int32_t partner,
     if (lead != 0) {
         const PharaohWalkerQueryRecord *l = &c->walkers[lead];
         const uint8_t a = l->action_state;
-        if (l->state != 0 && l->type == WALKER_LABORER &&
+        if (l->state != WalkerStateUnused && l->type == WALKER_LABORER &&
                 (a == 6 || a == 7 || a == 0x0f || a == 0x10 || a == busy_action) &&
                 l->leading_walker_id == partner) {
             return 0;

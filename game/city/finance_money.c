@@ -2,6 +2,7 @@
 #include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/core/x87_numeric.h"
+#include "pharaoh/building/building_state_ids.h"
 
 int32_t pharaoh_city_finance_money_share(int32_t money,uint32_t index,
     const PharaohFinanceMoneyShareRow table[PHARAOH_FINANCE_SHARE_ROWS],
@@ -36,7 +37,7 @@ int32_t pharaoh_city_finance_building_money_value(
     const int32_t *building_count_total)
 {
     const PharaohBuildingTypeRecord *building=&buildings[building_id];
-    if(building->state!=1)return 0;
+    if(building->state!=BuildingStateInUse)return 0;
     switch(building->building_type){
     case BuildingPersonalMansion:
         return pharaoh_city_finance_money_share(personal_savings,0,

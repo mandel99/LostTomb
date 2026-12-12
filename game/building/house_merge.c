@@ -3,6 +3,7 @@
 #include "pharaoh/map/terrain_flags.h"
 
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/building/building_state_ids.h"
 
 enum {
     STOCK_SLOTS = 12, GRID_WIDTH = 228, HOUSE_1X1 = 0x13
@@ -38,7 +39,7 @@ int32_t pharaoh_house_try_merge(PharaohHouseMergeContext *c, int32_t building_id
             continue;
         other = c->building_ids[tile];
         o = building(c, other);
-        if (other == building_id || (o->state == 1 &&
+        if (other == building_id || (o->state == BuildingStateInUse &&
                 o->house_size != 0 &&
                 o->subtype == b->subtype &&
                 o->house_is_merged == 0))

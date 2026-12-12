@@ -5,6 +5,7 @@
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/map/terrain_queries.h"
+#include "pharaoh/walker/walker_state_ids.h"
 
 _Static_assert(sizeof(PharaohWalkerContactPlayerRecord)==0x49d8,"native profile stride");
 _Static_assert(offsetof(PharaohWalkerContactPlayerRecord,native_ea5ce8)==0x60,"native profile WORD");
@@ -148,7 +149,7 @@ void pharaoh_walker_contact_chain(const PharaohWalkerContactContext *c,int32_t i
             t=&c->walkers[candidate];
             if(!contact_kind_skipped(t->type)){
                 const int32_t target_class=c->properties[t->type].category;
-                if(t->state!=1||t->action_state==WalkerActionDying)eligible=0;
+                if(t->state!=WalkerStateAlive||t->action_state==WalkerActionDying)eligible=0;
                 else switch(own_class){
                 case 2:if(target_class==5){if(t->action_state==11)eligible=1;}else if(target_class==4||target_class==3||target_class==7)eligible=1;break;
                 case 3:if(target_class==1||target_class==2||target_class==4||target_class==7)eligible=1;break;

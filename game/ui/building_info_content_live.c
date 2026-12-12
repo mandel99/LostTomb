@@ -7,6 +7,7 @@
 #include "pharaoh/ui/terrain_panels.h"
 #include "pharaoh/commerce/empire_queries.h"
 #include <stddef.h>
+#include "pharaoh/building/building_state_ids.h"
 
 static int32_t signed_bits(uint32_t x)
 { return x<=INT32_MAX?(int32_t)x:(int32_t)(x&INT32_MAX)-INT32_MAX-1; }
@@ -234,7 +235,7 @@ void pharaoh_info_house_find_worst_desirability(const PharaohInfoWorstDesirabili
                 const int32_t id=c->building_ids[cell];
                 if(id<=0)continue;
                 const PharaohBuildingTypeRecord *b=&c->ui->buildings[id];
-                if(b->state!=1||id==selected)continue;
+                if(b->state!=BuildingStateInUse||id==selected)continue;
                 if(b->house_size&&b->building_type>=c->ui->buildings[selected].building_type)continue;
                 const int32_t type=b->building_type;
                 int32_t value=c->models[type].desirability_value;

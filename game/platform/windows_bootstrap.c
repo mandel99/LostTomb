@@ -22,6 +22,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include "pharaoh/walker/walker_state_ids.h"
 
 static PharaohWindowsStartupHost startup_host;
 static PharaohWindowsStartupDispatch startup_dispatch;
@@ -290,7 +291,7 @@ static void control_command(PharaohWindowsStartupDispatch *dispatch, char *line)
             const PharaohCityViewContext *const view = pharaoh_mission_scene_view(scene);
             for (int32_t id = 1; walkers != NULL && id < PHARAOH_WALKER_RECORD_COUNT; ++id) {
                 int32_t px = 0, py = 0;
-                if (walkers[id].state != 1) continue;
+                if (walkers[id].state != WalkerStateAlive) continue;
                 pharaoh_city_view_tile_to_pixel(view->state, view->projection, view->map_bounds,
                     walkers[id].x, walkers[id].y, &px, &py);
                 fprintf(out, "%d %u %u %d %d %d %d\n", (int)id, (unsigned)walkers[id].type,

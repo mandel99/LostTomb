@@ -1,6 +1,7 @@
 #include "pharaoh/city/sentiment_update_live.h"
 #include "pharaoh/scenario/player_record.h"
 #include <stddef.h>
+#include "pharaoh/building/building_state_ids.h"
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==264 && offsetof(PharaohBuildingTypeRecord,subtype)==0x12,"building layout");
 _Static_assert(offsetof(PharaohHouseModel,food_types)==0x28 && offsetof(PharaohHouseModel,crime_growth)==0x3c,"house model fields");
 static PharaohScenarioPlayerRuntime *player(const PharaohSentimentUpdateLive*c){return (PharaohScenarioPlayerRuntime*)(void*)c->players+*c->current_player;}
@@ -18,7 +19,7 @@ void pharaoh_city_sentiment_update_live(const PharaohSentimentUpdateLive*c){
     int32_t difficulty=*c->difficulty;
     for(int id=1;id<4000;id++){
         PharaohBuildingTypeRecord*b=c->buildings+id;
-        if(b->state!=1||!b->house_size)continue;
+        if(b->state!=BuildingStateInUse||!b->house_size)continue;
         if(!b->house_population){b->house_sentiment=(int8_t)(uint8_t)(c->base_mood[difficulty]+10u);continue;}
         if(p->population<300){food_effect=labor_effect=tax_effect=wage_effect=housing_effect=0;b->house_sentiment=(int8_t)(uint8_t)(c->base_mood[difficulty]+(p->population<200?10u:0u));b->house_crime_risk=0;continue;}
         const PharaohHouseModel*m=c->models+b->subtype;
@@ -30,7 +31,7 @@ void pharaoh_city_sentiment_update_live(const PharaohSentimentUpdateLive*c){
         if(b->house_sentiment<0)b->house_sentiment=0;if(b->house_sentiment>100)b->house_sentiment=100;difficulty=*c->difficulty;
     }
     if(food_count)food_effect=food_sum/food_count;if(house_count)housing_effect=housing_sum/house_count;
-    int32_t count=0,sum=0;for(int id=1;id<4000;id++){const PharaohBuildingTypeRecord*b=c->buildings+id;if(b->state==1&&b->house_size&&b->house_population){++count;sum=add(sum,b->house_sentiment);}}
+    int32_t count=0,sum=0;for(int id=1;id<4000;id++){const PharaohBuildingTypeRecord*b=c->buildings+id;if(b->state==BuildingStateInUse&&b->house_size&&b->house_population){++count;sum=add(sum,b->house_sentiment);}}
     if(!count)p->happiness=60;else{p->happiness=sum/count;if(p->temple_complex_enabled&&pharaoh_building_group_index(c->buildings,p->temple_complex_building_id)==4){p=player(c);if(pharaoh_temple_upgrade_present(c->buildings,p->temple_complex_building_id,2)){p=player(c);v=add(p->happiness,10);p->happiness=v>=100?100:v;}}}
     p=player(c);int32_t worst=0;int32_t effects[]={food_effect,labor_effect,tax_effect,wage_effect,housing_effect};
     for(int i=0;i<5;i++)if(effects[i]<worst){worst=effects[i];p->sentiment_low_mood_cause=i+1;}

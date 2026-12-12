@@ -4,6 +4,7 @@
 #include "pharaoh/core/static_objects.h"
 
 #include <stddef.h>
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(sizeof(PharaohBastBuilding) == PHARAOH_BAST_BUILDING_BYTES,
                "native building stride");
@@ -60,7 +61,7 @@ void pharaoh_bast_major_blessing(PharaohBastBlessingState *state)
         PharaohBastBuilding *building = &state->buildings[building_index];
         int32_t type = building->type;
 
-        if (building->state != 1 ||
+        if (building->state != BuildingStateInUse ||
             !((type >= 10 && type <= 29) || type == 70)) {
             continue;
         }

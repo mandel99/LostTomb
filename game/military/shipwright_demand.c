@@ -1,5 +1,7 @@
 #include "pharaoh/military/shipwright_demand.h"
 #include "pharaoh/walker/walker_type_ids.h"
+#include "pharaoh/building/building_state_ids.h"
+#include "pharaoh/walker/walker_state_ids.h"
 
 enum {
     FISHING_WHARF = 0x4c,
@@ -18,7 +20,7 @@ static int32_t valid_wharf_boat(PharaohBuildingTypeRecord *b,
 {
     const int32_t walker_id = b->shipwright_boat_id;
     if (walker_id <= 0) return 0;
-    if (walkers[walker_id].state == 0u ||
+    if (walkers[walker_id].state == WalkerStateUnused ||
         (walkers[walker_id].type != expected_type &&
          walkers[walker_id].type != WalkerTypeNone) ||
         walkers[walker_id].building_id != building_id) {
@@ -38,7 +40,7 @@ uint8_t pharaoh_shipwright_boat_needed(
     int32_t orders[3] = {0, 0, 0};
     for (int32_t id = 1; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
         PharaohBuildingTypeRecord *const b = &buildings[id];
-        if (b->state != 1u || b->num_workers == 0) continue;
+        if (b->state != BuildingStateInUse || b->num_workers == 0) continue;
         if (b->building_type == FISHING_WHARF) {
             ++wharves[0];
             boats[0] += valid_wharf_boat(b, id, walkers, FISHING_BOAT);

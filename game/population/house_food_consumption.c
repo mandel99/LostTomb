@@ -9,6 +9,7 @@
 #include "pharaoh/building/model_types.h"
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/scenario/player_record.h"
+#include "pharaoh/building/building_state_ids.h"
 
 static PharaohScenarioPlayerRuntime *player(const PharaohHouseFoodContext *c)
 {
@@ -58,7 +59,7 @@ void pharaoh_house_food_consumption(const PharaohHouseFoodContext *c,
     for (int32_t id = 1; id <= *c->highest_building; ++id) {
         PharaohBuildingTypeRecord *b = (PharaohBuildingTypeRecord *)(void *)c->buildings + id;
         int32_t types, amount;
-        if (b->state != 1 || b->house_size == 0) {
+        if (b->state != BuildingStateInUse || b->house_size == 0) {
             continue;
         }
         types = house_food_types(c, b->subtype);

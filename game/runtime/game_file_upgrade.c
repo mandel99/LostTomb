@@ -4,6 +4,8 @@
 #include "pharaoh/building/building_type_ids.h"
 
 #include <string.h>
+#include "pharaoh/building/building_state_ids.h"
+#include "pharaoh/walker/walker_state_ids.h"
 
 /* Complete C translation of Pharaoh.exe 0x004D32D0. */
 void pharaoh_game_file_upgrade_clear_walker_fields(
@@ -148,7 +150,7 @@ void pharaoh_game_file_upgrade_building_orientation(
         PharaohBuildingTypeRecord *record = &records[id].building;
         int16_t type;
         uint32_t value;
-        if (record->state != 1) continue;
+        if (record->state != BuildingStateInUse) continue;
         type = record->building_type;
         if (type != BuildingSmallStatue && type != BuildingMediumStatue && type != BuildingLargeStatue) continue;
         value = record->statue_orientation;
@@ -176,7 +178,7 @@ void pharaoh_game_file_rebuild_ship_walker_ids(
     for (int32_t walker_id = 1; walker_id < PHARAOH_WALKER_RECORD_COUNT;
          ++walker_id) {
         const PharaohWalkerQueryRecord *walker = &walkers[walker_id];
-        if (walker->type == WalkerTypeTransport && walker->state == 1 &&
+        if (walker->type == WalkerTypeTransport && walker->state == WalkerStateAlive &&
             walker->action_state != WalkerActionDying && walker->transport_state_130 != 0) {
             formations[walker->ship_formation_id_092].ship_walker_id = walker_id;
         }

@@ -5,6 +5,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(sizeof(PharaohLaborCategory)==20 &&
     sizeof(PharaohLaborTypeCategory)==20 &&
@@ -45,7 +46,7 @@ void pharaoh_city_labor_rebuild_demand(const PharaohCityLaborContext *c)
     }
     for(uint32_t id=1;signed_dword(id)<=*c->highest_building_id;++id){
         PharaohBuildingTypeRecord *const building=&c->buildings[id];
-        if(building->state!=1) continue;
+        if(building->state!=BuildingStateInUse) continue;
         int32_t group=c->type_categories[building->building_type].category;
         if(group==0 && (uint8_t)pharaoh_building_is_floodplain_farm(
                 c->industry,(int32_t)id)!=0) group=-1;
@@ -129,7 +130,7 @@ void pharaoh_city_labor_rebuild_building_shares(const PharaohCityLaborContext *c
     (void)pharaoh_scale_value_to_percent(100,c->categories[8].building_count);
     for(uint32_t id=1;signed_dword(id)<=*c->highest_building_id;++id){
         PharaohBuildingTypeRecord *const building=&c->buildings[id];
-        if(building->state!=1) continue;
+        if(building->state!=BuildingStateInUse) continue;
         const int32_t group=
             c->type_categories[building->building_type].category;
         if(group==0){
@@ -166,7 +167,7 @@ void pharaoh_city_labor_assign_buildings(const PharaohCityLaborContext *c,
     int32_t bound=*c->highest_building_id;
     if(bound>=1) for(int32_t id=1;;++id){
         PharaohBuildingTypeRecord *const b=&c->buildings[id];
-        if(b->state!=1) goto next_first;
+        if(b->state!=BuildingStateInUse) goto next_first;
         const int32_t group=c->type_categories[b->building_type].category;
         if((group==0 || group==1) && (uint8_t)pharaoh_building_is_floodplain_farm(c->industry,id)!=0)
             goto next_first;
@@ -203,7 +204,7 @@ next_first:
     }
     if(bound>=1) for(int32_t id=1;;++id){
         PharaohBuildingTypeRecord *const b=&c->buildings[id];
-        if(b->state!=1) goto next_second;
+        if(b->state!=BuildingStateInUse) goto next_second;
         const int32_t group=c->type_categories[b->building_type].category;
         if(group==0){
             if((uint8_t)pharaoh_building_is_floodplain_farm(c->industry,id)!=0) goto next_second;
@@ -226,7 +227,7 @@ next_second:
     }
     if(bound>=1) for(int32_t id=1;;++id){
         PharaohBuildingTypeRecord *const b=&c->buildings[id];
-        if(b->state==1 && b->building_type==BuildingFerryLanding){
+        if(b->state==BuildingStateInUse && b->building_type==BuildingFerryLanding){
             if(b->num_workers!=0 && c->buildings[b->linked_ferry_building_id].num_workers>0)
                 pharaoh_ferry_update_tiles(ferry,id,1,1);
             else{pharaoh_ferry_update_tiles(ferry,id,1,3);pharaoh_ferry_queues_release(ferry,id);}

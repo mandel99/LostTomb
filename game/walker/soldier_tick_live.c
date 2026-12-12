@@ -3,6 +3,7 @@
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/map/terrain_queries.h"
+#include "pharaoh/walker/walker_state_ids.h"
 
 #define FIELD(T,F,N) _Static_assert(offsetof(T,F)==(N), #F " native offset")
 _Static_assert(sizeof(PharaohSoldierTickPlayer)==0x49d8,"player stride");
@@ -171,7 +172,7 @@ void pharaoh_soldier_tick_live(PharaohSoldierTickContext *c) {
         }
         w=&c->walkers[id];
         int32_t target=w->target_walker_id;
-        if(c->walkers[target].state!=1) {w->target_walker_id=0; target=0;}
+        if(c->walkers[target].state!=WalkerStateAlive) {w->target_walker_id=0; target=0;}
         if(c->walkers[target].action_state==WalkerActionDying || target<=0) {
             if(c->walkers[target].action_state==WalkerActionDying) w->target_walker_id=0;
             target=pharaoh_walker_find_nearest_unassigned_soldier(c->walkers,w->x,w->y,c->best_distance,c->distance_dx,c->distance_dy);

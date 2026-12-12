@@ -5,6 +5,7 @@
 #include "pharaoh/map/terrain_queries.h"
 #include "pharaoh/core/percentage_adjust.h"
 #include <stddef.h>
+#include "pharaoh/walker/walker_state_ids.h"
 _Static_assert(sizeof(PharaohWalkerQueryRecord)==0x184 && sizeof(PharaohBuildingTypeRecord)==0x108,"native records");
 static uint8_t *bytes(void *p){return (uint8_t *)p;}
 static int32_t get32(const uint8_t *p){return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));}
@@ -33,7 +34,7 @@ int32_t pharaoh_walker_find_nearest_enemy_candidate(PharaohWalkerNavigationLive2
     *c->best_distance=10000;
     for(int32_t i=1;i<2000;i++){
         PharaohWalkerQueryRecord *w=&c->walkers[i];
-        if(w->state!=1||w->action_state==WalkerActionDying)continue;
+        if(w->state!=WalkerStateAlive||w->action_state==WalkerActionDying)continue;
         uint8_t t=w->type;
         if(!((t>=0x2b&&t<=0x39)||t==99||(uint8_t)WalkerTypeIsDangerousAnimal(t))&&!(w->type==WalkerTypeIndigenousNative&&w->action_state==IndigenousNativeActionGoingToAlert))continue;
         int32_t dx=delta(x,w->x),dy=delta(y,w->y);*c->distance_x=dx;*c->distance_y=dy;

@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(sizeof(PharaohHouseTaxMetric)==88 &&
     sizeof(PharaohTaxWeightedBand)==8,"native tax field strides");
@@ -47,7 +48,7 @@ PharaohPercentageScaleStatus pharaoh_city_taxes_collect_month(
     for(int32_t i=0;i<20;++i) c->tier_population[i]=0;
     for(uint32_t id=1;signed_dword(id)<=*c->highest_building_id;++id){
         PharaohBuildingTypeRecord *const house=&c->buildings[id];
-        if(house->state!=1 || house->house_size==0) continue;
+        if(house->state!=BuildingStateInUse || house->house_size==0) continue;
         const int32_t tier=house->subtype;
         const int32_t band=tier>=14;
         uint32_t metric=c->metrics[tier].metric;
@@ -110,7 +111,7 @@ void pharaoh_city_taxes_estimate(const PharaohCityTaxContext *c)
     c->weighted[1].collected=0;
     if(limit>=1) for(int32_t index=0;index<limit;++index){
         const PharaohBuildingTypeRecord *const house=&c->buildings[index+1];
-        if(house->state!=1 || house->house_size==0) continue;
+        if(house->state!=BuildingStateInUse || house->house_size==0) continue;
         const int32_t tier=house->subtype;
         const uint32_t metric=c->metrics[tier].metric;
         if(house->tax_collector_service!=0)

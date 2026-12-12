@@ -3,6 +3,7 @@
 #include "pharaoh/scenario/scene_industry.h"
 #include "pharaoh/building/building_state_ids.h"
 #include <string.h>
+#include "pharaoh/walker/walker_state_ids.h"
 
 _Static_assert(offsetof(PharaohBuildingTypeRecord, immigrant_walker_id) == 0x2e &&
     offsetof(PharaohBuildingTypeRecord, runtime_value_a6) == 0xa6 &&
@@ -121,7 +122,7 @@ void pharaoh_city_rebuild_building_counts(PharaohSceneCounts *c)
             }
         }
         linked = b->immigrant_walker_id;
-        if (linked && (c->walkers[linked].state != 1 ||
+        if (linked && (c->walkers[linked].state != WalkerStateAlive ||
             c->walkers[linked].entertainment_building_id != id))
             b->immigrant_walker_id = 0;
         if (force_services ||

@@ -120,7 +120,7 @@ void pharaoh_city_cell_collapse(PharaohCellCollapseContext *c, int32_t x, int32_
             c->clear_building_rect(c->user, id, b->x, b->y,
                 b->size, b->size);
         }
-        if (b->state == 1) {
+        if (b->state == BuildingStateInUse) {
             type = b->building_type;
             if (!keeps_property(type))
                 robbery_losses(c, id);
@@ -146,7 +146,7 @@ int32_t pharaoh_city_destroy_first_of_type(PharaohCellCollapseContext *c, int32_
     for (id = 1; id <= *c->highest_building; ++id) {
         PharaohBuildingTypeRecord *b = building(c, id);
         int32_t grid, size;
-        if (b->state != 1 || b->building_type != type)
+        if (b->state != BuildingStateInUse || b->building_type != type)
             continue;
         *c->routing_dirty = 0;
         grid = b->grid_offset;

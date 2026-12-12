@@ -1,5 +1,6 @@
 #include "pharaoh/commerce/market_selection.h"
 #include "pharaoh/commerce/resource_ids.h"
+#include "pharaoh/building/building_state_ids.h"
 
 enum {
     MARKET_ITEMS = 4,
@@ -45,7 +46,7 @@ uint8_t pharaoh_market_update_image(const PharaohMarketImageContext *c,
     int32_t building_id)
 {
     const PharaohBuildingTypeRecord *b = &c->buildings[building_id];
-    if (b->state != 1) return 0;
+    if (b->state != BuildingStateInUse) return 0;
     if (c->desirability[b->grid_offset] > 30) {
         pharaoh_map_place_surface_square(c->surface, (uint16_t)building_id,
             b->x, b->y, b->size, b->size, (uint32_t)*c->fancy_image, 8);

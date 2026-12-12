@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(PHARAOH_BUILDING_RECORD_COUNT==4000 &&
     sizeof(PharaohBuildingTypeRecord)==264 &&
@@ -37,7 +38,7 @@ uint8_t pharaoh_city_has_completed_monument(
     PharaohMapSurfaceContext *const surface=c->surface;
     for(int32_t id=1;id<PHARAOH_BUILDING_RECORD_COUNT;++id){
         const PharaohBuildingTypeRecord *const building=&surface->buildings[id];
-        if(building->state!=1) continue;
+        if(building->state!=BuildingStateInUse) continue;
         if(building->building_type==BuildingPyramid){
             if(building->monument_remaining_blocks>=1) continue;
             const uint8_t variant=building->pyramid_size_variant;

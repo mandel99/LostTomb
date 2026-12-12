@@ -5,6 +5,7 @@
 #include "pharaoh/scenario/player_record.h"
 
 #include "pharaoh/commerce/storage_queries.h"
+#include "pharaoh/building/building_state_ids.h"
 
 enum {
     SLOTS = 27,
@@ -94,7 +95,7 @@ int32_t pharaoh_market_find_storage_destination(PharaohMarketStorageSearchContex
             continue;
         }
         source = &c->buildings[id];
-        if (source->state != 1) {
+        if (source->state != BuildingStateInUse) {
             continue;
         }
         if (source->building_type == GRANARY || source->building_type == GRANARY_UP) {

@@ -1,11 +1,12 @@
 #include "pharaoh/monuments/tomb_work_search.h"
 #include <string.h>
+#include "pharaoh/building/building_state_ids.h"
 
 static int32_t find_work(PharaohMonumentLaborerContext *c, PharaohMonumentJobObject *tomb, int32_t walker_id, int16_t type, uint8_t check_stage)
 {
     for (int32_t id=1; id<4000; ++id) {
         const PharaohBuildingTypeRecord *b=&c->buildings[id];
-        if (b->state!=1 || b->building_type!=type) continue;
+        if (b->state!=BuildingStateInUse || b->building_type!=type) continue;
         if (check_stage) {
             if (b->royal_tomb_progress>=4) continue;
         }

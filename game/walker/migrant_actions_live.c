@@ -11,6 +11,7 @@
 #include <stddef.h>
 #include "pharaoh/scenario/player_record.h"
 #include <string.h>
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(sizeof(PharaohWalkerTypeProperties) == 56 &&
     offsetof(PharaohWalkerTypeProperties, speed) == 0x20, "native walker properties");
@@ -179,7 +180,7 @@ void pharaoh_walker_immigrant_action(const PharaohMigrantActionContext *c)
     w->terrain_usage = 0;
     w->cart_image_id = 0;
     water = in_water(c, w);
-    if (b->state != 1 || b->immigrant_walker_id != id || b->house_size == 0) {
+    if (b->state != BuildingStateInUse || b->immigrant_walker_id != id || b->house_size == 0) {
         w->state = STATE_DEAD;
         return;
     }

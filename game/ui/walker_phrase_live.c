@@ -7,6 +7,7 @@
 #include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 #include <limits.h>
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(sizeof(PharaohWalkerPhrasePlayer)==0x49d8,"native player stride");
 _Static_assert(offsetof(PharaohWalkerPhrasePlayer,trade_state)==0x281a &&
@@ -175,7 +176,7 @@ uint8_t pharaoh_walker_phrase_processing_blocked(const PharaohWalkerPhraseContex
     if(mode==1 || mode==2 || mode==3)return 0;
     for(int32_t id=1;id<4000;++id){
         const PharaohBuildingTypeRecord *const b=&c->buildings[id];
-        if(b->state!=1)continue;
+        if(b->state!=BuildingStateInUse)continue;
         if((uint8_t)pharaoh_building_is_farm(c->buildings,id)==0)continue;
         if((uint8_t)pharaoh_region_has_active_occupant(c->occupancy,b->x,b->y,3,3)==0)continue;
         if(b->runtime_value_b4!=0)continue;

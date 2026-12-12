@@ -1,6 +1,7 @@
 #include "pharaoh/monuments/completion_live.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/ui/message_ids.h"
+#include "pharaoh/building/building_state_ids.h"
 /* 0x0046F200 */
 void pharaoh_monument_check_completion_live(const PharaohMonumentCompletionContext *c)
 {
@@ -9,7 +10,7 @@ void pharaoh_monument_check_completion_live(const PharaohMonumentCompletionConte
     phrases[0]=phrases[1]=phrases[2]=-1;
     for(int32_t id=1;id<4000;++id){
         PharaohBuildingTypeRecord *b=&c->buildings[id];
-        if(b->state!=1)continue;
+        if(b->state!=BuildingStateInUse)continue;
         int32_t progress,skip=0;
         uint8_t *flag=NULL;
         int16_t phrase=-1;

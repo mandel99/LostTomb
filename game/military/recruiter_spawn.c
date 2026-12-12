@@ -1,5 +1,6 @@
 /* Recruiter spawns: tower sentries. */
 #include "pharaoh/military/recruiter_spawn.h"
+#include "pharaoh/building/building_state_ids.h"
 
 enum { TOWER = 0xad, WALKER_TOWER_SENTRY = 0x2a, ACTION_GOING_TO_TOWER = 0x0c };
 
@@ -16,7 +17,7 @@ int32_t pharaoh_recruiter_create_tower_sentry(PharaohRecruiterSpawnContext *c,
         PharaohWalkerQueryRecord *w;
         int32_t walker_id;
 
-        if (tower->state != 1 || tower->road_network_id != recruiter->road_network_id ||
+        if (tower->state != BuildingStateInUse || tower->road_network_id != recruiter->road_network_id ||
                 tower->building_type != TOWER || tower->num_workers <= 0 ||
                 tower->walker_id2 != 0) {
             continue;

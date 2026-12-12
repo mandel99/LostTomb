@@ -2,6 +2,7 @@
 #include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/ui/economy_actions.h"
+#include "pharaoh/building/building_state_ids.h"
 
 static int workshop_type_uses_resource_model(int32_t type)
 {
@@ -30,7 +31,7 @@ int32_t pharaoh_building_count_workshops_using_resource(
 
     for (int32_t id = 1; id <= highest_id; ++id) {
         const PharaohBuildingTypeRecord *const building = &buildings[id];
-        if (building->state != 1 || building->num_workers == 0 ||
+        if (building->state != BuildingStateInUse || building->num_workers == 0 ||
             !workshop_type_uses_resource_model(building->building_type)) {
             continue;
         }
@@ -122,7 +123,7 @@ int32_t pharaoh_monument_resources_needed(PharaohMonumentResourceDemand *c,
         const int32_t player=*c->current_player;
         const int32_t id=c->players[player].monument_building_ids[slot];
         PharaohBuildingTypeRecord *b=&c->complex->buildings[id];
-        if (id && b->state==1) {
+        if (id && b->state==BuildingStateInUse) {
             if (b->building_type==BuildingMausoleum) {
                 int32_t out[12];
                 (void)pharaoh_mausoleum_progress(c->complex,id,out);

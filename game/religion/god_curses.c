@@ -9,6 +9,8 @@
 #include "pharaoh/scenario/scene_routing.h"
 #include "pharaoh/simulation/disease.h"
 #include "pharaoh/walker/walker_type_ids.h"
+#include "pharaoh/building/building_state_ids.h"
+#include "pharaoh/walker/walker_state_ids.h"
 
 enum {
     STATE_IN_USE = 1,
@@ -57,7 +59,7 @@ uint8_t pharaoh_city_start_plague(PharaohGodEffectContext *c, uint8_t force)
         int32_t seen = 0;
         for (int32_t id = 1; id <= *c->highest_building_id; ++id) {
             const PharaohGodEffectBuilding *b = &c->buildings[id];
-            if (b->state == 0 || b->house_population == 0 || b->house_size == 0) {
+            if (b->state == BuildingStateUnused || b->house_population == 0 || b->house_size == 0) {
                 continue;
             }
             ++seen;
@@ -224,7 +226,7 @@ void pharaoh_hailstorm(PharaohGodEffectContext *c)
         uint32_t roll;
         int32_t chance;
         const uint8_t type = w->type;
-        if (w->state == 0) {
+        if (w->state == WalkerStateUnused) {
             continue;
         }
         pharaoh_random_generator_advance(c->random);

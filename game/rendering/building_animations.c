@@ -3,6 +3,7 @@
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include <stddef.h>
+#include "pharaoh/walker/walker_state_ids.h"
 
 _Static_assert(offsetof(PharaohSpriteImageRecord,sprite_offset_x)==0x22 && offsetof(PharaohSpriteImageRecord,sprite_offset_y)==0x24,"native sprite placement words");
 _Static_assert(offsetof(PharaohWalkerQueryRecord,state)==0x0e && offsetof(PharaohWalkerQueryRecord,action_state)==0x38 && offsetof(PharaohWalkerQueryRecord,type)==0x0a,"native walker fields relative to BCD5F8");
@@ -54,7 +55,7 @@ void pharaoh_building_draw_shipwright_animation(const PharaohBuildingAnimationCo
         else if(id==77)group=WorldGroupShipwrightTransportAnimation;
     }else if(kind==WorldHolderWalkerId){
         const PharaohWalkerQueryRecord *walker=&c->walkers[id];
-        if(walker->state!=1||walker->action_state==WalkerActionDying)return;
+        if(walker->state!=WalkerStateAlive||walker->action_state==WalkerActionDying)return;
         if(walker->type==WalkerTypeTransport)group=WorldGroupShipwrightTransportAnimation;
     }
     place=&places[(int32_t)((uint32_t)image-(uint32_t)pharaoh_sprite_group_first_image(c->groups,523))];

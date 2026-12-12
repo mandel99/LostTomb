@@ -2,13 +2,14 @@
 #include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include <string.h>
+#include "pharaoh/walker/walker_state_ids.h"
 /* 0x004A2320 */
 int32_t pharaoh_herd_find_reachable_target(const PharaohHerdTargetContext *c,int32_t x,int32_t y,int32_t maximum_length)
 {
     int32_t targets[30],ids[30],count=0;
     for(int32_t i=1;i<2000;++i){
         const PharaohWalkerQueryRecord *w=&c->walkers[i];
-        if(w->state!=1 || !(uint8_t)WalkerTypeIsHerdAnimal(w->type))continue;
+        if(w->state!=WalkerStateAlive || !(uint8_t)WalkerTypeIsHerdAnimal(w->type))continue;
         if(w->action_state==WalkerActionDying || w->action_state==AnimalActionKilled)continue;
         const int32_t reservation=w->hunter_building_id;
         if(reservation && reservation!=c->walkers[*c->current_walker].building_id)continue;

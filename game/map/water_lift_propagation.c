@@ -7,6 +7,7 @@
 
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/core/memory_fill.h"
+#include "pharaoh/building/building_state_ids.h"
 
 static PharaohBuildingTypeRecord *bld(const PharaohWaterLiftContext *c, int32_t id)
 {
@@ -27,7 +28,7 @@ void pharaoh_water_lift_propagation_rebuild(const PharaohWaterLiftContext *c,
     for (int32_t id = 1; id <= *c->highest_building; ++id) {
         PharaohBuildingTypeRecord *b = bld(c, id);
         uint8_t before;
-        if (b->state != 1 || b->building_type != BuildingWaterLift) {
+        if (b->state != BuildingStateInUse || b->building_type != BuildingWaterLift) {
             continue;
         }
         c->work_list[(*c->work_count)++] = (int16_t)id;
@@ -75,7 +76,7 @@ void pharaoh_water_lift_propagation_rebuild(const PharaohWaterLiftContext *c,
         PharaohBuildingTypeRecord *b = bld(c, id);
         const int16_t type = b->building_type;
         int32_t image;
-        if (b->state != 1 || (type != BuildingWell && type != BuildingWaterSupply)) {
+        if (b->state != BuildingStateInUse || (type != BuildingWell && type != BuildingWaterSupply)) {
             continue;
         }
         image = type == BuildingWell ? *c->well_image : *c->fountain_image;

@@ -5,6 +5,8 @@
 
 #include "pharaoh/walker/record_queries.h"
 #include "pharaoh/walker/walker_motion_ids.h"
+#include "pharaoh/building/building_state_ids.h"
+#include "pharaoh/walker/walker_state_ids.h"
 
 
 /* Native0x00485F70; completed C owner reused with explicit state. */
@@ -22,7 +24,7 @@ void pharaoh_city_rebuild_building_tiles_and_walker_chains(
          ++building_id) {
         const PharaohBuildingTypeRecord *const building =
             &buildings[building_id];
-        if (building->state != 0u) {
+        if (building->state != BuildingStateUnused) {
             const int32_t type = building->building_type;
             *construction_size = building_properties[type * 5];
             add_to_map(user_data, *current_player, type, building_id,
@@ -31,7 +33,7 @@ void pharaoh_city_rebuild_building_tiles_and_walker_chains(
     }
     for (walker_id = 1; walker_id < PHARAOH_WALKER_RECORD_COUNT;
          ++walker_id) {
-        if (walkers[walker_id].state != 0u) {
+        if (walkers[walker_id].state != WalkerStateUnused) {
             int32_t previous = walker_id;
             int32_t next = walkers[walker_id].next_walker_id_on_same_tile;
             while (next != 0) {
@@ -56,7 +58,7 @@ void pharaoh_building_update_highest_ids(
     int32_t id;
     *highest_id = 0;
     for (id = 1; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
-        if (buildings[id].state != 0u) *highest_id = id;
+        if (buildings[id].state != BuildingStateUnused) *highest_id = id;
     }
     if (*highest_id_ever < *highest_id) *highest_id_ever = *highest_id;
     *highest_storage = 0;
@@ -90,7 +92,7 @@ void pharaoh_building_destination_counters_rebuild(
          ++building_id) {
         PharaohBuildingTypeRecord *building = &buildings[building_id];
         const int32_t kind = building->building_type;
-        if (building->state == 1u &&
+        if (building->state == BuildingStateInUse &&
             (building_destination_kind_counted(kind) ||
              kind == BuildingGranary || kind == BuildingRecruiter)) {
             building->destination_walker_count = 0;
@@ -102,7 +104,7 @@ void pharaoh_building_destination_counters_rebuild(
         const PharaohWalkerQueryRecord *walker = &walkers[walker_id];
         PharaohBuildingTypeRecord *destination;
         int32_t kind;
-        if (walker->state == 0u || walker->destination_payload_074 == 0u)
+        if (walker->state == WalkerStateUnused || walker->destination_payload_074 == 0u)
             continue;
         destination = &buildings[walker->entertainment_building_id];
         kind = destination->building_type;
@@ -138,7 +140,7 @@ void pharaoh_city_find_type_d1_anchor(
 {
     int32_t id;
     for (id = 0; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
-        if (buildings[id].state == 1u &&
+        if (buildings[id].state == BuildingStateInUse &&
             buildings[id].building_type == BuildingFestivalSquare) {
             *anchor_x = buildings[id].x;
             *anchor_y = buildings[id].y;
@@ -157,7 +159,7 @@ void pharaoh_walker_count_active_transport_types(
     int32_t id;
     *count = 0;
     for (id = 1; id < PHARAOH_WALKER_RECORD_COUNT; ++id)
-        if (walkers[id].state != 0 &&
+        if (walkers[id].state != WalkerStateUnused &&
             (walkers[id].type == WalkerTypeEnemyWarship || walkers[id].type == WalkerTypeEgyptianWarship)) ++*count;
 }
 
@@ -169,7 +171,7 @@ void pharaoh_walker_route_clean(
     for (route_id = 1; route_id < 1000; ++route_id) {
         const int32_t walker_id = route_walker_ids[route_id];
         if (walker_id > 0 && walker_id < PHARAOH_WALKER_RECORD_COUNT &&
-            (walkers[walker_id].state != 1 ||
+            (walkers[walker_id].state != WalkerStateAlive ||
              walkers[walker_id].slot_link_id != route_id))
             route_walker_ids[route_id] = 0;
     }
@@ -183,7 +185,7 @@ void pharaoh_ferry_check_passengers(
     for (int32_t walker_id = 1;
          walker_id < PHARAOH_WALKER_RECORD_COUNT; ++walker_id) {
         PharaohWalkerQueryRecord *walker = &walkers[walker_id];
-        if (walker->state == 0 || walker->action_state != WalkerActionOnFerry) continue;
+        if (walker->state == WalkerStateUnused || walker->action_state != WalkerActionOnFerry) continue;
 
         int32_t path_id;
         for (path_id = 0; path_id < 50; ++path_id) {

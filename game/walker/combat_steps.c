@@ -4,6 +4,7 @@
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/military/formation_ids.h"
+#include "pharaoh/walker/walker_state_ids.h"
 
 _Static_assert(sizeof(PharaohWalkerMovementRecord)==sizeof(PharaohWalkerQueryRecord),"same native stride");
 _Static_assert(offsetof(PharaohWalkerMovementRecord,movement_x)+8==offsetof(PharaohWalkerQueryRecord,cross_country_x),"shifted movement view");
@@ -56,13 +57,13 @@ void pharaoh_walker_melee_tick(const PharaohWalkerMeleeContext *context,int32_t 
     if(!mode){pharaoh_walker_combat_resume_activity_after_attack(c->walkers,context->slot_walkers,id);return;}
     target=a->combat_value_090;t=&c->walkers[target];
     if(mode==1){
-        if(t->state!=1||t->action_state==WalkerActionDying){pharaoh_walker_combat_resume_activity_after_attack(c->walkers,context->slot_walkers,id);return;}
-    }else if(mode==2&&(t->state!=1||t->action_state==WalkerActionDying)){
+        if(t->state!=WalkerStateAlive||t->action_state==WalkerActionDying){pharaoh_walker_combat_resume_activity_after_attack(c->walkers,context->slot_walkers,id);return;}
+    }else if(mode==2&&(t->state!=WalkerStateAlive||t->action_state==WalkerActionDying)){
         first=a->combat_value_08c;
         if(target==first)a->combat_value_090=a->combat_value_08e;
         else if(target==a->combat_value_08e)a->combat_value_090=first;
         target=a->combat_value_090;t=&c->walkers[target];
-        if(t->state!=1||t->action_state==WalkerActionDying){pharaoh_walker_combat_resume_activity_after_attack(c->walkers,context->slot_walkers,id);return;}
+        if(t->state!=WalkerStateAlive||t->action_state==WalkerActionDying){pharaoh_walker_combat_resume_activity_after_attack(c->walkers,context->slot_walkers,id);return;}
         a->combat_flag_08b=1;a->combat_value_08c=(int16_t)target;a->combat_value_08e=0;
     }
     tick=(uint8_t)(a->combat_delay+1u);a->combat_delay=tick;

@@ -9,6 +9,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/building/building_state_ids.h"
 
 static const int32_t luxury_index[4] = {9, 11, 10, 8};
 static const int32_t luxury_resource[4] = {13, 19, 17, 15};
@@ -69,7 +70,7 @@ void pharaoh_bazaar_find_sources(const PharaohBazaarSourceContext *c,
             continue;
         }
         source = bld(c, id);
-        if (source->state != 1) {
+        if (source->state != BuildingStateInUse) {
             continue;
         }
         kind = source->building_type;

@@ -2,6 +2,7 @@
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/map/surface_queries.h"
 #include <stddef.h>
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(sizeof(PharaohBuildingImageProperty)==20 &&
     offsetof(PharaohBuildingImageProperty,image_group)==8 &&
@@ -123,7 +124,7 @@ void pharaoh_map_refresh_rotated_building_images(PharaohRotatedBuildingContext *
     const PharaohRotatedBuildingOperations *const ops=c->operations;
     for (int32_t id=1;id<=*c->highest_id;++id) {
         PharaohBuildingTypeRecord *const b=building(c,id);
-        if (b->state==0) continue;
+        if (b->state==BuildingStateUnused) continue;
         const int32_t kind=b->building_type;
         if (kind>=140 && kind<=149) {
             square(c,id,b,image(c,c->properties[kind].image_group),8);continue;

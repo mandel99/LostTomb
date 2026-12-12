@@ -1,5 +1,6 @@
 #include "pharaoh/population/health_coverage.h"
 #include "pharaoh/core/percentage_scale.h"
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(sizeof(PharaohHealthCoverageBuilding)==0x108 &&
     offsetof(PharaohHealthCoverageBuilding,population)==0x1c &&
@@ -25,7 +26,7 @@ void pharaoh_city_culture_update_health_coverage(
     for (building_id = 1; building_id < building_count; ++building_id) {
         const PharaohHealthCoverageBuilding *building = &buildings[building_id];
         int32_t house_population;
-        if (building->state != 1u || building->house_size == 0u ||
+        if (building->state != BuildingStateInUse || building->house_size == 0u ||
             building->population == 0) {
             continue;
         }

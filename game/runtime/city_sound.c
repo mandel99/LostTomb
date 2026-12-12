@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/building/building_state_ids.h"
 
 void pharaoh_sound_city_initialize(const PharaohCitySoundInitializeContext *c)
 {
@@ -99,7 +100,7 @@ void pharaoh_sound_city_mark_building_view(
 {
     const PharaohBuildingTypeRecord *building = &buildings[building_id];
     int32_t sound_id;
-    if (building->state != 1u) return;
+    if (building->state != BuildingStateInUse) return;
     sound_id = building_type_sound_ids[building->building_type];
     if (sound_id < 1) return;
     if (building->building_type == BuildingBandstand || building->building_type == BuildingBooth ||

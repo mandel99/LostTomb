@@ -1,6 +1,7 @@
 #include "pharaoh/walker/transport_unload_live.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
+#include "pharaoh/walker/walker_state_ids.h"
 static void position(PharaohWalkerQueryRecord *a,int32_t x,int32_t y,int32_t origin)
 {
     a->previous_x=(int16_t)x;a->x=(int16_t)x;
@@ -15,7 +16,7 @@ void pharaoh_transport_unload_live(const PharaohTransportUnloadLive *c,int32_t s
     for(int32_t i=0;i<count;i++){
         int32_t id=c->passengers[group][i];c->passengers[group][i]=-1;
         PharaohWalkerQueryRecord *a=&c->walkers[id];
-        if(a->state!=1||a->action_state!=WalkerActionOnFerry)continue;
+        if(a->state!=WalkerStateAlive||a->action_state!=WalkerActionOnFerry)continue;
         const PharaohBuildingTypeRecord *b=&c->buildings[building];
         pharaoh_map_has_road_access(c->road,b->x,b->y,2);
         position(a,c->road->result_x,c->road->result_y,*c->grid_origin);

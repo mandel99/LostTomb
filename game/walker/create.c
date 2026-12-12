@@ -4,6 +4,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/walker/walker_state_ids.h"
 
 _Static_assert(sizeof(PharaohWalkerQueryRecord) == 0x184 &&
     offsetof(PharaohWalkerQueryRecord, state) == 0x0e &&
@@ -36,7 +37,7 @@ int32_t pharaoh_walker_create(PharaohWalkerCreateContext *context,
         uint16_t pixel_x;
         uint16_t pixel_y;
 
-        if (walker->state != 0 || pharaoh_walker_id_is_reserved(
+        if (walker->state != WalkerStateUnused || pharaoh_walker_id_is_reserved(
                 context->ferry_queues, context->group_children,
                 walker_id) != 0) {
             continue;

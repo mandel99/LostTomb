@@ -8,6 +8,7 @@
 #include "pharaoh/scenario/player_record.h"
 
 #include <stddef.h>
+#include "pharaoh/building/building_state_ids.h"
 
 /* model_workers views the laborers of the building model rows; the native reads the low WORD. */
 static int16_t model_laborers(const PharaohIndustryProductionContext *c, int32_t type)
@@ -36,8 +37,8 @@ void pharaoh_industry_production_update(const PharaohIndustryProductionContext *
         const int16_t type = b->building_type;
         int32_t god;
 
-        if (b->state != 1 || b->resource_id == ResourceNone) {
-            if (type == BuildingCarpentersGuild && b->state != 0 && b->num_workers > 0
+        if (b->state != BuildingStateInUse || b->resource_id == ResourceNone) {
+            if (type == BuildingCarpentersGuild && b->state != BuildingStateUnused && b->num_workers > 0
                     && (b->subtype == 0 || b->storage_link_amount > 0)) {
                 b->industry_progress = (int16_t)(b->industry_progress + b->num_workers);
                 if (b->industry_progress > 400) {

@@ -2,6 +2,7 @@
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/core/x87_numeric.h"
+#include "pharaoh/walker/walker_state_ids.h"
 
 _Static_assert(offsetof(PharaohBuildingTypeRecord,abu_simbel_stage)==0x54 &&
     offsetof(PharaohBuildingTypeRecord,royal_tomb_progress)==0x60 &&
@@ -20,7 +21,7 @@ static uint8_t monument_worker_active(PharaohBuildingTypeRecord *buildings,
         building_id -= buildings[building_id].subtype;
     walker_id = buildings[building_id].monument_worker_id;
     if (walker_id == 0) return 0;
-    if (walkers[walker_id].state == 0) {
+    if (walkers[walker_id].state == WalkerStateUnused) {
         buildings[building_id].monument_worker_id = 0;
         return 0;
     }
@@ -76,7 +77,7 @@ uint8_t pharaoh_abu_simbel_monument_worker_active(
     building_id -= buildings[building_id].subtype;
     const int32_t walker_id = buildings[building_id].monument_worker_id;
     if (walker_id == 0) return 0;
-    if (walkers[walker_id].state == 0) {
+    if (walkers[walker_id].state == WalkerStateUnused) {
         buildings[building_id].monument_worker_id = 0;
         return 0;
     }

@@ -42,6 +42,8 @@ void VictoryUpdateWinHouseCount(
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/building/building_state_ids.h"
+#include "pharaoh/walker/walker_state_ids.h"
 
 _Static_assert(sizeof(PharaohBuildingTypeRecord) == PHARAOH_BUILDING_RECORD_SIZE &&
     offsetof(PharaohBuildingTypeRecord, state) == 0 &&
@@ -108,7 +110,7 @@ void pharaoh_building_refresh_money_values(
     if (*highest_id < 1) return;
     do {
         PharaohBuildingTypeRecord *const building = &buildings[building_id];
-        if (building->state == 1) {
+        if (building->state == BuildingStateInUse) {
             building->money_value = 0;
             if (building->house_size == 0) {
                 building->money_value =
@@ -244,7 +246,7 @@ void pharaoh_monuments_reset_runtime_fields(
     int32_t id = 1;
     do {
         PharaohBuildingTypeRecord *building = &buildings[id];
-        if (building->state == 1u) {
+        if (building->state == BuildingStateInUse) {
             switch (building->building_type) {
             case BuildingPyramid:
                 building->pyramid_completion_shown = 0;
@@ -322,11 +324,11 @@ int32_t pharaoh_shipwright_boat_destination(
         PharaohBuildingTypeRecord *building = &buildings[id];
         int32_t walker_id;
 
-        if (building->state == 0u || building->building_type != building_type)
+        if (building->state == BuildingStateUnused || building->building_type != building_type)
             continue;
         walker_id = building->shipwright_boat_id;
         if (walker_id < 1) return id;
-        if (walkers[walker_id].state == 0u ||
+        if (walkers[walker_id].state == WalkerStateUnused ||
             (walkers[walker_id].type != boat_type &&
              walkers[walker_id].type != WalkerTypeNone) ||
             walkers[walker_id].building_id != id) {
@@ -523,7 +525,7 @@ uint8_t pharaoh_city_buildings_has_treasury(
 {
     int32_t id;
     for (id = 1; id <= highest_id; ++id) {
-        if (buildings[id].state == 1u &&
+        if (buildings[id].state == BuildingStateInUse &&
             pharaoh_building_stores_treasury_funds(buildings, id) != 0) {
             return 1;
         }
@@ -722,7 +724,7 @@ int32_t pharaoh_shipwright_order_rank(
     const PharaohShipwrightOrderRecord *orders)
 {
     const PharaohBuildingTypeRecord *building = &buildings[building_id];
-    if (building->building_type != BuildingShipwright || building->state != 1u ||
+    if (building->building_type != BuildingShipwright || building->state != BuildingStateInUse ||
         building->repair_queue_id == 0u) return -1;
     return orders[building->repair_queue_id].rank;
 }
@@ -746,7 +748,7 @@ int32_t pharaoh_ship_find_best_dock(
         uint32_t dy;
         uint32_t distance;
 
-        if (building->state != 1u || building->building_type != BuildingShipwright ||
+        if (building->state != BuildingStateInUse || building->building_type != BuildingShipwright ||
             building->num_workers == 0 || rank < 0 || rank > best_rank)
             continue;
         dx = (uint32_t)(int32_t)building->x -
@@ -1039,7 +1041,7 @@ int32_t pharaoh_building_count_active_type_b6(
 {
     int32_t id, count = 0;
     for (id = 1; id <= highest_id; ++id)
-        if (buildings[id].state == 1 && buildings[id].building_type == BuildingWarshipWharf) ++count;
+        if (buildings[id].state == BuildingStateInUse && buildings[id].building_type == BuildingWarshipWharf) ++count;
     return count;
 }
 
@@ -1050,7 +1052,7 @@ void pharaoh_building_adjust_active_rating_004e8e80(
     int32_t id;
     for (id = 1; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
         PharaohBuildingTypeRecord *b = &buildings[id];
-        if (b->state == 1 && b->house_size != 0) {
+        if (b->state == BuildingStateInUse && b->house_size != 0) {
             int32_t value = (int8_t)(uint8_t)(
                 (uint8_t)b->house_sentiment + (uint8_t)delta);
             if (value < 0) value = 0;
@@ -1070,7 +1072,7 @@ int32_t LevelMapGetHouseCountForLevel(
     int32_t count=0;
     for(int32_t id=1;id<=PHARAOH_BUILDING_RECORD_COUNT;++id){
         const PharaohBuildingTypeRecord *b=buildings+id;
-        if(b->state!=0 && b->house_size!=0 && b->house_population!=0 &&
+        if(b->state!=BuildingStateUnused && b->house_size!=0 && b->house_population!=0 &&
             threshold<=(int32_t)b->building_type-10) ++count;
     }
     return count;
@@ -1121,7 +1123,7 @@ int32_t pharaoh_formation_legion_at_building(
     const PharaohBuildingTypeRecord *buildings, int32_t grid_offset)
 {
     const int32_t id = building_id_grid[grid_offset];
-    if (id <= 0 || buildings[id].state != 1) return 0;
+    if (id <= 0 || buildings[id].state != BuildingStateInUse) return 0;
     if (buildings[id].building_type != BuildingFortGround && buildings[id].building_type != BuildingFort) return 0;
     return buildings[id].formation_id;
 }
@@ -1227,7 +1229,7 @@ void pharaoh_house_service_decay_tax_collector(
     PharaohBuildingTypeRecord *buildings, int32_t highest_id)
 {
     for (int32_t id = 1; id <= highest_id; ++id) {
-        if (buildings[id].state == 1 &&
+        if (buildings[id].state == BuildingStateInUse &&
             buildings[id].tax_collector_service != 0) {
             --buildings[id].tax_collector_service;
         }
@@ -1242,7 +1244,7 @@ void pharaoh_house_population_rebuild_list(
     int32_t count = 0;
     *house_count = 0;
     for (int32_t id = 1; id <= highest_id; ++id) {
-        if (buildings[id].state == 1 && buildings[id].house_size != 0) {
+        if (buildings[id].state == BuildingStateInUse && buildings[id].house_size != 0) {
             house_ids[count++] = (int16_t)id;
         }
     }
@@ -1261,7 +1263,7 @@ int32_t pharaoh_house_population_closest_with_room(
         int32_t dx;
         int32_t dy;
         int32_t distance;
-        if (building->state != 1 || building->house_size == 0 ||
+        if (building->state != BuildingStateInUse || building->house_size == 0 ||
             building->distance_from_entry <= 0 ||
             building->house_population_room <= 0 ||
             building->immigrant_walker_id != 0) continue;
@@ -1294,7 +1296,7 @@ int32_t pharaoh_house_population_add(
         if (++id > 3999) id = 1;
         building = &buildings[id];
         population = building->house_population;
-        if (building->state != 1 || building->house_size == 0 ||
+        if (building->state != BuildingStateInUse || building->house_size == 0 ||
             building->distance_from_entry <= 0 || population <= 0) continue;
         player->last_used_house_add = id;
         capacity = house_models[building->subtype].max_people;
@@ -1321,7 +1323,7 @@ int32_t pharaoh_house_population_remove(
         if (requested <= removed) return removed;
         if (++id > 3999) id = 1;
         building = &buildings[id];
-        if (building->state != 1 || building->house_size == 0) continue;
+        if (building->state != BuildingStateInUse || building->house_size == 0) continue;
         player->last_used_house_remove = (int16_t)id;
         if (building->house_population > 0) {
             ++removed;
@@ -1368,7 +1370,7 @@ void pharaoh_buildings_decay_houses_covered(
     int32_t id;
     for (id = 1; id <= highest_id; ++id) {
         PharaohBuildingTypeRecord *building = &buildings[id];
-        if (building->state == 0u || building->building_type == BuildingMudTower ||
+        if (building->state == BuildingStateUnused || building->building_type == BuildingMudTower ||
             building->building_type == BuildingBrickTower || building->building_type == BuildingTower)
             continue;
         if (building->houses_covered < 2) building->houses_covered = 0;
@@ -1391,7 +1393,7 @@ void pharaoh_bazaar_update_supply(
         int32_t level;
         int32_t amount;
 
-        if (house->state != 1u || house->house_size == 0u ||
+        if (house->state != BuildingStateInUse || house->house_size == 0u ||
             house->house_population == 0) continue;
         /* The native reads the bazaar's position for each house it measures
            and leaves both distances in the shared scratch cells. */
@@ -1432,7 +1434,7 @@ void pharaoh_city_ratings_prosperity_cap(
 
     for (id = 1; id <= highest_id; ++id) {
         const PharaohBuildingTypeRecord *building = &buildings[id];
-        if (building->state != 0 && building->house_size != 0) {
+        if (building->state != BuildingStateUnused && building->house_size != 0) {
             const int32_t house_population = building->house_population;
             weighted_total += (uint32_t)house_models[building->subtype].prosperity *
                 (uint32_t)house_population;
@@ -1451,7 +1453,7 @@ static int32_t house_expansion_neighbour_matches(
     const PharaohHouseExpansionRecord *other;
     if (tile_building_id == house_id) return 1;
     other = &buildings[tile_building_id];
-    return other->state == 1 && other->house_size != 0 &&
+    return other->state == BuildingStateInUse && other->house_size != 0 &&
         other->subtype <= house->subtype;
 }
 
@@ -1595,7 +1597,7 @@ int32_t pharaoh_building_maintenance_get_closest_burning_ruin(
         const int32_t building_id = burning_building_ids[index];
         const PharaohBuildingTypeRecord *building = &buildings[building_id];
         int32_t dx, dy, distance;
-        if (building->state != 1 || building->building_type != BuildingBurningRuin ||
+        if (building->state != BuildingStateInUse || building->building_type != BuildingBurningRuin ||
             building->ruin_has_plague != 0 ||
             building->distance_from_entry == 0) continue;
         dx = building_coordinate_difference(x, building->x);

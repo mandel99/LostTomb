@@ -4,6 +4,7 @@
 
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/scenario/player_record.h"
+#include "pharaoh/building/building_state_ids.h"
 
 enum {
     HUT = 0x58, MEETING = 0x59, CROPS = 0x5d, MAX_MEETINGS = 499, GRID_WIDTH = 228
@@ -90,7 +91,7 @@ void pharaoh_native_settlements_build(PharaohNativeSettlementContext *c)
         return;
     for (id = 1; id <= highest; ++id) {
         const PharaohBuildingTypeRecord *b = building(c, id);
-        if (b->state == 1 && b->building_type == MEETING) {
+        if (b->state == BuildingStateInUse && b->building_type == MEETING) {
             c->meeting_ids[count++] = (int16_t)id;
             *c->meeting_count = count;
             if (count > MAX_MEETINGS) {
@@ -104,7 +105,7 @@ void pharaoh_native_settlements_build(PharaohNativeSettlementContext *c)
     for (id = 1; id <= highest; ++id) {
         PharaohBuildingTypeRecord *b = building(c, id);
         int32_t best = 1000, nearest = 0, i;
-        if (b->state != 1 || b->building_type != HUT)
+        if (b->state != BuildingStateInUse || b->building_type != HUT)
             continue;
         *c->meeting_scan_count = 0;
         for (i = 0; i < count; ++i) {

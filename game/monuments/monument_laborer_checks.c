@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include "pharaoh/scenario/player_record.h"
+#include "pharaoh/walker/walker_state_ids.h"
 
 enum {
     STATE_IN_USE = 1,
@@ -311,7 +312,7 @@ uint8_t pharaoh_mausoleum_check_work_for_walker(PharaohMonumentLaborerContext *c
         if (lead != 0) {
             const PharaohWalkerQueryRecord *l = &c->walkers[lead];
             const uint8_t a = l->action_state;
-            if (l->state != 0 && l->type == WALKER_LABORER &&
+            if (l->state != WalkerStateUnused && l->type == WALKER_LABORER &&
                     (a == 6 || a == 7 || a == 15 || a == 16 || a == 26) &&
                     l->leading_walker_id == carrier) {
                 goto final_check;
@@ -439,7 +440,7 @@ static uint8_t sun_fetch(PharaohMonumentLaborerContext *c, int32_t building_id, 
     if (lead != 0) {
         const PharaohWalkerQueryRecord *l = &c->walkers[lead];
         const uint8_t a = l->action_state;
-        if (l->state != 0 && l->type == WALKER_LABORER &&
+        if (l->state != WalkerStateUnused && l->type == WALKER_LABORER &&
                 (a == 6 || a == 7 || a == 15 || a == 16 || a == 23) && l->leading_walker_id == carrier) {
             return 0;
         }

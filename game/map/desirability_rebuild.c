@@ -8,6 +8,7 @@
 #include "pharaoh/building/model_types.h"
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/runtime/map_ring.h"
+#include "pharaoh/building/building_state_ids.h"
 
 enum { DESIRABILITY_BYTES = 0xcb10, GRID_WIDTH = 228 };
 
@@ -44,7 +45,7 @@ void pharaoh_map_desirability_rebuild_buildings(const PharaohDesirabilityRebuild
     memset(c->rings->desirability, 0, DESIRABILITY_BYTES);
     for (id = 1; id <= *c->highest_building; ++id) {
         const PharaohBuildingTypeRecord *b = (const PharaohBuildingTypeRecord *)(const void *)c->buildings + id;
-        if (b->state == 1)
+        if (b->state == BuildingStateInUse)
             add_model(c, b->x, b->y, b->size, b->building_type);
     }
 }

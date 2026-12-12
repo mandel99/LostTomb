@@ -8,6 +8,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/walker/walker_state_ids.h"
 
 _Static_assert(sizeof(PharaohFormationCountRecord)==144 &&
     offsetof(PharaohFormationCountRecord,fields.members)==8 &&
@@ -54,7 +55,7 @@ void pharaoh_formation_calculate_figures(const PharaohFormationCountContext *c)
     }
     for(int32_t id=1;id<PHARAOH_WALKER_RECORD_COUNT;++id){
         PharaohWalkerQueryRecord *const walker=&c->walkers[id];
-        if(walker->state!=1 || walker->action_state==WalkerActionDying || !eligible(walker))
+        if(walker->state!=WalkerStateAlive || walker->action_state==WalkerActionDying || !eligible(walker))
             continue;
         PharaohFormationCountRecord *const formation=
             &c->formations[walker->formation_id_60];

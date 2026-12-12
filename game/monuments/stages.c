@@ -7,6 +7,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(offsetof(PharaohBuildingTypeRecord, monument_remaining_blocks)
     == 0xc8, "native signed remaining-block count");
@@ -972,7 +973,7 @@ static int32_t monument_find_building_for_walker(
     for (building_id = 1; building_id < PHARAOH_BUILDING_RECORD_COUNT;
          ++building_id) {
         const PharaohBuildingTypeRecord *building = &buildings[building_id];
-        if (building->state == 1 && building->building_type == building_type &&
+        if (building->state == BuildingStateInUse && building->building_type == building_type &&
             check_work(object, building_id, walker_id, 1)) {
             return building_id;
         }
@@ -1028,7 +1029,7 @@ uint8_t pharaoh_monument_object_has_incomplete(
     int32_t building_id;
     for (building_id = 1; building_id < building_count; ++building_id) {
         const PharaohBuildingTypeRecord *building = &buildings[building_id];
-        if (building->state == 1 && building->building_type == building_type)
+        if (building->state == BuildingStateInUse && building->building_type == building_type)
             return progress(object, building_id, 0) < 100;
     }
     return 0;

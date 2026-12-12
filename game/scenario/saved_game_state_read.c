@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(sizeof(PharaohMonumentSpotAnimation) == 24,
     "saved work-spot record stride");
@@ -135,7 +136,7 @@ void pharaoh_saved_game_state_read(PharaohSavedGameReadContext *c,
     uint8_t present[5] = {0};
     for (uint32_t id = 1; id < 4000; ++id) {
         const PharaohBuildingTypeRecord *const b = &c->buildings[id];
-        if (b->state != 1) continue;
+        if (b->state != BuildingStateInUse) continue;
         switch (b->building_type) {
         case BuildingCaesareum: present[0] = 1; break;
         case BuildingLighthouse: present[1] = 1; break;

@@ -1,6 +1,7 @@
 #include "pharaoh/map/water_building_images.h"
 #include "pharaoh/map/surface_queries.h"
 #include <stddef.h>
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(sizeof(PharaohMapSquareCell)==8,
     "native footprint matrix cell stride");
@@ -147,7 +148,7 @@ void pharaoh_water_supply_update_image(PharaohWaterSupplyImageContext *c, int32_
 {
     PharaohBuildingTypeRecord *b = &c->buildings[building_id];
 
-    if (b->state != 1) {
+    if (b->state != BuildingStateInUse) {
         return;
     }
     b->farm_water_access = (uint8_t)(pharaoh_map_terrain_any_tile_in_square_with(c->map, b->x,

@@ -2,6 +2,7 @@
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/core/percentage_adjust.h"
 #include "pharaoh/core/x87_numeric.h"
+#include "pharaoh/building/building_state_ids.h"
 static int32_t add32(int32_t a,int32_t b) {return (int32_t)((uint32_t)a+(uint32_t)b);}
 static PharaohHealthPlayerLive *player(PharaohHealthRatingLive *c) {return &c->players[*c->current_player];}
 void pharaoh_city_health_update_rating_live(PharaohHealthRatingLive *c) {
@@ -13,7 +14,7 @@ void pharaoh_city_health_update_rating_live(PharaohHealthRatingLive *c) {
         int32_t total=0,weighted=0;
         for(int32_t id=1;id<4000;++id) {
             PharaohBuildingTypeRecord *b=&c->buildings[id];
-            if(b->state!=1 || !b->house_size || !b->house_population) continue;
+            if(b->state!=BuildingStateInUse || !b->house_size || !b->house_population) continue;
             total=add32(total,b->house_population);
             pharaoh_house_update_health(c->house,id,*c->recalculate);
             if(b->house_malaria_risk==1000) {
@@ -57,7 +58,7 @@ void pharaoh_city_health_update_rating_live(PharaohHealthRatingLive *c) {
     }
     for(int32_t id=1;id<4000;++id) {
         PharaohBuildingTypeRecord *b=&c->buildings[id];
-        if(b->state==1 && b->house_size && b->render_warning_087 && b->native_f0) {
+        if(b->state==BuildingStateInUse && b->house_size && b->render_warning_087 && b->native_f0) {
             b->native_f0=add32(b->native_f0,-1);
             if(!b->native_f0) b->render_warning_087=0;
         }

@@ -7,6 +7,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/walker/walker_state_ids.h"
 
 static PharaohScenarioPlayerRuntime *player(const PharaohTickPhaseContext *c)
 {
@@ -119,7 +120,7 @@ void pharaoh_city_tick_phase(const PharaohTickPhaseContext *c, const PharaohTick
             for (int32_t w = 1; w < 2000; ++w) {
                 const PharaohWalkerQueryRecord *r =
                     (const PharaohWalkerQueryRecord *)(const void *)c->walkers + w;
-                if (r->state != 0 && r->type == WalkerTypeFish) {
+                if (r->state != WalkerStateUnused && r->type == WalkerTypeFish) {
                     o->attach_walker(o->user_data, w);
                 }
             }

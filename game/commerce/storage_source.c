@@ -4,6 +4,7 @@
 
 #include <string.h>
 #include "pharaoh/scenario/player_record.h"
+#include "pharaoh/building/building_state_ids.h"
 
 enum {
     GRANARY = 0x47,
@@ -68,7 +69,7 @@ int32_t pharaoh_storage_find_source(PharaohStorageSourceContext *c, int32_t buil
             continue;
         }
         source = &c->buildings[id];
-        if (source->state != 1 || id == building_id ||
+        if (source->state != BuildingStateInUse || id == building_id ||
                 (same_network && source->road_network_id != b->road_network_id)) {
             continue;
         }

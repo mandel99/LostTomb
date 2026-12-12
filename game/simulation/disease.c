@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include "pharaoh/scenario/player_record.h"
+#include "pharaoh/building/building_state_ids.h"
 
 
 _Static_assert(offsetof(PharaohBuildingTypeRecord, native_f0)==0xf0 &&
@@ -19,7 +20,7 @@ int32_t pharaoh_city_health_find_plague_house(
     int32_t greatest_risk = 0;
     for (id = 1; id <= highest_id; ++id) {
         const PharaohBuildingTypeRecord *building = &buildings[id];
-        if (building->state != 0u && building->house_population != 0 &&
+        if (building->state != BuildingStateUnused && building->house_population != 0 &&
             building->house_size != 0u &&
             greatest_risk < building->house_plague_risk) {
             selected = id;
@@ -53,7 +54,7 @@ void pharaoh_city_health_plague_spread(PharaohDiseaseUpdateContext *c,
         *c->scan_x=left;
         if(left<=right)do{
             id=c->building_grid[tile];b=&c->buildings[id];
-            if(id!=0&&b->state!=0u&&b->building_type>=BuildingHouseCrudeHut&&b->building_type<=BuildingHousePalatialEstate&&
+            if(id!=0&&b->state!=BuildingStateUnused&&b->building_type>=BuildingHouseCrudeHut&&b->building_type<=BuildingHousePalatialEstate&&
                 b->house_population!=0&&((const uint8_t *)(const void *)b)[0x87]==0u){
                 c->infect_house(c->user_data,id);tile=*c->scan_tile;
             }
@@ -89,7 +90,7 @@ void pharaoh_city_health_spread_plague(PharaohDiseaseUpdateContext *c,
     for(row=top;row<=bottom;++row){
         for(column=left;column<=right;++column,++tile){
             id=c->building_grid[tile];b=&c->buildings[id];
-            if(id!=0&&b->state!=0u&&b->house_size!=0u&&b->house_population!=0){
+            if(id!=0&&b->state!=BuildingStateUnused&&b->house_size!=0u&&b->house_population!=0){
                 dx=column-source->x;if(dx<0)dx=-dx;dy=row-source->y;if(dy<0)dy=-dy;
                 b->native_f0=dx>dy?dx:dy;
             }
@@ -105,7 +106,7 @@ void pharaoh_city_health_decrease_plague_distance(PharaohDiseaseUpdateContext *c
     do{
         b=&c->buildings[id];
         /* 0x00430265: state, house size and population gate the countdown at +0xEC. */
-        if(b->state!=0u&&b->house_size!=0u&&b->house_population!=0){
+        if(b->state!=BuildingStateUnused&&b->house_size!=0u&&b->house_population!=0){
             value=(uint32_t)b->house_plague_distance;
             if(value!=0u){b->house_plague_distance=(int32_t)--value;if(value==0u)c->infect_house(c->user_data,id);}
         }

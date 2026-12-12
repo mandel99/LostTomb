@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 #include "pharaoh/core/percentage_adjust.h"
+#include "pharaoh/building/building_state_ids.h"
 
 static uint32_t wrap_add(uint32_t left, uint32_t right)
 {
@@ -275,7 +276,7 @@ void pharaoh_finance_handle_year_change(PharaohFinanceTaxYear *taxes,
     taxes->yearly_uncollected_plebs = 0;
     taxes->yearly_uncollected_nobles = 0;
     for (int32_t id = 1; id <= highest_building_id; ++id) {
-        if (buildings[id].state == 1 && buildings[id].house_size != 0) {
+        if (buildings[id].state == BuildingStateInUse && buildings[id].house_size != 0) {
             buildings[id].house_tax_income = 0;
         }
     }

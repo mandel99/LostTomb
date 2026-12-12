@@ -3,6 +3,7 @@
 #include "pharaoh/walker/walker_action_ids.h"
 
 #include "pharaoh/core/percentage_scale.h"
+#include "pharaoh/walker/walker_state_ids.h"
 
 enum {
     WALKER_FLOODPLAIN = 5,
@@ -32,7 +33,7 @@ void pharaoh_work_camp_spawn_floodplain_walker(PharaohWorkCampContext *c, int32_
         c->road_access->result_y = y;
         return;
     }
-    if (c->walkers[walker_id].state == 0) {
+    if (c->walkers[walker_id].state == WalkerStateUnused) {
         b->walker_id2 = 0;
     }
     if (c->walkers[walker_id].type != WALKER_FLOODPLAIN) {

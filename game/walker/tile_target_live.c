@@ -1,4 +1,5 @@
 #include "pharaoh/walker/tile_target_live.h"
+#include "pharaoh/walker/walker_state_ids.h"
 
 enum { Corpse = 4 };
 
@@ -10,7 +11,7 @@ int32_t pharaoh_walker_tile_target_live(const PharaohTileTargetLive *c, int32_t 
     int32_t id = c->walker_grid[grid_offset];
     while (id != 0) {
         const PharaohWalkerQueryRecord *w = &c->walkers[id];
-        if (self_id != id && w->state != 0 && w->action_state != Corpse &&
+        if (self_id != id && w->state != WalkerStateUnused && w->action_state != Corpse &&
             pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->category != 0 &&
             c->walkers[self_id].type != w->type && !c->is_boat(c->user_data, w->type))
             return id;

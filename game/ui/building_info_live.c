@@ -11,6 +11,7 @@
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/military/formation_ids.h"
 #include <stddef.h>
+#include "pharaoh/walker/walker_state_ids.h"
 
 _Static_assert(sizeof(PharaohBuildingInfoLiveState)==224,"native info state");
 _Static_assert(offsetof(PharaohBuildingInfoLiveState,advisor_buttons)==48,"advisor DWORDs");
@@ -419,7 +420,7 @@ static void building_details(const PharaohBuildingInfoLiveInitContext *c)
 static int selectable_walker(const PharaohBuildingInfoLiveContext *c,
     const PharaohWalkerQueryRecord *w)
 {
-    if(w->state==2||w->action_state==WalkerActionDying)return 0;
+    if(w->state==WalkerStateDead||w->action_state==WalkerActionDying)return 0;
     switch(w->type) {
     case WalkerTypeNone:case WalkerTypeExplosion:case WalkerTypeMapFlag:case WalkerTypeFlotsam:case WalkerTypeArrow:case WalkerTypeJavelin:case WalkerTypeBolt:case WalkerTypeBallista:case WalkerTypeCreature:
     case WalkerTypeSeagulls:case WalkerTypeSpear:case WalkerTypeChariotRacer:case WalkerTypeHunterSpear:return 0;

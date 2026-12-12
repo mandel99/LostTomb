@@ -10,6 +10,8 @@
 #include "pharaoh/military/formation_ids.h"
 
 #include <stddef.h>
+#include "pharaoh/building/building_state_ids.h"
+#include "pharaoh/walker/walker_state_ids.h"
 
 /* 0x00493610 */
 void pharaoh_walker_update_service_roaming(
@@ -94,7 +96,7 @@ uint32_t pharaoh_walker_update_water_carrier(
     walker->use_cross_country = 0;
     walker->max_roam_length = 0x180;
     home = &buildings[walker->building_id];
-    if (home->state != 1 || home->walker_id != walker_id)
+    if (home->state != BuildingStateInUse || home->walker_id != walker_id)
         walker->state = 2;
 
     ++walker->animation_frame;
@@ -143,7 +145,7 @@ int32_t pharaoh_constable_find_closest_enemy(
         int32_t dy;
         int32_t distance;
 
-        if (walker->state != 1 || walker->target_id_084 != 0)
+        if (walker->state != WalkerStateAlive || walker->target_id_084 != 0)
             continue;
         if (count >= 100)
             break;
@@ -453,7 +455,7 @@ uint8_t pharaoh_walker_route_get_first_available(
             route_owners[*route_slot] = 0;
             return 1;
         }
-        if (walkers[owner].state != 1u) {
+        if (walkers[owner].state != WalkerStateAlive) {
             walkers[owner].slot_link_id = 0;
             route_owners[*route_slot] = 0;
             return 1;
@@ -490,7 +492,7 @@ void pharaoh_formation_calculate_legion_totals(
             const PharaohWalkerQueryRecord *walker;
             if (walker_id == 0) break;
             walker = &walkers[walker_id];
-            if (walker->state == 1u && walker->action_state != WalkerActionOnFerry &&
+            if (walker->state == WalkerStateAlive && walker->action_state != WalkerActionOnFerry &&
                 walker->action_state != WalkerActionWaitingForFerry &&
                 walker->action_state != SoldierActionJoiningLegion &&
                 walker->action_state != SoldierActionJoiningFromAcademy) {
@@ -666,7 +668,7 @@ int32_t pharaoh_walker_count_assigned_to_building(
     int32_t walker_id;
     for (walker_id = 1; walker_id < PHARAOH_WALKER_RECORD_COUNT; ++walker_id) {
         const PharaohWalkerQueryRecord *walker = &walkers[walker_id];
-        if (walker->state == 1u && walker->type == walker_type &&
+        if (walker->state == WalkerStateAlive && walker->type == walker_type &&
             walker->building_id == building_id) {
             ++count;
         }
@@ -681,7 +683,7 @@ void pharaoh_legion_decrease_walker_damage(
     int32_t walker_id;
     for (walker_id = 1; walker_id < PHARAOH_WALKER_RECORD_COUNT; ++walker_id) {
         PharaohWalkerQueryRecord *walker = &walkers[walker_id];
-        if (walker->state == 1u && walker->type >= WalkerTypeArcher &&
+        if (walker->state == WalkerStateAlive && walker->type >= WalkerTypeArcher &&
             walker->type <= WalkerTypeCharioteer && walker->action_state == SoldierActionAtRest &&
             walker->damage != 0u) {
             --walker->damage;
@@ -703,7 +705,7 @@ int32_t pharaoh_herd_animals_count_active_for_building(
     int32_t id, count = 0;
     for (id = 1; id < PHARAOH_WALKER_RECORD_COUNT; ++id) {
         const PharaohWalkerQueryRecord *walker = &walkers[id];
-        if (walker->state != 0 &&
+        if (walker->state != WalkerStateUnused &&
             WalkerTypeIsHerdAnimal(walker->type) != 0 &&
             walker->herd_target_id_60 == building_id &&
             walker->action_state != WalkerActionDying && walker->action_state != AnimalActionKilled) {
@@ -721,7 +723,7 @@ int32_t pharaoh_herd_animals_count_action_for_building(
     int32_t id, count = 0;
     for (id = 1; id < PHARAOH_WALKER_RECORD_COUNT; ++id) {
         const PharaohWalkerQueryRecord *walker = &walkers[id];
-        if (walker->state != 0 &&
+        if (walker->state != WalkerStateUnused &&
             WalkerTypeIsHerdAnimal(walker->type) != 0 &&
             walker->herd_target_id_60 == building_id &&
             walker->action_state == action_state) {
@@ -771,7 +773,7 @@ uint32_t pharaoh_worker_update(PharaohWalkerQueryRecord *walkers,
     walker->terrain_usage = 1;
     walker->use_cross_country = 0;
     walker->max_roam_length = 0x180;
-    if (home->state != 1 || home->walker_id != walker_id) walker->state = 2;
+    if (home->state != BuildingStateInUse || home->walker_id != walker_id) walker->state = 2;
     return (uint32_t)walker_id * PHARAOH_WALKER_RECORD_SIZE;
 }
 
@@ -950,7 +952,7 @@ int32_t pharaoh_walker_find_nearest_unassigned_soldier(
         uint32_t distance;
         const int32_t walker_x = walker->x;
         const int32_t walker_y = walker->y;
-        if (walker->state != 1 || walker->action_state == WalkerActionDying ||
+        if (walker->state != WalkerStateAlive || walker->action_state == WalkerActionDying ||
             walker->target_id_084 != 0 || walker->type < WalkerTypeArcher ||
             walker->type > WalkerTypeCharioteer) continue;
         *distance_dx = walker_x < x
@@ -971,7 +973,7 @@ int32_t pharaoh_walker_find_nearest_unassigned_soldier(
         for (walker_id = 1; walker_id < PHARAOH_WALKER_RECORD_COUNT;
              ++walker_id) {
             const PharaohWalkerQueryRecord *walker = &walkers[walker_id];
-            if (walker->state == 1 && walker->action_state != WalkerActionDying &&
+            if (walker->state == WalkerStateAlive && walker->action_state != WalkerActionDying &&
                 walker->type >= WalkerTypeArcher && walker->type <= WalkerTypeCharioteer)
                 return walker_id;
         }
@@ -1000,13 +1002,13 @@ int32_t pharaoh_trade_ship_can_leave_dock(
     const PharaohBuildingTypeRecord *dock =
         &buildings[ship->entertainment_building_id];
     int32_t slot;
-    if (dock->state != 1 ||
+    if (dock->state != BuildingStateInUse ||
         (dock->building_type != BuildingDock && dock->building_type != BuildingDockUp) ||
         dock->num_workers <= 0)
         return 1;
     for (slot = 0; slot < 3; ++slot) {
         const int32_t queued_id = dock->dock_walker_ids[slot];
-        if (queued_id != 0 && walkers[queued_id].state == 1 &&
+        if (queued_id != 0 && walkers[queued_id].state == WalkerStateAlive &&
             walkers[queued_id].action_state != DockerActionIdle)
             return 0;
     }
@@ -1025,13 +1027,13 @@ int32_t pharaoh_trade_ship_dock_activity(
     const PharaohBuildingTypeRecord *dock =
         &buildings[ship->entertainment_building_id];
 
-    if (dock->state != 1 ||
+    if (dock->state != BuildingStateInUse ||
         (dock->building_type != BuildingDock && dock->building_type != BuildingDockUp)) {
         return 1;
     }
     for (int32_t slot = 0; slot < 3; ++slot) {
         const int32_t queued_id = dock->dock_walker_ids[slot];
-        if (queued_id == 0 || walkers[queued_id].state != 1) continue;
+        if (queued_id == 0 || walkers[queued_id].state != WalkerStateAlive) continue;
         switch (walkers[queued_id].action_state) {
             case 9: case 11: case 14: case 15:
                 return 1;
@@ -1057,7 +1059,7 @@ int32_t pharaoh_walker_enemy_near_building_site(
          ++walker_id) {
         const PharaohWalkerQueryRecord *walker = &walkers[walker_id];
         int32_t dx, dy;
-        if (walker->state != 1 ||
+        if (walker->state != WalkerStateAlive ||
             !((walker->type >= WalkerTypeEnemyArcher && walker->type <= WalkerTypeKingdomSoldier) ||
               walker->type == WalkerTypeBedouinInfantry)) continue;
         dx = walker->x < first_x ? first_x - walker->x : walker->x - first_x;
@@ -1081,7 +1083,7 @@ void pharaoh_walker_kill_tower_sentries_at(
         PharaohWalkerQueryRecord *walker = &walkers[walker_id];
         uint32_t distance;
         int32_t walker_x, walker_y;
-        if (walker->state != 1 || walker->type != WalkerTypeSentry ||
+        if (walker->state != WalkerStateAlive || walker->type != WalkerTypeSentry ||
             walker->action_state == WalkerActionDying) continue;
         walker_x = walker->x;
         walker_y = walker->y;
@@ -1112,7 +1114,7 @@ uint8_t pharaoh_sphinx_walker_is_working_on_borrowed(
     int32_t walker_id;
     for (walker_id = 1; walker_id < PHARAOH_WALKER_RECORD_COUNT; ++walker_id) {
         const PharaohWalkerQueryRecord *walker = &walkers[walker_id];
-        if (walker->state == 1u && walker->type == walker_type &&
+        if (walker->state == WalkerStateAlive && walker->type == walker_type &&
             monument_type_field(building_types,building_type_stride,building_id_grid[
                 walker->destination_grid_offset]) == 0xd2) {
             return 1;
@@ -1132,7 +1134,7 @@ uint8_t pharaoh_obelisk_walker_is_working_on_borrowed(
        then test the obelisk's own type, then compare the ids. */
     for (walker_id = 1; walker_id < PHARAOH_WALKER_RECORD_COUNT; ++walker_id) {
         const PharaohWalkerQueryRecord *walker = &walkers[walker_id];
-        if (walker->state == 1u && walker->type == walker_type) {
+        if (walker->state == WalkerStateAlive && walker->type == walker_type) {
             /* volatile: the native reads the grid before the type test. */
             const int32_t destination =
                 *(const volatile int16_t *)&building_id_grid[walker->destination_grid_offset];
@@ -1378,7 +1380,7 @@ int32_t pharaoh_walker_nth_active_player_type_78(
 {
     int32_t id, found = 1;
     for (id = 1; id < PHARAOH_WALKER_RECORD_COUNT; ++id) {
-        if (walkers[id].state != 0 && walkers[id].type == WalkerTypeWarship &&
+        if (walkers[id].state != WalkerStateUnused && walkers[id].type == WalkerTypeWarship &&
             walkers[id].owner == current_player) {
             if (found == ordinal) return id;
             ++found;
@@ -1403,7 +1405,7 @@ void pharaoh_walker_recount_player_naval_types(
     for (walker_id = 1; walker_id < PHARAOH_WALKER_RECORD_COUNT;
          ++walker_id) {
         const PharaohWalkerQueryRecord *walker = &walkers[walker_id];
-        if (walker->state == 0 || walker->owner != current_player) continue;
+        if (walker->state == WalkerStateUnused || walker->owner != current_player) continue;
         if (walker->type == WalkerTypeWarship) {
             ++*type_78_count;
             if (((const uint8_t *)walker)[2] != 0) ++*flagged_type_78_count;
@@ -1419,7 +1421,7 @@ void pharaoh_walker_save_type_78_sources(PharaohWalkerQueryRecord *walkers)
     int32_t id;
     for (id = 1; id < PHARAOH_WALKER_RECORD_COUNT; ++id) {
         PharaohWalkerQueryRecord *w = &walkers[id];
-        if (w->type == WalkerTypeWarship && w->state == 1 && w->action_state != WalkerActionDying) {
+        if (w->type == WalkerTypeWarship && w->state == WalkerStateAlive && w->action_state != WalkerActionDying) {
             w->saved_source_x = w->x;
             w->saved_source_y = w->y;
         }

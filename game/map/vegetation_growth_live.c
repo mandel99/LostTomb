@@ -3,6 +3,7 @@
 #include "pharaoh/core/percentage_adjust.h"
 #include <stddef.h>
 #include "pharaoh/scenario/player_record.h"
+#include "pharaoh/building/building_state_ids.h"
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==0x108,"building stride");
 _Static_assert(offsetof(PharaohBuildingTypeRecord,road_access_x)==0x26 && offsetof(PharaohBuildingTypeRecord,num_workers)==0x40,"building offsets");
 _Static_assert(offsetof(PharaohRandomGeneratorValues,seed_1)==0x20,"random state offset");
@@ -20,7 +21,7 @@ static uint32_t roll(const PharaohVegetationGrowthLive*c){
 static void search(const PharaohVegetationGrowthLive*c,int32_t front,int32_t back){
     for(int32_t id=1;id<=*c->highest_building;id++){
         const PharaohBuildingTypeRecord*b=c->buildings+id;
-        if(b->state!=1||b->num_workers==0)continue;
+        if(b->state!=BuildingStateInUse||b->num_workers==0)continue;
         if(b->building_type==BuildingWoodCutter&&!*c->water_found){
             if(c->route(c->user,b->road_access_x,b->road_access_y,c->candidate_tiles,front))*c->water_found=1;
         }else if(b->building_type==BuildingReedGatherer&&!*c->land_found){

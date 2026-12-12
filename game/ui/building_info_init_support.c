@@ -3,6 +3,7 @@
 #include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(offsetof(PharaohBuildingTypeRecord,resource_id)==0x43,"native resource BYTE");
 _Static_assert(offsetof(PharaohBuildingModelRecord,laborers)==0x14,"native labor DWORD");
@@ -25,7 +26,7 @@ int32_t pharaoh_info_pyramid_from_complex(
     s->pyramid_placement->target_building=(uint32_t)building;
     do {
         const PharaohBuildingTypeRecord *b=&s->buildings[id];
-        if(b->state!=0&&b->building_type==BuildingPyramid) {
+        if(b->state!=BuildingStateUnused&&b->building_type==BuildingPyramid) {
             uint32_t kind=b->pyramid_size_variant;
             if(pharaoh_pyramid_has_complex_temple((int32_t)*s->pyramid_style,
                 s->pyramid_complex_offsets,(int32_t)kind)) {

@@ -1,13 +1,14 @@
 #include "pharaoh/walker/hunter_live.h"
 #include "pharaoh/walker/walker_action_ids.h"
 #include <stddef.h>
+#include "pharaoh/walker/walker_state_ids.h"
 _Static_assert(offsetof(PharaohWalkerQueryRecord,hunter_building_id)==0x138 && offsetof(PharaohWalkerQueryRecord,action_state_before_6_7)==0x10 &&
     offsetof(PharaohBuildingTypeRecord,storage_link_amount)==0x3c, "hunter fields");
 
 enum { HunterFrames = 12, ShotFrames = 12, SearchRange = 1000, ChaseRange = 6, HomeSearchRange = 100,
     ShootDistance = 2, ShootTicks = 300, SoundTick = 9, ArrowProjectile = 0x4a, RetryTicks = 20,
     PackTicks = 18, FerryWaitTicks = 100, CarcassAmount = 100, HunterTerrainUsage = 3,
-    Arrived = 8, Blocked = 9, Lost = 10, WalkerStateDead = 2, BuildingInUse = 1 };
+    Arrived = 8, Blocked = 9, Lost = 10, BuildingInUse = 1 };
 
 /* Image groups per palette: walk, death, shoot, carry, pack, fight, carrying fight. */
 static const int32_t HunterGroups[3][7] = {
@@ -182,7 +183,7 @@ void pharaoh_walker_hunter_action_live(const PharaohHunterLive *c)
         w = hunter(c);
         if (w->direction == Arrived) {
             PharaohWalkerQueryRecord *p = &c->walkers[w->hunter_prey_id];
-            if (w->hunter_prey_id != 0 && p->grid_offset == w->grid_offset && p->state != 0 &&
+            if (w->hunter_prey_id != 0 && p->grid_offset == w->grid_offset && p->state != WalkerStateUnused &&
                 p->action_state == HunterActionReturning) {
                 p->state = WalkerStateDead;
                 w->action_state = HunterActionPacking;

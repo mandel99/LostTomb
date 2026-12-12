@@ -69,7 +69,7 @@ int32_t pharaoh_storage_delivery_destination(const PharaohStorageDestinationCont
     }
     for (int32_t id = 1; id <= *c->highest_building; ++id) {
         const PharaohBuildingTypeRecord *b = bld(c, id);
-        if (b->state != 1 || b->building_type != BuildingStorageRoom || b->has_road_access == 0 || b->distance_from_entry <= 0
+        if (b->state != BuildingStateInUse || b->building_type != BuildingStorageRoom || b->has_road_access == 0 || b->distance_from_entry <= 0
                 || b->road_network_id != network || !accepts(c, o, source, id, resource)) {
             continue;
         }

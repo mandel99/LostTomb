@@ -3,6 +3,7 @@
 #include "pharaoh/walker/walker_type_ids.h"
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/walker/walker_state_ids.h"
 
 _Static_assert(sizeof(PharaohNativeLegionRecord)==144 &&
     offsetof(PharaohNativeLegionRecord,deployment_blocked)==3 &&
@@ -58,7 +59,7 @@ void pharaoh_formation_legions_dispatch_to_request(
                     (size_t)id*144+8+(size_t)i*2,sizeof(walker));
                 if(walker<=0) continue;
                 PharaohWalkerQueryRecord *const w=&legions->walkers[walker];
-                if(w->state!=1 || w->action_state==WalkerActionDying) continue;
+                if(w->state!=WalkerStateAlive || w->action_state==WalkerActionDying) continue;
                 w->action_state=SoldierActionLeavingForKingdom;
                 pharaoh_walker_detach_slot_link(legions->walkers,
                     c->slot_walkers,walker);
@@ -70,7 +71,7 @@ void pharaoh_formation_legions_dispatch_to_request(
         *legions->current_walker_id=2000;
         for(int32_t id=1;id<2000;++id){
             PharaohWalkerQueryRecord *const w=&legions->walkers[id];
-            if(w->state!=0 && w->type==WalkerTypeWarship && (uint32_t)w->owner==player &&
+            if(w->state!=WalkerStateUnused && w->type==WalkerTypeWarship && (uint32_t)w->owner==player &&
                 w->kingdom_service!=0 && w->request_event_id<0){
                 w->request_event_id=(int16_t)event_id;
                 w->action_state=WarshipActionLeaving;

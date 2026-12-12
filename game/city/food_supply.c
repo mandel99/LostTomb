@@ -4,6 +4,7 @@
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/core/percentage_adjust.h"
 #include <stddef.h>
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==264 &&
     offsetof(PharaohBuildingTypeRecord,house_size)==5 &&
@@ -32,7 +33,7 @@ void pharaoh_city_rebuild_food(const PharaohCityFoodContext *c)
     *c->under_100=0;*c->under_50=0;*c->under_50_with_food=0;
     if(initial_count>=1) for(int32_t id=1;;++id){
         PharaohBuildingTypeRecord *const b=&c->buildings[id];
-        if(b->state==1){
+        if(b->state==BuildingStateInUse){
             if(b->building_type==BuildingGranary || b->building_type==BuildingGranaryUp){
                 b->has_road_access=0;
                 if(pharaoh_map_has_road_access_granary(c->road,b->x,b->y)){
@@ -96,7 +97,7 @@ void pharaoh_city_update_food(const PharaohCityFoodUpdateContext *c)
     const uint32_t editor=*c->editor_active;
     for(int32_t id=1;id<=count;++id){
         PharaohBuildingTypeRecord *const b=&c->buildings[id];
-        if(b->state==1 && (b->building_type==BuildingBazaar || b->building_type==BuildingBazaarUp) &&
+        if(b->state==BuildingStateInUse && (b->building_type==BuildingBazaar || b->building_type==BuildingBazaarUp) &&
             editor!=0) b->granary_food_56[0]=200;
     }
 }

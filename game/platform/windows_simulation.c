@@ -2698,7 +2698,7 @@ static int labor_reaches_ferry(const PharaohWindowsSimulation *s)
 {
     const PharaohBuildingTypeRecord *b = s->saved->view.buildings;
     for (int32_t id = 1; s->ferry.map == NULL && id <= *s->lifecycle.highest_building_id; ++id) {
-        if (b[id].state == 1 && b[id].building_type == BuildingFerryLanding) return 1;
+        if (b[id].state == BuildingStateInUse && b[id].building_type == BuildingFerryLanding) return 1;
     }
     return 0;
 }

@@ -3,6 +3,7 @@
 #include "pharaoh/walker/walker_motion_ids.h"
 
 #include <stddef.h>
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(offsetof(PharaohBuildingTypeRecord, walker_id) == 0x2a &&
     offsetof(PharaohBuildingTypeRecord, walker_id2) == 0x2c, "native owner slots");
@@ -47,7 +48,7 @@ void pharaoh_walker_service_action(const PharaohServiceActionContext *c)
     w->terrain_usage = 1;
     w->use_cross_country = 0;
     w->max_roam_length = s->roam_length;
-    if (home->state != 1 || (s->second_owner ? home->walker_id2 : home->walker_id) != id)
+    if (home->state != BuildingStateInUse || (s->second_owner ? home->walker_id2 : home->walker_id) != id)
         w->state = 2;
     w->animation_frame = (uint8_t)(w->animation_frame + 1u);
     if (w->animation_frame >= 12) w->animation_frame = 0;

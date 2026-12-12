@@ -6,6 +6,7 @@
 #include "pharaoh/walker/walker_type_ids.h"
 
 #include <stddef.h>
+#include "pharaoh/walker/walker_state_ids.h"
 
 enum {
     PHARAOH_TRANSPORT_SHIP_WALKER_TYPE = 77,
@@ -24,7 +25,7 @@ __declspec(noinline) int32_t pharaoh_walker_find_legion_transport_ship(
     for (walker_id = 1; walker_id < PHARAOH_WALKER_RECORD_COUNT;
          ++walker_id) {
         const PharaohWalkerQueryRecord *walker = &context->walkers[walker_id];
-        if (walker->state != 0 && walker->type ==
+        if (walker->state != WalkerStateUnused && walker->type ==
             PHARAOH_TRANSPORT_SHIP_WALKER_TYPE &&
             walker->ship_formation_id_092 == formation_id) {
             *context->current_walker_id = walker_id;
@@ -64,7 +65,7 @@ __declspec(noinline) int32_t pharaoh_formation_request_strength(
     for (walker_id = 1; (size_t)walker_id < context->walker_count;
          ++walker_id) {
         const PharaohWalkerQueryRecord *walker = &context->walkers[walker_id];
-        if (walker->state != 0 && walker->type ==
+        if (walker->state != WalkerStateUnused && walker->type ==
             PHARAOH_WARSHIP_WALKER_TYPE &&
             walker->owner == context->current_player &&
             walker->request_event_id == request_id) {
@@ -95,7 +96,7 @@ __declspec(noinline) void pharaoh_formation_request_losses(PharaohLegionRequestC
             formation->deployment_status != request_id) continue;
         for (member = 0; member < formation->member_count; ++member) {
             walker_id = formation->member_ids[member];
-            if (walker_id > 0 && context->walkers[walker_id].state == 1 &&
+            if (walker_id > 0 && context->walkers[walker_id].state == WalkerStateAlive &&
                 context->walkers[walker_id].action_state != WalkerActionDying) ++active;
         }
         casualties = pharaoh_adjust_by_percentage(active, percentage);
@@ -114,7 +115,7 @@ __declspec(noinline) void pharaoh_formation_request_losses(PharaohLegionRequestC
         }
         for (member = 0; member < formation->member_count; ++member) {
             walker_id = formation->member_ids[member];
-            if (walker_id > 0 && context->walkers[walker_id].state == 1 &&
+            if (walker_id > 0 && context->walkers[walker_id].state == WalkerStateAlive &&
                 context->walkers[walker_id].action_state != WalkerActionDying &&
                 casualties != 0) {
                 --casualties;
@@ -131,7 +132,7 @@ __declspec(noinline) void pharaoh_formation_request_losses(PharaohLegionRequestC
         PharaohWalkerQueryRecord *walker = &context->walkers[walker_id];
         int32_t strength;
         *context->current_walker_id = walker_id;
-        if (walker->state == 0 || walker->type !=
+        if (walker->state == WalkerStateUnused || walker->type !=
             PHARAOH_WARSHIP_WALKER_TYPE ||
             walker->owner != context->current_player ||
             walker->request_event_id != request_id) continue;

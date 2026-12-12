@@ -9,6 +9,7 @@
 #include "pharaoh/scenario/player_record.h"
 
 #include <stddef.h>
+#include "pharaoh/building/building_state_ids.h"
 
 
 int32_t pharaoh_industry_material_type(int32_t resource)
@@ -88,7 +89,7 @@ int32_t pharaoh_industry_delivery_destination(const PharaohIndustryDeliveryConte
     for (int32_t id = 1; id <= *c->highest_building; ++id) {
         int32_t kind, stock, pending, limit;
         b = delivery_building(c, id);
-        if (b->state != 1 || o->resource_blocked(o->user_data, id) != 0) {
+        if (b->state != BuildingStateInUse || o->resource_blocked(o->user_data, id) != 0) {
             continue;
         }
         kind = b->building_type;
@@ -282,7 +283,7 @@ int32_t pharaoh_storage_yard_dispatch(const PharaohYardDispatchContext *c,
         const PharaohBuildingTypeRecord *b = yard_bld(c, id);
         const int16_t kind = b->building_type;
         const int32_t cap = pharaoh_industry_capacity(kind);
-        if (b->state == 0 || b->num_workers == 0 || !pharaoh_industry_accepts_goods(kind)
+        if (b->state == BuildingStateUnused || b->num_workers == 0 || !pharaoh_industry_accepts_goods(kind)
                 || o->resource_blocked(o->user_data, id) != 0) {
             continue;
         }

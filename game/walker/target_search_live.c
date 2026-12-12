@@ -3,6 +3,7 @@
 #include "pharaoh/walker/walker_motion_ids.h"
 #include <string.h>
 #include <stddef.h>
+#include "pharaoh/walker/walker_state_ids.h"
 _Static_assert(offsetof(PharaohWalkerQueryRecord, type) == 0xa, "type");
 _Static_assert(offsetof(PharaohWalkerQueryRecord, state) == 0xe, "state");
 _Static_assert(offsetof(PharaohWalkerQueryRecord, action_state) == 0x38, "action");
@@ -16,7 +17,7 @@ void pharaoh_walker_search_target(const PharaohWalkerTargetSearchContext *c, int
     uint32_t distance;
     int32_t index;
     if ((uint8_t)WalkerTypeIsDangerousAnimal(w->type) == 0 ||
-        w->state == 0 || w->action_state == AnimalActionKilled || w->action_state == WalkerActionDying) return;
+        w->state == WalkerStateUnused || w->action_state == AnimalActionKilled || w->action_state == WalkerActionDying) return;
     index = *c->scenario_index + (int32_t)(*c->scenario_mode & 0xffu) * 2;
     memcpy(&distance, c->range_table + index * 0x30, sizeof(distance));
     target = pharaoh_map_spiral_callback_search(c->search, w->x, w->y,

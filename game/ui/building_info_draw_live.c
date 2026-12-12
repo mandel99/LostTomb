@@ -7,6 +7,7 @@
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/core/static_objects.h"
 #include <stddef.h>
+#include "pharaoh/walker/walker_state_ids.h"
 
 static int32_t signed_bits(uint32_t x)
 { return x<=INT32_MAX?(int32_t)x:(int32_t)(x&INT32_MAX)-INT32_MAX-1; }
@@ -255,7 +256,7 @@ static int32_t market_inventory(const PharaohBuildingTypeRecord *b,int32_t resou
     return index<0?b->farm_progress:b->granary_resource_stored[index];
 }
 static int walker_alive(const PharaohStorageInfoDrawContext *c,int32_t id)
-{ return id!=0&&c->ui->walkers[id].state==1; }
+{ return id!=0&&c->ui->walkers[id].state==WalkerStateAlive; }
 static void walker_text(const PharaohStorageInfoDrawContext *c,int32_t group,int32_t entry,
     int32_t x,int32_t y,int32_t width_blocks)
 { multiline(c,c->font_green,*c->ui->font_green,group,entry,x,y,width_blocks*16); }

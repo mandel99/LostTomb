@@ -7,6 +7,8 @@
 #include "pharaoh/core/percentage_adjust.h"
 #include "pharaoh/scenario/player_record.h"
 #include <stddef.h>
+#include "pharaoh/building/building_state_ids.h"
+#include "pharaoh/walker/walker_state_ids.h"
 
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==0x108,"building stride");
 _Static_assert(sizeof(PharaohWalkerQueryRecord)==0x184,"walker stride");
@@ -163,7 +165,7 @@ static void water_supply(PharaohWalkerGenerationLive *c,int32_t id){
     int32_t t=interval(p,ticks);if(t>=0&&++b->walker_spawn_delay>t)spawn_slot(c,id,WalkerTypeWaterCarrier,&b->walker_id,1,true);
 }
 static void clear_secondary(PharaohWalkerGenerationLive *c,PharaohBuildingTypeRecord *b,int type){
-    int w=b->runtime_value_b4;if(w&&(c->walkers[w].state!=1||c->walkers[w].type!=type))b->runtime_value_b4=0;
+    int w=b->runtime_value_b4;if(w&&(c->walkers[w].state!=WalkerStateAlive||c->walkers[w].type!=type))b->runtime_value_b4=0;
 }
 static void gold_carrier(PharaohWalkerGenerationLive *c,int32_t id){
     PharaohBuildingTypeRecord *b=&c->buildings[id];warning(b);clear_secondary(c,b,0x19);
@@ -266,7 +268,7 @@ static void shipwright(PharaohWalkerGenerationLive *c,int32_t id){
         v->building_id=(int16_t)dest;c->buildings[dest].shipwright_boat_id=(int16_t)w;b->runtime_value_b4=0;
     }else{
         PharaohWalkerQueryRecord *v=&c->walkers[type];
-        if(v->state==2){b->runtime_value_b4=0;return;}
+        if(v->state==WalkerStateDead){b->runtime_value_b4=0;return;}
         if(b->loads_stored_render<1&&!*c->free_boats)return;
         int32_t hp=(int32_t)((uint32_t)v->hit_points+(uint32_t)rate);v->hit_points=hp;
         if(!*c->free_boats)b->loads_stored_render=(int16_t)((uint16_t)b->loads_stored_render-1u);
@@ -343,7 +345,7 @@ static int32_t stock_word(const PharaohBuildingTypeRecord *b,int slot){
     return slot<0?b->stock_slot_none:b->stock_slots[slot];
 }
 static bool buyer_active(PharaohWalkerGenerationLive *c,int32_t id,int type){
-    const PharaohWalkerQueryRecord *w=&c->walkers[id];return w->state==1&&(w->type==type||w->type==WalkerTypeCitizen);
+    const PharaohWalkerQueryRecord *w=&c->walkers[id];return w->state==WalkerStateAlive&&(w->type==type||w->type==WalkerTypeCitizen);
 }
 static void market_buyer(PharaohWalkerGenerationLive *c,int32_t id,int16_t *slot,int goods,int32_t serial,int32_t items[4]){
     PharaohBuildingTypeRecord *b=&c->buildings[id];
@@ -500,7 +502,7 @@ static void pass(PharaohWalkerGenerationLive *c,int32_t id,bool *farm_seen,int32
     case BuildingShipwright:shipwright(c,id);break;
     case BuildingFerryLanding:ferry_boat(c,id);break;
     case BuildingDock:case BuildingDockUp:dock_slots(c,id);break;
-    case BuildingTransportWharf:case BuildingWarshipWharf:{warning(b);int w=b->runtime_value_b4;if(w&&(c->walkers[w].state!=1||c->walkers[w].type!=(t==BuildingTransportWharf?0x4d:0x4e)))b->runtime_value_b4=0;(void)road(c,id,50);break;}
+    case BuildingTransportWharf:case BuildingWarshipWharf:{warning(b);int w=b->runtime_value_b4;if(w&&(c->walkers[w].state!=WalkerStateAlive||c->walkers[w].type!=(t==BuildingTransportWharf?0x4d:0x4e)))b->runtime_value_b4=0;(void)road(c,id,50);break;}
     case BuildingWoodCutter:case BuildingReedGatherer:gatherers(c,id,t);break;
     case BuildingScribalSchool:case BuildingLibrary:case BuildingMortuary:stocked_patrol(c,id,t);break;
     case BuildingWaterSupply:water_supply(c,id);break;
@@ -517,7 +519,7 @@ static void pass(PharaohWalkerGenerationLive *c,int32_t id,bool *farm_seen,int32
 void pharaoh_walker_generation_live(PharaohWalkerGenerationLive *c){
     prelude(c);bool farm_seen=false;int32_t market_serial=0;
     for(int32_t i=1;i<=*c->highest_building;i++)
-        if(c->buildings[i].state==1)pass(c,i,&farm_seen,&market_serial);
+        if(c->buildings[i].state==BuildingStateInUse)pass(c,i,&farm_seen,&market_serial);
     (void)c->time_get_time(c->user);
     if(*c->reset_player_flag)player(c)->osiris_double_farm_yield=0;
 }

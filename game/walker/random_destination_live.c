@@ -53,6 +53,7 @@ uint32_t pharaoh_walker_random_destination_live(const PharaohRandomDestinationCo
     store32(w->reserved_140+8,0);return result;
 }
 #include "pharaoh/walker/cross_country_setup.h"
+#include "pharaoh/walker/walker_state_ids.h"
 void pharaoh_flood_spawn_effects_live(const PharaohFloodEffectsContext *c,int32_t x,int32_t y,int32_t generate) {
     if(!*c->suppressed) {
         for(int i=0;i<8;i++) {
@@ -111,7 +112,7 @@ void pharaoh_locust_event_start_live(const PharaohLocustEventContext *c) {
             int32_t id=b->runtime_value_b4;
             if(id) {
                 PharaohWalkerQueryRecord *w=&c->walkers[id];
-                if(w->state!=2 && w->type==WalkerTypeLaborer) {w->state=2;pharaoh_walker_detach_from_tile(c->tile_chain,id);}
+                if(w->state!=WalkerStateDead && w->type==WalkerTypeLaborer) {w->state=2;pharaoh_walker_detach_from_tile(c->tile_chain,id);}
                 b->runtime_value_b4=0;
             }
         }

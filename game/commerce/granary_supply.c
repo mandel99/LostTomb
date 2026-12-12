@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(sizeof(PharaohBuildingTypeRecord) == 0x108 &&
     offsetof(PharaohBuildingTypeRecord, has_road_access) == 0x44 &&
@@ -24,7 +25,7 @@ void pharaoh_granary_supply_calculate(const PharaohGranarySupplyContext *c)
     uint32_t output = 0;
     for (int32_t id = 1; id <= *c->highest_building; ++id) {
         const PharaohBuildingTypeRecord *b = &c->buildings[id];
-        if (b->state != 1 || (b->building_type != BuildingGranary && b->building_type != BuildingGranaryUp) ||
+        if (b->state != BuildingStateInUse || (b->building_type != BuildingGranary && b->building_type != BuildingGranaryUp) ||
             b->has_road_access == 0 || b->distance_from_entry <= 0) continue;
         const PharaohBuildingStorageRecord *s = &c->storages[b->storage_id];
         uint32_t total = 0;

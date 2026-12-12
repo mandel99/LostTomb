@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/building/building_state_ids.h"
 
 enum { CULTURE_GODS_COUNT = 5 };
 
@@ -10,7 +11,7 @@ enum { CULTURE_GODS_COUNT = 5 };
 static PharaohBuildingTypeRecord *culture_house(const PharaohHouseCultureContext *c, int32_t id)
 {
     PharaohBuildingTypeRecord *const b = (PharaohBuildingTypeRecord *)(void *)c->buildings + id;
-    return b->state == 1 && b->house_size != 0 ? b : NULL;
+    return b->state == BuildingStateInUse && b->house_size != 0 ? b : NULL;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00454E20. */
@@ -80,7 +81,7 @@ void pharaoh_buildings_update_desirability(
         PharaohBuildingTypeRecord *const b = (PharaohBuildingTypeRecord *)(void *)c->buildings + id;
         int32_t grid_offset, size;
         uint8_t level;
-        if (b->state != 1) continue;
+        if (b->state != BuildingStateInUse) continue;
         grid_offset = b->grid_offset;
         size = b->size;
         if (size == 1) {

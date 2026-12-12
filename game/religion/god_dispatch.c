@@ -9,6 +9,7 @@
 #include "pharaoh/walker/record_queries.h"
 #include "pharaoh/ui/message_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
+#include "pharaoh/walker/walker_state_ids.h"
 
 enum {
     STATE_IN_USE = 1,
@@ -205,7 +206,7 @@ void MonumentHurryWork(PharaohGodEffectContext *c, int32_t months)
             PharaohGodEffectWalker *w = &c->walkers[walker_id];
             const uint8_t type = w->type;
 
-            if (w->state == 0) {
+            if (w->state == WalkerStateUnused) {
                 continue;
             }
             if (type == WalkerTypeLaborer) {

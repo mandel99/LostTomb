@@ -1,6 +1,7 @@
 #include "pharaoh/military/academy_queries.h"
 
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/building/building_state_ids.h"
 
 static int32_t absolute(int32_t value) { return value < 0 ? -value : value; }
 
@@ -26,7 +27,7 @@ int32_t pharaoh_find_closest_academy(
          ++building_id) {
         const PharaohBuildingTypeRecord *building = &buildings[building_id];
         const int16_t type = building->building_type;
-        if (building->state != 1u ||
+        if (building->state != BuildingStateInUse ||
             (type != ACADEMY_TYPE_MILITARY && type != ACADEMY_TYPE_0B9 &&
              type != ACADEMY_TYPE_0BA) ||
             (int32_t)building->num_workers < models[type].laborers) continue;

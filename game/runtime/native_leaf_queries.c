@@ -2,6 +2,7 @@
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(sizeof(void *)==4&&offsetof(PharaohIndexedChainNode,key)==8,"native indexed node");
 _Static_assert(sizeof(PharaohPopulationLeafPlayer)==0x49d8,"native census stride");
@@ -35,7 +36,7 @@ uint32_t pharaoh_trade_ship_assignment_invalid(const PharaohWalkerQueryRecord *w
     const PharaohBuildingTypeRecord *buildings,int32_t id)
 {
     const PharaohBuildingTypeRecord *b=&buildings[walkers[id].entertainment_building_id];
-    if(b->state!=1)return 1;
+    if(b->state!=BuildingStateInUse)return 1;
     if(b->building_type!=BuildingDock&&b->building_type!=BuildingDockUp)return 1;
     if(b->num_workers<=0)return 1;
     return b->runtime_value_b4!=id;

@@ -4,6 +4,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/walker/walker_state_ids.h"
 
 enum {
     EVENT_FLAG_CHAIN_ONLY = 1,
@@ -141,7 +142,7 @@ static bool invasion_referenced(const PharaohEditorEventList *list,
     }
     for (int32_t id = 1; id < EVENT_WALKER_COUNT; ++id) {
         const PharaohWalkerQueryRecord *walker = &list->walkers[id];
-        if (walker->state != 0u && walker->type == EVENT_ENEMY_SHIP_WALKER &&
+        if (walker->state != WalkerStateUnused && walker->type == EVENT_ENEMY_SHIP_WALKER &&
             walker->invasion_event_17c == index) return true;
     }
     return false;

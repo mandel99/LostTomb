@@ -3,6 +3,7 @@
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/core/static_objects.h"
+#include "pharaoh/walker/walker_state_ids.h"
 
 _Static_assert(offsetof(PharaohWalkerQueryRecord,hunter_prey_id)==0x5e,"hunter target WORD");
 _Static_assert(offsetof(PharaohWalkerQueryRecord,carrier_stock_index)==0x7a,"stock index BYTE");
@@ -70,7 +71,7 @@ void pharaoh_walker_carrier_tick(const PharaohWalkerChainCallbackContext *c)
     next_frame(a,12);a->cart_image_id=0;
     PharaohWalkerQueryRecord *p=&walkers[previous];
     if(previous<=0||p->action_state==WalkerActionDying)a->state=2;
-    else if(p->state!=1){
+    else if(p->state!=WalkerStateAlive){
         a->state=2;
         int16_t *stock=&c->buildings[home].granary_food_56[a->carrier_stock_index];
         *stock=(int16_t)((uint16_t)*stock+100u);

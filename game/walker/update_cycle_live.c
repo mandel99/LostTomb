@@ -2,6 +2,7 @@
 #include "pharaoh/scenario/player_record.h"
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/walker/walker_state_ids.h"
 _Static_assert(sizeof(PharaohWalkerQueryRecord)==0x184,"walker stride");
 _Static_assert(offsetof(PharaohWalkerQueryRecord,target_id_084)==0x84,"target offset");
 _Static_assert(offsetof(PharaohWalkerQueryRecord,target_walker_id)==0x82,"reciprocal target offset");
@@ -22,7 +23,7 @@ void pharaoh_walker_update_cycle_live(const PharaohWalkerUpdateCycleLive *c)
         if (w->state) {
             const int16_t target=w->target_id_084;
             if (target) {
-                if (c->walkers[target].state!=1) w->target_id_084=0;
+                if (c->walkers[target].state!=WalkerStateAlive) w->target_id_084=0;
                 if (c->walkers[target].target_walker_id!=id) w->target_id_084=0;
             }
             ++*c->active_count;

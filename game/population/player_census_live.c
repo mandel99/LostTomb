@@ -1,6 +1,7 @@
 #include "pharaoh/population/player_census_live.h"
 #include "pharaoh/core/percentage_scale.h"
 #include <stddef.h>
+#include "pharaoh/building/building_state_ids.h"
 static int32_t add(int32_t a,int32_t b) { return (int32_t)((uint32_t)a+(uint32_t)b); }
 static int32_t sub(int32_t a,int32_t b) { return (int32_t)((uint32_t)a-(uint32_t)b); }
 _Static_assert(offsetof(PharaohBuildingTypeRecord,native_e4)==0xe4,"native E4");
@@ -52,7 +53,7 @@ void pharaoh_population_update_house_native_e4(const PharaohPlayerCensusLive *c)
     }
     for(int32_t i=1;i<PHARAOH_BUILDING_RECORD_COUNT;++i) {
         PharaohBuildingTypeRecord *b=&c->buildings[i];
-        if(b->state!=1 || !b->house_size || !b->house_population) continue;
+        if(b->state!=BuildingStateInUse || !b->house_size || !b->house_population) continue;
         b->native_e4=add(b->native_e4,add(extra,adjustment));
         if(b->native_e4<0) b->native_e4=0;
         if(b->native_e4>1000) b->native_e4=1000;

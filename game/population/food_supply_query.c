@@ -5,6 +5,7 @@
 #include "pharaoh/core/x87_numeric.h"
 #include "pharaoh/simulation/industry_queries.h"
 #include "pharaoh/commerce/empire_queries.h"
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(sizeof(PharaohBuildingTypeRecord) == 264 &&
     sizeof(PharaohBuildingModelRecord) == 40 &&
@@ -195,7 +196,7 @@ PharaohFoodSupplyQueryResult pharaoh_city_food_supply_query(
     }
     for (int32_t id = 1; id < 4000; ++id) {
         const PharaohBuildingTypeRecord *b = &c->buildings[id];
-        if (b->state != 1) continue;
+        if (b->state != BuildingStateInUse) continue;
         if ((uint8_t)pharaoh_building_is_farm(c->buildings, id) == 0 &&
             b->building_type != BuildingCattleRanch) continue;
         if ((uint8_t)pharaoh_building_is_farm(c->buildings, id) != 0 &&

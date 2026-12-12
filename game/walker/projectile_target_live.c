@@ -1,5 +1,6 @@
 #include "pharaoh/walker/projectile_target_live.h"
 #include <stddef.h>
+#include "pharaoh/walker/walker_state_ids.h"
 _Static_assert(offsetof(PharaohWalkerQueryRecord, x)==0x14 &&
     offsetof(PharaohWalkerQueryRecord, y)==0x16 &&
     sizeof(PharaohWalkerQueryRecord)==0x184, "walker layout");
@@ -23,7 +24,7 @@ int32_t pharaoh_walker_select_projectile_target(const PharaohProjectileTargetLiv
     int32_t best = 0, priority = 0;
     for (int32_t i=1; i<PHARAOH_WALKER_RECORD_COUNT; ++i) {
         const PharaohWalkerQueryRecord *w = &c->walkers[i];
-        if (w->state != 1 || ((const uint8_t *)w)[0x38] == 4) continue;
+        if (w->state != WalkerStateAlive || ((const uint8_t *)w)[0x38] == 4) continue;
         const uint8_t branch = w->type < 110 ? target_case[w->type] : 4;
         int32_t rank;
         switch (branch) {

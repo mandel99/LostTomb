@@ -1,6 +1,7 @@
 #include "pharaoh/walker/laborer_work_live.h"
 #include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/building/building_type_ids.h"
+#include "pharaoh/building/building_state_ids.h"
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==0x108 &&
     offsetof(PharaohBuildingTypeRecord,runtime_value_b4)==0xb4 &&
     offsetof(PharaohBuildingTypeRecord,runtime_value_a7)==0xa7 &&
@@ -36,7 +37,7 @@ static void collect_farms(const PharaohLaborerWorkLive *c,int32_t walker)
     const PharaohLaborerWorkOperations *o=c->ops;void *u=o->user_data;
     for(int32_t i=1;i<=*c->highest_building;++i) {
         PharaohBuildingTypeRecord *b=&c->buildings[i];
-        if(b->state!=1 || !o->is_farm(u,i) || !o->active_occupant(u,i) ||
+        if(b->state!=BuildingStateInUse || !o->is_farm(u,i) || !o->active_occupant(u,i) ||
             b->runtime_value_b4!=0 || o->resource_permitted(u,i)!=0 ||
             b->distance_from_entry==0 || !o->road_access(u,b->x,b->y,b->size)) continue;
         if(distance(c,walker,i)>40 || *c->locust_countdown>0 || b->runtime_value_a7>=48) continue;
@@ -52,7 +53,7 @@ static void collect_monuments(const PharaohLaborerWorkLive *c,int32_t walker,int
     const PharaohLaborerWorkOperations *o=c->ops;void *u=o->user_data;
     for(int32_t i=1;i<=*c->highest_building;++i) {
         PharaohBuildingTypeRecord *b=&c->buildings[i];
-        if(b->state!=1)continue;
+        if(b->state!=BuildingStateInUse)continue;
         int32_t mason=0;uint8_t eligible=0;
         if(b->building_type==BuildingPyramid) {
             if(b->pyramid_work_phase<=1) {
@@ -145,6 +146,6 @@ void pharaoh_laborer_find_work_live(const PharaohLaborerWorkLive *c,int32_t walk
     }
     for(int32_t i=1;i<=*c->highest_building;++i) {
         PharaohBuildingTypeRecord *b=&c->buildings[i];
-        if(b->state==1 && o->is_farm(u,i) && b->runtime_value_b4<0)b->runtime_value_b4=0;
+        if(b->state==BuildingStateInUse && o->is_farm(u,i) && b->runtime_value_b4<0)b->runtime_value_b4=0;
     }
 }

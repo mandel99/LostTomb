@@ -5,6 +5,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(sizeof(PharaohCityUndoFormation) == 0x90 &&
     offsetof(PharaohCityUndoFormation, legion_id) == 2 &&
@@ -107,7 +108,7 @@ int32_t pharaoh_city_undo_store_anywhere(const PharaohCityUndoStorageContext *c,
     int32_t stored = 0, remaining = requested;
     for (int32_t building = 1; building <= *c->highest_building_id; ++building) {
         PharaohBuildingTypeRecord *b = &c->buildings[building];
-        if (b->state != 1 || b->has_road_access == 0 ||
+        if (b->state != BuildingStateInUse || b->has_road_access == 0 ||
             b->distance_from_entry <= 0 || b->num_workers <= 0) continue;
         if (b->building_type != BuildingStorageYard &&
             !((b->building_type == BuildingGranary || b->building_type == BuildingGranaryUp) &&
@@ -169,12 +170,12 @@ void pharaoh_city_undo_storage_reset_links(
     const int32_t initial_bound = *c->highest_building_id;
     for (int32_t id = 1; id <= initial_bound; ++id) {
         const PharaohBuildingTypeRecord *b = &buildings[id];
-        if (b->state != 0 && storage_kind(b->building_type) && b->storage_id != 0)
+        if (b->state != BuildingStateUnused && storage_kind(b->building_type) && b->storage_id != 0)
             support->storages[b->storage_id].in_use = 1;
     }
     for (int32_t id = 1; id <= *c->highest_building_id; ++id) {
         PharaohBuildingTypeRecord *b = &buildings[id];
-        if (b->state == 0 || !storage_kind(b->building_type)) continue;
+        if (b->state == BuildingStateUnused || !storage_kind(b->building_type)) continue;
         const uint8_t slot = b->storage_id;
         if (slot == 0)
             b->storage_id = (uint8_t)pharaoh_construction_storage_allocate(support, id);
@@ -196,13 +197,13 @@ void pharaoh_city_undo_ferry_reset_links(const PharaohCityUndoMaintenanceContext
     const int32_t initial_bound = *c->highest_building_id;
     for (int32_t id = 1; id <= initial_bound; ++id) {
         const PharaohBuildingTypeRecord *b = &buildings[id];
-        if (b->state != 0 && b->building_type == BuildingFerryLanding && b->ferry_queue_id != 0)
+        if (b->state != BuildingStateUnused && b->building_type == BuildingFerryLanding && b->ferry_queue_id != 0)
             support->ferry_queues[b->ferry_queue_id].queue.state = 1;
     }
     if (initial_bound > 0) {
         for (int32_t id = 1; id <= *c->highest_building_id; ++id) {
             PharaohBuildingTypeRecord *b = &buildings[id];
-            if (b->state == 0 || b->building_type != BuildingFerryLanding) continue;
+            if (b->state == BuildingStateUnused || b->building_type != BuildingFerryLanding) continue;
             const uint8_t slot = b->ferry_queue_id;
             if (slot == 0) b->ferry_queue_id = (uint8_t)
                 pharaoh_construction_ferry_queue_allocate(support, (uint32_t)id);
@@ -223,12 +224,12 @@ void pharaoh_city_undo_repair_reset_links(const PharaohCityUndoMaintenanceContex
     const int32_t initial_bound = *c->highest_building_id;
     for (int32_t id = 1; id <= initial_bound; ++id) {
         const PharaohBuildingTypeRecord *b = &buildings[id];
-        if (b->state != 0 && b->building_type == BuildingShipwright && b->repair_queue_id != 0)
+        if (b->state != BuildingStateUnused && b->building_type == BuildingShipwright && b->repair_queue_id != 0)
             allocation->repair_queue[b->repair_queue_id - 1].active = 1;
     }
     for (int32_t id = 1; id <= *c->highest_building_id; ++id) {
         const PharaohBuildingTypeRecord *b = &buildings[id];
-        if (b->state == 0 || b->building_type != BuildingShipwright) continue;
+        if (b->state == BuildingStateUnused || b->building_type != BuildingShipwright) continue;
         const uint8_t slot = b->repair_queue_id;
         if (slot == 0)
             pharaoh_building_repair_queue_add(buildings, id, allocation->repair_queue,
@@ -245,7 +246,7 @@ void pharaoh_city_undo_restore_houses(PharaohBuildingAllocationContext *allocati
 {
     for (int32_t id = 1; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
         const PharaohBuildingTypeRecord *b = &allocation->surface->buildings[id];
-        if (b->state != 0 && b->building_type >= BuildingHouseCrudeHut && b->building_type <= BuildingHousePalatialEstate &&
+        if (b->state != BuildingStateUnused && b->building_type >= BuildingHouseCrudeHut && b->building_type <= BuildingHousePalatialEstate &&
             b->house_population == 0)
             pharaoh_house_change_to_vacant_lots(allocation, tiles, id);
     }

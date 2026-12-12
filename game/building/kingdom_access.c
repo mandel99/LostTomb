@@ -173,7 +173,7 @@ void pharaoh_building_update_kingdom_access(PharaohBuildingAccessContext *c)
     uint32_t pending=0;
     for (int32_t id=1;id<=*c->highest_id;++id) {
         PharaohBuildingTypeRecord *const b=&c->buildings[id];
-        if (b->state!=1) continue;
+        if (b->state!=BuildingStateInUse) continue;
         if (b->house_size!=0) {update_house(c,b,&pending);continue;}
         const int32_t kind=b->building_type;
         PharaohRoadAccessMap map=access_map(c);

@@ -6,6 +6,7 @@
 #include "pharaoh/scenario/player_record.h"
 
 #include <string.h>
+#include "pharaoh/walker/walker_state_ids.h"
 
 enum {
     MAP_WIDTH = 228,
@@ -543,7 +544,7 @@ void pharaoh_walker_scorpion_action_live(const PharaohPredatorLive *c) /* 0x0049
 static int leader_active(const PharaohPredatorLive *c, int16_t leader)
 {
     const PharaohWalkerQueryRecord *l = &c->walkers[leader];
-    return leader != 0 && l->action_state != WalkerActionDying && l->state == 1;
+    return leader != 0 && l->action_state != WalkerActionDying && l->state == WalkerStateAlive;
 }
 
 static int leader_moved(const PharaohPredatorLive *c, int16_t leader)

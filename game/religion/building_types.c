@@ -2,6 +2,7 @@
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/core/crt_random.h"
+#include "pharaoh/building/building_state_ids.h"
 
 enum {
     PHARAOH_GODS_WITH_TEMPLE_TYPES = 10
@@ -80,7 +81,7 @@ int32_t pharaoh_ptah_minor_blessing(
              building_id < PHARAOH_BUILDING_RECORD_COUNT; ++building_id) {
             PharaohBuildingTypeRecord *const building =
                 &buildings[building_id];
-            if (building->state == 1 && building->building_type == type) {
+            if (building->state == BuildingStateInUse && building->building_type == type) {
                 int32_t amount =
                     ptah_blessing_capacity(type) - building->loads_stored;
                 if (amount < 0) amount = 0;

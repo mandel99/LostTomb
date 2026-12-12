@@ -3,6 +3,8 @@
 #include "pharaoh/ui/message_actions.h"
 #include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
+#include "pharaoh/building/building_state_ids.h"
+#include "pharaoh/walker/walker_state_ids.h"
 
 static void center(const PharaohDebugInfoText *c, const char *text,
     int32_t x, int32_t y, int32_t width, int32_t font, uint32_t color)
@@ -116,7 +118,7 @@ void pharaoh_debug_walker_draw(const PharaohDebugWalkerContext *s)
     }
     /* Native colours the walker number red unless the walker state is 1. */
     number(c,*s->watched,'@',sWalkerNo005F8ED0,8,panel_y+0xf4,*c->small_image,
-        s->walkers[*s->watched].state!=1?0xf800:0x3efa,*c->origin_x,*c->origin_y);
+        s->walkers[*s->watched].state!=WalkerStateAlive?0xf800:0x3efa,*c->origin_x,*c->origin_y);
     walker_number(c,s->walkers[*s->watched].owner,sRuler005F8EC4,110,panel_y+0xf4);
     PharaohBitmapTextDrawState *const text = c->ui->drawing;
     *text->cursor_x = 0;
@@ -534,7 +536,7 @@ void pharaoh_debug_building_draw(const PharaohDebugBuildingContext *s)
         return;
     }
     const PharaohDebugBuilding *b = &s->buildings[id];
-    building_num(s, id, " = building no", DebugColumnLeft, y + 24, b->state != 1 ? DebugColorWarning : DebugColorValue);
+    building_num(s, id, " = building no", DebugColumnLeft, y + 24, b->state != BuildingStateInUse ? DebugColorWarning : DebugColorValue);
     building_num(s, b->type, " = type", DebugColumnLeft, y + 60, DebugColorValue);
     building_num(s, b->subtype, " = sub_type", DebugColumnRight, y + 60, DebugColorValue);
     building_drawbuildingstock(s, b, y + 72);

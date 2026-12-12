@@ -3,6 +3,7 @@
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(sizeof(PharaohNativeDockPlayer)==0x49d8,"native player stride");
 _Static_assert(sizeof(PharaohWalkerQueryRecord)==388,"walker stride");
@@ -108,7 +109,7 @@ int32_t pharaoh_water_find_available_building(const PharaohWaterTargetContext *c
 {
     for(int32_t building=1;building<4000;++building){
         const volatile PharaohBuildingTypeRecord *b=&c->buildings[building];
-        if(b->state!=1)continue;
+        if(b->state!=BuildingStateInUse)continue;
         const int16_t type=b->building_type;
         if(type!=BuildingFishingWharf&&type!=BuildingTransportWharf&&type!=BuildingWarshipWharf)continue;
         const int16_t owner=b->runtime_value_b4;

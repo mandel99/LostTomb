@@ -9,6 +9,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/building/building_state_ids.h"
 
 /* Native 0x005D0050: the part offsets of footprints 2..6 (4, 9, 16, 25 and 36). */
 const PharaohTileOffset pharaoh_overlay_tile_offsets[90]={
@@ -380,7 +381,7 @@ void pharaoh_overlay_update_building_problems(PharaohOverlayTileContext *c, int3
             flags |= 0x800u;
         }
         b->problem_overlay_flags = (int32_t)flags;
-    } else if (b->state != 0) {
+    } else if (b->state != BuildingStateUnused) {
         int16_t population = b->house_population;
 
         if (population == 0)

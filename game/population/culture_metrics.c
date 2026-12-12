@@ -5,6 +5,7 @@
 
 #include "pharaoh/scenario/player_record.h"
 #include <string.h>
+#include "pharaoh/building/building_state_ids.h"
 
 _Static_assert(sizeof(PharaohHealthCoverageBuilding) == 0x108 &&
     offsetof(PharaohHealthCoverageBuilding, population) == 0x1c &&
@@ -102,7 +103,7 @@ void pharaoh_entertainment_calculate_culture(
     p->average_health = 0;
     for (id = 1; id < CULTURE_BUILDING_LIMIT; ++id) {
         const PharaohBuildingTypeRecord *const b = &buildings[id];
-        if (b->state != 1 || b->house_size == 0) continue;
+        if (b->state != BuildingStateInUse || b->house_size == 0) continue;
         ++houses;
         culture_add(&p->average_entertainment, b->house_entertainment);
         culture_add(&p->average_religion, b->house_god_count);
@@ -119,7 +120,7 @@ void pharaoh_entertainment_calculate_culture(
     zoo[1] = p->festival_square_no_shows;
     for (id = 1; id < CULTURE_BUILDING_LIMIT; ++id) {
         const PharaohBuildingTypeRecord *const b = &buildings[id];
-        if (b->state != 1) continue;
+        if (b->state != BuildingStateInUse) continue;
         switch (b->building_type) {
         case BuildingBooth:
             culture_show(shows[0], b, 0, 1);
