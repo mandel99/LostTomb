@@ -10,7 +10,7 @@ _Static_assert(offsetof(PharaohBuildingTypeRecord,secondary_input_stock)==0xcc,"
 static int32_t diff(int32_t a,int32_t b) {return a>b?a-b:b-a;}
 int32_t pharaoh_recruiter_create_soldier_live(const PharaohRecruitmentLiveContext *c,int32_t id) {
     PharaohBuildingTypeRecord *b=&c->buildings[id];
-    int no_a=b->loads_stored<=0,no_b=b->secondary_input_stock<=0;
+    int no_a=b->loads_stored_render<=0,no_b=b->secondary_input_stock<=0;
     int32_t best=0,best_type=0,best_distance=10000,academy=0;
     for(int32_t i=1;i<50;i++) {
         PharaohFormationCountRecord *f=&c->formations[i];
@@ -29,7 +29,7 @@ int32_t pharaoh_recruiter_create_soldier_live(const PharaohRecruitmentLiveContex
         int32_t t=f->fields.type;
         w->formation_id_60=(int16_t)best;w->reserved_062[1]=1;
         if(t==13 && b->secondary_input_stock>0) b->secondary_input_stock=(int16_t)(b->secondary_input_stock-100);
-        else if(t==12 && b->loads_stored>0) b->loads_stored=(int16_t)(b->loads_stored-100);
+        else if(t==12 && b->loads_stored_render>0) b->loads_stored_render=(int16_t)(b->loads_stored_render-100);
         academy=c->find_academy(c->user_data,best);
         if(!academy) w->action_state=22;
         else {

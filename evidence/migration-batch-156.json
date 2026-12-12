@@ -1,0 +1,30 @@
+{
+  "batch": 156,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Unicorn verdict closure for 4 open rows (recruiter soldier creation, venue plaza tiles, mission record store and apply); one native deviation fixed; no function migrated",
+  "method": "The recruiter context binds the formation records 0x00BCB9C8, the result, distance and grid-origin cells; the venue plaza context binds orientation and the image group first-image cells (0x00F55BB4 + 8 * group); the mission record contexts bind the current player savings, the record counts and the text selection pointer 0x00E20768. Formation and monument records are seeded so the selection loops run.",
+  "fixes": [
+    "0x004B70C0: the recruiter reads and spends the weapons count at building +0x3C (loads_stored_render), as the native does, not loads_stored at +0x14."
+  ],
+  "verdicts": {
+    "0x004188F0": "equal {\"cases\": 60, \"equal\": 60, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00418BF0": "equal {\"cases\": 60, \"equal\": 60, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00440060": "equal {\"cases\": 100, \"equal\": 100, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004B70C0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [
+    "game/military/recruitment_live.c: weapons count field loads_stored_render (+0x3C)"
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare and run per address; results in function-map.csv",
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "dbb981dcc123845b6d16c41cbeef0f44547a2b9d5cba61241b617da1d1be392f",
+    "library_sha256": "ac787f92eff54f3fe608d67d1efe3cd1528df3602750c7d316cfb9d8ee959a1a",
+    "cmake_sha256": "fe7de902b3d0fbc70256eb3cf39087736176eef99017be682f8c994357bce763",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}
