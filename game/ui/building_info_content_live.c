@@ -444,8 +444,8 @@ static const PharaohWalkerQueryRecord *trader_info(const PharaohInfoWalkerConten
     const PharaohTraderRecord *t=&c->traders[f->trader_record_id];
     const int32_t traded=t->sold_count!=0||t->bought_count!=0,a=f->action_state;
     int32_t text;
-    if(type==20)text=a==12?6:a==10?7:a==13?8:9;
-    else text=a==10?10:a==11?(traded?8:13):a==9?12:8;
+    if(type==WalkerTypeTradeShip)text=a==TradeShipActionAtWaitingPoint?6:a==TradeShipActionDocked?7:a==TradeShipActionLeaving?8:9;
+    else text=a==TradeCaravanActionTrading?10:a==TradeCaravanActionLeaving?(traded?8:13):a==TradeCaravanActionToYard?12:8;
     walker_text(c,129,text,u->window->x+40,u->window->y+150,0);
     if(!traded) {
         city_trade_row(c,c->supply->cities[city].buys,city,2,170,167);
@@ -474,31 +474,31 @@ __declspec(noinline) void pharaoh_info_draw_walker(const PharaohInfoWalkerConten
     const PharaohWalkerQueryRecord *f=&u->walkers[walker];
     int32_t type=f->type;
     const int32_t phrase=pharaoh_info_walker_portrait_code(c->portrait_codes,walker);
-    if(type==91)type=f->resource_id;
+    if(type==WalkerTypeFestivalPriest)type=f->resource_id;
     u->window->help_id=42;
     int32_t image=pharaoh_building_info_walker_big_image(u->walkers,u->buildings,
         c->portrait_scripts,c->portrait_images,c->portrait_codes->selected_scenario,walker);
     pharaoh_info_layout_draw_border(c->content->drawing->layout,0,w->x+24,w->y+102,
         (w->width_blocks-3)*16,122,0,w->x,w->y);
     const int32_t own_type=f->type;
-    if(type==19||type==20||type==21)f=trader_info(c,f,type);
-    else if((type>=43&&type<=53)||type==99) {
+    if(type==WalkerTypeTradeCaravan||type==WalkerTypeTradeShip||type==WalkerTypeCaravanDonkey)f=trader_info(c,f,type);
+    else if((type>=WalkerTypeEnemyArcher&&type<=WalkerTypeEnemy53)||type==WalkerTypeBedouinInfantry) {
         *u->text_width=0;walker_name(c,f,w->x+28);*u->text_width=0;
         walker_text(c,37,u->formations[f->formation_id_60].enemy_type+14,w->x+28,w->y+149,0);
-    } else if(own_type==92||own_type==93||own_type==100||own_type==101) {
+    } else if(own_type==WalkerTypeEnemyTransport||own_type==WalkerTypeEnemyWarship||own_type==WalkerTypeEgyptianWarship||own_type==WalkerTypeEgyptianTransport) {
         *u->text_width=0;walker_text(c,64,own_type,w->x+28,w->y+108,1);
-    } else if(own_type==25||(own_type>=67&&own_type<=70)) {
+    } else if(own_type==WalkerTypeFishingBoat||(own_type>=WalkerTypeShipwreck&&own_type<=WalkerTypeAntelope)) {
         walker_portrait(c,image);*u->text_width=0;
         walker_text(c,64,type,w->x+92,w->y+139,0);
-    } else if(type==4||type==9||type==38)carrier_info(c,f,image,phrase);
-    else if(type==39) {
+    } else if(type==WalkerTypeDeliveryMan||type==WalkerTypeWarehouseman||type==WalkerTypeDocker)carrier_info(c,f,image,phrase);
+    else if(type==WalkerTypeBazaarBuyer) {
         walker_portrait(c,image);walker_kind(c,f,39);
         if(f->action_state==MarketBuyerActionToSource||f->action_state==MarketBuyerActionReturnHome) {
             walker_text(c,129,f->action_state==MarketBuyerActionToSource?17:18,w->x+90+*u->text_width,w->y+139,0);
             walker_goods(c,walker,f->action_state==MarketBuyerActionReturnHome,w->x+90+*u->text_width,w->y+135);
         }
         walker_phrase(c,f,phrase,160);
-    } else if(type==66) {
+    } else if(type==WalkerTypeDeliveryBoy) {
         static const int32_t resources[12]={1,2,3,4,5,6,7,8,15,13,17,19};
         walker_portrait(c,image);
         const int32_t slot=f->carrier_stock_index,resource=slot<12?resources[slot]:-1;
@@ -507,7 +507,7 @@ __declspec(noinline) void pharaoh_info_draw_walker(const PharaohInfoWalkerConten
         pharaoh_building_info_draw_resource_icon(resource,w->x+90+*u->text_width,w->y+135,
             *u->resource_images,u->text_width,walker_image,(void *)c);
         walker_phrase(c,f,phrase,160);
-    } else if(type==73) {
+    } else if(type==WalkerTypeHunter) {
         walker_kind(c,f,73);walker_portrait(c,image);
         if(f->action_state==HunterActionReturning) {
             walker_text(c,129,18,w->x+94+*u->text_width,w->y+139,0);
@@ -515,12 +515,12 @@ __declspec(noinline) void pharaoh_info_draw_walker(const PharaohInfoWalkerConten
         }
         walker_phrase(c,f,phrase,160);
     } else {
-        if(own_type==86)image=-1;
-        if(own_type==85)type=f->leading_walker_id?96:85;
+        if(own_type==WalkerTypeSled)image=-1;
+        if(own_type==WalkerTypeLaborer)type=f->leading_walker_id?96:85;
         walker_portrait(c,image);*u->text_width=0;
         if(f->name_group>=0)walker_text(c,f->name_group,f->name_id,w->x+90,w->y+108,1);
         *u->text_width=0;
-        if(type==27&&pharaoh_building_group_index(u->buildings,f->building_id)==4)
+        if(type==WalkerTypePriest&&pharaoh_building_group_index(u->buildings,f->building_id)==4)
             walker_text(c,59,38,w->x+92+*u->text_width,w->y+139,0);
         else walker_text(c,64,type,w->x+92+*u->text_width,w->y+139,0);
         walker_phrase(c,f,phrase,160);

@@ -905,12 +905,12 @@ int32_t pharaoh_walker_find_combat_target_on_tile(
         const PharaohWalkerQueryRecord *candidate = &walkers[candidate_id];
         if (candidate->action_state != WalkerActionDying) {
             const uint8_t type = candidate->type;
-            if ((type >= 0x2b && type <= 0x39) ||
-                (type == 0x29 && candidate->action_state == IndigenousNativeActionGoingToAlert) ||
-                type == 0x52 || type == 0x53 || type == 0x68 ||
-                type == 0x66 || type == 0x67 || type == 0x54 ||
-                type == 0x6d || type == 99 || type == 100 ||
-                type == 0x65 || type == 0x5d || type == 0x5c)
+            if ((type >= WalkerTypeEnemyArcher && type <= WalkerTypeKingdomSoldier) ||
+                (type == WalkerTypeIndigenousNative && candidate->action_state == IndigenousNativeActionGoingToAlert) ||
+                type == WalkerTypeCrocodile || type == WalkerTypeHyena || type == WalkerTypeScorpion ||
+                type == WalkerTypeAsp || type == WalkerTypeLion || type == WalkerTypeHippo ||
+                type == WalkerTypeMummy || type == WalkerTypeBedouinInfantry || type == WalkerTypeEgyptianWarship ||
+                type == WalkerTypeEgyptianTransport || type == WalkerTypeEnemyWarship || type == WalkerTypeEnemyTransport)
                 return candidate_id;
         }
         candidate_id = candidate->next_walker_id_on_same_tile;
@@ -927,9 +927,9 @@ int32_t pharaoh_walker_find_projectile_victim_on_tile(
     while (candidate_id > 0) {
         const PharaohWalkerQueryRecord *candidate = &walkers[candidate_id];
         const uint8_t type = candidate->type;
-        if (candidate->action_state != WalkerActionDying && type != 0 && type != 6 &&
-            type != 14 && type != 36 && type != 37 &&
-            (type < 41 || type > 76) && type < 79)
+        if (candidate->action_state != WalkerActionDying && type != WalkerTypeNone && type != WalkerTypeExplosion &&
+            type != WalkerTypeStandardBearer && type != WalkerTypeMapFlag && type != WalkerTypeFlotsam &&
+            (type < WalkerTypeIndigenousNative || type > WalkerTypeFerryBoat) && type < WalkerTypeCarpenter)
             return candidate_id;
         candidate_id = candidate->next_walker_id_on_same_tile;
     }
@@ -1137,7 +1137,7 @@ uint8_t pharaoh_obelisk_walker_is_working_on_borrowed(
                 *(const volatile int16_t *)&building_id_grid[walker->destination_grid_offset];
             const int16_t type = monument_type_field(building_types,
                 building_type_stride, building_id);
-            if ((type == 0xcf || type == 0xd0) && building_id == destination)
+            if ((type == BuildingSmallObelisk || type == BuildingLargeObelisk) && building_id == destination)
                 return 1;
         }
     }

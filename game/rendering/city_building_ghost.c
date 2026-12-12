@@ -1,5 +1,6 @@
 #include "pharaoh/rendering/city_building_ghost.h"
 #include "pharaoh/map/terrain_flags.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 
 _Static_assert(sizeof(PharaohGhostDefinition)==20&&offsetof(PharaohGhostDefinition,image_group)==8,
@@ -164,25 +165,25 @@ static void bridge(const PharaohCityBuildingGhostContext *c)
 static void Building(const PharaohCityBuildingGhostContext *c);
 static void draw(const PharaohCityBuildingGhostContext *c)
 {
-    int32_t mode=*c->tool;*c->special_tool=mode==0xe5||mode==0xea||mode==0xeb||mode==0xec;
+    int32_t mode=*c->tool;*c->special_tool=mode==BuildingSmallRoyalTomb||mode==BuildingMediumRoyalTomb||mode==BuildingLargeRoyalTomb||mode==BuildingGrandRoyalTomb;
     if(!*c->selected_tile||(*c->native_e38dcc&&!*c->placement_byte)||*c->native_605994||mode<=0)return;
     if(*c->editor==1) {
-        switch(mode){case 0x7e:case 0x84:case 0x85:case 0x7f:case 0x80:case 0x77:case 0x82:case 0x83:case 0x8b:case 0xd6:case 0x58:case 0x59:case 0x5d:case 0x81:break;default:return;}
+        switch(mode){case 0x7e:case 0x84:case 0x85:case 0x7f:case 0x80:case 0x77:case 0x82:case 0x83:case 0x8b:case 0xd6:case BuildingNativeHut:case BuildingNativeMeeting:case BuildingNativeCrops:case 0x81:break;default:return;}
     }
     switch(mode) {
-    case 7:case 0x5a:c->operations->preview_43dd70.draw(c->operations->preview_43dd70.context,1,1);return;
-    case 5:road(c);return;case 8:well(c);return;case 0x52:case 0x53:bridge(c);return;
-    case 0x28:case 0x2c:case 0x2d:c->operations->preview_43d720.draw(c->operations->preview_43d720.context);return;case 0xd2:c->operations->preview_441490.draw(c->operations->preview_441490.context);return;case 0xd5:c->operations->preview_541c00.draw(c->operations->preview_541c00.context);return;
-    case 0xe1:c->operations->member_40d870.draw(c->operations->member_40d870.context);return;case 0xe6:c->operations->member_401420.draw(c->operations->member_401420.context);return;
-    case 0xe3:c->operations->member_416f90.draw(c->operations->member_416f90.context);return;case 0xe5:c->operations->member_5456e0.draw(c->operations->member_5456e0.context);return;
-    case 0xea:c->operations->member_558b80.draw(c->operations->member_558b80.context);return;case 0xeb:c->operations->member_555e20.draw(c->operations->member_555e20.context);return;
-    case 0xec:c->operations->member_54f410.draw(c->operations->member_54f410.context);return;case 0xe4:c->operations->member_4e6610.draw(c->operations->member_4e6610.context);return;
-    case 0xde:c->operations->preview_4debe0.draw(c->operations->preview_4debe0.context);return;case 0x4a:c->operations->preview_43df10.draw(c->operations->preview_43df10.context,0x20b);return;case 0xb7:c->operations->preview_4edbb0.draw(c->operations->preview_4edbb0.context);return;
-    case 0x4c:case 0xb5:c->operations->preview_43dd70.draw(c->operations->preview_43dd70.context,1,0);return;case 0xb6:c->operations->preview_43df10.draw(c->operations->preview_43df10.context,0x20d);return;case 0x4b:c->operations->preview_43df10.draw(c->operations->preview_43df10.context,0x222);return;case 0xc0:c->operations->preview_43df10.draw(c->operations->preview_43df10.context,0x20c);return;
-    case 0x81:c->operations->preview_43e090.draw(c->operations->preview_43e090.context);return;case 0x41:case 0x42:case 0x43:case 0x44:case 0x45:c->operations->preview_4c0f30.draw(c->operations->preview_4c0f30.context,mode);return;
-    case 0xd3:case 0xd4:c->operations->preview_4c2f50.draw(c->operations->preview_4c2f50.context,mode);return;case 0xab:case 0xca:c->operations->preview_4bfcd0.draw(c->operations->preview_4bfcd0.context);return;
-    case 0x29:case 0x2a:case 0x2b:c->operations->preview_441f80.draw(c->operations->preview_441f80.context);return;case 0x88:c->operations->preview_43d300.draw(c->operations->preview_43d300.context);return;
-    case 0x1f:case 0x21:case 0x1e:case 0xd1:c->operations->preview_43f5b0.draw(c->operations->preview_43f5b0.context,mode);return;
+    case 7:case BuildingWaterLift:c->operations->preview_43dd70.draw(c->operations->preview_43dd70.context,1,1);return;
+    case BuildingRoad:road(c);return;case BuildingIrrigationDitch:well(c);return;case BuildingSmallBridge:case BuildingLargeBridge:bridge(c);return;
+    case BuildingFortCharioteers:case BuildingFortArchers:case BuildingFortInfantry:c->operations->preview_43d720.draw(c->operations->preview_43d720.context);return;case BuildingSphinx:c->operations->preview_441490.draw(c->operations->preview_441490.context);return;case BuildingSunTemple:c->operations->preview_541c00.draw(c->operations->preview_541c00.context);return;
+    case BuildingAlexandriaLibrary:c->operations->member_40d870.draw(c->operations->member_40d870.context);return;case BuildingAbuSimbel:c->operations->member_401420.draw(c->operations->member_401420.context);return;
+    case BuildingCaesareum:c->operations->member_416f90.draw(c->operations->member_416f90.context);return;case BuildingSmallRoyalTomb:c->operations->member_5456e0.draw(c->operations->member_5456e0.context);return;
+    case BuildingMediumRoyalTomb:c->operations->member_558b80.draw(c->operations->member_558b80.context);return;case BuildingLargeRoyalTomb:c->operations->member_555e20.draw(c->operations->member_555e20.context);return;
+    case BuildingGrandRoyalTomb:c->operations->member_54f410.draw(c->operations->member_54f410.context);return;case BuildingLighthouse:c->operations->member_4e6610.draw(c->operations->member_4e6610.context);return;
+    case BuildingMausoleum:c->operations->preview_4debe0.draw(c->operations->preview_4debe0.context);return;case BuildingShipwright:c->operations->preview_43df10.draw(c->operations->preview_43df10.context,0x20b);return;case BuildingPyramid:c->operations->preview_4edbb0.draw(c->operations->preview_4edbb0.context);return;
+    case BuildingFishingWharf:case BuildingTransportWharf:c->operations->preview_43dd70.draw(c->operations->preview_43dd70.context,1,0);return;case BuildingWarshipWharf:c->operations->preview_43df10.draw(c->operations->preview_43df10.context,0x20d);return;case BuildingDock:c->operations->preview_43df10.draw(c->operations->preview_43df10.context,0x222);return;case BuildingDockUp:c->operations->preview_43df10.draw(c->operations->preview_43df10.context,0x20c);return;
+    case 0x81:c->operations->preview_43e090.draw(c->operations->preview_43e090.context);return;case BuildingTempleComplexOsiris:case BuildingTempleComplexRa:case BuildingTempleComplexPtah:case BuildingTempleComplexSeth:case BuildingTempleComplexBast:c->operations->preview_4c0f30.draw(c->operations->preview_4c0f30.context,mode);return;
+    case BuildingTempleComplexAltar:case BuildingTempleComplexOracle:c->operations->preview_4c2f50.draw(c->operations->preview_4c2f50.context,mode);return;case BuildingGatehouse:case BuildingGatehouseUp:c->operations->preview_4bfcd0.draw(c->operations->preview_4bfcd0.context);return;
+    case BuildingSmallStatue:case BuildingMediumStatue:case BuildingLargeStatue:c->operations->preview_441f80.draw(c->operations->preview_441f80.context);return;case BuildingFerryLanding:c->operations->preview_43d300.draw(c->operations->preview_43d300.context);return;
+    case BuildingBooth:case BuildingPavilion:case BuildingBandstand:case BuildingFestivalSquare:c->operations->preview_43f5b0.draw(c->operations->preview_43f5b0.context,mode);return;
     }
     Building(c);
 }
@@ -192,11 +193,11 @@ static uint8_t ScenarioForbids(const PharaohCityBuildingGhostContext *c)
     const uint32_t player=*c->current_player;
     const PharaohConstructionCommitCity *city=&c->cities[player];
     switch(*c->tool) {
-    case 0xbb:case 0xbc:case 0xbd:return city->palace_placed!=0;
-    case 0x4d:case 0x4e:case 0x4f:return city->mansion_placed!=0;
-    case 0x5f:return *c->native_705c6c!=0;
-    case 0x32:return c->preview_cities[player].native_4600!=0;
-    case 0x5e:return city->academy_placed!=0;default:return 0;
+    case BuildingVillagePalaceUp:case BuildingTownPalaceUp:case BuildingCityPalace:return city->palace_placed!=0;
+    case BuildingPersonalMansion:case BuildingFamilyMansion:case BuildingDynastyMansion:return city->mansion_placed!=0;
+    case BuildingRecruiter:return *c->native_705c6c!=0;
+    case BuildingDistributionCenter:return c->preview_cities[player].native_4600!=0;
+    case BuildingMilitaryAcademy:return city->academy_placed!=0;default:return 0;
     }
 }
 static uint8_t IndividualTerrainMode(int32_t mode)
@@ -210,7 +211,7 @@ static void Building(const PharaohCityBuildingGhostContext *c)
     const int32_t *offsetBase;const PharaohGhostDefinition *definition;
     if(*c->variant>0&&c->operations->key_state(c->operations->keyboard_context,0x52)==-32767)*c->variant=2-(*c->variant!=1);
     tile=*c->selected_tile;mode=*c->tool;definition=&c->definitions[mode];
-    size=definition->size;image=PvAdd(c->image_groups[definition->image_group].first_image,definition->image_offset);if(mode==0x48)size=3;
+    size=definition->size;image=PvAdd(c->image_groups[definition->image_group].first_image,definition->image_offset);if(mode==BuildingStorageYard)size=3;
     originX=*c->tile_x;originY=*c->tile_y;
     if(*c->orientation==2)originX=PvAdd(PvSub(originX,size),1);
     else if(*c->orientation!=0){if(*c->orientation==4)originX=PvAdd(PvSub(originX,size),1);originY=PvAdd(PvSub(originY,size),1);}
@@ -234,7 +235,7 @@ static void Building(const PharaohCityBuildingGhostContext *c)
         } else if(mode==0x84){skipScenario=1;if(!(terrain(c,*c->selected_tile)&TerrainFlagWater))allInvalid=anyInvalid=1;}
         else if(mode==0x85||mode==0x8b){if(!(uint8_t)pharaoh_editor_terrain_kind_result(c->editor_terrain,terrain(c,*c->selected_tile),mode==0x8b))allInvalid=anyInvalid=1;}
         else if(mode==0xd6){if(!pharaoh_editor_tile_deep_water_edge(c->map->terrain,*c->map_origin,*c->tile_x,*c->tile_y))allInvalid=anyInvalid=1;}
-        else if(mode>=0x29&&mode<=0x2b)image=PvAdd(image,*c->variant);
+        else if(mode>=BuildingSmallStatue&&mode<=BuildingLargeStatue)image=PvAdd(image,*c->variant);
     }
     if(!skipScenario&&ScenarioForbids(c))allInvalid=anyInvalid=1;
     project(c,*c->tile_x,*c->tile_y,&x,&y);baseY=PvAdd(y,*c->half_height);
@@ -246,9 +247,9 @@ static void Building(const PharaohCityBuildingGhostContext *c)
         if(bits&0x10000){if(seenGround||!canRaise)anyInvalid=1;seenRaised=1;}
         else {if(seenRaised)anyInvalid=1;seenGround=1;}
         blocked=bits&0xeefed77f;mode=*c->tool;
-        if(mode==0x3b||mode==0xac||mode==0xad)blocked&=0xff3fbfff;
-        if(mode==0x38||mode==0x26)blocked&=0xffffffbf;
-        else if(mode==0x8a)blocked&=8;
+        if(mode==BuildingMudTower||mode==BuildingBrickTower||mode==BuildingTower)blocked&=0xff3fbfff;
+        if(mode==BuildingTriumphalArch||mode==BuildingPlaza)blocked&=0xffffffbf;
+        else if(mode==BuildingRoadblock)blocked&=8;
         else {
             if(mode==0x7f||mode==0x80||mode==0x77)blocked&=0xffffffbf;
             if(mode==0x7e){if(*c->native_605a28<=8)blocked&=0xffffffbf;else test=0;}
@@ -258,7 +259,7 @@ static void Building(const PharaohCityBuildingGhostContext *c)
         if(c->walker_ids[cell])anyInvalid=1;
     }
     mode=*c->tool;
-    if(mode==0x26) {
+    if(mode==BuildingPlaza) {
         if(!(terrain(c,PvAdd(offsetBase[0],tile))&0x40))anyInvalid=1;*c->surface->current_tile=tile;if(!pharaoh_map_last_tile_is_buildable_for_editor(c->map->terrain,c->surface->height_values,(int32_t)*c->surface->current_tile))anyInvalid=1;
     }
     if(*c->tool==0x8a){uint32_t bits=terrain(c,PvAdd(offsetBase[0],tile));if(!(bits&0x40)||(bits&0x10000)||c->tile_direction[tile])anyInvalid=1;}
@@ -266,8 +267,8 @@ static void Building(const PharaohCityBuildingGhostContext *c)
     else if(!anyInvalid) {
         int32_t drawY=PvSub(baseY,*c->half_height);mode=*c->tool;
         if(IndividualTerrainMode(mode)){draw_mask(c,*c->group_f56be4,x,drawY,0x1fe3);return;}
-        if(mode==0xc3||mode==0xc2) {
-            const int32_t *source=mode==0xc3?c->group_f564dc:c->group_f56764;*c->tint=0x1fe3;draw_image(c,*source,x,drawY);draw_top(c,*source,x,drawY);*c->tint=0;return;
+        if(mode==BuildingReedGatherer||mode==BuildingCattleRanch) {
+            const int32_t *source=mode==BuildingReedGatherer?c->group_f564dc:c->group_f56764;*c->tint=0x1fe3;draw_image(c,*source,x,drawY);draw_top(c,*source,x,drawY);*c->tint=0;return;
         }
         if((uint8_t)pharaoh_building_type_is_00487f80_group(mode)) {
             *c->tint=0x1fe3;
@@ -276,11 +277,11 @@ static void Building(const PharaohCityBuildingGhostContext *c)
             draw_image(c,image,x,drawY);draw_top(c,image,x,drawY);*c->tint=0;return;
         }
         mode=*c->tool;
-        if(mode==0xcf||mode==0xd0) {
+        if(mode==BuildingSmallObelisk||mode==BuildingLargeObelisk) {
             *c->tint=0x1fe3;switch(*c->native_576144){case 1:image=*c->group_f56d54;break;case 2:image=*c->group_f56d5c;break;case 3:image=*c->group_f56d64;break;default:image=0;break;}
             draw_image(c,image,x,drawY);draw_top(c,image,x,drawY);*c->tint=0;return;
         }
-        if(mode==0x48||mode==0xc1) {
+        if(mode==BuildingStorageYard||mode==BuildingStorageYardUp) {
             int32_t pos;*c->tint=0x1fe3;draw_image(c,image,x,drawY);draw_top(c,image,x,drawY);draw_image(c,PvAdd(*c->group_f566ac,17),PvSub(x,4),PvSub(drawY,42));
             for(pos=1;pos<9;++pos) {
                 int32_t xx=PvAdd(x,c->screen_offsets[pos].x),yy=PvAdd(baseY,PvSub(c->screen_offsets[pos].y,*c->half_height));
@@ -288,10 +289,10 @@ static void Building(const PharaohCityBuildingGhostContext *c)
             }
             *c->tint=0;return;
         }
-        if(mode!=0x47&&mode!=0xbf) {
-            if(mode==10){*c->tint=0x1fe3;draw_image(c,*c->group_f5653c,x,drawY);draw_top(c,*c->group_f5653c,x,drawY);*c->tint=0;return;}
+        if(mode!=BuildingGranary&&mode!=BuildingGranaryUp) {
+            if(mode==BuildingHouseCrudeHut){*c->tint=0x1fe3;draw_image(c,*c->group_f5653c,x,drawY);draw_top(c,*c->group_f5653c,x,drawY);*c->tint=0;return;}
             if(mode>10&&mode<0x1e){for(n=0;n<count;n=PvAdd(n,1))draw_mask(c,*c->group_f56be4,PvAdd(x,c->screen_offsets[n].x),PvAdd(baseY,PvSub(c->screen_offsets[n].y,*c->half_height)),0x1fe3);return;}
-            if(mode==0x38)return;
+            if(mode==BuildingTriumphalArch)return;
         }
         DrawValid(c,image,x,drawY);return;
     }
@@ -320,36 +321,36 @@ PharaohCityBuildingGhostResult pharaoh_city_building_ghost_support(const Pharaoh
     if(*c->editor==1) {
         switch(mode) {
         case 0x7e:case 0x84:case 0x85:case 0x7f:case 0x80:case 0x77:case 0x82:
-        case 0x83:case 0x8b:case 0xd6:case 0x58:case 0x59:case 0x5d:case 0x81:break;
+        case 0x83:case 0x8b:case 0xd6:case BuildingNativeHut:case BuildingNativeMeeting:case BuildingNativeCrops:case 0x81:break;
         default:return availability(1,0);
         }
     }
     switch(mode) {
-    case 7:case 0x5a:case 0x4c:case 0xb5:return availability(o&&o->preview_43dd70.draw,0x0043dd70);
-    case 5:return availability(o&&o->road_canal_image_51c460.query,0x0051c460);
-    case 8:return availability(1,0);
-    case 0x52:case 0x53:return availability(o&&o->bridge_probe_47f200.draw,0x0047f200);
-    case 0x28:case 0x2c:case 0x2d:return availability(o&&o->preview_43d720.draw,0x0043d720);
-    case 0xd2:return availability(o&&o->preview_441490.draw,0x00441490);
-    case 0xd5:return availability(o&&o->preview_541c00.draw,0x00541c00);
-    case 0xe1:return availability(o&&o->member_40d870.draw,0x0040d870);
-    case 0xe6:return availability(o&&o->member_401420.draw,0x00401420);
-    case 0xe3:return availability(o&&o->member_416f90.draw,0x00416f90);
-    case 0xe5:return availability(o&&o->member_5456e0.draw,0x005456e0);
-    case 0xea:return availability(o&&o->member_558b80.draw,0x00558b80);
-    case 0xeb:return availability(o&&o->member_555e20.draw,0x00555e20);
-    case 0xec:return availability(o&&o->member_54f410.draw,0x0054f410);
-    case 0xe4:return availability(o&&o->member_4e6610.draw,0x004e6610);
-    case 0xde:return availability(o&&o->preview_4debe0.draw,0x004debe0);
-    case 0x4a:case 0xb6:case 0x4b:case 0xc0:return availability(o&&o->preview_43df10.draw,0x0043df10);
-    case 0xb7:return availability(o&&o->preview_4edbb0.draw,0x004edbb0);
+    case 7:case BuildingWaterLift:case BuildingFishingWharf:case BuildingTransportWharf:return availability(o&&o->preview_43dd70.draw,0x0043dd70);
+    case BuildingRoad:return availability(o&&o->road_canal_image_51c460.query,0x0051c460);
+    case BuildingIrrigationDitch:return availability(1,0);
+    case BuildingSmallBridge:case BuildingLargeBridge:return availability(o&&o->bridge_probe_47f200.draw,0x0047f200);
+    case BuildingFortCharioteers:case BuildingFortArchers:case BuildingFortInfantry:return availability(o&&o->preview_43d720.draw,0x0043d720);
+    case BuildingSphinx:return availability(o&&o->preview_441490.draw,0x00441490);
+    case BuildingSunTemple:return availability(o&&o->preview_541c00.draw,0x00541c00);
+    case BuildingAlexandriaLibrary:return availability(o&&o->member_40d870.draw,0x0040d870);
+    case BuildingAbuSimbel:return availability(o&&o->member_401420.draw,0x00401420);
+    case BuildingCaesareum:return availability(o&&o->member_416f90.draw,0x00416f90);
+    case BuildingSmallRoyalTomb:return availability(o&&o->member_5456e0.draw,0x005456e0);
+    case BuildingMediumRoyalTomb:return availability(o&&o->member_558b80.draw,0x00558b80);
+    case BuildingLargeRoyalTomb:return availability(o&&o->member_555e20.draw,0x00555e20);
+    case BuildingGrandRoyalTomb:return availability(o&&o->member_54f410.draw,0x0054f410);
+    case BuildingLighthouse:return availability(o&&o->member_4e6610.draw,0x004e6610);
+    case BuildingMausoleum:return availability(o&&o->preview_4debe0.draw,0x004debe0);
+    case BuildingShipwright:case BuildingWarshipWharf:case BuildingDock:case BuildingDockUp:return availability(o&&o->preview_43df10.draw,0x0043df10);
+    case BuildingPyramid:return availability(o&&o->preview_4edbb0.draw,0x004edbb0);
     case 0x81:return availability(o&&o->preview_43e090.draw,0x0043e090);
-    case 0x41:case 0x42:case 0x43:case 0x44:case 0x45:return availability(o&&o->preview_4c0f30.draw,0x004c0f30);
-    case 0xd3:case 0xd4:return availability(o&&o->preview_4c2f50.draw,0x004c2f50);
-    case 0xab:case 0xca:return availability(o&&o->preview_4bfcd0.draw,0x004bfcd0);
-    case 0x29:case 0x2a:case 0x2b:return availability(o&&o->preview_441f80.draw,0x00441f80);
-    case 0x88:return availability(o&&o->preview_43d300.draw,0x0043d300);
-    case 0x1f:case 0x21:case 0x1e:case 0xd1:return availability(o&&o->preview_43f5b0.draw,0x0043f5b0);
+    case BuildingTempleComplexOsiris:case BuildingTempleComplexRa:case BuildingTempleComplexPtah:case BuildingTempleComplexSeth:case BuildingTempleComplexBast:return availability(o&&o->preview_4c0f30.draw,0x004c0f30);
+    case BuildingTempleComplexAltar:case BuildingTempleComplexOracle:return availability(o&&o->preview_4c2f50.draw,0x004c2f50);
+    case BuildingGatehouse:case BuildingGatehouseUp:return availability(o&&o->preview_4bfcd0.draw,0x004bfcd0);
+    case BuildingSmallStatue:case BuildingMediumStatue:case BuildingLargeStatue:return availability(o&&o->preview_441f80.draw,0x00441f80);
+    case BuildingFerryLanding:return availability(o&&o->preview_43d300.draw,0x0043d300);
+    case BuildingBooth:case BuildingPavilion:case BuildingBandstand:case BuildingFestivalSquare:return availability(o&&o->preview_43f5b0.draw,0x0043f5b0);
     default:break;
     }
     if(*c->variant>0&&(!o||!o->key_state))return availability(0,0x0056f1e4);

@@ -4,6 +4,7 @@
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/ui/city_undo_live.h"
 #include "pharaoh/core/static_objects.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 #include <limits.h>
 
@@ -243,7 +244,7 @@ uint32_t pharaoh_walker_phrase_storage_can_export(const PharaohWalkerPhraseConte
 {
     int32_t node=building;
     const int32_t kind=c->buildings[node].building_type;
-    if((kind!=72 && kind!=193) || c->walkers[walker].reserved_06e[1]>=8)return 0;
+    if((kind!=BuildingStorageYard && kind!=BuildingStorageYardUp) || c->walkers[walker].reserved_06e[1]>=8)return 0;
     for(uint32_t i=0;i<8;++i){
         node=c->buildings[node].next_storage_building_id;if(node<=0)continue;
         if(c->buildings[node].loads_stored_render<=0)continue;
@@ -261,7 +262,7 @@ uint32_t pharaoh_walker_phrase_storage_can_import(const PharaohWalkerPhraseConte
 {
     int32_t node=building;
     const int32_t kind=c->buildings[node].building_type;
-    if(kind!=72 && kind!=193)return 0;
+    if(kind!=BuildingStorageYard && kind!=BuildingStorageYardUp)return 0;
     /* WORD numerator*100 cannot overflow IDIV for any DWORD denominator;
      * denominator0 is the real4CDE60 zero-return case. Result is discarded. */
     (void)pharaoh_scale_value_to_percent(c->buildings[node].num_workers,c->models[kind].laborers);
@@ -376,7 +377,7 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
         goto existing;
     case WalkerTypeLaborer:
         state=w->action_state;
-        current=state>=15 && state<=30 && state!=24 && state!=25 && state!=27 && state!=28 && state!=29;
+        current=state>=LaborerActionGoingToStorage && state<=LaborerActionWaitingForTeam && state!=LaborerActionReturningToSunTemple && state!=LaborerActionWorkingSunTemple && state!=LaborerActionReturningToMausoleum && state!=LaborerActionWorkingMausoleum && state!=LaborerActionResting;
         if(pharaoh_walker_phrase_processing_blocked(c)!=0)return commit(c,w,11);
         if(current!=0){Group(w)=14;return commit(c,w,12);}
         goto existing;
@@ -392,29 +393,29 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
     case WalkerTypeCarpenter:case WalkerTypeStoneMason:case WalkerTypeTombArtisan:value=w->action_state!=CarpenterActionGoingToSite;Group(w)=14;*c->shared_result=value;break;
     case WalkerTypeBazaarBuyer:
         state=w->action_state;
-        if(state==8){Group(w)=6;return commit(c,w,10);}
-        if(state==9){Group(w)=6;return commit(c,w,11);}
+        if(state==MarketBuyerActionToSource){Group(w)=6;return commit(c,w,10);}
+        if(state==MarketBuyerActionReturnHome){Group(w)=6;return commit(c,w,11);}
         goto existing;
     case WalkerTypeBazaarTrader:value=w->action_state!=ServiceRoamerActionReturning;Group(w)=6;*c->shared_result=value;break;
     case WalkerTypeDeliveryBoy:cycle_counter(w,3,0);value=Counter(w);Group(w)=6;*c->shared_result=value;break;
     case WalkerTypeDeliveryMan:
         state=w->action_state;
-        if(state==8){
+        if(state==CartPusherActionWaiting){
             amount=Amount(w);
             if(amount==2){Group(w)=1;return commit(c,w,0);}
             if(amount==1)return commit(c,w,1);
-        }else if(state==9 || state==10 || state==11){
+        }else if(state==CartPusherActionToStorageYard || state==CartPusherActionToGranary || state==CartPusherActionToWorkshop){
             if(target_distance(c,w)>=25)return commit(c,w,2);
         }
         goto existing;
     case WalkerTypeWarehouseman:
         state=w->action_state;
-        if(state==8){if(Amount(w)==2)return commit(c,w,1);}
-        else if(state==9){if(target_distance(c,w)>=25)return commit(c,w,2);}
+        if(state==WarehousemanActionIdle){if(Amount(w)==2)return commit(c,w,1);}
+        else if(state==WarehousemanActionDeliver){if(target_distance(c,w)>=25)return commit(c,w,2);}
         goto existing;
     case WalkerTypeDocker:
         state=w->action_state;
-        if(state==11 || state==12){
+        if(state==DockerActionToImportYard || state==DockerActionToExportYard){
             if(target_distance(c,w)>=25){value=2;Group(w)=6;*c->shared_result=value;break;}
             value=*c->shared_result;Group(w)=6;break;
         }
@@ -422,12 +423,12 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
     case WalkerTypeTradeShip:{
         state=w->action_state;
         const uint32_t resource=w->trader_record_id;
-        if(state==13){
+        if(state==TradeShipActionLeaving){
             value=c->resources[resource].native_77af04;
             if(value==0)value=c->resources[resource].native_77af00;
             value=value!=0?4u:2u;Group(w)=6;*c->shared_result=value;break;
         }
-        if(state==10){
+        if(state==TradeShipActionDocked){
             value=(uint32_t)pharaoh_trade_ship_dock_activity(c->walkers,c->buildings,id);
             if(value==1){*c->shared_result=value;Group(w)=6;}
             else{Group(w)=6;value=value==2?0u:2u;*c->shared_result=value;}
@@ -439,11 +440,11 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
         cycle_counter(w,3,1);state=w->action_state;value=Counter(w);
         const uint32_t resource=w->trader_record_id;
         ++value;*c->shared_result=value;
-        if(state==11){
+        if(state==TradeCaravanActionLeaving){
             uint32_t trade=c->resources[resource].native_77af04;
             if(trade==0)trade=c->resources[resource].native_77af00;
             if(trade==0){value=0;Group(w)=6;*c->shared_result=value;break;}
-        }else if(state==10){
+        }else if(state==TradeCaravanActionTrading){
             int32_t building=w->entertainment_building_id;
             uint32_t owner=*c->current_player;
             int32_t trader=w->reserved_06e[0];
