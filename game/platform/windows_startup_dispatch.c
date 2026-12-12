@@ -62,6 +62,9 @@ enum {
 };
 
 static void load_selected_family(PharaohWindowsStartupDispatch *dispatch);
+static void player_profile_actions_bind(
+    PharaohWindowsStartupDispatch *dispatch,
+    PharaohPlayerProfileActions *actions);
 
 /* The profile save writes the campaign and the suffix after it as one block. */
 _Static_assert(offsetof(PharaohWindowsStartupHost, campaign_profile_suffix) ==
@@ -312,34 +315,15 @@ static void map_selection_activate_row(
         &dispatch->host->graphics.redraw_requested);
 }
 
+/* Native 0x00516BB0, through its C translation. */
 static void front_menu_open_player_selection(void *user_data)
 {
     PharaohWindowsStartupDispatch *const dispatch = user_data;
-    const int32_t previous_profile =
-        dispatch->player_selection.selected_profile;
-    const int32_t profile_count = pharaoh_player_selection_load_profiles(
-        &dispatch->player_selection, previous_profile);
-    dispatch->refresh.current_window_id = profile_count == 0 ? 0x36 : 0x2f;
-    dispatch->host->current_window_id = dispatch->refresh.current_window_id;
-    dispatch->ui_feedback_countdown = 0;
-    if (profile_count != 0 &&
-        dispatch->player_selection.selected_profile >= 0) {
-        load_selected_family(dispatch);
-    } else if (profile_count == 0) {
-        PharaohTextInputState *const input =
-            &dispatch->host->text_input;
+    PharaohPlayerProfileActions actions;
 
-        /* Native 0x00516BB0 enters the new-family editor with field 1
-           bound to the 31-byte player-name buffer. */
-        input->text_buffers[1] = dispatch->player_selection.player_name;
-        input->max_lengths[1] = 0x1f;
-        *input->return_pressed = 0;
-        pharaoh_text_input_activate(input, 1);
-        pharaoh_keyboard_home(input);
-        pharaoh_keyboard_end(input);
-        dispatch->player_selection_return_window = WindowPlayerSelection;
-    }
-    dispatch->host->graphics.redraw_requested = 1;
+    player_profile_actions_bind(dispatch, &actions);
+    pharaoh_player_profile_open_selection(&actions);
+    dispatch->host->current_window_id = dispatch->refresh.current_window_id;
 }
 
 static int32_t front_menu_show_window(void *user_data, void *window,
@@ -682,56 +666,137 @@ static void reload_family_registry(PharaohWindowsStartupDispatch *dispatch,
     dispatch->player_selection_focused_button = 0;
 }
 
+/* Native 0x00516C10: the new-family editor with text field 1 bound to the
+   31-byte player-name buffer. */
 static void begin_new_family(PharaohWindowsStartupDispatch *dispatch)
 {
+    PharaohTextInputState *const input = &dispatch->host->text_input;
+
     memset(dispatch->player_selection.player_name, 0,
         PHARAOH_PLAYER_NAME_CAPACITY);
     dispatch->refresh.current_window_id = WindowNameInput;
     dispatch->host->current_window_id = WindowNameInput;
+    input->text_buffers[1] = dispatch->player_selection.player_name;
+    input->max_lengths[1] = 0x1f;
+    *input->return_pressed = 0;
+    pharaoh_text_input_activate(input, 1);
+    pharaoh_keyboard_home(input);
+    pharaoh_keyboard_end(input);
+    dispatch->player_selection_return_window = WindowPlayerSelection;
     dispatch->host->graphics.redraw_requested = 1;
     dispatch->player_selection_focused_button = 0;
 }
 
-static void accept_new_family(PharaohWindowsStartupDispatch *dispatch)
+static void profile_load_list(void *user_data, const char *pattern)
 {
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    pharaoh_player_selection_load_profile_list(&dispatch->player_selection,
+        pattern);
+}
+
+static void profile_begin_new_family(void *user_data)
+{
+    begin_new_family(user_data);
+}
+
+static void profile_open_popup(void *user_data, int32_t message,
+    PharaohPlayerPopupAccept accept, int32_t button_count)
+{
+    show_family_message(user_data, message, (uint8_t)button_count,
+        accept == PHARAOH_PLAYER_POPUP_ACCEPT_BEGIN_NEW_FAMILY ?
+            FAMILY_MESSAGE_DUPLICATE : FAMILY_MESSAGE_NONE);
+}
+
+static void profile_show_main_menu(void *user_data)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    open_selected_player_menu(dispatch);
+    dispatch->player_selection_focused_button = 0;
+}
+
+static int32_t profile_load_campaign(void *user_data, const char *filename)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    return pharaoh_campaign_load(&dispatch->host->campaign, filename,
+        &dispatch->host->campaign_file_operations);
+}
+
+static int32_t profile_load_campaign_profile(void *user_data, const char *path)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    return pharaoh_campaign_profile_load(&dispatch->host->campaign,
+        &campaign_profile_files, dispatch->host->campaign_profile_suffix,
+        path);
+}
+
+static int32_t profile_save_campaign_profile(void *user_data, const char *path)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    return pharaoh_campaign_profile_save(&dispatch->host->campaign,
+        &campaign_profile_files, path);
+}
+
+static void *profile_open_file(void *user_data, const char *path,
+    const char *mode)
+{
+    FILE *file = NULL;
+    (void)user_data;
+    return fopen_s(&file, path, mode) == 0 ? file : NULL;
+}
+
+static int32_t profile_close_file(void *user_data, void *file)
+{
+    (void)user_data;
+    return fclose(file);
+}
+
+static int32_t profile_create_directory(void *user_data, const char *path,
+    void *security)
+{
+    (void)user_data;
+    return CreateDirectoryA(path, security) != 0;
+}
+
+static void player_profile_actions_bind(
+    PharaohWindowsStartupDispatch *dispatch,
+    PharaohPlayerProfileActions *actions)
+{
+    static const char profile_pattern[] = "Save\\*.dat";
     PharaohPlayerSelectionState *const selection =
         &dispatch->player_selection;
-    char saved_name[PHARAOH_PLAYER_NAME_CAPACITY];
-    char directory[MAX_PATH];
-    char profile[MAX_PATH];
-    DWORD attributes;
-    int32_t selected;
 
-    pharaoh_player_name_trim(selection->player_name);
-    if (selection->player_name[0] == '\0') {
-        reload_family_registry(dispatch, selection->selected_profile);
-        if (selection->profiles->count == 0) begin_new_family(dispatch);
-        return;
-    }
-    if (pharaoh_player_profile_paths(selection->player_name,
-            directory, sizeof(directory), profile, sizeof(profile)) == 0) {
-        return;
-    }
-    attributes = GetFileAttributesA(profile);
-    if (attributes != INVALID_FILE_ATTRIBUTES) {
-        show_family_message(dispatch, 0x5c, 1, FAMILY_MESSAGE_DUPLICATE);
-        return;
-    }
+    actions->player_name = selection->player_name;
+    actions->profiles = selection->profiles;
+    actions->first_visible_profile = &selection->first_visible_profile;
+    actions->selected_profile = &selection->selected_profile;
+    actions->clicked_row = &dispatch->player_clicked_row;
+    actions->current_window_id = &dispatch->refresh.current_window_id;
+    actions->notice_countdown = (uint8_t *)&dispatch->ui_feedback_countdown;
+    actions->redraw = &dispatch->host->graphics.redraw_requested;
+    actions->profile_pattern = profile_pattern;
+    actions->record_path = dispatch->player_record_path;
+    actions->directory_path = dispatch->player_directory_path;
+    actions->user_data = dispatch;
+    actions->load_profiles = profile_load_list;
+    actions->begin_new_family = profile_begin_new_family;
+    actions->open_popup = profile_open_popup;
+    actions->show_main_menu = profile_show_main_menu;
+    actions->load_campaign = profile_load_campaign;
+    actions->load_campaign_profile = profile_load_campaign_profile;
+    actions->save_campaign_profile = profile_save_campaign_profile;
+    actions->open_file = profile_open_file;
+    actions->close_file = profile_close_file;
+    actions->create_directory = profile_create_directory;
+}
 
-    (void)pharaoh_campaign_load(&dispatch->host->campaign, "campaign.txt",
-        &dispatch->host->campaign_file_operations);
-    (void)pharaoh_campaign_profile_save(&dispatch->host->campaign,
-        &campaign_profile_files, profile);
-    (void)CreateDirectoryA(directory, NULL);
-    memcpy(saved_name, selection->player_name, sizeof(saved_name));
-    (void)pharaoh_player_selection_load_profiles(selection,
-        selection->selected_profile);
-    selected = pharaoh_player_selection_find_profile(selection, saved_name);
-    memcpy(selection->player_name, saved_name, sizeof(saved_name));
-    (void)pharaoh_player_selection_load_profiles(selection, selected);
-    load_selected_family(dispatch);
-    open_selected_player_menu(dispatch);
-    dispatch->host->graphics.redraw_requested = 1;
+/* Native 0x00516C80, through its C translation. */
+static void accept_new_family(PharaohWindowsStartupDispatch *dispatch)
+{
+    PharaohPlayerProfileActions actions;
+
+    player_profile_actions_bind(dispatch, &actions);
+    pharaoh_player_profile_accept_new(&actions);
+    dispatch->host->current_window_id = dispatch->refresh.current_window_id;
 }
 
 static int32_t family_delete_file(void *user_data, const char *path)
@@ -2054,30 +2119,16 @@ void pharaoh_windows_startup_dispatch_close(
     pharaoh_windows_smacker_close_library(&dispatch->smacker);
 }
 
-/* Native 0x00516AB0 selects a profile and loads its campaign profile. */
+/* Native 0x00516AB0, through its C translation: the clicked row is the
+   button parameter the native reads. */
 static void load_clicked_player_profile(
     PharaohWindowsStartupDispatch *dispatch, int32_t visible_row)
 {
-    PharaohPlayerSelectionState *const selection =
-        &dispatch->player_selection;
-    const int32_t selected = selection->first_visible_profile + visible_row;
-    char profile_path[64];
+    PharaohPlayerProfileActions actions;
 
-    if (visible_row < 0 ||
-        visible_row >= PHARAOH_PLAYER_SELECTION_VISIBLE_ROWS ||
-        selected < 0 || selected >= selection->profiles->count ||
-        pharaoh_file_list_name(selection->profiles, selected) == NULL) {
-        return;
-    }
-    if (pharaoh_player_selection_select_visible(selection, visible_row) == 0)
-        return;
-
-    pharaoh_file_remove_extension(selection->player_name);
-    pharaoh_player_record_path(profile_path, selection->player_name);
-    (void)pharaoh_campaign_profile_load(&dispatch->host->campaign,
-        &campaign_profile_files, dispatch->host->campaign_profile_suffix,
-        profile_path);
-    dispatch->host->graphics.redraw_requested = 1;
+    dispatch->player_clicked_row = visible_row;
+    player_profile_actions_bind(dispatch, &actions);
+    pharaoh_player_profile_load_clicked(&actions);
 }
 
 void pharaoh_windows_startup_dispatch_mouse(
@@ -3073,14 +3124,11 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
                 show_family_message(dispatch, 0x5a, 2,
                     FAMILY_MESSAGE_DELETE);
             } else if (focused == 15) {
-                if (dispatch->player_selection.player_name[0] == '\0') {
-                    show_family_message(dispatch, 0x5e, 1,
-                        FAMILY_MESSAGE_NONE);
-                } else {
-                    open_selected_player_menu(dispatch);
-                    dispatch->host->graphics.redraw_requested = 1;
-                    dispatch->player_selection_focused_button = 0;
-                }
+                PharaohPlayerProfileActions actions;
+
+                /* Native 0x00516990, through its C translation. */
+                player_profile_actions_bind(dispatch, &actions);
+                pharaoh_player_profile_open_menu(&actions);
             } else if (focused == 16) {
                 /* Native 0x00402BB0 returns to window zero. */
                 dispatch->refresh.current_window_id = WindowFrontMenu;

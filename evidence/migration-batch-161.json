@@ -1,0 +1,33 @@
+{
+  "batch": 161,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Four host player adapters translated to C (game/ui/player_profile_actions.c), the transport ship button state moved to pointer fields, the extra-library loader compared; seven Unicorn verdicts equal",
+  "method": "PharaohPlayerProfileActions binds the native cells (player name 0x00E38E74, profile list 0x00EADFA8, rows 0x00EADFC8/CC, button parameter 0x00D3B198, window 0x00E38DDA, notice 0x00D3B1B3, redraw 0x00E38DCA, path buffers 0x00EADDA0/0x00EADEA4) and traps the list load, popup, main menu, campaign thiscalls, fopen/fclose and CreateDirectoryA; the path, trim and extension helpers and the sibling actions run for real. The popup accept pointer is an enum, so only its message and button count are compared. The transport ship buttons read and write the native cells through pointers. The extra-library loader stubs the thiscall 0x0053DD90 with ECX 0x00F55BB0 and compares the library names by content.",
+  "fixes": [
+    "0x00516990/0x00516AB0/0x00516BB0/0x00516C80: complete C translations replace the host adapters; the host binds their context and keeps its own window and focus mirrors.",
+    "0x00406B40/0x00406E80: PharaohTransportShipButtonState holds pointer fields; the caller no longer copies results back.",
+    "lt_diff: native callees named by DLL are skipped as code addresses."
+  ],
+  "verdicts": {
+    "0x00406B40": "equal {\"cases\": 300, \"equal\": 300, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00406E80": "equal {\"cases\": 300, \"equal\": 300, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00516990": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00516AB0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00516BB0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00516C80": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x0053D970": "equal {\"cases\": 300, \"equal\": 300, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare and run per address; results in function-map.csv",
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "401808ed089465fdb5699b9869b6adf1859328134dd4c20d0c3d1df4e9aae2ac",
+    "library_sha256": "1e9126de522d2df5ec0e26e98ae207a23e0f81be1f05d4b92318429a7ecfd73f",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}

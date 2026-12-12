@@ -117,7 +117,6 @@ typedef struct TransportAdapter {
 static void transport_assign(void *user,int32_t walker)
 {
     const TransportAdapter *a=user;
-    *a->providers->units->transport_active=(uint32_t)a->state->selected_transport_active;
     pharaoh_unit_assign_dock((void *)a->providers->units,walker);
 }
 static void transport_shore(void *user,int32_t x,int32_t y,uint8_t size,
@@ -125,7 +124,6 @@ static void transport_shore(void *user,int32_t x,int32_t y,uint8_t size,
 {
     const TransportAdapter *a=user;
     PharaohFerryMapContext *shore=a->providers->units->shore;
-    *a->providers->units->transport_active=(uint32_t)a->state->selected_transport_active;
     (void)pharaoh_map_water_tile_next_to(shore,x,y,size);
     *result_x=(int16_t)*shore->result_x;*result_y=(int16_t)*shore->result_y;
 }
@@ -144,18 +142,14 @@ static void transport_action(const PharaohBuildingInfoActionProviders *p,uint8_t
         const PharaohPercentageScaleResult r=pharaoh_scale_value_to_percent(w->hit_points,w->maximum_hit_points);
         percentage_status(p,r.status);
     }
-    PharaohTransportShipButtonState s={c->orders->walkers,id,*c->orders->command_locked,
-        *c->button_parameter,signed_bits(*c->selected_transport_id),
-        signed_bits(*c->transport_active),*u->current_window,*u->redraw_requested,NULL,transport_assign};
+    PharaohTransportShipButtonState s={c->orders->walkers,&u->window->transport_id,
+        c->orders->command_locked,c->button_parameter,c->selected_transport_id,
+        c->transport_active,u->current_window,u->redraw_requested,NULL,transport_assign};
     const TransportAdapter adapter={p,&s};s.callback_context=(void *)&adapter;
     if(returning!=0)
         pharaoh_transport_ship_return_button(&s,c->buildings,c->orders->slot_walkers,
             signed_bits(*c->orders->current_walker_id),transport_shore,(void *)&adapter);
     else pharaoh_transport_ship_button(&s);
-    /* Child boundaries above publish the active flag before real dock/shore
-     * calls; remaining scalar results follow the complete normalized owner. */
-    *c->transport_active=(uint32_t)s.selected_transport_active;
-    *u->current_window=s.current_window;*u->redraw_requested=s.redraw_requested;
 }
 
 static void show_selected_message(void *user,int32_t message,int32_t background,int32_t templated)

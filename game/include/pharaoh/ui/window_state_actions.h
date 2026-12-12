@@ -38,13 +38,13 @@ typedef struct PharaohOverlaySubmenuState {
 
 typedef struct PharaohTransportShipButtonState {
     PharaohWalkerQueryRecord *walkers;       /* 0x00BCD5F8 */
-    int32_t transport_id;                    /* 0x00EADCC8 */
-    uint8_t input_locked;                    /* 0x00E38E60 */
-    uint32_t button_parameter;               /* 0x00D3B198 */
-    int32_t selected_transport_id;           /* 0x00D05700 */
-    int32_t selected_transport_active;       /* 0x00D05708 */
-    uint8_t current_window;                  /* 0x00E38DDA */
-    uint8_t redraw_requested;                /* 0x00E38DCA */
+    const int32_t *transport_id;             /* 0x00EADCC8 */
+    const volatile uint8_t *input_locked;    /* 0x00E38E60 */
+    const volatile uint32_t *button_parameter; /* 0x00D3B198 */
+    volatile uint32_t *selected_transport_id; /* 0x00D05700 */
+    volatile uint32_t *selected_transport_active; /* 0x00D05708 */
+    uint8_t *current_window;                 /* 0x00E38DDA */
+    uint8_t *redraw_requested;               /* 0x00E38DCA */
     void *callback_context;
     void (*assign_building)(void *context, int32_t walker_id); /* 0x004A45D0 */
 } PharaohTransportShipButtonState;

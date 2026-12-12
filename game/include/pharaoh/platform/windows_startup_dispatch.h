@@ -11,6 +11,7 @@
 #include "pharaoh/ui/main_menu_open.h"
 #include "pharaoh/ui/message_box.h"
 #include "pharaoh/ui/briefing.h"
+#include "pharaoh/ui/player_profile_actions.h"
 #include "pharaoh/runtime/file_list.h"
 #include "pharaoh/ui/load_save_actions.h"
 #include "pharaoh/ui/image_button_input.h"
@@ -41,6 +42,7 @@ typedef struct PharaohWindowsStartupDispatch {
     PharaohPlayerSelectionState player_selection;
     char player_record_path[PHARAOH_PLAYER_PATH_BYTES];
     char player_directory_path[PHARAOH_PLAYER_PATH_BYTES];
+    int32_t player_clicked_row; /* 0x00D3B198 for the family rows */
     PharaohTextInputState player_name_text_input;
     int32_t player_selection_return_window;
     char ui_feedback_countdown;

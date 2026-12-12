@@ -1103,6 +1103,9 @@ def prepare(args):
         # as its own C owner; they are stubbed as direct callees, not trapped.
         forced = {int(x, 16) for x in SPEC.get('0x%08X' % addr, {}).get('direct', [])}
         for c in e.get('native_callees', []):
+            # An import named by DLL (KERNEL32.CreateDirectoryA) is an IAT slot, not code.
+            if not c.startswith('0x'):
+                continue
             ca = int(c, 16)
             if ca in real:
                 continue
