@@ -1,5 +1,5 @@
 #include "pharaoh/walker/cross_country_roamers_live.h"
-#include "pharaoh/walker/walker_motion_ids.h"
+#include "pharaoh/walker/walker_action_ids.h"
 
 enum { BuildingInUse = 1, WalkerDead = 2 };
 
@@ -19,7 +19,7 @@ static PharaohWalkerQueryRecord *current(const PharaohCrossCountryRoamerLive *c)
 static void head_for(const PharaohCrossCountryRoamerLive *c, int16_t x, int16_t y)
 {
     PharaohWalkerQueryRecord *w = current(c);
-    w->action_state = 9;
+    w->action_state = CrossCountryRoamerActionCrossing;
     w->destination_x = x;
     w->destination_y = y;
     c->cross_country_setup(c->user_data, *c->current_walker, w->cross_country_x,
@@ -48,7 +48,7 @@ static void cross_country_roamer(const PharaohCrossCountryRoamerLive *c, const R
     case WalkerActionDying:
         c->corpse_tick(c->user_data, *c->current_walker);
         break;
-    case 8:
+    case CrossCountryRoamerActionAtHome:
         w->is_ghost = 1;
         w->animation_frame = 0;
         if (--w->wait_ticks > 0) break;
@@ -60,7 +60,7 @@ static void cross_country_roamer(const PharaohCrossCountryRoamerLive *c, const R
             head_for(c, (int16_t)*c->result_x, (int16_t)*c->result_y);
         }
         break;
-    case 9:
+    case CrossCountryRoamerActionCrossing:
         w->use_cross_country = 1;
         w->is_ghost = 1;
         if (c->cross_country_advance(c->user_data, *c->current_walker, 1) != 1) break;
@@ -68,33 +68,33 @@ static void cross_country_roamer(const PharaohCrossCountryRoamerLive *c, const R
         if (c->building_grid[w->grid_offset] == home_id) {
             w->state = WalkerDead;
         } else {
-            w->action_state = 10;
+            w->action_state = CrossCountryRoamerActionRoaming;
             c->patrol_target(c->user_data, *c->current_walker);
             current(c)->roam_length = 0;
         }
         break;
-    case 10:
+    case CrossCountryRoamerActionRoaming:
         w->is_ghost = 0;
         if (++w->roam_length >= w->max_roam_length) {
             if (c->road_within(c->user_data, home->x, home->y, home->size, 2) == 0) {
                 current(c)->state = WalkerDead;
             } else {
                 w = current(c);
-                w->action_state = 11;
+                w->action_state = CrossCountryRoamerActionReturning;
                 w->destination_x = (int16_t)*c->result_x;
                 w->destination_y = (int16_t)*c->result_y;
             }
         }
         c->roam_ticks(c->user_data, *c->current_walker, 1);
         break;
-    case 11:
+    case CrossCountryRoamerActionReturning:
         c->move_ticks(c->user_data, *c->current_walker, speed);
         w = current(c);
         if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) w->state = WalkerDead;
         else if (w->direction == WalkerDirectionArrived) head_for(c, home->x, home->y);
         break;
     default:
-        w->action_state = 8;
+        w->action_state = CrossCountryRoamerActionAtHome;
         if (k->reset_wait) w->wait_ticks = 0;
         break;
     }

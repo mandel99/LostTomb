@@ -1,5 +1,5 @@
 #include "pharaoh/walker/entertainer_live.h"
-#include "pharaoh/walker/walker_motion_ids.h"
+#include "pharaoh/walker/walker_action_ids.h"
 
 enum { WalkerDead = 2, CartGroup = 116 /* 0x00F55F54 */ };
 
@@ -30,7 +30,7 @@ static void leave_home(const PharaohEntertainerLive *c)
 {
     PharaohWalkerQueryRecord *w = current(c);
     const int16_t y = (int16_t)*c->result_y;
-    w->action_state = 9;
+    w->action_state = EntertainerActionCrossing;
     w->destination_x = (int16_t)*c->result_x;
     w->destination_y = y;
     c->cross_country_setup(c->user_data, *c->current_walker, w->cross_country_x,
@@ -53,7 +53,7 @@ static void go_to_venue(const PharaohEntertainerLive *c)
     }
     w = current(c);
     w->entertainment_building_id = (int16_t)venue;
-    w->action_state = 10;
+    w->action_state = EntertainerActionGoingToVenue;
     w->destination_x = (int16_t)*c->result_x;
     w->destination_y = (int16_t)*c->result_y;
     w->roam_length = 0;
@@ -81,7 +81,7 @@ void pharaoh_walker_entertainer_action_live(const PharaohEntertainerLive *c)
     case WalkerActionDying:
         c->corpse_tick(c->user_data, *c->current_walker);
         break;
-    case 8:
+    case EntertainerActionAtHome:
         w->is_ghost = 1;
         w->animation_frame = 0;
         w->reserved_06b = 0;
@@ -92,13 +92,13 @@ void pharaoh_walker_entertainer_action_live(const PharaohEntertainerLive *c)
         else
             leave_home(c);
         break;
-    case 9:
+    case EntertainerActionCrossing:
         w->use_cross_country = 1;
         w->is_ghost = 1;
         if (c->cross_country_advance(c->user_data, *c->current_walker, 1) == 1) go_to_venue(c);
         current(c)->is_ghost = 1;
         break;
-    case 10:
+    case EntertainerActionGoingToVenue:
         w->is_ghost = 0;
         if (++w->roam_length >= 0xc80) w->state = WalkerDead;
         c->move_ticks(c->user_data, *c->current_walker, speed);
@@ -112,21 +112,21 @@ void pharaoh_walker_entertainer_action_live(const PharaohEntertainerLive *c)
             w->state = WalkerDead;
         }
         break;
-    case 12:
+    case EntertainerActionRoaming:
         w->is_ghost = 0;
         if (++w->roam_length >= w->max_roam_length) {
             if (c->road_within(c->user_data, home->x, home->y, home->size, 2) == 0) {
                 set_dead(c);
             } else {
                 w = current(c);
-                w->action_state = 13;
+                w->action_state = EntertainerActionReturning;
                 w->destination_x = (int16_t)*c->result_x;
                 w->destination_y = (int16_t)*c->result_y;
             }
         }
         c->roam_ticks(c->user_data, *c->current_walker, 1);
         break;
-    case 13:
+    case EntertainerActionReturning:
         c->move_ticks(c->user_data, *c->current_walker, speed);
         w = current(c);
         if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost || w->direction == WalkerDirectionArrived) w->state = WalkerDead;
@@ -136,14 +136,14 @@ void pharaoh_walker_entertainer_action_live(const PharaohEntertainerLive *c)
         if (++w->wait_ticks > 100) {
             w->wait_ticks = 0;
             if (!c->queued_for_ferry(c->user_data, *c->current_walker))
-                current(c)->action_state = 8;
+                current(c)->action_state = EntertainerActionAtHome;
         }
         break;
     case 7:
         w->animation_frame = 0;
         break;
     default:
-        w->action_state = 8;
+        w->action_state = EntertainerActionAtHome;
         break;
     }
 

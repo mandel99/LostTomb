@@ -198,4 +198,42 @@ typedef enum PharaohPredatorAction {
     PredatorActionYawning = 26
 } PharaohPredatorAction;
 
+/* Service roamer action states of the shared roaming update 0x00493610
+   (priests, bazaar traders, nobles and the other road roamers); other
+   values restart roaming. */
+typedef enum PharaohServiceRoamerAction {
+    ServiceRoamerActionRoaming = 1,      /* until its roam length, then 2 */
+    ServiceRoamerActionReturning = 2,    /* to the road next to home, removed on arrival */
+    ServiceRoamerActionStarting = 8      /* the priest's first tick, then 1 */
+} PharaohServiceRoamerAction;
+
+/* Tax collector (0x0048C2B0) and architect (0x0048C6A0) action states. */
+typedef enum PharaohCrossCountryRoamerAction {
+    CrossCountryRoamerActionAtHome = 8,    /* hidden until its wait ends */
+    CrossCountryRoamerActionCrossing = 9,  /* cross country to its road tile, or home */
+    CrossCountryRoamerActionRoaming = 10,
+    CrossCountryRoamerActionReturning = 11 /* to the road next to home, then 9 */
+} PharaohCrossCountryRoamerAction;
+
+/* Entertainer action states (jugglers, musicians, dancers, senet players,
+   zookeepers), routine 0x00490E00. Its 6 waits for the ferry queue and 7
+   only stops the animation. */
+typedef enum PharaohEntertainerAction {
+    EntertainerActionAtHome = 8,
+    EntertainerActionCrossing = 9,         /* cross country towards the venue */
+    EntertainerActionGoingToVenue = 10,    /* updates the show days on arrival */
+    EntertainerActionRoaming = 12,
+    EntertainerActionReturning = 13
+} PharaohEntertainerAction;
+
+/* Fire marshal (WalkerTypeFireMarshal) action states, routine 0x0048DED0. */
+typedef enum PharaohFiremanAction {
+    FiremanActionAtHome = 8,
+    FiremanActionLeaving = 9,
+    FiremanActionRoaming = 10,
+    FiremanActionReturning = 11,
+    FiremanActionGoingToFire = 12,
+    FiremanActionDousing = 13
+} PharaohFiremanAction;
+
 #endif

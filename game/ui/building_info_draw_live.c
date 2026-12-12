@@ -1,4 +1,5 @@
 #include "pharaoh/ui/building_info_draw_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/integer_clamp.h"
@@ -284,7 +285,7 @@ static void bazaar_trader(const PharaohStorageInfoDrawContext *c)
     const PharaohBuildingTypeRecord *b=building(c);
     if(walker_alive(c,b->walker_id)) {
         const PharaohWalkerQueryRecord *w=&c->ui->walkers[b->walker_id];
-        const int returning=w->action_state==2;
+        const int returning=w->action_state==ServiceRoamerActionReturning;
         resource_image(c,w->resource_id,c->ui->window->x+32,c->ui->window->y+(returning?190:184));
         walker_text(c,97,returning?12:11,c->ui->window->x+64,c->ui->window->y+184,c->ui->window->width_blocks-6);
     } else if(b->num_workers>0)

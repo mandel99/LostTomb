@@ -1,10 +1,8 @@
 #include "pharaoh/walker/fireman_live.h"
-#include "pharaoh/walker/walker_motion_ids.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include <string.h>
 
 enum { WalkerDead = 2, BuildingInUse = 1, BurningRuin = 99, MaxRoam = 640,
-    Corpse = 4, Melee = 5, AtHome = 8, Leaving = 9, Roaming = 10, Returning = 11,
-    ToFire = 12, Dousing = 13,
     WalkGroup = 45, CorpseGroup = 46, DouseGroup = 47, /* 0x00F55D1C, 0x00F55D24, 0x00F55D2C */
     DouseSound = 0x9D, DouseFrames = 36 };
 
@@ -16,7 +14,7 @@ static PharaohWalkerQueryRecord *current(const PharaohFiremanLive *c)
 /* Start the trip across country to (x, y). */
 static void leave_for(const PharaohFiremanLive *c, PharaohWalkerQueryRecord *w, int16_t x, int16_t y)
 {
-    w->action_state = Leaving;
+    w->action_state = FiremanActionLeaving;
     w->destination_x = x;
     w->destination_y = y;
     c->cross_country_setup(c->user_data, *c->current_walker, w->cross_country_x, w->cross_country_y,
@@ -33,7 +31,7 @@ static int return_home(const PharaohFiremanLive *c, const PharaohBuildingTypeRec
         return 0;
     }
     w = current(c);
-    w->action_state = Returning;
+    w->action_state = FiremanActionReturning;
     w->destination_x = (int16_t)*c->result_x;
     w->destination_y = (int16_t)*c->result_y;
     c->detach_slot(c->user_data, *c->current_walker);
@@ -82,9 +80,9 @@ void pharaoh_walker_fireman_action_live(const PharaohFiremanLive *c)
     c->dispatch_to_fire(c->user_data, *c->current_walker);
     w = current(c);
     switch (w->action_state) {
-    case Melee: c->melee(c->user_data, *c->current_walker); break;
-    case Corpse: c->corpse_tick(c->user_data, *c->current_walker); break;
-    case AtHome:
+    case WalkerActionFighting: c->melee(c->user_data, *c->current_walker); break;
+    case WalkerActionDying: c->corpse_tick(c->user_data, *c->current_walker); break;
+    case FiremanActionAtHome:
         w->is_ghost = 1;
         w->animation_frame = 0;
         if (--w->wait_ticks > 0) break;
@@ -94,7 +92,7 @@ void pharaoh_walker_fireman_action_live(const PharaohFiremanLive *c)
         }
         leave_for(c, current(c), home->road_access_x, home->road_access_y);
         break;
-    case Leaving:
+    case FiremanActionLeaving:
         w->use_cross_country = 1;
         w->is_ghost = 1;
         if (c->move_cross_country(c->user_data, *c->current_walker, 1) != 1) break;
@@ -103,11 +101,11 @@ void pharaoh_walker_fireman_action_live(const PharaohFiremanLive *c)
             w->state = WalkerDead;
             break;
         }
-        w->action_state = Roaming;
+        w->action_state = FiremanActionRoaming;
         c->patrol(c->user_data, *c->current_walker);
         current(c)->roam_length = 0;
         break;
-    case Roaming:
+    case FiremanActionRoaming:
         w->is_ghost = 0;
         if (++w->roam_length >= w->max_roam_length) {
             if (!c->road_within(c->user_data, home->x, home->y, home->size, 2)) {
@@ -116,27 +114,27 @@ void pharaoh_walker_fireman_action_live(const PharaohFiremanLive *c)
                 break;
             }
             w = current(c);
-            w->action_state = Returning;
+            w->action_state = FiremanActionReturning;
             w->destination_x = (int16_t)*c->result_x;
             w->destination_y = (int16_t)*c->result_y;
             c->detach_slot(c->user_data, *c->current_walker);
         }
         c->roam_update(c->user_data, *c->current_walker, 1);
         break;
-    case Returning:
+    case FiremanActionReturning:
         c->move(c->user_data, *c->current_walker, speed);
         w = current(c);
         if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) w->state = WalkerDead;
         else if (w->direction == WalkerDirectionArrived) leave_for(c, w, home->x, home->y);
         break;
-    case ToFire:
+    case FiremanActionGoingToFire:
         w->terrain_usage = 0;
         c->move(c->user_data, *c->current_walker, speed);
         w = current(c);
         if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) {
             w->state = WalkerDead;
         } else if (w->direction == WalkerDirectionArrived) {
-            w->action_state = Dousing;
+            w->action_state = FiremanActionDousing;
             c->detach_slot(c->user_data, *c->current_walker);
             w = current(c);
             w->roam_length = 0;
@@ -144,11 +142,11 @@ void pharaoh_walker_fireman_action_live(const PharaohFiremanLive *c)
             w->destination_payload_074 = 0;
         }
         break;
-    case Dousing: douse(c, w); break;
-    default: w->action_state = AtHome; break;
+    case FiremanActionDousing: douse(c, w); break;
+    default: w->action_state = FiremanActionAtHome; break;
     }
     w = current(c);
-    if (w->action_state == Dousing || w->action_state == Melee) direction = (int8_t)w->reserved_013;
+    if (w->action_state == FiremanActionDousing || w->action_state == WalkerActionFighting) direction = (int8_t)w->reserved_013;
     else direction = (int8_t)w->direction < 8 ? (int8_t)w->direction : (int8_t)w->previous_direction;
     direction -= *c->orientation;
     *c->image_direction = direction;
@@ -156,13 +154,13 @@ void pharaoh_walker_fireman_action_live(const PharaohFiremanLive *c)
         direction += 8;
         *c->image_direction = direction;
     }
-    if (w->action_state == Dousing) {
+    if (w->action_state == FiremanActionDousing) {
         const int16_t frame = (int16_t)(w->destination_payload_074 + 1);
         w->destination_payload_074 = (uint16_t)frame;
         w->image_id = c->image_groups[DouseGroup][0] + (frame >= DouseFrames ? 0 : frame * 8) + direction;
-    } else if (w->action_state == Melee) {
+    } else if (w->action_state == WalkerActionFighting) {
         w->image_id = c->image_groups[WalkGroup][0] + direction;
-    } else if (w->action_state == Corpse) {
+    } else if (w->action_state == WalkerActionDying) {
         w->image_id = c->corpse_offsets[w->wait_ticks / 2] + c->image_groups[CorpseGroup][0];
     } else {
         group = WalkGroup;

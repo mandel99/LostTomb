@@ -395,7 +395,7 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
         if(state==8){Group(w)=6;return commit(c,w,10);}
         if(state==9){Group(w)=6;return commit(c,w,11);}
         goto existing;
-    case WalkerTypeBazaarTrader:value=w->action_state!=2;Group(w)=6;*c->shared_result=value;break;
+    case WalkerTypeBazaarTrader:value=w->action_state!=ServiceRoamerActionReturning;Group(w)=6;*c->shared_result=value;break;
     case WalkerTypeDeliveryBoy:cycle_counter(w,3,0);value=Counter(w);Group(w)=6;*c->shared_result=value;break;
     case WalkerTypeDeliveryMan:
         state=w->action_state;
@@ -492,7 +492,7 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
         value=(uint32_t)amount>800u?2u:1u;*c->shared_result=value;break;
     case WalkerTypeFireMarshal:
         cycle_counter(w,13,0);
-        if(w->action_state!=13)goto existing;
+        if(w->action_state!=FiremanActionDousing)goto existing;
         value=Counter(w);*c->shared_result=value;break;
     case WalkerTypeArchitect:
         amount=Amount(w);return commit(c,w,(uint32_t)amount>=600u?11u:10u);

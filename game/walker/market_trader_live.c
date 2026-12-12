@@ -1,4 +1,5 @@
 #include "pharaoh/walker/market_trader_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohWalkerQueryRecord,roam_length)==0x44 &&
     offsetof(PharaohWalkerQueryRecord,max_roam_length)==0x42 &&
@@ -7,7 +8,7 @@ _Static_assert(offsetof(PharaohBuildingTypeRecord,walker_id)==0x2A &&
     offsetof(PharaohBuildingTypeRecord,runtime_value_b4)==0xB4, "market trader building fields");
 
 enum { TerrainUsageRoads = 1, RoamLength = 384, BuildingInUse = 1, WalkerStateDead = 2,
-    AnimationFrames = 12, ActionRoaming = 1, ActionDying = 4, Directions = 8,
+    AnimationFrames = 12, Directions = 8,
     EmptyReturnLength = 96 };
 
 void pharaoh_walker_market_trader_action_live(const PharaohMarketTraderLive *c)
@@ -24,7 +25,7 @@ void pharaoh_walker_market_trader_action_live(const PharaohMarketTraderLive *c)
     if (b->walker_id != id && b->runtime_value_b4 != id) w->state = WalkerStateDead;
     w->animation_frame = (uint8_t)(w->animation_frame + 1);
     if (w->animation_frame >= AnimationFrames) w->animation_frame = 0;
-    if (w->action_state == ActionRoaming) {
+    if (w->action_state == ServiceRoamerActionRoaming) {
         const int32_t stock = c->food_stock(c->user_data, market) +
             c->goods_stock(c->user_data, market);
         w = &c->walkers[*c->current_walker];
@@ -37,7 +38,7 @@ void pharaoh_walker_market_trader_action_live(const PharaohMarketTraderLive *c)
     direction = (int8_t)w->direction - *c->orientation;
     if (direction < 0) direction += Directions;
     *c->image_direction = direction;
-    if (w->action_state == ActionDying)
+    if (w->action_state == WalkerActionDying)
         w->image_id = c->corpse_offsets[w->wait_ticks / 2] + *c->corpse_image;
     else
         w->image_id = *c->walk_image + w->animation_frame * 8 + direction;

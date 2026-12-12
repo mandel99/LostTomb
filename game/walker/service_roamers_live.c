@@ -1,7 +1,8 @@
 #include "pharaoh/walker/service_roamers_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 
 enum { TerrainUsageRoads = 1, BuildingInUse = 1, WalkerStateDead = 2, AnimationFrames = 12,
-    ActionDying = 4, Directions = 8, LongRoam = 384, ShortRoam = 192 };
+    Directions = 8, LongRoam = 384, ShortRoam = 192 };
 
 static void roamer_with_home_walker(const PharaohServiceRoamerLive *c, int16_t roam_length,
     int32_t walk_group, int32_t second_walker)
@@ -22,7 +23,7 @@ static void roamer_with_home_walker(const PharaohServiceRoamerLive *c, int16_t r
     direction = (int8_t)w->direction - *c->orientation;
     if (direction < 0) direction += Directions;
     *c->image_direction = direction;
-    if (w->action_state == ActionDying)
+    if (w->action_state == WalkerActionDying)
         w->image_id = c->corpse_offsets[w->wait_ticks / 2] + c->image_groups[(walk_group + 1) * 2];
     else
         w->image_id = c->image_groups[walk_group * 2] + w->animation_frame * 8 + direction;

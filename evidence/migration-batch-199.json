@@ -1,0 +1,45 @@
+{
+  "batch": 199,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: service walker action states; no function migrated",
+  "method": "walker_action_ids.h gains enums for the shared service roaming update, the cross-country roamers, the entertainers and the fire marshal, from their routines. The local constants of the priest, bazaar trader, service roamer and fire marshal owners and the raw values of the roaming update, the cross-country and entertainer routines, the bazaar trader drawing and two phrases use them.",
+  "native_evidence": {
+    "service_roaming": "0x00493610: 5 melee, 4 corpse, 1 roams until its roam length and then 2 (road tile next to home) or dies, 2 walks there and is removed, any other value restarts 1; the priest routine 0x00494010 turns 8 into 1; the bazaar trader drawing and phrase test 2",
+    "cross_country": "0x0048C2B0/0x0048C6A0: 8 hidden until its wait ends, 9 crosses country (home reached: removed; else 10), 10 roams then 11, 11 walks to the road next to home and crosses home (9); other values become 8",
+    "entertainer": "0x00490E00: 8 hidden at home, 9 crosses country, 10 walks to the venue and updates its show days, 12 roams then 13, 13 returns and is removed; 6 checks the ferry queue every 100 ticks and 7 only stops the animation, the reverse of the shared ferry states, so both stay raw",
+    "fire_marshal": "0x0048DED0: 8 at home, 9 leaves, 10 roams, 11 returns, 12 goes to a fire, 13 douses (the fire marshal phrase tests 13)"
+  },
+  "named": [
+    "4 enums with 18 constants added",
+    "local constants of 4 owners replaced; 32 raw sites in 5 files named"
+  ],
+  "source_files": [
+    "game/include/pharaoh/walker/walker_action_ids.h",
+    "game/ui/building_info_draw_live.c",
+    "game/ui/walker_phrase_live.c",
+    "game/walker/cross_country_roamers_live.c",
+    "game/walker/entertainer_live.c",
+    "game/walker/fireman_live.c",
+    "game/walker/market_trader_live.c",
+    "game/walker/priest_live.c",
+    "game/walker/record_queries.c",
+    "game/walker/service_roamers_live.c"
+  ],
+  "left_open": [
+    "entertainer 6/7, cart pusher, warehouseman, market buyer, migrants, water carrier, hunter, noble, missionary and other single-routine walkers keep raw or local values"
+  ],
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "30c2388ea08f91856f9ed47ca356c5763ece1dd17805f4ebd47b29dae0f7fd95",
+    "executable_sha256": "7c4a5c617aab8a286dcc95f355b22a98ceee93ee695de2c09bcaab85355e5c4c",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of every library member without debug sections",
+    "result": "0 warnings; library SHA-256 equal to the previous record, so no Unicorn rerun"
+  }
+}

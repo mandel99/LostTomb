@@ -1,9 +1,10 @@
 #include "pharaoh/walker/priest_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include <stddef.h>
 #include <string.h>
 
 enum { TerrainUsageRoads = 1, RoamLength = 384, BuildingInUse = 1, WalkerStateDead = 2,
-    AnimationFrames = 12, ActionRoaming = 1, ActionDying = 4, ActionStart = 8,
+    AnimationFrames = 12,
     Directions = 8, TempleBlockedOffset = 0x4A };
 
 /* Walk and corpse image groups per god index (jump table 0x00494190). */
@@ -28,8 +29,8 @@ void pharaoh_walker_priest_action_live(const PharaohPriestLive *c)
     }
     w->animation_frame = (uint8_t)(w->animation_frame + 1);
     if (w->animation_frame >= AnimationFrames) w->animation_frame = 0;
-    if (w->action_state == ActionStart) {
-        w->action_state = ActionRoaming;
+    if (w->action_state == ServiceRoamerActionStarting) {
+        w->action_state = ServiceRoamerActionRoaming;
     } else {
         c->roam(c->user_data);
         id = *c->current_walker;
@@ -43,7 +44,7 @@ void pharaoh_walker_priest_action_live(const PharaohPriestLive *c)
     walk = priest_groups[god][0];
     corpse = priest_groups[god][1];
     w = &c->walkers[*c->current_walker];
-    if (w->action_state == ActionDying)
+    if (w->action_state == WalkerActionDying)
         w->image_id = c->corpse_offsets[w->wait_ticks / 2] + c->image_groups[corpse * 2];
     else
         w->image_id = c->image_groups[walk * 2] + w->animation_frame * 8 + *c->image_direction;
