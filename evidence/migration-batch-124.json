@@ -20,7 +20,9 @@
     {
       "addresses": ["0x00426F60"],
       "new_source": "game/runtime/graphics_surfaces_clear.c",
-      "new_source_sha256": "a80455ed7b533313287990711b03e8434cfa4eb7719100028f657a19ae909913",
+      "new_source_sha256": "2b6d8a5fa51c31469481a6fb14637b741002c9c242c260af1b594b19115ed5f2",
+      "source_sha256_at_original_checkpoint": "a80455ed7b533313287990711b03e8434cfa4eb7719100028f657a19ae909913",
+      "rebound_in": "evidence/migration-batch-165.json",
       "new_header": "game/include/pharaoh/runtime/graphics_startup.h",
       "new_header_sha256": "83b16053788b4a081f85db273c4d03b4110548dc3c1018d9dc95bcf268e02de8",
       "native_evidence_file": "native-graphics-surfaces-clear-124.txt",

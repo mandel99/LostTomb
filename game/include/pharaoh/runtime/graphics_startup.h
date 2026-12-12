@@ -178,8 +178,8 @@ int32_t pharaoh_graphics_surfaces_create(
     PharaohGraphicsStartupState *state,
     const PharaohGraphicsStartupOperations *operations);
 
-/* Native entry 0x00426F60. Updates the native window and clears the back and
-   front DirectDraw surfaces in that order. */
+/* Native entry 0x00426F60. Updates the native window and clears the back
+   DirectDraw surface, then the front one only when the back fill succeeded. */
 int32_t pharaoh_graphics_surfaces_clear(
     PharaohGraphicsStartupState *state,
     const PharaohGraphicsStartupOperations *operations);

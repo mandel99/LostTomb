@@ -1,0 +1,43 @@
+{
+  "batch": 165,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Unicorn verdict closure for eight skipped rows (overlay submenu, campaign continue, menu bar draw, tile and walker-chain rebuild, editor region bitmap load and three DirectDraw surface routines); one control-flow fix; no function migrated",
+  "method": "Each row binds its native globals: bounded overlay and campaign domains, the native font ids carried by the C font views, the add-to-map callback trap with acyclic walker chains, stubbed region-bitmap callees, and DirectDraw COM methods as fake objects whose vtable slots are ret-N stand-ins (Release, Blt, CreateSurface) with the created surface written through the out argument. Status texts are compared by content. A spec mutation was detected for every row.",
+  "fixes": [
+    "0x00426F60: the front surface is filled only when the back-surface fill succeeded (JZ at 0x00426F9C); the C filled both before checking."
+  ],
+  "verdicts": {
+    "0x00409E40": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00418220": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00425330": "equal {\"cases\": 100, \"equal\": 100, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00485F70": "equal {\"cases\": 100, \"equal\": 100, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004DE160": "equal {\"cases\": 100, \"equal\": 100, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00426EE0": "equal {\"cases\": 100, \"equal\": 100, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00426F60": "equal {\"cases\": 100, \"equal\": 100, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00427480": "equal {\"cases\": 100, \"equal\": 100, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [
+    {
+      "record": "migration-batch-124.json",
+      "group": 0,
+      "source": "game/runtime/graphics_surfaces_clear.c",
+      "addresses": [
+        "0x00426F60"
+      ],
+      "previous_sha256": "a80455ed7b533313287990711b03e8434cfa4eb7719100028f657a19ae909913",
+      "sha256": "2b6d8a5fa51c31469481a6fb14637b741002c9c242c260af1b594b19115ed5f2"
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare and run per address; results in function-map.csv",
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "29daa805f096022f03593c2eaeebb1a4efa058b3b0826ed6e15111ea3a484c25",
+    "library_sha256": "2e91650e7a921436c473b3c34f7c12cd1dd83accb20bbb9941a08ad2fb18c434",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}
