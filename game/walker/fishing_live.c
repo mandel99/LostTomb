@@ -1,4 +1,5 @@
 #include "pharaoh/walker/fishing_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include <stddef.h>
 #include "pharaoh/scenario/player_record.h"
 _Static_assert(sizeof(PharaohWalkerQueryRecord) == 0x184, "walker stride");
@@ -11,7 +12,7 @@ int32_t pharaoh_fishing_select_destination(const PharaohFishingContext *c, int32
     int32_t boat_id = b->runtime_value_b4;
     if (!boat_id) return 0;
     const PharaohWalkerQueryRecord *boat = &c->walkers[boat_id];
-    if (boat->action_state != 10 || boat->reserved_06e[1] >= 12) return 0;
+    if (boat->action_state != TradeShipActionDocked || boat->reserved_06e[1] >= 12) return 0;
     PharaohWalkerQueryRecord *w = &c->walkers[*c->current_walker];
     int32_t result = c->select_destination(c->user_data, w->x, w->y,
         boat->reserved_06e[0], b->distance_from_entry, b->road_network_id);
@@ -20,7 +21,7 @@ int32_t pharaoh_fishing_select_destination(const PharaohFishingContext *c, int32
     int16_t y = (int16_t)*c->result_y;
     w->entertainment_building_id = (int16_t)result; /* native +0x5E, shared field */
     int16_t x = (int16_t)*c->result_x;
-    w->action_state = 12;
+    w->action_state = DockerActionToExportYard;
     w->wait_ticks = 0;
     w->destination_x = x;
     int32_t player = *c->current_player;
@@ -40,7 +41,7 @@ void pharaoh_fishing_wait_at_building(const PharaohFishingContext *c, int32_t wa
     int32_t saved_x = *c->result_x, saved_y = *c->result_y;
     b->runtime_value_b4 = (int16_t)walker_id;
     uint8_t size = b->size;
-    w->action_state = 9;
+    w->action_state = TransportShipActionMoving;
     (void)pharaoh_map_water_tile_next_to(c->map, b->x, b->y, size);
     int16_t sx = w->x, dx = (int16_t)*c->result_x;
     w->source_x = sx;

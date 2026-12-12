@@ -1,0 +1,33 @@
+{
+  "batch": 195,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: action sites of fishing_live.c; no function migrated",
+  "method": "Neither helper of fishing_live.c serves the fishing boat: 0x00495950 is the docker's export query and 0x004A4770 the transport ship's wait at its building. Their action values use the trade ship, docker and transport ship enums.",
+  "native_evidence": {
+    "export_query": "0x00495950 is bound as export_destination of the docker routine 0x00494F70; it requires the dock's ship (runtime_value_b4) in 10 (trade ship docked) and sends the docker to the export yard (12)",
+    "wait_at_building": "0x004A4770 is bound as wait_at_building of the transport ship routine 0x004A4FD0 (its state 8); after 50 ticks it sets 9 (transport ship moving to the water tile next to the building)"
+  },
+  "named": [
+    "3 raw sites named, no new enum"
+  ],
+  "source_files": [
+    "game/walker/fishing_live.c"
+  ],
+  "left_open": [
+    "the file and function names still say fishing"
+  ],
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "30c2388ea08f91856f9ed47ca356c5763ece1dd17805f4ebd47b29dae0f7fd95",
+    "executable_sha256": "7c4a5c617aab8a286dcc95f355b22a98ceee93ee695de2c09bcaab85355e5c4c",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of every library member without debug sections",
+    "result": "0 warnings; library SHA-256 equal to the previous record, so no Unicorn rerun"
+  }
+}
