@@ -387,7 +387,7 @@ typedef struct PharaohSimulationRuntimeGlobals {
        construction host; no selection reaches the simulation yet. */
     int32_t selected_transport, selected_warship, transport_selected, warship_selected;
     int32_t house_cursor, house_status, routing_dirty; /* 0x0078D838/0x0078D7E4/0x0078D588 */
-    int32_t image_refresh_enabled;  /* 0x00978D70 when not saved */
+    int32_t houses_frozen;          /* 0x00978D70 when not saved */
     uint32_t negative_influence;    /* 0x00EADCD4 when not saved */
     int32_t building_tool;          /* 0x00BC9690 when not saved */
     int32_t current_walker_id;      /* 0x00D056F8, not in a saved chunk */
@@ -4876,7 +4876,7 @@ static void bind_walkers(PharaohWindowsSimulation *s)
         .current_player = s->tick.current_player, .view_orientation = surface->orientation,
         .image_direction = &s->g.walker_direction, .cart_direction = &s->g.walker_cart_direction,
         .sweep_countdown = surface->sweep_countdown, .sweep_start = surface->sweep_start,
-        .image_refresh_enabled = s->image_refresh.refresh_enabled,
+        .houses_frozen = s->image_refresh.houses_frozen,
         .image_groups = (const int32_t (*)[2])(const void *)&s->host->sprite_tags[0].image_index,
         .road = pharaoh_mission_scene_access_map(s->scene),
         .slot_walkers = s->ferry.slot_walkers, .motion = &s->walker_motion,
@@ -5174,7 +5174,7 @@ static void bind(PharaohWindowsSimulation *s)
             .refresh_gardens=refresh_gardens,.routing_update_citizen_rect=merge_citizen_rect,
             .routing_update_noncitizen_rect=merge_noncitizen_rect};
         s->image_refresh=(PharaohHouseImageRefreshContext){
-            native_or(s,PHARAOH_SCENE_NATIVE_IMAGE_REFRESH,4,&s->g.image_refresh_enabled),
+            native_or(s,PHARAOH_SCENE_NATIVE_HOUSES_FROZEN,4,&s->g.houses_frozen),
             native_or(s,PHARAOH_SCENE_NATIVE_HOUSE_CURSOR,4,&s->g.house_cursor),v->buildings,surface_live,
             &pharaoh_house_image_initial_data};
         s->economy=(PharaohHouseEconomyContext){
@@ -5338,7 +5338,7 @@ static void bind(PharaohWindowsSimulation *s)
             l->dust_pixel=pharaoh_lifecycle_dust_pixel;
             l->dust_offsets=pharaoh_lifecycle_dust_offsets;
             l->dust_flags=pharaoh_lifecycle_dust_flags;
-            l->risk_mode=s->image_refresh.refresh_enabled; /* 0x00978D70 */
+            l->houses_frozen=s->image_refresh.houses_frozen; /* 0x00978D70 */
             l->difficulty=native(s,PHARAOH_SCENE_NATIVE_SAVED_DIFFICULTY,1);
             l->game_tick=(const int32_t *)(const void *)&s->host->game_input->mouse.current_time;
             l->last_fire_message_tick=native_or(s,PHARAOH_SCENE_NATIVE_LAST_FIRE_TICK,4,&s->g.last_fire_tick);

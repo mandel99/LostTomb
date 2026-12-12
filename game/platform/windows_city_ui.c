@@ -862,6 +862,16 @@ static void bind_info_drawing(struct PharaohWindowsCityUi *u,
         .button_layout_operations=&u->info_button_layout_operations};
 }
 
+/* The sidebar build button 0x00403D70 reads the houses-frozen cell
+   0x00978D70, not the custom-scenario flag 0x00E38EBC. */
+static const int32_t *houses_frozen_cell(const PharaohWindowsCityUiScene *scene)
+{
+    static const int32_t thawed = 0;
+    const int32_t *const cell = (const int32_t *)pharaoh_saved_scene_native_symbol(
+        scene->saved, PHARAOH_SCENE_NATIVE_HOUSES_FROZEN, 4);
+    return cell != NULL ? cell : &thawed;
+}
+
 static int32_t bind_info_inputs(struct PharaohWindowsCityUi *u,const PharaohWindowsCityUiScene *scene)
 {
     PharaohBuildingInfoLiveContext *const i=&u->info;
@@ -1148,7 +1158,7 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
             .button_parameter=(uint32_t *)(void *)&h->button_parameter,
             .popup_sizes=build_popup_sizes,.popup_count=&u->build_popup_count,
             .popup_y_offset=&u->build_popup_y_offset,.popup_width=&u->build_popup_width,
-            .scenario_mode=&scene->build_menu->settings->is_custom_scenario};
+            .houses_frozen=houses_frozen_cell(scene)};
         const PharaohCityInputActionProviders providers={.sidebar=&u->sidebar_action,
             .build=&u->build_selection,
             .button_parameter=(uint32_t *)(void *)&h->button_parameter,

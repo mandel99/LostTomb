@@ -1,4 +1,5 @@
 #include "pharaoh/ui/city_ingame_dispatch.h"
+#include "pharaoh/population/house_freeze_ids.h"
 #include "pharaoh/building/ferry_link_ids.h"
 #include "pharaoh/rendering/overlay_ids.h"
 #include "pharaoh/building/building_type_ids.h"
@@ -154,7 +155,7 @@ void pharaoh_city_sidebar_build_click(const PharaohCityBuildSelectionContext *c)
     if (*input->current_window == WindowCityBuildMenu && *c->menu->editor_active == 1) return;
     *input->current_window = WindowCityBuildMenu;
     *c->menu->selected_category = signed_bits(*c->button_parameter);
-    if (*c->button_parameter == 1 && *c->scenario_mode == 1)
+    if (*c->button_parameter == 1 && *c->houses_frozen == HousesFrozen)
         *c->menu->selected_category = 13;
     resize_popup(c);
     const int32_t category = *c->menu->selected_category;

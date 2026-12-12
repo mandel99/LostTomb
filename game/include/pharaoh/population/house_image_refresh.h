@@ -6,7 +6,7 @@
 #include "pharaoh/map/building_tiles.h"
 
 typedef struct PharaohHouseImageRefreshContext {
-    const int32_t *refresh_enabled;           /* 0x00978D70 */
+    const int32_t *houses_frozen;             /* 0x00978D70 */
     const int32_t *house_id;                  /* 0x0078D838 */
     const PharaohBuildingTypeRecord *buildings;
     PharaohMapSurfaceContext *surface;        /* 0x0046CEA0 */

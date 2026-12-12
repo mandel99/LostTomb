@@ -424,7 +424,7 @@ typedef struct PharaohLifecycleContext {
     const int32_t *dust_pixel;                /* 0x005DC614, by size */
     const PharaohLifecycleDustOffset *dust_offsets; /* 0x005DC62C */
     const PharaohLifecycleDustFlag *dust_flags;     /* 0x005DC6AC */
-    const int32_t *risk_mode;                 /* 0x00978D70 */
+    const int32_t *houses_frozen;             /* 0x00978D70 */
     const uint8_t *difficulty;                /* 0x00784CB0 */
     const int32_t *game_tick;                 /* 0x00E92E0C */
     int32_t *last_fire_message_tick, *last_collapse_message_tick, *message_flag; /* 0x00E950F0, 0x00E950EC, 0x00E950E0 */

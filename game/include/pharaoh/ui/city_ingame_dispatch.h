@@ -31,7 +31,8 @@ typedef struct PharaohCityBuildSelectionContext {
     uint32_t *button_parameter; /* 0x00D3B198 */
     const PharaohCityBuildPopupSize *popup_sizes; /* 0x005CF63C, indexed by count */
     int32_t *popup_count, *popup_y_offset, *popup_width; /* 0x007056F0/E8/E4 */
-    const int32_t *scenario_mode, *current_tick, *orientation; /* 0x00978D70/E92E0C/BCA2E0 */
+    const int32_t *houses_frozen; /* 0x00978D70, PharaohHousesFrozen */
+    const int32_t *current_tick, *orientation; /* 0x00E92E0C/BCA2E0 */
     uint32_t *selection_tick, *variation; /* 0x00BC9710/14 */
     uint32_t *selected_cell, *anchor_cell; /* 0x00BCA300/BCA2C4 */
     uint8_t *selection_locked; /* 0x00605A5C */

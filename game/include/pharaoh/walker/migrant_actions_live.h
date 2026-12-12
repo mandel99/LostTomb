@@ -26,7 +26,7 @@ typedef struct PharaohMigrantActionContext {
     int32_t *cart_direction;                      /* 0x00BCB9A0 */
     const int32_t *sweep_countdown;               /* 0x0078D7B0, read by 0x0047A1C0 */
     const int32_t *sweep_start;                   /* 0x0078D7AC */
-    const int32_t *image_refresh_enabled;         /* 0x00978D70 */
+    const int32_t *houses_frozen;                 /* 0x00978D70 */
     const int32_t (*image_groups)[2];             /* 0x00F55BB4, stride 8 */
     const PharaohRoadAccessMap *road;             /* 0x0047FE60, results D3B4E4/E0 */
     int16_t *slot_walkers;                        /* 0x00D04E58 */

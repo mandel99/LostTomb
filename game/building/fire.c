@@ -1,5 +1,6 @@
 /* Fire, collapse and rubble branch of the city tick (0x00468B70 / 0x00469730). */
 #include "pharaoh/building/lifecycle.h"
+#include "pharaoh/population/house_freeze_ids.h"
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/walker/walker_type_ids.h"
 
@@ -329,7 +330,7 @@ void BuildingUpdateRisks(PharaohLifecycleContext *c)
 
     city->fire_risk_total_4414 = 0;
     city->damage_risk_total_4418 = 0;
-    if (*c->risk_mode == 1) {
+    if (*c->houses_frozen == HousesFrozen) {
         return;
     }
     pharaoh_random_generator_advance(c->random);

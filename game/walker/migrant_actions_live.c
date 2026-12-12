@@ -1,5 +1,6 @@
 /* Walker actions of immigrants, emigrants and the homeless. */
 #include "pharaoh/walker/migrant_actions_live.h"
+#include "pharaoh/population/house_freeze_ids.h"
 #include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/map/terrain_flags.h"
@@ -231,7 +232,7 @@ void pharaoh_walker_immigrant_action(const PharaohMigrantActionContext *c)
             const int32_t capacity = house_capacity(c, home);
             w->state = STATE_DEAD;
             limit_group(c, home, capacity);
-            if (b->house_population == 0 && *c->image_refresh_enabled == 0)
+            if (b->house_population == 0 && *c->houses_frozen == HousesThawed)
                 c->house_type(c->user, home, 10);
             if (plague_flag(b) == 0)
                 c->population_change(c->user, (int32_t)*c->current_player,
