@@ -1,4 +1,5 @@
 #include "pharaoh/population/displaced.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 
 _Static_assert(sizeof(PharaohWalkerQueryRecord)==388 &&
@@ -16,7 +17,7 @@ void pharaoh_city_spawn_displaced_population(
     const int32_t id=pharaoh_walker_create(
         c->walker_create,(uint8_t)player,WalkerTypeHomeless,x,y,0);
     PharaohWalkerQueryRecord *walker=&c->walker_create->walkers[id];
-    walker->action_state=8;
+    walker->action_state=MigrantActionStart;
     walker->wait_ticks=0;
     walker->displaced_people=(uint8_t)people;
     pharaoh_city_population_remove_homeless(c,player,people);

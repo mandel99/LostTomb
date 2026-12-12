@@ -353,14 +353,14 @@ static void market_buyer(PharaohWalkerGenerationLive *c,int32_t id,int16_t *slot
     uint8_t routes_ready=0;int32_t dest=c->market_destination(c->user,id,(uint8_t)goods,items,&routes_ready);
     if(dest<=0)return;
     int32_t w=spawn(c,b,WalkerTypeBazaarBuyer,0,false);*slot=(int16_t)w;PharaohWalkerQueryRecord *v=&c->walkers[w];
-    v->action_state=8;v->building_id=(int16_t)id;v->entertainment_building_id=(int16_t)dest;
+    v->action_state=MarketBuyerActionToSource;v->building_id=(int16_t)id;v->entertainment_building_id=(int16_t)dest;
     for(int i=0;i<4;i++){v->carried_goods[i]=items[i]; /* native +9c */
         /* Native clears the two following arrays, +ac and +bc. */
         for(int j=0;j<4;j++)((uint8_t *)v)[0xac+4*i+j]=0;
         v->buyer_amounts[i]=0;}
     PharaohBuildingTypeRecord *target=&c->buildings[dest];
     if(!pharaoh_map_has_road_access(c->road,target->x,target->y,target->size)&&!pharaoh_map_has_road_access(c->road,target->x,target->y,3)){
-        v->action_state=9;v->destination_x=v->x;v->destination_y=v->y;
+        v->action_state=MarketBuyerActionReturnHome;v->destination_x=v->x;v->destination_y=v->y;
     }else{v->destination_x=(int16_t)c->road->result_x;v->destination_y=(int16_t)c->road->result_y;}
 }
 static void market(PharaohWalkerGenerationLive *c,int32_t id,int32_t serial){
@@ -421,7 +421,7 @@ static void storage_dispatch(PharaohWalkerGenerationLive *c,int32_t id,bool gran
             static const uint8_t special[12]={0,0,0,1,1,1,0,1,1,1,1,0};
             if((r<24||r>35||special[r-24])&&r!=12&&r!=28&&r!=10)limit=400;
         }
-        v->action_state=8;v->resource_id=(uint8_t)r;
+        v->action_state=WarehousemanActionIdle;v->resource_id=(uint8_t)r;
         int32_t amount;
         if(granary){amount=stock_word(b,r);if(amount>limit)amount=limit;}
         else{amount=c->yard_amount(c->user,id,r);if(limit<amount)amount=limit;else amount=c->yard_amount(c->user,id,r);}
@@ -441,7 +441,7 @@ static void storage_dispatch(PharaohWalkerGenerationLive *c,int32_t id,bool gran
         slot=&b->shipwright_boat_id;
     }
     int32_t w=storage_cart(c,b);PharaohWalkerQueryRecord *v=&c->walkers[w];
-    v->action_state=8;v->resource_id=0;v->carrier_stock_index=(uint8_t)resource;v->destination_payload_074=0;*slot=(int16_t)w;v->building_id=(int16_t)id;
+    v->action_state=WarehousemanActionIdle;v->resource_id=0;v->carrier_stock_index=(uint8_t)resource;v->destination_payload_074=0;*slot=(int16_t)w;v->building_id=(int16_t)id;
 }
 static bool guild_type(int type){return type==0xb1||type==0xb2||type==0xb3||type==0xe7;}
 /* 00462180..0046235F: two scans, before the active-building pass. */

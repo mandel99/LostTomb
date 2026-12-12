@@ -1,0 +1,45 @@
+{
+  "batch": 203,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: bazaar buyer, warehouseman, thief, tomb robber, migrant and law walker action states; no function migrated",
+  "method": "The local action constants of these routines move to walker_action_ids.h as enums; their dying, fighting and ferry values use the shared states. The buyer destination and return helpers, the walker generation spawns, the criminal and homeless spawns, the gold theft contact, the constable target search and the bazaar buyer and hunter info panels use them.",
+  "native_evidence": {
+    "bazaar_buyer": "0x00496140: 8 walks to the source, 9 returns home; 0x00495C10 and 0x00495D30 select them",
+    "warehouseman": "0x0048CE30: 8 to 21 as the local constants named them",
+    "thief": "0x00492770: 8 lurks, 9 goes to the target, 10 makes off after an unseen theft; the gold cart contact selects 10",
+    "tomb_robber": "0x004930B0: 8 lurks, 9 goes to the target",
+    "migrants": "0x00489CA0, 0x0048A260, 0x0048A720: 8 start, 9 walk, 10 enter, 11 leave",
+    "law_walkers": "0x004ABE40 and 0x004AC450: 8 created, 9 enter or exit, 10 roam, 11 return, 14 chase"
+  },
+  "named": 82,
+  "source_files": [
+    "game/building/walker_generation_live.c",
+    "game/commerce/buyer_destination.c",
+    "game/include/pharaoh/walker/walker_action_ids.h",
+    "game/population/criminals.c",
+    "game/population/displaced.c",
+    "game/ui/building_info_content_live.c",
+    "game/walker/contact.c",
+    "game/walker/criminal_live.c",
+    "game/walker/law_walkers_live.c",
+    "game/walker/market_buyer_live.c",
+    "game/walker/migrant_actions_live.c",
+    "game/walker/record_queries.c",
+    "game/walker/warehouseman_live.c"
+  ],
+  "left_open": "ballista, shipwright boat, guild, floodplain, celebrant, mummy, locust, flotsam, formation, herd and a few combat values",
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "1c941ade42f7f28c5825439894488d81619e431ae7cecd0fc0f912cfe3dcbe98",
+    "executable_sha256": "7c4a5c617aab8a286dcc95f355b22a98ceee93ee695de2c09bcaab85355e5c4c",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of every library member without debug sections",
+    "result": "0 warnings; library SHA-256 equal to the previous record, so no Unicorn rerun"
+  }
+}

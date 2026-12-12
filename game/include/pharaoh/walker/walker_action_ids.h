@@ -287,4 +287,60 @@ typedef enum PharaohReedGathererAction {
     ReedGathererActionReturningHome = 11
 } PharaohReedGathererAction;
 
+/* Bazaar buyer action states, routine 0x00496140. */
+typedef enum PharaohMarketBuyerAction {
+    MarketBuyerActionToSource = 8,        /* to the granary or storage yard */
+    MarketBuyerActionReturnHome = 9
+} PharaohMarketBuyerAction;
+
+/* Warehouseman action states, routine 0x0048CE30. */
+typedef enum PharaohWarehousemanAction {
+    WarehousemanActionIdle = 8,
+    WarehousemanActionDeliver = 9,
+    WarehousemanActionUnloading = 10,
+    WarehousemanActionLeave = 11,
+    WarehousemanActionToGetterSource = 12,
+    WarehousemanActionTakeFood = 13,
+    WarehousemanActionReturnFood = 14,
+    WarehousemanActionToYardSource = 15,
+    WarehousemanActionLoadAtYard = 16,
+    WarehousemanActionReturnGoods = 17,
+    WarehousemanActionToGranarySource = 18,
+    WarehousemanActionLoadAtGranary = 19,
+    WarehousemanActionToYardForGranary = 20,
+    WarehousemanActionLoadAtYardForGranary = 21
+} PharaohWarehousemanAction;
+
+/* Thief (WalkerTypeCriminal) action states, routine 0x00492770. */
+typedef enum PharaohCriminalAction {
+    CriminalActionLurking = 8,
+    CriminalActionGoingToTarget = 9,
+    CriminalActionUnseenTheft = 10        /* makes off with the loot */
+} PharaohCriminalAction;
+
+/* Tomb robber action states, routine 0x004930B0. */
+typedef enum PharaohTombRobberAction {
+    TombRobberActionLurking = 8,
+    TombRobberActionGoingToTarget = 9
+} PharaohTombRobberAction;
+
+/* Immigrant, emigrant and homeless action states, routines 0x00489CA0,
+   0x0048A260 and 0x0048A720. */
+typedef enum PharaohMigrantAction {
+    MigrantActionStart = 8,
+    MigrantActionWalking = 9,
+    MigrantActionEntering = 10,
+    MigrantActionLeaving = 11
+} PharaohMigrantAction;
+
+/* Constable and magistrate action states, routines 0x004ABE40 and
+   0x004AC450. */
+typedef enum PharaohLawWalkerAction {
+    LawWalkerActionCreated = 8,
+    LawWalkerActionEnterExit = 9,
+    LawWalkerActionRoaming = 10,
+    LawWalkerActionReturning = 11,
+    LawWalkerActionChasing = 14           /* the closest enemy within 30 tiles */
+} PharaohLawWalkerAction;
+
 #endif

@@ -493,9 +493,9 @@ __declspec(noinline) void pharaoh_info_draw_walker(const PharaohInfoWalkerConten
     } else if(type==4||type==9||type==38)carrier_info(c,f,image,phrase);
     else if(type==39) {
         walker_portrait(c,image);walker_kind(c,f,39);
-        if(f->action_state==8||f->action_state==9) {
-            walker_text(c,129,f->action_state==8?17:18,w->x+90+*u->text_width,w->y+139,0);
-            walker_goods(c,walker,f->action_state==9,w->x+90+*u->text_width,w->y+135);
+        if(f->action_state==MarketBuyerActionToSource||f->action_state==MarketBuyerActionReturnHome) {
+            walker_text(c,129,f->action_state==MarketBuyerActionToSource?17:18,w->x+90+*u->text_width,w->y+139,0);
+            walker_goods(c,walker,f->action_state==MarketBuyerActionReturnHome,w->x+90+*u->text_width,w->y+135);
         }
         walker_phrase(c,f,phrase,160);
     } else if(type==66) {
@@ -509,7 +509,7 @@ __declspec(noinline) void pharaoh_info_draw_walker(const PharaohInfoWalkerConten
         walker_phrase(c,f,phrase,160);
     } else if(type==73) {
         walker_kind(c,f,73);walker_portrait(c,image);
-        if(f->action_state==12) {
+        if(f->action_state==HunterActionReturning) {
             walker_text(c,129,18,w->x+94+*u->text_width,w->y+139,0);
             walker_image((void *)c,*u->resource_images+8,w->x+94+*u->text_width,w->y+135);
         }

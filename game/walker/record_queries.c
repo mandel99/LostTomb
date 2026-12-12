@@ -223,7 +223,7 @@ int32_t pharaoh_constable_try_engage_enemy(
         find_first_target, user_data);
     if (enemy_id < 1) return 0;
     walker->wait_ticks_next_target = 0;
-    walker->action_state = 14;
+    walker->action_state = LawWalkerActionChasing;
     walker->destination_x = walkers[enemy_id].x;
     walker->destination_y = walkers[enemy_id].y;
     walker->target_walker_id = (int16_t)enemy_id;
@@ -1786,7 +1786,7 @@ void pharaoh_buyer_return_home(
     int16_t *slot_walkers, int32_t walker_id)
 {
     PharaohWalkerQueryRecord *walker = &walkers[walker_id];
-    walker->action_state = 9;
+    walker->action_state = MarketBuyerActionReturnHome;
     walker->destination_x = walker->source_x;
     walker->destination_y = walker->source_y;
     pharaoh_walker_detach_slot_link(walkers, slot_walkers, walker_id);

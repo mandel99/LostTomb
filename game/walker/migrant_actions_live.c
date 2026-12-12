@@ -1,5 +1,6 @@
 /* Walker actions of immigrants, emigrants and the homeless. */
 #include "pharaoh/walker/migrant_actions_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
@@ -26,8 +27,7 @@ _Static_assert(offsetof(PharaohBuildingTypeRecord, house_population) == 0x1c &&
     offsetof(PharaohBuildingTypeRecord, house_is_merged) == 4, "native house fields");
 
 enum {
-    STATE_DEAD = 2, ACTION_CORPSE = 4, ACTION_MELEE = 5,
-    ACTION_START = 8, ACTION_WALK = 9, ACTION_ENTER = 10, ACTION_LEAVE = 11,
+    STATE_DEAD = 2,
     GROUP_EMIGRANT_WALK = 41, GROUP_EMIGRANT_CORPSE = 42, /* 0x00F55CFC/0x00F55D04 */
     GROUP_HOMELESS_WALK = 51, GROUP_HOMELESS_CORPSE = 52, /* 0x00F55D4C/0x00F55D54 */
     GROUP_IMMIGRANT_WALK = 53, GROUP_IMMIGRANT_CORPSE = 54, /* 0x00F55D5C/0x00F55D64 */
@@ -185,13 +185,13 @@ void pharaoh_walker_immigrant_action(const PharaohMigrantActionContext *c)
     }
     advance_frame(w);
     switch (w->action_state) {
-    case ACTION_MELEE:
+    case WalkerActionFighting:
         c->melee(c->user, id);
         break;
-    case ACTION_CORPSE:
+    case WalkerActionDying:
         pharaoh_walker_wait_tick(c->walkers, id);
         break;
-    case ACTION_START:
+    case MigrantActionStart:
         w->is_ghost = 1;
         w->animation_frame = 0;
         w->wait_ticks = (int16_t)(w->wait_ticks - 1);
@@ -199,16 +199,16 @@ void pharaoh_walker_immigrant_action(const PharaohMigrantActionContext *c)
         if (road_near(c, b->x, b->y, b->size, 2) == 0) {
             w->state = STATE_DEAD;
         } else {
-            w->action_state = ACTION_WALK;
+            w->action_state = MigrantActionWalking;
             set_road_destination(c, w);
             w->roam_length = 0;
         }
         break;
-    case ACTION_WALK:
+    case MigrantActionWalking:
         w->is_ghost = 0;
         pharaoh_walker_speed_schedule_live(c->speed, id, (uint32_t)speed);
         if (w->direction == WalkerDirectionReroute) {
-            w->action_state = ACTION_START;
+            w->action_state = MigrantActionStart;
             w->wait_ticks = 1;
             pharaoh_walker_detach_slot_link(c->walkers, c->slot_walkers, id);
         } else if (w->direction == WalkerDirectionLost) {
@@ -216,14 +216,14 @@ void pharaoh_walker_immigrant_action(const PharaohMigrantActionContext *c)
             b->distance_from_entry = 0;
             w->state = STATE_DEAD;
         } else if (w->direction == WalkerDirectionArrived) {
-            w->action_state = ACTION_ENTER;
+            w->action_state = MigrantActionEntering;
             w->destination_x = b->x;
             w->destination_y = b->y;
             cross_country_to_destination(w);
             w->roam_length = 0;
         }
         break;
-    case ACTION_ENTER:
+    case MigrantActionEntering:
         w->use_cross_country = 1;
         w->is_ghost = 1;
         if (pharaoh_walker_cross_country_advance(c->motion, id, 1) == 1) {
@@ -240,11 +240,11 @@ void pharaoh_walker_immigrant_action(const PharaohMigrantActionContext *c)
         w->is_ghost = (uint8_t)(w->cross_country_terrain_timer != 0);
         break;
     default:
-        w->action_state = ACTION_START;
+        w->action_state = MigrantActionStart;
         break;
     }
     (void)image_direction(c);
-    if (w->action_state == ACTION_CORPSE) {
+    if (w->action_state == WalkerActionDying) {
         if (water) drown_image(c);
         else corpse_image(c, GROUP_IMMIGRANT_CORPSE);
     } else if (water) {
@@ -268,32 +268,32 @@ void pharaoh_walker_emigrant_action(const PharaohMigrantActionContext *c)
     water = in_water(c, w);
     advance_frame(w);
     switch (w->action_state) {
-    case ACTION_MELEE:
+    case WalkerActionFighting:
         c->melee(c->user, id);
         break;
-    case ACTION_CORPSE:
+    case WalkerActionDying:
         pharaoh_walker_wait_tick(c->walkers, id);
         break;
-    case ACTION_START:
+    case MigrantActionStart:
         w->is_ghost = 1;
         w->animation_frame = 0;
         w->wait_ticks = (int16_t)(w->wait_ticks + 1);
         if (w->wait_ticks < 5) break;
         /* Without a road the native walker dies but still sets up its way. */
         if (road_near(c, w->x, w->y, 1, 5) == 0) w->state = STATE_DEAD;
-        w->action_state = ACTION_WALK;
+        w->action_state = MigrantActionWalking;
         set_road_destination(c, w);
         cross_country_to_destination(w);
         w->roam_length = 0;
         break;
-    case ACTION_WALK:
+    case MigrantActionWalking:
         w->use_cross_country = 1;
         w->is_ghost = 1;
         if (pharaoh_walker_cross_country_advance(c->motion, id, 1) == 1) {
             const int16_t point[2] = {
                 player(c)->kingdom_entry_x, player(c)->kingdom_entry_y
             };
-            w->action_state = ACTION_ENTER;
+            w->action_state = MigrantActionEntering;
             w->destination_x = point[0];
             w->destination_y = point[1];
             w->roam_length = 0;
@@ -301,18 +301,18 @@ void pharaoh_walker_emigrant_action(const PharaohMigrantActionContext *c)
         }
         w->is_ghost = (uint8_t)(w->cross_country_terrain_timer != 0);
         break;
-    case ACTION_ENTER:
+    case MigrantActionEntering:
         w->use_cross_country = 0;
         w->is_ghost = 0;
         pharaoh_walker_speed_schedule_live(c->speed, id, (uint32_t)speed);
         if (w->direction == WalkerDirectionArrived || w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) w->state = STATE_DEAD;
         break;
     default:
-        w->action_state = ACTION_START;
+        w->action_state = MigrantActionStart;
         break;
     }
     direction = image_direction(c);
-    if (w->action_state == ACTION_CORPSE) {
+    if (w->action_state == WalkerActionDying) {
         if (water) {
             drown_image(c);
             w->cart_image_id = 0;
@@ -324,7 +324,7 @@ void pharaoh_walker_emigrant_action(const PharaohMigrantActionContext *c)
     } else {
         walk_image(c, GROUP_EMIGRANT_WALK);
     }
-    if (w->action_state == ACTION_ENTER) {
+    if (w->action_state == MigrantActionEntering) {
         direction += 4;
         if (direction >= 8) direction -= 8;
         *c->cart_direction = direction;
@@ -339,7 +339,7 @@ static void go_to_house(const PharaohMigrantActionContext *c, int32_t id, int32_
     PharaohWalkerQueryRecord *w = &c->walkers[id];
     c->buildings[house].immigrant_walker_id = (int16_t)id;
     w->related_building_id_5c = (int16_t)house;
-    w->action_state = ACTION_WALK;
+    w->action_state = MigrantActionWalking;
     set_road_destination(c, w);
     w->roam_length = 0;
 }
@@ -377,13 +377,13 @@ void pharaoh_walker_homeless_action(const PharaohMigrantActionContext *c)
     advance_frame(w);
     w->terrain_usage = 3;
     switch (w->action_state) {
-    case ACTION_MELEE:
+    case WalkerActionFighting:
         c->melee(c->user, id);
         break;
-    case ACTION_CORPSE:
+    case WalkerActionDying:
         pharaoh_walker_wait_tick(c->walkers, id);
         break;
-    case ACTION_START:
+    case MigrantActionStart:
         w->animation_frame = 0;
         w->wait_ticks = (int16_t)(w->wait_ticks + 1);
         if (w->wait_ticks <= 51) break;
@@ -393,7 +393,7 @@ void pharaoh_walker_homeless_action(const PharaohMigrantActionContext *c)
             const int16_t point[2] = {
                 player(c)->kingdom_exit_x, player(c)->kingdom_exit_y
             };
-            w->action_state = ACTION_LEAVE;
+            w->action_state = MigrantActionLeaving;
             w->destination_x = point[0];
             w->destination_y = point[1];
             w->roam_length = 0;
@@ -404,7 +404,7 @@ void pharaoh_walker_homeless_action(const PharaohMigrantActionContext *c)
             go_to_house(c, id, house);
         }
         break;
-    case ACTION_WALK:
+    case MigrantActionWalking:
         w->is_ghost = 0;
         pharaoh_walker_speed_schedule_live(c->speed, id, (uint32_t)speed);
         house = w->related_building_id_5c;
@@ -412,14 +412,14 @@ void pharaoh_walker_homeless_action(const PharaohMigrantActionContext *c)
             w->state = STATE_DEAD;
             c->buildings[house].immigrant_walker_id = 0;
         } else if (w->direction == WalkerDirectionArrived) {
-            w->action_state = ACTION_ENTER;
+            w->action_state = MigrantActionEntering;
             w->destination_x = c->buildings[house].x;
             w->destination_y = c->buildings[house].y;
             cross_country_to_destination(w);
             w->roam_length = 0;
         }
         break;
-    case ACTION_LEAVE:
+    case MigrantActionLeaving:
         pharaoh_walker_speed_schedule_live(c->speed, id, (uint32_t)speed);
         if (w->direction == WalkerDirectionArrived || w->direction == WalkerDirectionLost) w->state = STATE_DEAD;
         else if (w->direction == WalkerDirectionReroute)
@@ -435,17 +435,17 @@ void pharaoh_walker_homeless_action(const PharaohMigrantActionContext *c)
             }
         }
         break;
-    case ACTION_ENTER:
+    case MigrantActionEntering:
         w->use_cross_country = 1;
         w->is_ghost = 1;
         if (pharaoh_walker_cross_country_advance(c->motion, id, 1) == 1) homeless_enter(c, id);
         break;
     default:
-        w->action_state = ACTION_START;
+        w->action_state = MigrantActionStart;
         break;
     }
     (void)image_direction(c);
-    if (w->action_state == ACTION_CORPSE) {
+    if (w->action_state == WalkerActionDying) {
         if (water) {
             drown_image(c);
             w->cart_image_id = 0;

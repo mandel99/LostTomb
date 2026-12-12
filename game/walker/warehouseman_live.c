@@ -1,4 +1,5 @@
 #include "pharaoh/walker/warehouseman_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/commerce/industry_delivery.h"
 #include "pharaoh/core/percentage_scale.h"
@@ -12,10 +13,7 @@ _Static_assert(offsetof(PharaohWalkerQueryRecord,entertainment_building_id)==0x5
 
 enum { WalkerDead = 2, BuildingInUse = 1, Granary = 0x47, StorageYard = 0x48, StorageYardPart = 0x49,
     GranaryUpgraded = 0xbf, StorageYardSpace = 0xc1, Recruiter = 0x5f, Monument = 0xcc,
-    Hidden = 6, Ferry = 7, Corpse = 4, Melee = 5, Idle = 8, Deliver = 9, Unloading = 10, Leave = 11,
-    ToGetterSource = 12, TakeFood = 13, ReturnFood = 14, ToYardSource = 15, LoadAtYard = 16,
-    ReturnGoods = 17, ToGranarySource = 18, LoadAtGranary = 19, ToYardForGranary = 20,
-    LoadAtYardForGranary = 21, RouteReached = 8, RouteFinished = 9, RouteLost = 10,
+    RouteReached = 8, RouteFinished = 9, RouteLost = 10,
     WalkGroup = 82, CorpseGroup = 83 /* 0x00F55E44, 0x00F55E4C */ };
 
 static PharaohBuildingTypeRecord *bld(const PharaohWarehousemanLive *c, int32_t id)
@@ -186,7 +184,7 @@ void pharaoh_walker_warehouseman_unload_live(const PharaohWarehousemanLive *c, i
             w->wait_ticks = 0;
             return;
         }
-        w->action_state = Leave;
+        w->action_state = WarehousemanActionLeave;
         w->wait_ticks = 0;
         w->destination_x = w->source_x;
         w->destination_y = w->source_y;
@@ -195,12 +193,12 @@ void pharaoh_walker_warehouseman_unload_live(const PharaohWarehousemanLive *c, i
     }
     w->destination_payload_074 = (uint16_t)(load - amount);
     if (c->choose_destination(c->user_data, walker, network) != 0) {
-        w->action_state = Deliver;
+        w->action_state = WarehousemanActionDeliver;
         w->wait_ticks = 0;
         w->destination_x = (int16_t)*c->result_x;
         w->destination_y = (int16_t)*c->result_y;
     } else {
-        w->action_state = Idle;
+        w->action_state = WarehousemanActionIdle;
         w->reserved_066[0] = 2;
         w->wait_ticks = 0;
     }
@@ -259,7 +257,7 @@ static void loaded(const PharaohWarehousemanLive *c, PharaohWalkerQueryRecord *w
 {
     if (w->destination_payload_074 == 0) {
         w->resource_id = 0;
-        w->action_state = Idle;
+        w->action_state = WarehousemanActionIdle;
         c->detach_slot(c->user_data, *c->current_walker);
         return;
     }
@@ -289,15 +287,15 @@ static void granary_idle(const PharaohWarehousemanLive *c, int32_t home, int32_t
     if (w->resource_id == ResourceNone) {
         found = c->getting_source(c->user_data, home);
         if (found != 0) {
-            head_to(c, found, ToGranarySource);
+            head_to(c, found, WarehousemanActionToGranarySource);
             return;
         }
         found = c->find_source(c->user_data, home, current(c)->carrier_stock_index, 0);
         if (found != 0) {
-            head_to(c, found, bld(c, found)->building_type == StorageYard ? ToYardForGranary : ToGranarySource);
+            head_to(c, found, bld(c, found)->building_type == StorageYard ? WarehousemanActionToYardForGranary : WarehousemanActionToGranarySource);
             return;
         }
-        current(c)->action_state = Idle;
+        current(c)->action_state = WarehousemanActionIdle;
         c->cart_image(c->user_data, *c->current_walker);
         return;
     }
@@ -308,18 +306,18 @@ static void granary_idle(const PharaohWarehousemanLive *c, int32_t home, int32_t
     if (found == 0) found = (int32_t)c->food_destination(c->user_data, 1, (uint32_t)*c->current_walker,
         current(c)->resource_id, (uint32_t)network);
     if (found != 0) {
-        head_to(c, found, Deliver);
+        head_to(c, found, WarehousemanActionDeliver);
         return;
     }
     c->cart_image(c->user_data, *c->current_walker);
     w = current(c);
     found = policies(c, bld(c, home))[w->resource_id];
     if (found == 3 || found == 2) {
-        w->action_state = Idle;
+        w->action_state = WarehousemanActionIdle;
         return;
     }
     w->entertainment_building_id = (int16_t)home;
-    w->action_state = Deliver;
+    w->action_state = WarehousemanActionDeliver;
     w->wait_ticks = 0;
     w->destination_x = bld(c, home)->x;
     w->destination_y = bld(c, home)->y;
@@ -345,7 +343,7 @@ static int yard_idle(const PharaohWarehousemanLive *c, int32_t home, int32_t net
         w->carrier_stock_index = (uint8_t)resource;
         w->destination_payload_074 = 0;
         w->entertainment_building_id = (int16_t)found;
-        w->action_state = bld(c, found)->building_type == StorageYard ? ToYardSource : ToGranarySource;
+        w->action_state = bld(c, found)->building_type == StorageYard ? WarehousemanActionToYardSource : WarehousemanActionToGranarySource;
         w->wait_ticks = 0;
         w->destination_x = (int16_t)*c->result_x;
         w->destination_y = (int16_t)*c->result_y;
@@ -364,11 +362,11 @@ static int yard_idle(const PharaohWarehousemanLive *c, int32_t home, int32_t net
     if (found == 0) found = c->request_destination(c->user_data, *c->current_walker,
         current(c)->resource_id, network);
     if (found != 0) {
-        head_to(c, found, Deliver);
+        head_to(c, found, WarehousemanActionDeliver);
         return 1;
     }
     c->cart_image(c->user_data, *c->current_walker);
-    current(c)->action_state = Idle;
+    current(c)->action_state = WarehousemanActionIdle;
     return 1;
 }
 
@@ -431,10 +429,10 @@ static void image(const PharaohWarehousemanLive *c)
     dir -= *c->orientation;
     *c->image_direction = dir;
     if (dir < 0) *c->image_direction = dir += 8;
-    if (w->action_state == Corpse) {
+    if (w->action_state == WalkerActionDying) {
         w->image_id = c->image_groups[CorpseGroup][0] + c->corpse_offsets[w->wait_ticks / 2];
         w->cart_image_id = 0;
-    } else if (w->action_state != Hidden) {
+    } else if (w->action_state != WalkerActionOnFerry) {
         w->image_id = c->image_groups[WalkGroup][0] + w->animation_frame * 8 + dir;
     }
     if (w->cart_image_id != 0) {
@@ -461,48 +459,48 @@ void pharaoh_walker_warehouseman_action_live(const PharaohWarehousemanLive *c)
     w->cart_image_id = 0;
     network = c->road_networks[w->grid_offset];
     switch (w->action_state) {
-    case Melee:
+    case WalkerActionFighting:
         c->melee(c->user_data, id);
         break;
-    case Corpse:
+    case WalkerActionDying:
         c->corpse_tick(c->user_data, id);
         break;
-    case Idle:
+    case WarehousemanActionIdle:
         if (!idle(c, id, network)) return;
         break;
-    case Deliver:
-        if ((w = travel(c, speed)) != NULL) w->action_state = Unloading;
+    case WarehousemanActionDeliver:
+        if ((w = travel(c, speed)) != NULL) w->action_state = WarehousemanActionUnloading;
         break;
-    case Unloading:
+    case WarehousemanActionUnloading:
         unload_at(c, network);
         break;
-    case Leave:
+    case WarehousemanActionLeave:
         c->cart_image(c->user_data, id);
         c->move(c->user_data, *c->current_walker, speed);
         w = current(c);
         if (w->direction == RouteReached) w->state = WalkerDead;
         else route_end(c, w);
         break;
-    case ToGetterSource:
-        if ((w = travel(c, speed)) != NULL) w->action_state = TakeFood;
+    case WarehousemanActionToGetterSource:
+        if ((w = travel(c, speed)) != NULL) w->action_state = WarehousemanActionTakeFood;
         break;
-    case TakeFood:
+    case WarehousemanActionTakeFood:
         home = w->building_id;
         if (++w->wait_ticks > 4) {
             amount = c->take_food(c->user_data, home, w->entertainment_building_id);
             w = current(c);
             w->destination_payload_074 = (uint16_t)amount;
             w->resource_id = (uint8_t)*c->picked_food;
-            w->action_state = ReturnFood;
+            w->action_state = WarehousemanActionReturnFood;
             w->wait_ticks = 0;
             head_home(c, w);
         }
         current(c)->animation_frame = 0;
         break;
-    case ToGranarySource:
-        if ((w = travel(c, speed)) != NULL) w->action_state = LoadAtGranary;
+    case WarehousemanActionToGranarySource:
+        if ((w = travel(c, speed)) != NULL) w->action_state = WarehousemanActionLoadAtGranary;
         break;
-    case LoadAtGranary:
+    case WarehousemanActionLoadAtGranary:
         c->cart_image(c->user_data, id);
         w = current(c);
         home = w->building_id;
@@ -511,37 +509,37 @@ void pharaoh_walker_warehouseman_action_live(const PharaohWarehousemanLive *c)
                 w->carrier_stock_index, 400);
             w = current(c);
             w->destination_payload_074 = (uint16_t)(amount == 400 ? 0 : amount == 0 ? 400 : amount);
-            loaded(c, w, bld(c, home)->building_type == Granary ? ReturnFood : ReturnGoods);
+            loaded(c, w, bld(c, home)->building_type == Granary ? WarehousemanActionReturnFood : WarehousemanActionReturnGoods);
         }
         current(c)->animation_frame = 0;
         break;
-    case ToYardForGranary:
-        if ((w = travel(c, speed)) != NULL) w->action_state = LoadAtYardForGranary;
+    case WarehousemanActionToYardForGranary:
+        if ((w = travel(c, speed)) != NULL) w->action_state = WarehousemanActionLoadAtYardForGranary;
         break;
-    case LoadAtYardForGranary:
-        if (++w->wait_ticks > 4) withdraw(c, w, ReturnFood);
+    case WarehousemanActionLoadAtYardForGranary:
+        if (++w->wait_ticks > 4) withdraw(c, w, WarehousemanActionReturnFood);
         current(c)->animation_frame = 0;
         break;
-    case ReturnFood:
+    case WarehousemanActionReturnFood:
         home = w->building_id;
         if ((w = travel(c, speed)) != NULL) {
             amount = c->granary_add(c->user_data, home, w->resource_id, 0, (int16_t)w->destination_payload_074);
             c->unload(c->user_data, amount, *c->current_walker, network, 1);
         }
         break;
-    case ToYardSource:
+    case WarehousemanActionToYardSource:
         w->terrain_usage = 3;
-        if ((w = travel(c, speed)) != NULL) w->action_state = LoadAtYard;
+        if ((w = travel(c, speed)) != NULL) w->action_state = WarehousemanActionLoadAtYard;
         break;
-    case LoadAtYard:
+    case WarehousemanActionLoadAtYard:
         w->terrain_usage = 3;
         if (++w->wait_ticks > 4) {
             w->destination_payload_074 = 0;
-            withdraw(c, w, ReturnGoods);
+            withdraw(c, w, WarehousemanActionReturnGoods);
         }
         current(c)->animation_frame = 0;
         break;
-    case ReturnGoods:
+    case WarehousemanActionReturnGoods:
         w->terrain_usage = 3;
         home = w->building_id;
         if ((w = travel(c, speed)) != NULL) {
@@ -550,22 +548,22 @@ void pharaoh_walker_warehouseman_action_live(const PharaohWarehousemanLive *c)
             c->unload(c->user_data, amount, *c->current_walker, network, 1);
         }
         break;
-    case Ferry:
+    case WalkerActionWaitingForFerry:
         w->animation_frame = 0;
         c->cart_image(c->user_data, id);
         w = current(c);
         w->image_id = c->image_groups[WalkGroup][0] + *c->image_direction + 1;
         if (++w->wait_ticks > 100) {
             w->wait_ticks = 0;
-            if (c->queued_for_ferry(c->user_data, *c->current_walker) == 0) current(c)->action_state = Idle;
+            if (c->queued_for_ferry(c->user_data, *c->current_walker) == 0) current(c)->action_state = WarehousemanActionIdle;
         }
         break;
-    case Hidden:
+    case WalkerActionOnFerry:
         w->image_id = 0;
         if (w->cart_image_id != 0) w->cart_image_id = 0;
         break;
     default:
-        w->action_state = Idle;
+        w->action_state = WarehousemanActionIdle;
         break;
     }
     image(c);

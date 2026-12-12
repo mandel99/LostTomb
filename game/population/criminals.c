@@ -1,5 +1,6 @@
 /* House criminal and tomb robber spawning (Pharaoh.exe 0x00469B90..0x00469E40). */
 #include "pharaoh/population/criminals.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 
@@ -153,7 +154,7 @@ void pharaoh_criminals_spawn(PharaohCriminalContext *c, int32_t building_id, uin
     if (w == 0)
         return;
     b->walker_id = (int16_t)w;
-    walker(c, w)->action_state = 8;
+    walker(c, w)->action_state = CriminalActionLurking; /* also TombRobberActionLurking */
     walker(c, w)->building_id = (int16_t)building_id;
     walker(c, w)->wait_ticks = (int16_t)((b->spawn_wait_random & 0x0f) + 10);
 }

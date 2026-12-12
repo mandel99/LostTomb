@@ -1,4 +1,5 @@
 #include "pharaoh/walker/contact.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
@@ -158,11 +159,11 @@ void pharaoh_walker_contact_chain(const PharaohWalkerContactContext *c,int32_t i
                 }
                 const uint8_t own_kind=a->type;
                 if(own_kind==WalkerTypeCriminal&&t->type==WalkerTypeDeliveryMan&&t->resource_id==ResourceGold){
-                    a->action_state=10;a->wait_ticks=0;t->state=2;
+                    a->action_state=CriminalActionUnseenTheft;a->wait_ticks=0;t->state=2;
                     PharaohWalkerContactPlayerRecord *p=&c->players[*c->current_player];
                     p->counter_ea5c88+=1u;return;
                 }
-                if(own_kind==WalkerTypeDeliveryMan&&a->resource_id==ResourceGold&&t->type==WalkerTypeCriminal){t->action_state=10;t->wait_ticks=0;a->state=2;return;}
+                if(own_kind==WalkerTypeDeliveryMan&&a->resource_id==ResourceGold&&t->type==WalkerTypeCriminal){t->action_state=CriminalActionUnseenTheft;t->wait_ticks=0;a->state=2;return;}
                 if(own_kind==WalkerTypeHerbalist&&t->type==WalkerTypePlaguedCitizen){t->state=2;return;}
                 if(own_kind==WalkerTypePlaguedCitizen&&t->type==WalkerTypeHerbalist){a->state=2;return;}
                 PharaohWalkerContactPlayerRecord *p=&c->players[*c->current_player];

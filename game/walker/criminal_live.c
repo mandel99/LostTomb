@@ -1,4 +1,5 @@
 #include "pharaoh/walker/criminal_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/core/percentage_adjust.h"
@@ -6,8 +7,7 @@
 _Static_assert(offsetof(PharaohBuildingTypeRecord,money_value)==0xb8 && offsetof(PharaohBuildingTypeRecord,road_access_x)==0x26 &&
     offsetof(PharaohWalkerQueryRecord,criminal_target_id)==0x5e, "thief fields");
 
-enum { Corpse = 4, Fighting = 5, Lurking = 8, GoingToTarget = 9, UnseenTheft = 10,
-    ThiefFrames = 12, LurkTicks = 40, UnseenTheftTicks = 10, UnseenTheftAmount = 100,
+enum { ThiefFrames = 12, LurkTicks = 40, UnseenTheftTicks = 10, UnseenTheftAmount = 100,
     Arrived = 8, Blocked = 9, Lost = 10, WalkerStateDead = 2, BuildingInUse = 1,
     SavingsTheftWarning = 0x67, PalaceTheftWarning = 0xc5, TreasuryTheftWarning = 0xc6,
     StorehouseTheftWarning = 0x66, UnseenTheftWarning = 0xcb };
@@ -79,21 +79,21 @@ void pharaoh_walker_thief_action_live(const PharaohThiefLive *c)
     speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     if (++w->animation_frame >= ThiefFrames) w->animation_frame = 0;
     switch (w->action_state) {
-    case Corpse: c->corpse_tick(c->user_data, id); break;
-    case Fighting: c->melee(c->user_data, id); break;
-    case Lurking:
+    case WalkerActionDying: c->corpse_tick(c->user_data, id); break;
+    case WalkerActionFighting: c->melee(c->user_data, id); break;
+    case CriminalActionLurking:
         if (++w->wait_ticks <= LurkTicks) break;
         target = c->find_target(c->user_data, id);
         w = &c->walkers[*c->current_walker];
         if (target == 0) { w->state = WalkerStateDead; break; }
         b = &c->buildings[target];
-        w->action_state = GoingToTarget;
+        w->action_state = CriminalActionGoingToTarget;
         w->destination_x = b->road_access_x;
         w->destination_y = b->road_access_y;
         w->criminal_target_id = (int16_t)target;
         w->wait_ticks = 0;
         break;
-    case GoingToTarget:
+    case CriminalActionGoingToTarget:
         c->move_ticks(c->user_data, id, speed * 2);
         w = &c->walkers[*c->current_walker];
         if (w->direction == Arrived) {
@@ -104,7 +104,7 @@ void pharaoh_walker_thief_action_live(const PharaohThiefLive *c)
             w->state = WalkerStateDead;
         }
         break;
-    case UnseenTheft:
+    case CriminalActionUnseenTheft:
         if (++w->wait_ticks <= UnseenTheftTicks) break;
         p = current_player(c);
         count_robbery(c, p, UnseenTheftAmount);
@@ -113,7 +113,7 @@ void pharaoh_walker_thief_action_live(const PharaohThiefLive *c)
         w->state = WalkerStateDead;
         break;
     default:
-        w->action_state = Lurking;
+        w->action_state = CriminalActionLurking;
         pharaoh_random_generator_advance(&c->random);
         w->wait_ticks = (int16_t)(c->random.values->random_1_15_bit % 10u);
         break;
@@ -121,13 +121,13 @@ void pharaoh_walker_thief_action_live(const PharaohThiefLive *c)
     w = &c->walkers[*c->current_walker];
     direction = (int8_t)w->direction - *c->orientation;
     if (direction < 0) direction += 8;
-    if (w->action_state == Corpse)
+    if (w->action_state == WalkerActionDying)
         w->image_id = *c->death_image + c->corpse_offsets[w->wait_ticks / 2];
     else
         w->image_id = *c->walk_image + w->animation_frame * 8 + direction;
 }
 
-enum { RobberLurking = 8, RobberGoingToTarget = 9, RobberTerrainUsage = 3,
+enum { RobberTerrainUsage = 3,
     PyramidType = 0xb7, MausoleumType = 0xde, SmallTombType = 0xe5, MediumTombType = 0xea,
     LargeTombType = 0xeb, GrandTombType = 0xec, MonumentFinished = -1,
     TombRobbedWarning = 0xfb, MausoleumRobbedWarning = 0xfc, MonumentSiteRobbedWarning = 0xfd,
@@ -188,7 +188,7 @@ void pharaoh_walker_tomb_robber_action_live(const PharaohTombRobberLive *c)
     speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     if (++w->animation_frame >= ThiefFrames) w->animation_frame = 0;
     switch (w->action_state) {
-    case Corpse:
+    case WalkerActionDying:
         c->corpse_tick(c->user_data, id);
         w = &c->walkers[*c->current_walker];
         if (w->state == WalkerStateDead && w->combat_value_090 > 0) {
@@ -196,14 +196,14 @@ void pharaoh_walker_tomb_robber_action_live(const PharaohTombRobberLive *c)
             c->post_warning(c->user_data, RobberCaughtWarning, 0, 0);
         }
         break;
-    case Fighting: c->melee(c->user_data, id); break;
-    case RobberLurking:
+    case WalkerActionFighting: c->melee(c->user_data, id); break;
+    case TombRobberActionLurking:
         if (++w->wait_ticks <= LurkTicks) break;
         target = c->find_target(c->user_data, id);
         w = &c->walkers[*c->current_walker];
         if (target == 0) { w->state = WalkerStateDead; break; }
         x = y = 0;
-        w->action_state = RobberGoingToTarget;
+        w->action_state = TombRobberActionGoingToTarget;
         w->criminal_target_id = (int16_t)target;
         tomb_robber_entry(c, target, &x, &y);
         w = &c->walkers[*c->current_walker];
@@ -211,7 +211,7 @@ void pharaoh_walker_tomb_robber_action_live(const PharaohTombRobberLive *c)
         w->destination_y = (int16_t)y;
         w->wait_ticks = 0;
         break;
-    case RobberGoingToTarget:
+    case TombRobberActionGoingToTarget:
         c->move_ticks(c->user_data, id, speed * 2);
         w = &c->walkers[*c->current_walker];
         if (w->direction == Arrived) {
@@ -223,7 +223,7 @@ void pharaoh_walker_tomb_robber_action_live(const PharaohTombRobberLive *c)
         }
         break;
     default:
-        w->action_state = RobberLurking;
+        w->action_state = TombRobberActionLurking;
         pharaoh_random_generator_advance(&c->random);
         w->wait_ticks = (int16_t)(c->random.values->random_1_15_bit % 10u);
         break;
@@ -231,7 +231,7 @@ void pharaoh_walker_tomb_robber_action_live(const PharaohTombRobberLive *c)
     w = &c->walkers[*c->current_walker];
     direction = (int8_t)w->direction - *c->orientation;
     if (direction < 0) direction += 8;
-    if (w->action_state == Corpse)
+    if (w->action_state == WalkerActionDying)
         w->image_id = *c->death_image + c->corpse_offsets[w->wait_ticks / 2];
     else
         w->image_id = *c->walk_image + w->animation_frame * 8 + direction;
