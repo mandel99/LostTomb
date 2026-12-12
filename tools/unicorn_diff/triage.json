@@ -124,7 +124,7 @@
   "0x004F2230": "equal 56/56 when run alone; in the full batch run 5 cases fault only on the C side (state left by an earlier shim) - harness isolation, not translation",
   "0x00565F66": "the result is read from the stack buffer that 0x00569335 (GetStringTypeA path) fills; the stub does not write it, so both sides read uninitialised stack - harness, not translation",
   "0x00566682": "the result is read from the stack buffer that 0x0056947E (LCMapStringA path) fills; the stub does not write it, so both sides read uninitialised stack - harness, not translation",
-  "0x005676EC": "the result is read from the stack buffer that 0x0056947E (LCMapStringA path) fills; the stub does not write it, so both sides read uninitialised stack - harness, not translation",
+  "0x005676EC": "equal once the 0x0056947E stub writes its 3-byte output (argument 4) on both sides; a one-sided write gives DIFF",
   "0x00567575": "the native takes the control-word DWORD by value and writes the normalised word into its own argument slot; the spec passes the slot value on the stack and compares the final x87 control word (EAX is not a result)",
   "0x0056172C": "links only with the PharaohCrtEhHost exception family, whose 0x00563844 owner pharaoh_crt_inconsistency has no definition (the live owner takes PharaohCrtEhControlLive) - not run",
   "0x0052E610": "draws through PharaohEmpireWindowOperations callbacks; the operations context is not bound yet",

@@ -1,0 +1,38 @@
+{
+  "batch": 157,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Unicorn verdict closure for 6 open rows (briefing draw, overlay tooltip, main menu open, info square buttons, CRT toupper, _getcwd); two native-contract fixes; no function migrated",
+  "method": "The briefing state binds its cells through a C copy (window, scroll, panel, view, clip and rich-text cells; scroll position 0x00D3B130) and its draw callbacks; lt_diff trap_result gives a C callback the result the native reads from a global after the call (x plus text width 0x00E20778, rich-text line count 0x00D3B138, tutorial hint text 0x00E20768). The tooltip binds the empire cities 0x0077DE00, trade amounts 0x0077646C and text selection base 0x00E20764 and compares the resource arguments of 0x00443B90/0x004439C0. Main menu open compares the fopen mode and the save pattern by content (str_args on bound callbacks), stubs 0x0041BAB0 by its receiver 0x006FDD08 and gives 0x0041C740 the file-list count through its object. Square buttons compare the 0x0053E590 receiver and arguments. toupper writes the 0x0056947E output on both sides. _getcwd binds buffer 0x00E36B94, maxlen 100 and errno 0x01266430 with path scripts including oversized and embedded-NUL results. Harness mutations were detected for every row.",
+  "fixes": [
+    "0x004C9750: the selection binding is the PharaohTextSelection base 0x00E20764 (current text 0x00E20768); the text copies measure first and copy forward like the native inline strcpy.",
+    "0x005623FC: PharaohApplicationDirectoryState holds the caller's buffer and the CRT errno cell 0x01266430 as pointers (the native _getcwd arguments) instead of an inline errno; the copy stops at the terminator like the native strcpy.",
+    "0x0041A180: PharaohBriefingState declares one member per line so the harness binds every cell."
+  ],
+  "verdicts": {
+    "0x0041A180": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004256A0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004C9750": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004CB6A0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x005623FC": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x005676EC": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [
+    "evidence/migration-batch-053.json: application_startup.c/.h hashes rebound after the directory state became buffer and errno pointers",
+    "evidence/migration-batch-055.json: application_window_startup.c/.h hashes rebound; the storage now owns the directory buffer and errno cell",
+    "game/ui/tooltip_overlay_live.c: native strcpy copy order",
+    "game/include/pharaoh/ui/tooltip_overlay_live.h: selection binding comment 0x00E20764",
+    "game/include/pharaoh/ui/briefing.h: one declarator per line"
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare and run per address; results in function-map.csv",
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "1e6ef6a606da0c15c3d390c2ad23d7e7a1b108a765ed53ec5352f337fe8398fa",
+    "library_sha256": "f89593317253dbe7e658f85267cb3b02d1fec02e475aa3cbdd9f06b0ba61d99e",
+    "cmake_sha256": "fe7de902b3d0fbc70256eb3cf39087736176eef99017be682f8c994357bce763",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}

@@ -38,10 +38,14 @@ void pharaoh_application_capture_current_directory(
     }
 
     const uint32_t path_bytes = path_length + 1;
-    if (path_bytes > sizeof(state->path)) {
-        state->runtime_errno = PHARAOH_APPLICATION_DIRECTORY_RANGE_ERROR;
+    if (path_bytes > PHARAOH_APPLICATION_DIRECTORY_BYTES) {
+        *state->runtime_errno = PHARAOH_APPLICATION_DIRECTORY_RANGE_ERROR;
         return;
     }
 
-    memcpy(state->path, current_directory, path_bytes);
+    /* The native copies with strcpy, up to the terminator. */
+    for (uint32_t index = 0;; ++index) {
+        state->path[index] = current_directory[index];
+        if (current_directory[index] == '\0') break;
+    }
 }

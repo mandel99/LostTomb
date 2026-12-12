@@ -39,12 +39,23 @@ typedef struct PharaohBriefingState {
     int32_t scroll_drag;
     int32_t scroll_maximum;
     int32_t message_id;
-    int32_t panel_x, panel_y;
-    int32_t view_x, view_y, view_width, view_height;
+    int32_t panel_x;
+    int32_t panel_y;
+    int32_t view_x;
+    int32_t view_y;
+    int32_t view_width;
+    int32_t view_height;
     int32_t label_progress;
-    int32_t text_x, text_y, text_width_blocks, text_height_blocks;
-    int32_t normal_font, link_font;
-    int32_t clip_x_min, clip_x_max, clip_y_min, clip_y_max;
+    int32_t text_x;
+    int32_t text_y;
+    int32_t text_width_blocks;
+    int32_t text_height_blocks;
+    int32_t normal_font;
+    int32_t link_font;
+    int32_t clip_x_min;
+    int32_t clip_x_max;
+    int32_t clip_y_min;
+    int32_t clip_y_max;
 } PharaohBriefingState;
 
 typedef struct PharaohBriefingMessage {

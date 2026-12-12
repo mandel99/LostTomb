@@ -354,6 +354,14 @@ class Generator:
         elif ret.startswith('Pharaoh') and '*' not in ret and ret not in self.h.fn_types:
             self.unbound.append(where + ' (struct return)')
             body = '%s r; memset(&r, 0, sizeof r); (void)%s; return r;' % (ret, call)
+        elif addr is not None and '0x%08X' % addr in getattr(self, 'trap_result', {}):
+            # spec "trap_result": {"0xCALLEE": "EXPR"} - the C callback's result
+            # is a C expression of its parameters, evaluated after the stub,
+            # where the native reads a global the callee leaves instead (the
+            # x after text: x plus the text width 0x00E20778); lt_r holds the
+            # stub's own result (a flag the native tests in AL).
+            body = 'uint32_t lt_r = (uint32_t)(uintptr_t)%s; (void)lt_r; return (%s)(%s);' % (
+                call, ret, self.trap_result['0x%08X' % addr])
         else:
             body = 'return (%s)(uintptr_t)%s;' % (ret, call)
         self.statics.append('static %s %s(%s) { %s }' % (ret, fn, ', '.join(named) or 'void', body))
@@ -846,6 +854,7 @@ def prepare(args):
         # native code (the SEH guard's run) gets a stand-in compiled into the
         # harness; its parameters are named p0, p1, ... in declaration order.
         g.standins = SPEC.get('0x%08X' % addr, {}).get('c_standin', {})
+        g.trap_result = SPEC.get('0x%08X' % addr, {}).get('trap_result', {})
         call_args, native = [], []
         # spec "native_head": ["0xVALUE", ...] - constant native stack words
         # before the parameters, for a native argument the C keeps in its
@@ -1834,7 +1843,7 @@ def run(args):
                         da = spec.get('direct_args', {}).get('0x%08X' % na)
                         if na in outs:
                             write_outs(u, na, 'c', [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
-                                                    for i in range(max([NATIVE_ARGS - 1] + outs[na].get('c', [])) + 1)])
+                                                    for i in range(max([NATIVE_ARGS - 1] + [x for x in outs[na].get('c', []) if isinstance(x, int)]) + 1)])
                         calls.append((na, [direct_word(u, sp, i, spec, na, 'c')
                                            for i in direct_indexes(da, 'c')] if da else None, None))
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')

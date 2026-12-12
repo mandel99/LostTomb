@@ -28,6 +28,8 @@ typedef struct PharaohApplicationWindowResetState {
 /* The host's storage of the values the window startup initializes. */
 typedef struct PharaohApplicationWindowStartupStorage {
     PharaohApplicationDirectoryState directory;
+    char directory_path[PHARAOH_APPLICATION_DIRECTORY_BYTES];
+    uint32_t runtime_errno;
     PharaohApplicationWindowState window;
     PharaohInitialWindowGeometry geometry;
     PharaohApplicationRandomGeneratorState random_generator;

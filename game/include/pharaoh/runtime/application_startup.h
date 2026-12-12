@@ -32,9 +32,11 @@ typedef struct PharaohApplicationConfiguration {
     const char *media_text_filename;
 } PharaohApplicationConfiguration;
 
+/* The arguments of native _getcwd(buffer, 100): the caller's 100-byte buffer
+   (0x00E36B94 at startup, 0x00E36E84 elsewhere) and the CRT errno cell. */
 typedef struct PharaohApplicationDirectoryState {
-    char path[PHARAOH_APPLICATION_DIRECTORY_BYTES];
-    uint32_t runtime_errno;
+    char *path; /* 0x00E36B94, PHARAOH_APPLICATION_DIRECTORY_BYTES bytes */
+    uint32_t *runtime_errno; /* 0x01266430 */
 } PharaohApplicationDirectoryState;
 
 typedef struct PharaohApplicationDirectoryOperations {

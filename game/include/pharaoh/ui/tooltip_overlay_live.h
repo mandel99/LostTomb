@@ -23,7 +23,7 @@ typedef struct PharaohTooltipOverlayLive {
     const PharaohEmpireTradeAmounts *limits;
     const uint8_t *players; /* 0x00EA1870, stride 49D8 */
     const int32_t *current_player; /* 0x00EAAC28 */
-    PharaohTextSelection *selection; /* 0x00E20768 */
+    PharaohTextSelection *selection; /* 0x00E20764, current 0x00E20768 */
     char *integer_text; /* 0x00E34238, 256 bytes */
     char *composed; /* 0x00D3A4C0 */
     const int32_t *anchor_x,*anchor_y,*anchor_aux; /* 0x00D3B13C,0x00D3B138,0x00D3B130 */

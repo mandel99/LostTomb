@@ -8,9 +8,9 @@
         "0x005623FC"
       ],
       "new_source": "game/runtime/application_startup.c",
-      "new_source_sha256": "ec3bf2ba1d6ef15edc765f105688da2b357bb506bdad8fbb9e80b19587181a7e",
+      "new_source_sha256": "23cf01233fe53d1aab70388908858984f5e6dcf7f4c788c503bab84e560e0674",
       "new_header": "game/include/pharaoh/runtime/application_startup.h",
-      "new_header_sha256": "b9ec6d78000aaaa70fcb338578e9654020f9e8c50522cab29665179418915356",
+      "new_header_sha256": "63bcdaf5f4055be806e4b63915c12e1c06feea0497ea534ec9122b0823160626",
       "native_evidence_file": "ghidra-typed-pseudocode-20261116-after-java-types.c",
       "native_evidence_sha256": "ca8b260dba1d787e3d7c0919cecd44379a448a9959f25022d02029f6388e4a71",
       "direct_procedure_inventory": true

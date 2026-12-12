@@ -21,7 +21,14 @@ _Static_assert(offsetof(PharaohBuildingTypeRecord,house_food_54)==0x54,"food off
 _Static_assert(offsetof(PharaohBuildingTypeRecord,house_population)==0x1c,"population offset");
 _Static_assert(offsetof(PharaohBuildingTypeRecord,native_e4)==0xe4,"risk offset");
 _Static_assert(offsetof(PharaohHouseModel,food_types)==0x28,"model food offset");
-static void copy_cstr(char *d,const char *s){while((*d++=*s++)!=0){}}
+/* The native inline strcpy measures the source first (repne scasb), then
+   copies forward in dwords (rep movsd) and the remaining bytes (rep movsb),
+   so an overlapping copy stops at the measured length. */
+static void copy_cstr(char *d,const char *s){
+    size_t n=0,i=0;while(s[n]!=0)++n;++n;
+    for(;i+4<=n;i+=4){const char a=s[i],b=s[i+1],c=s[i+2],e=s[i+3];d[i]=a;d[i+1]=b;d[i+2]=c;d[i+3]=e;}
+    for(;i<n;++i)d[i]=s[i];
+}
 static int32_t level(uint8_t v,int32_t base){return base+(v==0?0:v>=80?1:v>=20?2:3);}
 static int32_t bands(int32_t v,int32_t base){return base+(v<=0?0:v<=200?1:v<=400?2:v<=600?3:v<=800?4:5);}
 static int32_t percent(int32_t n,int32_t d){return pharaoh_scale_value_to_percent(n,d).value;}

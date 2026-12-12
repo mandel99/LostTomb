@@ -37,6 +37,8 @@ void pharaoh_application_window_startup_bind(
     PharaohApplicationWindowStartupState *state,
     PharaohApplicationWindowStartupStorage *storage)
 {
+    storage->directory.path = storage->directory_path;
+    storage->directory.runtime_errno = &storage->runtime_errno;
     state->directory = &storage->directory;
     state->window = &storage->window;
     state->geometry = &storage->geometry;
