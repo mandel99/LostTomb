@@ -3591,7 +3591,7 @@ static void draw_overlay_menu(struct PharaohWindowsCityUi *u)
         .submenu_count=&u->overlay_submenu_count,.submenu_focus=&u->overlay_sub_focus,
         .popup_labels=pharaoh_overlay_menu_rows,
         .submenu_labels=pharaoh_overlay_menu_submenus[0],
-        .submenu_arrow=(const int32_t *)(const void *)&h->sprite_tags[619].image_index}; /* F5690C */
+        .submenu_arrow=(const int32_t *)(const void *)&h->sprite_tags[427].image_index}; /* F5690C */
     pharaoh_ui_build_menu_labels(p);
 }
 static void resource_number_centered(void *data,int32_t value,char prefix,const char *suffix,
