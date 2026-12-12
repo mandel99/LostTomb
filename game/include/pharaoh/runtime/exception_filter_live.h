@@ -20,12 +20,13 @@ int32_t pharaoh_crt_unhandled_exception_filter_live(const PharaohUnhandledFilter
 #include "pharaoh/runtime/crt_signal_table.h"
 typedef struct PharaohExceptionFilterLive {
     PharaohCrtSignalLookupRecord *records; /* 0x006050D0 */
-    const uint32_t *record_count;
-    const int32_t *fpe_start,*fpe_count; /* 0x00605148/4C */
+    const uint32_t *record_count; /* 0x00605150 */
+    const int32_t *fpe_start; /* 0x00605148 */
+    const int32_t *fpe_count; /* 0x0060514C */
     uint32_t *exception_info; /* 0x01266594 */
     int32_t *fpe_code; /* 0x00605154 */
     void *user;
-    int32_t (*unhandled)(void *,uint32_t);
+    int32_t (*unhandled)(void *user_data,uint32_t info); /* UnhandledExceptionFilter, IAT 0x0056F0E8 */
     void (*invoke_one)(void *,uint32_t,int32_t);
     void (*invoke_two)(void *,uint32_t,int32_t,int32_t);
 } PharaohExceptionFilterLive;

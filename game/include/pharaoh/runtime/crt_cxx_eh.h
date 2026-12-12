@@ -99,13 +99,16 @@ typedef struct PharaohCrtEhCatchGuard {
 } PharaohCrtEhCatchGuard;
 
 /* Assembly helpers and globals bound by the host. */
+/* A cell holding the installed terminate or inconsistency handler. */
+typedef void (*PharaohCrtHandlerCell)(void);
+
 typedef struct PharaohCrtEhHost {
     void *context;
     PharaohCrtEhRecord **current_exception;                 /* 0x01266418 */
     void **current_context;                                 /* 0x0126641C */
     void *const *se_translator;                             /* 0x01266410 */
-    void (*const *terminate_handler)(void);                 /* 0x01266414 */
-    void (*const *inconsistency_handler)(void);             /* 0x00604C24 */
+    PharaohCrtHandlerCell const *terminate_handler;         /* 0x01266414 */
+    PharaohCrtHandlerCell const *inconsistency_handler;     /* 0x00604C24 */
     void (*abort)(void *context);                           /* 0x005686F4 */
     void (*call_setting_frame)(void *context, void *funclet,
         PharaohCrtEhRegistration *frame, uint32_t code);    /* 0x005640A0 */

@@ -7,8 +7,8 @@ typedef struct PharaohEhSearchLive {
     const PharaohCrtEhControlLive *control;
     void *user;
     const PharaohCrtEhTryBlock *(*range)(void *,const PharaohCrtEhFuncInfo *,int32_t,int32_t,uint32_t *,uint32_t *); /* 0056172C */
-    void (*catch_it)(void *,PharaohCrtEhRecord *,PharaohCrtEhRegistration *,void *,void *,const PharaohCrtEhFuncInfo *,const PharaohCrtEhHandlerType *,const PharaohCrtEhCatchableType *,const PharaohCrtEhTryBlock *,int32_t,PharaohCrtEhRegistration *,uint8_t);
-    void (*foreign)(void *,PharaohCrtEhRecord *,PharaohCrtEhRegistration *,void *,void *,const PharaohCrtEhFuncInfo *,int32_t,int32_t,PharaohCrtEhRegistration *);
+    void (*catch_it)(void *,PharaohCrtEhRecord *,PharaohCrtEhRegistration *,void *,void *,const PharaohCrtEhFuncInfo *,const PharaohCrtEhHandlerType *,const PharaohCrtEhCatchableType *,const PharaohCrtEhTryBlock *,int32_t,PharaohCrtEhRegistration *,uint8_t); /* 0x00563C95 */
+    void (*foreign)(void *,PharaohCrtEhRecord *,PharaohCrtEhRegistration *,void *,void *,const PharaohCrtEhFuncInfo *,int32_t,int32_t,PharaohCrtEhRegistration *); /* 0x00563ADC */
 } PharaohEhSearchLive;
 void pharaoh_crt_find_handler_live(const PharaohEhSearchLive *c,PharaohCrtEhRecord *r,PharaohCrtEhRegistration *frame,void *context,void *dispatcher,const PharaohCrtEhFuncInfo *info,uint8_t recursive,int32_t depth,PharaohCrtEhRegistration *marker); /* 00563935 */
 /* dest_frame_base is native registration + 0x0C; it may be a parent frame,

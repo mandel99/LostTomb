@@ -552,6 +552,15 @@ class Generator:
             if self.scratch_unbound and not addrs and decl.startswith(('union', 'struct ')) and '{' in decl:
                 self.scratched.append(where)  # an unaddressed inline aggregate stays zero
                 continue
+            if fp and fp.group(2) in getattr(self, 'standins', {}):
+                Generator.fn_counter += 1
+                fn = 'lt_s%d' % Generator.fn_counter
+                ptypes = [type_of(q) for q in split_top(fp.group(3)) if q.strip() != 'void']
+                self.statics.append('static %s %s(%s) { %s }' % (
+                    fp.group(1).strip(), fn, ', '.join(t.replace('(*)', '(*p%d)' % i, 1) if '(*)' in t else '%s p%d' % (t, i) for i, t in enumerate(ptypes)) or 'void',
+                    self.standins[fp.group(2)]))
+                inits.append('.%s = %s' % (fp.group(2), fn))
+                continue
             if fp and fp.group(2) in self.host:
                 Generator.fn_counter += 1
                 fn = 'lt_h%d' % Generator.fn_counter
@@ -833,7 +842,17 @@ def prepare(args):
                       SPEC.get('0x%08X' % addr, {}).get('host'))
         g.scratch_unbound = args.scratch_unbound or SPEC.get('0x%08X' % addr, {}).get('scratch_unbound', False)
         g.trap_skip = set(SPEC.get('0x%08X' % addr, {}).get('trap_skip', []))
+        # spec "c_standin": {"field": "C body"} - a C-only callback with no
+        # native code (the SEH guard's run) gets a stand-in compiled into the
+        # harness; its parameters are named p0, p1, ... in declaration order.
+        g.standins = SPEC.get('0x%08X' % addr, {}).get('c_standin', {})
         call_args, native = [], []
+        # spec "native_head": ["0xVALUE", ...] - constant native stack words
+        # before the parameters, for a native argument the C keeps in its
+        # context (the stream _output takes first; a "fields" "@EXPR" gives
+        # the C the same object).
+        for v in SPEC.get('0x%08X' % addr, {}).get('native_head', []):
+            native.append({'type': 'int32_t', 'pointer': False, 'width': 4, 'const': int(v, 16)})
         # spec "context": a struct name for a `void *` parameter that is really
         # that bound context (table entries such as the house evolve functions).
         spec_ctx = SPEC.get('0x%08X' % addr, {}).get('context')
@@ -1715,6 +1734,7 @@ def run(args):
                         ret_global(u, a, value)
                         u.reg_write(UC_X86_REG_ESP, sp + 4 + callee_cleanup(md, exe[0], exe[4], starts, a, cleanup_cache))
                         u.reg_write(UC_X86_REG_EIP, ret)
+                        stop_if_noreturn(u, a)
                     for na in direct:
                         hooks.append(uc.hook_add(UC_HOOK_CODE, on_direct, begin=na, end=na))
                     for t in traps:
@@ -1829,6 +1849,7 @@ def run(args):
                             u.reg_write(UC_X86_REG_EAX, model(na)); u.reg_write(UC_X86_REG_EDX_, 0)
                         u.reg_write(UC_X86_REG_ESP, sp + 4)
                         u.reg_write(UC_X86_REG_EIP, ret)
+                        stop_if_noreturn(u, na)
                     def on_cimport(u, a, size, user, calls=calls):
                         slot = slot_of[a]; t = traps[slot]
                         sp = u.reg_read(UC_X86_REG_ESP)
@@ -1967,6 +1988,13 @@ def run(args):
                                 return x == y
                             it = iter(big)
                             return all(any(eq(i, x, y) for y in it) for i, x in enumerate(small))
+                        # spec "arg_width": {"0xCALLEE": {"i": bytes}} - the logical width of
+                        # argument i; the native pushes a whole DWORD whose upper bytes are stack
+                        # residue (the wchar_t that _output passes to wctomb 0x005691E5).
+                        aw = spec.get('arg_width', {}).get('0x%08X' % na, {})
+                        if aw:
+                            nargs = [v & ((1 << (8 * aw[str(i)])) - 1) if str(i) in aw else v for i, v in enumerate(nargs)]
+                            cargs = [v & ((1 << (8 * aw[str(i)])) - 1) if str(i) in aw else v for i, v in enumerate(cargs)]
                         am = spec.get('arg_map', {}).get('0x%08X' % na)
                         if isinstance(am, list):
                             # variants of one native callee, told apart by the C argument count
