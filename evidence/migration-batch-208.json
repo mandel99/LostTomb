@@ -1,0 +1,33 @@
+{
+  "batch": 208,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: the dentist and physician column functions renamed; terrain info kinds; no function migrated",
+  "method": "0x00435B80 and 0x00435BE0 take the names of the access they draw (dentist, physician) in the C, function-map.csv (tools/function_map_csv.py) and the local evidence/function-map.json, which stays uncommitted. PharaohTerrainInfoKind names the terrain panel subject in building_info_live.h.",
+  "native_evidence": {
+    "column_functions": "0x00435B80 draws the access byte the dentist walker (31) fills, for overlay 21 (text 14:21 Dentist); 0x00435BE0 the physician walker's (32) byte, for overlay 22",
+    "terrain_info_kind": "the terrain panel titles kind k with Pharaoh_Text.eng 70:(k+10), Nothing (0) to Cliffs (26), and describes it with 70:(k+36), water 39; 0x004F7E50 returns them from the terrain bits (walls 9/23/24, entry 14, exit 15, ore 16, plain rock 17, elevated rock 26)"
+  },
+  "named": 40,
+  "source_files": [
+    "game/include/pharaoh/rendering/overlay_columns.h",
+    "game/include/pharaoh/ui/building_info_live.h",
+    "game/rendering/overlay_columns.c",
+    "game/ui/building_info_content_live.c",
+    "game/ui/building_info_live.c"
+  ],
+  "left_open": "433 equality sites stay numeric (batch 205 scan, windows_city_ui.c excluded); the committed evidence/function-map.json still carries the former names of 0x00435B80/0x00435BE0 until the map is committed.",
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "12bf06ffde3eb6b5f3350054ba6ca7fe9f50fd68d3645aa0557ee82fb0e60e14",
+    "library_sha256": "b6e20c45ab33a42860e718e913eebc574e68839a84034f9d2d87c025bd733063",
+    "executable_sha256": "129ea7e42fd987a2c55f0a10b1d53074ae1bf14fb2fe79795ca25ff43f9e27b3",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX of the committed tree in a clean worktree; COFF comparison of every object without debug sections",
+    "result": "0 warnings; only overlay_columns.obj differs, by its two swapped symbol names; Unicorn on 0x00435B80 and 0x00435BE0 under the new names: both equal (130 and 129 of 200 cases, the rest fault in both)"
+  }
+}
