@@ -4939,7 +4939,7 @@ static void bind_native_tick(PharaohWindowsSimulation *s)
     s->flood_numeric = (PharaohFloodSeasonNumeric){s, flood_from_int, flood_from_double,
         flood_multiply, flood_divide, flood_subtract, flood_compare, flood_truncate};
     s->flood_begin = (PharaohFloodSeasonContext){.world = world,
-        .settings = (PharaohFloodplainSettings *)(void *)world->reserved_32c40,
+        .settings = &world->settings,
         .players = (const PharaohFloodPlayer *)(const void *)v->players,
         .current_player = s->tick.current_player, .buildings = v->buildings,
         .random = &s->host->game_random_generator, .crt_random = s->random};

@@ -19,18 +19,6 @@ enum {
 static const int32_t goods_slot[4] = { 9, 11, 10, 8 };
 static const int32_t goods_resource[4] = { 0x0d, 0x13, 0x11, 0x0f };
 
-static int16_t word_at(const PharaohBuildingTypeRecord *b, size_t offset)
-{
-    int16_t v;
-    memcpy(&v, (const uint8_t *)b + offset, sizeof v);
-    return v;
-}
-
-static void set_word(PharaohBuildingTypeRecord *b, size_t offset, int16_t v)
-{
-    memcpy((uint8_t *)b + offset, &v, sizeof v);
-}
-
 static int32_t stockpiled(const PharaohMarketStorageSearchContext *c, int32_t resource)
 {
     int32_t v;
@@ -73,11 +61,11 @@ static void append(PharaohMarketStorageSearchContext *c, int32_t slot, int32_t s
     ++c->counts[slot];
 }
 
-/* Bazaar inventory WORDs at +0x56, demands at +0x9E, fetch slot BYTE +0xAC;
-   source road access BYTE +0x44. */
+/* Bazaar inventory stock_slots, demands bazaar_supply, fetch slot
+   bazaar_fetch_slot; source road access has_road_access. */
 static int32_t inventory(const PharaohBuildingTypeRecord *b, int32_t slot)
 {
-    return word_at(b, 0x56 + (size_t)slot * 2u);
+    return b->stock_slots[slot];
 }
 
 static int has_road(const PharaohBuildingTypeRecord *b)
@@ -117,7 +105,7 @@ int32_t pharaoh_market_find_storage_destination(PharaohMarketStorageSearchContex
             }
             for (int32_t r = 1; r <= 8; ++r) {
                 const int32_t slot = r - 1;
-                if (stockpiled(c, r) == 0 && word_at(source, 0x56 + (size_t)r * 2u) != 0 &&
+                if (stockpiled(c, r) == 0 && source->stock_slots[r] != 0 &&
                         own->resource_state[r] != STATE_REFUSE && inventory(bazaar, slot) < STOCK_FULL) {
                     append(c, slot, id, source);
                 }
@@ -150,9 +138,9 @@ int32_t pharaoh_market_find_storage_destination(PharaohMarketStorageSearchContex
         }
     }
     for (int32_t g = 0; g < 4; ++g) {
-        const int16_t demand = word_at(bazaar, 0x9e + (size_t)g * 2u);
+        const int16_t demand = bazaar->bazaar_supply[g];
         if (demand > 0) {
-            set_word(bazaar, 0x9e + (size_t)g * 2u, (int16_t)(demand - 1));
+            bazaar->bazaar_supply[g] = (int16_t)(demand - 1);
         } else {
             c->counts[goods_slot[g]] = 0;
         }

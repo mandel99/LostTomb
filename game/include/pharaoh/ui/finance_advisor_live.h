@@ -1,10 +1,10 @@
 #ifndef PHARAOH_FINANCE_ADVISOR_LIVE_H
 #define PHARAOH_FINANCE_ADVISOR_LIVE_H
 #include "pharaoh/ui/window_draw_operations.h"
-/* Player record stride and fields are from the native 0052A250 routine.
- * Unknown accounting field names deliberately remain offset-labelled. */
+#include "pharaoh/scenario/player_record.h"
+/* The player records read by the native 0052A250 routine. */
 typedef struct PharaohFinancePlayerRecord {
-    uint8_t bytes[0x49d8];
+    PharaohScenarioPlayerRuntime player;
 } PharaohFinancePlayerRecord;
 typedef struct PharaohFinanceAdvisorLive {
     PharaohWindowGlobals g;

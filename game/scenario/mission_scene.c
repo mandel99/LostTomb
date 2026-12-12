@@ -679,9 +679,9 @@ PharaohMissionScene *pharaoh_mission_scene_create(const PharaohMissionSceneInput
     r->saved.destinations[51]=r->counts.services_total;
     r->saved.destinations[52]=r->counts.services_active;
     /* Saved chunk 147 (0x00D38360) is Floods +0x32C40, not a second copy. */
-    r->saved.destinations[147]=r->flood_world.reserved_32c40;
+    r->saved.destinations[147]=&r->flood_world.settings;
     r->saved.view.floodplain_settings=
-        (PharaohFloodplainSettings *)(void *)r->flood_world.reserved_32c40;
+        &r->flood_world.settings;
     PharaohSavedSceneReaderInputs reader=in->reader;
     reader.compressed.scratch_input=r->codec_scratch;
     reader.random=&r->random;reader.pyramid_style=&r->pyramid_style;

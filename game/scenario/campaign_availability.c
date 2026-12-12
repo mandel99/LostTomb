@@ -7,8 +7,8 @@ uint8_t pharaoh_campaign_period_open(const PharaohCampaignIndex *index,
         return UINT8_C(1);
     }
     for (int32_t mission = 0; mission < index->count; ++mission) {
-        const uint8_t *record = index->records[mission].bytes;
-        if (record[0] == campaign_category && record[0x3c] != 0 &&
+        const PharaohCampaignLink *const link = &index->records[mission].link;
+        if (link->period == campaign_category && link->played != 0 &&
             pharaoh_campaign_find_mission(index, campaign_category,
                 mission, 0) < 0) {
             return UINT8_C(1);

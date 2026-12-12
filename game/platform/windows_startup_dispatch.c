@@ -1600,8 +1600,8 @@ static void advance_store_records(void *user_data) /* 0x004188F0 */
         pharaoh_windows_mission_runtime_special_positions(dispatch->mission_runtime);
     if (scene == NULL || records == NULL || positions == NULL) return;
     const PharaohSavedSceneStorage *const saved = pharaoh_mission_scene_storage(scene);
-    const uint8_t *const player = (const uint8_t *)(const void *)saved->view.players +
-        (uint32_t)*saved->view.current_player * 0x49d8u;
+    const PharaohScenarioPlayerRuntime *const player =
+        &saved->view.players[*saved->view.current_player];
     const PharaohMissionMonumentRecord *const formations =
         pharaoh_saved_scene_native_address(saved, 0x00bcb9c8u, 50u * 0x90u);
     PharaohMissionRecordState state = {
@@ -1619,8 +1619,7 @@ static void advance_store_records(void *user_data) /* 0x004188F0 */
         dispatch, advance_select_text, advance_record_path, advance_save_profile
     };
     if (formations == NULL) return;
-    memcpy(&state.current_personal_savings, player + 0x4450u,
-        sizeof state.current_personal_savings); /* 0x00EA5CC0 */
+    state.current_personal_savings = (uint32_t)player->personal_savings; /* 0x00EA5CC0 */
     pharaoh_mission_records_store(&state, &operations);
 }
 
@@ -1655,13 +1654,13 @@ static void mission_advance_hook(void *user_data)
         return;
     }
     const PharaohSavedSceneStorage *const saved = pharaoh_mission_scene_storage(scene);
-    uint8_t *const player = (uint8_t *)(void *)saved->view.players +
-        (uint32_t)*saved->view.current_player * 0x49d8u;
+    PharaohScenarioPlayerRuntime *const player =
+        &saved->view.players[*saved->view.current_player];
     uint32_t *const undo = pharaoh_mission_scene_undo(scene)->available; /* 0x00BC9694 */
     uint32_t *const overlay = pharaoh_saved_scene_native_address(saved, 0x00e94e0cu, 4);
-    uint32_t kingdom, savings, unused_a = 0, unused_b = 0;
-    memcpy(&kingdom, player + 0x42d8u, sizeof kingdom); /* 0x00EA5B48 */
-    memcpy(&savings, player + 0x4450u, sizeof savings); /* 0x00EA5CC0 */
+    uint32_t unused_a = 0, unused_b = 0;
+    const uint32_t kingdom = (uint32_t)player->kingdom_rating; /* 0x00EA5B48 */
+    const uint32_t savings = (uint32_t)player->personal_savings; /* 0x00EA5CC0 */
     PharaohMissionAdvanceState state = {
         .index = &host->campaign.index, .settings = &host->settings,
         .current_city_value_a = kingdom, .current_city_value_b = savings,
@@ -1670,7 +1669,7 @@ static void mission_advance_hook(void *user_data)
         .mission_run_count = (uint32_t *)(void *)&host->settings.current_mission_id,
         .scenario_mode = host->settings.is_custom_scenario,
         .game_is_replay = replay,
-        .city_end_values = (uint32_t *)(void *)(player + 0x44d0u), /* 0x00EA5D40 */
+        .city_end_values = (uint32_t *)(void *)&player->countdown_active, /* 0x00EA5D40 */
         .selection_flag = dispatch->menu_selection_flag_605a3c,
         .selection_byte = &dispatch->menu_selection_flag_6de515,
         .map_campaign_mode = (uint32_t *)(void *)&dispatch->custom_map_selection.campaign_mode,

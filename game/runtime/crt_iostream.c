@@ -11,6 +11,9 @@
 _Static_assert(sizeof(void *) != 4 || offsetof(PharaohCrtStrstreambuf, release) == 0x44,
     "native strstreambuf layout");
 _Static_assert(sizeof(void *) != 4 || offsetof(PharaohCrtIos, width) == 0x30, "native ios layout");
+_Static_assert(sizeof(void *) != 4 || (sizeof(PharaohCrtIstream) == 0x0c &&
+    sizeof(PharaohCrtIostream) == 0x14 && offsetof(PharaohCrtStrstream, ios) == 0x14),
+    "native stream parts before the virtual ios base");
 
 enum {
     IOS_BAD_FAIL = 6,
@@ -25,7 +28,8 @@ enum {
     IOS_SHOWPOS = 0x0400,
     IOS_UNITBUF = 0x2000,
     IOS_STDIO = 0x4000,
-    STREAMBUF_EOF = -1
+    STREAMBUF_EOF = -1,
+    STREAMBUF_DEFAULT_BYTES = 0x200 /* the doallocate buffer */
 };
 
 #define VTABLE_STRSTREAMBUF UINT32_C(0x0057053C)
@@ -212,7 +216,7 @@ PharaohCrtIostream *pharaoh_crt_strstream_construct(const PharaohCrtIostreamHost
     if (most_derived) {
         stream->istream.vbtable = host->strstream_istream_vbtable;
         stream->ostream.vbtable = host->strstream_ostream_vbtable;
-        host->ios_construct(host->context, (PharaohCrtIos *)((char *)stream + 0x14));
+        host->ios_construct(host->context, (PharaohCrtIos *)((char *)stream + sizeof(PharaohCrtIostream)));
     }
     buffer = (PharaohCrtStrstreambuf *)host->allocate(host->context, 0x48);
     if (buffer) buffer = pharaoh_crt_strstreambuf_construct(host, buffer);
@@ -226,7 +230,7 @@ PharaohCrtIostream *pharaoh_crt_strstream_construct(const PharaohCrtIostreamHost
 /* Complete typed translation of Pharaoh.exe 0x00560A9B. */
 void pharaoh_crt_strstream_vbase_destroy(const PharaohCrtIostreamHost *host, void *at_vbase)
 {
-    pharaoh_crt_ios_of((char *)at_vbase - 0x14)->vtable = VTABLE_STRSTREAM_IOS;
+    pharaoh_crt_ios_of((char *)at_vbase - offsetof(PharaohCrtStrstream, ios))->vtable = VTABLE_STRSTREAM_IOS;
     pharaoh_crt_iostream_vbase_destroy(host, at_vbase);
 }
 
@@ -374,10 +378,10 @@ PharaohCrtStreambuf *pharaoh_crt_streambuf_scalar_delete(const PharaohCrtIostrea
 int32_t pharaoh_crt_streambuf_doallocate(const PharaohCrtIostreamHost *host,
     PharaohCrtStreambuf *buffer)
 {
-    char *base = (char *)host->allocate(host->context, 0x200);
+    char *base = (char *)host->allocate(host->context, STREAMBUF_DEFAULT_BYTES);
 
     if (!base) return STREAMBUF_EOF;
-    pharaoh_crt_streambuf_setb(host, buffer, base, base + 0x200, 1);
+    pharaoh_crt_streambuf_setb(host, buffer, base, base + STREAMBUF_DEFAULT_BYTES, 1);
     return 1;
 }
 
@@ -414,7 +418,7 @@ PharaohCrtIstream *pharaoh_crt_istream_construct(const PharaohCrtIostreamHost *h
 
     if (most_derived) {
         stream->vbtable = host->istream_vbtable;
-        host->ios_construct(host->context, (PharaohCrtIos *)((char *)stream + 0x0c));
+        host->ios_construct(host->context, (PharaohCrtIos *)((char *)stream + sizeof(PharaohCrtIstream)));
     }
     ios = pharaoh_crt_ios_of(stream);
     ios->vtable = VTABLE_ISTREAM_IOS;
@@ -432,7 +436,7 @@ PharaohCrtIostream *pharaoh_crt_iostream_construct(const PharaohCrtIostreamHost 
     if (most_derived) {
         stream->istream.vbtable = host->iostream_istream_vbtable;
         stream->ostream.vbtable = host->iostream_ostream_vbtable;
-        host->ios_construct(host->context, (PharaohCrtIos *)((char *)stream + 0x14));
+        host->ios_construct(host->context, (PharaohCrtIos *)((char *)stream + sizeof(PharaohCrtIostream)));
     }
     pharaoh_crt_istream_construct(host, &stream->istream, buffer, 0);
     pharaoh_crt_ostream_construct(host, &stream->ostream, buffer, 0);
@@ -441,12 +445,12 @@ PharaohCrtIostream *pharaoh_crt_iostream_construct(const PharaohCrtIostreamHost 
 }
 
 /* Complete typed translation of Pharaoh.exe 0x005612ED; at_vbase is the
-   ios position of the iostream (object + 0x14). */
+   ios position of the iostream (after its istream and ostream parts). */
 void pharaoh_crt_iostream_vbase_destroy(const PharaohCrtIostreamHost *host, void *at_vbase)
 {
-    char *const stream = (char *)at_vbase - 0x14;
+    char *const stream = (char *)at_vbase - sizeof(PharaohCrtIostream);
 
     pharaoh_crt_ios_of(stream)->vtable = VTABLE_IOSTREAM_IOS;
-    host->ostream_vbase_destroy(host->context, stream ? (void *)(stream + 0x14) : (void *)8);
+    host->ostream_vbase_destroy(host->context, stream ? (void *)(stream + sizeof(PharaohCrtIostream)) : (void *)8);
     host->istream_vbase_destroy(host->context, (char *)at_vbase - 8);
 }

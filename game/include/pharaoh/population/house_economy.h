@@ -54,7 +54,7 @@ void pharaoh_house_update_evolve_text(const PharaohHouseEconomyContext *,int32_t
 uint32_t pharaoh_house_market_supply(const PharaohHouseEconomyContext *,int32_t house,uint32_t market);
 
 /* OriginEA60AC; actual DWORD resource totals, one49D8 bank per player. */
-typedef struct PharaohGranaryResourceBank { uint32_t words[0x49d8/4]; }
+typedef struct PharaohGranaryResourceBank { uint32_t words[sizeof(PharaohScenarioPlayerRuntime)/4]; }
     PharaohGranaryResourceBank;
 int32_t pharaoh_granary_remove_resource(volatile PharaohHouseEconomyRecord *buildings,
     volatile PharaohGranaryResourceBank *banks,int32_t player,int32_t building,

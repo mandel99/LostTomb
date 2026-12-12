@@ -133,8 +133,8 @@ int32_t pharaoh_windows_building_info_world_bind(PharaohWindowsBuildingInfoWorld
         .native_bcb9b4=pharaoh_saved_scene_native_symbol(saved,
             PHARAOH_SCENE_NATIVE_LEGION_COUNT,4),
         .random_second_7=&h->game_random_generator.values->random_1_7_bit, /* D3B374 */
-        /* D38374 and D386DC: Floods+0x32C54 and the floodplain flag +0x32FBC. */
-        .native_d38374=(const int32_t *)(const void *)(flood->reserved_32c40+0x14),
+        /* D38374 and D386DC: the current flood quality and the floodplain flag. */
+        .native_d38374=&flood->settings.quality,
         .native_d386dc=&flood->has_floodplain,
         .weights=pharaoh_mission_scene_info_phrase_bank(scene)->weights,  /* F55BA4 */
         .shared_result=(uint32_t *)(void *)&ui->window->walker_phrase,    /* EADCDC */

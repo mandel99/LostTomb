@@ -99,6 +99,9 @@ typedef struct PharaohBuildingTypeRecord {
         int16_t house_inventory[12]; /* the house stock slots merged and split with it */
         int16_t guild_material_stock; /* construction guilds; gates 004612C0 at 400 */
         struct { int16_t food_reserved_54; int16_t granary_food_56[9]; };
+        /* Stock WORDs from +0x56: granary food by resource id, bazaar supplies
+           by market slot; slot -1 reads the WORD before them. */
+        struct { int16_t stock_slot_none; int16_t stock_slots[36]; };
         int32_t abu_simbel_stage;
         int32_t sun_temple_variant; /* native DWORD54 */
         int32_t monument_registration; /* the monument a placed part belongs to */

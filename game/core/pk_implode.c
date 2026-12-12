@@ -3,6 +3,8 @@
 #include "pharaoh/core/pk_explode_data.h"
 #include "pharaoh/core/memory_strings.h"
 
+enum { PK_IMPLODE_READ_BYTES = 0x1000 /* one input read request */ };
+
 /* Whole0055C990. Native producers emit at most16 bits per request. */
 void pharaoh_pk_implode_output_bits(PharaohPkImplodeState *state,
     uint32_t bit_count,uint32_t value)
@@ -55,7 +57,7 @@ void pharaoh_pk_implode_encode(PharaohPkImplodeState *state)
     pharaoh_compression_fill_bytes((uint32_t *)(void *)(state->output+2),0,0x800);
     state->output_bits=0;
     for(;;) {
-        uint32_t remaining=0x1000,total=0;
+        uint32_t remaining=PK_IMPLODE_READ_BYTES,total=0;
         do {
             uint32_t requested=remaining;
             const uint32_t got=state->read(work+state->dictionary_bytes+
@@ -117,8 +119,8 @@ literal:
             emit_literal(state,*current++);
         }
         if(eof){finish_stream(state);return;}
-        current-=0x1000;
-        pharaoh_memory_copy_dwords_then_bytes(work,work+0x1000,
+        current-=PK_IMPLODE_READ_BYTES;
+        pharaoh_memory_copy_dwords_then_bytes(work,work+PK_IMPLODE_READ_BYTES,
             state->dictionary_bytes+516u);
     }
 }

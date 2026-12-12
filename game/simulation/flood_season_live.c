@@ -3,8 +3,6 @@ _Static_assert(offsetof(PharaohFloodWorld,lists)==0x32c64 && offsetof(PharaohFlo
 static int32_t add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
 static int32_t mul(int32_t a,int32_t b){return (int32_t)((uint32_t)a*(uint32_t)b);}
-static int32_t read_setting(const PharaohFloodWorld*w,unsigned offset){const uint8_t*p=(const uint8_t*)w+offset;return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));}
-static void write_setting(PharaohFloodWorld*w,unsigned offset,int32_t value){uint8_t*p=(uint8_t*)w+offset;uint32_t v=(uint32_t)value;for(unsigned i=0;i<4;++i)p[i]=(uint8_t)(v>>(i*8));}
 static PharaohFloat80 i32(const PharaohFloodSeasonNumeric*n,int32_t a){return n->from_int(n->user,a);}
 static PharaohFloat80 f64(const PharaohFloodSeasonNumeric*n,double a){return n->from_double(n->user,a);}
 static PharaohFloat80 prod(const PharaohFloodSeasonNumeric*n,PharaohFloat80 a,PharaohFloat80 b){return n->multiply(n->user,a,b);}
@@ -13,19 +11,19 @@ static int32_t tr(const PharaohFloodSeasonNumeric*n,PharaohFloat80 a){return n->
 static int valid_divisor(const PharaohFloodSeasonLive*c,int32_t a,int32_t b){if(!b||(a==INT32_MIN&&b==-1)){c->divide_fault(c->user);return 0;}return 1;}
 void pharaoh_flood_season_update_live(const PharaohFloodSeasonLive*c){
     PharaohFloodWorld*w=c->world;const PharaohFloodSeasonNumeric*n=c->numeric;
-    if(!w->has_floodplain){w->state=6;write_setting(w,0x32c54,0);return;}
+    if(!w->has_floodplain){w->state=6;w->settings.quality=0;return;}
     if(*c->tick==1&&w->state!=2){
-        int32_t target=read_setting(w,0x32c5c),quality=read_setting(w,0x32c54);
-        if(quality>target){int32_t step=add(quality,-5);write_setting(w,0x32c54,step>target?step:target);}
-        else if(quality<target){int32_t step=add(quality,5);write_setting(w,0x32c54,step<target?step:target);}
+        int32_t target=w->settings.next_quality,quality=w->settings.quality;
+        if(quality>target){int32_t step=add(quality,-5);w->settings.quality=step>target?step:target;}
+        else if(quality<target){int32_t step=add(quality,5);w->settings.quality=step<target?step:target;}
     }
-    int32_t yr=sub(*c->year,*c->scenario_start_year),season=read_setting(w,0x32c4c),length=w->progress;
+    int32_t yr=sub(*c->year,*c->scenario_start_year),season=w->settings.season,length=w->progress;
     PharaohFloat80 year=i32(n,yr);
     int32_t base=tr(n,prod(n,year,f64(n,*c->year_scale)));
-    PharaohFloat80 span=prod(n,i32(n,read_setting(w,0x32c60)),i32(n,length));
+    PharaohFloat80 span=prod(n,i32(n,w->settings.last_quality),i32(n,length));
     span=prod(n,span,f64(n,0.01)); /* 56F598 */
     int32_t begin=add(add(mul(season,105)/100,base),15);
-    int32_t end=add(add(read_setting(w,0x32c50),mul(length,2)),begin);
+    int32_t end=add(add(w->settings.duration,mul(length,2)),begin);
     int32_t transition=tr(n,span);
     int32_t day=add(mul(*c->month,16),*c->day),tick=*c->tick;
     int32_t ticks=add(mul(day,51),tick);

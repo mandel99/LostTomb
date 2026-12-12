@@ -2795,7 +2795,7 @@ void pharaoh_windows_city_ui_tooltip_frame(PharaohWindowsStartupHost *h,
             .hit_mouse_x=&u->city_tooltip.hit_mouse_x,.hit_mouse_y=&u->city_tooltip.hit_mouse_y};
         /* Panel 2 (0x004CB0B0): the current player's record 0x00EA1870 + 0x49D8 *
            [0x00EAAC28], unemployment +0x2BFC, ratings +0x42CC..+0x42D8, tax +0x8. */
-        static const uint8_t no_city_record[0x49d8]={0};
+        static const uint8_t no_city_record[sizeof(PharaohScenarioPlayerRuntime)]={0};
         const PharaohSenateTooltipContext senate={.drawing=&drawing,
             .city_records=o->players!=NULL&&o->current_player!=NULL?o->players:no_city_record,
             .player_index=o->players!=NULL&&o->current_player!=NULL?o->current_player:zero,

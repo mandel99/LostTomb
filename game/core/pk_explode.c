@@ -4,7 +4,10 @@
 
 #include <string.h>
 
-enum { PK_EXPLODE_DECODE_ERROR = 0x306 };
+enum {
+    PK_EXPLODE_DECODE_ERROR = 0x306,
+    PK_EXPLODE_WINDOW_BYTES = 0x1000 /* the dictionary kept before the output */
+};
 
 static uint32_t shift_right_x86(uint32_t value, uint32_t count)
 {
@@ -129,7 +132,7 @@ uint32_t pharaoh_pk_explode_get_copy_offset(
 uint32_t pharaoh_pk_explode_data(PharaohPkExplodeContext *context)
 {
     uint32_t token;
-    context->output_position = 0x1000;
+    context->output_position = PK_EXPLODE_WINDOW_BYTES;
     for (;;) {
         token = pharaoh_pk_explode_decode_next_token(context);
         if (token <= 0x304u) {
@@ -154,14 +157,14 @@ uint32_t pharaoh_pk_explode_data(PharaohPkExplodeContext *context)
                     *destination++ = *source++;
                 } while (--length != 0);
             }
-            if (context->output_position > 0x1fffu) {
-                uint32_t size = 0x1000;
-                context->write(context->output_buffer + 0x1000,
+            if (context->output_position >= 2u * PK_EXPLODE_WINDOW_BYTES) {
+                uint32_t size = PK_EXPLODE_WINDOW_BYTES;
+                context->write(context->output_buffer + PK_EXPLODE_WINDOW_BYTES,
                     &size, context->read_user_data);
                 memmove(context->output_buffer,
-                    context->output_buffer + 0x1000,
-                    context->output_position - 0x1000);
-                context->output_position -= 0x1000;
+                    context->output_buffer + PK_EXPLODE_WINDOW_BYTES,
+                    context->output_position - PK_EXPLODE_WINDOW_BYTES);
+                context->output_position -= PK_EXPLODE_WINDOW_BYTES;
             }
             continue;
         }
@@ -169,8 +172,8 @@ uint32_t pharaoh_pk_explode_data(PharaohPkExplodeContext *context)
     }
 
     {
-        uint32_t size = context->output_position - 0x1000;
-        context->write(context->output_buffer + 0x1000,
+        uint32_t size = context->output_position - PK_EXPLODE_WINDOW_BYTES;
+        context->write(context->output_buffer + PK_EXPLODE_WINDOW_BYTES,
             &size, context->read_user_data);
     }
     return token;

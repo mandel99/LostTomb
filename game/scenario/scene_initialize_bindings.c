@@ -1,6 +1,7 @@
 #include "pharaoh/scenario/scene_initialize_bindings.h"
 #include "pharaoh/building/venue_images.h"
 #include "pharaoh/scenario/saved_scene_storage.h"
+#include "pharaoh/scenario/scenario_metadata.h"
 
 static uint8_t inside(void *user_data, int32_t x, int32_t y)
 {
@@ -89,16 +90,17 @@ void pharaoh_saved_game_bind_scene_storage(
     const PharaohSavedSceneViews *const v = &scene->view;
     PharaohSavedGameInitializeContext *const init = c->initialize;
     PharaohMapSurfaceContext *const surface = c->surface;
-    const uint8_t *const metadata = v->metadata;
+    PharaohScenarioMetadata *const metadata =
+        (PharaohScenarioMetadata *)(void *)v->metadata;
 
     /* 004D52A0: source7848D8, climate7848DC, geometry784904,
      * invasion pairs784BC0/784BE0. These are byte offsets in chunk75;
      * they do not depend on Ghidra DAT pointer units. */
-    init->scenario_climate = (const int16_t *)(const void *)(metadata + 4);
+    init->scenario_climate = &metadata->environment;
     init->scenario_geometry =
-        (const PharaohSavedGameGeometry *)(const void *)(metadata + 0x2c);
-    init->invasion_x = (int16_t *)(void *)(v->metadata + 0x2e8);
-    init->invasion_y = (int16_t *)(void *)(v->metadata + 0x308);
+        (const PharaohSavedGameGeometry *)(const void *)&metadata->map_width;
+    init->invasion_x = (int16_t *)(void *)metadata->invasion_point_x;
+    init->invasion_y = (int16_t *)(void *)metadata->invasion_point_y;
     init->map_image_grid = v->images;
     init->players = v->players;
     init->current_player = v->current_player;

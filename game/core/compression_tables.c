@@ -160,12 +160,13 @@ int32_t pharaoh_compression_find_longest_match(
 /* Whole0055CA90. The callback may change live output counters. */
 void pharaoh_compression_flush_full_output(PharaohPkImplodeState *state)
 {
-    uint32_t count=0x800;
+    enum { FLUSH_BYTES = 0x800 /* one output write request */ };
+    uint32_t count=FLUSH_BYTES;
     uint8_t *output=state->output;
     state->write(output,&count,state->user_data);
-    const uint8_t whole=state->output[0x800];
+    const uint8_t whole=state->output[FLUSH_BYTES];
     const uint8_t partial=state->output[state->output_bytes];
-    state->output_bytes-=0x800;
+    state->output_bytes-=FLUSH_BYTES;
     pharaoh_compression_fill_bytes((uint32_t *)(void *)output,0,0x802);
     if(state->output_bytes!=0)output[0]=whole;
     if(state->output_bits!=0)output[state->output_bytes]=partial;

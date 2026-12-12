@@ -3,13 +3,6 @@
 
 #include <string.h>
 
-static int16_t word_at(const PharaohBuildingTypeRecord *building, size_t offset)
-{
-    int16_t value;
-    memcpy(&value, (const uint8_t *)building + offset, sizeof(value));
-    return value;
-}
-
 static bool farm_face_is_visible(const PharaohMinimapNativeMetrics *context,
     int32_t building_id)
 {
@@ -32,7 +25,7 @@ int32_t pharaoh_minimap_fire_risk_height(
     const PharaohBuildingTypeRecord *building = &context->buildings[building_id];
     if (building->building_type == 0xa7 || building->building_type == 99 ||
         !farm_face_is_visible(context, building_id)) return 0;
-    return word_at(building, 0x48) / 100;
+    return building->fire_risk / 100;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00433D50. */
@@ -43,7 +36,7 @@ int32_t pharaoh_minimap_damage_risk_height(
     *context->active_sprite_image = context->map_image[*context->current_map_cell];
     if (building->building_type == 0x51 ||
         !farm_face_is_visible(context, building_id)) return 0;
-    return word_at(building, 0x46) / 100;
+    return building->damage_risk / 100;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004347B0. */

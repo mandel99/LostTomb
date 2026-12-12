@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "pharaoh/scenario/saved_scene_native.h"
+#include "pharaoh/scenario/scenario_metadata.h"
 
 _Static_assert(sizeof(PharaohBuildingTypeRecord) == 264 &&
     sizeof(PharaohWalkerQueryRecord) == 388 &&
@@ -162,10 +163,13 @@ void pharaoh_saved_scene_bind_reader(PharaohSavedSceneStorage *s,
     read->current_player = s->view.current_player;
     read->routes = s->view.routes;
     for (uint32_t i=0; i<4; ++i) read->work_spots[i] = s->view.work_spots[i];
-    read->allowed_buildings = (uint16_t *)(void *)(s->view.metadata + 0x408);
-    read->predator_variant = (uint16_t *)(void *)(s->view.metadata + 0x2bc);
-    read->allowed_buildings_tail = s->view.metadata + 0x462;
-    read->animation_set_bytes = s->view.metadata + 0x3e4;
+    PharaohScenarioMetadata *const metadata =
+        (PharaohScenarioMetadata *)(void *)s->view.metadata;
+    read->allowed_buildings = metadata->allowed_buildings;
+    read->predator_variant = (uint16_t *)(void *)&metadata->predator_variant;
+    /* 0x00784D3A: entries 45..99 of the allowed buildings. */
+    read->allowed_buildings_tail = &metadata->allowed_buildings[45];
+    read->animation_set_bytes = &metadata->monument_era;
     read->floodplain_settings = s->view.floodplain_settings;
     read->service_visit_grid = s->view.service_visits;
     read->game_is_replay = s->view.game_is_replay;

@@ -34,7 +34,7 @@ void pharaoh_flood_move_walker_to_dry_tile(PharaohFloodEndContext *c, int32_t wa
 void pharaoh_floods_end(PharaohFloodEndContext *c)
 {
     pharaoh_floodplain_settings_reset_season(
-        (PharaohFloodplainSettings *)(void *)c->world->reserved_32c40);
+        &c->world->settings);
     for (int32_t id = 1; id < WALKER_RECORDS; ++id) {
         const PharaohWalkerQueryRecord *w = &c->walkers[id];
         switch (w->type) {

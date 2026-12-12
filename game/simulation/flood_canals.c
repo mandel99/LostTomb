@@ -152,7 +152,7 @@ void FloodManagerFloodPredictionNotification(PharaohFloodCanalContext *c)
     }
     *c->event54_popup = 1;
     switch ((FloodManagerGetFloodQuality(
-                (const PharaohFloodplainSettings *)(const void *)w->reserved_32c40,
+                &w->settings,
                 c->buildings, p->osiris_complex_building, p->osiris_complex_count) + 0x13) / 0x14) {
     case 0: message = MessageNilometerPredictionNoInundation; break;
     case 1: message = c->gods_enabled[0] == 0 ? MessageNilometerPredictionPoor : MessageNilometerPredictionPoorOsiris; break;

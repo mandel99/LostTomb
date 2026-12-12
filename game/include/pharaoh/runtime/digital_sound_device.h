@@ -62,7 +62,11 @@ typedef struct PharaohDigitalSoundDeviceState {
     uint32_t reserved_000;
     int32_t sound_file_count;
     PharaohDigitalSoundFileEntry *sound_files;
-    uint8_t opaque_00c_to_14b[0x140];
+    uint32_t sound_defaults[26][3];  /* copied from the constructor's table argument */
+    /* Set to 1 and -1 by the constructor 0x0055E38B (0x0055E524/0x0055E531);
+       no other instruction in 0x0055C000-0x00560000 addresses them. */
+    uint32_t constructed_flag;
+    uint32_t constructed_marker;
     int32_t stream_music_volume;
     int32_t sample_volume;
     int32_t stream_speech_volume;

@@ -2,6 +2,7 @@
 #define PHARAOH_SIMULATION_FLOOD_BUILD_H
 
 #include "pharaoh/simulation/flood_simulation.h"
+#include "pharaoh/simulation/flood_settings.h"
 #include "pharaoh/map/surface_tiles.h"
 #include "pharaoh/runtime/crt_heap_alloc.h"
 #include <stddef.h>
@@ -14,7 +15,7 @@ typedef struct PharaohFloodSortedLink {
 
 typedef struct PharaohFloodWorld {
     PharaohFloodTile *tiles[51984];
-    uint8_t reserved_32c40[36];
+    PharaohFloodplainSettings settings; /* 0x00D38360, saved chunk 147 */
     PharaohFloodList lists[30];
     int32_t current_list, season_month;
     int32_t state;
@@ -22,7 +23,8 @@ typedef struct PharaohFloodWorld {
     uint8_t has_floodplain;
 } PharaohFloodWorld;
 
-_Static_assert(offsetof(PharaohFloodWorld,state)==0x32fb4 &&
+_Static_assert(offsetof(PharaohFloodWorld,settings)==0x32c40 &&
+    offsetof(PharaohFloodWorld,state)==0x32fb4 &&
     sizeof(PharaohFloodWorld)==0x32fc0,
     "native Floods.state offset and Floods record size");
 

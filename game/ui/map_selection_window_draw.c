@@ -1,14 +1,15 @@
 /* Map and mission selection window. */
 #include "pharaoh/ui/map_selection_window_draw.h"
 
+#include "pharaoh/scenario/campaign_file.h"
+
 #include <stddef.h>
 #include <string.h>
 
-static int32_t mission_field(const PharaohMapSelectionDrawContext *c, size_t offset)
+/* The selected entry of the 0x4C-byte mission records at 0x007009DC. */
+static const PharaohCampaignMissionRecord *mission_record(const PharaohMapSelectionDrawContext *c)
 {
-    int32_t v;
-    memcpy(&v, c->missions + (size_t)(int32_t)*c->mission * 0x4cu + offset, sizeof v);
-    return v;
+    return (const PharaohCampaignMissionRecord *)(const void *)c->missions + (int32_t)*c->mission;
 }
 
 static void goal(const PharaohMapSelectionDrawContext *c, const PharaohMapSelectionDrawOperations *o,
@@ -21,11 +22,11 @@ static void goal(const PharaohMapSelectionDrawContext *c, const PharaohMapSelect
 }
 
 static void briefing_line(const PharaohMapSelectionDrawContext *c,
-    const PharaohMapSelectionDrawOperations *o, int32_t entry, size_t field, int32_t y)
+    const PharaohMapSelectionDrawOperations *o, int32_t entry, const int32_t *value, int32_t y)
 {
     *c->text_width = 0;
     o->select_text(o->user_data, 0x12a, entry);
-    o->draw_number_between(o->user_data, mission_field(c, field), *c->current_text, c->empty_text,
+    o->draw_number_between(o->user_data, *value, *c->current_text, c->empty_text,
         *c->text_width + 0x19 + *c->origin_x + 0x140, y, 0x10e, *c->color_normal, 0);
 }
 
@@ -104,31 +105,31 @@ static void draw_briefing(const PharaohMapSelectionDrawContext *c,
 
     o->draw_wrapped(o->user_data, 0x129, *c->mission, x0 + 0x159, y0 + 0x7d, 0x10e, *c->color_normal, 0);
     if (*c->goal_culture != 0) {
-        briefing_line(c, o, 0, 0x28, y0 + 0x11d);
+        briefing_line(c, o, 0, &mission_record(c)->rating_culture, y0 + 0x11d);
     }
     if (*c->goal_prosperity != 0) {
-        briefing_line(c, o, 1, 0x2c, y0 + 0x12d);
+        briefing_line(c, o, 1, &mission_record(c)->rating_prosperity, y0 + 0x12d);
     }
     if (*c->goal_kingdom != 0) {
-        briefing_line(c, o, 3, 0x30, y0 + 0x13d);
+        briefing_line(c, o, 3, &mission_record(c)->rating_kingdom, y0 + 0x13d);
     }
     if (*c->goal_population != 0) {
-        briefing_line(c, o, 4, 0x34, y0 + 0x14d);
+        briefing_line(c, o, 4, &mission_record(c)->population, y0 + 0x14d);
     }
-    briefing_line(c, o, 5, 0x38, y0 + 0x15d);
+    briefing_line(c, o, 5, &mission_record(c)->treasury, y0 + 0x15d);
     *c->text_width = 0;
     o->select_text(o->user_data, 0x12a, 7);
-    o->select_text_secondary(o->user_data, 0x99, mission_field(c, 0x40) + 1);
+    o->select_text_secondary(o->user_data, 0x99, mission_record(c)->difficulty + 1);
     o->draw_text_pair(o->user_data, *c->current_text, *c->secondary_text,
         *c->text_width + 0x0f + x0 + 0x140, y0 + 0x16d, 0x10e, *c->color_normal, 0);
     *c->text_width = 0;
     o->select_text(o->user_data, 0x12a, 6);
     o->select_text_secondary(o->user_data, 0x12a, 9);
-    o->draw_number_between(o->user_data, mission_field(c, 0x3c) / 12, *c->current_text, *c->secondary_text,
+    o->draw_number_between(o->user_data, mission_record(c)->months / 12, *c->current_text, *c->secondary_text,
         *c->text_width + 0x19 + x0 + 0x140, y0 + 0x17d, 0x10e, *c->color_normal, 0);
     *c->text_width = 0;
     o->select_text(o->user_data, 0x12a, 8);
-    o->draw_number_between(o->user_data, mission_field(c, 0), *c->current_text, c->empty_text,
+    o->draw_number_between(o->user_data, mission_record(c)->score, *c->current_text, c->empty_text,
         *c->text_width + 0x19 + x0 + 0x140, y0 + 0x18d, 0x10e, *c->color_highlight, 0);
 }
 
@@ -175,7 +176,7 @@ void pharaoh_map_selection_window_draw(const PharaohMapSelectionDrawContext *c,
     o->draw_year(o->user_data, 1, *c->start_year, x0 + 0x19a, y0 + 0x69, *c->color_normal, 0);
     if (*c->info_state == 3) {
         draw_scenario_facts(c, o);
-    } else if (mission_field(c, 0) == 0) {
+    } else if (mission_record(c)->score == 0) {
         o->draw_wrapped(o->user_data, 0x131, 0, x0 + 0x159, y0 + 0x7d, 0x104, *c->color_normal, 0);
     } else {
         draw_briefing(c, o);

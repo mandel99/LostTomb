@@ -19,6 +19,7 @@
 #include "pharaoh/platform/windows_city_messages.h"
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/scenario/saved_scene_native.h"
+#include "pharaoh/scenario/scenario_metadata.h"
 #include "pharaoh/ui/advisor_open.h"
 #include "pharaoh/ui/advisor_windows.h"
 #include "pharaoh/ui/image_button_input.h"
@@ -1157,7 +1158,7 @@ static int32_t military_request_status(void *data,int32_t row,int32_t *request) 
         .event_count=(const int32_t *)(const void *)manager,
         .players=(const uint8_t *)(const void *)saved->view.players,
         .current_player=(const uint32_t *)(const void *)saved->view.current_player,
-        .route_kinds=routes+0x140, /* 7770F0 */
+        .route_kinds=&((const PharaohEmpireRouteRecord *)(const void *)routes)->kind, /* 7770F0 */
         .objects=travel.objects,.cities=travel.cities,.routes=travel.routes,.travel=&travel};
     return pharaoh_request_dispatch_status(&c,row,request);
 }
@@ -2170,9 +2171,12 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .text_height=h->text_input.drawing.cursor_y, /* E20774 */
             .suffix=suffix_space,.user=a,.number_centered=advisor_number_centered,
             .multiline=military_multiline};
-        /* 7848E2 god flags (metadata+0x0A) and 784DB0 temple complex flags (+0x4CE). */
+        /* 7848E2 god flags and 784DB0 temple complex flags of the scenario metadata. */
         const int16_t *const gods=pharaoh_mission_scene_gods_enabled(a->scene);
-        a->health.god_enabled=gods;a->health.temple_enabled=gods!=NULL?gods+0x267:NULL;
+        const PharaohScenarioMetadata *const metadata=
+            (const PharaohScenarioMetadata *)(const void *)saved->view.metadata;
+        a->health.god_enabled=gods;
+        a->health.temple_enabled=gods!=NULL?(const int16_t *)(const void *)metadata->temple_complexes:NULL;
         a->health.god_buttons=native_god_buttons;
         a->health.building_counts=counts!=NULL?(const int32_t *)(const void *)counts->total:NULL;
         a->health.religion_mode=&a->religion_mode;
@@ -2236,10 +2240,11 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .screen_height=a->globals.screen_height,.origin_x=a->globals.origin_x,
             .origin_y=a->globals.origin_y,.image_base=GROUP(0x00f56904u),
             .font_id=a->globals.fonts-2,.suffix=suffix_space}; /* F56F84, suffix 57C048 */
-        a->population_histories[0]=(const PharaohPopulationHistory *)(const void *)(players+0x3c);
-        a->population_histories[1]=(const PharaohPopulationHistory *)(const void *)(players+0x49d8u+0x3c);
+        a->population_histories[0]=&saved->view.players[0].population_history;
+        a->population_histories[1]=&saved->view.players[1].population_history;
         a->graph_calendar=(PharaohPopulationGraphContext){
-            (const PharaohPopulationLeafPlayer *)(const void *)(players+0x25c0),
+            (const PharaohPopulationLeafPlayer *)(const void *)
+                &saved->view.players[0].population_history.recorded_count,
             (const uint32_t *)(const void *)saved->view.current_player,
             pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_SCENARIO_START_YEAR,2),
             pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_CURRENT_YEAR,4),
@@ -2272,7 +2277,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
         const uint8_t *const routes=pharaoh_saved_scene_native_symbol(saved,
             PHARAOH_SCENE_NATIVE_EMPIRE_ROUTES,50u*0x144u);
         a->military=(PharaohMilitaryAdvisorContext){.g=&a->globals,.o=&a->draw,
-            .requests=&a->requests,.cities=routes!=NULL?routes+0x140:NULL, /* 7770F0 */
+            .requests=&a->requests,.cities=routes!=NULL?&((const PharaohEmpireRouteRecord *)(const void *)routes)->kind:NULL, /* 7770F0 */
             .players=(const uint8_t *)(const void *)saved->view.players,
             .current_player=(const uint32_t *)(const void *)saved->view.current_player,
             .formations=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_FORMATIONS,
@@ -2302,7 +2307,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
         a->request=(PharaohRequestAdvisorLive){.g=a->globals,.draw=&a->draw,
             .players=(const uint8_t *)(const void *)saved->view.players,
             .current_player=saved->view.current_player,
-            .route_records=routes!=NULL?routes+0x140:NULL, /* 7770F0 */
+            .route_records=routes!=NULL?&((const PharaohEmpireRouteRecord *)(const void *)routes)->kind:NULL, /* 7770F0 */
             .cities=(const PharaohEmpireCityRecord *)(const void *)saved->view.empire_cities,
             .alternate_city_names=&h->settings.classical_names, /* E39088 */
             .advisor_image_base=GROUP(0x00f5681cu),.route_image_base=GROUP(0x00f56b04u),
@@ -2387,8 +2392,8 @@ static void bind_draw(PharaohWindowsAdvisors *a)
     }
     {
         uint8_t *const manager=event_manager(a);
-        const uint8_t *const player=(const uint8_t *)(const void *)saved->view.players+
-            (uint32_t)*saved->view.current_player*0x49d8u;
+        const PharaohScenarioPlayerRuntime *const player=
+            &saved->view.players[*saved->view.current_player];
         a->summary=(PharaohCitySummaryLive){.g=&a->globals,.draw=&a->draw,
             .players=(const uint8_t *)(const void *)saved->view.players,
             .current_player=saved->view.current_player,.portrait_image=GROUP(0x00f5681cu),
@@ -2402,8 +2407,8 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .flood_month=(const int32_t *)(const void *)saved->view.floodplain_settings, /* D38360 */
             .flood_phase=&pharaoh_mission_scene_flood_world(a->scene)->season_month, /* D386D0 */
             .buildings=saved->view.buildings,
-            .osiris_complex_id=(const int32_t *)(const void *)(player+0x472c), /* EA5F9C */
-            .osiris_complex_count=(const int16_t *)(const void *)(player+0x4478), /* EA5CE8 */
+            .osiris_complex_id=&player->temple_complex_building_id, /* EA5F9C */
+            .osiris_complex_count=&player->temple_complex_enabled, /* EA5CE8 */
             .number_suffix=suffix_space,.percent_suffix=percent_text,.money_suffix=suffix_5f89cc};
         a->summary_bound=manager!=NULL&&a->summary.scenario_flag!=NULL&&
             saved->view.floodplain_settings!=NULL&&
@@ -3365,7 +3370,7 @@ static int32_t bind_world_map(PharaohWindowsAdvisors *a)
         .event_count=(const int32_t *)(const void *)manager,
         .players=(const uint8_t *)(const void *)saved->view.players,
         .current_player=(const uint32_t *)(const void *)saved->view.current_player,
-        .route_kinds=routes+0x140, /* 7770F0 */
+        .route_kinds=&((const PharaohEmpireRouteRecord *)(const void *)routes)->kind, /* 7770F0 */
         .objects=a->world_travel.objects,.cities=a->world_travel.cities,
         .routes=a->world_travel.routes,.travel=&a->world_travel};
     a->world_map=(PharaohEmpireMapLive){.g=&a->globals,.draw=&a->world_draw,
@@ -3599,7 +3604,7 @@ static PharaohEditorPopupState world_payment_state(PharaohWindowsAdvisors *a)
         .family_exists=a->popup.popup_flag, /* D3B439 */
         .popup_result=a->popup.previous_window, /* 70570C */
         .players=saved->view.players,
-        .route_kinds=routes!=NULL?routes+0x140:NULL, /* 7770F0 */
+        .route_kinds=routes!=NULL?&((const PharaohEmpireRouteRecord *)(const void *)routes)->kind:NULL, /* 7770F0 */
         .apply_finance=world_pay_route,.refresh_finance=world_build_menu,
         .refresh_city=world_build_buttons,.show_dialog=world_payment_dialog,.user_data=a};
 }
@@ -3677,10 +3682,9 @@ static int32_t victory_defeat_options(void *d)
     PharaohWindowsAdvisors *const a=d;
     PharaohWindowsSimulationNewGameCells cells;
     const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
-    int32_t enabled_fallback=0,goal;
+    int32_t enabled_fallback=0;
+    const int32_t goal=saved->view.players[*saved->view.current_player].difficulty;
     pharaoh_windows_simulation_new_game_cells(a->simulation,&cells);
-    memcpy(&goal,(const uint8_t *)(const void *)saved->view.players+
-        (uint32_t)*saved->view.current_player*0x49d8u+0x47a8u,sizeof goal);
     return pharaoh_native_scenario_state_004ea880(
         cells.population_failure!=NULL?*cells.population_failure:0,
         a->host->replay_available,*world_cell(a,0x00784c48u,&enabled_fallback),goal);
@@ -4823,8 +4827,10 @@ static void advisors_tooltip(PharaohWindowsAdvisors *a)
     PharaohEmpireTradeTooltipView *trade=NULL;
     const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
     if(*a->current_window==WindowWorldMap&&t->objects!=NULL&&t->players!=NULL) {
-        int16_t ra[3]; /* player +0x4984: the Ra trade modifiers */
-        memcpy(ra,t->players+(size_t)*t->current_player*0x49d8u+0x4984u,sizeof ra);
+        const PharaohScenarioPlayerRuntime *const player=
+            (const PharaohScenarioPlayerRuntime *)(const void *)t->players+*t->current_player;
+        const int16_t ra[3]={player->ra_trade_bonus_months, /* the Ra trade modifiers */
+            player->ra_trade_penalty_months,player->ra_trade_minor_penalty_months};
         a->world_tip=(PharaohEmpireTradeTooltipView){.objects=t->objects,.cities=t->cities,
             .route_limits=t->limits,.selected_object=*t->selected_object,
             .selected_city=*t->selected_city,.screen_width=*t->screen_width,

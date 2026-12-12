@@ -8,7 +8,7 @@
         "0x0041BA20"
       ],
       "new_source": "game/scenario/campaign_availability.c",
-      "new_source_sha256": "f928b6bc1df7521b9bce22d12aa02900f520db2a65631403ae772a661dae0c18",
+      "new_source_sha256": "b2b3f340c9eac7ad047e9c0affc244721635a428ebd86f0f14e20350ac6702d2",
       "source_sha256_at_original_checkpoint": "056c204294652309b5d7f639cb5f0dbcb16b494da776d3e22d017ae1383bb1db",
       "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/scenario/campaign_start.h",
@@ -23,7 +23,7 @@
         "0x0041BA80"
       ],
       "new_source": "game/scenario/campaign_availability.c",
-      "new_source_sha256": "f928b6bc1df7521b9bce22d12aa02900f520db2a65631403ae772a661dae0c18",
+      "new_source_sha256": "b2b3f340c9eac7ad047e9c0affc244721635a428ebd86f0f14e20350ac6702d2",
       "source_sha256_at_original_checkpoint": "056c204294652309b5d7f639cb5f0dbcb16b494da776d3e22d017ae1383bb1db",
       "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/scenario/campaign_start.h",
@@ -38,7 +38,7 @@
         "0x0041BAB0"
       ],
       "new_source": "game/scenario/campaign_availability.c",
-      "new_source_sha256": "f928b6bc1df7521b9bce22d12aa02900f520db2a65631403ae772a661dae0c18",
+      "new_source_sha256": "b2b3f340c9eac7ad047e9c0affc244721635a428ebd86f0f14e20350ac6702d2",
       "source_sha256_at_original_checkpoint": "056c204294652309b5d7f639cb5f0dbcb16b494da776d3e22d017ae1383bb1db",
       "rebound_in": "evidence/migration-batch-148.json",
       "new_header": "game/include/pharaoh/scenario/campaign_start.h",

@@ -333,9 +333,8 @@ static void priest(PharaohWalkerGenerationLive *c,int32_t id){
 /* 464A17: market service and two buyer slots. 4671C0 maps food IDs
  * to WORD offsets within the market's native stock record. */
 static const int8_t market_food_slot[19]={0,1,2,3,4,5,6,7,-1,-1,-1,-1,9,-1,8,-1,10,-1,11};
-static int32_t stock_word(const PharaohBuildingTypeRecord *b,int off){
-    const uint8_t *p=(const uint8_t *)b+off;
-    return (int16_t)((uint16_t)p[0]|((uint16_t)p[1]<<8));
+static int32_t stock_word(const PharaohBuildingTypeRecord *b,int slot){
+    return slot<0?b->stock_slot_none:b->stock_slots[slot];
 }
 static bool buyer_active(PharaohWalkerGenerationLive *c,int32_t id,int type){
     const PharaohWalkerQueryRecord *w=&c->walkers[id];return w->state==1&&(w->type==type||w->type==5);
@@ -366,9 +365,9 @@ static void market(PharaohWalkerGenerationLive *c,int32_t id,int32_t serial){
     int32_t delay=interval(percent(c,b),ticks);if(delay<0)return;
     int32_t stock=0;
     for(int i=0;i<*c->market_food_count;i++){
-        int32_t r=c->market_foods[i];if(r)stock+=stock_word(b,0x56+2*(r>=1&&r<=19?market_food_slot[r-1]:-1));
+        int32_t r=c->market_foods[i];if(r)stock+=stock_word(b,r>=1&&r<=19?market_food_slot[r-1]:-1);
     }
-    for(int i=0;i<4;i++)stock+=stock_word(b,0x66+2*i);
+    for(int i=0;i<4;i++)stock+=stock_word(b,8+i); /* the four goods slots */
     if(!valid_slot(c,id,0x1a)&&stock){
         if(++b->walker_spawn_delay<=delay)return;
         spawn_slot(c,id,0x1a,&b->walker_id,1,true);
@@ -418,7 +417,7 @@ static void storage_dispatch(PharaohWalkerGenerationLive *c,int32_t id,bool gran
         }
         v->action_state=8;v->resource_id=(uint8_t)r;
         int32_t amount;
-        if(granary){amount=stock_word(b,0x56+2*r);if(amount>limit)amount=limit;}
+        if(granary){amount=stock_word(b,r);if(amount>limit)amount=limit;}
         else{amount=c->yard_amount(c->user,id,r);if(limit<amount)amount=limit;else amount=c->yard_amount(c->user,id,r);}
         v->destination_payload_074=(uint16_t)amount;v->building_id=(int16_t)id;b->walker_id=(int16_t)w;
         c->storage_remove(c->user,*c->current_player,granary?id:(int16_t)id,v->resource_id,(int16_t)v->destination_payload_074,granary);

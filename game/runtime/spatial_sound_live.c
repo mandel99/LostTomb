@@ -20,8 +20,8 @@ PharaohDigitalSoundDeviceState *pharaoh_digital_sound_construct_live(PharaohDigi
     s->stream_music_volume=100; s->sample_volume=100; s->stream_speech_volume=100; s->stream_city_volume=100;
     s->eax_supported=0; s->eax_environment=0;
     for(unsigned i=0;i<3;i++) s->stream_handles[i]=0;
-    for(unsigned i=0;i<26;i++) for(unsigned j=0;j<3;j++) put32(s->opaque_00c_to_14b+i*12+j*4,defaults[i][j]);
-    put32(s->opaque_00c_to_14b+0x13c,UINT32_MAX); put32(s->opaque_00c_to_14b+0x138,1);
+    for(unsigned i=0;i<26;i++) for(unsigned j=0;j<3;j++) s->sound_defaults[i][j]=defaults[i][j];
+    s->constructed_marker=UINT32_MAX; s->constructed_flag=1;
     s->reverb_enabled=0; s->reverb_level=0x3f000000; s->reverb_reflect_time=0x3d75c28f; s->reverb_decay_time=0x3f000000;
     put32(s->opaque_15c_to_167+8,5); *current=s; return s;
 }

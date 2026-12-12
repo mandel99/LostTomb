@@ -22,6 +22,7 @@
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/ui/campaign_menu.h"
 #include "pharaoh/runtime/media_file_live.h"
+#include "pharaoh/scenario/scenario_metadata.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -1323,7 +1324,8 @@ void pharaoh_windows_startup_host_draw_custom_map_list(
         host, draw_menu_image, 0,
         (int32_t)menu_group_image(host, PHARAOH_IMAGE_GROUP_INNER_PANEL)
     };
-    const uint8_t *const metadata = selection->preview.metadata;
+    const PharaohScenarioMetadata *const metadata =
+        (const PharaohScenarioMetadata *)(const void *)selection->preview.metadata;
 
     (void)host->graphics_operations.fill_surface(host,
         host->graphics.back_buffer_surface, DDBLT_COLORFILL | DDBLT_WAIT, 0);
@@ -1380,10 +1382,8 @@ void pharaoh_windows_startup_host_draw_custom_map_list(
         }
     }
     if (selection->preview.valid != 0) {
-        int16_t preview_image;
-        int32_t climate;
-        int32_t duration;
-        memcpy(&preview_image, metadata + 0x286, sizeof(preview_image));
+        const int16_t preview_image = metadata->brief_image;
+        int32_t map_size_entry;
         if (preview_image >= 0) {
             const uint32_t preview_group = preview_image < 19 ? 28u : 748u;
             const int32_t image_offset = preview_image < 19 ?
@@ -1395,11 +1395,10 @@ void pharaoh_windows_startup_host_draw_custom_map_list(
         high_score_draw_centered_text(host, selection->selected_name,
             origin_x + 335, origin_y + 65, 260, 636, 0);
         high_score_draw_centered_text(host,
-            (const char *)(metadata + 0x3c), origin_x + 335,
+            metadata->title, origin_x + 335,
             origin_y + 85, 260, 637, 0);
         {
-            int16_t start_year;
-            memcpy(&start_year, metadata, sizeof(start_year));
+            const int16_t start_year = metadata->start_year;
             if (start_year < 0) {
                 const int32_t end_x = high_score_draw_number_end(host,
                     -(int32_t)start_year, 0x20, origin_x + 410,
@@ -1419,19 +1418,17 @@ void pharaoh_windows_startup_host_draw_custom_map_list(
             int32_t rating;
             int32_t rating_entry;
             int32_t invasion_entry;
-            memcpy(&climate, metadata + 0x3d8, sizeof(climate));
-            memcpy(&duration, metadata + 0x2c, sizeof(duration));
-            draw_menu_language(host, 44, (climate & 0xff) + 0x4d,
+            draw_menu_language(host, 44, metadata->difficulty_level + 0x4d,
                 origin_x + 335, origin_y + 125, 260, 636, 0);
-            switch (duration) {
-            case 0x38: duration = 0x79; break;
-            case 0x54: duration = 0x7a; break;
-            case 0x70: duration = 0x7b; break;
-            case 0x8c: duration = 0x7c; break;
-            case 0xaa: duration = 0x7d; break;
-            default: duration = 0x7e; break;
+            switch (metadata->map_width) {
+            case 0x38: map_size_entry = 0x79; break;
+            case 0x54: map_size_entry = 0x7a; break;
+            case 0x70: map_size_entry = 0x7b; break;
+            case 0x8c: map_size_entry = 0x7c; break;
+            case 0xaa: map_size_entry = 0x7d; break;
+            default: map_size_entry = 0x7e; break;
             }
-            draw_menu_language(host, 44, duration, origin_x + 335,
+            draw_menu_language(host, 44, map_size_entry, origin_x + 335,
                 origin_y + 145, 260, 636, 0);
             invasion_entry = selection->preview_invasion_count < 1 ? 0x70 :
                 selection->preview_invasion_count < 3 ? 0x71 :
@@ -1441,12 +1438,11 @@ void pharaoh_windows_startup_host_draw_custom_map_list(
                 origin_y + 165, 260, 636, 0);
 
             memset(&rating_input, 0, sizeof(rating_input));
-            memcpy(rating_input.rating_terms, metadata + 0x34c,
+            memcpy(rating_input.rating_terms, metadata->rating_goals,
                 sizeof(rating_input.rating_terms));
-            memcpy(&rating_input.population_rating_enabled,
-                metadata + 0x380, sizeof(int32_t));
-            memcpy(&rating_input.population, metadata + 0x384,
-                sizeof(int32_t));
+            rating_input.population_rating_enabled =
+                metadata->population_goal_enabled;
+            rating_input.population = metadata->population_goal;
             rating_input.invasion_count = selection->preview_invasion_count;
             memcpy(&event_count, selection->preview.events,
                 sizeof(event_count));
@@ -1457,7 +1453,7 @@ void pharaoh_windows_startup_host_draw_custom_map_list(
                     (selection->preview.events + sizeof(int32_t));
             rating_input.event_count = event_count;
             rating_input.god_settings =
-                (const int16_t *)(const void *)(metadata + 0x0a);
+                (const int16_t *)(const void *)metadata->god_status;
             rating = pharaoh_map_selection_rating(&rating_input);
             rating_entry = rating < 101 ? 0 : rating < 201 ? 1 :
                 rating < 401 ? 2 : rating < 601 ? 3 : rating < 901 ? 4 :
@@ -1466,11 +1462,20 @@ void pharaoh_windows_startup_host_draw_custom_map_list(
             draw_menu_language(host, 32, rating_entry + 0x16,
                 origin_x + 335, origin_y + 185, 260, 636, 0);
             {
-                static const size_t enabled_offsets[] = {
-                    0x364, 0x365, 0x367, 0x380, 0x35c, 0x378, 0x370
+                /* Culture, prosperity, kingdom, population, houses,
+                   deadline and survival goals. */
+                const int32_t enabled_values[] = {
+                    metadata->rating_goal_enabled[0],
+                    metadata->rating_goal_enabled[1],
+                    metadata->rating_goal_enabled[3],
+                    metadata->population_goal_enabled, metadata->house_goal,
+                    metadata->deadline_mode, metadata->survival_mode
                 };
-                static const size_t value_offsets[] = {
-                    0x34c, 0x350, 0x358, 0x384, 0x35c, 0x37c, 0x374
+                const int32_t goal_values[] = {
+                    metadata->rating_goals[0], metadata->rating_goals[1],
+                    metadata->rating_goals[3], metadata->population_goal,
+                    metadata->house_goal, metadata->deadline_years,
+                    metadata->survival_years
                 };
                 static const int32_t label_entries[] = {
                     0x81, 0x82, 0x84, 0x85, 0, 0x87, 0x86
@@ -1478,31 +1483,24 @@ void pharaoh_windows_startup_host_draw_custom_map_list(
                 static const int32_t row_offsets[] = {
                     0xf5, 0x105, 0x115, 0x125, 0x135, 0x145, 0x145
                 };
-                uint16_t objective_mode;
-                memcpy(&objective_mode, metadata + 0x288,
-                    sizeof(objective_mode));
-                if (objective_mode == 0) {
+                if (metadata->kingdom_fixed == 0) {
                     draw_menu_language(host, 44, 0x7f, origin_x + 335,
                         origin_y + 0xd9, 260, 637, 0);
                     for (size_t index = 0;
-                         index < sizeof(enabled_offsets) /
-                            sizeof(enabled_offsets[0]); ++index) {
-                        int32_t enabled;
-                        int32_t value;
+                         index < sizeof(enabled_values) /
+                            sizeof(enabled_values[0]); ++index) {
+                        const int32_t enabled = enabled_values[index];
+                        const int32_t value = goal_values[index];
                         int32_t end_x;
-                        memcpy(&enabled, metadata + enabled_offsets[index],
-                            sizeof(enabled));
-                        if ((index < 3 ? enabled & 0xff : enabled) == 0)
+                        if (enabled == 0)
                             continue;
-                        memcpy(&value, metadata + value_offsets[index],
-                            sizeof(value));
                         end_x = high_score_draw_number_end(host, value, 0x40,
                             origin_x + 410, origin_y + row_offsets[index],
                             636, 0);
                         if (index == 4) {
                             (void)high_score_draw_language(host, 29,
                                 (enabled < 2 ? 0 : 20) +
-                                    (metadata[0x360] & 0xff),
+                                    (metadata->house_level & 0xff),
                                 end_x, origin_y + row_offsets[index],
                                 636, 0);
                         } else {
@@ -1512,9 +1510,8 @@ void pharaoh_windows_startup_host_draw_custom_map_list(
                         }
                     }
                     for (size_t index = 0; index < 3; ++index) {
-                        int16_t text_entry;
-                        memcpy(&text_entry, metadata + 0x508 +
-                            index * sizeof(text_entry), sizeof(text_entry));
+                        const int16_t text_entry =
+                            metadata->goal_definition_ids[index];
                         if (text_entry != 0) {
                             draw_menu_language(host, 198, text_entry,
                                 origin_x + 350,
@@ -1551,26 +1548,23 @@ void pharaoh_windows_startup_host_draw_custom_map_list(
                     high_score_draw_wrapped_text(host,
                         host->text_selection.current, origin_x + 345,
                         origin_y + 125, 270, 636, 0);
-                    if (metadata[0x364] != 0) {
+                    if (metadata->rating_goal_enabled[0] != 0) {
                         draw_language_number_language(host,
                             record->rating_culture, 298, 0, -1, 0,
                             origin_x + 345, origin_y + 285, 270, 636, 0);
                     }
-                    if (metadata[0x365] != 0) {
+                    if (metadata->rating_goal_enabled[1] != 0) {
                         draw_language_number_language(host,
                             record->rating_prosperity, 298, 1, -1, 0,
                             origin_x + 345, origin_y + 301, 270, 636, 0);
                     }
-                    if (metadata[0x367] != 0) {
+                    if (metadata->rating_goal_enabled[3] != 0) {
                         draw_language_number_language(host,
                             record->rating_kingdom, 298, 3, -1, 0,
                             origin_x + 345, origin_y + 317, 270, 636, 0);
                     }
                     {
-                        int32_t population_enabled;
-                        memcpy(&population_enabled, metadata + 0x380,
-                            sizeof(population_enabled));
-                        if (population_enabled != 0) {
+                        if (metadata->population_goal_enabled != 0) {
                             draw_language_number_language(host,
                                 record->population, 298, 4, -1, 0,
                                 origin_x + 345, origin_y + 333, 270, 636, 0);

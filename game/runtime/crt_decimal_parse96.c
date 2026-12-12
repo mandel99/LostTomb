@@ -2,6 +2,9 @@
 #include "pharaoh/runtime/crt_format_extension.h"
 
 _Static_assert(sizeof(PharaohCrtScale96Value)==12,"native 96-bit value");
+/* The 12-byte value: a 16-bit tail, the 64-bit mantissa (low and high
+   DWORDs) and the sign/exponent WORD. */
+enum { VALUE_MANTISSA_LOW = 2, VALUE_MANTISSA_HIGH = 6, VALUE_SIGN_EXPONENT = 10 };
 static int decimal_digit(const PharaohCrtLocaleCaseContext *c,uint8_t ch)
 {
     if (*c->width>1) return pharaoh_crt_classify_character(c,ch,4)!=0;
@@ -130,7 +133,8 @@ finished:
             if (!explicit_exp) power+=(uint32_t)default_exponent;
             if (!point) power-=(uint32_t)implied_fraction;
             if ((int32_t)power>0x1450) {
-                status=2;store32(value.bytes+6,0x80000000u);store16(value.bytes+10,0x7fff);
+                status=2;store32(value.bytes+VALUE_MANTISSA_HIGH,0x80000000u);
+                store16(value.bytes+VALUE_SIGN_EXPONENT,0x7fff);
             } else if ((int32_t)power< -0x1450) status=1;
             else {
                 for (unsigned i=0;i<3;++i) store32(value.bytes+4*i,words[i]);
@@ -139,9 +143,9 @@ finished:
         }
     }
     /* Preserve native write order (middle, low, sign/exponent, tail). */
-    store32(out->bytes+6,load32(value.bytes+6));
-    store32(out->bytes+2,load32(value.bytes+2));
-    store16(out->bytes+10,(uint16_t)(load16(value.bytes+10)|sign));
+    store32(out->bytes+VALUE_MANTISSA_HIGH,load32(value.bytes+VALUE_MANTISSA_HIGH));
+    store32(out->bytes+VALUE_MANTISSA_LOW,load32(value.bytes+VALUE_MANTISSA_LOW));
+    store16(out->bytes+VALUE_SIGN_EXPONENT,(uint16_t)(load16(value.bytes+VALUE_SIGN_EXPONENT)|sign));
     store16(out->bytes,load16(value.bytes));
     return status;
 }

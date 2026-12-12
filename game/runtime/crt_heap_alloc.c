@@ -18,6 +18,13 @@ enum {
     GROUP_PAGES_BYTES = 0x8000,
     PAGE_BYTES = 0x1000,
     PAGE_FREE_BYTES = 0xff0,
+    PAGE_START_SENTINEL = 0x08,    /* -1 before the first block of a page */
+    PAGE_FIRST_BLOCK = 0x0c,       /* the page's free block: size, next, previous */
+    PAGE_END_SENTINEL = PAGE_BYTES - 4,
+    LAST_GROUP_PAGE = GROUP_PAGES_BYTES - PAGE_BYTES,
+    BLOCK_NEXT = 4,                /* also the next link of a bin list head */
+    BLOCK_PREVIOUS = 8,
+    BLOCK_SIZE_ROUNDING = 2 * 4 + 0xf, /* size tag and footer, rounded to 16 bytes */
     LAST_BIN = 63,
     MAX_REQUEST = 0xffffffe0u
 };
@@ -100,8 +107,8 @@ int32_t pharaoh_crt_small_heap_new_group(PharaohCrtSmallHeapState *header)
     /* Native initializes 63 list heads; head 63 is linked to the pages below. */
     for (uint32_t i = 0; i < LAST_BIN; ++i) {
         const uint32_t head = group_head + i * 8u;
-        *u32(head + 8u) = head;
-        *u32(head + 4u) = head;
+        *u32(head + BLOCK_PREVIOUS) = head;
+        *u32(head + BLOCK_NEXT) = head;
     }
     pages = header->arena_base + (uint32_t)group * GROUP_PAGES_BYTES;
     if (VirtualAlloc((void *)(uintptr_t)pages, GROUP_PAGES_BYTES, MEM_COMMIT, PAGE_READWRITE) == NULL) {
@@ -109,19 +116,20 @@ int32_t pharaoh_crt_small_heap_new_group(PharaohCrtSmallHeapState *header)
     }
     page = pages;
     do {
-        *u32(page + 0x8u) = UINT32_MAX;
-        *u32(page + 0xffcu) = UINT32_MAX;
-        *u32(page + 0xcu) = PAGE_FREE_BYTES;
-        *u32(page + 0x10u) = page + PAGE_BYTES + 0xcu;
-        *u32(page + 0x14u) = page - PAGE_BYTES + 0xcu;
-        *u32(page + 0xff8u) = PAGE_FREE_BYTES;
+        const uint32_t block = page + PAGE_FIRST_BLOCK;
+        *u32(page + PAGE_START_SENTINEL) = UINT32_MAX;
+        *u32(page + PAGE_END_SENTINEL) = UINT32_MAX;
+        *u32(block) = PAGE_FREE_BYTES;
+        *u32(block + BLOCK_NEXT) = block + PAGE_BYTES;
+        *u32(block + BLOCK_PREVIOUS) = block - PAGE_BYTES;
+        *u32(block + PAGE_FREE_BYTES - 4u) = PAGE_FREE_BYTES; /* the size footer */
         page += PAGE_BYTES;
-    } while (page <= pages + 0x7000u);
+    } while (page <= pages + LAST_GROUP_PAGE);
     sentinel = group_head + LAST_BIN * 8u;
-    *u32(sentinel + 4u) = pages + 0xcu;
-    *u32(pages + 0x14u) = sentinel;
-    *u32(sentinel + 8u) = pages + 0x700cu;
-    *u32(pages + 0x7010u) = sentinel;
+    *u32(sentinel + BLOCK_NEXT) = pages + PAGE_FIRST_BLOCK;
+    *u32(pages + PAGE_FIRST_BLOCK + BLOCK_PREVIOUS) = sentinel;
+    *u32(sentinel + BLOCK_PREVIOUS) = pages + LAST_GROUP_PAGE + PAGE_FIRST_BLOCK;
+    *u32(pages + LAST_GROUP_PAGE + PAGE_FIRST_BLOCK + BLOCK_NEXT) = sentinel;
     *u32(region + REGION_GROUP_HIGH + (uint32_t)group * 4u) = 0;
     *u32(region + REGION_GROUP_LOW + (uint32_t)group * 4u) = 1;
     if ((*u8(region + REGION_COUNTS + LAST_BIN))++ == 0) {
@@ -186,8 +194,8 @@ void *pharaoh_crt_small_heap_alloc(PharaohCrtHeapAllocContext *c, uint32_t size)
     const uint32_t list = *g->dword_01266a78;
     const uint32_t end = list + *g->dword_01266a74 * HEADER_BYTES;
     const uint32_t scan_start = *g->word_01266a6c;
-    const uint32_t block_size = (size + 0x17u) & ~0xfu;
-    const int32_t wanted = ((int32_t)(size + 0x17u) >> 4) - 1;
+    const uint32_t block_size = (size + BLOCK_SIZE_ROUNDING) & ~0xfu;
+    const int32_t wanted = ((int32_t)(size + BLOCK_SIZE_ROUNDING) >> 4) - 1;
     uint32_t high, low, scan, region, group_head, bits, entry;
     int32_t group, bin, remaining, new_bin;
     PharaohCrtSmallHeapState *h;

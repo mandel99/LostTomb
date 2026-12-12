@@ -84,7 +84,7 @@ typedef union PharaohUpgradeStorageRecord {
     PharaohLegacyStorageRecord legacy;
 } PharaohUpgradeStorageRecord;
 typedef union PharaohUpgradePlayerRecord {
-    uint8_t bytes[0x49d8];
+    uint8_t bytes[sizeof(PharaohScenarioPlayerRuntime)];
     PharaohScenarioPlayerRuntime player;
 } PharaohUpgradePlayerRecord;
 typedef union PharaohUpgradeBuildingRecord {

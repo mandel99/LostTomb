@@ -16,7 +16,9 @@ enum {
     PHARAOH_CRT_METADATA_REGION_LOW = 0x44,
     PHARAOH_CRT_METADATA_REGION_HIGH = 0xC4,
     PHARAOH_CRT_METADATA_REGION_BINS = 0x144,
-    PHARAOH_CRT_REGION_BIN_STRIDE = 0x204
+    PHARAOH_CRT_REGION_BIN_STRIDE = 0x204,
+    PHARAOH_CRT_GROUP_PAGES_BYTES = 0x8000,
+    PHARAOH_CRT_BLOCK_SIZE_ROUNDING = 2 * 4 + 0xf /* size tag and footer, rounded to 16 */
 };
 
 typedef struct PharaohCrtSmallFreeBlock {
@@ -175,7 +177,7 @@ void pharaoh_crt_small_heap_free(PharaohCrtSmallHeapFreeContext *context,
     const uint32_t next_address = block_address + block_size;
     const uint32_t next_tag = *native_u32(next_address);
     uint32_t *const region_free_blocks = native_u32(metadata +
-        region * PHARAOH_CRT_REGION_BIN_STRIDE + 0x144u);
+        PHARAOH_CRT_METADATA_REGION_BINS + region * PHARAOH_CRT_REGION_BIN_STRIDE);
     uint32_t saved_region_index = *context->word_01266a68;
     PharaohCrtSmallHeapState *saved_heap_list =
         *context->heap_state_list_01266a70;
@@ -217,12 +219,14 @@ void pharaoh_crt_small_heap_free(PharaohCrtSmallHeapFreeContext *context,
             const uint32_t region_mask = UINT32_C(0x80000000) >>
                 (*context->word_01266a68 & 31u);
             uint8_t *const metadata_region_count = native_u8(
-                heap_list->metadata_base + 0x43u);
+                heap_list->metadata_base + PHARAOH_CRT_METADATA_COUNTS +
+                PHARAOH_CRT_BIN_COUNT - 1u);
 
             (void)VirtualFree((void *)(uintptr_t)(heap_list->arena_base +
-                *context->word_01266a68 * 0x8000u), 0x8000u, 0x4000u);
+                *context->word_01266a68 * PHARAOH_CRT_GROUP_PAGES_BYTES),
+                PHARAOH_CRT_GROUP_PAGES_BYTES, MEM_DECOMMIT);
             heap_list->region_bitmap |= region_mask;
-            *native_u32(heap_list->metadata_base + 0xc4u +
+            *native_u32(heap_list->metadata_base + PHARAOH_CRT_METADATA_REGION_HIGH +
                 *context->word_01266a68 * 4u) = 0;
             --*metadata_region_count;
             if (*metadata_region_count == 0u)
@@ -230,11 +234,12 @@ void pharaoh_crt_small_heap_free(PharaohCrtSmallHeapFreeContext *context,
 
             if (heap_list->region_bitmap == UINT32_MAX) {
                 const uint32_t heap_list_address = native_address(heap_list);
-                const uint32_t move_bytes = *context->dword_01266a74 * 0x14u -
-                    heap_list_address - 0x14u + *context->dword_01266a78;
+                const uint32_t move_bytes = *context->dword_01266a74 *
+                    (uint32_t)sizeof(PharaohCrtSmallHeapState) - heap_list_address -
+                    (uint32_t)sizeof(PharaohCrtSmallHeapState) + *context->dword_01266a78;
 
                 (void)VirtualFree((void *)(uintptr_t)heap_list->arena_base,
-                    0, 0x8000u);
+                    0, MEM_RELEASE);
                 (void)HeapFree((HANDLE)*context->process_heap_01266a7c,
                     0, (void *)(uintptr_t)heap_list->metadata_base);
                 (void)pharaoh_memory_move_crt_00562880(heap_list,
@@ -279,7 +284,8 @@ int32_t pharaoh_crt_small_heap_resize_in_place(
 {
     const uint32_t payload_address = native_address(payload);
     const uint32_t metadata = heap->metadata_base;
-    const uint32_t requested_size = (requested_bytes + 0x17u) & ~0x0Fu;
+    const uint32_t requested_size =
+        (requested_bytes + PHARAOH_CRT_BLOCK_SIZE_ROUNDING) & ~0x0Fu;
     const uint32_t region =
         (payload_address - heap->arena_base) >> PHARAOH_CRT_REGION_SHIFT;
     const uint32_t tagged_old_size = *native_u32(payload_address - 4u);
