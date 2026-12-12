@@ -10,6 +10,9 @@ typedef enum PharaohWindowId {
     WindowCity = 0x01,                  /* city view with the sidebar */
     WindowCitySidebarSlide = 0x02,      /* sidebar collapse/expand animation */
     WindowCityTopMenu = 0x03,           /* top menu bar dropdown over the city */
+    WindowTimedTransition = 0x04,       /* 0x0041AA60: waits for the deadline
+                                           or a right release, then opens the
+                                           stored window */
     WindowMessageDialog = 0x05,
     WindowCityBuildMenu = 0x06,         /* build submenu popup over the city */
     WindowAdvisors = 0x07,

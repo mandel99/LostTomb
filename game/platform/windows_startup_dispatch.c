@@ -2459,8 +2459,8 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
        separate owner and is not replaced with invented campaign behavior. */
     /* Window 4 (0x0041AA60): wait for the deadline or a right release, then
        open the stored window; nothing is drawn meanwhile. */
-    if (dispatch->refresh.current_window_id == 4) intermezzo_frame(dispatch);
-    if (dispatch->refresh.current_window_id == 4 && dispatch->mission_runtime != NULL) {
+    if (dispatch->refresh.current_window_id == WindowTimedTransition) intermezzo_frame(dispatch);
+    if (dispatch->refresh.current_window_id == WindowTimedTransition && dispatch->mission_runtime != NULL) {
         pharaoh_windows_timed_window_frame(&dispatch->refresh.current_window_id,
             &dispatch->host->graphics.redraw_requested,
             dispatch->game_input.mouse.right_button_released);

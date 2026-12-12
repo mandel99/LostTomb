@@ -1,4 +1,5 @@
 #include "pharaoh/runtime/timed_window_transition.h"
+#include "pharaoh/ui/window_ids.h"
 
 #include <string.h>
 
@@ -23,7 +24,7 @@ void pharaoh_timed_window_transition_start(
     *transition->deadline_tick = signed_tick_from_native_bits(
         (uint32_t)current_tick + (uint32_t)duration_ms);
     *context->next_window_storage = next_window_id;
-    *transition->current_window_id = 4;
+    *transition->current_window_id = WindowTimedTransition;
     *transition->redraw_requested = 1;
 }
 
