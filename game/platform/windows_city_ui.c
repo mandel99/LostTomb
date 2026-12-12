@@ -472,6 +472,11 @@ struct PharaohWindowsCityUi {
     PharaohPopupWindowState *info_popup;
     const PharaohMessageDialogLiveCloseContext *info_dialog_close;
     const PharaohCityMessageQueueContext *info_messages;
+    /* The queue and dialog the info actions open messages through (the help
+       button 0x00511C50): the shared ones with the window byte 0x00E38DDA and
+       redraw 0x00E38DCA of the info window, as the native has one of each. */
+    PharaohCityMessageQueueContext info_message_queue;
+    PharaohMessageDialogOpenState info_message_dialog;
     int32_t *info_panel_x,*info_panel_y;
     PharaohInputTransientResetState info_input_transient;
     /* The event window's edit cells (0x0078A636 the value, the field and the
@@ -2427,6 +2432,15 @@ void pharaoh_windows_city_ui_bind_info_dialogs(PharaohWindowsStartupHost *h,
 {
     struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
     if(u==NULL) return;
+    if(messages!=NULL&&messages->dialog!=NULL&&u->info.current_window!=NULL&&
+       u->info.redraw_requested!=NULL) {
+        u->info_message_dialog=*messages->dialog;
+        u->info_message_dialog.current_window_id=u->info.current_window;
+        u->info_message_dialog.redraw_requested=u->info.redraw_requested;
+        u->info_message_queue=*messages;
+        u->info_message_queue.dialog=&u->info_message_dialog;
+        messages=&u->info_message_queue;
+    }
     u->info_popup=popup;u->info_dialog_close=dialog_close;u->info_messages=messages;
     u->info_action_world.popup=popup;u->info_action_world.dialog_close=dialog_close;
     u->info_action_world.messages=messages;

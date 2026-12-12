@@ -2084,6 +2084,8 @@ static void advisor_help(PharaohWindowsAdvisors *a,void (*owner)(PharaohSmallBut
     owner(&s);
     a->host->graphics.redraw_requested=s.redraw_requested;
 }
+static int32_t bind_message_dialog(PharaohWindowsAdvisors *a);
+static void controls_dispatch(void *data,uint32_t action);
 static void dispatch(void *data,uint32_t action)
 {
     PharaohWindowsAdvisors *const a=data;
@@ -2114,9 +2116,11 @@ static void dispatch(void *data,uint32_t action)
         a->host->button_parameter=(int32_t)a->input.primary_parameter; /* D3B198 */
         pharaoh_windows_advisors_open(a);
     } else if(action==ADVICE_HELP) {
-        advisor_unhosted(a,32768u,"0x004E2360 (advice message help)");
+        /* 0x004E2360: the dialog close 0x004C7F30, then help page 10. */
+        if(bind_message_dialog(a)) controls_dispatch(a,ADVICE_HELP);
+        else advisor_unhosted(a,32768u,"0x004E2360 (advice message help)");
     } else if(action==FESTIVAL_HELP) {
-        advisor_unhosted(a,16384u,"0x0040AAC0 (message 0x1D, 0x004C5BF0)");
+        advisor_help(a,pharaoh_small_button_show_message_29); /* 0x0040AAC0 */
     } else if(action==HELP_ACTION) {
         advisor_help(a,pharaoh_small_button_advisor_help); /* 0x00407290 */
     }
