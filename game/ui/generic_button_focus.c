@@ -1,5 +1,4 @@
 #include "pharaoh/ui/generic_button_focus.h"
-#include "pharaoh/ui/menu_mode_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/ui/window_layout_key.h"
 
@@ -227,7 +226,7 @@ int32_t pharaoh_square_buttons_handle_mouse(
             wrap_add(top, button->size) <= state->cursor_y) continue;
 
         if (state->editor_map_preview > 0 &&
-            state->current_window_id == WindowCity && state->editor_mode == EditorModeMapEditor)
+            state->current_window_id == WindowCity && state->editor_mode == 1)
             state->focused_building = 21;
 
         if (button->trigger == 4) {
