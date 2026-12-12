@@ -155,6 +155,10 @@ typedef struct PharaohWindowsStartupHost {
     int32_t game_frame_pitch_bytes;
     uint8_t *game_frame_staging_pixels;
     size_t game_frame_staging_capacity;
+    /* Set when a sprite was drawn straight onto the back surface outside a
+       game frame (the window 4 backdrop 0x0041A850). The native keeps one back
+       buffer, so the next game frame (window 0x33) draws over that image. */
+    uint8_t game_frame_staging_stale;
     uint8_t *game_frame_destination_pixels;
     int32_t game_frame_destination_pitch_bytes;
     uint32_t game_frame_destination_bits;

@@ -325,6 +325,7 @@ static void draw_sprite_pixels(void *user_data, uint32_t image_id,
     int32_t x, int32_t y, uint16_t mask_color)
 {
     PharaohWindowsStartupHost *const host = user_data;
+    if (host->game_frame_locked == 0) host->game_frame_staging_stale = 1;
     if (image_id == PHARAOH_STARTUP_EXPANSION_LOGO_RUNTIME_IMAGE) {
         const uint32_t expansion_first_image =
             host->loaded_libraries->items[16].first_image;
@@ -2296,11 +2297,30 @@ int32_t pharaoh_windows_startup_host_begin_game_frame(
         }
         host->game_frame_pixels=host->game_frame_staging_pixels;
         host->game_frame_pitch_bytes=host->graphics.render_width*2;
+        if(host->game_frame_staging_stale) {
+            /* Carry the surface image into the 16-bit frame; the inverse of
+               the end-of-frame expansion, so it round-trips exactly. */
+            const int32_t rgb565=host->sprite_pixels.pixel_mode==PHARAOH_SPRITE_PIXEL_MODE_RGB565;
+            for(int32_t y=0;y<host->graphics.render_height;++y) {
+                const uint8_t *const source=(const uint8_t *)description.lpSurface+
+                    (size_t)y*(size_t)description.lPitch;
+                uint8_t *const target=host->game_frame_pixels+y*host->game_frame_pitch_bytes;
+                for(int32_t x=0;x<host->graphics.render_width;++x) {
+                    uint32_t input;memcpy(&input,source+(size_t)x*4u,4);
+                    const uint32_t red=(input>>19)&31u,blue=(input>>3)&31u;
+                    const uint16_t pixel=rgb565?
+                        (uint16_t)((red<<11)|(((input>>10)&63u)<<5)|blue):
+                        (uint16_t)((red<<10)|(((input>>11)&31u)<<5)|blue);
+                    memcpy(target+(size_t)x*2u,&pixel,2);
+                }
+            }
+        }
     } else {
         host->game_frame_pixels=description.lpSurface;
         host->game_frame_pitch_bytes=description.lPitch;
     }
     host->game_frame_locked = 1;
+    host->game_frame_staging_stale = 0;
     *pixels = host->game_frame_pixels;
     *pitch_bytes = host->game_frame_pitch_bytes;
     return 1;
