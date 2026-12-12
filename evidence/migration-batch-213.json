@@ -1,0 +1,31 @@
+{
+  "batch": 213,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: the timed transition window 4; no function migrated",
+  "method": "Same equality scan as batches 209-212. window_ids.h gains WindowTimedTransition = 0x04, the window the timed transition selects and 0x0041AA60 handles; the transition writer and the two startup dispatch tests use it.",
+  "native_evidence": {
+    "timed_transition_window": "the timed window transition stores the next window and sets 0x00E38DDA to 4; 0x0041AA60, selected by dispatcher state 4, waits for the deadline or a right release and opens the stored window",
+    "window_0x12": "no immediate write of 0x12 to 0x00E38DDA exists in .text (byte search C6 05 DA 8D E3 00 12 found none); the city input and warning draw tests of window 0x12 stay numeric"
+  },
+  "named": 3,
+  "source_files": [
+    "game/include/pharaoh/ui/window_ids.h",
+    "game/runtime/timed_window_transition.c",
+    "game/platform/windows_startup_dispatch.c"
+  ],
+  "left_open": "By the batch 209-212 scan 432 equality sites stay numeric, 122 against non-zero literals; the batch 211 list of generic and unresolved sites applies minus 0x00978D70 and window 4.",
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "12bf06ffde3eb6b5f3350054ba6ca7fe9f50fd68d3645aa0557ee82fb0e60e14",
+    "library_sha256": "b6e20c45ab33a42860e718e913eebc574e68839a84034f9d2d87c025bd733063",
+    "executable_sha256": "931f34daa3dfb14e8c7938ecf4d113d26dbbc03af5a77dc9a22c86690a6ca667",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of all 972 pharaoh_game objects without debug sections",
+    "result": "0 warnings; every object equal; pharaoh_game.lib byte-identical to batches 208-212, so no Unicorn rerun (all 3688 remain equal). The executable hash includes foreign uncommitted edits of windows_city_ui.c."
+  }
+}
