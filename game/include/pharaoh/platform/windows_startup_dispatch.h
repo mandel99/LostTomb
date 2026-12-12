@@ -110,6 +110,10 @@ typedef struct PharaohWindowsStartupDispatch {
     uint8_t mission_runtime_release_pending;
     uint8_t traced_window; /* diagnostic: last window written to the log */
     uint32_t message_box_display_unavailable, message_box_display_ready;
+    /* The modal box 0x00538CD0 over the exit box's cells, for the owners
+       that run it themselves while a game is up. */
+    PharaohMessageBoxModalState modal_box;
+    PharaohMessageBoxModalOperations modal_box_operations;
     /* The music fade 0x00F55B8C, speech fade 0x00F55B90 and music block
        0x00F55B94 of the speech screen in window 4 while no mission
        runtime holds them (the start of a briefing). */

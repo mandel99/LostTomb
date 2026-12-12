@@ -1392,6 +1392,22 @@ static void mission_music_frame(PharaohWindowsMissionRuntime *r,uint8_t window)
     }
 }
 
+void pharaoh_windows_mission_runtime_bind_message_box(PharaohWindowsMissionRuntime *r,
+    PharaohMessageBoxModalState *state,const PharaohMessageBoxModalOperations *operations)
+{
+    if(r!=NULL) pharaoh_windows_advisors_bind_message_box(r->advisors,state,operations);
+}
+const int32_t *pharaoh_windows_mission_runtime_message_video(PharaohWindowsMissionRuntime *r)
+{
+    PharaohWindowsCityMessages *const m=r!=NULL&&r->simulation!=NULL?
+        pharaoh_windows_simulation_city_messages(r->simulation):NULL;
+    return m!=NULL?(const int32_t *)(const void *)&m->show_video:NULL;
+}
+int32_t pharaoh_windows_mission_runtime_message_video_input(PharaohWindowsMissionRuntime *r,
+    int32_t mouse_x,int32_t mouse_y)
+{
+    return r!=NULL?pharaoh_windows_advisors_message_video_input(r->advisors,mouse_x,mouse_y):0;
+}
 int32_t pharaoh_windows_mission_runtime_game_frame(
     PharaohWindowsMissionRuntime *r,int32_t mouse_x,int32_t mouse_y,
     uint8_t left_down,uint8_t right_went_down)

@@ -872,6 +872,11 @@ int32_t pharaoh_mission_scene_run_init_step(PharaohMissionScene *r,int32_t step)
 /* 0x004D5980. Every cell is the one the saved-game load 0x004D52A0 writes:
    the version 0x00E945C0, the revalidation flag 0x00BCA30C and the type-0xB6
    count 0x00BCB9B0 come from the initializer, the rest from storage. */
+void pharaoh_mission_scene_build_floods(PharaohMissionScene *r,
+    int32_t x0,int32_t y0,int32_t x1,int32_t y1)
+{
+    if(r!=NULL) pharaoh_floods_build(&r->flood_build,x0,y0,x1,y1);
+}
 int32_t pharaoh_mission_scene_map_load_reset(PharaohMissionScene *r,
     const struct PharaohRandomGeneratorContext *event_random, void *user,
     void (*update_map)(void *user))

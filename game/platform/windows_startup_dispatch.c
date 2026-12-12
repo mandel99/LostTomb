@@ -234,6 +234,16 @@ static void window_video_clear(void *user_data)
 /* 0x00538DC0 from an in-game owner (the victory videos of 0x004EA2C0):
    the window it selects (the video, or the return window when the movie
    cannot open) reaches the host copy the mission frame hands back. */
+/* 0x004D8D8D/0x004D8DCE: windows 0x13 and 0x4A give their input to the
+   message dialog controls while its video flag is set. */
+static void video_dialog_input(void *user_data)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    if (pharaoh_windows_mission_runtime_message_video_input(dispatch->mission_runtime,
+            dispatch->input.mouse_x, dispatch->input.mouse_y) != 0)
+        dispatch->refresh.current_window_id = dispatch->host->current_window_id;
+}
+
 static int32_t window_video_start(void *user_data, const char *path,
     int32_t x, int32_t y, int32_t flags, int32_t return_window)
 {
@@ -1776,8 +1786,55 @@ static void open_main_menu_hook(void *user_data)
 }
 
 /* File row 0 (0x004023A0) in entry mode 1 opens 0x00516BB0 and 0x00516990. */
+/* The window 0x00538CD0 stores while its box is up. */
+enum { WindowModalMessageBox = 0x54 };
+
+/* One frame of the modal box for an owner that runs 0x00538CD0 itself; the
+   box is the exit box, so the escape key does not open a second one. */
+static int32_t modal_box_run_frame(void *user_data, const char *title,
+    const char *body, uint32_t type)
+{
+    PharaohWindowsStartupDispatch *const dispatch = user_data;
+    int32_t result;
+    dispatch->exit_message_box_active = 1;
+    dispatch->host->current_window_id = WindowModalMessageBox;
+    result = exit_box_run_frame(user_data, title, body, type);
+    if (result != -1) dispatch->exit_message_box_active = 0;
+    return result;
+}
+
+/* The editor's empire button 0x00409FA0 shows 0x00538CD0 at 640x480. */
+static void bind_modal_box(PharaohWindowsStartupDispatch *dispatch)
+{
+    PharaohMessageBoxState *const box = &dispatch->exit_message_box;
+    if (dispatch->exit_message_box_active == 0) {
+        memset(box, 0, sizeof(*box));
+        box->screen_width = dispatch->host->graphics.render_width;
+        box->screen_height = dispatch->host->graphics.render_height;
+        box->title_font = 640;
+        box->body_font = 635;
+        box->title_draw_font = 641;
+        dispatch->message_box_display_unavailable = 0;
+        dispatch->message_box_display_ready = 1;
+    }
+    dispatch->modal_box = (PharaohMessageBoxModalState){ .box = box,
+        .current_window_id = &dispatch->refresh.current_window_id,
+        .redraw_request = &dispatch->host->graphics.redraw_requested,
+        .post_close_requested = &dispatch->exit_post_close_requested,
+        .display_unavailable = &dispatch->message_box_display_unavailable,
+        .display_ready = &dispatch->message_box_display_ready };
+    dispatch->modal_box_operations = (PharaohMessageBoxModalOperations){
+        .user_data = dispatch, .has_message = exit_box_has_message,
+        .get_translate_dispatch = exit_box_get_dispatch_message,
+        .wait_message = exit_box_wait_message, .run_frame = modal_box_run_frame,
+        .post_close = exit_box_post_close };
+    pharaoh_windows_mission_runtime_bind_message_box(dispatch->mission_runtime,
+        &dispatch->modal_box, &dispatch->modal_box_operations);
+}
+
 static void bind_restart_hooks(PharaohWindowsStartupDispatch *dispatch)
 {
+    bind_modal_box(dispatch);
     PharaohWindowsMenuRestartCells *const cells =
         pharaoh_windows_city_ui_restart_cells(dispatch->host);
     if (cells == NULL) return;
@@ -1970,6 +2027,8 @@ int32_t pharaoh_windows_startup_dispatch_bind(
     dispatch->transition.video_operations = &dispatch->movie_open;
     dispatch->transition.video_stop_operations = &dispatch->movie_stop;
     dispatch->transition.video_dialog_overlay_active = &dispatch->dialog_active;
+    dispatch->transition.video_dialog_input_user_data = dispatch;
+    dispatch->transition.dispatch_video_dialog_input = video_dialog_input;
     return 1;
 }
 
@@ -3228,6 +3287,13 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
        follows the bind. */
     dispatch->transition.screen_width = dispatch->host->graphics.screen_width;
     dispatch->transition.screen_height = dispatch->host->graphics.screen_height;
+    {
+        /* 0x00D3B180 belongs to the city's message dialog while a game is up. */
+        const int32_t *const message_video =
+            pharaoh_windows_mission_runtime_message_video(dispatch->mission_runtime);
+        dispatch->transition.video_dialog_overlay_active =
+            message_video != NULL ? message_video : &dispatch->dialog_active;
+    }
     pharaoh_startup_window_transition_dispatch(&dispatch->transition);
     dispatch->host->current_window_id = dispatch->refresh.current_window_id;
     if (previous_window != dispatch->refresh.current_window_id ||

@@ -82,6 +82,7 @@
 #include "pharaoh/ui/empire_window_frame.h"
 #include "pharaoh/ui/empire_city_trade_live.h"
 #include "pharaoh/ui/empire_hit_testing.h"
+#include "pharaoh/editor/empire_object_nudge.h"
 #include "pharaoh/ui/editor_city_route_actions_live.h"
 #include "pharaoh/ui/small_button_callbacks.h"
 #include "pharaoh/ui/settings_actions.h"
@@ -386,6 +387,8 @@ struct PharaohWindowsAdvisors {
     int32_t world_selected_route; /* 0x005D2E88 */
     int32_t world_editor_route; /* 0x005D2A30, editor only */
     int32_t world_editor_zero; /* 0x00784CB4/0x0077591C/0x00775928/0x00E38E68, editor only */
+    PharaohMessageBoxModalState *message_box;                  /* 0x00538CD0 */
+    const PharaohMessageBoxModalOperations *message_box_operations;
     uint32_t world_editor_kind,world_editor_active; /* 0x00775928, 0x00775920 */
     PharaohEmpireEventMarker world_markers[100]; /* 0x00F535D0 */
     int32_t world_marker_count; /* 0x00F53FDC */
@@ -1967,6 +1970,16 @@ void pharaoh_windows_advisors_bind_runtime_cells(PharaohWindowsAdvisors *a,
 {
     if(a!=NULL) {a->animation_due=animation_due;a->image_state=image_state;a->image_clip=image_clip;}
 }
+void pharaoh_windows_advisors_bind_message_box(PharaohWindowsAdvisors *a,
+    PharaohMessageBoxModalState *state,const PharaohMessageBoxModalOperations *operations)
+{
+    if(a!=NULL) {a->message_box=state;a->message_box_operations=operations;}
+}
+/* 0x00E38E68 for the empire button's 640x480 box, once the box is bound. */
+static const int32_t *editor_route_display_mode(PharaohWindowsAdvisors *a)
+{
+    return a->message_box!=NULL?&a->host->settings.display_mode:&a->world_editor_zero;
+}
 void pharaoh_windows_advisors_bind_victory_cheated(PharaohWindowsAdvisors *a,uint8_t *cheated)
 {
     if(a!=NULL) a->victory_cheated=cheated; /* 0x00E38DD7 */
@@ -3439,7 +3452,8 @@ static void world_map_show(PharaohWindowsAdvisors *a)
     uint32_t marker_count=(uint32_t)a->world_marker_count;
     const PharaohEditorCityRouteLiveContext c={.editor_active=&h->editor_flag_605a3c,
         .custom_scenario=&h->settings.is_custom_scenario,.native_78d828=not_available,
-        .display_mode=&a->world_editor_zero,.current_window=a->current_window,
+        .display_mode=editor_route_display_mode(a),.current_window=a->current_window,
+        .message_box=a->message_box,.message_box_operations=a->message_box_operations,
         .redraw=&h->graphics.redraw_requested,.native_5d2e88=&a->world_selected_route,
         .native_f53fdc=&marker_count,.city_map_kind=&a->world_editor_kind,
         .city_map_active=&a->world_editor_active,.tutorial_flags=tutorial->flags,
@@ -3448,6 +3462,7 @@ static void world_map_show(PharaohWindowsAdvisors *a)
         .secondary_text=&h->text_selection,.warnings=warnings,.tutorial=tutorial,
         .scroll=&a->world_scroll};
     pharaoh_editor_city_enter(&c);
+    h->current_window_id=*a->current_window;
     a->world_marker_count=(int32_t)marker_count;
     h->graphics.redraw_requested=1;
     a->shown=0;
@@ -4551,6 +4566,38 @@ static int32_t empire_editor_frame(PharaohWindowsAdvisors *a,const PharaohCamera
 }
 /* The Kingdom button 0x0040B590 of the editor sidebar enters window 0x15
    through 0x00409FA0 with these cells. */
+int32_t pharaoh_windows_advisors_message_video_input(PharaohWindowsAdvisors *a,
+    int32_t mouse_x,int32_t mouse_y)
+{
+    if(a==NULL||a->current_window==NULL||!bind_message_dialog(a)) return 0;
+    const PharaohMouseUpdateState *const mouse=&a->host->game_input->mouse;
+    a->dialog_input.cursor_x=mouse_x;a->dialog_input.cursor_y=mouse_y;
+    a->dialog_input.left_pressed=mouse->left_button_pressed;
+    a->dialog_input.right_pressed=mouse->right_button_pressed;
+    a->dialog_input.left_down=mouse->left_button_down;
+    pharaoh_message_dialog_handle_controls_live(&a->dialog_controls); /* 004C7770 */
+    a->host->current_window_id=*a->current_window;
+    return 1;
+}
+void pharaoh_windows_advisors_empire_nudge(PharaohWindowsAdvisors *a,int32_t direction,
+    int32_t step)
+{
+    if(a==NULL||a->current_window==NULL||a->scene==NULL||a->world_map.objects==NULL) return;
+    PharaohWindowsEditorCells *const e=pharaoh_windows_editor_cells();
+    if(e->empire_object<0) return;
+    /* The records through their full-stride view: in use, the position
+       and the expanded map's position (0x00784CB4). */
+    PharaohEmpireHitObject *const o=
+        &((PharaohEmpireHitObject *)(void *)a->world_map.objects)[e->empire_object];
+    PharaohEmpireObjectPosition p={o->in_use,o->x,o->y,o->expanded_x,o->expanded_y};
+    PharaohEmpireObjectNudgeState s={.current_window=*a->current_window,
+        .editor_mode=(uint8_t)e->empire_tool,
+        .expanded_layout=(uint8_t)(empire_metadata(a)->empire_expanded!=0),
+        .selected_object=0,.objects=&p,.route_dragging=e->empire_route_dirty};
+    pharaoh_editor_empire_nudge_object(&s,direction,(int16_t)step);
+    o->x=p.x;o->y=p.y;o->expanded_x=p.expanded_x;o->expanded_y=p.expanded_y;
+    e->empire_route_dirty=s.route_dragging; /* 0x005D2A2C */
+}
 void pharaoh_windows_advisors_bind_empire_load(PharaohWindowsAdvisors *a,
     void (*load)(void *owner,int32_t slot),void *owner)
 {
@@ -4578,7 +4625,8 @@ const PharaohEditorCityRouteLiveContext *pharaoh_windows_advisors_editor_route(P
     if(warnings==NULL||tutorial_counter==NULL||init->current_climate==NULL||views==NULL) return NULL;
     a->empire_route_entry=(PharaohEditorCityRouteLiveContext){.editor_active=&h->editor_flag_605a3c,
         .custom_scenario=&h->settings.is_custom_scenario,.native_78d828=tutorial_counter,
-        .display_mode=&a->world_editor_zero,.current_window=a->current_window,
+        .display_mode=editor_route_display_mode(a),.current_window=a->current_window,
+        .message_box=a->message_box,.message_box_operations=a->message_box_operations,
         .redraw=&h->graphics.redraw_requested,.native_5d2e88=&a->world_selected_route,
         .native_f53fdc=(uint32_t *)(void *)&a->world_marker_count,
         .city_map_kind=(uint32_t *)(void *)&e->empire_tool,

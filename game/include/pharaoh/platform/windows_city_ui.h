@@ -168,6 +168,14 @@ void pharaoh_windows_city_ui_bind_editor_route(struct PharaohWindowsStartupHost 
    1) through the owner of the popup window; NULL leaves them logged. */
 void pharaoh_windows_city_ui_bind_editor_popup(struct PharaohWindowsStartupHost *host,
     void (*open)(void *owner, int32_t message), void *owner);
+/* The keypad keys of the window procedure while window 0x0E is open: a
+   digit (0x004035A0 with the button parameter 0x00D3B198 set to it), Delete
+   (0x00403770) and Return (0x004035F0). */
+typedef enum PharaohWindowsKeypadKey {
+    WindowsKeypadDigit, WindowsKeypadCancel, WindowsKeypadConfirm
+} PharaohWindowsKeypadKey;
+void pharaoh_windows_city_ui_editor_keypad_key(struct PharaohWindowsStartupHost *host,
+    PharaohWindowsKeypadKey key);
 /* The editor keypad's empire slot confirmation 0x00444270 (its mode 2). */
 void pharaoh_windows_city_ui_bind_empire_load(struct PharaohWindowsStartupHost *host,
     void (*load)(void *owner, int32_t slot), void *owner);

@@ -1065,11 +1065,21 @@ static void ghost_ferry(void *data) /* 0x0043D300 */
     pharaoh_ferry_ghost_draw(&m->ghost_ferry,&m->ghost_ferry_operations);
 }
 
+static int32_t surface_draw_masked(void *data,int32_t image,int32_t x,int32_t y,
+    uint32_t mask) /* 0x0053F4F0 on the sprite groups 0x00F55BB0 */
+{return pharaoh_image_draw_masked(((PharaohWindowsCityConstruction *)data)->ghost_images,image,x,y,mask);}
 static void ghost_pyramid(void *data) /* 0x004EDBB0 */
 {
     const PharaohWindowsCityConstruction *const m=data;
     if(m->ghost_pyramid.tool==NULL||m->ghost_pyramid.style==NULL) return;
+    /* A complex temple's samples go through 0x004ED360 mode 1, which projects
+       (0x004F0BA0) and draws (0x0053F4F0) through the surface's render owners. */
+    PharaohMapSurfaceContext *const surface=m->pyramid_preview.surface;
+    const PharaohMapSurfaceRenderOperations render={data,triple_tile_to_pixel,surface_draw_masked};
+    const PharaohMapSurfaceRenderOperations *const previous=surface!=NULL?surface->render:NULL;
+    if(surface!=NULL) surface->render=&render;
     pharaoh_pyramid_draw_preview_live(&m->ghost_pyramid);
+    if(surface!=NULL) surface->render=previous;
 }
 
 static void ghost_gatehouse(void *data) /* 0x004BFCD0 */

@@ -4438,6 +4438,21 @@ static void editor_panel_keypad(struct PharaohWindowsCityUi *u,int32_t action)
     else pharaoh_editor_numeric_cancel(n);
     editor_numeric_leave(u,entry);
 }
+void pharaoh_windows_city_ui_editor_keypad_key(PharaohWindowsStartupHost *h,
+    PharaohWindowsKeypadKey key)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u==NULL||u->current_window==NULL) return;
+    /* The key's digit is already in 0x00D3B198; the panel's selected button
+       parameter must not replace it. */
+    const uint8_t entry=*u->current_window;
+    editor_numeric_enter(u);
+    PharaohEditorNumericDialog *const n=&u->editor_numeric;
+    if(key==WindowsKeypadDigit) pharaoh_editor_numeric_digit(n,h->button_parameter);
+    else if(key==WindowsKeypadConfirm) pharaoh_editor_numeric_confirm(n);
+    else pharaoh_editor_numeric_cancel(n);
+    editor_numeric_leave(u,entry);
+}
 /* ---- The empire editor's trade windows 0x24 and 0x4E ------------------- */
 /* 0x005760BC, the price window's resources (its draw reads them from the
    second entry, 0x005760C0), and the default prices 0x005D2D68, both read

@@ -158,6 +158,9 @@ void pharaoh_mission_scene_bind_custom_setup(PharaohMissionScene *scene,
    tiles are rebuilt, so the host can create the owners the rebuild uses. */
 void pharaoh_mission_scene_bind_owners_hook(PharaohMissionScene *scene,
     void *user, void (*bind_owners)(void *user));
+/* 0x004BE160 over this scene's flood lists for tiles x0,y0..x1,y1. */
+void pharaoh_mission_scene_build_floods(PharaohMissionScene *scene,
+    int32_t x0, int32_t y0, int32_t x1, int32_t y1);
 int32_t pharaoh_mission_scene_map_load_reset(PharaohMissionScene *scene,
     const struct PharaohRandomGeneratorContext *event_random, void *user,
     void (*update_map)(void *user));

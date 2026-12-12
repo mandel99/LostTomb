@@ -9,6 +9,7 @@
 #include "pharaoh/platform/windows_city_construction.h"
 #include "pharaoh/platform/windows_city_ui.h"
 #include "pharaoh/platform/windows_display_mode.h"
+#include "pharaoh/platform/windows_editor.h"
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/platform/windows_simulation.h"
 #include "pharaoh/platform/windows_startup_dispatch.h"
@@ -22,6 +23,13 @@
 #include "pharaoh/scenario/saved_game_initialize.h"
 #include "pharaoh/scenario/saved_scene_native.h"
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/map/fertility_refresh_all.h"
+#include "pharaoh/map/moisture.h"
+#include "pharaoh/map/surface_tiles.h"
+#include "pharaoh/runtime/text_loading.h"
+#include "pharaoh/simulation/flood_editor_refresh.h"
+#include "pharaoh/ui/build_menu.h"
+#include "pharaoh/ui/player_selection.h"
 #include "pharaoh/commerce/storage_queries.h"
 #include "pharaoh/ui/building_info_live.h"
 #include "pharaoh/ui/city_ingame_dispatch.h"
@@ -476,6 +484,95 @@ static void rotate_city(void *data) /* 0x00409EB0 */
     if (rotation != NULL) pharaoh_city_rotate_command(rotation);
 }
 
+/* The keypad keys of window 0x0E over the city UI's numeric dialog. */
+static void numeric_digit(void *data) /* 0x004035A0 */
+{ pharaoh_windows_city_ui_editor_keypad_key(data, WindowsKeypadDigit); }
+static void numeric_cancel(void *data) /* 0x00403770 */
+{ pharaoh_windows_city_ui_editor_keypad_key(data, WindowsKeypadCancel); }
+static void numeric_confirm(void *data) /* 0x004035F0 */
+{ pharaoh_windows_city_ui_editor_keypad_key(data, WindowsKeypadConfirm); }
+static void nudge_empire_object(void *data, int32_t direction, int32_t step) /* 0x00407C10 */
+{
+    (void)data;
+    pharaoh_windows_advisors_empire_nudge(keys.city.advisors, direction, step);
+}
+static void select_text(void *data, int32_t group, int32_t entry) /* 0x004CC110 */
+{ pharaoh_text_select(&((PharaohWindowsStartupHost *)data)->text_selection, group, entry); }
+static void select_secondary_text(void *data, int32_t group, int32_t entry) /* 0x004CC160 */
+{
+    pharaoh_text_select_secondary(&((PharaohWindowsStartupHost *)data)->text_selection,
+        group, entry);
+}
+/* The -debug arms (G/H/J/K, A, numpad 2) behind the lock 0x00578C68, which
+   stays set here: windows_cheats.c runs them before this procedure. These
+   are the same owners. */
+static void god_debug_effect(void *data, int32_t god, int32_t level, int32_t effect) /* 0x004C47A0 */
+{
+    (void)data;
+    (void)level;
+    if (keys.city.simulation != NULL)
+        (void)pharaoh_windows_simulation_god_effect(keys.city.simulation, god, effect);
+}
+static void update_build_menu(void *data) /* 0x00404350 */
+{
+    (void)data;
+    PharaohBuildMenuContext *const menu = pharaoh_mission_scene_build_menu_live(keys.city.scene);
+    if (menu != NULL) pharaoh_build_menu_update(menu);
+}
+static void update_build_buttons(void *data) /* 0x004051A0 */
+{
+    (void)data;
+    PharaohBuildMenuContext *const menu = pharaoh_mission_scene_build_menu_live(keys.city.scene);
+    if (menu != NULL) pharaoh_sidebar_update_build_buttons(menu);
+}
+static void unlock_campaign(void *data) /* 0x0041BAE0 */
+{ pharaoh_windows_startup_host_unlock_campaign(data); }
+static const char *player_record_path(void *data) /* 0x00516A20 */
+{
+    static char path[MAX_PATH];
+    return pharaoh_player_record_path(path,
+        ((PharaohWindowsStartupHost *)data)->settings.player_name);
+}
+static void save_campaign_profile(void *data, const char *path) /* 0x0041B8A0 */
+{
+    /* The host's profile write recomputes the same path 0x00516A20. */
+    (void)path;
+    pharaoh_windows_startup_host_save_profile(data);
+}
+/* Alt+Z 0x00406090 in the editor's city view. */
+static void flood_normalize(void *data) /* 0x00478420 */
+{ pharaoh_map_normalize_floodplain_all(pharaoh_mission_scene_surface(data)); }
+static void flood_revalidate_water(void *data) /* 0x00486E70 */
+{ pharaoh_map_revalidate_water_images(pharaoh_mission_scene_surface(data)); }
+static void flood_refresh_tiles(void *data) /* 0x004DEA50 */
+{ pharaoh_map_refresh_all_tiles(pharaoh_mission_scene_surface(data)); }
+static void flood_build(void *data, int32_t x0, int32_t y0, int32_t x1, int32_t y1) /* 0x004BE160 */
+{ pharaoh_mission_scene_build_floods(data, x0, y0, x1, y1); }
+static void flood_fertility(void *data) /* 0x00489030 */
+{
+    PharaohWindowsEditorFertility fertility;
+    if (pharaoh_windows_editor_bind_fertility(&fertility, keys.host, data, keys.city.simulation))
+        pharaoh_map_fertility_refresh_all(&fertility.all);
+    else pharaoh_windows_diagnostic_log("LostTomb: Alt+Z fertility 0x00489030 unbound\n");
+}
+static void refresh_flood_editor(void *data) /* 0x00406090 */
+{
+    PharaohWindowsStartupHost *const host = data;
+    PharaohMissionScene *const scene = keys.city.scene;
+    const PharaohSavedGameGeometry *const geometry = pharaoh_mission_scene_geometry(scene);
+    PharaohMapSurfaceContext *const surface = pharaoh_mission_scene_surface(scene);
+    if (geometry == NULL || surface == NULL || surface->map == NULL) return;
+    const PharaohFloodEditorRefreshState state = {.current_window = keys.city.current_window,
+        .editor_active = &host->editor_flag_605a3c, .map_width = &geometry->width,
+        .map_height = &geometry->height};
+    const PharaohFloodEditorRefreshOperations operations = {.user_data = scene,
+        .normalize_floodplain = flood_normalize, .revalidate_water = flood_revalidate_water,
+        .refresh_tiles = flood_refresh_tiles, .build_floods = flood_build,
+        .refresh_fertility = flood_fertility};
+    pharaoh_flood_editor_refresh(&state, &operations);
+    host->graphics.redraw_requested = 1;
+}
+
 void pharaoh_windows_city_keys_bind(PharaohWindowsStartupHost *host,
     const PharaohWindowsCityKeyCity *city)
 {
@@ -501,7 +598,17 @@ void pharaoh_windows_city_keys_bind(PharaohWindowsStartupHost *host,
         .file_list_scroll = file_list_scroll, .map_list_scroll = map_list_scroll,
         .player_list_scroll = player_list_scroll,
         .legion_return = legion_return, .warship_button = warship_button,
-        .warship_return = warship_return};
+        .warship_return = warship_return,
+        .numeric_digit = numeric_digit, .numeric_cancel = numeric_cancel,
+        .numeric_confirm = numeric_confirm, .nudge_empire_object = nudge_empire_object,
+        .select_text = select_text, .select_secondary_text = select_secondary_text,
+        .god_debug_effect = god_debug_effect, .update_build_menu = update_build_menu,
+        .update_build_buttons = update_build_buttons, .unlock_campaign = unlock_campaign,
+        .player_record_path = player_record_path,
+        .save_campaign_profile = save_campaign_profile,
+        .refresh_flood_editor = refresh_flood_editor};
+    /* .city_hotkey stays NULL: 0x0041D110 runs first in
+       pharaoh_windows_cheats_window_message (0x00414DC9), once per message. */
     int32_t *const overlay = pharaoh_mission_scene_current_overlay(city->scene);
     int32_t *const previous = pharaoh_mission_scene_previous_overlay(city->scene);
     const PharaohSavedSceneStorage *const saved = pharaoh_mission_scene_storage(city->scene);

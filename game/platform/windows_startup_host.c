@@ -2,6 +2,7 @@
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/ui/map_selection_rating.h"
 #include "pharaoh/platform/windows_application_window.h"
+#include "pharaoh/platform/windows_display_mode.h"
 #include "pharaoh/platform/windows_graphics.h"
 #include "pharaoh/platform/windows_startup.h"
 #include "pharaoh/platform/windows_status_log.h"
@@ -2794,6 +2795,7 @@ static int32_t play_movie(PharaohWindowsStartupHost *host,
     host->video_loop.user_data = host;
     host->video_loop.clear_surfaces = clear_video_surfaces;
     host->video_loop.report_bink_error = report_bink_error;
+    pharaoh_windows_display_mode_bind_video(&host->video_loop);
     host->video_open.user_data = host;
     host->video_sound_device = host->sound.ready != 0 ? &host->sound.state : NULL;
     host->video_open.sound_device = &host->video_sound_device;

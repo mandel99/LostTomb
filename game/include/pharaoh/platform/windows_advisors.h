@@ -58,6 +58,19 @@ const struct PharaohEditorCityRouteLiveContext *pharaoh_windows_advisors_editor_
 /* 0x004264D0 with the callback 0x0051F780 and mode 1 over the advisors'
    popup window, for the editor windows of the city UI. */
 void pharaoh_windows_advisors_editor_popup(void *advisors, int32_t message);
+/* The modal box 0x00538CD0 of the editor's empire button 0x00409FA0, which
+   it shows in the 640x480 mode (0x00E38E68 == 1); NULL keeps the button
+   from reading the display mode. */
+void pharaoh_windows_advisors_bind_message_box(PharaohWindowsAdvisors *advisors,
+    PharaohMessageBoxModalState *state, const PharaohMessageBoxModalOperations *operations);
+/* 0x004C7770 for windows 0x13 and 0x4A while the message video flag
+   0x00D3B180 is set; returns 0 while the dialog is unbound. */
+int32_t pharaoh_windows_advisors_message_video_input(PharaohWindowsAdvisors *advisors,
+    int32_t mouse_x, int32_t mouse_y);
+/* 0x00407C10: the arrow keys move the empire editor's selected object by
+   `step` pixels (direction 0 up, 2 right, 4 down, 6 left). */
+void pharaoh_windows_advisors_empire_nudge(PharaohWindowsAdvisors *advisors,
+    int32_t direction, int32_t step);
 /* The owner of the empire file slot load 0x00444270 the empire editor's
    Reset (0x004074C0) runs; NULL leaves it logged. */
 void pharaoh_windows_advisors_bind_empire_load(PharaohWindowsAdvisors *advisors,

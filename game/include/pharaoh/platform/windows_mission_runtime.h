@@ -13,6 +13,16 @@ void pharaoh_windows_mission_runtime_briefing(PharaohWindowsMissionRuntime *runt
 int32_t pharaoh_windows_mission_runtime_game_frame(
     PharaohWindowsMissionRuntime *runtime,int32_t mouse_x,int32_t mouse_y,
     uint8_t left_down,uint8_t right_went_down);
+/* The modal box 0x00538CD0 the editor's empire button runs at 640x480. */
+void pharaoh_windows_mission_runtime_bind_message_box(PharaohWindowsMissionRuntime *runtime,
+    PharaohMessageBoxModalState *state,const PharaohMessageBoxModalOperations *operations);
+/* The message dialog's video flag 0x00D3B180, or NULL without a city. */
+const int32_t *pharaoh_windows_mission_runtime_message_video(
+    PharaohWindowsMissionRuntime *runtime);
+/* The dialog input 0x004C7770 the video windows 0x13/0x4A run while that
+   flag is set; returns 0 when the dialog is unbound. */
+int32_t pharaoh_windows_mission_runtime_message_video_input(
+    PharaohWindowsMissionRuntime *runtime,int32_t mouse_x,int32_t mouse_y);
 const PharaohMissionScene *pharaoh_windows_mission_runtime_scene(
     const PharaohWindowsMissionRuntime *runtime);
 /* The image drawing context the game frame binds to its back-buffer lock;

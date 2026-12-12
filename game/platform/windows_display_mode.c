@@ -16,6 +16,7 @@
 #include "pharaoh/ui/rich_text.h"
 #include "pharaoh/ui/sidebar_layout.h"
 #include "pharaoh/ui/window_ids.h"
+#include "pharaoh/runtime/video_player.h"
 
 enum {
     /* 0x00414BD0 keeps one screen of 16-bit pixels, at least this much. */
@@ -103,12 +104,18 @@ static void release_graphics(void *data, int32_t full) /* 0x004D01E0 */
     pharaoh_graphics_session_release(&h->graphics, &h->graphics_operations, full);
 }
 
-static void begin_graphics(void *data) /* 0x004D0220 */
+static int32_t begin_graphics_result(void *data) /* 0x004D0220 */
 {
     PharaohWindowsStartupHost *const h = data;
-    (void)pharaoh_graphics_session_begin(&h->graphics, &h->graphics_operations);
+    const int32_t result = pharaoh_graphics_session_begin(&h->graphics, &h->graphics_operations);
     /* A failed session restores the previous mode into the same cell. */
     h->settings.display_mode = h->graphics.display_mode_selection;
+    return result;
+}
+
+static void begin_graphics(void *data) /* 0x004D0220 */
+{
+    (void)begin_graphics_result(data);
 }
 
 static void configure_display(void *data, int32_t mode) /* 0x004CFDC0 */
@@ -226,6 +233,21 @@ void pharaoh_windows_display_mode_release_mission(uint8_t **external_pixels)
     if (display.external_pixels != external_pixels) return;
     display.city_view = NULL;
     display.external_pixels = NULL;
+}
+
+static void video_release(void *data, uint32_t release_device) /* 0x004D01E0 */
+{ release_graphics(data, (int32_t)release_device); }
+static void video_set_mode(void *data, uint32_t mode) /* 0x004CFDC0 */
+{ configure_display(data, (int32_t)mode); }
+
+void pharaoh_windows_display_mode_bind_video(PharaohVideoLoopOperations *loop)
+{
+    loop->release_display_device = video_release;
+    loop->set_display_mode = video_set_mode;
+    loop->reset_video_buffers = resize_screen;
+    loop->redraw_background = clear_warnings;
+    loop->initialize_display_device = begin_graphics_result;
+    loop->update_display_confirmation = open_display_confirmation;
 }
 
 void pharaoh_windows_display_mode_bind_keys(PharaohWindowsStartupHost *host,
