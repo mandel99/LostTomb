@@ -90,7 +90,7 @@ typedef struct PharaohSavedGameInitializeContext {
     const int32_t *current_player;
     int32_t *message_scroll_position, *message_list_scroll;
     uint8_t *ui_flag;
-    uint32_t *health_recompute_distances;
+    uint8_t *health_recompute_distances; /* 0x00EAAC2C */
     int32_t *warship_wharf_count;
     const int32_t *scenario_mode;
     int32_t *custom_value_78d828;

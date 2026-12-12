@@ -69,8 +69,8 @@ struct PharaohMissionScene {
     int32_t map_orientation,current_climate,scenario_mode,extra_camera_bounds;
     int16_t scenario_rank;
     SceneDword removal_undo;
-    uint32_t editor_active,force_paved,event_popup,health_pending;
-    uint8_t water_revalidation,ui_flag;
+    uint32_t editor_active,force_paved,event_popup;
+    uint8_t health_pending,water_revalidation,ui_flag;
     int32_t overlay,previous_overlay,custom_value,warship_wharves;
     uint32_t pyramid_queue_count,pyramid_queue[4],pyramid_stage3;
     PharaohCityViewState view_state;

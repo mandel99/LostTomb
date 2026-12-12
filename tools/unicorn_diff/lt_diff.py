@@ -149,7 +149,12 @@ def direct_indexes(da, side):
 def direct_word(u, sp, i, spec, callee, side):
     """Stack argument i of a stubbed direct callee. spec "str_args":
     {"0xCALLEE": {"native": [...], "c": [...]}} compares those arguments
-    as NUL-terminated strings (a C literal against the native one)."""
+    as NUL-terminated strings (a C literal against the native one).
+    Index "ecx" reads the thiscall object of the callee (the route record
+    0x00445D10 receives in ECX where the C passes it first)."""
+    if i == 'ecx':
+        from unicorn.x86_const import UC_X86_REG_ECX
+        return u.reg_read(UC_X86_REG_ECX)
     v = int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
     sa = spec.get('str_args', {}).get('0x%08X' % callee)
     if not sa or i not in sa.get(side, []):
@@ -524,6 +529,18 @@ class Generator:
                 else:
                     self.unbound.append(where + ' (callback array needs %s addresses)' % n)
                 continue
+            if fa and fa.group(1) in self.h.structs and over and isinstance(self.overrides.get(okey), list):
+                # spec "fields": {"step": ["0xADDR", ...]} - an array of records
+                # with one callback member each (a user_data and apply pair):
+                # element i traps onto the i-th native callee.
+                cb = [m for m in re.findall(r'(\w+)\s+(\w+)\s*;', self.h.structs[fa.group(1)][0])
+                      if m[0] in self.h.fn_types]
+                if len(cb) == 1:
+                    ret, params = self.h.fn_types[cb[0][0]]
+                    inits.append('.%s = {%s}' % (fa.group(2), ', '.join(
+                        '{.%s = %s}' % (cb[0][1], self.trap(ret, params, a, '%s[%d]' % (where, i)))
+                        for i, a in enumerate(addrs))))
+                    continue
             ft = re.match(r'^(\w+)\s+(\w+)$', decl)
             if ft and ft.group(1) in self.h.fn_types:
                 decl = '%s (*%s)(%s)' % (self.h.fn_types[ft.group(1)][0], ft.group(2), self.h.fn_types[ft.group(1)][1])

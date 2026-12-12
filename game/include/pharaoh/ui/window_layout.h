@@ -38,10 +38,10 @@ typedef struct PharaohUiLayoutContext {
    Native-valid streams initialize each count and allocations must succeed.
    Initial truncated count bytes have native stack-dependent behavior and
    are not promoted to invented API inputs. */
-void pharaoh_ui_layout_read_list(const PharaohUiLayoutIo *,
-    PharaohUiLayoutFile *, int32_t count, PharaohUiLayoutNode **head);
-void pharaoh_ui_layout_load(PharaohUiLayoutState *, const PharaohUiLayoutIo *);
-void pharaoh_ui_layout_initialize(const PharaohUiLayoutContext *);
+void pharaoh_ui_layout_read_list(const PharaohUiLayoutIo *io,
+    PharaohUiLayoutFile *file, int32_t count, PharaohUiLayoutNode **head);
+void pharaoh_ui_layout_load(PharaohUiLayoutState *state, const PharaohUiLayoutIo *io);
+void pharaoh_ui_layout_initialize(const PharaohUiLayoutContext *context);
 
 /* Concrete host provider; this does not relabel the original CRT entries. */
 void pharaoh_ui_layout_bind_stdio(PharaohUiLayoutIo *);

@@ -1,0 +1,34 @@
+{
+  "batch": 153,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Unicorn verdict closure for 6 open rows (window layout, scenario save, saved-game initialize, campaign mission load); one width fix; no function migrated",
+  "method": "Contexts gained native cell bindings: layout entries 0x00E94618 and state cells, layout file reads onto the CRT fopen/fread/fclose/new/free entries with FILE._flag read inline, scenario save cells and route records, the 45 saved-game initialize steps and their cells, and the campaign load file operations with the current player's cheat cell. lt_diff gained direct_args index ecx (a thiscall object) and callback traps for an array of user_data/apply records.",
+  "fixes": [
+    "0x004D52A0: the health recalculation flag 0x00EAAC2C is a byte; saved-game initialize stored a DWORD over the next three bytes."
+  ],
+  "verdicts": {
+    "0x004D4E20": "equal {\"cases\": 60, \"equal\": 60, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004D52A0": "equal {\"cases\": 60, \"equal\": 60, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004D58B0": "equal {\"cases\": 60, \"equal\": 60, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004D5D90": "equal {\"cases\": 30, \"equal\": 30, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004D6900": "equal {\"cases\": 100, \"equal\": 100, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004D69B0": "equal {\"cases\": 100, \"equal\": 100, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [
+    "game/include/pharaoh/ui/window_layout.h: prototype parameters named so spec ranges and params bind (read_list count/head, load state, initialize context)",
+    "game/include/pharaoh/scenario/saved_game_initialize.h: health_recompute_distances is uint8_t * (native byte 0x00EAAC2C)",
+    "game/scenario/mission_scene.c: health_pending is a byte"
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare and run per address; results in function-map.csv",
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "1bd54b67ca2e43608e82cbb28678d71d192784836116b3fd22b1c8ac7b9f007a",
+    "library_sha256": "c587b69d6a86021768fa973f8405ad4cac6e19188041ea16e80faef30824ba4b",
+    "cmake_sha256": "fe7de902b3d0fbc70256eb3cf39087736176eef99017be682f8c994357bce763",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}
