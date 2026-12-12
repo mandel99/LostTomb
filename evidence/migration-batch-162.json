@@ -1,0 +1,23 @@
+{
+  "batch": 162,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Unicorn verdict closure for the sprite library reset; equal; no function migrated",
+  "method": "The library table 0x00F55BB0 is the thiscall receiver; the pixel release 0x0053F790 is a stubbed direct callee, free 0x00561A2B binds the memory release, each library's pixel pointer is drawn as zero or non-zero, and the reset names, counts, tag limits and table counters are compared byte for byte.",
+  "fixes": [],
+  "verdicts": {
+    "0x0053DB60": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare and run per address; results in function-map.csv",
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "b63906b9cace67e44e9f11263b7e803a38527747308306fc21fea8fd54b1b01b",
+    "library_sha256": "1e9126de522d2df5ec0e26e98ae207a23e0f81be1f05d4b92318429a7ecfd73f",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}
