@@ -1,17 +1,15 @@
 #include "pharaoh/building/construction_basic_warnings.h"
 #include <string.h>
 #include "pharaoh/ui/warning_ids.h"
+#include "pharaoh/ui/message_tokens.h"
 
 _Static_assert(sizeof(PharaohBuildingModelRecord)==40 &&
     offsetof(PharaohBuildingModelRecord,laborers)==20 &&
     sizeof(PharaohScenarioPlayerRuntime)==0x49d8,"native model/player strides");
 
-static int32_t player_i32(const PharaohConstructionBasicWarnings *c,uint32_t offset)
+static const PharaohScenarioPlayerRuntime *player(const PharaohConstructionBasicWarnings *c)
 {
-    int32_t value;
-    const uint8_t *player=(const uint8_t *)&c->players[*c->current_player];
-    memcpy(&value,player+offset,sizeof(value));
-    return value;
+    return &c->players[*c->current_player];
 }
 static void missing_building(const PharaohConstructionBasicWarnings *c,
     int32_t tool,int32_t expected,const int32_t *count,int32_t message)
@@ -26,7 +24,7 @@ void pharaoh_construction_warning_workers(const PharaohConstructionBasicWarnings
     if(*c->editor_active==1)return;
     if(tool==92||*c->warnings->redraw)return;
     if(c->models[tool].laborers<=0)return;
-    if(player_i32(c,0x2c04)<10)return;
+    if(player(c)->labor_unfilled<10)return;
     pharaoh_city_warning_post(c->warnings,WarningCityNeedsMoreWorkers);
 }
 void pharaoh_construction_warning_granary(const PharaohConstructionBasicWarnings *c,int32_t tool)
@@ -48,7 +46,7 @@ void pharaoh_construction_warning_recruiter(const PharaohConstructionBasicWarnin
     if(*c->editor_active==1||*c->warnings->redraw)return;
     if(tool!=95)return;
     /* Native signed weapons stock, player48F0+resource10*4. */
-    if(player_i32(c,0x4918)<=0)pharaoh_city_warning_post(c->warnings,WarningSoldiersNeedSuppliesWeapons);
+    if((int32_t)player(c)->resources_stored[PHARAOH_MESSAGE_RESOURCE_WEAPONS]<=0)pharaoh_city_warning_post(c->warnings,WarningSoldiersNeedSuppliesWeapons);
 }
 void pharaoh_construction_warning_well(const PharaohConstructionBasicWarnings *c,
     int32_t tool,int32_t x,int32_t y)
@@ -70,7 +68,7 @@ PharaohPercentageScaleStatus pharaoh_construction_warning_food_supply(
         return PHARAOH_PERCENTAGE_SCALE_VALUE;
     if(*c->native_mode_784bbc!=0)return PHARAOH_PERCENTAGE_SCALE_VALUE;
     /* Native pushes this DWORD before447530; retain the cached denominator. */
-    const int32_t maximum=player_i32(c,0x45dc);
+    const int32_t maximum=player(c)->food_consumed_last_month;
     const PharaohFoodSupplyQueryResult supply=pharaoh_city_food_supply_query(c->food_supply);
     if(supply.status!=PHARAOH_PERCENTAGE_SCALE_VALUE)return supply.status;
     const PharaohPercentageScaleResult percent=pharaoh_scale_value_to_percent(supply.value,maximum);

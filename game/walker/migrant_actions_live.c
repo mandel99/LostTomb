@@ -5,6 +5,7 @@
 #include "pharaoh/walker/cross_country_setup.h"
 
 #include <stddef.h>
+#include "pharaoh/scenario/player_record.h"
 #include <string.h>
 
 _Static_assert(sizeof(PharaohWalkerTypeProperties) == 56 &&
@@ -158,9 +159,9 @@ static void set_road_destination(const PharaohMigrantActionContext *c, PharaohWa
     w->destination_y = (int16_t)*c->road->result_y;
 }
 
-static void player_point(const PharaohMigrantActionContext *c, uint32_t offset, int16_t point[2])
+static const PharaohScenarioPlayerRuntime *player(const PharaohMigrantActionContext *c)
 {
-    memcpy(point, c->players + (size_t)*c->current_player * 0x49d8u + offset, 4);
+    return (const PharaohScenarioPlayerRuntime *)(const void *)c->players + *c->current_player;
 }
 
 void pharaoh_walker_immigrant_action(const PharaohMigrantActionContext *c)
@@ -286,8 +287,9 @@ void pharaoh_walker_emigrant_action(const PharaohMigrantActionContext *c)
         w->use_cross_country = 1;
         w->is_ghost = 1;
         if (pharaoh_walker_cross_country_advance(c->motion, id, 1) == 1) {
-            int16_t point[2];
-            player_point(c, 0x2778, point); /* 0x00EA3FE8 */
+            const int16_t point[2] = {
+                player(c)->kingdom_entry_x, player(c)->kingdom_entry_y
+            };
             w->action_state = ACTION_ENTER;
             w->destination_x = point[0];
             w->destination_y = point[1];
@@ -385,8 +387,9 @@ void pharaoh_walker_homeless_action(const PharaohMigrantActionContext *c)
         house = pharaoh_house_population_closest_with_room(c->buildings, *c->highest_building,
             w->x, w->y, c->distance_x, c->distance_y);
         if (house == 0) {
-            int16_t point[2];
-            player_point(c, 0x2780, point); /* 0x00EA3FF0 */
+            const int16_t point[2] = {
+                player(c)->kingdom_exit_x, player(c)->kingdom_exit_y
+            };
             w->action_state = ACTION_LEAVE;
             w->destination_x = point[0];
             w->destination_y = point[1];

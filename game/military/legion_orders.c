@@ -1,4 +1,5 @@
 #include "pharaoh/military/legion_orders.h"
+#include "pharaoh/scenario/player_record.h"
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/walker/record_queries.h"
 #include "pharaoh/core/static_objects.h"
@@ -52,7 +53,7 @@ void pharaoh_formation_set_enemy_destination(const PharaohLegionNativeContext *c
     int32_t formation_id)
 {
     PharaohNativeLegionRecord *f = &c->formations[formation_id];
-    const uint32_t player = *c->current_player * 0x49D8u;
+    const uint32_t player = *c->current_player * (uint32_t)sizeof(PharaohScenarioPlayerRuntime);
     const int32_t meeting_x = *(const int32_t *)((const uint8_t *)c->player_meeting_x + player);
     const int32_t meeting_y = *(const int32_t *)((const uint8_t *)c->player_meeting_y + player);
     int32_t best_id = 0, best = EnemyStartDistance;

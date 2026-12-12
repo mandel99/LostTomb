@@ -5,24 +5,11 @@
 #include <string.h>
 
 #include "pharaoh/commerce/storage_queries.h"
+#include "pharaoh/scenario/player_record.h"
 
-static const uint8_t *player(const PharaohYardImportContext *c)
+static const PharaohScenarioPlayerRuntime *player(const PharaohYardImportContext *c)
 {
-    return c->players + (size_t)*c->current_player * 0x49d8u;
-}
-
-static int32_t dword_at(const uint8_t *p, size_t offset)
-{
-    int32_t v;
-    memcpy(&v, p + offset, sizeof v);
-    return v;
-}
-
-static int16_t word_at(const uint8_t *p, size_t offset)
-{
-    int16_t v;
-    memcpy(&v, p + offset, sizeof v);
-    return v;
+    return (const PharaohScenarioPlayerRuntime *)(const void *)c->players + *c->current_player;
 }
 
 int32_t pharaoh_yard_import_capacity(const PharaohYardImportContext *c, int32_t yard,
@@ -54,15 +41,15 @@ int32_t pharaoh_yard_import_capacity(const PharaohYardImportContext *c, int32_t 
         }
     }
     amount /= 100;
-    if (word_at(player(c), 0x2826 + (size_t)resource * 2u) == 1) {
-        const int32_t traded = dword_at(player(c), 0x48f0 + (size_t)resource * 4u);
-        const int32_t quota = word_at(player(c), 0x286e + (size_t)resource * 2u) * 100;
+    if (player(c)->trade_status[resource] == 1) {
+        const int32_t traded = (int32_t)player(c)->resources_stored[resource];
+        const int32_t quota = player(c)->trade_amount_hundreds[resource] * 100;
         if (quota <= traded + amount * 100) {
             return traded < quota ? (quota - traded) / 100 : 0;
         }
     } else {
         const int32_t limit = c->import_limits[resource];
-        const int32_t traded = dword_at(player(c), 0x48f0 + (size_t)resource * 4u);
+        const int32_t traded = (int32_t)player(c)->resources_stored[resource];
         if (limit <= traded + amount * 100) {
             if (limit <= traded) {
                 return 0;

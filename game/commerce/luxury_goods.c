@@ -1,9 +1,10 @@
 #include "pharaoh/commerce/luxury_goods.h"
 
 #include <stddef.h>
+#include "pharaoh/scenario/player_record.h"
+#include "pharaoh/events/event_queries.h"
 #include <string.h>
 
-enum { LUXURY_PLAYER_STRIDE = 0x49d8, LUXURY_TRADE_MODE = 0x284c };
 
 _Static_assert(sizeof(PharaohLuxuryTradeCity) == 106,
     "native empire city record stride");
@@ -28,9 +29,8 @@ int32_t pharaoh_empire_count_luxury_goods_kinds(
 
         if (city->in_use == 0 || city->trading == 0)
             continue;
-        memcpy(&trade_mode, context->players +
-            *context->current_player * LUXURY_PLAYER_STRIDE + LUXURY_TRADE_MODE,
-            sizeof trade_mode);
+        trade_mode = ((const PharaohScenarioPlayerRuntime *)(const void *)context->players +
+            *context->current_player)->trade_status[PHARAOH_RESOURCE_LUXURY_GOODS];
         if (trade_mode != 1 && trade_mode != 3)
             continue;
         if (city->sells_luxury_goods == 0 ||

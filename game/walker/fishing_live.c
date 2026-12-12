@@ -1,5 +1,6 @@
 #include "pharaoh/walker/fishing_live.h"
 #include <stddef.h>
+#include "pharaoh/scenario/player_record.h"
 _Static_assert(sizeof(PharaohWalkerQueryRecord) == 0x184, "walker stride");
 _Static_assert(sizeof(PharaohBuildingTypeRecord) == 0x108, "building stride");
 _Static_assert(offsetof(PharaohBuildingTypeRecord, runtime_value_b4) == 0xb4, "boat ID");
@@ -24,7 +25,7 @@ int32_t pharaoh_fishing_select_destination(const PharaohFishingContext *c, int32
     w->destination_x = x;
     int32_t player = *c->current_player;
     w->destination_y = y;
-    w->resource_id = c->players[(size_t)player * 0x49d8u + 0x4494u];
+    w->resource_id = (uint8_t)(((const PharaohScenarioPlayerRuntime *)(const void *)c->players + player)->trade_export_resource);
     return 1;
 }
 void pharaoh_fishing_wait_at_building(const PharaohFishingContext *c, int32_t walker_id, int32_t building_id)

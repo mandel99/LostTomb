@@ -1,15 +1,13 @@
 #include "pharaoh/walker/target_extensions.h"
 #include <stddef.h>
-static int32_t read_i32(const uint8_t *p) {
-    return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));
-}
+#include "pharaoh/scenario/player_record.h"
 _Static_assert(offsetof(PharaohBuildingTypeRecord, money_value)==0xb8,"building money layout");
 _Static_assert(offsetof(PharaohBuildingTypeRecord, health_distance_4)==0xf4,"health layout");
 int32_t pharaoh_criminal_find_target(const PharaohCriminalTargetLive *c,int32_t walker)
 {
-    const uint8_t *p=c->players+*c->current_player*0x49d8;
+    const PharaohScenarioPlayerRuntime *p=(const PharaohScenarioPlayerRuntime *)(const void *)c->players+*c->current_player;
     *c->count=0;
-    int mansion=read_i32(p+0x4450)>0, treasury=read_i32(p+0x0c)>0;
+    int mansion=p->personal_savings>0, treasury=p->treasury>0;
     if(!mansion&&!treasury) return 0;
     for(int32_t id=1;id<4000;++id) {
         PharaohBuildingTypeRecord *b=&c->buildings[id];
@@ -76,8 +74,7 @@ int32_t pharaoh_laborer_find_priority_job(const PharaohLaborerPriorityLive *c,in
     PharaohLaborerDispatchContext *d=c->dispatch;
     PharaohMonumentLaborerContext *m=d->monuments;
     int32_t n=c->pyramid(x,y,w); if(n) return n;
-    const uint8_t *p=d->players+*d->current_player*0x49d8u+0x433a;
-    int16_t stage=(int16_t)((uint16_t)p[0]|((uint16_t)p[1]<<8));
+    int16_t stage=((const PharaohScenarioPlayerRuntime *)(const void *)d->players+*d->current_player)->sphinx_stage;
     n=pharaoh_sphinx_find_work_for_walker(d->sphinx_entries,stage,m->buildings,m->walkers,w); if(n) return n;
     n=pharaoh_laborer_find_obelisk_job(d->jobs,w); if(n) return n;
     n=pharaoh_sun_temple_find_work_for_laborer(m,w); if(n) return n;

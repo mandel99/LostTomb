@@ -1,6 +1,7 @@
 #include "pharaoh/walker/cart_pusher_live.h"
 
 #include <string.h>
+#include "pharaoh/scenario/player_record.h"
 
 enum {
     GroupWalk = 82,  /* 0x00F55E44 */
@@ -27,20 +28,9 @@ static int cart_reversed(uint8_t resource)
     }
 }
 
-static uint16_t player_word(const PharaohCartPusherLive *c, uint32_t offset, int32_t index)
+static const PharaohScenarioPlayerRuntime *player(const PharaohCartPusherLive *c)
 {
-    uint16_t value;
-    memcpy(&value, c->players + *c->current_player * 0x49d8u + offset + (uint32_t)index * 2u,
-        sizeof value);
-    return value;
-}
-
-static int32_t player_dword(const PharaohCartPusherLive *c, uint32_t offset, int32_t index)
-{
-    int32_t value;
-    memcpy(&value, c->players + *c->current_player * 0x49d8u + offset + (uint32_t)index * 4u,
-        sizeof value);
-    return value;
+    return (const PharaohScenarioPlayerRuntime *)(const void *)c->players + *c->current_player;
 }
 
 /* Direction 9: the route ended; stand still unless the tile is a ferry landing. */
@@ -96,10 +86,10 @@ static void choose_destination(const PharaohCartPusherLive *c, int32_t network)
     PharaohWalkerQueryRecord *w = current(c);
     const PharaohBuildingTypeRecord *home = &c->buildings[w->building_id];
     const int32_t resource = home->resource_id;
-    const uint16_t trade = player_word(c, 0x2826u, resource);
+    const uint16_t trade = (uint16_t)player(c)->trade_status[resource];
     uint32_t target;
     *c->understaffed = 0;
-    if (player_dword(c, 0x2a88u, resource) == 0 && trade != 2 && trade != 4)
+    if (player(c)->resource_stockpiled[resource] == 0 && trade != 2 && trade != 4)
         c->remove_route(c->user_data, id);
     target = c->choose_destination(c->user_data, *c->current_walker, network);
     w = current(c);

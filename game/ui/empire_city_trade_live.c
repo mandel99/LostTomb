@@ -2,6 +2,7 @@
 #include "pharaoh/ui/empire_hit_testing.h"
 #include "pharaoh/core/static_objects.h"
 #include <stddef.h>
+#include "pharaoh/scenario/player_record.h"
 
 _Static_assert(sizeof(PharaohEmpireCityRecord)==0x6a &&
     offsetof(PharaohEmpireCityRecord,kind)==2 &&
@@ -16,21 +17,19 @@ static int32_t add(int32_t a,int32_t b) { return (int32_t)((uint32_t)a+(uint32_t
 static int32_t mul100(int32_t a) { return (int32_t)((uint32_t)a*100u); }
 static const PharaohEmpireCityRecord *city(const PharaohEmpireCityTradeLive *c)
 { return &c->cities[*c->selected_city]; }
-static int16_t signed_word(const uint8_t *p)
-{ return (int16_t)((uint16_t)p[0] | ((uint16_t)p[1]<<8)); }
-static const uint8_t *ra_fields(const PharaohEmpireCityTradeLive *c)
-{ return c->players+(size_t)*c->current_player*0x49d8u+0x4984; }
+static const PharaohScenarioPlayerRuntime *ra_fields(const PharaohEmpireCityTradeLive *c)
+{ return (const PharaohScenarioPlayerRuntime *)(const void *)c->players+*c->current_player; }
 static int32_t adjusted_limit(const PharaohEmpireCityTradeLive *c,int32_t r)
 {
-    const uint8_t *ra=ra_fields(c);
+    const PharaohScenarioPlayerRuntime *ra=ra_fields(c);
     return pharaoh_gods_ra_adjust_value(c->limits[city(c)->route_id].resource[r],
-        signed_word(ra),signed_word(ra+2),signed_word(ra+4));
+        ra->ra_trade_bonus_months,ra->ra_trade_penalty_months,ra->ra_trade_minor_penalty_months);
 }
 static bool has_limit(const PharaohEmpireCityTradeLive *c,int32_t r)
 {
-    const uint8_t *ra=ra_fields(c);
+    const PharaohScenarioPlayerRuntime *ra=ra_fields(c);
     return pharaoh_empire_city_has_trade_limit(c->cities,c->limits,*c->selected_city,r,
-        signed_word(ra),signed_word(ra+2),signed_word(ra+4));
+        ra->ra_trade_bonus_months,ra->ra_trade_penalty_months,ra->ra_trade_minor_penalty_months);
 }
 static bool shown(const PharaohEmpireCityTradeLive *c,int32_t object,int32_t r,bool buying)
 {
@@ -40,12 +39,12 @@ static bool shown(const PharaohEmpireCityTradeLive *c,int32_t object,int32_t r,b
 }
 static bool sold_and_bought(const PharaohEmpireCityTradeLive *c,int32_t object,int32_t r)
 {
-    const uint8_t *ra=ra_fields(c);
+    const PharaohScenarioPlayerRuntime *ra=ra_fields(c);
     PharaohEmpireTradeTooltipView view={0};
     view.objects=c->objects; view.cities=c->cities; view.route_limits=c->limits;
     view.selected_object=*c->selected_object; view.selected_city=*c->selected_city;
-    view.ra_bonus=signed_word(ra); view.ra_penalty=signed_word(ra+2);
-    view.ra_minor_penalty=signed_word(ra+4); view.text_width=c->text_width;
+    view.ra_bonus=ra->ra_trade_bonus_months; view.ra_penalty=ra->ra_trade_penalty_months;
+    view.ra_minor_penalty=ra->ra_trade_minor_penalty_months; view.text_width=c->text_width;
     return pharaoh_empire_object_resource_sold_and_bought(&view,object,r)!=0;
 }
 static void text(const PharaohEmpireCityTradeLive *c,int32_t entry,int32_t x,int32_t y,bool small)

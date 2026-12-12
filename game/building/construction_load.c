@@ -10,7 +10,7 @@ _Static_assert(offsetof(PharaohBuildingTypeRecord,runtime_value_038)==0x38 &&
     offsetof(PharaohBuildingTypeRecord,storage_link_amount)==0x3c &&
     offsetof(PharaohBuildingTypeRecord,render_warning_087)==0x87 &&
     offsetof(PharaohBuildingTypeRecord,reserved_aa)==0xaa &&
-    offsetof(PharaohBuildingTypeRecord,runtime_value_ca)==0xca,
+    offsetof(PharaohBuildingTypeRecord,ferry_queue_id)==0xca,
     "native construction record aliases");
 
 static void *support_data(const PharaohConstructionLoadOperations *ops)
@@ -765,8 +765,8 @@ void pharaoh_building_construction_add_to_map(PharaohConstructionLoadContext *c,
         construction_publish(c,id,x,y,size,image,TerrainBuilding);return;
     case BuildingFerryLanding:
         if (creating) {
-            construction_building(c,id)->runtime_value_ca=(uint8_t)c->operations->ferry_queue_allocate(support_data(c->operations),(uint32_t)id);
-            (void)pharaoh_ring_queue_initialize(&c->ferry_queues[construction_building(c,id)->runtime_value_ca].queue);
+            construction_building(c,id)->ferry_queue_id=(uint8_t)c->operations->ferry_queue_allocate(support_data(c->operations),(uint32_t)id);
+            (void)pharaoh_ring_queue_initialize(&c->ferry_queues[construction_building(c,id)->ferry_queue_id].queue);
             if ((*c->ferry_state)==0) construction_building(c,id)->linked_ferry_building_id=0;
         }
         construction_publish_waterfront(c,kind,id,x,y);

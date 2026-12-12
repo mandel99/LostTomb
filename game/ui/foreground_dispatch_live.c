@@ -1,4 +1,5 @@
 #include "pharaoh/ui/foreground_dispatch_live.h"
+#include "pharaoh/scenario/player_record.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/integer_clamp.h"
 #include "pharaoh/core/static_objects.h"
@@ -6,8 +7,7 @@
 static int32_t add(int32_t x,int32_t y){return (int32_t)((uint32_t)x+(uint32_t)y);}
 static int32_t mul16(int32_t x){return (int32_t)((uint32_t)x*16u);}
 static int16_t trade_order(const PharaohForegroundDispatchLive *c){
-    const uint8_t *p=c->players+(size_t)*c->current_player*0x49d8u+0x2826+2u*(unsigned)*c->trade_resource;
-    return (int16_t)((uint16_t)p[0]|((uint16_t)p[1]<<8));
+    return ((const PharaohScenarioPlayerRuntime *)(const void *)c->players+*c->current_player)->trade_status[*c->trade_resource];
 }
 #define X (*c->g->origin_x)
 #define Y (*c->g->origin_y)

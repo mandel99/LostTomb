@@ -3,14 +3,13 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/building/type_queries.h"
 
 #include "pharaoh/runtime/city_view.h"
 
-static int32_t building_dword(const PharaohFerryGhostContext *c, int32_t id, size_t offset)
+static const PharaohBuildingTypeRecord *building_at(const PharaohFerryGhostContext *c, int32_t id)
 {
-    int32_t v;
-    memcpy(&v, c->buildings + (size_t)id * 0x108u + offset, sizeof v);
-    return v;
+    return (const PharaohBuildingTypeRecord *)(const void *)c->buildings + id;
 }
 
 uint8_t pharaoh_ferry_ghost_scan(const PharaohFerryGhostContext *c,
@@ -41,7 +40,7 @@ uint8_t pharaoh_ferry_ghost_scan(const PharaohFerryGhostContext *c,
             tile = *c->map_grid_start + ty * 0xe4 + dx + x;
             water = o->water_orientation(o->user_data, tx, ty, 1, 0);
             if (o->is_landing(o->user_data, tile) != 0
-                    && building_dword(c, c->building_ids[tile], 0xc4) == -1
+                    && building_at(c, c->building_ids[tile])->linked_ferry_building_id == -1
                     && tile != origin && c->building_ids[tile] != c->building_ids[origin]) {
                 int32_t image;
                 o->tile_to_pixel(o->user_data, tx, ty, &gx, &gy);
@@ -106,7 +105,7 @@ static int free_landing(const PharaohFerryGhostContext *c, const PharaohFerryGho
     const int32_t building = c->building_ids[tile];
 
     return o->is_landing(o->user_data, tile) != 0
-        && building_dword(c, building, 0xc4) == -1;
+        && building_at(c, building)->linked_ferry_building_id == -1;
 }
 
 void pharaoh_ferry_ghost_draw(const PharaohFerryGhostContext *c,
@@ -146,18 +145,18 @@ void pharaoh_ferry_ghost_draw(const PharaohFerryGhostContext *c,
         int32_t path[0xfa];
         int32_t count = 0, bpx = 0, bpy = 0;
         const int32_t first = *c->first_building;
-        const uint8_t *b = c->buildings + (size_t)first * 0x108u;
+        const PharaohBuildingTypeRecord *b = building_at(c, first);
         const int32_t shore = (int32_t)(o->shore_pattern(o->user_data, x, y, 0) * 2u);
-        const uint32_t layout = b[3];
+        const uint32_t layout = b->size;
         int16_t bx, by;
         int32_t facing;
 
         memset(path, 0xff, sizeof path);
-        memcpy(&bx, b + 6, sizeof bx);
-        memcpy(&by, b + 8, sizeof by);
-        facing = b[0xaa] * 2;
+        bx = b->x;
+        by = b->y;
+        facing = b->industry_orientation * 2;
         if (o->is_landing(o->user_data, *c->tile) != 0 && c->building_ids[*c->tile] != first
-                && building_dword(c, c->building_ids[*c->tile], 0xc4) == -1) {
+                && building_at(c, c->building_ids[*c->tile])->linked_ferry_building_id == -1) {
             draw_ghost(c, o, shore, px, py);
             return;
         }

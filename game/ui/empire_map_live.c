@@ -88,7 +88,7 @@ void pharaoh_empire_map_draw_live(const PharaohEmpireMapLive *c){
     *c->marker_count=0;
     for(PharaohScenarioEvent *e=c->next_invasion(u,0,0);e;e=c->next_invasion(u,e,0)){
         if(!c->event_running(u,e))continue;
-        int32_t remaining=c->months_remaining(u,e),route=word(e,0x58);if(route<0||route>=50)continue;
+        int32_t remaining=c->months_remaining(u,e),route=e->invasion.value; /* the invading army's empire route */if(route<0||route>=50)continue;
         PharaohEmpireRouteRecord *r=&c->routes[route];int32_t months=pharaoh_empire_route_travel_months(r);
         if(remaining>months||months<=0)continue;
         int32_t percent=sub(100,mul(remaining,100)/months);if(percent>100)percent=0;

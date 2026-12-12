@@ -2,6 +2,7 @@
 #include "pharaoh/ui/window_ids.h"
 
 #include <stddef.h>
+#include "pharaoh/scenario/player_record.h"
 
 _Static_assert(sizeof(PharaohSettingsActionDefaults) == 40,
     "ten native saved-default DWORDs");
@@ -308,24 +309,22 @@ void pharaoh_dropdown_reset_sixteen_word_pairs(
     }
 }
 
-static int32_t player_word(const PharaohAdvisorWindowButtons *b, uint32_t offset)
+static const PharaohScenarioPlayerRuntime *player(const PharaohAdvisorWindowButtons *b)
 {
-    int32_t v;
-    memcpy(&v, b->players + (uint32_t)*b->current_player * 0x49d8u + offset, 4);
-    return v;
+    return (const PharaohScenarioPlayerRuntime *)(const void *)b->players + *b->current_player;
 }
 
 /* Complete C translation of native 0x0040D130. Button 0 skips the advice
-   while the city value at +0x10 is 100; button 1 skips it while the value
-   at +0x2740 is zero and the two at +0x4634 and +0x4644 sum above 3. */
+   while happiness is 100; button 1 skips it while no migration is under way
+   and the soldiers present plus the enemy ticks sum above 3. */
 void pharaoh_advisor_open_summary_advice(const PharaohAdvisorWindowButtons *b)
 {
     const int32_t button = *b->button_parameter;
     if (button == 1) {
-        if (player_word(b, 0x2740u) == 0 &&
-            player_word(b, 0x4644u) + player_word(b, 0x4634u) > 3) return;
+        if (player(b)->migration_state == 0 &&
+            player(b)->kingdom_soldiers_present + player(b)->enemy_presence_ticks > 3) return;
     } else if (button == 0) {
-        if (player_word(b, 0x10u) == 100) return;
+        if (player(b)->happiness == 100) return;
     }
     *b->current_window = WindowSummaryAdvice;
     *b->redraw_requested = 1;

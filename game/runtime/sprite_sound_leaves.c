@@ -1,24 +1,20 @@
 #include "pharaoh/runtime/sprite_sound_leaves.h"
+#include "pharaoh/assets/sprite_libraries.h"
 #include <string.h>
 
 /* 0x00540500 */
 void pharaoh_sprite_entry_release(PharaohCrtHeapAllocContext *heap,void *receiver)
 {
-    uint8_t *entry = receiver;
-    uint32_t pointer_bits;
-    const uint32_t zero = 0;
-    memcpy(&pointer_bits,entry+0xcc24,4);
-    if (pointer_bits != 0) {
-        void *allocation;
-        _Static_assert(sizeof(allocation)==4,"native x86 allocation pointer");
-        memcpy(&allocation,&pointer_bits,4);
-        pharaoh_crt_free(heap,allocation);
-        memcpy(entry+0xcc24,&zero,4);
+    PharaohSpriteLibrary *entry = receiver;
+    _Static_assert(sizeof(entry->pixels)==4,"native x86 allocation pointer");
+    if (entry->pixels != NULL) {
+        pharaoh_crt_free(heap,entry->pixels);
+        entry->pixels = NULL;
     }
-    entry[0] = 0;
-    memcpy(entry+0xcc28,&zero,4);
-    memcpy(entry+0xcc2c,&zero,4);
-    memcpy(entry+0xcc30,&zero,4);
+    entry->name[0] = 0;
+    entry->pixel_bytes = 0;
+    entry->image_count = 0;
+    entry->tag_count = 0;
 }
 
 /* 0x0053BC80 */

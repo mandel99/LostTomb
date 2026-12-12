@@ -269,7 +269,7 @@ enum { FerryIdle = 8, FerryToFar = 9, FerryToHome = 10, FerryLoading = 11, Ferry
     FerryLoadingFar = 13, FerryUnloadFar = 14, FerryCapacity = 4, FerryPatience = 100,
     DockAbandoned = 2, WalkerStateDead = 2 };
 _Static_assert(offsetof(PharaohWalkerQueryRecord,ferry_path_id)==0x11c && offsetof(PharaohBuildingTypeRecord,linked_ferry_building_id)==0xc4 &&
-    offsetof(PharaohBuildingTypeRecord,runtime_value_ca)==0xca && offsetof(PharaohBuildingTypeRecord,num_workers)==0x40 &&
+    offsetof(PharaohBuildingTypeRecord,ferry_queue_id)==0xca && offsetof(PharaohBuildingTypeRecord,num_workers)==0x40 &&
     offsetof(PharaohWalkerQueryRecord,source_x)==0x2c, "ferry fields");
 
 static PharaohWalkerQueryRecord *ferry(const PharaohFerryLive *c)
@@ -374,10 +374,10 @@ void pharaoh_walker_ferry_action_live(const PharaohFerryLive *c)
     home_id = w->building_id;
     home = &c->buildings[home_id];
     far_id = home->linked_ferry_building_id;
-    home_queue = home->runtime_value_ca;
+    home_queue = home->ferry_queue_id;
     far = &c->buildings[far_id];
     leader = far->walker_id;
-    far_queue = far->runtime_value_ca;
+    far_queue = far->ferry_queue_id;
     wait_limit = (100 - c->scale_to_percent(c->user_data, home->num_workers,
         c->labor_models[home->building_type * 10])) / 10;
     w = ferry(c);

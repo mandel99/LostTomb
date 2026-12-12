@@ -2,6 +2,7 @@
 #include "pharaoh/events/invasion_event.h"
 
 #include <string.h>
+#include "pharaoh/scenario/player_record.h"
 
 /* [item - 1] = {phrase, message} for 1, 6, 12, 24 months and other due months. */
 static const uint16_t warnings[5][4][2] = {
@@ -49,8 +50,8 @@ void pharaoh_invasion_event_process(const PharaohInvasionEventState *s,
         return;
     }
     if (o->parent_by_favour(o->user_data, e) != 0
-            && (memcpy(&kingdom, s->players + (size_t)*s->current_player * 0x49d8u + 0x42d8,
-                    sizeof kingdom), kingdom >= 0x0f)) {
+            && (kingdom = ((const PharaohScenarioPlayerRuntime *)(const void *)s->players + *s->current_player)->kingdom_rating,
+                kingdom >= 0x0f)) {
         *s->event_popup = 1;
         o->post(o->user_data, 0x78, 0, 0, NULL);
         o->called_off(o->user_data, e);

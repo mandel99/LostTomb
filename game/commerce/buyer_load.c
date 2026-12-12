@@ -1,5 +1,6 @@
 #include "pharaoh/commerce/buyer_load.h"
 #include <string.h>
+#include <stddef.h>
 _Static_assert(offsetof(PharaohWalkerQueryRecord,buyer_amounts)==0xbc &&
     offsetof(PharaohWalkerQueryRecord,leading_walker_id)==0x68 &&
     offsetof(PharaohWalkerQueryRecord,carrier_stock_index)==0x7a &&
@@ -25,7 +26,7 @@ static int is_stockpiled(const PharaohBuyerLoadContext *c,int32_t resource)
     int32_t flag;
     /* Native default resource -1 reads the DWORD immediately before the array. */
     const uint8_t *p=(const uint8_t *)&c->players[*c->current_player];
-    memcpy(&flag,p+0x2a88+resource*4,sizeof flag);
+    memcpy(&flag,p+offsetof(PharaohScenarioPlayerRuntime,resource_stockpiled)+resource*4,sizeof flag);
     return flag!=0;
 }
 static uint32_t spawn(const PharaohBuyerLoadContext *c,int32_t resource,int32_t loads,

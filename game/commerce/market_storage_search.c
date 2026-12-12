@@ -2,6 +2,7 @@
 #include "pharaoh/commerce/market_storage_search.h"
 
 #include <string.h>
+#include "pharaoh/scenario/player_record.h"
 
 #include "pharaoh/commerce/storage_queries.h"
 
@@ -10,9 +11,6 @@ enum {
     SLOT_SIZE = 4000,
     STOCK_FULL = 20000,
     RANGE = 40,
-    PLAYER_BYTES = 0x49d8,
-    PLAYER_STOCKPILED = 0x2a88,
-    PLAYER_TRADE_STATUS = 0x2826,
     STATE_REFUSE = 1,
     GRANARY = 0x47, GRANARY_UP = 0xbf, YARD = 0x48, YARD_UP = 0xc1
 };
@@ -36,16 +34,16 @@ static void set_word(PharaohBuildingTypeRecord *b, size_t offset, int16_t v)
 static int32_t stockpiled(const PharaohMarketStorageSearchContext *c, int32_t resource)
 {
     int32_t v;
-    memcpy(&v, c->players + (size_t)*c->current_player * PLAYER_BYTES + PLAYER_STOCKPILED +
-        (size_t)resource * 4u, sizeof v);
+    v = ((const PharaohScenarioPlayerRuntime *)(const void *)c->players +
+        *c->current_player)->resource_stockpiled[resource];
     return v;
 }
 
 static int16_t trade_status(const PharaohMarketStorageSearchContext *c, int32_t resource)
 {
     int16_t v;
-    memcpy(&v, c->players + (size_t)*c->current_player * PLAYER_BYTES + PLAYER_TRADE_STATUS +
-        (size_t)resource * 2u, sizeof v);
+    v = ((const PharaohScenarioPlayerRuntime *)(const void *)c->players +
+        *c->current_player)->trade_status[resource];
     return v;
 }
 

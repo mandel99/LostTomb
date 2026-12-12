@@ -195,19 +195,19 @@ void pharaoh_city_undo_ferry_reset_links(const PharaohCityUndoMaintenanceContext
     const int32_t initial_bound = *c->highest_building_id;
     for (int32_t id = 1; id <= initial_bound; ++id) {
         const PharaohBuildingTypeRecord *b = &buildings[id];
-        if (b->state != 0 && b->building_type == 0x88 && b->runtime_value_ca != 0)
-            support->ferry_queues[b->runtime_value_ca].queue.state = 1;
+        if (b->state != 0 && b->building_type == 0x88 && b->ferry_queue_id != 0)
+            support->ferry_queues[b->ferry_queue_id].queue.state = 1;
     }
     if (initial_bound > 0) {
         for (int32_t id = 1; id <= *c->highest_building_id; ++id) {
             PharaohBuildingTypeRecord *b = &buildings[id];
             if (b->state == 0 || b->building_type != 0x88) continue;
-            const uint8_t slot = b->runtime_value_ca;
-            if (slot == 0) b->runtime_value_ca = (uint8_t)
+            const uint8_t slot = b->ferry_queue_id;
+            if (slot == 0) b->ferry_queue_id = (uint8_t)
                 pharaoh_construction_ferry_queue_allocate(support, (uint32_t)id);
             else if (support->ferry_queues[slot].building_id == 0)
                 support->ferry_queues[slot].building_id = id;
-            else b->runtime_value_ca = (uint8_t)
+            else b->ferry_queue_id = (uint8_t)
                 pharaoh_construction_ferry_queue_allocate(support, (uint32_t)id);
         }
     }
@@ -485,9 +485,9 @@ void pharaoh_city_undo_restore_building(const PharaohCityUndoLiveContext *c,
         }
     }
     if (b->building_type == 136) {
-        const uint8_t slot = b->runtime_value_ca;
+        const uint8_t slot = b->ferry_queue_id;
         if (slot == 0 || c->support->ferry_queues[slot].queue.state != 0)
-            b->runtime_value_ca = (uint8_t)pharaoh_construction_ferry_queue_allocate(
+            b->ferry_queue_id = (uint8_t)pharaoh_construction_ferry_queue_allocate(
                 c->support, (uint32_t)building);
         else c->support->ferry_queues[slot].queue.state = 1;
     }

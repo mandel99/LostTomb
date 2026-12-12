@@ -1,4 +1,5 @@
 #include "pharaoh/military/naval_behavior.h"
+#include "pharaoh/scenario/player_record.h"
 
 enum {
     /* Walker direction results of a move. */
@@ -292,7 +293,8 @@ static int32_t start_ship_action(const PharaohNavalContext *c, int32_t enemy, in
     int32_t id = *c->current_walker_id, percent;
     PharaohNavalWalker *s;
     if (enemy) {
-        int32_t *ticks = (int32_t *)((uint8_t *)c->enemy_ship_ticks + *c->current_player * 0x49D8u);
+        int32_t *ticks = (int32_t *)((uint8_t *)c->enemy_ship_ticks +
+            *c->current_player * sizeof(PharaohScenarioPlayerRuntime));
         ++*ticks;
     }
     s = &c->walkers[id];

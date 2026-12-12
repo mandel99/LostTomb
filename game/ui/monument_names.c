@@ -1,7 +1,8 @@
 #include "pharaoh/ui/monument_names.h"
 #include <string.h>
+#include "pharaoh/scenario/player_record.h"
 
-enum { NameGroup = 0xB2, PlayerStride = 0x49D8, GoalBuildings = 0x473C };
+enum { NameGroup = 0xB2 };
 
 static const char *select_name(const PharaohMonumentNameContext *c, int32_t entry)
 {
@@ -30,13 +31,13 @@ const char *pharaoh_monument_name(const PharaohMonumentNameContext *c, int32_t b
         if (index <= 14) entry = type_entry[by_type[index]];
         return select_name(c, entry);
     }
-    const uint8_t *const goals = c->players + (size_t)*c->current_player * PlayerStride +
-        GoalBuildings;
+    const int32_t *const goals =
+        ((const PharaohScenarioPlayerRuntime *)(const void *)c->players + *c->current_player)->monument_building_ids;
     int32_t slot = 0;
     for (;; ++slot) {
         int32_t id;
         if (slot >= 3) return NULL;
-        memcpy(&id, goals + slot * 4, sizeof id);
+        id = goals[slot];
         if (id == root) break;
     }
     const int32_t goal = c->goal_definition_ids[slot];

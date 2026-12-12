@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/scenario/player_record.h"
 
 #define MASK_OK 0x1fe3u
 #define MASK_RED 0xfffff863u
@@ -34,7 +35,7 @@ static void markers(const PharaohTripleGhostContext *c, const PharaohTripleGhost
 void pharaoh_triple_building_ghost_draw(const PharaohTripleGhostContext *c,
     const PharaohTripleGhostOperations *o)
 {
-    const uint8_t *p = c->players + (size_t)*c->current_player * 0x49d8u;
+    const PharaohScenarioPlayerRuntime *p = (const PharaohScenarioPlayerRuntime *)(const void *)c->players + *c->current_player;
     const int32_t o2 = *c->orientation / 2;
     const int32_t tw2 = *c->tile_width2, th2 = *c->tile_height2;
     const int32_t tw3 = *c->tile_width3, th3 = *c->tile_height3;
@@ -46,8 +47,8 @@ void pharaoh_triple_building_ghost_draw(const PharaohTripleGhostContext *c,
 
     o->tile_to_pixel(o->user_data, *c->tile_x, *c->tile_y, &px, &py);
     low = py + th3;
-    memcpy(&busy, p + 0x433a, 2);
-    memcpy(&treasury, p + 0x0c, 4);
+    busy = p->sphinx_stage;
+    treasury = p->treasury;
     if (busy != 0) {
         red = blocked = 1;
     }

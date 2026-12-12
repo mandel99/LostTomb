@@ -1,4 +1,5 @@
 #include "pharaoh/walker/marker_walkers_live.h"
+#include "pharaoh/scenario/player_record.h"
 
 enum { WalkerDead = 2, GridWidth = 228 };
 
@@ -130,7 +131,7 @@ void pharaoh_walker_formation_sentry_action_live(const PharaohFormationSentryLiv
         c->set_dead(c->user_data, id);
         return;
     }
-    ++*(int32_t *)(c->players + *c->current_player * 0x49D8u + 0x4644u);
+    ++((PharaohScenarioPlayerRuntime *)(void *)c->players + *c->current_player)->kingdom_soldiers_present;
     if (++w->animation_frame >= 12) w->animation_frame = 0;
     w->cart_image_id = 0;
     w->cross_country_setup.reserved_059 = 1;
@@ -189,7 +190,8 @@ void pharaoh_walker_river_boat_action_live(const PharaohRiverBoatLive *c)
     if (w->action_state == BoatWaiting) {
         w->is_ghost = 1;
         if (--w->wait_ticks <= 0) {
-            uint32_t *pending = (uint32_t *)(void *)(c->players + *c->current_player * 0x49D8u + 0x4700u);
+            uint32_t *pending = &((PharaohScenarioPlayerRuntime *)(void *)c->players +
+                *c->current_player)->river_boat_pending_cargo;
             w->action_state = BoatSailing;
             w->wait_ticks = 0;
             if (*pending != 0 && w->resource_id == 0) {

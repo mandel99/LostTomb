@@ -1,4 +1,5 @@
 #include "pharaoh/ui/message_dialog_draw_live.h"
+#include "pharaoh/scenario/player_record.h"
 _Static_assert(sizeof(PharaohMenuMessageRecord)==48,"message stride");
 _Static_assert(sizeof(PharaohScenarioEvent)==124,"event stride");
 _Static_assert(sizeof(PharaohEmpireCityRecord)==106,"city stride");
@@ -6,8 +7,6 @@ _Static_assert(offsetof(PharaohScenarioEvent,state)==0x30,"event state");
 static int32_t a(int32_t x,int32_t y){return (int32_t)((uint32_t)x+(uint32_t)y);}
 static int32_t s(int32_t x,int32_t y){return (int32_t)((uint32_t)x-(uint32_t)y);}
 static int32_t m(int32_t x,int32_t y){return (int32_t)((uint32_t)x*(uint32_t)y);}
-static int32_t word(const void *p,size_t off){const uint8_t *b=(const uint8_t *)p+off;return (int16_t)((uint16_t)b[0]|((uint16_t)b[1]<<8));}
-static int32_t dword(const void *p,size_t off){const uint8_t *b=(const uint8_t *)p+off;return (int32_t)((uint32_t)b[0]|((uint32_t)b[1]<<8)|((uint32_t)b[2]<<16)|((uint32_t)b[3]<<24));}
 static PharaohDialogLayoutRecord *layout(const PharaohMessageDialogDrawLive *c){return &c->layouts[*c->layout_id];}
 static const PharaohMenuMessageRecord *message(const PharaohMessageDialogDrawLive *c){return &c->messages[*c->selected_message];}
 static void rich(const PharaohMessageDialogDrawLive *c,const uint8_t *body,int dy,int calculate){const PharaohMessageDialogDrawOperations *o=c->ops;o->rich(o->user,body,a(*c->body_x,8),a(*c->body_y,dy),s(m(*c->body_width,16),16),calculate,0);}
@@ -23,7 +22,7 @@ static void request_detail(const PharaohMessageDialogDrawLive *c){
     if(layout(c)->subtype!=2||id<0||id>=*c->event_count)return;
     const PharaohScenarioEvent *event=&c->events[id];
     const PharaohMenuMessageRecord *msg=message(c);
-    int32_t quantity=word(msg,0x18),r=word(msg,0x1a),reward=word(msg,0x1c);
+    int32_t quantity=msg->request_amount,r=msg->request_resource,reward=msg->request_reward;
     if(r==37)return;
     *c->text_width=0;
     if(!special(r)&&r!=28&&r!=10&&r!=36)quantity=m(quantity,100);
@@ -44,11 +43,11 @@ void pharaoh_message_dialog_draw_live(const PharaohMessageDialogDrawLive *c){
     const uint8_t *body=c->language_data+l->body_offset,*title=c->language_data+l->title_offset,*subtitle=c->language_data+l->subtitle_offset;
     char bodybuf[1000],titlebuf[200],subbuf[200];
     if(*c->has_phrases){
-        int32_t id=word(message(c),0x10);
+        int32_t id=message(c)->template_id;
         if(id>=0){o->format(u,id,bodybuf,1000);body=(const uint8_t *)bodybuf;}
-        id=word(message(c),0x12);
+        id=message(c)->title_phrase;
         if(id>=0){o->format(u,id,titlebuf,200);title=(const uint8_t *)titlebuf;}
-        id=word(message(c),0x14);
+        id=message(c)->subtitle_phrase;
         if(id>=0){o->format(u,id,subbuf,200);subtitle=(const uint8_t *)subbuf;}
     }
     *c->active_font_a=*c->font_a;*c->active_font_b=*c->font_b;
@@ -110,7 +109,7 @@ void pharaoh_message_dialog_draw_live(const PharaohMessageDialogDrawLive *c){
         *c->text_height=0;
         switch(layout(c)->subtype){
         case 1:case 7:text(c,12,1,a(*c->x,100),a(*c->body_y,44));rich(c,body,86,0);break;
-        case 3:{int32_t v=dword(c->players+(size_t)*c->current_player*0x49d8,0x4540);if(v>=1&&v<=5)text(c,12,v+2,a(*c->x,64),a(*c->body_y,44));rich(c,body,86,0);break;}
+        case 3:{int32_t v=((const PharaohScenarioPlayerRuntime *)(const void *)c->players+*c->current_player)->sentiment_low_mood_cause;if(v>=1&&v<=5)text(c,12,v+2,a(*c->x,64),a(*c->body_y,44));rich(c,body,86,0);break;}
         case 4:rich(c,body,6,0);break;
         case 5:case 6:{int subtype=layout(c)->subtype;
             /* 0047D350 is XOR EAX,EAX; RET. */

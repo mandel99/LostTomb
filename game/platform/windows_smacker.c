@@ -2,14 +2,24 @@
 
 #include <ddraw.h>
 #include <stdio.h>
+#include <stddef.h>
 #include <string.h>
 
 enum {
-    SMACKER_PATH_CAPACITY = 64,
-    SMACKER_MOVIE_HEIGHT_OFFSET = 0x08,
-    SMACKER_FRAME_COUNT_OFFSET = 0x0c,
-    SMACKER_FRAME_INDEX_OFFSET = 0x374
+    SMACKER_PATH_CAPACITY = 64
 };
+
+/* The leading fields of the movie handle that SmackOpen returns. */
+typedef struct PharaohSmackerMovieHeader {
+    uint32_t version;
+    uint32_t width;
+    uint32_t height;
+    uint32_t frames;
+    uint8_t reserved_10[0x374 - 0x10];
+    uint32_t frame_number;          /* the frame being decoded */
+} PharaohSmackerMovieHeader;
+_Static_assert(offsetof(PharaohSmackerMovieHeader, frame_number) == 0x374,
+    "Smacker handle frame number");
 
 _Static_assert(sizeof(DDSURFACEDESC) == 0x6c,
     "Smacker lock description uses the native 108-byte DirectDraw layout");
@@ -124,10 +134,8 @@ static int32_t lock_surface(void *user_data, int32_t surface,
     if (result == DD_OK) {
         locked_surface->destination_pitch = native_description->lPitch;
         locked_surface->surface_pixels = native_description->lpSurface;
-        memcpy(&locked_surface->movie_height,
-            (const uint8_t *)backend->movie_handle +
-                SMACKER_MOVIE_HEIGHT_OFFSET,
-            sizeof(locked_surface->movie_height));
+        locked_surface->movie_height =
+            ((const PharaohSmackerMovieHeader *)backend->movie_handle)->height;
     }
     return (int32_t)result;
 }
@@ -178,12 +186,10 @@ static PharaohSmackerFramePosition get_frame_position(void *user_data,
     void *movie)
 {
     PharaohSmackerFramePosition position;
-    const uint8_t *const movie_bytes = movie;
+    const PharaohSmackerMovieHeader *const header = movie;
     (void)user_data;
-    memcpy(&position.frame_count, movie_bytes + SMACKER_FRAME_COUNT_OFFSET,
-        sizeof(position.frame_count));
-    memcpy(&position.frame_index, movie_bytes + SMACKER_FRAME_INDEX_OFFSET,
-        sizeof(position.frame_index));
+    position.frame_count = header->frames;
+    position.frame_index = header->frame_number;
     return position;
 }
 

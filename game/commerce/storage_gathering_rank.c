@@ -3,23 +3,22 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/scenario/player_record.h"
+#include "pharaoh/building/type_queries.h"
+#include "pharaoh/commerce/storage_queries.h"
 
-static int16_t get16(const uint8_t *p, size_t o)
-{
-    int16_t v;
-    memcpy(&v, p + o, sizeof v);
-    return v;
-}
 
 void pharaoh_storage_gathering_rank(const PharaohStorageGatheringContext *c,
     const PharaohStorageGatheringOperations *o, int32_t building, int32_t *first_resource,
     int32_t *second_resource, int32_t *first_percent, int32_t *second_percent,
     int32_t *first_source, int32_t *second_source)
 {
-    const uint8_t *b = c->buildings + (size_t)building * 0x108u;
-    const size_t slot = (size_t)b[0xc1] * 0xc4u;
+    const PharaohBuildingTypeRecord *b = (const PharaohBuildingTypeRecord *)(const void *)c->buildings + building;
+    /* storage_policies is the first storage's resource_state. */
+    const PharaohBuildingStorageRecord *storage = (const PharaohBuildingStorageRecord *)(const void *)
+        (c->storage_policies - offsetof(PharaohBuildingStorageRecord, resource_state)) + b->storage_id;
     const int32_t saved_x = *c->road_x, saved_y = *c->road_y;
-    const int16_t type = get16(b, 0x10);
+    const int16_t type = b->building_type;
     const int granary = type == 0x47 || type == 0xbf;
     const int32_t count = granary ? *c->granary_count : *c->yard_count;
     const int32_t *list = granary ? c->granary_resources : c->yard_resources;
@@ -33,11 +32,11 @@ void pharaoh_storage_gathering_rank(const PharaohStorageGatheringContext *c,
         const int32_t r = list[i];
         int16_t capacity;
         values[r] = 100;
-        if (c->storage_policies[slot + (size_t)r] != 2) {
+        if (storage->resource_state[r] != 2) {
             continue;
         }
         gather = 1;
-        memcpy(&capacity, c->storage_policies + slot + 0x72 + (size_t)r * 2u, sizeof capacity);
+        capacity = storage->get_amount[r];
         if (type == 0x48) {
             if (o->storage_amount(o->user_data, building, r) >= capacity) {
                 percent = 100;
@@ -46,7 +45,7 @@ void pharaoh_storage_gathering_rank(const PharaohStorageGatheringContext *c,
                     / capacity;
             }
         } else {
-            const int16_t amount = get16(b, 0x56 + (size_t)r * 2u);
+            const int16_t amount = b->resource_stock[r];
             if (amount >= capacity) {
                 percent = 100;
             } else if (r > 0) {
@@ -62,8 +61,8 @@ void pharaoh_storage_gathering_rank(const PharaohStorageGatheringContext *c,
         const int32_t r = list[i];
         const int32_t source = o->gathering_source(o->user_data, building, r, 0);
         int32_t stop;
-        memcpy(&stop, c->players + (size_t)*c->current_player * 0x49d8u + 0x2a88 + (size_t)r * 4u,
-            sizeof stop);
+        stop = ((const PharaohScenarioPlayerRuntime *)(const void *)c->players +
+            *c->current_player)->resource_stockpiled[r];
         if (stop != 0 || source == 0) {
             continue;
         }

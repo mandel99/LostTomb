@@ -1,11 +1,11 @@
 #include "pharaoh/map/vegetation_growth_live.h"
 #include "pharaoh/core/percentage_adjust.h"
 #include <stddef.h>
+#include "pharaoh/scenario/player_record.h"
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==0x108,"building stride");
 _Static_assert(offsetof(PharaohBuildingTypeRecord,road_access_x)==0x26 && offsetof(PharaohBuildingTypeRecord,num_workers)==0x40,"building offsets");
 _Static_assert(offsetof(PharaohRandomGeneratorValues,seed_1)==0x20,"random state offset");
-static const uint8_t *player(const PharaohVegetationGrowthLive*c){return c->players+(uint32_t)*c->current_player*0x49d8u;}
-static int32_t read32(const uint8_t*p){return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));}
+static const PharaohScenarioPlayerRuntime *player(const PharaohVegetationGrowthLive*c){return (const PharaohScenarioPlayerRuntime *)(const void *)c->players+*c->current_player;}
 static uint32_t shift(uint32_t v){return (v>>1)|(((v^(v>>4))&1u)<<30);}
 static uint32_t roll(const PharaohVegetationGrowthLive*c){
     PharaohRandomGeneratorValues*v=c->rng.values;
@@ -29,10 +29,10 @@ static void search(const PharaohVegetationGrowthLive*c,int32_t front,int32_t bac
     }
 }
 void pharaoh_map_vegetation_grow_live(const PharaohVegetationGrowthLive*c){
-    const uint8_t*p=player(c);int32_t front=0,back=3999,percent=100;
+    const PharaohScenarioPlayerRuntime*p=player(c);int32_t front=0,back=3999,percent=100;
     *c->water_found=0;*c->water_present=0;*c->land_found=0;*c->land_present=0;
-    if((p[0x4478]||p[0x4479])&&pharaoh_building_group_index(c->buildings,read32(p+0x472c))==0){
-        if(pharaoh_temple_upgrade_present(c->buildings,read32(player(c)+0x472c),2))percent=125;
+    if(p->temple_complex_enabled!=0&&pharaoh_building_group_index(c->buildings,p->temple_complex_building_id)==0){
+        if(pharaoh_temple_upgrade_present(c->buildings,player(c)->temple_complex_building_id,2))percent=125;
     }
     for(int32_t row=0;row<*c->row_count;row++){
         int32_t tile=c->row_tile[row],n=c->row_end[row]-c->row_begin[row];

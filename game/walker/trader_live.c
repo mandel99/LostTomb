@@ -1,5 +1,6 @@
 #include "pharaoh/walker/trader_live.h"
 #include <stddef.h>
+#include "pharaoh/scenario/player_record.h"
 _Static_assert(offsetof(PharaohWalkerQueryRecord,entertainment_building_id)==0x5e &&
     offsetof(PharaohWalkerQueryRecord,is_ghost)==0x65 && offsetof(PharaohWalkerQueryRecord,reserved_06e)==0x6e &&
     offsetof(PharaohWalkerQueryRecord,terrain_usage)==0x72 &&
@@ -10,7 +11,7 @@ _Static_assert(offsetof(PharaohWalkerQueryRecord,entertainment_building_id)==0x5
     offsetof(PharaohBuildingTypeRecord,num_workers)==0x40, "trader layout");
 
 enum { WalkerDead = 2, BuildingInUse = 1, Corpse = 4, Melee = 5, Hidden = 6, Ferry = 7,
-    RouteReached = 8, RouteFinished = 9, RouteLost = 10, PlayerStride = 0x49d8, PlayerExit = 0x2780,
+    RouteReached = 8, RouteFinished = 9, RouteLost = 10,
     TraderStride = 106, TraderRoute = 4,
     /* caravan, type 19 */
     CaravanWait = 8, CaravanToYard = 9, CaravanTrade = 10, CaravanLeave = 11,
@@ -31,10 +32,9 @@ static int32_t walk_speed(const PharaohTraderWalkerLive *c, const PharaohWalkerQ
 
 static void leave_city(const PharaohTraderWalkerLive *c, PharaohWalkerQueryRecord *w)
 {
-    const int16_t *exit = (const int16_t *)(const void *)
-        (c->players + *c->current_player * PlayerStride + PlayerExit); /* 0x00EA3FF0 */
-    w->destination_x = exit[0];
-    w->destination_y = exit[1];
+    const PharaohScenarioPlayerRuntime *player = (const PharaohScenarioPlayerRuntime *)(const void *)c->players + *c->current_player;
+    w->destination_x = player->kingdom_exit_x;
+    w->destination_y = player->kingdom_exit_y;
 }
 
 static void count_traded(const PharaohTraderWalkerLive *c, int32_t trader, int32_t resource)

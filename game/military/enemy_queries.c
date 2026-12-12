@@ -1,6 +1,7 @@
 #include "pharaoh/military/enemy_queries.h"
 
 #include <string.h>
+#include "pharaoh/scenario/player_record.h"
 
 enum {
     GridStride = 228,
@@ -21,7 +22,8 @@ enum {
 /* Complete C translation of Pharaoh.exe 0x004B9F90. */
 void pharaoh_set_enemies_fleeing(const PharaohEnemyQueryContext *c)
 {
-    int32_t *const left_cell = (int32_t *)((uint8_t *)c->enemies_to_leave + *c->current_player * 0x49D8u);
+    int32_t *const left_cell = (int32_t *)((uint8_t *)c->enemies_to_leave +
+        *c->current_player * sizeof(PharaohScenarioPlayerRuntime));
     int32_t left = *left_cell, first = 0;
     if (left <= 0)
         return;

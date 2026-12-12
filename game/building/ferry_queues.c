@@ -3,7 +3,7 @@
 
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==264 &&
     offsetof(PharaohBuildingTypeRecord,linked_ferry_building_id)==196 &&
-    offsetof(PharaohBuildingTypeRecord,runtime_value_ca)==202 &&
+    offsetof(PharaohBuildingTypeRecord,ferry_queue_id)==202 &&
     sizeof(PharaohFerryQueueRecord)==224 &&
     sizeof(PharaohWalkerQueryRecord)==388 &&
     offsetof(PharaohWalkerQueryRecord,action_state_before_6_7)==16 &&
@@ -12,7 +12,7 @@ _Static_assert(sizeof(PharaohBuildingTypeRecord)==264 &&
 
 void pharaoh_ferry_queue_release(PharaohFerryContext *c,int32_t building)
 {
-    const uint32_t id=c->buildings[building].runtime_value_ca;
+    const uint32_t id=c->buildings[building].ferry_queue_id;
     PharaohRingQueue *const queue=&c->queues[id].queue;
     if(pharaoh_ring_queue_size(queue)!=0){
         if(pharaoh_ring_queue_size(queue)>0){

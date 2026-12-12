@@ -3,14 +3,16 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/simulation/flood_simulation.h"
+#include "pharaoh/scenario/player_record.h"
 
 #define MASK_OK 0x1fe3u
 #define MASK_RED 0xfffff863u
 
 static int tile_occupied(const PharaohPairedGhostContext *c, int32_t tile)
 {
-    const uint8_t *flood = c->flood_tiles[tile];
-    return (c->terrain[tile] & 0xeeffd77fu) != 0 || (flood != NULL && flood[0x18] == 0);
+    const PharaohFloodTile *flood = (const PharaohFloodTile *)(const void *)c->flood_tiles[tile];
+    return (c->terrain[tile] & 0xeeffd77fu) != 0 || (flood != NULL && flood->is_floodplain == 0);
 }
 
 static void draw_variant(const PharaohPairedGhostContext *c, const PharaohPairedGhostOperations *o,
@@ -39,7 +41,7 @@ void pharaoh_paired_building_ghost_draw(const PharaohPairedGhostContext *c,
     if (*c->existing_count >= 6) {
         red = blocked = 1;
     }
-    memcpy(&treasury, c->players + (size_t)*c->current_player * 0x49d8u + 0x0c, sizeof treasury);
+    treasury = ((const PharaohScenarioPlayerRuntime *)(const void *)c->players + *c->current_player)->treasury;
     if (treasury <= -5000) {
         red = blocked = 1;
     }

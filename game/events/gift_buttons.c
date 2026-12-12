@@ -1,4 +1,5 @@
 #include "pharaoh/events/gift_buttons.h"
+#include "pharaoh/scenario/player_record.h"
 
 #include <stddef.h>
 
@@ -13,9 +14,7 @@ enum {
     GIFT_STATE_ACCEPTED = 6,
     GIFT_STATE_REFUSED = 7,
     GIFT_STATE_TOO_LATE = 8,
-    MESSAGE_RECORD_SIZE = 0x30,
-    PLAYER_RECORD_SIZE = 0x49d8,
-    PLAYER_GIFT_RECEIVED = 0x49a4 /* 0x00EA6214 - 0x00EA1870 */
+    MESSAGE_RECORD_SIZE = 0x30
 };
 
 _Static_assert(sizeof(PharaohScenarioEventManager) == 0x48ac,
@@ -58,8 +57,8 @@ void pharaoh_gift_accept(const PharaohGiftButtonContext *c)
     event->state = GIFT_STATE_ACCEPTED;
     c->process(c->user_data, event);
     c->close_dialog(c->user_data);
-    c->players[(size_t)*c->current_player * PLAYER_RECORD_SIZE +
-        PLAYER_GIFT_RECEIVED + event->item.value] = 1;
+    ((PharaohScenarioPlayerRuntime *)(void *)c->players + *c->current_player)
+        ->gift_received[event->item.value] = 1;
     c->determine_resources(c->user_data);
 }
 

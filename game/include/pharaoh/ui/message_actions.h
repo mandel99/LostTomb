@@ -12,10 +12,13 @@ typedef struct PharaohMenuMessageRecord {
     union { uint8_t reserved_0c[2]; int16_t sequence; };
     uint8_t read;
     uint8_t source;
-    int16_t template_id;
+    int16_t template_id;                 /* body phrase when phrases are enabled */
     union { uint8_t reserved_12[30];
         struct { uint8_t native_12[20]; uint16_t native_26;
-            uint8_t native_28[8]; }; };
+            uint8_t native_28[8]; };
+        /* Phrase ids and request terms the dialog 0x004C5E60 reads. */
+        struct { int16_t title_phrase, subtitle_phrase; uint8_t reserved_16[2];
+            int16_t request_amount, request_resource, request_reward; }; };
 } PharaohMenuMessageRecord;
 
 typedef struct PharaohMenuMessageState {

@@ -3,7 +3,9 @@
 #include "pharaoh/events/event_manager_init.h"
 #include "pharaoh/events/event_queries.h"
 #include "pharaoh/ui/message_actions.h"
+#include "pharaoh/walker/record_queries.h"
 
+#include <stddef.h>
 #include <string.h>
 
 /* Complete C translation of Pharaoh.exe 0x004D0D40: a 44-byte city message
@@ -203,40 +205,109 @@ void pharaoh_walker_upgrade_record_v6f(void *record, int32_t existed)
     if ((uint8_t)existed == 0) memset(record, 0, 0x184);
 }
 
-/* Widens byte 0x63 to a word and moves the fields from 0x64 up by one. */
+/* The first 0x88 bytes of a walker saved before version 0x6D. The native
+   upgrade's byte moves define the old positions; each field is named by the
+   current walker field it moves into. */
+typedef struct PharaohLegacyWalkerHeadV6C {
+    uint8_t unchanged_000[0x63];   /* kept in place */
+    uint8_t displaced_people;      /* 0x63: also kept; widened into 0x64 */
+    uint8_t reserved_066[2];       /* 0x64..0x6E move up by two */
+    int16_t leading_walker_id;
+    uint8_t combat_delay;
+    uint8_t attack_timer;
+    int8_t cart_offset_x;
+    int8_t cart_offset_y;
+    uint8_t trade_city_id;
+    uint8_t trade_loads_held;
+    uint8_t name_id_low;           /* 0x6E: the low byte of name_id */
+    uint8_t dropped_06f;           /* not moved */
+    uint8_t terrain_usage;         /* 0x70..0x77 move up by two */
+    uint8_t reserved_073;          /* 0x71: also kept as the high byte of name_id */
+    uint16_t destination_payload_074;
+    uint8_t is_boat;
+    uint8_t high_layer_077;
+    uint8_t current_height;
+    uint8_t target_height;
+    uint8_t carrier_stock_index;   /* 0x78..0x81 move up by two */
+    uint8_t dock_wait_ticks;
+    uint8_t reserved_07c[3];
+    uint8_t trader_record_id;
+    uint8_t wait_ticks_next_target;
+    uint8_t reserved_081;
+    int16_t target_walker_id;
+    uint8_t dropped_082[2];        /* not moved */
+    int16_t target_id_084;         /* 0x84..0x87 stay in place */
+    int16_t created_sequence;
+} PharaohLegacyWalkerHeadV6C;
+
+_Static_assert(sizeof(PharaohLegacyWalkerHeadV6C) == 0x88 &&
+    offsetof(PharaohLegacyWalkerHeadV6C, displaced_people) == 0x63 &&
+    offsetof(PharaohLegacyWalkerHeadV6C, reserved_066) == 0x64 &&
+    offsetof(PharaohLegacyWalkerHeadV6C, name_id_low) == 0x6e &&
+    offsetof(PharaohLegacyWalkerHeadV6C, terrain_usage) == 0x70 &&
+    offsetof(PharaohLegacyWalkerHeadV6C, carrier_stock_index) == 0x78 &&
+    offsetof(PharaohLegacyWalkerHeadV6C, target_walker_id) == 0x80 &&
+    offsetof(PharaohLegacyWalkerHeadV6C, target_id_084) == 0x84 &&
+    offsetof(PharaohWalkerQueryRecord, displaced_people) == 0x64 &&
+    offsetof(PharaohWalkerQueryRecord, reserved_066) == 0x66 &&
+    offsetof(PharaohWalkerQueryRecord, name_id) == 0x70 &&
+    offsetof(PharaohWalkerQueryRecord, terrain_usage) == 0x72 &&
+    offsetof(PharaohWalkerQueryRecord, carrier_stock_index) == 0x7a &&
+    offsetof(PharaohWalkerQueryRecord, target_walker_id) == 0x82 &&
+    offsetof(PharaohWalkerQueryRecord, created_sequence) == 0x86,
+    "walker version 0x6D upgrade layouts");
+
+/* Widens the byte at 0x63 to a word and moves the fields from 0x64 up. */
 void pharaoh_walker_upgrade_record_v6d(void *record, int32_t existed)
 {
-    uint8_t *const r = record;
     if ((uint8_t)existed == 0) {
-        memset(r, 0, 0x88);
+        memset(record, 0, sizeof(PharaohLegacyWalkerHeadV6C));
         pharaoh_walker_upgrade_record_v6f(record, existed);
         return;
     }
-    uint8_t walker[0x88];
-    const uint16_t widened = r[0x63];
-    memcpy(walker, r, sizeof walker);
-    memcpy(walker + 0x64, &widened, 2);
-    memcpy(walker + 0x66, r + 0x64, 11);
-    memcpy(walker + 0x72, r + 0x70, 8);
-    walker[0x7a] = r[0x78];
-    walker[0x7b] = r[0x79];
-    memcpy(walker + 0x7c, r + 0x7a, 6);
-    walker[0x82] = r[0x80];
-    walker[0x83] = r[0x81];
-    memcpy(walker + 0x84, r + 0x84, 4);
-    memcpy(r, walker, sizeof walker);
+    PharaohLegacyWalkerHeadV6C old;
+    PharaohWalkerQueryRecord *const w = record;
+    memcpy(&old, record, sizeof old);
+    w->displaced_people = old.displaced_people;
+    w->is_ghost = 0;
+    memcpy(w->reserved_066, old.reserved_066, sizeof w->reserved_066);
+    w->leading_walker_id = old.leading_walker_id;
+    w->combat_delay = old.combat_delay;
+    w->attack_timer = old.attack_timer;
+    w->cart_offset_x = old.cart_offset_x;
+    w->cart_offset_y = old.cart_offset_y;
+    w->trade_city_id = old.trade_city_id;
+    w->trade_loads_held = old.trade_loads_held;
+    w->name_id = (int16_t)(((uint16_t)old.reserved_073 << 8) | old.name_id_low);
+    w->terrain_usage = old.terrain_usage;
+    w->reserved_073 = old.reserved_073;
+    w->destination_payload_074 = old.destination_payload_074;
+    w->is_boat = old.is_boat;
+    w->high_layer_077 = old.high_layer_077;
+    w->current_height = old.current_height;
+    w->target_height = old.target_height;
+    w->carrier_stock_index = old.carrier_stock_index;
+    w->dock_wait_ticks = old.dock_wait_ticks;
+    memcpy(w->reserved_07c, old.reserved_07c, sizeof w->reserved_07c);
+    w->trader_record_id = old.trader_record_id;
+    w->wait_ticks_next_target = old.wait_ticks_next_target;
+    w->reserved_081 = old.reserved_081;
+    w->target_walker_id = old.target_walker_id;
+    w->target_id_084 = old.target_id_084;
+    w->created_sequence = old.created_sequence;
     pharaoh_walker_upgrade_record_v6f(record, existed);
 }
 
+/* Clears the target fields of a pre-0x6A walker in the pre-0x6D layout. */
 void pharaoh_walker_upgrade_record_v6a(void *record, int32_t existed)
 {
-    uint8_t *const r = record;
+    PharaohLegacyWalkerHeadV6C *const r = record;
     if ((uint8_t)existed != 0) {
-        r[0x80] = 0;
-        r[0x81] = 0;
-        memset(r + 0x84, 0, 4);
+        r->target_walker_id = 0;
+        r->target_id_084 = 0;
+        r->created_sequence = 0;
     } else {
-        memset(r, 0, 0x88);
+        memset(r, 0, sizeof *r);
     }
     pharaoh_walker_upgrade_record_v6d(record, existed);
 }

@@ -1,5 +1,6 @@
 #include "pharaoh/ui/request_advisor_live.h"
 #include <stddef.h>
+#include "pharaoh/scenario/player_record.h"
 _Static_assert(offsetof(PharaohScenarioEvent,item_runtime_value)==4,"request item");
 _Static_assert(offsetof(PharaohScenarioEvent,amount_runtime_value)==12,"request amount");
 _Static_assert(offsetof(PharaohScenarioEvent,route_runtime_value)==28,"request route");
@@ -8,8 +9,7 @@ _Static_assert(offsetof(PharaohEmpireCityRecord,name_id)==3,"city name");
 static int32_t add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
 static int32_t mul(int32_t a,int32_t b){return (int32_t)((uint32_t)a*(uint32_t)b);}
-static int32_t read32(const uint8_t*p){return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));}
-static const uint8_t*player(const PharaohRequestAdvisorLive*c){return c->players+(uint32_t)*c->current_player*0x49d8u;}
+static const PharaohScenarioPlayerRuntime*player(const PharaohRequestAdvisorLive*c){return (const PharaohScenarioPlayerRuntime*)(const void*)c->players+*c->current_player;}
 static int32_t x(const PharaohRequestAdvisorLive*c,int32_t d){return add(*c->g.panel_x,d);}
 static int32_t y(const PharaohRequestAdvisorLive*c,int32_t d){return add(*c->g.panel_y,d);}
 static int32_t cursor_x(const PharaohRequestAdvisorLive*c,int32_t d){return add(x(c,d),*c->g.text_width);}
@@ -51,11 +51,11 @@ static void draw_goods(const PharaohRequestAdvisorLive*c,const PharaohScenarioEv
     *c->g.text_width=0;
     int32_t available;
     if(r==36){
-        number(c,read32(player(c)+0xc),x(c,0x28),y(c,row+0x78),PHARAOH_FONT_HEADING);
+        number(c,player(c)->treasury,x(c,0x28),y(c,row+0x78),PHARAOH_FONT_HEADING);
         text(c,0x34,0x2c,cursor_x(c,0x28),y(c,row+0x78),PHARAOH_FONT_HEADING);
-        available=read32(player(c)+0xc); /* reread after text callback */
+        available=player(c)->treasury; /* reread after text callback */
     }else{
-        available=read32(player(c)+0x48f0+(uint32_t)r*4u);
+        available=(int32_t)player(c)->resources_stored[r];
         if(unscaled(r)||r==28||r==10)available/=100;
         number(c,available,x(c,0x28),y(c,row+0x78),PHARAOH_FONT_HEADING);
         text(c,0x34,0x2b,cursor_x(c,0x28),y(c,row+0x78),PHARAOH_FONT_HEADING);
@@ -79,8 +79,8 @@ void pharaoh_request_advisor_draw_live(const PharaohRequestAdvisorLive*c){
     c->draw_name(c->user,name,xp,yp,font,0);
     *c->g.text_width=0;
     text(c,0x34,0,x(c,0x3c),y(c,0x2c),PHARAOH_FONT_NORMAL);
-    number(c,read32(player(c)+0x42d8),cursor_x(c,0x3c),y(c,0x2c),PHARAOH_FONT_NORMAL);
-    multiline(c,read32(player(c)+0x42d8)/5+0x16,x(c,0x3c),y(c,0x3c),0x220,PHARAOH_FONT_NORMAL);
+    number(c,player(c)->kingdom_rating,cursor_x(c,0x3c),y(c,0x2c),PHARAOH_FONT_NORMAL);
+    multiline(c,player(c)->kingdom_rating/5+0x16,x(c,0x3c),y(c,0x3c),0x220,PHARAOH_FONT_NORMAL);
     d->inner_panel(d->user_data,x(c,0x20),y(c,0x5a),0x24,0xe,*c->g.origin_x,*c->g.origin_y);
     int32_t row=0;
     for(const PharaohScenarioEvent*e=c->next_request(c->user,0);e;e=c->next_request(c->user,e)){

@@ -74,8 +74,10 @@ uint8_t pharaoh_city_start_plague(PharaohGodEffectContext *c, uint8_t force)
 
 static int32_t slot_capacity(const PharaohGodEffectContext *c, int32_t building_id, int32_t resource)
 {
-    const uint8_t *slot = c->storage_slots + (size_t)c->buildings[building_id].storage_slot * 0xc4u;
-    return *(const int16_t *)(const void *)(slot + 0x2c + resource * 2);
+    const PharaohBuildingStorageRecord *storage = (const PharaohBuildingStorageRecord *)(const void *)
+        (c->storage_slots - offsetof(PharaohBuildingStorageRecord, in_use)) +
+        c->buildings[building_id].storage_slot;
+    return storage->accept_amount[resource];
 }
 
 /* 0x004C3950: refill the least-stocked luxury of the poorest stocked yard. */

@@ -2,12 +2,11 @@
 #include "pharaoh/commerce/storage_source.h"
 
 #include <string.h>
+#include "pharaoh/scenario/player_record.h"
 
 enum {
     GRANARY = 0x47,
     YARD = 0x48,
-    PLAYER_BYTES = 0x49d8,
-    PLAYER_RESOURCE_STOCKPILED = 0x2a88,
     YARD_PARTS = 8,
     FULL_LOAD = 400,
     FAR = 10000
@@ -16,8 +15,8 @@ enum {
 static int32_t stockpiled(const PharaohStorageSourceContext *c, int32_t resource)
 {
     int32_t value;
-    memcpy(&value, c->players + (size_t)*c->current_player * PLAYER_BYTES +
-        PLAYER_RESOURCE_STOCKPILED + (size_t)resource * 4u, sizeof value);
+    value = ((const PharaohScenarioPlayerRuntime *)(const void *)c->players +
+        *c->current_player)->resource_stockpiled[resource];
     return value;
 }
 

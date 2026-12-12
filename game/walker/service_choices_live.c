@@ -35,10 +35,6 @@ uint32_t pharaoh_walker_service_choices_live(const PharaohServiceChoicesContext 
 }
 _Static_assert(offsetof(PharaohBuildingTypeRecord,building_type)==0x10,"building type");
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==0x108,"building stride");
-static int16_t field16(const PharaohBuildingTypeRecord *b,unsigned offset) {
-    const uint8_t *p=(const uint8_t *)b+offset;
-    return (int16_t)((uint16_t)p[0]|((uint16_t)p[1]<<8));
-}
 int32_t pharaoh_walker_robber_target_live(const PharaohRobberTargetContext *c,int32_t walker) {
     /* 00492F9C dispatch table: zero entries are eligible resources. */
     static const uint8_t eligible[30]={1,0,0,0,0,0,0,1,0,1,0,0,1,0,1,0,1,1,1,1,0,0,1,1,1,1,0,1,0,1};
@@ -51,11 +47,11 @@ int32_t pharaoh_walker_robber_target_live(const PharaohRobberTargetContext *c,in
         if(!b->state) continue;
         int16_t type=b->building_type;
         int32_t slot=*c->count;
-        if(type==0xde && (field16(b,0x16)==-1 || any)) {
+        if(type==0xde && (b->runtime_value_016==-1 || any)) {
             c->building_targets[slot]=id; pharaoh_mausoleum_entry_tile(c->buildings,id,&x,&y);
         } else if(type==0xb7 && any) {
             c->building_targets[slot]=id; pharaoh_pyramid_entry_road_coordinates(c->pyramid,id,&x,&y);
-        } else if(field16(b,0x12)==0 && (field16(b,0x16)==-1 || any)) {
+        } else if(b->subtype==0 && (b->runtime_value_016==-1 || any)) {
             switch(type) {
             case 0xe5: c->building_targets[slot]=id; (void)pharaoh_small_royal_tomb_get_access_tile(c->buildings,id,&x,&y); break;
             case 0xea: c->building_targets[slot]=id; (void)pharaoh_medium_royal_tomb_get_access_tile(c->buildings,id,&x,&y); break;

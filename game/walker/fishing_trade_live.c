@@ -1,5 +1,6 @@
 #include "pharaoh/walker/fishing_trade_live.h"
 #include <stddef.h>
+#include "pharaoh/scenario/player_record.h"
 _Static_assert(sizeof(PharaohWalkerPhraseResource)==0x58 && offsetof(PharaohWalkerPhraseResource,native_77af04)==4,"resource stride");
 _Static_assert(sizeof(PharaohWalkerQueryRecord)==0x184 && offsetof(PharaohWalkerQueryRecord,destination_payload_074)==0x74,"walker payload");
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==0x108 && offsetof(PharaohBuildingTypeRecord,runtime_value_b4)==0xb4,"boat ID");
@@ -26,6 +27,6 @@ int32_t pharaoh_fishing_trade_select_destination(const PharaohFishingTradeLive *
     w->destination_x=x;
     int32_t player=*c->current_player;
     w->destination_y=y;
-    w->resource_id=c->players[(ptrdiff_t)player*0x49d8+0x4490];
+    w->resource_id=(uint8_t)(((const PharaohScenarioPlayerRuntime *)(const void *)c->players+player)->trade_import_resource);
     return 1;
 }

@@ -75,8 +75,9 @@ PharaohScenarioEvent *pharaoh_scenario_request_next_active(
 
 uint8_t pharaoh_event_record_is_enabled_0044d4c0(const uint8_t *record)
 {
-    const int16_t state = *(const int16_t *)(record + 0x30);
-    return record[2] == 1 && record[0x32] != 0 &&
+    const PharaohScenarioEvent *const event = (const PharaohScenarioEvent *)(const void *)record;
+    const int16_t state = event->state;
+    return event->type == 1 && event->is_active != 0 &&
         (state == 0 || state == 1);
 }
 

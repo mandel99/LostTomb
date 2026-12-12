@@ -4,6 +4,16 @@
 #include <string.h>
 
 #include "pharaoh/core/percentage_scale.h"
+#include "pharaoh/assets/sprite_libraries.h"
+#include <stddef.h>
+
+/* The native addresses the sprite image records (0x010D69F8) through the
+   +8 cell of record 0: 0x010D6A0C/0x010D6A0E are the width and height. */
+static const PharaohSpriteImageRecord *image_record(const uint8_t *image_records, int32_t record)
+{
+    return (const PharaohSpriteImageRecord *)(const void *)
+        (image_records - offsetof(PharaohSpriteImageRecord, isometric_top_bytes)) + record;
+}
 
 static void draw(const PharaohOverlayColumnDrawContext *c, int32_t image, int32_t x, int32_t y)
 {
@@ -26,7 +36,7 @@ void pharaoh_overlay_column_draw(const PharaohOverlayColumnDrawContext *c, int32
     }
     image = *c->column_image_base + offset;
     record = image < *c->image_count ? image : 0;
-    memcpy(&top_height, c->image_records + (size_t)record * 0x40u + 0x0e, sizeof top_height);
+    top_height = image_record(c->image_records, record)->height;
     if (h == 0) {
         *c->active_image = image + 2;
         draw(c, image + 2, x + 9, y - 8);

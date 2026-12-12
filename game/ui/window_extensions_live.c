@@ -1,4 +1,5 @@
 #include "pharaoh/ui/window_extensions_live.h"
+#include "pharaoh/scenario/player_record.h"
 void pharaoh_sidebar_tooltips_live(const PharaohSidebarTooltipsLive *c)
 {
     int32_t dy=*c->rows*16-40,dx=0;
@@ -34,7 +35,7 @@ void pharaoh_ui_resource_availability_panel(const PharaohWindowExtensionsLive *c
     pharaoh_panel_frame_draw_native(p->panel,OX,OY,40,27);
     pharaoh_image_draw(p->image,*c->resource_icon_base+4,PX+10,PY+10);
     language(p,0x36,0,PX+60,PY+12,T);
-    if(!p->players[(size_t)*p->current_player*0x49d8u+0x49ccu]) language(p,0x36,1,PX+100,PY+38,N);
+    if(!((const PharaohScenarioPlayerRuntime *)(const void *)p->players+*p->current_player)->resource_list_filter) language(p,0x36,1,PX+100,PY+38,N);
     else { language(p,0x36,0x16,PX+175,PY+38,N); language(p,0x36,0x17,PX+275,PY+38,N); }
 }
 void pharaoh_ui_empire_trade_window(const PharaohWindowExtensionsLive *c)

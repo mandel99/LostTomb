@@ -214,7 +214,7 @@ typedef struct PharaohBuildingTypeRecord {
         struct { int8_t house_sentiment; /* signed BYTE, 50 when allocated */ uint8_t native_c3; }; };
     int32_t linked_ferry_building_id;
     int16_t monument_remaining_blocks;
-    uint8_t runtime_value_ca;
+    uint8_t ferry_queue_id;
     uint8_t repair_queue_id;
     int16_t secondary_input_stock;
     int16_t secondary_resource_model;

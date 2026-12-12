@@ -12,7 +12,7 @@ _Static_assert(sizeof(PharaohBuildingTypeRecord)==264 &&
     offsetof(PharaohBuildingTypeRecord,runtime_value_038)==0x38 &&
     offsetof(PharaohBuildingTypeRecord,next_part_building_id)==0x3a &&
     offsetof(PharaohBuildingTypeRecord,runtime_value_c1)==0xc1 &&
-    offsetof(PharaohBuildingTypeRecord,runtime_value_ca)==0xca &&
+    offsetof(PharaohBuildingTypeRecord,ferry_queue_id)==0xca &&
     offsetof(PharaohBuildingTypeRecord,repair_queue_id)==0xcb,
     "native demolition building fields");
 
@@ -128,7 +128,7 @@ building:
             if(value)c->native_records_7900c0[value][0]=0;
             value=s->buildings[id].repair_queue_id;
             if(value)c->native_records_9783a4[value][0]=0;
-            value=s->buildings[id].runtime_value_ca;
+            value=s->buildings[id].ferry_queue_id;
             if(value)c->ferry_queues[value].queue.state=0;
             if(s->buildings[id].house_size&&s->buildings[id].house_population&&!preview) {
                 const int32_t x=s->buildings[id].x,people=s->buildings[id].house_population;

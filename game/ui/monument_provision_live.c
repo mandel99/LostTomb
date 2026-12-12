@@ -1,5 +1,7 @@
 #include "pharaoh/ui/monument_provision_live.h"
 #include "pharaoh/monuments/provision_kinds.h"
+#include "pharaoh/scenario/player_record.h"
+#include "pharaoh/events/event_queries.h"
 
 /* PE tables 0052C4B4 and 0052C4DC/0052C4F0/0052C504/0052C518.
  * All four 12-byte selectors are identical. Zero selects the special branch. */
@@ -8,14 +10,10 @@ static const uint8_t unit_default[12]={0,0,0,1,1,1,0,1,1,1,1,0};
 static int32_t add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
 static int32_t mul(int32_t a,int32_t b){return (int32_t)((uint32_t)a*(uint32_t)b);}
-static const uint8_t *player(const PharaohMonumentProvisionLive *c){return c->players+(uint32_t)*c->current_player*0x49d8u;}
+static const PharaohScenarioPlayerRuntime *player(const PharaohMonumentProvisionLive *c){return (const PharaohScenarioPlayerRuntime *)(const void *)c->players+*c->current_player;}
 static int32_t dword(const PharaohMonumentProvisionLive *c,unsigned off){
-    const uint8_t *p=player(c)+off;
+    const uint8_t *p=(const uint8_t *)player(c)+off;
     return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));
-}
-static int32_t word(const PharaohMonumentProvisionLive *c,unsigned off){
-    const uint8_t *p=player(c)+off;
-    return (int16_t)((uint16_t)p[0]|((uint16_t)p[1]<<8));
 }
 static int special(int r){return r>=24 && r<=35 && !unit_default[r-24];}
 static int single_units(int r){return special(r)||r==10||r==28;}
@@ -41,14 +39,14 @@ typedef struct MonumentLine {int32_t message,detail,percent,provided,needed;} Mo
 /* 0052C534: non-pyramid definition subkind dispatch. */
 static MonumentLine monument_line(const PharaohMonumentProvisionLive *c,int slot,int row,const PharaohMonumentDefinition *def){
     MonumentLine m={0,0,100,0,0};
-    const int32_t started=dword(c,0x4730+4u*(unsigned)slot);
+    const int32_t started=player(c)->monument_definition_ids[slot];
     if(def->kind==1){
         /* 0052C524: subkind 1,2,3,4 -> 15,5,10,0; default 20. */
         int base=20;
         switch(def->subkind){case 1:base=15;break;case 2:base=5;break;case 3:base=10;break;case 4:base=0;break;default:break;}
         if(!started){m.message=base+14;m.detail=base+15;return m;}
         PharaohPyramidProgressReport report;
-        pharaoh_pyramid_build_progress_report(c->pyramid,dword(c,0x473c+4u*(unsigned)slot),&report);
+        pharaoh_pyramid_build_progress_report(c->pyramid,player(c)->monument_building_ids[slot],&report);
         if(report.percent<100){m.percent=report.percent;m.message=base+16;m.detail=13;highlight(c,row);}
         else m.message=base+(completed_wait(c)?17:18);
         return m;
@@ -66,15 +64,15 @@ static MonumentLine monument_line(const PharaohMonumentProvisionLive *c,int slot
         if(subkind==2){
             int32_t type=pharaoh_scenario_monument_slot_obelisk_type(c->definitions,c->goal_definitions,slot);
             m.needed=type==0xcf?10000:20000;
-            m.provided=dword(c,0x4958);
-        }else if(subkind==3){m.needed=22000;m.provided=dword(c,0x4968);}
-        else if(base==0x33){m.needed=24000;m.provided=dword(c,0x4968);}
+            m.provided=(int32_t)player(c)->resources_stored[PHARAOH_RESOURCE_GRANITE];
+        }else if(subkind==3){m.needed=22000;m.provided=(int32_t)player(c)->resources_stored[PHARAOH_RESOURCE_SANDSTONE];}
+        else if(base==0x33){m.needed=24000;m.provided=(int32_t)player(c)->resources_stored[PHARAOH_RESOURCE_SANDSTONE];}
         return m;
     }
-    int32_t building=dword(c,0x473c+4u*(unsigned)slot);
+    int32_t building=player(c)->monument_building_ids[slot];
     int32_t progress;
     switch(subkind){
-        case 1:progress=mul(word(c,0x433a),100)/16;break;
+        case 1:progress=mul(player(c)->sphinx_stage,100)/16;break;
         case 2:progress=((const uint8_t *)&c->buildings[building])[0x55];break;
         case 3:progress=pharaoh_sun_temple_progress(c->complex,building,0);break;
         case 5:progress=pharaoh_lighthouse_progress(c->lighthouse,building,0);break;
@@ -115,7 +113,7 @@ void pharaoh_monument_provision_draw_live(const PharaohMonumentProvisionLive *c)
             int entry=r;
             if(special(r)||((r==10||r==28)&&amount>1))entry=r+54;
             text(c,0x17,entry,add(add(*g->panel_x,*g->text_width),0x3c),row_y(c,y));
-            int32_t stock=dword(c,0x48f0+4u*(unsigned)r);
+            int32_t stock=(int32_t)player(c)->resources_stored[r];
             *g->text_width=0;
             if(single_units(r))stock/=100;
             number(c,stock,add(*g->panel_x,0x12c),row_y(c,y));

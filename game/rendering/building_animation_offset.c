@@ -8,10 +8,10 @@ static int32_t advance_sprite(PharaohBuildingAnimationOffsetContext *c,
     int32_t image,int32_t tile,int32_t sprite)
 {
     const int32_t indexed=image_index(c,image);
-    const uint8_t *const raw=(const uint8_t *)(const void *)&c->images[indexed];
-    if(c->animation_should_advance[raw[0x3a]]==0)return sprite&0x7f;
+    const PharaohSpriteImageRecord *const record=&c->images[indexed];
+    if(c->animation_should_advance[record->animation_speed_id]==0)return sprite&0x7f;
     int32_t direction=0,frame;
-    if(raw[0x30]!=0) {
+    if(record->animation_can_reverse!=0) {
         direction=(sprite&0x80)!=0;frame=sprite&0x7f;
         if(direction==0) {
             ++frame;

@@ -1,9 +1,9 @@
 #include "pharaoh/map/road_access.h"
+#include "pharaoh/scenario/player_record.h"
 
 /* Reused complete prior game/Map/RoadAccess.c algorithms. */
 enum {
-    RANK_UNLISTED = 11, RANK_NONE = 12, RING_TILES = 24,
-    PLAYER_STRIDE = 0x49d8, PLAYER_ROAD_NETWORKS = 0x46ac
+    RANK_UNLISTED = 11, RANK_NONE = 12, RING_TILES = 24
 };
 static const int32_t nearby[8][3] = {
     {-228, 0, -1}, {1, 1, 0}, {228, -1, 0}, {-1, 0, 1},
@@ -24,8 +24,7 @@ static int32_t usable(const PharaohRoadAccessContext *c,
 static int32_t rank(const PharaohRoadAccessContext *c, uint32_t tile)
 {
     const PharaohRoadNetworkRank *const ranks =
-        (const PharaohRoadNetworkRank *)(const void *)(c->players +
-            *c->current_player * PLAYER_STRIDE + PLAYER_ROAD_NETWORKS);
+        ((const PharaohScenarioPlayerRuntime *)(const void *)c->players + *c->current_player)->largest_road_networks;
     for (int32_t i = 0; i < PHARAOH_ROAD_NETWORK_RANKS; ++i)
         if (ranks[i].id == c->regions[tile]) return i;
     return RANK_UNLISTED;

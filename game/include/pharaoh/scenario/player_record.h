@@ -308,7 +308,8 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t ignored_request_penalty;
     int32_t kingdom_rating_last; /* kingdom rating at the previous monthly update */
     int32_t kingdom_change;
-    uint8_t reserved_4594[0x459c - 0x4594];
+    int32_t natives_restless;   /* read by the tower sentry (004971CF) and the debug panel */
+    uint8_t reserved_4598[4];
     int32_t walker_generation_spawn_gate; /* set by the 0x50 building's spawn; the 0x3a walker needs it positive */
     int32_t meeting_point_x;
     int32_t meeting_point_y;
@@ -352,11 +353,15 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t prosperity_cap;
     PharaohRoadNetworkRank largest_road_networks[PHARAOH_ROAD_NETWORK_RANKS];
     int32_t houses_missing_second_luxury; /* house check 00453B40 */
-    uint8_t reserved_4700[4];
+    /* Consumed by a departing river boat without cargo (00494BF9); no native
+       code sets it outside the saved game. */
+    uint32_t river_boat_pending_cargo;
     /* Cleared by every walker update cycle (00489B70); no native code
        reads it outside the save relayout. */
     int32_t unused_walker_cycle_count;
-    uint8_t reserved_4708[0x471c - 0x4708];
+    uint8_t reserved_4708[0x4714 - 0x4708];
+    int32_t mission_lost_message_shown; /* 004EA2C0 posts the defeat message once */
+    int32_t mission_won_window_shown;   /* 004EA2C0 opens the victory window once */
     uint32_t city_state_word; /* cleared when a campaign city is continued */
     uint32_t tutorial_active_a;
     uint32_t tutorial_active_b;
@@ -410,7 +415,9 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t osiris_flood_destroys_farms;
     uint32_t salary_enabled;
     int32_t boats_out; /* walker types 0x5D and 0x64 alive: combat init adds, delete removes */
-    uint8_t reserved_49a4[0x49cc - 0x49a4];
+    /* The gift button (0044EE8A) sets the accepted gift's item entry; nothing
+       reads it. */
+    uint8_t gift_received[0x49cc - 0x49a4];
     uint8_t resource_list_filter; /* resource advisor filter, cleared when an advisor opens */
     uint8_t reserved_49cd[0x49d4 - 0x49cd];
     int16_t sphinx_stage_before_delete;
@@ -572,6 +579,11 @@ _Static_assert(
     offsetof(PharaohScenarioPlayerRuntime, luxury_kinds_available) == 0x46a4 &&
     offsetof(PharaohScenarioPlayerRuntime, houses_missing_second_luxury) == 0x46fc &&
     offsetof(PharaohScenarioPlayerRuntime, unused_walker_cycle_count) == 0x4704 &&
+    offsetof(PharaohScenarioPlayerRuntime, natives_restless) == 0x4594 &&
+    offsetof(PharaohScenarioPlayerRuntime, river_boat_pending_cargo) == 0x4700 &&
+    offsetof(PharaohScenarioPlayerRuntime, mission_lost_message_shown) == 0x4714 &&
+    offsetof(PharaohScenarioPlayerRuntime, mission_won_window_shown) == 0x4718 &&
+    offsetof(PharaohScenarioPlayerRuntime, gift_received) == 0x49a4 &&
     offsetof(PharaohScenarioPlayerRuntime, countdown_extension_months) == 0x44d8 &&
     offsetof(PharaohScenarioPlayerRuntime, burial_goods_resource) == 0x297c &&
     offsetof(PharaohScenarioPlayerRuntime, burial_goods_delivered) == 0x2980 &&

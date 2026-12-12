@@ -3,14 +3,8 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/scenario/player_record.h"
 
-static void add32(uint8_t *p, size_t offset, int32_t delta)
-{
-    int32_t v;
-    memcpy(&v, p + offset, sizeof v);
-    v += delta;
-    memcpy(p + offset, &v, sizeof v);
-}
 
 int32_t pharaoh_ship_buy_into_yard(const PharaohShipBuyContext *c,
     const PharaohShipBuyOperations *o, int32_t yard, int32_t resource, int32_t city,
@@ -43,13 +37,13 @@ int32_t pharaoh_ship_buy_into_yard(const PharaohShipBuyContext *c,
         return 0;
     }
     for (; loads > 0; --loads) {
-        uint8_t *p;
+        PharaohScenarioPlayerRuntime *p;
         int32_t price;
         o->deliver(o->user_data, *c->current_player, yard, resource, 100);
-        p = c->players + (size_t)*c->current_player * 0x49d8u;
+        p = (PharaohScenarioPlayerRuntime *)(void *)c->players + *c->current_player;
         price = c->buy_prices[resource * 2];
-        add32(p, 0x0c, -price);
-        add32(p, 0x2c6c, price);
+        p->treasury = (int32_t)((uint32_t)p->treasury - (uint32_t)price);
+        p->trade_expense_current_year += (uint32_t)price;
         ++c->route_traded[c->cities[city].route_id * 36 + resource];
         o->record_sold(o->user_data, walker, resource);
     }

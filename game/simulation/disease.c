@@ -1,8 +1,8 @@
 #include "pharaoh/simulation/disease.h"
 
 #include <stddef.h>
+#include "pharaoh/scenario/player_record.h"
 
-enum { PLAYER_STRIDE = 0x49d8 };  /* native player record size */
 
 _Static_assert(offsetof(PharaohBuildingTypeRecord, native_f0)==0xf0 &&
     offsetof(PharaohBuildingTypeRecord, house_plague_risk)==0xfc,
@@ -76,7 +76,7 @@ void pharaoh_city_health_spread_plague(PharaohDiseaseUpdateContext *c,
     int32_t radius,left,right,top,bottom,row,column,tile,gap,id,dx,dy;
     uint32_t month;
     c->infect_house(c->user_data,building_id);*c->disease_pending=1;*c->disease_house=building_id;
-    radius=(100-*(const int32_t *)((const uint8_t *)c->city_health+*c->current_player*PLAYER_STRIDE))/20;
+    radius=(100-*(const int32_t *)((const uint8_t *)c->city_health+*c->current_player*sizeof(PharaohScenarioPlayerRuntime)))/20;
     month=*c->current_month;
     if(month==9u||month==10u||month==11u)++radius;
     if(radius<1)return;if(radius>4)radius=4;

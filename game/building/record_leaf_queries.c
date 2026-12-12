@@ -1,5 +1,7 @@
 #include "pharaoh/building/record_leaf_queries.h"
 #include <string.h>
+#include "pharaoh/building/type_queries.h"
+#include "pharaoh/walker/record_queries.h"
 
 /* 0x004C5300 */
 void pharaoh_building_update_kingdom_group(const PharaohBuildingKingdomBindings *c)
@@ -16,7 +18,7 @@ uint8_t pharaoh_walker_enqueue_for_building(const PharaohWalkerQueueBindings *c,
 {
     uint8_t queue = c->buildings[building_id].queue_id;
     if (queue == 0) return 0;
-    if (c->walkers[(ptrdiff_t)walker_id*0x184+0x38] == 4) return 0;
+    if (((const PharaohWalkerQueryRecord *)(const void *)c->walkers)[walker_id].action_state == 4) return 0;
     pharaoh_dynamic_queue_push_thunk(&c->queues[queue].queue,walker_id,c->memory);
     return 1;
 }
@@ -24,11 +26,10 @@ uint8_t pharaoh_walker_enqueue_for_building(const PharaohWalkerQueueBindings *c,
 /* 0x004CA6D0 */
 void pharaoh_building_select_value_caption(const PharaohBuildingCaptionBindings *c,int32_t building_id)
 {
-    const uint8_t *b = c->buildings+(ptrdiff_t)building_id*0x108;
+    const PharaohBuildingTypeRecord *b = (const PharaohBuildingTypeRecord *)(const void *)c->buildings+building_id;
     int32_t entry=0x7f;
-    if (b[5]!=0) {
-        int32_t value;
-        memcpy(&value,b+0xfc,4);
+    if (b->house_size!=0) {
+        int32_t value=b->house_plague_risk;
         if (value>=850) entry=0x83;
         else if (value>=600) entry=0x82;
         else if (value>=450) entry=0x81;

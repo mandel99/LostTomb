@@ -74,12 +74,11 @@ static void edit_city(const PharaohEmpireEditorInfoLive *c,const PharaohEmpireOb
     text(c,0x22,0x28d,add(h(c),-0x53),c->g.fonts[0]);
     raised(c,0x2bf,add(h(c),-0x57),0x50);
     amount(c,o->cost_to_open,0x2bf,add(h(c),-0x53),0x3c);
-    const uint8_t *raw=(const uint8_t *)o;
-    if(!o->city_type){for(int i=0;i<7;i++){int x=399+27*i;resource_icon(c,raw+0x1e + i,x,-0x3d);resource_icon(c,raw+0x25+i,x,-0x21);}return;}
+    if(!o->city_type){for(int i=0;i<7;i++){int x=399+27*i;resource_icon(c,&o->sold_resources[i],x,-0x3d);resource_icon(c,&o->sold_resources[7+i],x,-0x21);}return;}
     text(c,0x24,0x189,add(h(c),-0x37),c->g.fonts[0]);
-    for(int i=0;i<8;i++)resource_icon(c,raw+0x1e + i,0x20c+30*i,-0x3d);
+    for(int i=0;i<8;i++)resource_icon(c,&o->sold_resources[i],0x20c+30*i,-0x3d);
     text(c,5,0x189,add(h(c),-0x1b),c->g.fonts[0]);
-    for(int i=0;i<8;i++)resource_icon(c,raw+0x34+i,0x20c+30*i,-0x21);
+    for(int i=0;i<8;i++)resource_icon(c,&o->bought_resources[i],0x20c+30*i,-0x21);
 }
 static void edit_object(const PharaohEmpireEditorInfoLive *c){
     int32_t id=*c->selected_image;

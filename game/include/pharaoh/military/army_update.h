@@ -32,7 +32,7 @@ typedef struct PharaohArmyFormation {
     int16_t home_x, home_y;                 /* 0x36 */
     int16_t destination_x, destination_y;   /* 0x3A */
     int16_t destination_building_id;        /* 0x3E */
-    uint8_t reserved_040[2];
+    int16_t standard_walker_id;             /* 0x40: the legion's standard (walker type 14) */
     uint8_t is_legion;                      /* 0x42 */
     uint8_t reserved_043;
     int16_t attack_type;                    /* 0x44 */
@@ -66,7 +66,7 @@ typedef struct PharaohArmyFormation {
     uint8_t herd_action;                    /* 0x74 */
     uint8_t herd_spawn_ticks;               /* 0x75 */
     uint8_t herd_move_flag;                 /* 0x76 */
-    uint8_t reserved_077;
+    uint8_t layout_toggled;                 /* 0x77: the legion button flips it and picks layout 2 or 1 (00406866) */
     int16_t invasion_id;                    /* 0x78 */
     uint8_t reserved_07a[4];
     int16_t move_order_active;              /* 0x7E: set by the move order 004B6A40 */

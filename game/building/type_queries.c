@@ -84,7 +84,7 @@ _Static_assert(sizeof(PharaohBuildingTypeRecord) == PHARAOH_BUILDING_RECORD_SIZE
     offsetof(PharaohBuildingTypeRecord, ruin_has_plague) == 0xbd &&
     offsetof(PharaohBuildingTypeRecord, runtime_value_c1) == 0xc1 &&
     offsetof(PharaohBuildingTypeRecord, linked_ferry_building_id) == 0xc4 &&
-    offsetof(PharaohBuildingTypeRecord, runtime_value_ca) == 0xca &&
+    offsetof(PharaohBuildingTypeRecord, ferry_queue_id) == 0xca &&
     offsetof(PharaohBuildingTypeRecord, repair_queue_id) == 0xcb &&
     offsetof(PharaohBuildingTypeRecord, secondary_input_stock) == 0xcc &&
     offsetof(PharaohBuildingTypeRecord, secondary_resource_model) == 0xce &&
@@ -132,14 +132,14 @@ void pharaoh_buildings_reset_runtime_fields(
         PharaohBuildingTypeRecord *building = &buildings[id];
         switch (building->building_type) {
         case 0x88:
-            building->runtime_value_ca = building->runtime_value_c1;
+            building->ferry_queue_id = building->runtime_value_c1;
             building->runtime_value_c1 = 0;
             building->repair_queue_id = 0;
             break;
         case 0x4a:
             building->repair_queue_id = building->runtime_value_c1;
             building->runtime_value_c1 = 0;
-            building->runtime_value_ca = 0;
+            building->ferry_queue_id = 0;
             break;
         case 0x46:
         case 0x47:
@@ -148,12 +148,12 @@ void pharaoh_buildings_reset_runtime_fields(
         case 0xbf:
         case 0xc1:
             building->repair_queue_id = 0;
-            building->runtime_value_ca = 0;
+            building->ferry_queue_id = 0;
             break;
         default:
             building->runtime_value_c1 = 0;
             building->repair_queue_id = 0;
-            building->runtime_value_ca = 0;
+            building->ferry_queue_id = 0;
             break;
         }
     }

@@ -1,14 +1,14 @@
 #include "pharaoh/building/percentage_caption.h"
 #include <string.h>
+#include "pharaoh/building/type_queries.h"
 
 /* 0x004CA600 */
 void pharaoh_building_select_percentage_caption(const PharaohBuildingCaptionBindings *c,int32_t building_id)
 {
-    const uint8_t *b=c->buildings+(ptrdiff_t)building_id*0x108;
+    const PharaohBuildingTypeRecord *b=(const PharaohBuildingTypeRecord *)(const void *)c->buildings+building_id;
     int32_t entry=0x88;
-    if (b[5]!=0) {
-        int32_t value;
-        memcpy(&value,b+0xe8,4);
+    if (b->house_size!=0) {
+        int32_t value=b->house_malaria_risk;
         value/=10;
         if (value>=85) entry=0x8c;
         else if (value>=60) entry=0x8b;

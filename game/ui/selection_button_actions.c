@@ -1,9 +1,12 @@
 #include "pharaoh/ui/selection_button_actions.h"
+#include "pharaoh/building/type_queries.h"
+#include "pharaoh/commerce/storage_queries.h"
+#include "pharaoh/scenario/player_record.h"
 
 enum {
-    BUILDING_RECORD_SIZE = 0x108,
-    STORAGE_RECORD_SIZE = 196,
-    PLAYER_RECORD_SIZE = 0x49D8
+    BUILDING_RECORD_SIZE = sizeof(PharaohBuildingTypeRecord),
+    STORAGE_RECORD_SIZE = sizeof(PharaohBuildingStorageRecord),
+    PLAYER_RECORD_SIZE = sizeof(PharaohScenarioPlayerRuntime)
 };
 
 /* The selected building's storage id, read before the parameter test. */

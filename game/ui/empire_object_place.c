@@ -2,6 +2,7 @@
 #include "pharaoh/ui/empire_object_place.h"
 
 #include "pharaoh/commerce/empire_queries.h"
+#include "pharaoh/assets/sprite_libraries.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -15,11 +16,12 @@ _Static_assert(offsetof(PharaohEmpireObjectRecord, image_id) == 0x0c &&
     sizeof(PharaohEmpireRouteRecord) == 0x144,
     "empire editor records keep the native layout");
 
-static int16_t get16(const uint8_t *p, size_t o)
+/* The native addresses the sprite image records (0x010D69F8) through the
+   +8 cell of record 0: 0x010D6A0C/0x010D6A0E are the width and height. */
+static const PharaohSpriteImageRecord *image_record(const uint8_t *image_records, int32_t record)
 {
-    int16_t v;
-    memcpy(&v, p + o, sizeof v);
-    return v;
+    return (const PharaohSpriteImageRecord *)(const void *)
+        (image_records - offsetof(PharaohSpriteImageRecord, isometric_top_bytes)) + record;
 }
 
 void pharaoh_empire_object_place(const PharaohEmpireObjectPlaceContext *c,
@@ -69,8 +71,8 @@ void pharaoh_empire_object_place(const PharaohEmpireObjectPlaceContext *c,
     r->in_use = *c->mouse_right != 0 ? 2 : 1;
     image = r->image_id; /* native zero-extends the WORD */
     record = image < *c->image_count ? image : 0;
-    w = get16(c->image_records + (size_t)record * 0x40u, 0x0c);
-    h = get16(c->image_records + (size_t)record * 0x40u, 0x0e);
+    w = image_record(c->image_records, record)->width;
+    h = image_record(c->image_records, record)->height;
     if (r->kind == 2) {
         w = 90;
         h = 20;

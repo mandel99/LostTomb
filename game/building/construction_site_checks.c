@@ -154,7 +154,6 @@ void pharaoh_construction_warning_military(const PharaohConstructionMilitaryWarn
             c->invasion_search_flag,c->current_event_index);
     if(!event)return;
     if(*c->invasion_warning_shown)return;
-    const uint8_t *player=(const uint8_t *)&c->players[*c->current_player];
-    if(player[0x4668])return;
+    if(c->players[*c->current_player].military_counts[PHARAOH_PLAYER_COUNT_WARSHIPS])return;
     pharaoh_city_warning_post(c->warnings,WarningWeNoTroopsDefendAgainstImpendingAttack);
 }

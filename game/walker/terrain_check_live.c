@@ -5,7 +5,6 @@ _Static_assert(sizeof(PharaohWalkerQueryRecord)==0x184,"walker stride");
 static const uint8_t ferry_kind[108]={0,0,0,1,2,2,2,2,1,2,1,1,1,2,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1,1,2,2,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1,2,1,2,2,2,1,1,1,2,2,2,1,2,2,2,2,1,2,2,2,0,2,2,2,2,2,2,2,2,2,2,1,2,2,1};
 static const uint8_t fallback_kind[102]={0,4,4,4,4,0,4,1,1,1,4,0,0,0,0,0,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,0,2,4,4,1,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,3,4,0,4,4,4,0,0,0,4,4,4,0,4,4,4,4,0,4,4,4,4,4,4,4,4,4,4,4,4,4,4,0};
 static int32_t add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
-static int32_t read32(const uint8_t*p){return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));}
 static void relocate(const PharaohTerrainCheckLive*c,int32_t id){
     PharaohWalkerQueryRecord*w=c->walkers+id;int32_t x=w->x,y=w->y;
     c->nearest(c->user,&x,&y);c->detach_tile(c->user,id);
@@ -30,7 +29,7 @@ void pharaoh_walker_check_next_terrain_live(const PharaohTerrainCheckLive*c,int3
     int16_t type=b->building_type;if(type==0x38||(type==0x36&&w->terrain_usage!=0)||(type==0xb7&&w->terrain_usage==7)||type==0xd1)return;
     if(type!=0x88||*c->mode){w->direction=9;return;}
     uint8_t wt=w->type;if(wt==0||wt>108){w->direction=9;return;}uint8_t branch=ferry_kind[wt-1];if(branch==0)return;if(branch==2){w->direction=9;return;}
-    const uint8_t*raw=(const uint8_t*)b;int32_t opposite=read32(raw+0xc4);uint8_t q=raw[0xca];int32_t result=c->find_ferry(c->user,id,bid);
+    int32_t opposite=b->linked_ferry_building_id;uint8_t q=b->ferry_queue_id;int32_t result=c->find_ferry(c->user,id,bid);
     if(result==1){int32_t full=c->queue_full(c->user,q);
         if(!full&&b->num_workers>0&&c->buildings[opposite].num_workers>0){if(w->action_state==7)return;c->queue_push(c->user,q,&id);w=c->walkers+id;w->action_state_before_6_7=w->action_state;w->action_state=7;c->detach_slot(c->user,id);c->walkers[b->walker_id].wait_ticks=0;return;}
         c->detach_slot(c->user,id);relocate(c,id);wt=w->type;if(wt>=4&&wt<=105){switch(fallback_kind[wt-4]){case 0:w->action_state=8;break;case 1:w->state=2;break;case 2:w->action_state=9;break;case 3:w->action_state=14;break;default:break;}}return;

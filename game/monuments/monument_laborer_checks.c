@@ -2,6 +2,7 @@
 #include "pharaoh/monuments/monument_laborer_checks.h"
 
 #include <string.h>
+#include "pharaoh/scenario/player_record.h"
 
 enum {
     STATE_IN_USE = 1,
@@ -12,21 +13,18 @@ enum {
     WALKER_TYPE_6C = 0x6c,
     WALKER_LABORER = 0x55,
     RESOURCE_22 = 0x22,
-    TOMB_WORK_POINTS = 0x98,     /* DWORD on the tomb root */
     FETCH_LIMIT = 400,
     SPOT_COST = 100
 };
 
 static int32_t tomb_points(const PharaohBuildingTypeRecord *b)
 {
-    int32_t v;
-    memcpy(&v, (const uint8_t *)b + TOMB_WORK_POINTS, sizeof v);
-    return v;
+    return b->royal_tomb_stock; /* the tomb root's remaining work points */
 }
 
 static void set_tomb_points(PharaohBuildingTypeRecord *b, int32_t v)
 {
-    memcpy((uint8_t *)b + TOMB_WORK_POINTS, &v, sizeof v);
+    b->royal_tomb_stock = v;
 }
 
 static void send_to(PharaohWalkerQueryRecord *w, const PharaohBuildingTypeRecord *target)
@@ -591,7 +589,7 @@ int32_t pharaoh_laborer_find_monument_job(PharaohLaborerDispatchContext *c, int3
        result, or the mausoleum finder's result. */
     found = pharaoh_laborer_find_pyramid_ramp_job(c->jobs, walker_id);
     if (found != 0) return found;
-    memcpy(&sphinx_stage, c->players + (size_t)*c->current_player * 0x49d8u + 0x433a, sizeof sphinx_stage);
+    sphinx_stage = ((const PharaohScenarioPlayerRuntime *)(const void *)c->players + *c->current_player)->sphinx_stage;
     found = pharaoh_sphinx_find_work_for_walker(c->sphinx_entries, sphinx_stage, m->buildings,
         m->walkers, walker_id);
     if (found != 0) return found;

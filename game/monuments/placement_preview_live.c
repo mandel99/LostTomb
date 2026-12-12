@@ -1,6 +1,7 @@
 #include "pharaoh/monuments/placement_preview_live.h"
 #include <string.h>
 #include <stddef.h>
+#include "pharaoh/scenario/player_record.h"
 
 _Static_assert(offsetof(PharaohProjectionRecord,preserved_word_2)==8 &&
     offsetof(PharaohProjectionRecord,difference_step)==20 &&
@@ -72,7 +73,7 @@ void pharaoh_monument_preview_special_parts_live(const PharaohPlacementPreviewLi
 void pharaoh_pyramid_draw_preview_live(const PharaohPyramidDrawPreviewLive *s){
     const PharaohPlacementPreviewLive *c=s->placement;
     const PharaohPyramidPreviewContext *p=s->preview;
-    int32_t treasury;memcpy(&treasury,s->players+(ptrdiff_t)*s->current_player*0x49d8+0xc,4);
+    int32_t treasury=((const PharaohScenarioPlayerRuntime *)(const void *)s->players+*s->current_player)->treasury;
     bool poor=treasury<=-5000;
     uint32_t failure;
     uint32_t color=pharaoh_pyramid_preview_is_allowed(p,(uint32_t)*c->anchor,*s->tool,&failure)?0x1fe3u:0xf863u;
@@ -113,23 +114,21 @@ void pharaoh_pyramid_draw_preview_live(const PharaohPyramidDrawPreviewLive *s){
         }
     }
 }
-static const uint8_t *temple_player(const PharaohTempleUpgradePreviewLive *s){return s->players+(ptrdiff_t)*s->current_player*0x49d8;}
-static int16_t read16(const uint8_t *p,size_t off){int16_t v;memcpy(&v,p+off,2);return v;}
-static int32_t read32(const uint8_t *p,size_t off){int32_t v;memcpy(&v,p+off,4);return v;}
+static const PharaohScenarioPlayerRuntime *temple_player(const PharaohTempleUpgradePreviewLive *s){return (const PharaohScenarioPlayerRuntime *)(const void *)s->players+*s->current_player;}
 /* 004C2F50 */
 void pharaoh_temple_upgrade_draw_preview_live(const PharaohTempleUpgradePreviewLive *s,int32_t tool){
     const PharaohPlacementPreviewLive *c=s->placement;
     int32_t n=*s->sample_count,orientation=*c->orientation/2,px,py;
     project(c,*c->anchor_x,*c->anchor_y,&px,&py);
     py=add(py,*c->tile_height);
-    bool bad=read16(temple_player(s),0x4478)==0;
+    bool bad=temple_player(s)->temple_complex_enabled==0;
     int32_t anchor=*c->anchor;
     int32_t id=pharaoh_building_follow_link(s->buildings,s->building_ids[anchor]);
     int32_t type=s->buildings[id].building_type;
     if(type<0x41||type>0x45)bad=true;
-    if(read16(temple_player(s),0x448a)<2)bad=true;
-    if(pharaoh_temple_upgrade_present(s->buildings,read32(temple_player(s),0x472c),tool==0xd3?1u:2u))bad=true;
-    if(read32(temple_player(s),0xc)<=-5000)bad=true;
+    if((int16_t)temple_player(s)->temple_complex_upgrades<2)bad=true; /* native MOVSX */
+    if(pharaoh_temple_upgrade_present(s->buildings,temple_player(s)->temple_complex_building_id,tool==0xd3?1u:2u))bad=true;
+    if(temple_player(s)->treasury<=-5000)bad=true;
     if(bad){
         for(int32_t i=0;i<n;++i){
             int32_t cell=add(anchor,s->sample_offsets[orientation*36+i]);

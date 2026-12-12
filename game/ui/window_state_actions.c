@@ -1,6 +1,7 @@
 #include "pharaoh/ui/window_state_actions.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/scenario/player_record.h"
+#include "pharaoh/monuments/progress_reports.h"
 #include "pharaoh/simulation/culture_ratings.h"
 #include "pharaoh/ui/generic_button_focus.h"
 #include <stddef.h>
@@ -639,15 +640,15 @@ void pharaoh_monument_advisor_goto(const PharaohMonumentGotoContext *c)
 {
     int32_t building, type, grid_offset, progress = 0;
     int16_t word;
-    uint8_t report[0x68];
+    PharaohPyramidProgressReport report;
     building = ((const PharaohScenarioPlayerRuntime *)(const void *)c->player)->monument_building_ids[c->button_parameter];
-    const uint8_t *const b = c->buildings + (uint32_t)building * 0x108u;
-    memcpy(&word, b + 0x10, 2);
-    type = word;
+    const PharaohBuildingTypeRecord *const b =
+        (const PharaohBuildingTypeRecord *)(const void *)c->buildings + building;
+    type = b->building_type;
     void *const u = c->user_data;
     switch (type) {
-    case 183: c->pyramid_report(u, building, report); memcpy(&progress, report + 0x34, 4); break;
-    case 207: case 208: progress = b[0x55]; break;
+    case 183: c->pyramid_report(u, building, (uint8_t *)&report); progress = report.percent; break;
+    case 207: case 208: progress = b->pyramid_work_phase; break;
     case 210: word = ((const PharaohScenarioPlayerRuntime *)(const void *)c->player)->sphinx_stage; progress = word >= 16 ? 100 : 0; break;
     case 213: progress = c->sun_temple_progress(u, building, 0); break;
     case 222: progress = c->mausoleum_progress(u, building, 0); break;
@@ -662,7 +663,7 @@ void pharaoh_monument_advisor_goto(const PharaohMonumentGotoContext *c)
     default: return;
     }
     if (progress >= 100) return;
-    memcpy(&grid_offset, b + 0xc, 4);
+    grid_offset = b->grid_offset;
     c->focus_tile(u, grid_offset);
     *c->current_window = WindowCity;
     *c->redraw_requested = 1;

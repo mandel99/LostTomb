@@ -6,9 +6,7 @@ static int32_t add(int32_t a,int32_t b) { return (int32_t)((uint32_t)a+(uint32_t
 static int32_t sub(int32_t a,int32_t b) { return (int32_t)((uint32_t)a-(uint32_t)b); }
 static int32_t scroll_value(const PharaohPlayerListScroll *c)
 {
-    int32_t value;
-    memcpy(&value,c->players[*c->current_player].bytes+0x4834,4);
-    return value;
+    return c->players[*c->current_player].player.resource_scroll;
 }
 static int32_t click_value(const PharaohListScrollInput *c,int32_t visible,int32_t left,int32_t right,int32_t top,int32_t bottom,int32_t travel,int32_t *value)
 {
@@ -31,7 +29,7 @@ uint32_t pharaoh_ui_player_list_scroll_click(const PharaohPlayerListScroll *c)
     int32_t player=*c->current_player;
     value=add(value,1);
     *c->input.redraw=2;
-    memcpy(c->players[player].bytes+0x4834,&value,4);
+    c->players[player].player.resource_scroll=value;
     return 1;
 }
 /* 0x0055A060 */

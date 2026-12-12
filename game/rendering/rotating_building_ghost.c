@@ -3,6 +3,8 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/simulation/flood_simulation.h"
+#include "pharaoh/scenario/player_record.h"
 
 void pharaoh_rotating_building_ghost_draw(const PharaohRotatingGhostContext *c,
     const PharaohRotatingGhostOperations *o)
@@ -40,15 +42,15 @@ void pharaoh_rotating_building_ghost_draw(const PharaohRotatingGhostContext *c,
     count = c->part_sizes[size];
     for (int32_t i = 0; i < count; ++i) {
         const int32_t t = c->tile_offsets[o2][i] + tile;
-        const uint8_t *flood = c->flood_tiles[t];
-        if ((c->terrain[t] & 0x10000u) != 0 || (flood != NULL && flood[0x18] == 0)) {
+        const PharaohFloodTile *flood = (const PharaohFloodTile *)(const void *)c->flood_tiles[t];
+        if ((c->terrain[t] & 0x10000u) != 0 || (flood != NULL && flood->is_floodplain == 0)) {
             red = blocked = 1;
         }
         if ((c->terrain[t] & 0xeefed77fu) != 0 || c->walker_ids[t] != 0) {
             blocked = 1;
         }
     }
-    memcpy(&treasury, c->players + (size_t)*c->current_player * 0x49d8u + 0x0c, 4);
+    treasury = ((const PharaohScenarioPlayerRuntime *)(const void *)c->players + *c->current_player)->treasury;
     if (treasury < -4999) {
         red = 1;
     } else if (!blocked) {

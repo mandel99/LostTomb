@@ -38,7 +38,7 @@ static void detach_followers(PharaohFerryBoardingContext *c, int32_t leader)
 void pharaoh_ferry_board_passengers(PharaohFerryBoardingContext *c, int32_t ferry_walker_id,
     int32_t building_id, int32_t count)
 {
-    PharaohRingQueue *queue = &c->queues[c->buildings[building_id].runtime_value_ca].queue;
+    PharaohRingQueue *queue = &c->queues[c->buildings[building_id].ferry_queue_id].queue;
     const int32_t path = c->walkers[ferry_walker_id].formation_id;
     /* Passenger i is the DWORD after the active byte word: path * 11 + 1 + i. */
     int32_t *slots = (int32_t *)(void *)c->paths;
