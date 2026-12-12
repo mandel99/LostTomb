@@ -12,7 +12,7 @@ _Static_assert(sizeof(PharaohLaborCategory)==20 &&
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==264 &&
     offsetof(PharaohBuildingTypeRecord,building_type)==0x10 &&
     offsetof(PharaohBuildingTypeRecord,houses_covered)==0x18 &&
-    offsetof(PharaohBuildingTypeRecord,reserved_1a)==0x1a &&
+    offsetof(PharaohBuildingTypeRecord,labor_share)==0x1a &&
     offsetof(PharaohBuildingTypeRecord,resource_id)==0x43,
     "native labor building fields");
 
@@ -31,8 +31,7 @@ static uint16_t building_flag_38(const PharaohBuildingTypeRecord *building)
 }
 static void store_share(PharaohBuildingTypeRecord *building,int32_t value)
 {
-    const uint16_t bits=(uint16_t)(uint32_t)value;
-    memcpy(building->reserved_1a,&bits,sizeof(bits));
+    building->labor_share=(int16_t)(uint16_t)(uint32_t)value;
 }
 
 void pharaoh_city_labor_rebuild_demand(const PharaohCityLaborContext *c)
@@ -182,8 +181,7 @@ void pharaoh_city_labor_assign_buildings(const PharaohCityLaborContext *c,
             if((type==112 || type==205) && pharaoh_building_resource_is_permitted(c->buildings,id,c->resource_flags)!=0)
                 goto next_first;
         }
-        int16_t share;
-        memcpy(&share,b->reserved_1a,sizeof(share));
+        int16_t share=b->labor_share;
         if(share<=0) goto next_first;
         const int32_t cached=left[group];
         if(cached==0) store_workers(b,c->models[b->building_type].workers);
@@ -212,8 +210,7 @@ next_first:
         else if(group==2 && building_flag_38(b)!=0) goto next_second;
         if((group==0 || group==1) && pharaoh_building_resource_is_permitted(c->buildings,id,c->resource_flags)!=0)
             goto next_second;
-        int16_t share;
-        memcpy(&share,b->reserved_1a,sizeof(share));
+        int16_t share=b->labor_share;
         if(share<=0 || left[group]==0) goto next_second;
         const int32_t workers=b->num_workers,maximum=c->models[b->building_type].workers;
         if(workers>=maximum) goto next_second;

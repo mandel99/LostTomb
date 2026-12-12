@@ -4,7 +4,6 @@
 #include "pharaoh/core/x87_numeric.h"
 static int32_t add32(int32_t a,int32_t b) {return (int32_t)((uint32_t)a+(uint32_t)b);}
 static PharaohHealthPlayerLive *player(PharaohHealthRatingLive *c) {return &c->players[*c->current_player];}
-static uint8_t *raw(PharaohBuildingTypeRecord *b) {return (uint8_t *)b;}
 void pharaoh_city_health_update_rating_live(PharaohHealthRatingLive *c) {
     PharaohHealthPlayerLive *p=player(c);
     p->plague_house_count=0;
@@ -21,8 +20,7 @@ void pharaoh_city_health_update_rating_live(PharaohHealthRatingLive *c) {
                 pharaoh_city_health_spread_plague(c->disease,id);
                 p=player(c);p->plague_house_count=add32(p->plague_house_count,1);
             } else if(b->house_plague_risk==1000) HouseSpreadMalaria(c->disease,id);
-            uint8_t *v=raw(b);
-            int32_t score=(v[0x78]?25:0)+(v[0x6e]?15:0)+(b->house_food_variety?10:0)+(b->house_food_variety>1?5:0)+(b->house_food_variety>2?5:0)+(b->house_food_variety&&v[0x6e]?40:0);
+            int32_t score=(b->house_mortuary_access?25:0)+(b->house_dentist_access?15:0)+(b->house_food_variety?10:0)+(b->house_food_variety>1?5:0)+(b->house_food_variety>2?5:0)+(b->house_food_variety&&b->house_dentist_access?40:0);
             /* 0056F7D4 holds binary32 0x3c23d70a; exact promotion to double. */
             const double factor=(double)0.01f;
             const double population=b->house_population;

@@ -1,9 +1,8 @@
 #include "pharaoh/ui/building_warning_live.h"
 #include <stddef.h>
-_Static_assert(offsetof(PharaohBuildingTypeRecord,reserved_100)==0x100,"warning flags");
+_Static_assert(offsetof(PharaohBuildingTypeRecord,problem_overlay_flags)==0x100,"warning flags");
 static uint32_t mask(const PharaohBuildingTypeRecord *b) {
-    const uint8_t *p=b->reserved_100;
-    return (uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24);
+    return (uint32_t)b->problem_overlay_flags;
 }
 static void copy(char *d,const char *s) {while((*d++=*s++)) {}}
 static void append(char *d,const char *s) {while(*d) ++d;copy(d,s);}

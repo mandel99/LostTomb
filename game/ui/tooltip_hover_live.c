@@ -1,5 +1,6 @@
 #include "pharaoh/ui/tooltip_hover_live.h"
 #include "pharaoh/ui/window_ids.h"
+#include "pharaoh/scenario/player_record.h"
 #include <stddef.h>
 
 const int32_t pharaoh_tooltip_building_button_text[55]={
@@ -15,9 +16,6 @@ _Static_assert(offsetof(PharaohBuildingTypeRecord,building_type)==0x10, "buildin
 /* Native ADD/SUB wrap, including the signed elapsed-time comparison. */
 static int32_t add32(int32_t a, int32_t b) { return (int32_t)((uint32_t)a+(uint32_t)b); }
 static int32_t sub32(int32_t a, int32_t b) { return (int32_t)((uint32_t)a-(uint32_t)b); }
-static uint32_t read32le(const uint8_t *p) {
-    return (uint32_t)p[0] | ((uint32_t)p[1]<<8) | ((uint32_t)p[2]<<16) | ((uint32_t)p[3]<<24);
-}
 static int between(int32_t v,int32_t lo,int32_t hi) { return v>=lo && v<=hi; }
 
 /* 0x004C8750 */
@@ -94,8 +92,8 @@ int32_t pharaoh_tooltip_handle_hover_live(PharaohTooltipHoverLive *c) {
             break;
         case 4:
             if (focus==2) {
-                const uint8_t *p=c->player_records+(ptrdiff_t)*c->current_player*0x49d8;
-                if (!read32le(p+0x499c)) return 0;
+                const PharaohScenarioPlayerRuntime *p=(const PharaohScenarioPlayerRuntime *)(const void *)c->player_records+*c->current_player;
+                if (!p->salary_enabled) return 0;
             } else if (focus==0) goto reset;
             else if (focus>2) {
                 if (focus!=3) goto reset;

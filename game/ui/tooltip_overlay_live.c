@@ -2,6 +2,7 @@
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/runtime/status_log_format.h"
+#include "pharaoh/scenario/player_record.h"
 #include <stddef.h>
 
 const PharaohTooltipOverlayRule pharaoh_tooltip_overlay_rules[52]={
@@ -20,15 +21,13 @@ _Static_assert(offsetof(PharaohBuildingTypeRecord,house_food_54)==0x54,"food off
 _Static_assert(offsetof(PharaohBuildingTypeRecord,house_population)==0x1c,"population offset");
 _Static_assert(offsetof(PharaohBuildingTypeRecord,native_e4)==0xe4,"risk offset");
 _Static_assert(offsetof(PharaohHouseModel,food_types)==0x28,"model food offset");
-static int32_t s16(const uint8_t *p){uint32_t u=(uint32_t)p[0]|((uint32_t)p[1]<<8);return u<32768u?(int32_t)u:(int32_t)u-65536;}
-static int32_t s8(uint8_t v){return v<128?v:(int32_t)v-256;}
 static void copy_cstr(char *d,const char *s){while((*d++=*s++)!=0){}}
 static int32_t level(uint8_t v,int32_t base){return base+(v==0?0:v>=80?1:v>=20?2:3);}
 static int32_t bands(int32_t v,int32_t base){return base+(v<=0?0:v<=200?1:v<=400?2:v<=600?3:v<=800?4:5);}
 static int32_t percent(int32_t n,int32_t d){return pharaoh_scale_value_to_percent(n,d).value;}
 static uint32_t can_import(const PharaohTooltipOverlayLive *c,int32_t r){
-    const uint8_t *p=c->players+(size_t)*c->current_player*0x49d8u+0x4984;
-    return pharaoh_empire_can_import_resource_potentially(c->cities,c->limits,r,(int16_t)s16(p),(int16_t)s16(p+2),(int16_t)s16(p+4));
+    const PharaohScenarioPlayerRuntime *p=(const PharaohScenarioPlayerRuntime *)(const void *)c->players+*c->current_player;
+    return pharaoh_empire_can_import_resource_potentially(c->cities,c->limits,r,p->ra_trade_bonus_months,p->ra_trade_penalty_months,p->ra_trade_minor_penalty_months);
 }
 static void activate(const PharaohTooltipOverlayLive *c){
     int32_t x=*c->anchor_x,aux=*c->anchor_aux,y=*c->anchor_y;
@@ -49,7 +48,6 @@ int32_t pharaoh_tooltip_handle_overlay_live(const PharaohTooltipOverlayLive *c){
     }
     const PharaohTooltipOverlayRule *rule=&c->rules[overlay];
     const PharaohBuildingTypeRecord *b=&c->buildings[id];
-    const uint8_t *p=(const uint8_t *)b;
     if(rule->needs_building&&!id)return 0;
     if(rule->house_mode==1&&!b->house_size)return 0;
     if(rule->house_mode==2&&b->house_size)return 0;
@@ -58,25 +56,25 @@ int32_t pharaoh_tooltip_handle_overlay_live(const PharaohTooltipOverlayLive *c){
     pharaoh_text_select(c->selection,0x42,0);overlay=*c->overlay;
     switch(overlay){
     case 0x2d:
-        if(id&&b->house_size){v=p[0x77];entry=v>=80?9:v>16?10:v>0?11:((c->terrain[tile]&0x2000u)||p[0x3f])?3:2;}
+        if(id&&b->house_size){v=b->house_water_service;entry=v>=80?9:v>16?10:v>0?11:((c->terrain[tile]&0x2000u)||b->has_well_access)?3:2;}
         else{uint32_t t=c->terrain[tile];if(t&0x2000u)entry=3;else if(t&0x80u)entry=1;else return 0;}break;
-    case 4:v=s8(p[0x83]);entry=12+(v<0?0:v>6?6:v);break;
-    case 8:entry=bands(s16(p+0x48),0x2e);break;
-    case 9:entry=bands(s16(p+0x46),0x34);break;
+    case 4:v=b->house_god_count;entry=12+(v<0?0:v>6?6:v);break;
+    case 8:entry=bands(b->fire_risk,0x2e);break;
+    case 9:entry=bands(b->damage_risk,0x34);break;
     case 10:v=b->native_e4;entry=v<=0?0x3a:v<=100?0x3b:v<=200?0x3c:v<=300?0x3d:v<500?0x3e:0x3f;break;
-    case 11:v=s8(p[0x80]);entry=0x40+(v<=0?0:v>=90?10:1+v/10);break;
-    case 12:entry=level(p[0x6c],0x4b);break;
-    case 13:entry=level(p[0x6d],0x4f);break;
-    case 14:entry=level(p[0x6f],0x53);break;
-    case 15:entry=level(p[0x71],0x57);break;
-    case 16:entry=level(p[0x86],0xa8);break;
-    case 17:if(p[0x81]<=2)entry=100+p[0x81];break;
-    case 18:entry=level(p[0x72],0x13);break;
-    case 19:entry=level(p[0x73],0x17);break;
-    case 0x15:entry=level(p[0x75],0x1f);break;
-    case 0x17:entry=level(p[0x76],0x23);break;
-    case 0x16:v=p[0x6e];entry=v==0?0x84:v<20?0x85:v<80?0x86:0x87;break;
-    case 0x18:entry=level(p[0x78],0x27);break;
+    case 11:v=b->house_entertainment;entry=0x40+(v<=0?0:v>=90?10:1+v/10);break;
+    case 12:entry=level(b->house_booth_access,0x4b);break;
+    case 13:entry=level(b->house_bandstand_access,0x4f);break;
+    case 14:entry=level(b->house_pavilion_access,0x53);break;
+    case 15:entry=level(b->house_senet_access,0x57);break;
+    case 16:entry=level(b->house_zoo_access,0xa8);break;
+    case 17:if(b->house_education_level<=2)entry=100+b->house_education_level;break;
+    case 18:entry=level(b->house_school_access,0x13);break;
+    case 19:entry=level(b->house_library_access,0x17);break;
+    case 0x15:entry=level(b->house_physician_access,0x1f);break;
+    case 0x17:entry=level(b->house_apothecary_access,0x23);break;
+    case 0x16:v=b->house_dentist_access;entry=v==0?0x84:v<20?0x85:v<80?0x86:0x87;break;
+    case 0x18:entry=level(b->house_mortuary_access,0x27);break;
     case 0x19:
         v=pharaoh_building_house_tax_income(c->buildings,id);
         if(v<=0)entry=b->tax_collector_service?0x2c:0x2b;
@@ -102,11 +100,11 @@ int32_t pharaoh_tooltip_handle_overlay_live(const PharaohTooltipOverlayLive *c){
     case 0x1b:v=c->desirability[tile];entry=v< -10?0xa2:v<0?0xa3:v<=15?0xa4:v<=40?0xa5:v<=70?0xa6:0xa7;break;
     case 0x1c:v=c->fertility[tile];entry=v==0?0x6d:v<25?0x6c:v<50?0x6b:v<75?0x6a:0x69;break;
     case 0x1d:v=percent(b->houses_covered,300);entry=b->houses_covered<=0?0x5e:v<=20?0x5f:v<=40?0x60:v<=60?0x61:v<=80?0x62:0x63;break;
-    case 0x2c:if(!b->house_size)return 0;if(p[0x87]==1)entry=0x83;else if(p[0x87]==2)entry=0xac;else return 0;break;
+    case 0x2c:if(!b->house_size)return 0;if(b->render_warning_087==1)entry=0x83;else if(b->render_warning_087==2)entry=0xac;else return 0;break;
     case 0x2e:if(!b->house_size||b->house_population!=0)return 0;entry=0x9c;break;
     case 0x1f:if(!c->problems(c->user_data,id))return 0;c->selection->current=0;activate(c);return 1;
     case 0x1e:case 0x31:case 0x33:return 0;
-    case 0x32:entry=level(p[0x70],0x9e);break;
+    case 0x32:entry=level(b->house_courthouse_access,0x9e);break;
     default:break;
     }
     if(entry>=0)pharaoh_text_select(c->selection,0x42,entry);

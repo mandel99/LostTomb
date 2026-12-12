@@ -1,4 +1,7 @@
 #include "pharaoh/rendering/overlay_tiles.h"
+#include "pharaoh/building/model_types.h"
+#include "pharaoh/building/type_queries.h"
+#include "pharaoh/walker/record_queries.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -59,9 +62,6 @@ const int32_t *const pharaoh_overlay_building_types[52]={
     overlay_types_48,overlay_types_49,overlay_types_50,NULL};
 
 enum {
-    BUILDING_STRIDE = 0x108,
-    WALKER_STRIDE = 0x184,
-    MODEL_STRIDE = 0x28,
     GROUP_MEADOW = 0x1fb,
     GROUP_PROBLEM = 0x205,
     GROUP_DESIRABILITY = 0x22a,
@@ -73,14 +73,25 @@ enum {
     OVERLAY_PROBLEMS = 0x1f
 };
 
-static uint8_t *bld(const PharaohOverlayTileContext *c, int32_t id)
+static PharaohBuildingTypeRecord *bld(const PharaohOverlayTileContext *c, int32_t id)
 {
-    return c->buildings + (size_t)id * BUILDING_STRIDE;
+    return (PharaohBuildingTypeRecord *)(void *)c->buildings + id;
 }
 
-static int16_t rd16(const uint8_t *p, size_t o) { int16_t v; memcpy(&v, p + o, 2); return v; }
-static int32_t rd32(const uint8_t *p, size_t o) { int32_t v; memcpy(&v, p + o, 4); return v; }
-static void wr32(uint8_t *p, size_t o, int32_t v) { memcpy(p + o, &v, 4); }
+/* model_workers views the building model rows from their laborers field (0x00705EB8). */
+static int32_t model_laborers(const PharaohOverlayTileContext *c, int32_t type)
+{
+    return ((const PharaohBuildingModelRecord *)(const void *)(c->model_workers
+        - offsetof(PharaohBuildingModelRecord, laborers)) + type)->laborers;
+}
+
+/* walkers views the walker records from their next_walker_id_on_same_tile field (0x00BCD600). */
+static const PharaohWalkerQueryRecord *walker_record(const PharaohOverlayTileContext *c, int32_t id)
+{
+    return (const PharaohWalkerQueryRecord *)(const void *)(c->walkers
+        - offsetof(PharaohWalkerQueryRecord, next_walker_id_on_same_tile)) + id;
+}
+
 
 static uint32_t cell(const PharaohOverlayTileContext *c) { return c->scan->tile; }
 static int32_t group_base(const PharaohOverlayTileContext *c, int32_t g) { return c->image_groups[g][1]; }
@@ -177,17 +188,17 @@ static void draw_water_house_tiles(PharaohOverlayTileContext *c, int32_t x, int3
     uint32_t high_bits, uint32_t compare_bits, int top)
 {
     int32_t id = c->building_ids[cell(c)];
-    const uint8_t *b = bld(c, id);
+    const PharaohBuildingTypeRecord *b = bld(c, id);
     PharaohTileOffset single;
     int32_t count, image;
     const PharaohTileOffset *offsets;
 
-    if (b[5] != 0 && b[0x77] != 0) {
+    if (b->house_size != 0 && b->house_water_service != 0) {
         pharaoh_overlay_draw_building_problems(c, id, x, y, 0);
         return;
     }
     offsets = tile_offsets(c, c->footprints[cell(c)] & 0xfu, &count, &single);
-    image = water_building_image(c, b[5], b[0x77], high_bits, compare_bits);
+    image = water_building_image(c, b->house_size, b->house_water_service, high_bits, compare_bits);
     for (int32_t i = 0; i < count; ++i) {
         if (top)
             draw_top(c, image, offsets[i].x + x, offsets[i].y + y);
@@ -268,15 +279,15 @@ void pharaoh_overlay_draw_irrigation_ground(PharaohOverlayTileContext *c, int32_
     draw_map_image(c, x, y, 0, 0);
 }
 
-static int walker_is_busy_worker(const PharaohOverlayTileContext *c, const uint8_t *b)
+static int walker_is_busy_worker(const PharaohOverlayTileContext *c, const PharaohBuildingTypeRecord *b)
 {
-    int32_t walker = rd16(b, 0x2a);
-    const uint8_t *w;
+    int32_t walker = b->walker_id;
+    const PharaohWalkerQueryRecord *w;
 
     if (walker == 0)
         return 0;
-    w = c->walkers + (size_t)walker * WALKER_STRIDE;
-    return w[2] == 4 && w[0x30] == 8 && w[0x5e] != 0;
+    w = walker_record(c, walker);
+    return w->type == 4 && w->action_state == 8 && w->reserved_066[0] != 0;
 }
 
 static int listed_service_type(int32_t type)
@@ -295,12 +306,12 @@ static int listed_service_type(int32_t type)
 
 /* Returns 1 when the walker/storage checks mark the building (+0xC3), with
    `flags` updated for the 0x100 case. */
-static int service_problem(PharaohOverlayTileContext *c, int32_t *id_slot, uint8_t *b,
+static int service_problem(PharaohOverlayTileContext *c, int32_t *id_slot, PharaohBuildingTypeRecord *b,
     uint32_t *flags)
 {
     const PharaohOverlayTileOperations *o = c->ops;
     int32_t id = *id_slot;
-    int32_t type = rd16(b, 0x10);
+    int32_t type = b->building_type;
 
     if (o->is_farm(o->user_data, id) != 0 || (type >= 0x6a && type <= 0x6d))
         return walker_is_busy_worker(c, b);
@@ -310,10 +321,10 @@ static int service_problem(PharaohOverlayTileContext *c, int32_t *id_slot, uint8
         return 0;
     if (walker_is_busy_worker(c, b))
         return 1;
-    if (rd16(b, 0x3c) >= 1)
+    if (b->storage_link_amount >= 1)
         return 0;
     if (type == 0x4a) {
-        uint16_t boat = (uint16_t)rd16(b, 0xb4);
+        uint16_t boat = (uint16_t)b->runtime_value_b4;
 
         if ((boat & 0xf000u) == 0) {
             if (o->wharf_needs_boat(o->user_data, id_slot) == 0)
@@ -329,74 +340,74 @@ static int service_problem(PharaohOverlayTileContext *c, int32_t *id_slot, uint8
 void pharaoh_overlay_update_building_problems(PharaohOverlayTileContext *c, int32_t building)
 {
     const PharaohOverlayTileOperations *o = c->ops;
-    uint8_t *b = bld(c, building);
+    PharaohBuildingTypeRecord *b = bld(c, building);
     uint32_t flags;
 
-    if (rd16(b, 0x10) == 0x5c) {
-        wr32(b, 0x100, 0);
+    if (b->building_type == 0x5c) {
+        b->problem_overlay_flags = 0;
         return;
     }
-    if (building == 0 || rd16(b, 0x38) != 0)
+    if (building == 0 || b->runtime_value_038 != 0)
         return;
     flags = 0;
-    if (rd16(b, 0x46) > 800)
+    if (b->damage_risk > 800)
         flags = 1;
-    if (rd16(b, 0x48) > 800)
+    if (b->fire_risk > 800)
         flags |= 2;
-    wr32(b, 0x100, (int32_t)flags);
-    if (b[5] == 0) {
+    b->problem_overlay_flags = (int32_t)flags;
+    if (b->house_size == 0) {
         int32_t workers;
 
         if (service_problem(c, &building, b, &flags)) {
-            wr32(b, 0x100, (int32_t)flags);
-            b[0xc3] = 1;
+            b->problem_overlay_flags = (int32_t)flags;
+            b->native_c3 = 1;
         }
-        workers = rd32(c->model_workers, (size_t)rd16(b, 0x10) * MODEL_STRIDE);
+        workers = model_laborers(c, b->building_type);
         if (workers == 0)
             return;
         if (o->resource_is_permitted(o->user_data, building) == 0) {
-            if (rd16(b, 0x1a) < 1 && o->is_floodplain_farm(o->user_data, building) == 0)
+            if (b->labor_share < 1 && o->is_floodplain_farm(o->user_data, building) == 0)
                 flags |= 0x1000u;
-            else if (rd16(b, 0x40) == 0)
+            else if (b->num_workers == 0)
                 flags |= 0x200u;
-            else if (workers > rd16(b, 0x40))
+            else if (workers > b->num_workers)
                 flags |= 0x400u;
         } else {
             flags |= 0x800u;
         }
-        wr32(b, 0x100, (int32_t)flags);
-    } else if (b[0] != 0) {
-        int16_t population = rd16(b, 0x1c);
+        b->problem_overlay_flags = (int32_t)flags;
+    } else if (b->state != 0) {
+        int16_t population = b->house_population;
 
         if (population == 0)
             flags |= 8u;
-        else if (rd32(b, 0xec) != 0 && rd32(b, 0xec) < 3)
+        else if (b->house_plague_distance != 0 && b->house_plague_distance < 3)
             flags |= 0x10u;
-        wr32(b, 0x100, (int32_t)flags);
-        if (b[0x87] == 1) {
+        b->problem_overlay_flags = (int32_t)flags;
+        if (b->render_warning_087 == 1) {
             flags |= 0x20u;
-        } else if (b[0x87] == 2) {
+        } else if (b->render_warning_087 == 2) {
             flags |= 0x2000u;
-        } else if (rd32(b, 0xfc) > 800) {
+        } else if (b->house_plague_risk > 800) {
             if (population == 0)
                 goto finish;
             flags |= 4u;
         }
-        wr32(b, 0x100, (int32_t)flags);
+        b->problem_overlay_flags = (int32_t)flags;
         if (population == 0)
             goto finish;
-        if (rd32(b, 0xe4) > 800)
+        if (b->native_e4 > 800)
             flags |= 0x40u;
-        wr32(b, 0x100, (int32_t)flags);
+        b->problem_overlay_flags = (int32_t)flags;
         o->update_evolve_text(o->user_data, building);
         b = bld(c, building);
-        if (b[0x85] <= 0x1d || b[0x85] == 0x48 || b[0x85] == 0x46)
+        if (b->house_evolve_text <= 0x1d || b->house_evolve_text == 0x48 || b->house_evolve_text == 0x46)
             flags |= 0x80u;
-        wr32(b, 0x100, (int32_t)flags);
+        b->problem_overlay_flags = (int32_t)flags;
     }
 finish:
-    if (rd32(b, 0x100) != 0 && b[0xc3] == 0)
-        b[0xc3] = 1;
+    if (b->problem_overlay_flags != 0 && b->native_c3 == 0)
+        b->native_c3 = 1;
 }
 
 static int32_t root_flags(const PharaohOverlayTileContext *c, int32_t building)
@@ -404,7 +415,7 @@ static int32_t root_flags(const PharaohOverlayTileContext *c, int32_t building)
     int32_t root = pharaoh_building_follow_link(
         (const PharaohBuildingTypeRecord *)(const void *)c->buildings, building);
 
-    return rd32(bld(c, root), 0x100);
+    return bld(c, root)->problem_overlay_flags;
 }
 
 static int32_t edge_kind_start(uint32_t footprint)
@@ -416,7 +427,7 @@ static int32_t edge_kind_start(uint32_t footprint)
 static void draw_problem_edges(PharaohOverlayTileContext *c, int32_t building, uint32_t footprint,
     int32_t x, int32_t y, int32_t variant)
 {
-    const uint8_t *house_record = bld(c, building);
+    const PharaohBuildingTypeRecord *house_record = bld(c, building);
     int32_t count;
     PharaohTileOffset single;
     const PharaohTileOffset *offsets = tile_offsets(c, footprint, &count, &single);
@@ -429,9 +440,9 @@ static void draw_problem_edges(PharaohOverlayTileContext *c, int32_t building, u
 
         if (footprint <= 2) {
             house_record = bld(c, root);
-            flagged = rd32(house_record, 0x100) != 0;
+            flagged = house_record->problem_overlay_flags != 0;
         } else {
-            flagged = rd32(bld(c, building), 0x100) != 0;
+            flagged = bld(c, building)->problem_overlay_flags != 0;
         }
         if (flagged) {
             draw_map_image(c, x, y, 0, 0);
@@ -440,7 +451,7 @@ static void draw_problem_edges(PharaohOverlayTileContext *c, int32_t building, u
     }
     for (int32_t i = 0; i < count; ++i) {
         *c->active_image = (uint32_t)(group_base(c, GROUP_PROBLEM) + kinds[i] + variant);
-        if (house_record[5] != 0)
+        if (house_record->house_size != 0)
             *c->active_image += 4;
         draw(c, (int32_t)*c->active_image, offsets[i].x + x, offsets[i].y + y);
     }
@@ -484,12 +495,12 @@ static int32_t complex_edge_kind(int32_t orientation, int32_t row, int32_t colum
     return column == columns - 1 ? 1 : 3;
 }
 
-static void draw_complex_edges(PharaohOverlayTileContext *c, const uint8_t *b)
+static void draw_complex_edges(PharaohOverlayTileContext *c, const PharaohBuildingTypeRecord *b)
 {
-    uint8_t orientation = b[0xaa];
+    uint8_t orientation = b->industry_orientation;
     int32_t rows, columns, step;
-    int32_t base_x = rd16(b, 6) + c->part_offsets[orientation >> 1][0];
-    int32_t base_y = rd16(b, 8) + c->part_offsets[orientation >> 1][1];
+    int32_t base_x = b->x + c->part_offsets[orientation >> 1][0];
+    int32_t base_y = b->y + c->part_offsets[orientation >> 1][1];
 
     switch (orientation) {
     case 0: rows = 13; columns = 7; step = 1; break;
@@ -514,7 +525,7 @@ static void draw_complex_edges(PharaohOverlayTileContext *c, const uint8_t *b)
 void pharaoh_overlay_draw_building_problems(PharaohOverlayTileContext *c, int32_t building,
     int32_t x, int32_t y, int32_t variant)
 {
-    const uint8_t *b;
+    const PharaohBuildingTypeRecord *b;
     int32_t root, type, flagged;
     uint32_t footprint;
 
@@ -524,11 +535,11 @@ void pharaoh_overlay_draw_building_problems(PharaohOverlayTileContext *c, int32_
         pharaoh_overlay_update_building_problems(c, building);
     root = pharaoh_building_follow_link(
         (const PharaohBuildingTypeRecord *)(const void *)c->buildings, building);
-    flagged = rd32(bld(c, root), 0x100) != 0 && *c->overlay == OVERLAY_PROBLEMS;
+    flagged = bld(c, root)->problem_overlay_flags != 0 && *c->overlay == OVERLAY_PROBLEMS;
     if (c->ops->shows_building(c->ops->user_data, root) != 0)
         goto map_image;
     b = bld(c, building);
-    type = rd16(b, 0x10);
+    type = b->building_type;
     if (type == 0xd1 || flagged)
         goto map_image;
     footprint = c->footprints[cell(c)] & 0xfu;
@@ -550,7 +561,7 @@ void pharaoh_overlay_draw_building_problems(PharaohOverlayTileContext *c, int32_
         }
         for (int32_t i = 0; i < 9; ++i) {
             *c->active_image = (uint32_t)(group_base(c, GROUP_PROBLEM) + kinds[i]);
-            if (b[5] != 0)
+            if (b->house_size != 0)
                 *c->active_image += 4;
             draw(c, (int32_t)*c->active_image, x + c->size_offsets[1][i].x,
                 c->size_offsets[1][i].y + y);
@@ -560,7 +571,7 @@ void pharaoh_overlay_draw_building_problems(PharaohOverlayTileContext *c, int32_
     if (type == 0x49)
         return;
     if (type >= 0x41 && type <= 0x45) {
-        if (rd16(b, 0x38) == 0)
+        if (b->runtime_value_038 == 0)
             draw_complex_edges(c, b);
         return;
     }
@@ -569,14 +580,14 @@ void pharaoh_overlay_draw_building_problems(PharaohOverlayTileContext *c, int32_
             draw_problem_edges(c, building, footprint, x, y, variant);
         return;
     }
-    if (b[5] == 0) {
+    if (b->house_size == 0) {
         if (*c->overlay == OVERLAY_PROBLEMS && root_flags(c, building) != 0) {
             *c->active_image = c->images[cell(c)];
             draw(c, (int32_t)*c->active_image, x, y);
             return;
         }
         *c->active_image = (uint32_t)(group_base(c, GROUP_PROBLEM) + variant);
-    } else if (*c->overlay == OVERLAY_PROBLEMS && b[0xc3] != 0) {
+    } else if (*c->overlay == OVERLAY_PROBLEMS && b->native_c3 != 0) {
         *c->active_image = c->images[cell(c)] + (uint32_t)variant;
     } else {
         *c->active_image = (uint32_t)(group_base(c, GROUP_PROBLEM) + 4 + variant);
@@ -611,7 +622,7 @@ void pharaoh_overlay_draw_desirability(PharaohOverlayTileContext *c, int32_t x, 
             return;
         }
         id = c->building_ids[cell(c)];
-        if (id != 0 && bld(c, id)[5] != 0)
+        if (id != 0 && bld(c, id)->house_size != 0)
             group = GROUP_DESIRABILITY_HOUSE;
         if (value > -11)
             level = value < 0x46 ? value / 10 + 2 : 9;
@@ -644,7 +655,7 @@ void pharaoh_overlay_draw_goods_ground(PharaohOverlayTileContext *c, int32_t x, 
 {
     const uint32_t terrain = c->terrain[cell(c)];
     const int32_t id = c->building_ids[cell(c)];
-    const uint8_t *b = bld(c, id);
+    const PharaohBuildingTypeRecord *b = bld(c, id);
     double amount;
     int32_t level;
 
@@ -663,14 +674,14 @@ void pharaoh_overlay_draw_goods_ground(PharaohOverlayTileContext *c, int32_t x, 
         draw(c, (int32_t)*c->active_image, x, y);
         return;
     }
-    switch (rd16(b, 0x10)) {
+    switch (b->building_type) {
     case 0x46:
     case 0xbe:
-        amount = (double)rd16(b, 0x56 + (size_t)house_resource * 2u);
+        amount = (double)b->resource_stock[house_resource];
         break;
     case 0x47:
     case 0xbf:
-        amount = (double)rd16(b, 0x56 + (size_t)resource * 2u);
+        amount = (double)b->resource_stock[resource];
         break;
     case 0x48:
     case 0xc1:
@@ -681,11 +692,11 @@ void pharaoh_overlay_draw_goods_ground(PharaohOverlayTileContext *c, int32_t x, 
             pharaoh_building_follow_link((const PharaohBuildingTypeRecord *)(const void *)c->buildings, id), resource);
         break;
     default:
-        if (b[5] == 0) {
+        if (b->house_size == 0) {
             level = 0;
             goto draw_level;
         }
-        amount = (double)rd16(b, 0x54 + (size_t)house_resource * 2u) * 4.0;
+        amount = (double)b->house_inventory[house_resource] * 4.0;
         break;
     }
     /* Native float constants 0x0056F558 and 0x0056F554; ftol truncation. */
@@ -740,23 +751,23 @@ void pharaoh_overlay_draw_building_status_top(PharaohOverlayTileContext *c, int3
     int32_t x, int32_t y)
 {
     const int32_t linked = pharaoh_building_follow_link((const PharaohBuildingTypeRecord *)(const void *)c->buildings, building);
-    const uint8_t *b = bld(c, building);
+    const PharaohBuildingTypeRecord *b = bld(c, building);
     int32_t footprint, owner = building, icon_x, icon_y;
 
-    if (rd32(bld(c, linked), 0x100) == 0)
+    if (bld(c, linked)->problem_overlay_flags == 0)
         return;
     /* The native reads the footprint (0x00B285CC) only past this check. */
     footprint = (int32_t)(c->footprints[cell(c)] & 0xfu);
     draw_map_image(c, x, y, 1, 0);
-    if (b[5] == 0) {
-        if (rd16(b, 0x10) == 0x47) {
+    if (b->house_size == 0) {
+        if (b->building_type == 0x47) {
             c->ops->draw_storage_goods(c->ops->user_data, building, (int32_t)cell(c), x, y);
         } else if (c->ops->is_farm(c->ops->user_data, building) != 0) {
             if ((c->edges[cell(c)] & 0x40u) != 0)
                 c->ops->draw_farm_crops(c->ops->user_data, building,
                     (int32_t)c->scan->tile_x[2] + x + 2, y - (int32_t)c->scan->tile_y[2], 1);
         } else {
-            const int16_t type = rd16(bld(c, linked), 0x10);
+            const int16_t type = bld(c, linked)->building_type;
             if (type >= 0x41 && type <= 0x45) {
                 if (footprint == 0 || (c->edges[cell(c)] & 0x40u) == 0)
                     return;
@@ -767,7 +778,7 @@ void pharaoh_overlay_draw_building_status_top(PharaohOverlayTileContext *c, int3
     icon_x = (int32_t)c->scan->tile_x[3] * footprint + x + 0x12;
     icon_y = (int32_t)c->scan->tile_y[3] * footprint + y - 2;
     for (int32_t i = 0; i < 0x0e; ++i) {
-        if ((rd32(bld(c, owner), 0x100) & (1 << i)) != 0) {
+        if ((bld(c, owner)->problem_overlay_flags & (1 << i)) != 0) {
             draw(c, group_base(c, GROUP_STATUS_ICONS) + (i == 0x0c ? 9 : i), icon_x, icon_y);
             icon_y -= 0x0e;
         }

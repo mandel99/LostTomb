@@ -2,7 +2,7 @@
 #include <stddef.h>
 
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==264,"native building stride");
-_Static_assert(offsetof(PharaohBuildingTypeRecord,reserved_3e)+1==0x3f,"well access BYTE");
+_Static_assert(offsetof(PharaohBuildingTypeRecord,has_well_access)==0x3f,"well access BYTE");
 
 /* Complete current/old Unit01135 C with actual native load timing. */
 void pharaoh_map_update_orientation_corners(const PharaohNativeMapLeafContext *c)
@@ -88,7 +88,7 @@ void pharaoh_map_mark_well_access(const PharaohNativeMapLeafContext *c,int32_t i
                 uint32_t scan=tile,cells=right-left+1u;tile+=cells;*c->result_x=left+cells;
                 do{
                     const int32_t occupant=c->building_grid[scan++];
-                    if(occupant!=0)c->buildings[occupant].reserved_3e[1]=1;
+                    if(occupant!=0)c->buildings[occupant].has_well_access=1;
                 }while(--cells);
             }
             tile+=left-right+227u;

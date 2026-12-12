@@ -4,7 +4,7 @@
 
 _Static_assert(offsetof(PharaohWalkerQueryRecord,building_id)==0x5a &&
     offsetof(PharaohWalkerQueryRecord,reserved_066)==0x66 &&
-    offsetof(PharaohBuildingTypeRecord,reserved_100)==0x100,
+    offsetof(PharaohBuildingTypeRecord,problem_overlay_flags)==0x100,
     "native walker overlay field offsets");
 static const PharaohScenarioPlayerRuntime *player(const PharaohWalkerOverlayContext *c)
 {return &c->players[*c->current_player];}
@@ -69,7 +69,7 @@ int32_t pharaoh_walker_matches_overlay(const PharaohWalkerOverlayContext *c,int3
     case 31:
         if(type==4) return w->action_state==8 && w->reserved_066[0]!=0;
         if(type==5) {
-            uint32_t flags;memcpy(&flags,c->buildings[w->building_id].reserved_100,sizeof(flags));
+            uint32_t flags=(uint32_t)c->buildings[w->building_id].problem_overlay_flags;
             return (flags&0x1000u)!=0;
         }
         return type==106 || type==109 || type==107;

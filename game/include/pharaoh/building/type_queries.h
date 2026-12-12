@@ -48,7 +48,7 @@ typedef struct PharaohBuildingTypeRecord {
     };
     int16_t runtime_value_016;
     int16_t houses_covered;
-    uint8_t reserved_1a[2];
+    int16_t labor_share; /* workers the labor pass assigns; below 1 the overlay flags no labor */
     int16_t house_population;
     int16_t house_population_room;
     int16_t distance_from_entry;
@@ -70,7 +70,8 @@ typedef struct PharaohBuildingTypeRecord {
     union { int16_t runtime_value_038, prev_part_building_id; };
     union { int16_t next_storage_building_id, next_part_building_id; };
     union { int16_t storage_link_amount, loads_stored_render; };
-    uint8_t reserved_3e[2];
+    uint8_t reserved_3e;
+    uint8_t has_well_access; /* set by the well coverage pass */
     int16_t num_workers;
     uint8_t reserved_42;
     uint8_t resource_id;
@@ -130,19 +131,27 @@ typedef struct PharaohBuildingTypeRecord {
         };
         union { int32_t origin_x, royal_tomb_chamber_kind;
             uint32_t pyramid_worker_image; };
-        union { int32_t origin_y; uint32_t pyramid_transient_image; };
+        union { int32_t origin_y; uint32_t pyramid_transient_image;
+            /* House access levels the service overlays and tooltips read. */
+            struct { uint8_t house_booth_access, house_bandstand_access, house_dentist_access,
+                house_pavilion_access; }; };
         union {
             uint8_t reserved_70[0x84 - 0x70];
             struct { uint32_t mausoleum_orientation; uint8_t mausoleum_native_74[0x10]; };
             /* House service coverage the overlays 0x00433ED0 and 0x00434400 read. */
-            struct { uint8_t house_native_70[0x77 - 0x70];
+            struct { uint8_t house_courthouse_access, house_senet_access, house_school_access,
+                    house_library_access, house_native_74, house_physician_access, /* house_dentist_access is the other health input */
+                    house_apothecary_access;
                 uint8_t house_water_service; /* water coverage the tooltip grades at 80/16/0 */
-                uint8_t house_native_78[0x7f - 0x78];
+                uint8_t house_mortuary_access;
+                uint8_t house_god_access[5]; /* temple access per god */
+                uint8_t house_native_7e;
                 uint8_t house_food_variety; /* food types eaten this month */ int8_t house_entertainment;
-                uint8_t house_native_81[2]; int8_t house_god_count; };
+                uint8_t house_education_level; /* 1..3 */ uint8_t house_health_level; int8_t house_god_count; };
         };
-        int16_t house_native_84; /* house evolve WORD; the boat id is runtime_value_b4 */
-        union { uint8_t reserved_86[0x8c - 0x86]; struct { uint8_t render_native_086,render_warning_087,render_native_088[4]; }; };
+        union { int16_t house_native_84; /* house evolve WORD; the boat id is runtime_value_b4 */
+            struct { uint8_t house_native_084; uint8_t house_evolve_text; /* set by the evolve text update */ }; };
+        union { uint8_t reserved_86[0x8c - 0x86]; struct { union { uint8_t render_native_086, house_zoo_access; }; uint8_t render_warning_087,render_native_088[4]; }; };
         int32_t house_tax_income;
         union {
             uint8_t reserved_90[8];
@@ -159,7 +168,8 @@ typedef struct PharaohBuildingTypeRecord {
         uint8_t runtime_value_a8;
         union { uint8_t temple_upgrade;
             uint8_t industry_timer_a9; /* counted down by the production update */
-            uint8_t bazaar_linen_buyer_enabled; /* lets a bazaar send its linen buyer */ };
+            uint8_t bazaar_linen_buyer_enabled; /* lets a bazaar send its linen buyer */
+            uint8_t venue_show_days_a9; /* 32 after a walker of type 0x11 performs */ };
         union { uint8_t reserved_aa[0xae - 0xaa];
             struct { uint8_t industry_orientation, industry_native_ab[2];
                 uint8_t industry_curse_days; /* blocks production while nonzero */ };
@@ -186,7 +196,7 @@ typedef struct PharaohBuildingTypeRecord {
     uint8_t reserved_bc;
     uint8_t ruin_has_plague;
     union { uint8_t reserved_be[0xc1 - 0xbe];
-        struct { uint8_t render_native_be, render_tint_bf, render_native_c0; };
+        struct { union { uint8_t render_native_be; int8_t house_desirability; }; uint8_t render_tint_bf, render_native_c0; };
     };
     union { uint8_t runtime_value_c1; uint8_t storage_id; };
     union { uint8_t reserved_c2[2];
@@ -206,7 +216,7 @@ typedef struct PharaohBuildingTypeRecord {
         struct { int32_t native_e0,native_e4,house_malaria_risk,house_plague_distance,native_f0,health_distance_4,health_distance_40000; };
     };
     int32_t house_plague_risk;
-    uint8_t reserved_100[4];
+    int32_t problem_overlay_flags; /* bits the problems overlay draws as status icons */
     int16_t destination_walker_count;
     int16_t destination_payload_total;
 } PharaohBuildingTypeRecord;

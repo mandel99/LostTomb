@@ -763,30 +763,26 @@ void pharaoh_building_toggle_orders_view(PharaohBuildingTypeRecord *buildings,
     *redraw_requested = 1;
 }
 
-#define BUILDING_BYTE(building, offset) \
-    (*((const uint8_t *)(building) + (offset)))
-#define BUILDING_DWORD(building, offset) \
-    (*((const int32_t *)((const uint8_t *)(building) + (offset))))
 #define DEFINE_SERVICE_NEED(name, excluded, field) \
 int32_t name(const PharaohBuildingTypeRecord *buildings, int32_t id, \
     int32_t enabled) \
 { \
     const PharaohBuildingTypeRecord *building = &buildings[id]; \
-    if (building->building_type == (excluded) || BUILDING_BYTE(building, 5) == 0 || \
+    if (building->building_type == (excluded) || building->house_size == 0 || \
         enabled == 0) return 0; \
-    return 10 - BUILDING_BYTE(building, (field)) / 10; \
+    return 10 - building->field / 10; \
 }
 
 /* Complete C translations of Pharaoh.exe 0x004343A0 and
  * 0x00434510..0x00434750. */
-DEFINE_SERVICE_NEED(pharaoh_building_service_need_004343a0, 0xb4, 0x77)
-DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434510, 0x33, 0x72)
-DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434570, 0x35, 0x73)
-DEFINE_SERVICE_NEED(pharaoh_building_service_need_004345d0, 0x31, 0x75)
-DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434630, 0x31, 0x6e)
-DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434690, 0x2e, 0x76)
-DEFINE_SERVICE_NEED(pharaoh_building_service_need_004346f0, 0x2f, 0x78)
-DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434750, 0xb8, 0x70)
+DEFINE_SERVICE_NEED(pharaoh_building_service_need_004343a0, 0xb4, house_water_service)
+DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434510, 0x33, house_school_access)
+DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434570, 0x35, house_library_access)
+DEFINE_SERVICE_NEED(pharaoh_building_service_need_004345d0, 0x31, house_physician_access)
+DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434630, 0x31, house_dentist_access)
+DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434690, 0x2e, house_apothecary_access)
+DEFINE_SERVICE_NEED(pharaoh_building_service_need_004346f0, 0x2f, house_mortuary_access)
+DEFINE_SERVICE_NEED(pharaoh_building_service_need_00434750, 0xb8, house_courthouse_access)
 
 /* Complete C translations of Pharaoh.exe 0x004340E0 and 0x00434250. */
 int32_t pharaoh_building_service_need_004340e0(
@@ -794,9 +790,9 @@ int32_t pharaoh_building_service_need_004340e0(
     int32_t first_enabled, int32_t second_enabled)
 {
     const PharaohBuildingTypeRecord *b = &buildings[id];
-    if (b->building_type == 0x1f || b->building_type == 0x24 || BUILDING_BYTE(b, 5) == 0 ||
+    if (b->building_type == 0x1f || b->building_type == 0x24 || b->house_size == 0 ||
         first_enabled + second_enabled == 0) return 0;
-    return 10 - BUILDING_BYTE(b, 0x6c) / 10;
+    return 10 - b->house_booth_access / 10;
 }
 
 int32_t pharaoh_building_service_need_00434250(
@@ -804,9 +800,9 @@ int32_t pharaoh_building_service_need_00434250(
     int32_t first_enabled, int32_t second_enabled)
 {
     const PharaohBuildingTypeRecord *b = &buildings[id];
-    if (b->building_type == 0x20 || b->building_type == 0x25 || BUILDING_BYTE(b, 5) == 0 ||
+    if (b->building_type == 0x20 || b->building_type == 0x25 || b->house_size == 0 ||
         first_enabled + second_enabled == 0) return 0;
-    return 10 - BUILDING_BYTE(b, 0x71) / 10;
+    return 10 - b->house_senet_access / 10;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004E5A30. */
@@ -815,7 +811,7 @@ int32_t pharaoh_building_obelisk_part_number(
 {
     const PharaohBuildingTypeRecord *b = &buildings[id];
     const int32_t parts = b->building_type == 0xcf ? 10 : 18;
-    int32_t result = (BUILDING_BYTE(b, 0x55) - 0x21) * parts / 0x42 + 1;
+    int32_t result = (b->pyramid_work_phase - 0x21) * parts / 0x42 + 1;
     return result < parts ? result : parts;
 }
 
@@ -824,8 +820,8 @@ int32_t pharaoh_building_house_tax_income(
     const PharaohBuildingTypeRecord *buildings, int32_t id)
 {
     const PharaohBuildingTypeRecord *b = &buildings[id];
-    if (BUILDING_BYTE(b, 5) == 0) return 0;
-    return (BUILDING_DWORD(b, 0x8c) + 5000) / 10000;
+    if (b->house_size == 0) return 0;
+    return (b->house_tax_income + 5000) / 10000;
 }
 
 /* Complete C translations of Pharaoh.exe 0x004C0ED0 and 0x004C5120. */
@@ -949,9 +945,9 @@ int32_t pharaoh_building_service_status_00434060(
 {
     const PharaohBuildingTypeRecord *b = &buildings[id];
     uint8_t status;
-    if (b->building_type == 0x33 || b->building_type == 0x35 || BUILDING_BYTE(b, 5) == 0 ||
+    if (b->building_type == 0x33 || b->building_type == 0x35 || b->house_size == 0 ||
         first_enabled + second_enabled == 0) return 0;
-    status = BUILDING_BYTE(b, 0x81);
+    status = b->house_education_level;
     if (status == 1) return 8;
     if (status == 2) return 5;
     if (status == 3) return 2;
@@ -965,9 +961,9 @@ int32_t pharaoh_building_service_need_00434150(
 {
     const PharaohBuildingTypeRecord *b = &buildings[id];
     if (b->building_type == 0x1e || b->building_type == 0x22 || b->building_type == 0x24 ||
-        BUILDING_BYTE(b, 5) == 0 ||
+        b->house_size == 0 ||
         first_enabled + second_enabled + third_enabled == 0) return 0;
-    return 10 - BUILDING_BYTE(b, 0x6d) / 10;
+    return 10 - b->house_bandstand_access / 10;
 }
 
 int32_t pharaoh_building_service_need_004341d0(
@@ -976,9 +972,9 @@ int32_t pharaoh_building_service_need_004341d0(
 {
     const PharaohBuildingTypeRecord *b = &buildings[id];
     if (b->building_type == 0x21 || b->building_type == 0x22 || b->building_type == 0x23 ||
-        BUILDING_BYTE(b, 5) == 0 ||
+        b->house_size == 0 ||
         first_enabled + second_enabled + third_enabled == 0) return 0;
-    return 10 - BUILDING_BYTE(b, 0x6f) / 10;
+    return 10 - b->house_pavilion_access / 10;
 }
 
 /* Complete logical-byte translation of Pharaoh.exe 0x004696B0. */
@@ -1042,9 +1038,9 @@ int32_t pharaoh_building_lift_has_water(
     const uint32_t *terrain, const int32_t first_offsets[4],
     const int32_t second_offsets[4])
 {
-    const uint8_t *b = (const uint8_t *)&buildings[id];
-    const uint8_t orientation = b[0xaa];
-    const int32_t grid_offset = *(const int32_t *)(b + 0x0c);
+    const PharaohBuildingTypeRecord *b = &buildings[id];
+    const uint8_t orientation = b->industry_orientation;
+    const int32_t grid_offset = b->grid_offset;
     return (terrain[grid_offset + first_offsets[orientation]] & 4u) != 0 ||
         (terrain[grid_offset + second_offsets[orientation]] & 4u) != 0;
 }
@@ -1054,9 +1050,9 @@ int32_t pharaoh_house_check_desirability(
     const PharaohBuildingTypeRecord *buildings,
     const PharaohHouseModel *house_models, int32_t id)
 {
-    const uint8_t *b = (const uint8_t *)&buildings[id];
-    const int32_t level = *(const int16_t *)(b + 0x12);
-    const int32_t desirability = (int8_t)b[0xbe];
+    const PharaohBuildingTypeRecord *b = &buildings[id];
+    const int32_t level = b->subtype;
+    const int32_t desirability = b->house_desirability;
     const int32_t evolve = level > 0x12 ? 1000 :
         house_models[level].evolve_desirability;
     if (desirability <= house_models[level].devolve_desirability) return -1;
@@ -1069,10 +1065,10 @@ void pharaoh_entertainer_update_show_days(
     PharaohBuildingTypeRecord *buildings, int32_t walker_id)
 {
     const PharaohWalkerQueryRecord *w = &walkers[walker_id];
-    uint8_t *b = (uint8_t *)&buildings[w->entertainment_building_id];
-    if (w->type == 0x0f) b[0xa7] = 0x20;
-    else if (w->type == 0x10) b[0xa8] = 0x20;
-    else if (w->type == 0x11) b[0xa9] = 0x20;
+    PharaohBuildingTypeRecord *b = &buildings[w->entertainment_building_id];
+    if (w->type == 0x0f) b->runtime_value_a7 = 0x20;
+    else if (w->type == 0x10) b->runtime_value_a8 = 0x20;
+    else if (w->type == 0x11) b->venue_show_days_a9 = 0x20;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004B55F0. */
@@ -1081,11 +1077,9 @@ int32_t pharaoh_formation_legion_at_building(
     const PharaohBuildingTypeRecord *buildings, int32_t grid_offset)
 {
     const int32_t id = building_id_grid[grid_offset];
-    const uint8_t *b;
     if (id <= 0 || buildings[id].state != 1) return 0;
     if (buildings[id].building_type != 0x36 && buildings[id].building_type != 0x39) return 0;
-    b = (const uint8_t *)&buildings[id];
-    return *(const int16_t *)(b + 0x50);
+    return buildings[id].formation_id;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00452200. */
