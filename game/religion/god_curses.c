@@ -8,6 +8,7 @@
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/scenario/scene_routing.h"
 #include "pharaoh/simulation/disease.h"
+#include "pharaoh/walker/walker_type_ids.h"
 
 enum {
     STATE_IN_USE = 1,
@@ -230,8 +231,8 @@ void pharaoh_hailstorm(PharaohGodEffectContext *c)
         roll = c->random->values->random_1_15_bit % 100u;
         if (w->action_state == 8) {
             chance = 0x19;
-        } else if (type == 0x0b || type == 0x0c || type == 0x0d ||
-                   (type > 0x2a && type < 0x3a) || type == 99) {
+        } else if (type == WalkerTypeArcher || type == WalkerTypeInfantry || type == WalkerTypeCharioteer ||
+                   (type > WalkerTypeEnemyArcher - 1 && type < WalkerTypeKingdomSoldier + 1) || type == WalkerTypeBedouinInfantry) {
             chance = 0x32;
         } else if (WalkerTypeIsDangerousAnimal(type) != 0) {
             chance = 0x32;

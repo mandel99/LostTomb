@@ -46,7 +46,7 @@ int32_t pharaoh_overlay_disease_height(const PharaohOverlayBuilding *b)
 /* Complete C translation of Pharaoh.exe 0x00433E80. */
 int32_t pharaoh_overlay_crime_height(const PharaohOverlayBuilding *b)
 {
-    if (b->type == 55 || b->type == 184 || b->type == 99) return 0;
+    if (b->type == BuildingPoliceStation || b->type == BuildingCourthouse || b->type == BuildingBurningRuin) return 0;
     if (b->house_size == 0u) return 0;
     return b->crime_risk / 100;
 }
@@ -138,7 +138,7 @@ int32_t pharaoh_overlay_entertainment_height(
     uint32_t total;
 
     *active_sprite_image = map_image;
-    if ((b->type >= 30 && b->type <= 37) || b->type == 226) return 0;
+    if ((b->type >= BuildingBandstand && b->type <= BuildingBullfightSchool) || b->type == BuildingZoo) return 0;
     if (b->house_size == 0u) return 0;
 
     total = (uint32_t)active_venue_counts[0];

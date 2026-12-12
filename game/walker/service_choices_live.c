@@ -4,9 +4,10 @@
 #include "pharaoh/map/service_visit.h"
 #include "pharaoh/runtime/native_leaf_queries.h"
 #include "pharaoh/monuments/royal_tomb_queries.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include <stddef.h>
 static int blocked(int16_t type, uint8_t walker_type) {
-    return type==0xab || type==0xca || (type==0x8a && walker_type!=0x62) || type==0x88;
+    return type==BuildingGatehouse || type==BuildingGatehouseUp || (type==BuildingRoadblock && walker_type!=WalkerTypePlaguedCitizen) || type==BuildingFerryLanding;
 }
 uint32_t pharaoh_walker_service_choices_live(const PharaohServiceChoicesContext *c,int32_t tile,uint32_t walker) {
     /* 005DC128: original direction offsets, confirmed in EXE. */

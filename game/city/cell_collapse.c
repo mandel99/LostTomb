@@ -108,9 +108,9 @@ void pharaoh_city_cell_collapse(PharaohCellCollapseContext *c, int32_t x, int32_
         int16_t type = b->building_type;
         if ((uint8_t)pharaoh_building_type_is_monument(type) != 0)
             return;
-        if (type == 0xca) {
+        if (type == BuildingGatehouseUp) {
             c->complex_clear_parts(c->user, id);
-        } else if (type == 0x1f || type == 0x1e || type == 0x21 || type == 0xd1) {
+        } else if (type == BuildingBooth || type == BuildingBandstand || type == BuildingPavilion || type == BuildingFestivalSquare) {
             const int32_t main = pharaoh_building_main_part_id(records, id);
             if (main > 0) {
                 *c->undo_venue_flag = 1;

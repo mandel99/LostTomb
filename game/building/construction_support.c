@@ -37,7 +37,7 @@ uint32_t pharaoh_construction_storage_allocate(
     storage->building_id=(int16_t)building;
     if(maximum<=(int32_t)slot) *c->highest_storage=(int32_t)slot;
     const int32_t kind=c->surface->buildings[building].building_type;
-    if(kind==70||kind==190) {
+    if(kind==BuildingBazaar||kind==BuildingBazaarUp) {
         uint32_t i=0;
         if(*c->resources->resource_count>0) do {
             const uint32_t resource=(uint32_t)c->resources->resources[i];
@@ -47,13 +47,13 @@ uint32_t pharaoh_construction_storage_allocate(
         } while((int32_t)i<*c->resources->resource_count);
         return slot;
     }
-    if(kind!=71&&kind!=72) return slot;
+    if(kind!=BuildingGranary&&kind!=BuildingStorageYard) return slot;
     for(uint32_t i=0;i<36;++i) {
         storage->resource_state[i]=1;
         storage->accept_amount[i]=3200;
         storage->get_amount[i]=3200;
     }
-    if(kind==71) {
+    if(kind==BuildingGranary) {
         uint32_t remaining=(uint32_t)*c->resources->food_count,i=0;
         if((int32_t)remaining>0) do {
             const uint32_t resource=(uint32_t)c->resources->foods[i];

@@ -9,6 +9,7 @@
 #include "pharaoh/events/event_queries.h"
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/walker/record_queries.h"
+#include "pharaoh/walker/walker_type_ids.h"
 
 enum { REQUEST_MILITARY = 0x25 };
 
@@ -185,7 +186,7 @@ static void draw_formation_row(const PharaohMilitaryAdvisorContext *c, int32_t f
     o->text(u, 0x8a, f->legion_id, PX + 100, row + 0x53 + PY, g->fonts[PHARAOH_FONT_HEADING], 0, OX, OY);
     TW = 0;
     o->number(u, f->member_count, '@', c->space_text, PX + 100, row + 100 + PY, small, 0, OX, OY);
-    entry = type == 0x0d ? 0x21 : type == 0x0b ? 0x23 : 0x22;
+    entry = type == WalkerTypeCharioteer ? 0x21 : type == WalkerTypeArcher ? 0x23 : 0x22;
     o->text(u, 0x8a, entry, TW + 100 + PX, row + 100 + PY, small, 0, OX, OY);
     o->centered(u, 0x8a, f->morale / 5 + 0x25, PX + 200, row + 0x5b + PY, 0x96, small, 0,
         OX, OY);

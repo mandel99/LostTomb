@@ -5,6 +5,7 @@
 #include "pharaoh/commerce/storage_source.h"
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/walker/record_queries.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -72,7 +73,7 @@ void pharaoh_bazaar_find_sources(const PharaohBazaarSourceContext *c,
             continue;
         }
         kind = source->building_type;
-        if (kind == 0x47 || kind == 0xbf) {
+        if (kind == BuildingGranary || kind == BuildingGranaryUp) {
             if (*c->editor_active != 0 || source->has_road_access == 0 || source->distance_from_entry <= 0
                     || source->road_network_id != target->road_network_id || !nearby(c, source, target)) {
                 continue;
@@ -83,7 +84,7 @@ void pharaoh_bazaar_find_sources(const PharaohBazaarSourceContext *c,
                     append(c, r - 1, id, source);
                 }
             }
-        } else if (kind == 0x48 || kind == 0xc1) {
+        } else if (kind == BuildingStorageYard || kind == BuildingStorageYardUp) {
             if (source->has_road_access == 0 || source->distance_from_entry <= 0 || !nearby(c, source, target)) {
                 continue;
             }

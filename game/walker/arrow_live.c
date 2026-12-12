@@ -1,4 +1,5 @@
 #include "pharaoh/walker/arrow_live.h"
+#include "pharaoh/walker/walker_type_ids.h"
 
 enum { ArrowMaxTicks = 120, WalkerDead = 2, WalkerCorpse = 4, MaxDefense = 20,
     ArrowGroup = 270 /* 0x00F56424 */ };
@@ -111,7 +112,7 @@ enum { TypeWarship = 78, TypeJavelinShip = 62, TypeEnemyJavelin = 42, TypeAnimal
 
 static int32_t has_hit_points(int32_t type)
 {
-    return type == 93 || type == 92 || type == 100 || type == 101;
+    return type == WalkerTypeEnemyWarship || type == WalkerTypeEnemyTransport || type == WalkerTypeEgyptianWarship || type == WalkerTypeEgyptianTransport;
 }
 
 static void javelin_hit(const PharaohJavelinLive *c, int32_t target,
