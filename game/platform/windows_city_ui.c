@@ -84,6 +84,9 @@
 #include "pharaoh/ui/editor_city_tools.h"
 #include "pharaoh/editor/scenario_settings_window.h"
 #include "pharaoh/editor/navigation_buttons.h"
+#include "pharaoh/editor/city_route_buttons.h"
+#include "pharaoh/editor/event_buttons.h"
+#include "pharaoh/editor/event_edit_window.h"
 #include "pharaoh/editor/modal_actions.h"
 #include "pharaoh/map/moisture.h"
 #include "pharaoh/map/surface_tiles.h"
@@ -441,7 +444,7 @@ struct PharaohWindowsCityUi {
     PharaohGenericButton editor_select_footer;
     /* The editor windows' generic buttons, the event list arrows 0x005D9A48
        and the numeric dialog 0x00403790 (window 0x0E). */
-    PharaohGenericButton editor_panel_buttons[145];
+    PharaohGenericButton editor_panel_buttons[258]; /* EditorPanelRowCount */
     PharaohGenericButtonInputState editor_panel_input;
     int32_t editor_panel_focus; /* 0x007056C8 */
     uint8_t editor_panels_ready,editor_panel_logged;
@@ -460,6 +463,9 @@ struct PharaohWindowsCityUi {
     /* 0x004264D0 for the editor windows' messages, from the advisors. */
     void (*editor_popup)(void *owner,int32_t message);
     void *editor_popup_owner;
+    /* The event window's edit cells (0x0078A636 the value, the field and the
+       phrase) its buttons and their list and keypad completions share. */
+    PharaohEventEditorContext editor_event_edit;
 };
 
 static void options_tables_initialize(struct PharaohWindowsCityUi *u);
@@ -1128,10 +1134,12 @@ int32_t pharaoh_windows_city_ui_begin_frame(PharaohWindowsStartupHost *h,
     }
     if(h->graphics.redraw_requested!=0) {
         /* 0x004D71C0 draws no sidebar for the keypad 0x0E and the select
-           lists 0x0F/0x48 (the list draws itself): they stay over the frozen
-           frame of the window that opened them, such as the empire editor. */
+           lists 0x0F/0x48 (the list draws itself), nor for the trade windows
+           0x24/0x4E: they stay over the frozen frame of the window that
+           opened them, such as the empire editor. */
         const uint8_t w=u->current_window!=NULL?*u->current_window:WindowCity;
-        if(w!=WindowNumericInput&&w!=WindowSelectList&&w!=WindowSelectListAlt)
+        if(w!=WindowNumericInput&&w!=WindowSelectList&&w!=WindowSelectListAlt&&
+           w!=WindowEditorTradeAmounts&&w!=WindowEditorTradePrices)
             pharaoh_sidebar_draw_background(&u->sidebar,&u->sidebar_ops);
         h->graphics.redraw_requested=0; /* native004D71C0 state1 */
     }
@@ -2379,6 +2387,12 @@ void pharaoh_windows_city_ui_bind_editor_route(PharaohWindowsStartupHost *h,
     struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
     if(u!=NULL) u->editor_route=route;
 }
+void pharaoh_windows_city_ui_bind_empire_load(PharaohWindowsStartupHost *h,
+    void (*load)(void *owner,int32_t slot),void *owner)
+{
+    struct PharaohWindowsCityUi *const u=h!=NULL?h->city_ui:NULL;
+    if(u!=NULL) {u->editor_numeric.confirm_empire_city=load;u->editor_numeric.user_data=owner;}
+}
 void pharaoh_windows_city_ui_bind_editor_popup(PharaohWindowsStartupHost *h,
     void (*open)(void *owner,int32_t message),void *owner)
 {
@@ -3395,6 +3409,8 @@ static int32_t editor_window_back(uint8_t window,uint8_t *back)
         *back=WindowCity; return 1;
     case WindowEditorEvent: case WindowNumericInput:
         *back=WindowCity; return 1;
+    case WindowEditorTradeAmounts: case WindowEditorTradePrices:
+        *back=WindowEditorEmpireMap; return 1;
     case WindowSelectList: case WindowSelectListAlt: /* back to 0x00605958 */
         *back=(uint8_t)pharaoh_windows_editor_select_list()->previous_window; return 1;
     default: return 0;
@@ -3698,6 +3714,27 @@ void pharaoh_windows_city_ui_run_info_action(PharaohWindowsStartupHost *h,uint32
    0x004D75D0 draws each window's panel over the frozen city (background case
    1); 0x004D8310 returns on a right press and otherwise runs the window's
    generic buttons at the UI origin plus the window's offset. */
+/* The event window's buttons 0x005D9E20 by their left action. */
+#define EDITOR_EVENT_BUTTONS(X) \
+    X(PanelEventType,pharaoh_editor_event_type_button)                       /* 0x004498F0 */ \
+    X(PanelEventMonth,pharaoh_editor_event_month_button)                     /* 0x00449C20 */ \
+    X(PanelEventYear,pharaoh_editor_event_year_button)                       /* 0x00449DE0 */ \
+    X(PanelEventItem,pharaoh_editor_event_item_button)                       /* 0x0044AA30 */ \
+    X(PanelEventAmount,pharaoh_editor_event_amount_button)                   /* 0x00449F90 */ \
+    X(PanelEventRoute,pharaoh_editor_event_route_button)                     /* 0x0044A2F0 */ \
+    X(PanelEventLink,pharaoh_editor_event_link_button)                       /* 0x0044A3D0 */ \
+    X(PanelEventTrigger,pharaoh_editor_event_trigger_button)                 /* 0x0044A470 */ \
+    X(PanelEventMonths,pharaoh_editor_event_months_button)                   /* 0x0044A560 */ \
+    X(PanelEventAttackTarget,pharaoh_editor_event_attack_target_button)      /* 0x0044A670 */ \
+    X(PanelEventSender,pharaoh_editor_event_sender_button)                   /* 0x0044A4F0 */ \
+    X(PanelEventInvader,pharaoh_editor_event_invader_button)                 /* 0x0044A140 */ \
+    X(PanelEventSubtype,pharaoh_editor_event_subtype_button)                 /* 0x00449B60 */ \
+    X(PanelEventPhrase,pharaoh_editor_event_phrase_button)                   /* 0x0044A5E0 */ \
+    X(PanelEventReasonCompleted,pharaoh_editor_event_reason_completed_button) /* 0x0044A6F0 */ \
+    X(PanelEventReasonRefused,pharaoh_editor_event_reason_refused_button)    /* 0x0044A790 */ \
+    X(PanelEventReasonTooLate,pharaoh_editor_event_reason_too_late_button)   /* 0x0044A830 */ \
+    X(PanelEventReasonDefeat,pharaoh_editor_event_reason_defeat_button)      /* 0x0044A8D0 */
+#define EDITOR_EVENT_ENUM(kind,run) kind,
 typedef enum EditorPanelAction {
     PanelNone,PanelStartYearEra,PanelStartYearInput,PanelFloodSeason,PanelFloodDuration,
     PanelFloodQuality,PanelPermission,PanelGodStatus,PanelTempleComplex,PanelSelectMonument,
@@ -3707,7 +3744,9 @@ typedef enum EditorPanelAction {
     PanelOpenPlayToggle,PanelOpenPlayEdit,PanelHouseGoalEdit,PanelHouseLevelChoose,
     PanelSettingsStartYear,PanelInitialFunds,PanelPharaohGift,PanelMilestone,PanelInitialRank,
     PanelInterestRate,PanelCurrentPharaoh,PanelPharaohNumeral,PanelKeypadDigit,
-    PanelKeypadConfirm,PanelKeypadCancel,PanelActionCount
+    PanelKeypadConfirm,PanelKeypadCancel,PanelTradeAmount,PanelTradePrice,PanelTradePricesReset,
+    EDITOR_EVENT_BUTTONS(EDITOR_EVENT_ENUM)
+    PanelActionCount
 } EditorPanelAction;
 typedef struct EditorPanelRow {
     int16_t left,top,right,bottom;
@@ -3721,10 +3760,11 @@ typedef struct EditorPanelWindow {
 } EditorPanelWindow;
 enum { EditorPanelPress=PHARAOH_GENERIC_BUTTON_TRIGGER_PRESS,
        EditorPanelRelease=PHARAOH_GENERIC_BUTTON_TRIGGER_RELEASE,
-       EditorPermissionRows=47,EditorPanelRowCount=145,EditorNumericWindow=WindowNumericInput,
+       EditorPermissionRows=47,EditorPanelRowCount=258,EditorEventRows=30,EditorTradeAmountRows=16,EditorTradePriceRows=67,EditorNumericWindow=WindowNumericInput,
        EditorPanelEventRows=12,EditorPanelEventArrows=2,
        PanelTitleFontTag=640,PanelAltFontTag=636,PanelLabelFontTag=637,
-       PanelHighlightFontTag=638,PanelResourceImageTag=713,PanelScrollImageTag=284 };
+       PanelHighlightFontTag=638,PanelResourceImageTag=713,PanelScrollImageTag=284,
+       PanelSmallFontTag=634 };
 /* 0x005C3368 (two of three rows used), 0x005C5E20, 0x005C5EB0, 0x005C6CD8,
    0x005C6F08, 0x005D9A90, 0x005C63D8, 0x005C5CD0 (ten of twelve rows set)
    and the keypad 0x005C4208; the right actions are all 0x0051F780. */
@@ -3738,7 +3778,14 @@ static const EditorPanelWindow editor_panel_windows[]={
     {WindowEditorEventList,WindowCity,0,0,91,14},
     {WindowEditorWinCriteria,WindowCity,16,32,105,18},
     {WindowEditorSettings,WindowCity,12,12,123,10},
-    {EditorNumericWindow,0,0,0,133,12}};
+    {EditorNumericWindow,0,0,0,133,12},
+    /* 0x005C3488 and 0x005C3648. The native count of the prices is 69: its
+       last two records are the bytes of the next table (a button 0,0-50,68
+       whose action 0x005B01C2 is no function, and an empty one), unbound. */
+    {WindowEditorTradeAmounts,WindowEditorEmpireMap,16,32,145,EditorTradeAmountRows},
+    {WindowEditorTradePrices,WindowEditorEmpireMap,16,0,161,EditorTradePriceRows},
+    /* 0x004D94C0: 0x005D9E20 at the UI origin; the right press runs 0x00448CF0. */
+    {WindowEditorEvent,WindowCity,0,0,228,EditorEventRows}};
 static void editor_panel_row(int32_t i,int32_t left,int32_t top,int32_t right,int32_t bottom,
     EditorPanelAction action,int32_t trigger,int32_t primary,int32_t secondary)
 {
@@ -3796,6 +3843,56 @@ static void editor_panel_rows_initialize(void)
     editor_panel_row(142,5,125,30,150,PanelKeypadDigit,EditorPanelRelease,0,0);
     editor_panel_row(143,35,125,90,150,PanelKeypadConfirm,EditorPanelRelease,1,0);
     editor_panel_row(144,5,155,120,180,PanelKeypadCancel,EditorPanelRelease,1,0);
+    /* The amounts 0x00408290: two rows of eight 50-pixel cells. */
+    for(int32_t i=0;i<EditorTradeAmountRows;++i) {
+        const int32_t left=25+50*(i%8),top=i<8?90:150;
+        editor_panel_row(145+i,left,top,left+50,top+22,PanelTradeAmount,EditorPanelPress,i,0);
+    }
+    /* The prices 0x0040CE70 (buy row 0, sell row 1; the resource row as the
+       secondary parameter) in two bands, then the defaults 0x0040CEF0. */
+    for(int32_t i=0;i<EditorTradePriceRows-1;++i) {
+        const int32_t band=i<34?0:1,column=(i-34*band)/2;
+        const int32_t left=34+35*column,top=80+75*band+25*(i&1);
+        editor_panel_row(161+i,left,top,left+35,top+20,PanelTradePrice,EditorPanelPress,i&1,1+i/2);
+    }
+    editor_panel_row(227,450,205,570,240,PanelTradePricesReset,EditorPanelPress,0,0);
+    /* The event window 0x005D9E20 (secondary parameters all 0). */
+    static const struct {int16_t left,top,right,bottom;uint8_t action,trigger;int16_t primary;}
+        event_rows[EditorEventRows]={
+    {258,20,428,45,PanelEventType,EditorPanelPress,0},
+    {64,60,114,85,PanelEventMonth,EditorPanelRelease,0},
+    {40,125,140,167,PanelEventYear,EditorPanelRelease,0},
+    {40,195,140,237,PanelEventYear,EditorPanelRelease,1},
+    {180,72,310,97,PanelEventItem,EditorPanelRelease,0},
+    {320,72,450,97,PanelEventItem,EditorPanelRelease,1},
+    {460,72,590,97,PanelEventItem,EditorPanelRelease,2},
+    {412,142,482,167,PanelEventAmount,EditorPanelRelease,0},
+    {522,142,592,167,PanelEventAmount,EditorPanelRelease,1},
+    {632,142,702,167,PanelEventAmount,EditorPanelRelease,2},
+    {270,100,370,125,PanelEventRoute,EditorPanelRelease,0},
+    {420,100,520,125,PanelEventRoute,EditorPanelRelease,1},
+    {580,100,680,125,PanelEventRoute,EditorPanelRelease,2},
+    {290,244,330,269,PanelEventLink,EditorPanelRelease,0},
+    {290,276,330,301,PanelEventLink,EditorPanelRelease,1},
+    {290,308,330,333,PanelEventLink,EditorPanelRelease,2},
+    {290,340,330,365,PanelEventLink,EditorPanelRelease,3},
+    {430,20,590,45,PanelEventTrigger,EditorPanelPress,0},
+    {170,180,270,205,PanelEventMonths,EditorPanelRelease,0},
+    {170,212,370,237,PanelEventAttackTarget,EditorPanelPress,0},
+    {166,20,258,45,PanelEventSender,EditorPanelPress,0},
+    {412,180,482,205,PanelEventInvader,EditorPanelRelease,0},
+    {522,180,592,205,PanelEventInvader,EditorPanelRelease,1},
+    {632,180,702,205,PanelEventInvader,EditorPanelRelease,2},
+    {188,46,428,71,PanelEventSubtype,EditorPanelRelease,0},
+    {472,212,592,237,PanelEventPhrase,EditorPanelRelease,0},
+    {340,244,400,269,PanelEventReasonCompleted,EditorPanelRelease,0},
+    {340,276,400,301,PanelEventReasonRefused,EditorPanelRelease,0},
+    {340,308,400,333,PanelEventReasonTooLate,EditorPanelRelease,0},
+    {340,340,400,365,PanelEventReasonDefeat,EditorPanelRelease,0},
+    };
+    for(int32_t i=0;i<EditorEventRows;++i)
+        editor_panel_row(228+i,event_rows[i].left,event_rows[i].top,event_rows[i].right,
+            event_rows[i].bottom,event_rows[i].action,event_rows[i].trigger,event_rows[i].primary,0);
 }
 static const EditorPanelWindow *editor_panel_window(uint8_t window)
 {
@@ -4341,6 +4438,216 @@ static void editor_panel_keypad(struct PharaohWindowsCityUi *u,int32_t action)
     else pharaoh_editor_numeric_cancel(n);
     editor_numeric_leave(u,entry);
 }
+/* ---- The empire editor's trade windows 0x24 and 0x4E ------------------- */
+/* 0x005760BC, the price window's resources (its draw reads them from the
+   second entry, 0x005760C0), and the default prices 0x005D2D68, both read
+   from the pinned executable. */
+static const int32_t editor_price_resources[36]={0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,
+    17,18,19,20,22,23,24,25,26,28,29,30,31,32,33,34,35,-1,0};
+static const PharaohTradePricePair editor_default_prices[36]={{0,0},{28,21},
+    {47,35},{33,25},{33,25},{33,25},{33,25},{42,33},{44,34},{21,16},{325,275},{38,29},{150,120},{140,105},{48,37},{185,140},{54,42},{210,160},{120,92},{310,150},{225,170},{0,0},{31,23},{200,165},{38,29},{46,35},{60,45},{0,0},{375,315},{240,185},{40,32},{110,85},{40,30},{155,116},{250,190},{72,54}};
+static PharaohEmpireObjectRecord *editor_empire_objects(struct PharaohWindowsCityUi *u)
+{
+    PharaohSavedSceneStorage *const s=editor_storage(u);
+    return s!=NULL?(PharaohEmpireObjectRecord *)(void *)s->view.empire_objects:NULL;
+}
+static int32_t editor_trade_amount(void *data,int32_t city,int32_t resource) /* 0x00444A00 */
+{return pharaoh_empire_object_trade_amount(editor_empire_objects(data),city,resource);}
+static void editor_trade_permission_set(void *data,int32_t city,int32_t resource,
+    int32_t value) /* 0x00444A40 */
+{
+    PharaohEditorPermissionState s={.records=(PharaohEditorPermissionRecord *)(void *)
+        editor_empire_objects(data)};
+    pharaoh_editor_permission_set(&s,city,resource,value);
+}
+static void editor_trade_amount_cycle(struct PharaohWindowsCityUi *u) /* 0x00408290 */
+{
+    PharaohWindowsEditorCells *const e=pharaoh_windows_editor_cells();
+    PharaohEmpireObjectRecord *const objects=editor_empire_objects(u);
+    if(objects==NULL) return;
+    PharaohEditorCityRouteState s={.cities=objects,.selected_city=e->empire_object,
+        .button_parameter=(uint32_t)u->host->button_parameter,
+        .permission_kinds=(const int32_t *)(const void *)e->empire_trade_resources,
+        .permission_get=editor_trade_amount,.permission_set=editor_trade_permission_set,
+        .user_data=u};
+    pharaoh_editor_route_cycle_permission(&s);
+    if(s.redraw_requested!=0) u->host->graphics.redraw_requested=1;
+}
+static int32_t editor_any_sells(void *data,int32_t resource) /* 0x00443A80 */
+{return (int32_t)pharaoh_empire_any_city_sells_resource(editor_empire_objects(data),(uint32_t)resource);}
+static int32_t editor_any_buys(void *data,int32_t resource) /* 0x00443AD0 */
+{return (int32_t)pharaoh_empire_any_city_buys_resource(editor_empire_objects(data),(uint32_t)resource);}
+static void editor_price_popup(void *data,int32_t key,const void *callback,int32_t mode)
+{(void)callback;(void)mode;editor_panel_popup(data,key);} /* 0x004264D0 (0x0051F780, 1) */
+static void editor_price_number(void *data,int32_t x,int32_t y,int32_t width,uint8_t *target8,
+    int16_t *target16,int32_t *target32,int32_t mode) /* 0x00403790, plain mode */
+{(void)mode;editor_numeric_show(data,x,y,width,target8,target16,target32);}
+static void editor_trade_price_run(struct PharaohWindowsCityUi *u,int32_t action)
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    int32_t *const prices=editor_native(u,PHARAOH_SCENE_NATIVE_RESOURCE_PRICES,
+        36u*sizeof(PharaohTradePricePair));
+    if(prices==NULL||editor_empire_objects(u)==NULL) return;
+    /* 0x0040CEF0 walks all 36 entries: the entry -1 copies the DWORD pair
+       before the defaults (the prices' last pair, already reset) to the
+       pair before the prices, a global outside the scene: the scratch's
+       first pair stands for both. */
+    int32_t scratch[2+72],defaults[2+72];
+    memcpy(scratch+2,prices,sizeof(int32_t)*72);
+    memcpy(defaults+2,editor_default_prices,sizeof(int32_t)*72);
+    defaults[0]=editor_default_prices[35].buy;defaults[1]=editor_default_prices[35].sell;
+    const PharaohEditorTradePriceButtons b={.row=&h->button_secondary_parameter,
+        .button_parameter=&h->button_parameter,.resources=editor_price_resources,
+        .prices=action==PanelTradePricesReset?scratch+2:prices,.default_prices=defaults+2,
+        .origin_x=&h->graphics.ui_origin_x,.origin_y=&h->graphics.ui_origin_y,
+        .redraw_requested=&h->graphics.redraw_requested,.user_data=u,
+        .sells=editor_any_sells,.buys=editor_any_buys,.open_popup=editor_price_popup,
+        .numeric_show=editor_price_number};
+    if(action==PanelTradePricesReset) {
+        pharaoh_editor_trade_prices_reset(&b);
+        memcpy(prices,scratch+2,sizeof(int32_t)*72);
+    } else pharaoh_editor_trade_price_edit(&b);
+    h->current_window_id=*u->current_window;
+}
+/* ---- The event window 0x18 --------------------------------------------- */
+/* The owner the list and keypad completions run on (the native cells are
+   globals). */
+static struct PharaohWindowsCityUi *editor_event_owner;
+static PharaohScenarioEventObject *editor_event_object(struct PharaohWindowsCityUi *u)
+{return editor_native(u,PHARAOH_SCENE_NATIVE_EVENT_MANAGER,sizeof(PharaohScenarioEventObject));}
+/* The queries the buttons pass the selected event to. The native passes an
+   invalid selection's record on; this host has none and answers 0. */
+#define EDITOR_EVENT_QUERY(name,query) \
+    static int32_t name(void *p,const PharaohScenarioEvent *e) \
+    {(void)p;return e!=NULL?(int32_t)query(e):0;}
+EDITOR_EVENT_QUERY(editor_event_subtype_count,pharaoh_editor_event_subtype_count)   /* 0x00449B00 */
+EDITOR_EVENT_QUERY(editor_event_subtype_group,pharaoh_event_subtype_group)          /* 0x00449B30 */
+EDITOR_EVENT_QUERY(editor_event_has_subtype,pharaoh_editor_event_has_subtype)       /* 0x00449640 */
+EDITOR_EVENT_QUERY(editor_event_shows_resource,pharaoh_event_type_resource_enabled) /* 0x004493B0 */
+EDITOR_EVENT_QUERY(editor_event_resource_min,pharaoh_event_type_resource_minimum)   /* 0x004493D0 */
+EDITOR_EVENT_QUERY(editor_event_resource_max,pharaoh_event_type_resource_maximum)   /* 0x004493E0 */
+EDITOR_EVENT_QUERY(editor_event_items_group,pharaoh_event_type_resource_group)      /* 0x004495C0 */
+EDITOR_EVENT_QUERY(editor_event_chain,pharaoh_scenario_event_has_chain)             /* 0x004495F0 */
+EDITOR_EVENT_QUERY(editor_event_followup,pharaoh_event_has_followup)                /* 0x00449600 */
+EDITOR_EVENT_QUERY(editor_event_type_chains,pharaoh_event_type_chains)              /* 0x004496B0 */
+#undef EDITOR_EVENT_QUERY
+static bool editor_event_in_range(void *p,const PharaohScenarioEvent *e,int32_t resource)
+{(void)p;return e!=NULL&&pharaoh_event_resource_in_range(e,resource);} /* 0x00449550 */
+static int32_t editor_event_resources(void *p,const PharaohScenarioEvent *e,int32_t *items)
+{(void)p;return e!=NULL?pharaoh_event_resource_list(e,items):0;} /* 0x004493F0 */
+static void editor_event_set_type(void *p,PharaohScenarioEvent *e,int32_t type)
+{(void)p;pharaoh_editor_event_set_type(e,type);}
+static PharaohEventEditorContext *editor_event_context(struct PharaohWindowsCityUi *u);
+static void editor_event_after(void (*run)(PharaohEventEditorContext *))
+{
+    struct PharaohWindowsCityUi *const u=editor_event_owner;
+    if(u==NULL) return;
+    PharaohEventEditorContext *const c=editor_event_context(u);
+    run(c);
+    if(c->redraw_requested) {u->host->graphics.redraw_requested=1;c->redraw_requested=false;}
+}
+/* The list choices (0x00403950 runs the stored action once). */
+#define EDITOR_EVENT_CHOSEN(name,run) static void name(void){editor_event_after(run);}
+EDITOR_EVENT_CHOSEN(editor_event_type_chosen,pharaoh_editor_event_type_chosen)          /* 0x00449870 */
+EDITOR_EVENT_CHOSEN(editor_event_subtype_chosen,pharaoh_editor_event_subtype_chosen)    /* 0x004499C0 */
+EDITOR_EVENT_CHOSEN(editor_event_month_chosen,pharaoh_editor_event_month_chosen)        /* 0x00449BF0 */
+EDITOR_EVENT_CHOSEN(editor_event_completed_chosen,pharaoh_editor_event_reason_completed_chosen) /* 0x0044A6C0 */
+EDITOR_EVENT_CHOSEN(editor_event_refused_chosen,pharaoh_editor_event_reason_refused_chosen)     /* 0x0044A760 */
+EDITOR_EVENT_CHOSEN(editor_event_too_late_chosen,pharaoh_editor_event_reason_too_late_chosen)   /* 0x0044A800 */
+EDITOR_EVENT_CHOSEN(editor_event_defeat_chosen,pharaoh_editor_event_reason_defeat_chosen)       /* 0x0044A8A0 */
+EDITOR_EVENT_CHOSEN(editor_event_item_chosen,pharaoh_editor_event_item_chosen)          /* 0x0044A940 */
+EDITOR_EVENT_CHOSEN(editor_event_phrase_chosen,pharaoh_editor_event_phrase_chosen)      /* 0x004498B0 */
+#undef EDITOR_EVENT_CHOSEN
+static PharaohEditorSelectAction *const editor_event_chosen[]={
+    [PHARAOH_EDITOR_CHOOSE_TYPE]=editor_event_type_chosen,
+    [PHARAOH_EDITOR_CHOOSE_SUBTYPE]=editor_event_subtype_chosen,
+    [PHARAOH_EDITOR_CHOOSE_MONTH]=editor_event_month_chosen,
+    [PHARAOH_EDITOR_CHOOSE_REASON_COMPLETED]=editor_event_completed_chosen,
+    [PHARAOH_EDITOR_CHOOSE_REASON_REFUSED]=editor_event_refused_chosen,
+    [PHARAOH_EDITOR_CHOOSE_REASON_TOO_LATE]=editor_event_too_late_chosen,
+    [PHARAOH_EDITOR_CHOOSE_REASON_DEFEAT]=editor_event_defeat_chosen,
+    [PHARAOH_EDITOR_CHOOSE_ITEM]=editor_event_item_chosen,
+    [PHARAOH_EDITOR_CHOOSE_PHRASE]=editor_event_phrase_chosen};
+/* The keypad completions. */
+#define EDITOR_EVENT_DONE(name,run) static void name(void *data){(void)data;editor_event_after(run);}
+EDITOR_EVENT_DONE(editor_event_year_done,pharaoh_editor_event_year_completed)       /* 0x00449C90 */
+EDITOR_EVENT_DONE(editor_event_amount_done,pharaoh_editor_event_amount_completed)   /* 0x00449E40 */
+EDITOR_EVENT_DONE(editor_event_invader_done,pharaoh_editor_event_invader_completed) /* 0x00449FF0 */
+EDITOR_EVENT_DONE(editor_event_route_done,pharaoh_editor_event_route_completed)     /* 0x0044A1A0 */
+EDITOR_EVENT_DONE(editor_event_link_done,pharaoh_editor_event_link_completed)       /* 0x0044A350 */
+EDITOR_EVENT_DONE(editor_event_months_done,pharaoh_editor_event_months_completed)   /* 0x0044A530 */
+EDITOR_EVENT_DONE(editor_event_phrase_done,pharaoh_editor_event_phrase_completed)   /* 0x0044A5B0 */
+#undef EDITOR_EVENT_DONE
+static void (*const editor_event_done[])(void *)={
+    [PHARAOH_EDITOR_NUMBER_YEAR]=editor_event_year_done,
+    [PHARAOH_EDITOR_NUMBER_AMOUNT]=editor_event_amount_done,
+    [PHARAOH_EDITOR_NUMBER_INVADER]=editor_event_invader_done,
+    [PHARAOH_EDITOR_NUMBER_ROUTE]=editor_event_route_done,
+    [PHARAOH_EDITOR_NUMBER_LINK]=editor_event_link_done,
+    [PHARAOH_EDITOR_NUMBER_MONTHS]=editor_event_months_done,
+    [PHARAOH_EDITOR_NUMBER_PHRASE]=editor_event_phrase_done};
+static void editor_event_list(void *data,int32_t x,int32_t y,int32_t count,int32_t group,
+    bool keep,enum PharaohEditorChoiceHandler handler,int32_t rows,int16_t *target) /* 0x00403C00 */
+{
+    struct PharaohWindowsCityUi *const u=data;
+    const PharaohSelectionPopupRequest r={.x=x,.y=y,.count=count,.language_group=group,
+        .word_destination=target,.storage_width=PHARAOH_EDITOR_TARGET_INT16,
+        .preserve_mapping=keep?1:0,.rows=rows};
+    editor_event_owner=u;
+    pharaoh_windows_editor_select_list_open_action(u->current_window,&r,editor_event_chosen[handler]);
+    u->host->current_window_id=*u->current_window;
+}
+static void editor_event_phrase_list(void *data,int32_t x,int32_t y,int32_t count,int32_t group,
+    uint8_t *target,enum PharaohEditorChoiceHandler handler) /* 0x00403C00, BYTE target */
+{
+    struct PharaohWindowsCityUi *const u=data;
+    const PharaohSelectionPopupRequest r={.x=x,.y=y,.count=count,.language_group=group,
+        .byte_destination=target,.storage_width=PHARAOH_EDITOR_TARGET_INT8,.rows=-1};
+    editor_event_owner=u;
+    pharaoh_windows_editor_select_list_open_action(u->current_window,&r,editor_event_chosen[handler]);
+    u->host->current_window_id=*u->current_window;
+}
+static void editor_event_number(void *data,int32_t x,int32_t y,int16_t *target,
+    enum PharaohEditorNumericHandler handler) /* the WORD keypad with its completion */
+{
+    struct PharaohWindowsCityUi *const u=data;
+    editor_event_owner=u;
+    pharaoh_windows_city_ui_editor_keypad(u->host,x,y,PHARAOH_EDITOR_NUMERIC_INT16,NULL,target,NULL,
+        editor_event_done[handler],u);
+}
+static PharaohEventEditorContext *editor_event_context(struct PharaohWindowsCityUi *u)
+{
+    PharaohEventEditorContext *const c=&u->editor_event_edit;
+    PharaohScenarioEventObject *const o=editor_event_object(u);
+    const uint8_t *const revenge=editor_native(u,PHARAOH_SCENE_NATIVE_CHEAT_REVENGE,1);
+    c->selected_event=o!=NULL&&o->selected_event>=0&&o->selected_event<o->table.count?
+        &o->table.events[o->selected_event]:NULL;
+    c->display_mode=u->host->settings.display_mode;
+    c->button_parameter=u->host->button_parameter;
+    c->mummy_allowed=revenge!=NULL?*revenge:0;   /* 0x00EA137C */
+    c->select_items=pharaoh_windows_editor_select_list()->items;
+    c->open_list=editor_event_list;c->set_type=editor_event_set_type;
+    c->subtype_count=editor_event_subtype_count;c->subtype_group=editor_event_subtype_group;
+    c->has_subtype=editor_event_has_subtype;c->shows_resource=editor_event_shows_resource;
+    c->resource_min=editor_event_resource_min;c->resource_max=editor_event_resource_max;
+    c->resource_group=editor_event_items_group;c->has_chain=editor_event_chain;
+    c->has_followup=editor_event_followup;c->type_chains=editor_event_type_chains;
+    c->resource_in_range=editor_event_in_range;c->resource_list=editor_event_resources;
+    c->open_numeric_input=editor_event_number;c->open_phrase_list=editor_event_phrase_list;
+    c->user_data=u;
+    return c;
+}
+static void editor_event_button(struct PharaohWindowsCityUi *u,int32_t action)
+{
+#define EDITOR_EVENT_RUN(kind,run) run,
+    static void (*const run[])(PharaohEventEditorContext *)={EDITOR_EVENT_BUTTONS(EDITOR_EVENT_RUN)};
+#undef EDITOR_EVENT_RUN
+    editor_event_owner=u;
+    PharaohEventEditorContext *const c=editor_event_context(u);
+    run[action-PanelEventType](c);
+    if(c->redraw_requested) {u->host->graphics.redraw_requested=1;c->redraw_requested=false;}
+    u->host->current_window_id=*u->current_window;
+}
 static void editor_panel_run(struct PharaohWindowsCityUi *u,int32_t action)
 {
     switch(action) {
@@ -4377,7 +4684,9 @@ static void editor_panel_run(struct PharaohWindowsCityUi *u,int32_t action)
     case PanelPharaohNumeral: editor_panel_choice(u,pharaoh_editor_open_category_choice); break;
     case PanelKeypadDigit: case PanelKeypadConfirm: case PanelKeypadCancel:
         editor_panel_keypad(u,action); break;
-    default: break;
+    case PanelTradeAmount: editor_trade_amount_cycle(u); break;
+    case PanelTradePrice: case PanelTradePricesReset: editor_trade_price_run(u,action); break;
+    default: if(action>=PanelEventType&&action<PanelActionCount) editor_event_button(u,action); break;
     }
 }
 /* One left action per table row kind; 0x004261D0 published the row's
@@ -4403,6 +4712,11 @@ EDITOR_PANEL_ACTION(PanelMilestone) EDITOR_PANEL_ACTION(PanelInitialRank)
 EDITOR_PANEL_ACTION(PanelInterestRate) EDITOR_PANEL_ACTION(PanelCurrentPharaoh)
 EDITOR_PANEL_ACTION(PanelPharaohNumeral) EDITOR_PANEL_ACTION(PanelKeypadDigit)
 EDITOR_PANEL_ACTION(PanelKeypadConfirm) EDITOR_PANEL_ACTION(PanelKeypadCancel)
+EDITOR_PANEL_ACTION(PanelTradeAmount) EDITOR_PANEL_ACTION(PanelTradePrice)
+EDITOR_PANEL_ACTION(PanelTradePricesReset)
+#define EDITOR_EVENT_PANEL_ACTION(kind,run) EDITOR_PANEL_ACTION(kind)
+EDITOR_EVENT_BUTTONS(EDITOR_EVENT_PANEL_ACTION)
+#undef EDITOR_EVENT_PANEL_ACTION
 #undef EDITOR_PANEL_ACTION
 static const PharaohGenericButtonAction editor_panel_actions[PanelActionCount]={
     [PanelStartYearEra]=editor_panel_PanelStartYearEra,
@@ -4442,7 +4756,14 @@ static const PharaohGenericButtonAction editor_panel_actions[PanelActionCount]={
     [PanelPharaohNumeral]=editor_panel_PanelPharaohNumeral,
     [PanelKeypadDigit]=editor_panel_PanelKeypadDigit,
     [PanelKeypadConfirm]=editor_panel_PanelKeypadConfirm,
-    [PanelKeypadCancel]=editor_panel_PanelKeypadCancel};
+    [PanelKeypadCancel]=editor_panel_PanelKeypadCancel,
+    [PanelTradeAmount]=editor_panel_PanelTradeAmount,
+    [PanelTradePrice]=editor_panel_PanelTradePrice,
+    [PanelTradePricesReset]=editor_panel_PanelTradePricesReset,
+#define EDITOR_EVENT_TABLE(kind,run) [kind]=editor_panel_##kind,
+    EDITOR_EVENT_BUTTONS(EDITOR_EVENT_TABLE)
+#undef EDITOR_EVENT_TABLE
+};
 static void editor_panels_initialize(struct PharaohWindowsCityUi *u)
 {
     editor_panel_rows_initialize();
@@ -4802,6 +5123,162 @@ static void draw_editor_keypad(struct PharaohWindowsCityUi *u) /* 0x005309B0 */
         .number=resource_number_centered,.text=editor_keypad_text,.centered=window_centered};
     pharaoh_ui_keypad_draw_live(&c,n->x,n->y);
 }
+static void draw_editor_trade_amounts(struct PharaohWindowsCityUi *u) /* 0x00534320 */
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    const PharaohEmpireObjectRecord *const objects=editor_empire_objects(u);
+    if(objects==NULL) return;
+    const PharaohPanelExtensions p={.layout=&u->info_layout,.text=&u->text,.panel=&u->info_outer,
+        .image=u->images,.resolve_font=extension_font,.font_context=u,
+        .origin_x=&h->graphics.ui_origin_x,.origin_y=&h->graphics.ui_origin_y,
+        .focused=&u->editor_panel_focus,.font_normal=editor_font_tag(u,NormalFontTag),
+        .font_title=editor_font_tag(u,PanelTitleFontTag),
+        .icon_base=editor_font_tag(u,PanelResourceImageTag),
+        .trade_resources=(const int32_t *)(const void *)pharaoh_windows_editor_cells()->empire_trade_resources,
+        .trade_object=&pharaoh_windows_editor_cells()->empire_object,.empire_objects=objects};
+    pharaoh_ui_empire_trade_resource_panel(&p);
+}
+static void editor_price_border(void *p,int32_t style,int32_t x,int32_t y,int32_t w,int32_t h,
+    int32_t flags,int32_t ox,int32_t oy) /* 0x004D63D0 */
+{window_border(p,style,x,y,w,h,flags,ox,oy);}
+static void draw_editor_trade_prices(struct PharaohWindowsCityUi *u) /* 0x00537CF0 */
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    const PharaohTradePricePair *const prices=editor_native(u,PHARAOH_SCENE_NATIVE_RESOURCE_PRICES,
+        36u*sizeof(PharaohTradePricePair));
+    if(prices==NULL||editor_empire_objects(u)==NULL) return;
+    /* The defaults button's rectangle 0x005C3D80 is that table row. */
+    const EditorPanelRow *const finish=&editor_panel_rows[227];
+    const PharaohTradePricePanelLive c={.draw={.origin_x=&h->graphics.ui_origin_x,
+            .origin_y=&h->graphics.ui_origin_y,.focus=&u->editor_panel_focus,
+            .normal_font=editor_font_tag(u,NormalFontTag),
+            .title_font=editor_font_tag(u,PanelTitleFontTag),
+            .small_font=editor_font_tag(u,PanelSmallFontTag),
+            .user=u,.panel=window_panel,.language=window_text,.centered=window_centered},
+        .display_ids=editor_price_resources+1,.prices=prices,
+        .image_base=editor_font_tag(u,PanelResourceImageTag),.suffix=" ",.sprite=sprite,
+        .border=editor_price_border,.any_sells=editor_any_sells,.any_buys=editor_any_buys,
+        .number_centered=resource_number_centered,.menu_border=window_border_rect,
+        .language_rect=window_text_rect,.finish_rect=&finish->left};
+    pharaoh_scenario_trade_price_panel_live(&c);
+}
+static void editor_event_erase(void *p,int32_t id) /* 0x00448E30 on 0x00785D70 */
+{
+    static PharaohEditorEventList list;
+    PharaohScenarioEventObject *const o=editor_event_object(p);
+    if(o==NULL) return;
+    memcpy(&list,o,offsetof(PharaohEditorEventList,current_year));
+    (void)pharaoh_editor_event_erase(&list,id);
+    memcpy(o,&list,offsetof(PharaohEditorEventList,current_year));
+}
+static void editor_event_close(void *p) /* 0x00448CF0 */
+{
+    struct PharaohWindowsCityUi *const u=p;
+    uint8_t redraw=0;
+    pharaoh_event_editor_back((uint8_t)u->editor_event_previous,u->current_window,&redraw);
+    if(redraw!=0) u->host->graphics.redraw_requested=1;
+    u->host->current_window_id=*u->current_window;
+}
+static void editor_event_catalog(void *p,int32_t group,int32_t entry,int32_t x,int32_t y,
+    int32_t font,int32_t color) /* 0x004CCBB0 */
+{window_text(p,group,entry,x,y,font,(uint16_t)color,0,0);}
+static void editor_event_number_text(void *p,int32_t value,int32_t padding,const char *suffix,
+    int32_t x,int32_t y,int32_t font,int32_t color) /* 0x004CCE00 */
+{window_number(p,value,(char)padding,suffix,x,y,font,(uint16_t)color,0,0);}
+static const int16_t *editor_event_rect(const PharaohNativeGenericButton *b)
+{return &((const PharaohGenericButton *)(const void *)b)->bounds.left;}
+static void editor_event_edit_border(void *p,int32_t style,const PharaohNativeGenericButton *b,
+    int32_t selected,int32_t dx,int32_t dy) /* 0x004CD1A0 */
+{window_border_rect(p,style,editor_event_rect(b),selected,dx,dy);}
+static void editor_event_edit_text(void *p,int32_t group,int32_t entry,
+    const PharaohNativeGenericButton *b,int32_t font,int32_t color,int32_t dx,int32_t dy) /* 0x004CD240 */
+{
+    editor_event_button_text(p,group,entry,(const PharaohEditorButtonRect *)(const void *)
+        editor_event_rect(b),font,(uint16_t)color,dx,dy);
+}
+static void editor_event_edit_text_left(void *p,int32_t group,int32_t entry,
+    const PharaohNativeGenericButton *b,int32_t font,int32_t color,int32_t dx,int32_t dy) /* 0x004CD1F0 */
+{
+    const struct PharaohWindowsCityUi *const u=p;
+    const int16_t *const r=editor_event_rect(b);
+    editor_event_catalog(p,group,entry,r[0]+u->host->graphics.ui_origin_x+dx,
+        r[1]+u->host->graphics.ui_origin_y+dy,font,color);
+}
+static void editor_event_edit_number(void *p,int32_t value,int32_t padding,const char *suffix,
+    const PharaohNativeGenericButton *b,int32_t font,int32_t color,int32_t dx,int32_t dy) /* 0x004CD2E0 */
+{
+    const struct PharaohWindowsCityUi *const u=p;
+    const int16_t *const r=editor_event_rect(b);
+    resource_number_centered(p,value,(char)padding,suffix,r[0]+u->host->graphics.ui_origin_x+dx,
+        r[1]+u->host->graphics.ui_origin_y+dy,(int32_t)r[2]-r[0],font,(uint16_t)color);
+}
+static void editor_event_edit_number_left(void *p,int32_t value,int32_t padding,const char *suffix,
+    const PharaohNativeGenericButton *b,int32_t font,int32_t color,int32_t dx,int32_t dy) /* 0x004CD290 */
+{summary_number_rect(p,value,padding,suffix,editor_event_rect(b),font,color,dx,dy);}
+static void editor_event_edit_year(void *p,int32_t flag,int32_t year,
+    const PharaohNativeGenericButton *b,int32_t font,int32_t color,int32_t dx,int32_t dy) /* 0x004CD340 */
+{
+    const struct PharaohWindowsCityUi *const u=p;
+    const int16_t *const r=editor_event_rect(b);
+    editor_draw_year(p,flag,year,r[0]+u->host->graphics.ui_origin_x+dx,
+        r[1]+u->host->graphics.ui_origin_y+dy,font,(uint16_t)color);
+}
+#define EDITOR_EVENT_TEST(name,query) \
+    static uint8_t name(void *p,const PharaohScenarioEvent *e){(void)p;return (uint8_t)query(e);}
+EDITOR_EVENT_TEST(editor_event_is_festival,pharaoh_editor_event_has_phrase_list)        /* 0x00449690 */
+EDITOR_EVENT_TEST(editor_event_request_or_gift,pharaoh_event_type_chains)               /* 0x004496B0 */
+EDITOR_EVENT_TEST(editor_event_subtypes,pharaoh_editor_event_has_subtype)               /* 0x00449640 */
+EDITOR_EVENT_TEST(editor_event_uses_route,pharaoh_event_type_uses_city)                 /* 0x00449370 */
+EDITOR_EVENT_TEST(editor_event_route_kind,pharaoh_event_type_is_invasion)               /* 0x00449380 */
+EDITOR_EVENT_TEST(editor_event_amount,pharaoh_event_type_has_amount)                    /* 0x00449620 */
+EDITOR_EVENT_TEST(editor_event_invasion,pharaoh_event_is_invasion_kind)                 /* 0x00449630 */
+EDITOR_EVENT_TEST(editor_event_uses_resource,pharaoh_event_type_resource_enabled)       /* 0x004493B0 */
+EDITOR_EVENT_TEST(editor_event_months,pharaoh_event_has_months)                         /* 0x004495D0 */
+EDITOR_EVENT_TEST(editor_event_phrase,pharaoh_editor_event_has_phrase_number)           /* 0x00449660 */
+EDITOR_EVENT_TEST(editor_event_chain_test,pharaoh_scenario_event_has_chain)             /* 0x004495F0 */
+EDITOR_EVENT_TEST(editor_event_military,pharaoh_event_has_followup)                     /* 0x00449600 */
+#undef EDITOR_EVENT_TEST
+static int32_t editor_event_group(void *p,const PharaohScenarioEvent *e)
+{(void)p;return pharaoh_event_subtype_group(e);} /* 0x00449B30 */
+static int32_t editor_event_resources_group(void *p,const PharaohScenarioEvent *e)
+{(void)p;return (int32_t)pharaoh_event_type_resource_group(e);} /* 0x004495C0 */
+static uint8_t editor_event_resource_test(void *p,const PharaohScenarioEvent *e,int32_t resource)
+{(void)p;return (uint8_t)pharaoh_event_resource_in_range(e,resource);} /* 0x00449550 */
+static uint8_t editor_event_link_test(void *p,const PharaohScenarioEvent *e,int32_t linked) /* 0x004496D0 */
+{
+    const PharaohScenarioEventObject *const o=editor_event_object(p);
+    return o!=NULL?(uint8_t)pharaoh_event_link_distinct_result(o->table.events,
+        (size_t)o->table.count,e,linked):0;
+}
+static void draw_editor_event_window(struct PharaohWindowsCityUi *u) /* 0x0044AAF0 */
+{
+    PharaohWindowsStartupHost *const h=u->host;
+    PharaohScenarioEventObject *const o=editor_event_object(u);
+    const PharaohScenarioMetadata *const m=editor_metadata(u);
+    if(o==NULL||m==NULL) return;
+    const PharaohEventEditContext c={.events=o->table.events,.event_count=&o->table.count,
+        .selected=&o->selected_event,.origin_x=&h->graphics.ui_origin_x,
+        .origin_y=&h->graphics.ui_origin_y,.text_width=h->text_input.drawing.cursor_x,
+        .focus=&u->editor_panel_focus,
+        .buttons=(const PharaohNativeGenericButton *)(const void *)&u->editor_panel_buttons[228],
+        .number_suffix=" ",.start_year=&m->start_year,.font=editor_font_tag(u,NormalFontTag),
+        .title_font=editor_font_tag(u,PanelTitleFontTag)};
+    const PharaohEventEditOperations p={.user_data=u,.delete_event=editor_event_erase,
+        .close=editor_event_close,.outer_panel=window_panel,.draw_catalog=editor_event_catalog,
+        .draw_number=editor_event_number_text,.draw_catalog_centered=editor_menu_centered,
+        .border=editor_event_edit_border,.button_text=editor_event_edit_text,
+        .button_text_left=editor_event_edit_text_left,.button_number=editor_event_edit_number,
+        .button_number_left=editor_event_edit_number_left,.button_year=editor_event_edit_year,
+        .is_festival=editor_event_is_festival,.is_request_or_gift=editor_event_request_or_gift,
+        .has_subtypes=editor_event_subtypes,.uses_route=editor_event_uses_route,
+        .has_route_kind=editor_event_route_kind,.has_amount=editor_event_amount,
+        .is_invasion=editor_event_invasion,.uses_resource=editor_event_uses_resource,
+        .is_request_or_invasion=editor_event_months,.has_phrase=editor_event_phrase,
+        .has_chain=editor_event_chain_test,.is_military=editor_event_military,
+        .subtype_group=editor_event_group,.resource_group=editor_event_resources_group,
+        .resource_in_range=editor_event_resource_test,.link_distinct=editor_event_link_test};
+    pharaoh_event_edit_window_draw(&c,&p);
+}
 static void draw_editor_panel(struct PharaohWindowsCityUi *u)
 {
     if(!u->editor_panels_ready) editor_panels_initialize(u);
@@ -4814,6 +5291,9 @@ static void draw_editor_panel(struct PharaohWindowsCityUi *u)
     case WindowEditorWinCriteria: draw_editor_goals_panel(u); break;
     case WindowEditorSettings: draw_editor_settings_panel(u); break;
     case EditorNumericWindow: draw_editor_keypad(u); break;
+    case WindowEditorTradeAmounts: draw_editor_trade_amounts(u); break;
+    case WindowEditorTradePrices: draw_editor_trade_prices(u); break;
+    case WindowEditorEvent: draw_editor_event_window(u); break;
     default: break;
     }
 }

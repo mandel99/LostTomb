@@ -91,6 +91,7 @@
 #include "pharaoh/rendering/image_draw.h"
 #include "pharaoh/editor/popup_actions.h"
 #include "pharaoh/editor/numeric_dialog.h"
+#include "pharaoh/editor/permission_buttons.h"
 #include "pharaoh/simulation/finance_calendar.h"
 #include "pharaoh/ui/build_menu.h"
 #include "pharaoh/commerce/trade_mode_live.h"
@@ -424,6 +425,8 @@ struct PharaohWindowsAdvisors {
     int32_t labor_order[9];
     uint8_t labor_fault;
     uint32_t diagnostic_override; /* LOSTTOMB_DIAGNOSTIC_ADVISORS=1 unlocks every tab */
+    void (*empire_load_slot)(void *owner,int32_t slot); /* 0x00444270 */
+    void *empire_load_owner;
 };
 
 static int32_t labor_wage_bonus(void *data)
@@ -4140,8 +4143,9 @@ static uint16_t empire_city_image(void *d,int32_t index) /* 0x004425C0 */
 }
 static void empire_load(void *d,int32_t slot) /* 0x00444270 */
 {
-    PharaohWindowsAdvisors *const a=d;(void)slot;
-    empire_unhosted(a,1u<<2,"0x00444270 (empire file slot load; it rewrites Pharaoh2.emp)");
+    PharaohWindowsAdvisors *const a=d;
+    if(a->empire_load_slot!=NULL) a->empire_load_slot(a->empire_load_owner,slot);
+    else empire_unhosted(a,1u<<2,"0x00444270 (empire file slot load; it rewrites Pharaoh2.emp)");
 }
 static PharaohEmpireEditorButtons empire_buttons_state(PharaohWindowsAdvisors *a)
 {
@@ -4323,6 +4327,24 @@ static void empire_city_byte(void *d,int32_t x,int32_t y,uint8_t *target,
     pharaoh_windows_city_ui_editor_keypad(a->host,x,y,PHARAOH_EDITOR_NUMERIC_INT8,target,NULL,NULL,
         empire_city_route_clamped,a);
 }
+static int32_t empire_trade_amount(void *d,int32_t city,int32_t resource) /* 0x00444A00 */
+{return pharaoh_empire_object_trade_amount(((PharaohWindowsAdvisors *)d)->world_map.objects,city,resource);}
+static int32_t empire_city_sells(void *d,int32_t city,int32_t resource) /* 0x00443000 */
+{
+    return (int32_t)pharaoh_empire_object_city_sells_resource(((PharaohWindowsAdvisors *)d)->world_map.objects,
+        city,(uint32_t)resource);
+}
+static int32_t empire_city_buys(void *d,int32_t city,int32_t resource) /* 0x00443040 */
+{
+    return (int32_t)pharaoh_empire_object_city_buys_resource(((PharaohWindowsAdvisors *)d)->world_map.objects,
+        city,(uint32_t)resource);
+}
+static void empire_permission_set(void *d,int32_t city,int32_t resource,int32_t value) /* 0x00444A40 */
+{
+    PharaohEditorPermissionState s={.records=(PharaohEditorPermissionRecord *)(void *)
+        ((PharaohWindowsAdvisors *)d)->world_map.objects};
+    pharaoh_editor_permission_set(&s,city,resource,value);
+}
 static PharaohEditorCityDetailState empire_city_state(PharaohWindowsAdvisors *a)
 {
     PharaohWindowsEditorCells *const e=pharaoh_windows_editor_cells();
@@ -4332,7 +4354,9 @@ static PharaohEditorCityDetailState empire_city_state(PharaohWindowsAdvisors *a)
         .alternate_text=h->settings.classical_names,.selection_active=e->empire_route_dirty,
         .current_window=*a->current_window,.redraw_requested=h->graphics.redraw_requested,
         .select_list_open=empire_city_list,.numeric_show=empire_city_number,
-        .numeric_show_int8=empire_city_byte,.user_data=a};
+        .numeric_show_int8=empire_city_byte,.resources=e->empire_trade_resources,
+        .trade_amount=empire_trade_amount,.city_sells=empire_city_sells,.city_buys=empire_city_buys,
+        .permission_set=empire_permission_set,.user_data=a};
 }
 #define EMPIRE_CITY_ACTION(name,owner) \
     static void name(void *d) { \
@@ -4352,13 +4376,19 @@ EMPIRE_CITY_ACTION(empire_city_route_action,pharaoh_editor_city_open_route)     
 EMPIRE_CITY_ACTION(empire_city_value_action,pharaoh_editor_city_open_value)             /* 0x004085B0 */
 EMPIRE_CITY_ACTION(empire_invasion_path_action,pharaoh_editor_city_open_invasion_path)  /* 0x00408A00 */
 EMPIRE_CITY_ACTION(empire_invasion_years_action,pharaoh_editor_city_open_invasion_years)/* 0x00408A60 */
+/* The trade amounts window 0x24, which the city UI draws over the map. */
+EMPIRE_CITY_ACTION(empire_city_resources_action,pharaoh_editor_city_show_resources)     /* 0x00408540 */
 #undef EMPIRE_CITY_ACTION
-/* The trade windows 0x24/0x4E, which this host does not draw yet. */
-#define EMPIRE_UNHOSTED_ACTION(name,bit,what) \
-    static void name(void *d) {empire_unhosted(empire_action_begin(d),1u<<(bit),what);}
-EMPIRE_UNHOSTED_ACTION(empire_prices_action,3,"0x0040CE60 (trade prices window 0x4E)")
-EMPIRE_UNHOSTED_ACTION(empire_city_resources_action,9,"0x00408540 (trade amounts window 0x24)")
-#undef EMPIRE_UNHOSTED_ACTION
+/* The trade prices window 0x4E, which the city UI draws over the map. */
+static void empire_prices_action(void *d) /* 0x0040CE60 */
+{
+    PharaohWindowsAdvisors *const a=empire_action_begin(d);
+    PharaohSmallButtonState s={0};
+    s.current_window=*a->current_window;
+    pharaoh_small_button_open_editor_trade_prices(&s);
+    *a->current_window=s.current_window;a->host->current_window_id=s.current_window;
+    if(s.redraw_requested!=0) a->host->graphics.redraw_requested=1;
+}
 static void empire_sells_action(void *d) /* 0x00408610 */
 {pharaoh_windows_city_ui_editor_resource_row(empire_action_begin(d)->host,EditorResourceRowSold);}
 static void empire_buys_action(void *d) /* 0x00408840 */
@@ -4516,6 +4546,11 @@ static int32_t empire_editor_frame(PharaohWindowsAdvisors *a,const PharaohCamera
 }
 /* The Kingdom button 0x0040B590 of the editor sidebar enters window 0x15
    through 0x00409FA0 with these cells. */
+void pharaoh_windows_advisors_bind_empire_load(PharaohWindowsAdvisors *a,
+    void (*load)(void *owner,int32_t slot),void *owner)
+{
+    if(a!=NULL) {a->empire_load_slot=load;a->empire_load_owner=owner;}
+}
 void pharaoh_windows_advisors_editor_popup(void *advisors,int32_t message)
 {
     if(advisors!=NULL) advisor_popup_open(advisors,(uint32_t)message,popup_no_operation,1u);

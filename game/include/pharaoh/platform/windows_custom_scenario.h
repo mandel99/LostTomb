@@ -41,6 +41,10 @@ PharaohWindowsCustomScenario *pharaoh_windows_custom_scenario_create(
 int32_t pharaoh_windows_custom_scenario_bound(const PharaohWindowsCustomScenario *custom);
 void pharaoh_windows_custom_scenario_destroy(
     PharaohWindowsCustomScenario *custom);
+/* 0x00444270: the editor loads slot `slot` (0..39) of the empire file
+   Pharaoh2.emp and writes it back as the current slot (0x004444E0). It
+   rewrites that file. */
+void pharaoh_windows_custom_scenario_empire_load_slot(void *custom, int32_t slot);
 /* The cheat prompt text 0x007027EC this owner resets. NULL without an owner. */
 char *pharaoh_windows_custom_scenario_cheat_text(PharaohWindowsCustomScenario *custom);
 

@@ -58,5 +58,9 @@ const struct PharaohEditorCityRouteLiveContext *pharaoh_windows_advisors_editor_
 /* 0x004264D0 with the callback 0x0051F780 and mode 1 over the advisors'
    popup window, for the editor windows of the city UI. */
 void pharaoh_windows_advisors_editor_popup(void *advisors, int32_t message);
+/* The owner of the empire file slot load 0x00444270 the empire editor's
+   Reset (0x004074C0) runs; NULL leaves it logged. */
+void pharaoh_windows_advisors_bind_empire_load(PharaohWindowsAdvisors *advisors,
+    void (*load)(void *owner, int32_t slot), void *owner);
 
 #endif

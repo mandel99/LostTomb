@@ -966,6 +966,12 @@ static void empire_append(void *u, const char *file, const void *buffer,
     PharaohWindowsCustomScenario *const c = u;
     (void)pharaoh_file_append(&c->empire_append, file, buffer, size);
 }
+static void empire_write_part(void *u, const char *file, const void *buffer,
+    int32_t size, int32_t offset) /* 0x004CE920 */
+{
+    PharaohWindowsCustomScenario *const c = u;
+    (void)pharaoh_file_write_part(&c->empire_append, file, buffer, size, offset);
+}
 static void empire_upgrade_flags(void *u) /* 0x004D19E0 */
 {
     PharaohWindowsCustomScenario *const c = u;
@@ -1044,7 +1050,7 @@ static int32_t bind_empire_file(PharaohWindowsCustomScenario *c)
     c->empire_append = (PharaohFilePositionedWriteContext){&c->empire_writer,
         &c->empire_seek_operations};
     c->empire_file_operations = (PharaohEmpireFileOperations){.user_data = c,
-        .read_part = empire_read_part, .write_part = NULL,
+        .read_part = empire_read_part, .write_part = empire_write_part,
         .upgrade_object_flags = empire_upgrade_flags, .free_memory = empire_free,
         .allocate = empire_allocate, .generate_samples = empire_samples,
         .bind_cities = empire_bind_cities, .refresh_object_images = empire_object_images,
@@ -1075,6 +1081,17 @@ static void editor_empire_file(void *u)
         return;
     }
     pharaoh_empire_file_open(&c->empire_file, &c->empire_file_operations, 1);
+}
+
+void pharaoh_windows_custom_scenario_empire_load_slot(void *custom, int32_t slot)
+{
+    PharaohWindowsCustomScenario *const c = custom;
+    if (c == NULL || !bind_empire_file(c)) {
+        pharaoh_windows_diagnostic_log(
+            "LostTomb: empire file slot load 0x00444270 unbound\n");
+        return;
+    }
+    pharaoh_empire_file_load_slot(&c->empire_file, &c->empire_file_operations, slot);
 }
 
 static int32_t bind_setup(PharaohWindowsCustomScenario *c)

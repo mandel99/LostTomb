@@ -35,6 +35,9 @@ typedef struct PharaohWindowsEditorCells {
     int32_t empire_click_delay; /* 0x00E38DDC, frames before a selected object reacts */
     int32_t empire_list_slot;   /* 0x00605990, the resource row a list edits */
     uint32_t empire_list_previous; /* 0x00605794, that row's resource before the list */
+    /* 0x00705650: the selected city's traded resources of window 0x24, as
+       0x00408540 lists them (unused entries 0xFFFFFFFF). */
+    uint32_t empire_trade_resources[16];
 } PharaohWindowsEditorCells;
 
 /* The empire editor's tools (0x00775928) as the tool buttons 0x005C3268 set them. */

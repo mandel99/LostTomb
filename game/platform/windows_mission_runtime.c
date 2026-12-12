@@ -1477,6 +1477,9 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     if(h->editor_flag_605a3c==1) {
         pharaoh_windows_city_ui_bind_editor_route(h,pharaoh_windows_advisors_editor_route(r->advisors));
         pharaoh_windows_city_ui_bind_editor_popup(h,pharaoh_windows_advisors_editor_popup,r->advisors);
+        pharaoh_windows_advisors_bind_empire_load(r->advisors,
+            pharaoh_windows_custom_scenario_empire_load_slot,r->custom);
+        pharaoh_windows_city_ui_bind_empire_load(h,pharaoh_windows_custom_scenario_empire_load_slot,r->custom);
     }
     pharaoh_windows_city_ui_bind_city_render(h,runtime_render_city,r);
     {

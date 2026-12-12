@@ -168,6 +168,9 @@ void pharaoh_windows_city_ui_bind_editor_route(struct PharaohWindowsStartupHost 
    1) through the owner of the popup window; NULL leaves them logged. */
 void pharaoh_windows_city_ui_bind_editor_popup(struct PharaohWindowsStartupHost *host,
     void (*open)(void *owner, int32_t message), void *owner);
+/* The editor keypad's empire slot confirmation 0x00444270 (its mode 2). */
+void pharaoh_windows_city_ui_bind_empire_load(struct PharaohWindowsStartupHost *host,
+    void (*load)(void *owner, int32_t slot), void *owner);
 /* The empire editor's resource rows over the city UI's list and warning:
    0x00442A40 checks object `index`'s rows (the warning opens window 0x47);
    the rows 0x00408610/0x00408840/0x00408920 open the resource list. */
