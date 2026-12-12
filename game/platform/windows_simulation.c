@@ -405,6 +405,7 @@ typedef struct PharaohSimulationRuntimeGlobals {
     uint32_t active_walkers;        /* 0x00D056F4 */
     int32_t walker_move_mode;       /* 0x00BCD5E8 */
     uint32_t service_row, service_column, service_cursor; /* 0x00D3B4E0/E4, 0x00BC9768 scratch */
+    uint32_t bridge_turn;           /* 0x00BC96C8, written by the rotation 0x00409EB0 */
     int32_t maximum_crime, maximum_tax; /* 0x009AB9DC/0x009AB9E8 */
     int32_t maximum_wall, maximum_nearby; /* 0x009AB9E0/0x009AB9E4 */
     uint32_t roam_choices[8];       /* 0x00BC97C0 */
@@ -5032,6 +5033,10 @@ static void bind(PharaohWindowsSimulation *s)
     s->lifecycle.current_player=current_player;
     s->lifecycle.road_access=pharaoh_mission_scene_road_access(s->scene);
     pharaoh_mission_scene_bind_map_leaf(s->scene, &s->map_leaf);
+    /* The rotation 0x00409EB0 writes the bridge turn the bridge pass 0x0047FB70
+       reads; neither is saved. */
+    s->map_leaf.bridge_turn = &s->g.bridge_turn;
+    s->map_leaf.cursor = &s->g.service_cursor;
     s->lifecycle.terrain=surface->map;
     s->lifecycle.map_leaf=&s->map_leaf;
     s->lifecycle.well_list=native(s,PHARAOH_SCENE_NATIVE_WELL_LIST,2);

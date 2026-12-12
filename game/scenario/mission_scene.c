@@ -1001,6 +1001,9 @@ void pharaoh_mission_scene_bind_map_leaf(PharaohMissionScene *r,PharaohNativeMap
         .buildings=v->buildings,.building_grid=v->building_ids,
         .width=&r->map.width,.height=&r->map.height,
         .origin=(const uint32_t *)(const void *)&r->map.origin,.terrain=v->terrain,
+        .row_tiles=r->row_start,.row_left=r->row_x_start,.row_right=r->row_x_end,
+        .corner_rotation=v->city_orientation,.bridge_sprites=v->building_damage_grid,
+        .markers=v->edges,.bitfields=v->properties,
         .result_x=(uint32_t *)(void *)&r->area_x,.result_y=(uint32_t *)(void *)&r->area_y};
 }
 const PharaohIndustryQueryContext *pharaoh_mission_scene_farm_query(const PharaohMissionScene *r)
