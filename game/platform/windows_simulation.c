@@ -6712,7 +6712,7 @@ static void bind_player_soldiers(PharaohWindowsSimulation *s, const int32_t (*gr
         .leave_tile = walker_detach_tile,
         .current_walker = s->walker_cycle.current_walker,
         .current_player = (const int32_t *)(const void *)s->tick.current_player,
-        .players = (uint8_t *)(void *)v->players, .terrain = v->terrain,
+        .players = v->players, .terrain = v->terrain,
         .grid_start = (const int32_t *)(const void *)&geometry->grid_start,
         .orientation = surface->orientation, .image_direction = &s->g.walker_direction,
         .distance_x = &s->g.distance_x, .distance_y = &s->g.distance_y,
@@ -6720,9 +6720,8 @@ static void bind_player_soldiers(PharaohWindowsSimulation *s, const int32_t (*gr
         .image_groups = groups, .turn_offsets = pharaoh_soldier_turn_offsets,
         .formation_spots = pharaoh_soldier_formation_spots,
         .frame_tables = pharaoh_soldier_frame_tables,
-        .walker_type_stats = (const int32_t *)(const void *)
-            ((const uint8_t *)s->host->figure_models + 4), /* 0x007090D0 */
-        .formations = formations, .walkers = v->walkers};
+        .figure_models = (const PharaohFigureModelRecord *)(const void *)s->host->figure_models,
+        .formations = (PharaohArmyFormation *)(void *)formations, .walkers = v->walkers};
     walker_actions[11] = player_soldier_action;
     walker_actions[12] = player_soldier_action;
     walker_actions[13] = player_soldier_action;

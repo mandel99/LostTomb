@@ -1,11 +1,15 @@
 /* Player soldier walker action, types 11-13 (0x0048E9E0).
-   Mechanical translation of the native control flow: walker, formation,
-   player and table bytes are addressed at their native offsets so that every
-   branch keeps the original order of loads, stores and calls. */
+   Mechanical translation of the native control flow through the named walker,
+   formation, player and figure model fields, so that every branch keeps the
+   original order of loads, stores and calls. */
 #include "pharaoh/walker/soldier_live.h"
 
 #include <stdbool.h>
 #include <stddef.h>
+
+#include "pharaoh/military/army_update.h"
+#include "pharaoh/military/legion_orders.h"
+#include "pharaoh/scenario/player_record.h"
 
 #pragma warning(push)
 #pragma warning(disable: 4244 4245 4310 4389 4701)
@@ -280,18 +284,52 @@ const uint8_t pharaoh_soldier_frame_tables[0x200] = { /* 0x005D048C */
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 };
 
+/* One signed tile step of the 0x005CA500 table. */
+typedef struct PharaohSoldierTileOffset {
+    int8_t x;
+    int8_t y;
+} PharaohSoldierTileOffset;
+
+enum {
+    /* the alternative destination points start at the fourth step */
+    SoldierAlternativePointBase = 3,
+    SoldierSpotsPerLayout = 16,
+    /* charioteers use their own spot rows in the two moving layouts */
+    SoldierChariotLayoutWide = 13,
+    SoldierChariotLayoutDeep = 14,
+    /* 0x005D048C: corpse frames by wait tick, then charge frames */
+    SoldierFrameTableSize = 256,
+    SoldierCorpseFrames = 0,
+    SoldierChariotChargeFrames = 1
+};
+
+_Static_assert(sizeof(pharaoh_soldier_frame_tables) == 2 * SoldierFrameTableSize &&
+    sizeof(PharaohFormationLayoutSpot) == 8,
+    "soldier tables keep the native strides");
+
+/* Cart offset of a charioteer by image direction (built on the native stack). */
+static const int8_t chariot_cart_offsets[8][2] = {
+    {22, -18}, {27, -3}, {23, 17}, {0, 11}, {-21, 17}, {-25, -1}, {-23, -17}, {0, -12}
+};
+
 #define GROUP(n) (c->image_groups[n][0])
 #define TERRAIN (c->terrain)
 
 void pharaoh_walker_soldier_action_live(const PharaohSoldierLive *c) /* 0x0048E9E0 */
 {
-  char *const WK = (char *)(void *)c->walkers;
-  char *const FM = (char *)(void *)c->formations;
-  char *const ST = (char *)(void *)c->walker_type_stats;
-  char *const PL = (char *)(void *)c->players;
-  const char *const T_TURN = (const char *)c->turn_offsets;
-  const char *const T_SPOT = (const char *)c->formation_spots;
-  const char *const T_FRAME = (const char *)c->frame_tables;
+  PharaohWalkerQueryRecord *const walkers = c->walkers;
+  PharaohArmyFormation *const formations = c->formations;
+  const PharaohFormationLayoutSpot *const spots =
+      (const PharaohFormationLayoutSpot *)(const void *)c->formation_spots;
+  const PharaohSoldierTileOffset *const turns =
+      (const PharaohSoldierTileOffset *)(const void *)c->turn_offsets;
+  const uint8_t (*const frames)[SoldierFrameTableSize] =
+      (const uint8_t (*)[SoldierFrameTableSize])(const void *)c->frame_tables;
+  PharaohWalkerQueryRecord *w;
+  PharaohArmyFormation *formation;
+  PharaohScenarioPlayerRuntime *player;
+  const PharaohFormationLayoutSpot *spot;
+  const PharaohSoldierTileOffset *turn;
   byte *pbVar1;
   undefined1 uVar2;
   short sVar3;
@@ -315,82 +353,65 @@ void pharaoh_walker_soldier_action_live(const PharaohSoldierLive *c) /* 0x0048E9
   int iVar21;
   int iVar22;
   int iStack_18;
-  undefined1 auStack_10 [16];
   
   iVar15 = (*c->current_walker);
-  iVar21 = (*c->current_walker) * 0x184;
-  if (((TERRAIN)[*(int *)(((char *)(WK + 0x20)) + iVar21)] & 0x10004) == 0x10004) {
+  w = &walkers[(*c->current_walker)];
+  if (((TERRAIN)[w->grid_offset] & 0x10004) == 0x10004) {
     c->ferry_drown(c->user_data, (*c->current_walker));
     return;
   }
-  auStack_10[0] = 0x16;
-  iVar22 = (*c->current_player) * 0x49d8;
-  sVar10 = (((short *)(WK + 0x60)))[(*c->current_walker) * 0xc2];
-  iVar18 = *(int *)(((char *)(PL + 0x4678)) + iVar22);
-  (((char *)(WK + 0x72)))[iVar21] = 9;
-  cVar9 = (((char *)(WK + 0x1)))[iVar21];
-  auStack_10[1] = 0xee;
-  auStack_10[2] = 0x1b;
-  auStack_10[3] = 0xfd;
-  auStack_10[4] = 0x17;
-  auStack_10[5] = 0x11;
-  auStack_10[6] = 0;
-  auStack_10[7] = 0xb;
-  auStack_10[8] = 0xeb;
-  auStack_10[9] = 0x11;
-  auStack_10[10] = 0xe7;
-  auStack_10[0xb] = 0xff;
-  auStack_10[0xc] = 0xe9;
-  auStack_10[0xd] = 0xef;
-  auStack_10[0xe] = 0;
-  auStack_10[0xf] = 0xf4;
+  player = &c->players[*c->current_player];
+  sVar10 = walkers[(*c->current_walker)].formation_id_60;
+  iVar18 = player->soldiers;
+  w->terrain_usage = 9;
+  cVar9 = w->animation_frame;
   bVar6 = false;
-  *(int *)(((char *)(PL + 0x4678)) + iVar22) = iVar18 + 1;
-  (((char *)(WK + 0x1)))[iVar21] = cVar9 + 1U;
+  player->soldiers = iVar18 + 1;
+  w->animation_frame = cVar9 + 1U;
   if (0xb < (byte)(cVar9 + 1U)) {
-    (((char *)(WK + 0x1)))[iVar21] = 0;
+    w->animation_frame = 0;
   }
-  *(undefined4 *)(((char *)(WK + 0x180)) + iVar21) = 0;
-  iVar18 = sVar10 * 0x90;
-  if ((((char *)(FM + 0x0)))[iVar18] != '\x01') {
-    (((char *)(WK + 0x38)))[iVar21] = 4;
+  w->cart_image_id = 0;
+  formation = &formations[sVar10];
+  if (formation->state != '\x01') {
+    w->action_state = 4;
   }
-  bVar17 = (((char *)(WK + 0xA)))[iVar21];
-  iVar13 = *(int *)(((char *)(ST + 0x1C)) + (uint)bVar17 * 0x38);
-  if ((*(short *)(((char *)(FM + 0x7E)) + iVar18) != 0) &&
-     (sVar3 = *(short *)(((char *)(FM + 0x80)) + iVar18), *(short *)(((char *)(FM + 0x80)) + iVar18) = sVar3 + 1,
+  bVar17 = w->type;
+  iVar13 = c->figure_models[(uint)bVar17].speed;
+  if ((formation->move_order_active != 0) &&
+     (sVar3 = formation->move_order_ticks, formation->move_order_ticks = sVar3 + 1,
      2000 < sVar3)) {
-    *(undefined2 *)(((char *)(FM + 0x7E)) + iVar18) = 0;
+    formation->move_order_active = 0;
   }
-  sVar3 = *(short *)(((char *)(FM + 0x2A)) + iVar18);
+  sVar3 = formation->layout;
   iVar11 = (int)sVar3;
-  if (((((char *)(WK + 0x63)))[iVar21] != '\0') || (iVar20 = iVar11, (((char *)(WK + 0x38)))[iVar21] == '\t')) {
+  if ((w->formation_at_rest != '\0') || (iVar20 = iVar11, w->action_state == '\t')) {
     iVar20 = 7;
   }
   if (bVar17 == 0xd) {
     if (iVar20 == 1) {
-      *(short *)(((char *)(WK + 0x30)) + iVar21) =
-           *(short *)(((char *)(T_SPOT + 0x680)) + (uint)(byte)(((char *)(WK + 0x62)))[iVar21] * 8) +
-           *(short *)(((char *)(FM + 0x36)) + iVar18);
-      sVar16 = *(short *)(((char *)(T_SPOT + 0x684)) + (uint)(byte)(((char *)(WK + 0x62)))[iVar21] * 8);
+      w->formation_position_x =
+           (short)spots[SoldierChariotLayoutWide * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].x +
+           formation->home_x;
+      sVar16 = (short)spots[SoldierChariotLayoutWide * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].y;
     }
     else {
       if (iVar20 != 2) goto LAB_0048ebbc;
-      *(short *)(((char *)(WK + 0x30)) + iVar21) =
-           *(short *)(((char *)(T_SPOT + 0x700)) + (uint)(byte)(((char *)(WK + 0x62)))[iVar21] * 8) +
-           *(short *)(((char *)(FM + 0x36)) + iVar18);
-      sVar16 = *(short *)(((char *)(T_SPOT + 0x704)) + (uint)(byte)(((char *)(WK + 0x62)))[iVar21] * 8);
+      w->formation_position_x =
+           (short)spots[SoldierChariotLayoutDeep * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].x +
+           formation->home_x;
+      sVar16 = (short)spots[SoldierChariotLayoutDeep * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].y;
     }
   }
   else {
 LAB_0048ebbc:
-    *(short *)(((char *)(WK + 0x30)) + iVar21) =
-         *(short *)(((char *)(T_SPOT + 0x0)) + ((uint)(byte)(((char *)(WK + 0x62)))[iVar21] + iVar20 * 0x10) * 8) +
-         *(short *)(((char *)(FM + 0x36)) + iVar18);
-    sVar16 = *(short *)(((char *)(T_SPOT + 0x4)) + ((uint)(byte)(((char *)(WK + 0x62)))[iVar21] + iVar20 * 0x10) * 8);
+    w->formation_position_x =
+         (short)spots[iVar20 * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].x +
+         formation->home_x;
+    sVar16 = (short)spots[iVar20 * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].y;
   }
-  *(short *)(((char *)(WK + 0x32)) + iVar21) = sVar16 + *(short *)(((char *)(FM + 0x38)) + iVar18);
-  cVar9 = (((char *)(WK + 0x38)))[iVar21];
+  w->formation_position_y = sVar16 + formation->home_y;
+  cVar9 = w->action_state;
   if (cVar9 == '\x05') {
     c->melee(c->user_data, iVar15);
     iVar15 = (*c->current_walker);
@@ -400,38 +421,38 @@ LAB_0048ebbc:
     iVar15 = (*c->current_walker);
   }
   else if (cVar9 == '\x12') {
-    *(undefined2 *)(((char *)(WK + 0x36)) + iVar21) = 0;
-    (((char *)(WK + 0x63)))[iVar21] = 0;
+    w->wait_ticks = 0;
+    w->formation_at_rest = 0;
   }
   else if (cVar9 == '\b') {
     c->refresh_tile(c->user_data, iVar15);
     iVar15 = (*c->current_walker);
-    iVar21 = (*c->current_walker) * 0x184;
-    *(undefined2 *)(((char *)(WK + 0x36)) + iVar21) = 0;
-    (((char *)(WK + 0x63)))[iVar21] = 1;
-    (((char *)(WK + 0x1)))[iVar21] = 0;
-    if (((((short *)(WK + 0x14)))[iVar15 * 0xc2] != *(short *)(((char *)(WK + 0x30)) + iVar21)) ||
-       ((((short *)(WK + 0x16)))[iVar15 * 0xc2] != *(short *)(((char *)(WK + 0x32)) + iVar21))) {
-      (((char *)(WK + 0x38)))[iVar21] = 9;
+    w = &walkers[(*c->current_walker)];
+    w->wait_ticks = 0;
+    w->formation_at_rest = 1;
+    w->animation_frame = 0;
+    if ((walkers[iVar15].x != w->formation_position_x) ||
+       (walkers[iVar15].y != w->formation_position_y)) {
+      w->action_state = 9;
     }
   }
   else if (cVar9 == '\t') {
 LAB_0048ecc1:
-    *(undefined2 *)(((char *)(WK + 0x36)) + iVar21) = 0;
-    (((char *)(WK + 0x63)))[iVar21] = 1;
-    *(undefined2 *)(((char *)(WK + 0x24)) + iVar21) = *(undefined2 *)(((char *)(WK + 0x30)) + iVar21);
+    w->wait_ticks = 0;
+    w->formation_at_rest = 1;
+    w->destination_x = w->formation_position_x;
 LAB_0048ecdf:
     iVar22 = (*c->grid_start);
-    *(short *)(((char *)(WK + 0x26)) + iVar21) = *(short *)(((char *)(WK + 0x32)) + iVar21);
-    *(int *)(((char *)(WK + 0x28)) + iVar21) =
-         iVar22 + *(short *)(((char *)(WK + 0x24)) + iVar21) + *(short *)(((char *)(WK + 0x32)) + iVar21) * 0xe4;
+    w->destination_y = w->formation_position_y;
+    w->destination_grid_offset =
+         iVar22 + w->destination_x + w->formation_position_y * 0xe4;
     c->move(c->user_data, iVar15,iVar13);
-    iVar21 = (*c->current_walker) * 0x184;
-    cVar9 = (((char *)(WK + 0x11)))[iVar21];
+    w = &walkers[(*c->current_walker)];
+    cVar9 = w->direction;
     if (cVar9 == '\b') {
 LAB_0048ed3f:
       iVar15 = (*c->current_walker);
-      (((char *)(WK + 0x38)))[iVar21] = 8;
+      w->action_state = 8;
     }
     else {
 LAB_00490397:
@@ -444,186 +465,184 @@ LAB_0048f605:
   }
   else {
     if (cVar9 == '\x03') {
-      if ((((int *)(FM + 0x84)))[sVar10 * 0x24] != 0) goto LAB_0048f614;
+      if (formations[sVar10].ship_walker_id != 0) goto LAB_0048f614;
       goto LAB_0048ecc1;
     }
     if (cVar9 == '\n') {
-      (((char *)(WK + 0x63)))[iVar21] = 1;
-      *(undefined2 *)(((char *)(WK + 0x24)) + iVar21) = *(undefined2 *)(((char *)(WK + 0x2C)) + iVar21);
-      *(undefined2 *)(((char *)(WK + 0x26)) + iVar21) = *(undefined2 *)(((char *)(WK + 0x2E)) + iVar21);
+      w->formation_at_rest = 1;
+      w->destination_x = w->source_x;
+      w->destination_y = w->source_y;
       c->move(c->user_data, iVar15,iVar13);
       iVar15 = (*c->current_walker);
-      iVar21 = (*c->current_walker) * 0x184;
-      cVar9 = (((char *)(WK + 0x11)))[iVar21];
+      w = &walkers[(*c->current_walker)];
+      cVar9 = w->direction;
       if (cVar9 == '\b') {
-        (((char *)(WK + 0xE)))[iVar21] = 2;
+        w->state = 2;
         goto LAB_0048f614;
       }
       goto LAB_00490397;
     }
     if (cVar9 == '\v') {
-      (((char *)(WK + 0x63)))[iVar21] = 0;
-      if ((((char *)(WK + 0xA)))[iVar21] == '\r') {
+      w->formation_at_rest = 0;
+      if (w->type == '\r') {
         if (sVar3 == 1) {
-          *(short *)(((char *)(WK + 0x24)) + iVar21) =
-               *(short *)(((char *)(T_SPOT + 0x680)) + (uint)(byte)(((char *)(WK + 0x62)))[iVar21] * 8) +
-               *(short *)(((char *)(FM + 0x32)) + iVar18);
-          sVar10 = *(short *)(((char *)(T_SPOT + 0x684)) + (uint)(byte)(((char *)(WK + 0x62)))[iVar21] * 8);
+          w->destination_x =
+               (short)spots[SoldierChariotLayoutWide * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].x +
+               formation->order_x;
+          sVar10 = (short)spots[SoldierChariotLayoutWide * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].y;
         }
         else {
           if (sVar3 != 2) goto LAB_0048ee38;
-          *(short *)(((char *)(WK + 0x24)) + iVar21) =
-               *(short *)(((char *)(T_SPOT + 0x700)) + (uint)(byte)(((char *)(WK + 0x62)))[iVar21] * 8) +
-               *(short *)(((char *)(FM + 0x32)) + iVar18);
-          sVar10 = *(short *)(((char *)(T_SPOT + 0x704)) + (uint)(byte)(((char *)(WK + 0x62)))[iVar21] * 8);
+          w->destination_x =
+               (short)spots[SoldierChariotLayoutDeep * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].x +
+               formation->order_x;
+          sVar10 = (short)spots[SoldierChariotLayoutDeep * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].y;
         }
       }
       else {
 LAB_0048ee38:
-        *(short *)(((char *)(WK + 0x24)) + iVar21) =
-             *(short *)(((char *)(T_SPOT + 0x0)) + ((uint)(byte)(((char *)(WK + 0x62)))[iVar21] + iVar11 * 0x10) * 8) +
-             *(short *)(((char *)(FM + 0x32)) + iVar18);
-        sVar10 = *(short *)(((char *)(T_SPOT + 0x4)) +
-                           ((uint)(byte)(((char *)(WK + 0x62)))[iVar21] + iVar11 * 0x10) * 8);
+        w->destination_x =
+             (short)spots[iVar11 * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].x +
+             formation->order_x;
+        sVar10 = (short)spots[iVar11 * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].y;
       }
-      *(short *)(((char *)(WK + 0x26)) + iVar21) = sVar10 + *(short *)(((char *)(FM + 0x34)) + iVar18);
-      if ((((char *)(WK + 0x0)))[iVar21] != 0) {
-        *(short *)(((char *)(WK + 0x24)) + iVar21) =
-             *(short *)(((char *)(WK + 0x24)) + iVar21) +
-             (short)(char)(((char *)(T_TURN + 0x6)))[(uint)(byte)(((char *)(WK + 0x0)))[iVar21] * 2];
-        *(short *)(((char *)(WK + 0x26)) + iVar21) =
-             *(short *)(((char *)(WK + 0x26)) + iVar21) +
-             (short)(char)(((char *)(T_TURN + 0x7)))[(uint)(byte)(((char *)(WK + 0x0)))[iVar21] * 2];
+      w->destination_y = sVar10 + formation->order_y;
+      if (w->alternative_location_index != 0) {
+        w->destination_x =
+             w->destination_x +
+             (short)turns[(uint)(byte)w->alternative_location_index + SoldierAlternativePointBase].x;
+        w->destination_y =
+             w->destination_y +
+             (short)turns[(uint)(byte)w->alternative_location_index + SoldierAlternativePointBase].y;
       }
-      *(int *)(((char *)(WK + 0x28)) + iVar21) =
-           (*c->grid_start) + *(short *)(((char *)(WK + 0x24)) + iVar21) +
-           *(short *)(((char *)(WK + 0x26)) + iVar21) * 0xe4;
+      w->destination_grid_offset =
+           (*c->grid_start) + w->destination_x +
+           w->destination_y * 0xe4;
       c->move(c->user_data, iVar15,iVar13);
       iVar15 = (*c->current_walker);
-      iVar21 = (*c->current_walker) * 0x184;
-      cVar9 = (((char *)(WK + 0x11)))[iVar21];
+      w = &walkers[(*c->current_walker)];
+      cVar9 = w->direction;
       if (cVar9 == '\b') {
-        if (*(short *)(((char *)(FM + 0x2A)) + iVar18) == 0xf) {
-          (((char *)(WK + 0x38)))[iVar21] = 0x14;
-          (((char *)(WK + 0x1)))[iVar21] = 0;
+        if (formation->layout == 0xf) {
+          w->action_state = 0x14;
+          w->animation_frame = 0;
         }
         else {
-          (((char *)(WK + 0x38)))[iVar21] = 0xc;
-          (((char *)(WK + 0x1)))[iVar21] = 0;
+          w->action_state = 0xc;
+          w->animation_frame = 0;
         }
         goto LAB_0048f614;
       }
       if (cVar9 != '\t') {
         if (cVar9 == '\n') {
-          cVar9 = (((char *)(WK + 0x0)))[iVar21];
-          (((char *)(WK + 0x0)))[iVar21] = cVar9 + 1U;
+          cVar9 = w->alternative_location_index;
+          w->alternative_location_index = cVar9 + 1U;
           if ((byte)(cVar9 + 1U) < 0xa9) goto LAB_0048f177;
-          (((char *)(WK + 0xE)))[iVar21] = 2;
-          (((char *)(WK + 0x1)))[iVar21] = 0;
+          w->state = 2;
+          w->animation_frame = 0;
         }
         goto LAB_0048f614;
       }
       goto LAB_0048f605;
     }
     if (cVar9 == '\x13') {
-      (((char *)(WK + 0x63)))[iVar21] = 0;
-      if ((((char *)(WK + 0xA)))[iVar21] == '\r') {
+      w->formation_at_rest = 0;
+      if (w->type == '\r') {
         if (sVar3 == 1) {
-          *(short *)(((char *)(WK + 0x24)) + iVar21) =
-               *(short *)(((char *)(T_SPOT + 0x680)) + (uint)(byte)(((char *)(WK + 0x62)))[iVar21] * 8) +
-               *(short *)(((char *)(FM + 0x32)) + iVar18);
-          sVar10 = *(short *)(((char *)(T_SPOT + 0x684)) + (uint)(byte)(((char *)(WK + 0x62)))[iVar21] * 8);
+          w->destination_x =
+               (short)spots[SoldierChariotLayoutWide * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].x +
+               formation->order_x;
+          sVar10 = (short)spots[SoldierChariotLayoutWide * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].y;
         }
         else {
           if (sVar3 != 2) goto LAB_0048efff;
-          *(short *)(((char *)(WK + 0x24)) + iVar21) =
-               *(short *)(((char *)(T_SPOT + 0x700)) + (uint)(byte)(((char *)(WK + 0x62)))[iVar21] * 8) +
-               *(short *)(((char *)(FM + 0x32)) + iVar18);
-          sVar10 = *(short *)(((char *)(T_SPOT + 0x704)) + (uint)(byte)(((char *)(WK + 0x62)))[iVar21] * 8);
+          w->destination_x =
+               (short)spots[SoldierChariotLayoutDeep * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].x +
+               formation->order_x;
+          sVar10 = (short)spots[SoldierChariotLayoutDeep * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].y;
         }
       }
       else {
 LAB_0048efff:
-        *(short *)(((char *)(WK + 0x24)) + iVar21) =
-             *(short *)(((char *)(T_SPOT + 0x0)) + ((uint)(byte)(((char *)(WK + 0x62)))[iVar21] + iVar11 * 0x10) * 8) +
-             *(short *)(((char *)(FM + 0x32)) + iVar18);
-        sVar10 = *(short *)(((char *)(T_SPOT + 0x4)) +
-                           ((uint)(byte)(((char *)(WK + 0x62)))[iVar21] + iVar11 * 0x10) * 8);
+        w->destination_x =
+             (short)spots[iVar11 * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].x +
+             formation->order_x;
+        sVar10 = (short)spots[iVar11 * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].y;
       }
-      *(short *)(((char *)(WK + 0x26)) + iVar21) = sVar10 + *(short *)(((char *)(FM + 0x34)) + iVar18);
-      if ((((char *)(WK + 0x0)))[iVar21] != 0) {
-        *(short *)(((char *)(WK + 0x24)) + iVar21) =
-             *(short *)(((char *)(WK + 0x24)) + iVar21) +
-             (short)(char)(((char *)(T_TURN + 0x6)))[(uint)(byte)(((char *)(WK + 0x0)))[iVar21] * 2];
-        *(short *)(((char *)(WK + 0x26)) + iVar21) =
-             *(short *)(((char *)(WK + 0x26)) + iVar21) +
-             (short)(char)(((char *)(T_TURN + 0x7)))[(uint)(byte)(((char *)(WK + 0x0)))[iVar21] * 2];
+      w->destination_y = sVar10 + formation->order_y;
+      if (w->alternative_location_index != 0) {
+        w->destination_x =
+             w->destination_x +
+             (short)turns[(uint)(byte)w->alternative_location_index + SoldierAlternativePointBase].x;
+        w->destination_y =
+             w->destination_y +
+             (short)turns[(uint)(byte)w->alternative_location_index + SoldierAlternativePointBase].y;
       }
-      *(int *)(((char *)(WK + 0x28)) + iVar21) =
-           (*c->grid_start) + *(short *)(((char *)(WK + 0x24)) + iVar21) +
-           *(short *)(((char *)(WK + 0x26)) + iVar21) * 0xe4;
-      if (((int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2] != *(int *)(((char *)(WK + 0x13C)) + iVar21)) ||
-         ((int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2] != *(int *)(((char *)(WK + 0x140)) + iVar21))) {
-        *(int *)(((char *)(WK + 0x13C)) + iVar21) = (int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2];
-        *(int *)(((char *)(WK + 0x140)) + iVar21) = (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2];
-        *(int *)(((char *)(WK + 0x134)) + iVar21) = *(int *)(((char *)(WK + 0x134)) + iVar21) + 1;
+      w->destination_grid_offset =
+           (*c->grid_start) + w->destination_x +
+           w->destination_y * 0xe4;
+      if (((int)(short)walkers[iVar15].x != w->march_last_x) ||
+         ((int)(short)walkers[iVar15].y != w->march_last_y)) {
+        w->march_last_x = (int)(short)walkers[iVar15].x;
+        w->march_last_y = (int)(short)walkers[iVar15].y;
+        w->march_tiles_moved = w->march_tiles_moved + 1;
       }
-      if ((5 < *(int *)(((char *)(WK + 0x134)) + iVar21)) && (*(int *)(((char *)(WK + 0x134)) + iVar21) < 0x14)) {
+      if ((5 < w->march_tiles_moved) && (w->march_tiles_moved < 0x14)) {
         iVar13 = iVar13 * 2;
       }
       c->move(c->user_data, iVar15,iVar13);
       iVar15 = (*c->current_walker);
-      iVar21 = (*c->current_walker) * 0x184;
-      cVar9 = (((char *)(WK + 0x11)))[iVar21];
+      w = &walkers[(*c->current_walker)];
+      cVar9 = w->direction;
       if (cVar9 == '\b') {
-        (((char *)(WK + 0x38)))[iVar21] = 0x14;
-        (((char *)(WK + 0x1)))[iVar21] = 0;
-        *(undefined2 *)(((char *)(FM + 0x2A)) + iVar18) = 0xf;
-        *(undefined4 *)(((char *)(WK + 0x134)) + iVar21) = 0;
+        w->action_state = 0x14;
+        w->animation_frame = 0;
+        formation->layout = 0xf;
+        w->march_tiles_moved = 0;
         goto LAB_0048f614;
       }
       if (cVar9 == '\t') goto LAB_0048f605;
       if (cVar9 != '\n') {
-        *(undefined2 *)(((char *)(FM + 0x2A)) + iVar18) = 0;
+        formation->layout = 0;
         goto LAB_0048f614;
       }
-      cVar9 = (((char *)(WK + 0x0)))[iVar21];
-      (((char *)(WK + 0x0)))[iVar21] = cVar9 + 1U;
+      cVar9 = w->alternative_location_index;
+      w->alternative_location_index = cVar9 + 1U;
       if (0xa8 < (byte)(cVar9 + 1U)) {
-        (((char *)(WK + 0xE)))[iVar21] = 2;
+        w->state = 2;
       }
 LAB_0048f177:
-      (((char *)(WK + 0x1)))[iVar21] = 0;
+      w->animation_frame = 0;
       goto LAB_0048f614;
     }
     if (cVar9 == '\x14') {
-      sVar10 = *(short *)(((char *)(FM + 0x32)) + iVar18);
-      (((char *)(WK + 0x63)))[iVar21] = 0;
-      iVar22 = (iVar11 * 0x10 + (uint)(byte)(((char *)(WK + 0x62)))[iVar21]) * 8;
-      iVar11 = (int)sVar10 + *(int *)(((char *)(T_SPOT + 0x0)) + iVar22);
-      iStack_18 = (int)*(short *)(((char *)(FM + 0x34)) + iVar18) + *(int *)(((char *)(T_SPOT + 0x4)) + iVar22);
-      if ((((char *)(WK + 0x0)))[iVar21] != 0) {
-        iVar22 = (uint)(byte)(((char *)(WK + 0x0)))[iVar21] * 2;
-        iVar11 = iVar11 + (char)(((char *)(T_TURN + 0x6)))[iVar22];
-        iStack_18 = iStack_18 + (char)(((char *)(T_TURN + 0x7)))[iVar22];
+      sVar10 = formation->order_x;
+      w->formation_at_rest = 0;
+      spot = &spots[iVar11 * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation];
+      iVar11 = (int)sVar10 + spot->x;
+      iStack_18 = (int)formation->order_y + spot->y;
+      if (w->alternative_location_index != 0) {
+        turn = &turns[(uint)(byte)w->alternative_location_index + SoldierAlternativePointBase];
+        iVar11 = iVar11 + turn->x;
+        iStack_18 = iStack_18 + turn->y;
       }
-      iVar22 = (int)*(short *)(((char *)(WK + 0x82)) + iVar21);
-      if ((((char *)(WK + 0xE)))[iVar22 * 0x184] != '\x01') {
+      iVar22 = (int)w->target_walker_id;
+      if (walkers[iVar22].state != '\x01') {
         iVar22 = 0;
-        *(undefined2 *)(((char *)(WK + 0x82)) + iVar21) = 0;
+        w->target_walker_id = 0;
       }
       (*c->distance_x) = 0;
-      if ((((char *)(WK + 0x38)))[iVar22 * 0x184] == '\x04') {
-        *(undefined2 *)(((char *)(WK + 0x82)) + iVar21) = 0;
+      if (walkers[iVar22].action_state == '\x04') {
+        w->target_walker_id = 0;
         iVar22 = 0;
       }
-      cVar9 = (((char *)(WK + 0xA)))[iVar22 * 0x184];
+      cVar9 = walkers[iVar22].type;
       if (((cVar9 == '\v') || (cVar9 == '\f')) || (cVar9 == '\r')) {
         iVar22 = 0;
-        *(undefined2 *)(((char *)(WK + 0x82)) + iVar21) = 0;
+        w->target_walker_id = 0;
       }
-      iVar19 = (int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2];
-      iVar20 = (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2];
+      iVar19 = (int)(short)walkers[iVar15].x;
+      iVar20 = (int)(short)walkers[iVar15].y;
       if (iVar11 < iVar19) {
         (*c->distance_x) = iVar19 - iVar11;
       }
@@ -645,26 +664,25 @@ LAB_0048f177:
       }
       if (iVar12 < 6) {
         if (iVar22 < 1) {
-          if (((((char *)(WK + 0xA)))[iVar21] == '\v') || ((((char *)(WK + 0xA)))[iVar21] == '\r')) {
-            cVar9 = (((char *)(WK + 0x6B)))[iVar21];
-            (((char *)(WK + 0x6B)))[iVar21] = cVar9 + 1U;
-            if (*(int *)(((char *)(ST + 0x18)) + (uint)(byte)(((char *)(WK + 0xA)))[iVar21] * 0x38) <
+          if ((w->type == '\v') || (w->type == '\r')) {
+            cVar9 = w->attack_timer;
+            w->attack_timer = cVar9 + 1U;
+            if (c->figure_models[(uint)(byte)w->type].missile_delay <
                 (int)(uint)(byte)(cVar9 + 1U)) {
-              (((char *)(WK + 0x6B)))[iVar21] = 0;
-              iVar22 = c->combat_target(c->user_data, iVar15,*(int *)(((char *)(ST + 0x14)) +
-                                                   (uint)(byte)(((char *)(WK + 0xA)))[iVar21] * 0x38) + 6);
+              w->attack_timer = 0;
+              iVar22 = c->combat_target(c->user_data, iVar15,c->figure_models[(uint)(byte)w->type].missile_range + 6);
               iVar15 = (*c->current_walker);
               if (iVar22 == 0) {
-                (((char *)(WK + 0x6A)))[(*c->current_walker) * 0x184] = 0;
+                walkers[(*c->current_walker)].attack_image_offset = 0;
               }
               else {
-                (((char *)(WK + 0x6A)))[(*c->current_walker) * 0x184] = 1;
-                uVar8 = c->target_direction(c->user_data, (int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2],
-                                     (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2],
-                                     (int)(short)(((short *)(WK + 0x14)))[iVar22 * 0xc2],
-                                     (int)(short)(((short *)(WK + 0x16)))[iVar22 * 0xc2]);
+                walkers[(*c->current_walker)].attack_image_offset = 1;
+                uVar8 = c->target_direction(c->user_data, (int)(short)walkers[iVar15].x,
+                                     (int)(short)walkers[iVar15].y,
+                                     (int)(short)walkers[iVar22].x,
+                                     (int)(short)walkers[iVar22].y);
                 iVar15 = (*c->current_walker);
-                (((char *)(WK + 0x11)))[(*c->current_walker) * 0x184] = uVar8;
+                walkers[(*c->current_walker)].direction = uVar8;
               }
             }
           }
@@ -673,31 +691,31 @@ LAB_0048f177:
             iVar15 = (*c->current_walker);
           }
           if (iVar22 == 0) {
-            if ((iVar11 == (short)(((short *)(WK + 0x14)))[iVar15 * 0xc2]) &&
-               (iStack_18 == (short)(((short *)(WK + 0x16)))[iVar15 * 0xc2])) {
-              (((char *)(WK + 0x1)))[iVar15 * 0x184] = 0;
+            if ((iVar11 == (short)walkers[iVar15].x) &&
+               (iStack_18 == (short)walkers[iVar15].y)) {
+              walkers[iVar15].animation_frame = 0;
             }
             else {
-              (((char *)(WK + 0x38)))[iVar15 * 0x184] = 0xc;
+              walkers[iVar15].action_state = 0xc;
             }
           }
           else {
-            iVar21 = iVar15 * 0x184;
-            *(undefined2 *)(((char *)(WK + 0x24)) + iVar21) = (((short *)(WK + 0x14)))[iVar22 * 0xc2];
-            *(undefined2 *)(((char *)(WK + 0x26)) + iVar21) = (((short *)(WK + 0x16)))[iVar22 * 0xc2];
-            *(short *)(((char *)(WK + 0x82)) + iVar21) = (short)iVar22;
-            (((short *)(WK + 0x84)))[iVar22 * 0xc2] = (short)iVar15;
-            *(undefined2 *)(((char *)(WK + 0x88)) + iVar21) = (((short *)(WK + 0x86)))[iVar22 * 0xc2];
+            w = &walkers[iVar15];
+            w->destination_x = walkers[iVar22].x;
+            w->destination_y = walkers[iVar22].y;
+            w->target_walker_id = (short)iVar22;
+            walkers[iVar22].targeted_by_walker_id = (short)iVar15;
+            w->target_walker_created_sequence = walkers[iVar22].created_sequence;
           }
           c->detach_slot(c->user_data, iVar15);
           iVar15 = (*c->current_walker);
         }
-        bVar17 = (((char *)(WK + 0xA)))[iVar15 * 0x184];
+        bVar17 = walkers[iVar15].type;
         if ((bVar17 == 0xb) || (bVar17 == 0xd)) {
-          (*c->distance_y) = (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2];
-          iVar11 = (int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2];
-          iVar20 = (int)(short)(((short *)(WK + 0x16)))[iVar22 * 0xc2];
-          iVar21 = (int)(short)(((short *)(WK + 0x14)))[iVar22 * 0xc2];
+          (*c->distance_y) = (int)(short)walkers[iVar15].y;
+          iVar11 = (int)(short)walkers[iVar15].x;
+          iVar20 = (int)(short)walkers[iVar22].y;
+          iVar21 = (int)(short)walkers[iVar22].x;
           if (iVar21 < iVar11) {
             (*c->distance_x) = iVar11 - iVar21;
           }
@@ -720,7 +738,7 @@ LAB_0048f177:
           if ((*c->distance_y) <= (*c->distance_x)) {
             iVar21 = (*c->distance_x);
           }
-          bVar6 = iVar21 <= *(int *)(((char *)(ST + 0x14)) + (uint)bVar17 * 0x38);
+          bVar6 = iVar21 <= c->figure_models[(uint)bVar17].missile_range;
         }
         else {
           bVar6 = false;
@@ -730,139 +748,138 @@ LAB_0048f177:
             c->move(c->user_data, iVar15,iVar13);
             iVar15 = (*c->current_walker);
           }
-          iVar21 = iVar15 * 0x184;
-          cVar9 = (((char *)(WK + 0x11)))[iVar21];
+          w = &walkers[iVar15];
+          cVar9 = w->direction;
           if ((cVar9 == '\t') || (cVar9 == '\n')) {
 LAB_0048f6a6:
-            (((char *)(WK + 0x38)))[iVar21] = 0xc;
-            *(undefined2 *)(((char *)(WK + 0x82)) + iVar21) = 0;
-            (((char *)(WK + 0x1)))[iVar21] = 0;
+            w->action_state = 0xc;
+            w->target_walker_id = 0;
+            w->animation_frame = 0;
           }
           else {
             if (bVar6) {
-              uVar8 = c->target_direction(c->user_data, (int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2],
-                                   (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2],
-                                   (int)(short)(((short *)(WK + 0x14)))[iVar22 * 0xc2],
-                                   (int)(short)(((short *)(WK + 0x16)))[iVar22 * 0xc2]);
-              (((char *)(WK + 0x11)))[iVar15 * 0x184] = uVar8;
-              if ((((char *)(WK + 0x6A)))[iVar15 * 0x184] == '\a') {
-                c->fire(c->user_data, (*c->current_walker),(int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2],
-                             (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2],
-                             (int)(short)(((short *)(WK + 0x14)))[iVar22 * 0xc2],
-                             (int)(short)(((short *)(WK + 0x16)))[iVar22 * 0xc2],0x3c);
-                *(undefined2 *)(((char *)(FM + 0x5C)) + iVar18) = 6;
+              uVar8 = c->target_direction(c->user_data, (int)(short)walkers[iVar15].x,
+                                   (int)(short)walkers[iVar15].y,
+                                   (int)(short)walkers[iVar22].x,
+                                   (int)(short)walkers[iVar22].y);
+              walkers[iVar15].direction = uVar8;
+              if (walkers[iVar15].attack_image_offset == '\a') {
+                c->fire(c->user_data, (*c->current_walker),(int)(short)walkers[iVar15].x,
+                             (int)(short)walkers[iVar15].y,
+                             (int)(short)walkers[iVar22].x,
+                             (int)(short)walkers[iVar22].y,0x3c);
+                formation->missile_fired = 6;
               }
               goto LAB_0048f5db;
             }
 LAB_004902e1:
             if (cVar9 == '\b') {
-              *(undefined2 *)(((char *)(WK + 0x24)) + iVar21) =
-                   (((short *)(WK + 0x14)))[*(short *)(((char *)(WK + 0x82)) + iVar21) * 0xc2];
-              *(undefined2 *)(((char *)(WK + 0x26)) + iVar21) =
-                   (((short *)(WK + 0x16)))[*(short *)(((char *)(WK + 0x82)) + iVar21) * 0xc2];
+              w->destination_x =
+                   walkers[w->target_walker_id].x;
+              w->destination_y =
+                   walkers[w->target_walker_id].y;
               goto LAB_0048f605;
             }
           }
         }
       }
       else {
-        (((char *)(WK + 0x38)))[iVar21] = 0xc;
-        *(undefined2 *)(((char *)(WK + 0x82)) + iVar21) = 0;
-        (((char *)(WK + 0x1)))[iVar21] = 0;
+        w->action_state = 0xc;
+        w->target_walker_id = 0;
+        w->animation_frame = 0;
       }
       goto LAB_0048f614;
     }
     if (cVar9 == '\f') {
-      (((char *)(WK + 0x63)))[iVar21] = 0;
-      (((char *)(WK + 0x1)))[iVar21] = 0;
-      if ((((char *)(WK + 0xA)))[iVar21] == '\r') {
+      w->formation_at_rest = 0;
+      w->animation_frame = 0;
+      if (w->type == '\r') {
         if (sVar3 == 1) {
-          *(short *)(((char *)(WK + 0x24)) + iVar21) =
-               *(short *)(((char *)(T_SPOT + 0x680)) + (uint)(byte)(((char *)(WK + 0x62)))[iVar21] * 8) +
-               *(short *)(((char *)(FM + 0x32)) + iVar18);
-          *(short *)(((char *)(WK + 0x26)) + iVar21) =
-               *(short *)(((char *)(T_SPOT + 0x684)) + (uint)(byte)(((char *)(WK + 0x62)))[iVar21] * 8) +
-               *(short *)(((char *)(FM + 0x34)) + iVar18);
+          w->destination_x =
+               (short)spots[SoldierChariotLayoutWide * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].x +
+               formation->order_x;
+          w->destination_y =
+               (short)spots[SoldierChariotLayoutWide * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].y +
+               formation->order_y;
         }
         else if (sVar3 == 2) {
-          *(short *)(((char *)(WK + 0x24)) + iVar21) =
-               *(short *)(((char *)(T_SPOT + 0x700)) + (uint)(byte)(((char *)(WK + 0x62)))[iVar21] * 8) +
-               *(short *)(((char *)(FM + 0x32)) + iVar18);
-          *(short *)(((char *)(WK + 0x26)) + iVar21) =
-               *(short *)(((char *)(T_SPOT + 0x704)) + (uint)(byte)(((char *)(WK + 0x62)))[iVar21] * 8) +
-               *(short *)(((char *)(FM + 0x34)) + iVar18);
+          w->destination_x =
+               (short)spots[SoldierChariotLayoutDeep * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].x +
+               formation->order_x;
+          w->destination_y =
+               (short)spots[SoldierChariotLayoutDeep * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].y +
+               formation->order_y;
         }
         else {
-          *(short *)(((char *)(WK + 0x24)) + iVar21) =
-               *(short *)(((char *)(T_SPOT + 0x0)) + ((uint)(byte)(((char *)(WK + 0x62)))[iVar21] + iVar11 * 0x10) * 8)
-               + *(short *)(((char *)(FM + 0x32)) + iVar18);
-          *(short *)(((char *)(WK + 0x26)) + iVar21) =
-               *(short *)(((char *)(T_SPOT + 0x4)) + ((uint)(byte)(((char *)(WK + 0x62)))[iVar21] + iVar11 * 0x10) * 8)
-               + *(short *)(((char *)(FM + 0x34)) + iVar18);
+          w->destination_x =
+               (short)spots[iVar11 * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].x
+               + formation->order_x;
+          w->destination_y =
+               (short)spots[iVar11 * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].y
+               + formation->order_y;
         }
       }
       else {
-        *(short *)(((char *)(WK + 0x24)) + iVar21) =
-             *(short *)(((char *)(T_SPOT + 0x0)) + ((uint)(byte)(((char *)(WK + 0x62)))[iVar21] + iVar11 * 0x10) * 8) +
-             *(short *)(((char *)(FM + 0x32)) + iVar18);
-        *(short *)(((char *)(WK + 0x26)) + iVar21) =
-             *(short *)(((char *)(T_SPOT + 0x4)) + ((uint)(byte)(((char *)(WK + 0x62)))[iVar21] + iVar11 * 0x10) * 8) +
-             *(short *)(((char *)(FM + 0x34)) + iVar18);
+        w->destination_x =
+             (short)spots[iVar11 * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].x +
+             formation->order_x;
+        w->destination_y =
+             (short)spots[iVar11 * SoldierSpotsPerLayout + (uint)(byte)w->index_in_formation].y +
+             formation->order_y;
       }
-      if ((((char *)(WK + 0x0)))[iVar21] != 0) {
-        *(short *)(((char *)(WK + 0x24)) + iVar21) =
-             *(short *)(((char *)(WK + 0x24)) + iVar21) +
-             (short)(char)(((char *)(T_TURN + 0x6)))[(uint)(byte)(((char *)(WK + 0x0)))[iVar21] * 2];
-        *(short *)(((char *)(WK + 0x26)) + iVar21) =
-             *(short *)(((char *)(WK + 0x26)) + iVar21) +
-             (short)(char)(((char *)(T_TURN + 0x7)))[(uint)(byte)(((char *)(WK + 0x0)))[iVar21] * 2];
+      if (w->alternative_location_index != 0) {
+        w->destination_x =
+             w->destination_x +
+             (short)turns[(uint)(byte)w->alternative_location_index + SoldierAlternativePointBase].x;
+        w->destination_y =
+             w->destination_y +
+             (short)turns[(uint)(byte)w->alternative_location_index + SoldierAlternativePointBase].y;
       }
-      if (((((short *)(WK + 0x14)))[iVar15 * 0xc2] == *(short *)(((char *)(WK + 0x24)) + iVar21)) &&
-         ((((short *)(WK + 0x16)))[iVar15 * 0xc2] == *(short *)(((char *)(WK + 0x26)) + iVar21))) {
+      if ((walkers[iVar15].x == w->destination_x) &&
+         (walkers[iVar15].y == w->destination_y)) {
         if (sVar3 == 0xf) {
 LAB_0048f8a1:
-          (((char *)(WK + 0x38)))[iVar21] = 0xb;
-          (((char *)(WK + 0x0)))[iVar21] = 0;
+          w->action_state = 0xb;
+          w->alternative_location_index = 0;
         }
       }
-      else if ((*(short *)(((char *)(FM + 0x5C)) + iVar18) < 1) &&
-              ((*(short *)(((char *)(FM + 0x50)) + iVar18) < 1 && (*(short *)(((char *)(FM + 0x5E)) + iVar18) < 1)))
+      else if ((formation->missile_fired < 1) &&
+              ((formation->recent_fight < 1 && (formation->missile_attack_timeout < 1)))
               ) goto LAB_0048f8a1;
-      if (((((char *)(WK + 0xA)))[iVar21] == '\v') && ((((char *)(WK + 0x38)))[iVar21] != '\v')) {
-        cVar9 = (((char *)(WK + 0x6B)))[iVar21];
-        iVar22 = (int)*(short *)(((char *)(WK + 0x82)) + iVar21);
-        (((char *)(WK + 0x6B)))[iVar21] = cVar9 + 1U;
-        if (*(int *)(((char *)(ST + 0x18)) + (uint)(byte)(((char *)(WK + 0xA)))[iVar21] * 0x38) <
+      if ((w->type == '\v') && (w->action_state != '\v')) {
+        cVar9 = w->attack_timer;
+        iVar22 = (int)w->target_walker_id;
+        w->attack_timer = cVar9 + 1U;
+        if (c->figure_models[(uint)(byte)w->type].missile_delay <
             (int)(uint)(byte)(cVar9 + 1U)) {
-          (((char *)(WK + 0x6B)))[iVar21] = 0;
-          iVar22 = c->combat_target(c->user_data, iVar15,*(undefined4 *)
-                                        (((char *)(ST + 0x14)) + (uint)(byte)(((char *)(WK + 0xA)))[iVar21] * 0x38)
+          w->attack_timer = 0;
+          iVar22 = c->combat_target(c->user_data, iVar15,c->figure_models[(uint)(byte)w->type].missile_range
                                );
           iVar15 = (*c->current_walker);
           if (iVar22 == 0) {
-            iVar21 = (*c->current_walker) * 0x184;
-            (((char *)(WK + 0x6A)))[iVar21] = 0;
-            *(undefined2 *)(((char *)(WK + 0x82)) + iVar21) = 0;
+            w = &walkers[(*c->current_walker)];
+            w->attack_image_offset = 0;
+            w->target_walker_id = 0;
             goto LAB_0048f614;
           }
-          (((char *)(WK + 0x6A)))[(*c->current_walker) * 0x184] = 1;
-          iVar21 = iVar15 * 0x184;
-          uVar8 = c->target_direction(c->user_data, (int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2],
-                               (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2],
-                               (int)(short)(((short *)(WK + 0x14)))[iVar22 * 0xc2],
-                               (int)(short)(((short *)(WK + 0x16)))[iVar22 * 0xc2]);
+          walkers[(*c->current_walker)].attack_image_offset = 1;
+          w = &walkers[iVar15];
+          uVar8 = c->target_direction(c->user_data, (int)(short)walkers[iVar15].x,
+                               (int)(short)walkers[iVar15].y,
+                               (int)(short)walkers[iVar22].x,
+                               (int)(short)walkers[iVar22].y);
           iVar15 = (*c->current_walker);
-          (((char *)(WK + 0x11)))[iVar21] = uVar8;
+          w->direction = uVar8;
         }
         if (iVar22 != 0) {
-          *(short *)(((char *)(WK + 0x82)) + iVar21) = (short)iVar22;
+          w->target_walker_id = (short)iVar22;
           bVar6 = false;
-          (((short *)(WK + 0x84)))[iVar22 * 0xc2] = (short)iVar15;
-          *(undefined2 *)(((char *)(WK + 0x88)) + iVar21) = (((short *)(WK + 0x86)))[iVar22 * 0xc2];
-          iVar13 = (int)(short)(((short *)(WK + 0x14)))[iVar22 * 0xc2];
-          iVar20 = (int)*(short *)((intptr_t)((short *)(WK + 0x14)) + iVar21);
-          iVar11 = (int)*(short *)((intptr_t)((short *)(WK + 0x16)) + iVar21);
-          (*c->distance_y) = (int)(short)(((short *)(WK + 0x16)))[iVar22 * 0xc2];
+          walkers[iVar22].targeted_by_walker_id = (short)iVar15;
+          w->target_walker_created_sequence = walkers[iVar22].created_sequence;
+          iVar13 = (int)(short)walkers[iVar22].x;
+          iVar20 = (int)w->x;
+          iVar11 = (int)w->y;
+          (*c->distance_y) = (int)(short)walkers[iVar22].y;
           if (iVar13 < iVar20) {
             (*c->distance_x) = iVar20 - iVar13;
           }
@@ -885,147 +902,145 @@ LAB_0048f8a1:
           if ((*c->distance_y) <= (*c->distance_x)) {
             iVar19 = (*c->distance_x);
           }
-          if (iVar19 <= *(int *)(((char *)(ST + 0x14)) + (uint)(byte)(((char *)(WK + 0xA)))[iVar21] * 0x38)) {
+          if (iVar19 <= c->figure_models[(uint)(byte)w->type].missile_range) {
             bVar6 = true;
-            uVar8 = c->target_direction(c->user_data, iVar20,iVar11,iVar13,(int)(short)(((short *)(WK + 0x16)))[iVar22 * 0xc2]);
-            (((char *)(WK + 0x11)))[iVar15 * 0x184] = uVar8;
-            if ((((char *)(WK + 0x6A)))[iVar15 * 0x184] == '\a') {
-              c->fire(c->user_data, (*c->current_walker),(int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2],
-                           (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2],
-                           (int)(short)(((short *)(WK + 0x14)))[iVar22 * 0xc2],
-                           (int)(short)(((short *)(WK + 0x16)))[iVar22 * 0xc2],0x3c);
-              *(undefined2 *)(((char *)(FM + 0x5C)) + iVar18) = 6;
+            uVar8 = c->target_direction(c->user_data, iVar20,iVar11,iVar13,(int)(short)walkers[iVar22].y);
+            walkers[iVar15].direction = uVar8;
+            if (walkers[iVar15].attack_image_offset == '\a') {
+              c->fire(c->user_data, (*c->current_walker),(int)(short)walkers[iVar15].x,
+                           (int)(short)walkers[iVar15].y,
+                           (int)(short)walkers[iVar22].x,
+                           (int)(short)walkers[iVar22].y,0x3c);
+              formation->missile_fired = 6;
             }
 LAB_0048f5db:
             iVar15 = (*c->current_walker);
-            pbVar1 = ((byte *)(WK + 0x6A)) + (*c->current_walker) * 0x184;
-            bVar17 = (((char *)(WK + 0x6A)))[(*c->current_walker) * 0x184] + 1;
+            pbVar1 = &walkers[(*c->current_walker)].attack_image_offset;
+            bVar17 = walkers[(*c->current_walker)].attack_image_offset + 1;
             *pbVar1 = bVar17;
             goto joined_r0x00490040;
           }
         }
       }
-      else if (((((char *)(WK + 0xA)))[iVar21] == '\r') && ((((char *)(WK + 0x38)))[iVar21] != '\v')) {
-        cVar9 = (((char *)(WK + 0x6B)))[iVar21];
-        (((char *)(WK + 0x6B)))[iVar21] = cVar9 + 1U;
-        if (*(int *)(((char *)(ST + 0x18)) + (uint)(byte)(((char *)(WK + 0xA)))[iVar21] * 0x38) <
+      else if ((w->type == '\r') && (w->action_state != '\v')) {
+        cVar9 = w->attack_timer;
+        w->attack_timer = cVar9 + 1U;
+        if (c->figure_models[(uint)(byte)w->type].missile_delay <
             (int)(uint)(byte)(cVar9 + 1U)) {
-          (((char *)(WK + 0x6B)))[iVar21] = 0;
-          iVar22 = c->combat_target(c->user_data, iVar15,*(undefined4 *)
-                                        (((char *)(ST + 0x14)) + (uint)(byte)(((char *)(WK + 0xA)))[iVar21] * 0x38)
+          w->attack_timer = 0;
+          iVar22 = c->combat_target(c->user_data, iVar15,c->figure_models[(uint)(byte)w->type].missile_range
                                );
           iVar15 = (*c->current_walker);
-          iVar21 = (*c->current_walker) * 0x184;
-          *(short *)(((char *)(WK + 0x82)) + iVar21) = (short)iVar22;
+          w = &walkers[(*c->current_walker)];
+          w->target_walker_id = (short)iVar22;
           if (iVar22 == 0) {
-            (((char *)(WK + 0x6A)))[iVar21] = 0;
+            w->attack_image_offset = 0;
           }
           else {
-            (((char *)(WK + 0x6A)))[iVar21] = 1;
-            iVar21 = iVar15 * 0x184;
-            uVar8 = c->target_direction(c->user_data, (int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2],
-                                 (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2],
-                                 (int)(short)(((short *)(WK + 0x14)))[iVar22 * 0xc2],
-                                 (int)(short)(((short *)(WK + 0x16)))[iVar22 * 0xc2]);
+            w->attack_image_offset = 1;
+            w = &walkers[iVar15];
+            uVar8 = c->target_direction(c->user_data, (int)(short)walkers[iVar15].x,
+                                 (int)(short)walkers[iVar15].y,
+                                 (int)(short)walkers[iVar22].x,
+                                 (int)(short)walkers[iVar22].y);
             iVar15 = (*c->current_walker);
-            (((char *)(WK + 0x11)))[iVar21] = uVar8;
+            w->direction = uVar8;
           }
         }
-        if ((((char *)(WK + 0x6A)))[iVar21] == '\0') {
+        if (w->attack_image_offset == '\0') {
           c->scan_contacts(c->user_data, iVar15);
           iVar15 = (*c->current_walker);
         }
         else {
-          iVar22 = (int)*(short *)(((char *)(WK + 0x82)) + iVar21);
+          iVar22 = (int)w->target_walker_id;
           iVar21 = iVar15;
           if (iVar22 != 0) {
-            uVar8 = c->target_direction(c->user_data, (int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2],
-                                 (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2],
-                                 (int)(short)(((short *)(WK + 0x14)))[iVar22 * 0xc2],
-                                 (int)(short)(((short *)(WK + 0x16)))[iVar22 * 0xc2]);
-            (((char *)(WK + 0x11)))[iVar15 * 0x184] = uVar8;
+            uVar8 = c->target_direction(c->user_data, (int)(short)walkers[iVar15].x,
+                                 (int)(short)walkers[iVar15].y,
+                                 (int)(short)walkers[iVar22].x,
+                                 (int)(short)walkers[iVar22].y);
+            walkers[iVar15].direction = uVar8;
             iVar21 = (*c->current_walker);
-            if ((((char *)(WK + 0x6A)))[iVar15 * 0x184] == '\a') {
-              c->fire(c->user_data, (*c->current_walker),(int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2],
-                           (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2],
-                           (int)(short)(((short *)(WK + 0x14)))[iVar22 * 0xc2],
-                           (int)(short)(((short *)(WK + 0x16)))[iVar22 * 0xc2],0x3c);
-              *(undefined2 *)(((char *)(FM + 0x5C)) + iVar18) = 6;
+            if (walkers[iVar15].attack_image_offset == '\a') {
+              c->fire(c->user_data, (*c->current_walker),(int)(short)walkers[iVar15].x,
+                           (int)(short)walkers[iVar15].y,
+                           (int)(short)walkers[iVar22].x,
+                           (int)(short)walkers[iVar22].y,0x3c);
+              formation->missile_fired = 6;
               iVar21 = (*c->current_walker);
             }
           }
-          cVar9 = (((char *)(WK + 0x6A)))[iVar21 * 0x184];
-          (((char *)(WK + 0x6A)))[iVar21 * 0x184] = cVar9 + 1U;
+          cVar9 = walkers[iVar21].attack_image_offset;
+          walkers[iVar21].attack_image_offset = cVar9 + 1U;
           iVar15 = iVar21;
           if (100 < (byte)(cVar9 + 1U)) {
-            (((char *)(WK + 0x6A)))[iVar21 * 0x184] = 0;
+            walkers[iVar21].attack_image_offset = 0;
           }
         }
       }
       goto LAB_0048f614;
     }
     if (cVar9 == '\x0e') {
-      (((char *)(WK + 0x63)))[iVar21] = 0;
-      iVar22 = (int)*(short *)(((char *)(WK + 0x82)) + iVar21);
-      if ((((char *)(WK + 0xE)))[iVar22 * 0x184] != '\x01') {
+      w->formation_at_rest = 0;
+      iVar22 = (int)w->target_walker_id;
+      if (walkers[iVar22].state != '\x01') {
         iVar22 = 0;
-        *(undefined2 *)(((char *)(WK + 0x82)) + iVar21) = 0;
+        w->target_walker_id = 0;
       }
-      if ((((char *)(WK + 0x38)))[iVar22 * 0x184] == '\x04') {
-        *(undefined2 *)(((char *)(WK + 0x82)) + iVar21) = 0;
+      if (walkers[iVar22].action_state == '\x04') {
+        w->target_walker_id = 0;
         iVar22 = 0;
 LAB_0048fd22:
-        if (((((char *)(WK + 0xA)))[iVar21] == '\v') || ((((char *)(WK + 0xA)))[iVar21] == '\r')) {
-          cVar9 = (((char *)(WK + 0x6B)))[iVar21];
-          (((char *)(WK + 0x6B)))[iVar21] = cVar9 + 1U;
-          if (*(int *)(((char *)(ST + 0x18)) + (uint)(byte)(((char *)(WK + 0xA)))[iVar21] * 0x38) <
+        if ((w->type == '\v') || (w->type == '\r')) {
+          cVar9 = w->attack_timer;
+          w->attack_timer = cVar9 + 1U;
+          if (c->figure_models[(uint)(byte)w->type].missile_delay <
               (int)(uint)(byte)(cVar9 + 1U)) {
-            (((char *)(WK + 0x6B)))[iVar21] = 0;
-            iVar22 = c->combat_target(c->user_data, iVar15,*(int *)(((char *)(ST + 0x14)) +
-                                                 (uint)(byte)(((char *)(WK + 0xA)))[iVar21] * 0x38) + 0x14)
+            w->attack_timer = 0;
+            iVar22 = c->combat_target(c->user_data, iVar15,c->figure_models[(uint)(byte)w->type].missile_range + 20)
             ;
             iVar15 = (*c->current_walker);
             if (iVar22 == 0) {
-              (((char *)(WK + 0x6A)))[(*c->current_walker) * 0x184] = 0;
+              walkers[(*c->current_walker)].attack_image_offset = 0;
             }
             else {
-              (((char *)(WK + 0x6A)))[(*c->current_walker) * 0x184] = 1;
-              uVar8 = c->target_direction(c->user_data, (int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2],
-                                   (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2],
-                                   (int)(short)(((short *)(WK + 0x14)))[iVar22 * 0xc2],
-                                   (int)(short)(((short *)(WK + 0x16)))[iVar22 * 0xc2]);
+              walkers[(*c->current_walker)].attack_image_offset = 1;
+              uVar8 = c->target_direction(c->user_data, (int)(short)walkers[iVar15].x,
+                                   (int)(short)walkers[iVar15].y,
+                                   (int)(short)walkers[iVar22].x,
+                                   (int)(short)walkers[iVar22].y);
               iVar15 = (*c->current_walker);
-              (((char *)(WK + 0x11)))[(*c->current_walker) * 0x184] = uVar8;
+              walkers[(*c->current_walker)].direction = uVar8;
             }
           }
         }
         else {
-          iVar22 = c->nearest_enemy(c->user_data, (int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2],
-                                (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2],0x14,iVar15);
+          iVar22 = c->nearest_enemy(c->user_data, (int)(short)walkers[iVar15].x,
+                                (int)(short)walkers[iVar15].y,0x14,iVar15);
           iVar15 = (*c->current_walker);
         }
         if (iVar22 == 0) {
-          (((char *)(WK + 0x38)))[iVar15 * 0x184] = 0xc;
-          (((char *)(WK + 0x1)))[iVar15 * 0x184] = 0;
+          walkers[iVar15].action_state = 0xc;
+          walkers[iVar15].animation_frame = 0;
         }
         else {
-          iVar21 = iVar15 * 0x184;
-          *(undefined2 *)(((char *)(WK + 0x24)) + iVar21) = (((short *)(WK + 0x14)))[iVar22 * 0xc2];
-          *(undefined2 *)(((char *)(WK + 0x26)) + iVar21) = (((short *)(WK + 0x16)))[iVar22 * 0xc2];
-          *(short *)(((char *)(WK + 0x82)) + iVar21) = (short)iVar22;
-          (((short *)(WK + 0x84)))[iVar22 * 0xc2] = (short)iVar15;
-          *(undefined2 *)(((char *)(WK + 0x88)) + iVar21) = (((short *)(WK + 0x86)))[iVar22 * 0xc2];
+          w = &walkers[iVar15];
+          w->destination_x = walkers[iVar22].x;
+          w->destination_y = walkers[iVar22].y;
+          w->target_walker_id = (short)iVar22;
+          walkers[iVar22].targeted_by_walker_id = (short)iVar15;
+          w->target_walker_created_sequence = walkers[iVar22].created_sequence;
         }
         c->detach_slot(c->user_data, iVar15);
         iVar15 = (*c->current_walker);
       }
       else if (iVar22 < 1) goto LAB_0048fd22;
-      bVar17 = (((char *)(WK + 0xA)))[iVar15 * 0x184];
+      bVar17 = walkers[iVar15].type;
       if ((bVar17 == 0xb) || (bVar17 == 0xd)) {
-        (*c->distance_y) = (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2];
-        iVar11 = (int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2];
-        iVar20 = (int)(short)(((short *)(WK + 0x16)))[iVar22 * 0xc2];
-        iVar21 = (int)(short)(((short *)(WK + 0x14)))[iVar22 * 0xc2];
+        (*c->distance_y) = (int)(short)walkers[iVar15].y;
+        iVar11 = (int)(short)walkers[iVar15].x;
+        iVar20 = (int)(short)walkers[iVar22].y;
+        iVar21 = (int)(short)walkers[iVar22].x;
         if (iVar21 < iVar11) {
           (*c->distance_x) = iVar11 - iVar21;
         }
@@ -1048,7 +1063,7 @@ LAB_0048fd22:
         if ((*c->distance_y) <= (*c->distance_x)) {
           iVar21 = (*c->distance_x);
         }
-        bVar6 = iVar21 <= *(int *)(((char *)(ST + 0x14)) + (uint)bVar17 * 0x38);
+        bVar6 = iVar21 <= c->figure_models[(uint)bVar17].missile_range;
       }
       else {
         bVar6 = false;
@@ -1058,25 +1073,25 @@ LAB_0048fd22:
           c->move(c->user_data, iVar15,iVar13);
           iVar15 = (*c->current_walker);
         }
-        iVar21 = iVar15 * 0x184;
-        cVar9 = (((char *)(WK + 0x11)))[iVar21];
+        w = &walkers[iVar15];
+        cVar9 = w->direction;
         if ((cVar9 == '\t') || (cVar9 == '\n')) goto LAB_0048f6a6;
         if (!bVar6) goto LAB_004902e1;
-        uVar8 = c->target_direction(c->user_data, (int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2],
-                             (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2],
-                             (int)(short)(((short *)(WK + 0x14)))[iVar22 * 0xc2],
-                             (int)(short)(((short *)(WK + 0x16)))[iVar22 * 0xc2]);
-        (((char *)(WK + 0x11)))[iVar15 * 0x184] = uVar8;
-        if ((((char *)(WK + 0x6A)))[iVar15 * 0x184] == '\a') {
-          c->fire(c->user_data, (*c->current_walker),(int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2],
-                       (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2],
-                       (int)(short)(((short *)(WK + 0x14)))[iVar22 * 0xc2],
-                       (int)(short)(((short *)(WK + 0x16)))[iVar22 * 0xc2],0x3c);
-          *(undefined2 *)(((char *)(FM + 0x5C)) + iVar18) = 6;
+        uVar8 = c->target_direction(c->user_data, (int)(short)walkers[iVar15].x,
+                             (int)(short)walkers[iVar15].y,
+                             (int)(short)walkers[iVar22].x,
+                             (int)(short)walkers[iVar22].y);
+        walkers[iVar15].direction = uVar8;
+        if (walkers[iVar15].attack_image_offset == '\a') {
+          c->fire(c->user_data, (*c->current_walker),(int)(short)walkers[iVar15].x,
+                       (int)(short)walkers[iVar15].y,
+                       (int)(short)walkers[iVar22].x,
+                       (int)(short)walkers[iVar22].y,0x3c);
+          formation->missile_fired = 6;
         }
         iVar15 = (*c->current_walker);
-        pbVar1 = ((byte *)(WK + 0x6A)) + (*c->current_walker) * 0x184;
-        bVar17 = (((char *)(WK + 0x6A)))[(*c->current_walker) * 0x184] + 1;
+        pbVar1 = &walkers[(*c->current_walker)].attack_image_offset;
+        bVar17 = walkers[(*c->current_walker)].attack_image_offset + 1;
         *pbVar1 = bVar17;
 joined_r0x00490040:
         if (100 < bVar17) {
@@ -1087,51 +1102,51 @@ joined_r0x00490040:
       goto LAB_0048f614;
     }
     if (cVar9 == '\x15') {
-      (((char *)(WK + 0x63)))[iVar21] = 0;
-      iVar22 = (int)*(short *)(((char *)(WK + 0x82)) + iVar21);
-      if ((((char *)(WK + 0xE)))[iVar22 * 0x184] != '\x01') {
+      w->formation_at_rest = 0;
+      iVar22 = (int)w->target_walker_id;
+      if (walkers[iVar22].state != '\x01') {
         iVar22 = 0;
-        *(undefined2 *)(((char *)(WK + 0x82)) + iVar21) = 0;
+        w->target_walker_id = 0;
       }
-      if ((((char *)(WK + 0x38)))[iVar22 * 0x184] == '\x04') {
+      if (walkers[iVar22].action_state == '\x04') {
         iVar22 = 0;
-        *(undefined2 *)(((char *)(WK + 0x82)) + iVar21) = 0;
+        w->target_walker_id = 0;
       }
-      iVar11 = *(int *)(((char *)(FM + 0x8C)) + iVar18);
-      if ((short)(((short *)(WK + 0x60)))[iVar22 * 0xc2] == iVar11) {
+      iVar11 = formation->target_formation_id;
+      if ((short)walkers[iVar22].formation_id_60 == iVar11) {
         if (iVar22 < 1) goto LAB_004900c1;
       }
       else {
-        *(undefined2 *)(((char *)(WK + 0x82)) + iVar21) = 0;
+        w->target_walker_id = 0;
 LAB_004900c1:
-        if ((((char *)(WK + 0xA)))[iVar21] == '\f') {
-          iVar22 = c->nearest_enemy(c->user_data, (int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2],
-                                (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2],100,iVar15);
+        if (w->type == '\f') {
+          iVar22 = c->nearest_enemy(c->user_data, (int)(short)walkers[iVar15].x,
+                                (int)(short)walkers[iVar15].y,100,iVar15);
         }
         else {
           iVar22 = c->combat_target(c->user_data, iVar15,100);
         }
         iVar15 = (*c->current_walker);
-        iVar11 = *(int *)(((char *)(FM + 0x8C)) + iVar18);
+        iVar11 = formation->target_formation_id;
         if (iVar11 == -1) {
           iVar22 = 0;
         }
         else if (iVar22 != 0) {
-          iVar21 = (*c->current_walker) * 0x184;
-          *(undefined2 *)(((char *)(WK + 0x24)) + iVar21) = (((short *)(WK + 0x14)))[iVar22 * 0xc2];
-          *(undefined2 *)(((char *)(WK + 0x26)) + iVar21) = (((short *)(WK + 0x16)))[iVar22 * 0xc2];
-          *(short *)(((char *)(WK + 0x82)) + iVar21) = (short)iVar22;
-          (((short *)(WK + 0x84)))[iVar22 * 0xc2] = (short)iVar15;
-          *(undefined2 *)(((char *)(WK + 0x88)) + iVar21) = (((short *)(WK + 0x86)))[iVar22 * 0xc2];
+          w = &walkers[(*c->current_walker)];
+          w->destination_x = walkers[iVar22].x;
+          w->destination_y = walkers[iVar22].y;
+          w->target_walker_id = (short)iVar22;
+          walkers[iVar22].targeted_by_walker_id = (short)iVar15;
+          w->target_walker_created_sequence = walkers[iVar22].created_sequence;
         }
       }
       if ((iVar11 != -1) && (iVar22 != 0)) {
-        bVar17 = (((char *)(WK + 0xA)))[iVar15 * 0x184];
+        bVar17 = walkers[iVar15].type;
         if ((bVar17 == 0xb) || (bVar17 == 0xd)) {
-          (*c->distance_y) = (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2];
-          iVar21 = (int)(short)(((short *)(WK + 0x14)))[iVar22 * 0xc2];
-          iVar20 = (int)(short)(((short *)(WK + 0x16)))[iVar22 * 0xc2];
-          iVar11 = (int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2];
+          (*c->distance_y) = (int)(short)walkers[iVar15].y;
+          iVar21 = (int)(short)walkers[iVar22].x;
+          iVar20 = (int)(short)walkers[iVar22].y;
+          iVar11 = (int)(short)walkers[iVar15].x;
           if (iVar21 < iVar11) {
             (*c->distance_x) = iVar11 - iVar21;
           }
@@ -1154,59 +1169,59 @@ LAB_004900c1:
           if ((*c->distance_y) <= (*c->distance_x)) {
             iVar21 = (*c->distance_x);
           }
-          if (iVar21 <= *(int *)(((char *)(ST + 0x14)) + (uint)bVar17 * 0x38)) {
-            (((char *)(WK + 0x1)))[iVar15 * 0x184] = 0;
+          if (iVar21 <= c->figure_models[(uint)bVar17].missile_range) {
+            walkers[iVar15].animation_frame = 0;
             bVar6 = true;
-            uVar8 = c->target_direction(c->user_data, (int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2],
-                                 (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2],
-                                 (int)(short)(((short *)(WK + 0x14)))[iVar22 * 0xc2],
-                                 (int)(short)(((short *)(WK + 0x16)))[iVar22 * 0xc2]);
-            (((char *)(WK + 0x11)))[iVar15 * 0x184] = uVar8;
-            if ((((char *)(WK + 0x6A)))[iVar15 * 0x184] == '\a') {
-              c->fire(c->user_data, (*c->current_walker),(int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2],
-                           (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2],
-                           (int)(short)(((short *)(WK + 0x14)))[iVar22 * 0xc2],
-                           (int)(short)(((short *)(WK + 0x16)))[iVar22 * 0xc2],0x3c);
-              *(undefined2 *)(((char *)(FM + 0x5C)) + iVar18) = 6;
+            uVar8 = c->target_direction(c->user_data, (int)(short)walkers[iVar15].x,
+                                 (int)(short)walkers[iVar15].y,
+                                 (int)(short)walkers[iVar22].x,
+                                 (int)(short)walkers[iVar22].y);
+            walkers[iVar15].direction = uVar8;
+            if (walkers[iVar15].attack_image_offset == '\a') {
+              c->fire(c->user_data, (*c->current_walker),(int)(short)walkers[iVar15].x,
+                           (int)(short)walkers[iVar15].y,
+                           (int)(short)walkers[iVar22].x,
+                           (int)(short)walkers[iVar22].y,0x3c);
+              formation->missile_fired = 6;
             }
             goto LAB_0048f5db;
           }
         }
         bVar6 = false;
         c->move(c->user_data, iVar15,iVar13);
-        iVar21 = (*c->current_walker) * 0x184;
-        cVar9 = (((char *)(WK + 0x11)))[iVar21];
+        w = &walkers[(*c->current_walker)];
+        cVar9 = w->direction;
         iVar15 = (*c->current_walker);
         goto LAB_004902e1;
       }
-      *(undefined4 *)(((char *)(FM + 0x8C)) + iVar18) = 0xffffffff;
-      (((char *)(WK + 0x38)))[iVar15 * 0x184] = 0xb;
-      (((char *)(WK + 0x1)))[iVar15 * 0x184] = 0;
+      formation->target_formation_id = 0xffffffff;
+      walkers[iVar15].action_state = 0xb;
+      walkers[iVar15].animation_frame = 0;
       goto LAB_0048f614;
     }
     if (cVar9 == '\r') {
-      (((char *)(WK + 0x72)))[iVar21] = 10;
-      *(undefined2 *)(((char *)(FM + 0x48)) + iVar18) = 1;
-      (((char *)(WK + 0x63)))[iVar21] = 1;
+      w->terrain_usage = 10;
+      formation->has_military_training = 1;
+      w->formation_at_rest = 1;
       c->move(c->user_data, iVar15,iVar13);
       iVar15 = (*c->current_walker);
-      iVar21 = (*c->current_walker) * 0x184;
-      cVar9 = (((char *)(WK + 0x11)))[iVar21];
+      w = &walkers[(*c->current_walker)];
+      cVar9 = w->direction;
       if (cVar9 != '\b') goto LAB_00490397;
-      (((char *)(WK + 0x38)))[iVar21] = 0x17;
+      w->action_state = 0x17;
       goto LAB_0048f614;
     }
     if (cVar9 == '\x0f') {
-      uVar4 = *(undefined2 *)(((char *)(PL + 0x2780)) + iVar22);
-      uVar5 = *(undefined2 *)(((char *)(PL + 0x2782)) + iVar22);
-      (((char *)(WK + 0x63)))[iVar21] = 0;
-      *(undefined2 *)(((char *)(WK + 0x24)) + iVar21) = uVar4;
-      *(undefined2 *)(((char *)(WK + 0x26)) + iVar21) = uVar5;
+      uVar4 = player->kingdom_exit_x;
+      uVar5 = player->kingdom_exit_y;
+      w->formation_at_rest = 0;
+      w->destination_x = uVar4;
+      w->destination_y = uVar5;
       c->move(c->user_data, iVar15,iVar13);
       iVar15 = (*c->current_walker);
-      cVar9 = (((char *)(WK + 0x11)))[(*c->current_walker) * 0x184];
+      cVar9 = walkers[(*c->current_walker)].direction;
       if (((cVar9 == '\b') || (cVar9 == '\t')) || (cVar9 == '\n')) {
-        (((char *)(WK + 0x38)))[(*c->current_walker) * 0x184] = 0x11;
+        walkers[(*c->current_walker)].action_state = 0x11;
         c->detach_slot(c->user_data, iVar15);
         c->leave_tile(c->user_data, (*c->current_walker));
         iVar15 = (*c->current_walker);
@@ -1214,76 +1229,76 @@ LAB_004900c1:
       goto LAB_0048f614;
     }
     if (cVar9 == '\x11') {
-      (((char *)(WK + 0x65)))[iVar21] = 1;
-      (((char *)(WK + 0x63)))[iVar21] = 1;
+      w->is_ghost = 1;
+      w->formation_at_rest = 1;
       goto LAB_0048f614;
     }
     if (cVar9 == '\x10') {
-      (((char *)(WK + 0x65)))[iVar21] = 0;
-      *(undefined2 *)(((char *)(WK + 0x36)) + iVar21) = 0;
-      (((char *)(WK + 0x63)))[iVar21] = 1;
-      *(undefined2 *)(((char *)(WK + 0x24)) + iVar21) = *(undefined2 *)(((char *)(WK + 0x30)) + iVar21);
+      w->is_ghost = 0;
+      w->wait_ticks = 0;
+      w->formation_at_rest = 1;
+      w->destination_x = w->formation_position_x;
       goto LAB_0048ecdf;
     }
     if ((cVar9 != '\x16') && (cVar9 != '\x17')) {
       if (cVar9 == '\x06') {
-        (((char *)(WK + 0x72)))[iVar21] = 10;
-        *(undefined4 *)(((char *)(WK + 0x4)) + iVar21) = 0;
-        *(undefined4 *)(((char *)(WK + 0x180)) + iVar21) = 0;
+        w->terrain_usage = 10;
+        w->image_id = 0;
+        w->cart_image_id = 0;
       }
       else if (cVar9 == '\a') {
-        (((char *)(WK + 0x72)))[iVar21] = 10;
-        (((char *)(WK + 0x1)))[iVar21] = 0;
-        *(short *)(((char *)(WK + 0x36)) + iVar21) = *(short *)(((char *)(WK + 0x36)) + iVar21) + 1;
-        if (100 < *(short *)(((char *)(WK + 0x36)) + iVar21)) {
-          *(undefined2 *)(((char *)(WK + 0x36)) + iVar21) = 0;
+        w->terrain_usage = 10;
+        w->animation_frame = 0;
+        w->wait_ticks = w->wait_ticks + 1;
+        if (100 < w->wait_ticks) {
+          w->wait_ticks = 0;
           cVar9 = c->queued_for_ferry(c->user_data, iVar15);
           iVar15 = (*c->current_walker);
           if (cVar9 == '\0') {
-            (((char *)(WK + 0xE)))[(*c->current_walker) * 0x184] = 2;
+            walkers[(*c->current_walker)].state = 2;
           }
         }
       }
       else {
-        (((char *)(WK + 0x38)))[iVar21] = 8;
+        w->action_state = 8;
       }
       goto LAB_0048f614;
     }
-    (((char *)(WK + 0x72)))[iVar21] = 10;
-    *(undefined2 *)(((char *)(WK + 0x36)) + iVar21) = 0;
-    (((char *)(WK + 0x63)))[iVar21] = 1;
-    *(undefined2 *)(((char *)(WK + 0x24)) + iVar21) = *(undefined2 *)(((char *)(WK + 0x30)) + iVar21);
-    *(short *)(((char *)(WK + 0x26)) + iVar21) = *(short *)(((char *)(WK + 0x32)) + iVar21);
-    *(int *)(((char *)(WK + 0x28)) + iVar21) =
-         (*c->grid_start) + *(short *)(((char *)(WK + 0x24)) + iVar21) +
-         *(short *)(((char *)(WK + 0x32)) + iVar21) * 0xe4;
+    w->terrain_usage = 10;
+    w->wait_ticks = 0;
+    w->formation_at_rest = 1;
+    w->destination_x = w->formation_position_x;
+    w->destination_y = w->formation_position_y;
+    w->destination_grid_offset =
+         (*c->grid_start) + w->destination_x +
+         w->formation_position_y * 0xe4;
     c->move(c->user_data, iVar15,iVar13);
-    iVar21 = (*c->current_walker) * 0x184;
-    cVar9 = (((char *)(WK + 0x11)))[iVar21];
+    w = &walkers[(*c->current_walker)];
+    cVar9 = w->direction;
     if (cVar9 == '\b') goto LAB_0048ed3f;
     iVar15 = (*c->current_walker);
     if (cVar9 == '\t') goto LAB_0048f605;
 LAB_00490594:
     iVar15 = (*c->current_walker);
     if (cVar9 == '\n') {
-      (((char *)(WK + 0xE)))[iVar21] = 2;
+      w->state = 2;
     }
   }
 LAB_0048f614:
   iVar21 = 0;
-  iVar22 = iVar15 * 0x184;
-  if ((((char *)(WK + 0xA)))[iVar22] == '\v') {
-    sVar10 = *(short *)(((char *)(WK + 0x82)) + iVar22);
-    if ((sVar10 != 0) && ((((char *)(WK + 0x38)))[iVar22] == '\f')) {
-      uVar8 = c->target_direction(c->user_data, (int)(short)(((short *)(WK + 0x14)))[iVar15 * 0xc2],
-                           (int)(short)(((short *)(WK + 0x16)))[iVar15 * 0xc2],
-                           (int)(short)(((short *)(WK + 0x14)))[sVar10 * 0xc2],
-                           (int)(short)(((short *)(WK + 0x16)))[sVar10 * 0xc2]);
-      (((char *)(WK + 0x11)))[iVar15 * 0x184] = uVar8;
+  w = &walkers[iVar15];
+  if (w->type == '\v') {
+    sVar10 = w->target_walker_id;
+    if ((sVar10 != 0) && (w->action_state == '\f')) {
+      uVar8 = c->target_direction(c->user_data, (int)(short)walkers[iVar15].x,
+                           (int)(short)walkers[iVar15].y,
+                           (int)(short)walkers[sVar10].x,
+                           (int)(short)walkers[sVar10].y);
+      walkers[iVar15].direction = uVar8;
     }
-    cVar9 = (((char *)(WK + 0x11)))[iVar15 * 0x184];
+    cVar9 = walkers[iVar15].direction;
     if ('\a' < cVar9) {
-      cVar9 = (((char *)(WK + 0x12)))[iVar15 * 0x184];
+      cVar9 = walkers[iVar15].previous_direction;
     }
     (*c->image_direction) = cVar9 - (*c->orientation);
     iVar21 = (*c->image_direction) + 2;
@@ -1292,29 +1307,29 @@ LAB_0048f614:
     }
   }
   else {
-    if ((((char *)(WK + 0x38)))[iVar22] == '\x05') {
-      uVar14 = (uint)(char)(((char *)(WK + 0x13)))[iVar22];
+    if (w->action_state == '\x05') {
+      uVar14 = (uint)(char)w->attack_direction;
       goto LAB_00490666;
     }
-    if ((*(short *)(((char *)(FM + 0x5C)) + iVar18) == 0) ||
-       ((cVar9 = (((char *)(WK + 0x11)))[iVar22], '\a' < cVar9 &&
-        ((*(short *)(((char *)(FM + 0x5C)) + iVar18) == 0 || (cVar9 = (((char *)(WK + 0x12)))[iVar22], '\a' < cVar9)
+    if ((formation->missile_fired == 0) ||
+       ((cVar9 = w->direction, '\a' < cVar9 &&
+        ((formation->missile_fired == 0 || (cVar9 = w->previous_direction, '\a' < cVar9)
          ))))) {
-      if ((((char *)(WK + 0x38)))[iVar22] == '\f') {
-        if (((byte)(((char *)(FM + 0x6B)))[iVar18] < 8) && ((((char *)(WK + 0x6A)))[iVar22] == '\0')) {
-          uVar14 = (uint)(byte)(((char *)(FM + 0x6B)))[iVar18];
+      if (w->action_state == '\f') {
+        if (((byte)formation->direction < 8) && (w->attack_image_offset == '\0')) {
+          uVar14 = (uint)(byte)formation->direction;
         }
         else {
-          if ((7 < (byte)(((char *)(FM + 0x70)))[iVar18]) || ((((char *)(WK + 0x6A)))[iVar22] != '\0'))
+          if ((7 < (byte)formation->alternate_direction) || (w->attack_image_offset != '\0'))
           goto LAB_00490650;
-          uVar14 = (uint)(byte)(((char *)(FM + 0x70)))[iVar18];
+          uVar14 = (uint)(byte)formation->alternate_direction;
         }
       }
       else {
 LAB_00490650:
-        cVar9 = (((char *)(WK + 0x11)))[iVar22];
+        cVar9 = w->direction;
         if (cVar9 < '\b') goto LAB_00490663;
-        uVar14 = (uint)(char)(((char *)(WK + 0x12)))[iVar22];
+        uVar14 = (uint)(char)w->previous_direction;
       }
     }
     else {
@@ -1324,7 +1339,7 @@ LAB_00490663:
 LAB_00490666:
     (*c->image_direction) = uVar14 - (*c->orientation);
   }
-  iVar15 = iVar15 * 0x184;
+  /* w still addresses the current walker */
   if ((*c->image_direction) < 0) {
     (*c->image_direction) = (*c->image_direction) + 8;
   }
@@ -1332,13 +1347,13 @@ LAB_00490666:
     (*c->image_direction) = (*c->image_direction) + -8;
   }
   iVar18 = (*c->image_direction);
-  cVar9 = (((char *)(WK + 0xA)))[iVar15];
+  cVar9 = w->type;
   if (cVar9 == '\v') {
-    *(undefined4 *)(((char *)(WK + 0x180)) + iVar15) = 0;
+    w->cart_image_id = 0;
     cVar7 = (*c->alternate_images);
-    cVar9 = (((char *)(WK + 0x38)))[iVar15];
+    cVar9 = w->action_state;
     if (cVar9 == '\x05') {
-      bVar17 = (((char *)(WK + 0x6A)))[iVar15];
+      bVar17 = w->attack_image_offset;
       if (bVar17 < 0xc) {
 LAB_00490a54:
         if ((*c->alternate_images) == '\0') {
@@ -1351,7 +1366,7 @@ LAB_00490a73:
       }
       else {
         if ((*c->alternate_images) != '\0') {
-          *(int *)(((char *)(WK + 0x4)) + iVar15) = GROUP(255) + iVar21;
+          w->image_id = GROUP(255) + iVar21;
           goto LAB_00490b28;
         }
         iVar21 = GROUP(102) + iVar21;
@@ -1361,52 +1376,52 @@ LAB_00490a73:
       if (cVar9 != '\f') {
         if (cVar9 == '\x14') {
           if (bVar6) {
-            bVar17 = (((char *)(WK + 0x6A)))[iVar15];
+            bVar17 = w->attack_image_offset;
             if ((bVar17 != 0) && (bVar17 < 0xc)) goto LAB_00490a54;
             goto joined_r0x00490a8f;
           }
         }
         else if (cVar9 == '\x04') {
           if ((*c->alternate_images) == '\0') {
-            *(uint *)(((char *)(WK + 0x4)) + iVar15) =
-                 (uint)(byte)(((char *)(T_FRAME + 0x0)))[(int)*(short *)(((char *)(WK + 0x36)) + iVar15) / 2] +
+            w->image_id =
+                 (uint)frames[SoldierCorpseFrames][(int)w->wait_ticks / 2] +
                  GROUP(101);
           }
           else {
-            *(uint *)(((char *)(WK + 0x4)) + iVar15) =
-                 (uint)(byte)(((char *)(T_FRAME + 0x0)))[(int)*(short *)(((char *)(WK + 0x36)) + iVar15) / 2] +
+            w->image_id =
+                 (uint)frames[SoldierCorpseFrames][(int)w->wait_ticks / 2] +
                  GROUP(254);
           }
           goto LAB_00490b28;
         }
         if ((*c->alternate_images) != '\0') {
-          *(uint *)(((char *)(WK + 0x4)) + iVar15) =
-               GROUP(253) + (uint)(byte)(((char *)(WK + 0x1)))[iVar15] * 8 + iVar18;
+          w->image_id =
+               GROUP(253) + (uint)(byte)w->animation_frame * 8 + iVar18;
           goto LAB_00490b28;
         }
-        uVar14 = (uint)(byte)(((char *)(WK + 0x1)))[iVar15];
+        uVar14 = (uint)(byte)w->animation_frame;
         iVar21 = GROUP(100);
         goto LAB_00490b1d;
       }
-      if (*(short *)(((char *)(WK + 0x82)) + iVar15) == 0) {
+      if (w->target_walker_id == 0) {
         if ((*c->alternate_images) == '\0') {
-          bVar17 = (((char *)(WK + 0x1)))[iVar15];
+          bVar17 = w->animation_frame;
           iVar22 = GROUP(100);
         }
         else {
-          bVar17 = (((char *)(WK + 0x1)))[iVar15];
+          bVar17 = w->animation_frame;
           iVar22 = GROUP(253);
         }
-        *(uint *)(((char *)(WK + 0x4)) + iVar15) = iVar22 + (uint)bVar17 * 8 + iVar18;
+        w->image_id = iVar22 + (uint)bVar17 * 8 + iVar18;
       }
-      bVar17 = (((char *)(WK + 0x6A)))[iVar15];
+      bVar17 = w->attack_image_offset;
       if ((bVar17 == 0) || (0xb < bVar17)) {
 joined_r0x00490a8f:
         if (cVar7 == '\0') {
-          *(int *)(((char *)(WK + 0x4)) + iVar15) = GROUP(102) + 0x58 + iVar21;
+          w->image_id = GROUP(102) + 0x58 + iVar21;
         }
         else {
-          *(int *)(((char *)(WK + 0x4)) + iVar15) = GROUP(255) + 0x58 + iVar21;
+          w->image_id = GROUP(255) + 0x58 + iVar21;
         }
         goto LAB_00490b28;
       }
@@ -1416,13 +1431,13 @@ joined_r0x00490a8f:
   }
   else {
     if (cVar9 == '\f') {
-      *(undefined4 *)(((char *)(WK + 0x180)) + iVar15) = 0;
-      if ((((char *)(WK + 0x38)))[iVar15] == '\x05') {
-        bVar17 = (((char *)(WK + 0x6A)))[iVar15];
+      w->cart_image_id = 0;
+      if (w->action_state == '\x05') {
+        bVar17 = w->attack_image_offset;
         if (bVar17 < 0xc) {
           iVar21 = GROUP(259);
           if ((*c->alternate_images) == '\0') {
-            *(int *)(((char *)(WK + 0x4)) + iVar15) = GROUP(105) + iVar18;
+            w->image_id = GROUP(105) + iVar18;
             goto LAB_00490b28;
           }
           goto LAB_00490b20;
@@ -1437,43 +1452,43 @@ joined_r0x00490a8f:
         }
       }
       else {
-        if ((((char *)(WK + 0x38)))[iVar15] == '\x04') {
+        if (w->action_state == '\x04') {
           if ((*c->alternate_images) == '\0') {
-            *(uint *)(((char *)(WK + 0x4)) + iVar15) =
-                 (uint)(byte)(((char *)(T_FRAME + 0x0)))[(int)*(short *)(((char *)(WK + 0x36)) + iVar15) / 2] +
+            w->image_id =
+                 (uint)frames[SoldierCorpseFrames][(int)w->wait_ticks / 2] +
                  GROUP(104);
           }
           else {
-            *(uint *)(((char *)(WK + 0x4)) + iVar15) =
-                 (uint)(byte)(((char *)(T_FRAME + 0x0)))[(int)*(short *)(((char *)(WK + 0x36)) + iVar15) / 2] +
+            w->image_id =
+                 (uint)frames[SoldierCorpseFrames][(int)w->wait_ticks / 2] +
                  GROUP(258);
           }
           goto LAB_00490b28;
         }
         if ((*c->alternate_images) == '\0') {
-          *(uint *)(((char *)(WK + 0x4)) + iVar15) =
-               GROUP(103) + (uint)(byte)(((char *)(WK + 0x1)))[iVar15] * 8 + iVar18;
+          w->image_id =
+               GROUP(103) + (uint)(byte)w->animation_frame * 8 + iVar18;
           goto LAB_00490b28;
         }
-        uVar14 = (uint)(byte)(((char *)(WK + 0x1)))[iVar15];
+        uVar14 = (uint)(byte)w->animation_frame;
         iVar21 = GROUP(257);
       }
       goto LAB_00490b1d;
     }
     if (cVar9 != '\r') goto LAB_00490b28;
-    uVar8 = auStack_10[(*c->image_direction) * 2];
-    *(uint *)(((char *)(WK + 0x180)) + iVar15) =
-         GROUP(152) + (uint)(byte)(((char *)(WK + 0x1)))[iVar15] * 8 + (*c->image_direction);
-    uVar2 = auStack_10[iVar18 * 2 + 1];
-    (((char *)(WK + 0x6C)))[iVar15] = uVar8;
-    (((char *)(WK + 0x6D)))[iVar15] = uVar2;
-    cVar9 = (((char *)(WK + 0x38)))[iVar15];
+    uVar8 = (undefined1)chariot_cart_offsets[(*c->image_direction)][0];
+    w->cart_image_id =
+         GROUP(152) + (uint)(byte)w->animation_frame * 8 + (*c->image_direction);
+    uVar2 = (undefined1)chariot_cart_offsets[iVar18][1];
+    w->cart_offset_x = uVar8;
+    w->cart_offset_y = uVar2;
+    cVar9 = w->action_state;
     if (cVar9 == '\x05') {
-      bVar17 = (((char *)(WK + 0x6A)))[iVar15];
+      bVar17 = w->attack_image_offset;
       if (bVar17 < 0xc) {
         iVar21 = GROUP(268);
         if ((*c->alternate_images) == '\0') {
-          *(int *)(((char *)(WK + 0x4)) + iVar15) = GROUP(108) + iVar18;
+          w->image_id = GROUP(108) + iVar18;
           goto LAB_00490b28;
         }
       }
@@ -1493,55 +1508,55 @@ LAB_00490b1d:
     else {
       if (cVar9 != '\f') {
         if (cVar9 == '\x14') {
-          bVar17 = (((char *)(WK + 0x6A)))[iVar15];
+          bVar17 = w->attack_image_offset;
           if (bVar17 != 0) {
             if ((*c->alternate_images) == '\0') {
-              *(uint *)(((char *)(WK + 0x4)) + iVar15) =
-                   GROUP(108) + (uint)(byte)(((char *)(T_FRAME + 0x100)))[bVar17 >> 1] * 8 + iVar18;
+              w->image_id =
+                   GROUP(108) + (uint)frames[SoldierChariotChargeFrames][bVar17 >> 1] * 8 + iVar18;
             }
             else {
-              *(uint *)(((char *)(WK + 0x4)) + iVar15) =
-                   GROUP(268) + (uint)(byte)(((char *)(T_FRAME + 0x100)))[bVar17 >> 1] * 8 + iVar18;
+              w->image_id =
+                   GROUP(268) + (uint)frames[SoldierChariotChargeFrames][bVar17 >> 1] * 8 + iVar18;
             }
             goto LAB_00490b28;
           }
         }
         else if (cVar9 == '\x04') {
           if ((*c->alternate_images) == '\0') {
-            *(uint *)(((char *)(WK + 0x4)) + iVar15) =
-                 (uint)(byte)(((char *)(T_FRAME + 0x0)))[(int)*(short *)(((char *)(WK + 0x36)) + iVar15) / 2] +
+            w->image_id =
+                 (uint)frames[SoldierCorpseFrames][(int)w->wait_ticks / 2] +
                  GROUP(107);
           }
           else {
-            *(uint *)(((char *)(WK + 0x4)) + iVar15) =
-                 (uint)(byte)(((char *)(T_FRAME + 0x0)))[(int)*(short *)(((char *)(WK + 0x36)) + iVar15) / 2] +
+            w->image_id =
+                 (uint)frames[SoldierCorpseFrames][(int)w->wait_ticks / 2] +
                  GROUP(267);
           }
           goto LAB_00490b28;
         }
         if ((*c->alternate_images) == '\0') {
-          *(uint *)(((char *)(WK + 0x4)) + iVar15) =
-               GROUP(106) + (uint)(byte)(((char *)(WK + 0x1)))[iVar15] * 8 + iVar18;
+          w->image_id =
+               GROUP(106) + (uint)(byte)w->animation_frame * 8 + iVar18;
           goto LAB_00490b28;
         }
-        uVar14 = (uint)(byte)(((char *)(WK + 0x1)))[iVar15];
+        uVar14 = (uint)(byte)w->animation_frame;
         iVar21 = GROUP(266);
         goto LAB_00490b1d;
       }
       iVar21 = GROUP(106);
       if ((*c->alternate_images) != '\0') {
-        *(int *)(((char *)(WK + 0x4)) + iVar15) = GROUP(266) + iVar18;
+        w->image_id = GROUP(266) + iVar18;
         goto LAB_00490b28;
       }
     }
 LAB_00490b20:
     iVar21 = iVar21 + iVar18;
   }
-  *(int *)(((char *)(WK + 0x4)) + iVar15) = iVar21;
+  w->image_id = iVar21;
 LAB_00490b28:
-  if ((((char *)(WK + 0x38)))[iVar15] == '\x12') {
-    *(undefined4 *)(((char *)(WK + 0x4)) + iVar15) = 0;
-    *(undefined4 *)(((char *)(WK + 0x180)) + iVar15) = 0;
+  if (w->action_state == '\x12') {
+    w->image_id = 0;
+    w->cart_image_id = 0;
   }
   return;
 }

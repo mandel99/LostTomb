@@ -17,7 +17,8 @@ enum {
 };
 
 typedef struct PharaohWalkerQueryRecord {
-    uint8_t reserved_000;
+    /* a soldier blocked from its formation spot tries the next alternative point */
+    union { uint8_t reserved_000, alternative_location_index; };
     uint8_t animation_frame;
     uint8_t kingdom_service; /* ship on kingdom service (0x0040A600) */
     uint8_t reserved_003;
@@ -32,7 +33,7 @@ typedef struct PharaohWalkerQueryRecord {
     uint8_t action_state_before_6_7;
     uint8_t direction;
     uint8_t previous_direction;
-    uint8_t reserved_013;
+    union { uint8_t reserved_013, attack_direction; };
     int16_t x;
     int16_t y;
     union { uint8_t reserved_018[4];
@@ -46,8 +47,9 @@ typedef struct PharaohWalkerQueryRecord {
     int32_t destination_grid_offset;
     int16_t source_x;
     int16_t source_y;
-    int16_t ship_landing_x;
-    int16_t ship_landing_y;
+    union { struct { int16_t ship_landing_x, ship_landing_y; };
+        /* a soldier's spot in its formation at rest (0x0048E9E0) */
+        struct { int16_t formation_position_x, formation_position_y; }; };
     uint8_t reserved_034[2];
     int16_t wait_ticks;
     uint8_t action_state;
@@ -82,6 +84,7 @@ typedef struct PharaohWalkerQueryRecord {
     union {
         uint8_t reserved_062[0x65 - 0x62];
         struct { uint8_t displaced_reserved_062[2], displaced_people; };
+        struct { uint8_t index_in_formation, formation_at_rest; };
         struct { uint8_t animal_rest_units; /* an idle animal waits 5 ticks per unit */
             uint8_t animal_native_063[2]; };
     };
@@ -89,7 +92,9 @@ typedef struct PharaohWalkerQueryRecord {
     uint8_t reserved_066[2];
     int16_t leading_walker_id;
     union { uint8_t reserved_06a[2];
-        struct { uint8_t combat_delay; union { uint8_t reserved_06b,laborer_cycle,attack_timer; }; }; };
+        /* a soldier's attack frame counter and its missile reload ticks */
+        struct { union { uint8_t combat_delay, attack_image_offset; };
+            union { uint8_t reserved_06b,laborer_cycle,attack_timer; }; }; };
     int8_t cart_offset_x;
     int8_t cart_offset_y;
     union { uint8_t reserved_06e[2];
@@ -110,7 +115,7 @@ typedef struct PharaohWalkerQueryRecord {
     uint8_t wait_ticks_next_target;
     uint8_t reserved_081;
     int16_t target_walker_id;
-    int16_t target_id_084;
+    union { int16_t target_id_084, targeted_by_walker_id; };
     int16_t created_sequence;
     int16_t target_walker_created_sequence;
     union { uint8_t reserved_08a, tile_chain_ordinal; };
@@ -137,11 +142,13 @@ typedef struct PharaohWalkerQueryRecord {
     uint8_t reserved_131;
     int16_t request_event_id;
     union { uint8_t reserved_134[0x13c - 0x134];
-        struct { int32_t combat_action_counter_134;
+        /* tiles a soldier crossed since its legion was ordered to march */
+        struct { union { int32_t combat_action_counter_134, march_tiles_moved; };
             union { uint8_t reserved_138[4]; int32_t hunter_building_id; }; }; };
-    int32_t movement_speed;
+    /* a marching soldier's last tile (0x004B6A40 seeds it) */
+    union { int32_t movement_speed, march_last_x; };
     union { uint8_t reserved_140[0x0c];
-        struct { int32_t fast_run_tile_limit;
+        struct { union { int32_t fast_run_tile_limit, march_last_y; };
             union { int32_t combat_property_144, frames_per_image; };
             int32_t frame_tick; }; };
     int16_t saved_source_x;

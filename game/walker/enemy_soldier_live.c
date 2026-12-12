@@ -7,6 +7,10 @@ _Static_assert(offsetof(PharaohNativeLegionRecord,missile_fired)==0x5c &&
 
 enum { SoldierFrames = 12, SoldierCorpse = 4, SoldierAttack = 5, SoldierVolley = 9,
     SoldierFightFacing = 11, CartGroup = 152 };
+/* Image runs inside the one-sheet enemy groups: eight directions per frame,
+   twelve walking frames, then the fighting frames and the corpse frames. */
+enum { SheetFightImages = 12 * 8, SheetCorpseImages = 18 * 8,
+    ShortSheetCorpseImages = 13 * 8 };
 
 typedef struct SoldierImages { int32_t walk, death, fight; } SoldierImages;
 
@@ -199,7 +203,7 @@ void pharaoh_walker_kingdom_chariot_action_live(const PharaohEnemySoldierLive *c
     soldier_cart(c, w, direction);
 }
 
-/* Types 46-53 draw from one sheet: walking at +0, fighting at +0x60. */
+/* Types 46-53 draw from one sheet: walking first, then fighting and corpses. */
 static void sheet_archer_image(const PharaohEnemySoldierLive *c, PharaohWalkerQueryRecord *w,
     int32_t direction, int32_t sheet)
 {
@@ -208,9 +212,9 @@ static void sheet_archer_image(const PharaohEnemySoldierLive *c, PharaohWalkerQu
     else if (w->action_state == SoldierAttack)
         w->image_id = direction + sheet;
     else if (w->action_state == SoldierVolley)
-        w->image_id = direction + c->missile_offsets[w->combat_delay >> 1] * 8 + 0x60 + sheet;
+        w->image_id = direction + c->missile_offsets[w->combat_delay >> 1] * 8 + SheetFightImages + sheet;
     else if (w->action_state == SoldierCorpse)
-        w->image_id = c->corpse_offsets[w->wait_ticks / 2] + sheet + 0x90;
+        w->image_id = c->corpse_offsets[w->wait_ticks / 2] + sheet + SheetCorpseImages;
     else
         w->image_id = direction + w->animation_frame * 8 + sheet;
 }
@@ -238,7 +242,7 @@ void pharaoh_walker_enemy47_action_live(const PharaohEnemySoldierLive *c)
     direction = publish_direction(c, soldier_facing(w));
     sheet = c->image_groups[257][0];
     if (w->direction != SoldierFightFacing && w->action_state == SoldierCorpse)
-        w->image_id = c->corpse_offsets[w->wait_ticks / 2] + sheet + 0x68;
+        w->image_id = c->corpse_offsets[w->wait_ticks / 2] + sheet + ShortSheetCorpseImages;
     else
         w->image_id = direction + w->animation_frame * 8 + sheet;
 }
@@ -252,9 +256,9 @@ void pharaoh_walker_enemy48_action_live(const PharaohEnemySoldierLive *c)
     direction = publish_direction(c, soldier_facing(w));
     sheet = c->image_groups[266][0];
     if (w->direction == SoldierFightFacing || w->action_state == SoldierAttack)
-        w->image_id = direction + (w->animation_frame >> 1) * 8 + 0x60 + sheet;
+        w->image_id = direction + (w->animation_frame >> 1) * 8 + SheetFightImages + sheet;
     else if (w->action_state == SoldierCorpse)
-        w->image_id = c->corpse_offsets[w->wait_ticks / 2] + sheet + 0x90;
+        w->image_id = c->corpse_offsets[w->wait_ticks / 2] + sheet + SheetCorpseImages;
     else
         w->image_id = direction + w->animation_frame * 8 + sheet;
 }

@@ -28,7 +28,7 @@ typedef struct PharaohArmyFormation {
     int16_t layout;                         /* 0x2A */
     uint8_t reserved_02c[2];
     int16_t x, y;                           /* 0x2E */
-    uint8_t reserved_032[4];
+    int16_t order_x, order_y;               /* 0x32: the standard's ordered tile */
     int16_t home_x, home_y;                 /* 0x36 */
     int16_t destination_x, destination_y;   /* 0x3A */
     int16_t destination_building_id;        /* 0x3E */
@@ -36,7 +36,9 @@ typedef struct PharaohArmyFormation {
     uint8_t is_legion;                      /* 0x42 */
     uint8_t reserved_043;
     int16_t attack_type;                    /* 0x44 */
-    uint8_t reserved_046[8];
+    uint8_t reserved_046[2];
+    int16_t has_military_training;          /* 0x48: raises the morale cap (004B7B50) */
+    uint8_t reserved_04a[4];
     int16_t wait_ticks;                     /* 0x4E */
     int16_t recent_fight;                   /* 0x50 */
     int16_t duration_advance;               /* 0x52 */
@@ -53,7 +55,9 @@ typedef struct PharaohArmyFormation {
     uint8_t ticks_without_target;           /* 0x68 */
     uint8_t herd_kind;                      /* 0x69 */
     uint8_t invasion_kind;                  /* 0x6A */
-    uint8_t reserved_06b[6];
+    uint8_t direction;                      /* 0x6B: facing set by the melee step */
+    uint8_t reserved_06c[4];
+    uint8_t alternate_direction;            /* 0x70: standing facing when direction >= 8 */
     uint8_t orientation;                    /* 0x71 */
     uint8_t reserved_072;
     uint8_t months_very_low_morale;         /* 0x73 */
@@ -62,9 +66,11 @@ typedef struct PharaohArmyFormation {
     uint8_t herd_move_flag;                 /* 0x76 */
     uint8_t reserved_077;
     int16_t invasion_id;                    /* 0x78 */
-    uint8_t reserved_07a[8];
+    uint8_t reserved_07a[4];
+    int16_t move_order_active;              /* 0x7E: set by the move order 004B6A40 */
+    int16_t move_order_ticks;               /* 0x80: clears the order after 2000 ticks */
     int16_t minimap_status;                 /* 0x82 */
-    uint8_t reserved_084[4];
+    int32_t ship_walker_id;                 /* 0x84: transport boat carrying the legion */
     int16_t invasion_sequence;              /* 0x88 */
     uint8_t reserved_08a[2];
     int32_t target_formation_id;            /* 0x8C */
@@ -75,6 +81,12 @@ _Static_assert(sizeof(PharaohArmyFormation) == 0x90 &&
     offsetof(PharaohArmyFormation, member_count) == 0x28 &&
     offsetof(PharaohArmyFormation, layout) == 0x2a &&
     offsetof(PharaohArmyFormation, x) == 0x2e &&
+    offsetof(PharaohArmyFormation, order_x) == 0x32 &&
+    offsetof(PharaohArmyFormation, has_military_training) == 0x48 &&
+    offsetof(PharaohArmyFormation, direction) == 0x6b &&
+    offsetof(PharaohArmyFormation, alternate_direction) == 0x70 &&
+    offsetof(PharaohArmyFormation, move_order_active) == 0x7e &&
+    offsetof(PharaohArmyFormation, ship_walker_id) == 0x84 &&
     offsetof(PharaohArmyFormation, home_x) == 0x36 &&
     offsetof(PharaohArmyFormation, destination_x) == 0x3a &&
     offsetof(PharaohArmyFormation, destination_building_id) == 0x3e &&

@@ -1,7 +1,11 @@
 #ifndef PHARAOH_WALKER_SOLDIER_LIVE_H
 #define PHARAOH_WALKER_SOLDIER_LIVE_H
 #include <stdint.h>
+#include "pharaoh/walker/model_types.h"
 #include "pharaoh/walker/record_queries.h"
+
+typedef struct PharaohArmyFormation PharaohArmyFormation;
+typedef struct PharaohScenarioPlayerRuntime PharaohScenarioPlayerRuntime;
 
 /* Live context of the player soldier action (infantry 11, archer 12,
    charioteer 13) of walker action table 0x005DC28C. */
@@ -25,7 +29,7 @@ typedef struct PharaohSoldierLive {
     void (*leave_tile)(void *, int32_t walker);                            /* 0x004B5420 */
     const int32_t *current_walker;     /* 0x00D056F8 */
     const int32_t *current_player;     /* 0x00EAAC28 */
-    uint8_t *players;                  /* 0x00EA1870, stride 0x49D8 */
+    PharaohScenarioPlayerRuntime *players; /* 0x00EA1870 */
     const uint32_t *terrain;           /* 0x00AF598C */
     const int32_t *grid_start;         /* 0x00BCA2D8 */
     const int32_t *orientation;        /* 0x00BCA2E0 */
@@ -37,8 +41,8 @@ typedef struct PharaohSoldierLive {
     const uint8_t *turn_offsets;       /* 0x005CA500 */
     const uint8_t *formation_spots;    /* 0x005CD6F8 */
     const uint8_t *frame_tables;       /* 0x005D048C */
-    const int32_t *walker_type_stats;  /* 0x007090D0, 56-byte entries */
-    uint8_t *formations;               /* 0x00BCB9C8, stride 0x90 */
+    const PharaohFigureModelRecord *figure_models; /* 0x007090CC */
+    PharaohArmyFormation *formations;  /* 0x00BCB9C8 */
     PharaohWalkerQueryRecord *walkers; /* 0x00BCD5F8 */
 } PharaohSoldierLive;
 
