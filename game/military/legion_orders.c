@@ -344,7 +344,7 @@ void pharaoh_legion_order_button_borrowed(const PharaohLegionOrderBorrowedState 
     case 0:*f->order=*f->alternate_order!=0?2:1;(void)pharaoh_native_return_zero_0047d350();break;
     case 1:
         if(*f->kind==13){
-            if(*f->field_126==0){order=*f->order;if(order!=0)*f->resume_order=order;*f->order=0;}
+            if(*f->move_order_active==0){order=*f->order;if(order!=0)*f->resume_order=order;*f->order=0;}
         }else *f->order=*f->alternate_order!=0?4:3;
         (void)pharaoh_native_return_zero_0047d350();break;
     case 2:*f->order=15;(void)pharaoh_native_return_zero_0047d350();break;
@@ -354,7 +354,7 @@ void pharaoh_legion_order_button_borrowed(const PharaohLegionOrderBorrowedState 
     *s->active_formation_id=s->formation_id;order=*f->order;
     if(order==6){*f->task=UINT32_MAX;*s->sidebar_update_code=1;*s->redraw_requested=1;return;}
     if(order==0){*f->task=UINT32_MAX;*s->sidebar_update_code=0x49;*s->redraw_requested=1;return;}
-    if(*f->field_126!=0){*s->sidebar_update_code=9;if(*s->button_parameter!=1)*s->sidebar_update_code=0x1e;}
+    if(*f->move_order_active!=0){*s->sidebar_update_code=9;if(*s->button_parameter!=1)*s->sidebar_update_code=0x1e;}
     else *s->sidebar_update_code=0x1e;
     *s->redraw_requested=1;*f->task=UINT32_MAX;
 }
@@ -366,7 +366,7 @@ static PharaohLegionOrderBorrowedState normalized_order_state(
     const PharaohLegionOrderBorrowedState borrowed={
         formation,
         {&f->kind,f->walkers,&f->has_military_training,&f->order,&f->morale,&f->previous_order,
-            &f->resume_order,&f->field_126,&f->availability,&f->order_mode,&f->subtype,
+            &f->resume_order,&f->move_order_active,&f->availability,&f->order_mode,&f->subtype,
             &f->disabled,&f->alternate_order,&f->task},
         {(uint8_t *)(void *)state->walkers,sizeof(*state->walkers),
             offsetof(PharaohLegionOrderWalker,state),offsetof(PharaohLegionOrderWalker,animation_frame),

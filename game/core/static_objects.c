@@ -332,12 +332,12 @@ _Static_assert(offsetof(PharaohScenarioPlayerRuntime, houses_missing_more_entert
     offsetof(PharaohScenarioPlayerRuntime, houses_missing_dentist) == 0x4324 &&
     offsetof(PharaohScenarioPlayerRuntime, houses_missing_courthouse) == 0x4328 &&
     offsetof(PharaohScenarioPlayerRuntime, houses_missing_health) == 0x433c &&
-    offsetof(PharaohScenarioPlayerRuntime, education_advice_first) == 0x4318 &&
-    offsetof(PharaohScenarioPlayerRuntime, education_advice_second) == 0x431c &&
-    offsetof(PharaohScenarioPlayerRuntime, health_advice_second) == 0x4344 &&
-    offsetof(PharaohScenarioPlayerRuntime, health_advice_first) == 0x4348 &&
-    offsetof(PharaohScenarioPlayerRuntime, health_advice_third) == 0x434c &&
-    offsetof(PharaohScenarioPlayerRuntime, religion_advice_flag) == 0x435c &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_requiring_school) == 0x4318 &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_requiring_library) == 0x431c &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_requiring_dentist) == 0x4344 &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_requiring_courthouse) == 0x4348 &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_requiring_health) == 0x434c &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_requiring_religion) == 0x435c &&
     offsetof(PharaohScenarioPlayerRuntime, food_known) == 0x298c &&
     offsetof(PharaohScenarioPlayerRuntime, resource_known) == 0x2995 &&
     offsetof(PharaohScenarioPlayerRuntime, granary_food_totals) == 0x483c,
@@ -363,14 +363,14 @@ void pharaoh_city_houses_reset_demands(PharaohScenarioPlayerRuntime *player)
     player->houses_missing_health = 0;
     player->houses_missing_more_health = 0;
     player->houses_missing_food = 0;
-    player->education_advice_first = 0;
-    player->education_advice_second = 0;
-    player->health_advice_second = 0;
-    player->health_advice_first = 0;
-    player->health_advice_third = 0;
-    player->religion_advice_flag = 0;
+    player->houses_requiring_school = 0;
+    player->houses_requiring_library = 0;
+    player->houses_requiring_dentist = 0;
+    player->houses_requiring_courthouse = 0;
+    player->houses_requiring_health = 0;
+    player->houses_requiring_religion = 0;
     player->houses_missing_any_courthouse = 0;
-    player->health_advice_fourth = 0;
+    player->houses_requiring_more_courthouse = 0;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00405170. */

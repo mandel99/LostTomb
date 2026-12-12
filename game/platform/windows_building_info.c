@@ -107,7 +107,7 @@ int32_t pharaoh_windows_building_info_world_bind(PharaohWindowsBuildingInfoWorld
         .distance_x=(int32_t *)(void *)distance_x,.distance_y=(int32_t *)(void *)distance_y};
     w->house_economy=(PharaohHouseEconomyContext){
         (PharaohHouseEconomyRecord *)(void *)v->buildings,h->house_models,
-        (PharaohHouseDemandBank *)(void *)v->players,
+        v->players,
         (const uint32_t *)(const void *)p->resources->supply->current_player,
         ui->food_count,ui->foods,
         (const uint32_t *)(const void *)&ui->window->worst_desirability_building}; /* EADCD4 */

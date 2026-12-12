@@ -1,29 +1,29 @@
 #include "pharaoh/military/formation_spawn_live.h"
+#include "pharaoh/military/army_update.h"
+#include "pharaoh/scenario/player_record.h"
 #include <stddef.h>
 #include <string.h>
-_Static_assert(sizeof(PharaohFormationCountRecord) == 0x90, "formation stride");
-static int16_t read_i16(const void *p, size_t offset)
-{
-    int16_t value;
-    memcpy(&value, (const uint8_t *)p + offset, sizeof(value));
-    return value;
-}
+_Static_assert(sizeof(PharaohFormationCountRecord) == 0x90 &&
+    offsetof(PharaohArmyFormation, x) == 0x2e && offsetof(PharaohArmyFormation, y) == 0x30,
+    "formation stride");
 void pharaoh_formation_spawn_members(const PharaohFormationSpawnContext *c, int32_t count,
     int32_t formation_id, int32_t fallback_x, int32_t fallback_y)
 {
     const PharaohFormationCountRecord *f = &c->formations[formation_id];
-    int16_t building_id = read_i16(f, 6);
+    int16_t building_id = f->fields.building_id;
     if (count > 0) {
         const PharaohBuildingTypeRecord *b = &c->buildings[building_id];
         do {
-            const uint8_t *p = c->players + (size_t)*c->current_player * 0x49d8u;
-            int32_t x = read_i16(p, 0x2778), y = read_i16(p, 0x277a);
+            const PharaohScenarioPlayerRuntime *p =
+                (const PharaohScenarioPlayerRuntime *)(const void *)c->players + *c->current_player;
+            const PharaohArmyFormation *formation = (const PharaohArmyFormation *)(const void *)f;
+            int32_t x = p->kingdom_entry_x, y = p->kingdom_entry_y;
             if (!pharaoh_legion_citizen_route_no_ferry(c->route, x, y,
-                    read_i16(f, 0x2e), read_i16(f, 0x30))) {
-                p = c->players + (size_t)*c->current_player * 0x49d8u;
-                x = read_i16(p, 0x2780); y = read_i16(p, 0x2782);
+                    formation->x, formation->y)) {
+                p = (const PharaohScenarioPlayerRuntime *)(const void *)c->players + *c->current_player;
+                x = p->kingdom_exit_x; y = p->kingdom_exit_y;
                 if (!pharaoh_legion_citizen_route_no_ferry(c->route, x, y,
-                        read_i16(f, 0x2e), read_i16(f, 0x30))) {
+                        formation->x, formation->y)) {
                     x = fallback_x; y = fallback_y;
                 }
             }

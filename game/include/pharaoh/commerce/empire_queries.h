@@ -26,7 +26,9 @@ typedef struct PharaohEmpireObjectRecord {
     uint16_t image_height;
     uint16_t image_id;
     uint16_t image_offset;
-    uint8_t reserved_10[8];
+    uint8_t reserved_10[4];
+    int16_t secondary_x; /* moved instead of x/y while the editor edits the second position */
+    int16_t secondary_y;
     uint8_t city_type;
     uint8_t name_id;
     uint8_t route_id;

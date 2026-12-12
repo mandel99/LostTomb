@@ -5,25 +5,16 @@
 #include <string.h>
 
 #include "pharaoh/core/percentage_adjust.h"
+#include "pharaoh/scenario/player_record.h"
 
-static int32_t get32(const uint8_t *p, size_t o)
+static PharaohScenarioPlayerRuntime *current_player(const PharaohShipSellContext *c)
 {
-    int32_t v;
-    memcpy(&v, p + o, sizeof v);
-    return v;
+    return (PharaohScenarioPlayerRuntime *)(void *)c->players + *c->current_player;
 }
 
-static int16_t get16(const uint8_t *p, size_t o)
+static int32_t add_wrapped(int32_t value, int32_t d)
 {
-    int16_t v;
-    memcpy(&v, p + o, sizeof v);
-    return v;
-}
-
-static void add32(uint8_t *p, size_t o, int32_t d)
-{
-    const int32_t v = get32(p, o) + d;
-    memcpy(p + o, &v, sizeof v);
+    return (int32_t)((uint32_t)value + (uint32_t)d);
 }
 
 int32_t pharaoh_ship_sell_from_yard(const PharaohShipSellContext *c,
@@ -31,7 +22,7 @@ int32_t pharaoh_ship_sell_from_yard(const PharaohShipSellContext *c,
     int32_t walker)
 {
     uint8_t *loads_held = &c->walkers[walker].trade_loads_held;
-    const uint8_t *p;
+    const PharaohScenarioPlayerRuntime *p;
     int32_t stock, loads, traded;
 
     if (c->buildings[yard].building_type != 0x48) {
@@ -42,10 +33,10 @@ int32_t pharaoh_ship_sell_from_yard(const PharaohShipSellContext *c,
         return 0;
     }
     loads = stock < 400 ? stock / 100 : 4;
-    p = c->players + (size_t)*c->current_player * 0x49d8u;
-    traded = get32(p, 0x48f0 + (size_t)resource * 4u);
-    if (get16(p, 0x2826 + (size_t)resource * 2u) == 2) {
-        const int32_t quota = get16(p, 0x286e + (size_t)resource * 2u) * 100;
+    p = current_player(c);
+    traded = (int32_t)p->resources_stored[resource];
+    if (p->trade_status[resource] == 2) {
+        const int32_t quota = p->trade_amount_hundreds[resource] * 100;
         if (traded - loads * 100 < quota) {
             loads = (traded - quota) / 100;
         }
@@ -56,17 +47,18 @@ int32_t pharaoh_ship_sell_from_yard(const PharaohShipSellContext *c,
         return 0;
     }
     for (int32_t i = 0; i < loads; ++i) {
-        uint8_t *q;
+        PharaohScenarioPlayerRuntime *q;
         const int32_t price = c->trade_prices[resource * 2 + 1];
         ++*loads_held;
         o->withdraw(o->user_data, *c->current_player, yard, resource, 100);
-        q = c->players + (size_t)*c->current_player * 0x49d8u;
-        if (get32(q, 0x45cc) < 1) {
-            add32(q, 0x0c, price);
-            add32(q, 0x2c64, price);
+        q = current_player(c);
+        if (q->effect_timer_45cc < 1) {
+            q->treasury = add_wrapped(q->treasury, price);
+            q->trade_income_current_year = (uint32_t)add_wrapped((int32_t)q->trade_income_current_year, price);
         } else {
-            add32(q, 0x0c, pharaoh_adjust_by_percentage(price, 0x96));
-            add32(q, 0x2c64, pharaoh_adjust_by_percentage(price, 0x96));
+            const int32_t bonus = pharaoh_adjust_by_percentage(price, 150);
+            q->treasury = add_wrapped(q->treasury, bonus);
+            q->trade_income_current_year = (uint32_t)add_wrapped((int32_t)q->trade_income_current_year, bonus);
         }
         if (*loads_held > 0x0b) {
             return 1;

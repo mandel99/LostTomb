@@ -1,16 +1,16 @@
 /* City simulation tick phase dispatcher. */
 #include "pharaoh/simulation/tick_phases.h"
 
+#include "pharaoh/scenario/player_record.h"
+#include "pharaoh/walker/record_queries.h"
+
 #include <stddef.h>
 #include <string.h>
 
-static uint8_t *player(const PharaohTickPhaseContext *c)
+static PharaohScenarioPlayerRuntime *player(const PharaohTickPhaseContext *c)
 {
-    return c->players + (size_t)*c->current_player * 0x49d8u;
+    return (PharaohScenarioPlayerRuntime *)(void *)c->players + *c->current_player;
 }
-
-static int32_t get32(const uint8_t *p, size_t o) { int32_t v; memcpy(&v, p + o, 4); return v; }
-static void put32(uint8_t *p, size_t o, int32_t v) { memcpy(p + o, &v, 4); }
 
 static void step(const PharaohTickPhaseOperations *o, PharaohTickStep s)
 {
@@ -19,7 +19,7 @@ static void step(const PharaohTickPhaseOperations *o, PharaohTickStep s)
 
 static void run_phase(const PharaohTickPhaseContext *c, const PharaohTickPhaseOperations *o)
 {
-    uint8_t *p;
+    PharaohScenarioPlayerRuntime *p;
 
     switch (*c->tick) {
     case 1: o->gods_mood(o->user_data, 1); break;
@@ -33,14 +33,12 @@ static void run_phase(const PharaohTickPhaseContext *c, const PharaohTickPhaseOp
     case 10: step(o, TickStepHighestIds); break;
     case 11:
         p = player(c);
-        put32(p, 0x24, 0);
+        p->population = 0;
         for (int32_t i = 0; i < 100; ++i) {
-            int16_t v;
-            memcpy(&v, p + 0x25c4 + (size_t)i * 2u, 2);
-            put32(p, 0x24, get32(p, 0x24) + v);
+            p->population = (int32_t)((uint32_t)p->population + (uint32_t)p->people_at_age[i]);
         }
-        if (get32(p, 0x469c) < get32(p, 0x24)) {
-            put32(p, 0x469c, get32(p, 0x24));
+        if (p->highest_population < p->population) {
+            p->highest_population = p->population;
         }
         break;
     case 12: step(o, TickStepHousesCovered); break;
@@ -68,16 +66,15 @@ static void run_phase(const PharaohTickPhaseContext *c, const PharaohTickPhaseOp
     case 33: step(o, TickStepBuildingCounts); step(o, TickStepServiceCoverage); break;
     case 34: step(o, TickStepMoneyValues); break;
     case 35: {
-        int16_t festival;
         p = player(c);
-        memcpy(&festival, p + 0x4478, 2);
-        if (festival == 0 || o->building_group(o->user_data, get32(p, 0x472c)) != 4) {
+        if (p->temple_complex_enabled == 0 ||
+                o->building_group(o->user_data, p->temple_complex_building_id) != 4) {
             step(o, TickStepCultureDecay);
-        } else if (get32(player(c), 0x4990) == 0) {
+        } else if (player(c)->temple_god_bonus == 0) {
             step(o, TickStepCultureDecay);
-            put32(player(c), 0x4990, 10);
+            player(c)->temple_god_bonus = 10;
         } else {
-            put32(player(c), 0x4990, 0);
+            player(c)->temple_god_bonus = 0;
         }
         break;
     }
@@ -119,8 +116,9 @@ void pharaoh_city_tick_phase(const PharaohTickPhaseContext *c, const PharaohTick
             o->refresh_marshland(o->user_data, 0, 0, *c->map_height - 1, *c->map_width - 1);
             step(o, TickStepRotatedImages);
             for (int32_t w = 1; w < 2000; ++w) {
-                const uint8_t *r = c->walkers + (size_t)w * 0x184u;
-                if (r[0x0e] != 0 && r[0x0a] == 0x5f) {
+                const PharaohWalkerQueryRecord *r =
+                    (const PharaohWalkerQueryRecord *)(const void *)c->walkers + w;
+                if (r->state != 0 && r->type == 0x5f) {
                     o->attach_walker(o->user_data, w);
                 }
             }

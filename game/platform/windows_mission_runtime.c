@@ -1,4 +1,5 @@
 #include "pharaoh/runtime/file_exists_media_fallback.h"
+#include "pharaoh/scenario/scenario_metadata.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/runtime/file_extension_operations.h"
 #include "pharaoh/platform/windows_mission_runtime.h"
@@ -313,7 +314,7 @@ static void overlay_evolve_text(void *data,int32_t building) /* 0x00454190 */
         pharaoh_saved_scene_native_address(saved,0x00EADCD4u,4);
     const PharaohHouseEconomyContext economy={
         (PharaohHouseEconomyRecord *)(void *)saved->view.buildings,r->host->house_models,
-        (PharaohHouseDemandBank *)(void *)saved->view.players,
+        saved->view.players,
         (const uint32_t *)(const void *)saved->view.current_player,
         pharaoh_mission_scene_food_count(r->scene),pharaoh_mission_scene_food_ids(r->scene),
         influence!=NULL?influence:&no_influence};
@@ -364,11 +365,11 @@ static uint32_t overlay_can_import(void *data,int32_t resource) /* 0x004439C0 */
     const PharaohEmpireSupplyContext *const supply=
         pharaoh_mission_scene_resource_availability(r->scene)->supply;
     const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(r->scene);
-    int16_t ra[3]; /* the player's Ra modifiers +0x4984 */
-    memcpy(ra,(const uint8_t *)(const void *)saved->view.players+
-        (uint32_t)*saved->view.current_player*0x49d8u+0x4984u,sizeof ra);
+    const PharaohScenarioPlayerRuntime *const player=
+        &saved->view.players[*saved->view.current_player];
     return pharaoh_empire_can_import_resource_potentially(supply->cities,supply->route_limits,
-        resource,ra[0],ra[1],ra[2]);
+        resource,player->ra_trade_bonus_months,player->ra_trade_penalty_months,
+        player->ra_trade_minor_penalty_months);
 }
 static int32_t overlay_tax_income(void *data,int32_t building) /* 0x0046F1C0 */
 {
@@ -478,7 +479,8 @@ static int32_t top_god_with_status(void *data,int32_t status)
     PharaohWindowsMissionRuntime *const r=data;
     const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(r->scene);
     return pharaoh_city_god_with_status(
-        (const int16_t *)(const void *)(saved->view.metadata+0x0a),status);
+        (const int16_t *)(const void *)((const PharaohScenarioMetadata *)(const void *)
+            saved->view.metadata)->god_status,status);
 }
 static void top_project_tile(void *data,int32_t x,int32_t y,
     int32_t *pixel_x,int32_t *pixel_y)
@@ -700,7 +702,8 @@ static void difficulty_images(void *data)
     const DifficultyTarget *t=data;
     const PharaohSavedSceneStorage *s=pharaoh_mission_scene_storage(t->scene);
     PharaohSceneEnemyAssets assets={&t->host->sprite_libraries,
-        (int16_t *)(void *)(s->view.metadata+0x2bc),&t->host->enemy_models,&t->host->figure_models};
+        &((PharaohScenarioMetadata *)(void *)s->view.metadata)->predator_variant,
+        &t->host->enemy_models,&t->host->figure_models};
     pharaoh_scene_initialize_enemy_properties(&assets);
 }
 static int32_t adjust(void *data,int32_t value,int32_t percent)
@@ -711,7 +714,7 @@ void pharaoh_windows_adjust_difficulty(PharaohWindowsStartupHost *host,
     DifficultyTarget t={host,scene};
     const PharaohSavedSceneStorage *s=pharaoh_mission_scene_storage(scene);
     PharaohScenarioPlayerRuntime *p=&s->view.players[*s->view.current_player];
-    int32_t value;memcpy(&value,s->view.metadata+0x20,4);
+    int32_t value=((const PharaohScenarioMetadata *)(const void *)s->view.metadata)->initial_funds;
     const PharaohMapSelectionOperations ops={.user_data=&t,
         .refresh_difficulty_a=difficulty_buildings,.refresh_difficulty_b=difficulty_figures,
         .refresh_difficulty_c=difficulty_taxes,.reload_map_assets=difficulty_images,.adjust_value=adjust};
@@ -957,11 +960,13 @@ void pharaoh_windows_mission_runtime_briefing(PharaohWindowsMissionRuntime *r,
         }
         return;
     }
-    const uint8_t *m=pharaoh_mission_scene_storage(r->scene)->view.metadata;
+    const PharaohScenarioMetadata *m=(const PharaohScenarioMetadata *)(const void *)
+        pharaoh_mission_scene_storage(r->scene)->view.metadata;
     PharaohBriefingScenario goals;
-    memcpy(&goals.population_enabled,m+0x380,4);memcpy(&goals.population,m+0x384,4);
-    memcpy(&goals.houses,m+0x35c,4);memcpy(&goals.houses_level,m+0x360,4);
-    memcpy(goals.rating_values,m+0x34c,16);memcpy(goals.rating_enabled,m+0x364,4);
+    goals.population_enabled=m->population_goal_enabled;goals.population=m->population_goal;
+    goals.houses=m->house_goal;goals.houses_level=m->house_level;
+    memcpy(goals.rating_values,m->rating_goals,sizeof goals.rating_values);
+    memcpy(goals.rating_enabled,m->rating_goal_enabled,sizeof goals.rating_enabled);
     pharaoh_briefing_draw(b,&goals,&r->draw);
     if(r->briefing_draw_reported==0) {
         r->briefing_draw_reported=1;

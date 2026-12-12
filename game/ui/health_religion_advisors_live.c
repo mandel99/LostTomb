@@ -50,10 +50,10 @@ void pharaoh_advisor_health_draw_live(const PharaohHealthReligionAdvisorLive*c){
     num(c,(int32_t)player(c)->food_types_available,60,250,5,0);
     multiline(c,56,61,add(57,*c->g.text_width),250,0);
     p=player(c);switch(p->health_demand){
-    case 1:entry=7+(p->health_advice_first!=0);break;
-    case 2:entry=9+(p->health_advice_second!=0);break;
-    case 3:entry=11+(p->health_advice_third!=0);break;
-    case 4:entry=13+(p->health_advice_fourth!=0);break;
+    case 1:entry=7+(p->houses_requiring_courthouse!=0);break;
+    case 2:entry=9+(p->houses_requiring_dentist!=0);break;
+    case 3:entry=11+(p->houses_requiring_health!=0);break;
+    case 4:entry=13+(p->houses_requiring_more_courthouse!=0);break;
     default:entry=15;break;}
     multiline(c,56,entry,60,275,0);
 }
@@ -102,7 +102,7 @@ void pharaoh_advisor_religion_draw_live(const PharaohHealthReligionAdvisorLive*c
     c->select_angriest(c->user);
     const PharaohScenarioPlayerRuntime*p=player(c);int32_t god=p->angriest_god,entry;
     if(god>0&&p->god_blessings[god-1]>4)entry=add(god,14);
-    else{int32_t state=p->religion_demand,flag=p->religion_advice_flag;
+    else{int32_t state=p->religion_demand,flag=p->houses_requiring_religion;
         if(state==1)entry=9+(flag!=0);else if(state==2)entry=11;else if(state==3)entry=12;else entry=flag?add(god,14):13;
     }
     multiline(c,59,entry,60,272,0);c->religion_footer(c->user);

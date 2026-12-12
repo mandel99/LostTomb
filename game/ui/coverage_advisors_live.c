@@ -57,7 +57,7 @@ void pharaoh_advisor_education_coverage_live(const PharaohCoverageAdvisorLive *c
         centered(c,0x39,coverage_text(c->coverage[5+i],7,8,18),420,y,200);
     }
     const PharaohScenarioPlayerRuntime *p=player(c);
-    int32_t mode=p->education_demand,a=p->education_advice_first,b=p->education_advice_second,entry;
+    int32_t mode=p->education_demand,a=p->houses_requiring_school,b=p->houses_requiring_library,entry;
     if(mode==1) entry=19+(a!=0);
     else if(mode==2) entry=21+(b!=0);
     else if(mode==3) entry=23;

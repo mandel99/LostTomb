@@ -1,14 +1,19 @@
 /* Empire editor object placement. */
 #include "pharaoh/ui/empire_object_place.h"
 
+#include "pharaoh/commerce/empire_queries.h"
+
 #include <stddef.h>
 #include <string.h>
 
-static void put16(uint8_t *p, size_t o, int32_t v)
-{
-    const int16_t w = (int16_t)v;
-    memcpy(p + o, &w, sizeof w);
-}
+_Static_assert(offsetof(PharaohEmpireObjectRecord, image_id) == 0x0c &&
+    offsetof(PharaohEmpireObjectRecord, secondary_x) == 0x14 &&
+    offsetof(PharaohEmpireObjectRecord, city_type) == 0x18 &&
+    sizeof(PharaohEmpireCityRecord) == 0x6a &&
+    offsetof(PharaohEmpireRouteRecord, path_length) == 0x134 &&
+    offsetof(PharaohEmpireRouteRecord, point_count) == 0x141 &&
+    sizeof(PharaohEmpireRouteRecord) == 0x144,
+    "empire editor records keep the native layout");
 
 static int16_t get16(const uint8_t *p, size_t o)
 {
@@ -20,7 +25,10 @@ static int16_t get16(const uint8_t *p, size_t o)
 void pharaoh_empire_object_place(const PharaohEmpireObjectPlaceContext *c,
     const PharaohEmpireObjectPlaceOperations *o, int32_t index, int32_t keep_primary)
 {
-    uint8_t *r = c->objects + (size_t)index * 0x62u;
+    PharaohEmpireObjectRecord *r = (PharaohEmpireObjectRecord *)(void *)c->objects + index;
+    /* route_in_use is the in_use byte of city 1 (0x0077DE00 + 0x6A) */
+    const PharaohEmpireCityRecord *cities =
+        (const PharaohEmpireCityRecord *)(const void *)c->route_in_use - 1;
     int32_t x = *c->mouse_x, y = *c->mouse_y, w, h, image, record;
     int rebuild = 0;
 
@@ -33,13 +41,13 @@ void pharaoh_empire_object_place(const PharaohEmpireObjectPlaceContext *c,
     if (y < *c->inset_top || y >= *c->window_height - *c->inset_bottom - *c->inset_top) {
         return;
     }
-    if (r[1] == 0) {
-        r[0] = (uint8_t)*c->placing_kind;
-        put16(r, 0x0c, *c->placing_image);
+    if (r->in_use == 0) {
+        r->kind = (uint8_t)*c->placing_kind;
+        r->image_id = (uint16_t)*c->placing_image;
         if (*c->placing_kind == 1) {
             int32_t used = 1;
             for (int32_t i = 0; i < 60; ++i) {
-                if (c->route_in_use[(size_t)i * 0x6au] != 0) {
+                if (cities[1 + i].in_use != 0) {
                     ++used;
                 }
             }
@@ -54,36 +62,36 @@ void pharaoh_empire_object_place(const PharaohEmpireObjectPlaceContext *c,
             if (variant >= *c->ornament_max) {
                 variant = *c->ornament_max;
             }
-            put16(r, 0x0e, variant);
+            r->image_offset = (uint16_t)variant;
         }
     }
     *c->selected_object = index;
-    r[1] = *c->mouse_right != 0 ? 2 : 1;
-    image = (uint16_t)get16(r, 0x0c); /* native zero-extends the WORD */
+    r->in_use = *c->mouse_right != 0 ? 2 : 1;
+    image = r->image_id; /* native zero-extends the WORD */
     record = image < *c->image_count ? image : 0;
     w = get16(c->image_records + (size_t)record * 0x40u, 0x0c);
     h = get16(c->image_records + (size_t)record * 0x40u, 0x0e);
-    if (r[0] == 2) {
+    if (r->kind == 2) {
         w = 90;
         h = 20;
     }
     x = x - w / 2 - *c->inset_x + *c->scroll_x;
     y = y - h / 2 - *c->inset_top + *c->scroll_y;
     if (*c->editing_secondary != 0) {
-        put16(r, 0x14, x);
-        put16(r, 0x16, y);
+        r->secondary_x = (int16_t)x;
+        r->secondary_y = (int16_t)y;
         if (keep_primary == 0) {
-            put16(r, 0x04, x);
-            put16(r, 0x06, y);
+            r->x = (int16_t)x;
+            r->y = (int16_t)y;
         }
     } else {
-        put16(r, 0x04, x);
-        put16(r, 0x06, y);
+        r->x = (int16_t)x;
+        r->y = (int16_t)y;
     }
-    put16(r, 0x08, w);
-    put16(r, 0x0a, h);
+    r->image_width = (uint16_t)w;
+    r->image_height = (uint16_t)h;
     if (rebuild) {
-        r[0x18] = 3;
+        r->city_type = 3;
         o->rebuild_routes(o->user_data);
         o->refresh_cities(o->user_data);
     }
@@ -92,24 +100,12 @@ void pharaoh_empire_object_place(const PharaohEmpireObjectPlaceContext *c,
 }
 
 enum {
-    EMPIRE_OBJECT_BYTES = 0x62,
-    EMPIRE_PLACEMENT_BYTES = 0x144,
     EMPIRE_EDITOR_WINDOW = 0x15
 };
 
-static uint8_t *editor_object(const PharaohEmpireEditorButtons *b, int32_t index)
+static PharaohEmpireObjectRecord *editor_object(const PharaohEmpireEditorButtons *b, int32_t index)
 {
-    return b->objects + (ptrdiff_t)index * EMPIRE_OBJECT_BYTES;
-}
-
-static uint16_t read_word(const uint8_t *p)
-{
-    uint16_t v; memcpy(&v, p, 2); return v;
-}
-
-static void write_word(uint8_t *p, uint16_t v)
-{
-    memcpy(p, &v, 2);
+    return (PharaohEmpireObjectRecord *)(void *)b->objects + index;
 }
 
 /* Complete C translation of native 0x004075A0: button 1 selects the
@@ -123,8 +119,8 @@ void pharaoh_empire_editor_step_object(const PharaohEmpireEditorButtons *b)
     if (selected < 0) *b->selected_object = selected = 0;
     if (selected >= *b->object_count)
         *b->selected_object = selected = *b->object_count - 1;
-    const uint8_t *object = editor_object(b, selected);
-    if (object[1] != 0) *b->selected_image = read_word(object + 0x0c);
+    const PharaohEmpireObjectRecord *object = editor_object(b, selected);
+    if (object->in_use != 0) *b->selected_image = object->image_id;
     *b->redraw_requested = 1;
 }
 
@@ -156,10 +152,10 @@ void pharaoh_empire_editor_tool(const PharaohEmpireEditorButtons *b)
     if (button == 14) {
         const int32_t slot = b->free_slot(b->user_data);
         *b->new_object = slot;
-        uint8_t *placement = b->placements +
-            (ptrdiff_t)slot * EMPIRE_PLACEMENT_BYTES;
-        placement[0x141] = 0;
-        memset(placement + 0x134, 0, 4);
+        PharaohEmpireRouteRecord *placement =
+            (PharaohEmpireRouteRecord *)(void *)b->placements + slot;
+        placement->point_count = 0;
+        placement->path_length = 0;
     } else if (button == 15) {
         *b->new_object = 1;
         *b->redraw_requested = 1;
@@ -167,17 +163,17 @@ void pharaoh_empire_editor_tool(const PharaohEmpireEditorButtons *b)
     }
     if (*b->tool == 2) {
         const int32_t selected = *b->selected_object;
-        uint8_t *object = editor_object(b, selected);
-        if (object[1] != 0) {
-            if (object[0] == 1) {
+        PharaohEmpireObjectRecord *object = editor_object(b, selected);
+        if (object->in_use != 0) {
+            if (object->kind == 1) {
                 const uint16_t image = b->city_image(b->user_data, selected);
-                write_word(object + 0x0c, image);
+                object->image_id = image;
                 *b->redraw_requested = 1;
                 *b->selected_image = image;
                 return;
             }
-            if (object[0] == 0) {
-                const int32_t image = *b->image_base + read_word(object + 0x0e);
+            if (object->kind == 0) {
+                const int32_t image = *b->image_base + object->image_offset;
                 if (image < *b->image_limit) {
                     *b->selected_image = image;
                     *b->redraw_requested = 1;
@@ -185,7 +181,7 @@ void pharaoh_empire_editor_tool(const PharaohEmpireEditorButtons *b)
                 }
                 *b->selected_image = *b->image_limit;
             } else {
-                *b->selected_image = read_word(object + 0x0c);
+                *b->selected_image = object->image_id;
             }
         }
     }
@@ -219,10 +215,10 @@ void pharaoh_empire_editor_step_image(const PharaohEmpireEditorButtons *b)
     if (image > limit) *b->selected_image = image = base;
     if (image < base) *b->selected_image = image = limit;
     if (*b->tool == 2) {
-        uint8_t *object = editor_object(b, *b->selected_object);
-        if (object[1] != 0) {
-            write_word(object + 0x0c, (uint16_t)image);
-            write_word(object + 0x0e, (uint16_t)(image - base));
+        PharaohEmpireObjectRecord *object = editor_object(b, *b->selected_object);
+        if (object->in_use != 0) {
+            object->image_id = (uint16_t)image;
+            object->image_offset = (uint16_t)(image - base);
         }
     }
     *b->redraw_requested = 1;

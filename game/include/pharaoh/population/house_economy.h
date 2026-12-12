@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include "pharaoh/building/model_types.h"
+#include "pharaoh/scenario/player_record.h"
 
 /* Actual7999D8 pool. The market and house inventories overlap. */
 typedef struct PharaohHouseEconomyRecord {
@@ -36,15 +37,10 @@ typedef struct PharaohHouseEconomyRecord {
     int16_t primary_orders,secondary_orders;
 } PharaohHouseEconomyRecord;
 
-/* OriginEA5B74, player stride49D8. Only proven DWORD counters below are used;
- * the other words retain opaque native storage. */
-typedef struct PharaohHouseDemandBank { uint32_t words[0x49d8/4]; }
-    PharaohHouseDemandBank;
-
 typedef struct PharaohHouseEconomyContext {
     volatile PharaohHouseEconomyRecord *buildings;    /* 0x007999D8 */
     const volatile PharaohHouseModel *models;         /* 0x0070CDCC */
-    volatile PharaohHouseDemandBank *players;         /* 0x00EA5B74 */
+    volatile PharaohScenarioPlayerRuntime *players;   /* 0x00EA1870 */
     const volatile uint32_t *current_player;          /* 0x00EAAC28 */
     const volatile int32_t *food_count,*foods;        /* 0x00F53DD8/DC */
     const volatile uint32_t *negative_influence;      /* 0x00EADCD4 */

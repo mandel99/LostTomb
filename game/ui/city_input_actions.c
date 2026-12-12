@@ -6,7 +6,7 @@
 #include <string.h>
 
 _Static_assert(sizeof(PharaohFormationCountRecord)==144,"formation stride");
-_Static_assert(offsetof(PharaohFormationCountRecord,fields.native_82)==0x82,
+_Static_assert(offsetof(PharaohFormationCountRecord,fields.deployment_status)==0x82,
     "legion selection signed field");
 
 static int32_t signed_bits(uint32_t bits)
@@ -107,7 +107,7 @@ uint32_t pharaoh_city_select_legion(const PharaohCitySelectionContext *c)
     if(selection_blocked(c)) return 0;
     const int32_t id=pharaoh_formation_legion_at_grid_offset(c->legion_grid,
         (uint32_t)selected_tile(c));
-    if(id<=0 || c->formations[id].fields.native_82>=0) return 0;
+    if(id<=0 || c->formations[id].fields.deployment_status>=0) return 0;
     if(pharaoh_formation_legion_is_on_ship(c->formations[id].fields.members,
         c->walkers)!=0) return 0;
     *c->selected_legion=id;*c->current_window=WindowLegionCommand;*c->redraw=1;

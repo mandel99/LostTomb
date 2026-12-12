@@ -9,17 +9,21 @@ typedef union PharaohFormationCountRecord {
     struct {
         uint8_t state,reserved_01[2],all_members_flag;
         int16_t type;
-        uint8_t reserved_06[2];
+        int16_t building_id; /* the fort */
         int16_t members[16];
-        uint8_t member_count,reserved_29[25],flag_42,reserved_43[7];
+        uint8_t member_count,reserved_29[25],flag_42,reserved_43[3];
+        int16_t recruit_type;
+        uint8_t reserved_48[2];
         uint16_t damage_total,model_total;
         uint8_t reserved_4e[12];
         uint16_t ready;
         uint8_t reserved_5c[11],flag_67,reserved_68,skip_69,reserved_6a[14];
         int16_t event_id;
-        uint8_t reserved_7a[8];
-        int16_t native_82; /* signed selection gate, BCBA4A+id*144 */
-        uint8_t reserved_84[12];
+        int16_t strength; /* raised as recruits join */
+        uint8_t reserved_7c[6];
+        int16_t deployment_status; /* signed selection gate, BCBA4A+id*144 */
+        int32_t ship_walker_id;
+        uint8_t reserved_88[8];
     } fields;
 } PharaohFormationCountRecord;
 typedef struct PharaohFormationUnitModel {

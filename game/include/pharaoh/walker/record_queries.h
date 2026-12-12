@@ -153,9 +153,10 @@ typedef struct PharaohWalkerQueryRecord {
             int32_t frame_tick; }; };
     int16_t saved_source_x;
     int16_t saved_source_y;
-    uint8_t reserved_150[4];
+    int32_t combat_attack; /* the type's attack, set by the combat init 00446650 */
     uint8_t transport_state_154;
-    uint8_t reserved_155[0x15c - 0x155];
+    uint8_t reserved_155[0x158 - 0x155];
+    int32_t combat_attack_bonus; /* the attack raised by 20 percent */
     int32_t transport_order_15c;
     union { uint8_t reserved_160[0x1c];
         struct { uint8_t reserved_160a[4]; int32_t festival_wait_ticks; };

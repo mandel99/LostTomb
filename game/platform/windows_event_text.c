@@ -10,6 +10,7 @@
 #include "pharaoh/runtime/exit_and_format_wrappers.h"
 #include "pharaoh/runtime/locale_case_live.h"
 #include "pharaoh/runtime/lowio_read_live.h"
+#include "pharaoh/scenario/player_record.h"
 #include "pharaoh/scenario/saved_scene_native.h"
 #include "pharaoh/scenario/saved_scene_storage.h"
 #include "pharaoh/ui/city_message_text.h"
@@ -200,12 +201,6 @@ static const char *token_player_name(void *user, const PharaohTokenExpansionEntr
 
 /* ---- monument token cells ---------------------------------------------- */
 
-static int32_t dword_at(const void *base, size_t offset)
-{
-    int32_t v;
-    memcpy(&v, (const uint8_t *)base + offset, sizeof v);
-    return v;
-}
 
 static const char *monument_name(void *user, int32_t building)
 {
@@ -232,27 +227,25 @@ static int refresh_monument(PharaohWindowsEventText *t)
     }
     const PharaohBuildingInfoInitReports *const r = m->reports;
     const int32_t id = *m->building_id;                             /* EADD6C */
-    const uint8_t *const b = (const uint8_t *)(const void *)&m->names->buildings[id];
-    const uint8_t *const player = m->names->players +
-        (size_t)*m->names->current_player * 0x49d8u;
-    int16_t word;
+    const PharaohBuildingTypeRecord *const b = &m->names->buildings[id];
+    const PharaohScenarioPlayerRuntime *const player =
+        (const PharaohScenarioPlayerRuntime *)(const void *)m->names->players +
+        *m->names->current_player;
     c->building_id = id;
-    memcpy(&word, b + 0x10, sizeof word);
-    c->building_type = word;
-    memcpy(&word, player + 0x433a, sizeof word);                    /* EA5BAA */
-    c->sphinx_stage = word;
-    c->obelisk_progress = b[0x55];                                  /* 799A2D */
+    c->building_type = b->building_type;
+    c->sphinx_stage = player->sphinx_stage;                         /* EA5BAA */
+    c->obelisk_progress = b->pyramid_work_phase;                    /* 799A2D */
     c->resources.first = m->text_resources->first;                  /* EADB34 */
     c->resources.second = m->text_resources->second;                /* EADB30 */
     c->pyramid = (PharaohPyramidProgress){
-        .height = dword_at(&r->pyramid, 0x04),                      /* EADC4C */
-        .frontier_main = dword_at(&r->pyramid, 0x18),               /* EADC60 */
-        .frontier_casing = dword_at(&r->pyramid, 0x1c),             /* EADC64 */
-        .main_remaining = dword_at(&r->pyramid, 0x20),              /* EADC68 */
-        .casing_remaining = dword_at(&r->pyramid, 0x24),            /* EADC6C */
-        .main_total = dword_at(&r->pyramid, 0x28),                  /* EADC70 */
-        .casing_total = dword_at(&r->pyramid, 0x2c),                /* EADC74 */
-        .percent = dword_at(&r->pyramid, 0x34)};                    /* EADC7C */
+        .height = r->pyramid.height,                                /* EADC4C */
+        .frontier_main = r->pyramid.frontierMain,                   /* EADC60 */
+        .frontier_casing = r->pyramid.frontierCasing,               /* EADC64 */
+        .main_remaining = r->pyramid.mainRemaining,                 /* EADC68 */
+        .casing_remaining = r->pyramid.casingRemaining,             /* EADC6C */
+        .main_total = r->pyramid.mainTotal,                         /* EADC70 */
+        .casing_total = r->pyramid.CasingTotal,                     /* EADC74 */
+        .percent = r->pyramid.percent};                             /* EADC7C */
     c->caesareum = (PharaohScriptedMonumentProgress){r->caesareum[5], r->caesareum[6], 0};
     c->lighthouse = (PharaohScriptedMonumentProgress){r->lighthouse[5], r->lighthouse[6], 0};
     c->mausoleum = (PharaohScriptedMonumentProgress){r->mausoleum[7], r->mausoleum[8],

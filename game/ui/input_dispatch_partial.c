@@ -1,5 +1,6 @@
 #include "pharaoh/ui/input_dispatch_partial.h"
 #include "pharaoh/ui/window_ids.h"
+#include "pharaoh/scenario/player_record.h"
 #include <math.h>
 #include <stddef.h>
 /* All integer coordinates wrap at 32 bits. No original absolute addresses
@@ -19,13 +20,8 @@ static int32_t generic(const PharaohInputDispatchPartial *c,PharaohGenericButton
 }
 static int32_t mul(int32_t a,int32_t b){return (int32_t)((uint32_t)a*(uint32_t)b);}
 static int32_t sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
-static int32_t player_dword(const PharaohInputDispatchPartial *c,uint32_t offset){
-    const uint8_t *p=c->players+(uint32_t)*c->current_player*0x49d8u+offset;
-    return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));
-}
-static uint16_t player_word(const PharaohInputDispatchPartial *c,uint32_t offset){
-    const uint8_t *p=c->players+(uint32_t)*c->current_player*0x49d8u+offset;
-    return (uint16_t)((uint16_t)p[0]|((uint16_t)p[1]<<8));
+static PharaohScenarioPlayerRuntime *player(const PharaohInputDispatchPartial *c){
+    return (PharaohScenarioPlayerRuntime *)(void *)c->players+*c->current_player;
 }
 static int32_t image_tip_input(const PharaohInputDispatchPartial *c,PharaohImageButtonRecord *t,int n,int tip,const int32_t *x,const int32_t *y,int dx,int dy){
     const PharaohInputDispatchOps *o=c->ops;void *u=o->user;
@@ -84,9 +80,8 @@ bool pharaoh_input_dispatch_partial(const PharaohInputDispatchPartial *c){
  case WindowMessageList:o->special_input(u);break;
  case WindowCitySidebarSlide:pharaoh_camera_scroll_apply(c->camera,pharaoh_camera_scroll_direction(c->camera_input));break;
  case WindowDifficultyOptions:if(*c->right_f8){
-   uint8_t *p=c->players+(uint32_t)*c->current_player*0x49d8u+0x47a8;int32_t limit=*c->player_limit;go(c,1);
-   int32_t v=(int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));
-   if(v>limit)for(unsigned i=0;i<4;i++)p[i]=(uint8_t)((uint32_t)limit>>(8*i));
+   PharaohScenarioPlayerRuntime *p=player(c);int32_t limit=*c->player_limit;go(c,1);
+   if(p->difficulty>limit)p->difficulty=limit;
   }else (void)o->square_buttons(u,add(*c->origin_x,0x120),add(*c->origin_y,0x70),c->square_45,2);break;
  case WindowSoundOptions:case WindowSpeedOptions:if(*c->right_f8){go(c,1);break;}if(!generic(c,c->generic[w],w==0x0b?6:2,0,c->origin_x,c->origin_y,0,0)){
   (void)o->square_buttons(u,add(*c->origin_x,w==0x0b?208:128),add(*c->origin_y,w==0x0b?60:40),w==0x0b?c->square_0b:c->square_0c,w==0x0b?8:4);}break;
@@ -203,7 +198,7 @@ bool pharaoh_input_dispatch_partial(const PharaohInputDispatchPartial *c){
   if(o->image_buttons(u,tab_x,tab_y,c->advisor_tabs,14))break;
   o->image_tip(u,*c->panel_x,add(*c->panel_y,mul(add(*c->panel_height_blocks,-2),16)),c->advisor_close,1,25);
   if(o->image_buttons(u,*c->panel_x,add(*c->panel_y,mul(add(*c->panel_height_blocks,-2),16)),c->advisor_close,1))break;
-  if(*c->right_f8){uint8_t *p=c->players+(uint32_t)*c->current_player*0x49d8u;go(c,1);p[0x49cc]=0;break;}
+  if(*c->right_f8){PharaohScenarioPlayerRuntime *p=player(c);go(c,1);p->resource_list_filter=0;break;}
   int32_t advisor=*c->advisor_kind;
   static const uint8_t counts[15]={0,9,20,20,8,4,0,2,0,0,0,1,0,12,8};
   if(advisor==6){
@@ -236,10 +231,10 @@ bool pharaoh_input_dispatch_partial(const PharaohInputDispatchPartial *c){
  case WindowTradeRouteOpened:(void)image_tip_input(c,c->images_26,2,10,c->origin_x,c->origin_y,0,0);break;
  case WindowSummaryAdvice:{
   if(*c->right_f8){go(c,7);break;}
-  int32_t i=player_dword(c,0x4768);
+  int32_t i=player(c)->advice_advisor;
   if(c->player_option_enabled[i]){
    o->image_tip(u,add(*c->panel_x,32),add(*c->panel_y,272),c->player_option_buttons[i],1,add(i,40));
-   i=player_dword(c,0x4768);
+   i=player(c)->advice_advisor;
    (void)o->image_buttons(u,add(*c->panel_x,32),add(*c->panel_y,272),c->player_option_buttons[i],1);
   }break;}
  case WindowMissionEnd:{
@@ -272,7 +267,7 @@ bool pharaoh_input_dispatch_partial(const PharaohInputDispatchPartial *c){
   *c->focus_id=0;*c->focus_secondary=0;*c->focus_third=0;
   if(*c->right_f8){go(c,7);break;}
   if(image_tip_input(c,c->trade_images,2,10,c->panel_x,c->panel_y,0,0))break;
-  uint16_t v=player_word(c,0x2826u+2u*(uint32_t)*c->trade_resource);
+  uint16_t v=(uint16_t)player(c)->trade_status[*c->trade_resource];
   if(v==1||v==2){PharaohSquareButtonRecord *t=c->trade_squares[v-1];o->square_tip(u,*c->panel_x,*c->panel_y,t,2,10);if(o->square_buttons(u,*c->panel_x,*c->panel_y,t,2))break;}
   if(generic(c,c->trade_buttons[0],1,0,c->panel_x,c->panel_y,0,0))break;
   if(generic_to(c->focus_secondary,c,c->trade_buttons[1],1,0,c->panel_x,c->panel_y,0,0))break;

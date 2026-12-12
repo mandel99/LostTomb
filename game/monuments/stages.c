@@ -108,7 +108,6 @@ void pharaoh_monument_part_coordinates(
     const PharaohMonumentCoordinateTables *tables, int32_t *x, int32_t *y)
 {
     const PharaohBuildingTypeRecord *building = &buildings[building_id];
-    const uint8_t *record = (const uint8_t *)building;
     int32_t tier, height, index, orientation, rotation, slot;
     if (step < 1) {
         *x = 0;
@@ -138,7 +137,7 @@ void pharaoh_monument_part_coordinates(
         if (orientation >= 8) orientation -= 4;
     }
     if (orientation < 9) {
-        if (record[0x57] < record[0x58]) orientation = 8;
+        if (building->pyramid_work_row < building->pyramid_target_layers) orientation = 8;
         slot = (step - 1) % 6 + orientation * 6;
         if (pyramid_style == 3) {
             index = slot * 4;
@@ -792,6 +791,14 @@ void pharaoh_grand_royal_tomb_part_advance(PharaohMonumentStageContext *c,
     void *object, int32_t building)
 { pharaoh_royal_tomb_part_advance_stage(c, object, building, GRAND_TOMB_PARTS); }
 
+_Static_assert(offsetof(PharaohMonumentWorkSpot, work_remaining) == 0x0c &&
+    offsetof(PharaohMonumentWorkSpot, walker_id) == 0x12, "native work spot fields");
+
+static const PharaohMonumentWorkSpot *spot_of(const uint8_t *row_pointer)
+{
+    return (const PharaohMonumentWorkSpot *)(const void *)row_pointer;
+}
+
 /* Complete C translation of Pharaoh.exe 0x004204D0. */
 void pharaoh_sphinx_count_assigned(
     const PharaohSphinxAssignment assignments[22], int32_t worker_type,
@@ -800,7 +807,7 @@ void pharaoh_sphinx_count_assigned(
     int32_t index;
     *count = 0;
     for (index = 0; index < 22; ++index)
-        if (*(const int16_t *)(assignments[index].building + 0x12) != 0 &&
+        if (spot_of(assignments[index].building)->walker_id != 0 &&
             assignments[index].worker_type == worker_type) ++*count;
 }
 
@@ -812,10 +819,10 @@ uint8_t pharaoh_sphinx_has_free_spot_for_type(
     int32_t index;
     for (index = 0; index < 22; ++index) {
         const PharaohSphinxAssignment *a = &assignments[index];
-        if (*(const int16_t *)(a->building + 0x12) == 0 &&
+        if (spot_of(a->building)->walker_id == 0 &&
             a->monument_id == current_monument_id &&
             a->worker_type == worker_type &&
-            *(const int32_t *)(a->building + 0x0c) > 0) return 1;
+            spot_of(a->building)->work_remaining > 0) return 1;
     }
     return 0;
 }
@@ -827,10 +834,10 @@ static uint8_t monument_has_free_spot_for_type(
     int32_t index;
     for (index = 0; index < count; ++index) {
         const PharaohMonumentWorkAssignment *a = &assignments[index];
-        if (*(const int16_t *)(a->building + 0x12) == 0 &&
+        if (spot_of(a->building)->walker_id == 0 &&
             a->monument_id == current_monument_id &&
             a->worker_type == worker_type &&
-            *(const int32_t *)(a->building + 0x0c) > 0) return 1;
+            spot_of(a->building)->work_remaining > 0) return 1;
     }
     return 0;
 }
@@ -886,14 +893,14 @@ static int32_t monument_find_work_for_walker(
     const int32_t phase = buildings[building_id].monument_stage;
     for (int32_t index = 0; index < count; ++index) {
         const PharaohMonumentWorkAssignment *a = &assignments[index];
-        const uint8_t *spot = a->building;
-        if (*(const int16_t *)(spot + 0x12) != 0 ||
+        const PharaohMonumentWorkSpot *spot = spot_of(a->building);
+        if (spot->walker_id != 0 ||
             a->monument_id != phase) continue;
         /* Native reads the actor BYTE only after both descriptor gates. */
         const uint8_t worker_type =
             *(const volatile uint8_t *)&walkers[walker_id].type;
         if (a->worker_type != worker_type) continue;
-        if (*(const int32_t *)(spot + 0x0c) > 0) return building_id;
+        if (spot->work_remaining > 0) return building_id;
     }
     return 0;
 }

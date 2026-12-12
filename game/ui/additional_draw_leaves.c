@@ -1,15 +1,14 @@
 #include "pharaoh/ui/additional_draw_leaves.h"
-#include <string.h>
+#include "pharaoh/scenario/player_record.h"
+#include <stddef.h>
 
 /* 0x00516020 */
 void pharaoh_info_draw_primary_border(const PharaohAdditionalBorderBindings *c)
 {
-    const uint8_t *p=c->players+(ptrdiff_t)*c->current_player*0x49d8;
-    int32_t state;
-    int16_t enabled;
-    memcpy(&state,p+0x44f8,4);
-    if (state!=0) return;
-    memcpy(&enabled,p+0x4814,2);
+    const PharaohScenarioPlayerRuntime *p=
+        (const PharaohScenarioPlayerRuntime *)(const void *)c->players+*c->current_player;
+    if (p->festival_size!=0) return;
+    const int16_t enabled=p->festival_square_placed;
     int32_t flags=(enabled!=0 && *c->flag==1);
     int32_t x=*c->x_a,y=*c->y_a;
     pharaoh_info_layout_draw_border(c->border,0,(int32_t)((uint32_t)x+82u),(int32_t)((uint32_t)y+153u),300,20,flags,x,y);
@@ -19,12 +18,10 @@ void pharaoh_info_draw_primary_border(const PharaohAdditionalBorderBindings *c)
 void pharaoh_info_draw_secondary_border(const PharaohAdditionalBorderBindings *c)
 {
     if (*c->redraw_count<=5) return;
-    const uint8_t *p=c->players+(ptrdiff_t)*c->current_player*0x49d8;
-    int32_t state;
-    int16_t enabled;
-    memcpy(&state,p+0x44f8,4);
-    if (state!=0) return;
-    memcpy(&enabled,p+0x4814,2);
+    const PharaohScenarioPlayerRuntime *p=
+        (const PharaohScenarioPlayerRuntime *)(const void *)c->players+*c->current_player;
+    if (p->festival_size!=0) return;
+    const int16_t enabled=p->festival_square_placed;
     int32_t flags=(enabled!=0 && *c->flag==1);
     int32_t x=*c->x_b,y=*c->y_b;
     pharaoh_info_layout_draw_border(c->border,0,(int32_t)((uint32_t)x+102u),(int32_t)((uint32_t)y+348u),300,20,flags,*c->origin_x,*c->origin_y);

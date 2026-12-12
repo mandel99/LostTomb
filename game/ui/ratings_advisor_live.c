@@ -1,14 +1,22 @@
 #include "pharaoh/ui/ratings_advisor_live.h"
 #include "pharaoh/monuments/stages.h"
+#include "pharaoh/scenario/player_record.h"
 #include <stddef.h>
 
 /* The executable uses 32-bit modular addition, including signed coordinates. */
 static int32_t add(int32_t a,int32_t b) { return (int32_t)((uint32_t)a+(uint32_t)b); }
 static int32_t sub(int32_t a,int32_t b) { return (int32_t)((uint32_t)a-(uint32_t)b); }
-static int32_t field(const PharaohRatingsAdvisorLive *c,size_t off)
+static const PharaohScenarioPlayerRuntime *player(const PharaohRatingsAdvisorLive *c)
+{ return (const PharaohScenarioPlayerRuntime *)(const void *)c->players+*c->current_player; }
+static int32_t rating(const PharaohRatingsAdvisorLive *c,int32_t index)
 {
-    const uint8_t *p=c->players+(size_t)*c->current_player*0x49d8u+off;
-    return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));
+    const PharaohScenarioPlayerRuntime *p=player(c);
+    switch(index){
+    case 0: return p->culture_rating;
+    case 1: return p->prosperity_rating;
+    case 2: return p->monument_rating;
+    default: return p->kingdom_rating;
+    }
 }
 static int32_t font_group(const PharaohRatingsAdvisorLive *c,int32_t group)
 { return (int32_t)pharaoh_sprite_group_first_image(c->sprite_groups,group); }
@@ -27,7 +35,7 @@ static void rating_column(const PharaohRatingsAdvisorLive *c,int32_t index)
     const PharaohWindowGlobals *g=c->g;
     const PharaohWindowDrawOperations *o=c->o;
     int32_t x=add(*g->panel_x,80+120*index),y=add(*g->panel_y,0x126);
-    int32_t value=field(c,0x42ccu+4u*(unsigned)index);
+    int32_t value=rating(c,index);
     if(index==3) pharaoh_tab_strip_draw_tab(c->tabs,4);
     else o->border(o->user_data,0,x,sub(y,8),120,66,*g->focus==index+1,*g->origin_x,*g->origin_y);
     int32_t ox=*g->origin_x,oy=*g->origin_y;
@@ -67,7 +75,7 @@ void pharaoh_ratings_advisor_draw_live(const PharaohRatingsAdvisorLive *c)
     text(c,0x35,0,60,12,g->fonts[PHARAOH_FONT_TITLE]);
     *g->text_width=0;
     text(c,0x35,6,280,17,g->fonts[PHARAOH_FONT_NORMAL]);
-    number(c,field(c,0x24),add(*g->text_width,280),17);
+    number(c,player(c)->population,add(*g->text_width,280),17);
     if(*c->population_enabled!=0 && *c->scenario_mode==0) {
         *g->text_width=0;
         number(c,*c->population_goal,280,34);
@@ -86,17 +94,17 @@ void pharaoh_ratings_advisor_draw_live(const PharaohRatingsAdvisorLive *c)
     o->inner_panel(o->user_data,add(*g->panel_x,64),add(*g->panel_y,356),32,4,*g->origin_x,*g->origin_y);
     x=add(*g->panel_x,72); y=*g->panel_y;
     int32_t message_y=add(y,374),message=-1,title=-1,detail=-1,center=0;
-    int32_t kind=field(c,0x4430);
+    int32_t kind=player(c)->selected_rating;
     switch(kind) { /* Native switch table at 004F770C. */
         case 0: message_y=add(y,380);message=8;center=1;break;
-        case 1: title=1;message=field(c,0x42cc)>90?65:add(field(c,0x4434),9);break;
+        case 1: title=1;message=player(c)->culture_rating>90?65:add(player(c)->culture_explanation,9);break;
         case 2:
             title=2;
-            if(field(c,0x42d0)>90) message=66;
-            else {detail=add(field(c,0x42e4),20);int32_t v=field(c,0x4438);if(v) message=add(v,20);}
+            if(player(c)->prosperity_rating>90) message=66;
+            else {detail=add(player(c)->prosperity_trend,20);int32_t v=player(c)->prosperity_explanation;if(v) message=add(v,20);}
             break;
-        case 3: title=3;message=field(c,0x42d4)>90?67:add(field(c,0x443c),55);break;
-        case 4: title=4;message=field(c,0x42d8)>90?68:add(field(c,0x4440),32);break;
+        case 3: title=3;message=player(c)->monument_rating>90?67:add(player(c)->monument_rating_reset,55);break;
+        case 4: title=4;message=player(c)->kingdom_rating>90?68:add(player(c)->kingdom_explanation,32);break;
         default: break;
     }
     *g->text_width=0;

@@ -108,29 +108,25 @@ void pharaoh_caesareum_update_part_views(const PharaohMonumentObjectOperations *
     ops->update_part_views(ops->user_data, &self->header, self->parts, 9);
 }
 
-static void set_dword(PharaohBuildingTypeRecord *b, size_t offset, int32_t value)
-{
-    memcpy((uint8_t *)b + offset, &value, sizeof value);
-}
 
 typedef enum PlaceStyle {
-    STYLE_ABU_SIMBEL,   /* no registration stored, +61..+6C cleared, refresh */
-    STYLE_LIBRARY,      /* +54 registration, +58 = +60 = 1, road access */
-    STYLE_CAESAREUM     /* +54 registration, +60 = 1, no road access */
+    STYLE_ABU_SIMBEL,   /* no registration stored, built parts cleared, refresh */
+    STYLE_LIBRARY,      /* registration, stage 1 and root, road access */
+    STYLE_CAESAREUM     /* registration and root, no road access */
 } PlaceStyle;
 
 static void init_monument_fields(PharaohBuildingTypeRecord *b, PlaceStyle style,
     int32_t registration)
 {
     if (style == STYLE_ABU_SIMBEL) {
-        set_dword(b, 0x54, 0);
-        set_dword(b, 0x5c, 0);
-        set_dword(b, 0x58, 0);
+        b->monument_registration = 0;
+        b->monument_worker_id = 0;
+        b->monument_stage = 0;
     } else {
-        set_dword(b, 0x54, registration);
-        set_dword(b, 0x58, style == STYLE_LIBRARY ? 1 : 0);
-        set_dword(b, 0x60, 1);
-        set_dword(b, 0x5c, 0);
+        b->monument_registration = registration;
+        b->monument_stage = style == STYLE_LIBRARY ? 1 : 0;
+        b->monument_is_root = 1;
+        b->monument_worker_id = 0;
     }
 }
 

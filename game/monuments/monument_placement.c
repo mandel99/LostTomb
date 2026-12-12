@@ -42,10 +42,14 @@ void pharaoh_pyramid_create_entry_tile(PharaohPyramidEntryContext *c, int32_t bu
     buildings[entry].subtype = (int16_t)root;
 }
 
-static void set_dword(PharaohBuildingTypeRecord *b, size_t offset, int32_t value)
-{
-    memcpy((uint8_t *)b + offset, &value, sizeof value);
-}
+_Static_assert(offsetof(PharaohBuildingTypeRecord, monument_registration) == 0x54 &&
+    offsetof(PharaohBuildingTypeRecord, monument_stage) == 0x58 &&
+    offsetof(PharaohBuildingTypeRecord, monument_worker_id) == 0x5c &&
+    offsetof(PharaohBuildingTypeRecord, monument_is_root) == 0x60 &&
+    offsetof(PharaohBuildingTypeRecord, origin_x) == 0x68 &&
+    offsetof(PharaohBuildingTypeRecord, origin_y) == 0x6c &&
+    offsetof(PharaohBuildingTypeRecord, mausoleum_orientation) == 0x70,
+    "monument part fields keep the native offsets");
 
 /* Shared monument fields of a mausoleum part: registration, stage, worker,
    anchor and orientation (DWORDs +0x54..+0x70). */
@@ -53,13 +57,13 @@ static void init_part(PharaohBuildingTypeRecord *b, int32_t size, int32_t regist
     int32_t root_flag, int32_t x, int32_t y, uint32_t orientation)
 {
     b->size = (uint8_t)size;
-    set_dword(b, 0x54, registration);
-    set_dword(b, 0x58, 0);
-    set_dword(b, 0x60, root_flag);
-    set_dword(b, 0x5c, 0);
-    set_dword(b, 0x68, x);
-    set_dword(b, 0x6c, y);
-    set_dword(b, 0x70, (int32_t)orientation);
+    b->monument_registration = registration;
+    b->monument_stage = 0;
+    b->monument_is_root = root_flag;
+    b->monument_worker_id = 0;
+    b->origin_x = x;
+    b->origin_y = y;
+    b->mausoleum_orientation = orientation;
 }
 
 /* 0x004DF9D0: the root and 115 linked parts (type 0xDE) of a mausoleum. A real
@@ -165,7 +169,7 @@ static void init_pyramid_part(PharaohPyramidPartsContext *c, PharaohBuildingType
     b->pyramid_worker_y_a = 0;
     b->pyramid_worker_x_b = 0;
     b->pyramid_worker_y_b = 0;
-    set_dword(b, 0x68, 0);
+    b->pyramid_worker_image = 0;
 }
 
 static int32_t block_total(const PharaohPyramidPartsContext *c, int32_t variant)

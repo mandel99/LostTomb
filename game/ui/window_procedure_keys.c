@@ -9,7 +9,7 @@ _Static_assert(offsetof(PharaohNativeLegionRecord, strength_class) == 0x04 &&
     offsetof(PharaohNativeLegionRecord, movement_mode) == 0x2a &&
     offsetof(PharaohNativeLegionRecord, previous_movement_mode) == 0x62 &&
     offsetof(PharaohNativeLegionRecord, alternate_order) == 0x77 &&
-    offsetof(PharaohNativeLegionRecord, field_126) == 0x7e &&
+    offsetof(PharaohNativeLegionRecord, move_order_active) == 0x7e &&
     sizeof(PharaohNativeLegionRecord) == 0x90, "legion record layout");
 _Static_assert(offsetof(PharaohBuildingTypeRecord, building_type) == 0x10,
     "building type offset");
@@ -122,7 +122,7 @@ static void info_legion_key(const PharaohWindowKeyContext *c, int32_t formation,
         if (legion->movement_mode == 6) *c->current_window = WindowCity;
         break;
     case 'C': case 'c':
-        if (legion->strength_class == LegionKindFortCommand && legion->field_126 == 0) {
+        if (legion->strength_class == LegionKindFortCommand && legion->move_order_active == 0) {
             *c->button_parameter = 1;
             CALL0(c, legion_order_button);
         }
@@ -160,7 +160,7 @@ static void legion_command_key(const PharaohWindowKeyContext *c, int32_t formati
         CALL0(c, legion_return);
         break;
     case 'C': case 'c':
-        if (legion->strength_class == LegionKindFortCommand && legion->field_126 == 0)
+        if (legion->strength_class == LegionKindFortCommand && legion->move_order_active == 0)
             *c->current_window = WindowFortLegionCommand;
         break;
     default: break;

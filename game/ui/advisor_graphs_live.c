@@ -1,10 +1,10 @@
 #include "pharaoh/ui/advisor_graphs_live.h"
 #include "pharaoh/population/age_counts.h"
+#include "pharaoh/scenario/player_record.h"
 #include "pharaoh/monuments/provision_kinds.h"
-static int32_t read_value(const uint8_t *p,int wide){uint32_t v=(uint32_t)p[0]|((uint32_t)p[1]<<8);if(wide)return (int32_t)(v|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));return (int16_t)v;}
-static void write32(uint8_t *p,int32_t v){for(unsigned i=0;i<4;i++)p[i]=(uint8_t)((uint32_t)v>>(i*8));}
 static int32_t sar32(int32_t v,int32_t s){unsigned n=(uint32_t)s&31u;return v<0?(int32_t)~((~(uint32_t)v)>>n):(int32_t)((uint32_t)v>>n);}
-static int32_t graph_value(const PharaohAdvisorGraphsLive *c,int wide,int32_t i){return read_value(c->players+*c->player*0x49d8+(wide?0x268c:0x25c4)+i*(wide?4:2),wide);}
+static const PharaohScenarioPlayerRuntime *graph_player(const PharaohAdvisorGraphsLive *c){return (const PharaohScenarioPlayerRuntime *)(const void *)c->players+*c->player;}
+static int32_t graph_value(const PharaohAdvisorGraphsLive *c,int wide,int32_t i){return wide?graph_player(c)->tier_population[i]:graph_player(c)->people_at_age[i];}
 static void number(const PharaohAdvisorGraphsLive *c,int32_t v,int32_t x,int32_t y,int32_t w){pharaoh_bitmap_text_draw_number_centered_native(c->number,c->scratch,v,0x40,c->suffix,x,y,w,*c->font_id,0);}
 static void graph(PharaohAdvisorGraphsLive *c,int wide,int32_t large,int32_t x,int32_t y){
     int32_t count=wide?20:100,max=0;
@@ -45,23 +45,23 @@ void pharaoh_advisor_draw_provision_panel(PharaohAdvisorPanelLive *c){
     if(pharaoh_monument_count_provision_kinds(c->provision_amounts,0))pharaoh_ui_text_draw_language(c->text,c->font_small,199,3,*c->text_width+*c->x+60,*c->y+30,*c->font_small_id,0,*c->origin_x,*c->origin_y);
     else pharaoh_ui_text_draw_language(c->text,c->font_body,199,12,*c->x+84,*c->y+140,*c->font_body_id,0,*c->origin_x,*c->origin_y);
 }
-static uint8_t *religion_slot(PharaohAdvisorPanelLive *c,int32_t off){return c->players+*c->player*0x49d8+off;}
+static PharaohScenarioPlayerRuntime *religion_player(PharaohAdvisorPanelLive *c){return (PharaohScenarioPlayerRuntime *)(void *)c->players+*c->player;}
 void pharaoh_advisor_draw_religion_panel(PharaohAdvisorPanelLive *c){
     pharaoh_panel_frame_draw_native(c->panel,*c->x+48,*c->y+48,34,20);
     for(int32_t i=0;i<5;i++){
         int32_t dx=i*100;
         if(c->god_available[i]==0){
-            uint8_t *p=religion_slot(c,0x44f0);if(read_value(p,1)==i)write32(p,i+1);
+            PharaohScenarioPlayerRuntime *p=religion_player(c);if(p->festival_god_choice==i)p->festival_god_choice=i+1;
             pharaoh_image_draw(c->drawing,*c->religion_image+16+i,*c->x+dx+70,*c->y+96);
             pharaoh_unit_panel_grey_rect(c->unit_panel,*c->x+dx+75,*c->y+101,72,82,0);
-        }else if(read_value(religion_slot(c,0x44f0),1)==i){
+        }else if(religion_player(c)->festival_god_choice==i){
             pharaoh_info_layout_draw_border(c->layout,1,*c->x+dx+66,*c->y+92,90,100,1,*c->origin_x,*c->origin_y);
             pharaoh_image_draw(c->drawing,*c->religion_image+21+i,*c->x+dx+70,*c->y+96);
         }else pharaoh_image_draw(c->drawing,*c->religion_image+16+i,*c->x+dx+70,*c->y+96);
     }
-    int32_t god=read_value(religion_slot(c,0x44f0),1);
+    int32_t god=religion_player(c)->festival_god_choice;
     if(god<5)pharaoh_ui_text_draw_centered_language(c->text,c->font_title,58,god+25,*c->x+48,*c->y+60,544,*c->font_title_id,0,*c->origin_x,*c->origin_y);
     c->draw_religion_details(c->user_data);
     *c->text_width=0;
-    pharaoh_ui_text_draw_language(c->text,c->font_small,58,read_value(religion_slot(c,0x44f4),1)+30,*c->x+180,*c->y+322,*c->font_small_id,0,*c->origin_x,*c->origin_y);
+    pharaoh_ui_text_draw_language(c->text,c->font_small,58,religion_player(c)->festival_size_choice+30,*c->x+180,*c->y+322,*c->font_small_id,0,*c->origin_x,*c->origin_y);
 }

@@ -1,20 +1,20 @@
 #include "pharaoh/walker/update_cycle_live.h"
+#include "pharaoh/scenario/player_record.h"
+#include <stddef.h>
 #include <string.h>
 _Static_assert(sizeof(PharaohWalkerQueryRecord)==0x184,"walker stride");
 _Static_assert(offsetof(PharaohWalkerQueryRecord,target_id_084)==0x84,"target offset");
 _Static_assert(offsetof(PharaohWalkerQueryRecord,target_walker_id)==0x82,"reciprocal target offset");
 _Static_assert(offsetof(PharaohWalkerQueryRecord,progress_on_tile)==0x39,"progress offset");
-static void store32(uint8_t *p,uint32_t v){memcpy(p,&v,sizeof v);}
-static void store16(uint8_t *p,uint16_t v){memcpy(p,&v,sizeof v);}
 /* 0x00489B70 */
 void pharaoh_walker_update_cycle_live(const PharaohWalkerUpdateCycleLive *c)
 {
-    uint8_t *p=c->players+(ptrdiff_t)*c->current_player*0x49d8;
-    store32(p+0x4634,0); store32(p+0x442c,0); store32(p+0x4728,0);
-    store16(p+0x447a,0); store32(p+0x4644,0); store32(p+0x4678,0); store32(p+0x4704,0);
-    int32_t counter; memcpy(&counter,p+0x4544,sizeof counter);
+    PharaohScenarioPlayerRuntime *p=(PharaohScenarioPlayerRuntime *)(void *)c->players+*c->current_player;
+    p->enemy_presence_ticks=0; p->rioters=0; p->attacking_natives=0;
+    p->animal_count=0; p->kingdom_soldiers_present=0; p->soldiers=0; p->unused_walker_cycle_count=0;
+    const int32_t counter=p->law_breach;
     *c->active_count=0;
-    if (counter>0) store32(p+0x4544,(uint32_t)(counter-1));
+    if (counter>0) p->law_breach=counter-1;
     *c->current_walker=1;
     do {
         int32_t id=*c->current_walker;

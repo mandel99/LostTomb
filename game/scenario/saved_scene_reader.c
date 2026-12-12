@@ -1,6 +1,8 @@
 #include "pharaoh/scenario/saved_scene_reader.h"
 #include "pharaoh/core/pk_explode_data.h"
 #include "pharaoh/events/event_manager_init.h"
+#include "pharaoh/events/event_queries.h"
+#include "pharaoh/ui/message_actions.h"
 
 #include <string.h>
 
@@ -8,27 +10,43 @@
    of a file before version 0x88 becomes the 48-byte record. The native
    builds it on the stack, whose last two bytes it never writes; they are
    zero here. A record past the stored count is cleared. */
+typedef struct PharaohLegacyMenuMessageRecord {
+    uint32_t first;
+    int16_t kind;
+    uint16_t second;          /* widened to a DWORD */
+    int16_t message;
+    int16_t sequence;
+    uint8_t read;
+    uint8_t source;
+    int16_t template_id;
+    uint8_t payload[28];      /* the first 28 payload bytes of today's record */
+} PharaohLegacyMenuMessageRecord;
+
+_Static_assert(sizeof(PharaohLegacyMenuMessageRecord) == 44 &&
+    sizeof(PharaohMenuMessageRecord) == 48 &&
+    offsetof(PharaohMenuMessageRecord, template_id) == 0x10,
+    "city message records keep the native layouts");
+
 void pharaoh_city_message_upgrade_record(void *record, int32_t existed)
 {
-    uint8_t *const r = record;
     if ((uint8_t)existed == 0) {
-        memset(r, 0, 48);
+        memset(record, 0, sizeof(PharaohMenuMessageRecord));
         return;
     }
-    uint8_t message[48] = {0};
-    int16_t word;
-    memcpy(message, r, 44);
-    memcpy(&word, r + 6, 2);
-    int32_t value = word;
-    if (value < 0) value += 0x10000;
-    memcpy(message + 4, &value, 4);
-    memcpy(message + 8, r + 4, 2);
-    memcpy(message + 0xa, r + 8, 2);
-    memcpy(message + 0xc, r + 0xa, 2);
-    message[0xe] = r[0xc];
-    message[0xf] = r[0xd];
-    memcpy(message + 0x10, r + 0xe, 30);
-    memcpy(r, message, 48);
+    PharaohLegacyMenuMessageRecord old;
+    PharaohMenuMessageRecord message;
+    memcpy(&old, record, sizeof old);
+    memset(&message, 0, sizeof message);
+    message.first = old.first;
+    message.second = old.second; /* zero-extended */
+    message.kind = old.kind;
+    message.message = old.message;
+    message.sequence = old.sequence;
+    message.read = old.read;
+    message.source = old.source;
+    message.template_id = old.template_id;
+    memcpy(message.reserved_12, old.payload, sizeof old.payload);
+    memcpy(record, &message, sizeof message);
 }
 
 static void upgrade_event_construct(void *context, void *element)
@@ -50,33 +68,62 @@ static void upgrade_event_destroy(void *context, void *element) /* 0x0051F780 */
    native's unwritten stack bytes after +0x48B5, the last DWORD holds the
    return address 0x004D0C6A of its stack probe call and the one before it
    the caller's ECX saved by the probe; that and the rest are zero here. */
+typedef struct PharaohLegacyScenarioEventObject {
+    int32_t count;
+    uint8_t events[150][0x68];  /* each the first 0x68 bytes of today's event */
+    int32_t selected_event;
+    int32_t list_scroll;
+    uint8_t earthquake_due;
+    uint8_t month_flag;
+    uint8_t reserved_3cfe[0x0e];
+} PharaohLegacyScenarioEventObject;
+
+/* The native stack buffer: the manager, then unwritten bytes and the probe
+   return address in its last DWORD. */
+typedef union PharaohEventManagerBuffer {
+    uint8_t bytes[0x48c4];
+    struct {
+        PharaohScenarioEventObject object;
+        uint8_t unwritten[0x48c4 - sizeof(PharaohScenarioEventObject) - sizeof(uint32_t)];
+        uint32_t probe_return;
+    } stack;
+} PharaohEventManagerBuffer;
+
+_Static_assert(sizeof(PharaohLegacyScenarioEventObject) == 0x3d0c &&
+    offsetof(PharaohLegacyScenarioEventObject, selected_event) == 0x3cf4 &&
+    offsetof(PharaohScenarioEvent, parent_item) == 0x66 &&
+    offsetof(PharaohScenarioEvent, parent_amount) == 0x68 &&
+    sizeof(PharaohEventManagerBuffer) == 0x48c4,
+    "event manager records keep the native layouts");
+
 void pharaoh_event_manager_upgrade_record(void *record, int32_t existed)
 {
     static const PharaohCrtEhVectorHost host = {NULL, NULL};
     static const PharaohEventManagerInitContext init = {
         &host, upgrade_event_construct, upgrade_event_destroy, NULL};
-    uint8_t manager[0x48c4];
-    uint8_t *const r = record;
-    const uint32_t probe_return = 0x004d0c6au;
-    memset(manager, 0, sizeof manager);
-    memcpy(manager + 0x48c0, &probe_return, 4);
-    (void)pharaoh_event_manager_construct(&init, manager);
+    PharaohEventManagerBuffer manager;
+    const PharaohLegacyScenarioEventObject *const old = record;
+    memset(&manager, 0, sizeof manager);
+    manager.stack.probe_return = 0x004d0c6au;
+    (void)pharaoh_event_manager_construct(&init, manager.bytes);
     if ((uint8_t)existed != 0) {
-        memcpy(manager, r, 0x3d0c);
+        memcpy(manager.bytes, old, sizeof *old);
         for (int32_t i = 0; i < 150; ++i) {
-            uint8_t *const event = manager + 4 + 0x7c * i;
-            memcpy(event, r + 4 + 0x68 * i, 0x68);
-            memset(event + 0x68, 0, 2);
-            memset(event + 0x66, 0, 2);
+            PharaohScenarioEvent *const event = &manager.stack.object.table.events[i];
+            memcpy(event, old->events[i], sizeof old->events[i]);
+            event->parent_amount = 0;
+            event->parent_item = 0;
         }
-        memcpy(manager + 0x48ac, r + 0x3cf4, 8);
-        manager[0x48b4] = r[0x3cfc];
-        manager[0x48b5] = r[0x3cfd];
-        memcpy(r, manager, sizeof manager);
+        manager.stack.object.selected_event = old->selected_event;
+        manager.stack.object.list_scroll = old->list_scroll;
+        manager.stack.object.earthquake_due = old->earthquake_due;
+        manager.stack.object.month_flag = old->month_flag;
+        memcpy(record, manager.bytes, sizeof manager.bytes);
     } else {
-        memset(r, 0, sizeof manager);
+        memset(record, 0, sizeof manager.bytes);
     }
-    pharaoh_crt_ehvec_dtor(&host, manager + 4, 0x7c, 150, upgrade_event_destroy, NULL);
+    pharaoh_crt_ehvec_dtor(&host, manager.stack.object.table.events, sizeof(PharaohScenarioEvent),
+        150, upgrade_event_destroy, NULL);
 }
 
 static const PharaohChunkMigrationRecord message_migrations[2] = {

@@ -303,12 +303,7 @@ __declspec(noinline) uint8_t pharaoh_info_monuments_has_ramp_work(const PharaohI
     }
     return 0;
 }
-typedef struct PharaohInfoObeliskSlotState {
-    uint8_t reserved_00[12];int32_t work_remaining;
-    uint8_t reserved_10[2];int16_t walker_id;
-} PharaohInfoObeliskSlotState;
-_Static_assert(offsetof(PharaohInfoObeliskSlotState,work_remaining)==0xc&&
-    offsetof(PharaohInfoObeliskSlotState,walker_id)==0x12,"native obelisk slot state fields");
+typedef PharaohMonumentWorkSpot PharaohInfoObeliskSlotState;
 /* Whole4E6150. Stage/type metadata rows are the actual16-byte rows; their
  * pointer refers to the real mutable slot record, not a copied assignment. */
 __declspec(noinline) uint8_t pharaoh_info_monuments_obelisk_has_free_spot(const PharaohInfoMonumentsLiveContext *c,int32_t walker_type,int32_t id)

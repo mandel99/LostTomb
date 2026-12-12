@@ -5,33 +5,40 @@
 #include <string.h>
 
 #include "pharaoh/core/percentage_adjust.h"
+#include "pharaoh/scenario/player_record.h"
 
 _Static_assert(sizeof(PharaohWalkerTypeProperties) == 0x38, "native walker property stride");
 
-static void set_dword(PharaohWalkerQueryRecord *w, size_t offset, int32_t v)
-{
-    memcpy((uint8_t *)w + offset, &v, sizeof v);
-}
+_Static_assert(offsetof(PharaohWalkerQueryRecord, transport_state_124) == 0x124 &&
+    offsetof(PharaohWalkerQueryRecord, combat_action_counter_134) == 0x134 &&
+    offsetof(PharaohWalkerQueryRecord, hunter_building_id) == 0x138 &&
+    offsetof(PharaohWalkerQueryRecord, fast_run_tile_limit) == 0x140 &&
+    offsetof(PharaohWalkerQueryRecord, combat_property_144) == 0x144 &&
+    offsetof(PharaohWalkerQueryRecord, frame_tick) == 0x148 &&
+    offsetof(PharaohWalkerQueryRecord, combat_attack) == 0x150 &&
+    offsetof(PharaohWalkerQueryRecord, transport_state_154) == 0x154 &&
+    offsetof(PharaohWalkerQueryRecord, combat_attack_bonus) == 0x158 &&
+    offsetof(PharaohScenarioPlayerRuntime, boats_out) == 0x49a0,
+    "combat init fields keep the native offsets");
 
 void pharaoh_walker_init_combat(PharaohWalkerCombatInitContext *c, int32_t walker_id)
 {
     PharaohWalkerQueryRecord *w = &c->walkers[walker_id];
-    int32_t count;
+    PharaohScenarioPlayerRuntime *player =
+        (PharaohScenarioPlayerRuntime *)(void *)c->players + *c->current_player;
 
-    set_dword(w, 0x124, 0);
+    w->transport_state_124 = 0;
     w->hit_points = c->properties[w->type].maximum_damage;
     w->maximum_hit_points = c->properties[w->type].maximum_damage;
-    ((uint8_t *)w)[0x130] = 0;
-    set_dword(w, 0x138, 0);
-    set_dword(w, 0x134, 0);
+    w->transport_state_130 = 0;
+    w->hunter_building_id = 0;
+    w->combat_action_counter_134 = 0;
     w->movement_speed = c->properties[w->type].speed;
-    set_dword(w, 0x140, c->properties[w->type].fast_run_tile_limit);
-    set_dword(w, 0x144, c->properties[w->type].model_column_m);
-    set_dword(w, 0x148, c->properties[w->type].model_column_n);
-    set_dword(w, 0x150, c->properties[w->type].attack);
-    ((uint8_t *)w)[0x154] = 0;
-    set_dword(w, 0x158, pharaoh_adjust_by_percentage(c->properties[w->type].attack, 0x14));
-    memcpy(&count, c->players + (size_t)*c->current_player * 0x49d8u + 0x49a0u, sizeof count);
-    ++count;
-    memcpy(c->players + (size_t)*c->current_player * 0x49d8u + 0x49a0u, &count, sizeof count);
+    w->fast_run_tile_limit = c->properties[w->type].fast_run_tile_limit;
+    w->combat_property_144 = c->properties[w->type].model_column_m;
+    w->frame_tick = c->properties[w->type].model_column_n;
+    w->combat_attack = c->properties[w->type].attack;
+    w->transport_state_154 = 0;
+    w->combat_attack_bonus = pharaoh_adjust_by_percentage(c->properties[w->type].attack, 20);
+    player->boats_out = (int32_t)((uint32_t)player->boats_out + 1u);
 }

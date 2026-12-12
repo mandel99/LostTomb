@@ -159,34 +159,73 @@ void pharaoh_buildings_reset_runtime_fields(
     }
 }
 
+/* 0x004D2FA0 moves whole runs of fields: the older 0xF4-byte record lacked
+   the twelve bytes before the bazaar supplies (non-house types only) and the
+   eight-byte tail, so the later runs move up. Each run is named by the
+   current fields it holds. */
+typedef struct PharaohLegacyBuildingRegions {
+    uint8_t unchanged[0x92];                 /* state .. royal_tomb_view, kept in place */
+    uint8_t supplies_to_orientation[0x0d];   /* bazaar_supply .. industry_orientation */
+    uint8_t reserved_9f;
+    uint8_t fetch_slot_to_walkers[0x0c];     /* bazaar_fetch_slot .. storage_walker_id */
+    uint8_t money_to_blocks[0x12];           /* money_value .. monument_remaining_blocks */
+    uint8_t reserved_be[2];
+    uint8_t inputs_to_plague_risk[0x34];     /* secondary_input_stock .. house_plague_risk */
+} PharaohLegacyBuildingRegions;
+
+typedef struct PharaohBuildingRegions {
+    uint8_t unchanged[0x92];
+    uint8_t added_type_data[0x0c];           /* cleared for non-house types */
+    uint8_t supplies_to_orientation[0x0d];
+    uint8_t reserved_ab;
+    uint8_t fetch_slot_to_walkers[0x0c];
+    uint8_t money_to_blocks[0x12];
+    uint8_t reserved_ca[2];
+    uint8_t inputs_to_plague_risk[0x34];
+    uint8_t added_tail[8];                   /* problem_overlay_flags .. destination totals */
+} PharaohBuildingRegions;
+
+_Static_assert(sizeof(PharaohLegacyBuildingRegions) == 0xf4 &&
+    sizeof(PharaohBuildingRegions) == PHARAOH_BUILDING_RECORD_SIZE &&
+    offsetof(PharaohBuildingRegions, supplies_to_orientation) ==
+        offsetof(PharaohBuildingTypeRecord, bazaar_supply) &&
+    offsetof(PharaohBuildingRegions, fetch_slot_to_walkers) ==
+        offsetof(PharaohBuildingTypeRecord, bazaar_fetch_slot) &&
+    offsetof(PharaohBuildingRegions, money_to_blocks) ==
+        offsetof(PharaohBuildingTypeRecord, money_value) &&
+    offsetof(PharaohBuildingRegions, inputs_to_plague_risk) ==
+        offsetof(PharaohBuildingTypeRecord, secondary_input_stock) &&
+    offsetof(PharaohBuildingRegions, added_tail) ==
+        offsetof(PharaohBuildingTypeRecord, problem_overlay_flags),
+    "building migration runs end at the current fields");
+
 /* Complete C translation of Pharaoh.exe 0x004D2FA0. */
 void pharaoh_buildings_migrate_record_layout(
     PharaohBuildingTypeRecord buildings[PHARAOH_BUILDING_RECORD_COUNT])
 {
     int32_t id;
     for (id = 0; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
-        uint8_t *record = (uint8_t *)&buildings[id];
-        uint8_t converted[PHARAOH_BUILDING_RECORD_SIZE];
+        PharaohLegacyBuildingRegions old;
+        PharaohBuildingRegions converted;
         int16_t building_type;
 
-        memset(converted, 0, sizeof(converted));
-        memcpy(converted, record, 0xf4u);
-        memcpy(&building_type, converted + 0x10, sizeof(building_type));
-        if (building_type < 10 || building_type > 0x1d) {
-            if (building_type == 0xb7 || building_type == 0xd2) {
-                memcpy(converted + 0x54, record + 0x54, 0x30u);
-            } else {
-                memcpy(converted + 0x56, record + 0x56, 0x3cu);
-                memset(converted + 0x92, 0, 0x0cu);
-                memcpy(converted + 0x9e, record + 0x92, 0x0du);
-                memcpy(converted + 0xac, record + 0xa0, 0x0cu);
-            }
-        } else {
-            memcpy(converted + 0x54, record + 0x54, 0x3cu);
+        memcpy(&old, &buildings[id], sizeof old);
+        memset(&converted, 0, sizeof converted);
+        memcpy(&converted, &old, sizeof old);
+        building_type = buildings[id].building_type;
+        /* Houses (10..0x1D) and types 0xB7/0xD2 keep their type data in place. */
+        if ((building_type < 10 || building_type > 0x1d) &&
+                building_type != 0xb7 && building_type != 0xd2) {
+            memset(converted.added_type_data, 0, sizeof converted.added_type_data);
+            memcpy(converted.supplies_to_orientation, old.supplies_to_orientation,
+                sizeof converted.supplies_to_orientation);
+            memcpy(converted.fetch_slot_to_walkers, old.fetch_slot_to_walkers,
+                sizeof converted.fetch_slot_to_walkers);
         }
-        memcpy(converted + 0xb8, record + 0xac, 0x12u);
-        memcpy(converted + 0xcc, record + 0xc0, 0x34u);
-        memcpy(record, converted, sizeof(converted));
+        memcpy(converted.money_to_blocks, old.money_to_blocks, sizeof converted.money_to_blocks);
+        memcpy(converted.inputs_to_plague_risk, old.inputs_to_plague_risk,
+            sizeof converted.inputs_to_plague_risk);
+        memcpy(&buildings[id], &converted, sizeof converted);
     }
 }
 

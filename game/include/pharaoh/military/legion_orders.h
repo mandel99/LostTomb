@@ -37,7 +37,9 @@ typedef struct PharaohNativeLegionRecord {
     int16_t recruit_type;
     union { uint8_t reserved_048[8];
         /* raises the morale cap (004B7B50); set by soldiers at an academy */
-        struct { int16_t has_military_training; uint8_t reserved_04a[6]; }; };
+        struct { int16_t has_military_training;
+            int16_t damage_total; int16_t model_total; /* summed by 004B7C80 */
+            uint8_t reserved_04e[2]; }; };
     int16_t recent_fight;
     union { uint8_t reserved_052[0x0a];
         struct { uint8_t reserved_052a[8]; int16_t layout_active_05a; }; };
@@ -64,8 +66,8 @@ typedef struct PharaohNativeLegionRecord {
     int16_t strength;
     union { uint8_t reserved_07c[6];
         /* the C command key (0x004158A0) opens the fort command only while
-           it is zero; field_126 of PharaohLegionOrderFormation */
-        struct { uint8_t reserved_07ca[2]; int16_t field_126; uint8_t reserved_080[2]; }; };
+           it is zero; set by the move order 004B6A40 */
+        struct { uint8_t reserved_07ca[2]; int16_t move_order_active; uint8_t reserved_080[2]; }; };
     int16_t deployment_status;
     uint8_t reserved_084[0x0c];
 } PharaohNativeLegionRecord;
@@ -87,7 +89,7 @@ typedef struct PharaohLegionOrderFormation {
     uint8_t disabled;
     uint8_t alternate_order;
     int16_t resume_order;
-    int16_t field_126;
+    int16_t move_order_active;
     int16_t availability;
     uint32_t task;
 } PharaohLegionOrderFormation;
@@ -122,7 +124,7 @@ typedef struct PharaohLegionOrderState {
 typedef struct PharaohLegionOrderFormationFields {
     const volatile int16_t *kind,*walkers,*has_military_training;
     volatile int16_t *order,*morale,*previous_order,*resume_order;
-    const volatile int16_t *field_126,*availability;
+    const volatile int16_t *move_order_active,*availability;
     const volatile uint8_t *order_mode,*subtype,*disabled,*alternate_order;
     volatile uint32_t *task;
 } PharaohLegionOrderFormationFields;

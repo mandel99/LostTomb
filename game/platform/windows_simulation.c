@@ -5171,7 +5171,7 @@ static void bind(PharaohWindowsSimulation *s)
             &pharaoh_house_image_initial_data};
         s->economy=(PharaohHouseEconomyContext){
             (PharaohHouseEconomyRecord *)(void *)v->buildings,s->host->house_models,
-            (PharaohHouseDemandBank *)(void *)v->players,current_player,
+            v->players,current_player,
             pharaoh_mission_scene_food_count(s->scene),pharaoh_mission_scene_food_ids(s->scene),
             native_or(s,PHARAOH_SCENE_NATIVE_NEGATIVE_INFLUENCE,4,&s->g.negative_influence)};
         s->consumption=(PharaohHouseConsumptionContext){

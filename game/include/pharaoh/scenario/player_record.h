@@ -85,7 +85,10 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint8_t reserved_2788[0x2790 - 0x2788];
     int32_t walker_generation_base_building_id; /* its worker percentage paces the 0x54-0x57 and 0xbb-0xbd spawns */
     int16_t flood_city_countdown;
-    uint8_t reserved_2796[0x2826 - 0x2796];
+    /* Older saves keep the per-resource WORD counts here; 004D18B0 widens
+       them into resources_withdrawn and resources_stored. */
+    int16_t legacy_resources_withdrawn[36];
+    int16_t legacy_resources_stored[36];
     int16_t trade_status[36];          /* per resource trade state set by the trade advisor */
     int16_t trade_amount_hundreds[36]; /* per resource, in hundreds */
     int16_t resource_permissions[36]; /* nonzero: the industry is switched off */
@@ -178,8 +181,8 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t houses_missing_more_entertainment;
     int32_t houses_missing_more_education;
     int32_t houses_missing_education;
-    int32_t education_advice_first;
-    int32_t education_advice_second;
+    int32_t houses_requiring_school;
+    int32_t houses_requiring_library;
     int32_t unused_house_demand; /* cleared with the demands; never counted */
     int32_t houses_missing_dentist;
     int32_t houses_missing_courthouse;
@@ -188,13 +191,13 @@ typedef struct PharaohScenarioPlayerRuntime {
     int16_t sphinx_stage;
     int32_t houses_missing_health;
     int32_t houses_missing_more_health;
-    int32_t health_advice_second; /* health advisor alternate text, demand 2 */
-    int32_t health_advice_first; /* health advisor alternate text, demand 1 */
-    int32_t health_advice_third; /* health advisor alternate text, demand 3 */
+    int32_t houses_requiring_dentist; /* health advisor alternate text, demand 2 */
+    int32_t houses_requiring_courthouse; /* health advisor alternate text, demand 1 */
+    int32_t houses_requiring_health; /* health advisor alternate text, demand 3 */
     int32_t houses_missing_religion;
     int32_t houses_missing_second_religion;
     int32_t houses_missing_third_religion;
-    int32_t religion_advice_flag;
+    int32_t houses_requiring_religion;
     int32_t venue_shows[4][2]; /* booth, bandstand, pavilion, senet house: [0] shows */
     int32_t entertainment_advice_mode;
     union { int32_t entertainment_advice_flag;
@@ -348,7 +351,12 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t luxury_kinds_available; /* recounted by the trader spawn update */
     int32_t prosperity_cap;
     PharaohRoadNetworkRank largest_road_networks[PHARAOH_ROAD_NETWORK_RANKS];
-    uint8_t reserved_46fc[0x471c - 0x46fc];
+    int32_t houses_missing_second_luxury; /* house check 00453B40 */
+    uint8_t reserved_4700[4];
+    /* Cleared by every walker update cycle (00489B70); no native code
+       reads it outside the save relayout. */
+    int32_t unused_walker_cycle_count;
+    uint8_t reserved_4708[0x471c - 0x4708];
     uint32_t city_state_word; /* cleared when a campaign city is continued */
     uint32_t tutorial_active_a;
     uint32_t tutorial_active_b;
@@ -356,7 +364,7 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t temple_complex_building_id;
     int32_t monument_definition_ids[3];
     int32_t monument_building_ids[3];
-    int32_t health_advice_fourth; /* health advisor alternate text, demand 4 */
+    int32_t houses_requiring_more_courthouse; /* health advisor alternate text, demand 4 */
     int32_t houses_missing_any_courthouse;
     int32_t plague_house_count;
     uint32_t special_expenses_previous_year;
@@ -387,7 +395,7 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint8_t reserved_481b[0x482c - 0x481b];
     int32_t debt_months, debt_years; /* months and whole years in debt */
     int32_t resource_scroll; /* first visible row of the resource list */
-    uint8_t reserved_4838[0x483c - 0x4838];
+    int32_t resource_settings_seen; /* set when the resource settings window draws (0055AD30) */
     uint32_t granary_food_totals[9];
     uint32_t resources_withdrawn[36];
     uint32_t resources_stored[36];
@@ -401,7 +409,8 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t osiris_double_farm_yield;
     int32_t osiris_flood_destroys_farms;
     uint32_t salary_enabled;
-    uint8_t reserved_49a0[0x49cc - 0x49a0];
+    int32_t boats_out; /* walker types 0x5D and 0x64 alive: combat init adds, delete removes */
+    uint8_t reserved_49a4[0x49cc - 0x49a4];
     uint8_t resource_list_filter; /* resource advisor filter, cleared when an advisor opens */
     uint8_t reserved_49cd[0x49d4 - 0x49cd];
     int16_t sphinx_stage_before_delete;
@@ -498,19 +507,19 @@ _Static_assert(
     offsetof(PharaohScenarioPlayerRuntime, houses_missing_more_entertainment) == 0x430c &&
     offsetof(PharaohScenarioPlayerRuntime, houses_missing_more_education) == 0x4310 &&
     offsetof(PharaohScenarioPlayerRuntime, houses_missing_education) == 0x4314 &&
-    offsetof(PharaohScenarioPlayerRuntime, education_advice_first) == 0x4318 &&
-    offsetof(PharaohScenarioPlayerRuntime, education_advice_second) == 0x431c &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_requiring_school) == 0x4318 &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_requiring_library) == 0x431c &&
     offsetof(PharaohScenarioPlayerRuntime, houses_missing_dentist) == 0x4324 &&
     offsetof(PharaohScenarioPlayerRuntime, houses_missing_courthouse) == 0x4328 &&
     offsetof(PharaohScenarioPlayerRuntime, sphinx_stage) == 0x433a &&
     offsetof(PharaohScenarioPlayerRuntime, houses_missing_health) == 0x433c &&
-    offsetof(PharaohScenarioPlayerRuntime, health_advice_second) == 0x4344 &&
-    offsetof(PharaohScenarioPlayerRuntime, health_advice_first) == 0x4348 &&
-    offsetof(PharaohScenarioPlayerRuntime, health_advice_third) == 0x434c &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_requiring_dentist) == 0x4344 &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_requiring_courthouse) == 0x4348 &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_requiring_health) == 0x434c &&
     offsetof(PharaohScenarioPlayerRuntime, houses_missing_religion) == 0x4350 &&
     offsetof(PharaohScenarioPlayerRuntime, houses_missing_second_religion) == 0x4354 &&
     offsetof(PharaohScenarioPlayerRuntime, houses_missing_third_religion) == 0x4358 &&
-    offsetof(PharaohScenarioPlayerRuntime, religion_advice_flag) == 0x435c &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_requiring_religion) == 0x435c &&
     offsetof(PharaohScenarioPlayerRuntime, venue_shows) == 0x4360 &&
     offsetof(PharaohScenarioPlayerRuntime, entertainment_advice_mode) == 0x4380 &&
     offsetof(PharaohScenarioPlayerRuntime, entertainment_advice_flag) == 0x4384 &&
@@ -561,6 +570,8 @@ _Static_assert(
     offsetof(PharaohScenarioPlayerRuntime, sea_trader_cooldown) == 0x4480 &&
     offsetof(PharaohScenarioPlayerRuntime, land_trader_cooldown) == 0x4482 &&
     offsetof(PharaohScenarioPlayerRuntime, luxury_kinds_available) == 0x46a4 &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_missing_second_luxury) == 0x46fc &&
+    offsetof(PharaohScenarioPlayerRuntime, unused_walker_cycle_count) == 0x4704 &&
     offsetof(PharaohScenarioPlayerRuntime, countdown_extension_months) == 0x44d8 &&
     offsetof(PharaohScenarioPlayerRuntime, burial_goods_resource) == 0x297c &&
     offsetof(PharaohScenarioPlayerRuntime, burial_goods_delivered) == 0x2980 &&
@@ -620,7 +631,7 @@ _Static_assert(
     offsetof(PharaohScenarioPlayerRuntime, temple_complex_building_id) == 0x472c &&
     offsetof(PharaohScenarioPlayerRuntime, monument_definition_ids) == 0x4730 &&
     offsetof(PharaohScenarioPlayerRuntime, monument_building_ids) == 0x473c &&
-    offsetof(PharaohScenarioPlayerRuntime, health_advice_fourth) == 0x4748 &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_requiring_more_courthouse) == 0x4748 &&
     offsetof(PharaohScenarioPlayerRuntime, houses_missing_any_courthouse) == 0x474c &&
     offsetof(PharaohScenarioPlayerRuntime, plague_house_count) == 0x4750 &&
     offsetof(PharaohScenarioPlayerRuntime, special_expenses_previous_year) == 0x4754 &&
@@ -651,6 +662,7 @@ _Static_assert(
     offsetof(PharaohScenarioPlayerRuntime, osiris_double_farm_yield) == 0x4994 &&
     offsetof(PharaohScenarioPlayerRuntime, osiris_flood_destroys_farms) == 0x4998 &&
     offsetof(PharaohScenarioPlayerRuntime, salary_enabled) == 0x499c &&
+    offsetof(PharaohScenarioPlayerRuntime, boats_out) == 0x49a0 &&
     offsetof(PharaohScenarioPlayerRuntime, sphinx_stage_before_delete) == 0x49d4 &&
     sizeof(PharaohScenarioPlayerRuntime) == 0x49d8, "native player record layout");
 

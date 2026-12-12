@@ -1,5 +1,6 @@
 /* Gift scenario events. */
 #include "pharaoh/events/gift_event.h"
+#include "pharaoh/scenario/player_record.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -88,14 +89,10 @@ void pharaoh_gift_event_process(const PharaohGiftEventState *s,
     if (e->state == 6) {
         payload.unused_phrase_a = (uint16_t)e->amount_runtime_value;
         if (e->item_runtime_value == 0x24) {
-            uint8_t *p = s->players + (size_t)*s->current_player * 0x49d8u;
-            int32_t v;
-            memcpy(&v, p + 0x0c, 4);
-            v += e->amount_runtime_value;
-            memcpy(p + 0x0c, &v, 4);
-            memcpy(&v, p + 0x4458, 4);
-            v += e->amount_runtime_value;
-            memcpy(p + 0x4458, &v, 4);
+            PharaohScenarioPlayerRuntime *p =
+                (PharaohScenarioPlayerRuntime *)(void *)s->players + *s->current_player;
+            p->treasury = (int32_t)((uint32_t)p->treasury + (uint32_t)e->amount_runtime_value);
+            p->carried_income_current_year += (uint32_t)e->amount_runtime_value;
             payload.caller_phrases[0] = (uint16_t)(0x119 - faction);
         } else {
             const int16_t stored = (int16_t)o->store_anywhere(o->user_data, e->item_runtime_value,

@@ -16,25 +16,13 @@ _Static_assert(offsetof(PharaohHouseEconomyRecord,pottery_demand)==0x9e,"market 
 _Static_assert(offsetof(PharaohHouseEconomyRecord,desirability)==0xbe,"desirability signed BYTE");
 _Static_assert(offsetof(PharaohHouseEconomyRecord,secondary_input)==0xcc,"secondary input WORD");
 _Static_assert(offsetof(PharaohHouseEconomyRecord,primary_orders)==0x104,"pending input WORDs");
-_Static_assert(sizeof(PharaohHouseDemandBank)==0x49d8,"native player stride");
 _Static_assert(sizeof(PharaohGranaryResourceBank)==0x49d8,"native resource bank stride");
 
-enum HouseDemand {
-    MISSING_WATER=0,MISSING_WELL=1,MORE_ENTERTAINMENT=2,MORE_EDUCATION=3,
-    MISSING_EDUCATION=4,REQUIRES_SCHOOL=5,REQUIRES_LIBRARY=6,
-    MISSING_DENTIST=8,MISSING_COURTHOUSE=9,MISSING_FOOD=10,
-    MISSING_HEALTH=14,MORE_HEALTH=15,REQUIRES_DENTIST=16,
-    REQUIRES_COURTHOUSE=17,REQUIRES_HEALTH=18,MISSING_RELIGION=19,
-    SECOND_RELIGION=20,THIRD_RELIGION=21,REQUIRES_RELIGION=22,
-    MISSING_ENTERTAINMENT=33,LUXURY_KINDS=0x3a0/4,SECOND_LUXURY=0x3f8/4,
-    REQUIRES_MORE_COURTHOUSE=0x444/4,ANY_COURTHOUSE=0x448/4
-};
-
-static void demand_count(volatile PharaohHouseDemandBank *p,enum HouseDemand slot)
-{ p->words[slot]=p->words[slot]+1u; }
-static uint32_t demand_unmet(volatile PharaohHouseDemandBank *p,enum HouseDemand slot)
-{ demand_count(p,slot);return 0; }
-static volatile PharaohHouseDemandBank *demand_player(const PharaohHouseEconomyContext *c)
+static void demand_count(volatile int32_t *counter)
+{ *counter=(int32_t)((uint32_t)*counter+1u); }
+static uint32_t demand_unmet(volatile int32_t *counter)
+{ demand_count(counter);return 0; }
+static volatile PharaohScenarioPlayerRuntime *demand_player(const PharaohHouseEconomyContext *c)
 { return &c->players[*c->current_player]; }
 
 /* Whole existing HouseChecks53/HouseEvolution algorithm. Wrapped addition
@@ -81,37 +69,39 @@ uint32_t pharaoh_house_check_requirements(const PharaohHouseEconomyContext *c,
     const int32_t pottery=goods_required(m->pottery,size),linen=goods_required(m->linen,size);
     const int32_t jewelry=goods_required(m->jewelry,size),beer=goods_required(m->beer,size);
     if(!h->water){
-        if(water>=2)return demand_unmet(demand_player(c),MISSING_WATER);
-        if(water==1&&!h->well)return demand_unmet(demand_player(c),MISSING_WELL);
+        if(water>=2)return demand_unmet(&demand_player(c)->houses_missing_water);
+        if(water==1&&!h->well)return demand_unmet(&demand_player(c)->houses_missing_well);
     }
     int32_t value=h->entertainment;
-    if(value<entertainment)return demand_unmet(demand_player(c),value?MORE_ENTERTAINMENT:MISSING_ENTERTAINMENT);
+    if(value<entertainment)return demand_unmet(value?&demand_player(c)->houses_missing_more_entertainment:
+        &demand_player(c)->houses_missing_entertainment);
     value=h->education;
-    if(value<education)return demand_unmet(demand_player(c),value?MORE_EDUCATION:MISSING_EDUCATION);
-    volatile PharaohHouseDemandBank *p=demand_player(c);
-    if(education==2){demand_count(p,REQUIRES_SCHOOL);demand_count(p,REQUIRES_LIBRARY);}
-    else if(education==1)demand_count(p,REQUIRES_SCHOOL);
+    if(value<education)return demand_unmet(value?&demand_player(c)->houses_missing_more_education:
+        &demand_player(c)->houses_missing_education);
+    volatile PharaohScenarioPlayerRuntime *p=demand_player(c);
+    if(education==2){demand_count(&p->houses_requiring_school);demand_count(&p->houses_requiring_library);}
+    else if(education==1)demand_count(&p->houses_requiring_school);
     value=h->religion;
     if(value<religion){
-        if(religion==1)return demand_unmet(p,MISSING_RELIGION);
-        if(religion==2)return demand_unmet(p,SECOND_RELIGION);
-        if(religion==3)return demand_unmet(p,THIRD_RELIGION);
-    }else if(religion>0)demand_count(p,REQUIRES_RELIGION);
-    if(h->dentist<dentist)return demand_unmet(p,MISSING_DENTIST);
-    if(dentist==1)demand_count(p,REQUIRES_DENTIST);
+        if(religion==1)return demand_unmet(&p->houses_missing_religion);
+        if(religion==2)return demand_unmet(&p->houses_missing_second_religion);
+        if(religion==3)return demand_unmet(&p->houses_missing_third_religion);
+    }else if(religion>0)demand_count(&p->houses_requiring_religion);
+    if(h->dentist<dentist)return demand_unmet(&p->houses_missing_dentist);
+    if(dentist==1)demand_count(&p->houses_requiring_dentist);
     value=h->courthouse;
-    if(value<courthouse)return demand_unmet(p,value?MISSING_COURTHOUSE:ANY_COURTHOUSE);
-    if(courthouse==2){demand_count(p,REQUIRES_COURTHOUSE);demand_count(p,REQUIRES_MORE_COURTHOUSE);}
-    else if(courthouse==1)demand_count(p,REQUIRES_COURTHOUSE);
+    if(value<courthouse)return demand_unmet(value?&p->houses_missing_courthouse:&p->houses_missing_any_courthouse);
+    if(courthouse==2){demand_count(&p->houses_requiring_courthouse);demand_count(&p->houses_requiring_more_courthouse);}
+    else if(courthouse==1)demand_count(&p->houses_requiring_courthouse);
     value=h->health;
-    if(value<health)return demand_unmet(p,health>=2?MORE_HEALTH:MISSING_HEALTH);
-    if(health>0)demand_count(p,REQUIRES_HEALTH);
-    if((int32_t)food_varieties(c,h)<foods)return demand_unmet(p,MISSING_FOOD);
+    if(value<health)return demand_unmet(health>=2?&p->houses_missing_more_health:&p->houses_missing_health);
+    if(health>0)demand_count(&p->houses_requiring_health);
+    if((int32_t)food_varieties(c,h)<foods)return demand_unmet(&p->houses_missing_food);
     if(h->pottery<pottery)return 0;
     if(beer&&h->beer<=0)return 0;
     if(h->linen<linen)return 0;
     if(h->jewelry<jewelry)return 0;
-    if(jewelry>=2&&(int32_t)p->words[LUXURY_KINDS]<2)return demand_unmet(p,SECOND_LUXURY);
+    if(jewelry>=2&&p->luxury_kinds_available<2)return demand_unmet(&p->houses_missing_second_luxury);
     return 1;
 }
 
@@ -158,7 +148,7 @@ static uint32_t house_unmet_reason(const PharaohHouseEconomyContext *c,
     if(h->beer<q->beer)return 29u+offset;
     if(h->linen<q->linen)return 27u+offset;
     if(h->jewelry<q->jewelry)return next?68u:72u;
-    if(q->jewelry>1&&(int32_t)demand_player(c)->words[LUXURY_KINDS]<2)return next?74u:70u;
+    if(q->jewelry>1&&demand_player(c)->luxury_kinds_available<2)return next?74u:70u;
     return 0;
 }
 
@@ -242,8 +232,8 @@ int32_t pharaoh_granary_remove_resource(volatile PharaohHouseEconomyRecord *buil
 {
     if(amount<=0)return 0;
     volatile PharaohHouseEconomyRecord *b=&buildings[building];
-    const uint32_t offset=0x56u+(uint32_t)resource*2u;
-    volatile int16_t *at=(volatile int16_t *)((volatile uint8_t *)b+offset);
+    /* market_stock[0] is the market index; each resource follows it */
+    volatile int16_t *at=b->market_stock+1+resource;
     const int32_t stock=*at;
     volatile uint32_t *total=&players[player].words[resource];
     if(stock<=amount){

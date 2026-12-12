@@ -1,12 +1,8 @@
 #include "pharaoh/ui/resource_settings_live.h"
+#include "pharaoh/scenario/player_record.h"
 static int32_t add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
-static int32_t read32(const uint8_t*p){return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));}
-static int16_t read16(const uint8_t*p){return (int16_t)((uint16_t)p[0]|((uint16_t)p[1]<<8));}
-static void write32(uint8_t*p,uint32_t v){for(unsigned i=0;i<4;i++)p[i]=(uint8_t)(v>>(i*8));}
-static uint8_t*player(const PharaohResourceSettingsLive*c){return c->players+(uint32_t)*c->current_player*0x49d8u;}
-static int16_t field16(const PharaohResourceSettingsLive*c,unsigned off){return read16(player(c)+off+(uint32_t)*c->resource*2u);}
-static int32_t field32(const PharaohResourceSettingsLive*c,unsigned off){return read32(player(c)+off+(uint32_t)*c->resource*4u);}
+static PharaohScenarioPlayerRuntime*player(const PharaohResourceSettingsLive*c){return (PharaohScenarioPlayerRuntime*)(void*)c->players+*c->current_player;}
 static int32_t x(const PharaohResourceSettingsLive*c,int32_t d){return add(*c->g.panel_x,d);}
 static int32_t y(const PharaohResourceSettingsLive*c,int32_t d){return add(*c->g.panel_y,d);}
 static int32_t cx(const PharaohResourceSettingsLive*c,int32_t d){return add(x(c,d),*c->g.text_width);}
@@ -32,7 +28,7 @@ static void industry(const PharaohResourceSettingsLive*c,int32_t i){
     int32_t total=c->industry_total[i];
     if(total<=0){text(c,7,x(c,0x62),y(c,0xac));return;}
     int32_t e;
-    if(field16(c,0x28b6)==1){number(c,total,x(c,0x62),y(c,0xac));e=c->industry_total[i]==1?10:11;}
+    if(player(c)->resource_permissions[*c->resource]==1){number(c,total,x(c,0x62),y(c,0xac));e=c->industry_total[i]==1?10:11;}
     else if(total==c->industry_active[i]){number(c,total,x(c,0x62),y(c,0xac));e=c->industry_total[i]==1?8:9;}
     else{
         number(c,c->industry_active[i],x(c,0x62),y(c,0xac));
@@ -44,22 +40,22 @@ static void industry(const PharaohResourceSettingsLive*c,int32_t i){
 }
 /* The centered labels sit at 0x26 and 0x14E, not at one offset from dx. */
 static void trade_state(const PharaohResourceSettingsLive*c,int32_t e,int32_t status,int32_t dx,int32_t centered_dx){
-    if(field16(c,0x2826)!=status){centered(c,e,centered_dx,0xdd,200);return;}
+    if(player(c)->trade_status[*c->resource]!=status){centered(c,e,centered_dx,0xdd,200);return;}
     *c->g.text_width=0;
     text(c,e,x(c,dx+0x1f),y(c,0xdd));
-    int32_t r=*c->resource, n=field16(c,0x286e);
+    int32_t r=*c->resource, n=player(c)->trade_amount_hundreds[r];
     if(special(r))amount(c,n,cx(c,dx+0x18),y(c,0xdd));
     else number(c,units(r)?n:n*100,cx(c,dx+0x1a),y(c,0xdd));
 }
 /* 0055AD30 */
 void pharaoh_resource_settings_draw_live(const PharaohResourceSettingsLive*c){
     const PharaohWindowDrawOperations*d=c->draw;
-    write32(player(c)+0x4838,1);
+    player(c)->resource_settings_seen=1;
     d->panel(d->user_data,x(c,0x10),y(c,0x80),0x26,0xf);
     d->sprite(d->user_data,add(*c->resource_image_base,*c->resource),x(c,0x1a),y(c,0x88));
     d->text(d->user_data,0x17,*c->resource,x(c,0x3c),y(c,0x89),c->g.fonts[PHARAOH_FONT_TITLE],0,*c->g.origin_x,*c->g.origin_y);
     int imp_on=1,exp_on=1,imp,exp;
-    switch(field16(c,0x2826)){
+    switch(player(c)->trade_status[*c->resource]){
     case 0:imp=import_label(c,&imp_on);exp=export_label(c,&exp_on);break;
     case 1:imp=0x13;exp=export_label(c,&exp_on);break;
     case 2:exp=0x14;imp=import_label(c,&imp_on);break;
@@ -68,7 +64,7 @@ void pharaoh_resource_settings_draw_live(const PharaohResourceSettingsLive*c){
     }
     int32_t i=*c->resource==9?1:*c->resource;
     industry(c,i);
-    int32_t r=*c->resource, stock=field32(c,0x48f0);
+    int32_t r=*c->resource, stock=(int32_t)player(c)->resources_stored[r];
     *c->g.text_width=0;
     if(special(r))amount(c,stock/100,x(c,0x62),y(c,0xc0));
     else number(c,units(r)?stock/100:stock,x(c,0x62),y(c,0xc0));
@@ -81,10 +77,10 @@ void pharaoh_resource_settings_draw_live(const PharaohResourceSettingsLive*c){
     trade_state(c,exp,2,0x12c,0x14e);
     if(c->industry_total[i]>0){
         border(c,0x62,0xfa,0x1b0,0x1e,*c->g.focus!=0);
-        centered(c,field16(c,0x28b6)==0?0x10:0x11,0x72,0x103,400);
+        centered(c,player(c)->resource_permissions[*c->resource]==0?0x10:0x11,0x72,0x103,400);
     }
     border(c,0x62,0x120,0x1b0,0x32,*c->stockpile_focus!=0);
-    int32_t label=field32(c,0x2a88)==0?0x1c:0x1a;
+    int32_t label=player(c)->resource_stockpiled[*c->resource]==0?0x1c:0x1a;
     centered(c,label,0x72,0x128,400);
     centered(c,label+1,0x72,0x13c,400);
 }

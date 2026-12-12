@@ -323,6 +323,15 @@ void pharaoh_royal_tomb_work_table_24_tick(
     PharaohMonumentStageContext *context, int32_t building_id,
     int32_t walker_id, uint8_t next_action);
 
+/* The state an assignment row's pointer reaches: a spot is free while no
+   walker holds it and work remains. */
+typedef struct PharaohMonumentWorkSpot {
+    uint8_t reserved_00[12];
+    int32_t work_remaining;
+    uint8_t reserved_10[2];
+    int16_t walker_id;
+} PharaohMonumentWorkSpot;
+
 typedef struct PharaohSphinxAssignment {
     int32_t monument_id;
     int32_t worker_type;

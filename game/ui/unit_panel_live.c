@@ -1,6 +1,10 @@
 #include "pharaoh/ui/unit_panel_live.h"
 #include "pharaoh/military/ship_status.h"
 #include <stddef.h>
+_Static_assert(offsetof(PharaohNativeLegionRecord,damage_total)==0x4a &&
+    offsetof(PharaohNativeLegionRecord,model_total)==0x4c &&
+    offsetof(PharaohNativeLegionRecord,layout_active_05a)==0x5a &&
+    offsetof(PharaohNativeLegionRecord,move_order_active)==0x7e,"legion panel fields");
 
 _Static_assert(sizeof(PharaohBuildingInfoLiveState)==224 &&
     offsetof(PharaohBuildingInfoLiveState,transport_id)==16 &&
@@ -30,8 +34,6 @@ static int32_t py(const PharaohUnitPanelLiveContext *c,int32_t offset)
 {return add32(c->window->y,offset);}
 static int32_t after_text(const PharaohUnitPanelLiveContext *c,int32_t offset)
 {return add32(px(c,offset),*c->text_width);}
-static int16_t formation_word(const volatile PharaohNativeLegionRecord *f,uint32_t offset)
-{return *(const volatile int16_t *)((const volatile uint8_t *)f+offset);}
 static uint8_t formation_legion_id(const volatile PharaohNativeLegionRecord *f)
 {return f->reserved_001[1];}
 
@@ -217,7 +219,7 @@ PharaohPercentageScaleStatus pharaoh_unit_panel_draw_transport(const PharaohUnit
         label(c,&c->normal,138,23,px(c,100),py(c,76));
         pharaoh_ui_text_draw_number(c->text,c->normal.font,f->member_count,'@'," ",px(c,294),py(c,76),
             *c->normal.id,0,c->window->x,c->window->y);
-        const PharaohPercentageScaleResult damage=pharaoh_scale_value_to_percent(formation_word(f,0x4a),formation_word(f,0x4c));
+        const PharaohPercentageScaleResult damage=pharaoh_scale_value_to_percent(f->damage_total,f->model_total);
         if(damage.status!=PHARAOH_PERCENTAGE_SCALE_VALUE)return damage.status;
         label(c,&c->normal,138,24,px(c,100),py(c,92));
         const int32_t damaged=damage.value<1?26:damage.value<21?27:damage.value<41?28:
@@ -279,7 +281,7 @@ void pharaoh_unit_panel_draw_legion_foreground(const PharaohUnitPanelLiveContext
             const int16_t order=f->movement_mode;
             selected=((order==1 || order==2) && i==0) ||
                 ((order==3 || order==4) && i==1) ||
-                (order==0 && i==1 && formation_word(f,0x7e)==0) ||
+                (order==0 && i==1 && f->move_order_active==0) ||
                 (order==15 && i==2) || (order==6 && i==3);
         }else selected=i==add32(*c->focus_primary,-1);
         border(c,px(c,add32(mul32(i,85),19)),py(c,139),84,84,selected);
@@ -344,7 +346,7 @@ PharaohPercentageScaleStatus pharaoh_unit_panel_draw_legion(const PharaohUnitPan
     if(f->strength_class==13){type_title=76;image=*c->legion_type_base;}
     else if(f->strength_class==12){type_title=74;image=add32(*c->legion_type_base,18);}
     else{type_title=75;image=add32(*c->legion_type_base,9);}
-    if(formation_word(f,0x5a)!=0)image=add32(image,8);
+    if(f->layout_active_05a!=0)image=add32(image,8);
     const int16_t type_height=panel_image_metadata(c,image)->height;
     legion_column_image(c,image,py(c,add32(16,badge_height)));
     centered(c,&c->title,138,type_title,c->window->x,py(c,30),
@@ -358,7 +360,7 @@ PharaohPercentageScaleStatus pharaoh_unit_panel_draw_legion(const PharaohUnitPan
     pharaoh_ui_text_draw_number(c->text,c->normal.font,f->member_count,'@'," ",
         px(c,294),py(c,60),*c->normal.id,0,c->window->x,c->window->y);
     const PharaohPercentageScaleResult damage=pharaoh_scale_value_to_percent(
-        formation_word(f,0x4a),formation_word(f,0x4c));
+        f->damage_total,f->model_total);
     if(damage.status!=PHARAOH_PERCENTAGE_SCALE_VALUE)return damage.status;
     label(c,&c->normal,138,24,px(c,100),py(c,80));
     const int32_t damage_text=damage.value<1?26:damage.value<21?27:
@@ -392,7 +394,7 @@ PharaohPercentageScaleStatus pharaoh_unit_panel_draw_legion(const PharaohUnitPan
         const int32_t base=kind==13?*c->charioteer_button_base:
             kind==11?*c->archer_button_base:*c->infantry_button_base;
         int reflected=0;
-        if(kind==13 && i==1)image=add32(base,formation_word(f,0x7e)==0?1:6);
+        if(kind==13 && i==1)image=add32(base,f->move_order_active==0?1:6);
         else if(i==4 && f->deployment_blocked!=0)image=add32(base,5);
         else{
             image=add32(base,i);

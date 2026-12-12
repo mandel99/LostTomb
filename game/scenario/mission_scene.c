@@ -223,6 +223,7 @@ static void bind_live(PharaohMissionScene *r)
     PharaohSavedSceneViews *v=&r->saved.view;
     const PharaohMissionSceneProgram *p=r->inputs.program;
     uint8_t *metadata=v->metadata;
+    PharaohScenarioMetadata *meta=(PharaohScenarioMetadata *)(void *)metadata;
     const int32_t player=*v->current_player;
     r->scenario_mode=*(const int32_t *)(const void *)metadata;
     r->map.terrain=v->terrain;
@@ -240,10 +241,10 @@ static void bind_live(PharaohMissionScene *r)
     r->surface.entry_tile=r->saved.destinations[132];
     r->surface.exit_tile=r->saved.destinations[133];
     r->surface.building_orientation=(const uint32_t *)(const void *)v->city_orientation;
-    r->surface.scenario_entry_x=(const int16_t *)(const void *)(metadata+0x38c);
-    r->surface.scenario_entry_y=(const int16_t *)(const void *)(metadata+0x38e);
-    r->surface.scenario_exit_x=(const int16_t *)(const void *)(metadata+0x390);
-    r->surface.scenario_exit_y=(const int16_t *)(const void *)(metadata+0x392);
+    r->surface.scenario_entry_x=&meta->land_exit_x;
+    r->surface.scenario_entry_y=&meta->land_exit_y;
+    r->surface.scenario_exit_x=&meta->quake_x;
+    r->surface.scenario_exit_y=&meta->quake_y;
     r->surface.sweep_start=r->saved.destinations[107];
     r->surface.sweep_countdown=r->saved.destinations[131];
     r->records.terrain=v->terrain;r->records.property_flags=v->properties;
@@ -274,15 +275,15 @@ static void bind_live(PharaohMissionScene *r)
     r->ui.players=v->players;r->ui.current_player=v->current_player;
     r->ui.people_at_age=v->players[player].people_at_age;
     r->ui.health_buildings=(const PharaohHealthCoverageBuilding *)(const void *)v->buildings;
-    r->ui.god_status=(const int16_t *)(const void *)(metadata+0x0a);
+    r->ui.god_status=(const int16_t *)(const void *)meta->god_status;
     r->supply.cities=(const PharaohEmpireCityRecord *)(const void *)v->empire_cities;
     r->supply.route_limits=r->saved.destinations[114];
     r->supply.players=v->players;r->supply.current_player=v->current_player;
-    r->supply.allowed_buildings=(const int16_t *)(const void *)(metadata+0x408);
+    r->supply.allowed_buildings=(const int16_t *)(const void *)meta->allowed_buildings;
     r->resources.events=(const PharaohScenarioEvent *)chunk(r,136,4);
     r->resources.event_count=r->saved.destinations[136];
-    r->monument_assets.goal_definition_ids=(const int16_t *)(const void *)(metadata+0x508);
-    r->monument_assets.animation_set=metadata+0x3e4;
+    r->monument_assets.goal_definition_ids=meta->goal_definition_ids;
+    r->monument_assets.animation_set=&meta->monument_era;
     /* Sun temple, mausoleum, royal tomb, caesareum, lighthouse, library and
      * Abu Simbel images for the loader 0x00470990 and the rotated refresh
      * 0x0046D840 of the city that was just read. */
@@ -308,9 +309,9 @@ static void bind_live(PharaohMissionScene *r)
     r->construction.animations=&r->animations;
     r->construction.animation_scripts=pharaoh_monument_animation_scripts;
     r->construction.animation_script_count=PHARAOH_MONUMENT_ANIMATION_SCRIPT_COUNT;
-    r->enemy_assets.enemy_type=(int16_t *)(void *)(metadata+0x24);
+    r->enemy_assets.enemy_type=&meta->enemy_kind;
     r->menu.allowed_buildings=r->supply.allowed_buildings;
-    r->menu.complexes_allowed=(const int16_t *)(const void *)(metadata+0x4d8);
+    r->menu.complexes_allowed=(const int16_t *)(const void *)meta->temple_complexes;
     r->menu.god_status=r->ui.god_status;
     r->menu.goal_text_ids=r->monument_assets.goal_definition_ids;
     r->demand.players=v->players;r->demand.current_player=v->current_player;
@@ -333,11 +334,11 @@ static void bind_live(PharaohMissionScene *r)
     r->granary.storages=(const PharaohBuildingStorageRecord *)(const void *)v->storages;
     r->granary.highest_building=r->records.highest_building;
     r->empire_images.objects=(PharaohEmpireObjectRecord *)(void *)v->empire_objects;
-    memcpy(&r->scenario_rank,metadata+0x28a,sizeof r->scenario_rank);
+    memcpy(&r->scenario_rank,&meta->initial_rank,sizeof r->scenario_rank);
     r->empire_images.scenario_rank=&r->scenario_rank;
     r->export_keep.highest_building=r->records.highest_building;
-    r->export_keep.produced=(const uint32_t *)(const void *)(metadata+0x510);
-    r->export_keep.consumed=(const uint32_t *)(const void *)(metadata+0x5a0);
+    r->export_keep.produced=(const uint32_t *)(const void *)meta->monument_required_amounts;
+    r->export_keep.consumed=(const uint32_t *)(const void *)meta->monument_stored_amounts;
     r->storage.storages=(PharaohBuildingStorageRecord *)(void *)v->storages;
     r->kingdom.highest_id=r->records.highest_building;
     r->construction.surface=&r->surface;
@@ -373,8 +374,8 @@ static void bind_live(PharaohMissionScene *r)
     pharaoh_temple_bind_wall_images(&r->temple_images);
     r->construction.temple_images=&r->temple_images;
     r->start.players=v->players;r->start.current_player=v->current_player;
-    r->start.scenario_initial_rank=(const int16_t *)(const void *)(metadata+0x28a);
-    r->start.scenario_animation_flag=metadata+0x3e4;
+    r->start.scenario_initial_rank=&meta->initial_rank;
+    r->start.scenario_animation_flag=&meta->monument_era;
     r->start.game_is_replay=v->game_is_replay;
     r->start_bindings.scene=&r->saved;
 }
@@ -550,7 +551,8 @@ static void configure(PharaohMissionScene *r)
         .service_totals=r->counts.services_total,.service_actives=r->counts.services_active,
         .occupancy=&r->occupancy};
     r->ui=(PharaohSceneUi){.build_menu=&r->menu,.active_buildings=r->counts.active,.coverage=&r->coverage};
-    r->supply.allowed_buildings=(const int16_t *)(const void *)(v->metadata+0x408);
+    r->supply.allowed_buildings=(const int16_t *)(const void *)
+        ((const PharaohScenarioMetadata *)(const void *)v->metadata)->allowed_buildings;
     r->resources=(PharaohResourceAvailabilityContext){.supply=&r->supply,.resource_count=&r->resource_count,.resources=r->resource_ids,.food_count=&r->food_count,.foods=r->food_ids};
     r->empire_catalog=*p->empire_images;
     /*004425C0 reloads these live SG3 group first-image values.*/
@@ -1074,7 +1076,7 @@ void pharaoh_mission_scene_bind_briefing_hint(PharaohMissionScene *r,
         .tutorial_flags=tutorial_flags(r),
         .active_buildings=(const int32_t *)(const void *)r->counts.active,
         .players=r->saved.view.players,
-        .monument_goal=(const int32_t *)(const void *)(r->saved.view.metadata+0x354),
+        .monument_goal=&((const PharaohScenarioMetadata *)(const void *)r->saved.view.metadata)->rating_goals[2],
         .selection=selection};
 }
 

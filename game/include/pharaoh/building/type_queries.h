@@ -101,6 +101,7 @@ typedef struct PharaohBuildingTypeRecord {
         struct { int16_t food_reserved_54; int16_t granary_food_56[9]; };
         int32_t abu_simbel_stage;
         int32_t sun_temple_variant; /* native DWORD54 */
+        int32_t monument_registration; /* the monument a placed part belongs to */
         /* 0x00401F70 draws each Abu Simbel part whose byte at +0x61 is set. */
         /* The bazaar's luxury supplies (pottery, jewelry, linen, beer) as one array. */
         /* Completion message flags by monument kind (0x0046F200 sets, 0x004D3DA0 clears). */
@@ -130,6 +131,7 @@ typedef struct PharaohBuildingTypeRecord {
             int32_t guild_active_task; /* cleared when a tomb artisan dies */
             struct { int16_t pyramid_worker_x_a, pyramid_worker_y_a; }; };
         union { uint8_t reserved_60[4]; int32_t royal_tomb_progress;
+            int32_t monument_is_root; /* 1 on the part that anchors the monument */
             struct { int16_t pyramid_worker_x_b, pyramid_worker_y_b; }; };
         union {
             struct { union { int16_t pyramid_worker_id_64;
@@ -179,6 +181,7 @@ typedef struct PharaohBuildingTypeRecord {
             uint8_t bazaar_linen_buyer_enabled; /* lets a bazaar send its linen buyer */
             uint8_t venue_show_days_a9; /* 32 after a walker of type 0x11 performs */ };
         union { uint8_t reserved_aa[0xae - 0xaa];
+            uint8_t statue_orientation; /* 0..3, upgrade 004D4180 rotates it */
             struct { uint8_t industry_orientation, industry_native_ab[2];
                 uint8_t industry_curse_days; /* blocks production while nonzero */ };
         };
