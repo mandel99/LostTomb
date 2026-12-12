@@ -40,9 +40,9 @@ static int32_t panel_blocks(int32_t rows)
 { return pharaoh_int32_divide_round_up(mul32(rows,4),3); }
 static int32_t panel_bottom(int32_t rows)
 { return mul32(add32(panel_blocks(rows),7),16); }
-static int granary(int32_t type) { return type==71||type==191; }
-static int bazaar(int32_t type) { return type==70||type==190; }
-static int storage_yard(int32_t type) { return type==72||type==193; }
+static int granary(int32_t type) { return type==BuildingGranary||type==BuildingGranaryUp; }
+static int bazaar(int32_t type) { return type==BuildingBazaar||type==BuildingBazaarUp; }
+static int storage_yard(int32_t type) { return type==BuildingStorageYard||type==BuildingStorageYardUp; }
 static int32_t bazaar_rows(const PharaohBuildingInfoLiveContext *c)
 {
     int32_t rows=0;
@@ -276,34 +276,34 @@ void pharaoh_building_info_live_draw_storage_orders_foreground(PharaohBuildingIn
 int32_t pharaoh_building_info_live_height_class(const PharaohBuildingInfoLiveInitContext *c)
 {
     PharaohBuildingInfoLiveContext *ui=c->ui;
-    if(ui->window->mode==1) {
+    if(ui->window->mode==BuildingInfoModeTerrain) {
         switch(ui->window->terrain_kind) {
         case 12:case 9:case 23:case 24:case 8:return 1;
         case 7:return 4;
         default:return 0;
         }
     }
-    if(ui->window->mode!=2)return 0;
+    if(ui->window->mode!=BuildingInfoModeBuilding)return 0;
     int32_t type=info_building(ui)->building_type;
-    if((type>=140&&type<=149)||type==60)return 1;
+    if((type>=BuildingShrineOsiris&&type<=BuildingShrineGod9)||type==BuildingTempleOsiris)return 1;
     if((uint8_t)pharaoh_building_is_farm(ui->buildings,ui->window->building_id))return 5;
     type=info_building(ui)->building_type;
     switch(type) {
-    case 0x3d:case 0x3e:case 0x3f:case 0x40:case 0x41:case 0x42:case 0x43:
-    case 0x44:case 0x45:case 0x29:case 0x2a:case 0x2b:case 0x22:case 0x23:
-    case 0x24:case 0x25:case 0xd1:case 0x2e:case 0x2f:case 0xce:case 0x31:
-    case 0x62:case 0x63:case 0x5a:case 0xb4:case 0x58:case 0x59:case 0x5d:
-    case 0x50:case 0x37:case 0x51:case 0x33:case 0x35:case 0x3a:case 0xaa:
-    case 0xab:case 0xc8:case 0xc9:case 0xca:case 0x3b:case 0xac:case 0x39:
-    case 0x5e:case 0xb9:case 0xba:case 0x5f:case 0x46:case 0xbe:case 0x4a:
-    case 0x4b:case 0xc0:case 0x4c:case 0xb5:case 0xb6:case 0x4d:case 0x4e:
-    case 0x4f:case 0xbb:case 0xbc:case 0xbd:case 0x56:case 0x57:case 0x6e:
-    case 0x6f:case 0x70:case 0x71:case 0x72:case 0xcb:case 0xcc:case 0xe8:
-    case 0xe9:case 0xcd:case 0xb1:case 0xb2:case 0xb3:case 0xe7:return 1;
-    case 0x1f:case 0x20:case 0xe2:case 0x21:case 0x47:case 0xbf:case 0x54:
-    case 0x55:return 2;
-    case 0x1e:return 3;
-    case 0x5c:return 4;
+    case BuildingTempleRa:case BuildingTemplePtah:case BuildingTempleSeth:case BuildingTempleBast:case BuildingTempleComplexOsiris:case BuildingTempleComplexRa:case BuildingTempleComplexPtah:
+    case BuildingTempleComplexSeth:case BuildingTempleComplexBast:case BuildingSmallStatue:case BuildingMediumStatue:case BuildingLargeStatue:case BuildingConservatory:case BuildingDanceSchool:
+    case BuildingJugglerSchool:case BuildingBullfightSchool:case BuildingFestivalSquare:case BuildingApothecary:case BuildingMortuary:case BuildingPhysician:case BuildingDentist:
+    case 0x62:case BuildingBurningRuin:case BuildingWaterLift:case BuildingWaterSupply:case BuildingNativeHut:case BuildingNativeMeeting:case BuildingNativeCrops:
+    case BuildingMissionPost:case BuildingPoliceStation:case BuildingArchitectPost:case BuildingScribalSchool:case BuildingLibrary:case BuildingMudGatehouse:case BuildingBrickGatehouse:
+    case BuildingGatehouse:case BuildingMudGatehouseUp:case BuildingBrickGatehouseUp:case BuildingGatehouseUp:case BuildingMudTower:case BuildingBrickTower:case BuildingFort:
+    case BuildingMilitaryAcademy:case BuildingMilitaryAcademy2:case BuildingMilitaryAcademy3:case BuildingRecruiter:case BuildingBazaar:case BuildingBazaarUp:case BuildingShipwright:
+    case BuildingDock:case BuildingDockUp:case BuildingFishingWharf:case BuildingTransportWharf:case BuildingWarshipWharf:case BuildingPersonalMansion:case BuildingFamilyMansion:
+    case BuildingDynastyMansion:case BuildingVillagePalaceUp:case BuildingTownPalaceUp:case BuildingCityPalace:case BuildingTaxCollector:case BuildingTaxCollectorUp:case BuildingBrewery:
+    case BuildingWeaver:case BuildingWeaponsmith:case BuildingJeweler:case BuildingPotter:case BuildingPapyrusMaker:case BuildingBrickworks:case BuildingLampMaker:
+    case BuildingPaintMaker:case BuildingChariotMaker:case BuildingCarpentersGuild:case BuildingBricklayersGuild:case BuildingStonemasonsGuild:case BuildingArtisansGuild:return 1;
+    case BuildingBooth:case BuildingSenetHouse:case BuildingZoo:case BuildingPavilion:case BuildingGranary:case BuildingGranaryUp:case BuildingVillagePalace:
+    case BuildingTownPalace:return 2;
+    case BuildingBandstand:return 3;
+    case BuildingWell:return 4;
     default:return 0;
     }
 }
@@ -366,7 +366,7 @@ static void progress_report(const PharaohBuildingInfoLiveInitContext *c)
 static int needs_main(int32_t type)
 {
     switch(type) {
-    case 73:case 32:case 226:case 210:case 31:case 30:case 33:return 1;
+    case BuildingStorageRoom:case BuildingSenetHouse:case BuildingZoo:case BuildingSphinx:case BuildingBooth:case BuildingBandstand:case BuildingPavilion:return 1;
     default:return 0;
     }
 }
@@ -378,21 +378,21 @@ static void building_details(const PharaohBuildingInfoLiveInitContext *c)
     const PharaohBuildingInfoLiveInitOperations *ops=c->operations;
     PharaohBuildingTypeRecord *b=info_building(ui);
     int32_t type=b->building_type;
-    ui->window->mode=2;
+    ui->window->mode=BuildingInfoModeBuilding;
     ui->window->details.worker_percentage=ops->percentage(ops->user_data,
         b->num_workers,c->models[type].laborers);
     b=info_building(ui);type=b->building_type;
-    if(type==54) {
+    if(type==BuildingFortGround) {
         ui->window->building_id=b->runtime_value_038;use_building_position(ui);
         ui->window->formation_id=info_building(ui)->formation_id;
-    } else if(type==57)ui->window->formation_id=b->formation_id;
+    } else if(type==BuildingFort)ui->window->formation_id=b->formation_id;
     else if(needs_main(type)) {
         ui->window->building_id=ops->building_main(ops->user_data,ui->window->building_id);
         use_building_position(ui);
     } else if(b->house_size) {
         ops->house_worst_desirability(ops->user_data);
         ops->house_evolve_text(ops->user_data,ui->window->building_id);
-    } else if(type==95) {
+    } else if(type==BuildingRecruiter) {
         ui->window->has_academy=add32(ops->any_legion_with_soldiers(ops->user_data),
             *c->sentry_request);
     } else if(temple_complex(type)) {
@@ -407,7 +407,7 @@ static void building_details(const PharaohBuildingInfoLiveInitContext *c)
     } else {
         int32_t access;
         if(granary(type))access=ops->granary_road(ops->user_data,b->x,b->y);
-        else if(type>=140&&type<=149)access=ops->nearby_road(ops->user_data,b->x,b->y);
+        else if(type>=BuildingShrineOsiris&&type<=BuildingShrineGod9)access=ops->nearby_road(ops->user_data,b->x,b->y);
         else if(type>=65&&type<=69) {
             /* Native byte at+AA is the temple-complex orientation overlay. */
             access=ops->temple_road(ops->user_data,b->x,b->y,((const uint8_t *)b)[0xaa]);
@@ -453,11 +453,11 @@ static void select_military(PharaohBuildingInfoLiveContext *c)
         const int32_t id=c->window->walker_ids[i];
         if(id<=0)continue;
         const uint8_t type=c->walkers[id].type;
-        if(type>=11&&type<=14) {
-            c->window->mode=4;c->window->formation_id=c->walkers[id].formation_id_60;return;
+        if(type>=WalkerTypeArcher&&type<=WalkerTypeStandardBearer) {
+            c->window->mode=BuildingInfoModeLegion;c->window->formation_id=c->walkers[id].formation_id_60;return;
         }
-        if(type==77){c->window->mode=6;c->window->transport_id=id;return;}
-        if(type==78){c->window->mode=5;c->window->warship_id=id;return;}
+        if(type==WalkerTypeTransport){c->window->mode=BuildingInfoModeTransport;c->window->transport_id=id;return;}
+        if(type==WalkerTypeWarship){c->window->mode=BuildingInfoModeWarship;c->window->warship_id=id;return;}
     }
 }
 static void position_window(const PharaohBuildingInfoLiveInitContext *c)
@@ -496,19 +496,19 @@ int32_t pharaoh_building_info_live_initialize(const PharaohBuildingInfoLiveInitC
     ui->window->building_id=c->building_ids[grid];
     ui->window->details.rubble_type=c->rubble_types[grid];
     const int16_t type=info_building(ui)->building_type;ui->window->grid_offset=grid;
-    if(type==218||type==219||type==220)
+    if(type==BuildingMortuaryTemple||type==BuildingCauseway||type==BuildingValleyTemple)
         ui->window->building_id=ops->pyramid_from_complex(ops->user_data,ui->window->building_id);
     if(info_building(ui)->building_type==BuildingPyramidEntryTile)
         ui->window->building_id=pharaoh_building_subtype(ui->buildings,ui->window->building_id);
     ui->window->details.canal=c->canals[grid];ui->window->details.groundwater=(int32_t)(c->terrain[grid]&TerrainFlagGroundwater);
     if(ui->window->building_id&&info_building(ui)->state==0){*ui->current_window=WindowCity;return 0;}
     ops->rebuild_resources(ops->user_data);progress_report(c);
-    ui->window->mode=1;ui->window->selection=0;
+    ui->window->mode=BuildingInfoModeTerrain;ui->window->selection=0;
     const int32_t kind=terrain_kind(c,grid);
     if(kind==-2)building_details(c);
     else if(kind!=-1)ui->window->terrain_kind=kind;
     collect_walkers(c,grid);select_military(ui);position_window(c);
-    if(ui->window->mode==2)ops->advisor_buttons(ops->user_data,ui->window->advisor_buttons);
+    if(ui->window->mode==BuildingInfoModeBuilding)ops->advisor_buttons(ops->user_data,ui->window->advisor_buttons);
     return 1;
 }
 
@@ -561,7 +561,7 @@ static int32_t special_rows(const PharaohBuildingInfoLiveContext *c)
 static int32_t window_buttons(PharaohBuildingInfoLiveContext *c)
 {
     if(c->window->orders_shown==0) {
-        if(c->window->mode==2)c->operations->advisor_input(c->operations->user_data);
+        if(c->window->mode==BuildingInfoModeBuilding)c->operations->advisor_input(c->operations->user_data);
         return help_close(c,bottom_buttons(c));
     }
     const int32_t rows=special_rows(c);
@@ -570,7 +570,7 @@ static int32_t window_buttons(PharaohBuildingInfoLiveContext *c)
 }
 static void right_click(PharaohBuildingInfoLiveContext *c)
 {
-    if(c->window->mode==4) {
+    if(c->window->mode==BuildingInfoModeLegion) {
         const PharaohNativeLegionRecord *f=&c->formations[c->window->formation_id];
         if(f->member_count) {
             if(f->strength_class==13&&f->movement_mode==0) {
@@ -627,10 +627,10 @@ static void building_buttons(PharaohBuildingInfoLiveContext *c)
         const int32_t rows=shown_rows(c);
         if(!c->operations->storage_scrollbar(c->operations->user_data))
             generic_row(c,PHARAOH_INFO_ROW_STORAGE_BACK,panel_bottom(rows)-24,1,c->focus_primary);
-    } else if(type==209) {
+    } else if(type==BuildingFestivalSquare) {
         if(!generic_row(c,PHARAOH_INFO_ROW_FESTIVAL,0,1,c->focus_primary))
             c->operations->festival_input(c->operations->user_data);
-    } else if(type==77||type==78||type==79)
+    } else if(type==BuildingPersonalMansion||type==BuildingFamilyMansion||type==BuildingDynastyMansion)
         generic_row(c,PHARAOH_INFO_ROW_SALARY,0,1,c->focus_primary);
 }
 
@@ -639,27 +639,27 @@ void pharaoh_building_info_live_handle_input(PharaohBuildingInfoLiveContext *c)
 {
     *c->focus_primary=0;
     if(*c->right_released){right_click(c);return;}
-    if(window_buttons(c)||c->window->mode==0)return;
-    if(c->window->mode==4) {
+    if(window_buttons(c)||c->window->mode==BuildingInfoModeNone)return;
+    if(c->window->mode==BuildingInfoModeLegion) {
         if(generic_row(c,PHARAOH_INFO_ROW_LEGION,0,5,c->focus_primary))return;
         generic_row(c,PHARAOH_INFO_ROW_LEGION_RETURN,0,1,c->focus_secondary);return;
     }
-    if(c->window->mode==6) {
+    if(c->window->mode==BuildingInfoModeTransport) {
         generic_row(c,PHARAOH_INFO_ROW_TRANSPORT,0,5,c->focus_primary);return;
     }
-    if(c->window->mode==5) {
+    if(c->window->mode==BuildingInfoModeWarship) {
         generic_row(c,PHARAOH_INFO_ROW_WARSHIP,0,5,c->focus_primary);return;
     }
     if(c->window->selection){walker_list_input(c);return;}
-    if(c->window->mode==2)building_buttons(c);
+    if(c->window->mode==BuildingInfoModeBuilding)building_buttons(c);
 }
 
 static int walker_speaks(uint8_t type)
 {
     switch(type) {
-    case 5:case 7:case 10:case 15:case 16:case 17:case 18:case 27:case 29:
-    case 30:case 31:case 32:case 34:case 35:case 39:case 40:case 87:case 88:
-    case 89:case 105:return 1;
+    case WalkerTypeCitizen:case WalkerTypeTaxCollector:case WalkerTypeFireMarshal:case WalkerTypeJuggler:case WalkerTypeMusician:case WalkerTypeDancer:case WalkerTypeSenetPlayer:case WalkerTypePriest:case WalkerTypeTeacher:
+    case WalkerTypeLibrarian:case WalkerTypeDentist:case WalkerTypePhysician:case WalkerTypeEmbalmer:case WalkerTypeWorker:case WalkerTypeBazaarBuyer:case WalkerTypeScribe:case WalkerTypeWaterCarrier:case WalkerTypeConstable:
+    case WalkerTypeMagistrate:case WalkerTypeZookeeper:return 1;
     default:return 0;
     }
 }
@@ -689,9 +689,9 @@ static void ordinary_order_button(PharaohBuildingInfoLiveContext *c,int32_t type
 void pharaoh_building_info_live_draw_foreground(PharaohBuildingInfoLiveContext *c)
 {
     const PharaohBuildingInfoLiveOperations *ops=c->operations;
-    if(c->window->mode==1){phrase_button(c);return;}
-    if(c->window->mode==4){ops->legion_foreground(ops->user_data,c->window->formation_id);return;}
-    if(c->window->mode!=2)return;
+    if(c->window->mode==BuildingInfoModeTerrain){phrase_button(c);return;}
+    if(c->window->mode==BuildingInfoModeLegion){ops->legion_foreground(ops->user_data,c->window->formation_id);return;}
+    if(c->window->mode!=BuildingInfoModeBuilding)return;
     const int32_t type=info_building(c)->building_type;
     if(type>=10&&type<=29)return;
     if(granary(type)||bazaar(type)||storage_yard(type)) {
@@ -699,9 +699,9 @@ void pharaoh_building_info_live_draw_foreground(PharaohBuildingInfoLiveContext *
         if(granary(type))pharaoh_building_info_live_draw_granary_orders_foreground(c);
         else if(bazaar(type))pharaoh_building_info_live_draw_bazaar_orders_foreground(c);
         else pharaoh_building_info_live_draw_storage_orders_foreground(c);
-    } else if(type==187||type==188||type==189||type==86||type==87)
+    } else if(type==BuildingVillagePalaceUp||type==BuildingTownPalaceUp||type==BuildingCityPalace||type==BuildingTaxCollector||type==BuildingTaxCollectorUp)
         ops->palace_foreground(ops->user_data);
-    else if(type==77||type==78)ops->mansion_foreground(ops->user_data);
+    else if(type==BuildingPersonalMansion||type==BuildingFamilyMansion)ops->mansion_foreground(ops->user_data);
 }
 
 /* This catalogue is filled from the pinned native selector/table and verified
@@ -738,9 +738,9 @@ static void draw_building(PharaohBuildingInfoLiveContext *c)
         if(orders)pharaoh_building_info_live_draw_granary_orders(c);else ops->granary(ops->user_data);
     } else if(storage_yard(type)) {
         if(orders)pharaoh_building_info_live_draw_storage_orders(c);else ops->storage_yard(ops->user_data);
-    } else if(type==107)ops->quarry(ops->user_data,25);
-    else if(type==216)ops->quarry(ops->user_data,26);
-    else if(type==221)ops->quarry(ops->user_data,30);
+    } else if(type==BuildingLimestoneQuarry)ops->quarry(ops->user_data,25);
+    else if(type==BuildingGraniteQuarry)ops->quarry(ops->user_data,26);
+    else if(type==BuildingSandstoneQuarry)ops->quarry(ops->user_data,30);
     else if((uint32_t)type<237u&&building_background_defined[type])
         ops->building_background[type](ops->user_data);
 }
@@ -752,21 +752,21 @@ void pharaoh_building_info_live_draw_background(PharaohBuildingInfoLiveContext *
     ops->city_background(ops->user_data);
     const PharaohBuildingTypeRecord *b=info_building(c);
     int32_t type=b->building_type;
-    if(type==57) {
-        if(b->subtype==13)type=40;
-        if(b->subtype==11)type=44;
-        if(b->subtype==12)type=45;
+    if(type==BuildingFort) {
+        if(b->subtype==WalkerTypeCharioteer)type=BuildingFortCharioteers;
+        if(b->subtype==WalkerTypeArcher)type=BuildingFortArchers;
+        if(b->subtype==WalkerTypeInfantry)type=BuildingFortInfantry;
     }
     const int32_t channel=c->sound_channels[type*5];
-    if(channel>-1&&c->window->first_draw&&*c->sound_enabled&&c->window->mode==2)
+    if(channel>-1&&c->window->first_draw&&*c->sound_enabled&&c->window->mode==BuildingInfoModeBuilding)
         ops->play_sample(ops->user_data,channel,*c->sound_volume,64,-1,1);
     switch(c->window->mode) {
-    case 0:ops->no_info(ops->user_data);break;
-    case 1:ops->terrain(ops->user_data);break;
-    case 4:ops->legion(ops->user_data,c->window->formation_id);break;
-    case 6:ops->transport(ops->user_data,c->window->formation_id);break;
-    case 5:ops->warship(ops->user_data,c->window->formation_id);break;
-    case 2:draw_building(c);break;
+    case BuildingInfoModeNone:ops->no_info(ops->user_data);break;
+    case BuildingInfoModeTerrain:ops->terrain(ops->user_data);break;
+    case BuildingInfoModeLegion:ops->legion(ops->user_data,c->window->formation_id);break;
+    case BuildingInfoModeTransport:ops->transport(ops->user_data,c->window->formation_id);break;
+    case BuildingInfoModeWarship:ops->warship(ops->user_data,c->window->formation_id);break;
+    case BuildingInfoModeBuilding:draw_building(c);break;
     default:break;
     }
 }

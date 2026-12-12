@@ -10,6 +10,19 @@
 #include "pharaoh/ui/storage_order_foreground.h"
 #include "pharaoh/walker/record_queries.h"
 
+/* PharaohBuildingInfoLiveState.mode: the info panel's view. The native panel
+   init 0x004F7E50 sets 1 for a terrain tile and 2 for a building, its walker
+   selection sets 4 for a legion, 5 for a warship and 6 for a transport, and
+   the background draw 0x004F8E60 dispatches on it (0 draws no info). */
+typedef enum PharaohBuildingInfoMode {
+    BuildingInfoModeNone = 0,
+    BuildingInfoModeTerrain = 1,
+    BuildingInfoModeBuilding = 2,
+    BuildingInfoModeLegion = 4,
+    BuildingInfoModeWarship = 5,
+    BuildingInfoModeTransport = 6
+} PharaohBuildingInfoMode;
+
 /* Actual EADCB8 state, including the shared advisor, walker and terrain views. */
 typedef struct PharaohBuildingInfoLiveState {
     int32_t storage_state,reserved_bc,orders_shown;

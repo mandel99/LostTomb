@@ -8,6 +8,8 @@
 #include "pharaoh/monuments/stages.h"
 #include "pharaoh/population/age_counts.h"
 #include "pharaoh/ui/window_state_actions.h"
+#include "pharaoh/walker/walker_type_ids.h"
+#include "pharaoh/building/building_type_ids.h"
 
 enum {
     STATE_IN_USE = 1,
@@ -88,13 +90,13 @@ static int32_t workshop_resource_for_kind(int16_t kind)
 
 static int is_industry_target(int16_t type)
 {
-    if (type >= 0x6e && type <= 0x72) {
+    if (type >= BuildingBrewery && type <= BuildingPotter) {
         return 1;
     }
     switch (type) {
-    case 0x20: case 0x2f: case 0x33: case 0x35: case 0x4a: case 0x71: case 0xb1: case 0xb2:
-    case 0xbb: case 0xbc: case 0xbd: case 0xc2: case 0xcb: case 0xcc: case 0xcd: case 0xe2:
-    case 0xe7: case 0xe8: case 0xe9:
+    case BuildingSenetHouse: case BuildingMortuary: case BuildingScribalSchool: case BuildingLibrary: case BuildingShipwright: case BuildingJeweler: case BuildingCarpentersGuild: case BuildingBricklayersGuild:
+    case BuildingVillagePalaceUp: case BuildingTownPalaceUp: case BuildingCityPalace: case BuildingCattleRanch: case BuildingPapyrusMaker: case BuildingBrickworks: case BuildingChariotMaker: case BuildingZoo:
+    case BuildingArtisansGuild: case BuildingLampMaker: case BuildingPaintMaker:
         return 1;
     default:
         return 0;
@@ -104,9 +106,9 @@ static int is_industry_target(int16_t type)
 static int walker_has_no_home_cleanup(uint8_t type)
 {
     switch (type) {
-    case 0x06: case 0x0e: case 0x3b: case 0x3c: case 0x3d: case 0x47: case 0x41: case 0x44:
-    case 0x52: case 0x46: case 0x54: case 0x53: case 0x67: case 0x68: case 0x66: case 0x6d:
-    case 0x42: case 0x28:
+    case WalkerTypeExplosion: case WalkerTypeStandardBearer: case WalkerTypeArrow: case WalkerTypeJavelin: case WalkerTypeBolt: case WalkerTypeSpear: case WalkerTypeSeagulls: case WalkerTypeBirds:
+    case WalkerTypeCrocodile: case WalkerTypeAntelope: case WalkerTypeHippo: case WalkerTypeHyena: case WalkerTypeLion: case WalkerTypeScorpion: case WalkerTypeAsp: case WalkerTypeMummy:
+    case WalkerTypeDeliveryBoy: case WalkerTypeScribe:
         return 1;
     default:
         return 0;
@@ -121,46 +123,46 @@ static void release_walker_links(PharaohLifecycleContext *c, int32_t id)
     const uint8_t type = w->type;
     int32_t home;
 
-    if (type == 0x39) {
+    if (type == WalkerTypeKingdomSoldier) {
         ++current_city(c)->rescued_count;
     }
-    if (type == 0x5d || type == 0x64) {
+    if (type == WalkerTypeEnemyWarship || type == WalkerTypeEgyptianWarship) {
         --city->boats_out;
     }
-    if ((type == 0x5c || type == 0x65 || type == 0x4d) && w->formation_slot != 0) {
+    if ((type == WalkerTypeEnemyTransport || type == WalkerTypeEgyptianTransport || type == WalkerTypeTransport) && w->formation_slot != 0) {
         c->formations[w->formation_slot].mounted_walker = 0;
     }
-    if (type == 0x05 || type == 0x27) {
+    if (type == WalkerTypeCitizen || type == WalkerTypeBazaarBuyer) {
         if (w->home_building != 0) {
             c->buildings[w->home_building].walker_id2 = 0;
         }
         return;
     }
-    if (type == 0x4e || type == 0x4d) {
+    if (type == WalkerTypeWarship || type == WalkerTypeTransport) {
         (void)pharaoh_walker_leave_dock_queue(c, id);
         return;
     }
-    if (type == 0x3e) {
+    if (type == WalkerTypeBallista) {
         c->buildings[w->home_building].walker_id4 = 0;
         return;
     }
     if (walker_has_no_home_cleanup(type)) {
         return;
     }
-    if (type == 0x4b || type == 0x5a ||
-        (type == 0x49 && c->buildings[w->home_building].recruit_count != 0)) {
+    if (type == WalkerTypeLumberjack || type == WalkerTypeReedGatherer ||
+        (type == WalkerTypeHunter && c->buildings[w->home_building].recruit_count != 0)) {
         --c->buildings[w->home_building].recruit_count;
         return;
     }
-    if (type == 0x62) {
+    if (type == WalkerTypePlaguedCitizen) {
         city->priests_out = city->priests_out < 1 ? 0 : city->priests_out - 1;
         return;
     }
-    if (type >= 0x0f && type <= 0x11) {
-        c->buildings[w->home_building].supply_9e[type - 0x0f] = 0;
+    if (type >= WalkerTypeJuggler && type <= WalkerTypeDancer) {
+        c->buildings[w->home_building].supply_9e[type - WalkerTypeJuggler] = 0;
         return;
     }
-    if (type == 0x55) {
+    if (type == WalkerTypeLaborer) {
         const int16_t building = w->destination_building;
         if (pharaoh_building_is_floodplain_farm(c->industry, building) != 0) {
             c->buildings[building].runtime_value_b4 = 0;
@@ -168,7 +170,7 @@ static void release_walker_links(PharaohLifecycleContext *c, int32_t id)
         return;
     }
     home = w->home_building;
-    if (type == 0x26) {
+    if (type == WalkerTypeDocker) {
         for (int32_t slot = 0; slot < 3; ++slot) {
             if (c->buildings[home].worker_slots[slot] == id) {
                 c->buildings[home].worker_slots[slot] = 0;
@@ -184,7 +186,7 @@ static void release_walker_links(PharaohLifecycleContext *c, int32_t id)
     } else if (c->buildings[home].walker_id_b6 == id) {
         c->buildings[home].walker_id_b6 = 0;
     }
-    if (type != 0x04 && type != 0x09) {
+    if (type != WalkerTypeDeliveryMan && type != WalkerTypeWarehouseman) {
         return;
     }
     {
@@ -194,7 +196,7 @@ static void release_walker_links(PharaohLifecycleContext *c, int32_t id)
         if (is_industry_target(target->type) && current->cargo != 0) {
             const int32_t resource = workshop_resource_for_kind(
                 c->buildings[current->destination_building].second_resource);
-            if (target->type == 0xcc && (int32_t)w->resource == resource) {
+            if (target->type == BuildingBrickworks && (int32_t)w->resource == resource) {
                 --target->carts_matching;
             } else {
                 --target->carts_pending;
@@ -202,7 +204,7 @@ static void release_walker_links(PharaohLifecycleContext *c, int32_t id)
             return;
         }
         target = &c->buildings[current->destination_building];
-        if (target->type == 0x47 && current->cargo != 0) {
+        if (target->type == BuildingGranary && current->cargo != 0) {
             --target->carts_pending;
             target->carts_matching = (int16_t)(target->carts_matching - current->cargo);
         }
@@ -253,7 +255,7 @@ __declspec(noinline) void pharaoh_monument_unlink(PharaohLifecycleContext *c, in
         }
     }
     current_city(c)->monument_state[slot] = 0;
-    if (c->buildings[building_id].type == 0xcf || c->buildings[building_id].type == 0xd0) {
+    if (c->buildings[building_id].type == BuildingSmallObelisk || c->buildings[building_id].type == BuildingLargeObelisk) {
         pharaoh_scene_load_obelisk_library(c->monument_assets, slot);
     }
     pharaoh_city_clear_monument_building_id(current_city(c)->monument_ids, building_id, slot);
@@ -324,7 +326,7 @@ __declspec(noinline) void pharaoh_monument_area_clear(PharaohLifecycleContext *c
                         g->building_ids[tile]) != building_id) {
                     continue;
                 }
-                if (b->type != 99) {
+                if (b->type != BuildingBurningRuin) {
                     g->building_types[tile] = (uint8_t)b->type;
                 }
             }
@@ -391,71 +393,71 @@ __declspec(noinline) void pharaoh_building_release_links(PharaohLifecycleContext
     city = current_city(c);
     type = b->type;
     switch (type) {
-    case 0x32:
+    case BuildingDistributionCenter:
         if (b->grid_offset == city->senate_grid) {
             city->senate_grid = 0; city->senate_x = 0; city->senate_y = 0; city->senate_id = 0;
         }
         return;
-    case 0x39:
+    case BuildingFort:
         pharaoh_formation_clear(c, b->formation_id);
         return;
-    case 0x4a:
+    case BuildingShipwright:
         pharaoh_building_repair_queue_remove((const PharaohBuildingTypeRecord *)(const void *)c->buildings,
             building_id, c->repair_queue);
         return;
-    case 0x4d: case 0x4e: case 0x4f:
+    case BuildingPersonalMansion: case BuildingFamilyMansion: case BuildingDynastyMansion:
         city->dock_id = 0;
         return;
-    case 0x5e:
+    case BuildingMilitaryAcademy:
         city->shipyard_id = 0;
         return;
-    case 0x5f:
+    case BuildingRecruiter:
         if (b->grid_offset == city->mansion_grid) {
             city->mansion_grid = 0; city->mansion_x = 0; city->mansion_y = 0; city->mansion_id = 0;
         }
         return;
-    case 0x88:
+    case BuildingFerryLanding:
         if (b->linked_ferry > 0) {
             c->buildings[b->linked_ferry].linked_ferry = -1;
             pharaoh_ferry_queues_release(c->ferry, building_id);
         }
         return;
-    case 0x8a: case 0xd7:
+    case BuildingRoadblock: case BuildingPyramidEntryTile:
         pharaoh_map_refresh_road_region(c->surface, b->x, b->y, b->x, b->y);
         pharaoh_map_update_channel_images(c->surface, b->x, b->y, b->x, b->y);
         return;
-    case 0xb6:
+    case BuildingWarshipWharf:
         --*c->dock_count;
         return;
-    case 0xbb: case 0xbc: case 0xbd:
+    case BuildingVillagePalaceUp: case BuildingTownPalaceUp: case BuildingCityPalace:
         if (b->grid_offset == city->festival_grid) {
             city->festival_grid = 0; city->festival_x = 0; city->festival_y = 0;
             city->festival_square_4486 = 0;
         }
         return;
-    case 0xd1:
+    case BuildingFestivalSquare:
         city->obelisk_a = -1; city->obelisk_b = -1; city->obelisk_flag = 0;
         *c->obelisk_state = 0;
         return;
-    case 0xd2:
+    case BuildingSphinx:
         city->temple_complex_saved = city->temple_complex_433a;
         city->temple_complex_433a = 0;
         /* fall through */
-    case 0xb7: case 0xd5: case 0xde: case 0xe1: case 0xe3:
+    case BuildingPyramid: case BuildingSunTemple: case BuildingMausoleum: case BuildingAlexandriaLibrary: case BuildingCaesareum:
         pharaoh_monument_unlink(c, building_id);
         return;
-    case 0xe4: expected = 1; break;
-    case 0xe5: expected = 0xa6; break;
-    case 0xe6: expected = 0x0f; break;
-    case 0xea: expected = 0x9d; break;
-    case 0xeb: expected = 0x1b4; break;
-    case 0xec: expected = 0x200; break;
+    case BuildingLighthouse: expected = 1; break;
+    case BuildingSmallRoyalTomb: expected = 0xa6; break;
+    case BuildingAbuSimbel: expected = 0x0f; break;
+    case BuildingMediumRoyalTomb: expected = 0x9d; break;
+    case BuildingLargeRoyalTomb: expected = 0x1b4; break;
+    case BuildingGrandRoyalTomb: expected = 0x200; break;
     default:
-        if (type == 0xcf || type == 0xd0) {
+        if (type == BuildingSmallObelisk || type == BuildingLargeObelisk) {
             pharaoh_monument_unlink_thunk(c, building_id);
             return;
         }
-        if (type > 0x40 && type < 0x46) {
+        if (type >= BuildingTempleComplexOsiris && type <= BuildingTempleComplexBast) {
             city->palace_x = 0;
             city->palace_y = 0;
             pharaoh_monument_area_clear(c,
@@ -504,8 +506,8 @@ __declspec(noinline) void pharaoh_city_population_remove_people(PharaohLifecycle
 
 static int is_monument_removal(int16_t type)
 {
-    return type == 0xe1 || type == 0xe6 || type == 0xe3 || type == 0xe4 || type == 0xe5 ||
-        type == 0xea || type == 0xeb || type == 0xec;
+    return type == BuildingAlexandriaLibrary || type == BuildingAbuSimbel || type == BuildingCaesareum || type == BuildingLighthouse || type == BuildingSmallRoyalTomb ||
+        type == BuildingMediumRoyalTomb || type == BuildingLargeRoyalTomb || type == BuildingGrandRoyalTomb;
 }
 
 /* Removed buildings in state 2 or 6. Sets the canal/routing refresh flags. */
@@ -515,18 +517,18 @@ static void remove_building(PharaohLifecycleContext *c, int32_t id, int *canals,
     PharaohLifecycleBuilding *b = &c->buildings[id];
     const int16_t type = b->type;
 
-    if (type == 0x3b || type == 0xac || type == 0xad || type == 0x3a || type == 0xaa ||
-        type == 200 || type == 0xc9) {
+    if (type == BuildingMudTower || type == BuildingBrickTower || type == BuildingTower || type == BuildingMudGatehouse || type == BuildingBrickGatehouse ||
+        type == BuildingMudGatehouseUp || type == BuildingBrickGatehouseUp) {
         *canals = 1;
     }
-    if (type == 0xab || type == 0xca) {
+    if (type == BuildingGatehouse || type == BuildingGatehouseUp) {
         pharaoh_city_undo_gatehouse_remove(c->undo, id);
         pharaoh_building_delete(c, id);
         *canals = 1;
         *routing = 1;
         return;
     }
-    if (type == 0xd1 || type == 0x1e || type == 0x1f || type == 0x21) {
+    if (type == BuildingFestivalSquare || type == BuildingBandstand || type == BuildingBooth || type == BuildingPavilion) {
         if (pharaoh_building_follow_link((const PharaohBuildingTypeRecord *)(const void *)c->buildings, id) == id) {
             pharaoh_city_undo_venue_remove(c->undo, id, type);
             *routing = 1;
@@ -534,23 +536,23 @@ static void remove_building(PharaohLifecycleContext *c, int32_t id, int *canals,
         pharaoh_building_delete(c, id);
         return;
     }
-    if (type == 0xb7) {
+    if (type == BuildingPyramid) {
         *floods = 1;
     }
     switch (type) {
-    case 0xe1: pharaoh_library_remove_tiles(c->monument_tiles, c->monument_parts, id); break;
-    case 0xe6: pharaoh_abu_simbel_remove_tiles(c->monument_tiles, c->monument_parts, id); break;
-    case 0xe3: pharaoh_caesareum_remove_tiles(c->monument_tiles, c->monument_parts, id); break;
-    case 0xe4: pharaoh_lighthouse_remove_tiles(c->monument_tiles, c->monument_parts, id); break;
-    case 0xe5: pharaoh_small_royal_tomb_clear_tiles(c->monument_tiles, id); break;
-    case 0xea: pharaoh_medium_royal_tomb_clear_tiles(c->monument_tiles, id); break;
-    case 0xeb: pharaoh_large_royal_tomb_clear_tiles(c->monument_tiles, id); break;
-    case 0xec: pharaoh_grand_royal_tomb_clear_tiles(c->monument_tiles, id); break;
+    case BuildingAlexandriaLibrary: pharaoh_library_remove_tiles(c->monument_tiles, c->monument_parts, id); break;
+    case BuildingAbuSimbel: pharaoh_abu_simbel_remove_tiles(c->monument_tiles, c->monument_parts, id); break;
+    case BuildingCaesareum: pharaoh_caesareum_remove_tiles(c->monument_tiles, c->monument_parts, id); break;
+    case BuildingLighthouse: pharaoh_lighthouse_remove_tiles(c->monument_tiles, c->monument_parts, id); break;
+    case BuildingSmallRoyalTomb: pharaoh_small_royal_tomb_clear_tiles(c->monument_tiles, id); break;
+    case BuildingMediumRoyalTomb: pharaoh_medium_royal_tomb_clear_tiles(c->monument_tiles, id); break;
+    case BuildingLargeRoyalTomb: pharaoh_large_royal_tomb_clear_tiles(c->monument_tiles, id); break;
+    case BuildingGrandRoyalTomb: pharaoh_grand_royal_tomb_clear_tiles(c->monument_tiles, id); break;
     default: pharaoh_map_clear_building_tiles(c->tiles, id, b->x, b->y); break;
     }
     *routing = 1;
-    if ((*c->building_tool == TOOL_UNDO_BUILD && b->type == 0xe6) ||
-        (b->type != 0xe6 && is_monument_removal(b->type))) {
+    if ((*c->building_tool == TOOL_UNDO_BUILD && b->type == BuildingAbuSimbel) ||
+        (b->type != BuildingAbuSimbel && is_monument_removal(b->type))) {
         *c->building_tool_pending = 0;
     }
     pharaoh_building_delete(c, id);
@@ -605,7 +607,7 @@ __declspec(noinline) void pharaoh_house_tick_evolve(PharaohLifecycleContext *c)
     for (*c->house_cursor = 1; *c->house_cursor < 4000; ++*c->house_cursor) {
         const int32_t id = *c->house_cursor;
         const PharaohLifecycleBuilding *b = &c->buildings[id];
-        if (b->state != STATE_IN_USE || b->type <= 9 || b->type >= 0x1e) {
+        if (b->state != STATE_IN_USE || b->type < BuildingHouseCrudeHut || b->type > BuildingHousePalatialEstate) {
             continue;
         }
         pharaoh_building_house_repair_map_position(c->expansion, c->grids.building_ids, id,

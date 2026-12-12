@@ -1,5 +1,7 @@
 #include "pharaoh/ui/building_info_draw_bindings.h"
 #include "pharaoh/building/building_type_ids.h"
+#include "pharaoh/walker/walker_type_ids.h"
+#include "pharaoh/ui/building_info_live.h"
 #include <stddef.h>
 
 /* Binder metadata from the already reconstructed4F8E60 catalogue. This does
@@ -22,30 +24,30 @@ static const uint8_t native_catalog_present[237]={
     [229]=1,[234]=1,[235]=1,[236]=1,[230]=1,[231]=1,[232]=1,[233]=1
 };
 static int storage_type(int32_t type)
-{ return type==70||type==71||type==72||type==190||type==191||type==193; }
+{ return type==BuildingBazaar||type==BuildingGranary||type==BuildingStorageYard||type==BuildingBazaarUp||type==BuildingGranaryUp||type==BuildingStorageYardUp; }
 static int temple_type(int32_t type)
-{ return (type>=60&&type<=69)||(type>=140&&type<=144); }
+{ return (type>=BuildingTempleOsiris&&type<=BuildingTempleComplexBast)||(type>=BuildingShrineOsiris&&type<=BuildingShrineBast); }
 static int quarry_type(int32_t type)
-{ return type==107||type==216||type==221; }
+{ return type==BuildingLimestoneQuarry||type==BuildingGraniteQuarry||type==BuildingSandstoneQuarry; }
 /* Exact4F93B0 selector/4F920C targets and their proved tail blocks. */
 static int industry_type(int32_t type)
 {
     switch(type) {
-    case 7:case 90:case 92:case 100:case 101:case 102:case 103:case 106:case 107:
-    case 109:case 110:case 111:case 112:case 115:case 161:case 162:case 177:
-    case 178:case 179:case 180:case 194:case 195:case 199:case 216:case 217:
-    case 221:case 224:case 231:return 1;
+    case 7:case BuildingWaterLift:case BuildingWell:case BuildingBarleyFarm:case BuildingFlaxFarm:case BuildingGrainFarm:case BuildingLettuceFarm:case BuildingStoneQuarry:case BuildingLimestoneQuarry:
+    case BuildingClayPit:case BuildingBrewery:case BuildingWeaver:case BuildingWeaponsmith:case BuildingHuntingLodge:case BuildingGoldMine:case BuildingGemstoneMine:case BuildingCarpentersGuild:
+    case BuildingBricklayersGuild:case BuildingStonemasonsGuild:case BuildingWaterSupply:case BuildingCattleRanch:case BuildingReedGatherer:case BuildingWorkCamp:case BuildingGraniteQuarry:case BuildingCopperMine:
+    case BuildingSandstoneQuarry:case BuildingHennaFarm:case BuildingArtisansGuild:return 1;
     default:return 0;
     }
 }
 static int industry_farm(int32_t type)
-{ return type==100||type==101||type==102||type==103||type==224; }
+{ return type==BuildingBarleyFarm||type==BuildingFlaxFarm||type==BuildingGrainFarm||type==BuildingLettuceFarm||type==BuildingHennaFarm; }
 
 static int services_type(int32_t type)
 {
     if(temple_type(type))return 1;
     switch(type) {
-    case 30:case 31:case 32:case 33:case 34:case 35:case 36:case 46:case 47:case 49:case 51:case 53:case 55:case 77:case 78:case 79:case 80:case 81:case 84:case 85:case 86:case 87:case 88:case 89:case 93:case 98:case 167:case 184:case 187:case 188:case 189:case 206:case 209:case 226:return 1;
+    case BuildingBandstand:case BuildingBooth:case BuildingSenetHouse:case BuildingPavilion:case BuildingConservatory:case BuildingDanceSchool:case BuildingJugglerSchool:case BuildingApothecary:case BuildingMortuary:case BuildingDentist:case BuildingScribalSchool:case BuildingLibrary:case BuildingPoliceStation:case BuildingPersonalMansion:case BuildingFamilyMansion:case BuildingDynastyMansion:case BuildingMissionPost:case BuildingArchitectPost:case BuildingVillagePalace:case BuildingTownPalace:case BuildingTaxCollector:case BuildingTaxCollectorUp:case BuildingNativeHut:case BuildingNativeMeeting:case BuildingNativeCrops:case 98:case BuildingFirehouse:case BuildingCourthouse:case BuildingVillagePalaceUp:case BuildingTownPalaceUp:case BuildingCityPalace:case BuildingPhysician:case BuildingFestivalSquare:case BuildingZoo:return 1;
     default:return 0;
     }
 }
@@ -53,7 +55,7 @@ static int services_type(int32_t type)
 static int monuments_type(int32_t type)
 {
     switch(type){
-    case 37:case 57:case 58:case 59:case 74:case 75:case 76:case 94:case 95:case 104:case 105:case 108:case 113:case 114:case 136:case 138:case 170:case 171:case 172:case 173:case 181:case 182:case 183:case 185:case 186:case 192:case 196:case 200:case 201:case 202:case 203:case 204:case 205:case 207:case 208:case 210:case 213:case 222:case 225:case 227:case 228:case 229:case 230:case 232:case 233:case 234:case 235:case 236:return 1;
+    case BuildingBullfightSchool:case BuildingFort:case BuildingMudGatehouse:case BuildingMudTower:case BuildingShipwright:case BuildingDock:case BuildingFishingWharf:case BuildingMilitaryAcademy:case BuildingRecruiter:case BuildingPomegranatesFarm:case BuildingChickpeasFarm:case BuildingWoodCutter:case BuildingJeweler:case BuildingPotter:case BuildingFerryLanding:case BuildingRoadblock:case BuildingBrickGatehouse:case BuildingGatehouse:case BuildingBrickTower:case BuildingTower:case BuildingTransportWharf:case BuildingWarshipWharf:case BuildingPyramid:case BuildingMilitaryAcademy2:case BuildingMilitaryAcademy3:case BuildingDockUp:case BuildingFigFarm:case BuildingMudGatehouseUp:case BuildingBrickGatehouseUp:case BuildingGatehouseUp:case BuildingPapyrusMaker:case BuildingBrickworks:case BuildingChariotMaker:case BuildingSmallObelisk:case BuildingLargeObelisk:case BuildingSphinx:case BuildingSunTemple:case BuildingMausoleum:case BuildingAlexandriaLibrary:case BuildingCaesareum:case BuildingLighthouse:case BuildingSmallRoyalTomb:case BuildingAbuSimbel:case BuildingLampMaker:case BuildingPaintMaker:case BuildingMediumRoyalTomb:case BuildingLargeRoyalTomb:case BuildingGrandRoyalTomb:return 1;
     default:return 0;
     }
 }
@@ -61,7 +63,7 @@ static int monuments_type(int32_t type)
 enum PharaohBuildingInfoDrawTypeSupport pharaoh_building_info_draw_type_support(int32_t type)
 {
     if((uint32_t)type>=237)return PHARAOH_INFO_DRAW_OUTSIDE_TYPE_CATALOG;
-    if((type>=10&&type<=29)||(type>=41&&type<=43)||type==56||type==99||storage_type(type)||industry_type(type)||services_type(type)||monuments_type(type))
+    if((type>=BuildingHouseCrudeHut&&type<=BuildingHousePalatialEstate)||(type>=BuildingSmallStatue&&type<=BuildingLargeStatue)||type==BuildingTriumphalArch||type==BuildingBurningRuin||storage_type(type)||industry_type(type)||services_type(type)||monuments_type(type))
         return PHARAOH_INFO_DRAW_CONNECTED_TYPE;
     if(native_catalog_present[type]||temple_type(type)||quarry_type(type))
         return PHARAOH_INFO_DRAW_MISSING_TYPE_PROVIDER;
@@ -546,15 +548,15 @@ static enum PharaohBuildingInfoDrawSupport unit_ready(const PharaohBuildingInfoD
 }
 static int industry_percentage(int32_t type)
 {
-    return industry_farm(type)||quarry_type(type)||type==106||type==109||type==110||
-        type==111||type==112||type==161||type==162||type==177||type==194||type==217;
+    return industry_farm(type)||quarry_type(type)||type==BuildingStoneQuarry||type==BuildingClayPit||type==BuildingBrewery||
+        type==BuildingWeaver||type==BuildingWeaponsmith||type==BuildingGoldMine||type==BuildingGemstoneMine||type==BuildingCarpentersGuild||type==BuildingCattleRanch||type==BuildingCopperMine;
 }
 static int industry_mothball(int32_t type)
 {
     switch(type) {
-    case 100:case 101:case 102:case 103:case 106:case 107:case 109:case 110:
-    case 111:case 112:case 115:case 161:case 162:case 194:case 195:case 216:
-    case 217:case 221:case 224:return 1;
+    case BuildingBarleyFarm:case BuildingFlaxFarm:case BuildingGrainFarm:case BuildingLettuceFarm:case BuildingStoneQuarry:case BuildingLimestoneQuarry:case BuildingClayPit:case BuildingBrewery:
+    case BuildingWeaver:case BuildingWeaponsmith:case BuildingHuntingLodge:case BuildingGoldMine:case BuildingGemstoneMine:case BuildingCattleRanch:case BuildingReedGatherer:case BuildingGraniteQuarry:
+    case BuildingCopperMine:case BuildingSandstoneQuarry:case BuildingHennaFarm:return 1;
     default:return 0;
     }
 }
@@ -585,7 +587,7 @@ static enum PharaohBuildingInfoDrawSupport industry_ready(const PharaohBuildingI
         return PHARAOH_INFO_DRAW_UNSUPPORTED_TYPE;
     const PharaohBuildingInfoLiveContext *u=p->ui;
     const PharaohBuildingTypeRecord *selected=&u->buildings[u->window->building_id];
-    if(type==92) {
+    if(type==BuildingWell) {
         const PharaohMapHouseWaterContext *water=i->house_water;
         if(!water||!water->building_ids||!water->result_x||!water->result_y)
             return PHARAOH_INFO_DRAW_MISSING_CONTEXT;
@@ -756,14 +758,14 @@ static enum PharaohBuildingInfoDrawSupport building_ready(const PharaohBuildingI
            !d->kingdom_supplies_grain||!d->context_icons||!d->number_suffix||!d->employee_suffix)
             return PHARAOH_INFO_DRAW_MISSING_CONTEXT;
         if(!u->window->orders_shown&&
-           (((type==70||type==190)&&!b->operations.bazaar)||
-            ((type==71||type==191)&&!b->operations.granary)||
-            ((type==72||type==193)&&!b->operations.storage_yard)))return PHARAOH_INFO_DRAW_MISSING_CONTEXT;
+           (((type==BuildingBazaar||type==BuildingBazaarUp)&&!b->operations.bazaar)||
+            ((type==BuildingGranary||type==BuildingGranaryUp)&&!b->operations.granary)||
+            ((type==BuildingStorageYard||type==BuildingStorageYardUp)&&!b->operations.storage_yard)))return PHARAOH_INFO_DRAW_MISSING_CONTEXT;
         return PHARAOH_INFO_DRAW_READY;
     }
     if(!b->operations.building_background||!b->operations.building_background[type])
         return PHARAOH_INFO_DRAW_UNSUPPORTED_TYPE;
-    if(type==99)return content_ready(b);
+    if(type==BuildingBurningRuin)return content_ready(b);
     /* Without walkers 0x004FA3C0 returns before its captures and 0x004FA780
        draws only its inner panel and text, as on empty land (mode 1). */
     const PharaohInfoWalkerContentContext *const listed=b->providers.walkers;
@@ -789,18 +791,18 @@ enum PharaohBuildingInfoDrawSupport pharaoh_building_info_draw_background_suppor
     if(!u->sound_channels||!u->sound_enabled||!u->sound_volume)return PHARAOH_INFO_DRAW_MISSING_CONTEXT;
     const PharaohBuildingTypeRecord *selected=&u->buildings[u->window->building_id];
     int32_t sound_type=selected->building_type;
-    if(sound_type==57) {
-        if(selected->subtype==13)sound_type=40;
-        if(selected->subtype==11)sound_type=44;
-        if(selected->subtype==12)sound_type=45;
+    if(sound_type==BuildingFort) {
+        if(selected->subtype==WalkerTypeCharioteer)sound_type=BuildingFortCharioteers;
+        if(selected->subtype==WalkerTypeArcher)sound_type=BuildingFortArchers;
+        if(selected->subtype==WalkerTypeInfantry)sound_type=BuildingFortInfantry;
     }
     if((uint32_t)sound_type>=237)return PHARAOH_INFO_DRAW_UNSUPPORTED_TYPE;
-    if(u->window->mode==2&&u->window->first_draw&&*u->sound_enabled&&u->sound_channels[sound_type*5]>-1&&
+    if(u->window->mode==BuildingInfoModeBuilding&&u->window->first_draw&&*u->sound_enabled&&u->sound_channels[sound_type*5]>-1&&
        (!b->operations.play_sample||!p->sample_sound||!p->sample_sound->state||!p->sample_sound->operations))
         return PHARAOH_INFO_DRAW_MISSING_SAMPLE_SOUND;
     switch(u->window->mode) {
-    case 0:return b->operations.no_info?content_ready(b):PHARAOH_INFO_DRAW_MISSING_CONTEXT;
-    case 1: {
+    case BuildingInfoModeNone:return b->operations.no_info?content_ready(b):PHARAOH_INFO_DRAW_MISSING_CONTEXT;
+    case BuildingInfoModeTerrain: {
         if(u->window->walker_count==0) {
             if(!b->operations.terrain||!p->terrain||!p->walkers||!p->content||!p->content->previews)
                 return PHARAOH_INFO_DRAW_MISSING_CONTEXT;
@@ -823,10 +825,10 @@ enum PharaohBuildingInfoDrawSupport pharaoh_building_info_draw_background_suppor
             return PHARAOH_INFO_DRAW_STATE_MISMATCH;
         return p->terrain->walkers==p->walkers?PHARAOH_INFO_DRAW_READY:PHARAOH_INFO_DRAW_STATE_MISMATCH;
     }
-    case 2:return building_ready(b,selected->building_type);
-    case 4:return b->operations.legion?unit_ready(b):PHARAOH_INFO_DRAW_MISSING_CONTEXT;
-    case 5:return b->operations.warship?unit_ready(b):PHARAOH_INFO_DRAW_MISSING_CONTEXT;
-    case 6:return b->operations.transport?unit_ready(b):PHARAOH_INFO_DRAW_MISSING_CONTEXT;
+    case BuildingInfoModeBuilding:return building_ready(b,selected->building_type);
+    case BuildingInfoModeLegion:return b->operations.legion?unit_ready(b):PHARAOH_INFO_DRAW_MISSING_CONTEXT;
+    case BuildingInfoModeWarship:return b->operations.warship?unit_ready(b):PHARAOH_INFO_DRAW_MISSING_CONTEXT;
+    case BuildingInfoModeTransport:return b->operations.transport?unit_ready(b):PHARAOH_INFO_DRAW_MISSING_CONTEXT;
     default:return PHARAOH_INFO_DRAW_READY;
     }
 }
@@ -835,9 +837,9 @@ enum PharaohBuildingInfoDrawSupport pharaoh_building_info_draw_foreground_suppor
 {
     enum PharaohBuildingInfoDrawSupport s=common(b);if(s!=PHARAOH_INFO_DRAW_READY)return s;
     const PharaohBuildingInfoLiveContext *u=b->providers.ui;
-    if(u->window->mode==4)return b->operations.legion_foreground?unit_ready(b):PHARAOH_INFO_DRAW_MISSING_CONTEXT;
-    if(u->window->mode==1&&(!u->phrase_counts||!u->focus_secondary))return PHARAOH_INFO_DRAW_MISSING_CONTEXT;
-    if(u->window->mode!=2)return PHARAOH_INFO_DRAW_READY;
+    if(u->window->mode==BuildingInfoModeLegion)return b->operations.legion_foreground?unit_ready(b):PHARAOH_INFO_DRAW_MISSING_CONTEXT;
+    if(u->window->mode==BuildingInfoModeTerrain&&(!u->phrase_counts||!u->focus_secondary))return PHARAOH_INFO_DRAW_MISSING_CONTEXT;
+    if(u->window->mode!=BuildingInfoModeBuilding)return PHARAOH_INFO_DRAW_READY;
     const int32_t type=u->buildings[u->window->building_id].building_type;
     if(type==BuildingPersonalMansion||type==BuildingFamilyMansion)
         return b->operations.mansion_foreground?services_ready(b):PHARAOH_INFO_DRAW_MISSING_CONTEXT;
