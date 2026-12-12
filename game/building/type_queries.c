@@ -1,4 +1,5 @@
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/walker/walker_type_ids.h"
@@ -1156,8 +1157,8 @@ void pharaoh_game_tick_update_tomb_material_requests(
     for (int32_t i = 0; i < PHARAOH_WALKER_RECORD_COUNT; ++i) {
         const PharaohWalkerQueryRecord *const walker = &walkers[i];
         if (walker->type != WalkerTombWorker ||
-            (walker->action_state != 15 && walker->action_state != 16 &&
-             walker->action_state != 36)) {
+            (walker->action_state != LaborerActionGoingToStorage && walker->action_state != LaborerActionAtStorage &&
+             walker->action_state != LaborerActionHaulingToTomb)) {
             continue;
         }
         const int16_t references[2] = {

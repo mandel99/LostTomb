@@ -1,4 +1,5 @@
 #include "pharaoh/runtime/city_rotation.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/map/terrain_queries.h"
 
@@ -83,7 +84,7 @@ void pharaoh_city_rotation_repair_sentries(PharaohCityRotationWalkerContext *c)
             c->marked_tiles,*c->origin,*c->width,*c->height,
             w->x,w->y,1,2,c->search_tile,c->result_x,c->result_y);
         if(!found) {
-            w->action_state=8;
+            w->action_state=WallSentryActionPatrolling;
             pharaoh_walker_detach_from_tile(c->tile_chain,id);
             const PharaohBuildingTypeRecord *const b=&c->buildings[w->building_id];
             const int16_t x=b->x,y=b->y;
@@ -91,7 +92,7 @@ void pharaoh_city_rotation_repair_sentries(PharaohCityRotationWalkerContext *c)
             w->grid_offset=(int32_t)((uint32_t)*c->origin+(uint32_t)(int32_t)w->x+
                 (uint32_t)(int32_t)w->y*228u);
             pharaoh_walker_attach_to_tile(c->tile_chain,id);
-            w->action_state=8;
+            w->action_state=WallSentryActionPatrolling;
             pharaoh_walker_detach_slot_link(walkers,c->slot_walkers,id);
         } else {
             pharaoh_walker_detach_slot_link(walkers,c->slot_walkers,(int32_t)*c->current_walker);
@@ -105,7 +106,7 @@ void pharaoh_city_rotation_repair_sentries(PharaohCityRotationWalkerContext *c)
             w->grid_offset=(int32_t)((uint32_t)*c->origin+(uint32_t)x+(uint32_t)y*228u);
             pharaoh_walker_attach_to_tile(c->tile_chain,id);
             PharaohWalkerQueryRecord *const current=&walkers[*c->current_walker];
-            current->action_state=11;
+            current->action_state=WallSentryActionReturning;
             current->destination_x=current->source_x;
             current->destination_y=current->source_y;
         }

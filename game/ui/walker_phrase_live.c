@@ -389,7 +389,7 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
     }
     case WalkerTypeLumberjack:case WalkerTypeReedGatherer:value=w->action_state==11;Group(w)=6;*c->shared_result=value;break;
     case WalkerTypeBricklayer:value=w->action_state!=BricklayerActionGoingToSite;Group(w)=14;*c->shared_result=value;break;
-    case WalkerTypeCarpenter:case WalkerTypeStoneMason:case WalkerTypeTombArtisan:value=w->action_state!=9;Group(w)=14;*c->shared_result=value;break;
+    case WalkerTypeCarpenter:case WalkerTypeStoneMason:case WalkerTypeTombArtisan:value=w->action_state!=CarpenterActionGoingToSite;Group(w)=14;*c->shared_result=value;break;
     case WalkerTypeBazaarBuyer:
         state=w->action_state;
         if(state==8){Group(w)=6;return commit(c,w,10);}

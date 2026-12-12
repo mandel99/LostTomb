@@ -705,7 +705,7 @@ int32_t pharaoh_herd_animals_count_active_for_building(
         if (walker->state != 0 &&
             WalkerTypeIsHerdAnimal(walker->type) != 0 &&
             walker->herd_target_id_60 == building_id &&
-            walker->action_state != WalkerActionDying && walker->action_state != 12u) {
+            walker->action_state != WalkerActionDying && walker->action_state != AnimalActionKilled) {
             ++count;
         }
     }
@@ -737,7 +737,7 @@ bool pharaoh_walker_is_queued_for_ferry(
 {
     int32_t queue_id;
 
-    if (walkers[walker_id].action_state != 7u) return true;
+    if (walkers[walker_id].action_state != WalkerActionWaitingForFerry) return true;
     for (queue_id = 0; queue_id < PHARAOH_FERRY_QUEUE_COUNT; ++queue_id) {
         const PharaohFerryQueueRecord *record = &ferry_queues[queue_id];
         if (record->queue.state != 0 &&

@@ -1,4 +1,5 @@
 #include "pharaoh/walker/service_dispatch_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/map/service_visit.h"
 
 _Static_assert(sizeof(PharaohWalkerQueryRecord)==0x184 && offsetof(PharaohWalkerQueryRecord,reserved_066)==0x66,"walker layout");
@@ -77,7 +78,7 @@ int32_t pharaoh_walker_dispatch_service_live(const PharaohWalkerServiceDispatch 
         w->reserved_066[0]=*c->crime_metric; break;
     case 0xf: count=pharaoh_house_service_juggler(c->house,w->x,w->y); break;
     case 0x10: case 0x11:
-        home=(w->action_state==12 || w->action_state==13)?w->building_id:w->entertainment_building_id;
+        home=(w->action_state==EntertainerActionRoaming || w->action_state==EntertainerActionReturning)?w->building_id:w->entertainment_building_id;
         kind=c->buildings[home].runtime_value_a8 ? 2 : 1;
         count=type==0x10 ? c->musician_with_mode(c->house,w->x,w->y,kind) :
                           c->dancer_with_mode(c->house,w->x,w->y,kind); break;

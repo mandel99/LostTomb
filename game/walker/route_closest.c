@@ -1,4 +1,5 @@
 #include "pharaoh/walker/route_closest.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include <string.h>
 _Static_assert(offsetof(PharaohWalkerQueryRecord,slot_link_id)==0x3a &&
@@ -18,7 +19,7 @@ int32_t pharaoh_walker_route_to_closest(const PharaohClosestRouteContext *c,int3
         else (void)pharaoh_water_routing_build_distance(c->water,w->x,w->y);
         if(w->is_boat==2) length=c->build_water(c->user_data,slot,w->x,w->y,w->destination_x,w->destination_y,1);
         else {
-            if(w->type==WalkerTypeWarship && (w->action_state==9 || w->transport_order_15c==9)) {
+            if(w->type==WalkerTypeWarship && (w->action_state==WarshipActionMovingToAttack || w->transport_order_15c==9)) {
                 const uint32_t payload=(uint32_t)w->fast_run_tile_limit;
                 length=c->build_special_ship(c->user_data,slot,w->x,w->y,w->destination_x,w->destination_y,payload);
             }

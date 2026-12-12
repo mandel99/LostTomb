@@ -131,7 +131,7 @@ void pharaoh_walker_entertainer_action_live(const PharaohEntertainerLive *c)
         w = current(c);
         if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost || w->direction == WalkerDirectionArrived) w->state = WalkerDead;
         break;
-    case 6:
+    case EntertainerActionWaitingForFerry:
         w->is_ghost = 1;
         if (++w->wait_ticks > 100) {
             w->wait_ticks = 0;
@@ -139,7 +139,7 @@ void pharaoh_walker_entertainer_action_live(const PharaohEntertainerLive *c)
                 current(c)->action_state = EntertainerActionAtHome;
         }
         break;
-    case 7:
+    case EntertainerActionStanding:
         w->animation_frame = 0;
         break;
     default:

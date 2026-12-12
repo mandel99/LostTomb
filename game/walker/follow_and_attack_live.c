@@ -1,4 +1,5 @@
 #include "pharaoh/walker/follow_and_attack_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 /* 004B23C0 */
@@ -57,7 +58,7 @@ void pharaoh_enemy_warship_attack_live(const PharaohEnemyWarshipAttackLive *c,in
     PharaohWalkerQueryRecord *w=c->walkers+id;
     if(w->transport_order_15c!=9){
         if(w->transport_order_15c!=0x10)return;
-        int32_t target=c->find_target(id,228);if(!target){w->action_state=0x11;return;}
+        int32_t target=c->find_target(id,228);if(!target){w->action_state=InvaderWarshipActionPatrolling;return;}
         PharaohWalkerQueryRecord *t=c->walkers+target;
         uint8_t blocked=c->water[(uint32_t)*c->map_base+(uint32_t)(int32_t)t->x+(uint32_t)((int32_t)t->y*228)]==255;
         uint8_t type=t->type;

@@ -1,4 +1,5 @@
 #include "pharaoh/walker/terrain_check_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/walker/walker_type_ids.h"
@@ -35,7 +36,7 @@ void pharaoh_walker_check_next_terrain_live(const PharaohTerrainCheckLive*c,int3
     uint8_t wt=w->type;if(wt==0||wt>108){w->direction=WalkerDirectionReroute;return;}uint8_t branch=ferry_kind[wt-1];if(branch==0)return;if(branch==2){w->direction=WalkerDirectionReroute;return;}
     int32_t opposite=b->linked_ferry_building_id;uint8_t q=b->ferry_queue_id;int32_t result=c->find_ferry(c->user,id,bid);
     if(result==1){int32_t full=c->queue_full(c->user,q);
-        if(!full&&b->num_workers>0&&c->buildings[opposite].num_workers>0){if(w->action_state==7)return;c->queue_push(c->user,q,&id);w=c->walkers+id;w->action_state_before_6_7=w->action_state;w->action_state=7;c->detach_slot(c->user,id);c->walkers[b->walker_id].wait_ticks=0;return;}
+        if(!full&&b->num_workers>0&&c->buildings[opposite].num_workers>0){if(w->action_state==WalkerActionWaitingForFerry)return;c->queue_push(c->user,q,&id);w=c->walkers+id;w->action_state_before_6_7=w->action_state;w->action_state=7;c->detach_slot(c->user,id);c->walkers[b->walker_id].wait_ticks=0;return;}
         c->detach_slot(c->user,id);relocate(c,id);wt=w->type;if(wt>=4&&wt<=105){switch(fallback_kind[wt-4]){case 0:w->action_state=8;break;case 1:w->state=2;break;case 2:w->action_state=9;break;case 3:w->action_state=14;break;default:break;}}return;
     }
     if(result!=2){w->direction=WalkerDirectionReroute;return;}

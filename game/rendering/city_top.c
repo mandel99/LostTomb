@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/city_top.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/rendering/overlay_ids.h"
 #include "pharaoh/rendering/upper_sprite_draw.h"
@@ -141,7 +142,7 @@ static void detail_animation(PharaohCityTopContext *c,uint32_t image,uint32_t fr
     case 75:case 192:
         actor=(int16_t)((uint16_t)c->ground->buildings[building].runtime_value_b4);base=pharaoh_sprite_group_first_image(c->animations->groups,546);variant=(image-base)&3u;chosen=(variant-1u)&3u;
         group=632;
-        if(actor!=0&&c->ground->walkers[actor].action_state==10){variant+=4;group=633;if(S(frames)>20)frames=20;}
+        if(actor!=0&&c->ground->walkers[actor].action_state==TradeShipActionDocked){variant+=4;group=633;if(S(frames)>20)frames=20;}
         base=pharaoh_sprite_group_first_image(c->animations->groups,group);
         pharaoh_building_draw_sprite_at_offset(c->animations,base+chosen-4u+frames*4u,x,y,offsets[variant*2u],offsets[variant*2u+1u]);break;
     case 74:pharaoh_building_draw_shipwright_animation(c->animations,image,frames,x,y,((uint16_t)c->ground->buildings[building].runtime_value_b4));break;

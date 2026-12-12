@@ -1,4 +1,5 @@
 #include "pharaoh/walker/walker_more_actions.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/map/terrain_queries.h"
@@ -35,7 +36,7 @@ int32_t pharaoh_walker_dispatch_to_fire(const PharaohWalkerFireDispatchContext *
     if(target<=0||*c->dispatch_count>25) return 0;
     PharaohBuildingTypeRecord *b=&c->buildings[target];
     w->reserved_06b=0;
-    w->action_state=12;
+    w->action_state=FiremanActionGoingToFire;
     w->destination_x=b->road_access_x;
     w->destination_y=b->road_access_y;
     w->entertainment_building_id=(int16_t)target;

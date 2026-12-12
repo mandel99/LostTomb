@@ -1,4 +1,5 @@
 #include "pharaoh/walker/navigation_live2.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/map/terrain_queries.h"
@@ -34,7 +35,7 @@ int32_t pharaoh_walker_find_nearest_enemy_candidate(PharaohWalkerNavigationLive2
         PharaohWalkerQueryRecord *w=&c->walkers[i];
         if(w->state!=1||w->action_state==WalkerActionDying)continue;
         uint8_t t=w->type;
-        if(!((t>=0x2b&&t<=0x39)||t==99||(uint8_t)WalkerTypeIsDangerousAnimal(t))&&!(w->type==WalkerTypeIndigenousNative&&w->action_state==0xb))continue;
+        if(!((t>=0x2b&&t<=0x39)||t==99||(uint8_t)WalkerTypeIsDangerousAnimal(t))&&!(w->type==WalkerTypeIndigenousNative&&w->action_state==IndigenousNativeActionGoingToAlert))continue;
         int32_t dx=delta(x,w->x),dy=delta(y,w->y);*c->distance_x=dx;*c->distance_y=dy;
         int32_t d=dx>=dy?dx:dy;
         int32_t target=get32(c->formation_targets+group*0x90);

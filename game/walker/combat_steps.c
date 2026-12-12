@@ -1,4 +1,5 @@
 #include "pharaoh/walker/combat_steps.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/map/terrain_queries.h"
 #include "pharaoh/core/static_objects.h"
 
@@ -53,13 +54,13 @@ void pharaoh_walker_melee_tick(const PharaohWalkerMeleeContext *context,int32_t 
     if(!mode){pharaoh_walker_combat_resume_activity_after_attack(c->walkers,context->slot_walkers,id);return;}
     target=a->combat_value_090;t=&c->walkers[target];
     if(mode==1){
-        if(t->state!=1||t->action_state==4){pharaoh_walker_combat_resume_activity_after_attack(c->walkers,context->slot_walkers,id);return;}
-    }else if(mode==2&&(t->state!=1||t->action_state==4)){
+        if(t->state!=1||t->action_state==WalkerActionDying){pharaoh_walker_combat_resume_activity_after_attack(c->walkers,context->slot_walkers,id);return;}
+    }else if(mode==2&&(t->state!=1||t->action_state==WalkerActionDying)){
         first=a->combat_value_08c;
         if(target==first)a->combat_value_090=a->combat_value_08e;
         else if(target==a->combat_value_08e)a->combat_value_090=first;
         target=a->combat_value_090;t=&c->walkers[target];
-        if(t->state!=1||t->action_state==4){pharaoh_walker_combat_resume_activity_after_attack(c->walkers,context->slot_walkers,id);return;}
+        if(t->state!=1||t->action_state==WalkerActionDying){pharaoh_walker_combat_resume_activity_after_attack(c->walkers,context->slot_walkers,id);return;}
         a->combat_flag_08b=1;a->combat_value_08c=(int16_t)target;a->combat_value_08e=0;
     }
     tick=(uint8_t)(a->combat_delay+1u);a->combat_delay=tick;
@@ -122,6 +123,6 @@ void pharaoh_walker_melee_tick(const PharaohWalkerMeleeContext *context,int32_t 
        (uint32_t)a->owner==(uint32_t)*c->current_player){
         bonus=(int32_t)af->strength+1;if(bonus>=100)bonus=100;af->strength=(int16_t)bonus;
     }
-    t->action_state=4;t->wait_ticks=0;
+    t->action_state=WalkerActionDying;t->wait_ticks=0;
     pharaoh_walker_kind_sound(c,target);pharaoh_formation_contact_loss(c,target_formation);
 }

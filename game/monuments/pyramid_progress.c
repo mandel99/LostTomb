@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/progress_reports.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include <limits.h>
 #include <stddef.h>
@@ -105,14 +106,14 @@ static void Pyramid54Workers(PharaohPyramidSummaryContext *c,volatile PharaohPyr
         if (pharaoh_pyramid_worker_claim_active(c,partId)) {
             out->bricklayers=Pyramid54Add(out->bricklayers,1);
             out->blockWorkers=Pyramid54Add(out->blockWorkers,1);
-            if (Pyramid54Walker(c,id)->action_state==11) Pyramid54WaitingWorker(c,out,partId,id,casing);
+            if (Pyramid54Walker(c,id)->action_state==BricklayerActionWaiting) Pyramid54WaitingWorker(c,out,partId,id,casing);
         }
         break;
     case 81:
         if (pharaoh_pyramid_worker_claim_active(c,partId)) {
             out->stonemasons=Pyramid54Add(out->stonemasons,1);
             out->blockWorkers=Pyramid54Add(out->blockWorkers,1);
-            if (Pyramid54Walker(c,id)->action_state==10) Pyramid54WaitingWorker(c,out,partId,id,casing);
+            if (Pyramid54Walker(c,id)->action_state==StonemasonActionWaiting) Pyramid54WaitingWorker(c,out,partId,id,casing);
         }
         break;
     case 85:

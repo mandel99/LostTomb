@@ -1,0 +1,60 @@
+{
+  "batch": 200,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: shared and existing walker action states outside their routines; no function migrated",
+  "method": "Raw action values outside the owning routines now use the shared dying and ferry states and the existing animal, predator, fishing boat, trade ship, warship, invader warship, fire marshal, stonemason, bricklayer, carpenter, native, wall sentry, ferry and laborer enums. The entertainer enum gains its own 6 and 7.",
+  "native_evidence": {
+    "entertainer": "0x00490E00: 6 hides the walker and returns it home once it is out of the ferry queue; 7 only clears the animation frame",
+    "ferry_queue": "pharaoh_walker_is_queued_for_ferry and the chain followers test 7 as waiting for and 6 as riding the ferry",
+    "reuse": "the other values match the routine enums recorded in batches 190 to 199"
+  },
+  "named": 44,
+  "source_files": [
+    "game/building/record_leaf_queries.c",
+    "game/building/type_queries.c",
+    "game/building/walker_generation_live.c",
+    "game/building/work_camp.c",
+    "game/include/pharaoh/walker/walker_action_ids.h",
+    "game/monuments/complex_progress.c",
+    "game/monuments/monument_laborer_checks.c",
+    "game/monuments/pyramid_progress.c",
+    "game/rendering/building_animations.c",
+    "game/rendering/city_top.c",
+    "game/rendering/minimap_walkers.c",
+    "game/runtime/city_rotation.c",
+    "game/simulation/flood_end.c",
+    "game/ui/walker_phrase_live.c",
+    "game/walker/chain_callbacks.c",
+    "game/walker/combat_steps.c",
+    "game/walker/entertainer_live.c",
+    "game/walker/fishing_trade_live.c",
+    "game/walker/follow_and_attack_live.c",
+    "game/walker/herd_target_live.c",
+    "game/walker/hunter_target_live.c",
+    "game/walker/navigation_live2.c",
+    "game/walker/record_queries.c",
+    "game/walker/route_closest.c",
+    "game/walker/route_to_destination_live.c",
+    "game/walker/service_dispatch_live.c",
+    "game/walker/spear_live.c",
+    "game/walker/target_extensions.c",
+    "game/walker/target_search_live.c",
+    "game/walker/terrain_check_live.c",
+    "game/walker/walker_more_actions.c"
+  ],
+  "left_open": "the cart pusher, hunter, gatherer, bazaar buyer, warehouseman, criminal, migrant and other routine-owned values",
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "30c2388ea08f91856f9ed47ca356c5763ece1dd17805f4ebd47b29dae0f7fd95",
+    "executable_sha256": "7c4a5c617aab8a286dcc95f355b22a98ceee93ee695de2c09bcaab85355e5c4c",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of every library member without debug sections",
+    "result": "0 warnings; library SHA-256 equal to the previous record, so no Unicorn rerun"
+  }
+}

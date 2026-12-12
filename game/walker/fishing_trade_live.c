@@ -1,4 +1,5 @@
 #include "pharaoh/walker/fishing_trade_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include <stddef.h>
 #include "pharaoh/scenario/player_record.h"
 _Static_assert(sizeof(PharaohWalkerPhraseResource)==0x58 && offsetof(PharaohWalkerPhraseResource,native_77af04)==4,"resource stride");
@@ -11,7 +12,7 @@ int32_t pharaoh_fishing_trade_select_destination(const PharaohFishingTradeLive *
     int32_t boat_id=b->runtime_value_b4;
     if (!boat_id) return 0;
     PharaohWalkerQueryRecord *boat=&c->walkers[boat_id];
-    if (boat->action_state!=10 || (int16_t)boat->destination_payload_074<=0) return 0;
+    if (boat->action_state!=FishingBoatActionFishing || (int16_t)boat->destination_payload_074<=0) return 0;
     if ((int32_t)c->resources[boat->trader_record_id].native_77af04>=12) return 0;
     PharaohWalkerQueryRecord *w=&c->walkers[*c->current_walker];
     int32_t dest=c->select_destination(c->user,w->x,w->y,boat->reserved_06e[0],b->distance_from_entry,b->road_network_id);

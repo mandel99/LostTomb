@@ -1,5 +1,6 @@
 /* End of a flood: reset the season and move walkers off flooded tiles. */
 #include "pharaoh/simulation/flood_end.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 
 enum { WALKER_RECORDS = 2000, GRID = 0xe4 };
@@ -40,12 +41,12 @@ void pharaoh_floods_end(PharaohFloodEndContext *c)
         const PharaohWalkerQueryRecord *w = &c->walkers[id];
         switch (w->type) {
         case WalkerTypeTradeShip:
-            if (w->action_state == 0x0a) {
+            if (w->action_state == TradeShipActionDocked) {
                 break;
             }
             /* fall through */
         case WalkerTypeFishingBoat:
-            if (w->action_state == 0x0c) {
+            if (w->action_state == FishingBoatActionUnloading) {
                 break;
             }
             /* fall through */

@@ -132,7 +132,7 @@ uint8_t pharaoh_royal_tomb_check_work_for_walker(PharaohMonumentLaborerContext *
         w->entertainment_building_id = (int16_t)source;       /* +0x5E */
         w->leading_walker_id = (int16_t)walker_id;            /* +0x68 */
         w->related_building_id_5c = (int16_t)building_id;
-        w->action_state = 0x0f;
+        w->action_state = LaborerActionGoingToStorage;
         w->wait_ticks = 0;
         w->destination_x = (int16_t)*c->storage->result_x;
         w->destination_y = (int16_t)*c->storage->result_y;
@@ -328,7 +328,7 @@ uint8_t pharaoh_mausoleum_check_work_for_walker(PharaohMonumentLaborerContext *c
             w->destination_payload_074 = 0;
             w->entertainment_building_id = (int16_t)source;
             w->leading_walker_id = (int16_t)carrier;
-            w->action_state = 0x0f;
+            w->action_state = LaborerActionGoingToStorage;
             w->wait_ticks = 0;
             w->destination_x = (int16_t)*c->storage->result_x;
             w->destination_y = (int16_t)*c->storage->result_y;

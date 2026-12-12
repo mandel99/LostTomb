@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/building_animations.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include <stddef.h>
@@ -65,7 +66,7 @@ int32_t pharaoh_building_draw_fishing_wharf_animation(const PharaohBuildingAnima
     uint32_t view=(uint32_t)image-(uint32_t)pharaoh_sprite_group_first_image(c->groups,WorldGroupFishingWharf);
     uint32_t imageView=(view-1u)&3u;
     int32_t group=WorldGroupFishingWharfIdleAnimation,drawImage;
-    if(boat&&c->walkers[boat].action_state==12){
+    if(boat&&c->walkers[boat].action_state==FishingBoatActionUnloading){
         group=WorldGroupFishingWharfBoatAnimation;
         view+=4u;
     }

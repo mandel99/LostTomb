@@ -219,6 +219,8 @@ typedef enum PharaohCrossCountryRoamerAction {
    zookeepers), routine 0x00490E00. Its 6 waits for the ferry queue and 7
    only stops the animation. */
 typedef enum PharaohEntertainerAction {
+    EntertainerActionWaitingForFerry = 6,  /* hidden; home again once out of the ferry queue */
+    EntertainerActionStanding = 7,         /* only stops the animation */
     EntertainerActionAtHome = 8,
     EntertainerActionCrossing = 9,         /* cross country towards the venue */
     EntertainerActionGoingToVenue = 10,    /* updates the show days on arrival */

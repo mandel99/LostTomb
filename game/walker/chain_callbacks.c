@@ -1,4 +1,5 @@
 #include "pharaoh/walker/chain_callbacks.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/core/static_objects.h"
@@ -40,8 +41,8 @@ void pharaoh_walker_hunter_spear_tick(const PharaohWalkerChainCallbackContext *c
     if(!target)target=pharaoh_walker_find_type_on_current_tile(walkers,c->motion->tile_chain->grid_heads,*c->current_walker_id,68);
     if(!target)target=pharaoh_walker_find_type_on_current_tile(walkers,c->motion->tile_chain->grid_heads,*c->current_walker_id,69);
     prey=&walkers[target];
-    if(target&&prey->action_state!=12&&prey->action_state!=4){
-        prey->action_state=12;prey->wait_ticks=0;a=&walkers[*c->current_walker_id];
+    if(target&&prey->action_state!=AnimalActionKilled&&prey->action_state!=WalkerActionDying){
+        prey->action_state=AnimalActionKilled;prey->wait_ticks=0;a=&walkers[*c->current_walker_id];
         owner=&walkers[a->owner_walker_id];owner->hunter_prey_id=(int16_t)target;owner->action_state=11;
         owner->destination_x=prey->x;owner->destination_y=prey->y;
         /* Native event24 is ignored by the genuine47D350 zero-return body. */
@@ -74,11 +75,11 @@ void pharaoh_walker_carrier_tick(const PharaohWalkerChainCallbackContext *c)
         int16_t *stock=&c->buildings[home].granary_food_56[a->carrier_stock_index];
         *stock=(int16_t)((uint16_t)*stock+100u);
     }else if(p->type!=WalkerTypeBazaarBuyer&&p->type!=WalkerTypeDeliveryBoy)a->state=2;
-    else if(walkers[root].action_state!=7&&walkers[root].action_state!=6){
+    else if(walkers[root].action_state!=WalkerActionWaitingForFerry&&walkers[root].action_state!=WalkerActionOnFerry){
         pharaoh_walker_follow_chain_steps(c->motion,id,a->leading_walker_id,1);id=*c->current_walker_id;
     }
-    if(walkers[root].action_state==7)walkers[id].animation_frame=0;
-    if(walkers[root].action_state==6)walkers[id].is_ghost=1;
+    if(walkers[root].action_state==WalkerActionWaitingForFerry)walkers[id].animation_frame=0;
+    if(walkers[root].action_state==WalkerActionOnFerry)walkers[id].is_ghost=1;
     if(p->is_ghost)walkers[id].is_ghost=1;
     a=&walkers[id];
     int32_t direction=(int8_t)a->direction<8?(int8_t)a->direction:(int8_t)a->previous_direction;

@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/minimap_walkers.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/rendering/overlay_ids.h"
 #include "pharaoh/building/type_queries.h"
 #include <stddef.h>
@@ -15,7 +16,7 @@ int32_t pharaoh_minimap_walker_land_kind(const PharaohMinimapWalkers *c,int32_t 
         const PharaohWalkerQueryRecord *w=&c->walkers[id];
         const uint8_t type=w->type;
         if(type>=11 && type<=13) return c->formations[w->herd_target_id_60].minimap_status<0;
-        if((type>=43 && type<=57) || type==99 || (type==41 && w->action_state==11)) return 2;
+        if((type>=43 && type<=57) || type==99 || (type==41 && w->action_state==IndigenousNativeActionGoingToAlert)) return 2;
         if((uint8_t)WalkerTypeIsDangerousAnimal(type)!=0) return 3;
         id=w->next_walker_id_on_same_tile;
     }

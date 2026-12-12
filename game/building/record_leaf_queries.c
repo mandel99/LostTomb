@@ -1,4 +1,5 @@
 #include "pharaoh/building/record_leaf_queries.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include <string.h>
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/walker/record_queries.h"
@@ -18,7 +19,7 @@ uint8_t pharaoh_walker_enqueue_for_building(const PharaohWalkerQueueBindings *c,
 {
     uint8_t queue = c->buildings[building_id].queue_id;
     if (queue == 0) return 0;
-    if (((const PharaohWalkerQueryRecord *)(const void *)c->walkers)[walker_id].action_state == 4) return 0;
+    if (((const PharaohWalkerQueryRecord *)(const void *)c->walkers)[walker_id].action_state == WalkerActionDying) return 0;
     pharaoh_dynamic_queue_push_thunk(&c->queues[queue].queue,walker_id,c->memory);
     return 1;
 }

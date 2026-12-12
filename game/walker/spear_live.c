@@ -1,4 +1,5 @@
 #include "pharaoh/walker/spear_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohNativeLegionRecord,layout_active_05a)==0x5a && offsetof(PharaohNativeLegionRecord,strength)==0x7a &&
     offsetof(PharaohNativeLegionRecord,missile_attack_timeout)==0x5e && offsetof(PharaohNativeLegionRecord,enemy_type)==0x6a &&
@@ -27,7 +28,7 @@ static void spear_hit(const PharaohSpearLive *c, PharaohWalkerQueryRecord *w, in
             bonus = (c->formations[target_formation].strength + 10) / 20;
         } else if (type == 78) {
             max_damage = t->maximum_hit_points;
-            if (t->action_state == 0x14) bonus = 2;
+            if (t->action_state == WarshipActionHoldingPosition) bonus = 2;
             from_stats = 0;
         } else if (type == 77) {
             max_damage = t->maximum_hit_points;

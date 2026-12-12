@@ -1,4 +1,5 @@
 #include "pharaoh/walker/target_search_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include <string.h>
 #include <stddef.h>
@@ -15,7 +16,7 @@ void pharaoh_walker_search_target(const PharaohWalkerTargetSearchContext *c, int
     uint32_t distance;
     int32_t index;
     if ((uint8_t)WalkerTypeIsDangerousAnimal(w->type) == 0 ||
-        w->state == 0 || w->action_state == 12 || w->action_state == WalkerActionDying) return;
+        w->state == 0 || w->action_state == AnimalActionKilled || w->action_state == WalkerActionDying) return;
     index = *c->scenario_index + (int32_t)(*c->scenario_mode & 0xffu) * 2;
     memcpy(&distance, c->range_table + index * 0x30, sizeof(distance));
     target = pharaoh_map_spiral_callback_search(c->search, w->x, w->y,

@@ -285,7 +285,7 @@ static void ferry_boat(PharaohWalkerGenerationLive *c,int32_t id){
     b->walker_spawn_delay=0;
     if(valid_slot(c,id,WalkerTypeFerryBoat)||!c->water_next(c->user,b->x,b->y,b->size))return;
     int32_t w=spawn(c,b,WalkerTypeFerryBoat,0,false),path=c->ferry_allocate(c->user);
-    b->walker_id=(int16_t)w;c->walkers[w].formation_id=path;c->walkers[w].action_state=8;
+    b->walker_id=(int16_t)w;c->walkers[w].formation_id=path;c->walkers[w].action_state=FerryActionIdle;
     for(int i=0;i<10;i++)c->ferry_path_words[path*11+i]=-1;
     c->walkers[w].building_id=(int16_t)id;
 }

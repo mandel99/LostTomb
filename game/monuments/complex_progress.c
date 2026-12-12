@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/progress_reports.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/static_objects.h"
@@ -70,7 +71,7 @@ static int count_worker(PharaohComplexProgressContext *c, int32_t id,
     if (!worker) return 0;
     w = &c->walkers[worker];
     if (w->type == WalkerTypeCarpenter) ++*o;
-    else if (w->type == WalkerTypeStoneMason) { if (w->action_state == 10) ++*q10; ++*q; }
+    else if (w->type == WalkerTypeStoneMason) { if (w->action_state == StonemasonActionWaiting) ++*q10; ++*q; }
     else if (w->type == WalkerTypeLaborer) ++*u;
     return 1;
 }

@@ -1,5 +1,6 @@
 /* Work camp walker spawning. */
 #include "pharaoh/building/work_camp.h"
+#include "pharaoh/walker/walker_action_ids.h"
 
 #include "pharaoh/core/percentage_scale.h"
 
@@ -82,7 +83,7 @@ void pharaoh_work_camp_spawn_laborers(PharaohWorkCampContext *c, int32_t buildin
         id = pharaoh_walker_create(c->walker_create, b->player, WALKER_LABORER, x, y, 0);
         b->walker_id = (int16_t)id;
         ++b->runtime_value_a6;
-        c->walkers[id].action_state = 8;
+        c->walkers[id].action_state = LaborerActionIdle;
         c->walkers[id].building_id = (int16_t)building_id;
     }
 }
