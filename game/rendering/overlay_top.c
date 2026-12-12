@@ -118,7 +118,7 @@ static void DrawOverlayColumn(PharaohOverlayTopContext *c,int32_t building,int32
 
 static int32_t TopShownWithoutBuilding(PharaohOverlayTopContext *c,uint32_t terrain)
 {
-    return (terrain & 0x40000000u) == 0 && ((terrain & 0x80u) == 0 || (*c->top->ground->overlay) != OverlayWater) &&
+    return (terrain & 0x40000000u) == 0 && ((terrain & TerrainFlagGroundwater) == 0 || (*c->top->ground->overlay) != OverlayWater) &&
         ((terrain & 0xc04000u) == 0 || (*c->top->ground->overlay) == OverlayCityDefenses);
 }
 

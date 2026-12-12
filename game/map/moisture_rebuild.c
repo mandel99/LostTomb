@@ -43,7 +43,7 @@ void pharaoh_map_rebuild_fertility(PharaohMapSurfaceContext *c,int32_t leftIn,in
                         if(high<0)b=0;
                         else{arg=(uint32_t)high-1u;if((int32_t)arg<=0)arg=0;b=pharaoh_map_fertility_at_distance((int32_t)arg,8);}
                         if(a>b)b=a;if(b<1)b=1;
-                        flags=c->map->terrain[cell];c->map->terrain[cell]=flags|128u;c->fertility[cell]=(uint8_t)b;
+                        flags=c->map->terrain[cell];c->map->terrain[cell]=flags|TerrainFlagGroundwater;c->fertility[cell]=(uint8_t)b;
                     }
                 }
                 ++col;++cell;
@@ -56,7 +56,7 @@ void pharaoh_map_rebuild_fertility(PharaohMapSurfaceContext *c,int32_t leftIn,in
         if((int32_t)left<=(int32_t)right){
             col=left;
             do{
-                if(((uint8_t)c->map->terrain[cell]&128u)&&pharaoh_map_adjust_moisture_neighbors(c,cell)){
+                if(((uint8_t)c->map->terrain[cell]&TerrainFlagGroundwater)&&pharaoh_map_adjust_moisture_neighbors(c,cell)){
                     flags=c->map->terrain[cell];orientation=(*c->orientation);
                     c->map->terrain[cell]=flags&0xfffff7ffu;(*c->orientation)=0;
                     surface_match(c,c->floodplain_edges,26,-1,0);variant=(c->selection->orientation_offset);

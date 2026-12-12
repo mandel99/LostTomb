@@ -1,0 +1,45 @@
+{
+  "batch": 189,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: groundwater and well access terrain bits, overlay 32; no function migrated",
+  "method": "PharaohTerrainFlag gains the groundwater (0x80) and well access (0x2000) bits from their native writers and readers, with their combination mask; the terrain pass names their masks; the well and water supply building types of the well refresh are named; overlay 32 gets its name from its absence in the overlay menu and switches.",
+  "native_evidence": {
+    "groundwater": "writers: moisture rebuild and floodplain normalization set 0x80; readers: the water lift and well placement warnings require it, the building info window stores it as details.groundwater, the water overlay tooltip shows text 66:1 \"This land has a groundwater supply for wells and Water Supplies\"",
+    "well_access": "writer: the well refresh (water_lift_propagation) marks 0x2000 within radius 2 of every well (mark_terrain 0x004824B0); readers: the water overlay tooltip shows text 66:3 \"This dwelling has only basic drinking water access\" and the water overlay draws the well-covered tiles",
+    "overlay_32": "text 14:32 repeats \"Problems\"; the overlay menu tables of 0x00409DA0 (rows 0,31,45,1,3,5,6,7,4,51 and their submenus) never select 32, no instruction compares the overlay word 0x00E94E0C with 0x20 and every C overlay switch sends 32 to its default arm"
+  },
+  "named": [
+    "2 terrain bits and 1 mask added, 15 sites named",
+    "overlay 32 named"
+  ],
+  "source_files": [
+    "game/building/construction_basic_warnings.c",
+    "game/building/construction_warnings.c",
+    "game/include/pharaoh/map/terrain_flags.h",
+    "game/include/pharaoh/rendering/overlay_ids.h",
+    "game/map/floodplain_normalize.c",
+    "game/map/moisture_rebuild.c",
+    "game/map/water_lift_propagation.c",
+    "game/rendering/overlay_tiles.c",
+    "game/rendering/overlay_top.c",
+    "game/ui/building_info_live.c",
+    "game/ui/tooltip_overlay_live.c"
+  ],
+  "left_open": [
+    "terrain 0x20, 0x200, 0x400, 0x1000000, 0x2000000, 0x8000000, 0x10000000, 0x20000000, 0x40000000 stay raw"
+  ],
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "30c2388ea08f91856f9ed47ca356c5763ece1dd17805f4ebd47b29dae0f7fd95",
+    "executable_sha256": "7c4a5c617aab8a286dcc95f355b22a98ceee93ee695de2c09bcaab85355e5c4c",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of every library member without debug sections",
+    "result": "0 warnings; 976 of 976 members unchanged; library SHA-256 equal to the previous record, so no Unicorn rerun"
+  }
+}

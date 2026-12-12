@@ -1,4 +1,5 @@
 #include "pharaoh/ui/building_info_live.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
@@ -499,7 +500,7 @@ int32_t pharaoh_building_info_live_initialize(const PharaohBuildingInfoLiveInitC
         ui->window->building_id=ops->pyramid_from_complex(ops->user_data,ui->window->building_id);
     if(info_building(ui)->building_type==BuildingPyramidEntryTile)
         ui->window->building_id=pharaoh_building_subtype(ui->buildings,ui->window->building_id);
-    ui->window->details.canal=c->canals[grid];ui->window->details.groundwater=(int32_t)(c->terrain[grid]&0x80u);
+    ui->window->details.canal=c->canals[grid];ui->window->details.groundwater=(int32_t)(c->terrain[grid]&TerrainFlagGroundwater);
     if(ui->window->building_id&&info_building(ui)->state==0){*ui->current_window=WindowCity;return 0;}
     ops->rebuild_resources(ops->user_data);progress_report(c);
     ui->window->mode=1;ui->window->selection=0;

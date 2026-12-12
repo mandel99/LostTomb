@@ -66,7 +66,7 @@ int32_t pharaoh_tooltip_handle_overlay_live(const PharaohTooltipOverlayLive *c){
     pharaoh_text_select(c->selection,0x42,0);overlay=*c->overlay;
     switch(overlay){
     case OverlayWater:
-        if(id&&b->house_size){v=b->house_water_service;entry=v>=80?9:v>16?10:v>0?11:((c->terrain[tile]&0x2000u)||b->has_well_access)?3:2;}
+        if(id&&b->house_size){v=b->house_water_service;entry=v>=80?9:v>16?10:v>0?11:((c->terrain[tile]&TerrainFlagWellAccess)||b->has_well_access)?3:2;}
         else{uint32_t t=c->terrain[tile];if(t&0x2000u)entry=3;else if(t&0x80u)entry=1;else return 0;}break;
     case OverlayReligion:v=b->house_god_count;entry=12+(v<0?0:v>6?6:v);break;
     case OverlayFire:entry=bands(b->fire_risk,0x2e);break;

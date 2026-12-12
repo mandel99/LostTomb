@@ -180,9 +180,9 @@ static int32_t water_tile_image(const PharaohOverlayTileContext *c, uint32_t ter
 {
     int32_t image = group_base(c, GROUP_WATER_TILE);
 
-    if ((terrain & 0x2000u) != 0)
+    if ((terrain & TerrainFlagWellAccess) != 0)
         return image + 2;
-    if ((terrain & 0x2080u) == 0x80u)
+    if ((terrain & TerrainMaskGroundwaterWellAccess) == TerrainFlagGroundwater)
         return image + 1;
     return image;
 }
@@ -231,7 +231,7 @@ void pharaoh_overlay_draw_water_ground(PharaohOverlayTileContext *c, int32_t x, 
         *c->active_image = (uint32_t)((c->random[cell(c)] & 7) + group_base(c, GROUP_MEADOW));
     } else if ((terrain & TerrainFlagBuilding) != 0) {
         if (c->ops->shows_building(c->ops->user_data, c->building_ids[cell(c)]) == 0)
-            pharaoh_overlay_draw_water_building(c, x, y, terrain & 0x2080u, 0);
+            pharaoh_overlay_draw_water_building(c, x, y, terrain & TerrainMaskGroundwaterWellAccess, 0);
         else
             draw_map_image(c, x, y, 0, 1);
         return;
@@ -261,7 +261,7 @@ void pharaoh_overlay_draw_water_top(PharaohOverlayTileContext *c, int32_t x, int
         draw_top(c, (int32_t)*c->active_image, x, y);
         return;
     }
-    draw_water_house_tiles(c, x, y, terrain, terrain & 0x2080u, 1);
+    draw_water_house_tiles(c, x, y, terrain, terrain & TerrainMaskGroundwaterWellAccess, 1);
 }
 
 void pharaoh_overlay_draw_irrigation_ground(PharaohOverlayTileContext *c, int32_t x, int32_t y)

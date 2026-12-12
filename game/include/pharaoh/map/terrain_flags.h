@@ -9,8 +9,10 @@
    construction publishes with every building, the road, canal, wall and
    gatehouse bits of their placement and image tables, and the floodplain,
    marshland and deep-water bits whose image updaters read them, the tree
-   and meadow bits the vegetation image setters toggle and the rubble bit a
-   burnt-down tile keeps. Other bits stay raw until their native owner is
+   and meadow bits the vegetation image setters toggle, the rubble bit a
+   burnt-down tile keeps, the groundwater bit the moisture rebuild sets
+   (overlay help 66:1 "groundwater supply for wells") and the well access
+   bit a well marks within two tiles (66:3 "basic drinking water access"). Other bits stay raw until their native owner is
    identified. */
 typedef enum PharaohTerrainFlag {
     TerrainFlagTree = 0x1,
@@ -18,9 +20,11 @@ typedef enum PharaohTerrainFlag {
     TerrainFlagWater = 0x4,
     TerrainFlagBuilding = 0x8,
     TerrainFlagRoad = 0x40,
+    TerrainFlagGroundwater = 0x80,
     TerrainFlagCanal = 0x100,
     TerrainFlagMeadow = 0x800,
     TerrainFlagRubble = 0x1000,
+    TerrainFlagWellAccess = 0x2000,
     TerrainFlagWall = 0x4000,
     TerrainFlagGatehouse = 0x8000,
     TerrainFlagFloodplain = 0x10000,
@@ -43,9 +47,10 @@ typedef enum PharaohTerrainFlag {
 #define TerrainMaskWaterFloodplain ((uint32_t)(TerrainFlagWater|TerrainFlagFloodplain))
 #define TerrainMaskWaterMarshland ((uint32_t)(TerrainFlagWater|TerrainFlagMarshland))
 #define TerrainMaskRoadDeepWater ((uint32_t)(TerrainFlagRoad|TerrainFlagDeepWater))
+#define TerrainMaskGroundwaterWellAccess ((uint32_t)(TerrainFlagGroundwater|TerrainFlagWellAccess))
 /* Masks named by their native consumers. NotClear is every bit except the
-   floodplain, the meadow and the still unnamed 0x80, 0x2000, 0x1000000 and
-   0x10000000: a tile with none of them takes a building (construction
+   floodplain, the meadow, the groundwater, the well access and the still
+   unnamed 0x1000000 and 0x10000000: a tile with none of them takes a building (construction
    footprint, building ghost, tile adjacency). KeptOnClear holds the bits a
    tile keeps when its building burns down or is removed. */
 #define TerrainMaskNotClear 0xeefed77fu

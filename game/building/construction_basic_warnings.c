@@ -55,7 +55,7 @@ void pharaoh_construction_warning_well(const PharaohConstructionBasicWarnings *c
     if(*c->editor_active==1||*c->warnings->redraw)return;
     if(tool!=92)return;
     uint32_t tile=(uint32_t)c->map->origin+(uint32_t)y*228u+(uint32_t)x;
-    if(!(c->map->terrain[tile]&0x80u))pharaoh_city_warning_post(c->warnings,WarningNeedsAccessFullWaterLiftOperate);
+    if(!(c->map->terrain[tile]&TerrainFlagGroundwater))pharaoh_city_warning_post(c->warnings,WarningNeedsAccessFullWaterLiftOperate);
 }
 
 /* Whole native004E3330: invoke the real447530 graph before the actual

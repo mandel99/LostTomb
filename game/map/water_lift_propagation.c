@@ -1,5 +1,6 @@
 /* Water lift propagation and well service refresh. */
 #include "pharaoh/map/water_lift_propagation.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 
 #include <stddef.h>
@@ -74,16 +75,16 @@ void pharaoh_water_lift_propagation_rebuild(const PharaohWaterLiftContext *c,
         PharaohBuildingTypeRecord *b = bld(c, id);
         const int16_t type = b->building_type;
         int32_t image;
-        if (b->state != 1 || (type != 0x5c && type != 0xb4)) {
+        if (b->state != 1 || (type != BuildingWell && type != BuildingWaterSupply)) {
             continue;
         }
-        image = type == 0x5c ? *c->well_image : *c->fountain_image;
+        image = type == BuildingWell ? *c->well_image : *c->fountain_image;
         if (c->desirability[b->grid_offset] >= 30) {
             image += 2;
         }
-        if (type == 0x5c) {
+        if (type == BuildingWell) {
             o->set_building_image(o->user_data, (uint16_t)id, b->x, b->y, 1, 1, image, 8);
-            o->mark_terrain(o->user_data, b->x, b->y, 1, 2, 0x2000u);
+            o->mark_terrain(o->user_data, b->x, b->y, 1, 2, TerrainFlagWellAccess);
         } else {
             o->set_building_image(o->user_data, (uint16_t)id, b->x, b->y, 2, 2, image, 8);
         }

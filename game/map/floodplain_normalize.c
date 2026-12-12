@@ -56,7 +56,7 @@ uint8_t pharaoh_map_trim_floodplain_spurs(PharaohMapSurfaceContext *c,int32_t x,
     if(c->map->terrain[cell]&TerrainFlagFloodplain)return 0;
     Direction=pharaoh_map_terrain_least_connected_neighbor(c->map->terrain,cell,0x10000u);if(!Direction)return 0;
     do{
-        next=cell+(uint32_t)Direction;offset=(c->map->origin);flags=c->map->terrain[next];c->map->terrain[next]=(flags&0xfffeffffu)|128u;
+        next=cell+(uint32_t)Direction;offset=(c->map->origin);flags=c->map->terrain[next];c->map->terrain[next]=(flags&~(uint32_t)TerrainFlagFloodplain)|TerrainFlagGroundwater;
         relative=(int32_t)(next-offset);nx=relative%228;ny=relative/228;
         pharaoh_map_trim_floodplain_spurs(c,nx,ny);pharaoh_map_refresh_painted_region(c,nx,ny,1);Direction=pharaoh_map_terrain_least_connected_neighbor(c->map->terrain,cell,0x10000u);
     }while(Direction);

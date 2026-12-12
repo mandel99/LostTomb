@@ -6,7 +6,9 @@
    and 5-7 are menu headings the tooltip rejects. The code wins where it
    disagrees: the access columns and tooltip show the physician at 21 and
    the dentist at 22 (text 21 "Dentist", 22 "Physician"). 32 repeats
-   "Problems" and stays unnamed. */
+   "Problems": no overlay menu row or submenu (0x00409DA0 tables) selects
+   it, no native code compares the overlay word with it and every overlay
+   switch sends it to its default arm. */
 typedef enum PharaohOverlayId {
     OverlayNone = 0,
     OverlayRisksMenu = 1,
@@ -40,6 +42,7 @@ typedef enum PharaohOverlayId {
     OverlayLabor = 29,
     OverlayNative = 30,
     OverlayProblems = 31,
+    OverlayUnusedProblems = 32,
     OverlayGrain = 33,
     OverlayChickpeas = 34,
     OverlayPomegranates = 35,

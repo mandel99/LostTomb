@@ -1,4 +1,5 @@
 #include "pharaoh/building/construction_warnings.h"
+#include "pharaoh/map/terrain_flags.h"
 
 enum { RESOURCE_NONE = 0 };
 
@@ -121,7 +122,7 @@ void pharaoh_warning_well(PharaohConstructionWarningState *state,
 {
     const int32_t tile = state->map_origin + y * 228 + x;
     if (state->editor_active != 1u && state->warning_shown == 0 &&
-        tool == 0x5c && (state->terrain[tile] & 0x80u) == 0) {
+        tool == 0x5c && (state->terrain[tile] & TerrainFlagGroundwater) == 0) {
         state->show_warning(state->user_data, 0x26, 0, 0);
     }
 }
