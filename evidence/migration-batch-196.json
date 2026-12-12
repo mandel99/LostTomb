@@ -1,0 +1,39 @@
+{
+  "batch": 196,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: carpenter, bricklayer and stonemason action states; no function migrated",
+  "method": "walker_action_ids.h gains the action enums of the three monument builders from their switches in carpenter_live.c. The local constants become these names; the 'phase' arguments of the monument work, ramp and piece helpers are the builder's home state (the helpers' failed_state/ready_state parameters, and the carpenter tests 11 and 8 after the Abu Simbel and mausoleum work).",
+  "native_evidence": {
+    "carpenter": "0x004A7600: 8 looks for a job, 9 goes to the site, 10 works, 11 heads home, 12 on the ramp, 13 back to its route; 0x004F04D0 gets failed 11 and ready 10",
+    "bricklayer": "0x004A7EA0: 8 looks for a job, 9 walks home and dies, 10 goes to the site, 11 waits for its pyramid slot, 12 works, 13 ramp (ready 14), 14 piece selection 0x004F0EF0 (failed 9, ready 9, travelling 15), 15 travels to the piece",
+    "stonemason": "0x004A8800: 8 looks for a job, 9 goes to the site, 10 waits, 11 works, 12 goes home, 13 ramp (ready 14), 14 piece selection (failed 12, ready 16, travelling 15), 15 travels, 16 arrives at the piece (0x004F2230)",
+    "queries": "the waiting-builder check of record_queries.c tests stonemason 10 and bricklayer 11; the bricklayer phrase tests 10"
+  },
+  "named": [
+    "3 enums with 23 constants added",
+    "local constants of 3 routines replaced (about 140 uses); 5 raw sites named"
+  ],
+  "source_files": [
+    "game/include/pharaoh/walker/walker_action_ids.h",
+    "game/ui/walker_phrase_live.c",
+    "game/walker/carpenter_live.c",
+    "game/walker/record_queries.c"
+  ],
+  "left_open": [
+    "laborer, sled, sled puller, tomb artisan, service walkers and animals follow in later records; the mixed carpenter/stonemason/artisan phrase case stays raw"
+  ],
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "30c2388ea08f91856f9ed47ca356c5763ece1dd17805f4ebd47b29dae0f7fd95",
+    "executable_sha256": "7c4a5c617aab8a286dcc95f355b22a98ceee93ee695de2c09bcaab85355e5c4c",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of every library member without debug sections",
+    "result": "0 warnings; library SHA-256 equal to the previous record, so no Unicorn rerun"
+  }
+}

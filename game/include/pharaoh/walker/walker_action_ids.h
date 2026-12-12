@@ -78,4 +78,42 @@ typedef enum PharaohIndigenousNativeAction {
     IndigenousNativeActionGoingToAlert = 11  /* while the natives are restless, to the alert point */
 } PharaohIndigenousNativeAction;
 
+/* Carpenter (WalkerTypeCarpenter) action states, routine 0x004A7600. The
+   monument work and ramp helpers take 11 as the state when done. */
+typedef enum PharaohCarpenterAction {
+    CarpenterActionRoaming = 8,          /* looks for a monument job */
+    CarpenterActionGoingToSite = 9,
+    CarpenterActionWorking = 10,
+    CarpenterActionHeadingHome = 11,
+    CarpenterActionOnRamp = 12,
+    CarpenterActionReturningToRoute = 13
+} PharaohCarpenterAction;
+
+/* Bricklayer (WalkerTypeBricklayer) action states, routine 0x004A7EA0. The
+   monument work, ramp and piece helpers take 9 as the state when done. */
+typedef enum PharaohBricklayerAction {
+    BricklayerActionRoaming = 8,         /* looks for a monument job */
+    BricklayerActionGoingHome = 9,       /* removed on arrival */
+    BricklayerActionGoingToSite = 10,
+    BricklayerActionWaiting = 11,        /* until its pyramid slot is ready */
+    BricklayerActionWorking = 12,
+    BricklayerActionOnRamp = 13,
+    BricklayerActionSelectingPiece = 14,
+    BricklayerActionTravelling = 15      /* to the selected piece */
+} PharaohBricklayerAction;
+
+/* Stonemason (WalkerTypeStoneMason) action states, routine 0x004A8800. The
+   monument work, ramp and piece helpers take 12 as the state when done. */
+typedef enum PharaohStonemasonAction {
+    StonemasonActionRoaming = 8,         /* looks for a monument job */
+    StonemasonActionGoingToSite = 9,
+    StonemasonActionWaiting = 10,
+    StonemasonActionWorking = 11,
+    StonemasonActionGoingHome = 12,
+    StonemasonActionOnRamp = 13,
+    StonemasonActionSelectingPiece = 14,
+    StonemasonActionTravelling = 15,
+    StonemasonActionArrivingAtPiece = 16
+} PharaohStonemasonAction;
+
 #endif

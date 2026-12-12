@@ -630,8 +630,8 @@ uint8_t pharaoh_monument_worker_route_has_gap(
         const PharaohWalkerQueryRecord *other = &walkers[owner];
         int32_t linked_id;
         int32_t delta;
-        if (!((other->type == WalkerTypeStoneMason && other->action_state == 10u) ||
-              (other->type == WalkerTypeBricklayer && other->action_state == 11u)))
+        if (!((other->type == WalkerTypeStoneMason && other->action_state == StonemasonActionWaiting) ||
+              (other->type == WalkerTypeBricklayer && other->action_state == BricklayerActionWaiting)))
             continue;
         linked_id = other->leading_walker_id;
         if (linked_id == 0) continue;

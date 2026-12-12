@@ -1,5 +1,5 @@
 #include "pharaoh/ui/walker_phrase_live.h"
-#include "pharaoh/walker/walker_motion_ids.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/ui/city_undo_live.h"
@@ -388,7 +388,7 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
         goto existing;
     }
     case WalkerTypeLumberjack:case WalkerTypeReedGatherer:value=w->action_state==11;Group(w)=6;*c->shared_result=value;break;
-    case WalkerTypeBricklayer:value=w->action_state!=10;Group(w)=14;*c->shared_result=value;break;
+    case WalkerTypeBricklayer:value=w->action_state!=BricklayerActionGoingToSite;Group(w)=14;*c->shared_result=value;break;
     case WalkerTypeCarpenter:case WalkerTypeStoneMason:case WalkerTypeTombArtisan:value=w->action_state!=9;Group(w)=14;*c->shared_result=value;break;
     case WalkerTypeBazaarBuyer:
         state=w->action_state;
