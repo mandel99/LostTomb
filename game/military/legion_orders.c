@@ -5,6 +5,9 @@
 #include "pharaoh/walker/record_queries.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/building/building_type_ids.h"
+#include "pharaoh/building/building_state_ids.h"
+#include "pharaoh/military/formation_ids.h"
+#include "pharaoh/walker/walker_type_ids.h"
 
 #include <stddef.h>
 
@@ -34,12 +37,10 @@ _Static_assert(offsetof(PharaohWalkerQueryRecord, action_state) == 0x38 &&
     "walker fields read by the legion natives");
 
 enum {
-    LegionGridStride = 228, BuildingRecordCount = 4000, BuildingStateInUse = 1,
+    LegionGridStride = 228, BuildingRecordCount = 4000,
     RouteAnyTile = -2, RouteLandAnyTile = -1, RouteLandTileLimit = 600,
     EnemyStartDistance = 10000, EnemyMoveRings = 10,
-    TerrainBlockedLow = 0x4, TerrainBlockedHigh = 0x1200,
-    FortSubtypeInfantry = 11, FortSubtypeArchers = 12, FortSubtypeCharioteers = 13,
-    RecruitInfantry = 1, RecruitArchers = 2, RecruitCharioteers = 3
+    TerrainBlockedLow = 0x4, TerrainBlockedHigh = 0x1200
 };
 
 /* Buildings an invading army never chooses as its destination. */
@@ -140,9 +141,9 @@ void pharaoh_formation_update_recruit_type(const PharaohLegionNativeContext *c,
     if (legion->member_count == legion->maximum_walkers)
         return;
     if (legion->member_count < legion->maximum_walkers) {
-        if (fort->subtype == FortSubtypeCharioteers) legion->recruit_type = RecruitCharioteers;
-        if (fort->subtype == FortSubtypeInfantry) legion->recruit_type = RecruitInfantry;
-        if (fort->subtype == FortSubtypeArchers) legion->recruit_type = RecruitArchers;
+        if (fort->subtype == WalkerTypeCharioteer) legion->recruit_type = LegionRecruitCharioteers;
+        if (fort->subtype == WalkerTypeArcher) legion->recruit_type = LegionRecruitArchers;
+        if (fort->subtype == WalkerTypeInfantry) legion->recruit_type = LegionRecruitInfantry;
         return;
     }
     excess = (int32_t)legion->member_count - legion->maximum_walkers;
@@ -162,10 +163,10 @@ static void formation_morale_apply(int16_t kind,int16_t trained,uint8_t subtype,
     volatile int16_t *value,int16_t delta)
 {
     int32_t maximum;
-    if(kind==13)maximum=trained!=0?100:80;
-    else if(kind==57)maximum=100;
-    else if(kind==12||kind==11)maximum=trained!=0?80:60;
-    else maximum=subtype==13?80:70;
+    if(kind==WalkerTypeCharioteer)maximum=trained!=0?100:80;
+    else if(kind==WalkerTypeKingdomSoldier)maximum=100;
+    else if(kind==WalkerTypeInfantry||kind==WalkerTypeArcher)maximum=trained!=0?80:60;
+    else maximum=subtype==WalkerTypeCharioteer?80:70;
     *value=(int16_t)((uint16_t)*value+(uint16_t)delta);
     if(*value>maximum)*value=(int16_t)maximum;
     if(*value<0)*value=0;
@@ -272,7 +273,7 @@ void pharaoh_formation_legion_update(
 
         if (legion->months_very_low_morale == 0u &&
             legion->months_low_morale == 0u) {
-            if (legion->movement_mode != 6) continue;
+            if (legion->movement_mode != FormationLayoutMopUp) continue;
             if (rioters + attacking_natives + enemy_formations < 1) {
                 legion->movement_mode = legion->previous_movement_mode;
                 continue;
@@ -319,7 +320,7 @@ void pharaoh_legion_order_button_borrowed(const PharaohLegionOrderBorrowedState 
     uint32_t mode=*s->button_parameter;
     int16_t order;
     if(mode==3){order=*f->order;if(order!=6)*f->previous_order=order;}
-    if(*f->kind==13 &&
+    if(*f->kind==WalkerTypeCharioteer &&
         *order_walker_field(w,(uint32_t)(int32_t)f->walkers[0],w->action_state)==19 && mode!=1){
         uint32_t selected=*s->current_walker_id;
         for(uint32_t i=0;i<PHARAOH_LEGION_WALKER_COUNT;++i){
@@ -346,7 +347,7 @@ void pharaoh_legion_order_button_borrowed(const PharaohLegionOrderBorrowedState 
     switch(mode){
     case 0:*f->order=*f->alternate_order!=0?2:1;(void)pharaoh_native_return_zero_0047d350();break;
     case 1:
-        if(*f->kind==13){
+        if(*f->kind==WalkerTypeCharioteer){
             if(*f->move_order_active==0){order=*f->order;if(order!=0)*f->resume_order=order;*f->order=0;}
         }else *f->order=*f->alternate_order!=0?4:3;
         (void)pharaoh_native_return_zero_0047d350();break;

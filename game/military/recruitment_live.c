@@ -1,4 +1,6 @@
 #include "pharaoh/military/recruitment_live.h"
+#include "pharaoh/military/formation_ids.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/core/integer_clamp.h"
 #include <stddef.h>
@@ -17,7 +19,7 @@ int32_t pharaoh_recruiter_create_soldier_live(const PharaohRecruitmentLiveContex
         PharaohFormationCountRecord *f=&c->formations[i];
         if(f->fields.state!=1 || !f->fields.flag_42 || f->fields.deployment_status>=0) continue;
         int32_t t=f->fields.recruit_type;
-        if(t<=0 || f->fields.ship_walker_id || (t==3 && no_b) || (t==2 && no_a)) continue;
+        if(t<=0 || f->fields.ship_walker_id || (t==LegionRecruitCharioteers && no_b) || (t==LegionRecruitInfantry && no_a)) continue;
         const PharaohBuildingTypeRecord *fort=&c->buildings[f->fields.building_id];
         int32_t dx=diff(b->x,fort->x),dy=diff(b->y,fort->y),d=dx>dy?dx:dy;
         *c->distance_dx=dx;*c->distance_dy=dy;
@@ -29,8 +31,8 @@ int32_t pharaoh_recruiter_create_soldier_live(const PharaohRecruitmentLiveContex
         PharaohWalkerQueryRecord *w=&c->walkers[wid];
         int32_t t=f->fields.type;
         w->formation_id_60=(int16_t)best;w->reserved_062[1]=1;
-        if(t==13 && b->secondary_input_stock>0) b->secondary_input_stock=(int16_t)(b->secondary_input_stock-100);
-        else if(t==12 && b->loads_stored_render>0) b->loads_stored_render=(int16_t)(b->loads_stored_render-100);
+        if(t==WalkerTypeCharioteer && b->secondary_input_stock>0) b->secondary_input_stock=(int16_t)(b->secondary_input_stock-100);
+        else if(t==WalkerTypeInfantry && b->loads_stored_render>0) b->loads_stored_render=(int16_t)(b->loads_stored_render-100);
         academy=c->find_academy(c->user_data,best);
         if(!academy) w->action_state=SoldierActionJoiningLegion;
         else {
