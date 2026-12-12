@@ -34,7 +34,9 @@ typedef struct PharaohArmyFormation {
     int16_t destination_building_id;        /* 0x3E */
     uint8_t reserved_040[2];
     uint8_t is_legion;                      /* 0x42 */
-    uint8_t reserved_043[0x0b];
+    uint8_t reserved_043;
+    int16_t attack_type;                    /* 0x44 */
+    uint8_t reserved_046[8];
     int16_t wait_ticks;                     /* 0x4E */
     int16_t recent_fight;                   /* 0x50 */
     int16_t duration_advance;               /* 0x52 */
@@ -50,7 +52,8 @@ typedef struct PharaohArmyFormation {
     uint8_t reserved_067;
     uint8_t ticks_without_target;           /* 0x68 */
     uint8_t herd_kind;                      /* 0x69 */
-    uint8_t reserved_06a[7];
+    uint8_t invasion_kind;                  /* 0x6A */
+    uint8_t reserved_06b[6];
     uint8_t orientation;                    /* 0x71 */
     uint8_t reserved_072;
     uint8_t months_very_low_morale;         /* 0x73 */
@@ -61,7 +64,9 @@ typedef struct PharaohArmyFormation {
     int16_t invasion_id;                    /* 0x78 */
     uint8_t reserved_07a[8];
     int16_t minimap_status;                 /* 0x82 */
-    uint8_t reserved_084[0x08];
+    uint8_t reserved_084[4];
+    int16_t invasion_sequence;              /* 0x88 */
+    uint8_t reserved_08a[2];
     int32_t target_formation_id;            /* 0x8C */
 } PharaohArmyFormation;
 

@@ -1,4 +1,5 @@
 #include "pharaoh/scenario/map_load_reset_live.h"
+#include "pharaoh/scenario/player_record.h"
 #include "pharaoh/core/memory_fill.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/runtime/platform_measure_speed.h"
@@ -16,12 +17,12 @@ void pharaoh_map_load_reset_live(PharaohMapLoadResetContext *c){
     for(int32_t i=0;i<*c->event_count;++i)(void)pharaoh_scenario_event_reset(&c->events[i],c->event_random,*c->entry_x,*c->entry_y);
     for(int32_t i=0;i<150;++i)c->events[i].id=(int16_t)i;
     pharaoh_scene_load_obelisk_libraries(c->assets);
-    uint8_t *p=c->players+(size_t)*c->player*0x49d8;
-    p[0x4814]=0;p[0x4815]=0;for(unsigned i=0;i<8;i++)p[0x47a0+i]=255;
+    PharaohScenarioPlayerRuntime *p=(PharaohScenarioPlayerRuntime*)(void*)c->players+*c->player;
+    p->festival_square_placed=0;p->festival_square_x=-1;p->festival_square_y=-1;
     pharaoh_empire_refresh_object_images(c->empire);pharaoh_empire_refresh_city_image_dimensions(c->empire);
     for(unsigned i=0;i<200;++i)if(c->hit_objects[i].in_use&&c->hit_objects[i].type==1)c->hit_objects[i].reserved_18[3]=0;
     for(unsigned i=0;i<60;++i)c->route_views[i].bytes[0]=0;
     *c->version=0xa0;pharaoh_city_view_calculate_map_bounds(c->view);
     *c->type_b6_count=pharaoh_building_count_active_type_b6(c->buildings,*c->highest_id);
-    pharaoh_native_current_player_block_clear_004d4040(c->players+(size_t)*c->player*0x49d8);
+    pharaoh_native_current_player_block_clear_004d4040((uint8_t*)(void*)((PharaohScenarioPlayerRuntime*)(void*)c->players+*c->player));
 }

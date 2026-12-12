@@ -2,6 +2,7 @@
 #include "pharaoh/population/migration.h"
 #include "pharaoh/core/percentage_scale.h"
 
+#include "pharaoh/scenario/player_record.h"
 #include <string.h>
 
 _Static_assert(sizeof(PharaohHealthCoverageBuilding) == 0x108 &&
@@ -63,145 +64,119 @@ enum {
 };
 
 enum {
-    CULTURE_BUILDING_STRIDE = 0x108,
     CULTURE_BUILDING_LIMIT = 4000,
-    CULTURE_PLAYER_STRIDE = 0x49d8,
-    CULTURE_POPULATION = 0x24,
-    CULTURE_JUGGLER_SHOWS = 0x4360, CULTURE_JUGGLER_NO_SHOWS = 0x4364,
-    CULTURE_MUSICIAN_SHOWS = 0x4368, CULTURE_MUSICIAN_NO_SHOWS = 0x436c,
-    CULTURE_DANCER_SHOWS = 0x4370, CULTURE_DANCER_NO_SHOWS = 0x4374,
-    CULTURE_SENET_SHOWS = 0x4378, CULTURE_SENET_NO_SHOWS = 0x437c,
-    CULTURE_VENUE_NEEDING_SHOWS = 0x4380, CULTURE_AVERAGE_ENTERTAINMENT = 0x4384,
-    CULTURE_ZOO_SHOWS = 0x44c8, CULTURE_ZOO_NO_SHOWS = 0x44cc,
-    CULTURE_FESTIVAL_SELECTED_SIZE = 0x44f4,
-    CULTURE_FESTIVAL_COST = 0x4504, CULTURE_FESTIVAL_GRAND_BEER = 0x4510,
-    CULTURE_FESTIVAL_NOT_ENOUGH_BEER = 0x4514,
-    CULTURE_AVERAGE_RELIGION = 0x4518, CULTURE_AVERAGE_EDUCATION = 0x451c,
-    CULTURE_AVERAGE_HEALTH = 0x4520, CULTURE_STORED_BEER = 0x492c
+    CULTURE_BEER_RESOURCE = 15
 };
 
-static int32_t culture_get(const uint8_t *p, size_t o)
+static void culture_add(int32_t *v, int32_t d)
 {
-    int32_t v;
-    memcpy(&v, p + o, sizeof v);
-    return v;
-}
-
-static void culture_put(uint8_t *p, size_t o, int32_t v)
-{
-    memcpy(p + o, &v, sizeof v);
-}
-
-static void culture_add(uint8_t *p, size_t o, int32_t v)
-{
-    culture_put(p, o, (int32_t)((uint32_t)culture_get(p, o) + (uint32_t)v));
+    *v = (int32_t)((uint32_t)*v + (uint32_t)d);
 }
 
 /* A venue's show day BYTE (+0xA7..+0xA9) counts a show; without one the
    venue adds its weight to the no-show total. */
-static void culture_show(uint8_t *p, const uint8_t *b, size_t day,
-    size_t shows, int32_t weight)
+static void culture_show(int32_t counts[2], const PharaohBuildingTypeRecord *b,
+    int32_t day, int32_t weight)
 {
-    if (b[0xa7 + day] != 0) culture_add(p, shows, 1);
-    else culture_add(p, shows + 4, weight);
+    const uint8_t days = day == 0 ? b->runtime_value_a7 :
+        day == 1 ? b->runtime_value_a8 : b->venue_show_days_a9;
+    if (days != 0) culture_add(&counts[0], 1);
+    else culture_add(&counts[1], weight);
 }
 
 /* Complete C translation of Pharaoh.exe 0x004550E0. */
 void pharaoh_entertainment_calculate_culture(
     const PharaohEntertainmentCultureContext *c)
 {
-    static const uint16_t cleared[] = {
-        CULTURE_AVERAGE_ENTERTAINMENT, CULTURE_JUGGLER_SHOWS,
-        CULTURE_JUGGLER_NO_SHOWS, CULTURE_MUSICIAN_SHOWS,
-        CULTURE_MUSICIAN_NO_SHOWS, CULTURE_DANCER_SHOWS,
-        CULTURE_DANCER_NO_SHOWS, CULTURE_SENET_SHOWS, CULTURE_SENET_NO_SHOWS,
-        CULTURE_ZOO_SHOWS, CULTURE_ZOO_NO_SHOWS, CULTURE_VENUE_NEEDING_SHOWS,
-        CULTURE_AVERAGE_RELIGION, CULTURE_AVERAGE_EDUCATION,
-        CULTURE_AVERAGE_HEALTH
-    };
-    uint8_t *const p = c->players + *c->current_player * CULTURE_PLAYER_STRIDE;
+    PharaohScenarioPlayerRuntime *const p =
+        (PharaohScenarioPlayerRuntime *)(void *)c->players + *c->current_player;
+    const PharaohBuildingTypeRecord *const buildings =
+        (const PharaohBuildingTypeRecord *)(const void *)c->buildings;
+    int32_t (*const shows)[2] = p->venue_shows;
+    int32_t zoo[2];
     int32_t houses = 0, id, most, population;
-    size_t k;
 
-    for (k = 0; k < sizeof cleared / sizeof cleared[0]; ++k)
-        culture_put(p, cleared[k], 0);
+    p->average_entertainment = 0;
+    memset(p->venue_shows, 0, sizeof p->venue_shows);
+    p->festival_square_shows = 0;
+    p->festival_square_no_shows = 0;
+    p->entertainment_advice_mode = 0;
+    p->average_religion = 0;
+    p->average_education = 0;
+    p->average_health = 0;
     for (id = 1; id < CULTURE_BUILDING_LIMIT; ++id) {
-        const uint8_t *const b = c->buildings + id * CULTURE_BUILDING_STRIDE;
-        if (b[0] != 1 || b[5] == 0) continue;
+        const PharaohBuildingTypeRecord *const b = &buildings[id];
+        if (b->state != 1 || b->house_size == 0) continue;
         ++houses;
-        culture_add(p, CULTURE_AVERAGE_ENTERTAINMENT, (int8_t)b[0x80]);
-        culture_add(p, CULTURE_AVERAGE_RELIGION, (int8_t)b[0x83]);
-        culture_add(p, CULTURE_AVERAGE_EDUCATION, (int8_t)b[0x81]);
-        culture_add(p, CULTURE_AVERAGE_HEALTH, (int8_t)b[0x82]);
+        culture_add(&p->average_entertainment, b->house_entertainment);
+        culture_add(&p->average_religion, b->house_god_count);
+        culture_add(&p->average_education, (int8_t)b->house_education_level);
+        culture_add(&p->average_health, (int8_t)b->house_health_level);
     }
     if (houses != 0) {
-        culture_put(p, CULTURE_AVERAGE_ENTERTAINMENT,
-            culture_get(p, CULTURE_AVERAGE_ENTERTAINMENT) / houses);
-        culture_put(p, CULTURE_AVERAGE_RELIGION,
-            culture_get(p, CULTURE_AVERAGE_RELIGION) / houses);
-        culture_put(p, CULTURE_AVERAGE_EDUCATION,
-            culture_get(p, CULTURE_AVERAGE_EDUCATION) / houses);
-        culture_put(p, CULTURE_AVERAGE_HEALTH,
-            culture_get(p, CULTURE_AVERAGE_HEALTH) / houses);
+        p->average_entertainment /= houses;
+        p->average_religion /= houses;
+        p->average_education /= houses;
+        p->average_health /= houses;
     }
+    zoo[0] = p->festival_square_shows;
+    zoo[1] = p->festival_square_no_shows;
     for (id = 1; id < CULTURE_BUILDING_LIMIT; ++id) {
-        const uint8_t *const b = c->buildings + id * CULTURE_BUILDING_STRIDE;
-        int16_t type;
-        if (b[0] != 1) continue;
-        memcpy(&type, b + 0x10, sizeof type);
-        switch (type) {
+        const PharaohBuildingTypeRecord *const b = &buildings[id];
+        if (b->state != 1) continue;
+        switch (b->building_type) {
         case BUILDING_BOOTH:
-            culture_show(p, b, 0, CULTURE_JUGGLER_SHOWS, 1);
+            culture_show(shows[0], b, 0, 1);
             break;
         case BUILDING_BANDSTAND:
-            culture_show(p, b, 0, CULTURE_JUGGLER_SHOWS, 2);
-            culture_show(p, b, 1, CULTURE_MUSICIAN_SHOWS, 2);
+            culture_show(shows[0], b, 0, 2);
+            culture_show(shows[1], b, 1, 2);
             break;
         case BUILDING_PAVILION:
-            culture_show(p, b, 0, CULTURE_JUGGLER_SHOWS, 3);
-            culture_show(p, b, 1, CULTURE_MUSICIAN_SHOWS, 3);
-            culture_show(p, b, 2, CULTURE_DANCER_SHOWS, 3);
+            culture_show(shows[0], b, 0, 3);
+            culture_show(shows[1], b, 1, 3);
+            culture_show(shows[2], b, 2, 3);
             break;
         case BUILDING_SENET_HOUSE:
-            culture_show(p, b, 0, CULTURE_SENET_SHOWS, 100);
+            culture_show(shows[3], b, 0, 100);
             break;
         case BUILDING_ZOO:
-            culture_show(p, b, 0, CULTURE_ZOO_SHOWS, 100);
+            culture_show(zoo, b, 0, 100);
             break;
         default:
             break;
         }
     }
+    p->festival_square_shows = zoo[0];
+    p->festival_square_no_shows = zoo[1];
     most = 0;
-    if (culture_get(p, CULTURE_JUGGLER_NO_SHOWS) > most) {
-        most = culture_get(p, CULTURE_JUGGLER_NO_SHOWS);
-        culture_put(p, CULTURE_VENUE_NEEDING_SHOWS, VENUE_JUGGLERS);
+    if (shows[0][1] > most) {
+        most = shows[0][1];
+        p->entertainment_advice_mode = VENUE_JUGGLERS;
     }
-    if (culture_get(p, CULTURE_MUSICIAN_NO_SHOWS) > most) {
-        most = culture_get(p, CULTURE_MUSICIAN_NO_SHOWS);
-        culture_put(p, CULTURE_VENUE_NEEDING_SHOWS, VENUE_MUSICIANS);
+    if (shows[1][1] > most) {
+        most = shows[1][1];
+        p->entertainment_advice_mode = VENUE_MUSICIANS;
     }
-    if (culture_get(p, CULTURE_DANCER_NO_SHOWS) > most) {
-        most = culture_get(p, CULTURE_DANCER_NO_SHOWS);
-        culture_put(p, CULTURE_VENUE_NEEDING_SHOWS, VENUE_DANCERS);
+    if (shows[2][1] > most) {
+        most = shows[2][1];
+        p->entertainment_advice_mode = VENUE_DANCERS;
     }
-    if (culture_get(p, CULTURE_SENET_NO_SHOWS) > most) {
-        most = culture_get(p, CULTURE_SENET_NO_SHOWS);
-        culture_put(p, CULTURE_VENUE_NEEDING_SHOWS, VENUE_SENET);
+    if (shows[3][1] > most) {
+        most = shows[3][1];
+        p->entertainment_advice_mode = VENUE_SENET;
     }
-    if (culture_get(p, CULTURE_ZOO_NO_SHOWS) > most)
-        culture_put(p, CULTURE_VENUE_NEEDING_SHOWS, VENUE_ZOO);
-    population = culture_get(p, CULTURE_POPULATION);
-    culture_put(p, CULTURE_FESTIVAL_COST, population / 20 + 10);
-    culture_put(p, CULTURE_FESTIVAL_COST + 4, population / 10 + 20);
-    culture_put(p, CULTURE_FESTIVAL_COST + 8, population / 5 + 40);
-    culture_put(p, CULTURE_FESTIVAL_GRAND_BEER,
-        (int32_t)((uint32_t)(population / 500 + 1) * 100u));
-    culture_put(p, CULTURE_FESTIVAL_NOT_ENOUGH_BEER, 0);
-    if (culture_get(p, CULTURE_STORED_BEER) <
-            culture_get(p, CULTURE_FESTIVAL_GRAND_BEER)) {
-        culture_put(p, CULTURE_FESTIVAL_NOT_ENOUGH_BEER, 1);
-        if (culture_get(p, CULTURE_FESTIVAL_SELECTED_SIZE) == FESTIVAL_GRAND)
-            culture_put(p, CULTURE_FESTIVAL_SELECTED_SIZE, FESTIVAL_LARGE);
+    if (zoo[1] > most)
+        p->entertainment_advice_mode = VENUE_ZOO;
+    population = p->population;
+    p->festival_small_cost = population / 20 + 10;
+    p->festival_large_cost = population / 10 + 20;
+    p->festival_grand_cost = population / 5 + 40;
+    p->festival_grand_beer = (int32_t)((uint32_t)(population / 500 + 1) * 100u);
+    p->festival_grand_unavailable = 0;
+    if ((int32_t)p->resources_stored[CULTURE_BEER_RESOURCE] < p->festival_grand_beer) {
+        p->festival_grand_unavailable = 1;
+        if (p->festival_size_choice == FESTIVAL_GRAND)
+            p->festival_size_choice = FESTIVAL_LARGE;
     }
 }

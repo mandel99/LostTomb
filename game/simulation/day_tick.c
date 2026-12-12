@@ -1,24 +1,12 @@
 /* Game calendar: day, month and year tick. */
 #include "pharaoh/simulation/day_tick.h"
 
+#include "pharaoh/scenario/player_record.h"
 #include <stddef.h>
-#include <string.h>
 
-static uint8_t *player(const PharaohDayTickContext *c)
+static PharaohScenarioPlayerRuntime *player(const PharaohDayTickContext *c)
 {
-    return c->players + (size_t)*c->current_player * 0x49d8u;
-}
-
-static int32_t get32(const uint8_t *p, size_t o)
-{
-    int32_t v;
-    memcpy(&v, p + o, sizeof v);
-    return v;
-}
-
-static void put32(uint8_t *p, size_t o, int32_t v)
-{
-    memcpy(p + o, &v, sizeof v);
+    return (PharaohScenarioPlayerRuntime *)(void *)c->players + *c->current_player;
 }
 
 static void run(const PharaohDayTickOperations *o, PharaohDayTickStep first, PharaohDayTickStep last)
@@ -30,17 +18,17 @@ static void run(const PharaohDayTickOperations *o, PharaohDayTickStep first, Pha
 
 void pharaoh_game_day_tick(const PharaohDayTickContext *c, const PharaohDayTickOperations *o)
 {
-    uint8_t *p;
+    PharaohScenarioPlayerRuntime *p;
 
     ++*c->total_days;
     if (++*c->day > 0x0f) {
         *c->day = 0;
         p = player(c);
-        put32(p, 0x475c, get32(p, 0x273c));
-        put32(p, 0x273c, 0);
-        put32(p, 0x4760, 0);
-        put32(p, 0x4764, 0);
-        put32(p, 0x438c, get32(p, 0x438c) + 1);
+        p->migration_newcomers_previous = p->migration_newcomers;
+        p->migration_newcomers = 0;
+        p->crime_level = 0;
+        p->criminals = 0;
+        p->months_since_festival = p->months_since_festival + 1;
         run(o, DayStepHealthRating, DayStepRoads);
         o->refresh_water(o->user_data, 0, 0, *c->map_width - 1, *c->map_height - 1, 0);
         run(o, DayStepLandRoutes, DayStepSortMessages);
@@ -58,7 +46,7 @@ void pharaoh_game_day_tick(const PharaohDayTickContext *c, const PharaohDayTickO
             o->step(o->user_data, DayStepKingdomGroup);
         }
         if (*c->month == 0 || *c->month == 6) {
-            put32(player(c), 0x471c, 2);
+            player(c)->city_state_word = 2;
         }
         run(o, DayStepPopulationHistory, DayStepFestivals);
         if (*c->autosave_done == 0 && *c->autosave_enabled == 1) {
@@ -73,16 +61,16 @@ void pharaoh_game_day_tick(const PharaohDayTickContext *c, const PharaohDayTickO
     }
     o->step(o->user_data, DayStepHousePopulation);
     p = player(c);
-    if (*c->tutorial_a != 0 && get32(p, 0x4720) == 0) {
-        put32(p, 0x4720, 1);
+    if (*c->tutorial_a != 0 && p->tutorial_active_a == 0) {
+        p->tutorial_active_a = 1;
         *c->event_popup = 1;
     }
-    if (*c->tutorial_b != 0 && get32(p, 0x4724) == 0) {
-        put32(p, 0x4724, 1);
+    if (*c->tutorial_b != 0 && p->tutorial_active_b == 0) {
+        p->tutorial_active_b = 1;
         *c->event_popup = 1;
         o->post(o->user_data, 0x13e);
     }
-    if (*c->tutorial_c == 0 && get32(player(c), 0x24) >= 0x96) {
+    if (*c->tutorial_c == 0 && player(c)->population >= 0x96) {
         o->tutorial_flag(o->user_data, 1);
     }
 }

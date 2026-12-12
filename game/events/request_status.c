@@ -1,21 +1,23 @@
 /* Request dispatch status and troop request progress. */
 #include "pharaoh/events/request_status.h"
 
+#include "pharaoh/commerce/empire_queries.h"
+#include "pharaoh/scenario/player_record.h"
+
 #include <stddef.h>
-#include <string.h>
 
-enum { REQUEST_MONEY = 0x24, REQUEST_TROOPS = 0x25, ROUTE_STRIDE = 0x144 };
+enum { REQUEST_MONEY = 0x24, REQUEST_TROOPS = 0x25 };
 
-static const uint8_t *player(const PharaohRequestStatusContext *c)
+static const PharaohScenarioPlayerRuntime *player(const PharaohRequestStatusContext *c)
 {
-    return c->players + (size_t)*c->current_player * 0x49d8u;
+    return (const PharaohScenarioPlayerRuntime *)(const void *)c->players + *c->current_player;
 }
 
-static int32_t dword_at(const uint8_t *p, size_t offset)
+/* route_kinds views the empire route records from their kind field. */
+static uint8_t route_kind(const PharaohRequestStatusContext *c, int32_t route)
 {
-    int32_t v;
-    memcpy(&v, p + offset, sizeof v);
-    return v;
+    return ((const PharaohEmpireRouteRecord *)(const void *)(c->route_kinds
+        - offsetof(PharaohEmpireRouteRecord, kind)) + route)->kind;
 }
 
 int32_t pharaoh_request_dispatch_status(const PharaohRequestStatusContext *c, int32_t index,
@@ -25,8 +27,7 @@ int32_t pharaoh_request_dispatch_status(const PharaohRequestStatusContext *c, in
 
     for (PharaohScenarioEvent *e = pharaoh_scenario_request_next_active(c->events, *c->event_count,
             NULL); e != NULL; e = pharaoh_scenario_request_next_active(c->events, *c->event_count, e)) {
-        const int16_t *r = (const int16_t *)(const void *)e;
-        const uint8_t *p;
+        const PharaohScenarioPlayerRuntime *p;
         if (pharaoh_event_record_is_enabled_0044d4c0((const uint8_t *)e) == 0) {
             continue;
         }
@@ -34,26 +35,28 @@ int32_t pharaoh_request_dispatch_status(const PharaohRequestStatusContext *c, in
             ++n;
             continue;
         }
-        *request_id = r[0];
+        *request_id = e->id;
         p = player(c);
-        if (r[2] == REQUEST_MONEY) {
-            if (dword_at(p, 0x0c) <= r[6]) {
+        if (e->item_runtime_value == REQUEST_MONEY) {
+            if (p->treasury <= e->amount_runtime_value) {
                 return -1;
             }
-        } else if (r[2] == REQUEST_TROOPS) {
-            const int32_t route = r[0x0e];
-            if (route < 0 || route > 0x31 || c->route_kinds[route * ROUTE_STRIDE] != 2) {
-                if (p[0x466b] == 0) return -4;
-                if (p[0x4666] == 0) return -3;
+        } else if (e->item_runtime_value == REQUEST_TROOPS) {
+            const int32_t route = e->route_runtime_value;
+            if (route < 0 || route > 0x31 || route_kind(c, route) != 2) {
+                if (p->military_counts[PHARAOH_PLAYER_COUNT_LEGIONS_ON_LAND] == 0) return -4;
+                if (p->military_counts[PHARAOH_PLAYER_COUNT_LEGIONS_READY_ON_LAND] == 0) return -3;
             } else {
-                if (p[0x4668] == 0 && p[0x466a] == 0) return -6;
-                if (p[0x4669] == 0 && p[0x4665] == 0) return -5;
+                if (p->military_counts[PHARAOH_PLAYER_COUNT_WARSHIPS] == 0 &&
+                    p->military_counts[PHARAOH_PLAYER_COUNT_LEGIONS_ON_SHIP] == 0) return -6;
+                if (p->military_counts[PHARAOH_PLAYER_COUNT_WARSHIPS_READY] == 0 &&
+                    p->military_counts[PHARAOH_PLAYER_COUNT_LEGIONS_READY_ON_SHIP] == 0) return -5;
             }
             return -2;
-        } else if (dword_at(p, 0x48f0 + (size_t)r[2] * 4u) < r[6] * 100) {
+        } else if ((int32_t)p->resources_stored[e->item_runtime_value] < e->amount_runtime_value * 100) {
             return -1;
         }
-        return r[0] + 1;
+        return e->id + 1;
     }
     return 0;
 }
@@ -94,7 +97,7 @@ uint8_t pharaoh_request_troop_progress(const PharaohRequestStatusContext *c,
     if (ours_first != 0) {
         *percent = 100 - *percent;
     }
-    *route_ours = c->route_kinds[*city * ROUTE_STRIDE] == 1;
+    *route_ours = route_kind(c, *city) == 1;
     *extra = 0;
     return 1;
 }

@@ -7,11 +7,6 @@
 enum {
     PHARAOH_TRANSPORT_CURSOR_TILE_ROW_STRIDE = 0xE4,
     PHARAOH_TRANSPORT_CURSOR_WALKER_RECORD_BYTES = 0x184,
-    PHARAOH_TRANSPORT_CURSOR_WALKER_NEXT_OFFSET = 0x08,
-    PHARAOH_TRANSPORT_CURSOR_WALKER_KIND_OFFSET = 0x0A,
-    PHARAOH_TRANSPORT_CURSOR_WALKER_ACTION_OFFSET = 0x38,
-    PHARAOH_TRANSPORT_CURSOR_WALKER_TAG_OFFSET = 0x60,
-    PHARAOH_TRANSPORT_CURSOR_WALKER_CAN_SPECIAL_OFFSET = 0x130,
     PHARAOH_TRANSPORT_CURSOR_ELIGIBLE_WALKER_KIND_FIRST = 11,
     PHARAOH_TRANSPORT_CURSOR_ELIGIBLE_WALKER_KIND_LAST = 14,
     PHARAOH_TRANSPORT_CURSOR_WALKER_CORPSE_ACTION = 4,
@@ -51,15 +46,15 @@ _Static_assert(sizeof(PharaohTransportCursorWalkerRecord) ==
         PHARAOH_TRANSPORT_CURSOR_WALKER_RECORD_BYTES,
     "transport cursor walker rows preserve native stride");
 _Static_assert(offsetof(PharaohTransportCursorWalkerRecord,
-        next_walker_on_tile) == PHARAOH_TRANSPORT_CURSOR_WALKER_NEXT_OFFSET &&
+        next_walker_on_tile) == 0x08 &&
     offsetof(PharaohTransportCursorWalkerRecord, kind) ==
-        PHARAOH_TRANSPORT_CURSOR_WALKER_KIND_OFFSET &&
+        0x0A &&
     offsetof(PharaohTransportCursorWalkerRecord, action_state) ==
-        PHARAOH_TRANSPORT_CURSOR_WALKER_ACTION_OFFSET &&
+        0x38 &&
     offsetof(PharaohTransportCursorWalkerRecord, tag) ==
-        PHARAOH_TRANSPORT_CURSOR_WALKER_TAG_OFFSET &&
+        0x60 &&
     offsetof(PharaohTransportCursorWalkerRecord, can_special) ==
-        PHARAOH_TRANSPORT_CURSOR_WALKER_CAN_SPECIAL_OFFSET,
+        0x130,
     "transport cursor walker members match observed native offsets");
 
 typedef struct PharaohTransportCursorGrid {

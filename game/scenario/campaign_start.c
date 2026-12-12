@@ -1,6 +1,5 @@
 #include "pharaoh/scenario/campaign_start.h"
 
-#include <string.h>
 
 int32_t pharaoh_campaign_find_mission(const PharaohCampaignIndex *index,
                                       uint32_t campaign_category,
@@ -13,18 +12,11 @@ int32_t pharaoh_campaign_find_mission(const PharaohCampaignIndex *index,
             return -1;
         }
 
-        const uint8_t *previous = index->records[previous_index].bytes;
-        int32_t choice_count;
-        memcpy(&choice_count,
-            previous + PHARAOH_CAMPAIGN_RECORD_CHOICE_COUNT_OFFSET,
-            sizeof(choice_count));
-        if (choice_count > 0) {
-            const uint32_t choice_offset =
-                PHARAOH_CAMPAIGN_RECORD_CHOICE_VALUE_OFFSET +
-                (uint32_t)choice_index * 12u;
-            target_category = previous[choice_offset];
+        const PharaohCampaignLink *previous = &index->records[previous_index].link;
+        if (previous->choice_count > 0) {
+            target_category = previous->choices[choice_index].path_id;
         } else {
-            target_category = previous[1];
+            target_category = previous->path_id;
         }
     } else {
         previous_index = -1;
@@ -78,7 +70,7 @@ void pharaoh_settings_start_campaign(
     if (selected_index >= 0 && selected_index < context->index->count) {
         *context->campaign_status = 0;
         settings->mission_id = (int8_t)
-            context->index->records[selected_index].bytes[12];
+            (uint8_t)context->index->records[selected_index].link.mission_id;
     } else {
         settings->mission_id = 0;
         *context->campaign_status = 0;

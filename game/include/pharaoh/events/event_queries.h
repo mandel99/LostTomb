@@ -146,7 +146,7 @@ typedef struct PharaohScenarioEvent {
     uint8_t is_active;
     uint8_t can_comply_shown;
     int16_t parent_id;
-    uint8_t phrase_variant;
+    union { uint8_t phrase_variant; uint8_t invasion_ship_count; /* ships an invasion by sea sends */ };
     uint8_t parent_phrase_variant;
     int16_t attack_target;
     union {

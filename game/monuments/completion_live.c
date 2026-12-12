@@ -8,43 +8,43 @@ void pharaoh_monument_check_completion_live(const PharaohMonumentCompletionConte
     phrases[0]=phrases[1]=phrases[2]=-1;
     for(int32_t id=1;id<4000;++id){
         PharaohBuildingTypeRecord *b=&c->buildings[id];
-        uint8_t *raw=(uint8_t*)b;
         if(b->state!=1)continue;
-        int32_t progress,skip=0,flag=0;
+        int32_t progress,skip=0;
+        uint8_t *flag=NULL;
         int16_t phrase=-1;
         int tomb=-1;
         switch(b->building_type){
         case 0xb7:
-            if(pharaoh_pyramid_is_complete(c->buildings,id,c->pyramid) && raw[0x80]==0){
+            if(pharaoh_pyramid_is_complete(c->buildings,id,c->pyramid) && b->pyramid_completion_shown==0){
                 const uint32_t style=(uint32_t)*c->pyramid_style-1u;
                 if(style<5){phrases[0]=pyramid_phrases[style];phrases[1]=(int16_t)(phrases[0]-1);}
-                raw[0x80]=1;goto post;
+                b->pyramid_completion_shown=1;goto post;
             }
             id+=(*c->pyramid_style==5?c->mastaba_parts:c->pyramid_parts)[b->pyramid_size_variant]-1;
             continue;
         case 0xcf:case 0xd0:
-            if(b->pyramid_work_phase==100 && raw[0x80]==0){raw[0x80]=1;phrase=0x233;goto set_phrases;}
+            if(b->pyramid_work_phase==100 && b->pyramid_completion_shown==0){b->pyramid_completion_shown=1;phrase=0x233;goto set_phrases;}
             continue;
         case 0xd2:{
             PharaohMonumentCompletionPlayer *p=&c->players[*c->current_player];
             if(p->sphinx_stage>=16 && p->sphinx_completion_shown==0){p->sphinx_completion_shown=1;phrase=0x231;goto set_phrases;}
             continue;
         }
-        case 0xd5:progress=pharaoh_sun_temple_progress(c->complex,id,0);flag=0x68;skip=99;phrase=0x235;break;
-        case 0xde:progress=pharaoh_mausoleum_progress(c->complex,id,0);flag=0x74;skip=115;phrase=0x23f;break;
-        case 0xe1:progress=pharaoh_library_progress(c->library,id,0);flag=0x68;skip=24;phrase=0x237;break;
-        case 0xe3:progress=pharaoh_caesareum_progress(c->caesareum,id,0);flag=0x68;skip=8;phrase=0x23b;break;
-        case 0xe4:progress=pharaoh_lighthouse_progress(c->lighthouse,id,0);flag=0x68;skip=1;phrase=0x23d;break;
-        case 0xe6:progress=pharaoh_abu_simbel_progress(c->buildings,id,0);flag=0x60;skip=15;phrase=0x239;break;
-        case 0xe5:progress=pharaoh_small_royal_tomb_progress(c->tombs[0],id,0);flag=0x9d;skip=166;phrase=0x241;tomb=0;break;
-        case 0xea:progress=pharaoh_medium_royal_tomb_progress(c->tombs[1],id,0);flag=0x9d;skip=157;phrase=0x243;tomb=1;break;
-        case 0xeb:progress=pharaoh_large_royal_tomb_progress(c->tombs[2],id,0);flag=0x9d;skip=436;phrase=0x245;tomb=2;break;
-        case 0xec:progress=pharaoh_grand_royal_tomb_progress(c->tombs[3],id,0);flag=0x9d;skip=512;phrase=0x247;tomb=3;break;
+        case 0xd5:progress=pharaoh_sun_temple_progress(c->complex,id,0);flag=&b->complex_completion_shown;skip=99;phrase=0x235;break;
+        case 0xde:progress=pharaoh_mausoleum_progress(c->complex,id,0);flag=&b->mausoleum_completion_shown;skip=115;phrase=0x23f;break;
+        case 0xe1:progress=pharaoh_library_progress(c->library,id,0);flag=&b->complex_completion_shown;skip=24;phrase=0x237;break;
+        case 0xe3:progress=pharaoh_caesareum_progress(c->caesareum,id,0);flag=&b->complex_completion_shown;skip=8;phrase=0x23b;break;
+        case 0xe4:progress=pharaoh_lighthouse_progress(c->lighthouse,id,0);flag=&b->complex_completion_shown;skip=1;phrase=0x23d;break;
+        case 0xe6:progress=pharaoh_abu_simbel_progress(c->buildings,id,0);flag=&b->abu_simbel_completion_shown;skip=15;phrase=0x239;break;
+        case 0xe5:progress=pharaoh_small_royal_tomb_progress(c->tombs[0],id,0);flag=&b->royal_tomb_completion_shown;skip=166;phrase=0x241;tomb=0;break;
+        case 0xea:progress=pharaoh_medium_royal_tomb_progress(c->tombs[1],id,0);flag=&b->royal_tomb_completion_shown;skip=157;phrase=0x243;tomb=1;break;
+        case 0xeb:progress=pharaoh_large_royal_tomb_progress(c->tombs[2],id,0);flag=&b->royal_tomb_completion_shown;skip=436;phrase=0x245;tomb=2;break;
+        case 0xec:progress=pharaoh_grand_royal_tomb_progress(c->tombs[3],id,0);flag=&b->royal_tomb_completion_shown;skip=512;phrase=0x247;tomb=3;break;
         default:continue;
         }
-        if(progress>=100 && (tomb!=0 || b->runtime_value_016>=-1) && raw[flag]==0){
+        if(progress>=100 && (tomb!=0 || b->runtime_value_016>=-1) && *flag==0){
             if(tomb>=0){pharaoh_city_refresh_tomb_overlay(c->overlay);pharaoh_map_refresh_all_tiles(c->surface);}
-            raw[flag]=1;
+            *flag=1;
             goto set_phrases;
         }
         id+=skip;

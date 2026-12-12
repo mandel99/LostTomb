@@ -185,7 +185,8 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t religion_advice_flag;
     int32_t venue_shows[4][2]; /* booth, bandstand, pavilion, senet house: [0] shows */
     int32_t entertainment_advice_mode;
-    int32_t entertainment_advice_flag;
+    union { int32_t entertainment_advice_flag;
+        int32_t average_entertainment; /* house average from the culture pass */ };
     int32_t houses_missing_entertainment;
     int32_t months_since_festival; /* festival dialog wait text */
     int8_t god_moods[5];
@@ -239,14 +240,15 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint16_t festival_cost_previous_year;
     int32_t trade_import_resource; /* import yard search cursor, 1..0x23 */
     int32_t trade_export_resource; /* export yard search cursor, 1..0x23 */
-    uint8_t reserved_4498[0x44a0 - 0x4498];
+    int32_t bailout_received;   /* the one debt bailout was paid */
+    int32_t debt_warning_shown; /* cleared while the treasury is positive */
     int32_t city_score_base; /* subtracted from the city score */
     uint8_t reserved_44a4[0x44ac - 0x44a4];
     uint32_t monument_site_building_id; /* building of type 0x5F */
     uint32_t recruiter_placed;
     uint8_t reserved_44b4[0x44c8 - 0x44b4];
     int32_t festival_square_shows;
-    uint8_t reserved_44cc[0x44d0 - 0x44cc];
+    int32_t festival_square_no_shows; /* zoo venues without a show, by weight */
     int32_t countdown_active; /* decremented by 0x004EA740 */
     int32_t countdown_value;
     int32_t countdown_extension_months; /* months granted by the last continue */
@@ -266,10 +268,14 @@ typedef struct PharaohScenarioPlayerRuntime {
     };
     int32_t festival_grand_beer;
     int32_t festival_grand_unavailable;
-    uint8_t reserved_4518[0x4528 - 0x4518];
+    int32_t average_religion, average_education, average_health; /* house averages */
+    uint8_t reserved_4524[4];
     int32_t festival_wait_a;
     int32_t festival_wait_b;
-    uint8_t reserved_4530[0x4540 - 0x4530];
+    uint8_t reserved_4530[4];
+    int32_t sentiment_unemployment; /* unemployment the last sentiment pass saw */
+    int32_t previous_happiness;     /* happiness the warnings compare against */
+    uint8_t reserved_453c[4];
     int32_t sentiment_low_mood_cause;
     int32_t law_breach;
     int32_t kingdom_year_counter_c;
@@ -309,7 +315,8 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint8_t reserved_45f0[0x4630 - 0x45f0];
     uint32_t native_value_4630;
     int32_t enemy_presence_ticks;
-    uint8_t reserved_4638[0x4644 - 0x4638];
+    int32_t sentiment_wage_rate; /* wage rate the last sentiment pass saw */
+    uint8_t reserved_463c[0x4644 - 0x463c];
     int32_t kingdom_soldiers_present;
     uint8_t reserved_4648[0x4658 - 0x4648];
     union { int32_t kingdom_year_counter_g; int32_t collapse_count; /* collapses, capped at 12 */ };
@@ -319,7 +326,9 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint8_t reserved_4670[0x4674 - 0x4670];
     int32_t access_anchor_building_id;
     int32_t soldiers; /* military summary row */
-    uint8_t reserved_467c[0x4698 - 0x467c];
+    uint8_t reserved_467c[0x468b - 0x467c];
+    uint8_t sentiment_housing_due; /* housing mood runs every other pass */
+    uint8_t reserved_468c[0x4698 - 0x468c];
     int32_t kind13_formations;
     uint8_t reserved_469c[0x46a0 - 0x469c];
     uint32_t wages_forecast;
@@ -339,7 +348,7 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t plague_house_count;
     uint32_t special_expenses_previous_year;
     uint32_t special_expenses_current_year; /* requests and festivals */
-    uint8_t reserved_475c[0x4760 - 0x475c];
+    int32_t migration_newcomers_previous; /* newcomers of the last 16-day period */
     int32_t crime_level; /* crime summary row grade */
     union { int32_t criminals;   /* shown with a high crime level */
         int32_t stolen_amount_current_year; /* thefts add here */ };
@@ -362,7 +371,8 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint8_t reserved_47b8[0x4814 - 0x47b8];
     int16_t festival_square_placed;
     int8_t god_curses[5];
-    uint8_t reserved_481b[0x4834 - 0x481b];
+    uint8_t reserved_481b[0x482c - 0x481b];
+    int32_t debt_months, debt_years; /* months and whole years in debt */
     int32_t resource_scroll; /* first visible row of the resource list */
     uint8_t reserved_4838[0x483c - 0x4838];
     uint32_t granary_food_totals[9];

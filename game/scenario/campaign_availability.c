@@ -20,7 +20,7 @@ uint8_t pharaoh_campaign_period_open(const PharaohCampaignIndex *index,
 uint8_t pharaoh_campaign_any_mission_played(const PharaohCampaignIndex *index)
 {
     for (int32_t mission = 0; mission < index->count; ++mission) {
-        if (index->records[mission].bytes[0x3c] != 0) {
+        if (index->records[mission].link.played != 0) {
             return UINT8_C(1);
         }
     }

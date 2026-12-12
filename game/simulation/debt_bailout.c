@@ -2,59 +2,47 @@
 #include "pharaoh/simulation/debt_bailout.h"
 
 #include <stdbool.h>
+#include "pharaoh/scenario/player_record.h"
 #include <stddef.h>
-#include <string.h>
 
 #include "pharaoh/core/percentage_adjust.h"
 #include "pharaoh/ui/message_ids.h"
 
-static int32_t get32(const uint8_t *p, size_t o)
+static PharaohScenarioPlayerRuntime *player(const PharaohDebtBailoutState *s)
 {
-    int32_t v;
-    memcpy(&v, p + o, sizeof v);
-    return v;
-}
-
-static void put32(uint8_t *p, size_t o, int32_t v)
-{
-    memcpy(p + o, &v, sizeof v);
-}
-
-static uint8_t *player(const PharaohDebtBailoutState *s)
-{
-    return s->players + (size_t)*s->current_player * 0x49d8u;
+    return (PharaohScenarioPlayerRuntime *)(void *)s->players + *s->current_player;
 }
 
 void pharaoh_city_debt_bailout_tick(const PharaohDebtBailoutState *s,
     const PharaohDebtBailoutOperations *o)
 {
-    uint8_t *p = player(s);
+    PharaohScenarioPlayerRuntime *p = player(s);
     int32_t message = -1;
 
-    if (get32(p, 0x0c) >= 0) {
-        put32(p, 0x482c, 0);
-        put32(p, 0x4830, 0);
-        put32(p, 0x449c, 0);
-    } else if (get32(p, 0x4498) == 0) {
+    if (p->treasury >= 0) {
+        p->debt_months = 0;
+        p->debt_years = 0;
+        p->debt_warning_shown = 0;
+    } else if (p->bailout_received == 0) {
         const int32_t percent = s->bailout_percent[*s->difficulty];
-        put32(p, 0x0c, get32(p, 0x0c) + pharaoh_adjust_by_percentage(*s->bailout_amount, percent));
-        put32(p, 0x4458, get32(p, 0x4458) + pharaoh_adjust_by_percentage(*s->bailout_amount,
-            s->bailout_percent[*s->difficulty]));
+        p->treasury = p->treasury + pharaoh_adjust_by_percentage(*s->bailout_amount, percent);
+        p->carried_income_current_year += (uint32_t)pharaoh_adjust_by_percentage(*s->bailout_amount,
+            s->bailout_percent[*s->difficulty]);
         o->finance_totals(o->user_data);
         o->finance_tribute(o->user_data);
         p = player(s);
-        put32(p, 0x4498, 1);
+        p->bailout_received = 1;
         if (*s->bailout_amount >= 1) {
             *s->event_popup = 1;
-            if (get32(p, 0x444c) != 10) {
+            if (p->initial_rank != 10) {
                 o->post(o->user_data, 0x73);
                 o->reduce_prosperity(o->user_data);
             } else {
                 message = MessageOutOfMoney;
             }
         }
-    } else if (get32(p, 0x449c) == 0) {
-        put32(p, 0x449c, 1);
+    } else if (p->debt_warning_shown == 0) {
+        p->debt_warning_shown = 1;
         message = MessageDebt;
     }
     if (message >= 0) {
@@ -62,7 +50,7 @@ void pharaoh_city_debt_bailout_tick(const PharaohDebtBailoutState *s,
         o->post(o->user_data, message);
     }
     p = player(s);
-    if (get32(p, 0x42d8) != 0) {
+    if (p->kingdom_rating != 0) {
         return;
     }
     for (PharaohScenarioEvent *e = pharaoh_scenario_invasion_next(s->events, *s->event_count, NULL,

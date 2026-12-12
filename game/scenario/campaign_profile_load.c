@@ -8,24 +8,21 @@ enum {
     PROFILE_BYTES = 0x4a9c,
     PROFILE_FALLBACK_BYTES = 0x4a6c,
     PROFILE_UNREAD_TAIL_BYTES = PROFILE_BYTES - PROFILE_FALLBACK_BYTES,
-    PROFILE_STATE_OFFSET = 0x2cd4,
     PROFILE_STATE_BYTES = 0x1db0,
-    PROFILE_RECORD_BYTES = 0x4c,
-    PROFILE_RECORD_USED_OFFSET = 0x48,
-    PROFILE_COMPLETED_OFFSET = 0x3c
+    PROFILE_RECORD_BYTES = 0x4c
 };
 
 _Static_assert(sizeof(PharaohCampaignProfileFile) == PROFILE_BYTES,
     "campaign profile file size");
 _Static_assert(offsetof(PharaohCampaignProfileFile, campaign.mission_records) ==
-        PROFILE_STATE_OFFSET, "campaign profile state offset");
+        0x2cd4, "campaign profile state offset");
 _Static_assert(sizeof(((PharaohCampaign *)0)->mission_records) ==
         PROFILE_STATE_BYTES, "campaign profile state size");
 _Static_assert(PROFILE_UNREAD_TAIL_BYTES == 0x30,
     "campaign profile fallback tail size");
 _Static_assert(sizeof(((PharaohCampaign *)0)->mission_records[0]) ==
         PROFILE_RECORD_BYTES &&
-    offsetof(PharaohCampaignMissionRecord, used) == PROFILE_RECORD_USED_OFFSET,
+    offsetof(PharaohCampaignMissionRecord, used) == 0x48,
     "campaign profile completion field offset");
 
 uint8_t pharaoh_campaign_profile_load(PharaohCampaign *campaign,
@@ -61,7 +58,7 @@ uint8_t pharaoh_campaign_profile_load(PharaohCampaign *campaign,
     memcpy(campaign->mission_records, profile.campaign.mission_records,
         PROFILE_STATE_BYTES);
     for (int32_t index = 0; index < campaign->mission_name_count; ++index) {
-        campaign->index.records[index].bytes[PROFILE_COMPLETED_OFFSET] =
+        campaign->index.records[index].link.played =
             (uint8_t)(campaign->mission_records[index].used != 0);
     }
     return 1;

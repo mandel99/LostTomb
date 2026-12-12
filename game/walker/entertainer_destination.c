@@ -17,14 +17,13 @@ static int32_t venue_tile(const PharaohEntertainerDestinationContext *c,
     return (int32_t)((uint32_t)*c->grid_origin + (uint32_t)b->road_access_x +
         (uint32_t)b->road_access_y * 228u);
 }
-/* Native show-day bytes are +0xA7/+0xA8/+0xA9, NOT +0x97..99. */
+/* The show-day bytes follow the bazaar supplies (+0xA7..+0xA9). */
 static uint8_t show_days(const PharaohBuildingTypeRecord *b, uint8_t type,
     int first_pass)
 {
-    const uint8_t *bytes = (const uint8_t *)b;
-    if (type == 0x0f || (first_pass && (type == 0x12 || type == 0x69))) return bytes[0xa7];
-    if (type == 0x10) return bytes[0xa8];
-    if (type == 0x11) return bytes[0xa9];
+    if (type == 0x0f || (first_pass && (type == 0x12 || type == 0x69))) return b->runtime_value_a7;
+    if (type == 0x10) return b->runtime_value_a8;
+    if (type == 0x11) return b->venue_show_days_a9;
     return 0;
 }
 /* 0x00467450 */

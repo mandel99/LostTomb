@@ -103,7 +103,15 @@ typedef struct PharaohBuildingTypeRecord {
         int32_t sun_temple_variant; /* native DWORD54 */
         /* 0x00401F70 draws each Abu Simbel part whose byte at +0x61 is set. */
         /* The bazaar's luxury supplies (pottery, jewelry, linen, beer) as one array. */
-        struct { uint8_t bazaar_native_54[0x9e - 0x54]; int16_t bazaar_supply[4]; };
+        /* Completion message flags by monument kind (0x0046F200 sets, 0x004D3DA0 clears). */
+        struct { uint8_t monument_native_54[0x60 - 0x54]; uint8_t abu_simbel_completion_shown;
+            uint8_t monument_native_61[0x68 - 0x61]; uint8_t complex_completion_shown;
+            uint8_t monument_native_69[0x74 - 0x69]; uint8_t mausoleum_completion_shown;
+            uint8_t monument_native_75[0x80 - 0x75]; uint8_t pyramid_completion_shown;
+            uint8_t monument_native_81[0x9d - 0x81]; uint8_t royal_tomb_completion_shown; };
+        struct { uint8_t bazaar_native_54[0x9e - 0x54]; int16_t bazaar_supply[4];
+            uint8_t bazaar_native_a6[0xac - 0xa6];
+            uint8_t bazaar_fetch_slot; /* market slot the bazaar buyer fetches */ };
         struct { uint8_t abu_simbel_native_54[0x61 - 0x54];
             uint8_t abu_simbel_built_parts[12]; };
         struct {
@@ -193,7 +201,7 @@ typedef struct PharaohBuildingTypeRecord {
         };
     };
     uint32_t money_value;
-    uint8_t reserved_bc;
+    uint8_t house_hunger_months; /* months without food, up to 3 */
     uint8_t ruin_has_plague;
     union { uint8_t reserved_be[0xc1 - 0xbe];
         struct { union { uint8_t render_native_be; int8_t house_desirability; }; uint8_t render_tint_bf, render_native_c0; };
@@ -213,7 +221,7 @@ typedef struct PharaohBuildingTypeRecord {
     };
     int32_t orders_view;
     union { uint8_t reserved_e0[0xfc - 0xe0];
-        struct { int32_t native_e0,native_e4,house_malaria_risk,house_plague_distance,native_f0,health_distance_4,health_distance_40000; };
+        struct { int32_t native_e0; union { int32_t native_e4, house_crime_risk; }; int32_t house_malaria_risk,house_plague_distance,native_f0,health_distance_4,health_distance_40000; };
     };
     int32_t house_plague_risk;
     int32_t problem_overlay_flags; /* bits the problems overlay draws as status icons */

@@ -199,59 +199,58 @@ void pharaoh_monuments_reset_runtime_fields(
     int32_t id = 1;
     do {
         PharaohBuildingTypeRecord *building = &buildings[id];
-        uint8_t *record = (uint8_t *)building;
         if (building->state == 1u) {
             switch (building->building_type) {
             case 0xb7:
-                record[0x80] = 0;
+                building->pyramid_completion_shown = 0;
                 id += -1 + (pyramid_style == 5 ?
                     mastaba_part_counts[building->pyramid_size_variant] :
                     pyramid_part_counts[building->pyramid_size_variant]);
                 break;
             case 0xcf:
             case 0xd0:
-                record[0x80] = 0;
+                building->pyramid_completion_shown = 0;
                 break;
             case 0xd2:
                 *sphinx_completed = 0;
                 break;
             case 0xd5:
-                record[0x68] = 0;
+                building->complex_completion_shown = 0;
                 id += 99;
                 break;
             case 0xde:
-                record[0x74] = 0;
+                building->mausoleum_completion_shown = 0;
                 id += 0x73;
                 break;
             case 0xe1:
-                record[0x68] = 0;
+                building->complex_completion_shown = 0;
                 id += 0x18;
                 break;
             case 0xe3:
-                record[0x68] = 0;
+                building->complex_completion_shown = 0;
                 id += 8;
                 break;
             case 0xe4:
-                record[0x68] = 0;
+                building->complex_completion_shown = 0;
                 break;
             case 0xe5:
-                record[0x9d] = 0;
+                building->royal_tomb_completion_shown = 0;
                 id += 0xa6;
                 break;
             case 0xe6:
-                record[0x60] = 0;
+                building->abu_simbel_completion_shown = 0;
                 id += 0x0f;
                 break;
             case 0xea:
-                record[0x9d] = 0;
+                building->royal_tomb_completion_shown = 0;
                 id += 0x9d;
                 break;
             case 0xeb:
-                record[0x9d] = 0;
+                building->royal_tomb_completion_shown = 0;
                 id += 0x1b4;
                 break;
             case 0xec:
-                record[0x9d] = 0;
+                building->royal_tomb_completion_shown = 0;
                 id += 0x200;
                 break;
             default:
@@ -1148,15 +1147,13 @@ int32_t pharaoh_building_market_max_food_stock(
     const int32_t *resource_ids, int32_t resource_count)
 {
     int32_t result = 0;
-    const uint8_t *record;
     if (building_id < 1 ||
         (buildings[building_id].building_type != 70 &&
          buildings[building_id].building_type != 190)) return 0;
-    record = (const uint8_t *)&buildings[building_id];
     for (int32_t i = 0; i < resource_count; ++i) {
         if (resource_ids[i] != 0) {
             const int32_t slot = market_food_slot(resource_ids[i]);
-            const int32_t value = *(const int16_t *)(record + 0x56 + slot * 2);
+            const int32_t value = buildings[building_id].resource_stock[slot];
             if (value > result) result = value;
         }
     }

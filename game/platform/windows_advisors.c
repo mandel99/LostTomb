@@ -25,6 +25,7 @@
 #include "pharaoh/ui/military_advisor.h"
 #include "pharaoh/ui/military_overseer_actions.h"
 #include "pharaoh/military/native_orders.h"
+#include "pharaoh/military/army_update.h"
 #include "pharaoh/map/ferry_routing.h"
 #include "pharaoh/ui/unit_panel_live.h"
 #include "pharaoh/building/kingdom_access.h"
@@ -199,7 +200,7 @@ static const char suffix_dollar[]="$";
    0x005C4EC8 (return) and 0x005C4EE4 (recall). */
 static const int16_t military_return_rect[4]={532,347,612,395};
 static const int16_t military_recall_rect[4]={545,35,620,70};
-enum { FORMATION_RECORDS = 50, FORMATION_BYTES = 0x90 };
+enum { FORMATION_RECORDS = 50 };
 /* LOSTTOMB_DIAGNOSTIC_ADVISORS=1: every tab drawn and enabled (diagnostics only). */
 /* Pinned 0x005C5B90 (up) and 0x005C5B78 (down): square buttons, action 0x0040C760. */
 static const uint8_t native_resource_up[24]={24,0,0,0,16,0,24,0,96,199,64,0,0,0,0,4,0,0,0,0,1,0,0,0};
@@ -460,10 +461,14 @@ static uint8_t request_enabled(void *data,const uint8_t *request) /* 0x0044D4C0 
     (void)data;
     return pharaoh_event_record_is_enabled_0044d4c0(request);
 }
+static const PharaohArmyFormation *advisor_formation(const PharaohWindowsAdvisors *a,int32_t id)
+{
+    return (const PharaohArmyFormation *)(const void *)a->military.formations+id;
+}
 static int32_t military_active_count(void *data) /* 0x004B78F0: records 1..49 */
 {
     const PharaohWindowsAdvisors *a=data;
-    return pharaoh_native_record90_active_count_004b78f0(a->military.formations+FORMATION_BYTES,
+    return pharaoh_native_record90_active_count_004b78f0((const uint8_t *)advisor_formation(a,1),
         FORMATION_RECORDS-1);
 }
 static int32_t military_nth_active(void *data,int32_t ordinal) /* 0x004B78B0 */
@@ -476,7 +481,7 @@ static int32_t military_on_ship(void *data,int32_t formation) /* 0x0040B5E0 */
 {
     const PharaohWindowsAdvisors *a=data;
     int16_t walkers[16];
-    memcpy(walkers,a->military.formations+(size_t)formation*FORMATION_BYTES+8,sizeof walkers);
+    memcpy(walkers,advisor_formation(a,formation)->member_ids,sizeof walkers);
     return pharaoh_formation_legion_is_on_ship(walkers,
         pharaoh_mission_scene_storage(a->scene)->view.walkers);
 }
@@ -2258,7 +2263,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
             .players=(const uint8_t *)(const void *)saved->view.players,
             .current_player=(const uint32_t *)(const void *)saved->view.current_player,
             .formations=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_FORMATIONS,
-                FORMATION_RECORDS*FORMATION_BYTES),
+                FORMATION_RECORDS*sizeof(PharaohArmyFormation)),
             .formation_count=&a->formation_count,.portrait_image=GROUP(0x00f5681cu),
             .bullet_image=GROUP(0x00f5690cu),.standard_image=GROUP(0x00f56814u),
             .ship_standard_image=GROUP(0x00f56434u),.button_image=GROUP(0x00f56834u),

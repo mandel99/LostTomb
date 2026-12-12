@@ -1,11 +1,6 @@
 #include "pharaoh/commerce/market_selection.h"
 
-#include <string.h>
-
 enum {
-    MARKET_BUILDING_STRIDE = 0x108,
-    MARKET_INVENTORY_OFFSET = 0x56,
-    MARKET_FETCH_SLOT_OFFSET = 0xac,
     MARKET_ITEMS = 4,
     MARKET_FOOD_LOW = 600,
     MARKET_FOOD_VERY_LOW = 50,
@@ -26,25 +21,22 @@ static int32_t market_slot(int32_t resource)
     }
 }
 
-static uint8_t *market_building(const PharaohMarketSelectionContext *c,
+static PharaohBuildingTypeRecord *market_building(const PharaohMarketSelectionContext *c,
     int32_t building_id)
 {
-    return c->buildings + building_id * MARKET_BUILDING_STRIDE;
+    return (PharaohBuildingTypeRecord *)(void *)c->buildings + building_id;
 }
 
 static int16_t market_stock(const PharaohMarketSelectionContext *c,
     int32_t building_id, int32_t slot)
 {
-    int16_t value;
-    memcpy(&value, market_building(c, building_id) + MARKET_INVENTORY_OFFSET +
-        slot * 2, sizeof value);
-    return value;
+    return market_building(c, building_id)->resource_stock[slot];
 }
 
 static void market_fetch(const PharaohMarketSelectionContext *c,
     int32_t building_id, int32_t slot)
 {
-    market_building(c, building_id)[MARKET_FETCH_SLOT_OFFSET] = (uint8_t)slot;
+    market_building(c, building_id)->bazaar_fetch_slot = (uint8_t)slot;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004673C0. */

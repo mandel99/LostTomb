@@ -1,40 +1,27 @@
 /* Monthly kingdom penalty for a city in debt. */
 #include "pharaoh/simulation/debt_penalty.h"
 
-#include <string.h>
-
+#include "pharaoh/scenario/player_record.h"
 #include "pharaoh/simulation/culture_ratings.h"
 #include "pharaoh/ui/message_ids.h"
 
-static int32_t get(const uint8_t *p, size_t offset)
-{
-    int32_t v;
-    memcpy(&v, p + offset, sizeof v);
-    return v;
-}
-
-static void put(uint8_t *p, size_t offset, int32_t v)
-{
-    memcpy(p + offset, &v, sizeof v);
-}
-
 void pharaoh_city_debt_month_tick(PharaohDebtPenaltyContext *c)
 {
-    uint8_t *p = c->players + (size_t)*c->current_player * 0x49d8u;
+    PharaohScenarioPlayerRuntime *p = (PharaohScenarioPlayerRuntime *)(void *)c->players + *c->current_player;
     int32_t months, years;
 
-    if (get(p, 0x0c) >= 0) {
-        put(p, 0x482c, 0);
-        put(p, 0x4830, 0);
+    if (p->treasury >= 0) {
+        p->debt_months = 0;
+        p->debt_years = 0;
         return;
     }
-    months = get(p, 0x482c) + 1;
-    put(p, 0x482c, months);
+    months = p->debt_months + 1;
+    p->debt_months = months;
     if (months == 0 || months % 12 != 0) {
         return;
     }
-    years = get(p, 0x4830) + 1;
-    put(p, 0x4830, years);
+    years = p->debt_years + 1;
+    p->debt_years = years;
     if (years > 9) {
         years = 10;
     }

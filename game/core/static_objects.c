@@ -1,5 +1,8 @@
 #include "pharaoh/core/static_objects.h"
 
+#include "pharaoh/military/legion_orders.h"
+#include "pharaoh/scenario/player_record.h"
+
 #include <stddef.h>
 #include <string.h>
 
@@ -152,9 +155,10 @@ void pharaoh_native_building_field_clear_004d4080(
 void pharaoh_native_two_words_clear_004d40a0(uint8_t *players)
 {
     for (int32_t player = 0; player < 2; ++player) {
-        uint8_t *const record = players + player * 0x49d8;
-        *(uint32_t *)(record + 0x44c8) = 0;
-        *(uint32_t *)(record + 0x44cc) = 0;
+        PharaohScenarioPlayerRuntime *const record =
+            (PharaohScenarioPlayerRuntime *)(void *)players + player;
+        record->festival_square_shows = 0;
+        record->festival_square_no_shows = 0;
     }
 }
 
@@ -237,19 +241,20 @@ void pharaoh_native_service_records_decay_0041d6f0(int32_t records[69][32])
 int32_t pharaoh_native_record90_has_ready_004b7590(
     const uint8_t *records, int32_t count)
 {
+    const PharaohNativeLegionRecord *legion = (const PharaohNativeLegionRecord *)(const void *)records;
     int32_t index;
-    for (index = 0; index < count; ++index, records += 0x90)
-        if (records[0] == 1 && records[0x42] != 0 &&
-            *(const int16_t *)(records + 0x46) > 0) return 1;
+    for (index = 0; index < count; ++index, ++legion)
+        if (legion->state == 1 && legion->kind != 0 && legion->recruit_type > 0) return 1;
     return 0;
 }
 
 int32_t pharaoh_native_record90_active_count_004b78f0(
     const uint8_t *records, int32_t count)
 {
+    const PharaohNativeLegionRecord *legion = (const PharaohNativeLegionRecord *)(const void *)records;
     int32_t index, result = 0;
-    for (index = 0; index < count; ++index, records += 0x90)
-        if (records[0] == 1 && records[0x42] != 0) ++result;
+    for (index = 0; index < count; ++index, ++legion)
+        if (legion->state == 1 && legion->kind != 0) ++result;
     return result;
 }
 
@@ -259,8 +264,9 @@ int32_t pharaoh_native_record90_nth_active_004b78b0(
 {
     int32_t index, found = 1;
     for (index = 1; index < count; ++index) {
-        const uint8_t *record = records + index * 0x90;
-        if (record[0] == 1 && record[0x42] != 0) {
+        const PharaohNativeLegionRecord *record =
+            (const PharaohNativeLegionRecord *)(const void *)records + index;
+        if (record->state == 1 && record->kind != 0) {
             if (found == ordinal) return index;
             ++found;
         }
