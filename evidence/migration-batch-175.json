@@ -5,7 +5,7 @@
   "checkpoint_kind": "Raw byte offsets replaced by named fields; no function migrated",
   "method": "Each field was named from its native readers and writers in the pinned EXE. Unicorn reran every mapped function whose C changed.",
   "named": [
-    "Royal tomb sizes by the SG3 each loads (0x004F46D5..0x004F474B, library slots 25/27/28/29, tag ranges from the loader limits): small TombThut (Thutmose, groups 791..811), medium TombTut (Tutankhamun, 828..850), large TombSeti (Seti, 851..879), grand TombRam (Ramses, 880..914); mission byte 0x00E38EA8 selects the *Fin variants.",
+    "Royal tomb sizes by the SG3 each loads (0x004F46D5..0x004F474B, library slots 25/27/28/29, tag ranges from the loader limits): small TombThut (Thutmose, groups 791..811), medium TombTut (Tutankamen, 828..850), large TombSeti (Seti, 851..879), grand TombRam (Ramses, 880..914); mission byte 0x00E38EA8 selects the *Fin variants.",
     "PharaohRoyalTombChamberKind names chamber_kind 0..29 after the bitmap of each kind group in the four files (hallwaysbmp, room1..room4_5, thutmose, tombground, Entrance(All), tutankamen, seti, ramses, tombcliff, hallwaysbmp2); closed_image is the tombground variant drawn from group 805 while a part is unstarted.",
     "PharaohAbuSimbelPartKind names the Abu Simbel part kinds after AbuSimbel.sg3 (library 26, groups 812..827) as 0x00401800 draws them: abu-cliffs 0..6, midcut_back 7, midcut_front 8, stairs 9, 2statue 10..11.",
     "Monument building kinds use the BuildingX names of building_type_ids.h."

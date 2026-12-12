@@ -81,9 +81,9 @@ enum PharaohRoyalTombChamberKind {
     PHARAOH_TOMB_CHAMBER_THUTMOSE_2 = 16,
     PHARAOH_TOMB_CHAMBER_GROUND = 17,        /* tombground */
     PHARAOH_TOMB_CHAMBER_ENTRANCE = 18,      /* Entrance(All) */
-    PHARAOH_TOMB_CHAMBER_TUTANKHAMUN_1 = 19, /* 19..21: tutankamen */
-    PHARAOH_TOMB_CHAMBER_TUTANKHAMUN_2 = 20,
-    PHARAOH_TOMB_CHAMBER_TUTANKHAMUN_3 = 21,
+    PHARAOH_TOMB_CHAMBER_TUTANKAMEN_1 = 19, /* 19..21: tutankamen */
+    PHARAOH_TOMB_CHAMBER_TUTANKAMEN_2 = 20,
+    PHARAOH_TOMB_CHAMBER_TUTANKAMEN_3 = 21,
     PHARAOH_TOMB_CHAMBER_SETI_1 = 22,        /* 22..23: seti */
     PHARAOH_TOMB_CHAMBER_SETI_2 = 23,
     PHARAOH_TOMB_CHAMBER_RAMSES_1 = 24,      /* 24..26: ramses */
@@ -107,7 +107,7 @@ enum PharaohRoyalTombChamberKind {
     PharaohProjectionRecord parts[Parts]; \
 } Name
 PHARAOH_ROYAL_TOMB_OBJECT(PharaohSmallRoyalTombObject, 0xa7);  /* Thutmose, TombThut; vtable 0x00570160, BuildingSmallRoyalTomb */
-PHARAOH_ROYAL_TOMB_OBJECT(PharaohMediumRoyalTombObject, 0x9e); /* Tutankhamun, TombTut; vtable 0x00570268, BuildingMediumRoyalTomb */
+PHARAOH_ROYAL_TOMB_OBJECT(PharaohMediumRoyalTombObject, 0x9e); /* Tutankamen, TombTut; vtable 0x00570268, BuildingMediumRoyalTomb */
 PHARAOH_ROYAL_TOMB_OBJECT(PharaohLargeRoyalTombObject, 0x1b5); /* Seti, TombSeti; vtable 0x00570228, BuildingLargeRoyalTomb */
 PHARAOH_ROYAL_TOMB_OBJECT(PharaohGrandRoyalTombObject, 0x201); /* Ramses, TombRam; vtable 0x005701E8, BuildingGrandRoyalTomb */
 _Static_assert(sizeof(PharaohRoyalTombObjectHead) == 0x58 &&
