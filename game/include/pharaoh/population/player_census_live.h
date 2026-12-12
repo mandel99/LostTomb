@@ -1,13 +1,13 @@
 #ifndef PHARAOH_POPULATION_PLAYER_CENSUS_LIVE_H
 #define PHARAOH_POPULATION_PLAYER_CENSUS_LIVE_H
 #include <stdint.h>
-#include "pharaoh/runtime/game_file_upgrade.h"
+#include "pharaoh/scenario/player_record.h"
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/population/age_counts.h"
 typedef struct PharaohPlayerCensusLive {
-    PharaohUpgradePlayerRecord *players; /* 0x00EA1870 */
+    PharaohScenarioPlayerRuntime *players; /* 0x00EA1870 */
     const int32_t *current_player; /* 0x00EAAC28 */
-    /* players[i].bytes+0x25C4 of players 0 and 1 */
+    /* people_at_age of players 0 and 1 */
     int16_t *people_at_age[2];      /* 0x00EA3E34 0x00EA880C */
     const uint32_t *random_pool;    /* 0x00D3B1C8 */
     const int32_t *random_pool_index; /* 0x00D3B1C4 */

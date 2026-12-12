@@ -283,62 +283,94 @@ void pharaoh_native_tables_clear_0040f250(
     for (index = 0; index < 51; ++index) second[index] = 0;
 }
 
-/* Complete C translation of Pharaoh.exe 0x004D1880. */
+/* Complete C translation of Pharaoh.exe 0x004D1880: the save upgrade that
+   moves the first seven granary food totals to their current place. */
 void pharaoh_native_player_copy_seven_dwords_004d1880(
-    uint8_t *players, int32_t count)
+    PharaohScenarioPlayerRuntime *players, int32_t count)
 {
     int32_t player, index;
     for (player = 0; player < count; ++player) {
-        uint8_t *p = players + player * 0x49d8;
+        PharaohScenarioPlayerRuntime *p = &players[player];
         for (index = 0; index < 7; ++index)
-            *(uint32_t *)(p + 0x483c + index * 4) =
-                *(const uint32_t *)(p + 0x2900 + index * 4);
+            p->granary_food_totals[index] = p->legacy_granary_food_totals[index];
     }
 }
 
-/* Complete C translation of Pharaoh.exe 0x004D1A70. */
-void pharaoh_native_player_expand_word_tables_004d1a70(uint8_t *players)
+/* Complete C translation of Pharaoh.exe 0x004D1A70: the save upgrade that
+   widens the twenty WORD workshop entries and clears the twenty new ones. */
+void pharaoh_native_player_expand_word_tables_004d1a70(PharaohScenarioPlayerRuntime *players)
 {
+    enum { LegacyWorkshopEntries = 20 };
     int32_t player, index;
     for (player = 0; player < 2; ++player) {
-        uint8_t *p = players + player * 0x49d8;
-        for (index = 0; index < 20; ++index) {
-            *(int32_t *)(p + 0x3c64 + index * 4) =
-                (int32_t)*(const int16_t *)(p + 0x291c + index * 2);
-            *(int32_t *)(p + 0x3d04 + index * 4) =
-                (int32_t)*(const int16_t *)(p + 0x2944 + index * 2);
+        PharaohScenarioPlayerRuntime *p = &players[player];
+        for (index = 0; index < LegacyWorkshopEntries; ++index) {
+            p->workshop_stock[index] = p->legacy_workshop_stock[index];
+            p->workshop_space[index] = p->legacy_workshop_space[index];
         }
-        for (index = 0; index < 20; ++index) {
-            *(uint32_t *)(p + 0x3cb4 + index * 4) = 0;
-            *(uint32_t *)(p + 0x3d54 + index * 4) = 0;
+        for (index = 0; index < LegacyWorkshopEntries; ++index) {
+            p->workshop_stock[LegacyWorkshopEntries + index] = 0;
+            p->workshop_space[LegacyWorkshopEntries + index] = 0;
         }
     }
 }
 
-/* Complete C translation of Pharaoh.exe 0x004D4040. */
-void pharaoh_native_current_player_block_clear_004d4040(uint8_t *player)
+/* Complete C translation of Pharaoh.exe 0x004D4040: the save upgrade that
+   forgets which foods and resources the current player has seen. */
+void pharaoh_native_current_player_block_clear_004d4040(PharaohScenarioPlayerRuntime *player)
 {
-    int32_t index;
-    *(uint32_t *)(player + 0x298c) = 0;
-    *(uint32_t *)(player + 0x2990) = 0;
-    player[0x2994] = 0;
-    for (index = 0; index < 9; ++index)
-        *(uint32_t *)(player + 0x2995 + index * 4) = 0;
+    memset(player->food_known, 0, sizeof player->food_known);
+    memset(player->resource_known, 0, sizeof player->resource_known);
 }
 
-/* Complete C translation of Pharaoh.exe 0x00454D70. */
-void pharaoh_city_houses_reset_demands(uint8_t *player)
+_Static_assert(offsetof(PharaohScenarioPlayerRuntime, houses_missing_more_entertainment) == 0x430c &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_missing_entertainment) == 0x4388 &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_missing_more_education) == 0x4310 &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_missing_education) == 0x4314 &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_missing_religion) == 0x4350 &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_missing_third_religion) == 0x4358 &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_missing_dentist) == 0x4324 &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_missing_courthouse) == 0x4328 &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_missing_health) == 0x433c &&
+    offsetof(PharaohScenarioPlayerRuntime, education_advice_first) == 0x4318 &&
+    offsetof(PharaohScenarioPlayerRuntime, education_advice_second) == 0x431c &&
+    offsetof(PharaohScenarioPlayerRuntime, health_advice_second) == 0x4344 &&
+    offsetof(PharaohScenarioPlayerRuntime, health_advice_first) == 0x4348 &&
+    offsetof(PharaohScenarioPlayerRuntime, health_advice_third) == 0x434c &&
+    offsetof(PharaohScenarioPlayerRuntime, religion_advice_flag) == 0x435c &&
+    offsetof(PharaohScenarioPlayerRuntime, food_known) == 0x298c &&
+    offsetof(PharaohScenarioPlayerRuntime, resource_known) == 0x2995 &&
+    offsetof(PharaohScenarioPlayerRuntime, granary_food_totals) == 0x483c,
+    "house demand counters keep the native offsets");
+
+/* Complete C translation of Pharaoh.exe 0x00454D70, in the native store order. */
+void pharaoh_city_houses_reset_demands(PharaohScenarioPlayerRuntime *player)
 {
-    static const uint16_t offsets[27] = {
-        0x42a4, 0x42ac, 0x42b4, 0x42bc,
-        0x4304, 0x4308, 0x430c, 0x4388,
-        0x4310, 0x4314, 0x4350, 0x4354, 0x4358,
-        0x4320, 0x4324, 0x4328, 0x433c, 0x4340,
-        0x432c, 0x4318, 0x431c, 0x4344, 0x4348, 0x434c,
-        0x435c, 0x474c, 0x4748
-    };
-    for (int32_t i = 0; i < 27; ++i)
-        *(uint32_t *)(player + offsets[i]) = 0;
+    int32_t i;
+    for (i = 0; i < 4; ++i) player->unused_demand_counters[i][0] = 0;
+    player->houses_missing_water = 0;
+    player->houses_missing_well = 0;
+    player->houses_missing_more_entertainment = 0;
+    player->houses_missing_entertainment = 0;
+    player->houses_missing_more_education = 0;
+    player->houses_missing_education = 0;
+    player->houses_missing_religion = 0;
+    player->houses_missing_second_religion = 0;
+    player->houses_missing_third_religion = 0;
+    player->unused_house_demand = 0;
+    player->houses_missing_dentist = 0;
+    player->houses_missing_courthouse = 0;
+    player->houses_missing_health = 0;
+    player->houses_missing_more_health = 0;
+    player->houses_missing_food = 0;
+    player->education_advice_first = 0;
+    player->education_advice_second = 0;
+    player->health_advice_second = 0;
+    player->health_advice_first = 0;
+    player->health_advice_third = 0;
+    player->religion_advice_flag = 0;
+    player->houses_missing_any_courthouse = 0;
+    player->health_advice_fourth = 0;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00405170. */

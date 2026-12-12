@@ -1320,9 +1320,9 @@ LAB_0048f614:
           uVar14 = (uint)(byte)formation->direction;
         }
         else {
-          if ((7 < (byte)formation->alternate_direction) || (w->attack_image_offset != '\0'))
+          if ((7 < (byte)formation->direction_delay) || (w->attack_image_offset != '\0'))
           goto LAB_00490650;
-          uVar14 = (uint)(byte)formation->alternate_direction;
+          uVar14 = (uint)(byte)formation->direction_delay;
         }
       }
       else {

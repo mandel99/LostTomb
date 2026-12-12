@@ -8,7 +8,7 @@ STEP(v76, pharaoh_game_file_upgrade_empire_object_states(c->empire_objects))
 STEP(v78, pharaoh_native_record90_set_word_minus_one_004d1840(
     (PharaohNativeRecord90 *)(void *)(c->formations + 1), 0x82))
 STEP(v79, pharaoh_native_record30_set_three_words_minus_one_004d1860(c->messages, 0x12))
-STEP(v7a, pharaoh_native_player_copy_seven_dwords_004d1880((uint8_t *)c->read->players, 2))
+STEP(v7a, pharaoh_native_player_copy_seven_dwords_004d1880(c->read->players, 2))
 STEP(v7b, pharaoh_game_file_upgrade_widen_player_counts((PharaohUpgradePlayerRecord *)(void *)c->read->players))
 STEP(v7c_cities, pharaoh_game_file_relayout_empire_cities(c->empire_cities))
 STEP(v7c_players, pharaoh_game_file_relayout_players((PharaohUpgradePlayerRecord *)(void *)c->read->players))
@@ -26,14 +26,14 @@ STEP(v92_formations, pharaoh_native_record90_clear_byte_004d3f40(
     (PharaohNativeRecord90 *)(void *)(c->formations + 1), 0x68))
 STEP(v94, pharaoh_game_file_rebuild_ship_walker_ids((PharaohUpgradeFormationRecord *)(void *)c->formations, c->walkers))
 STEP(v95, pharaoh_buildings_reset_runtime_fields(c->read->buildings))
-STEP(v96, pharaoh_native_current_player_block_clear_004d4040((uint8_t *)&c->read->players[*c->read->current_player]))
+STEP(v96, pharaoh_native_current_player_block_clear_004d4040(&c->read->players[*c->read->current_player]))
 STEP(v98, pharaoh_saved_events_upgrade_resources(c->event_count, c->events,
     c->resource_prices, c->default_resource_prices))
 STEP(v99, pharaoh_game_file_upgrade_empire_object_flags(c->empire_objects))
 STEP(v9b_buildings, pharaoh_native_building_field_clear_004d4080(
     (uint8_t *)c->read->buildings, 4000, 264, 0x86))
 STEP(v9b_words, pharaoh_native_two_words_clear_004d40a0((uint8_t *)c->read->players))
-STEP(v9c, pharaoh_native_player_expand_word_tables_004d1a70((uint8_t *)c->read->players))
+STEP(v9c, pharaoh_native_player_expand_word_tables_004d1a70(c->read->players))
 STEP(va0, pharaoh_game_file_upgrade_building_orientation((PharaohUpgradeBuildingRecord *)(void *)c->read->buildings))
 #undef STEP
 

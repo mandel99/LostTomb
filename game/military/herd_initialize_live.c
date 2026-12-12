@@ -64,7 +64,7 @@ static void initialize_group(const PharaohHerdInitializeLive *c,int mode,int poi
         *c->random->pool_index=pool_index+1;
         advance_seeds(c->random);
         w->wait_ticks=(int16_t)((c->random->values->random_1_15_bit%25)*(mode?1u:4u));
-        w->reserved_062[0]=(uint8_t)ordinal;
+        w->index_in_formation=(uint8_t)ordinal;
     }
 }
 /* 0x004BB3F0 */

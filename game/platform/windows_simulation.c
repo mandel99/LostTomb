@@ -1300,9 +1300,8 @@ static PharaohFoodRateContext food_rate_for_player(PharaohWindowsSimulation *s,
 
 static PharaohPlayerCensusLive sentiment_census(PharaohWindowsSimulation *s)
 {
-    uint8_t *players=(uint8_t *)(void *)s->saved->view.players;
     return (PharaohPlayerCensusLive){
-        .players=(PharaohUpgradePlayerRecord *)(void *)players,
+        .players=s->saved->view.players,
         .current_player=(const int32_t *)(const void *)s->tick.current_player,
         .people_at_age={
             s->saved->view.players[0].people_at_age,
@@ -2471,7 +2470,7 @@ static void day_step(void *data, PharaohDayTickStep step)
     }
     case DayStepHousePopulation: {
         PharaohPlayerCensusLive census={
-            .players=(PharaohUpgradePlayerRecord *)(void *)s->saved->view.players,
+            .players=s->saved->view.players,
             .current_player=(const int32_t *)(const void *)s->saved->view.current_player,
             .buildings=s->saved->view.buildings};
         pharaoh_population_update_house_native_e4(&census);

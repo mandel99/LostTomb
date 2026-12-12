@@ -156,13 +156,13 @@ void pharaoh_formation_update_recruit_type(const PharaohLegionNativeContext *c,
 }
 
 /* Shared original morale algorithm; retain intermediate WORD publication. */
-static void formation_morale_apply(int16_t kind,int16_t leader,uint8_t subtype,
+static void formation_morale_apply(int16_t kind,int16_t trained,uint8_t subtype,
     volatile int16_t *value,int16_t delta)
 {
     int32_t maximum;
-    if(kind==13)maximum=leader!=0?100:80;
+    if(kind==13)maximum=trained!=0?100:80;
     else if(kind==57)maximum=100;
-    else if(kind==12||kind==11)maximum=leader!=0?80:60;
+    else if(kind==12||kind==11)maximum=trained!=0?80:60;
     else maximum=subtype==13?80:70;
     *value=(int16_t)((uint16_t)*value+(uint16_t)delta);
     if(*value>maximum)*value=(int16_t)maximum;
@@ -174,7 +174,7 @@ void pharaoh_formation_change_morale(PharaohLegionOrderState *state,
 {
     if(formation_id==0)return;
     PharaohLegionOrderFormation *f=&state->formations[(uint32_t)formation_id];
-    formation_morale_apply(f->kind,f->leader_id,f->subtype,&f->morale,delta);
+    formation_morale_apply(f->kind,f->has_military_training,f->subtype,&f->morale,delta);
 }
 
 __declspec(noinline) void pharaoh_formation_change_morale_native(PharaohNativeLegionRecord *formations,
@@ -182,7 +182,7 @@ __declspec(noinline) void pharaoh_formation_change_morale_native(PharaohNativeLe
 {
     if(formation_id==0)return;
     PharaohNativeLegionRecord *f=&formations[formation_id];
-    formation_morale_apply(f->strength_class,f->morale_leader_id,f->enemy_type,&f->morale,delta);
+    formation_morale_apply(f->strength_class,f->has_military_training,f->enemy_type,&f->morale,delta);
 }
 
 static void formations_change_morale_by_kind(PharaohNativeLegionRecord *formations,
@@ -326,7 +326,7 @@ void pharaoh_legion_order_button_borrowed(const PharaohLegionOrderBorrowedState 
                 *f->disabled!=0 || *f->order_mode>1)continue;
             if(*f->order_mode==1){
                 if(s->formation_id!=0)
-                    formation_morale_apply(*f->kind,*f->leader_id,*f->subtype,f->morale,10);
+                    formation_morale_apply(*f->kind,*f->has_military_training,*f->subtype,f->morale,10);
                 selected=*s->current_walker_id;
             }
             *order_walker_field(w,index,w->state)=0;
@@ -365,7 +365,7 @@ static PharaohLegionOrderBorrowedState normalized_order_state(
     PharaohLegionOrderFormation *const f=&state->formations[formation];
     const PharaohLegionOrderBorrowedState borrowed={
         formation,
-        {&f->kind,f->walkers,&f->leader_id,&f->order,&f->morale,&f->previous_order,
+        {&f->kind,f->walkers,&f->has_military_training,&f->order,&f->morale,&f->previous_order,
             &f->resume_order,&f->field_126,&f->availability,&f->order_mode,&f->subtype,
             &f->disabled,&f->alternate_order,&f->task},
         {(uint8_t *)(void *)state->walkers,sizeof(*state->walkers),

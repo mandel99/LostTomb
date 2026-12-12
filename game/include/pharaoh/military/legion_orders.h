@@ -36,7 +36,8 @@ typedef struct PharaohNativeLegionRecord {
     uint8_t reserved_043[3];
     int16_t recruit_type;
     union { uint8_t reserved_048[8];
-        struct { int16_t morale_leader_id; uint8_t reserved_04a[6]; }; };
+        /* raises the morale cap (004B7B50); set by soldiers at an academy */
+        struct { int16_t has_military_training; uint8_t reserved_04a[6]; }; };
     int16_t recent_fight;
     union { uint8_t reserved_052[0x0a];
         struct { uint8_t reserved_052a[8]; int16_t layout_active_05a; }; };
@@ -53,7 +54,7 @@ typedef struct PharaohNativeLegionRecord {
     uint8_t direction;
     int16_t previous_x;
     int16_t previous_y;
-    uint8_t direction_hold_ticks;
+    uint8_t direction_delay; /* countdown of the 004B8130 direction update */
     uint8_t orientation;
     uint8_t months_from_home;
     uint8_t months_very_low_morale;
@@ -79,7 +80,7 @@ typedef struct PharaohLegionOrderFormation {
     int16_t walkers[PHARAOH_LEGION_WALKER_COUNT];
     int16_t order;
     int16_t morale;
-    int16_t leader_id;
+    int16_t has_military_training;
     int16_t previous_order;
     uint8_t order_mode;
     uint8_t subtype;
@@ -119,7 +120,7 @@ typedef struct PharaohLegionOrderState {
  * public model and the actual144/388-byte pools bind these concrete fields;
  * no formation/walker state is copied and no endpoint callbacks are used. */
 typedef struct PharaohLegionOrderFormationFields {
-    const volatile int16_t *kind,*walkers,*leader_id;
+    const volatile int16_t *kind,*walkers,*has_military_training;
     volatile int16_t *order,*morale,*previous_order,*resume_order;
     const volatile int16_t *field_126,*availability;
     const volatile uint8_t *order_mode,*subtype,*disabled,*alternate_order;

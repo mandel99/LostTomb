@@ -599,7 +599,7 @@ __declspec(noinline) void pharaoh_building_update_lifecycle(PharaohLifecycleCont
 /* 0x004528B0: per-house evolve dispatch and twice-monthly consumption. */
 __declspec(noinline) void pharaoh_house_tick_evolve(PharaohLifecycleContext *c)
 {
-    pharaoh_city_houses_reset_demands((uint8_t *)(void *)current_city(c));
+    pharaoh_city_houses_reset_demands((PharaohScenarioPlayerRuntime *)(void *)current_city(c));
     *c->routing_dirty = 0;
     for (*c->house_cursor = 1; *c->house_cursor < 4000; ++*c->house_cursor) {
         const int32_t id = *c->house_cursor;

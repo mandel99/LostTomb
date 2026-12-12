@@ -24,5 +24,5 @@ void pharaoh_map_load_reset_live(PharaohMapLoadResetContext *c){
     for(unsigned i=0;i<60;++i)c->route_views[i].bytes[0]=0;
     *c->version=0xa0;pharaoh_city_view_calculate_map_bounds(c->view);
     *c->type_b6_count=pharaoh_building_count_active_type_b6(c->buildings,*c->highest_id);
-    pharaoh_native_current_player_block_clear_004d4040((uint8_t*)(void*)((PharaohScenarioPlayerRuntime*)(void*)c->players+*c->player));
+    pharaoh_native_current_player_block_clear_004d4040((PharaohScenarioPlayerRuntime*)(void*)c->players+*c->player);
 }

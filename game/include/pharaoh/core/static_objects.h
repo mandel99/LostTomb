@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 
+typedef struct PharaohScenarioPlayerRuntime PharaohScenarioPlayerRuntime;
+
 enum { PHARAOH_EMPIRE_ROUTE_POINTS = 50 };
 
 typedef struct PharaohEmpireRoutePoint {
@@ -121,10 +123,10 @@ int32_t pharaoh_native_record90_nth_active_004b78b0(
 void pharaoh_native_tables_clear_0040f250(
     uint32_t first[51], uint8_t second[51]);
 void pharaoh_native_player_copy_seven_dwords_004d1880(
-    uint8_t *players, int32_t count);
-void pharaoh_native_player_expand_word_tables_004d1a70(uint8_t *players);
-void pharaoh_native_current_player_block_clear_004d4040(uint8_t *player);
-void pharaoh_city_houses_reset_demands(uint8_t *player);
+    PharaohScenarioPlayerRuntime *players, int32_t count);
+void pharaoh_native_player_expand_word_tables_004d1a70(PharaohScenarioPlayerRuntime *players);
+void pharaoh_native_current_player_block_clear_004d4040(PharaohScenarioPlayerRuntime *player);
+void pharaoh_city_houses_reset_demands(PharaohScenarioPlayerRuntime *player);
 /* Rows of 30 menu entries at 0x005CF75C (0x00405170). */
 int32_t pharaoh_submenu_item_count(const int32_t rows[][30], int32_t row);
 int32_t pharaoh_native_three_nonzero_count_004f5020(

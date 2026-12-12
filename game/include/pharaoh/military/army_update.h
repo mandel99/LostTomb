@@ -57,7 +57,9 @@ typedef struct PharaohArmyFormation {
     uint8_t invasion_kind;                  /* 0x6A */
     uint8_t direction;                      /* 0x6B: facing set by the melee step */
     uint8_t reserved_06c[4];
-    uint8_t alternate_direction;            /* 0x70: standing facing when direction >= 8 */
+    /* 0x70: direction update countdown (004B8130). Nothing sets it; the soldier
+       image 0048E9E0 still reads it as a standing facing below 8. */
+    uint8_t direction_delay;
     uint8_t orientation;                    /* 0x71 */
     uint8_t reserved_072;
     uint8_t months_very_low_morale;         /* 0x73 */
@@ -84,7 +86,7 @@ _Static_assert(sizeof(PharaohArmyFormation) == 0x90 &&
     offsetof(PharaohArmyFormation, order_x) == 0x32 &&
     offsetof(PharaohArmyFormation, has_military_training) == 0x48 &&
     offsetof(PharaohArmyFormation, direction) == 0x6b &&
-    offsetof(PharaohArmyFormation, alternate_direction) == 0x70 &&
+    offsetof(PharaohArmyFormation, direction_delay) == 0x70 &&
     offsetof(PharaohArmyFormation, move_order_active) == 0x7e &&
     offsetof(PharaohArmyFormation, ship_walker_id) == 0x84 &&
     offsetof(PharaohArmyFormation, home_x) == 0x36 &&

@@ -30,7 +30,7 @@ void pharaoh_formation_spawn_members(const PharaohFormationSpawnContext *c, int3
             int32_t id = pharaoh_walker_create(c->create, b->player, f->fields.type, x, y, 0);
             --count;
             c->walkers[id].formation_id_60 = (int16_t)formation_id;
-            c->walkers[id].reserved_062[1] = 1; /* +0x63 */
+            c->walkers[id].formation_at_rest = 1;
             c->walkers[id].action_state = 0x10;
         } while (count != 0);
     }

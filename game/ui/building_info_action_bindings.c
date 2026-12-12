@@ -39,7 +39,7 @@ static PharaohLegionOrderBorrowedState actual_order_fields(
     PharaohNativeLegionRecord *f=&c->orders->formations[id];
     uint8_t *bytes=(uint8_t *)(void *)f;
     const PharaohLegionOrderBorrowedState s={id,
-        {&f->strength_class,f->member_ids,&f->morale_leader_id,&f->movement_mode,&f->morale,
+        {&f->strength_class,f->member_ids,&f->has_military_training,&f->movement_mode,&f->morale,
          &f->previous_movement_mode,(int16_t *)(void *)(bytes+124),
          (const int16_t *)(const void *)(bytes+126),&f->deployment_status,
          &f->months_low_morale,&f->enemy_type,&f->months_very_low_morale,

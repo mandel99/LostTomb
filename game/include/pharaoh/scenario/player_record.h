@@ -53,7 +53,9 @@ typedef struct PharaohScenarioPlayerRuntime {
     PharaohPopulationHistory population_history;
     int16_t people_at_age[100];
     uint32_t tier_population[20];
-    uint8_t reserved_26dc[0x2708 - 0x26dc];
+    uint8_t reserved_26dc[0x26f8 - 0x26dc];
+    int32_t displaced_population; /* lost their homes, not yet back in the census (004E91E0/004E9250) */
+    uint8_t reserved_26fc[0x2708 - 0x26fc];
     int32_t population_in_poor_housing; /* a share above 95% lowers prosperity */
     int32_t population_in_fine_housing; /* a share above 10% raises prosperity */
     uint8_t reserved_2710[0x2728 - 0x2710];
@@ -87,7 +89,12 @@ typedef struct PharaohScenarioPlayerRuntime {
     int16_t trade_status[36];          /* per resource trade state set by the trade advisor */
     int16_t trade_amount_hundreds[36]; /* per resource, in hundreds */
     int16_t resource_permissions[36]; /* nonzero: the industry is switched off */
-    uint8_t reserved_28fe[0x296c - 0x28fe];
+    uint8_t reserved_28fe[0x2900 - 0x28fe];
+    /* Older save layouts kept these here; the upgrade steps 004D1880 and
+       004D1A70 move them to granary_food_totals and the workshop tables. */
+    uint32_t legacy_granary_food_totals[7];
+    int16_t legacy_workshop_stock[20];
+    int16_t legacy_workshop_space[20];
     uint32_t food_stored_total;
     uint32_t food_types_available;
     int32_t prosperity_supply_level; /* 0 or 1 lowers prosperity */
@@ -148,9 +155,12 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t net_current_year;
     int32_t treasury_copy;
     int32_t balance_current_year;
-    uint8_t reserved_2cc4[0x3d04 - 0x2cc4];
-    int32_t workshop_space[27]; /* raw-material demand per industry type */
-    uint8_t reserved_3d70[0x42c4 - 0x3d70];
+    uint8_t reserved_2cc4[0x3c64 - 0x2cc4];
+    int32_t workshop_stock[40]; /* raw material held by the workshops, per industry type */
+    int32_t workshop_space[40]; /* raw-material demand per industry type */
+    uint8_t reserved_3da4[0x42a4 - 0x3da4];
+    /* cleared with the house demands (00454D70); nothing counts them */
+    int32_t unused_demand_counters[4][2];
     int32_t caravan_import_resource; /* trader yard import cursor, 1..0x23 */
     int32_t caravan_backup_import_resource;
     int32_t culture_rating;
@@ -163,19 +173,21 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint8_t reserved_42e8[0x42fc - 0x42e8];
     int32_t kingdom_year_counter_a; /* cleared each year by 0x0046E930 */
     int32_t kingdom_year_counter_b;
-    uint8_t reserved_4304[0x430c - 0x4304];
+    int32_t houses_missing_water;
+    int32_t houses_missing_well;
     int32_t houses_missing_more_entertainment;
     int32_t houses_missing_more_education;
     int32_t houses_missing_education;
     int32_t education_advice_first;
     int32_t education_advice_second;
-    uint8_t reserved_4320[0x4324 - 0x4320];
+    int32_t unused_house_demand; /* cleared with the demands; never counted */
     int32_t houses_missing_dentist;
     int32_t houses_missing_courthouse;
-    uint8_t reserved_432c[0x433a - 0x432c];
+    int32_t houses_missing_food;
+    uint8_t reserved_4330[0x433a - 0x4330];
     int16_t sphinx_stage;
     int32_t houses_missing_health;
-    uint8_t reserved_4340[0x4344 - 0x4340];
+    int32_t houses_missing_more_health;
     int32_t health_advice_second; /* health advisor alternate text, demand 2 */
     int32_t health_advice_first; /* health advisor alternate text, demand 1 */
     int32_t health_advice_third; /* health advisor alternate text, demand 3 */
@@ -316,7 +328,8 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint32_t native_value_4630;
     int32_t enemy_presence_ticks;
     int32_t sentiment_wage_rate; /* wage rate the last sentiment pass saw */
-    uint8_t reserved_463c[0x4644 - 0x463c];
+    int32_t population_in_huts;       /* house levels 0-1 (00458F80) */
+    int32_t population_in_residences; /* house levels 10 and above */
     int32_t kingdom_soldiers_present;
     uint8_t reserved_4648[0x4658 - 0x4648];
     union { int32_t kingdom_year_counter_g; int32_t collapse_count; /* collapses, capped at 12 */ };
@@ -330,7 +343,7 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint8_t sentiment_housing_due; /* housing mood runs every other pass */
     uint8_t reserved_468c[0x4698 - 0x468c];
     int32_t kind13_formations;
-    uint8_t reserved_469c[0x46a0 - 0x469c];
+    int32_t highest_population; /* the largest census total so far */
     uint32_t wages_forecast;
     int32_t luxury_kinds_available; /* recounted by the trader spawn update */
     int32_t prosperity_cap;
@@ -415,7 +428,10 @@ _Static_assert(
     offsetof(PharaohScenarioPlayerRuntime, population_history) == 0x3c &&
     offsetof(PharaohScenarioPlayerRuntime, people_at_age) == 0x25c4 &&
     offsetof(PharaohScenarioPlayerRuntime, tier_population) == 0x268c &&
+    offsetof(PharaohScenarioPlayerRuntime, displaced_population) == 0x26f8 &&
     offsetof(PharaohScenarioPlayerRuntime, population_in_poor_housing) == 0x2708 &&
+    offsetof(PharaohScenarioPlayerRuntime, population_in_huts) == 0x463c &&
+    offsetof(PharaohScenarioPlayerRuntime, highest_population) == 0x469c &&
     offsetof(PharaohScenarioPlayerRuntime, population_in_fine_housing) == 0x270c &&
     offsetof(PharaohScenarioPlayerRuntime, storage_city_cursor) == 0x2752 &&
     offsetof(PharaohScenarioPlayerRuntime, flood_city_countdown) == 0x2794 &&
@@ -526,7 +542,16 @@ _Static_assert(
     offsetof(PharaohScenarioPlayerRuntime, festival_cost_current_year) == 0x448c &&
     offsetof(PharaohScenarioPlayerRuntime, festival_cost_previous_year) == 0x448e &&
     offsetof(PharaohScenarioPlayerRuntime, city_score_base) == 0x44a0 &&
+    offsetof(PharaohScenarioPlayerRuntime, legacy_granary_food_totals) == 0x2900 &&
+    offsetof(PharaohScenarioPlayerRuntime, legacy_workshop_stock) == 0x291c &&
+    offsetof(PharaohScenarioPlayerRuntime, legacy_workshop_space) == 0x2944 &&
+    offsetof(PharaohScenarioPlayerRuntime, workshop_stock) == 0x3c64 &&
     offsetof(PharaohScenarioPlayerRuntime, workshop_space) == 0x3d04 &&
+    offsetof(PharaohScenarioPlayerRuntime, unused_demand_counters) == 0x42a4 &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_missing_water) == 0x4304 &&
+    offsetof(PharaohScenarioPlayerRuntime, unused_house_demand) == 0x4320 &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_missing_food) == 0x432c &&
+    offsetof(PharaohScenarioPlayerRuntime, houses_missing_more_health) == 0x4340 &&
     offsetof(PharaohScenarioPlayerRuntime, trade_import_resource) == 0x4490 &&
     offsetof(PharaohScenarioPlayerRuntime, trade_export_resource) == 0x4494 &&
     offsetof(PharaohScenarioPlayerRuntime, caravan_import_resource) == 0x42c4 &&

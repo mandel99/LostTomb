@@ -9,7 +9,7 @@ _Static_assert(offsetof(PharaohWalkerQueryRecord,combat_action_counter_134)==0x1
 _Static_assert(sizeof(PharaohWalkerTypeProperties)==56,"native model stride");
 _Static_assert(sizeof(PharaohNativeLegionRecord)==144,"native formation stride");
 _Static_assert(offsetof(PharaohNativeLegionRecord,morale)==0x2c,"native morale");
-_Static_assert(offsetof(PharaohNativeLegionRecord,morale_leader_id)==0x48,"native morale gate");
+_Static_assert(offsetof(PharaohNativeLegionRecord,has_military_training)==0x48,"native morale gate");
 _Static_assert(offsetof(PharaohNativeLegionRecord,strength)==0x7a,"native strength");
 
 static int32_t random_cue(uint32_t sample,uint32_t shift,int32_t first)
