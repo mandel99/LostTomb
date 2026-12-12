@@ -1,0 +1,24 @@
+{
+  "batch": 164,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Unicorn verdict closure for the sprite row fetch and the sphinx stage libraries; both equal; no function migrated",
+  "method": "0x0053F7D0 enters with ECX at the library table 0x00F55BB0, reads the source width from 0x00D3B5BE at call time and binds the partial-read file entries as 0x004CE480 does; the media-root and directory-reset helpers and the 555 conversion are stubbed. 0x0053D850 takes the stage from the current player's record (player 0 here), the stage table 0x00601660 and the fixed name 0x005791B8, and compares the library names the stubbed thiscall loader 0x0053DD90 receives by content.",
+  "fixes": [],
+  "verdicts": {
+    "0x0053D850": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x0053F7D0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare and run per address; results in function-map.csv",
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "233e28fff7804690045be77a76e886d05e466ccbb346c868644ca053263bb8e8",
+    "library_sha256": "9bb57eae9786b4d5a3fcb6fe789ca7a5b2b053b6a8499b0b20c29fb347581724",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}
