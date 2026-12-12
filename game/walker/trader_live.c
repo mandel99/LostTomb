@@ -26,7 +26,7 @@ static PharaohWalkerQueryRecord *current(const PharaohTraderWalkerLive *c)
 
 static int32_t walk_speed(const PharaohTraderWalkerLive *c, const PharaohWalkerQueryRecord *w)
 {
-    return c->walker_type_stats[w->type * 14 + 7];
+    return pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
 }
 
 static void leave_city(const PharaohTraderWalkerLive *c, PharaohWalkerQueryRecord *w)
@@ -522,7 +522,7 @@ void pharaoh_walker_trade_ship_action_live(const PharaohTradeShipLive *c) /* 0x0
 {
     const int32_t id = *c->current_walker;
     PharaohWalkerQueryRecord *w = ship(c);
-    const int32_t speed = c->walker_type_stats[w->type * 14 + 7];
+    const int32_t speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     const int32_t dock = w->entertainment_building_id;
     int moving = 1, swept;
     int32_t dir;
@@ -767,7 +767,7 @@ void pharaoh_walker_dock_pusher_action_live(const PharaohDockPusherLive *c) /* 0
 {
     const int32_t id = *c->current_walker;
     PharaohWalkerQueryRecord *w = pusher(c);
-    const int32_t speed = c->walker_type_stats[w->type * 14 + 7];
+    const int32_t speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     const int32_t dock_id = w->building_id;
     PharaohBuildingTypeRecord *dock = &c->buildings[dock_id];
     int32_t dir;

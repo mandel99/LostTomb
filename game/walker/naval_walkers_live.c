@@ -1,5 +1,5 @@
 #include "pharaoh/walker/naval_walkers_live.h"
-#include "pharaoh/core/native_field_view.h"
+#include "pharaoh/scenario/player_record.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohBuildingTypeRecord,runtime_value_b4)==0xb4 && offsetof(PharaohWalkerQueryRecord,hit_points)==0x128 &&
     offsetof(PharaohWalkerQueryRecord,is_boat)==0x76, "transport ship fields");
@@ -77,7 +77,7 @@ void pharaoh_walker_transport_ship_action_live(const PharaohTransportShipLive *c
     c->flood_move_to_dry(c->user_data, c->flood_world, *c->current_walker);
     id = *c->current_walker;
     w = &c->walkers[id];
-    speed = c->walker_type_stats[w->type * 14 + 7];
+    speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     dock = w->building_id;
     if (dock) {
         mark_dock(c, dock);
@@ -124,7 +124,7 @@ void pharaoh_walker_transport_ship_action_live(const PharaohTransportShipLive *c
 enum { WarshipWaitAtWharf = 8, WarshipToAttack = 9, WarshipPatrol = 10, WarshipSail = 11, WarshipEvade = 12,
     WarshipToDock = 13, WarshipAnchored = 15, WarshipLeaving = 17, WarshipGone = 18, WarshipReturning = 19,
     WarshipSailAndFace = 20, WarshipPatrolAlt = 23, WarshipAttack = 24, WarshipDamagedPercent = 15,
-    WarshipHolding = 2, P_STRIDE = 0x49d8, P_SOLDIERS = 0x4678 };
+    WarshipHolding = 2 };
 _Static_assert(offsetof(PharaohWalkerQueryRecord,request_event_id)==0x132 && offsetof(PharaohWalkerQueryRecord,transport_state_154)==0x154,
     "warship fields");
 
@@ -176,7 +176,7 @@ void pharaoh_walker_warship_action_live(const PharaohWarshipLive *c)
     int32_t moving = 1, speed, dock, percent, id = *c->current_walker;
     PharaohWalkerQueryRecord *w = &c->walkers[id];
     PharaohBuildingTypeRecord *b;
-    uint8_t *player;
+    PharaohScenarioPlayerRuntime *player;
     if (w->request_event_id >= 0) {
         if (w->action_state == WarshipGone) {
             w->is_ghost = 1;
@@ -190,9 +190,9 @@ void pharaoh_walker_warship_action_live(const PharaohWarshipLive *c)
             w->action_state = WarshipLeaving;
         }
     }
-    speed = c->walker_type_stats[w->type * 14 + 7];
-    player = c->players + (size_t)*c->current_player * P_STRIDE;
-    pharaoh_nv_set_i32(player, P_SOLDIERS, pharaoh_nv_i32(player, P_SOLDIERS) + 1);
+    speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
+    player = (PharaohScenarioPlayerRuntime *)(void *)c->players + *c->current_player;
+    player->soldiers += 1;
     dock = w->building_id;
     if (dock) {
         b = &c->buildings[dock];

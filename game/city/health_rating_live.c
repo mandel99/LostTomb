@@ -22,7 +22,7 @@ void pharaoh_city_health_update_rating_live(PharaohHealthRatingLive *c) {
                 p=player(c);p->plague_house_count=add32(p->plague_house_count,1);
             } else if(b->house_plague_risk==1000) HouseSpreadMalaria(c->disease,id);
             uint8_t *v=raw(b);
-            int32_t score=(v[0x78]?25:0)+(v[0x6e]?15:0)+(v[0x7f]?10:0)+(v[0x7f]>1?5:0)+(v[0x7f]>2?5:0)+(v[0x7f]&&v[0x6e]?40:0);
+            int32_t score=(v[0x78]?25:0)+(v[0x6e]?15:0)+(b->house_food_variety?10:0)+(b->house_food_variety>1?5:0)+(b->house_food_variety>2?5:0)+(b->house_food_variety&&v[0x6e]?40:0);
             /* 0056F7D4 holds binary32 0x3c23d70a; exact promotion to double. */
             const double factor=(double)0.01f;
             const double population=b->house_population;
@@ -59,9 +59,9 @@ void pharaoh_city_health_update_rating_live(PharaohHealthRatingLive *c) {
     }
     for(int32_t id=1;id<4000;++id) {
         PharaohBuildingTypeRecord *b=&c->buildings[id];
-        if(b->state==1 && b->house_size && raw(b)[0x87] && b->native_f0) {
+        if(b->state==1 && b->house_size && b->render_warning_087 && b->native_f0) {
             b->native_f0=add32(b->native_f0,-1);
-            if(!b->native_f0) raw(b)[0x87]=0;
+            if(!b->native_f0) b->render_warning_087=0;
         }
     }
     if(!shortcut) {pharaoh_city_health_decrease_plague_distance(c->disease);pharaoh_city_health_post_disease_messages(c->disease);}

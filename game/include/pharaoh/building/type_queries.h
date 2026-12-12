@@ -62,7 +62,8 @@ typedef struct PharaohBuildingTypeRecord {
     int16_t walker_id2;
     int16_t immigrant_walker_id;
     int16_t walker_id4;
-    uint8_t reserved_32[0x35 - 0x32];
+    uint8_t walker_spawn_delay; /* cleared when a guild may spawn a walker */
+    uint8_t reserved_33[0x35 - 0x33];
     union { uint8_t farm_water_access;
         uint8_t water_access_state; /* lifts: 2 source found, 1 propagated; wells: 1 */ };
     uint8_t reserved_36[2];
@@ -84,15 +85,17 @@ typedef struct PharaohBuildingTypeRecord {
         struct {
             uint8_t risk_native_44[2];
             int16_t damage_risk, fire_risk, ruin_timer;
-            uint8_t risk_native_4c[2];
+            uint8_t risk_native_4c;
+            uint8_t spawn_wait_random; /* low nibble + 10 is a new criminal's wait */
         };
     };
     uint8_t tax_collector_service;
     uint8_t reserved_4f;
     int16_t formation_id;
-    uint8_t reserved_52[2];
+    int16_t house_stock_before_inventory; /* slot -1 of the house food lookup */
     union {
         int16_t house_food_54[8];
+        int16_t house_inventory[12]; /* the house stock slots merged and split with it */
         int16_t guild_material_stock; /* construction guilds; gates 004612C0 at 400 */
         struct { int16_t food_reserved_54; int16_t granary_food_56[9]; };
         int32_t abu_simbel_stage;
@@ -115,6 +118,7 @@ typedef struct PharaohBuildingTypeRecord {
             };
         };
         union { int32_t monument_worker_id;
+            int32_t guild_active_task; /* cleared when a tomb artisan dies */
             struct { int16_t pyramid_worker_x_a, pyramid_worker_y_a; }; };
         union { uint8_t reserved_60[4]; int32_t royal_tomb_progress;
             struct { int16_t pyramid_worker_x_b, pyramid_worker_y_b; }; };
@@ -133,7 +137,8 @@ typedef struct PharaohBuildingTypeRecord {
             /* House service coverage the overlays 0x00433ED0 and 0x00434400 read. */
             struct { uint8_t house_native_70[0x77 - 0x70];
                 uint8_t house_water_service; /* water coverage the tooltip grades at 80/16/0 */
-                uint8_t house_native_78[0x80 - 0x78]; int8_t house_entertainment;
+                uint8_t house_native_78[0x7f - 0x78];
+                uint8_t house_food_variety; /* food types eaten this month */ int8_t house_entertainment;
                 uint8_t house_native_81[2]; int8_t house_god_count; };
         };
         int16_t house_native_84; /* house evolve WORD; the boat id is runtime_value_b4 */
@@ -153,7 +158,8 @@ typedef struct PharaohBuildingTypeRecord {
         uint8_t runtime_value_a7;
         uint8_t runtime_value_a8;
         union { uint8_t temple_upgrade;
-            uint8_t industry_timer_a9; /* counted down by the production update */ };
+            uint8_t industry_timer_a9; /* counted down by the production update */
+            uint8_t bazaar_linen_buyer_enabled; /* lets a bazaar send its linen buyer */ };
         union { uint8_t reserved_aa[0xae - 0xaa];
             struct { uint8_t industry_orientation, industry_native_ab[2];
                 uint8_t industry_curse_days; /* blocks production while nonzero */ };
@@ -171,6 +177,7 @@ typedef struct PharaohBuildingTypeRecord {
         };
         struct {
             union { int16_t farm_progress;
+                int16_t native_crops_variant; /* native crops: tile variant bit */
                 int16_t industry_progress; /* production progress, capped at 200 or 400 */ };
             uint8_t farm_reserved_56[0xb8 - 0x56];
         };

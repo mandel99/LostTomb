@@ -1,9 +1,9 @@
 #include "pharaoh/ui/population_advisor_live.h"
 #include <stdint.h>
+#include "pharaoh/scenario/player_record.h"
 static int32_t add(int32_t x,int32_t y){return (int32_t)((uint32_t)x+(uint32_t)y);}
-static int32_t field(const PharaohPopulationAdvisorLive *c,unsigned off){
-    const uint8_t *p=c->players+(size_t)*c->current_player*0x49d8u+off;
-    return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));
+static const PharaohScenarioPlayerRuntime *player(const PharaohPopulationAdvisorLive *c){
+    return (const PharaohScenarioPlayerRuntime *)(const void *)c->players+*c->current_player;
 }
 static int32_t x(const PharaohPopulationAdvisorLive *c,int32_t off){return add(*c->g->panel_x,off);}
 static int32_t y(const PharaohPopulationAdvisorLive *c,int32_t off){return add(*c->g->panel_y,off);}
@@ -32,7 +32,7 @@ static void migration_detail(const PharaohPopulationAdvisorLive *c){
     const PharaohWindowGlobals *g=c->g;
     /* Native performs six separate checks, so the callback can change the reason. */
     static const int32_t entries[]={0x15,0x16,0x17,0x18,0x20,0x21};
-    for(int i=0;i<6;i++)if(field(c,0x4410)==i)text(c,0x37,entries[i],add(0x4b,*g->text_width),0x18c,g->fonts[PHARAOH_FONT_HEADING]);
+    for(int i=0;i<6;i++)if(player(c)->no_immigration_cause==i)text(c,0x37,entries[i],add(0x4b,*g->text_width),0x18c,g->fonts[PHARAOH_FONT_HEADING]);
 }
 void pharaoh_population_advisor_draw_live(const PharaohPopulationAdvisorLive *c){
     const PharaohWindowGlobals *g=c->g;const PharaohWindowDrawOperations *o=c->draw;void *u=o->user_data;
@@ -59,8 +59,8 @@ void pharaoh_population_advisor_draw_live(const PharaohPopulationAdvisorLive *c)
     static const int32_t bullet_y[]={0x136,0x158,0x16a,0x17c,0x18e};
     for(unsigned i=0;i<sizeof bullet_y/sizeof bullet_y[0];i++)o->sprite(u,*c->bullet,x(c,56),y(c,bullet_y[i]));
     int32_t ratio=0;
-    if(field(c,0x24)!=0){
-        int32_t numerator=(int32_t)((uint32_t)c->food_supply(c->user)*100u),denominator=field(c,0x24);
+    if(player(c)->population!=0){
+        int32_t numerator=(int32_t)((uint32_t)c->food_supply(c->user)*100u),denominator=player(c)->population;
         if(denominator==0||(numerator==INT32_MIN&&denominator==-1)){c->divide_fault(c->user);return;}
         ratio=numerator/denominator;
     }
@@ -68,29 +68,29 @@ void pharaoh_population_advisor_draw_live(const PharaohPopulationAdvisorLive *c)
     if(ratio>150)entry=0x33;else if(ratio>110)entry=0x30;else if(ratio>95)entry=0x2d;
     else if(ratio>85)entry=0x2a;else if(ratio>70){entry=0x27;font=g->fonts[PHARAOH_FONT_HEADING];}
     else{entry=0x24;font=g->fonts[PHARAOH_FONT_HIGHLIGHT];}
-    int32_t delta=field(c,0x272c);if(delta<0)entry++;else if(delta>0)entry+=2;
+    int32_t delta=player(c)->migration_percentage;if(delta<0)entry++;else if(delta>0)entry+=2;
     *g->text_width=0;text(c,0x37,0x22,75,0x134,g->fonts[PHARAOH_FONT_F94]);
     number(c,supply,add(75,*g->text_width),0x134,g->fonts[PHARAOH_FONT_F94]);
     text(c,0x37,0x23,add(75,*g->text_width),0x134,g->fonts[PHARAOH_FONT_F94]);
     text(c,0x37,entry,75,0x144,font);
     if(*c->scenario_no_food!=0)text(c,0x37,0xb,75,0x156,g->fonts[PHARAOH_FONT_HEADING]);
     else{
-        *g->text_width=0;amount(c,6,field(c,0x2b1c),75,0x156);
-        int32_t food=field(c,0x2b18);
-        if(food>0){text(c,0x37,0xc,add(75,*g->text_width),0x156,g->fonts[PHARAOH_FONT_HEADING]);amount(c,4,field(c,0x2b18),add(75,*g->text_width),0x156);}
-        else{int32_t workers=field(c,0x296c);entry=workers>field(c,0x45ac)/2?0xd:workers<=0?0xe:0xf;text(c,0x37,entry,add(75,*g->text_width),0x156,g->fonts[PHARAOH_FONT_HEADING]);}
+        *g->text_width=0;amount(c,6,(int32_t)player(c)->staffed_granaries,75,0x156);
+        int32_t food=(int32_t)player(c)->food_months;
+        if(food>0){text(c,0x37,0xc,add(75,*g->text_width),0x156,g->fonts[PHARAOH_FONT_HEADING]);amount(c,4,(int32_t)player(c)->food_months,add(75,*g->text_width),0x156);}
+        else{int32_t workers=(int32_t)player(c)->food_stored_total;entry=workers>player(c)->food_monthly_need/2?0xd:workers<=0?0xe:0xf;text(c,0x37,entry,add(75,*g->text_width),0x156,g->fonts[PHARAOH_FONT_HEADING]);}
     }
-    int32_t pop=field(c,0x38);*g->text_width=0;
+    int32_t pop=player(c)->room_in_houses;*g->text_width=0;
     text(c,0x37,0x10,75,0x168,g->fonts[PHARAOH_FONT_HEADING]);number(c,pop,add(75,*g->text_width),0x168,g->fonts[PHARAOH_FONT_HEADING]);
     text(c,0x37,0x11,add(75,*g->text_width),0x168,g->fonts[PHARAOH_FONT_HEADING]);
-    int32_t migration=field(c,0x2740);
+    int32_t migration=player(c)->migration_state;
     if(migration==0){
         *g->text_width=0;
-        if(add(field(c,0x4644),field(c,0x4634))>3){text(c,0x37,0x1a,75,0x17a,g->fonts[PHARAOH_FONT_HEADING]);*g->text_width=0;text(c,0x3d,0x2b,75,0x18c,g->fonts[PHARAOH_FONT_HEADING]);return;}
-        int32_t count=field(c,0x273c);
-        if(count>4){text(c,0x37,0x19,75,0x17a,g->fonts[PHARAOH_FONT_HEADING]);*g->text_width=0;number(c,field(c,0x273c),75,0x18c,g->fonts[PHARAOH_FONT_HEADING]);text(c,0x37,0x12,add(75,*g->text_width),0x18c,g->fonts[PHARAOH_FONT_HEADING]);return;}
-        if(field(c,0x2728)!=0||field(c,0x38)<1){text(c,0x37,0x19,75,0x17a,g->fonts[PHARAOH_FONT_HEADING]);*g->text_width=0;text(c,0x37,0x14,75,0x18c,g->fonts[PHARAOH_FONT_HEADING]);return;}
-        if(field(c,0x272c)>79){text(c,0x37,0x19,75,0x17a,g->fonts[PHARAOH_FONT_HEADING]);*g->text_width=0;number(c,field(c,0x273c),75,0x18c,g->fonts[PHARAOH_FONT_HEADING]);text(c,0x37,field(c,0x273c)==1?0x13:0x12,add(75,*g->text_width),0x18c,g->fonts[PHARAOH_FONT_HEADING]);return;}
+        if(add(player(c)->kingdom_soldiers_present,player(c)->enemy_presence_ticks)>3){text(c,0x37,0x1a,75,0x17a,g->fonts[PHARAOH_FONT_HEADING]);*g->text_width=0;text(c,0x3d,0x2b,75,0x18c,g->fonts[PHARAOH_FONT_HEADING]);return;}
+        int32_t count=player(c)->migration_newcomers;
+        if(count>4){text(c,0x37,0x19,75,0x17a,g->fonts[PHARAOH_FONT_HEADING]);*g->text_width=0;number(c,player(c)->migration_newcomers,75,0x18c,g->fonts[PHARAOH_FONT_HEADING]);text(c,0x37,0x12,add(75,*g->text_width),0x18c,g->fonts[PHARAOH_FONT_HEADING]);return;}
+        if(player(c)->refused_immigrants_today!=0||player(c)->room_in_houses<1){text(c,0x37,0x19,75,0x17a,g->fonts[PHARAOH_FONT_HEADING]);*g->text_width=0;text(c,0x37,0x14,75,0x18c,g->fonts[PHARAOH_FONT_HEADING]);return;}
+        if(player(c)->migration_percentage>79){text(c,0x37,0x19,75,0x17a,g->fonts[PHARAOH_FONT_HEADING]);*g->text_width=0;number(c,player(c)->migration_newcomers,75,0x18c,g->fonts[PHARAOH_FONT_HEADING]);text(c,0x37,player(c)->migration_newcomers==1?0x13:0x12,add(75,*g->text_width),0x18c,g->fonts[PHARAOH_FONT_HEADING]);return;}
         text(c,0x37,0x1a,75,0x17a,g->fonts[PHARAOH_FONT_HEADING]);*g->text_width=0;migration_detail(c);
     }else if(migration==1){text(c,0x37,0x1a,75,0x17a,g->fonts[PHARAOH_FONT_HEADING]);migration_detail(c);}
     else c->multiline(c->user,0x37,migration==2?0x1e:0x1f,x(c,75),y(c,0x17a),496,g->fonts[PHARAOH_FONT_HEADING],0,*g->origin_x,*g->origin_y);

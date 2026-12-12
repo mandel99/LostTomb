@@ -61,7 +61,7 @@ void pharaoh_walker_locust_action_live(const PharaohLocustLive *c)
 
     w->terrain_usage = 11;
     w->cart_image_id = 0;
-    speed = c->walker_type_stats[w->type * 14 + 7];
+    speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     farm = &c->buildings[w->related_building_id_5c];
     if (farm->state != BuildingInUse) {
         w->state = WalkerDead;

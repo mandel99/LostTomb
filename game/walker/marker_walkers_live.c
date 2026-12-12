@@ -179,7 +179,7 @@ void pharaoh_walker_river_boat_action_live(const PharaohRiverBoatLive *c)
 {
     PharaohWalkerQueryRecord *w = &c->walkers[*c->current_walker];
     const uint8_t *m = c->scenario;
-    const int32_t speed = c->walker_type_stats[w->type * 14 + 7];
+    const int32_t speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
 
     w->is_boat = 2;
     if (scenario_word(m, BoatExitPoint) == -1 || scenario_word(m, BoatExitPoint + 2) == -1) return;

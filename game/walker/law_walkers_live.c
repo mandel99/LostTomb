@@ -39,7 +39,7 @@ static void law_walker_action(const PharaohConstableLive *c, const int32_t *walk
     w->use_cross_country = 0;
     w->max_roam_length = MaxRoam;
     home = w->building_id;
-    speed = c->walker_type_stats[w->type * 14 + 7];
+    speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     b = &c->buildings[home];
     if (b->state != BuildingInUse || b->walker_id != id) w->state = WalkerStateDead;
     if (++w->animation_frame >= LawFrames) {

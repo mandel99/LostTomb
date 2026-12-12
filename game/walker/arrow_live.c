@@ -13,9 +13,9 @@ typedef struct ArrowKind {
 static const ArrowKind PlayerArrow = {15, 14, 32, 0};
 static const ArrowKind EnemyArrow = {11, 0, 16, 1};
 
-static const int32_t *type_stats(const PharaohArrowLive *c, int32_t type)
+static const PharaohWalkerTypeProperties *type_stats(const PharaohArrowLive *c, int32_t type)
 {
-    return &c->walker_type_stats[type * 14];
+    return pharaoh_walker_type_stats_row(c->walker_type_stats, type);
 }
 
 static void arrow_hit(const PharaohArrowLive *c, const ArrowKind *k, int32_t target)
@@ -24,9 +24,9 @@ static void arrow_hit(const PharaohArrowLive *c, const ArrowKind *k, int32_t tar
     const int32_t formation = t->formation_id_60;
     PharaohNativeLegionRecord *f = &c->formations[formation];
     const int32_t bonus = t->owner == (uint32_t)*c->current_player ? (f->strength + 10) / 20 : 0;
-    const int32_t max_damage = type_stats(c, t->type)[0];
-    const int32_t attack = type_stats(c, c->walkers[*c->current_walker].type)[4];
-    int32_t defense = type_stats(c, t->type)[3] + bonus, damage = 0, total;
+    const int32_t max_damage = type_stats(c, t->type)->maximum_damage;
+    const int32_t attack = type_stats(c, c->walkers[*c->current_walker].type)->missile_attack;
+    int32_t defense = type_stats(c, t->type)->missile_defense + bonus, damage = 0, total;
 
     if (defense >= MaxDefense) defense = MaxDefense;
     if (f->layout_active_05a && f->strength_class >= 11) {
@@ -122,9 +122,9 @@ static void javelin_hit(const PharaohJavelinLive *c, int32_t target,
     const int32_t type = t->type;
     const int32_t attacker = shooter->type == TypeJavelinShip ? TypeJavelinShip
         : shooter->type == TypeWarship ? TypeWarship : c->formations[shooter_formation].strength_class;
-    const int32_t max_damage = has_hit_points(type) ? t->maximum_hit_points : c->walker_type_stats[type * 14];
-    const int32_t attack = c->walker_type_stats[attacker * 14 + 4];
-    int32_t defense = c->walker_type_stats[type * 14 + 3], damage = 0;
+    const int32_t max_damage = has_hit_points(type) ? t->maximum_hit_points : pharaoh_walker_type_stats_row(c->walker_type_stats, type)->maximum_damage;
+    const int32_t attack = pharaoh_walker_type_stats_row(c->walker_type_stats, attacker)->missile_attack;
+    int32_t defense = pharaoh_walker_type_stats_row(c->walker_type_stats, type)->missile_defense, damage = 0;
 
     if (defense >= MaxDefense) defense = MaxDefense;
     if (attack > 0) {
@@ -211,7 +211,7 @@ void pharaoh_walker_ballista_action_live(const PharaohBallistaLive *c)
 {
     PharaohWalkerQueryRecord *w = &c->walkers[*c->current_walker];
     const PharaohBuildingTypeRecord *b = &c->buildings[w->building_id];
-    const int32_t *stats;
+    const PharaohWalkerTypeProperties *stats;
     int32_t firing = 0, direction;
 
     w->terrain_usage = 4;
@@ -234,22 +234,22 @@ void pharaoh_walker_ballista_action_live(const PharaohBallistaLive *c)
     w->grid_offset = *c->grid_origin + w->x + w->y * 228;
     c->attach_to_tile(c->user_data, *c->current_walker);
     w = &c->walkers[*c->current_walker];
-    stats = &c->walker_type_stats[w->type * 14];
+    stats = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type);
     if (w->action_state == WalkerCorpse) {
         w->state = WalkerDead;
     } else if (w->action_state == BallistaIdle) {
         if (++w->wait_ticks > 20) {
             w->wait_ticks = 0;
-            if (c->find_target(c->user_data, *c->current_walker, stats[5])) {
+            if (c->find_target(c->user_data, *c->current_walker, stats->missile_range)) {
                 w = &c->walkers[*c->current_walker];
                 w->action_state = BallistaFiring;
-                w->reserved_06b = (uint8_t)c->walker_type_stats[w->type * 14 + 6];
+                w->reserved_06b = (uint8_t)stats->missile_delay;
             }
         }
     } else if (w->action_state == BallistaFiring) {
-        if (++w->reserved_06b > stats[6]) {
+        if (++w->reserved_06b > stats->missile_delay) {
             firing = 1;
-            if (c->find_target(c->user_data, *c->current_walker, stats[5])) {
+            if (c->find_target(c->user_data, *c->current_walker, stats->missile_range)) {
                 w = &c->walkers[*c->current_walker];
                 ++w->wait_ticks;
                 w->direction = (uint8_t)c->target_direction(c->user_data, w->x, w->y,

@@ -76,9 +76,9 @@ void pharaoh_work_camp_spawn_laborers(PharaohWorkCampContext *c, int32_t buildin
     if (b->runtime_value_a6 >= MAX_LABORERS) {
         return;
     }
-    if (++b->reserved_32[0] > delay_limit) {       /* walker spawn delay +0x32 */
+    if (++b->walker_spawn_delay > delay_limit) {
         int32_t id;
-        b->reserved_32[0] = 0;
+        b->walker_spawn_delay = 0;
         id = pharaoh_walker_create(c->walker_create, b->player, WALKER_LABORER, x, y, 0);
         b->walker_id = (int16_t)id;
         ++b->runtime_value_a6;

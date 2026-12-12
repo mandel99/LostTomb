@@ -10,7 +10,7 @@ enum { Corpse = 4, Fighting = 5, FerryGhost = 6, FerryWait = 7, Roaming = 8, Goi
     TaskWaitBase = 30, TaskWaitSpread = 30, FerryWaitTicks = 100, WorkPhase = 13,
     GuildType = 0xe7, SmallTombType = 0xe5, MediumTombType = 0xea, LargeTombType = 0xeb, GrandTombType = 0xec,
     RoamTerrainUsage = 1, WalkTerrainUsage = 3, TombTerrainUsage = 7, HomeRoadRadius = 2,
-    GuildActiveTask = 0x5c, Arrived = 8, Blocked = 9, Lost = 10, WalkerStateDead = 2, BuildingInUse = 1 };
+    Arrived = 8, Blocked = 9, Lost = 10, WalkerStateDead = 2, BuildingInUse = 1 };
 
 static PharaohWalkerQueryRecord *artisan(const PharaohTombArtisanLive *c)
 {
@@ -137,7 +137,7 @@ void pharaoh_walker_tomb_artisan_action_live(const PharaohTombArtisanLive *c)
     w->terrain_usage = RoamTerrainUsage;
     w->use_cross_country = 0;
     w->max_roam_length = MaxRoam;
-    speed = c->walker_type_stats[w->type * 14 + 7];
+    speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     home = &c->buildings[w->building_id];
     if (home->state != BuildingInUse || home->building_type != GuildType) {
         w->state = WalkerStateDead;
@@ -149,7 +149,7 @@ void pharaoh_walker_tomb_artisan_action_live(const PharaohTombArtisanLive *c)
         w = artisan(c);
         if (w->state == WalkerStateDead) {
             leave_guild(c, w->building_id);
-            pharaoh_nv_set_i32((uint8_t *)&c->buildings[w->building_id], GuildActiveTask, 0);
+            c->buildings[w->building_id].guild_active_task = 0;
         }
         break;
     case Fighting:

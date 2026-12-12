@@ -2,31 +2,26 @@
 #include "pharaoh/city/cell_collapse.h"
 
 #include "pharaoh/building/type_queries.h"
-#include "pharaoh/core/native_field_view.h"
+#include "pharaoh/scenario/player_record.h"
 #include "pharaoh/core/percentage_adjust.h"
 
 enum {
-    B_STATE = 0x00, B_SIZE = 0x03, B_X = 0x06, B_Y = 0x08, B_GRID = 0x0c, B_TYPE = 0x10,
-    B_FUNDS = 0xb8,
-    P_STRIDE = 0x49d8, P_TREASURY = 0x0c, P_STOLEN_TOTAL = 0x2c84, P_SAVINGS = 0x4450,
-    P_ROBBERIES = 0x448c, P_COLLAPSES = 0x4658, P_STOLEN_YEAR = 0x4764, P_SAVINGS_LOST = 0x4784,
     GRID_WIDTH = 228
 };
 
-static uint8_t *building(PharaohCellCollapseContext *c, int32_t id)
+static PharaohBuildingTypeRecord *building(PharaohCellCollapseContext *c, int32_t id)
 {
-    return pharaoh_nv_rec(c->buildings, PHARAOH_NV_BUILDING_STRIDE, id);
+    return (PharaohBuildingTypeRecord *)(void *)c->buildings + id;
 }
 
-static uint8_t *player(PharaohCellCollapseContext *c)
+static PharaohScenarioPlayerRuntime *player(PharaohCellCollapseContext *c)
 {
-    return c->players + (size_t)*c->current_player * P_STRIDE;
+    return (PharaohScenarioPlayerRuntime *)(void *)c->players + *c->current_player;
 }
 
-static void add_player(PharaohCellCollapseContext *c, size_t offset, int32_t delta)
+static void add_player(int32_t *cell, int32_t delta)
 {
-    uint8_t *p = player(c);
-    pharaoh_nv_set_i32(p, offset, pharaoh_nv_i32(p, offset) + delta);
+    *cell += delta;
 }
 
 void pharaoh_city_cell_add_heat(PharaohCellCollapseContext *c, int32_t cell, int32_t threshold)
@@ -54,35 +49,35 @@ static void robbery_losses(PharaohCellCollapseContext *c, int32_t id)
     const PharaohBuildingTypeRecord *records = (const PharaohBuildingTypeRecord *)c->buildings;
     int32_t amount;
     if (pharaoh_building_is_mansion(records, id)) {
-        add_player(c, P_COLLAPSES, 1);
-        amount = pharaoh_adjust_by_percentage(pharaoh_nv_i32(player(c), P_SAVINGS),
+        add_player(&player(c)->collapse_count, 1);
+        amount = pharaoh_adjust_by_percentage(player(c)->personal_savings,
             rates[*c->difficulty]);
         if (amount != 0) {
-            add_player(c, P_SAVINGS, -amount);
-            add_player(c, P_SAVINGS_LOST, amount);
+            add_player(&player(c)->personal_savings, -amount);
+            add_player(&player(c)->savings_lost, amount);
             c->post_warning(c->user, 199, 0, 0);
         }
         return;
     }
     if (!pharaoh_building_stores_treasury_funds(records, id)) {
-        add_player(c, P_COLLAPSES, 1);
+        add_player(&player(c)->collapse_count, 1);
         return;
     }
-    add_player(c, P_COLLAPSES, 1);
-    amount = pharaoh_adjust_by_percentage(pharaoh_nv_i32(building(c, id), B_FUNDS),
+    add_player(&player(c)->collapse_count, 1);
+    amount = pharaoh_adjust_by_percentage((int32_t)building(c, id)->money_value,
         rates[*c->difficulty]);
     if (amount == 0)
         return;
     c->refresh_money_values(c->user);
     *c->money_popup = 1;
     {
-        uint8_t *p = player(c);
-        pharaoh_nv_set_i16(p, P_ROBBERIES, (int16_t)(pharaoh_nv_i16(p, P_ROBBERIES) + 1));
+        PharaohScenarioPlayerRuntime *p = player(c);
+        p->robbery_count = (int16_t)(p->robbery_count + 1);
     }
-    add_player(c, P_STOLEN_TOTAL, amount);
-    add_player(c, P_STOLEN_YEAR, amount);
-    add_player(c, P_TREASURY, -amount);
-    switch (pharaoh_nv_i16(building(c, id), B_TYPE)) {
+    add_player(&player(c)->stolen_amount_total, amount);
+    add_player(&player(c)->stolen_amount_current_year, amount);
+    add_player(&player(c)->treasury, -amount);
+    switch (building(c, id)->building_type) {
     case 0x54: case 0x55: case 0x56: case 0x57:
         c->post_warning(c->user, 201, 0, 0);
         break;
@@ -106,8 +101,8 @@ void pharaoh_city_cell_collapse(PharaohCellCollapseContext *c, int32_t x, int32_
         c->clear_building_rect(c->user, 0, x, y, 1, 1);
     } else {
         const int32_t id = pharaoh_building_follow_link(records, c->building_ids[cell]);
-        uint8_t *b = building(c, id);
-        int16_t type = pharaoh_nv_i16(b, B_TYPE);
+        PharaohBuildingTypeRecord *b = building(c, id);
+        int16_t type = b->building_type;
         if ((uint8_t)pharaoh_building_type_is_monument(type) != 0)
             return;
         if (type == 0xca) {
@@ -116,21 +111,21 @@ void pharaoh_city_cell_collapse(PharaohCellCollapseContext *c, int32_t x, int32_
             const int32_t main = pharaoh_building_main_part_id(records, id);
             if (main > 0) {
                 *c->undo_venue_flag = 1;
-                c->undo_venue_remove(c->user, main, pharaoh_nv_i16(building(c, main), B_TYPE));
+                c->undo_venue_remove(c->user, main, building(c, main)->building_type);
             }
         } else {
-            c->clear_building_rect(c->user, id, pharaoh_nv_i16(b, B_X), pharaoh_nv_i16(b, B_Y),
-                pharaoh_nv_u8(b, B_SIZE), pharaoh_nv_u8(b, B_SIZE));
+            c->clear_building_rect(c->user, id, b->x, b->y,
+                b->size, b->size);
         }
-        if (pharaoh_nv_u8(b, B_STATE) == 1) {
-            type = pharaoh_nv_i16(b, B_TYPE);
+        if (b->state == 1) {
+            type = b->building_type;
             if (!keeps_property(type))
                 robbery_losses(c, id);
-            if (pharaoh_nv_i32(player(c), P_COLLAPSES) >= 12)
-                pharaoh_nv_set_i32(player(c), P_COLLAPSES, 12);
-            pharaoh_nv_set_u8(b, B_STATE, 4);
-            c->spawn_dust(c->user, pharaoh_nv_i16(b, B_X), pharaoh_nv_i16(b, B_Y),
-                pharaoh_nv_u8(b, B_SIZE), 1);
+            if (player(c)->collapse_count >= 12)
+                player(c)->collapse_count = 12;
+            b->state = 4;
+            c->spawn_dust(c->user, b->x, b->y,
+                b->size, 1);
             c->destroy_linked_parts(c->user, id, 0);
         }
     }
@@ -146,24 +141,24 @@ int32_t pharaoh_city_destroy_first_of_type(PharaohCellCollapseContext *c, int32_
 {
     int32_t id;
     for (id = 1; id <= *c->highest_building; ++id) {
-        uint8_t *b = building(c, id);
+        PharaohBuildingTypeRecord *b = building(c, id);
         int32_t grid, size;
-        if (pharaoh_nv_u8(b, B_STATE) != 1 || pharaoh_nv_i16(b, B_TYPE) != type)
+        if (b->state != 1 || b->building_type != type)
             continue;
         *c->routing_dirty = 0;
-        grid = pharaoh_nv_i32(b, B_GRID);
-        pharaoh_nv_set_u8(b, B_STATE, 4);
-        c->clear_building_rect(c->user, id, pharaoh_nv_i16(b, B_X), pharaoh_nv_i16(b, B_Y),
-            pharaoh_nv_u8(b, B_SIZE), pharaoh_nv_u8(b, B_SIZE));
+        grid = b->grid_offset;
+        b->state = 4;
+        c->clear_building_rect(c->user, id, b->x, b->y,
+            b->size, b->size);
         c->play_sound(c->user, 0x11);
-        size = pharaoh_nv_u8(b, B_SIZE);
-        c->routing_update_citizen_rect(c->user, pharaoh_nv_i16(b, B_X) - size,
-            pharaoh_nv_i16(b, B_Y) - size, pharaoh_nv_i16(b, B_X) + size,
-            pharaoh_nv_i16(b, B_Y) + size, 1);
-        size = pharaoh_nv_u8(b, B_SIZE);
-        c->routing_update_noncitizen_rect(c->user, pharaoh_nv_i16(b, B_X) - size,
-            pharaoh_nv_i16(b, B_Y) - size, pharaoh_nv_i16(b, B_X) + size,
-            pharaoh_nv_i16(b, B_Y) + size);
+        size = b->size;
+        c->routing_update_citizen_rect(c->user, b->x - size,
+            b->y - size, b->x + size,
+            b->y + size, 1);
+        size = b->size;
+        c->routing_update_noncitizen_rect(c->user, b->x - size,
+            b->y - size, b->x + size,
+            b->y + size);
         return grid;
     }
     return 0;

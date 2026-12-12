@@ -87,7 +87,7 @@ next:
  }
  type=b->building_type;if(type==0x47||type==0xbf)b->allocation_native_56=3200;
  cell=(c->surface->map->origin)+(uint32_t)y*228u+(uint32_t)x;b->x=(uint16_t)x;b->y=(uint16_t)y;b->grid_offset=cell;
- value=(c->surface->random[cell])&127u;b->reserved_45[8]=(uint8_t)value;b->reserved_32[2]=(uint8_t)(value&6u);b->reserved_45[7]=(c->definitions[kind].native_04);
+ value=(c->surface->random[cell])&127u;b->reserved_45[8]=(uint8_t)value;b->reserved_33[1]=(uint8_t)(value&6u);b->reserved_45[7]=(c->definitions[kind].native_04);
  b->render_native_c0=(uint8_t)pharaoh_map_pattern_has_water(c->surface->map->terrain,c->surface->map->origin,x,y,c->water_patterns,b->size);
  if(b->building_type==136){
   value=(*c->ferry_state);if(!value)(*c->first_ferry)=id;

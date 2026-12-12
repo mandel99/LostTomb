@@ -11,7 +11,10 @@ enum { SpearMaxTicks = 120, WalkerStateDead = 2, WalkerCorpse = 4, MaxDefense = 
     TypeEnemyShip = 0x2b, TypeBoatA = 0x4d, TypeBoatB = 0x4e, TypeBoatC = 0x19, EnemyTypeFour = 4 };
 
 static int32_t spear_is_boat(int32_t type) { return type == TypeBoatB || type == TypeBoatA || type == TypeBoatC; }
-static const int32_t *type_stats(const PharaohSpearLive *c, int32_t type) { return &c->walker_type_stats[type * 14]; }
+static const PharaohWalkerTypeProperties *type_stats(const PharaohSpearLive *c, int32_t type)
+{
+    return pharaoh_walker_type_stats_row(c->walker_type_stats, type);
+}
 
 static void spear_hit(const PharaohSpearLive *c, PharaohWalkerQueryRecord *w, int32_t target, int32_t shooter, int32_t shooter_formation)
 {
@@ -31,8 +34,8 @@ static void spear_hit(const PharaohSpearLive *c, PharaohWalkerQueryRecord *w, in
             from_stats = 0;
         }
     }
-    if (from_stats) max_damage = type_stats(c, type)[0];
-    defense = bonus + type_stats(c, type)[3];
+    if (from_stats) max_damage = type_stats(c, type)->maximum_damage;
+    defense = bonus + type_stats(c, type)->missile_defense;
     if (defense >= MaxDefense) defense = MaxDefense;
     if (spear_is_boat(t->type)) {
         if (c->walkers[shooter].state == WalkerStateDead) return;
@@ -40,7 +43,7 @@ static void spear_hit(const PharaohSpearLive *c, PharaohWalkerQueryRecord *w, in
     } else {
         attacker = w->type;
     }
-    attack = type_stats(c, attacker)[4];
+    attack = type_stats(c, attacker)->missile_attack;
     f = &c->formations[target_formation];
     if (f->layout_active_05a && f->strength_class >= 11) {
         if (f->strength_class <= 12) {

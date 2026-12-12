@@ -1,6 +1,5 @@
 #include "pharaoh/ui/panel_extensions.h"
-static int32_t pharaoh_nv_i32(const uint8_t *p, size_t o) { uint32_t v=0; for(unsigned i=0;i<4;i++) v|=(uint32_t)p[o+i]<<(i*8); return (int32_t)v; }
-static int16_t pharaoh_nv_i16(const uint8_t *p, size_t o) { return (int16_t)((uint16_t)p[o]|((uint16_t)p[o+1]<<8)); }
+#include "pharaoh/scenario/player_record.h"
 
 #define ADD(a,b) ((int32_t)((uint32_t)(a)+(uint32_t)(b)))
 #define MUL(a,b) ((int32_t)((uint32_t)(a)*(uint32_t)(b)))
@@ -30,8 +29,8 @@ static void number_centered(const PharaohPanelExtensions *c,int32_t value,int32_
 }
 static void number(const PharaohPanelExtensions *c,int32_t value,const char *suffix,int32_t x,int32_t y,int32_t f)
 { pharaoh_ui_text_draw_number(c->text,font(c,f),value,0x40,suffix,x,y,f,0,OX,OY); }
-static const uint8_t *player(const PharaohPanelExtensions *c)
-{ return c->players+(size_t)(uint32_t)*c->current_player*0x49d8u; }
+static const PharaohScenarioPlayerRuntime *player(const PharaohPanelExtensions *c)
+{ return (const PharaohScenarioPlayerRuntime *)(const void *)c->players+(uint32_t)*c->current_player; }
 /* 0x005253C0 */
 void pharaoh_ui_finance_amount_buttons(const PharaohPanelExtensions *c)
 {
@@ -49,7 +48,7 @@ void pharaoh_ui_finance_value_panel(const PharaohPanelExtensions *c)
     *c->text_width=0;
     language(c,0x34,0x32,X(0x90),Y(0x130),N);
     int32_t f=N;
-    pharaoh_info_text_draw_amount(c->text,font(c,f),c->amount_suffix,8,4,pharaoh_nv_i32(player(c),0x455c),ADD(X(0x90),*c->text_width),Y(0x130),f,0);
+    pharaoh_info_text_draw_amount(c->text,font(c,f),c->amount_suffix,8,4,player(c)->gift_sent,ADD(X(0x90),*c->text_width),Y(0x130),f,0);
     centered(c,0xd,4,X(400),Y(0x155),0xa0,N);
 }
 /* 0x00525720: three gift rows (player +0x4574/78/7C costs, +0x4568/6C/70 names),
@@ -57,9 +56,9 @@ void pharaoh_ui_finance_value_panel(const PharaohPanelExtensions *c)
    "cannot afford" text; rows 2 and 3 are skipped silently. */
 void pharaoh_ui_finance_gift_buttons(const PharaohPanelExtensions *c)
 {
-    const int32_t savings=pharaoh_nv_i32(player(c),0x4450);
+    const int32_t savings=player(c)->personal_savings;
     for(int32_t i=0;i<3;i++) {
-        const int32_t y=Y(0xda+i*0x14),cost=pharaoh_nv_i32(player(c),0x4574+4*i);
+        const int32_t y=Y(0xda+i*0x14),cost=player(c)->gift_cost[i];
         if(cost>savings) {
             if(i==0) pharaoh_info_ui_draw_multiline(c->layout,c->wrapped,font(c,FONT_WHITE),0x34,0x46,
                 X(0xa0),Y(0xe0),0x160,FONT_WHITE,0,OX,OY);
@@ -68,11 +67,11 @@ void pharaoh_ui_finance_gift_buttons(const PharaohPanelExtensions *c)
         language(c,0x34,0x3f+i,X(0x80),y,FONT_WHITE);
         const int32_t f=*c->focused==i+1?*c->font_selected:FONT_WHITE;
         *c->text_width=0;
-        language(c,0x34,ADD(pharaoh_nv_i32(player(c),0x4568+4*i),0x33+4*i),X(0xe0),y,f);
-        number(c,pharaoh_nv_i32(player(c),0x4574+4*i),c->money_suffix,ADD(X(0xe0),*c->text_width),y,f);
+        language(c,0x34,ADD(player(c)->gift_name_index[i],0x33+4*i),X(0xe0),y,f);
+        number(c,player(c)->gift_cost[i],c->money_suffix,ADD(X(0xe0),*c->text_width),y,f);
     }
-    if(pharaoh_nv_i32(player(c),0x4574)<=pharaoh_nv_i32(player(c),0x4450)) {
-        centered(c,0x34,ADD(pharaoh_nv_i32(player(c),0x4558),0x42),X(0x80),Y(0x155),0xf0,N);
+    if(player(c)->gift_cost[0]<=player(c)->personal_savings) {
+        centered(c,0x34,ADD(player(c)->gift_choice,0x42),X(0x80),Y(0x155),0xf0,N);
         border(c,1,X(0x80),Y(0x150),0xf0,0x14,*c->focused==4);
     }
     border(c,1,X(0x190),Y(0x150),0xa0,0x14,*c->focused==5);
@@ -88,7 +87,7 @@ void pharaoh_ui_finance_amount_panel(const PharaohPanelExtensions *c)
     for(int32_t i=0;i<4;i++) number_centered(c,amounts[i],X(0x7c+0x50*i),Y(0xdd),0x40,FONT_WHITE);
     centered(c,0x34,0x13,X(0x1bc),Y(0xdd),0x40,FONT_WHITE);
     language(c,0x34,0x11,X(0x80),Y(0xf8),FONT_WHITE);
-    number(c,pharaoh_nv_i32(player(c),0x445c),c->number_suffix,X(0x13c),Y(0xf8),FONT_WHITE);
+    number(c,player(c)->donation_amount,c->number_suffix,X(0x13c),Y(0xf8),FONT_WHITE);
     centered(c,0xd,4,X(0x150),Y(0x120),0xa0,N);
     centered(c,0x34,0x12,X(0x90),Y(0x120),0xa0,N);
 }
@@ -105,8 +104,8 @@ void pharaoh_ui_finance_rates_panel(const PharaohPanelExtensions *c)
         language(c,0x34,i+4,X(0xb0),Y(0x5a+i*0x14),f);
         number(c,c->rate_values[i],c->rate_suffix,ADD(X(0xb0),*c->text_width),Y(0x5a+i*0x14),f);
     }
-    const uint8_t *p=player(c);
-    int32_t entry=pharaoh_nv_i32(p,0x44d4)>0?0x4d:pharaoh_nv_i32(p,0x2c9c)>pharaoh_nv_i32(p,0x444c)?0x47:0x4c;
+    const PharaohScenarioPlayerRuntime *p=player(c);
+    int32_t entry=p->countdown_value>0?0x4d:p->rank_clamped>p->initial_rank?0x47:0x4c;
     int32_t f=N;
     pharaoh_info_ui_draw_multiline(c->layout,c->wrapped,font(c,f),0x34,entry,X(0x98),Y(0x150),0x150,f,0,OX,OY);
     border(c,0,X(0xf0),Y(0x18b),0xa0,0x14,*c->focused==1);
@@ -176,7 +175,7 @@ void pharaoh_ui_editor_three_values_panel(const PharaohPanelExtensions *c)
         const uint8_t *raw=c->editor_rects+i*0x1c;
         const PharaohMenuRect *rect=(const PharaohMenuRect *)(const void *)raw;
         int32_t entry=ADD(*c->editor_values[i]/divisor[i],base[i]);
-        language(c,0x2c,label[i],ADD(x,0x3c),ADD(y,pharaoh_nv_i16(raw,2)+8),A);
+        language(c,0x2c,label[i],ADD(x,0x3c),ADD(y,rect->top+8),A);
         int32_t f=N;
         pharaoh_ui_text_draw_centered_in_rect(c->text,font(c,f),0x2c,entry,(const int16_t *)(const void *)rect,f,0,0,0x58,OX,OY);
         pharaoh_menu_draw_border_rect(c->menu,1,rect,*c->focused==i+1,0,0x50);

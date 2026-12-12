@@ -25,7 +25,7 @@ void pharaoh_walker_lumberjack_action_live(const PharaohLumberjackLive *c)
     int32_t id = *c->current_walker, speed, home, direction;
     PharaohWalkerQueryRecord *w = &c->walkers[id];
     PharaohBuildingTypeRecord *b;
-    speed = c->walker_type_stats[w->type * 14 + 7];
+    speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     w->terrain_usage = 3;
     w->is_ghost = 0;
     home = w->building_id;

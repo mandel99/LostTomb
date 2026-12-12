@@ -5,7 +5,7 @@ _Static_assert(offsetof(PharaohWalkerQueryRecord,attack_timer)==0x6b && offsetof
     offsetof(PharaohBuildingTypeRecord,runtime_value_b4)==0xb4, "warship helper fields");
 
 enum { WharfWaitTicks = 50, SailingToWharf = 11, Corpse = 4, DockQueue = 15, FaceTicks = 20, DockedTransport = 2,
-    EnemyWalkerKind = 5, VolleyTicks = 100, ProjectileType = 60, StatFireDelay = 6, StatEnemyRange = 5,
+    EnemyWalkerKind = 5, VolleyTicks = 100, ProjectileType = 60,
     Arrived = 8, Blocked = 9, Lost = 10, RouteBytes = 500 };
 
 /* After 50 idle ticks the warship claims its wharf (+0xB4) and sails to the water
@@ -62,9 +62,9 @@ void pharaoh_warship_fire_at_enemy_live(const PharaohWarshipHelpersLive *c, int3
 {
     PharaohWalkerQueryRecord *w = &c->walkers[walker_id];
     uint8_t timer = ++w->attack_timer;
-    if (timer > c->walker_type_stats[w->type * 14 + StatFireDelay]) {
+    if (timer > pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->missile_delay) {
         w->attack_timer = 0;
-        w->combat_delay = c->find_enemy(c->user_data, walker_id, c->walker_type_stats[w->type * 14 + StatEnemyRange]) ? 1 : 0;
+        w->combat_delay = c->find_enemy(c->user_data, walker_id, pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->missile_range) ? 1 : 0;
     }
     if (w->combat_delay == 0) return;
     if (w->combat_delay == 1)

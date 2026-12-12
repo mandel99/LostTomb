@@ -69,7 +69,7 @@ void pharaoh_walker_fireman_action_live(const PharaohFiremanLive *c)
 {
     PharaohWalkerQueryRecord *w = current(c);
     const int32_t home_id = w->building_id;
-    const int32_t speed = c->walker_type_stats[w->type * 14 + 7];
+    const int32_t speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     const PharaohBuildingTypeRecord *home = &c->buildings[home_id];
     int32_t direction, group;
 

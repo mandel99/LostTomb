@@ -1,6 +1,6 @@
 #include "pharaoh/walker/tile_target_live.h"
 
-enum { Corpse = 4, TargetableStat = -1 };
+enum { Corpse = 4 };
 
 /* First walker on the tile that is alive, not a corpse, of a targetable type that
    differs from the searcher's, and not a boat. The targetable flag is the DWORD
@@ -11,7 +11,7 @@ int32_t pharaoh_walker_tile_target_live(const PharaohTileTargetLive *c, int32_t 
     while (id != 0) {
         const PharaohWalkerQueryRecord *w = &c->walkers[id];
         if (self_id != id && w->state != 0 && w->action_state != Corpse &&
-            c->walker_type_stats[w->type * 14 + TargetableStat] != 0 &&
+            pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->category != 0 &&
             c->walkers[self_id].type != w->type && !c->is_boat(c->user_data, w->type))
             return id;
         id = c->walkers[id].next_walker_id_on_same_tile;

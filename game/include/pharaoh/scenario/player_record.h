@@ -80,7 +80,8 @@ typedef struct PharaohScenarioPlayerRuntime {
             int32_t kingdom_exit_tile;
         };
     };
-    uint8_t reserved_2788[0x2794 - 0x2788];
+    uint8_t reserved_2788[0x2790 - 0x2788];
+    int32_t walker_generation_base_building_id; /* its worker percentage paces the 0x54-0x57 and 0xbb-0xbd spawns */
     int16_t flood_city_countdown;
     uint8_t reserved_2796[0x2826 - 0x2796];
     int16_t trade_status[36];          /* per resource trade state set by the trade advisor */
@@ -131,7 +132,7 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint32_t interest_previous_year;
     uint32_t interest_expense_current_year; /* finance expense copy */
     uint32_t sundries_previous_year;
-    uint32_t sundries_current_year;
+    union { uint32_t sundries_current_year; int32_t stolen_amount_total; /* thefts add here */ };
     uint32_t construction_previous_year;
     uint32_t construction_current_year;
     uint32_t salary_previous_year;
@@ -214,7 +215,7 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t selected_rating; /* ratings advisor button */
     int32_t culture_explanation;
     int32_t prosperity_explanation;
-    uint8_t reserved_443c[0x4440 - 0x443c];
+    int32_t monument_rating_reset; /* cleared after each rating update */
     int32_t kingdom_explanation;
     int32_t peace_explanation;
     uint8_t reserved_4448[0x444c - 0x4448];
@@ -234,7 +235,7 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint8_t reserved_4484[0x4488 - 0x4484];
     uint16_t native_value_4488;
     uint16_t temple_complex_upgrades;
-    uint16_t festival_cost_current_year;
+    union { uint16_t festival_cost_current_year; int16_t robbery_count; /* counted by thefts */ };
     uint16_t festival_cost_previous_year;
     int32_t trade_import_resource; /* import yard search cursor, 1..0x23 */
     int32_t trade_export_resource; /* export yard search cursor, 1..0x23 */
@@ -284,9 +285,10 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t salary_penalty;
     int32_t milestone_penalty;
     int32_t ignored_request_penalty;
-    uint8_t reserved_458c[0x4590 - 0x458c];
+    int32_t kingdom_rating_last; /* kingdom rating at the previous monthly update */
     int32_t kingdom_change;
-    uint8_t reserved_4594[0x45a0 - 0x4594];
+    uint8_t reserved_4594[0x459c - 0x4594];
+    int32_t walker_generation_spawn_gate; /* set by the 0x50 building's spawn; the 0x3a walker needs it positive */
     int32_t meeting_point_x;
     int32_t meeting_point_y;
     int32_t wage_units_previous_year; /* divided by 12 against the kingdom wage */
@@ -299,7 +301,8 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t enemies_to_leave;
     uint8_t reserved_45d4[0x45d8 - 0x45d4];
     int32_t god_low_mood_delay; /* months; set to 20 while a shown mood is below 30 */
-    uint8_t reserved_45dc[0x45e4 - 0x45dc];
+    int32_t food_consumed_last_month;
+    int32_t food_produced_last_month;
     int32_t food_produced_this_month;
     uint8_t reserved_45e8[0x45ec - 0x45e8];
     uint32_t tax_forecast;
@@ -309,7 +312,7 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint8_t reserved_4638[0x4644 - 0x4638];
     int32_t kingdom_soldiers_present;
     uint8_t reserved_4648[0x4658 - 0x4648];
-    int32_t kingdom_year_counter_g;
+    union { int32_t kingdom_year_counter_g; int32_t collapse_count; /* collapses, capped at 12 */ };
     uint8_t reserved_465c[0x4664 - 0x465c];
     uint8_t transport_ships; /* walker kind 77 */
     uint8_t military_counts[PHARAOH_PLAYER_MILITARY_COUNTS]; /* indexed by PharaohPlayerMilitaryCount */
@@ -338,7 +341,8 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint32_t special_expenses_current_year; /* requests and festivals */
     uint8_t reserved_475c[0x4760 - 0x475c];
     int32_t crime_level; /* crime summary row grade */
-    int32_t criminals;   /* shown with a high crime level */
+    union { int32_t criminals;   /* shown with a high crime level */
+        int32_t stolen_amount_current_year; /* thefts add here */ };
     int32_t advice_advisor;
     uint32_t imports_current_year;
     uint32_t imports_previous_year;
@@ -346,7 +350,7 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint32_t exports_current_year;
     uint32_t exports_previous_year;
     uint32_t exports_accumulator;
-    uint32_t festival_events_current_year;
+    union { uint32_t festival_events_current_year; int32_t savings_lost; /* savings lost to collapses */ };
     uint8_t reserved_4788[0x479c - 0x4788];
     uint32_t menu_table_value_479c; /* first cell of the difficulty table view */
     int32_t festival_square_x;

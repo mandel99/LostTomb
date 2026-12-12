@@ -29,7 +29,7 @@ static void head_for(const PharaohCrossCountryRoamerLive *c, int16_t x, int16_t 
 static void cross_country_roamer(const PharaohCrossCountryRoamerLive *c, const RoamerKind *k)
 {
     PharaohWalkerQueryRecord *w = current(c);
-    const int32_t speed = c->walker_type_stats[w->type * 14 + 7];
+    const int32_t speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     const int32_t home_id = w->building_id;
     const PharaohBuildingTypeRecord *home = &c->buildings[home_id];
     int32_t direction;

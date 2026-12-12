@@ -10,7 +10,7 @@ void pharaoh_walker_reed_gatherer_action_live(const PharaohReedGathererLive *c)
     PharaohWalkerQueryRecord *w = &c->walkers[id];
     w->terrain_usage = 3;
     w->is_ghost = 0;
-    speed = c->walker_type_stats[w->type * 14 + 7];
+    speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     home = w->building_id;
     if (home && c->buildings[home].state != WalkerStateAlive) {
         w->state = WalkerStateDead;

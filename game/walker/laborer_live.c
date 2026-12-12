@@ -598,7 +598,7 @@ void pharaoh_walker_laborer_action_live(const PharaohLaborerLive *c)
     w->terrain_usage = RoamTerrainUsage;
     w->use_cross_country = 0;
     w->max_roam_length = MaxRoam;
-    speed = c->walker_type_stats[w->type * 14 + 7];
+    speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     if (++w->animation_frame >= LaborerFrames) w->animation_frame = 0;
     if (++w->laborer_cycle >= CycleLength) w->laborer_cycle = 0;
     home = &c->buildings[w->building_id];

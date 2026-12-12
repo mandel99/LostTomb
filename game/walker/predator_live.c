@@ -1,14 +1,13 @@
 /* Predator walker actions. */
 #include "pharaoh/walker/predator_live.h"
 
-#include "pharaoh/core/native_field_view.h"
+#include "pharaoh/military/army_update.h"
+#include "pharaoh/scenario/player_record.h"
 
 #include <string.h>
 
 enum {
-    FRAME_COUNT = 0x144, FRAME = 0x148, /* walker DWORDs */
-    FORMATION_STRIDE = 144, HOME_X = 0x36, HOME_Y = 0x38, DESTINATION_X = 0x3a,
-    DESTINATION_Y = 0x3c, PLAYER_STRIDE = 0x49d8, PLAYER_ANIMALS = 0x447a, MAP_WIDTH = 228,
+    MAP_WIDTH = 228,
     STATE_DEAD = 2, RouteReached = 8, RouteFinished = 9, RouteLost = 10,
     ACTION_CORPSE = 4, ACTION_MELEE = 5, ACTION_CHOOSE = 8, ACTION_MOVE_A = 9,
     ACTION_MOVE_B = 10, ACTION_DYING = 12, ACTION_HUNT_MOVE = 13, ACTION_REST = 18,
@@ -31,16 +30,6 @@ enum {
 static PharaohWalkerQueryRecord *current(const PharaohPredatorLive *c)
 {
     return &c->walkers[*c->current_walker];
-}
-
-static int32_t get(const PharaohWalkerQueryRecord *w, size_t offset)
-{
-    return pharaoh_nv_i32((const uint8_t *)w, offset);
-}
-
-static void set(PharaohWalkerQueryRecord *w, size_t offset, int32_t value)
-{
-    pharaoh_nv_set_i32((uint8_t *)w, offset, value);
 }
 
 /* 1 when the tile and its eight neighbours all carry terrain bit 4 (water). */
@@ -69,11 +58,13 @@ static void detach(const PharaohPredatorLive *c)
 }
 
 /* Head for a free spot next to formation point (+x, +y); 1 on success. */
+/* `home` picks the herd formation's home tile, otherwise its destination. */
 static int leave_for_spot(const PharaohPredatorLive *c, const int32_t (*offsets)[2], int16_t herd,
-    size_t px, size_t py)
+    int home)
 {
-    const uint8_t *formation = c->formations + (ptrdiff_t)herd * FORMATION_STRIDE;
-    const int16_t x = pharaoh_nv_i16(formation, px), y = pharaoh_nv_i16(formation, py);
+    const PharaohArmyFormation *formation = (const PharaohArmyFormation *)(const void *)c->formations + herd;
+    const int16_t x = home ? formation->home_x : formation->destination_x;
+    const int16_t y = home ? formation->home_y : formation->destination_y;
     PharaohWalkerQueryRecord *w = current(c);
     int32_t spot;
 
@@ -108,13 +99,13 @@ static void start_wandering(PharaohWalkerQueryRecord *w)
 {
     w->direction = w->previous_direction;
     w->action_state = ACTION_WANDER;
-    w->wait_ticks = (int16_t)(((const uint8_t *)w)[0x62] * 5);
+    w->wait_ticks = (int16_t)(w->animal_rest_units * 5);
 }
 
 static void crocodile_image(const PharaohPredatorLive *c, int surrounded)
 {
     PharaohWalkerQueryRecord *w = current(c);
-    const int32_t frame = get(w, FRAME);
+    const int32_t frame = w->frame_tick;
     int32_t dir = (int8_t)w->direction - *c->orientation;
     *c->image_direction = dir;
     if (dir < 0) *c->image_direction = dir += 8;
@@ -149,22 +140,22 @@ void pharaoh_walker_crocodile_action_live(const PharaohPredatorLive *c) /* 0x004
 {
     int32_t id = *c->current_walker;
     PharaohWalkerQueryRecord *w = current(c);
-    int32_t speed = c->walker_type_stats[w->type * 14 + 7];
-    uint8_t *animals = c->players + (size_t)*c->current_player * PLAYER_STRIDE + PLAYER_ANIMALS;
-    const uint16_t count = (uint16_t)(pharaoh_nv_u16(animals, 0) + 1u);
+    int32_t speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
+    int16_t *animals = &((PharaohScenarioPlayerRuntime *)(void *)c->players + *c->current_player)->animal_count;
+    const uint16_t count = (uint16_t)((uint16_t)*animals + 1u);
     int completed = 0, surrounded;
     int16_t herd, leader;
 
-    set(w, FRAME, get(w, FRAME) + 1);
+    w->frame_tick = w->frame_tick + 1;
     surrounded = surrounded_by_water(c, w->grid_offset);
-    if (surrounded) set(w, FRAME_COUNT, 11);
-    if (get(w, FRAME) >= get(w, FRAME_COUNT)) {
-        set(w, FRAME, 0);
+    if (surrounded) w->frames_per_image = 11;
+    if (w->frame_tick >= w->frames_per_image) {
+        w->frame_tick = 0;
         w->animation_frame++;
         completed = 1;
     }
     w->terrain_usage = 6;
-    memcpy(animals, &count, sizeof count);
+    *animals = (int16_t)count;
     w->use_cross_country = 0;
     w->is_ghost = 0;
     herd = w->formation_id_60;
@@ -172,17 +163,17 @@ void pharaoh_walker_crocodile_action_live(const PharaohPredatorLive *c) /* 0x004
     switch (w->action_state) {
     case ACTION_MELEE:
         c->sound(c->user_data, id, 7, 2);
-        set(current(c), FRAME_COUNT, 7);
+        current(c)->frames_per_image = 7;
         c->melee(c->user_data, *c->current_walker);
         break;
     case ACTION_CORPSE:
-        set(w, FRAME_COUNT, 8);
+        w->frames_per_image = 8;
         c->corpse_tick(c->user_data, id);
         break;
     case ACTION_HIDDEN:
         if (--w->wait_ticks <= 0) {
-            set(w, FRAME, 0);
-            set(w, FRAME_COUNT, 8);
+            w->frame_tick = 0;
+            w->frames_per_image = 8;
             w->action_state = ACTION_CHOOSE;
         }
         w->image_id = 0;
@@ -201,7 +192,7 @@ void pharaoh_walker_crocodile_action_live(const PharaohPredatorLive *c) /* 0x004
         }
         break;
     case ACTION_REST:
-        if (--w->wait_ticks <= 0 && !leave_for_spot(c, c->spot_offsets, herd, DESTINATION_X, DESTINATION_Y))
+        if (--w->wait_ticks <= 0 && !leave_for_spot(c, c->spot_offsets, herd, 0))
             current(c)->wait_ticks = 100;
         if (completed) c->hunt(c->user_data, *c->current_walker);
         break;
@@ -209,8 +200,8 @@ void pharaoh_walker_crocodile_action_live(const PharaohPredatorLive *c) /* 0x004
         c->hunt(c->user_data, id);
         break;
     case ACTION_WANDER:
-        if (leave_for_spot(c, c->spot_offsets, herd, DESTINATION_X, DESTINATION_Y)) break;
-        if (leave_for_spot(c, c->spot_offsets, herd, HOME_X, HOME_Y)) break;
+        if (leave_for_spot(c, c->spot_offsets, herd, 0)) break;
+        if (leave_for_spot(c, c->spot_offsets, herd, 1)) break;
         current(c)->state = STATE_DEAD;
         return;
     case ACTION_FOLLOW:
@@ -268,10 +259,10 @@ static void stalker_rest(const PharaohPredatorLive *c, PharaohWalkerQueryRecord 
     pharaoh_random_generator_advance(&c->random);
     if ((c->random.values->random_1_15_bit & 1u) != 0) {
         w->action_state = ACTION_REST;
-        if (lion_cycles) set(w, FRAME_COUNT, 10);
+        if (lion_cycles) w->frames_per_image = 10;
     } else {
         w->action_state = ACTION_MOVE_C;
-        if (lion_cycles) set(w, FRAME_COUNT, 4);
+        if (lion_cycles) w->frames_per_image = 4;
     }
     pharaoh_random_generator_advance(&c->random);
     w->wait_ticks = (int16_t)(c->random.values->random_1_15_bit % mod + add);
@@ -291,7 +282,7 @@ static void stalker_failed_trip(const PharaohPredatorLive *c, const StalkerProfi
 static int32_t image_direction(const PharaohPredatorLive *c, PharaohWalkerQueryRecord *w)
 {
     int32_t dir;
-    if (get(w, FRAME) >= get(w, FRAME_COUNT) || get(w, FRAME) < 0) set(w, FRAME, 0);
+    if (w->frame_tick >= w->frames_per_image || w->frame_tick < 0) w->frame_tick = 0;
     dir = (int8_t)w->direction - *c->orientation;
     *c->image_direction = dir;
     if (dir < 0) *c->image_direction = dir += 8;
@@ -301,7 +292,7 @@ static int32_t image_direction(const PharaohPredatorLive *c, PharaohWalkerQueryR
 static void hyena_image(const PharaohPredatorLive *c)
 {
     PharaohWalkerQueryRecord *w = current(c);
-    const int32_t dir = image_direction(c, w), frame = get(w, FRAME);
+    const int32_t dir = image_direction(c, w), frame = w->frame_tick;
     switch (w->action_state) {
     case ACTION_CORPSE: case ACTION_DYING:
         w->image_id = c->image_groups[HYENA_DEATH][0] + (w->wait_ticks >= 6 ? 5 : w->wait_ticks);
@@ -333,7 +324,7 @@ static void hyena_image(const PharaohPredatorLive *c)
 static void small_stalker_image(const PharaohPredatorLive *c, int32_t walk, int choose_walks)
 {
     PharaohWalkerQueryRecord *w = current(c);
-    const int32_t dir = image_direction(c, w), frame = get(w, FRAME);
+    const int32_t dir = image_direction(c, w), frame = w->frame_tick;
     switch (w->action_state) {
     case ACTION_CORPSE: case ACTION_DYING:
         w->image_id = c->image_groups[walk + 3][0] + (w->wait_ticks >= 6 ? 5 : w->wait_ticks);
@@ -371,7 +362,7 @@ static void scorpion_image(const PharaohPredatorLive *c)
 static void lion_image(const PharaohPredatorLive *c)
 {
     PharaohWalkerQueryRecord *w = current(c);
-    const int32_t dir = image_direction(c, w), frame = get(w, FRAME);
+    const int32_t dir = image_direction(c, w), frame = w->frame_tick;
     switch (w->action_state) {
     case ACTION_CORPSE: case ACTION_DYING:
         w->image_id = c->image_groups[LION_DEATH][0] +
@@ -411,56 +402,56 @@ static void stalker_action(const PharaohPredatorLive *c, const StalkerProfile *p
 {
     int32_t id = *c->current_walker;
     PharaohWalkerQueryRecord *w = current(c);
-    const int32_t speed = c->walker_type_stats[w->type * 14 + 7];
-    uint8_t *animals = c->players + (size_t)*c->current_player * PLAYER_STRIDE + PLAYER_ANIMALS;
-    const uint16_t count = (uint16_t)(pharaoh_nv_u16(animals, 0) + 1u);
+    const int32_t speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
+    int16_t *animals = &((PharaohScenarioPlayerRuntime *)(void *)c->players + *c->current_player)->animal_count;
+    const uint16_t count = (uint16_t)((uint16_t)*animals + 1u);
     int completed = 0;
     int16_t herd, leader;
 
-    set(w, FRAME, get(w, FRAME) + 1);
-    if (get(w, FRAME) >= get(w, FRAME_COUNT)) {
-        set(w, FRAME, 0);
+    w->frame_tick = w->frame_tick + 1;
+    if (w->frame_tick >= w->frames_per_image) {
+        w->frame_tick = 0;
         w->animation_frame++;
         completed = 1;
     }
     w->terrain_usage = 5;
-    memcpy(animals, &count, sizeof count);
+    *animals = (int16_t)count;
     w->use_cross_country = 0;
     w->is_ghost = 0;
     herd = w->formation_id_60;
     if (++w->animation_frame >= 12) w->animation_frame = 0;
     switch (w->action_state) {
     case ACTION_MELEE:
-        set(w, FRAME_COUNT, p->melee_cycle);
+        w->frames_per_image = p->melee_cycle;
         c->sound(c->user_data, id, p->melee_sound, 2);
         c->melee(c->user_data, *c->current_walker);
         break;
     case ACTION_CORPSE:
-        set(w, FRAME_COUNT, 6);
+        w->frames_per_image = 6;
         c->corpse_tick(c->user_data, id);
         break;
     case ACTION_HIDDEN:
         if (--w->wait_ticks <= 0) {
-            set(w, FRAME, 0);
-            set(w, FRAME_COUNT, 8);
+            w->frame_tick = 0;
+            w->frames_per_image = 8;
             w->action_state = ACTION_CHOOSE;
         }
         w->image_id = 0;
         return;
     case ACTION_CHOOSE:
-        set(w, FRAME_COUNT, p->choose_cycle);
+        w->frames_per_image = p->choose_cycle;
         w->direction = w->previous_direction;
         stalker_rest(c, w, p->choose_mod, p->choose_add, 0);
         break;
     case ACTION_MOVE_C:
-        set(w, FRAME_COUNT, p->sit_cycle);
+        w->frames_per_image = p->sit_cycle;
         if (--w->wait_ticks <= 0) w->action_state = ACTION_CHOOSE;
         break;
     case ACTION_REST:
-        set(w, FRAME_COUNT, p->rest_cycle);
+        w->frames_per_image = p->rest_cycle;
         if (--w->wait_ticks <= 0) {
-            if (leave_for_spot(c, c->far_offsets, herd, DESTINATION_X, DESTINATION_Y)) {
-                if (p->frame_reset) set(current(c), FRAME, 0);
+            if (leave_for_spot(c, c->far_offsets, herd, 0)) {
+                if (p->frame_reset) current(c)->frame_tick = 0;
             } else {
                 stalker_failed_trip(c, p);
             }
@@ -468,18 +459,18 @@ static void stalker_action(const PharaohPredatorLive *c, const StalkerProfile *p
         c->hunt(c->user_data, *c->current_walker);
         break;
     case ACTION_WANDER:
-        set(w, FRAME_COUNT, p->wander_cycle);
-        if (!leave_for_spot(c, c->far_offsets, herd, DESTINATION_X, DESTINATION_Y)) {
+        w->frames_per_image = p->wander_cycle;
+        if (!leave_for_spot(c, c->far_offsets, herd, 0)) {
             current(c)->action_state = ACTION_REST;
             stalker_failed_trip(c, p);
         }
         break;
     case ACTION_HUNT:
-        set(w, FRAME_COUNT, p->howl_cycle);
+        w->frames_per_image = p->howl_cycle;
         c->hunt(c->user_data, id);
         break;
     case ACTION_MOVE_A: case ACTION_MOVE_B:
-        if (p->move_cycle != 0) set(w, FRAME_COUNT, p->move_cycle);
+        if (p->move_cycle != 0) w->frames_per_image = p->move_cycle;
         move(c, speed);
         w = current(c);
         if (w->direction == RouteFinished) {
@@ -487,15 +478,15 @@ static void stalker_action(const PharaohPredatorLive *c, const StalkerProfile *p
         } else if (w->direction == RouteLost) {
             w->direction = w->previous_direction;
             w->action_state = ACTION_CHOOSE;
-            w->wait_ticks = (int16_t)(((const uint8_t *)w)[0x62] * 5);
+            w->wait_ticks = (int16_t)(w->animal_rest_units * 5);
         } else if (w->direction == RouteReached) {
             w->direction = w->previous_direction;
             stalker_rest(c, w, p->arrive_mod, p->arrive_add, p->lion_cycles);
-            if (p->frame_reset) set(w, FRAME, 0);
+            if (p->frame_reset) w->frame_tick = 0;
         }
         break;
     case ACTION_FOLLOW:
-        set(w, FRAME_COUNT, p->chase_cycle);
+        w->frames_per_image = p->chase_cycle;
         leader = w->entertainment_building_id;
         if (--w->wait_ticks <= 0 && completed) {
             w->wait_ticks = 0;
@@ -510,7 +501,7 @@ static void stalker_action(const PharaohPredatorLive *c, const StalkerProfile *p
         else if (w->direction == RouteReached || w->direction == RouteLost) start_wandering(w);
         break;
     case ACTION_HUNT_MOVE:
-        set(w, FRAME_COUNT, p->chase_cycle);
+        w->frames_per_image = p->chase_cycle;
         move(c, speed * 2);
         w = current(c);
         if (w->direction == RouteFinished) detach(c);
@@ -518,13 +509,13 @@ static void stalker_action(const PharaohPredatorLive *c, const StalkerProfile *p
         if (completed) c->hunt(c->user_data, *c->current_walker);
         break;
     case ACTION_DYING:
-        set(w, FRAME_COUNT, 6);
+        w->frames_per_image = 6;
         if (w->wait_ticks == 0) c->die_sound(c->user_data, id);
         w = current(c);
         if (++w->wait_ticks > 500) w->action_state = ACTION_CORPSE;
         break;
     default:
-        set(w, FRAME_COUNT, p->default_cycle);
+        w->frames_per_image = p->default_cycle;
         w->action_state = ACTION_CHOOSE;
         break;
     }
@@ -579,14 +570,14 @@ static void copy_leader(const PharaohPredatorLive *c, int16_t leader)
 static void hippo_image(const PharaohPredatorLive *c, int surrounded)
 {
     PharaohWalkerQueryRecord *w = current(c);
-    const int32_t frame = get(w, FRAME);
+    const int32_t frame = w->frame_tick;
     int32_t dir;
     if (*c->side_show) {
         if (w->action_state != ACTION_CORPSE && w->action_state != ACTION_DYING) {
-            set(w, FRAME_COUNT, 14);
-            w->image_id = get(w, FRAME) + c->image_groups[HIPPO_SIDE_SHOW][0] + 5;
+            w->frames_per_image = 14;
+            w->image_id = w->frame_tick + c->image_groups[HIPPO_SIDE_SHOW][0] + 5;
         } else {
-            set(w, FRAME_COUNT, 18);
+            w->frames_per_image = 18;
             w->image_id = c->image_groups[HIPPO_SIDE_SHOW][0] +
                 (w->wait_ticks >= 18 ? 36 : w->wait_ticks + 19);
         }
@@ -626,15 +617,15 @@ void pharaoh_walker_hippo_action_live(const PharaohPredatorLive *c) /* 0x0049E8B
 {
     int32_t id = *c->current_walker;
     PharaohWalkerQueryRecord *w = current(c);
-    int32_t speed = c->walker_type_stats[w->type * 14 + 7];
-    uint8_t *animals = c->players + (size_t)*c->current_player * PLAYER_STRIDE + PLAYER_ANIMALS;
+    int32_t speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
+    int16_t *animals = &((PharaohScenarioPlayerRuntime *)(void *)c->players + *c->current_player)->animal_count;
     uint16_t count;
     int completed = 0, surrounded;
     int16_t herd, leader;
 
-    set(w, FRAME, get(w, FRAME) + 1);
-    if (get(w, FRAME) >= get(w, FRAME_COUNT)) {
-        set(w, FRAME, 0);
+    w->frame_tick = w->frame_tick + 1;
+    if (w->frame_tick >= w->frames_per_image) {
+        w->frame_tick = 0;
         w->animation_frame++;
         completed = 1;
     }
@@ -643,8 +634,8 @@ void pharaoh_walker_hippo_action_live(const PharaohPredatorLive *c) /* 0x0049E8B
     w->is_ghost = 0;
     herd = w->formation_id_60;
     surrounded = surrounded_by_water(c, w->grid_offset);
-    count = (uint16_t)(pharaoh_nv_u16(animals, 0) + 1u);
-    memcpy(animals, &count, sizeof count);
+    count = (uint16_t)((uint16_t)*animals + 1u);
+    *animals = (int16_t)count;
     if (++w->animation_frame >= 12) w->animation_frame = 0;
     switch (w->action_state) {
     case ACTION_MELEE:
@@ -653,20 +644,20 @@ void pharaoh_walker_hippo_action_live(const PharaohPredatorLive *c) /* 0x0049E8B
         break;
     case ACTION_CORPSE:
         if (w->wait_ticks == 0) c->die_sound(c->user_data, id);
-        set(current(c), FRAME_COUNT, 8);
+        current(c)->frames_per_image = 8;
         c->corpse_tick(c->user_data, *c->current_walker);
         break;
     case ACTION_HIDDEN:
         if (--w->wait_ticks <= 0) {
-            set(w, FRAME, 0);
-            set(w, FRAME_COUNT, 8);
+            w->frame_tick = 0;
+            w->frames_per_image = 8;
             w->action_state = ACTION_CHOOSE;
         }
         w->image_id = 0;
         return;
     case ACTION_YAWN:
-        if (get(w, FRAME) == get(w, FRAME_COUNT) >> 1) {
-            if (--w->wait_ticks > 0) set(w, FRAME, (get(w, FRAME_COUNT) >> 1) - 1);
+        if (w->frame_tick == w->frames_per_image >> 1) {
+            if (--w->wait_ticks > 0) w->frame_tick = (w->frames_per_image >> 1) - 1;
         } else if (completed) {
             c->fallback(c->user_data, id);
         }
@@ -686,7 +677,7 @@ void pharaoh_walker_hippo_action_live(const PharaohPredatorLive *c) /* 0x0049E8B
         break;
     case ACTION_REST:
         if (--w->wait_ticks <= 0) {
-            if (leave_for_spot(c, c->spot_offsets, herd, DESTINATION_X, DESTINATION_Y)) {
+            if (leave_for_spot(c, c->spot_offsets, herd, 0)) {
                 c->hunt(c->user_data, *c->current_walker);
                 break;
             }
@@ -698,8 +689,8 @@ void pharaoh_walker_hippo_action_live(const PharaohPredatorLive *c) /* 0x0049E8B
         c->hunt(c->user_data, id);
         break;
     case ACTION_WANDER:
-        if (leave_for_spot(c, c->spot_offsets, herd, DESTINATION_X, DESTINATION_Y)) break;
-        if (leave_for_spot(c, c->spot_offsets, herd, HOME_X, HOME_Y)) break;
+        if (leave_for_spot(c, c->spot_offsets, herd, 0)) break;
+        if (leave_for_spot(c, c->spot_offsets, herd, 1)) break;
         current(c)->state = STATE_DEAD;
         return;
     case ACTION_CHASE:

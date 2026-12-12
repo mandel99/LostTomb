@@ -82,6 +82,8 @@ typedef struct PharaohWalkerQueryRecord {
     union {
         uint8_t reserved_062[0x65 - 0x62];
         struct { uint8_t displaced_reserved_062[2], displaced_people; };
+        struct { uint8_t animal_rest_units; /* an idle animal waits 5 ticks per unit */
+            uint8_t animal_native_063[2]; };
     };
     uint8_t is_ghost;
     uint8_t reserved_066[2];
@@ -245,6 +247,15 @@ typedef struct PharaohWalkerTypeProperties {
     int32_t model_column_m;
     int32_t model_column_n;
 } PharaohWalkerTypeProperties;
+
+/* The walker type rows viewed from their maximum_damage field (0x007090D0),
+   the 56-byte rows the walker contexts bind as walker_type_stats. */
+static inline const PharaohWalkerTypeProperties *pharaoh_walker_type_stats_row(
+    const int32_t *walker_type_stats, int32_t type)
+{
+    return (const PharaohWalkerTypeProperties *)(const void *)((const uint8_t *)(const void *)
+        walker_type_stats - offsetof(PharaohWalkerTypeProperties, maximum_damage)) + type;
+}
 
 typedef struct PharaohServiceRoamingOperations {
     void *user_data;

@@ -1167,25 +1167,6 @@ static int init_step(PharaohWindowsSimulation *s, int32_t step)
     return pharaoh_mission_scene_run_init_step(s->scene, step) != 0;
 }
 
-static uint32_t finance_read(const uint8_t *city, uint32_t offset)
-{
-    uint32_t value;
-    memcpy(&value, city + offset, sizeof value);
-    return value;
-}
-
-static uint16_t finance_read16(const uint8_t *city, uint32_t offset)
-{
-    uint16_t value;
-    memcpy(&value, city + offset, sizeof value);
-    return value;
-}
-
-static void finance_write(uint8_t *city, uint32_t offset, uint32_t value)
-{
-    memcpy(city + offset, &value, sizeof value);
-}
-
 static void finance_load(const PharaohWindowsSimulation *s, PharaohFinanceLedger *f)
 {
     const PharaohScenarioPlayerRuntime *city=&s->saved->view.players[*s->tick.current_player];
@@ -1272,35 +1253,35 @@ static void yearly_trade_step(PharaohWindowsSimulation *s)
 
 static void tribute_step(PharaohWindowsSimulation *s)
 {
-    uint8_t *city=(uint8_t *)(void *)&s->saved->view.players[*s->tick.current_player];
+    PharaohScenarioPlayerRuntime *city=&s->saved->view.players[*s->tick.current_player];
     PharaohFinanceTributeState state={
-        .treasury=(int32_t)finance_read(city,0x000c),
-        .population=finance_read(city,0x0024),
-        .carried_income_previous=finance_read(city,0x4454),
-        .carried_income_current=finance_read(city,0x4458),
-        .secondary_income_previous=finance_read(city,0x47ac),
-        .secondary_income_current=finance_read(city,0x47b0),
-        .income_components={finance_read(city,0x2650),finance_read(city,0x2668)},
-        .expense_components={finance_read(city,0x2690),finance_read(city,0x2678),
-            finance_read(city,0x2688),finance_read(city,0x261c),finance_read(city,0x2670)},
-        .scenario_rank=finance_read(city,0x444c),
-        .tribute_due=finance_read(city,0x44e4),
-        .tribute_unpaid=finance_read(city,0x44e8),
-        .tribute_unpaid_years=finance_read(city,0x44ec),
-        .provisional_tribute=finance_read(city,0x44e0),
-        .net_current_year=finance_read(city,0x26b8)};
+        .treasury=(int32_t)(uint32_t)city->treasury,
+        .population=(uint32_t)city->population,
+        .carried_income_previous=city->carried_income_previous_year,
+        .carried_income_current=city->carried_income_current_year,
+        .secondary_income_previous=city->gold_income_previous_year,
+        .secondary_income_current=city->gold_income_current_year,
+        .income_components={city->taxes_previous_year,city->trade_income_previous_year},
+        .expense_components={city->salary_previous_year,city->interest_previous_year,
+            city->construction_previous_year,city->wages_previous_year,city->trade_expense_previous_year},
+        .scenario_rank=(uint32_t)city->initial_rank,
+        .tribute_due=city->tribute_due,
+        .tribute_unpaid=(uint32_t)city->tribute_unpaid,
+        .tribute_unpaid_years=(uint32_t)city->tribute_unpaid_years,
+        .provisional_tribute=city->provisional_tribute,
+        .net_current_year=(uint32_t)city->net_current_year};
     pharaoh_finance_pay_tribute(&state);
-    finance_write(city,0x000c,(uint32_t)state.closing_treasury);
-    finance_write(city,0x4454,state.carried_income_previous);
-    finance_write(city,0x4458,state.carried_income_current);
-    finance_write(city,0x47ac,state.secondary_income_previous);
-    finance_write(city,0x47b0,state.secondary_income_current);
-    finance_write(city,0x44e0,state.provisional_tribute);
-    finance_write(city,0x44e4,state.tribute_due);
-    finance_write(city,0x44e8,state.tribute_unpaid);
-    finance_write(city,0x44ec,state.tribute_unpaid_years);
-    finance_write(city,0x26a4,state.closing_income);
-    finance_write(city,0x26ac,state.closing_expense);
+    city->treasury=(int32_t)(uint32_t)state.closing_treasury;
+    city->carried_income_previous_year=(uint32_t)state.carried_income_previous;
+    city->carried_income_current_year=(uint32_t)state.carried_income_current;
+    city->gold_income_previous_year=(uint32_t)state.secondary_income_previous;
+    city->gold_income_current_year=(uint32_t)state.secondary_income_current;
+    city->provisional_tribute=(uint32_t)state.provisional_tribute;
+    city->tribute_due=(uint32_t)state.tribute_due;
+    city->tribute_unpaid=(int32_t)state.tribute_unpaid;
+    city->tribute_unpaid_years=(int32_t)state.tribute_unpaid_years;
+    city->income_previous_year=(uint32_t)state.closing_income;
+    city->expenses_previous_year=(uint32_t)state.closing_expense;
 }
 
 static PharaohFoodRateContext food_rate_for_player(PharaohWindowsSimulation *s,

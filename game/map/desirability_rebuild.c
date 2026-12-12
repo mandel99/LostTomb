@@ -4,7 +4,8 @@
 
 #include <string.h>
 
-#include "pharaoh/core/native_field_view.h"
+#include "pharaoh/building/model_types.h"
+#include "pharaoh/building/type_queries.h"
 #include "pharaoh/runtime/map_ring.h"
 
 enum { DESIRABILITY_BYTES = 0xcb10, GRID_WIDTH = 228 };
@@ -31,9 +32,9 @@ void pharaoh_map_desirability_add_building(const PharaohDesirabilityRingContext 
 static void add_model(const PharaohDesirabilityRebuildContext *c, int32_t x, int32_t y,
     int32_t size, int32_t type)
 {
-    const uint8_t *m = c->models + (size_t)type * PHARAOH_NV_MODEL_STRIDE;
-    pharaoh_map_desirability_add_building(c->rings, x, y, size, pharaoh_nv_i32(m, 4),
-        pharaoh_nv_i32(m, 8), pharaoh_nv_i32(m, 0xc), pharaoh_nv_i32(m, 0x10));
+    const PharaohBuildingModelRecord *m = (const PharaohBuildingModelRecord *)(const void *)c->models + type;
+    pharaoh_map_desirability_add_building(c->rings, x, y, size, m->desirability_value,
+        m->desirability_step, m->desirability_step_size, m->desirability_range);
 }
 
 void pharaoh_map_desirability_rebuild_buildings(const PharaohDesirabilityRebuildContext *c)
@@ -41,9 +42,9 @@ void pharaoh_map_desirability_rebuild_buildings(const PharaohDesirabilityRebuild
     int32_t id;
     memset(c->rings->desirability, 0, DESIRABILITY_BYTES);
     for (id = 1; id <= *c->highest_building; ++id) {
-        const uint8_t *b = c->buildings + (size_t)id * PHARAOH_NV_BUILDING_STRIDE;
-        if (b[0] == 1)
-            add_model(c, pharaoh_nv_i16(b, 6), pharaoh_nv_i16(b, 8), b[3], pharaoh_nv_i16(b, 0x10));
+        const PharaohBuildingTypeRecord *b = (const PharaohBuildingTypeRecord *)(const void *)c->buildings + id;
+        if (b->state == 1)
+            add_model(c, b->x, b->y, b->size, b->building_type);
     }
 }
 

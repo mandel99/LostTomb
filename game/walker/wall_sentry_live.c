@@ -100,7 +100,7 @@ void pharaoh_walker_wall_sentry_action_live(const PharaohWallSentryLive *c)
     w->is_ghost = 1;
     w->high_layer_077 = 10;
     w->max_roam_length = 800;
-    speed = c->walker_type_stats[w->type * 14 + 7];
+    speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     tower = &c->buildings[w->building_id];
     if (tower->state != BuildingInUse || tower->walker_id != id) w->state = WalkerDead;
     if (++w->animation_frame >= 12) w->animation_frame = 0;

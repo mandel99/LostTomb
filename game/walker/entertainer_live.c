@@ -61,7 +61,7 @@ static void go_to_venue(const PharaohEntertainerLive *c)
 void pharaoh_walker_entertainer_action_live(const PharaohEntertainerLive *c)
 {
     PharaohWalkerQueryRecord *w = current(c);
-    const int32_t speed = c->walker_type_stats[w->type * 14 + 7];
+    const int32_t speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     const PharaohBuildingTypeRecord *home = &c->buildings[w->building_id];
     int32_t direction, walk, death;
 

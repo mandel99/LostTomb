@@ -186,7 +186,7 @@ void pharaoh_walker_carpenter_action_live(const PharaohCarpenterLive *c)
     w->terrain_usage = RoamTerrainUsage;
     w->use_cross_country = 0;
     w->max_roam_length = MaxRoam;
-    speed = c->walker_type_stats[w->type * 14 + 7];
+    speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     home = &c->buildings[w->building_id];
     if (home->state != BuildingInUse || home->building_type != GuildType) {
         w->state = WalkerStateDead;
@@ -389,7 +389,7 @@ void pharaoh_walker_bricklayer_action_live(const PharaohBricklayerLive *c)
     const int32_t id = *c->current_walker;
     PharaohWalkerQueryRecord *w = &c->walkers[id];
     int32_t started = 0, direction;
-    const int32_t speed = c->walker_type_stats[w->type * 14 + 7];
+    const int32_t speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     if (w->wait_ticks < 0) w->wait_ticks = 0;
     if (++w->animation_frame >= BrickFrames) w->animation_frame = 0;
     w->terrain_usage = RoamTerrainUsage;
@@ -726,7 +726,7 @@ void pharaoh_walker_stonemason_action_live(const PharaohStonemasonLive *c)
     w->use_cross_country = 0;
     w->is_ghost = 0;
     w->max_roam_length = MaxRoam;
-    const int32_t speed = c->walker_type_stats[w->type * 14 + 7];
+    const int32_t speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     PharaohBuildingTypeRecord *const home = &c->buildings[w->building_id];
     if (home->state != BuildingInUse || home->building_type != StoneGuildType) {
         w->state = WalkerStateDead;

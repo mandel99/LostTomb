@@ -4,7 +4,7 @@
 _Static_assert(offsetof(PharaohWalkerQueryRecord,building_id)==0x5a && offsetof(PharaohWalkerQueryRecord,is_boat)==0x76 &&
     offsetof(PharaohWalkerQueryRecord,high_layer_077)==0x77 && offsetof(PharaohWalkerQueryRecord,source_x)==0x2c &&
     offsetof(PharaohWalkerQueryRecord,hit_points)==0x128 && offsetof(PharaohBuildingTypeRecord,runtime_value_b4)==0xb4 &&
-    offsetof(PharaohBuildingTypeRecord,num_workers)==0x40 && offsetof(PharaohBuildingTypeRecord,reserved_32)==0x32,
+    offsetof(PharaohBuildingTypeRecord,num_workers)==0x40 && offsetof(PharaohBuildingTypeRecord,walker_spawn_delay)==0x32,
     "fishing boat layout");
 
 enum { BuildingInUse = 1, Sunk = 4, Wait = 8, Sail = 9, Fish = 10, ToWharf = 11, Unload = 12, Return = 13,
@@ -128,7 +128,7 @@ void pharaoh_walker_fishing_boat_action_live(const PharaohFishingBoatLive *c)
     PharaohWalkerQueryRecord *w = &c->walkers[id];
     PharaohBuildingTypeRecord *wharf;
 
-    speed = c->walker_type_stats[w->type * 14 + 7];
+    speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     wharf_id = w->building_id;
     wharf = &c->buildings[wharf_id];
     if (wharf->state != BuildingInUse) sink(w);
@@ -193,7 +193,7 @@ void pharaoh_walker_fishing_boat_action_live(const PharaohFishingBoatLive *c)
             w->action_state = Unload;
             w->wait_ticks = 0;
             wharf = &c->buildings[wharf_id];
-            wharf->reserved_32[0] = 1;
+            wharf->walker_spawn_delay = 1;
             count = (int16_t)(catches(wharf) + 1);
             wharf->wharf_catches = count;
         } else route_end(c, w);

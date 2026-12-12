@@ -107,7 +107,7 @@ void pharaoh_walker_hunter_action_live(const PharaohHunterLive *c)
     w->terrain_usage = HunterTerrainUsage;
     w->use_cross_country = 0;
     w->is_ghost = 0;
-    speed = c->walker_type_stats[w->type * 14 + 7];
+    speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     if (c->buildings[w->building_id].state != BuildingInUse) {
         w->state = WalkerStateDead;
         return;

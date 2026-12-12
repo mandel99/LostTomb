@@ -1,5 +1,5 @@
 #include "pharaoh/walker/criminal_live.h"
-#include "pharaoh/core/native_field_view.h"
+#include "pharaoh/scenario/player_record.h"
 #include "pharaoh/core/percentage_adjust.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohBuildingTypeRecord,money_value)==0xb8 && offsetof(PharaohBuildingTypeRecord,road_access_x)==0x26 &&
@@ -8,25 +8,28 @@ _Static_assert(offsetof(PharaohBuildingTypeRecord,money_value)==0xb8 && offsetof
 enum { Corpse = 4, Fighting = 5, Lurking = 8, GoingToTarget = 9, UnseenTheft = 10,
     ThiefFrames = 12, LurkTicks = 40, UnseenTheftTicks = 10, UnseenTheftAmount = 100,
     Arrived = 8, Blocked = 9, Lost = 10, WalkerStateDead = 2, BuildingInUse = 1,
-    P_STRIDE = 0x49d8, P_TREASURY = 0x0c, P_STOLEN_TOTAL = 0x2c84, P_THEFTS_4418 = 0x4418, P_SAVINGS = 0x4450,
-    P_ROBBERIES = 0x448c, P_CRIME = 0x4760, P_STOLEN_YEAR = 0x4764, P_SAVINGS_LOST = 0x4784,
     SavingsTheftWarning = 0x67, PalaceTheftWarning = 0xc5, TreasuryTheftWarning = 0xc6,
     StorehouseTheftWarning = 0x66, UnseenTheftWarning = 0xcb };
 
 static const int32_t ThiefStealPercent[5] = { 3, 6, 9, 12, 15 };
 
-static void add_player(uint8_t *p, size_t offset, int32_t delta)
+static void add_player(int32_t *cell, int32_t delta)
 {
-    pharaoh_nv_set_i32(p, offset, pharaoh_nv_i32(p, offset) + delta);
+    *cell += delta;
 }
 
-static void count_robbery(const PharaohThiefLive *c, uint8_t *p, int32_t amount)
+static PharaohScenarioPlayerRuntime *current_player(const PharaohThiefLive *c)
+{
+    return (PharaohScenarioPlayerRuntime *)(void *)c->players + *c->current_player;
+}
+
+static void count_robbery(const PharaohThiefLive *c, PharaohScenarioPlayerRuntime *p, int32_t amount)
 {
     *c->money_popup = 1;
-    pharaoh_nv_set_i16(p, P_ROBBERIES, (int16_t)(pharaoh_nv_i16(p, P_ROBBERIES) + 1));
-    add_player(p, P_CRIME, 1);
-    add_player(p, P_STOLEN_TOTAL, amount);
-    add_player(p, P_STOLEN_YEAR, amount);
+    p->robbery_count = (int16_t)(p->robbery_count + 1);
+    add_player(&p->crime_level, 1);
+    add_player(&p->stolen_amount_total, amount);
+    add_player(&p->stolen_amount_current_year, amount);
 }
 
 /* Native kills the thief after any arrival; only a theft with a non-zero amount counts. */
@@ -34,24 +37,24 @@ static void thief_rob(const PharaohThiefLive *c, int32_t building_id)
 {
     const PharaohBuildingTypeRecord *b = &c->buildings[building_id];
     int32_t percent = ThiefStealPercent[*c->difficulty], amount;
-    uint8_t *p;
+    PharaohScenarioPlayerRuntime *p;
     if (building_id == 0 || b->state != BuildingInUse) return;
     if (pharaoh_building_is_mansion(c->buildings, building_id)) {
-        p = c->players + (size_t)*c->current_player * P_STRIDE;
-        amount = pharaoh_adjust_by_percentage(pharaoh_nv_i32(p, P_SAVINGS), percent);
+        p = current_player(c);
+        amount = pharaoh_adjust_by_percentage(p->personal_savings, percent);
         if (amount == 0) return;
-        add_player(p, P_CRIME, 1);
-        add_player(p, P_SAVINGS, -amount);
-        add_player(p, P_SAVINGS_LOST, amount);
+        add_player(&p->crime_level, 1);
+        add_player(&p->personal_savings, -amount);
+        add_player(&p->savings_lost, amount);
         c->post_warning(c->user_data, SavingsTheftWarning, 0, 0);
     } else {
         if (!pharaoh_building_stores_treasury_funds(c->buildings, building_id)) return;
         amount = pharaoh_adjust_by_percentage((int32_t)b->money_value, percent);
         if (amount == 0) return;
         c->refresh_money_values(c->user_data);
-        p = c->players + (size_t)*c->current_player * P_STRIDE;
+        p = current_player(c);
         count_robbery(c, p, amount);
-        add_player(p, P_TREASURY, -amount);
+        add_player(&p->treasury, -amount);
         switch (b->building_type) {
         case 0x54: case 0x55: case 0x56: case 0x57:
             c->post_warning(c->user_data, PalaceTheftWarning, 0, 0); break;
@@ -61,7 +64,7 @@ static void thief_rob(const PharaohThiefLive *c, int32_t building_id)
         default: break;
         }
     }
-    add_player(c->players + (size_t)*c->current_player * P_STRIDE, P_THEFTS_4418, 1);
+    current_player(c)->walker_contact_counter += 1u;
 }
 
 void pharaoh_walker_thief_action_live(const PharaohThiefLive *c)
@@ -69,10 +72,10 @@ void pharaoh_walker_thief_action_live(const PharaohThiefLive *c)
     int32_t id = *c->current_walker, speed, target, direction;
     PharaohWalkerQueryRecord *w = &c->walkers[id];
     const PharaohBuildingTypeRecord *b;
-    uint8_t *p;
+    PharaohScenarioPlayerRuntime *p;
     w->terrain_usage = 1;
     w->cart_image_id = 0;
-    speed = c->walker_type_stats[w->type * 14 + 7];
+    speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     if (++w->animation_frame >= ThiefFrames) w->animation_frame = 0;
     switch (w->action_state) {
     case Corpse: c->corpse_tick(c->user_data, id); break;
@@ -102,7 +105,7 @@ void pharaoh_walker_thief_action_live(const PharaohThiefLive *c)
         break;
     case UnseenTheft:
         if (++w->wait_ticks <= UnseenTheftTicks) break;
-        p = c->players + (size_t)*c->current_player * P_STRIDE;
+        p = current_player(c);
         count_robbery(c, p, UnseenTheftAmount);
         c->post_warning(c->user_data, UnseenTheftWarning, 0, 0);
         w = &c->walkers[*c->current_walker];
@@ -141,7 +144,7 @@ static void tomb_robber_rob(const PharaohTombRobberLive *c, int32_t building_id)
 {
     const PharaohBuildingTypeRecord *b = &c->buildings[building_id];
     int32_t type, penalty = 0;
-    uint8_t *p;
+    PharaohScenarioPlayerRuntime *p;
     if (building_id == 0 || b->state != BuildingInUse) return;
     type = b->building_type;
     if (type == MausoleumType && b->runtime_value_016 == MonumentFinished) {
@@ -155,10 +158,10 @@ static void tomb_robber_rob(const PharaohTombRobberLive *c, int32_t building_id)
         c->consume_resource(c->user_data);
         penalty = TombRobberKingdomPenalty[*c->difficulty] / 2;
     }
-    p = c->players + (size_t)*c->current_player * P_STRIDE;
-    pharaoh_nv_set_i16(p, P_ROBBERIES, (int16_t)(pharaoh_nv_i16(p, P_ROBBERIES) + 1));
-    add_player(p, P_CRIME, 1);
-    add_player(p, P_THEFTS_4418, 1);
+    p = (PharaohScenarioPlayerRuntime *)(void *)c->players + *c->current_player;
+    p->robbery_count = (int16_t)(p->robbery_count + 1);
+    add_player(&p->crime_level, 1);
+    p->walker_contact_counter += 1u;
     c->change_kingdom(c->user_data, penalty);
 }
 
@@ -181,7 +184,7 @@ void pharaoh_walker_tomb_robber_action_live(const PharaohTombRobberLive *c)
     PharaohWalkerQueryRecord *w = &c->walkers[id];
     w->terrain_usage = RobberTerrainUsage;
     w->cart_image_id = 0;
-    speed = c->walker_type_stats[w->type * 14 + 7];
+    speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     if (++w->animation_frame >= ThiefFrames) w->animation_frame = 0;
     switch (w->action_state) {
     case Corpse:

@@ -8,7 +8,7 @@ _Static_assert(offsetof(PharaohBuildingTypeRecord,immigrant_walker_id)==0x2e && 
 
 enum { Corpse = 4, Waiting = 8, Hopping = 9, Jumping = 10, FrogFrames = 9, FrogTerrainUsage = 6,
     HomeRoadRadius = 2, HopChance = 50, BlockedWaitTicks = 1, PlagueDivisor = 51, PlagueTickUnit = 16,
-    HouseFrogState = 0x87, HouseFrogTicks = 0xf0, FrogStateReached = 2,
+    FrogStateReached = 2,
     Arrived = 8, Blocked = 9, Lost = 10, WalkerStateDead = 2, BuildingInUse = 1 };
 
 static PharaohWalkerQueryRecord *frog(const PharaohFrogLive *c)
@@ -61,8 +61,8 @@ static void frog_jump(const PharaohFrogLive *c, PharaohBuildingTypeRecord *home)
         c->spawn_displaced(c->user_data, *c->current_player, home->x, home->y, home->house_population);
         ticks = *c->plague_countdown / PlagueDivisor / PlagueTickUnit;
         home->house_population = 0;
-        ((uint8_t *)home)[HouseFrogState] = FrogStateReached;
-        pharaoh_nv_set_i32((uint8_t *)home, HouseFrogTicks, ticks < 1 ? 1 : ticks);
+        home->render_warning_087 = FrogStateReached;
+        home->native_f0 = ticks < 1 ? 1 : ticks;
         home->immigrant_walker_id = 0;
         frog_debug(c, "Frog %d reached house\n", *c->current_walker);
     }
@@ -77,7 +77,7 @@ void pharaoh_walker_frog_action_live(const PharaohFrogLive *c)
     PharaohBuildingTypeRecord *home;
     w->terrain_usage = FrogTerrainUsage;
     w->cart_image_id = 0;
-    speed = c->walker_type_stats[w->type * 14 + 7];
+    speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     home = &c->buildings[w->related_building_id_5c];
     if (home->state != BuildingInUse || home->immigrant_walker_id != id || home->house_size == 0) {
         w->state = WalkerStateDead;

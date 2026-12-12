@@ -1,4 +1,6 @@
 #include "pharaoh/walker/bird_live.h"
+#include "pharaoh/military/army_update.h"
+#include "pharaoh/scenario/player_record.h"
 #include <string.h>
 
 enum { WalkerDead = 2, HuntingLodge = 115, BuildingInUse = 1,
@@ -17,14 +19,14 @@ static int32_t *hunter_building(PharaohWalkerQueryRecord *w) { return &w->hunter
 
 static void graze(const PharaohBirdLive *c, PharaohWalkerQueryRecord *w, int32_t herd)
 {
-    const uint8_t *f = c->formations + herd * 144;
+    const PharaohArmyFormation *f = (const PharaohArmyFormation *)(const void *)c->formations + herd;
     int16_t x, y;
     int32_t spot;
 
     if (--w->wait_ticks > 0) return;
     pharaoh_random_generator_advance(&c->random);
-    memcpy(&x, f + 0x36, sizeof x);
-    memcpy(&y, f + 0x38, sizeof y);
+    x = f->home_x;
+    y = f->home_y;
     spot = c->find_spot(c->user_data, x, y, (int32_t)(c->random.values->random_1_15_bit & 15u), w->x, w->y, 1);
     w = current(c);
     if (spot >= 0 && spot < 16) {
@@ -69,25 +71,25 @@ static void flee(const PharaohBirdLive *c, int32_t speed)
 void pharaoh_walker_bird_action_live(const PharaohBirdLive *c)
 {
     PharaohWalkerQueryRecord *w = current(c);
-    const int32_t speed = c->walker_type_stats[w->type * 14 + 7];
+    const int32_t speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     const PharaohBuildingTypeRecord *lodge;
-    uint8_t *animals;
+    int16_t *animals;
     uint16_t count;
     int32_t herd, direction;
 
     ++*frame_tick(w);
     lodge = &c->buildings[*hunter_building(w)];
-    if (lodge->building_type != HuntingLodge || ((const uint8_t *)lodge)[0xA6] == 0 ||
+    if (lodge->building_type != HuntingLodge || lodge->runtime_value_a6 == 0 ||
         lodge->state != BuildingInUse || lodge->num_workers == 0) *hunter_building(w) = 0;
     if (*frame_tick(w) >= *frame_limit(w)) {
         *frame_tick(w) = 0;
         ++w->animation_frame;
     }
     w->terrain_usage = 5;
-    animals = c->players + *c->current_player * 0x49D8u + 0x447Au;
-    memcpy(&count, animals, sizeof count);
+    animals = &((PharaohScenarioPlayerRuntime *)(void *)c->players + *c->current_player)->animal_count;
+    count = (uint16_t)*animals;
     ++count;
-    memcpy(animals, &count, sizeof count);
+    *animals = (int16_t)count;
     w->use_cross_country = 0;
     w->is_ghost = 0;
     herd = w->herd_target_id_60;

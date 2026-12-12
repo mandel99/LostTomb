@@ -141,7 +141,7 @@ static void wait_for_destination(const PharaohCartPusherLive *c, int32_t grid, i
 void pharaoh_walker_cart_pusher_action_live(const PharaohCartPusherLive *c)
 {
     PharaohWalkerQueryRecord *w = current(c);
-    const int32_t speed = c->walker_type_stats[w->type * 14 + 7];
+    const int32_t speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     const int32_t grid = w->grid_offset;
     int32_t network, direction, amount;
 

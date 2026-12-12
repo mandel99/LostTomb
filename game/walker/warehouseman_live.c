@@ -452,7 +452,7 @@ void pharaoh_walker_warehouseman_action_live(const PharaohWarehousemanLive *c)
 {
     const int32_t id = *c->current_walker;
     PharaohWalkerQueryRecord *w = &c->walkers[id];
-    const int32_t speed = c->walker_type_stats[w->type * 14 + 7];
+    const int32_t speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     int32_t network, home, amount;
 
     w->terrain_usage = 1;

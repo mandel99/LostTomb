@@ -21,7 +21,7 @@ void pharaoh_walker_market_buyer_action_live(const PharaohMarketBuyerLive *c) /*
 {
     int32_t id = *c->current_walker;
     PharaohWalkerQueryRecord *w = buyer(c);
-    const int32_t speed = c->walker_type_stats[w->type * 14 + 7];
+    const int32_t speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
     const int32_t bazaar_id = w->building_id;
     const PharaohBuildingTypeRecord *bazaar = &c->buildings[bazaar_id];
     int32_t dir;
