@@ -42,7 +42,7 @@ void pharaoh_map_clear_building_tiles(PharaohMapBuildingTilesContext *c,
         rows=(uint32_t)pharaoh_sun_temple_part_size(s->buildings,building,c->sun_parts);
         *c->rows=rows;*c->columns=rows;
     }
-    if (b->building_type==BuildingRoadblock) mask|=s->map->terrain[origin]&0x140u;
+    if (b->building_type==BuildingRoadblock) mask|=s->map->terrain[origin]&TerrainMaskRoadCanal;
     rows=*c->rows;
     if ((int32_t)rows>0) {
         columns=*c->columns;

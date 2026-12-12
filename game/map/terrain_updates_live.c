@@ -58,7 +58,7 @@ void pharaoh_map_update_undo_timer(PharaohUndoTickLive *c){
 void pharaoh_map_find_short_water_span(PharaohBridgeSpanLive *c,int32_t x,int32_t y){
     *c->end=0;*c->length=0;*c->step=0;*c->direction=0;
     int32_t t=*c->origin+y*228+x;*c->start=t;
-    if(!(c->terrain[t]&TerrainFlagWater)||(c->terrain[t]&0x48u)||pharaoh_map_cardinal_neighbor_count(c->terrain,t,4)!=3||pharaoh_map_cardinal_neighbor_count(c->terrain,t,0x10000)!=0)return;
+    if(!(c->terrain[t]&TerrainFlagWater)||(c->terrain[t]&TerrainMaskBuildingRoad)||pharaoh_map_cardinal_neighbor_count(c->terrain,t,4)!=3||pharaoh_map_cardinal_neighbor_count(c->terrain,t,0x10000)!=0)return;
     int32_t step,dir;
     if(!(c->terrain[t-228]&TerrainFlagWater)){dir=4;step=228;}
     else if(!(c->terrain[t+1]&TerrainFlagWater)){dir=6;step=-1;}
@@ -69,7 +69,7 @@ void pharaoh_map_find_short_water_span(PharaohBridgeSpanLive *c,int32_t x,int32_
     for(int i=0;i<4;i++){
         t+=*c->step;++*c->length;uint32_t next=c->terrain[t+*c->step];
         if(next&1u)return;
-        if((c->terrain[t]&0x4000040u)==0x4000040u)return;
+        if((c->terrain[t]&TerrainMaskRoadDeepWater)==TerrainMaskRoadDeepWater)return;
         for(int j=0;j<8;j++){uint8_t v=c->marks[t+c->neighbor_offsets[j]];if(v==1||v==3)return;}
         if(!(next&4u)){
             *c->end=t;

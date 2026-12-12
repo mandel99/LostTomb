@@ -86,7 +86,7 @@ int32_t pharaoh_map_terrain_rectangle_fits(const PharaohMapTileArea *c,
     for (int32_t row=0; row<height; ++row) {
         for (int32_t col=0; col<width; ++col) {
             const uint32_t tile=base+c->offsets[row][col].grid_offset;
-            if ((m->terrain[tile] & 0xeefed77fu)!=flags) return 0;
+            if ((m->terrain[tile] & TerrainMaskNotClear)!=flags) return 0;
             if (image_plus_one && c->image_ids[tile]!=image_plus_one-1u) return 0;
         }
     }

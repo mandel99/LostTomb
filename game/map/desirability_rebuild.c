@@ -65,7 +65,7 @@ void pharaoh_map_desirability_add_terrain(const PharaohDesirabilityRebuildContex
                     c->footprint[offset] &= 0x7f;
             } else if (terrain & 0x20) {
                 add_model(c, x, y, 1, 0x27);
-            } else if (terrain & 0x1000) {
+            } else if (terrain & TerrainFlagRubble) {
                 pharaoh_map_desirability_add_building(c->rings, x, y, 1, -2, 1, 1, 2);
             }
         }

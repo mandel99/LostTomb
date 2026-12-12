@@ -1,4 +1,5 @@
 #include "pharaoh/map/fertility_region.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/core/x87_numeric.h"
 _Static_assert(offsetof(PharaohFloodTile,is_floodplain)==0x18 &&
     offsetof(PharaohFloodList,depth)==8,"native fertility layout");
@@ -21,7 +22,7 @@ void pharaoh_map_fertility_refresh_region(const PharaohFertilityRegionContext *c
             int32_t value=0;
             if(f) {
                 if(f->is_floodplain) value=pharaoh_x87_i32_multiply_pair(f->list->depth,c->flood_scale,c->final_scale);
-            } else if(c->terrain[tile]&0x800u) {
+            } else if(c->terrain[tile]&TerrainFlagMeadow) {
                 int32_t score=pharaoh_map_ring_terrain_score_800(c->rings,c->terrain,x,y,4);
                 int32_t image=pharaoh_x87_i32_multiply_pair(score,c->score_scale,&one);
                 c->images[tile]=*c->image_base+(uint32_t)image;

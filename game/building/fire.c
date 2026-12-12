@@ -80,7 +80,7 @@ __declspec(noinline) void pharaoh_map_clear_building_rect(PharaohLifecycleContex
             g->grid_adc36c[tile] = 0;
             g->edge[tile] = 0x40;
             if ((terrain & TerrainFlagWater) == 0) {
-                g->terrain[tile] = (terrain & 0x3052e80u) | 0x1000u;
+                g->terrain[tile] = (terrain & TerrainMaskKeptOnClear) | TerrainFlagRubble;
                 g->images[tile] = (uint32_t)(g->random[tile] & 7) + *c->cleared_image_base;
             } else {
                 g->terrain[tile] = terrain & TerrainFlagWater;

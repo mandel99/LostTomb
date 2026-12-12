@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/placement_preview_live.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/building_type_ids.h"
 #include <string.h>
 #include <stddef.h>
@@ -134,7 +135,7 @@ void pharaoh_temple_upgrade_draw_preview_live(const PharaohTempleUpgradePreviewL
         for(int32_t i=0;i<n;++i){
             int32_t cell=add(anchor,s->sample_offsets[orientation*36+i]);
             /* Native reads both grids even if the invalid-placement flag is already set. */
-            uint32_t occupied=(uint32_t)(int32_t)s->walker_ids[cell]|(c->terrain[cell]&0xeefed77fu);
+            uint32_t occupied=(uint32_t)(int32_t)s->walker_ids[cell]|(c->terrain[cell]&TerrainMaskNotClear);
             uint32_t mask=(bad||occupied)?0xfffff863u:0x1fe3u;
             draw_mask(c,add(c->pixel_offsets[i][0],px),add(sub(c->pixel_offsets[i][1],*c->tile_height),py),mask);
         }

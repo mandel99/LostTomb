@@ -246,7 +246,7 @@ int32_t pharaoh_invasion_launch(const PharaohInvasionLaunchContext *c,
         if ((terrain & TerrainFlagRoad) == 0) {
             return -1;
         }
-    } else if ((terrain & 0xc108u) != 0) {
+    } else if ((terrain & TerrainMaskBuildingCanalWallGatehouse) != 0) {
         o->collapse_cell(o->user_data, x, y, tile);
     }
     for (int32_t g = 0; g < 3; ++g) {

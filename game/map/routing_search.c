@@ -1,4 +1,5 @@
 #include "pharaoh/map/routing_search.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/core/memory_fill.h"
 
 static int32_t routing_tile_is_enterable(
@@ -7,7 +8,7 @@ static int32_t routing_tile_is_enterable(
     if (state->no_fighting_friendly(state->user_data, offset) == 0) return 0;
     const int8_t value = state->land_citizen[offset];
     return (value >= 0 || value == -3 ||
-            (value == -1 && (state->terrain[offset] & 0x1000u) != 0u)) &&
+            (value == -1 && (state->terrain[offset] & TerrainFlagRubble) != 0u)) &&
         value < 5;
 }
 

@@ -1,5 +1,6 @@
 /* Three-part building construction ghost. */
 #include "pharaoh/rendering/triple_building_ghost.h"
+#include "pharaoh/map/terrain_flags.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -12,7 +13,7 @@ static int occupied(const PharaohTripleGhostContext *c, const PharaohTripleGhost
     int32_t t)
 {
     const uint32_t terrain = c->terrain[t];
-    return o->outside_map(o->user_data, t % 0xe4, t / 0xe4, 3) != 0 || (terrain & 0xeefed77fu) != 0;
+    return o->outside_map(o->user_data, t % 0xe4, t / 0xe4, 3) != 0 || (terrain & TerrainMaskNotClear) != 0;
 }
 
 static void draw_both(const PharaohTripleGhostOperations *o, int32_t image, int32_t x, int32_t y)

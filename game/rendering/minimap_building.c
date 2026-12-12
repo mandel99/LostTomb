@@ -24,7 +24,7 @@ int32_t pharaoh_minimap_draw_building(PharaohMinimapBuilding *c,int32_t id,int32
     case 29:case 30:case 31:case 43:case 45:case 48:case 49:case 50:
         image=c->height[mode](metric_data,id);break;
     case 9:
-        image=(m->terrain[m->tile]&0x4140u)!=0?
+        image=(m->terrain[m->tile]&TerrainMaskRoadCanalWall)!=0?
             c->terrain_damage(metric_data,(int32_t)m->tile):c->height[9](metric_data,id);break;
     case 20:image=0;break; /*0047D350 is native XOR EAX,EAX; RET*/
     case 27:case 28:image=c->height[mode](metric_data,(int32_t)m->tile);break;

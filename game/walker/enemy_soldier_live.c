@@ -1,4 +1,5 @@
 #include "pharaoh/walker/enemy_soldier_live.h"
+#include "pharaoh/map/terrain_flags.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohNativeLegionRecord,missile_fired)==0x5c &&
     offsetof(PharaohWalkerQueryRecord,cart_offset_x)==0x6c &&
@@ -35,7 +36,7 @@ static PharaohWalkerQueryRecord *soldier_prepare(const PharaohEnemySoldierLive *
 {
     const int32_t id = *c->current_walker;
     PharaohWalkerQueryRecord *w = &c->walkers[id];
-    if ((c->terrain[w->grid_offset] & 0x10004u) == 0x10004u) {
+    if ((c->terrain[w->grid_offset] & TerrainMaskWaterFloodplain) == TerrainMaskWaterFloodplain) {
         c->remove_walker(c->user_data, id);
         return NULL;
     }

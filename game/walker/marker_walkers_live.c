@@ -1,4 +1,5 @@
 #include "pharaoh/walker/marker_walkers_live.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/scenario/player_record.h"
 
 enum { WalkerDead = 2, GridWidth = 228 };
@@ -127,7 +128,7 @@ void pharaoh_walker_formation_sentry_action_live(const PharaohFormationSentryLiv
     PharaohWalkerQueryRecord *w = &c->walkers[id];
     int32_t d, base;
 
-    if ((c->terrain[w->grid_offset] & 0x10004u) == 0x10004u) {
+    if ((c->terrain[w->grid_offset] & TerrainMaskWaterFloodplain) == TerrainMaskWaterFloodplain) {
         c->set_dead(c->user_data, id);
         return;
     }

@@ -215,7 +215,7 @@ uint32_t pharaoh_map_closest_road_within_radius(const PharaohRoadAccessMap *map,
         uint32_t column=left;
         *map->result_x=(int32_t)column;
         while ((int32_t)column<=(int32_t)right) {
-            if ((map->terrain[tile]&0x44u)==0x40u && skip==0) {
+            if ((map->terrain[tile]&TerrainMaskWaterRoad)==TerrainFlagRoad && skip==0) {
                 uint32_t rank=11;
                 for (uint32_t i=0;i<5;++i)
                     if (map->preferred_regions[i].id==map->region_color[tile]) {

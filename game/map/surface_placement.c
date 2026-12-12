@@ -1,4 +1,5 @@
 #include "surface_refresh_internal.h"
+#include "pharaoh/map/terrain_flags.h"
 
 /* Native004746D0. Width is the native third argument even for rectangles. */
 void pharaoh_map_refresh_surrounding_empty(PharaohMapSurfaceContext *c,int32_t x,int32_t y,int32_t size)
@@ -27,7 +28,7 @@ void pharaoh_map_place_surface_square(PharaohMapSurfaceContext *c,uint16_t build
     for(int32_t row=0;row<height;++row)for(int32_t col=0;col<width;++col){
         const PharaohMapTileAreaOffset *point=&c->footprints[row][col];
         const uint32_t tile=base+point->grid_offset;
-        c->map->terrain[tile]=(c->map->terrain[tile]&0x03052e80u)|flags;
+        c->map->terrain[tile]=(c->map->terrain[tile]&TerrainMaskKeptOnClear)|flags;
         c->building_ids[tile]=(int16_t)building;
         c->property_flags[tile]&=0xe0u;
         if((uint32_t)width>=2u && (uint32_t)width<=6u)

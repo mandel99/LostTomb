@@ -1,5 +1,6 @@
 /* Two-part building construction ghost. */
 #include "pharaoh/rendering/paired_building_ghost.h"
+#include "pharaoh/map/terrain_flags.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -12,7 +13,7 @@
 static int tile_occupied(const PharaohPairedGhostContext *c, int32_t tile)
 {
     const PharaohFloodTile *flood = (const PharaohFloodTile *)(const void *)c->flood_tiles[tile];
-    return (c->terrain[tile] & 0xeeffd77fu) != 0 || (flood != NULL && flood->is_floodplain == 0);
+    return (c->terrain[tile] & TerrainMaskNotClearOrFloodplain) != 0 || (flood != NULL && flood->is_floodplain == 0);
 }
 
 static void draw_variant(const PharaohPairedGhostContext *c, const PharaohPairedGhostOperations *o,

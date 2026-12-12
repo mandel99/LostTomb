@@ -1,0 +1,77 @@
+{
+  "batch": 184,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: terrain bit combinations and the tree, meadow and rubble bits; no function migrated",
+  "method": "PharaohTerrainFlag gains the tree (0x1), meadow (0x800) and rubble (0x1000) bits; terrain_flags.h defines unsigned mask macros: combinations of named bits and four masks named by their native consumers. A scripted pass named single-bit, combination and single-bit-complement literals masked with a terrain grid word, plus the bits set beside them.",
+  "native_evidence": {
+    "tree": "pharaoh_map_set_tree_image sets or clears terrain bit 0x1",
+    "meadow": "pharaoh_map_set_meadow_image sets or clears 0x800",
+    "rubble": "the fire collapse keeps TerrainMaskKeptOnClear and sets 0x1000 with the cleared image; routing treats a cost -1 tile with 0x1000 as passable",
+    "not_clear": "0xeefed77f: construction footprint, building and rotating ghosts, tile adjacency and city ground test it as the tile-occupied mask; 0xeeffd77f adds the floodplain (entertainment construction, paired ghost, surface paint)",
+    "placement_blocked": "0xfeffd76f: placement.c (four tests of one placement rule)",
+    "kept_on_clear": "0x03052e80: fire, lifecycle and surface placement keep these bits when a tile is cleared"
+  },
+  "named": [
+    "3 terrain bits and 17 masks added",
+    "51 mask sites named in 40 files"
+  ],
+  "source_files": [
+    "game/building/entertainment_construction.c",
+    "game/building/fire.c",
+    "game/building/lifecycle.c",
+    "game/include/pharaoh/map/terrain_flags.h",
+    "game/map/building_access_queries.c",
+    "game/map/building_tiles.c",
+    "game/map/desirability_rebuild.c",
+    "game/map/fertility_region.c",
+    "game/map/moisture_queries.c",
+    "game/map/moisture_rebuild.c",
+    "game/map/reachability_variants.c",
+    "game/map/road_network.c",
+    "game/map/route_extensions.c",
+    "game/map/route_targets_and_paths.c",
+    "game/map/routing_search.c",
+    "game/map/surface_paint.c",
+    "game/map/surface_placement.c",
+    "game/map/surface_tiles.c",
+    "game/map/terrain_updates_live.c",
+    "game/map/tile_adjacency.c",
+    "game/map/vegetation_tiles.c",
+    "game/map/water_targets.c",
+    "game/military/invasion_launch.c",
+    "game/military/native_orders.c",
+    "game/monuments/placement.c",
+    "game/monuments/placement_preview_live.c",
+    "game/rendering/city_building_ghost.c",
+    "game/rendering/city_ground.c",
+    "game/rendering/minimap_building.c",
+    "game/rendering/overlay_tiles.c",
+    "game/rendering/paired_building_ghost.c",
+    "game/rendering/rotating_building_ghost.c",
+    "game/rendering/triple_building_ghost.c",
+    "game/runtime/ambient_tile_live.c",
+    "game/walker/bedouin_live.c",
+    "game/walker/enemy_soldier_live.c",
+    "game/walker/marker_walkers_live.c",
+    "game/walker/projectile_path.c",
+    "game/walker/terrain_check_live.c"
+  ],
+  "left_open": [
+    "0x80, 0x20, 0x200, 0x400, 0x2000, 0x1000000, 0x2000000, 0x8000000, 0x10000000, 0x20000000 and 0x40000000 have no identified native owner; masks containing them (0x2080, 0x440, 0x26341777, 0x3038d022, 0x26351277, 0x206, 0x203) stay raw",
+    "terrain values held in variables named other than terrain stay raw"
+  ],
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "30c2388ea08f91856f9ed47ca356c5763ece1dd17805f4ebd47b29dae0f7fd95",
+    "executable_sha256": "8bf98847668dd7df4fa4bc0ec5ec37d0839f8cae08267ff45b9418c74df0caf9",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of every library member without debug sections",
+    "result": "0 warnings; 976 of 976 members unchanged; library SHA-256 equal to the previous record, so no Unicorn rerun"
+  }
+}

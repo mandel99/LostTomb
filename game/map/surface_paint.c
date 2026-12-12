@@ -1,4 +1,5 @@
 #include "pharaoh/map/surface_paint.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/building/construction_commit_support.h"
 #include "pharaoh/core/memory_strings.h"
 #include "pharaoh/simulation/flood_simulation.h"
@@ -100,7 +101,7 @@ void pharaoh_construction_paint_gardens(const PharaohSurfacePaintContext *c,
     *c->placed_count = 0;
     for (uint32_t y = top; (int32_t)y <= (int32_t)bottom; ++y) {
         for (uint32_t x = left; (int32_t)x <= (int32_t)right; ++x) {
-            if ((s->map->terrain[cell] & 0xeeffd77fu) == 0 &&
+            if ((s->map->terrain[cell] & TerrainMaskNotClearOrFloodplain) == 0 &&
                 (s->flood_tiles[cell] == NULL ||
                     s->flood_tiles[cell]->is_floodplain != 0) &&
                 (uint8_t)pharaoh_construction_area_has_entry_point(

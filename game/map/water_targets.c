@@ -1,4 +1,5 @@
 #include "pharaoh/map/native_leaf_queries.h"
+#include "pharaoh/map/terrain_flags.h"
 #include <stddef.h>
 
 _Static_assert(sizeof(PharaohNativeDockPlayer)==0x49d8,"native player stride");
@@ -26,7 +27,7 @@ int32_t pharaoh_map_find_permitted_neighbor(const PharaohWaterTargetContext *c,i
     for(uint32_t i=0;i<24;++i){
         const uint32_t delta=(uint32_t)c->perimeter_offsets[row][i];
         if(delta==0)return 0;
-        const uint32_t flags=c->terrain[base+delta]&0xeefed77fu;
+        const uint32_t flags=c->terrain[base+delta]&TerrainMaskNotClear;
         if((flags&0x40u)!=0||flags==0){
             const uint32_t px=(uint32_t)c->coordinate_offsets[row][i][0]+(uint32_t)x;
             const uint32_t py=(uint32_t)c->coordinate_offsets[row][i][1]+(uint32_t)y;

@@ -1,4 +1,5 @@
 #include "pharaoh/map/road_network.h"
+#include "pharaoh/map/terrain_flags.h"
 #include <string.h>
 
 /* Complete Unit00940 C reuse, native004689E0. This is an iterative ring,
@@ -69,7 +70,7 @@ void pharaoh_city_rebuild_road_networks(PharaohRoadNetworkContext *c)
     width = c->geometry->width;
     do {
         for (int32_t column = 0; column < width; ++column) {
-            if ((c->terrain[c->scan_tile] & 0x44u) == 0x40u &&
+            if ((c->terrain[c->scan_tile] & TerrainMaskWaterRoad) == TerrainFlagRoad &&
                 c->regions[c->scan_tile] == 0) {
                 uint32_t i;
                 c->region_size = 1;

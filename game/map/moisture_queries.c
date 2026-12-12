@@ -44,6 +44,6 @@ uint32_t pharaoh_map_moisture_neighbour_shade(const uint32_t *terrain,
     const uint32_t value =
         pharaoh_map_moisture_or_wet(terrain, objects, moisture, target);
     if (map_object_blocks(objects, target) ||
-        (terrain[target] & 0x40004u) != 0) return 100;
+        (terrain[target] & TerrainMaskWaterMarshland) != 0) return 100;
     return value < 128u ? value : 0u;
 }

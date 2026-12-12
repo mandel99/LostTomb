@@ -1,4 +1,5 @@
 #include "pharaoh/military/native_orders.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/core/memory_fill.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/core/x87_numeric.h"
@@ -32,7 +33,7 @@ static int route_tile_allowed(const PharaohRoutingSearchState *s,uint32_t tile)
 {
     const int8_t kind=s->land_citizen[tile];
     if(kind<0 && kind!=-3){
-        if(kind!=-1 || (s->terrain[tile]&0x1000u)==0)return 0;
+        if(kind!=-1 || (s->terrain[tile]&TerrainFlagRubble)==0)return 0;
     }
     if(kind==3 || kind==1)return 0;
     return kind<=4 || kind==6;

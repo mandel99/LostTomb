@@ -667,7 +667,7 @@ void pharaoh_overlay_draw_goods_ground(PharaohOverlayTileContext *c, int32_t x, 
             draw_map_image(c, x, y, 0, 0);
         return;
     }
-    if ((terrain & 0x4100u) != 0) {
+    if ((terrain & TerrainMaskCanalWall) != 0) {
         *c->active_image = (uint32_t)((c->random[cell(c)] & 7) + group_base(c, GROUP_MEADOW));
         draw(c, (int32_t)*c->active_image, x, y);
         return;

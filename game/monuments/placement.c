@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/placement_preview_live.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/monuments/placement.h"
 #include "pharaoh/monuments/monument_objects.h"
 #include <stddef.h>
@@ -20,24 +21,24 @@ uint8_t pharaoh_monument_tile_is_free(const PharaohMonumentPlacementObject *self
     uint32_t terrain,int32_t part)
 {
     (void)self;(void)part;
-    return (terrain&0xfeffd76fu)==0;
+    return (terrain&TerrainMaskPlacementBlocked)==0;
 }
 uint8_t pharaoh_abu_simbel_tile_is_free(const PharaohMonumentPlacementObject *self,
     uint32_t terrain,int32_t part)
 {
-    uint32_t bits=terrain&0xfeffd76fu;
+    uint32_t bits=terrain&TerrainMaskPlacementBlocked;
     return self->parts[part].kind==9?bits==0:bits==0x20000002u;
 }
 uint8_t pharaoh_royal_tomb_terrain_allowed(const PharaohMonumentPlacementObject *self,
     uint32_t terrain,int32_t part)
 {
-    uint32_t bits=terrain&0xfeffd76fu;
+    uint32_t bits=terrain&TerrainMaskPlacementBlocked;
     return (uint32_t)part==*self->special_part?bits==0:bits==0x20000002u;
 }
 uint8_t pharaoh_lighthouse_tile_is_free(const PharaohMonumentPlacementObject *self,
     uint32_t terrain,int32_t part)
 {
-    uint32_t bits=terrain&0xfeffd76fu;
+    uint32_t bits=terrain&TerrainMaskPlacementBlocked;
     (void)self;
     return part==1?bits==0:bits==2;
 }

@@ -1,4 +1,5 @@
 #include "pharaoh/walker/bedouin_live.h"
+#include "pharaoh/map/terrain_flags.h"
 #include <stddef.h>
 _Static_assert(sizeof(PharaohNativeLegionRecord)==0x90 && offsetof(PharaohNativeLegionRecord,herd_kind)==0x69 &&
     offsetof(PharaohWalkerQueryRecord,cross_country_setup.reserved_059)==0x59 && offsetof(PharaohWalkerQueryRecord,reserved_013)==0x13 &&
@@ -10,7 +11,7 @@ void pharaoh_walker_bedouin_action_live(const PharaohBedouinLive *c)
 {
     int32_t id = *c->current_walker, direction, frame;
     PharaohWalkerQueryRecord *w = &c->walkers[id];
-    if ((c->terrain[w->grid_offset] & 0x10004u) == 0x10004u) {
+    if ((c->terrain[w->grid_offset] & TerrainMaskWaterFloodplain) == TerrainMaskWaterFloodplain) {
         c->remove_walker(c->user_data, id);
         return;
     }

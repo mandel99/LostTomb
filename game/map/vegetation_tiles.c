@@ -1,4 +1,5 @@
 #include "pharaoh/map/surface_tiles.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/map/surface_queries.h"
 #include "pharaoh/runtime/map_ring.h"
 #include "pharaoh/core/x87_numeric.h"
@@ -21,7 +22,7 @@ uint8_t pharaoh_map_ring_is_wooded(PharaohMapSurfaceContext *c,
         if(!pharaoh_map_ring_point_is_outside(c->rings,c->map->width,c->map->height,
             x,y,1,level,i)){
             const uint32_t tile=*c->current_tile+(uint32_t)c->distance_offsets[start+i];
-            if(!(c->map->terrain[tile]&3u))return 0;
+            if(!(c->map->terrain[tile]&TerrainMaskTreeRock))return 0;
         }
     }
     return 1;
@@ -76,7 +77,7 @@ void pharaoh_map_set_tree_image(PharaohMapSurfaceContext *c,int32_t x,int32_t y,
         (int32_t)((uint32_t)c->geometry->diamond_x_min+(uint32_t)x),
         (int32_t)((uint32_t)c->geometry->diamond_y_min+(uint32_t)y)))return;
     uint32_t tile=(uint32_t)c->map->origin+(uint32_t)y*228u+(uint32_t)x;
-    c->map->terrain[tile]=set==1?c->map->terrain[tile]|1u:c->map->terrain[tile]&0xfffffffeu;
+    c->map->terrain[tile]=set==1?c->map->terrain[tile]|TerrainFlagTree:c->map->terrain[tile]&~(uint32_t)TerrainFlagTree;
     int32_t left,top,cols,rows;
     clip_neighborhood(c,x,y,&left,&top,&cols,&rows);
     const int32_t endrow=top+rows,endcol=left+cols;
@@ -103,7 +104,7 @@ void pharaoh_map_set_meadow_image(PharaohMapSurfaceContext *c,int32_t x,int32_t 
         (int32_t)((uint32_t)c->geometry->diamond_x_min+(uint32_t)x),
         (int32_t)((uint32_t)c->geometry->diamond_y_min+(uint32_t)y)))return;
     uint32_t tile=(uint32_t)c->map->origin+(uint32_t)y*228u+(uint32_t)x;
-    c->map->terrain[tile]=set==1?c->map->terrain[tile]|0x800u:c->map->terrain[tile]&0xfffff7ffu;
+    c->map->terrain[tile]=set==1?c->map->terrain[tile]|TerrainFlagMeadow:c->map->terrain[tile]&~(uint32_t)TerrainFlagMeadow;
     int32_t left,top,cols,rows;clip_neighborhood(c,x,y,&left,&top,&cols,&rows);
     const int32_t endrow=top+rows,endcol=left+cols;*c->scan_y=top;
     tile=(uint32_t)c->map->origin+(uint32_t)top*228u+(uint32_t)left;*c->current_tile=tile;

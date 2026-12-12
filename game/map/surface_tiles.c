@@ -28,7 +28,7 @@ void pharaoh_map_place_region_images(PharaohMapSurfaceContext *c,
         const uint32_t tile=base+c->footprints[row][col].grid_offset;
         c->property_flags[tile]&=0xe0u;
         c->edge_flags[tile]|=0x40u;
-        c->map->terrain[tile]=(c->map->terrain[tile]&0x03052e80u)|flags;
+        c->map->terrain[tile]=(c->map->terrain[tile]&TerrainMaskKeptOnClear)|flags;
         c->building_ids[tile]=(int16_t)(uint16_t)building;
         c->image_ids[tile]=image+frame++;
     }

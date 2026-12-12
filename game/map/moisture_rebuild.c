@@ -7,7 +7,7 @@ static uint32_t bounded_growth(PharaohMapSurfaceContext *c,uint32_t cell,uint32_
 {
     PharaohFloodTile *object=c->flood_tiles[cell];
     if(object&&object->is_floodplain==0)return 100;
-    if(c->map->terrain[cell]&0x40004u)return 100;
+    if(c->map->terrain[cell]&TerrainMaskWaterMarshland)return 100;
     return value<128u?value:0;
 }
 

@@ -1,4 +1,5 @@
 #include "pharaoh/map/route_extensions.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/map/terrain_queries.h"
 #include "pharaoh/core/memory_fill.h"
 static int32_t offset(int32_t origin,int32_t x,int32_t y)
@@ -27,7 +28,7 @@ static int32_t land_search(const PharaohAnimalRoutingContext *c,int32_t x,int32_
             if(restricted) {
                 if(!pharaoh_map_no_fighting_friendly(c->fighting,n)) {tail=*c->queue_tail;continue;}
                 int32_t cost=c->land_routes[n];
-                if(!((cost>=0||cost==-3||(cost==-1&&(c->terrain[n]&0x1000u)))&&(cost<=4||cost==6))) {tail=*c->queue_tail;continue;}
+                if(!((cost>=0||cost==-3||(cost==-1&&(c->terrain[n]&TerrainFlagRubble)))&&(cost<=4||cost==6))) {tail=*c->queue_tail;continue;}
             }
             c->distance[n]=d; c->queue[*c->queue_tail]=n; tail=ring(c->queue_tail);
         }

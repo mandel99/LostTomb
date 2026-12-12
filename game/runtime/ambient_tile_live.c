@@ -21,8 +21,8 @@ void pharaoh_ambient_tile_play_live(const PharaohAmbientTileLive *c)
         r=pharaoh_crt_random_next(c->random);sample=row[scale(r,row[4])];
     }else{
         unsigned k;
-        if(terrain&1)k=5;else if(terrain&TerrainFlagRock)k=2;else if((terrain&TerrainFlagWater)&&!(terrain&0x80000))k=1;
-        else if(terrain&0x800)k=3;else if(terrain&TerrainFlagFloodplain)k=4;else return;
+        if(terrain&TerrainFlagTree)k=5;else if(terrain&TerrainFlagRock)k=2;else if((terrain&TerrainFlagWater)&&!(terrain&0x80000))k=1;
+        else if(terrain&TerrainFlagMeadow)k=3;else if(terrain&TerrainFlagFloodplain)k=4;else return;
         const int32_t *row=c->terrain_samples[k];r=pharaoh_crt_random_next(c->random);sample=row[scale(r,row[11])];
     }
     if(sample<0)return;

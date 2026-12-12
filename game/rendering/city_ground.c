@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/city_ground.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/static_objects.h"
@@ -107,7 +108,7 @@ static void draw_normal_tile(PharaohCityGroundContext *c,uint32_t tile,uint32_t 
         if(((int32_t)(image))<((int32_t)(base+48u))||((int32_t)(image))>=((int32_t)(base+72u))){
             draw_image(c,image,x,y);tile=c->scan->tile;image=*c->current_image;
         }
-        if((c->terrain[tile]&0xeefed77fu)==0){
+        if((c->terrain[tile]&TerrainMaskNotClear)==0){
             index=c->scan->row*231u+c->scan->column;
             if(alternate){first=c->neighbor_cells[index];second=c->neighbor_cells[index+1];}
             else{first=c->neighbor_cells[index+1];second=c->neighbor_cells[index+2];}

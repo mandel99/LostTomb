@@ -47,7 +47,7 @@ void pharaoh_rotating_building_ghost_draw(const PharaohRotatingGhostContext *c,
         if ((c->terrain[t] & TerrainFlagFloodplain) != 0 || (flood != NULL && flood->is_floodplain == 0)) {
             red = blocked = 1;
         }
-        if ((c->terrain[t] & 0xeefed77fu) != 0 || c->walker_ids[t] != 0) {
+        if ((c->terrain[t] & TerrainMaskNotClear) != 0 || c->walker_ids[t] != 0) {
             blocked = 1;
         }
     }
@@ -63,7 +63,7 @@ void pharaoh_rotating_building_ghost_draw(const PharaohRotatingGhostContext *c,
     }
     for (int32_t i = 0; i < count; ++i) {
         const int32_t t = c->tile_offsets[o2][i] + tile;
-        const int occupied = (c->terrain[t] & 0xeefed77fu) != 0 || c->walker_ids[t] != 0;
+        const int occupied = (c->terrain[t] & TerrainMaskNotClear) != 0 || c->walker_ids[t] != 0;
         o->draw_masked(o->user_data, *c->arrow_image, c->pixel_offsets[i][0] + px,
             c->pixel_offsets[i][1] + py, red || occupied ? 0xfffff863u : 0x1fe3u);
     }

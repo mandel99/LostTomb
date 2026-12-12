@@ -335,11 +335,11 @@ __declspec(noinline) void pharaoh_monument_area_clear(PharaohLifecycleContext *c
                 g->grid_a9cc1c[tile] = 0;
                 g->edge[tile] = (uint8_t)((g->edge[tile] & 0xc0) | 0x40);
                 g->grid_adc36c[tile] = 0;
-                g->terrain[tile] = terrain & 0xfffffff7u;
+                g->terrain[tile] = terrain & ~(uint32_t)TerrainFlagBuilding;
                 g->grid_ae8e7c[tile] = 0;
                 if ((terrain & TerrainFlagWater) == 0 || (terrain & TerrainFlagFloodplain) != 0) {
                     g->images[tile] = (uint32_t)(g->random[tile] & 7) + *g->land_image_base;
-                    g->terrain[tile] = terrain & 0x3052e84u;
+                    g->terrain[tile] = terrain & (TerrainMaskKeptOnClear|(uint32_t)TerrainFlagWater);
                 } else {
                     g->terrain[tile] = terrain & TerrainFlagWater;
                     pharaoh_map_set_water_image(c->surface, tx, ty, 1);

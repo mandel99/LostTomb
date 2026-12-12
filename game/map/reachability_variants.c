@@ -1,4 +1,5 @@
 #include "pharaoh/map/reachability_variants.h"
+#include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/core/memory_fill.h"
 
 typedef enum PharaohReachCostRule {
@@ -21,9 +22,9 @@ static int cost_allowed(const PharaohAnimalRoutingContext *c,
     case REACH_EXCLUDE_THREE: return cost>=0 && cost!=3;
     case REACH_ROAD_OR_FIVE: return cost>=0 && (cost<=2 || cost==5);
     case REACH_OPEN_TERRAIN:
-        return cost>=0 || (cost==-1 && (c->terrain[tile]&0x10004u)!=0 && c->building_grid[tile]==0);
+        return cost>=0 || (cost==-1 && (c->terrain[tile]&TerrainMaskWaterFloodplain)!=0 && c->building_grid[tile]==0);
     default:
-        if (!(cost>=0 || cost==-3 || (cost==-1 && (c->terrain[tile]&0x1000u)!=0))) return 0;
+        if (!(cost>=0 || cost==-3 || (cost==-1 && (c->terrain[tile]&TerrainFlagRubble)!=0))) return 0;
         if (rule==REACH_EXTENDED_TARGET) return cost!=1 && cost!=3 && (cost<=4 || cost==6);
         if (rule==REACH_EXTENDED_EXCLUDE_THREE && cost==3) return 0;
         return cost<=4;

@@ -1,4 +1,5 @@
 #include "pharaoh/map/route_targets_and_paths.h"
+#include "pharaoh/map/terrain_flags.h"
 #include <string.h>
 
 /* 0x00519E30 */
@@ -107,7 +108,7 @@ int32_t pharaoh_map_route_find_land_fallback(const PharaohAnimalRoutingContext *
                 continue;
             }
             int32_t cost=c->land_routes[next];
-            if (!((cost>=0||cost==-3||(cost==-1&&(c->terrain[next]&0x1000u)!=0)) && cost<=4 && cost!=3)) {
+            if (!((cost>=0||cost==-3||(cost==-1&&(c->terrain[next]&TerrainFlagRubble)!=0)) && cost<=4 && cost!=3)) {
                 tail=*c->queue_tail;
                 continue;
             }

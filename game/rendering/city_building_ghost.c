@@ -89,7 +89,7 @@ static void well(const PharaohCityBuildingGhostContext *c)
     if(!*c->native_6059e4) {
         tile=PvAdd(PvAdd(*c->map_origin,PvMul(*c->tile_y,228)),*c->tile_x);*c->surface->current_tile=tile;
         if(terrain(c,tile)&TerrainFlagRoad)invalid=pharaoh_map_can_place_canal_on_road(c->routes,tile)==0;
-        else invalid=(terrain(c,tile)&0xeefed77f)!=0||LiveObject(c,tile);
+        else invalid=(terrain(c,tile)&TerrainMaskNotClear)!=0||LiveObject(c,tile);
     } else if(!*c->native_bc9724)invalid=1;
     if(treasury(c)<=-5000)invalid=1;
     if(pharaoh_map_grid_size_reaches_outside(c->geometry,PvAdd(*c->view_origin_x,*c->tile_x),PvAdd(*c->view_origin_y,*c->tile_y),3))invalid=1;

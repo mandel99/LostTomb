@@ -65,7 +65,7 @@ uint32_t pharaoh_walker_projectile_path_clear(const PharaohProjectilePathContext
     uint32_t grid=(uint32_t)base+(uint32_t)y*228u+(uint32_t)x;
     scratch->cross_country_x=(int16_t)from_x;
     scratch->cross_country_y=(int16_t)from_y;
-    if((c->terrain[grid]&0xc000u)!=0)grace=6;
+    if((c->terrain[grid]&TerrainMaskWallGatehouse)!=0)grace=6;
     pharaoh_walker_cross_country_setup(scratch,from_x,from_y,
         (int32_t)((uint32_t)target_x*15u),(int32_t)((uint32_t)target_y*15u),0);
     for(int32_t segment=0;segment<1000;++segment){
@@ -95,7 +95,7 @@ uint32_t pharaoh_walker_projectile_path_clear(const PharaohProjectilePathContext
         grid=(uint32_t)*c->tile_grid_base_offset+(uint32_t)(int32_t)scratch->y*228u+
             (uint32_t)(int32_t)scratch->x;
         const uint32_t terrain=c->terrain[grid];
-        if((terrain&0xc001u)!=0)return 0;
+        if((terrain&TerrainMaskTreeWallGatehouse)!=0)return 0;
         if((terrain&TerrainFlagBuilding)!=0&&(c->bitfields[grid]&0x0fu)!=0)return 0;
     }
     return 0;
