@@ -749,6 +749,14 @@ class Generator:
 
 # ---------------------------------------------------------------- prepare
 
+def platform_objects():
+    """spec "objects": ["windows_debug_frame"] - host platform sources the library
+    leaves out, linked from the bootstrap build's object directory."""
+    names = sorted({o for v in SPEC.values() if isinstance(v, dict) for o in v.get('objects', [])})
+    d = os.path.join(os.path.dirname(LIB), '..', 'pharaoh_clean_bootstrap.dir', 'Release')
+    return ''.join(' "%s"' % os.path.abspath(os.path.join(d, n + '.obj')) for n in names)
+
+
 def native_direct_calls(start):
     """Direct call targets reachable in the native control flow from start."""
     sys.path.insert(0, DEPS)
@@ -855,6 +863,12 @@ def prepare(args):
         # harness; its parameters are named p0, p1, ... in declaration order.
         g.standins = SPEC.get('0x%08X' % addr, {}).get('c_standin', {})
         g.trap_result = SPEC.get('0x%08X' % addr, {}).get('trap_result', {})
+        # spec "named_traps": {"NAME": ["RET", "PARAMS", "0xNATIVE"]} - a trap the
+        # shim_code can reach by NAME through a "@EXPR" field (a C action table
+        # built beside native rows whose code pointers name the same stubs).
+        for tn, (tr, tp, ta) in SPEC.get('0x%08X' % addr, {}).get('named_traps', {}).items():
+            fn = g.trap(tr, tp, int(ta, 16), 'named trap ' + tn)
+            g.statics.append('static %s (*const %s)(%s) = %s;' % (tr, tn, tp, fn))
         call_args, native = [], []
         # spec "native_head": ["0xVALUE", ...] - constant native stack words
         # before the parameters, for a native argument the C keeps in its
@@ -1194,9 +1208,9 @@ def prepare(args):
             '@echo off', 'call "%s" >nul' % VCVARS, 'cd /d "%s"' % OUT,
             'cl.exe /nologo /std:c11 /W1 /O2 /GS- /MT /I"%s" /c shims.c imports.c || exit /b 1' % inc,
             'link.exe /nologo /DLL /NOENTRY /MACHINE:X86 /BASE:0x%08X /FIXED /DYNAMICBASE:NO /OPT:REF /NODEFAULTLIB:MSVCRT '
-            '/MAP:shims.map /OUT:shims.dll shims.obj imports.obj "%s" libcmt.lib libvcruntime.lib libucrt.lib kernel32.lib user32.lib '
+            '/MAP:shims.map /OUT:shims.dll shims.obj imports.obj%s "%s" libcmt.lib libvcruntime.lib libucrt.lib kernel32.lib user32.lib '
             'gdi32.lib winmm.lib ole32.lib shell32.lib advapi32.lib ddraw.lib dxguid.lib >link.log || exit /b 1'
-            % (DLL_BASE, LIB)]))
+            % (DLL_BASE, platform_objects(), LIB)]))
         r = subprocess.run(['cmd', '/c', bat], capture_output=True, text=True)
         log = open(os.path.join(OUT, 'link.log'), encoding='mbcs', errors='replace').read() \
             if os.path.exists(os.path.join(OUT, 'link.log')) else ''

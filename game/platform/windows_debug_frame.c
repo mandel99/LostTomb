@@ -1,5 +1,4 @@
 #include "pharaoh/platform/windows_debug_frame.h"
-#include "pharaoh/platform/windows_clock.h"
 #include "pharaoh/core/x87_numeric.h"
 #include "pharaoh/rendering/sprite_rle_blit.h"
 
@@ -9,7 +8,10 @@
 
 typedef struct DebugDrawMethods {
     uint32_t reserved_00[6];
-    void (*draw)(PharaohSpriteCycle *self, int32_t x, int32_t y);
+    /* Native thiscall: ECX self, two stack arguments the method pops. The
+       fastcall form passes self in ECX and an unused EDX. */
+    void (__fastcall *draw)(PharaohSpriteCycle *self, int32_t unused_edx,
+        int32_t x, int32_t y);
 } DebugDrawMethods;
 
 typedef struct DebugDrawFrame {
@@ -66,7 +68,7 @@ static int16_t frame_index(float value)
 
 void pharaoh_windows_debug_frame_update(const PharaohWindowsDebugFrameContext *c)
 {
-    const uint32_t now = pharaoh_windows_time_ms();
+    const uint32_t now = c->current_time_ms();
     const uint32_t previous = *c->previous_time;
     *c->current_time = now;
     *c->previous_time = now;
@@ -85,7 +87,7 @@ void pharaoh_windows_debug_frame_update(const PharaohWindowsDebugFrameContext *c
         PharaohSpriteCycle *const self = *c->object_sprite;
         const DebugDrawMethods *methods;
         memcpy(&methods, self, sizeof(methods));
-        methods->draw(self, 350, 300);
+        methods->draw(self, 0, 350, 300);
     }
     PharaohSpriteCycle *sprite = *c->frame_sprite;
     if (sprite == NULL || sprite->source == NULL || sprite->source->data == NULL)

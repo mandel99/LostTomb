@@ -10,6 +10,7 @@ typedef struct PharaohWindowsDebugFrameContext {
     const PharaohSpriteCycleClockView *clock;
     PharaohSpriteCycle **object_sprite, **frame_sprite;
     PharaohImageDrawContext *drawing;
+    uint32_t (*current_time_ms)(void); /* timeGetTime, IAT 0x0056F22C */
 } PharaohWindowsDebugFrameContext;
 
 /* Native 004E61F0. The two slots contain actual C objects and methods.

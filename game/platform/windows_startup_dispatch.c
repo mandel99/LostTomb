@@ -608,7 +608,9 @@ static int32_t main_menu_count_matching_files(void *user_data,
     int32_t count;
     (void)user_data;
     pharaoh_file_list_initialize(&files);
-    count = pharaoh_file_list_load(&files, pattern, search_mode);
+    /* 0x004CB6A0 tests the list count (object +8), not the load result. */
+    (void)pharaoh_file_list_load(&files, pattern, (uint8_t)search_mode);
+    count = files.count;
     pharaoh_file_list_destroy(&files);
     return count;
 }

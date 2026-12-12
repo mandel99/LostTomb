@@ -35,8 +35,9 @@ void pharaoh_file_list_destroy(PharaohFileList *list);
 
 /* Complete typed cohort for native 0x0041C740/0x0041C8F0,
    0x0041CA10 and comparator 0x0041CA50. */
-int32_t pharaoh_file_list_load(PharaohFileList *list, const char *pattern,
-    int32_t append);
+/* 0x0041C740 tests append and returns its result in AL only. */
+uint8_t pharaoh_file_list_load(PharaohFileList *list, const char *pattern,
+    uint8_t append);
 uint8_t pharaoh_file_list_scan(PharaohFileList *list, const char *pattern,
     int32_t *total_bytes, int32_t *total_count);
 void pharaoh_file_list_sort(PharaohFileList *list);

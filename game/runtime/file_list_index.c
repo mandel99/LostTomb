@@ -8,7 +8,7 @@ int32_t pharaoh_file_list_load_or_index(const PharaohFileListIndexContext *c,
     int32_t i = 0;
 
     if (*c->use_builtin == 0) {
-        return pharaoh_file_list_load(list, pattern, append);
+        return pharaoh_file_list_load(list, pattern, (uint8_t)append);
     }
     list->count = 0;
     for (; i < *c->builtin_count; ++i) {

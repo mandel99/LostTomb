@@ -106,8 +106,8 @@ uint8_t pharaoh_file_list_scan(PharaohFileList *list, const char *pattern,
     return complete;
 }
 
-int32_t pharaoh_file_list_load(PharaohFileList *list, const char *pattern,
-    int32_t append)
+uint8_t pharaoh_file_list_load(PharaohFileList *list, const char *pattern,
+    uint8_t append)
 {
     const int32_t initial_count = append == 0 ? 0 : list->count;
     const int32_t initial_used = append == 0 ? 0 : list->used;
@@ -150,6 +150,9 @@ int32_t pharaoh_file_list_load(PharaohFileList *list, const char *pattern,
             int32_t capacity = (int32_t)((uint32_t)scan_count + 100u +
                 (uint32_t)list->capacity);
             if (append == 0) {
+                /* The native keeps the freed pointer (0x0041C859) and frees it
+                   again after the copy (0x0041C8AA); the C clears it so the
+                   block is released once. */
                 free(list->offsets);
                 list->offsets = NULL;
                 list->capacity = 0;

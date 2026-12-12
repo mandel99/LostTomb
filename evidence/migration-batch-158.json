@@ -1,0 +1,37 @@
+{
+  "batch": 158,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Unicorn verdict closure for 4 open rows (file list scan and load, menu dropdown input, debug frame); three equal, one DIFF with a concrete native reason; no function migrated",
+  "method": "The file list binds the object 0x006057C8 with bounded counts and capacities; FindFirstFileA/FindNextFileA/FindClose are shared import stubs whose WIN32_FIND_DATAA scripts name the files (eof ends the scan), and HeapAlloc/HeapFree are shared import stubs (flags and block compared; the native CRT rounds request sizes, so sizes are checked through the stored capacities). The dropdown builds the C action table beside native rows at 0x30000400 whose code pointers name two stubbed routines (lt_diff named_traps), passes the headers on the native stack and compares both focus callees' arguments. The debug frame binds the clock cells, fake sprite objects with a ret 8 virtual stand-in, the key-state and timeGetTime imports, and links the bootstrap object (lt_diff objects). Harness mutations were detected for every row.",
+  "fixes": [
+    "0x0041C740: the load takes append as a byte and returns its result in AL only, as the native does; no native caller reads more.",
+    "0x004CB6A0 host: the main menu's matching-file count is the list count (object +8) the native tests, not the load result.",
+    "0x004E61F0: the virtual draw uses the native thiscall convention (fastcall with an unused EDX), and the frame clock comes from a timeGetTime callback instead of the host's process-relative clock."
+  ],
+  "verdicts": {
+    "0x0041C740": "DIFF {\"cases\": 200, \"equal\": 190, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 10, \"args\": 0, \"fault\": 0}",
+    "0x0041C8F0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00425F20": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004E61F0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [
+    "game/include/pharaoh/runtime/file_list.h, game/runtime/file_list.c, game/runtime/file_list_index.c: byte append and AL result; the native double free is documented, not reproduced",
+    "game/platform/windows_startup_dispatch.c: matching-file count from the list",
+    "game/include/pharaoh/platform/windows_debug_frame.h, game/platform/windows_debug_frame.c: timeGetTime callback and thiscall-compatible draw"
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare and run per address; results in function-map.csv",
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "c0cb643c86a55d47649a4941d8bcb72458cdd60136bae07fe834adb8701d891e",
+    "library_sha256": "8ca372b94789191c8fa5d1c23a1a50c8c8302d390aa29ee6adf897c78780251a",
+    "cmake_sha256": "fe7de902b3d0fbc70256eb3cf39087736176eef99017be682f8c994357bce763",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "known_limitations": [
+    "0x0041C740 stays DIFF 190/200: the native frees the offsets block twice in a non-append regrowth; the C frees it once."
+  ]
+}
