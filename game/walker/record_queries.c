@@ -7,6 +7,7 @@
 #include "pharaoh/core/memory_fill.h"
 #include "pharaoh/map/building_access_queries.h"
 #include "pharaoh/walker/combat_steps.h"
+#include "pharaoh/military/formation_ids.h"
 
 #include <stddef.h>
 
@@ -521,8 +522,8 @@ int32_t pharaoh_formation_allocate_group(
         formation->reserved_01 = 0;
         formation->kind = (int16_t)kind;
         formation->legion_id = (uint8_t)(formation_id - 10);
-        if (mode == 10)
-            mode = (orientation == 0 || orientation == 4) ? 1 : 2;
+        if (mode == FormationLayoutEnemyDoubleLine)
+            mode = (orientation == 0 || orientation == 4) ? FormationLayoutTightLine : FormationLayoutTightLineTurned;
         formation->movement_mode = (int16_t)mode;
         formation->field_2c = 100;
         return formation_id;
@@ -554,18 +555,18 @@ void pharaoh_formation_update_directions(
             formation->direction = walkers[formation->member_ids[0]].direction;
         } else {
             const int16_t mode = formation->movement_mode;
-            if (mode != 6 && mode != 7 && mode != 8 && mode != 9 && mode != 12) {
+            if (mode != FormationLayoutMopUp && mode != FormationLayoutAtRest && mode != FormationLayoutMob && mode != 9 && mode != 12) {
                 if (mode == 1 || mode == 3) {
                     if (formation->anchor_y < formation->previous_y)
                         formation->direction = 0;
                     else if (formation->previous_y < formation->anchor_y)
                         formation->direction = 4;
-                } else if (mode == 2 || mode == 4) {
+                } else if (mode == FormationLayoutTightLineTurned || mode == FormationLayoutLooseLineTurned) {
                     if (formation->anchor_x < formation->previous_x)
                         formation->direction = 6;
                     else if (formation->previous_x < formation->anchor_x)
                         formation->direction = 2;
-                } else if (mode == 0 || mode == 5) {
+                } else if (mode == FormationLayoutColumn || mode == 5) {
                     if (dy < dx) {
                         if (formation->anchor_x < formation->previous_x)
                             formation->direction = 6;

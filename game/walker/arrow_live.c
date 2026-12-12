@@ -1,5 +1,6 @@
 #include "pharaoh/walker/arrow_live.h"
 #include "pharaoh/walker/walker_type_ids.h"
+#include "pharaoh/military/formation_ids.h"
 
 enum { ArrowMaxTicks = 120, WalkerDead = 2, WalkerCorpse = 4, MaxDefense = 20,
     ArrowGroup = 270 /* 0x00F56424 */ };
@@ -33,11 +34,11 @@ static void arrow_hit(const PharaohArrowLive *c, const ArrowKind *k, int32_t tar
     if (f->layout_active_05a && f->strength_class >= 11) {
         if (f->strength_class <= 12) {
             if (!c->facing_away(c->user_data, (int8_t)t->reserved_013, f->direction)) defense -= 4;
-            else if (f->movement_mode >= 3 && f->movement_mode <= 4) defense += 4;
-            else if (f->movement_mode == 6) defense -= 2;
-        } else if (f->strength_class == 13) {
+            else if (f->movement_mode >= FormationLayoutLooseLine && f->movement_mode <= FormationLayoutLooseLineTurned) defense += 4;
+            else if (f->movement_mode == FormationLayoutMopUp) defense -= 2;
+        } else if (f->strength_class == WalkerTypeCharioteer) {
             if (!c->facing_away(c->user_data, (int8_t)t->reserved_013, f->direction)) defense -= 4;
-            else if (f->movement_mode == 6) defense -= 2;
+            else if (f->movement_mode == FormationLayoutMopUp) defense -= 2;
         }
     }
     if (defense < 0) defense = 0;

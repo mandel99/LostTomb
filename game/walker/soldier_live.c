@@ -11,6 +11,7 @@
 #include "pharaoh/military/army_update.h"
 #include "pharaoh/military/legion_orders.h"
 #include "pharaoh/scenario/player_record.h"
+#include "pharaoh/military/formation_ids.h"
 
 #pragma warning(push)
 #pragma warning(disable: 4244 4245 4310 4389 4701)
@@ -524,7 +525,7 @@ LAB_0048ee38:
       w = &walkers[(*c->current_walker)];
       cVar9 = w->direction;
       if (cVar9 == '\b') {
-        if (formation->layout == 0xf) {
+        if (formation->layout == FormationLayoutCharge) {
           w->action_state = SoldierActionChargeEngaging;
           w->animation_frame = 0;
         }
@@ -598,13 +599,13 @@ LAB_0048efff:
       if (cVar9 == '\b') {
         w->action_state = SoldierActionChargeEngaging;
         w->animation_frame = 0;
-        formation->layout = 0xf;
+        formation->layout = FormationLayoutCharge;
         w->march_tiles_moved = 0;
         goto LAB_0048f614;
       }
       if (cVar9 == '\t') goto LAB_0048f605;
       if (cVar9 != '\n') {
-        formation->layout = 0;
+        formation->layout = FormationLayoutColumn;
         goto LAB_0048f614;
       }
       cVar9 = w->alternative_location_index;

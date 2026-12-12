@@ -212,7 +212,7 @@ PharaohPercentageScaleStatus pharaoh_unit_panel_draw_transport(const PharaohUnit
     if(w->transport_state_130!=0){
         const uint8_t group=w->ship_formation_id_092;
         const volatile PharaohNativeLegionRecord *const f=&c->formations[group];
-        const int32_t company=f->strength_class==11?31:f->strength_class==12?33:32;
+        const int32_t company=f->strength_class==WalkerTypeArcher?31:f->strength_class==WalkerTypeInfantry?33:32;
         *c->text_width=0;
         label(c,&c->normal,184,company,px(c,100),py(c,60));
         label(c,&c->normal,138,formation_legion_id(f),after_text(c,100),py(c,60));
@@ -291,7 +291,7 @@ void pharaoh_unit_panel_draw_legion_foreground(const PharaohUnitPanelLiveContext
     int32_t title,help;
     const int32_t focus=*c->focus_primary;
     if(focus==1){title=12;help=13;}
-    else if(focus==2){if(f->strength_class==13){title=20;help=21;}else{title=14;help=15;}}
+    else if(focus==2){if(f->strength_class==WalkerTypeCharioteer){title=20;help=21;}else{title=14;help=15;}}
     else if(focus==3){title=16;help=17;}
     else if(focus==4){title=18;help=19;}
     else if(focus==5){title=58;help=22;}
@@ -344,8 +344,8 @@ PharaohPercentageScaleStatus pharaoh_unit_panel_draw_legion(const PharaohUnitPan
     const int32_t badge_height=panel_image_metadata(c,image)->height;
     legion_column_image(c,image,py(c,16));
     int32_t type_title;
-    if(f->strength_class==13){type_title=76;image=*c->legion_type_base;}
-    else if(f->strength_class==12){type_title=74;image=add32(*c->legion_type_base,18);}
+    if(f->strength_class==WalkerTypeCharioteer){type_title=76;image=*c->legion_type_base;}
+    else if(f->strength_class==WalkerTypeInfantry){type_title=74;image=add32(*c->legion_type_base,18);}
     else{type_title=75;image=add32(*c->legion_type_base,9);}
     if(f->layout_active_05a!=0)image=add32(image,8);
     const int16_t type_height=panel_image_metadata(c,image)->height;

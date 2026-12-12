@@ -4,6 +4,8 @@
 #include <windows.h>
 
 #include "pharaoh/ui/window_ids.h"
+#include "pharaoh/military/formation_ids.h"
+#include "pharaoh/walker/walker_type_ids.h"
 
 _Static_assert(offsetof(PharaohNativeLegionRecord, strength_class) == 0x04 &&
     offsetof(PharaohNativeLegionRecord, movement_mode) == 0x2a &&
@@ -18,7 +20,6 @@ _Static_assert(offsetof(PharaohBuildingTypeRecord, building_type) == 0x10,
 enum { WindowKeyboardBlocked = 0x54 };
 
 /* The legion kind whose formations have a fort command (0x00415403). */
-enum { LegionKindFortCommand = 13 };
 
 /* The building types whose info window scrolls its storage orders
    (0x00415B0E). */
@@ -108,7 +109,7 @@ static void info_legion_key(const PharaohWindowKeyContext *c, int32_t formation,
         CALL0(c, legion_order_button);
         break;
     case 'L': case 'l':
-        if (legion->strength_class == LegionKindFortCommand) break;
+        if (legion->strength_class == WalkerTypeCharioteer) break;
         *c->button_parameter = 1;
         CALL0(c, legion_order_button);
         break;
@@ -119,10 +120,10 @@ static void info_legion_key(const PharaohWindowKeyContext *c, int32_t formation,
     case 'M': case 'm':
         *c->button_parameter = 3;
         CALL0(c, legion_order_button);
-        if (legion->movement_mode == 6) *c->current_window = WindowCity;
+        if (legion->movement_mode == FormationLayoutMopUp) *c->current_window = WindowCity;
         break;
     case 'C': case 'c':
-        if (legion->strength_class == LegionKindFortCommand && legion->move_order_active == 0) {
+        if (legion->strength_class == WalkerTypeCharioteer && legion->move_order_active == 0) {
             *c->button_parameter = 1;
             CALL0(c, legion_order_button);
         }
@@ -140,27 +141,27 @@ static void legion_command_key(const PharaohWindowKeyContext *c, int32_t formati
     PharaohNativeLegionRecord *const legion = &c->legions[formation];
     switch (key) {
     case 'T': case 't':
-        legion->movement_mode = legion->alternate_order != 0 ? 2 : 1;
+        legion->movement_mode = legion->alternate_order != 0 ? FormationLayoutTightLineTurned : FormationLayoutTightLine;
         break;
     case 'L': case 'l':
-        if (legion->strength_class == LegionKindFortCommand) break;
-        legion->movement_mode = legion->alternate_order != 0 ? 4 : 3;
+        if (legion->strength_class == WalkerTypeCharioteer) break;
+        legion->movement_mode = legion->alternate_order != 0 ? FormationLayoutLooseLineTurned : FormationLayoutLooseLine;
         break;
     case 'R': case 'r':
         *c->button_secondary_parameter = 1;
         CALL0(c, legion_order_toggle);
         break;
-    case 'N': case 'n': legion->movement_mode = 15; break;
+    case 'N': case 'n': legion->movement_mode = FormationLayoutCharge; break;
     case 'M': case 'm':
         legion->previous_movement_mode = legion->movement_mode;
-        legion->movement_mode = 6;
+        legion->movement_mode = FormationLayoutMopUp;
         break;
     case 'F': case 'f':
         *c->selected_formation_id = formation;
         CALL0(c, legion_return);
         break;
     case 'C': case 'c':
-        if (legion->strength_class == LegionKindFortCommand && legion->move_order_active == 0)
+        if (legion->strength_class == WalkerTypeCharioteer && legion->move_order_active == 0)
             *c->current_window = WindowFortLegionCommand;
         break;
     default: break;

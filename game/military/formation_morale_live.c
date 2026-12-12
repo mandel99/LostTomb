@@ -1,4 +1,5 @@
 #include "pharaoh/military/formation_morale_live.h"
+#include "pharaoh/military/formation_ids.h"
 _Static_assert(sizeof(PharaohNativeLegionRecord)==0x90,"formation stride");
 _Static_assert(offsetof(PharaohNativeLegionRecord,kind)==0x42,"kind offset");
 _Static_assert(offsetof(PharaohNativeLegionRecord,previous_movement_mode)==0x62,"mode offset");
@@ -26,7 +27,7 @@ void pharaoh_formation_update_morale_live(PharaohNativeLegionRecord *formations)
         } else {
             f->months_from_home=0; f->months_very_low_morale=0; f->months_low_morale=0;
             pharaoh_formation_change_morale_native(formations,id,5);
-            if (f->movement_mode==6) f->movement_mode=f->previous_movement_mode;
+            if (f->movement_mode==FormationLayoutMopUp) f->movement_mode=f->previous_movement_mode;
         }
     }
 }

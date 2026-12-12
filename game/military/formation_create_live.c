@@ -2,6 +2,7 @@
 #include "pharaoh/walker/walker_type_ids.h"
 #include <stddef.h>
 #include "pharaoh/military/army_update.h"
+#include "pharaoh/military/formation_ids.h"
 _Static_assert(sizeof(PharaohArmyFormation)==sizeof(PharaohFormationTotalsRecord),"one native formation record");
 _Static_assert(sizeof(PharaohFormationTotalsRecord)==0x90,"formation stride");
 _Static_assert(offsetof(PharaohFormationTotalsRecord,assignment_cursor)==0x42,"formation active legion flag");
@@ -18,7 +19,7 @@ int32_t pharaoh_formation_create_legion_live(const PharaohFormationCreateLive *c
         const PharaohBuildingTypeRecord *b=c->buildings+building;
         f->state=1;f->assignment_cursor=1;f->reserved_01=(uint8_t)*c->current_player;
         f->kind=b->subtype;army->building_id=(int16_t)building;
-        f->movement_mode=1;f->field_2c=50;f->reserved_03=1;
+        f->movement_mode=FormationLayoutTightLine;f->field_2c=50;f->reserved_03=1;
         army->minimap_status=-1;army->layout_toggled=0;f->legion_id=slot;
         uint16_t x=(uint16_t)(b->x+3),y=(uint16_t)(b->y-1);
         army->x=(int16_t)x;army->y=(int16_t)y;army->order_x=(int16_t)x;army->order_y=(int16_t)y;army->home_x=(int16_t)x;army->home_y=(int16_t)y;

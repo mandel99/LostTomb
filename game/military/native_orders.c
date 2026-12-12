@@ -5,6 +5,8 @@
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/core/x87_numeric.h"
 #include "pharaoh/ui/warning_ids.h"
+#include "pharaoh/military/formation_ids.h"
+#include "pharaoh/walker/walker_type_ids.h"
 
 _Static_assert(sizeof(PharaohNativeLegionRecord)==144,"native formation stride");
 _Static_assert(offsetof(PharaohNativeLegionRecord,standard_walker_id)==64 &&
@@ -263,7 +265,7 @@ uint32_t pharaoh_formation_legion_move_to_native(
     f->order_x=(int16_t)x;f->order_y=(int16_t)y;f->deployment_blocked=0;
     if(quiet)return 1;
     if(f->morale<=20)pharaoh_city_warning_post(c->warnings,WarningCompanyMoraleTooLowRespond);
-    if(f->strength_class==13 && c->walkers[f->member_ids[0]].action_state==SoldierActionCharging &&
+    if(f->strength_class==WalkerTypeCharioteer && c->walkers[f->member_ids[0]].action_state==SoldierActionCharging &&
         *c->button_parameter!=1){
         for(uint32_t i=0;i<16;++i){
             const int32_t id=f->member_ids[i];if(id==0)break;
@@ -271,7 +273,7 @@ uint32_t pharaoh_formation_legion_move_to_native(
             if(!order_eligible(c,f,id,0))continue;
             if(f->months_low_morale==1)pharaoh_formation_change_morale_native(c->formations,formation_id,10);
             const uint32_t selected=*c->current_walker_id;
-            w->reserved_000=0;w->combat_action_counter_134=0;f->movement_mode=15;
+            w->reserved_000=0;w->combat_action_counter_134=0;f->movement_mode=FormationLayoutCharge;
             w->movement_speed=w->x;*walker_target_y(w)=w->y;w->action_state=SoldierActionChargeEngaging;
             c->walkers[selected].animation_frame=0;
         }
@@ -313,7 +315,7 @@ uint32_t pharaoh_formation_legion_attack_near_native(
     if(f->cursed_by_seth!=0)return 0;
     f->order_x=old_x;f->order_y=f->y;f->deployment_blocked=0;*formation_dword(f,140u)=task;
     if(f->morale<=20)pharaoh_city_warning_post(c->warnings,WarningCompanyMoraleTooLowRespond);
-    if(f->strength_class==13 && c->walkers[f->member_ids[0]].action_state==SoldierActionCharging &&
+    if(f->strength_class==WalkerTypeCharioteer && c->walkers[f->member_ids[0]].action_state==SoldierActionCharging &&
         *c->button_parameter!=1){
         for(uint32_t i=0;i<16;++i){
             const int32_t id=f->member_ids[i];if(id==0)break;
@@ -357,7 +359,7 @@ uint32_t pharaoh_formation_legion_return_to_fort_native(
     f->order_x=(int16_t)x;f->order_y=(int16_t)y;
     *formation_word(f,126u)=1;*formation_word(f,128u)=0;f->deployment_blocked=0;
     if(f->morale<=20)pharaoh_city_warning_post(c->warnings,WarningCompanyMoraleTooLowRespond);
-    f->movement_mode=0;
+    f->movement_mode=FormationLayoutColumn;
     for(uint32_t i=0;i<16;++i){
         const int32_t id=f->member_ids[i];if(id==0)break;
         volatile PharaohWalkerQueryRecord *const w=&c->walkers[id];
@@ -413,7 +415,7 @@ void pharaoh_legion_return_button_native(const PharaohNativeLegionOrderContext *
     const uint32_t formation_id=*c->selected_formation_id;
     volatile PharaohNativeLegionRecord *const f=&c->formations[formation_id];
     if(f->deployment_status>=0 || f->deployment_blocked==1 || *c->command_locked!=0)return;
-    if(f->strength_class==13 && c->walkers[f->member_ids[0]].action_state==SoldierActionCharging &&
+    if(f->strength_class==WalkerTypeCharioteer && c->walkers[f->member_ids[0]].action_state==SoldierActionCharging &&
         *c->button_parameter!=1){
         uint32_t selected=*c->current_walker_id;
         for(uint32_t i=0;i<16;++i){

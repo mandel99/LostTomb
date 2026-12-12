@@ -1,6 +1,7 @@
 #include "pharaoh/military/naval_behavior.h"
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/walker/walker_action_ids.h"
+#include "pharaoh/military/formation_ids.h"
 
 enum {
     /* Walker direction results of a move. */
@@ -18,8 +19,6 @@ enum {
     AnimationFrames = 12, SinkingFrames = 0x21, SinkingImageLast = 0x16,
     MonthsPerYear = 12, WarshipStayMonths = 4,
     InvasionSequenceMaximum = 32000,
-    InvasionNationEgyptian = 12, InvasionNationBedouin = 13,
-    FormationLayoutMob = 8, FormationLayoutDoubleLine = 10,
     InvasionFormationSoldiers = 16, InvasionSoldierWaitSlots = 20, InvasionSoldierWaitStep = 10,
     TerrainTreeRockElevation = 0x203, TerrainWater = 0x04, TerrainRoad = 0x40,
     TerrainBuildingCanalWallGatehouse = 0xC108
@@ -96,7 +95,7 @@ __declspec(noinline) void pharaoh_enemy_transport_unload(const PharaohNavalConte
     const int32_t nation = s->invasion_nation, soldiers = s->invasion_soldiers;
     const int32_t param = s->invasion_formation_param, event_id = s->invasion_event_id;
     int32_t types[3], percent[3], counts[3], formations[3], sizes[3][4] = { { 0 } };
-    int32_t layout = FormationLayoutDoubleLine, created = 0;
+    int32_t layout = FormationLayoutEnemyDoubleLine, created = 0;
     int16_t sequence = (int16_t)(*c->invasion_sequence + 1);
     *c->invasion_sequence = sequence > InvasionSequenceMaximum ? 1 : sequence;
     for (int32_t group = 0; group < 3; ++group) {

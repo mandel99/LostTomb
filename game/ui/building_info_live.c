@@ -9,6 +9,7 @@
 #include "pharaoh/core/percentage_adjust.h"
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/core/static_objects.h"
+#include "pharaoh/military/formation_ids.h"
 #include <stddef.h>
 
 _Static_assert(sizeof(PharaohBuildingInfoLiveState)==224,"native info state");
@@ -573,10 +574,10 @@ static void right_click(PharaohBuildingInfoLiveContext *c)
     if(c->window->mode==BuildingInfoModeLegion) {
         const PharaohNativeLegionRecord *f=&c->formations[c->window->formation_id];
         if(f->member_count) {
-            if(f->strength_class==13&&f->movement_mode==0) {
+            if(f->strength_class==WalkerTypeCharioteer&&f->movement_mode==FormationLayoutColumn) {
                 *c->current_window=WindowFortLegionCommand;*c->redraw_requested=1;return;
             }
-            if(f->movement_mode!=6) {
+            if(f->movement_mode!=FormationLayoutMopUp) {
                 switch(f->movement_mode) {
                 case 1:case 2:*c->button_parameter=0;break;
                 case 3:case 4:*c->button_parameter=1;break;

@@ -3,6 +3,7 @@
 
 #include "pharaoh/core/percentage_adjust.h"
 #include "pharaoh/military/transport_boats.h"
+#include "pharaoh/walker/walker_type_ids.h"
 
 #include <stddef.h>
 
@@ -52,7 +53,7 @@ __declspec(noinline) int32_t pharaoh_formation_request_strength(
         if (formation->state == 1 && formation->kind != 0 &&
             formation->empire_service != 0 && formation->member_count != 0 &&
             formation->deployment_status == request_id) {
-            int32_t base = formation->strength_class == 13 ? 200 : 100;
+            int32_t base = formation->strength_class == WalkerTypeCharioteer ? 200 : 100;
             legion_total += (base + formation->strength) *
                 formation->member_count / 100;
         }

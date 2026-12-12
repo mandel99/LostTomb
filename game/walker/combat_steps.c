@@ -3,6 +3,7 @@
 #include "pharaoh/map/terrain_queries.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/walker/walker_type_ids.h"
+#include "pharaoh/military/formation_ids.h"
 
 _Static_assert(sizeof(PharaohWalkerMovementRecord)==sizeof(PharaohWalkerQueryRecord),"same native stride");
 _Static_assert(offsetof(PharaohWalkerMovementRecord,movement_x)+8==offsetof(PharaohWalkerQueryRecord,cross_country_x),"shifted movement view");
@@ -75,7 +76,7 @@ void pharaoh_walker_melee_tick(const PharaohWalkerMeleeContext *context,int32_t 
     if(defense>=20)defense=20;
     if(t->combat_value_090!=id&&pharaoh_direction_is_same_or_adjacent((int8_t)a->direction,(int8_t)t->direction)){
         kind=af->strength_class;
-        if(kind==12||kind==13){
+        if(kind==WalkerTypeInfantry||kind==WalkerTypeCharioteer){
             attack=(int32_t)((uint32_t)attack+4u);
             /* Native event141 reaches the genuine47D350 zero-return body. */
             (void)pharaoh_native_return_zero_0047d350();
@@ -83,35 +84,35 @@ void pharaoh_walker_melee_tick(const PharaohWalkerMeleeContext *context,int32_t 
     }
     if(c->formation_counts->formations[formation].fields.ready){
         kind=af->strength_class;
-        if(kind==12){
+        if(kind==WalkerTypeInfantry){
             if(pharaoh_direction_is_same_or_adjacent((int8_t)a->direction,af->direction)){
                 count=af->movement_mode;
                 if(count>0){if(count<=2)attack=(int32_t)((uint32_t)attack+4u);else if(count==6)attack=(int32_t)((uint32_t)attack+2u);}
             }
-        }else if(kind==11||kind==13){
-            if(pharaoh_direction_is_same_or_adjacent((int8_t)a->direction,af->direction)&&af->movement_mode==6)
+        }else if(kind==WalkerTypeArcher||kind==WalkerTypeCharioteer){
+            if(pharaoh_direction_is_same_or_adjacent((int8_t)a->direction,af->direction)&&af->movement_mode==FormationLayoutMopUp)
                 attack=(int32_t)((uint32_t)attack+2u);
         }
     }
     tf=&c->formations[target_formation];
     if(c->formation_counts->formations[target_formation].fields.ready){
         kind=tf->strength_class;
-        if(kind==12){
+        if(kind==WalkerTypeInfantry){
             if(pharaoh_direction_is_same_or_adjacent((int8_t)t->direction,tf->direction)){
                 count=tf->movement_mode;
                 if(count>0){if(count<=2)defense=(int32_t)((uint32_t)defense+4u);else if(count==6)defense=(int32_t)((uint32_t)defense-2u);}
             }else defense=(int32_t)((uint32_t)defense-4u);
-        }else if(kind==11||kind==13){
+        }else if(kind==WalkerTypeArcher||kind==WalkerTypeCharioteer){
             if(pharaoh_direction_is_same_or_adjacent((int8_t)t->direction,tf->direction)){
-                if(tf->movement_mode==6)defense=(int32_t)((uint32_t)defense-2u);
+                if(tf->movement_mode==FormationLayoutMopUp)defense=(int32_t)((uint32_t)defense-2u);
             }else defense=(int32_t)((uint32_t)defense-4u);
         }
     }
-    if(af->strength_class==57&&pharaoh_direction_is_same_or_adjacent((int8_t)a->direction,af->direction)){
-        count=af->movement_mode;if(count>0&&count<=2)attack=(int32_t)((uint32_t)attack+4u);
+    if(af->strength_class==WalkerTypeKingdomSoldier&&pharaoh_direction_is_same_or_adjacent((int8_t)a->direction,af->direction)){
+        count=af->movement_mode;if(count>FormationLayoutColumn&&count<=FormationLayoutTightLineTurned)attack=(int32_t)((uint32_t)attack+4u);
     }
-    if(tf->strength_class==57&&pharaoh_direction_is_same_or_adjacent((int8_t)t->direction,tf->direction)){
-        count=tf->movement_mode;if(count>0&&count<=2)defense=(int32_t)((uint32_t)defense+4u);
+    if(tf->strength_class==WalkerTypeKingdomSoldier&&pharaoh_direction_is_same_or_adjacent((int8_t)t->direction,tf->direction)){
+        count=tf->movement_mode;if(count>FormationLayoutColumn&&count<=FormationLayoutTightLineTurned)defense=(int32_t)((uint32_t)defense+4u);
     }
     limit=c->properties[t->type].maximum_damage;
     if(defense<0)defense=0;if(defense>20)defense=20;

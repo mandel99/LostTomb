@@ -2,6 +2,7 @@
  * 0x004B92E0). */
 #include "pharaoh/military/army_update.h"
 #include "pharaoh/walker/walker_motion_ids.h"
+#include "pharaoh/military/formation_ids.h"
 
 #include <stdbool.h>
 
@@ -130,7 +131,7 @@ static void update_enemy(const PharaohArmyUpdateContext *c, PharaohArmyFormation
         f->duration_advance = 4;
     } else if (army->ignore_soldiers == 0) {
         int16_t next_regroup, next_advance, next_halt;
-        if (army->layout == 8 || army->layout == 12) {
+        if (army->layout == FormationLayoutMob || army->layout == 12) {
             next_regroup = 2;
             if (f->enemy_legion_index <= 1 && f->enemy_legion_index >= 0) {
                 next_advance = 4; next_halt = 2;

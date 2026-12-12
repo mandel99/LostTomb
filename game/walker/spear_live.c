@@ -1,6 +1,7 @@
 #include "pharaoh/walker/spear_live.h"
 #include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
+#include "pharaoh/military/formation_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohNativeLegionRecord,layout_active_05a)==0x5a && offsetof(PharaohNativeLegionRecord,strength)==0x7a &&
     offsetof(PharaohNativeLegionRecord,missile_attack_timeout)==0x5e && offsetof(PharaohNativeLegionRecord,enemy_type)==0x6a &&
@@ -50,11 +51,11 @@ static void spear_hit(const PharaohSpearLive *c, PharaohWalkerQueryRecord *w, in
     if (f->layout_active_05a && f->strength_class >= 11) {
         if (f->strength_class <= 12) {
             if (!c->facing_away(c->user_data, (int8_t)t->reserved_013, f->direction)) defense -= 4;
-            else if (f->movement_mode >= 3 && f->movement_mode <= 4) defense += 4;
-            else if (f->movement_mode == 6) defense -= 2;
-        } else if (f->strength_class == 13) {
+            else if (f->movement_mode >= FormationLayoutLooseLine && f->movement_mode <= FormationLayoutLooseLineTurned) defense += 4;
+            else if (f->movement_mode == FormationLayoutMopUp) defense -= 2;
+        } else if (f->strength_class == WalkerTypeCharioteer) {
             if (!c->facing_away(c->user_data, (int8_t)t->reserved_013, f->direction)) defense -= 4;
-            else if (f->movement_mode == 6) defense -= 2;
+            else if (f->movement_mode == FormationLayoutMopUp) defense -= 2;
         }
     }
     if (defense < 0) defense = 0;

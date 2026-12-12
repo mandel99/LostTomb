@@ -11,6 +11,7 @@
 #include "pharaoh/military/army_update.h"
 #include "pharaoh/walker/record_queries.h"
 #include "pharaoh/walker/walker_type_ids.h"
+#include "pharaoh/military/formation_ids.h"
 
 
 static PharaohWalkerQueryRecord *walker(const PharaohInvasionLaunchContext *c, int32_t id)
@@ -114,7 +115,7 @@ static int32_t launch_by_sea(const PharaohInvasionLaunchContext *c,
     for (int32_t i = 0; i < boats; ++i) {
         int32_t id;
         PharaohWalkerQueryRecord *w;
-        if (kind == 0x0c) {
+        if (kind == InvasionNationEgyptian) {
             id = o->create_walker(o->user_data, 0, 100, x, y, direction);
         } else {
             int32_t fx = x, fy = y;
@@ -152,7 +153,7 @@ static int32_t launch_by_sea(const PharaohInvasionLaunchContext *c,
             size = 0;
         }
         o->free_water_tile(o->user_data, &fx, &fy);
-        id = o->create_walker(o->user_data, 0, kind == 0x0c ? WalkerTypeEgyptianTransport : WalkerTypeEnemyTransport, fx, fy, direction);
+        id = o->create_walker(o->user_data, 0, kind == InvasionNationEgyptian ? WalkerTypeEgyptianTransport : WalkerTypeEnemyTransport, fx, fy, direction);
         w = walker(c, id);
         w->ship_landing_x = (int16_t)(px);
         w->ship_landing_y = (int16_t)(py);
@@ -186,7 +187,7 @@ int32_t pharaoh_invasion_launch(const PharaohInvasionLaunchContext *c,
         e = (PharaohScenarioEvent *)(void *)c->events + event;
         e->is_active = 1;
     }
-    if (point >= 9 && point <= 0x10 && kind != 0x0d) {
+    if (point >= 9 && point <= 0x10 && kind != InvasionNationBedouin) {
         return launch_by_sea(c, o, kind, size, point, target, event, e);
     }
     total = pharaoh_adjust_by_percentage(size, c->difficulty_percent[*c->difficulty]);
@@ -194,11 +195,11 @@ int32_t pharaoh_invasion_launch(const PharaohInvasionLaunchContext *c,
         total = 0x96;
     }
     next_counter(c);
-    if (kind == 0x0c) {
+    if (kind == InvasionNationEgyptian) {
         (void)pharaoh_adjust_by_percentage(total, *c->kingdom_percent_a);
         b = pharaoh_adjust_by_percentage(total, *c->kingdom_percent_b);
         a = pharaoh_adjust_by_percentage(total, *c->kingdom_percent_c);
-    } else if (kind == 0x0d) {
+    } else if (kind == InvasionNationBedouin) {
         (void)pharaoh_adjust_by_percentage(total, *c->pharaoh_percent);
         b = pharaoh_adjust_by_percentage(total, 0);
         a = pharaoh_adjust_by_percentage(total, 0);
@@ -252,17 +253,17 @@ int32_t pharaoh_invasion_launch(const PharaohInvasionLaunchContext *c,
         o->collapse_cell(o->user_data, x, y, tile);
     }
     for (int32_t g = 0; g < 3; ++g) {
-        int32_t type, rank = 10;
+        int32_t type, rank = FormationLayoutEnemyDoubleLine;
         if (groups[g] <= 0) {
             continue;
         }
-        if (kind == 0x0c) {
-            type = g == 1 ? 0x37 : g == 2 ? 0x38 : 0x36;
-        } else if (kind == 0x0d) {
-            type = 0x63;
-            rank = 8;
+        if (kind == InvasionNationEgyptian) {
+            type = g == 1 ? WalkerTypeEgyptianArcher : g == 2 ? WalkerTypeEgyptianChariot : WalkerTypeEgyptianInfantry;
+        } else if (kind == InvasionNationBedouin) {
+            type = WalkerTypeBedouinInfantry;
+            rank = FormationLayoutMob;
         } else {
-            type = g == 1 ? 0x2b : g == 2 ? 0x2d : 0x2c;
+            type = g == 1 ? WalkerTypeEnemyArcher : g == 2 ? WalkerTypeEnemyChariot : WalkerTypeEnemyInfantry;
         }
         for (int32_t k = 0; k < groups[g]; ++k) {
             const int32_t formation = o->allocate_formation(o->user_data, type, rank, direction, x, y);
