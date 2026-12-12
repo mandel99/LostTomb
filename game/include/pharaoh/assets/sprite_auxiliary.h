@@ -5,10 +5,6 @@
 #include <stdint.h>
 
 enum {
-    PHARAOH_SPRITE_AUXILIARY_CHILD_OFFSET = 0x114,
-    PHARAOH_SPRITE_AUXILIARY_FIRST_LIST_OFFSET = 0x118,
-    PHARAOH_SPRITE_AUXILIARY_RECORDS_OFFSET = 0x11c,
-    PHARAOH_SPRITE_AUXILIARY_FREE_LIST_OFFSET = 0x120,
     PHARAOH_SPRITE_AUXILIARY_RECORD_BYTES = 0x18,
     PHARAOH_SPRITE_AUXILIARY_RECORD_ALLOCATION_HEADER_BYTES = 4,
     PHARAOH_SPRITE_AUXILIARY_CHILD_DISPOSE_FLAGS = 3
@@ -32,7 +28,7 @@ typedef struct PharaohSpriteAuxiliaryAllocationList {
 } PharaohSpriteAuxiliaryAllocationList;
 
 struct PharaohSpriteAuxiliary {
-    uint8_t native_prefix[PHARAOH_SPRITE_AUXILIARY_CHILD_OFFSET];
+    uint8_t reserved_000[0x114];
     void *child_object;
     PharaohSpriteAuxiliaryAllocationList *first_list;
     uint8_t *records;
@@ -40,14 +36,11 @@ struct PharaohSpriteAuxiliary {
 };
 
 typedef char PharaohSpriteAuxiliaryChildOffset[
-    offsetof(PharaohSpriteAuxiliary, child_object) ==
-        PHARAOH_SPRITE_AUXILIARY_CHILD_OFFSET ? 1 : -1];
+    offsetof(PharaohSpriteAuxiliary, child_object) == 0x114 ? 1 : -1];
 typedef char PharaohSpriteAuxiliaryRecordsOffset[
-    offsetof(PharaohSpriteAuxiliary, records) ==
-        PHARAOH_SPRITE_AUXILIARY_RECORDS_OFFSET ? 1 : -1];
+    offsetof(PharaohSpriteAuxiliary, records) == 0x11c ? 1 : -1];
 typedef char PharaohSpriteAuxiliaryFreeStackOffset[
-    offsetof(PharaohSpriteAuxiliary, free_record_list) ==
-        PHARAOH_SPRITE_AUXILIARY_FREE_LIST_OFFSET ? 1 : -1];
+    offsetof(PharaohSpriteAuxiliary, free_record_list) == 0x120 ? 1 : -1];
 typedef char PharaohSpriteAuxiliaryNativeSize[
     sizeof(PharaohSpriteAuxiliary) == 0x124 ? 1 : -1];
 typedef char PharaohSpriteAuxiliaryRecordNativeSize[
