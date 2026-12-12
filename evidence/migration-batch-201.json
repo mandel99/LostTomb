@@ -1,0 +1,36 @@
+{
+  "batch": 201,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: cart pusher action states; no function migrated",
+  "method": "walker_action_ids.h gains the cart pusher enum from its routine. The routine, the delivery finish, the walker generation spawns and three overlay and minimap tests use it; the routine's 6 and 7 use the shared ferry states.",
+  "native_evidence": {
+    "cart_pusher": "0x0048B620: 8 waits at the producer for a destination; 9, 10, 11 and 16 push the cart to a storage yard, granary, other building or recruiter and arrive in 12, 13, 14 and 17, which unload; 15 returns to the producer and removes the walker",
+    "delivery_finish": "0x0048AEF0 selects 15 when everything was delivered, 8 without a destination, else 9, 10, 11 or 16 by building type",
+    "library": "including walker_action_ids.h in walker_generation_live.c reorders that object's constant table; pharaoh_walker_generation_live 0x00462180 stays 200/200 equal in Unicorn; no other object changes"
+  },
+  "named": 31,
+  "source_files": [
+    "game/building/walker_generation_live.c",
+    "game/commerce/delivery_finish_live.c",
+    "game/include/pharaoh/walker/walker_action_ids.h",
+    "game/rendering/minimap_native_metrics.c",
+    "game/rendering/overlay_tiles.c",
+    "game/rendering/walker_overlay.c",
+    "game/walker/cart_pusher_live.c"
+  ],
+  "left_open": "hunter, gatherer, bazaar buyer, warehouseman, criminal, migrant and other routine-owned values",
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "1c941ade42f7f28c5825439894488d81619e431ae7cecd0fc0f912cfe3dcbe98",
+    "executable_sha256": "7c4a5c617aab8a286dcc95f355b22a98ceee93ee695de2c09bcaab85355e5c4c",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of every library member without debug sections",
+    "result": "0 warnings; only walker_generation_live.obj differs from the previous record (constant table order), pharaoh_walker_generation_live 0x00462180 200/200 equal in Unicorn; the hash includes the advisor window fix 685f6d44"
+  }
+}

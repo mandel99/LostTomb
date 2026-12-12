@@ -1,4 +1,5 @@
 #include "pharaoh/building/walker_generation_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
@@ -119,12 +120,12 @@ static void industry(PharaohWalkerGenerationLive *c,int32_t id,bool *farm_seen){
     }else if(!c->produced(c->user,id))return;
     c->start_production(c->user,id);
     int32_t w=spawn(c,b,WalkerTypeDeliveryMan,4,false);uint8_t resource=b->resource_id;
-    b->walker_id=(int16_t)w;c->walkers[w].action_state=8;c->walkers[w].destination_payload_074=(uint16_t)payload;
+    b->walker_id=(int16_t)w;c->walkers[w].action_state=CartPusherActionWaiting;c->walkers[w].destination_payload_074=(uint16_t)payload;
     c->walkers[w].resource_id=resource;c->walkers[w].building_id=(int16_t)id;c->walkers[w].wait_ticks=30;
     /* Native local byte is sticky across buildings in this tick. */
     if(*farm_seen&&b->building_type==BuildingGrainFarm&&player(c)->resource_permissions[9]==0){
         w=spawn(c,b,WalkerTypeDeliveryMan,4,false);b->shipwright_boat_id=(int16_t)w;
-        c->walkers[w].action_state=8;c->walkers[w].destination_payload_074=100;c->walkers[w].resource_id=9;c->walkers[w].building_id=(int16_t)id;c->walkers[w].wait_ticks=30;
+        c->walkers[w].action_state=CartPusherActionWaiting;c->walkers[w].destination_payload_074=100;c->walkers[w].resource_id=9;c->walkers[w].building_id=(int16_t)id;c->walkers[w].wait_ticks=30;
     }
 }
 static void dock_slots(PharaohWalkerGenerationLive *c,int32_t id){
@@ -169,7 +170,7 @@ static void gold_carrier(PharaohWalkerGenerationLive *c,int32_t id){
     if(!road(c,id,50)||valid_slot(c,id,WalkerTypeDeliveryMan)||!b->walker_spawn_delay)return;
     b->walker_spawn_delay=0;b->pyramid_worker_id_64=0;
     player(c)->exports_accumulator+=100u;b->resource_id=7;
-    int w=spawn(c,b,WalkerTypeDeliveryMan,4,false);c->walkers[w].action_state=8;c->walkers[w].destination_payload_074=100;
+    int w=spawn(c,b,WalkerTypeDeliveryMan,4,false);c->walkers[w].action_state=CartPusherActionWaiting;c->walkers[w].destination_payload_074=100;
     if(temple_bonus(c,0,2))c->walkers[w].destination_payload_074=200;
     c->walkers[w].resource_id=7;b->walker_id=(int16_t)w;c->walkers[w].building_id=(int16_t)id;c->walkers[w].wait_ticks=30;
 }

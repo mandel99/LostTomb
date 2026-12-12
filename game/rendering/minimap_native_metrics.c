@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/minimap_native_metrics.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/commerce/storage_queries.h"
@@ -62,7 +63,7 @@ static bool delivery_walker_is_active(const PharaohMinimapNativeMetrics *context
     const PharaohWalkerQueryRecord *walker;
     if (walker_id == 0) return false;
     walker = &context->walkers[walker_id];
-    return walker->type == WalkerTypeDeliveryMan && walker->action_state == 8 &&
+    return walker->type == WalkerTypeDeliveryMan && walker->action_state == CartPusherActionWaiting &&
         walker->reserved_066[0] != 0;
 }
 

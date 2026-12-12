@@ -238,4 +238,20 @@ typedef enum PharaohFiremanAction {
     FiremanActionDousing = 13
 } PharaohFiremanAction;
 
+/* Cart pusher (WalkerTypeDeliveryMan) action states, routine 0x0048B620.
+   The destination is chosen by building type: granaries, storage yards,
+   recruiters, and any other building as a workshop. */
+typedef enum PharaohCartPusherAction {
+    CartPusherActionWaiting = 8,          /* at the producer until a destination is found */
+    CartPusherActionToStorageYard = 9,
+    CartPusherActionToGranary = 10,
+    CartPusherActionToWorkshop = 11,
+    CartPusherActionAtStorageYard = 12,   /* unloads into the yard */
+    CartPusherActionAtGranary = 13,
+    CartPusherActionAtWorkshop = 14,
+    CartPusherActionReturning = 15,       /* back to the producer, then removed */
+    CartPusherActionToRecruiter = 16,
+    CartPusherActionAtRecruiter = 17
+} PharaohCartPusherAction;
+
 #endif

@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/walker_overlay.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include <string.h>
 #include <stddef.h>
@@ -68,7 +69,7 @@ int32_t pharaoh_walker_matches_overlay(const PharaohWalkerOverlayContext *c,int3
     case 29:return type==5;
     case 30:return type==41 || type==64;
     case 31:
-        if(type==4) return w->action_state==8 && w->reserved_066[0]!=0;
+        if(type==4) return w->action_state==CartPusherActionWaiting && w->reserved_066[0]!=0;
         if(type==5) {
             uint32_t flags=(uint32_t)c->buildings[w->building_id].problem_overlay_flags;
             return (flags&0x1000u)!=0;

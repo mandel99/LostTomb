@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/overlay_tiles.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
@@ -290,7 +291,7 @@ static int walker_is_busy_worker(const PharaohOverlayTileContext *c, const Phara
     if (walker == 0)
         return 0;
     w = walker_record(c, walker);
-    return w->type == WalkerTypeDeliveryMan && w->action_state == 8 && w->reserved_066[0] != 0;
+    return w->type == WalkerTypeDeliveryMan && w->action_state == CartPusherActionWaiting && w->reserved_066[0] != 0;
 }
 
 static int listed_service_type(int32_t type)

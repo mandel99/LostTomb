@@ -1,4 +1,5 @@
 #include "pharaoh/walker/cart_pusher_live.h"
+#include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/building/building_type_ids.h"
@@ -42,7 +43,7 @@ static void route_ended(const PharaohCartPusherLive *c)
     PharaohWalkerQueryRecord *w;
     c->remove_route(c->user_data, *c->current_walker);
     w = current(c);
-    if (c->land_routing[w->grid_offset] != 2) w->action_state = 8;
+    if (c->land_routing[w->grid_offset] != 2) w->action_state = CartPusherActionWaiting;
     w->wait_ticks = 0;
 }
 
@@ -103,10 +104,10 @@ static void choose_destination(const PharaohCartPusherLive *c, int32_t network)
         return;
     }
     switch (c->buildings[target].building_type) {
-    case BuildingGranary: case BuildingGranaryUp: w->action_state = 10; break;
-    case BuildingStorageYard: case BuildingStorageRoom: case BuildingStorageYardUp: w->action_state = 9; break;
-    case BuildingRecruiter: w->action_state = 16; break;
-    default: w->action_state = 11; break;
+    case BuildingGranary: case BuildingGranaryUp: w->action_state = CartPusherActionToGranary; break;
+    case BuildingStorageYard: case BuildingStorageRoom: case BuildingStorageYardUp: w->action_state = CartPusherActionToStorageYard; break;
+    case BuildingRecruiter: w->action_state = CartPusherActionToRecruiter; break;
+    default: w->action_state = CartPusherActionToWorkshop; break;
     }
     w->destination_x = (int16_t)*c->result_x;
     w->destination_y = (int16_t)*c->result_y;
@@ -149,22 +150,22 @@ void pharaoh_walker_cart_pusher_action_live(const PharaohCartPusherLive *c)
     case WalkerActionDying:
         c->corpse_tick(c->user_data, *c->current_walker);
         break;
-    case 8:
+    case CartPusherActionWaiting:
         wait_for_destination(c, grid, network);
         break;
-    case 9:
-        push_cart(c, speed, 12, 0, 1);
+    case CartPusherActionToStorageYard:
+        push_cart(c, speed, CartPusherActionAtStorageYard, 0, 1);
         break;
-    case 10:
-        push_cart(c, speed, 13, 8, 1);
+    case CartPusherActionToGranary:
+        push_cart(c, speed, CartPusherActionAtGranary, CartPusherActionWaiting, 1);
         break;
-    case 11:
-        push_cart(c, speed, 14, 0, 0);
+    case CartPusherActionToWorkshop:
+        push_cart(c, speed, CartPusherActionAtWorkshop, 0, 0);
         break;
-    case 16:
-        push_cart(c, speed, 17, 0, 0);
+    case CartPusherActionToRecruiter:
+        push_cart(c, speed, CartPusherActionAtRecruiter, 0, 0);
         break;
-    case 12:
+    case CartPusherActionAtStorageYard:
         if (unload_ready(c, 10)) {
             w = current(c);
             (void)c->follow_link(c->user_data, w->entertainment_building_id);
@@ -175,7 +176,7 @@ void pharaoh_walker_cart_pusher_action_live(const PharaohCartPusherLive *c)
         }
         current(c)->animation_frame = 0;
         break;
-    case 13:
+    case CartPusherActionAtGranary:
         if (unload_ready(c, 5)) {
             w = current(c);
             amount = c->granary_add(c->user_data, w->entertainment_building_id, w->resource_id, 1,
@@ -184,7 +185,7 @@ void pharaoh_walker_cart_pusher_action_live(const PharaohCartPusherLive *c)
         }
         current(c)->animation_frame = 0;
         break;
-    case 14:
+    case CartPusherActionAtWorkshop:
         if (unload_ready(c, 5)) {
             w = current(c);
             amount = c->workshop_add(c->user_data, w->entertainment_building_id,
@@ -193,7 +194,7 @@ void pharaoh_walker_cart_pusher_action_live(const PharaohCartPusherLive *c)
         }
         current(c)->animation_frame = 0;
         break;
-    case 17:
+    case CartPusherActionAtRecruiter:
         if (unload_ready(c, 5)) {
             w = current(c);
             amount = c->recruiter_add(c->user_data, w->entertainment_building_id,
@@ -202,7 +203,7 @@ void pharaoh_walker_cart_pusher_action_live(const PharaohCartPusherLive *c)
         }
         current(c)->animation_frame = 0;
         break;
-    case 15: {
+    case CartPusherActionReturning: {
         const int32_t home = w->building_id;
         if (c->is_farm(c->user_data, home) && c->farm_occupied(c->user_data, home) &&
             (*c->flood_state == 1 || *c->flood_state == 2 || *c->flood_state == 3)) {
@@ -214,7 +215,7 @@ void pharaoh_walker_cart_pusher_action_live(const PharaohCartPusherLive *c)
         c->move_ticks(c->user_data, *c->current_walker, speed);
         w = current(c);
         if (w->direction == WalkerDirectionArrived) {
-            w->action_state = 8;
+            w->action_state = CartPusherActionWaiting;
             w->state = WalkerDead;
         } else if (w->direction == WalkerDirectionReroute) {
             c->remove_route(c->user_data, *c->current_walker);
@@ -223,22 +224,22 @@ void pharaoh_walker_cart_pusher_action_live(const PharaohCartPusherLive *c)
         }
         break;
     }
-    case 7:
+    case WalkerActionWaitingForFerry:
         w->animation_frame = 0;
         c->cart_image(c->user_data, *c->current_walker);
         w = current(c);
         w->image_id = c->image_groups[GroupWalk][0] + *c->image_direction + 1;
         if (++w->wait_ticks > 100) {
             w->wait_ticks = 0;
-            if (!c->queued_for_ferry(c->user_data, *c->current_walker)) current(c)->action_state = 8;
+            if (!c->queued_for_ferry(c->user_data, *c->current_walker)) current(c)->action_state = CartPusherActionWaiting;
         }
         break;
-    case 6:
+    case WalkerActionOnFerry:
         w->image_id = 0;
         if (w->cart_image_id != 0) w->cart_image_id = 0;
         break;
     default:
-        w->action_state = 8;
+        w->action_state = CartPusherActionWaiting;
         break;
     }
 
@@ -253,7 +254,7 @@ void pharaoh_walker_cart_pusher_action_live(const PharaohCartPusherLive *c)
     if (w->action_state == WalkerActionDying) {
         w->image_id = c->corpse_offsets[w->wait_ticks / 2] + c->image_groups[GroupDeath][0];
         w->cart_image_id = 0;
-    } else if (w->action_state != 6) {
+    } else if (w->action_state != WalkerActionOnFerry) {
         w->image_id = c->image_groups[GroupWalk][0] + w->animation_frame * 8 + direction;
     }
     if (w->cart_image_id != 0) {
