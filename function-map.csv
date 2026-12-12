@@ -2313,7 +2313,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004D19E0,pharaoh_game_file_upgrade_empire_object_flags,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,200/200,2026-12-12,
 0x004D1A70,pharaoh_native_player_expand_word_tables_004d1a70,game/core/static_objects.c,game/include/pharaoh/core/static_objects.h,translated,,equal,200/200,2026-12-12,
 0x004D1AD0,pharaoh_game_file_relayout_players,game/scenario/player_relayout.c,game/include/pharaoh/scenario/player_relayout.h,translated,,equal,200/200,2026-12-12,
-0x004D2FA0,pharaoh_buildings_migrate_record_layout,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,60/60,2026-12-06,
+0x004D2FA0,pharaoh_buildings_migrate_record_layout,game/building/type_queries.c,game/include/pharaoh/building/type_queries.h,translated,,equal,200/200,2026-12-12,
 0x004D3200,pharaoh_game_file_relayout_storages,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,200/200,2026-12-12,
 0x004D32A0,pharaoh_game_file_upgrade_message_text_ids,game/ui/city_message_text.c,game/include/pharaoh/ui/city_message_text.h,translated,,equal,40/40,2026-12-07,
 0x004D32D0,pharaoh_game_file_upgrade_clear_walker_fields,game/runtime/game_file_upgrade.c,game/include/pharaoh/runtime/game_file_upgrade.h,translated,,equal,30/30,2026-12-07,
