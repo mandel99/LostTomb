@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "pharaoh/platform/windows_game_input.h"
+#include "pharaoh/runtime/city_warning_clear.h"
 #include "pharaoh/runtime/digital_sound_device.h"
 #include "pharaoh/scenario/saved_scene_native.h"
 
@@ -76,6 +77,23 @@ int32_t pharaoh_windows_city_messages_bind(PharaohWindowsCityMessages *m,
         .font = pharaoh_windows_startup_host_native_font(host, 635), /* 0x00F56F8C */
         .glyph_map = pharaoh_bitmap_native_glyph_map(),
         .current_glyph = &host->bitmap_current_glyph};
+    {
+        /* The native slots 0x00E94E28 outlive a mission: the startup state
+           init 0x00540B50 already ran 0x004E2AB0 on them, which centres
+           every slot over the city view and stacks the rows of 0x005E44A8
+           ({300, 30 + 25 * i}). These slots are new, so give them that. */
+        PharaohCityWarningPositions positions;
+        for (int32_t i = 0; i < PHARAOH_CITY_WARNING_COUNT; ++i) {
+            positions[i][0] = 300;
+            positions[i][1] = 30 + 25 * i;
+        }
+        const PharaohCityWarningClearContext clear = {
+            .screen_width = host->graphics.screen_width,          /* 0x00E38DB0 */
+            .warning_state = (int32_t *)(void *)m->warning_state, /* 0x00F53F34 */
+            .warning_positions = &positions,                      /* 0x005E44A8 */
+            .warnings = &m->warning_slots};                       /* 0x00E94E28 */
+        pharaoh_city_warning_clear_all(&clear);
+    }
     m->policy = (PharaohCityMessagePolicyContext){
         .message_options = &host->settings.message_filter,
         .current_request = &m->current_request, .warnings = &m->warnings, .requests = NULL};
