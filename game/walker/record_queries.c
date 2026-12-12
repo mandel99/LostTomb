@@ -489,9 +489,10 @@ void pharaoh_formation_calculate_legion_totals(
             const PharaohWalkerQueryRecord *walker;
             if (walker_id == 0) break;
             walker = &walkers[walker_id];
-            if (walker->state == 1u && walker->action_state != 6u &&
-                walker->action_state != 7u && walker->action_state != 22u &&
-                walker->action_state != 23u) {
+            if (walker->state == 1u && walker->action_state != WalkerActionOnFerry &&
+                walker->action_state != WalkerActionWaitingForFerry &&
+                walker->action_state != SoldierActionJoiningLegion &&
+                walker->action_state != SoldierActionJoiningFromAcademy) {
                 formation->anchor_x = walker->x;
                 formation->anchor_y = walker->y;
                 break;
@@ -680,7 +681,7 @@ void pharaoh_legion_decrease_walker_damage(
     for (walker_id = 1; walker_id < PHARAOH_WALKER_RECORD_COUNT; ++walker_id) {
         PharaohWalkerQueryRecord *walker = &walkers[walker_id];
         if (walker->state == 1u && walker->type >= WalkerTypeArcher &&
-            walker->type <= WalkerTypeCharioteer && walker->action_state == 8u &&
+            walker->type <= WalkerTypeCharioteer && walker->action_state == SoldierActionAtRest &&
             walker->damage != 0u) {
             --walker->damage;
         }

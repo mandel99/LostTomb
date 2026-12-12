@@ -37,7 +37,6 @@ enum {
     RouteAnyTile = -2, RouteLandAnyTile = -1, RouteLandTileLimit = 600,
     EnemyStartDistance = 10000, EnemyMoveRings = 10,
     TerrainBlockedLow = 0x4, TerrainBlockedHigh = 0x1200,
-    WalkerActionDismissed = 10,
     FortSubtypeInfantry = 11, FortSubtypeArchers = 12, FortSubtypeCharioteers = 13,
     RecruitInfantry = 1, RecruitArchers = 2, RecruitCharioteers = 3
 };
@@ -149,7 +148,7 @@ void pharaoh_formation_update_recruit_type(const PharaohLegionNativeContext *c,
     for (int32_t index = PHARAOH_LEGION_WALKER_COUNT - 1; index >= 0; --index) {
         const int32_t walker_id = legion->member_ids[index];
         if (walker_id > 0) {
-            c->walkers[walker_id].action_state = WalkerActionDismissed;
+            c->walkers[walker_id].action_state = SoldierActionDismissed;
             if (--excess < 1)
                 break;
         }
@@ -282,7 +281,7 @@ void pharaoh_formation_legion_update(
                 const int32_t walker_id = legion->member_ids[member];
                 if (walker_id > 0 && walkers[walker_id].action_state != WalkerActionFighting &&
                     walkers[walker_id].action_state != WalkerActionDying) {
-                    walkers[walker_id].action_state = 14;
+                    walkers[walker_id].action_state = SoldierActionMoppingUp;
                 }
             }
         } else {
@@ -290,8 +289,9 @@ void pharaoh_formation_legion_update(
                  ++member) {
                 const int32_t walker_id = legion->member_ids[member];
                 const uint8_t action = walkers[walker_id].action_state;
-                if (action != 5u && action != 4u && action != 3u) {
-                    walkers[walker_id].action_state = 3;
+                if (action != WalkerActionFighting && action != WalkerActionDying &&
+                    action != SoldierActionRetreating) {
+                    walkers[walker_id].action_state = SoldierActionRetreating;
                     pharaoh_walker_detach_slot_link(
                         walkers, slot_walkers, walker_id);
                 }

@@ -1,4 +1,5 @@
 #include "pharaoh/military/recruitment_live.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/core/integer_clamp.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohFormationCountRecord,fields.recruit_type)==0x46&&
@@ -31,13 +32,13 @@ int32_t pharaoh_recruiter_create_soldier_live(const PharaohRecruitmentLiveContex
         if(t==13 && b->secondary_input_stock>0) b->secondary_input_stock=(int16_t)(b->secondary_input_stock-100);
         else if(t==12 && b->loads_stored_render>0) b->loads_stored_render=(int16_t)(b->loads_stored_render-100);
         academy=c->find_academy(c->user_data,best);
-        if(!academy) w->action_state=22;
+        if(!academy) w->action_state=SoldierActionJoiningLegion;
         else {
             const PharaohBuildingTypeRecord *a=&c->buildings[academy];
-            if(!pharaoh_map_has_road_access(c->road,a->x,a->y,a->size)) w->action_state=9;
+            if(!pharaoh_map_has_road_access(c->road,a->x,a->y,a->size)) w->action_state=SoldierActionReturningToRest;
             else {
                 /* Native global result aliases road context result; bind/sync at integration. */
-                w->terrain_usage=10;w->action_state=13;
+                w->terrain_usage=10;w->action_state=SoldierActionGoingToAcademy;
                 w->destination_x=(int16_t)*c->result_x;w->destination_y=(int16_t)*c->result_y;
                 w->destination_grid_offset=(int32_t)((uint32_t)*c->grid_origin+(uint32_t)w->destination_x+(uint32_t)w->destination_y*228u);
             }

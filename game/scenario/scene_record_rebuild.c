@@ -4,6 +4,7 @@
 #include "pharaoh/commerce/storage_queries.h"
 
 #include "pharaoh/walker/record_queries.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 
 
 /* Native0x00485F70; completed C owner reused with explicit state. */
@@ -182,7 +183,7 @@ void pharaoh_ferry_check_passengers(
     for (int32_t walker_id = 1;
          walker_id < PHARAOH_WALKER_RECORD_COUNT; ++walker_id) {
         PharaohWalkerQueryRecord *walker = &walkers[walker_id];
-        if (walker->state == 0 || walker->action_state != 6) continue;
+        if (walker->state == 0 || walker->action_state != WalkerActionOnFerry) continue;
 
         int32_t path_id;
         for (path_id = 0; path_id < 50; ++path_id) {

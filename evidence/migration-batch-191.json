@@ -1,0 +1,44 @@
+{
+  "batch": 191,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: player soldier action states and the shared ferry states; no function migrated",
+  "method": "PharaohSoldierAction names the action values of the player soldier routine, from its state chain and from the legion orders, recruitment, kingdom request and ship code that set them. Values 6 and 7, which every walker routine treats as riding and waiting for the ferry, join the shared PharaohWalkerAction.",
+  "native_evidence": {
+    "soldier": "0x0048E9E0 (types 11-13): 3 heads for the rest spot unless the legion is on a ship (legion low-morale branch), 8 rests (moves to 9 when off its spot), 9 walks to its rest spot then 8, 10 walks to its source and is removed (excess recruits), 11 walks to its order spot then 12, or 20 in layout 15, 12 deployed, 13 walks to the academy (has_military_training) then 23, 14 chases its target, 15 walks to the kingdom exit then 17 (ghost), 16 returns to its spot, 18 hidden aboard a ship (0x0040B5E0 and the transport boarding), 19 charges at double speed after 5 tiles then 20 with layout 15, 21 attacks the target formation, 22 and 23 walk to the spot with terrain usage 10 (recruitment 22 without an academy)",
+    "ferry": "6 hides the walker (image 0) and the ferry passenger check, ship unload and scene rebuild take walkers in 6; 7 waits 100 ticks and dies unless the queued_for_ferry query holds it; local names FerryGhost/FerryWait of the builder routines agree"
+  },
+  "named": [
+    "1 enum with 17 constants and 2 shared constants added",
+    "75 sites in 10 owners named"
+  ],
+  "source_files": [
+    "game/include/pharaoh/walker/walker_motion_ids.h",
+    "game/military/legion_orders.c",
+    "game/military/native_orders.c",
+    "game/military/recruitment_live.c",
+    "game/military/request_dispatch.c",
+    "game/military/request_recall_live.c",
+    "game/military/transport_boats.c",
+    "game/scenario/scene_record_rebuild.c",
+    "game/walker/record_queries.c",
+    "game/walker/soldier_live.c",
+    "game/walker/transport_unload_live.c"
+  ],
+  "left_open": [
+    "soldier_tick_live.c, contact.c and unit_panel_live.c action literals belong to other families or unconfirmed walker types and stay raw"
+  ],
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "30c2388ea08f91856f9ed47ca356c5763ece1dd17805f4ebd47b29dae0f7fd95",
+    "executable_sha256": "7c4a5c617aab8a286dcc95f355b22a98ceee93ee695de2c09bcaab85355e5c4c",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX",
+    "result": "0 warnings; library SHA-256 equal to the previous record, so no Unicorn rerun"
+  }
+}

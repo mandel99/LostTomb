@@ -229,7 +229,7 @@ static int order_eligible(const PharaohNativeLegionOrderContext *c,
     volatile PharaohNativeLegionRecord *f,int32_t id,int skip_fighting)
 {
     const uint8_t action=c->walkers[id].action_state;
-    if(action==4 || (skip_fighting && action==5) ||
+    if(action==WalkerActionDying || (skip_fighting && action==WalkerActionFighting) ||
         f->months_very_low_morale!=0 || f->months_low_morale>1)return 0;
     return (uint8_t)pharaoh_walker_action_is_6_7_22_or_23(c->walkers,id)==0;
 }
@@ -263,7 +263,7 @@ uint32_t pharaoh_formation_legion_move_to_native(
     f->order_x=(int16_t)x;f->order_y=(int16_t)y;f->deployment_blocked=0;
     if(quiet)return 1;
     if(f->morale<=20)pharaoh_city_warning_post(c->warnings,WarningCompanyMoraleTooLowRespond);
-    if(f->strength_class==13 && c->walkers[f->member_ids[0]].action_state==19 &&
+    if(f->strength_class==13 && c->walkers[f->member_ids[0]].action_state==SoldierActionCharging &&
         *c->button_parameter!=1){
         for(uint32_t i=0;i<16;++i){
             const int32_t id=f->member_ids[i];if(id==0)break;
@@ -272,7 +272,7 @@ uint32_t pharaoh_formation_legion_move_to_native(
             if(f->months_low_morale==1)pharaoh_formation_change_morale_native(c->formations,formation_id,10);
             const uint32_t selected=*c->current_walker_id;
             w->reserved_000=0;w->combat_action_counter_134=0;f->movement_mode=15;
-            w->movement_speed=w->x;*walker_target_y(w)=w->y;w->action_state=20;
+            w->movement_speed=w->x;*walker_target_y(w)=w->y;w->action_state=SoldierActionChargeEngaging;
             c->walkers[selected].animation_frame=0;
         }
     }
@@ -281,7 +281,7 @@ uint32_t pharaoh_formation_legion_move_to_native(
         volatile PharaohWalkerQueryRecord *const w=&c->walkers[id];
         if(!order_eligible(c,f,id,1))continue;
         if(f->months_low_morale==1)pharaoh_formation_change_morale_native(c->formations,formation_id,10);
-        w->reserved_000=0;w->action_state=11;
+        w->reserved_000=0;w->action_state=SoldierActionMarching;
         pharaoh_walker_detach_slot_link(c->walkers,c->slot_walkers,id);
     }
     return 1;
@@ -313,7 +313,7 @@ uint32_t pharaoh_formation_legion_attack_near_native(
     if(f->cursed_by_seth!=0)return 0;
     f->order_x=old_x;f->order_y=f->y;f->deployment_blocked=0;*formation_dword(f,140u)=task;
     if(f->morale<=20)pharaoh_city_warning_post(c->warnings,WarningCompanyMoraleTooLowRespond);
-    if(f->strength_class==13 && c->walkers[f->member_ids[0]].action_state==19 &&
+    if(f->strength_class==13 && c->walkers[f->member_ids[0]].action_state==SoldierActionCharging &&
         *c->button_parameter!=1){
         for(uint32_t i=0;i<16;++i){
             const int32_t id=f->member_ids[i];if(id==0)break;
@@ -322,7 +322,7 @@ uint32_t pharaoh_formation_legion_attack_near_native(
             if(f->months_low_morale==1)pharaoh_formation_change_morale_native(c->formations,formation_id,10);
             w->reserved_000=0;w->combat_action_counter_134=0;
             w->movement_speed=w->x;*walker_target_y(w)=w->y;
-            w->action_state=21;w->target_walker_id=0;
+            w->action_state=SoldierActionAttacking;w->target_walker_id=0;
             c->walkers[*c->current_walker_id].animation_frame=0;
         }
     }
@@ -331,7 +331,7 @@ uint32_t pharaoh_formation_legion_attack_near_native(
         volatile PharaohWalkerQueryRecord *const w=&c->walkers[id];
         if(!order_eligible(c,f,id,1))continue;
         if(f->months_low_morale==1)pharaoh_formation_change_morale_native(c->formations,formation_id,10);
-        w->reserved_000=0;w->action_state=21;w->target_walker_id=0;
+        w->reserved_000=0;w->action_state=SoldierActionAttacking;w->target_walker_id=0;
         pharaoh_walker_detach_slot_link(c->walkers,c->slot_walkers,id);
     }
     return 1;
@@ -364,7 +364,7 @@ uint32_t pharaoh_formation_legion_return_to_fort_native(
         if(!order_eligible(c,f,id,1))continue;
         if(f->months_low_morale==1)pharaoh_formation_change_morale_native(c->formations,formation_id,10);
         w->reserved_000=0;w->combat_action_counter_134=0;
-        w->movement_speed=w->x;*walker_target_y(w)=w->y;w->action_state=19;
+        w->movement_speed=w->x;*walker_target_y(w)=w->y;w->action_state=SoldierActionCharging;
         pharaoh_walker_detach_slot_link(c->walkers,c->slot_walkers,id);
     }
     return 1;
@@ -401,7 +401,7 @@ void pharaoh_formation_legion_to_standard_native(
         id=f->member_ids[i];if(id==0)break;
         if(!order_eligible(c,f,id,1))continue;
         if(f->months_low_morale==1)pharaoh_formation_change_morale_native(c->formations,formation_id,10);
-        c->walkers[id].action_state=9;
+        c->walkers[id].action_state=SoldierActionReturningToRest;
         pharaoh_walker_detach_slot_link(c->walkers,c->slot_walkers,id);
     }
 }
@@ -413,7 +413,7 @@ void pharaoh_legion_return_button_native(const PharaohNativeLegionOrderContext *
     const uint32_t formation_id=*c->selected_formation_id;
     volatile PharaohNativeLegionRecord *const f=&c->formations[formation_id];
     if(f->deployment_status>=0 || f->deployment_blocked==1 || *c->command_locked!=0)return;
-    if(f->strength_class==13 && c->walkers[f->member_ids[0]].action_state==19 &&
+    if(f->strength_class==13 && c->walkers[f->member_ids[0]].action_state==SoldierActionCharging &&
         *c->button_parameter!=1){
         uint32_t selected=*c->current_walker_id;
         for(uint32_t i=0;i<16;++i){
@@ -426,7 +426,7 @@ void pharaoh_legion_return_button_native(const PharaohNativeLegionOrderContext *
                 selected=*c->current_walker_id;
             }
             w->reserved_000=0;w->combat_action_counter_134=0;
-            w->movement_speed=w->x;*walker_target_y(w)=w->y;w->action_state=12;
+            w->movement_speed=w->x;*walker_target_y(w)=w->y;w->action_state=SoldierActionDeployed;
             c->walkers[selected].animation_frame=0;
         }
     }

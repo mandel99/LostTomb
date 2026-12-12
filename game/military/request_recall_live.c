@@ -11,7 +11,7 @@ void pharaoh_formation_recall_request_live(const PharaohRequestRecallLive *c,int
         r->deployment_status=-1;
         if(!pharaoh_formation_legion_is_on_ship(r->member_ids,w)){
             unsigned n=r->member_count;
-            for(unsigned j=0;j<n;j++){int32_t id=r->member_ids[j];if(id>0&&w[id].state==1&&w[id].action_state!=4)w[id].action_state=16;}
+            for(unsigned j=0;j<n;j++){int32_t id=r->member_ids[j];if(id>0&&w[id].state==1&&w[id].action_state!=WalkerActionDying)w[id].action_state=SoldierActionReturningFromKingdom;}
         }else{
             int32_t id=pharaoh_walker_find_legion_transport_ship(c->legions,i);
             /* The ship sails back towards the formation's position (+0x2E/+0x30). */

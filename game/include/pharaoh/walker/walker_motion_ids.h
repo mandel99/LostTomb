@@ -22,11 +22,39 @@ typedef enum PharaohWalkerDirection {
 
 /* Walker action states shared by every walker type: 4 counts the corpse
    ticks (pharaoh_walker_wait_tick, dead after 127) and 5 runs the melee
-   tick. Other action values depend on the walker type. */
+   tick. A walker crossing by ferry is hidden in 6 (the ferry's passenger
+   check and the ship unload take it from there) and waits for the ferry in
+   7 (dies when no longer queued). Other action values depend on the walker
+   type. */
 typedef enum PharaohWalkerAction {
     WalkerActionDying = 4,
-    WalkerActionFighting = 5
+    WalkerActionFighting = 5,
+    WalkerActionOnFerry = 6,
+    WalkerActionWaitingForFerry = 7
 } PharaohWalkerAction;
+
+/* Player soldier (WalkerTypeArcher, WalkerTypeInfantry,
+   WalkerTypeCharioteer) action states, from the action routine 0x0048E9E0
+   and the legion orders that set them. */
+typedef enum PharaohSoldierAction {
+    SoldierActionRetreating = 3,          /* low morale: back to the rest spot; held on a ship */
+    SoldierActionAtRest = 8,
+    SoldierActionReturningToRest = 9,     /* to its rest spot at the standard; then 8 */
+    SoldierActionDismissed = 10,          /* back to its fort, removed on arrival */
+    SoldierActionMarching = 11,           /* to its spot at the order tile; then 12 (20 in charge layout) */
+    SoldierActionDeployed = 12,
+    SoldierActionGoingToAcademy = 13,     /* a recruit; then 23 */
+    SoldierActionMoppingUp = 14,          /* chases its target walker */
+    SoldierActionLeavingForKingdom = 15,  /* to the kingdom exit for a request; then 17 */
+    SoldierActionReturningFromKingdom = 16,
+    SoldierActionAwayInKingdom = 17,      /* drawn as a ghost */
+    SoldierActionOnShip = 18,             /* aboard its legion's transport ship, not drawn */
+    SoldierActionCharging = 19,           /* double speed after 5 tiles; then 20, legion layout 15 */
+    SoldierActionChargeEngaging = 20,
+    SoldierActionAttacking = 21,          /* attacks the legion's target formation */
+    SoldierActionJoiningLegion = 22,      /* a recruit without an academy */
+    SoldierActionJoiningFromAcademy = 23
+} PharaohSoldierAction;
 
 /* Player transport ship (WalkerTypeTransport) action states, from the
    switch of its action routine 0x004A4FD0. Action 4 sinks the ship. */

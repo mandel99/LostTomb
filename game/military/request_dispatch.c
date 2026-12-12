@@ -59,7 +59,7 @@ void pharaoh_formation_legions_dispatch_to_request(
                 if(walker<=0) continue;
                 PharaohWalkerQueryRecord *const w=&legions->walkers[walker];
                 if(w->state!=1 || w->action_state==WalkerActionDying) continue;
-                w->action_state=15;
+                w->action_state=SoldierActionLeavingForKingdom;
                 pharaoh_walker_detach_slot_link(legions->walkers,
                     c->slot_walkers,walker);
             }
