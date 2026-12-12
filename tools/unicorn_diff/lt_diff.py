@@ -1027,7 +1027,19 @@ def prepare(args):
                 if bt.startswith('Pharaoh') and '*' not in t and bt not in headers.enums:
                     g.unbound.append('by-value struct parameter ' + p)
                 if p.strip() == '...':
-                    g.unbound.append('variadic parameter list')
+                    # spec "variadic": {"count": N, "pointers": [i, ...]} - the
+                    # call passes N DWORD arguments after the fixed ones (pointers
+                    # into scratch at the listed indexes), on both sides alike.
+                    va = SPEC.get('0x%08X' % addr, {}).get('variadic')
+                    if not va:
+                        g.unbound.append('variadic parameter list')
+                        continue
+                    for k in range(va['count']):
+                        idx = len(native)
+                        native.append({'type': 'uint32_t', 'pointer': k in va.get('pointers', []), 'width': 4,
+                                       'name': 'vararg_%d' % k})
+                        call_args.append('a[%d]' % idx)
+                    continue
                 idx = len(native)
                 if re.match(r'^(const\s+)?u?int64_t$', t.strip()):
                     # A 64-bit scalar takes two stack DWORDs, low first.
@@ -1352,6 +1364,13 @@ def spec_of(rec):
     return SPEC.get(rec['address'].upper().replace('0X', '0x'), {})
 
 
+def st0_full(uc):
+    """ST0 as (mantissa, sign and exponent): reading UC_X86_REG_ST0 returns
+    only the 64-bit mantissa, so the physical register at TOP is read."""
+    from unicorn.x86_const import UC_X86_REG_FPSW, UC_X86_REG_FP0
+    return uc.reg_read(UC_X86_REG_FP0 + ((uc.reg_read(UC_X86_REG_FPSW) >> 11) & 7))
+
+
 def st0_trampoline(uc, base, lo, hi, target):
     """Load the binary64 lo:hi into ST0 with FLD m64 and jump to target.
 
@@ -1626,6 +1645,13 @@ def run(args):
                 else:
                     v = r.choice([0, 1, 2, 3, r.randrange(0, 16), r.randrange(0, 256), r.randrange(0, 4000), -1])
                     vals.append(v & 0xffffffff)
+            # spec "exponent_class": {"NAME": "HIGH"} - parameter NAME is the result
+            # 0x005675E8 returns for the binary64 high word in parameter HIGH: the
+            # exponent bits, or the whole word when the exponent is 7FF.
+            names = [p.get('name') for p in rec['native']]
+            for cn, hn in spec.get('exponent_class', {}).items():
+                hv = vals[names.index(hn)]
+                vals[names.index(cn)] = hv if hv & 0x7FF00000 == 0x7FF00000 else hv & 0x7FF00000
             # spec "memory": a [low, high] value is drawn per case, the inclusive
             # domain of a global index (a menu row below a static table's end).
             # An optional third element is the step (vary one byte of a record).
@@ -1642,6 +1668,16 @@ def run(args):
                     return sum(r.randrange(lo, hi + 1) << (8 * i) for i, (lo, hi) in enumerate(mv))
                 return r.randrange(mv[0], mv[1] + 1, *mv[2:])
             mem = {int(ma, 16): draw(mv) & 0xffffffff for ma, mv in spec.get('memory', {}).items()}
+            # spec "str_pick": {"PARAM": ["text", ...]} - the scratch a pointer
+            # parameter names holds one listed NUL-terminated string per case
+            # (the format of a variadic formatter).
+            if spec.get('str_pick'):
+                scratch = bytearray(scratch)
+                for sn, choices in spec['str_pick'].items():
+                    sv = vals[[q.get('name') for q in rec['native']].index(sn)] - SCRATCH
+                    text = r.choice(choices).encode('latin-1') + b'\0'
+                    scratch[sv:sv + len(text)] = text
+                scratch = bytes(scratch)
             # spec "fill": {"0xSTART": [dwords, low, high, step, stride]} draws each
             # DWORD of a block independently (per-tile pointer arrays around a
             # cursor); an optional stride in bytes visits one field per record.
@@ -1931,6 +1967,10 @@ def run(args):
                 # find in ST0 (0x00567517's C pops it with its own FSTP).
                 if spec.get('st0') == 'random':
                     entry = st0_trampoline(uc, STACK, st0_bits & 0xffffffff, st0_bits >> 32, entry)
+                # spec "st0_args": [lo, hi] - both sides find the binary64 of these
+                # argument indexes in ST0 (the C core reads its live operand too).
+                if spec.get('st0_args'):
+                    entry = st0_trampoline(uc, STACK, vals[spec['st0_args'][0]], vals[spec['st0_args'][1]], entry)
                 # spec "stack_pattern": the native stack below the entry holds the
                 # word 0x5A000000 | (address & 0xFFFFF) in every case: the residue an
                 # uninitialized native local copies, which the C takes as context fields.
@@ -1950,6 +1990,15 @@ def run(args):
                 # The game runs with the MSVC default x87 control word 0x027F
                 # (53-bit precision); Unicorn otherwise starts at 24-bit precision.
                 uc.reg_write(UC_X86_REG_FPCW, 0x27F)
+                # spec "zf": {"arg": i, "mask": "0xM"} - both sides enter with ZF set
+                # exactly when (argument i & M) == M, the flag the producer's CMP
+                # leaves for a mid-function entry (0x005675E8 for 0x00562D1D). The
+                # C derives the branch from the argument; the native reads ZF.
+                if spec.get('zf'):
+                    import unicorn.x86_const as x86c
+                    zm = int(spec['zf']['mask'], 16)
+                    fl = uc.reg_read(x86c.UC_X86_REG_EFLAGS) & ~0x40
+                    uc.reg_write(x86c.UC_X86_REG_EFLAGS, fl | (0x40 if vals[spec['zf']['arg']] & zm == zm else 0))
                 fault = None
                 try:
                     uc.emu_start(entry, SENTINEL, count=int(spec.get('limit', 3_000_000)))
@@ -1965,7 +2014,8 @@ def run(args):
                 result = uc.reg_read(UC_X86_REG_ESP) if which == 'native' and spec.get('esp_result') else uc.reg_read(UC_X86_REG_EAX)
                 outcome.append({'fault': fault, 'eax': result, 'written': written, 'calls': calls,
                                 'fpcw': uc.reg_read(UC_X86_REG_FPCW),
-                                'st0': uc.reg_read(UC_X86_REG_ST0) if rec.get('fret') else None})
+                                'st0': st0_full(uc) if spec.get('st0_out') else
+                                       uc.reg_read(UC_X86_REG_ST0) if rec.get('fret') else None})
             n, c = outcome
             stats['cases'] += 1
             if n['fault'] and c['fault']:
@@ -1979,7 +2029,8 @@ def run(args):
                 mask = (1 << (8 * rec['ret'])) - 1
                 if rec['ret'] and (n['eax'] & mask) != (c['eax'] & mask):
                     problems.append('ret native=0x%X c=0x%X' % (n['eax'] & mask, c['eax'] & mask)); stats['ret'] += 1
-                if rec.get('fret') and n['st0'] != c['st0']:
+                # spec "st0_out": a void function whose result stays in ST0.
+                if (rec.get('fret') or spec.get('st0_out')) and n['st0'] != c['st0']:
                     problems.append('st0 native=%s c=%s' % (n['st0'], c['st0'])); stats['ret'] += 1
                 # spec "fpcw": the x87 control word left is the result (0x00567575).
                 if spec.get('fpcw') and n['fpcw'] != c['fpcw']:
@@ -2027,6 +2078,23 @@ def run(args):
                 if drop:
                     n['calls'] = [x for x in n['calls'] if x[0] not in drop]
                     c['calls'] = [x for x in c['calls'] if x[0] not in drop]
+                # spec "double_free": {"0xFREE_SLOT": i} - a second release of the
+                # pointer in argument i within one case is a no-op in the stubbed
+                # heap (no allocation stub hands that pointer out again): the native
+                # file-list regrowth frees its offsets block twice (0x0041C859,
+                # 0x0041C8AA). Repeats on either side leave the call comparison.
+                for slot, idx in spec.get('double_free', {}).items():
+                    slot = int(slot, 16)
+                    for r in (n, c):
+                        freed, kept = set(), []
+                        for x in r['calls']:
+                            if x[0] == slot and x[1] is not None and len(x[1]) > idx:
+                                if x[1][idx] in freed:
+                                    stats['double_free'] = stats.get('double_free', 0) + 1
+                                    continue
+                                freed.add(x[1][idx])
+                            kept.append(x)
+                        r['calls'] = kept
                 if [x[0] for x in n['calls']] != [x[0] for x in c['calls']]:
                     problems.append('calls native=%s c=%s' % ([hex(x[0]) for x in n['calls'][:6]],
                                                              [hex(x[0] or 0) for x in c['calls'][:6]])); stats['calls'] += 1

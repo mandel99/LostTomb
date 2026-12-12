@@ -252,3 +252,17 @@ behaviour (stubbed) or whole-game state.
 - `"cleanup": {"0xCALLEE": BYTES}` gives the stack bytes a stubbed callee
   removes when its code does not show them (the DirectDrawCreate thunk
   0x0055C0E0 jumps through the IAT).
+- `"double_free": {"0xFREE_SLOT": i}` drops a second release of the pointer
+  in argument `i` within one case from the call comparison on either side
+  (the native file-list regrowth 0x0041C740 frees its offsets block twice).
+- `"zf": {"arg": i, "mask": "0xM"}` enters both sides with ZF set exactly when
+  `(argument i & M) == M`, the flag a producer's CMP leaves for a mid-function
+  entry (0x00562D1D after 0x005675E8). `"exponent_class": {"NAME": "HIGH"}`
+  draws parameter NAME as 0x005675E8's class of the high word in HIGH.
+- `"st0_args": [lo, hi]` loads the binary64 of those argument indexes into ST0
+  on both sides; `"st0_out": true` compares the full 80-bit ST0 of a void
+  function at exit (`UC_X86_REG_ST0` alone reads only the mantissa).
+- `"variadic": {"count": N, "pointers": [i, ...]}` passes N DWORD arguments
+  for a `...` parameter (scratch pointers at the listed indexes), and
+  `"str_pick": {"PARAM": ["text", ...]}` stores one listed string per case
+  where a pointer parameter points (the formats of 0x00561A36).
