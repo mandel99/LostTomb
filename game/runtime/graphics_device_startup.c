@@ -38,11 +38,14 @@ int32_t pharaoh_graphics_device_initialize(
         (void)pharaoh_graphics_resources_release(state, operations, 1);
         state->display_mode_selection = state->previous_display_mode;
         state->color_mode_selection = state->previous_color_mode;
-        pharaoh_graphics_display_configure(state, operations,
+        /* The native fallback only selects the render size (0x004CFD60)
+           and reports the render size 0x00E38DB0/0x00E38DAC with the pixel
+           format selection 0x00E92DFC. */
+        pharaoh_graphics_display_size_select(state,
             state->previous_display_mode);
         (void)snprintf(old_display_message, sizeof(old_display_message),
-            old_display_format, state->screen_width, state->screen_height,
-            state->color_mode_code);
+            old_display_format, state->render_width, state->render_height,
+            state->surface_pixel_format_selection);
         operations->report_status(operations->user_data,
             old_display_message, 0, 0);
 

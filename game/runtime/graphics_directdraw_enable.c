@@ -69,7 +69,7 @@ static int32_t set_fullscreen_display_mode(
     void *direct_draw_device)
 {
     int32_t result = operations->set_display_mode(operations->user_data,
-        direct_draw_device, state->render_width, state->render_height,
+        direct_draw_device, state->hit_width, state->hit_height,
         PHARAOH_GRAPHICS_FULLSCREEN_BITS_PER_PIXEL);
 
     if (result != 0) {
@@ -78,7 +78,7 @@ static int32_t set_fullscreen_display_mode(
         pharaoh_graphics_screen_resize(operations->screen_resize);
         pharaoh_city_warning_clear_all(operations->city_warning_clear);
         result = operations->set_display_mode(operations->user_data,
-            direct_draw_device, state->render_width, state->render_height,
+            direct_draw_device, state->hit_width, state->hit_height,
             PHARAOH_GRAPHICS_FULLSCREEN_BITS_PER_PIXEL);
         if (result != 0) {
             pharaoh_graphics_display_configure(state, operations,
@@ -86,7 +86,7 @@ static int32_t set_fullscreen_display_mode(
             pharaoh_graphics_screen_resize(operations->screen_resize);
             pharaoh_city_warning_clear_all(operations->city_warning_clear);
             result = operations->set_display_mode(operations->user_data,
-                direct_draw_device, state->render_width, state->render_height,
+                direct_draw_device, state->hit_width, state->hit_height,
                 PHARAOH_GRAPHICS_FULLSCREEN_BITS_PER_PIXEL);
         }
     }
@@ -113,8 +113,10 @@ static void configure_windowed_mode(
 
     window_rect.left = 0;
     window_rect.top = 0;
-    window_rect.right = (int32_t)state->render_width;
-    window_rect.bottom = (int32_t)state->render_height;
+    /* The native sizes the window and the display mode by the hit-window
+       cells 0x00E38D9C/0x00E38D98 (0x00426DB1, 0x00426CE1). */
+    window_rect.right = (int32_t)state->hit_width;
+    window_rect.bottom = (int32_t)state->hit_height;
     extended_style = (uint32_t)operations->get_window_long(
         operations->user_data, window,
         PHARAOH_GRAPHICS_WINDOW_EXTENDED_STYLE_INDEX);

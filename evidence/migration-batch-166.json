@@ -1,0 +1,56 @@
+{
+  "batch": 166,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Unicorn verdict closure for the DirectDraw startup rows (enable, surfaces create, device initialize, display configure) and the off-screen surface description; four native-order fixes; no function migrated",
+  "method": "DirectDraw COM methods are fake objects whose vtable slots are ret-N stand-ins; Lock and GetSurfaceDesc write paired native DDSURFACEDESC and C result scripts; window, GDI and palette imports are shared IAT stubs; SetRect stores its rectangle (lt_diff copy_args); the DirectDrawCreate thunk gets its 12-byte cleanup (lt_diff cleanup); surface descriptions compare by content (lt_diff ptr_words). A spec mutation was detected for every row, including the hit-window bindings that the fixes depend on.",
+  "fixes": [
+    "0x00426FF0: the back buffer is created at the hit-window size 0x00E38D9C/0x00E38D98 (0x004270E6), not the render size.",
+    "0x00426B40: the windowed rectangle and the full-screen display mode use the hit-window size (0x00426DB1, 0x00426CE1).",
+    "0x004D0060: the fallback calls only the size select 0x004CFD60 and reports the render size with the pixel-format selection 0x00E92DFC.",
+    "0x004CFDC0: the extended style, menu and style are read after the size cells, in native order."
+  ],
+  "verdicts": {
+    "0x00427480": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00426FF0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004D0060": "equal {\"cases\": 100, \"equal\": 100, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004CFDC0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00426B40": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [
+    {
+      "record": "migration-batch-098.json",
+      "group": 0,
+      "source": "game/runtime/graphics_surfaces.c",
+      "addresses": [
+        "0x00426FF0",
+        "0x00427480",
+        "0x00427510"
+      ],
+      "previous_sha256": "c25ffbab1d2ee254ab98e2e57b218741cd12986428b154e2aa170ac51ca99510",
+      "sha256": "f28c1625dab58a44d92a4ca2ad9367666ee4e2e3895369576971e015b6eef346"
+    },
+    {
+      "record": "migration-batch-125.json",
+      "group": 0,
+      "source": "game/runtime/graphics_display_configuration.c",
+      "addresses": [
+        "0x004CFD60",
+        "0x004CFDC0"
+      ],
+      "previous_sha256": "29aa66b9ef89f8ef1c2390392c839c604339f1b67d2087c64ff979b9228dc667",
+      "sha256": "3a483335476ca8b6105a377e0d6e5e9fe5a2ef9b1660a1868feaed482f946f0b"
+    }
+  ],
+  "verification": {
+    "release_compile": "passed MSVC Win32 Release pharaoh_clean_bootstrap /W4 /WX",
+    "unicorn": "tools/unicorn_diff/lt_diff.py prepare and run per address; results in function-map.csv",
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "original_exe_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "function_map_sha256": "5dc2b6e2758c909957760212eb3101b3cb3de8e8525c7f9cc837d1d2847b31bc",
+    "library_sha256": "65ea127516e3bd783ce9c3b90f6afa593361236da4ecc5be99e12c446a8bc24a",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}

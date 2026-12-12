@@ -156,6 +156,16 @@ def direct_word(u, sp, i, spec, callee, side):
         from unicorn.x86_const import UC_X86_REG_ECX
         return u.reg_read(UC_X86_REG_ECX)
     v = int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little')
+    # spec "ptr_words": {"0xCALLEE": {"native": {"1": [12, 8]}, "c": {"1": [8, 12]}}}
+    # compares the DWORDs at those offsets behind a pointer argument (a native
+    # DDSURFACEDESC against the C surface description) instead of its address.
+    pw = spec.get('ptr_words', {}).get('0x%08X' % callee, {}).get(side, {}).get(str(i))
+    if pw is not None:
+        try:
+            words = b''.join(bytes(u.mem_read(v + off, 4)) for off in pw)
+        except Exception:
+            return v
+        return int(hashlib.sha256(words).hexdigest()[:8], 16)
     sa = spec.get('str_args', {}).get('0x%08X' % callee)
     if not sa or i not in sa.get(side, []):
         return v
@@ -562,7 +572,7 @@ class Generator:
                 continue
             if fp and fp.group(2) in getattr(self, 'standins', {}):
                 Generator.fn_counter += 1
-                fn = 'lt_s%d' % Generator.fn_counter
+                fn = 'lt_sb%d' % Generator.fn_counter
                 ptypes = [type_of(q) for q in split_top(fp.group(3)) if q.strip() != 'void']
                 self.statics.append('static %s %s(%s) { %s }' % (
                     fp.group(1).strip(), fn, ', '.join(t.replace('(*)', '(*p%d)' % i, 1) if '(*)' in t else '%s p%d' % (t, i) for i, t in enumerate(ptypes)) or 'void',
@@ -1484,6 +1494,11 @@ def run(args):
         # writes the same DWORD to each listed pointer argument on both sides;
         # "bytes": 8 fills a binary64 result (two DWORDs). Direct stubs write them too.
         outs = {int(k, 16): v for k, v in spec_of(rec).get('out', {}).items()}
+        # spec "cleanup": {"0xCALLEE": BYTES} - the stack bytes a stubbed callee
+        # removes when its code does not show them (the DirectDrawCreate thunk
+        # 0x0055C0E0 is a jmp through the IAT).
+        for k, v in spec_of(rec).get('cleanup', {}).items():
+            cleanup_cache[int(k, 16)] = v
 
         def ret_global(u, na, value):
             # spec "ret_global": {"0xCALLEE": "0xADDR"} - the native callee also
@@ -1706,7 +1721,7 @@ def run(args):
                         count = max([t['args'], NATIVE_ARGS] + [i + 1 for v in ([am] if isinstance(am, dict) else am or [])
                                                                  for i in v['native']])
                         stack = [int.from_bytes(u.mem_read(sp + 4 + 4 * i, 4), 'little') for i in range(count)]
-                        if '0x%08X' % a in spec.get('str_args', {}):
+                        if '0x%08X' % a in spec.get('str_args', {}) or '0x%08X' % a in spec.get('ptr_words', {}):
                             # spec "str_args" compares a bound field's string arguments.
                             calls.append((a, [direct_word(u, sp, i, spec, a, 'native') for i in range(count)],
                                           u.reg_read(UC_X86_REG_ECX)))
@@ -1739,6 +1754,15 @@ def run(args):
                         else:
                             calls.append((slot, stack, u.reg_read(UC_X86_REG_ECX)))
                         write_outs(u, slot, 'native', stack)  # spec "out" keyed by the IAT slot
+                        # spec "copy_args": {"0xSLOT": [ptr, [i, ...]]} - the import stub
+                        # stores its stack arguments i... as DWORDs through argument ptr
+                        # (SetRect fills the RECT the native reads back, 0x004CFE50).
+                        ca = spec.get('copy_args', {}).get('0x%08X' % slot)
+                        if ca:
+                            try:
+                                u.mem_write(stack[ca[0]], b''.join((stack[k] & 0xffffffff).to_bytes(4, 'little') for k in ca[1]))
+                            except Exception:
+                                pass
                         ret = int.from_bytes(u.mem_read(sp, 4), 'little')
                         u.reg_write(UC_X86_REG_EAX, model(slot))
                         u.reg_write(UC_X86_REG_ESP, sp + 4 + 4 * t['args'])
@@ -1847,7 +1871,8 @@ def run(args):
                         if st:
                             native_addr = st[argv[0]] if argv and argv[0] < len(st) else None
                             argv = []
-                        if native_addr is not None and '0x%08X' % native_addr in spec.get('str_args', {}):
+                        if native_addr is not None and ('0x%08X' % native_addr in spec.get('str_args', {}) or
+                                                       '0x%08X' % native_addr in spec.get('ptr_words', {})):
                             # spec "str_args" also compares a bound field's string arguments.
                             argv = [direct_word(u, sp + 8, i, spec, native_addr, 'c') for i in range(len(argv))]
                         write_outs(u, native_addr, 'c', argv)

@@ -4,7 +4,9 @@
   "groups": [
     {
       "new_source": "game/runtime/graphics_surfaces.c",
-      "new_source_sha256": "c25ffbab1d2ee254ab98e2e57b218741cd12986428b154e2aa170ac51ca99510",
+      "new_source_sha256": "f28c1625dab58a44d92a4ca2ad9367666ee4e2e3895369576971e015b6eef346",
+      "source_sha256_at_original_checkpoint": "c25ffbab1d2ee254ab98e2e57b218741cd12986428b154e2aa170ac51ca99510",
+      "rebound_in": "evidence/migration-batch-166.json",
       "addresses": [
         "0x00426FF0",
         "0x00427480",

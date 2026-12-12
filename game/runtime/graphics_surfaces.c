@@ -247,9 +247,11 @@ int32_t pharaoh_graphics_surfaces_create(
             0, (int32_t)pharaoh_graphics_hresult_error_character(result) + 1);
     }
 
+    /* The native passes the hit-window size 0x00E38D9C/0x00E38D98
+       (0x004270E6), not the render size. */
     state->back_buffer_surface = pharaoh_graphics_offscreen_surface_create(
-        state, operations, (uint32_t)state->render_width,
-        (uint32_t)state->render_height, 1);
+        state, operations, (uint32_t)state->hit_width,
+        (uint32_t)state->hit_height, 1);
     if (state->back_buffer_surface == NULL) {
         operations->report_status(operations->user_data,
             error_create_backbuffer, 0, 0);

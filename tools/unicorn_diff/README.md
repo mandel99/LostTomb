@@ -242,3 +242,13 @@ behaviour (stubbed) or whole-game state.
   `tools/function_map_csv.py`.
 - Prototypes are found for `pharaoh_*` and ClassMethod names, also
   when only `#include` lines precede them.
+- `"ptr_words": {"0xCALLEE": {"native": {"1": [0, 4, 12, 8, 104]}, "c":
+  {"1": [0, 4, 8, 12, 16]}}}` compares the DWORDs at those offsets behind a
+  pointer argument instead of its address (the native DDSURFACEDESC against
+  the C surface description of 0x00427480); list the index in `arg_map`.
+- `"copy_args": {"0xSLOT": [ptr, [i, ...]]}` makes an import stub store its
+  stack arguments through argument `ptr` (SetRect fills the RECT that
+  0x004CFDC0 reads back); `"calls_drop"` then leaves the native-only call out.
+- `"cleanup": {"0xCALLEE": BYTES}` gives the stack bytes a stubbed callee
+  removes when its code does not show them (the DirectDrawCreate thunk
+  0x0055C0E0 jumps through the IAT).

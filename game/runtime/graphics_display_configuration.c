@@ -36,13 +36,9 @@ void pharaoh_graphics_display_configure(
     int32_t display_mode)
 {
     PharaohGraphicsWindowRect adjusted;
-    const void *const menu = operations->get_window_menu(
-        operations->user_data, state->main_window);
-    const uint32_t extended_style = (uint32_t)operations->get_window_long(
-        operations->user_data, state->main_window,
-        WINDOW_EXTENDED_STYLE_INDEX);
-    const uint32_t style = (uint32_t)operations->get_window_long(
-        operations->user_data, state->main_window, WINDOW_STYLE_INDEX);
+    const void *menu;
+    uint32_t extended_style;
+    uint32_t style;
 
     pharaoh_graphics_display_size_select(state, display_mode);
     state->display_mode_selection = display_mode;
@@ -62,6 +58,15 @@ void pharaoh_graphics_display_configure(
     state->display_rectangle.bottom = state->render_height;
 
     adjusted = state->display_rectangle;
+    /* The native reads the window styles and menu after the size cells,
+       in this order (0x004CFE56..0x004CFE84). */
+    extended_style = (uint32_t)operations->get_window_long(
+        operations->user_data, state->main_window,
+        WINDOW_EXTENDED_STYLE_INDEX);
+    menu = operations->get_window_menu(operations->user_data,
+        state->main_window);
+    style = (uint32_t)operations->get_window_long(operations->user_data,
+        state->main_window, WINDOW_STYLE_INDEX);
     (void)operations->adjust_window_rect(operations->user_data, &adjusted,
         style, menu != NULL, extended_style);
     state->window_offset_x = (state->desktop_width - state->render_width) / 2;
