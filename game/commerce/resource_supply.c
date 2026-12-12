@@ -3,6 +3,7 @@
 
 #include <string.h>
 #include "pharaoh/events/event_queries.h"
+#include "pharaoh/commerce/empire_queries.h"
 
 static uint32_t can_import(const PharaohEmpireSupplyContext *c, int32_t resource);
 static uint32_t can_import_potentially(const PharaohEmpireSupplyContext *c,
@@ -142,7 +143,7 @@ uint32_t pharaoh_empire_can_produce_resource(const PharaohEmpireSupplyContext *c
     else if(resource==ResourceStraw){if(pharaoh_empire_can_produce_resource(c, 1))return 1;}
     for(int32_t i=0;i<PHARAOH_EMPIRE_CITY_COUNT;++i){
         const PharaohEmpireCityRecord *city=&c->cities[i];
-        if(city->in_use&&city->kind==0&&city->sells[resource]==1)return 1;
+        if(city->in_use&&city->kind==EmpireCityOurs&&city->sells[resource]==1)return 1;
     }
     return 0;
 }
@@ -167,7 +168,7 @@ uint32_t pharaoh_empire_can_produce_resource_potentially(const PharaohEmpireSupp
     }
     for(int32_t i=0;i<PHARAOH_EMPIRE_CITY_COUNT;++i){
         const PharaohEmpireCityRecord *city=&c->cities[i];
-        if(city->in_use&&city->kind==0&&city->sells[resource]==1)return 1;
+        if(city->in_use&&city->kind==EmpireCityOurs&&city->sells[resource]==1)return 1;
     }
     return 0;
 }

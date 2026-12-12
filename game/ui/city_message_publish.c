@@ -4,6 +4,7 @@
 #include "pharaoh/core/static_objects.h"
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/ui/message_ids.h"
 
 _Static_assert(sizeof(PharaohMenuMessageRecord)==48 &&
     offsetof(PharaohMenuMessageRecord,kind)==8 &&
@@ -72,7 +73,7 @@ void pharaoh_city_message_post(const PharaohCityMessagePublishContext *c,
         index=*c->newest_index;
     }
     const PharaohCityMessageMediaLayout *const layout=&q->layouts[message];
-    if(layout->subtype==1 || layout->subtype==7){
+    if(layout->subtype==MessageSubtypeDisaster || layout->subtype==MessageSubtypeInvasion){
         *c->special_message_present=1;
         *c->special_message_flag=1;
     }

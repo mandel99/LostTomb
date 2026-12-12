@@ -1,6 +1,7 @@
 #include "pharaoh/ui/message_dialog_draw_live.h"
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/events/event_queries.h"
+#include "pharaoh/ui/message_ids.h"
 _Static_assert(sizeof(PharaohMenuMessageRecord)==48,"message stride");
 _Static_assert(sizeof(PharaohScenarioEvent)==124,"event stride");
 _Static_assert(sizeof(PharaohEmpireCityRecord)==106,"city stride");
@@ -20,7 +21,7 @@ static int special(int r){return r>=24&&r<=35&&!resource_selector[r-24];}
 static void request_detail(const PharaohMessageDialogDrawLive *c){
     const PharaohMessageDialogDrawOperations *o=c->ops;
     int32_t id=*c->parameter;
-    if(layout(c)->subtype!=2||id<0||id>=*c->event_count)return;
+    if(layout(c)->subtype!=MessageSubtypeRequest||id<0||id>=*c->event_count)return;
     const PharaohScenarioEvent *event=&c->events[id];
     const PharaohMenuMessageRecord *msg=message(c);
     int32_t quantity=msg->request_amount,r=msg->request_resource,reward=msg->request_reward;
@@ -57,7 +58,7 @@ void pharaoh_message_dialog_draw_live(const PharaohMessageDialogDrawLive *c){
     *c->padding=48;l=layout(c);if(l->type)*c->padding=32;
     *c->body_x=a(*c->x,16);o->panel(u,*c->x,*c->y,l->width,l->height);
     l=layout(c);
-    if(!l->title_x){o->centered(u,title,*c->x,a(*c->y,l->subtype==4?l->title_y:14),m(l->width,16),*c->font_title,0);*c->body_y=a(*c->y,48);}
+    if(!l->title_x){o->centered(u,title,*c->x,a(*c->y,l->subtype==MessageSubtypeTutorial?l->title_y:14),m(l->width,16),*c->font_title,0);*c->body_y=a(*c->y,48);}
     else{o->raw(u,title,a(*c->x,l->title_x),a(*c->y,l->title_y),*c->font_title,0);*c->body_y=a(*c->y,32);}
     l=layout(c);
     if(l->image){
@@ -93,12 +94,12 @@ void pharaoh_message_dialog_draw_live(const PharaohMessageDialogDrawLive *c){
     *c->clip_right=a(a(*c->body_x,m(*c->body_width,16)),-3);*c->clip_left=a(*c->body_x,3);
     *c->clip_top=a(*c->body_y,3);*c->clip_bottom=a(a(*c->body_y,m(*c->body_height,16)),-3);
     o->reset_links(u);
-    if(layout(c)->type!=2)rich(c,body,6,0);
+    if(layout(c)->type!=MessageTypeMessage)rich(c,body,6,0);
     else{
-        if(layout(c)->subtype!=4){
+        if(layout(c)->subtype!=MessageSubtypeTutorial){
             *c->text_width=0;text(c,25,*c->month,a(*c->body_x,10),a(*c->body_y,6));
             o->year(u,0,*c->year,a(a(*c->body_x,*c->text_width),12),a(*c->body_y,6),*c->font_b,0);
-            if(layout(c)->subtype==1&&*c->parameter){
+            if(layout(c)->subtype==MessageSubtypeDisaster&&*c->parameter){
                 if(*c->layout_id==251)o->amount(u,8,0,*c->parameter,a(*c->x,240),a(*c->body_y,6),*c->font_b,0);
                 else text(c,41,*c->parameter,a(*c->x,240),a(*c->body_y,6));
             }else{
@@ -109,13 +110,13 @@ void pharaoh_message_dialog_draw_live(const PharaohMessageDialogDrawLive *c){
         }
         *c->text_height=0;
         switch(layout(c)->subtype){
-        case 1:case 7:text(c,12,1,a(*c->x,100),a(*c->body_y,44));rich(c,body,86,0);break;
-        case 3:{int32_t v=((const PharaohScenarioPlayerRuntime *)(const void *)c->players+*c->current_player)->sentiment_low_mood_cause;if(v>=1&&v<=5)text(c,12,v+2,a(*c->x,64),a(*c->body_y,44));rich(c,body,86,0);break;}
-        case 4:rich(c,body,6,0);break;
-        case 5:case 6:{int subtype=layout(c)->subtype;
+        case MessageSubtypeDisaster:case MessageSubtypeInvasion:text(c,12,1,a(*c->x,100),a(*c->body_y,44));rich(c,body,86,0);break;
+        case MessageSubtypeEmigration:{int32_t v=((const PharaohScenarioPlayerRuntime *)(const void *)c->players+*c->current_player)->sentiment_low_mood_cause;if(v>=1&&v<=5)text(c,12,v+2,a(*c->x,64),a(*c->body_y,44));rich(c,body,86,0);break;}
+        case MessageSubtypeTutorial:rich(c,body,6,0);break;
+        case MessageSubtypeDemandChange:case MessageSubtypePriceChange:{int subtype=layout(c)->subtype;
             /* 0047D350 is XOR EAX,EAX; RET. */
             o->image(u,a(*c->resource_base,*c->resource),a(*c->x,64),a(*c->body_y,40));
-            if(subtype==5)text(c,*c->alternate_names?21:195,c->cities[*c->parameter].name_id,a(*c->x,100),a(*c->body_y,44));
+            if(subtype==MessageSubtypeDemandChange)text(c,*c->alternate_names?21:195,c->cities[*c->parameter].name_id,a(*c->x,100),a(*c->body_y,44));
             else number(c,*c->parameter,c->suffix_quantity,a(*c->x,100),a(*c->body_y,44));
             rich(c,body,86,0);break;}
         default:rich(c,body,56,0);break;

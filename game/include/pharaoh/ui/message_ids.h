@@ -121,4 +121,28 @@ typedef enum PharaohMessageId {
     MessageMummyAttacks = 496 /* MM "Mummy Attacks!" */
 } PharaohMessageId;
 
+/* The record type and sub type of a Pharaoh_MM.eng record (TYPE= and
+   SUB_TYPE= in Pharaoh_MM.txt). The message dialog formats type 2 records
+   by sub type: disasters (fire, collapse, earthquake) and invasions get
+   the "Go to site of event" line (Pharaoh_Text.eng 12:1), requests draw
+   their event, emigration draws the low-mood cause (12:3 to 12:7),
+   tutorials keep their own title position, and the demand and price
+   change templates draw the trade city or the new price. */
+typedef enum PharaohMessageType {
+    MessageTypeHelp = 0,
+    MessageTypeAbout = 1,
+    MessageTypeMessage = 2
+} PharaohMessageType;
+
+typedef enum PharaohMessageSubtype {
+    MessageSubtypeGeneral = 0,
+    MessageSubtypeDisaster = 1,
+    MessageSubtypeRequest = 2,
+    MessageSubtypeEmigration = 3,
+    MessageSubtypeTutorial = 4,
+    MessageSubtypeDemandChange = 5,
+    MessageSubtypePriceChange = 6,
+    MessageSubtypeInvasion = 7
+} PharaohMessageSubtype;
+
 #endif

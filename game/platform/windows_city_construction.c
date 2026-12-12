@@ -64,6 +64,7 @@
 #include "pharaoh/scenario/saved_scene_native.h"
 #include "pharaoh/scenario/scene_routing.h"
 #include "pharaoh/walker/walker_state_ids.h"
+#include "pharaoh/building/building_state_ids.h"
 
 enum { GRID_CELLS = 228 * 228 };
 
@@ -1573,7 +1574,7 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
             const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(m->scene);
             for(int32_t i=1;i<PHARAOH_BUILDING_RECORD_COUNT;++i) {
                 const int32_t t=(uint8_t)saved->view.buildings[i].building_type;
-                if(saved->view.buildings[i].state!=0&&t>=177&&t<=179)
+                if(saved->view.buildings[i].state!=BuildingStateUnused&&t>=177&&t<=179)
                     saved->view.buildings[i].guild_material_stock=amount;
             }
         }
@@ -1592,7 +1593,7 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
             int32_t counts[256]={0},builders[3]={0},walkers=0,used=0;
             int32_t people=0,homes=0;
             for(int32_t i=1;i<PHARAOH_BUILDING_RECORD_COUNT;++i)
-                if(saved->view.buildings[i].state!=0) {
+                if(saved->view.buildings[i].state!=BuildingStateUnused) {
                     const uint8_t type=(uint8_t)saved->view.buildings[i].building_type;
                     ++counts[type];
                     /* House types 10..29 keep their occupants in house_population. */
@@ -1616,7 +1617,7 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
                         i,w->type,w->x,w->y,w->action_state,w->destination_x);
             }
             for(int32_t i=1;i<PHARAOH_BUILDING_RECORD_COUNT&&used>0&&used<(int32_t)sizeof census-48;++i)
-                if(saved->view.buildings[i].state!=0&&(((uint8_t)saved->view.buildings[i].building_type==BuildingPyramid&&
+                if(saved->view.buildings[i].state!=BuildingStateUnused&&(((uint8_t)saved->view.buildings[i].building_type==BuildingPyramid&&
                         saved->view.buildings[i].subtype==0)||(uint8_t)saved->view.buildings[i].building_type==BuildingSmallObelisk||
                         (uint8_t)saved->view.buildings[i].building_type==BuildingLargeObelisk))
                     used+=snprintf(census+used,sizeof census-(size_t)used," monument#%d type %d phase %d blocks %d",
@@ -1626,7 +1627,7 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
                 if(counts[t]!=0)used+=snprintf(census+used,sizeof census-(size_t)used," %d:%d",t,counts[t]);
             for(int32_t i=1;i<PHARAOH_BUILDING_RECORD_COUNT&&used>0&&used<(int32_t)sizeof census-32;++i) {
                 const int32_t t=(uint8_t)saved->view.buildings[i].building_type;
-                if(saved->view.buildings[i].state!=0&&(t==104||t==196||t==199||(t>=177&&t<=179))) {
+                if(saved->view.buildings[i].state!=BuildingStateUnused&&(t==104||t==196||t==199||(t>=177&&t<=179))) {
                     const PharaohSceneMonumentImages *const o=pharaoh_mission_scene_monument_images(m->scene);
                     const PharaohMapSurfaceContext *const tiles=pharaoh_mission_scene_surface(m->scene);
                     const int32_t tile=o->site.origin!=NULL?*o->site.origin+

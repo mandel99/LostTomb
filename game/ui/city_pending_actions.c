@@ -7,6 +7,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "pharaoh/military/formation_ids.h"
+#include "pharaoh/ui/message_ids.h"
 
 _Static_assert(sizeof(PharaohCityProblemFormation) == 0x90 &&
     offsetof(PharaohCityProblemFormation, x) == 0x2e &&
@@ -148,7 +149,7 @@ void pharaoh_city_message_list_delete_read(const PharaohCityPendingMessageContex
     for (int32_t index = 0; index < 999; ++index) {
         PharaohMenuMessageRecord *const record = &c->messages[index];
         if (record->message != 0 && record->read != 0 &&
-            c->layouts[record->message].subtype != 4)
+            c->layouts[record->message].subtype != MessageSubtypeTutorial)
             record->message = 0;
     }
     message_list_settle(c, 1);

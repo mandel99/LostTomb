@@ -359,7 +359,7 @@ int32_t pharaoh_empire_route_find_for_city(
     int32_t ours = 0;
     while (ours < PHARAOH_EMPIRE_OBJECT_COUNT &&
            (objects[ours].in_use == 0 || objects[ours].kind != EmpireObjectCity ||
-            objects[ours].city_type != 0)) {
+            objects[ours].city_type != EmpireCityOurs)) {
         ++ours;
     }
     if (ours >= PHARAOH_EMPIRE_OBJECT_COUNT) return -1;

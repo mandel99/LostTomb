@@ -107,7 +107,7 @@ static int32_t choose_food(const PharaohEditorSelectChooseState *s,
         *target = (uint8_t)s->items[*s->button_parameter];
         return 1;
     }
-    if (record->city_type != 0) {
+    if (record->city_type != EmpireCityOurs) {
         const uint8_t before = chosen_slot_before(record, target, OtherCitySlotsScanned);
         *target = 0;
         const int32_t kinds = o->count_food_kinds(o->user_data);

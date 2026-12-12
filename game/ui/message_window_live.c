@@ -1,6 +1,7 @@
 #include "pharaoh/ui/message_window_live.h"
 #include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/runtime/settings_ini.h"
+#include "pharaoh/ui/message_ids.h"
 _Static_assert(sizeof(PharaohMessageDefinitionLive)==80,"message stride");
 _Static_assert(sizeof(PharaohMessageEventLive)==48,"event stride");
 _Static_assert(sizeof(PharaohMessageRequestLive)==124,"request stride");
@@ -24,12 +25,12 @@ void pharaoh_message_window_draw_live(const PharaohMessageWindowLive *c){
     c->inner(u,*c->x+8,*c->y+245,29,10);c->centered_string(u,sub,*c->x+8,*c->y+414,464,*c->normal_font,0);
     *c->text_width=0;c->selection(u,25,*c->city_id,*c->x+16,*c->y+257,*c->heading_font,0);
     c->draw_year(u,0,*c->year,*c->x+18+*c->text_width,*c->y+257,*c->heading_font,0);
-    m=&c->definitions[*c->id];if(m->category==2&&m->subtype==1&&*c->id==251)c->amount(u,8,0,*c->argument,*c->x+90+*c->text_width,*c->y+257,*c->heading_font,0);
+    m=&c->definitions[*c->id];if(m->category==MessageTypeMessage&&m->subtype==MessageSubtypeDisaster&&*c->id==251)c->amount(u,8,0,*c->argument,*c->x+90+*c->text_width,*c->y+257,*c->heading_font,0);
     else{c->selection(u,63,5,*c->x+90+*c->text_width,*c->y+257,*c->heading_font,0);int32_t x=*c->x+90+*c->text_width,y=*c->y+257,font=*c->heading_font;const char *name=c->player_name(u);d->string(d->user_data,(const uint8_t *)name,x,y,font,0);}
     m=&c->definitions[*c->id];int32_t lines=m->height-(*c->scroll_y-*c->y+*c->scroll_offset)/16;
     *c->text_height=0;*c->lines=lines-1;*c->lines_minus_one=lines-2;*c->line_width=m->width-4;
     c->rich(u,body,*c->x+16,*c->y+277,480,0,0);
-    m=&c->definitions[*c->id];if(m->category==2&&m->subtype==2){
+    m=&c->definitions[*c->id];if(m->category==MessageTypeMessage&&m->subtype==MessageSubtypeRequest){
         int32_t request=*c->argument;const PharaohMessageRequestLive *r=request>=0&&request<*c->request_count?&c->requests[request]:0;
         const PharaohMessageEventLive *e=&c->events[*c->event_index];int32_t resource=e->resource,amount=e->amount,duration=e->duration;
         if(!raw_special(resource)&&resource!=ResourceChariots&&resource!=ResourceWeapons&&resource!=ResourceDeben)amount*=100;
