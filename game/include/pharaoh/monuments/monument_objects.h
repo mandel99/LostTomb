@@ -30,38 +30,78 @@ typedef struct PharaohLibraryObject {
     PharaohProjectionRecord parts[25];     /* +4C */
 } PharaohLibraryObject;
 
-/* The royal tomb objects share a header whose shaft part index the special
-   preview 0x00545FC0 reads, and keep their part records at their end; the
-   other bytes are not read by the translated preview methods. */
+/* Royal tomb object (base vtable 0x005701A0): the monument header, then
+   one entry per part in each array. +0x4C is the material request that
+   0x00452200 clears, +0x50 the shaft part (the part 0x00547DE0 places on
+   clear terrain and the special preview 0x00545FC0 reads) and +0x54 the
+   idle state 0x005468D0 stores and 0x00545760 reads. Construction copies
+   each part's arrays into its building record. */
 typedef struct PharaohRoyalTombObjectHead {
     PharaohMonumentObjectHeader header;    /* +00 */
-    uint32_t native_004c;                  /* +4C */
+    uint8_t material_request;              /* +4C */
     int32_t shaft_part;                    /* +50, index of the last (shaft) part */
+    uint32_t idle;                         /* +54 */
 } PharaohRoyalTombObjectHead;
-typedef struct PharaohSmallRoyalTombObject {
-    PharaohRoyalTombObjectHead head;
-    uint8_t native_0054[0x1e5c - 0x54];
-    PharaohProjectionRecord parts[0xa7];
-} PharaohSmallRoyalTombObject;
-typedef struct PharaohMediumRoyalTombObject {
-    PharaohRoyalTombObjectHead head;
-    uint8_t native_0054[0x1cbc - 0x54];
-    PharaohProjectionRecord parts[0x9e];
-} PharaohMediumRoyalTombObject;
-typedef struct PharaohLargeRoyalTombObject {
-    PharaohRoyalTombObjectHead head;
-    uint8_t native_0054[0x4ee0 - 0x54];
-    PharaohProjectionRecord parts[0x1b5];
-} PharaohLargeRoyalTombObject;
-typedef struct PharaohGrandRoyalTombObject {
-    PharaohRoyalTombObjectHead head;
-    uint8_t native_0054[0x5c88 - 0x54];
-    PharaohProjectionRecord parts[0x201];
-} PharaohGrandRoyalTombObject;
-_Static_assert(sizeof(PharaohSmallRoyalTombObject) == 0x4048 &&
+#define PHARAOH_ROYAL_TOMB_OBJECT(Name, Parts) typedef struct Name { \
+    PharaohRoyalTombObjectHead head; \
+    uint32_t view[Parts]; \
+    int32_t chamber_kind[Parts]; \
+    int32_t neighbour_offsets[Parts][6]; \
+    int32_t remaining_work[Parts][3]; \
+    uint8_t completed_image[Parts]; \
+    uint8_t closed_image[Parts]; \
+    PharaohProjectionRecord parts[Parts]; \
+} Name
+PHARAOH_ROYAL_TOMB_OBJECT(PharaohSmallRoyalTombObject, 0xa7);  /* vtable 0x00570160, building 0xE5 */
+PHARAOH_ROYAL_TOMB_OBJECT(PharaohMediumRoyalTombObject, 0x9e); /* vtable 0x00570268, building 0xEA */
+PHARAOH_ROYAL_TOMB_OBJECT(PharaohLargeRoyalTombObject, 0x1b5); /* vtable 0x00570228, building 0xEB */
+PHARAOH_ROYAL_TOMB_OBJECT(PharaohGrandRoyalTombObject, 0x201); /* vtable 0x005701E8, building 0xEC */
+_Static_assert(sizeof(PharaohRoyalTombObjectHead) == 0x58 &&
+    offsetof(PharaohRoyalTombObjectHead, material_request) == 0x4c &&
+    offsetof(PharaohRoyalTombObjectHead, shaft_part) == 0x50 &&
+    offsetof(PharaohRoyalTombObjectHead, idle) == 0x54 &&
+    offsetof(PharaohSmallRoyalTombObject, chamber_kind) == 0x2f4 &&
+    offsetof(PharaohSmallRoyalTombObject, neighbour_offsets) == 0x590 &&
+    offsetof(PharaohSmallRoyalTombObject, remaining_work) == 0x1538 &&
+    offsetof(PharaohSmallRoyalTombObject, completed_image) == 0x1d0c &&
+    offsetof(PharaohSmallRoyalTombObject, closed_image) == 0x1db3 &&
+    offsetof(PharaohSmallRoyalTombObject, parts) == 0x1e5c &&
+    sizeof(PharaohSmallRoyalTombObject) == 0x4048 &&
+    offsetof(PharaohMediumRoyalTombObject, chamber_kind) == 0x2d0 &&
+    offsetof(PharaohMediumRoyalTombObject, neighbour_offsets) == 0x548 &&
+    offsetof(PharaohMediumRoyalTombObject, remaining_work) == 0x1418 &&
+    offsetof(PharaohMediumRoyalTombObject, completed_image) == 0x1b80 &&
+    offsetof(PharaohMediumRoyalTombObject, closed_image) == 0x1c1e &&
+    offsetof(PharaohMediumRoyalTombObject, parts) == 0x1cbc &&
     sizeof(PharaohMediumRoyalTombObject) == 0x3cd4 &&
+    offsetof(PharaohLargeRoyalTombObject, chamber_kind) == 0x72c &&
+    offsetof(PharaohLargeRoyalTombObject, neighbour_offsets) == 0xe00 &&
+    offsetof(PharaohLargeRoyalTombObject, remaining_work) == 0x36f8 &&
+    offsetof(PharaohLargeRoyalTombObject, completed_image) == 0x4b74 &&
+    offsetof(PharaohLargeRoyalTombObject, closed_image) == 0x4d29 &&
+    offsetof(PharaohLargeRoyalTombObject, parts) == 0x4ee0 &&
     sizeof(PharaohLargeRoyalTombObject) == 0xa7a4 &&
-    sizeof(PharaohGrandRoyalTombObject) == 0xc4bc, "royal tomb objects");
+    offsetof(PharaohGrandRoyalTombObject, chamber_kind) == 0x85c &&
+    offsetof(PharaohGrandRoyalTombObject, neighbour_offsets) == 0x1060 &&
+    offsetof(PharaohGrandRoyalTombObject, remaining_work) == 0x4078 &&
+    offsetof(PharaohGrandRoyalTombObject, completed_image) == 0x5884 &&
+    offsetof(PharaohGrandRoyalTombObject, closed_image) == 0x5a85 &&
+    offsetof(PharaohGrandRoyalTombObject, parts) == 0x5c88 &&
+    sizeof(PharaohGrandRoyalTombObject) == 0xc4bc, "native royal tomb object layouts");
+/* One part's arrays of a royal tomb object of any size. */
+typedef struct PharaohRoyalTombArrays {
+    PharaohRoyalTombObjectHead *head;
+    uint32_t *view;
+    int32_t *chamber_kind;
+    int32_t (*neighbour_offsets)[6];
+    int32_t (*remaining_work)[3];
+    uint8_t *completed_image, *closed_image;
+    PharaohProjectionRecord *parts;
+    uint32_t part_count;
+} PharaohRoyalTombArrays;
+#define PHARAOH_ROYAL_TOMB_ARRAYS(o) ((PharaohRoyalTombArrays){&(o)->head, (o)->view, \
+    (o)->chamber_kind, (o)->neighbour_offsets, (o)->remaining_work, (o)->completed_image, \
+    (o)->closed_image, (o)->parts, (uint32_t)(sizeof((o)->view) / sizeof((o)->view[0]))})
 /* The lighthouse placement object of vtable 0x0056F6E8: two parts. */
 typedef struct PharaohLighthouseObject {
     PharaohMonumentObjectHeader header;
@@ -74,7 +114,6 @@ typedef struct PharaohCaesareumObject {
 } PharaohCaesareumObject;
 
 _Static_assert(sizeof(PharaohMonumentObjectHeader) == 0x4c, "monument header");
-_Static_assert(offsetof(PharaohRoyalTombObjectHead, shaft_part) == 0x50, "royal tomb shaft part");
 _Static_assert(sizeof(PharaohAbuSimbelObject) == 0x38c, "abu simbel object");
 _Static_assert(sizeof(PharaohLibraryObject) == 0x560, "library object");
 _Static_assert(sizeof(PharaohCaesareumObject) == 0x270, "caesareum object");

@@ -140,7 +140,9 @@ static void construct_royal_tombs(PharaohSceneMonumentImages *m,
     static const PharaohCrtEhVectorHost vector = {NULL, tomb_unwind_filter};
     static const PharaohLifecycleGuardLive guard = {NULL, pharaoh_lifecycle_guard_run_direct};
     static const uint32_t vtables[4] = {0x00570160u, 0x00570268u, 0x00570228u, 0x005701E8u};
-    static const uint32_t parts_offset[4] = {0x1e5c, 0x1cbc, 0x4ee0, 0x5c88};
+    static const uint32_t parts_offset[4] = {offsetof(PharaohSmallRoyalTombObject, parts),
+        offsetof(PharaohMediumRoyalTombObject, parts), offsetof(PharaohLargeRoyalTombObject, parts),
+        offsetof(PharaohGrandRoyalTombObject, parts)};
     void *(*const construct[4])(const PharaohPreviewConstructLive *, void *) = {
         pharaoh_preview_construct_a7_live, pharaoh_preview_construct_9e_live,
         pharaoh_preview_construct_1b5_live, pharaoh_preview_construct_201_live};

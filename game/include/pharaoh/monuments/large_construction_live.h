@@ -2,6 +2,7 @@
 #define PHARAOH_LARGE_CONSTRUCTION_LIVE_H
 #include "pharaoh/building/allocation.h"
 #include "pharaoh/building/construction_support.h"
+#include "pharaoh/monuments/monument_objects.h"
 /* Receiver is the original byte layout, with virtual calls supplied by the host. */
 typedef struct PharaohLargeConstructionContext {
     PharaohBuildingTypeRecord *buildings; /* 0x007999D8 */

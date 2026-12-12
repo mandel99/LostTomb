@@ -1,0 +1,26 @@
+{
+  "batch": 171,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Raw byte offsets replaced by named fields; no function migrated",
+  "method": "Each field was named from its native readers and writers in the pinned EXE. Unicorn reran every mapped function whose C changed.",
+  "named": [
+    "Building +0x6C/+0x84 of a royal tomb part are royal_tomb_neighbour_offsets[6] and royal_tomb_remaining_work[3]: the constructors copy them from the tomb object, 0x00547870 opens the neighbours, and the work ticks from 0x004233F0 and 0x004223F0 read the remaining work of stage s at +0x80 + 4*s.",
+    "Royal tomb objects (vtables 0x00570160, 0x00570268, 0x00570228, 0x005701E8) are the monument header, material_request (+0x4C, cleared by 0x00452200), shaft_part (+0x50, 0x00547DE0), idle (+0x54, 0x005468D0/0x00545760), then per-part arrays view, chamber_kind, neighbour_offsets, remaining_work, completed_image, closed_image and parts, in natural C layout for 167/158/437/513 parts."
+  ],
+  "verdicts": {
+    "0x00545C30": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x0054FBA0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00556480": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00559130": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [],
+  "verification": {
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "function_map_sha256": "12bf06ffde3eb6b5f3350054ba6ca7fe9f50fd68d3645aa0557ee82fb0e60e14",
+    "library_sha256": "54fd81d803ba94bc4aba8d2ec11a908a67938d03bcd59ea0d7848a109e9647c6",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}

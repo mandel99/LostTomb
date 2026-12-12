@@ -144,6 +144,14 @@ typedef struct PharaohBuildingTypeRecord {
         };
         union { int32_t origin_x, royal_tomb_chamber_kind;
             uint32_t pyramid_worker_image; };
+        /* Royal tomb parts: 0x00545C30, 0x0054FBA0, 0x00556480 and 0x00559130
+           copy six neighbour offsets to +0x6C and three remaining-work counts
+           to +0x84 from the tomb object. 0x00547870 opens the neighbours; the
+           work ticks from 0x004233F0 and 0x004223F0 read the remaining work
+           of stage s at +0x80 + 4*s. */
+        union { struct { int32_t royal_tomb_neighbour_offsets[6];
+                int32_t royal_tomb_remaining_work[3]; };
+        struct {
         union { int32_t origin_y; uint32_t pyramid_transient_image;
             /* House access levels the service overlays and tooltips read. */
             struct { uint8_t house_booth_access, house_bandstand_access, house_dentist_access,
@@ -166,6 +174,7 @@ typedef struct PharaohBuildingTypeRecord {
             struct { uint8_t house_native_084; uint8_t house_evolve_text; /* set by the evolve text update */ }; };
         union { uint8_t reserved_86[0x8c - 0x86]; struct { union { uint8_t render_native_086, house_zoo_access; }; uint8_t render_warning_087,render_native_088[4]; }; };
         int32_t house_tax_income;
+        }; };
         union {
             uint8_t reserved_90[8];
             struct { uint32_t royal_tomb_view; union { uint8_t royal_native_94[4]; struct { uint8_t royal_tomb_completed_image,royal_native_95[3]; }; }; };
