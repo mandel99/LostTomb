@@ -6,6 +6,7 @@
 
 #include <string.h>
 #include "pharaoh/scenario/player_record.h"
+#include "pharaoh/simulation/flood_state_ids.h"
 
 enum {
     GroupWalk = 82,  /* 0x00F55E44 */
@@ -206,7 +207,7 @@ void pharaoh_walker_cart_pusher_action_live(const PharaohCartPusherLive *c)
     case CartPusherActionReturning: {
         const int32_t home = w->building_id;
         if (c->is_farm(c->user_data, home) && c->farm_occupied(c->user_data, home) &&
-            (*c->flood_state == 1 || *c->flood_state == 2 || *c->flood_state == 3)) {
+            (*c->flood_state == FloodStateImminent || *c->flood_state == FloodStateRising || *c->flood_state == FloodStateCrest)) {
             c->remove_route(c->user_data, *c->current_walker);
             current(c)->state = WalkerDead;
             return;

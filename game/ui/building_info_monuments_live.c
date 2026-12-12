@@ -7,6 +7,7 @@
 #include "pharaoh/monuments/royal_tomb_queries.h"
 #include <stddef.h>
 #include <string.h>
+#include "pharaoh/simulation/flood_state_ids.h"
 
 static const PharaohStorageInfoDrawContext *draw(const PharaohInfoMonumentsLiveContext *c)
 { return c->drawing; }
@@ -1278,7 +1279,7 @@ static int32_t monument_sun_temple_temple_text(const PharaohInfoMonumentsLiveCon
 static int32_t monument_no_peasants_text(const PharaohInfoMonumentsLiveContext *c)
 {
     (void)c;
-    return (*c->flood_state==1||*c->flood_state==2||*c->flood_state==3) ? MonumentTextPeasantsOnFloodplain : MonumentTextNoPeasants;
+    return (*c->flood_state==FloodStateImminent||*c->flood_state==FloodStateRising||*c->flood_state==FloodStateCrest) ? MonumentTextPeasantsOnFloodplain : MonumentTextNoPeasants;
 }
 
 static const int32_t *monument_sun_temple_report(const PharaohInfoMonumentsLiveContext *c)

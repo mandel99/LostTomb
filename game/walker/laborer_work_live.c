@@ -2,6 +2,7 @@
 #include "pharaoh/walker/walker_action_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/building/building_state_ids.h"
+#include "pharaoh/simulation/flood_state_ids.h"
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==0x108 &&
     offsetof(PharaohBuildingTypeRecord,runtime_value_b4)==0xb4 &&
     offsetof(PharaohBuildingTypeRecord,runtime_value_a7)==0xa7 &&
@@ -121,7 +122,7 @@ void pharaoh_laborer_find_work_live(const PharaohLaborerWorkLive *c,int32_t walk
         int32_t masons[500]={0}; /* farm candidates do not consume the native uninitialized local. */
         *c->candidate_count=0;
         int32_t flood=*c->flood_state;
-        if(flood!=1 && flood!=2 && flood!=3 && *c->highest_building>=1)collect_farms(c,walker);
+        if(flood!=FloodStateImminent && flood!=FloodStateRising && flood!=FloodStateCrest && *c->highest_building>=1)collect_farms(c,walker);
         if(*c->candidate_count==0)collect_monuments(c,walker,masons);
         if(*c->candidate_count<=0){c->walkers[walker].state=2;break;}
         int32_t best=0,best_mason=0,best_distance=10000;

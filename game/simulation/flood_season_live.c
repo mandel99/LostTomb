@@ -1,4 +1,5 @@
 #include "pharaoh/simulation/flood_season_live.h"
+#include "pharaoh/simulation/flood_state_ids.h"
 _Static_assert(offsetof(PharaohFloodWorld,lists)==0x32c64 && offsetof(PharaohFloodWorld,current_list)==0x32fac && offsetof(PharaohFloodWorld,progress)==0x32fb8,"native flood world layout");
 static int32_t add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
@@ -11,8 +12,8 @@ static int32_t tr(const PharaohFloodSeasonNumeric*n,PharaohFloat80 a){return n->
 static int valid_divisor(const PharaohFloodSeasonLive*c,int32_t a,int32_t b){if(!b||(a==INT32_MIN&&b==-1)){c->divide_fault(c->user);return 0;}return 1;}
 void pharaoh_flood_season_update_live(const PharaohFloodSeasonLive*c){
     PharaohFloodWorld*w=c->world;const PharaohFloodSeasonNumeric*n=c->numeric;
-    if(!w->has_floodplain){w->state=6;w->settings.quality=0;return;}
-    if(*c->tick==1&&w->state!=2){
+    if(!w->has_floodplain){w->state=FloodStateNone;w->settings.quality=0;return;}
+    if(*c->tick==1&&w->state!=FloodStateRising){
         int32_t target=w->settings.next_quality,quality=w->settings.quality;
         if(quality>target){int32_t step=add(quality,-5);w->settings.quality=step>target?step:target;}
         else if(quality<target){int32_t step=add(quality,5);w->settings.quality=step<target?step:target;}
@@ -38,11 +39,11 @@ void pharaoh_flood_season_update_live(const PharaohFloodSeasonLive*c){
     if(n->compare_c0(n->user,half,diff)&1u){int32_t period=tr(n,f64(n,*c->year_scale));begin=sub(begin,period);end=sub(end,period);}
     w->season_month=season/30;
     int32_t before=sub(begin,current),after=sub(current,end),r;
-    if(current<begin||current>=end){w->current_list=30;w->state=before>=0&&before<28?1:after>=0&&after<28?5:6;}
+    if(current<begin||current>=end){w->current_list=30;w->state=before>=0&&before<28?FloodStateImminent:after>=0&&after<28?FloodStateEnded:FloodStateNone;}
     else{
-        if(current<add(begin,transition)){w->state=2;r=add(before,30);}
-        else if(current<sub(end,transition)){w->state=3;r=sub(30,transition);}
-        else{w->state=4;r=add(after,31);}
+        if(current<add(begin,transition)){w->state=FloodStateRising;r=add(before,30);}
+        else if(current<sub(end,transition)){w->state=FloodStateCrest;r=sub(30,transition);}
+        else{w->state=FloodStateReceding;r=add(after,31);}
         r=add(r,-1);w->current_list=r<0?0:r>30?30:r;
     }
     if(current!=previous){
@@ -66,5 +67,5 @@ void pharaoh_flood_season_update_live(const PharaohFloodSeasonLive*c){
     int32_t period=tr(n,f64(n,25.0));if(!valid_divisor(c,time,period))return;
     int32_t a=mul(time%period,100);if(!valid_divisor(c,a,period))return;
     int32_t percent=a/period;
-    if(w->state==2||w->state==4){c->process_list(c->user,&w->lists[w->current_list],w->state==2?1u:0u,percent,0);*c->processed=0;}
+    if(w->state==FloodStateRising||w->state==FloodStateReceding){c->process_list(c->user,&w->lists[w->current_list],w->state==FloodStateRising?1u:0u,percent,0);*c->processed=0;}
 }

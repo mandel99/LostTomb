@@ -1,5 +1,6 @@
 #include "pharaoh/map/farm_tiles.h"
 #include "pharaoh/building/building_type_ids.h"
+#include "pharaoh/simulation/flood_state_ids.h"
 
 static int32_t add_i32(int32_t a, int32_t b)
 { return (int32_t)((uint32_t)a + (uint32_t)b); }
@@ -98,7 +99,7 @@ void pharaoh_map_farm_tiles_floodplain(const PharaohFarmTileDrawContext *c,
         if (scaled < c->farm_max_progress / 5) {
             kind = 1;
             slot = 4;
-        } else if (c->flood_state == 1) {
+        } else if (c->flood_state == FloodStateImminent) {
             kind = 3;
             slot = c->surface->random[tile + c->game_day] % 7;
         } else {

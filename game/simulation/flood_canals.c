@@ -4,6 +4,7 @@
 #include "pharaoh/core/memory_fill.h"
 #include "pharaoh/simulation/flood_simulation.h"
 #include "pharaoh/ui/message_ids.h"
+#include "pharaoh/simulation/flood_state_ids.h"
 
 enum {
     TERRAIN_WATER_BLOCK = 0x4,
@@ -147,7 +148,7 @@ void FloodManagerFloodPredictionNotification(PharaohFloodCanalContext *c)
     const PharaohFloodPlayer *p = &c->players[*c->current_player];
     int32_t message;
 
-    if (w->state != 5 || w->has_floodplain == 0) {
+    if (w->state != FloodStateEnded || w->has_floodplain == 0) {
         return;
     }
     *c->event54_popup = 1;
