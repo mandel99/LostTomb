@@ -1,0 +1,46 @@
+{
+  "batch": 181,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Unicorn float comparison: full 80-bit ST0 and x87 depth; sprintf float formats; no function migrated",
+  "method": "lt_diff compares a float return (and spec st0_out) as the whole 80-bit ST0 (UC_X86_REG_ST0 had returned only the 64-bit mantissa) plus the x87 stack depth, and starts every case with an empty x87 stack (an earlier faulting case had left its pushes). LT_DIFF_X87_ALL=1 also compares the depth of every other function. The x87 rows were rerun with it: every row of the 12 sources with inline x87 code, the long double return 0x004F78A0 and the spec st0 rows, 57 in all.",
+  "source_files": [
+    "game/runtime/format_unbounded.c"
+  ],
+  "c_fixes": [
+    "0x00561A36: the host formatter runs with the legacy printf options (three exponent digits, 1.#INF, 1.#QNAN, -1.#IND); the plain vsprintf printed two exponent digits and inf/nan"
+  ],
+  "verdicts": {
+    "0x00561A36": "equal 200/200 (23 formats, %f/%e/%g/%E/%G included; the plain vsprintf gave DIFF on %e, %g and non-finite %f)",
+    "0x00426FF0": "equal 200/200",
+    "0x004D0060": "equal 200/200",
+    "0x0056971F": "equal 378/378 (22 both fault) after binding math_hook_mode 0x00605490 and errno 0x01266430; scratch pointers had given 2 native-only ERANGE writes",
+    "0x00567500": "equal 200/200; depth note: result passes through the load_st0 callback",
+    "0x0056133C": "equal 200/200; depth note: native _ftol pops its ST0 operand, the C loads it by pointer"
+  },
+  "left_open": [
+    "%f of magnitudes from 1e17: the native pads after 17 significant digits, the host prints exact digits"
+  ],
+  "verification": {
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "function_map_sha256": "9520f52c3af9849c317db8169d1efe2863de2bbc28304a1311bdb24a00cdba72",
+    "library_sha256": "1fe0fd7e0f5213b5f69fc10ffd9f7ccbce94426fe574a6333f184d4d6b2d9a79",
+    "executable_sha256": "90256f3795f190645dc0bb17b2e394549cb2206318b9020877f51f78501c66d8",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "unicorn_runs": [
+    {
+      "run": "LT_DIFF_X87_ALL=1, 44 rows prepare/run 200 cases and 13 scratch-unbound rows singly",
+      "result": "55 equal; 0x0056133C and 0x00567500 differ only in x87 depth by their C ABI (noted), equal otherwise"
+    }
+  ],
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX",
+    "result": "0 warnings"
+  },
+  "rebinds": [
+    "evidence/migration-batch-107.json: game/runtime/format_unbounded.c (legacy printf options)"
+  ]
+}

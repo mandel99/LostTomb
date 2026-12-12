@@ -27,6 +27,10 @@ CLEAN = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__
 OUT = os.path.abspath(os.environ.get('LT_DIFF_OUT') or os.path.join(CLEAN, 'build', 'unicorn_diff'))
 EXE = r'C:\Program Files (x86)\GOG.com\Pharaoh\Pharaoh.exe'
 EXE_SHA = 'fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d'
+# LT_DIFF_X87_ALL=1 also compares the x87 stack depth (TOP) a function leaves
+# when it neither returns a float nor has spec "st0_out" (those compare the
+# full 80-bit ST0 and the depth anyway).
+X87_ALL = os.environ.get('LT_DIFF_X87_ALL') == '1'
 DEPS = r'C:\Users\Daniel\Documents\ChatGPT\PH Local Decompile\reused\restore\build\offline-verification-deps'
 # LT_DIFF_LIB names the library of a parallel build directory (build.ps1 -BuildDirectory).
 LIB = os.path.abspath(os.environ.get('LT_DIFF_LIB') or
@@ -1388,7 +1392,7 @@ def run(args):
                          UC_HOOK_MEM_INVALID)
     from unicorn.x86_const import (UC_X86_REG_ESP, UC_X86_REG_EIP, UC_X86_REG_EAX, UC_X86_REG_ECX, UC_X86_REG_EDX,
                                    UC_X86_REG_FS, UC_X86_REG_GDTR, UC_X86_REG_SS, UC_X86_REG_DS, UC_X86_REG_ES, UC_X86_REG_GS, UC_X86_REG_EDX as UC_X86_REG_EDX_,
-                                   UC_X86_REG_FPCW, UC_X86_REG_ST0)
+                                   UC_X86_REG_FPCW, UC_X86_REG_FPSW, UC_X86_REG_ST0)
     import capstone
     exe = load_pe(EXE)
     assert hashlib.sha256(exe[0]).hexdigest() == EXE_SHA, 'unexpected Pharaoh.exe'
@@ -1990,6 +1994,10 @@ def run(args):
                 # The game runs with the MSVC default x87 control word 0x027F
                 # (53-bit precision); Unicorn otherwise starts at 24-bit precision.
                 uc.reg_write(UC_X86_REG_FPCW, 0x27F)
+                # Each case starts with an empty x87 stack (TOP 0, all tags empty):
+                # a faulting earlier case must not leave its pushes behind.
+                import unicorn.x86_const as x86s
+                uc.reg_write(x86s.UC_X86_REG_FPSW, 0); uc.reg_write(x86s.UC_X86_REG_FPTAG, 0xFFFF)
                 # spec "zf": {"arg": i, "mask": "0xM"} - both sides enter with ZF set
                 # exactly when (argument i & M) == M, the flag the producer's CMP
                 # leaves for a mid-function entry (0x005675E8 for 0x00562D1D). The
@@ -2014,8 +2022,13 @@ def run(args):
                 result = uc.reg_read(UC_X86_REG_ESP) if which == 'native' and spec.get('esp_result') else uc.reg_read(UC_X86_REG_EAX)
                 outcome.append({'fault': fault, 'eax': result, 'written': written, 'calls': calls,
                                 'fpcw': uc.reg_read(UC_X86_REG_FPCW),
-                                'st0': st0_full(uc) if spec.get('st0_out') else
-                                       uc.reg_read(UC_X86_REG_ST0) if rec.get('fret') else None})
+                                # A float result is compared as the whole 80-bit ST0 and
+                                # the x87 stack depth (TOP) it leaves.
+                                # LT_DIFF_X87_ALL compares only the depth of other functions:
+                                # a popped register keeps its stale value.
+                                'st0': st0_full(uc) + ((uc.reg_read(UC_X86_REG_FPSW) >> 11) & 7,)
+                                       if rec.get('fret') or spec.get('st0_out') else
+                                       ((uc.reg_read(UC_X86_REG_FPSW) >> 11) & 7,) if X87_ALL else None})
             n, c = outcome
             stats['cases'] += 1
             if n['fault'] and c['fault']:
@@ -2030,7 +2043,7 @@ def run(args):
                 if rec['ret'] and (n['eax'] & mask) != (c['eax'] & mask):
                     problems.append('ret native=0x%X c=0x%X' % (n['eax'] & mask, c['eax'] & mask)); stats['ret'] += 1
                 # spec "st0_out": a void function whose result stays in ST0.
-                if (rec.get('fret') or spec.get('st0_out')) and n['st0'] != c['st0']:
+                if (rec.get('fret') or spec.get('st0_out') or X87_ALL) and n['st0'] != c['st0']:
                     problems.append('st0 native=%s c=%s' % (n['st0'], c['st0'])); stats['ret'] += 1
                 # spec "fpcw": the x87 control word left is the result (0x00567575).
                 if spec.get('fpcw') and n['fpcw'] != c['fpcw']:

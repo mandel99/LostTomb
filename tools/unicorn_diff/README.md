@@ -260,8 +260,11 @@ behaviour (stubbed) or whole-game state.
   entry (0x00562D1D after 0x005675E8). `"exponent_class": {"NAME": "HIGH"}`
   draws parameter NAME as 0x005675E8's class of the high word in HIGH.
 - `"st0_args": [lo, hi]` loads the binary64 of those argument indexes into ST0
-  on both sides; `"st0_out": true` compares the full 80-bit ST0 of a void
-  function at exit (`UC_X86_REG_ST0` alone reads only the mantissa).
+  on both sides; `"st0_out": true` compares ST0 of a void function at exit
+  as a float return is compared: the full 80-bit register (sign, exponent
+  and mantissa; `UC_X86_REG_ST0` alone reads only the mantissa) and the x87
+  stack depth (TOP). Every case starts with an empty x87 stack.
+  `LT_DIFF_X87_ALL=1` also compares the depth every other function leaves.
 - `"variadic": {"count": N, "pointers": [i, ...]}` passes N DWORD arguments
   for a `...` parameter (scratch pointers at the listed indexes), and
   `"str_pick": {"PARAM": ["text", ...]}` stores one listed string per case
