@@ -20,7 +20,7 @@ typedef struct PharaohHealthReligionAdvisorLive {
     const uint8_t *god_buttons; /* 0x005C59E8, 28-byte stride */
     const int32_t *building_counts; /* 0x00705AF0 */
     volatile int32_t *religion_mode; /* 0x00EADD44 */
-    const volatile int32_t *blessing_image,*curse_image; /* 0x00F56794, 0x00F56464 */
+    const volatile int32_t *wrath_bolt_image,*happy_ankh_image; /* 0x00F56794, 0x00F56464 */
     void (*select_angriest)(void *); /* 0x004E9F50 */
     void (*religion_footer)(void *); /* 0x00528F10 */
 } PharaohHealthReligionAdvisorLive;

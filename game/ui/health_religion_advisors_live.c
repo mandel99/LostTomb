@@ -83,25 +83,25 @@ void pharaoh_advisor_religion_draw_live(const PharaohHealthReligionAdvisorLive*c
                 num(c,player(c)->god_months_since_festival[i],390,y,50,4);
                 *c->g.text_width=0;
                 label(c,59,player(c)->god_displayed_moods[i]/10+20,450,y,4);
-                for(int32_t j=0;j<player(c)->god_blessings[i]/10;++j)
-                    d->sprite(d->user_data,*c->blessing_image,px(c,add(450+j*10,*c->g.text_width)),py(c,row+62));
-                for(int32_t j=0;j<player(c)->god_curses[i]/10;++j)
-                    d->sprite(d->user_data,*c->curse_image,px(c,add(450+j*10,*c->g.text_width)),py(c,row+62));
+                for(int32_t j=0;j<player(c)->god_wrath_bolts[i]/10;++j)
+                    d->sprite(d->user_data,*c->wrath_bolt_image,px(c,add(450+j*10,*c->g.text_width)),py(c,row+62));
+                for(int32_t j=0;j<player(c)->god_happy_ankhs[i]/10;++j)
+                    d->sprite(d->user_data,*c->happy_ankh_image,px(c,add(450+j*10,*c->g.text_width)),py(c,row+62));
             }else{
                 center(c,59,37,260,y,50,4);center(c,59,37,330,y,50,4);center(c,59,37,390,y,50,4);center(c,59,37,460,y,50,4);
             }
             if(c->temple_enabled[i]==1)god_count(c,i,PHARAOH_GOD_BUILDING_TEMPLE_COMPLEX,200,y);
             else center(c,59,37,200,y,50,4);
         }else{
-            num(c,player(c)->god_blessings[i],210,y,50,4);
-            num(c,player(c)->god_curses[i],245,y,50,4);
+            num(c,player(c)->god_wrath_bolts[i],210,y,50,4);
+            num(c,player(c)->god_happy_ankhs[i],245,y,50,4);
             num(c,player(c)->god_moods[i],310,y,50,4);
             num(c,player(c)->god_displayed_moods[i],360,y,50,4);
         }
     }
     c->select_angriest(c->user);
     const PharaohScenarioPlayerRuntime*p=player(c);int32_t god=p->angriest_god,entry;
-    if(god>0&&p->god_blessings[god-1]>4)entry=add(god,14);
+    if(god>0&&p->god_wrath_bolts[god-1]>4)entry=add(god,14);
     else{int32_t state=p->religion_demand,flag=p->houses_requiring_religion;
         if(state==1)entry=9+(flag!=0);else if(state==2)entry=11;else if(state==3)entry=12;else entry=flag?add(god,14):13;
     }

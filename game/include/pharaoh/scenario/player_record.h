@@ -208,7 +208,7 @@ typedef struct PharaohScenarioPlayerRuntime {
     uint8_t reserved_4395[0x439a - 0x4395];
     int8_t god_displayed_moods[5];
     uint8_t reserved_439f[0x43a4 - 0x439f];
-    int8_t god_blessings[5];
+    int8_t god_wrath_bolts[5]; /* 004E9890 adds the wrath table while mood < 50 */
     uint8_t reserved_43a9[0x43c2 - 0x43a9];
     int8_t god_state_43c2[5]; /* cleared per god by the gods init */
     uint8_t reserved_43c7[0x43cc - 0x43c7];
@@ -396,8 +396,15 @@ typedef struct PharaohScenarioPlayerRuntime {
     int32_t effect_timer_47b4;
     uint8_t reserved_47b8[0x4814 - 0x47b8];
     int16_t festival_square_placed;
-    int8_t god_curses[5];
-    uint8_t reserved_481b[0x482c - 0x481b];
+    int8_t god_happy_ankhs[5]; /* 004E9890 adds the happy table while mood > 50 */
+    uint8_t reserved_481b[0x4820 - 0x481b];
+    /* No runtime writer: the only stores are the save relayout 004D1AD0,
+       which copies the old +0x481C (0x004D2E86 -> 0x004D2E9A) and the old
+       +0x4824 (0x004D2EA1 -> 0x004D2EB4) here. Read by 0052B6D0 (0x0052BBCB,
+       0x0052C2E4 and 0x0052BBD5, 0x0052C2EC) and 0053C100 (0x0053CC73). */
+    int32_t reserved_wait_flag;   /* zero lets 0052B6D0 show the completed wait */
+    uint8_t reserved_4824[0x4828 - 0x4824];
+    int32_t reserved_wait_months; /* 0052B6D0 compares it with 12 */
     int32_t debt_months, debt_years; /* months and whole years in debt */
     int32_t resource_scroll; /* first visible row of the resource list */
     int32_t resource_settings_seen; /* set when the resource settings window draws (0055AD30) */
@@ -533,7 +540,7 @@ _Static_assert(
     offsetof(PharaohScenarioPlayerRuntime, houses_missing_entertainment) == 0x4388 &&
     offsetof(PharaohScenarioPlayerRuntime, god_moods) == 0x4390 &&
     offsetof(PharaohScenarioPlayerRuntime, god_displayed_moods) == 0x439a &&
-    offsetof(PharaohScenarioPlayerRuntime, god_blessings) == 0x43a4 &&
+    offsetof(PharaohScenarioPlayerRuntime, god_wrath_bolts) == 0x43a4 &&
     offsetof(PharaohScenarioPlayerRuntime, god_months_since_festival) == 0x43e0 &&
     offsetof(PharaohScenarioPlayerRuntime, angriest_god) == 0x4408 &&
     offsetof(PharaohScenarioPlayerRuntime, no_immigration_cause) == 0x4410 &&
@@ -662,7 +669,7 @@ _Static_assert(
     offsetof(PharaohScenarioPlayerRuntime, gold_income_previous_year) == 0x47ac &&
     offsetof(PharaohScenarioPlayerRuntime, gold_income_current_year) == 0x47b0 &&
     offsetof(PharaohScenarioPlayerRuntime, effect_timer_47b4) == 0x47b4 &&
-    offsetof(PharaohScenarioPlayerRuntime, god_curses) == 0x4816 &&
+    offsetof(PharaohScenarioPlayerRuntime, god_happy_ankhs) == 0x4816 &&
     offsetof(PharaohScenarioPlayerRuntime, granary_food_totals) == 0x483c &&
     offsetof(PharaohScenarioPlayerRuntime, resources_withdrawn) == 0x4860 &&
     offsetof(PharaohScenarioPlayerRuntime, resources_stored) == 0x48f0 &&
@@ -676,6 +683,8 @@ _Static_assert(
     offsetof(PharaohScenarioPlayerRuntime, salary_enabled) == 0x499c &&
     offsetof(PharaohScenarioPlayerRuntime, boats_out) == 0x49a0 &&
     offsetof(PharaohScenarioPlayerRuntime, sphinx_stage_before_delete) == 0x49d4 &&
+    offsetof(PharaohScenarioPlayerRuntime, reserved_wait_flag) == 0x4820 &&
+    offsetof(PharaohScenarioPlayerRuntime, reserved_wait_months) == 0x4828 &&
     sizeof(PharaohScenarioPlayerRuntime) == 0x49d8, "native player record layout");
 
 _Static_assert(

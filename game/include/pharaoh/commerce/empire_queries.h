@@ -26,7 +26,10 @@ typedef struct PharaohEmpireObjectRecord {
     uint16_t image_height;
     uint16_t image_id;
     uint16_t image_offset;
-    uint8_t reserved_10[4];
+    uint8_t reserved_10[3];
+    /* Text 86 Left/Top/Right/Bottom: the editor button 0x004083F0 cycles it
+       0..3 (0x00408411-0x0040842A); 0052EC50 shows it (0x0052F295). */
+    uint8_t text_align;
     int16_t secondary_x; /* moved instead of x/y while the editor edits the second position */
     int16_t secondary_y;
     uint8_t city_type;

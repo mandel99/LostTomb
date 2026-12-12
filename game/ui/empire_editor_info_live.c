@@ -3,6 +3,7 @@
 _Static_assert(sizeof(PharaohEmpireObjectRecord)==98,"object stride");
 _Static_assert(sizeof(PharaohEmpireRouteRecord)==324,"route stride");
 _Static_assert(offsetof(PharaohEmpireRouteRecord,path_length)==0x134,"route multiplier");
+_Static_assert(offsetof(PharaohEmpireObjectRecord,text_align)==0x13,"label side");
 _Static_assert(offsetof(PharaohEmpireObjectRecord,city_type)==0x18,"city type");
 _Static_assert(offsetof(PharaohEmpireObjectRecord,name_id)==0x19,"city name");
 _Static_assert(offsetof(PharaohEmpireObjectRecord,route_id)==0x1a,"city route");
@@ -16,7 +17,6 @@ _Static_assert(offsetof(PharaohSpriteImageRecord,sprite_offset_x)==0x22,"image x
 _Static_assert(offsetof(PharaohSpriteImageRecord,sprite_offset_y)==0x24,"image y offset");
 static int32_t add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t h(const PharaohEmpireEditorInfoLive *c){return *c->g.screen_height;}
-static uint8_t byte(const void *p,size_t n){return ((const uint8_t *)p)[n];}
 static void fill(const PharaohEmpireEditorInfoLive *c,int32_t x,int32_t y,int32_t w,int32_t ht,uint16_t color){c->draw->fill_rect(c->draw->user_data,x,y,w,ht,color);}
 static void raised(const PharaohEmpireEditorInfoLive *c,int32_t x,int32_t y,int32_t w){c->raised(c->user,x,y,w,20);}
 static void sprite(const PharaohEmpireEditorInfoLive *c,int32_t id,int32_t x,int32_t y){c->draw->sprite(c->draw->user_data,id,x,y);}
@@ -66,7 +66,7 @@ static void edit_city(const PharaohEmpireEditorInfoLive *c,const PharaohEmpireOb
     raised(c,0x251,add(h(c),-0x70),0xb4);
     city_name(c,o,add(h(c),-0x6c));
     raised(c,0x125,add(h(c),-0x70),100);
-    center(c,0x56,byte(o,0x13),0x125,add(h(c),-0x6c),100,c->g.fonts[0],0);
+    center(c,0x56,o->text_align,0x125,add(h(c),-0x6c),100,c->g.fonts[0],0);
     text(c,0x20,0x189,add(h(c),-0x53),c->g.fonts[0]);
     raised(c,0x1c5,add(h(c),-0x57),0x32);
     amount(c,o->route_id,0x1c5,add(h(c),-0x53),0x32);

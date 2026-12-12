@@ -733,7 +733,7 @@ static void religion_select_angriest(void *data) /* 0x004E9F50 */
     const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
     PharaohScenarioPlayerRuntime *const p=&saved->view.players[*saved->view.current_player];
     int32_t god;
-    (void)pharaoh_city_gods_select_angriest(a->health.god_enabled,p->god_blessings,
+    (void)pharaoh_city_gods_select_angriest(a->health.god_enabled,p->god_wrath_bolts,
         p->god_displayed_moods,&god);
     p->angriest_god=god;
 }
@@ -2180,7 +2180,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
         a->health.god_buttons=native_god_buttons;
         a->health.building_counts=counts!=NULL?(const int32_t *)(const void *)counts->total:NULL;
         a->health.religion_mode=&a->religion_mode;
-        a->health.blessing_image=GROUP(0x00f56794u);a->health.curse_image=GROUP(0x00f56464u);
+        a->health.wrath_bolt_image=GROUP(0x00f56794u);a->health.happy_ankh_image=GROUP(0x00f56464u);
         a->health.select_angriest=religion_select_angriest;a->health.religion_footer=religion_footer;
         a->festival=(PharaohAdvisorFestivalLive){.window=&a->globals,.draw=&a->draw,
             .players=(const PharaohUpgradePlayerRecord *)(const void *)saved->view.players,

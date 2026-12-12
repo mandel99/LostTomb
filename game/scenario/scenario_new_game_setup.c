@@ -18,8 +18,8 @@ void pharaoh_scenario_player_gods_init(uint8_t *player)
     for (god = 0; god < 5; ++god) {
         record->god_moods[god] = 50;
         record->god_displayed_moods[god] = 50;
-        record->god_blessings[god] = 0;
-        record->god_curses[god] = 0;
+        record->god_wrath_bolts[god] = 0;
+        record->god_happy_ankhs[god] = 0;
         record->god_state_43c2[god] = 0;
         record->god_state_43cc[god] = 0;
         record->god_state_43d6[god] = 0;

@@ -11,10 +11,6 @@ static int32_t add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b
 static int32_t sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
 static int32_t mul(int32_t a,int32_t b){return (int32_t)((uint32_t)a*(uint32_t)b);}
 static const PharaohScenarioPlayerRuntime *player(const PharaohMonumentProvisionLive *c){return (const PharaohScenarioPlayerRuntime *)(const void *)c->players+*c->current_player;}
-static int32_t dword(const PharaohMonumentProvisionLive *c,unsigned off){
-    const uint8_t *p=(const uint8_t *)player(c)+off;
-    return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));
-}
 static int special(int r){return r>=24 && r<=35 && !unit_default[r-24];}
 static int single_units(int r){return special(r)||r==10||r==28;}
 static int32_t row_y(const PharaohMonumentProvisionLive *c,int32_t y){return add(add(*c->g->panel_y,y),0x42);}
@@ -33,7 +29,7 @@ static void number_rect(const PharaohMonumentProvisionLive *c,int32_t value,cons
 static void highlight(const PharaohMonumentProvisionLive *c,int row){
     if(*c->g->focus==row+1)c->draw->border_rect(c->draw->user_data,0,c->buttons[row].rect,0xf800,0,0);
 }
-static int completed_wait(const PharaohMonumentProvisionLive *c){return dword(c,0x4820)==0 && dword(c,0x4828)>=12;}
+static int completed_wait(const PharaohMonumentProvisionLive *c){return player(c)->reserved_wait_flag==0 && player(c)->reserved_wait_months>=12;}
 
 typedef struct MonumentLine {int32_t message,detail,percent,provided,needed;} MonumentLine;
 /* 0052C534: non-pyramid definition subkind dispatch. */

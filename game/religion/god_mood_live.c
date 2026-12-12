@@ -18,13 +18,13 @@ void pharaoh_city_gods_update_mood_live(const PharaohGodMoodLive*c,int32_t advan
     for(int i=0;i<5;i++)if(c->god_status[i]){int8_t*m=&p->god_displayed_moods[i];int8_t target=(int8_t)p->god_moods[i];if((int8_t)*m>target)--*m;else if((int8_t)*m<target)++*m;
         if(!*c->warning_text&&!scenario&&!mode&&(int8_t)*m<50)*m=50;}
     int32_t god=(int32_t)pharaoh_crt_random_next(c->random)%5;p=player(c);
-    if(god<=4&&c->god_status[god]){int8_t m=(int8_t)p->god_displayed_moods[god];int8_t*w=&p->god_blessings[god],*h=&p->god_curses[god];
+    if(god<=4&&c->god_status[god]){int8_t m=(int8_t)p->god_displayed_moods[god];int8_t*w=&p->god_wrath_bolts[god],*h=&p->god_happy_ankhs[god];
         if(m>50){int k=m>=90?0:m>=80?1:m>=70?2:3;*h=(int8_t)(*h+happy[k][*c->difficulty]);*w=0;}
         else if(m==50)*w=0;
         else{int k=m>30?0:m>20?1:m>10?2:3;*h=0;*w=(int8_t)(*w+wrath[k][*c->difficulty]);}
         if((int8_t)*w>=50)*w=50;if((int8_t)*h>=50)*h=50;
     }
-    for(int i=0;i<5;i++){if((int8_t)p->god_displayed_moods[i]<50)p->god_curses[i]=0;if((int8_t)p->god_displayed_moods[i]>50)p->god_blessings[i]=0;}
+    for(int i=0;i<5;i++){if((int8_t)p->god_displayed_moods[i]<50)p->god_happy_ankhs[i]=0;if((int8_t)p->god_displayed_moods[i]>50)p->god_wrath_bolts[i]=0;}
     if(!*c->scenario_mode&&*c->warning_text==*c->tutorial_text&&!c->tutorial_flags[1]&&c->tutorial_flags[0]&&(int8_t)p->god_displayed_moods[4]>=40)c->tutorial_complete(c->user,5);
     if(*c->day!=0)return;
     c->decrease_effect_timers(c->user);p=player(c);

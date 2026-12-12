@@ -5,7 +5,7 @@
 enum {
     CITY_KIND = 0,
     CITY_IN_USE = 1,
-    CITY_TYPE = 19,
+    CITY_TEXT_ALIGN = 19, /* text 86: left, top, right, bottom */
     CITY_NAME = 24,
     CITY_TEXT = 25,
     CITY_ROUTE = 26,
@@ -76,8 +76,8 @@ void pharaoh_editor_city_cycle_type(PharaohEditorCityDetailState *state)
 {
     PharaohEditorCityRecord *city;
     if (!begin_edit(state, &city)) return;
-    city->bytes[CITY_TYPE] = (uint8_t)(city->bytes[CITY_TYPE] + 1u);
-    if (city->bytes[CITY_TYPE] >= 4u) city->bytes[CITY_TYPE] = 0;
+    city->bytes[CITY_TEXT_ALIGN] = (uint8_t)(city->bytes[CITY_TEXT_ALIGN] + 1u);
+    if (city->bytes[CITY_TEXT_ALIGN] >= 4u) city->bytes[CITY_TEXT_ALIGN] = 0;
     state->redraw_requested = 1;
 }
 

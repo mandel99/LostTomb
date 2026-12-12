@@ -1,0 +1,30 @@
+{
+  "batch": 169,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Raw byte offsets replaced by named fields; no function migrated",
+  "method": "Each field was named from its native readers and writers in the pinned EXE. Unicorn reran every mapped function whose C changed.",
+  "named": [
+    "Player +0x4820/+0x4828 are reserved_wait_flag/reserved_wait_months: read by 0052B6D0 and 0053C100; the only stores are in the save relayout 004D1AD0 (0x004D2E94, 0x004D2EAE), so no runtime writer exists.",
+    "Player +0x43A4 is god_wrath_bolts and +0x4816 is god_happy_ankhs: 004E9890 adds the wrath table to +0x43A4 while the displayed mood is below 50 and the happy table to +0x4816 while it is above 50; 004C47A0 and 005298E0 read them.",
+    "Empire object +0x13 is text_align (text group 86: left, top, right, bottom): the editor button 0x004083F0 cycles it 0..3 and 0052EC50 shows it."
+  ],
+  "verdicts": {
+    "0x004083F0": "equal {\"cases\": 200, \"equal\": 109, \"both_fault\": 91, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004E9890": "equal {\"cases\": 200, \"equal\": 191, \"both_fault\": 9, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x004E9EE0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x00527BF0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x005298E0": "equal {\"cases\": 200, \"equal\": 163, \"both_fault\": 37, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x0052B6D0": "equal {\"cases\": 200, \"equal\": 200, \"both_fault\": 0, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}",
+    "0x0052EC50": "equal {\"cases\": 200, \"equal\": 197, \"both_fault\": 3, \"ret\": 0, \"mem\": 0, \"calls\": 0, \"args\": 0, \"fault\": 0}"
+  },
+  "source_rebinds": [],
+  "verification": {
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "function_map_sha256": "12bf06ffde3eb6b5f3350054ba6ca7fe9f50fd68d3645aa0557ee82fb0e60e14",
+    "library_sha256": "5c0964134d68783d2360e58227edecaa922428cf6745a74cb63da79036b0569f",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}
