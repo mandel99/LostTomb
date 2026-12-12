@@ -433,7 +433,7 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
         }
         value=3;Group(w)=6;*c->shared_result=value;break;
     }
-    case 19:case 21:{
+    case WalkerTypeTradeCaravan:case WalkerTypeCaravanDonkey:{
         cycle_counter(w,3,1);state=w->action_state;value=Counter(w);
         const uint32_t resource=w->trader_record_id;
         ++value;*c->shared_result=value;

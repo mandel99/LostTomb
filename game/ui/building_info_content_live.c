@@ -432,8 +432,8 @@ static const PharaohWalkerQueryRecord *trader_info(const PharaohInfoWalkerConten
     const PharaohWalkerQueryRecord *f,int32_t type)
 {
     PharaohBuildingInfoLiveContext *u=walker_ui(c);
-    if(f->type==21)f=&u->walkers[f->leading_walker_id];
-    if(f->type==21)f=&u->walkers[f->leading_walker_id];
+    if(f->type==WalkerTypeCaravanDonkey)f=&u->walkers[f->leading_walker_id];
+    if(f->type==WalkerTypeCaravanDonkey)f=&u->walkers[f->leading_walker_id];
     const int32_t city=f->reserved_06e[0];
     *u->text_width=0;
     walker_text(c,64,type,u->window->x+40,u->window->y+110,0);
@@ -626,7 +626,7 @@ void pharaoh_info_draw_terrain(const PharaohInfoTerrainContentContext *c)
     }
     if(w->walker_count>0) {
         const int32_t walker=w->walker_ids[w->selected_walker_index];
-        if(walker!=0)w->help_id=u->walkers[walker].type<67?42:330;
+        if(walker!=0)w->help_id=u->walkers[walker].type<WalkerTypeShipwreck?42:330;
     }
     pharaoh_info_prepare_walker_pictures(a->content->previews);outer(a->content);
     if(w->walker_count==0)centered(a->content,70,w->terrain_kind+10,w->y+10,

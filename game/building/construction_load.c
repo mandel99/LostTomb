@@ -1,4 +1,5 @@
 #include "pharaoh/building/construction_load.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/building/venue_images.h"
 #include "pharaoh/commerce/storage_queries.h"
@@ -127,9 +128,6 @@ enum ConstructionNativeKind {
     TerrainGatehouse = 32768,
     TerrainRoad = 64,
     TerrainWallKinds = 12599296,
-    WalkerArcher = 11,
-    WalkerCharioteer = 13,
-    WalkerInfantry = 12,
 };
 
 enum ConstructionRule {
@@ -291,9 +289,9 @@ static void construction_place_fort(PharaohConstructionLoadContext *c,uint32_t o
         building->runtime_value_038=0;
         building->formation_id=(int16_t)formation_id;
         int32_t walkerType,savedIndex;
-        if (kind==BuildingFortCharioteers) {walkerType=WalkerCharioteer;savedIndex=2;}
-        else if (kind==BuildingFortArchers) {walkerType=WalkerArcher;savedIndex=1;}
-        else {walkerType=WalkerInfantry;savedIndex=0;}
+        if (kind==BuildingFortCharioteers) {walkerType=WalkerTypeCharioteer;savedIndex=2;}
+        else if (kind==BuildingFortArchers) {walkerType=WalkerTypeArcher;savedIndex=1;}
+        else {walkerType=WalkerTypeInfantry;savedIndex=0;}
         building->subtype=(int16_t)walkerType;
         PharaohConstructionFormation *formation=&c->formations[formation_id];
         volatile PharaohConstructionSavedLegion *saved=&c->saved_legions[savedIndex];
@@ -467,8 +465,8 @@ void pharaoh_building_construction_add_to_map(PharaohConstructionLoadContext *c,
     /* Native normalizes the generic fort from the record before dispatch. */
     if (kind==BuildingFort) {
         int16_t subtype=construction_building(c,id)->subtype;
-        kind=subtype==WalkerCharioteer?BuildingFortCharioteers:
-            subtype==WalkerArcher?BuildingFortArchers:BuildingFortInfantry;
+        kind=subtype==WalkerTypeCharioteer?BuildingFortCharioteers:
+            subtype==WalkerTypeArcher?BuildingFortArchers:BuildingFortInfantry;
     }
     uint32_t image;
     if (construction_base_image(c,kind,&image)) {construction_publish(c,id,x,y,size,image,TerrainBuilding);return;}

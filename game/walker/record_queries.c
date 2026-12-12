@@ -147,7 +147,7 @@ int32_t pharaoh_constable_find_closest_enemy(
             break;
         if (walker->type == WalkerTypeIndigenousNative && walker->action_state == 0x0b) {
             multiplier = 1;
-        } else if ((walker->type >= 0x2b && walker->type <= 0x39) ||
+        } else if ((walker->type >= WalkerTypeEnemyArcher && walker->type <= WalkerTypeKingdomSoldier) ||
                    walker->type == WalkerTypeBedouinInfantry) {
             multiplier = 2;
         } else if (walker->type == WalkerTypeCrocodile || walker->type == WalkerTypeHyena ||
@@ -648,8 +648,8 @@ int32_t pharaoh_caravan_leader_of_donkey(
     const PharaohWalkerQueryRecord *walkers, int32_t walker_id)
 {
     int32_t leader_id = walkers[walker_id].leading_walker_id;
-    if (walkers[leader_id].type == 0x13u) return leader_id;
-    if (walkers[leader_id].type == 0x15u)
+    if (walkers[leader_id].type == WalkerTypeTradeCaravan) return leader_id;
+    if (walkers[leader_id].type == WalkerTypeCaravanDonkey)
         return walkers[leader_id].leading_walker_id;
     return 0;
 }
@@ -678,8 +678,8 @@ void pharaoh_legion_decrease_walker_damage(
     int32_t walker_id;
     for (walker_id = 1; walker_id < PHARAOH_WALKER_RECORD_COUNT; ++walker_id) {
         PharaohWalkerQueryRecord *walker = &walkers[walker_id];
-        if (walker->state == 1u && walker->type >= 11u &&
-            walker->type <= 13u && walker->action_state == 8u &&
+        if (walker->state == 1u && walker->type >= WalkerTypeArcher &&
+            walker->type <= WalkerTypeCharioteer && walker->action_state == 8u &&
             walker->damage != 0u) {
             --walker->damage;
         }
@@ -948,8 +948,8 @@ int32_t pharaoh_walker_find_nearest_unassigned_soldier(
         const int32_t walker_x = walker->x;
         const int32_t walker_y = walker->y;
         if (walker->state != 1 || walker->action_state == 4 ||
-            walker->target_id_084 != 0 || walker->type < 11 ||
-            walker->type > 13) continue;
+            walker->target_id_084 != 0 || walker->type < WalkerTypeArcher ||
+            walker->type > WalkerTypeCharioteer) continue;
         *distance_dx = walker_x < x
             ? (uint32_t)x - (uint32_t)walker_x
             : (uint32_t)walker_x - (uint32_t)x;
@@ -969,7 +969,7 @@ int32_t pharaoh_walker_find_nearest_unassigned_soldier(
              ++walker_id) {
             const PharaohWalkerQueryRecord *walker = &walkers[walker_id];
             if (walker->state == 1 && walker->action_state != 4 &&
-                walker->type >= 11 && walker->type <= 13)
+                walker->type >= WalkerTypeArcher && walker->type <= WalkerTypeCharioteer)
                 return walker_id;
         }
     }
@@ -1055,7 +1055,7 @@ int32_t pharaoh_walker_enemy_near_building_site(
         const PharaohWalkerQueryRecord *walker = &walkers[walker_id];
         int32_t dx, dy;
         if (walker->state != 1 ||
-            !((walker->type >= 0x2b && walker->type <= 0x39) ||
+            !((walker->type >= WalkerTypeEnemyArcher && walker->type <= WalkerTypeKingdomSoldier) ||
               walker->type == WalkerTypeBedouinInfantry)) continue;
         dx = walker->x < first_x ? first_x - walker->x : walker->x - first_x;
         dy = walker->y < first_y ? first_y - walker->y : walker->y - first_y;
@@ -1505,7 +1505,7 @@ int32_t pharaoh_warship_find_enemy_at(
         int32_t score;
         if (candidate->state != 1 || candidate->action_state == 4) continue;
         switch (candidate->type) {
-            case 43: case 44: case 45: case WalkerTypeEgyptianInfantry: case WalkerTypeEgyptianArcher: case WalkerTypeEgyptianChariot: case WalkerTypeBedouinInfantry:
+            case WalkerTypeEnemyArcher: case WalkerTypeEnemyInfantry: case WalkerTypeEnemyChariot: case WalkerTypeEgyptianInfantry: case WalkerTypeEgyptianArcher: case WalkerTypeEgyptianChariot: case WalkerTypeBedouinInfantry:
                 distance = walker_chebyshev_distance(x, y, candidate->x, candidate->y,
                     distance_dx, distance_dy);
                 if (distance > properties[walkers[current_walker_id].type].missile_range)
@@ -1658,7 +1658,7 @@ void pharaoh_walker_name_set(
         case WalkerTypeDancer:
             walker_assign_name(walker, counters, PHARAOH_NAME_DANCER, 16);
             return;
-        case 19: case 21:
+        case WalkerTypeTradeCaravan: case WalkerTypeCaravanDonkey:
             walker_assign_name(walker, counters, PHARAOH_NAME_TRADE_CARAVAN, 16);
             return;
         case WalkerTypeTradeShip:
@@ -1685,7 +1685,7 @@ void pharaoh_walker_name_set(
         case WalkerTypeSentry:
             walker_assign_name(walker, counters, PHARAOH_NAME_TOWER_SENTRY, 32);
             return;
-        case 43: case 44: case 45: {
+        case WalkerTypeEnemyArcher: case WalkerTypeEnemyInfantry: case WalkerTypeEnemyChariot: {
             static const int16_t groups[12] = {
                 PHARAOH_NAME_ENEMY_TYPE_0, PHARAOH_NAME_ENEMY_TYPE_1,
                 PHARAOH_NAME_ENEMY_TYPE_2, PHARAOH_NAME_ENEMY_TYPE_3,

@@ -25,7 +25,7 @@ uint8_t pharaoh_walker_group_status_nonnegative(const PharaohWalkerQueryRecord *
 {
     const PharaohWalkerQueryRecord *w=&walkers[id];
     switch(w->type){
-    case WalkerTypeArcher:case 12:case 13:return (uint8_t)(formations[w->formation_id_60].deployment_status>=0);
+    case WalkerTypeArcher:case WalkerTypeInfantry:case WalkerTypeCharioteer:return (uint8_t)(formations[w->formation_id_60].deployment_status>=0);
     case WalkerTypeTransport:case WalkerTypeWarship:return (uint8_t)(w->request_event_id>=0);
     default:return 0;
     }

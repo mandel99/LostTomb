@@ -1,4 +1,5 @@
 #include "pharaoh/walker/caravan_donkey_live.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohWalkerQueryRecord,is_ghost)==0x65 &&
     offsetof(PharaohWalkerQueryRecord,leading_walker_id)==0x68 &&
@@ -6,7 +7,7 @@ _Static_assert(offsetof(PharaohWalkerQueryRecord,is_ghost)==0x65 &&
 
 enum { TerrainUsagePreferRoads = 3, AnimationFrames = 12, WalkerStateAlive = 1,
     WalkerStateDead = 2, ActionDying = 4, CaravanTrading = 6, CaravanWaiting = 7,
-    TypeTradeCaravan = 19, TypeCaravanDonkey = 21, Directions = 8 };
+    Directions = 8 };
 
 void pharaoh_walker_caravan_donkey_action_live(const PharaohCaravanDonkeyLive *c)
 {
@@ -27,7 +28,7 @@ void pharaoh_walker_caravan_donkey_action_live(const PharaohCaravanDonkeyLive *c
     } else {
         const PharaohWalkerQueryRecord *l = &c->walkers[leader];
         if (l->action_state == ActionDying || l->state != WalkerStateAlive ||
-            (l->type != TypeTradeCaravan && l->type != TypeCaravanDonkey)) {
+            (l->type != WalkerTypeTradeCaravan && l->type != WalkerTypeCaravanDonkey)) {
             w->state = WalkerStateDead;
         } else {
             caravan_action = c->walkers[caravan].action_state;

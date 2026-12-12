@@ -54,7 +54,7 @@ static void formation_destination(PharaohWalkerQueryRecord *w,const PharaohNativ
 static void ranged_tick(PharaohSoldierTickContext *c,PharaohNativeLegionRecord *f,int32_t id) {
     PharaohWalkerQueryRecord *w=&c->walkers[id];
     switch(w->type) {
-        case 0x2b: case 0x2e: case 0x33: case 0x34: case WalkerTypeEgyptianArcher: break;
+        case WalkerTypeEnemyArcher: case WalkerTypeEnemyArcher46: case WalkerTypeEnemyArcher51: case WalkerTypeEnemyArcher52: case WalkerTypeEgyptianArcher: break;
         default: return;
     }
     ++w->reserved_06b;
@@ -159,8 +159,8 @@ void pharaoh_soldier_tick_live(PharaohSoldierTickContext *c) {
         return;
     case 12: {
         if(!f->recent_fight) w->action_state=9;
-        if(w->type!=0x2e && w->type!=0x2f) {
-            uint8_t *timer=(w->type==0x34 || w->type==0x30) ? &player->sound_timer_b : &player->sound_timer_a;
+        if(w->type!=WalkerTypeEnemyArcher46 && w->type!=WalkerTypeEnemy47) {
+            uint8_t *timer=(w->type==WalkerTypeEnemyArcher52 || w->type==WalkerTypeEnemy48) ? &player->sound_timer_b : &player->sound_timer_a;
             --*timer;
             if(*timer==0 || *timer>=128) {
                 *timer=200;

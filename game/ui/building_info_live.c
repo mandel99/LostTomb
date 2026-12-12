@@ -419,7 +419,7 @@ static int selectable_walker(const PharaohBuildingInfoLiveContext *c,
     switch(w->type) {
     case WalkerTypeNone:case WalkerTypeExplosion:case WalkerTypeMapFlag:case WalkerTypeFlotsam:case WalkerTypeArrow:case WalkerTypeJavelin:case WalkerTypeBolt:case WalkerTypeBallista:case WalkerTypeCreature:
     case WalkerTypeSeagulls:case WalkerTypeSpear:case WalkerTypeChariotRacer:case WalkerTypeHunterSpear:return 0;
-    case WalkerTypeArcher:case 12:case 13:case WalkerTypeStandardBearer:
+    case WalkerTypeArcher:case WalkerTypeInfantry:case WalkerTypeCharioteer:case WalkerTypeStandardBearer:
         return c->formations[w->formation_id_60].deployment_status<0;
     case WalkerTypeTransport:case WalkerTypeWarship:return w->request_event_id<0&&w->action_state!=17;
     default:return 1;

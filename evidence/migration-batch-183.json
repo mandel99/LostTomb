@@ -1,0 +1,51 @@
+{
+  "batch": 183,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: the remaining walker type ids; no function migrated",
+  "method": "Walker ids 12, 13, 19, 21, 43-53 and 57 join PharaohWalkerTypeId, named by the native code where it disagrees with the text; the local walker type enumerators of construction_load.c, enemy_queries.c and caravan_donkey_live.c now use the shared enum; the scripted walker pass also names relational comparisons (<, <=, >, >=).",
+  "native_evidence": {
+    "12_13": "construction_load (fort placement): building 45 gives walker 12 and building 40 walker 13; the chariot draw test of game/rendering/city_ground.c lists 13, and enemy_queries/record_queries treat 11-13 as the soldier range; text 64/Figure_model invert 12/13 and the code wins",
+    "19_21": "caravan_donkey_live: the donkey follows a leader of type 19 or 21; walker_phrase and transport_unload treat 19 as the caravan, 21 as its donkey",
+    "43_45": "invasion formation groups 0x004AD4C0: foreign {44,43,45} parallel to Egyptian {54,55,56} (infantry, archers, chariots); 43 is in the ranged switch, 45 in the chariot draw test",
+    "46_53": "ranged attack switch (soldier_tick_live): 43, 46, 51, 52, 55; chariot draw test (city_ground): 13, 45, 50, 56, 57; enemy range 43-53 (enemy_queries); 47, 48, 49 and 53 have no further role and keep their number",
+    "57": "enemy_queries names it the kingdom soldier; drawn as a chariot"
+  },
+  "named": [
+    "16 walker type ids added",
+    "49 sites named in 12 files, 3 local enums folded into PharaohWalkerTypeId"
+  ],
+  "source_files": [
+    "game/building/construction_load.c",
+    "game/include/pharaoh/walker/walker_type_ids.h",
+    "game/military/enemy_queries.c",
+    "game/platform/windows_city_construction.c",
+    "game/rendering/city_ground.c",
+    "game/rendering/walker_draw.c",
+    "game/runtime/native_leaf_queries.c",
+    "game/ui/building_info_content_live.c",
+    "game/ui/building_info_live.c",
+    "game/ui/walker_phrase_live.c",
+    "game/walker/caravan_donkey_live.c",
+    "game/walker/record_queries.c",
+    "game/walker/soldier_tick_live.c",
+    "game/walker/terrain_check_live.c",
+    "game/walker/transport_unload_live.c"
+  ],
+  "left_open": [
+    "walker 110 (one past the last id) stays a bound"
+  ],
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "30c2388ea08f91856f9ed47ca356c5763ece1dd17805f4ebd47b29dae0f7fd95",
+    "executable_sha256": "0a826d303123d269aaa8047fe6981d7f98f513106351d35c0dedab0e8de6dc06",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; COFF comparison of every library member without debug sections",
+    "result": "0 warnings; 976 of 976 members unchanged; library SHA-256 equal to the previous record, so no Unicorn rerun"
+  }
+}

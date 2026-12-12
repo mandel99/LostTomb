@@ -4,12 +4,12 @@
 /* The game's walker (figure) type ids: the byte PharaohWalkerQueryRecord.type
    (walker record +0x0A) that indexes the figure model rows.
    Names follow Pharaoh_Text.eng group 64 (one figure name per type id) and
-   the rows of Figure_model.txt. Ids without a distinct native name stay
-   unnamed: 19 and 21 ("Caravan of merchants from"), the "Enemy" ids 43-48,
-   53 and 57 and the unused 49-52. 12 and 13 also stay unnamed: text 64 and
-   Figure_model name 12 the charioteer and 13 the infantry, while the fort
-   construction gives the fort type 40 (model row "Charioteers", text 41
-   "Infantry Fort") walker 13. */
+   the rows of Figure_model.txt; where the native code disagrees, the code
+   wins: the fort construction gives the infantry fort walker 12 and the
+   charioteer fort walker 13. Enemy ids 43-53 are named by the native code
+   that uses them: the invasion formation groups (0x004AD4C0, parallel to
+   the Egyptian 54-56), the ranged attack switch and the chariot draw test;
+   an id without a role keeps its number. */
 typedef enum PharaohWalkerTypeId {
     WalkerTypeNone = 0,
     WalkerTypeImmigrant = 1,
@@ -23,12 +23,16 @@ typedef enum PharaohWalkerTypeId {
     WalkerTypeWarehouseman = 9,
     WalkerTypeFireMarshal = 10,
     WalkerTypeArcher = 11,
+    WalkerTypeInfantry = 12,                /* the fort infantry (type 45) spawns it; text 64 "Charioteer" */
+    WalkerTypeCharioteer = 13,              /* the fort charioteers (type 40) spawn it; text 64 "Infantry" */
     WalkerTypeStandardBearer = 14,
     WalkerTypeJuggler = 15,
     WalkerTypeMusician = 16,
     WalkerTypeDancer = 17,
     WalkerTypeSenetPlayer = 18,
+    WalkerTypeTradeCaravan = 19,            /* leads the caravan; text 64 "Caravan of merchants from" */
     WalkerTypeTradeShip = 20,
+    WalkerTypeCaravanDonkey = 21,           /* follows the caravan leader */
     WalkerTypeProtester = 22,
     WalkerTypeCriminal = 23,
     WalkerTypeTombRobber = 24,
@@ -50,9 +54,21 @@ typedef enum PharaohWalkerTypeId {
     WalkerTypeScribe = 40,
     WalkerTypeIndigenousNative = 41,        /* text 64 "Indigenous native (not used?)" */
     WalkerTypeSentry = 42,
+    WalkerTypeEnemyArcher = 43,             /* invasion group 1, ranged */
+    WalkerTypeEnemyInfantry = 44,           /* invasion group 0 */
+    WalkerTypeEnemyChariot = 45,            /* invasion group 2, drawn as a chariot */
+    WalkerTypeEnemyArcher46 = 46,           /* ranged */
+    WalkerTypeEnemy47 = 47,
+    WalkerTypeEnemy48 = 48,
+    WalkerTypeEnemy49 = 49,
+    WalkerTypeEnemyChariot50 = 50,          /* drawn as a chariot */
+    WalkerTypeEnemyArcher51 = 51,           /* ranged */
+    WalkerTypeEnemyArcher52 = 52,           /* ranged */
+    WalkerTypeEnemy53 = 53,
     WalkerTypeEgyptianInfantry = 54,        /* model "Egyptian Infantry" */
     WalkerTypeEgyptianArcher = 55,          /* model "Egyptian Archers" */
     WalkerTypeEgyptianChariot = 56,         /* model "Egyptian Chariots" */
+    WalkerTypeKingdomSoldier = 57,          /* drawn as a chariot */
     WalkerTypeNativeTrader = 58,            /* model "Native Trader"; text 64 "unused 2731" */
     WalkerTypeArrow = 59,
     WalkerTypeJavelin = 60,

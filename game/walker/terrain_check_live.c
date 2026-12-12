@@ -22,7 +22,7 @@ void pharaoh_walker_check_next_terrain_live(const PharaohTerrainCheckLive*c,int3
     if(usage==2){int8_t v=c->military_routes[tile];if(v<0)w->direction=9;else if(v!=0&&v!=5&&!(v==2&&(terrain&0x400u))){w->reserved_013=(uint8_t)dir;w->direction=11;if(!(*c->tick&3))c->heat(c->user,tile,(v==1||v==2)?10:v==3?200:400);}return;}
     if(usage==4){if(c->restricted_routes[tile]<0)w->direction=9;return;}
     int8_t land=c->land_routes[tile];if(usage==6){if(land==-1&&!(terrain&0x10004u))w->direction=9;return;}
-    if((land==1||land==3)&&(w->type==WalkerTypeNone||(w->type>3&&w->type!=WalkerTypeFuneralWalker))){relocate(c,id);c->detach_slot(c->user,id);w->direction=9;}
+    if((land==1||land==3)&&(w->type==WalkerTypeNone||(w->type>WalkerTypeHomeless&&w->type!=WalkerTypeFuneralWalker))){relocate(c,id);c->detach_slot(c->user,id);w->direction=9;}
     const PharaohBuildingTypeRecord*b=c->buildings+bid;
     if(masked&0x40000440u){if(*c->mode&&(masked&8)){switch(b->building_type){case BuildingMudGatehouse:case BuildingBrickGatehouse:case BuildingGatehouse:case BuildingMudGatehouseUp:case BuildingBrickGatehouseUp:case BuildingGatehouseUp:case BuildingRoadblock:w->direction=9;break;default:break;}}return;}
     if(masked&0xc000u){w->direction=9;return;}

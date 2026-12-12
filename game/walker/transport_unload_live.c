@@ -23,7 +23,7 @@ void pharaoh_transport_unload_live(const PharaohTransportUnloadLive *c,int32_t s
         for(int32_t j=1;j<2000;j++){
             PharaohWalkerQueryRecord *p=&c->walkers[j];int32_t leader;
             switch(p->type){
-                case 0x15:leader=pharaoh_caravan_leader_of_donkey(c->walkers,j);break;
+                case WalkerTypeCaravanDonkey:leader=pharaoh_caravan_leader_of_donkey(c->walkers,j);break;
                 case WalkerTypeDeliveryBoy:leader=pharaoh_delivery_boy_find_buyer(c->walkers,j);break;
                 case WalkerTypeSled:case WalkerTypeSledPuller:leader=pharaoh_walker_train_leader(c->walkers,j);break;
                 default:continue;

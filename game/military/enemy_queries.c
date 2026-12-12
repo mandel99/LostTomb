@@ -1,4 +1,5 @@
 #include "pharaoh/military/enemy_queries.h"
+#include "pharaoh/walker/walker_type_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 
 #include <string.h>
@@ -9,10 +10,10 @@ enum {
     WalkerStateAlive = 1, WalkerActionCorpse = 4, WalkerActionAttack = 5,
     EnemyActionInitial = 9, FormationMaximumWalkers = 16, MaximumLegions = 6,
     StrengthRings = 6, MaximumStrengthRadius = 7, SoldiersPerRing = 3,
-    WalkerTypeArcher = 11, WalkerTypeCharioteer = 13, ProtectionBonus = 2,
-    EnemyTypeFirst = 43, EnemyTypeLast = 53, WalkerTypeKingdomSoldier = 57,
+    ProtectionBonus = 2,
+    EnemyTypeFirst = 43, EnemyTypeLast = 53,
     EnemyTypeEgyptianInfantry = 54, EnemyTypeEgyptianArcher = 55,
-    EnemyTypeEgyptianChariot = 56, WalkerTypeBedouin = 99,
+    EnemyTypeEgyptianChariot = 56,
     MessageEnemiesLeaving = 304, WalkerRecordCount = 2000,
     AttackTypeRandom = 4, AttackListLength = 100, AttackStartDistance = 10000,
     BuildingStateInUse = 1, BuildingRecordCount = 4000,
@@ -35,7 +36,7 @@ void pharaoh_set_enemies_fleeing(const PharaohEnemyQueryContext *c)
         if (left <= 0)
             break;
         if ((type >= EnemyTypeFirst && type <= EnemyTypeLast) || type == WalkerTypeKingdomSoldier ||
-            type == WalkerTypeBedouin || type == EnemyTypeEgyptianInfantry ||
+            type == WalkerTypeBedouinInfantry || type == EnemyTypeEgyptianInfantry ||
             type == EnemyTypeEgyptianArcher || type == EnemyTypeEgyptianChariot) {
             --left;
             w->action_state = WalkerActionCorpse;
