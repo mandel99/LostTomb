@@ -1,4 +1,5 @@
 #include "pharaoh/city/food_supply.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/map/terrain_queries.h"
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/core/percentage_adjust.h"
@@ -32,7 +33,7 @@ void pharaoh_city_rebuild_food(const PharaohCityFoodContext *c)
     if(initial_count>=1) for(int32_t id=1;;++id){
         PharaohBuildingTypeRecord *const b=&c->buildings[id];
         if(b->state==1){
-            if(b->building_type==71 || b->building_type==191){
+            if(b->building_type==BuildingGranary || b->building_type==BuildingGranaryUp){
                 b->has_road_access=0;
                 if(pharaoh_map_has_road_access_granary(c->road,b->x,b->y)){
                     b->has_road_access=1;
@@ -95,7 +96,7 @@ void pharaoh_city_update_food(const PharaohCityFoodUpdateContext *c)
     const uint32_t editor=*c->editor_active;
     for(int32_t id=1;id<=count;++id){
         PharaohBuildingTypeRecord *const b=&c->buildings[id];
-        if(b->state==1 && (b->building_type==70 || b->building_type==190) &&
+        if(b->state==1 && (b->building_type==BuildingBazaar || b->building_type==BuildingBazaarUp) &&
             editor!=0) b->granary_food_56[0]=200;
     }
 }

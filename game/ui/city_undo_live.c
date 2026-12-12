@@ -1,4 +1,5 @@
 #include "pharaoh/ui/city_undo_live.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/commerce/granary_repair.h"
 #include "pharaoh/monuments/tile_removal.h"
 
@@ -108,8 +109,8 @@ int32_t pharaoh_city_undo_store_anywhere(const PharaohCityUndoStorageContext *c,
         PharaohBuildingTypeRecord *b = &c->buildings[building];
         if (b->state != 1 || b->has_road_access == 0 ||
             b->distance_from_entry <= 0 || b->num_workers <= 0) continue;
-        if (b->building_type != 0x48 &&
-            !((b->building_type == 0x47 || b->building_type == 0xbf) &&
+        if (b->building_type != BuildingStorageYard &&
+            !((b->building_type == BuildingGranary || b->building_type == BuildingGranaryUp) &&
                 resource > 0 && resource < 9)) continue;
         const PharaohBuildingStorageRecord *storage = &c->storages[b->storage_id];
         const uint8_t policy = storage->resource_state[resource];
@@ -117,7 +118,7 @@ int32_t pharaoh_city_undo_store_anywhere(const PharaohCityUndoStorageContext *c,
         const int32_t limit = policy == 0 ? storage->accept_amount[resource] :
             storage->get_amount[resource];
         int32_t available;
-        if (b->building_type == 0x48) {
+        if (b->building_type == BuildingStorageYard) {
             available = 0;
             int32_t room = b->next_storage_building_id;
             while (room != 0) {
@@ -134,7 +135,7 @@ int32_t pharaoh_city_undo_store_anywhere(const PharaohCityUndoStorageContext *c,
             if (count_only == 0)
                 (void)pharaoh_city_undo_storage_deliver(c, *c->current_player,
                     building, resource, available);
-        } else if ((b->building_type == 0x47 || b->building_type == 0xbf) &&
+        } else if ((b->building_type == BuildingGranary || b->building_type == BuildingGranaryUp) &&
             resource > 0 && resource < 9) {
             available = sub(limit, b->granary_resource_stored[resource]);
             if (b->granary_resource_stored[0] <= available)
@@ -195,13 +196,13 @@ void pharaoh_city_undo_ferry_reset_links(const PharaohCityUndoMaintenanceContext
     const int32_t initial_bound = *c->highest_building_id;
     for (int32_t id = 1; id <= initial_bound; ++id) {
         const PharaohBuildingTypeRecord *b = &buildings[id];
-        if (b->state != 0 && b->building_type == 0x88 && b->ferry_queue_id != 0)
+        if (b->state != 0 && b->building_type == BuildingFerryLanding && b->ferry_queue_id != 0)
             support->ferry_queues[b->ferry_queue_id].queue.state = 1;
     }
     if (initial_bound > 0) {
         for (int32_t id = 1; id <= *c->highest_building_id; ++id) {
             PharaohBuildingTypeRecord *b = &buildings[id];
-            if (b->state == 0 || b->building_type != 0x88) continue;
+            if (b->state == 0 || b->building_type != BuildingFerryLanding) continue;
             const uint8_t slot = b->ferry_queue_id;
             if (slot == 0) b->ferry_queue_id = (uint8_t)
                 pharaoh_construction_ferry_queue_allocate(support, (uint32_t)id);
@@ -222,12 +223,12 @@ void pharaoh_city_undo_repair_reset_links(const PharaohCityUndoMaintenanceContex
     const int32_t initial_bound = *c->highest_building_id;
     for (int32_t id = 1; id <= initial_bound; ++id) {
         const PharaohBuildingTypeRecord *b = &buildings[id];
-        if (b->state != 0 && b->building_type == 0x4a && b->repair_queue_id != 0)
+        if (b->state != 0 && b->building_type == BuildingShipwright && b->repair_queue_id != 0)
             allocation->repair_queue[b->repair_queue_id - 1].active = 1;
     }
     for (int32_t id = 1; id <= *c->highest_building_id; ++id) {
         const PharaohBuildingTypeRecord *b = &buildings[id];
-        if (b->state == 0 || b->building_type != 0x4a) continue;
+        if (b->state == 0 || b->building_type != BuildingShipwright) continue;
         const uint8_t slot = b->repair_queue_id;
         if (slot == 0)
             pharaoh_building_repair_queue_add(buildings, id, allocation->repair_queue,
@@ -244,7 +245,7 @@ void pharaoh_city_undo_restore_houses(PharaohBuildingAllocationContext *allocati
 {
     for (int32_t id = 1; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
         const PharaohBuildingTypeRecord *b = &allocation->surface->buildings[id];
-        if (b->state != 0 && b->building_type >= 10 && b->building_type <= 29 &&
+        if (b->state != 0 && b->building_type >= BuildingHouseCrudeHut && b->building_type <= BuildingHousePalatialEstate &&
             b->house_population == 0)
             pharaoh_house_change_to_vacant_lots(allocation, tiles, id);
     }
@@ -262,7 +263,7 @@ void pharaoh_city_undo_mausoleum_images(PharaohMausoleumImageContext *c,
     int32_t building)
 {
     const PharaohBuildingTypeRecord *b = &c->surface->buildings[building];
-    if (b->building_type != 222) return;
+    if (b->building_type != BuildingMausoleum) return;
     const int32_t root = sub(building, b->subtype);
     for (int32_t part = 0; part < 116; ++part)
         pharaoh_mausoleum_update_map(c, add(root, part));
@@ -273,7 +274,7 @@ void pharaoh_city_undo_venue_remove(const PharaohCityUndoLiveContext *c,
 {
     PharaohMapSurfaceContext *surface = c->load->surface;
     PharaohMapBuildingTilesContext *tiles = c->load->building_tiles;
-    if (surface->buildings[building].building_type == 209)
+    if (surface->buildings[building].building_type == BuildingFestivalSquare)
         c->load->cities[*c->load->current_player].festival_square_placed = 0;
     uint32_t size;
     switch (kind) {
@@ -464,14 +465,14 @@ void pharaoh_city_undo_restore_building(const PharaohCityUndoLiveContext *c,
     memcpy(&size, c->load->properties[b->building_type].native_00, sizeof(size));
     if ((uint8_t)pharaoh_building_is_farm(buildings, building) != 0)
         pharaoh_city_undo_place_farm(c->farms, building, 0);
-    else if (b->building_type >= 65 && b->building_type <= 69)
+    else if (b->building_type >= BuildingTempleComplexOsiris && b->building_type <= BuildingTempleComplexBast)
         restore_temple_to_map(c, building, b->building_type, b->x, b->y, size);
-    else if (b->building_type == 202)
+    else if (b->building_type == BuildingGatehouseUp)
         pharaoh_building_construction_add_to_map(c->load, *c->load->current_player,
             b->building_type, building, b->x, b->y, size, 0, 0);
     else pharaoh_map_place_surface_square(c->load->surface, (uint16_t)building,
         b->x, b->y, size, size, 0, 0);
-    if (b->building_type == 76 || b->building_type == 181 || b->building_type == 182)
+    if (b->building_type == BuildingFishingWharf || b->building_type == BuildingTransportWharf || b->building_type == BuildingWarshipWharf)
         b->runtime_value_b4 = 0;
     if (b->house_size != 0) b->house_population = 0;
     if (storage_kind(b->building_type)) {
@@ -484,14 +485,14 @@ void pharaoh_city_undo_restore_building(const PharaohCityUndoLiveContext *c,
             if (*c->support->highest_storage <= slot) *c->support->highest_storage = slot;
         }
     }
-    if (b->building_type == 136) {
+    if (b->building_type == BuildingFerryLanding) {
         const uint8_t slot = b->ferry_queue_id;
         if (slot == 0 || c->support->ferry_queues[slot].queue.state != 0)
             b->ferry_queue_id = (uint8_t)pharaoh_construction_ferry_queue_allocate(
                 c->support, (uint32_t)building);
         else c->support->ferry_queues[slot].queue.state = 1;
     }
-    if (b->building_type == 74) {
+    if (b->building_type == BuildingShipwright) {
         const uint8_t slot = b->repair_queue_id;
         PharaohBuildingAllocationContext *allocation = c->load->allocation;
         if (slot == 0 || allocation->repair_queue[slot - 1].active != 0)
@@ -508,62 +509,62 @@ void pharaoh_city_undo_restore_building(const PharaohCityUndoLiveContext *c,
     PharaohConstructionCity *city = &c->load->cities[player];
     const PharaohCityUndoPlayerExtras *extras = &c->player_extras[player];
     switch (b->building_type) {
-        case 209:
+        case BuildingFestivalSquare:
             b->state = 1;
             *extras->festival_x = b->x;
             *extras->festival_y = b->y;
             city->festival_square_placed = 1;
             return;
-        case 187: case 188: case 189:
+        case BuildingVillagePalaceUp: case BuildingTownPalaceUp: case BuildingCityPalace:
             city->palace_grid_offset = b->grid_offset;
             b->state = 1;
             city->palace_x = b->x;
             city->palace_y = b->y;
             city->palace_placed = 1;
             return;
-        case 77: case 78: case 79:
+        case BuildingPersonalMansion: case BuildingFamilyMansion: case BuildingDynastyMansion:
             b->state = 1;
             city->mansion_placed = 1;
             return;
-        case 95:
+        case BuildingRecruiter:
             city->recruiter_grid_offset = b->grid_offset;
             b->state = 1;
             city->recruiter_x = b->x;
             city->recruiter_y = b->y;
             *extras->recruiter_placed = 1;
             return;
-        case 94:
+        case BuildingMilitaryAcademy:
             b->state = 1;
             city->military_academy_placed = 1;
             return;
-        case 50:
+        case BuildingDistributionCenter:
             city->distribution_center_grid_offset = b->grid_offset;
             b->state = 1;
             city->distribution_center_x = b->x;
             city->distribution_center_y = b->y;
             city->distribution_center_placed = 1;
             return;
-        case 136:
+        case BuildingFerryLanding:
             if (b->linked_ferry_building_id > 0)
                 buildings[b->linked_ferry_building_id].linked_ferry_building_id = building;
             b->state = 1;
             return;
-        case 210:
+        case BuildingSphinx:
             city->sphinx_stage = *extras->sphinx_stage_before_delete;
             (void)pharaoh_construction_monument_register(c->support, building);
             b->state = 1;
             return;
-        case 182:
+        case BuildingWarshipWharf:
             b->state = 1;
             *c->load->warship_wharf_count += 1u;
             return;
-        case 183: case 213: case 222: case 207: case 208:
+        case BuildingPyramid: case BuildingSunTemple: case BuildingMausoleum: case BuildingSmallObelisk: case BuildingLargeObelisk:
             (void)pharaoh_construction_monument_register(c->support, building);
             b->state = 1;
             return;
         default: break;
     }
-    if (b->building_type >= 65 && b->building_type <= 69) {
+    if (b->building_type >= BuildingTempleComplexOsiris && b->building_type <= BuildingTempleComplexBast) {
         c->support->monuments->players[player].temple_complex_enabled = 1;
         *extras->temple_complex_upgrades = 2;
         city->temple_complex_building_id = building;
@@ -731,35 +732,35 @@ static void remove_created_tiles(const PharaohCityUndoLiveContext *c,
     PharaohBuildingTypeRecord *buildings = c->load->surface->buildings;
     const PharaohBuildingTypeRecord *b = &buildings[building];
     /* Native4854C0..485621 reloads the type after each actual child. */
-    if (b->building_type == 183 && b->subtype == 0)
+    if (b->building_type == BuildingPyramid && b->subtype == 0)
         pharaoh_pyramid_clear_complex_temple(c->pyramid, building);
-    if (b->building_type == 136) {
+    if (b->building_type == BuildingFerryLanding) {
         if (b->linked_ferry_building_id > 0)
             buildings[b->linked_ferry_building_id].linked_ferry_building_id = -1;
         pharaoh_ferry_queues_release(c->ferry, building);
     }
-    if (b->building_type == 31) pharaoh_city_undo_venue_remove(c, building, 31);
-    if (b->building_type == 30) pharaoh_city_undo_venue_remove(c, building, 30);
-    if (b->building_type == 33) pharaoh_city_undo_venue_remove(c, building, 33);
-    if (b->building_type == 171) pharaoh_city_undo_gatehouse_remove(c, building);
-    if (b->building_type == 202) pharaoh_city_undo_gatehouse_remove(c, building);
-    if (b->building_type == 225)
+    if (b->building_type == BuildingBooth) pharaoh_city_undo_venue_remove(c, building, 31);
+    if (b->building_type == BuildingBandstand) pharaoh_city_undo_venue_remove(c, building, 30);
+    if (b->building_type == BuildingPavilion) pharaoh_city_undo_venue_remove(c, building, 33);
+    if (b->building_type == BuildingGatehouse) pharaoh_city_undo_gatehouse_remove(c, building);
+    if (b->building_type == BuildingGatehouseUp) pharaoh_city_undo_gatehouse_remove(c, building);
+    if (b->building_type == BuildingAlexandriaLibrary)
         monument_remove_actual(c, building, PHARAOH_ROTATED_LIBRARY);
-    if (b->building_type == 230)
+    if (b->building_type == BuildingAbuSimbel)
         monument_remove_actual(c, building, PHARAOH_ROTATED_ABU_SIMBEL);
-    if (b->building_type == 227)
+    if (b->building_type == BuildingCaesareum)
         monument_remove_actual(c, building, PHARAOH_ROTATED_CAESAREUM);
-    if (b->building_type == 228)
+    if (b->building_type == BuildingLighthouse)
         monument_remove_actual(c, building, PHARAOH_ROTATED_LIGHTHOUSE);
-    if (b->building_type == 229)
+    if (b->building_type == BuildingSmallRoyalTomb)
         royal_tomb_clear_actual(c, building, PHARAOH_ROTATED_SMALL_TOMB);
-    if (b->building_type == 234)
+    if (b->building_type == BuildingMediumRoyalTomb)
         royal_tomb_clear_actual(c, building, PHARAOH_ROTATED_MEDIUM_TOMB);
-    if (b->building_type == 235)
+    if (b->building_type == BuildingLargeRoyalTomb)
         royal_tomb_clear_actual(c, building, PHARAOH_ROTATED_LARGE_TOMB);
-    if (b->building_type == 236)
+    if (b->building_type == BuildingGrandRoyalTomb)
         royal_tomb_clear_actual(c, building, PHARAOH_ROTATED_GRAND_TOMB);
-    if (b->building_type == 57) undo_fort(c, building);
+    if (b->building_type == BuildingFort) undo_fort(c, building);
 }
 
 void pharaoh_city_undo_perform(const PharaohCityUndoLiveContext *c)
@@ -788,7 +789,7 @@ void pharaoh_city_undo_perform(const PharaohCityUndoLiveContext *c)
             memcpy(&buildings[building], &state->building_backup[i],
                 sizeof(PharaohBuildingTypeRecord));
             pharaoh_city_undo_restore_building(c, building);
-            if (buildings[building].building_type == 222) mausoleum = building;
+            if (buildings[building].building_type == BuildingMausoleum) mausoleum = building;
         }
         /* These are the existing Native undo backups, not new snapshots. */
         memcpy(maps->terrain, maps->saved_terrain, dword_bytes);

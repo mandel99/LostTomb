@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/progress_reports.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/static_objects.h"
 #include <stddef.h>
 
@@ -30,7 +31,7 @@ static uint8_t complex_worker(PharaohBuildingTypeRecord *buildings,
     PharaohBuildingTypeRecord *b = &buildings[building];
     const PharaohWalkerQueryRecord *w;
     uint32_t state;
-    if (mausoleum && b->building_type != 0xde) return 0;
+    if (mausoleum && b->building_type != BuildingMausoleum) return 0;
     if (!b->monument_worker_id) return 0;
     w = &walkers[b->monument_worker_id];
     if (!w->state) goto clear;

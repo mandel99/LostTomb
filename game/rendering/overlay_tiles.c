@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/overlay_tiles.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/building/model_types.h"
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/walker/record_queries.h"
@@ -343,7 +344,7 @@ void pharaoh_overlay_update_building_problems(PharaohOverlayTileContext *c, int3
     PharaohBuildingTypeRecord *b = bld(c, building);
     uint32_t flags;
 
-    if (b->building_type == 0x5c) {
+    if (b->building_type == BuildingWell) {
         b->problem_overlay_flags = 0;
         return;
     }
@@ -675,19 +676,19 @@ void pharaoh_overlay_draw_goods_ground(PharaohOverlayTileContext *c, int32_t x, 
         return;
     }
     switch (b->building_type) {
-    case 0x46:
-    case 0xbe:
+    case BuildingBazaar:
+    case BuildingBazaarUp:
         amount = (double)b->resource_stock[house_resource];
         break;
-    case 0x47:
-    case 0xbf:
+    case BuildingGranary:
+    case BuildingGranaryUp:
         amount = (double)b->resource_stock[resource];
         break;
-    case 0x48:
-    case 0xc1:
+    case BuildingStorageYard:
+    case BuildingStorageYardUp:
         amount = (double)c->ops->storage_amount(c->ops->user_data, id, resource);
         break;
-    case 0x49:
+    case BuildingStorageRoom:
         amount = (double)c->ops->storage_amount(c->ops->user_data,
             pharaoh_building_follow_link((const PharaohBuildingTypeRecord *)(const void *)c->buildings, id), resource);
         break;
@@ -760,7 +761,7 @@ void pharaoh_overlay_draw_building_status_top(PharaohOverlayTileContext *c, int3
     footprint = (int32_t)(c->footprints[cell(c)] & 0xfu);
     draw_map_image(c, x, y, 1, 0);
     if (b->house_size == 0) {
-        if (b->building_type == 0x47) {
+        if (b->building_type == BuildingGranary) {
             c->ops->draw_storage_goods(c->ops->user_data, building, (int32_t)cell(c), x, y);
         } else if (c->ops->is_farm(c->ops->user_data, building) != 0) {
             if ((c->edges[cell(c)] & 0x40u) != 0)

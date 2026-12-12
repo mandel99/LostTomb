@@ -1,4 +1,5 @@
 #include "pharaoh/runtime/city_sound.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -101,9 +102,9 @@ void pharaoh_sound_city_mark_building_view(
     if (building->state != 1u) return;
     sound_id = building_type_sound_ids[building->building_type];
     if (sound_id < 1) return;
-    if (building->building_type == 0x1e || building->building_type == 0x1f ||
-        building->building_type == 0x20 || building->building_type == 0x21 ||
-        building->building_type == 0xe2) {
+    if (building->building_type == BuildingBandstand || building->building_type == BuildingBooth ||
+        building->building_type == BuildingSenetHouse || building->building_type == BuildingPavilion ||
+        building->building_type == BuildingZoo) {
         if (sound_suppressed > 0 || building->num_workers < 1) return;
     }
     sound_views[sound_id].active = 1;

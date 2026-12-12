@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/build_requirements.h"
+#include "pharaoh/building/building_type_ids.h"
 
 _Static_assert(offsetof(PharaohScenarioPlayerRuntime,sphinx_stage)==0x433a,
     "native signed progress WORD");
@@ -29,25 +30,25 @@ uint8_t pharaoh_monument_resource_is_required(PharaohMonumentBuildRequirements *
             if (!id) continue;
             b=&c->demand->complex->buildings[id];
             switch (b->building_type) {
-            case 0xb7: {
+            case BuildingPyramid: {
                 PharaohPyramidProgressReport out;
                 pharaoh_pyramid_build_progress_report(c->demand->pyramid,id,&out);
                 percent=out.percent;break;
             }
-            case 0xcf:case 0xd0:
+            case BuildingSmallObelisk:case BuildingLargeObelisk:
                 incomplete=b->pyramid_work_phase!=100;goto known_state;
-            case 0xd2:
+            case BuildingSphinx:
                 incomplete=c->demand->players[*c->demand->current_player].sphinx_stage<16;
                 goto known_state;
-            case 0xd5:percent=pharaoh_sun_temple_progress(c->demand->complex,id,NULL);break;
-            case 0xe1:percent=pharaoh_library_progress(c->library,id,NULL);break;
-            case 0xe3:percent=pharaoh_caesareum_progress(c->caesareum,id,NULL);break;
-            case 0xe4:percent=pharaoh_lighthouse_progress(c->lighthouse,id,NULL);break;
-            case 0xe5:percent=pharaoh_small_royal_tomb_progress(c->royal_tombs,id,NULL);break;
-            case 0xe6:percent=pharaoh_abu_simbel_progress(c->demand->complex->buildings,id,NULL);break;
-            case 0xea:percent=pharaoh_medium_royal_tomb_progress(c->royal_tombs,id,NULL);break;
-            case 0xeb:percent=pharaoh_large_royal_tomb_progress(c->royal_tombs,id,NULL);break;
-            case 0xec:percent=pharaoh_grand_royal_tomb_progress(c->royal_tombs,id,NULL);break;
+            case BuildingSunTemple:percent=pharaoh_sun_temple_progress(c->demand->complex,id,NULL);break;
+            case BuildingAlexandriaLibrary:percent=pharaoh_library_progress(c->library,id,NULL);break;
+            case BuildingCaesareum:percent=pharaoh_caesareum_progress(c->caesareum,id,NULL);break;
+            case BuildingLighthouse:percent=pharaoh_lighthouse_progress(c->lighthouse,id,NULL);break;
+            case BuildingSmallRoyalTomb:percent=pharaoh_small_royal_tomb_progress(c->royal_tombs,id,NULL);break;
+            case BuildingAbuSimbel:percent=pharaoh_abu_simbel_progress(c->demand->complex->buildings,id,NULL);break;
+            case BuildingMediumRoyalTomb:percent=pharaoh_medium_royal_tomb_progress(c->royal_tombs,id,NULL);break;
+            case BuildingLargeRoyalTomb:percent=pharaoh_large_royal_tomb_progress(c->royal_tombs,id,NULL);break;
+            case BuildingGrandRoyalTomb:percent=pharaoh_grand_royal_tomb_progress(c->royal_tombs,id,NULL);break;
             default:percent=pharaoh_mausoleum_progress(c->demand->complex,id,NULL);break;
             }
             incomplete=percent<100;
@@ -66,13 +67,13 @@ uint8_t pharaoh_monument_guild_is_required(PharaohMonumentBuildRequirements *c,
 {
     static const int32_t stone[6]={24,25,26,30,34,35};
     switch (building_type) {
-    case 0xb1:return pharaoh_monument_resource_is_required(c,20,0);
-    case 0xb2:return pharaoh_monument_resource_is_required(c,12,0);
-    case 0xb3:
+    case BuildingCarpentersGuild:return pharaoh_monument_resource_is_required(c,20,0);
+    case BuildingBricklayersGuild:return pharaoh_monument_resource_is_required(c,12,0);
+    case BuildingStonemasonsGuild:
         for (int32_t i=0;i<6;++i)
             if (pharaoh_monument_resource_is_required(c,stone[i],0)) return 1;
         return 0;
-    case 0xe7:
+    case BuildingArtisansGuild:
         return pharaoh_monument_resource_is_required(c,33,0) ||
             pharaoh_monument_resource_is_required(c,11,0);
     default:return 0;

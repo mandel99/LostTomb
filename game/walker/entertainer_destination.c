@@ -1,4 +1,5 @@
 #include "pharaoh/walker/entertainer_destination.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 
 _Static_assert(sizeof(PharaohBuildingTypeRecord) == 0x108, "building stride");
@@ -8,7 +9,7 @@ _Static_assert(offsetof(PharaohWalkerQueryRecord, entertainment_building_id) == 
 static int is_eligible(const PharaohBuildingTypeRecord *b, int16_t first,
     int16_t second, int16_t third)
 {
-    return b->state == 1 && b->num_workers > 0 && b->building_type != 0 &&
+    return b->state == 1 && b->num_workers > 0 && b->building_type != BuildingNone &&
         (b->building_type == first || b->building_type == second || b->building_type == third);
 }
 static int32_t venue_tile(const PharaohEntertainerDestinationContext *c,

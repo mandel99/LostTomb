@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/scenario_slots.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/scenario/definition_counts.h"
 
 /* Native initialized tables0056F7D8/0056F7EC. */
@@ -33,24 +34,24 @@ int32_t pharaoh_monument_definition_for_building(
 {
     const PharaohBuildingTypeRecord *b = &c->buildings[building_id];
     switch (b->building_type) {
-    case 0xb7: return find_option(c, b, 1, 0, 0, 0);
-    case 0xcf: return find_option(c, b, 2, 2, 0, 1);
-    case 0xd0: return find_option(c, b, 2, 2, 1, 1);
-    case 0xd2: return find_option(c, b, 2, 1, 0, 3);
-    case 0xd5: return find_option(c, b, 2, 3, 0, 3);
-    case 0xde: {
+    case BuildingPyramid: return find_option(c, b, 1, 0, 0, 0);
+    case BuildingSmallObelisk: return find_option(c, b, 2, 2, 0, 1);
+    case BuildingLargeObelisk: return find_option(c, b, 2, 2, 1, 1);
+    case BuildingSphinx: return find_option(c, b, 2, 1, 0, 3);
+    case BuildingSunTemple: return find_option(c, b, 2, 3, 0, 3);
+    case BuildingMausoleum: {
         const int32_t result = find_option(c, b, 2, 4, 0, 2);
         if (result != -1) return result;
         return find_option(c, b, 2, 10, 0, 3);
     }
-    case 0xe1: return find_option(c, b, 2, 6, 0, 3);
-    case 0xe3: return find_option(c, b, 2, 7, 0, 3);
-    case 0xe4: return find_option(c, b, 2, 5, 0, 3);
-    case 0xe5: return find_option(c, b, 2, 10, 0, 3);
-    case 0xe6: return find_option(c, b, 2, 14, 0, 3);
-    case 0xea: return find_option(c, b, 2, 11, 0, 3);
-    case 0xeb: return find_option(c, b, 2, 12, 0, 3);
-    case 0xec: return find_option(c, b, 2, 13, 0, 3);
+    case BuildingAlexandriaLibrary: return find_option(c, b, 2, 6, 0, 3);
+    case BuildingCaesareum: return find_option(c, b, 2, 7, 0, 3);
+    case BuildingLighthouse: return find_option(c, b, 2, 5, 0, 3);
+    case BuildingSmallRoyalTomb: return find_option(c, b, 2, 10, 0, 3);
+    case BuildingAbuSimbel: return find_option(c, b, 2, 14, 0, 3);
+    case BuildingMediumRoyalTomb: return find_option(c, b, 2, 11, 0, 3);
+    case BuildingLargeRoyalTomb: return find_option(c, b, 2, 12, 0, 3);
+    case BuildingGrandRoyalTomb: return find_option(c, b, 2, 13, 0, 3);
     default: return -1;
     }
 }
@@ -69,25 +70,25 @@ void pharaoh_monument_rebuild_player_slots(const PharaohMonumentSlotContext *c)
         if ((b->state != 1 && b->state != 3) || b->runtime_value_016 == -1) continue;
         int32_t result;
         switch (b->building_type) {
-        case 0xb7:
+        case BuildingPyramid:
             result = pharaoh_monument_definition_for_building(c, (int32_t)id);
             id += (*c->pyramid_style == 5 ? c->mastaba_parts : c->pyramid_parts)
                 [b->pyramid_size_variant] - 1u;
             break;
-        case 0xcf: case 0xd0: case 0xe4:
+        case BuildingSmallObelisk: case BuildingLargeObelisk: case BuildingLighthouse:
             result = pharaoh_monument_definition_for_building(c, (int32_t)id); break;
-        case 0xd2:
+        case BuildingSphinx:
             if (b->runtime_value_038 != 0) continue;
             result = pharaoh_monument_definition_for_building(c, (int32_t)id); break;
-        case 0xd5: result = pharaoh_monument_definition_for_building(c, (int32_t)id); id += 99; break;
-        case 0xde: result = pharaoh_monument_definition_for_building(c, (int32_t)id); id += 115; break;
-        case 0xe1: result = pharaoh_monument_definition_for_building(c, (int32_t)id); id += 24; break;
-        case 0xe3: result = pharaoh_monument_definition_for_building(c, (int32_t)id); id += 8; break;
-        case 0xe5: result = pharaoh_monument_definition_for_building(c, (int32_t)id); id += 166; break;
-        case 0xe6: result = pharaoh_monument_definition_for_building(c, (int32_t)id); id += 15; break;
-        case 0xea: result = pharaoh_monument_definition_for_building(c, (int32_t)id); id += 157; break;
-        case 0xeb: result = pharaoh_monument_definition_for_building(c, (int32_t)id); id += 436; break;
-        case 0xec: result = pharaoh_monument_definition_for_building(c, (int32_t)id); id += 512; break;
+        case BuildingSunTemple: result = pharaoh_monument_definition_for_building(c, (int32_t)id); id += 99; break;
+        case BuildingMausoleum: result = pharaoh_monument_definition_for_building(c, (int32_t)id); id += 115; break;
+        case BuildingAlexandriaLibrary: result = pharaoh_monument_definition_for_building(c, (int32_t)id); id += 24; break;
+        case BuildingCaesareum: result = pharaoh_monument_definition_for_building(c, (int32_t)id); id += 8; break;
+        case BuildingSmallRoyalTomb: result = pharaoh_monument_definition_for_building(c, (int32_t)id); id += 166; break;
+        case BuildingAbuSimbel: result = pharaoh_monument_definition_for_building(c, (int32_t)id); id += 15; break;
+        case BuildingMediumRoyalTomb: result = pharaoh_monument_definition_for_building(c, (int32_t)id); id += 157; break;
+        case BuildingLargeRoyalTomb: result = pharaoh_monument_definition_for_building(c, (int32_t)id); id += 436; break;
+        case BuildingGrandRoyalTomb: result = pharaoh_monument_definition_for_building(c, (int32_t)id); id += 512; break;
         default: continue;
         }
         if (result > 0) {

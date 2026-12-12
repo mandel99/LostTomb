@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/building_stock_draw.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 
 _Static_assert(offsetof(PharaohBuildingTypeRecord,building_type)==0x10 &&
@@ -28,29 +29,29 @@ void pharaoh_building_draw_stock(PharaohBuildingStockDrawContext *c,
     int32_t first=(b->loads_stored_render-100)/100;
     int32_t second=(b->secondary_input_stock-100)/100;
     switch(b->building_type){
-    case 32:stock(c,first,2,StockSenet,x,y,107,5);break;
-    case 47:stock(c,first,4,StockMortuary,x,y,49,16);break;
-    case 51:stock(c,first,2,StockSchool,x,y,28,15);break;
-    case 53:stock(c,first,2,StockSchool,x,y,61,-13);break;
-    case 74:if(first>=0){static const int16_t places[4][2]={{70,25},{120,-25},{90,10},{40,-5}};int32_t view=b->industry_orientation-(int32_t)*c->orientation/2;if(view<0)view+=4;stock(c,first,4,StockWood,x,y,places[view][0],places[view][1]);}break;
-    case 95:stock(c,first,1,StockRecruiter,x,y,131,2);stock(c,second,1,StockFlax,x,y,74,10);break;
-    case 108:stock(c,first,4,StockWood,x,y,65,3);break;
-    case 110:stock(c,first,2,StockBarley,x,y,43,-1);break;
-    case 111:stock(c,first,1,StockLinen,x,y,41,1);break;
-    case 112:stock(c,first,1,StockWeapons,x,y,69,19);break;
-    case 113:stock(c,first,1,StockPotter,x,y,63,-1);break;
-    case 114:stock(c,first,1,StockClay,x,y,65,20);break;
-    case 115:stock(c,first,4,StockMeat,x,y,61,13);break;
-    case 177:stock(c,first,4,StockWood,x,y,41,8);break;
-    case 194:stock(c,first,1,StockReeds,x,y,38,7);break;
-    case 195:stock(c,first,4,StockPapyrus,x,y,34,17);break;
-    case 203:stock(c,first,4,StockPapyrus,x,y,35,4);break;
-    case 204:stock(c,second,1,StockReeds,x,y,91,2);stock(c,first,1,StockClay,x,y,52,-17);break;
-    case 205:stock(c,first,4,StockWood,x,y,166,-23);break;
-    case 226:stock(c,first,2,StockMeat,x,y,200,-10);stock(c,second,2,StockReeds,x,y,220,10);break;
-    case 227:stock(c,second,4,StockClay,x,y,1,7);stock(c,first,4,StockArtisans,x,y,46,12);break;
-    case 228:stock(c,second,1,StockLampsOil,x,y,50,20);stock(c,first,1,StockLampsClay,x,y,15,8);break;
-    case 229:stock(c,first,1,StockPaint,x,y,45,25);break;
+    case BuildingSenetHouse:stock(c,first,2,StockSenet,x,y,107,5);break;
+    case BuildingMortuary:stock(c,first,4,StockMortuary,x,y,49,16);break;
+    case BuildingScribalSchool:stock(c,first,2,StockSchool,x,y,28,15);break;
+    case BuildingLibrary:stock(c,first,2,StockSchool,x,y,61,-13);break;
+    case BuildingShipwright:if(first>=0){static const int16_t places[4][2]={{70,25},{120,-25},{90,10},{40,-5}};int32_t view=b->industry_orientation-(int32_t)*c->orientation/2;if(view<0)view+=4;stock(c,first,4,StockWood,x,y,places[view][0],places[view][1]);}break;
+    case BuildingRecruiter:stock(c,first,1,StockRecruiter,x,y,131,2);stock(c,second,1,StockFlax,x,y,74,10);break;
+    case BuildingWoodCutter:stock(c,first,4,StockWood,x,y,65,3);break;
+    case BuildingBrewery:stock(c,first,2,StockBarley,x,y,43,-1);break;
+    case BuildingWeaver:stock(c,first,1,StockLinen,x,y,41,1);break;
+    case BuildingWeaponsmith:stock(c,first,1,StockWeapons,x,y,69,19);break;
+    case BuildingJeweler:stock(c,first,1,StockPotter,x,y,63,-1);break;
+    case BuildingPotter:stock(c,first,1,StockClay,x,y,65,20);break;
+    case BuildingHuntingLodge:stock(c,first,4,StockMeat,x,y,61,13);break;
+    case BuildingCarpentersGuild:stock(c,first,4,StockWood,x,y,41,8);break;
+    case BuildingCattleRanch:stock(c,first,1,StockReeds,x,y,38,7);break;
+    case BuildingReedGatherer:stock(c,first,4,StockPapyrus,x,y,34,17);break;
+    case BuildingPapyrusMaker:stock(c,first,4,StockPapyrus,x,y,35,4);break;
+    case BuildingBrickworks:stock(c,second,1,StockReeds,x,y,91,2);stock(c,first,1,StockClay,x,y,52,-17);break;
+    case BuildingChariotMaker:stock(c,first,4,StockWood,x,y,166,-23);break;
+    case BuildingZoo:stock(c,first,2,StockMeat,x,y,200,-10);stock(c,second,2,StockReeds,x,y,220,10);break;
+    case BuildingCaesareum:stock(c,second,4,StockClay,x,y,1,7);stock(c,first,4,StockArtisans,x,y,46,12);break;
+    case BuildingLighthouse:stock(c,second,1,StockLampsOil,x,y,50,20);stock(c,first,1,StockLampsClay,x,y,15,8);break;
+    case BuildingSmallRoyalTomb:stock(c,first,1,StockPaint,x,y,45,25);break;
     default:break;
     }
 }

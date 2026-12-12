@@ -1,0 +1,20 @@
+{
+  "batch": 174,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Raw building type ids replaced by the shared building type enum; no function migrated",
+  "method": "game/include/pharaoh/building/building_type_ids.h names every building type id that has a native name: Pharaoh_Text.eng group 41 (the building names the info panels draw per type) and group 28, the per-type rows of Pharaoh_Model_*.txt and the native build menu tables already named in build_menu.c. Comparisons of building_type, switch labels on it, building_count indices, the scene count kinds and the venue sound check now use the names; the file-local building enums of construction_load.c, build_menu.c, construction_resource_warnings.c, enemy_queries.c, farm_harvest.c, venue_tiles.c, culture_metrics.c, event_actions.c, campaign_records.c and religion/building_types.c now use the shared header (venue_tiles.c had booth 30/bandstand 31 swapped; its 2x2 venue is type 31, the Booth). Every object of the rebuilt library equals the HEAD build member for member, so no Unicorn rerun was needed. walker_generation_live.c keeps its raw ids: including the header reorders that object's .rdata constants.",
+  "named": [
+    "Building type ids 0..236 (191 type names plus BuildingTypeCount = 237) in building_type_ids.h; 661 raw sites in 103 files."
+  ],
+  "verdicts": {},
+  "source_rebinds": [],
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "12bf06ffde3eb6b5f3350054ba6ca7fe9f50fd68d3645aa0557ee82fb0e60e14",
+    "library_sha256": "e4acdf996b9a971f4e02c44b460b4034a878f99d455d65139103e51cc242b926",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  }
+}

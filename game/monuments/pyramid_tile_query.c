@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/pyramid_tile_query.h"
+#include "pharaoh/building/building_type_ids.h"
 
 /* Unchanged canonical native004F3D70 and004ECEA0 query owners. */
 int32_t pharaoh_pyramid_effective_tile_stage(
@@ -13,7 +14,7 @@ int32_t pharaoh_pyramid_effective_tile_stage(
     uint32_t delta;
     uint8_t mask;
     uint32_t stage;
-    if (building_id == 0 || buildings[building_id].building_type != 183)
+    if (building_id == 0 || buildings[building_id].building_type != BuildingPyramid)
         return -1;
     building = &buildings[building_id];
     delta = cell - (uint32_t)building->grid_offset;

@@ -1,4 +1,5 @@
 #include "pharaoh/map/construction_routes.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/memory_fill.h"
 #include "pharaoh/map/ferry_routing.h"
 #include <stddef.h>
@@ -70,7 +71,7 @@ uint32_t pharaoh_map_can_place_canal_on_road(
     const PharaohConstructionRouteQueries *c,uint32_t tile)
 {
     const int32_t id=c->building_ids[tile];
-    if(id!=0 && c->buildings[id].building_type==138) return 1;
+    if(id!=0 && c->buildings[id].building_type==BuildingRoadblock) return 1;
     const uint32_t flags=c->terrain[tile];
     uint32_t image;
     volatile int32_t base;

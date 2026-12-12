@@ -1,4 +1,5 @@
 #include "pharaoh/building/venue_geometry.h"
+#include "pharaoh/building/building_type_ids.h"
 
 enum { MAP_WIDTH = 228, TERRAIN_WATER = 0x40 };
 
@@ -91,10 +92,10 @@ void pharaoh_construction_venue_fill_road_grid(
     int32_t x, int32_t y, int32_t building_type)
 {
     int32_t size;
-    if (building_type == 31) size = 2;
-    else if (building_type == 30) size = 3;
-    else if (building_type == 33) size = 4;
-    else if (building_type == 209) size = 5;
+    if (building_type == BuildingBooth) size = 2;
+    else if (building_type == BuildingBandstand) size = 3;
+    else if (building_type == BuildingPavilion) size = 4;
+    else if (building_type == BuildingFestivalSquare) size = 5;
     else size = 1;
 
     for (int32_t i = 0; i < PHARAOH_CONSTRUCTION_VENUE_GRID_CELLS; ++i)

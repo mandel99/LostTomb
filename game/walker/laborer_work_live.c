@@ -1,4 +1,5 @@
 #include "pharaoh/walker/laborer_work_live.h"
+#include "pharaoh/building/building_type_ids.h"
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==0x108 &&
     offsetof(PharaohBuildingTypeRecord,runtime_value_b4)==0xb4 &&
     offsetof(PharaohBuildingTypeRecord,runtime_value_a7)==0xa7 &&
@@ -52,7 +53,7 @@ static void collect_monuments(const PharaohLaborerWorkLive *c,int32_t walker,int
         PharaohBuildingTypeRecord *b=&c->buildings[i];
         if(b->state!=1)continue;
         int32_t mason=0;uint8_t eligible=0;
-        if(b->building_type==0xb7) {
+        if(b->building_type==BuildingPyramid) {
             if(b->pyramid_work_phase<=1) {
                 mason=o->waiting_mason(u,i,0);eligible=(uint8_t)(mason!=0);
             }else{
@@ -88,7 +89,7 @@ static void assign(const PharaohLaborerWorkLive *c,int32_t walker,int32_t buildi
         c->walkers[current].destination_y=(int16_t)*c->result_y;w->roam_length=0;
         return;
     }
-    if(b->building_type==0xb7) {
+    if(b->building_type==BuildingPyramid) {
         if(b->pyramid_work_phase>1) {
             w->entertainment_building_id=(int16_t)building;w->leading_walker_id=0;
             w->action_state=17;w->wait_ticks=0;

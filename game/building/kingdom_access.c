@@ -1,4 +1,5 @@
 #include "pharaoh/building/kingdom_access.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 #include "pharaoh/ui/message_ids.h"
 
@@ -48,7 +49,7 @@ void pharaoh_building_remove_highest_serial(PharaohBuildingAccessContext *c)
     ops->post_message(ops->user_data,MessageKingdomRoadBlocked,0,b->grid_offset,0,0);
     b->state=4;
     *c->removal_undo=0;
-    if (b->building_type==202) ops->remove_special(ops->user_data,chosen);
+    if (b->building_type==BuildingGatehouseUp) ops->remove_special(ops->user_data,chosen);
     else ops->remove_footprint(ops->user_data,chosen,b->x,b->y,b->size,b->size);
     const int32_t kind=b->building_type;
     if (kind==31 || kind==30 || kind==33 || kind==209)
@@ -144,7 +145,7 @@ static void update_house(PharaohBuildingAccessContext *c,
         const uint32_t tile=(uint32_t)*map.last_tile;
         if (c->access->routing_distance[tile]==0) {
             b->distance_from_entry=0;
-            const uint8_t empty=b->building_type==10 && b->house_population==0;
+            const uint8_t empty=b->building_type==BuildingHouseCrudeHut && b->house_population==0;
             uint16_t timer=b->access_failure_ticks;
             if (!timer && (empty || !*pending)) *pending=(uint32_t)b->grid_offset;
             timer=(uint16_t)(timer+1u);b->access_failure_ticks=timer;

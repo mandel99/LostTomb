@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/progress_reports.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <limits.h>
 #include <stddef.h>
 #include <stdlib.h>
@@ -219,7 +220,7 @@ void pharaoh_pyramid_build_progress_report(PharaohPyramidSummaryContext *c,int32
     uint32_t size;
     int32_t root,blocks,casing,style,preparationTotal=0;
     *output=(PharaohPyramidProgressReport){0};
-    if (Pyramid54Building(c,buildingId)->building_type!=183) return;
+    if (Pyramid54Building(c,buildingId)->building_type!=BuildingPyramid) return;
     root=buildingId-Pyramid54Building(c,buildingId)->subtype;
     main=Pyramid54Building(c,root);
     size=main->pyramid_size_variant;

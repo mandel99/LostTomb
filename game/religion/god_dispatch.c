@@ -1,5 +1,6 @@
 /* God effect dispatcher 0x004C47A0, festivals and the pyramid hurry blessing. */
 #include "pharaoh/religion/god_effects.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/core/integer_clamp.h"
 #include "pharaoh/simulation/culture_ratings.h"
@@ -487,8 +488,8 @@ static void ReligionManagerMinorWrath(PharaohGodEffectContext *c, int32_t god)
         p->effect_4988 = 12;
         return;
     case 2:
-        /* Storage yards (types 0x48 and 0xC1). */
-        if (c->building_count_total[0xc1] + c->building_count_total[0x48] != 0) {
+        /* Ptah needs a storage yard to curse. */
+        if (c->building_count_total[BuildingStorageYardUp] + c->building_count_total[BuildingStorageYard] != 0) {
             post(c, MessagePtahIsUpset);
             pharaoh_ptah_minor_curse(c, 1);
             return;

@@ -1,4 +1,5 @@
 #include "pharaoh/city/labor.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/map/ferry_routing.h"
 #include "pharaoh/core/percentage_adjust.h"
 
@@ -225,7 +226,7 @@ next_second:
     }
     if(bound>=1) for(int32_t id=1;;++id){
         PharaohBuildingTypeRecord *const b=&c->buildings[id];
-        if(b->state==1 && b->building_type==136){
+        if(b->state==1 && b->building_type==BuildingFerryLanding){
             if(b->num_workers!=0 && c->buildings[b->linked_ferry_building_id].num_workers>0)
                 pharaoh_ferry_update_tiles(ferry,id,1,1);
             else{pharaoh_ferry_update_tiles(ferry,id,1,3);pharaoh_ferry_queues_release(ferry,id);}

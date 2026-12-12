@@ -1,4 +1,5 @@
 #include "pharaoh/building/construction_site_checks.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 #include "pharaoh/ui/warning_ids.h"
 
@@ -124,7 +125,7 @@ uint8_t pharaoh_sun_temple_has_completed(PharaohComplexProgressContext *c)
 {
     for(int32_t id=1;id<4000;++id){
         const PharaohBuildingTypeRecord *building=&c->buildings[id];
-        if(building->state==1&&building->building_type==213){
+        if(building->state==1&&building->building_type==BuildingSunTemple){
             if(pharaoh_sun_temple_progress(c,id,NULL)==100)return 1;
             id+=99;
         }

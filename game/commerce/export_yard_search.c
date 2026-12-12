@@ -1,5 +1,6 @@
 /* Storage yard supplying a trader's exports. */
 #include "pharaoh/commerce/export_yard_search.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/commerce/storage_queries.h"
@@ -67,7 +68,7 @@ int32_t pharaoh_export_yard_search(const PharaohExportYardContext *c,
     for (int32_t id = 1; id < 4000; ++id) {
         int32_t score = 0x20, part = id;
         b = bld(c, id);
-        if (b->state != 1 || (b->building_type != 0x48 && b->building_type != 0xc1) || b->has_road_access == 0
+        if (b->state != 1 || (b->building_type != BuildingStorageYard && b->building_type != BuildingStorageYardUp) || b->has_road_access == 0
                 || b->distance_from_entry <= 0 || b->road_network_id != network
                 || o->storage_amount(o->user_data, id, get_resource(c)) < 100) {
             continue;
@@ -134,7 +135,7 @@ int32_t pharaoh_import_yard_search(const PharaohImportYardContext *c,
         uint8_t policy;
         int16_t limit;
         b = record(c->buildings, id);
-        if (b->state != 1 || (b->building_type != 0x48 && b->building_type != 0xc1) || b->has_road_access == 0
+        if (b->state != 1 || (b->building_type != BuildingStorageYard && b->building_type != BuildingStorageYardUp) || b->has_road_access == 0
                 || b->distance_from_entry <= 0 || b->road_network_id != network || b->num_workers <= 0) {
             continue;
         }
@@ -221,7 +222,7 @@ int32_t pharaoh_trader_yard_search(const PharaohTraderYardContext *c,
         const PharaohBuildingStorageRecord *slot;
         int32_t wanted = 0, score = 0x20, part = id;
         b = record(c->buildings, id);
-        if (b->state != 1 || (b->building_type != 0x48 && b->building_type != 0xc1) || b->has_road_access == 0
+        if (b->state != 1 || (b->building_type != BuildingStorageYard && b->building_type != BuildingStorageYardUp) || b->has_road_access == 0
                 || b->distance_from_entry <= 0 || b->num_workers == 0) {
             continue;
         }

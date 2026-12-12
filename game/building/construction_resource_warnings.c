@@ -1,4 +1,5 @@
 #include "pharaoh/building/construction_resource_warnings.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <string.h>
 #include "pharaoh/ui/warning_ids.h"
 
@@ -48,28 +49,6 @@ typedef enum ResourceType {
 } ResourceType;
 
 enum {
-    BuildingAlexandriaLibrary = 225,
-    BuildingArtisansGuild = 231,
-    BuildingBrewery = 110,
-    BuildingBrickworks = 204,
-    BuildingCaesareum = 227,
-    BuildingCarpentersGuild = 177,
-    BuildingCattleRanch = 194,
-    BuildingJeweler = 113,
-    BuildingLampMaker = 232,
-    BuildingLibrary = 53,
-    BuildingLighthouse = 228,
-    BuildingMausoleum = 222,
-    BuildingMortuary = 47,
-    BuildingPaintMaker = 233,
-    BuildingPapyrusMaker = 203,
-    BuildingPotter = 114,
-    BuildingPyramid = 183,
-    BuildingScribalSchool = 51,
-    BuildingSenetHouse = 32,
-    BuildingSunTemple = 213,
-    BuildingWeaver = 111,
-    BuildingZoo = 226,
     TradeStatusImport = 1,
     TradeStatusImportAsNeeded = 3,
 };

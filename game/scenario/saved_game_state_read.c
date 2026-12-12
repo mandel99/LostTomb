@@ -1,4 +1,5 @@
 #include "pharaoh/scenario/saved_game_state_read.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -136,11 +137,11 @@ void pharaoh_saved_game_state_read(PharaohSavedGameReadContext *c,
         const PharaohBuildingTypeRecord *const b = &c->buildings[id];
         if (b->state != 1) continue;
         switch (b->building_type) {
-        case 0xe3: present[0] = 1; break;
-        case 0xe4: present[1] = 1; break;
-        case 0xe1: present[2] = 1; break;
-        case 0xe6: present[3] = 1; break;
-        case 0xe5: case 0xea: case 0xeb: case 0xec:
+        case BuildingCaesareum: present[0] = 1; break;
+        case BuildingLighthouse: present[1] = 1; break;
+        case BuildingAlexandriaLibrary: present[2] = 1; break;
+        case BuildingAbuSimbel: present[3] = 1; break;
+        case BuildingSmallRoyalTomb: case BuildingMediumRoyalTomb: case BuildingLargeRoyalTomb: case BuildingGrandRoyalTomb:
             present[4] = 1; break;
         default: break;
         }

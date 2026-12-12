@@ -1,4 +1,5 @@
 #include "pharaoh/platform/windows_city_ui.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/platform/windows_clock.h"
 #include "pharaoh/ui/debug_info.h"
 #include "pharaoh/ui/label_text.h"
@@ -1770,7 +1771,7 @@ int32_t pharaoh_windows_city_ui_empty_info_input(PharaohWindowsStartupHost *h)
     /* The legion order 0x00406720 and the festival border 0x00516020 have
        no host owner yet; those windows are not entered. */
     if(u->info_state.mode==4||(u->info_state.mode==2&&
-       u->info.buildings[u->info_state.building_id].building_type==209)) {
+       u->info.buildings[u->info_state.building_id].building_type==BuildingFestivalSquare)) {
         pharaoh_windows_diagnostic_log("LostTomb: building information input needs the legion/festival owner\n");
         return 0;
     }

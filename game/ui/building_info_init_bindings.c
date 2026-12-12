@@ -1,4 +1,5 @@
 #include "pharaoh/ui/building_info_init_bindings.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/map/terrain_queries.h"
@@ -450,7 +451,7 @@ PharaohBuildingInfoInitResult pharaoh_building_info_init_bindings_empty_terrain_
     const int32_t index=(int32_t)grid;
     if(!pharaoh_map_grid_is_inside(g,index%PHARAOH_MAP_GRID_WIDTH,index/PHARAOH_MAP_GRID_WIDTH))
         return result(PHARAOH_INFO_INIT_OUTSIDE_EMPTY_TERRAIN_DOMAIN,0x004f7e50u,"empty terrain: actual cursor diamond");
-    if(c->building_ids[index]!=0 || ui->buildings[0].building_type!=0)
+    if(c->building_ids[index]!=0 || ui->buildings[0].building_type!=BuildingNone)
         return result(PHARAOH_INFO_INIT_OUTSIDE_EMPTY_TERRAIN_DOMAIN,0x004f7e50u,"empty terrain: grid building0 / record0 sentinel");
     for(int32_t i=0;i<9;++i) {
         const int64_t neighbour=grid+c->neighbours[i];

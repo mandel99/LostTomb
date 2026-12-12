@@ -1,4 +1,5 @@
 #include "pharaoh/scenario/saved_walker_names.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/building/type_queries.h"
 
 static int32_t normal_name_group(uint8_t type)
@@ -48,13 +49,13 @@ void pharaoh_saved_walker_names_repair(PharaohWalkerQueryRecord walkers[2000],
         if (type == 91) {
             uint8_t replacement;
             switch (buildings[walker->building_id].building_type) {
-            case 30: case 34: replacement = 16; break;
-            case 31: case 32: case 36: case 226: replacement = 15; break;
-            case 33: case 35: replacement = 17; break;
-            case 51: case 53: replacement = 29; break;
-            case 60: case 61: case 62: case 63: case 64:
-            case 65: case 66: case 67: case 68: case 69:
-            case 151: case 156: replacement = 27; break;
+            case BuildingBandstand: case BuildingConservatory: replacement = 16; break;
+            case BuildingBooth: case BuildingSenetHouse: case BuildingJugglerSchool: case BuildingZoo: replacement = 15; break;
+            case BuildingPavilion: case BuildingDanceSchool: replacement = 17; break;
+            case BuildingScribalSchool: case BuildingLibrary: replacement = 29; break;
+            case BuildingTempleOsiris: case BuildingTempleRa: case BuildingTemplePtah: case BuildingTempleSeth: case BuildingTempleBast:
+            case BuildingTempleComplexOsiris: case BuildingTempleComplexRa: case BuildingTempleComplexPtah: case BuildingTempleComplexSeth: case BuildingTempleComplexBast:
+            case BuildingTempleGod5: case BuildingTempleComplexGod5: replacement = 27; break;
             default: replacement = 40; break;
             }
             walker->counting_action_00b = replacement;

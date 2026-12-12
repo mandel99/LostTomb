@@ -1,18 +1,8 @@
 #include "pharaoh/building/farm_harvest.h"
+#include "pharaoh/building/building_type_ids.h"
 
 enum {
     PHARAOH_BUILDING_IN_USE = 1,
-    PHARAOH_BUILDING_BARLEY_FARM = 100,
-    PHARAOH_BUILDING_FLAX_FARM = 101,
-    PHARAOH_BUILDING_GRAIN_FARM = 102,
-    PHARAOH_BUILDING_LETTUCE_FARM = 103,
-    PHARAOH_BUILDING_POMEGRANATES_FARM = 104,
-    PHARAOH_BUILDING_CHICKPEAS_FARM = 105,
-    PHARAOH_BUILDING_GRANARY = 71,
-    PHARAOH_BUILDING_GRANARY_UP = 191,
-    PHARAOH_BUILDING_REED_GATHERER = 195,
-    PHARAOH_BUILDING_FIG_FARM = 196,
-    PHARAOH_BUILDING_HENNA_FARM = 224,
     PHARAOH_FLOOD_IMMINENT = 1,
     PHARAOH_WALKER_DEAD = 2,
     PHARAOH_WALKER_LABORER = 85,
@@ -36,15 +26,15 @@ int32_t pharaoh_farm_harvest_loads(
     if (context->operations.is_farm(context->user_data, building_id)) {
         /* Crop row of the farm types (jump table 0x00488584/0x004885AC). */
         switch (building->building_type) {
-        case PHARAOH_BUILDING_BARLEY_FARM: crop = 0; break;
-        case PHARAOH_BUILDING_FLAX_FARM: crop = 1; break;
-        case PHARAOH_BUILDING_GRAIN_FARM: crop = 2; break;
-        case PHARAOH_BUILDING_LETTUCE_FARM: crop = 3; break;
-        case PHARAOH_BUILDING_POMEGRANATES_FARM: crop = 4; break;
-        case PHARAOH_BUILDING_CHICKPEAS_FARM: crop = 5; break;
-        case PHARAOH_BUILDING_FIG_FARM: crop = 7; break;
-        case PHARAOH_BUILDING_REED_GATHERER: crop = 8; break;
-        case PHARAOH_BUILDING_HENNA_FARM: crop = 9; break;
+        case BuildingBarleyFarm: crop = 0; break;
+        case BuildingFlaxFarm: crop = 1; break;
+        case BuildingGrainFarm: crop = 2; break;
+        case BuildingLettuceFarm: crop = 3; break;
+        case BuildingPomegranatesFarm: crop = 4; break;
+        case BuildingChickpeasFarm: crop = 5; break;
+        case BuildingFigFarm: crop = 7; break;
+        case BuildingReedGatherer: crop = 8; break;
+        case BuildingHennaFarm: crop = 9; break;
         default: break;
         }
     }
@@ -120,16 +110,16 @@ void pharaoh_farm_warn_food_storage(PharaohFarmStorageContext *context)
             else if ((amount = farm_storage_expected(context, building_id)) == 0) continue;
             /* Each crop test asks the farm object again before the type. */
             if (context->operations.is_farm(context->user_data, building_id) &&
-                building->building_type == PHARAOH_BUILDING_BARLEY_FARM) continue;
+                building->building_type == BuildingBarleyFarm) continue;
             if (context->operations.is_farm(context->user_data, building_id) &&
-                building->building_type == PHARAOH_BUILDING_FLAX_FARM) continue;
+                building->building_type == BuildingFlaxFarm) continue;
             if (context->operations.is_farm(context->user_data, building_id) &&
-                building->building_type == PHARAOH_BUILDING_HENNA_FARM) continue;
+                building->building_type == BuildingHennaFarm) continue;
             if (context->osiris_double_farm_yield != 0)
                 amount = (int32_t)((uint32_t)amount + (uint32_t)amount);
             produced = (int32_t)((uint32_t)produced + (uint32_t)amount);
-        } else if (building->building_type == PHARAOH_BUILDING_GRANARY ||
-                   building->building_type == PHARAOH_BUILDING_GRANARY_UP) {
+        } else if (building->building_type == BuildingGranary ||
+                   building->building_type == BuildingGranaryUp) {
             stored = (int32_t)((uint32_t)stored +
                 (uint32_t)building->granary_food_56[0]);
         }

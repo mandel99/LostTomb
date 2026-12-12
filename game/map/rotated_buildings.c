@@ -1,4 +1,5 @@
 #include "pharaoh/map/rotated_buildings.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/map/surface_queries.h"
 #include <stddef.h>
 
@@ -88,7 +89,7 @@ static void venue(PharaohRotatedBuildingContext *c,int32_t id,
 {
     if (kind==30) {
         const int32_t next=b->next_part_building_id;
-        if (building(c,next)->building_type==30)
+        if (building(c,next)->building_type==BuildingBandstand)
             c->operations->bandstand_adjacent(c->operations->bandstand_user_data!=NULL?
                 c->operations->bandstand_user_data:c->operations->user_data,id,b->x,b->y);
     }
@@ -104,7 +105,7 @@ void pharaoh_pyramids_update_all_images(PharaohRotatedBuildingContext *c)
 {
     uint32_t id=1;
     do {
-        if (building(c,(int32_t)id)->state!=0 && building(c,(int32_t)id)->building_type==183) {
+        if (building(c,(int32_t)id)->state!=0 && building(c,(int32_t)id)->building_type==BuildingPyramid) {
             c->operations->pyramid(c->operations->pyramid_user_data!=NULL?
                 c->operations->pyramid_user_data:c->operations->user_data,(int32_t)id);
             const uint8_t variant=building(c,(int32_t)id)->pyramid_size_variant;

@@ -1,4 +1,5 @@
 #include "pharaoh/simulation/disease.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <stddef.h>
 #include "pharaoh/scenario/player_record.h"
@@ -52,7 +53,7 @@ void pharaoh_city_health_plague_spread(PharaohDiseaseUpdateContext *c,
         *c->scan_x=left;
         if(left<=right)do{
             id=c->building_grid[tile];b=&c->buildings[id];
-            if(id!=0&&b->state!=0u&&b->building_type>=10&&b->building_type<=29&&
+            if(id!=0&&b->state!=0u&&b->building_type>=BuildingHouseCrudeHut&&b->building_type<=BuildingHousePalatialEstate&&
                 b->house_population!=0&&((const uint8_t *)(const void *)b)[0x87]==0u){
                 c->infect_house(c->user_data,id);tile=*c->scan_tile;
             }

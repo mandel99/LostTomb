@@ -1,4 +1,5 @@
 #include "pharaoh/walker/record_queries.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/building/model_types.h"
 #include "pharaoh/core/memory_fill.h"
@@ -614,7 +615,7 @@ uint8_t pharaoh_monument_worker_route_has_gap(
     int32_t part_id;
     if (walker->slot_link_id <= 0) return 1;
     building_id = building_id_grid[walker->destination_grid_offset];
-    if (building_id == 0 || buildings[building_id].building_type != 183)
+    if (building_id == 0 || buildings[building_id].building_type != BuildingPyramid)
         return 1;
     remaining = walker->route_length - walker->route_progress;
     root = building_id - buildings[building_id].subtype;
@@ -786,7 +787,7 @@ int32_t pharaoh_walker_route_find_ferry_on_path(
 
     while (route_position < walker->route_length) {
         const int32_t tile_building_id = building_id_grid[tile];
-        if (buildings[tile_building_id].building_type == 0x88 &&
+        if (buildings[tile_building_id].building_type == BuildingFerryLanding &&
             tile_building_id == linked_building_id) {
             if (buildings[ferry_building_id].num_workers > 0 &&
                 buildings[linked_building_id].num_workers > 0) return 1;
@@ -996,7 +997,7 @@ int32_t pharaoh_trade_ship_can_leave_dock(
         &buildings[ship->entertainment_building_id];
     int32_t slot;
     if (dock->state != 1 ||
-        (dock->building_type != 0x4b && dock->building_type != 0xc0) ||
+        (dock->building_type != BuildingDock && dock->building_type != BuildingDockUp) ||
         dock->num_workers <= 0)
         return 1;
     for (slot = 0; slot < 3; ++slot) {
@@ -1021,7 +1022,7 @@ int32_t pharaoh_trade_ship_dock_activity(
         &buildings[ship->entertainment_building_id];
 
     if (dock->state != 1 ||
-        (dock->building_type != 0x4b && dock->building_type != 0xc0)) {
+        (dock->building_type != BuildingDock && dock->building_type != BuildingDockUp)) {
         return 1;
     }
     for (int32_t slot = 0; slot < 3; ++slot) {

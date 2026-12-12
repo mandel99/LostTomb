@@ -1,5 +1,6 @@
 /* Tile collapse and robbery losses (Pharaoh.exe 0x004690F0, 0x00469140, 0x00469F80). */
 #include "pharaoh/city/cell_collapse.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/scenario/player_record.h"
@@ -78,13 +79,13 @@ static void robbery_losses(PharaohCellCollapseContext *c, int32_t id)
     add_player(&player(c)->stolen_amount_current_year, amount);
     add_player(&player(c)->treasury, -amount);
     switch (building(c, id)->building_type) {
-    case 0x54: case 0x55: case 0x56: case 0x57:
+    case BuildingVillagePalace: case BuildingTownPalace: case BuildingTaxCollector: case BuildingTaxCollectorUp:
         c->post_warning(c->user, 201, 0, 0);
         break;
-    case 0xb8:
+    case BuildingCourthouse:
         c->post_warning(c->user, 202, 0, 0);
         break;
-    case 0xbb: case 0xbc: case 0xbd:
+    case BuildingVillagePalaceUp: case BuildingTownPalaceUp: case BuildingCityPalace:
         c->post_warning(c->user, 200, 0, 0);
         break;
     default:

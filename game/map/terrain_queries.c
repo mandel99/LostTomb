@@ -1,4 +1,5 @@
 #include "pharaoh/map/terrain_queries.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/map/road_access.h"
 #include "pharaoh/simulation/flood_simulation.h"
 
@@ -544,7 +545,7 @@ int32_t pharaoh_map_ferry_landing_at(
         return 999;
     tile = map->origin + y * PHARAOH_MAP_GRID_WIDTH + x;
     building_id = map->building_ids[tile];
-    if (building_id == 0 || map->buildings[building_id].building_type != 136)
+    if (building_id == 0 || map->buildings[building_id].building_type != BuildingFerryLanding)
         return 0;
     if (map->building_ids[tile + 1] != building_id ||
         map->building_ids[tile + PHARAOH_MAP_GRID_WIDTH] != building_id ||
@@ -974,7 +975,7 @@ void pharaoh_map_water_supply_clear_canals(
             if ((flags & 4u) != 0 || (flags & 0x100u) == 0) continue;
             building_id = building_ids[tile];
             if (building_id == 0 ||
-                buildings[building_id].building_type == 138) {
+                buildings[building_id].building_type == BuildingRoadblock) {
                 canal_water[tile] = 0;
                 if ((property_flags[tile] & 0x80u) == 0 &&
                     building_id == 0 &&

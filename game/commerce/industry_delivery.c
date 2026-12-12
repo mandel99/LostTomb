@@ -1,5 +1,6 @@
 /* Raw material deliveries to workshops and monuments. */
 #include "pharaoh/commerce/industry_delivery.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/building/type_queries.h"
@@ -30,9 +31,9 @@ int32_t pharaoh_industry_material_resource(int32_t type)
 int32_t pharaoh_industry_capacity(int32_t building_type)
 {
     switch (building_type) {
-    case 0x20: case 0x33: return 300;
-    case 0x2f: case 0x35: return 500;
-    case 0x54: case 0x55: case 0x56: case 0x57: case 0xb8: case 0xbb: case 0xbc: case 0xbd:
+    case BuildingSenetHouse: case BuildingScribalSchool: return 300;
+    case BuildingMortuary: case BuildingLibrary: return 500;
+    case BuildingVillagePalace: case BuildingTownPalace: case BuildingTaxCollector: case BuildingTaxCollectorUp: case BuildingCourthouse: case BuildingVillagePalaceUp: case BuildingTownPalaceUp: case BuildingCityPalace:
         return 100000;
     default: return 200;
     }
@@ -40,13 +41,13 @@ int32_t pharaoh_industry_capacity(int32_t building_type)
 
 int pharaoh_industry_accepts_goods(int32_t building_type)
 {
-    if (building_type >= 0x6e && building_type <= 0x72) {
+    if (building_type >= BuildingBrewery && building_type <= BuildingPotter) {
         return 1;
     }
     switch (building_type) {
-    case 0x20: case 0x2f: case 0x33: case 0x35: case 0x4a: case 0xb1: case 0xb2: case 0xbb:
-    case 0xbc: case 0xbd: case 0xc2: case 0xcb: case 0xcc: case 0xcd: case 0xe2: case 0xe7:
-    case 0xe8: case 0xe9:
+    case BuildingSenetHouse: case BuildingMortuary: case BuildingScribalSchool: case BuildingLibrary: case BuildingShipwright: case BuildingCarpentersGuild: case BuildingBricklayersGuild: case BuildingVillagePalaceUp:
+    case BuildingTownPalaceUp: case BuildingCityPalace: case BuildingCattleRanch: case BuildingPapyrusMaker: case BuildingBrickworks: case BuildingChariotMaker: case BuildingZoo: case BuildingArtisansGuild:
+    case BuildingLampMaker: case BuildingPaintMaker:
         return 1;
     default:
         return 0;
@@ -126,7 +127,7 @@ int32_t pharaoh_industry_delivery_destination(const PharaohIndustryDeliveryConte
     *c->road_x = b->road_access_x;
     *c->road_y = b->road_access_y;
     if (selected != 0) {
-        if (b->building_type == 0xcc && resource == pharaoh_industry_material_resource(b->secondary_resource_model)) {
+        if (b->building_type == BuildingBrickworks && resource == pharaoh_industry_material_resource(b->secondary_resource_model)) {
             ++b->destination_payload_total;
         } else {
             ++b->destination_walker_count;

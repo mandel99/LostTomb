@@ -1,4 +1,5 @@
 #include "pharaoh/population/culture_metrics.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/population/migration.h"
 #include "pharaoh/core/percentage_scale.h"
 
@@ -48,11 +49,6 @@ void pharaoh_population_rebuild_yearly_totals(
 }
 
 enum {
-    BUILDING_BANDSTAND = 0x1e,
-    BUILDING_BOOTH = 0x1f,
-    BUILDING_SENET_HOUSE = 0x20,
-    BUILDING_PAVILION = 0x21,
-    BUILDING_ZOO = 0xe2,
     VENUE_NONE = 0,
     VENUE_JUGGLERS = 1,
     VENUE_MUSICIANS = 2,
@@ -125,22 +121,22 @@ void pharaoh_entertainment_calculate_culture(
         const PharaohBuildingTypeRecord *const b = &buildings[id];
         if (b->state != 1) continue;
         switch (b->building_type) {
-        case BUILDING_BOOTH:
+        case BuildingBooth:
             culture_show(shows[0], b, 0, 1);
             break;
-        case BUILDING_BANDSTAND:
+        case BuildingBandstand:
             culture_show(shows[0], b, 0, 2);
             culture_show(shows[1], b, 1, 2);
             break;
-        case BUILDING_PAVILION:
+        case BuildingPavilion:
             culture_show(shows[0], b, 0, 3);
             culture_show(shows[1], b, 1, 3);
             culture_show(shows[2], b, 2, 3);
             break;
-        case BUILDING_SENET_HOUSE:
+        case BuildingSenetHouse:
             culture_show(shows[3], b, 0, 100);
             break;
-        case BUILDING_ZOO:
+        case BuildingZoo:
             culture_show(zoo, b, 0, 100);
             break;
         default:

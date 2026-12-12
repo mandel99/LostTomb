@@ -1,4 +1,5 @@
 #include "pharaoh/map/vegetation_growth_live.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/percentage_adjust.h"
 #include <stddef.h>
 #include "pharaoh/scenario/player_record.h"
@@ -20,9 +21,9 @@ static void search(const PharaohVegetationGrowthLive*c,int32_t front,int32_t bac
     for(int32_t id=1;id<=*c->highest_building;id++){
         const PharaohBuildingTypeRecord*b=c->buildings+id;
         if(b->state!=1||b->num_workers==0)continue;
-        if(b->building_type==0x6c&&!*c->water_found){
+        if(b->building_type==BuildingWoodCutter&&!*c->water_found){
             if(c->route(c->user,b->road_access_x,b->road_access_y,c->candidate_tiles,front))*c->water_found=1;
-        }else if(b->building_type==0xc3&&!*c->land_found){
+        }else if(b->building_type==BuildingReedGatherer&&!*c->land_found){
             /* Native passes the decremented index, not the first populated slot. */
             if(c->route(c->user,b->road_access_x,b->road_access_y,c->candidate_tiles+back,3999-back))*c->land_found=1;
         }

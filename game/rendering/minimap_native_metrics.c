@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/minimap_native_metrics.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/commerce/storage_queries.h"
 
 #include <string.h>
@@ -23,7 +24,7 @@ int32_t pharaoh_minimap_fire_risk_height(
     const PharaohMinimapNativeMetrics *context, int32_t building_id)
 {
     const PharaohBuildingTypeRecord *building = &context->buildings[building_id];
-    if (building->building_type == 0xa7 || building->building_type == 99 ||
+    if (building->building_type == BuildingFirehouse || building->building_type == BuildingBurningRuin ||
         !farm_face_is_visible(context, building_id)) return 0;
     return building->fire_risk / 100;
 }
@@ -34,7 +35,7 @@ int32_t pharaoh_minimap_damage_risk_height(
 {
     const PharaohBuildingTypeRecord *building = &context->buildings[building_id];
     *context->active_sprite_image = context->map_image[*context->current_map_cell];
-    if (building->building_type == 0x51 ||
+    if (building->building_type == BuildingArchitectPost ||
         !farm_face_is_visible(context, building_id)) return 0;
     return building->damage_risk / 100;
 }
@@ -85,10 +86,10 @@ bool pharaoh_minimap_storage_delivery_missing(
     bool set_missing = false;
 
     if (building->house_size != 0) return false;
-    if (building->building_type == 0x5c || building->building_type == 0xb4) {
+    if (building->building_type == BuildingWell || building->building_type == BuildingWaterSupply) {
         set_missing = building->farm_water_access == 0;
     } else if (pharaoh_building_is_farm(context->buildings, building_id) ||
-        (building->building_type >= 0x6a && building->building_type <= 0x6d)) {
+        (building->building_type >= BuildingStoneQuarry && building->building_type <= BuildingClayPit)) {
         set_missing = delivery_walker_is_active(context, building->walker_id);
     } else if (type_uses_idle_delivery_rule(building->building_type)) {
         set_missing = delivery_walker_is_active(context, building->walker_id) ||
@@ -121,17 +122,17 @@ int32_t pharaoh_minimap_resource_height(
     int32_t amount;
 
     switch (building->building_type) {
-    case 0x46: case 0xbe:
+    case BuildingBazaar: case BuildingBazaarUp:
         amount = context->stock_values_799a2e[base + (uint32_t)slot];
         break;
-    case 0x47: case 0xbf:
+    case BuildingGranary: case BuildingGranaryUp:
         amount = context->stock_values_799a2e[base + (uint32_t)resource];
         break;
-    case 0x48: case 0xc1:
+    case BuildingStorageYard: case BuildingStorageYardUp:
         amount = pharaoh_storageyard_resource_amount(
             context->buildings, building_id, resource);
         break;
-    case 0x49:
+    case BuildingStorageRoom:
         amount = pharaoh_storageyard_resource_amount(context->buildings,
             pharaoh_building_follow_link(context->buildings, building_id), resource);
         break;

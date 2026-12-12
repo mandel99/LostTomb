@@ -1,4 +1,5 @@
 #include "pharaoh/walker/target_extensions.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 #include "pharaoh/scenario/player_record.h"
 _Static_assert(offsetof(PharaohBuildingTypeRecord, money_value)==0xb8,"building money layout");
@@ -92,7 +93,7 @@ uint32_t pharaoh_pyramid_retarget_worker(const PharaohPyramidRetargetLive *c,int
     int32_t id=w->entertainment_building_id;
     PharaohBuildingTypeRecord *b=&c->buildings[id];
     uint32_t eax=(uint32_t)id*264u;
-    if(b->building_type!=0xb7||b->pyramid_work_phase<=1) return eax&0xffffff00u;
+    if(b->building_type!=BuildingPyramid||b->pyramid_work_phase<=1) return eax&0xffffff00u;
     int32_t x,y=walker;
     eax=c->find_level_tile_eax(c->pyramid,id-b->subtype,&x,&y,1);
     if(!(uint8_t)eax) return eax;

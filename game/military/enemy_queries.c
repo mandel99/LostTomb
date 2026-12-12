@@ -1,4 +1,5 @@
 #include "pharaoh/military/enemy_queries.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <string.h>
 #include "pharaoh/scenario/player_record.h"
@@ -15,7 +16,6 @@ enum {
     MessageEnemiesLeaving = 304, WalkerRecordCount = 2000,
     AttackTypeRandom = 4, AttackListLength = 100, AttackStartDistance = 10000,
     BuildingStateInUse = 1, BuildingRecordCount = 4000,
-    BuildingStorageYard = 72, BuildingStorageYardUpper = 193,
     StrengthSize = 0xCB10
 };
 
@@ -199,7 +199,7 @@ uint8_t pharaoh_set_enemy_target_building(const PharaohEnemyQueryContext *c, int
             return 0;
     }
     b = &c->buildings[best_id];
-    if (b->type == BuildingStorageYard || b->type == BuildingStorageYardUpper) {
+    if (b->type == BuildingStorageYard || b->type == BuildingStorageYardUp) {
         f->destination_x = (int16_t)(b->x + 1);
         f->destination_y = b->y;
         f->destination_building_id = (int16_t)(best_id + 1);

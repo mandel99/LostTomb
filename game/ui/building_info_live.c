@@ -1,4 +1,5 @@
 #include "pharaoh/ui/building_info_live.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/integer_clamp.h"
 #include "pharaoh/core/percentage_adjust.h"
@@ -314,7 +315,7 @@ static int32_t terrain_kind(const PharaohBuildingInfoLiveInitContext *c,int32_t 
         return -1;
     }
     if(t&1u)return 1;
-    if((t&2u)&&info_building(c->ui)->building_type!=228) {
+    if((t&2u)&&info_building(c->ui)->building_type!=BuildingLighthouse) {
         if(grid==*c->entry_flag)return 14;
         if(grid==*c->exit_flag)return 15;
         const uint32_t rocks=t&0x20300002u;
@@ -351,10 +352,10 @@ static void progress_report(const PharaohBuildingInfoLiveInitContext *c)
     const int32_t building=c->ui->window->building_id;
     int32_t index;
     switch(info_building(c->ui)->building_type) {
-    case 183:index=0;break;case 213:index=1;break;case 225:index=2;break;
-    case 230:index=3;break;case 227:index=4;break;case 228:index=5;break;
-    case 222:index=6;break;case 229:index=7;break;case 234:index=8;break;
-    case 235:index=9;break;case 236:index=10;break;default:return;
+    case BuildingPyramid:index=0;break;case BuildingSunTemple:index=1;break;case BuildingAlexandriaLibrary:index=2;break;
+    case BuildingAbuSimbel:index=3;break;case BuildingCaesareum:index=4;break;case BuildingLighthouse:index=5;break;
+    case BuildingMausoleum:index=6;break;case BuildingSmallRoyalTomb:index=7;break;case BuildingMediumRoyalTomb:index=8;break;
+    case BuildingLargeRoyalTomb:index=9;break;case BuildingGrandRoyalTomb:index=10;break;default:return;
     }
     c->operations->progress[index](c->operations->user_data,building);
 }
@@ -493,7 +494,7 @@ int32_t pharaoh_building_info_live_initialize(const PharaohBuildingInfoLiveInitC
     const int16_t type=info_building(ui)->building_type;ui->window->grid_offset=grid;
     if(type==218||type==219||type==220)
         ui->window->building_id=ops->pyramid_from_complex(ops->user_data,ui->window->building_id);
-    if(info_building(ui)->building_type==215)
+    if(info_building(ui)->building_type==BuildingPyramidEntryTile)
         ui->window->building_id=pharaoh_building_subtype(ui->buildings,ui->window->building_id);
     ui->window->details.canal=c->canals[grid];ui->window->details.groundwater=(int32_t)(c->terrain[grid]&0x80u);
     if(ui->window->building_id&&info_building(ui)->state==0){*ui->current_window=WindowCity;return 0;}

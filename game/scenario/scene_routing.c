@@ -1,4 +1,5 @@
 #include "pharaoh/scenario/scene_routing.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <string.h>
 
@@ -148,10 +149,10 @@ void pharaoh_map_routing_update_citizen_rect(PharaohSceneRouting *c,
                 }
                 const PharaohBuildingTypeRecord *const b = &c->buildings[id];
                 switch (b->building_type) {
-                case 0x8a: case 0xd7: case 0x88: cost = 0; break;
-                case 0x36: cost = 6; break;
-                case 0xd1: cost = 4; break;
-                case 0x5a:
+                case BuildingRoadblock: case BuildingPyramidEntryTile: case BuildingFerryLanding: cost = 0; break;
+                case BuildingFortGround: cost = 6; break;
+                case BuildingFestivalSquare: cost = 4; break;
+                case BuildingWaterLift:
                     cost = ((uint32_t)b->reserved_aa[0] -
                         (uint32_t)(*c->map_orientation / 2)) & 1u ?
                         0xfc : 0xfa;
@@ -175,7 +176,7 @@ void pharaoh_map_routing_update_citizen_rect(PharaohSceneRouting *c,
     if (update_links != 0) {
         for (int32_t id = 0; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
             const PharaohBuildingTypeRecord *const b = &c->buildings[id];
-            if (b->building_type != 0x88 || (b->state != 1 && b->state != 3))
+            if (b->building_type != BuildingFerryLanding || (b->state != 1 && b->state != 3))
                 continue;
             if (b->num_workers != 0 &&
                 c->buildings[b->linked_ferry_building_id].num_workers > 0) {

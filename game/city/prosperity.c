@@ -1,4 +1,5 @@
 #include "pharaoh/city/prosperity.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -37,7 +38,7 @@ uint8_t pharaoh_city_has_completed_monument(
     for(int32_t id=1;id<PHARAOH_BUILDING_RECORD_COUNT;++id){
         const PharaohBuildingTypeRecord *const building=&surface->buildings[id];
         if(building->state!=1) continue;
-        if(building->building_type==0xb7){
+        if(building->building_type==BuildingPyramid){
             if(building->monument_remaining_blocks>=1) continue;
             const uint8_t variant=building->pyramid_size_variant;
             const int32_t relative=signed_dword(
@@ -46,7 +47,7 @@ uint8_t pharaoh_city_has_completed_monument(
             pharaoh_pyramid_map_segment_update(surface,
                 relative%228,relative/228,3,0);
             if(surface->pyramid_placement->missing_tile==0) return 1;
-        }else if(building->building_type==0xd2 && *c->sphinx_stage>=16)
+        }else if(building->building_type==BuildingSphinx && *c->sphinx_stage>=16)
             return 1;
     }
     return 0;

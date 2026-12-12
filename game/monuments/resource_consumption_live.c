@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/resource_consumption_live.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/monuments/stages.h"
 #include <string.h>
 
@@ -28,10 +29,10 @@ void pharaoh_monument_consume_most_valuable_resource(const PharaohMonumentResour
         return;
     for (int32_t id = 1; id < *c->highest_building_id; ++id) {
         switch (c->buildings[id].building_type) {
-        case 0xe5: pharaoh_royal_tomb_update_map(c->tomb_e5,id); break;
-        case 0xea: pharaoh_royal_tomb_update_map(c->tomb_ea,id); break;
-        case 0xeb: pharaoh_royal_tomb_update_map(c->tomb_eb,id); break;
-        case 0xec: pharaoh_royal_tomb_update_map(c->tomb_ec,id); break;
+        case BuildingSmallRoyalTomb: pharaoh_royal_tomb_update_map(c->tomb_e5,id); break;
+        case BuildingMediumRoyalTomb: pharaoh_royal_tomb_update_map(c->tomb_ea,id); break;
+        case BuildingLargeRoyalTomb: pharaoh_royal_tomb_update_map(c->tomb_eb,id); break;
+        case BuildingGrandRoyalTomb: pharaoh_royal_tomb_update_map(c->tomb_ec,id); break;
         default: break;
         }
     }
@@ -42,5 +43,5 @@ int64_t pharaoh_building_type_scaled_value(const PharaohBuildingTypeRecord *buil
        Native returns trunc(67 / (type == 0xcf ? 10 : 18) + 0.5) in EDX:EAX.
        Both outcomes are stable under all x87 rounding modes; FP status flags
        are not reproduced by this integer equivalent. */
-    return buildings[building_id].building_type == 0xcf ? INT64_C(7) : INT64_C(4);
+    return buildings[building_id].building_type == BuildingSmallObelisk ? INT64_C(7) : INT64_C(4);
 }

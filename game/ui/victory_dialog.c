@@ -1,4 +1,5 @@
 #include "pharaoh/ui/victory_dialog.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/scenario/player_record.h"
 
 #include <string.h>
@@ -144,59 +145,59 @@ int32_t pharaoh_victory_count_finished_monuments(
         int32_t progress;
         if (building_id <= 0) continue;
         switch (d->complex->buildings[building_id].building_type) {
-        case 0xb7: {
+        case BuildingPyramid: {
             PharaohPyramidProgressReport out;
             pharaoh_pyramid_build_progress_report(d->pyramid, building_id,
                 &out);
             progress = out.percent;
             break;
         }
-        case 0xcf:
-        case 0xd0:
+        case BuildingSmallObelisk:
+        case BuildingLargeObelisk:
             progress =
                 d->complex->buildings[building_id].pyramid_work_phase;
             break;
-        case 0xd2:
+        case BuildingSphinx:
             progress = d->players[*d->current_player].sphinx_stage *
                 100 / 16;
             break;
-        case 0xd5:
+        case BuildingSunTemple:
             progress = pharaoh_sun_temple_progress(d->complex, building_id,
                 NULL);
             break;
-        case 0xe1:
+        case BuildingAlexandriaLibrary:
             progress = pharaoh_library_progress(m->library, building_id,
                 NULL);
             break;
-        case 0xe3:
+        case BuildingCaesareum:
             progress = pharaoh_caesareum_progress(m->caesareum, building_id,
                 NULL);
             break;
-        case 0xe4:
+        case BuildingLighthouse:
             progress = pharaoh_lighthouse_progress(m->lighthouse,
                 building_id, NULL);
             break;
-        case 0xde:
+        case BuildingMausoleum:
             progress = pharaoh_mausoleum_progress(d->complex, building_id,
                 NULL);
             break;
-        case 0xe5:
+        case BuildingSmallRoyalTomb:
             progress = pharaoh_small_royal_tomb_progress(m->royal_tombs,
                 building_id, NULL);
             break;
-        case 0xea:
+        case BuildingMediumRoyalTomb:
             progress = pharaoh_medium_royal_tomb_progress(m->royal_tombs,
                 building_id, NULL);
             break;
-        case 0xec:
+        case BuildingGrandRoyalTomb:
             progress = pharaoh_grand_royal_tomb_progress(m->royal_tombs,
                 building_id, NULL);
             break;
-        case 0xeb:
+        case BuildingLargeRoyalTomb:
             progress = pharaoh_large_royal_tomb_progress(m->royal_tombs,
                 building_id, NULL);
             break;
-        case 0xe6:
+        case BuildingAbuSimbel:
             progress = pharaoh_abu_simbel_progress(d->complex->buildings,
                 building_id, NULL);
             break;

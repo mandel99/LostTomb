@@ -1,4 +1,5 @@
 #include "pharaoh/ui/city_ingame_dispatch.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/ui/window_ids.h"
 
 #include "pharaoh/building/kingdom_access.h"
@@ -476,10 +477,10 @@ void pharaoh_city_refresh_tomb_overlay(const PharaohCityOverlayRefreshContext *c
         building = add(building, 1)) {
         int32_t receiver;
         switch (c->buildings[building].building_type) {
-            case 0xe5: receiver = 0; break;
-            case 0xea: receiver = 1; break;
-            case 0xeb: receiver = 2; break;
-            case 0xec: receiver = 3; break;
+            case BuildingSmallRoyalTomb: receiver = 0; break;
+            case BuildingMediumRoyalTomb: receiver = 1; break;
+            case BuildingLargeRoyalTomb: receiver = 2; break;
+            case BuildingGrandRoyalTomb: receiver = 3; break;
             default: continue;
         }
         pharaoh_royal_tomb_update_map(c->tombs[receiver], building);

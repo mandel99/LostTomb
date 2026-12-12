@@ -1,4 +1,5 @@
 #include "pharaoh/map/land_route_fill.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/memory_fill.h"
 
 static int32_t signed_bits(uint32_t bits)
@@ -78,7 +79,7 @@ uint32_t pharaoh_map_construction_checked_distances(
                          * East/south/west admit that type in every mode. */
                         uint32_t admitted=0;
                         if(d!=0 || mode==1)
-                            admitted=q->buildings[q->building_ids[next]].building_type==138;
+                            admitted=q->buildings[q->building_ids[next]].building_type==BuildingRoadblock;
                         if(!admitted && (next_cost!=(d==0 || d==2?250:252) || mode!=1))
                             blocked=1;
                     }

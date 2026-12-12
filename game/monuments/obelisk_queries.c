@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/obelisk_queries.h"
+#include "pharaoh/building/building_type_ids.h"
 
 int32_t pharaoh_obelisk_first_unfinished(
     const PharaohBuildingTypeRecord *buildings,
@@ -10,8 +11,8 @@ int32_t pharaoh_obelisk_first_unfinished(
         if (result != 0) return result;
         const int32_t id = players[player].monument_building_ids[slot];
         if (id != 0 && buildings[id].state == 1 &&
-            (buildings[id].building_type == 207 ||
-             buildings[id].building_type == 208) &&
+            (buildings[id].building_type == BuildingSmallObelisk ||
+             buildings[id].building_type == BuildingLargeObelisk) &&
             buildings[id].pyramid_work_phase != 100)
             result = id;
     }

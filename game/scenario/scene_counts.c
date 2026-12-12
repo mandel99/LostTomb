@@ -1,4 +1,5 @@
 #include "pharaoh/scenario/scene_counts.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/scenario/scene_industry.h"
 #include <string.h>
 
@@ -14,16 +15,16 @@ _Static_assert(offsetof(PharaohBuildingTypeRecord, immigrant_walker_id) == 0x2e 
 static int32_t service_slot(uint16_t kind)
 {
     switch (kind) {
-    case 0x66: return 1; case 0xc2: return 2; case 0x67: return 3;
-    case 0x69: return 4; case 0x68: return 5; case 0xc4: return 6;
-    case 0x73: return 8; case 0x70: return 10; case 0x6d: return 11;
-    case 0xcc: return 12; case 0x72: return 13; case 0x64: return 14;
-    case 0x6e: return 15; case 0x65: return 16; case 0xe0: return 32;
-    case 0x6f: return 17; case 0xa2: return 18; case 0x71: return 19;
-    case 0x6c: return 20; case 0xa1: return 21; case 0xc3: return 22;
-    case 0xcb: return 23; case 0x6a: return 24; case 0x6b: return 25;
-    case 0xd8: return 26; case 0xcd: return 28; case 0xd9: return 29;
-    case 0xdd: return 30; case 0xe8: return 34; case 0xe9: return 33;
+    case BuildingGrainFarm: return 1; case BuildingCattleRanch: return 2; case BuildingLettuceFarm: return 3;
+    case BuildingChickpeasFarm: return 4; case BuildingPomegranatesFarm: return 5; case BuildingFigFarm: return 6;
+    case BuildingHuntingLodge: return 8; case BuildingWeaponsmith: return 10; case BuildingClayPit: return 11;
+    case BuildingBrickworks: return 12; case BuildingPotter: return 13; case BuildingBarleyFarm: return 14;
+    case BuildingBrewery: return 15; case BuildingFlaxFarm: return 16; case BuildingHennaFarm: return 32;
+    case BuildingWeaver: return 17; case BuildingGemstoneMine: return 18; case BuildingJeweler: return 19;
+    case BuildingWoodCutter: return 20; case BuildingGoldMine: return 21; case BuildingReedGatherer: return 22;
+    case BuildingPapyrusMaker: return 23; case BuildingStoneQuarry: return 24; case BuildingLimestoneQuarry: return 25;
+    case BuildingGraniteQuarry: return 26; case BuildingChariotMaker: return 28; case BuildingCopperMine: return 29;
+    case BuildingSandstoneQuarry: return 30; case BuildingLampMaker: return 34; case BuildingPaintMaker: return 33;
     default: return 0;
     }
 }
@@ -56,47 +57,47 @@ void pharaoh_city_rebuild_building_counts(PharaohSceneCounts *c)
             if (b->house_population) ++active[kind];
             continue;
         }
-        if (kind == 0x5a || kind == 0x5c || kind == 0xb4) {
+        if (kind == BuildingWaterLift || kind == BuildingWell || kind == BuildingWaterSupply) {
             ++total[kind];
-            if (b->farm_water_access && (kind == 0x5c || b->num_workers > 0))
+            if (b->farm_water_access && (kind == BuildingWell || b->num_workers > 0))
                 ++active[kind];
         } else if ((slot = service_slot((uint16_t)kind)) != 0) {
             ++service_total[slot];
             if (b->num_workers > 0) ++service_active[slot];
-        } else if (kind == 0x4c) {
+        } else if (kind == BuildingFishingWharf) {
             ++service_total[7];
             if (b->num_workers > 0) {
                 ++p->native_value_4488;
                 if (b->runtime_value_b4 == 0) ++p->native_value_4630;
                 ++service_active[7];
             }
-        } else if (kind == 0x4b || kind == 0xc0) {
-            const uint32_t dock = total[0x4b];
+        } else if (kind == BuildingDock || kind == BuildingDockUp) {
+            const uint32_t dock = total[BuildingDock];
             if ((int32_t)dock < 10) {
                 if (b->num_workers > 0 && b->farm_water_access)
                     p->dock_building_ids[dock] = (int16_t)id;
-                total[0x4b] = dock + 1;
+                total[BuildingDock] = dock + 1;
             }
-        } else if ((kind >= 0x41 && kind <= 0x45) ||
-                   (kind >= 0x9c && kind <= 0xa0)) {
+        } else if ((kind >= BuildingTempleComplexOsiris && kind <= BuildingTempleComplexBast) ||
+                   (kind >= BuildingTempleComplexGod5 && kind <= BuildingTempleComplexGod9)) {
             if (pharaoh_building_follow_link(c->buildings, id) == id) {
                 kind = b->building_type;
                 ++total[kind];
                 if (b->num_workers > 0) ++active[kind];
             }
-        } else if (kind >= 0x8c && kind <= 0x95) {
+        } else if (kind >= BuildingShrineOsiris && kind <= BuildingShrineGod9) {
             ++total[kind];
             if (pharaoh_map_has_road_access_nearby(c->access, b->x, b->y))
                 ++active[b->building_type];
         } else {
             int32_t root;
             ++total[kind];
-            if (kind == 0x1f) {
+            if (kind == BuildingBooth) {
                 root = pharaoh_building_follow_link(c->buildings, id);
                 if (root != id) continue;
                 if (c->buildings[root].num_workers > 0) ++active[31];
                 force_services = 1;
-            } else if (kind == 0x1e) {
+            } else if (kind == BuildingBandstand) {
                 root = pharaoh_building_follow_link(c->buildings, id);
                 if (root != id) continue;
                 root = pharaoh_building_follow_link(c->buildings, id);
@@ -104,17 +105,17 @@ void pharaoh_city_rebuild_building_counts(PharaohSceneCounts *c)
                     ++active[31]; ++active[30];
                 }
                 force_services = 1;
-            } else if (kind == 0x21) {
+            } else if (kind == BuildingPavilion) {
                 if (b->num_workers > 0) {
                     ++active[31]; ++active[30]; ++active[33];
                 }
                 force_services = 1;
-            } else if (kind == 0x20) {
+            } else if (kind == BuildingSenetHouse) {
                 if (b->num_workers > 0) ++active[32];
-            } else if (kind == 0xe2) {
+            } else if (kind == BuildingZoo) {
                 if (b->num_workers > 0) ++active[226];
             } else {
-                if (kind == 0x5f) p->monument_site_building_id = (uint32_t)id;
+                if (kind == BuildingRecruiter) p->monument_site_building_id = (uint32_t)id;
                 if (b->num_workers > 0) ++active[kind];
             }
         }

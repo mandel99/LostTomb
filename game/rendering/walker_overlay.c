@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/walker_overlay.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <string.h>
 #include <stddef.h>
 
@@ -81,7 +82,7 @@ int32_t pharaoh_walker_matches_overlay(const PharaohWalkerOverlayContext *c,int3
             type==88 || type==92 || type==93 || type==99 || type==100 || type==101) return 1;
         if(type==27) {
             const int32_t building_type=c->buildings[w->building_id].building_type;
-            if(building_type!=63 && building_type!=68) return 0;
+            if(building_type!=BuildingTempleSeth && building_type!=BuildingTempleComplexSeth) return 0;
             if(player(c)->temple_complex_enabled==0) return 0;
             return pharaoh_temple_upgrade_present(c->buildings,player(c)->temple_complex_building_id,2)!=0;
         }

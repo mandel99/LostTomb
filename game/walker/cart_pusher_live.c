@@ -1,4 +1,5 @@
 #include "pharaoh/walker/cart_pusher_live.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <string.h>
 #include "pharaoh/scenario/player_record.h"
@@ -100,9 +101,9 @@ static void choose_destination(const PharaohCartPusherLive *c, int32_t network)
         return;
     }
     switch (c->buildings[target].building_type) {
-    case 0x47: case 0xbf: w->action_state = 10; break;
-    case 0x48: case 0x49: case 0xc1: w->action_state = 9; break;
-    case 0x5f: w->action_state = 16; break;
+    case BuildingGranary: case BuildingGranaryUp: w->action_state = 10; break;
+    case BuildingStorageYard: case BuildingStorageRoom: case BuildingStorageYardUp: w->action_state = 9; break;
+    case BuildingRecruiter: w->action_state = 16; break;
     default: w->action_state = 11; break;
     }
     w->destination_x = (int16_t)*c->result_x;

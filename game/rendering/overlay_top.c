@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/overlay_top.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/rendering/upper_sprite_draw.h"
 #include "pharaoh/runtime/platform_measure_speed.h"
 static int32_t wrap_add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
@@ -204,7 +205,7 @@ static void DrawTops(PharaohOverlayTopContext *c,int32_t oddRow, int32_t y)
 static void DrawAnimation(PharaohOverlayTopContext *c,int32_t BuildingId, int32_t imageId, int32_t x, int32_t y)
 {
     const PharaohBuildingTypeRecord *b = (&c->top->ground->buildings[BuildingId]);
-    if (b->building_type == 71 || b->building_type == 191) {
+    if (b->building_type == BuildingGranary || b->building_type == BuildingGranaryUp) {
         c->top->operations->draw_granary_stores(c->top->operations->user_data,BuildingId, c->top->ground->scan->tile, x, y);
         return;
     }

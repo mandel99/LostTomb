@@ -1,5 +1,6 @@
 /* Host binding of the city simulation ticks to a loaded mission scene. */
 #include "pharaoh/platform/windows_simulation.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/platform/windows_timed_window.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/platform/windows_game_input.h"
@@ -2694,7 +2695,7 @@ static int labor_reaches_ferry(const PharaohWindowsSimulation *s)
 {
     const PharaohBuildingTypeRecord *b = s->saved->view.buildings;
     for (int32_t id = 1; s->ferry.map == NULL && id <= *s->lifecycle.highest_building_id; ++id) {
-        if (b[id].state == 1 && b[id].building_type == 136) return 1;
+        if (b[id].state == 1 && b[id].building_type == BuildingFerryLanding) return 1;
     }
     return 0;
 }

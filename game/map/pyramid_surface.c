@@ -1,4 +1,5 @@
 #include "pharaoh/map/surface_tiles.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/memory_strings.h"
 
 static const int32_t stage5_offsets[256]={
@@ -60,7 +61,7 @@ uint32_t pharaoh_map_building_undo_capture(PharaohMapBuildingUndo *c,int32_t bui
 void pharaoh_pyramid_queue_surface_refresh(PharaohMapSurfaceContext *c,int32_t building)
 {
     const PharaohBuildingTypeRecord *b=&c->buildings[building];
-    if((int16_t)b->building_type!=183)return;
+    if((int16_t)b->building_type!=BuildingPyramid)return;
     const uint32_t root=(uint32_t)building-(uint32_t)b->subtype;
     for(int32_t i=0;i<(int32_t)*c->pyramid_queue_count;++i)
         if(c->pyramid_queue[i]==root)return;

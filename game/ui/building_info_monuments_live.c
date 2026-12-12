@@ -1,4 +1,5 @@
 #include "pharaoh/ui/building_info_monuments_live.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/runtime/text_loading.h"
@@ -309,7 +310,7 @@ typedef PharaohMonumentWorkSpot PharaohInfoObeliskSlotState;
 __declspec(noinline) uint8_t pharaoh_info_monuments_obelisk_has_free_spot(const PharaohInfoMonumentsLiveContext *c,int32_t walker_type,int32_t id)
 {
     for(int32_t i=0;;++i) {
-        const int small=ui(c)->buildings[id].building_type==207;
+        const int small=ui(c)->buildings[id].building_type==BuildingSmallObelisk;
         if(i>=(small?10:18))return 0;
         const PharaohMonumentWorkAssignment *spot=&(small?c->small_obelisk_spots:c->large_obelisk_spots)[i];
         const PharaohInfoObeliskSlotState *state=(const PharaohInfoObeliskSlotState *)spot->building;

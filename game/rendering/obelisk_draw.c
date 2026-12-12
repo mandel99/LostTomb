@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/obelisk_draw.h"
+#include "pharaoh/building/building_type_ids.h"
 
 static int32_t add_i32(int32_t a, int32_t b)
 { return (int32_t)((uint32_t)a + (uint32_t)b); }
@@ -7,7 +8,7 @@ static int32_t add_i32(int32_t a, int32_t b)
 void pharaoh_obelisk_draw_overlay(const PharaohObeliskDrawContext *c,
     int32_t building_id, int32_t x, int32_t y)
 {
-    const int32_t small = c->buildings[building_id].building_type == 207;
+    const int32_t small = c->buildings[building_id].building_type == BuildingSmallObelisk;
     const PharaohMonumentWorkSpotBinding *spots =
         small ? c->small_spots : c->large_spots;
     const int32_t spot_count = small ? 10 : 18;

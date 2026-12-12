@@ -1,4 +1,5 @@
 #include "pharaoh/walker/terrain_check_live.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 _Static_assert(sizeof(PharaohWalkerQueryRecord)==0x184,"walker stride");
 /* Native switch byte maps at 4B3B70 and 4B3BF0; jump targets checked in EXE. */
@@ -22,7 +23,7 @@ void pharaoh_walker_check_next_terrain_live(const PharaohTerrainCheckLive*c,int3
     int8_t land=c->land_routes[tile];if(usage==6){if(land==-1&&!(terrain&0x10004u))w->direction=9;return;}
     if((land==1||land==3)&&(w->type==0||(w->type>3&&w->type!=0x5e))){relocate(c,id);c->detach_slot(c->user,id);w->direction=9;}
     const PharaohBuildingTypeRecord*b=c->buildings+bid;
-    if(masked&0x40000440u){if(*c->mode&&(masked&8)){switch(b->building_type){case 0x3a:case 0xaa:case 0xab:case 0xc8:case 0xc9:case 0xca:case 0x8a:w->direction=9;break;default:break;}}return;}
+    if(masked&0x40000440u){if(*c->mode&&(masked&8)){switch(b->building_type){case BuildingMudGatehouse:case BuildingBrickGatehouse:case BuildingGatehouse:case BuildingMudGatehouseUp:case BuildingBrickGatehouseUp:case BuildingGatehouseUp:case BuildingRoadblock:w->direction=9;break;default:break;}}return;}
     if(masked&0xc000u){w->direction=9;return;}
     if(!(masked&8)){if((masked&4)||(masked&0x1000u))w->direction=9;return;}
     if(c->terrain[tile]&0x10000000u)return;

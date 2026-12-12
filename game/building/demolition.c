@@ -1,4 +1,5 @@
 #include "pharaoh/building/demolition.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/building/construction_commit_support.h"
 #include "pharaoh/building/venue_images.h"
 #include "pharaoh/core/memory_strings.h"
@@ -177,7 +178,7 @@ next_cell:
         if(kind!=31&&kind!=30&&kind!=33&&kind!=209)continue;
         if(kind==30) {
             const int32_t linked=s->buildings[index].next_part_building_id;
-            if(s->buildings[linked].building_type==30)
+            if(s->buildings[linked].building_type==BuildingBandstand)
                 pharaoh_map_publish_venue_adjacent_images(s,index,
                     s->buildings[index].x,s->buildings[index].y);
         }

@@ -1,4 +1,5 @@
 #include "pharaoh/scenario/campaign_records.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <limits.h>
 
@@ -120,15 +121,6 @@ static int32_t recreate_monument(const PharaohMissionRecordApplyState *state,
 void pharaoh_mission_records_apply(PharaohMissionRecordApplyState *state,
     const PharaohMissionRecordApplyOperations *operations)
 {
-    enum {
-        BUILDING_MAUSOLEUM = 0xde,
-        BUILDING_LIBRARY = 0xe1,
-        BUILDING_LIGHTHOUSE = 0xe4,
-        BUILDING_SMALL_ROYAL_TOMB = 0xe5,
-        BUILDING_MEDIUM_ROYAL_TOMB = 0xea,
-        BUILDING_LARGE_ROYAL_TOMB = 0xeb
-    };
-
     *state->started = *state->finished;
     operations->select_text(operations->user_data, 0x133,
         state->settings->mission_id);
@@ -145,7 +137,7 @@ void pharaoh_mission_records_apply(PharaohMissionRecordApplyState *state,
         if ((int16_t)positions->type_de_packed != 0 &&
             positions->type_de_first != 0) {
             const int32_t building_id = recreate_monument(state, operations,
-                BUILDING_MAUSOLEUM,
+                BuildingMausoleum,
                 positions->type_de_packed & 0x1fff,
                 (int16_t)positions->type_de_first);
             operations->complete_mausoleum(operations->city_user_data, building_id);
@@ -153,21 +145,21 @@ void pharaoh_mission_records_apply(PharaohMissionRecordApplyState *state,
         if (positions->type_e1_x != 0 && positions->type_e1_y != 0 &&
             state->settings->mission_id == 51) {
             const int32_t building_id = recreate_monument(state, operations,
-                BUILDING_LIBRARY,
+                BuildingAlexandriaLibrary,
                 (int16_t)positions->type_e1_x, (int16_t)positions->type_e1_y);
             operations->complete_library(state->library, building_id);
         }
         if (positions->type_e4_x != 0 && positions->type_e4_y != 0 &&
             state->settings->mission_id == 51) {
             const int32_t building_id = recreate_monument(state, operations,
-                BUILDING_LIGHTHOUSE,
+                BuildingLighthouse,
                 (int16_t)positions->type_e4_x, (int16_t)positions->type_e4_y);
             operations->complete_lighthouse(state->lighthouse, building_id);
         }
     } else if (options[4] == 'V') {
         if (positions->type_e5_x != 0 && positions->type_e5_y != 0) {
             const int32_t building_id = recreate_monument(state, operations,
-                BUILDING_SMALL_ROYAL_TOMB,
+                BuildingSmallRoyalTomb,
                 (int16_t)positions->type_e5_x, (int16_t)positions->type_e5_y);
             operations->complete_royal_tomb(state->small_royal_tomb,
                 building_id);
@@ -175,7 +167,7 @@ void pharaoh_mission_records_apply(PharaohMissionRecordApplyState *state,
         if (positions->type_ea_x != 0 && positions->type_ea_y != 0 &&
             state->settings->mission_id >= 40) {
             const int32_t building_id = recreate_monument(state, operations,
-                BUILDING_MEDIUM_ROYAL_TOMB,
+                BuildingMediumRoyalTomb,
                 (int16_t)positions->type_ea_x, (int16_t)positions->type_ea_y);
             operations->complete_royal_tomb(state->medium_royal_tomb,
                 building_id);
@@ -183,7 +175,7 @@ void pharaoh_mission_records_apply(PharaohMissionRecordApplyState *state,
         if (positions->type_eb_x != 0 && positions->type_eb_y != 0 &&
             state->settings->mission_id >= 41) {
             const int32_t building_id = recreate_monument(state, operations,
-                BUILDING_LARGE_ROYAL_TOMB,
+                BuildingLargeRoyalTomb,
                 (int16_t)positions->type_eb_x, (int16_t)positions->type_eb_y);
             operations->complete_royal_tomb(state->large_royal_tomb,
                 building_id);

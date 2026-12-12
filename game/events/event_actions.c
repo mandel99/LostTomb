@@ -1,10 +1,10 @@
 #include "pharaoh/events/event_actions.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/ui/message_ids.h"
 
 enum {
     FLAG_CHAIN_ONLY = 1, FLAG_FIRED = 4, FLAG_BY_FAVOUR = 0x10,
     RESOURCE_POTTERY = 13, RESOURCE_DEBEN = 36, RESOURCE_TROOPS = 37,
-    BUILDING_CLAY_PIT = 109, BUILDING_GOLD_MINE = 161,
     TRADE_PROBLEM_MONTHS = 48, TRADE_LOW = 15, TRADE_MEDIUM = 25,
     TRADE_HIGH = 40, WAGES_MAX = 45, WAGES_MIN = 5,
     PRICE_FLOOR_BUY = 2, REMINDER_MONTHS = 6, OVERDUE_MONTHS = 24,
@@ -521,7 +521,7 @@ void pharaoh_event_process_gold_mine_collapse(PharaohEventActionContext *c,
     int16_t p[16];
     if (!due(c, e)) return;
     e->flags |= FLAG_FIRED;
-    grid = c->destroy_first_building(c->user_data, BUILDING_GOLD_MINE);
+    grid = c->destroy_first_building(c->user_data, BuildingGoldMine);
     if (grid != 0) {
         announce(c, e, p, PHRASE_GOLD_MINE_COLLAPSE);
         popup(c, MessageGoldMineCollapse, 0, grid, p);
@@ -535,7 +535,7 @@ void pharaoh_event_process_clay_pit_flood(PharaohEventActionContext *c,
     int32_t grid;
     if (!due(c, e)) return;
     e->flags |= FLAG_FIRED;
-    grid = c->destroy_first_building(c->user_data, BUILDING_CLAY_PIT);
+    grid = c->destroy_first_building(c->user_data, BuildingClayPit);
     if (grid != 0) popup(c, MessageFloodedClayPit, 0, grid, NULL);
     chain_done(c, e);
 }

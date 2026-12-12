@@ -1,4 +1,5 @@
 #include "pharaoh/population/food_supply_query.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/core/percentage_adjust.h"
 #include "pharaoh/core/x87_numeric.h"
@@ -148,9 +149,9 @@ int32_t pharaoh_food_supply_farm_capacity(const PharaohFoodSupplyQueryContext *c
         /* These are actual native calls; each type is reloaded after its
          * predicate. The flag-zero path retains the extended result. */
         if ((uint8_t)pharaoh_building_is_farm(c->buildings, building) != 0 &&
-            b->building_type == 102) doubled = 1;
+            b->building_type == BuildingGrainFarm) doubled = 1;
         else if ((uint8_t)pharaoh_building_is_farm(c->buildings, building) != 0 &&
-            b->building_type == 100) doubled = 1;
+            b->building_type == BuildingBarleyFarm) doubled = 1;
         capacity_reload(&value, spill, doubled);
     }
     result = truncate80(&value);
@@ -195,7 +196,7 @@ PharaohFoodSupplyQueryResult pharaoh_city_food_supply_query(
         const PharaohBuildingTypeRecord *b = &c->buildings[id];
         if (b->state != 1) continue;
         if ((uint8_t)pharaoh_building_is_farm(c->buildings, id) == 0 &&
-            b->building_type != 194) continue;
+            b->building_type != BuildingCattleRanch) continue;
         if ((uint8_t)pharaoh_building_is_farm(c->buildings, id) != 0 &&
             (uint8_t)BuildingIsFoodFarm(c->buildings, id) == 0)
             continue;

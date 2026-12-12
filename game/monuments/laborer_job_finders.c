@@ -1,5 +1,6 @@
 /* Laborer monument job finders (pyramid ramps, obelisks). */
 #include "pharaoh/monuments/laborer_job_finders.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/monuments/pyramid_work_queries.h"
 
@@ -97,26 +98,26 @@ uint8_t pharaoh_laborer_partner_is_working(PharaohLaborerJobContext *c, int32_t 
         c->walkers[mason_id].destination_grid_offset];
     PharaohBuildingTypeRecord *const part = &buildings[part_id];
     switch (part->building_type) {
-    case 0xb7:
+    case BuildingPyramid:
         active = pharaoh_pyramid_worker_claim_active(c->summary, part_id);
         break;
-    case 0xd5:
+    case BuildingSunTemple:
         active = pharaoh_sun_temple_monument_worker_active(
             buildings, c->walkers, part_id);
         break;
-    case 0xe1:
+    case BuildingAlexandriaLibrary:
         active = pharaoh_library_monument_worker_active(
             buildings, c->walkers, part_id);
         break;
-    case 0xe3:
+    case BuildingCaesareum:
         active = pharaoh_caesareum_monument_worker_active(
             buildings, c->walkers, part_id);
         break;
-    case 0xe4:
+    case BuildingLighthouse:
         active = pharaoh_lighthouse_monument_worker_active(
             buildings, c->walkers, part_id);
         break;
-    case 0xde:
+    case BuildingMausoleum:
         if (pharaoh_mausoleum_monument_worker_active(
                 buildings, c->walkers, part_id) != 0) return 1;
         laborer->action_state = 8;

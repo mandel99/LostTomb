@@ -1,4 +1,5 @@
 #include "surface_refresh_internal.h"
+#include "pharaoh/building/building_type_ids.h"
 
 /* Complete typed reuse of MapImageContextAddCanalSide,0047EB60.
  * Native callers supply one of the cardinal slots0,2,4,6. */
@@ -35,7 +36,7 @@ void pharaoh_map_adjacent_channel_flags(PharaohMapSurfaceContext *c)
         const uint32_t neighbor=tile+(uint32_t)delta[i];
         if(!(c->map->terrain[neighbor]&8u))continue;
         const PharaohBuildingTypeRecord *b=&c->buildings[c->building_ids[neighbor]];
-        if(b->building_type!=90 ||
+        if(b->building_type!=BuildingWaterLift ||
             (c->map->terrain[tile+(uint32_t)opposite[i]]&current&0x40u))continue;
         const uint8_t axis=b->reserved_aa[0]&1u;
         if((i&1)?axis!=0:axis==0)c->adjacent[i*2]=1;

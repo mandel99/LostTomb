@@ -1,4 +1,5 @@
 #include "pharaoh/map/building_tiles.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 
 _Static_assert(offsetof(PharaohBuildingTypeRecord,building_type)==0x10 &&
@@ -30,17 +31,17 @@ void pharaoh_map_clear_building_tiles(PharaohMapBuildingTilesContext *c,
     if (x<0 || y<0 || x>=s->map->width || y>=s->map->height) {
         *s->placement_failed=1;return;
     }
-    if (b->building_type==183) {
+    if (b->building_type==BuildingPyramid) {
         origin=(uint32_t)b->grid_offset;*c->columns=2;*c->rows=2;
     } else origin=pharaoh_map_building_tiles_top_left(c,x,y);
     if (s->map->terrain[origin]==2u) return;
     if ((uint8_t)pharaoh_building_is_farm(s->buildings,building)) {
         *c->columns=3;*c->rows=3;
-    } else if (b->building_type==213) {
+    } else if (b->building_type==BuildingSunTemple) {
         rows=(uint32_t)pharaoh_sun_temple_part_size(s->buildings,building,c->sun_parts);
         *c->rows=rows;*c->columns=rows;
     }
-    if (b->building_type==138) mask|=s->map->terrain[origin]&0x140u;
+    if (b->building_type==BuildingRoadblock) mask|=s->map->terrain[origin]&0x140u;
     rows=*c->rows;
     if ((int32_t)rows>0) {
         columns=*c->columns;
@@ -50,7 +51,7 @@ void pharaoh_map_clear_building_tiles(PharaohMapBuildingTilesContext *c,
                 do {
                     const uint32_t tile=origin+(uint32_t)s->footprints[row][column].grid_offset;
                     if (!building || s->building_ids[tile]==building) {
-                        if (building && b->building_type!=99)
+                        if (building && b->building_type!=BuildingBurningRuin)
                             c->native_a9010c[tile]=(uint8_t)b->building_type;
                         const uint8_t access=s->property_flags[tile];
                         s->building_ids[tile]=0;s->property_flags[tile]=access&0xe0u;

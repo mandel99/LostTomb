@@ -1,4 +1,5 @@
 #include "pharaoh/commerce/export_keep.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/ui/economy_actions.h"
 
 static int workshop_type_uses_resource_model(int32_t type)
@@ -121,15 +122,15 @@ int32_t pharaoh_monument_resources_needed(PharaohMonumentResourceDemand *c,
         const int32_t id=c->players[player].monument_building_ids[slot];
         PharaohBuildingTypeRecord *b=&c->complex->buildings[id];
         if (id && b->state==1) {
-            if (b->building_type==0xde) {
+            if (b->building_type==BuildingMausoleum) {
                 int32_t out[12];
                 (void)pharaoh_mausoleum_progress(c->complex,id,out);
                 if (resource==30) total+=(uint32_t)out[7];
-            } else if (b->building_type==0xd5) {
+            } else if (b->building_type==BuildingSunTemple) {
                 int32_t out[14];
                 (void)pharaoh_sun_temple_progress(c->complex,id,out);
                 if (resource==30) total+=(uint32_t)out[11];
-            } else if (b->building_type==0xb7) {
+            } else if (b->building_type==BuildingPyramid) {
                 PharaohPyramidProgressReport out;
                 uint32_t first,second;
                 pharaoh_pyramid_build_progress_report(c->pyramid,id,&out);

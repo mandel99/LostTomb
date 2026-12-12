@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/laborer_jobs.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <stddef.h>
 
@@ -54,7 +55,7 @@ int32_t pharaoh_sphinx_find_work_for_walker(
     for (building_id = 1; building_id < PHARAOH_BUILDING_RECORD_COUNT;
         ++building_id) {
         const PharaohBuildingTypeRecord *building = &buildings[building_id];
-        if (building->state == 1 && building->building_type == 210) {
+        if (building->state == 1 && building->building_type == BuildingSphinx) {
             int16_t destination_y;
             int32_t destination_grid_offset;
 

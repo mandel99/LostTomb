@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/pyramid_assign_worker.h"
+#include "pharaoh/building/building_type_ids.h"
 _Static_assert(offsetof(PharaohBuildingTypeRecord,monument_remaining_blocks)==0xc8 &&
     offsetof(PharaohBuildingTypeRecord,pyramid_worker_id_64)==0x64 &&
     sizeof(PharaohPyramidWorkSelectionEntry)*16==0x80,"native pyramid assignment layout");
@@ -13,7 +14,7 @@ int32_t pharaoh_pyramid_assign_worker(const PharaohPyramidAssignContext *c,int32
     PharaohWalkerQueryRecord *w=&c->walkers[walker];
     for(int32_t root=1;root<4000;) {
         PharaohBuildingTypeRecord *b=&s->buildings[root];
-        if(b->state!=1 || b->building_type!=0xb7) { ++root; continue; }
+        if(b->state!=1 || b->building_type!=BuildingPyramid) { ++root; continue; }
         if(b->monument_remaining_blocks) {
             pharaoh_pyramid_collect_work_pieces(s->buildings,root,(uint32_t)*s->style,
                 s->part_counts,s->mastaba_part_counts,s->frontier_parts,s->frontier_count);

@@ -1,4 +1,5 @@
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/memory_fill.h"
 
@@ -131,22 +132,22 @@ void pharaoh_buildings_reset_runtime_fields(
     for (id = 1; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
         PharaohBuildingTypeRecord *building = &buildings[id];
         switch (building->building_type) {
-        case 0x88:
+        case BuildingFerryLanding:
             building->ferry_queue_id = building->runtime_value_c1;
             building->runtime_value_c1 = 0;
             building->repair_queue_id = 0;
             break;
-        case 0x4a:
+        case BuildingShipwright:
             building->repair_queue_id = building->runtime_value_c1;
             building->runtime_value_c1 = 0;
             building->ferry_queue_id = 0;
             break;
-        case 0x46:
-        case 0x47:
-        case 0x48:
-        case 0xbe:
-        case 0xbf:
-        case 0xc1:
+        case BuildingBazaar:
+        case BuildingGranary:
+        case BuildingStorageYard:
+        case BuildingBazaarUp:
+        case BuildingGranaryUp:
+        case BuildingStorageYardUp:
             building->repair_queue_id = 0;
             building->ferry_queue_id = 0;
             break;
@@ -214,8 +215,8 @@ void pharaoh_buildings_migrate_record_layout(
         memcpy(&converted, &old, sizeof old);
         building_type = buildings[id].building_type;
         /* Houses (10..0x1D) and types 0xB7/0xD2 keep their type data in place. */
-        if ((building_type < 10 || building_type > 0x1d) &&
-                building_type != 0xb7 && building_type != 0xd2) {
+        if ((building_type < BuildingHouseCrudeHut || building_type > BuildingHousePalatialEstate) &&
+                building_type != BuildingPyramid && building_type != BuildingSphinx) {
             memset(converted.added_type_data, 0, sizeof converted.added_type_data);
             memcpy(converted.supplies_to_orientation, old.supplies_to_orientation,
                 sizeof converted.supplies_to_orientation);
@@ -240,55 +241,55 @@ void pharaoh_monuments_reset_runtime_fields(
         PharaohBuildingTypeRecord *building = &buildings[id];
         if (building->state == 1u) {
             switch (building->building_type) {
-            case 0xb7:
+            case BuildingPyramid:
                 building->pyramid_completion_shown = 0;
                 id += -1 + (pyramid_style == 5 ?
                     mastaba_part_counts[building->pyramid_size_variant] :
                     pyramid_part_counts[building->pyramid_size_variant]);
                 break;
-            case 0xcf:
-            case 0xd0:
+            case BuildingSmallObelisk:
+            case BuildingLargeObelisk:
                 building->pyramid_completion_shown = 0;
                 break;
-            case 0xd2:
+            case BuildingSphinx:
                 *sphinx_completed = 0;
                 break;
-            case 0xd5:
+            case BuildingSunTemple:
                 building->complex_completion_shown = 0;
                 id += 99;
                 break;
-            case 0xde:
+            case BuildingMausoleum:
                 building->mausoleum_completion_shown = 0;
                 id += 0x73;
                 break;
-            case 0xe1:
+            case BuildingAlexandriaLibrary:
                 building->complex_completion_shown = 0;
                 id += 0x18;
                 break;
-            case 0xe3:
+            case BuildingCaesareum:
                 building->complex_completion_shown = 0;
                 id += 8;
                 break;
-            case 0xe4:
+            case BuildingLighthouse:
                 building->complex_completion_shown = 0;
                 break;
-            case 0xe5:
+            case BuildingSmallRoyalTomb:
                 building->royal_tomb_completion_shown = 0;
                 id += 0xa6;
                 break;
-            case 0xe6:
+            case BuildingAbuSimbel:
                 building->abu_simbel_completion_shown = 0;
                 id += 0x0f;
                 break;
-            case 0xea:
+            case BuildingMediumRoyalTomb:
                 building->royal_tomb_completion_shown = 0;
                 id += 0x9d;
                 break;
-            case 0xeb:
+            case BuildingLargeRoyalTomb:
                 building->royal_tomb_completion_shown = 0;
                 id += 0x1b4;
                 break;
-            case 0xec:
+            case BuildingGrandRoyalTomb:
                 building->royal_tomb_completion_shown = 0;
                 id += 0x200;
                 break;
@@ -367,7 +368,7 @@ int32_t pharaoh_building_is_water_lift_footprint(
 {
     const int32_t building_id = building_ids[grid_offset];
     int32_t index;
-    if (building_id == 0 || buildings[building_id].building_type != 0x5a) return 0;
+    if (building_id == 0 || buildings[building_id].building_type != BuildingWaterLift) return 0;
     for (index = 0; index < 4; ++index)
         if (building_ids[grid_offset + footprint_offsets[index]] != building_id)
             return 0;
@@ -387,14 +388,14 @@ int32_t pharaoh_building_stores_treasury_funds(
     const PharaohBuildingTypeRecord *buildings, int32_t building_id)
 {
     switch (buildings[building_id].building_type) {
-        case 0x54:
-        case 0x55:
-        case 0x56:
-        case 0x57:
-        case 0xb8:
-        case 0xbb:
-        case 0xbc:
-        case 0xbd:
+        case BuildingVillagePalace:
+        case BuildingTownPalace:
+        case BuildingTaxCollector:
+        case BuildingTaxCollectorUp:
+        case BuildingCourthouse:
+        case BuildingVillagePalaceUp:
+        case BuildingTownPalaceUp:
+        case BuildingCityPalace:
             return 1;
         default:
             return 0;
@@ -530,17 +531,17 @@ int32_t pharaoh_building_has_special_service_kind(
     const PharaohBuildingTypeRecord *buildings, int32_t building_id)
 {
     switch (buildings[building_id].building_type) {
-        case 0x4d:
-        case 0x4e:
-        case 0x4f:
-        case 0x54:
-        case 0x55:
-        case 0x56:
-        case 0x57:
-        case 0xb8:
-        case 0xbb:
-        case 0xbc:
-        case 0xbd:
+        case BuildingPersonalMansion:
+        case BuildingFamilyMansion:
+        case BuildingDynastyMansion:
+        case BuildingVillagePalace:
+        case BuildingTownPalace:
+        case BuildingTaxCollector:
+        case BuildingTaxCollectorUp:
+        case BuildingCourthouse:
+        case BuildingVillagePalaceUp:
+        case BuildingTownPalaceUp:
+        case BuildingCityPalace:
             return 1;
         default:
             return 0;
@@ -716,7 +717,7 @@ int32_t pharaoh_shipwright_order_rank(
     const PharaohShipwrightOrderRecord *orders)
 {
     const PharaohBuildingTypeRecord *building = &buildings[building_id];
-    if (building->building_type != 0x4a || building->state != 1u ||
+    if (building->building_type != BuildingShipwright || building->state != 1u ||
         building->repair_queue_id == 0u) return -1;
     return orders[building->repair_queue_id].rank;
 }
@@ -740,7 +741,7 @@ int32_t pharaoh_ship_find_best_dock(
         uint32_t dy;
         uint32_t distance;
 
-        if (building->state != 1u || building->building_type != 0x4a ||
+        if (building->state != 1u || building->building_type != BuildingShipwright ||
             building->num_workers == 0 || rank < 0 || rank > best_rank)
             continue;
         dx = (uint32_t)(int32_t)building->x -
@@ -828,7 +829,7 @@ int32_t pharaoh_building_service_need_004340e0(
     int32_t first_enabled, int32_t second_enabled)
 {
     const PharaohBuildingTypeRecord *b = &buildings[id];
-    if (b->building_type == 0x1f || b->building_type == 0x24 || b->house_size == 0 ||
+    if (b->building_type == BuildingBooth || b->building_type == BuildingJugglerSchool || b->house_size == 0 ||
         first_enabled + second_enabled == 0) return 0;
     return 10 - b->house_booth_access / 10;
 }
@@ -838,7 +839,7 @@ int32_t pharaoh_building_service_need_00434250(
     int32_t first_enabled, int32_t second_enabled)
 {
     const PharaohBuildingTypeRecord *b = &buildings[id];
-    if (b->building_type == 0x20 || b->building_type == 0x25 || b->house_size == 0 ||
+    if (b->building_type == BuildingSenetHouse || b->building_type == BuildingBullfightSchool || b->house_size == 0 ||
         first_enabled + second_enabled == 0) return 0;
     return 10 - b->house_senet_access / 10;
 }
@@ -848,7 +849,7 @@ int32_t pharaoh_building_obelisk_part_number(
     const PharaohBuildingTypeRecord *buildings, int32_t id)
 {
     const PharaohBuildingTypeRecord *b = &buildings[id];
-    const int32_t parts = b->building_type == 0xcf ? 10 : 18;
+    const int32_t parts = b->building_type == BuildingSmallObelisk ? 10 : 18;
     int32_t result = (b->pyramid_work_phase - 0x21) * parts / 0x42 + 1;
     return result < parts ? result : parts;
 }
@@ -879,11 +880,11 @@ int32_t pharaoh_building_group_index(
     const PharaohBuildingTypeRecord *buildings, int32_t id)
 {
     switch (buildings[id].building_type) {
-    case 0x3c: case 0x41: return 0;
-    case 0x3d: case 0x42: return 1;
-    case 0x3e: case 0x43: return 2;
-    case 0x3f: case 0x44: return 3;
-    case 0x40: case 0x45: return 4;
+    case BuildingTempleOsiris: case BuildingTempleComplexOsiris: return 0;
+    case BuildingTempleRa: case BuildingTempleComplexRa: return 1;
+    case BuildingTemplePtah: case BuildingTempleComplexPtah: return 2;
+    case BuildingTempleSeth: case BuildingTempleComplexSeth: return 3;
+    case BuildingTempleBast: case BuildingTempleComplexBast: return 4;
     default: return -1;
     }
 }
@@ -961,7 +962,7 @@ uint8_t BuildingIsFoodFarm(
     const PharaohBuildingTypeRecord *buildings, int32_t id)
 {
     switch (buildings[id].building_type) {
-    case 0x66: case 0x67: case 0x68: case 0x69: case 0xc4: return 1;
+    case BuildingGrainFarm: case BuildingLettuceFarm: case BuildingPomegranatesFarm: case BuildingChickpeasFarm: case BuildingFigFarm: return 1;
     default: return 0;
     }
 }
@@ -970,8 +971,8 @@ uint8_t BuildingIsCropFarm(
     const PharaohBuildingTypeRecord *buildings, int32_t id)
 {
     switch (buildings[id].building_type) {
-    case 100: case 101: case 102: case 103: case 104: case 105:
-    case 196: case 224: return 1;
+    case BuildingBarleyFarm: case BuildingFlaxFarm: case BuildingGrainFarm: case BuildingLettuceFarm: case BuildingPomegranatesFarm: case BuildingChickpeasFarm:
+    case BuildingFigFarm: case BuildingHennaFarm: return 1;
     default: return 0;
     }
 }
@@ -983,7 +984,7 @@ int32_t pharaoh_building_service_status_00434060(
 {
     const PharaohBuildingTypeRecord *b = &buildings[id];
     uint8_t status;
-    if (b->building_type == 0x33 || b->building_type == 0x35 || b->house_size == 0 ||
+    if (b->building_type == BuildingScribalSchool || b->building_type == BuildingLibrary || b->house_size == 0 ||
         first_enabled + second_enabled == 0) return 0;
     status = b->house_education_level;
     if (status == 1) return 8;
@@ -998,7 +999,7 @@ int32_t pharaoh_building_service_need_00434150(
     int32_t first_enabled, int32_t second_enabled, int32_t third_enabled)
 {
     const PharaohBuildingTypeRecord *b = &buildings[id];
-    if (b->building_type == 0x1e || b->building_type == 0x22 || b->building_type == 0x24 ||
+    if (b->building_type == BuildingBandstand || b->building_type == BuildingConservatory || b->building_type == BuildingJugglerSchool ||
         b->house_size == 0 ||
         first_enabled + second_enabled + third_enabled == 0) return 0;
     return 10 - b->house_bandstand_access / 10;
@@ -1009,7 +1010,7 @@ int32_t pharaoh_building_service_need_004341d0(
     int32_t first_enabled, int32_t second_enabled, int32_t third_enabled)
 {
     const PharaohBuildingTypeRecord *b = &buildings[id];
-    if (b->building_type == 0x21 || b->building_type == 0x22 || b->building_type == 0x23 ||
+    if (b->building_type == BuildingPavilion || b->building_type == BuildingConservatory || b->building_type == BuildingDanceSchool ||
         b->house_size == 0 ||
         first_enabled + second_enabled + third_enabled == 0) return 0;
     return 10 - b->house_pavilion_access / 10;
@@ -1020,9 +1021,9 @@ uint8_t pharaoh_building_type_is_not_monument_group_004696b0(
     const PharaohBuildingTypeRecord *buildings, int32_t id)
 {
     switch (buildings[id].building_type) {
-    case 0xb7: case 0xcf: case 0xd2: case 0xd5: case 0xd7: case 0xda:
-    case 0xdb: case 0xdc: case 0xde: case 0xe1: case 0xe3: case 0xe4:
-    case 0xe5: case 0xe6: case 0xea: case 0xeb: case 0xec: return 0;
+    case BuildingPyramid: case BuildingSmallObelisk: case BuildingSphinx: case BuildingSunTemple: case BuildingPyramidEntryTile: case BuildingMortuaryTemple:
+    case BuildingCauseway: case BuildingValleyTemple: case BuildingMausoleum: case BuildingAlexandriaLibrary: case BuildingCaesareum: case BuildingLighthouse:
+    case BuildingSmallRoyalTomb: case BuildingAbuSimbel: case BuildingMediumRoyalTomb: case BuildingLargeRoyalTomb: case BuildingGrandRoyalTomb: return 0;
     default: return 1;
     }
 }
@@ -1033,7 +1034,7 @@ int32_t pharaoh_building_count_active_type_b6(
 {
     int32_t id, count = 0;
     for (id = 1; id <= highest_id; ++id)
-        if (buildings[id].state == 1 && buildings[id].building_type == 0xb6) ++count;
+        if (buildings[id].state == 1 && buildings[id].building_type == BuildingWarshipWharf) ++count;
     return count;
 }
 
@@ -1116,7 +1117,7 @@ int32_t pharaoh_formation_legion_at_building(
 {
     const int32_t id = building_id_grid[grid_offset];
     if (id <= 0 || buildings[id].state != 1) return 0;
-    if (buildings[id].building_type != 0x36 && buildings[id].building_type != 0x39) return 0;
+    if (buildings[id].building_type != BuildingFortGround && buildings[id].building_type != BuildingFort) return 0;
     return buildings[id].formation_id;
 }
 
@@ -1187,8 +1188,8 @@ int32_t pharaoh_building_market_max_food_stock(
 {
     int32_t result = 0;
     if (building_id < 1 ||
-        (buildings[building_id].building_type != 70 &&
-         buildings[building_id].building_type != 190)) return 0;
+        (buildings[building_id].building_type != BuildingBazaar &&
+         buildings[building_id].building_type != BuildingBazaarUp)) return 0;
     for (int32_t i = 0; i < resource_count; ++i) {
         if (resource_ids[i] != 0) {
             const int32_t slot = market_food_slot(resource_ids[i]);
@@ -1206,8 +1207,8 @@ int32_t pharaoh_building_market_max_goods_stock(
     int32_t result = 0;
     const uint8_t *record;
     if (building_id < 1 ||
-        (buildings[building_id].building_type != 70 &&
-         buildings[building_id].building_type != 190)) return 0;
+        (buildings[building_id].building_type != BuildingBazaar &&
+         buildings[building_id].building_type != BuildingBazaarUp)) return 0;
     record = (const uint8_t *)&buildings[building_id];
     for (int32_t offset = 0x66; offset <= 0x6c; offset += 2) {
         const int32_t value = *(const int16_t *)(record + offset);
@@ -1362,8 +1363,8 @@ void pharaoh_buildings_decay_houses_covered(
     int32_t id;
     for (id = 1; id <= highest_id; ++id) {
         PharaohBuildingTypeRecord *building = &buildings[id];
-        if (building->state == 0u || building->building_type == 59 ||
-            building->building_type == 172 || building->building_type == 173)
+        if (building->state == 0u || building->building_type == BuildingMudTower ||
+            building->building_type == BuildingBrickTower || building->building_type == BuildingTower)
             continue;
         if (building->houses_covered < 2) building->houses_covered = 0;
         else --building->houses_covered;
@@ -1589,7 +1590,7 @@ int32_t pharaoh_building_maintenance_get_closest_burning_ruin(
         const int32_t building_id = burning_building_ids[index];
         const PharaohBuildingTypeRecord *building = &buildings[building_id];
         int32_t dx, dy, distance;
-        if (building->state != 1 || building->building_type != 99 ||
+        if (building->state != 1 || building->building_type != BuildingBurningRuin ||
             building->ruin_has_plague != 0 ||
             building->distance_from_entry == 0) continue;
         dx = building_coordinate_difference(x, building->x);
@@ -1616,32 +1617,32 @@ int32_t pharaoh_building_maintenance_get_closest_burning_ruin(
 uint32_t pharaoh_building_advisor_option_category(uint32_t building_type)
 {
     switch (building_type) {
-    case 30:
-    case 62: return 13;
-    case 31:
-    case 32:
+    case BuildingBandstand:
+    case BuildingTemplePtah: return 13;
+    case BuildingBooth:
+    case BuildingSenetHouse:
     case 48:
-    case 53:
-    case 54:
-    case 55:
+    case BuildingLibrary:
+    case BuildingFortGround:
+    case BuildingPoliceStation:
     case 56: return 8;
-    case 33:
-    case 34:
-    case 35:
-    case 36:
-    case 37:
-    case 38: return 10;
-    case 39:
-    case 40:
-    case 41:
-    case 49:
-    case 57:
-    case 59: return 6;
-    case 44:
-    case 45:
-    case 46: return 9;
-    case 50:
-    case 51:
+    case BuildingPavilion:
+    case BuildingConservatory:
+    case BuildingDanceSchool:
+    case BuildingJugglerSchool:
+    case BuildingBullfightSchool:
+    case BuildingPlaza: return 10;
+    case BuildingGardens:
+    case BuildingFortCharioteers:
+    case BuildingSmallStatue:
+    case BuildingDentist:
+    case BuildingFort:
+    case BuildingMudTower: return 6;
+    case BuildingFortArchers:
+    case BuildingFortInfantry:
+    case BuildingApothecary: return 9;
+    case BuildingDistributionCenter:
+    case BuildingScribalSchool:
     case 52: return 11;
     default: return 0;
     }

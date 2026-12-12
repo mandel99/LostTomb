@@ -1,5 +1,6 @@
 /* Water lift propagation and well service refresh. */
 #include "pharaoh/map/water_lift_propagation.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <stddef.h>
 
@@ -25,7 +26,7 @@ void pharaoh_water_lift_propagation_rebuild(const PharaohWaterLiftContext *c,
     for (int32_t id = 1; id <= *c->highest_building; ++id) {
         PharaohBuildingTypeRecord *b = bld(c, id);
         uint8_t before;
-        if (b->state != 1 || b->building_type != 0x5a) {
+        if (b->state != 1 || b->building_type != BuildingWaterLift) {
             continue;
         }
         c->work_list[(*c->work_count)++] = (int16_t)id;

@@ -1,4 +1,5 @@
 #include "pharaoh/ui/building_info_init_support.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 #include <string.h>
 
@@ -23,7 +24,7 @@ int32_t pharaoh_info_pyramid_from_complex(
     s->pyramid_placement->target_building=(uint32_t)building;
     do {
         const PharaohBuildingTypeRecord *b=&s->buildings[id];
-        if(b->state!=0&&b->building_type==183) {
+        if(b->state!=0&&b->building_type==BuildingPyramid) {
             uint32_t kind=b->pyramid_size_variant;
             if(pharaoh_pyramid_has_complex_temple((int32_t)*s->pyramid_style,
                 s->pyramid_complex_offsets,(int32_t)kind)) {

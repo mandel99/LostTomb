@@ -1,4 +1,5 @@
 #include "pharaoh/commerce/granary_repair.h"
+#include "pharaoh/building/building_type_ids.h"
 
 static void round_storage_amount(int16_t *amount)
 {
@@ -41,7 +42,7 @@ void pharaoh_repair_granary_records(
 {
     for (int32_t id = 0; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
         PharaohBuildingTypeRecord *b = &buildings[id];
-        if (b->state != 1 || b->building_type != 0x47) continue;
+        if (b->state != 1 || b->building_type != BuildingGranary) continue;
         int32_t sum = 0;
         for (int32_t resource = 1; resource < 36; ++resource)
             sum += b->granary_resource_stored[resource];
@@ -64,7 +65,7 @@ int32_t pharaoh_granary_add_resource(
     if (building_id < 1) return 1;
     PharaohBuildingTypeRecord *const building = &buildings[building_id];
     int16_t *const stored = building->granary_resource_stored;
-    if ((building->building_type != 0x47 && building->building_type != 0xbf) ||
+    if ((building->building_type != BuildingGranary && building->building_type != BuildingGranaryUp) ||
         resource < 1 || resource > 8) return 0;
     int32_t free_capacity = stored[0];
     if (free_capacity <= 0) return 0;

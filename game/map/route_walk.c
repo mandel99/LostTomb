@@ -1,4 +1,5 @@
 #include "pharaoh/map/route_walk.h"
+#include "pharaoh/building/building_type_ids.h"
 
 static int32_t signed_bits(uint32_t bits)
 {
@@ -20,7 +21,7 @@ uint32_t pharaoh_map_place_routed_building(const PharaohRouteWalkContext *c,
     *c->current_tile=tile;
     for(;;){
         const int32_t distance=signed_bits(c->distances[tile]);
-        if(distance<=0 && q->buildings[q->building_ids[tile]].building_type!=138)
+        if(distance<=0 && q->buildings[q->building_ids[tile]].building_type!=BuildingRoadblock)
             return 0;
         switch(mode){
         case 0:

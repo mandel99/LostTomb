@@ -1,4 +1,5 @@
 #include "pharaoh/city/finance_money.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/core/x87_numeric.h"
 
@@ -37,22 +38,22 @@ int32_t pharaoh_city_finance_building_money_value(
     const PharaohBuildingTypeRecord *building=&buildings[building_id];
     if(building->state!=1)return 0;
     switch(building->building_type){
-    case 0x4d:
+    case BuildingPersonalMansion:
         return pharaoh_city_finance_money_share(personal_savings,0,
             mansion_shares,building_count_total);
-    case 0x4e:
+    case BuildingFamilyMansion:
         return pharaoh_city_finance_money_share(personal_savings,1,
             mansion_shares,building_count_total);
-    case 0x4f:
+    case BuildingDynastyMansion:
         return pharaoh_city_finance_money_share(personal_savings,2,
             mansion_shares,building_count_total);
-    case 0x54: case 0x55: case 0xbb: case 0xbc: case 0xbd:
+    case BuildingVillagePalace: case BuildingTownPalace: case BuildingVillagePalaceUp: case BuildingTownPalaceUp: case BuildingCityPalace:
         return pharaoh_city_finance_money_share(treasury,2,
             palace_shares,building_count_total);
-    case 0x56: case 0x57:
+    case BuildingTaxCollector: case BuildingTaxCollectorUp:
         return pharaoh_city_finance_money_share(treasury,0,
             palace_shares,building_count_total);
-    case 0xb8:
+    case BuildingCourthouse:
         return pharaoh_city_finance_money_share(treasury,1,
             palace_shares,building_count_total);
     default:

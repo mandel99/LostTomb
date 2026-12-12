@@ -1,5 +1,6 @@
 /* Nearest storage source for monument and building supply. */
 #include "pharaoh/commerce/storage_source.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <string.h>
 #include "pharaoh/scenario/player_record.h"
@@ -50,8 +51,8 @@ int32_t pharaoh_storage_find_source(PharaohStorageSourceContext *c, int32_t buil
         }
         same_network = 0;
         break;
-    case 0xb7: case 0xd5: case 0xde: case 0xe1: case 0xe3: case 0xe4:
-    case 0xe5: case 0xe6: case 0xea: case 0xeb: case 0xec:
+    case BuildingPyramid: case BuildingSunTemple: case BuildingMausoleum: case BuildingAlexandriaLibrary: case BuildingCaesareum: case BuildingLighthouse:
+    case BuildingSmallRoyalTomb: case BuildingAbuSimbel: case BuildingMediumRoyalTomb: case BuildingLargeRoyalTomb: case BuildingGrandRoyalTomb:
         same_network = 0;
         break;
     default:

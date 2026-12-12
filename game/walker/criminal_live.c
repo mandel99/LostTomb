@@ -1,4 +1,5 @@
 #include "pharaoh/walker/criminal_live.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/core/percentage_adjust.h"
 #include <stddef.h>
@@ -56,10 +57,10 @@ static void thief_rob(const PharaohThiefLive *c, int32_t building_id)
         count_robbery(c, p, amount);
         add_player(&p->treasury, -amount);
         switch (b->building_type) {
-        case 0x54: case 0x55: case 0x56: case 0x57:
+        case BuildingVillagePalace: case BuildingTownPalace: case BuildingTaxCollector: case BuildingTaxCollectorUp:
             c->post_warning(c->user_data, PalaceTheftWarning, 0, 0); break;
-        case 0xb8: c->post_warning(c->user_data, TreasuryTheftWarning, 0, 0); break;
-        case 0xbb: case 0xbc: case 0xbd:
+        case BuildingCourthouse: c->post_warning(c->user_data, TreasuryTheftWarning, 0, 0); break;
+        case BuildingVillagePalaceUp: case BuildingTownPalaceUp: case BuildingCityPalace:
             c->post_warning(c->user_data, StorehouseTheftWarning, 0, 0); break;
         default: break;
         }

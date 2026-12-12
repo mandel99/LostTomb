@@ -1,10 +1,10 @@
 #include "pharaoh/religion/building_types.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/building/type_queries.h"
 #include "pharaoh/core/crt_random.h"
 
 enum {
-    PHARAOH_GODS_WITH_TEMPLE_TYPES = 10,
-    PHARAOH_BUILDING_SHRINE_OSIRIS = 140
+    PHARAOH_GODS_WITH_TEMPLE_TYPES = 10
 };
 
 /* Complete zero-callee C translation of Pharaoh.exe 0x004C45A0.
@@ -114,7 +114,7 @@ int32_t pharaoh_religion_building_type_for_god(
         case PHARAOH_GOD_BUILDING_TEMPLE_COMPLEX:
             return complexes[god];
         case PHARAOH_GOD_BUILDING_SHRINE:
-            return PHARAOH_BUILDING_SHRINE_OSIRIS + god;
+            return BuildingShrineOsiris + god;
         default:
             return -1;
     }

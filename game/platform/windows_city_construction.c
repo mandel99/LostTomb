@@ -1,5 +1,6 @@
 /* Host owner of the city-map construction path. */
 #include "pharaoh/platform/windows_city_construction.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -1558,9 +1559,9 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
                         i,w->type,w->x,w->y,w->action_state,w->destination_x);
             }
             for(int32_t i=1;i<PHARAOH_BUILDING_RECORD_COUNT&&used>0&&used<(int32_t)sizeof census-48;++i)
-                if(saved->view.buildings[i].state!=0&&(((uint8_t)saved->view.buildings[i].building_type==0xb7&&
-                        saved->view.buildings[i].subtype==0)||(uint8_t)saved->view.buildings[i].building_type==207||
-                        (uint8_t)saved->view.buildings[i].building_type==208))
+                if(saved->view.buildings[i].state!=0&&(((uint8_t)saved->view.buildings[i].building_type==BuildingPyramid&&
+                        saved->view.buildings[i].subtype==0)||(uint8_t)saved->view.buildings[i].building_type==BuildingSmallObelisk||
+                        (uint8_t)saved->view.buildings[i].building_type==BuildingLargeObelisk))
                     used+=snprintf(census+used,sizeof census-(size_t)used," monument#%d type %d phase %d blocks %d",
                         i,(uint8_t)saved->view.buildings[i].building_type,saved->view.buildings[i].pyramid_work_phase,
                         saved->view.buildings[i].monument_remaining_blocks);

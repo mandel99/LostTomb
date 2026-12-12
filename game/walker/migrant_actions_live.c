@@ -1,5 +1,6 @@
 /* Walker actions of immigrants, emigrants and the homeless. */
 #include "pharaoh/walker/migrant_actions_live.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/map/surface_queries.h"
 #include "pharaoh/walker/cross_country_setup.h"
@@ -355,7 +356,7 @@ static void homeless_enter(const PharaohMigrantActionContext *c, int32_t id)
     int32_t capacity;
 
     w->state = STATE_DEAD;
-    if (house == 0 || b->building_type < 10 || b->building_type > 29 || plague_flag(b) != 0) return;
+    if (house == 0 || b->building_type < BuildingHouseCrudeHut || b->building_type > BuildingHousePalatialEstate || plague_flag(b) != 0) return;
     capacity = house_capacity(c, house);
     limit_group(c, house, capacity);
     if (b->house_population == 0) c->house_type(c->user, house, 10);

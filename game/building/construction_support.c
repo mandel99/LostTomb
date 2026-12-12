@@ -1,4 +1,5 @@
 #include "pharaoh/building/construction_support.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/building/construction_load.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/monuments/stages.h"
@@ -133,7 +134,7 @@ void pharaoh_construction_obelisk_update_image(
     PharaohBuildingTypeRecord *const record=&c->surface->buildings[building];
     int32_t progress=((int32_t)record->pyramid_work_phase-66)*3;
     if(progress<0) progress=0;
-    const bool small=record->building_type==207;
+    const bool small=record->building_type==BuildingSmallObelisk;
     const int32_t last=small?3:5;
     int32_t stage=(last+1)*progress/100;
     if(stage>last) stage=last;

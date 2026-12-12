@@ -1,5 +1,6 @@
 /* Pyramid walker work ticks. */
 #include "pharaoh/monuments/pyramid_workers.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/monuments/pyramid_work_queries.h"
 #include "pharaoh/core/x87_numeric.h"
@@ -140,7 +141,7 @@ void pharaoh_pyramid_worker_select_piece(
     PharaohBuildingTypeRecord *building = &motion->buildings[building_id];
     int32_t best = 0, best_score = 0;
     uint8_t best_pair = 0, best_worker = 0;
-    if (building->building_type != 183) {
+    if (building->building_type != BuildingPyramid) {
         pyramid_select_fail(walker, failed_state);
         return;
     }
@@ -771,7 +772,7 @@ void pharaoh_pyramid_laborer_pair_with_mason(
     int32_t root, partner, target, start, best, best_mason = 0, best_lead = 0;
     uint8_t variant;
 
-    if (building_id == 0 || buildings[building_id].building_type != 0xb7) {
+    if (building_id == 0 || buildings[building_id].building_type != BuildingPyramid) {
         return;
     }
     root = building_id - buildings[building_id].subtype;
@@ -877,7 +878,7 @@ void pharaoh_pyramid_walker_walk_on_ramp(
     const PharaohPyramidWorkSelectionEntry *table;
     int32_t rows, row = 0, first_part = 0;
 
-    if (b->building_type != 0xb7) {
+    if (b->building_type != BuildingPyramid) {
         m->walkers[*m->current_walker_id].state = 2;
         return;
     }

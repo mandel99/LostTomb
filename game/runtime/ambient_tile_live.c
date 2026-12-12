@@ -1,4 +1,5 @@
 #include "pharaoh/runtime/ambient_tile_live.h"
+#include "pharaoh/building/building_type_ids.h"
 static int32_t scale(uint32_t random,int32_t n){return (int32_t)(random*(uint32_t)n)/32768;}
 static int32_t width(const PharaohAmbientTileLive *c){return *c->fullscreen?*c->fullscreen_width:*c->window_width;}
 void pharaoh_ambient_tile_play_live(const PharaohAmbientTileLive *c)
@@ -14,7 +15,7 @@ void pharaoh_ambient_tile_play_live(const PharaohAmbientTileLive *c)
     if(building){
         const PharaohBuildingTypeRecord *b=&c->buildings[building];
         const int32_t *row;
-        if(b->building_type==0x39){unsigned k=b->subtype==13?0:b->subtype==11?1:2;row=*c->temple_samples[k];}
+        if(b->building_type==BuildingFort){unsigned k=b->subtype==13?0:b->subtype==11?1:2;row=*c->temple_samples[k];}
         else row=c->building_samples[b->building_type];
         r=pharaoh_crt_random_next(c->random);sample=row[scale(r,row[4])];
     }else{

@@ -1,4 +1,5 @@
 #include "pharaoh/ui/tooltip_overlay_live.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/runtime/status_log_format.h"
@@ -50,7 +51,7 @@ int32_t pharaoh_tooltip_handle_overlay_live(const PharaohTooltipOverlayLive *c){
     int32_t overlay=*c->overlay;
     if(overlay==0||overlay==1||overlay==2||overlay==3||overlay==5||overlay==6||overlay==7)return 0;
     int32_t id=0,raw_id=c->building_grid[tile];
-    if(!(c->terrain[tile]&0x40u)&&c->buildings[raw_id].building_type!=0xd1){
+    if(!(c->terrain[tile]&0x40u)&&c->buildings[raw_id].building_type!=BuildingFestivalSquare){
         id=pharaoh_building_follow_link(c->buildings,raw_id);overlay=*c->overlay;
     }
     const PharaohTooltipOverlayRule *rule=&c->rules[overlay];

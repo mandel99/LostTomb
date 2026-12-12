@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/overlay_metrics.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/core/percentage_scale.h"
 #include "pharaoh/religion/building_types.h"
@@ -62,9 +63,9 @@ int32_t pharaoh_overlay_food_stock_height(
     int32_t percentage;
     int32_t index;
 
-    if (b->building_type == 0x46 || b->building_type == 0xbe ||
-        b->building_type == 0x4c || b->building_type == 0x47 ||
-        b->building_type == 0xbf || b->house_size == 0u ||
+    if (b->building_type == BuildingBazaar || b->building_type == BuildingBazaarUp ||
+        b->building_type == BuildingFishingWharf || b->building_type == BuildingGranary ||
+        b->building_type == BuildingGranaryUp || b->house_size == 0u ||
         food_supply_available == 0) {
         return 0;
     }
@@ -159,7 +160,7 @@ int32_t pharaoh_overlay_damage_terrain_height(
 int32_t pharaoh_building_type_overlay_tile_index(
     const int32_t *overlay_image_ids, int32_t building_type)
 {
-    if (building_type >= 0 && building_type < 0xed &&
+    if (building_type >= 0 && building_type < BuildingTypeCount &&
         overlay_image_ids[building_type] > 0) {
         return overlay_image_ids[building_type] - 1;
     }

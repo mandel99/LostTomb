@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/city_ground.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/map/surface_queries.h"
 #include "pharaoh/runtime/platform_measure_speed.h"
@@ -33,7 +34,7 @@ static int neighbor_occludes(PharaohCityGroundContext *c,uint32_t tile)
 {
  if((int32_t)tile>=0x0fff0000)return 0;
  const PharaohBuildingTypeRecord *b=&c->buildings[c->building_ids[tile]];
- if(b->building_type==183 && b->pyramid_work_column!=0 &&
+ if(b->building_type==BuildingPyramid && b->pyramid_work_column!=0 &&
     b->origin_x!=0 && b->pyramid_ramp1_height<=3)return 1;
  int32_t id=c->walker_ids[tile];
  while(id>0) {

@@ -1,4 +1,5 @@
 #include "pharaoh/building/allocation.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/scenario/scene_industry.h"
 #include "pharaoh/simulation/industry_queries.h"
@@ -89,7 +90,7 @@ next:
  cell=(c->surface->map->origin)+(uint32_t)y*228u+(uint32_t)x;b->x=(uint16_t)x;b->y=(uint16_t)y;b->grid_offset=cell;
  value=(c->surface->random[cell])&127u;b->reserved_45[8]=(uint8_t)value;b->reserved_33[1]=(uint8_t)(value&6u);b->reserved_45[7]=(c->definitions[kind].native_04);
  b->render_native_c0=(uint8_t)pharaoh_map_pattern_has_water(c->surface->map->terrain,c->surface->map->origin,x,y,c->water_patterns,b->size);
- if(b->building_type==136){
+ if(b->building_type==BuildingFerryLanding){
   value=(*c->ferry_state);if(!value)(*c->first_ferry)=id;
   else if(value==1||value==2){value=(*c->first_ferry);b->linked_ferry_building_id=value;c->surface->buildings[value].linked_ferry_building_id=id;}
  }
@@ -97,7 +98,7 @@ next:
   b->bazaar_pottery_supply=0;b->bazaar_jewelry_supply=0;b->bazaar_linen_supply=0;b->bazaar_beer_supply=0;b->runtime_value_a7=0;b->runtime_value_a8=0;b->temple_upgrade=0;
  }
  type=b->building_type;
- if(type==115||type==108||type==177||type==178||type==179||type==231||type==195||floodplain_farm(c,(int32_t)id)||b->building_type==199)b->runtime_value_a6=0;
+ if(type==115||type==108||type==177||type==178||type==179||type==231||type==195||floodplain_farm(c,(int32_t)id)||b->building_type==BuildingWorkCamp)b->runtime_value_a6=0;
  if((int32_t)(*c->highest_id)<=(int32_t)id)(*c->highest_id)=id;
  return (int32_t)id;
 failure:pharaoh_city_warning_post(c->warnings,WarningDataLimitReachedSeeReadme);return 0;

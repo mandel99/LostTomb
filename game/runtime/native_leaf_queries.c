@@ -1,4 +1,5 @@
 #include "pharaoh/runtime/native_leaf_queries.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 
 _Static_assert(sizeof(void *)==4&&offsetof(PharaohIndexedChainNode,key)==8,"native indexed node");
@@ -34,7 +35,7 @@ uint32_t pharaoh_trade_ship_assignment_invalid(const PharaohWalkerQueryRecord *w
 {
     const PharaohBuildingTypeRecord *b=&buildings[walkers[id].entertainment_building_id];
     if(b->state!=1)return 1;
-    if(b->building_type!=75&&b->building_type!=192)return 1;
+    if(b->building_type!=BuildingDock&&b->building_type!=BuildingDockUp)return 1;
     if(b->num_workers<=0)return 1;
     return b->runtime_value_b4!=id;
 }

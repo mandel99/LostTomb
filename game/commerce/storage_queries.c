@@ -1,4 +1,5 @@
 #include "pharaoh/commerce/storage_queries.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/memory_fill.h"
 #include "pharaoh/core/percentage_scale.h"
 
@@ -261,7 +262,7 @@ void pharaoh_storage_orders_adjust_limit(PharaohStorageLimitState *state)
         }
     }
 
-    if (state->building_type == 72 || state->building_type == 193) {
+    if (state->building_type == BuildingStorageYard || state->building_type == BuildingStorageYardUp) {
         resource = state->storage_resources[
             *state->orders_scroll + state->row - 1];
     } else {

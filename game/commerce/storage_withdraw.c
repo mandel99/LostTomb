@@ -1,4 +1,5 @@
 #include "pharaoh/commerce/storage_withdraw.h"
+#include "pharaoh/building/building_type_ids.h"
 #include <stddef.h>
 
 _Static_assert(sizeof(PharaohBuildingTypeRecord)==264 &&
@@ -67,7 +68,7 @@ int32_t pharaoh_storage_withdraw_city(PharaohStorageWithdrawContext *c,
         if(remaining<=0) break;
         if(++cursor>=4000) cursor=1;
         const PharaohBuildingTypeRecord *const b=&c->buildings[cursor];
-        if(b->state!=1 || (b->building_type!=72 && b->building_type!=193))
+        if(b->state!=1 || (b->building_type!=BuildingStorageYard && b->building_type!=BuildingStorageYardUp))
             continue;
         *city_cursor=(int16_t)cursor;
         remaining=pharaoh_storage_withdraw(c,player,cursor,resource,remaining);

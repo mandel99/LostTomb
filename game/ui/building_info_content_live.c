@@ -1,4 +1,5 @@
 #include "pharaoh/ui/building_info_content_live.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/core/static_objects.h"
 #include "pharaoh/ui/terrain_panels.h"
 #include <stddef.h>
@@ -731,7 +732,7 @@ static void house_worst(const PharaohInfoHouseContentContext *c)
     *u->text_width=0;*a->drawing->text->drawing->cursor_y=0;
     house_label(c,127,c->houses[w->building_id].evolve_text+40,w->x+32,w->y+36,0);
     const PharaohBuildingTypeRecord *worst=&u->buildings[w->worst_desirability_building];
-    const int32_t vacant=worst->building_type==10&&worst->house_population==0;
+    const int32_t vacant=worst->building_type==BuildingHouseCrudeHut&&worst->house_population==0;
     house_label(c,vacant?128:41,vacant?0:worst->building_type,w->x+32+*u->text_width,w->y+36,0xf800);
     house_raw(c,c->close_parenthesis,w->x+32+*u->text_width,w->y+36);
     description(a,127,c->houses[w->building_id].evolve_text+41,w->y+52);

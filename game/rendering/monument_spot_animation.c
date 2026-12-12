@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/monument_spot_animation.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <stddef.h>
 
@@ -239,8 +240,8 @@ void pharaoh_obelisk_reset_work_spots(int16_t building_type,
     PharaohCrtRandom *random)
 {
     const PharaohMonumentWorkSpotBinding *bindings =
-        building_type == 207 ? small_bindings : large_bindings;
-    reset_work_spots(bindings, building_type == 207 ? 10 : 18,
+        building_type == BuildingSmallObelisk ? small_bindings : large_bindings;
+    reset_work_spots(bindings, building_type == BuildingSmallObelisk ? 10 : 18,
         scripts, script_count, random);
 }
 

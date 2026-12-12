@@ -1,4 +1,5 @@
 #include "pharaoh/map/venue_tiles.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include "pharaoh/map/surface_tiles.h"
 
@@ -47,11 +48,7 @@ void pharaoh_map_bind_venue_tiles(PharaohVenueTileContext *c,
 }
 
 enum {
-    PHARAOH_MAP_ROW_STRIDE = 228,
-    PHARAOH_BUILDING_BANDSTAND = 31,
-    PHARAOH_BUILDING_BOOTH = 30,
-    PHARAOH_BUILDING_PAVILION = 33,
-    PHARAOH_BUILDING_FESTIVAL_SQUARE = 209
+    PHARAOH_MAP_ROW_STRIDE = 228
 };
 
 /* Complete C translation of Pharaoh.exe 0x00440060. */
@@ -64,16 +61,16 @@ void pharaoh_map_add_venue_plaza_tiles(PharaohVenueTileContext *context,
     uint32_t row;
     uint32_t column;
 
-    if (building_type == PHARAOH_BUILDING_BANDSTAND) {
+    if (building_type == BuildingBooth) {
         size = 2;
         venue = 0;
-    } else if (building_type == PHARAOH_BUILDING_BOOTH) {
+    } else if (building_type == BuildingBandstand) {
         size = 3;
         venue = 1;
-    } else if (building_type == PHARAOH_BUILDING_PAVILION) {
+    } else if (building_type == BuildingPavilion) {
         size = 4;
         venue = 2;
-    } else if (building_type == PHARAOH_BUILDING_FESTIVAL_SQUARE) {
+    } else if (building_type == BuildingFestivalSquare) {
         size = 5;
         venue = 3;
     }
@@ -91,7 +88,7 @@ void pharaoh_map_add_venue_plaza_tiles(PharaohVenueTileContext *context,
             uint32_t old_terrain;
             uint32_t terrain;
 
-            if (building_type != PHARAOH_BUILDING_FESTIVAL_SQUARE &&
+            if (building_type != BuildingFestivalSquare &&
                 (old_image == context->skip_image_a ||
                  old_image == context->plaza_image_base ||
                  old_image == context->plaza_image_base + 1u ||
@@ -106,7 +103,7 @@ void pharaoh_map_add_venue_plaza_tiles(PharaohVenueTileContext *context,
             context->building_footprints[offset] &= 0x60u;
 
             if ((old_terrain & 0x40u) == 0u &&
-                building_type != PHARAOH_BUILDING_FESTIVAL_SQUARE) {
+                building_type != BuildingFestivalSquare) {
                 context->terrain[offset] = terrain | 0x20u;
                 context->images[offset] = context->random_plaza_base +
                     (context->random[offset] & 3u);

@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/pyramid_demolition.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <stddef.h>
 
@@ -19,7 +20,7 @@ void pharaoh_pyramid_clear_complex_temple(
     const PharaohPyramidDemolitionContext *c,int32_t building)
 {
     PharaohMapSurfaceContext *s=c->surface;
-    if (s->buildings[building].building_type!=183) return;
+    if (s->buildings[building].building_type!=BuildingPyramid) return;
     const uint32_t root=(uint32_t)building-
         (uint32_t)(int32_t)s->buildings[building].subtype;
     const uint32_t size=s->buildings[root].pyramid_size_variant;
@@ -59,7 +60,7 @@ void pharaoh_pyramid_update_auxiliary_reservation(
     const uint32_t cell=(uint32_t)s->buildings[root].grid_offset+
         (uint32_t)offsets[size];
     const int32_t child=s->building_ids[cell];
-    if (child==0 || s->buildings[child].building_type!=215) return;
+    if (child==0 || s->buildings[child].building_type!=BuildingPyramidEntryTile) return;
     if (reserve!=0) {
         (void)pharaoh_map_building_undo_capture(s->undo,child);
         const uint32_t next=*c->placed_count+1u;

@@ -1,4 +1,5 @@
 #include "pharaoh/monuments/stages.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/rendering/monument_scene_data.h"
 
 #include <stddef.h>
@@ -12,7 +13,7 @@ bool pharaoh_pyramid_is_complete(const PharaohBuildingTypeRecord *buildings,
     int32_t building_id, const PharaohPyramidCompletionOperations *operations)
 {
     const PharaohBuildingTypeRecord *part = &buildings[building_id];
-    if (part->building_type != 0xb7) return false;
+    if (part->building_type != BuildingPyramid) return false;
     const PharaohBuildingTypeRecord *main =
         &buildings[(int32_t)((uint32_t)building_id - (uint32_t)part->subtype)];
     const int32_t size = main->pyramid_size_variant;

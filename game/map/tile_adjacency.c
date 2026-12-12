@@ -1,4 +1,5 @@
 #include "pharaoh/map/tile_adjacency.h"
+#include "pharaoh/building/building_type_ids.h"
 
 static const int32_t neighbor[8] = {-228,-227,1,229,228,227,-1,-229};
 
@@ -149,9 +150,9 @@ int32_t pharaoh_map_royal_tomb_rock_variant(PharaohMapRockVariantContext *c,
         const int32_t id=c->building_ids[at];
         if (id<=0) continue;
         const PharaohBuildingTypeRecord *b=&c->buildings[id];
-        if (b->building_type==230) {s[i]=1;continue;}
-        if (b->building_type!=229 && b->building_type!=234 &&
-            b->building_type!=235 && b->building_type!=236) continue;
+        if (b->building_type==BuildingAbuSimbel) {s[i]=1;continue;}
+        if (b->building_type!=BuildingSmallRoyalTomb && b->building_type!=BuildingMediumRoyalTomb &&
+            b->building_type!=BuildingLargeRoyalTomb && b->building_type!=BuildingGrandRoyalTomb) continue;
         /* Native DWORD+68 is shared with the origin_x record overlay. */
         if (b->origin_x==18) continue;
         const int32_t root=(int32_t)((uint32_t)id-(uint32_t)(int32_t)b->subtype);

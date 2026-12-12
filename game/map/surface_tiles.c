@@ -1,4 +1,5 @@
 #include "pharaoh/map/surface_tiles.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/map/surface_queries.h"
 #include "pharaoh/core/x87_numeric.h"
 
@@ -93,7 +94,7 @@ static int retain_building(PharaohMapSurfaceContext *c,int32_t tile)
         if(found || !(c->map->terrain[previous]&0x10000000u))break;
         previous-=20;
     }
-    if(found && c->buildings[found].building_type==0xb7)
+    if(found && c->buildings[found].building_type==BuildingPyramid)
         pharaoh_pyramid_queue_surface_refresh(c,found);
     return 0;
 }

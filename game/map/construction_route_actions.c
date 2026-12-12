@@ -1,4 +1,5 @@
 #include "pharaoh/map/construction_route_actions.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/building/construction_commit_support.h"
 #include "pharaoh/core/memory_strings.h"
 
@@ -25,7 +26,7 @@ static uint32_t endpoint_allowed(const PharaohConstructionRouteQueries *q,
     if(flags&8u){
         if(!allow_building) return 0;
         const int32_t id=q->building_ids[tile];
-        if(id==0 || q->buildings[id].building_type!=138) return 0;
+        if(id==0 || q->buildings[id].building_type!=BuildingRoadblock) return 0;
     }
     return (flags&UINT32_C(0x26345237))==0;
 }

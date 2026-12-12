@@ -1,5 +1,6 @@
 /* Exports loaded by a trade ship from a storage yard. */
 #include "pharaoh/commerce/ship_sell_from_yard.h"
+#include "pharaoh/building/building_type_ids.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -25,7 +26,7 @@ int32_t pharaoh_ship_sell_from_yard(const PharaohShipSellContext *c,
     const PharaohScenarioPlayerRuntime *p;
     int32_t stock, loads, traded;
 
-    if (c->buildings[yard].building_type != 0x48) {
+    if (c->buildings[yard].building_type != BuildingStorageYard) {
         return 0;
     }
     stock = o->stock(o->user_data, yard, resource);

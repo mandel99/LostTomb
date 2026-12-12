@@ -1,4 +1,5 @@
 #include "pharaoh/rendering/minimap_building.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/rendering/overlay_metrics.h"
 #include <string.h>
 
@@ -34,7 +35,7 @@ int32_t pharaoh_minimap_draw_building(PharaohMinimapBuilding *c,int32_t id,int32
     default:
         image=*c->house_image;
         if(c->buildings[id].house_size==0) {
-            if(c->buildings[id].building_type==90) image=add(*c->garden_image,-1);
+            if(c->buildings[id].building_type==BuildingWaterLift) image=add(*c->garden_image,-1);
             else {
                 const int32_t kind=pharaoh_building_type_overlay_tile_index(c->type_image_ids,c->buildings[id].building_type);
                 if(kind<0) return 0;

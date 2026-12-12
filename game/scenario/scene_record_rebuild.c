@@ -1,4 +1,5 @@
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/commerce/storage_queries.h"
 
 #include "pharaoh/walker/record_queries.h"
@@ -136,7 +137,7 @@ void pharaoh_city_find_type_d1_anchor(
     int32_t id;
     for (id = 0; id < PHARAOH_BUILDING_RECORD_COUNT; ++id) {
         if (buildings[id].state == 1u &&
-            buildings[id].building_type == 0xd1) {
+            buildings[id].building_type == BuildingFestivalSquare) {
             *anchor_x = buildings[id].x;
             *anchor_y = buildings[id].y;
             return;
