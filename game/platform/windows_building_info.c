@@ -279,5 +279,9 @@ const PharaohInfoMonumentsLiveContext *pharaoh_windows_building_info_world_monum
         w->monuments.token_entries=pharaoh_windows_event_text_tokens();
         w->monuments.token_operations=pharaoh_windows_event_text_operations(text);
     }
+    /* The material and guild checks 0x004F5580/0x004F56D0/0x004F5BD0 read the
+       definitions 0x005D19C8; the page reads the goal ids 0x00784DE0. */
+    w->monuments.definitions=pharaoh_monument_definitions;
+    w->monuments.goal_definition_ids=goals;
     return &w->monuments;
 }

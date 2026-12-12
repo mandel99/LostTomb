@@ -1211,6 +1211,11 @@ int32_t pharaoh_windows_city_construction_bind_ghost(PharaohWindowsCityConstruct
             .tile_width=&vp->tile_half_width,.tile_height=&vp->tile_half_height,
             .offset_counts=ghost_footprint_counts,
             .tile_offsets=(const int32_t (*)[2])(const void *)ghost_screen_offsets};
+        /* Gatehouse parts 0x004BFE4D..0x004BFEA0: image groups 0x00F55BB4,
+           the tint word 0x0070E120 and the upper sprite draw 0x0053F250. */
+        m->ghost_parts.image_groups=(const PharaohGhostImageGroup *)(const void *)&groups[0].first_image;
+        m->ghost_parts.tint=(uint16_t *)(uintptr_t)images->tint;
+        m->ghost_parts.upper=&m->ghost_upper;
         m->ghost_preview=(PharaohPlacementPreviewLive){.view=view->state,.projection=view->projection,
             .geometry=s->geometry,.draw=images,.orientation=s->orientation,
             .tile_height=&vp->tile_half_height,.tile_width=&vp->tile_half_width,
