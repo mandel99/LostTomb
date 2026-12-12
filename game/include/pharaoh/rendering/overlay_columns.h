@@ -100,8 +100,8 @@ void pharaoh_overlay_draw_water_column(const PharaohOverlayColumnContext *, int3
 void pharaoh_overlay_draw_religion_column(const PharaohOverlayColumnContext *, int32_t, int32_t, int32_t); /* 0x00435A70 */
 void pharaoh_overlay_draw_school_column(const PharaohOverlayColumnContext *, int32_t, int32_t, int32_t); /* 0x00435AC0 */
 void pharaoh_overlay_draw_library_column(const PharaohOverlayColumnContext *, int32_t, int32_t, int32_t); /* 0x00435B20 */
-void pharaoh_overlay_draw_physician_column(const PharaohOverlayColumnContext *, int32_t, int32_t, int32_t); /* 0x00435B80 */
-void pharaoh_overlay_draw_dentist_column(const PharaohOverlayColumnContext *, int32_t, int32_t, int32_t); /* 0x00435BE0 */
+void pharaoh_overlay_draw_dentist_column(const PharaohOverlayColumnContext *, int32_t, int32_t, int32_t); /* 0x00435B80 */
+void pharaoh_overlay_draw_physician_column(const PharaohOverlayColumnContext *, int32_t, int32_t, int32_t); /* 0x00435BE0 */
 void pharaoh_overlay_draw_apothecary_column(const PharaohOverlayColumnContext *, int32_t, int32_t, int32_t); /* 0x00435C40 */
 void pharaoh_overlay_draw_mortuary_column(const PharaohOverlayColumnContext *, int32_t, int32_t, int32_t); /* 0x00435CA0 */
 void pharaoh_overlay_draw_courthouse_column(const PharaohOverlayColumnContext *, int32_t, int32_t, int32_t); /* 0x00435D00 */
