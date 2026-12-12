@@ -2,6 +2,7 @@
 #include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/walker/walker_type_ids.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/ui/window_ids.h"
 #include "pharaoh/core/memory_fill.h"
@@ -777,11 +778,11 @@ void pharaoh_transport_assign_dock(
 
     if (building_id <= 0) {
         if (walker->type == WalkerTypeTransport || walker->type == WalkerTypeWarship)
-            walker->action_state = 8;
+            walker->action_state = TransportShipActionWaitingAtBuilding; /* WarshipActionWaitingAtWharf */
         return;
     }
-    if (walker->type == WalkerTypeTransport) walker->action_state = 11;
-    else if (walker->type == WalkerTypeWarship) walker->action_state = 13;
+    if (walker->type == WalkerTypeTransport) walker->action_state = TransportShipActionSailingToDock;
+    else if (walker->type == WalkerTypeWarship) walker->action_state = WarshipActionReturningToDock;
     resolve_tile(resolve_context, buildings[building_id].x,
         buildings[building_id].y, buildings[building_id].size,
         &destination_x, &destination_y);

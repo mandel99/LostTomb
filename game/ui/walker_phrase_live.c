@@ -530,19 +530,19 @@ PharaohWalkerPhraseStatus pharaoh_walker_phrase_update(const PharaohWalkerPhrase
         const volatile PharaohWalkerPhrasePlayer *const p=player(c);
         value=p->native_ea5ea4;
         if(value!=0){
-            if(w->action_state==10){value=0;Group(w)=3;*c->shared_result=value;break;}
-            if(w->action_state==12){value=1;Group(w)=3;*c->shared_result=value;break;}
+            if(w->action_state==WarshipActionHunting){value=0;Group(w)=3;*c->shared_result=value;break;}
+            if(w->action_state==WarshipActionEvading){value=1;Group(w)=3;*c->shared_result=value;break;}
         }
         if(p->native_ea6210!=0){
             state=w->action_state;
-            if(state!=10 && state!=12){value=2;Group(w)=3;*c->shared_result=value;break;}
+            if(state!=WarshipActionHunting && state!=WarshipActionEvading){value=2;Group(w)=3;*c->shared_result=value;break;}
         }
         value=current!=0?3u:4u;Group(w)=3;*c->shared_result=value;break;
     }
     case WalkerTypeTransport:{
         const volatile PharaohWalkerPhrasePlayer *const p=player(c);
         value=p->native_ea5ea4;
-        if(value!=0 && w->action_state==10){value=0;Group(w)=3;*c->shared_result=value;break;}
+        if(value!=0 && w->action_state==TransportShipActionEvading){value=0;Group(w)=3;*c->shared_result=value;break;}
         if(p->native_ea6210!=0){value=1;Group(w)=3;*c->shared_result=value;break;}
         value=current!=0?2u:3u;Group(w)=3;*c->shared_result=value;break;
     }

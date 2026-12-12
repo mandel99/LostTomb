@@ -1,0 +1,50 @@
+{
+  "batch": 190,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Naming: ship walker action states; no function migrated",
+  "method": "PharaohWalkerAction gains per-family enums for the ship walkers. Each value comes from the switch of the family's action routine and from the helpers and command buttons that set or test it; the local action constants of the ship owners (two conflicting transport sets among them) become these names.",
+  "native_evidence": {
+    "transport_ship": "0x004A4FD0 (type 77): 8 waits at its building, 9 sails (0x004A4950; docked there it switches to 10 with secondary mode 16), 10 evades (0x004A4A80), 11 sails to its assigned dock (0x004A4C40, queued as 15), 12 sails to the legion (0x004A4D00, boards it), 13 sails to the landing (0x004A4E10), 14/19 land, 15 docked, 17 leaves for a kingdom request (request dispatch), 18 ghost at the exit, 19 returns from a request, 20 holds the chosen tile facing the enemy (0x004A4F60); transport button 0 sets 20, button 1 sets 10, button 2 sets 12 or 13, button 4 sets 9",
+    "warship": "0x004A7030 (type 78): 8 waits at the wharf, 9 rams along its route (0x004A6160), 10 patrol routine 0x004A6300 in mode 16 searching range 228 (whole map), 11 sails to a destination (0x004A6890), 12 evades (0x004A6970), 13 returns to its dock (assign dock), 15 docked, 17/18 leave for a request, 19 returns, 20 holds the chosen tile (sail, fire, face enemy; enemy rams deal 20 less), 23 patrol routine in mode 22 within 10 tiles of the patrol point, 24 attacks the selected ship (0x004A6D40)",
+    "invader_ships": "0x004ADF60/0x004AFC40 transports and 0x004AEE10/0x004AF970 warships (types 92/101 and 93/100) switch on the values named InvaderTransportAction*/InvaderWarshipAction*",
+    "ferry_and_fishing": "0x004A3B70 ferry 8..14 and 0x004937A0 fishing boat 8..13 keep the meanings of their verified local names"
+  },
+  "named": [
+    "6 enums, 57 constants added",
+    "local ship action constants in 5 owners replaced; 53 raw literal sites in 8 files named"
+  ],
+  "source_files": [
+    "game/building/type_queries.c",
+    "game/include/pharaoh/walker/walker_motion_ids.h",
+    "game/military/boat_dock_states.c",
+    "game/military/naval_behavior.c",
+    "game/military/request_dispatch.c",
+    "game/military/request_recall_live.c",
+    "game/military/transport_boats.c",
+    "game/ui/building_info_live.c",
+    "game/ui/unit_command_ui.c",
+    "game/ui/walker_phrase_live.c",
+    "game/ui/window_state_actions.c",
+    "game/walker/fishing_boat_live.c",
+    "game/walker/naval_walkers_live.c",
+    "game/walker/warship_patrol_live.c"
+  ],
+  "left_open": [
+    "fishing_live.c (shared helper 0x004A4770 and fishing destination) keeps raw 9, 10, 12",
+    "secondary ship mode values (transport_order_15c) stay local or raw"
+  ],
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "6b40aeecb08a1b1f64e870d592d21265f67e595177a45d8ec45dc3b9f0ae7f13",
+    "library_sha256": "30c2388ea08f91856f9ed47ca356c5763ece1dd17805f4ebd47b29dae0f7fd95",
+    "executable_sha256": "7c4a5c617aab8a286dcc95f355b22a98ceee93ee695de2c09bcaab85355e5c4c",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX",
+    "result": "0 warnings; library SHA-256 equal to the previous record, so no Unicorn rerun"
+  }
+}

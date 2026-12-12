@@ -17,9 +17,10 @@ void pharaoh_boat_move_to_dock(PharaohBoatDockContext *context,
         context->remove_route(context->user_data, walker_id);
     } else if (boat->direction == WalkerDirectionArrived) {
         *moving = 0;
-        if (boat->action_state != 20 && boat->action_state != 11 &&
+        if (boat->action_state != TransportShipActionHoldingPosition &&
+            boat->action_state != TransportShipActionSailingToDock &&
             context->is_docked(context->user_data, walker_id)) {
-            boat->action_state = 10;
+            boat->action_state = TransportShipActionEvading;
             boat->transport_order_15c = 16;
         }
     }

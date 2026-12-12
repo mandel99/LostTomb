@@ -1,6 +1,7 @@
 #include "pharaoh/ui/window_state_actions.h"
 #include "pharaoh/commerce/resource_ids.h"
 #include "pharaoh/ui/window_ids.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/monuments/progress_reports.h"
 #include "pharaoh/simulation/culture_ratings.h"
@@ -233,20 +234,22 @@ void pharaoh_transport_ship_button(PharaohTransportShipButtonState *state)
     walker = &state->walkers[transport_id];
     percentage = pharaoh_scale_value_to_percent(walker->hit_points,
         walker->maximum_hit_points).value;
-    if ((walker->action_state == 11u || walker->action_state == 15u) &&
+    if ((walker->action_state == TransportShipActionSailingToDock ||
+         walker->action_state == TransportShipActionDocked) &&
         percentage <= 15) return;
     if (*state->button_parameter == 3u &&
-        (walker->action_state == 11u || walker->action_state == 15u ||
+        (walker->action_state == TransportShipActionSailingToDock ||
+         walker->action_state == TransportShipActionDocked ||
          percentage == 100)) return;
     switch (*state->button_parameter) {
         case 0:
-            walker->action_state = 20;
+            walker->action_state = TransportShipActionHoldingPosition;
             *state->selected_transport_active = 1;
             *state->current_window = WindowTransportCommand;
             *state->redraw_requested = 1;
             break;
         case 1:
-            walker->action_state = 10;
+            walker->action_state = TransportShipActionEvading;
             walker->wait_ticks = 75;
             walker->transport_order_15c = 16;
             *state->selected_transport_active = 0;
@@ -254,7 +257,7 @@ void pharaoh_transport_ship_button(PharaohTransportShipButtonState *state)
             *state->redraw_requested = 1;
             break;
         case 2:
-            walker->action_state = (uint8_t)(12u +
+            walker->action_state = (uint8_t)(TransportShipActionSailingToLegion +
                 (walker->transport_state_130 != 0u));
             *state->selected_transport_active = 1;
             *state->current_window = WindowTransportCommand;
@@ -289,7 +292,8 @@ void pharaoh_transport_ship_return_button(
     walker = &state->walkers[transport_id];
     percentage = pharaoh_scale_value_to_percent(walker->hit_points,
         walker->maximum_hit_points).value;
-    if ((walker->action_state == 11u || walker->action_state == 15u) &&
+    if ((walker->action_state == TransportShipActionSailingToDock ||
+         walker->action_state == TransportShipActionDocked) &&
         percentage <= 15) return;
     if (*state->button_parameter == 4u) {
         int16_t destination_x;
@@ -300,7 +304,7 @@ void pharaoh_transport_ship_return_button(
             transport_id)) return;
         /* The native callback reloads buttonParameter after the query. */
         if (*state->button_parameter == 4u) {
-            walker->action_state = 9;
+            walker->action_state = TransportShipActionMoving;
             *state->selected_transport_active = 0;
             resolve_tile(resolve_context, buildings[building_id].x,
                 buildings[building_id].y, buildings[building_id].size,

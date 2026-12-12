@@ -1,19 +1,10 @@
 #include "pharaoh/military/naval_behavior.h"
 #include "pharaoh/scenario/player_record.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 
 enum {
     /* Walker direction results of a move. */
     ShipDirectionCount = 8, ShipDirectionArrived = 8, ShipDirectionReroute = 9, ShipDirectionLost = 10,
-    /* Action states shared by the ship families. */
-    ShipActionSinking = 4,
-    TransportActionWaiting = 8, TransportActionMoving = 9, TransportActionEvading = 10,
-    TransportActionIdle = 12, TransportActionLanding = 13, TransportActionLeaving = 17,
-    WarshipActionWaiting = 8, WarshipActionRamming = 9, WarshipActionAttacking = 10,
-    WarshipActionMoving = 11, WarshipActionEvading = 12, WarshipActionPatrolling = 17,
-    WarshipActionLeaving = 18,
-    /* Player warships. */
-    PlayerWarshipActionAttacking = 10, PlayerWarshipActionGoingToDock = 13,
-    PlayerWarshipActionDocked = 20, PlayerWarshipActionPatrolling = 23,
     /* Secondary actions (walker +0x15C). */
     ShipModeTransportSailing = 9, ShipModeFollowing = 9, ShipModeWarshipSailing = 11,
     ShipModeWaiting = 16, ShipModePatrol = 22,
@@ -85,7 +76,7 @@ static void ram_target(const PharaohNavalContext *c, int32_t id, int32_t target,
     s->direction = (int8_t)ship_direction;
     t->direction = (int8_t)target_direction;
     s->ram_cooldown = RamCooldownTicks;
-    s->action_state = WarshipActionAttacking;
+    s->action_state = InvaderWarshipActionAttacking;
     s->target_id = 0;
     c->spawn_dust(c->user_data, t->x, t->y, 0, 0);
 }
@@ -150,7 +141,7 @@ __declspec(noinline) void pharaoh_enemy_transport_unload(const PharaohNavalConte
         }
     }
     s->troops_on_board = 0;
-    s->action_state = TransportActionWaiting;
+    s->action_state = InvaderTransportActionWaiting;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004ADB40. */
@@ -167,11 +158,11 @@ __declspec(noinline) void pharaoh_enemy_transport_go_to_landing(const PharaohNav
         grid = *c->grid_origin + y * PharaohShipGridStride + x;
         terrain = c->terrain[grid];
         if (terrain & TerrainTreeRockElevation) {
-            s->wait_ticks = LandingBlockedWait; s->troops_on_board = 0; s->action_state = TransportActionWaiting;
+            s->wait_ticks = LandingBlockedWait; s->troops_on_board = 0; s->action_state = InvaderTransportActionWaiting;
         }
         if (terrain & TerrainWater) {
             if (!(terrain & TerrainRoad)) {
-                s->wait_ticks = LandingBlockedWait; s->troops_on_board = 0; s->action_state = TransportActionWaiting;
+                s->wait_ticks = LandingBlockedWait; s->troops_on_board = 0; s->action_state = InvaderTransportActionWaiting;
             }
         } else if (terrain & TerrainBuildingCanalWallGatehouse) {
             c->collapse_cell(c->user_data, x, y, grid);
@@ -181,7 +172,7 @@ __declspec(noinline) void pharaoh_enemy_transport_go_to_landing(const PharaohNav
     } else if (s->direction == ShipDirectionReroute) {
         c->remove_route(c->user_data, walker_id);
     } else if (s->direction == ShipDirectionLost) {
-        s->action_state = ShipActionSinking;
+        s->action_state = WalkerActionDying;
     }
 }
 
@@ -195,7 +186,7 @@ __declspec(noinline) void pharaoh_enemy_transport_go_away(const PharaohNavalCont
         return;
     }
     if (s->direction == ShipDirectionLost) {
-        s->action_state = ShipActionSinking;
+        s->action_state = WalkerActionDying;
         return;
     }
     if (s->direction != ShipDirectionArrived)
@@ -203,19 +194,19 @@ __declspec(noinline) void pharaoh_enemy_transport_go_away(const PharaohNavalCont
     if (s->x == c->river_entry[0] && s->y == c->river_entry[1]) {
         s->destination_x = c->river_exit[0];
         s->destination_y = c->river_exit[1];
-        s->action_state = TransportActionLeaving;
+        s->action_state = InvaderTransportActionLeaving;
         c->remove_route(c->user_data, walker_id);
     } else if (s->x == c->river_exit[0] && s->y == c->river_exit[1]) {
         if (!s->troops_on_board) {
-            s->action_state = ShipActionSinking;
+            s->action_state = WalkerActionDying;
             return;
         }
         c->remove_route(c->user_data, walker_id);
-        s->action_state = TransportActionWaiting;
+        s->action_state = InvaderTransportActionWaiting;
     } else {
         s->destination_x = c->river_entry[0];
         s->destination_y = c->river_entry[1];
-        s->action_state = TransportActionLeaving;
+        s->action_state = InvaderTransportActionLeaving;
         c->remove_route(c->user_data, walker_id);
     }
 }
@@ -272,7 +263,7 @@ static void set_ship_image(const PharaohNavalContext *c, int32_t moving, int32_t
     int32_t direction = facing(s) - *c->view_orientation;
     if (direction < 0) direction += 8;
     if (store_direction) *c->image_direction = direction;
-    if (s->action_state == ShipActionSinking) {
+    if (s->action_state == WalkerActionDying) {
         if (s->wait_ticks < SinkingFrames) {
             s->image_id = *corpse_image + s->wait_ticks / 3 + direction / 8;
         } else {
@@ -300,13 +291,13 @@ static int32_t start_ship_action(const PharaohNavalContext *c, int32_t enemy, in
     s = &c->walkers[id];
     if (enemy) s->is_boat = 1;
     if (++s->animation_frame >= AnimationFrames) s->animation_frame = 0;
-    if (s->hit_points <= 0) s->action_state = ShipActionSinking;
+    if (s->hit_points <= 0) s->action_state = WalkerActionDying;
     percent = c->percent_of(c->user_data, s->hit_points, s->max_hit_points);
     if (percent <= DamagedPercent && percent > 0) {
         s = &c->walkers[*c->current_walker_id];
         s->action_state = (uint8_t)evading;
         s->secondary_action = ShipModeWaiting;
-        if (evading == TransportActionEvading) s->wait_ticks = TransportEvadeWait;
+        if (evading == InvaderTransportActionEvading) s->wait_ticks = TransportEvadeWait;
     }
     return *c->current_walker_id;
 }
@@ -315,19 +306,19 @@ static void transport_action(const PharaohNavalContext *c, int32_t enemy)
 {
     int32_t moving = 1, id;
     PharaohNavalWalker *s;
-    start_ship_action(c, enemy, TransportActionEvading);
+    start_ship_action(c, enemy, InvaderTransportActionEvading);
     c->reroute_tick(c->user_data);
     id = *c->current_walker_id;
     s = &c->walkers[id];
     switch (s->action_state) {
-    case ShipActionSinking: c->sink(c->user_data, id); break;
-    case TransportActionWaiting: c->transport_wait(c->user_data, id, &moving); break;
-    case TransportActionMoving: c->transport_move(c->user_data, id, &moving); break;
-    case TransportActionEvading: pharaoh_enemy_transport_evade(c, id, &moving); break;
-    case TransportActionIdle: break; /* the native calls the no-op 0x0051F780 */
-    case TransportActionLanding: pharaoh_enemy_transport_go_to_landing(c, id, &moving); break;
-    case TransportActionLeaving: pharaoh_enemy_transport_go_away(c, id); break;
-    default: s->action_state = TransportActionLeaving; break;
+    case WalkerActionDying: c->sink(c->user_data, id); break;
+    case InvaderTransportActionWaiting: c->transport_wait(c->user_data, id, &moving); break;
+    case InvaderTransportActionMoving: c->transport_move(c->user_data, id, &moving); break;
+    case InvaderTransportActionEvading: pharaoh_enemy_transport_evade(c, id, &moving); break;
+    case InvaderTransportActionIdle: break; /* the native calls the no-op 0x0051F780 */
+    case InvaderTransportActionLanding: pharaoh_enemy_transport_go_to_landing(c, id, &moving); break;
+    case InvaderTransportActionLeaving: pharaoh_enemy_transport_go_away(c, id); break;
+    default: s->action_state = InvaderTransportActionLeaving; break;
     }
     if (enemy)
         set_ship_image(c, moving, 1, 0, c->enemy_transport_moving_image,
@@ -357,17 +348,17 @@ __declspec(noinline) void pharaoh_enemy_warship_ram(const PharaohNavalContext *c
         if (target != 0) {
             const PharaohNavalWalker *t = &c->walkers[target];
             const int32_t reduction = t->type == PharaohWalkerTypeWarship &&
-                t->action_state == PlayerWarshipActionDocked ? DockedRamReduction : 0;
+                t->action_state == WarshipActionHoldingPosition ? DockedRamReduction : 0;
             ram_target(c, walker_id, target, reduction);
         }
     }
     if (s->direction == ShipDirectionArrived) {
-        s->action_state = WarshipActionAttacking;
+        s->action_state = InvaderWarshipActionAttacking;
         s->secondary_action = ShipModeWaiting;
     } else if (s->direction == ShipDirectionReroute) {
         c->remove_route(c->user_data, walker_id);
     } else if (s->direction == ShipDirectionLost) {
-        s->action_state = ShipActionSinking;
+        s->action_state = WalkerActionDying;
         c->remove_route(c->user_data, walker_id);
     }
 }
@@ -389,7 +380,7 @@ __declspec(noinline) void pharaoh_enemy_warship_evade(const PharaohNavalContext 
     if (escape(c, walker_id, 1))
         s->secondary_action = ShipModeWarshipSailing;
     else
-        s->action_state = WarshipActionPatrolling;
+        s->action_state = InvaderWarshipActionPatrolling;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004AEB00. */
@@ -406,7 +397,7 @@ __declspec(noinline) void pharaoh_enemy_warship_patrol(const PharaohNavalContext
     limit = (int32_t)pharaoh_crt_random_next(c->crt_random) % PatrolRandomTicks + PatrolBaseTicks;
     if (s->wait_ticks >= limit) {
         s->wait_ticks = 0;
-        s->action_state = WarshipActionAttacking;
+        s->action_state = InvaderWarshipActionAttacking;
         s->secondary_action = ShipModeWaiting;
     }
     if (s->direction == ShipDirectionReroute || s->direction == ShipDirectionLost) {
@@ -431,7 +422,7 @@ __declspec(noinline) void pharaoh_enemy_warship_patrol(const PharaohNavalContext
         s->destination_x = c->river_entry[0];
         s->destination_y = c->river_entry[1];
     }
-    s->action_state = WarshipActionPatrolling;
+    s->action_state = InvaderWarshipActionPatrolling;
     c->remove_route(c->user_data, walker_id);
 }
 
@@ -439,10 +430,10 @@ static void warship_action(const PharaohNavalContext *c, int32_t enemy)
 {
     int32_t moving = 0, id;
     PharaohNavalWalker *s;
-    id = start_ship_action(c, enemy, WarshipActionEvading);
+    id = start_ship_action(c, enemy, InvaderWarshipActionEvading);
     s = &c->walkers[id];
     if ((s->leave_month + WarshipStayMonths) % MonthsPerYear == *c->game_month) {
-        s->action_state = WarshipActionLeaving;
+        s->action_state = InvaderWarshipActionLeaving;
         s->destination_x = c->river_exit[0];
         s->destination_y = c->river_exit[1];
     }
@@ -450,30 +441,30 @@ static void warship_action(const PharaohNavalContext *c, int32_t enemy)
     id = *c->current_walker_id;
     s = &c->walkers[id];
     switch (s->action_state) {
-    case ShipActionSinking: c->sink(c->user_data, id); break;
-    case WarshipActionWaiting:
+    case WalkerActionDying: c->sink(c->user_data, id); break;
+    case InvaderWarshipActionWaiting:
         c->warship_wait(c->user_data, id, &moving);
         if (enemy) c->warship_shoot(c->user_data, *c->current_walker_id);
         break;
-    case WarshipActionRamming:
+    case InvaderWarshipActionRamming:
         pharaoh_enemy_warship_ram(c, id, &moving);
         if (enemy) c->warship_shoot(c->user_data, *c->current_walker_id);
         break;
-    case WarshipActionAttacking: c->warship_attack(c->user_data, id, &moving); break;
-    case WarshipActionMoving:
+    case InvaderWarshipActionAttacking: c->warship_attack(c->user_data, id, &moving); break;
+    case InvaderWarshipActionMoving:
         c->warship_move(c->user_data, id, &moving);
         if (enemy) c->warship_shoot(c->user_data, *c->current_walker_id);
         break;
-    case WarshipActionEvading:
+    case InvaderWarshipActionEvading:
         pharaoh_enemy_warship_evade(c, id, &moving);
         if (enemy) c->warship_shoot(c->user_data, *c->current_walker_id);
         break;
-    case WarshipActionPatrolling:
+    case InvaderWarshipActionPatrolling:
         pharaoh_enemy_warship_patrol(c, id, &moving);
         if (enemy) c->warship_shoot(c->user_data, *c->current_walker_id);
         break;
-    case WarshipActionLeaving: c->warship_leave(c->user_data, id, &moving); break;
-    default: s->action_state = WarshipActionPatrolling; break;
+    case InvaderWarshipActionLeaving: c->warship_leave(c->user_data, id, &moving); break;
+    default: s->action_state = InvaderWarshipActionPatrolling; break;
     }
     if (enemy)
         set_ship_image(c, moving, 0, 1, c->enemy_warship_moving_image,
@@ -526,9 +517,9 @@ __declspec(noinline) void pharaoh_warship_sail_to_destination(const PharaohNaval
     if (s->direction != ShipDirectionArrived)
         return;
     *moving = 0;
-    if (s->action_state != PlayerWarshipActionDocked && s->action_state != PlayerWarshipActionAttacking &&
-        s->action_state != PlayerWarshipActionGoingToDock && c->ship_is_docked(c->user_data, walker_id)) {
-        s->action_state = PlayerWarshipActionPatrolling;
+    if (s->action_state != WarshipActionHoldingPosition && s->action_state != WarshipActionHunting &&
+        s->action_state != WarshipActionReturningToDock && c->ship_is_docked(c->user_data, walker_id)) {
+        s->action_state = WarshipActionPatrolling;
         s->secondary_action = ShipModePatrol;
         s->patrol_x = s->x;
         s->patrol_y = s->y;
@@ -563,7 +554,7 @@ void pharaoh_warship_attack_ship(const PharaohNavalContext *c, int32_t walker_id
     PharaohNavalWalker *s = &c->walkers[walker_id], *t;
     int32_t target = s->target_id;
     if (target == 0 || c->walkers[target].state != WalkerStateAlive ||
-        c->walkers[target].action_state == ShipActionSinking) {
+        c->walkers[target].action_state == WalkerActionDying) {
         target = c->find_enemy(c->user_data, walker_id, PharaohShipGridStride);
         s->target_id = (int16_t)target;
         s->secondary_action = ShipModeWaiting;
@@ -617,9 +608,9 @@ void pharaoh_warship_attack_ship(const PharaohNavalContext *c, int32_t walker_id
     s->destination_y = s->y;
     s->patrol_x = s->x;
     s->patrol_y = s->y;
-    if (s->action_state == PlayerWarshipActionPatrolling)
+    if (s->action_state == WarshipActionPatrolling)
         s->secondary_action = ShipModePatrol;
-    else if (s->action_state == PlayerWarshipActionAttacking)
+    else if (s->action_state == WarshipActionHunting)
         s->secondary_action = ShipModeWaiting;
     s->target_id = 0;
     c->remove_route(c->user_data, walker_id);

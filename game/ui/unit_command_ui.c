@@ -1,4 +1,5 @@
 #include "pharaoh/ui/unit_command_ui.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/map/terrain_flags.h"
 #include "pharaoh/core/static_objects.h"
 
@@ -182,7 +183,7 @@ void pharaoh_unit_warship_return_to_dock(const PharaohUnitCommandUiContext *c,in
 {
     const int32_t old_y=*c->shore->result_y,old_x=*c->shore->result_x;
     volatile PharaohWalkerQueryRecord *const w=&c->orders->walkers[id];
-    w->action_state=11;
+    w->action_state=WarshipActionSailing;
     const int32_t building=w->building_id;
     const uint8_t size=c->buildings[building].size;
     const int32_t y=c->buildings[building].y,x=c->buildings[building].x;
@@ -208,14 +209,14 @@ PharaohPercentageScaleStatus pharaoh_unit_warship_button(const PharaohUnitComman
     const PharaohPercentageScaleResult percentage=pharaoh_scale_value_to_percent(value,maximum);
     if(percentage.status!=PHARAOH_PERCENTAGE_SCALE_VALUE)return percentage.status;
     const uint8_t action=w->action_state;
-    if((action==13 || action==15) && percentage.value<=15)return PHARAOH_PERCENTAGE_SCALE_VALUE;
+    if((action==WarshipActionReturningToDock || action==WarshipActionDocked) && percentage.value<=15)return PHARAOH_PERCENTAGE_SCALE_VALUE;
     const uint32_t mode=*c->button_parameter;
-    if(mode==3 && (action==13 || action==15 || percentage.value==100))return PHARAOH_PERCENTAGE_SCALE_VALUE;
+    if(mode==3 && (action==WarshipActionReturningToDock || action==WarshipActionDocked || percentage.value==100))return PHARAOH_PERCENTAGE_SCALE_VALUE;
     if(w->request_event_id>=0)return PHARAOH_PERCENTAGE_SCALE_VALUE;
     switch(mode){
-    case 0:w->action_state=20;*c->warship_active=1;*c->orders->redraw_units=32;*c->orders->redraw_city=1;break;
-    case 1:w->action_state=23;w->transport_order_15c=22;*c->warship_active=1;*c->orders->redraw_units=32;*c->orders->redraw_city=1;break;
-    case 2:w->action_state=10;w->transport_order_15c=16;*c->warship_active=0;redraw(c);break;
+    case 0:w->action_state=WarshipActionHoldingPosition;*c->warship_active=1;*c->orders->redraw_units=32;*c->orders->redraw_city=1;break;
+    case 1:w->action_state=WarshipActionPatrolling;w->transport_order_15c=22;*c->warship_active=1;*c->orders->redraw_units=32;*c->orders->redraw_city=1;break;
+    case 2:w->action_state=WarshipActionHunting;w->transport_order_15c=16;*c->warship_active=0;redraw(c);break;
     case 3:*c->warship_active=0;pharaoh_unit_assign_dock((void *)c,id);*c->orders->redraw_units=32;*c->orders->redraw_city=1;break;
     default:break;
     }
@@ -232,7 +233,7 @@ PharaohPercentageScaleStatus pharaoh_unit_warship_return_button(const PharaohUni
     const PharaohPercentageScaleResult p=pharaoh_scale_value_to_percent(value,maximum);
     if(p.status!=PHARAOH_PERCENTAGE_SCALE_VALUE)return p.status;
     const uint8_t action=w->action_state;
-    if((action==13 || action==15) && p.value<=15)return PHARAOH_PERCENTAGE_SCALE_VALUE;
+    if((action==WarshipActionReturningToDock || action==WarshipActionDocked) && p.value<=15)return PHARAOH_PERCENTAGE_SCALE_VALUE;
     if(*c->button_parameter==4 && pharaoh_ship_is_docked(c->orders->walkers,c->buildings,id))return PHARAOH_PERCENTAGE_SCALE_VALUE;
     if(w->request_event_id>=0)return PHARAOH_PERCENTAGE_SCALE_VALUE;
     if(*c->button_parameter==4){*c->warship_active=0;pharaoh_unit_warship_return_to_dock(c,id);}
@@ -264,26 +265,27 @@ void pharaoh_unit_warship_target_input(const PharaohUnitCommandUiContext *c)
     const int32_t id=(int32_t)*c->selected_warship_id;
     if(id<=0){redraw(c);return;}
     volatile PharaohWalkerQueryRecord *const w=&c->orders->walkers[id];
-    if(w->request_event_id>=0 || w->action_state==8 || *c->cursor_enabled==0){redraw(c);return;}
+    if(w->request_event_id>=0 || w->action_state==WarshipActionWaitingAtWharf || *c->cursor_enabled==0){redraw(c);return;}
     const int32_t target=pharaoh_fighter_at_grid_offset(c->tile_walkers,cursor_tile(c));
     if(target!=0){
-        w->action_state_before_6_7=w->action_state;w->action_state=24;
+        w->action_state_before_6_7=w->action_state;w->action_state=WarshipActionAttackingShip;
         w->transport_order_15c=16;w->target_walker_id=(int16_t)target;
         *c->orders->redraw_units=1;*c->warship_active=0;return;
     }
     const uint8_t action=w->action_state;
     switch(action){
-    case 10:case 11:case 12:case 13:case 20:case 23:case 9:{
+    case WarshipActionHunting:case WarshipActionSailing:case WarshipActionEvading:case WarshipActionReturningToDock:
+    case WarshipActionHoldingPosition:case WarshipActionPatrolling:case WarshipActionMovingToAttack:{
         const int32_t ty=*c->cursor_y,tx=*c->cursor_x,ay=w->y,ax=w->x;
         int32_t x,y;
         (void)pharaoh_legion_water_farthest_on_line(&c->orders->line,ax,ay,tx,ty,&x,&y);
         w->destination_x=(int16_t)x;w->destination_y=(int16_t)y;
-        if(action!=9){w->saved_source_x=w->destination_x;w->saved_source_y=w->destination_y;}
+        if(action!=WarshipActionMovingToAttack){w->saved_source_x=w->destination_x;w->saved_source_y=w->destination_y;}
         pharaoh_walker_detach_slot_link(c->orders->walkers,c->orders->slot_walkers,id);
-        if(action==9){*c->orders->redraw_city=1;return;}
+        if(action==WarshipActionMovingToAttack){*c->orders->redraw_city=1;return;}
         const uint8_t fresh=w->action_state;*c->orders->redraw_city=1;
-        if(fresh==23){w->transport_order_15c=22;return;}
-        if(fresh==10){w->transport_order_15c=16;*c->orders->redraw_units=1;*c->warship_active=0;}
+        if(fresh==WarshipActionPatrolling){w->transport_order_15c=22;return;}
+        if(fresh==WarshipActionHunting){w->transport_order_15c=16;*c->orders->redraw_units=1;*c->warship_active=0;}
         return;
     }
     default:return;
@@ -301,20 +303,20 @@ PharaohPercentageScaleStatus pharaoh_unit_transport_target_input(const PharaohUn
     const int32_t id=(int32_t)*c->selected_transport_id;
     if(id<=0){redraw(c);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
     volatile PharaohWalkerQueryRecord *const w=&c->orders->walkers[id];
-    if(w->action_state==8 || *c->cursor_enabled==0){redraw(c);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
+    if(w->action_state==TransportShipActionWaitingAtBuilding || *c->cursor_enabled==0){redraw(c);return PHARAOH_PERCENTAGE_SCALE_VALUE;}
     if(*c->transport_active!=0){
         const uint32_t cursor=*c->cursor_image;
-        if(cursor==*c->embark_image)w->action_state=12;
-        if(cursor==*c->land_image)w->action_state=13;
+        if(cursor==*c->embark_image)w->action_state=TransportShipActionSailingToLegion;
+        if(cursor==*c->land_image)w->action_state=TransportShipActionSailingToLanding;
     }
     int32_t x,y;
     switch(w->action_state){
-    case 9:case 11:case 20:
+    case TransportShipActionMoving:case TransportShipActionSailingToDock:case TransportShipActionHoldingPosition:
         (void)pharaoh_legion_water_farthest_on_line(&c->orders->line,w->x,w->y,*c->cursor_x,*c->cursor_y,&x,&y);
         w->destination_x=(int16_t)x;w->destination_y=(int16_t)y;
         pharaoh_walker_detach_slot_link(c->orders->walkers,c->orders->slot_walkers,id);
         *c->orders->redraw_city=1;return PHARAOH_PERCENTAGE_SCALE_VALUE;
-    case 10:{
+    case TransportShipActionEvading:{
         (void)pharaoh_legion_water_farthest_on_line(&c->orders->line,w->x,w->y,*c->cursor_x,*c->cursor_y,&x,&y);
         w->destination_x=(int16_t)x;w->destination_y=(int16_t)y;
         const PharaohUnitDirectionResult direction=pharaoh_unit_target_direction(w->x,w->y,x,y);
@@ -323,7 +325,7 @@ PharaohPercentageScaleStatus pharaoh_unit_transport_target_input(const PharaohUn
         pharaoh_walker_detach_slot_link(c->orders->walkers,c->orders->slot_walkers,id);
         transport_finish(c);return PHARAOH_PERCENTAGE_SCALE_VALUE;
     }
-    case 12:{
+    case TransportShipActionSailingToLegion:{
         (void)pharaoh_legion_water_farthest_on_line(&c->orders->line,w->x,w->y,*c->cursor_x,*c->cursor_y,&x,&y);
         const int32_t group=pharaoh_formation_legion_at_grid_offset(c->tile_walkers,cursor_tile(c));
         if(group==0){w->destination_x=(int16_t)x;w->destination_y=(int16_t)y;}
@@ -338,7 +340,7 @@ PharaohPercentageScaleStatus pharaoh_unit_transport_target_input(const PharaohUn
         }
         transport_finish(c);return PHARAOH_PERCENTAGE_SCALE_VALUE;
     }
-    case 13:
+    case TransportShipActionSailingToLanding:
         if(w->transport_state_130==0)return PHARAOH_PERCENTAGE_SCALE_VALUE;
         if((c->orders->line.terrain[cursor_tile(c)]&TerrainFlagWater)==0){
             (void)pharaoh_legion_water_farthest_on_line(&c->orders->line,w->x,w->y,*c->cursor_x,*c->cursor_y,&x,&y);

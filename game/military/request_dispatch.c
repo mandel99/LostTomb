@@ -47,7 +47,7 @@ void pharaoh_formation_legions_dispatch_to_request(
                 legions,id);
             /* Parent overwrites the child's2000 miss sentinel with zero. */
             *legions->current_walker_id=ship;
-            if(ship!=0) legions->walkers[ship].action_state=17;
+            if(ship!=0) legions->walkers[ship].action_state=TransportShipActionLeaving;
         }else{
             f->order_x=*c->city_x;
             f->order_y=*c->city_y;
@@ -73,7 +73,7 @@ void pharaoh_formation_legions_dispatch_to_request(
             if(w->state!=0 && w->type==WalkerTypeWarship && (uint32_t)w->owner==player &&
                 w->kingdom_service!=0 && w->request_event_id<0){
                 w->request_event_id=(int16_t)event_id;
-                w->action_state=17;
+                w->action_state=WarshipActionLeaving;
             }
         }
     }

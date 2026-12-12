@@ -1,10 +1,9 @@
 #include "pharaoh/military/transport_boats.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 
 enum {
     ShipDirectionArrived = 8, ShipDirectionReroute = 9, ShipDirectionLost = 10,
-    WalkerActionCorpse = 4, SoldierActionOnShip = 0x12,
-    TransportActionSailing = 9, TransportActionEvading = 10,
-    TransportActionGoingToLegion = 12, TransportActionDocked = 15,
+    SoldierActionOnShip = 0x12,
     WalkerStateDead = 2, TransportDrownTick = 2,
     FormationMaximumWalkers = 16, CrossCountryScale = 15,
     TransportFaceEnemyWait = 20, NearestEnemyKind = 5
@@ -19,7 +18,7 @@ __declspec(noinline) int32_t pharaoh_formation_legion_is_on_ship(
     for (index = 0; index < 16; ++index) {
         const int32_t walker_id = formation_walkers[index];
         if (walker_id == 0) return 0;
-        if (walkers[walker_id].action_state == 0x12) return 1;
+        if (walkers[walker_id].action_state == SoldierActionOnShip) return 1;
     }
     return 0;
 }
@@ -37,7 +36,7 @@ __declspec(noinline) int32_t pharaoh_transport_legion_ready(const PharaohTranspo
     count = legion->num_walkers;
     for (int32_t i = 0; i < count && legion->walkers[i] != 0; ++i) {
         const PharaohNavalWalker *soldier = &c->walkers[legion->walkers[i]];
-        if (soldier->action_state != WalkerActionCorpse && soldier->direction == ShipDirectionArrived)
+        if (soldier->action_state != WalkerActionDying && soldier->direction == ShipDirectionArrived)
             ++ready;
     }
     return ready == count ? formation_id : 0;
@@ -55,7 +54,7 @@ __declspec(noinline) void pharaoh_transport_legion_board(const PharaohTransportC
         if (id == 0)
             return;
         soldier = &c->walkers[id];
-        if (soldier->action_state != WalkerActionCorpse) {
+        if (soldier->action_state != WalkerActionDying) {
             soldier->alternative_location_index = 0;
             soldier->action_before_attack = soldier->action_state;
             soldier->action_state = SoldierActionOnShip;
@@ -76,7 +75,7 @@ __declspec(noinline) void pharaoh_transport_legion_land(const PharaohTransportCo
         if (id == 0)
             return;
         soldier = &c->walkers[id];
-        if (soldier->action_state != WalkerActionCorpse) {
+        if (soldier->action_state != WalkerActionDying) {
             soldier->grid_offset = *c->grid_origin + y * PharaohShipGridStride + x;
             soldier->previous_x = soldier->x = (int16_t)x;
             soldier->previous_y = soldier->y = (int16_t)y;
@@ -125,7 +124,7 @@ void pharaoh_transport_sail_to_dock(const PharaohTransportContext *c, int32_t wa
             return;
         }
         c->enqueue_for_building(c->user_data, walker_id, ship->dock_building_id);
-        ship->action_state = TransportActionDocked;
+        ship->action_state = TransportShipActionDocked;
     } else if (ship->direction == ShipDirectionReroute || ship->direction == ShipDirectionLost) {
         c->remove_route(c->user_data, walker_id);
     }
@@ -150,12 +149,12 @@ void pharaoh_transport_sail_to_legion(const PharaohTransportContext *c, int32_t 
                 legion->order_x = ship->x;
                 legion->order_y = ship->y;
                 pharaoh_transport_legion_board(c, formation_id);
-                ship->action_state = TransportActionSailing;
+                ship->action_state = TransportShipActionMoving;
                 legion->ship_walker_id = walker_id;
                 ship->wait_ticks = 0;
                 return;
             }
-            ship->action_state = TransportActionGoingToLegion;
+            ship->action_state = TransportShipActionSailingToLegion;
             ship->ship_formation_id = 0;
         }
         ship->wait_ticks = 0;
@@ -163,7 +162,7 @@ void pharaoh_transport_sail_to_legion(const PharaohTransportContext *c, int32_t 
         c->remove_route(c->user_data, walker_id);
     } else if (ship->direction == ShipDirectionLost) {
         c->remove_route(c->user_data, walker_id);
-        ship->action_state = TransportActionEvading;
+        ship->action_state = TransportShipActionEvading;
     }
 }
 
@@ -195,14 +194,14 @@ void pharaoh_transport_sail_to_landing(const PharaohTransportContext *c, int32_t
         ship->troops_on_board = 0;
         ship->ship_formation_id = 0;
         c->legion_move_to(c->user_data, ship->landing_x, ship->landing_y, formation_id, 0);
-        ship->action_state = TransportActionSailing;
+        ship->action_state = TransportShipActionMoving;
         ship->landing_x = 0;
         ship->landing_y = 0;
     } else if (ship->direction == ShipDirectionReroute) {
         c->remove_route(c->user_data, walker_id);
     } else if (ship->direction == ShipDirectionLost) {
         c->remove_route(c->user_data, walker_id);
-        ship->action_state = TransportActionEvading;
+        ship->action_state = TransportShipActionEvading;
     }
 }
 
@@ -228,7 +227,7 @@ void pharaoh_transport_enemy_move(const PharaohTransportContext *c, int32_t walk
     if (ship->direction == ShipDirectionReroute)
         c->remove_route(c->user_data, walker_id);
     else if (ship->direction == ShipDirectionLost)
-        ship->action_state = WalkerActionCorpse;
+        ship->action_state = WalkerActionDying;
     else if (ship->direction == ShipDirectionArrived)
         *moving = 0;
 }

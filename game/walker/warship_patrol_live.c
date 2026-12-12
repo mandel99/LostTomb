@@ -57,7 +57,7 @@ void pharaoh_warship_patrol_live(const PharaohWarshipPatrolLive *c,
     switch (w->transport_order_15c) {
     case 9: {
         target_id = w->target_walker_id;
-        if (w->action_state != 0x0a) w->transport_order_15c = 0x16;
+        if (w->action_state != WarshipActionHunting) w->transport_order_15c = 0x16;
         target = c->walkers + target_id;
         int32_t d = distance(c, w->x, w->y, target->x, target->y);
         uint8_t shoot = 0;
@@ -79,7 +79,7 @@ void pharaoh_warship_patrol_live(const PharaohWarshipPatrolLive *c,
         return;
     }
     case 0x10:
-        if (w->action_state != 0x0a) w->transport_order_15c = 0x16;
+        if (w->action_state != WarshipActionHunting) w->transport_order_15c = 0x16;
         target_id = find_enemy(c, id, 228);
         if (target_id != 0) {
             target = c->walkers + target_id;
@@ -93,7 +93,7 @@ void pharaoh_warship_patrol_live(const PharaohWarshipPatrolLive *c,
         }
         break;
     case 0x15:
-        if (w->action_state != 0x17) w->transport_order_15c = 0x10;
+        if (w->action_state != WarshipActionPatrolling) w->transport_order_15c = 0x10;
         if (distance(c, w->x, w->y, w->saved_source_x, w->saved_source_y) < 10) {
             target_id = w->target_walker_id;
             target = c->walkers + target_id;
@@ -114,7 +114,7 @@ void pharaoh_warship_patrol_live(const PharaohWarshipPatrolLive *c,
     case 0x16:
         target_id = find_enemy(c, id,
             (int32_t)((uint32_t)c->properties[w->type].missile_range + 10u));
-        if (w->action_state != 0x17) w->transport_order_15c = 0x10;
+        if (w->action_state != WarshipActionPatrolling) w->transport_order_15c = 0x10;
         if (target_id != 0) {
             target = c->walkers + target_id;
             if (distance(c, w->saved_source_x, w->saved_source_y, target->x, target->y) < 10) {

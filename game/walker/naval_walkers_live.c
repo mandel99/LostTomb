@@ -1,12 +1,11 @@
 #include "pharaoh/walker/naval_walkers_live.h"
 #include "pharaoh/scenario/player_record.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include <stddef.h>
 _Static_assert(offsetof(PharaohBuildingTypeRecord,runtime_value_b4)==0xb4 && offsetof(PharaohWalkerQueryRecord,hit_points)==0x128 &&
     offsetof(PharaohWalkerQueryRecord,is_boat)==0x76, "transport ship fields");
 
-enum { Sinking = 4, WaitAtBuilding = 8, ToDock = 9, Evading = 10, SailToDock = 11, SailToLegion = 12,
-    SailToLanding = 13, Landing = 14, Anchored = 15, ToExit = 17, AtExit = 18, Relanding = 19, Docking = 20,
-    ShipFrames = 12, DamagedPercent = 15, SinkFrames = 0x21, WreckFrames = 0x16,
+enum { ShipFrames = 12, DamagedPercent = 15, SinkFrames = 0x21, WreckFrames = 0x16,
     Arrived = 8, Blocked = 9, Lost = 10, BuildingInUse = 1 };
 
 static PharaohWalkerQueryRecord *ship(const PharaohTransportShipLive *c)
@@ -31,12 +30,12 @@ static void ship_to_exit(const PharaohTransportShipLive *c, PharaohWalkerQueryRe
     c->move_ticks(c->user_data, *c->current_walker, speed);
     w = ship(c);
     if (w->direction == Arrived) {
-        w->action_state = AtExit;
+        w->action_state = TransportShipActionLeft;
         c->remove_route(c->user_data, *c->current_walker);
     } else if (w->direction == Blocked) {
         c->remove_route(c->user_data, *c->current_walker);
     } else if (w->direction == Lost) {
-        w->action_state = Sinking;
+        w->action_state = WalkerActionDying;
     }
 }
 
@@ -47,7 +46,7 @@ static void ship_image(const PharaohTransportShipLive *c, int32_t moving)
     direction -= *c->orientation;
     *c->image_direction = direction;
     if (direction < 0) *c->image_direction = direction + 8;
-    if (w->action_state == Sinking) {
+    if (w->action_state == WalkerActionDying) {
         if (w->wait_ticks < SinkFrames) {
             int32_t swept = (uint8_t)c->sweep_has_passed(c->user_data, w->x, w->y);
             w = ship(c);
@@ -87,44 +86,41 @@ void pharaoh_walker_transport_ship_action_live(const PharaohTransportShipLive *c
     w->is_boat = 1;
     w->cart_image_id = 0;
     if (++w->animation_frame >= ShipFrames) w->animation_frame = 0;
-    if (c->buildings[dock].state != BuildingInUse) w->action_state = Sinking;
-    if (w->hit_points <= 0) w->action_state = Sinking;
+    if (c->buildings[dock].state != BuildingInUse) w->action_state = WalkerActionDying;
+    if (w->hit_points <= 0) w->action_state = WalkerActionDying;
     percent = c->scale_to_percent(c->user_data, w->hit_points, w->maximum_hit_points);
     w = ship(c);
-    if (w->action_state != SailToDock && w->action_state != Anchored && w->action_state != Sinking &&
+    if (w->action_state != TransportShipActionSailingToDock && w->action_state != TransportShipActionDocked && w->action_state != WalkerActionDying &&
         percent <= DamagedPercent && percent > 0)
         c->assign_dock(c->user_data, *c->current_walker);
     w = ship(c);
     id = *c->current_walker;
     switch (w->action_state) {
-    case Sinking: c->sink(c->user_data, id); break;
-    case WaitAtBuilding: c->wait_at_building(c->user_data, id, dock, &moving); break;
-    case ToDock: c->move_to_dock(c->user_data, id, &moving); break;
-    case Evading: c->evade(c->user_data, id, &moving); break;
-    case SailToDock: c->sail_to_dock(c->user_data, id, &moving); break;
-    case SailToLegion: c->sail_to_legion(c->user_data, id, &moving); break;
-    case SailToLanding: c->sail_to_landing(c->user_data, id, &moving); break;
-    case Landing: case Relanding:
+    case WalkerActionDying: c->sink(c->user_data, id); break;
+    case TransportShipActionWaitingAtBuilding: c->wait_at_building(c->user_data, id, dock, &moving); break;
+    case TransportShipActionMoving: c->move_to_dock(c->user_data, id, &moving); break;
+    case TransportShipActionEvading: c->evade(c->user_data, id, &moving); break;
+    case TransportShipActionSailingToDock: c->sail_to_dock(c->user_data, id, &moving); break;
+    case TransportShipActionSailingToLegion: c->sail_to_legion(c->user_data, id, &moving); break;
+    case TransportShipActionSailingToLanding: c->sail_to_landing(c->user_data, id, &moving); break;
+    case TransportShipActionLanding: case TransportShipActionRelanding:
         w->is_ghost = 0;
         w->wait_ticks = 0;
         c->sail_to_landing(c->user_data, id, &moving);
         break;
-    case Anchored: moving = 0; break;
-    case ToExit: ship_to_exit(c, w, speed); break;
-    case AtExit: w->is_ghost = 1; break;
-    case Docking:
+    case TransportShipActionDocked: moving = 0; break;
+    case TransportShipActionLeaving: ship_to_exit(c, w, speed); break;
+    case TransportShipActionLeft: w->is_ghost = 1; break;
+    case TransportShipActionHoldingPosition:
         c->move_to_dock(c->user_data, id, &moving);
         c->docked(c->user_data, *c->current_walker);
         break;
-    default: w->action_state = Sinking; break;
+    default: w->action_state = WalkerActionDying; break;
     }
     ship_image(c, moving);
 }
 
-enum { WarshipWaitAtWharf = 8, WarshipToAttack = 9, WarshipPatrol = 10, WarshipSail = 11, WarshipEvade = 12,
-    WarshipToDock = 13, WarshipAnchored = 15, WarshipLeaving = 17, WarshipGone = 18, WarshipReturning = 19,
-    WarshipSailAndFace = 20, WarshipPatrolAlt = 23, WarshipAttack = 24, WarshipDamagedPercent = 15,
-    WarshipHolding = 2 };
+enum { WarshipDamagedPercent = 15, WarshipHolding = 2 };
 _Static_assert(offsetof(PharaohWalkerQueryRecord,request_event_id)==0x132 && offsetof(PharaohWalkerQueryRecord,transport_state_154)==0x154,
     "warship fields");
 
@@ -135,8 +131,8 @@ static PharaohWalkerQueryRecord *warship(const PharaohWarshipLive *c)
 
 static void warship_sink(PharaohWalkerQueryRecord *w)
 {
-    if (w->action_state != Sinking) w->wait_ticks = -1;
-    w->action_state = Sinking;
+    if (w->action_state != WalkerActionDying) w->wait_ticks = -1;
+    w->action_state = WalkerActionDying;
 }
 
 static void warship_route_end(const PharaohWarshipLive *c, PharaohWalkerQueryRecord *w)
@@ -154,7 +150,7 @@ static void warship_image(const PharaohWarshipLive *c, int32_t moving)
     direction = (int8_t)w->direction >= 8 ? (int8_t)w->previous_direction : (int8_t)w->direction;
     direction -= *c->orientation;
     if (direction < 0) direction += 8;
-    if (w->action_state == Sinking) {
+    if (w->action_state == WalkerActionDying) {
         if (w->wait_ticks < SinkFrames) {
             w->image_id = *c->sink_image + w->wait_ticks / 3 + direction / 8;
         } else {
@@ -178,16 +174,16 @@ void pharaoh_walker_warship_action_live(const PharaohWarshipLive *c)
     PharaohBuildingTypeRecord *b;
     PharaohScenarioPlayerRuntime *player;
     if (w->request_event_id >= 0) {
-        if (w->action_state == WarshipGone) {
+        if (w->action_state == WarshipActionLeft) {
             w->is_ghost = 1;
             return;
         }
-        if (w->action_state != WarshipLeaving) {
+        if (w->action_state != WarshipActionLeaving) {
             c->remove_route(c->user_data, id);
             w = warship(c);
             w->roam_length = 0;
             w->progress_on_tile = 0;
-            w->action_state = WarshipLeaving;
+            w->action_state = WarshipActionLeaving;
         }
     }
     speed = pharaoh_walker_type_stats_row(c->walker_type_stats, w->type)->speed;
@@ -208,65 +204,64 @@ void pharaoh_walker_warship_action_live(const PharaohWarshipLive *c)
     if (w->hit_points <= 0) warship_sink(w);
     percent = c->scale_to_percent(c->user_data, w->hit_points, w->maximum_hit_points);
     w = warship(c);
-    if (w->action_state != WarshipToDock && w->action_state != WarshipAnchored && w->action_state != Sinking &&
+    if (w->action_state != WarshipActionReturningToDock && w->action_state != WarshipActionDocked && w->action_state != WalkerActionDying &&
         percent <= WarshipDamagedPercent && percent > 0)
         c->assign_dock(c->user_data, *c->current_walker);
     w = warship(c);
     id = *c->current_walker;
     switch (w->action_state) {
-    case Sinking: c->sink(c->user_data, id); break;
-    case WarshipWaitAtWharf:
+    case WalkerActionDying: c->sink(c->user_data, id); break;
+    case WarshipActionWaitingAtWharf:
         c->wait_at_wharf(c->user_data, id, &moving);
         c->fire_at_enemy(c->user_data, *c->current_walker);
         break;
-    case WarshipToAttack: c->move_to_attack(c->user_data, id, &moving); break;
-    case WarshipPatrol: case WarshipPatrolAlt: c->patrol(c->user_data, id, &moving); break;
-    case WarshipSail:
+    case WarshipActionMovingToAttack: c->move_to_attack(c->user_data, id, &moving); break;
+    case WarshipActionHunting: case WarshipActionPatrolling: c->patrol(c->user_data, id, &moving); break;
+    case WarshipActionSailing:
         c->sail_to_destination(c->user_data, id, &moving);
         c->fire_at_enemy(c->user_data, *c->current_walker);
         break;
-    case WarshipEvade:
+    case WarshipActionEvading:
         c->evade(c->user_data, id, &moving);
         c->fire_at_enemy(c->user_data, *c->current_walker);
         break;
-    case WarshipToDock: c->return_to_dock(c->user_data, id, &moving); break;
-    case WarshipAnchored: moving = 0; break;
-    case WarshipLeaving:
+    case WarshipActionReturningToDock: c->return_to_dock(c->user_data, id, &moving); break;
+    case WarshipActionDocked: moving = 0; break;
+    case WarshipActionLeaving:
         w->destination_x = *c->exit_point_x;
         w->destination_y = *c->exit_point_y;
         c->move_ticks(c->user_data, id, speed);
         w = warship(c);
         if (w->direction == Arrived) {
-            w->action_state = WarshipGone;
+            w->action_state = WarshipActionLeft;
             c->remove_route(c->user_data, *c->current_walker);
         } else {
             warship_route_end(c, w);
         }
         break;
-    case WarshipGone: w->is_ghost = 1; break;
-    case WarshipReturning:
+    case WarshipActionLeft: w->is_ghost = 1; break;
+    case WarshipActionReturning:
         w->is_ghost = 0;
         w->wait_ticks = 0;
         c->move_ticks(c->user_data, id, speed);
         if (warship(c)->direction != Arrived) break;
         c->move_ticks(c->user_data, *c->current_walker, speed);
         w = warship(c);
-        if (w->direction == Arrived) w->action_state = WarshipWaitAtWharf;
+        if (w->direction == Arrived) w->action_state = WarshipActionWaitingAtWharf;
         else warship_route_end(c, w);
         break;
-    case WarshipSailAndFace:
+    case WarshipActionHoldingPosition:
         c->sail_to_destination(c->user_data, id, &moving);
         c->fire_at_enemy(c->user_data, *c->current_walker);
         c->face_enemy(c->user_data, *c->current_walker);
         break;
-    case WarshipAttack: c->attack_ship(c->user_data, id, &moving); break;
+    case WarshipActionAttackingShip: c->attack_ship(c->user_data, id, &moving); break;
     default: warship_sink(w); break;
     }
     warship_image(c, moving);
 }
 
-enum { FerryIdle = 8, FerryToFar = 9, FerryToHome = 10, FerryLoading = 11, FerryUnloadHome = 12,
-    FerryLoadingFar = 13, FerryUnloadFar = 14, FerryCapacity = 4, FerryPatience = 100,
+enum { FerryCapacity = 4, FerryPatience = 100,
     DockAbandoned = 2, WalkerStateDead = 2 };
 _Static_assert(offsetof(PharaohWalkerQueryRecord,ferry_path_id)==0x11c && offsetof(PharaohBuildingTypeRecord,linked_ferry_building_id)==0xc4 &&
     offsetof(PharaohBuildingTypeRecord,ferry_queue_id)==0xca && offsetof(PharaohBuildingTypeRecord,num_workers)==0x40 &&
@@ -284,8 +279,8 @@ static int32_t ferry_load_count(const PharaohFerryLive *c, const PharaohFerryQue
 
 static void ferry_sink(const PharaohFerryLive *c, PharaohWalkerQueryRecord *w, int32_t action, int32_t path)
 {
-    if (action != Sinking) w->wait_ticks = -1;
-    w->action_state = Sinking;
+    if (action != WalkerActionDying) w->wait_ticks = -1;
+    w->action_state = WalkerActionDying;
     c->paths[path].active = 0;
 }
 
@@ -297,7 +292,7 @@ static int32_t docks_abandoned(const PharaohBuildingTypeRecord *a, const Pharaoh
 static void ferry_after_crossing(PharaohWalkerQueryRecord *w, int32_t arrived_action)
 {
     if (w->direction == Arrived) w->action_state = (uint8_t)arrived_action;
-    else if (w->direction == Blocked || w->direction == Lost) w->action_state = FerryIdle;
+    else if (w->direction == Blocked || w->direction == Lost) w->action_state = FerryActionIdle;
 }
 
 static void ferry_load_home(const PharaohFerryLive *c, PharaohWalkerQueryRecord *w, int32_t home_id, int32_t far_id,
@@ -305,7 +300,7 @@ static void ferry_load_home(const PharaohFerryLive *c, PharaohWalkerQueryRecord 
 {
     const PharaohFerryQueueRecord *q = &c->ferry_queues[home_queue];
     int32_t board;
-    board = c->walkers[leader].action_state == FerryToFar;
+    board = c->walkers[leader].action_state == FerryActionToFarDock;
     if (c->queue_size(c->user_data, q) != 0) {
         w = ferry(c);
         if (++w->wait_ticks > FerryPatience || c->queue_size(c->user_data, q) >= FerryCapacity) board = 1;
@@ -320,7 +315,7 @@ static void ferry_load_home(const PharaohFerryLive *c, PharaohWalkerQueryRecord 
     w->destination_y = (int16_t)*c->result_y;
     w->source_x = w->x;
     w->source_y = w->y;
-    w->action_state = FerryToFar;
+    w->action_state = FerryActionToFarDock;
     w->wait_ticks = 0;
 }
 
@@ -332,7 +327,7 @@ static void ferry_image(const PharaohFerryLive *c, int32_t path)
     direction -= *c->orientation;
     *c->image_direction = direction;
     if (direction < 0) *c->image_direction = direction + 8;
-    if (w->action_state == Sinking) {
+    if (w->action_state == WalkerActionDying) {
         int32_t *child = c->paths[path].child_walker_ids;
         w->state = WalkerStateDead;
         c->corpse_tick(c->user_data, *c->current_walker);
@@ -345,7 +340,7 @@ static void ferry_image(const PharaohFerryLive *c, int32_t path)
         }
     }
     w = ferry(c);
-    if (w->action_state == Sinking) {
+    if (w->action_state == WalkerActionDying) {
         if (w->wait_ticks < SinkFrames) {
             swept = (uint8_t)c->sweep_has_passed(c->user_data, w->x, w->y);
             w = ferry(c);
@@ -355,7 +350,7 @@ static void ferry_image(const PharaohFerryLive *c, int32_t path)
             if (frame > WreckFrames) frame = WreckFrames;
             w->image_id = *c->wreck_image + frame;
         }
-    } else if (w->action_state > FerryIdle && w->action_state <= FerryToHome) {
+    } else if (w->action_state > FerryActionIdle && w->action_state <= FerryActionToHomeDock) {
         swept = (uint8_t)c->sweep_has_passed(c->user_data, w->x, w->y);
         w = ferry(c);
         w->image_id = (swept ? *c->swept_sail_image : *c->sail_image) + w->animation_frame / 3 * 8 + *c->image_direction;
@@ -385,49 +380,49 @@ void pharaoh_walker_ferry_action_live(const PharaohFerryLive *c)
     if (++w->animation_frame >= ShipFrames) w->animation_frame = 0;
     action = w->action_state;
     switch (action) {
-    case Sinking: w->state = WalkerStateDead; break;
-    case FerryIdle:
-        w->action_state = c->passenger_count(c->user_data, *c->current_walker) > 0 ? FerryToFar : FerryToHome;
+    case WalkerActionDying: w->state = WalkerStateDead; break;
+    case FerryActionIdle:
+        w->action_state = c->passenger_count(c->user_data, *c->current_walker) > 0 ? FerryActionToFarDock : FerryActionToHomeDock;
         w = ferry(c);
         if (docks_abandoned(home, far) || home->num_workers == 0 || far->num_workers == 0)
             ferry_sink(c, w, w->action_state, path);
         break;
-    case FerryToFar:
+    case FerryActionToFarDock:
         c->wait_schedule(c->user_data, *c->current_walker, wait_limit);
         if (docks_abandoned(home, far)) ferry_sink(c, ferry(c), ferry(c)->action_state, path);
-        else ferry_after_crossing(ferry(c), FerryUnloadFar);
+        else ferry_after_crossing(ferry(c), FerryActionUnloadingFar);
         break;
-    case FerryToHome:
+    case FerryActionToHomeDock:
         c->wait_schedule(c->user_data, *c->current_walker, wait_limit);
         if (docks_abandoned(home, far)) ferry_sink(c, ferry(c), ferry(c)->action_state, path);
-        else ferry_after_crossing(ferry(c), FerryUnloadHome);
+        else ferry_after_crossing(ferry(c), FerryActionUnloadingHome);
         break;
-    case FerryLoading:
+    case FerryActionLoading:
         if (far_id <= 0 || home->state == DockAbandoned || far->state == DockAbandoned ||
             home->num_workers == 0 || far->num_workers == 0)
             ferry_sink(c, w, action, path);
         else
             ferry_load_home(c, w, home_id, far_id, far, home_queue, leader);
         break;
-    case FerryUnloadHome:
+    case FerryActionUnloadingHome:
         c->unload(c->user_data, *c->current_walker, home_id);
-        ferry(c)->action_state = FerryLoading;
+        ferry(c)->action_state = FerryActionLoading;
         break;
-    case FerryLoadingFar: {
+    case FerryActionLoadingFar: {
         const PharaohFerryQueueRecord *q = &c->ferry_queues[far_queue];
         if (c->queue_size(c->user_data, q) != 0)
             c->board_passengers(c->user_data, *c->current_walker, far_id, ferry_load_count(c, q));
         w = ferry(c);
         w->criminal_target_id = w->building_id;
-        w->action_state = FerryToHome;
+        w->action_state = FerryActionToHomeDock;
         w->wait_ticks = 0;
         w->destination_x = w->source_x;
         w->destination_y = w->source_y;
         break;
     }
-    case FerryUnloadFar:
+    case FerryActionUnloadingFar:
         c->unload(c->user_data, *c->current_walker, far_id);
-        ferry(c)->action_state = FerryLoadingFar;
+        ferry(c)->action_state = FerryActionLoadingFar;
         break;
     default: break;
     }

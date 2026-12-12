@@ -1,5 +1,6 @@
 #include "pharaoh/military/request_recall_live.h"
 #include "pharaoh/walker/walker_type_ids.h"
+#include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/military/transport_boats.h"
 void pharaoh_formation_recall_request_live(const PharaohRequestRecallLive *c,int32_t request)
 {
@@ -18,7 +19,7 @@ void pharaoh_formation_recall_request_live(const PharaohRequestRecallLive *c,int
                 a->source_x=a->x;a->source_y=a->y;
                 pharaoh_legion_water_farthest_on_line(c->line,a->x,a->y,r->x,r->y,&x,&y);
                 a->destination_x=(int16_t)x;a->destination_y=(int16_t)y;
-                a->ship_landing_x=r->x;a->ship_landing_y=r->y;a->action_state=19;
+                a->ship_landing_x=r->x;a->ship_landing_y=r->y;a->action_state=TransportShipActionRelanding;
             }
         }
     }
@@ -30,6 +31,6 @@ void pharaoh_formation_recall_request_live(const PharaohRequestRecallLive *c,int
         const PharaohBuildingTypeRecord *b=&c->buildings[a->building_id];
         pharaoh_map_water_tile_next_to(c->ferry,b->x,b->y,b->size);
         a->destination_x=(int16_t)*c->map_result_x;a->destination_y=(int16_t)*c->map_result_y;
-        a->request_event_id=-1;*c->map_result_x=old_x;*c->map_result_y=old_y;a->action_state=19;
+        a->request_event_id=-1;*c->map_result_x=old_x;*c->map_result_y=old_y;a->action_state=WarshipActionReturning;
     }
 }
