@@ -18,15 +18,19 @@ static const int16_t ring_words[90] = {
 static const uint8_t count_base[6] = { 0, 12, 18, 24, 30, 36 };
 static const uint8_t start_base[6] = { 42, 54, 60, 66, 72, 78 };
 
-static void add_clamped(int8_t *cell, int8_t value)
+static void clamp_cell(int8_t *cell)
 {
-    *cell = (int8_t)(uint8_t)((uint8_t)*cell + (uint8_t)value);
     if (*cell < LOW) {
         *cell = LOW;
     }
     if (*cell > HIGH) {
         *cell = HIGH;
     }
+}
+
+static void add_wrapped(int8_t *cell, int8_t value)
+{
+    *cell = (int8_t)(uint8_t)((uint8_t)*cell + (uint8_t)value);
 }
 
 void pharaoh_map_desirability_add_at_distance(const PharaohDesirabilityRingContext *c,
@@ -54,14 +58,18 @@ void pharaoh_map_desirability_add_at_distance(const PharaohDesirabilityRingConte
     *c->mark_cursor = base;
     if (!outside) {
         for (int32_t i = 0; i < count; ++i) {
-            add_clamped(&c->desirability[base + offsets[i]], value);
+            add_wrapped(&c->desirability[base + offsets[i]], value);
+            clamp_cell(&c->desirability[base + offsets[i]]);
         }
         return;
     }
     for (int32_t point = 0; point < count; ++point) {
         if (pharaoh_map_ring_point_is_outside(c->rings, *c->map_width, *c->map_height, x, y,
                 size, distance, point) == 0) {
-            add_clamped(&c->desirability[*c->mark_cursor + offsets[point]], value);
+            /* Native 0x00481A41..0x00481A63 adds at the ring tile but clamps
+               the cell at the cursor (the footprint origin) instead. */
+            add_wrapped(&c->desirability[*c->mark_cursor + offsets[point]], value);
+            clamp_cell(&c->desirability[*c->mark_cursor]);
         }
     }
 }

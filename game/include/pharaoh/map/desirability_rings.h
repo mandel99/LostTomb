@@ -15,7 +15,8 @@ typedef struct PharaohDesirabilityRingContext {
 } PharaohDesirabilityRingContext;
 
 /* Complete typed C translation of Pharaoh.exe 0x004818A0: add `value` to the
-   ring at `distance` around a size 1..6 footprint, clamped to -100..100. */
+   ring at `distance` around a size 1..6 footprint, clamped to -100..100.
+   Near the map edge the native clamps the cursor cell, not the ring tile. */
 void pharaoh_map_desirability_add_at_distance(const PharaohDesirabilityRingContext *c,
     int32_t x, int32_t y, int32_t size, int32_t distance, int8_t value);
 
