@@ -376,6 +376,18 @@ void pharaoh_windows_menu_state_initialize(PharaohWindowsMenuState *state,
     state->menu.autosave_label = labels->autosave;
     state->menu.pyramid_label = labels->pyramid_speedup;
     state->menu.classical_names_label = labels->classical_names;
+    /* 0x004147F0 wrote the loaded settings into these row words (0x005C9022,
+       0x005C9062, 0x005C9032, 0x005C8FF2, 0x005C9002, 0x005C8FD2) before the
+       menu existed; the host kept them in menu_index_cells. A zero cell is a
+       word the load left at its table default. */
+    {
+        uint16_t *const words[6] = {labels->tooltips_primary,
+            &state->tooltips_secondary_storage, labels->warnings, labels->autosave,
+            labels->pyramid_speedup, labels->classical_names};
+        for (size_t i = 0; i < 6; ++i)
+            if (words[i] != NULL && host->menu_index_cells[i] != 0)
+                *words[i] = (uint16_t)host->menu_index_cells[i];
+    }
     state->menu.open_operation = "open";
     state->menu.editor_guide_filename = "mission editor guide.txt";
     state->menu.user_data = state;
