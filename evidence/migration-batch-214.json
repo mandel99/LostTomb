@@ -1,0 +1,34 @@
+{
+  "batch": 214,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Host wiring: six reference-checklist gaps wired to existing C owners; no function migrated",
+  "method": "Ghidra decompilation of the window draw dispatch 0x004D71C0 and the fixed data tables; capstone disassembly of the input dispatch 0x004D8310 and of 0x0040AB00 (no Ghidra function there); the host now calls existing C owners only.",
+  "native_evidence": {
+    "unit_command_windows": "0x004D71C0 draws 0x1E/0x1F/0x20/0x49 with 0x0051E990 like window 1; 0x004D8310 compares them at 0x004DD4B5/0x004DD513/0x004DD58C/0x004DD60B; windows_startup_dispatch.c routes them to the mission frame and its existing command branch",
+    "hold_festival_0x52": "0x004D71C0 case 0x52 draws 0x00516080; 0x004D8310 at 0x004DC993: right release -> 9, tip 0x00425BC0(30,30,0x005C7C58,4,10), image buttons 0x00425990 at 30,30, rows 0x005C5288 x8 at 30,30 (bytes equal 0x005C51A8; 0x005C7C58 differs from 0x005C7BC8 only in the last DWORD of rows 1-3)",
+    "mission_end_progress": "0x0041C380 calls 0x004F1310 for type 0xB7 and (building,0) progress owners for 0xD5/0xDE/0xE1/0xE3/0xE4/0xE5/0xE6/0xEA/0xEB/0xEC; bound to the 0x0040CF20 monument contexts",
+    "grand_festival_beer": "0x0040AB00 calls 0x0045B4D0(player,0x0F,amount) at 0x0040AC22 and drops EAX",
+    "trade_warning_text": "0x00559A60/0x00559B50 call 0x004CC110 group 5 (0x00559A76, 0x00559B67) and 0x004CC160 then 0x00538CD0; bound to pharaoh_text_select, pharaoh_text_select_secondary and the bound modal box",
+    "image_tooltips": "0x004D8310 calls 0x00425BC0 for 0x2B (0x005C7BC8, panel, 10), 0x28 (0x006035E0, panel, 10), 0x26 (0x005C7D60, UI origin, 10), 0x4F (advisor button at +32,+272, 0x28 plus advisor); the world map's three tips were already hosted"
+  },
+  "named": 0,
+  "source_files": [
+    "game/platform/windows_startup_dispatch.c",
+    "game/platform/windows_advisors.c"
+  ],
+  "left_open": "No gameplay or visual test exercised the wired windows (no game launched). The 0x52 buttons at the literal 30,30 follow the native and are not checked at non-640x480 origins. The trade warning box runs the dispatch's modal box frame, not checked in a session.",
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "12bf06ffde3eb6b5f3350054ba6ca7fe9f50fd68d3645aa0557ee82fb0e60e14",
+    "library_sha256": "b6e20c45ab33a42860e718e913eebc574e68839a84034f9d2d87c025bd733063",
+    "executable_sha256": "6146dee2dc0dc53fa0831749817c40d2d36e2275ade447b263df7247331e2dbf",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; Unicorn rerun (40 cases, 30 for 0x00425BC0 with scratch-unbound) of the wired owners 0x00516080, 0x00516210, 0x0045B4D0, 0x0041C380, 0x004CC110, 0x004CC160, 0x004F1310, 0x0040AB00, 0x00559A60, 0x00559B50, 0x00425BC0",
+    "result": "0 warnings; pharaoh_game.lib byte-identical to batches 208-213 (the edits are host-only), so all 3688 Unicorn verdicts remain equal; the 11 rerun owners are equal. The executable hash includes foreign uncommitted edits of windows_city_ui.c."
+  }
+}
