@@ -2419,8 +2419,14 @@ void pharaoh_windows_startup_dispatch_frame(void *user_data)
     }
     /* Windows 3 (menu dropdown), 6 (build panel), 8 (overlay menu), 7 (advisors), 0x11 (message
        list), 0x2A (labor priority) and 0x55 (cheat prompt) run the same mission frame so their own
-       branches receive input. */
+       branches receive input. The unit command windows 0x1E, 0x1F, 0x20 and 0x49 draw the city
+       0x0051E990 like window 1 (0x004D71C0) and take their input in 0x004D8310's command
+       branches, which the mission frame runs for them. */
     if ((dispatch->refresh.current_window_id == WindowCity ||
+        dispatch->refresh.current_window_id == WindowLegionCommand ||
+        dispatch->refresh.current_window_id == WindowTransportCommand ||
+        dispatch->refresh.current_window_id == WindowWarshipCommand ||
+        dispatch->refresh.current_window_id == WindowFortLegionCommand ||
         dispatch->refresh.current_window_id == WindowCheatInput ||
         dispatch->refresh.current_window_id == WindowCitySidebarSlide ||
         dispatch->refresh.current_window_id == WindowCityTopMenu ||
