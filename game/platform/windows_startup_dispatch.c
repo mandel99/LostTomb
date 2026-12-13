@@ -1056,11 +1056,15 @@ static void open_file_dialog_hook(void *user_data, int32_t mode)
     pharaoh_windows_startup_dispatch_open_file_dialog(user_data, mode);
 }
 
-/* 0x004D5100 over the loaded scene. Without a mission there is no scene to
-   read into, which the native dialog cannot reach either; that reports once. */
+/* 0x004D5100 over the loaded scene. A load from the main menu comes before
+   any mission, so the scene is created first, as a custom map start does. */
 static void replay_load_saved_game(void *user_data, const char *path)
 {
     PharaohWindowsStartupDispatch *const dispatch = user_data;
+    if (dispatch->mission_runtime == NULL)
+        dispatch->mission_runtime = pharaoh_windows_mission_runtime_create(
+            dispatch->host, &dispatch->briefing,
+            &dispatch->refresh.current_window_id);
     if (dispatch->mission_runtime != NULL) {
         (void)pharaoh_windows_mission_runtime_load_file(
             dispatch->mission_runtime, path);

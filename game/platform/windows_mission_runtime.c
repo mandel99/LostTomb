@@ -2507,6 +2507,9 @@ int32_t pharaoh_windows_mission_runtime_load_file(
     PharaohSaveLoadLive live;
 
     if (r == NULL || r->scene == NULL || r->host == NULL) return 1;
+    /* A load from the main menu comes before any city frame: the shared
+       city owners must exist first, as for a map started from the menu. */
+    if (!r->simulation_checked) create_city_hosts(r);
     allocation = pharaoh_windows_simulation_building_allocation(r->simulation);
     if (allocation == NULL || allocation->highest_id == NULL) {
         /* The three undo link passes 0x0045B4F0/0x0045B610/0x0045B6F0 rebuild
