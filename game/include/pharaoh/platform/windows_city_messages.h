@@ -18,9 +18,9 @@
 /* Host owner of the city message channel 0x004E0CF0: queue, popup policy,
  * city warnings 0x004E2970 and the message dialog open state. Saved message
  * records and counters alias the mission scene; the rest are runtime-only
- * native globals (annotated below). Request dispatch (0x0044C1A0, reached
- * only for kingdom request messages) is not bound yet: policy.requests is
- * NULL until the scenario event/request day steps are connected. */
+ * native globals (annotated below). The mission runtime
+ * binds the request dispatch 0x0044C1A0 (policy.requests) before each tick;
+ * until then it matches no event. */
 typedef struct PharaohWindowsCityMessages {
     PharaohWindowsStartupHost *host;
     PharaohCityMessagePublishContext publish;

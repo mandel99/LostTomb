@@ -94,9 +94,12 @@ int32_t pharaoh_windows_city_messages_bind(PharaohWindowsCityMessages *m,
             .warnings = &m->warning_slots};                       /* 0x00E94E28 */
         pharaoh_city_warning_clear_all(&clear);
     }
+    /* No event matches until the runtime binds the request dispatch. */
+    static const int32_t no_events = 0;
+    static const PharaohRequestDispatchContext no_requests = {.event_count = &no_events};
     m->policy = (PharaohCityMessagePolicyContext){
         .message_options = &host->settings.message_filter,
-        .current_request = &m->current_request, .warnings = &m->warnings, .requests = NULL};
+        .current_request = &m->current_request, .warnings = &m->warnings, .requests = &no_requests};
     m->publish = (PharaohCityMessagePublishContext){
         .ui = &m->queue, .policy = &m->policy, .sound = &m->sound,
         .sound_operations = &m->sound_operations, .current_year = clock->year,

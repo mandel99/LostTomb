@@ -1,4 +1,5 @@
 /* Host binding of the city simulation ticks to a loaded mission scene. */
+#include "pharaoh/platform/windows_city_construction.h"
 #include "pharaoh/platform/windows_simulation.h"
 #include "pharaoh/walker/walker_motion_ids.h"
 #include "pharaoh/building/building_type_ids.h"
@@ -414,7 +415,6 @@ typedef struct PharaohSimulationRuntimeGlobals {
     int32_t walker_direction, walker_cart_direction; /* 0x00E94E00/0x00BCB9A0 */
     uint8_t reverse_path[500];      /* 0x00F533C8 */
     uint32_t adjacent_tile, adjacent_flags[8]; /* 0x00BC9768/0x00BC97C0 flood scratch */
-    uint8_t recalculate_health;     /* 0x00EAAC2C */
     int32_t recede_tick, last_recede_tick; /* 0x005DF75C/0x005DF760, native initial -1 */
     double flood_year_scale;        /* 0x00D05718 */
     uint8_t population_failure, force_win; int8_t outcome; /* 0x00EA17FC/0x00E38DD8/0x00E38DD9 */
@@ -492,6 +492,8 @@ struct PharaohWindowsSimulation {
     PharaohWalkerNameCounters name_counters;
     int names_ok;
     PharaohWindowsCityMessages messages;
+    /* The city input's ship selection, NULL until it is bound. */
+    const int32_t *selected_transport, *transport_active, *selected_warship, *warship_active;
     PharaohInfoIndustryLiveContext industry_info;
     PharaohFoodSupplyQueryContext food;
     PharaohMapHouseWaterContext house_water;
@@ -2198,7 +2200,7 @@ static int health_step(PharaohWindowsSimulation *s)
     if (!fixed) {
         if (s->health.buildings == NULL || s->disease.buildings == NULL ||
             !god_effects_bind(s, &b)) return 0;
-        c.recalculate = &s->g.recalculate_health;
+        c.recalculate = pharaoh_mission_scene_initialize(s->scene)->health_recompute_distances;
         c.population_bonus = health_population_bonus;
         c.house = &s->health; c.disease = &s->disease; c.gods = &b.c;
         c.random = &s->host->game_random_generator;
@@ -4952,7 +4954,8 @@ static void bind_native_tick(PharaohWindowsSimulation *s)
         .year = (const int32_t *)(const void *)s->day.year,
         .month = (const int32_t *)(const void *)s->day.month,
         .day = (const int32_t *)(const void *)s->day.day, .tick = s->tick.tick,
-        .year_scale = &s->g.flood_year_scale, .recalculate = &s->g.recalculate_health,
+        .year_scale = &s->g.flood_year_scale,
+        .recalculate = pharaoh_mission_scene_initialize(s->scene)->health_recompute_distances,
         .recede_tick = &s->g.recede_tick, .last_recede_tick = &s->g.last_recede_tick,
         .processed = (int32_t *)(void *)pharaoh_mission_scene_undo(s->scene)->available, .numeric = &s->flood_numeric, .user = s,
         .farm_warning = flood_farm_warning, .begin_flood = flood_begin,
@@ -5971,6 +5974,18 @@ const PharaohConstructionCommitContext *pharaoh_windows_simulation_undo_commit(
     const PharaohWindowsSimulation *simulation)
 {
     return simulation != NULL && simulation->undo_commit.routing != NULL ? &simulation->undo_commit : NULL;
+}
+
+void pharaoh_windows_simulation_bind_player_cells(PharaohWindowsSimulation *s,
+    int32_t *construction_tool, const PharaohWindowsUnitSelectionCells *units)
+{
+    if (s == NULL || units == NULL) return;
+    if (construction_tool != NULL) s->outcome.construction_tool = construction_tool;
+    if (units->selected_transport == NULL || units->selected_warship == NULL) return;
+    s->selected_transport = s->transport_ship.selected_transport = units->selected_transport;
+    s->transport_active = s->transport_ship.selected_transport_active = units->transport_active;
+    s->selected_warship = s->warship.selected_warship = units->selected_warship;
+    s->warship_active = s->warship.selected_warship_active = units->warship_active;
 }
 
 void pharaoh_windows_simulation_bind_construction(PharaohWindowsSimulation *s,
@@ -9198,8 +9213,8 @@ static void bind_ships(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
         .result_x = surface->area_x, .result_y = surface->area_y,
         .exit_point_x = exit_x, .exit_point_y = exit_y, .orientation = surface->orientation,
         .image_direction = &s->g.walker_direction,
-        .selected_transport = &s->g.selected_transport,
-        .selected_transport_active = &s->g.transport_selected,
+        .selected_transport = s->selected_transport != NULL ? s->selected_transport : &s->g.selected_transport,
+        .selected_transport_active = s->transport_active != NULL ? s->transport_active : &s->g.transport_selected,
         .sail_image = &groups[73][0], .sink_image = &groups[74][0], .idle_image = &groups[75][0],
         .wreck_image = &groups[588][0], .marker_image = &groups[495][0],
         .swept_sail_image = &groups[702][0], .swept_sink_image = &groups[703][0],
@@ -9218,8 +9233,8 @@ static void bind_ships(PharaohWindowsSimulation *s, const int32_t (*groups)[2])
         .players = (uint8_t *)(void *)v->players,
         .result_x = surface->area_x, .result_y = surface->area_y,
         .exit_point_x = exit_x, .exit_point_y = exit_y, .orientation = surface->orientation,
-        .selected_warship = &s->g.selected_warship,
-        .selected_warship_active = &s->g.warship_selected,
+        .selected_warship = s->selected_warship != NULL ? s->selected_warship : &s->g.selected_warship,
+        .selected_warship_active = s->warship_active != NULL ? s->warship_active : &s->g.warship_selected,
         .sail_image = &groups[180][0], .sink_image = &groups[181][0], .idle_image = &groups[182][0],
         .wreck_image = &groups[588][0], .marker_image = &groups[495][0],
         .walker_type_stats = stats, .buildings = v->buildings, .walkers = v->walkers};

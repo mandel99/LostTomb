@@ -18,6 +18,10 @@ typedef struct PharaohWindowsAdvisors PharaohWindowsAdvisors;
 PharaohWindowsAdvisors *pharaoh_windows_advisors_create(PharaohWindowsStartupHost *host,
     PharaohMissionScene *scene, PharaohWindowsSimulation *simulation, uint8_t *current_window);
 void pharaoh_windows_advisors_destroy(PharaohWindowsAdvisors *advisors);
+/* The request dispatch 0x0044C1A0 over the live city, refreshed by each call;
+   NULL while one of its owners is missing. */
+const struct PharaohRequestDispatchContext *pharaoh_windows_advisors_request_dispatch(
+    PharaohWindowsAdvisors *advisors);
 /* Runtime cells of the world map: the 51 animation slots due this frame
    (0x00605B38, 0x0040F270) that the banners advance through 0x0052F790, and
    the image draw state whose crop is the map view (0x00D3B56C/0x00D3B568

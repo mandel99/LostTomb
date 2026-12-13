@@ -251,6 +251,14 @@ struct PharaohWindowsAdvisors {
     int32_t formation_count,ship_count;
     uint8_t recall_shown;
     int32_t selected_request; /* 0x006057E4 */
+    struct {
+        PharaohNativeLegionOrderContext orders;
+        PharaohRequestTravelContext travel;
+        PharaohLegionRequestContext legions;
+        PharaohMilitaryRequestDispatchContext military;
+        PharaohStorageWithdrawContext storage;
+        PharaohRequestDispatchContext dispatch;
+    } request_owners; /* 0x0044C1A0 over the live city */
     PharaohRequestListOperations requests;
     PharaohMilitaryAdvisorContext military;
     PharaohFinanceAdvisorLive finance;
@@ -1190,9 +1198,10 @@ static int32_t military_request_status(void *data,int32_t row,int32_t *request) 
         .objects=travel.objects,.cities=travel.cities,.routes=travel.routes,.travel=&travel};
     return pharaoh_request_dispatch_status(&c,row,request);
 }
-static void military_request_dispatch(void *data,int32_t request) /* 0x0044C1A0 */
+const PharaohRequestDispatchContext *pharaoh_windows_advisors_request_dispatch(
+    PharaohWindowsAdvisors *a)
 {
-    PharaohWindowsAdvisors *const a=data;
+    if(a==NULL) return NULL;
     const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
     uint8_t *const manager=event_manager(a);
     uint8_t *const routes=pharaoh_saved_scene_native_symbol(saved,PHARAOH_SCENE_NATIVE_EMPIRE_ROUTES,
@@ -1200,43 +1209,54 @@ static void military_request_dispatch(void *data,int32_t request) /* 0x0044C1A0 
     PharaohMapSurfaceContext *const surface=pharaoh_mission_scene_surface(a->scene);
     const PharaohRandomGeneratorContext *const random=pharaoh_windows_startup_host_game_random(a->host);
     PharaohNativeLegionOrderContext orders={0};
-    if(manager==NULL||routes==NULL||a->request.cities==NULL||surface==NULL||random==NULL||
-       !pharaoh_windows_simulation_bind_legion_orders(a->simulation,&orders)) {
-        advisor_unhosted(a,1u<<23,"0x0044C1A0 (request dispatch context unbound)");
-        return;
-    }
+    if(manager==NULL||routes==NULL||saved->view.empire_cities==NULL||surface==NULL||random==NULL||
+       !pharaoh_windows_simulation_bind_legion_orders(a->simulation,&orders)) return NULL;
+    a->request_owners.orders=orders;
     PharaohScenarioPlayerRuntime *const record=advisor_player(a);
     PharaohScenarioEvent *const events=(PharaohScenarioEvent *)(void *)(manager+4);
     const int32_t *const event_count=(const int32_t *)(const void *)manager;
-    const PharaohRequestTravelContext travel={
+    a->request_owners.travel=(PharaohRequestTravelContext){
         (const PharaohEmpireObjectRecord *)(const void *)saved->view.empire_objects,
-        a->request.cities,(PharaohEmpireRouteRecord *)(void *)routes};
-    PharaohLegionRequestContext legions={.formations=orders.formations,.formation_count=50,
+        (const PharaohEmpireCityRecord *)(const void *)saved->view.empire_cities,
+        (PharaohEmpireRouteRecord *)(void *)routes};
+    a->request_owners.legions=(PharaohLegionRequestContext){.formations=orders.formations,.formation_count=50,
         .walkers=orders.walkers,.walker_count=2000,
         .current_player=(uint8_t)*saved->view.current_player,
         .current_walker_id=(int32_t *)(uintptr_t)orders.current_walker_id, /* D056F8 */
         .force_request_resolution=&record->force_request_resolution, /* EA61FC */
         .request_definitions=(const PharaohTroopRequestDefinition *)(const void *)events,
         .request_definition_count=*event_count};
-    const PharaohMilitaryRequestDispatchContext military={.legions=&legions,.events=events,
-        .event_count=event_count,.routes=travel.routes,
+    a->request_owners.military=(PharaohMilitaryRequestDispatchContext){
+        .legions=&a->request_owners.legions,.events=events,
+        .event_count=event_count,.routes=a->request_owners.travel.routes,
         .current_player=(const uint32_t *)(const void *)saved->view.current_player,
         .city_x=&record->kingdom_exit_x, /* EA3FF0 */
         .city_y=&record->kingdom_exit_y,.slot_walkers=orders.slot_walkers};
     const uint32_t *const groups=(const uint32_t *)(const void *)&a->host->sprite_tags[0].image_index;
 #define GROUP(address) (groups+((address)-0x00f55bb4u)/4u)
     PharaohScenarioPlayerRuntime *const p0=&saved->view.players[0]; /* 0x00EA1870 */
-    PharaohStorageWithdrawContext storage={.buildings=saved->view.buildings,
+    a->request_owners.storage=(PharaohStorageWithdrawContext){.buildings=saved->view.buildings,
         .withdrawn=p0->resources_withdrawn,.stored=p0->resources_stored,
         .tile_images=surface->image_ids,.pile_image_first=GROUP(0x00f566bcu),
         .extended_pile_image_first=GROUP(0x00f57204u),.empty_image=GROUP(0x00f566b4u),
         .city_cursor=&p0->storage_city_cursor};
 #undef GROUP
-    const PharaohRequestDispatchContext c={.events=events,.event_count=event_count,.random=random,
+    a->request_owners.dispatch=(PharaohRequestDispatchContext){.events=events,.event_count=event_count,.random=random,
         .treasury=(uint32_t *)(void *)&record->treasury,.request_expenses=&record->special_expenses_current_year, /* EA187C, EA5FC8 */
-        .travel=&travel,.military=&military,.storage=&storage,
+        .travel=&a->request_owners.travel,.military=&a->request_owners.military,
+        .storage=&a->request_owners.storage,
         .current_player=(const int32_t *)(const void *)saved->view.current_player};
-    pharaoh_scenario_request_dispatch(&c,request);
+    return &a->request_owners.dispatch;
+}
+static void military_request_dispatch(void *data,int32_t request) /* 0x0044C1A0 */
+{
+    PharaohWindowsAdvisors *const a=data;
+    const PharaohRequestDispatchContext *const c=pharaoh_windows_advisors_request_dispatch(a);
+    if(c==NULL) {
+        advisor_unhosted(a,1u<<23,"0x0044C1A0 (request dispatch context unbound)");
+        return;
+    }
+    pharaoh_scenario_request_dispatch(c,request);
 }
 static int military_actions(PharaohWindowsAdvisors *a,MilitaryOverseerActionContext *c)
 {

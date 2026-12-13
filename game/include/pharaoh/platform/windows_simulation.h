@@ -117,6 +117,12 @@ typedef struct PharaohWindowsSimulationConstruction {
 } PharaohWindowsSimulationConstruction;
 void pharaoh_windows_simulation_bind_construction(PharaohWindowsSimulation *simulation,
     PharaohWindowsSimulationConstruction *out);
+/* The player cells the city input owns: the construction tool 0x006059E8 the
+   mission outcome clears, and the selected ship cells 0x00D05700..0x00D0570C
+   the ship figures read. NULL cells keep the simulation's own zeros. */
+struct PharaohWindowsUnitSelectionCells;
+void pharaoh_windows_simulation_bind_player_cells(PharaohWindowsSimulation *simulation,
+    int32_t *construction_tool, const struct PharaohWindowsUnitSelectionCells *units);
 int32_t pharaoh_windows_simulation_wage_bonus(PharaohWindowsSimulation *simulation);
 /* Native 0x0046EC70 for the current player. */
 void pharaoh_windows_simulation_kingdom_explanation(PharaohWindowsSimulation *simulation);

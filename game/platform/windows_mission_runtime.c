@@ -1211,6 +1211,9 @@ static void create_city_hosts(PharaohWindowsMissionRuntime *r)
             pharaoh_windows_diagnostic_log(r->construction!=NULL?
                 "LostTomb: city construction host bound\n":
                 "LostTomb: city construction host unavailable (no message channel)\n");
+            const PharaohWindowsUnitSelectionCells units=
+                pharaoh_windows_city_construction_unit_selection(r->construction);
+            pharaoh_windows_simulation_bind_player_cells(r->simulation,&r->construction_tool,&units);
         }
     }
     r->advisors=pharaoh_windows_advisors_create(r->host,r->scene,r->simulation,r->window);
@@ -1268,6 +1271,20 @@ static void mission_autosave(PharaohWindowsMissionRuntime *r)
     pharaoh_autosave_dispatch(&state,&operations);
 }
 
+/* With "Compliance Now Possible" chosen in the Popup Messages dialog (bit 3 of
+   0x00E38EF0), the message policy 0x004E0F90 sends the request itself through
+   0x0044C1A0, the dispatch the overseers use. */
+static void bind_message_requests(PharaohWindowsMissionRuntime *r)
+{
+    enum { PopupComplianceOff = 8 };
+    PharaohWindowsCityMessages *const messages=
+        pharaoh_windows_simulation_city_messages(r->simulation);
+    const PharaohRequestDispatchContext *requests;
+    if(messages==NULL||(r->host->settings.message_filter&PopupComplianceOff)==0) return;
+    requests=pharaoh_windows_advisors_request_dispatch(r->advisors);
+    if(requests!=NULL) messages->policy.requests=requests;
+}
+
 /* Initialize the shared city owners on the first city frame, then run the
    simulation at the native game speed. LOSTTOMB_SIMULATION=0 disables it;
    LOSTTOMB_SIMULATION_TICKS_PER_FRAME forces ticks for diagnostics. */
@@ -1288,6 +1305,7 @@ static void run_simulation(PharaohWindowsMissionRuntime *r)
     /* A tick that changes the window (a popup, the victory dialog or video)
        ends this frame's ticks, as one native tick per frame would. */
     for(int32_t i=0;i<ticks&&r->host->current_window_id==*r->window;++i) {
+        bind_message_requests(r);
         pharaoh_windows_simulation_tick(r->simulation);
         mission_autosave(r);
     }
