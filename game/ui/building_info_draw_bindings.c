@@ -843,10 +843,9 @@ enum PharaohBuildingInfoDrawSupport pharaoh_building_info_draw_foreground_suppor
     const int32_t type=u->buildings[u->window->building_id].building_type;
     if(type==BuildingPersonalMansion||type==BuildingFamilyMansion)
         return b->operations.mansion_foreground?services_ready(b):PHARAOH_INFO_DRAW_MISSING_CONTEXT;
-    /* Actual504630 is square-button input as well as focus. Its40A260 tax
-     * action remains unbound; retain an explicit gap before any stores. */
+    /* 0x00504630 is the tax arrows' focus and input. */
     if(type==BuildingVillagePalaceUp||type==BuildingTownPalaceUp||type==BuildingCityPalace||type==BuildingTaxCollector||type==BuildingTaxCollectorUp)
-        return PHARAOH_INFO_DRAW_UNSUPPORTED_TYPE;
+        return b->operations.palace_foreground?services_ready(b):PHARAOH_INFO_DRAW_MISSING_CONTEXT;
     if(storage_type(type)&&(!u->focus_primary||!u->display_mode||!u->resource_count||!u->food_count))
         return PHARAOH_INFO_DRAW_MISSING_CONTEXT;
     return PHARAOH_INFO_DRAW_READY;

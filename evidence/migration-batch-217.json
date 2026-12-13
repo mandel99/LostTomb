@@ -1,0 +1,39 @@
+{
+  "batch": 217,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Host wiring: palace tax arrows and the legion panel's order; no function migrated",
+  "method": "Disassembled the pinned executable and a no-inline build of this tree with capstone and compared the direct calls of every mapped function; then listed the callback members live code calls that nothing assigns.",
+  "native_evidence": {
+    "palace_foreground": "0x00504630: square button focus 0x00425E80 and input 0x00425C40 at window +226,-37 over the rows 0x005C8D38",
+    "legion_order": "0x004F96E0 calls 0x00406720 at 0x004F976E, 0x004F978F and 0x004F97B0 on the right click"
+  },
+  "named": 0,
+  "source_files": [
+    "game/ui/building_info_draw_bindings.c",
+    "game/platform/windows_city_ui.c",
+    "game/platform/windows_advisors.c"
+  ],
+  "left_open": "A callback counted as wired only has its target's address in the program; which callback an indirect call reaches was not traced. No game was launched.",
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "7dc25ff3a770e66ff61ae186fde854cdc8a73a3205a1eeee2ac9bbe37d2461d5",
+    "library_sha256": "e8715389707ffeab8363884e7edd6443f4445d8dbca03bb2aa894edaf9d7ca82",
+    "executable_sha256": "1ff6f3d87961f798eaf85a6ec880bac94bf803dfb3da6c9d30b41c64b4d19d4a",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX",
+    "result": "0 warnings; every building type of the native panel catalogue has a provider."
+  },
+  "call_comparison": {
+    "native_calls_compared": 8505,
+    "direct": 4816,
+    "through_a_callback": 3463,
+    "callee_called_elsewhere_or_merged": 116,
+    "callee_replaced_or_merged_away": 110,
+    "real_gaps_found": 2
+  }
+}

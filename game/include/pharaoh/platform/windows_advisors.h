@@ -83,6 +83,8 @@ PharaohPopupWindowState *pharaoh_windows_advisors_popup(PharaohWindowsAdvisors *
    current window. */
 void pharaoh_windows_advisors_arm_popup(PharaohWindowsAdvisors *advisors);
 void pharaoh_windows_advisors_show_popup(PharaohWindowsAdvisors *advisors);
+/* 0x0040A260, the tax arrows of the palace and tax collector panels. */
+void pharaoh_windows_advisors_change_tax(void *advisors, uint32_t token);
 /* 0x004C7F30 over the message dialog cells; NULL while they are unbound. */
 const PharaohMessageDialogLiveCloseContext *pharaoh_windows_advisors_dialog_close(
     PharaohWindowsAdvisors *advisors);

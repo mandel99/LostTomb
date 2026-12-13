@@ -4787,6 +4787,13 @@ PharaohPopupWindowState *pharaoh_windows_advisors_popup(PharaohWindowsAdvisors *
 {
     return a!=NULL?&a->popup:NULL;
 }
+void pharaoh_windows_advisors_change_tax(void *advisors,uint32_t token)
+{
+    PharaohWindowsAdvisors *const a=advisors;
+    if(a==NULL) return;
+    a->initialize_bound=pharaoh_windows_simulation_bind_advisors(a->simulation,&a->initialize);
+    if(a->initialize_bound) finance_tax_action(a,token);
+}
 void pharaoh_windows_advisors_arm_popup(PharaohWindowsAdvisors *a)
 {
     if(a==NULL) return;

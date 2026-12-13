@@ -26,6 +26,7 @@
 #include "pharaoh/platform/windows_game_input.h"
 #include "pharaoh/platform/windows_startup_host.h"
 #include "pharaoh/platform/windows_simulation.h"
+#include "pharaoh/platform/windows_advisors.h"
 #include "pharaoh/platform/windows_city_keys.h"
 #include "pharaoh/scenario/player_record.h"
 #include "pharaoh/platform/windows_city_construction.h"
@@ -503,7 +504,7 @@ static struct PharaohWindowsCityUi *open_ui(PharaohWindowsStartupHost *h)
     memcpy(u->game_menu,native_game_menu,sizeof(u->game_menu));
     memcpy(u->editor_menu,native_editor_menu,sizeof(u->editor_menu));
     /* Pinned5C8D38 two mutable tax-arrow rows (also finance page 12); tokens are never executed
-     * as process addresses.40A260 is an explicit pending input binding. */
+     * as process addresses. */
     const PharaohSquareButtonRecord tax[2]={{180,70,18,24,0x0040a260,0,0,0,4,1,0},
         {204,70,16,24,0x0040a260,0,0,0,4,0,0}};
     memcpy(u->info_tax_arrows,tax,sizeof(tax));
@@ -1911,6 +1912,23 @@ static int32_t info_storage_scrollbar(void *data)
         u->info_generic_input.cursor_x,u->info_generic_input.cursor_y);
 }
 
+/* 0x00504630: the tax arrows' focus and input; 0x0040A260 is their action. */
+static void info_palace_foreground(void *data)
+{
+    struct PharaohWindowsCityUi *const u=info_owner(data);
+    const int32_t x=u->info.window->x+226,y=u->info.window->y-37;
+    pharaoh_windows_city_ui_square_focus(u->host,x,y,u->info_tax_arrows,2,10);
+    (void)pharaoh_windows_city_ui_square_input(u->host,x,y,u->info_tax_arrows,2,
+        pharaoh_windows_advisors_change_tax,u->menu_state.open_advisor_user);
+}
+
+/* 0x00406720 on the right click that leaves the legion panel. */
+static void info_legion_order(void *data)
+{
+    const struct PharaohWindowsCityUi *const u=info_owner(data);
+    if(u->info_orders.formations!=NULL) pharaoh_unit_legion_order_button(&u->info_units);
+}
+
 /* 0x00516020: the border of the festival button while none is planned. */
 static void info_festival_border(void *data)
 {
@@ -1944,6 +1962,8 @@ int32_t pharaoh_windows_city_ui_draw_empty_info(PharaohWindowsStartupHost *h,
     u->info_draw_bindings.operations.advisor_input=info_advisor_input;
     u->info_draw_bindings.operations.storage_scrollbar=info_storage_scrollbar;
     u->info_draw_bindings.operations.festival_input=info_festival_border;
+    u->info_draw_bindings.operations.palace_foreground=info_palace_foreground;
+    u->info_draw_bindings.operations.legion_order=info_legion_order;
     const PharaohBuildingInfoDrawResult background=
         pharaoh_building_info_draw_bindings_background(&u->info_draw_bindings);
     const PharaohBuildingInfoDrawResult foreground=background.support!=PHARAOH_INFO_DRAW_READY?
