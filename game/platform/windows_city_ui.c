@@ -2765,6 +2765,9 @@ void pharaoh_windows_city_ui_tooltip_frame(PharaohWindowsStartupHost *h,
     PharaohMouseUpdateState *const m=&h->game_input->mouse;
     int32_t *const zero=&u->tip_zero_cell;
     static const uint16_t no_gods[5]={0};
+    /* The 0x004D8310 input prefix copies the cursor to E38E2C/E38E28 in every
+       window before this draw; not every host window runs that prefix. */
+    u->city_tooltip.hit_mouse_x=m->logical_x;u->city_tooltip.hit_mouse_y=m->logical_y;
     *zero=0;
     /* The hover reads only the cells of the current window. The building info
        (window 9) reads the panel's own focus cells 7056C8/7056B8 and its
