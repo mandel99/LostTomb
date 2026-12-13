@@ -2063,14 +2063,17 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
             return 0;
         }
         /* 0x004D75D0 renders the city under the top menu dropdown (window 3),
-           the build menu popup (window 6) and the overlay menu (window 8) too.
+           the build menu popup (window 6), the overlay menu (window 8) and
+           the unit command windows too.
            A library this frame's input or simulation reloaded (the mausoleum
            image query 0x004DF360 does) refreshes the pixel cache first. */
         /* The editor's map dialog (0x00605A38 non-zero) replaces the render. */
         const int editor_dialog=h->editor_flag_605a3c!=0&&
             pharaoh_windows_editor_cells()->preview!=0;
         if((*r->window==WindowCity&&!editor_dialog)||*r->window==WindowCityTopMenu||
-           *r->window==WindowCityBuildMenu||*r->window==WindowCityOverlayMenu) {
+           *r->window==WindowCityBuildMenu||*r->window==WindowCityOverlayMenu||
+           *r->window==WindowLegionCommand||*r->window==WindowFortLegionCommand||
+           *r->window==WindowTransportCommand||*r->window==WindowWarshipCommand) {
             (void)rebuild_image_pixels(r,0);
             pharaoh_city_render_current_view(&r->city_render);
         }
