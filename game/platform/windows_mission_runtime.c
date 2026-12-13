@@ -2543,6 +2543,9 @@ int32_t pharaoh_windows_mission_runtime_load_file(
     live.music_flag = pharaoh_windows_simulation_sound_playing(r->simulation);
     live.read = &reader->read;
     live.lowio = &r->host->crt.lowio;
+    /* No scene was initialized yet when the main menu is the first load. */
+    if (pharaoh_mission_scene_initialize(r->scene)->operations == NULL)
+        pharaoh_mission_scene_bind_initialize(r->scene);
     live.initialize = pharaoh_mission_scene_initialize(r->scene);
     live.maintenance = &r->load_maintenance;
     live.input_name = r->host->settings.player_name;
