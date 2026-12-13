@@ -33,6 +33,9 @@ static void sync_in(PharaohWindowsMenuState *state)
         (uintptr_t)host->window_startup.window.window;
     state->menu.menu_refresh_requested = *state->keep_open;
     state->menu.sound_ready = (uint32_t)(host->sound.ready != 0);
+    /* 0x00E38EF0, the Popup Messages flags the message policy 0x004E0F90
+       reads, is the settings word that Pharaoh.inf keeps. */
+    state->settings.saved_option_flags = host->settings.message_filter;
     if (state->label_animations != NULL) {
         state->settings.display_redraw = (uint32_t)state->label_animations[2];
         state->settings.sound_redraw = (uint32_t)state->label_animations[3];
@@ -48,6 +51,7 @@ static void sync_out(PharaohWindowsMenuState *state)
     *state->current_window = state->settings.current_window;
     host->graphics.redraw_requested = state->settings.redraw_requested;
     *state->keep_open = state->menu.menu_refresh_requested;
+    host->settings.message_filter = state->settings.saved_option_flags;
     if (state->label_animations != NULL) {
         state->label_animations[2] = (int32_t)state->settings.display_redraw;
         state->label_animations[3] = (int32_t)state->settings.sound_redraw;
