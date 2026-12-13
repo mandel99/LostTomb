@@ -2833,7 +2833,12 @@ void pharaoh_windows_city_ui_tooltip_frame(PharaohWindowsStartupHost *h,
         const uint32_t small_font=h->sprite_tags[634].image_index; /* F56F84 */
         PharaohRichTextOperations rich_ops;
         pharaoh_windows_startup_host_rich_text_operations(h,u->text_metrics,&rich_ops);
+        /* 0x004CAF10 and the panels draw with the small font F56F84 through the
+           shared text cursor; without that font the box cannot be drawn. */
+        const PharaohBitmapFont *const tip_font=font(u,(int32_t)small_font);
+        if(tip_font==NULL||u->text.drawing==NULL) return;
         const PharaohTooltipGoodsDrawing drawing={.graphics=target(u),
+            .font=tip_font,.text_state=u->text.drawing,
             .text_selection=&h->text_selection,
             .pixel_mode=(const int32_t *)(const void *)&h->sprite_pixels.pixel_mode,
             .mouse_x=&m->logical_x,.mouse_y=&m->logical_y,.box_x=&u->tip_box_x,
