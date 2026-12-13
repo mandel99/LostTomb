@@ -1,0 +1,33 @@
+{
+  "batch": 215,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Host wiring: one shared Alt+D camera-bounds cell; no function migrated",
+  "method": "Read the window procedure keyboard 0x00415071 (WM_SYSKEYDOWN D toggles 0x006FDC50) and the existing C owners that read 0x006FDC50: the camera clamp (PharaohCityViewContext debug_extra_camera_bounds_enabled) and the minimap editor view. The host kept three separate copies; they now read the scene cell.",
+  "native_evidence": {
+    "alt_d": "0x00415071 WM_SYSKEYDOWN: D toggles the DWORD 0x006FDC50",
+    "readers": "the city view camera bounds widen by -2/-5/+3/+5 when 0x006FDC50 and the editor flag 0x00605A3C are set; the minimap reads 0x006FDC50 as its editor view"
+  },
+  "named": 0,
+  "source_files": [
+    "game/include/pharaoh/scenario/mission_scene.h",
+    "game/scenario/mission_scene.c",
+    "game/platform/windows_city_keys.c",
+    "game/platform/windows_mission_runtime.c",
+    "game/platform/windows_city_ui.c"
+  ],
+  "left_open": "No game was launched to check Alt+D in the mission editor. The view copy is refreshed at the start of each game frame from the scene cell.",
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "7dc25ff3a770e66ff61ae186fde854cdc8a73a3205a1eeee2ac9bbe37d2461d5",
+    "library_sha256": "f33ab072c7f4aeb47852bf52357ce97f419745b1b0cd740f357687d1dfe26ac7",
+    "executable_sha256": "91ce09814fda228ca5ac356465d7c480e9a96363beadd5dd7f40812532e12e84",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX",
+    "result": "0 warnings; the library changed only by the new accessor pharaoh_mission_scene_extra_camera_bounds, which no Unicorn case covers; all 3688 existing verdicts are unchanged."
+  }
+}

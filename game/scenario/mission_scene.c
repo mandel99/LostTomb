@@ -836,6 +836,8 @@ int32_t pharaoh_mission_scene_row_count(const PharaohMissionScene *r)
    runs the same initializer the mission start runs, so it needs this scene's
    image tables, its two road-region grids (00A76AEC and 00A69FDC) and the
    initializer and storage owners. */
+int32_t *pharaoh_mission_scene_extra_camera_bounds(PharaohMissionScene *r)
+{return r!=NULL?&r->extra_camera_bounds:NULL;}
 PharaohSavedGameInitializeContext *pharaoh_mission_scene_initialize(PharaohMissionScene *r)
 {return &r->initialize;}
 PharaohSurfaceImageTables *pharaoh_mission_scene_image_tables(PharaohMissionScene *r)

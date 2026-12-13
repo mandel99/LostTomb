@@ -167,6 +167,8 @@ int32_t pharaoh_mission_scene_map_load_reset(PharaohMissionScene *scene,
 const PharaohCityViewContext *pharaoh_mission_scene_view(const PharaohMissionScene *scene);
 /* The same view and rotated-image context, writable for the map rotation 0x00409EB0. */
 PharaohCityViewContext *pharaoh_mission_scene_city_view(PharaohMissionScene *scene);
+/* 0x006FDC50: Alt+D widens the editor camera bounds and the minimap view. */
+int32_t *pharaoh_mission_scene_extra_camera_bounds(PharaohMissionScene *scene);
 PharaohRotatedBuildingContext *pharaoh_mission_scene_rotated_buildings(PharaohMissionScene *scene);
 int32_t *pharaoh_mission_scene_map_orientation(PharaohMissionScene *scene); /* 0x00BCA2E0 */
 /* The empire image context and its catalog of city image groups. */

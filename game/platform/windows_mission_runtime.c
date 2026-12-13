@@ -1484,6 +1484,9 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     int32_t pitch;
     r->diagnostic_frame_status=-1;
     if(r->io_failed || pharaoh_mission_scene_status(r->scene)<0) return 0;
+    /* The camera bounds read the live 0x006FDC50 that Alt+D toggles. */
+    pharaoh_mission_scene_city_view(r->scene)->debug_extra_camera_bounds_enabled=
+        *pharaoh_mission_scene_extra_camera_bounds(r->scene);
     if(h->game_input==NULL) return 0;
     r->cheat_city=(PharaohWindowsCheatCity){.user_data=r,
         .allow_all=pharaoh_mission_scene_cheat_allow_all(r->scene),

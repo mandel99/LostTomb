@@ -54,7 +54,7 @@ static struct {
     uint8_t raw_button_bits, quit_requested, campaign_loaded;
     /* The -debug keys G/H/J/K/A/numpad 2 belong to windows_cheats.c. */
     uint8_t cheats_disabled;
-    int32_t control_held, shift_held, extra_camera_bounds;
+    int32_t control_held, shift_held;
     int32_t overlay, previous_overlay;
     int32_t selected_formation, selected_formation_id;
     int32_t transport_enabled, ship_enabled, selected_transport, selected_ship;
@@ -629,7 +629,9 @@ void pharaoh_windows_city_keys_bind(PharaohWindowsStartupHost *host,
         .editor_active = (const int32_t *)(const void *)&host->editor_flag_605a3c,
         .cheats_disabled = &keys.cheats_disabled, .campaign_loaded = &keys.campaign_loaded,
         .game_paused = city->game_paused, .placement_toggle = &keys.placement_toggle,
-        .extra_camera_bounds = &keys.extra_camera_bounds,
+        /* Alt+D (0x00415071) toggles the scene cell 0x006FDC50 that the
+           camera bounds and the editor minimap read. */
+        .extra_camera_bounds = pharaoh_mission_scene_extra_camera_bounds(city->scene),
         .alternate_overlay = &keys.alternate_overlay, .show_all = &keys.show_all,
         .overlay = overlay != NULL ? overlay : &keys.overlay,
         .previous_overlay = previous != NULL ? previous : &keys.previous_overlay,
