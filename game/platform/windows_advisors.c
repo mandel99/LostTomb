@@ -2042,7 +2042,12 @@ void pharaoh_windows_advisors_open(void *data)
     if(a==NULL) return;
     /* The simulation binds its owners on its first ticks; bind on each open. */
     a->initialize_bound=pharaoh_windows_simulation_bind_advisors(a->simulation,&a->initialize);
-    if(!a->initialize_bound||a->open.tutorial_advisors==NULL) {
+    /* 0x0040A0E0 posts the not-available warning before it initializes the
+       advisor, so that branch needs no initialize owners. */
+    const int32_t warning_only=a->open.tutorial_advisors!=NULL&&
+        *a->open.tutorial_override==0&&*a->open.requested_advisor<15u&&
+        a->open.tutorial_advisors[*a->open.requested_advisor]==0;
+    if((!a->initialize_bound&&!warning_only)||a->open.tutorial_advisors==NULL) {
         pharaoh_windows_diagnostic_log("LostTomb: advisor window skipped (advisor initialize owners unbound)\n");
         return;
     }
@@ -3555,7 +3560,12 @@ static void world_map_show(PharaohWindowsAdvisors *a)
     PharaohWindowsCityMessages *const messages=pharaoh_windows_simulation_city_messages(a->simulation);
     PharaohCityWarningContext *const warnings=pharaoh_windows_simulation_city_warnings(a->simulation);
     const uint32_t *const not_available=pharaoh_saved_scene_native_address(saved,0x0078D828u,4);
-    if(!bind_world_map(a)||tutorial==NULL||messages==NULL||warnings==NULL||not_available==NULL) {
+    /* 0x00409FA0 posts the not-available warning before it touches the
+       empire map, so a mission without empire data still shows it. */
+    const int32_t bound=bind_world_map(a);
+    const int32_t warning_only=h->editor_flag_605a3c!=1u&&
+        h->settings.is_custom_scenario==0&&not_available!=NULL&&*not_available!=0u;
+    if((!bound&&!warning_only)||tutorial==NULL||messages==NULL||warnings==NULL||not_available==NULL) {
         advisor_unhosted(a,1u,"0x00559890 (world map owners unbound)");
         return;
     }
