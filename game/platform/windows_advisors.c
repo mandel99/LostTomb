@@ -1338,6 +1338,11 @@ static void religion_festival_action(void *data)
     a->host->graphics.redraw_requested=1;
     *a->current_window=(uint8_t)(a->host->button_parameter!=0?WindowHoldFestival:WindowFestival);
 }
+static int32_t burial_withdraw(void *d,int32_t player,int32_t resource,int32_t amount);
+/* 0x0040AB00 withdraws the grand festival's beer (0x0F) through 0x0045B4D0
+   and drops its result. */
+static void festival_withdraw(void *d,int32_t player,int32_t resource,int32_t amount)
+{(void)burial_withdraw(d,player,resource,amount);}
 static PharaohFestivalDialogContext festival_context(PharaohWindowsAdvisors *a)
 {
     const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
@@ -1348,7 +1353,7 @@ static PharaohFestivalDialogContext festival_context(PharaohWindowsAdvisors *a)
         .current_window=a->current_window,.redraw_requested=&a->host->graphics.redraw_requested,
         .button_parameter=a->host->button_parameter,
         .secondary_parameter=a->host->button_secondary_parameter,.user_data=a,
-        .withdraw_city=NULL};
+        .withdraw_city=festival_withdraw};
 }
 static void festival_god_action(void *data) /* 0x0040AC50 */
 {
