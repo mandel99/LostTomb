@@ -620,6 +620,7 @@ void pharaoh_windows_city_keys_bind(PharaohWindowsStartupHost *host,
     const PharaohWindowsUnitSelectionCells units =
         pharaoh_windows_city_construction_unit_selection(city->construction);
     PharaohBuildingInfoLiveState *const info = pharaoh_windows_city_ui_info_state(host);
+    uint8_t *const show_all = pharaoh_windows_city_ui_show_all_cell(host);
     keys.context = (PharaohWindowKeyContext){
         .operations = &keys.operations, .current_window = city->current_window,
         .redraw = &host->graphics.redraw_requested, .key_pressed = &keys.key_pressed,
@@ -628,11 +629,15 @@ void pharaoh_windows_city_keys_bind(PharaohWindowsStartupHost *host,
         .control_held = &keys.control_held, .shift_held = &keys.shift_held,
         .editor_active = (const int32_t *)(const void *)&host->editor_flag_605a3c,
         .cheats_disabled = &keys.cheats_disabled, .campaign_loaded = &keys.campaign_loaded,
-        .game_paused = city->game_paused, .placement_toggle = &keys.placement_toggle,
+        .game_paused = city->game_paused,
+        .placement_toggle = city->selection_locked != NULL ?
+            city->selection_locked : &keys.placement_toggle,
         /* Alt+D (0x00415071) toggles the scene cell 0x006FDC50 that the
            camera bounds and the editor minimap read. */
         .extra_camera_bounds = pharaoh_mission_scene_extra_camera_bounds(city->scene),
-        .alternate_overlay = &keys.alternate_overlay, .show_all = &keys.show_all,
+        .alternate_overlay = city->alternate_overlay != NULL ?
+            city->alternate_overlay : &keys.alternate_overlay,
+        .show_all = show_all != NULL ? show_all : &keys.show_all,
         .overlay = overlay != NULL ? overlay : &keys.overlay,
         .previous_overlay = previous != NULL ? previous : &keys.previous_overlay,
         .key_scroll_east = (int32_t *)(void *)&host->key_scroll_east,

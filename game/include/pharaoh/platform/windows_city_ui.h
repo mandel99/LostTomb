@@ -53,6 +53,8 @@ void pharaoh_windows_city_ui_release(struct PharaohWindowsStartupHost *);
 /* 0x00F53F78, the sidebar-collapsed cell; NULL before the city UI exists,
    whose zero start it then still has. */
 const int32_t *pharaoh_windows_city_ui_collapsed_cell(struct PharaohWindowsStartupHost *);
+/* 0x00775680, the minimap show-all byte F12 toggles; NULL before the city UI. */
+uint8_t *pharaoh_windows_city_ui_show_all_cell(struct PharaohWindowsStartupHost *);
 /* The building-info window state 0x00EADCB8 (orders shown 0x00EADCC0, the
    panel warship/transport/formation ids 0x00EADCC4/C8/CC, the panel kind
    0x00EADD50 and the shown building 0x00EADD6C); NULL before the city UI. */

@@ -3727,6 +3727,12 @@ int32_t pharaoh_windows_city_ui_bind_advisor_panel(PharaohWindowsStartupHost *h,
     return 1;
 }
 
+uint8_t *pharaoh_windows_city_ui_show_all_cell(PharaohWindowsStartupHost *h)
+{
+    struct PharaohWindowsCityUi *const u = h != NULL ? h->city_ui : NULL;
+    return u != NULL ? &u->show_all : NULL;
+}
+
 const int32_t *pharaoh_windows_city_ui_collapsed_cell(PharaohWindowsStartupHost *h)
 {
     const struct PharaohWindowsCityUi *const u = h != NULL ? h->city_ui : NULL;

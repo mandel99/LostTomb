@@ -20,6 +20,10 @@ typedef struct PharaohWindowsCityKeyCity {
     /* The unit selection cells of the map click; NULL leaves the command
        windows without a selected unit. */
     struct PharaohWindowsCityConstruction *construction;
+    /* M freezes the footprint 0x00605A5C the construction reads; H in the
+       editor toggles 0x006DE515 the city ground reads (NULL: private). */
+    uint8_t *selection_locked;
+    uint8_t *alternate_overlay;
 } PharaohWindowsCityKeyCity;
 
 /* Binds the running mission (NULL unbinds it). */

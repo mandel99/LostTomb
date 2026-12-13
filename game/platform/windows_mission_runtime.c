@@ -1496,7 +1496,8 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
     pharaoh_windows_cheats_bind_city(&r->cheat_city);
     {
         const PharaohWindowsCityKeyCity keys={r->scene,r->simulation,r->advisors,
-            r->window,&r->game_paused,r->construction};
+            r->window,&r->game_paused,r->construction,
+            &r->selection_locked,&r->alternate_overlay};
         pharaoh_windows_city_keys_bind(h,&keys);
     }
     pharaoh_windows_advisors_bind_victory_cheated(r->advisors,&r->victory_cheated);
