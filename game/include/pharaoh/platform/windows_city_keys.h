@@ -56,6 +56,8 @@ int32_t pharaoh_windows_city_keys_message(struct PharaohWindowsStartupHost *host
 struct PharaohGameFrameLive;
 int32_t pharaoh_windows_city_keys_frame_cursor(struct PharaohGameFrameLive *frame,
     const int32_t *map_x, const int32_t *map_y);
+/* The editor's map refresh 0x00406090 (Alt+Z and the last Resets row). */
+void pharaoh_windows_city_keys_refresh_editor(struct PharaohWindowsStartupHost *host);
 /* The bound city's tomb overlay refresh 0x00547A60, or NULL. */
 const struct PharaohCityOverlayRefreshContext *pharaoh_windows_city_keys_tomb_overlay(void);
 

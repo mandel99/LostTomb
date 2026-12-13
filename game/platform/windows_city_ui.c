@@ -542,6 +542,8 @@ static struct PharaohWindowsCityUi *bind_frame(PharaohWindowsStartupHost *h,
     if(h->game_frame_locked==0 || h->native_force_refresh==NULL || editor_active==NULL) return NULL;
     struct PharaohWindowsCityUi *const u=open_ui(h);
     if(u==NULL || scene->text_metrics==NULL) return NULL;
+    pharaoh_windows_menu_state_bind_map_points(&u->menu_state,saved!=NULL?
+        (PharaohScenarioMetadata *)(void *)saved->view.metadata:NULL);
     for(int32_t i=0;i<8;++i) {
         const PharaohBitmapFont *const f=pharaoh_windows_startup_host_native_font(h,634+i);
         if(f==NULL || f->first_image==0) return NULL;

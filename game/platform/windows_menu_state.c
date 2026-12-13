@@ -6,9 +6,13 @@
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <shellapi.h>
 
 #include "pharaoh/platform/windows_startup_host.h"
+#include "pharaoh/platform/windows_city_keys.h"
 #include "pharaoh/platform/windows_game_input.h"
+#include "pharaoh/scenario/scenario_metadata.h"
+#include "pharaoh/ui/menu_option_reset.h"
 #include "pharaoh/ui/window_state_actions.h"
 #include "pharaoh/platform/windows_editor.h"
 
@@ -410,6 +414,12 @@ void pharaoh_windows_menu_state_bind_frame(PharaohWindowsMenuState *state,
     state->keep_open = keep_open;
 }
 
+void pharaoh_windows_menu_state_bind_map_points(PharaohWindowsMenuState *state,
+    PharaohScenarioMetadata *metadata)
+{
+    state->map_points = metadata;
+}
+
 void pharaoh_windows_menu_state_bind_messages(PharaohWindowsMenuState *state,
     const PharaohCityMessageQueueContext *messages)
 {
@@ -454,6 +464,69 @@ static void invoke_new_map(void *user_data) /* 0x00409540 */
     report_row(state, "pharaoh_menu_new_map_open", before);
 }
 
+static int32_t guide_show_window(void *user_data, uintptr_t window,
+    int32_t command)
+{
+    (void)user_data;
+    return ShowWindow((HWND)window, command);
+}
+static uintptr_t guide_shell_execute(void *user_data, uintptr_t window,
+    const char *operation, const char *filename, const char *parameters,
+    const char *directory, int32_t show)
+{
+    (void)user_data;
+    return (uintptr_t)ShellExecuteA((HWND)window, operation, filename,
+        parameters, directory, show);
+}
+static void invoke_editor_guide(void *user_data) /* 0x004034D0 */
+{
+    PharaohWindowsMenuState *const state = user_data;
+    const uint8_t before = *state->current_window;
+    sync_in(state);
+    state->menu.show_window = guide_show_window;
+    state->menu.shell_execute = guide_shell_execute;
+    pharaoh_menu_open_editor_guide(&state->menu);
+    sync_out(state);
+    report_row(state, "pharaoh_menu_open_editor_guide", before);
+}
+
+/* The Resets menu, native rows 0x005C9190: each clears one kind of map point
+   to -1, and the last refreshes the map. */
+static void invoke_reset_predator_points(void *user_data) /* 0x004060E0 */
+{
+    PharaohScenarioMetadata *const m = ((PharaohWindowsMenuState *)user_data)->map_points;
+    if (m != NULL) pharaoh_dropdown_reset_two_dword_pairs(
+        (uint32_t *)(void *)m->short_entry_x, (uint32_t *)(void *)m->short_entry_y);
+}
+static void invoke_reset_fishing_points(void *user_data) /* 0x00406100 */
+{
+    PharaohScenarioMetadata *const m = ((PharaohWindowsMenuState *)user_data)->map_points;
+    if (m != NULL) pharaoh_dropdown_reset_four_pairs(
+        (uint32_t *)(void *)m->fishing_point_x, (uint32_t *)(void *)m->fishing_point_y);
+}
+static void invoke_reset_invasion_points(void *user_data) /* 0x00406170 */
+{
+    PharaohScenarioMetadata *const m = ((PharaohWindowsMenuState *)user_data)->map_points;
+    if (m != NULL) pharaoh_dropdown_reset_sixteen_word_pairs(
+        (uint16_t *)(void *)m->invasion_point_x, (uint16_t *)(void *)m->invasion_point_y);
+}
+static void invoke_reset_landing_points(void *user_data) /* 0x00406140 */
+{
+    PharaohScenarioMetadata *const m = ((PharaohWindowsMenuState *)user_data)->map_points;
+    if (m != NULL) pharaoh_dropdown_reset_three_pairs(
+        (uint32_t *)(void *)m->sea_landing_x, (uint32_t *)(void *)m->sea_landing_y);
+}
+static void invoke_reset_prey_points(void *user_data) /* 0x00406070 */
+{
+    PharaohScenarioMetadata *const m = ((PharaohWindowsMenuState *)user_data)->map_points;
+    if (m != NULL) pharaoh_dropdown_reset_four_dword_pairs(
+        (uint32_t *)(void *)m->wide_entry_x, (uint32_t *)(void *)m->wide_entry_y);
+}
+static void invoke_refresh_map(void *user_data) /* 0x00406090 */
+{
+    pharaoh_windows_city_keys_refresh_editor(((PharaohWindowsMenuState *)user_data)->host);
+}
+
 static const MenuRowInvoke editor_file_invokes[4] = {
     invoke_new_map,          /* 409540 */
     invoke_map_load,         /* 409580 map file dialog */
@@ -465,9 +538,13 @@ static const MenuRowInvoke editor_options_invokes[4] = {
 };
 static const MenuRowInvoke editor_help_invokes[3] = {
     invoke_help, invoke_cycle_tooltips,
-    NULL,                    /* 4034D0 editor guide */
+    invoke_editor_guide,     /* 4034D0 */
 };
-static const MenuRowInvoke editor_resets_invokes[6] = {NULL};
+static const MenuRowInvoke editor_resets_invokes[6] = {
+    invoke_reset_predator_points, invoke_reset_fishing_points,
+    invoke_reset_invasion_points, invoke_reset_landing_points,
+    invoke_reset_prey_points, invoke_refresh_map,
+};
 
 int32_t pharaoh_windows_menu_state_fill_editor_row_actions(
     PharaohWindowsMenuState *state, int32_t header,

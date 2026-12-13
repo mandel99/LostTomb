@@ -573,6 +573,11 @@ static void refresh_flood_editor(void *data) /* 0x00406090 */
     host->graphics.redraw_requested = 1;
 }
 
+void pharaoh_windows_city_keys_refresh_editor(PharaohWindowsStartupHost *host)
+{
+    if (keys.bound && host == keys.host) refresh_flood_editor(host);
+}
+
 void pharaoh_windows_city_keys_bind(PharaohWindowsStartupHost *host,
     const PharaohWindowsCityKeyCity *city)
 {

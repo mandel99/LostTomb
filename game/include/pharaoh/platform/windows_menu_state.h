@@ -10,6 +10,7 @@
 #include "pharaoh/scenario/mission_records.h"
 
 struct PharaohWindowsStartupHost;
+struct PharaohScenarioMetadata;
 
 /* The live cells File row 0 (restart, 0x004023A0) reads and clears, bound
    by their owners: the loaded scene and its runtime (countdowns, tool,
@@ -55,6 +56,8 @@ typedef struct PharaohWindowsMenuState {
     uint8_t *current_window;   /* host-owned live window byte, set per frame */
     uint32_t *keep_open;      /* native 0x0070571C, bound per frame */
     int32_t *label_animations; /* native 0x00F53F10, bound by the city UI */
+    /* The map points 0x00784B64..0x00784DD8 the editor's Resets menu clears. */
+    struct PharaohScenarioMetadata *map_points;
     PharaohSettingsActionState settings;
     /* Native 60579C..6057C3; the pinned image holds zeros here. */
     PharaohSettingsActionDefaults defaults;
@@ -85,6 +88,8 @@ void pharaoh_windows_menu_state_initialize(PharaohWindowsMenuState *state,
 /* Binds the per-frame owners: the live window byte and the keep-open word. */
 void pharaoh_windows_menu_state_bind_frame(PharaohWindowsMenuState *state,
     uint8_t *current_window, uint32_t *keep_open);
+void pharaoh_windows_menu_state_bind_map_points(PharaohWindowsMenuState *state,
+    struct PharaohScenarioMetadata *metadata);
 void pharaoh_windows_menu_state_bind_messages(PharaohWindowsMenuState *state,
     const PharaohCityMessageQueueContext *messages);
 
