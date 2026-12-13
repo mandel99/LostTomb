@@ -1021,15 +1021,24 @@ static void settings_amount(void *data,int32_t group,int32_t entry,int32_t value
 {PharaohWindowsAdvisors *const a=data;a->festival.amount(a->draw.user_data,group,entry,value,x,y,font,color);}
 static void settings_export_keep(void *data) /* 0x00443330 */
 {PharaohWindowsAdvisors *const a=data;(void)pharaoh_mission_scene_run_init_step(a->scene,PHARAOH_INIT_EXPORT_KEEP);}
-static void settings_select_text(void *data,int32_t group,int32_t entry)
-{(void)group;(void)entry;advisor_unhosted(data,65536u,"0x004CC110 (trade warning title)");}
-static void settings_select_text_secondary(void *data,int32_t group,int32_t entry)
-{(void)data;(void)group;(void)entry;}
+/* The trade warning of 0x00559A60/0x00559B50: 0x004CC110 into E20768,
+   0x004CC160 into E20764, then the modal box 0x00538CD0. */
+static void settings_select_text(void *data,int32_t group,int32_t entry) /* 0x004CC110 */
+{PharaohWindowsAdvisors *const a=data;pharaoh_text_select(&a->host->text_selection,group,entry);}
+static void settings_select_text_secondary(void *data,int32_t group,int32_t entry) /* 0x004CC160 */
+{PharaohWindowsAdvisors *const a=data;pharaoh_text_select_secondary(&a->route_secondary_text,group,entry);}
 static int32_t settings_message_box(void *data,const char *title,const char *body,uint32_t type)
-{(void)data;(void)title;(void)body;(void)type;return 0;}
-static const char *const settings_no_text="";
+{
+    PharaohWindowsAdvisors *const a=data;
+    if(a->message_box==NULL||a->message_box_operations==NULL) {
+        advisor_unhosted(a,65536u,"0x00538CD0 (trade warning box unbound)");
+        return 0;
+    }
+    return pharaoh_message_box_show(a->message_box,a->message_box_operations,title,body,type);
+}
 static PharaohResourceSettingsActionContext settings_context(PharaohWindowsAdvisors *a)
 {
+    a->route_secondary_text.catalog=a->host->text_selection.catalog;
     return (PharaohResourceSettingsActionContext){.player=labor_player(a),
         .resource=a->settings_resource,.button_parameter=a->host->button_parameter,
         .industry_total=a->resource_settings.industry_total,
@@ -1039,7 +1048,7 @@ static PharaohResourceSettingsActionContext settings_context(PharaohWindowsAdvis
         .can_export=settings_can_export,.potential_export=settings_potential_export,
         .export_keep_update=settings_export_keep,.select_text=settings_select_text,
         .select_text_secondary=settings_select_text_secondary,.message_box=settings_message_box,
-        .current_text=(const char **)&settings_no_text,.secondary_text=(const char **)&settings_no_text};
+        .current_text=&a->host->text_selection.current,.secondary_text=&a->route_secondary_text.current};
 }
 #define SETTINGS_ACTION(name,owner) static void name(void *data) \
 { PharaohWindowsAdvisors *const a=data; \
