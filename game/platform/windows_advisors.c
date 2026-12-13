@@ -2610,7 +2610,7 @@ static int32_t burial_dialog_frame(PharaohWindowsAdvisors *a)
 }
 /* 4D71C0 case 0x2B: 0x00520F40 then 0x00529320; foreground (E38DC9=1)
    0x00529530 + image buttons 5C7BC8 at the panel origin; input right click -> 7, else
-   image tip 0x00425BC0 (no host owner), the image buttons, then the rows 5C51A8 x8. */
+   image tip 0x00425BC0 (tips from 10), the image buttons, then the rows 5C51A8 x8. */
 static int32_t festival_dialog_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mouse_y)
 {
     PharaohWindowsStartupHost *const h=a->host;
@@ -2631,6 +2631,7 @@ static int32_t festival_dialog_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,i
         *a->current_window=WindowAdvisors;h->graphics.redraw_requested=1;
         return 1;
     }
+    pharaoh_windows_city_ui_image_tooltip(h,a->panel_x,a->panel_y,a->festival_buttons,4,10);
     a->input.cursor_x=mouse_x;a->input.cursor_y=mouse_y;
     a->input.left_pressed=mouse->left_button_pressed;
     a->input.right_pressed=mouse->right_button_pressed;
@@ -2644,7 +2645,7 @@ static int32_t festival_dialog_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,i
 /* 4D71C0 case 0x28: 0x00520F40, 0x00559E10, 0x0055A0E0 (the page-6 background through
    0x00520EA0) and 0x0055AD30; foreground (E38DC9=1) 0x0055AD30, image buttons 6035E0 and
    the arrows of the trade mode; input clears 7056C8/C4/C0, right click -> 7, image
-   buttons (tip 0x00425BC0 not hosted), arrows, then the four rows. */
+   buttons (tips from 10 through 0x00425BC0), arrows, then the four rows. */
 static int32_t resource_settings_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mouse_y)
 {
     PharaohWindowsStartupHost *const h=a->host;
@@ -2670,6 +2671,7 @@ static int32_t resource_settings_frame(PharaohWindowsAdvisors *a,int32_t mouse_x
         *a->current_window=WindowAdvisors;h->graphics.redraw_requested=1;
         return 1;
     }
+    pharaoh_windows_city_ui_image_tooltip(h,a->panel_x,a->panel_y,a->trade_images,2,10);
     a->input.cursor_x=mouse_x;a->input.cursor_y=mouse_y;
     a->input.left_pressed=mouse->left_button_pressed;
     a->input.right_pressed=mouse->right_button_pressed;
@@ -3346,8 +3348,8 @@ static int32_t popup_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mou
    again, the city name 0x0052D940 and the image buttons 0x005C7CE8 (help at
    20,h-44), 0x005C7D10 (exit at w-44,h-44) and 0x005C7D38 (commerce overseer
    at 24,h-110). Input (4D8310 case 0x14): edge scroll 0x00442730 by
-   0x004CF660, the three image buttons (tips 10/11/12 through 0x00425BC0 are
-   not hosted), a left press inside the map insets picks the nearest object or
+   0x004CF660, the three image buttons (tips 10/11/12 through 0x00425BC0), a
+   left press inside the map insets picks the nearest object or
    marker (0x00407A10), a right press clears the selection, a selected open-
    able city offers the button 0x005C3DA0, and a right release leaves
    (0x00409520, WorldMap.Hide). */
@@ -3730,7 +3732,7 @@ static void world_open_route_confirm(const void *context)
 }
 /* Window 0x26 (trade route opened): background 0x00525B90; foreground the image
    buttons 0x005C7D60 (commerce overseer at 92,248 and back to the map 0x00409530 at
-   522,252, tips from 10 through 0x00425BC0 not hosted). */
+   522,252, tips from 10 through 0x00425BC0 at the UI origin). */
 static int32_t trade_opened_frame(PharaohWindowsAdvisors *a)
 {
     PharaohWindowsStartupHost *const h=a->host;
@@ -3744,6 +3746,7 @@ static int32_t trade_opened_frame(PharaohWindowsAdvisors *a)
     h->graphics.redraw_requested=1;
     const int32_t ox=h->graphics.ui_origin_x,oy=h->graphics.ui_origin_y;
     a->draw.image_buttons(a->draw.user_data,ox,oy,a->trade_opened_buttons,2);
+    pharaoh_windows_city_ui_image_tooltip(h,ox,oy,a->trade_opened_buttons,2,10);
     const PharaohMouseUpdateState *const mouse=&h->game_input->mouse;
     a->input.cursor_x=mouse->logical_x;a->input.cursor_y=mouse->logical_y;
     a->input.left_pressed=mouse->left_button_pressed;
@@ -4833,7 +4836,7 @@ static int32_t advisors_frame_body(PharaohWindowsAdvisors *a,int32_t mouse_x,int
     if(*a->current_window==WindowSummaryAdvice) {
         /* 4D71C0 case 0x4F: 0x00538050 alone over the page; no foreground; input:
            right click -> 7, else the advisor button of player+0x4768 when 6FDC88 enables it
-           (its image tip 0x00425BC0 has no host owner). */
+           (its image tip 0x00425BC0 at +32,+272 from 40 plus the advisor). */
         PharaohScenarioPlayerRuntime *const p=advisor_player(a);
         if(!a->summary_bound||a->open.tutorial_advisors==NULL) return 0;
         if(h->graphics.redraw_requested!=0||a->shown==0) {
@@ -4851,6 +4854,8 @@ static int32_t advisors_frame_body(PharaohWindowsAdvisors *a,int32_t mouse_x,int
         }
         const int32_t i=p->advice_advisor;
         if(i>=0&&i<13&&a->open.tutorial_advisors[i]!=0) {
+            pharaoh_windows_city_ui_image_tooltip(h,a->panel_x+32,a->panel_y+272,
+                &a->advice_buttons[i],1,i+40);
             a->input.cursor_x=mouse_x;a->input.cursor_y=mouse_y;
             a->input.left_pressed=mouse->left_button_pressed;
             a->input.right_pressed=mouse->right_button_pressed;
