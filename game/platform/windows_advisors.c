@@ -131,6 +131,7 @@
 #include "pharaoh/editor/city_route_buttons.h"
 #include "pharaoh/editor/city_detail_buttons.h"
 #include "pharaoh/commerce/empire_city_init.h"
+#include "pharaoh/building/building_type_ids.h"
 #include "pharaoh/commerce/empire_images.h"
 #include "pharaoh/ui/festival_window.h"
 
@@ -3827,13 +3828,42 @@ static const int16_t mission_end_monument_points[37*8]={
     5,1,2,10,0,33,34,11, 4,1,2,11,1,33,34,11, 12,1,2,12,2,33,34,11, 26,1,2,13,3,33,34,11,
     48,1,2,14,0,20,30,0
 };
+/* 0x0041C380's (building, 0) progress calls by monument type, over the same
+   monument contexts as 0x0040CF20. */
 static int32_t mission_end_progress(void *d,int32_t type,int32_t building)
 {
-    (void)type;(void)building;
-    advisor_unhosted(d,524288u,"0x0041C380 monument progress (0x004F1310 and the monument reports)");
-    return 0;
+    PharaohWindowsAdvisors *const a=d;
+    if(!a->monuments_bound) {
+        advisor_unhosted(a,524288u,"0x0041C380 monument progress (monument contexts unbound)");
+        return 0;
+    }
+    switch(type) {
+    case BuildingSunTemple: return monument_sun_temple(a,building,0);         /* 0x00542AD0 */
+    case BuildingMausoleum: return monument_mausoleum(a,building,0);          /* 0x004DF040 */
+    case BuildingAlexandriaLibrary: return monument_library(a,building,0);    /* 0x0040D940 */
+    case BuildingCaesareum: return monument_caesareum(a,building,0);          /* 0x00417050 */
+    case BuildingLighthouse: return monument_lighthouse(a,building,0);        /* 0x004E6710 */
+    case BuildingSmallRoyalTomb: return monument_small_tomb(a,building,0);    /* 0x00545740 */
+    case BuildingAbuSimbel: return monument_abu_simbel(a,building,0);         /* 0x00401540 */
+    case BuildingMediumRoyalTomb: return monument_medium_tomb(a,building,0);  /* 0x00558BE0 */
+    case BuildingLargeRoyalTomb: return monument_large_tomb(a,building,0);    /* 0x00555E80 */
+    case BuildingGrandRoyalTomb: return monument_grand_tomb(a,building,0);    /* 0x0054F470 */
+    default: return 0;
+    }
 }
-static int32_t mission_end_pyramid(void *d,int32_t building){return mission_end_progress(d,0xb7,building);}
+/* 0x004F1310 report of the pyramid; 0x0041C380 reads its percentage +0x34. */
+static int32_t mission_end_pyramid(void *d,int32_t building)
+{
+    PharaohWindowsAdvisors *const a=d;
+    PharaohPyramidProgressReport r;
+    if(!a->monuments_bound) {
+        advisor_unhosted(a,524288u,"0x0041C380 pyramid progress (monument contexts unbound)");
+        return 0;
+    }
+    memset(&r,0,sizeof r);
+    pharaoh_pyramid_build_progress_report(a->provisions.pyramid,building,&r);
+    return r.percent;
+}
 static int32_t mission_end_score(void *d,int32_t months) /* 0x0041C380 */
 {
     PharaohWindowsAdvisors *const a=d;
