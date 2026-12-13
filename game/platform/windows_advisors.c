@@ -132,6 +132,7 @@
 #include "pharaoh/editor/city_detail_buttons.h"
 #include "pharaoh/commerce/empire_city_init.h"
 #include "pharaoh/commerce/empire_images.h"
+#include "pharaoh/ui/festival_window.h"
 
 enum { ADVISOR_TABS = 14 };
 
@@ -170,6 +171,13 @@ static const uint32_t native_festival_buttons[36]={
     0x013f022eu,0x00180018u,0x01930004u,4,0x0040aae0u,0x0051f780u,1,0,0,
     0x013d0190u,0x00220022u,0x016d0004u,0,0x0040ab00u,0x0051f780u,1,1,0,
     0x013d0166u,0x00220022u,0x016d0004u,4,0x0040aae0u,0x0051f780u,1,0,0};
+/* Pinned 0x005C7C58: the hold-festival window 0x52's copy of the same four
+   buttons, drawn and handled at 30,30. */
+static const uint32_t native_hold_festival_buttons[36]={
+    0x013c003au,0x001b001bu,0x01930004u,0,0x0040aac0u,0x0051f780u,1,0,0,
+    0x013f022eu,0x00180018u,0x01930004u,4,0x0040aae0u,0x0051f780u,1,0,1,
+    0x013d0190u,0x00220022u,0x016d0004u,0,0x0040ab00u,0x0051f780u,1,1,1,
+    0x013d0166u,0x00220022u,0x016d0004u,4,0x0040aae0u,0x0051f780u,1,0,1};
 enum { FESTIVAL_HELP = 0x0040aac0, FESTIVAL_BACK = 0x0040aae0, FESTIVAL_HOLD = 0x0040ab00 };
 /* Pinned 0x005C8168: popup accept 0x00426590 at 256,100 and cancel 0x004265B0 at
    192,100; the next record's trigger 4 is the trailing trigger. */
@@ -351,6 +359,8 @@ struct PharaohWindowsAdvisors {
     PharaohGenericButton salary_buttons[12],donate_buttons[7],gift_buttons[5]; /* 5C5468, 5C55B8, 5C5680 */
     PharaohGenericButton festival_rows[8];     /* 5C51A8 */
     PharaohImageButtonRecord festival_buttons[4]; /* 5C7BC8 */
+    PharaohGenericButton hold_festival_rows[8];   /* 5C5288, the rows of 5C51A8 */
+    PharaohImageButtonRecord hold_festival_buttons[4]; /* 5C7C58 */
     /* Window 0x3F opened by 0x004264D0 from an advisor page: state 705704..705718,
        flag D3B439, image buttons 5C8168 (accept 0x00426590, cancel 0x004265B0). */
     PharaohPopupWindowState popup;
@@ -1671,20 +1681,24 @@ static void donate_step_action(void *data,uint32_t token) /* square token 0x0040
     pharaoh_request_donation_step(&c);
 }
 /* Generic rows 0x00426450, 0x004D6740 (7056C8) and 0x004261D0 at the panel origin. */
-static int32_t labor_generic(PharaohWindowsAdvisors *a,PharaohGenericButton *buttons,int32_t count)
+static int32_t labor_generic_at(PharaohWindowsAdvisors *a,int32_t x,int32_t y,
+    PharaohGenericButton *buttons,int32_t count)
 {
     PharaohWindowsStartupHost *const h=a->host;
     const PharaohMouseUpdateState *const m=&h->game_input->mouse;
-    a->focus=pharaoh_windows_city_ui_generic_focus(h,a->panel_x,a->panel_y,buttons,count,
-        *a->current_window);
+    a->focus=pharaoh_windows_city_ui_generic_focus(h,x,y,buttons,count,*a->current_window);
     PharaohGenericButtonInputState *const g=&a->generic_input;
-    g->origin_x=a->panel_x;g->origin_y=a->panel_y;
+    g->origin_x=x;g->origin_y=y;
     g->cursor_x=m->logical_x;g->cursor_y=m->logical_y;
     g->left_down=m->left_button_down;g->left_pressed=m->left_button_pressed;
     g->left_released=m->left_button_released;g->right_down=m->right_button_down;
     g->right_pressed=m->right_button_pressed;g->right_released=m->right_button_released;
     g->action_context=a;
     return pharaoh_generic_buttons_handle_mouse(g,buttons,count);
+}
+static int32_t labor_generic(PharaohWindowsAdvisors *a,PharaohGenericButton *buttons,int32_t count)
+{
+    return labor_generic_at(a,a->panel_x,a->panel_y,buttons,count);
 }
 static int32_t generic_to(PharaohWindowsAdvisors *a,int32_t *focus,PharaohGenericButton *buttons,
     int32_t count)
@@ -1937,6 +1951,8 @@ PharaohWindowsAdvisors *pharaoh_windows_advisors_create(PharaohWindowsStartupHos
     memcpy(a->tabs,native_tabs,sizeof a->tabs);
     memcpy(a->help,native_help,sizeof a->help);
     memcpy(a->festival_buttons,native_festival_buttons,sizeof a->festival_buttons);
+    memcpy(a->hold_festival_buttons,native_hold_festival_buttons,sizeof a->hold_festival_buttons);
+    memcpy(a->hold_festival_rows,a->festival_rows,sizeof a->hold_festival_rows);
     memcpy(a->world_buttons,native_world_map_buttons,sizeof a->world_buttons);
     memcpy(a->trade_opened_buttons,native_trade_opened_buttons,sizeof a->trade_opened_buttons);
     a->world_open_route=(PharaohGenericButton){.bounds={50,68,450,91},.left_action=world_open_route_action,
@@ -2483,7 +2499,7 @@ static void bind_draw(PharaohWindowsAdvisors *a)
 
 int pharaoh_windows_advisors_owns_window(uint8_t w)
 {
-    return w==WindowAdvisors||w==WindowResourceSettings||w==WindowLaborPriority||w==WindowFestival||w==WindowSalary||w==WindowSalaryFromInfo||w==WindowDonate||w==WindowGift||w==WindowSummaryAdvice||w==WindowGodHelp||w==WindowMessageDialog||w==WindowBurialProvisions||w==WindowWorldMap||w==WindowTradeRouteOpened||w==WindowMissionWon||
+    return w==WindowAdvisors||w==WindowResourceSettings||w==WindowLaborPriority||w==WindowFestival||w==WindowHoldFestival||w==WindowSalary||w==WindowSalaryFromInfo||w==WindowDonate||w==WindowGift||w==WindowSummaryAdvice||w==WindowGodHelp||w==WindowMessageDialog||w==WindowBurialProvisions||w==WindowWorldMap||w==WindowTradeRouteOpened||w==WindowMissionWon||
         w==WindowEditorEmpireMap||w==WindowEditorEmpireWarning||
         w==WindowCampaignTransition||w==WindowMissionEnd||
         (w==WindowPopup&&(advisor_popup_active||
@@ -2719,6 +2735,53 @@ static void dialog_raw(void *data,const uint8_t *text,int32_t x,int32_t y,
 {PharaohWindowsAdvisors *a=data;a->draw.string(a->draw.user_data,text,x,y,font,color);}
 static void dialog_image(void *data,int32_t image,int32_t x,int32_t y)
 {PharaohWindowsAdvisors *a=data;a->draw.sprite(a->draw.user_data,image,x,y);}
+static void hold_festival_grey(void *data,int32_t x,int32_t y,int32_t w,int32_t h,
+    uint32_t shift) /* 0x004CF090 */
+{PharaohWindowsAdvisors *a=data;a->draw.grey_rect(a->draw.user_data,x,y,w,h,(int32_t)shift);}
+/* 4D71C0 case 0x52: 0x00516080 alone; foreground (E38DC9=1) 0x00516210 and the
+   image buttons 5C7C58 at 30,30; input 0x004DC993: right click -> 9, else the
+   image tip 0x00425BC0 (tips from 10), the image buttons at 30,30, then the
+   rows 5C5288 x8 at 30,30 (focus 7056C8). */
+static int32_t hold_festival_frame(PharaohWindowsAdvisors *a,int32_t mouse_x,int32_t mouse_y)
+{
+    PharaohWindowsStartupHost *const h=a->host;
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(a->scene);
+    const int16_t *const gods=pharaoh_mission_scene_gods_enabled(a->scene);
+    if(!a->religion_bound||gods==NULL||a->provisions.resource_images==NULL) return 0;
+    const PharaohFestivalWindowState s={.players=(PharaohFestivalPlayer *)(void *)saved->view.players,
+        .current_player=(const uint32_t *)(const void *)saved->view.current_player,.gods_enabled=gods,
+        .god_image_base=a->festival.festival_image,
+        .coin_image_base=a->provisions.resource_images,
+        .origin_x=a->globals.origin_x,.origin_y=a->globals.origin_y,.focus=&a->focus,
+        .font_title=a->globals.fonts+PHARAOH_FONT_TITLE,.font_normal=a->globals.fonts,
+        .text_width=a->globals.text_width};
+    const PharaohFestivalWindowOperations o={a,dialog_panel,dialog_image,hold_festival_grey,
+        political_border,political_centered,political_text,settings_amount};
+    if(h->graphics.redraw_requested!=0||a->shown==0) {
+        a->shown=1;
+        pharaoh_festival_window_draw_background(&s,&o);
+        h->graphics.redraw_requested=0;
+    }
+    ui_redraw_set(h,1);
+    pharaoh_festival_window_draw_foreground(&s,&o);
+    a->draw.image_buttons(a->draw.user_data,30,30,a->hold_festival_buttons,4);
+    ui_redraw_set(h,0);
+    const PharaohMouseUpdateState *const mouse=&h->game_input->mouse;
+    if(mouse->right_button_released!=0) { /* E38DF8 */
+        *a->current_window=WindowBuildingInfo;h->graphics.redraw_requested=1;
+        return 1;
+    }
+    pharaoh_windows_city_ui_image_tooltip(h,30,30,a->hold_festival_buttons,4,10);
+    a->input.cursor_x=mouse_x;a->input.cursor_y=mouse_y;
+    a->input.left_pressed=mouse->left_button_pressed;
+    a->input.right_pressed=mouse->right_button_pressed;
+    a->input.left_down=mouse->left_button_down;
+    a->input.user_data=a;a->input.dispatch=dispatch;
+    if(pharaoh_image_buttons_handle_mouse(30,30,a->hold_festival_buttons,4,4,&a->input)!=0)
+        return 1;
+    (void)labor_generic_at(a,30,30,a->hold_festival_rows,8);
+    return 1;
+}
 static void dialog_pattern(void *data,int32_t x,int32_t y,int32_t w,int32_t h)
 {pharaoh_windows_city_ui_draw_panel_pattern(((PharaohWindowsAdvisors *)data)->host,x,y,w,h);}
 static void dialog_wrapped(void *data,const uint8_t *text,int32_t x,int32_t y,
@@ -4720,6 +4783,7 @@ static int32_t advisors_frame_body(PharaohWindowsAdvisors *a,int32_t mouse_x,int
         return empire_editor_frame(a,scroll);
     if(*a->current_window==WindowTradeRouteOpened) return trade_opened_frame(a);
     if(*a->current_window==WindowFestival) return festival_dialog_frame(a,mouse_x,mouse_y);
+    if(*a->current_window==WindowHoldFestival) return hold_festival_frame(a,mouse_x,mouse_y);
     if(*a->current_window==WindowPopup) return popup_frame(a,mouse_x,mouse_y);
     if(*a->current_window==WindowResourceSettings) return resource_settings_frame(a,mouse_x,mouse_y);
     if(*a->current_window==WindowSummaryAdvice) {
