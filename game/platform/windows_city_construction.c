@@ -136,7 +136,6 @@ struct PharaohWindowsCityConstruction {
     PharaohCityUndoMaintenanceContext undo_maintenance;
     PharaohCityUndoLiveContext undo_backups;
     PharaohDemolitionState demolition_state;
-    PharaohPopupWindowState popup;
     PharaohSoundEffectRequestState sound;
     PharaohDigitalSoundDeviceContext sound_device;
     PharaohDemolitionContext demolition;
@@ -147,7 +146,6 @@ struct PharaohWindowsCityConstruction {
     PharaohConstructionResourceWarnings resource_warnings;
     PharaohEventCalendarView calendar;
     PharaohConstructionMilitaryWarnings military_warnings;
-    int32_t reported_popup;
     uint32_t reported_warnings;
     PharaohCityBuildingGhostOperations ghost_operations;
     PharaohMapImageContext ghost_match;
@@ -496,7 +494,7 @@ PharaohWindowsCityConstruction *pharaoh_windows_city_construction_create(
         .cleared=v->canal_water,.placed_count=shared->placed_count,.state=&m->demolition_state,
         .bridge=&m->bridge_removal,.pyramid=&m->pyramid_demolition,.displaced=shared->displaced,
         .current_player=current_player,.warnings=&messages->warnings,.sound_state=&m->sound,
-        .sound_device=&m->sound_device,.routing=routing,.popup=&m->popup,
+        .sound_device=&m->sound_device,.routing=routing,
         .native_records_7900c0=(uint8_t (*)[196])(void *)v->storages,
         .native_records_9783a4=pharaoh_saved_scene_native_symbol(saved,
             PHARAOH_SCENE_NATIVE_DOCK_QUEUES,28),
@@ -762,6 +760,11 @@ void pharaoh_windows_city_construction_destroy(PharaohWindowsCityConstruction *m
     free(m);
 }
 
+void pharaoh_windows_city_construction_bind_popup(PharaohWindowsCityConstruction *m,
+    PharaohPopupWindowState *popup)
+{
+    if(m!=NULL) m->demolition.popup=popup;
+}
 void pharaoh_windows_city_construction_bind_selection(
     PharaohWindowsCityConstruction *m,PharaohCityBuildSelectionContext *s)
 {
@@ -808,7 +811,8 @@ PharaohEditorTerrainContext *pharaoh_windows_city_construction_editor_terrain(
 int32_t pharaoh_windows_city_construction_bind_dispatch(
     PharaohWindowsCityConstruction *m,PharaohCityIngameDispatchContext *d)
 {
-    if(m==NULL||d==NULL||!pharaoh_windows_city_construction_tool_bound(*m->cells.tool))
+    if(m==NULL||d==NULL||m->demolition.popup==NULL||
+       !pharaoh_windows_city_construction_tool_bound(*m->cells.tool))
         return 0;
     d->selection=&m->selection;
     d->construction=&m->input;
@@ -1748,11 +1752,6 @@ void pharaoh_windows_city_construction_report(PharaohWindowsCityConstruction *m)
         m->reported_warnings=used;
     }
     const uint32_t undo_ticks=(uint32_t)*m->shared.undo_ticks;
-    if(m->popup.current_window!=m->reported_popup) {
-        m->reported_popup=m->popup.current_window;
-        pharaoh_windows_diagnostic_log(
-            "LostTomb: demolition confirmation popup has no host window; nothing removed\n");
-    }
     if(undo_ticks!=m->reported_undo_ticks||highest_now!=m->reported_highest) {
         if(undo_ticks==500u||highest_now!=m->reported_highest) {
             (void)snprintf(line,sizeof line,

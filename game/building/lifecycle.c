@@ -535,10 +535,10 @@ static void remove_building(PharaohLifecycleContext *c, int32_t id, int *canals,
         *floods = 1;
     }
     switch (type) {
-    case BuildingAlexandriaLibrary: pharaoh_library_remove_tiles(c->monument_tiles, c->monument_parts, id); break;
-    case BuildingAbuSimbel: pharaoh_abu_simbel_remove_tiles(c->monument_tiles, c->monument_parts, id); break;
-    case BuildingCaesareum: pharaoh_caesareum_remove_tiles(c->monument_tiles, c->monument_parts, id); break;
-    case BuildingLighthouse: pharaoh_lighthouse_remove_tiles(c->monument_tiles, c->monument_parts, id); break;
+    case BuildingAlexandriaLibrary: pharaoh_library_remove_tiles(c->monument_tiles, c->monument_parts->library, id); break;
+    case BuildingAbuSimbel: pharaoh_abu_simbel_remove_tiles(c->monument_tiles, c->monument_parts->abu_simbel, id); break;
+    case BuildingCaesareum: pharaoh_caesareum_remove_tiles(c->monument_tiles, c->monument_parts->caesareum, id); break;
+    case BuildingLighthouse: pharaoh_lighthouse_remove_tiles(c->monument_tiles, c->monument_parts->lighthouse, id); break;
     case BuildingSmallRoyalTomb: pharaoh_small_royal_tomb_clear_tiles(c->monument_tiles, id); break;
     case BuildingMediumRoyalTomb: pharaoh_medium_royal_tomb_clear_tiles(c->monument_tiles, id); break;
     case BuildingLargeRoyalTomb: pharaoh_large_royal_tomb_clear_tiles(c->monument_tiles, id); break;

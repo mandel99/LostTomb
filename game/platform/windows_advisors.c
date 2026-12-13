@@ -4787,6 +4787,20 @@ PharaohPopupWindowState *pharaoh_windows_advisors_popup(PharaohWindowsAdvisors *
 {
     return a!=NULL?&a->popup:NULL;
 }
+void pharaoh_windows_advisors_arm_popup(PharaohWindowsAdvisors *a)
+{
+    if(a==NULL) return;
+    a->popup.current_window=*a->current_window;
+    a->popup.origin_x=a->host->graphics.ui_origin_x;
+    a->popup.origin_y=a->host->graphics.ui_origin_y;
+}
+void pharaoh_windows_advisors_show_popup(PharaohWindowsAdvisors *a)
+{
+    if(a==NULL||a->popup.current_window!=WindowPopup||*a->current_window==WindowPopup) return;
+    *a->current_window=WindowPopup;
+    a->host->graphics.redraw_requested=1;
+    advisor_popup_active=1;a->shown=0;
+}
 /* 0x004C7F30 over the message dialog cells, or NULL before they exist. */
 const PharaohMessageDialogLiveCloseContext *pharaoh_windows_advisors_dialog_close(
     PharaohWindowsAdvisors *a)

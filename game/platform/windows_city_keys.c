@@ -23,6 +23,7 @@
 #include "pharaoh/scenario/saved_game_initialize.h"
 #include "pharaoh/scenario/saved_scene_native.h"
 #include "pharaoh/building/type_queries.h"
+#include "pharaoh/map/construction_footprint.h"
 #include "pharaoh/map/fertility_refresh_all.h"
 #include "pharaoh/map/moisture.h"
 #include "pharaoh/map/surface_tiles.h"
@@ -201,12 +202,17 @@ static int32_t unit_commands(UnitCommands *u)
        adjacent and result cells; its callers restore the result cells. */
     u->shore = (PharaohFerryMapContext){
         .origin = (const uint32_t *)(const void *)&geometry->grid_start,
+        .orientation = (const uint32_t *)(const void *)saved->view.city_orientation,
+        .shore_patterns = pharaoh_construction_footprint_tables.water_size2,
+        .corner_offsets = (const int32_t *)(const void *)
+            pharaoh_construction_footprint_tables.offsets_size2,
         .terrain = saved->view.terrain, .ring_offsets = road->ring_offsets,
         .ring_xy = (const int32_t (*)[2])(const void *)road->ring_xy,
         .current_tile = surface->current_tile, .adjacent_flags = surface->adjacent,
         .result_x = surface->area_x, .result_y = surface->area_y};
     u->units = (PharaohUnitCommandUiContext){.orders = &u->orders,
-        .buildings = saved->view.buildings, .shipwright_orders = ship_orders,
+        .buildings = saved->view.buildings, .building_grid = saved->view.building_ids,
+        .shipwright_orders = ship_orders,
         .shore = &u->shore,
         .panel_warship_id = (const volatile uint32_t *)(const void *)&info->warship_id,
         .selected_warship_id = (volatile uint32_t *)(void *)selection.selected_warship,
@@ -217,6 +223,17 @@ static int32_t unit_commands(UnitCommands *u)
         .button_parameter = (volatile uint32_t *)(void *)&h->button_parameter,
         .orders_open = (volatile uint32_t *)(void *)&info->orders_shown,
         .panel_mode = (const volatile uint32_t *)(const void *)&info->mode};
+    return 1;
+}
+
+int32_t pharaoh_windows_city_keys_unit_commands(PharaohWindowsStartupHost *host,
+    PharaohNativeLegionOrderContext *orders, PharaohFerryMapContext *shore,
+    PharaohUnitCommandUiContext *units)
+{
+    UnitCommands u;
+    if (!keys.bound || host != keys.host || !unit_commands(&u)) return 0;
+    *orders = u.orders; *shore = u.shore; *units = u.units;
+    units->orders = orders; units->shore = shore;
     return 1;
 }
 
@@ -416,7 +433,6 @@ void pharaoh_windows_city_keys_unit_target(PharaohWindowsStartupHost *host, uint
         .walkers_by_id = (const PharaohTransportCursorWalkerRecord *)(const void *)saved->view.walkers,
         .flags_by_tile = saved->view.terrain, .current_column = (uint32_t)*map_x,
         .current_row = (uint32_t)*map_y, .tile_origin = (uint32_t)geometry->grid_start};
-    u.units.building_grid = saved->view.building_ids;
     u.units.tile_walkers = &u.tile_walkers;
     u.units.cursor_x = (const volatile int32_t *)map_x;
     u.units.cursor_y = (const volatile int32_t *)map_y;

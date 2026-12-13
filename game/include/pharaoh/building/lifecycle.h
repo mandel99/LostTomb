@@ -339,6 +339,14 @@ typedef struct PharaohLifecycleTileRow { int32_t offsets[6][2]; } PharaohLifecyc
 typedef struct PharaohLifecycleDustOffset { int16_t dx, reserved_2, dy, reserved_6; } PharaohLifecycleDustOffset;
 typedef struct PharaohLifecycleDustFlag { uint8_t direction, reserved[3]; } PharaohLifecycleDustFlag;
 
+/* The part records 0x004525F0 reaches through the monument objects' +0x54. */
+typedef struct PharaohLifecycleMonumentParts {
+    const PharaohMonumentPartDesc *library;    /* 0x006FD62C */
+    const PharaohMonumentPartDesc *abu_simbel; /* 0x006DE6A4 */
+    const PharaohMonumentPartDesc *caesareum;  /* 0x006FD3BC */
+    const PharaohMonumentPartDesc *lighthouse; /* 0x006DE59C */
+} PharaohLifecycleMonumentParts;
+
 typedef struct PharaohLifecycleContext {
     PharaohLifecycleBuilding *buildings;
     const int32_t *highest_building_id;   /* 0x0078D790 */
@@ -364,7 +372,7 @@ typedef struct PharaohLifecycleContext {
     const PharaohCityUndoLiveContext *undo;
     PharaohMapBuildingTilesContext *tiles;
     PharaohMonumentTileContext *monument_tiles;
-    const PharaohMonumentPartDesc *monument_parts;
+    const PharaohLifecycleMonumentParts *monument_parts;
     PharaohSceneRouting *routing;
     PharaohRoadAccessContext *road_access;
     const PharaohMapTerrainView *terrain;

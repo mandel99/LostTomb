@@ -42,6 +42,15 @@ void pharaoh_windows_city_keys_bind_lists(struct PharaohWindowsStartupDispatch *
 void pharaoh_windows_city_keys_unit_target(struct PharaohWindowsStartupHost *host,
     uint8_t window, const int32_t *map_x, const int32_t *map_y);
 
+/* The same unit owners for the legion, transport and warship panels of the
+   building information window. Returns 0 while one of them is unbound. */
+struct PharaohNativeLegionOrderContext;
+struct PharaohFerryMapContext;
+struct PharaohUnitCommandUiContext;
+int32_t pharaoh_windows_city_keys_unit_commands(struct PharaohWindowsStartupHost *host,
+    struct PharaohNativeLegionOrderContext *orders, struct PharaohFerryMapContext *shore,
+    struct PharaohUnitCommandUiContext *units);
+
 /* Runs WM_KEYDOWN, WM_KEYUP, WM_CHAR and WM_SYSKEYDOWN through the keyboard
    owner while a mission is bound. Returns 1 and stores the procedure result
    when it handled the message; 0 leaves the message to the host. VK_ESCAPE

@@ -1217,6 +1217,8 @@ static void create_city_hosts(PharaohWindowsMissionRuntime *r)
         }
     }
     r->advisors=pharaoh_windows_advisors_create(r->host,r->scene,r->simulation,r->window);
+    pharaoh_windows_city_construction_bind_popup(r->construction,
+        pharaoh_windows_advisors_popup(r->advisors));
     pharaoh_windows_advisors_bind_runtime_cells(r->advisors,r->animation_frames.update_due,
         &r->image_draw_state,&r->image_clip);
     r->simulation_ticks_per_frame=0;
@@ -1747,9 +1749,14 @@ int32_t pharaoh_windows_mission_runtime_game_frame(
         }
         /* Native 4D8310 for windows 1,3,6. It is skipped (returns 0) while the
            host lacks a real owner for any dispatcher member. */
-        const int32_t dispatched=(entry_window==WindowCity||entry_window==WindowCityTopMenu||entry_window==WindowCityBuildMenu)?
+        const int city_input=entry_window==WindowCity||entry_window==WindowCityTopMenu||
+            entry_window==WindowCityBuildMenu;
+        /* The bulldozer may open the demolition question (window 0x3F). */
+        if(city_input) pharaoh_windows_advisors_arm_popup(r->advisors);
+        const int32_t dispatched=city_input?
             pharaoh_windows_city_ui_ingame_dispatch(h,mouse_x,mouse_y,&scroll,&camera,
                 &r->map_input,&r->construction_place_ok,r->simulation,r->construction):0;
+        if(city_input) pharaoh_windows_advisors_show_popup(r->advisors);
         if(entry_window==WindowCitySidebarSlide)
             pharaoh_windows_city_ui_sidebar_slide_input(h,mouse_x,mouse_y,&scroll,&camera);
         else if(entry_window==WindowCity&&dispatched==0)

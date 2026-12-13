@@ -59,6 +59,12 @@ typedef struct PharaohWindowsUnitSelectionCells {
 PharaohWindowsUnitSelectionCells pharaoh_windows_city_construction_unit_selection(
     PharaohWindowsCityConstruction *construction);
 
+/* The popup 0x00705704..0x00705718 the demolition question opens; until it is
+   bound no tool has its dispatch. */
+struct PharaohPopupWindowState;
+void pharaoh_windows_city_construction_bind_popup(
+    PharaohWindowsCityConstruction *construction, struct PharaohPopupWindowState *popup);
+
 /* Fill the construction members shared by the build popup and sidebar. */
 void pharaoh_windows_city_construction_bind_selection(
     PharaohWindowsCityConstruction *construction,

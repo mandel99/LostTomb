@@ -228,6 +228,9 @@ struct PharaohWindowsCityUi {
     PharaohBuildingInfoActionsLiveContext info_action_world;
     PharaohUnitCommandUiContext info_units;
     PharaohNativeLegionOrderContext info_orders;
+    PharaohFerryMapContext info_shore;
+    PharaohUnitPanelLiveContext info_unit_panel;
+    uint32_t info_pixel_format; /* 0x00E3914C */
     PharaohBuildingInfoInitBindings info_init_bindings;
     PharaohWindowsBuildingInfoWorld *info_world; /* 0x004F7E50 world owners */
     uint8_t info_advisor_hover; /* 0x00E38DC8, cleared when no advisor button is hit */
@@ -874,6 +877,45 @@ static const int32_t *houses_frozen_cell(const PharaohWindowsCityUiScene *scene)
     return cell != NULL ? cell : &thawed;
 }
 
+/* The original raises the IDIV fault of 0x004CDE60 here. */
+static _Noreturn void info_divide_fault(void *data,uint32_t entry,
+    enum PharaohBuildingInfoInitDivideFault kind)
+{
+    volatile int32_t zero=0,one=1;
+    (void)data;(void)entry;(void)kind;
+    one=one/zero;
+    abort();
+}
+
+/* The legion 0x005101B0, transport 0x0050F320 and warship 0x0050FCA0 panels. */
+static void bind_info_unit_panel(struct PharaohWindowsCityUi *u,
+    const PharaohWindowsCityUiScene *scene)
+{
+    const PharaohBuildingInfoLiveContext *const i=&u->info;
+    const PharaohSpriteTagRecord *const tags=u->host->sprite_tags;
+    const PharaohStorageInfoDrawContext *const d=&u->info_drawing;
+#define IMAGE_BASE(group) (const int32_t *)(const void *)&tags[group].image_index
+    u->info_pixel_format=u->host->graphics.surface_context.pixel_format==1?0x565u:0x555u;
+    u->info_unit_panel=(PharaohUnitPanelLiveContext){.window=i->window,.buildings=i->buildings,
+        .walkers=i->walkers,.formations=i->formations,.layout=&u->info_layout,.text=&u->text,
+        .wrapped=&u->info_catalog,.images=u->images,.pixels=target(u),
+        .pixel_format=&u->info_pixel_format,.pixel_read_scratch=&u->pixel_read_scratch,
+        .text_width=i->text_width,.focus_primary=i->focus_primary,
+        .focus_secondary=i->focus_secondary,
+        .transport_button_base=IMAGE_BASE(38),.warship_button_base=IMAGE_BASE(37),
+        .experience_icon_base=IMAGE_BASE(271),
+        .normal={d->font_black,i->font_black},.title={d->font_title,i->font_title},
+        .heading={d->font_white,i->font_white},.description={d->font_green,i->font_green},
+        .legion_badge_base=IMAGE_BASE(396),.legion_type_base=IMAGE_BASE(395),
+        .legion_morale_base=IMAGE_BASE(323),.legion_experience_base=IMAGE_BASE(493),
+        .charioteer_button_base=IMAGE_BASE(36),.archer_button_base=IMAGE_BASE(35),
+        .infantry_button_base=IMAGE_BASE(34),
+        .map_orientation=(const int32_t *)(const void *)scene->saved->view.city_orientation,
+        .native_7058b8=(const int32_t *)(const void *)
+            &pharaoh_mission_scene_counts(scene->scene)->active[BuildingRecruiter]};
+#undef IMAGE_BASE
+}
+
 static int32_t bind_info_inputs(struct PharaohWindowsCityUi *u,const PharaohWindowsCityUiScene *scene)
 {
     PharaohBuildingInfoLiveContext *const i=&u->info;
@@ -881,6 +923,8 @@ static int32_t bind_info_inputs(struct PharaohWindowsCityUi *u,const PharaohWind
     if(h->game_input==NULL)return 0;
     if(u->info_square_input.clock==NULL)u->info_square_input.clock=info_clock;
     u->info_square_input.repeat_schedule=info_repeat_schedule;
+    bind_info_unit_panel(u,scene);
+    (void)pharaoh_windows_city_keys_unit_commands(h,&u->info_orders,&u->info_shore,&u->info_units);
     u->info_orders.redraw_units=i->current_window;u->info_orders.redraw_city=i->redraw_requested;
     u->info_units.orders=&u->info_orders;u->info_units.orders_open=(uint32_t *)(void *)&i->window->orders_shown;
     u->info_units.panel_mode=(const uint32_t *)(const void *)&i->window->mode;
@@ -902,7 +946,7 @@ static int32_t bind_info_inputs(struct PharaohWindowsCityUi *u,const PharaohWind
     const PharaohBuildingInfoActionProviders p={.ui=i,.live=&u->info_borrowed,
         .actions=&u->info_action_world,.units=&u->info_units,
         .current_player=u->info_action_world.current_player,
-        .players=scene->saved->view.players};
+        .players=scene->saved->view.players,.divide_fault=info_divide_fault};
     if(pharaoh_building_info_action_bindings_bind(&u->info_actions,&p).support!=PHARAOH_INFO_ACTION_READY)return 0;
     if(u->info_program.initialized==0&&pharaoh_building_info_program_data_initialize_once(&u->info_program,
         pharaoh_building_info_action_bindings_resolve_compiled,NULL).support!=PHARAOH_INFO_PROGRAM_READY)return 0;
@@ -1806,13 +1850,6 @@ int32_t pharaoh_windows_city_ui_empty_info_input(PharaohWindowsStartupHost *h)
     struct PharaohWindowsCityUi *const u=h->city_ui;
     if(!u||!h->game_input||u->info.operations==NULL)return 0;
     if(u->info.operations->advisor_input==NULL||u->info.operations->storage_scrollbar==NULL) return 0;
-    /* The legion order 0x00406720 and the festival border 0x00516020 have
-       no host owner yet; those windows are not entered. */
-    if(u->info_state.mode==4||(u->info_state.mode==2&&
-       u->info.buildings[u->info_state.building_id].building_type==BuildingFestivalSquare)) {
-        pharaoh_windows_diagnostic_log("LostTomb: building information input needs the legion/festival owner\n");
-        return 0;
-    }
     const PharaohMouseUpdateState *const m=&h->game_input->mouse;
     PharaohGenericButtonInputState *const g=&u->info_generic_input;
     g->cursor_x=m->logical_x;g->cursor_y=m->logical_y;
@@ -1874,6 +1911,18 @@ static int32_t info_storage_scrollbar(void *data)
         u->info_generic_input.cursor_x,u->info_generic_input.cursor_y);
 }
 
+/* 0x00516020: the border of the festival button while none is planned. */
+static void info_festival_border(void *data)
+{
+    struct PharaohWindowsCityUi *const u=info_owner(data);
+    const PharaohSavedSceneStorage *const saved=pharaoh_mission_scene_storage(u->scene);
+    const PharaohAdditionalBorderBindings c={
+        .players=(const uint8_t *)(const void *)saved->view.players,
+        .current_player=saved->view.current_player,.flag=u->info.focus_primary,
+        .x_a=&u->info.window->x,.y_a=&u->info.window->y,.border=&u->info_layout};
+    pharaoh_info_draw_primary_border(&c);
+}
+
 /* 0x004D75D0 case 9: the background 0x004F8E60, the foreground 0x004F94A0
    and the window buttons. */
 int32_t pharaoh_windows_city_ui_draw_empty_info(PharaohWindowsStartupHost *h,
@@ -1884,6 +1933,7 @@ int32_t pharaoh_windows_city_ui_draw_empty_info(PharaohWindowsStartupHost *h,
     const PharaohBuildingInfoDrawProviders p={.ui=&u->info,.storage=&u->info_drawing,
         .content=&u->info_content,.walkers=&u->info_walkers,.terrain=&u->info_terrain,
         .house=pharaoh_windows_building_info_world_house(u->info_world,h,u->scene,&u->info_walkers),
+        .units=&u->info_unit_panel,
         .square_buttons=&u->info_square_drawing,.image_buttons=&u->button_draw,.city=city,
         .sample_sound=&u->sidebar_sound_device,
         .monuments=pharaoh_windows_building_info_world_monuments(u->info_world,u->scene,
@@ -1893,6 +1943,7 @@ int32_t pharaoh_windows_city_ui_draw_empty_info(PharaohWindowsStartupHost *h,
     pharaoh_building_info_draw_bindings_initialize(&u->info_draw_bindings,&p);
     u->info_draw_bindings.operations.advisor_input=info_advisor_input;
     u->info_draw_bindings.operations.storage_scrollbar=info_storage_scrollbar;
+    u->info_draw_bindings.operations.festival_input=info_festival_border;
     const PharaohBuildingInfoDrawResult background=
         pharaoh_building_info_draw_bindings_background(&u->info_draw_bindings);
     const PharaohBuildingInfoDrawResult foreground=background.support!=PHARAOH_INFO_DRAW_READY?
@@ -1906,6 +1957,10 @@ int32_t pharaoh_windows_city_ui_draw_empty_info(PharaohWindowsStartupHost *h,
         return 0;
     }
     const PharaohBuildingInfoLiveState *const w=u->info.window;
+    /* The host redraws the panel after the input drew this border. */
+    if(w->mode==BuildingInfoModeBuilding&&
+       u->info.buildings[w->building_id].building_type==BuildingFestivalSquare)
+        info_festival_border(&u->info_draw_bindings);
     if(u->info.help_close.buttons==NULL) return 1;
     if(w->orders_shown==0) {
         image_buttons(u,w->x,w->y+w->height_blocks*16-40,u->info.help_close.buttons,2);

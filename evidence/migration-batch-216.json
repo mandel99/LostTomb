@@ -1,0 +1,36 @@
+{
+  "batch": 216,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Host wiring: demolition question, large monument removal, unit and festival information windows; no function migrated",
+  "method": "Compared the native owners with the host bindings. 0x004743F0 now opens the hosted popup 0x00705704..0x00705718, the lifecycle 0x004525F0 has the monument tile context and one part table per monument object, and the information window has its unit panel, unit command and festival border owners.",
+  "native_evidence": {
+    "lifecycle": "0x0045273C..0x004527C7 load ECX 0x006FD5D8 (library), 0x006DE650 (Abu Simbel), 0x006FD368 (caesareum), 0x006DE548 (lighthouse) and the tomb objects 0x006F9320, 0x006F5648, 0x006DE9E0, 0x006E9188: four different part tables at object +0x54",
+    "festival_border": "0x00516020: player festival size 0, border at window +82,+153, 300x20, focus cell 0x007056C8"
+  },
+  "named": 0,
+  "source_files": [
+    "game/building/lifecycle.c",
+    "game/include/pharaoh/building/lifecycle.h",
+    "game/platform/windows_simulation.c",
+    "game/platform/windows_city_construction.c",
+    "game/platform/windows_advisors.c",
+    "game/platform/windows_mission_runtime.c",
+    "game/platform/windows_city_keys.c",
+    "game/platform/windows_city_ui.c"
+  ],
+  "left_open": "No game was launched. The demolition question, monument removal and the legion, transport, warship and Festival Square windows are not confirmed in play.",
+  "verification": {
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "function_map_sha256": "7dc25ff3a770e66ff61ae186fde854cdc8a73a3205a1eeee2ac9bbe37d2461d5",
+    "library_sha256": "770250cfc9dce6ee087e32faa99270f88d5fd2b1b3527eac14d34775f10a372e",
+    "executable_sha256": "d076031a70795ece7cd61d06cd63ab76efdaafab9411b80d63e085c0ddfa42cc",
+    "cmake_sha256": "ab309733b2a5fca9fc776d6e877b1c914d61c8811ed90661cc6d722c41484118",
+    "migration_workflow_sha256": "09617546042265ba5a9d36cfd66e3f77c15baccd50095c89d7cb0e9ad3aa570d"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX; lt_diff.py run --only 0x004525F0 --cases 40",
+    "result": "0 warnings; 0x004525F0 equal in 20/20 compared cases, 20 cases fault in both."
+  }
+}

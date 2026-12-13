@@ -78,6 +78,11 @@ void pharaoh_windows_advisors_panel_cells(PharaohWindowsAdvisors *advisors,
     int32_t **x, int32_t **y);
 /* The advisors' popup state 0x00705704..0x00705718 (window 0x3F). */
 PharaohPopupWindowState *pharaoh_windows_advisors_popup(PharaohWindowsAdvisors *advisors);
+/* The city's demolition question 0x004743F0 opens that popup: arm copies the
+   window 0x00E38DDA and the UI origin into it, show makes the opened popup the
+   current window. */
+void pharaoh_windows_advisors_arm_popup(PharaohWindowsAdvisors *advisors);
+void pharaoh_windows_advisors_show_popup(PharaohWindowsAdvisors *advisors);
 /* 0x004C7F30 over the message dialog cells; NULL while they are unbound. */
 const PharaohMessageDialogLiveCloseContext *pharaoh_windows_advisors_dialog_close(
     PharaohWindowsAdvisors *advisors);

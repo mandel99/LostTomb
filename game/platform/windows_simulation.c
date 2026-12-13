@@ -27,6 +27,7 @@
 #include "pharaoh/walker/record_queries.h"
 #include "pharaoh/military/herd_initialize_live.h"
 #include "pharaoh/population/native_settlements.h"
+#include "pharaoh/editor/terrain_kinds.h"
 #include "pharaoh/editor/validation.h"
 #include "pharaoh/building/allocation.h"
 #include "pharaoh/building/house_health.h"
@@ -195,6 +196,7 @@
 #include "pharaoh/walker/tomb_artisan_live.h"
 #include "pharaoh/walker/hunter_target_live.h"
 #include "pharaoh/platform/windows_cheats.h"
+#include "pharaoh/platform/windows_editor.h"
 #include "pharaoh/commerce/buyer_next_stop.h"
 #include "pharaoh/commerce/buyer_load.h"
 #include "pharaoh/commerce/bazaar_sources.h"
@@ -274,6 +276,7 @@
 #include "pharaoh/core/crt_qsort.h"
 #include "pharaoh/monuments/tomb_work_search.h"
 #include "pharaoh/monuments/sun_temple_parts.h"
+#include "pharaoh/monuments/tile_removal.h"
 #include "pharaoh/monuments/complex_monument_tables.h"
 #include "pharaoh/monuments/monument_objects.h"
 #include "pharaoh/scenario/scene_monument_images.h"
@@ -775,6 +778,9 @@ struct PharaohWindowsSimulation {
     /* Caesareum, lighthouse, library and Abu Simbel (complex_jobs order): their
        part records, image updates and work spots. */
     PharaohSceneMonumentImages *monument_images; /* scene-owned, shared with the loader */
+    PharaohMonumentTileContext monument_tiles;
+    PharaohLifecycleMonumentParts monument_parts;
+    PharaohEditorTerrainKindState monument_terrain;
     PharaohMonumentWorkSpotContext complex_spots[3];
     PharaohServiceChoicesContext roam_choices;
     PharaohWalkerRoadTurnContext road_turn;
@@ -1071,22 +1077,55 @@ static void evolve_shrink_4x4(void *data, int32_t house)
 
 /* ---- lifecycle 0x004525F0 / fire 0x00468B70 / ruins 0x00469730 ---- */
 
-/* The monument tile context (0x004E6660 family, startup part geometry) is not
-   hosted yet: defer a lifecycle pass that would remove a monument. */
-static int lifecycle_removes_monument(const PharaohWindowsSimulation *s)
+/* 0x0047C480 and 0x00477A40 under a removed monument. */
+static void monument_remove_tile(void *data, int32_t building, int32_t x, int32_t y)
+{ pharaoh_map_clear_building_tiles(&sim(data)->tiles, building, x, y); }
+static void monument_set_terrain(void *data, int32_t x, int32_t y, uint32_t terrain)
+{ pharaoh_editor_terrain_set_rock_kind(&sim(data)->monument_terrain, x, y, terrain); }
+
+/* The monument branches of the lifecycle 0x004525F0 over the scene's objects. */
+static void bind_monument_tiles(PharaohWindowsSimulation *s)
 {
-    const int32_t highest = *s->lifecycle.highest_building_id;
-    for (int32_t id = 1; id <= highest; ++id) {
-        const PharaohLifecycleBuilding *b = &s->lifecycle.buildings[id];
-        if (b->state != BuildingStateUndo && b->state != BuildingStateDeletedByPlayer) continue;
-        switch (b->type) {
-        case 0xe1: case 0xe3: case 0xe4: case 0xe5: case 0xe6: case 0xea: case 0xeb: case 0xec:
-            return 1;
-        default:
-            break;
-        }
+    const PharaohSavedSceneViews *const v = &s->saved->view;
+    const PharaohSavedGameGeometry *const geometry = pharaoh_mission_scene_geometry(s->scene);
+    const PharaohMapSurfaceContext *const surface = pharaoh_mission_scene_surface(s->scene);
+    PharaohSceneMonumentImages *const m = pharaoh_mission_scene_monument_images(s->scene);
+    PharaohWindowsEditorCells *const editor = pharaoh_windows_editor_cells();
+    const PharaohRoyalTombPartDesc *tombs[4];
+    int32_t last_part[4];
+
+    for (int32_t k = 0; k < 4; ++k) {
+        const PharaohMonumentPlacementObject *const object = &m->tomb_placement[k];
+        tombs[k] = (const PharaohRoyalTombPartDesc *)(const void *)object->parts;
+        last_part[k] = (int32_t)*object->special_part; /* object +0x50 */
     }
-    return 0;
+    s->monument_terrain = (PharaohEditorTerrainKindState){.terrain = v->terrain,
+        .grid_origin = (const uint32_t *)(const void *)&geometry->grid_start,
+        .current_grid_offset = surface->current_tile, .same_kind = &editor->paint_blocked,
+        .changed_kind = &editor->paint_changed};
+    s->monument_tiles = (PharaohMonumentTileContext){
+        .buildings = (const PharaohMonumentStageBuilding *)(const void *)v->buildings,
+        .map_grid_start = &geometry->grid_start,
+        .tile_rows = (int32_t *)(void *)&s->g.tile_rows,
+        .tile_columns = (int32_t *)(void *)&s->g.tile_columns,
+        .building_ids = v->building_ids, .terrain = v->terrain, .bitfields = v->properties,
+        .canals = v->canal_water, .building_damage = v->building_damage_grid,
+        .edge = v->edges, .sprite = (int16_t *)(void *)v->heat_grid,
+        .small_tomb_descs = tombs[0], .medium_tomb_descs = tombs[1],
+        .large_tomb_descs = tombs[2], .grand_tomb_descs = tombs[3],
+        .small_last_part = last_part[0], .medium_last_part = last_part[1],
+        .large_last_part = last_part[2], .grand_last_part = last_part[3],
+        .remove_tile = monument_remove_tile, .set_terrain = monument_set_terrain,
+        .user_data = s};
+#define PART_SIZES(table) (const PharaohMonumentPartDesc *)(const void *)(table)
+    s->monument_parts = (PharaohLifecycleMonumentParts){
+        .library = PART_SIZES(&m->library_object.parts[0].preserved_word_2),
+        .abu_simbel = PART_SIZES(&m->abu_simbel_object.parts[0].preserved_word_2),
+        .caesareum = PART_SIZES(&m->caesareum_object.parts[0].preserved_word_2),
+        .lighthouse = PART_SIZES(&pharaoh_lighthouse_parts[0].size)};
+#undef PART_SIZES
+    s->lifecycle.monument_tiles = &s->monument_tiles;
+    s->lifecycle.monument_parts = &s->monument_parts;
 }
 
 /* ---- tutorial completion 0x00417AE0 ---- */
@@ -2825,7 +2864,7 @@ static void tick_step(void *data, PharaohTickStep step)
         pharaoh_warehouse_update_stock(&s->warehouse);
         return;
     case TickStepLifecycle:
-        if (!tutorial_ready(s) || !lifecycle_bound_ok(s) || lifecycle_removes_monument(s)) break;
+        if (!tutorial_ready(s) || !lifecycle_bound_ok(s)) break;
         names_load(s);
         pharaoh_building_update_lifecycle(&s->lifecycle);
         names_store(s);
@@ -5139,9 +5178,10 @@ static void bind(PharaohWindowsSimulation *s)
     {
         PharaohMapSurfaceContext *surface_live = pharaoh_mission_scene_surface(s->scene);
         const PharaohMapBuildingUndo *undo = pharaoh_mission_scene_undo(s->scene);
-        /* Sun temple parts (0x00BC9738 family) have no host owner yet; houses
-           never reach them. */
-        s->tiles=(PharaohMapBuildingTilesContext){surface_live,NULL,&s->g.tile_rows,
+        s->tiles=(PharaohMapBuildingTilesContext){surface_live,
+            (const PharaohSunTemplePartDefinition *)(const void *)
+                &pharaoh_sun_temple_parts[0].size, /* 0x00601DE0 */
+            &s->g.tile_rows,
             &s->g.tile_columns,s->saved->view.building_type_grid,
             s->saved->view.building_damage_grid,
             s->saved->view.heat_grid};
@@ -5292,7 +5332,7 @@ static void bind(PharaohWindowsSimulation *s)
             l->ferry=&s->ferry;
             l->undo=&s->undo_live;
             l->tiles=&s->tiles;
-            l->monument_tiles=NULL; l->monument_parts=NULL; /* see lifecycle_removes_monument */
+            bind_monument_tiles(s);
             grid->terrain=v->terrain; grid->footprint=v->properties; grid->edge=v->edges;
             grid->images=v->images; grid->building_types=v->building_type_grid;
             grid->grid_a9cc1c=(int16_t *)(void *)s->saved->view.heat_grid;
