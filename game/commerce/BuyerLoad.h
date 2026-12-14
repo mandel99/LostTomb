@@ -4,9 +4,9 @@
 #include "population/HouseEconomy.h"
 #include "walker/Create.h"
 typedef struct BuyerPlayerStockpile {
-    uint8_t reserved0000[0x2a88];
+    uint8_t reserved[0x2a88];
     int32_t stockpiled[36];
-    uint8_t reserved2b18[0x49d8-0x2b18];
+    uint8_t reserved2[0x49d8-0x2b18];
 } BuyerPlayerStockpile;
 _Static_assert(sizeof(BuyerPlayerStockpile)==0x49d8 &&
     offsetof(BuyerPlayerStockpile,stockpiled)==0x2a88,"native player layout");

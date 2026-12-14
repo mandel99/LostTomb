@@ -29,8 +29,8 @@ typedef struct VideoPlayerBackend {
 typedef struct BinkMovieHeader {
     uint32_t width;
     uint32_t height;
-    uint32_t reserved08;
-    uint32_t reserved0c;
+    uint32_t reserved;
+    uint32_t reserved2;
     uint32_t frameCount;
     uint32_t frameNumber;
 } BinkMovieHeader;

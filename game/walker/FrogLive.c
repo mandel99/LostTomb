@@ -5,7 +5,7 @@
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(BuildingTypeRecord,immigrantWalkerId)==0x2e && offsetof(BuildingTypeRecord,housePopulation)==0x1c &&
-    offsetof(BuildingTypeRecord,distanceFromEntry)==0x20 && offsetof(WalkerQueryRecord,relatedBuildingId5c)==0x5c &&
+    offsetof(BuildingTypeRecord,distanceFromEntry)==0x20 && offsetof(WalkerQueryRecord,targetBuildingId)==0x5c &&
     offsetof(WalkerQueryRecord,crossCountryTerrainTimer)==0x40, "frog fields");
 
 enum { Corpse = 4, Waiting = 8, Hopping = 9, Jumping = 10, FrogFrames = 9, FrogTerrainUsage = 6,
@@ -63,8 +63,8 @@ static void FrogJump(const FrogLive *c, BuildingTypeRecord *home)
         c->spawnDisplaced(c->userData, *c->currentPlayer, home->x, home->y, home->housePopulation);
         ticks = *c->plagueCountdown / PlagueDivisor / PlagueTickUnit;
         home->housePopulation = 0;
-        home->renderWarning087 = FrogStateReached;
-        home->nativeF0 = ticks < 1 ? 1 : ticks;
+        home->houseDiseaseState = FrogStateReached;
+        home->houseDiseaseCountdown = ticks < 1 ? 1 : ticks;
         home->immigrantWalkerId = 0;
         FrogDebug(c, "Frog %d reached house\n", *c->currentWalker);
     }
@@ -80,7 +80,7 @@ void WalkerFrogActionLive(const FrogLive *c)
     w->terrainUsage = FrogTerrainUsage;
     w->cartImageId = 0;
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
-    home = &c->buildings[w->relatedBuildingId5c];
+    home = &c->buildings[w->targetBuildingId];
     if (home->state != BuildingStateInUse || home->immigrantWalkerId != id || home->houseSize == 0) {
         w->state = WalkerStateDead;
         return;

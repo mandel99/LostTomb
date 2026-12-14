@@ -19,7 +19,7 @@ _Static_assert(sizeof(MigrationHouse) == sizeof(BuildingTypeRecord),
 _Static_assert(offsetof(WalkerQueryRecord, state) == 0x0e &&
     offsetof(WalkerQueryRecord, waitTicks) == 0x36 &&
     offsetof(WalkerQueryRecord, actionState) == 0x38 &&
-    offsetof(WalkerQueryRecord, relatedBuildingId5c) == 0x5c &&
+    offsetof(WalkerQueryRecord, targetBuildingId) == 0x5c &&
     offsetof(WalkerQueryRecord, displacedPeople) == 0x64,
     "native migrant walker fields");
 
@@ -89,7 +89,7 @@ MigrationOutOfLine void MigrationCreateImmigrants(
     house->immigrantWalkerId = (int16_t)walkerId;
     delay = house->houseWalkerGenerationDelay & MigrationDelayMask;
     walker->actionState = MigrationActionCreated;
-    walker->relatedBuildingId5c = (int16_t)buildingId;
+    walker->targetBuildingId = (int16_t)buildingId;
     walker->waitTicks = (int16_t)(delay + MigrationArrivalDelay);
     walker->displacedPeople = people;
 }

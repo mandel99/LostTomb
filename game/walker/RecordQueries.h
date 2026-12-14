@@ -17,29 +17,29 @@ enum {
 
 typedef struct WalkerQueryRecord {
     /* a soldier blocked from its formation spot tries the next alternative point */
-    union { uint8_t reserved000, alternativeLocationIndex; };
+    uint8_t alternativeLocationIndex;
     uint8_t animationFrame;
     uint8_t kingdomService; /* ship on kingdom service (0x0040A600) */
-    uint8_t reserved003;
+    uint8_t skipNextMove; /* the sailing boat moves every other tick */
     int32_t imageId;
     int16_t nextWalkerIdOnSameTile;
     uint8_t type;
-    union { uint8_t countingAction00b, resourceId; };
+    uint8_t resourceId;
     uint8_t useCrossCountry;
-    uint8_t reserved00d;
+    uint8_t isFriendly;
     uint8_t state;
     uint8_t owner;
-    uint8_t actionStateBefore6_7;
+    uint8_t actionStateBeforeWait;
     uint8_t direction;
     uint8_t previousDirection;
-    union { uint8_t reserved013, attackDirection; };
+    uint8_t attackDirection;
     int16_t x;
     int16_t y;
-    union { uint8_t reserved018[4];
+    union { uint8_t reserved[4];
         struct { int16_t previousX,previousY; }; };
     uint8_t missileDamage;
     uint8_t damage;
-    uint8_t reserved01e[2];
+    uint8_t reserved2[2];
     int32_t gridOffset;
     int16_t destinationX;
     int16_t destinationY;
@@ -49,18 +49,21 @@ typedef struct WalkerQueryRecord {
     union { struct { int16_t shipLandingX, shipLandingY; };
         /* a soldier's spot in its formation at rest (0x0048E9E0) */
         struct { int16_t formationPositionX, formationPositionY; }; };
-    uint8_t reserved034[2];
+    uint8_t reserved3[2];
     int16_t waitTicks;
     uint8_t actionState;
     int8_t progressOnTile;
     int16_t slotLinkId;
     int16_t routeProgress;
     int16_t routeLength;
-    union { uint8_t reserved040,crossCountryTerrainTimer; };
+    union { uint8_t reserved4,crossCountryTerrainTimer; };
     uint8_t isOnRoad;
     int16_t maxRoamLength;
     int16_t roamLength;
-    uint8_t reserved046[4];
+    uint8_t roamChoseDestination;
+    uint8_t roamRandomCounter;
+    uint8_t roamTurnDirection;
+    uint8_t roamTicksUntilTurn;
     union { int16_t monumentFromBuilding, crossCountryX; };
     union { int16_t monumentFromPosition, crossCountryY; };
     union {
@@ -69,118 +72,125 @@ typedef struct WalkerQueryRecord {
             int16_t monumentToPosition;
             int16_t monumentTravelProgress;
             int16_t monumentTravelLength;
-            uint8_t reserved056[0x5a - 0x56];
+            uint8_t reserved5[0x5a - 0x56];
         };
         struct {
             int16_t targetX, targetY, deltaX, deltaY, error;
-            uint8_t axis, reserved059;
+            uint8_t axis, speedMultiplier;
         } crossCountrySetup;
     };
     union { int16_t buildingId, ownerWalkerId; };
-    int16_t relatedBuildingId5c;
+    int16_t targetBuildingId;
     union { int16_t entertainmentBuildingId,hunterPreyId,criminalTargetId,laborerSiteId; };
-    union { int16_t herdTargetId60, formationId60; };
+    union { int16_t herdTargetId, formationIndex; };
     union {
-        uint8_t reserved062[0x65 - 0x62];
-        struct { uint8_t displacedReserved062[2], displacedPeople; };
+        uint8_t reserved6[0x65 - 0x62];
+        struct { uint8_t displacedReserved[2], displacedPeople; };
         struct { uint8_t indexInFormation, formationAtRest; };
         struct { uint8_t animalRestUnits; /* an idle animal waits 5 ticks per unit */
-            uint8_t animalNative063[2]; };
+            uint8_t animalReserved[2]; };
     };
     uint8_t isGhost;
-    uint8_t reserved066[2];
+    union { uint8_t serviceBytes[2];
+        uint8_t serviceMetric; /* highest risk or need a service walker saw */
+        uint8_t waitReason;    /* why a cart pusher stands still */
+        uint8_t hasSail; };
     int16_t leadingWalkerId;
-    union { uint8_t reserved06a[2];
+    union { uint8_t reserved7[2];
         /* a soldier's attack frame counter and its missile reload ticks */
         struct { union { uint8_t combatDelay, attackImageOffset; };
-            union { uint8_t reserved06b,laborerCycle,attackTimer; }; }; };
+            union { uint8_t laborerCycle,attackTimer; }; }; };
     int8_t cartOffsetX;
     int8_t cartOffsetY;
-    union { uint8_t reserved06e[2];
+    union { uint8_t reserved8[2];
         struct { uint8_t tradeCityId, tradeLoadsHeld; }; };
     int16_t nameId;
     uint8_t terrainUsage;
-    uint8_t reserved073;
-    union { uint16_t destinationPayload074;
+    uint8_t reserved9;
+    union { uint16_t carriedAmount;
         int16_t tradeImportLoads; /* a trader buys no more above 7 */
         int16_t shipImportBalance; /* signed WORD of the import unloading 00445980 */ };
-    union { uint8_t reserved076[0x7b - 0x76];
-        struct { uint8_t isBoat, highLayer077, currentHeight,
-            targetHeight; union { uint8_t reserved07a,carrierStockIndex; }; };
+    union { uint8_t reserved10[0x7b - 0x76];
+        struct { uint8_t isBoat, heightAdjustedTicks, currentHeight,
+            targetHeight; union { uint8_t carrierStockIndex, searchIndex; }; };
     };
     uint8_t dockWaitTicks;
-    uint8_t reserved07c[0x7f - 0x7c];
+    union { uint8_t phraseBytes[3];
+        struct { uint8_t phraseCounter, phraseId, phraseCityCounter; }; };
     uint8_t traderRecordId;
     uint8_t waitTicksNextTarget;
-    uint8_t reserved081;
+    uint8_t reserved11;
     int16_t targetWalkerId;
-    union { int16_t targetId084, targetedByWalkerId; };
+    int16_t targetedByWalkerId;
     int16_t createdSequence;
     int16_t targetWalkerCreatedSequence;
-    union { uint8_t reserved08a, tileChainOrdinal; };
-    uint8_t combatFlag08b;
-    int16_t combatValue08c;
-    int16_t combatValue08e;
-    int16_t combatValue090;
-    union { uint8_t reserved092[0x98 - 0x92];
-        struct { uint8_t shipFormationId092, reserved093[5]; };
-        struct { uint8_t buyerNative092, buyerSourceCount; };
-        struct { uint8_t fishingRestTicks; }; };
+    union { uint8_t reserved12, tileChainOrdinal; };
+    uint8_t attackerCount;
+    int16_t firstAttackerId;
+    int16_t secondAttackerId;
+    int16_t opponentId;
+    union { uint8_t reserved13[0x98 - 0x92];
+        struct { uint8_t shipFormationId, reserved14[5]; };
+        struct { uint8_t buyerReserved, buyerSourceCount; };
+        struct { uint8_t fishingRestTicks; };
+        uint8_t alertTicks; };
     int32_t nameGroup;
     int32_t carriedGoods[4];
     int32_t buyerSources[4]; /* sources visited by a bazaar buyer */
     int32_t buyerAmounts[4];
-    uint8_t reserved0cc[0x11c - 0xcc];
+    uint8_t reserved15[0x11c - 0xcc];
     union { int32_t formationId, ferryPathId; };
-    union { int16_t monumentAction120, pyramidWalkMode; };
-    uint8_t reserved122[2];
-    int32_t transportState124;
+    union { int16_t monumentWalkMode, pyramidWalkMode; };
+    uint8_t reserved16[2];
+    int32_t unusedCombatCell;
     int32_t hitPoints;
     int32_t maximumHitPoints;
-    uint8_t transportState130;
-    uint8_t reserved131;
+    uint8_t hasLegionAboard;
+    uint8_t phraseGroup;
     int16_t requestEventId;
-    union { uint8_t reserved134[0x13c - 0x134];
+    union { uint8_t reserved17[0x13c - 0x134];
         /* tiles a soldier crossed since its legion was ordered to march */
-        struct { union { int32_t combatActionCounter134, marchTilesMoved; };
-            union { uint8_t reserved138[4]; int32_t hunterBuildingId; }; }; };
+        struct { int32_t marchTilesMoved;
+            union { uint8_t paceTicks[4]; int32_t hunterBuildingId; }; }; };
     /* a marching soldier's last tile (0x004B6A40 seeds it) */
     union { int32_t movementSpeed, marchLastX; };
-    union { uint8_t reserved140[0x0c];
+    union { uint8_t paceBytes[0x0c];
         struct { union { int32_t fastRunTileLimit, marchLastY; };
-            union { int32_t combatProperty144, framesPerImage; };
+            int32_t framesPerImage;
             int32_t frameTick; }; };
     int16_t savedSourceX;
     int16_t savedSourceY;
     int32_t combatAttack; /* the type's attack, set by the combat init 00446650 */
-    uint8_t transportState154;
-    uint8_t reserved155[0x158 - 0x155];
+    union { uint8_t movementPhase; /* ship pace: moving, stopping, waiting */
+        uint8_t retryCount; };
+    uint8_t reserved18[0x158 - 0x155];
     int32_t combatAttackBonus; /* the attack raised by 20 percent */
-    int32_t transportOrder15c;
-    union { uint8_t reserved160[0x1c];
-        struct { uint8_t reserved160a[4]; int32_t festivalWaitTicks; };
+    int32_t shipOrder;
+    union { uint8_t reserved19[0x1c];
+        uint8_t speedPhase;
+        struct { uint8_t reserved20[4]; int32_t festivalWaitTicks; };
         /* Invasion ships: soldiers carried, invasion number, enemy kind, attack target. */
-        struct { uint8_t reserved160b[0x0c]; int32_t invasionSoldiers, invasionSequence,
+        struct { uint8_t reserved21[0x0c]; int32_t invasionSoldiers, invasionSequence,
             invasionNation, invasionFormationParam; }; };
-    int32_t invasionEvent17c;  /* scenario event id of an invasion ship */
+    int32_t invasionEventId;  /* scenario event id of an invasion ship */
     int32_t cartImageId;
 } WalkerQueryRecord;
 
 typedef struct WalkerMovementRecord {
-    uint8_t reserved000[9];
+    uint8_t reserved[9];
     uint8_t direction;
-    uint8_t reserved00a[0x31 - 0x0a];
+    uint8_t reserved2[0x31 - 0x0a];
     uint8_t movementTick;
-    uint8_t reserved032[0x42 - 0x32];
+    uint8_t reserved3[0x42 - 0x32];
     int16_t movementX;
     int16_t movementY;
-    uint8_t reserved046[0x5d - 0x46];
+    uint8_t reserved4[0x5d - 0x46];
     uint8_t ghostVisible;
-    uint8_t reserved05e[0x6f - 0x5e];
+    uint8_t reserved5[0x6f - 0x5e];
     uint8_t heightAdjustedTicks;
     uint8_t heightCurrent;
     uint8_t heightTarget;
-    uint8_t reserved072[WalkerRecordSize - 0x72];
+    uint8_t reserved6[WalkerRecordSize - 0x72];
 } WalkerMovementRecord;
 
 void WalkerMovementAdvanceTick(
@@ -238,7 +248,7 @@ _Static_assert(sizeof(WalkerQueryRecord) == WalkerRecordSize,
     "PharaohWalkerQueryRecord size must match the native walker record");
 _Static_assert(offsetof(WalkerQueryRecord, requestEventId) == 0x132,
     "request_event_id must match the native walker field");
-_Static_assert(offsetof(WalkerQueryRecord, transportOrder15c) == 0x15c,
+_Static_assert(offsetof(WalkerQueryRecord, shipOrder) == 0x15c,
     "transport_order_15c must match the native walker field");
 
 typedef struct WalkerTypeProperties {
@@ -290,9 +300,9 @@ void WalkerUpdateServiceRoaming(
 
 typedef struct FerryPathRecord {
     uint8_t active;
-    uint8_t reserved01[3];
+    uint8_t reserved[3];
     int32_t childWalkerIds[4];
-    uint8_t reserved14[0x2c - 0x14];
+    uint8_t reserved2[0x2c - 0x14];
 } FerryPathRecord;
 
 _Static_assert(sizeof(FerryPathRecord) == 0x2c,
@@ -300,33 +310,33 @@ _Static_assert(sizeof(FerryPathRecord) == 0x2c,
 
 typedef struct FormationTotalsRecord {
     uint8_t state;
-    uint8_t reserved01;
+    uint8_t owner;
     uint8_t legionId;
-    uint8_t reserved03;
+    uint8_t deploymentBlocked;
     int16_t kind;
-    uint8_t reserved06[2];
+    uint8_t reserved[2];
     int16_t memberIds[16];
-    uint8_t reserved28[2];
+    uint8_t reserved2[2];
     int16_t movementMode;
-    int16_t field2c;
+    int16_t morale;
     int16_t anchorX;
     int16_t anchorY;
-    uint8_t reserved32[4];
-    int16_t coordinateX36;
-    int16_t coordinateY38;
-    uint8_t reserved3a[8];
+    uint8_t reserved3[4];
+    int16_t homeX;
+    int16_t homeY;
+    uint8_t reserved4[8];
     uint8_t assignmentCursor;
-    uint8_t reserved43[0x19];
-    int16_t field5c;
-    int16_t field5e;
-    uint8_t reserved60[9];
-    uint8_t reservedSlot69;
+    uint8_t reserved5[0x19];
+    int16_t missileFired;
+    int16_t missileAttackTimeout;
+    uint8_t reserved6[9];
+    uint8_t herdKind;
     uint8_t enemyType;
     uint8_t direction;
     int16_t previousX;
     int16_t previousY;
     uint8_t directionDelay;
-    uint8_t reserved71[0x1f];
+    uint8_t reserved7[0x1f];
 } FormationTotalsRecord;
 
 enum {

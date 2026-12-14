@@ -7,7 +7,7 @@
 #include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,type)==0x0A &&
     offsetof(WalkerQueryRecord,previousDirection)==0x12 &&
-    offsetof(WalkerQueryRecord,reserved013)==0x13 &&
+    offsetof(WalkerQueryRecord,attackDirection)==0x13 &&
     offsetof(WalkerQueryRecord,gridOffset)==0x20 &&
     offsetof(WalkerQueryRecord,destinationX)==0x24 &&
     offsetof(WalkerQueryRecord,sourceX)==0x2C &&
@@ -112,7 +112,7 @@ void WalkerTowerSentryActionLive(const TowerSentryLive *c)
     }
     w = &c->walkers[*c->currentWalker];
     if (w->actionState == WalkerActionFighting || w->direction == DirectionFighting)
-        direction = (int8_t)w->reserved013;
+        direction = (int8_t)w->attackDirection;
     else if ((int8_t)w->direction >= Directions)
         direction = (int8_t)w->previousDirection;
     else

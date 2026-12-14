@@ -219,7 +219,7 @@ uint8_t PyramidFindLevelTile(PyramidConstructionContext *c, int32_t root,
                     r->pyramidPrepMask == PrepDone) {
                 if (checkWorkers != 0) {
                     for (int32_t k = 0; k < 4; ++k) {
-                        if (Bld(c, root + k)->pyramidWorkerId64 > 0 &&
+                        if (Bld(c, root + k)->pyramidWorkerId > 0 &&
                                 PyramidWorkerClaimActive(c->summary, root + k) != 0) {
                             return 0;
                         }
@@ -231,7 +231,7 @@ uint8_t PyramidFindLevelTile(PyramidConstructionContext *c, int32_t root,
             }
             return 0;
         }
-        if (checkWorkers != 0 && b->pyramidWorkerId64 >= 1 &&
+        if (checkWorkers != 0 && b->pyramidWorkerId >= 1 &&
                 PyramidWorkerClaimActive(c->summary, part) != 0) {
             busy = 1;
             continue;

@@ -21,8 +21,8 @@ void WalkerChooseRoadTurn(const WalkerRoadTurnContext *c,int32_t id)
         if(!(d&1)&&(c->terrain[ADD(cell,c->directions[d])]&0x40)) { backward=d; break; }
     }
     w->direction=(uint8_t)(stepsForward<=stepsBackward?forward:backward);
-    w->reserved046[2]=(uint8_t)(stepsForward<=stepsBackward?2:0xfe); /* 0x48 */
-    w->reserved046[3]=5; /* 0x49 */
+    w->roamTurnDirection=(uint8_t)(stepsForward<=stepsBackward?2:0xfe); /* 0x48 */
+    w->roamTicksUntilTurn=5; /* 0x49 */
 }
 /* 0x0048E5E0 */
 int32_t WalkerDispatchToFire(const WalkerFireDispatchContext *c,int32_t id)
@@ -30,12 +30,12 @@ int32_t WalkerDispatchToFire(const WalkerFireDispatchContext *c,int32_t id)
     if(*c->burningCount<=0) return 0;
     WalkerQueryRecord *w=&c->walkers[id];
     switch(w->actionState) { case WalkerActionDying:case WalkerActionFighting:case FiremanActionAtHome:case FiremanActionLeaving:case FiremanActionGoingToFire:case FiremanActionDousing:case 14:case 15: return 0; default:break; }
-    w->reserved06b=(uint8_t)(w->reserved06b+1u);
-    if(w->reserved06b<20) return 0;
+    w->attackTimer=(uint8_t)(w->attackTimer+1u);
+    if(w->attackTimer<20) return 0;
     int32_t target=BuildingMaintenanceGetClosestBurningRuin(c->buildings,c->burningIds,*c->burningListCount,w->x,w->y,c->search);
     if(target<=0||*c->dispatchCount>25) return 0;
     BuildingTypeRecord *b=&c->buildings[target];
-    w->reserved06b=0;
+    w->attackTimer=0;
     w->actionState=FiremanActionGoingToFire;
     w->destinationX=b->roadAccessX;
     w->destinationY=b->roadAccessY;

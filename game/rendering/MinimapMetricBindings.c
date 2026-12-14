@@ -21,7 +21,7 @@ static int32_t DamageRisk(void *d,int32_t id){MinimapMetricBindings*c=d;return M
 static int32_t Crime(void *data,int32_t id)
 {
     MinimapMetricBindings *c=data;const BuildingTypeRecord *b=&c->native->buildings[id];
-    const OverlayBuilding o={.type=b->buildingType,.houseSize=b->houseSize,.crimeRisk=b->nativeE4};
+    const OverlayBuilding o={.type=b->buildingType,.houseSize=b->houseSize,.crimeRisk=b->houseCrimeRisk};
     return OverlayCrimeHeight(&o);
 }
 /* Overlay 11 calls 0x00433ED0 over the venue kinds 30..37 and 226. */

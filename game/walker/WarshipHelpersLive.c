@@ -2,7 +2,7 @@
 #include <stddef.h>
 _Static_assert(offsetof(WalkerQueryRecord,attackTimer)==0x6b && offsetof(WalkerQueryRecord,combatDelay)==0x6a &&
     offsetof(WalkerQueryRecord,routeProgress)==0x3c && offsetof(WalkerQueryRecord,routeLength)==0x3e &&
-    offsetof(BuildingTypeRecord,runtimeValueB4)==0xb4, "warship helper fields");
+    offsetof(BuildingTypeRecord,boatWalkerId)==0xb4, "warship helper fields");
 
 enum { WharfWaitTicks = 50, SailingToWharf = 11, Corpse = 4, DockQueue = 15, FaceTicks = 20, DockedTransport = 2,
     EnemyWalkerKind = 5, VolleyTicks = 100, ProjectileType = 60,
@@ -22,7 +22,7 @@ void WarshipWaitAtWharfLive(const WarshipHelpersLive *c, int32_t walkerId, int32
     wharf = &c->buildings[w->buildingId];
     savedX = *c->resultX;
     savedY = *c->resultY;
-    wharf->runtimeValueB4 = (int16_t)walkerId;
+    wharf->boatWalkerId = (int16_t)walkerId;
     w->actionState = SailingToWharf;
     c->waterTileNextTo(c->userData, wharf->x, wharf->y, wharf->size);
     w->sourceX = w->x;
@@ -78,7 +78,7 @@ void WarshipFaceEnemyLive(const WarshipHelpersLive *c, int32_t walkerId)
     const WalkerQueryRecord *enemy;
     if (++w->waitTicks < FaceTicks) return;
     w->waitTicks = 0;
-    if (w->transportState154 == DockedTransport) return;
+    if (w->movementPhase == DockedTransport) return;
     enemy = &c->walkers[c->nearestEnemy(c->userData, walkerId, EnemyWalkerKind)];
     w->previousDirection = c->targetDirection(c->userData, w->x, w->y, enemy->x, enemy->y);
 }

@@ -9,10 +9,10 @@ enum { BuildMenuGroups=38, BuildMenuItems=30 };
 
 typedef struct SidebarBuildButton {
     uint8_t enabled;
-    uint8_t reserved01[2];
+    uint8_t reserved[2];
     uint8_t itemsAdded; /* set by 00417AA0 when the menu gained items */
     int32_t category;
-    uint8_t reserved08[28];
+    uint8_t reserved2[28];
 } SidebarBuildButton;
 _Static_assert(sizeof(SidebarBuildButton)==36, "native sidebar stride");
 

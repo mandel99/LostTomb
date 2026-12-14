@@ -18,10 +18,10 @@ enum {
 
 /* The part of an .sg3 file the reader loads (0xD8928 bytes). */
 typedef struct Sg3File {
-    uint8_t reserved00[0x10];
+    uint8_t reserved[0x10];
     uint32_t imageCount;
     uint32_t bitmapCount;
-    uint8_t reserved18[0x50 - 0x18];
+    uint8_t reserved2[0x50 - 0x18];
     int16_t groupFirstImages[Sg3GroupCount];
     /* each bitmap record begins with the bitmap file name */
     char bitmapRecords[SpriteLibraryBitmapCount]

@@ -15,7 +15,7 @@ _Static_assert(sizeof(BuildingStorageRecord)==196 &&
     sizeof(FerryQueueRecord)==224 &&
     offsetof(FerryQueueRecord,buildingId)==220,
     "native construction storage and ferry records");
-_Static_assert(offsetof(BuildingTypeRecord,runtimeValue038)==0x38 &&
+_Static_assert(offsetof(BuildingTypeRecord,prevPartBuildingId)==0x38 &&
     offsetof(BuildingTypeRecord,pyramidWorkPhase)==0x55 &&
     offsetof(ScenarioPlayerRuntime,monumentBuildingIds)==0x473c &&
     sizeof(ScenarioPlayerRuntime)==0x49d8,
@@ -95,7 +95,7 @@ uint32_t ConstructionFerryQueueAllocate(
 int32_t ConstructionMonumentRegister(
     ConstructionSupportContext *c,int32_t building)
 {
-    if(c->surface->buildings[building].runtimeValue038!=0) return -1;
+    if(c->surface->buildings[building].prevPartBuildingId!=0) return -1;
     const int32_t definition=MonumentDefinitionForBuilding(c->monuments,building);
     if(definition<0) return -1;
     for(int32_t slot=0;slot<3;++slot) {

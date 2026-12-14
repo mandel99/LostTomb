@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(BuildingTypeRecord,runtimeValueA6)==0xa6 && offsetof(WalkerQueryRecord,transportState154)==0x154 &&
+_Static_assert(offsetof(BuildingTypeRecord,assignedWalkerCount)==0xa6 && offsetof(WalkerQueryRecord,retryCount)==0x154 &&
     offsetof(WalkerQueryRecord,destinationGridOffset)==0x28, "carpenter fields");
 
 enum { CarpenterFrames = 12, MaxRoam = 0x200, GhostTicks = 10,
@@ -28,7 +28,7 @@ static int16_t TileType(const CarpenterLive *c, int32_t tile)
 /* The guild counts its carpenters in +0xA6. */
 static void LeaveGuild(const CarpenterLive *c, int32_t guild)
 {
-    --c->buildings[guild].runtimeValueA6;
+    --c->buildings[guild].assignedWalkerCount;
 }
 
 static void CarpenterRoam(const CarpenterLive *c, WalkerQueryRecord *w)
@@ -139,8 +139,8 @@ static void CarpenterWork(const CarpenterLive *c, WalkerQueryRecord *w)
         c->abuSimbelWork(c->userData, c->abuSimbel, tile, id, CarpenterActionHeadingHome);
         w = CurrentCarpenter(c);
         if (w->actionState != CarpenterActionHeadingHome) break;
-        if (++w->transportState154 >= AbuSimbelRetries) {
-            w->transportState154 = 0;
+        if (++w->retryCount >= AbuSimbelRetries) {
+            w->retryCount = 0;
             break;
         }
         c->abuSimbelFind(c->userData, c->abuSimbel, w->x, w->y, *c->currentWalker, 1);
@@ -253,7 +253,7 @@ static WalkerQueryRecord *CurrentBricklayer(const BricklayerLive *c)
 static void BricklayerDies(const BricklayerLive *c, WalkerQueryRecord *w)
 {
     w->state = WalkerStateDead;
-    --c->buildings[w->buildingId].runtimeValueA6;
+    --c->buildings[w->buildingId].assignedWalkerCount;
 }
 
 static void BricklayerLookForJob(const BricklayerLive *c, WalkerQueryRecord *w,
@@ -426,14 +426,14 @@ void WalkerBricklayerActionLive(const BricklayerLive *c)
         break;
     case BricklayerActionGoingToSite: BricklayerGoToSite(c, w, speed); break;
     case BricklayerActionWaiting:
-        if (w->monumentAction120 == 0) {
+        if (w->monumentWalkMode == 0) {
             w->actionState = BricklayerActionGoingHome;
             break;
         }
         if (++w->waitTicks < 0) w->waitTicks = 0;
-        if (id != c->buildings[w->monumentToBuilding].pyramidWorkerId64) {
+        if (id != c->buildings[w->monumentToBuilding].pyramidWorkerId) {
             w->actionState = BricklayerActionGoingHome;
-            w->monumentAction120 = 0;
+            w->monumentWalkMode = 0;
         }
         break;
     case BricklayerActionWorking: BricklayerWork(c, w, home, &started); break;
@@ -489,7 +489,7 @@ static WalkerQueryRecord *Stonemason(const StonemasonLive *c)
 static void StonemasonDies(const StonemasonLive *c, WalkerQueryRecord *w)
 {
     w->state = WalkerStateDead;
-    --c->buildings[w->buildingId].runtimeValueA6;
+    --c->buildings[w->buildingId].assignedWalkerCount;
 }
 
 static void StonemasonLookForJob(const StonemasonLive *c, WalkerQueryRecord *w,
@@ -611,11 +611,11 @@ static void StonemasonWait(const StonemasonLive *c, WalkerQueryRecord *w)
     const BuildingTypeRecord *const site = &c->buildings[tile];
     switch (site->buildingType) {
     case PyramidType:
-        if (w->monumentAction120 == 0) {
+        if (w->monumentWalkMode == 0) {
             w->actionState = StonemasonActionGoingHome;
-        } else if (id != site->pyramidWorkerId64) {
+        } else if (id != site->pyramidWorkerId) {
             w->actionState = StonemasonActionGoingHome;
-            w->monumentAction120 = 0;
+            w->monumentWalkMode = 0;
         }
         break;
     case SunTempleType: case SmallTombType: case MediumTombType: case LargeTombType: case GrandTombType:
@@ -733,11 +733,11 @@ void WalkerStonemasonActionLive(const StonemasonLive *c)
         w->state = WalkerStateDead;
         return;
     }
-    if (w->monumentAction120 > 0) {
+    if (w->monumentWalkMode > 0) {
         const BuildingTypeRecord *const monument = &c->buildings[w->monumentToBuilding];
         if (monument->buildingType != PyramidType || monument->state == 0) {
             w->actionState = StonemasonActionGoingHome;
-            w->monumentAction120 = 0;
+            w->monumentWalkMode = 0;
         }
     }
     switch (w->actionState) {

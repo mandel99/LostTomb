@@ -5,10 +5,10 @@
 /* Native 0x40-byte list record (0x006FDD08): icons at +0x20 (x, y, extra)
    stride 12, icon count +0x38. */
 typedef struct IconRowRecord {
-    uint8_t reserved00[0x20];
+    uint8_t reserved[0x20];
     int32_t icons[2][3];  /* x, y, extra; the native count may run past +0x38 */
     int32_t iconCount;
-    uint8_t reserved3c[4];
+    uint8_t reserved2[4];
 } IconRowRecord;
 
 typedef struct IconRowPickState {

@@ -6,7 +6,7 @@
 static const uint8_t resourceDivisor[30]={32,0,0,0,0,0,0,32,0,16,0,0,16,0,16,0,16,32,16,32,0,0,16,32,32,32,0,16,0,32};
 /* Native building-type dispatch 004F7DC0 (type - 183), default 13. */
 static const uint8_t progressCase[54]={0,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,1,1,13,2,13,13,3,13,13,13,13,13,13,13,13,4,13,13,5,13,6,7,8,9,13,13,13,10,11,12};
-_Static_assert(offsetof(BuildingTypeRecord,buildingType)==0x10 && offsetof(BuildingTypeRecord,runtimeValue038)==0x38 && sizeof(BuildingTypeRecord)==264,"native building layout");
+_Static_assert(offsetof(BuildingTypeRecord,buildingType)==0x10 && offsetof(BuildingTypeRecord,prevPartBuildingId)==0x38 && sizeof(BuildingTypeRecord)==264,"native building layout");
 _Static_assert(offsetof(PyramidProgressReport,percent)==0x34,"pyramid progress report offset");
 long double MonumentGoalScoreLive(const MonumentGoalScoreLiveState *c,
     uint8_t maximumScore)
@@ -34,7 +34,7 @@ long double MonumentGoalScoreLive(const MonumentGoalScoreLiveState *c,
                 switch(progressCase[type]) {
                 case 0: {
                     PyramidProgressReport report;
-                    if(record->runtimeValue038!=0) continue;
+                    if(record->prevPartBuildingId!=0) continue;
                     PyramidBuildProgressReport(c->pyramid,building,&report);
                     if(!(uint8_t)PyramidReadyForCompletion(c->pyramidCompletion,building)) incomplete=1;
                     percent=report.percent;break;

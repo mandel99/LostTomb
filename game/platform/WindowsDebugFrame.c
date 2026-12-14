@@ -7,7 +7,7 @@
 #include <string.h>
 
 typedef struct DebugDrawMethods {
-    uint32_t reserved00[6];
+    uint32_t reserved[6];
     /* Native thiscall: ECX self, two stack arguments the method pops. The
        fastcall form passes self in ECX and an unused EDX. */
     void (__fastcall *draw)(SpriteCycle *self, int32_t unusedEdx,
@@ -15,9 +15,9 @@ typedef struct DebugDrawMethods {
 } DebugDrawMethods;
 
 typedef struct DebugDrawFrame {
-    uint8_t reserved00, hasOffset;
+    uint8_t reserved, hasOffset;
     int16_t width, height;
-    uint8_t reserved06[2];
+    uint8_t reserved2[2];
     union { int16_t x; const int16_t *offset; } origin;
     const uint8_t *pixels;
 } DebugDrawFrame;

@@ -65,8 +65,8 @@ typedef struct CityUndoPlayerExtras {
 typedef struct CityUndoFormation {
     uint8_t state, faction, legionId, isAtFort;
     int16_t walkerType, buildingId;
-    uint8_t reserved08[0x42 - 8], isLegion;
-    uint8_t reserved43[0x90 - 0x43];
+    uint8_t reserved[0x42 - 8], isLegion;
+    uint8_t reserved2[0x90 - 0x43];
 } CityUndoFormation;
 
 typedef struct CityUndoState {

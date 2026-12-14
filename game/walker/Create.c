@@ -49,7 +49,7 @@ int32_t WalkerCreate(WalkerCreateContext *context,
         walker->owner = owner;
         walker->type = (uint8_t)type;
         walker->useCrossCountry = 0;
-        walker->reserved00d = 1;
+        walker->isFriendly = 1;
         walker->requestEventId = -1;
 
         sequence = (uint32_t)*context->createdSequence;
@@ -85,8 +85,8 @@ int32_t WalkerCreate(WalkerCreateContext *context,
         walker->progressOnTile = 15;
 
         randomDirection = CrtRandomNext(context->random) & 3u;
-        walker->reserved07c[0] = (uint8_t)randomDirection;
-        walker->reserved07c[2] = (uint8_t)randomDirection;
+        walker->phraseCounter = (uint8_t)randomDirection;
+        walker->phraseCityCounter = (uint8_t)randomDirection;
         WalkerNameSet(context->walkers, context->formations,
             context->nameCounters, walkerId);
         WalkerAttachToTile(context->tileChain, walkerId);
@@ -117,18 +117,18 @@ void WalkerReservedInitialize(
 
     for (tag = 1; tag <= 3; ++tag) {
         walkerId = WalkerCreate(create, 1, MapFlag, -1, -1, WalkerDirectionTop);
-        create->walkers[walkerId].countingAction00b = (uint8_t)tag;
+        create->walkers[walkerId].resourceId = (uint8_t)tag;
     }
 
     (void)WalkerCreate(create, 1, MapFlag, -1, -1, WalkerDirectionTop);
 
     for (tag = 0x0c; tag <= 0x20; ++tag) {
         walkerId = WalkerCreate(create, 1, MapFlag, -1, -1, WalkerDirectionTop);
-        create->walkers[walkerId].countingAction00b = (uint8_t)tag;
+        create->walkers[walkerId].resourceId = (uint8_t)tag;
     }
 
     for (tag = 0x32; tag <= 0x41; ++tag) {
         walkerId = WalkerCreate(create, 1, MapFlag, -1, -1, WalkerDirectionTop);
-        create->walkers[walkerId].countingAction00b = (uint8_t)tag;
+        create->walkers[walkerId].resourceId = (uint8_t)tag;
     }
 }

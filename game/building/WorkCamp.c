@@ -49,7 +49,7 @@ void WorkCampSpawnLaborers(WorkCampContext *c, int32_t buildingId)
     int32_t percent, delayLimit, x, y;
 
     if (b->housesCovered < 1) {
-        b->nativeC3 = 2;
+        b->problemFlag = 2;
     }
     if (MapHasRoadAccess(c->roadAccess, b->x, b->y, b->size) == 0) {
         return;
@@ -73,7 +73,7 @@ void WorkCampSpawnLaborers(WorkCampContext *c, int32_t buildingId)
     } else {
         return;
     }
-    if (b->runtimeValueA6 >= MaxLaborers) {
+    if (b->assignedWalkerCount >= MaxLaborers) {
         return;
     }
     if (++b->walkerSpawnDelay > delayLimit) {
@@ -81,7 +81,7 @@ void WorkCampSpawnLaborers(WorkCampContext *c, int32_t buildingId)
         b->walkerSpawnDelay = 0;
         id = WalkerCreate(c->walkerCreate, b->player, Laborer, x, y, WalkerDirectionTop);
         b->walkerId = (int16_t)id;
-        ++b->runtimeValueA6;
+        ++b->assignedWalkerCount;
         c->walkers[id].actionState = LaborerActionIdle;
         c->walkers[id].buildingId = (int16_t)buildingId;
     }

@@ -7,7 +7,7 @@
 
 _Static_assert(sizeof(GatehouseImagePart)==16 &&
     sizeof(TempleDecorationImage)==20 &&
-    offsetof(BuildingTypeRecord,runtimeValue038)==0x38 &&
+    offsetof(BuildingTypeRecord,prevPartBuildingId)==0x38 &&
     offsetof(BuildingTypeRecord,nextPartBuildingId)==0x3a &&
     offsetof(ScenarioPlayerRuntime,templeComplexBuildingId)==0x472c,
     "native gatehouse and temple image inputs");
@@ -27,14 +27,14 @@ void GatehouseUpdateMap(TempleImageContext *c,int32_t id)
     int32_t god=CityGodWithStatus(c->godStatus,2);
     if (god==-1) {god=CityGodWithStatus(c->godStatus,1);if(god==-1)god=Osiris;}
     const uint32_t godGroup=c->tables->gateGods[god];
-    int32_t view=Add(b->reservedAa[0],*s->orientation);
+    int32_t view=Add(b->orientation,*s->orientation);
     if (view>=8) view=Add(view,-8);
     const uint32_t bias=view==0 || view==3 || view==4 || view==7;
     for (int32_t part=0;part<4;++part) {
         const GatehouseImagePart *const layout=
             &c->tables->gateParts[c->tables->gateOrder[view][part]];
         int32_t px=x,py=y;
-        const uint8_t direction=b->reservedAa[0];
+        const uint8_t direction=b->orientation;
         if (direction==WalkerDirectionTop) {px=Add(px,layout->dx);py=Add(py,layout->dy);}
         else if(direction==WalkerDirectionTopRight) {px=Add(px,layout->dy);py=Add(py,layout->dx);}
         uint32_t group=c->tables->gateStyle[part];
@@ -66,7 +66,7 @@ void TempleComplexSetTile(TempleImageContext *c,
 void TempleComplexUpdateDecoration(TempleImageContext *c,int32_t id)
 {
     const BuildingTypeRecord *const b=&c->surface->buildings[id];
-    const int32_t direction=b->reservedAa[0],turn=direction/2;
+    const int32_t direction=b->orientation,turn=direction/2;
     const int32_t x=Add(b->x,c->tables->origins[turn][0]);
     const int32_t y=Add(b->y,c->tables->origins[turn][1]);
     const int32_t view=c->tables->views[*c->surface->orientation/2][turn];
@@ -91,8 +91,8 @@ void TempleComplexUpdateMap(TempleImageContext *c,
 {
     MapSurfaceContext *const s=c->surface;
     BuildingTypeRecord *b=&s->buildings[id];
-    if (b->runtimeValue038!=0)return; /* previous part */
-    const int32_t direction=b->reservedAa[0];
+    if (b->prevPartBuildingId!=0)return; /* previous part */
+    const int32_t direction=b->orientation;
     int32_t current=id,index=0;
     while(current!=0) {
         const int32_t view=*s->orientation;

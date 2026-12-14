@@ -11,7 +11,7 @@ _Static_assert(offsetof(FormationDrawRecord,experience)==0x7a &&
 _Static_assert(offsetof(WalkerQueryRecord,progressOnTile)==0x39 &&
     offsetof(WalkerQueryRecord,isOnRoad)==0x41 &&
     offsetof(WalkerQueryRecord,crossCountryX)==0x4a &&
-    offsetof(WalkerQueryRecord,formationId60)==0x60 &&
+    offsetof(WalkerQueryRecord,formationIndex)==0x60 &&
     offsetof(WalkerQueryRecord,cartOffsetX)==0x6c &&
     offsetof(WalkerQueryRecord,currentHeight)==0x78 &&
     offsetof(WalkerQueryRecord,pyramidWalkMode)==0x120,"native walker draw fields");
@@ -68,7 +68,7 @@ void CityDrawWalker(WalkerDrawContext *c,int32_t id,int32_t x,int32_t y,uint32_t
  switch(f->type){
  case DeliveryMan:case Docker:case Warehouseman:{int32_t facing=(int8_t)f->direction+(int32_t)*c->orientation;if(facing>=8)facing-=8;int32_t cx=f->cartOffsetX+cartX+x,cy=f->cartOffsetY+cartY+y;if(facing==WalkerDirectionBottomRight){Draw(c,f->imageId,fx,fy);Draw(c,cart,cx,cy);}else{Draw(c,cart,cx,cy);Draw(c,f->imageId,fx,fy);}return;}
  case Immigrant:case Emigrant:case Frog:case NativeTrader:case Charioteer:case EgyptianChariot:case EnemyChariot:{int32_t cx=f->cartOffsetX+fx,cy=f->cartOffsetY+fy;if(f->cartOffsetY>=0){Draw(c,f->imageId,fx,fy);Draw(c,cart,cx,cy);}else{Draw(c,cart,cx,cy);Draw(c,f->imageId,fx,fy);}return;}
- case StandardBearer:{const FormationDrawRecord *formation=&c->formations[f->formationId60];if(formation->requestEventId>=0)return;int32_t icon=formation->legionId+(int32_t)c->groups[396].firstImage;if(formation->shipWalkerId){Draw(c,icon,fx,fy-Image(c,cart)->height);return;}Draw(c,f->imageId,fx,fy);Draw(c,(int32_t)c->groups[493].firstImage-(formation->experience+3)/5+20,fx,fy);Draw(c,cart,fx,fy-Image(c,cart)->height);Draw(c,icon,fx,fy-Image(c,icon)->height-Image(c,cart)->height);return;}
+ case StandardBearer:{const FormationDrawRecord *formation=&c->formations[f->formationIndex];if(formation->requestEventId>=0)return;int32_t icon=formation->legionId+(int32_t)c->groups[396].firstImage;if(formation->shipWalkerId){Draw(c,icon,fx,fy-Image(c,cart)->height);return;}Draw(c,f->imageId,fx,fy);Draw(c,(int32_t)c->groups[493].firstImage-(formation->experience+3)/5+20,fx,fy);Draw(c,cart,fx,fy-Image(c,cart)->height);Draw(c,icon,fx,fy-Image(c,icon)->height-Image(c,cart)->height);return;}
  case MapFlag:{if(f->x<0||f->y<0)return;if(f->animationFrame&1)--fy;Draw(c,f->imageId,fx,fy);Draw(c,cart,fx,fy-Image(c,cart)->height);int32_t n=FlagNumber(f->resourceId);if(n)c->operations->drawNumber(c->operations->userData,n,32," ",fx+9,fy+14,0x6b,0);return;}
  case HunterSpear:case Javelin:case Spear:Draw(c,cart,fx,fy+MissileShadowY);Draw(c,f->imageId,fx,fy);return;
  case Transport:case Warship:Draw(c,f->imageId,fx,fy);Draw(c,cart,f->cartOffsetX+cartX+x,f->cartOffsetY+cartY-SailRaiseY+y);return;

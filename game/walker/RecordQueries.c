@@ -147,7 +147,7 @@ int32_t ConstableFindClosestEnemy(
         int32_t dy;
         int32_t distance;
 
-        if (walker->state != WalkerStateAlive || walker->targetId084 != 0)
+        if (walker->state != WalkerStateAlive || walker->targetedByWalkerId != 0)
             continue;
         if (count >= 100)
             break;
@@ -232,7 +232,7 @@ int32_t ConstableTryEngageEnemy(
     walker->destinationX = walkers[enemyId].x;
     walker->destinationY = walkers[enemyId].y;
     walker->targetWalkerId = (int16_t)enemyId;
-    walkers[enemyId].targetId084 = (int16_t)walkerId;
+    walkers[enemyId].targetedByWalkerId = (int16_t)walkerId;
     walker->targetWalkerCreatedSequence = walkers[enemyId].createdSequence;
     WalkerDetachSlotLink(walkers, slotWalkers, walkerId);
     return 1;
@@ -260,16 +260,16 @@ _Static_assert(sizeof(WalkerQueryRecord) == WalkerRecordSize &&
     offsetof(WalkerQueryRecord, monumentTravelLength) == 0x54 &&
     offsetof(WalkerQueryRecord, waitTicks) == 0x36 &&
     offsetof(WalkerQueryRecord, actionState) == 0x38 &&
-    offsetof(WalkerQueryRecord, countingAction00b) == 0x0b &&
+    offsetof(WalkerQueryRecord, resourceId) == 0x0b &&
     offsetof(WalkerQueryRecord, slotLinkId) == 0x3a &&
     offsetof(WalkerQueryRecord, routeProgress) == 0x3c &&
     offsetof(WalkerQueryRecord, routeLength) == 0x3e &&
     offsetof(WalkerQueryRecord, maxRoamLength) == 0x42 &&
     offsetof(WalkerQueryRecord, buildingId) == 0x5a &&
-    offsetof(WalkerQueryRecord, relatedBuildingId5c) == 0x5c &&
+    offsetof(WalkerQueryRecord, targetBuildingId) == 0x5c &&
     offsetof(WalkerQueryRecord, entertainmentBuildingId) == 0x5e &&
-    offsetof(WalkerQueryRecord, destinationPayload074) == 0x74 &&
-    offsetof(WalkerQueryRecord, herdTargetId60) == 0x60 &&
+    offsetof(WalkerQueryRecord, carriedAmount) == 0x74 &&
+    offsetof(WalkerQueryRecord, herdTargetId) == 0x60 &&
     offsetof(WalkerQueryRecord, isGhost) == 0x65 &&
     offsetof(WalkerQueryRecord, leadingWalkerId) == 0x68 &&
     offsetof(WalkerQueryRecord, nameId) == 0x70 &&
@@ -278,26 +278,26 @@ _Static_assert(sizeof(WalkerQueryRecord) == WalkerRecordSize &&
     offsetof(WalkerQueryRecord, traderRecordId) == 0x7f &&
     offsetof(WalkerQueryRecord, waitTicksNextTarget) == 0x80 &&
     offsetof(WalkerQueryRecord, targetWalkerId) == 0x82 &&
-    offsetof(WalkerQueryRecord, targetId084) == 0x84 &&
+    offsetof(WalkerQueryRecord, targetedByWalkerId) == 0x84 &&
     offsetof(WalkerQueryRecord, createdSequence) == 0x86 &&
     offsetof(WalkerQueryRecord, targetWalkerCreatedSequence) == 0x88 &&
-    offsetof(WalkerQueryRecord, combatFlag08b) == 0x8b &&
-    offsetof(WalkerQueryRecord, combatValue08c) == 0x8c &&
-    offsetof(WalkerQueryRecord, combatValue08e) == 0x8e &&
-    offsetof(WalkerQueryRecord, combatValue090) == 0x90 &&
+    offsetof(WalkerQueryRecord, attackerCount) == 0x8b &&
+    offsetof(WalkerQueryRecord, firstAttackerId) == 0x8c &&
+    offsetof(WalkerQueryRecord, secondAttackerId) == 0x8e &&
+    offsetof(WalkerQueryRecord, opponentId) == 0x90 &&
     offsetof(WalkerQueryRecord, nameGroup) == 0x98 &&
     offsetof(WalkerQueryRecord, carriedGoods) == 0x9c &&
     offsetof(WalkerQueryRecord, buyerAmounts) == 0xbc &&
     offsetof(WalkerQueryRecord, formationId) == 0x11c &&
-    offsetof(WalkerQueryRecord, monumentAction120) == 0x120 &&
-    offsetof(WalkerQueryRecord, transportState124) == 0x124 &&
+    offsetof(WalkerQueryRecord, monumentWalkMode) == 0x120 &&
+    offsetof(WalkerQueryRecord, unusedCombatCell) == 0x124 &&
     offsetof(WalkerQueryRecord, hitPoints) == 0x128 &&
     offsetof(WalkerQueryRecord, maximumHitPoints) == 0x12c &&
-    offsetof(WalkerQueryRecord, transportState130) == 0x130 &&
+    offsetof(WalkerQueryRecord, hasLegionAboard) == 0x130 &&
     offsetof(WalkerQueryRecord, movementSpeed) == 0x13c &&
     offsetof(WalkerQueryRecord, savedSourceX) == 0x14c &&
     offsetof(WalkerQueryRecord, savedSourceY) == 0x14e &&
-    offsetof(WalkerQueryRecord, transportState154) == 0x154,
+    offsetof(WalkerQueryRecord, movementPhase) == 0x154,
     "native walker query record layout");
 _Static_assert(offsetof(WalkerQueryRecord, cartImageId) == 0x180,
     "native walker cart image field offset");
@@ -417,9 +417,9 @@ _Static_assert(sizeof(FormationTotalsRecord) == 0x90 &&
     offsetof(FormationTotalsRecord, memberIds) == 8 &&
     offsetof(FormationTotalsRecord, movementMode) == 0x2a &&
     offsetof(FormationTotalsRecord, anchorX) == 0x2e &&
-    offsetof(FormationTotalsRecord, coordinateX36) == 0x36 &&
+    offsetof(FormationTotalsRecord, homeX) == 0x36 &&
     offsetof(FormationTotalsRecord, assignmentCursor) == 0x42 &&
-    offsetof(FormationTotalsRecord, field5e) == 0x5e &&
+    offsetof(FormationTotalsRecord, missileAttackTimeout) == 0x5e &&
     offsetof(FormationTotalsRecord, enemyType) == 0x6a &&
     offsetof(FormationTotalsRecord, direction) == 0x6b &&
     offsetof(FormationTotalsRecord, previousX) == 0x6c &&
@@ -488,7 +488,7 @@ void FormationCalculateLegionTotals(
         ++*legionCount;
         *lastLegionId = formationId;
         if (formation->kind == Charioteer) ++*kind13Count;
-        if (formation->field5e > 0) continue;
+        if (formation->missileAttackTimeout > 0) continue;
         for (member = 0; member < 16; ++member) {
             const int32_t walkerId = formation->memberIds[member];
             const WalkerQueryRecord *walker;
@@ -515,21 +515,21 @@ int32_t FormationAllocateGroup(
     for (formationId = 10; formationId < 50; ++formationId) {
         FormationTotalsRecord *formation = &formations[formationId];
         if (formation->state != FormationStateUnused) continue;
-        if (formation->reservedSlot69 != 0) {
+        if (formation->herdKind != 0) {
             formation->state = 1;
             continue;
         }
-        formation->coordinateX36 = (int16_t)x;
-        formation->coordinateY38 = (int16_t)y;
+        formation->homeX = (int16_t)x;
+        formation->homeY = (int16_t)y;
         formation->state = 1;
         formation->assignmentCursor = 0;
-        formation->reserved01 = 0;
+        formation->owner = 0;
         formation->kind = (int16_t)kind;
         formation->legionId = (uint8_t)(formationId - 10);
         if (mode == FormationLayoutEnemyDoubleLine)
             mode = (orientation == OrientationTop || orientation == OrientationBottom) ? FormationLayoutTightLine : FormationLayoutTightLineTurned;
         formation->movementMode = (int16_t)mode;
-        formation->field2c = 100;
+        formation->morale = 100;
         return formationId;
     }
     return 0;
@@ -545,7 +545,7 @@ void FormationUpdateDirections(
     for (formationId = 1; formationId < 50; ++formationId) {
         FormationTotalsRecord *formation = &formations[formationId];
         int32_t dx, dy;
-        if (formation->state != FormationStateInUse || formation->reservedSlot69 != 0)
+        if (formation->state != FormationStateInUse || formation->herdKind != 0)
             continue;
         dx = formation->anchorX < formation->previousX
             ? formation->previousX - formation->anchorX
@@ -555,7 +555,7 @@ void FormationUpdateDirections(
             : formation->anchorY - formation->previousY;
         if (formation->directionDelay != 0) {
             --formation->directionDelay;
-        } else if (formation->field5c != 0) {
+        } else if (formation->missileFired != 0) {
             formation->direction = walkers[formation->memberIds[0]].direction;
         } else {
             const int16_t mode = formation->movementMode;
@@ -598,7 +598,7 @@ void MonumentWorkerResetTravel(
     WalkerQueryRecord *walker = &walkers[walkerId];
     const int16_t buildingId =
         buildingIdGrid[walker->destinationGridOffset];
-    walker->monumentAction120 = 1;
+    walker->monumentWalkMode = 1;
     walker->monumentFromBuilding = buildingId;
     walker->monumentFromPosition = 0;
     walker->monumentToBuilding = buildingId;
@@ -631,7 +631,7 @@ uint8_t MonumentWorkerRouteHasGap(
         styleFivePartCounts[buildings[root].pyramidSizeVariant] :
         regularPartCounts[buildings[root].pyramidSizeVariant];
     for (partId = root; partId < root + partCount; ++partId) {
-        const int32_t owner = buildings[partId].pyramidWorkerId64;
+        const int32_t owner = buildings[partId].pyramidWorkerId;
         const WalkerQueryRecord *other = &walkers[owner];
         int32_t linkedId;
         int32_t delta;
@@ -709,7 +709,7 @@ int32_t HerdAnimalsCountActiveForBuilding(
         const WalkerQueryRecord *walker = &walkers[id];
         if (walker->state != WalkerStateUnused &&
             WalkerTypeIsHerdAnimal(walker->type) != 0 &&
-            walker->herdTargetId60 == buildingId &&
+            walker->herdTargetId == buildingId &&
             walker->actionState != WalkerActionDying && walker->actionState != AnimalActionKilled) {
             ++count;
         }
@@ -727,7 +727,7 @@ int32_t HerdAnimalsCountActionForBuilding(
         const WalkerQueryRecord *walker = &walkers[id];
         if (walker->state != WalkerStateUnused &&
             WalkerTypeIsHerdAnimal(walker->type) != 0 &&
-            walker->herdTargetId60 == buildingId &&
+            walker->herdTargetId == buildingId &&
             walker->actionState == actionState) {
             ++count;
         }
@@ -846,12 +846,12 @@ void BoatInitTransport(WalkerQueryRecord *walkers,
 {
     WalkerQueryRecord *walker = &walkers[walkerId];
     const WalkerTypeProperties *type = &properties[walker->type];
-    walker->transportState124 = 0;
+    walker->unusedCombatCell = 0;
     walker->hitPoints = type->maximumDamage;
     walker->maximumHitPoints = type->maximumDamage;
-    walker->transportState130 = 0;
+    walker->hasLegionAboard = 0;
     walker->movementSpeed = type->speed;
-    walker->transportState154 = 0;
+    walker->movementPhase = 0;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004A5A20. */
@@ -955,7 +955,7 @@ int32_t WalkerFindNearestUnassignedSoldier(
         const int32_t walkerX = walker->x;
         const int32_t walkerY = walker->y;
         if (walker->state != WalkerStateAlive || walker->actionState == WalkerActionDying ||
-            walker->targetId084 != 0 || walker->type < Archer ||
+            walker->targetedByWalkerId != 0 || walker->type < Archer ||
             walker->type > Charioteer) continue;
         *distanceDx = walkerX < x
             ? (uint32_t)x - (uint32_t)walkerX
@@ -1226,7 +1226,7 @@ void EnemyTransportWait(
     walker->waitTicks = 0;
     walker->sourceX = walker->x;
     walker->sourceY = walker->y;
-    if (walker->transportState130 != 0u) {
+    if (walker->hasLegionAboard != 0u) {
         (void)waterFarthestOnLine(userData, walker->x, walker->y,
             walker->shipLandingX, walker->shipLandingY, &x, &y);
         walker->destinationX = (int16_t)x;
@@ -1466,7 +1466,7 @@ void WalkerSinkAllShips(
             ship->buildingId = 0;
             ship->type = Shipwreck;
             ship->waitTicks = 0;
-            buildings[buildingId].runtimeValueB4 = 0;
+            buildings[buildingId].farmLaborerId = 0;
         }
     }
 }
@@ -1520,7 +1520,7 @@ int32_t WarshipFindEnemyAt(
                 score = 17;
                 break;
             case EnemyTransport: case EgyptianTransport:
-                score = candidate->transportState130 != 0 ? 25 : 10;
+                score = candidate->hasLegionAboard != 0 ? 25 : 10;
                 distance = WalkerChebyshevDistance(x, y, candidate->x, candidate->y,
                     distanceDx, distanceDy);
                 break;
@@ -1701,7 +1701,7 @@ void WalkerNameSet(
                 300, 301, 302, 303
             };
             const int32_t enemyType =
-                formations[walker->herdTargetId60].enemyType;
+                formations[walker->herdTargetId].enemyType;
             if (enemyType < 0 || enemyType >= 12) {
                 walker->nameId = -1;
                 walker->nameGroup = -1;
@@ -1830,11 +1830,11 @@ void WalkerCombatResumeActivityAfterAttack(
     int16_t *slotWalkers, int32_t walkerId)
 {
     WalkerQueryRecord *walker = &walkers[walkerId];
-    walker->combatFlag08b = 0;
-    walker->actionState = walker->actionStateBefore6_7;
-    walker->combatValue090 = 0;
-    walker->combatValue08c = 0;
-    walker->combatValue08e = 0;
+    walker->attackerCount = 0;
+    walker->actionState = walker->actionStateBeforeWait;
+    walker->opponentId = 0;
+    walker->firstAttackerId = 0;
+    walker->secondAttackerId = 0;
     WalkerDetachSlotLink(walkers, slotWalkers, walkerId);
 }
 
@@ -1850,17 +1850,17 @@ void LaborerArriveAtFarm(
     const int32_t sourceId = walker->buildingId;
 
     if (!BuildingIsFarm(buildings, destinationId)) {
-        buildings[sourceId].runtimeValueA8 = 0x20;
+        buildings[sourceId].monumentLaborDays = 0x20;
         return;
     }
 
     walker->state = WalkerStateDead;
     if (cityLocustsCountdown != 0) return;
 
-    buildings[sourceId].runtimeValueA7 = 0x20;
-    buildings[destinationId].runtimeValueA7 = 0x60;
-    ++buildings[destinationId].runtimeValueA6;
-    buildings[destinationId].runtimeValueB4 = 0;
+    buildings[sourceId].farmLaborDays = 0x20;
+    buildings[destinationId].farmLaborDays = 0x60;
+    ++buildings[destinationId].assignedWalkerCount;
+    buildings[destinationId].farmLaborerId = 0;
     buildings[destinationId].numWorkers = (int16_t)
         models[buildings[destinationId].buildingType].laborers;
 }

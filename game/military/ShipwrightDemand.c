@@ -46,10 +46,10 @@ uint8_t ShipwrightBoatNeeded(
         } else if (b->buildingType == WarshipWharf) {
             ++wharves[2];
             boats[2] += ValidWharfBoat(b, id, walkers, Warship);
-        } else if (b->buildingType == Shipwright && b->runtimeValueB4 != 0) {
-            orders[0] += b->runtimeValueB4 == (orderForCity | FishingBoat);
-            orders[1] += b->runtimeValueB4 == (orderForCity | Transport);
-            orders[2] += b->runtimeValueB4 == (orderForCity | Warship);
+        } else if (b->buildingType == Shipwright && b->boatOrder != 0) {
+            orders[0] += b->boatOrder == (orderForCity | FishingBoat);
+            orders[1] += b->boatOrder == (orderForCity | Transport);
+            orders[2] += b->boatOrder == (orderForCity | Warship);
         }
     }
     if (orders[0] + boats[0] < wharves[0]) *walkerType = FishingBoat;

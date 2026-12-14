@@ -61,7 +61,7 @@ static void InitializeGroup(const HerdInitializeLive *c,int mode,int point,
         const int32_t poolIndex=*c->random->poolIndex;
         c->random->pool[poolIndex]=c->random->values->random1_7Bit;
         w->actionState=AnimalActionHidden;
-        w->formationId60=(int16_t)id;
+        w->formationIndex=(int16_t)id;
         if (!mode) w->waitTicks=0;
         *c->random->poolIndex=poolIndex+1;
         AdvanceSeeds(c->random);

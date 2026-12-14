@@ -8,42 +8,42 @@
 
 typedef struct MissionMonumentRecord {
     uint8_t active;
-    uint8_t reserved01;
+    uint8_t reserved;
     uint8_t resultId;
-    uint8_t reserved03;
+    uint8_t reserved2;
     uint16_t type;
-    uint8_t reserved06[0x22];
+    uint8_t reserved3[0x22];
     uint8_t tieBreaker;
-    uint8_t reserved29[0x19];
+    uint8_t reserved4[0x19];
     uint8_t eligible;
-    uint8_t reserved43[0x37];
+    uint8_t reserved5[0x37];
     int16_t value;
-    uint8_t reserved7c[0x14];
+    uint8_t reserved6[0x14];
 } MissionMonumentRecord;
 
 typedef struct MissionBuildingRecord {
     uint8_t active;
-    uint8_t reserved01[5];
+    uint8_t reserved[5];
     uint16_t x;
     uint16_t y;
-    uint8_t reserved0a[6];
+    uint8_t reserved2[6];
     uint16_t type;
     int16_t parentOffset;
-    uint8_t reserved14[84];
+    uint8_t reserved3[84];
     uint16_t packedLow;
-    uint8_t reserved6a[2];
+    uint8_t reserved4[2];
     uint16_t packedFirst;
-    uint8_t reserved6e[2];
+    uint8_t reserved5[2];
     uint16_t packedHigh;
-    uint8_t reserved72[150];
+    uint8_t reserved6[150];
 } MissionBuildingRecord;
 
 typedef struct MissionWinner {
     uint8_t resultId;
-    uint8_t reserved01[3];
+    uint8_t reserved[3];
     int32_t value;
     uint8_t tieBreaker;
-    uint8_t reserved09[3];
+    uint8_t reserved2[3];
 } MissionWinner;
 
 typedef struct MissionSpecialPositions {

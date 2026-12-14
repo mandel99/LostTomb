@@ -7,8 +7,8 @@
 #include "commerce/ResourceIds.h"
 #include "monuments/Definitions.h"
 _Static_assert(sizeof(BuildingTypeRecord)==0x108 &&
-    offsetof(BuildingTypeRecord,runtimeValueB4)==0xb4 &&
-    offsetof(BuildingTypeRecord,runtimeValueA7)==0xa7 &&
+    offsetof(BuildingTypeRecord,farmLaborerId)==0xb4 &&
+    offsetof(BuildingTypeRecord,farmLaborDays)==0xa7 &&
     offsetof(BuildingTypeRecord,pyramidWorkPhase)==0x55,
     "building layout");
 static int32_t Distance(const LaborerWorkLive *c,int32_t walker,int32_t building)
@@ -42,9 +42,9 @@ static void CollectFarms(const LaborerWorkLive *c,int32_t walker)
     for(int32_t i=1;i<=*c->highestBuilding;++i) {
         BuildingTypeRecord *b=&c->buildings[i];
         if(b->state!=BuildingStateInUse || !o->isFarm(u,i) || !o->activeOccupant(u,i) ||
-            b->runtimeValueB4!=0 || o->resourcePermitted(u,i)!=0 ||
+            b->farmLaborerId!=0 || o->resourcePermitted(u,i)!=0 ||
             b->distanceFromEntry==0 || !o->roadAccess(u,b->x,b->y,b->size)) continue;
-        if(Distance(c,walker,i)>40 || *c->locustCountdown>0 || b->runtimeValueA7>=48) continue;
+        if(Distance(c,walker,i)>40 || *c->locustCountdown>0 || b->farmLaborDays>=48) continue;
         int32_t count=*c->candidateCount;
         c->candidateIds[count]=(int16_t)i;
         *c->candidateCount=count+1;
@@ -87,7 +87,7 @@ static void Assign(const LaborerWorkLive *c,int32_t walker,int32_t building,int3
     if(o->isFarm(u,building)) {
         if(!o->roadNearby(u,b->x,b->y,b->size,2)){w->state=WalkerStateDead;return;}
         int16_t x=(int16_t)*c->resultX;
-        b->runtimeValueB4=(int16_t)walker;
+        b->farmLaborerId=(int16_t)walker;
         int32_t current=*c->currentWalker;
         w->entertainmentBuildingId=(int16_t)building;w->actionState=LaborerActionGoingToFarm;
         w->destinationX=x;
@@ -108,7 +108,7 @@ static void Assign(const LaborerWorkLive *c,int32_t walker,int32_t building,int3
         int32_t resource=pending?((style==PyramidStyleMudbrick||style==PyramidStyleMastaba)?Bricks:24):style==3?PlainStone:style==5?Bricks:Limestone;
         int32_t storage=o->storageSource(u,building,resource,1);
         if(!storage){w->state=WalkerStateDead;return;}
-        w->carrierStockIndex=(uint8_t)resource;w->destinationPayload074=0;
+        w->carrierStockIndex=(uint8_t)resource;w->carriedAmount=0;
         w->entertainmentBuildingId=(int16_t)storage;w->leadingWalkerId=(int16_t)building;
         int16_t x=(int16_t)*c->resultX;w->actionState=LaborerActionGoingToStorage;w->waitTicks=0;
         w->destinationX=x;w->destinationY=(int16_t)*c->resultY;w->roamLength=0;
@@ -138,10 +138,10 @@ void LaborerFindWorkLive(const LaborerWorkLive *c,int32_t walker)
             BuildingTypeRecord *b=&c->buildings[id];
             WalkerQueryRecord *w=&c->walkers[walker];
             int32_t d=Distance(c,walker,id);
-            if(o->isFarm(u,id))d+=b->runtimeValueA7;
+            if(o->isFarm(u,id))d+=b->farmLaborDays;
             if(d>=bestDistance)continue;
             if(o->isFarm(u,id) && !o->routeExists(u,w->x,w->y,b->roadAccessX,b->roadAccessY)) {
-                b->runtimeValueB4=-1;retry=1;continue;
+                b->farmLaborerId=-1;retry=1;continue;
             }
             bestDistance=d;best=id;bestMason=mason;
         }
@@ -150,6 +150,6 @@ void LaborerFindWorkLive(const LaborerWorkLive *c,int32_t walker)
     }
     for(int32_t i=1;i<=*c->highestBuilding;++i) {
         BuildingTypeRecord *b=&c->buildings[i];
-        if(b->state==BuildingStateInUse && o->isFarm(u,i) && b->runtimeValueB4<0)b->runtimeValueB4=0;
+        if(b->state==BuildingStateInUse && o->isFarm(u,i) && b->farmLaborerId<0)b->farmLaborerId=0;
     }
 }

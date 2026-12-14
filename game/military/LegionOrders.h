@@ -12,10 +12,10 @@ enum { NativeLegionCount = 49 };
 
 typedef struct NativeLegionRecord {
     uint8_t state;
-    uint8_t reserved001[2];
+    uint8_t owner, legionId;
     uint8_t deploymentBlocked;
     int16_t strengthClass;
-    uint8_t reserved006[2];
+    uint8_t reserved[2];
     int16_t memberIds[LegionWalkerCount];
     uint8_t memberCount;
     uint8_t maximumWalkers;
@@ -32,16 +32,16 @@ typedef struct NativeLegionRecord {
     int16_t destinationBuildingId;
     int16_t standardWalkerId;
     uint8_t kind;
-    uint8_t reserved043[3];
+    uint8_t reserved2[3];
     int16_t recruitType;
-    union { uint8_t reserved048[8];
+    union { uint8_t reserved3[8];
         /* raises the morale cap (004B7B50); set by soldiers at an academy */
         struct { int16_t hasMilitaryTraining;
             int16_t damageTotal; int16_t modelTotal; /* summed by 004B7C80 */
-            uint8_t reserved04e[2]; }; };
+            uint8_t reserved4[2]; }; };
     int16_t recentFight;
-    union { uint8_t reserved052[0x0a];
-        struct { uint8_t reserved052a[8]; int16_t layoutActive05a; }; };
+    union { uint8_t reserved5[0x0a];
+        struct { uint8_t reserved6[8]; int16_t layoutActive05a; }; };
     int16_t missileFired;
     int16_t missileAttackTimeout;
     int16_t missileAttackFormationId;
@@ -59,16 +59,16 @@ typedef struct NativeLegionRecord {
     uint8_t orientation;
     uint8_t monthsFromHome;
     uint8_t monthsVeryLowMorale;
-    union { uint8_t reserved074[6];
+    union { uint8_t reserved7[6];
         /* the T/L command keys (0x004157D3) choose the second layout */
-        struct { uint8_t reserved074a[3]; uint8_t alternateOrder; uint8_t reserved078[2]; }; };
+        struct { uint8_t reserved8[3]; uint8_t alternateOrder; uint8_t reserved9[2]; }; };
     int16_t strength;
-    union { uint8_t reserved07c[6];
+    union { uint8_t reserved10[6];
         /* the C command key (0x004158A0) opens the fort command only while
            it is zero; set by the move order 004B6A40 */
-        struct { uint8_t reserved07ca[2]; int16_t moveOrderActive; uint8_t reserved080[2]; }; };
+        struct { uint8_t reserved11[2]; int16_t moveOrderActive; uint8_t reserved12[2]; }; };
     int16_t deploymentStatus;
-    uint8_t reserved084[0x0c];
+    uint8_t reserved13[0x0c];
 } NativeLegionRecord;
 
 typedef struct FormationLayoutSpot {

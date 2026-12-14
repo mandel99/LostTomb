@@ -43,7 +43,7 @@ void GameFileRelayoutEmpireCities(
         EmpireCityRecord *city = &records[index].current;
         memset(city, 0, sizeof *city);
         city->inUse = old.inUse;
-        city->reserved01 = old.reserved01;
+        city->reserved = old.reserved;
         city->kind = old.kind;
         city->nameId = old.nameId;
         city->routeId = old.routeId;
@@ -58,7 +58,7 @@ void GameFileRelayoutEmpireCities(
         city->traderBlocked = old.traderBlocked;
         city->mapObject = old.mapObject;
         city->isSeaTrade = old.isSeaTrade;
-        city->reserved59 = old.reserved59;
+        city->reserved2 = old.reserved2;
         memcpy(city->traderWalkers, old.traderWalkers, sizeof city->traderWalkers);
     }
 }
@@ -94,16 +94,16 @@ void GameFileRelayoutStorages(
         const LegacyStorageRecord old = records[index].legacy;
         BuildingStorageRecord *storage = &records[index].current;
         memset(storage, 0, sizeof *storage);
-        storage->reserved00 = old.reserved00;
+        storage->reserved = old.reserved;
         storage->buildingId = old.buildingId;
-        storage->reserved06 = old.reserved06;
+        storage->reserved2 = old.reserved2;
         storage->inUse = old.inUse;
         storage->emptyAll = old.emptyAll;
         for (int32_t resource = ResourceNone; resource < Sandstone; ++resource) {
             storage->resourceState[resource] = old.resourceState[resource];
             storage->acceptAmount[resource] = old.acceptAmount[resource];
         }
-        memcpy(storage->reserved2e, old.reserved28, sizeof storage->reserved2e);
+        memcpy(storage->reserved3, old.reserved3, sizeof storage->reserved3);
     }
 }
 
@@ -181,8 +181,8 @@ void GameFileRebuildShipWalkerIds(
          ++walkerId) {
         const WalkerQueryRecord *walker = &walkers[walkerId];
         if (walker->type == Transport && walker->state == WalkerStateAlive &&
-            walker->actionState != WalkerActionDying && walker->transportState130 != 0) {
-            formations[walker->shipFormationId092].shipWalkerId = walkerId;
+            walker->actionState != WalkerActionDying && walker->hasLegionAboard != 0) {
+            formations[walker->shipFormationId].shipWalkerId = walkerId;
         }
     }
 }

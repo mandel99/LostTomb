@@ -30,69 +30,69 @@
 /* Typed views of native records (generated from verified instruction offsets). */
 typedef struct LifecycleBuilding {
     uint8_t state;
-    uint8_t reserved001[0x2];
+    uint8_t reserved[0x2];
     uint8_t size;
-    uint8_t reserved004[0x1];
+    uint8_t reserved2[0x1];
     uint8_t houseSize;
     int16_t x;
     int16_t y;
-    uint8_t reserved00a[0x2];
+    uint8_t reserved3[0x2];
     int32_t gridOffset;
     int16_t type;
     int16_t subtype;
-    uint8_t reserved014[0x8];
+    uint8_t reserved4[0x8];
     int16_t housePopulation;
-    uint8_t reserved01e[0x2];
+    uint8_t reserved5[0x2];
     int16_t distanceFromEntry;
-    uint8_t reserved022[0x8];
+    uint8_t reserved6[0x8];
     int16_t walkerId;
     int16_t walkerId2;
     int16_t immigrantWalkerId;
     int16_t walkerId4;
-    uint8_t reserved032[0x3];
+    uint8_t reserved7[0x3];
     uint8_t hasWaterAccess;
-    uint8_t reserved036[0x2];
+    uint8_t reserved8[0x2];
     int16_t monumentLink;
     int16_t nextPart;
     int16_t stock;
-    uint8_t reserved03e[0x1];
+    uint8_t reserved9[0x1];
     uint8_t hasWellAccess;
-    uint8_t reserved040[0x3];
+    uint8_t reserved10[0x3];
     uint8_t native43;
     uint8_t hasRoadAccess;
-    uint8_t reserved045[0x1];
+    uint8_t reserved11[0x1];
     int16_t damageRisk;
     int16_t fireRisk;
     uint16_t ruinTimer;
     uint8_t fireProof;
     uint8_t ruinSeed;
-    uint8_t reserved04e[0x2];
+    uint8_t reserved12[0x2];
     int16_t formationId;
-    uint8_t reserved052[0x25];
+    uint8_t reserved13[0x25];
     uint8_t hasFountain;
-    uint8_t reserved078[0xc];
-    uint8_t reserved084[0x1a];
+    uint8_t reserved14[0xc];
+    uint8_t reserved15[0x1a];
     int16_t supply9e[3];
-    uint8_t reserved0a4[0x2];
+    uint8_t reserved16[0x2];
     uint8_t recruitCount;
-    uint8_t reserved0a7[0x3];
+    uint8_t reserved17[0x3];
     uint8_t orientation;
-    uint8_t reserved0ab[0x3];
+    uint8_t reserved18[0x3];
     int16_t workerSlots[3];
-    int16_t runtimeValueB4; /* boat or farm laborer id */
+    int16_t boatWalkerId; /* boat or farm laborer id */
     int16_t walkerIdB6;
-    uint8_t reserved0b8[0x5];
+    uint8_t reserved19[0x5];
     uint8_t fireOrigin;
-    uint8_t reserved0be[0x3];
+    uint8_t reserved20[0x3];
     uint8_t storageSlot;
-    uint8_t reserved0c2[0x2];
+    uint8_t reserved21[0x2];
     int32_t linkedFerry;
-    uint8_t reserved0c8[0x2];
+    uint8_t reserved22[0x2];
     uint8_t ferrySlot;
     uint8_t dockQueueId;
     int16_t secondStock;
     int16_t secondResource;
-    uint8_t reserved0d0[0x34];
+    uint8_t reserved23[0x34];
     int16_t cartsPending;
     int16_t cartsMatching;
 } LifecycleBuilding;
@@ -125,7 +125,7 @@ _Static_assert(sizeof(LifecycleBuilding) == 0x108 &&
     offsetof(LifecycleBuilding, ruinSeed) == 0x4d &&
     offsetof(LifecycleBuilding, formationId) == 0x50 &&
     offsetof(LifecycleBuilding, hasFountain) == 0x77 &&
-    offsetof(LifecycleBuilding, runtimeValueB4) == 0xb4 &&
+    offsetof(LifecycleBuilding, boatWalkerId) == 0xb4 &&
     offsetof(LifecycleBuilding, supply9e) == 0x9e &&
     offsetof(LifecycleBuilding, recruitCount) == 0xa6 &&
     offsetof(LifecycleBuilding, orientation) == 0xaa &&
@@ -143,31 +143,31 @@ _Static_assert(sizeof(LifecycleBuilding) == 0x108 &&
     "native PharaohLifecycleBuilding layout");
 
 typedef struct LifecycleWalker {
-    uint8_t reserved000[0xa];
+    uint8_t reserved[0xa];
     uint8_t type;
     uint8_t resource;
-    uint8_t reserved00c[0x18];
+    uint8_t reserved2[0x18];
     int16_t destinationX;
     int16_t destinationY;
-    uint8_t reserved028[0x22];
+    uint8_t reserved3[0x22];
     int16_t crossX;
     int16_t crossY;
-    uint8_t reserved04e[0xb];
+    uint8_t reserved4[0xb];
     uint8_t crossAxis;
     int16_t homeBuilding;
     int16_t immigrantHome;
     int16_t destinationBuilding;
-    uint8_t reserved060[0xe];
+    uint8_t reserved5[0xe];
     uint8_t routeSlot;
-    uint8_t reserved06f[0x5];
+    uint8_t reserved6[0x5];
     int16_t cargo;
-    uint8_t reserved076[0x1c];
+    uint8_t reserved7[0x1c];
     uint8_t formationSlot;
-    uint8_t reserved093[0x89];
+    uint8_t reserved8[0x89];
     int32_t boatSlot;
-    uint8_t reserved120[0x3c];
+    uint8_t reserved9[0x3c];
     uint32_t crossShort;
-    uint8_t reserved160[0x24];
+    uint8_t reserved10[0x24];
 } LifecycleWalker;
 _Static_assert(sizeof(LifecycleWalker) == 0x184 &&
     offsetof(LifecycleWalker, type) == 0xa &&
@@ -188,62 +188,62 @@ _Static_assert(sizeof(LifecycleWalker) == 0x184 &&
     "native PharaohLifecycleWalker layout");
 
 typedef struct LifecycleCity {
-    uint8_t reserved000[0x24];
+    uint8_t reserved[0x24];
     int32_t population;
-    uint8_t reserved028[0x259c];
+    uint8_t reserved2[0x259c];
     int16_t peopleAtAge[100];
-    uint8_t reserved268c[0x58];
+    uint8_t reserved3[0x58];
     int32_t homelessRemoved;
-    uint8_t reserved26e8[0xa0];
+    uint8_t reserved4[0xa0];
     int16_t palaceX;
     int16_t palaceY;
     int32_t palaceGridOffset;
-    uint8_t reserved2790[0x14d4];
+    uint8_t reserved5[0x14d4];
     int32_t workshopStock[27];
-    uint8_t reserved3cd0[0x34];
+    uint8_t reserved6[0x34];
     int32_t workshopSpace[27];
-    uint8_t reserved3d70[0x5ca];
+    uint8_t reserved7[0x5ca];
     int16_t sphinxStage;
-    uint8_t reserved433c[0xd8];
+    uint8_t reserved8[0xd8];
     int32_t fireRiskTotal4414;
     int32_t damageRiskTotal4418;
-    uint8_t reserved441c[0x5c];
+    uint8_t reserved9[0x5c];
     int16_t templeComplexEnabled;
-    uint8_t reserved447a[0xc];
+    uint8_t reserved10[0xc];
     int16_t palacePlaced;
-    uint8_t reserved4488[0x2];
+    uint8_t reserved11[0x2];
     int16_t templeComplexUpgrades;
-    uint8_t reserved448c[0x18];
+    uint8_t reserved12[0x18];
     int16_t mansionX;
     int16_t mansionY;
     int32_t mansionGrid;
-    uint8_t reserved44ac[0x4];
+    uint8_t reserved13[0x4];
     int32_t mansionId;
-    uint8_t reserved44b4[0x140];
+    uint8_t reserved14[0x140];
     int16_t senateX;
     int16_t senateY;
     int32_t senateGrid;
-    uint8_t reserved45fc[0x4];
+    uint8_t reserved15[0x4];
     int32_t senateId;
-    uint8_t reserved4604[0x90];
+    uint8_t reserved16[0x90];
     int32_t rescuedCount;
-    uint8_t reserved4698[0x4];
+    uint8_t reserved17[0x4];
     int32_t highestPopulation;
-    uint8_t reserved46a0[0x8c];
+    uint8_t reserved18[0x8c];
     int32_t palaceId;
     int32_t monumentState[3];
     int32_t monumentIds[3];
-    uint8_t reserved4748[0x58];
+    uint8_t reserved19[0x58];
     int32_t festivalSquareX;
     int32_t festivalSquareY;
-    uint8_t reserved47a8[0x6c];
+    uint8_t reserved20[0x6c];
     int16_t festivalSquarePlaced;
-    uint8_t reserved4816[0x16a];
+    uint8_t reserved21[0x16a];
     int32_t priestsOut;
-    uint8_t reserved4984[0x18];
+    uint8_t reserved22[0x18];
     int32_t dockId;
     int32_t boatsOut;
-    uint8_t reserved49a4[0x2c];
+    uint8_t reserved23[0x2c];
     int32_t shipyardId;
     int32_t sphinxStageBeforeDelete;
 } LifecycleCity;
@@ -286,22 +286,22 @@ _Static_assert(sizeof(LifecycleCity) == 0x49d8 &&
     "native PharaohLifecycleCity layout");
 
 typedef struct LifecycleRoute { /* 0x0077DE00, stride 0x6A */
-    uint8_t reserved00[0x54];
+    uint8_t reserved[0x54];
     int16_t traderActive;
-    uint8_t reserved56[4];
+    uint8_t reserved2[4];
     int16_t traderWalkers[3];
-    uint8_t reserved60[0x6a - 0x60];
+    uint8_t reserved3[0x6a - 0x60];
 } LifecycleRoute;
 _Static_assert(sizeof(LifecycleRoute) == 0x6a &&
     offsetof(LifecycleRoute, traderWalkers) == 0x5a, "native route layout");
 
 typedef struct LifecycleFormation { /* 0x00BCB9C8, stride 0x90 */
     uint8_t inUse;
-    uint8_t reserved01[0x3f];
+    uint8_t reserved[0x3f];
     int16_t walkerSlot40;
-    uint8_t reserved42[0x84 - 0x42];
+    uint8_t reserved2[0x84 - 0x42];
     int32_t mountedWalker;
-    uint8_t reserved88[8];
+    uint8_t reserved3[8];
 } LifecycleFormation;
 _Static_assert(sizeof(LifecycleFormation) == 0x90 &&
     offsetof(LifecycleFormation, walkerSlot40) == 0x40 &&

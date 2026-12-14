@@ -69,7 +69,7 @@ CrtStrstreambuf *CrtStrstreambufConstruct(const CrtIostreamHost *host,
     buffer->streambuf.vtable = (const CrtStreambufVtable *)(uintptr_t)VtableStrstreambuf;
     buffer->dynamic = 1;
     buffer->minimum = 1;
-    buffer->reserved3c = 0;
+    buffer->reserved = 0;
     buffer->allocate = NULL;
     buffer->release = NULL;
     return buffer;
@@ -335,7 +335,7 @@ CrtOstream *CrtOstreamConstruct(const CrtIostreamHost *host,
     ios = CrtIosOf(stream);
     ios->vtable = VtableOstreamIos;
     host->iosInit(host->context, ios, buffer);
-    stream->reserved04 = 0;
+    stream->reserved = 0;
     return stream;
 }
 
@@ -426,7 +426,7 @@ CrtIstream *CrtIstreamConstruct(const CrtIostreamHost *host,
     host->iosInit(host->context, ios, buffer);
     CrtIosOf(stream)->flags |= IosSkipws;
     stream->gcount = 0;
-    stream->reserved04 = 0;
+    stream->reserved = 0;
     return stream;
 }
 

@@ -153,7 +153,7 @@ static void BindStreams(WindowsCrtRuntime *runtime)
         runtime->standardStreams[index].descriptor = UINT32_MAX;
     /* 0x00604E70: handle -1, no flags, pipe character 0x0A. */
     runtime->invalidRecord.handle = UINT32_MAX;
-    runtime->invalidRecord.reserved05[0] = 0x0au;
+    runtime->invalidRecord.lookahead[0] = 0x0au;
     runtime->streamPool = (LegacyStreamPool){ runtime->streams,
         512, RuntimeAllocateStream, runtime };
     runtime->streamMode = (CrtStreamModeContext){

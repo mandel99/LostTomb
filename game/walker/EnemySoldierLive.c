@@ -27,7 +27,7 @@ static WalkerQueryRecord *SoldierAdvance(const EnemySoldierLive *c,
     WalkerQueryRecord *w = &c->walkers[*c->currentWalker];
     if (++w->animationFrame >= SoldierFrames) w->animationFrame = 0;
     w->cartImageId = 0;
-    w->crossCountrySetup.reserved059 = routeMode;
+    w->crossCountrySetup.speedMultiplier = routeMode;
     return w;
 }
 
@@ -52,7 +52,7 @@ static WalkerQueryRecord *SoldierTick(const EnemySoldierLive *c)
 
 static int32_t SoldierFacing(const WalkerQueryRecord *w)
 {
-    if (w->actionState == WalkerActionFighting) return (int8_t)w->reserved013;
+    if (w->actionState == WalkerActionFighting) return (int8_t)w->attackDirection;
     if ((int8_t)w->direction >= 8) return (int8_t)w->previousDirection;
     return (int8_t)w->direction;
 }
@@ -125,7 +125,7 @@ void WalkerEnemyArcherActionLive(const EnemySoldierLive *c)
     WalkerQueryRecord *w = SoldierPrepare(c, TerrainUsageRoads);
     int32_t direction, formation;
     if (w == NULL) return;
-    formation = w->formationId60;
+    formation = w->formationIndex;
     w = SoldierTick(c);
     direction = PublishDirection(c, VolleyFacing(c, w, formation));
     SoldierImage(c, w, direction, EnemyImages(c, 100, 253), 1);
@@ -161,7 +161,7 @@ void WalkerKingdomInfantryActionLive(const EnemySoldierLive *c)
     if (w->actionState == WalkerActionFighting) {
         c->playSound(c->userData, *c->currentWalker, 12, 2);
         w = &c->walkers[*c->currentWalker];
-        direction = (int8_t)w->reserved013;
+        direction = (int8_t)w->attackDirection;
     } else {
         direction = SoldierFacing(w);
     }
@@ -224,7 +224,7 @@ static void SheetArcherImage(const EnemySoldierLive *c, WalkerQueryRecord *w,
 static void SheetArcherAction(const EnemySoldierLive *c, WalkerQueryRecord *w)
 {
     int32_t direction, formation;
-    formation = w->formationId60;
+    formation = w->formationIndex;
     w = SoldierTick(c);
     direction = PublishDirection(c, VolleyFacing(c, w, formation));
     SheetArcherImage(c, w, direction, c->imageGroups[257][0]);
@@ -279,7 +279,7 @@ void WalkerEnemy50ActionLive(const EnemySoldierLive *c) { FacingOnly(c, TerrainU
 void WalkerEnemy51ActionLive(const EnemySoldierLive *c)
 {
     WalkerQueryRecord *w = SoldierAdvance(c, TerrainUsageAttack);
-    const int32_t formation = w->formationId60;
+    const int32_t formation = w->formationIndex;
     w = SoldierTick(c);
     (void)PublishDirection(c, VolleyFacing(c, w, formation));
 }

@@ -6,8 +6,8 @@ typedef struct PyramidWorkDescriptor {
     int32_t part;
     int32_t firstWorkerThreshold;
     int32_t secondWorkerThreshold;
-    int32_t reserved0c;
-    int32_t reserved10;
+    int32_t reserved;
+    int32_t reserved2;
 } PyramidWorkDescriptor;
 
 uint8_t PyramidPieceHasPendingWork(

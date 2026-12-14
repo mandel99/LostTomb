@@ -48,7 +48,7 @@ void IndustryProductionUpdate(const IndustryProductionContext *c,
             continue;
         }
         if (o->isFloodplainFarm(o->userData, id) != 0) {
-            if (b->runtimeValueA6 != 0 && o->resourceBlocked(o->userData, id) == 0) {
+            if (b->assignedWalkerCount != 0 && o->resourceBlocked(o->userData, id) == 0) {
                 b->numWorkers = ModelLaborers(c, type);
             } else {
                 b->numWorkers = 0;
@@ -67,8 +67,8 @@ void IndustryProductionUpdate(const IndustryProductionContext *c,
             --b->industryCurseDays;
             continue;
         }
-        if (b->industryTimerA9 != 0) {
-            --b->industryTimerA9;
+        if (b->industryPauseDays != 0) {
+            --b->industryPauseDays;
         }
         if (o->productionPaused(o->userData, id) == 0) {
             b->industryProgress = (int16_t)(b->industryProgress + b->numWorkers);

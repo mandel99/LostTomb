@@ -90,7 +90,7 @@ static void DrawWalkers(OverlayTopContext *c,int32_t oddRow, int32_t y)
                 c->top->ground->scan->column = col;
                 while (walkerId > 0) {
                     const WalkerQueryRecord *f = (&c->top->ground->walkers[walkerId]);
-                    if (f->isGhost == 0 && f->monumentAction120 == 0) {
+                    if (f->isGhost == 0 && f->monumentWalkMode == 0) {
                         c->top->operations->drawWalker(c->top->operations->userData,walkerId, x, y, TopNoHighlight);
                         col = c->top->ground->scan->column;
                         row = c->top->ground->scan->row;

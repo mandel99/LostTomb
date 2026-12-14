@@ -75,7 +75,7 @@ int32_t OverlayFoodStockHeight(
         population = b->housePopulation;
     }
     for (index = 0; index < 8; ++index) {
-        stored += b->houseFood54[index];
+        stored += b->houseFood[index];
     }
     if (population == 0) {
         return 0;

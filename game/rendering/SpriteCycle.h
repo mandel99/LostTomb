@@ -5,32 +5,32 @@
 #include "map/OrientationIds.h"
 
 typedef struct SpriteCycleImage {
-    uint16_t reserved00;
+    uint16_t reserved;
     uint16_t extent;
     uint16_t anchor;
 } SpriteCycleImage;
 
 typedef struct SpriteCycleVariant {
-    uint16_t reserved00;
+    uint16_t reserved;
     uint16_t frameCount;
     const SpriteCycleImage *images;
 } SpriteCycleVariant;
 
 typedef struct SpriteCycleAction {
     uint8_t mode, flags, rate, repeats, nextAction;
-    uint8_t reserved05[6];
+    uint8_t reserved[6];
     uint8_t directions;
     const SpriteCycleVariant *variants;
 } SpriteCycleAction;
 
 typedef struct SpriteCycleSourceData {
-    uint8_t reserved00[0x1a];
+    uint8_t reserved[0x1a];
     uint16_t actionCount;
     const SpriteCycleAction *actions;
 } SpriteCycleSourceData;
 
 typedef struct SpriteCycleSource {
-    uint8_t reserved00[8];
+    uint8_t reserved[8];
     const SpriteCycleSourceData *data;
 } SpriteCycleSource;
 
@@ -60,15 +60,15 @@ typedef struct SpriteDirection {
 } SpriteDirection;
 
 typedef struct SpriteCycle {
-    uint32_t reserved00;
+    uint32_t reserved;
     SpriteCycleOrientation orientation;
-    uint8_t reserved08[0x10];
+    uint8_t reserved2[0x10];
     int32_t width, height, anchor;
-    uint8_t reserved24[0x10];
+    uint8_t reserved3[0x10];
     uint32_t flags;
     const SpriteCycleSource *source;
     uint16_t action;
-    uint16_t reserved3e;
+    uint16_t reserved4;
     union {
         const uint8_t *descriptor;
         const SpriteCycleAction *currentAction;
@@ -80,7 +80,7 @@ typedef struct SpriteCycle {
     float frame;
     float playbackRate;
     float actionRate;
-    uint8_t reserved54[0x24];
+    uint8_t reserved5[0x24];
     uint16_t repeatsRemaining;
 } SpriteCycle;
 

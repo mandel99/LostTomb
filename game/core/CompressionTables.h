@@ -20,12 +20,12 @@ typedef struct PkImplodeState {
     uint8_t distanceCodes[64];
     uint8_t characterBits[774];
     uint16_t characterCodes[774];
-    uint16_t reserved09ae;
+    uint16_t reserved;
     void *userData;
     PkReadFunction read;
     PkWriteFunction write;
     int16_t matchNext[516];
-    uint32_t reserved0dc4;
+    uint32_t reserved2;
     uint16_t hashToIndex[2304];
     uint16_t hashToIndexEnd;
     uint8_t output[2050];

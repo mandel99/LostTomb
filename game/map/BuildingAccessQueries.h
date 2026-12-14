@@ -20,11 +20,11 @@ typedef struct RoadAccessMap {
 
 typedef struct MastabaEntranceRow {
     int32_t entry;
-    uint8_t reserved04[124];
+    uint8_t reserved[124];
 } MastabaEntranceRow;
 typedef struct PyramidEntranceRow {
     int32_t entry;
-    uint8_t reserved04[956];
+    uint8_t reserved[956];
 } PyramidEntranceRow;
 typedef struct PyramidEntranceDirection {
     int32_t direction;

@@ -13,15 +13,15 @@ _Static_assert(offsetof(NativeLegionRecord,standardWalkerId)==64 &&
     offsetof(NativeLegionRecord,cursedBySeth)==100 &&
     offsetof(NativeLegionRecord,monthsLowMorale)==102 &&
     offsetof(NativeLegionRecord,monthsVeryLowMorale)==115 &&
-    offsetof(NativeLegionRecord,reserved07c)==124 &&
-    offsetof(NativeLegionRecord,reserved084)==132,
+    offsetof(NativeLegionRecord,reserved10)==124 &&
+    offsetof(NativeLegionRecord,reserved13)==132,
     "native order formation overlays");
 _Static_assert(sizeof(WalkerQueryRecord)==388 &&
-    offsetof(WalkerQueryRecord,reserved000)==0 &&
+    offsetof(WalkerQueryRecord,alternativeLocationIndex)==0 &&
     offsetof(WalkerQueryRecord,targetWalkerId)==130 &&
-    offsetof(WalkerQueryRecord,combatActionCounter134)==308 &&
+    offsetof(WalkerQueryRecord,marchTilesMoved)==308 &&
     offsetof(WalkerQueryRecord,movementSpeed)==316 &&
-    offsetof(WalkerQueryRecord,reserved140)==320,
+    offsetof(WalkerQueryRecord,paceBytes)==320,
     "native order walker overlays");
 
 static uint32_t RouteAdvance(int32_t *cursor)
@@ -273,7 +273,7 @@ uint32_t FormationLegionMoveToNative(
             if(!OrderEligible(c,f,id,0))continue;
             if(f->monthsLowMorale==1)FormationChangeMoraleNative(c->formations,formationId,10);
             const uint32_t selected=*c->currentWalkerId;
-            w->reserved000=0;w->combatActionCounter134=0;f->movementMode=FormationLayoutCharge;
+            w->alternativeLocationIndex=0;w->marchTilesMoved=0;f->movementMode=FormationLayoutCharge;
             w->movementSpeed=w->x;*WalkerTargetY(w)=w->y;w->actionState=SoldierActionChargeEngaging;
             c->walkers[selected].animationFrame=0;
         }
@@ -283,7 +283,7 @@ uint32_t FormationLegionMoveToNative(
         volatile WalkerQueryRecord *const w=&c->walkers[id];
         if(!OrderEligible(c,f,id,1))continue;
         if(f->monthsLowMorale==1)FormationChangeMoraleNative(c->formations,formationId,10);
-        w->reserved000=0;w->actionState=SoldierActionMarching;
+        w->alternativeLocationIndex=0;w->actionState=SoldierActionMarching;
         WalkerDetachSlotLink(c->walkers,c->slotWalkers,id);
     }
     return 1;
@@ -322,7 +322,7 @@ uint32_t FormationLegionAttackNearNative(
             volatile WalkerQueryRecord *const w=&c->walkers[id];
             if(!OrderEligible(c,f,id,0))continue;
             if(f->monthsLowMorale==1)FormationChangeMoraleNative(c->formations,formationId,10);
-            w->reserved000=0;w->combatActionCounter134=0;
+            w->alternativeLocationIndex=0;w->marchTilesMoved=0;
             w->movementSpeed=w->x;*WalkerTargetY(w)=w->y;
             w->actionState=SoldierActionAttacking;w->targetWalkerId=0;
             c->walkers[*c->currentWalkerId].animationFrame=0;
@@ -333,7 +333,7 @@ uint32_t FormationLegionAttackNearNative(
         volatile WalkerQueryRecord *const w=&c->walkers[id];
         if(!OrderEligible(c,f,id,1))continue;
         if(f->monthsLowMorale==1)FormationChangeMoraleNative(c->formations,formationId,10);
-        w->reserved000=0;w->actionState=SoldierActionAttacking;w->targetWalkerId=0;
+        w->alternativeLocationIndex=0;w->actionState=SoldierActionAttacking;w->targetWalkerId=0;
         WalkerDetachSlotLink(c->walkers,c->slotWalkers,id);
     }
     return 1;
@@ -365,7 +365,7 @@ uint32_t FormationLegionReturnToFortNative(
         volatile WalkerQueryRecord *const w=&c->walkers[id];
         if(!OrderEligible(c,f,id,1))continue;
         if(f->monthsLowMorale==1)FormationChangeMoraleNative(c->formations,formationId,10);
-        w->reserved000=0;w->combatActionCounter134=0;
+        w->alternativeLocationIndex=0;w->marchTilesMoved=0;
         w->movementSpeed=w->x;*WalkerTargetY(w)=w->y;w->actionState=SoldierActionCharging;
         WalkerDetachSlotLink(c->walkers,c->slotWalkers,id);
     }
@@ -427,7 +427,7 @@ void LegionReturnButtonNative(const NativeLegionOrderContext *c)
                 FormationChangeMoraleNative(c->formations,(int32_t)formationId,10);
                 selected=*c->currentWalkerId;
             }
-            w->reserved000=0;w->combatActionCounter134=0;
+            w->alternativeLocationIndex=0;w->marchTilesMoved=0;
             w->movementSpeed=w->x;*WalkerTargetY(w)=w->y;w->actionState=SoldierActionDeployed;
             c->walkers[selected].animationFrame=0;
         }

@@ -7,7 +7,7 @@ enum { SphinxWorkSpotCount = 22 };
 typedef struct SphinxWorkSpot {
     int32_t stage;
     int32_t walkerType;
-    uint8_t reserved08[8];
+    uint8_t reserved[8];
 } SphinxWorkSpot;
 
 void SphinxGetWorkPercentages(

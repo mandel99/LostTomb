@@ -6,7 +6,7 @@ int32_t BuildingFollowLink(
 {
     int32_t count = 0;
     do {
-        int32_t next = buildings[id].runtimeValue038;
+        int32_t next = buildings[id].prevPartBuildingId;
         if (next < 1) return id;
         id = next;
     } while (++count < 0x20d);

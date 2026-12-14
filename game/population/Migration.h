@@ -28,25 +28,25 @@ enum {
 /* Typed view of the native 0x108-byte building record fields used here. */
 typedef struct MigrationHouse {
     uint8_t state;
-    uint8_t reserved01[3];
+    uint8_t reserved[3];
     uint8_t houseIsMerged;
     uint8_t houseSize;
     int16_t x;
     int16_t y;
-    uint8_t reserved0a[8];
+    uint8_t reserved2[8];
     int16_t subtype;
-    uint8_t reserved14[8];
+    uint8_t reserved3[8];
     int16_t housePopulation;
     int16_t housePopulationRoom;
     int16_t distanceFromEntry;
     int16_t houseHighestPopulation;
-    uint8_t reserved24[0x0a];
+    uint8_t reserved4[0x0a];
     int16_t immigrantWalkerId;
-    uint8_t reserved30[0x1d];
+    uint8_t reserved5[0x1d];
     uint8_t houseWalkerGenerationDelay;
-    uint8_t reserved4e[0x39];
+    uint8_t reserved6[0x39];
     uint8_t houseIsSick;
-    uint8_t reserved88[0x108 - 0x88];
+    uint8_t reserved7[0x108 - 0x88];
 } MigrationHouse;
 
 _Static_assert(sizeof(MigrationHouse) == 0x108 &&
@@ -61,21 +61,21 @@ _Static_assert(sizeof(MigrationHouse) == 0x108 &&
 
 /* Typed view of the native 0x49D8-byte city/player bank fields used here. */
 typedef struct MigrationCity {
-    uint8_t reserved0000[2];
+    uint8_t reserved[2];
     uint8_t inUse;
-    uint8_t reserved0003[0x0d];
+    uint8_t reserved2[0x0d];
     int32_t sentiment;
-    uint8_t reserved0014[4];
+    uint8_t reserved3[4];
     int32_t health;
-    uint8_t reserved001c[8];
+    uint8_t reserved4[8];
     int32_t population;
     int32_t previousPopulation;
-    uint8_t reserved002c[8];
+    uint8_t reserved5[8];
     int32_t totalCapacity;
     int32_t roomInHouses;
-    uint8_t reserved003c[0x25c4 - 0x3c];
+    uint8_t reserved6[0x25c4 - 0x3c];
     int16_t peopleAtAge[100];
-    uint8_t reserved268c[0x26dc - 0x268c];
+    uint8_t reserved7[0x26dc - 0x268c];
     int32_t birthsThisYear;
     int32_t deathsThisYear;
     int32_t yearlyReset26e4;
@@ -83,36 +83,36 @@ typedef struct MigrationCity {
     int32_t emigrationAmountPerBatch;
     int32_t emigrationQueue;
     int32_t immigrationQueue;
-    uint8_t reserved26f8[4];
+    uint8_t reserved8[4];
     int32_t populationLastChange;
     int32_t averagePopulation;
     int32_t cumulativePopulation;
-    uint8_t reserved2708[8];
+    uint8_t reserved9[8];
     int32_t yearsCounted;
     int32_t yearlyUpdateRequested;
-    uint8_t reserved2718[8];
+    uint8_t reserved10[8];
     int32_t immigratedToday;
     int32_t emigratedToday;
     int32_t refusedImmigrantsToday;
     int32_t migrationPercentage;
-    uint8_t reserved2730[4];
+    uint8_t reserved11[4];
     int32_t emigrationDuration;
     int32_t immigrationDuration;
     int32_t migrationNewcomers;
-    uint8_t reserved2740[0x2778 - 0x2740];
+    uint8_t reserved12[0x2778 - 0x2740];
     int16_t entryPointX;
     int16_t entryPointY;
-    uint8_t reserved277c[0x2b20 - 0x277c];
+    uint8_t reserved13[0x2b20 - 0x277c];
     int32_t lowerClassPercentage;
     int32_t workingAgePopulation;
     int32_t workforce;
-    uint8_t reserved2b2c[0x4634 - 0x2b2c];
+    uint8_t reserved14[0x4634 - 0x2b2c];
     int32_t enemies;
-    uint8_t reserved4638[0x4644 - 0x4638];
+    uint8_t reserved15[0x4644 - 0x4638];
     int32_t kingdomSoldiers;
-    uint8_t reserved4648[0x469c - 0x4648];
+    uint8_t reserved16[0x469c - 0x4648];
     int32_t highestPopulation;
-    uint8_t reserved46a0[0x49d8 - 0x46a0];
+    uint8_t reserved17[0x49d8 - 0x46a0];
 } MigrationCity;
 
 _Static_assert(sizeof(MigrationCity) == 0x49d8 &&

@@ -4,12 +4,12 @@
 #include "rendering/WalkerOverlay.h"
 
 typedef struct FormationDrawRecord {
-    uint8_t reserved00[2], legionId, reserved03[0x76];
+    uint8_t reserved[2], legionId, reserved2[0x76];
     int16_t experience;
-    uint8_t reserved7c[6];
+    uint8_t reserved3[6];
     int16_t requestEventId;
     int32_t shipWalkerId;
-    uint8_t reserved88[8];
+    uint8_t reserved4[8];
 } FormationDrawRecord;
 
 typedef struct WalkerDrawOperations {

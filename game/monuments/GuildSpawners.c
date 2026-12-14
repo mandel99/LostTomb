@@ -24,7 +24,7 @@ static int32_t AllowedWalkers(GuildSpawnContext *c, BuildingTypeRecord *b, int32
 {
     int32_t pct;
     if (b->housesCovered < 1)
-        b->nativeC3 = 2;
+        b->problemFlag = 2;
     if (!c->hasRoadAccess(c->user, b->x, b->y,
             b->size))
         return 0;
@@ -42,10 +42,10 @@ static int32_t AllowedWalkers(GuildSpawnContext *c, BuildingTypeRecord *b, int32
 /* Count gate: the native code clears the spawn delay between two equal checks. */
 static int MaySpawn(BuildingTypeRecord *b, int32_t allowed)
 {
-    if (allowed == 0 || b->runtimeValueA6 >= allowed)
+    if (allowed == 0 || b->assignedWalkerCount >= allowed)
         return 0;
     b->walkerSpawnDelay = 0;
-    return b->runtimeValueA6 < allowed;
+    return b->assignedWalkerCount < allowed;
 }
 
 static int32_t Create(GuildSpawnContext *c, BuildingTypeRecord *b, int32_t id, int32_t type)
@@ -87,7 +87,7 @@ void GuildSpawnMonumentWorker(GuildSpawnContext *c, int32_t buildingId)
     if (!MaySpawn(b, AllowedWalkers(c, b, buildingId, 1)) || b->guildMaterialStock < 400)
         return;
     w = Create(c, b, buildingId, Carpenter);
-    b->runtimeValueA6 = (uint8_t)(b->runtimeValueA6 + 1);
+    b->assignedWalkerCount = (uint8_t)(b->assignedWalkerCount + 1);
     c->setPatrolTarget(c->user, w);
     Walker(c, w)->roamLength = 0;
     if (c->findMonumentJob(c->user, Walker(c, w)->x,
@@ -107,7 +107,7 @@ static void SpawnSimple(GuildSpawnContext *c, int32_t buildingId, int32_t type,
     w = Create(c, b, buildingId, type);
     c->setPatrolTarget(c->user, w);
     Walker(c, w)->roamLength = 0;
-    b->runtimeValueA6 = (uint8_t)(b->runtimeValueA6 + 1);
+    b->assignedWalkerCount = (uint8_t)(b->assignedWalkerCount + 1);
     b->guildMaterialStock = 0;
     if (clearLoads)
         b->storageLinkAmount = 0;
@@ -132,7 +132,7 @@ void GuildSpawnArtisan(GuildSpawnContext *c, int32_t buildingId)
     w = Create(c, b, buildingId, TombArtisan);
     c->setPatrolTarget(c->user, w);
     Walker(c, w)->roamLength = 0;
-    b->runtimeValueA6 = (uint8_t)(b->runtimeValueA6 + 1);
+    b->assignedWalkerCount = (uint8_t)(b->assignedWalkerCount + 1);
     b->guildMaterialStock = 0;
     if (b->secondaryInputStock > 99 && c->findPaintTask(c->user,
             Walker(c, w)->x, Walker(c, w)->y, w)) {

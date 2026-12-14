@@ -6,7 +6,7 @@ typedef struct CheatRecord {
     const uint8_t *encodedName;
     void (*callback)(void);
     uint8_t allowedWhenDisabled;
-    uint8_t reserved09[3];
+    uint8_t reserved[3];
 } CheatRecord;
 
 int32_t CheatFind(const char *text, uint8_t inputEnabled,

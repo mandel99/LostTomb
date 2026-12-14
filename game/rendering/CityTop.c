@@ -7,7 +7,7 @@
 #include "building/BuildingTypeIds.h"
 #include "walker/WalkerTypeIds.h"
 #include <stddef.h>
-_Static_assert(offsetof(BuildingTypeRecord,renderWarning087)==0x87,"native warning byte");
+_Static_assert(offsetof(BuildingTypeRecord,houseDiseaseState)==0x87,"native warning byte");
 
 static int32_t S(uint32_t bits){return (int32_t)bits;}
 static void DrawTop(CityTopContext *c,int32_t image,int32_t x,int32_t y){const UpperSpriteDrawContext top={c->draw->images,c->draw->imagePixels,*c->draw->imageCount,c->draw->clip,c->draw->surfacePixels,c->draw->pitchBytes,*c->draw->tint,&c->draw->state->source.pixels};(void)ImageDrawIsometricTop(&top,image,x,y);}
@@ -86,7 +86,7 @@ static void DrawBase(CityTopContext *c,uint32_t tile,uint32_t index,uint32_t alt
     int32_t building=BuildingId(c,tile);
     uint32_t footprint,image,px,py,direction;
     uint16_t type;
-    if(building!=0&&(c->ground->buildings[building].renderTintBf)!=0)(*c->ground->tint)=0xf863;
+    if(building!=0&&(c->ground->buildings[building].demolitionMarked)!=0)(*c->ground->tint)=0xf863;
     footprint=(c->ground->footprints[tile])&15u;image=(c->ground->images[tile]);(*c->ground->currentImage)=image;
     type=((uint16_t)c->ground->buildings[building].buildingType);
     if(type==Pyramid){*extra=32;c->operations->drawPyramid(c->operations->userData,image,x,y,building);}
@@ -111,8 +111,8 @@ static void DrawBase(CityTopContext *c,uint32_t tile,uint32_t index,uint32_t alt
                 }
             }
             if((c->ground->buildings[building].houseSize)!=0){
-                if((c->ground->buildings[building].renderWarning087)==1)ImageDraw(c->draw,SpriteGroupFirstImage(c->animations->groups,366),x+18u,y-32u);
-                if((c->ground->buildings[building].houseSize)!=0&&(c->ground->buildings[building].renderWarning087)==2)ImageDraw(c->draw,SpriteGroupFirstImage(c->animations->groups,742),x+18u,y-32u);
+                if((c->ground->buildings[building].houseDiseaseState)==1)ImageDraw(c->draw,SpriteGroupFirstImage(c->animations->groups,366),x+18u,y-32u);
+                if((c->ground->buildings[building].houseSize)!=0&&(c->ground->buildings[building].houseDiseaseState)==2)ImageDraw(c->draw,SpriteGroupFirstImage(c->animations->groups,742),x+18u,y-32u);
             }
         }
     }
@@ -142,13 +142,13 @@ static void DetailAnimation(CityTopContext *c,uint32_t image,uint32_t frames,int
         }
         base=SpriteGroupFirstImage(c->animations->groups,group);BuildingDrawSpriteAtOffset(c->animations,base-1u+frames,x,y,px-8u+(c->ground->scan->tileX[3])*2u,py+(c->ground->scan->tileY[3]));break;
     case Dock:case DockUp:
-        actor=(int16_t)((uint16_t)c->ground->buildings[building].runtimeValueB4);base=SpriteGroupFirstImage(c->animations->groups,546);variant=(image-base)&3u;chosen=(variant-1u)&3u;
+        actor=(int16_t)((uint16_t)c->ground->buildings[building].boatWalkerId);base=SpriteGroupFirstImage(c->animations->groups,546);variant=(image-base)&3u;chosen=(variant-1u)&3u;
         group=632;
         if(actor!=0&&c->ground->walkers[actor].actionState==TradeShipActionDocked){variant+=4;group=633;if(S(frames)>20)frames=20;}
         base=SpriteGroupFirstImage(c->animations->groups,group);
         BuildingDrawSpriteAtOffset(c->animations,base+chosen-4u+frames*4u,x,y,offsets[variant*2u],offsets[variant*2u+1u]);break;
-    case Shipwright:BuildingDrawShipwrightAnimation(c->animations,image,frames,x,y,((uint16_t)c->ground->buildings[building].runtimeValueB4));break;
-    case FishingWharf:BuildingDrawFishingWharfAnimation(c->animations,image,frames,x,y,(int16_t)((uint16_t)c->ground->buildings[building].runtimeValueB4));break;
+    case Shipwright:BuildingDrawShipwrightAnimation(c->animations,image,frames,x,y,((uint16_t)c->ground->buildings[building].boatWalkerId));break;
+    case FishingWharf:BuildingDrawFishingWharfAnimation(c->animations,image,frames,x,y,(int16_t)((uint16_t)c->ground->buildings[building].boatWalkerId));break;
     case GoldMine:case GemstoneMine:case CopperMine:BuildingDrawMineAnimation(c->animations,image,frames,x,y);break;
     case StoneQuarry:case LimestoneQuarry:case GraniteQuarry:case SandstoneQuarry:BuildingDrawQuarryAnimation(c->animations,image,frames,x,y);break;
     case Bandstand:BuildingDrawBandstandAnimation(c->animations,image,frames,x,y);break;
@@ -199,7 +199,7 @@ static void DrawDetail(CityTopContext *c,uint32_t tile,uint32_t x,uint32_t y)
     }else{
         if(((c->ground->propertyFlags[tile])&0x40)==0)return;
         building=BuildingId(c,tile);
-        if(building!=0&&(c->ground->buildings[building].renderTintBf)!=0)(*c->ground->tint)=0xf863;
+        if(building!=0&&(c->ground->buildings[building].demolitionMarked)!=0)(*c->ground->tint)=0xf863;
         type=((uint16_t)c->ground->buildings[building].buildingType);
         if(type==Granary||type==GranaryUp){c->operations->drawGranaryStores(c->operations->userData,building,tile,x,y);tile=(c->ground->scan->tile);}
         type=((uint16_t)c->ground->buildings[building].buildingType);
@@ -255,7 +255,7 @@ void CityDrawTop(CityTopContext *c,uint32_t actorParameter)
                         id=(int16_t)((uint16_t)c->ground->walkerIds[tile]);
                         while(id>0){
 
-                            if(c->ground->walkers[id].isGhost==0&&(uint16_t)c->ground->walkers[id].monumentAction120==0){
+                            if(c->ground->walkers[id].isGhost==0&&(uint16_t)c->ground->walkers[id].monumentWalkMode==0){
                                 c->operations->drawWalker(c->operations->userData,id,x,y,actorParameter);column=(c->ground->scan->column);row=(c->ground->scan->row);
                             }
                             id=(int16_t)(uint16_t)c->ground->walkers[id].nextWalkerIdOnSameTile;
@@ -287,7 +287,7 @@ void CityDrawTop(CityTopContext *c,uint32_t actorParameter)
                         id=(int16_t)((uint16_t)c->ground->walkerIds[tile]);
                         while(id>0){
 
-                            if(c->ground->walkers[id].isGhost==0&&(uint16_t)c->ground->walkers[id].monumentAction120==0){
+                            if(c->ground->walkers[id].isGhost==0&&(uint16_t)c->ground->walkers[id].monumentWalkMode==0){
                                 c->operations->drawWalker(c->operations->userData,id,x,y,actorParameter);column=(c->ground->scan->column);row=(c->ground->scan->row);
                             }
                             id=(int16_t)(uint16_t)c->ground->walkers[id].nextWalkerIdOnSameTile;

@@ -6,7 +6,7 @@
 #include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,terrainUsage)==0x72 && offsetof(WalkerQueryRecord,isGhost)==0x65 &&
     offsetof(WalkerQueryRecord,cartImageId)==0x180 && offsetof(WalkerQueryRecord,slotLinkId)==0x3a &&
-    offsetof(WalkerQueryRecord,relatedBuildingId5c)==0x5c && offsetof(BuildingTypeRecord,farmProgress)==0x54 &&
+    offsetof(WalkerQueryRecord,targetBuildingId)==0x5c && offsetof(BuildingTypeRecord,farmProgress)==0x54 &&
     offsetof(BuildingTypeRecord,immigrantWalkerId)==0x2e && offsetof(BuildingTypeRecord,distanceFromEntry)==0x20,
     "locust walker layout");
 
@@ -65,7 +65,7 @@ void WalkerLocustActionLive(const LocustLive *c)
     w->terrainUsage = TerrainUsageUnrestricted;
     w->cartImageId = 0;
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
-    farm = &c->buildings[w->relatedBuildingId5c];
+    farm = &c->buildings[w->targetBuildingId];
     if (farm->state != BuildingStateInUse) {
         w->state = WalkerStateDead;
         return;

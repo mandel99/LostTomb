@@ -5,7 +5,7 @@
 #include "building/BuildingStateIds.h"
 #include "walker/TerrainUsageIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(BuildingTypeRecord,runtimeValueA6)==0xa6 &&
+_Static_assert(offsetof(BuildingTypeRecord,assignedWalkerCount)==0xa6 &&
     offsetof(WalkerQueryRecord,destinationGridOffset)==0x28 && offsetof(WalkerQueryRecord,maxRoamLength)==0x42,
     "tomb artisan fields");
 
@@ -31,7 +31,7 @@ static int32_t IsRoyalTomb(const TombArtisanLive *c, int32_t buildingId)
 /* The guild counts its artisans in +0xA6. */
 static void LeaveGuild(const TombArtisanLive *c, int32_t guild)
 {
-    --c->buildings[guild].runtimeValueA6;
+    --c->buildings[guild].assignedWalkerCount;
 }
 
 static void ArtisanRoam(const TombArtisanLive *c, WalkerQueryRecord *w)

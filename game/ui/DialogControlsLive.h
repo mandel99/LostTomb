@@ -8,9 +8,9 @@
 
 typedef struct DialogPageControls {
     int16_t type, subtype;
-    uint8_t reserved04[6];
+    uint8_t reserved[6];
     int16_t width, height;
-    uint8_t reserved0e[66];
+    uint8_t reserved2[66];
 } DialogPageControls;
 _Static_assert(sizeof(DialogPageControls)==80,"native page stride");
 _Static_assert(offsetof(DialogPageControls,width)==10,"native page width");

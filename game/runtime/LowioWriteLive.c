@@ -55,7 +55,7 @@ int32_t CrtResizeFileLive(const LowioWriteLive *c,uint32_t fd,int32_t length){
     }else if(diff<0){CrtSeekDescriptor(s,fd,length,0);if(!c->setEndOfFile(CrtGetOsHandle(s,fd))){result=-1;*s->errorNumber=13;*s->dosError=c->lastError();}}
     CrtSeekDescriptor(s,fd,(int32_t)old,0);return result;
 }
-static void InitBlock(CrtLowioRecord *p){for(unsigned i=0;i<32;++i){p[i].flags=0;p[i].handle=UINT32_MAX;p[i].reserved05[0]=10;}}
+static void InitBlock(CrtLowioRecord *p){for(unsigned i=0;i<32;++i){p[i].flags=0;p[i].handle=UINT32_MAX;p[i].lookahead[0]=10;}}
 static uint32_t Read32(const uint8_t *p){return (uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24);}
 void CrtLowioStartupLive(const LowioStartupLive *c){
     CrtLowioState *s=c->lowio;CrtLowioRecord *p=CrtMalloc(c->heap,256);if(!p){c->fatalError(0x1b);return;}

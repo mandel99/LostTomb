@@ -20,7 +20,7 @@ _Static_assert(sizeof(WalkerTypeProperties) == 56 &&
     offsetof(WalkerTypeProperties, speed) == 0x20, "native walker properties");
 _Static_assert(offsetof(WalkerQueryRecord, displacedPeople) == 0x64 &&
     offsetof(WalkerQueryRecord, isGhost) == 0x65 &&
-    offsetof(WalkerQueryRecord, relatedBuildingId5c) == 0x5c &&
+    offsetof(WalkerQueryRecord, targetBuildingId) == 0x5c &&
     offsetof(WalkerQueryRecord, terrainUsage) == 0x72 &&
     offsetof(WalkerQueryRecord, cartOffsetX) == 0x6c &&
     offsetof(WalkerQueryRecord, cartImageId) == 0x180, "native walker fields");
@@ -175,7 +175,7 @@ void WalkerImmigrantAction(const MigrantActionContext *c)
     const int32_t id = *c->currentWalker;
     WalkerQueryRecord *w = &c->walkers[id];
     const int32_t speed = c->properties[w->type].speed;
-    const int32_t home = w->relatedBuildingId5c;
+    const int32_t home = w->targetBuildingId;
     BuildingTypeRecord *b = &c->buildings[home];
     int water;
 
@@ -341,7 +341,7 @@ static void GoToHouse(const MigrantActionContext *c, int32_t id, int32_t house)
 {
     WalkerQueryRecord *w = &c->walkers[id];
     c->buildings[house].immigrantWalkerId = (int16_t)id;
-    w->relatedBuildingId5c = (int16_t)house;
+    w->targetBuildingId = (int16_t)house;
     w->actionState = MigrantActionWalking;
     SetRoadDestination(c, w);
     w->roamLength = 0;
@@ -356,7 +356,7 @@ static uint32_t HouseRoad(const MigrantActionContext *c, int32_t house)
 static void HomelessEnter(const MigrantActionContext *c, int32_t id)
 {
     WalkerQueryRecord *w = &c->walkers[id];
-    const int32_t house = w->relatedBuildingId5c;
+    const int32_t house = w->targetBuildingId;
     BuildingTypeRecord *b = &c->buildings[house];
     int32_t capacity;
 
@@ -410,7 +410,7 @@ void WalkerHomelessAction(const MigrantActionContext *c)
     case MigrantActionWalking:
         w->isGhost = 0;
         WalkerSpeedScheduleLive(c->speed, id, (uint32_t)speed);
-        house = w->relatedBuildingId5c;
+        house = w->targetBuildingId;
         if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) {
             w->state = WalkerStateDead;
             c->buildings[house].immigrantWalkerId = 0;

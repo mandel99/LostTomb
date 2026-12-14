@@ -139,10 +139,10 @@ void DebugWalkerDraw(const DebugWalkerContext *s)
     *text->cursorX = 0;
     WalkerNumber(c,s->walkers[*s->watched].buildingId,
         agentForText,8,panelY+0x130);
-    WalkerNumber(c,s->walkers[*s->watched].relatedBuildingId5c,
+    WalkerNumber(c,s->walkers[*s->watched].targetBuildingId,
         immigrantToText,*text->cursorX+8,panelY+0x130);
     *text->cursorX = 0;
-    WalkerNumber(c,s->walkers[*s->watched].reserved062[2],
+    WalkerNumber(c,s->walkers[*s->watched].displacedPeople,
         peopleText,8,panelY+0x13c);
     WalkerNumber(c,s->walkers[*s->watched].isGhost,
         ghostText,*text->cursorX+8,panelY+0x13c);
@@ -160,8 +160,8 @@ _Static_assert(sizeof(WalkerQueryRecord) == 0x184 &&
     offsetof(WalkerQueryRecord,crossCountryX) == 0x4a &&
     offsetof(WalkerQueryRecord,crossCountryY) == 0x4c &&
     offsetof(WalkerQueryRecord,buildingId) == 0x5a &&
-    offsetof(WalkerQueryRecord,relatedBuildingId5c) == 0x5c &&
-    offsetof(WalkerQueryRecord,reserved062) + 2 == 0x64 &&
+    offsetof(WalkerQueryRecord,targetBuildingId) == 0x5c &&
+    offsetof(WalkerQueryRecord,reserved6) + 2 == 0x64 &&
     offsetof(WalkerQueryRecord,isGhost) == 0x65,
     "native figure debug record views");
 

@@ -31,7 +31,7 @@ void AdvisorFrameDraw(const AdvisorFrameContext *c)
        the last record keeps its state while all 14 are drawn. */
     for (int32_t i = 0; i < AdvisorButtonCount - 1; ++i) {
         int32_t parameter;
-        memcpy(&parameter, c->buttons[i].reserved1c, sizeof parameter);
+        memcpy(&parameter, c->buttons[i].primaryParameter, sizeof parameter);
         c->buttons[i].enabled = c->advisorAvailable[parameter] != 0;
     }
     o->imageButtons(o->userData, x, y, c->buttons, AdvisorButtonCount);

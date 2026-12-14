@@ -20,9 +20,9 @@ typedef struct EmpireWindowOperations {
 
 /* Native city route view (0x0077DE00, stride 0x6A): BYTE +3 is the name id. */
 typedef struct EmpireCityNameView {
-    uint8_t reserved00[3];
+    uint8_t reserved[3];
     uint8_t nameId;
-    uint8_t reserved04[0x6a - 4];
+    uint8_t reserved2[0x6a - 4];
 } EmpireCityNameView;
 
 typedef struct EmpireWindowState {

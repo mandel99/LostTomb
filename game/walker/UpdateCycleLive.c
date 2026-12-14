@@ -4,7 +4,7 @@
 #include <string.h>
 #include "walker/WalkerStateIds.h"
 _Static_assert(sizeof(WalkerQueryRecord)==0x184,"walker stride");
-_Static_assert(offsetof(WalkerQueryRecord,targetId084)==0x84,"target offset");
+_Static_assert(offsetof(WalkerQueryRecord,targetedByWalkerId)==0x84,"target offset");
 _Static_assert(offsetof(WalkerQueryRecord,targetWalkerId)==0x82,"reciprocal target offset");
 _Static_assert(offsetof(WalkerQueryRecord,progressOnTile)==0x39,"progress offset");
 /* 0x00489B70 */
@@ -21,10 +21,10 @@ void WalkerUpdateCycleLive(const WalkerUpdateCycleLiveState *c)
         int32_t id=*c->currentWalker;
         WalkerQueryRecord *w=&c->walkers[id];
         if (w->state) {
-            const int16_t target=w->targetId084;
+            const int16_t target=w->targetedByWalkerId;
             if (target) {
-                if (c->walkers[target].state!=WalkerStateAlive) w->targetId084=0;
-                if (c->walkers[target].targetWalkerId!=id) w->targetId084=0;
+                if (c->walkers[target].state!=WalkerStateAlive) w->targetedByWalkerId=0;
+                if (c->walkers[target].targetWalkerId!=id) w->targetedByWalkerId=0;
             }
             ++*c->activeCount;
             WalkerActionProfileBegin(c->profile,w->type);

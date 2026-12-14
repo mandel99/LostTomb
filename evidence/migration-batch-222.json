@@ -1,0 +1,25 @@
+{
+  "batch": 222,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Walker, building and interface record fields named; no function migrated",
+  "method": "Record bytes known only by offset are named after what the game keeps there; shared bytes become unions with one name per use. The unused padding is numbered.",
+  "named": 0,
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "97bb6b281461e48b253766d6b38bb85581e5f7b8592d0bfb97a3ba04876a6510",
+    "library_sha256": "a181e58ca59913c2a4133017cc47482201158077cd3af065c8a4cf9560f9b9a1",
+    "executable_sha256": "6f232cb282fb50babaa2696998de51974864f561bfedc11c94b13afee26c5ade",
+    "cmake_sha256": "fca0839019fbce05d62a61eee82b469dff32f090a5886325f43de78191438fb3",
+    "migration_workflow_sha256": "16054ee82f7de43deddae845ca4a5132e36b0fde248207410f1cb0e607321cd9"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX",
+    "result": "0 warnings"
+  },
+  "object_comparison": {
+    "method": "Every section and relocation target of every object file before and after, with the renamed symbols mapped",
+    "result": "identical in 1003 of 1011 objects; two differ only in field names printed by diagnostics, six in register choice or store merging, with the offset, size and type of all 112 renamed fields checked equal"
+  }
+}

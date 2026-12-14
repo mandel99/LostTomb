@@ -9,10 +9,10 @@
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,entertainmentBuildingId)==0x5e &&
-    offsetof(WalkerQueryRecord,isGhost)==0x65 && offsetof(WalkerQueryRecord,reserved06e)==0x6e &&
+    offsetof(WalkerQueryRecord,isGhost)==0x65 && offsetof(WalkerQueryRecord,reserved8)==0x6e &&
     offsetof(WalkerQueryRecord,terrainUsage)==0x72 &&
-    offsetof(WalkerQueryRecord,destinationPayload074)==0x74 &&
-    offsetof(WalkerQueryRecord,transportState154)==0x154 &&
+    offsetof(WalkerQueryRecord,carriedAmount)==0x74 &&
+    offsetof(WalkerQueryRecord,retryCount)==0x154 &&
     offsetof(WalkerQueryRecord,cartImageId)==0x180 &&
     offsetof(BuildingTypeRecord,roadAccessX)==0x26 &&
     offsetof(BuildingTypeRecord,numWorkers)==0x40, "trader layout");
@@ -72,7 +72,7 @@ static void CaravanWait(const TraderWalkerLive *c, int32_t id)
     WalkerQueryRecord *w = Current(c);
 
     if (++w->waitTicks > 20) {
-        const int32_t yard = c->yardSearch(c->userData, id, w->x, w->y, w->reserved06e[0], 0);
+        const int32_t yard = c->yardSearch(c->userData, id, w->x, w->y, w->tradeCityId, 0);
         w = Current(c);
         if (yard != 0) {
             w->entertainmentBuildingId = (int16_t)yard;
@@ -103,12 +103,12 @@ static void CaravanToYard(const TraderWalkerLive *c, int32_t id, int32_t speed)
     } else if (w->direction == RouteFinished) {
         c->detachSlot(c->userData, id);
     } else if (w->direction == RouteLost) {
-        if (++w->transportState154 >= 100) {
+        if (++w->retryCount >= 100) {
             w->state = WalkerStateDead;
             w->isGhost = 1;
         }
     } else {
-        w->transportState154 = 0;
+        w->retryCount = 0;
     }
     w = Current(c);
     yard = &c->buildings[w->entertainmentBuildingId];
@@ -128,37 +128,37 @@ static void CaravanTrade(const TraderWalkerLive *c, int32_t id)
         int32_t failed = 0, resource = ResourceNone;
         w->waitTicks = 0;
         if (c->storageCanExport(c->userData, id, w->owner, w->entertainmentBuildingId,
-                w->reserved06e[0]) != 0) {
+                w->tradeCityId) != 0) {
             w = Current(c);
             resource = c->tradeExport(c->userData, w->owner, w->entertainmentBuildingId,
-                w->reserved06e[0]);
+                w->tradeCityId);
         }
         if (resource != ResourceNone) {
-            CountTraded(c, Current(c)->reserved06e[0], resource);
+            CountTraded(c, Current(c)->tradeCityId, resource);
             c->recordBought(c->userData, id, resource);
-            ++Current(c)->reserved06e[1];
+            ++Current(c)->tradeLoadsHeld;
         } else {
             failed = 1;
         }
         w = Current(c);
         resource = ResourceNone;
         if (c->storageCanImport(c->userData, id, w->owner, w->entertainmentBuildingId,
-                w->reserved06e[0]) != 0) {
+                w->tradeCityId) != 0) {
             w = Current(c);
             resource = c->tradeImport(c->userData, w->owner, w->entertainmentBuildingId,
-                w->reserved06e[0]);
+                w->tradeCityId);
         }
         if (resource != ResourceNone) {
-            CountTraded(c, Current(c)->reserved06e[0], resource);
+            CountTraded(c, Current(c)->tradeCityId, resource);
             c->recordSold(c->userData, id, resource);
-            ++Current(c)->destinationPayload074;
+            ++Current(c)->carriedAmount;
         } else {
             ++failed;
         }
         if (failed == 2) {
             int32_t yard;
             w = Current(c);
-            yard = c->yardSearch(c->userData, id, w->x, w->y, w->reserved06e[0], -1);
+            yard = c->yardSearch(c->userData, id, w->x, w->y, w->tradeCityId, -1);
             w = Current(c);
             if (yard != 0) {
                 GoToFoundYard(c, w, yard, TradeCaravanActionToYard);
@@ -263,7 +263,7 @@ static void NativeTrade(const TraderWalkerLive *c, int32_t id)
             resource = c->tradeExport(c->userData, w->owner, w->entertainmentBuildingId, 0);
             c->recordBought(c->userData, id, resource);
             w = Current(c);
-            w->reserved06e[1] = (uint8_t)(w->reserved06e[1] + 3);
+            w->tradeLoadsHeld = (uint8_t)(w->tradeLoadsHeld + 3);
         } else {
             int32_t yard;
             w = Current(c);
@@ -351,10 +351,10 @@ void WalkerNativeTraderActionLive(const TraderWalkerLive *c) /* 0x0049A150 */
 /* ---- trade ship, type 20 ---- */
 
 _Static_assert(offsetof(WalkerQueryRecord,dockWaitTicks)==0x7b &&
-    offsetof(WalkerQueryRecord,isBoat)==0x76 && offsetof(WalkerQueryRecord,reserved07a)==0x7a &&
-    offsetof(BuildingTypeRecord,runtimeValueB4)==0xb4 &&
+    offsetof(WalkerQueryRecord,isBoat)==0x76 && offsetof(WalkerQueryRecord,carrierStockIndex)==0x7a &&
+    offsetof(BuildingTypeRecord,boatWalkerId)==0xb4 &&
     offsetof(BuildingTypeRecord,industryOrientation)==0xaa &&
-    offsetof(BuildingTypeRecord,runtimeValueA7)==0xa7 &&
+    offsetof(BuildingTypeRecord,dockBusyTicks)==0xa7 &&
     offsetof(BuildingTypeRecord,farmProgress)==0x54, "trade ship layout");
 
 enum { BlockedShipMessage = 0x72, DockSlots = 10,
@@ -403,7 +403,7 @@ static int ShipRequeue(const TradeShipLive *c, int32_t id, int32_t dock)
     WalkerQueryRecord *w = Ship(c);
 
     (void)id;
-    w->reserved07a = slot;
+    w->carrierStockIndex = slot;
     if (slot < DockSlots) {
         w->actionState = TradeShipActionWaiting;
         w->waitTicks = 0;
@@ -454,7 +454,7 @@ static void ShipWaiting(const TradeShipLive *c, int32_t id)
 static void ShipMoved(const TradeShipLive *c, int32_t id, int32_t speed)
 {
     c->move(c->userData, id, speed);
-    Ship(c)->highLayer077 = 0;
+    Ship(c)->heightAdjustedTicks = 0;
 }
 
 static void ShipRouteEnd(const TradeShipLive *c, int32_t id)
@@ -496,20 +496,20 @@ static void ShipDocked(const TradeShipLive *c, int32_t id)
     if (c->assignmentInvalid(c->userData, id) != 0) {
         const uint8_t slot = (uint8_t)(c->dockIndex(c->userData, dock) + 1);
         w = Ship(c);
-        w->reserved07a = slot;
+        w->carrierStockIndex = slot;
         w->dockWaitTicks = 0;
         if (slot < DockSlots) {
             w->actionState = TradeShipActionWaiting;
             w->waitTicks = 0;
         } else {
             ShipExit(c, w);
-            c->buildings[dock].runtimeValueB4 = 0;
+            c->buildings[dock].boatWalkerId = 0;
         }
     } else if (c->canLeaveDock(c->userData, id) != 0) {
         c->buildings[dock].farmProgress = 0;
-        c->buildings[dock].runtimeValueA7 = 0;
+        c->buildings[dock].dockBusyTicks = 0;
         Ship(c)->dockWaitTicks = 0;
-        if (ShipRequeue(c, id, dock)) c->buildings[dock].runtimeValueB4 = 0;
+        if (ShipRequeue(c, id, dock)) c->buildings[dock].boatWalkerId = 0;
     }
     w = Ship(c);
     switch (c->buildings[dock].industryOrientation) {
@@ -531,11 +531,11 @@ void WalkerTradeShipActionLive(const TradeShipLive *c) /* 0x00491A90 */
     int moving = 1, swept;
     int32_t dir;
 
-    if (dock != 0 && c->buildings[dock].runtimeValueB4 == id) {
+    if (dock != 0 && c->buildings[dock].boatWalkerId == id) {
         BuildingTypeRecord *b = &c->buildings[dock];
         c->waterNextTo(c->userData, b->x, b->y, b->size);
         w = Ship(c);
-        b->runtimeValueB4 = *c->resultX == w->destinationX && *c->resultY == w->destinationY ?
+        b->boatWalkerId = *c->resultX == w->destinationX && *c->resultY == w->destinationY ?
             (int16_t)id : 0;
     }
     w->isGhost = 0;
@@ -635,7 +635,7 @@ static int DockHeavyCart(uint8_t resource)
 
 static int32_t PusherShipCity(const DockPusherLive *c, int32_t Ship)
 {
-    return Ship != 0 ? c->walkers[Ship].reserved06e[0] : 0;
+    return Ship != 0 ? c->walkers[Ship].tradeCityId : 0;
 }
 
 static void PusherReturn(WalkerQueryRecord *w)
@@ -670,7 +670,7 @@ static void PusherWaitUnload(const DockPusherLive *c, int32_t id, BuildingTypeRe
     }
     if (dock->farmProgress == id) {
         ++w->waitTicks;
-        dock->runtimeValueA7 = 120;
+        dock->dockBusyTicks = 120;
         if (w->waitTicks < 80) return;
         w->actionState = DockerActionToImportYard;
         w->waitTicks = 0;
@@ -701,7 +701,7 @@ static void PusherWaitLoad(const DockPusherLive *c, int32_t id, BuildingTypeReco
         w->waitTicks = 0;
     }
     if (dock->farmProgress == id) {
-        dock->runtimeValueA7 = 120;
+        dock->dockBusyTicks = 120;
         if (++w->waitTicks >= 80) {
             w->actionState = DockerActionIdle;
             w->waitTicks = 0;
@@ -725,7 +725,7 @@ static void PusherUnloadAtYard(const DockPusherLive *c, int32_t id, int32_t dock
     c->cartImage(c->userData, id);
     w = Pusher(c);
     if (++w->waitTicks > 10) {
-        const int32_t Ship = dock->runtimeValueB4, city = PusherShipCity(c, Ship);
+        const int32_t Ship = dock->boatWalkerId, city = PusherShipCity(c, Ship);
         const int32_t yard = w->entertainmentBuildingId;
         const int16_t type = c->buildings[yard].buildingType;
         if ((type == StorageYardType || type == StorageYardSpaceType) &&
@@ -745,7 +745,7 @@ static void PusherUnloadAtYard(const DockPusherLive *c, int32_t id, int32_t dock
 static void PusherLoadAtYard(const DockPusherLive *c, int32_t id, int32_t dockId,
     const BuildingTypeRecord *dock)
 {
-    const int32_t Ship = dock->runtimeValueB4;
+    const int32_t Ship = dock->boatWalkerId;
     int32_t city;
     WalkerQueryRecord *w;
 
@@ -780,11 +780,11 @@ void WalkerDockPusherActionLive(const DockPusherLive *c) /* 0x00494F70 */
     if (dock->state != BuildingStateInUse) w->state = WalkerStateDead;
     if (dock->buildingType != Dock && dock->buildingType != DockUpgraded &&
         dock->buildingType != DockRiver) w->state = WalkerStateDead;
-    if (dock->runtimeValueA7 != 0) --dock->runtimeValueA7;
-    if (dock->runtimeValueB4 != 0) {
-        const WalkerQueryRecord *Ship = &c->walkers[dock->runtimeValueB4];
+    if (dock->dockBusyTicks != 0) --dock->dockBusyTicks;
+    if (dock->boatWalkerId != 0) {
+        const WalkerQueryRecord *Ship = &c->walkers[dock->boatWalkerId];
         if (Ship->state != BuildingStateInUse || Ship->type != TradeShip || Ship->actionState == TradeShipActionLeaving)
-            dock->runtimeValueB4 = 0;
+            dock->boatWalkerId = 0;
     }
     w->terrainUsage = TerrainUsageRoads;
     switch (w->actionState) {

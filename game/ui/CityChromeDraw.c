@@ -23,7 +23,7 @@ void CityMenuBarDraw(CityChromeDrawContext *c,
     if(count<1) return;
     uint32_t index=1;
     do {
-        const int32_t group=record->reserved06;
+        const int32_t group=record->menuId;
         const int32_t y=record->top;
         record->left=(int16_t)*state->cursorX;
         const int32_t x=record->left;
@@ -55,12 +55,12 @@ void CityMenuButtonDraw(CityChromeDrawContext *c)
     *c->drawY=b->y;
     if(b->activationTicks!=0) {
         uint32_t variant;
-        memcpy(&variant,b->reserved1c,sizeof(variant)); /* native DWORD at+1C */
+        memcpy(&variant,b->primaryParameter,sizeof(variant)); /* native DWORD at+1C */
         if(b->activationTicks==20) *c->forceRefresh=1;
         *c->activeImage+=variant+4u;
     } else if(b->pressed!=0) {
         uint32_t variant;
-        memcpy(&variant,b->reserved1c,sizeof(variant));
+        memcpy(&variant,b->primaryParameter,sizeof(variant));
         *c->activeImage+=variant+1u;
     }
     (void)ImageDraw(c->images,(int32_t)*c->activeImage,*c->drawX,*c->drawY);
@@ -119,7 +119,7 @@ void CityTopbarBindDrawing(CityTopbar *bar,CityChromeDrawContext *c)
 }
 
 _Static_assert(sizeof(MenuBarFocusRecord)==16 &&
-    offsetof(MenuBarFocusRecord,reserved06)==6 &&
+    offsetof(MenuBarFocusRecord,menuId)==6 &&
     offsetof(ImageButtonRecord,activationTicks)==25 &&
     offsetof(ImageButtonRecord,pressed)==26 &&
-    offsetof(ImageButtonRecord,reserved1c)==28,"native top-menu records");
+    offsetof(ImageButtonRecord,primaryParameter)==28,"native top-menu records");

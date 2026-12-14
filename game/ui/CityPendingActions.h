@@ -8,13 +8,13 @@
 #include "rendering/CityRender.h"
 
 typedef struct CityProblemFormation {
-    uint8_t state, reserved01[0x2e - 1];
+    uint8_t state, reserved[0x2e - 1];
     int16_t x, y;
-    uint8_t reserved32[0x42 - 0x32], flag42;
-    uint8_t reserved43[0x69 - 0x43], flag69;
-    uint8_t reserved6a[0x88 - 0x6a];
+    uint8_t reserved2[0x42 - 0x32], flag42;
+    uint8_t reserved3[0x69 - 0x43], flag69;
+    uint8_t reserved4[0x88 - 0x6a];
     int16_t problemKey;
-    uint8_t reserved8a[0x90 - 0x8a];
+    uint8_t reserved5[0x90 - 0x8a];
 } CityProblemFormation;
 
 typedef struct CityPendingMessageContext {

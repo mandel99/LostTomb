@@ -8,20 +8,20 @@
 #include "walker/ProjectileCreate.h"
 
 typedef struct SoldierTickPlayer {
-    uint8_t reserved0000[0x4634];
+    uint8_t reserved[0x4634];
     uint32_t soldierTicks;
-    uint8_t reserved4638[0x47];
+    uint8_t reserved2[0x47];
     uint8_t soundTimerA, soundTimerB;
-    uint8_t reserved4681[0x49d8 - 0x4681];
+    uint8_t reserved3[0x49d8 - 0x4681];
 } SoldierTickPlayer;
 /* Anchored at first accessed property, not at the start of the full table. */
 typedef struct SoldierTickProperty {
     int32_t searchRadius, searchInterval;
     uint32_t speed;
-    uint8_t reserved0c[0x38 - 0xc];
+    uint8_t reserved[0x38 - 0xc];
 } SoldierTickProperty;
 typedef struct SoldierLayoutSpot {
-    int16_t x; uint16_t reserved02; int16_t y; uint16_t reserved06;
+    int16_t x; uint16_t reserved; int16_t y; uint16_t reserved2;
 } SoldierLayoutSpot;
 typedef struct SoldierTickContext {
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */

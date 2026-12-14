@@ -8,7 +8,7 @@
 
 _Static_assert(offsetof(WalkerQueryRecord,hunterPreyId)==0x5e,"hunter target WORD");
 _Static_assert(offsetof(WalkerQueryRecord,carrierStockIndex)==0x7a,"stock index BYTE");
-_Static_assert(offsetof(BuildingTypeRecord,granaryFood56)==0x56,"native refunded stock");
+_Static_assert(offsetof(BuildingTypeRecord,granaryFood)==0x56,"native refunded stock");
 
 /* Whole current/old Unit01462 C, preserving full DWORD desired type. */
 int32_t WalkerFindTypeOnCurrentTile(const WalkerQueryRecord *walkers,
@@ -74,7 +74,7 @@ void WalkerCarrierTick(const WalkerChainCallbackContext *c)
     if(previous<=0||p->actionState==WalkerActionDying)a->state=WalkerStateDead;
     else if(p->state!=WalkerStateAlive){
         a->state=WalkerStateDead;
-        int16_t *stock=&c->buildings[home].granaryFood56[a->carrierStockIndex];
+        int16_t *stock=&c->buildings[home].granaryFood[a->carrierStockIndex];
         *stock=(int16_t)((uint16_t)*stock+100u);
     }else if(p->type!=BazaarBuyer&&p->type!=DeliveryBoy)a->state=WalkerStateDead;
     else if(walkers[root].actionState!=WalkerActionWaitingForFerry&&walkers[root].actionState!=WalkerActionOnFerry){

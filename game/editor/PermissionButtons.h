@@ -5,14 +5,14 @@
 typedef struct EditorPermissionRecord {
     uint8_t type;
     uint8_t enabled;
-    uint8_t reserved02[22];
+    uint8_t reserved[22];
     uint8_t permissionStateEnabled;
-    uint8_t reserved19[5];
+    uint8_t reserved2[5];
     uint8_t primary[14];
-    uint8_t reserved2c[7];
+    uint8_t reserved3[7];
     uint8_t selectionMarker;
     uint8_t secondary[8];
-    uint8_t reserved3c[2];
+    uint8_t reserved4[2];
     uint8_t permissionState[36];
 } EditorPermissionRecord;
 

@@ -3,8 +3,8 @@
 #include "runtime/PlatformMeasureSpeed.h"
 
 _Static_assert(sizeof(WalkerQueryRecord) == 388 &&
-    offsetof(WalkerQueryRecord, reserved07c) + 1 == 0x7d &&
-    offsetof(WalkerQueryRecord, reserved131) == 0x131,
+    offsetof(WalkerQueryRecord, phraseId) == 0x7d &&
+    offsetof(WalkerQueryRecord, phraseGroup) == 0x131,
     "native info action walker phrase bytes");
 
 static int32_t SignedBits(uint32_t value)
@@ -110,7 +110,7 @@ void BuildingInfoActionsNextPhrase(
     const uint32_t selected = (uint32_t)c->window->selectedWalkerIndex;
     WalkerQueryRecord *walker =
         &c->walkers[c->window->walkerIds[selected]];
-    const uint8_t categoryByte = walker->reserved07c[1];
+    const uint8_t categoryByte = walker->phraseId;
     const int32_t old = categoryByte <= INT8_MAX ? categoryByte :
         (int32_t)categoryByte - 256;
     if (old != 9) {
@@ -125,15 +125,15 @@ void BuildingInfoActionsNextPhrase(
         }
         if (c->phraseBank->weights[candidate] > 1) {
             c->phraseBank->weights[candidate] = 0;
-            walker->reserved07c[1] = candidate;
+            walker->phraseId = candidate;
             c->window->walkerPhrase = candidate;
             if (candidate != 9 && candidate != 8) {
                 const uint8_t group = phraseGroups[candidate];
                 *c->redraw = 1;
-                walker->reserved131 = group;
+                walker->phraseGroup = group;
                 return;
             }
-            walker->reserved131 = 13;
+            walker->phraseGroup = 13;
         }
     }
     *c->redraw = 1;

@@ -10,11 +10,11 @@
 /* Native EA5C88 + player*49D8. Unknown semantics retain address labels. */
 typedef struct WalkerContactPlayerRecord {
     uint32_t walkerContactCounter;
-    uint8_t reserved004[0x60-4];
+    uint8_t reserved[0x60-4];
     int16_t templeComplexEnabled;
-    uint8_t reserved062[0x314-0x62];
+    uint8_t reserved2[0x314-0x62];
     int32_t templeBuilding;
-    uint8_t reserved318[0x49d8-0x318];
+    uint8_t reserved3[0x49d8-0x318];
 } WalkerContactPlayerRecord;
 
 typedef struct WalkerContactContext {

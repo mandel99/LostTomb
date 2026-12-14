@@ -58,9 +58,9 @@ void CityHealthUpdateRatingLive(HealthRatingLive *c) {
     }
     for(int32_t id=1;id<4000;++id) {
         BuildingTypeRecord *b=&c->buildings[id];
-        if(b->state==BuildingStateInUse && b->houseSize && b->renderWarning087 && b->nativeF0) {
-            b->nativeF0=Add32(b->nativeF0,-1);
-            if(!b->nativeF0) b->renderWarning087=0;
+        if(b->state==BuildingStateInUse && b->houseSize && b->houseDiseaseState && b->houseDiseaseCountdown) {
+            b->houseDiseaseCountdown=Add32(b->houseDiseaseCountdown,-1);
+            if(!b->houseDiseaseCountdown) b->houseDiseaseState=0;
         }
     }
     if(!shortcut) {CityHealthDecreasePlagueDistance(c->disease);CityHealthPostDiseaseMessages(c->disease);}

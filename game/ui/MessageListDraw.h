@@ -49,13 +49,13 @@ typedef struct MessageListRecord {
     int16_t year, type, sequence;
     uint8_t isRead, month;
     int16_t phrases[15];
-    uint8_t reserved2e[2];
+    uint8_t reserved[2];
 } MessageListRecord;
 
 typedef struct MessageLanguageRecord {
     int16_t type, messageType;
-    uint8_t reserved04[0x34];
-    int32_t urgent, videoText, reserved40, titleText;
+    uint8_t reserved[0x34];
+    int32_t urgent, videoText, reserved2, titleText;
     int32_t subtitleText, contentText;
 } MessageLanguageRecord;
 

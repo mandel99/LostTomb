@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
 _Static_assert(sizeof(NativeLegionRecord)==0x90 && offsetof(NativeLegionRecord,herdKind)==0x69 &&
-    offsetof(WalkerQueryRecord,crossCountrySetup.reserved059)==0x59 && offsetof(WalkerQueryRecord,reserved013)==0x13 &&
+    offsetof(WalkerQueryRecord,crossCountrySetup.speedMultiplier)==0x59 && offsetof(WalkerQueryRecord,attackDirection)==0x13 &&
     offsetof(WalkerQueryRecord,combatDelay)==0x6a,"bedouin fields");
 
 enum { BedouinFrames = 12, BedouinAttack = 5, BedouinCorpse = 4, };
@@ -18,13 +18,13 @@ void WalkerBedouinActionLive(const BedouinLive *c)
     }
     if (++w->animationFrame >= BedouinFrames) w->animationFrame = 0;
     w->cartImageId = 0;
-    w->crossCountrySetup.reserved059 = 2;
+    w->crossCountrySetup.speedMultiplier = 2;
     /* Native formation byte 0x69 marks a formation whose members die. */
-    if (c->formations[w->formationId60].herdKind) w->state = WalkerStateDead;
+    if (c->formations[w->formationIndex].herdKind) w->state = WalkerStateDead;
     c->soldierTick(c->userData);
     id = *c->currentWalker;
     w = &c->walkers[id];
-    if (w->actionState == BedouinAttack) direction = (int8_t)w->reserved013;
+    if (w->actionState == BedouinAttack) direction = (int8_t)w->attackDirection;
     else if ((int8_t)w->direction >= 8) direction = (int8_t)w->previousDirection;
     else direction = (int8_t)w->direction;
     direction -= *c->orientation;

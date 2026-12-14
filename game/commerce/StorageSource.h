@@ -11,14 +11,14 @@
    (the 0x007900C0 view used elsewhere) and per-resource states at +6. */
 typedef struct StorageSourceSlot {
     int16_t buildingId;
-    uint8_t reserved02[2];
+    uint8_t reserved[2];
     uint8_t inUse;
-    uint8_t reserved05;
+    uint8_t reserved2;
     uint8_t resourceState[0x24];   /* 2 = not accepted/getting */
-    uint8_t reserved2a[6];
+    uint8_t reserved3[6];
     int16_t acceptAmount[36];
     int16_t getAmount[36];
-    uint8_t reservedC0[4];
+    uint8_t reserved4[4];
 } StorageSourceSlot;
 _Static_assert(sizeof(StorageSourceSlot) == 0xc4 &&
     offsetof(StorageSourceSlot, inUse) == 4 &&

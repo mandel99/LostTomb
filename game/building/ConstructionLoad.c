@@ -11,10 +11,10 @@
 
 /* Complete owner of native00470990, reused from ConstructionLoad56.c.
  * Building byte/word aliases below retain their native overlay locations. */
-_Static_assert(offsetof(BuildingTypeRecord,runtimeValue038)==0x38 &&
+_Static_assert(offsetof(BuildingTypeRecord,prevPartBuildingId)==0x38 &&
     offsetof(BuildingTypeRecord,storageLinkAmount)==0x3c &&
-    offsetof(BuildingTypeRecord,renderWarning087)==0x87 &&
-    offsetof(BuildingTypeRecord,reservedAa)==0xaa &&
+    offsetof(BuildingTypeRecord,houseDiseaseState)==0x87 &&
+    offsetof(BuildingTypeRecord,orientation)==0xaa &&
     offsetof(BuildingTypeRecord,ferryQueueId)==0xca,
     "native construction record aliases");
 
@@ -286,7 +286,7 @@ static void ConstructionPlaceFort(ConstructionLoadContext *c,uint32_t owner,int3
     else {
         int32_t formationId=c->operations->legionCreate(c->operations->userData,id);
         BuildingTypeRecord *building=ConstructionBuilding(c,id);
-        building->runtimeValue038=0;
+        building->prevPartBuildingId=0;
         building->formationId=(int16_t)formationId;
         int32_t walkerType,savedIndex;
         if (kind==FortCharioteers) {walkerType=Charioteer;savedIndex=2;}
@@ -311,7 +311,7 @@ static void ConstructionPlaceFort(ConstructionLoadContext *c,uint32_t owner,int3
         MapBuildingUndoCapture(c->surface->undo,ground);
         BuildingTypeRecord *created=ConstructionBuilding(c,ground);
         created->formationId=(int16_t)formationId;
-        created->runtimeValue038=(int16_t)id;
+        created->prevPartBuildingId=(int16_t)id;
         building->nextPartBuildingId=(int16_t)ground;
         created->nextPartBuildingId=0;
     }
@@ -334,7 +334,7 @@ static void ConstructionPlaceStorageYard(ConstructionLoadContext *c,uint32_t own
     int32_t previous=id;
     if (creating) {
         ConstructionBuilding(c,id)->storageId=(uint8_t)c->operations->storageAllocate(SupportData(c->operations),id);
-        ConstructionBuilding(c,id)->runtimeValue038=0;
+        ConstructionBuilding(c,id)->prevPartBuildingId=0;
     }
     for (int32_t index=0;index<ConstructionYardCells;++index) {
         uint32_t image=ConstructionImage(c,cells[index].imageGroup);
@@ -357,7 +357,7 @@ static void ConstructionPlaceStorageYard(ConstructionLoadContext *c,uint32_t own
                 id=BuildingAllocate(c->allocation,owner,StorageRoom,
                     ConstructionAdd(x,cells[index+1].dx),ConstructionAdd(y,cells[index+1].dy),0,0);
                 MapBuildingUndoCapture(c->surface->undo,id);
-                ConstructionBuilding(c,id)->runtimeValue038=(int16_t)previous;
+                ConstructionBuilding(c,id)->prevPartBuildingId=(int16_t)previous;
                 ConstructionBuilding(c,previous)->nextPartBuildingId=(int16_t)id;
             }
             previous=id;
@@ -367,8 +367,8 @@ static void ConstructionPlaceStorageYard(ConstructionLoadContext *c,uint32_t own
 static uint32_t ConstructionStatueImage(ConstructionLoadContext *c,int32_t kind,int32_t id)
 {
     const BuildingTypeRecord *building=ConstructionBuilding(c,id);
-    int32_t facing=(int32_t)(building->reservedAa[0]&ConstructionStatueFacingMask)-(*c->surface->orientation)/2;
-    uint32_t variant=building->reservedAa[0]>>ConstructionStatueVariantShift;
+    int32_t facing=(int32_t)(building->orientation&ConstructionStatueFacingMask)-(*c->surface->orientation)/2;
+    uint32_t variant=building->orientation>>ConstructionStatueVariantShift;
     --facing;if (facing<0) facing+=ConstructionStatueDirections;
     uint32_t image;
     if (variant<2) image=ConstructionImage(c,c->properties[kind].imageGroup);
@@ -386,17 +386,17 @@ static void ConstructionPlaceSphinx(ConstructionLoadContext *c,uint32_t owner,in
         c->cities[(*c->currentPlayer)].sphinxStage=1;
         SphinxResetWorkSpots(c->animations->sphinx,c->animationScripts,c->animationScriptCount,c->random);
         ConstructionBuilding(c,id)->subtype=((*c->surface->orientation)==OrientationTop||(*c->surface->orientation)==OrientationBottom)?0:3;
-        ConstructionBuilding(c,id)->runtimeValue038=0;
+        ConstructionBuilding(c,id)->prevPartBuildingId=0;
         int32_t middle=BuildingAllocate(c->allocation,owner,Sphinx,ConstructionAdd(x,6),y,0,0);
         MapBuildingUndoCapture(c->surface->undo,middle);
         ConstructionBuilding(c,middle)->subtype=((*c->surface->orientation)==OrientationTop||(*c->surface->orientation)==OrientationBottom)?1:4;
-        ConstructionBuilding(c,middle)->runtimeValue038=(int16_t)id;
+        ConstructionBuilding(c,middle)->prevPartBuildingId=(int16_t)id;
         ConstructionBuilding(c,id)->nextPartBuildingId=(int16_t)middle;
         ConstructionBuilding(c,middle)->nextPartBuildingId=0;
         int32_t end=BuildingAllocate(c->allocation,owner,Sphinx,ConstructionAdd(x,12),y,0,0);
         MapBuildingUndoCapture(c->surface->undo,end);
         ConstructionBuilding(c,end)->subtype=((*c->surface->orientation)==OrientationTop||(*c->surface->orientation)==OrientationBottom)?2:5;
-        ConstructionBuilding(c,end)->runtimeValue038=(int16_t)middle;
+        ConstructionBuilding(c,end)->prevPartBuildingId=(int16_t)middle;
         ConstructionBuilding(c,middle)->nextPartBuildingId=(int16_t)end;
         ConstructionBuilding(c,end)->nextPartBuildingId=0;
         c->operations->sphinxCreate(SupportData(c->operations),id);
@@ -443,7 +443,7 @@ static void ConstructionPublishWaterfront(ConstructionLoadContext *c,int32_t kin
     if (kind==FishingWharf||kind==TransportWharf||kind==FerryLanding)
         c->operations->waterDetermineOrientationSize2(c->operations->userData,x,y,0,0);
     else MapWaterDetermineOrientationSize3(c->waterOrientationMap,x,y,0);
-    ConstructionBuilding(c,id)->reservedAa[0]=(uint8_t)*c->waterOrientation;
+    ConstructionBuilding(c,id)->orientation=(uint8_t)*c->waterOrientation;
     uint32_t blood=(uint8_t)MapSweepHasPassed(*c->surface->sweepCountdown,*c->surface->sweepStart,x),image;
     switch (kind) {
     case Shipwright:image=ConstructionImage(c,blood?ImageGroupShipwrightBlood:ImageGroupShipwright);break;
@@ -478,7 +478,7 @@ void BuildingConstructionAddToMap(ConstructionLoadContext *c,uint32_t owner,int3
     case HouseElegantResidence:case HouseFancyResidence:case HouseCommonManor:
     case HouseSpaciousManor:case HouseElegantManor:case HouseStatelyManor:
     case HouseModestEstate:case HousePalatialEstate:
-        if (!ConstructionBuilding(c,id)->renderWarning087&&!ConstructionBuilding(c,id)->housePopulation)
+        if (!ConstructionBuilding(c,id)->houseDiseaseState&&!ConstructionBuilding(c,id)->housePopulation)
             HouseChangeToVacantLots(c->allocation,c->buildingTiles,id);
         else HouseChangeTypeImage(c->surface,c->houseImages,id,(int16_t)kind);
         return;
@@ -528,7 +528,7 @@ void BuildingConstructionAddToMap(ConstructionLoadContext *c,uint32_t owner,int3
         if (kind==Dock||kind==DockUp) {
             MapWaterDetermineOrientationSize3(c->waterOrientationMap,x,y,0);
             if (creating) ++(*c->dockCount);
-            ConstructionBuilding(c,id)->reservedAa[0]=(uint8_t)*c->waterOrientation;
+            ConstructionBuilding(c,id)->orientation=(uint8_t)*c->waterOrientation;
             uint32_t blood=(uint8_t)MapSweepHasPassed(*c->surface->sweepCountdown,*c->surface->sweepStart,x);
             image=ConstructionImage(c,blood?ImageGroupDockBlood:ImageGroupDock)+(*c->waterImageOffset);
             MapBuildingTilesAddWaterSize3(ConstructionWaterFootprint(c),(int16_t)id,x,y,image);
@@ -559,7 +559,7 @@ void BuildingConstructionAddToMap(ConstructionLoadContext *c,uint32_t owner,int3
     case WaterLift:
         if (creating) {
             c->operations->waterDetermineOrientationSize2(c->operations->userData,x,y,0,1);
-            ConstructionBuilding(c,id)->reservedAa[0]=(uint8_t)*c->waterOrientation;
+            ConstructionBuilding(c,id)->orientation=(uint8_t)*c->waterOrientation;
         }
         MapUpdateWaterLiftImage(c->surface,c->waterFootprint,c->waterLiftImages,id);return;
     case MilitaryAcademy:
@@ -614,7 +614,7 @@ void BuildingConstructionAddToMap(ConstructionLoadContext *c,uint32_t owner,int3
         MapRefreshWallRegion(c->surface,x,y,ConstructionTowerWallRadius);return;
     case Pyramid:
         if (creating) c->operations->pyramidCreateParts(c->operations->userData,owner,x,y,(uint32_t)size,id);
-        if (!ConstructionBuilding(c,id)->runtimeValue038) PyramidRefreshPartImages(c->pyramidImages,id);
+        if (!ConstructionBuilding(c,id)->prevPartBuildingId) PyramidRefreshPartImages(c->pyramidImages,id);
         if (creating) (void)ConstructionCancelLive(c->cancel);return;
     case SmallObelisk:case LargeObelisk:
         if (creating) c->operations->obeliskCreate(SupportData(c->operations),id);

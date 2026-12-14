@@ -10,25 +10,25 @@ enum {
 
 typedef struct BastBuilding {
     uint8_t state;
-    uint8_t reserved01[2];
+    uint8_t reserved[2];
     uint8_t size;
-    uint8_t reserved04[0x0c];
+    uint8_t reserved2[0x0c];
     int16_t type;
     int16_t subtype;
-    uint8_t reserved14[8];
+    uint8_t reserved3[8];
     int16_t housePopulation;
-    uint8_t reserved1e[0x36];
+    uint8_t reserved4[0x36];
     int16_t houseInventory[12];
-    uint8_t reserved6c[0x9c];
+    uint8_t reserved5[0x9c];
 } BastBuilding;
 
 typedef struct BastHouseModel {
-    int32_t reserved00[11];
+    int32_t reserved[11];
     int32_t pottery;
     int32_t linen;
     int32_t jewelry;
     int32_t beer;
-    int32_t reserved3c[7];
+    int32_t reserved2[7];
 } BastHouseModel;
 
 /* The native walks all BastBuildingCount records (0x007999D8 up

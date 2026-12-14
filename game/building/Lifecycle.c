@@ -162,7 +162,7 @@ static void ReleaseWalkerLinks(LifecycleContext *c, int32_t id)
     if (type == Laborer) {
         const int16_t building = w->destinationBuilding;
         if (BuildingIsFloodplainFarm(c->industry, building) != 0) {
-            c->buildings[building].runtimeValueB4 = 0;
+            c->buildings[building].boatWalkerId = 0;
         }
         return;
     }

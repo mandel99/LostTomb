@@ -4,11 +4,11 @@
 
 _Static_assert(sizeof(BuildingTypeRecord)==0x108 &&
     offsetof(BuildingTypeRecord,monumentWorkerId)==0x5c &&
-    offsetof(BuildingTypeRecord,pyramidWorkerId64)==0x64 &&
+    offsetof(BuildingTypeRecord,pyramidWorkerId)==0x64 &&
     sizeof(WalkerQueryRecord)==0x184 &&
     offsetof(WalkerQueryRecord,type)==0x0a &&
     offsetof(WalkerQueryRecord,state)==0x0e &&
-    offsetof(WalkerQueryRecord,actionStateBefore6_7)==0x10 &&
+    offsetof(WalkerQueryRecord,actionStateBeforeWait)==0x10 &&
     offsetof(WalkerQueryRecord,destinationGridOffset)==0x28 &&
     offsetof(WalkerQueryRecord,actionState)==0x38 &&
     offsetof(WalkerQueryRecord,leadingWalkerId)==0x68,
@@ -16,7 +16,7 @@ _Static_assert(sizeof(BuildingTypeRecord)==0x108 &&
 
 typedef struct ComplexPartDefinition {
     uint32_t kind;
-    uint8_t reserved04[48];
+    uint8_t reserved[48];
 } ComplexPartDefinition;
 
 typedef struct ComplexProgressContext {

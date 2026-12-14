@@ -80,7 +80,7 @@ int32_t MarketFindStorageDestination(MarketStorageSearchContext *c,
     int32_t bazaarId, uint8_t goods, int32_t items[4], uint8_t *routesReady)
 {
     BuildingTypeRecord *bazaar = &c->buildings[bazaarId];
-    const StorageSourceSlot *own = &c->slots[bazaar->runtimeValueC1];
+    const StorageSourceSlot *own = &c->slots[bazaar->storageId];
     MarketSelectionContext selection;
     int32_t result;
 

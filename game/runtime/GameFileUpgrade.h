@@ -33,11 +33,11 @@ typedef struct UpgradeEventRecord {
 
 /* An empire city before the resource lists grew from 30 to 36 entries. */
 typedef struct LegacyEmpireCityRecord {
-    uint8_t inUse, reserved01, kind, nameId, routeId, isOpen;
+    uint8_t inUse, reserved, kind, nameId, routeId, isOpen;
     uint8_t buys[30];
     uint8_t sells[30];
     int16_t costToOpen, unreadDefault, traderEntryDelay, traderBlocked, mapObject;
-    uint8_t isSeaTrade, reserved59;
+    uint8_t isSeaTrade, reserved2;
     int16_t traderWalkers[8];
 } LegacyEmpireCityRecord;
 
@@ -48,7 +48,7 @@ typedef struct LegacyEmpireCityRecord {
    three resource bit masks select level 3, 2 or 1. */
 typedef struct LegacyEmpireObjectRecord {
     uint8_t unchangedFields[0x3e]; /* kind .. invasionYears, as today */
-    uint8_t reserved3e[2];
+    uint8_t reserved[2];
     uint32_t tradeHighResources;
     uint32_t tradeMediumResources;
     uint32_t tradeLowResources;
@@ -56,13 +56,13 @@ typedef struct LegacyEmpireObjectRecord {
 
 /* A storage before 36 resources: 30 states and accept amounts, no get amounts. */
 typedef struct LegacyStorageRecord {
-    int32_t reserved00;
+    int32_t reserved;
     int16_t buildingId;
-    int16_t reserved06;
+    int16_t reserved2;
     uint8_t inUse;
     uint8_t emptyAll;
     uint8_t resourceState[30];
-    uint8_t reserved28[6];
+    uint8_t reserved3[6];
     int16_t acceptAmount[30];
 } LegacyStorageRecord;
 #pragma pack(pop)
@@ -118,8 +118,8 @@ _Static_assert(sizeof(UpgradeEmpireCityRecord) == 0x6a &&
     offsetof(ScenarioPlayerRuntime, resourcesStored) == 0x48f0 &&
     offsetof(BuildingTypeRecord, statueOrientation) == 0xaa &&
     offsetof(EmpireObjectRecord, cityType) == 0x18 &&
-    offsetof(WalkerQueryRecord, shipFormationId092) == 0x92 &&
-    offsetof(WalkerQueryRecord, transportState130) == 0x130,
+    offsetof(WalkerQueryRecord, shipFormationId) == 0x92 &&
+    offsetof(WalkerQueryRecord, hasLegionAboard) == 0x130,
     "native relayout record size changed");
 _Static_assert(sizeof(UpgradePlayerRecord) == 0x49d8,
     "native player record size changed");

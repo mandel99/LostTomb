@@ -117,7 +117,7 @@ uint8_t PyramidLinkedWorkerActive(
     uint32_t state;
     if (walker->state == WalkerStateUnused || walker->type != Laborer) return 0;
     state = walker->actionState;
-    if (state == 6 || state == 7) state = walker->actionStateBefore6_7;
+    if (state == 6 || state == 7) state = walker->actionStateBeforeWait;
     switch (state) {
     case 15: case 16: case 17: case 30:
     case 18: case 19: case 29: case 20:

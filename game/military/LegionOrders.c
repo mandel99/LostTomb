@@ -33,7 +33,7 @@ _Static_assert(sizeof(NativeLegionRecord) == 0x90 &&
     "native legion record layout");
 
 _Static_assert(offsetof(WalkerQueryRecord, actionState) == 0x38 &&
-    offsetof(WalkerQueryRecord, formationId60) == 0x60,
+    offsetof(WalkerQueryRecord, formationIndex) == 0x60,
     "walker fields read by the legion natives");
 
 enum {
@@ -114,7 +114,7 @@ int32_t FormationEnemyMoveTo(const LegionNativeContext *c,
                     if ((terrain & TerrainBlockedLow) || (terrain & TerrainBlockedHigh) ||
                         c->routingDistance[grid] <= 0)
                         break;
-                    if (walker != 0 && c->walkers[walker].formationId60 != formationId)
+                    if (walker != 0 && c->walkers[walker].formationIndex != formationId)
                         break;
                 }
                 if (k >= count) {

@@ -84,7 +84,7 @@ static void StorageLimit(const BuildingInfoActionProviders *p)
     /* Resolve the real owner once; normalized owner0 addresses this selected
      * record directly. The shared whole C algorithm sees its original fields,
      * not fabricated packed arrays or copied storage records. */
-    StorageLimitState s={b->buildingType,0,&b->nativeE0,
+    StorageLimitState s={b->buildingType,0,&b->firstResourceRow,
         *p->live->displayMode,*u->resourceCount,u->resources,u->foods,
         *p->live->buttonSecondaryParameter,(uint32_t)*p->live->buttonParameter,
         storage->resourceState,storage->acceptAmount,storage->getAmount,u->redrawRequested};
@@ -189,7 +189,7 @@ static void RunAction(const BuildingInfoActionProviders *p,uint32_t token)
     case 0x0040ad30u:BuildingInfoActionsOpenSalary(p->actions);break;
     case 0x0040c6b0u:StorageOrdersScroll((uint32_t)*p->live->buttonParameter,
         *p->live->displayMode,*p->ui->resourceCount,
-        &p->ui->buildings[p->ui->window->buildingId].nativeE0,p->ui->redrawRequested);break;
+        &p->ui->buildings[p->ui->window->buildingId].firstResourceRow,p->ui->redrawRequested);break;
     case 0x004e2360u:BuildingInfoActionsShowMessageHelp(p->actions);break;
     case 0x00511c50u:SelectedMessage(p);break;
     case 0x0051f780u:ActorWalkingNoOperation();break;

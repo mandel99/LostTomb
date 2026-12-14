@@ -123,7 +123,7 @@ static int32_t LaunchBySea(const InvasionLaunchContext *c,
             id = o->createWalker(o->userData, 0, EnemyWarship, fx, fy, direction);
         }
         w = Walker(c, id);
-        w->reserved00d = 0;
+        w->isFriendly = 0;
         w->actionState = InvaderWarshipActionWaiting;
         w->waitTicks = (int16_t)(i * 25 + 10);
         o->nameWalker(o->userData, id);
@@ -157,7 +157,7 @@ static int32_t LaunchBySea(const InvasionLaunchContext *c,
         w = Walker(c, id);
         w->shipLandingX = (int16_t)(px);
         w->shipLandingY = (int16_t)(py);
-        w->reserved00d = 0;
+        w->isFriendly = 0;
         w->actionState = InvaderTransportActionWaiting;
         w->waitTicks = (int16_t)(boat * 40 + 10);
         o->nameWalker(o->userData, id);
@@ -165,12 +165,12 @@ static int32_t LaunchBySea(const InvasionLaunchContext *c,
         w->isBoat = 1;
         w->cartImageId = 0;
         o->initTransport(o->userData, id);
-        w->transportState130 = 1;
+        w->hasLegionAboard = 1;
         w->invasionSoldiers = load;
         w->invasionSequence = *c->invasionCounter;
         w->invasionNation = kind;
         w->invasionFormationParam = target;
-        w->invasionEvent17c = event;
+        w->invasionEventId = event;
     }
     return tile;
 }
@@ -280,10 +280,10 @@ int32_t InvasionLaunch(const InvasionLaunchContext *c,
             for (int32_t j = 0; j < sizes[g][k]; ++j) {
                 const int32_t id = o->createWalker(o->userData, 0, type, x, y, direction);
                 WalkerQueryRecord *w = Walker(c, id);
-                w->reserved00d = 0;
+                w->isFriendly = 0;
                 w->actionState = EnemyActionRegrouping;
                 w->waitTicks = (int16_t)((j + spawned * 20 + 1) * 10);
-                w->formationId60 = (int16_t)(formation);
+                w->formationIndex = (int16_t)(formation);
                 o->nameWalker(o->userData, id);
                 w->isGhost = 1;
             }

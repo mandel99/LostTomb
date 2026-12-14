@@ -6,16 +6,16 @@
 
 /* Actual7999D8 pool. The market and house inventories overlap. */
 typedef struct HouseEconomyRecord {
-    uint8_t state,reserved001[2],size,merged,houseSize;
-    uint8_t reserved006[0x10-6];
+    uint8_t state,reserved[2],size,merged,houseSize;
+    uint8_t reserved2[0x10-6];
     int16_t type,level;
-    uint8_t reserved014[0x1c-0x14];
+    uint8_t reserved3[0x1c-0x14];
     int16_t population;
-    uint8_t reserved01e[0x35-0x1e],water;
-    uint8_t reserved036[6];
+    uint8_t reserved4[0x35-0x1e],water;
+    uint8_t reserved5[6];
     int16_t primaryInput;
-    uint8_t reserved03e,well;
-    uint8_t reserved040[0x52-0x40];
+    uint8_t reserved6,well;
+    uint8_t reserved7[0x52-0x40];
     uint16_t unsupportedFood;
     union {
         struct { int16_t food[8],beer,pottery,linen,jewelry;
@@ -23,16 +23,16 @@ typedef struct HouseEconomyRecord {
         int16_t marketStock[13]; /* [0] is native market index-1. */
     };
     /* Service coverage, as 0x00453B40 and 0x00454190 read it (0x6E..0x75). */
-    uint8_t physician,dancer,courthouse,senet,school,library,reserved074,dentist;
-    uint8_t reserved076[0x7e-0x76],mergeState,reserved07f;
+    uint8_t physician,dancer,courthouse,senet,school,library,reserved8,dentist;
+    uint8_t reserved9[0x7e-0x76],mergeState,reserved10;
     int8_t entertainment,education,health,religion;
-    uint8_t reserved084,evolveText,reserved086[0x9e-0x86];
+    uint8_t reserved11,evolveText,reserved12[0x9e-0x86];
     int16_t potteryDemand,jewelryDemand,linenDemand,beerDemand;
-    uint8_t reserved0a6[0xbe-0xa6];
+    uint8_t reserved13[0xbe-0xa6];
     int8_t desirability;
-    uint8_t reserved0bf[0xcc-0xbf];
+    uint8_t reserved14[0xcc-0xbf];
     int16_t secondaryInput;
-    uint8_t reserved0ce[0x104-0xce];
+    uint8_t reserved15[0x104-0xce];
     int16_t primaryOrders,secondaryOrders;
 } HouseEconomyRecord;
 

@@ -20,7 +20,7 @@ void TransportUnloadLive(const TransportUnloadLiveState *c,int32_t ship,int32_t 
         const BuildingTypeRecord *b=&c->buildings[building];
         MapHasRoadAccess(c->road,b->x,b->y,2);
         Position(a,c->road->resultX,c->road->resultY,*c->gridOrigin);
-        a->actionState=a->actionStateBefore6_7;a->progressOnTile=15;
+        a->actionState=a->actionStateBeforeWait;a->progressOnTile=15;
         WalkerAttachToTile(c->tileChain,id);
         for(int32_t j=1;j<2000;j++){
             WalkerQueryRecord *p=&c->walkers[j];int32_t leader;

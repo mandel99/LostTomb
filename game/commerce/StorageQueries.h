@@ -10,13 +10,13 @@ enum {
 };
 
 typedef struct BuildingStorageRecord {
-    int32_t reserved00;
+    int32_t reserved;
     int16_t buildingId;
-    int16_t reserved06;
+    int16_t reserved2;
     uint8_t inUse;
     uint8_t emptyAll;
     uint8_t resourceState[36];
-    uint8_t reserved2e[6];
+    uint8_t reserved3[6];
     int16_t acceptAmount[36];
     int16_t getAmount[36];
 } BuildingStorageRecord;
@@ -25,21 +25,21 @@ _Static_assert(sizeof(BuildingStorageRecord) == 0xc4,
     "native building-storage record layout");
 
 typedef struct BazaarStockRecord {
-    uint8_t reserved000[0x56];
+    uint8_t reserved[0x56];
     int16_t resourceAmounts[30];
-    uint8_t reserved092[BuildingRecordSize - 0x92];
+    uint8_t reserved2[BuildingRecordSize - 0x92];
 } BazaarStockRecord;
 
 typedef struct GranaryDispatchBuilding {
-    uint8_t reserved000[0x10];
+    uint8_t reserved[0x10];
     int16_t buildingType;
-    uint8_t reserved012[0x40 - 0x12];
+    uint8_t reserved2[0x40 - 0x12];
     int16_t numWorkers;
-    uint8_t reserved042[0x14];
+    uint8_t reserved3[0x14];
     int16_t resourceStored[9];
-    uint8_t reserved068[0x59];
+    uint8_t reserved4[0x59];
     uint8_t storageId;
-    uint8_t reserved0c2[0x46];
+    uint8_t reserved5[0x46];
 } GranaryDispatchBuilding;
 
 _Static_assert(sizeof(GranaryDispatchBuilding) ==

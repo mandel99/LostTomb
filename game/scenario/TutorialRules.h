@@ -8,8 +8,8 @@ typedef struct TutorialRule {
     const int32_t *buildingTypes;
     int32_t itemCount;
     const int32_t *items;
-    union { uint8_t reserved14[8];
-        struct { int32_t message; uint8_t reserved18[4]; }; };
+    union { uint8_t reserved[8];
+        struct { int32_t message; uint8_t reserved2[4]; }; };
 } TutorialRule;
 
 _Static_assert(sizeof(void *)!=4 || sizeof(TutorialRule)==28,

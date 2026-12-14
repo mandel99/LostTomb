@@ -294,7 +294,7 @@ static int WalkerIsBusyWorker(const OverlayTileContext *c, const BuildingTypeRec
     if (walker == 0)
         return 0;
     w = WalkerRecord(c, walker);
-    return w->type == DeliveryMan && w->actionState == CartPusherActionWaiting && w->reserved066[0] != 0;
+    return w->type == DeliveryMan && w->actionState == CartPusherActionWaiting && w->waitReason != 0;
 }
 
 static int ListedServiceType(int32_t type)
@@ -331,7 +331,7 @@ static int ServiceProblem(OverlayTileContext *c, int32_t *idSlot, BuildingTypeRe
     if (b->storageLinkAmount >= 1)
         return 0;
     if (type == Shipwright) {
-        uint16_t boat = (uint16_t)b->runtimeValueB4;
+        uint16_t boat = (uint16_t)b->boatOrder;
 
         if ((boat & 0xf000u) == 0) {
             if (o->wharfNeedsBoat(o->userData, idSlot) == 0)
@@ -354,7 +354,7 @@ void OverlayUpdateBuildingProblems(OverlayTileContext *c, int32_t building)
         b->problemOverlayFlags = 0;
         return;
     }
-    if (building == 0 || b->runtimeValue038 != 0)
+    if (building == 0 || b->prevPartBuildingId != 0)
         return;
     flags = 0;
     if (b->damageRisk > 800)
@@ -367,7 +367,7 @@ void OverlayUpdateBuildingProblems(OverlayTileContext *c, int32_t building)
 
         if (ServiceProblem(c, &building, b, &flags)) {
             b->problemOverlayFlags = (int32_t)flags;
-            b->nativeC3 = 1;
+            b->problemFlag = 1;
         }
         workers = ModelLaborers(c, b->buildingType);
         if (workers == 0)
@@ -391,9 +391,9 @@ void OverlayUpdateBuildingProblems(OverlayTileContext *c, int32_t building)
         else if (b->housePlagueDistance != 0 && b->housePlagueDistance < 3)
             flags |= 0x10u;
         b->problemOverlayFlags = (int32_t)flags;
-        if (b->renderWarning087 == 1) {
+        if (b->houseDiseaseState == 1) {
             flags |= 0x20u;
-        } else if (b->renderWarning087 == 2) {
+        } else if (b->houseDiseaseState == 2) {
             flags |= 0x2000u;
         } else if (b->housePlagueRisk > 800) {
             if (population == 0)
@@ -403,7 +403,7 @@ void OverlayUpdateBuildingProblems(OverlayTileContext *c, int32_t building)
         b->problemOverlayFlags = (int32_t)flags;
         if (population == 0)
             goto finish;
-        if (b->nativeE4 > 800)
+        if (b->houseCrimeRisk > 800)
             flags |= 0x40u;
         b->problemOverlayFlags = (int32_t)flags;
         o->updateEvolveText(o->userData, building);
@@ -413,8 +413,8 @@ void OverlayUpdateBuildingProblems(OverlayTileContext *c, int32_t building)
         b->problemOverlayFlags = (int32_t)flags;
     }
 finish:
-    if (b->problemOverlayFlags != 0 && b->nativeC3 == 0)
-        b->nativeC3 = 1;
+    if (b->problemOverlayFlags != 0 && b->problemFlag == 0)
+        b->problemFlag = 1;
 }
 
 static int32_t RootFlags(const OverlayTileContext *c, int32_t building)
@@ -578,7 +578,7 @@ void OverlayDrawBuildingProblems(OverlayTileContext *c, int32_t building,
     if (type == StorageRoom)
         return;
     if (type >= 0x41 && type <= TempleComplexBast) {
-        if (b->runtimeValue038 == 0)
+        if (b->prevPartBuildingId == 0)
             DrawComplexEdges(c, b);
         return;
     }
@@ -594,7 +594,7 @@ void OverlayDrawBuildingProblems(OverlayTileContext *c, int32_t building,
             return;
         }
         *c->activeImage = (uint32_t)(GroupBase(c, GroupProblem) + variant);
-    } else if (*c->overlay == OverlayProblems && b->nativeC3 != 0) {
+    } else if (*c->overlay == OverlayProblems && b->problemFlag != 0) {
         *c->activeImage = c->images[Cell(c)] + (uint32_t)variant;
     } else {
         *c->activeImage = (uint32_t)(GroupBase(c, GroupProblem) + 4 + variant);

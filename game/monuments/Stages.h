@@ -84,18 +84,18 @@ typedef struct MonumentBuilding {
    the work flags and the tomb worker gate at +0x64, and the Abu Simbel
    built-part bytes from +0x61. A completed royal tomb sets its stage +0x58. */
 typedef struct MonumentStageBuilding {
-    uint8_t reserved00[6];
+    uint8_t reserved[6];
     int16_t x;                             /* +0x06 */
     int16_t y;                             /* +0x08 */
-    uint8_t reserved0a[6];
+    uint8_t reserved2[6];
     int16_t type;                          /* +0x10 */
     int16_t subtype;                       /* +0x12 */
-    uint8_t reserved14[2];
+    uint8_t reserved3[2];
     uint16_t createdSequence;             /* +0x16 */
-    uint8_t reserved18[0x26 - 0x18];
+    uint8_t reserved4[0x26 - 0x18];
     int16_t roadAccessX;                 /* +0x26 */
     int16_t roadAccessY;                 /* +0x28 */
-    uint8_t reserved2a[0x54 - 0x2a];
+    uint8_t reserved5[0x54 - 0x2a];
     int32_t citySlot;                     /* +0x54, the Abu Simbel stage */
     union { int32_t stage; int32_t tombCompleted; }; /* +0x58 */
     int32_t tombWorkerId;                /* +0x5C */
@@ -113,12 +113,12 @@ typedef struct MonumentStageBuilding {
        index it after matching such a stage, and the constructors and the
        preview defaults write three words. +0x90 is the part view. */
     int32_t tombRemainingWork[3];
-    uint8_t reserved90[4];
-    uint8_t reserved94[4];
+    uint8_t reserved6[4];
+    uint8_t reserved7[4];
     int32_t tombStock;                    /* +0x98 */
-    uint8_t reserved9c;
+    uint8_t reserved8;
     uint8_t tombCompletionShown;         /* +0x9D */
-    uint8_t reserved9e[0x108 - 0x9e];
+    uint8_t reserved9[0x108 - 0x9e];
 } MonumentStageBuilding;
 _Static_assert(sizeof(MonumentStageBuilding) == 0x108 &&
     offsetof(MonumentStageBuilding, stage) == 0x58 &&
@@ -135,7 +135,7 @@ _Static_assert(sizeof(MonumentStageBuilding) == 0x108 &&
 typedef struct MonumentPartDesc {
     int32_t size;
     int32_t kind;
-    uint8_t reserved08[0x2c];
+    uint8_t reserved[0x2c];
 } MonumentPartDesc;
 _Static_assert(sizeof(MonumentPartDesc) == 0x34,
     "native monument part record stride");
@@ -143,9 +143,9 @@ _Static_assert(sizeof(MonumentPartDesc) == 0x34,
 /* One 0x34-byte part record of a royal tomb object, kept from object
    +0x1E5C; the square part size is at +8. */
 typedef struct RoyalTombPartDesc {
-    int32_t reserved00[2];
+    int32_t reserved[2];
     int32_t size;
-    uint8_t reserved0c[0x28];
+    uint8_t reserved2[0x28];
 } RoyalTombPartDesc;
 _Static_assert(sizeof(RoyalTombPartDesc) == 0x34,
     "native royal tomb part record stride");
@@ -175,7 +175,7 @@ uint8_t MonumentMenuOptionAllowed(
     uint32_t phase, MonumentMenuOption option);
 
 typedef struct MonumentSpotAssignment {
-    uint8_t reserved00[0x12];
+    uint8_t reserved[0x12];
     int16_t walkerId;
     uint8_t actionState;
 } MonumentSpotAssignment;
@@ -183,7 +183,7 @@ typedef struct MonumentSpotAssignment {
 /* Native obelisk work spot tables: 0x00586B08 (small, 10 spots) and
    0x0058FE48 (large, 18 spots), 0x10 bytes per spot. */
 typedef struct ObeliskWorkSpot {
-    int32_t reserved00;
+    int32_t reserved;
     int32_t walkerType;
     const MonumentSpotAssignment *assignment;
     int32_t initialWorkRemaining;
@@ -193,7 +193,7 @@ typedef struct ObeliskWorkSpot {
    0x006FD5D8 keeps them from +0x54. */
 typedef struct LibraryEntranceDefinition {
     int32_t width;
-    uint8_t reserved04[0x30];
+    uint8_t reserved[0x30];
 } LibraryEntranceDefinition;
 _Static_assert(sizeof(LibraryEntranceDefinition) == 0x34,
     "native monument part definition stride");
@@ -330,9 +330,9 @@ void RoyalTombWorkTable24Tick(
 /* The state an assignment row's pointer reaches: a spot is free while no
    walker holds it and work remains. */
 typedef struct MonumentWorkSpot {
-    uint8_t reserved00[12];
+    uint8_t reserved[12];
     int32_t workRemaining;
-    uint8_t reserved10[2];
+    uint8_t reserved2[2];
     int16_t walkerId;
 } MonumentWorkSpot;
 

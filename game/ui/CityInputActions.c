@@ -75,7 +75,7 @@ uint8_t CityRotateButtonInput(const CityRotateInputContext *c)
     const uint32_t mode=cursor<left+width/3?1u:
         cursor>=left+(width*2)/3?2u:0u;
     c->input->primaryParameter=mode;
-    memcpy(button->reserved1c,&mode,sizeof(mode));
+    memcpy(button->primaryParameter,&mode,sizeof(mode));
     *c->redraw=1;
     CityMenuButtonDraw(c->chrome);
     *c->selectedMode=c->input->primaryParameter+1u;

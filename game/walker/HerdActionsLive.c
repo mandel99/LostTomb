@@ -34,7 +34,7 @@ static int Begin(const HerdAnimalContext *c, WalkerQueryRecord *w)
     *animals = (int16_t)count;
     w->frameTick = w->frameTick + 1;
     lodge = &c->buildings[w->hunterBuildingId];
-    if (lodge->buildingType != HuntingLodge || lodge->runtimeValueA6 == 0 ||
+    if (lodge->buildingType != HuntingLodge || lodge->assignedWalkerCount == 0 ||
         lodge->state != BuildingStateInUse || lodge->numWorkers == 0) w->hunterBuildingId = 0;
     if (w->frameTick < w->framesPerImage) return 0;
     w->frameTick = 0;
@@ -226,7 +226,7 @@ static void Update(const HerdAnimalContext *c, const HerdImages *images, int ost
 {
     WalkerQueryRecord *w = Current(c);
     const uint32_t speed = (uint32_t)c->properties[w->type].speed;
-    const int16_t herd = w->herdTargetId60;
+    const int16_t herd = w->herdTargetId;
     const int due = Begin(c, w);
     const int fleeing = w->actionState == AnimalActionFleeing || w->actionState == AnimalActionFleeingAlt;
     int32_t direction, group;

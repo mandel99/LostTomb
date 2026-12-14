@@ -20,25 +20,25 @@ enum {
 
 /* Typed view of the native 0x49D8-byte city bank fields used here. */
 typedef struct WarehouseCity {
-    uint8_t reserved0000[2];
+    uint8_t reserved[2];
     uint8_t inUse;
-    uint8_t reserved0003[9];
+    uint8_t reserved2[9];
     int32_t treasury;
-    uint8_t reserved0010[0x2752 - 0x10];
+    uint8_t reserved3[0x2752 - 0x10];
     int16_t storageCursor;
-    uint8_t reserved2754[0x2c64 - 0x2754];
+    uint8_t reserved4[0x2c64 - 0x2754];
     int32_t exportsThisYear;
-    uint8_t reserved2c68[4];
+    uint8_t reserved5[4];
     int32_t importsThisYear;
-    uint8_t reserved2c70[0x42c4 - 0x2c70];
+    uint8_t reserved6[0x42c4 - 0x2c70];
     int32_t caravanImportResource;
     int32_t caravanBackupImportResource;
-    uint8_t reserved42cc[0x45cc - 0x42cc];
+    uint8_t reserved7[0x45cc - 0x42cc];
     int32_t raExportsBonusMonths;
-    uint8_t reserved45d0[0x4860 - 0x45d0];
+    uint8_t reserved8[0x4860 - 0x45d0];
     uint32_t storageSpace[WarehouseResourceCount];
     uint32_t storageStored[WarehouseResourceCount];
-    uint8_t reserved4980[0x49d8 - 0x4980];
+    uint8_t reserved9[0x49d8 - 0x4980];
 } WarehouseCity;
 
 _Static_assert(sizeof(WarehouseCity) == 0x49d8 &&

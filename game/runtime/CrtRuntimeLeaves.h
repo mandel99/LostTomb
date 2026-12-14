@@ -13,19 +13,19 @@ typedef void (*CrtFreeCallback)(void *context, void *pointer);
 /* Per-sample 3D state (0x28 bytes) and cache entry (0x0C bytes) of the
    native sound manager object. */
 typedef struct CrtSpatialSample {
-    uint8_t reserved00[0x18];
+    uint8_t reserved[0x18];
     int32_t cacheIndex;
-    uint8_t reserved1c[0x0c];
+    uint8_t reserved2[0x0c];
 } CrtSpatialSample;
 
 typedef struct CrtSpatialCacheEntry {
-    uint8_t reserved00[8];
+    uint8_t reserved[8];
     int32_t users;
 } CrtSpatialCacheEntry;
 
 /* The 3D part of the native sound manager object (ECX receiver). */
 typedef struct CrtSpatialRuntime {
-    uint8_t reserved000[0x1e4];
+    uint8_t reserved[0x1e4];
     int32_t sampleCount;
     void *provider;
     void *providerReady;
@@ -73,7 +73,7 @@ typedef struct CrtByteStream {
     uint8_t *writeBegin;
     uint8_t *writeCurrent;
     uint8_t *bufferEnd;
-    uint32_t reserved20;
+    uint32_t reserved;
     uint8_t *readBegin;
     uint8_t *readCurrent;
     uint8_t *readEnd;

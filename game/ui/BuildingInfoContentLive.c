@@ -297,10 +297,10 @@ __declspec(noinline) int32_t InfoHouseTradeGoods(const InfoHouseTradeContext *c,
     return count;
 }
 
-_Static_assert(offsetof(WalkerQueryRecord,reserved06e)==0x6e&&
-    offsetof(WalkerQueryRecord,destinationPayload074)==0x74&&
-    offsetof(WalkerQueryRecord,reserved07c)==0x7c&&
-    offsetof(WalkerQueryRecord,reserved131)==0x131,
+_Static_assert(offsetof(WalkerQueryRecord,reserved8)==0x6e&&
+    offsetof(WalkerQueryRecord,carriedAmount)==0x74&&
+    offsetof(WalkerQueryRecord,phraseCounter)==0x7c&&
+    offsetof(WalkerQueryRecord,phraseGroup)==0x131,
     "native walker city, signed load, phrase and tutorial overlays");
 _Static_assert(sizeof(TraderRecord)==88&&
     offsetof(TraderRecord,boughtResources)==8&&
@@ -342,7 +342,7 @@ static void WalkerKind(const InfoWalkerContentContext *c,
 static void WalkerPhrase(const InfoWalkerContentContext *c,
     const WalkerQueryRecord *f,int32_t group,int32_t y)
 {
-    const int32_t phrase=f->reserved07c[1];
+    const int32_t phrase=f->phraseId;
     if(group!=-1&&phrase<128) {
         const StorageInfoDrawContext *d=c->content->drawing;
         const BuildingInfoLiveState *w=WalkerUi(c)->window;
@@ -396,9 +396,9 @@ static void CarrierInfo(const InfoWalkerContentContext *c,
     WalkerText(c,41,u->buildings[f->buildingId].buildingType,u->window->x+92,u->window->y+139,0);
     WalkerText(c,64,4,u->window->x+92+*u->textWidth,u->window->y+139,0);
     *u->textWidth=0;
-    if(!DockerIdle(f)&&f->destinationPayload074!=0&&f->resourceId!=ResourceNone)
+    if(!DockerIdle(f)&&f->carriedAmount!=0&&f->resourceId!=ResourceNone)
         WalkerImage((void *)c,*u->resourceImages+f->resourceId,u->window->x+92,u->window->y+150);
-    const uint32_t bits=f->destinationPayload074;
+    const uint32_t bits=f->carriedAmount;
     int32_t amount=bits<=INT16_MAX?(int32_t)bits:(int32_t)bits-65536;
     if(ResourceIsUnit(f->resourceId))amount/=100;
     if(amount!=0)Number(c->content,amount,u->window->x+110+*u->textWidth,u->window->y+152);
@@ -439,7 +439,7 @@ static const WalkerQueryRecord *TraderInfo(const InfoWalkerContentContext *c,
     BuildingInfoLiveContext *u=WalkerUi(c);
     if(f->type==CaravanDonkey)f=&u->walkers[f->leadingWalkerId];
     if(f->type==CaravanDonkey)f=&u->walkers[f->leadingWalkerId];
-    const int32_t city=f->reserved06e[0];
+    const int32_t city=f->tradeCityId;
     *u->textWidth=0;
     WalkerText(c,64,type,u->window->x+40,u->window->y+110,0);
     WalkerText(c,*c->classicalNames?21:195,c->supply->cities[city].nameId,
@@ -487,7 +487,7 @@ __declspec(noinline) void InfoDrawWalker(const InfoWalkerContentContext *c,int32
     if(type==TradeCaravan||type==TradeShip||type==CaravanDonkey)f=TraderInfo(c,f,type);
     else if((type>=EnemyArcher&&type<=Enemy53)||type==BedouinInfantry) {
         *u->textWidth=0;WalkerName(c,f,w->x+28);*u->textWidth=0;
-        WalkerText(c,37,u->formations[f->formationId60].enemyType+14,w->x+28,w->y+149,0);
+        WalkerText(c,37,u->formations[f->formationIndex].enemyType+14,w->x+28,w->y+149,0);
     } else if(ownType==EnemyTransport||ownType==EnemyWarship||ownType==EgyptianWarship||ownType==EgyptianTransport) {
         *u->textWidth=0;WalkerText(c,64,ownType,w->x+28,w->y+108,1);
     } else if(ownType==FishingBoat||(ownType>=Shipwreck&&ownType<=Antelope)) {
@@ -528,7 +528,7 @@ __declspec(noinline) void InfoDrawWalker(const InfoWalkerContentContext *c,int32
         else WalkerText(c,64,type,w->x+92+*u->textWidth,w->y+139,0);
         WalkerPhrase(c,f,phrase,160);
     }
-    const int32_t button=f->reserved131;
+    const int32_t button=f->phraseGroup;
     if(button!=0&&u->tutorialFlags[button]) {
         ImageButtonDrawState buttons=*c->imageButtons;
         buttons.drawSprite=WalkerImage;buttons.userData=(void *)c;
@@ -660,8 +660,8 @@ void InfoDrawVacantLot(const InfoHouseContentContext *c)
 }
 
 _Static_assert(offsetof(HouseEconomyRecord,evolveText)==0x85&&
-    offsetof(BuildingTypeRecord,renderWarning087)==0x87&&
-    offsetof(BuildingTypeRecord,nativeF0)==0xf0,"native house condition overlays");
+    offsetof(BuildingTypeRecord,houseDiseaseState)==0x87&&
+    offsetof(BuildingTypeRecord,houseDiseaseCountdown)==0xf0,"native house condition overlays");
 static int32_t HouseInventoryIndex(int32_t resource)
 {
     if(resource>=1&&resource<=GameMeat)return resource-1;
@@ -752,7 +752,7 @@ void InfoDrawHouse(const InfoHouseContentContext *c)
     BuildingInfoLiveContext *u=Ui(a);BuildingInfoLiveState *w=u->window;
     const int32_t levelTitle=Building(a)->buildingType-10;
     w->helpId=56;ResetFirstDraw(a);
-    if(Building(a)->housePopulation<=0&&Building(a)->renderWarning087==0) {
+    if(Building(a)->housePopulation<=0&&Building(a)->houseDiseaseState==0) {
         InfoDrawVacantLot(c);return;
     }
     Outer(a);Centered(a,29,levelTitle,w->y+10,d->fontTitle,*u->fontTitle);
@@ -767,11 +767,11 @@ void InfoDrawHouse(const InfoHouseContentContext *c)
         if(u->foods[i]!=0)HouseGood(c,u->foods[i],i*110,w->y+110);
     static const int32_t goods[4]={Pottery,LuxuryGoods,Linen,Beer};
     for(int32_t i=0;i<4;++i)HouseGood(c,goods[i],i*110,w->y+130);
-    const int32_t sickness=Building(a)->renderWarning087;
+    const int32_t sickness=Building(a)->houseDiseaseState;
     if(sickness==1||sickness==2) {
         *u->textWidth=0;Description(a,127,sickness==1?107:109,w->y+76);
         InfoTextDrawAmount(d->text,d->fontBlack,d->numberSuffix,8,4,
-            Building(a)->nativeF0,w->x+32+*u->textWidth,w->y+76,*u->fontBlack,0);
+            Building(a)->houseDiseaseCountdown,w->x+32+*u->textWidth,w->y+76,*u->fontBlack,0);
         return;
     }
     const int32_t evolve=c->houses[w->buildingId].evolveText;

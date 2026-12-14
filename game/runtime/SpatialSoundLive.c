@@ -12,7 +12,7 @@ static uint32_t Get32(const uint8_t *p) { return (uint32_t)p[0]|((uint32_t)p[1]<
 DigitalSoundDeviceState *DigitalSoundConstructLive(DigitalSoundDeviceState *s,uint32_t *liveBytes,const uint32_t defaults[26][3],DigitalSoundDeviceState **current) {
     SoundFileTable table;
     SoundFileTableConstruct(&table,liveBytes);
-    s->soundFiles=(DigitalSoundFileEntry *)table.entries; s->soundFileCount=table.count; s->reserved000=(uint32_t)table.capacity;
+    s->soundFiles=(DigitalSoundFileEntry *)table.entries; s->soundFileCount=table.count; s->reserved=(uint32_t)table.capacity;
     s->soundDisabled=0; s->sampleHandles=0; s->auxiliaryHandles=0; s->samples=0; s->cacheEntries=0;
     s->spatialSampleHandles=0; s->spatialSamples=0; s->spatialCacheEntries=0;
     s->sampleRate=0x5622; s->bitsPerSampleSource=16; s->channels=2;

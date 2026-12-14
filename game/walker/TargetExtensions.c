@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include "scenario/PlayerRecord.h"
 _Static_assert(offsetof(BuildingTypeRecord, moneyValue)==0xb8,"building money layout");
-_Static_assert(offsetof(BuildingTypeRecord, healthDistance4)==0xf4,"health layout");
+_Static_assert(offsetof(BuildingTypeRecord, waterDistance)==0xf4,"health layout");
 int32_t CriminalFindTarget(const CriminalTargetLive *c,int32_t walker)
 {
     const ScenarioPlayerRuntime *p=(const ScenarioPlayerRuntime *)(const void *)c->players+*c->currentPlayer;
@@ -35,9 +35,9 @@ void CityHealthSweep(const CityHealthSweepLive *c,int32_t rate)
     for(int32_t id=1;id<=highest;++id) {
         BuildingTypeRecord *b=&c->buildings[id];
         if(!b->houseSize) continue;
-        b->houseMalariaRisk=(int32_t)((uint32_t)b->houseMalariaRisk+(uint32_t)(5000/(int32_t)((uint32_t)b->healthDistance4+1u)));
-        b->housePlagueRisk=(int32_t)((uint32_t)b->housePlagueRisk+(uint32_t)(5000/(int32_t)((uint32_t)b->healthDistance4+1u)));
-        int32_t cap=(int32_t)((uint32_t)b->healthDistance4*3u);
+        b->houseMalariaRisk=(int32_t)((uint32_t)b->houseMalariaRisk+(uint32_t)(5000/(int32_t)((uint32_t)b->waterDistance+1u)));
+        b->housePlagueRisk=(int32_t)((uint32_t)b->housePlagueRisk+(uint32_t)(5000/(int32_t)((uint32_t)b->waterDistance+1u)));
+        int32_t cap=(int32_t)((uint32_t)b->waterDistance*3u);
         uint8_t *v=&b->houseWaterService;
         if(cap<(int32_t)*v) *v=(uint8_t)cap;
     }
@@ -104,6 +104,6 @@ uint32_t PyramidRetargetWorker(const PyramidRetargetLive *c,int32_t walker)
     w->roamLength=0;
     int16_t dest=c->buildingGrid[(int32_t)((uint32_t)*c->origin+(uint32_t)y*228u+(uint32_t)x)];
     w->entertainmentBuildingId=dest;
-    c->buildings[dest].pyramidWorkerId64=(int16_t)walker;
+    c->buildings[dest].pyramidWorkerId=(int16_t)walker;
     return ((uint32_t)(int32_t)dest&0xffffff00u)|1u;
 }

@@ -18,12 +18,15 @@ typedef struct ImageButtonRecord {
     int16_t trigger;
     int16_t imageGroup;
     int16_t imageOffset;
-    uint8_t reserved0e[10];
+    uint8_t reserved[2];
+    uint8_t leftAction[4];  /* address token of the left click */
+    uint8_t rightAction[4];
     uint8_t enabled;
     uint8_t activationTicks;
     uint8_t pressed;
     uint8_t animation;
-    uint8_t reserved1c[8];
+    uint8_t primaryParameter[4];
+    uint8_t secondaryParameter[4];
 } ImageButtonRecord;
 
 typedef struct ImageButtonDrawState {
@@ -82,15 +85,16 @@ typedef struct MenuBarFocusRecord {
     int16_t left;
     int16_t right;
     int16_t top;
-    int16_t reserved06;
-    uint8_t reserved08[8];
+    int16_t menuId;
+    uint8_t reserved[8];
 } MenuBarFocusRecord;
 
 /* Native16-byte menu-item view. Focus/draw observe these two signed WORDs;
  * callback/parameter bytes stay opaque until their own consumers are bound. */
 typedef struct MenuDropdownRow {
     int16_t relativeY,textEntry;
-    uint8_t reserved04[12];
+    uint8_t reserved[8];
+    uint8_t parameter[4];
 } MenuDropdownRow;
 typedef struct MenuDropdownFocusContext {
     const int32_t *cursorX; /* 0x00E38E34, logical, not the screen cursor */

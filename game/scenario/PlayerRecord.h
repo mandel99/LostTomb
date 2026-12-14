@@ -29,14 +29,14 @@ typedef enum PlayerMilitaryCount {
    Every field the reconstruction reads is named here; the reserved arrays
    are bytes no translated code touches yet. */
 typedef struct ScenarioPlayerRuntime {
-    uint8_t reserved0000[2];
+    uint8_t reserved[2];
     uint8_t playerActive;
     uint8_t nativeValue0003;
-    union { uint8_t reserved0004[8];
+    union { uint8_t reserved2[8];
         struct { uint8_t allocationNative04,allocationReservedId,allocationNative06[2]; int32_t taxRate; };
     };
     int32_t treasury;
-    union { uint8_t reserved0010[0x0c];
+    union { uint8_t reserved3[0x0c];
         struct { uint8_t healthNative10[4]; int32_t rating0014; /* 50 for a new player */
             int32_t healthRating; };
         int32_t happiness; /* the -debug " Happiness" line of 0x0051F790 */
@@ -44,28 +44,28 @@ typedef struct ScenarioPlayerRuntime {
     uint32_t nativeValue001c;
     int32_t nativeValue0020; /* 3 for a new player */
     int32_t population;
-    uint8_t reserved0028[4];
+    uint8_t reserved4[4];
     int32_t schoolAgePopulation;
     int32_t academyAgePopulation;
-    uint8_t reserved0034[0x0038 - 0x0034];
+    uint8_t reserved5[0x0038 - 0x0034];
     int32_t roomInHouses; /* positive when immigrants can move in */
     PopulationHistory populationHistory;
     int16_t peopleAtAge[100];
     uint32_t tierPopulation[20];
-    uint8_t reserved26dc[0x26f8 - 0x26dc];
+    uint8_t reserved6[0x26f8 - 0x26dc];
     int32_t displacedPopulation; /* lost their homes, not yet back in the census (004E91E0/004E9250) */
-    uint8_t reserved26fc[0x2708 - 0x26fc];
+    uint8_t reserved7[0x2708 - 0x26fc];
     int32_t populationInPoorHousing; /* a share above 95% lowers prosperity */
     int32_t populationInFineHousing; /* a share above 10% raises prosperity */
-    uint8_t reserved2710[0x2728 - 0x2710];
+    uint8_t reserved8[0x2728 - 0x2710];
     int32_t refusedImmigrantsToday;
     int32_t migrationPercentage;
-    uint8_t reserved2730[0x273c - 0x2730];
+    uint8_t reserved9[0x273c - 0x2730];
     int32_t migrationNewcomers;
     int32_t migrationState;
-    uint8_t reserved2744[0x2752 - 0x2744];
+    uint8_t reserved10[0x2752 - 0x2744];
     int16_t storageCityCursor;
-    uint8_t reserved2754[0x2778 - 0x2754];
+    uint8_t reserved11[0x2778 - 0x2754];
     union {
         struct {
             uint16_t exitX, exitY;
@@ -81,7 +81,7 @@ typedef struct ScenarioPlayerRuntime {
             int32_t kingdomExitTile;
         };
     };
-    uint8_t reserved2788[0x2790 - 0x2788];
+    uint8_t reserved12[0x2790 - 0x2788];
     int32_t walkerGenerationBaseBuildingId; /* its worker percentage paces the 0x54-0x57 and 0xbb-0xbd spawns */
     int16_t floodCityCountdown;
     /* Older saves keep the per-resource WORD counts here; 004D18B0 widens
@@ -91,7 +91,7 @@ typedef struct ScenarioPlayerRuntime {
     int16_t tradeStatus[36];          /* per resource trade state set by the trade advisor */
     int16_t tradeAmountHundreds[36]; /* per resource, in hundreds */
     int16_t resourcePermissions[36]; /* nonzero: the industry is switched off */
-    uint8_t reserved28fe[0x2900 - 0x28fe];
+    uint8_t reserved13[0x2900 - 0x28fe];
     /* Older save layouts kept these here; the upgrade steps 004D1880 and
        004D1A70 move them to granaryFoodTotals and the workshop tables. */
     uint32_t legacyGranaryFoodTotals[7];
@@ -100,28 +100,28 @@ typedef struct ScenarioPlayerRuntime {
     uint32_t foodStoredTotal;
     uint32_t foodTypesAvailable;
     int32_t prosperitySupplyLevel; /* 0 or 1 lowers prosperity */
-    uint8_t reserved2978[0x297c - 0x2978];
+    uint8_t reserved14[0x297c - 0x2978];
     int32_t burialGoodsResource;  /* resource of the open burial provisions dialog */
     int32_t burialGoodsDelivered; /* delivered when the dialog opened */
     int32_t burialGoodsAmount;    /* amount chosen to send */
-    uint8_t reserved2988[0x298c - 0x2988];
+    uint8_t reserved15[0x298c - 0x2988];
     uint8_t foodKnown[9];
     uint8_t resourceKnown[36];
-    uint8_t reserved29b9[0x2a88 - 0x29b9];
+    uint8_t reserved16[0x2a88 - 0x29b9];
     int32_t resourceStockpiled[36];
     uint32_t foodMonths;
     uint32_t staffedGranaries;
-    uint8_t reserved2b20[0x2b28 - 0x2b20];
+    uint8_t reserved17[0x2b28 - 0x2b20];
     int32_t laborAvailable;
     LaborCategory laborCategories[10];
     int32_t laborEmployed;
     int32_t laborFreeWorkers;
     int32_t unemploymentRate;
-    uint8_t reserved2c00[0x2c04 - 0x2c00];
+    uint8_t reserved18[0x2c04 - 0x2c00];
     int32_t laborUnfilled;
     uint32_t wageRate;
     int32_t wageRateKingdom;
-    uint8_t reserved2c10[0x2c14 - 0x2c10];
+    uint8_t reserved19[0x2c14 - 0x2c10];
     uint32_t wagesCurrentYear;
     uint32_t wagesExpenseCurrentYear; /* finance expense copy */
     uint32_t wagesPreviousYear;
@@ -157,10 +157,10 @@ typedef struct ScenarioPlayerRuntime {
     int32_t netCurrentYear;
     int32_t treasuryCopy;
     int32_t balanceCurrentYear;
-    uint8_t reserved2cc4[0x3c64 - 0x2cc4];
+    uint8_t reserved20[0x3c64 - 0x2cc4];
     int32_t workshopStock[40]; /* raw material held by the workshops, per industry type */
     int32_t workshopSpace[40]; /* raw-material demand per industry type */
-    uint8_t reserved3da4[0x42a4 - 0x3da4];
+    uint8_t reserved21[0x42a4 - 0x3da4];
     /* cleared with the house demands (00454D70); nothing counts them */
     int32_t unusedDemandCounters[4][2];
     int32_t caravanImportResource; /* trader yard import cursor, 1..0x23 */
@@ -172,7 +172,7 @@ typedef struct ScenarioPlayerRuntime {
     int32_t peaceRating;
     int32_t goldDelivered;
     int32_t prosperityTrend;
-    uint8_t reserved42e8[0x42fc - 0x42e8];
+    uint8_t reserved22[0x42fc - 0x42e8];
     int32_t kingdomYearCounterA; /* cleared each year by 0x0046E930 */
     int32_t kingdomYearCounterB;
     int32_t housesMissingWater;
@@ -186,7 +186,7 @@ typedef struct ScenarioPlayerRuntime {
     int32_t housesMissingDentist;
     int32_t housesMissingCourthouse;
     int32_t housesMissingFood;
-    uint8_t reserved4330[0x433a - 0x4330];
+    uint8_t reserved23[0x433a - 0x4330];
     int16_t sphinxStage;
     int32_t housesMissingHealth;
     int32_t housesMissingMoreHealth;
@@ -204,23 +204,23 @@ typedef struct ScenarioPlayerRuntime {
     int32_t housesMissingEntertainment;
     int32_t monthsSinceFestival; /* festival dialog wait text */
     int8_t godMoods[5];
-    uint8_t reserved4395[0x439a - 0x4395];
+    uint8_t reserved24[0x439a - 0x4395];
     int8_t godDisplayedMoods[5];
-    uint8_t reserved439f[0x43a4 - 0x439f];
+    uint8_t reserved25[0x43a4 - 0x439f];
     int8_t godWrathBolts[5]; /* 004E9890 adds the wrath table while mood < 50 */
-    uint8_t reserved43a9[0x43c2 - 0x43a9];
+    uint8_t reserved26[0x43c2 - 0x43a9];
     int8_t godState43c2[5]; /* cleared per god by the gods init */
-    uint8_t reserved43c7[0x43cc - 0x43c7];
+    uint8_t reserved27[0x43cc - 0x43c7];
     int8_t godState43cc[5]; /* cleared per god by the gods init */
-    uint8_t reserved43d1[0x43d6 - 0x43d1];
+    uint8_t reserved28[0x43d6 - 0x43d1];
     int8_t godState43d6[5]; /* cleared per god by the gods init */
-    uint8_t reserved43db[0x43e0 - 0x43db];
+    uint8_t reserved29[0x43e0 - 0x43db];
     int32_t godMonthsSinceFestival[5];
-    uint8_t reserved43f4[0x4408 - 0x43f4];
+    uint8_t reserved30[0x4408 - 0x43f4];
     int32_t angriestGod; /* 1-based, 0 = none */
-    uint8_t reserved440c[0x4410 - 0x440c];
+    uint8_t reserved31[0x4410 - 0x440c];
     int32_t noImmigrationCause;
-    uint8_t reserved4414[0x4418 - 0x4414];
+    uint8_t reserved32[0x4418 - 0x4414];
     uint32_t walkerContactCounter;
     int32_t healthDemand;
     int32_t religionDemand;
@@ -233,21 +233,21 @@ typedef struct ScenarioPlayerRuntime {
     int32_t monumentRatingReset; /* cleared after each rating update */
     int32_t kingdomExplanation;
     int32_t peaceExplanation;
-    uint8_t reserved4448[0x444c - 0x4448];
+    uint8_t reserved33[0x444c - 0x4448];
     int32_t initialRank;
     int32_t personalSavings;
     uint32_t carriedIncomePreviousYear;
     uint32_t carriedIncomeCurrentYear;
     int32_t donationAmount; /* donate dialog amount */
     int16_t dockBuildingIds[10];
-    uint8_t reserved4474[0x4478 - 0x4474];
+    uint8_t reserved34[0x4478 - 0x4474];
     int16_t templeComplexEnabled;
     int16_t animalCount; /* herd animals and birds alive */
     int16_t seaTradeCities; /* open sea trade cities counted this month */
     int16_t landTradeCities; /* open land trade cities counted this month */
     int16_t seaTraderCooldown;
     int16_t landTraderCooldown;
-    uint8_t reserved4484[0x4488 - 0x4484];
+    uint8_t reserved35[0x4488 - 0x4484];
     uint16_t nativeValue4488;
     uint16_t templeComplexUpgrades;
     union { uint16_t festivalCostCurrentYear; int16_t robberyCount; /* counted by thefts */ };
@@ -257,10 +257,10 @@ typedef struct ScenarioPlayerRuntime {
     int32_t bailoutReceived;   /* the one debt bailout was paid */
     int32_t debtWarningShown; /* cleared while the treasury is positive */
     int32_t cityScoreBase; /* subtracted from the city score */
-    uint8_t reserved44a4[0x44ac - 0x44a4];
+    uint8_t reserved36[0x44ac - 0x44a4];
     uint32_t monumentSiteBuildingId; /* building of type 0x5F */
     uint32_t recruiterPlaced;
-    uint8_t reserved44b4[0x44c8 - 0x44b4];
+    uint8_t reserved37[0x44c8 - 0x44b4];
     int32_t festivalSquareShows;
     int32_t festivalSquareNoShows; /* zoo venues without a show, by weight */
     int32_t countdownActive; /* decremented by 0x004EA740 */
@@ -283,13 +283,13 @@ typedef struct ScenarioPlayerRuntime {
     int32_t festivalGrandBeer;
     int32_t festivalGrandUnavailable;
     int32_t averageReligion, averageEducation, averageHealth; /* house averages */
-    uint8_t reserved4524[4];
+    uint8_t reserved38[4];
     int32_t festivalWaitA;
     int32_t festivalWaitB;
-    uint8_t reserved4530[4];
+    uint8_t reserved39[4];
     int32_t sentimentUnemployment; /* unemployment the last sentiment pass saw */
     int32_t previousHappiness;     /* happiness the warnings compare against */
-    uint8_t reserved453c[4];
+    uint8_t reserved40[4];
     int32_t sentimentLowMoodCause;
     int32_t lawBreach;
     int32_t kingdomYearCounterC;
@@ -299,7 +299,7 @@ typedef struct ScenarioPlayerRuntime {
     int32_t giftChoice;        /* gift dialog size 0..2 */
     int32_t giftSent;
     int32_t giftCount;         /* gifts sent this year */
-    uint8_t reserved4564[0x4568 - 0x4564];
+    uint8_t reserved41[0x4568 - 0x4564];
     int32_t giftNameIndex[3]; /* by gift size */
     int32_t giftCost[3];       /* by gift size */
     int32_t salaryPenalty;
@@ -308,7 +308,7 @@ typedef struct ScenarioPlayerRuntime {
     int32_t kingdomRatingLast; /* kingdom rating at the previous monthly update */
     int32_t kingdomChange;
     int32_t nativesRestless;   /* read by the tower sentry (004971CF) and the debug panel */
-    uint8_t reserved4598[4];
+    uint8_t reserved42[4];
     int32_t walkerGenerationSpawnGate; /* set by the 0x50 building's spawn; the 0x3a walker needs it positive */
     int32_t meetingPointX;
     int32_t meetingPointY;
@@ -317,34 +317,34 @@ typedef struct ScenarioPlayerRuntime {
     uint32_t housesFoodUnder100;
     uint32_t housesFoodUnder50;
     uint32_t housesFoodUnder50WithFood;
-    uint8_t reserved45bc[0x45cc - 0x45bc];
+    uint8_t reserved43[0x45cc - 0x45bc];
     int32_t effectTimer45cc;
     int32_t enemiesToLeave;
-    uint8_t reserved45d4[0x45d8 - 0x45d4];
+    uint8_t reserved44[0x45d8 - 0x45d4];
     int32_t godLowMoodDelay; /* months; set to 20 while a shown mood is below 30 */
     int32_t foodConsumedLastMonth;
     int32_t foodProducedLastMonth;
     int32_t foodProducedThisMonth;
-    uint8_t reserved45e8[0x45ec - 0x45e8];
+    uint8_t reserved45[0x45ec - 0x45e8];
     uint32_t taxForecast;
-    uint8_t reserved45f0[0x4630 - 0x45f0];
+    uint8_t reserved46[0x4630 - 0x45f0];
     uint32_t nativeValue4630;
     int32_t enemyPresenceTicks;
     int32_t sentimentWageRate; /* wage rate the last sentiment pass saw */
     int32_t populationInHuts;       /* house levels 0-1 (00458F80) */
     int32_t populationInResidences; /* house levels 10 and above */
     int32_t kingdomSoldiersPresent;
-    uint8_t reserved4648[0x4658 - 0x4648];
+    uint8_t reserved47[0x4658 - 0x4648];
     union { int32_t kingdomYearCounterG; int32_t collapseCount; /* collapses, capped at 12 */ };
-    uint8_t reserved465c[0x4664 - 0x465c];
+    uint8_t reserved48[0x4664 - 0x465c];
     uint8_t transportShips; /* walker kind 77 */
     uint8_t militaryCounts[PlayerMilitaryCounts]; /* indexed by PlayerMilitaryCount */
-    uint8_t reserved4670[0x4674 - 0x4670];
+    uint8_t reserved49[0x4674 - 0x4670];
     int32_t accessAnchorBuildingId;
     int32_t soldiers; /* military summary row */
-    uint8_t reserved467c[0x468b - 0x467c];
+    uint8_t reserved50[0x468b - 0x467c];
     uint8_t sentimentHousingDue; /* housing mood runs every other pass */
-    uint8_t reserved468c[0x4698 - 0x468c];
+    uint8_t reserved51[0x4698 - 0x468c];
     int32_t kind13Formations;
     int32_t highestPopulation; /* the largest census total so far */
     uint32_t wagesForecast;
@@ -358,7 +358,7 @@ typedef struct ScenarioPlayerRuntime {
     /* Cleared by every walker update cycle (00489B70); no native code
        reads it outside the save relayout. */
     int32_t unusedWalkerCycleCount;
-    uint8_t reserved4708[0x4714 - 0x4708];
+    uint8_t reserved52[0x4714 - 0x4708];
     int32_t missionLostMessageShown; /* 004EA2C0 posts the defeat message once */
     int32_t missionWonWindowShown;   /* 004EA2C0 opens the victory window once */
     uint32_t cityStateWord; /* cleared when a campaign city is continued */
@@ -385,7 +385,7 @@ typedef struct ScenarioPlayerRuntime {
     uint32_t exportsPreviousYear;
     uint32_t exportsAccumulator;
     union { uint32_t festivalEventsCurrentYear; int32_t savingsLost; /* savings lost to collapses */ };
-    uint8_t reserved4788[0x479c - 0x4788];
+    uint8_t reserved53[0x479c - 0x4788];
     uint32_t menuTableValue479c; /* first cell of the difficulty table view */
     int32_t festivalSquareX;
     int32_t festivalSquareY;
@@ -393,16 +393,16 @@ typedef struct ScenarioPlayerRuntime {
     uint32_t goldIncomePreviousYear;
     uint32_t goldIncomeCurrentYear;
     int32_t effectTimer47b4;
-    uint8_t reserved47b8[0x4814 - 0x47b8];
+    uint8_t reserved54[0x4814 - 0x47b8];
     int16_t festivalSquarePlaced;
     int8_t godHappyAnkhs[5]; /* 004E9890 adds the happy table while mood > 50 */
-    uint8_t reserved481b[0x4820 - 0x481b];
+    uint8_t reserved55[0x4820 - 0x481b];
     /* No runtime writer: the only stores are the save relayout 004D1AD0,
        which copies the old +0x481C (0x004D2E86 -> 0x004D2E9A) and the old
        +0x4824 (0x004D2EA1 -> 0x004D2EB4) here. Read by 0052B6D0 (0x0052BBCB,
        0x0052C2E4 and 0x0052BBD5, 0x0052C2EC) and 0053C100 (0x0053CC73). */
     int32_t reservedWaitFlag;   /* zero lets 0052B6D0 show the completed wait */
-    uint8_t reserved4824[0x4828 - 0x4824];
+    uint8_t reserved56[0x4828 - 0x4824];
     int32_t reservedWaitMonths; /* 0052B6D0 compares it with 12 */
     int32_t debtMonths, debtYears; /* months and whole years in debt */
     int32_t resourceScroll; /* first visible row of the resource list */
@@ -410,11 +410,11 @@ typedef struct ScenarioPlayerRuntime {
     uint32_t granaryFoodTotals[9];
     uint32_t resourcesWithdrawn[36];
     uint32_t resourcesStored[36];
-    uint8_t reserved4980[0x4984 - 0x4980];
+    uint8_t reserved57[0x4984 - 0x4980];
     int16_t raTradeBonusMonths;
     int16_t raTradePenaltyMonths;
     int16_t raTradeMinorPenaltyMonths;
-    uint8_t reserved498a[0x498c - 0x498a];
+    uint8_t reserved58[0x498c - 0x498a];
     int32_t forceRequestResolution;
     uint32_t templeGodBonus;
     int32_t osirisDoubleFarmYield;
@@ -425,9 +425,9 @@ typedef struct ScenarioPlayerRuntime {
        reads it. */
     uint8_t giftReceived[0x49cc - 0x49a4];
     uint8_t resourceListFilter; /* resource advisor filter, cleared when an advisor opens */
-    uint8_t reserved49cd[0x49d4 - 0x49cd];
+    uint8_t reserved59[0x49d4 - 0x49cd];
     int16_t sphinxStageBeforeDelete;
-    uint8_t reserved49d6[0x49d8 - 0x49d6];
+    uint8_t reserved60[0x49d8 - 0x49d6];
 } ScenarioPlayerRuntime;
 
 _Static_assert(

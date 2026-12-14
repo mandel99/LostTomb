@@ -15,9 +15,9 @@ _Static_assert(sizeof(BuildingInfoLiveState)==224 &&
     offsetof(BuildingInfoLiveState,helpId)==156,
     "native unit panel window fields");
 _Static_assert(sizeof(WalkerQueryRecord)==388 &&
-    offsetof(WalkerQueryRecord,shipFormationId092)==0x92 &&
-    offsetof(WalkerQueryRecord,transportState130)==0x130 &&
-    offsetof(WalkerQueryRecord,transportState154)==0x154,
+    offsetof(WalkerQueryRecord,shipFormationId)==0x92 &&
+    offsetof(WalkerQueryRecord,hasLegionAboard)==0x130 &&
+    offsetof(WalkerQueryRecord,movementPhase)==0x154,
     "native ship panel BYTE fields");
 _Static_assert(sizeof(NativeLegionRecord)==144 &&
     offsetof(NativeLegionRecord,memberCount)==0x28 &&
@@ -38,7 +38,7 @@ static int32_t Py(const UnitPanelLiveContext *c,int32_t offset)
 static int32_t AfterText(const UnitPanelLiveContext *c,int32_t offset)
 {return Add32(Px(c,offset),*c->textWidth);}
 static uint8_t FormationLegionId(const volatile NativeLegionRecord *f)
-{return f->reserved001[1];}
+{return f->legionId;}
 
 static void Label(const UnitPanelLiveContext *c,const UnitPanelFont *font,
     int32_t group,int32_t entry,int32_t x,int32_t y)
@@ -91,7 +91,7 @@ PercentageScaleResult UnitPanelHullText(const UnitPanelLiveContext *c,int32_t id
  * observed BYTE is borrowed; this is a query value, not a copied game pool. */
 int32_t UnitPanelCrewText(const UnitPanelLiveContext *c,int32_t id)
 {
-    const ShipStatus ship={0,0,c->walkers[id].transportState154};
+    const ShipStatus ship={0,0,c->walkers[id].movementPhase};
     const ShipStatusRules rules={{0,0,0,0},0,0,28,29,30};
     return ShipCrewText(&ship,&rules);
 }
@@ -185,7 +185,7 @@ static PercentageScaleStatus ShipOrders(const UnitPanelLiveContext *c,int32_t id
         if(warship)title=action==10?13:action==13?15:action==20?9:action==23?11:17;
         else title=action==10?21:action==11?15:action==12?23:action==13?25:action==20?19:17;
     }else if(warship)title=focus==1?9:focus==2?11:focus==3?13:focus==4?15:17;
-    else title=focus==1?19:focus==2?21:focus==3?(w->transportState130!=0?25:23):focus==4?15:17;
+    else title=focus==1?19:focus==2?21:focus==3?(w->hasLegionAboard!=0?25:23):focus==4?15:17;
     Label(c,&c->heading,184,title,Px(c,24),Py(c,236));
     Description(c,184,Add32(title,1));
     return PercentageScaleValue;
@@ -211,8 +211,8 @@ PercentageScaleStatus UnitPanelDrawTransport(const UnitPanelLiveContext *c)
     Label(c,&c->normal,184,2,Px(c,100),Py(c,40));
     const int32_t hull=p.value<1?8:p.value<31?7:p.value<51?6:p.value<71?5:p.value<91?4:3;
     Label(c,&c->normal,184,hull,Px(c,300),Py(c,40));
-    if(w->transportState130!=0){
-        const uint8_t group=w->shipFormationId092;
+    if(w->hasLegionAboard!=0){
+        const uint8_t group=w->shipFormationId;
         const volatile NativeLegionRecord *const f=&c->formations[group];
         const int32_t company=f->strengthClass==Archer?31:f->strengthClass==Infantry?33:32;
         *c->textWidth=0;
@@ -243,7 +243,7 @@ PercentageScaleStatus UnitPanelDrawTransport(const UnitPanelLiveContext *c)
     }
     for(int32_t i=0;i<5;++i){
         int32_t image=Add32(*c->transportButtonBase,orderOffset[i]);
-        if(i==2 && w->transportState130!=0)image=Add32(*c->transportButtonBase,3);
+        if(i==2 && w->hasLegionAboard!=0)image=Add32(*c->transportButtonBase,3);
         else if(i==4 && ShipIsDocked(c->walkers,c->buildings,id))image=Add32(*c->transportButtonBase,6);
         (void)ImageDraw(c->images,image,Px(c,Add32(Mul32(i,85),21)),Py(c,141));
     }
@@ -403,7 +403,7 @@ PercentageScaleStatus UnitPanelDrawLegion(const UnitPanelLiveContext *c,int32_t 
             image=Add32(base,i);
             const int32_t orientation=*c->mapOrientation;
             const int axis=orientation==OrientationTop || orientation==OrientationBottom;
-            const int alternate=i<4 && f->reserved074[3]!=0;
+            const int alternate=i<4 && f->alternateOrder!=0;
             reflected=alternate!=axis;
         }
         const int32_t x=*c->layout->outerPanel->drawX;

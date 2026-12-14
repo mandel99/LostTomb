@@ -56,7 +56,7 @@ static uint8_t FetchMaterial(MonumentLaborerContext *c, int32_t buildingId,
         return 1;
     }
     w->carrierStockIndex = (uint8_t)resource;
-    w->destinationPayload074 = 0;
+    w->carriedAmount = 0;
     w->entertainmentBuildingId = (int16_t)source;
     w->leadingWalkerId = (int16_t)partner;
     w->actionState = ActionFetch;

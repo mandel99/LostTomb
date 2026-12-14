@@ -58,7 +58,7 @@ typedef struct DigitalSoundRequest {
 /* Fields used by the native 0x0055E6C4 sound object. Opaque byte ranges
    preserve the observed offsets without assigning names to unrelated state. */
 typedef struct DigitalSoundDeviceState {
-    uint32_t reserved000;
+    uint32_t reserved;
     int32_t soundFileCount;
     DigitalSoundFileEntry *soundFiles;
     uint32_t soundDefaults[26][3];  /* copied from the constructor's table argument */
@@ -83,7 +83,7 @@ typedef struct DigitalSoundDeviceState {
     int32_t sampleCount;
     uint32_t *sampleHandles;
     uint32_t *auxiliaryHandles;
-    uint32_t reserved1a4;
+    uint32_t reserved2;
     DigitalSoundSample *samples;
     DigitalSoundCacheEntry *cacheEntries;
     uint8_t opaque1b0To1d7[0x28];

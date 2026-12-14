@@ -28,9 +28,9 @@ _Static_assert(sizeof(BuildingTypeRecord)==264&&
     offsetof(BuildingTypeRecord,walkerId)==0x2a&&
     offsetof(BuildingTypeRecord,storageLinkAmount)==0x3c&&
     offsetof(BuildingTypeRecord,numWorkers)==0x40&&
-    offsetof(BuildingTypeRecord,runtimeValueA6)==0xa6&&
-    offsetof(BuildingTypeRecord,runtimeValueA7)==0xa7&&
-    offsetof(BuildingTypeRecord,runtimeValueA8)==0xa8&&
+    offsetof(BuildingTypeRecord,activeShowCount)==0xa6&&
+    offsetof(BuildingTypeRecord,jugglerShowDays)==0xa7&&
+    offsetof(BuildingTypeRecord,musicianShowDays)==0xa8&&
     offsetof(BuildingTypeRecord,templeUpgrade)==0xa9&&
     offsetof(BuildingTypeRecord,moneyValue)==0xb8&&
     offsetof(BuildingTypeRecord,secondaryInputStock)==0xcc,
@@ -164,14 +164,14 @@ void InfoServicesDrawBandstand(const InfoServicesLiveContext *c)
     if(Ui(c)->window->details.roadAccess<1)NoRoad(c,Ui(c)->window->y+56);
     else {
         const BuildingTypeRecord *b=Building(c);int32_t text=-1;
-        if(b->numWorkers<1)text=6;else if(b->runtimeValueA6==0)text=2;
-        else if(b->runtimeValueA6==2)text=3;else if(b->runtimeValueA8!=0)text=4;
-        else if(b->runtimeValueA7!=0)text=5;
+        if(b->numWorkers<1)text=6;else if(b->activeShowCount==0)text=2;
+        else if(b->activeShowCount==2)text=3;else if(b->musicianShowDays!=0)text=4;
+        else if(b->jugglerShowDays!=0)text=5;
         if(text>=0)Multiline(c,71,text,Ui(c)->window->y+56);
     }
     VenueWorkers(c,7);
-    ShowDays(c,71,9,10,Building(c)->runtimeValueA7,182);
-    ShowDays(c,71,7,8,Building(c)->runtimeValueA8,202);
+    ShowDays(c,71,9,10,Building(c)->jugglerShowDays,182);
+    ShowDays(c,71,7,8,Building(c)->musicianShowDays,202);
 }
 void InfoServicesDrawBooth(const InfoServicesLiveContext *c)
 {
@@ -179,11 +179,11 @@ void InfoServicesDrawBooth(const InfoServicesLiveContext *c)
     if(Ui(c)->window->details.roadAccess<1)NoRoad(c,Ui(c)->window->y+56);
     else {
         const BuildingTypeRecord *b=Building(c);int32_t text=-1;
-        if(b->numWorkers<1)text=4;else if(b->runtimeValueA6==0)text=2;
-        else if(b->runtimeValueA7!=0)text=3;
+        if(b->numWorkers<1)text=4;else if(b->activeShowCount==0)text=2;
+        else if(b->jugglerShowDays!=0)text=3;
         if(text>=0)Multiline(c,72,text,Ui(c)->window->y+56);
     }
-    VenueWorkers(c,6);ShowDays(c,72,5,6,Building(c)->runtimeValueA7,182);
+    VenueWorkers(c,6);ShowDays(c,72,5,6,Building(c)->jugglerShowDays,182);
 }
 void InfoServicesDrawSenetHouse(const InfoServicesLiveContext *c)
 {
@@ -211,15 +211,15 @@ void InfoServicesDrawPavilion(const InfoServicesLiveContext *c)
     if(Ui(c)->window->details.roadAccess<1)NoRoad(c,Ui(c)->window->y+56);
     else {
         const BuildingTypeRecord *b=Building(c);
-        const int juggling=b->runtimeValueA7!=0,music=b->runtimeValueA8!=0,dancing=b->templeUpgrade!=0;
+        const int juggling=b->jugglerShowDays!=0,music=b->musicianShowDays!=0,dancing=b->templeUpgrade!=0;
         const int shows=juggling+music+dancing;
         const int32_t text=b->numWorkers<1?10:shows==0?2:shows==3?3:
             dancing&&music?4:dancing&&juggling?5:music&&juggling?6:juggling?7:music?8:9;
         Multiline(c,74,text,Ui(c)->window->y+56);
     }
     VenueWorkers(c,6);
-    ShowDays(c,74,11,12,Building(c)->runtimeValueA7,182);
-    ShowDays(c,74,13,14,Building(c)->runtimeValueA8,197);
+    ShowDays(c,74,11,12,Building(c)->jugglerShowDays,182);
+    ShowDays(c,74,13,14,Building(c)->musicianShowDays,197);
     ShowDays(c,74,15,16,Building(c)->templeUpgrade,212);
 }
 void InfoServicesDrawPerformerSchool(const InfoServicesLiveContext *c,int32_t group)

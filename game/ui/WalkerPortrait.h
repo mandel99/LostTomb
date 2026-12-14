@@ -17,7 +17,7 @@ typedef struct WalkerPortraitImages {
 
 typedef struct ClimatePreyRecord {
     int32_t walkerType;
-    uint8_t reserved04[0x2c];
+    uint8_t reserved[0x2c];
 } ClimatePreyRecord;
 
 int32_t BuildingInfoWalkerBigImage(

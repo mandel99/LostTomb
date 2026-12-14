@@ -10,7 +10,7 @@
 
 typedef struct PyramidTilePlacement {
     uint8_t found;
-    uint8_t reserved01[3];
+    uint8_t reserved[3];
     uint32_t targetBuilding, missingType, missingTile, size;
     uint32_t span, terminalTile, step, anchorTile;
 } PyramidTilePlacement;

@@ -29,7 +29,7 @@ _Static_assert(WalkerRecordCount==2000 &&
     offsetof(WalkerQueryRecord,direction)==17 &&
     offsetof(WalkerQueryRecord,damage)==29 &&
     offsetof(WalkerQueryRecord,actionState)==56 &&
-    offsetof(WalkerQueryRecord,formationId60)==96 &&
+    offsetof(WalkerQueryRecord,formationIndex)==96 &&
     sizeof(FormationUnitModel)==56 && sizeof(ScenarioEvent)==124,
     "native recount input strides");
 
@@ -59,7 +59,7 @@ void FormationCalculateFigures(const FormationCountContext *c)
         if(walker->state!=WalkerStateAlive || walker->actionState==WalkerActionDying || !Eligible(walker))
             continue;
         FormationCountRecord *const formation=
-            &c->formations[walker->formationId60];
+            &c->formations[walker->formationIndex];
         ++formation->fields.memberCount;
         formation->fields.modelTotal=(uint16_t)(formation->fields.modelTotal+
             c->models[walker->type].value);

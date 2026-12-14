@@ -37,7 +37,7 @@ void TempleComplexDrawAnnex(TempleAnnexDrawContext *c,
         if(god<Osiris) god=Osiris;
     }
     const int32_t godGroup=c->godImageGroups[god];
-    const int32_t direction=b->reservedAa[0];
+    const int32_t direction=b->orientation;
     int32_t facing=AddI32(direction,c->mapOrientation);
     if(facing>7) facing-=8;
     int32_t xAdjust=64,yAdjust=-90,flip=0;

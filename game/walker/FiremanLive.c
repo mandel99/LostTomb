@@ -60,10 +60,10 @@ static void Douse(const FiremanLive *c, WalkerQueryRecord *w)
     }
     w = Current(c);
     direction = c->directionTo(c->userData, w->x, w->y, fire->x, fire->y);
-    w->reserved013 = (uint8_t)direction;
-    if ((int8_t)direction >= 8) w->reserved013 = 0;
-    if (--w->waitTicks > 0 || (int16_t)w->destinationPayload074 < DouseFrames) return;
-    w->reserved06b = 20;
+    w->attackDirection = (uint8_t)direction;
+    if ((int8_t)direction >= 8) w->attackDirection = 0;
+    if (--w->waitTicks > 0 || (int16_t)w->carriedAmount < DouseFrames) return;
+    w->attackTimer = 20;
     if (c->dispatchToFire(c->userData, *c->currentWalker)) return;
     (void)ReturnHome(c, &c->buildings[Current(c)->buildingId]);
 }
@@ -143,14 +143,14 @@ void WalkerFiremanActionLive(const FiremanLive *c)
             w = Current(c);
             w->roamLength = 0;
             w->waitTicks = 50;
-            w->destinationPayload074 = 0;
+            w->carriedAmount = 0;
         }
         break;
     case FiremanActionDousing: Douse(c, w); break;
     default: w->actionState = FiremanActionAtHome; break;
     }
     w = Current(c);
-    if (w->actionState == FiremanActionDousing || w->actionState == WalkerActionFighting) direction = (int8_t)w->reserved013;
+    if (w->actionState == FiremanActionDousing || w->actionState == WalkerActionFighting) direction = (int8_t)w->attackDirection;
     else direction = (int8_t)w->direction < 8 ? (int8_t)w->direction : (int8_t)w->previousDirection;
     direction -= *c->orientation;
     *c->imageDirection = direction;
@@ -159,8 +159,8 @@ void WalkerFiremanActionLive(const FiremanLive *c)
         *c->imageDirection = direction;
     }
     if (w->actionState == FiremanActionDousing) {
-        const int16_t frame = (int16_t)(w->destinationPayload074 + 1);
-        w->destinationPayload074 = (uint16_t)frame;
+        const int16_t frame = (int16_t)(w->carriedAmount + 1);
+        w->carriedAmount = (uint16_t)frame;
         w->imageId = c->imageGroups[DouseGroup][0] + (frame >= DouseFrames ? 0 : frame * 8) + direction;
     } else if (w->actionState == WalkerActionFighting) {
         w->imageId = c->imageGroups[WalkGroup][0] + direction;

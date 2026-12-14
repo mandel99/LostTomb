@@ -10,19 +10,19 @@
    reads it. */
 typedef struct EnemyFormation {
     uint8_t inUse;                         /* 0x00 */
-    uint8_t reserved001[7];
+    uint8_t reserved[7];
     int16_t walkers[16];                    /* 0x08 */
     uint8_t numWalkers;                    /* 0x28 */
-    uint8_t reserved029[0x2e - 0x29];
+    uint8_t reserved2[0x2e - 0x29];
     int16_t x, y;                           /* 0x2E */
-    uint8_t reserved032[0x3a - 0x32];
+    uint8_t reserved3[0x3a - 0x32];
     int16_t destinationX, destinationY;   /* 0x3A */
     int16_t destinationBuildingId;        /* 0x3E */
-    uint8_t reserved040[2];
+    uint8_t reserved4[2];
     uint8_t isLegion;                      /* 0x42 */
-    uint8_t reserved043;
+    uint8_t reserved5;
     int16_t attackType;                    /* 0x44 */
-    uint8_t reserved046[0x90 - 0x46];
+    uint8_t reserved6[0x90 - 0x46];
 } EnemyFormation;
 _Static_assert(sizeof(EnemyFormation) == 0x90 &&
     offsetof(EnemyFormation, numWalkers) == 0x28 &&
@@ -33,12 +33,12 @@ _Static_assert(sizeof(EnemyFormation) == 0x90 &&
 /* Native building record (0x007999D8, stride 0x108) as a target search reads it. */
 typedef struct EnemyTargetBuilding {
     uint8_t state;                          /* 0x00 */
-    uint8_t reserved001[5];
+    uint8_t reserved[5];
     int16_t x, y;                           /* 0x06 */
-    uint8_t reserved00a[2];
+    uint8_t reserved2[2];
     int32_t gridOffset;                    /* 0x0C */
     int16_t type;                           /* 0x10 */
-    uint8_t reserved012[0x108 - 0x12];
+    uint8_t reserved3[0x108 - 0x12];
 } EnemyTargetBuilding;
 _Static_assert(sizeof(EnemyTargetBuilding) == 0x108 &&
     offsetof(EnemyTargetBuilding, gridOffset) == 0x0c &&

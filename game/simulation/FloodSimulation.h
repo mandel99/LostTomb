@@ -10,8 +10,8 @@ typedef struct BuildingTypeRecord BuildingTypeRecord;
 typedef struct FloodList {
     int32_t count;
     union {
-        uint8_t reserved04[0x0c];
-        struct { uint32_t native04; uint8_t reserved08[8]; };
+        uint8_t reserved[0x0c];
+        struct { uint32_t native04; uint8_t reserved2[8]; };
         struct {
             int32_t recedePasses, depth;
             struct FloodWorld *owner;

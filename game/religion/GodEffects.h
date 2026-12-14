@@ -26,43 +26,43 @@
 typedef struct GodEffectBuilding {
     uint8_t state;
     uint8_t owner;
-    uint8_t reserved002[0x1];
+    uint8_t reserved[0x1];
     uint8_t size;
-    uint8_t reserved004[0x1];
+    uint8_t reserved2[0x1];
     uint8_t houseSize;
     int16_t x;
     int16_t y;
-    uint8_t reserved00a[0x2];
+    uint8_t reserved3[0x2];
     int32_t gridOffset;
     int16_t type;
     int16_t subtype;
     int16_t loadsStored;
-    uint8_t reserved016[0x6];
+    uint8_t reserved4[0x6];
     int16_t housePopulation;
-    uint8_t reserved01e[0xc];
+    uint8_t reserved5[0xc];
     int16_t celebrantWalkerId;
-    uint8_t reserved02c[0x2];
+    uint8_t reserved6[0x2];
     int16_t frogWalkerId;
-    uint8_t reserved030[0x4];
+    uint8_t reserved7[0x4];
     uint8_t patrolCycle;
-    uint8_t reserved035[0x5];
+    uint8_t reserved8[0x5];
     int16_t nextPart;
-    uint8_t reserved03c[0x4];
+    uint8_t reserved9[0x4];
     int16_t numWorkers;
-    uint8_t reserved042[0x12];
+    uint8_t reserved10[0x12];
     uint8_t pyramidVariant;
     uint8_t pyramidWorkPhase;
-    uint8_t reserved056[0x31];
+    uint8_t reserved11[0x31];
     uint8_t houseIsSick;
-    uint8_t reserved088[0x39];
+    uint8_t reserved12[0x39];
     uint8_t storageSlot;
-    uint8_t reserved0c2[0x26];
+    uint8_t reserved13[0x26];
     int32_t plagueE8;
-    uint8_t reserved0ec[0x4];
+    uint8_t reserved14[0x4];
     int32_t plagueState;
-    uint8_t reserved0f4[0x8];
+    uint8_t reserved15[0x8];
     int32_t plagueFc;
-    uint8_t reserved100[0x8];
+    uint8_t reserved16[0x8];
 } GodEffectBuilding;
 _Static_assert(sizeof(GodEffectBuilding) == 0x108 &&
     offsetof(GodEffectBuilding, state) == 0x0 &&
@@ -91,35 +91,35 @@ _Static_assert(sizeof(GodEffectBuilding) == 0x108 &&
     "native PharaohGodEffectBuilding layout");
 
 typedef struct GodEffectWalker {
-    uint8_t reserved000[0xa];
+    uint8_t reserved[0xa];
     uint8_t type;
     uint8_t variant;
-    uint8_t reserved00c[0x2];
+    uint8_t reserved2[0x2];
     uint8_t state;
-    uint8_t reserved00f[0x15];
+    uint8_t reserved3[0x15];
     int16_t destinationX;
     int16_t destinationY;
-    uint8_t reserved028[0xe];
+    uint8_t reserved4[0xe];
     int16_t waitTicks;
     uint8_t actionState;
     uint8_t native39;
-    uint8_t reserved03a[0xc];
+    uint8_t reserved5[0xc];
     uint8_t noDestination;
-    uint8_t reserved047[0x1];
+    uint8_t reserved6[0x1];
     uint8_t native48;
     uint8_t native49;
-    uint8_t reserved04a[0x10];
+    uint8_t reserved7[0x10];
     int16_t homeBuilding;
     int16_t targetBuilding;
     int16_t pyramidPart;
-    uint8_t reserved060[0x4];
+    uint8_t reserved8[0x4];
     uint8_t native64;
-    uint8_t reserved065[0xb];
+    uint8_t reserved9[0xb];
     int16_t sequence;
     uint8_t native72;
-    uint8_t reserved073[0x25];
+    uint8_t reserved10[0x25];
     int32_t graphicGroup;
-    uint8_t reserved09c[0xe8];
+    uint8_t reserved11[0xe8];
 } GodEffectWalker;
 _Static_assert(sizeof(GodEffectWalker) == 0x184 &&
     offsetof(GodEffectWalker, type) == 0xa &&
@@ -144,38 +144,38 @@ _Static_assert(sizeof(GodEffectWalker) == 0x184 &&
 
 /* Player record 0x00EA1870 + player * 0x49D8. */
 typedef struct GodEffectCity {
-    uint8_t reserved000[0x42d8];
+    uint8_t reserved[0x42d8];
     int32_t kingdom;                          /* 0x004E96C0 target */
-    uint8_t reserved42dc[0xb0];
+    uint8_t reserved2[0xb0];
     int32_t godStatusChanged;
-    uint8_t reserved4390[0xa];
+    uint8_t reserved3[0xa];
     int8_t godMood[5];
-    uint8_t reserved439f[0x5];
+    uint8_t reserved4[0x5];
     int8_t godWrath[5];
-    uint8_t reserved43a9[0x37];
+    uint8_t reserved5[0x37];
     int32_t monthsSinceFestival[5];
-    uint8_t reserved43f4[0x104];
+    uint8_t reserved6[0x104];
     int32_t festivalSize;
     int32_t festivalMonthsLeft;
     int32_t festivalGod;
-    uint8_t reserved4504[0x24];
+    uint8_t reserved7[0x24];
     int32_t festivalWaitA, festivalWaitB; /* 0x4528/0x452C */
-    uint8_t reserved4530[0x9c];
+    uint8_t reserved8[0x9c];
     int32_t effect45cc, effect45d0;
-    uint8_t reserved45d4[0x1e0];
+    uint8_t reserved9[0x1e0];
     int32_t effect47b4;
-    uint8_t reserved47b8[0x5e];
+    uint8_t reserved10[0x5e];
     int8_t godBlessing[5];
-    uint8_t reserved481b[0x45];
+    uint8_t reserved11[0x45];
     int32_t storageSpace[36];
     int32_t storageStored[36];
     int32_t plagueWalkers;
     int16_t effect4984, effect4986, effect4988;
-    uint8_t reserved498a[0x2];
+    uint8_t reserved12[0x2];
     int32_t effect498c;
-    uint8_t reserved4990[0x4];
+    uint8_t reserved13[0x4];
     int32_t effect4994, effect4998;
-    uint8_t reserved499c[0x3c];
+    uint8_t reserved14[0x3c];
 } GodEffectCity;
 _Static_assert(sizeof(GodEffectCity) == 0x49d8 &&
     offsetof(GodEffectCity, kingdom) == 0x42d8 &&
@@ -205,14 +205,14 @@ _Static_assert(sizeof(GodEffectCity) == 0x49d8 &&
 
 typedef struct GodFormation {
     uint8_t inUse;
-    uint8_t reserved001[0x5];
+    uint8_t reserved[0x5];
     int16_t buildingId;
     int16_t walkers[16];
-    uint8_t reserved028[0x1a];
+    uint8_t reserved2[0x1a];
     uint8_t hasFort;
-    uint8_t reserved043[0x37];
+    uint8_t reserved3[0x37];
     int16_t strength;
-    uint8_t reserved07c[0x14];
+    uint8_t reserved4[0x14];
 } GodFormation;
 _Static_assert(sizeof(GodFormation) == 0x90 &&
     offsetof(GodFormation, inUse) == 0x0 &&

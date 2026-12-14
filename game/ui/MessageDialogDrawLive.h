@@ -6,12 +6,12 @@
 #include "commerce/EmpireQueries.h"
 
 typedef struct DialogLayoutRecord {
-    int16_t type, subtype, reserved04, x, y, width, height;
+    int16_t type, subtype, reserved, x, y, width, height;
     int16_t image, imageX, imageY, image2, image2X, image2Y;
     int16_t titleX, titleY, subtitleX, subtitleY;
-    uint8_t reserved22[4];
+    uint8_t reserved2[4];
     int16_t videoX, videoY;
-    uint8_t reserved2a[26];
+    uint8_t reserved3[26];
     uint32_t titleOffset, subtitleOffset, bodyOffset;
 } DialogLayoutRecord;
 _Static_assert(sizeof(DialogLayoutRecord)==0x50,"dialog stride");

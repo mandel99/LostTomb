@@ -25,7 +25,7 @@ _Static_assert(offsetof(WalkerQueryRecord, x) == 0x14 &&
 
 _Static_assert(offsetof(WalkerQueryRecord, monumentTravelProgress) == 0x52 &&
     offsetof(WalkerQueryRecord, monumentTravelLength) == 0x54 &&
-    offsetof(WalkerQueryRecord, monumentAction120) == 0x120 &&
+    offsetof(WalkerQueryRecord, monumentWalkMode) == 0x120 &&
     offsetof(BuildingTypeRecord, subtype) == 0x12 &&
     offsetof(BuildingTypeRecord, pyramidSizeVariant) == 0x54,
     "native monument travel fields");
@@ -109,10 +109,10 @@ void MonumentWorkerBeginTravel(
     }
     switch (shape) {
     case 0: case 1: case 4: case 7:
-        walker->monumentAction120 = 3;
+        walker->monumentWalkMode = 3;
         break;
     default:
-        walker->monumentAction120 = 2;
+        walker->monumentWalkMode = 2;
         break;
     }
 }
@@ -128,7 +128,7 @@ static int32_t MonumentSquaredDistance(int32_t x, int32_t y,
 static void PyramidSelectFail(WalkerQueryRecord *walker, uint8_t failedState)
 {
     walker->actionState = failedState;
-    walker->monumentAction120 = 0;
+    walker->monumentWalkMode = 0;
 }
 
 /* 0x004F0EF0 */
@@ -216,8 +216,8 @@ void PyramidWorkerSelectPiece(
             (uint32_t)*summary->style, c->pyramidPairs, c->mastabaPairs,
             summary->frontierParts, *summary->frontierCount) > 0);
         if (best != 0) {
-            const int32_t bestOwner = motion->buildings[best].pyramidWorkerId64;
-            const int32_t owner = building->pyramidWorkerId64;
+            const int32_t bestOwner = motion->buildings[best].pyramidWorkerId;
+            const int32_t owner = building->pyramidWorkerId;
             uint8_t preferUnclaimed = 0;
             if (bestOwner > 0 && bestOwner != walkerId) {
                 if (owner == 0 || owner == walkerId) preferUnclaimed = 1;
@@ -240,19 +240,19 @@ void PyramidWorkerSelectPiece(
         return;
     }
     building = &motion->buildings[best];
-    const int32_t owner = building->pyramidWorkerId64;
+    const int32_t owner = building->pyramidWorkerId;
     if (owner != 0 && owner != walkerId &&
             PyramidWorkerClaimActive(summary, best) != 0) {
         PyramidSelectFail(walker, failedState);
         return;
     }
     if (building->pyramidWorkPhase == 1u) {
-        building->pyramidWorkerId64 = 0;
+        building->pyramidWorkerId = 0;
         walker->actionState = readyState;
         return;
     }
-    building->pyramidWorkerId64 = (int16_t)walkerId;
-    walker->monumentAction120 = 4;
+    building->pyramidWorkerId = (int16_t)walkerId;
+    walker->monumentWalkMode = 4;
     walker->actionState = travellingState;
     MonumentWorkerBeginTravel(motion, walkerId, best,
         (uint16_t)walker->monumentFromPosition, 0);
@@ -267,7 +267,7 @@ static uint8_t PyramidWaitingMason(const WalkerQueryRecord *walker)
 static uint8_t PyramidLaborerOnWay(const WalkerQueryRecord *walker)
 {
     uint8_t state = walker->actionState;
-    if (state == 6u || state == WalkerActionWaitingForFerry) state = walker->actionStateBefore6_7;
+    if (state == 6u || state == WalkerActionWaitingForFerry) state = walker->actionStateBeforeWait;
     return (uint8_t)(state == LaborerActionWaitingForMason || state == LaborerActionOnPyramidRamp ||
         state == LaborerActionTravellingOnPyramid || state == LaborerActionResting ||
         state == LaborerActionHaulingToPyramid || state == LaborerActionWaitingForTeam);
@@ -304,10 +304,10 @@ int32_t PyramidFindWaitingMason(
             continue;
         }
         BuildingTypeRecord *const part = &buildings[piece];
-        const int32_t owner = part->pyramidWorkerId64;
+        const int32_t owner = part->pyramidWorkerId;
         if (owner == 0) continue;
         if (PyramidWorkerClaimActive(summary, piece) == 0) {
-            if (part->pyramidWorkerId64 != 0) part->pyramidWorkerId64 = 0;
+            if (part->pyramidWorkerId != 0) part->pyramidWorkerId = 0;
             continue;
         }
         WalkerQueryRecord *const mason = &walkers[owner];
@@ -336,7 +336,7 @@ int32_t PyramidFindWaitingMason(
 static uint8_t PyramidPieceAvailable(
     const PyramidWorkerSelectionContext *c, int32_t buildingId)
 {
-    const int32_t owner = c->motion->buildings[buildingId].pyramidWorkerId64;
+    const int32_t owner = c->motion->buildings[buildingId].pyramidWorkerId;
     if (owner <= 0) return 1;
     const WalkerQueryRecord *const walker = &c->motion->walkers[owner];
     if (walker->type == StoneMason && walker->actionState == StonemasonActionWorking) return 0;
@@ -350,7 +350,7 @@ void PyramidStonemasonArrivePart(
 {
     WalkerQueryRecord *const walker = &c->motion->walkers[walkerId];
     PyramidSummaryContext *const summary = c->summary;
-    if (walker->monumentAction120 < 1) {
+    if (walker->monumentWalkMode < 1) {
         walker->actionState = StonemasonActionGoingHome;
         return;
     }
@@ -367,7 +367,7 @@ void PyramidStonemasonArrivePart(
         if (piece == original && PyramidPieceAvailable(c, piece) != 0) {
             walker->actionState = StonemasonActionWorking;
             walker->waitTicks = 0;
-            summary->buildings[piece].pyramidWorkerId64 = (int16_t)walkerId;
+            summary->buildings[piece].pyramidWorkerId = (int16_t)walkerId;
             return;
         }
     }
@@ -377,7 +377,7 @@ void PyramidStonemasonArrivePart(
             const int32_t piece = summary->frontierParts[i];
             if (piece == current && PyramidPieceAvailable(c, piece) != 0) {
                 const uint16_t position = (uint16_t)walker->monumentToPosition;
-                summary->buildings[piece].pyramidWorkerId64 = (int16_t)walkerId;
+                summary->buildings[piece].pyramidWorkerId = (int16_t)walkerId;
                 const int32_t next = PyramidNextWorkPiece(
                     summary->buildings, original, c->workSegments);
                 MonumentWorkerBeginTravel(c->motion, walkerId,
@@ -389,7 +389,7 @@ void PyramidStonemasonArrivePart(
             summary->buildings, current, c->workSegments);
         if (current == original) {
             walker->actionState = StonemasonActionGoingHome;
-            walker->monumentAction120 = 0;
+            walker->monumentWalkMode = 0;
             return;
         }
     }
@@ -456,7 +456,7 @@ uint8_t MonumentWorkerAdvanceTravel(
         x = destination->x;
         y = destination->y;
         cell = MonumentCell(c, x, y);
-    } else if (walker->monumentAction120 == 4) {
+    } else if (walker->monumentWalkMode == 4) {
         const int32_t first = from - source->subtype;
         const uint32_t kind = source->pyramidSizeVariant;
         const uint32_t *const counts = *c->pyramidStyle == 5u
@@ -559,12 +559,12 @@ void PyramidCarpenterWorkTick(PyramidConstructionContext *c,
 
     if (PyramidAvailableWorkerSlot(s->buildings, part, (uint32_t)*s->style,
             s->descriptorCounts, s->descriptors) != 0 &&
-            (b->pyramidWorkerId64 == walkerId ||
+            (b->pyramidWorkerId == walkerId ||
                 PyramidWorkerClaimActive(s, part) == 0)) {
         if (++w->waitTicks >= RampTicks) {
             PyramidBuildRamp(c, part);
             w->actionState = ActionLeave;
-            b->pyramidWorkerId64 = 0;
+            b->pyramidWorkerId = 0;
             w->pyramidWalkMode = 0;
         }
         return;
@@ -813,7 +813,7 @@ void PyramidLaborerPairWithMason(
         if (count + root <= part) {
             break;
         }
-        mason = buildings[part].pyramidWorkerId64;
+        mason = buildings[part].pyramidWorkerId;
         if (mason == 0 || PyramidPartIsPairSecond(buildings, part,
                 (uint32_t)*s->style, c->pyramidPairs, c->mastabaPairs,
                 s->frontierParts, *s->frontierCount) != 0 ||
@@ -902,7 +902,7 @@ void PyramidWalkerWalkOnRamp(
     w->gridOffset = w->destinationGridOffset;
     WalkerAttachToTile(m->tileChains, walkerId);
     if (mode == 1) {
-        if (b->pyramidWorkerId64 == (int16_t)walkerId) {
+        if (b->pyramidWorkerId == (int16_t)walkerId) {
             if (RampSlot(s, buildingId) != 0) goto ready;
             goto failed;
         }
@@ -910,13 +910,13 @@ void PyramidWalkerWalkOnRamp(
             int32_t part;
             if (i >= rows) goto failed;
             part = buildingId - b->subtype + table[i].partOffset;
-            if (buildings[part].pyramidWorkerId64 == (int16_t)walkerId &&
+            if (buildings[part].pyramidWorkerId == (int16_t)walkerId &&
                     RampSlot(s, part) != 0) {
                 break;
             }
         }
     }
-    if (w->monumentAction120 == 1) {
+    if (w->monumentWalkMode == 1) {
         PyramidCollectWorkPieces(buildings, buildingId - b->subtype,
             (uint32_t)*s->style, s->partCounts, s->mastabaPartCounts,
             s->frontierParts, s->frontierCount);
@@ -930,7 +930,7 @@ void PyramidWalkerWalkOnRamp(
             s->frontierParts, s->frontierCount);
         if (*s->frontierCount < 1) {
             w->actionState = failedState;
-            w->monumentAction120 = 0;
+            w->monumentWalkMode = 0;
             return;
         }
         firstPart = s->frontierParts[0];
@@ -972,10 +972,10 @@ travel:
         return;
     }
 ready:
-    w->monumentAction120 = 4;
+    w->monumentWalkMode = 4;
     w->actionState = readyState;
     return;
 failed:
     w->actionState = failedState;
-    w->monumentAction120 = 0;
+    w->monumentWalkMode = 0;
 }

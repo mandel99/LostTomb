@@ -5,7 +5,7 @@
 #include "walker/WalkerTypeIds.h"
 #include <stddef.h>
 
-_Static_assert(offsetof(WalkerQueryRecord,herdTargetId60)==0x60 &&
+_Static_assert(offsetof(WalkerQueryRecord,herdTargetId)==0x60 &&
     offsetof(WalkerQueryRecord,actionState)==0x38,"native aliased classifier fields");
 
 /* Unit00580 reused. Native0043EE10 defines full EAX0..3: the Ghidra bool
@@ -16,7 +16,7 @@ int32_t MinimapWalkerLandKind(const MinimapWalkers *c,int32_t id)
     while(id!=0) {
         const WalkerQueryRecord *w=&c->walkers[id];
         const uint8_t type=w->type;
-        if(type>=11 && type<=Charioteer) return c->formations[w->herdTargetId60].minimapStatus<0;
+        if(type>=11 && type<=Charioteer) return c->formations[w->herdTargetId].minimapStatus<0;
         if((type>=EnemyArcher && type<=KingdomSoldier) || type==BedouinInfantry || (type==IndigenousNative && w->actionState==IndigenousNativeActionGoingToAlert)) return 2;
         if((uint8_t)WalkerTypeIsDangerousAnimal(type)!=0) return 3;
         id=w->nextWalkerIdOnSameTile;

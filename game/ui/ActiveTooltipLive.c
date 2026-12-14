@@ -20,7 +20,7 @@ void TooltipDrawActiveLive(const ActiveTooltipLive *c){
     case WindowEditorTradePrices:bought=1;resource=BriefingTradeTooltipResource(c->briefing,*c->originX,*c->originY,*d->mouseX,*d->mouseY);break;
     default:break;
     }
-    if(resource){if(resource==LuxuryGoods)resource=bought?0x26:c->resourceText[c->hitObjects[index].reserved18[1]].text;
+    if(resource){if(resource==LuxuryGoods)resource=bought?0x26:c->resourceText[c->hitObjects[index].textId].text;
         TextSelect(d->textSelection,0x17,resource);}
     else TextSelect(d->textSelection,0x44,*c->textId);
     RichDraw(c,5,1);

@@ -12,7 +12,7 @@
 _Static_assert(sizeof(CityGroundScan)==0x54 &&
  offsetof(CityGroundScan,cameraRow)==0x34 &&
  offsetof(CityGroundScan,tile)==0x48,"native city scan prefix");
-_Static_assert(offsetof(BuildingTypeRecord,renderTintBf)==0xbf &&
+_Static_assert(offsetof(BuildingTypeRecord,demolitionMarked)==0xbf &&
  offsetof(BuildingTypeRecord,pyramidWorkColumn)==0x56 &&
  offsetof(BuildingTypeRecord,originX)==0x68 &&
  offsetof(BuildingTypeRecord,pyramidRamp1Height)==0x59,"native ground fields");
@@ -76,7 +76,7 @@ static void DrawNormalTile(CityGroundContext *c,uint32_t tile,uint32_t x,uint32_
     *c->currentImage=image;
     foot=c->footprints[tile];
     if(Building!=0){
-        if(c->buildings[Building].renderTintBf!=0)*c->tint=0xf863;
+        if(c->buildings[Building].demolitionMarked!=0)*c->tint=0xf863;
         if(central){
             classification=SoundCityBuildingAmbientCategory((uint32_t)(int32_t)(int16_t)c->buildings[Building].buildingType);
             if(classification==1)c->ambientScores[1]=c->ambientScores[1]+1u;

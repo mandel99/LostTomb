@@ -24,9 +24,9 @@ static int32_t VenueTile(const EntertainerDestinationContext *c,
 static uint8_t ShowDays(const BuildingTypeRecord *b, uint8_t type,
     int firstPass)
 {
-    if (type == Juggler || (firstPass && (type == SenetPlayer || type == Zookeeper))) return b->runtimeValueA7;
-    if (type == Musician) return b->runtimeValueA8;
-    if (type == Dancer) return b->venueShowDaysA9;
+    if (type == Juggler || (firstPass && (type == SenetPlayer || type == Zookeeper))) return b->jugglerShowDays;
+    if (type == Musician) return b->musicianShowDays;
+    if (type == Dancer) return b->dancerShowDays;
     return 0;
 }
 /* 0x00467450 */

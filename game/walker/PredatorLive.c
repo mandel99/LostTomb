@@ -156,7 +156,7 @@ void WalkerCrocodileActionLive(const PredatorLive *c) /* 0x0049D0F0 */
     *animals = (int16_t)count;
     w->useCrossCountry = 0;
     w->isGhost = 0;
-    herd = w->formationId60;
+    herd = w->formationIndex;
     if (++w->animationFrame >= 12) w->animationFrame = 0;
     switch (w->actionState) {
     case WalkerActionFighting:
@@ -416,7 +416,7 @@ static void StalkerAction(const PredatorLive *c, const StalkerProfile *p)
     *animals = (int16_t)count;
     w->useCrossCountry = 0;
     w->isGhost = 0;
-    herd = w->formationId60;
+    herd = w->formationIndex;
     if (++w->animationFrame >= 12) w->animationFrame = 0;
     switch (w->actionState) {
     case WalkerActionFighting:
@@ -630,7 +630,7 @@ void WalkerHippoActionLive(const PredatorLive *c) /* 0x0049E8B0 */
     w->terrainUsage = TerrainUsageOpenTerrain;
     w->useCrossCountry = 0;
     w->isGhost = 0;
-    herd = w->formationId60;
+    herd = w->formationIndex;
     surrounded = SurroundedByWater(c, w->gridOffset);
     count = (uint16_t)((uint16_t)*animals + 1u);
     *animals = (int16_t)count;

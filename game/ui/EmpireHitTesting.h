@@ -8,15 +8,16 @@ typedef struct EmpireHitObject {
     uint8_t type;
     uint8_t inUse;
     uint8_t animationFrame;
-    uint8_t reserved03;
+    uint8_t reserved;
     int16_t x;
     int16_t y;
     int16_t width;
     int16_t height;
-    uint8_t reserved0c[8];
+    uint8_t reserved2[8];
     int16_t expandedX;
     int16_t expandedY;
-    uint8_t reserved18[0x62 - 0x18];
+    uint8_t reserved3, textId, reserved4, cityStateByte;
+    uint8_t reserved5[0x62 - 0x1c];
 } EmpireHitObject;
 
 typedef struct EmpireEventMarker {

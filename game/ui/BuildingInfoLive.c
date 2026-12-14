@@ -23,8 +23,8 @@ _Static_assert(offsetof(BuildingInfoLiveState,walkerIds)==108,"walker DWORDs");
 _Static_assert(offsetof(BuildingInfoLiveState,mode)==152,"mode DWORD");
 _Static_assert(offsetof(BuildingInfoLiveState,buildingId)==180,"building DWORD");
 _Static_assert(offsetof(BuildingInfoLiveState,firstDraw)==220,"first draw DWORD");
-_Static_assert(offsetof(BuildingTypeRecord,nativeE0)==0xe0,"order scroll DWORD");
-_Static_assert(offsetof(WalkerQueryRecord,formationId60)==0x60,"formation WORD");
+_Static_assert(offsetof(BuildingTypeRecord,firstResourceRow)==0xe0,"order scroll DWORD");
+_Static_assert(offsetof(WalkerQueryRecord,formationIndex)==0x60,"formation WORD");
 _Static_assert(offsetof(NativeLegionRecord,deploymentStatus)==0x82,"request WORD");
 _Static_assert(offsetof(BuildingModelRecord,laborers)==0x14,"model labor DWORD");
 
@@ -108,9 +108,9 @@ void BuildingInfoLiveToggleResource(BuildingInfoLiveContext *c)
     const uint8_t owner=b->storageId;
     int32_t resource;
     if(IsStorageYard(b->buildingType)) {
-        if(b->nativeE0==0)b->nativeE0=1;
-        else if(b->nativeE0>14)b->nativeE0=Add32(*c->resourceCount,-13);
-        resource=c->resources[(uint32_t)b->nativeE0+ordinal-2u];
+        if(b->firstResourceRow==0)b->firstResourceRow=1;
+        else if(b->firstResourceRow>14)b->firstResourceRow=Add32(*c->resourceCount,-13);
+        resource=c->resources[(uint32_t)b->firstResourceRow+ordinal-2u];
     } else if(IsBazaar(b->buildingType)) {
         int32_t filtered[36],count=0;
         for(int32_t i=0;i<36;++i)
@@ -244,7 +244,7 @@ void BuildingInfoLiveDrawStorageScrollThumb(BuildingInfoLiveContext *c)
     const int32_t hidden=*c->resourceCount-VisibleRows(c);
     if(hidden<=0)return;
     const int32_t track=(PanelBlocks(VisibleRows(c))-6)*16;
-    const int32_t first=LocalInfoBuilding(c)->nativeE0;
+    const int32_t first=LocalInfoBuilding(c)->firstResourceRow;
     int32_t percentage=0;
     if(first>1) {
         if(*c->resourceCount<VisibleRows(c)+first)percentage=100;
@@ -259,7 +259,7 @@ void BuildingInfoLiveDrawStorageOrdersForeground(BuildingInfoLiveContext *c)
     const BuildingStorageRecord *s=InfoStorage(c);
     const int32_t blocks=PanelBlocks(ShownRows(c))+7;
     AcceptNone(c,blocks*16);
-    int32_t first=LocalInfoBuilding(c)->nativeE0;
+    int32_t first=LocalInfoBuilding(c)->firstResourceRow;
     if(first==0)first=1;
     if(*c->resourceCount<=first)
         first=VisibleRows(c)+1<*c->resourceCount?*c->resourceCount-VisibleRows(c)-1:1;
@@ -387,7 +387,7 @@ static void BuildingDetails(const BuildingInfoLiveInitContext *c)
         b->numWorkers,c->models[type].laborers);
     b=LocalInfoBuilding(ui);type=b->buildingType;
     if(type==FortGround) {
-        ui->window->buildingId=b->runtimeValue038;UseBuildingPosition(ui);
+        ui->window->buildingId=b->prevPartBuildingId;UseBuildingPosition(ui);
         ui->window->formationId=LocalInfoBuilding(ui)->formationId;
     } else if(type==Fort)ui->window->formationId=b->formationId;
     else if(NeedsMain(type)) {
@@ -407,7 +407,7 @@ static void BuildingDetails(const BuildingInfoLiveInitContext *c)
     if(IsStorageYard(type)) {
         if(ops->road(ops->userData,b->x,b->y,3))ui->window->details.roadAccess=1;
         ui->window->storageState=StorageyardGetSpaceInfo(ui->buildings,ui->window->buildingId);
-        if(VisibleRows(ui)>=*ui->resourceCount)LocalInfoBuilding(ui)->nativeE0=1;
+        if(VisibleRows(ui)>=*ui->resourceCount)LocalInfoBuilding(ui)->firstResourceRow=1;
     } else {
         int32_t access;
         if(IsGranary(type))access=ops->granaryRoad(ops->userData,b->x,b->y);
@@ -427,7 +427,7 @@ static int SelectableWalker(const BuildingInfoLiveContext *c,
     case WalkerNone:case Explosion:case MapFlag:case Flotsam:case Arrow:case Javelin:case Bolt:case Ballista:case Creature:
     case Seagulls:case Spear:case ChariotRacer:case HunterSpear:return 0;
     case Archer:case Infantry:case Charioteer:case StandardBearer:
-        return c->formations[w->formationId60].deploymentStatus<0;
+        return c->formations[w->formationIndex].deploymentStatus<0;
     case Transport:case Warship:return w->requestEventId<0&&w->actionState!=TransportShipActionLeaving; /* WarshipActionLeaving */
     default:return 1;
     }
@@ -458,7 +458,7 @@ static void SelectMilitary(BuildingInfoLiveContext *c)
         if(id<=0)continue;
         const uint8_t type=c->walkers[id].type;
         if(type>=Archer&&type<=StandardBearer) {
-            c->window->mode=BuildingInfoModeLegion;c->window->formationId=c->walkers[id].formationId60;return;
+            c->window->mode=BuildingInfoModeLegion;c->window->formationId=c->walkers[id].formationIndex;return;
         }
         if(type==Transport){c->window->mode=BuildingInfoModeTransport;c->window->transportId=id;return;}
         if(type==Warship){c->window->mode=BuildingInfoModeWarship;c->window->warshipId=id;return;}
@@ -599,10 +599,10 @@ static void WalkerListInput(BuildingInfoLiveContext *c)
     if(GenericRow(c,InfoRowWalkers,0,c->window->walkerCount,c->focusPrimary))return;
     if(GenericRow(c,InfoRowPhrase,0,1,c->focusSecondary))return;
     const int32_t id=c->window->walkerIds[c->window->selectedWalkerIndex];
-    const uint8_t group=c->walkers[id].reserved131;
+    const uint8_t group=c->walkers[id].phraseGroup;
     if(c->tutorialFlags[group]) {
         ImageTooltip(c,c->window->x+40,BottomButtons(c),c->tutorialButtons[group].buttons,1,group+40);
-        const uint8_t reloaded=c->walkers[id].reserved131;
+        const uint8_t reloaded=c->walkers[id].phraseGroup;
         ImageInput(c,c->window->x+40,BottomButtons(c),c->tutorialButtons[reloaded].buttons,
             1,c->tutorialButtons[reloaded].trailingTrigger);
     }

@@ -31,7 +31,7 @@ int32_t RecruiterCreateSoldierLive(const RecruitmentLiveContext *c,int32_t id) {
         int32_t wid=WalkerCreate(c->create,b->player,f->fields.type,*c->resultX,*c->resultY,WalkerDirectionTop);
         WalkerQueryRecord *w=&c->walkers[wid];
         int32_t t=f->fields.type;
-        w->formationId60=(int16_t)best;w->reserved062[1]=1;
+        w->formationIndex=(int16_t)best;w->formationAtRest=1;
         if(t==Charioteer && b->secondaryInputStock>0) b->secondaryInputStock=(int16_t)(b->secondaryInputStock-100);
         else if(t==Infantry && b->loadsStoredRender>0) b->loadsStoredRender=(int16_t)(b->loadsStoredRender-100);
         academy=c->findAcademy(c->userData,best);

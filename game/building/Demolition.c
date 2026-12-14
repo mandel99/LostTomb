@@ -13,9 +13,9 @@
 _Static_assert(sizeof(BuildingTypeRecord)==264 &&
     offsetof(BuildingTypeRecord,houseSize)==5 &&
     offsetof(BuildingTypeRecord,housePopulation)==0x1c &&
-    offsetof(BuildingTypeRecord,runtimeValue038)==0x38 &&
+    offsetof(BuildingTypeRecord,prevPartBuildingId)==0x38 &&
     offsetof(BuildingTypeRecord,nextPartBuildingId)==0x3a &&
-    offsetof(BuildingTypeRecord,runtimeValueC1)==0xc1 &&
+    offsetof(BuildingTypeRecord,storageId)==0xc1 &&
     offsetof(BuildingTypeRecord,ferryQueueId)==0xca &&
     offsetof(BuildingTypeRecord,repairQueueId)==0xcb,
     "native demolition building fields");
@@ -42,11 +42,11 @@ static void MarkChain(const DemolitionContext *c,int32_t node,int next)
     MapSurfaceContext *s=c->surface;
     for(uint32_t i=0;i<525;++i) {
         node=next?s->buildings[node].nextPartBuildingId:
-            s->buildings[node].runtimeValue038;
+            s->buildings[node].prevPartBuildingId;
         if(node<=0)break;
         (void)MapBuildingUndoCapture(s->undo,node);
         s->buildings[node].state=BuildingStateDeletedByPlayer;
-        s->buildings[node].renderTintBf=1;
+        s->buildings[node].demolitionMarked=1;
     }
 }
 
@@ -128,7 +128,7 @@ building:
                 PyramidClearComplexTemple(c->pyramid,id);
                 PyramidUpdateAuxiliaryReservation(c->pyramid,id,1);
             }
-            uint32_t value=s->buildings[id].runtimeValueC1;
+            uint32_t value=s->buildings[id].storageId;
             if(value)c->storageSlots[value][0]=0;
             value=s->buildings[id].repairQueueId;
             if(value)c->dockQueues[value][0]=0;
@@ -141,13 +141,13 @@ building:
                 s->buildings[id].housePopulation=0;
             }
             kind=s->buildings[id].buildingType;
-            if(kind==WoodCutter||kind==ReedGatherer||kind==HuntingLodge)s->buildings[id].runtimeValueA6=0;
+            if(kind==WoodCutter||kind==ReedGatherer||kind==HuntingLodge)s->buildings[id].assignedWalkerCount=0;
             if(s->buildings[id].state!=BuildingStateDeletedByPlayer) {
                 ++*c->placedCount;(void)MapBuildingUndoCapture(s->undo,id);
             }
             s->buildings[id].state=BuildingStateDeletedByPlayer;
             SoundEffectRequestPlay(c->soundState,c->soundDevice,2);
-            s->buildings[id].renderTintBf=1;
+            s->buildings[id].demolitionMarked=1;
             MarkChain(c,id,0);MarkChain(c,id,1);cell=*s->currentTile;
 processed:
             if(!preview&&(masked&0x148u))radius=5;

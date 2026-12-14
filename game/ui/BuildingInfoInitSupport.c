@@ -141,7 +141,7 @@ void InfoAdvisorButtons(const InfoAdvisorButtonsContext *c,
     type=Selected(c)->buildingType;
     if(type>=10&&type<=HousePalatialEstate) {
         Supply(c,out);
-        /* The high byte of houseNative84 is the house overlay at +85. */
+        /* The high byte of houseEvolveWord is the house overlay at +85. */
         kind=((const uint8_t *)(const void *)Selected(c))[0x85];
         if(kind<Bandstand)kind+=30;
         kind=kind>=68?MudWall:BuildingAdvisorOptionCategory(kind);
@@ -216,7 +216,7 @@ void InfoWalkerVoiceVariant(const InfoWalkerVoiceContext *c,
 }
 
 /* Whole130-instruction native53D0B0; its direct UI callers discard EAX.
- * reservedE0 is the actual EADCE0 image/speech-kind DWORD overlay. */
+ * walkerPortrait is the actual EADCE0 image/speech-kind DWORD overlay. */
 void InfoWalkerSelectionVoice(
     const InfoWalkerSelectionVoiceContext *c)
 {
@@ -234,26 +234,26 @@ void InfoWalkerSelectionVoice(
     }
     if(cue>=0)WalkerSoundPlay(c->sound,actor,cue,0);
     kind=p->walkers[actor].type;image=(uint32_t)p->portraitCodes[kind];
-    state->reservedE0=SignedBits(image);
+    state->walkerPortrait=SignedBits(image);
     if(image==UINT32_C(0xfffffffe)) {
         const int32_t script=p->scripts[(uint8_t)*p->selectedScenario].walkerType;
         if(script==Birds)image=210;else if(script==Ostrich)image=209;else if(script==Antelope)image=208;
     } else {
         if(image==UINT32_C(0xfffffffd)) {
             kind=BuildingGroupIndex(p->buildings,p->walkers[actor].buildingId);
-            image=kind<=4u?230u+kind:(uint32_t)state->reservedE0;
+            image=kind<=4u?230u+kind:(uint32_t)state->walkerPortrait;
         }
         if(image==UINT32_C(0xfffffffc)) {
             kind=p->walkers[actor].resourceId;image=(uint32_t)p->portraitCodes[kind];
-            state->reservedE0=SignedBits(image);
+            state->walkerPortrait=SignedBits(image);
             if(image==UINT32_C(0xfffffffd)) {
                 kind=BuildingGroupIndex(p->buildings,p->walkers[actor].buildingId);
-                image=kind<=4u?230u+kind:(uint32_t)state->reservedE0;
+                image=kind<=4u?230u+kind:(uint32_t)state->walkerPortrait;
             }
         }
         if(image==UINT32_MAX)return;
     }
-    image-=201u;state->reservedE0=SignedBits(image);
+    image-=201u;state->walkerPortrait=SignedBits(image);
     if(SignedBits(image)<0)return;
     const int32_t voice=((const int8_t *)(const void *)&p->walkers[actor])[0x7d];
     state->walkerPhrase=voice;

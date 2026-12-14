@@ -53,7 +53,7 @@ CrtStreamBuffer *CrtStreamBufferConstruct(
     stream->writeBegin = 0;
     stream->writeCurrent = 0;
     stream->bufferEnd = 0;
-    stream->reserved20 = 0;
+    stream->reserved = 0;
     stream->readBegin = 0;
     stream->readCurrent = 0;
     stream->readEnd = 0;

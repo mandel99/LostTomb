@@ -12,7 +12,7 @@ void CityUndoResetMausoleumParts(const MausoleumUndoPartsBindings *c,int32_t bui
         part->complexProgressFlags=0xffu;
         part->monumentIsRoot=3; /* the undo stores 3 in every part's root cell */
         part->mausoleumCompletionShown=1;
-        part->runtimeValue016=-1;
+        part->serialNumber=-1;
     }
     CityUndoMausoleumImages(c->images,building);
 }

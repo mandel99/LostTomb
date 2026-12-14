@@ -107,7 +107,7 @@ void WalkerWaterDriftActionLive(const WaterDriftLive *c)
     WalkerQueryRecord *w = &c->walkers[id];
 
     w->isGhost = 0;
-    w->highLayer077 = 0;
+    w->heightAdjustedTicks = 0;
     w->isBoat = 1;
     if (++w->animationFrame >= 36) w->state = WalkerStateDead;
     if (w->waitTicks < 1000) {
@@ -140,10 +140,10 @@ void WalkerFormationSentryActionLive(const FormationSentryLive *c)
     ++((ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer)->kingdomSoldiersPresent;
     if (++w->animationFrame >= 12) w->animationFrame = 0;
     w->cartImageId = 0;
-    w->crossCountrySetup.reserved059 = 1;
+    w->crossCountrySetup.speedMultiplier = 1;
     c->soldierTick(c->userData);
     w = &c->walkers[*c->currentWalker];
-    if (w->actionState == WalkerActionFighting) d = (int8_t)w->reserved013;
+    if (w->actionState == WalkerActionFighting) d = (int8_t)w->attackDirection;
     else if ((int8_t)w->direction >= 8) d = (int8_t)w->previousDirection;
     else d = (int8_t)w->direction;
     d -= *c->orientation;
@@ -201,28 +201,28 @@ void WalkerRiverBoatActionLive(const RiverBoatLive *c)
             w->actionState = BoatSailing;
             w->waitTicks = 0;
             if (*pending != 0 && w->resourceId == ResourceNone) {
-                w->reserved066[0] = 1;
+                w->hasSail = 1;
                 *pending = 0;
             }
             w->destinationX = m[BoatExitPoint];
             w->destinationY = m[BoatExitPoint + 2];
         }
     } else if (w->actionState == BoatSailing) {
-        if (!w->reserved003) {
-            w->reserved003 = 1;
+        if (!w->skipNextMove) {
+            w->skipNextMove = 1;
             ++w->waitTicks;
             c->move(c->userData, *c->currentWalker, speed);
             w = &c->walkers[*c->currentWalker];
             w->isGhost = 0;
-            w->highLayer077 = 0;
+            w->heightAdjustedTicks = 0;
             if (w->direction == WalkerDirectionArrived || w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) w->actionState = BoatArrived;
         } else {
-            w->reserved003 = 0;
+            w->skipNextMove = 0;
         }
     } else if (w->actionState == BoatArrived) {
         int32_t wait;
         w->isGhost = 1;
-        w->reserved066[0] = 0;
+        w->hasSail = 0;
         w->actionState = BoatWaiting;
         wait = NextWait(c, w->waitTicks);
         w = &c->walkers[*c->currentWalker];
@@ -241,7 +241,7 @@ void WalkerRiverBoatActionLive(const RiverBoatLive *c)
     case ResourceNone:
         if (++w->animationFrame >= 12) w->animationFrame = 0;
         w->imageId = c->sailFrames[w->animationFrame] +
-            Group(c->imageGroups, w->reserved066[0] ? FlagshipSailGroup : SailGroup);
+            Group(c->imageGroups, w->hasSail ? FlagshipSailGroup : SailGroup);
         break;
     case Grain:
     case Meat:

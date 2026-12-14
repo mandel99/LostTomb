@@ -28,7 +28,7 @@ static const WalkerTypeProperties *TypeStats(const ArrowLive *c, int32_t type)
 static void ArrowHit(const ArrowLive *c, const ArrowKind *k, int32_t target)
 {
     WalkerQueryRecord *t = &c->walkers[target];
-    const int32_t formation = t->formationId60;
+    const int32_t formation = t->formationIndex;
     NativeLegionRecord *f = &c->formations[formation];
     const int32_t bonus = t->owner == (uint32_t)*c->currentPlayer ? (f->strength + 10) / 20 : 0;
     const int32_t maxDamage = TypeStats(c, t->type)->maximumDamage;
@@ -38,11 +38,11 @@ static void ArrowHit(const ArrowLive *c, const ArrowKind *k, int32_t target)
     if (defense >= MaxDefense) defense = MaxDefense;
     if (f->layoutActive05a && f->strengthClass >= Archer) {
         if (f->strengthClass <= Infantry) {
-            if (!c->facingAway(c->userData, (int8_t)t->reserved013, f->direction)) defense -= 4;
+            if (!c->facingAway(c->userData, (int8_t)t->attackDirection, f->direction)) defense -= 4;
             else if (f->movementMode >= FormationLayoutLooseLine && f->movementMode <= FormationLayoutLooseLineTurned) defense += 4;
             else if (f->movementMode == FormationLayoutMopUp) defense -= 2;
         } else if (f->strengthClass == Charioteer) {
-            if (!c->facingAway(c->userData, (int8_t)t->reserved013, f->direction)) defense -= 4;
+            if (!c->facingAway(c->userData, (int8_t)t->attackDirection, f->direction)) defense -= 4;
             else if (f->movementMode == FormationLayoutMopUp) defense -= 2;
         }
     }
@@ -67,7 +67,7 @@ static void ArrowHit(const ArrowLive *c, const ArrowKind *k, int32_t target)
         w->state = WalkerStateDead;
         if (formation) {
             f->missileAttackTimeout = 6;
-            f->missileAttackFormationId = c->walkers[w->ownerWalkerId].formationId60;
+            f->missileAttackFormationId = c->walkers[w->ownerWalkerId].formationIndex;
         }
     }
     c->playSound(c->userData, k->hitSound);
@@ -125,7 +125,7 @@ static void JavelinHit(const JavelinLive *c, int32_t target,
     const WalkerQueryRecord *shooter, int32_t shooterFormation)
 {
     WalkerQueryRecord *t = &c->walkers[target];
-    const int32_t targetFormation = t->formationId60;
+    const int32_t targetFormation = t->formationIndex;
     const int32_t type = t->type;
     const int32_t attacker = shooter->type == Ballista ? Ballista
         : shooter->type == Warship ? Warship : c->formations[shooterFormation].strengthClass;
@@ -187,7 +187,7 @@ void WalkerJavelinActionLive(const JavelinLive *c)
     target = c->findInvader(c->userData, *c->currentWalker);
     w = &c->walkers[*c->currentWalker];
     shooter = &c->walkers[w->ownerWalkerId];
-    shooterFormation = shooter->formationId60;
+    shooterFormation = shooter->formationIndex;
     if (target) {
         if (!(shooter->type == Warship && shooter->state == WalkerStateDead))
             JavelinHit(c, target, shooter, shooterFormation);
@@ -224,7 +224,7 @@ void WalkerBallistaActionLive(const BallistaLive *c)
     w->terrainUsage = TerrainUsageWalls;
     w->useCrossCountry = 0;
     w->isGhost = 1;
-    w->highLayer077 = 10;
+    w->heightAdjustedTicks = 10;
     w->currentHeight = 45;
     if (b->state != BuildingStateInUse || b->walkerId4 != *c->currentWalker) w->state = WalkerStateDead;
     if (b->numWorkers <= 0) w->state = WalkerStateDead;
@@ -250,11 +250,11 @@ void WalkerBallistaActionLive(const BallistaLive *c)
             if (c->findTarget(c->userData, *c->currentWalker, stats->missileRange)) {
                 w = &c->walkers[*c->currentWalker];
                 w->actionState = BallistaFiring;
-                w->reserved06b = (uint8_t)stats->missileDelay;
+                w->attackTimer = (uint8_t)stats->missileDelay;
             }
         }
     } else if (w->actionState == BallistaFiring) {
-        if (++w->reserved06b > stats->missileDelay) {
+        if (++w->attackTimer > stats->missileDelay) {
             firing = 1;
             if (c->findTarget(c->userData, *c->currentWalker, stats->missileRange)) {
                 w = &c->walkers[*c->currentWalker];
@@ -267,7 +267,7 @@ void WalkerBallistaActionLive(const BallistaLive *c)
                     c->playSound(c->userData, BallistaSound);
                 } else if (w->waitTicks >= 24) {
                     w->waitTicks = 0;
-                    w->reserved06b = 0;
+                    w->attackTimer = 0;
                 }
             } else {
                 c->walkers[*c->currentWalker].actionState = BallistaIdle;

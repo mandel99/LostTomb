@@ -39,7 +39,7 @@ uint8_t WalkerHerdActionLive(const HerdActionLive *c,int32_t id){
     RandomGeneratorValues *v=c->random.values;
     if(other){
         WalkerDetachSlotLink(c->walkers,c->slotWalkers,id);
-        if(w->actionState!=AnimalActionAlert&&w->actionState!=AnimalActionAlertAlt){w->actionState=AnimalActionAlertAlt;w->reserved092[0]=0;return 1;}
+        if(w->actionState!=AnimalActionAlert&&w->actionState!=AnimalActionAlertAlt){w->actionState=AnimalActionAlertAlt;w->alertTicks=0;return 1;}
         w->actionState=AnimalActionFleeing;
         RecordRandom(&c->random,v->random1_7Bit);
         uint32_t a=Lfsr31(v->seed1),b=Lfsr31(v->seed2);
@@ -57,8 +57,8 @@ uint8_t WalkerHerdActionLive(const HerdActionLive *c,int32_t id){
         return 1;
     }
     if(w->actionState!=AnimalActionAlert){
-        if(Approach(c,w,id,3,AnimalActionAlert)){w->actionState=AnimalActionAlertAlt;w->reserved092[0]=0;return 1;}
-        if(Herd(c,w,id,6)){w->actionState=AnimalActionAlert;w->reserved092[0]=0;return 1;}
+        if(Approach(c,w,id,3,AnimalActionAlert)){w->actionState=AnimalActionAlertAlt;w->alertTicks=0;return 1;}
+        if(Herd(c,w,id,6)){w->actionState=AnimalActionAlert;w->alertTicks=0;return 1;}
         return 0;
     }
     other=Herd(c,w,id,2);
@@ -73,8 +73,8 @@ uint8_t WalkerHerdActionLive(const HerdActionLive *c,int32_t id){
         }
     }
     if(w->actionState==AnimalActionAlert||w->actionState==AnimalActionAlertAlt){
-        w->reserved092[0]=(uint8_t)(w->reserved092[0]+1u);
-        if(w->reserved092[0]>20){WalkerDetachSlotLink(c->walkers,c->slotWalkers,id);w->actionState=AnimalActionIdle;}
+        w->alertTicks=(uint8_t)(w->alertTicks+1u);
+        if(w->alertTicks>20){WalkerDetachSlotLink(c->walkers,c->slotWalkers,id);w->actionState=AnimalActionIdle;}
     }
     return 0;
 }

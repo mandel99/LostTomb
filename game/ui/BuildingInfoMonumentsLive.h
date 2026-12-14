@@ -13,15 +13,15 @@
 #include "ui/TokenExpansion.h"
 
 typedef struct InfoMonumentPlayerRecord {
-    uint8_t reserved0000[0x2a88];
+    uint8_t reserved[0x2a88];
     int32_t stockpiled[36];             /* EA42F8, DWORD zero tests */
-    uint8_t reserved2b18[0x433a-0x2b18];
+    uint8_t reserved2[0x433a-0x2b18];
     int16_t sphinxStage;               /* EA5BAA, signed WORD */
-    uint8_t reserved433c[0x473c-0x433c];
+    uint8_t reserved3[0x473c-0x433c];
     int32_t monumentBuildings[3];      /* EA5FAC, DWORD IDs */
-    uint8_t reserved4748[0x48f0-0x4748];
+    uint8_t reserved4[0x48f0-0x4748];
     int32_t available[36];              /* EA6160, signed DWORD */
-    uint8_t reserved4980[0x49d8-0x4980];
+    uint8_t reserved5[0x49d8-0x4980];
 } InfoMonumentPlayerRecord;
 typedef struct InfoMonumentTextResources {
     int32_t second,first; /* actual EADB30/EADB34 */

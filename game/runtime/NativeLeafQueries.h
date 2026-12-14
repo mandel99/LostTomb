@@ -6,7 +6,7 @@
 
 typedef struct IndexedChainNode {
     struct IndexedChainNode *next;
-    uint32_t reserved04;
+    uint32_t reserved;
     int32_t key;
 } IndexedChainNode;
 
@@ -32,7 +32,7 @@ uint8_t EventDeferredAllows(const DeferredEventFilter *context,int32_t index);
 typedef struct PopulationLeafPlayer {
     int32_t recordedMonths;
     int16_t peopleAtAge[100];
-    uint8_t reserved0cc[0x49d8-0xcc];
+    uint8_t reserved[0x49d8-0xcc];
 } PopulationLeafPlayer;
 
 typedef struct PopulationGraphDatesContext {

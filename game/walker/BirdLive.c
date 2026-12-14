@@ -82,7 +82,7 @@ void WalkerBirdActionLive(const BirdLive *c)
 
     ++*FrameTick(w);
     lodge = &c->buildings[*HunterBuilding(w)];
-    if (lodge->buildingType != HuntingLodge || lodge->runtimeValueA6 == 0 ||
+    if (lodge->buildingType != HuntingLodge || lodge->assignedWalkerCount == 0 ||
         lodge->state != BuildingStateInUse || lodge->numWorkers == 0) *HunterBuilding(w) = 0;
     if (*FrameTick(w) >= *FrameLimit(w)) {
         *FrameTick(w) = 0;
@@ -95,7 +95,7 @@ void WalkerBirdActionLive(const BirdLive *c)
     *animals = (int16_t)count;
     w->useCrossCountry = 0;
     w->isGhost = 0;
-    herd = w->herdTargetId60;
+    herd = w->herdTargetId;
     if (++w->animationFrame >= 50) w->animationFrame = 0;
     switch (w->actionState) {
     case WalkerActionDying: c->corpseTick(c->userData, *c->currentWalker); break;

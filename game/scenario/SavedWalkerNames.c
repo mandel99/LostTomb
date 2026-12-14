@@ -60,7 +60,7 @@ void SavedWalkerNamesRepair(WalkerQueryRecord walkers[2000],
             case TempleGod5: case TempleComplexGod5: replacement = 27; break;
             default: replacement = 40; break;
             }
-            walker->countingAction00b = replacement;
+            walker->resourceId = replacement;
             type = replacement;
         }
         int32_t group;
@@ -70,7 +70,7 @@ void SavedWalkerNamesRepair(WalkerQueryRecord walkers[2000],
             if ((uint32_t)god >= GodCount) continue;
             group = 266 + god;
         } else if (type == EnemyArcher || type == EnemyInfantry || type == EnemyChariot) {
-            const uint8_t enemy = formations[walker->herdTargetId60].enemyType;
+            const uint8_t enemy = formations[walker->herdTargetId].enemyType;
             group = enemy < 12 ? enemies[enemy] : -1;
         } else {
             group = NormalNameGroup(type);

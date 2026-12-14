@@ -4,8 +4,8 @@
 _Static_assert(offsetof(WalkerQueryRecord,useCrossCountry)==0x0c &&
     offsetof(WalkerQueryRecord,state)==0x0e &&
     offsetof(WalkerQueryRecord,progressOnTile)==0x39 &&
-    offsetof(WalkerQueryRecord,crossCountrySetup.reserved059)==0x59 &&
-    offsetof(WalkerQueryRecord,transportOrder15c)==0x15c,
+    offsetof(WalkerQueryRecord,crossCountrySetup.speedMultiplier)==0x59 &&
+    offsetof(WalkerQueryRecord,shipOrder)==0x15c,
     "explosion walker fields");
 
 enum {
@@ -20,7 +20,7 @@ void WalkerExplosionActionLive(const ExplosionLive *c)
     WalkerQueryRecord *w = &c->walkers[id];
     int32_t group, frames, ticks;
     w->useCrossCountry = 1;
-    if (w->transportOrder15c != 0) {
+    if (w->shipOrder != 0) {
         group = LargeCloudGroup;
         frames = LargeCloudFrames;
         ticks = (id & 1) + 1;
@@ -31,7 +31,7 @@ void WalkerExplosionActionLive(const ExplosionLive *c)
     }
     w->progressOnTile = (int8_t)(w->progressOnTile + 1);
     if (w->progressOnTile >= ticks * frames) w->state = WalkerStateDead;
-    (void)c->moveCrossCountry(c->userData, id, w->crossCountrySetup.reserved059);
+    (void)c->moveCrossCountry(c->userData, id, w->crossCountrySetup.speedMultiplier);
     id = *c->currentWalker;
     w = &c->walkers[id];
     w->imageId = w->progressOnTile / ticks + c->imageGroups[group * 2];

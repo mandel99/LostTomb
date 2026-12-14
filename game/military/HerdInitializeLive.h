@@ -2,9 +2,9 @@
 #include "military/ArmyUpdate.h"
 typedef struct HerdSpawnRule {
     int32_t walkerType;
-    uint8_t reserved04[4];
+    uint8_t reserved[4];
     int32_t memberCount;
-    uint8_t reserved0c[0x20];
+    uint8_t reserved2[0x20];
     int32_t allocationMode;
 } HerdSpawnRule;
 _Static_assert(sizeof(HerdSpawnRule)==0x30 &&

@@ -65,7 +65,7 @@ static bool DeliveryWalkerIsActive(const MinimapNativeMetrics *context,
     if (walkerId == 0) return false;
     walker = &context->walkers[walkerId];
     return walker->type == DeliveryMan && walker->actionState == CartPusherActionWaiting &&
-        walker->reserved066[0] != 0;
+        walker->waitReason != 0;
 }
 
 static bool TypeUsesIdleDeliveryRule(int32_t type)
@@ -98,8 +98,8 @@ bool MinimapStorageDeliveryMissing(
         setMissing = DeliveryWalkerIsActive(context, building->walkerId) ||
             building->loadsStoredRender <= 0; /* native +0x3C */
     }
-    if (setMissing) building->nativeC3 = 1;
-    return building->nativeC3 != 0;
+    if (setMissing) building->problemFlag = 1;
+    return building->problemFlag != 0;
 }
 
 static int32_t ResourceHeightFromAmount(int32_t amount)

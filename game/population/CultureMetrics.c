@@ -75,8 +75,8 @@ static void CultureAdd(int32_t *v, int32_t d)
 static void CultureShow(int32_t counts[2], const BuildingTypeRecord *b,
     int32_t day, int32_t weight)
 {
-    const uint8_t days = day == 0 ? b->runtimeValueA7 :
-        day == 1 ? b->runtimeValueA8 : b->venueShowDaysA9;
+    const uint8_t days = day == 0 ? b->jugglerShowDays :
+        day == 1 ? b->musicianShowDays : b->dancerShowDays;
     if (days != 0) CultureAdd(&counts[0], 1);
     else CultureAdd(&counts[1], weight);
 }

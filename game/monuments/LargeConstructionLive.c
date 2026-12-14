@@ -26,7 +26,7 @@ static void ConstructParts(LargeConstructionContext *c,const RoyalTombArrays *a,
     BuildingTypeRecord *b=&c->buildings[id];
     b->x=(int16_t)((uint32_t)x+dx);b->y=(int16_t)((uint32_t)y+dy);
     b->gridOffset=(int32_t)((uint32_t)*c->mapOrigin+228u*((uint32_t)y+dy)+dx+(uint32_t)x);
-    b->subtype=PartIndex(p);b->size=PartSize(p);b->runtimeValue038=0;
+    b->subtype=PartIndex(p);b->size=PartSize(p);b->prevPartBuildingId=0;
     InitializeProgress(b,slot,1);
     /* The small and grand variants store flags before the closed image. */
     if(kind==SmallRoyalTomb||kind==GrandRoyalTomb)b->complexProgressFlags=1;
@@ -44,7 +44,7 @@ static void ConstructParts(LargeConstructionContext *c,const RoyalTombArrays *a,
         const ProjectionRecord *g=&a->parts[i];
         int32_t child=BuildingAllocate(c->allocation,*c->player,kind,
             (int32_t)((uint32_t)x+g->mapX),(int32_t)((uint32_t)y+g->mapY),0,(int32_t)((uint32_t)prev+1));
-        b=&c->buildings[child];b->runtimeValue038=(int16_t)prev;
+        b=&c->buildings[child];b->prevPartBuildingId=(int16_t)prev;
         c->buildings[prev].nextPartBuildingId=(int16_t)child;b->nextPartBuildingId=0;
         b->subtype=PartIndex(g);b->size=PartSize(g);InitializeProgress(b,slot,0);
         if(kind==MediumRoyalTomb)b->royalTombClosedImage=a->closedImage[i];

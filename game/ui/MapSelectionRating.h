@@ -4,9 +4,9 @@
 #include <stdint.h>
 
 typedef struct MapSelectionRatingEvent {
-    uint8_t reserved00[2];
+    uint8_t reserved[2];
     uint8_t kind;
-    uint8_t reserved03[0x79];
+    uint8_t reserved2[0x79];
 } MapSelectionRatingEvent;
 
 _Static_assert(offsetof(MapSelectionRatingEvent, kind) == 2 &&

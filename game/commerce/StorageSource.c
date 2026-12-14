@@ -48,7 +48,7 @@ int32_t StorageFindSource(StorageSourceContext *c, int32_t buildingId,
     }
     switch (b->buildingType) {
     case Granary: case StorageYard:
-        if (c->slots[b->runtimeValueC1].resourceState[resource] != StorageOrderGet) {
+        if (c->slots[b->storageId].resourceState[resource] != StorageOrderGet) {
             break;
         }
         sameNetwork = 0;

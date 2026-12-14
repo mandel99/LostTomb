@@ -72,7 +72,7 @@ void MapUndoReleaseReservations(MapBuildingUndo *undo,
     BuildingTypeRecord *live)
 {
     _Static_assert(sizeof(BuildingTypeRecord)==264 &&
-        offsetof(BuildingTypeRecord,renderTintBf)==0xbf,
+        offsetof(BuildingTypeRecord,demolitionMarked)==0xbf,
         "native reservation record fields");
     const int32_t count = (int32_t)*undo->count;
     for (uint32_t i = 0; (int32_t)i < count; ++i) {
@@ -80,7 +80,7 @@ void MapUndoReleaseReservations(MapBuildingUndo *undo,
         if (id != 0) {
             BuildingTypeRecord *b = &live[id];
             if (b->state == BuildingStateDeletedByPlayer) b->state = BuildingStateInUse;
-            b->renderTintBf = 0;
+            b->demolitionMarked = 0;
         }
     }
     *undo->count = 0;

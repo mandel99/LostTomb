@@ -8,9 +8,9 @@
 #include <stdint.h>
 
 typedef struct TroopRequestDefinition {
-    uint8_t reserved00[12];
+    uint8_t reserved[12];
     int16_t requiredStrength;
-    uint8_t reserved0e[0x7c - 0x0e];
+    uint8_t reserved2[0x7c - 0x0e];
 } TroopRequestDefinition;
 
 typedef struct LegionRequestContext {

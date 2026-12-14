@@ -10,7 +10,7 @@
  * Borrow this block; do not clear it. Several native reports leave slots alone. */
 typedef struct BuildingInfoInitReports {
     int32_t royalTomb[7];                 /* EADB38, shared by four tombs */
-    int32_t reserved1c;
+    int32_t reserved;
     int32_t mausoleum[12];                /* EADB58 */
     int32_t lighthouse[8];                /* EADB88 */
     int32_t caesareum[8];                 /* EADBA8 */

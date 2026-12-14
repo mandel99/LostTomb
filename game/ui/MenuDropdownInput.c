@@ -39,7 +39,7 @@ int32_t MenuDropdownHandleInput(
         const ptrdiff_t offset = NativeItemOffset(row);
         const MenuDropdownRow *const item = *data->items + offset;
         *context->currentItem = item;
-        memcpy(context->buttonParameter, item->reserved04 + 8,
+        memcpy(context->buttonParameter, item->parameter,
             sizeof(*context->buttonParameter));
         const MenuDropdownAction *const action = data->actions + offset;
         /* A NULL invoke is a row whose real C owner is not bound in this host

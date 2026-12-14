@@ -5,8 +5,8 @@
 typedef void (*ChunkMigration)(void *record, int32_t existed);
 
 typedef struct ChunkMigrationRecord {
-    uint32_t reserved00;
-    uint32_t reserved04;
+    uint32_t reserved;
+    uint32_t reserved2;
     int32_t version;
     ChunkMigration apply;
 } ChunkMigrationRecord;

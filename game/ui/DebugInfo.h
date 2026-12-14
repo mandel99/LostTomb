@@ -40,22 +40,22 @@ typedef union DebugCityPlayer {
     ScenarioPlayerRuntime scenario;
     HousePopulationPlayerMetrics houses;
     struct {
-        uint8_t reserved00[2], active;
-        uint8_t reserved03[0x24-3];
+        uint8_t reserved[2], active;
+        uint8_t reserved2[0x24-3];
         int32_t population;
-        uint8_t reserved28[0x34-0x28];
+        uint8_t reserved3[0x34-0x28];
         int32_t capacity, spareCapacity;
-        uint8_t reserved3c[0x26dc-0x3c];
+        uint8_t reserved4[0x26dc-0x3c];
         int32_t births, deaths;
-        uint8_t reserved26e4[0x4460-0x26e4];
+        uint8_t reserved5[0x4460-0x26e4];
         int16_t docks[10];
-        uint8_t reserved4474[0x4594-0x4474];
+        uint8_t reserved6[0x4594-0x4474];
         int32_t nativesRestless;
-        uint8_t reserved4598[4];
+        uint8_t reserved7[4];
         int32_t mission;
-        uint8_t reserved45a0[0x46a4-0x45a0];
+        uint8_t reserved8[0x46a4-0x45a0];
         int32_t wineSources;
-        uint8_t reserved46a8[0x49d8-0x46a8];
+        uint8_t reserved9[0x49d8-0x46a8];
     };
 } DebugCityPlayer;
 

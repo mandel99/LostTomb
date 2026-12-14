@@ -15,7 +15,7 @@ enum {
 typedef struct InfoNativeGenericButton {
     MenuRect bounds;
     uint32_t leftToken,rightToken;
-    uint8_t reserved10,activated,reserved12,trigger;
+    uint8_t reserved,activated,reserved2,trigger;
     int32_t primaryParameter,secondaryParameter;
 } InfoNativeGenericButton;
 

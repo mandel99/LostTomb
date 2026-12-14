@@ -172,7 +172,7 @@ static void PlaceParts(const MonumentObjectPlaceContext *c,
     root->gridOffset = *c->gridStart + (dy + y) * GridStride + dx + x;
     root->subtype = 0;
     root->size = (uint8_t)parts[0].preservedWord2;
-    root->runtimeValue038 = 0;
+    root->prevPartBuildingId = 0;
     InitMonumentFields(root, style, registration);
     FinishPart(c, self, root, building, style, &parts[0]);
     self->pending = 0;
@@ -182,7 +182,7 @@ static void PlaceParts(const MonumentObjectPlaceContext *c,
             x + (int32_t)part->mapX, y + (int32_t)part->mapY, 0, previous + 1);
         BuildingTypeRecord *b = &c->buildings[id];
 
-        b->runtimeValue038 = (int16_t)previous;
+        b->prevPartBuildingId = (int16_t)previous;
         c->buildings[previous].nextPartBuildingId = (int16_t)id;
         b->nextPartBuildingId = 0;
         b->subtype = (int16_t)i;

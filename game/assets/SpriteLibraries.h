@@ -36,23 +36,23 @@ typedef struct SpriteImageRecordContext {
     uint32_t pixelBytes;
     uint32_t isometricTopBytes;
     uint32_t libraryIndex;
-    union { uint32_t reserved10; int32_t linkedImageOffset; };
+    union { uint32_t reserved; int32_t linkedImageOffset; };
     int16_t width;
     int16_t height;
-    uint32_t reserved18;
+    uint32_t reserved2;
     uint16_t tagId;
-    union { uint8_t reserved1e[20];
-        struct { int16_t animationFrames; uint16_t reserved20;
-            int16_t spriteOffsetX, spriteOffsetY; uint8_t reserved26[10];
-            uint8_t animationCanReverse; /* +0x30 */ uint8_t reserved31; };
+    union { uint8_t reserved3[20];
+        struct { int16_t animationFrames; uint16_t reserved4;
+            int16_t spriteOffsetX, spriteOffsetY; uint8_t reserved5[10];
+            uint8_t animationCanReverse; /* +0x30 */ uint8_t reserved6; };
     };
     uint8_t drawType;
     uint8_t isCompressed;
     uint8_t isExternal;
     uint8_t hasIsometricTop;
-    uint8_t reserved36[2];
+    uint8_t reserved7[2];
     uint8_t bitmapId;
-    union { uint8_t reserved39[7];
+    union { uint8_t reserved8[7];
         struct { uint8_t linkedNative39, animationSpeedId; /* +0x3A */
             uint8_t linkedNative3b, previewAnimationFrame, /* +0x3C */
             linkedNative3d, hasLinkedVariant, linkedNative3f; };

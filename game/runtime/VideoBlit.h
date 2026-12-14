@@ -12,11 +12,11 @@ typedef struct VideoSurfaceDesc {
     uint32_t height;
     uint32_t width;
     int32_t pitch;              /* +0x10 */
-    uint32_t reserved14[4];
+    uint32_t reserved[4];
     void *surface;              /* +0x24 */
-    uint32_t reserved28[11];
+    uint32_t reserved2[11];
     uint32_t rgbBitCount;     /* +0x54, ddpfPixelFormat.dwRGBBitCount */
-    uint32_t reserved58[5];
+    uint32_t reserved3[5];
 } VideoSurfaceDesc;
 
 _Static_assert(offsetof(VideoSurfaceDesc, rgbBitCount) == 0x54,

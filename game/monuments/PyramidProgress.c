@@ -95,7 +95,7 @@ static void Pyramid54WaitingWorker(PyramidSummaryContext *c,volatile PyramidProg
 }
 static void Pyramid54Workers(PyramidSummaryContext *c,volatile PyramidProgressReport *out,BuildingTypeRecord *part,int32_t partId,int32_t casing)
 {
-    const int32_t id=part->pyramidWorkerId64;
+    const int32_t id=part->pyramidWorkerId;
     uint8_t kind;
     if (!id) return;
     kind=Pyramid54Walker(c,id)->type;
@@ -131,7 +131,7 @@ static void Pyramid54Preparation(PyramidSummaryContext *c,volatile PyramidProgre
     for (index=0;index<Pyramid54CountParts(c,size);++index) {
         BuildingTypeRecord *part=Pyramid54Building(c,root+index);
         const uint8_t before=part->pyramidWorkPhase;
-        const int32_t id=part->pyramidWorkerId64;
+        const int32_t id=part->pyramidWorkerId;
         int32_t work=0;
         if (before>out->prepMaxStage) out->prepMaxStage=before;
         if (before<out->prepMinStage) out->prepMinStage=before;

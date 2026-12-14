@@ -21,7 +21,7 @@ _Static_assert(sizeof(WalkerQueryRecord)==388 &&
     offsetof(WalkerQueryRecord,state)==14 &&
     offsetof(WalkerQueryRecord,owner)==15 &&
     offsetof(WalkerQueryRecord,actionState)==56 &&
-    offsetof(WalkerQueryRecord,shipFormationId092)==146 &&
+    offsetof(WalkerQueryRecord,shipFormationId)==146 &&
     offsetof(WalkerQueryRecord,requestEventId)==306 &&
     sizeof(ScenarioEvent)==124 &&
     offsetof(ScenarioEvent,routeRuntimeValue)==28 &&

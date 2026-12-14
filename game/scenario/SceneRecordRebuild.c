@@ -104,7 +104,7 @@ void BuildingDestinationCountersRebuild(
         const WalkerQueryRecord *walker = &walkers[walkerId];
         BuildingTypeRecord *destination;
         int32_t kind;
-        if (walker->state == WalkerStateUnused || walker->destinationPayload074 == 0u)
+        if (walker->state == WalkerStateUnused || walker->carriedAmount == 0u)
             continue;
         destination = &buildings[walker->entertainmentBuildingId];
         kind = destination->buildingType;
@@ -112,14 +112,14 @@ void BuildingDestinationCountersRebuild(
             /* Possible native bug/dead branch: the outer native whitelist
              * excludes0x5F, although the reset pass includes it. Retained. */
             if (kind == Recruiter) {
-                if (walker->countingAction00b == 0x1c)
+                if (walker->resourceId == 0x1c)
                     ++destination->destinationPayloadTotal;
-                else if (walker->countingAction00b == 0x0a)
+                else if (walker->resourceId == 0x0a)
                     ++destination->destinationWalkerCount;
             } else if (kind == Brickworks) {
-                if (walker->countingAction00b == 9u)
+                if (walker->resourceId == 9u)
                     ++destination->destinationPayloadTotal;
-                else if (walker->countingAction00b == 11u)
+                else if (walker->resourceId == 11u)
                     ++destination->destinationWalkerCount;
             } else {
                 ++destination->destinationWalkerCount;
@@ -128,7 +128,7 @@ void BuildingDestinationCountersRebuild(
             ++destination->destinationWalkerCount;
             destination->destinationPayloadTotal = (int16_t)(
                 (uint16_t)destination->destinationPayloadTotal +
-                walker->destinationPayload074);
+                walker->carriedAmount);
         }
     }
 }

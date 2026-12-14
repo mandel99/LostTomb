@@ -127,10 +127,10 @@ uint8_t RoyalTombCheckWorkForWalker(MonumentLaborerContext *c,
             return 1;
         }
         w->carrierStockIndex = Lamps;                 /* +0x7A */
-        w->destinationPayload074 = 0;
+        w->carriedAmount = 0;
         w->entertainmentBuildingId = (int16_t)source;       /* +0x5E */
         w->leadingWalkerId = (int16_t)walkerId;            /* +0x68 */
-        w->relatedBuildingId5c = (int16_t)buildingId;
+        w->targetBuildingId = (int16_t)buildingId;
         w->actionState = LaborerActionGoingToStorage;
         w->waitTicks = 0;
         w->destinationX = (int16_t)*c->storage->resultX;
@@ -323,7 +323,7 @@ uint8_t MausoleumCheckWorkForWalker(MonumentLaborerContext *c,
                 return 1;
             }
             w->carrierStockIndex = Sandstone;
-            w->destinationPayload074 = 0;
+            w->carriedAmount = 0;
             w->entertainmentBuildingId = (int16_t)source;
             w->leadingWalkerId = (int16_t)carrier;
             w->actionState = LaborerActionGoingToStorage;
@@ -452,7 +452,7 @@ static uint8_t SunFetch(MonumentLaborerContext *c, int32_t buildingId, int32_t w
         return 1;
     }
     w->carrierStockIndex = Sandstone;
-    w->destinationPayload074 = 0;
+    w->carriedAmount = 0;
     w->entertainmentBuildingId = (int16_t)source;
     w->leadingWalkerId = (int16_t)carrier;
     w->actionState = ActionFetch;

@@ -29,16 +29,16 @@ enum {
 };
 
 typedef struct TransportCursorWalkerRecord {
-    uint8_t reserved0000[8];
+    uint8_t reserved[8];
     int16_t nextWalkerOnTile;
     uint8_t kind;
     uint8_t reserved_000B[45];
     uint8_t actionState;
-    uint8_t reserved0039[39];
+    uint8_t reserved2[39];
     int16_t tag;
-    uint8_t reserved0062[206];
+    uint8_t reserved3[206];
     uint8_t canSpecial;
-    uint8_t reserved0131[83];
+    uint8_t reserved4[83];
 } TransportCursorWalkerRecord;
 
 _Static_assert(sizeof(TransportCursorWalkerRecord) ==

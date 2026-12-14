@@ -9,7 +9,7 @@
 _Static_assert(sizeof(FloodTilePlayer)==0x49d8, "player stride");
 _Static_assert(offsetof(FloodTilePlayer,floodFarmPolicy)==0x4998,"policy offset");
 _Static_assert(sizeof(BuildingTypeRecord)==0x108,"building stride");
-_Static_assert(offsetof(BuildingTypeRecord,renderTintBf)==0xbf,"flood marker");
+_Static_assert(offsetof(BuildingTypeRecord,demolitionMarked)==0xbf,"flood marker");
 _Static_assert(sizeof(WalkerQueryRecord)==0x184,"walker stride");
 #if UINTPTR_MAX == UINT32_MAX
 _Static_assert(offsetof(FloodTile,gridOffset)==8 && offsetof(FloodTile,isFloodplain)==0x18,"native tile layout");
@@ -116,7 +116,7 @@ void FloodTileUpdateLive(FloodTileLiveContext *c,
             BuildingTypeRecord *b=&c->buildings[id];
             if(!ExemptBuilding(b->buildingType) && b->state!=BuildingStateDeletedByPlayer) {
                 if((uint8_t)BuildingIsFarm(c->buildings,id)==0) {
-                    b->state=BuildingStateDeletedByPlayer; b->renderTintBf=1;
+                    b->state=BuildingStateDeletedByPlayer; b->demolitionMarked=1;
                 } else {
                     FloodTilePlayer *p=&c->players[*c->currentPlayer];
                     if(p->floodFarmPolicy!=0) { p->floodFarmPolicy=2; b->state=BuildingStateDeletedByPlayer; }
@@ -132,7 +132,7 @@ void FloodTileUpdateLive(FloodTileLiveContext *c,
                             }
                         }
                         b->farmProgress=0; b->numWorkers=0;
-                        b->runtimeValueA6=0; b->runtimeValueA7=0;
+                        b->assignedWalkerCount=0; b->farmLaborDays=0;
                         MapRefreshFloodplain(c->surface,RECT(t,2));
                         MapRefreshWater(c->surface,RECT(t,2),0);
                     }

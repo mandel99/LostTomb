@@ -7,14 +7,14 @@ uint8_t PyramidWorkerClaimActive(PyramidSummaryContext *c,
     int32_t building)
 {
     BuildingTypeRecord *b = &c->buildings[building];
-    const int32_t worker = b->pyramidWorkerId64;
+    const int32_t worker = b->pyramidWorkerId;
     const WalkerQueryRecord *w;
     uint32_t state;
     if (!worker) return 0;
     w = &c->walkers[worker];
     if (!w->state) goto clear;
     state = w->actionState;
-    if (state == 6 || state == 7) state = w->actionStateBefore6_7;
+    if (state == 6 || state == 7) state = w->actionStateBeforeWait;
     switch (w->type) {
     case Carpenter: return state == 9 || state == 12 || state == 10;
     case Bricklayer: return state == 10 || state == 13 || state == 15 ||
@@ -37,6 +37,6 @@ uint8_t PyramidWorkerClaimActive(PyramidSummaryContext *c,
     default: return 0;
     }
 clear:
-    b->pyramidWorkerId64 = 0;
+    b->pyramidWorkerId = 0;
     return 0;
 }

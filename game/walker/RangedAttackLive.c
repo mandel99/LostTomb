@@ -3,9 +3,9 @@
 #include "walker/WalkerTypeIds.h"
 void WalkerRangedAttackLive(const RangedAttackLive *c,int32_t id){
     WalkerQueryRecord *w=c->walkers+id;
-    w->reserved06b=(uint8_t)(w->reserved06b+1u);
-    if((int32_t)w->reserved06b>c->properties[w->type].missileDelay){
-        w->reserved06b=0;
+    w->attackTimer=(uint8_t)(w->attackTimer+1u);
+    if((int32_t)w->attackTimer>c->properties[w->type].missileDelay){
+        w->attackTimer=0;
         if(c->findTarget(id,c->properties[w->type].missileRange)){
             int32_t y=*c->targetY,x=*c->targetX;
             w->combatDelay=1;

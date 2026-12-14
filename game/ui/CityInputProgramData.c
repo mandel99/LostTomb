@@ -3,13 +3,13 @@
 #include <string.h>
 
 _Static_assert(sizeof(ImageButtonRecord)==36 &&
-    offsetof(ImageButtonRecord,reserved0e)==14 &&
+    offsetof(ImageButtonRecord,leftAction)==16 &&
     offsetof(ImageButtonRecord,enabled)==24 &&
-    offsetof(ImageButtonRecord,reserved1c)==28,
+    offsetof(ImageButtonRecord,primaryParameter)==28,
     "Native image-button program row");
 
 #define ROW(x,y,w,h,t,g,i,cb,help,p1,p2) \
-    {x,y,w,h,t,g,i,{0,0,cb,0,help,0},1,0,0,0,{0,0,0,0,0,0,0,0}}
+    {x,y,w,h,t,g,i,{0,0},{cb,0,help,0},{0},1,0,0,0,{0},{0}}
 
 static const ImageButtonRecord initialCompass[1]={
     ROW(0,0,36,21,4,379,0,176,158,128,247)
@@ -77,28 +77,28 @@ static const ImageButtonRecord initialEditorFull[15]={
 #undef ROW
 
 /* The compact ROW initializer above preserves the already-qualified bytes,
- * including the little-endian callback DWORDs split across reserved0e.
+ * including the little-endian callback DWORDs split across both action fields.
  * Parameters differ from callback bytes and are installed explicitly. */
 static void InstallParameters(CityInputProgramData *d)
 {
     static const uint32_t categories[12]={1,3,2,4,10,12,8,6,7,5,9,11};
     static const uint32_t editor[13]={1,0,1,2,6,10,5,17,13,14,24,8,32};
     for(int32_t i=0;i<12;++i){
-        memcpy(d->expandedBuild[i].reserved1c,&categories[i],4);
-        memcpy(d->expandedBuild[i].reserved1c+4,&(uint32_t){110},4);
-        memcpy(d->collapsedBuild[i].reserved1c,&categories[i],4);
-        memcpy(d->collapsedBuild[i].reserved1c+4,&(uint32_t){110},4);
+        memcpy(d->expandedBuild[i].primaryParameter,&categories[i],4);
+        memcpy(d->expandedBuild[i].secondaryParameter,&(uint32_t){110},4);
+        memcpy(d->collapsedBuild[i].primaryParameter,&categories[i],4);
+        memcpy(d->collapsedBuild[i].secondaryParameter,&(uint32_t){110},4);
     }
-    memcpy(d->expandedBuild[13].reserved1c+4,&(uint32_t){34},4);
-    memcpy(d->expandedTop[0].reserved1c+4,&(uint32_t){14},4);
-    memcpy(d->expandedTop[1].reserved1c+4,&(uint32_t){32},4);
+    memcpy(d->expandedBuild[13].secondaryParameter,&(uint32_t){34},4);
+    memcpy(d->expandedTop[0].secondaryParameter,&(uint32_t){14},4);
+    memcpy(d->expandedTop[1].secondaryParameter,&(uint32_t){32},4);
     for(int32_t i=1;i<14;++i)
-        memcpy(d->editorFull[i].reserved1c,&editor[i-1],4);
+        memcpy(d->editorFull[i].primaryParameter,&editor[i-1],4);
 }
 
 static void InstallExactTokens(CityInputProgramData *d)
 {
-#define TOKEN(row,left,right) do{uint32_t l=(left),r=(right);memcpy((row).reserved0e+2,&l,4);memcpy((row).reserved0e+6,&r,4);}while(0)
+#define TOKEN(row,left,right) do{uint32_t l=(left),r=(right);memcpy((row).leftAction,&l,4);memcpy((row).rightAction,&r,4);}while(0)
     TOKEN(d->compass[0],0x00409eb0u,0x0051f780u);
     TOKEN(d->expandedExtra[0],0x00409d10u,0x0051f780u);
     TOKEN(d->expandedExtra[1],0x00409d40u,0x00407320u);

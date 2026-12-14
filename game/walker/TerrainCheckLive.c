@@ -24,7 +24,7 @@ void WalkerCheckNextTerrainLive(const TerrainCheckLive*c,int32_t id){
     int32_t tile=Add(c->directionOffsets[dir],w->gridOffset),bid=c->buildingIds[tile];uint32_t terrain=c->terrain[tile],masked=terrain&0xeefec75fu;
     if(w->isBoat){if(!(masked&4)||c->boatRoutes[tile]<0)w->direction=WalkerDirectionReroute;return;}
     uint8_t usage=w->terrainUsage;
-    if(usage==TerrainUsageAttack){int8_t v=c->militaryRoutes[tile];if(v<0)w->direction=WalkerDirectionReroute;else if(v!=0&&v!=5&&!(v==2&&(terrain&0x400u))){w->reserved013=(uint8_t)dir;w->direction=11;if(!(*c->tick&3))c->heat(c->user,tile,(v==1||v==2)?10:v==3?200:400);}return;}
+    if(usage==TerrainUsageAttack){int8_t v=c->militaryRoutes[tile];if(v<0)w->direction=WalkerDirectionReroute;else if(v!=0&&v!=5&&!(v==2&&(terrain&0x400u))){w->attackDirection=(uint8_t)dir;w->direction=11;if(!(*c->tick&3))c->heat(c->user,tile,(v==1||v==2)?10:v==3?200:400);}return;}
     if(usage==TerrainUsageWalls){if(c->restrictedRoutes[tile]<0)w->direction=WalkerDirectionReroute;return;}
     int8_t land=c->landRoutes[tile];if(usage==TerrainUsageOpenTerrain){if(land==-1&&!(terrain&TerrainMaskWaterFloodplain))w->direction=WalkerDirectionReroute;return;}
     if((land==1||land==3)&&(w->type==WalkerNone||(w->type>Homeless&&w->type!=FuneralWalker))){Relocate(c,id);c->detachSlot(c->user,id);w->direction=WalkerDirectionReroute;}
@@ -38,7 +38,7 @@ void WalkerCheckNextTerrainLive(const TerrainCheckLive*c,int32_t id){
     uint8_t wt=w->type;if(wt==WalkerNone||wt>TombArtisan){w->direction=WalkerDirectionReroute;return;}uint8_t branch=ferryKind[wt-1];if(branch==0)return;if(branch==2){w->direction=WalkerDirectionReroute;return;}
     int32_t opposite=b->linkedFerryBuildingId;uint8_t q=b->ferryQueueId;int32_t result=c->findFerry(c->user,id,bid);
     if(result==1){int32_t full=c->queueFull(c->user,q);
-        if(!full&&b->numWorkers>0&&c->buildings[opposite].numWorkers>0){if(w->actionState==WalkerActionWaitingForFerry)return;c->queuePush(c->user,q,&id);w=c->walkers+id;w->actionStateBefore6_7=w->actionState;w->actionState=WalkerActionWaitingForFerry;c->detachSlot(c->user,id);c->walkers[b->walkerId].waitTicks=0;return;}
+        if(!full&&b->numWorkers>0&&c->buildings[opposite].numWorkers>0){if(w->actionState==WalkerActionWaitingForFerry)return;c->queuePush(c->user,q,&id);w=c->walkers+id;w->actionStateBeforeWait=w->actionState;w->actionState=WalkerActionWaitingForFerry;c->detachSlot(c->user,id);c->walkers[b->walkerId].waitTicks=0;return;}
         c->detachSlot(c->user,id);Relocate(c,id);wt=w->type;if(wt>=4&&wt<=Zookeeper){switch(fallbackKind[wt-4]){case 0:w->actionState=8;break;case 1:w->state=WalkerStateDead;break;case 2:w->actionState=9;break;case 3:w->actionState=14;break;default:break;}}return;
     }
     if(result!=2){w->direction=WalkerDirectionReroute;return;}

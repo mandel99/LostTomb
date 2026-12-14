@@ -23,7 +23,7 @@ static const WalkerTypeProperties *TypeStats(const SpearLive *c, int32_t type)
 static void SpearHit(const SpearLive *c, WalkerQueryRecord *w, int32_t target, int32_t shooter, int32_t shooterFormation)
 {
     WalkerQueryRecord *t = &c->walkers[target];
-    int32_t targetFormation = t->formationId60, type = t->type, bonus = 0, maxDamage = 0, defense, attacker, attack, damage;
+    int32_t targetFormation = t->formationIndex, type = t->type, bonus = 0, maxDamage = 0, defense, attacker, attack, damage;
     int32_t fromStats = 1; /* the native slot is always written before use */
     NativeLegionRecord *f;
     if (t->owner == (uint32_t)*c->currentPlayer) {
@@ -51,11 +51,11 @@ static void SpearHit(const SpearLive *c, WalkerQueryRecord *w, int32_t target, i
     f = &c->formations[targetFormation];
     if (f->layoutActive05a && f->strengthClass >= Archer) {
         if (f->strengthClass <= Infantry) {
-            if (!c->facingAway(c->userData, (int8_t)t->reserved013, f->direction)) defense -= 4;
+            if (!c->facingAway(c->userData, (int8_t)t->attackDirection, f->direction)) defense -= 4;
             else if (f->movementMode >= FormationLayoutLooseLine && f->movementMode <= FormationLayoutLooseLineTurned) defense += 4;
             else if (f->movementMode == FormationLayoutMopUp) defense -= 2;
         } else if (f->strengthClass == Charioteer) {
-            if (!c->facingAway(c->userData, (int8_t)t->reserved013, f->direction)) defense -= 4;
+            if (!c->facingAway(c->userData, (int8_t)t->attackDirection, f->direction)) defense -= 4;
             else if (f->movementMode == FormationLayoutMopUp) defense -= 2;
         }
     }
@@ -103,7 +103,7 @@ void WalkerSpearActionLive(const SpearLive *c)
     target = c->hitTarget(c->userData, *c->currentWalker);
     w = &c->walkers[*c->currentWalker];
     shooter = w->ownerWalkerId;
-    shooterFormation = c->walkers[shooter].formationId60;
+    shooterFormation = c->walkers[shooter].formationIndex;
     if (target) {
         SpearHit(c, w, target, shooter, shooterFormation);
         w = &c->walkers[*c->currentWalker];

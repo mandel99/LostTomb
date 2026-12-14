@@ -87,7 +87,7 @@ void WalkerEntertainerActionLive(const EntertainerLive *c)
     case EntertainerActionAtHome:
         w->isGhost = 1;
         w->animationFrame = 0;
-        w->reserved06b = 0;
+        w->attackTimer = 0;
         if (--w->waitTicks > 0) break;
         if (c->roadWithin(c->userData, home->roadAccessX, home->roadAccessY, home->size,
                 2) == 0)

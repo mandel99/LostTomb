@@ -50,7 +50,7 @@ static void RiskColumn(const OverlayColumnContext *c, int32_t building, int32_t 
     int32_t y, int fire)
 {
     const BuildingTypeRecord *b = Bld(c, building);
-    if (b->runtimeValue038 != 0) return;
+    if (b->prevPartBuildingId != 0) return;
     if (c->isFarm(c->userData, building) != 0) {
         const uint32_t edge = c->edges[*c->tile];
         const int32_t orientation = *c->orientation;
@@ -83,7 +83,7 @@ static void HouseRisk(const OverlayColumnContext *c, int32_t building, int32_t x
     Capture(c);
     const BuildingTypeRecord *b = Bld(c, building);
     if (b->houseSize == 0) return;
-    if (kind == HouseRiskCrime) Column(c, b->nativeE4 / 100, x, y, StyleRisk);
+    if (kind == HouseRiskCrime) Column(c, b->houseCrimeRisk / 100, x, y, StyleRisk);
     else ColumnOutlined(c, (kind == HouseRiskPlague ? b->housePlagueRisk : b->houseMalariaRisk) / 100,
         x, y, StyleRisk);
 }

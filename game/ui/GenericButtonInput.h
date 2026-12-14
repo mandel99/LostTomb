@@ -18,9 +18,9 @@ typedef struct GenericButton {
     MenuRect bounds;                  /* +0x00 */
     GenericButtonAction leftAction;  /* +0x08 */
     GenericButtonAction rightAction; /* +0x0C */
-    uint8_t reserved10;
+    uint8_t reserved;
     uint8_t activated;                       /* +0x11 */
-    uint8_t reserved12;
+    uint8_t reserved2;
     uint8_t trigger;                         /* +0x13 GenericButtonTrigger */
     int32_t primaryParameter;               /* +0x14 */
     int32_t secondaryParameter;             /* +0x18 */

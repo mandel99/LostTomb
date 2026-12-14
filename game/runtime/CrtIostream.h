@@ -41,7 +41,7 @@ typedef struct CrtStrstreambuf {
     int32_t dynamic;                          /* 0x30 x_dynamic */
     int32_t minimum;                          /* 0x34 x_bufmin */
     int32_t constant;                         /* 0x38 */
-    int32_t reserved3c;                      /* 0x3C */
+    int32_t reserved;                      /* 0x3C */
     void *(*allocate)(int32_t size);          /* 0x40 x_alloc */
     void (*release)(void *buffer);            /* 0x44 x_free */
 } CrtStrstreambuf;
@@ -59,7 +59,7 @@ typedef struct CrtIos {
     uint32_t flags;            /* 0x24 */
     int32_t precision;         /* 0x28 */
     char fill;                 /* 0x2C */
-    uint8_t reserved2d[3];
+    uint8_t reserved[3];
     uint32_t width;            /* 0x30 */
 } CrtIos;
 
@@ -71,12 +71,12 @@ typedef struct CrtVbtable {
 
 typedef struct CrtOstream {
     const CrtVbtable *vbtable;   /* 0x00 */
-    uint32_t reserved04;               /* 0x04 */
+    uint32_t reserved;               /* 0x04 */
 } CrtOstream;
 
 typedef struct CrtIstream {
     const CrtVbtable *vbtable;   /* 0x00 */
-    uint32_t reserved04;               /* 0x04 */
+    uint32_t reserved;               /* 0x04 */
     uint32_t gcount;                    /* 0x08 */
 } CrtIstream;
 

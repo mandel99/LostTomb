@@ -4,11 +4,11 @@
 #include <stddef.h>
 
 typedef struct CrtSmallHeapRegion {
-    uint32_t reserved00;
-    uint32_t reserved04;
+    uint32_t reserved;
+    uint32_t reserved2;
     uint32_t regionBitmap;
     uint32_t base;
-    uint32_t reserved10;
+    uint32_t reserved3;
 } CrtSmallHeapRegion;
 
 /* Native 32-bit small-heap state prefix consumed by Pharaoh.exe 0x00565C70. */

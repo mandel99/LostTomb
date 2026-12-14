@@ -7,7 +7,7 @@
 #include "ui/MessageIds.h"
 
 
-_Static_assert(offsetof(BuildingTypeRecord, nativeF0)==0xf0 &&
+_Static_assert(offsetof(BuildingTypeRecord, houseDiseaseCountdown)==0xf0 &&
     offsetof(BuildingTypeRecord, housePlagueRisk)==0xfc,
     "native disease fields");
 
@@ -93,7 +93,7 @@ void CityHealthSpreadPlague(DiseaseUpdateContext *c,
             id=c->buildingGrid[tile];b=&c->buildings[id];
             if(id!=0&&b->state!=BuildingStateUnused&&b->houseSize!=0u&&b->housePopulation!=0){
                 dx=column-source->x;if(dx<0)dx=-dx;dy=row-source->y;if(dy<0)dy=-dy;
-                b->nativeF0=dx>dy?dx:dy;
+                b->houseDiseaseCountdown=dx>dy?dx:dy;
             }
         }
         tile+=gap;

@@ -151,10 +151,10 @@ static void TombRobberRob(const TombRobberLive *c, int32_t buildingId)
     ScenarioPlayerRuntime *p;
     if (buildingId == 0 || b->state != BuildingStateInUse) return;
     type = b->buildingType;
-    if (type == MausoleumType && b->runtimeValue016 == MonumentFinished) {
+    if (type == MausoleumType && b->serialNumber == MonumentFinished) {
         c->postWarning(c->userData, MausoleumRobbedWarning, 0, 0);
         penalty = TombRobberKingdomPenalty[*c->difficulty];
-    } else if (IsRoyalTomb(type) && b->runtimeValue016 == MonumentFinished) {
+    } else if (IsRoyalTomb(type) && b->serialNumber == MonumentFinished) {
         c->postWarning(c->userData, TombRobbedWarning, 0, 0);
         penalty = TombRobberKingdomPenalty[*c->difficulty];
     } else if (type == PyramidType || type == MausoleumType || IsRoyalTomb(type)) {
@@ -194,7 +194,7 @@ void WalkerTombRobberActionLive(const TombRobberLive *c)
     case WalkerActionDying:
         c->corpseTick(c->userData, id);
         w = &c->walkers[*c->currentWalker];
-        if (w->state == WalkerStateDead && w->combatValue090 > 0) {
+        if (w->state == WalkerStateDead && w->opponentId > 0) {
             c->changeKingdom(c->userData, 1);
             c->postWarning(c->userData, RobberCaughtWarning, 0, 0);
         }

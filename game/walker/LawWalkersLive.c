@@ -150,7 +150,7 @@ static void LocalLawWalkerAction(const ConstableLive *c, const int32_t *walkImag
         break;
     }
     w = &c->walkers[*c->currentWalker];
-    if (w->actionState == WalkerActionFighting) direction = (int8_t)w->reserved013;
+    if (w->actionState == WalkerActionFighting) direction = (int8_t)w->attackDirection;
     else if ((int8_t)w->direction >= 8) direction = (int8_t)w->previousDirection;
     else direction = (int8_t)w->direction;
     direction -= *c->orientation;

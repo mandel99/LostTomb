@@ -4,7 +4,7 @@
 #include "walker/WalkerTypeIds.h"
 #include <stddef.h>
 #include "walker/TerrainUsageIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,reserved140)==0x140,"walker fields");
+_Static_assert(offsetof(WalkerQueryRecord,paceBytes)==0x140,"walker fields");
 static void Store32(uint8_t *p,uint32_t v) {for(unsigned i=0;i<4;i++) p[i]=(uint8_t)(v>>(i*8));}
 static void AdvanceRandomPair(const RandomGeneratorContext *c) {
     RandomGeneratorValues *r=c->values;
@@ -24,14 +24,14 @@ uint32_t WalkerRandomDestinationLive(const RandomDestinationContext *c,int32_t i
     WalkerQueryRecord *w=&c->walkers[id];
     RandomGeneratorValues *r=c->random.values;
     w->actionState=(uint8_t)action;
-    if(action==19) Store32(w->reserved140+4,11);
+    if(action==19) Store32(w->paceBytes+4,11);
     AdvanceRandomPair(&c->random);
     uint32_t a=r->seed1;
     uint32_t result = 0; /* every path assigns it; silences C4701 */
     if(action!=19) {
         result=r->random1_15Bit/100;
         w->waitTicks=(int16_t)(r->random1_15Bit%100+250);
-        Store32(w->reserved140+4,12);
+        Store32(w->paceBytes+4,12);
     } else {
         /* Original EXE tables 005E4E80 / 005E4EA0. */
         static const int32_t offsets[8]={-228,-227,1,229,228,227,-1,-229};
@@ -51,7 +51,7 @@ uint32_t WalkerRandomDestinationLive(const RandomDestinationContext *c,int32_t i
             else {w->destinationX=(int16_t)x;w->destinationY=(int16_t)y;result=((uint32_t)found&0xffff0000u)|(uint16_t)y;}
         }
     }
-    Store32(w->reserved140+8,0);return result;
+    Store32(w->paceBytes+8,0);return result;
 }
 #include "walker/CrossCountrySetup.h"
 #include "walker/WalkerStateIds.h"
@@ -76,7 +76,7 @@ void FloodSpawnEffectsLive(const FloodEffectsContext *c,int32_t x,int32_t y,int3
         for(int i=0;i<20;i++) {
             int32_t id=WalkerCreate(c->create,1,Flotsam,x,y,WalkerDirectionTop);
             c->walkers[id].actionState=AnimalActionIdle;
-            c->walkers[id].countingAction00b=variants[i];
+            c->walkers[id].resourceId=variants[i];
             c->walkers[id].waitTicks=ticks[i];
         }
     }
@@ -102,19 +102,19 @@ void LocustEventStartLive(const LocustEventContext *c) {
             int32_t id=WalkerCreate(c->create,(uint8_t)*c->currentPlayer,Locust,x,y,WalkerDirectionTop);
             b->immigrantWalkerId=(int16_t)id;
             WalkerQueryRecord *w=&c->walkers[id];
-            w->actionState=LocustActionApproach;w->relatedBuildingId5c=(int16_t)i;
+            w->actionState=LocustActionApproach;w->targetBuildingId=(int16_t)i;
             AdvanceRandomPair(&c->random);
             w->waitTicks=(int16_t)(c->random.values->random1_15Bit%300);
-            w->reserved062[2]=0;w->terrainUsage=TerrainUsageUnrestricted;
+            w->displacedPeople=0;w->terrainUsage=TerrainUsageUnrestricted;
             w->destinationX=(int16_t)(b->x+j/3);w->destinationY=(int16_t)(b->y+j%3);
         }
         if(b->numWorkers>0) {
-            b->runtimeValueA7=0;b->numWorkers=0;
-            int32_t id=b->runtimeValueB4;
+            b->farmLaborDays=0;b->numWorkers=0;
+            int32_t id=b->farmLaborerId;
             if(id) {
                 WalkerQueryRecord *w=&c->walkers[id];
                 if(w->state!=WalkerStateDead && w->type==Laborer) {w->state=WalkerStateDead;WalkerDetachFromTile(c->tileChain,id);}
-                b->runtimeValueB4=0;
+                b->farmLaborerId=0;
             }
         }
     }

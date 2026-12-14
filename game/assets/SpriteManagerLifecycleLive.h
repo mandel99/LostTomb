@@ -7,15 +7,15 @@
    a different layout; the bridge must not cast this record to that type. */
 typedef struct SpriteManagerLibraryLive {
     uint8_t nameFirstByte;
-    uint8_t reserved01[0xcc24-1];
+    uint8_t reserved[0xcc24-1];
     uint32_t allocationWord;
     uint32_t nativeCc28,nativeCc2c,nativeCc30;
-    uint8_t reservedCc34[8];
+    uint8_t reserved2[8];
 } SpriteManagerLibraryLive;
 typedef struct SpriteManagerLive {
-    uint8_t reserved00[0x1f40];
+    uint8_t reserved[0x1f40];
     SpriteManagerLibraryLive libraries[30];
-    uint8_t reserved180e48[0x30f5c0-0x180e48];
+    uint8_t reserved2[0x30f5c0-0x180e48];
     uint32_t scratchPixelWord, alternatePixelWord;
 } SpriteManagerLive;
 _Static_assert(sizeof(SpriteManagerLibraryLive)==0xcc3c,"native library stride");

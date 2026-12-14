@@ -45,7 +45,7 @@ void WalkerMeleeTick(const WalkerMeleeContext *context,int32_t id)
 {
     const WalkerContactContext *c=context->contact;
     WalkerQueryRecord *a=&c->walkers[id],*t;
-    const int32_t formation=a->formationId60;
+    const int32_t formation=a->formationIndex;
     int32_t target,targetFormation,attack,defense,bonus,limit,damage,kind,count;
     uint8_t mode,tick,total;
     int16_t first;
@@ -53,29 +53,29 @@ void WalkerMeleeTick(const WalkerMeleeContext *context,int32_t id)
         a->progressOnTile=(int8_t)((uint8_t)a->progressOnTile+1u);
         MovementTick(c->walkers,id);
     }
-    mode=a->combatFlag08b;
+    mode=a->attackerCount;
     if(!mode){WalkerCombatResumeActivityAfterAttack(c->walkers,context->slotWalkers,id);return;}
-    target=a->combatValue090;t=&c->walkers[target];
+    target=a->opponentId;t=&c->walkers[target];
     if(mode==1){
         if(t->state!=WalkerStateAlive||t->actionState==WalkerActionDying){WalkerCombatResumeActivityAfterAttack(c->walkers,context->slotWalkers,id);return;}
     }else if(mode==2&&(t->state!=WalkerStateAlive||t->actionState==WalkerActionDying)){
-        first=a->combatValue08c;
-        if(target==first)a->combatValue090=a->combatValue08e;
-        else if(target==a->combatValue08e)a->combatValue090=first;
-        target=a->combatValue090;t=&c->walkers[target];
+        first=a->firstAttackerId;
+        if(target==first)a->opponentId=a->secondAttackerId;
+        else if(target==a->secondAttackerId)a->opponentId=first;
+        target=a->opponentId;t=&c->walkers[target];
         if(t->state!=WalkerStateAlive||t->actionState==WalkerActionDying){WalkerCombatResumeActivityAfterAttack(c->walkers,context->slotWalkers,id);return;}
-        a->combatFlag08b=1;a->combatValue08c=(int16_t)target;a->combatValue08e=0;
+        a->attackerCount=1;a->firstAttackerId=(int16_t)target;a->secondAttackerId=0;
     }
     tick=(uint8_t)(a->combatDelay+1u);a->combatDelay=tick;
     if(tick<24)return;
-    target=a->combatValue090;t=&c->walkers[target];targetFormation=t->formationId60;
+    target=a->opponentId;t=&c->walkers[target];targetFormation=t->formationIndex;
     kind=c->properties[t->type].category;a->combatDelay=(uint8_t)(kind==Immigrant||kind==4?12:0);
     NativeLegionRecord *af=&c->formations[formation],*tf;
     bonus=(uint32_t)t->owner==(uint32_t)*c->currentPlayer?((int32_t)af->strength+10)/20:0;
     attack=c->properties[a->type].attack;
     defense=(int32_t)((uint32_t)c->properties[t->type].defense+(uint32_t)bonus);
     if(defense>=20)defense=20;
-    if(t->combatValue090!=id&&DirectionIsSameOrAdjacent((int8_t)a->direction,(int8_t)t->direction)){
+    if(t->opponentId!=id&&DirectionIsSameOrAdjacent((int8_t)a->direction,(int8_t)t->direction)){
         kind=af->strengthClass;
         if(kind==Infantry||kind==Charioteer){
             attack=(int32_t)((uint32_t)attack+4u);

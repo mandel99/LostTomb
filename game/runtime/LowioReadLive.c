@@ -9,8 +9,8 @@ int32_t CrtReadDescriptorLive(const LowioReadLive *c,uint32_t fd,uint8_t *buffer
     if(!(flags&1)){*s->dosError=0;*s->errorNumber=9;return -1;}
     if(!count||(flags&2))return 0;
     uint32_t prefix=0,got;
-    if((flags&0x48)&&r->reserved05[0]!=10){
-        --count;buffer[0]=r->reserved05[0];prefix=1;Record(block,slot)->reserved05[0]=10;
+    if((flags&0x48)&&r->lookahead[0]!=10){
+        --count;buffer[0]=r->lookahead[0];prefix=1;Record(block,slot)->lookahead[0]=10;
     }
     if(!c->readFile(Record(block,slot)->handle,buffer+prefix,count,&got)){
         uint32_t err=c->lastError();
@@ -34,7 +34,7 @@ int32_t CrtReadDescriptorLive(const LowioReadLive *c,uint32_t fd,uint8_t *buffer
         if((!ok&&c->lastError()!=0)||!got){buffer[o++]=13;continue;}
         if(Record(block,slot)->flags&0x48){
             if(next==10)buffer[o++]=10;
-            else {buffer[o++]=13;Record(block,slot)->reserved05[0]=next;}
+            else {buffer[o++]=13;Record(block,slot)->lookahead[0]=next;}
         }else if(o==0&&next==10)buffer[o++]=10;
         else {CrtSeekDescriptor(s,fd,-1,1);if(next!=10)buffer[o++]=13;}
     }

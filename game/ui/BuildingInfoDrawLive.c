@@ -112,7 +112,7 @@ int32_t InfoStorageScrollbar(BuildingInfoLiveContext *c,
     const int32_t percentage=ScaleValueToPercent(position,span).value;
     const int32_t value=Add32(AdjustByPercentage(extra,percentage),1);
     const int32_t Building=c->window->buildingId;
-    *c->redrawRequested=2;c->buildings[Building].nativeE0=value;
+    *c->redrawRequested=2;c->buildings[Building].firstResourceRow=value;
     return 1;
 }
 
@@ -159,7 +159,7 @@ _Static_assert(offsetof(BuildingTypeRecord,ordersView)==0xdc,
     "normal storage panel clamp DWORD, distinct from order scroll+E0");
 _Static_assert(offsetof(BuildingTypeRecord,shipwrightBoatId)==0xb6,
     "granary/storage second-cart signed WORD overlay");
-_Static_assert(offsetof(BuildingTypeRecord,reserved42)==0x42,
+_Static_assert(offsetof(BuildingTypeRecord,laborCategory)==0x42,
     "native labor-category BYTE overlay");
 
 static BuildingTypeRecord *Building(const StorageInfoDrawContext *c)
@@ -233,7 +233,7 @@ void InfoDrawEmployment(const StorageInfoDrawContext *c,int32_t y)
     else if(*c->cityPopulation<=0)entry=16;
     else if(b->housesCovered<=0)entry=17;
     else if(b->housesCovered<40)entry=20;
-    else entry=c->labor[b->reserved42].allocated>0?19:18;
+    else entry=c->labor[b->laborCategory].allocated>0?19:18;
     Image(c,*c->contextIcons+14,c->ui->window->x+40,y+6);
     *c->ui->textWidth=0;
     if(entry==0){Employees(c,y+16);return;}
@@ -327,7 +327,7 @@ static void GranaryStock(const StorageInfoDrawContext *c)
 static int32_t CartText(const WalkerQueryRecord *cart)
 {
     uint8_t action=cart->actionState;
-    if(action==WalkerActionOnFerry||action==WalkerActionWaitingForFerry)action=cart->actionStateBefore6_7;
+    if(action==WalkerActionOnFerry||action==WalkerActionWaitingForFerry)action=cart->actionStateBeforeWait;
     switch(action) {
     case CartPusherActionToWorkshop:case CartPusherActionAtWorkshop:case CartPusherActionAtRecruiter:return 17;
     case CartPusherActionReturning:case CartPusherActionToRecruiter:case 18:case 19:case 20:case 21:return 33;

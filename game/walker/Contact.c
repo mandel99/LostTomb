@@ -10,7 +10,7 @@
 _Static_assert(sizeof(WalkerContactPlayerRecord)==0x49d8,"native profile stride");
 _Static_assert(offsetof(WalkerContactPlayerRecord,templeComplexEnabled)==0x60,"native profile WORD");
 _Static_assert(offsetof(WalkerContactPlayerRecord,templeBuilding)==0x314,"native profile DWORD");
-_Static_assert(offsetof(WalkerQueryRecord,combatActionCounter134)==0x134,"contact counter");
+_Static_assert(offsetof(WalkerQueryRecord,marchTilesMoved)==0x134,"contact counter");
 _Static_assert(sizeof(WalkerTypeProperties)==56,"native model stride");
 _Static_assert(sizeof(NativeLegionRecord)==144,"native formation stride");
 _Static_assert(offsetof(NativeLegionRecord,morale)==0x2c,"native morale");
@@ -64,13 +64,13 @@ __declspec(noinline) void FormationContactLoss(const WalkerContactContext *c,int
 void WalkerContactDamage(const WalkerContactContext *c,int32_t id,int32_t targetId)
 {
     WalkerQueryRecord *a=&c->walkers[id],*t=&c->walkers[targetId];
-    const int32_t group=a->formationId60,targetGroup=t->formationId60;
+    const int32_t group=a->formationIndex,targetGroup=t->formationIndex;
     uint32_t power,defense,product,damage=0;
     int32_t counter;
     uint8_t kind,accumulated;
     if(id==targetId)return;
     if((uint32_t)t->owner==(uint32_t)*c->currentPlayer)return;
-    kind=a->type;counter=a->combatActionCounter134;
+    kind=a->type;counter=a->marchTilesMoved;
     power=(uint32_t)c->properties[kind].attack;
     defense=(uint32_t)c->properties[kind].defense;
     if(counter>5&&counter<20)power*=4u;
@@ -109,9 +109,9 @@ static void BeginPair(int32_t id,int32_t targetId,
     uint16_t targetX,targetY;
     uint8_t direction,state,queue;
     int32_t x,y,tx,ty;
-    a->actionStateBefore6_7=a->actionState;a->actionState=WalkerActionFighting;
-    a->combatValue090=(int16_t)targetId;a->combatValue08c=(int16_t)targetId;
-    a->combatFlag08b=1;a->combatDelay=12;
+    a->actionStateBeforeWait=a->actionState;a->actionState=WalkerActionFighting;
+    a->opponentId=(int16_t)targetId;a->firstAttackerId=(int16_t)targetId;
+    a->attackerCount=1;a->combatDelay=12;
     targetX=(uint16_t)t->x;
     if(targetX==(uint16_t)t->destinationX){
         targetY=(uint16_t)t->y;
@@ -123,13 +123,13 @@ static void BeginPair(int32_t id,int32_t targetId,
     if((int8_t)direction>=8)a->direction=WalkerDirectionTop;
     state=t->actionState;
     if(state!=5){
-        t->actionStateBefore6_7=state;t->actionState=WalkerActionFighting;t->combatDelay=0;
+        t->actionStateBeforeWait=state;t->actionState=WalkerActionFighting;t->combatDelay=0;
         direction=(uint8_t)(a->direction+4u);t->direction=direction;
         if((int8_t)direction>=8)t->direction=(uint8_t)(direction-8u);
     }
-    queue=t->combatFlag08b;
-    if(queue==0){t->combatValue08c=(int16_t)id;t->combatValue090=(int16_t)id;t->combatFlag08b=1;}
-    else if(queue==1){t->combatValue08e=(int16_t)id;t->combatFlag08b=2;}
+    queue=t->attackerCount;
+    if(queue==0){t->firstAttackerId=(int16_t)id;t->opponentId=(int16_t)id;t->attackerCount=1;}
+    else if(queue==1){t->secondAttackerId=(int16_t)id;t->attackerCount=2;}
 }
 
 void WalkerContactChain(const WalkerContactContext *c,int32_t id,int32_t candidate)
@@ -178,7 +178,7 @@ void WalkerContactChain(const WalkerContactContext *c,int32_t id,int32_t candida
                     }
                 }
                 if(eligible){
-                    if(t->actionState!=WalkerActionFighting||t->combatFlag08b<2){BeginPair(id,candidate,a,t);return;}
+                    if(t->actionState!=WalkerActionFighting||t->attackerCount<2){BeginPair(id,candidate,a,t);return;}
                     eligible=0;
                 }
             }

@@ -72,7 +72,7 @@ typedef struct NativeRecord30 {
 
 typedef struct ShipPlayerResetRecord {
     uint8_t enabled;
-    uint8_t reserved01[23];
+    uint8_t reserved[23];
     uint32_t value;
 } ShipPlayerResetRecord;
 

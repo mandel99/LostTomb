@@ -47,7 +47,7 @@ void CityMessageUpgradeRecord(void *record, int32_t existed)
     message.read = old.read;
     message.source = old.source;
     message.templateId = old.templateId;
-    memcpy(message.reserved12, old.payload, sizeof old.payload);
+    memcpy(message.reserved, old.payload, sizeof old.payload);
     memcpy(record, &message, sizeof message);
 }
 
@@ -77,7 +77,7 @@ typedef struct LegacyScenarioEventObject {
     int32_t listScroll;
     uint8_t earthquakeDue;
     uint8_t monthFlag;
-    uint8_t reserved3cfe[0x0e];
+    uint8_t reserved[0x0e];
 } LegacyScenarioEventObject;
 
 /* The native stack buffer: the manager, then unwritten bytes and the probe
@@ -211,7 +211,7 @@ void WalkerUpgradeRecordV6f(void *record, int32_t existed)
 typedef struct LegacyWalkerHeadV6C {
     uint8_t unchanged000[0x63];   /* kept in place */
     uint8_t displacedPeople;      /* 0x63: also kept; widened into 0x64 */
-    uint8_t reserved066[2];       /* 0x64..0x6E move up by two */
+    uint8_t serviceBytes[2];       /* 0x64..0x6E move up by two */
     int16_t leadingWalkerId;
     uint8_t combatDelay;
     uint8_t attackTimer;
@@ -222,34 +222,34 @@ typedef struct LegacyWalkerHeadV6C {
     uint8_t nameIdLow;           /* 0x6E: the low byte of nameId */
     uint8_t dropped06f;           /* not moved */
     uint8_t terrainUsage;         /* 0x70..0x77 move up by two */
-    uint8_t reserved073;          /* 0x71: also kept as the high byte of nameId */
-    uint16_t destinationPayload074;
+    uint8_t nameIdHigh;          /* 0x71: also kept as the high byte of nameId */
+    uint16_t carriedAmount;
     uint8_t isBoat;
-    uint8_t highLayer077;
+    uint8_t heightAdjustedTicks;
     uint8_t currentHeight;
     uint8_t targetHeight;
     uint8_t carrierStockIndex;   /* 0x78..0x81 move up by two */
     uint8_t dockWaitTicks;
-    uint8_t reserved07c[3];
+    uint8_t phraseBytes[3];
     uint8_t traderRecordId;
     uint8_t waitTicksNextTarget;
-    uint8_t reserved081;
+    uint8_t reserved;
     int16_t targetWalkerId;
     uint8_t dropped082[2];        /* not moved */
-    int16_t targetId084;         /* 0x84..0x87 stay in place */
+    int16_t targetedByWalkerId;         /* 0x84..0x87 stay in place */
     int16_t createdSequence;
 } LegacyWalkerHeadV6C;
 
 _Static_assert(sizeof(LegacyWalkerHeadV6C) == 0x88 &&
     offsetof(LegacyWalkerHeadV6C, displacedPeople) == 0x63 &&
-    offsetof(LegacyWalkerHeadV6C, reserved066) == 0x64 &&
+    offsetof(LegacyWalkerHeadV6C, serviceBytes) == 0x64 &&
     offsetof(LegacyWalkerHeadV6C, nameIdLow) == 0x6e &&
     offsetof(LegacyWalkerHeadV6C, terrainUsage) == 0x70 &&
     offsetof(LegacyWalkerHeadV6C, carrierStockIndex) == 0x78 &&
     offsetof(LegacyWalkerHeadV6C, targetWalkerId) == 0x80 &&
-    offsetof(LegacyWalkerHeadV6C, targetId084) == 0x84 &&
+    offsetof(LegacyWalkerHeadV6C, targetedByWalkerId) == 0x84 &&
     offsetof(WalkerQueryRecord, displacedPeople) == 0x64 &&
-    offsetof(WalkerQueryRecord, reserved066) == 0x66 &&
+    offsetof(WalkerQueryRecord, serviceBytes) == 0x66 &&
     offsetof(WalkerQueryRecord, nameId) == 0x70 &&
     offsetof(WalkerQueryRecord, terrainUsage) == 0x72 &&
     offsetof(WalkerQueryRecord, carrierStockIndex) == 0x7a &&
@@ -270,7 +270,7 @@ void WalkerUpgradeRecordV6d(void *record, int32_t existed)
     memcpy(&old, record, sizeof old);
     w->displacedPeople = old.displacedPeople;
     w->isGhost = 0;
-    memcpy(w->reserved066, old.reserved066, sizeof w->reserved066);
+    memcpy(w->serviceBytes, old.serviceBytes, sizeof w->serviceBytes);
     w->leadingWalkerId = old.leadingWalkerId;
     w->combatDelay = old.combatDelay;
     w->attackTimer = old.attackTimer;
@@ -278,22 +278,22 @@ void WalkerUpgradeRecordV6d(void *record, int32_t existed)
     w->cartOffsetY = old.cartOffsetY;
     w->tradeCityId = old.tradeCityId;
     w->tradeLoadsHeld = old.tradeLoadsHeld;
-    w->nameId = (int16_t)(((uint16_t)old.reserved073 << 8) | old.nameIdLow);
+    w->nameId = (int16_t)(((uint16_t)old.nameIdHigh << 8) | old.nameIdLow);
     w->terrainUsage = old.terrainUsage;
-    w->reserved073 = old.reserved073;
-    w->destinationPayload074 = old.destinationPayload074;
+    w->reserved9 = old.nameIdHigh;
+    w->carriedAmount = old.carriedAmount;
     w->isBoat = old.isBoat;
-    w->highLayer077 = old.highLayer077;
+    w->heightAdjustedTicks = old.heightAdjustedTicks;
     w->currentHeight = old.currentHeight;
     w->targetHeight = old.targetHeight;
     w->carrierStockIndex = old.carrierStockIndex;
     w->dockWaitTicks = old.dockWaitTicks;
-    memcpy(w->reserved07c, old.reserved07c, sizeof w->reserved07c);
+    memcpy(w->phraseBytes, old.phraseBytes, sizeof w->phraseBytes);
     w->traderRecordId = old.traderRecordId;
     w->waitTicksNextTarget = old.waitTicksNextTarget;
-    w->reserved081 = old.reserved081;
+    w->reserved11 = old.reserved;
     w->targetWalkerId = old.targetWalkerId;
-    w->targetId084 = old.targetId084;
+    w->targetedByWalkerId = old.targetedByWalkerId;
     w->createdSequence = old.createdSequence;
     WalkerUpgradeRecordV6f(record, existed);
 }
@@ -304,7 +304,7 @@ void WalkerUpgradeRecordV6a(void *record, int32_t existed)
     LegacyWalkerHeadV6C *const r = record;
     if ((uint8_t)existed != 0) {
         r->targetWalkerId = 0;
-        r->targetId084 = 0;
+        r->targetedByWalkerId = 0;
         r->createdSequence = 0;
     } else {
         memset(r, 0, sizeof *r);

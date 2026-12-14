@@ -15,68 +15,68 @@ enum {
 typedef struct NavalWalker {
     uint8_t alternativeLocationIndex; /* 0x00 */
     uint8_t animationFrame;            /* 0x01 */
-    uint8_t reserved002[2];
+    uint8_t reserved[2];
     int32_t imageId;                   /* 0x04 */
     int16_t nextWalkerOnTile;        /* 0x08 */
     uint8_t type;                       /* 0x0A */
-    uint8_t reserved00b[2];
+    uint8_t reserved2[2];
     uint8_t invaderFlag00d;           /* 0x0D, cleared on landed invaders */
     uint8_t state;                      /* 0x0E */
-    uint8_t reserved00f;
+    uint8_t reserved3;
     uint8_t actionBeforeAttack;       /* 0x10 */
     int8_t direction;                   /* 0x11 */
     int8_t previousDirection;          /* 0x12 */
-    uint8_t reserved013;
+    uint8_t reserved4;
     int16_t x, y;                       /* 0x14 */
     int16_t previousX, previousY;     /* 0x18 */
-    uint8_t reserved01c[4];
+    uint8_t reserved5[4];
     int32_t gridOffset;                /* 0x20 */
     int16_t destinationX, destinationY; /* 0x24 */
-    uint8_t reserved028[8];
+    uint8_t reserved6[8];
     int16_t landingX, landingY;       /* 0x30 */
-    uint8_t reserved034[2];
+    uint8_t reserved7[2];
     int16_t waitTicks;                 /* 0x36 */
     uint8_t actionState;               /* 0x38 */
-    uint8_t reserved039[0x4a - 0x39];
+    uint8_t reserved8[0x4a - 0x39];
     int16_t crossCountryX, crossCountryY; /* 0x4A */
-    uint8_t reserved04e[0x5e - 0x4e];
+    uint8_t reserved9[0x5e - 0x4e];
     int16_t dockBuildingId;           /* 0x5E */
     int16_t formationId;               /* 0x60 */
-    uint8_t reserved062[3];
+    uint8_t reserved10[3];
     uint8_t isGhost;                   /* 0x65 */
-    uint8_t reserved066[4];
+    uint8_t reserved11[4];
     uint8_t missileFired;              /* 0x6A */
     uint8_t missileTicks;              /* 0x6B */
-    uint8_t reserved06c[0x76 - 0x6c];
+    uint8_t reserved12[0x76 - 0x6c];
     uint8_t isBoat;                    /* 0x76 */
-    uint8_t reserved077[0x80 - 0x77];
+    uint8_t reserved13[0x80 - 0x77];
     uint8_t leaveMonth;                /* 0x80 */
-    uint8_t reserved081;
+    uint8_t reserved14;
     int16_t targetId;                  /* 0x82 */
-    uint8_t reserved084[0x92 - 0x84];
+    uint8_t reserved15[0x92 - 0x84];
     union { uint8_t rerouteTicks, shipFormationId; }; /* 0x92 */
-    uint8_t reserved093[0x128 - 0x93];
+    uint8_t reserved16[0x128 - 0x93];
     int32_t hitPoints;                 /* 0x128 */
     int32_t maxHitPoints;             /* 0x12C */
     uint8_t troopsOnBoard;            /* 0x130 */
-    uint8_t reserved131[3];
+    uint8_t reserved17[3];
     int32_t straightRunTiles;         /* 0x134 */
-    uint8_t reserved138[0x14c - 0x138];
+    uint8_t reserved18[0x14c - 0x138];
     int16_t patrolX, patrolY;         /* 0x14C */
     int32_t ramDamageLongRun;        /* 0x150 */
     uint8_t moveMode;                  /* 0x154 */
-    uint8_t reserved155[3];
+    uint8_t reserved19[3];
     int32_t ramDamageShortRun;       /* 0x158 */
     int32_t secondaryAction;           /* 0x15C */
-    uint8_t reserved160[4];
+    uint8_t reserved20[4];
     int32_t ramCooldown;               /* 0x164 */
-    uint8_t reserved168[4];
+    uint8_t reserved21[4];
     int32_t invasionSoldiers;          /* 0x16C */
-    uint8_t reserved170[4];
+    uint8_t reserved22[4];
     int32_t invasionNation;            /* 0x174 */
     int32_t invasionFormationParam;   /* 0x178 */
     int32_t invasionEventId;          /* 0x17C */
-    uint8_t reserved180[4];
+    uint8_t reserved23[4];
 } NavalWalker;
 _Static_assert(sizeof(NavalWalker) == 0x184 &&
     offsetof(NavalWalker, actionState) == 0x38 &&

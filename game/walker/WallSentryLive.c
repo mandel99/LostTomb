@@ -40,7 +40,7 @@ static void Climb(const WallSentryLive *c, const BuildingTypeRecord *tower, int3
 
     w->terrainUsage = TerrainUsageSoldier;
     w->isGhost = 0;
-    w->highLayer077 = 0;
+    w->heightAdjustedTicks = 0;
     c->move(c->userData, *c->currentWalker, speed);
     w = Current(c);
     if (w->direction == RouteFinished || w->direction == RouteLost) {
@@ -102,7 +102,7 @@ void WalkerWallSentryActionLive(const WallSentryLive *c)
     w->terrainUsage = TerrainUsageWalls;
     w->useCrossCountry = 0;
     w->isGhost = 1;
-    w->highLayer077 = 10;
+    w->heightAdjustedTicks = 10;
     w->maxRoamLength = 800;
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     tower = &c->buildings[w->buildingId];
@@ -172,7 +172,7 @@ void WalkerWallSentryActionLive(const WallSentryLive *c)
     else if (!OnTower(w->actionState)) w->state = WalkerStateDead;
     if (w->crossCountryTerrainTimer != 0) {
         --w->crossCountryTerrainTimer;
-        w->highLayer077 = 0;
+        w->heightAdjustedTicks = 0;
     }
     Image(c, w);
 }

@@ -8,17 +8,17 @@
 /* Native formation record (0x00BCB9C8, stride 0x90) as the transport ship
    code reads it. */
 typedef struct TransportFormation {
-    uint8_t reserved000[3];
+    uint8_t reserved[3];
     uint8_t isAtFort;                 /* 0x03 */
-    uint8_t reserved004[4];
+    uint8_t reserved2[4];
     int16_t walkers[16];                /* 0x08 */
     uint8_t numWalkers;                /* 0x28 */
-    uint8_t reserved029[0x2e - 0x29];
+    uint8_t reserved3[0x2e - 0x29];
     int16_t x, y;                       /* 0x2E */
     int16_t orderX, orderY;           /* 0x32 */
-    uint8_t reserved036[0x84 - 0x36];
+    uint8_t reserved4[0x84 - 0x36];
     int32_t shipWalkerId;             /* 0x84 */
-    uint8_t reserved088[0x90 - 0x88];
+    uint8_t reserved5[0x90 - 0x88];
 } TransportFormation;
 _Static_assert(sizeof(TransportFormation) == 0x90 &&
     offsetof(TransportFormation, numWalkers) == 0x28 &&

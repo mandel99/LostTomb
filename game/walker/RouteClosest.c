@@ -20,7 +20,7 @@ int32_t WalkerRouteToClosest(const ClosestRouteContext *c,int32_t walker,const i
         else (void)WaterRoutingBuildDistance(c->water,w->x,w->y);
         if(w->isBoat==2) length=c->buildWater(c->userData,slot,w->x,w->y,w->destinationX,w->destinationY,1);
         else {
-            if(w->type==Warship && (w->actionState==WarshipActionMovingToAttack || w->transportOrder15c==9)) {
+            if(w->type==Warship && (w->actionState==WarshipActionMovingToAttack || w->shipOrder==9)) {
                 const uint32_t payload=(uint32_t)w->fastRunTileLimit;
                 length=c->buildSpecialShip(c->userData,slot,w->x,w->y,w->destinationX,w->destinationY,payload);
             }

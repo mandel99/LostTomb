@@ -8,15 +8,15 @@ typedef struct MenuMessageRecord {
     uint32_t second;
     int16_t kind;
     int16_t message;
-    union { uint8_t reserved0c[2]; int16_t sequence; };
+    union { uint8_t reserved[2]; int16_t sequence; };
     uint8_t read;
     uint8_t source;
     int16_t templateId;                 /* body phrase when phrases are enabled */
-    union { uint8_t reserved12[30];
+    union { uint8_t reserved2[30];
         struct { uint8_t native12[20]; uint16_t native26;
             uint8_t native28[8]; };
         /* Phrase ids and request terms the dialog 0x004C5E60 reads. */
-        struct { int16_t titlePhrase, subtitlePhrase; uint8_t reserved16[2];
+        struct { int16_t titlePhrase, subtitlePhrase; uint8_t reserved3[2];
             int16_t requestAmount, requestResource, requestReward; }; };
 } MenuMessageRecord;
 
@@ -64,10 +64,10 @@ typedef struct MessageDialogCloseState {
 } MessageDialogCloseState;
 
 typedef struct CityMessageMediaLayout {
-    union { uint8_t reserved00[0x38];
-        struct { int16_t native00,subtype; uint8_t reserved04[0x34]; }; };
+    union { uint8_t reserved[0x38];
+        struct { int16_t native00,subtype; uint8_t reserved2[0x34]; }; };
     uint32_t native38, mediaOffset;
-    uint8_t reserved40[0x10];
+    uint8_t reserved3[0x10];
 } CityMessageMediaLayout;
 
 typedef struct MessageDialogOpenState {

@@ -366,7 +366,7 @@ void WalkerSoldierActionLive(const SoldierLive *c) /* 0x0048E9E0 */
     return;
   }
   player = &c->players[*c->currentPlayer];
-  sVar10 = walkers[(*c->currentWalker)].formationId60;
+  sVar10 = walkers[(*c->currentWalker)].formationIndex;
   iVar18 = player->soldiers;
   w->terrainUsage = TerrainUsageLegion;
   cVar9 = w->animationFrame;
@@ -1118,7 +1118,7 @@ AttackImageCheck:
         w->targetWalkerId = 0;
       }
       iVar11 = formation->targetFormationId;
-      if ((short)walkers[iVar22].formationId60 == iVar11) {
+      if ((short)walkers[iVar22].formationIndex == iVar11) {
         if (iVar22 < 1) goto AttackFindTarget;
       }
       else {

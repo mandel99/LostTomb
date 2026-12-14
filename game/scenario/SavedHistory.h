@@ -4,7 +4,7 @@
 
 typedef struct SavedHistory {
     int32_t count, capacity, head, tail;
-    uint8_t flag, reserved11[3];
+    uint8_t flag, reserved[3];
     int32_t values[200];
 } SavedHistory;
 

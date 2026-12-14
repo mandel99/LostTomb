@@ -6,7 +6,7 @@
 #include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,laborerSiteId)==0x5e && offsetof(WalkerQueryRecord,laborerCycle)==0x6b &&
     offsetof(WalkerQueryRecord,slotLinkId)==0x3a && offsetof(WalkerQueryRecord,monumentToBuilding)==0x4e &&
-    offsetof(WalkerQueryRecord,monumentToPosition)==0x50 && offsetof(WalkerQueryRecord,destinationPayload074)==0x74 &&
+    offsetof(WalkerQueryRecord,monumentToPosition)==0x50 && offsetof(WalkerQueryRecord,carriedAmount)==0x74 &&
     offsetof(WalkerQueryRecord,carrierStockIndex)==0x7a && offsetof(WalkerQueryRecord,pyramidWalkMode)==0x120 &&
     offsetof(BuildingTypeRecord,pyramidWorkPhase)==0x55 && offsetof(BuildingTypeRecord,royalTombStock)==0x98 &&
     offsetof(BuildingTypeRecord,monumentRemainingBlocks)==0xc8, "laborer fields");
@@ -76,15 +76,15 @@ static void WithdrawLoad(const LaborerLive *c, int32_t site)
 {
     WalkerQueryRecord *w = CurrentLaborer(c);
     int32_t missing;
-    w->destinationPayload074 = 0;
+    w->carriedAmount = 0;
     missing = c->storageWithdraw(c->userData, *c->currentPlayer, site, w->carrierStockIndex, LoadAmount);
     if (missing == LoadAmount) {
-        CurrentLaborer(c)->destinationPayload074 = 0;
+        CurrentLaborer(c)->carriedAmount = 0;
     } else if (missing == 0) {
-        CurrentLaborer(c)->destinationPayload074 = LoadAmount;
+        CurrentLaborer(c)->carriedAmount = LoadAmount;
     } else {
         c->storageReturn(c->userData, *c->currentPlayer, site, CurrentLaborer(c)->carrierStockIndex, LoadAmount - missing);
-        CurrentLaborer(c)->destinationPayload074 = 0;
+        CurrentLaborer(c)->carriedAmount = 0;
     }
 }
 
@@ -203,15 +203,15 @@ static void LaborerAtStorage(const LaborerLive *c, WalkerQueryRecord *w, int32_t
     if (w->carrierStockIndex == RoyalTombGoods) {
         WithdrawLoad(c, w->laborerSiteId);
         w = CurrentLaborer(c);
-        if (w->destinationPayload074 == 0) {
+        if (w->carriedAmount == 0) {
             GiveUpLoad(c, w);
             return;
         }
         c->detachSlot(c->userData, *c->currentWalker);
         w = CurrentLaborer(c);
-        target = &c->buildings[w->relatedBuildingId5c];
+        target = &c->buildings[w->targetBuildingId];
         w->actionState = LaborerActionHaulingToTomb;
-        w->laborerSiteId = w->relatedBuildingId5c;
+        w->laborerSiteId = w->targetBuildingId;
         w->destinationX = target->roadAccessX;
         w->destinationY = target->roadAccessY;
         w->destinationGridOffset = target->gridOffset;
@@ -241,7 +241,7 @@ static void LaborerAtStorage(const LaborerLive *c, WalkerQueryRecord *w, int32_t
     }
     WithdrawLoad(c, site);
     w = CurrentLaborer(c);
-    if (w->destinationPayload074 == 0) {
+    if (w->carriedAmount == 0) {
         GiveUpLoad(c, w);
         return;
     }
@@ -343,8 +343,8 @@ static void WorkSite(const LaborerLive *c, WalkerQueryRecord *w, LaborerWorkTick
     work(c->userData, tile, *c->currentWalker, LaborerActionIdle);
     w = CurrentLaborer(c);
     if (w->actionState != LaborerActionIdle) return;
-    if (++w->transportState154 >= WorkSearchTries) {
-        w->transportState154 = 0;
+    if (++w->retryCount >= WorkSearchTries) {
+        w->retryCount = 0;
         return;
     }
     find(c->userData, w->x, w->y, *c->currentWalker);
@@ -473,7 +473,7 @@ static void WaitOnLevel(const LaborerLive *c, int32_t id)
         return;
     }
     w = CurrentLaborer(c);
-    if (++w->transportState154 >= WorkSearchTries) {
+    if (++w->retryCount >= WorkSearchTries) {
         w->actionState = LaborerActionIdle;
         return;
     }
@@ -531,7 +531,7 @@ static void GoToStorage(const LaborerLive *c, WalkerQueryRecord *w, int32_t id, 
 static void LeaveCamp(const LaborerLive *c, WalkerQueryRecord *w, int32_t id, const BuildingTypeRecord *home)
 {
     w->isGhost = 1;
-    w->transportState154 = 0;
+    w->retryCount = 0;
     w->animationFrame = 0;
     w->laborerCycle = 0;
     w->leadingWalkerId = 0;
@@ -703,7 +703,7 @@ void WalkerLaborerActionLive(const LaborerLive *c)
         break;
     }
     w = CurrentLaborer(c);
-    if (w->state == WalkerStateDead) --c->buildings[w->buildingId].runtimeValueA6;
+    if (w->state == WalkerStateDead) --c->buildings[w->buildingId].assignedWalkerCount;
     direction = (int8_t)w->direction - *c->orientation;
     *c->imageDirection = direction;
     if (direction < 0) {
@@ -715,7 +715,7 @@ void WalkerLaborerActionLive(const LaborerLive *c)
         w->imageId = *c->deathImage + c->corpseOffsets[w->waitTicks / 2];
         return;
     case WalkerActionWaitingForFerry:
-        w->imageId = (w->actionStateBefore6_7 == PulledActionBefore ? *c->haulImage : *c->walkImage) +
+        w->imageId = (w->actionStateBeforeWait == PulledActionBefore ? *c->haulImage : *c->walkImage) +
             w->animationFrame * 8 + direction;
         return;
     case LaborerActionHaulingToPyramid: case LaborerActionWaitingForTeam:

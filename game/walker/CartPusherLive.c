@@ -101,7 +101,7 @@ static void ChooseDestination(const CartPusherLive *c, int32_t network)
     w = Current(c);
     w->waitTicks = 0;
     if (target == 0) {
-        w->reserved066[0] = *c->understaffed != 0 ? 2 : 1;
+        w->waitReason = *c->understaffed != 0 ? 2 : 1;
         w->animationFrame = 0;
         return;
     }
@@ -173,7 +173,7 @@ void WalkerCartPusherActionLive(const CartPusherLive *c)
             (void)c->followLink(c->userData, w->entertainmentBuildingId);
             w = Current(c);
             amount = c->storageDeliver(c->userData, w->owner, w->entertainmentBuildingId,
-                w->resourceId, (int16_t)w->destinationPayload074);
+                w->resourceId, (int16_t)w->carriedAmount);
             c->finish(c->userData, amount, *c->currentWalker, network);
         }
         Current(c)->animationFrame = 0;
@@ -182,7 +182,7 @@ void WalkerCartPusherActionLive(const CartPusherLive *c)
         if (UnloadReady(c, 5)) {
             w = Current(c);
             amount = c->granaryAdd(c->userData, w->entertainmentBuildingId, w->resourceId, 1,
-                (int16_t)w->destinationPayload074);
+                (int16_t)w->carriedAmount);
             c->finish(c->userData, amount, *c->currentWalker, network);
         }
         Current(c)->animationFrame = 0;
@@ -191,7 +191,7 @@ void WalkerCartPusherActionLive(const CartPusherLive *c)
         if (UnloadReady(c, 5)) {
             w = Current(c);
             amount = c->workshopAdd(c->userData, w->entertainmentBuildingId,
-                (int16_t)w->destinationPayload074, w->resourceId);
+                (int16_t)w->carriedAmount, w->resourceId);
             c->finish(c->userData, amount, *c->currentWalker, network);
         }
         Current(c)->animationFrame = 0;
@@ -200,7 +200,7 @@ void WalkerCartPusherActionLive(const CartPusherLive *c)
         if (UnloadReady(c, 5)) {
             w = Current(c);
             amount = c->recruiterAdd(c->userData, w->entertainmentBuildingId,
-                (int16_t)w->destinationPayload074, w->resourceId);
+                (int16_t)w->carriedAmount, w->resourceId);
             c->finish(c->userData, amount, *c->currentWalker, network);
         }
         Current(c)->animationFrame = 0;
@@ -261,7 +261,7 @@ void WalkerCartPusherActionLive(const CartPusherLive *c)
     }
     if (w->cartImageId != 0) {
         w->cartImageId += direction;
-        if (CartReversed(w->resourceId) || (w->resourceId == ResourceNone && CartReversed(w->reserved07a))) {
+        if (CartReversed(w->resourceId) || (w->resourceId == ResourceNone && CartReversed(w->carrierStockIndex))) {
             direction += 4;
             if (direction >= 8) direction -= 8;
         }

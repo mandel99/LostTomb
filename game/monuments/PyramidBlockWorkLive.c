@@ -20,7 +20,7 @@ void PyramidBlockWorkTickLive(const PyramidBlockWorkContext *c,int32_t part,int3
     BuildingTypeRecord *main=&c->buildings[root];
     const uint8_t kind=main->pyramidSizeVariant;
     if(main->monumentRemainingBlocks<1){Finish(w,failed);return;}
-    if(b->pyramidWorkerId64!=walker && PyramidWorkerClaimActive(c->summary,part)){
+    if(b->pyramidWorkerId!=walker && PyramidWorkerClaimActive(c->summary,part)){
         if(ready==failed)Finish(w,failed);
         else if(b->pyramidWorkPhase==1)Travel(c,walker,ready,0);
         else PyramidWorkerSelectPiece(c->selection,walker,1,failed,ready,travelling);
@@ -29,7 +29,7 @@ void PyramidBlockWorkTickLive(const PyramidBlockWorkContext *c,int32_t part,int3
     const int32_t delay=b->pyramidWorkPhase==0?(int32_t)((uint32_t)*c->buildDelayA+(uint32_t)*c->buildDelayB):*c->removeDelay;
     w->waitTicks=(int16_t)((uint16_t)w->waitTicks+1u);
     if(w->waitTicks<delay)return;
-    b->pyramidWorkerId64=0;
+    b->pyramidWorkerId=0;
     main->monumentRemainingBlocks=(int16_t)((uint16_t)main->monumentRemainingBlocks-1u);
     w->waitTicks=0;
     if(b->pyramidWorkPhase==0){

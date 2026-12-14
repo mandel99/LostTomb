@@ -21,7 +21,7 @@ void MenuDropdownDraw(const MenuDropdownDrawContext *c)
     const MenuBarFocusRecord *const header=*c->menu->activeHeader;
     *c->currentItem=*c->headerItems;
     const int16_t count=*c->headerCount;
-    const int32_t x=header->left,y=header->top,group=header->reserved06;
+    const int32_t x=header->left,y=header->top,group=header->menuId;
     *c->scratchHeight=Word((uint32_t)(int32_t)count*20u+20u);
     *c->scratchWidth=10;
     const int16_t width=Word((uint32_t)NativeMenuWidthSelect(

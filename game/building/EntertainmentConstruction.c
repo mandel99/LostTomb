@@ -7,7 +7,7 @@
 #include "building/BuildingTypeIds.h"
 
 _Static_assert(sizeof(BuildingTypeRecord) == 264 &&
-    offsetof(BuildingTypeRecord, runtimeValue038) == 0x38 &&
+    offsetof(BuildingTypeRecord, prevPartBuildingId) == 0x38 &&
     offsetof(BuildingTypeRecord, nextPartBuildingId) == 0x3a &&
     offsetof(BuildingTypeRecord, venueGridOffset) == 0xd0 &&
     offsetof(BuildingTypeRecord, venueOrientation) == 0xd4 &&
@@ -254,9 +254,9 @@ uint32_t EntertainmentBuildBandstand(
     MapPlaceSurfaceSquare(s, (uint16_t)booth, cx, cy, 1, 1, image, 8);
     (void)MapBuildingUndoCapture(s->undo, (int32_t)booth);
     s->buildings[first].nextPartBuildingId = (int16_t)second;
-    s->buildings[second].runtimeValue038 = (int16_t)first;
+    s->buildings[second].prevPartBuildingId = (int16_t)first;
     s->buildings[second].nextPartBuildingId = (int16_t)booth;
-    s->buildings[booth].runtimeValue038 = (int16_t)second;
+    s->buildings[booth].prevPartBuildingId = (int16_t)second;
     PublishPlaza(c, tile, EntertainmentBandstand, (uint16_t)first);
     return 1;
 }
@@ -327,11 +327,11 @@ uint32_t EntertainmentBuildPavilion(
     s->buildings[pavilion].venueOrientation = (int32_t)rotation;
     (void)MapBuildingUndoCapture(s->undo, (int32_t)second);
     s->buildings[pavilion].nextPartBuildingId = (int16_t)booth;
-    s->buildings[booth].runtimeValue038 = (int16_t)pavilion;
+    s->buildings[booth].prevPartBuildingId = (int16_t)pavilion;
     s->buildings[booth].nextPartBuildingId = (int16_t)first;
-    s->buildings[first].runtimeValue038 = (int16_t)booth;
+    s->buildings[first].prevPartBuildingId = (int16_t)booth;
     s->buildings[first].nextPartBuildingId = (int16_t)second;
-    s->buildings[second].runtimeValue038 = (int16_t)first;
+    s->buildings[second].prevPartBuildingId = (int16_t)first;
     PublishPlaza(c, tile, EntertainmentPavilion, (uint16_t)pavilion);
     return 1;
 }

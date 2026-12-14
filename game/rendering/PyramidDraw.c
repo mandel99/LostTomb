@@ -3,14 +3,14 @@
 #include <stddef.h>
 
 typedef struct PyramidDrawBuilding {
-    uint8_t state,reserved01[5];int16_t x,y;uint8_t reserved0a[2];
-    int32_t gridOffset;int16_t type,subtype;uint8_t reserved14[0x40];
+    uint8_t state,reserved[5];int16_t x,y;uint8_t reserved2[2];
+    int32_t gridOffset;int16_t type,subtype;uint8_t reserved3[0x40];
     uint8_t sizeVariant,stage,blocks,layer,targetLayers,ramp1Height,
         ramp2Height,prepMask;
     int16_t rampX1,rampY1,rampX2,rampY2,workerId;
-    uint8_t reserved66[2];uint32_t rampImageId,rampLinkBuildingId;
+    uint8_t reserved4[2];uint32_t rampImageId,rampLinkBuildingId;
     int32_t rampLinkDrawX,rampLinkDrawY,rampLinkX,rampLinkY;
-    uint8_t completionShown,reserved81[0x87];
+    uint8_t completionShown,reserved5[0x87];
 } PyramidDrawBuilding;
 typedef struct PyramidPoint {int32_t x,y;} PyramidPoint;
 

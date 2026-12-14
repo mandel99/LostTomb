@@ -14,11 +14,11 @@ typedef enum EntertainmentKind {
 
 /* The actual 0x49D8 player bank, shared with allocation->players. */
 typedef struct EntertainmentPlayer {
-    uint8_t reserved0000[0x47a0];
+    uint8_t reserved[0x47a0];
     uint32_t festivalSquareX, festivalSquareY;
-    uint8_t reserved47a8[0x4814 - 0x47a8];
+    uint8_t reserved2[0x4814 - 0x47a8];
     uint16_t festivalSquarePlaced;
-    uint8_t reserved4816[0x49d8 - 0x4816];
+    uint8_t reserved3[0x49d8 - 0x4816];
 } EntertainmentPlayer;
 
 _Static_assert(sizeof(EntertainmentPlayer) == 0x49d8 &&

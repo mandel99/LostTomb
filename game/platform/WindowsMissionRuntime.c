@@ -2020,7 +2020,7 @@ int32_t WindowsMissionRuntimeGameFrame(
         }
         r->cityRenderLive=(CityRenderLiveBindings){
             .cameraX=&r->groundScan.cameraColumn,.cameraY=&r->groundScan.cameraRow,
-            .gridOrigin=&r->groundScan.reserved44,
+            .gridOrigin=&r->groundScan.gridOrigin,
             .clipLeft=&r->imageClip.clipXMin,.clipRight=&r->imageClip.clipXMax,
             .clipTop=&r->imageClip.clipYMin,.clipBottom=&r->imageClip.clipYMax,
             .lastAnimationTick=&r->lastAnimationTick,.advanceAnimation=&r->advanceAnimation,

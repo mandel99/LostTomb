@@ -6,23 +6,23 @@
 typedef union FormationCountRecord {
     uint32_t words[36];
     struct {
-        uint8_t state,reserved01[2],allMembersFlag;
+        uint8_t state,reserved[2],allMembersFlag;
         int16_t type;
         int16_t buildingId; /* the fort */
         int16_t members[16];
-        uint8_t memberCount,reserved29[25],flag42,reserved43[3];
+        uint8_t memberCount,reserved2[25],flag42,reserved3[3];
         int16_t recruitType;
-        uint8_t reserved48[2];
+        uint8_t reserved4[2];
         uint16_t damageTotal,modelTotal;
-        uint8_t reserved4e[12];
+        uint8_t reserved5[12];
         uint16_t ready;
-        uint8_t reserved5c[11],flag67,reserved68,skip69,reserved6a[14];
+        uint8_t reserved6[11],flag67,reserved7,skip69,reserved8[14];
         int16_t eventId;
         int16_t strength; /* raised as recruits join */
-        uint8_t reserved7c[6];
+        uint8_t reserved9[6];
         int16_t deploymentStatus; /* signed selection gate, BCBA4A+id*144 */
         int32_t shipWalkerId;
-        uint8_t reserved88[8];
+        uint8_t reserved10[8];
     } fields;
 } FormationCountRecord;
 typedef struct FormationUnitModel {

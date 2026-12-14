@@ -4,7 +4,7 @@
 #include "walker/TerrainUsageIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,x)==0x14 &&
     offsetof(WalkerQueryRecord,crossCountryX)==0x4A &&
-    offsetof(WalkerQueryRecord,formationId60)==0x60 &&
+    offsetof(WalkerQueryRecord,formationIndex)==0x60 &&
     offsetof(WalkerQueryRecord,cartImageId)==0x180, "standard bearer walker fields");
 _Static_assert(sizeof(NativeLegionRecord)==0x90 &&
     offsetof(NativeLegionRecord,deploymentBlocked)==0x03 &&
@@ -31,7 +31,7 @@ void WalkerStandardBearerActionLive(const StandardBearerLive *c)
 {
     int32_t id = *c->currentWalker;
     WalkerQueryRecord *w = &c->walkers[id];
-    const NativeLegionRecord *f = &c->formations[w->formationId60];
+    const NativeLegionRecord *f = &c->formations[w->formationIndex];
     int32_t followed;
     int16_t pole;
     w->terrainUsage = TerrainUsageAny;

@@ -31,7 +31,7 @@ static void Square(RotatedBuildingContext *c,int32_t id,
 static int32_t RelativeDirection(RotatedBuildingContext *c,
     const BuildingTypeRecord *b)
 {
-    int32_t d=Sub(b->reservedAa[0],*c->surface->orientation/2);
+    int32_t d=Sub(b->orientation,*c->surface->orientation/2);
     if (d<0) d=Add(d,4);
     return d;
 }
@@ -50,7 +50,7 @@ static int32_t SphinxImage(RotatedBuildingContext *c,int32_t subtype)
 static void Statue(RotatedBuildingContext *c,int32_t id,
     BuildingTypeRecord *b,int32_t kind)
 {
-    const uint8_t packed=b->reservedAa[0];
+    const uint8_t packed=b->orientation;
     const int32_t variant=packed>>4;
     int32_t d=Sub(Sub(packed&15,*c->surface->orientation/2),1),result;
     if (d<0) d=Add(d,4);

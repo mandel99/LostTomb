@@ -6,7 +6,7 @@ _Static_assert(sizeof(BuildingTypeRecord)==264 &&
     offsetof(BuildingTypeRecord,ferryQueueId)==202 &&
     sizeof(FerryQueueRecord)==224 &&
     sizeof(WalkerQueryRecord)==388 &&
-    offsetof(WalkerQueryRecord,actionStateBefore6_7)==16 &&
+    offsetof(WalkerQueryRecord,actionStateBeforeWait)==16 &&
     offsetof(WalkerQueryRecord,actionState)==56,
     "native ferry queues and actor fields");
 
@@ -19,7 +19,7 @@ void FerryQueueRelease(FerryContext *c,int32_t building)
             int32_t iteration=0;
             do{
                 const int32_t actor=RingQueuePop(queue);
-                c->walkers[actor].actionState=c->walkers[actor].actionStateBefore6_7;
+                c->walkers[actor].actionState=c->walkers[actor].actionStateBeforeWait;
                 WalkerDetachSlotLink(c->walkers,c->slotWalkers,actor);
                 ++iteration;
             }while(iteration<RingQueueSize(queue));

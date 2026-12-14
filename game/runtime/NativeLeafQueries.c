@@ -27,7 +27,7 @@ uint8_t WalkerGroupStatusNonnegative(const WalkerQueryRecord *walkers,
 {
     const WalkerQueryRecord *w=&walkers[id];
     switch(w->type){
-    case Archer:case Infantry:case Charioteer:return (uint8_t)(formations[w->formationId60].deploymentStatus>=0);
+    case Archer:case Infantry:case Charioteer:return (uint8_t)(formations[w->formationIndex].deploymentStatus>=0);
     case Transport:case Warship:return (uint8_t)(w->requestEventId>=0);
     default:return 0;
     }
@@ -40,7 +40,7 @@ uint32_t TradeShipAssignmentInvalid(const WalkerQueryRecord *walkers,
     if(b->state!=BuildingStateInUse)return 1;
     if(b->buildingType!=Dock&&b->buildingType!=DockUp)return 1;
     if(b->numWorkers<=0)return 1;
-    return b->runtimeValueB4!=id;
+    return b->boatWalkerId!=id;
 }
 
 uint8_t BuildingOverlayAllows(const BuildingTypeRecord *buildings,

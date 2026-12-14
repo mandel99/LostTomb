@@ -10,7 +10,7 @@ _Static_assert(offsetof(BuildingTypeRecord,farmWaterAccess)==0x35,"water BYTE");
 _Static_assert(offsetof(BuildingTypeRecord,housesCovered)==0x18,"coverage WORD");
 _Static_assert(offsetof(BuildingTypeRecord,distanceFromEntry)==0x20,"distance WORD");
 _Static_assert(offsetof(BuildingTypeRecord,housePopulation)==0x1c,"population WORD");
-_Static_assert(offsetof(BuildingTypeRecord,reserved44)==0x44,"damage overlay WORD+46");
+_Static_assert(offsetof(BuildingTypeRecord,reserved6)==0x44,"damage overlay WORD+46");
 
 static int32_t SignedBits(uint32_t value)
 {
@@ -46,7 +46,7 @@ void CityDebugDrawGridValue(
         int16_t damageRisk;
         /* Actual WORD+46 overlaps the type-specific service bytes in the
          * shared264-byte record. Do not reinterpret that word as a BYTE. */
-        memcpy(&damageRisk,c->buildings[building].reserved44+2,sizeof(damageRisk));
+        memcpy(&damageRisk,&c->buildings[building].damageRisk,sizeof(damageRisk));
         value=(uint32_t)damageRisk;
         break;
     }

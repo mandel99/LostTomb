@@ -9,7 +9,7 @@
 #include "building/BuildingStateIds.h"
 #include "commerce/ResourceIds.h"
 #include "commerce/WorkshopInputIds.h"
-_Static_assert(sizeof(BuildingTypeRecord)==264 && offsetof(BuildingTypeRecord,allocationNative56)==0x56 && offsetof(BuildingTypeRecord,houseSentiment)==0xc2 && offsetof(BuildingTypeRecord,nativeE4)==0xe4 && offsetof(BuildingTypeRecord,houseMalariaRisk)==0xe8 && offsetof(BuildingTypeRecord,healthDistance4)==0xf4 && offsetof(BuildingTypeRecord,healthDistance40000)==0xf8,"native allocation/health fields");
+_Static_assert(sizeof(BuildingTypeRecord)==264 && offsetof(BuildingTypeRecord,granaryFreeSpace)==0x56 && offsetof(BuildingTypeRecord,houseSentiment)==0xc2 && offsetof(BuildingTypeRecord,houseCrimeRisk)==0xe4 && offsetof(BuildingTypeRecord,houseMalariaRisk)==0xe8 && offsetof(BuildingTypeRecord,waterDistance)==0xf4 && offsetof(BuildingTypeRecord,marshDistance)==0xf8,"native allocation/health fields");
 _Static_assert(offsetof(ScenarioPlayerRuntime,allocationReservedId)==0x5 && offsetof(ScenarioPlayerRuntime,healthRating)==0x18,"native player fields");
 static int32_t UndoContains(BuildingAllocationContext *c,int32_t id)
 {return NativeUndoContains(id,*c->undo.ready,*c->undo.mode,*c->undo.count,c->undo.ids);}
@@ -50,7 +50,7 @@ next:
  BuildingTypeRecord *const b=&c->surface->buildings[id];
  b->state=BuildingStateCreated;b->player=(uint8_t)owner;b->reservedId=(c->players[owner].allocationReservedId);
  b->buildingType=(uint16_t)kind;b->size=(c->definitions[kind].size);
- serial=(*c->nextSerial);b->runtimeValue016=(uint16_t)serial;b->houseSentiment=50;b->distanceFromEntry=0;(*c->nextSerial)=serial+1u;
+ serial=(*c->nextSerial);b->serialNumber=(uint16_t)serial;b->houseSentiment=50;b->distanceFromEntry=0;(*c->nextSerial)=serial+1u;
  b->houseSize=0;type=b->buildingType;
  if(type>=10&&type<=HouseSpaciousApartment)b->houseSize=1;
  else if(type>=20&&type<=HouseFancyResidence)b->houseSize=2;
@@ -59,16 +59,16 @@ next:
  type=b->buildingType;b->subtype=(type>=10&&type<=HousePalatialEstate)?(uint16_t)(kind-10u):WorkshopInputNone;
  b->secondaryResourceModel=WorkshopInputNone;
  if(b->houseSize){
-  b->nativeE4=(c->houseModels[b->subtype].crimeBase);
+  b->houseCrimeRisk=(c->houseModels[b->subtype].crimeBase);
   b->houseMalariaRisk=0;b->housePlagueRisk=0;HouseUpdateHealth(c->health,(int32_t)id,1);
- }else b->nativeE4=0;
+ }else b->houseCrimeRisk=0;
  type=b->buildingType;
- if((type>=ShrineOsiris&&type<=ShrineGod9)||type==GatehouseUp)b->reservedAa[0]=(uint8_t)(*c->rotation);
+ if((type>=ShrineOsiris&&type<=ShrineGod9)||type==GatehouseUp)b->orientation=(uint8_t)(*c->rotation);
  else if(type>=41&&type<=LargeStatue){
   value=(*c->rotation);Angle=(uint32_t)((int32_t)value%4);quarter=(uint32_t)((int32_t)(value+4u)/4);
   if((int32_t)quarter>=4)quarter=0;
   value=(uint32_t)((int32_t)(*c->surface->orientation)/2)+quarter+1u;if((int32_t)value>=4)value-=4u;
-  b->reservedAa[0]=(uint8_t)((uint8_t)(Angle<<4)+(uint8_t)value);
+  b->orientation=(uint8_t)((uint8_t)(Angle<<4)+(uint8_t)value);
  }
  type=b->buildingType;
  /* This switch preserves every branch's ordered BYTE/WORD writes. */
@@ -90,19 +90,19 @@ next:
  case Mortuary:b->resourceId=ResourceNone;b->subtype=WorkshopInputLinen;break;case SenetHouse:b->resourceId=ResourceNone;b->subtype=WorkshopInputBeer;break;
  default:b->resourceId=ResourceNone;if(type==Zoo){b->subtype=WorkshopInputGameMeat;b->secondaryResourceModel=WorkshopInputStraw;}break;
  }
- type=b->buildingType;if(type==Granary||type==GranaryUp)b->allocationNative56=3200;
+ type=b->buildingType;if(type==Granary||type==GranaryUp)b->granaryFreeSpace=3200;
  cell=(c->surface->map->origin)+(uint32_t)y*228u+(uint32_t)x;b->x=(uint16_t)x;b->y=(uint16_t)y;b->gridOffset=cell;
- value=(c->surface->random[cell])&127u;b->reserved45[8]=(uint8_t)value;b->reserved33[1]=(uint8_t)(value&6u);b->reserved45[7]=(c->definitions[kind].native04);
- b->renderNativeC0=(uint8_t)MapPatternHasWater(c->surface->map->terrain,c->surface->map->origin,x,y,c->waterPatterns,b->size);
+ value=(c->surface->random[cell])&127u;b->spawnWaitRandom=(uint8_t)value;b->walkerRoamDirection=(uint8_t)(value&6u);b->isFireProof=(c->definitions[kind].native04);
+ b->hasWaterNearby=(uint8_t)MapPatternHasWater(c->surface->map->terrain,c->surface->map->origin,x,y,c->waterPatterns,b->size);
  if(b->buildingType==FerryLanding){
   value=(*c->ferryState);if(value==FerryLinkNone)(*c->firstFerry)=id;
   else if(value==FerryLinkFirstPlaced||value==FerryLinkExistingFirst){value=(*c->firstFerry);b->linkedFerryBuildingId=value;c->surface->buildings[value].linkedFerryBuildingId=id;}
  }
  type=b->buildingType;if(type==Booth||type==Bandstand||type==Pavilion){
-  b->bazaarPotterySupply=0;b->bazaarJewelrySupply=0;b->bazaarLinenSupply=0;b->bazaarBeerSupply=0;b->runtimeValueA7=0;b->runtimeValueA8=0;b->templeUpgrade=0;
+  b->bazaarPotterySupply=0;b->bazaarJewelrySupply=0;b->bazaarLinenSupply=0;b->bazaarBeerSupply=0;b->jugglerShowDays=0;b->musicianShowDays=0;b->templeUpgrade=0;
  }
  type=b->buildingType;
- if(type==HuntingLodge||type==WoodCutter||type==CarpentersGuild||type==BricklayersGuild||type==StonemasonsGuild||type==ArtisansGuild||type==ReedGatherer||FloodplainFarm(c,(int32_t)id)||b->buildingType==WorkCamp)b->runtimeValueA6=0;
+ if(type==HuntingLodge||type==WoodCutter||type==CarpentersGuild||type==BricklayersGuild||type==StonemasonsGuild||type==ArtisansGuild||type==ReedGatherer||FloodplainFarm(c,(int32_t)id)||b->buildingType==WorkCamp)b->assignedWalkerCount=0;
  if((int32_t)(*c->highestId)<=(int32_t)id)(*c->highestId)=id;
  return (int32_t)id;
 failure:CityWarningPost(c->warnings,WarningDataLimitReachedSeeReadme);return 0;

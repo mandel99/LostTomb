@@ -1,5 +1,5 @@
 #include "walker/WaterDestinationLive.h"
-_Static_assert(offsetof(WalkerQueryRecord,reserved140)==0x140,"walker field offsets");
+_Static_assert(offsetof(WalkerQueryRecord,paceBytes)==0x140,"walker field offsets");
 _Static_assert(sizeof(DirectionPair32)==8,"coordinate table stride");
 static void Store32(uint8_t *p,uint32_t value){for(unsigned i=0;i<4;i++)p[i]=(uint8_t)(value>>(8*i));}
 static void Advance(const RandomGeneratorContext *c,int32_t action){
@@ -16,9 +16,9 @@ static void Advance(const RandomGeneratorContext *c,int32_t action){
 uint32_t WalkerWaterDestinationLive(const WaterDestinationLive *c,int32_t id,uint32_t action){
     WalkerQueryRecord *w=&c->walkers[id];w->actionState=(uint8_t)action;uint32_t result;
     if(action==18){Advance(&c->random,18);uint32_t v=c->random.values->random1_15Bit;result=v/100;
-        w->waitTicks=(int16_t)(v%100+250);Store32(w->reserved140+4,12);
+        w->waitTicks=(int16_t)(v%100+250);Store32(w->paceBytes+4,12);
     }else if(action==19){
-        Store32(w->reserved140+4,12);Advance(&c->random,19);unsigned dir=c->random.values->random1_15Bit&7u,i;
+        Store32(w->paceBytes+4,12);Advance(&c->random,19);unsigned dir=c->random.values->random1_15Bit&7u,i;
         result=0;
         for(i=0;i<8;i++,dir=(dir+1)&7){int32_t off=(int32_t)((uint32_t)w->gridOffset+(uint32_t)c->directions[dir]);uint32_t flags=c->terrain[off];
             if((flags&4u)&&!(flags&0x80000u)){
@@ -28,7 +28,7 @@ uint32_t WalkerWaterDestinationLive(const WaterDestinationLive *c,int32_t id,uin
         if(i==8){int32_t x=id,y=(int32_t)action;int32_t found=MapRingActorSearch(c->search,w->x,w->y,0,0,4,&x,&y,5,id);
             if(!found){w->destinationX=w->x;w->destinationY=w->y;result=(uint16_t)w->x;}
             else{w->destinationX=(int16_t)x;w->destinationY=(int16_t)y;result=((uint32_t)found&0xffff0000u)|(uint16_t)y;}}
-    }else if(action==26){Store32(w->reserved140+4,12);w->waitTicks=20;result=0;}
-    else{result=c->otherDestination(c->user,id);Store32(w->reserved140+4,7);w->waitTicks=200;}
-    Store32(w->reserved140+8,0);return result;
+    }else if(action==26){Store32(w->paceBytes+4,12);w->waitTicks=20;result=0;}
+    else{result=c->otherDestination(c->user,id);Store32(w->paceBytes+4,7);w->waitTicks=200;}
+    Store32(w->paceBytes+8,0);return result;
 }

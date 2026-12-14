@@ -8,11 +8,11 @@
 
 /* Typed view of the native 0x49D8-byte city bank fields used here. */
 typedef struct UnemploymentCity {
-    uint8_t reserved0000[0x2bfc];
+    uint8_t reserved[0x2bfc];
     int32_t unemploymentPercentage;
     int32_t unemploymentPercentageForSenate;
     int32_t workersNeeded;
-    uint8_t reserved2c08[0x49d8 - 0x2c08];
+    uint8_t reserved2[0x49d8 - 0x2c08];
 } UnemploymentCity;
 
 _Static_assert(sizeof(UnemploymentCity) == 0x49d8 &&

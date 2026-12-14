@@ -7,18 +7,18 @@
  * serialized scenario data until their consumers establish a typed owner. */
 typedef struct ScenarioMetadata {
     int16_t startYear;                     /* 007848D8 */
-    uint8_t reserved0002[0x04 - 0x02];
+    uint8_t reserved[0x04 - 0x02];
     int16_t environment;                    /* 007848DC, the map's empire file slot (0x00784F10 copy) */
-    uint8_t reserved0006[0x0a - 0x06];
+    uint8_t reserved2[0x0a - 0x06];
     uint16_t godStatus[5];                 /* 007848E2, the gods window's first column */
-    uint8_t reserved0014[0x20 - 0x14];
+    uint8_t reserved3[0x20 - 0x14];
     int32_t initialFunds;                  /* 007848F8 */
     int16_t enemyKind;                     /* 007848FC */
-    uint8_t reserved0026[0x2c - 0x26];
+    uint8_t reserved4[0x2c - 0x26];
     int32_t mapWidth, mapHeight;          /* 00784904, 00784908 */
     int32_t mapGridStart, mapGridBorder; /* 0078490C, 00784910 */
     char title[0x40];                       /* 00784914, text field 5 */
-    uint8_t reserved007c[0x286 - 0x7c];
+    uint8_t reserved5[0x286 - 0x7c];
     int16_t briefImage;                    /* 00784B5E, 0..26 */
     int16_t kingdomFixed;                  /* 00784B60 */
     int16_t initialRank;                   /* 00784B62, a text 32 rank */
@@ -27,20 +27,20 @@ typedef struct ScenarioMetadata {
     int16_t fishingPointX[8];             /* 00784B74 */
     int16_t fishingPointY[8];             /* 00784B84 */
     int16_t predatorVariant;               /* 00784B94 */
-    uint8_t reserved02be[0x2e8 - 0x2be];
+    uint8_t reserved6[0x2e8 - 0x2be];
     int32_t invasionPointX[8];            /* 00784BC0 */
     int32_t invasionPointY[8];            /* 00784BE0 */
-    uint8_t reserved0328[0x34c - 0x328];
+    uint8_t reserved7[0x34c - 0x328];
     int32_t ratingGoals[4],houseGoal,houseLevel; /* 00784C34 houses wanted of level 00784C38 */
     uint8_t ratingGoalEnabled[4];
-    uint8_t reserved368[0x370 - 0x368];
+    uint8_t reserved8[0x370 - 0x368];
     int32_t survivalMode, survivalYears;  /* 00784C48 */
     int32_t deadlineMode, deadlineYears;  /* 00784C50 */
     int32_t populationGoalEnabled,populationGoal;
     int16_t earthquakeX, earthquakeY;     /* 00784C60 */
     int16_t landEntryX, landEntryY;       /* 00784C64 */
     int16_t landExitX, landExitY;               /* 00784C68, also the invasion entry */
-    uint8_t reserved394[0x3b4 - 0x394];
+    uint8_t reserved9[0x3b4 - 0x394];
     int16_t riverEntryX, riverEntryY;   /* 00784C8C */
     int16_t riverExitX, riverExitY;     /* 00784C90 */
     int32_t bailoutAmount;                 /* 00784C94 */
@@ -51,22 +51,22 @@ typedef struct ScenarioMetadata {
         struct { uint8_t difficultyLevel, scenarioFlag; };
     };
     int32_t empireExpanded;                /* 00784CB4, the empire objects' second positions apply */
-    uint8_t reserved3e0[0x3e4 - 0x3e0];
+    uint8_t reserved10[0x3e4 - 0x3e0];
     uint8_t monumentEra;                   /* 00784CBC, a text 311 era */
     uint8_t openPlay;                      /* 00784CBD */
     uint8_t openPlayScenarioId;          /* 00784CBE, the win criteria's open play number */
-    uint8_t reserved3e7;
+    uint8_t reserved11;
     int32_t wideEntryX[4];
     int32_t wideEntryY[4];
     uint16_t allowedBuildings[100];        /* 00784CE0, the first 50 set by default */
-    uint8_t reserved04d0[0x4d8 - 0x4d0];
+    uint8_t reserved12[0x4d8 - 0x4d0];
     uint16_t templeComplexes[5];           /* 00784DB0, the gods window's second column */
-    uint8_t reserved04e2[0x4ec - 0x4e2];
+    uint8_t reserved13[0x4ec - 0x4e2];
     int32_t seaLandingX[3];               /* 00784DC4 */
     int32_t seaLandingY[3];               /* 00784DD0 */
     int32_t debtInterestRate;             /* 00784DDC */
     int16_t goalDefinitionIds[3];
-    uint8_t reserved50e[0x510 - 0x50e];
+    uint8_t reserved14[0x510 - 0x50e];
     int32_t monumentRequiredAmounts[36];  /* 00784DE8, the provisions a monument needs */
     int32_t monumentStoredAmounts[36];    /* 00784E78, the provisions delivered */
     int32_t currentPharaoh;                /* 00784F08, a text 151 entry */

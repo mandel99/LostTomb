@@ -176,7 +176,7 @@ int32_t FoodDeliveryDestination(const FoodDestinationContext *c,
     *s->roadY = b->roadAccessY;
     if (selected != 0) {
         const int16_t load = (int16_t)((const WalkerQueryRecord *)(const void *)c->walkers
-            + walker)->destinationPayload074;
+            + walker)->carriedAmount;
         ++b->destinationWalkerCount;
         b->destinationPayloadTotal = (int16_t)(b->destinationPayloadTotal + load);
     }

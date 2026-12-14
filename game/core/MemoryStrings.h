@@ -6,14 +6,14 @@
 typedef int (*MemoryCompare)(const void *left, const void *right);
 
 typedef struct CrtNameStorage {
-    uint32_t reserved00;
-    uint32_t reserved04;
+    uint32_t reserved;
+    uint32_t reserved2;
     char text[1];
 } CrtNameStorage;
 
 typedef struct CrtNameRecord {
     uint8_t flags;
-    uint8_t reserved01[3];
+    uint8_t reserved[3];
     const CrtNameStorage *name;
 } CrtNameRecord;
 

@@ -4,8 +4,8 @@
 #include <string.h>
 #include "building/BuildingStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,buildingId)==0x5a && offsetof(WalkerQueryRecord,isBoat)==0x76 &&
-    offsetof(WalkerQueryRecord,highLayer077)==0x77 && offsetof(WalkerQueryRecord,sourceX)==0x2c &&
-    offsetof(WalkerQueryRecord,hitPoints)==0x128 && offsetof(BuildingTypeRecord,runtimeValueB4)==0xb4 &&
+    offsetof(WalkerQueryRecord,heightAdjustedTicks)==0x77 && offsetof(WalkerQueryRecord,sourceX)==0x2c &&
+    offsetof(WalkerQueryRecord,hitPoints)==0x128 && offsetof(BuildingTypeRecord,boatWalkerId)==0xb4 &&
     offsetof(BuildingTypeRecord,numWorkers)==0x40 && offsetof(BuildingTypeRecord,walkerSpawnDelay)==0x32,
     "fishing boat layout");
 
@@ -54,7 +54,7 @@ static void Sail(const FishingBoatLive *c, int32_t speed)
 
     c->move(c->userData, *c->currentWalker, speed);
     w = Current(c);
-    w->highLayer077 = 0;
+    w->heightAdjustedTicks = 0;
     if (w->direction == RouteReached) {
         if (c->spaceBlocked(c->userData, *c->currentWalker) == 0) {
             c->detachSlot(c->userData, *c->currentWalker);
@@ -135,10 +135,10 @@ void WalkerFishingBoatActionLive(const FishingBoatLive *c)
     wharf = &c->buildings[wharfId];
     if (wharf->state != BuildingStateInUse) Sink(w);
     if (w->hitPoints <= 0) Sink(w);
-    if (w->actionState != FishingBoatActionWaiting && w->actionState != WalkerActionDying && wharf->runtimeValueB4 != id) {
+    if (w->actionState != FishingBoatActionWaiting && w->actionState != WalkerActionDying && wharf->boatWalkerId != id) {
         found = c->findWharf(c->userData, id);
         if (found != 0) {
-            c->buildings[found].runtimeValueB4 = (int16_t)*c->currentWalker;
+            c->buildings[found].boatWalkerId = (int16_t)*c->currentWalker;
             w = Current(c);
             w->buildingId = (int16_t)found;
             w->actionState = FishingBoatActionToWharf;
@@ -160,7 +160,7 @@ void WalkerFishingBoatActionLive(const FishingBoatLive *c)
         w->waitTicks = 0;
         if (w->buildingId == 0) break;
         w->actionState = FishingBoatActionToWharf;
-        c->buildings[w->buildingId].runtimeValueB4 = (int16_t)id;
+        c->buildings[w->buildingId].boatWalkerId = (int16_t)id;
         HeadToWharf(c, &c->buildings[wharfId]);
         break;
     case FishingBoatActionSailing:
@@ -177,7 +177,7 @@ void WalkerFishingBoatActionLive(const FishingBoatLive *c)
     case FishingBoatActionToWharf:
         c->move(c->userData, id, speed);
         w = Current(c);
-        w->highLayer077 = 0;
+        w->heightAdjustedTicks = 0;
         if (w->direction == RouteReached) {
             w->actionState = FishingBoatActionUnloading;
             w->waitTicks = 0;
@@ -189,7 +189,7 @@ void WalkerFishingBoatActionLive(const FishingBoatLive *c)
     case FishingBoatActionReturning:
         c->move(c->userData, id, speed);
         w = Current(c);
-        w->highLayer077 = 0;
+        w->heightAdjustedTicks = 0;
         if (w->direction == RouteReached) {
             int16_t count;
             w->actionState = FishingBoatActionUnloading;

@@ -3,7 +3,7 @@
 #include <stddef.h>
 typedef struct CrtDecimalLive {
     int32_t sign,exponent;
-    uint32_t reserved08;
+    uint32_t reserved;
     const char *digits;
 } CrtDecimalLive;
 #if UINTPTR_MAX == UINT32_MAX

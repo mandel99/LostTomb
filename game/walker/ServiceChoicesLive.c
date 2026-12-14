@@ -50,11 +50,11 @@ int32_t WalkerRobberTargetLive(const RobberTargetContext *c,int32_t walker) {
         if(!b->state) continue;
         int16_t type=b->buildingType;
         int32_t slot=*c->count;
-        if(type==Mausoleum && (b->runtimeValue016==-1 || any)) {
+        if(type==Mausoleum && (b->serialNumber==-1 || any)) {
             c->buildingTargets[slot]=id; MausoleumEntryTile(c->buildings,id,&x,&y);
         } else if(type==Pyramid && any) {
             c->buildingTargets[slot]=id; PyramidEntryRoadCoordinates(c->pyramid,id,&x,&y);
-        } else if(b->subtype==0 && (b->runtimeValue016==-1 || any)) {
+        } else if(b->subtype==0 && (b->serialNumber==-1 || any)) {
             switch(type) {
             case SmallRoyalTomb: c->buildingTargets[slot]=id; (void)SmallRoyalTombGetAccessTile(c->buildings,id,&x,&y); break;
             case MediumRoyalTomb: c->buildingTargets[slot]=id; (void)MediumRoyalTombGetAccessTile(c->buildings,id,&x,&y); break;

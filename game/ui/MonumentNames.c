@@ -28,7 +28,7 @@ const char *MonumentName(const MonumentNameContext *c, int32_t building)
     const int32_t root = BuildingFollowLink(c->buildings, building);
     const BuildingTypeRecord *const b = &c->buildings[root];
     int32_t entry = 0;
-    if (b->runtimeValue016 == -1) {
+    if (b->serialNumber == -1) {
         const uint32_t index = (uint32_t)((int32_t)b->buildingType - 222);
         if (index <= 14) entry = typeEntry[byType[index]];
         return SelectName(c, entry);

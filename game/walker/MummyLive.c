@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include "walker/TerrainUsageIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,combatValue090)==0x90 && offsetof(WalkerQueryRecord,reserved013)==0x13,
+_Static_assert(offsetof(WalkerQueryRecord,opponentId)==0x90 && offsetof(WalkerQueryRecord,attackDirection)==0x13,
     "mummy fields");
 
 enum { MummyFrames = 24, MummyType = 0x6d,
@@ -11,7 +11,7 @@ enum { MummyFrames = 24, MummyType = 0x6d,
 
 static void MummyAttack(const MummyLive *c, int32_t id)
 {
-    const WalkerQueryRecord *target = &c->walkers[c->walkers[id].combatValue090];
+    const WalkerQueryRecord *target = &c->walkers[c->walkers[id].opponentId];
     int32_t alive = 0, i, spawned;
     if (target->state == WalkerStateAlive && target->actionState != WalkerActionDying) return;
     for (i = 1; i < WalkerCount; ++i)
@@ -56,7 +56,7 @@ void WalkerMummyActionLive(const MummyLive *c)
         w->imageId = *c->deathImage + frame * 8 + direction;
         break;
     case WalkerActionFighting:
-        direction = (int8_t)w->reserved013 - *c->orientation;
+        direction = (int8_t)w->attackDirection - *c->orientation;
         *c->imageDirection = direction;
         w->imageId = *c->attackImage + (w->animationFrame >> 1) * 8 + direction;
         break;

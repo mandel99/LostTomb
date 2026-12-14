@@ -8,7 +8,7 @@ static int32_t Label(const SelectionListLive *c,int32_t index,int32_t empire,int
     int32_t entry=c->entries[index];
     if(special&&*c->specialMode==1&&*c->group==23&&entry==19){
         /* Native byte +0x19, not the low byte of expandedX. */
-        return c->specialEntries[c->empireObjects[empire].reserved18[1]][0];
+        return c->specialEntries[c->empireObjects[empire].textId][0];
     }
     return Add(*c->baseEntry,entry);
 }

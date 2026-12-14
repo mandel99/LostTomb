@@ -6,7 +6,7 @@ typedef struct WalkerActionProfileEntry {
     uint32_t calls;
     uint32_t totalTicks;
     uint32_t maximumTicks;
-    uint32_t reserved0c;
+    uint32_t reserved;
     double totalSeconds;
     double maximumSeconds;
 } WalkerActionProfileEntry;

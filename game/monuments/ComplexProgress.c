@@ -38,7 +38,7 @@ static uint8_t ComplexWorker(BuildingTypeRecord *buildings,
     w = &walkers[b->monumentWorkerId];
     if (!w->state) goto clear;
     state = w->actionState;
-    if (state == 6 || state == 7) state = w->actionStateBefore6_7;
+    if (state == 6 || state == 7) state = w->actionStateBeforeWait;
     if (w->type == Carpenter && (state == 9 || state == 10)) return 1;
     if (w->type == StoneMason && (state == 9 || state == 10 || state == 11)) return 1;
     if (w->type == Laborer && (state == 15 || state == 16 ||

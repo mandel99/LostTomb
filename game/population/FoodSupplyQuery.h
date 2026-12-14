@@ -10,19 +10,19 @@
 
 /* A view of the actual player bank, not a copied food-query result. */
 typedef struct FoodSupplyPlayer {
-    uint8_t reserved0000[0x2826];
+    uint8_t reserved[0x2826];
     uint16_t tradePermissions[36];
-    uint8_t reserved286e[0x4478 - 0x286e];
+    uint8_t reserved2[0x4478 - 0x286e];
     uint16_t templeCount;
-    uint8_t reserved447a[0x45dc - 0x447a];
+    uint8_t reserved3[0x45dc - 0x447a];
     int32_t warningPopulationLimit;
-    uint8_t reserved45e0[0x472c - 0x45e0];
+    uint8_t reserved4[0x472c - 0x45e0];
     int32_t templeBuilding;
-    uint8_t reserved4730[0x476c - 0x4730];
+    uint8_t reserved5[0x476c - 0x4730];
     int32_t ratioFirstDivisor, ratioFirstDividend;
-    uint32_t reserved4774;
+    uint32_t reserved6;
     int32_t ratioSecondDivisor, ratioSecondDividend;
-    uint8_t reserved4780[0x49d8 - 0x4780];
+    uint8_t reserved7[0x49d8 - 0x4780];
 } FoodSupplyPlayer;
 
 _Static_assert(sizeof(FoodSupplyPlayer) == 0x49d8 &&

@@ -1,6 +1,6 @@
 #include "rendering/CityObjectLayers.h"
 #include <stddef.h>
-_Static_assert(offsetof(WalkerQueryRecord,highLayer077)==0x77,"native high-layer byte");
+_Static_assert(offsetof(WalkerQueryRecord,heightAdjustedTicks)==0x77,"native high-layer byte");
 static int32_t SignedBits(uint32_t value){return (int32_t)value;}
 void CityDrawHighWalkers(CityObjectLayerContext *c,uint32_t selection)
 {
@@ -23,7 +23,7 @@ void CityDrawHighWalkers(CityObjectLayerContext *c,uint32_t selection)
                         if(SignedBits(tile)<0x0fff0000){
                             actor=g->walkerIds[tile];
                             while(actor>0){
-                                if(g->walkers[actor].highLayer077!=0){c->operations->drawWalker(c->operations->userData,actor,(int32_t)x,(int32_t)y,selection);row=(g->scan->row);column=(g->scan->column);}
+                                if(g->walkers[actor].heightAdjustedTicks!=0){c->operations->drawWalker(c->operations->userData,actor,(int32_t)x,(int32_t)y,selection);row=(g->scan->row);column=(g->scan->column);}
                                 actor=g->walkers[actor].nextWalkerIdOnSameTile;
                             }
                         }

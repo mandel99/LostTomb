@@ -11,8 +11,8 @@
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,entertainmentBuildingId)==0x5e &&
-    offsetof(WalkerQueryRecord,destinationPayload074)==0x74 &&
-    offsetof(WalkerQueryRecord,carrierStockIndex)==0x7a && offsetof(WalkerQueryRecord,reserved066)==0x66 &&
+    offsetof(WalkerQueryRecord,carriedAmount)==0x74 &&
+    offsetof(WalkerQueryRecord,carrierStockIndex)==0x7a && offsetof(WalkerQueryRecord,waitReason)==0x66 &&
     offsetof(WalkerQueryRecord,cartOffsetX)==0x6c && offsetof(WalkerQueryRecord,cartImageId)==0x180,
     "warehouseman layout");
 
@@ -180,9 +180,9 @@ void WalkerWarehousemanUnloadLive(const WarehousemanLive *c, int32_t amount,
         else b->destinationWalkerCount = (int16_t)(b->destinationWalkerCount - 1);
     } else if (type == Granary) {
         b->destinationWalkerCount = (int16_t)(b->destinationWalkerCount - 1);
-        b->destinationPayloadTotal = (int16_t)(b->destinationPayloadTotal - (int16_t)w->destinationPayload074);
+        b->destinationPayloadTotal = (int16_t)(b->destinationPayloadTotal - (int16_t)w->carriedAmount);
     }
-    load = (int16_t)w->destinationPayload074;
+    load = (int16_t)w->carriedAmount;
     if (amount == load) {
         if ((uint8_t)finish != 0) {
             w->state = WalkerStateDead;
@@ -193,10 +193,10 @@ void WalkerWarehousemanUnloadLive(const WarehousemanLive *c, int32_t amount,
         w->waitTicks = 0;
         w->destinationX = w->sourceX;
         w->destinationY = w->sourceY;
-        w->destinationPayload074 = 0;
+        w->carriedAmount = 0;
         return;
     }
-    w->destinationPayload074 = (uint16_t)(load - amount);
+    w->carriedAmount = (uint16_t)(load - amount);
     if (c->chooseDestination(c->userData, walker, network) != 0) {
         w->actionState = WarehousemanActionDeliver;
         w->waitTicks = 0;
@@ -204,7 +204,7 @@ void WalkerWarehousemanUnloadLive(const WarehousemanLive *c, int32_t amount,
         w->destinationY = (int16_t)*c->resultY;
     } else {
         w->actionState = WarehousemanActionIdle;
-        w->reserved066[0] = 2;
+        w->waitReason = 2;
         w->waitTicks = 0;
     }
 }
@@ -260,7 +260,7 @@ static void HeadHome(const WarehousemanLive *c, WalkerQueryRecord *w)
 /* The loading states 16 and 21 and the granary state 19 share the outcome. */
 static void Loaded(const WarehousemanLive *c, WalkerQueryRecord *w, uint8_t next)
 {
-    if (w->destinationPayload074 == 0) {
+    if (w->carriedAmount == 0) {
         w->resourceId = 0;
         w->actionState = WarehousemanActionIdle;
         c->detachSlot(c->userData, *c->currentWalker);
@@ -279,7 +279,7 @@ static void Withdraw(const WarehousemanLive *c, WalkerQueryRecord *w, uint8_t ne
         w->entertainmentBuildingId, resource, amount);
 
     w = Current(c);
-    w->destinationPayload074 = (uint16_t)(taken == amount ? 0 : taken == 0 ? amount : amount - taken);
+    w->carriedAmount = (uint16_t)(taken == amount ? 0 : taken == 0 ? amount : amount - taken);
     Loaded(c, w, next);
 }
 
@@ -338,7 +338,7 @@ static int YardIdle(const WarehousemanLive *c, int32_t home, int32_t network)
     if (w->resourceId == ResourceNone) {
         c->gatheringRank(c->userData, home, &second, &first, &secondPercent, &firstPercent,
             &firstSource, &secondSource);
-        resource = Bld(c, home)->storageWalkerIdB6 == *c->currentWalker && first != 0 ? first : second;
+        resource = Bld(c, home)->thirdStorageWalkerId == *c->currentWalker && first != 0 ? first : second;
         found = c->findSource(c->userData, home, resource, 0);
         if (found == 0) {
             Current(c)->state = WalkerStateDead;
@@ -346,7 +346,7 @@ static int YardIdle(const WarehousemanLive *c, int32_t home, int32_t network)
         }
         w = Current(c);
         w->carrierStockIndex = (uint8_t)resource;
-        w->destinationPayload074 = 0;
+        w->carriedAmount = 0;
         w->entertainmentBuildingId = (int16_t)found;
         w->actionState = Bld(c, found)->buildingType == StorageYard ? WarehousemanActionToYardSource : WarehousemanActionToGranarySource;
         w->waitTicks = 0;
@@ -382,7 +382,7 @@ static int Idle(const WarehousemanLive *c, int32_t id, int32_t network)
     const BuildingTypeRecord *b = Bld(c, home);
     int16_t type;
 
-    if (b->state != BuildingStateInUse || (b->walkerId != id && b->walkerId2 != id && b->storageWalkerIdB6 != id))
+    if (b->state != BuildingStateInUse || (b->walkerId != id && b->walkerId2 != id && b->thirdStorageWalkerId != id))
         w->state = WalkerStateDead;
     if (++w->waitTicks > 2) {
         type = b->buildingType;
@@ -408,17 +408,17 @@ static void UnloadAt(const WarehousemanLive *c, int32_t network)
         w = Current(c);
         switch (Bld(c, target)->buildingType) {
         case Granary: case GranaryUpgraded:
-            amount = c->granaryAdd(c->userData, target, w->resourceId, 0, (int16_t)w->destinationPayload074);
+            amount = c->granaryAdd(c->userData, target, w->resourceId, 0, (int16_t)w->carriedAmount);
             break;
         case StorageYard: case StorageYardPart: case StorageYardSpace:
             amount = c->storageDeliver(c->userData, (int32_t)*c->currentPlayer, target, w->resourceId,
-                (int16_t)w->destinationPayload074);
+                (int16_t)w->carriedAmount);
             break;
         case Recruiter:
-            amount = c->recruiterAdd(c->userData, target, (int16_t)w->destinationPayload074, w->resourceId);
+            amount = c->recruiterAdd(c->userData, target, (int16_t)w->carriedAmount, w->resourceId);
             break;
         default:
-            amount = c->workshopAdd(c->userData, target, (int16_t)w->destinationPayload074, w->resourceId);
+            amount = c->workshopAdd(c->userData, target, (int16_t)w->carriedAmount, w->resourceId);
             break;
         }
         c->unload(c->userData, amount, *c->currentWalker, network, 0);
@@ -494,7 +494,7 @@ void WalkerWarehousemanActionLive(const WarehousemanLive *c)
         if (++w->waitTicks > 4) {
             amount = c->takeFood(c->userData, home, w->entertainmentBuildingId);
             w = Current(c);
-            w->destinationPayload074 = (uint16_t)amount;
+            w->carriedAmount = (uint16_t)amount;
             w->resourceId = (uint8_t)*c->pickedFood;
             w->actionState = WarehousemanActionReturnFood;
             w->waitTicks = 0;
@@ -513,7 +513,7 @@ void WalkerWarehousemanActionLive(const WarehousemanLive *c)
             amount = c->granaryRemove(c->userData, (int32_t)*c->currentPlayer, w->entertainmentBuildingId,
                 w->carrierStockIndex, 400);
             w = Current(c);
-            w->destinationPayload074 = (uint16_t)(amount == 400 ? 0 : amount == 0 ? 400 : amount);
+            w->carriedAmount = (uint16_t)(amount == 400 ? 0 : amount == 0 ? 400 : amount);
             Loaded(c, w, Bld(c, home)->buildingType == Granary ? WarehousemanActionReturnFood : WarehousemanActionReturnGoods);
         }
         Current(c)->animationFrame = 0;
@@ -528,7 +528,7 @@ void WalkerWarehousemanActionLive(const WarehousemanLive *c)
     case WarehousemanActionReturnFood:
         home = w->buildingId;
         if ((w = Travel(c, speed)) != NULL) {
-            amount = c->granaryAdd(c->userData, home, w->resourceId, 0, (int16_t)w->destinationPayload074);
+            amount = c->granaryAdd(c->userData, home, w->resourceId, 0, (int16_t)w->carriedAmount);
             c->unload(c->userData, amount, *c->currentWalker, network, 1);
         }
         break;
@@ -539,7 +539,7 @@ void WalkerWarehousemanActionLive(const WarehousemanLive *c)
     case WarehousemanActionLoadAtYard:
         w->terrainUsage = TerrainUsagePreferRoads;
         if (++w->waitTicks > 4) {
-            w->destinationPayload074 = 0;
+            w->carriedAmount = 0;
             Withdraw(c, w, WarehousemanActionReturnGoods);
         }
         Current(c)->animationFrame = 0;
@@ -549,7 +549,7 @@ void WalkerWarehousemanActionLive(const WarehousemanLive *c)
         home = w->buildingId;
         if ((w = Travel(c, speed)) != NULL) {
             amount = c->storageDeliver(c->userData, (int32_t)*c->currentPlayer, home, w->resourceId,
-                (int16_t)w->destinationPayload074);
+                (int16_t)w->carriedAmount);
             c->unload(c->userData, amount, *c->currentWalker, network, 1);
         }
         break;

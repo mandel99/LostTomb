@@ -158,10 +158,10 @@ void CheatHippoStomp(const CheatHippoStompContext *c)
             (int8_t)(c->random->values->seed1 & 7));
         WalkerQueryRecord *const w = &c->walkers[walker];
         w->actionState = HippoAction;
-        w->formationId60 = (int16_t)formation;
+        w->formationIndex = (int16_t)formation;
         w->waitTicks = HippoWait;
-        w->reserved062[0] = (uint8_t)ordinal;
-        w->combatProperty144 = HippoCombatProperty;
+        w->indexInFormation = (uint8_t)ordinal;
+        w->framesPerImage = HippoCombatProperty;
         c->searchTarget(c->userData, walker);
     }
 }

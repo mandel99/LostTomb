@@ -5,61 +5,60 @@
 #include "building/OccupancyQuery.h"
 #include "commerce/StorageQueries.h"
 
-/* Borrowed native EA187C + player*49D8 profile view. Address labels preserve
- * observed fields without assigning unproved player-facing meanings. */
+/* The part of the player record the walker phrases read. */
 typedef struct WalkerPhrasePlayer {
     int32_t treasury,happiness;
-    uint8_t reserved0008[4];
+    uint8_t reserved[4];
     int32_t healthRating;
-    uint8_t reserved0010[8];
+    uint8_t reserved2[8];
     uint32_t population;
-    uint8_t reserved001c[0x27fe];
+    uint8_t reserved3[0x27fe];
     uint16_t tradeState[36];
     int16_t tradeKeep[36],resourcePermissions[36];
-    uint8_t reserved28f2[0x21a];
+    uint8_t reserved4[0x21a];
     int32_t foodMonths;
-    uint8_t reserved2b10[0x10];
+    uint8_t reserved5[0x10];
     LaborCategory labor[10];
-    uint8_t reserved2be8[4];
+    uint8_t reserved6[4];
     uint32_t freeWorkers;
     int32_t unemploymentRate;
-    uint8_t reserved2bf4[4];
+    uint8_t reserved7[4];
     int32_t unfilledJobs;
-    uint8_t reserved2bfc[0x18];
+    uint8_t reserved8[0x18];
     uint32_t taxCollectedHouses,taxCollectedPeople,taxUncollectedHouses,taxUncollectedPeople;
-    uint8_t reserved2c24[0x1694];
+    uint8_t reserved9[0x1694];
     uint32_t caravanImportResource;
-    uint8_t reserved42bc[0x10];
+    uint8_t reserved10[0x10];
     int32_t kingdomRating;
-    uint8_t reserved42d0[0xa8];
+    uint8_t reserved11[0xa8];
     int32_t averageEntertainment;
-    uint8_t reserved437c[0x12];
+    uint8_t reserved12[0x12];
     int8_t godDisplayedMoods[5];
-    uint8_t reserved4393[0x1a1];
+    uint8_t reserved13[0x1a1];
     uint32_t sentimentLowMoodCause;
-    uint8_t reserved4538[0xf0];
+    uint8_t reserved14[0xf0];
     uint32_t enemyPresenceTicks;
-    uint8_t reserved462c[0x30];
+    uint8_t reserved15[0x30];
     uint8_t militaryCount;
-    uint8_t reserved465d[0x1b7];
+    uint8_t reserved16[0x1b7];
     uint32_t reservedWaitFlag;
-    uint8_t reserved4818[0xcc];
+    uint8_t reserved17[0xcc];
     int32_t resourceStock[36];
-    uint8_t reserved4974[4];
+    uint8_t reserved18[4];
     int16_t raTradeBonusMonths,raTradePenaltyMonths,raTradeMinorPenaltyMonths;
-    uint8_t reserved497e[0x16];
+    uint8_t reserved19[0x16];
     uint32_t boatsOut;
-    uint8_t reserved4998[0x40];
+    uint8_t reserved20[0x40];
 } WalkerPhrasePlayer;
 
 /* Actual77DE00 external-trader records and77AF00 resource-table overlay. */
 typedef struct WalkerPhraseTrader {
-    uint8_t reserved00[4],route,reserved05;
-    uint8_t exports[36],imports[36],reserved4e[28];
+    uint8_t reserved[4],route,reserved2;
+    uint8_t exports[36],imports[36],reserved3[28];
 } WalkerPhraseTrader;
 typedef struct WalkerPhraseResource {
     uint32_t firstTraderId,secondTraderId;
-    uint8_t reserved08[80];
+    uint8_t reserved[80];
 } WalkerPhraseResource;
 
 typedef enum WalkerPhraseStatus {

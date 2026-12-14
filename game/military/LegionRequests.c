@@ -28,7 +28,7 @@ __declspec(noinline) int32_t WalkerFindLegionTransportShip(
         const WalkerQueryRecord *walker = &context->walkers[walkerId];
         if (walker->state != WalkerStateUnused && walker->type ==
             TransportShipWalkerType &&
-            walker->shipFormationId092 == formationId) {
+            walker->shipFormationId == formationId) {
             *context->currentWalkerId = walkerId;
             return walkerId;
         }

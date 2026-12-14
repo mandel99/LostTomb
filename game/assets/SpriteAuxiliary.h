@@ -15,9 +15,9 @@ typedef struct SpriteAuxiliaryRecord {
     uint32_t reserved0;
     SpriteAuxiliary *owner;
     void *allocation;
-    uint32_t reserved12;
+    uint32_t reserved;
     int32_t index;
-    uint32_t reserved20;
+    uint32_t reserved2;
 } SpriteAuxiliaryRecord;
 
 typedef struct SpriteAuxiliaryAllocationList {
@@ -27,7 +27,7 @@ typedef struct SpriteAuxiliaryAllocationList {
 } SpriteAuxiliaryAllocationList;
 
 struct SpriteAuxiliary {
-    uint8_t reserved000[0x114];
+    uint8_t reserved[0x114];
     void *childObject;
     SpriteAuxiliaryAllocationList *firstList;
     uint8_t *records;

@@ -37,7 +37,7 @@ static const HouseModel *LocalHouseModel(const CriminalContext *c, int32_t level
 
 static void ResetCrime(CriminalContext *c, BuildingTypeRecord *b)
 {
-    b->nativeE4 = LocalHouseModel(c, b->subtype)->crimeBase;
+    b->houseCrimeRisk = LocalHouseModel(c, b->subtype)->crimeBase;
 }
 
 static int IsInhabitedHouse(const BuildingTypeRecord *b)
@@ -60,7 +60,7 @@ void CriminalsUpdate(CriminalContext *c)
         BuildingTypeRecord *b = Building(c, id);
         if (budget == 0)
             return;
-        if (!IsInhabitedHouse(b) || b->nativeE4 != 1000)
+        if (!IsInhabitedHouse(b) || b->houseCrimeRisk != 1000)
             continue;
         CriminalsSpawn(c, id,
             (uint8_t)(CriminalsRobbersHaveTarget(c) && robbers != 0));
@@ -90,8 +90,8 @@ void CriminalsSpawnWorst(CriminalContext *c, int32_t count)
                     continue;
                 b->walkerId = 0;
             }
-            if (b->nativeE4 > bestCrime) {
-                bestCrime = b->nativeE4;
+            if (b->houseCrimeRisk > bestCrime) {
+                bestCrime = b->houseCrimeRisk;
                 best = id;
             }
         }
@@ -116,7 +116,7 @@ uint8_t CriminalsRobbersHaveTarget(CriminalContext *c)
             const BuildingTypeRecord *b = Building(c, id);
             const int16_t type = b->buildingType;
             if ((type == Mausoleum || type == SmallRoyalTomb || type == MediumRoyalTomb || type == LargeRoyalTomb || type == GrandRoyalTomb) &&
-                b->runtimeValue016 == -1)
+                b->serialNumber == -1)
                 return 1;
         }
     }

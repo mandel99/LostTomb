@@ -21,7 +21,7 @@ void BoatMoveToDock(BoatDockContext *context,
             boat->actionState != TransportShipActionSailingToDock &&
             context->isDocked(context->userData, walkerId)) {
             boat->actionState = TransportShipActionEvading;
-            boat->transportOrder15c = 16;
+            boat->shipOrder = 16;
         }
     }
     if (buildingId) {
@@ -48,15 +48,15 @@ void BoatEvade(BoatDockContext *context,
         { -10, 0, -10, -10, 0, -10 }
     };
     WalkerQueryRecord *boat = &context->walkers[walkerId];
-    if (boat->transportOrder15c == 9) {
+    if (boat->shipOrder == 9) {
         BoatMoveToDock(context, walkerId, moving);
         if (boat->direction == WalkerDirectionArrived) {
-            boat->transportOrder15c = 16;
+            boat->shipOrder = 16;
             *moving = 0;
         }
         return;
     }
-    if (boat->transportOrder15c != 16) return;
+    if (boat->shipOrder != 16) return;
     *moving = 0;
     boat->waitTicks = (int16_t)((uint16_t)boat->waitTicks + 1u);
     if (boat->waitTicks < 75) return;
@@ -76,6 +76,6 @@ void BoatEvade(BoatDockContext *context,
     boat->destinationX = (int16_t)x;
     boat->destinationY = (int16_t)y;
     context->removeRoute(context->userData, walkerId);
-    boat->transportOrder15c = 9;
+    boat->shipOrder = 9;
     boat->animationFrame = 0;
 }

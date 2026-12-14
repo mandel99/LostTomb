@@ -18,7 +18,7 @@ typedef struct RingQueue {
 } RingQueue;
 
 typedef struct DynamicQueueHeader {
-    int32_t reserved00;
+    int32_t reserved;
     int32_t head;
     int32_t tail;
     int32_t count;
@@ -28,13 +28,13 @@ typedef struct DynamicQueueHeader {
 
 typedef struct DynamicQueueSlot {
     DynamicQueueHeader queue;
-    uint32_t reserved18;
+    uint32_t reserved;
 } DynamicQueueSlot;
 
 typedef struct BuildingQueueSelectorRecord {
-    uint8_t reserved000[0xcb];
+    uint8_t reserved[0xcb];
     uint8_t queueId;
-    uint8_t reserved0cc[0x108 - 0xcc];
+    uint8_t reserved2[0x108 - 0xcc];
 } BuildingQueueSelectorRecord;
 
 _Static_assert(offsetof(DynamicQueueHeader, head) == 4 &&
@@ -54,9 +54,9 @@ typedef struct FerryQueueRecord {
 
 typedef struct GroupChildrenRecord {
     uint8_t active;
-    uint8_t reserved01[3];
+    uint8_t reserved[3];
     int32_t children[4];
-    uint8_t reserved14[0x18];
+    uint8_t reserved2[0x18];
 } GroupChildrenRecord;
 
 _Static_assert(sizeof(RingQueue) == 220,

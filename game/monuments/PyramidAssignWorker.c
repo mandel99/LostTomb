@@ -2,7 +2,7 @@
 #include "building/BuildingTypeIds.h"
 #include "building/BuildingStateIds.h"
 _Static_assert(offsetof(BuildingTypeRecord,monumentRemainingBlocks)==0xc8 &&
-    offsetof(BuildingTypeRecord,pyramidWorkerId64)==0x64 &&
+    offsetof(BuildingTypeRecord,pyramidWorkerId)==0x64 &&
     sizeof(PyramidWorkSelectionEntry)*16==0x80,"native pyramid assignment layout");
 static int32_t Add(int32_t a,int32_t b) { return (int32_t)((uint32_t)a+(uint32_t)b); }
 static int32_t Sub(int32_t a,int32_t b) { return (int32_t)((uint32_t)a-(uint32_t)b); }
@@ -23,15 +23,15 @@ int32_t PyramidAssignWorker(const PyramidAssignContext *c,int32_t unused1,int32_
                 int32_t part=s->frontierParts[i];
                 BuildingTypeRecord *piece=&s->buildings[part];
                 if(PyramidAvailableWorkerSlot(s->buildings,part,(uint32_t)*s->style,s->descriptorCounts,s->descriptors)!=0) continue;
-                if(piece->pyramidWorkerId64) {
-                    if(!PyramidWorkerClaimActive(s,part)) piece->pyramidWorkerId64=0;
-                    if(piece->pyramidWorkerId64) continue;
+                if(piece->pyramidWorkerId) {
+                    if(!PyramidWorkerClaimActive(s,part)) piece->pyramidWorkerId=0;
+                    if(piece->pyramidWorkerId) continue;
                 }
                 uint8_t pending=PyramidPieceHasPendingWork(s->buildings,part,(uint32_t)*s->style,c->styleOneThreeColumnRows);
                 int32_t style=*s->style;
                 /* Native indirect jump-table mapping is from supplied Ghidra. */
                 if(style<1 || style>5 || (style==2 && ((mode==0 && !pending)||(mode!=0 && pending)))) continue;
-                piece->pyramidWorkerId64=(int16_t)walker;
+                piece->pyramidWorkerId=(int16_t)walker;
                 int32_t entry;
                 if(style==5) {
                     entry=Add(root,c->mastabaEntries[b->pyramidSizeVariant][0].partOffset);

@@ -20,7 +20,7 @@ void MapLoadResetLive(MapLoadResetContext *c){
     ScenarioPlayerRuntime *p=(ScenarioPlayerRuntime*)(void*)c->players+*c->player;
     p->festivalSquarePlaced=0;p->festivalSquareX=-1;p->festivalSquareY=-1;
     EmpireRefreshObjectImages(c->empire);EmpireRefreshCityImageDimensions(c->empire);
-    for(unsigned i=0;i<200;++i)if(c->hitObjects[i].inUse&&c->hitObjects[i].type==1)c->hitObjects[i].reserved18[3]=0;
+    for(unsigned i=0;i<200;++i)if(c->hitObjects[i].inUse&&c->hitObjects[i].type==1)c->hitObjects[i].cityStateByte=0;
     for(unsigned i=0;i<60;++i)c->routeViews[i].bytes[0]=0;
     *c->version=0xa0;CityViewCalculateMapBounds(c->view);
     *c->typeB6Count=BuildingCountActiveTypeB6(c->buildings,*c->highestId);

@@ -254,14 +254,14 @@ void TransportShipButton(TransportShipButtonState *state)
         case 1:
             walker->actionState = TransportShipActionEvading;
             walker->waitTicks = 75;
-            walker->transportOrder15c = 16;
+            walker->shipOrder = 16;
             *state->selectedTransportActive = 0;
             *state->currentWindow = WindowCity;
             *state->redrawRequested = 1;
             break;
         case 2:
             walker->actionState = (uint8_t)(TransportShipActionSailingToLegion +
-                (walker->transportState130 != 0u));
+                (walker->hasLegionAboard != 0u));
             *state->selectedTransportActive = 1;
             *state->currentWindow = WindowTransportCommand;
             *state->redrawRequested = 1;

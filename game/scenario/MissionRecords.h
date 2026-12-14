@@ -9,10 +9,10 @@ enum {
 
 typedef struct MissionLegionRecord {
     uint8_t legionId;
-    uint8_t reserved01[3];
+    uint8_t reserved[3];
     int32_t experience;
     uint8_t soldiers;
-    uint8_t reserved09[3];
+    uint8_t reserved2[3];
 } MissionLegionRecord;
 
 typedef struct MissionCarryRecords {

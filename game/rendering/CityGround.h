@@ -5,8 +5,8 @@
 /* Native scan prefix70E440..70E490. Projection cells are a separate buffer. */
 typedef struct CityGroundScan {
     uint32_t tileY[4], tileX[4]; /* multiples4,3,2,1 */
-    uint32_t visibleRows, visibleColumns, reserved28[3];
-    uint32_t cameraRow, cameraColumn, row, column, reserved44;
+    uint32_t visibleRows, visibleColumns, reserved[3];
+    uint32_t cameraRow, cameraColumn, row, column, gridOrigin;
     uint32_t tile, startY, startX;
 } CityGroundScan;
 

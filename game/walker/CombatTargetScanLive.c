@@ -4,7 +4,7 @@
 #include "walker/WalkerTypeIds.h"
 
 _Static_assert(sizeof(WalkerQueryRecord) == 0x184, "walker stride");
-_Static_assert(offsetof(WalkerQueryRecord, transportState130) == 0x130, "priority flag");
+_Static_assert(offsetof(WalkerQueryRecord, hasLegionAboard) == 0x130, "priority flag");
 _Static_assert(offsetof(WalkerQueryRecord, actionState) == 0x38, "action");
 _Static_assert(offsetof(WalkerTypeProperties, missileRange) == 0x18, "range");
 _Static_assert(sizeof(WalkerTypeProperties) == 0x38, "property stride");
@@ -37,7 +37,7 @@ int32_t WalkerCombatTargetAt(const CombatTargetScanContext *c,
         switch (type) {
         case Archer: case Infantry: case Charioteer: priority = 17; break;
         case TradeShip: case FishingBoat: priority = 5; break;
-        case Transport: priority = w->transportState130 != 0 ? 25 : 10; break;
+        case Transport: priority = w->hasLegionAboard != 0 ? 25 : 10; break;
         case Warship: priority = 15; break;
         default: continue;
         }

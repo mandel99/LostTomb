@@ -8,7 +8,7 @@
 #include "religion/GodIds.h"
 
 _Static_assert(offsetof(WalkerQueryRecord,buildingId)==0x5a &&
-    offsetof(WalkerQueryRecord,reserved066)==0x66 &&
+    offsetof(WalkerQueryRecord,waitReason)==0x66 &&
     offsetof(BuildingTypeRecord,problemOverlayFlags)==0x100,
     "native walker overlay field offsets");
 static const ScenarioPlayerRuntime *Player(const WalkerOverlayContext *c)
@@ -68,11 +68,11 @@ int32_t WalkerMatchesOverlay(const WalkerOverlayContext *c,int32_t id)
     case OverlayBazaarAccess:
         if(type==BazaarTrader || type==BazaarBuyer || type==DeliveryBoy || type==FishingBoat) return 1;
         if(type!=DeliveryMan) return 0;
-        return w->countingAction00b>=1 && w->countingAction00b<=8;
+        return w->resourceId>=1 && w->resourceId<=8;
     case OverlayLabor:return type==Citizen;
     case OverlayNative:return type==IndigenousNative || type==Missionary;
     case OverlayProblems:
-        if(type==DeliveryMan) return w->actionState==CartPusherActionWaiting && w->reserved066[0]!=0;
+        if(type==DeliveryMan) return w->actionState==CartPusherActionWaiting && w->waitReason!=0;
         if(type==Citizen) {
             uint32_t flags=(uint32_t)c->buildings[w->buildingId].problemOverlayFlags;
             return (flags&0x1000u)!=0;

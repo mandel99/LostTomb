@@ -5,7 +5,7 @@
 typedef struct CrtLowioRecord {
     uint32_t handle;
     uint8_t flags;
-    uint8_t reserved05[3];
+    uint8_t lookahead[3];
 } CrtLowioRecord;
 
 typedef struct CrtLowioState {
@@ -17,7 +17,7 @@ typedef struct CrtLowioState {
 } CrtLowioState;
 
 typedef struct CrtFileStream {
-    uint8_t reserved00[0x10];
+    uint8_t reserved[0x10];
     uint32_t descriptor;
 } CrtFileStream;
 

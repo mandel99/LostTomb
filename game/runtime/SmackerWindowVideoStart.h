@@ -17,7 +17,7 @@ typedef struct SmackerSurfaceDescription {
     uint32_t backBufferCount;
     uint32_t refreshRate;
     uint32_t alphaBitDepth;
-    uint32_t reserved20;
+    uint32_t reserved;
     void *surfacePixels;
     uint8_t colorKeysAndFormat[0x6c - 0x28];
 } SmackerSurfaceDescription;
@@ -28,7 +28,7 @@ typedef struct SmackerMovieHeader {
     uint32_t width;
     uint32_t height;
     uint32_t frames;
-    uint8_t reserved10[0x374 - 0x10];
+    uint8_t reserved[0x374 - 0x10];
     uint32_t frameNumber; /* the frame being decoded */
 } SmackerMovieHeader;
 

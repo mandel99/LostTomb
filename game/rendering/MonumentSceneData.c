@@ -21499,7 +21499,7 @@ static void Bind(MonumentWorkSpotBinding *out,
     MonumentSpotAnimation *spots)
 {
     for (uint32_t i=0; i<count; ++i) {
-        memcpy(out[i].reserved00, spec[i].reserved, 8);
+        memcpy(out[i].reserved, spec[i].reserved, 8);
         out[i].spot = &spots[spec[i].spot];
         out[i].initialWorkRemaining = spec[i].work;
     }

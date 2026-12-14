@@ -25,13 +25,13 @@ _Static_assert(sizeof(WalkerQueryRecord)==0x184,"walker stride");
 FIELD(WalkerQueryRecord,shipLandingX,0x30);
 FIELD(WalkerQueryRecord,shipLandingY,0x32);
 FIELD(WalkerQueryRecord,waitTicks,0x36);
-FIELD(WalkerQueryRecord,formationId60,0x60);
-FIELD(WalkerQueryRecord,reserved062,0x62);
+FIELD(WalkerQueryRecord,formationIndex,0x60);
+FIELD(WalkerQueryRecord,indexInFormation,0x62);
 FIELD(WalkerQueryRecord,isGhost,0x65);
 FIELD(WalkerQueryRecord,combatDelay,0x6a);
-FIELD(WalkerQueryRecord,reserved06b,0x6b);
+FIELD(WalkerQueryRecord,attackTimer,0x6b);
 FIELD(WalkerQueryRecord,targetWalkerId,0x82);
-FIELD(WalkerQueryRecord,targetId084,0x84);
+FIELD(WalkerQueryRecord,targetedByWalkerId,0x84);
 FIELD(WalkerQueryRecord,createdSequence,0x86);
 FIELD(WalkerQueryRecord,targetWalkerCreatedSequence,0x88);
 #undef FIELD
@@ -60,9 +60,9 @@ static void RangedTick(SoldierTickContext *c,NativeLegionRecord *f,int32_t id) {
         case EnemyArcher: case EnemyArcher46: case EnemyArcher51: case EnemyArcher52: case EgyptianArcher: break;
         default: return;
     }
-    ++w->reserved06b;
-    if ((int32_t)w->reserved06b > c->properties[w->type].searchInterval) {
-        w->reserved06b=0;
+    ++w->attackTimer;
+    if ((int32_t)w->attackTimer > c->properties[w->type].searchInterval) {
+        w->attackTimer=0;
         int32_t found=c->findRangedTarget(c->user,id,c->properties[w->type].searchRadius);
         id=*c->currentWalker;
         w=&c->walkers[id];
@@ -92,15 +92,15 @@ void SoldierTickLive(SoldierTickContext *c) {
     int32_t id=*c->currentWalker;
     WalkerQueryRecord *w=&c->walkers[id];
     uint8_t type=w->type;
-    int32_t formationId=w->formationId60;
+    int32_t formationId=w->formationIndex;
     w->terrainUsage=TerrainUsageAttack;
     SoldierTickPlayer *player=&c->players[*c->currentPlayer];
     uint32_t speed=c->properties[type].speed;
     ++player->soldierTicks;
     NativeLegionRecord *f=&c->formations[formationId];
     int32_t base=(int32_t)f->movementMode*16;
-    w->shipLandingX=Word(c->layout[base+w->reserved062[0]].x);
-    w->shipLandingY=Word(c->layout[base+w->reserved062[0]].y);
+    w->shipLandingX=Word(c->layout[base+w->indexInFormation].x);
+    w->shipLandingY=Word(c->layout[base+w->indexInFormation].y);
     switch(w->actionState) {
     case WalkerActionFighting: WalkerMeleeTick(c->melee,id); return;
     case WalkerActionDying: WalkerWaitTick(c->walkers,id); return;
@@ -114,7 +114,7 @@ void SoldierTickLive(SoldierTickContext *c) {
         w->waitTicks=Word((int32_t)w->waitTicks-1);
         if(w->waitTicks<=0) {
             w->waitTicks=50;
-            if(w->isGhost && !w->reserved062[0]) {
+            if(w->isGhost && !w->indexInFormation) {
                 /* 0047D350 is XOR EAX,EAX; RET in this exact GOG binary.
                    Native arguments are unused, including all three sound paths. */
                 (void)NativeReturnZero();
@@ -183,7 +183,7 @@ void SoldierTickLive(SoldierTickContext *c) {
                 w->destinationX=t->x;
                 w->destinationY=t->y;
                 w->targetWalkerId=Word(target);
-                t->targetId084=Word(id);
+                t->targetedByWalkerId=Word(id);
                 w->targetWalkerCreatedSequence=t->createdSequence;
                 Detach(c,id);
             }

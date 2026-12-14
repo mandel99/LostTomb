@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 typedef struct CrtUnwindRegistration {
-    uint32_t reserved00[3];
+    uint32_t reserved[3];
     uint32_t level;
 } CrtUnwindRegistration;
 
@@ -15,7 +15,7 @@ typedef struct CrtUnwindGuard {
 } CrtUnwindGuard;
 
 typedef struct CrtNlgState {
-    uint32_t reserved00;
+    uint32_t reserved;
     uint32_t destination;
     uint32_t code;
     uint32_t frame;

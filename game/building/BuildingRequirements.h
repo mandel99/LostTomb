@@ -4,9 +4,9 @@
 
 /* Native 16-byte requirement row (0x005D19C8): three required types at +6. */
 typedef struct BuildingRequirementRow {
-    int16_t reserved00[3];
+    int16_t reserved[3];
     int16_t required[3];
-    int16_t reserved0c[2];
+    int16_t reserved2[2];
 } BuildingRequirementRow;
 
 typedef struct BuildingRequirementContext {

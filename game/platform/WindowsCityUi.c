@@ -982,8 +982,8 @@ static void BindMinimapMetrics(struct WindowsCityUi *u,WindowsStartupHost *h,
         .viewOrientation=saved->view.cityOrientation,
         .activeTaxBuildingCounts=&active[187],   /* 0x00705A28 */
         .activeTaxBuildingCounts2=&active[86],  /* 0x00705894 */
-        .stockValues=&saved->view.buildings[0].granaryFood56[0],
-        .houseStockValues=&saved->view.buildings[0].houseFood54[0]};
+        .stockValues=&saved->view.buildings[0].granaryFood[0],
+        .houseStockValues=&saved->view.buildings[0].houseFood[0]};
     u->minimapTiles=(OverlayMetricContext){.soilFertility=saved->view.fertility,
         .desirability=(const int8_t *)SavedSceneNativeSymbol(saved,
             SceneNativeDesirabilityGrid,228u*228u),
@@ -1266,7 +1266,7 @@ static void DiagnosticMenuRow(uint32_t *buttonParameter)
     (void)snprintf(line,sizeof(line),"LostTomb: diagnostic menu row %d,%d\n",
         (int)header,(int)row);
     WindowsDiagnosticLog(line);
-    memcpy(buttonParameter,(*gameHeaderData[header].items)[row].reserved04+8,
+    memcpy(buttonParameter,(*gameHeaderData[header].items)[row].parameter,
         sizeof(*buttonParameter));
     header=-1;
     if(action->invoke!=NULL) action->invoke(action->userData);

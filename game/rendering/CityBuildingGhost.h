@@ -10,9 +10,9 @@
 
 typedef struct GhostDefinition {
     int32_t size;
-    uint32_t reserved04,imageGroup;
+    uint32_t reserved,imageGroup;
     int32_t imageOffset;
-    uint32_t reserved10;
+    uint32_t reserved2;
 } GhostDefinition; /* Actual5D06DC,20-byte rows. */
 typedef struct GhostImageGroup { int32_t firstImage; uint32_t reserved; }
     GhostImageGroup; /* ActualF55BB4,8-byte rows. */

@@ -8,12 +8,12 @@
 _Static_assert(sizeof(WalkerQueryRecord)==388 &&
     offsetof(WalkerQueryRecord,requestEventId)==306 &&
     offsetof(WalkerQueryRecord,savedSourceX)==332 &&
-    offsetof(WalkerQueryRecord,transportOrder15c)==348,
+    offsetof(WalkerQueryRecord,shipOrder)==348,
     "native command walker fields");
 _Static_assert(sizeof(NativeLegionRecord)==144 &&
     offsetof(NativeLegionRecord,previousMovementMode)==98 &&
     offsetof(NativeLegionRecord,enemyType)==106 &&
-    offsetof(NativeLegionRecord,reserved074)==116,
+    offsetof(NativeLegionRecord,reserved7)==116,
     "native borrowed legion order fields");
 
 static int32_t Add(int32_t a,int32_t b)
@@ -217,8 +217,8 @@ PercentageScaleStatus UnitWarshipButton(const UnitCommandUiContext *c)
     if(w->requestEventId>=0)return PercentageScaleValue;
     switch(mode){
     case 0:w->actionState=WarshipActionHoldingPosition;*c->warshipActive=1;*c->orders->redrawUnits=32;*c->orders->redrawCity=1;break;
-    case 1:w->actionState=WarshipActionPatrolling;w->transportOrder15c=22;*c->warshipActive=1;*c->orders->redrawUnits=32;*c->orders->redrawCity=1;break;
-    case 2:w->actionState=WarshipActionHunting;w->transportOrder15c=16;*c->warshipActive=0;Redraw(c);break;
+    case 1:w->actionState=WarshipActionPatrolling;w->shipOrder=22;*c->warshipActive=1;*c->orders->redrawUnits=32;*c->orders->redrawCity=1;break;
+    case 2:w->actionState=WarshipActionHunting;w->shipOrder=16;*c->warshipActive=0;Redraw(c);break;
     case 3:*c->warshipActive=0;UnitAssignDock((void *)c,id);*c->orders->redrawUnits=32;*c->orders->redrawCity=1;break;
     default:break;
     }
@@ -270,8 +270,8 @@ void UnitWarshipTargetInput(const UnitCommandUiContext *c)
     if(w->requestEventId>=0 || w->actionState==WarshipActionWaitingAtWharf || *c->cursorEnabled==0){Redraw(c);return;}
     const int32_t target=FighterAtGridOffset(c->tileWalkers,CursorTile(c));
     if(target!=0){
-        w->actionStateBefore6_7=w->actionState;w->actionState=WarshipActionAttackingShip;
-        w->transportOrder15c=16;w->targetWalkerId=(int16_t)target;
+        w->actionStateBeforeWait=w->actionState;w->actionState=WarshipActionAttackingShip;
+        w->shipOrder=16;w->targetWalkerId=(int16_t)target;
         *c->orders->redrawUnits=1;*c->warshipActive=0;return;
     }
     const uint8_t action=w->actionState;
@@ -286,8 +286,8 @@ void UnitWarshipTargetInput(const UnitCommandUiContext *c)
         WalkerDetachSlotLink(c->orders->walkers,c->orders->slotWalkers,id);
         if(action==WarshipActionMovingToAttack){*c->orders->redrawCity=1;return;}
         const uint8_t fresh=w->actionState;*c->orders->redrawCity=1;
-        if(fresh==WarshipActionPatrolling){w->transportOrder15c=22;return;}
-        if(fresh==WarshipActionHunting){w->transportOrder15c=16;*c->orders->redrawUnits=1;*c->warshipActive=0;}
+        if(fresh==WarshipActionPatrolling){w->shipOrder=22;return;}
+        if(fresh==WarshipActionHunting){w->shipOrder=16;*c->orders->redrawUnits=1;*c->warshipActive=0;}
         return;
     }
     default:return;
@@ -323,7 +323,7 @@ PercentageScaleStatus UnitTransportTargetInput(const UnitCommandUiContext *c)
         w->destinationX=(int16_t)x;w->destinationY=(int16_t)y;
         const UnitDirectionResult direction=UnitTargetDirection(w->x,w->y,x,y);
         if(direction.status!=PercentageScaleValue)return direction.status;
-        w->direction=direction.direction;w->transportOrder15c=9;
+        w->direction=direction.direction;w->shipOrder=9;
         WalkerDetachSlotLink(c->orders->walkers,c->orders->slotWalkers,id);
         TransportFinish(c);return PercentageScaleValue;
     }
@@ -335,7 +335,7 @@ PercentageScaleStatus UnitTransportTargetInput(const UnitCommandUiContext *c)
             int32_t landX,landY;
             (void)UnitLandFarthestOnLine(&c->orders->line,*c->cursorX,*c->cursorY,x,y,&landX,&landY);
             if(FormationLegionMoveToNative(c->orders,landX,landY,group,0)){
-                w->shipFormationId092=(uint8_t)group;
+                w->shipFormationId=(uint8_t)group;
                 w->destinationX=(int16_t)x;w->destinationY=(int16_t)y;
                 WalkerDetachSlotLink(c->orders->walkers,c->orders->slotWalkers,id);
             }
@@ -343,7 +343,7 @@ PercentageScaleStatus UnitTransportTargetInput(const UnitCommandUiContext *c)
         TransportFinish(c);return PercentageScaleValue;
     }
     case TransportShipActionSailingToLanding:
-        if(w->transportState130==0)return PercentageScaleValue;
+        if(w->hasLegionAboard==0)return PercentageScaleValue;
         if((c->orders->line.terrain[CursorTile(c)]&TerrainFlagWater)==0){
             (void)LegionWaterFarthestOnLine(&c->orders->line,w->x,w->y,*c->cursorX,*c->cursorY,&x,&y);
             w->destinationX=(int16_t)x;w->destinationY=(int16_t)y;
@@ -368,7 +368,7 @@ void UnitLegionTargetInput(const UnitCommandUiContext *c)
         const int32_t freshGroup=(int32_t)*c->activeFormationId;
         if(building!=0 && building==freshGroup){FormationLegionToStandardNative(c->orders,freshGroup,14);Redraw(c);return;}
         int32_t tag=-1;const uint8_t kind=c->orders->walkers[actor].type;
-        if(kind!=EnemyTransport && kind!=EgyptianTransport && kind!=EnemyWarship && kind!=EgyptianWarship)tag=c->orders->walkers[actor].formationId60;
+        if(kind!=EnemyTransport && kind!=EgyptianTransport && kind!=EnemyWarship && kind!=EgyptianWarship)tag=c->orders->walkers[actor].formationIndex;
         const int32_t y=*c->cursorY,x=*c->cursorX;
         if(actor!=0)(void)FormationLegionAttackNearNative(c->orders,x,y,freshGroup,(uint32_t)tag);
         else (void)FormationLegionMoveToNative(c->orders,x,y,freshGroup,0);

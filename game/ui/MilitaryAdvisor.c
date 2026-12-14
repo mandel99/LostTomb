@@ -16,27 +16,27 @@ enum { RequestMilitary = 0x25 };
 /* Route records 0x007770F0: the advisors read only the kind BYTE. */
 typedef struct MilitaryRouteRecord {
     uint8_t kind;
-    uint8_t reserved001[0x143];
+    uint8_t reserved[0x143];
 } MilitaryRouteRecord;
 
 /* The legion fields the advisor pages read (records 0x00BCB9C8). */
 typedef struct MilitaryAdvisorLegion {
     uint8_t state;
-    uint8_t reserved001;
+    uint8_t reserved;
     uint8_t legionId;          /* standard image and name */
     uint8_t deploymentBlocked;
     int16_t walkerType;
-    uint8_t reserved006[0x22];
+    uint8_t reserved2[0x22];
     uint8_t memberCount;
-    uint8_t reserved029[3];
+    uint8_t reserved3[3];
     int16_t morale;
-    uint8_t reserved02e[0x39];
+    uint8_t reserved4[0x39];
     uint8_t empireService;
-    uint8_t reserved068[0x12];
+    uint8_t reserved5[0x12];
     int16_t strength;
-    uint8_t reserved07c[6];
+    uint8_t reserved6[6];
     int16_t deploymentStatus;  /* negative while the legion is at home */
-    uint8_t reserved084[0x0c];
+    uint8_t reserved7[0x0c];
 } MilitaryAdvisorLegion;
 
 _Static_assert(sizeof(MilitaryRouteRecord) == 0x144, "route record stride");

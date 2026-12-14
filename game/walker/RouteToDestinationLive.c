@@ -3,9 +3,9 @@
 #include "walker/WalkerTypeIds.h"
 #include <stddef.h>
 #include "walker/TerrainUsageIds.h"
-_Static_assert(sizeof(WalkerQueryRecord)==0x184 && offsetof(WalkerQueryRecord,slotLinkId)==0x3a && offsetof(WalkerQueryRecord,isBoat)==0x76 && offsetof(WalkerQueryRecord,reserved140)==0x140,"walker offsets");
+_Static_assert(sizeof(WalkerQueryRecord)==0x184 && offsetof(WalkerQueryRecord,slotLinkId)==0x3a && offsetof(WalkerQueryRecord,isBoat)==0x76 && offsetof(WalkerQueryRecord,paceBytes)==0x140,"walker offsets");
 static int32_t LoadDirection(const WalkerQueryRecord *w) {
-    const uint8_t *p=w->reserved140;
+    const uint8_t *p=w->paceBytes;
     return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));
 }
 static uint32_t Reachable(const RouteDestinationLive *c,const WalkerQueryRecord *w,DestinationReach f) {
@@ -27,7 +27,7 @@ void WalkerRouteToDestinationLive(const RouteDestinationLive *c,int32_t id) {
         if(w->isBoat==2) length=c->waterPath(c->user,slot,w->x,w->y,w->destinationX,w->destinationY,1);
         else {
             length=0;
-            if(w->type==Warship && (w->actionState==WarshipActionMovingToAttack || w->transportOrder15c==9))
+            if(w->type==Warship && (w->actionState==WarshipActionMovingToAttack || w->shipOrder==9))
                 length=c->directionalPath(c->user,slot,w->x,w->y,w->destinationX,w->destinationY,LoadDirection(w));
             if(!length)length=c->waterPath(c->user,slot,w->x,w->y,w->destinationX,w->destinationY,0);
         }

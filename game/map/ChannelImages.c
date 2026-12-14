@@ -39,7 +39,7 @@ void MapAdjacentChannelFlags(MapSurfaceContext *c)
         const BuildingTypeRecord *b=&c->buildings[c->buildingIds[neighbor]];
         if(b->buildingType!=WaterLift ||
             (c->map->terrain[tile+(uint32_t)opposite[i]]&current&0x40u))continue;
-        const uint8_t axis=b->reservedAa[0]&1u;
+        const uint8_t axis=b->orientation&1u;
         if((i&1)?axis!=0:axis==0)c->adjacent[i*2]=1;
     }
 }

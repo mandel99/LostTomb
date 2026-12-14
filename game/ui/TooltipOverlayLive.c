@@ -20,9 +20,9 @@ const TooltipOverlayRule tooltipOverlayRules[52]={
     {1,1,0}, {0,1,0}, {1,1,0}, {0,0,0},
 };
 _Static_assert(sizeof(BuildingTypeRecord)==0x108,"native building stride");
-_Static_assert(offsetof(BuildingTypeRecord,houseFood54)==0x54,"food offset");
+_Static_assert(offsetof(BuildingTypeRecord,houseFood)==0x54,"food offset");
 _Static_assert(offsetof(BuildingTypeRecord,housePopulation)==0x1c,"population offset");
-_Static_assert(offsetof(BuildingTypeRecord,nativeE4)==0xe4,"risk offset");
+_Static_assert(offsetof(BuildingTypeRecord,houseCrimeRisk)==0xe4,"risk offset");
 _Static_assert(offsetof(HouseModel,foodTypes)==0x28,"model food offset");
 /* The native inline strcpy measures the source first (repne scasb), then
    copies forward in dwords (rep movsd) and the remaining bytes (rep movsb),
@@ -71,7 +71,7 @@ int32_t TooltipHandleOverlayLive(const TooltipOverlayLive *c){
     case OverlayReligion:v=b->houseGodCount;entry=12+(v<0?0:v>6?6:v);break;
     case OverlayFire:entry=Bands(b->fireRisk,0x2e);break;
     case OverlayDamage:entry=Bands(b->damageRisk,0x34);break;
-    case OverlayCrime:v=b->nativeE4;entry=v<=0?0x3a:v<=100?0x3b:v<=200?0x3c:v<=300?0x3d:v<500?0x3e:0x3f;break;
+    case OverlayCrime:v=b->houseCrimeRisk;entry=v<=0?0x3a:v<=100?0x3b:v<=200?0x3c:v<=300?0x3d:v<500?0x3e:0x3f;break;
     case OverlayEntertainment:v=b->houseEntertainment;entry=0x40+(v<=0?0:v>=90?10:1+v/10);break;
     case OverlayJuggler:entry=Level(b->houseBoothAccess,0x4b);break;
     case OverlayMusician:entry=Level(b->houseBandstandAccess,0x4f);break;
@@ -104,13 +104,13 @@ int32_t TooltipHandleOverlayLive(const TooltipOverlayLive *c){
         /* Native switch at 4CA37C maps resources 1..8 to sequential food slots. */
         int32_t pop=b->housePopulation;if(pop<=0)return 0;
         int32_t need=c->houseModels[b->subtype].foodTypes?pop:0,amount=0;
-        for(int32_t r=1;r<=8;++r)if(EmpireCanProduceResource(c->supply,r)||CanImport(c,r))amount+=b->houseFood54[r-1];
+        for(int32_t r=1;r<=8;++r)if(EmpireCanProduceResource(c->supply,r)||CanImport(c,r))amount+=b->houseFood[r-1];
         if(!need)entry=0x68;
         else{v=Percent(amount,need);entry=v>1000?7:v>=500?6:v>0?5:4;}break;}
     case OverlayDesirability:v=c->desirability[tile];entry=v< -10?0xa2:v<0?0xa3:v<=15?0xa4:v<=40?0xa5:v<=70?0xa6:0xa7;break;
     case OverlayFertility:v=c->fertility[tile];entry=v==0?0x6d:v<25?0x6c:v<50?0x6b:v<75?0x6a:0x69;break;
     case OverlayLabor:v=Percent(b->housesCovered,300);entry=b->housesCovered<=0?0x5e:v<=20?0x5f:v<=40?0x60:v<=60?0x61:v<=80?0x62:0x63;break;
-    case OverlayInfectedHousing:if(!b->houseSize)return 0;if(b->renderWarning087==1)entry=0x83;else if(b->renderWarning087==2)entry=0xac;else return 0;break;
+    case OverlayInfectedHousing:if(!b->houseSize)return 0;if(b->houseDiseaseState==1)entry=0x83;else if(b->houseDiseaseState==2)entry=0xac;else return 0;break;
     case OverlayEmptyHousing:if(!b->houseSize||b->housePopulation!=0)return 0;entry=0x9c;break;
     case OverlayProblems:if(!c->problems(c->userData,id))return 0;c->selection->current=0;Activate(c);return 1;
     case OverlayNative:case OverlayCityDefenses:case OverlayHideCliffs:return 0;

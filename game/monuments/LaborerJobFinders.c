@@ -36,9 +36,9 @@ int32_t LaborerFindPyramidRampJob(LaborerJobContext *c, int32_t walkerId)
                         c->summary->descriptorCounts, c->summary->descriptors) == 0) {
                     continue;
                 }
-                if (buildings[part].pyramidWorkerId64 == 0 ||
+                if (buildings[part].pyramidWorkerId == 0 ||
                         PyramidWorkerClaimActive(c->summary, part) == 0) {
-                    buildings[part].pyramidWorkerId64 = (int16_t)walkerId;
+                    buildings[part].pyramidWorkerId = (int16_t)walkerId;
                     return LaborerPyramidSetLayoutTarget(c->walkers, buildings, walkerId,
                         part, *c->summary->style, c->mastabaFirstPartBySize,
                         c->pyramidFirstPartBySize);

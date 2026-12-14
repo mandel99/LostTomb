@@ -97,12 +97,12 @@ void BuildingsUpdateDesirability(
                 }
             b->houseDesirability = (int8_t)(uint8_t)value;
         }
-        if (b->renderNativeC0 != 0) b->houseDesirability = (int8_t)(uint8_t)(b->renderNativeBe + 10);
+        if (b->hasWaterNearby != 0) b->houseDesirability = (int8_t)(uint8_t)(b->houseDesirabilityByte + 10);
         level = c->elevation[gridOffset];
-        if (level == 1) b->houseDesirability = (int8_t)(uint8_t)(b->renderNativeBe + 10);
-        else if (level == 2) b->houseDesirability = (int8_t)(uint8_t)(b->renderNativeBe + 12);
-        else if (level == 3) b->houseDesirability = (int8_t)(uint8_t)(b->renderNativeBe + 14);
-        else if (level == 4) b->houseDesirability = (int8_t)(uint8_t)(b->renderNativeBe + 16);
-        else if (level >= 5) b->houseDesirability = (int8_t)(uint8_t)(b->renderNativeBe + 18);
+        if (level == 1) b->houseDesirability = (int8_t)(uint8_t)(b->houseDesirabilityByte + 10);
+        else if (level == 2) b->houseDesirability = (int8_t)(uint8_t)(b->houseDesirabilityByte + 12);
+        else if (level == 3) b->houseDesirability = (int8_t)(uint8_t)(b->houseDesirabilityByte + 14);
+        else if (level == 4) b->houseDesirability = (int8_t)(uint8_t)(b->houseDesirabilityByte + 16);
+        else if (level >= 5) b->houseDesirability = (int8_t)(uint8_t)(b->houseDesirabilityByte + 18);
     }
 }

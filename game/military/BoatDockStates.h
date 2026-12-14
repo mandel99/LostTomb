@@ -6,13 +6,13 @@
 
 /* Native building record (0x007999D8, stride 0x108) as a docking boat reads it. */
 typedef struct BoatDockBuilding {
-    uint8_t reserved000[3];
+    uint8_t reserved[3];
     uint8_t size;                           /* 0x03 */
-    uint8_t reserved004[2];
+    uint8_t reserved2[2];
     int16_t x, y;                           /* 0x06 */
-    uint8_t reserved00a[0xb4 - 0x0a];
+    uint8_t reserved3[0xb4 - 0x0a];
     int16_t dockedBoatId;                 /* 0xB4 */
-    uint8_t reserved0b6[0x108 - 0xb6];
+    uint8_t reserved4[0x108 - 0xb6];
 } BoatDockBuilding;
 _Static_assert(sizeof(BoatDockBuilding) == 0x108 &&
     offsetof(BoatDockBuilding, dockedBoatId) == 0xb4,

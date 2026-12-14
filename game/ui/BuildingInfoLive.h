@@ -58,11 +58,11 @@ typedef enum TerrainInfoKind {
 
 /* Actual EADCB8 state, including the shared advisor, walker and terrain views. */
 typedef struct BuildingInfoLiveState {
-    int32_t storageState,reservedBc,ordersShown;
+    int32_t storageState,reserved,ordersShown;
     int32_t warshipId,transportId,formationId,hasAcademy;
     int32_t worstDesirabilityBuilding;
     union { int32_t worstDesirabilityScore,walkerIndex; }; /* EADCD8 */
-    int32_t walkerPhrase,reservedE0;
+    int32_t walkerPhrase,walkerPortrait;
     union { int32_t selectedWalkerIndex,walkerListOffset; }; /* EADCE4 */
     uint32_t advisorButtons[15];
     int32_t walkerIds[7],walkerCount,detailsShown,selection,terrainKind;
@@ -70,7 +70,7 @@ typedef struct BuildingInfoLiveState {
     struct {
         int32_t roadAccess,workerPercentage,canal,groundwater,rubbleType;
     } details;
-    int32_t buildingId,reserved70[2],tileY,tileX,gridOffset;
+    int32_t buildingId,reserved2[2],tileY,tileX,gridOffset;
     int32_t heightBlocks,widthBlocks,y,x,firstDraw;
 } BuildingInfoLiveState;
 

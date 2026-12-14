@@ -6,15 +6,15 @@
 
 /* Actual shared city bank EA1870, not a detached population snapshot. */
 typedef struct DisplacedPopulationCity {
-    uint8_t reserved0000[0x24];
+    uint8_t reserved[0x24];
     int32_t population;
-    uint8_t reserved0028[0x25c4-0x28];
+    uint8_t reserved2[0x25c4-0x28];
     int16_t peopleAtAge[100];
-    uint8_t reserved268c[0x26f8-0x268c];
+    uint8_t reserved3[0x26f8-0x268c];
     int32_t displacedPopulation;
-    uint8_t reserved26fc[0x469c-0x26fc];
+    uint8_t reserved4[0x469c-0x26fc];
     int32_t highestPopulation;
-    uint8_t reserved46a0[0x49d8-0x46a0];
+    uint8_t reserved5[0x49d8-0x46a0];
 } DisplacedPopulationCity;
 
 _Static_assert(sizeof(DisplacedPopulationCity)==0x49d8 &&

@@ -5,19 +5,19 @@
 #include "building/BuildMenuIds.h"
 #include "building/BuildingTypeIds.h"
 
-_Static_assert(sizeof(WalkerQueryRecord)==0x184 && offsetof(WalkerQueryRecord,reserved066)==0x66,"walker layout");
-_Static_assert(sizeof(BuildingTypeRecord)==0x108 && offsetof(BuildingTypeRecord,housesCovered)==0x18 && offsetof(BuildingTypeRecord,runtimeValueA8)==0xa8,"building layout");
+_Static_assert(sizeof(WalkerQueryRecord)==0x184 && offsetof(WalkerQueryRecord,serviceMetric)==0x66,"walker layout");
+_Static_assert(sizeof(BuildingTypeRecord)==0x108 && offsetof(BuildingTypeRecord,housesCovered)==0x18 && offsetof(BuildingTypeRecord,musicianShowDays)==0xa8,"building layout");
 
 static void DecayOrRaise(WalkerQueryRecord *w,int32_t v)
 {
-    const uint8_t before=w->reserved066[0];
-    w->reserved066[0]=v>(int32_t)before ? (uint8_t)v :
+    const uint8_t before=w->serviceMetric;
+    w->serviceMetric=v>(int32_t)before ? (uint8_t)v :
         (before>10 ? (uint8_t)(before-10) : 0);
 }
 static void CrimeService(const WalkerServiceDispatch *c,WalkerQueryRecord *w,int32_t amount)
 {
     HouseServiceCrime(c->house,w->x,w->y,amount);
-    w->reserved066[0]=*c->crimeMetric;
+    w->serviceMetric=*c->crimeMetric;
 }
 /* 0x004BAA10: native returns zero in full EAX even after service visits. */
 int32_t WalkerDispatchServiceLive(const WalkerServiceDispatch *c,int32_t id)
@@ -31,7 +31,7 @@ int32_t WalkerDispatchServiceLive(const WalkerServiceDispatch *c,int32_t id)
     case Citizen: count=HouseServiceLaborSeeker(c->house,w->x,w->y); break;
     case TaxCollectorWalker:
         count=HouseServiceTax(c->house,w->x,w->y);
-        w->reserved066[0]=(uint8_t)*c->taxMetric; break;
+        w->serviceMetric=(uint8_t)*c->taxMetric; break;
     case BazaarTrader: count=HouseServiceMarket(c->house,w->buildingId,w->x,w->y); break;
     case WaterCarrier: count=HouseServiceWater(c->house,w->x,w->y); break;
     case PhysicianWalker:
@@ -73,16 +73,16 @@ int32_t WalkerDispatchServiceLive(const WalkerServiceDispatch *c,int32_t id)
         DecayOrRaise(w,*c->wallMax); break;
     case Fireman:
         count=BuildingReduceNearbyServiceValue(c->nearby,w->x,w->y);
-        w->reserved066[0]=(uint8_t)count; break;
+        w->serviceMetric=(uint8_t)count; break;
     case Constable: CrimeService(c,w,*c->crime58); break;
     case Magistrate:
         HouseServiceCrime(c->house,w->x,w->y,*c->crime59);
         HouseServiceMagistrate(c->house,w->x,w->y);
-        w->reserved066[0]=*c->crimeMetric; break;
+        w->serviceMetric=*c->crimeMetric; break;
     case Juggler: count=HouseServiceJuggler(c->house,w->x,w->y); break;
     case Musician: case Dancer:
         home=(w->actionState==EntertainerActionRoaming || w->actionState==EntertainerActionReturning)?w->buildingId:w->entertainmentBuildingId;
-        kind=c->buildings[home].runtimeValueA8 ? SubmenuFarms : 1;
+        kind=c->buildings[home].musicianShowDays ? SubmenuFarms : 1;
         count=type==Musician ? c->musicianWithMode(c->house,w->x,w->y,kind) :
                           c->dancerWithMode(c->house,w->x,w->y,kind); break;
     case SenetPlayer: count=HouseServiceSenet(c->house,w->x,w->y); break;

@@ -59,9 +59,9 @@ int32_t FarmHarvestLoads(
             loads = (int32_t)((uint32_t)loads + (uint32_t)loads);
             *context->osirisDoubleYieldUsed = 1;
         }
-        building->runtimeValueA7 = 0; /* farm labor days */
+        building->farmLaborDays = 0; /* farm labor days */
         building->numWorkers = 0;
-        walkerId = building->runtimeValueB4; /* assigned laborer */
+        walkerId = building->farmLaborerId; /* assigned laborer */
         if (walkerId != 0) {
             const WalkerQueryRecord *walker = &context->walkers[walkerId];
             if (walker->state != WalkerStateDead &&
@@ -71,7 +71,7 @@ int32_t FarmHarvestLoads(
                 context->operations.laborerFindWork(
                     context->userData, walkerId);
             }
-            building->runtimeValueB4 = 0;
+            building->farmLaborerId = 0;
         }
     }
     return loads;
@@ -121,7 +121,7 @@ void FarmWarnFoodStorage(FarmStorageContext *context)
         } else if (building->buildingType == Granary ||
                    building->buildingType == GranaryUp) {
             stored = (int32_t)((uint32_t)stored +
-                (uint32_t)building->granaryFood56[0]);
+                (uint32_t)building->granaryFood[0]);
         }
     }
     {

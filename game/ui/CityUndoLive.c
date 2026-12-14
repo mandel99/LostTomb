@@ -373,7 +373,7 @@ void CityUndoTempleComplexCreate(const CityUndoLiveContext *c,
     MapSurfaceContext *surface = c->load->surface;
     BuildingTypeRecord *buildings = surface->buildings;
     BuildingTypeRecord *b = &buildings[building];
-    if (b->runtimeValue038 != 0) return;
+    if (b->prevPartBuildingId != 0) return;
     int32_t direction;
     if (initialize != 0) {
         const uint32_t player = *c->load->currentPlayer;
@@ -391,7 +391,7 @@ void CityUndoTempleComplexCreate(const CityUndoLiveContext *c,
         uint32_t group;
         if (part == 0) {
             group = TempleGroup(c, direction, 0);
-            if (initialize != 0) b->runtimeValue038 = 0;
+            if (initialize != 0) b->prevPartBuildingId = 0;
         } else {
             const int32_t previous = part == 1 ? building :
                 buildings[building].nextPartBuildingId;
@@ -405,7 +405,7 @@ void CityUndoTempleComplexCreate(const CityUndoLiveContext *c,
                 b = &buildings[current];
                 b->industryOrientation = (uint8_t)direction;
                 (void)MapBuildingUndoCapture(c->capture, current);
-                b->runtimeValue038 = (int16_t)previous;
+                b->prevPartBuildingId = (int16_t)previous;
                 buildings[previous].nextPartBuildingId = (int16_t)current;
                 b->nextPartBuildingId = 0;
             }
@@ -478,7 +478,7 @@ void CityUndoRestoreBuilding(const CityUndoLiveContext *c,
     else MapPlaceSurfaceSquare(c->load->surface, (uint16_t)building,
         b->x, b->y, size, size, 0, 0);
     if (b->buildingType == FishingWharf || b->buildingType == TransportWharf || b->buildingType == WarshipWharf)
-        b->runtimeValueB4 = 0;
+        b->boatWalkerId = 0;
     if (b->houseSize != 0) b->housePopulation = 0;
     if (StorageKind(b->buildingType)) {
         const uint8_t slot = b->storageId;

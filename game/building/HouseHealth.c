@@ -28,9 +28,9 @@ void HouseUpdateHealth(HouseHealthContext *c,
         road=MapRingActorSearch(&c->search,b->x,b->y,0,0,4,
             &x,&y,radius,0)?DistanceTo(b,x,y):(uint32_t)radius;
         player=*c->currentPlayer;
-        b->healthDistance4=(int32_t)road;b->healthDistance40000=(int32_t)water;
+        b->waterDistance=(int32_t)road;b->marshDistance=(int32_t)water;
     } else {
-        water=(uint32_t)b->healthDistance40000;road=(uint32_t)b->healthDistance4;
+        water=(uint32_t)b->marshDistance;road=(uint32_t)b->waterDistance;
     }
     if (*c->difficulty==0) road=1;
     else if (*c->difficulty==2) {bonus=8;divisor=2;}

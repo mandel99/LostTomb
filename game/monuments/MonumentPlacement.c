@@ -90,7 +90,7 @@ void MausoleumPlace(MausoleumPlacementContext *c, int32_t x, int32_t y,
     root->y = (int16_t)(d.dy + y);
     root->gridOffset = *c->gridStart + (d.dy + y) * Grid + d.dx + x;
     root->subtype = 0;
-    root->runtimeValue038 = 0;
+    root->prevPartBuildingId = 0;
     InitPart(root, d.size, registration, 1, x, y, orientation);
     MausoleumUpdateMap(c->images, buildingId);
     MapBuildingUndoCapture(c->undo, buildingId);
@@ -103,7 +103,7 @@ void MausoleumPlace(MausoleumPlacementContext *c, int32_t x, int32_t y,
         id = BuildingAllocate(c->allocation, *c->currentPlayer, MausoleumPart,
             d.dx + x, d.dy + y, 0, previous + 1);
         b = &c->buildings[id];
-        b->runtimeValue038 = (int16_t)previous;
+        b->prevPartBuildingId = (int16_t)previous;
         b->nextPartBuildingId = 0;
         c->buildings[previous].nextPartBuildingId = (int16_t)id;
         b->subtype = (int16_t)part;
@@ -159,7 +159,7 @@ static void InitPyramidPart(PyramidPartsContext *c, BuildingTypeRecord *b, int32
     b->pyramidSizeVariant = (uint8_t)variant;
     b->pyramidWorkPhase = 2;
     b->pyramidWorkColumn = 0;
-    b->pyramidWorkerId64 = 0;
+    b->pyramidWorkerId = 0;
     b->pyramidWorkRow = 0;
     b->pyramidTargetLayers = LayoutLayers(c, variant, part);
     b->pyramidRamp1Height = 0;
@@ -203,7 +203,7 @@ void PyramidCreateParts(PyramidPartsContext *c, uint32_t owner, int32_t x,
     int32_t previous = root;
 
     (void)unused;
-    r->runtimeValue038 = 0;
+    r->prevPartBuildingId = 0;
     InitPyramidPart(c, r, 0);
     /* The native WORD store keeps the low half of the DWORD total. */
     r->monumentRemainingBlocks = (int16_t)BlockTotal(c, *c->variant);
@@ -226,7 +226,7 @@ void PyramidCreateParts(PyramidPartsContext *c, uint32_t owner, int32_t x,
             offsets[part - 1][1] + y, 0, previous + 1);
         MapBuildingUndoCapture(c->entry->undo, id);
         b = &buildings[id];
-        b->runtimeValue038 = (int16_t)previous;
+        b->prevPartBuildingId = (int16_t)previous;
         buildings[previous].nextPartBuildingId = (int16_t)id;
         b->nextPartBuildingId = 0;
         b->subtype = (int16_t)part;

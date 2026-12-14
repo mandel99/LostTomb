@@ -17,13 +17,13 @@ enum {
    including when its low byte is zero. The four work counters begin at 0x84;
    the pinned work descriptors select stages 1, 2, 3 only. */
 typedef struct RoyalTombLaborerRecord {
-    uint8_t reserved000[0x60];
+    uint8_t reserved[0x60];
     int32_t stage;
     int32_t canTakeWorkers;
     int32_t chamberKind;
-    uint8_t reserved06c[0x84 - 0x6c];
+    uint8_t reserved2[0x84 - 0x6c];
     int32_t remainingWork[4];
-    uint8_t reserved094[BuildingRecordSize - 0x94];
+    uint8_t reserved3[BuildingRecordSize - 0x94];
 } RoyalTombLaborerRecord;
 
 /* Native 0x00420350 ignores its first two scalar arguments. currentStage is the

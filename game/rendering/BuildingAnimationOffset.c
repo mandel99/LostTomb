@@ -87,7 +87,7 @@ int32_t BuildingAnimationOffset(
             return WorkersThenAdvance(c,workers,image,tile,sprite);
         int32_t allowEmpty=0;
         if(type==Shipwright) {
-            const uint16_t order=(uint16_t)b->runtimeValueB4;
+            const uint16_t order=(uint16_t)b->boatOrder;
             if((order&0xf000u)==0x1000u&&(order&0x0fffu)==25u)
                 allowEmpty=1;
         }
@@ -103,8 +103,8 @@ int32_t BuildingAnimationOffset(
         buildingId=c->mainBuilding(c->userData,buildingId);
         b=&c->buildings[buildingId];
         if(b->numWorkers<=0)return 0;
-        const uint8_t show=type==Booth?b->runtimeValueA7:
-            type==Bandstand?b->runtimeValueA8:b->templeUpgrade;
+        const uint8_t show=type==Booth?b->jugglerShowDays:
+            type==Bandstand?b->musicianShowDays:b->templeUpgrade;
         return show!=0?AdvanceSprite(c,image,tile,sprite):0;
     }
     if(type==Sphinx)return AdvanceSprite(c,image,tile,sprite);

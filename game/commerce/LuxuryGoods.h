@@ -11,13 +11,13 @@ enum {
 
 typedef struct LuxuryTradeCity {
     uint8_t inUse;
-    uint8_t reserved001[2];
+    uint8_t reserved[2];
     uint8_t cultureId;
-    uint8_t reserved004;
+    uint8_t reserved2;
     uint8_t trading;
-    uint8_t reserved006[55];
+    uint8_t reserved3[55];
     uint8_t sellsLuxuryGoods;
-    uint8_t reserved03e[44];
+    uint8_t reserved4[44];
 } LuxuryTradeCity;
 
 typedef struct LuxuryGoodsContext {

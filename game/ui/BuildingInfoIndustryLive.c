@@ -8,10 +8,10 @@
 _Static_assert(offsetof(BuildingTypeRecord,storageLinkAmount)==0x3c&&
     offsetof(BuildingTypeRecord,numWorkers)==0x40&&
     offsetof(BuildingTypeRecord,farmProgress)==0x54&&
-    offsetof(BuildingTypeRecord,runtimeValueA6)==0xa6&&
-    offsetof(BuildingTypeRecord,runtimeValueA7)==0xa7&&
-    offsetof(BuildingTypeRecord,runtimeValueA8)==0xa8&&
-    offsetof(BuildingTypeRecord,industryNativeAb)==0xab&&
+    offsetof(BuildingTypeRecord,assignedWalkerCount)==0xa6&&
+    offsetof(BuildingTypeRecord,farmLaborDays)==0xa7&&
+    offsetof(BuildingTypeRecord,monumentLaborDays)==0xa8&&
+    offsetof(BuildingTypeRecord,industryReserved)==0xab&&
     offsetof(BuildingTypeRecord,secondaryInputStock)==0xcc,
     "native industry WORD stocks/progress and BYTE work-camp/curse overlays");
 
@@ -194,8 +194,8 @@ void InfoIndustryDrawWorkCamp(const InfoIndustryLiveContext *c)
     if(Ui(c)->window->details.roadAccess<1)NoRoad(c,y);
     else if(Building(c)->numWorkers<1)Multiline(c,179,2,y);
     else {
-        const int32_t entry=Building(c)->runtimeValueA6==0?3:
-            4+(Building(c)->runtimeValueA7!=0)+2*(Building(c)->runtimeValueA8!=0);
+        const int32_t entry=Building(c)->assignedWalkerCount==0?3:
+            4+(Building(c)->farmLaborDays!=0)+2*(Building(c)->monumentLaborDays!=0);
         Multiline(c,179,entry,y);
     }
     Inner(c,136,6);InfoDrawEmployment(Draw(c),Ui(c)->window->y+138);

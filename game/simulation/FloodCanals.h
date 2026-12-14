@@ -12,13 +12,13 @@
 
 /* Player record fields read by 0x004BD590 (0x00EA1870 + player * 0x49D8). */
 typedef struct FloodPlayer {
-    uint8_t reserved0000[0x24];
+    uint8_t reserved[0x24];
     int32_t native24;                        /* read by 0x00467220 */
-    uint8_t reserved0028[0x4450];
+    uint8_t reserved2[0x4450];
     int16_t osirisComplexCount;
-    uint8_t reserved447a[0x2b2];
+    uint8_t reserved3[0x2b2];
     int32_t osirisComplexBuilding;
-    uint8_t reserved4730[0x2a8];
+    uint8_t reserved4[0x2a8];
 } FloodPlayer;
 _Static_assert(sizeof(FloodPlayer) == 0x49d8 &&
     offsetof(FloodPlayer, native24) == 0x24 &&

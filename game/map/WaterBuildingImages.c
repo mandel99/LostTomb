@@ -114,7 +114,7 @@ void MapUpdateWaterLiftImage(MapSurfaceContext *surface,
     state->usesVariant=(uint8_t)MapBuildingIsFlooded(
         surface->floodTiles,surface->map->origin,surface->buildings,building);
     state->variantHigh=(uint8_t)(surface->buildings[building].farmWaterAccess!=0);
-    int32_t direction=(int32_t)((uint32_t)surface->buildings[building].reservedAa[0]-
+    int32_t direction=(int32_t)((uint32_t)surface->buildings[building].orientation-
         (uint32_t)(*surface->orientation/2));
     if (direction<0) direction=(int32_t)((uint32_t)direction+4u);
     const uint8_t alternate=MapSweepHasPassed(*surface->sweepCountdown,
@@ -136,7 +136,7 @@ uint32_t MapWaterLiftHasIntake(const uint32_t *terrain,
     int32_t building)
 {
     const BuildingTypeRecord *const b=&buildings[building];
-    const uint32_t orientation=b->reservedAa[0];
+    const uint32_t orientation=b->orientation;
     const uint32_t tile=(uint32_t)b->gridOffset;
     if ((terrain[tile+(uint32_t)offsets[orientation]]&4u)!=0) return 1;
     return (terrain[tile+(uint32_t)offsets[orientation+4u]]&4u)!=0;

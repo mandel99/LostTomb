@@ -24,18 +24,18 @@ _Static_assert(sizeof(WalkerPhraseTrader)==106 &&
     offsetof(WalkerPhraseTrader,imports)==42,"native external trader view");
 _Static_assert(sizeof(WalkerPhraseResource)==88,"native resource stride");
 _Static_assert(sizeof(WalkerQueryRecord)==388 &&
-    offsetof(WalkerQueryRecord,reserved07c)==0x7c &&
-    offsetof(WalkerQueryRecord,reserved131)==0x131 &&
-    offsetof(WalkerQueryRecord,reserved066)==0x66 &&
-    offsetof(WalkerQueryRecord,reserved06e)==0x6e,
+    offsetof(WalkerQueryRecord,phraseCounter)==0x7c &&
+    offsetof(WalkerQueryRecord,phraseGroup)==0x131 &&
+    offsetof(WalkerQueryRecord,serviceMetric)==0x66 &&
+    offsetof(WalkerQueryRecord,reserved8)==0x6e,
     "native walker phrase overlays");
 _Static_assert(sizeof(ScenarioEvent)==124 && sizeof(LaborCategory)==20,
     "native event and labor strides");
 
-#define Counter(w) ((w)->reserved07c[0])
-#define Message(w) ((w)->reserved07c[1])
-#define Group(w) ((w)->reserved131)
-#define Amount(w) ((w)->reserved066[0])
+#define Counter(w) ((w)->phraseCounter)
+#define Message(w) ((w)->phraseId)
+#define Group(w) ((w)->phraseGroup)
+#define Amount(w) ((w)->serviceMetric)
 
 static volatile WalkerPhrasePlayer *Player(const WalkerPhraseContext *c)
 {return &c->players[*c->currentPlayer];}
@@ -180,7 +180,7 @@ uint8_t WalkerPhraseProcessingBlocked(const WalkerPhraseContext *c)
         if(b->state!=BuildingStateInUse)continue;
         if((uint8_t)BuildingIsFarm(c->buildings,id)==0)continue;
         if((uint8_t)RegionHasActiveOccupant(c->occupancy,b->x,b->y,3,3)==0)continue;
-        if(b->runtimeValueB4!=0)continue;
+        if(b->boatWalkerId!=0)continue;
         const volatile WalkerPhrasePlayer *const p=Player(c);
         if(BuildingResourceIsPermitted(c->buildings,id,
             (const int16_t *)(const void *)p->resourcePermissions)==0)return 1;
@@ -246,7 +246,7 @@ uint32_t WalkerPhraseStorageCanExport(const WalkerPhraseContext *c,
 {
     int32_t node=building;
     const int32_t kind=c->buildings[node].buildingType;
-    if((kind!=StorageYard && kind!=StorageYardUp) || c->walkers[walker].reserved06e[1]>=8)return 0;
+    if((kind!=StorageYard && kind!=StorageYardUp) || c->walkers[walker].tradeLoadsHeld>=8)return 0;
     for(uint32_t i=0;i<8;++i){
         node=c->buildings[node].nextStorageBuildingId;if(node<=0)continue;
         if(c->buildings[node].loadsStoredRender<=0)continue;
@@ -268,7 +268,7 @@ uint32_t WalkerPhraseStorageCanImport(const WalkerPhraseContext *c,
     /* WORD numerator*100 cannot overflow IDIV for any DWORD denominator;
      * denominator0 is the real4CDE60 zero-return case. Result is discarded. */
     (void)ScaleValueToPercent(c->buildings[node].numWorkers,c->models[kind].laborers);
-    if((int16_t)c->walkers[walker].destinationPayload074>=8)return 0;
+    if((int16_t)c->walkers[walker].carriedAmount>=8)return 0;
     const uint32_t slot=c->buildings[node].storageId;
     int32_t eligible=0;
     for(int32_t resource=Grain;resource<36;++resource){
@@ -449,11 +449,11 @@ WalkerPhraseStatus WalkerPhraseUpdate(const WalkerPhraseContext *c,int32_t id)
         }else if(state==TradeCaravanActionTrading){
             int32_t building=w->entertainmentBuildingId;
             uint32_t owner=*c->currentPlayer;
-            int32_t trader=w->reserved06e[0];
+            int32_t trader=w->tradeCityId;
             if(WalkerPhraseStorageCanExport(c,id,owner,building,trader)!=0){
                 value=4;Group(w)=6;*c->sharedResult=value;break;
             }
-            building=w->entertainmentBuildingId;owner=*c->currentPlayer;trader=w->reserved06e[0];
+            building=w->entertainmentBuildingId;owner=*c->currentPlayer;trader=w->tradeCityId;
             if(WalkerPhraseStorageCanImport(c,id,owner,building,trader)!=0){
                 value=3;Group(w)=6;*c->sharedResult=value;break;
             }
@@ -504,7 +504,7 @@ WalkerPhraseStatus WalkerPhraseUpdate(const WalkerPhraseContext *c,int32_t id)
         if(w->actionState==WalkerActionFighting){
             const uint8_t first=c->walkers[w->targetWalkerId].type;
             if(first==Criminal){value=13;*c->sharedResult=value;Group(w)=13;break;}
-            const uint8_t second=c->walkers[w->targetId084].type;
+            const uint8_t second=c->walkers[w->targetedByWalkerId].type;
             if(second==Criminal || first==Protester || second==Protester){value=13;*c->sharedResult=value;Group(w)=13;break;}
             value=Counter(w)+14u;*c->sharedResult=value;break;
         }

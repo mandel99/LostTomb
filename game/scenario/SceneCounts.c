@@ -6,9 +6,9 @@
 #include "walker/WalkerStateIds.h"
 
 _Static_assert(offsetof(BuildingTypeRecord, immigrantWalkerId) == 0x2e &&
-    offsetof(BuildingTypeRecord, runtimeValueA6) == 0xa6 &&
+    offsetof(BuildingTypeRecord, activeShowCount) == 0xa6 &&
     offsetof(BuildingTypeRecord, templeUpgrade) == 0xa9 &&
-    offsetof(BuildingTypeRecord, runtimeValueB4) == 0xb4 &&
+    offsetof(BuildingTypeRecord, boatWalkerId) == 0xb4 &&
     offsetof(WalkerQueryRecord, state) == 0x0e &&
     offsetof(WalkerQueryRecord, entertainmentBuildingId) == 0x5e,
     "native count cleanup fields");
@@ -70,7 +70,7 @@ void CityRebuildBuildingCounts(SceneCounts *c)
             ++serviceTotal[7];
             if (b->numWorkers > 0) {
                 ++p->nativeValue4488;
-                if (b->runtimeValueB4 == 0) ++p->nativeValue4630;
+                if (b->boatWalkerId == 0) ++p->nativeValue4630;
                 ++serviceActive[7];
             }
         } else if (kind == Dock || kind == DockUp) {
@@ -128,10 +128,10 @@ void CityRebuildBuildingCounts(SceneCounts *c)
         if (forceServices ||
             BuildingIsFloodplainFarm(&c->farmQuery, id)) {
             uint8_t count = 0;
-            if (b->runtimeValueA7) { --b->runtimeValueA7; ++count; }
-            if (b->runtimeValueA8) { --b->runtimeValueA8; ++count; }
+            if (b->jugglerShowDays) { --b->jugglerShowDays; ++count; }
+            if (b->musicianShowDays) { --b->musicianShowDays; ++count; }
             if (b->templeUpgrade) { --b->templeUpgrade; ++count; }
-            b->runtimeValueA6 = count;
+            b->activeShowCount = count;
         }
     }
 }

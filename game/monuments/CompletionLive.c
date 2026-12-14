@@ -44,7 +44,7 @@ void MonumentCheckCompletionLive(const MonumentCompletionContext *c)
         case GrandRoyalTomb:progress=GrandRoyalTombProgress(c->tombs[3],id,0);flag=&b->royalTombCompletionShown;skip=512;phrase=0x247;tomb=3;break;
         default:continue;
         }
-        if(progress>=100 && (tomb!=0 || b->runtimeValue016>=-1) && *flag==0){
+        if(progress>=100 && (tomb!=0 || b->serialNumber>=-1) && *flag==0){
             if(tomb>=0){CityRefreshTombOverlay(c->overlay);MapRefreshAllTiles(c->surface);}
             *flag=1;
             goto setPhrases;

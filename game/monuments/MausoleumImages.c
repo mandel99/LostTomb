@@ -6,7 +6,7 @@
 _Static_assert(offsetof(BuildingTypeRecord,originX)==0x68 &&
     offsetof(BuildingTypeRecord,mausoleumOrientation)==0x70 &&
     offsetof(BuildingTypeRecord,monumentWorkerId)==0x5c &&
-    offsetof(BuildingTypeRecord,runtimeValue016)==0x16 &&
+    offsetof(BuildingTypeRecord,serialNumber)==0x16 &&
     offsetof(BuildingTypeRecord,complexProgressFlags)==0x64 &&
     offsetof(BuildingTypeRecord,monumentStage)==0x58 &&
     offsetof(WalkerQueryRecord,actionState)==0x38 &&
@@ -83,7 +83,7 @@ uint32_t MausoleumQueryImage(MausoleumImageContext *c,
     const int32_t kind=part.kind&0xff;
     if(kind<4){
         int32_t group;
-        if((uint16_t)b->runtimeValue016==UINT16_MAX)group=786+kind;
+        if((uint16_t)b->serialNumber==UINT16_MAX)group=786+kind;
         else{
             int32_t stage=0;
             if(b->monumentStage>=0xff &&
@@ -99,12 +99,12 @@ uint32_t MausoleumQueryImage(MausoleumImageContext *c,
             (uint32_t)(((orientation+*c->surface->orientation)/2)&1)+1u;
     }
     if(kind>=4 && kind<8){
-        if((uint16_t)b->runtimeValue016!=UINT16_MAX)*flags=5;
+        if((uint16_t)b->serialNumber!=UINT16_MAX)*flags=5;
         if(b->monumentStage==2)
             return c->surface->groups[568].firstImage+(uint32_t)(kind-4);
         if(b->monumentStage==1)return c->surface->groups[500].firstImage;
     }else if(kind>=8 && kind<14){
-        if((uint16_t)b->runtimeValue016!=UINT16_MAX)*flags=1;
+        if((uint16_t)b->serialNumber!=UINT16_MAX)*flags=1;
         if(b->monumentStage==2){
             const int32_t direction=directionImage[orientation/2]
                 [*c->surface->orientation/2];

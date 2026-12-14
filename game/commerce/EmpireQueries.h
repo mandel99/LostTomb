@@ -53,14 +53,14 @@ typedef enum EmpireRouteKind {
 typedef struct EmpireObjectRecord {
     uint8_t kind;
     uint8_t inUse;
-    uint8_t reserved02[2];
+    uint8_t reserved[2];
     int16_t x;
     int16_t y;
     uint16_t imageWidth;
     uint16_t imageHeight;
     uint16_t imageId;
     uint16_t imageOffset;
-    uint8_t reserved10[3];
+    uint8_t reserved2[3];
     /* Text 86 Left/Top/Right/Bottom: the editor button 0x004083F0 cycles it
        0..3 (0x00408411-0x0040842A); 0052EC50 shows it (0x0052F295). */
     uint8_t textAlign;
@@ -72,7 +72,7 @@ typedef struct EmpireObjectRecord {
     uint8_t isOpen;
     int16_t costToOpen;
     uint8_t soldResources[EmpireCitySoldResourceSlots];
-    uint8_t reserved2c[7];
+    uint8_t reserved3[7];
     uint8_t cityTypeCountdown;
     uint8_t boughtResources[EmpireCityResourceSlots];
     uint8_t invasionPathId;
@@ -82,7 +82,7 @@ typedef struct EmpireObjectRecord {
 
 typedef struct EmpireCityRecord {
     uint8_t inUse;
-    uint8_t reserved01;
+    uint8_t reserved;
     uint8_t kind;
     uint8_t nameId;
     uint8_t routeId;
@@ -95,7 +95,7 @@ typedef struct EmpireCityRecord {
     int16_t traderBlocked;
     int16_t mapObject;
     uint8_t isSeaTrade;
-    uint8_t reserved59;
+    uint8_t reserved2;
     int16_t traderWalkers[8];
 } EmpireCityRecord;
 
@@ -105,7 +105,7 @@ typedef struct EmpireTradeAmounts {
 
 typedef struct EmpireRouteRecord {
     uint8_t step;
-    uint8_t reserved01[3];
+    uint8_t reserved[3];
     uint32_t path;
     uint8_t points[EmpireRoutePointCount * 6];
     int32_t pathLength;
@@ -115,7 +115,7 @@ typedef struct EmpireRouteRecord {
     uint8_t kind;
     uint8_t pointCount;
     uint8_t inUse;
-    uint8_t reserved143;
+    uint8_t reserved2;
 } EmpireRouteRecord;
 
 typedef struct EmpireScrollBounds {

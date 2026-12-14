@@ -30,7 +30,7 @@ void FormationSpawnMembers(const FormationSpawnContext *c, int32_t count,
             }
             int32_t id = WalkerCreate(c->create, b->player, f->fields.type, x, y, WalkerDirectionTop);
             --count;
-            c->walkers[id].formationId60 = (int16_t)formationId;
+            c->walkers[id].formationIndex = (int16_t)formationId;
             c->walkers[id].formationAtRest = 1;
             c->walkers[id].actionState = 0x10;
         } while (count != 0);

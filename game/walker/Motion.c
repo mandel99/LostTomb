@@ -7,7 +7,7 @@ _Static_assert(offsetof(WalkerQueryRecord,previousX)==0x18,"old coordinate X");
 _Static_assert(offsetof(WalkerQueryRecord,previousY)==0x1a,"old coordinate Y");
 _Static_assert(offsetof(WalkerQueryRecord,crossCountryTerrainTimer)==0x40,"terrain timer");
 _Static_assert(offsetof(WalkerQueryRecord,combatDelay)==0x6a,"contact BYTE");
-_Static_assert(offsetof(WalkerQueryRecord,highLayer077)==0x77,"height timer");
+_Static_assert(offsetof(WalkerQueryRecord,heightAdjustedTicks)==0x77,"height timer");
 _Static_assert(offsetof(WalkerQueryRecord,targetHeight)==0x79,"target height");
 
 /* Whole3FF0 from old mixed ActorRoutePixels C; all movement children real C. */
@@ -88,7 +88,7 @@ void WalkerMoveToNextTile(const WalkerMotionContext *c,int32_t id)
         a->isOnRoad=1;
         if((terrain&TerrainFlagWater)!=0&&(sprite=c->bridgeSprites[tile])!=0){
             /* Query records start atBCD5F8; movement views start eight bytes later. */
-            a->highLayer077=18;a->targetHeight=BridgeHeight(sprite);
+            a->heightAdjustedTicks=18;a->targetHeight=BridgeHeight(sprite);
         }
     }
     kind=a->type;

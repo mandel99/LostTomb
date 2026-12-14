@@ -7,7 +7,7 @@ static void ClearHeader(DynamicQueueHeader *q)
     q->count = 0;
     q->items = 0;
     q->capacity = 0;
-    ((uint8_t *)&q->reserved00)[0] = 0;
+    ((uint8_t *)&q->reserved)[0] = 0;
     q->head = 1;
 }
 
@@ -50,7 +50,7 @@ void DynamicQueueAssign(DynamicQueueHeader *q,
     q->count = source->count;
     q->head = source->head;
     q->tail = source->tail;
-    ((uint8_t *)&q->reserved00)[0] = ((const uint8_t *)&source->reserved00)[0];
+    ((uint8_t *)&q->reserved)[0] = ((const uint8_t *)&source->reserved)[0];
     words = ((uint32_t)q->capacity * 4u) >> 2;
     for (uint32_t i = 0; i < words; ++i) q->items[i] = source->items[i];
 }

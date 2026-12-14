@@ -1,6 +1,6 @@
 #include "monuments/PyramidLevelWaitLive.h"
 #include <stddef.h>
-_Static_assert(offsetof(WalkerQueryRecord,waitTicks)==0x36 && offsetof(WalkerQueryRecord,destinationX)==0x24 && offsetof(BuildingTypeRecord,pyramidWorkerId64)==0x64,"native worker layout");
+_Static_assert(offsetof(WalkerQueryRecord,waitTicks)==0x36 && offsetof(WalkerQueryRecord,destinationX)==0x24 && offsetof(BuildingTypeRecord,pyramidWorkerId)==0x64,"native worker layout");
 /* 0x004F4440: AL is the boolean result; upper EAX bits are unspecified. */
 uint8_t PyramidLevelWaitLive(PyramidLevelWaitLiveState *c,int32_t walkerId)
 {
@@ -12,6 +12,6 @@ uint8_t PyramidLevelWaitLive(PyramidLevelWaitLiveState *c,int32_t walkerId)
     walker->waitTicks=(int16_t)((uint16_t)walker->waitTicks+1u);
     if (walker->waitTicks<delay) return 1;
     (void)PyramidLevelTile(c->construction,walker->destinationX,walker->destinationY);
-    c->buildings[building].pyramidWorkerId64=0;
+    c->buildings[building].pyramidWorkerId=0;
     return 0;
 }

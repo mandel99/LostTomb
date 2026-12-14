@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
 #include "building/BuildingStateIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,hunterBuildingId)==0x138 && offsetof(WalkerQueryRecord,actionStateBefore6_7)==0x10 &&
+_Static_assert(offsetof(WalkerQueryRecord,hunterBuildingId)==0x138 && offsetof(WalkerQueryRecord,actionStateBeforeWait)==0x10 &&
     offsetof(BuildingTypeRecord,storageLinkAmount)==0x3c, "hunter fields");
 
 enum { HunterFrames = 12, ShotFrames = 12, SearchRange = 1000, ChaseRange = 6, HomeSearchRange = 100,
@@ -85,12 +85,12 @@ static void HunterImage(const HunterLive *c, int32_t shotFrame)
     switch (w->actionState) {
     case WalkerActionDying: w->imageId = GROUP(GroupDeath) + c->corpseOffsets[w->waitTicks / 2]; return;
     case WalkerActionFighting:
-        w->imageId = GROUP(w->actionStateBefore6_7 == HunterActionReturning ? GroupCarryFight : GroupFight) +
+        w->imageId = GROUP(w->actionStateBeforeWait == HunterActionReturning ? GroupCarryFight : GroupFight) +
             w->animationFrame * 8 + *c->imageDirection;
         return;
     case WalkerActionOnFerry: return;
     case WalkerActionWaitingForFerry:
-        w->imageId = GROUP(w->actionStateBefore6_7 == HunterActionReturning ? GroupCarry : GroupWalk) + *c->imageDirection;
+        w->imageId = GROUP(w->actionStateBeforeWait == HunterActionReturning ? GroupCarry : GroupWalk) + *c->imageDirection;
         return;
     case HunterActionPacking: w->imageId = GROUP(GroupPack) + w->waitTicks * 8 + *c->imageDirection; return;
     case HunterActionReturning: w->imageId = GROUP(GroupCarry) + w->animationFrame * 8 + *c->imageDirection; return;

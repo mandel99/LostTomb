@@ -17,9 +17,9 @@ void DeliveryFinishLive(DeliveryFinishLiveState *c,int32_t amount,uint32_t walke
         int32_t resource=b->secondaryResourceModel;int32_t mapped=resource>=1&&resource<=26?resourceMap[resource-1]:-1;
         if(b->buildingType==Brickworks&&w->resourceId==mapped)b->destinationPayloadTotal=(int16_t)((uint16_t)b->destinationPayloadTotal-1u);
         else b->destinationWalkerCount=(int16_t)((uint16_t)b->destinationWalkerCount-1u);
-    }else if(b->buildingType==Granary){b->destinationWalkerCount=(int16_t)((uint16_t)b->destinationWalkerCount-1u);b->destinationPayloadTotal=(int16_t)((uint16_t)b->destinationPayloadTotal-w->destinationPayload074);}
-    if(amount==(int16_t)w->destinationPayload074){w->actionState=CartPusherActionReturning;w->waitTicks=0;w->destinationX=w->sourceX;w->destinationY=w->sourceY;w->destinationPayload074=0;return;}
-    w->destinationPayload074=(uint16_t)(w->destinationPayload074-(uint32_t)amount);
+    }else if(b->buildingType==Granary){b->destinationWalkerCount=(int16_t)((uint16_t)b->destinationWalkerCount-1u);b->destinationPayloadTotal=(int16_t)((uint16_t)b->destinationPayloadTotal-w->carriedAmount);}
+    if(amount==(int16_t)w->carriedAmount){w->actionState=CartPusherActionReturning;w->waitTicks=0;w->destinationX=w->sourceX;w->destinationY=w->sourceY;w->carriedAmount=0;return;}
+    w->carriedAmount=(uint16_t)(w->carriedAmount-(uint32_t)amount);
     uint32_t target=DeliveryChooseDestinationLive(c->destination,walker,mode);
     if(!target){w->actionState=CartPusherActionWaiting;w->waitTicks=0;return;}
     switch(c->buildings[target].buildingType){case Granary:case GranaryUp:w->actionState=CartPusherActionToGranary;break;case StorageYard:case StorageRoom:case StorageYardUp:w->actionState=CartPusherActionToStorageYard;break;case Recruiter:w->actionState=CartPusherActionToRecruiter;break;default:w->actionState=CartPusherActionToWorkshop;break;}

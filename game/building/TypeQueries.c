@@ -72,25 +72,25 @@ _Static_assert(sizeof(BuildingTypeRecord) == BuildingRecordSize &&
     offsetof(BuildingTypeRecord, pyramidWorkRow) == 0x57 &&
     offsetof(BuildingTypeRecord, monumentStage) == 0x58 &&
     offsetof(BuildingTypeRecord, monumentWorkerId) == 0x5c &&
-    offsetof(BuildingTypeRecord, pyramidWorkerId64) == 0x64 &&
+    offsetof(BuildingTypeRecord, pyramidWorkerId) == 0x64 &&
     offsetof(BuildingTypeRecord, destinationWalkerCount) == 0x104 &&
     offsetof(BuildingTypeRecord, destinationPayloadTotal) == 0x106 &&
     offsetof(BuildingTypeRecord, originX) == 0x68 &&
     offsetof(BuildingTypeRecord, originY) == 0x6c &&
-    offsetof(BuildingTypeRecord, houseNative84) == 0x84 &&
+    offsetof(BuildingTypeRecord, houseEvolveWord) == 0x84 &&
     offsetof(BuildingTypeRecord, houseTaxIncome) == 0x8c &&
     offsetof(BuildingTypeRecord, bazaarPotterySupply) == 0x9e &&
     offsetof(BuildingTypeRecord, bazaarJewelrySupply) == 0xa0 &&
     offsetof(BuildingTypeRecord, bazaarLinenSupply) == 0xa2 &&
     offsetof(BuildingTypeRecord, bazaarBeerSupply) == 0xa4 &&
-    offsetof(BuildingTypeRecord, runtimeValueA6) == 0xa6 &&
-    offsetof(BuildingTypeRecord, runtimeValueA7) == 0xa7 &&
-    offsetof(BuildingTypeRecord, runtimeValueA8) == 0xa8 &&
+    offsetof(BuildingTypeRecord, assignedWalkerCount) == 0xa6 &&
+    offsetof(BuildingTypeRecord, farmLaborDays) == 0xa7 &&
+    offsetof(BuildingTypeRecord, monumentLaborDays) == 0xa8 &&
     offsetof(BuildingTypeRecord, templeUpgrade) == 0xa9 &&
     offsetof(BuildingTypeRecord, shipwrightBoatId) == 0xb6 &&
     offsetof(BuildingTypeRecord, moneyValue) == 0xb8 &&
     offsetof(BuildingTypeRecord, ruinHasPlague) == 0xbd &&
-    offsetof(BuildingTypeRecord, runtimeValueC1) == 0xc1 &&
+    offsetof(BuildingTypeRecord, storageId) == 0xc1 &&
     offsetof(BuildingTypeRecord, linkedFerryBuildingId) == 0xc4 &&
     offsetof(BuildingTypeRecord, ferryQueueId) == 0xca &&
     offsetof(BuildingTypeRecord, repairQueueId) == 0xcb &&
@@ -138,13 +138,13 @@ void BuildingsResetRuntimeFields(
         BuildingTypeRecord *building = &buildings[id];
         switch (building->buildingType) {
         case FerryLanding:
-            building->ferryQueueId = building->runtimeValueC1;
-            building->runtimeValueC1 = 0;
+            building->ferryQueueId = building->storageId;
+            building->storageId = 0;
             building->repairQueueId = 0;
             break;
         case Shipwright:
-            building->repairQueueId = building->runtimeValueC1;
-            building->runtimeValueC1 = 0;
+            building->repairQueueId = building->storageId;
+            building->storageId = 0;
             building->ferryQueueId = 0;
             break;
         case Bazaar:
@@ -157,7 +157,7 @@ void BuildingsResetRuntimeFields(
             building->ferryQueueId = 0;
             break;
         default:
-            building->runtimeValueC1 = 0;
+            building->storageId = 0;
             building->repairQueueId = 0;
             building->ferryQueueId = 0;
             break;
@@ -172,10 +172,10 @@ void BuildingsResetRuntimeFields(
 typedef struct LegacyBuildingRegions {
     uint8_t unchanged[0x92];                 /* state .. royalTombView, kept in place */
     uint8_t suppliesToOrientation[0x0d];   /* bazaarSupply .. industryOrientation */
-    uint8_t reserved9f;
+    uint8_t reserved;
     uint8_t fetchSlotToWalkers[0x0c];     /* bazaarFetchSlot .. storage_walker_id */
     uint8_t moneyToBlocks[0x12];           /* moneyValue .. monumentRemainingBlocks */
-    uint8_t reservedBe[2];
+    uint8_t reserved2[2];
     uint8_t inputsToPlagueRisk[0x34];     /* secondaryInputStock .. housePlagueRisk */
 } LegacyBuildingRegions;
 
@@ -183,10 +183,10 @@ typedef struct BuildingRegions {
     uint8_t unchanged[0x92];
     uint8_t addedTypeData[0x0c];           /* cleared for non-house types */
     uint8_t suppliesToOrientation[0x0d];
-    uint8_t reservedAb;
+    uint8_t reserved;
     uint8_t fetchSlotToWalkers[0x0c];
     uint8_t moneyToBlocks[0x12];
-    uint8_t reservedCa[2];
+    uint8_t reserved2[2];
     uint8_t inputsToPlagueRisk[0x34];
     uint8_t addedTail[8];                   /* problemOverlayFlags .. destination totals */
 } BuildingRegions;
@@ -646,7 +646,7 @@ bool ShipIsDocked(const WalkerQueryRecord *walkers,
     const int32_t buildingId = walkers[walkerId].buildingId;
     /* Native 0x004A431F reads the dock's WORD +0xB4 (the docked ship). */
     return buildingId != 0 &&
-        buildings[buildingId].runtimeValueB4 == walkerId;
+        buildings[buildingId].boatWalkerId == walkerId;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00486060. */
@@ -1108,9 +1108,9 @@ void EntertainerUpdateShowDays(
 {
     const WalkerQueryRecord *w = &walkers[walkerId];
     BuildingTypeRecord *b = &buildings[w->entertainmentBuildingId];
-    if (w->type == Juggler) b->runtimeValueA7 = 0x20;
-    else if (w->type == Musician) b->runtimeValueA8 = 0x20;
-    else if (w->type == Dancer) b->venueShowDaysA9 = 0x20;
+    if (w->type == Juggler) b->jugglerShowDays = 0x20;
+    else if (w->type == Musician) b->musicianShowDays = 0x20;
+    else if (w->type == Dancer) b->dancerShowDays = 0x20;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004B55F0. */
@@ -1155,7 +1155,7 @@ void GameTickUpdateTombMaterialRequests(
             continue;
         }
         const int16_t references[2] = {
-            walker->relatedBuildingId5c,
+            walker->targetBuildingId,
             walker->entertainmentBuildingId
         };
         for (int32_t reference = 0; reference < 2; ++reference) {

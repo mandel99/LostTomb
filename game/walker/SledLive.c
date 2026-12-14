@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,monumentFromPosition)==0x4c && offsetof(WalkerQueryRecord,monumentToPosition)==0x50 &&
-    offsetof(WalkerQueryRecord,monumentAction120)==0x120 && offsetof(WalkerQueryRecord,resourceId)==0x0b,"sled fields");
+    offsetof(WalkerQueryRecord,monumentWalkMode)==0x120 && offsetof(WalkerQueryRecord,resourceId)==0x0b,"sled fields");
 
 enum { LeaderSled = 0x55, LeaderOverseer = 0x60, SledWaiting = 6, SledUnloading = 0x1d,
     };
@@ -30,7 +30,7 @@ static int32_t SledLeaderKeepsSled(const WalkerQueryRecord *leader)
 
 static int32_t SledImageGroup(const WalkerQueryRecord *w)
 {
-    int32_t moving = w->monumentAction120 != 0 && w->monumentFromPosition < w->monumentToPosition;
+    int32_t moving = w->monumentWalkMode != 0 && w->monumentFromPosition < w->monumentToPosition;
     switch (w->resourceId) {
     case PlainStone: return moving ? 0xd5 : 0xce;
     case Limestone: return moving ? 0xd6 : 0xcf;

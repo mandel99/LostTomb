@@ -8,9 +8,9 @@
 
 _Static_assert(sizeof(NativeDockPlayer)==0x49d8,"native player stride");
 _Static_assert(sizeof(WalkerQueryRecord)==388,"walker stride");
-_Static_assert(offsetof(WalkerQueryRecord,reserved07a)==0x7a,"dock cursor BYTE");
+_Static_assert(offsetof(WalkerQueryRecord,searchIndex)==0x7a,"dock cursor BYTE");
 _Static_assert(offsetof(BuildingTypeRecord,industryOrientation)==0xaa,"dock orientation BYTE");
-_Static_assert(offsetof(BuildingTypeRecord,runtimeValueB4)==0xb4,"dock ship WORD");
+_Static_assert(offsetof(BuildingTypeRecord,boatWalkerId)==0xb4,"dock ship WORD");
 
 static uint32_t Difference(int32_t a,int32_t b)
 {return a>b?(uint32_t)a-(uint32_t)b:(a<b?(uint32_t)b-(uint32_t)a:0u);}
@@ -45,13 +45,13 @@ int32_t DockClaimPosition(const WaterTargetContext *c,int32_t id)
 {
     int32_t candidate=0;
     if(*c->dockCount<=0)return 0;
-    uint32_t index=c->walkers[id].reserved07a;
+    uint32_t index=c->walkers[id].searchIndex;
     if(index>=10)return 0;
     const volatile int16_t *list=&c->players[*c->currentPlayer].dockIds[index];
     do{
         candidate=*list;
         if(candidate>0){
-            const int16_t owner=c->buildings[candidate].runtimeValueB4;
+            const int16_t owner=c->buildings[candidate].boatWalkerId;
             if(owner==0||owner==id)break;
         }
         ++index;++list;
@@ -66,7 +66,7 @@ int32_t DockClaimPosition(const WaterTargetContext *c,int32_t id)
     /* Native captures Y only after X publication. */
     uint32_t y=(uint32_t)(int32_t)b->y;
     y+=orientation==0?UINT32_MAX:(orientation==2?3u:1u);
-    b->runtimeValueB4=(int16_t)id;*c->resultY=y;
+    b->boatWalkerId=(int16_t)id;*c->resultY=y;
     return candidate;
 }
 
@@ -85,7 +85,7 @@ static WaterPoint PublishPoint(const WaterTargetContext *c,int32_t id,uint32_t n
 int32_t DockFindWaitingPosition(const WaterTargetContext *c,int32_t id)
 {
     if(*c->dockCount<=0)return 0;
-    uint32_t base=*c->origin,start=c->walkers[id].reserved07a,player=*c->currentPlayer;
+    uint32_t base=*c->origin,start=c->walkers[id].searchIndex,player=*c->currentPlayer;
     if(start<10){
         const volatile int16_t *list=&c->players[player].dockIds[start];
         for(uint32_t i=start;i<10;++i,++list){
@@ -113,7 +113,7 @@ int32_t WaterFindAvailableBuilding(const WaterTargetContext *c,int32_t id)
         if(b->state!=BuildingStateInUse)continue;
         const int16_t type=b->buildingType;
         if(type!=FishingWharf&&type!=TransportWharf&&type!=WarshipWharf)continue;
-        const int16_t owner=b->runtimeValueB4;
+        const int16_t owner=b->boatWalkerId;
         if(owner!=0&&owner!=id)continue;
         (void)PublishPoint(c,building,1,2);return building;
     }
@@ -191,7 +191,7 @@ uint32_t MapNoFightingEnemy(const WaterTargetContext *c,int32_t tile)
 {
     int32_t id=c->walkerHeads[tile];if(id<=0)return 1;
     do{
-        if(c->walkers[id].reserved00d==0&&c->walkers[id].actionState==WalkerActionFighting)return 0;
+        if(c->walkers[id].isFriendly==0&&c->walkers[id].actionState==WalkerActionFighting)return 0;
         id=c->walkers[id].nextWalkerIdOnSameTile;
     }while(id!=0);
     return 1;
@@ -201,7 +201,7 @@ uint32_t MapNoFightingFriendly(const WaterTargetContext *c,int32_t tile)
 {
     int32_t id=c->walkerHeads[tile];if(id<=0)return 1;
     do{
-        if(c->walkers[id].reserved00d==1&&c->walkers[id].actionState==WalkerActionFighting)return 0;
+        if(c->walkers[id].isFriendly==1&&c->walkers[id].actionState==WalkerActionFighting)return 0;
         const int32_t next=c->walkers[id].nextWalkerIdOnSameTile;
         if(id==next)return 1;id=next;
     }while(id!=0);

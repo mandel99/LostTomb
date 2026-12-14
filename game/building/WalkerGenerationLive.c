@@ -15,23 +15,23 @@ _Static_assert(sizeof(WalkerQueryRecord)==0x184,"walker stride");
 _Static_assert(offsetof(BuildingTypeRecord,walkerId)==0x2a,"primary slot");
 _Static_assert(offsetof(BuildingTypeRecord,housesCovered)==0x18,"coverage");
 _Static_assert(offsetof(BuildingTypeRecord,walkerSpawnDelay)==0x32,"spawn delay");
-_Static_assert(offsetof(BuildingTypeRecord,runtimeValueA6)==0xa6,"guild count");
+_Static_assert(offsetof(BuildingTypeRecord,assignedWalkerCount)==0xa6,"guild count");
 _Static_assert(offsetof(WalkerQueryRecord,buildingId)==0x5a,"home building");
-_Static_assert(offsetof(WalkerQueryRecord,monumentAction120)==0x120,"monument action");
+_Static_assert(offsetof(WalkerQueryRecord,monumentWalkMode)==0x120,"monument action");
 _Static_assert(offsetof(BuildingTypeRecord,loadsStoredRender)==0x3c,"native stock word");
 _Static_assert(offsetof(BuildingTypeRecord,secondaryInputStock)==0xcc,"secondary stock word");
-_Static_assert(offsetof(BuildingTypeRecord,nativeC3)==0xc3,"warning byte");
+_Static_assert(offsetof(BuildingTypeRecord,problemFlag)==0xc3,"warning byte");
 _Static_assert(offsetof(BuildingTypeRecord,bazaarPotterySupply)==0x9e,"special slot 1");
 _Static_assert(offsetof(BuildingTypeRecord,dockWalkerIds)==0xae,"dock slots");
-_Static_assert(offsetof(WalkerQueryRecord,destinationPayload074)==0x74,"native payload");
-_Static_assert(offsetof(BuildingTypeRecord,runtimeValueB4)==0xb4,"shipwright request / secondary market service");
+_Static_assert(offsetof(WalkerQueryRecord,carriedAmount)==0x74,"native payload");
+_Static_assert(offsetof(BuildingTypeRecord,boatWalkerId)==0xb4,"shipwright request / secondary market service");
 _Static_assert(offsetof(BuildingTypeRecord,shipwrightBoatId)==0xb6,"storage / market secondary slot");
 _Static_assert(offsetof(BuildingTypeRecord,farmProgress)==0x54,"shipwright build progress");
 _Static_assert(offsetof(BuildingTypeRecord,linkedFerryBuildingId)==0xc4,"ferry link");
 _Static_assert(offsetof(BuildingTypeRecord,storageId)==0xc1,"storage selector");
 _Static_assert(offsetof(BuildingTypeRecord,industryOrientation)==0xaa,"temple road parameter");
 _Static_assert(offsetof(WalkerQueryRecord,formationId)==0x11c,"ferry path ID");
-_Static_assert(offsetof(WalkerQueryRecord,transportState124)==0x124,"ship construction state");
+_Static_assert(offsetof(WalkerQueryRecord,unusedCombatCell)==0x124,"ship construction state");
 _Static_assert(offsetof(WalkerQueryRecord,hitPoints)==0x128 && offsetof(WalkerQueryRecord,maximumHitPoints)==0x12c,"ship hit points");
 _Static_assert(offsetof(WalkerQueryRecord,nameId)==0x70 && offsetof(WalkerQueryRecord,nameGroup)==0x98,"priest name");
 _Static_assert(offsetof(WalkerQueryRecord,carriedGoods)==0x9c && offsetof(WalkerQueryRecord,buyerAmounts)==0xbc,"buyer arrays");
@@ -39,7 +39,7 @@ _Static_assert(offsetof(WalkerQueryRecord,carrierStockIndex)==0x7a,"requested re
 static ScenarioPlayerRuntime *Player(const WalkerGenerationLiveState *c){
     return (ScenarioPlayerRuntime *)(void *)c->players+*c->currentPlayer;
 }
-static void Warning(BuildingTypeRecord *b){if(b->housesCovered<=0)b->nativeC3=2;}
+static void Warning(BuildingTypeRecord *b){if(b->housesCovered<=0)b->problemFlag=2;}
 static bool HasRoadAccess(WalkerGenerationLiveState *c,int32_t id,int limit){
     BuildingTypeRecord *b=&c->buildings[id];
     if(!MapHasRoadAccess(c->road,b->x,b->y,b->size))return false;
@@ -100,11 +100,11 @@ static void Entertainment(WalkerGenerationLiveState *c,int32_t id,int n){
     if(BuildingFollowLink(c->buildings,id)!=id)return;
     if(n==1&&ValidSlot(c,id,Juggler))return;
     if(!HasRoadAccess(c,id,50))return;
-    if(n==1){if(Delayed(c,b,fast)&&b->runtimeValueA7)SpawnSlot(c,id,Juggler,&b->walkerId,12,true);return;}
+    if(n==1){if(Delayed(c,b,fast)&&b->jugglerShowDays)SpawnSlot(c,id,Juggler,&b->walkerId,12,true);return;}
     if(b->bazaarPotterySupply&&b->bazaarJewelrySupply&&(n==2||b->bazaarLinenSupply))return;
     if(!Delayed(c,b,n==2?fast:triple))return;
-    if(b->runtimeValueA7&&!b->bazaarPotterySupply){SpawnSlot(c,id,Juggler,&b->bazaarPotterySupply,12,true);if(n==2)return;}
-    if(b->runtimeValueA8&&!b->bazaarJewelrySupply)SpawnSlot(c,id,Musician,&b->bazaarJewelrySupply,12,true);
+    if(b->jugglerShowDays&&!b->bazaarPotterySupply){SpawnSlot(c,id,Juggler,&b->bazaarPotterySupply,12,true);if(n==2)return;}
+    if(b->musicianShowDays&&!b->bazaarJewelrySupply)SpawnSlot(c,id,Musician,&b->bazaarJewelrySupply,12,true);
     if(n==3&&b->bazaarLinenBuyerEnabled&&!b->bazaarLinenSupply)SpawnSlot(c,id,Dancer,&b->bazaarLinenSupply,12,true);
 }
 static void SpawnTowerSentry(WalkerGenerationLiveState *c,int32_t id){
@@ -122,12 +122,12 @@ static void Industry(WalkerGenerationLiveState *c,int32_t id,bool *farmSeen){
     }else if(!c->produced(c->user,id))return;
     c->startProduction(c->user,id);
     int32_t w=Spawn(c,b,DeliveryMan,4,false);uint8_t resource=b->resourceId;
-    b->walkerId=(int16_t)w;c->walkers[w].actionState=CartPusherActionWaiting;c->walkers[w].destinationPayload074=(uint16_t)payload;
+    b->walkerId=(int16_t)w;c->walkers[w].actionState=CartPusherActionWaiting;c->walkers[w].carriedAmount=(uint16_t)payload;
     c->walkers[w].resourceId=resource;c->walkers[w].buildingId=(int16_t)id;c->walkers[w].waitTicks=30;
     /* Native local byte is sticky across buildings in this tick. */
     if(*farmSeen&&b->buildingType==GrainFarm&&Player(c)->resourcePermissions[9]==0){
         w=Spawn(c,b,DeliveryMan,4,false);b->shipwrightBoatId=(int16_t)w;
-        c->walkers[w].actionState=CartPusherActionWaiting;c->walkers[w].destinationPayload074=100;c->walkers[w].resourceId=9;c->walkers[w].buildingId=(int16_t)id;c->walkers[w].waitTicks=30;
+        c->walkers[w].actionState=CartPusherActionWaiting;c->walkers[w].carriedAmount=100;c->walkers[w].resourceId=9;c->walkers[w].buildingId=(int16_t)id;c->walkers[w].waitTicks=30;
     }
 }
 static void DockSlots(WalkerGenerationLiveState *c,int32_t id){
@@ -165,15 +165,15 @@ static void SpawnWaterCarrier(WalkerGenerationLiveState *c,int32_t id){
     int32_t t=Interval(p,ticks);if(t>=0&&++b->walkerSpawnDelay>t)SpawnSlot(c,id,WaterCarrier,&b->walkerId,1,true);
 }
 static void ClearSecondary(WalkerGenerationLiveState *c,BuildingTypeRecord *b,int type){
-    int w=b->runtimeValueB4;if(w&&(c->walkers[w].state!=WalkerStateAlive||c->walkers[w].type!=type))b->runtimeValueB4=0;
+    int w=b->boatWalkerId;if(w&&(c->walkers[w].state!=WalkerStateAlive||c->walkers[w].type!=type))b->boatWalkerId=0;
 }
 static void GoldCarrier(WalkerGenerationLiveState *c,int32_t id){
     BuildingTypeRecord *b=&c->buildings[id];Warning(b);ClearSecondary(c,b,FishingBoat);
     if(!HasRoadAccess(c,id,50)||ValidSlot(c,id,DeliveryMan)||!b->walkerSpawnDelay)return;
-    b->walkerSpawnDelay=0;b->pyramidWorkerId64=0;
+    b->walkerSpawnDelay=0;b->pyramidWorkerId=0;
     Player(c)->exportsAccumulator+=100u;b->resourceId=Fish;
-    int w=Spawn(c,b,DeliveryMan,4,false);c->walkers[w].actionState=CartPusherActionWaiting;c->walkers[w].destinationPayload074=100;
-    if(TempleBonus(c,0,2))c->walkers[w].destinationPayload074=200;
+    int w=Spawn(c,b,DeliveryMan,4,false);c->walkers[w].actionState=CartPusherActionWaiting;c->walkers[w].carriedAmount=100;
+    if(TempleBonus(c,0,2))c->walkers[w].carriedAmount=200;
     c->walkers[w].resourceId=7;b->walkerId=(int16_t)w;c->walkers[w].buildingId=(int16_t)id;c->walkers[w].waitTicks=30;
 }
 /* The native hut and meeting place (water_image_* hold their image base and
@@ -222,40 +222,40 @@ static void Gatherers(WalkerGenerationLiveState *c,int32_t id,int t){
         b->loadsStoredRender=(int16_t)((uint16_t)b->loadsStoredRender-100u);
         if(first)b->resourceId=Wood;
         c->walkers[w].actionState=CartPusherActionWaiting;c->walkers[w].resourceId=first?0x14:0x16;
-        c->walkers[w].buildingId=(int16_t)id;c->walkers[w].waitTicks=30;c->walkers[w].destinationPayload074=100;
+        c->walkers[w].buildingId=(int16_t)id;c->walkers[w].waitTicks=30;c->walkers[w].carriedAmount=100;
     }
     int32_t space=500-b->loadsStoredRender,cost=first?25:50;
     if(want*cost>space)want=space/cost;
     uint8_t type=first?0x4b:0x5a;
-    if(b->runtimeValueA6>5)b->runtimeValueA6=(uint8_t)WalkerCountAssignedToBuilding(c->walkers,id,type);
-    if(first){if(b->runtimeValueA6>=want||!*c->gathererEnabled4b)return;b->walkerSpawnDelay=0;}
+    if(b->assignedWalkerCount>5)b->assignedWalkerCount=(uint8_t)WalkerCountAssignedToBuilding(c->walkers,id,type);
+    if(first){if(b->assignedWalkerCount>=want||!*c->gathererEnabled4b)return;b->walkerSpawnDelay=0;}
     else{uint8_t enabled=*c->gathererEnabled5a;b->walkerSpawnDelay=0;if(!enabled)return;}
-    while(b->runtimeValueA6<want){
+    while(b->assignedWalkerCount<want){
         int32_t w=Spawn(c,b,type,0,false);c->walkers[w].actionState=LumberjackActionLookingForTree;c->walkers[w].buildingId=(int16_t)id;
-        int16_t wait=GathererWait(c->random);++b->runtimeValueA6;c->walkers[w].waitTicks=wait;
+        int16_t wait=GathererWait(c->random);++b->assignedWalkerCount;c->walkers[w].waitTicks=wait;
     }
 }
 /* 4666CE: shipwright request flags and construction progress. */
 static void SpawnFromShipwright(WalkerGenerationLiveState *c,int32_t id){
     BuildingTypeRecord *b=&c->buildings[id];Warning(b);
     if(!HasRoadAccess(c,id,50))return;
-    uint16_t order=(uint16_t)b->runtimeValueB4;
+    uint16_t order=(uint16_t)b->boatOrder;
     unsigned mode=order&0xf000u;
     if(!mode){
         int32_t type;
-        if(c->boatOrderPop(c->user,id,&type))b->runtimeValueB4=(int16_t)(type|0x2000);
-        else if(c->boatNeeded(c->user,&type)&&((type!=Transport&&type!=Warship)||b->loadsStoredRender>=100))b->runtimeValueB4=(int16_t)(type|0x1000);
+        if(c->boatOrderPop(c->user,id,&type))b->boatOrder=(int16_t)(type|0x2000);
+        else if(c->boatNeeded(c->user,&type)&&((type!=Transport&&type!=Warship)||b->loadsStoredRender>=100))b->boatOrder=(int16_t)(type|0x1000);
         return;
     }
-    if(mode!=0x1000&&mode!=0x2000){b->runtimeValueB4=0;return;}
+    if(mode!=0x1000&&mode!=0x2000){b->boatOrder=0;return;}
     int32_t p=Percent(c,b),rate=p>=100?10:p>=75?8:p>=50?6:p>=25?4:p>0?2:0;
     int32_t type=order&0xfff;
     if(mode==0x1000){
         int32_t dest=c->boatDestination(c->user,(uint32_t)type);
-        if(!dest){b->runtimeValueB4=0;b->farmProgress=0;return;}
+        if(!dest){b->boatOrder=0;b->farmProgress=0;return;}
         if(b->loadsStoredRender<100&&!*c->freeBoats&&type!=FishingBoat){
             int32_t wanted;rate=0;
-            if(c->boatNeeded(c->user,&wanted)&&wanted==0x19){b->runtimeValueB4=0;b->farmProgress=0;}
+            if(c->boatNeeded(c->user,&wanted)&&wanted==0x19){b->boatOrder=0;b->farmProgress=0;}
         }
         b->farmProgress=(int16_t)((uint16_t)b->farmProgress+(uint16_t)rate);
         if(b->farmProgress<160)return;
@@ -263,16 +263,16 @@ static void SpawnFromShipwright(WalkerGenerationLiveState *c,int32_t id){
         if(!c->waterNext(c->user,b->x,b->y,b->size))return;
         int32_t w=Spawn(c,b,type,0,false);
         WalkerQueryRecord *v=&c->walkers[w];v->actionState=8;
-        if(type==FishingBoat){v->transportState124=0;v->hitPoints=*c->fishingBoatWork;v->maximumHitPoints=*c->fishingBoatWork;}
+        if(type==FishingBoat){v->unusedCombatCell=0;v->hitPoints=*c->fishingBoatWork;v->maximumHitPoints=*c->fishingBoatWork;}
         else {b->loadsStoredRender=(int16_t)((uint16_t)b->loadsStoredRender-100u);if(type==Transport)c->boatInitTransport(c->user,w);else c->boatInitCombat(c->user,w);}
-        v->buildingId=(int16_t)dest;c->buildings[dest].shipwrightBoatId=(int16_t)w;b->runtimeValueB4=0;
+        v->buildingId=(int16_t)dest;c->buildings[dest].shipwrightBoatId=(int16_t)w;b->boatOrder=0;
     }else{
         WalkerQueryRecord *v=&c->walkers[type];
-        if(v->state==WalkerStateDead){b->runtimeValueB4=0;return;}
+        if(v->state==WalkerStateDead){b->boatOrder=0;return;}
         if(b->loadsStoredRender<1&&!*c->freeBoats)return;
         int32_t hp=(int32_t)((uint32_t)v->hitPoints+(uint32_t)rate);v->hitPoints=hp;
         if(!*c->freeBoats)b->loadsStoredRender=(int16_t)((uint16_t)b->loadsStoredRender-1u);
-        if(hp>=v->maximumHitPoints){v->hitPoints=v->maximumHitPoints;b->runtimeValueB4=0;v->actionState=8;}
+        if(hp>=v->maximumHitPoints){v->hitPoints=v->maximumHitPoints;b->boatOrder=0;v->actionState=8;}
     }
 }
 /* 466A65: ferry boat. Native evaluates both staffing percentages, but uses
@@ -302,25 +302,25 @@ static void StockGatherers(WalkerGenerationLiveState *c,int32_t id){
         int32_t w=Spawn(c,b,DeliveryMan,4,false);
         Player(c)->importsAccumulator+=100u;
         b->walkerId=(int16_t)w;WalkerQueryRecord *v=&c->walkers[w];
-        v->actionState=CartPusherActionWaiting;v->resourceId=8;v->buildingId=(int16_t)id;v->waitTicks=30;v->destinationPayload074=100;
-        if(TempleBonus(c,0,2))v->destinationPayload074=(uint16_t)(v->destinationPayload074*2u);
+        v->actionState=CartPusherActionWaiting;v->resourceId=8;v->buildingId=(int16_t)id;v->waitTicks=30;v->carriedAmount=100;
+        if(TempleBonus(c,0,2))v->carriedAmount=(uint16_t)(v->carriedAmount*2u);
         b->loadsStoredRender=(int16_t)((uint16_t)b->loadsStoredRender-100u);b->resourceId=GameMeat;
     }
     int32_t space=500-b->loadsStoredRender;if(want*100>space)want=space/100;
-    if(b->runtimeValueA6>5)b->runtimeValueA6=(uint8_t)WalkerCountAssignedToBuilding(c->walkers,id,Hunter);
-    if(b->runtimeValueA6>=want)return;
+    if(b->assignedWalkerCount>5)b->assignedWalkerCount=(uint8_t)WalkerCountAssignedToBuilding(c->walkers,id,Hunter);
+    if(b->assignedWalkerCount>=want)return;
     b->walkerSpawnDelay=0;
-    while(b->runtimeValueA6<want){
+    while(b->assignedWalkerCount<want){
         int32_t w=Spawn(c,b,Hunter,0,false);WalkerQueryRecord *v=&c->walkers[w];
         v->actionState=HunterActionResting;v->buildingId=(int16_t)id;
-        (void)GathererWait(c->random);v->waitTicks=(int16_t)(c->random->values->random1_15Bit&31u);++b->runtimeValueA6;
+        (void)GathererWait(c->random);v->waitTicks=(int16_t)(c->random->values->random1_15Bit&31u);++b->assignedWalkerCount;
     }
 }
 /* 4656EE: temples and temple complexes, priest names cycle per deity. */
 static void SpawnPriest(WalkerGenerationLiveState *c,int32_t id){
     static const uint8_t ticks[5]={3,7,10,15,20};
     BuildingTypeRecord *b=&c->buildings[id];
-    if(b->runtimeValue038)return;
+    if(b->prevPartBuildingId)return;
     Warning(b);if(ValidSlot(c,id,Priest))return;
     if(b->buildingType>=TempleComplexOsiris&&b->buildingType<=TempleComplexBast){
         if(!c->templeRoad(c->user,b->x,b->y,b->industryOrientation))return;
@@ -383,8 +383,8 @@ static void Market(WalkerGenerationLiveState *c,int32_t id,int32_t serial){
     MarketBuyer(c,id,&b->walkerId2,0,serial,items);
     MarketBuyer(c,id,&b->shipwrightBoatId,1,serial,items);
     if(second){
-        if(!b->runtimeValueB4&&stock){int32_t w=Spawn(c,b,BazaarTrader,0,false);b->runtimeValueB4=(int16_t)w;Home(c,w,id,1,true);}
-        else if(!BuyerActive(c,b->runtimeValueB4,BazaarTrader))b->runtimeValueB4=0;
+        if(!b->traderWalkerId&&stock){int32_t w=Spawn(c,b,BazaarTrader,0,false);b->traderWalkerId=(int16_t)w;Home(c,w,id,1,true);}
+        else if(!BuyerActive(c,b->traderWalkerId,BazaarTrader))b->traderWalkerId=0;
     }
 }
 /* 462FCF / 4633A0: storage-yard and granary cart dispatch. */
@@ -404,7 +404,7 @@ static void StorageDispatch(WalkerGenerationLiveState *c,int32_t id,bool granary
     if(granary){if(!c->granaryRoad(c->user,b->x,b->y))return;}
     else{
         int32_t link=id;
-        for(int i=0;i<8;i++){link=c->buildings[link].nextPartBuildingId;if(link)c->buildings[link].nativeC3=b->nativeC3;}
+        for(int i=0;i<8;i++){link=c->buildings[link].nextPartBuildingId;if(link)c->buildings[link].problemFlag=b->problemFlag;}
         if(!MapHasRoadAccess(c->road,b->x,b->y,b->size)&&!MapHasRoadAccess(c->road,b->x,b->y,3))return;
     }
     if(b->housesCovered<=100)WorkCampSpawnFloodplainWalker(c->camp,id);
@@ -427,8 +427,8 @@ static void StorageDispatch(WalkerGenerationLiveState *c,int32_t id,bool granary
         int32_t amount;
         if(granary){amount=StockWord(b,r);if(amount>limit)amount=limit;}
         else{amount=c->yardAmount(c->user,id,r);if(limit<amount)amount=limit;else amount=c->yardAmount(c->user,id,r);}
-        v->destinationPayload074=(uint16_t)amount;v->buildingId=(int16_t)id;b->walkerId=(int16_t)w;
-        c->storageRemove(c->user,*c->currentPlayer,granary?id:(int16_t)id,v->resourceId,(int16_t)v->destinationPayload074,granary);
+        v->carriedAmount=(uint16_t)amount;v->buildingId=(int16_t)id;b->walkerId=(int16_t)w;
+        c->storageRemove(c->user,*c->currentPlayer,granary?id:(int16_t)id,v->resourceId,(int16_t)v->carriedAmount,granary);
         return;
     }
     int32_t count=c->storageCount(c->user,a,bb);if(!count)return;
@@ -443,26 +443,26 @@ static void StorageDispatch(WalkerGenerationLiveState *c,int32_t id,bool granary
         slot=&b->shipwrightBoatId;
     }
     int32_t w=StorageCart(c,b);WalkerQueryRecord *v=&c->walkers[w];
-    v->actionState=WarehousemanActionIdle;v->resourceId=0;v->carrierStockIndex=(uint8_t)resource;v->destinationPayload074=0;*slot=(int16_t)w;v->buildingId=(int16_t)id;
+    v->actionState=WarehousemanActionIdle;v->resourceId=0;v->carrierStockIndex=(uint8_t)resource;v->carriedAmount=0;*slot=(int16_t)w;v->buildingId=(int16_t)id;
 }
 static bool GuildType(int type){return type==CarpentersGuild||type==BricklayersGuild||type==StonemasonsGuild||type==ArtisansGuild;}
 /* 00462180..0046235F: two scans, before the active-building pass. */
 static void Prelude(WalkerGenerationLiveState *c){
     *c->specialSpawned=0;*c->resetPlayerFlag=0;if(*c->soldiersAvailable>0)--*c->soldiersAvailable;
     (void)c->timeGetTime(c->user);int32_t top=*c->highestBuilding;
-    for(int32_t i=1;i<=top;i++)if(GuildType(c->buildings[i].buildingType))c->buildings[i].runtimeValueA6=0;
+    for(int32_t i=1;i<=top;i++)if(GuildType(c->buildings[i].buildingType))c->buildings[i].assignedWalkerCount=0;
     for(int32_t i=1;i<WalkerRecordCount;i++){
         WalkerQueryRecord *w=&c->walkers[i];if(!w->state)continue;
         int type=w->type==Carpenter?0xb1:w->type==Bricklayer?0xb2:w->type==StoneMason?0xb3:w->type==TombArtisan?0xe7:0;
         int id=w->buildingId;if(!type||id<=0||id>top)continue;
-        BuildingTypeRecord *b=&c->buildings[id];++b->runtimeValueA6;
-        if(b->buildingType==type&&b->runtimeValueA6>4){w->actionState=WalkerActionDying;w->monumentAction120=0;w->isGhost=1;}
+        BuildingTypeRecord *b=&c->buildings[id];++b->assignedWalkerCount;
+        if(b->buildingType==type&&b->assignedWalkerCount>4){w->actionState=WalkerActionDying;w->monumentWalkMode=0;w->isGhost=1;}
     }
     (void)c->timeGetTime(c->user);(void)c->timeGetTime(c->user);
 }
 static void Pass(WalkerGenerationLiveState *c,int32_t id,bool *farmSeen,int32_t *marketSerial){
     BuildingTypeRecord *b=&c->buildings[id];int t=b->buildingType;
-    if(t!=StorageRoom)b->nativeC3=0;
+    if(t!=StorageRoom)b->problemFlag=0;
     switch(t){
     case HouseCommonManor:case HouseSpaciousManor:case HouseElegantManor:case HouseStatelyManor:case HouseModestEstate:case HousePalatialEstate:
         if(MapHasRoadAccess(c->road,b->x,b->y,b->size)&&++b->walkerSpawnDelay>40&&!*c->specialSpawned){b->walkerSpawnDelay=0;*c->specialSpawned=1;Home(c,Spawn(c,b,Scribe,4,false),id,1,true);}break;
@@ -502,7 +502,7 @@ static void Pass(WalkerGenerationLiveState *c,int32_t id,bool *farmSeen,int32_t 
     case Shipwright:SpawnFromShipwright(c,id);break;
     case FerryLanding:SpawnFerryBoat(c,id);break;
     case Dock:case DockUp:DockSlots(c,id);break;
-    case TransportWharf:case WarshipWharf:{Warning(b);int w=b->runtimeValueB4;if(w&&(c->walkers[w].state!=WalkerStateAlive||c->walkers[w].type!=(t==TransportWharf?0x4d:0x4e)))b->runtimeValueB4=0;(void)HasRoadAccess(c,id,50);break;}
+    case TransportWharf:case WarshipWharf:{Warning(b);int w=b->boatWalkerId;if(w&&(c->walkers[w].state!=WalkerStateAlive||c->walkers[w].type!=(t==TransportWharf?0x4d:0x4e)))b->boatWalkerId=0;(void)HasRoadAccess(c,id,50);break;}
     case WoodCutter:case ReedGatherer:Gatherers(c,id,t);break;
     case ScribalSchool:case Library:case Mortuary:StockedPatrol(c,id,t);break;
     case WaterSupply:SpawnWaterCarrier(c,id);break;

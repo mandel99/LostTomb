@@ -3,17 +3,17 @@
 #include <stdint.h>
 
 typedef struct PyramidBuildingRecord {
-    uint8_t reserved00[6];
+    uint8_t reserved[6];
     int16_t x;
     int16_t y;
-    uint8_t reserved0a[8];
+    uint8_t reserved2[8];
     int16_t rootOffset;
-    uint8_t reserved14[0x40];
+    uint8_t reserved3[0x40];
     uint8_t sizeVariant;
-    uint8_t reserved55;
+    uint8_t reserved4;
     uint8_t frontierColumn;
     uint8_t frontierRow;
-    uint8_t reserved58[0xb0];
+    uint8_t reserved5[0xb0];
 } PyramidBuildingRecord;
 
 typedef struct PyramidLayoutEntry {

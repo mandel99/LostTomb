@@ -27,7 +27,7 @@ static uint8_t MonumentWorkerActive(BuildingTypeRecord *buildings,
     }
     action = walkers[walkerId].actionState;
     if (action == 6u || action == 7u)
-        action = walkers[walkerId].actionStateBefore6_7;
+        action = walkers[walkerId].actionStateBeforeWait;
     type = walkers[walkerId].type;
     if (type == Carpenter) return action == CarpenterActionGoingToSite || action == CarpenterActionWorking;
     if (type == StoneMason) return action == StonemasonActionGoingToSite || action == StonemasonActionWorking || action == StonemasonActionWaiting;
@@ -83,7 +83,7 @@ uint8_t AbuSimbelMonumentWorkerActive(
     }
     uint8_t action = walkers[walkerId].actionState;
     if (action == 6u || action == 7u)
-        action = walkers[walkerId].actionStateBefore6_7;
+        action = walkers[walkerId].actionStateBeforeWait;
     const uint8_t type = walkers[walkerId].type;
     if (type == Carpenter) return action == 9u || action == 10u;
     if (type == StoneMason) return action == 9u || action == 11u;
@@ -195,7 +195,7 @@ uint8_t RoyalTombWorkerActive(BuildingTypeRecord *buildings,
     w=&walkers[b->monumentWorkerId];
     if (!w->state) {b->monumentWorkerId=0;return 0;}
     state=w->actionState;
-    if (state==6 || state==7) state=w->actionStateBefore6_7;
+    if (state==6 || state==7) state=w->actionStateBeforeWait;
     if (w->type==StoneMason) return state==9 || state==11;
     if (w->type==TombArtisan) return state==9 || state==12;
     b->monumentWorkerId=0;

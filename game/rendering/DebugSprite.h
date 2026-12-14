@@ -9,12 +9,12 @@ typedef struct DebugSpriteDirection {
 } DebugSpriteDirection;
 
 typedef struct DebugSpriteAnimation {
-    uint8_t reserved00[12];
+    uint8_t reserved[12];
     const DebugSpriteDirection *directions;
 } DebugSpriteAnimation;
 
 typedef struct DebugSprite {
-    uint8_t reserved00[0x40];
+    uint8_t reserved[0x40];
     const DebugSpriteAnimation *animation;
     const DebugSpriteDirection *direction;
     float frame;

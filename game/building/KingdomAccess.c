@@ -40,8 +40,8 @@ void BuildingRemoveHighestSerial(BuildingAccessContext *c)
     int32_t chosen=0,best=0;
     for (int32_t i=1;i<=count;++i) {
         const BuildingTypeRecord *const b=&c->buildings[i];
-        if ((b->state==BuildingStateInUse || b->state==BuildingStateCreated) && b->runtimeValue016>best) {
-            best=b->runtimeValue016;chosen=i;
+        if ((b->state==BuildingStateInUse || b->state==BuildingStateCreated) && b->serialNumber>best) {
+            best=b->serialNumber;chosen=i;
         }
     }
     if (chosen==0) return;

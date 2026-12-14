@@ -47,7 +47,7 @@ int32_t BuildingInfoWalkerBigImage(
         default: return images->bigPeople;
         }
     case FestivalPriest: {
-        const int32_t fallbackType = walker->countingAction00b;
+        const int32_t fallbackType = walker->resourceId;
         if (fallbackType != Priest)
             return images->bigPeople + fallbackType;
         return PriestPortrait(

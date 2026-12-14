@@ -63,7 +63,7 @@ typedef struct MonumentSpotAnimation {
 } MonumentSpotAnimation;
 
 typedef struct MonumentWorkSpotBinding {
-    uint8_t reserved00[8];
+    uint8_t reserved[8];
     MonumentSpotAnimation *spot;
     int32_t initialWorkRemaining;
 } MonumentWorkSpotBinding;

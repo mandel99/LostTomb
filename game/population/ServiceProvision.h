@@ -4,29 +4,29 @@
 
 /* Actual7999D8 pool; unrelated and overlapping uses retain their storage. */
 typedef struct NativeHouseServiceRecord {
-    uint8_t state,reserved001[4],houseSize;
-    uint8_t reserved006[0x10-6];
+    uint8_t state,reserved[4],houseSize;
+    uint8_t reserved2[0x10-6];
     int16_t type,subtype;
-    uint8_t reserved014[0x1c-0x14];
+    uint8_t reserved3[0x1c-0x14];
     int16_t population;
-    uint8_t reserved01e[0x4e-0x1e];
-    uint8_t taxCoverage,reserved04f[0x6c-0x4f];
+    uint8_t reserved4[0x4e-0x1e];
+    uint8_t taxCoverage,reserved5[0x6c-0x4f];
     uint8_t juggler,musician,physician,dancer,magistrate,senet,school,library;
-    uint8_t reserved074,dentist,apothecary,water,mortuary,religion[5];
-    uint8_t reserved07e[8],zoo,bastFlag,reserved088[0xc2-0x88];
-    uint8_t missionaryFlag,reserved0c3[0xe4-0xc3];
+    uint8_t reserved6,dentist,apothecary,water,mortuary,religion[5];
+    uint8_t reserved7[8],zoo,bastFlag,reserved8[0xc2-0x88];
+    uint8_t missionaryFlag,reserved9[0xe4-0xc3];
     int32_t crime,apothecaryHealth;
-    uint8_t reserved0ec[0xfc-0xec];
+    uint8_t reserved10[0xfc-0xec];
     int32_t physicianHealth;
-    uint8_t reserved100[8];
+    uint8_t reserved11[8];
 } NativeHouseServiceRecord;
 
 /* View beginning70CE0C, advancing by the actual88-byte model stride. */
 typedef struct HouseServiceModel {
     int32_t minimumCrime;
-    uint8_t reserved004[8];
+    uint8_t reserved[8];
     int32_t taxMetric;
-    uint8_t reserved010[88-16];
+    uint8_t reserved2[88-16];
 } HouseServiceModel;
 
 typedef struct HouseServiceContext {

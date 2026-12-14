@@ -68,7 +68,7 @@ void MonumentRebuildPlayerSlots(const MonumentSlotContext *c)
     for (uint32_t id = 1; (int32_t)id <= *c->highestBuilding; ++id) {
         const uint32_t original = id;
         const BuildingTypeRecord *b = &c->buildings[id];
-        if ((b->state != BuildingStateInUse && b->state != BuildingStateCreated) || b->runtimeValue016 == -1) continue;
+        if ((b->state != BuildingStateInUse && b->state != BuildingStateCreated) || b->serialNumber == -1) continue;
         int32_t result;
         switch (b->buildingType) {
         case Pyramid:
@@ -79,7 +79,7 @@ void MonumentRebuildPlayerSlots(const MonumentSlotContext *c)
         case SmallObelisk: case LargeObelisk: case Lighthouse:
             result = MonumentDefinitionForBuilding(c, (int32_t)id); break;
         case Sphinx:
-            if (b->runtimeValue038 != 0) continue;
+            if (b->prevPartBuildingId != 0) continue;
             result = MonumentDefinitionForBuilding(c, (int32_t)id); break;
         case SunTemple: result = MonumentDefinitionForBuilding(c, (int32_t)id); id += 99; break;
         case Mausoleum: result = MonumentDefinitionForBuilding(c, (int32_t)id); id += 115; break;

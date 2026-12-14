@@ -13,18 +13,18 @@
 #include "runtime/CursorSelection.h"
 /* Native record slices; only observed fields named. */
 typedef struct FrameFormationLive {
-    uint8_t reserved00[0xc];
+    uint8_t reserved[0xc];
     int16_t native0c;
-    uint8_t reserved0e[0x32-0xe];
+    uint8_t reserved2[0x32-0xe];
     int16_t native32;
-    uint8_t reserved34[0x90-0x34];
+    uint8_t reserved3[0x90-0x34];
 } FrameFormationLive;
 typedef struct FramePlayerLive {
-    uint8_t reserved00[0x4634];
+    uint8_t reserved[0x4634];
     int32_t enemies;
-    uint8_t reserved4638[0x49a0-0x4638];
+    uint8_t reserved2[0x49a0-0x4638];
     int32_t boatsOut;
-    uint8_t reserved49a4[0x49d8-0x49a4];
+    uint8_t reserved3[0x49d8-0x49a4];
 } FramePlayerLive;
 _Static_assert(sizeof(FrameFormationLive)==0x90,"formation stride");
 _Static_assert(offsetof(FrameFormationLive,native32)==0x32,"formation field");

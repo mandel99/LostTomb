@@ -2,17 +2,17 @@
 #include "scenario/SavedGameStateRead.h"
 
 typedef struct RouteMapObject {
-    uint8_t kind, inUse, reserved02[2];
+    uint8_t kind, inUse, reserved[2];
     int16_t x, y;
-    uint8_t reserved08[4];
+    uint8_t reserved2[4];
     uint16_t image;
-    uint8_t reserved0e[84];
+    uint8_t reserved3[84];
 } RouteMapObject;
 
 typedef struct RouteImage {
-    uint8_t reserved00[12];
+    uint8_t reserved[12];
     int16_t width, height;
-    uint8_t reserved10[48];
+    uint8_t reserved2[48];
 } RouteImage;
 
 typedef struct SavedRouteBindings {

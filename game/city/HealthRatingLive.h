@@ -4,17 +4,17 @@
 #include "simulation/Disease.h"
 #include "religion/GodEffects.h"
 typedef struct HealthPlayerLive {
-    uint8_t reserved00[0x14];
+    uint8_t reserved[0x14];
     int32_t targetHealth,health;
-    uint8_t reserved1c[8];
+    uint8_t reserved2[8];
     int32_t population;
-    uint8_t reserved28[0x4478-0x28];
+    uint8_t reserved3[0x4478-0x28];
     int16_t templeEnabled;
-    uint8_t reserved447a[0x472c-0x447a];
+    uint8_t reserved4[0x472c-0x447a];
     int32_t templeId;
-    uint8_t reserved4730[0x4750-0x4730];
+    uint8_t reserved5[0x4750-0x4730];
     int32_t plagueHouseCount;
-    uint8_t reserved4754[0x49d8-0x4754];
+    uint8_t reserved6[0x49d8-0x4754];
 } HealthPlayerLive;
 _Static_assert(sizeof(HealthPlayerLive)==0x49d8 && offsetof(HealthPlayerLive,plagueHouseCount)==0x4750 && offsetof(HealthPlayerLive,templeId)==0x472c,"native player layout");
 typedef struct HealthRatingLive {

@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(BuildingTypeRecord,runtimeValueB4)==0xb4 && offsetof(WalkerQueryRecord,hitPoints)==0x128 &&
+_Static_assert(offsetof(BuildingTypeRecord,boatWalkerId)==0xb4 && offsetof(WalkerQueryRecord,hitPoints)==0x128 &&
     offsetof(WalkerQueryRecord,isBoat)==0x76, "transport ship fields");
 
 enum { ShipFrames = 12, DamagedPercent = 15, SinkFrames = 0x21, WreckFrames = 0x16,
@@ -22,7 +22,7 @@ static void MarkDock(const TransportShipLive *c, int32_t dock)
     WalkerQueryRecord *w;
     c->waterTileNextTo(c->userData, b->x, b->y, b->size);
     w = Ship(c);
-    b->runtimeValueB4 = (int16_t)(*c->resultX == w->x && *c->resultY == w->y ? *c->currentWalker : 0);
+    b->boatWalkerId = (int16_t)(*c->resultX == w->x && *c->resultY == w->y ? *c->currentWalker : 0);
 }
 
 static void ShipToExit(const TransportShipLive *c, WalkerQueryRecord *w, int32_t speed)
@@ -123,7 +123,7 @@ void WalkerTransportShipActionLive(const TransportShipLive *c)
 }
 
 enum { WarshipDamagedPercent = 15, WarshipHolding = 2 };
-_Static_assert(offsetof(WalkerQueryRecord,requestEventId)==0x132 && offsetof(WalkerQueryRecord,transportState154)==0x154,
+_Static_assert(offsetof(WalkerQueryRecord,requestEventId)==0x132 && offsetof(WalkerQueryRecord,movementPhase)==0x154,
     "warship fields");
 
 static WalkerQueryRecord *CurrentWarship(const WarshipLive *c)
@@ -160,7 +160,7 @@ static void WarshipImage(const WarshipLive *c, int32_t moving)
             if (frame > WreckFrames) frame = WreckFrames;
             w->imageId = *c->wreckImage + frame;
         }
-    } else if (moving && w->transportState154 != WarshipHolding) {
+    } else if (moving && w->movementPhase != WarshipHolding) {
         w->imageId = *c->sailImage + w->animationFrame / 3 * 8 + direction;
     } else {
         w->imageId = *c->idleImage + direction;
@@ -196,7 +196,7 @@ void WalkerWarshipActionLive(const WarshipLive *c)
         b = &c->buildings[dock];
         c->waterTileNextTo(c->userData, b->x, b->y, b->size);
         w = CurrentWarship(c);
-        b->runtimeValueB4 = (int16_t)(*c->resultX == w->x && *c->resultY == w->y ? *c->currentWalker : 0);
+        b->boatWalkerId = (int16_t)(*c->resultX == w->x && *c->resultY == w->y ? *c->currentWalker : 0);
     }
     w->isGhost = 0;
     w->isBoat = 1;

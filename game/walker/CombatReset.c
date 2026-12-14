@@ -7,17 +7,17 @@ _Static_assert(offsetof(WalkerTypeProperties, speed) == 0x20, "speed offset");
 void WalkerResetCombat(const WalkerCombatResetContext *c, int32_t walkerId)
 {
     WalkerQueryRecord *w = &c->walkers[walkerId];
-    w->transportState124 = 0;
+    w->unusedCombatCell = 0;
     w->hitPoints = c->properties[w->type].maximumDamage;
     w->maximumHitPoints = c->properties[w->type].maximumDamage;
-    w->transportState130 = 0;
+    w->hasLegionAboard = 0;
     w->hunterBuildingId = 0;
-    w->combatActionCounter134 = 0;
+    w->marchTilesMoved = 0;
     w->movementSpeed = c->properties[w->type].speed;
     w->fastRunTileLimit = c->properties[w->type].fastRunTileLimit;
-    w->combatProperty144 = c->properties[w->type].modelColumnM;
+    w->framesPerImage = c->properties[w->type].modelColumnM;
     w->frameTick = c->properties[w->type].modelColumnN;
     w->combatAttack = c->properties[w->type].attack;
-    w->transportState154 = 0;
+    w->movementPhase = 0;
     w->combatAttackBonus = AdjustByPercentage(c->properties[w->type].attack, 20);
 }

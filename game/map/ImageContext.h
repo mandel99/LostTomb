@@ -9,7 +9,7 @@ typedef struct MapImageContextRecord {
     uint8_t value0c;
     uint8_t frameCount;
     union { uint8_t active; uint8_t currentFrame; };
-    uint8_t reserved0f;
+    uint8_t reserved;
 } MapImageContextRecord;
 
 _Static_assert(sizeof(MapImageContextRecord) == 16,

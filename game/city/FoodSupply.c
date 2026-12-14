@@ -11,8 +11,8 @@ _Static_assert(sizeof(BuildingTypeRecord)==264 &&
     offsetof(BuildingTypeRecord,housePopulation)==28 &&
     offsetof(BuildingTypeRecord,numWorkers)==64 &&
     offsetof(BuildingTypeRecord,hasRoadAccess)==68 &&
-    offsetof(BuildingTypeRecord,houseFood54)==84 &&
-    offsetof(BuildingTypeRecord,granaryFood56)==86 &&
+    offsetof(BuildingTypeRecord,houseFood)==84 &&
+    offsetof(BuildingTypeRecord,granaryFood)==86 &&
     sizeof(BuildingModelRecord)==40 &&
     offsetof(BuildingModelRecord,laborers)==20,
     "native food storage overlays");
@@ -46,14 +46,14 @@ void CityRebuildFood(const CityFoodContext *c)
                     if(coverage<50){
                         uint32_t total=0;
                         for(int32_t i=1;i<=8;++i)
-                            total+=(uint32_t)(int32_t)b->granaryFood56[i];
+                            total+=(uint32_t)(int32_t)b->granaryFood[i];
                         ++*c->under50;
                         if(SignedTotal(total)>0) ++*c->under50WithFood;
                     }else{
-                        stored62+=(uint32_t)(int32_t)b->granaryFood56[6];
-                        stored66+=(uint32_t)(int32_t)b->granaryFood56[8];
+                        stored62+=(uint32_t)(int32_t)b->granaryFood[6];
+                        stored66+=(uint32_t)(int32_t)b->granaryFood[8];
                         for(int32_t i=0;i<9;++i)
-                            c->stocks[i]+=(uint32_t)(int32_t)b->granaryFood56[i];
+                            c->stocks[i]+=(uint32_t)(int32_t)b->granaryFood[i];
                         ++*c->staffedGranaries;
                         const TutorialCompletionContext *const t=c->tutorial;
                         if(*t->advisorOverride==0){
@@ -71,7 +71,7 @@ void CityRebuildFood(const CityFoodContext *c)
                 }
             }else if(b->houseSize!=0 && b->housePopulation!=0){
                 for(int32_t i=0;i<8;++i)
-                    houseFood[i+1]+=(uint32_t)(int32_t)b->houseFood54[i];
+                    houseFood[i+1]+=(uint32_t)(int32_t)b->houseFood[i];
             }
         }
 nextFood:
@@ -98,6 +98,6 @@ void CityUpdateFood(const CityFoodUpdateContext *c)
     for(int32_t id=1;id<=count;++id){
         BuildingTypeRecord *const b=&c->buildings[id];
         if(b->state==BuildingStateInUse && (b->buildingType==Bazaar || b->buildingType==BazaarUp) &&
-            editor!=0) b->granaryFood56[0]=200;
+            editor!=0) b->granaryFood[0]=200;
     }
 }

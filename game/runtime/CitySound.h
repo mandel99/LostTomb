@@ -9,7 +9,7 @@ enum { CitySoundDirectionCount = 29 };
 typedef struct CitySoundViewRecord {
     int32_t active;
     int32_t totalBuildings;
-    int32_t reserved08;
+    int32_t reserved;
     int32_t directionBuildings[CitySoundDirectionCount];
 } CitySoundViewRecord;
 

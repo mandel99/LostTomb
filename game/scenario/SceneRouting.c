@@ -155,7 +155,7 @@ void MapRoutingUpdateCitizenRect(SceneRouting *c,
                 case FortGround: cost = 6; break;
                 case FestivalSquare: cost = 4; break;
                 case WaterLift:
-                    cost = ((uint32_t)b->reservedAa[0] -
+                    cost = ((uint32_t)b->orientation -
                         (uint32_t)(*c->mapOrientation / 2)) & 1u ?
                         0xfc : 0xfa;
                     break;

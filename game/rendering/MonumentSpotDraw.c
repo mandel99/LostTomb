@@ -64,7 +64,7 @@ void RoyalTombDrawWorkSpots(MonumentSpotGroupDrawContext *c,
         &c->royalTomb[table*3];
     for(int32_t i=0;i<3;++i) {
         int32_t stage,dx,dy,image;
-        memcpy(&stage,bindings[i].reserved00,sizeof(stage));
+        memcpy(&stage,bindings[i].reserved,sizeof(stage));
         if(b->royalTombProgress!=stage)continue;
         MonumentSpotGetDrawInfoForDirection(c->draw,
             bindings[i].spot,&dx,&dy,&image,(int32_t)b->royalTombView);

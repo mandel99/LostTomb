@@ -259,7 +259,7 @@ static uint32_t Query(RoyalTombImageContext *c,
             phaseDelta+=4u;goto selectImage;
         }
     }
-    if ((uint16_t)b->runtimeValue016==UINT16_MAX && b->royalTombCompletedImage) phaseDelta+=4u;
+    if ((uint16_t)b->serialNumber==UINT16_MAX && b->royalTombCompletedImage) phaseDelta+=4u;
 selectImage:
     shape=(uint32_t)b->royalTombChamberKind;
     if (shape>TombChamberHallwayEnd) return 0;

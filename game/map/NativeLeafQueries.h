@@ -24,7 +24,7 @@ typedef struct NativeMapLeafContext {
 
 typedef struct NativeDockPlayer {
     int16_t dockIds[10]; /* EA5CD0 + player*49D8 */
-    uint8_t reserved014[0x49d8-20];
+    uint8_t reserved[0x49d8-20];
 } NativeDockPlayer;
 
 typedef struct WaterTargetContext {

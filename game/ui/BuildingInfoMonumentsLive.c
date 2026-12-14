@@ -145,7 +145,7 @@ void InfoMonumentsDrawRecruiter(const InfoMonumentsLiveContext *c)
 }
 
 _Static_assert(offsetof(BuildingTypeRecord,farmProgress)==0x54&&
-    offsetof(BuildingTypeRecord,runtimeValueB4)==0xb4&&
+    offsetof(BuildingTypeRecord,boatWalkerId)==0xb4&&
     offsetof(BuildingTypeRecord,shipwrightBoatId)==0xb6&&
     offsetof(BuildingTypeRecord,linkedFerryBuildingId)==0xc4,
     "native shipyard progress/order/boat and ferry link fields");
@@ -160,7 +160,7 @@ static int32_t BoatNeeded(const InfoMonumentsLiveContext *c,int32_t *type)
 }
 static int32_t ShipwrightState(const InfoMonumentsLiveContext *c)
 {
-    const int32_t order=Building(c)->runtimeValueB4;
+    const int32_t order=Building(c)->boatOrder;
     switch(order&0xf000) {
     case 0: {
         int32_t needed;
@@ -199,7 +199,7 @@ void InfoMonumentsDrawDock(const InfoMonumentsLiveContext *c)
     Start(c,83,101);
     if(Ui(c)->window->details.roadAccess<1)NoRoad(c,56);
     else {const int32_t p=Ui(c)->window->details.workerPercentage;
-        Text(c,101,(Building(c)->runtimeValueB4==0?6:2)+(p<1?0:p<50?1:p<75?2:3),56);}
+        Text(c,101,(Building(c)->boatWalkerId==0?6:2)+(p<1?0:p<50?1:p<75?2:3),56);}
     Workers(c);
 }
 void InfoMonumentsDrawFishingWharf(const InfoMonumentsLiveContext *c)
@@ -207,7 +207,7 @@ void InfoMonumentsDrawFishingWharf(const InfoMonumentsLiveContext *c)
     Start(c,84,102);Image(c,Add32(*Ui(c)->resourceImages,7),Ui(c)->window->x+10,Ui(c)->window->y+10);
     if(Ui(c)->window->details.roadAccess<1)NoRoad(c,56);
     else {
-        const int32_t boat=Building(c)->runtimeValueB4;int32_t entry;
+        const int32_t boat=Building(c)->boatWalkerId;int32_t entry;
         if(c->industry->players[*c->industry->currentPlayer].resourcePermissions[7]!=0)entry=9;
         else if(boat<1)entry=2;
         else switch(Ui(c)->walkers[boat].actionState) {
@@ -246,7 +246,7 @@ _Static_assert(sizeof(InfoMonumentPlayerRecord)==0x49d8&&
     offsetof(InfoMonumentPlayerRecord,available)==0x48f0,"native monument player bank");
 _Static_assert(sizeof(InfoMonumentTextResources)==8&&sizeof(InfoScriptedMonumentReport)==32&&
     sizeof(InfoLibraryReport)==56&&sizeof(InfoAbuSimbelReport)==16&&
-    sizeof(InfoMausoleumReport)==48&&offsetof(BuildingTypeRecord,runtimeValue016)==0x16&&
+    sizeof(InfoMausoleumReport)==48&&offsetof(BuildingTypeRecord,serialNumber)==0x16&&
     offsetof(BuildingTypeRecord,monumentStage)==0x58&&
     offsetof(BuildingTypeRecord,royalTombProgress)==0x60,
     "native monument report extents and signed sequence/part-stage overlays");
@@ -1734,7 +1734,7 @@ void InfoMonumentsDrawRoyalTomb(const InfoMonumentsLiveContext *c)
     MonNativeAmount(c,8, 10, report[6], (*Ui(c)->textWidth) + Ui(c)->window->x + TombLampsAmountX,
         Ui(c)->window->y + TombLampsY, (*Ui(c)->fontBlack), 0);
     int32_t y = top + MonumentTextY + (*c->drawYAccum) + MonumentLineHeight;
-    if (main->runtimeValue016 == -1) {
+    if (main->serialNumber == -1) {
         MonumentDrawText(c,MonumentTextTombReady, x, (*c->drawYAccum) + y);
         return;
     }
