@@ -1,0 +1,25 @@
+{
+  "batch": 229,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Step 6 formation-data split; no native function migrated",
+  "method": "Moved soldier layout, army regroup, herd rule, and attack-priority constants from WindowsSimulation into a focused formation-data C module; normalized table contents compare exactly with the committed source.",
+  "named": 0,
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "2400553a4bed1cefd40b9dcae2b0a842944292303769def2b0f7d31422bc4c05",
+    "library_sha256": "81fb57c6632b992ce95360841ae930cc083d3abf73382bb818cd95bf5689058e",
+    "executable_sha256": "96c5a4af59ede38984357c616eec6449ae652b192c51be8ddf10db4808f9852d",
+    "cmake_sha256": "7298aeb1bf82247a25091c5ef0b3a0c60947e7cb426a159a956ffbb0a39619be",
+    "migration_workflow_sha256": "16054ee82f7de43deddae845ca4a5132e36b0fde248207410f1cb0e607321cd9"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX",
+    "result": "0 warnings"
+  },
+  "object_comparison": {
+    "method": "Every section and relocation target of every object file before and after, with the renamed symbols mapped",
+    "result": "Release build completed without warnings; 995 of 1011 v11 objects remain identical and four split objects are new. The immediately preceding v13 Unicorn run reported 557 equal, 30 skipped, and zero differences; no algorithm changed in this data-only batch."
+  }
+}
