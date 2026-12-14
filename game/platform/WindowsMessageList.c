@@ -262,8 +262,8 @@ static int32_t Bind(WindowsMessageList *l,WindowsStartupHost *h,
         .fontTitle=GROUP(0x00f56fb4u),.fontNormal=GROUP(0x00f56f8cu),
         .fontEmpty=GROUP(0x00f56f94u)};
     l->border=(ButtonBorderContext){.drawing=h->gameImageDraw,
-        .imageBase=GROUP(0x00f5698cu),.tileX00d3b5e0=buttons->drawX,
-        .tileY00d3b5dc=buttons->drawY};
+        .imageBase=GROUP(0x00f5698cu),.drawX=buttons->drawX,
+        .drawY=buttons->drawY};
     l->noPhrases=(TextPointerTable){0};
     l->phrases=WindowsEventTextBind(h,MissionSceneStorage(scene),records);
     l->foreground=(MessageListForegroundState){.layout=&l->layout,

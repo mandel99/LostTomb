@@ -30,7 +30,7 @@ int32_t RequestDispatchStatus(const RequestStatusContext *c, int32_t index,
     for (ScenarioEvent *e = ScenarioRequestNextActive(c->events, *c->eventCount,
             NULL); e != NULL; e = ScenarioRequestNextActive(c->events, *c->eventCount, e)) {
         const ScenarioPlayerRuntime *p;
-        if (EventRecordIsEnabled0044d4c0((const uint8_t *)e) == 0) {
+        if (EventRecordIsPendingRequest((const uint8_t *)e) == 0) {
             continue;
         }
         if (n != index) {

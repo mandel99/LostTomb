@@ -126,10 +126,10 @@ int32_t MinimapResourceHeight(
 
     switch (building->buildingType) {
     case Bazaar: case BazaarUp:
-        amount = context->stockValues799a2e[base + (uint32_t)slot];
+        amount = context->stockValues[base + (uint32_t)slot];
         break;
     case Granary: case GranaryUp:
-        amount = context->stockValues799a2e[base + (uint32_t)resource];
+        amount = context->stockValues[base + (uint32_t)resource];
         break;
     case StorageYard: case StorageYardUp:
         amount = StorageyardResourceAmount(
@@ -141,7 +141,7 @@ int32_t MinimapResourceHeight(
         break;
     default:
         if (building->houseSize == 0) return 0;
-        amount = context->houseStockValues799a2c[
+        amount = context->houseStockValues[
             base + (uint32_t)slot] * 4;
         break;
     }

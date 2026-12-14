@@ -401,7 +401,7 @@ void WalkerSoldierActionLive(const SoldierLive *c) /* 0x0048E9E0 */
       sVar16 = (short)spots[SoldierChariotLayoutWide * SoldierSpotsPerLayout + (uint)(byte)w->indexInFormation].y;
     }
     else {
-      if (iVar20 != 2) goto LAB_0048ebbc;
+      if (iVar20 != 2) goto SpotByLayout;
       w->formationPositionX =
            (short)spots[SoldierChariotLayoutDeep * SoldierSpotsPerLayout + (uint)(byte)w->indexInFormation].x +
            formation->homeX;
@@ -409,7 +409,7 @@ void WalkerSoldierActionLive(const SoldierLive *c) /* 0x0048E9E0 */
     }
   }
   else {
-LAB_0048ebbc:
+SpotByLayout:
     w->formationPositionX =
          (short)spots[iVar20 * SoldierSpotsPerLayout + (uint)(byte)w->indexInFormation].x +
          formation->homeX;
@@ -442,11 +442,11 @@ LAB_0048ebbc:
     }
   }
   else if (cVar9 == SoldierActionReturningToRest) {
-LAB_0048ecc1:
+ReturnToRest:
     w->waitTicks = 0;
     w->formationAtRest = 1;
     w->destinationX = w->formationPositionX;
-LAB_0048ecdf:
+WalkToSpot:
     iVar22 = (*c->gridStart);
     w->destinationY = w->formationPositionY;
     w->destinationGridOffset =
@@ -455,23 +455,23 @@ LAB_0048ecdf:
     w = &walkers[(*c->currentWalker)];
     cVar9 = w->direction;
     if (cVar9 == '\b') {
-LAB_0048ed3f:
+ArrivedAtRest:
       iVar15 = (*c->currentWalker);
       w->actionState = SoldierActionAtRest;
     }
     else {
-LAB_00490397:
+CheckLostRoute:
       iVar15 = (*c->currentWalker);
-      if (cVar9 != '\t') goto LAB_00490594;
-LAB_0048f605:
+      if (cVar9 != '\t') goto CheckRemoved;
+DetachRoute:
       c->detachSlot(c->userData, iVar15);
       iVar15 = (*c->currentWalker);
     }
   }
   else {
     if (cVar9 == SoldierActionRetreating) {
-      if (formations[sVar10].shipWalkerId != 0) goto LAB_0048f614;
-      goto LAB_0048ecc1;
+      if (formations[sVar10].shipWalkerId != 0) goto UpdateImage;
+      goto ReturnToRest;
     }
     if (cVar9 == SoldierActionDismissed) {
       w->formationAtRest = 1;
@@ -483,9 +483,9 @@ LAB_0048f605:
       cVar9 = w->direction;
       if (cVar9 == '\b') {
         w->state = WalkerStateDead;
-        goto LAB_0048f614;
+        goto UpdateImage;
       }
-      goto LAB_00490397;
+      goto CheckLostRoute;
     }
     if (cVar9 == SoldierActionMarching) {
       w->formationAtRest = 0;
@@ -497,7 +497,7 @@ LAB_0048f605:
           sVar10 = (short)spots[SoldierChariotLayoutWide * SoldierSpotsPerLayout + (uint)(byte)w->indexInFormation].y;
         }
         else {
-          if (sVar3 != 2) goto LAB_0048ee38;
+          if (sVar3 != 2) goto MarchSpotByLayout;
           w->destinationX =
                (short)spots[SoldierChariotLayoutDeep * SoldierSpotsPerLayout + (uint)(byte)w->indexInFormation].x +
                formation->orderX;
@@ -505,7 +505,7 @@ LAB_0048f605:
         }
       }
       else {
-LAB_0048ee38:
+MarchSpotByLayout:
         w->destinationX =
              (short)spots[iVar11 * SoldierSpotsPerLayout + (uint)(byte)w->indexInFormation].x +
              formation->orderX;
@@ -536,19 +536,19 @@ LAB_0048ee38:
           w->actionState = SoldierActionDeployed;
           w->animationFrame = 0;
         }
-        goto LAB_0048f614;
+        goto UpdateImage;
       }
       if (cVar9 != '\t') {
         if (cVar9 == '\n') {
           cVar9 = w->alternativeLocationIndex;
           w->alternativeLocationIndex = cVar9 + 1U;
-          if ((byte)(cVar9 + 1U) < 0xa9) goto LAB_0048f177;
+          if ((byte)(cVar9 + 1U) < 0xa9) goto ResetAnimationFrame;
           w->state = WalkerStateDead;
           w->animationFrame = 0;
         }
-        goto LAB_0048f614;
+        goto UpdateImage;
       }
-      goto LAB_0048f605;
+      goto DetachRoute;
     }
     if (cVar9 == SoldierActionCharging) {
       w->formationAtRest = 0;
@@ -560,7 +560,7 @@ LAB_0048ee38:
           sVar10 = (short)spots[SoldierChariotLayoutWide * SoldierSpotsPerLayout + (uint)(byte)w->indexInFormation].y;
         }
         else {
-          if (sVar3 != 2) goto LAB_0048efff;
+          if (sVar3 != 2) goto ChargeSpotByLayout;
           w->destinationX =
                (short)spots[SoldierChariotLayoutDeep * SoldierSpotsPerLayout + (uint)(byte)w->indexInFormation].x +
                formation->orderX;
@@ -568,7 +568,7 @@ LAB_0048ee38:
         }
       }
       else {
-LAB_0048efff:
+ChargeSpotByLayout:
         w->destinationX =
              (short)spots[iVar11 * SoldierSpotsPerLayout + (uint)(byte)w->indexInFormation].x +
              formation->orderX;
@@ -604,21 +604,21 @@ LAB_0048efff:
         w->animationFrame = 0;
         formation->layout = FormationLayoutCharge;
         w->marchTilesMoved = 0;
-        goto LAB_0048f614;
+        goto UpdateImage;
       }
-      if (cVar9 == '\t') goto LAB_0048f605;
+      if (cVar9 == '\t') goto DetachRoute;
       if (cVar9 != '\n') {
         formation->layout = FormationLayoutColumn;
-        goto LAB_0048f614;
+        goto UpdateImage;
       }
       cVar9 = w->alternativeLocationIndex;
       w->alternativeLocationIndex = cVar9 + 1U;
       if (0xa8 < (byte)(cVar9 + 1U)) {
         w->state = WalkerStateDead;
       }
-LAB_0048f177:
+ResetAnimationFrame:
       w->animationFrame = 0;
-      goto LAB_0048f614;
+      goto UpdateImage;
     }
     if (cVar9 == SoldierActionChargeEngaging) {
       sVar10 = formation->orderX;
@@ -756,7 +756,7 @@ LAB_0048f177:
           w = &walkers[iVar15];
           cVar9 = w->direction;
           if ((cVar9 == '\t') || (cVar9 == '\n')) {
-LAB_0048f6a6:
+DeployWithoutTarget:
             w->actionState = SoldierActionDeployed;
             w->targetWalkerId = 0;
             w->animationFrame = 0;
@@ -775,15 +775,15 @@ LAB_0048f6a6:
                              (int)(short)walkers[iVar22].y,Javelin);
                 formation->missileFired = 6;
               }
-              goto LAB_0048f5db;
+              goto AdvanceAttackImage;
             }
-LAB_004902e1:
+FollowTarget:
             if (cVar9 == '\b') {
               w->destinationX =
                    walkers[w->targetWalkerId].x;
               w->destinationY =
                    walkers[w->targetWalkerId].y;
-              goto LAB_0048f605;
+              goto DetachRoute;
             }
           }
         }
@@ -793,7 +793,7 @@ LAB_004902e1:
         w->targetWalkerId = 0;
         w->animationFrame = 0;
       }
-      goto LAB_0048f614;
+      goto UpdateImage;
     }
     if (cVar9 == SoldierActionDeployed) {
       w->formationAtRest = 0;
@@ -843,14 +843,14 @@ LAB_004902e1:
       if ((walkers[iVar15].x == w->destinationX) &&
          (walkers[iVar15].y == w->destinationY)) {
         if (sVar3 == 0xf) {
-LAB_0048f8a1:
+ResumeMarch:
           w->actionState = SoldierActionMarching;
           w->alternativeLocationIndex = 0;
         }
       }
       else if ((formation->missileFired < 1) &&
               ((formation->recentFight < 1 && (formation->missileAttackTimeout < 1)))
-              ) goto LAB_0048f8a1;
+              ) goto ResumeMarch;
       if ((w->type == '\v') && (w->actionState != SoldierActionMarching)) {
         cVar9 = w->attackTimer;
         iVar22 = (int)w->targetWalkerId;
@@ -865,7 +865,7 @@ LAB_0048f8a1:
             w = &walkers[(*c->currentWalker)];
             w->attackImageOffset = 0;
             w->targetWalkerId = 0;
-            goto LAB_0048f614;
+            goto UpdateImage;
           }
           walkers[(*c->currentWalker)].attackImageOffset = 1;
           w = &walkers[iVar15];
@@ -918,12 +918,12 @@ LAB_0048f8a1:
                            (int)(short)walkers[iVar22].y,Javelin);
               formation->missileFired = 6;
             }
-LAB_0048f5db:
+AdvanceAttackImage:
             iVar15 = (*c->currentWalker);
             pbVar1 = &walkers[(*c->currentWalker)].attackImageOffset;
             bVar17 = walkers[(*c->currentWalker)].attackImageOffset + 1;
             *pbVar1 = bVar17;
-            goto joinedR0x00490040;
+            goto AttackImageCheck;
           }
         }
       }
@@ -983,7 +983,7 @@ LAB_0048f5db:
           }
         }
       }
-      goto LAB_0048f614;
+      goto UpdateImage;
     }
     if (cVar9 == SoldierActionMoppingUp) {
       w->formationAtRest = 0;
@@ -995,7 +995,7 @@ LAB_0048f5db:
       if (walkers[iVar22].actionState == WalkerActionDying) {
         w->targetWalkerId = 0;
         iVar22 = 0;
-LAB_0048fd22:
+MopUpFindTarget:
         if ((w->type == '\v') || (w->type == '\r')) {
           cVar9 = w->attackTimer;
           w->attackTimer = cVar9 + 1U;
@@ -1039,7 +1039,7 @@ LAB_0048fd22:
         c->detachSlot(c->userData, iVar15);
         iVar15 = (*c->currentWalker);
       }
-      else if (iVar22 < 1) goto LAB_0048fd22;
+      else if (iVar22 < 1) goto MopUpFindTarget;
       bVar17 = walkers[iVar15].type;
       if ((bVar17 == Archer) || (bVar17 == Charioteer)) {
         (*c->distanceY) = (int)(short)walkers[iVar15].y;
@@ -1080,8 +1080,8 @@ LAB_0048fd22:
         }
         w = &walkers[iVar15];
         cVar9 = w->direction;
-        if ((cVar9 == '\t') || (cVar9 == '\n')) goto LAB_0048f6a6;
-        if (!bVar6) goto LAB_004902e1;
+        if ((cVar9 == '\t') || (cVar9 == '\n')) goto DeployWithoutTarget;
+        if (!bVar6) goto FollowTarget;
         uVar8 = c->targetDirection(c->userData, (int)(short)walkers[iVar15].x,
                              (int)(short)walkers[iVar15].y,
                              (int)(short)walkers[iVar22].x,
@@ -1098,13 +1098,13 @@ LAB_0048fd22:
         pbVar1 = &walkers[(*c->currentWalker)].attackImageOffset;
         bVar17 = walkers[(*c->currentWalker)].attackImageOffset + 1;
         *pbVar1 = bVar17;
-joinedR0x00490040:
+AttackImageCheck:
         if (100 < bVar17) {
           *pbVar1 = 0;
         }
-        goto LAB_0048f605;
+        goto DetachRoute;
       }
-      goto LAB_0048f614;
+      goto UpdateImage;
     }
     if (cVar9 == SoldierActionAttacking) {
       w->formationAtRest = 0;
@@ -1119,11 +1119,11 @@ joinedR0x00490040:
       }
       iVar11 = formation->targetFormationId;
       if ((short)walkers[iVar22].formationId60 == iVar11) {
-        if (iVar22 < 1) goto LAB_004900c1;
+        if (iVar22 < 1) goto AttackFindTarget;
       }
       else {
         w->targetWalkerId = 0;
-LAB_004900c1:
+AttackFindTarget:
         if (w->type == '\f') {
           iVar22 = c->nearestEnemy(c->userData, (int)(short)walkers[iVar15].x,
                                 (int)(short)walkers[iVar15].y,100,iVar15);
@@ -1189,7 +1189,7 @@ LAB_004900c1:
                            (int)(short)walkers[iVar22].y,Javelin);
               formation->missileFired = 6;
             }
-            goto LAB_0048f5db;
+            goto AdvanceAttackImage;
           }
         }
         bVar6 = false;
@@ -1197,12 +1197,12 @@ LAB_004900c1:
         w = &walkers[(*c->currentWalker)];
         cVar9 = w->direction;
         iVar15 = (*c->currentWalker);
-        goto LAB_004902e1;
+        goto FollowTarget;
       }
       formation->targetFormationId = 0xffffffff;
       walkers[iVar15].actionState = SoldierActionMarching;
       walkers[iVar15].animationFrame = 0;
-      goto LAB_0048f614;
+      goto UpdateImage;
     }
     if (cVar9 == SoldierActionGoingToAcademy) {
       w->terrainUsage = TerrainUsageSoldier;
@@ -1212,9 +1212,9 @@ LAB_004900c1:
       iVar15 = (*c->currentWalker);
       w = &walkers[(*c->currentWalker)];
       cVar9 = w->direction;
-      if (cVar9 != '\b') goto LAB_00490397;
+      if (cVar9 != '\b') goto CheckLostRoute;
       w->actionState = SoldierActionJoiningFromAcademy;
-      goto LAB_0048f614;
+      goto UpdateImage;
     }
     if (cVar9 == SoldierActionLeavingForKingdom) {
       uVar4 = player->kingdomExitX;
@@ -1231,19 +1231,19 @@ LAB_004900c1:
         c->leaveTile(c->userData, (*c->currentWalker));
         iVar15 = (*c->currentWalker);
       }
-      goto LAB_0048f614;
+      goto UpdateImage;
     }
     if (cVar9 == SoldierActionAwayInKingdom) {
       w->isGhost = 1;
       w->formationAtRest = 1;
-      goto LAB_0048f614;
+      goto UpdateImage;
     }
     if (cVar9 == SoldierActionReturningFromKingdom) {
       w->isGhost = 0;
       w->waitTicks = 0;
       w->formationAtRest = 1;
       w->destinationX = w->formationPositionX;
-      goto LAB_0048ecdf;
+      goto WalkToSpot;
     }
     if ((cVar9 != SoldierActionJoiningLegion) && (cVar9 != SoldierActionJoiningFromAcademy)) {
       if (cVar9 == WalkerActionOnFerry) {
@@ -1267,7 +1267,7 @@ LAB_004900c1:
       else {
         w->actionState = SoldierActionAtRest;
       }
-      goto LAB_0048f614;
+      goto UpdateImage;
     }
     w->terrainUsage = TerrainUsageSoldier;
     w->waitTicks = 0;
@@ -1280,16 +1280,16 @@ LAB_004900c1:
     c->move(c->userData, iVar15,iVar13);
     w = &walkers[(*c->currentWalker)];
     cVar9 = w->direction;
-    if (cVar9 == '\b') goto LAB_0048ed3f;
+    if (cVar9 == '\b') goto ArrivedAtRest;
     iVar15 = (*c->currentWalker);
-    if (cVar9 == '\t') goto LAB_0048f605;
-LAB_00490594:
+    if (cVar9 == '\t') goto DetachRoute;
+CheckRemoved:
     iVar15 = (*c->currentWalker);
     if (cVar9 == '\n') {
       w->state = WalkerStateDead;
     }
   }
-LAB_0048f614:
+UpdateImage:
   iVar21 = 0;
   w = &walkers[iVar15];
   if (w->type == '\v') {
@@ -1314,7 +1314,7 @@ LAB_0048f614:
   else {
     if (w->actionState == WalkerActionFighting) {
       uVar14 = (uint)(char)w->attackDirection;
-      goto LAB_00490666;
+      goto StoreImageDirection;
     }
     if ((formation->missileFired == 0) ||
        ((cVar9 = w->direction, '\a' < cVar9 &&
@@ -1326,22 +1326,22 @@ LAB_0048f614:
         }
         else {
           if ((7 < (byte)formation->directionDelay) || (w->attackImageOffset != '\0'))
-          goto LAB_00490650;
+          goto WalkDirection;
           uVar14 = (uint)(byte)formation->directionDelay;
         }
       }
       else {
-LAB_00490650:
+WalkDirection:
         cVar9 = w->direction;
-        if (cVar9 < '\b') goto LAB_00490663;
+        if (cVar9 < '\b') goto KeepDirection;
         uVar14 = (uint)(char)w->previousDirection;
       }
     }
     else {
-LAB_00490663:
+KeepDirection:
       uVar14 = (uint)cVar9;
     }
-LAB_00490666:
+StoreImageDirection:
     (*c->imageDirection) = uVar14 - (*c->orientation);
   }
   /* w still addresses the current walker */
@@ -1360,9 +1360,9 @@ LAB_00490666:
     if (cVar9 == WalkerActionFighting) {
       bVar17 = w->attackImageOffset;
       if (bVar17 < Infantry) {
-LAB_00490a54:
+ArcherAttackImage:
         if ((*c->alternateImages) == '\0') {
-LAB_00490a73:
+ArcherOwnAttackImage:
           iVar21 = GROUP(102) + (uint)bVar17 * 8 + iVar21;
         }
         else {
@@ -1372,7 +1372,7 @@ LAB_00490a73:
       else {
         if ((*c->alternateImages) != '\0') {
           w->imageId = GROUP(255) + iVar21;
-          goto LAB_00490b28;
+          goto ImageReady;
         }
         iVar21 = GROUP(102) + iVar21;
       }
@@ -1382,8 +1382,8 @@ LAB_00490a73:
         if (cVar9 == '\x14') {
           if (bVar6) {
             bVar17 = w->attackImageOffset;
-            if ((bVar17 != WalkerNone) && (bVar17 < Infantry)) goto LAB_00490a54;
-            goto joinedR0x00490a8f;
+            if ((bVar17 != WalkerNone) && (bVar17 < Infantry)) goto ArcherAttackImage;
+            goto ArcherAttackCheck;
           }
         }
         else if (cVar9 == '\x04') {
@@ -1397,16 +1397,16 @@ LAB_00490a73:
                  (uint)frames[SoldierCorpseFrames][(int)w->waitTicks / 2] +
                  GROUP(254);
           }
-          goto LAB_00490b28;
+          goto ImageReady;
         }
         if ((*c->alternateImages) != '\0') {
           w->imageId =
                GROUP(253) + (uint)(byte)w->animationFrame * 8 + iVar18;
-          goto LAB_00490b28;
+          goto ImageReady;
         }
         uVar14 = (uint)(byte)w->animationFrame;
         iVar21 = GROUP(100);
-        goto LAB_00490b1d;
+        goto AddFrameImage;
       }
       if (w->targetWalkerId == 0) {
         if ((*c->alternateImages) == '\0') {
@@ -1421,16 +1421,16 @@ LAB_00490a73:
       }
       bVar17 = w->attackImageOffset;
       if ((bVar17 == WalkerNone) || (0xb < bVar17)) {
-joinedR0x00490a8f:
+ArcherAttackCheck:
         if (cVar7 == '\0') {
           w->imageId = GROUP(102) + 0x58 + iVar21;
         }
         else {
           w->imageId = GROUP(255) + 0x58 + iVar21;
         }
-        goto LAB_00490b28;
+        goto ImageReady;
       }
-      if (cVar7 == '\0') goto LAB_00490a73;
+      if (cVar7 == '\0') goto ArcherOwnAttackImage;
       iVar21 = GROUP(255) + (uint)bVar17 * 8 + iVar21;
     }
   }
@@ -1443,9 +1443,9 @@ joinedR0x00490a8f:
           iVar21 = GROUP(259);
           if ((*c->alternateImages) == '\0') {
             w->imageId = GROUP(105) + iVar18;
-            goto LAB_00490b28;
+            goto ImageReady;
           }
-          goto LAB_00490b20;
+          goto AddDirectionImage;
         }
         if ((*c->alternateImages) == '\0') {
           uVar14 = (int)(bVar17 - 0xc) / 2;
@@ -1468,19 +1468,19 @@ joinedR0x00490a8f:
                  (uint)frames[SoldierCorpseFrames][(int)w->waitTicks / 2] +
                  GROUP(258);
           }
-          goto LAB_00490b28;
+          goto ImageReady;
         }
         if ((*c->alternateImages) == '\0') {
           w->imageId =
                GROUP(103) + (uint)(byte)w->animationFrame * 8 + iVar18;
-          goto LAB_00490b28;
+          goto ImageReady;
         }
         uVar14 = (uint)(byte)w->animationFrame;
         iVar21 = GROUP(257);
       }
-      goto LAB_00490b1d;
+      goto AddFrameImage;
     }
-    if (cVar9 != '\r') goto LAB_00490b28;
+    if (cVar9 != '\r') goto ImageReady;
     uVar8 = (undefined1)chariotCartOffsets[(*c->imageDirection)][0];
     w->cartImageId =
          GROUP(152) + (uint)(byte)w->animationFrame * 8 + (*c->imageDirection);
@@ -1494,7 +1494,7 @@ joinedR0x00490a8f:
         iVar21 = GROUP(268);
         if ((*c->alternateImages) == '\0') {
           w->imageId = GROUP(108) + iVar18;
-          goto LAB_00490b28;
+          goto ImageReady;
         }
       }
       else {
@@ -1506,7 +1506,7 @@ joinedR0x00490a8f:
           uVar14 = (int)(bVar17 - 0xc) / 2;
           iVar21 = GROUP(268);
         }
-LAB_00490b1d:
+AddFrameImage:
         iVar21 = iVar21 + uVar14 * 8;
       }
     }
@@ -1523,7 +1523,7 @@ LAB_00490b1d:
               w->imageId =
                    GROUP(268) + (uint)frames[SoldierChariotChargeFrames][bVar17 >> 1] * 8 + iVar18;
             }
-            goto LAB_00490b28;
+            goto ImageReady;
           }
         }
         else if (cVar9 == '\x04') {
@@ -1537,28 +1537,28 @@ LAB_00490b1d:
                  (uint)frames[SoldierCorpseFrames][(int)w->waitTicks / 2] +
                  GROUP(267);
           }
-          goto LAB_00490b28;
+          goto ImageReady;
         }
         if ((*c->alternateImages) == '\0') {
           w->imageId =
                GROUP(106) + (uint)(byte)w->animationFrame * 8 + iVar18;
-          goto LAB_00490b28;
+          goto ImageReady;
         }
         uVar14 = (uint)(byte)w->animationFrame;
         iVar21 = GROUP(266);
-        goto LAB_00490b1d;
+        goto AddFrameImage;
       }
       iVar21 = GROUP(106);
       if ((*c->alternateImages) != '\0') {
         w->imageId = GROUP(266) + iVar18;
-        goto LAB_00490b28;
+        goto ImageReady;
       }
     }
-LAB_00490b20:
+AddDirectionImage:
     iVar21 = iVar21 + iVar18;
   }
   w->imageId = iVar21;
-LAB_00490b28:
+ImageReady:
   if (w->actionState == SoldierActionOnShip) {
     w->imageId = 0;
     w->cartImageId = 0;

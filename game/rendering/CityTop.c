@@ -64,22 +64,22 @@ static void BaseExtras(CityTopContext *c,int32_t building,uint32_t x,uint32_t y)
     uint16_t state,type;
     if(((uint16_t)c->ground->buildings[building].buildingType)==Sphinx){
         direction=(*c->orientation);
-        if(direction==WalkerDirectionBottom||direction==WalkerDirectionRight){state=((uint16_t)c->ground->buildings[building].subtype);if(state==0||state==3)c->operations->draw0041fff0(c->operations->userData,x,y);}
-        else if(direction==WalkerDirectionTop||direction==WalkerDirectionLeft){state=((uint16_t)c->ground->buildings[building].subtype);if(state==2||state==5)c->operations->draw0041fff0(c->operations->userData,x,y);}
+        if(direction==WalkerDirectionBottom||direction==WalkerDirectionRight){state=((uint16_t)c->ground->buildings[building].subtype);if(state==0||state==3)c->operations->drawSphinxSpots(c->operations->userData,x,y);}
+        else if(direction==WalkerDirectionTop||direction==WalkerDirectionLeft){state=((uint16_t)c->ground->buildings[building].subtype);if(state==2||state==5)c->operations->drawSphinxSpots(c->operations->userData,x,y);}
     }
     type=((uint16_t)c->ground->buildings[building].buildingType);
-    if(type==SmallObelisk||type==LargeObelisk)c->operations->draw004e5e90(c->operations->userData,building,x,y);
-    if(((uint16_t)c->ground->buildings[building].buildingType)==SunTemple&&((uint16_t)c->ground->buildings[building].subtype)==0){c->operations->draw00542e10(c->operations->userData,building,x,y);c->operations->draw00420050(c->operations->userData,x,y);}
+    if(type==SmallObelisk||type==LargeObelisk)c->operations->drawObelisk(c->operations->userData,building,x,y);
+    if(((uint16_t)c->ground->buildings[building].buildingType)==SunTemple&&((uint16_t)c->ground->buildings[building].subtype)==0){c->operations->drawSunTempleBlocks(c->operations->userData,building,x,y);c->operations->drawSunTempleSpots(c->operations->userData,x,y);}
     if(((uint16_t)c->ground->buildings[building].buildingType)==AlexandriaLibrary){
         direction=(*c->orientation);
         if((direction==0&&((uint16_t)c->ground->buildings[building].subtype)==6)||(direction==2&&((uint16_t)c->ground->buildings[building].subtype)==5)||
-           (direction==4&&((uint16_t)c->ground->buildings[building].subtype)==7)||(direction==6&&((uint16_t)c->ground->buildings[building].subtype)==8))c->operations->draw004206f0(c->operations->userData,x,y);
+           (direction==4&&((uint16_t)c->ground->buildings[building].subtype)==7)||(direction==6&&((uint16_t)c->ground->buildings[building].subtype)==8))c->operations->drawLibrarySpots(c->operations->userData,x,y);
     }
-    if(((uint16_t)c->ground->buildings[building].buildingType)==Caesareum&&((uint16_t)c->ground->buildings[building].subtype)==0)c->operations->draw00420d60(c->operations->userData,x,y);
+    if(((uint16_t)c->ground->buildings[building].buildingType)==Caesareum&&((uint16_t)c->ground->buildings[building].subtype)==0)c->operations->drawCaesareumSpots(c->operations->userData,x,y);
     type=((uint16_t)c->ground->buildings[building].buildingType);
     if((type==SmallRoyalTomb||type==MediumRoyalTomb||type==GrandRoyalTomb||type==LargeRoyalTomb)&&(c->ground->buildings[building].complexProgressFlags)!=0&&
-       c->ground->walkers[c->ground->buildings[building].monumentWorkerId].direction==WalkerDirectionArrived)c->operations->draw00421920(c->operations->userData,x,y,building);
-    if(((uint16_t)c->ground->buildings[building].buildingType)==Lighthouse&&((uint16_t)c->ground->buildings[building].subtype)==0)c->operations->draw00421060(c->operations->userData,x,y);
+       c->ground->walkers[c->ground->buildings[building].monumentWorkerId].direction==WalkerDirectionArrived)c->operations->drawRoyalTombSpots(c->operations->userData,x,y,building);
+    if(((uint16_t)c->ground->buildings[building].buildingType)==Lighthouse&&((uint16_t)c->ground->buildings[building].subtype)==0)c->operations->drawLighthouseSpots(c->operations->userData,x,y);
 }
 static void DrawBase(CityTopContext *c,uint32_t tile,uint32_t index,uint32_t alternate,uint32_t x,uint32_t y,uint32_t *extra)
 {
@@ -97,7 +97,7 @@ static void DrawBase(CityTopContext *c,uint32_t tile,uint32_t index,uint32_t alt
         direction=(*c->orientation);
         if(((direction==WalkerDirectionTop||direction==WalkerDirectionBottom)&&((uint16_t)c->ground->buildings[building].subtype)==0)||
            ((direction==WalkerDirectionRight||direction==WalkerDirectionLeft)&&((uint16_t)c->ground->buildings[building].subtype)==1)){
-            c->operations->drawAbuSimbel(c->operations->userData,building,x,y);c->operations->draw00420a30(c->operations->userData,x,y);
+            c->operations->drawAbuSimbel(c->operations->userData,building,x,y);c->operations->drawAbuSimbelSpots(c->operations->userData,x,y);
         }
     }else{
         if(S(image)>=S(SpriteGroupFirstImage(c->animations->groups,743)+48u)&&S(image)<S(SpriteGroupFirstImage(c->animations->groups,743)+72u)){
@@ -194,7 +194,7 @@ static void DrawDetail(CityTopContext *c,uint32_t tile,uint32_t x,uint32_t y)
                 else if(state==Infantry){ImageDraw(c->draw,SpriteGroupFirstImage(c->animations->groups,335)+4u,x+93u,y-20u);tile=(c->ground->scan->tile);}
                 else if(state==Archer){ImageDraw(c->draw,SpriteGroupFirstImage(c->animations->groups,335)+2u,x+93u,y-20u);tile=(c->ground->scan->tile);}
             }
-        }else if(type==GatehouseUp){if(edge&0x40){c->operations->draw004c0160(c->operations->userData,building,x,y);tile=(c->ground->scan->tile);}}
+        }else if(type==GatehouseUp){if(edge&0x40){c->operations->drawTempleAnnex(c->operations->userData,building,x,y);tile=(c->ground->scan->tile);}}
         else if(type==Granary||type==GranaryUp){c->operations->drawGranaryStores(c->operations->userData,building,tile,x,y);tile=(c->ground->scan->tile);}
     }else{
         if(((c->ground->propertyFlags[tile])&0x40)==0)return;
@@ -212,7 +212,7 @@ static void DrawDetail(CityTopContext *c,uint32_t tile,uint32_t x,uint32_t y)
                 index=S(image)<S((*c->draw->imageCount))?image:0;frames=(uint32_t)(int32_t)(int16_t)(uint16_t)c->draw->images[index].animationFrames;
             }
             tile=(c->ground->scan->tile);footprint=(c->ground->footprints[tile])&15u;
-            if((uint8_t)c->operations->isFloodplainFarm(c->operations->userData,building)!=0){NativeNoop00489500();(*c->ground->tint)=0;}
+            if((uint8_t)c->operations->isFloodplainFarm(c->operations->userData,building)!=0){NativeFloodplainFarmNoop();(*c->ground->tint)=0;}
             else DetailAnimation(c,image,frames,building,footprint,x,y,1);
         }else (*c->ground->tint)=0;
         tile=(c->ground->scan->tile);

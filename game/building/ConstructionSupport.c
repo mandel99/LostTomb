@@ -42,7 +42,7 @@ uint32_t ConstructionStorageAllocate(
         uint32_t i=0;
         if(*c->resources->resourceCount>0) do {
             const uint32_t resource=(uint32_t)c->resources->resources[i];
-            if(NativeTypeIsSupported005013a0(resource))
+            if(NativeResourceIsFood(resource))
                 storage->resourceState[resource]=StorageOrderAccept;
             ++i;
         } while((int32_t)i<*c->resources->resourceCount);

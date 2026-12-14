@@ -165,11 +165,11 @@ struct WindowsCustomScenario {
     EmpireFileContext empireFile;
     /* Cells no other owner in this host carries; only these resets write
        them. */
-    uint32_t table605a6c[51];               /* 0x00605A6C */
-    uint8_t table605b38[51];                /* 0x00605B38 */
-    uint32_t table70a8dc[1140];             /* 0x0070A8DC */
+    uint32_t animationLastTick[51];               /* 0x00605A6C */
+    uint8_t animationDue[51];                /* 0x00605B38 */
+    uint32_t empireEnabled[1140];             /* 0x0070A8DC */
     ShipPlayerResetRecord ships[10];  /* 0x009783D8 */
-    int32_t walkerSequenceBcd5f4;          /* 0x00BCD5F4 */
+    int32_t walkerSequence;          /* 0x00BCD5F4 */
     char cheatText[256];                    /* 0x007027EC */
     /* 0x005E44A8: the five warning positions, {300, 30 + 25 * i} in the
        pinned EXE; 0x004E2AB0 rewrites the x of each. */
@@ -478,7 +478,7 @@ static int32_t BindReservedWalkers(WindowsCustomScenario *c)
     }
     c->reservedWalkers = (WalkerReservedInitContext){
         .walkerCreate = create, .invasionReset = &c->invasionReset,
-        .clearedCounter = &c->walkerSequenceBcd5f4};
+        .clearedCounter = &c->walkerSequence};
     return 1;
 }
 static void EditorPrepare(void *userData)
@@ -755,11 +755,11 @@ static void GameStateInit(void *u)
 }
 static void TablesClear(void *u)
 {
-    NativeTablesClear0040f250(Self(u)->table605a6c, Self(u)->table605b38);
+    NativeAnimationTimersClear(Self(u)->animationLastTick, Self(u)->animationDue);
 }
 static void CitySound(void *u) { SceneStep(u, 15, InitCitySound, 0x0041D730u); }
 static void StatePair(void *u) { SceneStep(u, 16, InitStatePair, 0x0041DF60u); }
-static void FillOnes(void *u) { NativeFillOnes00404330(Self(u)->table70a8dc); }
+static void FillOnes(void *u) { NativeFillOnes(Self(u)->empireEnabled); }
 static void BuildingsClear(void *u)
 {
     WindowsCustomScenario *const c = u;
@@ -784,14 +784,14 @@ static void FerryPathsClear(void *u)
     FerryPathsClearAll(Cell(c, 0x009784d8u, /* 0x0046F120 */
         FerryQueueCount * sizeof(FerryPathRecord)));
 }
-static void ShipsReset(void *u) { NativeShipRecordsReset0046a260(Self(u)->ships); }
+static void ShipsReset(void *u) { NativeShipRecordsReset(Self(u)->ships); }
 static void WalkersClear(void *u)
 {
     WindowsCustomScenario *const c = u;
     WindowsSimulationNewGameCellsContext cells;
     WindowsSimulationNewGameCells(c->inputs.simulation, &cells);
     WalkerInitScenario(c->storage->view.walkers, /* 0x004B4760 */
-        cells.highestWalker, &c->walkerSequenceBcd5f4);
+        cells.highestWalker, &c->walkerSequence);
 }
 static void FormationsClear(void *u)
 {
@@ -803,7 +803,7 @@ static void FormationsClear(void *u)
 static void LargeTablesClear(void *u)
 {
     WindowsCustomScenario *const c = u;
-    NativeLargeTablesClear004b32a0( /* 0x004B32A0 */
+    NativeLargeTablesClear( /* 0x004B32A0 */
         Cell(c, 0x00c8ad38u, 125000u * 4u), Cell(c, 0x00d04e58u, 500u * 4u));
 }
 static void InitializeCustom(void *u) { WindowsCustomScenarioInit(u); }
@@ -1083,8 +1083,8 @@ static int32_t BindSetup(WindowsCustomScenario *c)
     }
     c->playerInit = (ScenarioPlayerInitContext){
         .playerRecords = (uint8_t *)(void *)v->players,     /* 0x00EA1870 */
-        .word00ea186c = Cell(c, 0x00ea186cu, 2),
-        .flag00ea1820 = MissionSceneDerivedFlag(c->inputs.scene)};
+        .playerBankHeader = Cell(c, 0x00ea186cu, 2),
+        .derivedFlag = MissionSceneDerivedFlag(c->inputs.scene)};
     c->invasionReset = (ScenarioInvasionResetContext){
         .eventCount = Cell(c, 0x00785d70u, 4),
         .invasionSearchFlag = sim.invasionSearchFlag,
@@ -1098,30 +1098,30 @@ static int32_t BindSetup(WindowsCustomScenario *c)
         c->walkerNames.nameIds[i] = Cell(c, 0x00d05640u + 4u * i, 4);
     c->walkerNames.random = MissionSceneRandom(c->inputs.scene); /* 0x00604950 */
     for (i = 0; i < 17; ++i)
-        c->runtimeReset.words78d7a0[i] =
+        c->runtimeReset.clockCells[i] =
             OptionalCell(c, 0x0078d7a0u + 4u * i, 4);
     for (i = 0; i < 12; ++i)
-        c->runtimeReset.words78d5c0[i] =
+        c->runtimeReset.tickCounters[i] =
             OptionalCell(c, 0x0078d5c0u + 4u * i, 4);
     /* 0x0078D5C8/5CC/5DC/5E0 are the simulation's tick-47 counters. */
-    c->runtimeReset.words78d5c0[2] = sim.tick47[0];
-    c->runtimeReset.words78d5c0[3] = sim.tick47[1];
-    c->runtimeReset.words78d5c0[7] = sim.tick47[2];
-    c->runtimeReset.words78d5c0[8] = sim.tick47[3];
-    c->runtimeReset.word78d78c = Cell(c, 0x0078d78cu, 4);
+    c->runtimeReset.tickCounters[2] = sim.tick47[0];
+    c->runtimeReset.tickCounters[3] = sim.tick47[1];
+    c->runtimeReset.tickCounters[7] = sim.tick47[2];
+    c->runtimeReset.tickCounters[8] = sim.tick47[3];
+    c->runtimeReset.buildingsEver = Cell(c, 0x0078d78cu, 4);
     /* 0x0078D3EC and 0x0078D4B8 have no cell in this host; the reset skips
        a NULL cell. */
     for (i = 0; i < 51; ++i) {
-        c->runtimeReset.words78d3ec[i] =
+        c->runtimeReset.unusedTimers[i] =
             OptionalCell(c, 0x0078d3ecu + 4u * i, 4);
-        c->runtimeReset.words78d4b8[i] =
+        c->runtimeReset.unusedTimerFlags[i] =
             OptionalCell(c, 0x0078d4b8u + 4u * i, 4);
     }
     c->gameStateCells = (GameStateInitState){
         .victoryState = sim.outcome,
-        .debugCell78d7dc = (int32_t *)(void *)c->inputs.debug78d7dc,
-        .debugCell78d7d8 = (int32_t *)(void *)c->inputs.debug78d7d8,
-        .debugCell78d7d4 = (int32_t *)(void *)c->inputs.debug78d7d4,
+        .debugEvolution = (int32_t *)(void *)c->inputs.debugEvolution,
+        .debugBuilding = (int32_t *)(void *)c->inputs.debugBuilding,
+        .debugWalker = (int32_t *)(void *)c->inputs.debugWalker,
         .cityViewOrientation = init->cityViewOrientation,
         .mapViewOrientation = init->mapViewOrientation};
     c->textBuffers = (GameStateInitTextBuffers){
@@ -1181,7 +1181,7 @@ static int32_t BindSetup(WindowsCustomScenario *c)
         .difficultyIndex = (const uint32_t *)(const void *)&host->settings.difficulty,
         .difficultyPercentages = entry->start->difficultyPercentages,
         .playerTreasury = &playerOne->treasury}; /* 0x00EA6254 */
-    if (c->playerInit.word00ea186c == NULL || c->invasionReset.eventCount == NULL ||
+    if (c->playerInit.playerBankHeader == NULL || c->invasionReset.eventCount == NULL ||
         c->walkerNames.random == NULL || c->setup.playerNameInitialized == NULL ||
         Cell(c, 0x0078d78cu, 4) == NULL || Cell(c, 0x0078d7b4u, 4) == NULL ||
         Cell(c, 0x007900b8u, BuildingStorageCount *

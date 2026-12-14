@@ -24,5 +24,5 @@ void MapLoadResetLive(MapLoadResetContext *c){
     for(unsigned i=0;i<60;++i)c->routeViews[i].bytes[0]=0;
     *c->version=0xa0;CityViewCalculateMapBounds(c->view);
     *c->typeB6Count=BuildingCountActiveTypeB6(c->buildings,*c->highestId);
-    NativeCurrentPlayerBlockClear004d4040((ScenarioPlayerRuntime*)(void*)c->players+*c->player);
+    NativePlayerKnownResourcesClear((ScenarioPlayerRuntime*)(void*)c->players+*c->player);
 }

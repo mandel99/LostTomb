@@ -37,21 +37,21 @@ static int32_t Entertainment(void *data,int32_t id)
         (int32_t)c->native->mapImage[*c->native->currentMapCell],
         c->native->activeSpriteImage,venues);
 }
-static int32_t Service12(void*d,int32_t id){MinimapMetricBindings*c=d;return BuildingServiceNeed004340e0(c->native->buildings,id,Enabled(c,12,0),Enabled(c,12,1));}
-static int32_t Service13(void*d,int32_t id){MinimapMetricBindings*c=d;return BuildingServiceNeed00434150(c->native->buildings,id,Enabled(c,13,0),Enabled(c,13,1),Enabled(c,13,2));}
-static int32_t Service14(void*d,int32_t id){MinimapMetricBindings*c=d;return BuildingServiceNeed004341d0(c->native->buildings,id,Enabled(c,14,0),Enabled(c,14,1),Enabled(c,14,2));}
-static int32_t Service15(void*d,int32_t id){MinimapMetricBindings*c=d;return BuildingServiceNeed00434250(c->native->buildings,id,Enabled(c,15,0),Enabled(c,15,1));}
-static int32_t Service16(void*d,int32_t id){MinimapMetricBindings*c=d;return BuildingServiceNeed00434250(c->native->buildings,id,Enabled(c,16,0),Enabled(c,16,1));}
-static int32_t Service17(void*d,int32_t id){MinimapMetricBindings*c=d;return BuildingServiceStatus00434060(c->native->buildings,id,Enabled(c,17,0),Enabled(c,17,1));}
+static int32_t Service12(void*d,int32_t id){MinimapMetricBindings*c=d;return BuildingServiceNeedBooth(c->native->buildings,id,Enabled(c,12,0),Enabled(c,12,1));}
+static int32_t Service13(void*d,int32_t id){MinimapMetricBindings*c=d;return BuildingServiceNeedBandstand(c->native->buildings,id,Enabled(c,13,0),Enabled(c,13,1),Enabled(c,13,2));}
+static int32_t Service14(void*d,int32_t id){MinimapMetricBindings*c=d;return BuildingServiceNeedPavilion(c->native->buildings,id,Enabled(c,14,0),Enabled(c,14,1),Enabled(c,14,2));}
+static int32_t Service15(void*d,int32_t id){MinimapMetricBindings*c=d;return BuildingServiceNeedSenetHouse(c->native->buildings,id,Enabled(c,15,0),Enabled(c,15,1));}
+static int32_t Service16(void*d,int32_t id){MinimapMetricBindings*c=d;return BuildingServiceNeedSenetHouse(c->native->buildings,id,Enabled(c,16,0),Enabled(c,16,1));}
+static int32_t Service17(void*d,int32_t id){MinimapMetricBindings*c=d;return BuildingServiceNeedEducation(c->native->buildings,id,Enabled(c,17,0),Enabled(c,17,1));}
 #define ONE(name,mode,fn) static int32_t name(void*d,int32_t id){MinimapMetricBindings*c=d;return fn(c->native->buildings,id,Enabled(c,mode,0));}
-ONE(service18,18,BuildingServiceNeed00434510)
-ONE(service19,19,BuildingServiceNeed00434570)
-ONE(service21,21,BuildingServiceNeed004345d0)
-ONE(service22,22,BuildingServiceNeed00434630)
-ONE(service23,23,BuildingServiceNeed00434690)
-ONE(service24,24,BuildingServiceNeed004346f0)
-ONE(service45,45,BuildingServiceNeed004343a0)
-ONE(service50,50,BuildingServiceNeed00434750)
+ONE(service18,18,BuildingServiceNeedSchool)
+ONE(service19,19,BuildingServiceNeedLibrary)
+ONE(service21,21,BuildingServiceNeedDentist)
+ONE(service22,22,BuildingServiceNeedPhysician)
+ONE(service23,23,BuildingServiceNeedApothecary)
+ONE(service24,24,BuildingServiceNeedMortuary)
+ONE(service45,45,BuildingServiceNeedWater)
+ONE(service50,50,BuildingServiceNeedCourthouse)
 static int32_t Tax(void*d,int32_t id){MinimapMetricBindings*c=d;return MinimapTaxIncomeHeight(c->native,id);}
 static int32_t Food(void*data,int32_t id)
 {MinimapMetricBindings*c=data;return OverlayFoodStockHeight(c->native->buildings,c->houseModels,id,*c->foodSupplyAvailable);}

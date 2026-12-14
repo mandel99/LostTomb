@@ -11,7 +11,7 @@ static int32_t SignedBits(uint32_t bits)
 static uint32_t RoadUnder(const ConstructionRouteQueries *q,uint32_t tile)
 {
     return (uint32_t)MapCanPlaceRoadUnderCanal(q->terrain,q->imageIds,
-        *q->groupF56b84,*q->orientation,SignedBits(tile));
+        *q->canalImage,*q->orientation,SignedBits(tile));
 }
 
 uint32_t MapPlaceRoutedBuilding(const RouteWalkContext *c,

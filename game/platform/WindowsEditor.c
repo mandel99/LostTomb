@@ -118,20 +118,20 @@ static void PaintClearTile(void *d, int32_t x, int32_t y) /* 0x00477960 */
         (int32_t *)(void *)&e->paintBlocked);
 }
 static void PaintTrees(void *d, int32_t x, int32_t y) /* 0x004779F0 */
-{ EditorTerrainSet004779f0(&((EditorPaint *)d)->kinds, x, y); }
+{ EditorTerrainSetTree(&((EditorPaint *)d)->kinds, x, y); }
 static void PaintWater(void *d, int32_t x, int32_t y) /* 0x00477C20 */
 {
     EditorPaint *const p = d;
-    EditorTerrainSet00477c20(&p->kinds, p->saved->view.elevationGrid, x, y);
+    EditorTerrainSetWater(&p->kinds, p->saved->view.elevationGrid, x, y);
 }
 static void PaintRock(void *d, int32_t x, int32_t y, uint32_t kind) /* 0x00477A40 */
 { EditorTerrainSetRockKind(&((EditorPaint *)d)->kinds, x, y, kind); }
 static void PaintDune(void *d, int32_t x, int32_t y) /* 0x00477AB0 */
-{ EditorTerrainSet00477ab0(&((EditorPaint *)d)->kinds, x, y); }
+{ EditorTerrainSetDune(&((EditorPaint *)d)->kinds, x, y); }
 static void PaintMeadow(void *d, int32_t x, int32_t y) /* 0x00477B10 */
-{ EditorTerrainSet00477b10(&((EditorPaint *)d)->kinds, x, y); }
+{ EditorTerrainSetMeadow(&((EditorPaint *)d)->kinds, x, y); }
 static void PaintMarsh(void *d, int32_t x, int32_t y) /* 0x00477B70 */
-{ EditorTerrainSet00477b70(&((EditorPaint *)d)->kinds, x, y); }
+{ EditorTerrainSetMarshland(&((EditorPaint *)d)->kinds, x, y); }
 static void PaintFloodplain(void *d, int32_t x, int32_t y) /* 0x00477BD0 */
 {
     EditorPaint *const p = d;
@@ -140,9 +140,9 @@ static void PaintFloodplain(void *d, int32_t x, int32_t y) /* 0x00477BD0 */
         (int32_t *)(void *)&WindowsEditorCells()->paintChanged);
 }
 static void PaintCanal(void *d, int32_t x, int32_t y) /* 0x00477CE0 */
-{ EditorTerrainSet00477ce0(&((EditorPaint *)d)->kinds, x, y); }
+{ EditorTerrainSetCanal(&((EditorPaint *)d)->kinds, x, y); }
 static void PaintRoad(void *d, int32_t x, int32_t y) /* 0x00477C80 */
-{ EditorTerrainSet00477c80(&((EditorPaint *)d)->kinds, x, y); }
+{ EditorTerrainSetRoad(&((EditorPaint *)d)->kinds, x, y); }
 static uint8_t PaintExtend(void *d, int32_t x, int32_t y) /* 0x00477F70 */
 { return MapExtendFloodplain(((EditorPaint *)d)->surface, x, y); }
 static uint8_t PaintRemoveBlocked(void *d, int32_t x, int32_t y) /* 0x00478090 */

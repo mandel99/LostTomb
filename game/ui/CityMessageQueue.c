@@ -54,7 +54,7 @@ void CityMessageQueueProcess(const CityMessageQueueContext *c)
             *c->strings + c->layouts[message].mediaOffset) == 0)
         /* Native passes6/7 to this verified RET-zero leaf. Its unused
            stack argument is outside the logical C interface. */
-        (void)NativeReturnZero0047d350();
+        (void)NativeReturnZero();
     else *c->showVideo = 1;
     *c->popup = 1;
     CityMessageDialogShow(c, *c->currentMessage,

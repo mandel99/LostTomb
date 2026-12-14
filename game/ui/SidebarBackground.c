@@ -29,9 +29,9 @@ void SidebarDrawBackground(const SidebarBackgroundState *s,
         if(*s->collapsed!=0) {image=Add(image,1);x=*s->collapsedX;}
         o->drawSprite(u,image,x,30);
         o->drawButtons(content);
-        o->draw0051ed30(content,1,Add(*s->sidebarX,11));
-        o->draw0051edd0(content,0,Add(*s->sidebarX,11));
-        o->draw0051efb0(content,1);
+        o->drawCaption(content,1,Add(*s->sidebarX,11));
+        o->drawCategory(content,0,Add(*s->sidebarX,11));
+        o->drawMinimap(content,1);
         if(*s->screenWidth==1024) {
             if(*s->collapsed==0) o->drawSprite(u,Add(*s->gameImageBase,4),*s->sidebarX,480);
             else if(*s->collapsed==1) o->drawSprite(u,Add(*s->gameImageBase,5),*s->collapsedX,480);
@@ -48,10 +48,10 @@ void SidebarDrawBackground(const SidebarBackgroundState *s,
         else if(*s->screenWidth==800) o->drawSprite(u,Add(*s->editorImageBase,1),*s->sidebarX,480);
         o->drawEditor(u);
         o->drawEditorButtons(u,*s->sidebarX,24,15);
-        o->draw0051efb0(content,1);
+        o->drawMinimap(content,1);
         o->drawLanguage(u,44,132,Add(*s->sidebarX,11),152,*s->bodyFont,0,*s->originX,*s->originY);
         o->drawLanguage(u,2,0,Add(*s->sidebarX,94),152,*s->bodyFont,0,*s->originX,*s->originY);
     }
-    o->draw0051f0a0(o->topbarUserData!=0?o->topbarUserData:u,1);
-    o->draw0051f680(content,1);
+    o->drawTopbar(o->topbarUserData!=0?o->topbarUserData:u,1);
+    o->drawMessages(content,1);
 }

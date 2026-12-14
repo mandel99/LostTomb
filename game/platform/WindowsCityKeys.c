@@ -110,7 +110,7 @@ static void ChangeGameSpeed(void *data, uint32_t down) /* 0x00416BA0 */
 {
     WindowsStartupHost *const h = data;
     HotkeyChangeGameSpeed(down, *keys.city.currentWindow,
-        (uint32_t *)(void *)&h->buttonParameter, h->editorFlag605a3c,
+        (uint32_t *)(void *)&h->buttonParameter, h->editorActive,
         &h->settings.gameSpeed, &h->graphics.redrawRequested);
 }
 
@@ -579,7 +579,7 @@ static void RefreshFloodEditor(void *data) /* 0x00406090 */
     MapSurfaceContext *const surface = MissionSceneSurface(scene);
     if (geometry == NULL || surface == NULL || surface->map == NULL) return;
     const FloodEditorRefreshState state = {.currentWindow = keys.city.currentWindow,
-        .editorActive = &host->editorFlag605a3c, .mapWidth = &geometry->width,
+        .editorActive = &host->editorActive, .mapWidth = &geometry->width,
         .mapHeight = &geometry->height};
     const FloodEditorRefreshOperations operations = {.userData = scene,
         .normalizeFloodplain = FloodNormalize, .revalidateWater = FloodRevalidateWater,
@@ -648,7 +648,7 @@ void WindowsCityKeysBind(WindowsStartupHost *host,
         .buttonParameter = (uint32_t *)(void *)&host->buttonParameter,
         .buttonSecondaryParameter = (uint32_t *)(void *)&host->buttonSecondaryParameter,
         .controlHeld = &keys.controlHeld, .shiftHeld = &keys.shiftHeld,
-        .editorActive = (const int32_t *)(const void *)&host->editorFlag605a3c,
+        .editorActive = (const int32_t *)(const void *)&host->editorActive,
         .cheatsDisabled = &keys.cheatsDisabled, .campaignLoaded = &keys.campaignLoaded,
         .gamePaused = city->gamePaused,
         .placementToggle = city->selectionLocked != NULL ?

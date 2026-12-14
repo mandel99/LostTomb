@@ -9,10 +9,10 @@ void ConstructionBegin(const ConstructionInputContext *c)
     if(*c->anchorTile==0 || *c->inputLocked!=0) return;
     const int32_t y=*c->anchorY,x=*c->anchorX;
     *c->endY=y;*c->startY=y;*c->endX=x;*c->startX=x;
-    *c->byte605798=0;
+    *c->dragMoved=0;
     const uint32_t tile=(uint32_t)*c->mapOrigin+(uint32_t)y*228u+(uint32_t)x;
     *c->firstTile=tile;
-    const uint32_t value=c->bytesAb623c[tile];
+    const uint32_t value=c->elevation[tile];
     const int32_t ferry=*c->ferryState;
     *c->initialCellByte=value;
     if((ferry!=0 || *c->tool!=FerryLanding) && ConstructionBackupMap(c->undo)==0)

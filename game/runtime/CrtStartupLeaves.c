@@ -26,15 +26,15 @@ void CrtInitterm(CrtInitializer *begin, CrtInitializer *end)
 int32_t CrtSmallHeapInit(CrtHeapAllocContext *c)
 {
     CrtSmallHeapFreeContext *h = c->heap;
-    void *headers = HeapAlloc((HANDLE)*h->processHeap01266a7c, 0, InitialHeadersBytes);
+    void *headers = HeapAlloc((HANDLE)*h->processHeap, 0, InitialHeadersBytes);
 
-    *h->dword01266a78 = (uint32_t)(uintptr_t)headers;
+    *h->headerList = (uint32_t)(uintptr_t)headers;
     if (headers == NULL) {
         return 0;
     }
-    *h->heapStateList01266a70 = NULL;
-    *h->dword01266a74 = 0;
-    *h->word01266a6c = (uint32_t)(uintptr_t)headers;
+    *h->deferredHeader = NULL;
+    *h->headerCount = 0;
+    *h->headerScanStart = (uint32_t)(uintptr_t)headers;
     *c->headerCapacity = InitialHeaderCapacity;
     return 1;
 }

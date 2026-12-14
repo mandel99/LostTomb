@@ -50,15 +50,15 @@ typedef struct GameFrameOperationsLive {
     void (*renderDispatch)(void *); /* 004D75D0 */
     void (*inputDispatch)(void *); /* 004D8310 */
     void (*resetInput)(void *); /* 004CF1F0 */
-    void (*update004c8750)(void *); /* 004C8750 */
-    void (*update004c9750)(void *); /* 004C9750 */
+    void (*handleTooltipHover)(void *); /* 004C8750 */
+    void (*handleTooltipOverlay)(void *); /* 004C9750 */
     void (*topbar)(void *,int32_t); /* 0051F0A0 */
     void (*sidebar)(void *,int32_t); /* 0051F680 */
-    void (*update004e2720)(void *); /* 004E2720 */
+    void (*drawWarnings)(void *); /* 004E2720 */
     void (*pendingPrepare)(void *); /* 004CABD0 */
     void (*cityMouseSelect)(void *); /* 00405F80 */
     void (*pendingCommit)(void *); /* 004CA930 */
-    void (*update00536620)(void *); /* 00536620 */
+    void (*drawNetworkHint)(void *); /* 00536620 */
     void (*closeCapture)(void *); /* 00416BC0 */
     void (*refresh)(void *,int32_t); /* 004D0280 */
     void (*citySound)(void *); /* 0041D560 */
@@ -95,7 +95,7 @@ typedef struct GameFrameLiveState {
     const int32_t *musicBlocked; /* 0x00F55B94 */
     const int32_t *battleEnabled; /* 0x00F55B88 */
     const uint8_t *soundEnabled; /* 0x00E38E64 */
-    const int32_t *locusts,*event78d7a0,*event78d7a8; /* 0x0078D79C, 0x0078D7A0, 0x0078D7A8 */
+    const int32_t *locusts,*hailstormCountdown,*frogPlagueCountdown; /* 0x0078D79C, 0x0078D7A0, 0x0078D7A8 */
     const int32_t *ambientFade; /* 0x00E38DCC */
     const char *battleMusicPath; /* 0x005E1DE0 */
     AnimationFrameState *animation;

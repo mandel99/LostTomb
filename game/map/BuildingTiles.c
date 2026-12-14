@@ -53,14 +53,14 @@ void MapClearBuildingTiles(MapBuildingTilesContext *c,
                     const uint32_t tile=origin+(uint32_t)s->footprints[row][column].gridOffset;
                     if (!building || s->buildingIds[tile]==building) {
                         if (building && b->buildingType!=BurningRuin)
-                            c->nativeA9010c[tile]=(uint8_t)b->buildingType;
+                            c->rubbleTypes[tile]=(uint8_t)b->buildingType;
                         const uint8_t access=s->propertyFlags[tile];
                         s->buildingIds[tile]=0;s->propertyFlags[tile]=access&0xe0u;
                         const uint8_t edge=s->edgeFlags[tile];
-                        c->nativeA9cc1c[tile]=0;s->canalWater[tile]=0;
+                        c->wallValues[tile]=0;s->canalWater[tile]=0;
                         s->edgeFlags[tile]=(edge&0xc0u)|64u;
                         const uint32_t terrain=s->map->terrain[tile];
-                        c->nativeAdc36c[tile]=0;
+                        c->sprites[tile]=0;
                         if ((terrain&TerrainFlagWater) && !(terrain&TerrainFlagFloodplain)) {
                             s->map->terrain[tile]=terrain&TerrainFlagWater;
                             MapSetWaterImage(s,(int32_t)((uint32_t)x+column),

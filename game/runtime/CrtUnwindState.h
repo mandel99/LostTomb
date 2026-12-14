@@ -35,5 +35,5 @@ uint32_t CrtNotifyFrameFast(CrtNlgState *state,
     uint32_t destination, uint32_t code, uint32_t parentFrame);
 uintptr_t CrtAdjustPointerToBase(
     uintptr_t object, const CrtPmd *displacement);
-void CrtUnwindNoop0056b670(void);
-void CrtUnwindNoop0056b7f0(void);
+void CrtUnwindNoopFirst(void);
+void CrtUnwindNoopSecond(void);

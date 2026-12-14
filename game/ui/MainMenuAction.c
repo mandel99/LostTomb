@@ -23,15 +23,15 @@ void MainMenuRunContinue(
         context->operations;
     operations->stopSound(operations->userData);
     if (state->windowState->selectedSaveAvailable != 0) {
-        *state->selectionFlag605a3c = 0;
-        *state->selectionFlag6de515 = 0;
+        *state->editorActive = 0;
+        *state->alternateOverlay = 0;
         operations->loadSelectedSave(operations->userData,
             context->selectedSavePath);
         *state->currentWindowId = MainMenuWindowGameplay;
     } else {
-        *state->mainMenuField7027ac = 0;
-        *state->mainMenuField7027b0 = 0;
-        *state->campaignMode6fdc98 = CampaignMenuFamily;
+        *state->selectedPeriod = 0;
+        *state->latestPeriod = 0;
+        *state->campaignMenuMode = CampaignMenuFamily;
         *state->currentWindowId = MainMenuWindowCampaign;
     }
     *state->redrawRequested = 1;
@@ -50,12 +50,12 @@ void MainMenuRunCampaign(
         return;
     if (state->windowState->campaignPeriodOpen != 0) {
         *state->currentWindowId = MainMenuWindowCampaign;
-        *state->campaignMode6fdc98 = CampaignMenuExploreHistory;
+        *state->campaignMenuMode = CampaignMenuExploreHistory;
     } else {
-        *state->selectionFlag605a3c = 0;
-        *state->selectionFlag6de515 = 0;
-        *state->mapMode704dac = 2;
-        *state->mapChanged704db0 = 1;
+        *state->editorActive = 0;
+        *state->alternateOverlay = 0;
+        *state->mapMode = 2;
+        *state->mapList = 1;
         /* The map selection opener switches to its window itself. */
         operations->openMapSelection(operations->userData);
     }
@@ -70,8 +70,8 @@ void MainMenuRunLoadSave(
     const MainMenuActionOperations *const operations =
         context->operations;
     if (state->windowState->saveDirectoryHasFiles != 0) {
-        *state->selectionFlag605a3c = 0;
-        *state->selectionFlag6de515 = 0;
+        *state->editorActive = 0;
+        *state->alternateOverlay = 0;
         operations->openSavedGameDialog(operations->userData);
         *state->loadDialogReturnWindow = MainMenuWindowMain;
     }
@@ -84,11 +84,11 @@ void MainMenuRunCustomMaps(
     MainMenuActionState *const state = context->state;
     const MainMenuActionOperations *const operations =
         context->operations;
-    *state->campaignModeE38ebc = 2;
-    *state->selectionFlag605a3c = 0;
-    *state->selectionFlag6de515 = 0;
-    *state->mapChanged704db0 = 0;
-    *state->mapMode704dac = 3;
+    *state->customScenario = 2;
+    *state->editorActive = 0;
+    *state->alternateOverlay = 0;
+    *state->mapList = 0;
+    *state->mapMode = 3;
     /* Tail call: the opener selects its window and requests the redraw. */
     operations->openMapSelection(operations->userData);
 }

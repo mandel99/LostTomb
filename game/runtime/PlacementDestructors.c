@@ -42,7 +42,7 @@ void PlacementExtendedBaseDestroy(void *object)
 }
 
 /* Complete typed C translation of Pharaoh.exe 0x00401390. */
-void PlacementDestroy00401390(void *object)
+void PlacementDestroyAbuSimbel(void *object)
 {
     SetVtable(object, 0x0056F438u);
     DestroyEmptyElements(((AbuSimbelObject *) object)->parts, 16);
@@ -50,7 +50,7 @@ void PlacementDestroy00401390(void *object)
 }
 
 /* Complete typed C translation of Pharaoh.exe 0x0040D780. */
-void PlacementDestroy0040d780(void *object)
+void PlacementDestroyLibrary(void *object)
 {
     SetVtable(object, 0x0056F48Cu);
     DestroyEmptyElements(((LibraryObject *) object)->parts, 25);
@@ -58,7 +58,7 @@ void PlacementDestroy0040d780(void *object)
 }
 
 /* Complete typed C translation of Pharaoh.exe 0x00416F00. */
-void PlacementDestroy00416f00(void *object)
+void PlacementDestroyCaesareum(void *object)
 {
     SetVtable(object, 0x0056F4DCu);
     DestroyEmptyElements(((CaesareumObject *) object)->parts, 9);
@@ -66,7 +66,7 @@ void PlacementDestroy00416f00(void *object)
 }
 
 /* Complete typed C translation of Pharaoh.exe 0x004E6530. */
-void PlacementDestroy004e6530(void *object)
+void PlacementDestroyLighthouse(void *object)
 {
     SetVtable(object, 0x0056F6E8u);
     DestroyEmptyElements(((LighthouseObject *) object)->parts, 2);
@@ -74,7 +74,7 @@ void PlacementDestroy004e6530(void *object)
 }
 
 /* Complete typed C translation of Pharaoh.exe 0x00545630. */
-void PlacementDestroy00545630(void *object)
+void PlacementDestroySmallRoyalTomb(void *object)
 {
     SetVtable(object, 0x00570160u);
     DestroyEmptyElements(((SmallRoyalTombObject *) object)->parts, 167);
@@ -82,7 +82,7 @@ void PlacementDestroy00545630(void *object)
 }
 
 /* Complete typed C translation of Pharaoh.exe 0x0054F360. */
-void PlacementDestroy0054f360(void *object)
+void PlacementDestroyGrandRoyalTomb(void *object)
 {
     SetVtable(object, 0x005701E8u);
     DestroyEmptyElements(((GrandRoyalTombObject *) object)->parts, 513);
@@ -90,7 +90,7 @@ void PlacementDestroy0054f360(void *object)
 }
 
 /* Complete typed C translation of Pharaoh.exe 0x00555D70. */
-void PlacementDestroy00555d70(void *object)
+void PlacementDestroyLargeRoyalTomb(void *object)
 {
     SetVtable(object, 0x00570228u);
     DestroyEmptyElements(((LargeRoyalTombObject *) object)->parts, 437);
@@ -98,7 +98,7 @@ void PlacementDestroy00555d70(void *object)
 }
 
 /* Complete typed C translation of Pharaoh.exe 0x00558AD0. */
-void PlacementDestroy00558ad0(void *object)
+void PlacementDestroyMediumRoyalTomb(void *object)
 {
     SetVtable(object, 0x00570268u);
     DestroyEmptyElements(((MediumRoyalTombObject *) object)->parts, 158);

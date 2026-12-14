@@ -25,11 +25,11 @@ void GameStateInitialize(const GameStateInitContext *c)
     const GameStateInitState *const state = c->state;
 
     if (state->victoryState != NULL) *state->victoryState = 0;
-    if (state->cellE38e50 != NULL) *state->cellE38e50 = 0;
-    if (state->cellE38e54 != NULL) *state->cellE38e54 = 0;
-    if (state->debugCell78d7dc != NULL) *state->debugCell78d7dc = 0;
-    if (state->debugCell78d7d8 != NULL) *state->debugCell78d7d8 = 0;
-    if (state->debugCell78d7d4 != NULL) *state->debugCell78d7d4 = 0;
+    if (state->unusedStateFlag != NULL) *state->unusedStateFlag = 0;
+    if (state->debugInvalid != NULL) *state->debugInvalid = 0;
+    if (state->debugEvolution != NULL) *state->debugEvolution = 0;
+    if (state->debugBuilding != NULL) *state->debugBuilding = 0;
+    if (state->debugWalker != NULL) *state->debugWalker = 0;
     MapRingInitialize(c->mapRing);
     if (state->cityViewOrientation != NULL) *state->cityViewOrientation = OrientationTop;
     CityViewCalculateLookup(c->cityView, OrientationTop);

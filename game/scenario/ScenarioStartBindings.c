@@ -4,7 +4,7 @@
 static void ResetPairs(void *data)
 {
     const ScenarioStartBindings *const b = data;
-    NativePairsSetMinusOne004de140(b->scene->destinations[130]);
+    NativeSavedPairsReset(b->scene->destinations[130]);
 }
 static void BuildMenu(void *data)
 {

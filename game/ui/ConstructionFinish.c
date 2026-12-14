@@ -21,12 +21,12 @@ PercentageScaleStatus ConstructionFinish(
     const uint32_t selected=*c->selectionTile;
     *input->dragStarted=0;
     if(selected==0) {
-        if(*input->byte605798==0)return PercentageScaleValue;
+        if(*input->dragMoved==0)return PercentageScaleValue;
         *c->selectionTile=*c->fallbackTile;
     }
     if(tool>BuildingNone) {
         /* Native pushes4, but the proven33C0C3 leaf consumes no arguments. */
-        (void)NativeReturnZero0047d350();
+        (void)NativeReturnZero();
         tool=*input->tool;
     }
     /* Native 00405E90 passes 6059E0 (endX), 6059D8 (endY), 6059DC (startX),

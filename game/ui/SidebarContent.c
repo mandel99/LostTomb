@@ -88,6 +88,6 @@ static void LocalMinimap(void *p,int32_t force) {SidebarDrawMinimap(p,force);}
 static void Messages(void *p,int32_t force) {SidebarDrawMessageCount(p,force);}
 void SidebarBindContent(SidebarBackgroundOperations *o,SidebarContent *c)
 {
-    o->drawButtons=Buttons;o->draw0051ed30=Caption;o->draw0051edd0=Category;
-    o->draw0051efb0=LocalMinimap;o->draw0051f680=Messages;o->contentUserData=c;
+    o->drawButtons=Buttons;o->drawCaption=Caption;o->drawCategory=Category;
+    o->drawMinimap=LocalMinimap;o->drawMessages=Messages;o->contentUserData=c;
 }

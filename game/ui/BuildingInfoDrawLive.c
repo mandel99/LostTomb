@@ -206,7 +206,7 @@ static void Title(const StorageInfoDrawContext *c,int32_t help,int32_t group)
     BuildingInfoLiveState *w=c->ui->window;
     w->helpId=help;
     if(w->firstDraw) {
-        (void)NativeReturnZero0047d350();w->firstDraw=0;
+        (void)NativeReturnZero();w->firstDraw=0;
     }
     PanelFrameDrawNative(c->layout->outerPanel,w->x,w->y,w->widthBlocks,w->heightBlocks);
     UiTextDrawCenteredLanguage(c->text,c->fontTitle,group,0,w->x,w->y+10,

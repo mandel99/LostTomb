@@ -20,9 +20,9 @@ void ButtonBorderDraw(const ButtonBorderContext *context,
     for (int32_t row = 0; row < rows; ++row) {
         const int32_t rowY = Add(Times16(row), y);
         for (int32_t column = 0; column < columns; ++column) {
-            *context->tileX00d3b5e0 = Add(Times16(column), x);
-            *context->tileY00d3b5dc = rowY;
-            int32_t drawX = *context->tileX00d3b5e0;
+            *context->drawX = Add(Times16(column), x);
+            *context->drawY = rowY;
+            int32_t drawX = *context->drawX;
             int32_t drawY = rowY;
             int32_t image;
             if (row == 0) {

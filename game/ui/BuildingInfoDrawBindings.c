@@ -473,9 +473,9 @@ static enum BuildingInfoDrawSupport Common(const BuildingInfoDrawBindings *b)
     const ImageDrawContext *images=d->layout->innerPanel->drawing;
     if(!images->clip||!images->state||!images->surfacePixels||!d->text->selection||
        !d->text->glyphMap||!d->text->numberText||!d->text->currentText||!d->text->centerOffset||
-       !d->text->resetFlag||!d->wrapped->selection||!d->wrapped->currentText00e20768||
-       !d->wrapped->drawing->wordMetrics||!d->wrapped->drawing->lineBuffer00e3439c||
-       !d->wrapped->drawing->maximumWidth00e2076c||!p->squareButtons->currentImage||
+       !d->text->resetFlag||!d->wrapped->selection||!d->wrapped->currentText||
+       !d->wrapped->drawing->wordMetrics||!d->wrapped->drawing->lineBuffer||
+       !d->wrapped->drawing->maximumWidth||!p->squareButtons->currentImage||
        !p->squareButtons->drawX||!p->squareButtons->drawY||!p->squareButtons->uiRedraw||
        !p->imageButtons->spriteGroupBases||
        !p->imageButtons->drawX||!p->imageButtons->drawY||!p->imageButtons->activeSpriteImage||
@@ -533,7 +533,7 @@ static enum BuildingInfoDrawSupport UnitReady(const BuildingInfoDrawBindings *b)
        !u->focusPrimary||!u->focusSecondary||!u->transportButtonBase||!u->warshipButtonBase||
        !u->experienceIconBase||!u->legionBadgeBase||!u->legionTypeBase||!u->legionMoraleBase||
        !u->legionExperienceBase||!u->charioteerButtonBase||!u->archerButtonBase||
-       !u->infantryButtonBase||!u->mapOrientation||!u->native7058b8)
+       !u->infantryButtonBase||!u->mapOrientation||!u->activeRecruiterCount)
         return InfoDrawMissingContext;
     const StorageInfoDrawContext *d=p->storage;
     if(u->window!=p->ui->window||u->buildings!=p->ui->buildings||u->walkers!=p->ui->walkers||

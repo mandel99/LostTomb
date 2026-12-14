@@ -39,8 +39,8 @@ uint32_t EditorApplyPalette(EditorModalState *state,
     uint8_t palette)
 {
     state->palette = palette;
-    state->refresh486e70(state->userData);
-    state->refresh4dea50(state->userData);
+    state->revalidateWater(state->userData);
+    state->refreshTiles(state->userData);
     return 0;
 }
 
@@ -50,7 +50,7 @@ void EditorCyclePalette(EditorModalState *state)
     state->palette = next;
     if (next >= 3u) state->palette = 0;
     const uint8_t palette = state->palette;
-    state->flagBca30c = 1;
+    state->floodRevalidation = 1;
     (void)EditorApplyPalette(state, palette);
     state->redrawRequested = 1;
 }

@@ -96,7 +96,7 @@ void CityMessagePost(const CityMessagePublishContext *c,
                 q->tooltipTick);
             const char *const filename=*q->strings+layout->mediaOffset;
             if(FileExistsWithMediaFallback(q->files,filename)==0)
-                (void)NativeReturnZero0047d350();
+                (void)NativeReturnZero();
             else *q->showVideo=1;
             CityMessageDialogShow(q,*q->currentMessage,templated);
         }else{
@@ -107,7 +107,7 @@ void CityMessagePost(const CityMessagePublishContext *c,
         }
     }else if(*c->postedOnce==1){
         /* Both native7/6 argument branches call this genuine zero leaf. */
-        (void)NativeReturnZero0047d350();
+        (void)NativeReturnZero();
     }
     *c->postedOnce=1;
     *q->popup=0;

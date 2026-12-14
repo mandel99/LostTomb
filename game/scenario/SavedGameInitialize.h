@@ -92,7 +92,7 @@ typedef struct SavedGameInitializeContext {
     uint8_t *healthRecomputeDistances; /* 0x00EAAC2C */
     int32_t *warshipWharfCount;
     const int32_t *scenarioMode;
-    int32_t *customValue78d828;
+    int32_t *tutorialCounter;
     const SavedGameInitializeOperations *operations;
 } SavedGameInitializeContext;
 

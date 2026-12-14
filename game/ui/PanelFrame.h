@@ -20,9 +20,9 @@ void InnerPanelFrameDraw(
 typedef struct PanelFrameNativeContext {
     ImageDrawContext *drawing;
     const int32_t *imageBase;
-    uint32_t *currentImage00d3b5c0; /* 0x00D3B5C0 */
-    int32_t *tileX00d3b5e0; /* 0x00D3B5E0 */
-    int32_t *tileY00d3b5dc; /* 0x00D3B5DC */
+    uint32_t *activeImage; /* 0x00D3B5C0 */
+    int32_t *drawX; /* 0x00D3B5E0 */
+    int32_t *drawY; /* 0x00D3B5DC */
 } PanelFrameNativeContext;
 
 /* Complete native 0x00536820/0x00536A30, with their shared image/glyph

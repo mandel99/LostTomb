@@ -345,7 +345,7 @@ static void ConstructionPlaceStorageYard(ConstructionLoadContext *c,uint32_t own
                     image=ConstructionImage(c,ImageGroupStorageYardGoods)+(uint32_t)resource*4u-4u;
                 else image=ConstructionImage(c,ImageGroupStorageYardGoodsLate)+
                     (uint32_t)resource*4u-ConstructionStockLateFirst*4u;
-                image+=NativeReturnZero0047d350();
+                image+=NativeReturnZero();
                 image+=(uint32_t)StorageImageLevel(ConstructionBuilding(c,id)->storageLinkAmount);
             }
         }

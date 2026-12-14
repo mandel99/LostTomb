@@ -80,7 +80,7 @@ void WalkerMeleeTick(const WalkerMeleeContext *context,int32_t id)
         if(kind==Infantry||kind==Charioteer){
             attack=(int32_t)((uint32_t)attack+4u);
             /* Native event141 reaches the genuine47D350 zero-return body. */
-            (void)NativeReturnZero0047d350();
+            (void)NativeReturnZero();
         }
     }
     if(c->formationCounts->formations[formation].fields.ready){

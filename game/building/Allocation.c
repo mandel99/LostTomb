@@ -12,7 +12,7 @@
 _Static_assert(sizeof(BuildingTypeRecord)==264 && offsetof(BuildingTypeRecord,allocationNative56)==0x56 && offsetof(BuildingTypeRecord,houseSentiment)==0xc2 && offsetof(BuildingTypeRecord,nativeE4)==0xe4 && offsetof(BuildingTypeRecord,houseMalariaRisk)==0xe8 && offsetof(BuildingTypeRecord,healthDistance4)==0xf4 && offsetof(BuildingTypeRecord,healthDistance40000)==0xf8,"native allocation/health fields");
 _Static_assert(offsetof(ScenarioPlayerRuntime,allocationReservedId)==0x5 && offsetof(ScenarioPlayerRuntime,healthRating)==0x18,"native player fields");
 static int32_t UndoContains(BuildingAllocationContext *c,int32_t id)
-{return NativeUndoContains004851b0(id,*c->undo.ready,*c->undo.mode,*c->undo.count,c->undo.ids);}
+{return NativeUndoContains(id,*c->undo.ready,*c->undo.mode,*c->undo.count,c->undo.ids);}
 static bool Farm(void *data,int32_t id)
 {BuildingAllocationContext *c=data;return (uint8_t)BuildingIsFarm(c->surface->buildings,id)!=0;}
 static bool Occupied(void *data,int32_t id)

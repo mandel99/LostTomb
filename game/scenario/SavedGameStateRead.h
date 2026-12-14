@@ -18,7 +18,7 @@ enum SavedGameUpgrade {
     SaveV7a,       /* 004D1880 */
     SaveV7b,       /* 004D18B0 */
     SaveV7cCities, /* 004D18F0 */
-    SaveV7c1ad0,  /* 004D1AD0 */
+    SaveV7cPlayers,  /* 004D1AD0 */
     SaveV7cBuildings, /* 004D2FA0 */
     SaveV7cStorages,  /* 004D3200 */
     SaveV7f,       /* 004D32D0 */

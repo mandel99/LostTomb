@@ -24,7 +24,7 @@ void MenuDropdownDraw(const MenuDropdownDrawContext *c)
     const int32_t x=header->left,y=header->top,group=header->reserved06;
     *c->scratchHeight=Word((uint32_t)(int32_t)count*20u+20u);
     *c->scratchWidth=10;
-    const int16_t width=Word((uint32_t)NativeMetricSelect004d5ef0(
+    const int16_t width=Word((uint32_t)NativeMenuWidthSelect(
         group,c->menuWidths));
     *c->scratchWidth=width;
     PanelPatternFillNative(c->panel,x,Add(y,18),width,

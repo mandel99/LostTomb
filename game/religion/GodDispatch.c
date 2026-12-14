@@ -268,19 +268,19 @@ void ReligionManagerFestivalMonthlyUpdate(GodEffectContext *c)
     if (p->festivalWaitA < 1) {
         switch (p->festivalSize) {
         case FestivalCommon:
-            BuildingAdjustActiveRating004e8e80(Records(c), 6);
+            BuildingAdjustHouseSentiment(Records(c), 6);
             ReligionManagerUpdateDeityMood(p, p->festivalGod, 1);
             break;
         case FestivalLavish:
-            BuildingAdjustActiveRating004e8e80(Records(c), 10);
+            BuildingAdjustHouseSentiment(Records(c), 10);
             ReligionManagerUpdateDeityMood(p, p->festivalGod, 2);
             break;
         case FestivalGrand:
-            BuildingAdjustActiveRating004e8e80(Records(c), 15);
+            BuildingAdjustHouseSentiment(Records(c), 15);
             ReligionManagerUpdateDeityMood(p, p->festivalGod, 3);
             break;
         case FestivalOfBast:
-            BuildingAdjustActiveRating004e8e80(Records(c), 15);
+            BuildingAdjustHouseSentiment(Records(c), 15);
             for (int32_t god = Osiris; god < Gods; ++god) {
                 if (god != Bast) {
                     ReligionManagerUpdateDeityMood(p, god, 3);
@@ -299,7 +299,7 @@ void ReligionManagerFestivalMonthlyUpdate(GodEffectContext *c)
         default: delta = 0; break;
         }
         if (delta != 0) {
-            BuildingAdjustActiveRating004e8e80(Records(c), (int8_t)delta);
+            BuildingAdjustHouseSentiment(Records(c), (int8_t)delta);
         }
     }
     *c->event54Popup = 1;

@@ -75,7 +75,7 @@ void SavedGameInitialize(SavedGameInitializeContext *c)
     RunRange(c, InitEmpireImages, InitEmpireCityImages);
     *c->warshipWharfCount = ops->countWarshipWharves(ops->userData);
     RunRange(c, InitRepairGranaries, InitFindD1Anchor);
-    if (*c->scenarioMode != 0) *c->customValue78d828 = 0;
+    if (*c->scenarioMode != 0) *c->tutorialCounter = 0;
     *c->fileVersion = 0xa0;
     RunRange(c, InitExportKeep, InitFerryPassengers);
 }

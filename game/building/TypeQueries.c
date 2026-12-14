@@ -28,7 +28,7 @@ void CityLocustsStart(
     int32_t *countdown)
 {
     *countdown = -1;
-    BuildingAdjustActiveRating004e8e80(buildings, -15);
+    BuildingAdjustHouseSentiment(buildings, -15);
 }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004F6AD0. */
@@ -667,10 +667,10 @@ bool ConstructionCancel(ConstructionCancelState *state,
     state->currentWindow = WindowCity;
     state->editorConstructionTool = BuildingNone;
     state->canalConnectorDragStarted = 0;
-    state->field6059dc = 0;
-    state->field6059e0 = 0;
+    state->footprintEndX = 0;
+    state->footprintStartX = 0;
     state->monumentSelections = 0;
-    state->field6059d8 = 0;
+    state->footprintStartY = 0;
     if (state->ferryState == FerryLinkFirstPlaced) {
         ConstructionFerryCancel(&state->ferryState, buildings,
             state->ferryFirstBuilding);
@@ -820,17 +820,17 @@ int32_t name(const BuildingTypeRecord *buildings, int32_t id, \
 
 /* Complete C translations of Pharaoh.exe 0x004343A0 and
  * 0x00434510..0x00434750. */
-DEFINE_SERVICE_NEED(BuildingServiceNeed004343a0, 0xb4, houseWaterService)
-DEFINE_SERVICE_NEED(BuildingServiceNeed00434510, 0x33, houseSchoolAccess)
-DEFINE_SERVICE_NEED(BuildingServiceNeed00434570, 0x35, houseLibraryAccess)
-DEFINE_SERVICE_NEED(BuildingServiceNeed004345d0, 0x31, houseDentistAccess)
-DEFINE_SERVICE_NEED(BuildingServiceNeed00434630, 0x31, housePhysicianAccess)
-DEFINE_SERVICE_NEED(BuildingServiceNeed00434690, 0x2e, houseApothecaryAccess)
-DEFINE_SERVICE_NEED(BuildingServiceNeed004346f0, 0x2f, houseMortuaryAccess)
-DEFINE_SERVICE_NEED(BuildingServiceNeed00434750, 0xb8, houseCourthouseAccess)
+DEFINE_SERVICE_NEED(BuildingServiceNeedWater, 0xb4, houseWaterService)
+DEFINE_SERVICE_NEED(BuildingServiceNeedSchool, 0x33, houseSchoolAccess)
+DEFINE_SERVICE_NEED(BuildingServiceNeedLibrary, 0x35, houseLibraryAccess)
+DEFINE_SERVICE_NEED(BuildingServiceNeedDentist, 0x31, houseDentistAccess)
+DEFINE_SERVICE_NEED(BuildingServiceNeedPhysician, 0x31, housePhysicianAccess)
+DEFINE_SERVICE_NEED(BuildingServiceNeedApothecary, 0x2e, houseApothecaryAccess)
+DEFINE_SERVICE_NEED(BuildingServiceNeedMortuary, 0x2f, houseMortuaryAccess)
+DEFINE_SERVICE_NEED(BuildingServiceNeedCourthouse, 0xb8, houseCourthouseAccess)
 
 /* Complete C translations of Pharaoh.exe 0x004340E0 and 0x00434250. */
-int32_t BuildingServiceNeed004340e0(
+int32_t BuildingServiceNeedBooth(
     const BuildingTypeRecord *buildings, int32_t id,
     int32_t firstEnabled, int32_t secondEnabled)
 {
@@ -840,7 +840,7 @@ int32_t BuildingServiceNeed004340e0(
     return 10 - b->houseBoothAccess / 10;
 }
 
-int32_t BuildingServiceNeed00434250(
+int32_t BuildingServiceNeedSenetHouse(
     const BuildingTypeRecord *buildings, int32_t id,
     int32_t firstEnabled, int32_t secondEnabled)
 {
@@ -981,7 +981,7 @@ uint8_t BuildingIsCropFarm(
 }
 
 /* Complete C translation of Pharaoh.exe 0x00434060. */
-int32_t BuildingServiceStatus00434060(
+int32_t BuildingServiceNeedEducation(
     const BuildingTypeRecord *buildings, int32_t id,
     int32_t firstEnabled, int32_t secondEnabled)
 {
@@ -997,7 +997,7 @@ int32_t BuildingServiceStatus00434060(
 }
 
 /* Complete C translations of Pharaoh.exe 0x00434150 and 0x004341D0. */
-int32_t BuildingServiceNeed00434150(
+int32_t BuildingServiceNeedBandstand(
     const BuildingTypeRecord *buildings, int32_t id,
     int32_t firstEnabled, int32_t secondEnabled, int32_t thirdEnabled)
 {
@@ -1008,7 +1008,7 @@ int32_t BuildingServiceNeed00434150(
     return 10 - b->houseBandstandAccess / 10;
 }
 
-int32_t BuildingServiceNeed004341d0(
+int32_t BuildingServiceNeedPavilion(
     const BuildingTypeRecord *buildings, int32_t id,
     int32_t firstEnabled, int32_t secondEnabled, int32_t thirdEnabled)
 {
@@ -1020,7 +1020,7 @@ int32_t BuildingServiceNeed004341d0(
 }
 
 /* Complete logical-byte translation of Pharaoh.exe 0x004696B0. */
-uint8_t BuildingTypeIsNotMonumentGroup004696b0(
+uint8_t BuildingIsNotMonument(
     const BuildingTypeRecord *buildings, int32_t id)
 {
     switch (buildings[id].buildingType) {
@@ -1042,7 +1042,7 @@ int32_t BuildingCountActiveTypeB6(
 }
 
 /* Complete C translation of Pharaoh.exe 0x004E8E80. */
-void BuildingAdjustActiveRating004e8e80(
+void BuildingAdjustHouseSentiment(
     BuildingTypeRecord *buildings, int8_t delta)
 {
     int32_t id;

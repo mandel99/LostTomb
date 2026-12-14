@@ -34,21 +34,21 @@ void name(EditorTerrainKindState *state, int32_t x, int32_t y) \
 
 /* Complete C translations of Pharaoh.exe 0x004779F0, 0x00477AB0,
  * 0x00477B10, 0x00477B70, 0x00477C80 and 0x00477CE0. */
-DEFINE_TERRAIN_SETTER(EditorTerrainSet004779f0,
+DEFINE_TERRAIN_SETTER(EditorTerrainSetTree,
     UINT32_C(1), UINT32_C(0x99caf681))
-DEFINE_TERRAIN_SETTER(EditorTerrainSet00477ab0,
+DEFINE_TERRAIN_SETTER(EditorTerrainSetDune,
     UINT32_C(0x2000000), UINT32_C(0x9bcbf680))
-DEFINE_TERRAIN_SETTER(EditorTerrainSet00477b10,
+DEFINE_TERRAIN_SETTER(EditorTerrainSetMeadow,
     UINT32_C(0x800), UINT32_C(0x99cafe80))
-DEFINE_TERRAIN_SETTER(EditorTerrainSet00477b70,
+DEFINE_TERRAIN_SETTER(EditorTerrainSetMarshland,
     UINT32_C(0x40000), UINT32_C(0x99cef680))
-DEFINE_TERRAIN_SETTER(EditorTerrainSet00477c80,
+DEFINE_TERRAIN_SETTER(EditorTerrainSetRoad,
     UINT32_C(0x40), UINT32_C(0xd9cbf7c0))
-DEFINE_TERRAIN_SETTER(EditorTerrainSet00477ce0,
+DEFINE_TERRAIN_SETTER(EditorTerrainSetCanal,
     UINT32_C(0x100), UINT32_C(0xd9cbf7c0))
 
 /* Complete C translation of Pharaoh.exe 0x00477C20. */
-void EditorTerrainSet00477c20(
+void EditorTerrainSetWater(
     EditorTerrainKindState *state, const uint8_t *blocked,
     int32_t x, int32_t y)
 {

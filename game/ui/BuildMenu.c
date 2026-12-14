@@ -499,7 +499,7 @@ int32_t BuildMenuCountItems(BuildMenuContext *c)
         case MenuReligion:
             if (kind == Monuments) {
                 if (TutorialOk(c)) {
-                    const int32_t have = NativeThreeNonzeroCount004f5020(
+                    const int32_t have = NativeThreeNonzeroCount(
                         p->monumentDefinitionIds);
                     if (have < ScenarioGoalTextCount(c->goalTextIds))
                         enabled = 1;

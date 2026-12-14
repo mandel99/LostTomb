@@ -23,11 +23,11 @@ enum {
    record. A NULL cell is one the caller does not carry. */
 typedef struct GameStateInitState {
     uint8_t *victoryState;          /* BYTE 0x00E38DD9 */
-    int32_t *cellE38e50;            /* 0x00E38E50 */
-    int32_t *cellE38e54;            /* 0x00E38E54 */
-    int32_t *debugCell78d7dc;      /* 0x0078D7DC */
-    int32_t *debugCell78d7d8;      /* 0x0078D7D8 */
-    int32_t *debugCell78d7d4;      /* 0x0078D7D4 */
+    int32_t *unusedStateFlag;            /* 0x00E38E50 */
+    int32_t *debugInvalid;            /* 0x00E38E54 */
+    int32_t *debugEvolution;      /* 0x0078D7DC */
+    int32_t *debugBuilding;      /* 0x0078D7D8 */
+    int32_t *debugWalker;      /* 0x0078D7D4 */
     int32_t *cityViewOrientation;  /* 0x00E94E04, then 0x00430530(0, 1) */
     int32_t *mapViewOrientation;   /* 0x00BCA2E0 */
     /* The saved camera 0x004DE080 clamps. NULL when the caller keeps one

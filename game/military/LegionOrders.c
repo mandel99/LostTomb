@@ -345,14 +345,14 @@ void LegionOrderButtonBorrowed(const LegionOrderBorrowedState *s)
         }
     }
     switch(mode){
-    case 0:*f->order=*f->alternateOrder!=0?FormationLayoutTightLineTurned:FormationLayoutTightLine;(void)NativeReturnZero0047d350();break;
+    case 0:*f->order=*f->alternateOrder!=0?FormationLayoutTightLineTurned:FormationLayoutTightLine;(void)NativeReturnZero();break;
     case 1:
         if(*f->kind==Charioteer){
             if(*f->moveOrderActive==0){order=*f->order;if(order!=FormationLayoutColumn)*f->resumeOrder=order;*f->order=FormationLayoutColumn;}
         }else *f->order=*f->alternateOrder!=0?FormationLayoutLooseLineTurned:FormationLayoutLooseLine;
-        (void)NativeReturnZero0047d350();break;
-    case 2:*f->order=FormationLayoutCharge;(void)NativeReturnZero0047d350();break;
-    case 3:*f->order=FormationLayoutMopUp;(void)NativeReturnZero0047d350();break;
+        (void)NativeReturnZero();break;
+    case 2:*f->order=FormationLayoutCharge;(void)NativeReturnZero();break;
+    case 3:*f->order=FormationLayoutMopUp;(void)NativeReturnZero();break;
     default:break;
     }
     *s->activeFormationId=s->formationId;order=*f->order;

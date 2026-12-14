@@ -16,7 +16,7 @@ int32_t StorageVisibleResourceCount(const StorageVisibleContext *c)
         return *c->otherCount;
     int32_t count = 0;
     for (int32_t i = 0; i < *c->resourceCount; ++i)
-        if (NativeTypeIsSupported005013a0(c->resources[i]) != 0)
+        if (NativeResourceIsFood(c->resources[i]) != 0)
             ++count;
     return count;
 }

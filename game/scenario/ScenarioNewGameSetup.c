@@ -46,9 +46,9 @@ void ScenarioPlayerCustomInit(
 
     MemoryFillBytes((uint32_t *)(void *)context->playerRecords,
         0x93b0, 0);
-    NativeFlagFromByte004e7e20(context->flag00ea1820,
+    NativeFlagFromByte(context->derivedFlag,
         player->nativeValue0003);
-    *context->word00ea186c = 0;
+    *context->playerBankHeader = 0;
 
     player->rating0014 = 50;
     player->healthRating = 50;
@@ -124,28 +124,28 @@ void ScenarioRuntimeStateReset(
 {
     uint32_t index;
 
-    Store(state->words78d7a0[16], 0); /* 0x0078d7e0 */
-    Store(state->words78d7a0[11], 0); /* 0x0078d7cc: gameTimeTick */
-    Store(state->words78d7a0[10], 0); /* 0x0078d7c8 */
-    Store(state->words78d7a0[9], 0);  /* 0x0078d7c4: gameTimeDay */
-    Store(state->words78d7a0[8], 0);  /* 0x0078d7c0: currentMonth */
-    Store(state->words78d7a0[7], UINT32_C(0x832)); /* currentYear */
-    Store(state->words78d7a0[4], 0);  /* 0x0078d7b0: mapSweepCountdown */
-    Store(state->words78d7a0[2], 0);  /* 0x0078d7a8 */
-    Store(state->words78d7a0[1], 0);  /* 0x0078d7a4 */
-    Store(state->words78d7a0[0], 0);  /* 0x0078d7a0 */
-    Store(state->words78d5c0[1], 0);  /* 0x0078d5c4 */
-    Store(state->words78d5c0[0], 0);  /* 0x0078d5c0 */
-    Store(state->word78d78c, 0);
+    Store(state->clockCells[16], 0); /* 0x0078d7e0 */
+    Store(state->clockCells[11], 0); /* 0x0078d7cc: gameTimeTick */
+    Store(state->clockCells[10], 0); /* 0x0078d7c8 */
+    Store(state->clockCells[9], 0);  /* 0x0078d7c4: gameTimeDay */
+    Store(state->clockCells[8], 0);  /* 0x0078d7c0: currentMonth */
+    Store(state->clockCells[7], UINT32_C(0x832)); /* currentYear */
+    Store(state->clockCells[4], 0);  /* 0x0078d7b0: mapSweepCountdown */
+    Store(state->clockCells[2], 0);  /* 0x0078d7a8 */
+    Store(state->clockCells[1], 0);  /* 0x0078d7a4 */
+    Store(state->clockCells[0], 0);  /* 0x0078d7a0 */
+    Store(state->tickCounters[1], 0);  /* 0x0078d5c4 */
+    Store(state->tickCounters[0], 0);  /* 0x0078d5c0 */
+    Store(state->buildingsEver, 0);
     /* 0x0046A080 clears the ten DWORDs from 0x0078D5C8; each is its own cell
        here, so the loop stands in for the native block clear. */
     for (index = 2; index < 12; ++index)
-        Store(state->words78d5c0[index], 0);
+        Store(state->tickCounters[index], 0);
 
     for (index = 0; index < 0x33; ++index)
-        Store(state->words78d3ec[index], 0);
+        Store(state->unusedTimers[index], 0);
     for (index = 0; index < 0x33; ++index)
-        Store(state->words78d4b8[index], 0);
+        Store(state->unusedTimerFlags[index], 0);
 }
 
 /* Complete typed translation of Pharaoh.exe 0x00540A10. */
@@ -162,7 +162,7 @@ void ScenarioNewGameSetup(
     *context->victoryCheated = 0;
     *context->editorConstructionTool = BuildingNone;
     ScenarioPlayerCustomInit(context->playerInit);
-    NativeFlagZero004e7e10(context->playerInit->flag00ea1820);
+    NativeFlagZero(context->playerInit->derivedFlag);
 
     *context->currentPlayer = 1;
     *context->playerFlag3 = 1;

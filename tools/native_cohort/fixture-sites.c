@@ -9,8 +9,8 @@
 #define I32(a) (*PTR(const int32_t,a))
 typedef struct FixtureCase {uint32_t op;int32_t tool,x,y,size,extra;uint32_t mask;} FixtureCase;
 typedef uint8_t (*TerrainRule)(uint32_t);
-static const TerrainRule terrain_rules[]={ConstructionTerrainRule00405b40,
- ConstructionTerrainRule00405b60,ConstructionTerrainRule00405b80};
+static const TerrainRule terrain_rules[]={ConstructionTerrainRuleOre,
+ ConstructionTerrainRulePlainRock,ConstructionTerrainRuleRock};
 static uint32_t actual_region_rule(uint32_t terrain,void *selector)
 {return terrain_rules[(uint32_t)(uintptr_t)selector](terrain);}
 typedef void (*BasicWarning)(const ConstructionBasicWarnings *,int32_t);

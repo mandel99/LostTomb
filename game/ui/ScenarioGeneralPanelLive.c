@@ -36,7 +36,7 @@ void ScenarioGeneralPanelLive(const ScenarioGeneralPanelLiveState *c) {
     Number(c,*c->initialFunds,inputX,Add(oy,140));
     Language(c,0x44,labelX,Add(oy,172),*c->normalFont);
     Border(c,inputX,Add(oy,172),3);
-    Number(c,*c->field784c94,inputX,Add(oy,180));
+    Number(c,*c->bailoutAmount,inputX,Add(oy,180));
     for(int32_t i=0;i<3;++i) {
         const int32_t y=Add(oy,212+40*i), valueY=Add(y,8);
         Language(c,0x5b+i,labelX,y,*c->normalFont);
@@ -49,11 +49,11 @@ void ScenarioGeneralPanelLive(const ScenarioGeneralPanelLiveState *c) {
     Language(c,0xb1,labelX,Add(oy,332),*c->normalFont);
     Border(c,inputX,Add(oy,332),8);
     *c->textWidth=0;
-    Number(c,*c->field784ddc,inputX,Add(oy,340));
+    Number(c,*c->debtInterestRate,inputX,Add(oy,340));
     Language(c,0xca,labelX,Add(oy,372),*c->normalFont);
     Border(c,inputX,Add(oy,372),9);
-    Centered(c,0x97,*c->field784f08,inputX,Add(oy,380),200);
+    Centered(c,0x97,*c->currentPharaoh,inputX,Add(oy,380),200);
     Language(c,0xcb,labelX,Add(oy,412),*c->normalFont);
     Border(c,inputX,Add(oy,412),10);
-    Centered(c,0x98,*c->field784f0c,inputX,Add(oy,420),200);
+    Centered(c,0x98,*c->playerTitle,inputX,Add(oy,420),200);
 }

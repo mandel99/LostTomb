@@ -63,6 +63,6 @@ void CameraScrollApply(const CameraScrollContext *c,int32_t direction)
     case WalkerDirectionLeft:*s->cameraX=Add(*s->cameraX,-1);break;
     case WalkerDirectionTopLeft:*s->cameraY=Add(*s->cameraY,-step);*s->cameraX=Add(*s->cameraX,-1);break;
     }
-    NativeServiceRecordsDecay0041d6f0(c->decayRecords);
+    NativeSoundRecordsDecay(c->decayRecords);
     CityViewCheckCameraBoundaries(c->view);
 }

@@ -30,8 +30,8 @@ static void CommitMapView(const EditorCityRouteLiveContext *c)
 void EditorCityEnter(const EditorCityRouteLiveContext *c)
 {
     const uint32_t editor=*c->editorActive;
-    *c->native5d2e88=-1;
-    *c->nativeF53fdc=0;
+    *c->selectedRoute=-1;
+    *c->worldMarkerCount=0;
     if(editor==1u) {
         if(*c->displayMode==DisplayMode640x480) {
             TextSelect(c->primaryText,5,123);
@@ -50,7 +50,7 @@ void EditorCityEnter(const EditorCityRouteLiveContext *c)
         return;
     }
     const int32_t custom=*c->customScenario;
-    if(custom==0 && *c->native78d828!=0u) {
+    if(custom==0 && *c->tutorialCounter!=0u) {
         CityWarningPost(c->warnings,WarningNotAvailableInAssignment);
         return;
     }
@@ -68,7 +68,7 @@ void EditorCityEnter(const EditorCityRouteLiveContext *c)
 void EditorCityReturn(const EditorCityRouteLiveContext *c)
 {
     if(*c->editorActive!=1u && *c->customScenario==0 &&
-        *c->native78d828!=0u) {
+        *c->tutorialCounter!=0u) {
         CityWarningPost(c->warnings,WarningNotAvailableInAssignment);
         return;
     }

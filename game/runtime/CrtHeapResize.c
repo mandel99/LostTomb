@@ -178,9 +178,9 @@ void CrtSmallHeapFree(CrtSmallHeapFreeContext *context,
     const uint32_t nextTag = *NativeU32(nextAddress);
     uint32_t *const regionFreeBlocks = NativeU32(metadata +
         CrtMetadataRegionBins + region * CrtRegionBinStride);
-    uint32_t savedRegionIndex = *context->word01266a68;
+    uint32_t savedRegionIndex = *context->deferredGroupIndex;
     CrtSmallHeapState *savedHeapList =
-        *context->heapStateList01266a70;
+        *context->deferredHeader;
 
     if ((nextTag & 1u) == 0u) {
         UnlinkFreeBlock(heap, metadata, region, nextAddress,
@@ -213,49 +213,49 @@ void CrtSmallHeapFree(CrtSmallHeapFreeContext *context,
     if (*regionFreeBlocks == 0u) {
         savedRegionIndex = region;
         savedHeapList = heap;
-        if (*context->heapStateList01266a70 != NULL) {
+        if (*context->deferredHeader != NULL) {
             CrtSmallHeapState *const heapList =
-                *context->heapStateList01266a70;
+                *context->deferredHeader;
             const uint32_t regionMask = UINT32_C(0x80000000) >>
-                (*context->word01266a68 & 31u);
+                (*context->deferredGroupIndex & 31u);
             uint8_t *const metadataRegionCount = NativeU8(
                 heapList->metadataBase + CrtMetadataCounts +
                 CrtBinCount - 1u);
 
             (void)VirtualFree((void *)(uintptr_t)(heapList->arenaBase +
-                *context->word01266a68 * CrtGroupPagesBytes),
+                *context->deferredGroupIndex * CrtGroupPagesBytes),
                 CrtGroupPagesBytes, MEM_DECOMMIT);
             heapList->regionBitmap |= regionMask;
             *NativeU32(heapList->metadataBase + CrtMetadataRegionHigh +
-                *context->word01266a68 * 4u) = 0;
+                *context->deferredGroupIndex * 4u) = 0;
             --*metadataRegionCount;
             if (*metadataRegionCount == 0u)
                 heapList->nonemptyBinsHigh &= ~UINT32_C(1);
 
             if (heapList->regionBitmap == UINT32_MAX) {
                 const uint32_t heapListAddress = NativeAddress(heapList);
-                const uint32_t moveBytes = *context->dword01266a74 *
+                const uint32_t moveBytes = *context->headerCount *
                     (uint32_t)sizeof(CrtSmallHeapState) - heapListAddress -
-                    (uint32_t)sizeof(CrtSmallHeapState) + *context->dword01266a78;
+                    (uint32_t)sizeof(CrtSmallHeapState) + *context->headerList;
 
                 (void)VirtualFree((void *)(uintptr_t)heapList->arenaBase,
                     0, MEM_RELEASE);
-                (void)HeapFree((HANDLE)*context->processHeap01266a7c,
+                (void)HeapFree((HANDLE)*context->processHeap,
                     0, (void *)(uintptr_t)heapList->metadataBase);
-                (void)MemoryMoveCrt00562880(heapList,
+                (void)MemoryMoveSecond(heapList,
                     heapList + 1, moveBytes);
-                --*context->dword01266a74;
+                --*context->headerCount;
                 if (heapListAddress < NativeAddress(heap))
                     heap = (CrtSmallHeapState *)((uint8_t *)heap -
                         sizeof(*heap));
-                *context->word01266a6c = *context->dword01266a78;
+                *context->headerScanStart = *context->headerList;
                 savedHeapList = heap;
             }
         }
     }
 
-    *context->heapStateList01266a70 = savedHeapList;
-    *context->word01266a68 = savedRegionIndex;
+    *context->deferredHeader = savedHeapList;
+    *context->deferredGroupIndex = savedRegionIndex;
 }
 
 /* Complete typed translation of Pharaoh.exe 0x00561BDC. */
@@ -267,15 +267,15 @@ void CrtHeapFree(CrtSmallHeapFreeContext *context,
     if (allocation == NULL) return;
     heapRegion = CrtSmallHeapFindRegion(
         (const CrtSmallHeapRegion *)(uintptr_t)
-            *context->dword01266a78, /* header list, as native 0x00565465 */
-        *context->dword01266a74, NativeAddress(allocation));
+            *context->headerList, /* header list, as native 0x00565465 */
+        *context->headerCount, NativeAddress(allocation));
     if (heapRegion != NULL) {
         CrtSmallHeapFree(context,
             (CrtSmallHeapState *)(void *)heapRegion, allocation);
         return;
     }
 
-    (void)HeapFree((HANDLE)*context->processHeap01266a7c, 0, allocation);
+    (void)HeapFree((HANDLE)*context->processHeap, 0, allocation);
 }
 
 /* Complete zero-callee C translation of Pharaoh.exe 0x00565C70. */

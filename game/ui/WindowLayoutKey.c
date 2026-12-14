@@ -34,19 +34,19 @@ int32_t UiLayoutGroupMaxWidth(
     int32_t maximum = 1;
     int32_t entry = 1;
     TextSelect(context->selection, WrapAdd(group, 1), 0);
-    *context->currentText00e20768 = context->selection->current;
-    const char *const end = *context->currentText00e20768;
+    *context->currentText = context->selection->current;
+    const char *const end = *context->currentText;
     TextSelect(context->selection, group, entry);
-    *context->currentText00e20768 = context->selection->current;
+    *context->currentText = context->selection->current;
     do {
         const int32_t width = BitmapTextWidthNative(context->font,
-            (const uint8_t *)*context->currentText00e20768,
+            (const uint8_t *)*context->currentText,
             context->glyphMap, context->currentGlyph);
         if (maximum < width) maximum = width;
         entry = WrapAdd(entry, 1);
         TextSelect(context->selection, group, entry);
-        *context->currentText00e20768 = context->selection->current;
-    } while (*context->currentText00e20768 != end);
+        *context->currentText = context->selection->current;
+    } while (*context->currentText != end);
     return maximum;
 }
 

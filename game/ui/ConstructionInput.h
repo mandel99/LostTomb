@@ -5,9 +5,9 @@
 typedef struct ConstructionInputContext {
     const uint32_t *anchorTile;
     const int32_t *anchorX,*anchorY,*mapOrigin;
-    const uint8_t *inputLocked,*bytesAb623c;
+    const uint8_t *inputLocked,*elevation;
     int32_t *startY,*endY,*startX,*endX; /*0x006059D4/D8/DC/E0*/
-    uint8_t *byte605798,*currentWindow,*redraw; /*0x00605798/E38DDA/E38DCA*/
+    uint8_t *dragMoved,*currentWindow,*redraw; /*0x00605798/E38DDA/E38DCA*/
     uint32_t *firstTile,*initialCellByte,*dragStarted; /*0x006059D0/BC96CC/6059E4*/
     int32_t *tool,*ferryState; /*0x006059E8/BCA310*/
     const int32_t *ferryFirstBuilding; /*0x00BC9800*/

@@ -128,7 +128,7 @@ void WindowsSimulationBindPlayerCells(WindowsSimulation *simulation,
 int32_t WindowsSimulationWageBonus(WindowsSimulation *simulation);
 /* Native 0x0046EC70 for the current player. */
 void WindowsSimulationKingdomExplanation(WindowsSimulation *simulation);
-int32_t *WindowsSimulationCell775678(WindowsSimulation *simulation);
+int32_t *WindowsSimulationObeliskState(WindowsSimulation *simulation);
 const ConstructionCommitContext *WindowsSimulationUndoCommit(
     const WindowsSimulation *simulation);
 /* The undo context whose temple complex creation 0x004C3420 the loader uses. */

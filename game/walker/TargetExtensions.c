@@ -51,7 +51,7 @@ void CityHealthSweep(const CityHealthSweepLive *c,int32_t rate)
         }
     }
     *c->countdown=rate*816; *c->interval=rate*816;
-    BuildingAdjustActiveRating004e8e80(c->buildings,-15);
+    BuildingAdjustHouseSentiment(c->buildings,-15);
 }
 void WalkerChooseRandomAction(const WalkerRandomActionLive *c,int32_t walker)
 {

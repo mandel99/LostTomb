@@ -19,10 +19,10 @@ typedef struct ConstructionCancelState {
     uint8_t currentWindow; /* 0x00E38DDA */
     int32_t editorConstructionTool; /* 0x006059E8 */
     int32_t canalConnectorDragStarted; /* 0x006059E4 */
-    int32_t field6059dc; /* 0x006059DC */
-    int32_t field6059e0; /* 0x006059E0 */
+    int32_t footprintEndX; /* 0x006059DC */
+    int32_t footprintStartX; /* 0x006059E0 */
     int32_t monumentSelections; /* 0x006059D4 */
-    int32_t field6059d8; /* 0x006059D8 */
+    int32_t footprintStartY; /* 0x006059D8 */
     int32_t ferryState; /* 0x00BCA310 */
     int32_t ferryFirstBuilding; /* 0x00BC9800 */
     uint8_t redrawRequested; /* 0x00E38DCA */
@@ -477,27 +477,27 @@ int32_t ShipwrightBoatDestination(
     uint32_t boatType);
 void BuildingToggleOrdersView(BuildingTypeRecord *buildings,
     int32_t buildingId, uint8_t *redrawRequested);
-int32_t BuildingServiceNeed004340e0(
+int32_t BuildingServiceNeedBooth(
     const BuildingTypeRecord *buildings, int32_t id,
     int32_t firstEnabled, int32_t secondEnabled);
-int32_t BuildingServiceNeed00434250(
+int32_t BuildingServiceNeedSenetHouse(
     const BuildingTypeRecord *buildings, int32_t id,
     int32_t firstEnabled, int32_t secondEnabled);
-int32_t BuildingServiceNeed004343a0(
+int32_t BuildingServiceNeedWater(
     const BuildingTypeRecord *buildings, int32_t id, int32_t enabled);
-int32_t BuildingServiceNeed00434510(
+int32_t BuildingServiceNeedSchool(
     const BuildingTypeRecord *buildings, int32_t id, int32_t enabled);
-int32_t BuildingServiceNeed00434570(
+int32_t BuildingServiceNeedLibrary(
     const BuildingTypeRecord *buildings, int32_t id, int32_t enabled);
-int32_t BuildingServiceNeed004345d0(
+int32_t BuildingServiceNeedDentist(
     const BuildingTypeRecord *buildings, int32_t id, int32_t enabled);
-int32_t BuildingServiceNeed00434630(
+int32_t BuildingServiceNeedPhysician(
     const BuildingTypeRecord *buildings, int32_t id, int32_t enabled);
-int32_t BuildingServiceNeed00434690(
+int32_t BuildingServiceNeedApothecary(
     const BuildingTypeRecord *buildings, int32_t id, int32_t enabled);
-int32_t BuildingServiceNeed004346f0(
+int32_t BuildingServiceNeedMortuary(
     const BuildingTypeRecord *buildings, int32_t id, int32_t enabled);
-int32_t BuildingServiceNeed00434750(
+int32_t BuildingServiceNeedCourthouse(
     const BuildingTypeRecord *buildings, int32_t id, int32_t enabled);
 int32_t BuildingObeliskPartNumber(
     const BuildingTypeRecord *buildings, int32_t id);
@@ -519,7 +519,7 @@ uint8_t BuildingIsFoodFarm(
     const BuildingTypeRecord *buildings, int32_t id);
 uint8_t BuildingIsCropFarm(
     const BuildingTypeRecord *buildings, int32_t id);
-uint8_t BuildingTypeIs00487f80Group(int32_t type);
+uint8_t BuildingTypeIsFarm(int32_t type);
 uint8_t BuildingIsFarm(
     const BuildingTypeRecord *buildings, int32_t buildingId);
 uint32_t BuildingResourceIsPermitted(
@@ -528,16 +528,16 @@ uint32_t BuildingResourceIsPermitted(
 uint8_t WalkerTypeIsDangerousAnimal(int32_t type);
 uint8_t WalkerTypeIsBoat(int32_t type);
 uint8_t BuildingTypeAllowedOnFloodplain(int32_t type);
-int32_t BuildingServiceStatus00434060(
+int32_t BuildingServiceNeedEducation(
     const BuildingTypeRecord *buildings, int32_t id,
     int32_t firstEnabled, int32_t secondEnabled);
-int32_t BuildingServiceNeed00434150(
+int32_t BuildingServiceNeedBandstand(
     const BuildingTypeRecord *buildings, int32_t id,
     int32_t firstEnabled, int32_t secondEnabled, int32_t thirdEnabled);
-int32_t BuildingServiceNeed004341d0(
+int32_t BuildingServiceNeedPavilion(
     const BuildingTypeRecord *buildings, int32_t id,
     int32_t firstEnabled, int32_t secondEnabled, int32_t thirdEnabled);
-uint8_t BuildingTypeIsNotMonumentGroup004696b0(
+uint8_t BuildingIsNotMonument(
     const BuildingTypeRecord *buildings, int32_t id);
 int32_t BuildingCountActiveTypeB6(
     const BuildingTypeRecord *buildings, int32_t highestId);
@@ -545,7 +545,7 @@ int32_t BuildingCountActiveTypeB6(
 int32_t BuildingCountWorkshopsUsingResource(
     const BuildingTypeRecord *buildings, int32_t highestId,
     uint32_t resource);
-void BuildingAdjustActiveRating004e8e80(
+void BuildingAdjustHouseSentiment(
     BuildingTypeRecord *buildings, int8_t delta);
 int32_t LevelMapGetHouseCountForLevel(
     const BuildingTypeRecord *buildings, int32_t threshold);

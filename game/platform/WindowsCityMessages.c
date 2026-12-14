@@ -36,7 +36,7 @@ int32_t WindowsCityMessagesBind(WindowsCityMessages *m,
     }
     memset(m, 0, sizeof *m);
     m->host = host;
-    m->editorActive = &host->editorFlag605a3c;
+    m->editorActive = &host->editorActive;
     WindowsGameInputBindSound(host->gameInput, host, &m->sound, &player);
     m->sound.request = &m->soundRequest;
     m->soundOperations = (SoundEffectRequestOperations){host, PlayEffect};

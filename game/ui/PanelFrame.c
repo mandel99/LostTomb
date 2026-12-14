@@ -116,11 +116,11 @@ void InnerPanelFrameDraw(
 static void NativeFrameImage(void *data, int32_t offset, int32_t x, int32_t y)
 {
     const PanelFrameNativeContext *const context = data;
-    *context->tileX00d3b5e0 = x;
-    *context->tileY00d3b5dc = y;
+    *context->drawX = x;
+    *context->drawY = y;
     const int32_t image = (int32_t)((uint32_t)*context->imageBase +
         (uint32_t)offset);
-    *context->currentImage00d3b5c0 = (uint32_t)image;
+    *context->activeImage = (uint32_t)image;
     (void)ImageDraw(context->drawing, image, x, y);
 }
 

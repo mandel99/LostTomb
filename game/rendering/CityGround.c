@@ -124,7 +124,7 @@ void CityDrawGround(CityGroundContext *c)
 {
     uint32_t y,ystep,widthBound,heightBound,middleColumn,middleRow,row,column,x,alternate=0,rows=0,columns,tile;
     uint8_t boundary;
-    NativeAmbientScoresClear0053b670(c->ambientScores,c->ambientTotal);
+    NativeAmbientScoresClear(c->ambientScores,c->ambientTotal);
     ystep=c->scan->tileY[3];widthBound=c->scan->visibleColumns+6u;y=c->scan->startY-ystep*9u;
     middleColumn=(uint32_t)(((int32_t)(widthBound))/2);heightBound=c->scan->visibleRows+14u;middleRow=(uint32_t)(((int32_t)(heightBound))/2);
     row=c->scan->cameraRow-8u;c->scan->row=row;

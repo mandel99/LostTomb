@@ -17,12 +17,12 @@ void GameFileUpgradeFarmProgress(
 /* The natives 0x00487F80/0x00488030 return AL; their callers test AL. */
 #define TYPE_IN_CASES(name, cases) \
 uint8_t name(int32_t type) { switch (type) { cases return 1; default: return 0; } }
-TYPE_IN_CASES(BuildingTypeIs00487f80Group,
+TYPE_IN_CASES(BuildingTypeIsFarm,
     case 100: case 101: case 102: case 103: case 104: case 105: case 196: case 224:)
 
 uint8_t BuildingIsFarm(
     const BuildingTypeRecord *buildings, int32_t buildingId)
 {
-    return BuildingTypeIs00487f80Group(
+    return BuildingTypeIsFarm(
         buildings[buildingId].buildingType);
 }

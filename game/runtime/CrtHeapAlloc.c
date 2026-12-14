@@ -48,7 +48,7 @@ static uint32_t AddressOf(const void *pointer)
 
 static HANDLE ProcessHeap(const CrtHeapAllocContext *c)
 {
-    return (HANDLE)*c->heap->processHeap01266a7c;
+    return (HANDLE)*c->heap->processHeap;
 }
 
 static uint32_t RoundHeapRequest(uint32_t size)
@@ -63,17 +63,17 @@ CrtSmallHeapState *CrtSmallHeapNewRegion(CrtHeapAllocContext *c)
     CrtSmallHeapState *header;
     void *memory;
 
-    if (*h->dword01266a74 == *c->headerCapacity) {
-        memory = HeapReAlloc(ProcessHeap(c), 0, (void *)(uintptr_t)*h->dword01266a78,
+    if (*h->headerCount == *c->headerCapacity) {
+        memory = HeapReAlloc(ProcessHeap(c), 0, (void *)(uintptr_t)*h->headerList,
             (*c->headerCapacity * 5u + 0x50u) * 4u);
         if (memory == NULL) {
             return NULL;
         }
         *c->headerCapacity += 0x10u;
-        *h->dword01266a78 = AddressOf(memory);
+        *h->headerList = AddressOf(memory);
     }
-    header = (CrtSmallHeapState *)(uintptr_t)(*h->dword01266a78 +
-        *h->dword01266a74 * HeaderBytes);
+    header = (CrtSmallHeapState *)(uintptr_t)(*h->headerList +
+        *h->headerCount * HeaderBytes);
     memory = HeapAlloc(ProcessHeap(c), HEAP_ZERO_MEMORY, RegionBytes);
     header->metadataBase = AddressOf(memory);
     if (memory == NULL) {
@@ -88,7 +88,7 @@ CrtSmallHeapState *CrtSmallHeapNewRegion(CrtHeapAllocContext *c)
     header->regionBitmap = UINT32_MAX;
     header->nonemptyBinsLow = 0;
     header->nonemptyBinsHigh = 0;
-    ++*h->dword01266a74;
+    ++*h->headerCount;
     *U32(header->metadataBase + RegionGroupUse) = UINT32_MAX;
     return header;
 }
@@ -191,9 +191,9 @@ static void BinSet(CrtSmallHeapState *h, uint32_t region, uint32_t group, int32_
 void *CrtSmallHeapAlloc(CrtHeapAllocContext *c, uint32_t size)
 {
     CrtSmallHeapFreeContext *g = c->heap;
-    const uint32_t list = *g->dword01266a78;
-    const uint32_t end = list + *g->dword01266a74 * HeaderBytes;
-    const uint32_t scanStart = *g->word01266a6c;
+    const uint32_t list = *g->headerList;
+    const uint32_t end = list + *g->headerCount * HeaderBytes;
+    const uint32_t scanStart = *g->headerScanStart;
     const uint32_t blockSize = (size + BlockSizeRounding) & ~0xfu;
     const int32_t wanted = ((int32_t)(size + BlockSizeRounding) >> 4) - 1;
     uint32_t high, low, scan, region, groupHead, bits, entry;
@@ -265,7 +265,7 @@ void *CrtSmallHeapAlloc(CrtHeapAllocContext *c, uint32_t size)
     if (newBin > LastBin) {
         newBin = LastBin;
     }
-    *g->word01266a6c = scan;
+    *g->headerScanStart = scan;
     if (newBin != bin) {
         const uint32_t next = *U32(entry + 4u), previous = *U32(entry + 8u);
         if (next == previous) {
@@ -291,9 +291,9 @@ void *CrtSmallHeapAlloc(CrtHeapAllocContext *c, uint32_t size)
     entry += (uint32_t)remaining;
     *U32(entry) = blockSize + 1u;
     *U32(entry + blockSize - 4u) = blockSize + 1u;
-    if ((*U32(groupHead))++ == 0 && AddressOf(*g->heapStateList01266a70) == scan &&
-        (uint32_t)group == *g->word01266a68) {
-        *g->heapStateList01266a70 = NULL;
+    if ((*U32(groupHead))++ == 0 && AddressOf(*g->deferredHeader) == scan &&
+        (uint32_t)group == *g->deferredGroupIndex) {
+        *g->deferredHeader = NULL;
     }
     *U32(region + RegionGroupUse) = (uint32_t)group;
     return (void *)(uintptr_t)(entry + 4u);
@@ -409,8 +409,8 @@ void *CrtRealloc(CrtHeapAllocContext *c, void *allocation, uint32_t size)
         if (size <= MaxRequest) {
             CrtSmallHeapState *h = (CrtSmallHeapState *)(void *)
                 CrtSmallHeapFindRegion(
-                    (const CrtSmallHeapRegion *)(uintptr_t)*c->heap->dword01266a78,
-                    *c->heap->dword01266a74, AddressOf(allocation));
+                    (const CrtSmallHeapRegion *)(uintptr_t)*c->heap->headerList,
+                    *c->heap->headerCount, AddressOf(allocation));
             void *block;
 
             if (h == NULL) {

@@ -13,7 +13,7 @@ int32_t LabelAnimationClick(int32_t *animations, int32_t style)
     animations[LabelClickCompletedSlot] =
         LabelClickCompletedValue;
     if (animations[style] == LabelClickTransitionValue) {
-        (void)NativeReturnZero0047d350();
+        (void)NativeReturnZero();
     }
     return 1;
 }

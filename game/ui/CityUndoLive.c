@@ -297,17 +297,17 @@ void CityUndoVenueRemove(const CityUndoLiveContext *c,
         const int32_t y = Add(startY, (int32_t)row);
         for (uint32_t column = 0; column < size; ++column) {
             uint8_t marker = surface->propertyFlags[cell];
-            tiles->nativeAdc36c[cell] = 0;
+            tiles->sprites[cell] = 0;
             surface->canalWater[cell] = 0;
             surface->propertyFlags[cell] = (uint8_t)(marker & 0xe0u);
             marker = surface->edgeFlags[cell];
             surface->buildingIds[cell] = 0;
-            tiles->nativeA9cc1c[cell] = 0;
+            tiles->wallValues[cell] = 0;
             surface->edgeFlags[cell] = (uint8_t)((marker & 0xc0u) | 0x40u);
             const uint32_t flags = surface->map->terrain[cell] & UINT32_C(0x03052ec4);
             surface->imageIds[cell] = 0;
             surface->map->terrain[cell] = flags;
-            tiles->nativeA9010c[cell] = (uint8_t)kind;
+            tiles->rubbleTypes[cell] = (uint8_t)kind;
             if ((flags & 64u) != 0) MapSetRoadTile(c->roads, x, y, 1);
             else if (*c->pavedRefreshPending != 0)
                 MapSetRubbleImage(surface, x, y);
@@ -702,9 +702,9 @@ static void RoyalTombClearActual(const CityUndoLiveContext *c,
             surface->map->terrain[tile] = 0;
             surface->propertyFlags[tile] = bitfields;
             surface->canalWater[tile] = canals;
-            c->load->buildingTiles->nativeA9cc1c[tile] = sprite;
+            c->load->buildingTiles->wallValues[tile] = sprite;
             surface->edgeFlags[tile] = edge;
-            c->load->buildingTiles->nativeAdc36c[tile] = damage;
+            c->load->buildingTiles->sprites[tile] = damage;
             surface->map->terrain[tile] = terrain;
         }
     }

@@ -78,10 +78,10 @@ typedef struct CitySidebarActionContext {
     SoundEffectRequestState *sound;
     const DigitalSoundDeviceContext *soundDevice;
     int32_t *popupCount, *popupYOffset, *popupWidth; /* 0x007056F0, 0x007056E8, 0x007056E4 */
-    int32_t *native7056e0; /* 0x007056E0 */
+    int32_t *popupFocus; /* 0x007056E0 */
     int32_t *overlaySubmenuOpen; /* 0x007056DC, open submenu id */
     int32_t *overlaySubmenuCount; /* 0x007056D8 */
-    int32_t *native7056d4, *overlaySubmenuIndex, *native7056cc; /* 0x007056D4, 0x007056D0, 0x007056CC */
+    int32_t *submenuFocus, *overlaySubmenuIndex, *submenuWidth; /* 0x007056D4, 0x007056D0, 0x007056CC */
 } CitySidebarActionContext;
 
 /* Complete 409D10/409D40. Collapse uses actual viewport, clamp and digital

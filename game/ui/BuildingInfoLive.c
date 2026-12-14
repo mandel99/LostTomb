@@ -51,7 +51,7 @@ static int32_t BazaarRows(const BuildingInfoLiveContext *c)
 {
     int32_t rows=0;
     for(int32_t i=0;i<*c->resourceCount;++i)
-        if(NativeTypeIsSupported005013a0((uint32_t)c->resources[i]))++rows;
+        if(NativeResourceIsFood((uint32_t)c->resources[i]))++rows;
     return rows;
 }
 static const BuildingStorageRecord *InfoStorage(const BuildingInfoLiveContext *c)
@@ -114,7 +114,7 @@ void BuildingInfoLiveToggleResource(BuildingInfoLiveContext *c)
     } else if(IsBazaar(b->buildingType)) {
         int32_t filtered[36],count=0;
         for(int32_t i=0;i<36;++i)
-            if(NativeTypeIsSupported005013a0((uint32_t)c->resources[i]))
+            if(NativeResourceIsFood((uint32_t)c->resources[i]))
                 filtered[count++]=c->resources[i];
         resource=filtered[ordinal-1u];
     } else resource=c->foods[ordinal-1u];
@@ -196,7 +196,7 @@ void BuildingInfoLiveDrawBazaarOrdersForeground(BuildingInfoLiveContext *c)
     int32_t row=1,y=78;
     for(int32_t i=0;i<*c->resourceCount;++i) {
         const int32_t resource=c->resources[i];
-        if(resource==ResourceNone||!NativeTypeIsSupported005013a0((uint32_t)resource))continue;
+        if(resource==ResourceNone||!NativeResourceIsFood((uint32_t)resource))continue;
         ResourceImage(c,resource,c->window->x+32,y);
         ResourceImage(c,resource,c->window->x+408,y);
         Label(c,23,resource,c->window->x+72,y+4,*c->fontWhite);

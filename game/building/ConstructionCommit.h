@@ -93,12 +93,12 @@ typedef struct ConstructionCommitContext {
     uint32_t *credit; /* 0x00BC9718 */
     uint32_t *count; /* 0x00BC971C */
     uint32_t *size; /* 0x00BC96D0 */
-    uint32_t *nativeBc9720; /* 0x00BC9720 */
+    uint32_t *commitState; /* 0x00BC9720 */
     const uint32_t *editorMode,*selectedCell; /*0x00605A0C/BCA300. */
     uint32_t *spent23,*spent26,*spent30; /*0x00BC9650/5C/6C. */
-    const int32_t *native705c1c,*nativeBcb9b0,*nativeBcb9b4;
-    uint32_t *native705c6c;
-    const uint8_t *nativeBca314,*nativeBca315;
+    const int32_t *dockCount,*warshipWharfCount,*legionCount;
+    uint32_t *recruiterCount;
+    const uint8_t *ferryLandingOk,*ferryLinkAccepted;
     uint8_t *placementByte; /*0x00605A5C. */
     uint32_t *undoCursor;
     int32_t *undoTicks,*undoReady;

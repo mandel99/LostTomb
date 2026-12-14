@@ -19,7 +19,7 @@ typedef struct BitmapTextDrawState {
     int32_t *cursorX;                 /* 0x00E20778 */
     int32_t *cursorY;                 /* 0x00E20774 */
     int32_t *encodedCharacterIndex;  /* 0x00E2077C */
-    const char *encodedText00e34338; /* 0x00E34338 */
+    const char *encodedText; /* 0x00E34338 */
     uint32_t *hashMode;               /* 0x00E20780 */
     uint32_t *characterIndex;         /* 0x00E20784 */
     uint32_t *anchorCaptured;         /* 0x00E20788 */
@@ -64,28 +64,28 @@ typedef struct BitmapTextCenteredNativeContext {
     const BitmapFont *font;
     BitmapTextDrawState *drawState;
     const uint8_t *glyphMap;          /* 0x005E047C */
-    int32_t *centerOffset00e20770;   /* 0x00E20770 */
+    int32_t *textCursorX;   /* 0x00E20770 */
 } BitmapTextCenteredNativeContext;
 
 typedef struct BitmapTextCatalogCenteredNativeContext {
     TextSelection *selection;
     const BitmapTextCenteredNativeContext *drawing;
-    const char **currentText00e20768; /* 0x00E20768 */
-    uint32_t *resetFlag00d3b504;      /* 0x00D3B504 */
+    const char **currentText; /* 0x00E20768 */
+    uint32_t *textResetFlag;      /* 0x00D3B504 */
 } BitmapTextCatalogCenteredNativeContext;
 
 typedef struct BitmapWrappedNativeContext {
     const BitmapFont *font;
     BitmapTextDrawState *drawState;
     RichTextState *wordMetrics;
-    uint8_t *lineBuffer00e3439c; /* 0x00E3439C, 200 bytes; valid lines fit */
-    int32_t *maximumWidth00e2076c;   /* 0x00E2076C */
+    uint8_t *lineBuffer; /* 0x00E3439C, 200 bytes; valid lines fit */
+    int32_t *maximumWidth;   /* 0x00E2076C */
 } BitmapWrappedNativeContext;
 
 typedef struct BitmapTextCatalogWrappedNativeContext {
     TextSelection *selection;
     const BitmapWrappedNativeContext *drawing;
-    const char **currentText00e20768; /* 0x00E20768 */
+    const char **currentText; /* 0x00E20768 */
 } BitmapTextCatalogWrappedNativeContext;
 
 /* Native raw-byte map, including the 32 bytes preceding printable glyphs. */

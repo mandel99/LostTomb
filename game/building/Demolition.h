@@ -34,8 +34,8 @@ typedef struct DemolitionContext {
     const DigitalSoundDeviceContext *soundDevice;
     SceneRouting *routing;
     PopupWindowState *popup;
-    uint8_t (*nativeRecords7900c0)[196]; /* 0x007900C0, only BYTE0 is written here. */
-    uint8_t (*nativeRecords9783a4)[28]; /* 0x009783A4, only BYTE0 is written here. */
+    uint8_t (*storageSlots)[196]; /* 0x007900C0, only BYTE0 is written here. */
+    uint8_t (*dockQueues)[28]; /* 0x009783A4, only BYTE0 is written here. */
     FerryQueueRecord *ferryQueues; /* 0x00EAAF68, state DWORD0, stride224. */
 } DemolitionContext;
 

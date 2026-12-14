@@ -39,20 +39,20 @@ static void Initialise(const GameMainContext *c, const GameMainOperations *o)
     o->step(o->userData, MainStepSound);
     o->log(o->userData, "OK :Direct sound initialised.");
     *c->editorActive = 0;
-    *c->g605a38 = 0;
+    *c->editorPreview = 0;
     *c->editorBrush = 2;
     *c->editorTool = 0;
-    *c->b6de515 = 0;
-    *c->b6de514 = 0;
-    *c->g605a0c = 0;
-    *c->g605a08 = 0;
-    *c->g605a04 = 1;
-    *c->g605a00 = 0;
-    *c->g6059fc = -1;
+    *c->alternateOverlay = 0;
+    *c->royalTombTool = 0;
+    *c->cheatAllowAll = 0;
+    *c->debugGod = 0;
+    *c->debugLevel = 1;
+    *c->debugEffect = 0;
+    *c->highlightedRow = -1;
     for (int32_t s = MainStepClearMessages; s <= MainStepMausoleum; ++s) {
         o->step(o->userData, (GameMainStep)s);
     }
-    *c->g6fdcb8 = 0;
+    *c->storedPersonalSavings = 0;
     o->step(o->userData, MainStepMainMenu);
     *c->windowId = WindowLogoVideo;
     *c->redraw = 1;

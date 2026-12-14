@@ -10,10 +10,10 @@ typedef struct ScenarioGeneralPanelLiveState {
     const volatile int32_t *normalFont, *titleFont; /* 0x00F56F8C, 0x00F56FB4 */
     const volatile int16_t *scenarioKind, *startYear; /* 0x00784B62, 0x007848D8 */
     const volatile int32_t *initialFunds; /* 0x007848F8 */
-    const volatile int32_t *field784c94; /* 0x00784C94 */
+    const volatile int32_t *bailoutAmount; /* 0x00784C94 */
     const volatile int32_t *yearOffsets; /* 0x00784C98, 3 dwords */
-    const volatile int32_t *field784ddc; /* 0x00784DDC */
-    const volatile int32_t *field784f08, *field784f0c; /* 0x00784F08, 0x00784F0C */
+    const volatile int32_t *debtInterestRate; /* 0x00784DDC */
+    const volatile int32_t *currentPharaoh, *playerTitle; /* 0x00784F08, 0x00784F0C */
     volatile int32_t *textWidth; /* 0x00E20778; aliases text drawing state */
     const char *numberSuffix; /* 0x0057C048 */
     const PanelFrameNativeContext *panel;

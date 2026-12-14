@@ -108,17 +108,17 @@ void GameFrameLive(const GameFrameLiveState *c)
     o->renderDispatch(u);
     o->inputDispatch(u);
     o->resetInput(u);
-    o->update004c8750(u);
-    o->update004c9750(u);
+    o->handleTooltipHover(u);
+    o->handleTooltipOverlay(u);
     o->topbar(u,0);
     o->sidebar(u,1);
-    o->update004e2720(u);
+    o->drawWarnings(u);
     if(*c->pending!=0) {
         o->pendingPrepare(u);
         if(*c->pendingWindow==WindowTooltip) o->cityMouseSelect(u);
         o->pendingCommit(u);
     }
-    o->update00536620(u);
+    o->drawNetworkHint(u);
     if(*c->captureActive!=0) {
         uint32_t arg=*c->captureArgument;
         if((uint8_t)QuicktimeStub000200dd(c->quicktime,&arg)!=0)
@@ -145,7 +145,7 @@ void GameFrameLive(const GameFrameLiveState *c)
     if(*c->windowId==WindowCity && CrtRandomNext(c->random)*50u/32768u==1u)
         o->randomAmbient(u);
 ambient:
-    if(*c->locusts==0 && *c->event78d7a0==0 && *c->event78d7a8==0) {
+    if(*c->locusts==0 && *c->hailstormCountdown==0 && *c->frogPlagueCountdown==0) {
         if(*c->ambientFade!=0) SoundStreamFadeDown(c->fade,2);
         else {
             uint8_t w=*c->windowId;

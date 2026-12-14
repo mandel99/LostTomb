@@ -129,9 +129,9 @@ building:
                 PyramidUpdateAuxiliaryReservation(c->pyramid,id,1);
             }
             uint32_t value=s->buildings[id].runtimeValueC1;
-            if(value)c->nativeRecords7900c0[value][0]=0;
+            if(value)c->storageSlots[value][0]=0;
             value=s->buildings[id].repairQueueId;
-            if(value)c->nativeRecords9783a4[value][0]=0;
+            if(value)c->dockQueues[value][0]=0;
             value=s->buildings[id].ferryQueueId;
             if(value)c->ferryQueues[value].queue.state=0;
             if(s->buildings[id].houseSize&&s->buildings[id].housePopulation&&!preview) {

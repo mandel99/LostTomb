@@ -308,8 +308,8 @@ struct WindowsCityUi {
     CityBuildSelectionContext buildSelection;
     int32_t buildPopupCount,buildPopupYOffset,buildPopupWidth; /* 7056F0/E8/E4 */
     /* The overlay menu cells 0x00409D40 sets beside the popup size. */
-    int32_t overlay7056e0,overlaySubmenuCount,overlay7056d4,overlaySubmenuIndex,
-        overlay7056cc; /* 7056E0, 7056D8, 7056D4, 7056D0, 7056CC */
+    int32_t overlayPopupFocus,overlaySubmenuCount,overlaySubmenuFocus,overlaySubmenuIndex,
+        overlaySubmenuWidth; /* 7056E0, 7056D8, 7056D4, 7056D0, 7056CC */
     int32_t overlaySubmenuOpen; /* 7056DC, open submenu id */
     /* Window 8 input (0x004D8C00) and draw (0x005208F0): the row and submenu
        buttons (0x005C2BF0, 0x005C2D08), their layout results 7056C8/7056C4,
@@ -912,7 +912,7 @@ static void BindInfoUnitPanel(struct WindowsCityUi *u,
         .charioteerButtonBase=IMAGE_BASE(36),.archerButtonBase=IMAGE_BASE(35),
         .infantryButtonBase=IMAGE_BASE(34),
         .mapOrientation=(const int32_t *)(const void *)scene->saved->view.cityOrientation,
-        .native7058b8=(const int32_t *)(const void *)
+        .activeRecruiterCount=(const int32_t *)(const void *)
             &MissionSceneCounts(scene->scene)->active[Recruiter]};
 #undef IMAGE_BASE
 }
@@ -937,10 +937,10 @@ static int32_t BindInfoInputs(struct WindowsCityUi *u,const WindowsCityUiScene *
         .selectionVoice=u->infoWalkerSound!=NULL?&u->infoSelectionVoice:NULL, /* 0x00406700 */
         .popup=u->infoPopup,
         .originX=&h->graphics.uiOriginX,.originY=&h->graphics.uiOriginY, /* E38DA8/E38DA4 */
-        .nativeE38da8=(const uint32_t *)(const void *)&h->graphics.uiOriginX,
-        .nativeE38da4=(const uint32_t *)(const void *)&h->graphics.uiOriginY,
-        .nativeF53f0c=(uint32_t *)(void *)u->infoPanelX,
-        .nativeF53f08=(uint32_t *)(void *)u->infoPanelY,
+        .uiOriginX=(const uint32_t *)(const void *)&h->graphics.uiOriginX,
+        .uiOriginY=(const uint32_t *)(const void *)&h->graphics.uiOriginY,
+        .panelX=(uint32_t *)(void *)u->infoPanelX,
+        .panelY=(uint32_t *)(void *)u->infoPanelY,
         .inputTransient=&u->infoInputTransient,
         .dialogClose=u->infoDialogClose,.messages=u->infoMessages,
         .phraseBank=MissionSceneInfoPhraseBank(scene->scene)};
@@ -982,8 +982,8 @@ static void BindMinimapMetrics(struct WindowsCityUi *u,WindowsStartupHost *h,
         .viewOrientation=saved->view.cityOrientation,
         .activeTaxBuildingCounts=&active[187],   /* 0x00705A28 */
         .activeTaxBuildingCounts2=&active[86],  /* 0x00705894 */
-        .stockValues799a2e=&saved->view.buildings[0].granaryFood56[0],
-        .houseStockValues799a2c=&saved->view.buildings[0].houseFood54[0]};
+        .stockValues=&saved->view.buildings[0].granaryFood56[0],
+        .houseStockValues=&saved->view.buildings[0].houseFood54[0]};
     u->minimapTiles=(OverlayMetricContext){.soilFertility=saved->view.fertility,
         .desirability=(const int8_t *)SavedSceneNativeSymbol(saved,
             SceneNativeDesirabilityGrid,228u*228u),
@@ -1152,9 +1152,9 @@ int32_t WindowsCityUiBeginFrame(WindowsStartupHost *h,
         .view=&u->sidebarView,.sound=&u->sidebarSound,
         .soundDevice=&u->sidebarSoundDevice,.popupCount=&u->buildPopupCount,
         .popupYOffset=&u->buildPopupYOffset,.popupWidth=&u->buildPopupWidth,
-        .native7056e0=&u->overlay7056e0,.overlaySubmenuOpen=&u->overlaySubmenuOpen,
-        .overlaySubmenuCount=&u->overlaySubmenuCount,.native7056d4=&u->overlay7056d4,
-        .overlaySubmenuIndex=&u->overlaySubmenuIndex,.native7056cc=&u->overlay7056cc};
+        .popupFocus=&u->overlayPopupFocus,.overlaySubmenuOpen=&u->overlaySubmenuOpen,
+        .overlaySubmenuCount=&u->overlaySubmenuCount,.submenuFocus=&u->overlaySubmenuFocus,
+        .overlaySubmenuIndex=&u->overlaySubmenuIndex,.submenuWidth=&u->overlaySubmenuWidth};
     {
         u->buildMenu=(BuildMenuContext *)(void *)scene->buildMenu;
         /* Tags 635/636 are the normal and focused popup fonts (fonts[1], fonts[2]). */
@@ -2007,7 +2007,7 @@ int32_t WindowsCityUiDrawEmptyInfo(WindowsStartupHost *h,
     } else if(type==Bazaar||type==BazaarUp) {
         rows=0;
         for(int32_t i=0;i<36;++i)
-            if(NativeTypeIsSupported005013a0((uint32_t)u->info.resources[i]))++rows;
+            if(NativeResourceIsFood((uint32_t)u->info.resources[i]))++rows;
     }
     ImageButtons(u,w->x,rows==0?432:
         (Int32DivideRoundUp(rows*4,3)+7)*16-8,u->info.helpClose.buttons,2);
@@ -2533,8 +2533,8 @@ void WindowsCityUiBindInfoDialogs(WindowsStartupHost *h,
     u->infoActionWorld.popup=popup;u->infoActionWorld.dialogClose=dialogClose;
     u->infoActionWorld.messages=messages;
     u->infoPanelX=panelX;u->infoPanelY=panelY;
-    u->infoActionWorld.nativeF53f0c=(uint32_t *)(void *)panelX;
-    u->infoActionWorld.nativeF53f08=(uint32_t *)(void *)panelY;
+    u->infoActionWorld.panelX=(uint32_t *)(void *)panelX;
+    u->infoActionWorld.panelY=(uint32_t *)(void *)panelY;
 }
 void WindowsCityUiBindAdvisorHook(WindowsStartupHost *h,
     void (*openAdvisor)(void *userData),void *userData)
@@ -3200,7 +3200,7 @@ static void EditorModalPublish(EditorModalCall *c)
     c->metadata->openPlay=c->state.optionEnabled;
     c->metadata->enemyKind=c->state.wordChoice;
     if(c->surface->waterRevalidationPending!=NULL)
-        *c->surface->waterRevalidationPending=c->state.flagBca30c;
+        *c->surface->waterRevalidationPending=c->state.floodRevalidation;
     c->u->host->graphics.redrawRequested=c->state.redrawRequested;
 }
 static void EditorModalWater(void *data) /* 0x00486E70 */
@@ -3233,12 +3233,12 @@ static void EditorDialogModal(struct WindowsCityUi *u,
     if(c.metadata==NULL||c.surface==NULL) return;
     c.state=(EditorModalState){.wordChoice=c.metadata->enemyKind,
         .palette=c.metadata->difficultyLevel,
-        .flagBca30c=c.surface->waterRevalidationPending!=NULL?
+        .floodRevalidation=c.surface->waterRevalidationPending!=NULL?
             *c.surface->waterRevalidationPending:0,
         .optionEnabled=c.metadata->openPlay,
         .redrawRequested=u->host->graphics.redrawRequested,
-        .openSelection=EditorModalSelection,.refresh486e70=EditorModalWater,
-        .refresh4dea50=EditorModalTiles,.userData=&c};
+        .openSelection=EditorModalSelection,.revalidateWater=EditorModalWater,
+        .refreshTiles=EditorModalTiles,.userData=&c};
     owner(&c.state);
     EditorModalPublish(&c);
 }
@@ -3407,7 +3407,7 @@ static int32_t EditorSelectFoodKinds(void *data) /* 0x00443710 */
 static void EditorSelectMapReset(void *data,int32_t size)
 {
     struct WindowsCityUi *const u=data;
-    (void)WindowsEditorNewMap(size,u->host->editorFlag605a3c==1);
+    (void)WindowsEditorNewMap(size,u->host->editorActive==1);
     u->host->graphics.redrawRequested=1;
 }
 static void EditorSelectRanWithReset(void *data){(void)data;}
@@ -3437,7 +3437,7 @@ static void EditorSelectChoose(void *data)
         .objects=(EmpireObjectRecord *)(void *)saved->view.empireObjects,
         .items=l->items,.target8=&l->target8,.target16=&l->target16,.target32=&l->target32,
         .textBase=&l->textBase,.use=&l->use,.newMapSize=&l->newMapSize,
-        .editorFlag=(const int32_t *)(const void *)&h->editorFlag605a3c,
+        .editorFlag=(const int32_t *)(const void *)&h->editorActive,
         .previousWindow=&l->previousWindow,
         .windowRefreshInterval=&l->windowRefreshInterval,
         .redraw=&h->graphics.redrawRequested,.onChoose=&l->onChoose};
@@ -3504,7 +3504,7 @@ static void DrawEditorSelectList(struct WindowsCityUi *u)
             .user=u,.panel=WindowPanel,.language=WindowText,.centered=WindowCentered},
         .count=&l->count,.columns=&l->columns,.hasFooter=&l->hasFooter,
         .footerEntry=&l->footerEntry,.group=&l->languageGroup,.baseEntry=&l->textBase,
-        .specialMode=(const int32_t *)(const void *)&h->editorFlag605a3c,
+        .specialMode=(const int32_t *)(const void *)&h->editorActive,
         .empireIndex=&WindowsEditorCells()->empireObject,
         .suppressHighlight=&l->heading,.entries=l->items,
         .entryButtons=l->buttons.generic,.footerButton=&u->editorSelectFooter,
@@ -5073,9 +5073,9 @@ static void DrawEditorSettingsPanel(struct WindowsCityUi *u) /* 0x00532920 */
         .originY=&h->graphics.uiOriginY,.focus=&u->editorPanelFocus,
         .normalFont=EditorFontTag(u,NormalFontTag),.titleFont=EditorFontTag(u,PanelTitleFontTag),
         .scenarioKind=&m->initialRank,.startYear=&m->startYear,
-        .initialFunds=&m->initialFunds,.field784c94=&m->bailoutAmount,
-        .yearOffsets=m->ratingMilestoneYears,.field784ddc=&m->debtInterestRate,
-        .field784f08=pharaoh,.field784f0c=numeral,.textWidth=h->textInput.drawing.cursorX,
+        .initialFunds=&m->initialFunds,.bailoutAmount=&m->bailoutAmount,
+        .yearOffsets=m->ratingMilestoneYears,.debtInterestRate=&m->debtInterestRate,
+        .currentPharaoh=pharaoh,.playerTitle=numeral,.textWidth=h->textInput.drawing.cursorX,
         .numberSuffix=" ",.panel=&u->infoOuter,.text=&u->text,.border=&u->infoLayout,
         .number=&number,.drawing=u->text.drawing,.selection=u->text.selection,
         .scratchText=u->text.numberText,.fontById=ExtensionFont,.user=u};

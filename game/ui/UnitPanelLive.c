@@ -264,11 +264,11 @@ PercentageScaleStatus UnitPanelDrawWarship(const UnitPanelLiveContext *c)
     Label(c,&c->normal,184,27,Px(c,100),Py(c,80));
     Label(c,&c->normal,184,UnitPanelCrewText(c,id),Px(c,300),Py(c,80));
     for(int32_t i=0;i<5;++i){
-        *c->layout->outerPanel->tileY00d3b5dc=Py(c,141);
-        *c->layout->outerPanel->tileX00d3b5e0=Px(c,Add32(Mul32(i,85),21));
+        *c->layout->outerPanel->drawY=Py(c,141);
+        *c->layout->outerPanel->drawX=Px(c,Add32(Mul32(i,85),21));
         const int32_t offset=i==4 && ShipIsDocked(c->walkers,c->buildings,id)?5:i;
         (void)ImageDraw(c->images,Add32(*c->warshipButtonBase,offset),
-            *c->layout->outerPanel->tileX00d3b5e0,*c->layout->outerPanel->tileY00d3b5dc);
+            *c->layout->outerPanel->drawX,*c->layout->outerPanel->drawY);
     }
     return UnitPanelDrawWarshipOrders(c,id);
 }
@@ -384,15 +384,15 @@ PercentageScaleStatus UnitPanelDrawLegion(const UnitPanelLiveContext *c,int32_t 
 
     if(f->memberCount==0){
         const int32_t group=f->cursedBySeth!=0?89:138;
-        const int32_t entry=group==89?1:*c->native7058b8==0?11:10;
+        const int32_t entry=group==89?1:*c->activeRecruiterCount==0?11:10;
         InfoUiDrawMultiline(c->layout,c->wrapped,c->normal.font,group,entry,
             Px(c,32),Py(c,172),Mul32(Add32(c->window->widthBlocks,-4),16),
             *c->normal.id,0,c->window->x,c->window->y);
         return PercentageScaleValue;
     }
     for(int32_t i=0;i<5;++i){
-        *c->layout->outerPanel->tileY00d3b5dc=Py(c,141);
-        *c->layout->outerPanel->tileX00d3b5e0=Px(c,Add32(Mul32(i,85),21));
+        *c->layout->outerPanel->drawY=Py(c,141);
+        *c->layout->outerPanel->drawX=Px(c,Add32(Mul32(i,85),21));
         const int16_t kind=f->strengthClass;
         const int32_t base=kind==Charioteer?*c->charioteerButtonBase:
             kind==Archer?*c->archerButtonBase:*c->infantryButtonBase;
@@ -406,8 +406,8 @@ PercentageScaleStatus UnitPanelDrawLegion(const UnitPanelLiveContext *c,int32_t 
             const int alternate=i<4 && f->reserved074[3]!=0;
             reflected=alternate!=axis;
         }
-        const int32_t x=*c->layout->outerPanel->tileX00d3b5e0;
-        const int32_t y=*c->layout->outerPanel->tileY00d3b5dc;
+        const int32_t x=*c->layout->outerPanel->drawX;
+        const int32_t y=*c->layout->outerPanel->drawY;
         if(reflected)(void)ImageDrawMirrored(c->images,image,x,y);
         else (void)ImageDraw(c->images,image,x,y);
     }

@@ -358,7 +358,7 @@ enum {
 typedef struct SimulationRuntimeGlobals {
     int32_t phaseFlag;            /* 0x00F53FD0 */
     int32_t soundPlaying;         /* 0x00F55B94 */
-    uint32_t flag78d784;          /* 0x0078D784 */
+    uint32_t unusedTickFlag;          /* 0x0078D784 */
     uint32_t tick47[4];            /* 0x0078D5C8/0x0078D5CC/0x0078D5DC/0x0078D5E0 */
     uint8_t autosaveDone;         /* 0x00E3908C */
     int32_t undoReady;            /* 0x00BC968C */
@@ -1511,7 +1511,7 @@ static void ActiveCounterStep(WindowsSimulation *s)
     ScenarioPlayerRuntime *city=&s->saved->view.players[*s->tick.currentPlayer];
     int32_t active=(int32_t)(uint32_t)city->countdownActive;
     int32_t counter=(int32_t)(uint32_t)city->countdownValue;
-    NativeActiveCounterDecrement004ea740(active,&counter);
+    NativeActiveCounterDecrement(active,&counter);
     city->countdownValue=(int32_t)((uint32_t)counter);
 }
 
@@ -1640,12 +1640,12 @@ static ProsperityExplanationContext ProsperityContext(WindowsSimulation *s,
             PLAYER_FIELD(s, taxesPreviousYear), PLAYER_FIELD(s, tradeIncomePreviousYear)},
         .expense = {PLAYER_FIELD(s, constructionPreviousYear), PLAYER_FIELD(s, salaryPreviousYear),
             PLAYER_FIELD(s, interestPreviousYear), PLAYER_FIELD(s, wagesPreviousYear), PLAYER_FIELD(s, tradeExpensePreviousYear)},
-        .valueEa44fc = PLAYER_FIELD(s, constructionCurrentYear), .valueEa41e4 = PLAYER_FIELD(s, prosperitySupplyLevel),
+        .constructionThisYear = PLAYER_FIELD(s, constructionCurrentYear), .supplyLevel = PLAYER_FIELD(s, prosperitySupplyLevel),
         .unfilled = PLAYER_FIELD(s, laborUnfilled), .unemployment = PLAYER_FIELD(s, unemploymentRate),
-        .valueEa5e18 = PLAYER_FIELD(s, wageUnitsPreviousYear), .valueEa447c = PLAYER_FIELD(s, wageRateKingdom),
-        .valueEa3f78 = PLAYER_FIELD(s, populationInPoorHousing), .valueEa3f7c = PLAYER_FIELD(s, populationInFineHousing),
-        .population = PLAYER_FIELD(s, population), .valueEa5d58 = PLAYER_FIELD(s, tributeUnpaid),
-        .valueEa5be8 = PLAYER_FIELD(s, venueShows[3][0]), .prosperity = PLAYER_FIELD(s, prosperityRating),
+        .wageUnitsLastYear = PLAYER_FIELD(s, wageUnitsPreviousYear), .kingdomWage = PLAYER_FIELD(s, wageRateKingdom),
+        .poorHousingPopulation = PLAYER_FIELD(s, populationInPoorHousing), .fineHousingPopulation = PLAYER_FIELD(s, populationInFineHousing),
+        .population = PLAYER_FIELD(s, population), .tributeUnpaid = PLAYER_FIELD(s, tributeUnpaid),
+        .senetHouseShows = PLAYER_FIELD(s, venueShows[3][0]), .prosperity = PLAYER_FIELD(s, prosperityRating),
         .cap = PLAYER_FIELD(s, prosperityCap), .trend = PLAYER_FIELD(s, prosperityTrend),
         .explanation = PLAYER_FIELD(s, prosperityExplanation), .currentYear = s->day.year,
         .scenarioStartYear = Native(s, SceneNativeScenarioStartYear, 2),
@@ -1786,7 +1786,7 @@ static int InvasionsStep(WindowsSimulation *s)
     if (manager == NULL || !s->messagesBound) return 0;
     EventScanContext c = {.events = (ScenarioEvent *)(void *)(manager + 4),
         .eventCount = (const int32_t *)(const void *)manager, .manager = manager,
-        .editorActive = &s->host->editorFlag605a3c,
+        .editorActive = &s->host->editorActive,
         .invasionSearchFlag = &s->g.invasionSearchFlag,
         .currentEventIndex = &s->g.currentEventIndex, .userData = s,
         .processInvasion = InvasionEvent};
@@ -2523,7 +2523,7 @@ static void DayStep(void *data, DayTickStep step)
         return;
     }
     case DayStepMessageDelays:
-        NativePositiveCountersDecrement004e1850(s->g.eventCounters);
+        NativePositiveCountersDecrement(s->g.eventCounters);
         return;
     case DayStepSurvivalCountdown:
         ActiveCounterStep(s);
@@ -2792,7 +2792,7 @@ static void HostTickStep(void *data, TickStep step)
         if (InitStep(s, InitRotatedBuildings)) return;
         break;
     case TickStepFlagReset:
-        NativeFlagReset00452150(&s->g.flag78d784);
+        NativeTickFlagReset(&s->g.unusedTickFlag);
         return;
     case TickStepHousesCovered:
         BuildingsDecayHousesCovered(buildings, HighestBuilding(s));
@@ -3187,7 +3187,7 @@ static void NativeEarthquakes(void *data)
     if (manager == NULL) return;
     EventScanContext c = {.events = (ScenarioEvent *)(void *)(manager + 4),
         .eventCount = (const int32_t *)(const void *)manager, .manager = manager,
-        .editorActive = &s->host->editorFlag605a3c, .entryPointX = entry,
+        .editorActive = &s->host->editorActive, .entryPointX = entry,
         .entryPointY = entry + 1, .userData = s, .earthquakeDue = HostEarthquakeStep};
     EventsCheckEarthquakes(&c);
 }
@@ -3980,7 +3980,7 @@ static void BindCriminals(WindowsSimulation *s, const int32_t (*groups)[2])
     search->userData = s;
     s->closestRoute = (ClosestRouteContext){.walkers = v->walkers,
         .routeOwners = s->ferry.slotWalkers, .gridOrigin = &geometry->gridStart,
-        .suppressFlood = (const int32_t *)(const void *)&s->host->editorFlag605a3c,
+        .suppressFlood = (const int32_t *)(const void *)&s->host->editorActive,
         .riverX = river, .riverY = river + 1, .citizen = search, .water = &s->waterRouting,
         .userData = s, .findRoad = closestRoad, .findMode4 = closestSecondary,
         .findFallback3 = closestFallback3, .findFallback2 = closestFallback2,
@@ -4354,7 +4354,7 @@ static void BindHunters(WindowsSimulation *s, const int32_t (*groups)[2])
         .move = GathererMove, .random = RiverBoatRandom,
         .currentWalker = s->walkerCycle.currentWalker,
         .currentPlayer = (const uint32_t *)(const void *)s->tick.currentPlayer,
-        .players = (uint8_t *)(void *)v->players, .editorActive = &s->host->editorFlag605a3c,
+        .players = (uint8_t *)(void *)v->players, .editorActive = &s->host->editorActive,
         .scenario = (const uint8_t *)(const void *)ScenarioRecord(s),
         .walkerTypeStats = (const int32_t *)(const void *)
             ((const uint8_t *)s->host->figureModels + 4), /* 0x007090D0 */
@@ -4718,7 +4718,7 @@ static void BindServices(WindowsSimulation *s)
         if (climate != NULL && predator != NULL && formations != NULL) {
             s->animalTerrain = (EditorTerrainKindContext){.modeAllowed = preyTerrain,
                 .defaultAllowed = predatorTerrain, .scene = climate,
-                .alternateIndex = predator, .ruleMode = &s->host->editorFlag605a3c};
+                .alternateIndex = predator, .ruleMode = &s->host->editorActive};
             s->landRouting.terrainKind = &s->animalTerrain;
             s->animalCandidate = (AnimalCandidateContext){&s->landRouting, animalSpots,
                 v->walkerIds, climate, predator,
@@ -4872,7 +4872,7 @@ static void BindWalkers(WindowsSimulation *s)
         .routes = (uint8_t (*)[500])(void *)routeBytes};
     s->routeDestination = (RouteDestinationLive){.walkers = v->walkers,
         .routeOwners = s->ferry.slotWalkers,
-        .suppressFlood = (const int32_t *)(const void *)&s->host->editorFlag605a3c,
+        .suppressFlood = (const int32_t *)(const void *)&s->host->editorActive,
         .floodX = river, .floodY = river != NULL ? river + 1 : NULL,
         .animal = &s->landRouting, .water = &s->waterRouting, .user = s,
         .citizen = reachCitizen, .secondaryRoad = reachSecondary, .landRoad = reachRoad,
@@ -5032,7 +5032,7 @@ static void BindNativeTick(WindowsSimulation *s)
         .advisorOverride = &s->host->settings.isCustomScenario,
         .tutorialMission = &outcomeTutorialMission,
         .tutorialRequired = s->tutorial.flags + 10, .tutorialCompleted = s->tutorial.flags + 11,
-        .suppressOutcome = (const int32_t *)(const void *)&s->host->editorFlag605a3c,
+        .suppressOutcome = (const int32_t *)(const void *)&s->host->editorActive,
         .forceWin = &s->g.forceWin, .gameSpeedFlag = &s->g.autosaveDone,
         .windowId = &s->host->currentWindowId, .redraw = &s->host->graphics.redrawRequested,
         .constructionTool = &s->g.outcomeTool, .popup = (int32_t *)(void *)&s->g.eventPopup,
@@ -5053,7 +5053,7 @@ static void BindNativeTick(WindowsSimulation *s)
     s->nativeTick = (SimulationTickContext){
         .randomGenerator = &s->host->gameRandomGenerator,
         .animationCounters = &s->g.animation,
-        .suppressFloodEvent = (const int32_t *)(const void *)&s->host->editorFlag605a3c,
+        .suppressFloodEvent = (const int32_t *)(const void *)&s->host->editorActive,
         .floodState = &world->state,
         .osirisFloodDestroysFarms = PLAYER_FIELD(s, osirisFloodDestroysFarms),
         .cityPlayerOneCountdown = &v->players[1].floodCityCountdown, /* 0x00EA89DC */
@@ -5343,9 +5343,9 @@ static void Bind(WindowsSimulation *s)
             BindMonumentTiles(s);
             grid->terrain=v->terrain; grid->footprint=v->properties; grid->edge=v->edges;
             grid->images=v->images; grid->buildingTypes=v->buildingTypeGrid;
-            grid->gridA9cc1c=(int16_t *)(void *)s->saved->view.heatGrid;
-            grid->gridAdc36c=v->buildingDamageGrid;
-            grid->gridAe8e7c=v->canalWater; grid->random=v->random;
+            grid->wallValues=(int16_t *)(void *)s->saved->view.heatGrid;
+            grid->sprites=v->buildingDamageGrid;
+            grid->canals=v->canalWater; grid->random=v->random;
             grid->landImageBase=&s->host->spriteTags[500].imageIndex; /* 0x00F56B54 */
             grid->cornerOffsets=lifecycleCornerOffsets;
             grid->mask=lifecycleMonumentMask;
@@ -5608,7 +5608,7 @@ static void Bind(WindowsSimulation *s)
    native owner leaves only its own steps unbound. */
 static int LifecycleBoundOk(const WindowsSimulation *s)
 {
-    return s->lifecycle.buildings && s->lifecycle.highestBuildingId && s->lifecycle.cities && s->lifecycle.currentPlayer && s->lifecycle.roadAccess && s->lifecycle.repairAttempts && s->lifecycle.repairFailures && s->lifecycle.currentWalkerId && s->lifecycle.formations && s->lifecycle.legionCount && s->lifecycle.lastLegionId && s->lifecycle.dockQueues && s->lifecycle.routes && s->lifecycle.boatSlots && s->lifecycle.storageSlots && s->lifecycle.ferrySlots && s->lifecycle.slotWalkers && s->ferry.queues && s->lifecycle.grids.gridAe8e7c && s->lifecycle.dockCount && s->lifecycle.obeliskState && s->lifecycle.burningList && s->lifecycle.burningCount && s->lifecycle.burningTotal && s->lifecycle.burningScratch && s->lifecycle.terrain && s->lifecycle.wellList;
+    return s->lifecycle.buildings && s->lifecycle.highestBuildingId && s->lifecycle.cities && s->lifecycle.currentPlayer && s->lifecycle.roadAccess && s->lifecycle.repairAttempts && s->lifecycle.repairFailures && s->lifecycle.currentWalkerId && s->lifecycle.formations && s->lifecycle.legionCount && s->lifecycle.lastLegionId && s->lifecycle.dockQueues && s->lifecycle.routes && s->lifecycle.boatSlots && s->lifecycle.storageSlots && s->lifecycle.ferrySlots && s->lifecycle.slotWalkers && s->ferry.queues && s->lifecycle.grids.canals && s->lifecycle.dockCount && s->lifecycle.obeliskState && s->lifecycle.burningList && s->lifecycle.burningCount && s->lifecycle.burningTotal && s->lifecycle.burningScratch && s->lifecycle.terrain && s->lifecycle.wellList;
 }
 
 static int HouseBoundOk(const WindowsSimulation *s)
@@ -5623,7 +5623,7 @@ static int BoundOk(const WindowsSimulation *s)
 {
     const DayTickContext *d = &s->day;
     const TickPhaseContext *t = &s->tick;
-    return d->day && d->totalDays && d->month && d->year && d->players && d->currentPlayer && d->tutorialA && d->tutorialB && d->tutorialC && t->tick && t->soundCountdowns[0] && t->soundCountdowns[1] && t->soundCountdowns[2] && t->sweepCountdown && t->sweepTotal && t->walkers && t->pyramidCountdown && s->migration.buildings && s->migration.highestBuildingId && s->migration.cities && s->migration.currentPlayer && s->migration.houseModels && s->migration.houseIds && s->migration.houseCount && s->migration.houseIndex && s->serviceDecay.grid && s->serviceDecay.counter && s->serviceDecay.rowOffsets && s->serviceDecay.rowStart && s->serviceDecay.rowEnd && s->yearlyImportsTotal && s->yearlyExportsTotal && s->interestRate && s->walkerCreate.ferryQueues && s->walkerCreate.groupChildren && s->walkerCreate.formations && s->namesOk && s->criminals.resources && s->elevation && s->tiles.nativeA9010c && s->tiles.nativeAdc36c && s->tiles.nativeA9cc1c && s->health.difficulty && s->allocation.nextSerial && s->allocation.highestId && s->merge.tileVariant && s->tutorial.flags && s->tutorial.menuFlags && s->foodUpdate.enabled && s->walkerCreate.traderRecords && s->walkerCreate.nextTraderRecord && s->walkerCreate.createdSequence && s->unemployment.scenarioStartYear && s->unemployment.currentYear && s->desirabilityRings.desirability && s->desirability.footprint && s->desirabilityRings.rings && s->desirabilityRings.distanceGridOffsets && s->random && s->fireSpreadDirection;
+    return d->day && d->totalDays && d->month && d->year && d->players && d->currentPlayer && d->tutorialA && d->tutorialB && d->tutorialC && t->tick && t->soundCountdowns[0] && t->soundCountdowns[1] && t->soundCountdowns[2] && t->sweepCountdown && t->sweepTotal && t->walkers && t->pyramidCountdown && s->migration.buildings && s->migration.highestBuildingId && s->migration.cities && s->migration.currentPlayer && s->migration.houseModels && s->migration.houseIds && s->migration.houseCount && s->migration.houseIndex && s->serviceDecay.grid && s->serviceDecay.counter && s->serviceDecay.rowOffsets && s->serviceDecay.rowStart && s->serviceDecay.rowEnd && s->yearlyImportsTotal && s->yearlyExportsTotal && s->interestRate && s->walkerCreate.ferryQueues && s->walkerCreate.groupChildren && s->walkerCreate.formations && s->namesOk && s->criminals.resources && s->elevation && s->tiles.rubbleTypes && s->tiles.sprites && s->tiles.wallValues && s->health.difficulty && s->allocation.nextSerial && s->allocation.highestId && s->merge.tileVariant && s->tutorial.flags && s->tutorial.menuFlags && s->foodUpdate.enabled && s->walkerCreate.traderRecords && s->walkerCreate.nextTraderRecord && s->walkerCreate.createdSequence && s->unemployment.scenarioStartYear && s->unemployment.currentYear && s->desirabilityRings.desirability && s->desirability.footprint && s->desirabilityRings.rings && s->desirabilityRings.distanceGridOffsets && s->random && s->fireSpreadDirection;
 }
 
 static void SetSearchMap(MapRingActorSearchContext *search,
@@ -6201,7 +6201,7 @@ void WindowsSimulationKingdomExplanation(WindowsSimulation *simulation)
 }
 
 /* The single 0x00775678 cell (lifecycle obelisk state, festival dialog cost step). */
-int32_t *WindowsSimulationCell775678(WindowsSimulation *simulation)
+int32_t *WindowsSimulationObeliskState(WindowsSimulation *simulation)
 {
     return simulation != NULL ? simulation->lifecycle.obeliskState : NULL;
 }
@@ -7117,7 +7117,7 @@ int32_t WindowsSimulationMapLoadStep(WindowsSimulation *s,
         return 1;
     case 0x004BBC10u: {
         const FloodWalkerSpawnContext c = {
-            .suppressed = (const int32_t *)(const void *)&s->host->editorFlag605a3c,
+            .suppressed = (const int32_t *)(const void *)&s->host->editorActive,
             .spawnX = SCENARIO_CELL(s, fishingPointX), .spawnY = SCENARIO_CELL(s, fishingPointY),
             .poolIndex = random->poolIndex, .pool = random->pool,
             .iv1 = random->values != NULL ? &random->values->seed1 : NULL,
@@ -7139,7 +7139,7 @@ int32_t WindowsSimulationMapLoadStep(WindowsSimulation *s,
     case 0x004BB3F0u: {
         const HerdInitializeLive c = {
             .difficulty = SCENARIO_CELL(s, savedDifficulty), .variant = SCENARIO_CELL(s, predatorVariant),
-            .suppress = (const int32_t *)(const void *)&s->host->editorFlag605a3c,
+            .suppress = (const int32_t *)(const void *)&s->host->editorActive,
             .wideRules = herdWideRules, .shortRules = herdShortRules,
             .shortX = SCENARIO_CELL(s, shortEntryX), .shortY = SCENARIO_CELL(s, shortEntryY),
             .wideX = SCENARIO_CELL(s, wideEntryX), .wideY = SCENARIO_CELL(s, wideEntryY),
@@ -7168,7 +7168,7 @@ int32_t WindowsSimulationMapLoadStep(WindowsSimulation *s,
             .tileVariant = Native(s, SceneNativeRandomGrid, 228u * 228u),
             .mapWidth = &geometry->width, .mapHeight = &geometry->height,
             .gridStart = &geometry->gridStart, .gridRowSkip = &geometry->gridBorder,
-            .mapEditorMode = (const int32_t *)(const void *)&s->host->editorFlag605a3c,
+            .mapEditorMode = (const int32_t *)(const void *)&s->host->editorActive,
             .hutImage = SCENARIO_CELL(s, hutImage), .meetingImage = SCENARIO_CELL(s, meetingImage),
             .cropsImage = SCENARIO_CELL(s, cropsImage),
             .nativeGroup = (const int32_t *)(const void *)
@@ -7250,7 +7250,7 @@ int32_t WindowsSimulationSetRiverEntry(WindowsSimulation *s,
         s->walkerCycle.currentWalker == NULL || !WalkerCreateReady(s) ||
         !LifecycleBoundOk(s)) return 0;
     c = (FloodEffectsContext){
-        .suppressed = (const int32_t *)(const void *)&s->host->editorFlag605a3c,
+        .suppressed = (const int32_t *)(const void *)&s->host->editorActive,
         .currentWalker = (const int32_t *)(const void *)s->walkerCycle.currentWalker, /* 0x00D056F8 */
         .scenarioFlag = SCENARIO_CELL(s, scenarioFlag),
         .spawnX = SCENARIO_CELL(s, fishingPointX), .spawnY = SCENARIO_CELL(s, fishingPointY),
@@ -8529,8 +8529,8 @@ static int32_t DockRaAdjust(void *data, int32_t limit) /* 0x004C5240 */
 {
     const WalkerPhraseContext *t = &SIM(data)->tradeChecks;
     const volatile WalkerPhrasePlayer *p = &t->players[*t->currentPlayer];
-    return GodsRaAdjustValue(limit, p->nativeEa61f4, p->nativeEa61f6,
-        p->nativeEa61f8);
+    return GodsRaAdjustValue(limit, p->raTradeBonusMonths, p->raTradePenaltyMonths,
+        p->raTradeMinorPenaltyMonths);
 }
 
 static void DockDeliver(void *data, uint32_t player, int32_t yard, int32_t resource,
@@ -11054,7 +11054,7 @@ static uint8_t EventsLinkDistinct(void *data, ScenarioEvent *e, int32_t linked)
 static void EventsFlood(void *data, ScenarioEvent *e, int32_t quality)
 {
     WindowsSimulation *s = data;
-    const FloodChangeState state = {.editorActive = &s->host->editorFlag605a3c,
+    const FloodChangeState state = {.editorActive = &s->host->editorActive,
         .eventPopup = &s->g.eventPopup};
     const FloodChangeOperations o = {.userData = s, .due = EventsFloodDue,
         .reduceFlood = EventsFloodLower, .increaseFlood = EventsFloodRaise,

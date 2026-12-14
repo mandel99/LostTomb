@@ -84,13 +84,13 @@ void CitySummaryDrawLive(const CitySummaryLive*c){
     Msg(c,9,e,f);if(v!=-1){Num(c,9,v,c->numberSuffix,f);Label(c,9,0x3d,0xa4,f,Dx(c));}
     int active=0,waiting=0,arrived=0;
     for(ScenarioEvent*t=ScenarioRequestNextActive(c->events,*c->eventCount,0);t;t=ScenarioRequestNextActive(c->events,*c->eventCount,t)){
-        if(t->itemRuntimeValue==0x25){if(EventRecordIsEnabled0044d4c0((const uint8_t*)t))active=1;if(t->state==RequestReceived)waiting=1;if(t->state==RequestTroopsReturn||t->state==RequestTroopsReturnTooLate)arrived=1;}}
+        if(t->itemRuntimeValue==0x25){if(EventRecordIsPendingRequest((const uint8_t*)t))active=1;if(t->state==RequestReceived)waiting=1;if(t->state==RequestTroopsReturn||t->state==RequestTroopsReturnTooLate)arrived=1;}}
     Heading(c,10);f=Font(c,Good);
     if(Player(c)->kingdomSoldiersPresent){e=0xae;f=Font(c,BAD);}else if(Player(c)->enemyPresenceTicks){e=0xad;f=Font(c,BAD);}else if(MessageInvasionRunning(c->messages)){e=0xac;f=Font(c,BAD);}else if(arrived||waiting)e=0xb0;else if(active)e=0xaf;else e=Player(c)->soldiers>=0?0xab:0xaa;
     Label(c,10,0x3d,e,f,Dx(c));
     a=0;
     for(ScenarioEvent*t=ScenarioRequestNextActive(c->events,*c->eventCount,0);t;t=ScenarioRequestNextActive(c->events,*c->eventCount,t)){
-        if(EventRecordIsEnabled0044d4c0((const uint8_t*)t)){if(a>=5)break;if(t->itemRuntimeValue!=0)a++;}}
+        if(EventRecordIsPendingRequest((const uint8_t*)t)){if(a>=5)break;if(t->itemRuntimeValue!=0)a++;}}
     f=Font(c,Good);Heading(c,11);Msg(c,11,a==0?0xbb:a<=2?0xba:a<=4?0xb9:0xb8,f);
     Heading(c,12);v=Add(FloodManagerGetFloodQuality(c->flood,c->buildings,*c->osirisComplexId,*c->osirisComplexCount),19)/20;
     Msg(c,12,Add(v,0xc0),Font(c,v==0?BAD:v==1?Normal:Good));

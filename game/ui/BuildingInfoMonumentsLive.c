@@ -49,7 +49,7 @@ static void Frame(const InfoMonumentsLiveContext *c,int32_t group,int32_t entry)
 static void Start(const InfoMonumentsLiveContext *c,int32_t help,int32_t group)
 {
     BuildingInfoLiveState *w=Ui(c)->window;w->helpId=help;
-    if(w->firstDraw){(void)NativeReturnZero0047d350();w->firstDraw=0;}
+    if(w->firstDraw){(void)NativeReturnZero();w->firstDraw=0;}
     Frame(c,group,0);
 }
 static void Workers(const InfoMonumentsLiveContext *c)
@@ -932,7 +932,7 @@ static int32_t MonumentTombGoalsReached(const InfoMonumentsLiveContext *c)
 
 static void MonumentStartMonumentPanel(const InfoMonumentsLiveContext *c,int32_t help)
 {
-    (void)c; Ui(c)->window->helpId=help; if(Ui(c)->window->firstDraw){ if(help!=481&&help!=492)(void)NativeReturnZero0047d350(); Ui(c)->window->firstDraw=0; } MonumentDrawPanelTitle(c); }
+    (void)c; Ui(c)->window->helpId=help; if(Ui(c)->window->firstDraw){ if(help!=481&&help!=492)(void)NativeReturnZero(); Ui(c)->window->firstDraw=0; } MonumentDrawPanelTitle(c); }
 
 static int32_t MonumentLighthouseStageText(const InfoMonumentsLiveContext *c,int32_t stage)
 {
@@ -1322,7 +1322,7 @@ void InfoMonumentsDrawPyramid(const InfoMonumentsLiveContext *c)
     Ui(c)->window->helpId = rule->helpMessage;
     LocalMonumentTextResources(c)->first = rule->mainMaterial;
     LocalMonumentTextResources(c)->second = rule->casingMaterial;
-    if(Ui(c)->window->firstDraw){(void)NativeReturnZero0047d350();Ui(c)->window->firstDraw=0;}
+    if(Ui(c)->window->firstDraw){(void)NativeReturnZero();Ui(c)->window->firstDraw=0;}
     MonNativeOuter(c,Ui(c)->window->x, Ui(c)->window->y, Ui(c)->window->widthBlocks, Ui(c)->window->heightBlocks);
     int32_t def = MonumentMonumentDefOfInfoBuilding(c);
     int32_t noRoad = MonumentNoRoadToStagingArea(c,Ui(c)->window->buildingId);
@@ -1411,7 +1411,7 @@ void InfoMonumentsDrawObelisk(const InfoMonumentsLiveContext *c)
     Ui(c)->window->helpId = 372;
     int32_t x = Ui(c)->window->x + MonumentTextX;
     int32_t y = Ui(c)->window->y + MonumentTextY;
-    if(Ui(c)->window->firstDraw){(void)NativeReturnZero0047d350();Ui(c)->window->firstDraw=0;}
+    if(Ui(c)->window->firstDraw){(void)NativeReturnZero();Ui(c)->window->firstDraw=0;}
     MonumentDrawPanelTitle(c);
     int32_t id = Ui(c)->window->buildingId;
     int32_t carpentersAssigned;
@@ -1602,7 +1602,7 @@ void InfoMonumentsDrawCaesareum(const InfoMonumentsLiveContext *c)
     const ScriptedMonumentInfoProgress *report = MonumentCaesareumReport(c);
     Ui(c)->window->helpId = 482;
     int32_t stage = MonGetBuilding(c,MonMainPart(c,Ui(c)->window->buildingId))->monumentStage;
-    if(Ui(c)->window->firstDraw){(void)NativeReturnZero0047d350();Ui(c)->window->firstDraw=0;}
+    if(Ui(c)->window->firstDraw){(void)NativeReturnZero();Ui(c)->window->firstDraw=0;}
     MonumentDrawPanelTitle(c);
     int32_t top = Ui(c)->window->y;
     int32_t x = Ui(c)->window->x + MonumentTextX;
@@ -1665,7 +1665,7 @@ void InfoMonumentsDrawLighthouse(const InfoMonumentsLiveContext *c)
     const ScriptedMonumentInfoProgress *report = MonumentLighthouseReport(c);
     Ui(c)->window->helpId = 487;
     int32_t stage = MonGetBuilding(c,MonMainPart(c,Ui(c)->window->buildingId))->monumentStage;
-    if(Ui(c)->window->firstDraw){(void)NativeReturnZero0047d350();Ui(c)->window->firstDraw=0;}
+    if(Ui(c)->window->firstDraw){(void)NativeReturnZero();Ui(c)->window->firstDraw=0;}
     MonumentDrawPanelTitle(c);
     int32_t top = Ui(c)->window->y;
     int32_t x = Ui(c)->window->x + MonumentTextX;

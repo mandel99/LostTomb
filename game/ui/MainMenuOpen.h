@@ -33,14 +33,14 @@ typedef struct MainMenuActionState {
     MainMenuWindowState *windowState;
     uint8_t *currentWindowId;            /* 0x00E38DDA */
     uint8_t *redrawRequested;             /* 0x00E38DCA */
-    uint32_t *selectionFlag605a3c;       /* 0x00605A3C */
-    uint8_t *selectionFlag6de515;        /* 0x006DE515 */
-    uint32_t *mainMenuField7027ac;      /* 0x007027AC */
-    uint32_t *mainMenuField7027b0;      /* 0x007027B0 */
-    uint32_t *campaignMode6fdc98;        /* 0x006FDC98 */
-    uint32_t *campaignModeE38ebc;        /* 0x00E38EBC */
-    uint32_t *mapMode704dac;             /* 0x00704DAC */
-    uint32_t *mapChanged704db0;          /* 0x00704DB0 */
+    uint32_t *editorActive;       /* 0x00605A3C */
+    uint8_t *alternateOverlay;        /* 0x006DE515 */
+    uint32_t *selectedPeriod;      /* 0x007027AC */
+    uint32_t *latestPeriod;      /* 0x007027B0 */
+    uint32_t *campaignMenuMode;        /* 0x006FDC98 */
+    uint32_t *customScenario;        /* 0x00E38EBC */
+    uint32_t *mapMode;             /* 0x00704DAC */
+    uint32_t *mapList;          /* 0x00704DB0 */
     uint32_t *loadDialogReturnWindow;   /* 0x00D3B1BC */
 } MainMenuActionState;
 

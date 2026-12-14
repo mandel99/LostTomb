@@ -18,17 +18,17 @@ typedef struct ProsperityExplanationContext {
        0's, each player record is 0x49D8 bytes further. */
     const int32_t *income[4]; /* 0x00EA601C, 0x00EA5CC4, 0x00EA44C0, 0x00EA44D8 */
     const int32_t *expense[5]; /* 0x00EA44F8, 0x00EA4500, 0x00EA44E8, 0x00EA448C, 0x00EA44E0 */
-    const int32_t *valueEa44fc; /* 0x00EA44FC */
-    const int32_t *valueEa41e4; /* 0x00EA41E4 */
+    const int32_t *constructionThisYear; /* 0x00EA44FC */
+    const int32_t *supplyLevel; /* 0x00EA41E4 */
     const int32_t *unfilled;     /* 0x00EA4474 */
     const int32_t *unemployment; /* 0x00EA446C */
-    const int32_t *valueEa5e18; /* 0x00EA5E18 */
-    const int32_t *valueEa447c; /* 0x00EA447C */
-    const int32_t *valueEa3f78; /* 0x00EA3F78 */
-    const int32_t *valueEa3f7c; /* 0x00EA3F7C */
+    const int32_t *wageUnitsLastYear; /* 0x00EA5E18 */
+    const int32_t *kingdomWage; /* 0x00EA447C */
+    const int32_t *poorHousingPopulation; /* 0x00EA3F78 */
+    const int32_t *fineHousingPopulation; /* 0x00EA3F7C */
     const int32_t *population;   /* 0x00EA1894 */
-    const int32_t *valueEa5d58; /* 0x00EA5D58 */
-    const int32_t *valueEa5be8; /* 0x00EA5BE8 */
+    const int32_t *tributeUnpaid; /* 0x00EA5D58 */
+    const int32_t *senetHouseShows; /* 0x00EA5BE8 */
     const int32_t *prosperity; /* 0x00EA5B40 */
     const int32_t *cap;        /* 0x00EA5F18 */
     int32_t *trend;            /* 0x00EA5B54 */

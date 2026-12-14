@@ -74,7 +74,7 @@ void MapNormalizeFloodplainRegion(MapSurfaceContext *c,int32_t xmin,int32_t ymin
     for(row=top;((int32_t)(row))<=((int32_t)(bottom));++row){
         for(column=left;((int32_t)(column))<=((int32_t)(right));++column,++cell){
             flags=c->map->terrain[cell];
-            if(flags&4u)(void)NativeReturnZeroByte00477f60();
+            if(flags&4u)(void)NativeReturnZeroByte();
             else if(flags&0x10000u)(void)MapExtendFloodplain(c,((int32_t)(column)),((int32_t)(row)));
             else if(flags&0x22341a33u)(void)MapRemoveBlockedFloodplain(c,((int32_t)(column)),((int32_t)(row)));
             else (void)MapTrimFloodplainSpurs(c,((int32_t)(column)),((int32_t)(row)));

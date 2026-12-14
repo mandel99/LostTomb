@@ -51,7 +51,7 @@ static int32_t AnyLegionWithSoldiers(void *v)
 {
     /* Native BCBA9A points to +42 of record1; end BCD62A excludes record50. */
     const NativeLegionRecord *r=Providers(v)->initializer->ui->formations;
-    return NativeRecord90HasReady004b7590(
+    return NativeLegionHasRecruiting(
         (const uint8_t *)&r[1],NativeLegionCount);
 }
 static void HouseWorstDesirability(void *v)
@@ -325,9 +325,9 @@ BuildingInfoInitResult BuildingInfoInitBindingsSupport(
     NEED(f->calendar->currentYear,0x0053c100u);NEED(f->calendar->currentMonth,0x0053c100u);
     NEED(f->occupancy,0x0053c100u);NEED(f->occupancy->offsets,0x0053c100u);
     NEED(f->occupancy->terrain,0x0053c100u);NEED(f->occupancy->objects,0x0053c100u);
-    NEED(f->processingMode,0x0053c100u);NEED(f->nativeBcb9b4,0x0053c100u);
-    NEED(f->randomSecond7,0x0053c100u);NEED(f->nativeD38374,0x0053c100u);
-    NEED(f->nativeD386dc,0x0053c100u);NEED(f->weights,0x0053c100u);
+    NEED(f->processingMode,0x0053c100u);NEED(f->legionCount,0x0053c100u);
+    NEED(f->randomSecond7,0x0053c100u);NEED(f->floodQuality,0x0053c100u);
+    NEED(f->hasFloodplain,0x0053c100u);NEED(f->weights,0x0053c100u);
     ALIAS(f->walkers,ui->walkers,0x0053c100u);ALIAS(f->buildings,ui->buildings,0x0053c100u);
     ALIAS(f->models,c->models,0x0053c100u);ALIAS(f->storages,ui->storage,0x0053c100u);
     ALIAS(f->currentPlayer,h->currentPlayer,0x0053c100u);

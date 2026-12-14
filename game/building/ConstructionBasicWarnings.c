@@ -68,7 +68,7 @@ PercentageScaleStatus ConstructionWarningFoodSupply(
         return PercentageScaleValue;
     if(c->players[*c->currentPlayer].population<300)
         return PercentageScaleValue;
-    if(*c->nativeMode784bbc!=0)return PercentageScaleValue;
+    if(*c->kingdomSuppliesGrain!=0)return PercentageScaleValue;
     /* Native pushes this DWORD before447530; retain the cached denominator. */
     const int32_t maximum=Player(c)->foodConsumedLastMonth;
     const FoodSupplyQueryResult supply=CityFoodSupplyQuery(c->foodSupply);
@@ -81,9 +81,9 @@ PercentageScaleStatus ConstructionWarningFoodSupply(
 
 /* Reuse actual complete Rule bodies from PlacementPreviewPredicates.
  * Full native EAX contains masked terrain; only the logical AL is exposed. */
-uint8_t ConstructionTerrainRule00405b40(uint32_t terrain)
+uint8_t ConstructionTerrainRuleOre(uint32_t terrain)
 {return (terrain&UINT32_C(0x20300002))==UINT32_C(0x00100002);}
-uint8_t ConstructionTerrainRule00405b60(uint32_t terrain)
+uint8_t ConstructionTerrainRulePlainRock(uint32_t terrain)
 {return (terrain&UINT32_C(0x20300002))==2;}
-uint8_t ConstructionTerrainRule00405b80(uint32_t terrain)
+uint8_t ConstructionTerrainRuleRock(uint32_t terrain)
 {return (terrain&TerrainFlagRock)==TerrainFlagRock;}

@@ -72,7 +72,7 @@ void SavedGameStateRead(SavedGameReadContext *c,
     UPGRADE_BEFORE(0x7b, SaveV7b)
     if (version < 0x7c) {
         Upgrade(c, SaveV7cCities);
-        Upgrade(c, SaveV7c1ad0);
+        Upgrade(c, SaveV7cPlayers);
         Upgrade(c, SaveV7cBuildings);
         Upgrade(c, SaveV7cStorages);
         version = c->chunkIo->fileVersion;

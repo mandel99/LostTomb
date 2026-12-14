@@ -12,7 +12,7 @@ typedef struct EditorModalState {
     int32_t thirdNumber; /* 0x00784DDC */
     int16_t wordChoice; /* 0x007848FC */
     uint8_t palette; /* 0x00784CB0 */
-    uint8_t flagBca30c; /* 0x00BCA30C */
+    uint8_t floodRevalidation; /* 0x00BCA30C */
     uint8_t optionEnabled; /* 0x00784CBD */
     uint8_t redrawRequested; /* 0x00E38DCA */
     void (*openNumber)(void *userData, int32_t x, int32_t y,
@@ -20,8 +20,8 @@ typedef struct EditorModalState {
         int32_t mode); /* 0x00403790 */
     void (*openSelection)(void *userData,
         SelectionPopupRequest request); /* 0x00403C00 */
-    void (*refresh486e70)(void *userData); /* 0x00486E70 */
-    void (*refresh4dea50)(void *userData); /* 0x004DEA50 */
+    void (*revalidateWater)(void *userData); /* 0x00486E70 */
+    void (*refreshTiles)(void *userData); /* 0x004DEA50 */
     void *userData;
 } EditorModalState;
 

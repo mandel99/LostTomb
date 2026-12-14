@@ -123,7 +123,7 @@ static void Description(const InfoContentDrawContext *c,int32_t group,int32_t en
 static void ResetFirstDraw(const InfoContentDrawContext *c)
 {
     if(Ui(c)->window->firstDraw) {
-        (void)NativeReturnZero0047d350();Ui(c)->window->firstDraw=0;
+        (void)NativeReturnZero();Ui(c)->window->firstDraw=0;
     }
 }
 /* Whole4FA4A0. Native terrain group is70 and title offset is8. */
@@ -626,7 +626,7 @@ void InfoDrawTerrain(const InfoTerrainContentContext *c)
     if(kind==TerrainInfoRubble){TerrainLeaf(a,3);return;}
     if(w->firstDraw) {
         w->firstDraw=0;
-        if(w->walkerCount<=0)(void)NativeReturnZero0047d350();
+        if(w->walkerCount<=0)(void)NativeReturnZero();
         else InfoWalkerSelectionVoice(c->selectionVoice);
     }
     if(w->walkerCount>0) {

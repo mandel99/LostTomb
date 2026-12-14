@@ -14,7 +14,7 @@ void AbuSimbelCheckStageDone(
     int32_t stage = stages->buildings[mainId].citySlot;
     int32_t index;
 
-    NativeNoop00401d30((void *)(uintptr_t)buildingId,
+    NativeMonumentStageNoop((void *)(uintptr_t)buildingId,
         (void *)(uintptr_t)descriptorIndex);
     for (index = 0; index < AbuSimbelWorkSpotCount; ++index) {
         const AbuSimbelWorkEntry *entry = &context->entries[index];

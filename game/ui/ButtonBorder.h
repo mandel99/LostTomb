@@ -7,8 +7,8 @@
 typedef struct ButtonBorderContext {
     ImageDrawContext *drawing;
     const int32_t *imageBase; /* 0x00F5698C */
-    int32_t *tileX00d3b5e0; /* 0x00D3B5E0 */
-    int32_t *tileY00d3b5dc; /* 0x00D3B5DC */
+    int32_t *drawX; /* 0x00D3B5E0 */
+    int32_t *drawY; /* 0x00D3B5DC */
 } ButtonBorderContext;
 
 /* Complete native 0x00536C30. style has no effect in this executable. */

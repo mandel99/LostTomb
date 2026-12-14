@@ -73,4 +73,4 @@ void CityDrawTopbar(CityTopbar *c,int32_t force)
 static void Topbar(void *data,int32_t force)
 {CityDrawTopbar(data,force);}
 void SidebarBindTopbar(SidebarBackgroundOperations *o,CityTopbar *c)
-{o->draw0051f0a0=Topbar;o->topbarUserData=c;}
+{o->drawTopbar=Topbar;o->topbarUserData=c;}

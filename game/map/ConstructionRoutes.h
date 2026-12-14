@@ -13,12 +13,12 @@ typedef struct ConstructionRouteQueries {
     const uint8_t *propertyFlags; /* 0x00B285CC */
     const uint32_t *distances; /* 0x00EED760, the distance builder's storage */
     uint32_t *roadFlags; /* 0x00BC97C0, eight DWORDs; only cardinal slots change */
-    const int32_t *groupF56b84; /* 0x00F56B84 */
-    const int32_t *groupF56c34; /* 0x00F56C34 */
-    const int32_t *groupF56cd4; /* 0x00F56CD4 */
-    const int32_t *groupF5695c; /* 0x00F5695C */
-    const int32_t *groupF56c44; /* 0x00F56C44 */
-    const int32_t *groupF56c94; /* 0x00F56C94 */
+    const int32_t *canalImage; /* 0x00F56B84 */
+    const int32_t *floodplainImage; /* 0x00F56C34 */
+    const int32_t *floodplainRoadImage; /* 0x00F56CD4 */
+    const int32_t *plazaRoadImage; /* 0x00F5695C */
+    const int32_t *pavedRoadImage; /* 0x00F56C44 */
+    const int32_t *dirtRoadImage; /* 0x00F56C94 */
 } ConstructionRouteQueries;
 
 typedef struct ConstructionRouteContext {

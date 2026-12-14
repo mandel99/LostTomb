@@ -63,11 +63,11 @@ typedef struct GameMainContext {
     uint8_t *gameRunning;               /* 0x00E38DD6 */
     uint8_t *optionByte;                /* 0x00E38E62 */
     uint32_t *editorActive;             /* 0x00605A3C */
-    uint32_t *g605a38, *editorBrush, *editorTool; /* 0x00605A38/0x00605A34/0x00605A30 */
-    uint8_t *b6de515, *b6de514;        /* 0x006DE515/0x006DE514 */
-    uint32_t *g605a0c, *g605a08, *g605a04, *g605a00; /* 0x00605A0C/0x00605A08/0x00605A04/0x00605A00 */
-    int32_t *g6059fc;                   /* 0x006059FC */
-    uint32_t *g6fdcb8;                  /* 0x006FDCB8 */
+    uint32_t *editorPreview, *editorBrush, *editorTool; /* 0x00605A38/0x00605A34/0x00605A30 */
+    uint8_t *alternateOverlay, *royalTombTool;        /* 0x006DE515/0x006DE514 */
+    uint32_t *cheatAllowAll, *debugGod, *debugLevel, *debugEffect; /* 0x00605A0C/0x00605A08/0x00605A04/0x00605A00 */
+    int32_t *highlightedRow;                   /* 0x006059FC */
+    uint32_t *storedPersonalSavings;                  /* 0x006FDCB8 */
     uint8_t *windowId;                  /* 0x00E38DDA */
     uint8_t *redraw;                     /* 0x00E38DCA */
     const uint32_t *playIntro;          /* 0x006FDC54 */

@@ -179,7 +179,7 @@ typedef struct WindowsStartupHost {
     /* 0x00605A3C, the one cell of this DWORD: the front menu's custom-map
        arm 0x00418051 sets it to 1 and the replay row 0x004185DE clears it;
        the map and city code read 1 as the editor. */
-    uint32_t editorFlag605a3c;
+    uint32_t editorActive;
     SettingsMenuIndexes menuIndexes;
     int16_t menuIndexCells[6];
     TextCatalogStorage textStorage;

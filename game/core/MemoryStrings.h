@@ -37,7 +37,7 @@ char *StringFindCharacter(const char *text, int value);
 /* Complete C translations of Pharaoh.exe 0x005632A0 and 0x00563400. */
 char *StringFind(const char *text, const char *pattern);
 void *MemoryMove(void *destination, const void *source, size_t count);
-void *MemoryMoveCrt00562880(
+void *MemoryMoveSecond(
     void *destination, const void *source, size_t count);
 void MemoryCopyForward(
     const unsigned char *source, unsigned char *destination, int count);

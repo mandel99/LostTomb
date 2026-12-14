@@ -13,7 +13,7 @@ void EditorToolGhostDraw(const EditorToolGhostContext *c)
     CityViewTileToPixel(c->view->state, c->view->projection, c->view->mapBounds,
         *c->cursorX, *c->cursorY, &px, &py);
     py += *c->tileHeight;
-    if (NativeReturnZero0047d350() == 0) {
+    if (NativeReturnZero() == 0) {
         const int32_t image = c->imageGroups[t->imageGroup].firstImage + t->imageOffset +
             *c->variant;
         UpperSpriteDrawContext top = *c->upper;

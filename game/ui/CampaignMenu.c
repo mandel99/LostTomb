@@ -150,84 +150,84 @@ void CampaignMenuDraw(const CampaignMenuDrawContext *context)
     const uint32_t mode = *menu->campaignMode;
     const uint32_t selectedPeriod = *menu->selectedPeriod;
     const uint32_t latestPeriod = *menu->latestPeriod;
-    const int32_t originX = *context->screenOriginX00e38da8;
-    const int32_t originY = *context->screenOriginY00e38da4;
+    const int32_t originX = *context->screenOriginX;
+    const int32_t originY = *context->screenOriginY;
     const BitmapTextCenteredNativeContext titleDraw = {
-        context->font00f56fb4, context->textDrawState,
-        context->glyphMap, context->centerOffset00e20770
+        context->titleFont, context->textDrawState,
+        context->glyphMap, context->textCursorX
     };
     const BitmapTextCenteredNativeContext periodTitleDraw = {
-        context->font00f56fbc, context->textDrawState,
-        context->glyphMap, context->centerOffset00e20770
+        context->largeTitleFont, context->textDrawState,
+        context->glyphMap, context->textCursorX
     };
     const BitmapTextCatalogCenteredNativeContext catalogCentered = {
         context->textSelection, &periodTitleDraw,
-        context->currentText00e20768, context->resetFlag00d3b504
+        context->currentText, context->textResetFlag
     };
     const BitmapWrappedNativeContext wrappedPeriodDraw = {
-        context->font00f56f94, context->textDrawState,
-        context->wrappedWordMetrics, context->lineBuffer00e3439c,
-        context->maximumWidth00e2076c
+        context->mutedFont, context->textDrawState,
+        context->wrappedWordMetrics, context->lineBuffer,
+        context->maximumWidth
     };
     const BitmapWrappedNativeContext wrappedFooterDraw = {
-        context->font00f56f8c, context->textDrawState,
-        context->wrappedWordMetrics, context->lineBuffer00e3439c,
-        context->maximumWidth00e2076c
+        context->normalFont, context->textDrawState,
+        context->wrappedWordMetrics, context->lineBuffer,
+        context->maximumWidth
     };
     const BitmapTextCatalogWrappedNativeContext wrappedPeriod = {
         context->textSelection, &wrappedPeriodDraw,
-        context->currentText00e20768
+        context->currentText
     };
     const BitmapTextCatalogWrappedNativeContext wrappedFooter = {
         context->textSelection, &wrappedFooterDraw,
-        context->currentText00e20768
+        context->currentText
     };
     int32_t titleImage;
     int32_t titleY;
     int32_t selectedUnavailable = 0;
     char expandedTitle[212];
 
-    *context->layoutX00d3b56c =
-        (0x400 - *context->screenWidth00e38db0) / 2;
-    *context->layoutWidth00d3b574 = *context->screenWidth00e38db0;
-    *context->layoutY00d3b568 =
-        (0x300 - *context->screenHeight00e38dac) / 2;
-    *context->layoutHeight00d3b570 = *context->screenHeight00e38dac;
-    *context->menuRedrawFlag00e38dc9 = 1;
+    *context->layoutX =
+        (0x400 - *context->screenWidth) / 2;
+    *context->layoutWidth = *context->screenWidth;
+    *context->layoutY =
+        (0x300 - *context->screenHeight) / 2;
+    *context->layoutHeight = *context->screenHeight;
+    *context->menuRedraw = 1;
 
     titleY = originY + (mode == CampaignMenuFamily ? 0x3c : 0x38);
     if (selectedPeriod < 5) {
-        titleImage = *context->titleImageBase00f55c94 +
+        titleImage = *context->titleImageBase +
             (int32_t)selectedPeriod;
     } else if (selectedPeriod == 5) {
-        titleImage = *context->periodImageBase00f57314 + 4;
+        titleImage = *context->periodImageBase + 4;
     } else if (selectedPeriod == 6) {
-        titleImage = *context->periodImageBase00f57314 + 2;
+        titleImage = *context->periodImageBase + 2;
     } else if (selectedPeriod == 7) {
-        titleImage = *context->periodImageBase00f57314 + 5;
+        titleImage = *context->periodImageBase + 5;
     } else {
-        titleImage = *context->periodImageBase00f57314 + 7;
+        titleImage = *context->periodImageBase + 7;
     }
     (void)ImageDraw(context->imageDraw, titleImage,
         originX + 0x4e, titleY);
 
     TextSelect(context->textSelection, 0x125,
         mode == CampaignMenuFamily ? 5 : 6);
-    *context->currentText00e20768 = context->textSelection->current;
-    const uint32_t savedTextFormat = *context->textFormatMode00784f0c;
-    *context->textFormatMode00784f0c = 0;
+    *context->currentText = context->textSelection->current;
+    const uint32_t savedTextFormat = *context->textFormatMode;
+    *context->textFormatMode = 0;
     EventTextExpand(context->tokenEntries,
-        context->tokenOperations, *context->currentText00e20768,
+        context->tokenOperations, *context->currentText,
         expandedTitle, 200);
-    *context->textFormatMode00784f0c = savedTextFormat;
+    *context->textFormatMode = savedTextFormat;
     BitmapTextDrawCenteredNative(&titleDraw,
         (const uint8_t *)expandedTitle, originX + 0x14,
-        originY + 0x11, 600, *context->fontId00f56fb4, 0);
+        originY + 0x11, 600, *context->titleFontId, 0);
 
     if (CampaignMenuPeriodValid((int32_t)selectedPeriod)) {
         BitmapTextDrawCatalogCenteredNative(&catalogCentered,
             0x126, (int32_t)(selectedPeriod * 4u), originX + 0x153,
-            originY + 0x3c, 0x11b, *context->fontId00f56fbc, 0);
+            originY + 0x3c, 0x11b, *context->largeTitleFontId, 0);
 
         int32_t descriptionEntry;
         if (mode == CampaignMenuFamily) {
@@ -241,17 +241,17 @@ void CampaignMenuDraw(const CampaignMenuDrawContext *context)
         BitmapTextDrawCatalogWrappedNative(&wrappedPeriod,
             0x126, descriptionEntry + (int32_t)(selectedPeriod * 4u),
             originX + 0x15b, originY + 0x74, 0x10d,
-            *context->fontId00f56f94, 0);
+            *context->mutedFontId, 0);
     }
 
     for (int32_t row = 0; row < 9; ++row) {
         const CampaignMenuRenderRecord *const record =
-            &context->geometry0057be78[row];
+            &context->rowGeometry[row];
         const int32_t rowWidth =
             (int32_t)record->rect.right - record->rect.left;
         const int32_t rowX = record->rect.left + originX;
         const int32_t rowY = record->rect.top + originY;
-        const int32_t focused = *context->selectedRow007056c8 == row + 1;
+        const int32_t focused = *context->focusedRow == row + 1;
         int32_t available;
 
         if (mode == CampaignMenuFamily) {
@@ -267,7 +267,7 @@ void CampaignMenuDraw(const CampaignMenuDrawContext *context)
         }
 
         const int32_t fontId = available ?
-            *context->fontId00f56fa4 : *context->fontId00f56f8c;
+            *context->selectedFontId : *context->normalFontId;
         const int32_t widthBlocks =
             (rowWidth + ((rowWidth >> 31) & 0x0f)) >> 4;
         LargeLabelDrawAnimated(context->labelRenderer, 6,
@@ -279,46 +279,46 @@ void CampaignMenuDraw(const CampaignMenuDrawContext *context)
     if (mode == CampaignMenuFamily || mode == CampaignMenuExploreHistory) {
         BitmapTextDrawCatalogWrappedNative(&wrappedFooter,
             0x126, 0x29, originX + 0x1e, originY + 0x10a,
-            0x90, *context->fontId00f56f8c, 0);
+            0x90, *context->normalFontId, 0);
         BitmapTextDrawCatalogWrappedNative(&wrappedFooter,
             0x126, 0x2a, originX + 0x1e, originY + 0x16e,
-            0x90, *context->fontId00f56f8c, 0);
+            0x90, *context->normalFontId, 0);
     }
 
     if (mode == CampaignMenuExploreHistory) {
         for (int32_t button = 0; button < 2; ++button) {
             const MenuRect *const rect =
-                &context->geometry0057be78[button + 9].rect;
+                &context->rowGeometry[button + 9].rect;
             const int32_t selected = button == 1 ||
-                *context->selectedRow007056c8 == button + 10;
+                *context->focusedRow == button + 10;
             MenuDrawBorderRect(context->menuRenderer, 0,
                 rect, selected, 0, 0);
             MenuDrawCenteredRect(context->menuRenderer, 0x126,
                 button == 0 ? 0x26 : 0x27, rect,
-                *context->fontId00f56f8c, 0, 4, 7);
+                *context->normalFontId, 0, 4, 7);
         }
     }
 
     if (selectedUnavailable) {
         if (mode == CampaignMenuFamily) {
             BitmapTextDrawSelectionNative(
-                context->font00f56f8c, context->textDrawState,
+                context->normalFont, context->textDrawState,
                 context->textSelection, 0x126, 0x24,
                 originX + 0x1a4, originY + 0x1bd,
-                *context->fontId00f56f8c, 0);
+                *context->normalFontId, 0);
             *context->windowRedrawRequest = 1;
             return;
         }
         BitmapTextDrawSelectionNative(
-            context->font00f56f8c, context->textDrawState,
+            context->normalFont, context->textDrawState,
             context->textSelection, 0x126, 0x25,
             originX + 0x226, originY + 0x1bd,
-            *context->fontId00f56f8c, 0);
+            *context->normalFontId, 0);
         BitmapTextDrawSelectionNative(
-            context->font00f56f8c, context->textDrawState,
+            context->normalFont, context->textDrawState,
             context->textSelection, 0x2c, 0xd9,
             originX + 0x17c, originY + 0x1bd,
-            *context->fontId00f56f8c, 0);
+            *context->normalFontId, 0);
     }
 
     *context->windowRedrawRequest = 1;

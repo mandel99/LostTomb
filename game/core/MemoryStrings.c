@@ -347,7 +347,7 @@ void *MemoryMove(void *destination, const void *source, size_t count)
 }
 
 /* Complete C owner of the second native memmove copy at 0x00562880. */
-void *MemoryMoveCrt00562880(
+void *MemoryMoveSecond(
     void *destination, const void *source, size_t count)
 {
     unsigned char *output = (unsigned char *)destination;

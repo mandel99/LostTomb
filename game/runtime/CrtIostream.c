@@ -404,7 +404,7 @@ int32_t CrtStreambufPbackfail(const CrtIostreamHost *host,
         return host->sputbackc(host->context, buffer, character);
     if (buffer->vtable->seekoff(buffer, -1, 1, 1) == StreambufEof) return StreambufEof;
     if (!buffer->unbuffered && buffer->egptr) {
-        MemoryMoveCrt00562880(buffer->gptr + 1, buffer->gptr,
+        MemoryMoveSecond(buffer->gptr + 1, buffer->gptr,
             (size_t)(buffer->egptr - buffer->gptr - 1));
         *buffer->gptr = (char)character;
     }

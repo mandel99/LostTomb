@@ -172,7 +172,7 @@ PercentageScaleStatus ConstructionCommit(
         }
         cityAtDispatch=(*c->allocation->currentPlayer);
     }
-    (*c->nativeBc9720)=0;
+    (*c->commitState)=0;
     (*c->cost)=(uint32_t)c->models[tool].cost;
 
     switch(tool) {
@@ -284,17 +284,17 @@ PercentageScaleStatus ConstructionCommit(
         }
         goto extraChecks;
     case WarshipWharf:case Shipwright:case Dock:case DockUp:
-        if((tool==Dock||tool==DockUp)&&(int32_t)(*c->native705c1c)>=10) {
+        if((tool==Dock||tool==DockUp)&&(int32_t)(*c->dockCount)>=10) {
             CityWarningPost(c->basic->warnings,WarningMayOnly10DocksActiveAtOnce);return PercentageScaleValue;
         }
         if(MapWaterDetermineOrientationSize3(c->waterOrientation,lastX,lastY,0)) {CityWarningPost(c->basic->warnings,WarningScoutAlongRiverFindSuitableSite);return PercentageScaleValue;}
         if(!DockIsConnectedToOpenWater(c->dock,lastX,lastY)) {CityWarningPost(c->basic->warnings,WarningInlandLakeNoAccessSea);return PercentageScaleValue;}
         if(tool!=WarshipWharf)goto extraChecks;
-        if((int32_t)(*c->nativeBcb9b0)>=6) {CityWarningPost(c->basic->warnings,WarningCityFullComplementWarshipWharves);return PercentageScaleValue;}
+        if((int32_t)(*c->warshipWharfCount)>=6) {CityWarningPost(c->basic->warnings,WarningCityFullComplementWarshipWharves);return PercentageScaleValue;}
         goto allocate;
     case FerryLanding:
-        if(!(*c->nativeBca314)) {
-            if(!(*c->nativeBca315))CityWarningPost(c->basic->warnings,WarningNoValidSpotFerryLanding);
+        if(!(*c->ferryLandingOk)) {
+            if(!(*c->ferryLinkAccepted))CityWarningPost(c->basic->warnings,WarningNoValidSpotFerryLanding);
             return PercentageScaleValue;
         }
         if(MapWaterDetermineOrientationSize2(c->footprint,lastX,lastY,0,0)) {CityWarningPost(c->basic->warnings,WarningScoutAlongRiverFindSuitableSite);return PercentageScaleValue;}
@@ -389,7 +389,7 @@ extraChecks:
         if(!MapEmptyRectangleFits(c->allocation->surface,CommitAdd(lastX,3),CommitAdd(lastY,-1),4,4,(int32_t)terrainMask,0,allowFloodplain)) {
             CityWarningPost(c->basic->warnings,WarningMustBuildOnClearedLand);return PercentageScaleValue;
         }
-        if((int32_t)(*c->nativeBcb9b4)>=6) {CityWarningPost(c->basic->warnings,WarningArmyFullComplementForts);return PercentageScaleValue;}
+        if((int32_t)(*c->legionCount)>=6) {CityWarningPost(c->basic->warnings,WarningArmyFullComplementForts);return PercentageScaleValue;}
     }
     switch(tool) {
     case Sphinx:
@@ -456,8 +456,8 @@ extraChecks:
     if(tool==TaxCollector) {
         if(!c->cities[cityIndex].palacePlaced) {Reject(c,WarningCannotCollectTaxesWithoutPalace);return PercentageScaleValue;}
     } else if(tool==Recruiter) {
-        if((int32_t)(*c->native705c6c)>0)goto existingUnique;
-        (*c->native705c6c)=1;
+        if((int32_t)(*c->recruiterCount)>0)goto existingUnique;
+        (*c->recruiterCount)=1;
     } else if(tool==MilitaryAcademy) {
         if(c->cities[cityIndex].academyPlaced)goto existingUnique;
     } else if(tool==Pyramid) {

@@ -27,7 +27,7 @@ typedef struct UiLayoutTextContext {
     const BitmapFont *font; /* native font 0x00F56F8C */
     const uint8_t *glyphMap; /* 0x005E047C */
     uint32_t *currentGlyph; /* 0x00D3B5C0 */
-    const char **currentText00e20768; /* 0x00E20768 */
+    const char **currentText; /* 0x00E20768 */
 } UiLayoutTextContext;
 
 /* Complete native 0x004D5F80, 0x004D5DD0 and 0x004D5E70.

@@ -79,72 +79,72 @@ typedef struct ShipPlayerResetRecord {
 /* Original addresses 0x00445460 and 0x00413E80. */
 void EmpireRouteConstruct(EmpireRoute *route);
 void ScreenFadeInitialize(ScreenFade *fade);
-void NativeNoop00401d30(void *unusedFirst, void *unusedSecond);
-void NativeStatePairReset0041df60(
+void NativeMonumentStageNoop(void *unusedFirst, void *unusedSecond);
+void NativeStatePairReset(
     uint32_t *first, uint32_t *second);
-uint32_t NativeReturnOne00433c80(void);
-void NativeFlagReset00452150(uint32_t *flag);
-uint8_t NativeReturnZeroByte00477f60(void);
-uint32_t NativeReturnZero0047d350(void);
-void NativeNoop00489500(void);
-void NativeFlagZero004e7e10(uint32_t *flag);
-void NativeFlagFromByte004e7e20(
+uint32_t NativeReturnOne(void);
+void NativeTickFlagReset(uint32_t *flag);
+uint8_t NativeReturnZeroByte(void);
+uint32_t NativeReturnZero(void);
+void NativeFloodplainFarmNoop(void);
+void NativeFlagZero(uint32_t *flag);
+void NativeFlagFromByte(
     uint32_t *flag, uint8_t enabled);
-void NativeFillOnes00404330(uint32_t values[1140]);
-void NativeRecord90ClearByte004d3f40(
+void NativeFillOnes(uint32_t values[1140]);
+void NativeLegionClearByte(
     NativeRecord90 records[49], int32_t byteOffset);
-void NativeRecord90SetWordMinusOne004d1840(
+void NativeLegionResetWord(
     NativeRecord90 records[49], int32_t wordOffset);
-void NativeRecord30SetThreeWordsMinusOne004d1860(
+void NativeMessageWordsReset(
     NativeRecord30 records[1000], int32_t wordOffset);
-void NativeBuildingFieldClear004d4080(
+void NativeBuildingFieldClear(
     uint8_t *records, int32_t count, int32_t stride, int32_t byteOffset);
-void NativeTwoWordsClear004d40a0(uint8_t *players);
-void NativePositiveCountersDecrement004e1850(
+void NativePlayerSquareShowsClear(uint8_t *players);
+void NativePositiveCountersDecrement(
     int32_t counters[20]);
-void NativeShipRecordsReset0046a260(
+void NativeShipRecordsReset(
     ShipPlayerResetRecord records[10]);
-void NativePairsSetMinusOne004de140(int32_t pairs[4][2]);
-void NativeDwordsSetMinusOne00517a20(
+void NativeSavedPairsReset(int32_t pairs[4][2]);
+void NativeRouteDestinationsReset(
     int32_t values[12996]);
-void NativeAmbientScoresClear0053b670(
+void NativeAmbientScoresClear(
     uint32_t scores[12], uint32_t *active);
-uint32_t NativeTypeIsSupported005013a0(uint32_t type);
-void NativeActiveCounterDecrement004ea740(
+uint32_t NativeResourceIsFood(uint32_t type);
+void NativeActiveCounterDecrement(
     int32_t active, int32_t *counter);
-void NativeServiceRecordsDecay0041d6f0(int32_t records[69][32]);
-int32_t NativeRecord90HasReady004b7590(
+void NativeSoundRecordsDecay(int32_t records[69][32]);
+int32_t NativeLegionHasRecruiting(
     const uint8_t *records, int32_t count);
-int32_t NativeRecord90ActiveCount004b78f0(
+int32_t NativeLegionActiveCount(
     const uint8_t *records, int32_t count);
-int32_t NativeRecord90NthActive004b78b0(
+int32_t NativeLegionNthActive(
     const uint8_t *records, int32_t count, int32_t ordinal);
-void NativeTablesClear0040f250(
+void NativeAnimationTimersClear(
     uint32_t first[51], uint8_t second[51]);
-void NativePlayerCopySevenDwords004d1880(
+void NativePlayerGranaryTotalsMove(
     ScenarioPlayerRuntime *players, int32_t count);
-void NativePlayerExpandWordTables004d1a70(ScenarioPlayerRuntime *players);
-void NativeCurrentPlayerBlockClear004d4040(ScenarioPlayerRuntime *player);
+void NativePlayerWorkshopTablesWiden(ScenarioPlayerRuntime *players);
+void NativePlayerKnownResourcesClear(ScenarioPlayerRuntime *player);
 void CityHousesResetDemands(ScenarioPlayerRuntime *player);
 /* Rows of 30 menu entries at 0x005CF75C (0x00405170). */
 int32_t SubmenuItemCount(const int32_t rows[][30], int32_t row);
-int32_t NativeThreeNonzeroCount004f5020(
+int32_t NativeThreeNonzeroCount(
     const int32_t values[3]);
-uint32_t NativePlayerMilestoneCode004c5190(
+uint32_t NativePlayerMilestoneCode(
     int16_t first, int16_t second, int16_t third);
 int32_t GodsRaAdjustValue(int32_t value,
     int16_t first, int16_t second, int16_t third);
-void NativeLargeTablesClear004b32a0(
+void NativeLargeTablesClear(
     uint32_t first[125000], uint32_t second[500]);
-void NativeTenDwordsClear0046a080(uint32_t values[10]);
-int32_t NativeUndoContains004851b0(
+void NativeTenDwordsClear(uint32_t values[10]);
+int32_t NativeUndoContains(
     int32_t id, int32_t undoReady, int32_t mode,
     int32_t count, const int16_t values[525]);
-int32_t NativeEmpireFreeSlot00407340(uint8_t *records);
-void NativeEmpireHitIndexUpdate00442500(
+int32_t NativeEmpireFreeSlot(uint8_t *records);
+void NativeEmpireHitIndexUpdate(
     const uint8_t *inUse, int32_t stride, int32_t *index);
-int32_t NativeMetricSelect004d5ef0(
+int32_t NativeMenuWidthSelect(
     int32_t key, const int32_t values[6]);
-int32_t NativeScenarioState004ea880(
+int32_t NativeDefeatState(
     uint8_t firstFlag, uint8_t secondFlag,
     int32_t housingGoalEnabled, int32_t housingGoalValue);

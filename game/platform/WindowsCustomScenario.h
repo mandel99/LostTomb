@@ -30,7 +30,7 @@ typedef struct WindowsCustomScenarioInputs {
     /* The runtime's cells: the construction tool 0x006059E8 and the debug
        toggles 0x0078D7D4, 0x0078D7D8 and 0x0078D7DC. */
     int32_t *constructionTool;
-    uint32_t *debug78d7d4, *debug78d7d8, *debug78d7dc;
+    uint32_t *debugWalker, *debugBuilding, *debugEvolution;
     uint8_t *victoryCheated; /* 0x00E38DD7, owned by the mission runtime */
 } WindowsCustomScenarioInputs;
 

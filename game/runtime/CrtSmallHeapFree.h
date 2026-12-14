@@ -3,12 +3,12 @@
 #include "runtime/CrtHeapResize.h"
 
 typedef struct CrtSmallHeapFreeContext {
-    uint32_t *word01266a68;                             /* 0x01266A68 */
-    uint32_t *word01266a6c;                             /* 0x01266A6C */
-    CrtSmallHeapState **heapStateList01266a70; /* 0x01266A70 */
-    uint32_t *dword01266a74;                            /* 0x01266A74 */
-    uint32_t *dword01266a78;                            /* 0x01266A78 */
-    void **processHeap01266a7c;                        /* 0x01266A7C */
+    uint32_t *deferredGroupIndex;                             /* 0x01266A68 */
+    uint32_t *headerScanStart;                             /* 0x01266A6C */
+    CrtSmallHeapState **deferredHeader; /* 0x01266A70 */
+    uint32_t *headerCount;                            /* 0x01266A74 */
+    uint32_t *headerList;                            /* 0x01266A78 */
+    void **processHeap;                        /* 0x01266A7C */
 } CrtSmallHeapFreeContext;
 
 void CrtSmallHeapFree(CrtSmallHeapFreeContext *context,

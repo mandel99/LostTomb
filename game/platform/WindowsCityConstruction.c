@@ -423,7 +423,7 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .bandstandCount=(const int32_t *)(const void *)&counts->total[30],
         .pavilionCount=(const int32_t *)(const void *)&counts->total[33],
         .fortCount=(const int32_t *)(const void *)&counts->total[40],
-        .nativeMode784bbc=SavedSceneNativeSymbol(saved,
+        .kingdomSuppliesGrain=SavedSceneNativeSymbol(saved,
             SceneNativeFoodEditor,sizeof(uint32_t)),
         .foodSupply=&m->foodSupply};
     m->housingWarnings=(HousingWarningContext){.editorActive=(const uint32_t *)(const void *)cells->editorActive,
@@ -448,12 +448,12 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
             .floodTiles=surface->floodTiles,.heightValues=surface->heightValues,
             .propertyFlags=v->properties,.distances=(const uint32_t *)(const void *)search->distance,
             .roadFlags=surface->adjacent,
-            .groupF56b84=(const int32_t *)(const void *)&groups[506].firstImage,
-            .groupF56c34=(const int32_t *)(const void *)&groups[528].firstImage,
-            .groupF56cd4=(const int32_t *)(const void *)&groups[548].firstImage,
-            .groupF5695c=(const int32_t *)(const void *)&groups[437].firstImage,
-            .groupF56c44=(const int32_t *)(const void *)&groups[530].firstImage,
-            .groupF56c94=(const int32_t *)(const void *)&groups[540].firstImage};
+            .canalImage=(const int32_t *)(const void *)&groups[506].firstImage,
+            .floodplainImage=(const int32_t *)(const void *)&groups[528].firstImage,
+            .floodplainRoadImage=(const int32_t *)(const void *)&groups[548].firstImage,
+            .plazaRoadImage=(const int32_t *)(const void *)&groups[437].firstImage,
+            .pavedRoadImage=(const int32_t *)(const void *)&groups[530].firstImage,
+            .dirtRoadImage=(const int32_t *)(const void *)&groups[540].firstImage};
         m->routeDistances=(ConstructionRouteContext){.queries=&m->routeQueries,
             .mapOrigin=(const int32_t *)(const void *)&geometry->gridStart,.routing=routing->citizen,
             .distances=(uint32_t *)(void *)search->distance,.queue=(uint32_t *)(void *)search->queueItems,
@@ -495,8 +495,8 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .bridge=&m->bridgeRemoval,.pyramid=&m->pyramidDemolition,.displaced=shared->displaced,
         .currentPlayer=currentPlayer,.warnings=&messages->warnings,.soundState=&m->sound,
         .soundDevice=&m->soundDevice,.routing=routing,
-        .nativeRecords7900c0=(uint8_t (*)[196])(void *)v->storages,
-        .nativeRecords9783a4=SavedSceneNativeSymbol(saved,
+        .storageSlots=(uint8_t (*)[196])(void *)v->storages,
+        .dockQueues=SavedSceneNativeSymbol(saved,
             SceneNativeDockQueues,28),
         .ferryQueues=shared->ferryQueues};
     m->venue.citizenRouting=routing->citizen;
@@ -599,14 +599,14 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .models=h->buildingModels,.backup=&m->undo,.entryPoints=&m->entryPoints,
         .requirements=&m->requirements,.terrainRule=&m->terrainRule,
         .cost=shared->placementCost,.credit=&m->credit,.count=shared->placedCount,.size=&m->size,
-        .nativeBc9720=&m->commitState,.editorMode=&m->editorMode,
+        .commitState=&m->commitState,.editorMode=&m->editorMode,
         .selectedCell=(const uint32_t *)(const void *)cells->anchorTile,
         .spent23=&m->spent[0],.spent26=&m->spent[1],.spent30=&m->spent[2],
-        .native705c1c=(const int32_t *)(const void *)&counts->total[75],
-        .nativeBcb9b0=shared->dockCount,
-        .nativeBcb9b4=SavedSceneNativeSymbol(saved,SceneNativeLegionCount,4),
-        .native705c6c=(uint32_t *)(uintptr_t)&counts->total[95],.nativeBca314=&m->ferryLandingOk,
-        .nativeBca315=&m->ferryLinkAccepted,.placementByte=cells->selectionLocked,
+        .dockCount=(const int32_t *)(const void *)&counts->total[75],
+        .warshipWharfCount=shared->dockCount,
+        .legionCount=SavedSceneNativeSymbol(saved,SceneNativeLegionCount,4),
+        .recruiterCount=(uint32_t *)(uintptr_t)&counts->total[95],.ferryLandingOk=&m->ferryLandingOk,
+        .ferryLinkAccepted=&m->ferryLinkAccepted,.placementByte=cells->selectionLocked,
         .undoCursor=shared->undoCursor,.undoTicks=shared->undoTicks,
         .undoReady=shared->undoReady,.redraw=&h->graphics.redrawRequested,
         .basic=&m->basic,.housing=&m->housing,.resources=&m->resourceWarnings,
@@ -679,9 +679,9 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .anchorX=cells->anchorX,.anchorY=cells->anchorY,
         .mapOrigin=(const int32_t *)(const void *)&geometry->gridStart,
         .inputLocked=cells->gamePaused!=NULL?cells->gamePaused:&m->gamePaused,
-        .bytesAb623c=v->elevationGrid,
+        .elevation=v->elevationGrid,
         .startY=cells->startY,.endY=cells->endY,.startX=cells->startX,.endX=cells->endX,
-        .byte605798=&m->dragRefresh,.currentWindow=cells->currentWindow,
+        .dragMoved=&m->dragRefresh,.currentWindow=cells->currentWindow,
         .redraw=&h->graphics.redrawRequested,.firstTile=&m->firstTile,
         .initialCellByte=&m->initialCellByte,.dragStarted=cells->dragStarted,
         .tool=cells->tool,.ferryState=cells->ferryState,
@@ -1203,7 +1203,7 @@ static int32_t GhostRoadCanal(void *data,int32_t tile)
 {
     const WindowsCityConstruction *const m=data;
     const MapSurfaceContext *const s=MissionSceneSurface(m->scene);
-    return MapCanalWithRoadImage(s->imageIds,m->routeQueries.groupF56b84,
+    return MapCanalWithRoadImage(s->imageIds,m->routeQueries.canalImage,
         s->map->terrain,s->heightValues,tile);
 }
 
@@ -1219,19 +1219,19 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
     const SpriteGroupRecord *const groups=
         (const SpriteGroupRecord *)(const void *)h->spriteTags;
     /* 605A48 holds the rule's native entry; the rule itself is the C body. */
-    m->terrainRuleToken=m->terrainRule==ConstructionTerrainRule00405b40?0x00405b40u:
-        m->terrainRule==ConstructionTerrainRule00405b60?0x00405b60u:
-        m->terrainRule==ConstructionTerrainRule00405b80?0x00405b80u:0u;
+    m->terrainRuleToken=m->terrainRule==ConstructionTerrainRuleOre?0x00405b40u:
+        m->terrainRule==ConstructionTerrainRulePlainRock?0x00405b60u:
+        m->terrainRule==ConstructionTerrainRuleRock?0x00405b80u:0u;
     m->ghostOperations=(CityBuildingGhostOperations){
-        .roadCanalImage51c460={m,GhostRoadCanal},.keyState=GhostKeyState,
-        .preview541c00={m,GhostSunTemple},.member40d870={m,GhostLibrary},
-        .member401420={m,GhostAbuSimbel},.member416f90={m,GhostCaesareum},
-        .member4e6610={m,GhostLighthouse},.preview4debe0={m,GhostMausoleum},
-        .preview441490={m,GhostSphinx},.preview43d720={m,GhostFort},.preview43f5b0={m,GhostVenue},
-        .preview43dd70={m,GhostWaterLift},.preview43df10={m,GhostWater3},
-        .preview43e090={m,GhostEditorTool},.preview4bfcd0={m,GhostGatehouse},.preview441f80={m,GhostRotating},.preview4c0f30={m,GhostTempleComplex},.preview4c2f50={m,GhostTempleUpgrade},.bridgeProbe47f200={m,GhostBridgeProbe},.preview43d300={m,GhostFerry},.preview4edbb0={m,GhostPyramid},.member5456e0={m,GhostSmallTomb},
-        .member558b80={m,GhostMediumTomb},.member555e20={m,GhostLargeTomb},
-        .member54f410={m,GhostGrandTomb}};
+        .roadCanalImage={m,GhostRoadCanal},.keyState=GhostKeyState,
+        .previewSunTemple={m,GhostSunTemple},.previewLibrary={m,GhostLibrary},
+        .previewAbuSimbel={m,GhostAbuSimbel},.previewCaesareum={m,GhostCaesareum},
+        .previewLighthouse={m,GhostLighthouse},.previewMausoleum={m,GhostMausoleum},
+        .previewSphinx={m,GhostSphinx},.previewFort={m,GhostFort},.previewVenue={m,GhostVenue},
+        .previewWaterLift={m,GhostWaterLift},.previewWaterside={m,GhostWater3},
+        .previewEditorTool={m,GhostEditorTool},.previewGatehouse={m,GhostGatehouse},.previewRotating={m,GhostRotating},.previewTempleComplex={m,GhostTempleComplex},.previewTempleUpgrade={m,GhostTempleUpgrade},.bridgeProbe={m,GhostBridgeProbe},.previewFerry={m,GhostFerry},.previewPyramid={m,GhostPyramid},.previewSmallTomb={m,GhostSmallTomb},
+        .previewMediumTomb={m,GhostMediumTomb},.previewLargeTomb={m,GhostLargeTomb},
+        .previewGrandTomb={m,GhostGrandTomb}};
     {
         SceneMonumentImages *const o=MissionSceneMonumentImages(m->scene);
         const CityViewportGeometry *const vp=view->state->viewport;
@@ -1500,11 +1500,11 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
     g->cities=m->commit.cities;g->previewCities=m->preview.cities;
     g->currentPlayer=m->allocation.currentPlayer;g->requirements=&m->requirements;
     g->terrainRuleToken=&m->terrainRuleToken;g->terrainPredicate=m->terrainRule;
-    g->native6059e4=(const int32_t *)(const void *)m->cells.dragStarted;
-    g->nativeBc9724=(const int32_t *)(const void *)&m->previewCost;
-    g->native605a28=&WindowsEditorCells()->invasionPoint;
-    g->native576144=&m->pyramidChoice;
-    g->native705c6c=(const int32_t *)(const void *)m->commit.native705c6c;
+    g->dragStarted=(const int32_t *)(const void *)m->cells.dragStarted;
+    g->previewCost=(const int32_t *)(const void *)&m->previewCost;
+    g->invasionPoint=&WindowsEditorCells()->invasionPoint;
+    g->pyramidChoice=&m->pyramidChoice;
+    g->recruiterCount=(const int32_t *)(const void *)m->commit.recruiterCount;
     g->variant=(int32_t *)(void *)m->shared.rotation;g->bridge=&m->bridgeState;
     g->definitions=(const GhostDefinition *)(const void *)
         MissionSceneBuildingProperties(m->scene);
@@ -1516,14 +1516,14 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
     g->halfHeight=&view->state->viewport->tileHalfHeight;
     g->bridgeHeight=&view->state->viewport->tileHeight;
     g->halfWidth=&view->state->viewport->tileHalfWidth;
-    g->groupF56c94=GHOST_GROUP(540);g->groupF56c34=GHOST_GROUP(528);
-    g->groupF56b84=GHOST_GROUP(506);g->groupF56c44=GHOST_GROUP(530);
-    g->groupF56be4=GHOST_GROUP(518);g->groupF56d34=GHOST_GROUP(560);
-    g->groupF564dc=GHOST_GROUP(293);g->groupF56764=GHOST_GROUP(374);
-    g->groupF56544=GHOST_GROUP(306);g->groupF56b24=GHOST_GROUP(494);
-    g->groupF56d54=GHOST_GROUP(564);g->groupF56d5c=GHOST_GROUP(565);
-    g->groupF56d64=GHOST_GROUP(566);g->groupF566ac=GHOST_GROUP(351);
-    g->groupF566b4=GHOST_GROUP(352);g->groupF5653c=GHOST_GROUP(305);
+    g->dirtRoadImage=GHOST_GROUP(540);g->floodplainImage=GHOST_GROUP(528);
+    g->canalImage=GHOST_GROUP(506);g->pavedRoadImage=GHOST_GROUP(530);
+    g->ghostMaskImage=GHOST_GROUP(518);g->bridgeImage=GHOST_GROUP(560);
+    g->reedGathererImage=GHOST_GROUP(293);g->cattleRanchImage=GHOST_GROUP(374);
+    g->floodplainFarmImage=GHOST_GROUP(306);g->meadowFarmImage=GHOST_GROUP(494);
+    g->smallObeliskImage=GHOST_GROUP(564);g->mediumObeliskImage=GHOST_GROUP(565);
+    g->largeObeliskImage=GHOST_GROUP(566);g->storageYardTopImage=GHOST_GROUP(351);
+    g->storageEmptyImage=GHOST_GROUP(352);g->vacantLotImage=GHOST_GROUP(305);
 #undef GHOST_GROUP
     g->tint=(uint16_t *)(uintptr_t)images->tint;g->images=images;g->upper=&m->ghostUpper;g->view=view;
     g->routes=&m->routeQueries;g->surface=s;g->imageMatch=&m->ghostMatch;

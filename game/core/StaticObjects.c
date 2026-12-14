@@ -51,14 +51,14 @@ void ScreenFadeInitialize(ScreenFade *fade)
 
 /* Complete C translation of Pharaoh.exe 0x00401D30. The sole native caller
  * passes two arguments; the body is exactly RET 8 and has no side effects. */
-void NativeNoop00401d30(void *unusedFirst, void *unusedSecond)
+void NativeMonumentStageNoop(void *unusedFirst, void *unusedSecond)
 {
     (void)unusedFirst;
     (void)unusedSecond;
 }
 
 /* Complete C translation of Pharaoh.exe 0x0041DF60. */
-void NativeStatePairReset0041df60(
+void NativeStatePairReset(
     uint32_t *first, uint32_t *second)
 {
     *first = 0;
@@ -66,56 +66,56 @@ void NativeStatePairReset0041df60(
 }
 
 /* Complete C translation of Pharaoh.exe 0x00433C80. */
-uint32_t NativeReturnOne00433c80(void)
+uint32_t NativeReturnOne(void)
 {
     return 1;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00452150. */
-void NativeFlagReset00452150(uint32_t *flag)
+void NativeTickFlagReset(uint32_t *flag)
 {
     *flag = 0;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00477F60. */
-uint8_t NativeReturnZeroByte00477f60(void)
+uint8_t NativeReturnZeroByte(void)
 {
     return 0;
 }
 
 /* Complete C translation of Pharaoh.exe 0x0047D350. */
-uint32_t NativeReturnZero0047d350(void)
+uint32_t NativeReturnZero(void)
 {
     return 0;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00489500. */
-void NativeNoop00489500(void)
+void NativeFloodplainFarmNoop(void)
 {
 }
 
 /* Complete C translation of Pharaoh.exe 0x004E7E10. */
-void NativeFlagZero004e7e10(uint32_t *flag)
+void NativeFlagZero(uint32_t *flag)
 {
     *flag = 0;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004E7E20. */
-void NativeFlagFromByte004e7e20(
+void NativeFlagFromByte(
     uint32_t *flag, uint8_t enabled)
 {
     *flag = enabled != 0;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00404330. */
-void NativeFillOnes00404330(uint32_t values[1140])
+void NativeFillOnes(uint32_t values[1140])
 {
     int32_t index;
     for (index = 0; index < 1140; ++index) values[index] = 1;
 }
 
 /* Complete C translations of Pharaoh.exe 0x004D3F40 and 0x004D1840. */
-void NativeRecord90ClearByte004d3f40(
+void NativeLegionClearByte(
     NativeRecord90 records[49], int32_t byteOffset)
 {
     int32_t index;
@@ -123,7 +123,7 @@ void NativeRecord90ClearByte004d3f40(
         records[index].bytes[byteOffset] = 0;
 }
 
-void NativeRecord90SetWordMinusOne004d1840(
+void NativeLegionResetWord(
     NativeRecord90 records[49], int32_t wordOffset)
 {
     int32_t index;
@@ -132,7 +132,7 @@ void NativeRecord90SetWordMinusOne004d1840(
 }
 
 /* Complete C translation of Pharaoh.exe 0x004D1860. */
-void NativeRecord30SetThreeWordsMinusOne004d1860(
+void NativeMessageWordsReset(
     NativeRecord30 records[1000], int32_t wordOffset)
 {
     int32_t index;
@@ -145,7 +145,7 @@ void NativeRecord30SetThreeWordsMinusOne004d1860(
 }
 
 /* Complete C translation of Pharaoh.exe 0x004D4080. */
-void NativeBuildingFieldClear004d4080(
+void NativeBuildingFieldClear(
     uint8_t *records, int32_t count, int32_t stride, int32_t byteOffset)
 {
     int32_t index;
@@ -154,7 +154,7 @@ void NativeBuildingFieldClear004d4080(
 }
 
 /* Complete C translation of Pharaoh.exe 0x004D40A0. */
-void NativeTwoWordsClear004d40a0(uint8_t *players)
+void NativePlayerSquareShowsClear(uint8_t *players)
 {
     for (int32_t player = 0; player < 2; ++player) {
         ScenarioPlayerRuntime *const record =
@@ -165,7 +165,7 @@ void NativeTwoWordsClear004d40a0(uint8_t *players)
 }
 
 /* Complete C translation of Pharaoh.exe 0x004E1850. */
-void NativePositiveCountersDecrement004e1850(
+void NativePositiveCountersDecrement(
     int32_t counters[20])
 {
     int32_t index;
@@ -174,7 +174,7 @@ void NativePositiveCountersDecrement004e1850(
 }
 
 /* Complete C translation of Pharaoh.exe 0x0046A260. */
-void NativeShipRecordsReset0046a260(
+void NativeShipRecordsReset(
     ShipPlayerResetRecord records[10])
 {
     int32_t index;
@@ -185,7 +185,7 @@ void NativeShipRecordsReset0046a260(
 }
 
 /* Complete C translation of Pharaoh.exe 0x004DE140. */
-void NativePairsSetMinusOne004de140(int32_t pairs[4][2])
+void NativeSavedPairsReset(int32_t pairs[4][2])
 {
     int32_t index;
     for (index = 0; index < 4; ++index) {
@@ -195,14 +195,14 @@ void NativePairsSetMinusOne004de140(int32_t pairs[4][2])
 }
 
 /* Complete C translation of Pharaoh.exe 0x00517A20. */
-void NativeDwordsSetMinusOne00517a20(int32_t values[12996])
+void NativeRouteDestinationsReset(int32_t values[12996])
 {
     int32_t index;
     for (index = 0; index < 12996; ++index) values[index] = -1;
 }
 
 /* Complete C translation of Pharaoh.exe 0x0053B670. */
-void NativeAmbientScoresClear0053b670(
+void NativeAmbientScoresClear(
     uint32_t scores[12], uint32_t *active)
 {
     int32_t index;
@@ -211,7 +211,7 @@ void NativeAmbientScoresClear0053b670(
 }
 
 /* Complete C translation of Pharaoh.exe 0x005013A0. */
-uint32_t NativeTypeIsSupported005013a0(uint32_t type)
+uint32_t NativeResourceIsFood(uint32_t type)
 {
     switch (type) {
     case 1: case 2: case 3: case 4: case 5: case 6:
@@ -223,14 +223,14 @@ uint32_t NativeTypeIsSupported005013a0(uint32_t type)
 }
 
 /* Complete C translation of Pharaoh.exe 0x004EA740. */
-void NativeActiveCounterDecrement004ea740(
+void NativeActiveCounterDecrement(
     int32_t active, int32_t *counter)
 {
     if (active != 0) *counter = (int32_t)((uint32_t)*counter - UINT32_C(1));
 }
 
 /* Complete C translation of Pharaoh.exe 0x0041D6F0. */
-void NativeServiceRecordsDecay0041d6f0(int32_t records[69][32])
+void NativeSoundRecordsDecay(int32_t records[69][32])
 {
     int32_t record, field;
     for (record = 0; record < 69; ++record) {
@@ -240,7 +240,7 @@ void NativeServiceRecordsDecay0041d6f0(int32_t records[69][32])
 }
 
 /* Complete C translations of Pharaoh.exe 0x004B7590 and 0x004B78F0. */
-int32_t NativeRecord90HasReady004b7590(
+int32_t NativeLegionHasRecruiting(
     const uint8_t *records, int32_t count)
 {
     const NativeLegionRecord *legion = (const NativeLegionRecord *)(const void *)records;
@@ -250,7 +250,7 @@ int32_t NativeRecord90HasReady004b7590(
     return 0;
 }
 
-int32_t NativeRecord90ActiveCount004b78f0(
+int32_t NativeLegionActiveCount(
     const uint8_t *records, int32_t count)
 {
     const NativeLegionRecord *legion = (const NativeLegionRecord *)(const void *)records;
@@ -261,7 +261,7 @@ int32_t NativeRecord90ActiveCount004b78f0(
 }
 
 /* Complete C translation of Pharaoh.exe 0x004B78B0. */
-int32_t NativeRecord90NthActive004b78b0(
+int32_t NativeLegionNthActive(
     const uint8_t *records, int32_t count, int32_t ordinal)
 {
     int32_t index, found = 1;
@@ -277,7 +277,7 @@ int32_t NativeRecord90NthActive004b78b0(
 }
 
 /* Complete C translation of Pharaoh.exe 0x0040F250. */
-void NativeTablesClear0040f250(
+void NativeAnimationTimersClear(
     uint32_t first[51], uint8_t second[51])
 {
     int32_t index;
@@ -287,7 +287,7 @@ void NativeTablesClear0040f250(
 
 /* Complete C translation of Pharaoh.exe 0x004D1880: the save upgrade that
    moves the first seven granary food totals to their current place. */
-void NativePlayerCopySevenDwords004d1880(
+void NativePlayerGranaryTotalsMove(
     ScenarioPlayerRuntime *players, int32_t count)
 {
     int32_t player, index;
@@ -300,7 +300,7 @@ void NativePlayerCopySevenDwords004d1880(
 
 /* Complete C translation of Pharaoh.exe 0x004D1A70: the save upgrade that
    widens the twenty WORD workshop entries and clears the twenty new ones. */
-void NativePlayerExpandWordTables004d1a70(ScenarioPlayerRuntime *players)
+void NativePlayerWorkshopTablesWiden(ScenarioPlayerRuntime *players)
 {
     enum { LegacyWorkshopEntries = 20 };
     int32_t player, index;
@@ -319,7 +319,7 @@ void NativePlayerExpandWordTables004d1a70(ScenarioPlayerRuntime *players)
 
 /* Complete C translation of Pharaoh.exe 0x004D4040: the save upgrade that
    forgets which foods and resources the current player has seen. */
-void NativeCurrentPlayerBlockClear004d4040(ScenarioPlayerRuntime *player)
+void NativePlayerKnownResourcesClear(ScenarioPlayerRuntime *player)
 {
     memset(player->foodKnown, 0, sizeof player->foodKnown);
     memset(player->resourceKnown, 0, sizeof player->resourceKnown);
@@ -385,7 +385,7 @@ int32_t SubmenuItemCount(const int32_t rows[][30], int32_t row)
 }
 
 /* Complete C translation of Pharaoh.exe 0x004F5020. */
-int32_t NativeThreeNonzeroCount004f5020(
+int32_t NativeThreeNonzeroCount(
     const int32_t values[3])
 {
     int32_t index, count = 0;
@@ -394,7 +394,7 @@ int32_t NativeThreeNonzeroCount004f5020(
 }
 
 /* Complete full-width translation of Pharaoh.exe 0x004C5190. */
-uint32_t NativePlayerMilestoneCode004c5190(
+uint32_t NativePlayerMilestoneCode(
     int16_t first, int16_t second, int16_t third)
 {
     uint32_t result = first > 0;
@@ -408,7 +408,7 @@ int32_t GodsRaAdjustValue(int32_t value,
     int16_t first, int16_t second, int16_t third)
 {
     const uint32_t rawCode =
-        NativePlayerMilestoneCode004c5190(first, second, third);
+        NativePlayerMilestoneCode(first, second, third);
     const int32_t code = (int32_t)rawCode;
     if (value == 0) return 0;
     if (code == 1) {
@@ -433,7 +433,7 @@ int32_t GodsRaAdjustValue(int32_t value,
 }
 
 /* Complete C translation of Pharaoh.exe 0x004B32A0. */
-void NativeLargeTablesClear004b32a0(
+void NativeLargeTablesClear(
     uint32_t first[125000], uint32_t second[500])
 {
     int32_t index;
@@ -442,14 +442,14 @@ void NativeLargeTablesClear004b32a0(
 }
 
 /* Complete C translation of Pharaoh.exe 0x0046A080. */
-void NativeTenDwordsClear0046a080(uint32_t values[10])
+void NativeTenDwordsClear(uint32_t values[10])
 {
     int32_t index;
     for (index = 0; index < 10; ++index) values[index] = 0;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004851B0. */
-int32_t NativeUndoContains004851b0(
+int32_t NativeUndoContains(
     int32_t id, int32_t undoReady, int32_t mode,
     int32_t count, const int16_t values[525])
 {
@@ -461,7 +461,7 @@ int32_t NativeUndoContains004851b0(
 }
 
 /* Complete C translation of Pharaoh.exe 0x00407340. */
-int32_t NativeEmpireFreeSlot00407340(uint8_t *records)
+int32_t NativeEmpireFreeSlot(uint8_t *records)
 {
     int32_t index;
     for (index = 1; index <= 19; ++index, records += 0x144) {
@@ -472,7 +472,7 @@ int32_t NativeEmpireFreeSlot00407340(uint8_t *records)
 }
 
 /* Complete C translation of Pharaoh.exe 0x00442500. */
-void NativeEmpireHitIndexUpdate00442500(
+void NativeEmpireHitIndexUpdate(
     const uint8_t *inUse, int32_t stride, int32_t *index)
 {
     *index = 0;
@@ -481,7 +481,7 @@ void NativeEmpireHitIndexUpdate00442500(
 }
 
 /* Complete C translation of Pharaoh.exe 0x004D5EF0. */
-int32_t NativeMetricSelect004d5ef0(
+int32_t NativeMenuWidthSelect(
     int32_t key, const int32_t values[6])
 {
     switch (key) {
@@ -493,7 +493,7 @@ int32_t NativeMetricSelect004d5ef0(
 }
 
 /* Complete C translation of Pharaoh.exe 0x004EA880. */
-int32_t NativeScenarioState004ea880(
+int32_t NativeDefeatState(
     uint8_t firstFlag, uint8_t secondFlag,
     int32_t housingGoalEnabled, int32_t housingGoalValue)
 {

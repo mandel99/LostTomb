@@ -321,9 +321,9 @@ typedef struct LifecycleGrids {
     uint8_t *edge;              /* 0x00B67D1C */
     uint32_t *images;           /* 0x00B7482C */
     uint8_t *buildingTypes;    /* 0x00A9010C */
-    int16_t *gridA9cc1c;       /* 0x00A9CC1C */
-    uint8_t *gridAdc36c;       /* 0x00ADC36C */
-    uint8_t *gridAe8e7c;       /* 0x00AE8E7C */
+    int16_t *wallValues;       /* 0x00A9CC1C */
+    uint8_t *sprites;       /* 0x00ADC36C */
+    uint8_t *canals;       /* 0x00AE8E7C */
     const uint8_t *random;      /* 0x00ACF85C */
     const int32_t *gridStart;  /* 0x00BCA2D8 */
     const uint32_t *landImageBase; /* 0x00F56B54 */

@@ -85,71 +85,71 @@ uint32_t LibraryQueryImage(MonumentQueryContext *c,
     }
     if (stage < 4) break;
     if (stage < 6) {
-      if (1 < (int)view) goto LAB_0040ea3a;
+      if (1 < (int)view) goto EmptyLot;
       script = "LibMaina1";
-      goto LAB_0040e060;
+      goto LoadMainA;
     }
     if (stage < 7) {
-      if ((int)view < 2) goto LAB_0040dfa5;
+      if ((int)view < 2) goto LoadMainA1;
     }
     else {
       if (8 < stage) {
         if (stage < 10) {
-          if ((int)view < 2) goto LAB_0040dfd9;
+          if ((int)view < 2) goto LoadMainA2;
         }
         else {
           if (0xb < stage) {
             if (stage < 0xd) {
-              if ((int)view < 2) goto LAB_0040e007;
+              if ((int)view < 2) goto LoadMainA3;
             }
             else {
               if (0xe < stage) {
                 if (0x10 < stage) {
                   if (stage < 0x13) {
-                    if (1 < (int)view) goto LAB_0040e044;
+                    if (1 < (int)view) goto LoadMainC4;
                   }
                   else if (1 < (int)view) {
-LAB_0040e181:
+LoadMainC5:
                     script = "LibMainc5";
-                    goto LAB_0040e188;
+                    goto LoadMainC;
                   }
-LAB_0040e059:
+LoadMainA5:
                   script = "LibMaina5";
-LAB_0040e060:
+LoadMainA:
                   Load(c,script,0x14);
                   return (view & 1) + (int32_t)Group(c,766);
                 }
-                if ((int)view < 2) goto LAB_0040e031;
-LAB_0040e044:
+                if ((int)view < 2) goto LoadMainA4;
+LoadMainC4:
                 script = "LibMainc4";
-                goto LAB_0040e188;
+                goto LoadMainC;
               }
               if ((int)view < 2) {
                 script = "LibMaina4";
-                goto LAB_0040e060;
+                goto LoadMainA;
               }
             }
-LAB_0040e141:
+LoadMainC3:
             script = "LibMainc3";
-            goto LAB_0040e188;
+            goto LoadMainC;
           }
           if ((int)view < 2) {
             script = "LibMaina3";
-            goto LAB_0040e060;
+            goto LoadMainA;
           }
         }
-LAB_0040e113:
+LoadMainC2:
         script = "LibMainc2";
-        goto LAB_0040e188;
+        goto LoadMainC;
       }
       if ((int)view < 2) {
         script = "LibMaina2";
-        goto LAB_0040e060;
+        goto LoadMainA;
       }
     }
-LAB_0040e0df:
+LoadMainC1:
     script = "LibMainc1";
-LAB_0040e188:
+LoadMainC:
     Load(c,script,0x16);
     return (view & 1) + (int32_t)Group(c,768);
   case 2:
@@ -168,64 +168,64 @@ LAB_0040e188:
     else {
       if (6 < stage) {
         if (stage < 9) {
-          if ((int)view < 2) goto LAB_0040e0df;
+          if ((int)view < 2) goto LoadMainC1;
         }
         else {
           if (9 < stage) {
             if (stage < 0xc) {
-              if ((int)view < 2) goto LAB_0040e113;
+              if ((int)view < 2) goto LoadMainC2;
             }
             else {
               if (0xc < stage) {
                 if (stage < 0xf) {
-                  if ((int)view < 2) goto LAB_0040e141;
+                  if ((int)view < 2) goto LoadMainC3;
                 }
                 else {
                   if (0x10 < stage) {
                     if (stage < 0x13) {
                       if ((int)view < 2) {
                         script = "LibMainc4";
-                        goto LAB_0040e188;
+                        goto LoadMainC;
                       }
                     }
-                    else if ((int)view < 2) goto LAB_0040e181;
-                    goto LAB_0040e059;
+                    else if ((int)view < 2) goto LoadMainC5;
+                    goto LoadMainA5;
                   }
                   if ((int)view < 2) {
                     script = "LibMainc4";
-                    goto LAB_0040e188;
+                    goto LoadMainC;
                   }
                 }
-LAB_0040e031:
+LoadMainA4:
                 script = "LibMaina4";
-                goto LAB_0040e060;
+                goto LoadMainA;
               }
               if ((int)view < 2) {
                 script = "LibMainc3";
-                goto LAB_0040e188;
+                goto LoadMainC;
               }
             }
-LAB_0040e007:
+LoadMainA3:
             script = "LibMaina3";
-            goto LAB_0040e060;
+            goto LoadMainA;
           }
           if ((int)view < 2) {
             script = "LibMainc2";
-            goto LAB_0040e188;
+            goto LoadMainC;
           }
         }
-LAB_0040dfd9:
+LoadMainA2:
         script = "LibMaina2";
-        goto LAB_0040e060;
+        goto LoadMainA;
       }
       if ((int)view < 2) {
         script = "LibMainc1";
-        goto LAB_0040e188;
+        goto LoadMainC;
       }
     }
-LAB_0040dfa5:
+LoadMainA1:
     script = "LibMaina1";
-    goto LAB_0040e060;
+    goto LoadMainA;
   case 3:
     if (stage < 2) {
       stage = (int32_t)Group(c,769);
@@ -243,7 +243,7 @@ LAB_0040dfa5:
         if ((int)view < 2) {
           return (int32_t)Group(c,770);
         }
-        goto LAB_0040e334;
+        goto ExtraThirdPart;
       }
     }
     Load(c,script,0x17);
@@ -252,7 +252,7 @@ LAB_0040dfa5:
       *flags = 1;
       return stage;
     }
-LAB_0040e334:
+ExtraThirdPart:
     return (view & 1) + (int32_t)Group(c,783);
   case 4:
     if (stage < 2) {
@@ -271,7 +271,7 @@ LAB_0040e334:
         if ((int)view < 2) {
           return (int32_t)Group(c,770);
         }
-        goto LAB_0040e2b3;
+        goto ExtraFourthPart;
       }
     }
     Load(c,script,0x17);
@@ -280,7 +280,7 @@ LAB_0040e334:
       *flags = 1;
       return stage;
     }
-LAB_0040e2b3:
+ExtraFourthPart:
     return (view & 1) + (int32_t)Group(c,782);
   case 5:
     if (stage < 2) {
@@ -302,12 +302,12 @@ LAB_0040e2b3:
         if ((int)view < 2) {
           return (int32_t)Group(c,771);
         }
-        goto LAB_0040e51e;
+        goto ExtraFifthPart;
       }
     }
     Load(c,script,0x17);
     if (1 < (int)view) {
-LAB_0040e51e:
+ExtraFifthPart:
       return (view & 1) + (int32_t)Group(c,779);
     }
     break;
@@ -339,7 +339,7 @@ LAB_0040e51e:
           return (int32_t)Group(c,771);
         }
       }
-LAB_0040e4a0:
+ExtraSixthPart:
       return (view & 1) + (int32_t)Group(c,778);
     }
     break;
@@ -366,7 +366,7 @@ LAB_0040e4a0:
       *flags = 1;
       return stage;
     }
-LAB_0040eadd:
+ExtraSeventhPart:
     return (view & 1) + (int32_t)Group(c,785);
   case 8:
     if (stage < 2) {
@@ -391,7 +391,7 @@ LAB_0040eadd:
       *flags = 1;
       return stage;
     }
-LAB_0040ea66:
+ExtraEighthPart:
     return (view & 1) + (int32_t)Group(c,784);
   case 9:
     if (stage < 2) {
@@ -413,7 +413,7 @@ LAB_0040ea66:
         if ((int)view < 2) {
           return (int32_t)Group(c,774);
         }
-        goto LAB_0040e5fc;
+        goto ExtraNinthPart;
       }
     }
     Load(c,script,0x17);
@@ -422,7 +422,7 @@ LAB_0040ea66:
       *flags = 1;
       return stage;
     }
-LAB_0040e5fc:
+ExtraNinthPart:
     return (view & 1) + (int32_t)Group(c,777);
   case 10:
     if (stage < 2) {
@@ -434,7 +434,7 @@ LAB_0040e5fc:
       *flags = 1;
       return stage;
     }
-    goto LAB_0040e8fa;
+    goto ExtraTenthPart;
   case 0xb:
     if (stage < 2) {
       *flags = 1;
@@ -445,7 +445,7 @@ LAB_0040e5fc:
       *flags = 1;
       return stage;
     }
-LAB_0040e8fa:
+ExtraTenthPart:
     if (1 < (int)view) {
       return (int32_t)Group(c,773);
     }
@@ -470,7 +470,7 @@ LAB_0040e8fa:
         if ((int)view < 2) {
           return (int32_t)Group(c,774);
         }
-        goto LAB_0040e59c;
+        goto ExtraTwelfthPart;
       }
     }
     Load(c,script,0x17);
@@ -479,7 +479,7 @@ LAB_0040e8fa:
       *flags = 1;
       return stage;
     }
-LAB_0040e59c:
+ExtraTwelfthPart:
     return (view & 1) + (int32_t)Group(c,776);
   case 0xd:
     if (stage < 2) {
@@ -495,10 +495,10 @@ LAB_0040e59c:
       }
       Load(c,script,0x17);
       if (1 < (int)view) {
-LAB_0040e232:
+ExtraThirteenthPartBack:
         return (view & 1) + (int32_t)Group(c,781);
       }
-LAB_0040e1e2:
+ExtraThirteenthPartFront:
       return (view & 1) + (int32_t)Group(c,780);
     }
     break;
@@ -515,8 +515,8 @@ LAB_0040e1e2:
         script = "LibExtra2";
       }
       Load(c,script,0x17);
-      if ((int)view < 2) goto LAB_0040e232;
-      goto LAB_0040e1e2;
+      if ((int)view < 2) goto ExtraThirteenthPartBack;
+      goto ExtraThirteenthPartFront;
     }
     break;
   case 0xf:
@@ -535,14 +535,14 @@ LAB_0040e1e2:
           if (1 < (int)view) {
             return (int32_t)Group(c,774);
           }
-          goto LAB_0040e59c;
+          goto ExtraTwelfthPart;
         }
       }
       Load(c,script,0x17);
       if ((int)view < 2) {
         return (view & 1) + (int32_t)Group(c,776);
       }
-      goto LAB_0040ea3a;
+      goto EmptyLot;
     }
     break;
   case 0x10:
@@ -565,8 +565,8 @@ LAB_0040e1e2:
         }
       }
       Load(c,script,0x17);
-      if ((int)view < 2) goto LAB_0040e5fc;
-      goto LAB_0040ea3a;
+      if ((int)view < 2) goto ExtraNinthPart;
+      goto EmptyLot;
     }
     break;
   case 0x11:
@@ -579,7 +579,7 @@ LAB_0040e1e2:
       *flags = 1;
       return stage;
     }
-    goto LAB_0040e9e5;
+    goto ExtraEighteenthPart;
   case 0x12:
     if (stage < 2) {
       *flags = 1;
@@ -590,7 +590,7 @@ LAB_0040e1e2:
       *flags = 1;
       return stage;
     }
-LAB_0040e9e5:
+ExtraEighteenthPart:
     if ((int)view < 2) {
       return (int32_t)Group(c,773);
     }
@@ -611,14 +611,14 @@ LAB_0040e9e5:
           if (1 < (int)view) {
             return (int32_t)Group(c,771);
           }
-          goto LAB_0040e4a0;
+          goto ExtraSixthPart;
         }
       }
       Load(c,script,0x17);
       if ((int)view < 2) {
         return (view & 1) + (int32_t)Group(c,778);
       }
-      goto LAB_0040ea3a;
+      goto EmptyLot;
     }
     break;
   case 0x14:
@@ -637,14 +637,14 @@ LAB_0040e9e5:
           if (1 < (int)view) {
             return (int32_t)Group(c,771);
           }
-          goto LAB_0040e51e;
+          goto ExtraFifthPart;
         }
       }
       Load(c,script,0x17);
       if ((int)view < 2) {
         return (view & 1) + (int32_t)Group(c,779);
       }
-      goto LAB_0040ea3a;
+      goto EmptyLot;
     }
     break;
   case 0x15:
@@ -664,14 +664,14 @@ LAB_0040e9e5:
           if (1 < (int)view) {
             return (int32_t)Group(c,770);
           }
-          goto LAB_0040e2b3;
+          goto ExtraFourthPart;
         }
       }
       Load(c,script,0x17);
       if ((int)view < 2) {
         return (view & 1) + (int32_t)Group(c,782);
       }
-      goto LAB_0040ea3a;
+      goto EmptyLot;
     }
     break;
   case 0x16:
@@ -691,14 +691,14 @@ LAB_0040e9e5:
           if (1 < (int)view) {
             return (int32_t)Group(c,770);
           }
-          goto LAB_0040e334;
+          goto ExtraThirdPart;
         }
       }
       Load(c,script,0x17);
       if ((int)view < 2) {
         return (view & 1) + (int32_t)Group(c,783);
       }
-      goto LAB_0040ea3a;
+      goto EmptyLot;
     }
     break;
   case 0x17:
@@ -715,9 +715,9 @@ LAB_0040e9e5:
         return (view & 1) + (int32_t)Group(c,784);
       }
       Load(c,"LibExtra",0x17);
-      if ((int)view < 2) goto LAB_0040ea66;
+      if ((int)view < 2) goto ExtraEighthPart;
     }
-LAB_0040ea3a:
+EmptyLot:
     stage = (int32_t)Group(c,500);
     *flags = 1;
     return stage;
@@ -735,8 +735,8 @@ LAB_0040ea3a:
         return (view & 1) + (int32_t)Group(c,785);
       }
       Load(c,"LibExtra",0x17);
-      if (1 < (int)view) goto LAB_0040ea3a;
-      goto LAB_0040eadd;
+      if (1 < (int)view) goto EmptyLot;
+      goto ExtraSeventhPart;
     }
     break;
   default:
@@ -831,39 +831,39 @@ uint32_t SunTempleQueryImage(MonumentQueryContext *c,
     if (c->surface->buildings[id].monumentStage == 2) {
       return (*c->surface->orientation / 2 & 1U) + 6 + Group(c,568);
     }
-    goto LAB_00541723;
+    goto StageSite;
   case 7:
     if (c->surface->buildings[id].monumentStage == 2) {
       return (*c->surface->orientation / 2 - 1U & 1) + 6 + Group(c,568);
     }
-    goto LAB_00541723;
+    goto StageSite;
   case 8:
     *flags = 5;
     stage = c->surface->buildings[id].monumentStage;
     if (stage == 2) {
       return Group(c,568) + 8;
     }
-    goto LAB_0054172f;
+    goto StageSiteImage;
   case 9:
     *flags = 5;
     stage = c->surface->buildings[id].monumentStage;
     if (stage == 2) {
       return Group(c,568) + 9;
     }
-    goto LAB_0054172f;
+    goto StageSiteImage;
   case 10:
     if (c->surface->buildings[id].monumentStage == 2) {
       return Group(c,568) + 10;
     }
-    goto LAB_00541723;
+    goto StageSite;
   case 0xb:
     if (c->surface->buildings[id].monumentStage == 2) {
       return Group(c,568) + 0xb;
     }
-LAB_00541723:
+StageSite:
     *flags = 5;
     stage = c->surface->buildings[id].monumentStage;
-LAB_0054172f:
+StageSiteImage:
     return (stage==1?Group(c,500):0u);
   case 0xc:
     if (c->surface->buildings[id].monumentStage == 4) {

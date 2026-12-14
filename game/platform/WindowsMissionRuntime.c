@@ -847,7 +847,7 @@ WindowsMissionRuntime *WindowsMissionRuntimeCreate(
         &host->mediaRoot,&host->directoryReset,&host->textSelection,
         host->mediaRootPath};
     MissionSceneInputs inputs={.program=MissionSceneProgramData(r->program),
-        .settings=&host->settings,.editorFlag=(const int32_t *)(const void *)&host->editorFlag605a3c,
+        .settings=&host->settings,.editorFlag=(const int32_t *)(const void *)&host->editorActive,
         .scrollRequested=&host->cityScrollRequested,.briefing=briefing,.windowId=window,
         .redrawRequested=&host->graphics.redrawRequested,.text=&host->textCatalog,
         .packageFiles=&r->files,.buildingModels=&host->buildingModelContext,
@@ -1278,7 +1278,7 @@ static void MissionAutosave(WindowsMissionRuntime *r)
     ScenarioPlayerRuntime *const p=&s->view.players[*s->view.currentPlayer];
     const AutosaveDispatchState state={
         .event54SuppressFlood=(const int32_t *)(const void *)
-            &r->host->editorFlag605a3c,                          /* 0x00605A3C */
+            &r->host->editorActive,                          /* 0x00605A3C */
         .currentPlayerSaveState=(int32_t *)(void *)&p->cityStateWord, /* 0x00EA5F8C */
         .saveStateBlocker=&r->host->settings.autosave,           /* 0x00E38EEC */
         .replaySaveMode=s->view.gameIsReplay,                  /* 0x007027B4 */
@@ -1601,7 +1601,7 @@ int32_t WindowsMissionRuntimeGameFrame(
             WindowsAdvisorsDialogClose(r->advisors),
             WindowsSimulationMessageQueue(r->simulation),panelX,panelY);
     }
-    if(h->editorFlag605a3c==1) {
+    if(h->editorActive==1) {
         WindowsCityUiBindEditorRoute(h,WindowsAdvisorsEditorRoute(r->advisors));
         WindowsCityUiBindEditorPopup(h,WindowsAdvisorsEditorPopup,r->advisors);
         WindowsAdvisorsBindEmpireLoad(r->advisors,
@@ -1956,19 +1956,19 @@ int32_t WindowsMissionRuntimeGameFrame(
         r->topOperations.drawPyramid=TopDrawPyramid;
         r->topOperations.isFarm=TopIsFarm;
         r->topOperations.drawFarm=TopDrawFarm;
-        r->topOperations.draw0041fff0=TopSphinxSpots;
+        r->topOperations.drawSphinxSpots=TopSphinxSpots;
         r->topOperations.drawAbuSimbel=TopAbuSimbelBuilt;
-        r->topOperations.draw004e5e90=TopObelisk;
-        r->topOperations.draw00542e10=TopSunTempleBlocks;
-        r->topOperations.draw00420050=TopSunTempleSpots;
-        r->topOperations.draw004206f0=TopLibrarySpots;
-        r->topOperations.draw00420a30=TopAbuSimbelSpots;
-        r->topOperations.draw00420d60=TopCaesareumSpots;
-        r->topOperations.draw00421060=TopLighthouseSpots;
-        r->topOperations.draw00421920=TopRoyalTombSpots;
+        r->topOperations.drawObelisk=TopObelisk;
+        r->topOperations.drawSunTempleBlocks=TopSunTempleBlocks;
+        r->topOperations.drawSunTempleSpots=TopSunTempleSpots;
+        r->topOperations.drawLibrarySpots=TopLibrarySpots;
+        r->topOperations.drawAbuSimbelSpots=TopAbuSimbelSpots;
+        r->topOperations.drawCaesareumSpots=TopCaesareumSpots;
+        r->topOperations.drawLighthouseSpots=TopLighthouseSpots;
+        r->topOperations.drawRoyalTombSpots=TopRoyalTombSpots;
         r->topOperations.drawWalker=TopDrawWalker;
         r->topOperations.drawGranaryStores=TopGranaryStores;
-        r->topOperations.draw004c0160=TopTempleAnnex;
+        r->topOperations.drawTempleAnnex=TopTempleAnnex;
         r->topOperations.animationOffset=TopAnimationOffset;
         r->topOperations.isFloodplainFarm=TopIsFloodplainFarm;
         r->topOperations.drawBuildingDetails=TopBuildingStock;
@@ -1985,8 +1985,8 @@ int32_t WindowsMissionRuntimeGameFrame(
             .debugGridC=&r->debugWalkerInfo,
             .operations=&r->highWalkerOperations};
         r->buildingGhost=(CityBuildingGhostContext){
-            .tool=&r->constructionTool,.native605994=&r->constructionPlaceOk,
-            .nativeE38dcc=(const int32_t *)(const void *)&h->cityScrollRequested,
+            .tool=&r->constructionTool,.placementOk=&r->constructionPlaceOk,
+            .scrollRequested=(const int32_t *)(const void *)&h->cityScrollRequested,
             .editor=view->event54SuppressFlood,.placementByte=&r->selectionLocked,
             .specialTool=&r->constructionRoyalTomb,.selectedTile=&r->anchorTile,
             .tileX=&r->anchorX,.tileY=&r->anchorY};
@@ -2113,7 +2113,7 @@ int32_t WindowsMissionRuntimeGameFrame(
            A library this frame's input or simulation reloaded (the mausoleum
            image query 0x004DF360 does) refreshes the pixel cache first. */
         /* The editor's map dialog (0x00605A38 non-zero) replaces the render. */
-        const int editorDialog=h->editorFlag605a3c!=0&&
+        const int editorDialog=h->editorActive!=0&&
             WindowsEditorCells()->preview!=0;
         if((*r->window==WindowCity&&!editorDialog)||*r->window==WindowCityTopMenu||
            *r->window==WindowCityBuildMenu||*r->window==WindowCityOverlayMenu||
@@ -2134,7 +2134,7 @@ int32_t WindowsMissionRuntimeGameFrame(
     } else WindowsCityUiDrawForeground(h);
     /* 0x004D75D0 window 1 (editor off): the construction cost 0x0043E1A0 after
        the mission status, at the anchor tile 0x00BCA300/0x00BCA304/0x00BCA308. */
-    if(*r->window==WindowCity&&h->editorFlag605a3c==0) {
+    if(*r->window==WindowCity&&h->editorActive==0) {
         uint32_t *const cost=WindowsCityConstructionPreviewCost(r->construction);
         const BitmapFont *const costFont=WindowsStartupHostNativeFont(h,634);
         if(cost!=NULL&&costFont!=NULL) {
@@ -2156,7 +2156,7 @@ int32_t WindowsMissionRuntimeGameFrame(
             (int32_t *)(void *)MissionSceneSurface(r->scene)->currentTile);
     /* 0x004D75D0 window 1 (editor off): 0x004E1320 opens the next queued
        message. Its dialog writes the host copy of E38DDA; take that back. */
-    if(*r->window==WindowCity&&h->editorFlag605a3c==0) {
+    if(*r->window==WindowCity&&h->editorActive==0) {
         const CityMessageQueueContext *const queue=
             WindowsSimulationMessageQueue(r->simulation);
         if(queue!=NULL) {
@@ -2175,7 +2175,7 @@ int32_t WindowsMissionRuntimeGameFrame(
         const WindowsTooltipOwner owner={
             .players=(const uint8_t *)(const void *)saved->view.players,
             .currentPlayer=(const int32_t *)(const void *)saved->view.currentPlayer,
-            .editorActive=(const int32_t *)(const void *)&h->editorFlag605a3c,
+            .editorActive=(const int32_t *)(const void *)&h->editorActive,
             .editorPreview=&WindowsEditorCells()->preview,
             .scenarioMode=&h->settings.isCustomScenario,
             .hoverTile=tipSurface!=NULL?
@@ -2639,9 +2639,9 @@ static void BindCustomScenario(WindowsMissionRuntime *r)
         .simulation = r->simulation, .construction = r->construction,
         .runtime = r, .resetGrids = ResetCustomGrids,
         .constructionTool = &r->constructionTool,
-        .debug78d7d4 = &r->debugWalkerInfo,
-        .debug78d7d8 = &r->debugBuildingInfo,
-        .debug78d7dc = &r->debugEvolveInfo,
+        .debugWalker = &r->debugWalkerInfo,
+        .debugBuilding = &r->debugBuildingInfo,
+        .debugEvolution = &r->debugEvolveInfo,
         .victoryCheated = &r->victoryCheated};
     r->custom = WindowsCustomScenarioCreate(&inputs);
     if (WindowsCustomScenarioBound(r->custom))
@@ -2680,7 +2680,7 @@ void WindowsMissionRuntimeStartCustomMap(
         (void)snprintf(line, sizeof line,
             "LostTomb: custom map %.64s mode %d bound %d editor %u custom %d setup %d\n",
             name, (int)mode, (int)WindowsCustomScenarioBound(r->custom),
-            (unsigned)r->host->editorFlag605a3c,
+            (unsigned)r->host->editorActive,
             (int)r->host->settings.isCustomScenario,
             (int)(entry->start->setupNewGame != NULL));
         WindowsDiagnosticLog(line);

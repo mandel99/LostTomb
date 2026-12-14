@@ -37,7 +37,7 @@ static void ShowNativePopup(const BuildingInfoActionsLiveContext *c,
     *c->redraw = c->popup->redrawRequested;
 }
 
-void BuildingInfoActionsModal40aa50(
+void BuildingInfoActionsHoldFestival(
     const BuildingInfoActionsLiveContext *c)
 {
     const BuildingInfoActionPlayer *p = &c->players[*c->currentPlayer];
@@ -65,12 +65,12 @@ static void ResetNativeModal(void *user)
     ModalResetAdapter *a = user;
     /* The existing whole40AD30 core has already assigned its saved scalar
        fields. Publish both DWORDs before the actual4CF1F0 reset child. */
-    *a->live->nativeF53f0c = a->modal->savedCursorX;
-    *a->live->nativeF53f08 = a->modal->savedCursorY;
+    *a->live->panelX = a->modal->savedCursorX;
+    *a->live->panelY = a->modal->savedCursorY;
     InputTransientReset(a->live->inputTransient);
 }
 
-void BuildingInfoActionsModal40ad30(
+void BuildingInfoActionsOpenSalary(
     const BuildingInfoActionsLiveContext *c)
 {
     /* Reuse the existing complete normalized algorithm with one selected
@@ -85,8 +85,8 @@ void BuildingInfoActionsModal40ad30(
     if (player.gate != 0) {
         modal.buttonParameter = *c->buttonParameter;
         if (modal.buttonParameter != 0) {
-            modal.cursorX = *c->nativeE38da8;
-            modal.cursorY = *c->nativeE38da4;
+            modal.cursorX = *c->uiOriginX;
+            modal.cursorY = *c->uiOriginY;
         }
     }
     MenuModalOpen2cOr4d(&modal);

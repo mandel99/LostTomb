@@ -23,11 +23,11 @@ typedef struct SidebarBackgroundOperations {
     void (*fillBottom)(void *,int32_t x,int32_t y,int32_t width,int32_t height,int32_t color); /* 0x004CD9D0 */
     void (*fillEditor)(void *,int32_t x,int32_t y,int32_t width,int32_t height,int32_t color); /* 0x004CDA40 */
     void (*drawButtons)(void *); /* 0x0051EC90 */
-    void (*draw0051ed30)(void *,int32_t force,int32_t x); /* 0x0051ED30 */
-    void (*draw0051edd0)(void *,int32_t force,int32_t x); /* 0x0051EDD0 */
-    void (*draw0051efb0)(void *,int32_t force); /* 0x0051EFB0 */
-    void (*draw0051f0a0)(void *,int32_t force); /* 0x0051F0A0 */
-    void (*draw0051f680)(void *,int32_t force); /* 0x0051F680 */
+    void (*drawCaption)(void *,int32_t force,int32_t x); /* 0x0051ED30 */
+    void (*drawCategory)(void *,int32_t force,int32_t x); /* 0x0051EDD0 */
+    void (*drawMinimap)(void *,int32_t force); /* 0x0051EFB0 */
+    void (*drawTopbar)(void *,int32_t force); /* 0x0051F0A0 */
+    void (*drawMessages)(void *,int32_t force); /* 0x0051F680 */
     void (*drawCity)(void *); /* 0x004DDDC0 */
     void (*drawEditor)(void *); /* 0x00533E70 */
     void (*drawEditorButtons)(void *,int32_t x,int32_t y,int32_t count); /* 0x00425730; native also passes its button list */

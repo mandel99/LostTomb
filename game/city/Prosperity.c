@@ -62,7 +62,7 @@ PercentageScaleStatus CityRatingsProsperityExplanation(
     for(int32_t i=1;i<4;++i) income=AddDword(income,*c->income[i]);
     for(int32_t i=1;i<5;++i) expense=AddDword(expense,*c->expense[i]);
     const int32_t net=SubtractDword(income,expense);
-    const int32_t extra=*c->valueEa44fc;
+    const int32_t extra=*c->constructionThisYear;
     int32_t score=0,priority=0,reason=4;
     if(net>0) score=5;
     else if(AddDword(SubtractDword(extra/2,expense),income)>0) score=3;
@@ -70,7 +70,7 @@ PercentageScaleStatus CityRatingsProsperityExplanation(
     else if(AddDword(SubtractDword(extra,expense),income)<0){
         priority=5;score=-5;
     }
-    const int32_t value=*c->valueEa41e4;
+    const int32_t value=*c->supplyLevel;
     if(value>=0 && value<=1) --score;
     const int32_t first=*c->income[3],second=*c->expense[4];
     if(first>second) ++score;
@@ -99,7 +99,7 @@ PercentageScaleStatus CityRatingsProsperityExplanation(
         }
     }
     const int32_t gap=SubtractDword(SubtractDword(
-        *c->valueEa5e18/12,*c->valueEa447c),bonus);
+        *c->wageUnitsLastYear/12,*c->kingdomWage),bonus);
     if(gap>5) score+=2;
     else if(gap>0) ++score;
     else if(gap<-10){
@@ -113,21 +113,21 @@ PercentageScaleStatus CityRatingsProsperityExplanation(
         if(priority<1){priority=1;reason=6;}
     }
     const PercentageScaleResult low=ScaleValueToPercent(
-        *c->valueEa3f78,*c->population);
+        *c->poorHousingPopulation,*c->population);
     if(low.status!=PercentageScaleValue) return low.status;
     const PercentageScaleResult high=ScaleValueToPercent(
-        *c->valueEa3f7c,*c->population);
+        *c->fineHousingPopulation,*c->population);
     if(high.status!=PercentageScaleValue) return high.status;
     if(low.value>95){
         if(priority<1){priority=1;reason=7;}
         --score;
     }
     if(high.value>10) score+=2;
-    if(*c->valueEa5d58!=0){
+    if(*c->tributeUnpaid!=0){
         --score;
         if(priority<1){priority=1;reason=8;}
     }
-    if(*c->valueEa5be8>0) ++score;
+    if(*c->senetHouseShows>0) ++score;
     if(CityHasCompletedMonument(c->monuments)!=0) ++score;
 
     const int32_t current=*c->prosperity;

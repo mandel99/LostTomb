@@ -69,12 +69,12 @@ __declspec(noinline) void MapClearBuildingRect(LifecycleContext *c, int32_t buil
             if (buildingId != 0 && c->buildings[buildingId].type != BurningRuin) {
                 g->buildingTypes[tile] = (uint8_t)c->buildings[buildingId].type;
             }
-            g->gridAe8e7c[tile] = 0;
+            g->canals[tile] = 0;
             g->footprint[tile] &= 0xe0;
             terrain = g->terrain[tile];
             g->buildingIds[tile] = 0;
-            g->gridA9cc1c[tile] = 0;
-            g->gridAdc36c[tile] = 0;
+            g->wallValues[tile] = 0;
+            g->sprites[tile] = 0;
             g->edge[tile] = 0x40;
             if ((terrain & TerrainFlagWater) == 0) {
                 g->terrain[tile] = (terrain & TerrainMaskKeptOnClear) | TerrainFlagRubble;
@@ -440,7 +440,7 @@ static int32_t FlammableNeighbour(const LifecycleContext *c, int32_t grid, int32
 {
     const int32_t id = c->grids.buildingIds[c->neighbourOffsets[direction] + grid];
     if (id != 0 && c->buildings[id].fireProof == 0 &&
-        BuildingTypeIsNotMonumentGroup004696b0(Records(c), id) != 0) {
+        BuildingIsNotMonument(Records(c), id) != 0) {
         return id;
     }
     return 0;

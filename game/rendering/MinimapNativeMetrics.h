@@ -17,8 +17,8 @@ typedef struct MinimapNativeMetrics {
     /* 0x004347B0 sums five active-building counters in two native runs. */
     const int32_t *activeTaxBuildingCounts; /* 0x00705A28, three */
     const int32_t *activeTaxBuildingCounts2; /* 0x00705894, two */
-    const int16_t *stockValues799a2e; /* 0x00799A2E */
-    const int16_t *houseStockValues799a2c; /* 0x00799A2C */
+    const int16_t *stockValues; /* 0x00799A2E */
+    const int16_t *houseStockValues; /* 0x00799A2C */
 } MinimapNativeMetrics;
 
 int32_t MinimapFireRiskHeight(

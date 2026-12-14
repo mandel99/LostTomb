@@ -53,7 +53,7 @@ void ForegroundDispatchLive(const ForegroundDispatchLiveState *c){
         if(*c->ordersShown){
             int16_t type=c->buildings[*c->buildingId].buildingType;
             if(type==StorageYard||type==StorageYardUp)count=o->buildingOrderCount(u);
-            else if(type==Bazaar||type==BazaarUp){count=0;for(int i=0;i<36;i++)if(NativeTypeIsSupported005013a0(c->orderTypes[i]))++count;}
+            else if(type==Bazaar||type==BazaarUp){count=0;for(int i=0;i<36;i++)if(NativeResourceIsFood(c->orderTypes[i]))++count;}
             else count=*c->orderCount;
             y=count?Add(Mul16(Add(Int32DivideRoundUp((int32_t)((uint32_t)count*4),3),7)),-8):0x1b0;
             IMG(*c->buildingX,y,buildingButtons,2);

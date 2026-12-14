@@ -108,7 +108,7 @@ void FormationCalculateFigures(const FormationCountContext *c)
             *c->totals[0]+=formation->fields.memberCount;
             if(formation->fields.type==Charioteer){
                 if(previousReady==0 && formation->fields.ready==1)
-                    (void)NativeReturnZero0047d350();
+                    (void)NativeReturnZero();
                 *c->totals[0]+=formation->fields.memberCount>>1;
             }
         }

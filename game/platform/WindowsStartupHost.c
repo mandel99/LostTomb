@@ -2513,7 +2513,7 @@ ApplicationConfigurationResult WindowsStartupHostLoad(
     TextInputBindDrawing(&host->textInput,
         &host->textInputGlobals);
     host->textInput.drawing.currentGlyph = &host->bitmapCurrentGlyph;
-    host->textInput.drawing.encodedText00e34338 = host->bitmapTextBuffers + 256;
+    host->textInput.drawing.encodedText = host->bitmapTextBuffers + 256;
     host->textInput.resolveFont = ResolveNativeFont;
     host->textInput.fontUserData = host;
     WindowsStartupFileOperationsBind(

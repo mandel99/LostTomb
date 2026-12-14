@@ -10,8 +10,8 @@ typedef void (*ScenarioSetupStep)(void *userData);
 
 typedef struct ScenarioPlayerInitContext {
     uint8_t *playerRecords; /* 0x00EA1870 */
-    uint16_t *word00ea186c; /* 0x00EA186C, the WORD store at 0x004E7D30 */
-    uint32_t *flag00ea1820; /* 0x00EA1820 */
+    uint16_t *playerBankHeader; /* 0x00EA186C, the WORD store at 0x004E7D30 */
+    uint32_t *derivedFlag; /* 0x00EA1820 */
 } ScenarioPlayerInitContext;
 
 void ScenarioPlayerCustomInit(
@@ -52,11 +52,11 @@ typedef struct ScenarioRuntimeStateResetContext {
        reconstruction splits over separate saved chunks - 0x0078D7BC, the
        current year, is one of them - so every cell the reset writes is held
        on its own. A NULL cell is one the storage does not carry. */
-    uint32_t *words78d7a0[17];   /* 0x0078D7A0+4x17 */
-    uint32_t *words78d5c0[12];   /* 0x0078D5C0+4x12 */
-    uint32_t *word78d78c;        /* 0x0078D78C */
-    uint32_t *words78d3ec[51];   /* 0x0078D3EC+4x51 */
-    uint32_t *words78d4b8[51];   /* 0x0078D4B8+4x51 */
+    uint32_t *clockCells[17];   /* 0x0078D7A0+4x17 */
+    uint32_t *tickCounters[12];   /* 0x0078D5C0+4x12 */
+    uint32_t *buildingsEver;        /* 0x0078D78C */
+    uint32_t *unusedTimers[51];   /* 0x0078D3EC+4x51 */
+    uint32_t *unusedTimerFlags[51];   /* 0x0078D4B8+4x51 */
 } ScenarioRuntimeStateResetContext;
 
 void ScenarioRuntimeStateReset(

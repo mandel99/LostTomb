@@ -14,7 +14,7 @@ typedef struct ConstructionBasicWarnings {
     /* Building type totals: granary 71, booth 31, bandstand 32, pavilion 33, fort. */
     const int32_t *granaryCount,*boothCount,*bandstandCount,*pavilionCount,*fortCount; /* 0x00705854 0x007057CC 0x007057C4 0x007057C8 0x007058B8 */
     const MapTerrainView *map;
-    const uint32_t *nativeMode784bbc; /* 0x00784BBC */
+    const uint32_t *kingdomSuppliesGrain; /* 0x00784BBC */
     const FoodSupplyQueryContext *foodSupply;
 } ConstructionBasicWarnings;
 void ConstructionWarningWorkers(const ConstructionBasicWarnings *,int32_t tool);
@@ -31,6 +31,6 @@ void ConstructionWarningWell(const ConstructionBasicWarnings *,int32_t tool,int3
 PercentageScaleStatus ConstructionWarningFoodSupply(
     const ConstructionBasicWarnings *,int32_t tool);
 /* Native selectors stored at605A48. Only AL is consumed by482720. */
-uint8_t ConstructionTerrainRule00405b40(uint32_t terrain);
-uint8_t ConstructionTerrainRule00405b60(uint32_t terrain);
-uint8_t ConstructionTerrainRule00405b80(uint32_t terrain);
+uint8_t ConstructionTerrainRuleOre(uint32_t terrain);
+uint8_t ConstructionTerrainRulePlainRock(uint32_t terrain);
+uint8_t ConstructionTerrainRuleRock(uint32_t terrain);

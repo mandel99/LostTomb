@@ -219,7 +219,7 @@ __declspec(noinline) void BitmapTextDrawNative(const BitmapFont *font,
         }
         if (character == '#') {
             drawCharacter = *state->hashMode == 1 ?
-                TextNextCharacter(state->encodedText00e34338,
+                TextNextCharacter(state->encodedText,
                     state->encodedCharacterIndex) : (uint8_t)' ';
         }
         if (drawCharacter == '_') drawCharacter = ' ';
@@ -263,7 +263,7 @@ positioned:
             ++text;
             character = *text;
         } else {
-            character = TextNextCharacter(state->encodedText00e34338,
+            character = TextNextCharacter(state->encodedText,
                 state->encodedCharacterIndex);
         }
         ++*state->characterIndex;
@@ -410,7 +410,7 @@ __declspec(noinline) void BitmapTextDrawCenteredNative(
         context->font, text, context->glyphMap,
         context->drawState->currentGlyph)) / 2;
     if (offset < 0) offset = 0;
-    *context->centerOffset00e20770 = offset;
+    *context->textCursorX = offset;
     BitmapTextDrawNative(context->font, context->drawState,
         text, x + offset, y, fontId, color);
 }
@@ -421,11 +421,11 @@ __declspec(noinline) void BitmapTextDrawCatalogCenteredNative(
     int32_t fontId, uint16_t color)
 {
     TextSelect(context->selection, group, entry);
-    *context->currentText00e20768 = context->selection->current;
+    *context->currentText = context->selection->current;
     BitmapTextDrawCenteredNative(context->drawing,
-        (const uint8_t *)*context->currentText00e20768, x, y, width,
+        (const uint8_t *)*context->currentText, x, y, width,
         fontId, color);
-    *context->resetFlag00d3b504 = 0;
+    *context->textResetFlag = 0;
 }
 
 __declspec(noinline) void BitmapTextDrawCatalogWrappedNative(
@@ -434,9 +434,9 @@ __declspec(noinline) void BitmapTextDrawCatalogWrappedNative(
     int32_t fontId, uint16_t color)
 {
     TextSelect(context->selection, group, entry);
-    *context->currentText00e20768 = context->selection->current;
+    *context->currentText = context->selection->current;
     BitmapTextDrawWrappedNative(context->drawing,
-        (const uint8_t *)*context->currentText00e20768,
+        (const uint8_t *)*context->currentText,
         x, y, width, fontId, color);
 }
 
@@ -488,7 +488,7 @@ __declspec(noinline) void BitmapTextDrawWrappedNative(
     for (int32_t line = 1; line < 100; ++line) {
         int32_t lineWidth = 0;
         int32_t lineBytes = 0;
-        memset(context->lineBuffer00e3439c, 0, 200);
+        memset(context->lineBuffer, 0, 200);
         if (hasMore) {
             for (;;) {
                 if (lineWidth >= width) break;
@@ -499,7 +499,7 @@ __declspec(noinline) void BitmapTextDrawWrappedNative(
                 }
                 for (int32_t byte = context->wordMetrics->consumedBytes;
                         byte > 0; --byte) {
-                    context->lineBuffer00e3439c[lineBytes++] = *text++;
+                    context->lineBuffer[lineBytes++] = *text++;
                 }
                 if (*text == 0) {
                     hasMore = 0;
@@ -511,14 +511,14 @@ __declspec(noinline) void BitmapTextDrawWrappedNative(
         *state->cursorX = 0;
         *state->duplicateSpace = 1;
         BitmapTextDrawNative(context->font, state,
-            context->lineBuffer00e3439c, x, y, fontId, color);
+            context->lineBuffer, x, y, fontId, color);
         /* E20778 is the same live cursor in both normalized APIs. */
         context->wordMetrics->currentLineWidth=*state->cursorX;
         uint32_t *const glyph=context->font->currentGlyph!=NULL?
             context->font->currentGlyph:state->currentGlyph;
         if(glyph!=NULL)context->wordMetrics->currentGlyph=*glyph;
-        if (*context->maximumWidth00e2076c < *state->cursorX) {
-            *context->maximumWidth00e2076c = *state->cursorX;
+        if (*context->maximumWidth < *state->cursorX) {
+            *context->maximumWidth = *state->cursorX;
         }
         y += 5 + *state->baseline;
         *state->cursorY += 5 + *state->baseline;

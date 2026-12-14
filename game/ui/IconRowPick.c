@@ -24,7 +24,7 @@ void IconRowPick(const IconRowPickState *s)
         if (MouseInsideRect(*s->mouseX, *s->mouseY, icons[i * 3] + *s->originX,
                 icons[i * 3 + 1] + *s->originY, 0x2c, 0x2c) != 0) {
             *s->picked = (uint8_t)(i + 1);
-            (void)NativeReturnZero0047d350();
+            (void)NativeReturnZero();
             *s->redrawRequested = 1;
             return;
         }

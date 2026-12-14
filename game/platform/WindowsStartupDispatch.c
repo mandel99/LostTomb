@@ -864,7 +864,7 @@ static void HostMapSelectionBack(WindowsStartupDispatch *dispatch)
     const MapSelectionBackOperations operations = {
         dispatch, OpenSelectedPlayerMenu
     };
-    MapSelectionBack(*dispatch->menuSelectionFlag605a3c,
+    MapSelectionBack(*dispatch->menuEditorActive,
         &dispatch->refresh.currentWindowId,
         &dispatch->host->graphics.redrawRequested, &operations);
     dispatch->host->currentWindowId =
@@ -989,13 +989,13 @@ static CampaignMenuState HostCampaignMenuState(
     CampaignMenuState state = {
         &dispatch->refresh.currentWindowId,
         &dispatch->host->graphics.redrawRequested,
-        &dispatch->menuField7027ac,
-        &dispatch->menuField7027b0,
-        &dispatch->menuCampaignMode6fdc98,
+        &dispatch->selectedPeriod,
+        &dispatch->latestPeriod,
+        &dispatch->campaignMenuMode,
         (uint32_t *)(void *)&dispatch->customMapSelection.mapList,
-        dispatch->menuSelectionFlag605a3c,
-        &dispatch->menuSelectionFlag6de515,
-        &dispatch->menuMapMode704dac,
+        dispatch->menuEditorActive,
+        &dispatch->menuAlternateOverlay,
+        &dispatch->menuMapMode,
         &dispatch->campaignStarted,
         &dispatch->host->settings.missionId,
         GameIsReplayCell(dispatch),
@@ -1473,11 +1473,11 @@ static void HostFileDialogConfirm(WindowsStartupDispatch *dispatch,
     host->buttonParameter = parameter;
     context.button = &host->buttonParameter;
     context.readMode = "r";
-    context.focusA = &dispatch->fileDialogFocus7056c4;
-    context.focusB = &dispatch->fileDialogFocus7056c8;
+    context.focusA = &dispatch->fileDialogSecondaryFocus;
+    context.focusB = &dispatch->fileDialogFocus;
     context.focusC = tooltipFocus != NULL ? tooltipFocus :
-        &dispatch->fileDialogFocus7056b8;
-    context.focusD = &dispatch->fileDialogFocus7056c0;
+        &dispatch->fileDialogImageFocus;
+    context.focusD = &dispatch->fileDialogListFocus;
     context.lastWindow = &dispatch->refresh.currentWindowId;
     context.previousWindow = (const uint8_t *)(const void *)
         &dispatch->menuLoadReturnWindow;
@@ -1556,9 +1556,9 @@ void WindowsStartupDispatchMissionReplay(
             (const char *)(const void *)dispatch->fileDialogAlternateName,
         .pendingLoad = (uint32_t *)(void *)(tool != NULL ? tool :
             (int32_t *)(void *)&dispatch->fileDialogToolFallback),
-        .briefingFlag = &dispatch->missionBriefingFlag6fdcb4,
-        .selectionFlag = dispatch->menuSelectionFlag605a3c,
-        .selectionByte = &dispatch->menuSelectionFlag6de515,
+        .briefingFlag = &dispatch->missionBriefingShown,
+        .selectionFlag = dispatch->menuEditorActive,
+        .selectionByte = &dispatch->menuAlternateOverlay,
         .currentWindowId = &dispatch->refresh.currentWindowId,
         .redrawRequested = &dispatch->host->graphics.redrawRequested
     };
@@ -1676,14 +1676,14 @@ static void MissionAdvanceHook(void *userData)
         .scenarioMode = host->settings.isCustomScenario,
         .gameIsReplay = replay,
         .cityEndValues = (uint32_t *)(void *)&player->countdownActive, /* 0x00EA5D40 */
-        .selectionFlag = dispatch->menuSelectionFlag605a3c,
-        .selectionByte = &dispatch->menuSelectionFlag6de515,
+        .selectionFlag = dispatch->menuEditorActive,
+        .selectionByte = &dispatch->menuAlternateOverlay,
         .mapCampaignMode = (uint32_t *)(void *)&dispatch->customMapSelection.mapList,
-        .mapMode = &dispatch->menuMapMode704dac,
+        .mapMode = &dispatch->menuMapMode,
         .selectedChoice = &host->campaignStatus,
-        .latestPeriod = &dispatch->menuField7027b0,
-        .selectedPeriod = &dispatch->menuField7027ac,
-        .campaignMenuMode = &dispatch->menuCampaignMode6fdc98,
+        .latestPeriod = &dispatch->latestPeriod,
+        .selectedPeriod = &dispatch->selectedPeriod,
+        .campaignMenuMode = &dispatch->campaignMenuMode,
         .currentWindowId = &dispatch->refresh.currentWindowId,
         .redrawRequested = &host->graphics.redrawRequested,
         .simulationFlagA = undo != NULL ? undo : &unusedA,
@@ -1795,14 +1795,14 @@ static void DispatchMainMenuAction(
     state.windowState = &dispatch->mainMenuWindow;
     state.currentWindowId = &dispatch->refresh.currentWindowId;
     state.redrawRequested = &dispatch->host->graphics.redrawRequested;
-    state.selectionFlag605a3c = dispatch->menuSelectionFlag605a3c;
-    state.selectionFlag6de515 = &dispatch->menuSelectionFlag6de515;
-    state.mainMenuField7027ac = &dispatch->menuField7027ac;
-    state.mainMenuField7027b0 = &dispatch->menuField7027b0;
-    state.campaignMode6fdc98 = &dispatch->menuCampaignMode6fdc98;
-    state.campaignModeE38ebc = (uint32_t *)(void *)&dispatch->host->settings.isCustomScenario;
-    state.mapMode704dac = &dispatch->menuMapMode704dac;
-    state.mapChanged704db0 = (uint32_t *)(void *)&dispatch->customMapSelection.mapList;
+    state.editorActive = dispatch->menuEditorActive;
+    state.alternateOverlay = &dispatch->menuAlternateOverlay;
+    state.selectedPeriod = &dispatch->selectedPeriod;
+    state.latestPeriod = &dispatch->latestPeriod;
+    state.campaignMenuMode = &dispatch->campaignMenuMode;
+    state.customScenario = (uint32_t *)(void *)&dispatch->host->settings.isCustomScenario;
+    state.mapMode = &dispatch->menuMapMode;
+    state.mapList = (uint32_t *)(void *)&dispatch->customMapSelection.mapList;
     state.loadDialogReturnWindow = &dispatch->menuLoadReturnWindow;
     MainMenuDispatchAction(&context, action);
     if (action == 4 && dispatch->playerProfileFiles.count == 0) {
@@ -1837,10 +1837,10 @@ static void DispatchFrontMenuAction(
     state.campaignFlowMode =
         (uint32_t *)(void *)&dispatch->host->settings.isCustomScenario;
     state.mapSelectionReturnsToFrontMenu =
-        dispatch->menuSelectionFlag605a3c;
+        dispatch->menuEditorActive;
     state.saveSelectionMode = &dispatch->saveSelectionMode;
     state.mapSelectionCampaignMode = (uint32_t *)(void *)&dispatch->customMapSelection.mapList;
-    state.mapSelectionMode = &dispatch->menuMapMode704dac;
+    state.mapSelectionMode = &dispatch->menuMapMode;
     state.currentWindowId = &dispatch->refresh.currentWindowId;
     state.window = &dispatch->host->windowStartup.window.window;
     state.openOperation = "open";
@@ -1921,7 +1921,7 @@ int32_t WindowsStartupDispatchBind(
 {
     memset(dispatch, 0, sizeof(*dispatch));
     dispatch->host = host;
-    dispatch->menuSelectionFlag605a3c = &host->editorFlag605a3c;
+    dispatch->menuEditorActive = &host->editorActive;
     host->openMainMenu = OpenMainMenuHook;
     host->openMainMenuUser = dispatch;
     host->nativeForceRefresh = &dispatch->refresh.forceRefresh;
@@ -1958,8 +1958,8 @@ int32_t WindowsStartupDispatchBind(
         (uint32_t *)(void *)&dispatch->savedGameSelectedRow;
     dispatch->fileSelector.selectionActive =
         &dispatch->savedGameErrorCountdown;
-    dispatch->fileSelector.slot6059ec = &dispatch->savedGameSlot6059ec;
-    dispatch->fileSelector.slotE36efc = &dispatch->savedGameSlotE36efc;
+    dispatch->fileSelector.scrollMode = &dispatch->savedGameScrollMode;
+    dispatch->fileSelector.unusedCell = &dispatch->savedGameUnusedCell;
     dispatch->fileSelector.familyDirectory = dispatch->fileDialogDirectory;
     dispatch->fileSelector.playerName = host->settings.playerName;
     dispatch->loadSave.currentScreen = &dispatch->refresh.currentWindowId;
@@ -2439,7 +2439,7 @@ void WindowsStartupDispatchFrame(void *userData)
         dispatch->refresh.currentWindowId == WindowMessageList ||
         WindowsCityUiOwnsOptionWindow(
             dispatch->refresh.currentWindowId) ||
-        (dispatch->host->editorFlag605a3c != 0 &&
+        (dispatch->host->editorActive != 0 &&
             WindowsCityUiOwnsEditorWindow(dispatch->refresh.currentWindowId)) ||
         WindowsAdvisorsOwnsWindow(dispatch->refresh.currentWindowId)) &&
         dispatch->missionRuntime != NULL) {
@@ -2685,7 +2685,7 @@ void WindowsStartupDispatchFrame(void *userData)
         /* 0x00532340 is the window's foreground, drawn every frame like the
            native one, which also blinks the caret 0x00537140; 0x007056C8 is
            the hovered row it highlights. */
-        dispatch->fileDialogFocus7056c8 = focused;
+        dispatch->fileDialogFocus = focused;
         WindowsStartupHostDrawSavedGameList(dispatch->host,
             &dispatch->savedGameFiles,
             dispatch->savedGameFirstVisible, focused,
@@ -2693,7 +2693,7 @@ void WindowsStartupDispatchFrame(void *userData)
             &dispatch->savedGameErrorCountdown,
             (const char *)(const void *)dispatch->fileDialogName,
             dispatch->fileDialogButtons,
-            (int32_t)dispatch->savedGameSlot6059ec);
+            (int32_t)dispatch->savedGameScrollMode);
         if (dispatch->input.mouseRightWentUp != 0 &&
             dispatch->rightPressWindow == WindowFileDialog) {
             dispatch->refresh.currentWindowId =
@@ -2780,7 +2780,7 @@ void WindowsStartupDispatchFrame(void *userData)
         focused = GenericRectsGetFocus(originX, originY,
             savedGameRowRects, 12, dispatch->input.mouseX,
             dispatch->input.mouseY, &focusState);
-        dispatch->fileDialogFocus7056c8 = focused;
+        dispatch->fileDialogFocus = focused;
         if (dispatch->refresh.currentWindowId != WindowMapFileDialog) {
             /* The OK closed the dialog. */
         } else if (dispatch->gameInput.mouse.rightButtonPressed != 0) {
@@ -2832,7 +2832,7 @@ void WindowsStartupDispatchFrame(void *userData)
                 (int32_t)dispatch->fileDialogMode,
                 &dispatch->savedGameErrorCountdown,
                 MapDialogName(dispatch), dispatch->mapDialogButtons,
-                (int32_t)dispatch->savedGameSlot6059ec);
+                (int32_t)dispatch->savedGameScrollMode);
             GraphicsRefreshScreen(&dispatch->refresh,
                 &dispatch->refreshOperations, 0);
             return;
@@ -2906,9 +2906,9 @@ void WindowsStartupDispatchFrame(void *userData)
             (dispatch->host->graphics.renderWidth - 640) / 2;
         const int32_t originY =
             (dispatch->host->graphics.renderHeight - 480) / 2;
-        const int32_t selected = (int32_t)dispatch->menuField7027ac;
-        const int32_t latest = (int32_t)dispatch->menuField7027b0;
-        const int32_t mode = (int32_t)dispatch->menuCampaignMode6fdc98;
+        const int32_t selected = (int32_t)dispatch->selectedPeriod;
+        const int32_t latest = (int32_t)dispatch->latestPeriod;
+        const int32_t mode = (int32_t)dispatch->campaignMenuMode;
         const int32_t imageButtonCount =
             CampaignMenuImageButtonCount(
                 (uint32_t)mode, (uint32_t)selected, (uint32_t)latest);
@@ -2996,9 +2996,9 @@ void WindowsStartupDispatchFrame(void *userData)
             dispatch->host->graphics.redrawRequested != 0) {
             WindowsStartupHostDrawCampaignMenu(dispatch->host,
                 dispatch->playerSelection.playerName,
-                (int32_t)dispatch->menuField7027ac,
-                (int32_t)dispatch->menuField7027b0,
-                (int32_t)dispatch->menuCampaignMode6fdc98,
+                (int32_t)dispatch->selectedPeriod,
+                (int32_t)dispatch->latestPeriod,
+                (int32_t)dispatch->campaignMenuMode,
                 dispatch->campaignMenuFocusedButton);
         }
         dispatch->host->currentWindowId =
@@ -3175,9 +3175,9 @@ void WindowsStartupDispatchFrame(void *userData)
             (dispatch->customMapSelection.visibleRows == 13 ? 247 : 215);
         const int32_t difficultyVisible =
             MapSelectionDifficultyButtonsVisible(
-                *dispatch->menuSelectionFlag605a3c,
+                *dispatch->menuEditorActive,
                 dispatch->customMapSelection.mapList,
-                dispatch->menuMapMode704dac);
+                dispatch->menuMapMode);
         if (dispatch->input.mouseX >= originX + 24 &&
             dispatch->input.mouseX < originX + 280 &&
             dispatch->input.mouseY >= listTop &&
@@ -3286,7 +3286,7 @@ void WindowsStartupDispatchFrame(void *userData)
             dispatch->input.mouseY >= originY + 410 &&
             dispatch->input.mouseY < originY + 433) {
             MapSelectionToggleMode(
-                &dispatch->menuMapMode704dac,
+                &dispatch->menuMapMode,
                 &dispatch->host->graphics.redrawRequested);
         }
         if (dispatch->leftPressedThisFrame != 0 &&
@@ -3316,8 +3316,8 @@ void WindowsStartupDispatchFrame(void *userData)
                 dispatch->playerSelection.playerName,
                 &dispatch->customMapSelection,
                 dispatch->customMapSelection.mapList == MapSelectionListCampaignMissions,
-                *dispatch->menuSelectionFlag605a3c,
-                dispatch->menuMapMode704dac,
+                *dispatch->menuEditorActive,
+                dispatch->menuMapMode,
                 dispatch->mapSelectionFocusedButton,
                 dispatch->mapSelectionHoveredRow);
         }
@@ -3419,7 +3419,7 @@ void WindowsStartupDispatchDiagnosticOpenMapSelection(
 {
     /* The callers set 0x00704DB0 and 0x00704DAC (3 custom, 2 campaign). */
     dispatch->customMapSelection.mapList = campaignMode != 0;
-    dispatch->menuMapMode704dac = campaignMode != 0 ?
+    dispatch->menuMapMode = campaignMode != 0 ?
         MapSelectionInfoPriorResults : MapSelectionInfoObjectives;
     HostMapSelectionShow(dispatch);
 }
@@ -3427,7 +3427,7 @@ void WindowsStartupDispatchDiagnosticOpenMapSelection(
 int32_t WindowsStartupDispatchDiagnosticBeginPeriod(WindowsStartupDispatch *d)
 {
     d->refresh.currentWindowId=WindowCampaignMenu;d->host->currentWindowId=WindowCampaignMenu;
-    d->menuField7027ac=0;d->menuField7027b0=0;d->menuCampaignMode6fdc98=0;
+    d->selectedPeriod=0;d->latestPeriod=0;d->campaignMenuMode=0;
     WindowsStartupDispatchFrame(d); /* Real period menu before movie. */
     CampaignMenuState state=HostCampaignMenuState(d);
     const CampaignMenuOperations operations={d,MainMenuOpenMapSelection,

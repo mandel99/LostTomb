@@ -8,47 +8,47 @@
 /* Borrowed native EA187C + player*49D8 profile view. Address labels preserve
  * observed fields without assigning unproved player-facing meanings. */
 typedef struct WalkerPhrasePlayer {
-    int32_t nativeEa187c,nativeEa1880;
+    int32_t treasury,happiness;
     uint8_t reserved0008[4];
-    int32_t nativeEa1888;
+    int32_t healthRating;
     uint8_t reserved0010[8];
-    uint32_t nativeEa1894;
+    uint32_t population;
     uint8_t reserved001c[0x27fe];
     uint16_t tradeState[36];
     int16_t tradeKeep[36],resourcePermissions[36];
     uint8_t reserved28f2[0x21a];
-    int32_t nativeEa4388;
+    int32_t foodMonths;
     uint8_t reserved2b10[0x10];
     LaborCategory labor[10];
     uint8_t reserved2be8[4];
-    uint32_t nativeEa4468;
-    int32_t nativeEa446c;
+    uint32_t freeWorkers;
+    int32_t unemploymentRate;
     uint8_t reserved2bf4[4];
-    int32_t nativeEa4474;
+    int32_t unfilledJobs;
     uint8_t reserved2bfc[0x18];
-    uint32_t nativeEa4490,nativeEa4494,nativeEa4498,nativeEa449c;
+    uint32_t taxCollectedHouses,taxCollectedPeople,taxUncollectedHouses,taxUncollectedPeople;
     uint8_t reserved2c24[0x1694];
-    uint32_t nativeEa5b34;
+    uint32_t caravanImportResource;
     uint8_t reserved42bc[0x10];
-    int32_t nativeEa5b48;
+    int32_t kingdomRating;
     uint8_t reserved42d0[0xa8];
-    int32_t nativeEa5bf4;
+    int32_t averageEntertainment;
     uint8_t reserved437c[0x12];
-    int8_t nativeEa5c0a[5];
+    int8_t godDisplayedMoods[5];
     uint8_t reserved4393[0x1a1];
-    uint32_t nativeEa5db0;
+    uint32_t sentimentLowMoodCause;
     uint8_t reserved4538[0xf0];
-    uint32_t nativeEa5ea4;
+    uint32_t enemyPresenceTicks;
     uint8_t reserved462c[0x30];
-    uint8_t nativeEa5ed8;
+    uint8_t militaryCount;
     uint8_t reserved465d[0x1b7];
-    uint32_t nativeEa6090;
+    uint32_t reservedWaitFlag;
     uint8_t reserved4818[0xcc];
     int32_t resourceStock[36];
     uint8_t reserved4974[4];
-    int16_t nativeEa61f4,nativeEa61f6,nativeEa61f8;
+    int16_t raTradeBonusMonths,raTradePenaltyMonths,raTradeMinorPenaltyMonths;
     uint8_t reserved497e[0x16];
-    uint32_t nativeEa6210;
+    uint32_t boatsOut;
     uint8_t reserved4998[0x40];
 } WalkerPhrasePlayer;
 
@@ -58,7 +58,7 @@ typedef struct WalkerPhraseTrader {
     uint8_t exports[36],imports[36],reserved4e[28];
 } WalkerPhraseTrader;
 typedef struct WalkerPhraseResource {
-    uint32_t native77af00,native77af04;
+    uint32_t firstTraderId,secondTraderId;
     uint8_t reserved08[80];
 } WalkerPhraseResource;
 
@@ -89,9 +89,9 @@ typedef struct WalkerPhraseContext {
     const EventCalendarView *calendar;
     OccupancyState *occupancy; /* actual grids/objects; buildings view unused */
     const volatile uint32_t *processingMode; /* 0x00D386D4 */
-    const volatile uint32_t *nativeBcb9b4,*randomSecond7; /* 0x00BCB9B4, 0x00D3B374 */
-    const volatile int32_t *nativeD38374;
-    const volatile uint8_t *nativeD386dc;
+    const volatile uint32_t *legionCount,*randomSecond7; /* 0x00BCB9B4, 0x00D3B374 */
+    const volatile int32_t *floodQuality;
+    const volatile uint8_t *hasFloodplain;
     volatile uint8_t *weights; /* 0x00F55BA4, 8 bytes */
     volatile uint32_t *sharedResult,*distanceX,*distanceY; /* 0x00EADCDC, 0x00D3B4FC, 0x00D3B4F8 */
 } WalkerPhraseContext;

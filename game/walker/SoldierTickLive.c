@@ -117,7 +117,7 @@ void SoldierTickLive(SoldierTickContext *c) {
             if(w->isGhost && !w->reserved062[0]) {
                 /* 0047D350 is XOR EAX,EAX; RET in this exact GOG binary.
                    Native arguments are unused, including all three sound paths. */
-                (void)NativeReturnZero0047d350();
+                (void)NativeReturnZero();
                 id=*c->currentWalker;
             }
             w=&c->walkers[id];
@@ -167,7 +167,7 @@ void SoldierTickLive(SoldierTickContext *c) {
             --*timer;
             if(*timer==0 || *timer>=128) {
                 *timer=200;
-                (void)NativeReturnZero0047d350();
+                (void)NativeReturnZero();
                 id=*c->currentWalker;
             }
         }

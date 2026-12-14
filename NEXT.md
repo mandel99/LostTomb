@@ -840,7 +840,7 @@ not verified). Left NULL with a log; File 2 needs a load-game owner in the host 
 
 Checked against the native pseudocode (`evidence/ghidra-typed-pseudocode-20261116-after-java-types.c`), not by probing:
 - Begin 00405C20 gate: BCA300 != 0 and E38E60 == 0. Tile = BCA2D8 + y*228 + x. BCA2D8 is grid_start (existing C headers), so the old "BCA2D8 has no owner" note is stale. The writes match `ConstructionBegin`. Native calls: 484F60 (= `ConstructionBackupMap`), and 51B680/51C790 for tools 5, 6, 7, 8, 0xa8, 0xa9. The C call set matches.
-- Finish 00405E90 calls: 5178B0 (= `MapRoutingInitializeWater`) when 605A3C == 1; 4795E0 (= `EditorElevationSmoothAll`) for tools 0x7b, 0x7c, 0x81; 47D350 (= `NativeReturnZero0047d350`) when tool > 0; 4728A0 (= `ConstructionCommit`). The C call set matches.
+- Finish 00405E90 calls: 5178B0 (= `MapRoutingInitializeWater`) when 605A3C == 1; 4795E0 (= `EditorElevationSmoothAll`) for tools 0x7b, 0x7c, 0x81; 47D350 (= `NativeReturnZero`) when tool > 0; 4728A0 (= `ConstructionCommit`). The C call set matches.
 - Fixed: `game/ui/ConstructionFinish.c` passed (start, end) to commit. Native passes (E0, D8, DC, D4) = (end_x, end_y, start_x, start_y), the same order as the drag preview. Single-cell clicks are unchanged; drags with a non-square rectangle now match native.
 - Ghidra's name `Event54SuppressFlood` is 605A3C, the editor flag (see evidence/audit-rewrites-20261124-20261126.json).
 
@@ -981,7 +981,7 @@ Advisor pages (window 7, 0x00520EA0 switch):
 - 1 labor 0x00521080: bound (earlier).
 - 2 military 0x00521B50 and its foreground 0x00522A60: bound now. Owners: requests
   0x0044BAF0 = `ScenarioRequestNextActive`, 0x0044D4C0 =
-  `EventRecordIsEnabled0044d4c0`, formations BCB9C8 (records 1..49 for
+  `EventRecordIsPendingRequest`, formations BCB9C8 (records 1..49 for
   0x004B78F0, 0x004B78B0), 0x0040B5E0 = `FormationLegionIsOnShip` (walkers
   +8 of the record), 0x00446610 = `WindowsSimulationInvasionRunning`
   (simulation cells 78A634/5D9A40), amount 0x004CCC30 and multiline 0x004D6160 through
@@ -2160,7 +2160,7 @@ globals 0x00540A10 and its callees touch: 0x00E38DD9 and 0x00E38DD8 are its
 scene its own cells for those would create a second cell for one native
 global, which is exactly what this project forbids. 0x00EA1820 is already
 owned too: `scene_records` passes `derived_flag` to
-`NativeFlagFromByte004e7e20` with `players[1].native_value_0003`,
+`NativeFlagFromByte` with `players[1].native_value_0003`,
 the same operation 0x004E7D10 performs.
 
 So the setup context has to be assembled where the simulation globals are

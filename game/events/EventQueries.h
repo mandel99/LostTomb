@@ -300,7 +300,7 @@ int32_t EventMonthsRemaining(const ScenarioEvent *event,
     const EventCalendarView *calendar);
 int32_t ScenarioValueChoiceCount(
     const ScenarioValue *value);
-uint8_t EventRecordIsEnabled0044d4c0(
+uint8_t EventRecordIsPendingRequest(
     const uint8_t *record);
 const ScenarioEvent *ScenarioEventById(
     const ScenarioEvent *events, size_t count, int32_t id);

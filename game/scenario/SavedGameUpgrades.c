@@ -5,10 +5,10 @@
 #define STEP(name, expression) static void name(void *data) { \
     SavedGameUpgradeBindings *c = data; expression; }
 STEP(v76, GameFileUpgradeEmpireObjectStates(c->empireObjects))
-STEP(v78, NativeRecord90SetWordMinusOne004d1840(
+STEP(v78, NativeLegionResetWord(
     (NativeRecord90 *)(void *)(c->formations + 1), 0x82))
-STEP(v79, NativeRecord30SetThreeWordsMinusOne004d1860(c->messages, 0x12))
-STEP(v7a, NativePlayerCopySevenDwords004d1880(c->read->players, 2))
+STEP(v79, NativeMessageWordsReset(c->messages, 0x12))
+STEP(v7a, NativePlayerGranaryTotalsMove(c->read->players, 2))
 STEP(v7b, GameFileUpgradeWidenPlayerCounts((UpgradePlayerRecord *)(void *)c->read->players))
 STEP(v7cCities, GameFileRelayoutEmpireCities(c->empireCities))
 STEP(v7cPlayers, GameFileRelayoutPlayers((UpgradePlayerRecord *)(void *)c->read->players))
@@ -18,22 +18,22 @@ STEP(v7f, GameFileUpgradeClearWalkerFields((UpgradeWalkerRecord *)(void *)((uint
 STEP(v81, GameFileUpgradeMessageTextIds((MenuMessageRecord *)(void *)c->messages))
 STEP(names, SavedWalkerNamesRepair(c->walkers, c->read->buildings, c->formations, c->nameCounters))
 STEP(v8b, WalkerSaveType78Sources(c->walkers))
-STEP(v8f, NativePairsSetMinusOne004de140(c->savedPairs))
+STEP(v8f, NativeSavedPairsReset(c->savedPairs))
 STEP(v90, GameFileUpgradeEventFields((UpgradeEventRecord *)(void *)c->events->reason))
 STEP(v92Monuments, MonumentsResetRuntimeFields(c->read->buildings,
     *c->pyramidStyle, c->pyramidParts, c->mastabaParts, c->sphinxCompleted))
-STEP(v92Formations, NativeRecord90ClearByte004d3f40(
+STEP(v92Formations, NativeLegionClearByte(
     (NativeRecord90 *)(void *)(c->formations + 1), 0x68))
 STEP(v94, GameFileRebuildShipWalkerIds((UpgradeFormationRecord *)(void *)c->formations, c->walkers))
 STEP(v95, BuildingsResetRuntimeFields(c->read->buildings))
-STEP(v96, NativeCurrentPlayerBlockClear004d4040(&c->read->players[*c->read->currentPlayer]))
+STEP(v96, NativePlayerKnownResourcesClear(&c->read->players[*c->read->currentPlayer]))
 STEP(v98, SavedEventsUpgradeResources(c->eventCount, c->events,
     c->resourcePrices, c->defaultResourcePrices))
 STEP(v99, GameFileUpgradeEmpireObjectFlags(c->empireObjects))
-STEP(v9bBuildings, NativeBuildingFieldClear004d4080(
+STEP(v9bBuildings, NativeBuildingFieldClear(
     (uint8_t *)c->read->buildings, 4000, 264, 0x86))
-STEP(v9bWords, NativeTwoWordsClear004d40a0((uint8_t *)c->read->players))
-STEP(v9c, NativePlayerExpandWordTables004d1a70(c->read->players))
+STEP(v9bWords, NativePlayerSquareShowsClear((uint8_t *)c->read->players))
+STEP(v9c, NativePlayerWorkshopTablesWiden(c->read->players))
 STEP(va0, GameFileUpgradeBuildingOrientation((UpgradeBuildingRecord *)(void *)c->read->buildings))
 #undef STEP
 
@@ -75,7 +75,7 @@ void SavedGameBindUpgradeSteps(SavedGameReadOperations *ops,
         {SaveV76,v76},{SaveV78,v78},{SaveV79,v79},
         {SaveV7a,v7a},{SaveV7b,v7b},
         {SaveV7cCities,v7cCities},{SaveV7cBuildings,v7cBuildings},
-        {SaveV7c1ad0,v7cPlayers},{SaveV88,V88},
+        {SaveV7cPlayers,v7cPlayers},{SaveV88,V88},
         {SaveV7cStorages,v7cStorages},{SaveV7f,v7f},
         {SaveV81,v81},{SaveAlways32f0,names},
         {SaveV8b,v8b},{SaveV8f,v8f},{SaveV90,v90},

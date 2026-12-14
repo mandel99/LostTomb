@@ -130,12 +130,12 @@ int32_t WindowsBuildingInfoWorldBind(WindowsBuildingInfoWorld *w,
         .currentEventIndex=w->shared.currentEventIndex,             /* 5D9A40 */
         .calendar=&w->calendar,.occupancy=MissionSceneOccupancy(scene),
         .processingMode=(const uint32_t *)(const void *)&flood->state, /* D386D4 */
-        .nativeBcb9b4=SavedSceneNativeSymbol(saved,
+        .legionCount=SavedSceneNativeSymbol(saved,
             SceneNativeLegionCount,4),
         .randomSecond7=&h->gameRandomGenerator.values->random1_7Bit, /* D3B374 */
         /* D38374 and D386DC: the current flood quality and the floodplain flag. */
-        .nativeD38374=&flood->settings.quality,
-        .nativeD386dc=&flood->hasFloodplain,
+        .floodQuality=&flood->settings.quality,
+        .hasFloodplain=&flood->hasFloodplain,
         .weights=MissionSceneInfoPhraseBank(scene)->weights,  /* F55BA4 */
         .sharedResult=(uint32_t *)(void *)&ui->window->walkerPhrase,    /* EADCDC */
         .distanceX=distanceX,.distanceY=distanceY};

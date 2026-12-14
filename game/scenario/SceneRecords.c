@@ -48,14 +48,14 @@ static void ResetGardens(void *userData)
 static void Flag(void *userData)
 {
     SceneRecords *c = userData;
-    NativeFlagFromByte004e7e20(c->derivedFlag,
+    NativeFlagFromByte(c->derivedFlag,
         c->initialize->players[1].nativeValue0003);
 }
 
 static void ResetRoutes(void *userData)
 {
     SceneRecords *c = userData;
-    NativeDwordsSetMinusOne00517a20(c->routeResetValues);
+    NativeRouteDestinationsReset(c->routeResetValues);
 }
 
 static void CleanRoutes(void *userData)
@@ -67,7 +67,7 @@ static void CleanRoutes(void *userData)
 static void ResetPair(void *userData)
 {
     SceneRecords *c = userData;
-    NativeStatePairReset0041df60(
+    NativeStatePairReset(
         c->statePairFirst, c->statePairSecond);
 }
 

@@ -13,18 +13,18 @@ typedef struct EditorTerrainKindState {
 void EditorTerrainSetRockKind(
     EditorTerrainKindState *state,
     int32_t x, int32_t y, uint32_t kind);
-void EditorTerrainSet004779f0(
+void EditorTerrainSetTree(
     EditorTerrainKindState *state, int32_t x, int32_t y);
-void EditorTerrainSet00477ab0(
+void EditorTerrainSetDune(
     EditorTerrainKindState *state, int32_t x, int32_t y);
-void EditorTerrainSet00477b10(
+void EditorTerrainSetMeadow(
     EditorTerrainKindState *state, int32_t x, int32_t y);
-void EditorTerrainSet00477b70(
+void EditorTerrainSetMarshland(
     EditorTerrainKindState *state, int32_t x, int32_t y);
-void EditorTerrainSet00477c20(
+void EditorTerrainSetWater(
     EditorTerrainKindState *state, const uint8_t *blocked,
     int32_t x, int32_t y);
-void EditorTerrainSet00477c80(
+void EditorTerrainSetRoad(
     EditorTerrainKindState *state, int32_t x, int32_t y);
-void EditorTerrainSet00477ce0(
+void EditorTerrainSetCanal(
     EditorTerrainKindState *state, int32_t x, int32_t y);

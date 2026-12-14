@@ -213,7 +213,7 @@ static void PlayAmbient(GodEffectContext *c, const char *file)
         DigitalSoundStreamClose(c->soundDevice, 2, c->soundStreamOperations);
     }
     (void)DigitalSoundStreamPlay(c->soundDevice, file, 2, 1, c->soundStreamOperations);
-    BuildingAdjustActiveRating004e8e80((BuildingTypeRecord *)(void *)c->buildings, -15);
+    BuildingAdjustHouseSentiment((BuildingTypeRecord *)(void *)c->buildings, -15);
 }
 
 /* 0x004E6ED0: hail kills walkers by kind-dependent chance. */
@@ -407,7 +407,7 @@ void StorageRemoveLoads(GodEffectContext *c, int32_t buildingId, int32_t loads)
         if (r->loadsStored > 0) {
             image = resource < 0x1f ? *c->pileImageFirst - 4 + (uint32_t)resource * 4
                                     : *c->extendedPileImageFirst - 0x7c + (uint32_t)resource * 4;
-            image += NativeReturnZero0047d350();
+            image += NativeReturnZero();
             image += (uint32_t)StorageImageLevel(r->loadsStored);
             city = &c->cities[*c->currentPlayer];
         }

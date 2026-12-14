@@ -63,8 +63,8 @@ typedef struct WindowsStartupDispatch {
        which 0x00409580 and 0x00409830 clear and no native code reads. */
     ImageButtonRecord mapDialogButtons[4];
     uint32_t mapDialogUnreadCell;
-    uint32_t savedGameSlot6059ec;          /* 0x006059EC */
-    uint32_t savedGameSlotE36efc;          /* 0x00E36EFC */
+    uint32_t savedGameScrollMode;          /* 0x006059EC */
+    uint32_t savedGameUnusedCell;          /* 0x00E36EFC */
     uint32_t fileDialogToolFallback;       /* stands in for 0x006059E8 out of game */
     uint8_t fileDialogMode;                 /* 0x00D3B1C0: 0 save, 1 load, 2 delete */
     char fileDialogDirectory[260];          /* 0x00EADEA4 */
@@ -75,8 +75,8 @@ typedef struct WindowsStartupDispatch {
        owner yet, except 0x007056B8, which the city tooltip owns while a game
        is up; 0x007027B4 lives on the loaded scene, so a dispatch cell stands
        in for it out of game. */
-    int32_t fileDialogFocus7056c4, fileDialogFocus7056c8;
-    int32_t fileDialogFocus7056b8, fileDialogFocus7056c0;
+    int32_t fileDialogSecondaryFocus, fileDialogFocus;
+    int32_t fileDialogImageFocus, fileDialogListFocus;
     char fileDialogReplayPath[260];        /* 0x00700998 */
     uint8_t fileDialogReplayFallback;      /* stands in for 0x007027B4 */
     char fileDialogRecordPath[260];        /* 0x00EADDA0 */
@@ -97,15 +97,15 @@ typedef struct WindowsStartupDispatch {
     uint8_t exitMessageBoxActive, exitPostCloseRequested;
     uint8_t frontMenuActionActive, saveSelectionMode;
     uint32_t frontMenuActionReset, continueCampaignPending;
-    uint32_t *menuSelectionFlag605a3c; /* the host's 0x00605A3C */
-    uint32_t menuField7027ac;
-    uint32_t menuField7027b0, menuCampaignMode6fdc98;
-    uint32_t menuCampaignModeE38ebc, menuMapMode704dac;
+    uint32_t *menuEditorActive; /* the host's 0x00605A3C */
+    uint32_t selectedPeriod;
+    uint32_t latestPeriod, campaignMenuMode;
+    uint32_t menuCustomScenario, menuMapMode;
     uint32_t menuLoadReturnWindow;
-    uint8_t menuSelectionFlag6de515;
+    uint8_t menuAlternateOverlay;
     /* 0x006FDCB4: the briefing flag 0x00418510 clears before 0x004181E0.
        No other owner was found for it, so the dispatch holds the one cell. */
-    uint8_t missionBriefingFlag6fdcb4;
+    uint8_t missionBriefingShown;
     char missionAdvanceProfilePath[260];                  /* 0x00EADDA0 */
     /* One report each for the replay row's unbound load owners. */
     uint8_t replayLoadReported, replayMapReported;

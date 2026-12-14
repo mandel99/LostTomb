@@ -49,8 +49,8 @@ typedef struct BuildingInfoActionsLiveContext {
     const InfoWalkerSelectionVoiceContext *selectionVoice;
     PopupWindowState *popup; /* persistent real4264D0 state */
     const int32_t *originX, *originY; /* 0x00E38DA8/E38DA4, read by 0x004264D0 */
-    const uint32_t *nativeE38da8, *nativeE38da4;
-    uint32_t *nativeF53f0c, *nativeF53f08;
+    const uint32_t *uiOriginX, *uiOriginY;
+    uint32_t *panelX, *panelY;
     InputTransientResetState *inputTransient; /* actual4CF1F0 state */
     const MessageDialogLiveCloseContext *dialogClose;
     const CityMessageQueueContext *messages; /* real catalogue/dialog */
@@ -59,9 +59,9 @@ typedef struct BuildingInfoActionsLiveContext {
 
 void BuildingInfoActionsSelectWalker(
     const BuildingInfoActionsLiveContext *); /*00406700*/
-void BuildingInfoActionsModal40aa50(
+void BuildingInfoActionsHoldFestival(
     const BuildingInfoActionsLiveContext *); /*0040AA50*/
-void BuildingInfoActionsModal40ad30(
+void BuildingInfoActionsOpenSalary(
     const BuildingInfoActionsLiveContext *); /*0040AD30*/
 void BuildingInfoActionsShowMessageHelp(
     const BuildingInfoActionsLiveContext *); /*004E2360*/

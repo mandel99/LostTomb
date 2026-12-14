@@ -60,5 +60,5 @@ uintptr_t CrtAdjustPointerToBase(
 }
 
 /* Complete zero-callee unwind funclets from Pharaoh.exe. */
-void CrtUnwindNoop0056b670(void) { /* 0x0056B670 */ }
-void CrtUnwindNoop0056b7f0(void) { /* 0x0056B7F0 */ }
+void CrtUnwindNoopFirst(void) { /* 0x0056B670 */ }
+void CrtUnwindNoopSecond(void) { /* 0x0056B7F0 */ }

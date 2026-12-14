@@ -32,27 +32,27 @@ typedef struct GhostQuery1 { void *context; int32_t (*query)(void *,int32_t); } 
  * is that provider's actual typed object/aggregate. No token is executed as a
  * code address, and a missing callback never draws or succeeds by default. */
 typedef struct CityBuildingGhostOperations {
-    GhostCall0 preview43d300,preview43d720,preview43e090;
-    GhostCall0 preview441490,preview441f80,preview4bfcd0;
-    GhostCall0 preview4debe0,preview4edbb0,preview541c00;
-    GhostCall1 preview43df10,preview43f5b0,preview4c0f30,preview4c2f50;
-    GhostCall2 preview43dd70;
-    GhostCall3 bridgeProbe47f200;
-    GhostQuery1 roadCanalImage51c460; /* full signed EAX:1/15/16/36/42 */
-    GhostCall0 member40d870; /* actual receiver6FD5D8 */
-    GhostCall0 member401420; /*6DE650*/
-    GhostCall0 member416f90; /*6FD368*/
-    GhostCall0 member5456e0; /*6F9320*/
-    GhostCall0 member558b80; /*6F5648*/
-    GhostCall0 member555e20; /*6DE9E0*/
-    GhostCall0 member54f410; /*6E9188*/
-    GhostCall0 member4e6610; /*6DE548*/
+    GhostCall0 previewFerry,previewFort,previewEditorTool;
+    GhostCall0 previewSphinx,previewRotating,previewGatehouse;
+    GhostCall0 previewMausoleum,previewPyramid,previewSunTemple;
+    GhostCall1 previewWaterside,previewVenue,previewTempleComplex,previewTempleUpgrade;
+    GhostCall2 previewWaterLift;
+    GhostCall3 bridgeProbe;
+    GhostQuery1 roadCanalImage; /* full signed EAX:1/15/16/36/42 */
+    GhostCall0 previewLibrary; /* actual receiver6FD5D8 */
+    GhostCall0 previewAbuSimbel; /*6DE650*/
+    GhostCall0 previewCaesareum; /*6FD368*/
+    GhostCall0 previewSmallTomb; /*6F9320*/
+    GhostCall0 previewMediumTomb; /*6F5648*/
+    GhostCall0 previewLargeTomb; /*6DE9E0*/
+    GhostCall0 previewGrandTomb; /*6E9188*/
+    GhostCall0 previewLighthouse; /*6DE548*/
     void *keyboardContext;
     int16_t (*keyState)(void *,int32_t virtualKey); /* real GetAsyncKeyState */
 } CityBuildingGhostOperations;
 
 typedef struct CityBuildingGhostContext {
-    const int32_t *tool,*native605994,*nativeE38dcc,*editor; /* 0x006059E8, 0x00605994, 0x00E38DCC */
+    const int32_t *tool,*placementOk,*scrollRequested,*editor; /* 0x006059E8, 0x00605994, 0x00E38DCC */
     const uint8_t *placementByte; /* 0x00605A5C */
     uint8_t *specialTool; /* 0x006DE514, stored before all entry gates*/
     const int32_t *selectedTile,*tileX,*tileY; /* 0x00BCA300, 0x00BCA304, 0x00BCA308 */
@@ -69,7 +69,7 @@ typedef struct CityBuildingGhostContext {
     const ConstructionRequirements *requirements; /*0x006059B4..CF DWORDs*/
     const uint32_t *terrainRuleToken; /* 0x00605A48, DWORD; zero or405B40/60/80*/
     ConstructionTerrainRule terrainPredicate; /*actual C body for selected token*/
-    const int32_t *native6059e4,*nativeBc9724,*native605a28,*native576144,*native705c6c;
+    const int32_t *dragStarted,*previewCost,*invasionPoint,*pyramidChoice,*recruiterCount;
     int32_t *variant; /* 0x00BC9714, native R-key toggle stores a DWORD*/
     BridgePlacementState *bridge; /* 0x00BC96F4 */
     const GhostDefinition *definitions;
@@ -78,9 +78,9 @@ typedef struct CityBuildingGhostContext {
     const int32_t (*footprintOffsets)[36]; /* 0x005CFE10, 4x144 bytes */
     const GhostScreenOffset *screenOffsets; /* 0x005CFCF0, 8-byte rows */
     const int32_t *halfHeight,*bridgeHeight,*halfWidth; /* 0x0070E44C, 0x0070E448, 0x0070E45C */
-    const int32_t *groupF56c94,*groupF56c34,*groupF56b84,*groupF56c44,*groupF56be4;
-    const int32_t *groupF56d34,*groupF564dc,*groupF56764,*groupF56544,*groupF56b24;
-    const int32_t *groupF56d54,*groupF56d5c,*groupF56d64,*groupF566ac,*groupF566b4,*groupF5653c;
+    const int32_t *dirtRoadImage,*floodplainImage,*canalImage,*pavedRoadImage,*ghostMaskImage;
+    const int32_t *bridgeImage,*reedGathererImage,*cattleRanchImage,*floodplainFarmImage,*meadowFarmImage;
+    const int32_t *smallObeliskImage,*mediumObeliskImage,*largeObeliskImage,*storageYardTopImage,*storageEmptyImage,*vacantLotImage;
     uint16_t *tint; /* 0x0070E120, WORD, aliases image context tint*/
     uint32_t *drawCount; /* 0x0070E13C, DWORD */
     GhostDrawQueueEntry *drawQueue;

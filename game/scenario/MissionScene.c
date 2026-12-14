@@ -533,7 +533,7 @@ static void Configure(MissionScene *r)
         .removalUndo=&r->removalUndo.signedValue,.cityOverlay=&r->overlay,.previousCityOverlay=&r->previousOverlay,
         .briefing=in->briefing,.messageScrollPosition=&r->messageScroll,.messageListScroll=&r->messageListScroll,
         .uiFlag=&r->uiFlag,.healthRecomputeDistances=&r->healthPending,.warshipWharfCount=&r->warshipWharves,
-        .scenarioMode=&r->scenarioMode,.customValue78d828=&r->customValue};
+        .scenarioMode=&r->scenarioMode,.tutorialCounter=&r->customValue};
     r->monumentAssets=(SceneMonumentAssets){.libraries=in->libraries,.missionId=&in->settings->missionId,
         .scenarioName="Nubt",.pyramidStyle=&r->pyramidStyle,.extraScriptMonument=(int32_t *)(void *)&r->phraseBank.extraScriptMonument,.mausoleumSize=&r->mausoleumSize};
     r->enemyAssets=(SceneEnemyAssets){.libraries=in->libraries,.enemyModels=in->figureModels->enemyModels,.figureModels=in->figureModels->figureModels};

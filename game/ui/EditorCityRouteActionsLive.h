@@ -28,12 +28,12 @@
 typedef struct EditorCityRouteLiveContext {
     const uint32_t *editorActive;       /* 0x00605A3C, compare exactly 1 */
     const int32_t *customScenario;      /* 0x00E38EBC, full DWORD */
-    const uint32_t *native78d828;       /* 0x0078D828, full DWORD zero gate */
+    const uint32_t *tutorialCounter;       /* 0x0078D828, full DWORD zero gate */
     const int32_t *displayMode;         /* 0x00E38E68 */
     uint8_t *currentWindow;             /* 0x00E38DDA */
     uint8_t *redraw;                     /* 0x00E38DCA */
-    int32_t *native5d2e88;              /* 0x005D2E88, store -1 */
-    uint32_t *nativeF53fdc;             /* 0x00F53FDC, store 0 */
+    int32_t *selectedRoute;              /* 0x005D2E88, store -1 */
+    uint32_t *worldMarkerCount;             /* 0x00F53FDC, store 0 */
     uint32_t *cityMapKind;             /* 0x00775928 */
     uint32_t *cityMapActive;           /* 0x00775920 */
     uint8_t *tutorialFlags;             /* 0x007027B8, 14th flag 0x007027C6 */

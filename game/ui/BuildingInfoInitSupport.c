@@ -90,7 +90,7 @@ void InfoAdvisorButtons(const InfoAdvisorButtonsContext *c,
         Workers(c,out);i=0;out[type==Granary?7:6]=1;
         ScenarioEvent *event=ScenarioRequestNextActive(c->events,*c->eventCount,NULL);
         while(event!=NULL) {
-            if(EventRecordIsEnabled0044d4c0((const uint8_t *)(const void *)event)) {
+            if(EventRecordIsPendingRequest((const uint8_t *)(const void *)event)) {
                 if(i>=5)break;
                 const int32_t resource=event->itemRuntimeValue;
                 if(type==Granary?(resource>0&&resource<=GameMeat):resource<36){out[4]=1;break;}

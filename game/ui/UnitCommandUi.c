@@ -372,7 +372,7 @@ void UnitLegionTargetInput(const UnitCommandUiContext *c)
         const int32_t y=*c->cursorY,x=*c->cursorX;
         if(actor!=0)(void)FormationLegionAttackNearNative(c->orders,x,y,freshGroup,(uint32_t)tag);
         else (void)FormationLegionMoveToNative(c->orders,x,y,freshGroup,0);
-        (void)NativeReturnZero0047d350();
+        (void)NativeReturnZero();
     }
     Redraw(c);
 }
@@ -390,7 +390,7 @@ void UnitLegionFortInput(const UnitCommandUiContext *c)
         if(building!=0 && building==freshGroup){FormationLegionToStandardNative(c->orders,freshGroup,14);Redraw(c);return;}
         const int32_t x=*c->cursorX,y=*c->cursorY;
         (void)FormationLegionReturnToFortNative(c->orders,x,y,freshGroup);
-        (void)NativeReturnZero0047d350();
+        (void)NativeReturnZero();
     }
     Redraw(c);
 }

@@ -69,13 +69,13 @@ static void Invoke(void *user,uint32_t token,InputSource source)
 }
 
 #define ACTION(name,token) static void name(void *b){Invoke(b,token,InputGeneric);}
-ACTION(a403d70,0x00403d70u) ACTION(a406010,0x00406010u)
-ACTION(a406020,0x00406020u) ACTION(a406030,0x00406030u)
-ACTION(a407320,0x00407320u) ACTION(a409d10,0x00409d10u)
-ACTION(a409d40,0x00409d40u) ACTION(a409eb0,0x00409eb0u)
-ACTION(a409ac0,0x00409ac0u) ACTION(a409cf0,0x00409cf0u)
-ACTION(a40b520,0x0040b520u) ACTION(a40b590,0x0040b590u)
-ACTION(a418390,0x00418390u) ACTION(a51f780,0x0051f780u)
+ACTION(BuildAction,0x00403d70u) ACTION(UndoAction,0x00406010u)
+ACTION(MessagesAction,0x00406020u) ACTION(ProblemAction,0x00406030u)
+ACTION(MessageHelpAction,0x00407320u) ACTION(CollapseAction,0x00409d10u)
+ACTION(OverlayMenuAction,0x00409d40u) ACTION(RotateAction,0x00409eb0u)
+ACTION(EditorToolAction,0x00409ac0u) ACTION(EditorPreviewAction,0x00409cf0u)
+ACTION(AdvisorAction,0x0040b520u) ACTION(EditorRouteAction,0x0040b590u)
+ACTION(StartTimerAction,0x00418390u) ACTION(NoOperationAction,0x0051f780u)
 #undef ACTION
 
 GenericButtonAction CityInputActionBindingsResolveCompiled(
@@ -84,13 +84,13 @@ GenericButtonAction CityInputActionBindingsResolveCompiled(
     (void)user;
     switch(token){
 #define RESOLVE(t,n) case t:return n
-    RESOLVE(0x00403d70u,a403d70);RESOLVE(0x00406010u,a406010);
-    RESOLVE(0x00406020u,a406020);RESOLVE(0x00406030u,a406030);
-    RESOLVE(0x00407320u,a407320);RESOLVE(0x00409d10u,a409d10);
-    RESOLVE(0x00409d40u,a409d40);RESOLVE(0x00409eb0u,a409eb0);
-    RESOLVE(0x00409ac0u,a409ac0);RESOLVE(0x00409cf0u,a409cf0);
-    RESOLVE(0x0040b520u,a40b520);RESOLVE(0x0040b590u,a40b590);
-    RESOLVE(0x00418390u,a418390);RESOLVE(0x0051f780u,a51f780);
+    RESOLVE(0x00403d70u,BuildAction);RESOLVE(0x00406010u,UndoAction);
+    RESOLVE(0x00406020u,MessagesAction);RESOLVE(0x00406030u,ProblemAction);
+    RESOLVE(0x00407320u,MessageHelpAction);RESOLVE(0x00409d10u,CollapseAction);
+    RESOLVE(0x00409d40u,OverlayMenuAction);RESOLVE(0x00409eb0u,RotateAction);
+    RESOLVE(0x00409ac0u,EditorToolAction);RESOLVE(0x00409cf0u,EditorPreviewAction);
+    RESOLVE(0x0040b520u,AdvisorAction);RESOLVE(0x0040b590u,EditorRouteAction);
+    RESOLVE(0x00418390u,StartTimerAction);RESOLVE(0x0051f780u,NoOperationAction);
 #undef RESOLVE
     default:return NULL;
     }

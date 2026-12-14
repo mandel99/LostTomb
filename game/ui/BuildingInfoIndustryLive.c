@@ -50,7 +50,7 @@ static void Number(const InfoIndustryLiveContext *c,int32_t value,const char *su
 static void Title(const InfoIndustryLiveContext *c,int32_t help,int32_t group,int32_t resource)
 {
     BuildingInfoLiveState *w=Ui(c)->window;w->helpId=help;
-    if(w->firstDraw){(void)NativeReturnZero0047d350();w->firstDraw=0;}
+    if(w->firstDraw){(void)NativeReturnZero();w->firstDraw=0;}
     PanelFrameDrawNative(Draw(c)->layout->outerPanel,w->x,w->y,w->widthBlocks,w->heightBlocks);
     if(resource!=ResourceNone)Image(c,Add32(*Ui(c)->resourceImages,resource),w->x+10,w->y+10);
     UiTextDrawCenteredLanguage(Draw(c)->text,Draw(c)->fontTitle,group,0,w->x,w->y+10,

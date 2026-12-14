@@ -433,6 +433,6 @@ void LegionReturnButtonNative(const NativeLegionOrderContext *c)
         }
     }
     FormationLegionToStandardNative(c,(int32_t)formationId,14);
-    (void)NativeReturnZero0047d350();
+    (void)NativeReturnZero();
     *c->redrawUnits=1;*c->redrawCity=1;
 }

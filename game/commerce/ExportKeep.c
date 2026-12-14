@@ -79,7 +79,7 @@ ScenarioEvent *ScenarioRequestNextActive(
     return NULL;
 }
 
-uint8_t EventRecordIsEnabled0044d4c0(const uint8_t *record)
+uint8_t EventRecordIsPendingRequest(const uint8_t *record)
 {
     const ScenarioEvent *const event = (const ScenarioEvent *)(const void *)record;
     const int16_t state = event->state;
@@ -173,7 +173,7 @@ void EmpireUpdateExportKeep(ExportKeepContext *c)
     ScenarioEvent *event=ScenarioRequestNextActive(
         c->events,*c->eventCount,NULL);
     while (event) {
-        if (EventRecordIsEnabled0044d4c0((const uint8_t *)event)) {
+        if (EventRecordIsPendingRequest((const uint8_t *)event)) {
             const int32_t kind=event->item.value;
             if (kind>0 && kind<36)
                 costs[kind]+=(uint32_t)(int32_t)event->amount.value*100u;

@@ -32,6 +32,6 @@ void FileSelectorInitialize(FileSelectorState *state,
     *state->firstVisible = 0;
     *state->selectedFile = 0;
     *state->selectionActive = 0;
-    *state->slot6059ec = 0;
-    *state->slotE36efc = 0;
+    *state->scrollMode = 0;
+    *state->unusedCell = 0;
 }

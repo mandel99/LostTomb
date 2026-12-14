@@ -34,7 +34,7 @@ typedef struct UnitPanelLiveContext {
     const volatile int32_t *legionMoraleBase,*legionExperienceBase; /* 0x00F565CC, 0x00F56B1C */
     const volatile int32_t *charioteerButtonBase,*archerButtonBase,*infantryButtonBase; /* 0x00F55CD4, 0x00F55CCC, 0x00F55CC4 */
     const volatile int32_t *mapOrientation; /*0x00BCA2E0, entire DWORD*/
-    const volatile int32_t *native7058b8; /* 0x007058B8, entire DWORD: no-soldiers text selector */
+    const volatile int32_t *activeRecruiterCount; /* 0x007058B8, entire DWORD: no-soldiers text selector */
 } UnitPanelLiveContext;
 
 /* Native50FC10 returns complete EAX3..8, not a partial-register char.

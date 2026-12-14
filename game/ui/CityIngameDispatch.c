@@ -52,7 +52,7 @@ int32_t CityBuildMenuNextItem(BuildMenuContext *c,
                 if (kind == Monuments) {
                     if (TutorialUnlocked(c)) {
                         player = &c->supply->players[*c->supply->currentPlayer];
-                        if (NativeThreeNonzeroCount004f5020(
+                        if (NativeThreeNonzeroCount(
                             player->monumentDefinitionIds) <
                             ScenarioGoalTextCount(c->goalTextIds))
                             return SignedBits(row);
@@ -369,13 +369,13 @@ classify:
             r->terrain10800 = 0;
             goto selected;
         case StoneQuarry:
-            *c->terrainRule = ConstructionTerrainRule00405b80;
+            *c->terrainRule = ConstructionTerrainRuleRock;
             goto selected;
         case SandstoneQuarry: case LimestoneQuarry: case GraniteQuarry: case GemstoneMine:
-            *c->terrainRule = ConstructionTerrainRule00405b60;
+            *c->terrainRule = ConstructionTerrainRulePlainRock;
             goto selected;
         case GoldMine: case CopperMine:
-            *c->terrainRule = ConstructionTerrainRule00405b40;
+            *c->terrainRule = ConstructionTerrainRuleOre;
             goto selected;
         case ClayPit:
             r->water10004 = 1;
@@ -451,7 +451,7 @@ void CitySidebarCollapse(const CitySidebarActionContext *c)
     *c->currentWindow = WindowCitySidebarSlide;
     CityViewSetViewportWithoutSidebar(c->view);
     CityViewCheckCameraBoundaries(c->view);
-    (void)NativeReturnZero0047d350();
+    (void)NativeReturnZero();
     SoundEffectRequestPlay(c->sound, c->soundDevice, 6);
 }
 
@@ -461,12 +461,12 @@ void CityOverlayMenuOpen(const CitySidebarActionContext *c)
     *c->popupCount = 20;
     *c->popupYOffset = 40;
     *c->popupWidth = 12;
-    *c->native7056e0 = 0;
+    *c->popupFocus = 0;
     *c->overlaySubmenuOpen = 0;
     *c->overlaySubmenuCount = 0;
-    *c->native7056d4 = 0;
+    *c->submenuFocus = 0;
     *c->overlaySubmenuIndex = 40;
-    *c->native7056cc = 12;
+    *c->submenuWidth = 12;
     *c->redraw = 1;
 }
 
@@ -608,7 +608,7 @@ CityIngameResult CityConstructionDrag(
     const ConstructionInputContext *input = c->input;
     if (*input->dragStarted == 0 || *c->selectedCell == 0)
         return InputResult(CityInputHandled);
-    *input->byte605798 = 1;
+    *input->dragMoved = 1;
     int32_t x, y;
     if (*c->placementLocked == 0) {
         y = *c->mapY;

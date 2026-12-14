@@ -13,7 +13,7 @@ void CrtRoundDecimalLive(char *out,int32_t precision,CrtDecimalLive *record)
         *cursor=(char)((uint8_t)*cursor+1u);
     }
     if (*out=='1') record->exponent=(int32_t)((uint32_t)record->exponent+1u);
-    else (void)MemoryMoveCrt00562880(out,out+1,StringLength(out+1)+1u);
+    else (void)MemoryMoveSecond(out,out+1,StringLength(out+1)+1u);
 }
 /* 0x00564445; decoder accepts the binary64 value, not x87 exception flags. */
 char *CrtFormatGeneralLive(const CrtDecimalFormatLive *c,const double *value,char *buffer,int32_t precision,int32_t capitals)

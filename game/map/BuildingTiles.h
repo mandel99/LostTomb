@@ -6,9 +6,9 @@ typedef struct MapBuildingTilesContext {
     const SunTemplePartDefinition *sunParts;
     uint32_t *rows; /* 0x00BC9738, live after children */
     uint32_t *columns; /* 0x00BC973C, live after children */
-    uint8_t *nativeA9010c; /* 0x00A9010C, native byte grid */
-    uint8_t *nativeAdc36c; /* 0x00ADC36C, native byte grid */
-    uint16_t *nativeA9cc1c; /* 0x00A9CC1C, native WORD grid, distinct from pointer units */
+    uint8_t *rubbleTypes; /* 0x00A9010C, native byte grid */
+    uint8_t *sprites; /* 0x00ADC36C, native byte grid */
+    uint16_t *wallValues; /* 0x00A9CC1C, native WORD grid, distinct from pointer units */
 } MapBuildingTilesContext;
 
 uint32_t MapBuildingTilesTopLeft(MapBuildingTilesContext *c,

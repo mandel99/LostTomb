@@ -48,7 +48,7 @@ void WalkerHunterSpearTick(const WalkerChainCallbackContext *c)
         owner=&walkers[a->ownerWalkerId];owner->hunterPreyId=(int16_t)target;owner->actionState=HunterActionToCarcass;
         owner->destinationX=prey->x;owner->destinationY=prey->y;
         /* Native event24 is ignored by the genuine47D350 zero-return body. */
-        (void)NativeReturnZero0047d350();
+        (void)NativeReturnZero();
         id=*c->currentWalkerId;walkers[id].state=WalkerStateDead;
     }else{
         id=*c->currentWalkerId;

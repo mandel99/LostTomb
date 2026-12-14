@@ -12,8 +12,8 @@ typedef struct FileSelectorState {
        0x00532340 shows the red notice title while it counts down. Every
        other native writer only clears it. */
     uint8_t *selectionActive; /* 0x00D3B1B3 */
-    uint32_t *slot6059ec; /* 0x006059EC */
-    uint32_t *slotE36efc; /* 0x00E36EFC */
+    uint32_t *scrollMode; /* 0x006059EC */
+    uint32_t *unusedCell; /* 0x00E36EFC */
     char *familyDirectory; /* 0x00EADEA4, output of 0x005169C0 */
     const char *playerName; /* 0x00E38E74 */
 } FileSelectorState;

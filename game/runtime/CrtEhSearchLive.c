@@ -70,23 +70,23 @@ static void BuildObject(void *p) {
     }
     if(reference) {
         uintptr_t v=(uintptr_t)f->r->object;
-        MemoryMoveCrt00562880(f->destination,&v,sizeof(uintptr_t));
+        MemoryMoveSecond(f->destination,&v,sizeof(uintptr_t));
         v=CrtAdjustPointerToBase(v,&t->thisDisplacement);
-        MemoryMoveCrt00562880(f->destination,&v,sizeof(uintptr_t));
+        MemoryMoveSecond(f->destination,&v,sizeof(uintptr_t));
     } else if(simple) {
-        MemoryMoveCrt00562880(f->destination,f->r->object,(uint32_t)t->sizeOrOffset);
+        MemoryMoveSecond(f->destination,f->r->object,(uint32_t)t->sizeOrOffset);
         if(t->sizeOrOffset==4) {
             uint32_t v;
-            MemoryMoveCrt00562880(&v,f->destination,4);
+            MemoryMoveSecond(&v,f->destination,4);
             if(v) {
                 v=(uint32_t)CrtAdjustPointerToBase(v,&t->thisDisplacement);
-                MemoryMoveCrt00562880(f->destination,&v,4);
+                MemoryMoveSecond(f->destination,&v,4);
             }
         }
     } else if(!constructor) {
         uint32_t n=(uint32_t)t->sizeOrOffset;
         uintptr_t v=CrtAdjustPointerToBase((uintptr_t)f->r->object,&t->thisDisplacement);
-        MemoryMoveCrt00562880(f->destination,(const void *)v,n);
+        MemoryMoveSecond(f->destination,(const void *)v,n);
     } else {
         /* Native validates execution address before reloading the object and copy function. */
         if(!CrtValidateExecute((void (*)(void))t->copyFunction)) {

@@ -374,7 +374,7 @@ def execute(c):
   rn['timeout_ms']=rc['timeout_ms']=60000
   trace=[(0x4e2970,symbol('CityWarningPost'),'warning',[4],[8])]
  if 10<=op<=17:trace=[(0x4e2970,symbol('CityWarningPost'),'warning',[4],[8])]
- if op==24:trace=[([0x405b40,0x405b60,0x405b80][tool],symbol(['ConstructionTerrainRule00405b40','ConstructionTerrainRule00405b60','ConstructionTerrainRule00405b80'][tool]),'real_rule',[4],[4])]
+ if op==24:trace=[([0x405b40,0x405b60,0x405b80][tool],symbol(['ConstructionTerrainRuleOre','ConstructionTerrainRulePlainRock','ConstructionTerrainRuleRock'][tool]),'real_rule',[4],[4])]
  if op==38:trace=[(0x4e2970,symbol('CityWarningPost'),'warning',[4],[8])]
  rn['trace']=[{'address':f'{a:x}','tag':tag,'stack_offsets':z} for a,b,tag,z,q in trace];rc['trace']=[{'address':f'{b:x}','tag':tag,'stack_offsets':q} for a,b,tag,z,q in trace]
  a=call(rn);b=call(rc);issues=[]

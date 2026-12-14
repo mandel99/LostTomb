@@ -31,7 +31,7 @@ void EditorNumericDigit(EditorNumericDialog *dialog,
         dialog->redrawRequested = RedrawAll;
         dialog->value = digit + dialog->value * 10;
         dialog->digits++;
-        (void)NativeReturnZero0047d350();
+        (void)NativeReturnZero();
     }
 }
 

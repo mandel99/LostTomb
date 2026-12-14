@@ -94,7 +94,7 @@ static void TitleAt(const InfoServicesLiveContext *c,int32_t group,int32_t entry
 static void Start(const InfoServicesLiveContext *c,int32_t help,int32_t group,int32_t entry)
 {
     BuildingInfoLiveState *w=Ui(c)->window;w->helpId=help;
-    if(w->firstDraw){(void)NativeReturnZero0047d350();w->firstDraw=0;}
+    if(w->firstDraw){(void)NativeReturnZero();w->firstDraw=0;}
     TitleAt(c,group,entry,10);
 }
 static void Inner(const InfoServicesLiveContext *c,int32_t y,int32_t height)
@@ -350,7 +350,7 @@ void InfoServicesDrawNativeCrops(const InfoServicesLiveContext *c)
 void InfoServicesDrawOracle(const InfoServicesLiveContext *c)
 {
     BuildingInfoLiveState *w=Ui(c)->window;w->helpId=67;
-    if(w->firstDraw){(void)NativeReturnZero0047d350();w->firstDraw=0;}
+    if(w->firstDraw){(void)NativeReturnZero();w->firstDraw=0;}
     TitleAt(c,110,0,12);
     Centered(c,13,1,w->x,w->y+w->heightBlocks*16-24,w->widthBlocks*16,Draw(c)->fontBlack,*Ui(c)->fontBlack);
     Description(c,110,143);
@@ -361,7 +361,7 @@ void InfoServicesDrawTemple(const InfoServicesLiveContext *c,int32_t god)
     const int32_t type=Building(c)->buildingType;
     const int shrine=type>=140&&type<=ShrineGod9;
     const int32_t group=shrine?161:92+((uint32_t)god<=3?(int32_t)god:4);
-    if(w->firstDraw){(void)NativeReturnZero0047d350();w->firstDraw=0;}
+    if(w->firstDraw){(void)NativeReturnZero();w->firstDraw=0;}
     w->helpId=67;
     const int32_t shownGod=god<4?god:4;
     const int32_t drawType=Building(c)->buildingType;

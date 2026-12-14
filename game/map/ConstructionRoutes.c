@@ -17,7 +17,7 @@ static int32_t SignedBits(uint32_t bits)
 static uint32_t RoadUnder(const ConstructionRouteQueries *c,uint32_t tile)
 {
     return (uint32_t)MapCanPlaceRoadUnderCanal(c->terrain,c->imageIds,
-        *c->groupF56b84,*c->orientation,SignedBits(tile));
+        *c->canalImage,*c->orientation,SignedBits(tile));
 }
 
 /* Complete actual MenuRouteQueries C; retain raw masks and odd scratch slots. */
@@ -51,7 +51,7 @@ uint32_t MapCanPlaceRoadOnCanalObject(
     if(c->terrain[tile]&TerrainFlagCanal) return RoadUnder(c,tile);
     const FloodTile *const object=c->floodTiles[tile];
     if(object==0 || object->isFloodplain!=0) return 1;
-    const uint32_t image=(uint32_t)c->imageIds[tile]-(uint32_t)*c->groupF56c34;
+    const uint32_t image=(uint32_t)c->imageIds[tile]-(uint32_t)*c->floodplainImage;
     uint32_t side;
     if(image==52 || image==48) side=0;
     else if(image==54 || image==50) side=1;
@@ -77,18 +77,18 @@ uint32_t MapCanPlaceCanalOnRoad(
     const uint32_t flags=c->terrain[tile];
     uint32_t image;
     volatile int32_t base;
-    if(flags&0x10000u){image=(uint32_t)c->imageIds[tile];base=*c->groupF56cd4;}
+    if(flags&0x10000u){image=(uint32_t)c->imageIds[tile];base=*c->floodplainRoadImage;}
     else if(c->propertyFlags[tile]&128u){
-        image=(uint32_t)c->imageIds[tile];base=*c->groupF5695c;
+        image=(uint32_t)c->imageIds[tile];base=*c->plazaRoadImage;
         if(SignedBits(image-(uint32_t)base)>=3) return 0;
         if(MapAdjacentRoadCount(c,tile)>2) return 0;
         return MapRoadHasCrossing(c->terrain,SignedBits(tile))==0;
     }else{
         const uint8_t buildable=MapTileIsBuildableForEditorAt(
             c->terrain,c->heightValues,SignedBits(tile));
-        base=*c->groupF56c44; /* actual read precedes possible replacement */
+        base=*c->pavedRoadImage; /* actual read precedes possible replacement */
         image=(uint32_t)c->imageIds[tile];
-        if(buildable==0) base=*c->groupF56c94;
+        if(buildable==0) base=*c->dirtRoadImage;
     }
     uint32_t side;
     switch(image-(uint32_t)base){
@@ -231,7 +231,7 @@ void ConstructionRoutesBindGroups(ConstructionRouteQueries *q,
     const int32_t *groups)
 {
     /* (native first-image address - F55BB4) / native group stride8. */
-    q->groupF56b84=groups+506;q->groupF56c34=groups+528;
-    q->groupF56cd4=groups+548;q->groupF5695c=groups+437;
-    q->groupF56c44=groups+530;q->groupF56c94=groups+540;
+    q->canalImage=groups+506;q->floodplainImage=groups+528;
+    q->floodplainRoadImage=groups+548;q->plazaRoadImage=groups+437;
+    q->pavedRoadImage=groups+530;q->dirtRoadImage=groups+540;
 }

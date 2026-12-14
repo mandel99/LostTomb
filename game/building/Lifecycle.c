@@ -331,11 +331,11 @@ __declspec(noinline) void MonumentAreaClear(LifecycleContext *c, int32_t buildin
                 const uint32_t terrain = g->terrain[tile];
                 g->footprint[tile] &= 0xe0;
                 g->buildingIds[tile] = 0;
-                g->gridA9cc1c[tile] = 0;
+                g->wallValues[tile] = 0;
                 g->edge[tile] = (uint8_t)((g->edge[tile] & 0xc0) | 0x40);
-                g->gridAdc36c[tile] = 0;
+                g->sprites[tile] = 0;
                 g->terrain[tile] = terrain & ~(uint32_t)TerrainFlagBuilding;
-                g->gridAe8e7c[tile] = 0;
+                g->canals[tile] = 0;
                 if ((terrain & TerrainFlagWater) == 0 || (terrain & TerrainFlagFloodplain) != 0) {
                     g->images[tile] = (uint32_t)(g->random[tile] & 7) + *g->landImageBase;
                     g->terrain[tile] = terrain & (TerrainMaskKeptOnClear|(uint32_t)TerrainFlagWater);

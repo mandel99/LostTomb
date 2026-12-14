@@ -98,7 +98,7 @@ void BastMajorBlessing(BastBlessingState *state)
                 int32_t amount;
                 int32_t doubled;
 
-                if (!NativeTypeIsSupported005013a0(
+                if (!NativeResourceIsFood(
                         (uint32_t)resource) ||
                     goods[slot] == 0) {
                     continue;

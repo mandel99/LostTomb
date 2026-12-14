@@ -15,7 +15,7 @@ enum {
 static void FirstDraw(const TerrainPanelContext *c)
 {
     if (c->window->firstDraw != 0) {
-        (void)NativeReturnZero0047d350();
+        (void)NativeReturnZero();
         c->window->firstDraw = 0;
     }
 }
