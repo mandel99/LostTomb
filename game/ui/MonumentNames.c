@@ -26,7 +26,7 @@ const char *MonumentName(const MonumentNameContext *c, int32_t building)
     /* 0x00510F7C: pyramid styles 1..5. */
     static const int8_t styleEntry[5] = {0x4C, 0x4D, 0x4B, 0x4A, 0x49};
     const int32_t root = BuildingFollowLink(c->buildings, building);
-    const BuildingTypeRecord *const b = &c->buildings[root];
+    const BuildingRecord *const b = &c->buildings[root];
     int32_t entry = 0;
     if (b->serialNumber == -1) {
         const uint32_t index = (uint32_t)((int32_t)b->buildingType - 222);

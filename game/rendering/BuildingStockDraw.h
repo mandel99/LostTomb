@@ -4,7 +4,7 @@
 #include "rendering/ImageDraw.h"
 
 typedef struct BuildingStockDrawContext {
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     const SpriteGroupRecord *groups;
     ImageDrawContext *draw;
     const uint32_t *orientation;

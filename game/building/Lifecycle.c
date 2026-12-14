@@ -14,13 +14,13 @@
 #include "commerce/WorkshopInputIds.h"
 #include "map/OrientationIds.h"
 #include "scenario/PlayerRecord.h"
+#include "building/BuildingRecord.h"
 
 enum {
     ToolUndoBuild = 9
 };
 
-_Static_assert(sizeof(LifecycleWalker) == sizeof(WalkerQueryRecord) &&
-    sizeof(LifecycleBuilding) == sizeof(BuildingTypeRecord),
+_Static_assert(sizeof(LifecycleWalker) == sizeof(WalkerQueryRecord) ,
     "lifecycle views cover the shared records");
 
 static CityRecord *CurrentCity(const LifecycleContext *c)
@@ -65,7 +65,7 @@ uint8_t DynamicQueueRemoveValue(DynamicQueueHeader *queue, int32_t value)
 __declspec(noinline) uint8_t WalkerLeaveDockQueue(LifecycleContext *c, int32_t walkerId)
 {
     const uint8_t queueId =
-        c->buildings[c->walkers[walkerId].destinationBuilding].dockQueueId;
+        c->buildings[c->walkers[walkerId].destinationBuilding].repairQueueId;
     if (queueId == 0 || queueId >= 10) {
         return 0;
     }
@@ -148,8 +148,8 @@ static void ReleaseWalkerLinks(LifecycleContext *c, int32_t id)
         return;
     }
     if (type == Lumberjack || type == ReedGathererWalker ||
-        (type == Hunter && c->buildings[w->homeBuilding].recruitCount != 0)) {
-        --c->buildings[w->homeBuilding].recruitCount;
+        (type == Hunter && c->buildings[w->homeBuilding].assignedWalkerCount != 0)) {
+        --c->buildings[w->homeBuilding].assignedWalkerCount;
         return;
     }
     if (type == PlaguedCitizen) {
@@ -157,7 +157,7 @@ static void ReleaseWalkerLinks(LifecycleContext *c, int32_t id)
         return;
     }
     if (type >= Juggler && type <= Dancer) {
-        c->buildings[w->homeBuilding].supply9e[type - Juggler] = 0;
+        c->buildings[w->homeBuilding].entertainerWalkerIds[type - Juggler] = 0;
         return;
     }
     if (type == Laborer) {
@@ -170,8 +170,8 @@ static void ReleaseWalkerLinks(LifecycleContext *c, int32_t id)
     home = w->homeBuilding;
     if (type == Docker) {
         for (int32_t slot = 0; slot < 3; ++slot) {
-            if (c->buildings[home].workerSlots[slot] == id) {
-                c->buildings[home].workerSlots[slot] = 0;
+            if (c->buildings[home].dockWalkerIds[slot] == id) {
+                c->buildings[home].dockWalkerIds[slot] = 0;
             }
         }
         return;
@@ -181,8 +181,8 @@ static void ReleaseWalkerLinks(LifecycleContext *c, int32_t id)
     }
     if (c->buildings[home].walkerId == id) {
         c->buildings[home].walkerId = 0;
-    } else if (c->buildings[home].walkerIdB6 == id) {
-        c->buildings[home].walkerIdB6 = 0;
+    } else if (c->buildings[home].thirdStorageWalkerId == id) {
+        c->buildings[home].thirdStorageWalkerId = 0;
     }
     if (type != DeliveryMan && type != Warehouseman) {
         return;
@@ -190,21 +190,21 @@ static void ReleaseWalkerLinks(LifecycleContext *c, int32_t id)
     {
         /* Native reads the global current walker, not the deleted one, here. */
         const LifecycleWalker *current = &c->walkers[*c->currentWalkerId];
-        LifecycleBuilding *target = &c->buildings[w->destinationBuilding];
-        if (IsIndustryTarget(target->type) && current->cargo != 0) {
+        BuildingRecord *target = &c->buildings[w->destinationBuilding];
+        if (IsIndustryTarget(target->buildingType) && current->cargo != 0) {
             const int32_t resource = WorkshopResourceForKind(
-                c->buildings[current->destinationBuilding].secondResource);
-            if (target->type == Brickworks && (int32_t)w->resource == resource) {
-                --target->cartsMatching;
+                c->buildings[current->destinationBuilding].secondaryResourceModel);
+            if (target->buildingType == Brickworks && (int32_t)w->resource == resource) {
+                --target->destinationPayloadTotal;
             } else {
-                --target->cartsPending;
+                --target->destinationWalkerCount;
             }
             return;
         }
         target = &c->buildings[current->destinationBuilding];
-        if (target->type == Granary && current->cargo != 0) {
-            --target->cartsPending;
-            target->cartsMatching = (int16_t)(target->cartsMatching - current->cargo);
+        if (target->buildingType == Granary && current->cargo != 0) {
+            --target->destinationWalkerCount;
+            target->destinationPayloadTotal = (int16_t)(target->destinationPayloadTotal - current->cargo);
         }
     }
 }
@@ -243,7 +243,7 @@ __declspec(noinline) void MonumentUnlink(LifecycleContext *c, int32_t buildingId
     CityRecord *city;
     int32_t slot = 0;
 
-    if (c->buildings[buildingId].monumentLink != 0) {
+    if (c->buildings[buildingId].prevPartBuildingId != 0) {
         return;
     }
     city = CurrentCity(c);
@@ -253,7 +253,7 @@ __declspec(noinline) void MonumentUnlink(LifecycleContext *c, int32_t buildingId
         }
     }
     CurrentCity(c)->monumentDefinitionIds[slot] = 0;
-    if (c->buildings[buildingId].type == SmallObelisk || c->buildings[buildingId].type == LargeObelisk) {
+    if (c->buildings[buildingId].buildingType == SmallObelisk || c->buildings[buildingId].buildingType == LargeObelisk) {
         SceneLoadObeliskLibrary(c->monumentAssets, slot);
     }
     CityClearMonumentBuildingId(CurrentCity(c)->monumentBuildingIds, buildingId, slot);
@@ -290,7 +290,7 @@ __declspec(noinline) void FormationClear(LifecycleContext *c, int32_t formationI
 __declspec(noinline) void MonumentAreaClear(LifecycleContext *c, int32_t buildingId)
 {
     const LifecycleGrids *g = &c->grids;
-    const LifecycleBuilding *b = &c->buildings[buildingId];
+    const BuildingRecord *b = &c->buildings[buildingId];
     const uint32_t orientation = b->orientation;
     const int32_t x0 = b->x + g->cornerOffsets[(int32_t)orientation >> 1][0];
     const int32_t y0 = b->y + g->cornerOffsets[(int32_t)orientation >> 1][1];
@@ -320,12 +320,12 @@ __declspec(noinline) void MonumentAreaClear(LifecycleContext *c, int32_t buildin
             }
             if (buildingId != 0) {
                 if (g->buildingIds[tile] != buildingId &&
-                    BuildingFollowLink((const BuildingTypeRecord *)(const void *)c->buildings,
+                    BuildingFollowLink(c->buildings,
                         g->buildingIds[tile]) != buildingId) {
                     continue;
                 }
-                if (b->type != BurningRuin) {
-                    g->buildingTypes[tile] = (uint8_t)b->type;
+                if (b->buildingType != BurningRuin) {
+                    g->buildingTypes[tile] = (uint8_t)b->buildingType;
                 }
             }
             {
@@ -368,28 +368,28 @@ static void RefreshAfterMonument(LifecycleContext *c)
 /* 0x0046AC50: detach every global reference to a building before it is wiped. */
 __declspec(noinline) void BuildingReleaseLinks(LifecycleContext *c, int32_t buildingId)
 {
-    LifecycleBuilding *b = &c->buildings[buildingId];
+    BuildingRecord *b = &c->buildings[buildingId];
     CityRecord *city;
     int32_t type;
     int16_t expected = -1;
 
-    if (b->storageSlot != 0) {
-        const uint8_t slot = b->storageSlot;
-        b->storageSlot = 0;
+    if (b->storageId != 0) {
+        const uint8_t slot = b->storageId;
+        b->storageId = 0;
         c->storageSlots[slot].active = 0;
     }
-    if (b->ferrySlot != 0) {
-        const uint8_t slot = b->ferrySlot;
-        b->ferrySlot = 0;
+    if (b->ferryQueueId != 0) {
+        const uint8_t slot = b->ferryQueueId;
+        b->ferryQueueId = 0;
         c->ferrySlots[slot].active = 0;
     }
-    if (b->dockQueueId != 0) {
-        BuildingRepairQueueRemove((const BuildingTypeRecord *)(const void *)c->buildings,
+    if (b->repairQueueId != 0) {
+        BuildingRepairQueueRemove(c->buildings,
             buildingId, c->repairQueue);
-        b->dockQueueId = 0;
+        b->repairQueueId = 0;
     }
     city = CurrentCity(c);
-    type = b->type;
+    type = b->buildingType;
     switch (type) {
     case DistributionCenter:
         if (b->gridOffset == city->distributionCenterGridOffset) {
@@ -400,7 +400,7 @@ __declspec(noinline) void BuildingReleaseLinks(LifecycleContext *c, int32_t buil
         FormationClear(c, b->formationId);
         return;
     case Shipwright:
-        BuildingRepairQueueRemove((const BuildingTypeRecord *)(const void *)c->buildings,
+        BuildingRepairQueueRemove(c->buildings,
             buildingId, c->repairQueue);
         return;
     case PersonalMansion: case FamilyMansion: case DynastyMansion:
@@ -415,8 +415,8 @@ __declspec(noinline) void BuildingReleaseLinks(LifecycleContext *c, int32_t buil
         }
         return;
     case FerryLanding:
-        if (b->linkedFerry > 0) {
-            c->buildings[b->linkedFerry].linkedFerry = -1;
+        if (b->linkedFerryBuildingId > 0) {
+            c->buildings[b->linkedFerryBuildingId].linkedFerryBuildingId = -1;
             FerryQueuesRelease(c->ferry, buildingId);
         }
         return;
@@ -459,7 +459,7 @@ __declspec(noinline) void BuildingReleaseLinks(LifecycleContext *c, int32_t buil
             city->templeComplexPlaced = 0;
             city->templeComplexUpgrades = 0;
             MonumentAreaClear(c,
-                BuildingFollowLink((const BuildingTypeRecord *)(const void *)c->buildings,
+                BuildingFollowLink(c->buildings,
                     buildingId));
             CurrentCity(c)->templeComplexBuildingId = 0;
         }
@@ -476,7 +476,7 @@ __declspec(noinline) void BuildingDelete(LifecycleContext *c, int32_t buildingId
 {
     BuildingReleaseLinks(c, buildingId);
     MemoryFillBytes((uint32_t *)(void *)&c->buildings[buildingId],
-        sizeof(LifecycleBuilding), 0);
+        sizeof(BuildingRecord), 0);
     if (*c->buildingTool == ToolUndoBuild) {
         GameUndoFinishBuild(*c->placementCursor, c->undoCursor, c->undoTicks,
             c->undoReady, c->redrawRequested);
@@ -512,8 +512,8 @@ static int IsMonumentRemoval(int16_t type)
 static void RemoveBuilding(LifecycleContext *c, int32_t id, int *canals, int *routing,
     int *floods)
 {
-    LifecycleBuilding *b = &c->buildings[id];
-    const int16_t type = b->type;
+    BuildingRecord *b = &c->buildings[id];
+    const int16_t type = b->buildingType;
 
     if (type == MudTower || type == BrickTower || type == Tower || type == MudGatehouse || type == BrickGatehouse ||
         type == MudGatehouseUp || type == BrickGatehouseUp) {
@@ -527,7 +527,7 @@ static void RemoveBuilding(LifecycleContext *c, int32_t id, int *canals, int *ro
         return;
     }
     if (type == FestivalSquare || type == Bandstand || type == Booth || type == Pavilion) {
-        if (BuildingFollowLink((const BuildingTypeRecord *)(const void *)c->buildings, id) == id) {
+        if (BuildingFollowLink(c->buildings, id) == id) {
             CityUndoVenueRemove(c->undo, id, type);
             *routing = 1;
         }
@@ -549,8 +549,8 @@ static void RemoveBuilding(LifecycleContext *c, int32_t id, int *canals, int *ro
     default: MapClearBuildingTiles(c->tiles, id, b->x, b->y); break;
     }
     *routing = 1;
-    if ((*c->buildingTool == ToolUndoBuild && b->type == AbuSimbel) ||
-        (b->type != AbuSimbel && IsMonumentRemoval(b->type))) {
+    if ((*c->buildingTool == ToolUndoBuild && b->buildingType == AbuSimbel) ||
+        (b->buildingType != AbuSimbel && IsMonumentRemoval(b->buildingType))) {
         *c->buildingToolPending = 0;
     }
     BuildingDelete(c, id);
@@ -565,7 +565,7 @@ __declspec(noinline) void BuildingUpdateLifecycle(LifecycleContext *c)
         return;
     }
     for (int32_t id = 1; id <= *c->highestBuildingId; ++id) {
-        LifecycleBuilding *b = &c->buildings[id];
+        BuildingRecord *b = &c->buildings[id];
         if (b->state == BuildingStateCreated) {
             b->state = BuildingStateInUse;
         }
@@ -604,15 +604,15 @@ __declspec(noinline) void HouseTickEvolve(LifecycleContext *c)
     *c->routingDirty = 0;
     for (*c->houseCursor = 1; *c->houseCursor < 4000; ++*c->houseCursor) {
         const int32_t id = *c->houseCursor;
-        const LifecycleBuilding *b = &c->buildings[id];
-        if (b->state != BuildingStateInUse || b->type < HouseCrudeHut || b->type > HousePalatialEstate) {
+        const BuildingRecord *b = &c->buildings[id];
+        if (b->state != BuildingStateInUse || b->buildingType < HouseCrudeHut || b->buildingType > HousePalatialEstate) {
             continue;
         }
         BuildingHouseRepairMapPosition(c->expansion, c->grids.buildingIds, id,
             *c->grids.gridStart, c->gridWidth, c->gridHeight, c->gridBorder,
             c->repairAttempts, c->repairFailures);
         *c->houseTickScratch = 0;
-        c->evolveByType[c->buildings[id].type](c->evolveUserData);
+        c->evolveByType[c->buildings[id].buildingType](c->evolveUserData);
         if (*c->gameDay == 0) {
             HouseConsumeGoods(c->consumption, *c->houseCursor);
         }
@@ -636,30 +636,30 @@ __declspec(noinline) void CityUpdateWaterAccess(LifecycleContext *c)
         return;
     }
     for (int32_t id = 1; id <= *c->highestBuildingId; ++id) {
-        LifecycleBuilding *b = &c->buildings[id];
+        BuildingRecord *b = &c->buildings[id];
         if (b->state != BuildingStateInUse) {
             continue;
         }
-        if (b->type == Well) {
+        if (b->buildingType == Well) {
             c->wellList[*c->wellCount] = (int16_t)id;
             if (++*c->wellCount > MaxWells) {
                 *c->wellCount = MaxWells;
             }
         } else if (b->houseSize == 0) {
             if ((uint8_t)BuildingIsFarm(
-                    (const BuildingTypeRecord *)(const void *)c->buildings, id) != 0) {
+                    c->buildings, id) != 0) {
                 if (MapTerrainAnyTileInSquareWith(c->terrain, b->x, b->y, b->size,
                         TerrainIrrigation) != 0) {
-                    b->hasWaterAccess = 1;
+                    b->waterAccessState = 1;
                 } else {
-                    b->hasWaterAccess = 0;
+                    b->waterAccessState = 0;
                 }
             }
         } else {
-            b->hasWaterAccess = 0;
+            b->waterAccessState = 0;
             b->hasWellAccess = 0;
-            if (b->hasFountain != 0) {
-                b->hasWaterAccess = 1;
+            if (b->houseWaterService != 0) {
+                b->waterAccessState = 1;
             }
         }
     }
@@ -693,9 +693,9 @@ __declspec(noinline) void CityWorkshopStockRebuild(LifecycleContext *c, int32_t 
         city->workshopSpace[resource] = 0;
     }
     for (int32_t id = 1; id <= *c->highestBuildingId; ++id) {
-        LifecycleBuilding *b = &c->buildings[id];
+        BuildingRecord *b = &c->buildings[id];
         int32_t space;
-        if (b->state != BuildingStateInUse || !IsIndustryTarget(b->type)) {
+        if (b->state != BuildingStateInUse || !IsIndustryTarget(b->buildingType)) {
             continue;
         }
         b->hasRoadAccess = 0;
@@ -703,13 +703,13 @@ __declspec(noinline) void CityWorkshopStockRebuild(LifecycleContext *c, int32_t 
             continue;
         }
         b->hasRoadAccess = 1;
-        space = WorkshopCapacity(b->type) - b->stock;
+        space = WorkshopCapacity(b->buildingType) - b->storedAmount;
         city->workshopSpace[b->subtype] += space < 0 ? 0 : space;
-        city->workshopStock[b->subtype] += b->stock;
-        if (b->secondResource != WorkshopInputNone) {
-            space = WorkshopCapacity(b->type) - b->secondStock;
-            city->workshopSpace[b->secondResource] += space < 0 ? 0 : space;
-            city->workshopStock[b->secondResource] += b->secondStock;
+        city->workshopStock[b->subtype] += b->storedAmount;
+        if (b->secondaryResourceModel != WorkshopInputNone) {
+            space = WorkshopCapacity(b->buildingType) - b->secondaryInputStock;
+            city->workshopSpace[b->secondaryResourceModel] += space < 0 ? 0 : space;
+            city->workshopStock[b->secondaryResourceModel] += b->secondaryInputStock;
         }
     }
 }

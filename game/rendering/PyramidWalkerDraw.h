@@ -5,7 +5,7 @@
 
 typedef struct PyramidWalkerDrawContext {
     const WalkerQueryRecord *walkers;
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     const CityViewState *view;
     const CityProjectionLookup *projection; /* 0x0070E40C */
     const CityMapBounds *bounds;           /* 0x00BCA2E8 */

@@ -1,5 +1,6 @@
 #include "military/BoatDockStates.h"
 #include "walker/WalkerMotionIds.h"
+#include "building/BuildingRecord.h"
 
 /* Complete hot-C translation of native 0x004A4950. */
 void BoatMoveToDock(BoatDockContext *context,
@@ -25,9 +26,9 @@ void BoatMoveToDock(BoatDockContext *context,
         }
     }
     if (buildingId) {
-        BoatDockBuilding *dock = &context->buildings[buildingId];
+        BuildingRecord *dock = &context->buildings[buildingId];
         context->waterTileNextTo(context->userData, dock->x, dock->y, dock->size);
-        dock->dockedBoatId = (int16_t)(*context->mapResultX == boat->x &&
+        dock->boatWalkerId = (int16_t)(*context->mapResultX == boat->x &&
             *context->mapResultY == boat->y ? walkerId : 0);
     }
 }

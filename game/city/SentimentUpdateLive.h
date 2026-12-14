@@ -6,7 +6,7 @@
 typedef struct SentimentUpdateLive {
     CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    BuildingTypeRecord *buildings; /* 0x007999D8, 4000 records */
+    BuildingRecord *buildings; /* 0x007999D8, 4000 records */
     const HouseModel *models; /* 0x0070CDCC */
     const int32_t *taxMood; /* 0x00EA1384, 11 DWORDs per tax setting */
     const int32_t *baseMood; /* 0x005D199C, low bytes */

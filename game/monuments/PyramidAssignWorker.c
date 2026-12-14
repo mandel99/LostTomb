@@ -1,8 +1,8 @@
 #include "monuments/PyramidAssignWorker.h"
 #include "building/BuildingTypeIds.h"
 #include "building/BuildingStateIds.h"
-_Static_assert(offsetof(BuildingTypeRecord,monumentRemainingBlocks)==0xc8 &&
-    offsetof(BuildingTypeRecord,pyramidWorkerId)==0x64 &&
+_Static_assert(offsetof(BuildingRecord,monumentRemainingBlocks)==0xc8 &&
+    offsetof(BuildingRecord,pyramidWorkerId)==0x64 &&
     sizeof(PyramidWorkSelectionEntry)*16==0x80,"native pyramid assignment layout");
 static int32_t Add(int32_t a,int32_t b) { return (int32_t)((uint32_t)a+(uint32_t)b); }
 static int32_t Sub(int32_t a,int32_t b) { return (int32_t)((uint32_t)a-(uint32_t)b); }
@@ -14,14 +14,14 @@ int32_t PyramidAssignWorker(const PyramidAssignContext *c,int32_t unused1,int32_
     PyramidSummaryContext *s=p->summary;
     WalkerQueryRecord *w=&c->walkers[walker];
     for(int32_t root=1;root<4000;) {
-        BuildingTypeRecord *b=&s->buildings[root];
+        BuildingRecord *b=&s->buildings[root];
         if(b->state!=BuildingStateInUse || b->buildingType!=Pyramid) { ++root; continue; }
         if(b->monumentRemainingBlocks) {
             PyramidCollectWorkPieces(s->buildings,root,(uint32_t)*s->style,
                 s->partCounts,s->mastabaPartCounts,s->frontierParts,s->frontierCount);
             for(int32_t i=0;i<*s->frontierCount;++i) {
                 int32_t part=s->frontierParts[i];
-                BuildingTypeRecord *piece=&s->buildings[part];
+                BuildingRecord *piece=&s->buildings[part];
                 if(PyramidAvailableWorkerSlot(s->buildings,part,(uint32_t)*s->style,s->descriptorCounts,s->descriptors)!=0) continue;
                 if(piece->pyramidWorkerId) {
                     if(!PyramidWorkerClaimActive(s,part)) piece->pyramidWorkerId=0;

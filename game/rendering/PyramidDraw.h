@@ -4,7 +4,7 @@
 #include "rendering/WalkerDraw.h"
 
 typedef struct PyramidDrawContext {
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     const int16_t *buildingIds,*walkerIds;
     const uint8_t *random;
     const SpriteGroupRecord *groups;

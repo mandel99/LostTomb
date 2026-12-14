@@ -4,24 +4,24 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 
-_Static_assert(sizeof(BuildingTypeRecord) == 0x108, "building stride");
-_Static_assert(offsetof(BuildingTypeRecord, numWorkers) == 0x40, "workers offset");
+_Static_assert(sizeof(BuildingRecord) == 0x108, "building stride");
+_Static_assert(offsetof(BuildingRecord, numWorkers) == 0x40, "workers offset");
 _Static_assert(offsetof(WalkerQueryRecord, entertainmentBuildingId) == 0x5e, "target offset");
 
-static int IsEligible(const BuildingTypeRecord *b, int16_t first,
+static int IsEligible(const BuildingRecord *b, int16_t first,
     int16_t second, int16_t third)
 {
     return b->state == BuildingStateInUse && b->numWorkers > 0 && b->buildingType != BuildingNone &&
         (b->buildingType == first || b->buildingType == second || b->buildingType == third);
 }
 static int32_t VenueTile(const EntertainerDestinationContext *c,
-    const BuildingTypeRecord *b)
+    const BuildingRecord *b)
 {
     return (int32_t)((uint32_t)*c->gridOrigin + (uint32_t)b->roadAccessX +
         (uint32_t)b->roadAccessY * 228u);
 }
 /* The show-day bytes follow the bazaar supplies (+0xA7..+0xA9). */
-static uint8_t ShowDays(const BuildingTypeRecord *b, uint8_t type,
+static uint8_t ShowDays(const BuildingRecord *b, uint8_t type,
     int firstPass)
 {
     if (type == Juggler || (firstPass && (type == SenetPlayer || type == Zookeeper))) return b->jugglerShowDays;
@@ -36,7 +36,7 @@ int32_t EntertainerDetermineDestination(const EntertainerDestinationContext *c,
     WalkerQueryRecord *w = &c->walkers[walkerId];
     int16_t first = BuildingNone, second = BuildingNone, third = BuildingNone;
     int32_t id, count, chosen, best = 1000, bestId = 0, distance, tile;
-    const BuildingTypeRecord *b;
+    const BuildingRecord *b;
     *c->smallListCount = 0;
     /* Dispatch mapping from Ghidra + legacy; the jump table bytes are not in the pack. */
     switch (w->type) {

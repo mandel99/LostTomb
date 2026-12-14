@@ -42,7 +42,7 @@ void MapFarmTilesMeadow(const FarmTileDrawContext *c,
 }
 
 static int32_t FloodFarmTile(const FarmTileDrawContext *c,
-    const BuildingTypeRecord *building)
+    const BuildingRecord *building)
 {
     const int32_t base = c->surface->map->origin + building->x +
         building->y * 228;
@@ -82,7 +82,7 @@ void MapFarmTilesFloodplain(const FarmTileDrawContext *c,
 {
     static const int32_t floodX[9] = {0,1,2,-1,0,1,-2,-1,0};
     static const int32_t floodY[9] = {-2,-1,0,-1,0,1,0,1,2};
-    const BuildingTypeRecord *building =
+    const BuildingRecord *building =
         &c->surface->buildings[buildingId];
     int32_t tile, sprite, scaled, kind = 0, slot = -1, step;
 
@@ -165,7 +165,7 @@ static int32_t FarmCropIndex(int32_t type)
 void MapDrawFarm(const FarmTileDrawContext *c,
     int32_t buildingId, int32_t x, int32_t y, uint8_t extra)
 {
-    const BuildingTypeRecord *building =
+    const BuildingRecord *building =
         &c->surface->buildings[buildingId];
     const int32_t type = building->buildingType;
     int32_t crop;

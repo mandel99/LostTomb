@@ -12,7 +12,7 @@ typedef struct TempleAnnexPart {
 } TempleAnnexPart;
 
 typedef struct TempleAnnexDrawContext {
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const TempleAnnexPart *parts; /* 0x005DF810 */
     const int32_t *orientationParts; /* 0x005DF78C, eight rows of four */
     const int32_t *godImageGroups; /* 0x005DF778 */

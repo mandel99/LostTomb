@@ -14,8 +14,8 @@ const int32_t tooltipBuildingButtonText[55]={
 _Static_assert(sizeof(WalkerQueryRecord)==0x184, "walker stride");
 _Static_assert(offsetof(WalkerQueryRecord,type)==0xa, "walker type");
 _Static_assert(offsetof(WalkerQueryRecord,nextWalkerIdOnSameTile)==8, "walker link");
-_Static_assert(sizeof(BuildingTypeRecord)==0x108, "building stride");
-_Static_assert(offsetof(BuildingTypeRecord,buildingType)==0x10, "building type");
+_Static_assert(sizeof(BuildingRecord)==0x108, "building stride");
+_Static_assert(offsetof(BuildingRecord,buildingType)==0x10, "building type");
 
 /* Native ADD/SUB wrap, including the signed elapsed-time comparison. */
 static int32_t Add32(int32_t a, int32_t b) { return (int32_t)((uint32_t)a+(uint32_t)b); }

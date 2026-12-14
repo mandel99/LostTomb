@@ -97,7 +97,7 @@ void CityButtonMessageHelp(const CityMessageQueueContext *,
 
 typedef struct CityOverlayRefreshContext {
     const int32_t *highestBuildingId; /* 0x0078D790 */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     /* Native receivers in this order. */
     MonumentImageContext *tombs[4]; /* 0x006F9320, 0x006F5648, 0x006DE9E0, 0x006E9188 */
 } CityOverlayRefreshContext;

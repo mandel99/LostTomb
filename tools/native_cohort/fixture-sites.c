@@ -64,7 +64,7 @@ uint32_t fixture_entertainment(const FixtureCase *f)
     surface->border_size = PTR(const int32_t,0xbca2dc);
     surface->flood_tiles = PTR(FloodTile *const,0xd05720);
     surface->building_ids = PTR(int16_t,0xb4e6fc);
-    surface->buildings = PTR(BuildingTypeRecord,0x7999d8);
+    surface->buildings = PTR(BuildingRecord,0x7999d8);
     surface->orientation = PTR(int32_t,0xbca2e0);
     surface->building_orientation = PTR(const uint32_t,0xe94e04);
     surface->groups = PTR(const SpriteGroupRecord,0xf55bb0);
@@ -86,7 +86,7 @@ uint32_t fixture_entertainment(const FixtureCase *f)
 
     *undo = (MapBuildingUndo){0};
     undo->live = surface->buildings;
-    undo->backup = PTR(BuildingTypeRecord,0xba7888);
+    undo->backup = PTR(BuildingRecord,0xba7888);
     undo->ids = PTR(int16_t,0xba746c);
     undo->count = PTR(uint32_t,0xbc95f0);
     undo->available = PTR(uint32_t,0xbc9694);
@@ -203,7 +203,7 @@ uint32_t fixture_food_supply(const FixtureCase *f)
      * occupancy->buildings view is unused; no incorrect native-stride cast. */
 
     *query = (FoodSupplyQueryContext){0};
-    query->buildings = PTR(const BuildingTypeRecord,0x7999d8);
+    query->buildings = PTR(const BuildingRecord,0x7999d8);
     query->models = PTR(const BuildingModelRecord,0x705ea4);
     query->players = PTR(const CityRecord,0xea1870);
     query->current_player = PTR(const uint32_t,0xeaac28);
@@ -282,7 +282,7 @@ static uint32_t fixture_water(const FixtureCase *f)
  access.perimeter_offsets=(const int32_t (*)[24])PTR(const int32_t,0x5cc9e0);access.origin=I32(0xbca2d8);
  const DockAccessContext dock={.water=&water,.access=&access,
   .river_entry_x=PTR(const int16_t,0x784c8c),.river_entry_y=PTR(const int16_t,0x784c8e),
-  .buildings=PTR(BuildingTypeRecord,0x7999d8),.highest_building_id=PTR(const int32_t,0x78d790)};
+  .buildings=PTR(BuildingRecord,0x7999d8),.highest_building_id=PTR(const int32_t,0x78d790)};
  if(f->op==44)return DockIsConnectedToOpenWater(&dock,f->x,f->y);
  DocksRefreshWaterAccess(&dock);return 0;
 }
@@ -296,7 +296,7 @@ static uint32_t fixture_paint(const FixtureCase *f)
  surface.border_size=PTR(const int32_t,0xbca2dc);surface.orientation=PTR(int32_t,0xbca2e0);
  surface.building_orientation=PTR(const uint32_t,0xe94e04);surface.height_values=PTR(const int8_t,0xac2d4c);
  surface.flood_tiles=PTR(FloodTile *const,0xd05720);surface.building_ids=PTR(int16_t,0xb4e6fc);
- surface.buildings=PTR(BuildingTypeRecord,0x7999d8);surface.groups=PTR(const SpriteGroupRecord,0xf55bb0);
+ surface.buildings=PTR(BuildingRecord,0x7999d8);surface.groups=PTR(const SpriteGroupRecord,0xf55bb0);
  surface.image_ids=PTR(uint32_t,0xb7482c);surface.property_flags=PTR(uint8_t,0xb285cc);surface.edge_flags=PTR(uint8_t,0xb67d1c);
  surface.row_x_start=PTR(const int32_t,0xbc9f24);surface.row_x_end=PTR(const int32_t,0xbc9b94);surface.row_start_offset=PTR(const int32_t,0xbc9804);
  surface.current_tile=PTR(uint32_t,0xbc9768);surface.random=PTR(const uint8_t,0xacf85c);
@@ -321,7 +321,7 @@ static uint32_t fixture_bridge(const FixtureCase *f)
  r->geometry=PTR(const SavedGameGeometry,0xbca2d0);
  r->terrain=PTR(uint32_t,0xaf598c);
  r->building_ids=PTR(const int16_t,0xb4e6fc);
- r->buildings=PTR(const BuildingTypeRecord,0x7999d8);
+ r->buildings=PTR(const BuildingRecord,0x7999d8);
  r->tile_direction=PTR(const uint8_t,0xadc36c);
  r->random=PTR(const uint8_t,0xacf85c);
  r->images=PTR(uint32_t,0xb7482c);
@@ -376,7 +376,7 @@ static uint32_t fixture_housing_routes(const FixtureCase *f)
  r->geometry=PTR(const SavedGameGeometry,0xbca2d0);
  r->terrain=PTR(uint32_t,0xaf598c);
  r->building_ids=PTR(const int16_t,0xb4e6fc);
- r->buildings=PTR(const BuildingTypeRecord,0x7999d8);
+ r->buildings=PTR(const BuildingRecord,0x7999d8);
  r->tile_direction=PTR(const uint8_t,0xadc36c);
  r->random=PTR(const uint8_t,0xacf85c);
  r->images=PTR(uint32_t,0xb7482c);
@@ -519,7 +519,7 @@ __declspec(dllexport) uint32_t __cdecl fixture_run(const FixtureCase *f)
  }
  if(f->op==3)return SunTempleCanPlace(&placement,PTR(const MonumentImagePart,0x601dd8),(uint32_t)f->extra);
  if(f->op==4){
-  progress.buildings=PTR(BuildingTypeRecord,0x7999d8);progress.walkers=PTR(const WalkerQueryRecord,0xbcd5f8);
+  progress.buildings=PTR(BuildingRecord,0x7999d8);progress.walkers=PTR(const WalkerQueryRecord,0xbcd5f8);
   progress.sun_temple_parts=PTR(const ComplexPartDefinition,0x601de4);
   progress.mausoleum_parts=(const ComplexPartDefinition *)0;
   for(int32_t i=0;i<13;++i){ids[i]=I32(0x596084+16*i);targets[i]=PTR(const int16_t,I32(0x596088+16*i));}
@@ -528,7 +528,7 @@ __declspec(dllexport) uint32_t __cdecl fixture_run(const FixtureCase *f)
  }
  if(f->op>=18&&f->op<=20)return terrain_rules[f->op-18]((uint32_t)f->tool);
  if(f->op==21){GraphicsAndBytes(PTR(uint32_t,0x20000000u+(uint32_t)f->y),f->x,(uint8_t)f->tool);return 0;}
- if(f->op==22)return (uint32_t)CityBuildingsHasTreasury(PTR(const BuildingTypeRecord,0x7999d8),I32(0x78d790));
+ if(f->op==22)return (uint32_t)CityBuildingsHasTreasury(PTR(const BuildingRecord,0x7999d8),I32(0x78d790));
  if(f->op==23)return (uint32_t)pharaoh_building_type_is_0046fde0_group(f->tool);
  if(f->op==24)return (uint32_t)MapRegionMatchesPredicate(&map,f->x,f->y,f->size,f->extra,
      actual_region_rule,(void *)(uintptr_t)(uint32_t)f->tool,PTR(int32_t,0xd3b4e4),PTR(int32_t,0xd3b4e0));
@@ -542,7 +542,7 @@ __declspec(dllexport) uint32_t __cdecl fixture_run(const FixtureCase *f)
   if(active==1&&editor!=1){*PTR(int32_t,base+12)=ledger.treasury;*PTR(uint32_t,base+0x2c8c)=ledger.construction_current_year;}
   return 0;
  }
- if(f->op==28)return (uint32_t)BuildingStoresTreasuryFunds(PTR(const BuildingTypeRecord,0x7999d8),f->x);
+ if(f->op==28)return (uint32_t)BuildingStoresTreasuryFunds(PTR(const BuildingRecord,0x7999d8),f->x);
  calendar.scenario_start_year=PTR(const int16_t,0x7848d8);calendar.current_year=PTR(const int32_t,0x78d7bc);calendar.current_month=PTR(const int32_t,0x78d7c0);
  if(f->op==6)return ConstructionAreaHasEntryPoint(&points,f->x,f->y,f->size,f->extra);
  if(f->op==7){

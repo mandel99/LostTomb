@@ -29,6 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "scenario/PlayerRecord.h"
+#include "building/BuildingRecord.h"
 
 enum { SceneTiles=51984, SceneRows=228, CodecScratch=1200000 };
 typedef union SceneDword { int32_t signedValue; uint32_t value;
@@ -59,7 +60,7 @@ struct MissionScene {
     PyramidTilePlacement pyramidPlacement;
     GodEffectContext pyramidCompletion; /* the inputs of 0x004F53D0 */
     MapBuildingUndo undo;
-    BuildingTypeRecord undoBuildings[4000];
+    BuildingRecord undoBuildings[4000];
     int16_t undoIds[525];
     uint32_t undoCount,undoAvailable;
     uint32_t currentTile,adjacent[8],channelsPending,placementFailed,snapshotCalls;
@@ -176,7 +177,7 @@ struct MissionScene {
     char playerName[32];
 };
 
-_Static_assert(sizeof(BuildingTypeRecord)==264 &&
+_Static_assert(sizeof(BuildingRecord)==264 &&
     sizeof(CityRecord)==0x49d8 &&
     offsetof(CityRecord,initialRank)==0x444c,
     "mission scene aliases retain native record strides");
@@ -278,7 +279,7 @@ static void BindLive(MissionScene *r)
     r->countsContext.players=v->players;r->countsContext.currentPlayer=v->currentPlayer;
     r->ui.players=v->players;r->ui.currentPlayer=v->currentPlayer;
     r->ui.peopleAtAge=v->players[player].peopleAtAge;
-    r->ui.healthBuildings=(const HealthCoverageBuilding *)(const void *)v->buildings;
+    r->ui.healthBuildings=v->buildings;
     r->ui.godStatus=(const int16_t *)(const void *)meta->godStatus;
     r->supply.cities=(const EmpireCityRecord *)(const void *)v->empireCities;
     r->supply.routeLimits=r->saved.destinations[114];
@@ -983,7 +984,7 @@ void MissionSceneMonumentGoalOwners(MissionScene *r,
     struct MonumentGoalScoreLiveState *score)
 {
     GodEffectContext *const g=&r->pyramidCompletion;
-    g->buildings=(GodEffectBuilding *)(void *)r->saved.view.buildings;
+    g->buildings=r->saved.view.buildings;
     g->pyramidStyle=(uint32_t)r->pyramidStyle;
     g->regularPartCounts=(const int32_t *)(const void *)pyramidPartCounts;
     g->styleFivePartCounts=(const int32_t *)(const void *)mastabaPartCounts;
@@ -992,7 +993,7 @@ void MissionSceneMonumentGoalOwners(MissionScene *r,
     g->variantEntryOffsets=pyramidComplexTempleOffsets;
     g->gridStart=&r->geometry.gridStart;g->surface=&r->surface;
     g->segmentBlocked=(const int32_t *)(const void *)&r->pyramidPlacement.missingType;
-    score->buildings=(const BuildingTypeRecord *)(const void *)r->saved.view.buildings;
+    score->buildings=r->saved.view.buildings;
     score->pyramid=&r->pyramid;score->pyramidCompletion=g;score->complex=&r->complex;
     score->library=&r->baseProgress[0];score->caesareum=&r->baseProgress[1];
     score->lighthouse=&r->baseProgress[2];score->smallTomb=&r->baseProgress[3];

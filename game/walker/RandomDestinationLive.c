@@ -92,7 +92,7 @@ void LocustEventStartLive(const LocustEventContext *c) {
     *c->countdown=2632;
     for(int32_t i=1;i<=*c->highestBuilding;i++) {
         if(!(uint8_t)BuildingIsFarm(c->buildings,i)) continue;
-        BuildingTypeRecord *b=&c->buildings[i];
+        BuildingRecord *b=&c->buildings[i];
         for(int j=0;j<9;j++) {
             AdvanceRandomPair(&c->random);
             int32_t width=*c->mapWidth; /* native valid maps have width >= 4 */

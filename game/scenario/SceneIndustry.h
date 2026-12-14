@@ -3,4 +3,4 @@
 #include "building/TypeQueries.h"
 
 void GameFileUpgradeFarmProgress(
-    BuildingTypeRecord buildings[BuildingRecordCount]);
+    BuildingRecord buildings[BuildingRecordCount]);

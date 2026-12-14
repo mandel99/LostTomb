@@ -19,10 +19,10 @@ const TooltipOverlayRule tooltipOverlayRules[52]={
     {1,1,0}, {1,1,0}, {1,1,0}, {0,0,0}, {1,1,0}, {0,0,0},
     {1,1,0}, {0,1,0}, {1,1,0}, {0,0,0},
 };
-_Static_assert(sizeof(BuildingTypeRecord)==0x108,"native building stride");
-_Static_assert(offsetof(BuildingTypeRecord,houseFood)==0x54,"food offset");
-_Static_assert(offsetof(BuildingTypeRecord,housePopulation)==0x1c,"population offset");
-_Static_assert(offsetof(BuildingTypeRecord,houseCrimeRisk)==0xe4,"risk offset");
+_Static_assert(sizeof(BuildingRecord)==0x108,"native building stride");
+_Static_assert(offsetof(BuildingRecord,houseFood)==0x54,"food offset");
+_Static_assert(offsetof(BuildingRecord,housePopulation)==0x1c,"population offset");
+_Static_assert(offsetof(BuildingRecord,houseCrimeRisk)==0xe4,"risk offset");
 _Static_assert(offsetof(HouseModel,foodTypes)==0x28,"model food offset");
 /* The native inline strcpy measures the source first (repne scasb), then
    copies forward in dwords (rep movsd) and the remaining bytes (rep movsb),
@@ -57,7 +57,7 @@ int32_t TooltipHandleOverlayLive(const TooltipOverlayLive *c){
         id=BuildingFollowLink(c->buildings,rawId);overlay=*c->overlay;
     }
     const TooltipOverlayRule *rule=&c->rules[overlay];
-    const BuildingTypeRecord *b=&c->buildings[id];
+    const BuildingRecord *b=&c->buildings[id];
     if(rule->needsBuilding&&!id)return 0;
     if(rule->houseMode==1&&!b->houseSize)return 0;
     if(rule->houseMode==2&&b->houseSize)return 0;

@@ -49,59 +49,59 @@ uint8_t RoyalTombPlacementCheck(const MonumentPlacementContext *c,
 uint8_t AbuSimbelCanPlace(const MonumentPlacementContext *c,
     const MonumentPlacementObject *self,uint32_t cell);
 uint8_t AbuSimbelHasIncomplete(void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress);
 
 /* Native0040D850: actual descriptors self+4C, 25 rows. */
 uint8_t LibraryCanPlace(const MonumentPlacementContext *c,
     const MonumentPlacementObject *self,uint32_t cell);
 uint8_t LibraryHasIncomplete(void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress);
 
 /* Native00416F70: actual descriptors self+4C, 9 rows. */
 uint8_t CaesareumCanPlace(const MonumentPlacementContext *c,
     const MonumentPlacementObject *self,uint32_t cell);
 uint8_t CaesareumHasIncomplete(void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress);
 
 /* Native004E65F0: actual descriptors self+4C, 2 rows. */
 uint8_t MonumentBaseCanPlace(const MonumentPlacementContext *c,
     const MonumentPlacementObject *self,uint32_t cell); /* 0x004E52E0 */
 uint8_t MonumentBaseHasIncomplete(void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress); /* 0x004E5320 */
 uint8_t LighthouseCanPlace(const MonumentPlacementContext *c,
     const MonumentPlacementObject *self,uint32_t cell);
 uint8_t LighthouseHasIncomplete(void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress);
 
 /* Native005456C0: actual descriptors self+1E5C, 167 rows. */
 uint8_t SmallRoyalTombCanPlace(const MonumentPlacementContext *c,
     const MonumentPlacementObject *self,uint32_t cell);
 uint8_t SmallRoyalTombHasIncomplete(void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress);
 
 /* Native0054F3F0: actual descriptors self+5C88, 513 rows. */
 uint8_t GrandRoyalTombCanPlace(const MonumentPlacementContext *c,
     const MonumentPlacementObject *self,uint32_t cell);
 uint8_t GrandRoyalTombHasIncomplete(void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress);
 
 /* Native00555E00: actual descriptors self+4EE0, 437 rows. */
 uint8_t LargeRoyalTombCanPlace(const MonumentPlacementContext *c,
     const MonumentPlacementObject *self,uint32_t cell);
 uint8_t LargeRoyalTombHasIncomplete(void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress);
 
 /* Native00558B60: actual descriptors self+1CBC, 158 rows. */
 uint8_t MediumRoyalTombCanPlace(const MonumentPlacementContext *c,
     const MonumentPlacementObject *self,uint32_t cell);
 uint8_t MediumRoyalTombHasIncomplete(void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress);

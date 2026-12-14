@@ -11,7 +11,7 @@ __declspec(dllexport) uint32_t __cdecl fixture_run(const FixtureCase *f)
 {
  FloodCanalContext c={0};
  c.world=PTR(FloodWorld,f->world);
- c.buildings=PTR(BuildingTypeRecord,0x7999d8);
+ c.buildings=PTR(BuildingRecord,0x7999d8);
  c.terrain=PTR(uint32_t,0xaf598c);
  c.tile_images=PTR(uint32_t,0xb7482c);
  c.building_ids=PTR(const int16_t,0xb4e6fc);

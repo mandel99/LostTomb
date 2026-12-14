@@ -11,7 +11,7 @@ typedef struct NobleLive {
     const int32_t *walkImage; /* 0x00F56324 */
     const int32_t *corpseImage; /* 0x00F5632C */
     const uint8_t *corpseOffsets; /* 0x005D048C */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
 } NobleLive;
 void WalkerNobleActionLive(const NobleLive *c); /* 0x00496F20 */

@@ -21,7 +21,7 @@ typedef struct WarshipHelpersLive {
     int32_t *resultY; /* 0x00D3B4E0 */
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
     const uint8_t *routeBytes; /* 0x00C8AD38, 500 bytes per slot */
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
 } WarshipHelpersLive;
 void WarshipWaitAtWharfLive(const WarshipHelpersLive *c,int32_t walkerId,int32_t *moving); /* 0x004A58E0 */

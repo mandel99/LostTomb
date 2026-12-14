@@ -6,7 +6,7 @@
 #include "rendering/ImageDraw.h"
 
 typedef struct HouseStatusOverlayContext {
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     ImageDrawContext *images;           /* 0x0053E590, receiver 0x00F55BB0 */
     const uint32_t *tileImages;               /* 0x00B7482C */
     const int32_t *currentCell;               /* 0x0070E488 */

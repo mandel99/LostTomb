@@ -5,8 +5,8 @@
 #include "building/BuildingStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,buildingId)==0x5a && offsetof(WalkerQueryRecord,isBoat)==0x76 &&
     offsetof(WalkerQueryRecord,heightAdjustedTicks)==0x77 && offsetof(WalkerQueryRecord,sourceX)==0x2c &&
-    offsetof(WalkerQueryRecord,hitPoints)==0x128 && offsetof(BuildingTypeRecord,boatWalkerId)==0xb4 &&
-    offsetof(BuildingTypeRecord,numWorkers)==0x40 && offsetof(BuildingTypeRecord,walkerSpawnDelay)==0x32,
+    offsetof(WalkerQueryRecord,hitPoints)==0x128 && offsetof(BuildingRecord,boatWalkerId)==0xb4 &&
+    offsetof(BuildingRecord,numWorkers)==0x40 && offsetof(BuildingRecord,walkerSpawnDelay)==0x32,
     "fishing boat layout");
 
 enum { 
@@ -20,7 +20,7 @@ static WalkerQueryRecord *Current(const FishingBoatLive *c)
 }
 
 /* The wharf WORD +0x64 counts the catches waiting to be unloaded. */
-static int16_t Catches(const BuildingTypeRecord *b)
+static int16_t Catches(const BuildingRecord *b)
 {
     return b->wharfCatches;
 }
@@ -31,7 +31,7 @@ static void Sink(WalkerQueryRecord *w)
     w->actionState = WalkerActionDying;
 }
 
-static void HeadToWharf(const FishingBoatLive *c, const BuildingTypeRecord *wharf)
+static void HeadToWharf(const FishingBoatLive *c, const BuildingRecord *wharf)
 {
     WalkerQueryRecord *w;
 
@@ -75,7 +75,7 @@ static void Sail(const FishingBoatLive *c, int32_t speed)
     }
 }
 
-static void Unload(const FishingBoatLive *c, WalkerQueryRecord *w, const BuildingTypeRecord *wharf)
+static void Unload(const FishingBoatLive *c, WalkerQueryRecord *w, const BuildingRecord *wharf)
 {
     int32_t percent = c->scaleToPercent(c->userData, wharf->numWorkers,
         c->laborModels[wharf->buildingType * 10]);
@@ -128,7 +128,7 @@ void WalkerFishingBoatActionLive(const FishingBoatLive *c)
 {
     int32_t id = *c->currentWalker, speed, wharfId, found;
     WalkerQueryRecord *w = &c->walkers[id];
-    BuildingTypeRecord *wharf;
+    BuildingRecord *wharf;
 
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     wharfId = w->buildingId;

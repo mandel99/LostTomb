@@ -5,6 +5,7 @@
 #include "scenario/CampaignStart.h"
 
 #include <stdint.h>
+#include "building/BuildingRecord.h"
 
 typedef struct CampaignContinueState {
     const CampaignIndex *index; /* 0x006FDD08 */
@@ -133,7 +134,7 @@ typedef struct MissionAdvanceState {
     int32_t screenWidth;                          /* 0x00E38DB0 */
     int32_t screenHeight;                         /* 0x00E38DAC */
     void *campaign;                                /* 0x006FDD08 */
-    const MissionBuildingRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     int32_t buildingCount;
     MissionSpecialPositions *specialPositions; /* 0x0070278C */
     void *videoPlayer;                            /* 0x006FDC54 */

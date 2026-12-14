@@ -2,8 +2,8 @@
 #include "map/RotatedBuildings.h"
 #include <stddef.h>
 
-_Static_assert(offsetof(BuildingTypeRecord,venueOrientation)==0xd4 &&
-    offsetof(BuildingTypeRecord,nextPartBuildingId)==0x3a,
+_Static_assert(offsetof(BuildingRecord,venueOrientation)==0xd4 &&
+    offsetof(BuildingRecord,nextPartBuildingId)==0x3a,
     "native adjacent venue fields");
 
 /* Complete native004405C0; reuse prior orientation table. The image bank

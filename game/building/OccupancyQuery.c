@@ -37,7 +37,7 @@ uint32_t RegionHasActiveOccupant(OccupancyState *state,
 uint32_t BuildingRegionHasTerrain4(
     OccupancyState *state, int32_t building)
 {
-    const BuildingTypeRecord *record = &state->buildings[building];
+    const BuildingRecord *record = &state->buildings[building];
     return RegionHasBlockingTile(state,
         record->x, record->y, 3, 3, 4u);
 }
@@ -46,7 +46,7 @@ uint32_t BuildingRegionHasTerrain4(
 uint32_t BuildingHasActiveOccupant(OccupancyState *state,
     int32_t building)
 {
-    const BuildingTypeRecord *record = &state->buildings[building];
+    const BuildingRecord *record = &state->buildings[building];
     return RegionHasActiveOccupant(state,
         record->x, record->y, 3, 3);
 }
@@ -55,7 +55,7 @@ uint32_t BuildingHasActiveOccupant(OccupancyState *state,
 void FarmReduceFertility(OccupancyState *state,
     int32_t building, int32_t percent, uint8_t *soilFertility)
 {
-    const BuildingTypeRecord *record;
+    const BuildingRecord *record;
     uint32_t base;
     int32_t row;
     if ((uint8_t)BuildingHasActiveOccupant(state, building) == 0u)

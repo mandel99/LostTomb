@@ -6,7 +6,7 @@
 #include "scenario/PlayerRecord.h"
 typedef struct FormationSpawnContext {
     const FormationCountRecord *formations; /* 0x00BCB9C8 */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const CityRecord *players; /* 0x00EA1870 */

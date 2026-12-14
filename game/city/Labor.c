@@ -11,11 +11,11 @@ _Static_assert(sizeof(LaborCategory)==20 &&
     sizeof(LaborTypeCategory)==20 &&
     sizeof(LaborBuildingModel)==40 && sizeof(LaborWeight)==8,
     "native labor strides");
-_Static_assert(sizeof(BuildingTypeRecord)==264 &&
-    offsetof(BuildingTypeRecord,buildingType)==0x10 &&
-    offsetof(BuildingTypeRecord,housesCovered)==0x18 &&
-    offsetof(BuildingTypeRecord,laborShare)==0x1a &&
-    offsetof(BuildingTypeRecord,resourceId)==0x43,
+_Static_assert(sizeof(BuildingRecord)==264 &&
+    offsetof(BuildingRecord,buildingType)==0x10 &&
+    offsetof(BuildingRecord,housesCovered)==0x18 &&
+    offsetof(BuildingRecord,laborShare)==0x1a &&
+    offsetof(BuildingRecord,resourceId)==0x43,
     "native labor building fields");
 
 static int32_t SignedDword(uint32_t bits)
@@ -27,11 +27,11 @@ static int32_t AddDword(int32_t a,int32_t b)
 { return SignedDword((uint32_t)a+(uint32_t)b); }
 static int32_t SubtractDword(int32_t a,int32_t b)
 { return SignedDword((uint32_t)a-(uint32_t)b); }
-static uint16_t BuildingFlag38(const BuildingTypeRecord *building)
+static uint16_t BuildingFlag38(const BuildingRecord *building)
 {
     return (uint16_t)building->prevPartBuildingId;
 }
-static void StoreShare(BuildingTypeRecord *building,int32_t value)
+static void StoreShare(BuildingRecord *building,int32_t value)
 {
     building->laborShare=(int16_t)(uint16_t)(uint32_t)value;
 }
@@ -45,7 +45,7 @@ void CityLaborRebuildDemand(const CityLaborContext *c)
         c->categories[i].demand=0;
     }
     for(uint32_t id=1;SignedDword(id)<=*c->highestBuildingId;++id){
-        BuildingTypeRecord *const building=&c->buildings[id];
+        BuildingRecord *const building=&c->buildings[id];
         if(building->state!=BuildingStateInUse) continue;
         int32_t group=c->typeCategories[building->buildingType].category;
         if(group==0 && (uint8_t)BuildingIsFloodplainFarm(
@@ -129,7 +129,7 @@ void CityLaborRebuildBuildingShares(const CityLaborContext *c)
 {
     (void)ScaleValueToPercent(100,c->categories[8].buildingCount);
     for(uint32_t id=1;SignedDword(id)<=*c->highestBuildingId;++id){
-        BuildingTypeRecord *const building=&c->buildings[id];
+        BuildingRecord *const building=&c->buildings[id];
         if(building->state!=BuildingStateInUse) continue;
         const int32_t group=
             c->typeCategories[building->buildingType].category;
@@ -152,7 +152,7 @@ void CityLaborRebuildBuildingShares(const CityLaborContext *c)
     }
 }
 
-static void StoreWorkers(BuildingTypeRecord *building,int32_t value)
+static void StoreWorkers(BuildingRecord *building,int32_t value)
 {
     const uint16_t bits=(uint16_t)(uint32_t)value;
     memcpy(&building->numWorkers,&bits,sizeof(bits));
@@ -166,7 +166,7 @@ void CityLaborAssignBuildings(const CityLaborContext *c,
         left[i]=c->categories[i].allocated<c->categories[i].demand;
     int32_t bound=*c->highestBuildingId;
     if(bound>=1) for(int32_t id=1;;++id){
-        BuildingTypeRecord *const b=&c->buildings[id];
+        BuildingRecord *const b=&c->buildings[id];
         if(b->state!=BuildingStateInUse) goto nextFirst;
         const int32_t group=c->typeCategories[b->buildingType].category;
         if((group==0 || group==1) && (uint8_t)BuildingIsFloodplainFarm(c->industry,id)!=0)
@@ -203,7 +203,7 @@ nextFirst:
         left[i]=left[i]<allocated?SubtractDword(allocated,left[i]):0;
     }
     if(bound>=1) for(int32_t id=1;;++id){
-        BuildingTypeRecord *const b=&c->buildings[id];
+        BuildingRecord *const b=&c->buildings[id];
         if(b->state!=BuildingStateInUse) goto nextSecond;
         const int32_t group=c->typeCategories[b->buildingType].category;
         if(group==0){
@@ -226,7 +226,7 @@ nextSecond:
         bound=*c->highestBuildingId;if(id+1>bound) break;
     }
     if(bound>=1) for(int32_t id=1;;++id){
-        BuildingTypeRecord *const b=&c->buildings[id];
+        BuildingRecord *const b=&c->buildings[id];
         if(b->state==BuildingStateInUse && b->buildingType==FerryLanding){
             if(b->numWorkers!=0 && c->buildings[b->linkedFerryBuildingId].numWorkers>0)
                 FerryUpdateTiles(ferry,id,1,1);

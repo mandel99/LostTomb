@@ -16,7 +16,7 @@ _Static_assert(offsetof(NativeLegionRecord, strengthClass) == 0x04 &&
     offsetof(NativeLegionRecord, alternateOrder) == 0x77 &&
     offsetof(NativeLegionRecord, moveOrderActive) == 0x7e &&
     sizeof(NativeLegionRecord) == 0x90, "legion record layout");
-_Static_assert(offsetof(BuildingTypeRecord, buildingType) == 0x10,
+_Static_assert(offsetof(BuildingRecord, buildingType) == 0x10,
     "building type offset");
 
 /* 0x00414D68: this window passes only mouse, paint and cursor messages. */

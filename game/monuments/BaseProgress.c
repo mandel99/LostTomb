@@ -4,12 +4,12 @@
 #include "core/X87Numeric.h"
 #include "walker/WalkerStateIds.h"
 
-_Static_assert(offsetof(BuildingTypeRecord,abuSimbelStage)==0x54 &&
-    offsetof(BuildingTypeRecord,royalTombProgress)==0x60 &&
-    offsetof(BuildingTypeRecord,royalTombStock)==0x98,
+_Static_assert(offsetof(BuildingRecord,abuSimbelStage)==0x54 &&
+    offsetof(BuildingRecord,royalTombProgress)==0x60 &&
+    offsetof(BuildingRecord,royalTombStock)==0x98,
     "native monument stage overlays");
 
-static uint8_t MonumentWorkerActive(BuildingTypeRecord *buildings,
+static uint8_t MonumentWorkerActive(BuildingRecord *buildings,
     const WalkerQueryRecord *walkers, int32_t buildingId,
     uint8_t masonAction1, uint8_t masonAction2,
     uint8_t masonAction3, int32_t adjustToMain)
@@ -42,7 +42,7 @@ static uint8_t MonumentWorkerActive(BuildingTypeRecord *buildings,
 
 /* Complete logical-byte C translation of Pharaoh.exe 0x0040EC20. */
 uint8_t LibraryMonumentWorkerActive(
-    BuildingTypeRecord *buildings,
+    BuildingRecord *buildings,
     const WalkerQueryRecord *walkers, int32_t buildingId)
 {
     return MonumentWorkerActive(
@@ -51,7 +51,7 @@ uint8_t LibraryMonumentWorkerActive(
 
 /* Complete logical-byte C translation of Pharaoh.exe 0x00417590. */
 uint8_t CaesareumMonumentWorkerActive(
-    BuildingTypeRecord *buildings,
+    BuildingRecord *buildings,
     const WalkerQueryRecord *walkers, int32_t buildingId)
 {
     return MonumentWorkerActive(
@@ -60,7 +60,7 @@ uint8_t CaesareumMonumentWorkerActive(
 
 /* Complete logical-byte zero-callee C translation of Pharaoh.exe 0x004E6B20. */
 uint8_t LighthouseMonumentWorkerActive(
-    BuildingTypeRecord *buildings,
+    BuildingRecord *buildings,
     const WalkerQueryRecord *walkers, int32_t buildingId)
 {
     return MonumentWorkerActive(
@@ -71,7 +71,7 @@ uint8_t LighthouseMonumentWorkerActive(
    Abu Simbel always asks its main building; only a carpenter or a
    stonemason counts, and a laborer clears the assignment. */
 uint8_t AbuSimbelMonumentWorkerActive(
-    BuildingTypeRecord *buildings,
+    BuildingRecord *buildings,
     const WalkerQueryRecord *walkers, int32_t buildingId)
 {
     buildingId -= buildings[buildingId].subtype;
@@ -91,7 +91,7 @@ uint8_t AbuSimbelMonumentWorkerActive(
     return 0;
 }
 
-typedef uint8_t (*WorkerPredicate)(BuildingTypeRecord *,
+typedef uint8_t (*WorkerPredicate)(BuildingRecord *,
     const WalkerQueryRecord *,int32_t);
 
 /* Native immutable vtable slot24h targets are established in Ghidra:
@@ -173,7 +173,7 @@ int32_t LighthouseProgress(BaseMonumentProgress *c,
 }
 
 /* Complete prior CampaignScoreNumeric C reuse, native00401540. */
-int32_t AbuSimbelProgress(const BuildingTypeRecord *buildings,
+int32_t AbuSimbelProgress(const BuildingRecord *buildings,
     int32_t building,int32_t output[4])
 {
     const int32_t root=building-buildings[building].subtype;
@@ -185,10 +185,10 @@ int32_t AbuSimbelProgress(const BuildingTypeRecord *buildings,
 }
 
 /* Complete prior MonumentProgress C leaf, native005477E0, logical AL. */
-uint8_t RoyalTombWorkerActive(BuildingTypeRecord *buildings,
+uint8_t RoyalTombWorkerActive(BuildingRecord *buildings,
     const WalkerQueryRecord *walkers,int32_t building)
 {
-    BuildingTypeRecord *b=&buildings[building];
+    BuildingRecord *b=&buildings[building];
     const WalkerQueryRecord *w;
     uint32_t state;
     if (!b->monumentWorkerId) return 0;

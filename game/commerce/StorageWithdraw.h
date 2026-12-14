@@ -3,7 +3,7 @@
 #include "commerce/StorageQueries.h"
 
 typedef struct StorageWithdrawContext {
-    BuildingTypeRecord *buildings; /* 0x007999D8, 4000 x 264 */
+    BuildingRecord *buildings; /* 0x007999D8, 4000 x 264 */
     /* Player 0's cells; player p adds p*0x49D8 bytes like the native. */
     uint32_t *withdrawn; /* 0x00EA60D0, resource DWORDs */
     uint32_t *stored;    /* 0x00EA6160, resource DWORDs */

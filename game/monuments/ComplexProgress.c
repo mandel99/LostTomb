@@ -21,16 +21,16 @@ __declspec(noinline) void SunTempleCountSpotWalkers(
 }
 
 _Static_assert(sizeof(ComplexPartDefinition) == 52 &&
-    offsetof(BuildingTypeRecord, complexProgressFlags) == 0x64,
+    offsetof(BuildingRecord, complexProgressFlags) == 0x64,
     "native complex definition/flags layout");
 
 /* Reuse completed MonumentComplexQueries.c, with actual record state.
  * Port correction: rejected actions of known worker types must clear the
  * DWORD claim too. The earlier generic clean helper returned without clearing. */
-static uint8_t ComplexWorker(BuildingTypeRecord *buildings,
+static uint8_t ComplexWorker(BuildingRecord *buildings,
     const WalkerQueryRecord *walkers, int32_t building, int mausoleum)
 {
-    BuildingTypeRecord *b = &buildings[building];
+    BuildingRecord *b = &buildings[building];
     const WalkerQueryRecord *w;
     uint32_t state;
     if (mausoleum && b->buildingType != Mausoleum) return 0;
@@ -50,14 +50,14 @@ clear:
 }
 
 __declspec(noinline) uint8_t MausoleumMonumentWorkerActive(
-    BuildingTypeRecord *buildings, const WalkerQueryRecord *walkers,
+    BuildingRecord *buildings, const WalkerQueryRecord *walkers,
     int32_t building)
 {
     return ComplexWorker(buildings, walkers, building, 1);
 }
 
 __declspec(noinline) uint8_t SunTempleMonumentWorkerActive(
-    BuildingTypeRecord *buildings, const WalkerQueryRecord *walkers,
+    BuildingRecord *buildings, const WalkerQueryRecord *walkers,
     int32_t building)
 {
     return ComplexWorker(buildings, walkers, building, 0);
@@ -93,7 +93,7 @@ int32_t MausoleumProgress(ComplexProgressContext *c,
     }
     for (int32_t i = 0; i < 116; ++i) {
         const int32_t id = root + i;
-        BuildingTypeRecord *b = &c->buildings[id];
+        BuildingRecord *b = &c->buildings[id];
         uint32_t kind, stage;
         if (MausoleumMonumentWorkerActive(c->buildings,c->walkers,id) &&
             !CountWorker(c,id,&q,&q10,&u,&o)) return 0;
@@ -132,7 +132,7 @@ int32_t SunTempleProgress(ComplexProgressContext *c,
     int32_t globalO=0,globalQ=0,percent;
     for (int32_t i=0;i<100;++i) {
         const int32_t id=root+i;
-        BuildingTypeRecord *b=&c->buildings[id];
+        BuildingRecord *b=&c->buildings[id];
         uint32_t stage;
         if (SunTempleMonumentWorkerActive(c->buildings,c->walkers,id) &&
             !CountWorker(c,id,&q,&q10,&u,&o)) return 0;

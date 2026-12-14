@@ -7,9 +7,9 @@
 #include <stddef.h>
 #include "building/BuildingTypeIds.h"
 
-static const BuildingTypeRecord *ScoreBuilding(const CityScoreContext *c, int32_t id)
+static const BuildingRecord *ScoreBuilding(const CityScoreContext *c, int32_t id)
 {
-    return (const BuildingTypeRecord *)(const void *)c->buildings + id;
+    return c->buildings + id;
 }
 
 static const CityRecord *ScorePlayer(const CityScoreContext *c)

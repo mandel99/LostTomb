@@ -3,12 +3,12 @@
 #include <stddef.h>
 #include "scenario/PlayerRecord.h"
 _Static_assert(sizeof(WalkerQueryRecord) == 0x184, "walker stride");
-_Static_assert(sizeof(BuildingTypeRecord) == 0x108, "building stride");
-_Static_assert(offsetof(BuildingTypeRecord, boatWalkerId) == 0xb4, "boat ID");
+_Static_assert(sizeof(BuildingRecord) == 0x108, "building stride");
+_Static_assert(offsetof(BuildingRecord, boatWalkerId) == 0xb4, "boat ID");
 _Static_assert(offsetof(WalkerQueryRecord, reserved8) == 0x6e, "boat bytes");
 int32_t FishingSelectDestination(const FishingContext *c, int32_t buildingId)
 {
-    BuildingTypeRecord *b = &c->buildings[buildingId];
+    BuildingRecord *b = &c->buildings[buildingId];
     int32_t boatId = b->boatWalkerId;
     if (!boatId) return 0;
     const WalkerQueryRecord *boat = &c->walkers[boatId];
@@ -37,7 +37,7 @@ void FishingWaitAtBuilding(const FishingContext *c, int32_t walkerId, int32_t bu
     w->waitTicks = 0;
     w->animationFrame = 0;
     if (!buildingId) return;
-    BuildingTypeRecord *b = &c->buildings[buildingId];
+    BuildingRecord *b = &c->buildings[buildingId];
     int32_t savedX = *c->resultX, savedY = *c->resultY;
     b->boatWalkerId = (int16_t)walkerId;
     uint8_t size = b->size;

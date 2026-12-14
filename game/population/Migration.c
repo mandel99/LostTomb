@@ -15,8 +15,6 @@
    the original, instead of being inlined into their callers. */
 #define MigrationOutOfLine __declspec(noinline)
 
-_Static_assert(sizeof(MigrationHouse) == sizeof(BuildingTypeRecord),
-    "migration view covers the shared building record");
 _Static_assert(offsetof(WalkerQueryRecord, state) == 0x0e &&
     offsetof(WalkerQueryRecord, waitTicks) == 0x36 &&
     offsetof(WalkerQueryRecord, actionState) == 0x38 &&
@@ -39,7 +37,7 @@ void HousingRebuildCapacity(MigrationContext *context)
     PopulationClearPlayer2Capacity(second->playerActive,
         &second->totalCapacity, &second->roomInHouses);
     HousePopulationRebuildList(
-        (const BuildingTypeRecord *)context->buildings,
+        context->buildings,
         *context->highestBuildingId, context->houseIds, context->houseCount);
     count = (uint32_t)*context->houseCount;
     *context->houseIndex = 0;
@@ -48,7 +46,7 @@ void HousingRebuildCapacity(MigrationContext *context)
     }
     *context->houseIndex = (int32_t)count;
     for (uint32_t index = 0; index < count; ++index) {
-        MigrationHouse *house = &context->buildings[context->houseIds[index]];
+        BuildingRecord *house = &context->buildings[context->houseIds[index]];
         CityRecord *city;
         uint32_t capacity, room;
 
@@ -65,7 +63,7 @@ void HousingRebuildCapacity(MigrationContext *context)
         /* Native counters add modulo 32 bits. */
         city->totalCapacity = (int32_t)((uint32_t)city->totalCapacity + capacity);
         city->roomInHouses = (int32_t)((uint32_t)city->roomInHouses + room);
-        if (!house->houseIsSick) {
+        if (!house->houseDiseaseState) {
             house->housePopulationRoom = (int16_t)room;
         }
         if (house->housePopulation > house->houseHighestPopulation) {
@@ -83,12 +81,12 @@ MigrationOutOfLine void MigrationCreateImmigrants(
     int32_t walkerId = WalkerCreate(context->walkerCreate,
         (uint8_t)playerId, MigrationWalkerImmigrant,
         city->kingdomEntryX, city->kingdomEntryY, WalkerDirectionTop);
-    MigrationHouse *house = &context->buildings[buildingId];
+    BuildingRecord *house = &context->buildings[buildingId];
     WalkerQueryRecord *walker = &context->walkerCreate->walkers[walkerId];
     uint8_t delay;
 
     house->immigrantWalkerId = (int16_t)walkerId;
-    delay = house->houseWalkerGenerationDelay & MigrationDelayMask;
+    delay = house->spawnWaitRandom & MigrationDelayMask;
     walker->actionState = MigrationActionCreated;
     walker->targetBuildingId = (int16_t)buildingId;
     walker->waitTicks = (int16_t)(delay + MigrationArrivalDelay);
@@ -107,7 +105,7 @@ MigrationOutOfLine void PopulationManagerProcessImmigration(
 
     if ((int32_t)count > 0 && (int32_t)remaining > 0) {
         do {
-            MigrationHouse *house = &context->buildings[context->houseIds[index++]];
+            BuildingRecord *house = &context->buildings[context->houseIds[index++]];
             int32_t walkerId = house->immigrantWalkerId;
             if (walkerId && context->walkerCreate->walkers[walkerId].state !=
                     MigrationWalkerAlive) {
@@ -123,7 +121,7 @@ MigrationOutOfLine void PopulationManagerProcessImmigration(
     if ((int32_t)count > 0) {
         while ((int32_t)remaining > 0) {
             int32_t buildingId = context->houseIds[index++];
-            MigrationHouse *house = &context->buildings[buildingId];
+            BuildingRecord *house = &context->buildings[buildingId];
             *context->houseIndex = (int32_t)index;
             if (house->distanceFromEntry > 0 &&
                 house->housePopulationRoom >= MigrationLargeRoom &&
@@ -150,7 +148,7 @@ MigrationOutOfLine void PopulationManagerProcessImmigration(
     if ((int32_t)count > 0) {
         while ((int32_t)remaining > 0) {
             int32_t buildingId = context->houseIds[index++];
-            MigrationHouse *house = &context->buildings[buildingId];
+            BuildingRecord *house = &context->buildings[buildingId];
             *context->houseIndex = (int32_t)index;
             if (house->distanceFromEntry > 0) {
                 int32_t space = house->housePopulationRoom;
@@ -201,7 +199,7 @@ MigrationOutOfLine void PopulationManagerProcessEmigration(
         }
         while ((int32_t)remaining > 0) {
             int32_t buildingId = context->houseIds[index++];
-            const MigrationHouse *house = &context->buildings[buildingId];
+            const BuildingRecord *house = &context->buildings[buildingId];
             int32_t people;
             *context->houseIndex = (int32_t)index;
             people = house->housePopulation;
@@ -259,7 +257,7 @@ MigrationOutOfLine void CityPopulationChange(
 MigrationOutOfLine void MigrationCreateEmigrants(
     MigrationContext *context, int32_t buildingId, int32_t people)
 {
-    MigrationHouse *house = &context->buildings[buildingId];
+    BuildingRecord *house = &context->buildings[buildingId];
     WalkerQueryRecord *walker;
     int32_t walkerId;
 
@@ -290,7 +288,7 @@ void PopulationManagerHandleHouseOverpopulation(MigrationContext *context)
         return;
     }
     do {
-        MigrationHouse *house = &context->buildings[context->houseIds[index]];
+        BuildingRecord *house = &context->buildings[context->houseIds[index]];
         int16_t room = house->housePopulationRoom;
         *context->houseIndex = index + 1;
         if (room < 0) {
@@ -397,7 +395,7 @@ MigrationOutOfLine void PopulationManagerPopulationAgeing(MigrationContext *cont
             PopulationAgeGroup(city->peopleAtAge, decade),
             context->deathRates[city->healthRating / 10][decade]);
         amount = HousePopulationRemove(
-            (BuildingTypeRecord *)context->buildings, city, amount + carry);
+            context->buildings, city, amount + carry);
         PopulationRemoveFromDecade(context->cities,
             (int32_t)*context->currentPlayer, decade, amount);
         carry = 0;
@@ -415,7 +413,7 @@ MigrationOutOfLine void PopulationManagerPopulationBirths(MigrationContext *cont
         int32_t added = AdjustByPercentage(
             PopulationAgeGroup(city->peopleAtAge, group),
             context->birthRates[group]);
-        added = HousePopulationAdd((BuildingTypeRecord *)context->buildings,
+        added = HousePopulationAdd(context->buildings,
             context->houseModels, city, added);
         city = CurrentCity(context);
         city->peopleAtAge[0] = (int16_t)(city->peopleAtAge[0] + (int16_t)added);
@@ -435,7 +433,7 @@ MigrationOutOfLine void PopulationUpdateWorkforce(MigrationContext *context)
     if (count > 0) {
         *context->houseIndex = count;
         for (int32_t index = 0; index < count; ++index) {
-            const MigrationHouse *house = &context->buildings[context->houseIds[index]];
+            const BuildingRecord *house = &context->buildings[context->houseIds[index]];
             if (house->housePopulation > 0) {
                 if (house->subtype < LowerClassLevels) {
                     lower += house->housePopulation;

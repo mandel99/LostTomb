@@ -17,7 +17,7 @@ typedef struct SceneRecords {
     uint32_t *derivedFlag, *statePairFirst, *statePairSecond;
     int32_t *routeResetValues; /* 12996 DWORDs */
     int16_t *routeWalkerIds; /* 1000 WORDs */
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     WalkerQueryRecord *walkers;
     const struct BuildingStorageRecord *storages; /* 0x007900B8, 200 records */
     const FerryPathRecord *ferryPaths; /* 50 records */

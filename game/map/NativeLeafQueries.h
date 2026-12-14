@@ -3,7 +3,7 @@
 #include "building/TypeQueries.h"
 
 typedef struct NativeMapLeafContext {
-    volatile BuildingTypeRecord *buildings;  /* 0x007999D8 */
+    volatile BuildingRecord *buildings;  /* 0x007999D8 */
     const volatile int16_t *buildingGrid;          /* 0x00B4E6FC */
     const volatile int32_t *width;                  /* 0x00BCA2D0 */
     const volatile int32_t *height;                 /* 0x00BCA2D4 */
@@ -24,7 +24,7 @@ typedef struct NativeMapLeafContext {
 
 typedef struct WaterTargetContext {
     const volatile WalkerQueryRecord *walkers;   /* 0x00BCD5F8 */
-    volatile BuildingTypeRecord *buildings;      /* 0x007999D8 */
+    volatile BuildingRecord *buildings;      /* 0x007999D8 */
     const volatile int16_t *walkerHeads;               /* 0x00B350DC */
     const volatile uint32_t *terrain;                   /* 0x00AF598C */
     const volatile int32_t *width;                      /* 0x00BCA2D0 */

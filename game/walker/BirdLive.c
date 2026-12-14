@@ -75,7 +75,7 @@ void WalkerBirdActionLive(const BirdLive *c)
 {
     WalkerQueryRecord *w = Current(c);
     const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
-    const BuildingTypeRecord *lodge;
+    const BuildingRecord *lodge;
     int16_t *animals;
     uint16_t count;
     int32_t herd, direction;

@@ -10,7 +10,7 @@ __declspec(dllexport) int32_t __cdecl fixture_run(const FixtureCase *f)
  StorageSourceContext c;
  d.difference_x=PTR(volatile uint32_t,0xd3b4fc);
  d.difference_y=PTR(volatile uint32_t,0xd3b4f8);
- c.buildings=PTR(const BuildingTypeRecord,0x7999d8);
+ c.buildings=PTR(const BuildingRecord,0x7999d8);
  c.slots=PTR(const StorageSourceSlot,0x7900bc);
  c.slot_count=PTR(const int32_t,0x78d788);
  c.players=PTR(const uint8_t,0xea1870);

@@ -4,8 +4,8 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(BuildingTypeRecord,immigrantWalkerId)==0x2e && offsetof(BuildingTypeRecord,housePopulation)==0x1c &&
-    offsetof(BuildingTypeRecord,distanceFromEntry)==0x20 && offsetof(WalkerQueryRecord,targetBuildingId)==0x5c &&
+_Static_assert(offsetof(BuildingRecord,immigrantWalkerId)==0x2e && offsetof(BuildingRecord,housePopulation)==0x1c &&
+    offsetof(BuildingRecord,distanceFromEntry)==0x20 && offsetof(WalkerQueryRecord,targetBuildingId)==0x5c &&
     offsetof(WalkerQueryRecord,crossCountryTerrainTimer)==0x40, "frog fields");
 
 enum { Corpse = 4, Waiting = 8, Hopping = 9, Jumping = 10, FrogFrames = 9, FrogTerrainUsage = 6,
@@ -25,7 +25,7 @@ static void FrogDebug(const FrogLive *c, const char *format, int32_t id)
     c->outputDebug(c->userData, text);
 }
 
-static void FrogHop(const FrogLive *c, BuildingTypeRecord *home, int32_t speed)
+static void FrogHop(const FrogLive *c, BuildingRecord *home, int32_t speed)
 {
     WalkerQueryRecord *w = CurrentFrog(c);
     w->isGhost = 0;
@@ -52,7 +52,7 @@ static void FrogHop(const FrogLive *c, BuildingTypeRecord *home, int32_t speed)
     }
 }
 
-static void FrogJump(const FrogLive *c, BuildingTypeRecord *home)
+static void FrogJump(const FrogLive *c, BuildingRecord *home)
 {
     WalkerQueryRecord *w = CurrentFrog(c);
     int32_t ticks;
@@ -76,7 +76,7 @@ void WalkerFrogActionLive(const FrogLive *c)
 {
     int32_t id = *c->currentWalker, speed, direction;
     WalkerQueryRecord *w = &c->walkers[id];
-    BuildingTypeRecord *home;
+    BuildingRecord *home;
     w->terrainUsage = FrogTerrainUsage;
     w->cartImageId = 0;
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;

@@ -56,7 +56,7 @@ void LighthouseDrawWorkSpots(MonumentSpotGroupDrawContext *c,
 void RoyalTombDrawWorkSpots(MonumentSpotGroupDrawContext *c,
     int32_t x,int32_t y,int32_t buildingId)
 {
-    const BuildingTypeRecord *const b=&c->buildings[buildingId];
+    const BuildingRecord *const b=&c->buildings[buildingId];
     const int32_t table=c->royalTombSpotTable(c->operations->userData,
         b->royalTombChamberKind);
     if(table<0)return;

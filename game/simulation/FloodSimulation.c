@@ -70,7 +70,7 @@ void FloodManagerComputeNextFloodQuality(
    reads are explicit inputs here; the flood settings object is native ECX. */
 int32_t FloodManagerGetFloodQuality(
     const FloodplainSettings *settings,
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     int32_t osirisComplexBuildingId, int16_t osirisComplexCount)
 {
     int32_t quality = settings->quality;

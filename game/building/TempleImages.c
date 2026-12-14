@@ -7,8 +7,8 @@
 
 _Static_assert(sizeof(GatehouseImagePart)==16 &&
     sizeof(TempleDecorationImage)==20 &&
-    offsetof(BuildingTypeRecord,prevPartBuildingId)==0x38 &&
-    offsetof(BuildingTypeRecord,nextPartBuildingId)==0x3a &&
+    offsetof(BuildingRecord,prevPartBuildingId)==0x38 &&
+    offsetof(BuildingRecord,nextPartBuildingId)==0x3a &&
     offsetof(CityRecord,templeComplexBuildingId)==0x472c,
     "native gatehouse and temple image inputs");
 
@@ -22,7 +22,7 @@ static CityRecord *Player(TempleImageContext *c)
 void GatehouseUpdateMap(TempleImageContext *c,int32_t id)
 {
     MapSurfaceContext *const s=c->surface;
-    const BuildingTypeRecord *const b=&s->buildings[id];
+    const BuildingRecord *const b=&s->buildings[id];
     const int32_t x=b->x,y=b->y;
     int32_t god=CityGodWithStatus(c->godStatus,2);
     if (god==-1) {god=CityGodWithStatus(c->godStatus,1);if(god==-1)god=Osiris;}
@@ -65,7 +65,7 @@ void TempleComplexSetTile(TempleImageContext *c,
 
 void TempleComplexUpdateDecoration(TempleImageContext *c,int32_t id)
 {
-    const BuildingTypeRecord *const b=&c->surface->buildings[id];
+    const BuildingRecord *const b=&c->surface->buildings[id];
     const int32_t direction=b->orientation,turn=direction/2;
     const int32_t x=Add(b->x,c->tables->origins[turn][0]);
     const int32_t y=Add(b->y,c->tables->origins[turn][1]);
@@ -90,7 +90,7 @@ void TempleComplexUpdateMap(TempleImageContext *c,
     int32_t id,uint32_t imageOffset)
 {
     MapSurfaceContext *const s=c->surface;
-    BuildingTypeRecord *b=&s->buildings[id];
+    BuildingRecord *b=&s->buildings[id];
     if (b->prevPartBuildingId!=0)return; /* previous part */
     const int32_t direction=b->orientation;
     int32_t current=id,index=0;

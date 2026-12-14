@@ -5,7 +5,7 @@
 #include "map/RoadAccess.h"
 typedef struct RecruitmentLiveContext {
     FormationCountRecord *formations;
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     WalkerQueryRecord *walkers;
     WalkerCreateContext *create;
     RoadAccessContext *road;

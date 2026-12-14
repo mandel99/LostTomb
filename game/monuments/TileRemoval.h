@@ -3,6 +3,7 @@
 #include "monuments/Stages.h"
 
 #include <stdint.h>
+#include "building/BuildingRecord.h"
 
 typedef void (*RemoveBuildingTileFunction)(
     void *userData, int32_t buildingId, int32_t x, int32_t y);
@@ -15,7 +16,7 @@ typedef void (*SetTerrainFunction)(
    +0x4EE0 (large) and +0x5C88 (grand), the last (shaft) part at object +0x50: small 0x006F9320, medium 0x006F5648, large 0x006DE9E0,
    grand 0x006E9188. */
 typedef struct MonumentTileContext {
-    const MonumentStageBuilding *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const int32_t *mapGridStart; /* 0x00BCA2D8 */
     int32_t *tileRows; /* 0x00BC9738 */
     int32_t *tileColumns; /* 0x00BC973C */
@@ -40,7 +41,7 @@ typedef struct MonumentTileContext {
 } MonumentTileContext;
 
 void PyramidStampFootprint(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, int32_t mapWidth, int32_t mapHeight,
     int32_t gridStart, const int32_t *farmDisplayTileOffsets,
     uint32_t *terrain, int16_t *buildingIds,

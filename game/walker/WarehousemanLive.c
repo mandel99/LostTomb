@@ -21,12 +21,12 @@ enum {     StorageYardPart = 0x49,
     RouteReached = 8, RouteFinished = 9, RouteLost = 10,
     WalkGroup = 82, CorpseGroup = 83 /* 0x00F55E44, 0x00F55E4C */ };
 
-static BuildingTypeRecord *Bld(const WarehousemanLive *c, int32_t id)
+static BuildingRecord *Bld(const WarehousemanLive *c, int32_t id)
 {
     return &c->buildings[id];
 }
 
-static const uint8_t *Policies(const WarehousemanLive *c, const BuildingTypeRecord *b)
+static const uint8_t *Policies(const WarehousemanLive *c, const BuildingRecord *b)
 {
     return c->slots[b->storageId].resourceState;
 }
@@ -46,7 +46,7 @@ static WalkerQueryRecord *Current(const WarehousemanLive *c)
    at most 800 and the getter's free space; removed from the source. */
 int32_t GranaryTakeFoodLive(const WarehousemanLive *c, int32_t getter, int32_t source)
 {
-    const BuildingTypeRecord *a = Bld(c, getter), *b = Bld(c, source);
+    const BuildingRecord *a = Bld(c, getter), *b = Bld(c, source);
     const uint8_t *wanted = Policies(c, a), *held = Policies(c, b);
     int32_t best = 0, food = 0;
 
@@ -74,7 +74,7 @@ int32_t GranaryGettingDestinationLive(const WarehousemanLive *c, int32_t walker,
     if (*c->editorActive != 0 || resource <= 0 || resource > 8 || PlayerStop(c, resource) != 0) return 0;
     *c->candidateCount = 0;
     for (id = 1; id <= *c->highestBuilding; ++id) {
-        const BuildingTypeRecord *b = Bld(c, id);
+        const BuildingRecord *b = Bld(c, id);
         const int16_t type = b->buildingType;
         int16_t limit;
         if (b->state != BuildingStateInUse || (type != Granary && type != GranaryUpgraded) || b->hasRoadAccess == 0 ||
@@ -102,7 +102,7 @@ int32_t GranaryGettingDestinationLive(const WarehousemanLive *c, int32_t walker,
    native passes the getter's road x as both of its coordinates. */
 int32_t GranaryGettingSourceLive(const WarehousemanLive *c, int32_t getter)
 {
-    const BuildingTypeRecord *a = Bld(c, getter);
+    const BuildingRecord *a = Bld(c, getter);
     const uint8_t *wanted = Policies(c, a);
     int32_t count = 0, best = 0, bestDistance = 10000;
 
@@ -111,7 +111,7 @@ int32_t GranaryGettingSourceLive(const WarehousemanLive *c, int32_t getter)
     if (*c->editorActive != 0 || count <= 0) return 0;
     for (int32_t i = 0; i < *c->granaryCount; ++i) {
         const int32_t id = c->granaryList[i];
-        const BuildingTypeRecord *g = Bld(c, id);
+        const BuildingRecord *g = Bld(c, id);
         const uint8_t *held;
         int32_t stock = 0, distance;
         if (g->roadNetworkId != a->roadNetworkId) continue;
@@ -147,7 +147,7 @@ int32_t BuildingRequestDestinationLive(const WarehousemanLive *c, int32_t walker
     if (kind == 0) return 0;
     *c->candidateCount = 0;
     for (id = 1; id <= *c->highestBuilding; ++id) {
-        const BuildingTypeRecord *b = Bld(c, id);
+        const BuildingRecord *b = Bld(c, id);
         if (b->state != BuildingStateInUse || !IndustryAcceptsGoods(b->buildingType) || b->hasRoadAccess == 0 ||
                 b->distanceFromEntry <= 0 || b->subtype != kind || (int32_t)b->roadNetworkId != network) continue;
         c->candidateBuildings[count] = id;
@@ -170,7 +170,7 @@ void WalkerWarehousemanUnloadLive(const WarehousemanLive *c, int32_t amount,
     int32_t walker, int32_t network, int32_t finish)
 {
     WalkerQueryRecord *w = &c->walkers[walker];
-    BuildingTypeRecord *b = Bld(c, w->entertainmentBuildingId);
+    BuildingRecord *b = Bld(c, w->entertainmentBuildingId);
     const int16_t type = b->buildingType;
     int16_t load;
 
@@ -379,7 +379,7 @@ static int Idle(const WarehousemanLive *c, int32_t id, int32_t network)
 {
     WalkerQueryRecord *w = Current(c);
     const int32_t home = w->buildingId;
-    const BuildingTypeRecord *b = Bld(c, home);
+    const BuildingRecord *b = Bld(c, home);
     int16_t type;
 
     if (b->state != BuildingStateInUse || (b->walkerId != id && b->walkerId2 != id && b->thirdStorageWalkerId != id))

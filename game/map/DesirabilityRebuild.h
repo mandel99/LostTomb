@@ -3,10 +3,11 @@
 #include <stdint.h>
 
 #include "map/DesirabilityRings.h"
+#include "building/BuildingRecord.h"
 
 typedef struct DesirabilityRebuildContext {
     const DesirabilityRingContext *rings;
-    const uint8_t *buildings;        /* 0x007999D8, stride 0x108 */
+    const BuildingRecord *buildings;        /* 0x007999D8, stride 0x108 */
     const int32_t *highestBuilding; /* 0x0078D790 */
     const uint8_t *models;           /* 0x00705EA4, stride 40 */
     const uint32_t *terrain;         /* 0x00AF598C */

@@ -6,9 +6,9 @@
 #include <stddef.h>
 #include "building/BuildingTypeIds.h"
 #include "walker/WalkerMotionIds.h"
-_Static_assert(sizeof(BuildingTypeRecord)==264 && offsetof(BuildingTypeRecord,gridOffset)==12,"building layout");
-static int16_t Read46(const BuildingTypeRecord *b){return b->damageRisk;}
-static void Write46(BuildingTypeRecord *b,int16_t v){b->damageRisk=v;}
+_Static_assert(sizeof(BuildingRecord)==264 && offsetof(BuildingRecord,gridOffset)==12,"building layout");
+static int16_t Read46(const BuildingRecord *b){return b->damageRisk;}
+static void Write46(BuildingRecord *b,int16_t v){b->damageRisk=v;}
 int32_t MapReduceWallAndBuildingValues(WallServiceLive *c,int32_t x,int32_t y){
     int32_t x0=x-2,y0=y-2,x1=x+2,y1=y+2,n=0,maximum=1000;
     *c->maximum=1000;
@@ -26,7 +26,7 @@ int32_t MapReduceWallAndBuildingValues(WallServiceLive *c,int32_t x,int32_t y){
             int32_t t=*c->tile,id=c->buildingIds[t];
             if(id>0){
                 id=BuildingFollowLink(c->buildings,id);
-                BuildingTypeRecord *b=&c->buildings[id];
+                BuildingRecord *b=&c->buildings[id];
                 maximum=*c->maximum;int16_t v=Read46(b);
                 if(v>maximum){maximum=v;*c->maximum=v;}
                 reduction=c->models[0x51].serviceReduction;
@@ -54,7 +54,7 @@ void MapUpdateUndoTimer(UndoTickLive *c){
     if(kind==HouseCrudeHut)for(int32_t i=0;i<count;i++)if(c->ids[i]&&c->buildings[c->ids[i]].housePopulation){Cancel(c);return;}
     for(int32_t i=0;i<count;i++){
         if(!c->ids[i])continue;
-        const BuildingTypeRecord *b=&c->buildings[c->ids[i]],*s=&c->snapshot[i];
+        const BuildingRecord *b=&c->buildings[c->ids[i]],*s=&c->snapshot[i];
         if(b->state==BuildingStateUndo||b->state==BuildingStateRubble||b->state==BuildingStateDeletedByGame||b->gridOffset!=s->gridOffset||b->buildingType!=s->buildingType){Cancel(c);return;}
     }
 }

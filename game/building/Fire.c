@@ -9,15 +9,16 @@
 #include "building/BuildingTypeIds.h"
 #include "walker/WalkerMotionIds.h"
 #include "scenario/PlayerRecord.h"
+#include "building/BuildingRecord.h"
 
 static CityRecord *CurrentCity(const LifecycleContext *c)
 {
     return &c->cities[*c->currentPlayer];
 }
 
-static const BuildingTypeRecord *Records(const LifecycleContext *c)
+static const BuildingRecord *Records(const LifecycleContext *c)
 {
-    return (const BuildingTypeRecord *)(const void *)c->buildings;
+    return c->buildings;
 }
 
 static uint32_t RubbleImage(const LifecycleContext *c, int32_t buildingId)
@@ -31,18 +32,18 @@ static uint32_t RubbleImage(const LifecycleContext *c, int32_t buildingId)
     }
 }
 
-static void MarkRubble(LifecycleBuilding *b)
+static void MarkRubble(BuildingRecord *b)
 {
-    b->ruinTimer = (uint16_t)((b->ruinSeed & 7) + 1);
+    b->ruinTimer = (uint16_t)((b->spawnWaitRandom & 7) + 1);
     b->walkerId4 = 0;
-    b->fireProof = 1;
+    b->isFireProof = 1;
 }
 
 /* Allocate one rubble tile; image 0 selects the random rubble variant. */
 static int32_t AddRubbleTile(LifecycleContext *c, int32_t x, int32_t y, uint32_t image)
 {
     const int32_t id = BuildingAllocate(c->allocation, *c->currentPlayer, BurningRuin, x, y, 0, 0);
-    const LifecycleBuilding *b = &c->buildings[id];
+    const BuildingRecord *b = &c->buildings[id];
     MapPlaceSurfaceSquare(c->surface, (uint16_t)id, b->x, b->y, 1, 1,
         image ? image : RubbleImage(c, id), 8);
     return id;
@@ -67,8 +68,8 @@ __declspec(noinline) void MapClearBuildingRect(LifecycleContext *c, int32_t buil
             if (g->buildingIds[tile] != buildingId) {
                 continue;
             }
-            if (buildingId != 0 && c->buildings[buildingId].type != BurningRuin) {
-                g->buildingTypes[tile] = (uint8_t)c->buildings[buildingId].type;
+            if (buildingId != 0 && c->buildings[buildingId].buildingType != BurningRuin) {
+                g->buildingTypes[tile] = (uint8_t)c->buildings[buildingId].buildingType;
             }
             g->canals[tile] = 0;
             g->footprint[tile] &= 0xe0;
@@ -88,7 +89,7 @@ __declspec(noinline) void MapClearBuildingRect(LifecycleContext *c, int32_t buil
     }
 }
 
-static void ComplexPartOrigin(const LifecycleContext *c, const LifecycleBuilding *b,
+static void ComplexPartOrigin(const LifecycleContext *c, const BuildingRecord *b,
     int32_t selector, int32_t part, int32_t *x, int32_t *y)
 {
     const LifecyclePartRect *rect = &c->partRects[part];
@@ -104,7 +105,7 @@ static void ComplexPartOrigin(const LifecycleContext *c, const LifecycleBuilding
     }
 }
 
-static int32_t ViewOrientationOf(const LifecycleContext *c, const LifecycleBuilding *b)
+static int32_t ViewOrientationOf(const LifecycleContext *c, const BuildingRecord *b)
 {
     const int32_t o = (int32_t)b->orientation + *c->viewOrientation;
     return o > 7 ? o - 8 : o;
@@ -113,21 +114,21 @@ static int32_t ViewOrientationOf(const LifecycleContext *c, const LifecycleBuild
 /* 0x004C04A0: turn a four-part complex into rubble tiles. */
 __declspec(noinline) void BuildingComplexToRubble(LifecycleContext *c, int32_t buildingId)
 {
-    LifecycleBuilding *b = &c->buildings[buildingId];
+    BuildingRecord *b = &c->buildings[buildingId];
     int32_t o;
 
     *c->buildingToolPending = 0;
     b->fireRisk = 0;
     b->damageRisk = 0;
-    b->native43 = 0;
+    b->resourceId = 0;
     b->distanceFromEntry = 0;
     BuildingReleaseLinks(c, buildingId);
     CityUndoGatehouseRemove(c->undo, buildingId);
-    b->type = BurningRuin;
+    b->buildingType = BurningRuin;
     b->walkerId4 = 0;
-    b->ruinTimer = (uint16_t)((b->ruinSeed & 7) + 1);
+    b->ruinTimer = (uint16_t)((b->spawnWaitRandom & 7) + 1);
     o = ViewOrientationOf(c, b);
-    b->fireProof = 1;
+    b->isFireProof = 1;
     b->size = 1;
     for (int32_t k = 0; k < 4; ++k) {
         const int32_t part = c->complexParts[o][k];
@@ -144,7 +145,7 @@ __declspec(noinline) void BuildingComplexToRubble(LifecycleContext *c, int32_t b
 /* 0x004C03D0: native selects part offsets by the raw orientation byte. */
 __declspec(noinline) void BuildingComplexClearParts(LifecycleContext *c, int32_t buildingId)
 {
-    const LifecycleBuilding *b = &c->buildings[buildingId];
+    const BuildingRecord *b = &c->buildings[buildingId];
     const int32_t o = ViewOrientationOf(c, b);
     for (int32_t k = 0; k < 4; ++k) {
         const int32_t part = c->complexParts[o][k];
@@ -158,12 +159,12 @@ __declspec(noinline) void BuildingComplexClearParts(LifecycleContext *c, int32_t
 /* 0x0046D100 */
 __declspec(noinline) void BuildingDestroyByFire(LifecycleContext *c, int32_t buildingId, uint8_t origin)
 {
-    LifecycleBuilding *b = &c->buildings[buildingId];
+    BuildingRecord *b = &c->buildings[buildingId];
     int waterNetwork, smallHouse;
     int32_t area;
     int16_t type;
 
-    if (b->type == GatehouseUp) {
+    if (b->buildingType == GatehouseUp) {
         BuildingComplexToRubble(c, buildingId);
         return;
     }
@@ -175,17 +176,17 @@ __declspec(noinline) void BuildingDestroyByFire(LifecycleContext *c, int32_t bui
     }
     b->housePopulation = 0;
     b->houseSize = 0;
-    b->native43 = 0;
+    b->resourceId = 0;
     b->distanceFromEntry = 0;
     BuildingReleaseLinks(c, buildingId);
-    type = b->type;
+    type = b->buildingType;
     if (type == Booth || type == Bandstand || type == Pavilion || type == FestivalSquare) {
         const int32_t main = BuildingMainPartId(Records(c), buildingId);
         if (main > 0 && main == buildingId) {
-            CityUndoVenueRemove(c->undo, main, c->buildings[main].type);
+            CityUndoVenueRemove(c->undo, main, c->buildings[main].buildingType);
         }
     }
-    type = b->type;
+    type = b->buildingType;
     waterNetwork = type == Dock || type == FishingWharf || type == Shipwright || type == TransportWharf ||
         type == WarshipWharf || type == DockUp;
     /* houseSize was cleared above, so this native small-house test is always false. */
@@ -200,10 +201,10 @@ __declspec(noinline) void BuildingDestroyByFire(LifecycleContext *c, int32_t bui
     }
     MapClearBuildingTiles(c->tiles, buildingId, b->x, b->y);
     if ((c->grids.terrain[b->gridOffset] & TerrainFlagWater) == 0) {
-        b->type = BurningRuin;
+        b->buildingType = BurningRuin;
         MarkRubble(b);
         b->size = 1;
-        b->fireOrigin = origin;
+        b->ruinHasPlague = origin;
         MapPlaceSurfaceSquare(c->surface, (uint16_t)buildingId, b->x, b->y, 1, 1,
             smallHouse ? *c->houseRubbleImageBase : RubbleImage(c, buildingId), 8);
     } else {
@@ -216,7 +217,7 @@ __declspec(noinline) void BuildingDestroyByFire(LifecycleContext *c, int32_t bui
             const int32_t id = AddRubbleTile(c, px, py,
                 smallHouse ? *c->houseRubbleImageBase : 0);
             MarkRubble(&c->buildings[id]);
-            c->buildings[id].fireOrigin = origin;
+            c->buildings[id].ruinHasPlague = origin;
         }
     }
     if (waterNetwork) {
@@ -226,7 +227,7 @@ __declspec(noinline) void BuildingDestroyByFire(LifecycleContext *c, int32_t bui
 
 static void DestroyChainPart(LifecycleContext *c, int32_t id, int32_t burn)
 {
-    LifecycleBuilding *b = &c->buildings[id];
+    BuildingRecord *b = &c->buildings[id];
     if (burn == 0) {
         MapClearBuildingRect(c, id, b->x, b->y, b->size, b->size);
         b->state = BuildingStateRubble;
@@ -240,7 +241,7 @@ __declspec(noinline) void BuildingDestroyLinkedParts(LifecycleContext *c, int32_
 {
     int32_t id = buildingId;
     for (int32_t n = 0; n < 0x20d; ++n) {
-        id = c->buildings[id].monumentLink;
+        id = c->buildings[id].prevPartBuildingId;
         if (id < 1) {
             break;
         }
@@ -248,7 +249,7 @@ __declspec(noinline) void BuildingDestroyLinkedParts(LifecycleContext *c, int32_
     }
     id = buildingId;
     for (int32_t n = 0; n < 0x20d; ++n) {
-        id = c->buildings[id].nextPart;
+        id = c->buildings[id].nextPartBuildingId;
         if (id < 1) {
             return;
         }
@@ -264,10 +265,10 @@ __declspec(noinline) void BuildingBurnComplex(LifecycleContext *c, int32_t build
         c->buildings[id].ruinTimer = 1;
         c->buildings[id].fireRisk = 1000;
         BuildingDestroyByFire(c, id, 0);
-        if (c->buildings[id].nextPart < 1) {
+        if (c->buildings[id].nextPartBuildingId < 1) {
             break;
         }
-        id = c->buildings[id].nextPart;
+        id = c->buildings[id].nextPartBuildingId;
     }
 }
 
@@ -299,24 +300,24 @@ __declspec(noinline) void BuildingSpawnDust(LifecycleContext *c, int32_t x, int3
 }
 
 static void PostDisaster(LifecycleContext *c, int32_t *cooldown, int32_t message,
-    const LifecycleBuilding *b, int32_t *counter)
+    const BuildingRecord *b, int32_t *counter)
 {
     if (*cooldown < 1) {
         *c->messages->ui->popup = 1;
         *cooldown = 12;
     }
-    CityMessagePost(c->messages, message, (uint32_t)b->type,
+    CityMessagePost(c->messages, message, (uint32_t)b->buildingType,
         (uint32_t)b->gridOffset, NULL, 0);
     ++*counter;
 }
 
-static int CanDamage(const LifecycleContext *c, int32_t id, const LifecycleBuilding *b)
+static int CanDamage(const LifecycleContext *c, int32_t id, const BuildingRecord *b)
 {
-    const int16_t t = b->type;
+    const int16_t t = b->buildingType;
     if (b->state != BuildingStateInUse || t == BurningRuin || b->ruinTimer != 0 || t == StorageRoom) {
         return 0;
     }
-    if ((t == SenetHouse || t == Zoo || t == Sphinx || (t >= TempleComplexOsiris && t <= TempleComplexBast)) && b->monumentLink != 0) {
+    if ((t == SenetHouse || t == Zoo || t == Sphinx || (t >= TempleComplexOsiris && t <= TempleComplexBast)) && b->prevPartBuildingId != 0) {
         return 0;
     }
     return BuildingFollowLink(Records(c), id) == id;
@@ -338,13 +339,13 @@ void BuildingUpdateRisks(LifecycleContext *c)
     RandomGeneratorAdvance(c->random);
     phase = c->random->values->seed1 & 7u;
     for (int32_t id = 1; id <= *c->highestBuildingId; ++id) {
-        LifecycleBuilding *b = &c->buildings[id];
+        BuildingRecord *b = &c->buildings[id];
         const BuildingModelRecord *model;
         uint8_t seed;
         if (!CanDamage(c, id, b)) {
             continue;
         }
-        model = &c->models[b->type];
+        model = &c->models[b->buildingType];
         seed = c->grids.random[b->gridOffset];
         b->damageRisk = (int16_t)((int16_t)model->damageRiskIncrement + b->damageRisk);
         if (b->ruinTimer != 0) { /* unreachable: the filter requires a zero timer */
@@ -397,7 +398,7 @@ void BuildingUpdateRisks(LifecycleContext *c)
                     }
                     PostDisaster(c, c->fireMessageCooldown, MessageFire, b, c->fireCount);
                 }
-                type = b->type;
+                type = b->buildingType;
                 if (type == Booth || type == Bandstand || type == Pavilion || type == FestivalSquare ||
                     (type > TempleComplexOsiris - 1 && type < TempleComplexBast + 1)) {
                     BuildingBurnComplex(c, id);
@@ -421,7 +422,7 @@ void BuildingUpdateRisks(LifecycleContext *c)
             }
             b->state = BuildingStateRubble;
             *c->buildingToolPending = 0;
-            if (b->type == GatehouseUp) {
+            if (b->buildingType == GatehouseUp) {
                 BuildingComplexClearParts(c, id);
             } else {
                 MapClearBuildingRect(c, id, b->x, b->y, b->size, b->size);
@@ -440,7 +441,7 @@ void BuildingUpdateRisks(LifecycleContext *c)
 static int32_t FlammableNeighbour(const LifecycleContext *c, int32_t grid, int32_t direction)
 {
     const int32_t id = c->grids.buildingIds[c->neighbourOffsets[direction] + grid];
-    if (id != 0 && c->buildings[id].fireProof == 0 &&
+    if (id != 0 && c->buildings[id].isFireProof == 0 &&
         BuildingIsNotMonument(Records(c), id) != 0) {
         return id;
     }
@@ -456,9 +457,9 @@ void FireManagerProcessBurningBuildings(LifecycleContext *c)
     *c->burningCount = 0;
     *c->burningTotal = 0;
     for (int32_t id = 1; id <= *c->highestBuildingId; ++id) {
-        LifecycleBuilding *b = &c->buildings[id];
+        BuildingRecord *b = &c->buildings[id];
         uint16_t timer;
-        if (b->state != BuildingStateInUse || b->type != BurningRuin) {
+        if (b->state != BuildingStateInUse || b->buildingType != BurningRuin) {
             continue;
         }
         if ((int16_t)b->ruinTimer < 0) {
@@ -473,7 +474,7 @@ void FireManagerProcessBurningBuildings(LifecycleContext *c)
             routing = 1;
             continue;
         }
-        if (b->fireOrigin != 0) {
+        if (b->ruinHasPlague != 0) {
             continue;
         }
         {
@@ -486,7 +487,7 @@ void FireManagerProcessBurningBuildings(LifecycleContext *c)
             continue;
         }
         RandomGeneratorAdvance(c->random);
-        if ((b->ruinSeed & 3u) == (c->random->values->seed1 & 3u)) {
+        if ((b->spawnWaitRandom & 3u) == (c->random->values->seed1 & 3u)) {
             const int32_t d = *c->spreadDirection;
             const int32_t left = d - 1 < 0 ? 7 : d - 1;
             const int32_t right = d + 1 > 7 ? 0 : d + 1;

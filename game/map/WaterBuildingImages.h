@@ -35,7 +35,7 @@ int32_t MapTerrain2x2IsFlooded(
     int32_t x, int32_t y);
 int32_t MapBuildingIsFlooded(
     FloodTile *const *floodTiles, int32_t mapOrigin,
-    const BuildingTypeRecord *buildings, int32_t buildingId);
+    const BuildingRecord *buildings, int32_t buildingId);
 void MapUpdateWaterLiftImage(MapSurfaceContext *surface,
     BuildingFootprintMap *map, WaterLiftImageState *state,
     int32_t building);
@@ -43,12 +43,12 @@ void MapBindWaterFootprint(BuildingFootprintMap *map,
     MapSurfaceContext *surface);
 /* Terrain 0x00AF598C, buildings 0x007999D8, offsets 0x005CD6C8 (0x00487E60). */
 uint32_t MapWaterLiftHasIntake(const uint32_t *terrain,
-    const BuildingTypeRecord *buildings,const int32_t offsets[8],
+    const BuildingRecord *buildings,const int32_t offsets[8],
     int32_t building);
 
 /* Inputs of the water-supply image refresh 0x00467310. */
 typedef struct WaterSupplyImageContext {
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     const MapTerrainView *map;
     MapSurfaceContext *surface;
     const int8_t *desirability;     /* 0x00AC2D4C */

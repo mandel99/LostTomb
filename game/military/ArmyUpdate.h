@@ -173,7 +173,7 @@ typedef struct ArmyUpdateContext {
     const ArmyHerdRule *variantRules; /* 0x005E4CB0 */
     const int32_t (*spawnOffsets)[2];        /* 0x005CDB78, 16 tiles */
     const int32_t (*spawnOffsetsAlt)[2];    /* 0x005CD978, 16 tiles */
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     const uint32_t *terrain;
     const int16_t *buildingGrid;             /* 0x00B4E6FC */
     const int32_t *gridOrigin;               /* 0x00BCA2D8 */

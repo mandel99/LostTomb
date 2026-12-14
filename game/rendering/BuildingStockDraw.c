@@ -2,10 +2,10 @@
 #include "building/BuildingTypeIds.h"
 #include <stddef.h>
 
-_Static_assert(offsetof(BuildingTypeRecord,buildingType)==0x10 &&
-    offsetof(BuildingTypeRecord,loadsStoredRender)==0x3c &&
-    offsetof(BuildingTypeRecord,industryOrientation)==0xaa &&
-    offsetof(BuildingTypeRecord,secondaryInputStock)==0xcc,
+_Static_assert(offsetof(BuildingRecord,buildingType)==0x10 &&
+    offsetof(BuildingRecord,storedAmount)==0x3c &&
+    offsetof(BuildingRecord,industryOrientation)==0xaa &&
+    offsetof(BuildingRecord,secondaryInputStock)==0xcc,
     "native workshop-stock fields");
 
 enum StockGroup {StockSchool=329,StockSenet=467,StockMortuary=468,
@@ -25,8 +25,8 @@ static void Stock(BuildingStockDrawContext *c,int32_t level,
 void BuildingDrawStock(BuildingStockDrawContext *c,
     int32_t id,int32_t x,int32_t y)
 {
-    const BuildingTypeRecord *b=&c->buildings[id];
-    int32_t first=(b->loadsStoredRender-100)/100;
+    const BuildingRecord *b=&c->buildings[id];
+    int32_t first=(b->storedAmount-100)/100;
     int32_t second=(b->secondaryInputStock-100)/100;
     switch(b->buildingType){
     case SenetHouse:Stock(c,first,2,StockSenet,x,y,107,5);break;

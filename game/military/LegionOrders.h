@@ -4,7 +4,7 @@
 #include <stddef.h>
 
 typedef struct WalkerQueryRecord WalkerQueryRecord;
-typedef struct BuildingTypeRecord BuildingTypeRecord;
+typedef struct BuildingRecord BuildingRecord;
 
 enum { LegionWalkerCount = 16 };
 
@@ -185,7 +185,7 @@ void FormationLegionUpdate(
     int32_t enemyFormations);
 /* Native cells read by 0x004B76B0, 0x004BA690 and 0x004BA7E0. */
 typedef struct LegionNativeContext {
-    const BuildingTypeRecord *buildings;     /* 0x007999D8 */
+    const BuildingRecord *buildings;     /* 0x007999D8 */
     NativeLegionRecord *formations;          /* 0x00BCB9C8 */
     WalkerQueryRecord *walkers;              /* 0x00BCD5F8 */
     const int32_t *routingDistance;                /* 0x00EED760 */

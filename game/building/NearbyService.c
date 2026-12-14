@@ -1,9 +1,9 @@
 #include "building/NearbyService.h"
-static int32_t ReadService(const BuildingTypeRecord *b)
+static int32_t ReadService(const BuildingRecord *b)
 {
     return b->fireRisk;
 }
-static void WriteService(BuildingTypeRecord *b,int16_t value)
+static void WriteService(BuildingRecord *b,int16_t value)
 {
     b->fireRisk=value;
 }
@@ -23,7 +23,7 @@ int32_t BuildingReduceNearbyServiceValue(const NearbyServiceContext *c,int32_t x
             int32_t id=c->buildingGrid[*c->cursor];
             if(id) {
                 id=BuildingFollowLink(c->buildings,id);
-                BuildingTypeRecord *b=&c->buildings[id];
+                BuildingRecord *b=&c->buildings[id];
                 int32_t value=ReadService(b);
                 if(value>*c->maximum)*c->maximum=value;
                 int16_t next=(int16_t)((uint32_t)value-(uint32_t)c->models[0xa7].serviceReduction);

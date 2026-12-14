@@ -1,14 +1,15 @@
 #include "monuments/TileRemoval.h"
+#include "building/BuildingRecord.h"
 
 /* Complete zero-callee C translation of Pharaoh.exe 0x004EE6C0. */
 void PyramidStampFootprint(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, int32_t mapWidth, int32_t mapHeight,
     int32_t gridStart, const int32_t *farmDisplayTileOffsets,
     uint32_t *terrain, int16_t *buildingIds,
     int32_t *mapRingSearchTile)
 {
-    const BuildingTypeRecord *building = &buildings[buildingId];
+    const BuildingRecord *building = &buildings[buildingId];
     const uint32_t size = building->size;
     const int32_t x = building->x;
     const int32_t y = building->y;
@@ -44,7 +45,7 @@ enum {
 void AbuSimbelRemoveTiles(MonumentTileContext *c,
     const MonumentPartDesc *parts, int32_t building)
 {
-    const MonumentStageBuilding *b = &c->buildings[building];
+    const BuildingRecord *b = &c->buildings[building];
     const MonumentPartDesc *part = &parts[b->subtype];
     int32_t i, j;
     for (i = 0; i < part->size; ++i) for (j = 0; j < part->size; ++j) {
@@ -59,7 +60,7 @@ void AbuSimbelRemoveTiles(MonumentTileContext *c,
 void LighthouseRemoveTiles(MonumentTileContext *c,
     const MonumentPartDesc *parts, int32_t building)
 {
-    const MonumentStageBuilding *b = &c->buildings[building];
+    const BuildingRecord *b = &c->buildings[building];
     const MonumentPartDesc *part = &parts[b->subtype];
     int32_t i, j;
     for (i = 0; i < part->size; ++i) for (j = 0; j < part->size; ++j) {
@@ -74,7 +75,7 @@ void LighthouseRemoveTiles(MonumentTileContext *c,
 void LibraryRemoveTiles(MonumentTileContext *c,
     const MonumentPartDesc *parts, int32_t building)
 {
-    const MonumentStageBuilding *b = &c->buildings[building];
+    const BuildingRecord *b = &c->buildings[building];
     const int32_t *size = &parts[b->subtype].size;
     int32_t x = b->x, y = b->y, i, j;
     *c->tileRows = *size; *c->tileColumns = *size;
@@ -87,7 +88,7 @@ void LibraryRemoveTiles(MonumentTileContext *c,
 void CaesareumRemoveTiles(MonumentTileContext *c,
     const MonumentPartDesc *parts, int32_t building)
 {
-    const MonumentStageBuilding *b = &c->buildings[building];
+    const BuildingRecord *b = &c->buildings[building];
     const int32_t *size = &parts[b->subtype].size;
     int32_t x = b->x, y = b->y, i, j;
     *c->tileRows = 1; *c->tileColumns = 1;
@@ -101,7 +102,7 @@ void CaesareumRemoveTiles(MonumentTileContext *c,
 void RoyalTombClearTiles(MonumentTileContext *c,
     int32_t building, const RoyalTombPartDesc *descs, int32_t lastPart)
 {
-    const MonumentStageBuilding *b = &c->buildings[building];
+    const BuildingRecord *b = &c->buildings[building];
     int32_t part = b->subtype, i, j;
     const int32_t *size = &descs[part].size;
     uint32_t terrain = part != lastPart ? TerrainMonumentRock :

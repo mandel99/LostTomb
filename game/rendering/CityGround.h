@@ -34,7 +34,7 @@ typedef struct CityGroundContext {
     const uint32_t *terrain; /* 0x00AF598C */
     const uint8_t *footprints; /* 0x00B285CC */
     const uint8_t *propertyFlags; /* 0x00B67D1C */
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     const WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
     uint32_t *currentImage; /* 0x00D3B5C0 */
     uint32_t *ambientScores; /* 0x00F55B50, 12 entries */

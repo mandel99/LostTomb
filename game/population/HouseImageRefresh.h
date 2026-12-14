@@ -7,7 +7,7 @@
 typedef struct HouseImageRefreshContext {
     const int32_t *housesFrozen;             /* 0x00978D70 */
     const int32_t *houseId;                  /* 0x0078D838 */
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     MapSurfaceContext *surface;        /* 0x0046CEA0 */
     const HouseImageData *images;
 } HouseImageRefreshContext;

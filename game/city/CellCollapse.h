@@ -2,11 +2,12 @@
 
 #include <stdint.h>
 #include "scenario/PlayerRecord.h"
+#include "building/BuildingRecord.h"
 
 /* Native state of the tile collapse/robbery handler 0x00469140 and its
    neighbours 0x004690F0 and 0x00469F80. */
 typedef struct CellCollapseContext {
-    uint8_t *buildings;             /* 0x007999D8, stride 0x108 */
+    BuildingRecord *buildings;             /* 0x007999D8, stride 0x108 */
     const int32_t *highestBuilding;/* 0x0078D790 */
     const int16_t *buildingIds;    /* 0x00B4E6FC */
     const uint32_t *terrain;        /* 0x00AF598C */

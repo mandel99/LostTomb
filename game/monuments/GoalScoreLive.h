@@ -17,7 +17,7 @@ typedef struct MonumentGoalScoreLiveState {
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const CityRecord *players; /* 0x00EA1870 */
     const GoalDefinitionLive *definitions; /* 0x005D19C8 */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     PyramidSummaryContext *pyramid;
     GodEffectContext *pyramidCompletion;
     ComplexProgressContext *complex;

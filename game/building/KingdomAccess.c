@@ -5,9 +5,9 @@
 #include "building/BuildingStateIds.h"
 #include "ui/WarningIds.h"
 
-_Static_assert(sizeof(BuildingTypeRecord)==264 &&
-    offsetof(BuildingTypeRecord,roadNetworkId)==0x14 &&
-    offsetof(BuildingTypeRecord,accessFailureTicks)==0x24 &&
+_Static_assert(sizeof(BuildingRecord)==264 &&
+    offsetof(BuildingRecord,roadNetworkId)==0x14 &&
+    offsetof(BuildingRecord,accessFailureTicks)==0x24 &&
     offsetof(CityRecord,kingdomEntryX)==0x2778 &&
     offsetof(CityRecord,kingdomExitTile)==0x2784 &&
     offsetof(CityRecord,accessAnchorBuildingId)==0x4674,
@@ -39,14 +39,14 @@ void BuildingRemoveHighestSerial(BuildingAccessContext *c)
     const int32_t count=*c->highestId;
     int32_t chosen=0,best=0;
     for (int32_t i=1;i<=count;++i) {
-        const BuildingTypeRecord *const b=&c->buildings[i];
+        const BuildingRecord *const b=&c->buildings[i];
         if ((b->state==BuildingStateInUse || b->state==BuildingStateCreated) && b->serialNumber>best) {
             best=b->serialNumber;chosen=i;
         }
     }
     if (chosen==0) return;
     chosen=BuildingFollowLink(c->buildings,chosen);
-    BuildingTypeRecord *const b=&c->buildings[chosen];
+    BuildingRecord *const b=&c->buildings[chosen];
     *c->eventPopup=1;
     ops->postMessage(ops->userData,MessageKingdomRoadBlocked,0,b->gridOffset,0,0);
     b->state=BuildingStateRubble;
@@ -77,7 +77,7 @@ static RoadAccessMap AccessMap(BuildingAccessContext *c)
 }
 
 static void PublishNeighbor(BuildingAccessContext *c,
-    BuildingTypeRecord *b,uint32_t result,int32_t latePosition)
+    BuildingRecord *b,uint32_t result,int32_t latePosition)
 {
     const uint32_t tile=result-1u;
     const uint8_t color=c->access->regionColor[tile];
@@ -96,7 +96,7 @@ static void PublishNeighbor(BuildingAccessContext *c,
 }
 
 static void PublishPosition(BuildingAccessContext *c,
-    BuildingTypeRecord *b,int32_t earlyDistance)
+    BuildingRecord *b,int32_t earlyDistance)
 {
     const uint32_t y=(uint32_t)*c->access->resultY;
     const uint32_t x=(uint32_t)*c->access->resultX;
@@ -128,7 +128,7 @@ static BuildingAccessPositionFunction PositionFinder(
 }
 
 static void UpdateHouse(BuildingAccessContext *c,
-    BuildingTypeRecord *b,uint32_t *pending)
+    BuildingRecord *b,uint32_t *pending)
 {
     const BuildingAccessOperations *const ops=c->operations;
     RoadAccessMap map=AccessMap(c);
@@ -173,7 +173,7 @@ void BuildingUpdateKingdomAccess(BuildingAccessContext *c)
         Player(c)->kingdomEntryY,-2,-2);
     uint32_t pending=0;
     for (int32_t id=1;id<=*c->highestId;++id) {
-        BuildingTypeRecord *const b=&c->buildings[id];
+        BuildingRecord *const b=&c->buildings[id];
         if (b->state!=BuildingStateInUse) continue;
         if (b->houseSize!=0) {UpdateHouse(c,b,&pending);continue;}
         const int32_t kind=b->buildingType;
@@ -209,7 +209,7 @@ void BuildingUpdateKingdomAccess(BuildingAccessContext *c)
                 if (result) PublishNeighbor(c,b,result,0);
             } else if (kind==StorageRoom) {
                 const int32_t linked=BuildingFollowLink(c->buildings,id);
-                const BuildingTypeRecord *const other=&c->buildings[linked];
+                const BuildingRecord *const other=&c->buildings[linked];
                 b->roadNetworkId=other->roadNetworkId;
                 b->distanceFromEntry=other->distanceFromEntry;
                 b->roadAccessX=other->roadAccessX;b->roadAccessY=other->roadAccessY;

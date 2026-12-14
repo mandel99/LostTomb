@@ -6,7 +6,7 @@
 #include "walker/RecordQueries.h"
 #include "monuments/PyramidTileQuery.h"
 typedef struct TempleWorkerLive {
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     WalkerQueryRecord *walkers;
     const int32_t *style,*templeTypes,*templeOffsets; /* 005F5D08 offsets */
     const int32_t *gridOrigin,*mapWidth,*mapHeight,*currentPlayer;

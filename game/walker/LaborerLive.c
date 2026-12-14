@@ -8,8 +8,8 @@ _Static_assert(offsetof(WalkerQueryRecord,laborerSiteId)==0x5e && offsetof(Walke
     offsetof(WalkerQueryRecord,slotLinkId)==0x3a && offsetof(WalkerQueryRecord,monumentToBuilding)==0x4e &&
     offsetof(WalkerQueryRecord,monumentToPosition)==0x50 && offsetof(WalkerQueryRecord,carriedAmount)==0x74 &&
     offsetof(WalkerQueryRecord,carrierStockIndex)==0x7a && offsetof(WalkerQueryRecord,pyramidWalkMode)==0x120 &&
-    offsetof(BuildingTypeRecord,pyramidWorkPhase)==0x55 && offsetof(BuildingTypeRecord,royalTombStock)==0x98 &&
-    offsetof(BuildingTypeRecord,monumentRemainingBlocks)==0xc8, "laborer fields");
+    offsetof(BuildingRecord,pyramidWorkPhase)==0x55 && offsetof(BuildingRecord,royalTombStock)==0x98 &&
+    offsetof(BuildingRecord,monumentRemainingBlocks)==0xc8, "laborer fields");
 
 enum {
     LaborerFrames = 12, FightFrames = 0x20, CycleLength = 0x78, MaxRoam = 0x200, MaxCountryRoam = 0xc80,
@@ -133,7 +133,7 @@ static int32_t SpawnTeam(const LaborerLive *c, int32_t player)
     return leader;
 }
 
-static void HeadForSite(WalkerQueryRecord *w, const BuildingTypeRecord *site, uint8_t action)
+static void HeadForSite(WalkerQueryRecord *w, const BuildingRecord *site, uint8_t action)
 {
     w->destinationX = site->roadAccessX;
     w->actionState = action;
@@ -193,10 +193,10 @@ static uint8_t SiteStillActive(const LaborerLive *c, int32_t tile)
 }
 
 static void LaborerAtStorage(const LaborerLive *c, WalkerQueryRecord *w, int32_t id,
-    const BuildingTypeRecord *home)
+    const BuildingRecord *home)
 {
     int32_t tile, site;
-    const BuildingTypeRecord *target;
+    const BuildingRecord *target;
     uint8_t action;
     w->isGhost = 0;
     w->terrainUsage = WalkTerrainUsage;
@@ -528,7 +528,7 @@ static void GoToStorage(const LaborerLive *c, WalkerQueryRecord *w, int32_t id, 
     }
 }
 
-static void LeaveCamp(const LaborerLive *c, WalkerQueryRecord *w, int32_t id, const BuildingTypeRecord *home)
+static void LeaveCamp(const LaborerLive *c, WalkerQueryRecord *w, int32_t id, const BuildingRecord *home)
 {
     w->isGhost = 1;
     w->retryCount = 0;
@@ -567,7 +567,7 @@ static void GoToFarm(const LaborerLive *c, WalkerQueryRecord *w, int32_t id, int
     else if (w->direction == LostDirection) w->state = WalkerStateDead;
 }
 
-static void Roam(const LaborerLive *c, WalkerQueryRecord *w, int32_t id, const BuildingTypeRecord *home)
+static void Roam(const LaborerLive *c, WalkerQueryRecord *w, int32_t id, const BuildingRecord *home)
 {
     w->isGhost = 0;
     if (++w->roamLength >= w->maxRoamLength) {
@@ -590,7 +590,7 @@ void WalkerLaborerActionLive(const LaborerLive *c)
 {
     int32_t id = *c->currentWalker, speed, direction;
     WalkerQueryRecord *w = &c->walkers[id];
-    const BuildingTypeRecord *home;
+    const BuildingRecord *home;
     w->terrainUsage = RoamTerrainUsage;
     w->useCrossCountry = 0;
     w->maxRoamLength = MaxRoam;

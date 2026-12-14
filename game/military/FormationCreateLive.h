@@ -5,7 +5,7 @@
 typedef struct FormationCreateLive {
     FormationTotalsRecord *formations; /* 0x00BCB9C8 */
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     WalkerCreateContext *create;
     int32_t *legionCount; /* 0x00BCB9B4 */
     int32_t *lastLegionId; /* 0x00BCB9B8, written by the totals 0x004B77D0 */

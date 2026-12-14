@@ -1,11 +1,12 @@
 #pragma once
 
 #include <stdint.h>
+#include "building/BuildingRecord.h"
 
 /* Native state of house merging, expansion and splitting
    (Pharaoh.exe 0x0046B840..0x0046CCF0). */
 typedef struct HouseMergeContext {
-    uint8_t *buildings;               /* 0x007999D8, stride 0x108 */
+    BuildingRecord *buildings;               /* 0x007999D8, stride 0x108 */
     uint32_t *terrain;                /* 0x00AF598C */
     const int16_t *buildingIds;      /* 0x00B4E6FC */
     const uint8_t *tileVariant;      /* 0x00ACF85C */

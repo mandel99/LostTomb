@@ -4,7 +4,7 @@
 #include "monuments/MonumentObjects.h"
 /* Receiver is the original byte layout, with virtual calls supplied by the host. */
 typedef struct LargeConstructionContext {
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     const uint32_t *player; /* 0x00EAAC28 */
     const int32_t *mapOrigin; /* 0x00BCA2D8 */
     BuildingAllocationContext *allocation;

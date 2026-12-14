@@ -11,7 +11,7 @@
 
 typedef struct MonumentWorkerMotionContext {
     WalkerQueryRecord *walkers;
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     const int32_t *currentWalkerId;    /* 0x00D056F8 */
     WalkerTileChainContext *tileChains;
     const uint32_t *mapOrigin;          /* 0x00BCA2D8 */
@@ -78,7 +78,7 @@ void PyramidCarpenterWorkTick(PyramidConstructionContext *c,
     WalkerQueryRecord *walkers, int32_t part, int32_t walkerId);
 
 typedef struct SunTempleWorkContext {
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     WalkerQueryRecord *walkers;
     const int32_t *partKinds;             /* 0x00601DE4, 13 DWORDs per part, 100 parts */
     MonumentWorkSpotContext *spots; /* 0x00420240 */
@@ -99,7 +99,7 @@ typedef struct ObeliskWorkEntry {
 } ObeliskWorkEntry;
 
 typedef struct ObeliskWorkContext {
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     WalkerQueryRecord *walkers;
     ObeliskWorkEntry *smallEntries;   /* 0x00586B08, 10 rows (type 0xCF) */
     ObeliskWorkEntry *largeEntries;   /* 0x0058FE48, 18 rows */

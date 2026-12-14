@@ -5,7 +5,7 @@
 #define I32(n) (*PTR(const int32_t,n))
 typedef struct FixtureCase { uint32_t operation,selector,self,cell,pieces,count,terrain,part; } FixtureCase;
 typedef uint8_t (*Check)(const MonumentPlacementContext *,const MonumentPlacementObject *,uint32_t);
-typedef uint8_t (*Existing)(void *,const BuildingTypeRecord *,MonumentExistingProgress);
+typedef uint8_t (*Existing)(void *,const BuildingRecord *,MonumentExistingProgress);
 typedef struct Entry {Check check;Existing existing;uint32_t offset,predicate;} Entry;
 static const Entry entries[]={
  {AbuSimbelCanPlace,AbuSimbelHasIncomplete,0x4c,1},
@@ -53,8 +53,8 @@ __declspec(dllexport) uint32_t __cdecl fixture_run(const FixtureCase *f)
  case 4:return MonumentPlacementCheck(&c,&object,f->cell,PTR(const MonumentImagePart,f->pieces),(int32_t)f->count);
  case 5:return RoyalTombPlacementCheck(&c,&object,f->cell,PTR(const MonumentImagePart,f->pieces),(int32_t)f->count);
  case 6:return entries[f->selector].check(&c,&object,f->cell);
- case 7:return entries[f->selector].existing(PTR(void,f->self),PTR(const BuildingTypeRecord,0x7999d8),base_progress);
- case 8:return MonumentObjectHasIncomplete(PTR(void,f->self),PTR(const BuildingTypeRecord,0x7999d8),(int32_t)f->terrain,(int32_t)f->count,base_progress);
+ case 7:return entries[f->selector].existing(PTR(void,f->self),PTR(const BuildingRecord,0x7999d8),base_progress);
+ case 8:return MonumentObjectHasIncomplete(PTR(void,f->self),PTR(const BuildingRecord,0x7999d8),(int32_t)f->terrain,(int32_t)f->count,base_progress);
  default:__debugbreak();return 0;
  }
 }

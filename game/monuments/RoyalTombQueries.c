@@ -91,10 +91,10 @@ static uint32_t TombAccessResult(uint32_t nativeEax)
 }
 
 static uint32_t RoyalTombGetAccessTile(TombAccessKind kind,
-    BuildingTypeRecord *buildings, int32_t buildingId,
+    BuildingRecord *buildings, int32_t buildingId,
     int32_t *outX, int32_t *outY)
 {
-    BuildingTypeRecord *part = &buildings[buildingId];
+    BuildingRecord *part = &buildings[buildingId];
     const uint8_t *rules;
     uint32_t ruleCount;
     uint8_t fallbackRule = UINT8_C(0xFF);
@@ -152,7 +152,7 @@ static uint32_t RoyalTombGetAccessTile(TombAccessKind kind,
 
 /* Complete full-EAX zero-callee C translation of Pharaoh.exe 0x00545A30. */
 uint32_t SmallRoyalTombGetAccessTile(
-    BuildingTypeRecord *buildings, int32_t buildingId,
+    BuildingRecord *buildings, int32_t buildingId,
     int32_t *outX, int32_t *outY)
 {
     return RoyalTombGetAccessTile(
@@ -161,7 +161,7 @@ uint32_t SmallRoyalTombGetAccessTile(
 
 /* Complete full-EAX zero-callee C translation of Pharaoh.exe 0x0054F8A0. */
 uint32_t GrandRoyalTombGetAccessTile(
-    BuildingTypeRecord *buildings, int32_t buildingId,
+    BuildingRecord *buildings, int32_t buildingId,
     int32_t *outX, int32_t *outY)
 {
     return RoyalTombGetAccessTile(
@@ -170,7 +170,7 @@ uint32_t GrandRoyalTombGetAccessTile(
 
 /* Complete full-EAX zero-callee C translation of Pharaoh.exe 0x00556230. */
 uint32_t LargeRoyalTombGetAccessTile(
-    BuildingTypeRecord *buildings, int32_t buildingId,
+    BuildingRecord *buildings, int32_t buildingId,
     int32_t *outX, int32_t *outY)
 {
     return RoyalTombGetAccessTile(
@@ -179,7 +179,7 @@ uint32_t LargeRoyalTombGetAccessTile(
 
 /* Complete full-EAX zero-callee C translation of Pharaoh.exe 0x00558F00. */
 uint32_t MediumRoyalTombGetAccessTile(
-    BuildingTypeRecord *buildings, int32_t buildingId,
+    BuildingRecord *buildings, int32_t buildingId,
     int32_t *outX, int32_t *outY)
 {
     return RoyalTombGetAccessTile(

@@ -16,7 +16,7 @@ typedef struct SceneCounts {
     RoadAccessContext *access;
     CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     const WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
     const int32_t *highestBuilding; /* 0x0078D790 */
     uint32_t *totalBuildings; /* 0x00705AF0, 237 building kinds */

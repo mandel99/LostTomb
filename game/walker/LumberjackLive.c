@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include "walker/TerrainUsageIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(BuildingTypeRecord,roadAccessX)==0x26 && offsetof(BuildingTypeRecord,storageLinkAmount)==0x3c,
+_Static_assert(offsetof(BuildingRecord,roadAccessX)==0x26 && offsetof(BuildingRecord,storedAmount)==0x3c,
     "lumberjack building fields");
 
 enum { LumberjackFrames = 12, CutTicks = 300, RestTicks = 100, TreeFull = 0xff,
@@ -27,7 +27,7 @@ void WalkerLumberjackActionLive(const LumberjackLive *c)
 {
     int32_t id = *c->currentWalker, speed, home, direction;
     WalkerQueryRecord *w = &c->walkers[id];
-    BuildingTypeRecord *b;
+    BuildingRecord *b;
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     w->terrainUsage = TerrainUsagePreferRoads;
     w->isGhost = 0;
@@ -95,7 +95,7 @@ void WalkerLumberjackActionLive(const LumberjackLive *c)
         if (w->direction == WalkerDirectionArrived) {
             w->state = WalkerStateDead;
             w->direction = w->previousDirection;
-            c->buildings[w->buildingId].storageLinkAmount += 25;
+            c->buildings[w->buildingId].storedAmount += 25;
         } else if (w->direction == WalkerDirectionLost) {
             w->actionState = WalkerActionDying;
         } else if (w->direction == WalkerDirectionReroute) {

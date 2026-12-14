@@ -9,7 +9,7 @@ enum {
     BoatOrderForCity = 0x1000
 };
 
-static int32_t ValidWharfBoat(BuildingTypeRecord *b,
+static int32_t ValidWharfBoat(BuildingRecord *b,
     int32_t buildingId, const WalkerQueryRecord *walkers,
     int32_t expectedType)
 {
@@ -27,7 +27,7 @@ static int32_t ValidWharfBoat(BuildingTypeRecord *b,
 
 /* Complete C translation of Pharaoh.exe 0x00460FB0. */
 uint8_t ShipwrightBoatNeeded(
-    BuildingTypeRecord *buildings,
+    BuildingRecord *buildings,
     const WalkerQueryRecord *walkers, int32_t *walkerType)
 {
     int32_t wharves[3] = {0, 0, 0};
@@ -35,7 +35,7 @@ uint8_t ShipwrightBoatNeeded(
     const int32_t orderForCity = BoatOrderForCity;
     int32_t orders[3] = {0, 0, 0};
     for (int32_t id = 1; id < BuildingRecordCount; ++id) {
-        BuildingTypeRecord *const b = &buildings[id];
+        BuildingRecord *const b = &buildings[id];
         if (b->state != BuildingStateInUse || b->numWorkers == 0) continue;
         if (b->buildingType == FishingWharf) {
             ++wharves[0];

@@ -24,7 +24,7 @@ typedef struct AdvisorInitializeContext {
     const CultureRatingContext *culture;
     const ProsperityExplanationContext *prosperity;
     const KingdomExplanationContext *kingdom;
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     const int32_t *winHouseThreshold; /*0x00784C38*/
     int32_t *winHouseCount; /*0x00EADB28*/
 } AdvisorInitializeContext;

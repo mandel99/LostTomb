@@ -38,7 +38,7 @@ typedef struct MissionOutcomeLive {
     int32_t *victoryAlternate; /* 0x00E3907C */
     const int32_t *screenWidth; /* 0x00E38DB0 */
     const int32_t *screenHeight; /* 0x00E38DAC */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const TutorialCompletionContext *tutorial;
     const CityMessagePublishContext *messages;
     void *user;

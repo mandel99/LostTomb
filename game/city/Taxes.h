@@ -12,7 +12,7 @@ typedef struct TaxWeightedBand {
 } TaxWeightedBand;
 
 typedef struct CityTaxContext {
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     const int32_t *highestBuildingId; /* 0x0078D790 */
     const HouseTaxMetric *metrics; /* 0x0070CE18, strided field, 88 bytes */
     const int32_t *taxRate; /* player + 0x0008 */

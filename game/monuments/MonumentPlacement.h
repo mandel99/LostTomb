@@ -18,7 +18,7 @@ typedef struct PyramidEntryContext {
 } PyramidEntryContext;
 
 typedef struct MausoleumPlacementContext {
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     BuildingAllocationContext *allocation;
     ConstructionSupportContext *support;  /* 0x004F4F80 */
     const MausoleumProjectionContext *projection; /* 0x004DED50 */

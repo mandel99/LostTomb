@@ -9,10 +9,10 @@
 #include "commerce/ResourceIds.h"
 #include "scenario/PlayerRecord.h"
 
-_Static_assert(sizeof(BuildingTypeRecord) == 264 &&
+_Static_assert(sizeof(BuildingRecord) == 264 &&
     sizeof(BuildingModelRecord) == 40 &&
     offsetof(BuildingModelRecord, laborers) == 20 &&
-    offsetof(BuildingTypeRecord, templeUpgrade) == 0xa9 &&
+    offsetof(BuildingRecord, templeUpgrade) == 0xa9 &&
     sizeof(EmpireCityRecord) == 106 &&
     offsetof(EmpireCityRecord, sells) == 42,
     "native food-supply building/model/trade views");
@@ -70,7 +70,7 @@ int32_t FoodSupplyAreaQuality(const FoodSupplyQueryContext *c,
 static uint8_t HasActiveOccupant(const FoodSupplyQueryContext *c,
     int32_t building)
 {
-    const BuildingTypeRecord *b = &c->buildings[building];
+    const BuildingRecord *b = &c->buildings[building];
     c->occupancy->gridOrigin = (uint32_t)*c->mapOrigin;
     const uint8_t result = (uint8_t)RegionHasActiveOccupant(
         c->occupancy, b->x, b->y, 3, 3);
@@ -102,7 +102,7 @@ static uint8_t IsFloodplainFarm(const FoodSupplyQueryContext *c,
 int32_t FoodSupplyFarmQuality(const FoodSupplyQueryContext *c,
     int32_t building)
 {
-    const BuildingTypeRecord *b = &c->buildings[building];
+    const BuildingRecord *b = &c->buildings[building];
     uint32_t score = (uint32_t)FoodSupplyAreaQuality(c,
         b->x, b->y, 3, 3);
     if (FarmHasWaterAccess(c->buildings, building) &&
@@ -139,7 +139,7 @@ static void CapacityReload(Float80 *value, double spill, int doubled)
 int32_t FoodSupplyFarmCapacity(const FoodSupplyQueryContext *c,
     int32_t building, uint8_t configured)
 {
-    const BuildingTypeRecord *b = &c->buildings[building];
+    const BuildingRecord *b = &c->buildings[building];
     const int32_t workers = configured != 0 ?
         c->models[b->buildingType].laborers : b->numWorkers;
     const int32_t quality = FoodSupplyFarmQuality(c, building);
@@ -197,7 +197,7 @@ FoodSupplyQueryResult CityFoodSupplyQuery(
         ratioSecond = (uint32_t)(dividend / divisor) * *c->secondRatioPrice;
     }
     for (int32_t id = 1; id < 4000; ++id) {
-        const BuildingTypeRecord *b = &c->buildings[id];
+        const BuildingRecord *b = &c->buildings[id];
         if (b->state != BuildingStateInUse) continue;
         if ((uint8_t)BuildingIsFarm(c->buildings, id) == 0 &&
             b->buildingType != CattleRanch) continue;

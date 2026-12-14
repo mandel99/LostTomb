@@ -15,8 +15,8 @@ _Static_assert(sizeof(BuildingStorageRecord)==196 &&
     sizeof(FerryQueueRecord)==224 &&
     offsetof(FerryQueueRecord,buildingId)==220,
     "native construction storage and ferry records");
-_Static_assert(offsetof(BuildingTypeRecord,prevPartBuildingId)==0x38 &&
-    offsetof(BuildingTypeRecord,pyramidWorkPhase)==0x55 &&
+_Static_assert(offsetof(BuildingRecord,prevPartBuildingId)==0x38 &&
+    offsetof(BuildingRecord,pyramidWorkPhase)==0x55 &&
     offsetof(CityRecord,monumentBuildingIds)==0x473c &&
     sizeof(CityRecord)==0x49d8,
     "native construction monument fields and shared player stride");
@@ -132,7 +132,7 @@ uint8_t ConstructionObeliskCreate(
 void ConstructionObeliskUpdateImage(
     ConstructionSupportContext *c,int32_t building,int32_t x,int32_t y)
 {
-    BuildingTypeRecord *const record=&c->surface->buildings[building];
+    BuildingRecord *const record=&c->surface->buildings[building];
     int32_t progress=((int32_t)record->pyramidWorkPhase-66)*3;
     if(progress<0) progress=0;
     const bool small=record->buildingType==SmallObelisk;

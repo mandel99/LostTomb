@@ -7,12 +7,12 @@
 
 _Static_assert(sizeof(HouseTaxMetric)==88 &&
     sizeof(TaxWeightedBand)==8,"native tax field strides");
-_Static_assert(sizeof(BuildingTypeRecord)==264 &&
-    offsetof(BuildingTypeRecord,houseSize)==5 &&
-    offsetof(BuildingTypeRecord,subtype)==0x12 &&
-    offsetof(BuildingTypeRecord,housePopulation)==0x1c &&
-    offsetof(BuildingTypeRecord,taxCollectorService)==0x4e &&
-    offsetof(BuildingTypeRecord,houseTaxIncome)==0x8c,
+_Static_assert(sizeof(BuildingRecord)==264 &&
+    offsetof(BuildingRecord,houseSize)==5 &&
+    offsetof(BuildingRecord,subtype)==0x12 &&
+    offsetof(BuildingRecord,housePopulation)==0x1c &&
+    offsetof(BuildingRecord,taxCollectorService)==0x4e &&
+    offsetof(BuildingRecord,houseTaxIncome)==0x8c,
     "native house tax fields");
 
 static int32_t SignedDword(uint32_t bits)
@@ -27,9 +27,9 @@ static uint32_t AdjustTax(const CityTaxContext *c,uint32_t weighted)
     return (uint32_t)AdjustByPercentage(taxed,
         c->difficultyScales[*c->difficulty]);
 }
-static int32_t BonusPresent(const BuildingTypeRecord *house)
+static int32_t BonusPresent(const BuildingRecord *house)
 { return ((const uint8_t *)house)[0x88]!=0; }
-static void AddHistory(BuildingTypeRecord *house,uint32_t value)
+static void AddHistory(BuildingRecord *house,uint32_t value)
 {
     house->houseTaxIncome=(int32_t)((uint32_t)house->houseTaxIncome+value);
 }
@@ -47,7 +47,7 @@ PercentageScaleStatus CityTaxesCollectMonth(
     }
     for(int32_t i=0;i<20;++i) c->tierPopulation[i]=0;
     for(uint32_t id=1;SignedDword(id)<=*c->highestBuildingId;++id){
-        BuildingTypeRecord *const house=&c->buildings[id];
+        BuildingRecord *const house=&c->buildings[id];
         if(house->state!=BuildingStateInUse || house->houseSize==0) continue;
         const int32_t tier=house->subtype;
         const int32_t band=tier>=14;
@@ -110,7 +110,7 @@ void CityTaxesEstimate(const CityTaxContext *c)
     c->weighted[0].collected=0;
     c->weighted[1].collected=0;
     if(limit>=1) for(int32_t index=0;index<limit;++index){
-        const BuildingTypeRecord *const house=&c->buildings[index+1];
+        const BuildingRecord *const house=&c->buildings[index+1];
         if(house->state!=BuildingStateInUse || house->houseSize==0) continue;
         const int32_t tier=house->subtype;
         const uint32_t metric=c->metrics[tier].metric;

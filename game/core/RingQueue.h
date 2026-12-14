@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include "building/BuildingRecord.h"
 
 enum { RingQueueCapacity = 50 };
 enum { FerryQueueCount = 50 };
@@ -31,20 +32,13 @@ typedef struct DynamicQueueSlot {
     uint32_t reserved;
 } DynamicQueueSlot;
 
-typedef struct BuildingQueueSelectorRecord {
-    uint8_t reserved[0xcb];
-    uint8_t queueId;
-    uint8_t reserved2[0x108 - 0xcc];
-} BuildingQueueSelectorRecord;
 
 _Static_assert(offsetof(DynamicQueueHeader, head) == 4 &&
     offsetof(DynamicQueueHeader, count) == 0x0c &&
     offsetof(DynamicQueueHeader, capacity) == 0x10 &&
     offsetof(DynamicQueueHeader, items) == 0x14,
     "native dynamic queue layout");
-_Static_assert(sizeof(DynamicQueueSlot) == 0x1c &&
-    sizeof(BuildingQueueSelectorRecord) == 0x108 &&
-    offsetof(BuildingQueueSelectorRecord, queueId) == 0xcb,
+_Static_assert(sizeof(DynamicQueueSlot) == 0x1c ,
     "native building queue selector layout");
 
 typedef struct FerryQueueRecord {
@@ -99,5 +93,5 @@ uint32_t WalkerIdIsReserved(
     const GroupChildrenRecord groups[GroupChildrenCount],
     int32_t walkerId);
 uint8_t BuildingQueuePop(
-    const BuildingQueueSelectorRecord *buildings, int32_t buildingId,
+    const BuildingRecord *buildings, int32_t buildingId,
     DynamicQueueSlot *queues, int32_t *value);

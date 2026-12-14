@@ -12,14 +12,14 @@
 #include "walker/RecordQueries.h"
 #include "building/BuildingStateIds.h"
 
-static const BuildingTypeRecord *Bld(const StorageDestinationContext *c, int32_t id)
+static const BuildingRecord *Bld(const StorageDestinationContext *c, int32_t id)
 {
-    return (const BuildingTypeRecord *)(const void *)c->buildings + id;
+    return c->buildings + id;
 }
 
 /* The storage record of a yard or granary; storagePolicies views its resource states. */
 static const BuildingStorageRecord *Storage(const StorageDestinationContext *c,
-    const BuildingTypeRecord *b)
+    const BuildingRecord *b)
 {
     return (const BuildingStorageRecord *)(const void *)(c->storagePolicies
         - offsetof(BuildingStorageRecord, resourceState)) + b->storageId;
@@ -28,9 +28,9 @@ static const BuildingStorageRecord *Storage(const StorageDestinationContext *c,
 static int Accepts(const StorageDestinationContext *c,
     const StorageDestinationOperations *o, int32_t source, int32_t id, int32_t resource)
 {
-    const BuildingTypeRecord *b = Bld(c, id);
+    const BuildingRecord *b = Bld(c, id);
     const int32_t root = o->followLink(o->userData, id);
-    const BuildingTypeRecord *r = Bld(c, root);
+    const BuildingRecord *r = Bld(c, root);
     const BuildingStorageRecord *slot = Storage(c, r);
     const uint8_t policy = slot->resourceState[resource];
     int16_t limit;
@@ -50,7 +50,7 @@ static int Accepts(const StorageDestinationContext *c,
         ++*c->understaffed;
         return 0;
     }
-    if (b->subtype != 0 && (b->subtype != resource || b->storageLinkAmount >= 400)) {
+    if (b->subtype != 0 && (b->subtype != resource || b->storedAmount >= 400)) {
         return 0;
     }
     return 1;
@@ -61,14 +61,14 @@ int32_t StorageDeliveryDestination(const StorageDestinationContext *c,
     int32_t resource, uint32_t network)
 {
     int32_t index, selected, root;
-    const BuildingTypeRecord *r;
+    const BuildingRecord *r;
 
     *c->candidateCount = 0;
     if (resource == Gold) {
         return 0;
     }
     for (int32_t id = 1; id <= *c->highestBuilding; ++id) {
-        const BuildingTypeRecord *b = Bld(c, id);
+        const BuildingRecord *b = Bld(c, id);
         if (b->state != BuildingStateInUse || b->buildingType != StorageRoom || b->hasRoadAccess == 0 || b->distanceFromEntry <= 0
                 || b->roadNetworkId != network || !Accepts(c, o, source, id, resource)) {
             continue;
@@ -106,7 +106,7 @@ int32_t StorageDeliveryDestination(const StorageDestinationContext *c,
 }
 
 static int GranaryAccepts(const StorageDestinationContext *c,
-    const BuildingTypeRecord *b, int32_t resource)
+    const BuildingRecord *b, int32_t resource)
 {
     const BuildingStorageRecord *slot = Storage(c, b);
     const uint8_t policy = slot->resourceState[resource];
@@ -132,7 +132,7 @@ int32_t FoodDeliveryDestination(const FoodDestinationContext *c,
 {
     const StorageDestinationContext *s = &c->base;
     int32_t stop, index, selected;
-    BuildingTypeRecord *b;
+    BuildingRecord *b;
 
     if (*c->editorActive != 0 || resource < Grain || resource > GameMeat) {
         return 0;
@@ -144,7 +144,7 @@ int32_t FoodDeliveryDestination(const FoodDestinationContext *c,
     }
     *s->candidateCount = 0;
     for (int32_t id = 1; id <= *s->highestBuilding; ++id) {
-        const BuildingTypeRecord *g = Bld(s, id);
+        const BuildingRecord *g = Bld(s, id);
         const int16_t type = g->buildingType;
         if (g->state != BuildingStateInUse || (type != Granary && type != GranaryUp) || g->hasRoadAccess == 0 || g->distanceFromEntry <= 0
                 || g->roadNetworkId != network) {
@@ -171,7 +171,7 @@ int32_t FoodDeliveryDestination(const FoodDestinationContext *c,
         return 0;
     }
     selected = s->candidateBuildings[index - 1];
-    b = (BuildingTypeRecord *)(void *)c->granaries + selected;
+    b = c->granaries + selected;
     *s->roadX = b->roadAccessX;
     *s->roadY = b->roadAccessY;
     if (selected != 0) {

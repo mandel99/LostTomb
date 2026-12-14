@@ -1,10 +1,10 @@
 #include "building/FarmGrowth.h"
-_Static_assert(offsetof(BuildingTypeRecord,farmProgress)==0x54,"native farm progress");
+_Static_assert(offsetof(BuildingRecord,farmProgress)==0x54,"native farm progress");
 /* 0x00488350: caller-visible result in AL only. */
 uint8_t FarmGrow(const FarmGrowthContext *c,int32_t building)
 {
     if(!(uint8_t)BuildingIsFarm(c->buildings,building)) return 0;
-    BuildingTypeRecord *b=&c->buildings[building];
+    BuildingRecord *b=&c->buildings[building];
     uint8_t *delay=&b->industryCurseDays;
     if(*delay) { --*delay; return 1; }
     int32_t growth=FoodSupplyFarmCapacity(c->food,building,0);

@@ -9,17 +9,18 @@
 #include <string.h>
 #include "building/BuildingStateIds.h"
 #include "monuments/Definitions.h"
+#include "building/BuildingRecord.h"
 
-_Static_assert(offsetof(BuildingTypeRecord, monumentRemainingBlocks)
+_Static_assert(offsetof(BuildingRecord, monumentRemainingBlocks)
     == 0xc8, "native signed remaining-block count");
 
 /* Complete hot-C translation of native 0x004F6020. */
-bool PyramidIsComplete(const BuildingTypeRecord *buildings,
+bool PyramidIsComplete(const BuildingRecord *buildings,
     int32_t buildingId, const PyramidCompletionOperations *operations)
 {
-    const BuildingTypeRecord *part = &buildings[buildingId];
+    const BuildingRecord *part = &buildings[buildingId];
     if (part->buildingType != Pyramid) return false;
-    const BuildingTypeRecord *main =
+    const BuildingRecord *main =
         &buildings[(int32_t)((uint32_t)buildingId - (uint32_t)part->subtype)];
     const int32_t size = main->pyramidSizeVariant;
     if (main->monumentRemainingBlocks >= 1) return false;
@@ -38,7 +39,7 @@ _Static_assert(sizeof(PyramidWorkSegment) == 16,
 
 /* Complete logical-byte one-callee C translation of Pharaoh.exe 0x004F28B0. */
 uint8_t PyramidPartIsPairSecond(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, uint32_t pyramidStyle,
     const MonumentLayoutPair *regularPairs,
     const MonumentLayoutPair *styleFivePairs,
@@ -54,7 +55,7 @@ uint8_t PyramidPartIsPairSecond(
 
 /* Complete full-EAX one-callee C translation of Pharaoh.exe 0x004F28E0. */
 int32_t PyramidPairWaitingMason(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     const WalkerQueryRecord walkers[WalkerRecordCount],
     int32_t buildingId, uint32_t pyramidStyle,
     const MonumentLayoutPair *regularPairs,
@@ -106,13 +107,13 @@ enum {
 
 /* Complete C translation of Pharaoh.exe 0x004F08C0. */
 void MonumentPartCoordinates(
-    const BuildingTypeRecord *buildings, int32_t buildingId,
+    const BuildingRecord *buildings, int32_t buildingId,
     int32_t step,
     int32_t pyramidStyle, int32_t tilePixelWidth,
     int32_t tilePixelHeight, int32_t viewOrientation,
     const MonumentCoordinateTables *tables, int32_t *x, int32_t *y)
 {
-    const BuildingTypeRecord *building = &buildings[buildingId];
+    const BuildingRecord *building = &buildings[buildingId];
     int32_t tier, height, index, orientation, rotation, slot;
     if (step < 1) {
         *x = 0;
@@ -261,7 +262,7 @@ void ObeliskCountAssignedForType(int32_t walkerType,
 
 /* Complete C translation of Pharaoh.exe 0x004E6070. */
 void ObeliskCountAssignedWalkers(int32_t walkerType,
-    int32_t *count,int32_t buildingId,const BuildingTypeRecord *buildings,
+    int32_t *count,int32_t buildingId,const BuildingRecord *buildings,
     const ObeliskWorkSpot *smallSpots,const ObeliskWorkSpot *largeSpots)
 {
     ObeliskCountAssignedForType(walkerType,count,buildings[buildingId].buildingType,smallSpots,largeSpots);
@@ -269,10 +270,10 @@ void ObeliskCountAssignedWalkers(int32_t walkerType,
 
 /* Complete C translation of Pharaoh.exe 0x00401AF0. */
 uint8_t MonumentEntranceOffset6Minus8(
-    const BuildingTypeRecord *buildings, int32_t buildingId,
+    const BuildingRecord *buildings, int32_t buildingId,
     int32_t *x, int32_t *y)
 {
-    const BuildingTypeRecord *root =
+    const BuildingRecord *root =
         &buildings[buildingId - buildings[buildingId].subtype];
     *x = root->x + 6;
     *y = root->y - 8;
@@ -281,11 +282,11 @@ uint8_t MonumentEntranceOffset6Minus8(
 
 /* Complete C translation of Pharaoh.exe 0x0040EB90. */
 uint8_t LibraryWorkTile(
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const LibraryEntranceDefinition *definitions,
     int32_t buildingId, int32_t *x, int32_t *y)
 {
-    const BuildingTypeRecord *building = &buildings[buildingId];
+    const BuildingRecord *building = &buildings[buildingId];
     if (building->monumentStage < 3) {
         const int32_t half =
             definitions[building->subtype].width / 2;
@@ -301,7 +302,7 @@ uint8_t LibraryWorkTile(
 
 /* Complete logical-byte translation of Pharaoh.exe 0x004E6AE0. */
 uint8_t LighthouseWorkTile(
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     int32_t buildingId, int32_t *x, int32_t *y)
 {
     *x = buildings[buildingId].x + 2;
@@ -311,11 +312,11 @@ uint8_t LighthouseWorkTile(
 
 /* Complete C translation of Pharaoh.exe 0x00417490. */
 uint8_t CaesareumWorkTile(
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     int32_t mapViewOrientation, int32_t buildingId,
     int32_t *x, int32_t *y)
 {
-    const BuildingTypeRecord *root =
+    const BuildingRecord *root =
         &buildings[buildingId - buildings[buildingId].subtype];
     switch (mapViewOrientation / 2) {
     case 0: *x = root->x + 8;  *y = root->y + 15; break;
@@ -331,12 +332,12 @@ uint8_t CaesareumWorkTile(
 
 /* Complete full-EAX C translation of Pharaoh.exe 0x004F2720. */
 int32_t MonumentFindLayoutPair(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, uint32_t pyramidStyle,
     const MonumentLayoutPair *regularPairs,
     const MonumentLayoutPair *styleFivePairs)
 {
-    const BuildingTypeRecord *building = &buildings[buildingId];
+    const BuildingRecord *building = &buildings[buildingId];
     const uint32_t variant = building->pyramidSizeVariant;
     const int32_t part = building->subtype;
     const int32_t root = buildingId - part;
@@ -353,7 +354,7 @@ int32_t MonumentFindLayoutPair(
 
 /* Complete full-EAX C translation of Pharaoh.exe 0x004F2190. */
 int32_t PyramidNextWorkPiece(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, const PyramidWorkSegment segments[6])
 {
     const int32_t part = buildings[buildingId].subtype;
@@ -379,14 +380,14 @@ int32_t PyramidNextWorkPiece(
 
 /* Complete full-EAX C translation of Pharaoh.exe 0x004F27B0. */
 int32_t PyramidFindPairedWorkPiece(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, uint32_t pyramidStyle,
     const MonumentLayoutPair *regularPairs,
     const MonumentLayoutPair *styleFivePairs,
     const int32_t *frontierParts, int32_t frontierCount,
     uint8_t *secondSide)
 {
-    const BuildingTypeRecord *building = &buildings[buildingId];
+    const BuildingRecord *building = &buildings[buildingId];
     const uint32_t variant = building->pyramidSizeVariant;
     const int32_t part = building->subtype;
     const MonumentLayoutPair *pair = pyramidStyle == 5u ?
@@ -425,7 +426,7 @@ int32_t PyramidFindPairedWorkPiece(
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004F4420. */
 int32_t PyramidTileStorageCapacity(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     const int16_t *buildingIdGrid, uint32_t cell, uint32_t pyramidStyle,
     const PyramidSpecialStageTable *regularTables,
     const PyramidSpecialStageTable *styleFiveTables)
@@ -464,7 +465,7 @@ static bool AllPartsPrepared(const MonumentStageContext *c, int32_t main)
 {
     int32_t id;
     for (id = main; id < main + LibraryParts; ++id)
-        if (c->buildings[id].stage < LibraryPrepared) return false;
+        if (c->buildings[id].monumentStage < LibraryPrepared) return false;
     return true;
 }
 
@@ -479,19 +480,19 @@ void CaesareumWalkerWorkTick(MonumentStageContext *c,
 void LibraryWalkerWorkTick(MonumentStageContext *c,
     void *object, int32_t building, int32_t walker, uint8_t done)
 {
-    MonumentStageBuilding *b = &c->buildings[building];
+    BuildingRecord *b = &c->buildings[building];
     WalkerQueryRecord *w = &c->walkers[walker];
     int32_t main = building - b->subtype;
     int32_t id;
     if (AllPartsPrepared(c, main)) {
         c->librarySpotTick(c->userData, building, walker, done); return;
     }
-    if (w->type != Laborer || b->stage >= LibraryPrepared) {
+    if (w->type != Laborer || b->monumentStage >= LibraryPrepared) {
         w->actionState = done; return;
     }
     /* 0x0040F0D0 increments the signed WORD counter before its test. */
     if (++w->waitTicks <= LibraryWorkTicks) return;
-    w->waitTicks = 0; w->actionState = ActionLaborerIdle; b->stage++;
+    w->waitTicks = 0; w->actionState = ActionLaborerIdle; b->monumentStage++;
     c->updateImage(c->userData, object, building);
     main = building - b->subtype;
     if (!AllPartsPrepared(c, main)) return;
@@ -518,9 +519,9 @@ void LibrarySetCompleted(MonumentStageContext *c,
 {
     int32_t id;
     for (id = building; id < building + LibraryParts; ++id) {
-        MonumentStageBuilding *part = &c->buildings[id];
-        part->stage = LibraryComplete; part->isMainPart = 1;
-        part->completionShown = 1; part->createdSequence = KeptFromEarlierMission;
+        BuildingRecord *part = &c->buildings[id];
+        part->monumentStage = LibraryComplete; part->monumentIsRoot = 1;
+        part->complexCompletionShown = 1; part->serialNumber = KeptFromEarlierMission;
         c->updateImage(c->userData, object, id);
     }
 }
@@ -528,10 +529,10 @@ void LibrarySetCompleted(MonumentStageContext *c,
 void LighthouseCompleteInstant(MonumentStageContext *c,
     void *object, int32_t building)
 {
-    MonumentStageBuilding *part = &c->buildings[building];
-    part->stage = LighthouseComplete; part->workFlags = WorkComplete;
-    part->isMainPart = 3; part->completionShown = 1;
-    part->createdSequence = KeptFromEarlierMission;
+    BuildingRecord *part = &c->buildings[building];
+    part->monumentStage = LighthouseComplete; part->complexProgressFlags = WorkComplete;
+    part->monumentIsRoot = 3; part->complexCompletionShown = 1;
+    part->serialNumber = KeptFromEarlierMission;
     c->updateImage(c->userData, object, building);
 }
 
@@ -539,13 +540,13 @@ void LibraryAdvanceStage(MonumentStageContext *c,
     void *object, int32_t building)
 {
     int32_t main = MonumentStageMainPart(c, building);
-    int32_t stage = c->buildings[main].stage;
+    int32_t stage = c->buildings[main].monumentStage;
     int32_t id;
     if (stage >= LibraryComplete) return;
     /* 0x0040ECF0 re-reads the subtype for the loop bound after each image. */
     for (id = main; id < MonumentStageMainPart(c, building) +
             LibraryParts; ++id) {
-        c->buildings[id].stage = stage + 1;
+        c->buildings[id].monumentStage = stage + 1;
         c->updateImage(c->userData, object, id);
     }
 }
@@ -554,10 +555,10 @@ void LibraryAdvanceStage(MonumentStageContext *c,
 void SunTempleAdvanceStage(MonumentStageContext *c,
     void *object, int32_t building)
 {
-    MonumentStageBuilding *b = &c->buildings[building];
-    if (b->stage >= 13) return;
-    ++b->stage;
-    if (b->stage == 13) b->workFlags |= 1;
+    BuildingRecord *b = &c->buildings[building];
+    if (b->monumentStage >= 13) return;
+    ++b->monumentStage;
+    if (b->monumentStage == 13) b->complexProgressFlags |= 1;
     c->updateImage(c->userData, object, building);
 }
 
@@ -565,19 +566,19 @@ void AbuSimbelAdvanceStage(MonumentStageContext *c,
     void *object, int32_t building)
 {
     int32_t main = MonumentStageMainPart(c, building);
-    MonumentStageBuilding *b = &c->buildings[main];
-    int32_t stage = b->citySlot, id, part = main;
+    BuildingRecord *b = &c->buildings[main];
+    int32_t stage = b->abuSimbelStage, id, part = main;
     const uint8_t *entry;
     if (stage >= AbuSimbelComplete) return;
     entry = c->abuSimbelStageTable + stage * 4;
-    if (entry[1] == 0) b->builtParts[entry[3] - 1] = entry[0] == 3;
+    if (entry[1] == 0) b->abuSimbelBuiltParts[entry[3] - 1] = entry[0] == 3;
     else {
         static const int8_t offsets[6] = { 0, 14, 11, 13, 15, 12 };
         if (entry[2] <= 5) part = main + offsets[entry[2]];
-        c->buildings[part].stage = entry[3];
+        c->buildings[part].monumentStage = entry[3];
     }
     for (id = main; id < main + AbuSimbelParts; ++id) {
-        c->buildings[id].citySlot = stage + 1;
+        c->buildings[id].abuSimbelStage = stage + 1;
         c->updateImage(c->userData, object, id);
     }
 }
@@ -586,9 +587,9 @@ void CaesareumAdvanceStage(MonumentStageContext *c,
     void *object, int32_t building)
 {
     int32_t main = MonumentStageMainPart(c, building), i;
-    MonumentStageBuilding *b = &c->buildings[main];
-    if (b->stage >= CaesareumComplete) return;
-    if (++b->stage == CaesareumComplete) b->workFlags |= WorkComplete;
+    BuildingRecord *b = &c->buildings[main];
+    if (b->monumentStage >= CaesareumComplete) return;
+    if (++b->monumentStage == CaesareumComplete) b->complexProgressFlags |= WorkComplete;
     for (i = 0; i < CaesareumParts; ++i)
         c->updateImage(c->userData, object, main + i);
 }
@@ -596,15 +597,15 @@ void CaesareumAdvanceStage(MonumentStageContext *c,
 void LighthouseAdvanceStage(MonumentStageContext *c,
     void *object, int32_t building)
 {
-    MonumentStageBuilding *b = &c->buildings[building];
-    if (b->stage >= LighthouseComplete) return;
-    if (++b->stage == LighthouseComplete) b->workFlags |= WorkComplete;
+    BuildingRecord *b = &c->buildings[building];
+    if (b->monumentStage >= LighthouseComplete) return;
+    if (++b->monumentStage == LighthouseComplete) b->complexProgressFlags |= WorkComplete;
     c->updateImage(c->userData, object, building);
 }
 
 static void TombAdvanceForType(MonumentStageContext *c, int32_t building)
 {
-    switch (c->buildings[building].type) {
+    switch (c->buildings[building].buildingType) {
     case SmallRoyalTomb:
         SmallRoyalTombPartAdvance(c, c->smallTombObject, building);
         break;
@@ -627,12 +628,12 @@ static void TombAdvanceForType(MonumentStageContext *c, int32_t building)
 void RoyalTombPartCheckStageDone(
     MonumentStageContext *c, int32_t building)
 {
-    MonumentStageBuilding *b = &c->buildings[building];
-    int32_t stage = b->tombStage;
-    int32_t table = RoyalTombSpotTable(b->tombChamberKind), s;
+    BuildingRecord *b = &c->buildings[building];
+    int32_t stage = b->royalTombProgress;
+    int32_t table = RoyalTombSpotTable(b->royalTombChamberKind), s;
     if (table >= 0) for (s = 0; s < SpotsPerTable; ++s)
         if (c->tombWorkEntries[table * SpotsPerTable + s].stage == stage &&
-            b->tombRemainingWork[stage - 1] > 0) return;
+            b->royalTombRemainingWork[stage - 1] > 0) return;
     TombAdvanceForType(c, building);
 }
 
@@ -643,10 +644,10 @@ void RoyalTombWorkTableTick(MonumentStageContext *c,
     int32_t table, int32_t building, int32_t walker, uint8_t next)
 {
     WalkerQueryRecord *w = &c->walkers[walker];
-    MonumentStageBuilding *b = &c->buildings[building];
+    BuildingRecord *b = &c->buildings[building];
     MonumentWorkEntry *rows = &c->tombWorkEntries[table * SpotsPerTable];
     MonumentWorkEntry *entry = NULL;
-    int32_t s, stage = b->tombStage;
+    int32_t s, stage = b->royalTombProgress;
     w->isGhost = 1;
     for (s = 0; s < SpotsPerTable; ++s)
         if (rows[s].spot->walkerId == walker) { entry = &rows[s]; break; }
@@ -656,7 +657,7 @@ void RoyalTombWorkTableTick(MonumentStageContext *c,
         for (s = 0; s < SpotsPerTable; ++s)
             if (rows[s].spot->walkerId == 0 && rows[s].stage == stage &&
                 rows[s].walkerType == (int32_t)w->type &&
-                b->tombRemainingWork[stage - 1] >= 1) {
+                b->royalTombRemainingWork[stage - 1] >= 1) {
                 entry = &rows[s]; break;
             }
         if (entry == NULL) { w->actionState = next; return; }
@@ -668,8 +669,8 @@ void RoyalTombWorkTableTick(MonumentStageContext *c,
         MonumentSpotStart(entry->spot, 0, c->scripts,
             c->scriptCount, c->random);
     }
-    if (--b->tombRemainingWork[stage - 1] > 0) return;
-    b->tombWorkerId = 0;
+    if (--b->royalTombRemainingWork[stage - 1] > 0) return;
+    b->monumentWorkerId = 0;
     RoyalTombPartCheckStageDone(c, building);
     w->actionState = next;
 }
@@ -715,7 +716,7 @@ void RoyalTombWalkerWorkTick(MonumentStageContext *c,
 {
     int32_t table;
     (void)object;
-    table = RoyalTombSpotTable(c->buildings[building].tombChamberKind);
+    table = RoyalTombSpotTable(c->buildings[building].royalTombChamberKind);
     if (table >= 0)
         RoyalTombWorkTableTick(c, table, building, walker, next);
 }
@@ -724,29 +725,29 @@ void RoyalTombWalkerWorkTick(MonumentStageContext *c,
 void RoyalTombPartAdvanceStage(MonumentStageContext *c,
     void *object, int32_t building, int32_t partCount)
 {
-    MonumentStageBuilding *b = &c->buildings[building];
+    BuildingRecord *b = &c->buildings[building];
     int32_t main = building - b->subtype, i;
     void *tomb;
     TombProgressFunction progress;
-    if (b->tombStage < TombDone) {
-        b->tombStage++;
-        if (b->tombStage == TombOpensNeighbours) {
+    if (b->royalTombProgress < TombDone) {
+        b->royalTombProgress++;
+        if (b->royalTombProgress == TombOpensNeighbours) {
             for (i = 0; i < TombNeighbours; ++i) {
-                int32_t offset = b->tombNeighbourOffsets[i];
+                int32_t offset = b->royalTombNeighbourOffsets[i];
                 if (offset > -1) {
-                    c->buildings[main + offset].tombStage++;
+                    c->buildings[main + offset].royalTombProgress++;
                     c->buildings[main + offset].tombCanTakeWorkers = 1;
                 }
             }
         }
-        if (b->tombStage == TombDone) b->tombCanTakeWorkers = 0;
+        if (b->royalTombProgress == TombDone) b->tombCanTakeWorkers = 0;
         for (i = 0; i < partCount; ++i)
             c->updateImage(c->userData, object, main + i);
     }
     if (b->tombCanTakeWorkers != 0 ||
         !c->victoryGoalsReached(c->userData)) return;
     main = building - b->subtype;
-    switch (c->buildings[main].type) {
+    switch (c->buildings[main].buildingType) {
     case SmallRoyalTomb:
         tomb = c->smallTombObject; progress = c->smallTombProgress; break;
     case MediumRoyalTomb:
@@ -759,7 +760,7 @@ void RoyalTombPartAdvanceStage(MonumentStageContext *c,
         return;
     }
     if (progress(c->userData, tomb, main, 0) == ProgressComplete) {
-        c->buildings[main].tombCompleted = 1;
+        c->buildings[main].monumentStage = 1;
         /* The native calls the tomb image update 0x005468D0 directly. */
         c->updateImage(c->userData, tomb, main);
     }
@@ -770,13 +771,13 @@ void RoyalTombSetCompleted(MonumentStageContext *c,
 {
     int32_t main = MonumentStageMainPart(c, building);
     int32_t end = main + c->objectPartCount(c->userData, object), id;
-    c->buildings[main].tombStock = TombStockFull;
-    c->buildings[main].tombCompleted = 1;
+    c->buildings[main].royalTombStock = TombStockFull;
+    c->buildings[main].monumentStage = 1;
     for (id = main; id < end; ++id) {
-        MonumentStageBuilding *b = &c->buildings[id];
-        if (b->tombChamberKind != TombChamberGround) b->tombStage = TombDone;
-        b->createdSequence = KeptFromEarlierMission;
-        b->tombCompletionShown = 1;
+        BuildingRecord *b = &c->buildings[id];
+        if (b->royalTombChamberKind != TombChamberGround) b->royalTombProgress = TombDone;
+        b->serialNumber = KeptFromEarlierMission;
+        b->royalTombCompletionShown = 1;
     }
     for (id = main; id < end; ++id) c->updateImage(c->userData, object, id);
 }
@@ -897,7 +898,7 @@ uint8_t LighthouseHasFreeSpotForType(
 
 static int32_t MonumentFindWorkForWalker(
     const MonumentWorkAssignment *assignments, int32_t count,
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const WalkerQueryRecord *walkers, int32_t buildingId,
     int32_t walkerId)
 {
@@ -921,7 +922,7 @@ static int32_t MonumentFindWorkForWalker(
  * lookups are represented by the explicit current-monument and worker type. */
 int32_t SunTempleFindWorkForWalker(
     const MonumentWorkAssignment assignments[13],
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const WalkerQueryRecord *walkers, int32_t buildingId,
     int32_t walkerId)
 {
@@ -931,7 +932,7 @@ int32_t SunTempleFindWorkForWalker(
 
 int32_t LibraryFindWorkForWalker(
     const MonumentWorkAssignment assignments[27],
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const WalkerQueryRecord *walkers, int32_t buildingId,
     int32_t walkerId)
 {
@@ -941,7 +942,7 @@ int32_t LibraryFindWorkForWalker(
 
 int32_t AbuSimbelFindWorkForWalker(
     const MonumentWorkAssignment assignments[56],
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const WalkerQueryRecord *walkers, int32_t buildingId,
     int32_t walkerId)
 {
@@ -951,7 +952,7 @@ int32_t AbuSimbelFindWorkForWalker(
 
 int32_t CaesareumFindWorkForWalker(
     const MonumentWorkAssignment assignments[27],
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const WalkerQueryRecord *walkers, int32_t buildingId,
     int32_t walkerId)
 {
@@ -961,7 +962,7 @@ int32_t CaesareumFindWorkForWalker(
 
 int32_t LighthouseFindWorkForWalker(
     const MonumentWorkAssignment assignments[15],
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const WalkerQueryRecord *walkers, int32_t buildingId,
     int32_t walkerId)
 {
@@ -971,14 +972,14 @@ int32_t LighthouseFindWorkForWalker(
 
 static int32_t MonumentFindBuildingForWalker(
     void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingType, int32_t walkerId,
     MonumentCheckBuildingWork checkWork)
 {
     int32_t buildingId;
     for (buildingId = 1; buildingId < BuildingRecordCount;
          ++buildingId) {
-        const BuildingTypeRecord *building = &buildings[buildingId];
+        const BuildingRecord *building = &buildings[buildingId];
         if (building->state == BuildingStateInUse && building->buildingType == buildingType &&
             checkWork(object, buildingId, walkerId, 1)) {
             return buildingId;
@@ -991,7 +992,7 @@ static int32_t MonumentFindBuildingForWalker(
  * 0x004E6E10. The native x/y arguments are intentionally unused. */
 int32_t LibraryFindBuildingForWalker(
     void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t x, int32_t y, int32_t walkerId,
     MonumentCheckBuildingWork checkWork)
 {
@@ -1003,7 +1004,7 @@ int32_t LibraryFindBuildingForWalker(
 
 int32_t CaesareumFindBuildingForWalker(
     void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t x, int32_t y, int32_t walkerId,
     MonumentCheckBuildingWork checkWork)
 {
@@ -1015,7 +1016,7 @@ int32_t CaesareumFindBuildingForWalker(
 
 int32_t LighthouseFindBuildingForWalker(
     void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t x, int32_t y, int32_t walkerId,
     MonumentCheckBuildingWork checkWork)
 {
@@ -1028,13 +1029,13 @@ int32_t LighthouseFindBuildingForWalker(
 /* Complete typed translation of Pharaoh.exe 0x004E5790. */
 uint8_t MonumentObjectHasIncomplete(
     void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingType, int32_t buildingCount,
     MonumentExistingProgress progress)
 {
     int32_t buildingId;
     for (buildingId = 1; buildingId < buildingCount; ++buildingId) {
-        const BuildingTypeRecord *building = &buildings[buildingId];
+        const BuildingRecord *building = &buildings[buildingId];
         if (building->state == BuildingStateInUse && building->buildingType == buildingType)
             return progress(object, buildingId, 0) < 100;
     }
@@ -1045,7 +1046,7 @@ uint8_t MonumentObjectHasIncomplete(
    writes only AL and its caller 0x005468FD masks the result to a byte. */
 uint8_t RoyalTombIsIdle(
     void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, RoyalTombChamberCount chamberCount,
     RoyalTombHasWorker hasWorker)
 {

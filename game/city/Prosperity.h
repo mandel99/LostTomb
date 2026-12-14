@@ -4,7 +4,7 @@
 #include "core/PercentageScale.h"
 
 typedef struct TempleWageBonusContext {
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     const uint16_t *templeCount; /* 0x00EA5CE8 + player*0x49D8 */
     const int32_t *templeBuilding; /* 0x00EA5F9C + player*0x49D8 */
 } TempleWageBonusContext;

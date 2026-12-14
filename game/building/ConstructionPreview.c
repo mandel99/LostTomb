@@ -31,7 +31,7 @@ PercentageScaleStatus ConstructionPreview(
     const ConstructionCommitContext *p=c->commit;
     BuildingAllocationContext *allocation=p->allocation;
     MapSurfaceContext *s=allocation->surface;
-    BuildingTypeRecord *buildings=s->buildings;
+    BuildingRecord *buildings=s->buildings;
     uint32_t *cost=c->connection->previewCost;
     uint32_t baseCost,size,width,mask=UINT32_MAX,value,cell,stage,source;
     uint8_t allow=0;

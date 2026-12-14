@@ -22,7 +22,7 @@ typedef struct MonumentProvisionLive {
     const int16_t *goalDefinitions; /* 0x00784DE0, 3 WORDs */
     const MonumentDefinition *definitions; /* 0x005D19C8 */
     const ProvisionButtonRecord *buttons; /* 0x005C5798 */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     int32_t *textHeight; /* 0x00E20774 */
     const char *numberSuffix; /* 0x0057C048 */
     const char *percentSuffix; /* 0x005E03FC */

@@ -9,7 +9,7 @@
 
 typedef struct SceneStorage {
     SavedGameInitializeContext *initialize;
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     BuildingStorageRecord *storages;
     GranarySupplyContext *granarySupply;
     MonumentSlotContext *monuments;

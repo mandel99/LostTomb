@@ -7,7 +7,7 @@ typedef struct CriminalTargetLive {
     /* Player records 0x49D8 bytes apart. */
     const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     int32_t *count; /* 0x0096E6B0 */
     int32_t *tiles; /* 0x0096E6B4 */
     int32_t *buildingIds; /* 0x00972534 */
@@ -16,7 +16,7 @@ typedef struct CriminalTargetLive {
 } CriminalTargetLive;
 int32_t CriminalFindTarget(const CriminalTargetLive *context,int32_t walkerId); /* 00492650 */
 typedef struct CityHealthSweepLive {
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     const int32_t *highest; /* 0x0078D790 */
     WalkerQueryRecord *walkers;
     WalkerTileChainContext *tileChain;
@@ -45,7 +45,7 @@ typedef struct LaborerPriorityLive {
 int32_t LaborerFindPriorityJob(const LaborerPriorityLive *,int32_t,int32_t,int32_t); /* 004BC1E0 */
 typedef struct PyramidRetargetLive {
     WalkerQueryRecord *walkers;
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     const int32_t *origin; /* 0x00BCA2D8 */
     const int16_t *buildingGrid; /* 0x00B4E6FC */
     /* 004F3370: adapter MUST preserve full EAX on AL==0, unlike its existing

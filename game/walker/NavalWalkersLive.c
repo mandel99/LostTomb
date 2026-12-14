@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(BuildingTypeRecord,boatWalkerId)==0xb4 && offsetof(WalkerQueryRecord,hitPoints)==0x128 &&
+_Static_assert(offsetof(BuildingRecord,boatWalkerId)==0xb4 && offsetof(WalkerQueryRecord,hitPoints)==0x128 &&
     offsetof(WalkerQueryRecord,isBoat)==0x76, "transport ship fields");
 
 enum { ShipFrames = 12, DamagedPercent = 15, SinkFrames = 0x21, WreckFrames = 0x16,
@@ -18,7 +18,7 @@ static WalkerQueryRecord *Ship(const TransportShipLive *c)
 /* The dock keeps the id of the ship lying on its water tile. */
 static void MarkDock(const TransportShipLive *c, int32_t dock)
 {
-    BuildingTypeRecord *b = &c->buildings[dock];
+    BuildingRecord *b = &c->buildings[dock];
     WalkerQueryRecord *w;
     c->waterTileNextTo(c->userData, b->x, b->y, b->size);
     w = Ship(c);
@@ -173,7 +173,7 @@ void WalkerWarshipActionLive(const WarshipLive *c)
 {
     int32_t moving = 1, speed, dock, percent, id = *c->currentWalker;
     WalkerQueryRecord *w = &c->walkers[id];
-    BuildingTypeRecord *b;
+    BuildingRecord *b;
     CityRecord *player;
     if (w->requestEventId >= 0) {
         if (w->actionState == WarshipActionLeft) {
@@ -265,8 +265,8 @@ void WalkerWarshipActionLive(const WarshipLive *c)
 
 enum { FerryCapacity = 4, FerryPatience = 100,
     DockAbandoned = 2, };
-_Static_assert(offsetof(WalkerQueryRecord,ferryPathId)==0x11c && offsetof(BuildingTypeRecord,linkedFerryBuildingId)==0xc4 &&
-    offsetof(BuildingTypeRecord,ferryQueueId)==0xca && offsetof(BuildingTypeRecord,numWorkers)==0x40 &&
+_Static_assert(offsetof(WalkerQueryRecord,ferryPathId)==0x11c && offsetof(BuildingRecord,linkedFerryBuildingId)==0xc4 &&
+    offsetof(BuildingRecord,ferryQueueId)==0xca && offsetof(BuildingRecord,numWorkers)==0x40 &&
     offsetof(WalkerQueryRecord,sourceX)==0x2c, "ferry fields");
 
 static WalkerQueryRecord *Ferry(const FerryLive *c)
@@ -286,7 +286,7 @@ static void FerrySink(const FerryLive *c, WalkerQueryRecord *w, int32_t action, 
     c->paths[path].active = 0;
 }
 
-static int32_t DocksAbandoned(const BuildingTypeRecord *a, const BuildingTypeRecord *b)
+static int32_t DocksAbandoned(const BuildingRecord *a, const BuildingRecord *b)
 {
     return a->state == DockAbandoned && b->state == DockAbandoned;
 }
@@ -298,7 +298,7 @@ static void FerryAfterCrossing(WalkerQueryRecord *w, int32_t arrivedAction)
 }
 
 static void FerryLoadHome(const FerryLive *c, WalkerQueryRecord *w, int32_t homeId, int32_t farId,
-    const BuildingTypeRecord *far, int32_t homeQueue, int32_t leader)
+    const BuildingRecord *far, int32_t homeQueue, int32_t leader)
 {
     const FerryQueueRecord *q = &c->ferryQueues[homeQueue];
     int32_t board;
@@ -366,7 +366,7 @@ void WalkerFerryActionLive(const FerryLive *c)
 {
     WalkerQueryRecord *w = Ferry(c);
     int32_t homeId, farId, homeQueue, farQueue, leader, waitLimit, path, action;
-    const BuildingTypeRecord *home, *far;
+    const BuildingRecord *home, *far;
     w->isBoat = 1;
     homeId = w->buildingId;
     home = &c->buildings[homeId];

@@ -36,8 +36,8 @@ uint32_t WalkerServiceChoicesLive(const ServiceChoicesContext *c,int32_t tile,ui
     }
     return count;
 }
-_Static_assert(offsetof(BuildingTypeRecord,buildingType)==0x10,"building type");
-_Static_assert(sizeof(BuildingTypeRecord)==0x108,"building stride");
+_Static_assert(offsetof(BuildingRecord,buildingType)==0x10,"building type");
+_Static_assert(sizeof(BuildingRecord)==0x108,"building stride");
 int32_t WalkerRobberTargetLive(const RobberTargetContext *c,int32_t walker) {
     /* 00492F9C dispatch table: zero entries are eligible resources. */
     static const uint8_t eligible[30]={1,0,0,0,0,0,0,1,0,1,0,0,1,0,1,0,1,1,1,1,0,0,1,1,1,1,0,1,0,1};
@@ -46,7 +46,7 @@ int32_t WalkerRobberTargetLive(const RobberTargetContext *c,int32_t walker) {
     TextSelect(c->text,0x133,*c->warningEntry);
     for(int i=0;i<30;i++) if(eligible[i] && c->resourceAmounts[i+1]>0) {any=1;break;}
     for(int32_t id=1;id<=*c->highest;++id) {
-        BuildingTypeRecord *b=&c->buildings[id];
+        BuildingRecord *b=&c->buildings[id];
         if(!b->state) continue;
         int16_t type=b->buildingType;
         int32_t slot=*c->count;

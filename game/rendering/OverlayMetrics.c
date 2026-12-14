@@ -55,11 +55,11 @@ int32_t OverlayCrimeHeight(const OverlayBuilding *b)
 
 /* Complete typed translation of Pharaoh.exe 0x004342C0. */
 int32_t OverlayFoodStockHeight(
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const HouseModel *houseModels, int32_t buildingId,
     int32_t foodSupplyAvailable)
 {
-    const BuildingTypeRecord *const b = &buildings[buildingId];
+    const BuildingRecord *const b = &buildings[buildingId];
     int32_t population = 0;
     int32_t stored = 0;
     int32_t percentage;
@@ -102,7 +102,7 @@ int32_t OverlayLaborHeight(const OverlayBuilding *b)
  * argument). The native scales the farm's signed WORD +0x54 against the
  * maximum farm progress DWORD 0x00BCA34C, passed here as maximumProgress. */
 int32_t OverlayFarmProgressPercent(
-    const BuildingTypeRecord *buildings, int32_t buildingId,
+    const BuildingRecord *buildings, int32_t buildingId,
     int32_t maximumProgress)
 {
     return ScaleValueToPercent(

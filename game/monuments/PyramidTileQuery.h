@@ -13,7 +13,7 @@ typedef struct PyramidSpecialStageTable {
 } PyramidSpecialStageTable;
 
 int32_t PyramidEffectiveTileStage(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     const int16_t *buildingIdGrid, uint32_t cell,
     uint32_t pyramidStyle,
     const PyramidSpecialStageTable *regularTables,

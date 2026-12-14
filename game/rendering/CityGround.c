@@ -12,10 +12,10 @@
 _Static_assert(sizeof(CityGroundScan)==0x54 &&
  offsetof(CityGroundScan,cameraRow)==0x34 &&
  offsetof(CityGroundScan,tile)==0x48,"native city scan prefix");
-_Static_assert(offsetof(BuildingTypeRecord,demolitionMarked)==0xbf &&
- offsetof(BuildingTypeRecord,pyramidWorkColumn)==0x56 &&
- offsetof(BuildingTypeRecord,originX)==0x68 &&
- offsetof(BuildingTypeRecord,pyramidRamp1Height)==0x59,"native ground fields");
+_Static_assert(offsetof(BuildingRecord,demolitionMarked)==0xbf &&
+ offsetof(BuildingRecord,pyramidWorkColumn)==0x56 &&
+ offsetof(BuildingRecord,originX)==0x68 &&
+ offsetof(BuildingRecord,pyramidRamp1Height)==0x59,"native ground fields");
 
 static void ProfileTerrain(CityGroundContext *c,uint32_t flags)
 {
@@ -37,7 +37,7 @@ static void DrawImage(CityGroundContext *c,int32_t image,int32_t x,int32_t y)
 static int NeighborOccludes(CityGroundContext *c,uint32_t tile)
 {
  if((int32_t)tile>=0x0fff0000)return 0;
- const BuildingTypeRecord *b=&c->buildings[c->buildingIds[tile]];
+ const BuildingRecord *b=&c->buildings[c->buildingIds[tile]];
  if(b->buildingType==Pyramid && b->pyramidWorkColumn!=0 &&
     b->originX!=0 && b->pyramidRamp1Height<=3)return 1;
  int32_t id=c->walkerIds[tile];

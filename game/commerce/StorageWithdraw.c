@@ -3,12 +3,12 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 
-_Static_assert(sizeof(BuildingTypeRecord)==264 &&
-    offsetof(BuildingTypeRecord,gridOffset)==12 &&
-    offsetof(BuildingTypeRecord,buildingType)==16 &&
-    offsetof(BuildingTypeRecord,subtype)==18 &&
-    offsetof(BuildingTypeRecord,nextStorageBuildingId)==58 &&
-    offsetof(BuildingTypeRecord,storageLinkAmount)==60,
+_Static_assert(sizeof(BuildingRecord)==264 &&
+    offsetof(BuildingRecord,gridOffset)==12 &&
+    offsetof(BuildingRecord,buildingType)==16 &&
+    offsetof(BuildingRecord,subtype)==18 &&
+    offsetof(BuildingRecord,nextStorageBuildingId)==58 &&
+    offsetof(BuildingRecord,storedAmount)==60,
     "native storage record fields");
 
 /* The player's record is 0x49D8 bytes, 0x1276 DWORDs, after player 0's. */
@@ -27,33 +27,33 @@ int32_t StorageWithdraw(StorageWithdrawContext *c,
         for(int32_t i=0;i<8;++i){
             node=c->buildings[node].nextStorageBuildingId;
             if(node<=0) continue;
-            const BuildingTypeRecord *const b=&c->buildings[node];
+            const BuildingRecord *const b=&c->buildings[node];
             if(b->subtype!=resource) continue;
-            const int32_t stock=b->storageLinkAmount;
+            const int32_t stock=b->storedAmount;
             if(stock>0 && stock<best){best=stock;chosen=node;}
         }
         if(chosen==0) return remaining;
-        BuildingTypeRecord *const b=&c->buildings[chosen];
-        const int32_t stock=b->storageLinkAmount;
+        BuildingRecord *const b=&c->buildings[chosen];
+        const int32_t stock=b->storedAmount;
         more=0;
         if(stock<=remaining){
             remaining-=stock;
-            b->storageLinkAmount=0;
+            b->storedAmount=0;
             b->subtype=0;
             c->withdrawn[(uint32_t)player*PlayerDwords+(uint32_t)resource]+=(uint32_t)stock;
             c->stored[(uint32_t)player*PlayerDwords+(uint32_t)resource]-=(uint32_t)stock;
             more=remaining>0;
         }else{
-            b->storageLinkAmount=(int16_t)(stock-remaining);
+            b->storedAmount=(int16_t)(stock-remaining);
             c->withdrawn[(uint32_t)player*PlayerDwords+(uint32_t)resource]+=(uint32_t)remaining;
             c->stored[(uint32_t)player*PlayerDwords+(uint32_t)resource]-=(uint32_t)remaining;
             remaining=0;
         }
         uint32_t image;
-        if(b->storageLinkAmount>0){
+        if(b->storedAmount>0){
             image=resource<31?*c->pileImageFirst+(uint32_t)resource*4-4:
                 *c->extendedPileImageFirst+(uint32_t)resource*4-124;
-            image+=(uint32_t)StorageImageLevel(b->storageLinkAmount);
+            image+=(uint32_t)StorageImageLevel(b->storedAmount);
         }else image=*c->emptyImage;
         c->tileImages[(uint32_t)b->gridOffset]=image;
     }while(more);
@@ -68,7 +68,7 @@ int32_t StorageWithdrawCity(StorageWithdrawContext *c,
     for(int32_t i=1;i<4000;++i){
         if(remaining<=0) break;
         if(++cursor>=4000) cursor=1;
-        const BuildingTypeRecord *const b=&c->buildings[cursor];
+        const BuildingRecord *const b=&c->buildings[cursor];
         if(b->state!=BuildingStateInUse || (b->buildingType!=StorageYard && b->buildingType!=StorageYardUp))
             continue;
         *cityCursor=(int16_t)cursor;

@@ -54,7 +54,7 @@ void MapAdjacentAddGatehouseFlags(MapSurfaceContext *c)
     for(uint32_t side=0;side<4;++side){
         const uint32_t neighbor=tile+(uint32_t)offsets[side];
         if(!(c->map->terrain[neighbor]&TerrainFlagGatehouse))continue;
-        const BuildingTypeRecord *b=&c->buildings[c->buildingIds[neighbor]];
+        const BuildingRecord *b=&c->buildings[c->buildingIds[neighbor]];
         const uint16_t type=b->buildingType;
         if((type==MudGatehouse || type==BrickGatehouse || type==Gatehouse || type==MudGatehouseUp || type==BrickGatehouseUp || type==GatehouseUp) &&
             (uint16_t)b->subtype==(side&1u?2u:1u))c->adjacent[side*2u]=1;

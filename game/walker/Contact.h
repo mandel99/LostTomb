@@ -14,7 +14,7 @@ typedef struct WalkerContactContext {
     const WalkerTypeProperties *properties;      /* 0x007090CC, stride 0x38 */
     NativeLegionRecord *formations;              /* 0x00BCB9C8, stride 0x90 */
     const FormationCountContext *formationCounts;
-    const BuildingTypeRecord *buildings;         /* 0x007999D8, stride 0x108 */
+    const BuildingRecord *buildings;         /* 0x007999D8, stride 0x108 */
     CityRecord *players;          /* 0x00EA1870 */
     const volatile int32_t *currentPlayer;             /* 0x00EAAC28 */
     CrtRandom *random;                           /* 0x00604950 */

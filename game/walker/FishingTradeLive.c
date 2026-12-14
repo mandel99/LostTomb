@@ -4,11 +4,11 @@
 #include "scenario/PlayerRecord.h"
 _Static_assert(sizeof(WalkerPhraseResource)==0x58 && offsetof(WalkerPhraseResource,secondTraderId)==4,"resource stride");
 _Static_assert(sizeof(WalkerQueryRecord)==0x184 && offsetof(WalkerQueryRecord,carriedAmount)==0x74,"walker payload");
-_Static_assert(sizeof(BuildingTypeRecord)==0x108 && offsetof(BuildingTypeRecord,boatWalkerId)==0xb4,"boat ID");
+_Static_assert(sizeof(BuildingRecord)==0x108 && offsetof(BuildingRecord,boatWalkerId)==0xb4,"boat ID");
 /* 0x00495840 */
 int32_t FishingTradeSelectDestination(const FishingTradeLive *c,int32_t buildingId)
 {
-    const BuildingTypeRecord *b=&c->buildings[buildingId];
+    const BuildingRecord *b=&c->buildings[buildingId];
     int32_t boatId=b->boatWalkerId;
     if (!boatId) return 0;
     WalkerQueryRecord *boat=&c->walkers[boatId];

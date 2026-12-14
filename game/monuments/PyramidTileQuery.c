@@ -3,14 +3,14 @@
 
 /* Unchanged canonical native004F3D70 and004ECEA0 query owners. */
 int32_t PyramidEffectiveTileStage(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     const int16_t *buildingIdGrid, uint32_t cell,
     uint32_t pyramidStyle,
     const PyramidSpecialStageTable *regularTables,
     const PyramidSpecialStageTable *styleFiveTables)
 {
     const int32_t buildingId = buildingIdGrid[cell];
-    const BuildingTypeRecord *building;
+    const BuildingRecord *building;
     uint32_t delta;
     uint8_t mask;
     uint32_t stage;

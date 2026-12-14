@@ -7,8 +7,8 @@
 _Static_assert(offsetof(WalkerQueryRecord,roamLength)==0x44 &&
     offsetof(WalkerQueryRecord,maxRoamLength)==0x42 &&
     offsetof(WalkerQueryRecord,buildingId)==0x5A, "market trader walker fields");
-_Static_assert(offsetof(BuildingTypeRecord,walkerId)==0x2A &&
-    offsetof(BuildingTypeRecord,traderWalkerId)==0xB4, "market trader building fields");
+_Static_assert(offsetof(BuildingRecord,walkerId)==0x2A &&
+    offsetof(BuildingRecord,traderWalkerId)==0xB4, "market trader building fields");
 
 enum {  RoamLength = 384,  
     AnimationFrames = 12, Directions = 8,
@@ -19,7 +19,7 @@ void WalkerMarketTraderActionLive(const MarketTraderLive *c)
     int32_t id = *c->currentWalker;
     WalkerQueryRecord *w = &c->walkers[id];
     const int32_t market = w->buildingId;
-    const BuildingTypeRecord *b = &c->buildings[market];
+    const BuildingRecord *b = &c->buildings[market];
     int32_t direction;
     w->terrainUsage = TerrainUsageRoads;
     w->useCrossCountry = 0;

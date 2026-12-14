@@ -21,7 +21,7 @@ typedef struct GodMoodLive {
     const int32_t *difficulty; /* 0x00E39080 */
     const int32_t *effectsEnabled; /* 0x00E39084 */
     const int32_t *day; /* 0x0078D7C4 */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     CrtRandom *random; /* 0x00604950 */
     void *user;
     void (*tutorialComplete)(void *,int32_t); /* 0x00417AE0 */

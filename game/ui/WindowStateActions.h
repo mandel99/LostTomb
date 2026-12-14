@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include "walker/RecordQueries.h"
 #include "building/TypeQueries.h"
+#include "building/BuildingRecord.h"
 
 typedef struct CityShipSelectionState {
     uint8_t currentWindow;
@@ -84,7 +85,7 @@ uint32_t OverlayMenuHandleSubmenu(
 void TransportShipButton(TransportShipButtonState *state);
 void TransportShipReturnButton(
     TransportShipButtonState *state,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int16_t *slotWalkers, int32_t selectedWalkerId,
     BuildingTileResolver resolveTile, void *resolveContext);
 void TopMenuHoverIndex(int32_t mouseX, int32_t mouseY,
@@ -252,7 +253,7 @@ typedef struct FestivalDialogContext {
 typedef struct MonumentGotoContext {
     const CityRecord *player;      /* EA1870 + current*0x49D8 */
     int32_t buttonParameter;   /* D3B198 */
-    const uint8_t *buildings;   /* 0x007999D8, 0x108-byte records */
+    const BuildingRecord *buildings;   /* 0x007999D8, 0x108-byte records */
     uint8_t *currentWindow;    /* 0x00E38DDA */
     uint8_t *redrawRequested;  /* 0x00E38DCA */
     void *userData;

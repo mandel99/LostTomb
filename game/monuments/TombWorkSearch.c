@@ -6,7 +6,7 @@
 static int32_t FindWork(MonumentLaborerContext *c, MonumentJobObject *tomb, int32_t walkerId, int16_t type, uint8_t checkStage)
 {
     for (int32_t id=1; id<4000; ++id) {
-        const BuildingTypeRecord *b=&c->buildings[id];
+        const BuildingRecord *b=&c->buildings[id];
         if (b->state!=BuildingStateInUse || b->buildingType!=type) continue;
         if (checkStage) {
             if (b->royalTombProgress>=4) continue;

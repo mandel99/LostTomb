@@ -168,7 +168,7 @@ uint8_t WalkerPhraseProcessingBlocked(const WalkerPhraseContext *c)
     const uint32_t mode=*c->processingMode;
     if(mode==1 || mode==2 || mode==3)return 0;
     for(int32_t id=1;id<4000;++id){
-        const BuildingTypeRecord *const b=&c->buildings[id];
+        const BuildingRecord *const b=&c->buildings[id];
         if(b->state!=BuildingStateInUse)continue;
         if((uint8_t)BuildingIsFarm(c->buildings,id)==0)continue;
         if((uint8_t)RegionHasActiveOccupant(c->occupancy,b->x,b->y,3,3)==0)continue;
@@ -241,7 +241,7 @@ uint32_t WalkerPhraseStorageCanExport(const WalkerPhraseContext *c,
     if((kind!=StorageYard && kind!=StorageYardUp) || c->walkers[walker].tradeLoadsHeld>=8)return 0;
     for(uint32_t i=0;i<8;++i){
         node=c->buildings[node].nextStorageBuildingId;if(node<=0)continue;
-        if(c->buildings[node].loadsStoredRender<=0)continue;
+        if(c->buildings[node].storedAmount<=0)continue;
         const int32_t resource=c->buildings[node].subtype;
         if(WalkerPhraseTradeCanExport(c,owner,trader,resource)!=0 &&
             StorageyardResourceAmount(c->buildings,building,c->buildings[node].subtype)>=100)return 1;
@@ -285,7 +285,7 @@ uint32_t WalkerPhraseStorageCanImport(const WalkerPhraseContext *c,
     }
     for(uint32_t i=0;i<8;++i){
         node=c->buildings[node].nextStorageBuildingId;if(node<=0)continue;
-        const int16_t amount=c->buildings[node].loadsStoredRender;
+        const int16_t amount=c->buildings[node].storedAmount;
         if(amount<400 && (amount==0 || WalkerPhraseTradeCanImport(c,owner,trader,c->buildings[node].subtype)!=0))return 1;
     }
     return 0;

@@ -7,6 +7,7 @@
 #include "runtime/FormatUnbounded.h"
 #include "walker/WalkerMotionIds.h"
 #include "building/BuildingStateIds.h"
+#include "building/BuildingRecord.h"
 
 enum {
     ActionCreated = 8,
@@ -16,23 +17,22 @@ enum {
     TerrainWaterB = 4
 };
 
-_Static_assert(sizeof(GodEffectWalker) == sizeof(WalkerQueryRecord) &&
-    sizeof(GodEffectBuilding) == sizeof(BuildingTypeRecord),
+_Static_assert(sizeof(GodEffectWalker) == sizeof(WalkerQueryRecord) ,
     "god effect views cover the shared records");
 
 /* 0x0042FB30: a plague empties the house and marks it sick. */
 void HousePlagueClear(GodEffectContext *c, int32_t buildingId)
 {
-    GodEffectBuilding *b = &c->buildings[buildingId];
+    BuildingRecord *b = &c->buildings[buildingId];
     const TutorialCompletionContext *t = c->tutorial;
 
     CityPopulationChange(c->migration, (int32_t)*c->currentPlayer,
         -(int32_t)b->housePopulation);
     b->housePopulation = 0;
-    b->houseIsSick = 1;
-    b->plagueState = 2;
-    b->plagueFc = 0;
-    b->plagueE8 = 0;
+    b->houseDiseaseState = 1;
+    b->houseDiseaseCountdown = 2;
+    b->housePlagueRisk = 0;
+    b->houseMalariaRisk = 0;
     if (*t->advisorOverride == 0 &&
         (int32_t)*t->missionId == t->rules[TutorialPlague].missionThreshold &&
         t->flags[TutorialPlague] == 0) {
@@ -44,17 +44,17 @@ void HousePlagueClear(GodEffectContext *c, int32_t buildingId)
 void WalkerPatrolSetTarget(GodEffectContext *c, int32_t walkerId)
 {
     GodEffectWalker *w = &c->walkers[walkerId];
-    GodEffectBuilding *home = &c->buildings[w->homeBuilding];
-    const uint8_t cycle = home->patrolCycle;
+    BuildingRecord *home = &c->buildings[w->homeBuilding];
+    const uint8_t cycle = home->walkerRoamDirection;
     int32_t x = home->x, y = home->y;
 
     w->native39 = 0x0f;
     w->noDestination = 0;
     w->native49 = 0xff;
     w->native48 = 2;
-    home->patrolCycle = (uint8_t)(cycle + 2u);
+    home->walkerRoamDirection = (uint8_t)(cycle + 2u);
     if ((uint8_t)(cycle + 2u) > 6) {
-        home->patrolCycle = 0;
+        home->walkerRoamDirection = 0;
     }
     if (cycle == 0) {
         y -= 8;
@@ -111,7 +111,7 @@ void FrogSpawn(GodEffectContext *c, int32_t buildingId, int32_t x, int32_t y)
 
     w->actionState = ActionCreated;
     w->targetBuilding = (int16_t)buildingId;
-    c->buildings[buildingId].frogWalkerId = (int16_t)id;
+    c->buildings[buildingId].immigrantWalkerId = (int16_t)id;
     RandomGeneratorAdvance(c->random);
     w->waitTicks = (int16_t)(c->random->values->random1_15Bit % 0x96u);
     w->native64 = 0;
@@ -123,7 +123,7 @@ void FrogSpawn(GodEffectContext *c, int32_t buildingId, int32_t x, int32_t y)
     }
 }
 
-static int32_t DistanceTo(const GodEffectBuilding *b, int32_t x, int32_t y)
+static int32_t DistanceTo(const BuildingRecord *b, int32_t x, int32_t y)
 {
     const int32_t dx = b->x - x, dy = b->y - y;
     /* Native: fild of the integer sum, fsqrt, __ftol truncation. */
@@ -134,7 +134,7 @@ static int32_t DistanceTo(const GodEffectBuilding *b, int32_t x, int32_t y)
 int32_t FrogFindWater(GodEffectContext *c, int32_t buildingId,
     int32_t *x, int32_t *y)
 {
-    const GodEffectBuilding *b = &c->buildings[buildingId];
+    const BuildingRecord *b = &c->buildings[buildingId];
     const int32_t limit = *c->mapWidth < *c->mapHeight ? *c->mapHeight : *c->mapWidth;
     int32_t ax, ay, bx, by;
     int32_t first = limit, second = limit;
@@ -180,11 +180,11 @@ int32_t PyramidProgressBand(GodEffectContext *c)
         return 0;
     }
     for (int32_t id = 1; id <= *c->highestBuildingId; ++id) {
-        const GodEffectBuilding *b = &c->buildings[id];
-        if (b->state == BuildingStateInUse && b->type == PyramidBuilding &&
-            best < (int32_t)b->pyramidVariant) {
+        const BuildingRecord *b = &c->buildings[id];
+        if (b->state == BuildingStateInUse && b->buildingType == PyramidBuilding &&
+            best < (int32_t)b->pyramidSizeVariant) {
             bestId = id;
-            best = b->pyramidVariant;
+            best = b->pyramidSizeVariant;
         }
     }
     if (best >= 0) {
@@ -199,19 +199,19 @@ int32_t PyramidProgressBand(GodEffectContext *c)
 /* 0x004F53D0: the native result is the byte in AL. */
 uint8_t PyramidReadyForCompletion(GodEffectContext *c, int32_t buildingId)
 {
-    const GodEffectBuilding *b = &c->buildings[buildingId];
+    const BuildingRecord *b = &c->buildings[buildingId];
     uint8_t variant;
 
     if (b->pyramidWorkPhase > 1) {
         return 0;
     }
-    PyramidCollectWorkPieces((const BuildingTypeRecord *)(const void *)c->buildings,
+    PyramidCollectWorkPieces(c->buildings,
         buildingId, c->pyramidStyle, c->regularPartCounts, c->styleFivePartCounts,
         c->frontierParts, c->frontierCount);
     if (*c->frontierCount != 0) {
         return 0;
     }
-    variant = b->pyramidVariant;
+    variant = b->pyramidSizeVariant;
     if (PyramidHasComplexTemple((int32_t)c->pyramidStyle,
             c->complexTempleByVariant, variant)) {
         const int32_t tile = (c->variantEntryOffsets[variant] + b->gridOffset) - *c->gridStart;

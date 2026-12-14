@@ -90,7 +90,7 @@ static void ChooseDestination(const CartPusherLive *c, int32_t network)
 {
     const int32_t id = *c->currentWalker;
     WalkerQueryRecord *w = Current(c);
-    const BuildingTypeRecord *home = &c->buildings[w->buildingId];
+    const BuildingRecord *home = &c->buildings[w->buildingId];
     const int32_t resource = home->resourceId;
     const uint16_t trade = (uint16_t)Player(c)->tradeStatus[resource];
     uint32_t target;
@@ -122,7 +122,7 @@ static void WaitForDestination(const CartPusherLive *c, int32_t grid, int32_t ne
     const int32_t id = *c->currentWalker;
     const int32_t homeId = w->buildingId;
     const int8_t routing = (int8_t)c->landRouting[grid];
-    const BuildingTypeRecord *home;
+    const BuildingRecord *home;
     c->cartImage(c->userData, id);
     w = Current(c);
     if (routing < 0 || routing > 2) w->state = WalkerStateDead;

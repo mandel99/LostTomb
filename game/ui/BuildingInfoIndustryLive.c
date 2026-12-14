@@ -5,21 +5,21 @@
 #include "core/StaticObjects.h"
 #include <stddef.h>
 
-_Static_assert(offsetof(BuildingTypeRecord,storageLinkAmount)==0x3c&&
-    offsetof(BuildingTypeRecord,numWorkers)==0x40&&
-    offsetof(BuildingTypeRecord,farmProgress)==0x54&&
-    offsetof(BuildingTypeRecord,assignedWalkerCount)==0xa6&&
-    offsetof(BuildingTypeRecord,farmLaborDays)==0xa7&&
-    offsetof(BuildingTypeRecord,monumentLaborDays)==0xa8&&
-    offsetof(BuildingTypeRecord,industryReserved)==0xab&&
-    offsetof(BuildingTypeRecord,secondaryInputStock)==0xcc,
+_Static_assert(offsetof(BuildingRecord,storedAmount)==0x3c&&
+    offsetof(BuildingRecord,numWorkers)==0x40&&
+    offsetof(BuildingRecord,farmProgress)==0x54&&
+    offsetof(BuildingRecord,assignedWalkerCount)==0xa6&&
+    offsetof(BuildingRecord,farmLaborDays)==0xa7&&
+    offsetof(BuildingRecord,monumentLaborDays)==0xa8&&
+    offsetof(BuildingRecord,industryReserved)==0xab&&
+    offsetof(BuildingRecord,secondaryInputStock)==0xcc,
     "native industry WORD stocks/progress and BYTE work-camp/curse overlays");
 
 static const StorageInfoDrawContext *Draw(const InfoIndustryLiveContext *c)
 { return c->content->drawing; }
 static BuildingInfoLiveContext *Ui(const InfoIndustryLiveContext *c)
 { return Draw(c)->ui; }
-static BuildingTypeRecord *Building(const InfoIndustryLiveContext *c)
+static BuildingRecord *Building(const InfoIndustryLiveContext *c)
 { return &Ui(c)->buildings[Ui(c)->window->buildingId]; }
 static int32_t Add32(int32_t a,int32_t b)
 {
@@ -103,7 +103,7 @@ static void WorkshopState(const InfoIndustryLiveContext *c,int32_t group,int32_t
     int32_t entry;
     if(haltResource!=0&&Halted(c,haltResource))entry=4;
     else if(Building(c)->numWorkers<1)entry=noWorkers;
-    else if(noRaw>=0&&Building(c)->storageLinkAmount<1)entry=noRaw;
+    else if(noRaw>=0&&Building(c)->storedAmount<1)entry=noRaw;
     else if(noRaw2>=0&&Building(c)->secondaryInputStock<1)entry=noRaw2;
     else entry=Staffing(c,fullStaff);
     Multiline(c,group,entry,y);
@@ -173,7 +173,7 @@ void InfoIndustryDrawRawProducer(const InfoIndustryLiveContext *c,
 {
     Title(c,help,group,resource);
     if(showsStock){*Ui(c)->textWidth=0;line(c,group,2,44);
-        Number(c,Building(c)->storageLinkAmount,Draw(c)->employeeSuffix,44);line(c,group,3,44);}
+        Number(c,Building(c)->storedAmount,Draw(c)->employeeSuffix,44);line(c,group,3,44);}
     else Production(c,group,Progress(c,200),44);
     ProducerState(c,group,resource,0,Ui(c)->window->y+70);Workers(c);Description(c,group);
 }
@@ -181,7 +181,7 @@ void InfoIndustryDrawWorkshop(const InfoIndustryLiveContext *c,int32_t help,int3
     int32_t group,int32_t raw,int32_t raw2,int32_t haltResource)
 {
     Title(c,help,group,product);Production(c,group,Progress(c,400),40);
-    Stock(c,raw,group,raw2!=0?13:12,32,60,60,Building(c)->storageLinkAmount);
+    Stock(c,raw,group,raw2!=0?13:12,32,60,60,Building(c)->storedAmount);
     if(raw2!=0)Stock(c,raw2,group,14,230,260,60,Building(c)->secondaryInputStock);
     WorkshopState(c,group,haltResource,5,11,raw2!=0?12:-1,6);Workers(c);
 }
@@ -208,13 +208,13 @@ void InfoIndustryDrawFlaxFarm(const InfoIndustryLiveContext *c) { InfoIndustryDr
 void InfoIndustryDrawHennaFarm(const InfoIndustryLiveContext *c) { InfoIndustryDrawFarm(c,91,Henna,306); }
 void InfoIndustryDrawReedGatherer(const InfoIndustryLiveContext *c)
 {
-    Title(c,94,116,Reeds);Stock(c,22,116,2,32,60,54,Building(c)->storageLinkAmount);
+    Title(c,94,116,Reeds);Stock(c,22,116,2,32,60,54,Building(c)->storedAmount);
     ProducerState(c,116,Reeds,1,Ui(c)->window->y+70);Workers(c);Description(c,116);
 }
 void InfoIndustryDrawCattleRanch(const InfoIndustryLiveContext *c)
 {
     Title(c,360,117,Meat);Production(c,112,Progress(c,400),44);
-    Stock(c,9,23,9,32,60,100,Building(c)->storageLinkAmount);
+    Stock(c,9,23,9,32,60,100,Building(c)->storedAmount);
     ProducerState(c,117,Meat,1,Ui(c)->window->y+70);Workers(c);Description(c,117);
 }
 void InfoIndustryDrawStoneQuarry(const InfoIndustryLiveContext *c) { InfoIndustryDrawRawProducer(c,95,PlainStone,118,0); }
@@ -231,13 +231,13 @@ void InfoIndustryDrawStonemasonsGuild(const InfoIndustryLiveContext *c) { Guild(
 void InfoIndustryDrawArtisansGuild(const InfoIndustryLiveContext *c)
 {
     Title(c,472,312,ResourceNone);*Ui(c)->textWidth=0;
-    Stock(c,33,312,10,32,60,60,Building(c)->storageLinkAmount);
+    Stock(c,33,312,10,32,60,60,Building(c)->storedAmount);
     Stock(c,11,312,11,230,260,60,Building(c)->secondaryInputStock);
     WorkshopState(c,312,ResourceNone,2,8,9,3);Workers(c);
 }
 void InfoIndustryDrawHuntingLodge(const InfoIndustryLiveContext *c)
 {
-    Title(c,359,154,ResourceNone);Stock(c,8,154,13,32,60,60,Building(c)->storageLinkAmount);
+    Title(c,359,154,ResourceNone);Stock(c,8,154,13,32,60,60,Building(c)->storedAmount);
     WorkshopState(c,154,GameMeat,5,11,-1,6);Workers(c);
 }
 void InfoIndustryDrawWaterLift(const InfoIndustryLiveContext *c)

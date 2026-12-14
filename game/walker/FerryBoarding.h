@@ -9,7 +9,7 @@
 
 typedef struct FerryBoardingContext {
     WalkerQueryRecord *walkers;
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     FerryQueueRecord *queues;      /* 0x00EAAF68, index building +0xCA */
     FerryPathRecord *paths;        /* 0x009784D8, index walker +0x11C */
     int16_t *slotWalkers;                /* 0x004B3250 */

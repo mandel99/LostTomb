@@ -119,7 +119,7 @@ typedef enum PlaceStyle {
     StyleCaesareum     /* registration and root, no road access */
 } PlaceStyle;
 
-static void InitMonumentFields(BuildingTypeRecord *b, PlaceStyle style,
+static void InitMonumentFields(BuildingRecord *b, PlaceStyle style,
     int32_t registration)
 {
     if (style == StyleAbuSimbel) {
@@ -135,7 +135,7 @@ static void InitMonumentFields(BuildingTypeRecord *b, PlaceStyle style,
 }
 
 static void FinishPart(const MonumentObjectPlaceContext *c, void *self,
-    BuildingTypeRecord *b, int32_t id, PlaceStyle style,
+    BuildingRecord *b, int32_t id, PlaceStyle style,
     const ProjectionRecord *part)
 {
     if (style != StyleCaesareum) {
@@ -156,7 +156,7 @@ static void PlaceParts(const MonumentObjectPlaceContext *c,
     uint32_t partType, PlaceStyle style, int32_t x, int32_t y, int32_t building,
     uint8_t preview)
 {
-    BuildingTypeRecord *root = &c->buildings[building];
+    BuildingRecord *root = &c->buildings[building];
     int32_t registration = 0;
     int32_t previous = building;
     int32_t dx = (int32_t)parts[0].mapX, dy = (int32_t)parts[0].mapY;
@@ -180,7 +180,7 @@ static void PlaceParts(const MonumentObjectPlaceContext *c,
         const ProjectionRecord *part = &parts[i];
         int32_t id = BuildingAllocate(c->allocation, *c->currentPlayer, partType,
             x + (int32_t)part->mapX, y + (int32_t)part->mapY, 0, previous + 1);
-        BuildingTypeRecord *b = &c->buildings[id];
+        BuildingRecord *b = &c->buildings[id];
 
         b->prevPartBuildingId = (int16_t)previous;
         c->buildings[previous].nextPartBuildingId = (int16_t)id;

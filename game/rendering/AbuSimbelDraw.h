@@ -5,7 +5,7 @@
 
 /* Part images are the first images of sprite groups 826 and 827. */
 typedef struct AbuSimbelDrawContext {
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     int32_t mapOrientation;                    /* 0x00BCA2E0 */
     int32_t partAImageFirst;                 /* 0x00F57584 */
     int32_t partBImageFirst;                 /* 0x00F5758C */

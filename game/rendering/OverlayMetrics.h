@@ -26,12 +26,12 @@ int32_t OverlayDiseaseHeight(
 int32_t OverlayCrimeHeight(const OverlayBuilding *building);
 /* foodSupplyAvailable: native 0x00705854. */
 int32_t OverlayFoodStockHeight(
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const HouseModel *houseModels, int32_t buildingId,
     int32_t foodSupplyAvailable);
 int32_t OverlayLaborHeight(const OverlayBuilding *building);
 int32_t OverlayFarmProgressPercent(
-    const BuildingTypeRecord *buildings, int32_t buildingId,
+    const BuildingRecord *buildings, int32_t buildingId,
     int32_t maximumProgress);
 int32_t OverlayReligionHeight(
     const OverlayMetricContext *context,

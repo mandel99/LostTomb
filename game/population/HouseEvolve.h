@@ -1,12 +1,13 @@
 #pragma once
 
 #include <stdint.h>
+#include "building/BuildingRecord.h"
 
 /* Native globals and helpers shared by the per-type house evolve functions
  * of table 0x005DA3D4 (house types 10..29). Every helper is an existing C
  * owner, reached through the host so its own context stays in one place. */
 typedef struct HouseEvolveContext {
-    uint8_t *buildings;            /* 0x007999D8, stride 0x108 */
+    BuildingRecord *buildings;            /* 0x007999D8, stride 0x108 */
     const int32_t *houseId;       /* 0x0078D838, current house */
     int32_t *status;               /* 0x0078D7E4, -1 devolve / 0 stay / 1 evolve */
     int32_t *routingDirty;        /* 0x0078D588 */

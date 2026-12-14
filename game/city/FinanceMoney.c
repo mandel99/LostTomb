@@ -30,13 +30,13 @@ int32_t CityFinanceMoneyShare(int32_t money,uint32_t index,
         (int32_t)total,money);
 }
 int32_t CityFinanceBuildingMoneyValue(
-    const BuildingTypeRecord *buildings,int32_t buildingId,
+    const BuildingRecord *buildings,int32_t buildingId,
     int32_t personalSavings,int32_t treasury,
     const FinanceMoneyShareRow mansionShares[FinanceShareRows],
     const FinanceMoneyShareRow palaceShares[FinanceShareRows],
     const int32_t *buildingCountTotal)
 {
-    const BuildingTypeRecord *building=&buildings[buildingId];
+    const BuildingRecord *building=&buildings[buildingId];
     if(building->state!=BuildingStateInUse)return 0;
     switch(building->buildingType){
     case PersonalMansion:

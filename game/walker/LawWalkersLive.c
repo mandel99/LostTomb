@@ -5,12 +5,12 @@
 #include "walker/TerrainUsageIds.h"
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(BuildingTypeRecord,walkerId)==0x2a && offsetof(WalkerQueryRecord,targetWalkerId)==0x82,
+_Static_assert(offsetof(BuildingRecord,walkerId)==0x2a && offsetof(WalkerQueryRecord,targetWalkerId)==0x82,
     "law walker fields");
 
 enum { LawFrames = 12, MaxRoam = 0x280, HomeRoadRadius = 2,  };
 
-static int32_t ConstableHomeRoad(const ConstableLive *c, const BuildingTypeRecord *b)
+static int32_t ConstableHomeRoad(const ConstableLive *c, const BuildingRecord *b)
 {
     return c->roadWithin(c->userData, b->x, b->y, b->size, HomeRoadRadius);
 }
@@ -38,7 +38,7 @@ static void LocalLawWalkerAction(const ConstableLive *c, const int32_t *walkImag
 {
     int32_t id = *c->currentWalker, home, speed, direction, frame;
     WalkerQueryRecord *w = &c->walkers[id];
-    const BuildingTypeRecord *b;
+    const BuildingRecord *b;
     w->terrainUsage = TerrainUsageRoads;
     w->useCrossCountry = 0;
     w->maxRoamLength = MaxRoam;
@@ -121,7 +121,7 @@ static void LocalLawWalkerAction(const ConstableLive *c, const int32_t *walkImag
     case LawWalkerActionChasing:
         w->terrainUsage = TerrainUsageAny;
         if (!c->targetLost(c->userData, id)) {
-            const BuildingTypeRecord *h = &c->buildings[c->walkers[*c->currentWalker].buildingId];
+            const BuildingRecord *h = &c->buildings[c->walkers[*c->currentWalker].buildingId];
             if (!c->roadWithin(c->userData, h->x, h->y, h->size, HomeRoadRadius)) {
                 c->walkers[*c->currentWalker].state = WalkerStateDead;
             } else {

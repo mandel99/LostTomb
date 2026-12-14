@@ -10,7 +10,7 @@
 _Static_assert(sizeof(ClimatePreyRecord) == 0x30,
     "native climate prey record layout");
 
-static int32_t PriestPortrait(const BuildingTypeRecord *buildings,
+static int32_t PriestPortrait(const BuildingRecord *buildings,
     int32_t buildingId, int32_t fallbackType,
     const WalkerPortraitImages *images)
 {
@@ -26,7 +26,7 @@ static int32_t PriestPortrait(const BuildingTypeRecord *buildings,
 /* Complete one-callee C translation of Pharaoh.exe 0x004FA8C0. */
 int32_t BuildingInfoWalkerBigImage(
     const WalkerQueryRecord *walkers,
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const ClimatePreyRecord climatePrey[3],
     const WalkerPortraitImages *images,
     const uint32_t *scenarioClimate, int32_t walkerId)

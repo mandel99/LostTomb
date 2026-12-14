@@ -9,7 +9,7 @@
 /* Herd animals of table 0x005DC28C: ostrich (69) and antelope (70). */
 typedef struct HerdAnimalContext {
     WalkerQueryRecord *walkers;            /* 0x00BCD5F8 */
-    const BuildingTypeRecord *buildings;   /* 0x007999D8 */
+    const BuildingRecord *buildings;   /* 0x007999D8 */
     const int32_t *currentWalker;                /* 0x00D056F8 */
     const WalkerTypeProperties *properties;/* 0x007090CC */
     CityRecord *players;                             /* 0x00EA1870, animals WORD +0x447A */

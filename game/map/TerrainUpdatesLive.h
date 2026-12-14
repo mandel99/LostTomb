@@ -7,7 +7,7 @@ typedef struct WallServiceLive {
     const uint32_t *terrain; /* 0x00AF598C */
     const int16_t *buildingIds; /* 0x00B4E6FC */
     int16_t *wallValues; /* 0x00A9CC1C */
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     const BuildingModelRecord *models; /* 0x00705EA4 */
     int32_t *maximum; /* 0x009AB9E0 */
     int32_t *tile; /* 0x00BC9768 */
@@ -23,9 +23,9 @@ typedef struct UndoTickLive {
     const int32_t *count; /* 0x00BC95F0 */
     const uint8_t *earthquake; /* 0x0078A624 */
     uint8_t *redraw; /* 0x00E38DCA */
-    BuildingTypeRecord *snapshot; /* 0x00BA7888 */
+    BuildingRecord *snapshot; /* 0x00BA7888 */
     int16_t *ids; /* 0x00BA746C */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
 } UndoTickLive;
 void MapUpdateUndoTimer(UndoTickLive *c); /*00485DC0*/
 typedef struct BridgeSpanLive {

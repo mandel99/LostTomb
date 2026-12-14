@@ -6,7 +6,7 @@
 #include "scenario/PlayerRecord.h"
 
 typedef struct YardImportContext {
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     const BuildingStorageRecord *storages;   /* 0x007900B8, read by 0x0045B230 */
     const CityRecord *players;                         /* 0x00EA1870 */
     const uint32_t *currentPlayer;                 /* 0x00EAAC28 */

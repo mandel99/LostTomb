@@ -2,18 +2,8 @@
 #include "population/HouseEconomy.h"
 #include "building/BuildingTypeIds.h"
 #include <stddef.h>
+#include "building/BuildingRecord.h"
 
-_Static_assert(sizeof(NativeHouseServiceRecord)==264,"native building stride");
-_Static_assert(offsetof(NativeHouseServiceRecord,houseSize)==5,"occupied house BYTE");
-_Static_assert(offsetof(NativeHouseServiceRecord,population)==0x1c,"population WORD");
-_Static_assert(offsetof(NativeHouseServiceRecord,juggler)==0x6c,"coverage BYTEs");
-_Static_assert(offsetof(NativeHouseServiceRecord,religion)==0x79,"deity BYTEs");
-_Static_assert(offsetof(NativeHouseServiceRecord,zoo)==0x86,"zoo BYTE");
-_Static_assert(offsetof(NativeHouseServiceRecord,bastFlag)==0x87,"Bast BYTE");
-_Static_assert(offsetof(NativeHouseServiceRecord,missionaryFlag)==0xc2,"missionary BYTE");
-_Static_assert(offsetof(NativeHouseServiceRecord,crime)==0xe4,"crime DWORD");
-_Static_assert(offsetof(NativeHouseServiceRecord,apothecaryHealth)==0xe8,"health DWORD");
-_Static_assert(offsetof(NativeHouseServiceRecord,physicianHealth)==0xfc,"physician DWORD");
 _Static_assert(sizeof(HouseServiceModel)==88,"model stride");
 
 enum ServiceEffect { Stamp,Health,Bast,Crime,MissionaryVisit,Tax,Market };
@@ -23,36 +13,36 @@ enum ServiceEffect { Stamp,Health,Bast,Crime,MissionaryVisit,Tax,Market };
 static uint32_t ServiceCellEffect(const HouseServiceContext *c,int32_t id,
     enum ServiceEffect effect,uint32_t field,uint32_t amount)
 {
-    volatile NativeHouseServiceRecord *h;
+    volatile BuildingRecord *h;
     if(effect==Market)return HouseMarketSupply(c->marketContext,id,field);
     if(effect==Stamp||effect==Tax){
         if(id<=0)return 0;
         h=&c->buildings[id];
-        if(!h->houseSize||h->population<=0)return 0;
+        if(!h->houseSize||h->housePopulation<=0)return 0;
         if(effect==Tax){
             const int32_t metric=c->models[h->subtype].taxMetric;
             if(metric>*c->maximumTaxMetric)*c->maximumTaxMetric=metric;
-            h->taxCoverage=50;
+            h->taxCollectorService=50;
         }else if(field!=UINT32_MAX){*((volatile uint8_t *)h+field)=96;}
         return 1;
     }
     if(effect==MissionaryVisit){
-        if(id>0){h=&c->buildings[id];if(h->type==NativeHut||h->type==NativeMeeting)h->missionaryFlag=0;}
+        if(id>0){h=&c->buildings[id];if(h->buildingType==NativeHut||h->buildingType==NativeMeeting)h->nativeAnger=0;}
         return 0;
     }
     if(id==0)return 0;
     h=&c->buildings[id];
     if(effect==Crime){
-        uint32_t value=(uint32_t)h->crime;
+        uint32_t value=(uint32_t)h->houseCrimeRisk;
         if((int32_t)value>*c->maximumCrime)*c->maximumCrime=(int32_t)value;
-        value-=amount;h->crime=(int32_t)value;
+        value-=amount;h->houseCrimeRisk=(int32_t)value;
         const int32_t minimum=c->models[h->subtype].minimumCrime;
-        if((int32_t)value<minimum)h->crime=minimum;
-        if(h->crime>1000)h->crime=1000;
+        if((int32_t)value<minimum)h->houseCrimeRisk=minimum;
+        if(h->houseCrimeRisk>1000)h->houseCrimeRisk=1000;
         return 0;
     }
-    if(h->type>=10&&h->type<=29&&h->state){
-        if(effect==Bast)h->bastFlag=0;
+    if(h->buildingType>=10&&h->buildingType<=29&&h->state){
+        if(effect==Bast)h->houseDiseaseState=0;
         else{
             volatile int32_t *health=(volatile int32_t *)((volatile uint8_t *)h+field);
             const uint32_t value=(uint32_t)*health-amount;
@@ -96,79 +86,79 @@ static int32_t ServiceScan(const HouseServiceContext *c,int32_t x,int32_t y,
 /* Whole004833C0. */
 int32_t HouseServiceJuggler(const HouseServiceContext *c,int32_t x,int32_t y)
 {
-    return ServiceScan(c,x,y,2,Stamp,offsetof(NativeHouseServiceRecord,juggler),0,2);
+    return ServiceScan(c,x,y,2,Stamp,offsetof(BuildingRecord,houseBoothAccess),0,2);
 }
 
 /* Whole004834D0. */
 int32_t HouseServiceMusician(const HouseServiceContext *c,int32_t x,int32_t y)
 {
-    return ServiceScan(c,x,y,2,Stamp,offsetof(NativeHouseServiceRecord,musician),0,2);
+    return ServiceScan(c,x,y,2,Stamp,offsetof(BuildingRecord,houseBandstandAccess),0,2);
 }
 
 /* Whole004835E0. */
 int32_t HouseServiceDancer(const HouseServiceContext *c,int32_t x,int32_t y)
 {
-    return ServiceScan(c,x,y,2,Stamp,offsetof(NativeHouseServiceRecord,dancer),0,2);
+    return ServiceScan(c,x,y,2,Stamp,offsetof(BuildingRecord,housePavilionAccess),0,2);
 }
 
 /* Whole004836F0. */
 int32_t HouseServiceSenet(const HouseServiceContext *c,int32_t x,int32_t y)
 {
-    return ServiceScan(c,x,y,2,Stamp,offsetof(NativeHouseServiceRecord,senet),0,2);
+    return ServiceScan(c,x,y,2,Stamp,offsetof(BuildingRecord,houseSenetAccess),0,2);
 }
 
 /* Whole00483800. */
 int32_t HouseServiceZoo(const HouseServiceContext *c,int32_t x,int32_t y)
 {
-    return ServiceScan(c,x,y,2,Stamp,offsetof(NativeHouseServiceRecord,zoo),0,2);
+    return ServiceScan(c,x,y,2,Stamp,offsetof(BuildingRecord,houseZooAccess),0,2);
 }
 
 /* Whole00484120. */
 int32_t HouseServiceSchool(const HouseServiceContext *c,int32_t x,int32_t y)
 {
-    return ServiceScan(c,x,y,2,Stamp,offsetof(NativeHouseServiceRecord,school),0,2);
+    return ServiceScan(c,x,y,2,Stamp,offsetof(BuildingRecord,houseSchoolAccess),0,2);
 }
 
 /* Whole00484230. */
 int32_t HouseServiceLibrary(const HouseServiceContext *c,int32_t x,int32_t y)
 {
-    return ServiceScan(c,x,y,2,Stamp,offsetof(NativeHouseServiceRecord,library),0,2);
+    return ServiceScan(c,x,y,2,Stamp,offsetof(BuildingRecord,houseLibraryAccess),0,2);
 }
 
 /* Whole00484340. */
 int32_t HouseServiceDentist(const HouseServiceContext *c,int32_t x,int32_t y)
 {
-    return ServiceScan(c,x,y,2,Stamp,offsetof(NativeHouseServiceRecord,dentist),0,2);
+    return ServiceScan(c,x,y,2,Stamp,offsetof(BuildingRecord,houseDentistAccess),0,2);
 }
 
 /* Whole00484450. */
 int32_t HouseServicePhysician(const HouseServiceContext *c,int32_t x,int32_t y)
 {
-    return ServiceScan(c,x,y,2,Stamp,offsetof(NativeHouseServiceRecord,physician),0,2);
+    return ServiceScan(c,x,y,2,Stamp,offsetof(BuildingRecord,housePhysicianAccess),0,2);
 }
 
 /* Whole00484560. */
 int32_t HouseServiceApothecary(const HouseServiceContext *c,int32_t x,int32_t y)
 {
-    return ServiceScan(c,x,y,2,Stamp,offsetof(NativeHouseServiceRecord,apothecary),0,2);
+    return ServiceScan(c,x,y,2,Stamp,offsetof(BuildingRecord,houseApothecaryAccess),0,2);
 }
 
 /* Whole00484780. */
 int32_t HouseServiceMortuary(const HouseServiceContext *c,int32_t x,int32_t y)
 {
-    return ServiceScan(c,x,y,2,Stamp,offsetof(NativeHouseServiceRecord,mortuary),0,2);
+    return ServiceScan(c,x,y,2,Stamp,offsetof(BuildingRecord,houseMortuaryAccess),0,2);
 }
 
 /* Whole00482DD0. */
 uint32_t HouseServiceApothecaryHealth(const HouseServiceContext *c,int32_t x,int32_t y,int32_t amount)
 {
-    (void)ServiceScan(c,x,y,2,Health,offsetof(NativeHouseServiceRecord,apothecaryHealth),(uint32_t)amount,2);return 0;
+    (void)ServiceScan(c,x,y,2,Health,offsetof(BuildingRecord,houseMalariaRisk),(uint32_t)amount,2);return 0;
 }
 
 /* Whole00482EF0. */
 void HouseServicePhysicianHealth(const HouseServiceContext *c,int32_t x,int32_t y,int32_t amount)
 {
-    (void)ServiceScan(c,x,y,2,Health,offsetof(NativeHouseServiceRecord,physicianHealth),(uint32_t)amount,0);
+    (void)ServiceScan(c,x,y,2,Health,offsetof(BuildingRecord,housePlagueRisk),(uint32_t)amount,0);
 }
 
 /* Whole00483160. */
@@ -188,20 +178,20 @@ void HouseServiceCrime(const HouseServiceContext *c,int32_t x,int32_t y,int32_t 
 int32_t HouseServiceWater(const HouseServiceContext *c,int32_t x,int32_t y)
 {
     if(*c->waterServiceBlocked>0)return 0;
-    return ServiceScan(c,x,y,2,Stamp,offsetof(NativeHouseServiceRecord,water),0,0);
+    return ServiceScan(c,x,y,2,Stamp,offsetof(BuildingRecord,houseWaterService),0,0);
 }
 
 /* Whole00483FB0. */
 int32_t HouseServiceReligion(const HouseServiceContext *c,int32_t x,int32_t y,int32_t deity)
 {
-    const uint32_t field=(uint32_t)deity<=4u?(uint32_t)offsetof(NativeHouseServiceRecord,religion)+(uint32_t)deity:UINT32_MAX;
+    const uint32_t field=(uint32_t)deity<=4u?(uint32_t)offsetof(BuildingRecord,houseGodAccess)+(uint32_t)deity:UINT32_MAX;
     return ServiceScan(c,x,y,2,Stamp,field,0,2);
 }
 
 /* Whole00484670. */
 void HouseServiceMagistrate(const HouseServiceContext *c,int32_t x,int32_t y)
 {
-    (void)ServiceScan(c,x,y,2,Stamp,offsetof(NativeHouseServiceRecord,magistrate),0,0);
+    (void)ServiceScan(c,x,y,2,Stamp,offsetof(BuildingRecord,houseCourthouseAccess),0,0);
 }
 
 /* Whole00484890. */

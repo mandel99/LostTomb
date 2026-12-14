@@ -39,11 +39,11 @@ void RepairGranaryStock(GranaryRepairBuilding *buildings,
 
 /* Native004D5AD0 with actual264-byte building/196-byte storage records. */
 void RepairGranaryRecords(
-    BuildingTypeRecord buildings[BuildingRecordCount],
+    BuildingRecord buildings[BuildingRecordCount],
     BuildingStorageRecord *storages)
 {
     for (int32_t id = 0; id < BuildingRecordCount; ++id) {
-        BuildingTypeRecord *b = &buildings[id];
+        BuildingRecord *b = &buildings[id];
         if (b->state != BuildingStateInUse || b->buildingType != Granary) continue;
         int32_t sum = 0;
         for (int32_t resource = Grain; resource < 36; ++resource)
@@ -59,13 +59,13 @@ void RepairGranaryRecords(
 }
 
 int32_t GranaryAddResource(
-    BuildingTypeRecord buildings[BuildingRecordCount],
+    BuildingRecord buildings[BuildingRecordCount],
     const BuildingStorageRecord *storages,
     int32_t buildingId, int32_t resource, int32_t produced, int32_t amount,
     int32_t *foodProducedThisMonth)
 {
     if (buildingId < 1) return 1;
-    BuildingTypeRecord *const building = &buildings[buildingId];
+    BuildingRecord *const building = &buildings[buildingId];
     int16_t *const stored = building->granaryResourceStored;
     if ((building->buildingType != Granary && building->buildingType != GranaryUp) ||
         resource < Grain || resource > GameMeat) return 0;

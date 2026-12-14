@@ -7,7 +7,7 @@
 #include "walker/TerrainUsageIds.h"
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(BuildingTypeRecord,moneyValue)==0xb8 && offsetof(BuildingTypeRecord,roadAccessX)==0x26 &&
+_Static_assert(offsetof(BuildingRecord,moneyValue)==0xb8 && offsetof(BuildingRecord,roadAccessX)==0x26 &&
     offsetof(WalkerQueryRecord,criminalTargetId)==0x5e, "thief fields");
 
 enum { ThiefFrames = 12, LurkTicks = 40, UnseenTheftTicks = 10, UnseenTheftAmount = 100,
@@ -39,7 +39,7 @@ static void CountRobbery(const ThiefLive *c, CityRecord *p, int32_t amount)
 /* Native kills the thief after any arrival; only a theft with a non-zero amount counts. */
 static void ThiefRob(const ThiefLive *c, int32_t buildingId)
 {
-    const BuildingTypeRecord *b = &c->buildings[buildingId];
+    const BuildingRecord *b = &c->buildings[buildingId];
     int32_t percent = ThiefStealPercent[*c->difficulty], amount;
     CityRecord *p;
     if (buildingId == 0 || b->state != BuildingStateInUse) return;
@@ -75,7 +75,7 @@ void WalkerThiefActionLive(const ThiefLive *c)
 {
     int32_t id = *c->currentWalker, speed, target, direction;
     WalkerQueryRecord *w = &c->walkers[id];
-    const BuildingTypeRecord *b;
+    const BuildingRecord *b;
     CityRecord *p;
     w->terrainUsage = TerrainUsageRoads;
     w->cartImageId = 0;
@@ -146,7 +146,7 @@ static int32_t IsRoyalTomb(int32_t type)
 /* The robbery counts even for a building that is no monument, then without a penalty. */
 static void TombRobberRob(const TombRobberLive *c, int32_t buildingId)
 {
-    const BuildingTypeRecord *b = &c->buildings[buildingId];
+    const BuildingRecord *b = &c->buildings[buildingId];
     int32_t type, penalty = 0;
     CityRecord *p;
     if (buildingId == 0 || b->state != BuildingStateInUse) return;

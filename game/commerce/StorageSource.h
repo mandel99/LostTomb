@@ -27,7 +27,7 @@ _Static_assert(sizeof(StorageSourceSlot) == 0xc4 &&
     offsetof(StorageSourceSlot, getAmount) == 0x78, "native storage slot view");
 
 typedef struct StorageSourceContext {
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     const StorageSourceSlot *slots;     /* 0x007900BC */
     const int32_t *slotCount;                 /* 0x0078D788 */
     const CityRecord *players;                    /* 0x00EA1870 */

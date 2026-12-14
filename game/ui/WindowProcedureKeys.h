@@ -100,7 +100,7 @@ typedef struct WindowKeyContext {
     const int32_t *buildingInfoKind;        /* 0x00EADD50 */
     const int32_t *selectedBuilding;         /* 0x00EADD6C */
     const int32_t *selectionMode;            /* 0x00EADCC0 */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const int32_t *advisor;                   /* 0x00605A44 */
     int32_t *debugGod;                       /* 0x00605A08 */
     int32_t *debugLevel;                     /* 0x00605A04 */

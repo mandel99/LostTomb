@@ -7,7 +7,7 @@ typedef struct ConstructionRouteQueries {
     const int32_t *imageIds; /* 0x00B7482C */
     const int32_t *orientation; /* 0x00BCA2E0 */
     const int16_t *buildingIds; /* 0x00B4E6FC */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     FloodTile *const *floodTiles; /* 0x00D05720 */
     const int8_t *heightValues; /* 0x00AC2D4C */
     const uint8_t *propertyFlags; /* 0x00B285CC */

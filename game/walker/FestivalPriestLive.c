@@ -7,7 +7,7 @@
 #include "walker/TerrainUsageIds.h"
 #include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,festivalWaitTicks)==0x164 && offsetof(WalkerQueryRecord,resourceId)==0x0b &&
-    offsetof(BuildingTypeRecord,buildingType)==0x10,"festival priest fields");
+    offsetof(BuildingRecord,buildingType)==0x10,"festival priest fields");
 
 enum { PriestFrames = 12, PriestDanceTicks = 10, };
 

@@ -78,7 +78,7 @@ typedef struct LaborerLive {
     const int32_t *workImage; /* 0x00F5609C */
     const uint8_t *corpseOffsets; /* 0x005D048C */
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
 } LaborerLive;
 void WalkerLaborerActionLive(const LaborerLive *c); /* 0x004A98B0 */

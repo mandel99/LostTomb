@@ -125,7 +125,7 @@ uint8_t SunTempleCanPlace(const MonumentPlacementContext *c,
 uint8_t SunTempleHasCompleted(ComplexProgressContext *c)
 {
     for(int32_t id=1;id<4000;++id){
-        const BuildingTypeRecord *building=&c->buildings[id];
+        const BuildingRecord *building=&c->buildings[id];
         if(building->state==BuildingStateInUse&&building->buildingType==SunTemple){
             if(SunTempleProgress(c,id,NULL)==100)return 1;
             id+=99;

@@ -24,7 +24,7 @@ enum {
     TutorialBricksStored = 13
 };
 
-static int IsYard(const BuildingTypeRecord *b)
+static int IsYard(const BuildingRecord *b)
 {
     return b->buildingType == WarehouseYard ||
         b->buildingType == WarehouseYardUpgraded;
@@ -45,7 +45,7 @@ static void CheckTutorial(const WarehouseTradeContext *context,
 /* 0x0045AAE0: refresh yard road access and per-resource storage space/stock. */
 void WarehouseRebuildStock(WarehouseTradeContext *context, int32_t player)
 {
-    BuildingTypeRecord *buildings = context->buildings;
+    BuildingRecord *buildings = context->buildings;
     CityRecord *city = &context->cities[player];
     const int32_t highest = *context->highestBuildingId;
 
@@ -54,7 +54,7 @@ void WarehouseRebuildStock(WarehouseTradeContext *context, int32_t player)
         city->resourcesStored[resource] = 0;
     }
     for (int32_t id = 1; id <= highest; ++id) {
-        BuildingTypeRecord *yard = &buildings[id];
+        BuildingRecord *yard = &buildings[id];
         if (yard->state != BuildingStateInUse || !IsYard(yard)) {
             continue;
         }
@@ -67,7 +67,7 @@ void WarehouseRebuildStock(WarehouseTradeContext *context, int32_t player)
         }
     }
     for (int32_t id = 1; id <= highest; ++id) {
-        BuildingTypeRecord *room = &buildings[id];
+        BuildingRecord *room = &buildings[id];
         uint8_t access;
         if (room->state != BuildingStateInUse || room->buildingType != WarehouseRoom) {
             continue;
@@ -80,7 +80,7 @@ void WarehouseRebuildStock(WarehouseTradeContext *context, int32_t player)
         if (room->subtype == 0) {
             city->storageSpace[0] += RoomCapacity;
         } else {
-            const int32_t stock = room->storageLinkAmount;
+            const int32_t stock = room->storedAmount;
             city->storageSpace[room->subtype] += (uint32_t)(RoomCapacity - stock);
             city->resourcesStored[room->subtype] += (uint32_t)stock;
         }
@@ -102,7 +102,7 @@ void WarehouseUpdateStock(WarehouseTradeContext *context)
 int32_t StorageTradeExport(WarehouseTradeContext *context,
     int32_t player, int32_t buildingId, int32_t trader)
 {
-    const BuildingTypeRecord *buildings = context->buildings;
+    const BuildingRecord *buildings = context->buildings;
     CityRecord *city = &context->cities[player];
     int32_t resource = ResourceNone;
     int32_t roomId = buildingId;
@@ -112,13 +112,13 @@ int32_t StorageTradeExport(WarehouseTradeContext *context,
         return 0;
     }
     for (int32_t index = 0; index < YardRooms; ++index) {
-        const BuildingTypeRecord *room;
+        const BuildingRecord *room;
         roomId = buildings[roomId].nextPartBuildingId;
         if (roomId <= 0) {
             continue;
         }
         room = &buildings[roomId];
-        if (room->storageLinkAmount > 0 &&
+        if (room->storedAmount > 0 &&
             WalkerPhraseTradeCanExport(context->tradeRules, (uint32_t)player,
                 trader, room->subtype) != 0) {
             if (StorageyardResourceAmount(buildings, buildingId, room->subtype) <

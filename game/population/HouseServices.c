@@ -9,9 +9,9 @@
 enum { CultureGodsCount = 5 };
 
 /* The native decay order of the access BYTEs. */
-static BuildingTypeRecord *CultureHouse(const HouseCultureContext *c, int32_t id)
+static BuildingRecord *CultureHouse(const HouseCultureContext *c, int32_t id)
 {
-    BuildingTypeRecord *const b = (BuildingTypeRecord *)(void *)c->buildings + id;
+    BuildingRecord *const b = c->buildings + id;
     return b->state == BuildingStateInUse && b->houseSize != 0 ? b : NULL;
 }
 
@@ -21,7 +21,7 @@ void HouseDecayCulture(const HouseCultureContext *c)
     int32_t id;
     size_t k;
     for (id = 1; id <= *c->highestBuilding; ++id) {
-        BuildingTypeRecord *const b = CultureHouse(c, id);
+        BuildingRecord *const b = CultureHouse(c, id);
         if (b == NULL) continue;
         uint8_t *const cells[] = {
             &b->houseBoothAccess, &b->houseBandstandAccess, &b->housePavilionAccess,
@@ -43,7 +43,7 @@ void HouseCalculateCulture(const HouseCultureContext *c)
 {
     int32_t id, god;
     for (id = 1; id <= *c->highestBuilding; ++id) {
-        BuildingTypeRecord *const b = CultureHouse(c, id);
+        BuildingRecord *const b = CultureHouse(c, id);
         uint32_t sum;
         int8_t entertainment;
         if (b == NULL) continue;
@@ -79,7 +79,7 @@ void BuildingsUpdateDesirability(
 {
     int32_t id;
     for (id = 1; id <= *c->highestBuilding; ++id) {
-        BuildingTypeRecord *const b = (BuildingTypeRecord *)(void *)c->buildings + id;
+        BuildingRecord *const b = c->buildings + id;
         int32_t gridOffset, size;
         uint8_t level;
         if (b->state != BuildingStateInUse) continue;

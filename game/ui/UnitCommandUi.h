@@ -11,7 +11,7 @@
  * The routing aliases documented by NativeOrders.h also apply here. */
 typedef struct UnitCommandUiContext {
     const NativeLegionOrderContext *orders;
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     const int16_t *buildingGrid; /* 0x00B4E6FC */
     const ShipwrightOrderRecord *shipwrightOrders;
     FerryMapContext *shore;

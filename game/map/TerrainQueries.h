@@ -132,7 +132,7 @@ extern const int32_t waterSize3AccessOffsets[4][2];    /* 0x005DBED8 */
 
 typedef struct FerryLandingQueries {
     const int16_t *buildingIds; /* 0x00B4E6FC */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     int32_t origin; /* 0x00BCA2D8 */
     int32_t width; /* 0x00BCA2D0 */
     int32_t height; /* 0x00BCA2D4 */
@@ -199,7 +199,7 @@ void MapWaterSupplyClearCanals(
     const uint32_t *terrain, uint8_t *propertyFlags,
     uint8_t *canalWater, uint32_t *imageIds,
     const int16_t *buildingIds,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t gridStart, int32_t gridWidth, int32_t gridHeight,
     int32_t gridBorderSize, int32_t firstDryCanalImage);
 void MapPropertyInitAlternateTerrain(

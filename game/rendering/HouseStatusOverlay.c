@@ -4,7 +4,7 @@
 void HouseStatusOverlayDraw(const HouseStatusOverlayContext *c,
     int32_t buildingId, int32_t x, int32_t y)
 {
-    const BuildingTypeRecord *b = &c->buildings[buildingId];
+    const BuildingRecord *b = &c->buildings[buildingId];
     const uint8_t status = ((const uint8_t *)b)[0x87];
     const int32_t markerX = (b->size - 1) * *c->tileWidth + 0x12 + x;
 

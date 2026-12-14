@@ -17,7 +17,7 @@ void TransportUnloadLive(const TransportUnloadLiveState *c,int32_t ship,int32_t 
         int32_t id=c->passengers[group][i];c->passengers[group][i]=-1;
         WalkerQueryRecord *a=&c->walkers[id];
         if(a->state!=WalkerStateAlive||a->actionState!=WalkerActionOnFerry)continue;
-        const BuildingTypeRecord *b=&c->buildings[building];
+        const BuildingRecord *b=&c->buildings[building];
         MapHasRoadAccess(c->road,b->x,b->y,2);
         Position(a,c->road->resultX,c->road->resultY,*c->gridOrigin);
         a->actionState=a->actionStateBeforeWait;a->progressOnTile=15;

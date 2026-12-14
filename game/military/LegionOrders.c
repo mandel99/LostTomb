@@ -61,7 +61,7 @@ void FormationSetEnemyDestination(const LegionNativeContext *c,
     int32_t bestId = 0, best = EnemyStartDistance;
     c->buildRouting(c->userData, f->x, f->y, RouteAnyTile, RouteAnyTile);
     for (int32_t id = 1; id < BuildingRecordCount; ++id) {
-        const BuildingTypeRecord *b = &c->buildings[id];
+        const BuildingRecord *b = &c->buildings[id];
         int32_t dx, dy, distance;
         if (b->state != BuildingStateInUse || IsIgnoredEnemyTarget(b->buildingType) ||
             c->routingDistance[b->gridOffset] <= 0)
@@ -132,7 +132,7 @@ int32_t FormationEnemyMoveTo(const LegionNativeContext *c,
 void FormationUpdateRecruitType(const LegionNativeContext *c,
     int32_t buildingId)
 {
-    const BuildingTypeRecord *fort = &c->buildings[buildingId];
+    const BuildingRecord *fort = &c->buildings[buildingId];
     NativeLegionRecord *legion = &c->formations[fort->formationId];
     int32_t excess;
     legion->recruitType = LegionRecruitNone;

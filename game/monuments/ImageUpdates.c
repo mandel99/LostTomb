@@ -7,15 +7,15 @@ _Static_assert(sizeof(MonumentImagePart)==52 &&
     offsetof(SunTemplePartDefinition,size)==0 &&
     offsetof(MonumentImagePart,size)==8 &&
     offsetof(MonumentImagePart,kind)==12 &&
-    offsetof(BuildingTypeRecord,monumentStage)==0x58 &&
-    offsetof(BuildingTypeRecord,royalTombChamberKind)==0x68 &&
-    offsetof(BuildingTypeRecord,royalTombView)==0x90,
+    offsetof(BuildingRecord,monumentStage)==0x58 &&
+    offsetof(BuildingRecord,royalTombChamberKind)==0x68 &&
+    offsetof(BuildingRecord,royalTombView)==0x90,
     "native monument image records");
 
 static uint32_t Group(const MonumentImageContext *c,int32_t id)
 {return c->surface->groups[id].firstImage;}
 static uint32_t TileOrigin(const MonumentImageContext *c,
-    const BuildingTypeRecord *b)
+    const BuildingRecord *b)
 {
     return (uint32_t)c->surface->map->origin+
         (uint32_t)(int32_t)b->y*228u+(uint32_t)(int32_t)b->x;
@@ -23,7 +23,7 @@ static uint32_t TileOrigin(const MonumentImageContext *c,
 static uint32_t TileDelta(const MonumentImageContext *c,uint32_t row,uint32_t column)
 {return (uint32_t)c->surface->footprints[row][column].gridOffset;}
 static void Square(MonumentImageContext *c,int32_t id,
-    const BuildingTypeRecord *b,int32_t size,uint32_t image,uint32_t terrain)
+    const BuildingRecord *b,int32_t size,uint32_t image,uint32_t terrain)
 {MapPlaceSurfaceSquare(c->surface,(uint16_t)id,b->x,b->y,size,size,image,terrain);}
 
 /* Complete native004017A0; reused PartHelpers C with an explicit query owner. */
@@ -31,7 +31,7 @@ void MonumentUpdateImageParts(MonumentImageContext *c,int32_t id)
 {
     uint32_t flags;
     const uint32_t image=c->queryImage(c->queryUserData?c->queryUserData:c->userData,id,&flags);
-    const BuildingTypeRecord *const b=&c->surface->buildings[id];
+    const BuildingRecord *const b=&c->surface->buildings[id];
     Square(c,id,b,c->parts[b->subtype].size,image,8);
 }
 
@@ -41,7 +41,7 @@ void LighthouseUpdateMap(MonumentImageContext *c,int32_t id)
     uint32_t flags;
     const uint32_t image=c->queryImage(c->queryUserData?c->queryUserData:c->userData,id,&flags);
     MapSurfaceContext *const s=c->surface;
-    const BuildingTypeRecord *const b=&s->buildings[id];
+    const BuildingRecord *const b=&s->buildings[id];
     const MonumentImagePart *const part=&c->parts[b->subtype];
     if (part->kind!=1) {Square(c,id,b,part->size,image,8);return;}
     const uint32_t tile=TileOrigin(c,b),terrain=s->map->terrain[tile];
@@ -66,7 +66,7 @@ void LibraryUpdateMap(MonumentImageContext *c,int32_t id)
     uint32_t flags;
     const uint32_t image=c->queryImage(c->queryUserData?c->queryUserData:c->userData,id,&flags);
     MapSurfaceContext *const s=c->surface;
-    const BuildingTypeRecord *const b=&s->buildings[id];
+    const BuildingRecord *const b=&s->buildings[id];
     const int32_t index=b->subtype,root=(int32_t)((uint32_t)id-(uint32_t)index);
     const int32_t size=c->parts[index].size;
     if ((flags&1u)==0) {Square(c,id,b,size,image,8);return;}
@@ -94,7 +94,7 @@ void SunTempleUpdateMap(MonumentImageContext *c,int32_t id)
     uint32_t flags;
     const uint32_t image=c->queryImage(c->queryUserData?c->queryUserData:c->userData,id,&flags);
     MapSurfaceContext *const s=c->surface;
-    const BuildingTypeRecord *const b=&s->buildings[id];
+    const BuildingRecord *const b=&s->buildings[id];
     const int32_t size=c->sunParts[b->subtype].size;
     if ((flags&1u)==0) {
         Square(c,id,b,size,image,b->subtype==0?8u:0x10000008u);return;
@@ -133,7 +133,7 @@ static const uint8_t tombShapes[8][4][16]={
 void RoyalTombUpdateMap(MonumentImageContext *c,int32_t id)
 {
     MapSurfaceContext *const s=c->surface;
-    const BuildingTypeRecord *const b=&s->buildings[id];
+    const BuildingRecord *const b=&s->buildings[id];
     const int32_t root=(int32_t)((uint32_t)id-(uint32_t)(int32_t)b->subtype);
     if (b->subtype==0) *c->idle=c->workersIdle(c->idleUserData?c->idleUserData:c->userData,id);
     const uint32_t size=b->size;

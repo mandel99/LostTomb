@@ -2,9 +2,9 @@
 
 /* Complete C translation of Pharaoh.exe 0x00455BF0. */
 int32_t IndustryHasProducedResource(
-    const BuildingTypeRecord *buildings, int32_t buildingId)
+    const BuildingRecord *buildings, int32_t buildingId)
 {
-    const BuildingTypeRecord *building = &buildings[buildingId];
+    const BuildingRecord *building = &buildings[buildingId];
     int32_t requiredProgress = IndustryProgressPerInput;
     if (building->subtype != IndustryInputNone)
         requiredProgress += IndustryProgressPerInput;
@@ -14,13 +14,13 @@ int32_t IndustryHasProducedResource(
 /* Complete C translation of Pharaoh.exe 0x00455C30. The first input stock is
  * the WORD +0x3C; the second input is the stock +0xCC of resource +0xCE. */
 void IndustryStartNewProduction(
-    BuildingTypeRecord *buildings, int32_t buildingId)
+    BuildingRecord *buildings, int32_t buildingId)
 {
-    BuildingTypeRecord *building = &buildings[buildingId];
+    BuildingRecord *building = &buildings[buildingId];
     building->farmProgress = 0;
     if (building->subtype != IndustryInputNone &&
-        building->loadsStoredRender != 0) {
-        building->loadsStoredRender = (int16_t)(building->loadsStoredRender -
+        building->storedAmount != 0) {
+        building->storedAmount = (int16_t)(building->storedAmount -
             IndustryInputLoad);
     }
     if (building->secondaryResourceModel != IndustryInputNone &&
@@ -33,10 +33,10 @@ void IndustryStartNewProduction(
 }
 
 /* Complete C translation of Pharaoh.exe 0x0047C260. */
-void NativeCropsAdvance(BuildingTypeRecord *buildings,
+void NativeCropsAdvance(BuildingRecord *buildings,
     int32_t buildingId, int32_t *imageGrid, int32_t cropImageBase)
 {
-    BuildingTypeRecord *building = &buildings[buildingId];
+    BuildingRecord *building = &buildings[buildingId];
     building->farmProgress = (int16_t)((uint16_t)building->farmProgress + 1u);
     if (building->farmProgress >= 5) building->farmProgress = 0;
     imageGrid[building->gridOffset] = cropImageBase + building->farmProgress;

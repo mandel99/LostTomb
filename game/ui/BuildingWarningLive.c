@@ -1,13 +1,13 @@
 #include "ui/BuildingWarningLive.h"
 #include <stddef.h>
-_Static_assert(offsetof(BuildingTypeRecord,problemOverlayFlags)==0x100,"warning flags");
-static uint32_t Mask(const BuildingTypeRecord *b) {
+_Static_assert(offsetof(BuildingRecord,problemOverlayFlags)==0x100,"warning flags");
+static uint32_t Mask(const BuildingRecord *b) {
     return (uint32_t)b->problemOverlayFlags;
 }
 static void Copy(char *d,const char *s) {while((*d++=*s++)) {}}
 static void Append(char *d,const char *s) {while(*d) ++d;Copy(d,s);}
 uint32_t BuildingWarningLive(const BuildingWarningContext *c,int32_t id) {
-    const BuildingTypeRecord *b=&c->buildings[BuildingFollowLink(c->buildings,id)];
+    const BuildingRecord *b=&c->buildings[BuildingFollowLink(c->buildings,id)];
     if(!Mask(b)) return 0;
     TextSelect(c->text,66,b->houseSize?141:142);
     Copy(c->message,c->text->current);Append(c->message,"@L");

@@ -149,7 +149,7 @@ void GameFileUpgradeBuildingOrientation(
      * so a flagged statue also marks later unflagged statues. Preserve it. */
     uint8_t persistentFlag = 0;
     for (int32_t id = 1; id < UpgradeBuildingRecordCount; ++id) {
-        BuildingTypeRecord *record = &records[id].building;
+        BuildingRecord *record = &records[id].building;
         int16_t type;
         uint32_t value;
         if (record->state != BuildingStateInUse) continue;

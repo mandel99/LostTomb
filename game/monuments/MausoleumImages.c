@@ -3,18 +3,18 @@
 #include "walker/WalkerTypeIds.h"
 #include <stddef.h>
 
-_Static_assert(offsetof(BuildingTypeRecord,originX)==0x68 &&
-    offsetof(BuildingTypeRecord,mausoleumOrientation)==0x70 &&
-    offsetof(BuildingTypeRecord,monumentWorkerId)==0x5c &&
-    offsetof(BuildingTypeRecord,serialNumber)==0x16 &&
-    offsetof(BuildingTypeRecord,complexProgressFlags)==0x64 &&
-    offsetof(BuildingTypeRecord,monumentStage)==0x58 &&
+_Static_assert(offsetof(BuildingRecord,originX)==0x68 &&
+    offsetof(BuildingRecord,mausoleumOrientation)==0x70 &&
+    offsetof(BuildingRecord,monumentWorkerId)==0x5c &&
+    offsetof(BuildingRecord,serialNumber)==0x16 &&
+    offsetof(BuildingRecord,complexProgressFlags)==0x64 &&
+    offsetof(BuildingRecord,monumentStage)==0x58 &&
     offsetof(WalkerQueryRecord,actionState)==0x38 &&
     offsetof(WalkerQueryRecord,leadingWalkerId)==0x68 &&
     offsetof(WalkerQueryRecord,roamLength)==0x44,
     "native mausoleum part and worker fields");
 
-static void ReleaseWorker(BuildingTypeRecord *building,
+static void ReleaseWorker(BuildingRecord *building,
     WalkerQueryRecord *walker, uint8_t doneAction)
 {
     building->monumentWorkerId = 0;
@@ -50,7 +50,7 @@ static uint32_t MausoleumNextSubtile(uint32_t descriptor, uint32_t mask)
 }
 
 static MausoleumPartDescriptor Describe(MausoleumImageContext *c,
-    const BuildingTypeRecord *b)
+    const BuildingRecord *b)
 {
     MausoleumPartDescriptor part;
     MausoleumPartDescribe(c->projection,&part,b->subtype,
@@ -77,7 +77,7 @@ uint32_t MausoleumQueryImage(MausoleumImageContext *c,
          {"maus2_3a","maus2_3b","maus2_3c","maus2_3d"}}
     };
     *flags=0;
-    const BuildingTypeRecord *const b=&c->surface->buildings[id];
+    const BuildingRecord *const b=&c->surface->buildings[id];
     const int32_t orientation=(int32_t)b->mausoleumOrientation;
     const MausoleumPartDescriptor part=Describe(c,b);
     const int32_t kind=part.kind&0xff;
@@ -171,7 +171,7 @@ void MausoleumUpdateMap(MausoleumImageContext *c,int32_t id)
 void MausoleumWalkerWorkTick(MausoleumImageContext *c,
     int32_t buildingId, int32_t walkerId, uint8_t doneAction)
 {
-    BuildingTypeRecord *building = &c->surface->buildings[buildingId];
+    BuildingRecord *building = &c->surface->buildings[buildingId];
     WalkerQueryRecord *const walker = &c->walkers[walkerId];
     const uint32_t descriptor =
         (uint32_t)c->projection->initialParts[building->subtype].kind;
@@ -225,7 +225,7 @@ void MausoleumWalkerWorkTick(MausoleumImageContext *c,
         ReleaseWorker(building, walker, doneAction);
         return;
     }
-    BuildingTypeRecord *const blockPart =
+    BuildingRecord *const blockPart =
         &c->surface->buildings[blockId];
     const uint32_t mask = (uint32_t)blockPart->monumentStage;
     uint32_t bit = MausoleumNextSubtile(descriptor, mask);
@@ -238,7 +238,7 @@ void MausoleumWalkerWorkTick(MausoleumImageContext *c,
     walker->waitTicks = (int16_t)((uint16_t)walker->waitTicks + 1u);
     if (walker->waitTicks < 50) return;
 
-    BuildingTypeRecord *const root = &c->surface->buildings[rootId];
+    BuildingRecord *const root = &c->surface->buildings[rootId];
     if (carpenter != 0) {
         ReleaseWorker(building, walker, doneAction);
         root->complexProgressFlags |= bit;
@@ -261,7 +261,7 @@ void MausoleumWalkerWorkTick(MausoleumImageContext *c,
 
 void MausoleumRepositionPart(MausoleumImageContext *c,int32_t id)
 {
-    BuildingTypeRecord *const b=&c->surface->buildings[id];
+    BuildingRecord *const b=&c->surface->buildings[id];
     const MausoleumPartDescriptor part=Describe(c,b);
     int32_t x=(int32_t)((uint32_t)b->originX+(uint32_t)part.dx);
     int32_t y=(int32_t)((uint32_t)b->originY+(uint32_t)part.dy);

@@ -7,19 +7,13 @@
 #include <string.h>
 #include "building/BuildingStateIds.h"
 #include "religion/GodIds.h"
+#include "building/BuildingRecord.h"
 
-_Static_assert(sizeof(HealthCoverageBuilding) == 0x108 &&
-    offsetof(HealthCoverageBuilding, population) == 0x1c &&
-    offsetof(HealthCoverageBuilding, coverage6e) == 0x6e &&
-    offsetof(HealthCoverageBuilding, coverage75) == 0x75 &&
-    offsetof(HealthCoverageBuilding, coverage76) == 0x76 &&
-    offsetof(HealthCoverageBuilding, coverage78) == 0x78,
-    "native health coverage building layout");
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004E8630. */
 void CityPopulationRequestYearlyUpdate(
     int32_t *playerOneUpdateFlag,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t highestBuildingId,
     CityRecord *currentPlayer)
 {
@@ -72,7 +66,7 @@ static void CultureAdd(int32_t *v, int32_t d)
 
 /* A venue's show day BYTE (+0xA7..+0xA9) counts a show; without one the
    venue adds its weight to the no-show total. */
-static void CultureShow(int32_t counts[2], const BuildingTypeRecord *b,
+static void CultureShow(int32_t counts[2], const BuildingRecord *b,
     int32_t day, int32_t weight)
 {
     const uint8_t days = day == 0 ? b->jugglerShowDays :
@@ -87,8 +81,8 @@ void EntertainmentCalculateCulture(
 {
     CityRecord *const p =
         c->players + *c->currentPlayer;
-    const BuildingTypeRecord *const buildings =
-        (const BuildingTypeRecord *)(const void *)c->buildings;
+    const BuildingRecord *const buildings =
+        c->buildings;
     int32_t (*const shows)[2] = p->venueShows;
     int32_t zoo[2];
     int32_t houses = 0, id, most, population;
@@ -102,7 +96,7 @@ void EntertainmentCalculateCulture(
     p->averageEducation = 0;
     p->averageHealth = 0;
     for (id = 1; id < CultureBuildingLimit; ++id) {
-        const BuildingTypeRecord *const b = &buildings[id];
+        const BuildingRecord *const b = &buildings[id];
         if (b->state != BuildingStateInUse || b->houseSize == 0) continue;
         ++houses;
         CultureAdd(&p->averageEntertainment, b->houseEntertainment);
@@ -119,7 +113,7 @@ void EntertainmentCalculateCulture(
     zoo[0] = p->festivalSquareShows;
     zoo[1] = p->festivalSquareNoShows;
     for (id = 1; id < CultureBuildingLimit; ++id) {
-        const BuildingTypeRecord *const b = &buildings[id];
+        const BuildingRecord *const b = &buildings[id];
         if (b->state != BuildingStateInUse) continue;
         switch (b->buildingType) {
         case Booth:

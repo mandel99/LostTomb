@@ -37,7 +37,7 @@ void WalkerUpdateServiceRoaming(
         walker->isGhost = 0;
         walker->roamLength = (int16_t)((uint16_t)walker->roamLength + 1u);
         if (walker->roamLength >= walker->maxRoamLength) {
-            const BuildingTypeRecord *const home =
+            const BuildingRecord *const home =
                 &context->buildings[homeBuildingId];
             const uint32_t found = MapRoadExistsWithinDistance(
                 context->roadAccess, home->x, home->y, home->size, 2);
@@ -79,7 +79,7 @@ void WalkerUpdateServiceRoaming(
  * globals and the 0x00493610 callback are explicit inputs. */
 uint32_t WalkerUpdateWaterCarrier(
     WalkerQueryRecord *walkers,
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const int32_t *currentWalkerId,
     int32_t mapViewOrientation,
     int32_t walkingImageBase,
@@ -91,7 +91,7 @@ uint32_t WalkerUpdateWaterCarrier(
 {
     int32_t walkerId = *currentWalkerId;
     WalkerQueryRecord *walker = &walkers[walkerId];
-    const BuildingTypeRecord *home;
+    const BuildingRecord *home;
     int32_t direction;
 
     walker->terrainUsage = TerrainUsageRoads;
@@ -410,7 +410,7 @@ void TowerSentryMovementTicks(
         --ticks;
     }
 }
-_Static_assert(offsetof(BuildingTypeRecord, dockWalkerIds) == 0xae,
+_Static_assert(offsetof(BuildingRecord, dockWalkerIds) == 0xae,
     "native dock walker slots layout");
 _Static_assert(sizeof(FormationTotalsRecord) == 0x90 &&
     offsetof(FormationTotalsRecord, kind) == 4 &&
@@ -610,7 +610,7 @@ void MonumentWorkerResetTravel(
 /* Complete logical-byte zero-callee C translation of Pharaoh.exe 0x004F2BA0. */
 uint8_t MonumentWorkerRouteHasGap(
     const WalkerQueryRecord walkers[WalkerRecordCount],
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     const int16_t *buildingIdGrid, int32_t walkerId,
     uint32_t pyramidStyle, const int32_t *regularPartCounts,
     const int32_t *styleFivePartCounts)
@@ -768,10 +768,10 @@ uint32_t SchoolchildUpdate(WalkerQueryRecord *walkers,
 
 /* Complete full-EAX zero-callee C translation of Pharaoh.exe 0x004947A0. */
 uint32_t WorkerUpdate(WalkerQueryRecord *walkers,
-    const BuildingTypeRecord *buildings, int32_t walkerId)
+    const BuildingRecord *buildings, int32_t walkerId)
 {
     WalkerQueryRecord *walker = &walkers[walkerId];
-    const BuildingTypeRecord *home = &buildings[walker->buildingId];
+    const BuildingRecord *home = &buildings[walker->buildingId];
     walker->terrainUsage = TerrainUsageRoads;
     walker->useCrossCountry = 0;
     walker->maxRoamLength = 0x180;
@@ -782,7 +782,7 @@ uint32_t WorkerUpdate(WalkerQueryRecord *walkers,
 /* Complete full-EAX zero-callee C translation of Pharaoh.exe 0x004B3470. */
 int32_t WalkerRouteFindFerryOnPath(
     const WalkerQueryRecord *walkers,
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const int16_t *buildingIdGrid, const uint8_t *routePaths,
     const int32_t *directionDeltas, int32_t walkerId,
     int32_t ferryBuildingId)
@@ -998,10 +998,10 @@ int32_t BuyerAssertNoPredecessor(
 /* Complete full-EAX zero-callee C translation of Pharaoh.exe 0x00495A40. */
 int32_t TradeShipCanLeaveDock(
     WalkerQueryRecord *walkers,
-    const BuildingTypeRecord *buildings, int32_t walkerId)
+    const BuildingRecord *buildings, int32_t walkerId)
 {
     WalkerQueryRecord *ship = &walkers[walkerId];
-    const BuildingTypeRecord *dock =
+    const BuildingRecord *dock =
         &buildings[ship->entertainmentBuildingId];
     int32_t slot;
     if (dock->state != BuildingStateInUse ||
@@ -1023,10 +1023,10 @@ int32_t TradeShipCanLeaveDock(
 /* Complete full-EAX zero-callee C translation of Pharaoh.exe 0x00495B60. */
 int32_t TradeShipDockActivity(
     const WalkerQueryRecord *walkers,
-    const BuildingTypeRecord *buildings, int32_t walkerId)
+    const BuildingRecord *buildings, int32_t walkerId)
 {
     const WalkerQueryRecord *ship = &walkers[walkerId];
-    const BuildingTypeRecord *dock =
+    const BuildingRecord *dock =
         &buildings[ship->entertainmentBuildingId];
 
     if (dock->state != BuildingStateInUse ||
@@ -1455,7 +1455,7 @@ int32_t MinimapWalkerShipKind(
 }
 
 void WalkerSinkAllShips(
-    WalkerQueryRecord *walkers, BuildingTypeRecord *buildings)
+    WalkerQueryRecord *walkers, BuildingRecord *buildings)
 {
     int32_t walkerId;
     for (walkerId = 1; walkerId < WalkerRecordCount; ++walkerId) {
@@ -1841,7 +1841,7 @@ void WalkerCombatResumeActivityAfterAttack(
 /* Complete one-callee C translation of Pharaoh.exe 0x004BF920. */
 void LaborerArriveAtFarm(
     WalkerQueryRecord walkers[WalkerRecordCount],
-    BuildingTypeRecord *buildings,
+    BuildingRecord *buildings,
     const BuildingModelRecord *models,
     int32_t cityLocustsCountdown, int32_t walkerId)
 {

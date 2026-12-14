@@ -6,7 +6,7 @@
 #include "scenario/PlayerRecord.h"
 typedef struct HealthRatingLive {
     CityRecord *players; /* 0x00EA1870 */
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
     const int8_t *robberWarning; /* 0x00E38EA8 */
     const int32_t *scenarioPenalty; /* 0x00E38EBC */

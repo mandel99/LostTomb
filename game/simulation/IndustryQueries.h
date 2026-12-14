@@ -13,7 +13,7 @@ typedef struct IndustryQueryContext {
     int32_t currentMonth;      /* 0x0078D7C0 */
     int32_t floodSeasonMonth; /* 0x00D386D0 */
     const int32_t *farmHarvestMonths; /* 0x0056F5B8, four months per crop */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     BuildingPredicate isFarm; /* 0x00488030 */
     BuildingPredicate isOnFloodplain; /* 0x004894A0 */
     void *userData;

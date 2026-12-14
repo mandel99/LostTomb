@@ -4,7 +4,7 @@
 #include "map/BuildingAccessQueries.h"
 
 typedef struct SpecialRoadBindings {
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const RoadAccessMap *roads;
 } SpecialRoadBindings;
 typedef struct ProjectionUpdateBindings {

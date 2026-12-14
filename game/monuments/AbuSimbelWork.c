@@ -11,7 +11,7 @@ void AbuSimbelCheckStageDone(
 {
     MonumentStageContext *stages = context->stageContext;
     int32_t mainId = MonumentStageMainPart(stages, buildingId);
-    int32_t stage = stages->buildings[mainId].citySlot;
+    int32_t stage = stages->buildings[mainId].abuSimbelStage;
     int32_t index;
 
     NativeMonumentStageNoop((void *)(uintptr_t)buildingId,
@@ -32,7 +32,7 @@ void AbuSimbelWalkerWorkTickSpot(
     MonumentStageContext *stages = context->stageContext;
     WalkerQueryRecord *walker = &context->walkers[walkerId];
     int32_t mainId = MonumentStageMainPart(stages, buildingId);
-    int32_t stage = stages->buildings[mainId].citySlot;
+    int32_t stage = stages->buildings[mainId].abuSimbelStage;
     AbuSimbelWorkEntry *entry = NULL;
     int32_t index;
 

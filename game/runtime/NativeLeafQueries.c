@@ -33,16 +33,16 @@ uint8_t WalkerGroupStatusNonnegative(const WalkerQueryRecord *walkers,
 }
 
 uint32_t TradeShipAssignmentInvalid(const WalkerQueryRecord *walkers,
-    const BuildingTypeRecord *buildings,int32_t id)
+    const BuildingRecord *buildings,int32_t id)
 {
-    const BuildingTypeRecord *b=&buildings[walkers[id].entertainmentBuildingId];
+    const BuildingRecord *b=&buildings[walkers[id].entertainmentBuildingId];
     if(b->state!=BuildingStateInUse)return 1;
     if(b->buildingType!=Dock&&b->buildingType!=DockUp)return 1;
     if(b->numWorkers<=0)return 1;
     return b->boatWalkerId!=id;
 }
 
-uint8_t BuildingOverlayAllows(const BuildingTypeRecord *buildings,
+uint8_t BuildingOverlayAllows(const BuildingRecord *buildings,
     const volatile uint32_t *currentMode,const int32_t *const *typeLists,int32_t id)
 {
     const uint32_t mode=*currentMode;
@@ -108,7 +108,7 @@ void PopulationGraphDates(const PopulationGraphContext *c,int32_t distance)
 void PyramidEntryRoadCoordinates(const SpecialEntryMap *map,
     int32_t id,volatile int32_t *x,volatile int32_t *y)
 {
-    const volatile BuildingTypeRecord *buildings=map->buildings;
+    const volatile BuildingRecord *buildings=map->buildings;
     const uint32_t root=(uint32_t)id-(uint32_t)(int32_t)buildings[id].subtype;
     const int32_t style=*map->pyramidStyle;
     const uint8_t variant=buildings[root].pyramidSizeVariant;

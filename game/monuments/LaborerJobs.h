@@ -32,7 +32,7 @@ typedef struct RoyalTombLaborerRecord {
 int32_t SphinxFindWorkForWalker(
     const SphinxWorkEntry entries[SphinxWorkSpotCount],
     int16_t currentStage,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     WalkerQueryRecord walkers[WalkerRecordCount],
     int32_t walkerId);
 

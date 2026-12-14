@@ -9,7 +9,7 @@
 #include "building/BuildingStateIds.h"
 #include "commerce/ResourceIds.h"
 #include "commerce/WorkshopInputIds.h"
-_Static_assert(sizeof(BuildingTypeRecord)==264 && offsetof(BuildingTypeRecord,granaryFreeSpace)==0x56 && offsetof(BuildingTypeRecord,houseSentiment)==0xc2 && offsetof(BuildingTypeRecord,houseCrimeRisk)==0xe4 && offsetof(BuildingTypeRecord,houseMalariaRisk)==0xe8 && offsetof(BuildingTypeRecord,waterDistance)==0xf4 && offsetof(BuildingTypeRecord,marshDistance)==0xf8,"native allocation/health fields");
+_Static_assert(sizeof(BuildingRecord)==264 && offsetof(BuildingRecord,granaryFreeSpace)==0x56 && offsetof(BuildingRecord,houseSentiment)==0xc2 && offsetof(BuildingRecord,houseCrimeRisk)==0xe4 && offsetof(BuildingRecord,houseMalariaRisk)==0xe8 && offsetof(BuildingRecord,waterDistance)==0xf4 && offsetof(BuildingRecord,marshDistance)==0xf8,"native allocation/health fields");
 _Static_assert(offsetof(CityRecord,allocationReservedId)==0x5 && offsetof(CityRecord,healthRating)==0x18,"native player fields");
 static int32_t UndoContains(BuildingAllocationContext *c,int32_t id)
 {return NativeUndoContains(id,*c->undo.ready,*c->undo.mode,*c->undo.count,c->undo.ids);}
@@ -18,7 +18,7 @@ static bool Farm(void *data,int32_t id)
 static bool Occupied(void *data,int32_t id)
 {
  BuildingAllocationContext *c=data;
- const BuildingTypeRecord *b=&c->surface->buildings[id];
+ const BuildingRecord *b=&c->surface->buildings[id];
  /* Inline native894A0's coordinate adaptation; retain native AL consumption. */
  c->occupancy->gridOrigin=(uint32_t)c->surface->map->origin;
  const uint8_t result=(uint8_t)RegionHasActiveOccupant(c->occupancy,b->x,b->y,3,3);
@@ -47,7 +47,7 @@ next:
    ++id;++limit;if(id>=4000u)goto failure;
   }
  }else if(c->surface->buildings[id].state||UndoContains(c,(int32_t)id))goto failure;
- BuildingTypeRecord *const b=&c->surface->buildings[id];
+ BuildingRecord *const b=&c->surface->buildings[id];
  b->state=BuildingStateCreated;b->player=(uint8_t)owner;b->reservedId=(c->players[owner].allocationReservedId);
  b->buildingType=(uint16_t)kind;b->size=(c->definitions[kind].size);
  serial=(*c->nextSerial);b->serialNumber=(uint16_t)serial;b->houseSentiment=50;b->distanceFromEntry=0;(*c->nextSerial)=serial+1u;

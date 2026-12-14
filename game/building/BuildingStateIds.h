@@ -1,6 +1,6 @@
 #pragma once
 
-/* The building record state byte (BuildingTypeRecord.state).
+/* The building record state byte (BuildingRecord.state).
    The building lifecycle routine 0x004525F0 turns a created building (3)
    into an in-use one (1), removes the tiles of an undone (2) or demolished
    (6) building, removes a ruined house's people before deleting a rubble

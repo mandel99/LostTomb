@@ -10,7 +10,7 @@ void MonumentCheckCompletionLive(const MonumentCompletionContext *c)
     int16_t phrases[15];
     phrases[0]=phrases[1]=phrases[2]=-1;
     for(int32_t id=1;id<4000;++id){
-        BuildingTypeRecord *b=&c->buildings[id];
+        BuildingRecord *b=&c->buildings[id];
         if(b->state!=BuildingStateInUse)continue;
         int32_t progress,skip=0;
         uint8_t *flag=NULL;

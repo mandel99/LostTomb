@@ -17,7 +17,7 @@ void BuildingUpdateKingdomGroup(const BuildingKingdomBindings *c)
 /* 0x004A4340 */
 uint8_t WalkerEnqueueForBuilding(const WalkerQueueBindings *c,int32_t walkerId,int32_t buildingId)
 {
-    uint8_t queue = c->buildings[buildingId].queueId;
+    uint8_t queue = c->buildings[buildingId].repairQueueId;
     if (queue == 0) return 0;
     if (((const WalkerQueryRecord *)(const void *)c->walkers)[walkerId].actionState == WalkerActionDying) return 0;
     DynamicQueuePushThunk(&c->queues[queue].queue,walkerId,c->memory);
@@ -27,7 +27,7 @@ uint8_t WalkerEnqueueForBuilding(const WalkerQueueBindings *c,int32_t walkerId,i
 /* 0x004CA6D0 */
 void BuildingSelectValueCaption(const BuildingCaptionBindings *c,int32_t buildingId)
 {
-    const BuildingTypeRecord *b = (const BuildingTypeRecord *)(const void *)c->buildings+buildingId;
+    const BuildingRecord *b = c->buildings+buildingId;
     int32_t entry=0x7f;
     if (b->houseSize!=0) {
         int32_t value=b->housePlagueRisk;

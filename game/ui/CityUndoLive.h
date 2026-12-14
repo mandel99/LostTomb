@@ -16,12 +16,12 @@
    building pool and196-byte storage policy pool, including slot0. Resource
    is a native index0..35. No new bounds/clamps or live-register inputs. */
 uint8_t CityUndoStorageLimitExceeded(
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const BuildingStorageRecord *storages,
     int32_t building, int32_t amount, int32_t resource);
 
 typedef struct CityUndoStorageContext {
-    BuildingTypeRecord *buildings;           /* 0x007999D8 */
+    BuildingRecord *buildings;           /* 0x007999D8 */
     const BuildingStorageRecord *storages;   /* 0x007900B8 */
     const int32_t *highestBuildingId;             /* 0x0078D790 */
     const uint32_t *currentPlayer;                 /* 0x00EAAC28 */
@@ -77,7 +77,7 @@ typedef struct CityUndoState {
     const int32_t *savedTool;      /* 0x00BC9690 */
     const uint32_t *resources;      /* 0x00BC95F4, 36 entries */
     const int16_t *buildingIds;    /* 0x00BA746C, 525 entries */
-    const BuildingTypeRecord *buildingBackup; /* 0x00BA7888, 525 records */
+    const BuildingRecord *buildingBackup; /* 0x00BA7888, 525 records */
 } CityUndoState;
 
 enum { CityUndoGridCells = 51984 };

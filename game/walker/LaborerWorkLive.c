@@ -6,15 +6,15 @@
 #include "walker/WalkerStateIds.h"
 #include "commerce/ResourceIds.h"
 #include "monuments/Definitions.h"
-_Static_assert(sizeof(BuildingTypeRecord)==0x108 &&
-    offsetof(BuildingTypeRecord,farmLaborerId)==0xb4 &&
-    offsetof(BuildingTypeRecord,farmLaborDays)==0xa7 &&
-    offsetof(BuildingTypeRecord,pyramidWorkPhase)==0x55,
+_Static_assert(sizeof(BuildingRecord)==0x108 &&
+    offsetof(BuildingRecord,farmLaborerId)==0xb4 &&
+    offsetof(BuildingRecord,farmLaborDays)==0xa7 &&
+    offsetof(BuildingRecord,pyramidWorkPhase)==0x55,
     "building layout");
 static int32_t Distance(const LaborerWorkLive *c,int32_t walker,int32_t building)
 {
     const WalkerQueryRecord *w=&c->walkers[walker];
-    const BuildingTypeRecord *b=&c->buildings[building];
+    const BuildingRecord *b=&c->buildings[building];
     int32_t dx=(int32_t)w->x-b->x,dy=(int32_t)w->y-b->y;
     if(dx<0)dx=-dx;
     if(dy<0)dy=-dy;
@@ -40,7 +40,7 @@ static void CollectFarms(const LaborerWorkLive *c,int32_t walker)
 {
     const LaborerWorkOperations *o=c->ops;void *u=o->userData;
     for(int32_t i=1;i<=*c->highestBuilding;++i) {
-        BuildingTypeRecord *b=&c->buildings[i];
+        BuildingRecord *b=&c->buildings[i];
         if(b->state!=BuildingStateInUse || !o->isFarm(u,i) || !o->activeOccupant(u,i) ||
             b->farmLaborerId!=0 || o->resourcePermitted(u,i)!=0 ||
             b->distanceFromEntry==0 || !o->roadAccess(u,b->x,b->y,b->size)) continue;
@@ -56,7 +56,7 @@ static void CollectMonuments(const LaborerWorkLive *c,int32_t walker,int32_t *ma
 {
     const LaborerWorkOperations *o=c->ops;void *u=o->userData;
     for(int32_t i=1;i<=*c->highestBuilding;++i) {
-        BuildingTypeRecord *b=&c->buildings[i];
+        BuildingRecord *b=&c->buildings[i];
         if(b->state!=BuildingStateInUse)continue;
         int32_t mason=0;uint8_t eligible=0;
         if(b->buildingType==Pyramid) {
@@ -83,7 +83,7 @@ static void Assign(const LaborerWorkLive *c,int32_t walker,int32_t building,int3
 {
     const LaborerWorkOperations *o=c->ops;void *u=o->userData;
     WalkerQueryRecord *w=&c->walkers[walker];
-    BuildingTypeRecord *b=&c->buildings[building];
+    BuildingRecord *b=&c->buildings[building];
     if(o->isFarm(u,building)) {
         if(!o->roadNearby(u,b->x,b->y,b->size,2)){w->state=WalkerStateDead;return;}
         int16_t x=(int16_t)*c->resultX;
@@ -135,7 +135,7 @@ void LaborerFindWorkLive(const LaborerWorkLive *c,int32_t walker)
             int32_t i=*c->candidateCursor;
             int32_t id=c->candidateIds[i],mason=masons[i];
             *c->candidateCursor=i+1;
-            BuildingTypeRecord *b=&c->buildings[id];
+            BuildingRecord *b=&c->buildings[id];
             WalkerQueryRecord *w=&c->walkers[walker];
             int32_t d=Distance(c,walker,id);
             if(o->isFarm(u,id))d+=b->farmLaborDays;
@@ -149,7 +149,7 @@ void LaborerFindWorkLive(const LaborerWorkLive *c,int32_t walker)
         if(!retry){c->walkers[walker].state=WalkerStateDead;break;}
     }
     for(int32_t i=1;i<=*c->highestBuilding;++i) {
-        BuildingTypeRecord *b=&c->buildings[i];
+        BuildingRecord *b=&c->buildings[i];
         if(b->state==BuildingStateInUse && o->isFarm(u,i) && b->farmLaborerId<0)b->farmLaborerId=0;
     }
 }

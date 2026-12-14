@@ -7,7 +7,7 @@
 #include "scenario/SavedSceneNative.h"
 #include "scenario/ScenarioMetadata.h"
 
-_Static_assert(sizeof(BuildingTypeRecord) == 264 &&
+_Static_assert(sizeof(BuildingRecord) == 264 &&
     sizeof(WalkerQueryRecord) == 388 &&
     sizeof(CityRecord) == 18904 &&
     sizeof(SavedHistory) == 820 &&

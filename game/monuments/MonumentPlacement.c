@@ -5,9 +5,9 @@
 #include <stddef.h>
 #include <string.h>
 
-_Static_assert(offsetof(BuildingTypeRecord, pyramidSizeVariant) == 0x54 &&
-    offsetof(BuildingTypeRecord, monumentStage) == 0x58 &&
-    offsetof(BuildingTypeRecord, monumentWorkerId) == 0x5c,
+_Static_assert(offsetof(BuildingRecord, pyramidSizeVariant) == 0x54 &&
+    offsetof(BuildingRecord, monumentStage) == 0x58 &&
+    offsetof(BuildingRecord, monumentWorkerId) == 0x5c,
     "native monument record fields");
 
 enum {
@@ -22,7 +22,7 @@ enum {
 void PyramidCreateEntryTile(PyramidEntryContext *c, int32_t buildingId)
 {
     PyramidConstructionContext *p = c->pyramid;
-    BuildingTypeRecord *buildings = p->summary->buildings;
+    BuildingRecord *buildings = p->summary->buildings;
     const int32_t size = *c->entrySize;
     int32_t root, tile, x, y, entry;
 
@@ -42,18 +42,18 @@ void PyramidCreateEntryTile(PyramidEntryContext *c, int32_t buildingId)
     buildings[entry].subtype = (int16_t)root;
 }
 
-_Static_assert(offsetof(BuildingTypeRecord, monumentRegistration) == 0x54 &&
-    offsetof(BuildingTypeRecord, monumentStage) == 0x58 &&
-    offsetof(BuildingTypeRecord, monumentWorkerId) == 0x5c &&
-    offsetof(BuildingTypeRecord, monumentIsRoot) == 0x60 &&
-    offsetof(BuildingTypeRecord, originX) == 0x68 &&
-    offsetof(BuildingTypeRecord, originY) == 0x6c &&
-    offsetof(BuildingTypeRecord, mausoleumOrientation) == 0x70,
+_Static_assert(offsetof(BuildingRecord, monumentRegistration) == 0x54 &&
+    offsetof(BuildingRecord, monumentStage) == 0x58 &&
+    offsetof(BuildingRecord, monumentWorkerId) == 0x5c &&
+    offsetof(BuildingRecord, monumentIsRoot) == 0x60 &&
+    offsetof(BuildingRecord, originX) == 0x68 &&
+    offsetof(BuildingRecord, originY) == 0x6c &&
+    offsetof(BuildingRecord, mausoleumOrientation) == 0x70,
     "monument part fields keep the native offsets");
 
 /* Shared monument fields of a mausoleum part: registration, stage, worker,
    anchor and orientation (DWORDs +0x54..+0x70). */
-static void InitPart(BuildingTypeRecord *b, int32_t size, int32_t registration,
+static void InitPart(BuildingRecord *b, int32_t size, int32_t registration,
     int32_t rootFlag, int32_t x, int32_t y, uint32_t orientation)
 {
     b->size = (uint8_t)size;
@@ -73,7 +73,7 @@ void MausoleumPlace(MausoleumPlacementContext *c, int32_t x, int32_t y,
     int32_t buildingId, uint8_t preview)
 {
     MausoleumPartDescriptor d;
-    BuildingTypeRecord *root = &c->buildings[buildingId];
+    BuildingRecord *root = &c->buildings[buildingId];
     int32_t registration = 0;
     uint32_t orientation;
     int32_t previous = buildingId;
@@ -96,7 +96,7 @@ void MausoleumPlace(MausoleumPlacementContext *c, int32_t x, int32_t y,
     MapBuildingUndoCapture(c->undo, buildingId);
     for (int32_t part = 1; part < MausoleumParts; ++part) {
         int32_t id;
-        BuildingTypeRecord *b;
+        BuildingRecord *b;
 
         MausoleumPartDescribe(c->projection, &d, part, *c->viewOrientation,
             (int32_t)orientation);
@@ -124,7 +124,7 @@ static int32_t LocalPyramidStyle(const PyramidPartsContext *c)
 void PyramidMarkCorners(PyramidPartsContext *c, int32_t root)
 {
     PyramidConstructionContext *p = c->entry->pyramid;
-    BuildingTypeRecord *buildings = p->summary->buildings;
+    BuildingRecord *buildings = p->summary->buildings;
     const uint8_t variant = buildings[root].pyramidSizeVariant;
     const int32_t rotation = *p->viewOrientation / 2;
     const PyramidCornerList *list = &(LocalPyramidStyle(c) != PyramidStyleMastaba ?
@@ -152,7 +152,7 @@ static uint8_t LayoutLayers(const PyramidPartsContext *c, int32_t variant, int32
 }
 
 /* Work state shared by every new pyramid part (+0x54..+0x68). */
-static void InitPyramidPart(PyramidPartsContext *c, BuildingTypeRecord *b, int32_t part)
+static void InitPyramidPart(PyramidPartsContext *c, BuildingRecord *b, int32_t part)
 {
     const int32_t variant = *c->variant;
 
@@ -198,8 +198,8 @@ void PyramidCreateParts(PyramidPartsContext *c, uint32_t owner, int32_t x,
     int32_t y, int32_t unused, int32_t root)
 {
     PyramidConstructionContext *p = c->entry->pyramid;
-    BuildingTypeRecord *buildings = p->summary->buildings;
-    BuildingTypeRecord *r = &buildings[root];
+    BuildingRecord *buildings = p->summary->buildings;
+    BuildingRecord *r = &buildings[root];
     int32_t previous = root;
 
     (void)unused;
@@ -216,7 +216,7 @@ void PyramidCreateParts(PyramidPartsContext *c, uint32_t owner, int32_t x,
             p->summary->mastabaPartCounts[*c->variant] : p->summary->partCounts[*c->variant];
         const int32_t (*offsets)[2];
         int32_t id;
-        BuildingTypeRecord *b;
+        BuildingRecord *b;
 
         if (part >= count) {
             break;

@@ -16,7 +16,7 @@ enum {
 int32_t FarmHarvestLoads(
     FarmHarvestContext *context, int32_t buildingId)
 {
-    BuildingTypeRecord *building;
+    BuildingRecord *building;
     int32_t crop = -1;
     uint8_t floodplain;
     int32_t loads;
@@ -99,7 +99,7 @@ void FarmWarnFoodStorage(FarmStorageContext *context)
        first food word, floodplain food farms their expected harvest. */
     for (buildingId = 1; buildingId < BuildingRecordCount;
          ++buildingId) {
-        const BuildingTypeRecord *building =
+        const BuildingRecord *building =
             &context->buildings[buildingId];
         if (building->state != BuildingStateInUse) continue;
         if (context->operations.isFloodplainFarm(

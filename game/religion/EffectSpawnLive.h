@@ -5,7 +5,7 @@ typedef struct EffectSpawnLiveState {
     int32_t *effectSelector; /* 0x0078D798 */
     const int32_t *highestBuildingId; /* 0x0078D790 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const RandomGeneratorContext *random;
     const RoadAccessMap *road;
     WalkerCreateContext *create;

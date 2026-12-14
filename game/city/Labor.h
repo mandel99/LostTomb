@@ -31,7 +31,7 @@ typedef struct CityLaborContext {
     const LaborWeight *weights; /* 0x005DA44C, nine pairs, stride 8 */
     const LaborTypeCategory *typeCategories; /* 0x005D06EC, stride 20 */
     const LaborBuildingModel *models; /* 0x00705EB8, stride 40 */
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     const int32_t *highestBuildingId; /* 0x0078D790 */
     const int16_t *resourceFlags; /* 0x00EA4126, player record of 0x24EC WORDs */
     /* Existing real488050 C owner and its genuine predicate bindings. */

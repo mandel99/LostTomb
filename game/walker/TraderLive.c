@@ -14,8 +14,8 @@ _Static_assert(offsetof(WalkerQueryRecord,entertainmentBuildingId)==0x5e &&
     offsetof(WalkerQueryRecord,carriedAmount)==0x74 &&
     offsetof(WalkerQueryRecord,retryCount)==0x154 &&
     offsetof(WalkerQueryRecord,cartImageId)==0x180 &&
-    offsetof(BuildingTypeRecord,roadAccessX)==0x26 &&
-    offsetof(BuildingTypeRecord,numWorkers)==0x40, "trader layout");
+    offsetof(BuildingRecord,roadAccessX)==0x26 &&
+    offsetof(BuildingRecord,numWorkers)==0x40, "trader layout");
 
 enum {  
     RouteReached = 8, RouteFinished = 9, RouteLost = 10,
@@ -94,7 +94,7 @@ static void CaravanWait(const TraderWalkerLive *c, int32_t id)
 static void CaravanToYard(const TraderWalkerLive *c, int32_t id, int32_t speed)
 {
     WalkerQueryRecord *w;
-    const BuildingTypeRecord *yard;
+    const BuildingRecord *yard;
 
     c->move(c->userData, id, speed);
     w = Current(c);
@@ -352,10 +352,10 @@ void WalkerNativeTraderActionLive(const TraderWalkerLive *c) /* 0x0049A150 */
 
 _Static_assert(offsetof(WalkerQueryRecord,dockWaitTicks)==0x7b &&
     offsetof(WalkerQueryRecord,isBoat)==0x76 && offsetof(WalkerQueryRecord,carrierStockIndex)==0x7a &&
-    offsetof(BuildingTypeRecord,boatWalkerId)==0xb4 &&
-    offsetof(BuildingTypeRecord,industryOrientation)==0xaa &&
-    offsetof(BuildingTypeRecord,dockBusyTicks)==0xa7 &&
-    offsetof(BuildingTypeRecord,farmProgress)==0x54, "trade ship layout");
+    offsetof(BuildingRecord,boatWalkerId)==0xb4 &&
+    offsetof(BuildingRecord,industryOrientation)==0xaa &&
+    offsetof(BuildingRecord,dockBusyTicks)==0xa7 &&
+    offsetof(BuildingRecord,farmProgress)==0x54, "trade ship layout");
 
 enum { BlockedShipMessage = 0x72, DockSlots = 10,
     ShipMoveGroup = 162, ShipCorpseGroup = 163, ShipIdleGroup = 164,       /* 0x00F560C4..D4 */
@@ -532,7 +532,7 @@ void WalkerTradeShipActionLive(const TradeShipLive *c) /* 0x00491A90 */
     int32_t dir;
 
     if (dock != 0 && c->buildings[dock].boatWalkerId == id) {
-        BuildingTypeRecord *b = &c->buildings[dock];
+        BuildingRecord *b = &c->buildings[dock];
         c->waterNextTo(c->userData, b->x, b->y, b->size);
         w = Ship(c);
         b->boatWalkerId = *c->resultX == w->destinationX && *c->resultY == w->destinationY ?
@@ -614,8 +614,8 @@ void WalkerTradeShipActionLive(const TradeShipLive *c) /* 0x00491A90 */
 
 /* ---- dock pusher, type 38 ---- */
 
-_Static_assert(offsetof(BuildingTypeRecord,dockWalkerIds)==0xae &&
-    offsetof(BuildingTypeRecord,buildingType)==0x10 &&
+_Static_assert(offsetof(BuildingRecord,dockWalkerIds)==0xae &&
+    offsetof(BuildingRecord,buildingType)==0x10 &&
     offsetof(WalkerQueryRecord,buildingId)==0x5a, "dock pusher layout");
 
 enum {   DockUpgraded = 0x4c,
@@ -658,7 +658,7 @@ static void PusherTargetCheck(const DockPusherLive *c)
     if (c->buildings[w->entertainmentBuildingId].state != BuildingStateInUse) w->state = WalkerStateDead;
 }
 
-static void PusherWaitUnload(const DockPusherLive *c, int32_t id, BuildingTypeRecord *dock)
+static void PusherWaitUnload(const DockPusherLive *c, int32_t id, BuildingRecord *dock)
 {
     WalkerQueryRecord *w = Pusher(c);
 
@@ -690,7 +690,7 @@ static void PusherWaitUnload(const DockPusherLive *c, int32_t id, BuildingTypeRe
     }
 }
 
-static void PusherWaitLoad(const DockPusherLive *c, int32_t id, BuildingTypeRecord *dock)
+static void PusherWaitLoad(const DockPusherLive *c, int32_t id, BuildingRecord *dock)
 {
     WalkerQueryRecord *w;
 
@@ -718,7 +718,7 @@ static void PusherWaitLoad(const DockPusherLive *c, int32_t id, BuildingTypeReco
 }
 
 static void PusherUnloadAtYard(const DockPusherLive *c, int32_t id, int32_t dockId,
-    const BuildingTypeRecord *dock)
+    const BuildingRecord *dock)
 {
     WalkerQueryRecord *w;
 
@@ -743,7 +743,7 @@ static void PusherUnloadAtYard(const DockPusherLive *c, int32_t id, int32_t dock
 }
 
 static void PusherLoadAtYard(const DockPusherLive *c, int32_t id, int32_t dockId,
-    const BuildingTypeRecord *dock)
+    const BuildingRecord *dock)
 {
     const int32_t Ship = dock->boatWalkerId;
     int32_t city;
@@ -771,7 +771,7 @@ void WalkerDockPusherActionLive(const DockPusherLive *c) /* 0x00494F70 */
     WalkerQueryRecord *w = Pusher(c);
     const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     const int32_t dockId = w->buildingId;
-    BuildingTypeRecord *dock = &c->buildings[dockId];
+    BuildingRecord *dock = &c->buildings[dockId];
     int32_t dir;
 
     if (++w->animationFrame >= 12) w->animationFrame = 0;

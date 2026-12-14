@@ -20,8 +20,8 @@ _Static_assert(sizeof(PyramidTilePlacement)==36 &&
     "native pyramid placement controls EAAE84..EAAEA4");
 
 typedef struct MapBuildingUndo {
-    const BuildingTypeRecord *live; /* 0x007999D8 */
-    BuildingTypeRecord *backup; /* 0x00BA7888 */
+    const BuildingRecord *live; /* 0x007999D8 */
+    BuildingRecord *backup; /* 0x00BA7888 */
     int16_t *ids; /* 0x00BA746C, 525 WORDs */
     uint32_t *count; /* 0x00BC95F0 */
     uint32_t *available; /* 0x00BC9694 */
@@ -68,7 +68,7 @@ typedef struct MapSurfaceContext {
     uint8_t *waterRevalidationPending; /* 0x00BCA30C */
     int16_t *buildingIds; /* 0x00B4E6FC */
     const int16_t *blockedGrid; /* 0x00B350DC native WORD grid, zero test only */
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     FloodTile *const *floodTiles; /* 0x00D05720 */
     const SpriteGroupRecord *groups; /* 0x00F55BB0 */
     const MapTileAreaOffset (*footprints)[6]; /* 0x005CC8C0 */

@@ -13,7 +13,7 @@
 
 /* Complete one-callee C translation of Pharaoh.exe 0x0046A230. */
 void BuildingClearAll(
-    BuildingTypeRecord buildings[BuildingRecordCount],
+    BuildingRecord buildings[BuildingRecordCount],
     int32_t *highestIdEver, int32_t *extraSequence)
 {
     MemoryFillBytes((uint32_t *)(void *)buildings,
@@ -24,7 +24,7 @@ void BuildingClearAll(
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004E6EB0. */
 void CityLocustsStart(
-    BuildingTypeRecord buildings[BuildingRecordCount],
+    BuildingRecord buildings[BuildingRecordCount],
     int32_t *countdown)
 {
     *countdown = -1;
@@ -33,7 +33,7 @@ void CityLocustsStart(
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004F6AD0. */
 void VictoryUpdateWinHouseCount(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     const int32_t *winHouseLevel, int32_t *winHouseCount)
 {
     *winHouseCount =
@@ -46,63 +46,63 @@ void VictoryUpdateWinHouseCount(
 #include "walker/WalkerStateIds.h"
 #include "scenario/PlayerRecord.h"
 
-_Static_assert(sizeof(BuildingTypeRecord) == BuildingRecordSize &&
-    offsetof(BuildingTypeRecord, state) == 0 &&
-    offsetof(BuildingTypeRecord, x) == 0x06 &&
-    offsetof(BuildingTypeRecord, y) == 0x08 &&
-    offsetof(BuildingTypeRecord, gridOffset) == 0x0c &&
-    offsetof(BuildingTypeRecord, buildingType) == 0x10 &&
-    offsetof(BuildingTypeRecord, subtype) == 0x12 &&
-    offsetof(BuildingTypeRecord, housePopulation) == 0x1c &&
-    offsetof(BuildingTypeRecord, housePopulationRoom) == 0x1e &&
-    offsetof(BuildingTypeRecord, distanceFromEntry) == 0x20 &&
-    offsetof(BuildingTypeRecord, roadAccessX) == 0x26 &&
-    offsetof(BuildingTypeRecord, roadAccessY) == 0x28 &&
-    offsetof(BuildingTypeRecord, walkerId) == 0x2a &&
-    offsetof(BuildingTypeRecord, walkerId2) == 0x2c &&
-    offsetof(BuildingTypeRecord, immigrantWalkerId) == 0x2e &&
-    offsetof(BuildingTypeRecord, walkerId4) == 0x30 &&
-    offsetof(BuildingTypeRecord, farmWaterAccess) == 0x35 &&
-    offsetof(BuildingTypeRecord, nextStorageBuildingId) == 0x3a &&
-    offsetof(BuildingTypeRecord, storageLinkAmount) == 0x3c &&
-    offsetof(BuildingTypeRecord, taxCollectorService) == 0x4e &&
-    offsetof(BuildingTypeRecord, formationId) == 0x50 &&
-    offsetof(BuildingTypeRecord, pyramidSizeVariant) == 0x54 &&
-    offsetof(BuildingTypeRecord, pyramidWorkPhase) == 0x55 &&
-    offsetof(BuildingTypeRecord, pyramidWorkColumn) == 0x56 &&
-    offsetof(BuildingTypeRecord, pyramidWorkRow) == 0x57 &&
-    offsetof(BuildingTypeRecord, monumentStage) == 0x58 &&
-    offsetof(BuildingTypeRecord, monumentWorkerId) == 0x5c &&
-    offsetof(BuildingTypeRecord, pyramidWorkerId) == 0x64 &&
-    offsetof(BuildingTypeRecord, destinationWalkerCount) == 0x104 &&
-    offsetof(BuildingTypeRecord, destinationPayloadTotal) == 0x106 &&
-    offsetof(BuildingTypeRecord, originX) == 0x68 &&
-    offsetof(BuildingTypeRecord, originY) == 0x6c &&
-    offsetof(BuildingTypeRecord, houseEvolveWord) == 0x84 &&
-    offsetof(BuildingTypeRecord, houseTaxIncome) == 0x8c &&
-    offsetof(BuildingTypeRecord, bazaarPotterySupply) == 0x9e &&
-    offsetof(BuildingTypeRecord, bazaarJewelrySupply) == 0xa0 &&
-    offsetof(BuildingTypeRecord, bazaarLinenSupply) == 0xa2 &&
-    offsetof(BuildingTypeRecord, bazaarBeerSupply) == 0xa4 &&
-    offsetof(BuildingTypeRecord, assignedWalkerCount) == 0xa6 &&
-    offsetof(BuildingTypeRecord, farmLaborDays) == 0xa7 &&
-    offsetof(BuildingTypeRecord, monumentLaborDays) == 0xa8 &&
-    offsetof(BuildingTypeRecord, templeUpgrade) == 0xa9 &&
-    offsetof(BuildingTypeRecord, shipwrightBoatId) == 0xb6 &&
-    offsetof(BuildingTypeRecord, moneyValue) == 0xb8 &&
-    offsetof(BuildingTypeRecord, ruinHasPlague) == 0xbd &&
-    offsetof(BuildingTypeRecord, storageId) == 0xc1 &&
-    offsetof(BuildingTypeRecord, linkedFerryBuildingId) == 0xc4 &&
-    offsetof(BuildingTypeRecord, ferryQueueId) == 0xca &&
-    offsetof(BuildingTypeRecord, repairQueueId) == 0xcb &&
-    offsetof(BuildingTypeRecord, secondaryInputStock) == 0xcc &&
-    offsetof(BuildingTypeRecord, secondaryResourceModel) == 0xce &&
-    offsetof(BuildingTypeRecord, housePlagueRisk) == 0xfc,
+_Static_assert(sizeof(BuildingRecord) == BuildingRecordSize &&
+    offsetof(BuildingRecord, state) == 0 &&
+    offsetof(BuildingRecord, x) == 0x06 &&
+    offsetof(BuildingRecord, y) == 0x08 &&
+    offsetof(BuildingRecord, gridOffset) == 0x0c &&
+    offsetof(BuildingRecord, buildingType) == 0x10 &&
+    offsetof(BuildingRecord, subtype) == 0x12 &&
+    offsetof(BuildingRecord, housePopulation) == 0x1c &&
+    offsetof(BuildingRecord, housePopulationRoom) == 0x1e &&
+    offsetof(BuildingRecord, distanceFromEntry) == 0x20 &&
+    offsetof(BuildingRecord, roadAccessX) == 0x26 &&
+    offsetof(BuildingRecord, roadAccessY) == 0x28 &&
+    offsetof(BuildingRecord, walkerId) == 0x2a &&
+    offsetof(BuildingRecord, walkerId2) == 0x2c &&
+    offsetof(BuildingRecord, immigrantWalkerId) == 0x2e &&
+    offsetof(BuildingRecord, walkerId4) == 0x30 &&
+    offsetof(BuildingRecord, farmWaterAccess) == 0x35 &&
+    offsetof(BuildingRecord, nextStorageBuildingId) == 0x3a &&
+    offsetof(BuildingRecord, storedAmount) == 0x3c &&
+    offsetof(BuildingRecord, taxCollectorService) == 0x4e &&
+    offsetof(BuildingRecord, formationId) == 0x50 &&
+    offsetof(BuildingRecord, pyramidSizeVariant) == 0x54 &&
+    offsetof(BuildingRecord, pyramidWorkPhase) == 0x55 &&
+    offsetof(BuildingRecord, pyramidWorkColumn) == 0x56 &&
+    offsetof(BuildingRecord, pyramidWorkRow) == 0x57 &&
+    offsetof(BuildingRecord, monumentStage) == 0x58 &&
+    offsetof(BuildingRecord, monumentWorkerId) == 0x5c &&
+    offsetof(BuildingRecord, pyramidWorkerId) == 0x64 &&
+    offsetof(BuildingRecord, destinationWalkerCount) == 0x104 &&
+    offsetof(BuildingRecord, destinationPayloadTotal) == 0x106 &&
+    offsetof(BuildingRecord, originX) == 0x68 &&
+    offsetof(BuildingRecord, originY) == 0x6c &&
+    offsetof(BuildingRecord, houseEvolveWord) == 0x84 &&
+    offsetof(BuildingRecord, houseTaxIncome) == 0x8c &&
+    offsetof(BuildingRecord, bazaarPotterySupply) == 0x9e &&
+    offsetof(BuildingRecord, bazaarJewelrySupply) == 0xa0 &&
+    offsetof(BuildingRecord, bazaarLinenSupply) == 0xa2 &&
+    offsetof(BuildingRecord, bazaarBeerSupply) == 0xa4 &&
+    offsetof(BuildingRecord, assignedWalkerCount) == 0xa6 &&
+    offsetof(BuildingRecord, farmLaborDays) == 0xa7 &&
+    offsetof(BuildingRecord, monumentLaborDays) == 0xa8 &&
+    offsetof(BuildingRecord, templeUpgrade) == 0xa9 &&
+    offsetof(BuildingRecord, shipwrightBoatId) == 0xb6 &&
+    offsetof(BuildingRecord, moneyValue) == 0xb8 &&
+    offsetof(BuildingRecord, ruinHasPlague) == 0xbd &&
+    offsetof(BuildingRecord, storageId) == 0xc1 &&
+    offsetof(BuildingRecord, linkedFerryBuildingId) == 0xc4 &&
+    offsetof(BuildingRecord, ferryQueueId) == 0xca &&
+    offsetof(BuildingRecord, repairQueueId) == 0xcb &&
+    offsetof(BuildingRecord, secondaryInputStock) == 0xcc &&
+    offsetof(BuildingRecord, secondaryResourceModel) == 0xce &&
+    offsetof(BuildingRecord, housePlagueRisk) == 0xfc,
     "native building record type layout");
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004684E0. */
 void BuildingRefreshMoneyValues(
-    BuildingTypeRecord *buildings,
+    BuildingRecord *buildings,
     const volatile int32_t *highestId,
     uint32_t (*moneyValueForBuilding)(void *userData, int32_t buildingId),
     void *userData)
@@ -110,7 +110,7 @@ void BuildingRefreshMoneyValues(
     int32_t buildingId = 1;
     if (*highestId < 1) return;
     do {
-        BuildingTypeRecord *const building = &buildings[buildingId];
+        BuildingRecord *const building = &buildings[buildingId];
         if (building->state == BuildingStateInUse) {
             building->moneyValue = 0;
             if (building->houseSize == 0) {
@@ -132,11 +132,11 @@ _Static_assert(sizeof(HouseExpansionRecord) == BuildingRecordSize &&
 
 /* Complete C translation of Pharaoh.exe 0x004D3F60. */
 void BuildingsResetRuntimeFields(
-    BuildingTypeRecord buildings[BuildingRecordCount])
+    BuildingRecord buildings[BuildingRecordCount])
 {
     int32_t id;
     for (id = 1; id < BuildingRecordCount; ++id) {
-        BuildingTypeRecord *building = &buildings[id];
+        BuildingRecord *building = &buildings[id];
         switch (building->buildingType) {
         case FerryLanding:
             building->ferryQueueId = building->storageId;
@@ -195,20 +195,20 @@ typedef struct BuildingRegions {
 _Static_assert(sizeof(LegacyBuildingRegions) == 0xf4 &&
     sizeof(BuildingRegions) == BuildingRecordSize &&
     offsetof(BuildingRegions, suppliesToOrientation) ==
-        offsetof(BuildingTypeRecord, bazaarSupply) &&
+        offsetof(BuildingRecord, bazaarSupply) &&
     offsetof(BuildingRegions, fetchSlotToWalkers) ==
-        offsetof(BuildingTypeRecord, bazaarFetchSlot) &&
+        offsetof(BuildingRecord, bazaarFetchSlot) &&
     offsetof(BuildingRegions, moneyToBlocks) ==
-        offsetof(BuildingTypeRecord, moneyValue) &&
+        offsetof(BuildingRecord, moneyValue) &&
     offsetof(BuildingRegions, inputsToPlagueRisk) ==
-        offsetof(BuildingTypeRecord, secondaryInputStock) &&
+        offsetof(BuildingRecord, secondaryInputStock) &&
     offsetof(BuildingRegions, addedTail) ==
-        offsetof(BuildingTypeRecord, problemOverlayFlags),
+        offsetof(BuildingRecord, problemOverlayFlags),
     "building migration runs end at the current fields");
 
 /* Complete C translation of Pharaoh.exe 0x004D2FA0. */
 void BuildingsMigrateRecordLayout(
-    BuildingTypeRecord buildings[BuildingRecordCount])
+    BuildingRecord buildings[BuildingRecordCount])
 {
     int32_t id;
     for (id = 0; id < BuildingRecordCount; ++id) {
@@ -238,13 +238,13 @@ void BuildingsMigrateRecordLayout(
 
 /* Complete C translation of Pharaoh.exe 0x004D3DA0. */
 void MonumentsResetRuntimeFields(
-    BuildingTypeRecord buildings[BuildingRecordCount],
+    BuildingRecord buildings[BuildingRecordCount],
     int32_t pyramidStyle, const int32_t *pyramidPartCounts,
     const int32_t *mastabaPartCounts, int32_t *sphinxCompleted)
 {
     int32_t id = 1;
     do {
-        BuildingTypeRecord *building = &buildings[id];
+        BuildingRecord *building = &buildings[id];
         if (building->state == BuildingStateInUse) {
             switch (building->buildingType) {
             case Pyramid:
@@ -309,7 +309,7 @@ void MonumentsResetRuntimeFields(
 
 /* Complete C translation of Pharaoh.exe 0x00460EA0. */
 int32_t ShipwrightBoatDestination(
-    BuildingTypeRecord buildings[BuildingRecordCount],
+    BuildingRecord buildings[BuildingRecordCount],
     const WalkerQueryRecord walkers[WalkerRecordCount],
     uint32_t boatType)
 {
@@ -321,7 +321,7 @@ int32_t ShipwrightBoatDestination(
         TransportWharf : WarshipWharf;
 
     for (id = 1; id < BuildingRecordCount; ++id) {
-        BuildingTypeRecord *building = &buildings[id];
+        BuildingRecord *building = &buildings[id];
         int32_t walkerId;
 
         if (building->state == BuildingStateUnused || building->buildingType != buildingType)
@@ -338,7 +338,7 @@ int32_t ShipwrightBoatDestination(
     }
     return 0;
 }
-_Static_assert(offsetof(BuildingTypeRecord, ordersView) == 0xdc &&
+_Static_assert(offsetof(BuildingRecord, ordersView) == 0xdc &&
     sizeof(ShipwrightOrderRecord) == 0x1c,
     "native building orders layout");
 _Static_assert(sizeof(SunTemplePartDefinition) == 0x34,
@@ -362,7 +362,7 @@ int32_t DockRegistryIndex(int32_t dockCount,
 /* Complete C translation of Pharaoh.exe 0x0047F190. */
 int32_t BuildingIsWaterLiftFootprint(
     const int16_t *buildingIds,
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const int32_t footprintOffsets[4], int32_t gridOffset)
 {
     const int32_t buildingId = buildingIds[gridOffset];
@@ -376,7 +376,7 @@ int32_t BuildingIsWaterLiftFootprint(
 
 /* Complete C translation of Pharaoh.exe 0x00459EC0. */
 int32_t BuildingIsMansion(
-    const BuildingTypeRecord *buildings, int32_t buildingId)
+    const BuildingRecord *buildings, int32_t buildingId)
 {
     const int32_t type = buildings[buildingId].buildingType;
     return type >= 0x4d && type <= DynastyMansion;
@@ -384,7 +384,7 @@ int32_t BuildingIsMansion(
 
 /* Complete C translation of Pharaoh.exe 0x00459EF0. */
 int32_t BuildingStoresTreasuryFunds(
-    const BuildingTypeRecord *buildings, int32_t buildingId)
+    const BuildingRecord *buildings, int32_t buildingId)
 {
     switch (buildings[buildingId].buildingType) {
         case VillagePalace:
@@ -474,11 +474,11 @@ static int32_t AddWorkshopStock(
 
 /* Complete two-callee C translation of Pharaoh.exe 0x0045FE20. */
 int32_t BuildingWorkshopAddInput(
-    BuildingTypeRecord *buildings, int32_t buildingId,
+    BuildingRecord *buildings, int32_t buildingId,
     int32_t amount, int32_t resource,
     WorkshopInputState *state)
 {
-    BuildingTypeRecord *building;
+    BuildingRecord *building;
     int16_t resourceModel;
     int32_t capacity;
 
@@ -513,7 +513,7 @@ int32_t BuildingWorkshopAddInput(
 
 /* Complete C translation of Pharaoh.exe 0x00459FA0. */
 uint8_t CityBuildingsHasTreasury(
-    const BuildingTypeRecord *buildings, int32_t highestId)
+    const BuildingRecord *buildings, int32_t highestId)
 {
     int32_t id;
     for (id = 1; id <= highestId; ++id) {
@@ -527,7 +527,7 @@ uint8_t CityBuildingsHasTreasury(
 
 /* Complete C translation of Pharaoh.exe 0x00459FF0. */
 int32_t BuildingHasSpecialServiceKind(
-    const BuildingTypeRecord *buildings, int32_t buildingId)
+    const BuildingRecord *buildings, int32_t buildingId)
 {
     switch (buildings[buildingId].buildingType) {
         case PersonalMansion:
@@ -549,7 +549,7 @@ int32_t BuildingHasSpecialServiceKind(
 
 /* Complete C translation of Pharaoh.exe 0x004C52D0. */
 bool TempleUpgradePresent(
-    const BuildingTypeRecord *buildings, int32_t buildingId,
+    const BuildingRecord *buildings, int32_t buildingId,
     uint32_t upgrade)
 {
     const uint8_t current = buildings[buildingId].templeUpgrade;
@@ -558,7 +558,7 @@ bool TempleUpgradePresent(
 
 /* Complete C translation of Pharaoh.exe 0x004890F0. */
 bool FarmHasWaterAccess(
-    const BuildingTypeRecord *buildings, int32_t buildingId)
+    const BuildingRecord *buildings, int32_t buildingId)
 {
     return buildings[buildingId].farmWaterAccess != 0u;
 }
@@ -585,14 +585,14 @@ uint8_t BuildingTypeIsMonument(int32_t type)
 
 /* Complete C translation of Pharaoh.exe 0x004F6000. */
 int32_t BuildingSubtype(
-    const BuildingTypeRecord *buildings, int32_t buildingId)
+    const BuildingRecord *buildings, int32_t buildingId)
 {
     return buildings[buildingId].subtype;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004E0CC0. */
 void MausoleumEntryTile(
-    const BuildingTypeRecord *buildings, int32_t buildingId,
+    const BuildingRecord *buildings, int32_t buildingId,
     int32_t *x, int32_t *y)
 {
     *x = buildings[buildingId].originX + 22;
@@ -601,7 +601,7 @@ void MausoleumEntryTile(
 
 /* Complete C translation of Pharaoh.exe 0x00541AB0. */
 int32_t SunTemplePartSize(
-    const BuildingTypeRecord *buildings, int32_t buildingId,
+    const BuildingRecord *buildings, int32_t buildingId,
     const SunTemplePartDefinition *partDefinitions)
 {
     return partDefinitions[buildings[buildingId].subtype].size;
@@ -609,11 +609,11 @@ int32_t SunTemplePartSize(
 
 /* Complete logical-byte zero-callee C translation of Pharaoh.exe 0x00542F40. */
 uint8_t SunTempleAccessTile(
-    const BuildingTypeRecord *buildings, int32_t buildingId,
+    const BuildingRecord *buildings, int32_t buildingId,
     const SunTemplePartDefinition *partDefinitions,
     int32_t *x, int32_t *y)
 {
-    const BuildingTypeRecord *building = &buildings[buildingId];
+    const BuildingRecord *building = &buildings[buildingId];
     const int32_t subtype = building->subtype;
     switch (partDefinitions[subtype].size) {
         case 0: *x = building->x + 2; *y = building->y + 5; break;
@@ -634,7 +634,7 @@ uint8_t SunTempleAccessTile(
 
 /* Complete C translation of Pharaoh.exe 0x004A4300. */
 bool ShipIsDocked(const WalkerQueryRecord *walkers,
-    const BuildingTypeRecord *buildings, int32_t walkerId)
+    const BuildingRecord *buildings, int32_t walkerId)
 {
     const int32_t buildingId = walkers[walkerId].buildingId;
     /* Native 0x004A431F reads the dock's WORD +0xB4 (the docked ship). */
@@ -644,7 +644,7 @@ bool ShipIsDocked(const WalkerQueryRecord *walkers,
 
 /* Complete C translation of Pharaoh.exe 0x00486060. */
 void ConstructionFerryCancel(int32_t *constructionState,
-    BuildingTypeRecord *buildings, int32_t buildingId)
+    BuildingRecord *buildings, int32_t buildingId)
 {
     *constructionState = 0;
     buildings[buildingId].state = BuildingStateDeletedByPlayer;
@@ -652,7 +652,7 @@ void ConstructionFerryCancel(int32_t *constructionState,
 
 /* Complete C translation of Pharaoh.exe 0x00405BA0. */
 bool ConstructionCancel(ConstructionCancelState *state,
-    BuildingTypeRecord *buildings)
+    BuildingRecord *buildings)
 {
     const bool changed = state->currentWindow != WindowCity ||
         state->editorConstructionTool != BuildingNone;
@@ -677,7 +677,7 @@ bool ConstructionCancel(ConstructionCancelState *state,
 
 /* Complete C translation of Pharaoh.exe 0x0046A2E0. */
 void BuildingRepairQueueRemove(
-    const BuildingTypeRecord *buildings, int32_t buildingId,
+    const BuildingRecord *buildings, int32_t buildingId,
     BuildingRepairQueueEntry repairQueue[10])
 {
     const int32_t index = (int32_t)buildings[buildingId].repairQueueId - 1;
@@ -692,7 +692,7 @@ const char buildingRepairQueueFullMessage[] =
     "unable to find a repair queue for this shipyard!\n";
 
 void BuildingRepairQueueAdd(
-    BuildingTypeRecord *buildings, int32_t buildingId,
+    BuildingRecord *buildings, int32_t buildingId,
     BuildingRepairQueueEntry repairQueue[10],
     BuildingRepairDebugOutput outputDebug, void *userData)
 {
@@ -712,10 +712,10 @@ void BuildingRepairQueueAdd(
 
 /* Complete C translation of Pharaoh.exe 0x004069E0. */
 int32_t ShipwrightOrderRank(
-    const BuildingTypeRecord *buildings, int32_t buildingId,
+    const BuildingRecord *buildings, int32_t buildingId,
     const ShipwrightOrderRecord *orders)
 {
-    const BuildingTypeRecord *building = &buildings[buildingId];
+    const BuildingRecord *building = &buildings[buildingId];
     if (building->buildingType != Shipwright || building->state != BuildingStateInUse ||
         building->repairQueueId == 0u) return -1;
     return orders[building->repairQueueId].rank;
@@ -723,7 +723,7 @@ int32_t ShipwrightOrderRank(
 
 /* Complete C translation of Pharaoh.exe 0x00406A30. */
 int32_t ShipFindBestDock(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     const WalkerQueryRecord walkers[WalkerRecordCount],
     const ShipwrightOrderRecord *orders, int32_t walkerId)
 {
@@ -733,7 +733,7 @@ int32_t ShipFindBestDock(
 
     /* The native end-address comparison visits building ids 1..3998. */
     for (int32_t id = 1; id < BuildingRecordCount - 1; ++id) {
-        const BuildingTypeRecord *building = &buildings[id];
+        const BuildingRecord *building = &buildings[id];
         const int32_t rank = ShipwrightOrderRank(buildings, id,
             orders);
         uint32_t dx;
@@ -759,7 +759,7 @@ int32_t ShipFindBestDock(
 
 /* Complete C translation of Pharaoh.exe 0x004A45D0. */
 void TransportAssignDock(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     WalkerQueryRecord walkers[WalkerRecordCount],
     const ShipwrightOrderRecord *orders, int16_t *slotWalkers,
     int32_t selectedWalkerId, int32_t walkerId,
@@ -791,7 +791,7 @@ void TransportAssignDock(
 }
 
 /* Complete C translation of Pharaoh.exe 0x0040C630. */
-void BuildingToggleOrdersView(BuildingTypeRecord *buildings,
+void BuildingToggleOrdersView(BuildingRecord *buildings,
     int32_t buildingId, uint8_t *redrawRequested)
 {
     if (buildings[buildingId].ordersView == 1)
@@ -802,10 +802,10 @@ void BuildingToggleOrdersView(BuildingTypeRecord *buildings,
 }
 
 #define DEFINE_SERVICE_NEED(name, excluded, field) \
-int32_t name(const BuildingTypeRecord *buildings, int32_t id, \
+int32_t name(const BuildingRecord *buildings, int32_t id, \
     int32_t enabled) \
 { \
-    const BuildingTypeRecord *building = &buildings[id]; \
+    const BuildingRecord *building = &buildings[id]; \
     if (building->buildingType == (excluded) || building->houseSize == 0 || \
         enabled == 0) return 0; \
     return 10 - building->field / 10; \
@@ -824,20 +824,20 @@ DEFINE_SERVICE_NEED(BuildingServiceNeedCourthouse, 0xb8, houseCourthouseAccess)
 
 /* Complete C translations of Pharaoh.exe 0x004340E0 and 0x00434250. */
 int32_t BuildingServiceNeedBooth(
-    const BuildingTypeRecord *buildings, int32_t id,
+    const BuildingRecord *buildings, int32_t id,
     int32_t firstEnabled, int32_t secondEnabled)
 {
-    const BuildingTypeRecord *b = &buildings[id];
+    const BuildingRecord *b = &buildings[id];
     if (b->buildingType == Booth || b->buildingType == JugglerSchool || b->houseSize == 0 ||
         firstEnabled + secondEnabled == 0) return 0;
     return 10 - b->houseBoothAccess / 10;
 }
 
 int32_t BuildingServiceNeedSenetHouse(
-    const BuildingTypeRecord *buildings, int32_t id,
+    const BuildingRecord *buildings, int32_t id,
     int32_t firstEnabled, int32_t secondEnabled)
 {
-    const BuildingTypeRecord *b = &buildings[id];
+    const BuildingRecord *b = &buildings[id];
     if (b->buildingType == SenetHouse || b->buildingType == BullfightSchool || b->houseSize == 0 ||
         firstEnabled + secondEnabled == 0) return 0;
     return 10 - b->houseSenetAccess / 10;
@@ -845,9 +845,9 @@ int32_t BuildingServiceNeedSenetHouse(
 
 /* Complete C translation of Pharaoh.exe 0x004E5A30. */
 int32_t BuildingObeliskPartNumber(
-    const BuildingTypeRecord *buildings, int32_t id)
+    const BuildingRecord *buildings, int32_t id)
 {
-    const BuildingTypeRecord *b = &buildings[id];
+    const BuildingRecord *b = &buildings[id];
     const int32_t parts = b->buildingType == SmallObelisk ? 10 : 18;
     int32_t result = (b->pyramidWorkPhase - 0x21) * parts / 0x42 + 1;
     return result < parts ? result : parts;
@@ -855,9 +855,9 @@ int32_t BuildingObeliskPartNumber(
 
 /* Complete C translation of Pharaoh.exe 0x0046F1C0. */
 int32_t BuildingHouseTaxIncome(
-    const BuildingTypeRecord *buildings, int32_t id)
+    const BuildingRecord *buildings, int32_t id)
 {
-    const BuildingTypeRecord *b = &buildings[id];
+    const BuildingRecord *b = &buildings[id];
     if (b->houseSize == 0) return 0;
     return (b->houseTaxIncome + 5000) / 10000;
 }
@@ -876,7 +876,7 @@ int32_t BuildingTypeGroupIndex(int32_t type)
 }
 
 int32_t BuildingGroupIndex(
-    const BuildingTypeRecord *buildings, int32_t id)
+    const BuildingRecord *buildings, int32_t id)
 {
     switch (buildings[id].buildingType) {
     case TempleOsiris: case TempleComplexOsiris: return 0;
@@ -890,7 +890,7 @@ int32_t BuildingGroupIndex(
 
 /* Complete C translation of Pharaoh.exe 0x00434A60. */
 int32_t BuildingTypeInList(
-    const BuildingTypeRecord *buildings, int32_t id,
+    const BuildingRecord *buildings, int32_t id,
     const int32_t *types)
 {
     while (*types != 0) {
@@ -902,7 +902,7 @@ int32_t BuildingTypeInList(
 
 /* Complete C translation of Pharaoh.exe 0x0046D0F0. */
 int32_t BuildingMainPartId(
-    const BuildingTypeRecord *buildings, int32_t id)
+    const BuildingRecord *buildings, int32_t id)
 {
     return BuildingFollowLink(buildings, id);
 }
@@ -941,7 +941,7 @@ uint8_t BuildingTypeAllowedOnFloodplain(int32_t type)
 
 /* Complete one-callee C translation of Pharaoh.exe 0x00459240. */
 uint32_t BuildingResourceIsPermitted(
-    const BuildingTypeRecord *buildings, int32_t buildingId,
+    const BuildingRecord *buildings, int32_t buildingId,
     const int16_t *resourcePermissions)
 {
     /* Native signed-WORD condition(type<106 && type>114) cannot hold;
@@ -955,7 +955,7 @@ uint32_t BuildingResourceIsPermitted(
    lettuce, pomegranates, chickpeas, figs) and 0x00488080 (all eight farm
    types). The native results are AL. */
 uint8_t BuildingIsFoodFarm(
-    const BuildingTypeRecord *buildings, int32_t id)
+    const BuildingRecord *buildings, int32_t id)
 {
     switch (buildings[id].buildingType) {
     case GrainFarm: case LettuceFarm: case PomegranatesFarm: case ChickpeasFarm: case FigFarm: return 1;
@@ -964,7 +964,7 @@ uint8_t BuildingIsFoodFarm(
 }
 
 uint8_t BuildingIsCropFarm(
-    const BuildingTypeRecord *buildings, int32_t id)
+    const BuildingRecord *buildings, int32_t id)
 {
     switch (buildings[id].buildingType) {
     case BarleyFarm: case FlaxFarm: case GrainFarm: case LettuceFarm: case PomegranatesFarm: case ChickpeasFarm:
@@ -975,10 +975,10 @@ uint8_t BuildingIsCropFarm(
 
 /* Complete C translation of Pharaoh.exe 0x00434060. */
 int32_t BuildingServiceNeedEducation(
-    const BuildingTypeRecord *buildings, int32_t id,
+    const BuildingRecord *buildings, int32_t id,
     int32_t firstEnabled, int32_t secondEnabled)
 {
-    const BuildingTypeRecord *b = &buildings[id];
+    const BuildingRecord *b = &buildings[id];
     uint8_t status;
     if (b->buildingType == ScribalSchool || b->buildingType == Library || b->houseSize == 0 ||
         firstEnabled + secondEnabled == 0) return 0;
@@ -991,10 +991,10 @@ int32_t BuildingServiceNeedEducation(
 
 /* Complete C translations of Pharaoh.exe 0x00434150 and 0x004341D0. */
 int32_t BuildingServiceNeedBandstand(
-    const BuildingTypeRecord *buildings, int32_t id,
+    const BuildingRecord *buildings, int32_t id,
     int32_t firstEnabled, int32_t secondEnabled, int32_t thirdEnabled)
 {
-    const BuildingTypeRecord *b = &buildings[id];
+    const BuildingRecord *b = &buildings[id];
     if (b->buildingType == Bandstand || b->buildingType == Conservatory || b->buildingType == JugglerSchool ||
         b->houseSize == 0 ||
         firstEnabled + secondEnabled + thirdEnabled == 0) return 0;
@@ -1002,10 +1002,10 @@ int32_t BuildingServiceNeedBandstand(
 }
 
 int32_t BuildingServiceNeedPavilion(
-    const BuildingTypeRecord *buildings, int32_t id,
+    const BuildingRecord *buildings, int32_t id,
     int32_t firstEnabled, int32_t secondEnabled, int32_t thirdEnabled)
 {
-    const BuildingTypeRecord *b = &buildings[id];
+    const BuildingRecord *b = &buildings[id];
     if (b->buildingType == Pavilion || b->buildingType == Conservatory || b->buildingType == DanceSchool ||
         b->houseSize == 0 ||
         firstEnabled + secondEnabled + thirdEnabled == 0) return 0;
@@ -1014,7 +1014,7 @@ int32_t BuildingServiceNeedPavilion(
 
 /* Complete logical-byte translation of Pharaoh.exe 0x004696B0. */
 uint8_t BuildingIsNotMonument(
-    const BuildingTypeRecord *buildings, int32_t id)
+    const BuildingRecord *buildings, int32_t id)
 {
     switch (buildings[id].buildingType) {
     case Pyramid: case SmallObelisk: case Sphinx: case SunTemple: case PyramidEntryTile: case MortuaryTemple:
@@ -1026,7 +1026,7 @@ uint8_t BuildingIsNotMonument(
 
 /* Complete C translation of Pharaoh.exe 0x0046F190. */
 int32_t BuildingCountActiveTypeB6(
-    const BuildingTypeRecord *buildings, int32_t highestId)
+    const BuildingRecord *buildings, int32_t highestId)
 {
     int32_t id, count = 0;
     for (id = 1; id <= highestId; ++id)
@@ -1036,11 +1036,11 @@ int32_t BuildingCountActiveTypeB6(
 
 /* Complete C translation of Pharaoh.exe 0x004E8E80. */
 void BuildingAdjustHouseSentiment(
-    BuildingTypeRecord *buildings, int8_t delta)
+    BuildingRecord *buildings, int8_t delta)
 {
     int32_t id;
     for (id = 1; id < BuildingRecordCount; ++id) {
-        BuildingTypeRecord *b = &buildings[id];
+        BuildingRecord *b = &buildings[id];
         if (b->state == BuildingStateInUse && b->houseSize != 0) {
             int32_t value = (int8_t)(uint8_t)(
                 (uint8_t)b->houseSentiment + (uint8_t)delta);
@@ -1056,11 +1056,11 @@ void BuildingAdjustHouseSentiment(
    also reads id 4000, the record-sized cells right after the pool
    (0x0089B5D8), so the pool must be followed by that native memory. */
 int32_t LevelMapGetHouseCountForLevel(
-    const BuildingTypeRecord *buildings, int32_t threshold)
+    const BuildingRecord *buildings, int32_t threshold)
 {
     int32_t count=0;
     for(int32_t id=1;id<=BuildingRecordCount;++id){
-        const BuildingTypeRecord *b=buildings+id;
+        const BuildingRecord *b=buildings+id;
         if(b->state!=BuildingStateUnused && b->houseSize!=0 && b->housePopulation!=0 &&
             threshold<=(int32_t)b->buildingType-10) ++count;
     }
@@ -1069,11 +1069,11 @@ int32_t LevelMapGetHouseCountForLevel(
 
 /* Complete C translation of Pharaoh.exe 0x00487E60. */
 int32_t BuildingLiftHasWater(
-    const BuildingTypeRecord *buildings, int32_t id,
+    const BuildingRecord *buildings, int32_t id,
     const uint32_t *terrain, const int32_t firstOffsets[4],
     const int32_t secondOffsets[4])
 {
-    const BuildingTypeRecord *b = &buildings[id];
+    const BuildingRecord *b = &buildings[id];
     const uint8_t orientation = b->industryOrientation;
     const int32_t gridOffset = b->gridOffset;
     return (terrain[gridOffset + firstOffsets[orientation]] & 4u) != 0 ||
@@ -1082,10 +1082,10 @@ int32_t BuildingLiftHasWater(
 
 /* Complete C translation of Pharaoh.exe 0x00453AF0. */
 int32_t HouseCheckDesirability(
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const HouseModel *houseModels, int32_t id)
 {
-    const BuildingTypeRecord *b = &buildings[id];
+    const BuildingRecord *b = &buildings[id];
     const int32_t level = b->subtype;
     const int32_t desirability = b->houseDesirability;
     const int32_t evolve = level > 0x12 ? 1000 :
@@ -1097,10 +1097,10 @@ int32_t HouseCheckDesirability(
 /* Complete C translation of Pharaoh.exe 0x00468530. */
 void EntertainerUpdateShowDays(
     const WalkerQueryRecord *walkers,
-    BuildingTypeRecord *buildings, int32_t walkerId)
+    BuildingRecord *buildings, int32_t walkerId)
 {
     const WalkerQueryRecord *w = &walkers[walkerId];
-    BuildingTypeRecord *b = &buildings[w->entertainmentBuildingId];
+    BuildingRecord *b = &buildings[w->entertainmentBuildingId];
     if (w->type == Juggler) b->jugglerShowDays = 0x20;
     else if (w->type == Musician) b->musicianShowDays = 0x20;
     else if (w->type == Dancer) b->dancerShowDays = 0x20;
@@ -1109,7 +1109,7 @@ void EntertainerUpdateShowDays(
 /* Complete C translation of Pharaoh.exe 0x004B55F0. */
 int32_t FormationLegionAtBuilding(
     const int16_t *buildingIdGrid,
-    const BuildingTypeRecord *buildings, int32_t gridOffset)
+    const BuildingRecord *buildings, int32_t gridOffset)
 {
     const int32_t id = buildingIdGrid[gridOffset];
     if (id <= 0 || buildings[id].state != BuildingStateInUse) return 0;
@@ -1125,7 +1125,7 @@ int32_t FormationLegionAtBuilding(
    was requested or is still served is therefore cleared: in effect all four. */
 void GameTickUpdateTombMaterialRequests(
     const WalkerQueryRecord walkers[WalkerRecordCount],
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     uint8_t *smallRoyalTombRequest, uint8_t *mediumRoyalTombRequest,
     uint8_t *largeRoyalTombRequest, uint8_t *grandRoyalTombRequest)
 {
@@ -1174,7 +1174,7 @@ static int32_t MarketFoodSlot(int32_t resource)
 
 /* Complete C translation of Pharaoh.exe 0x004578B0. */
 int32_t BuildingMarketMaxFoodStock(
-    const BuildingTypeRecord *buildings, int32_t buildingId,
+    const BuildingRecord *buildings, int32_t buildingId,
     const int32_t *resourceIds, int32_t resourceCount)
 {
     int32_t result = 0;
@@ -1193,7 +1193,7 @@ int32_t BuildingMarketMaxFoodStock(
 
 /* Complete C translation of Pharaoh.exe 0x004579D0. */
 int32_t BuildingMarketMaxGoodsStock(
-    const BuildingTypeRecord *buildings, int32_t buildingId)
+    const BuildingRecord *buildings, int32_t buildingId)
 {
     int32_t result = 0;
     const uint8_t *record;
@@ -1210,7 +1210,7 @@ int32_t BuildingMarketMaxGoodsStock(
 
 /* Complete C translation of Pharaoh.exe 0x004599A0. */
 void HouseServiceDecayTaxCollector(
-    BuildingTypeRecord *buildings, int32_t highestId)
+    BuildingRecord *buildings, int32_t highestId)
 {
     for (int32_t id = 1; id <= highestId; ++id) {
         if (buildings[id].state == BuildingStateInUse &&
@@ -1222,7 +1222,7 @@ void HouseServiceDecayTaxCollector(
 
 /* Complete C translation of Pharaoh.exe 0x004583F0. */
 void HousePopulationRebuildList(
-    const BuildingTypeRecord *buildings, int32_t highestId,
+    const BuildingRecord *buildings, int32_t highestId,
     int16_t *houseIds, int32_t *houseCount)
 {
     int32_t count = 0;
@@ -1237,13 +1237,13 @@ void HousePopulationRebuildList(
 
 /* Complete C translation of Pharaoh.exe 0x00458C30. */
 int32_t HousePopulationClosestWithRoom(
-    const BuildingTypeRecord *buildings, int32_t highestId,
+    const BuildingRecord *buildings, int32_t highestId,
     int32_t x, int32_t y, int32_t *distanceX, int32_t *distanceY)
 {
     int32_t closestId = 0;
     int32_t closestDistance = 1000;
     for (int32_t id = 1; id <= highestId; ++id) {
-        const BuildingTypeRecord *building = &buildings[id];
+        const BuildingRecord *building = &buildings[id];
         int32_t dx;
         int32_t dy;
         int32_t distance;
@@ -1266,14 +1266,14 @@ int32_t HousePopulationClosestWithRoom(
 
 /* Complete C translation of Pharaoh.exe 0x00458E20. */
 int32_t HousePopulationAdd(
-    BuildingTypeRecord *buildings,
+    BuildingRecord *buildings,
     const HouseModel *houseModels,
     CityRecord *player, int32_t requested)
 {
     int32_t added = 0;
     int32_t id = player->lastUsedHouseAdd;
     for (int32_t attempt = 1; attempt < 4000; ++attempt) {
-        BuildingTypeRecord *building;
+        BuildingRecord *building;
         int32_t capacity;
         int16_t population;
         if (requested <= added) return added;
@@ -1297,13 +1297,13 @@ int32_t HousePopulationAdd(
 
 /* Complete C translation of Pharaoh.exe 0x00458F00. */
 int32_t HousePopulationRemove(
-    BuildingTypeRecord *buildings,
+    BuildingRecord *buildings,
     CityRecord *player, int32_t requested)
 {
     int32_t removed = 0;
     int32_t id = player->lastUsedHouseRemove;
     for (int32_t attempt = 1; attempt < 16000; ++attempt) {
-        BuildingTypeRecord *building;
+        BuildingRecord *building;
         if (requested <= removed) return removed;
         if (++id > 3999) id = 1;
         building = &buildings[id];
@@ -1319,7 +1319,7 @@ int32_t HousePopulationRemove(
 
 /* Complete C translation of Pharaoh.exe 0x00458F80. */
 int32_t HousePopulationCalculateTypes(
-    const BuildingTypeRecord *buildings, int32_t highestId,
+    const BuildingRecord *buildings, int32_t highestId,
     CityRecord *player)
 {
     int32_t total = 0;
@@ -1328,7 +1328,7 @@ int32_t HousePopulationCalculateTypes(
     player->populationInHuts = 0;
     player->populationInResidences = 0;
     for (int32_t id = 1; id <= highestId; ++id) {
-        const BuildingTypeRecord *building = &buildings[id];
+        const BuildingRecord *building = &buildings[id];
         const uint8_t state = building->state;
         const int32_t population = building->housePopulation;
         const int16_t level = building->subtype;
@@ -1345,12 +1345,12 @@ int32_t HousePopulationCalculateTypes(
 
 /* Complete C translation of Pharaoh.exe 0x004558B0. */
 void BuildingsDecayHousesCovered(
-    BuildingTypeRecord buildings[BuildingRecordCount],
+    BuildingRecord buildings[BuildingRecordCount],
     int32_t highestId)
 {
     int32_t id;
     for (id = 1; id <= highestId; ++id) {
-        BuildingTypeRecord *building = &buildings[id];
+        BuildingRecord *building = &buildings[id];
         if (building->state == BuildingStateUnused || building->buildingType == MudTower ||
             building->buildingType == BrickTower || building->buildingType == Tower)
             continue;
@@ -1361,14 +1361,14 @@ void BuildingsDecayHousesCovered(
 
 /* Complete C translation of Pharaoh.exe 0x00455CC0. */
 void BazaarUpdateSupply(
-    BuildingTypeRecord buildings[BuildingRecordCount],
+    BuildingRecord buildings[BuildingRecordCount],
     int32_t highestId, const HouseModel *houseModels,
     int32_t bazaarId, int32_t radius, int32_t *distanceX, int32_t *distanceY)
 {
     int32_t id;
 
     for (id = 1; id <= highestId; ++id) {
-        const BuildingTypeRecord *house = &buildings[id];
+        const BuildingRecord *house = &buildings[id];
         int32_t dx;
         int32_t dy;
         int32_t level;
@@ -1405,7 +1405,7 @@ void BazaarUpdateSupply(
 
 /* Complete C translation of Pharaoh.exe 0x0046E7C0. */
 void CityRatingsProsperityCap(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t highestId, const HouseModel *houseModels,
     int32_t *prosperityCap)
 {
@@ -1414,7 +1414,7 @@ void CityRatingsProsperityCap(
     int32_t id;
 
     for (id = 1; id <= highestId; ++id) {
-        const BuildingTypeRecord *building = &buildings[id];
+        const BuildingRecord *building = &buildings[id];
         if (building->state != BuildingStateUnused && building->houseSize != 0) {
             const int32_t housePopulation = building->housePopulation;
             weightedTotal += (uint32_t)houseModels[building->subtype].prosperity *
@@ -1561,7 +1561,7 @@ static int32_t BuildingCoordinateDifference(int32_t a, int32_t b)
 /* Complete C translation of Pharaoh.exe 0x00469A50, adapted from the
  * complete prior LostTomb owner ActorCivic51.c. */
 int32_t BuildingMaintenanceGetClosestBurningRuin(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     const int16_t *burningBuildingIds, int32_t burningBuildingCount,
     int32_t x, int32_t y, FireSearchState *search)
 {
@@ -1576,7 +1576,7 @@ int32_t BuildingMaintenanceGetClosestBurningRuin(
     search->searchRemaining = burningBuildingCount;
     for (index = 0; index < burningBuildingCount; ++index) {
         const int32_t buildingId = burningBuildingIds[index];
-        const BuildingTypeRecord *building = &buildings[buildingId];
+        const BuildingRecord *building = &buildings[buildingId];
         int32_t dx, dy, distance;
         if (building->state != BuildingStateInUse || building->buildingType != BurningRuin ||
             building->ruinHasPlague != 0 ||
@@ -1640,7 +1640,7 @@ uint32_t BuildingAdvisorOptionCategory(uint32_t buildingType)
  * prior LostTomb Laborer54.c owner. */
 int32_t LaborerPyramidSetLayoutTarget(
     WalkerQueryRecord walkers[WalkerRecordCount],
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t walkerId, int32_t buildingId, int32_t pyramidStyle,
     const int32_t *mastabaFirstPartBySize,
     const int32_t *pyramidFirstPartBySize)
@@ -1654,7 +1654,7 @@ int32_t LaborerPyramidSetLayoutTarget(
         pyramidFirstPartBySize[size * (0x3c0 / 4)];
     const int32_t targetId = rootId + part;
     WalkerQueryRecord *walker = &walkers[walkerId];
-    const BuildingTypeRecord *target = &buildings[targetId];
+    const BuildingRecord *target = &buildings[targetId];
     walker->destinationX = target->roadAccessX;
     walker->destinationY = target->roadAccessY;
     walker->destinationGridOffset = target->gridOffset;

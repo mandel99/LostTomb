@@ -3,11 +3,11 @@
 #include "walker/WalkerStateIds.h"
 
 uint8_t PyramidPieceHasPendingWork(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, uint32_t pyramidStyle,
     const uint8_t *styleOneThreeColumnRows)
 {
-    const BuildingTypeRecord *building = &buildings[buildingId];
+    const BuildingRecord *building = &buildings[buildingId];
     const uint32_t row = building->pyramidWorkRow;
     const uint32_t height = (uint8_t)building->monumentStage;
     uint32_t columns;
@@ -26,12 +26,12 @@ uint8_t PyramidPieceHasPendingWork(
 }
 
 int32_t PyramidAvailableWorkerSlot(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, uint32_t pyramidStyle,
     const int32_t *descriptorCounts,
     const PyramidWorkDescriptor *descriptorsByVariant)
 {
-    const BuildingTypeRecord *building = &buildings[buildingId];
+    const BuildingRecord *building = &buildings[buildingId];
     const uint32_t variant = building->pyramidSizeVariant;
     const uint8_t *stageBytes = (const uint8_t *)&building->monumentStage;
     int32_t index;
@@ -59,7 +59,7 @@ int32_t PyramidAvailableWorkerSlot(
 }
 
 void PyramidCollectWorkPieces(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, uint32_t pyramidStyle,
     const int32_t *regularPartCounts,
     const int32_t *styleFivePartCounts,
@@ -73,7 +73,7 @@ void PyramidCollectWorkPieces(
     int32_t current;
     *frontierCount = 0;
     for (current = root; current < root + partCount; ++current) {
-        const BuildingTypeRecord *candidate = &buildings[current];
+        const BuildingRecord *candidate = &buildings[current];
         const uint32_t phase = candidate->pyramidWorkPhase;
         const uint32_t column = candidate->pyramidWorkColumn;
         const uint32_t row = candidate->pyramidWorkRow;
@@ -81,7 +81,7 @@ void PyramidCollectWorkPieces(
             (column == 0u || pyramidStyle == 3u || pyramidStyle == 5u))
             continue;
         if (best != 0) {
-            const BuildingTypeRecord *previous = &buildings[best];
+            const BuildingRecord *previous = &buildings[best];
             const uint32_t oldPhase = previous->pyramidWorkPhase;
             const uint32_t oldColumn = previous->pyramidWorkColumn;
             const uint32_t oldRow = previous->pyramidWorkRow;

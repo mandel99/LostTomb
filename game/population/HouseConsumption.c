@@ -1,20 +1,7 @@
 #include "population/HouseConsumption.h"
 #include <stddef.h>
+#include "building/BuildingRecord.h"
 
-_Static_assert(sizeof(HouseEconomyRecord) == 264,
-    "native building stride");
-_Static_assert(offsetof(HouseEconomyRecord, size) == 3,
-    "house size BYTE");
-_Static_assert(offsetof(HouseEconomyRecord, level) == 0x12,
-    "house model signed WORD");
-_Static_assert(offsetof(HouseEconomyRecord, beer) == 0x64,
-    "beer signed WORD");
-_Static_assert(offsetof(HouseEconomyRecord, pottery) == 0x66,
-    "pottery signed WORD");
-_Static_assert(offsetof(HouseEconomyRecord, linen) == 0x68,
-    "linen signed WORD");
-_Static_assert(offsetof(HouseEconomyRecord, jewelry) == 0x6a,
-    "jewelry signed WORD");
 _Static_assert(offsetof(HouseModel, pottery) == 0x2c &&
     offsetof(HouseModel, linen) == 0x30 &&
     offsetof(HouseModel, jewelry) == 0x34 &&
@@ -72,8 +59,8 @@ void HouseConsumeGoods(const HouseConsumptionContext *c,
     static const int32_t extraUse[4][3] = {
         {1, 1, 0}, {0, 0, 1}, {0, 1, 1}, {0, 0, 1}
     };
-    volatile HouseEconomyRecord *house = &c->buildings[building];
-    const int16_t level = house->level;
+    volatile BuildingRecord *house = &c->buildings[building];
+    const int16_t level = house->subtype;
     const uint8_t size = house->size;
     const volatile HouseModel *model = &c->models[level];
     const int32_t pottery = HouseQuantity(model->pottery, size);
@@ -87,8 +74,8 @@ void HouseConsumeGoods(const HouseConsumptionContext *c,
     const int32_t linenUse = DailyHouseGoodUse(linen, extra, beer, jewelry);
     const int32_t jewelryUse = DailyHouseGoodUse(jewelry, extra, beer, jewelry);
 
-    ConsumeInventory(&house->beer, beerUse);
-    ConsumeInventory(&house->pottery, potteryUse);
-    ConsumeInventory(&house->linen, linenUse);
-    ConsumeInventory(&house->jewelry, jewelryUse);
+    ConsumeInventory(&house->houseBeer, beerUse);
+    ConsumeInventory(&house->housePottery, potteryUse);
+    ConsumeInventory(&house->houseLinen, linenUse);
+    ConsumeInventory(&house->houseJewelry, jewelryUse);
 }

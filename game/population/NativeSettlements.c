@@ -12,16 +12,16 @@ enum {
      Meeting = 0x59, Crops = 0x5d, MaxMeetings = 499, GridWidth = 228
 };
 
-static BuildingTypeRecord *Building(NativeSettlementContext *c, int32_t id)
+static BuildingRecord *Building(NativeSettlementContext *c, int32_t id)
 {
-    return (BuildingTypeRecord *)(void *)c->buildings + id;
+    return c->buildings + id;
 }
 
 static void ConvertTile(NativeSettlementContext *c, int32_t offset, int32_t x, int32_t y)
 {
     int32_t variant = c->tileVariant[offset] & 1, type, id;
     int32_t *image = &c->images[offset];
-    BuildingTypeRecord *b;
+    BuildingRecord *b;
     if (*c->mapEditorMode == EditorModeMapEditor)
         variant = 0;
     if (*image == *c->hutImage) {
@@ -92,7 +92,7 @@ void NativeSettlementsBuild(NativeSettlementContext *c)
     if (highest <= 0)
         return;
     for (id = 1; id <= highest; ++id) {
-        const BuildingTypeRecord *b = Building(c, id);
+        const BuildingRecord *b = Building(c, id);
         if (b->state == BuildingStateInUse && b->buildingType == Meeting) {
             c->meetingIds[count++] = (int16_t)id;
             *c->meetingCount = count;
@@ -105,14 +105,14 @@ void NativeSettlementsBuild(NativeSettlementContext *c)
     if (count <= 0)
         return;
     for (id = 1; id <= highest; ++id) {
-        BuildingTypeRecord *b = Building(c, id);
+        BuildingRecord *b = Building(c, id);
         int32_t best = 1000, nearest = 0, i;
         if (b->state != BuildingStateInUse || b->buildingType != NativeHut)
             continue;
         *c->meetingScanCount = 0;
         for (i = 0; i < count; ++i) {
             const int32_t meeting = c->meetingIds[i];
-            const BuildingTypeRecord *m = Building(c, meeting);
+            const BuildingRecord *m = Building(c, meeting);
             int32_t d;
             *c->meetingScanCount = count;
             *c->distanceX = Difference(b->x, m->x);

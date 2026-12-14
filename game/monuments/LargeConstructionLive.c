@@ -1,17 +1,17 @@
 #include "monuments/LargeConstructionLive.h"
 #include "building/BuildingTypeIds.h"
 #include <stddef.h>
-_Static_assert(sizeof(BuildingTypeRecord)==0x108,"building stride");
-_Static_assert(offsetof(BuildingTypeRecord,royalTombView)==0x90,"view offset");
-_Static_assert(offsetof(BuildingTypeRecord,royalTombClosedImage)==0x9c,"image offset");
-_Static_assert(offsetof(BuildingTypeRecord,complexProgressFlags)==0x64,"flags offset");
-_Static_assert(offsetof(BuildingTypeRecord,royalTombNeighbourOffsets)==0x6c,"neighbour offsets");
-_Static_assert(offsetof(BuildingTypeRecord,royalTombRemainingWork)==0x84,"remaining work");
-static void CopyPartWords(BuildingTypeRecord *b,const RoyalTombArrays *a,uint32_t i){
+_Static_assert(sizeof(BuildingRecord)==0x108,"building stride");
+_Static_assert(offsetof(BuildingRecord,royalTombView)==0x90,"view offset");
+_Static_assert(offsetof(BuildingRecord,royalTombClosedImage)==0x9c,"image offset");
+_Static_assert(offsetof(BuildingRecord,complexProgressFlags)==0x64,"flags offset");
+_Static_assert(offsetof(BuildingRecord,royalTombNeighbourOffsets)==0x6c,"neighbour offsets");
+_Static_assert(offsetof(BuildingRecord,royalTombRemainingWork)==0x84,"remaining work");
+static void CopyPartWords(BuildingRecord *b,const RoyalTombArrays *a,uint32_t i){
     for(unsigned j=0;j<6;++j)b->royalTombNeighbourOffsets[j]=a->neighbourOffsets[i][j];
     for(unsigned j=0;j<3;++j)b->royalTombRemainingWork[j]=a->remainingWork[i][j];
 }
-static void InitializeProgress(BuildingTypeRecord *b,int32_t slot,int32_t primary){
+static void InitializeProgress(BuildingRecord *b,int32_t slot,int32_t primary){
     b->sunTempleVariant=slot;b->monumentStage=0;b->royalTombProgress=primary;b->monumentWorkerId=0;
 }
 /* Projection record words 0..3 of a part: tile x, tile y, size and part index. */
@@ -23,7 +23,7 @@ static void ConstructParts(LargeConstructionContext *c,const RoyalTombArrays *a,
     const ProjectionRecord *p=&a->parts[0];
     uint32_t dx=p->mapX,dy=p->mapY;
     a->head->materialRequest=0;a->head->idle=1;
-    BuildingTypeRecord *b=&c->buildings[id];
+    BuildingRecord *b=&c->buildings[id];
     b->x=(int16_t)((uint32_t)x+dx);b->y=(int16_t)((uint32_t)y+dy);
     b->gridOffset=(int32_t)((uint32_t)*c->mapOrigin+228u*((uint32_t)y+dy)+dx+(uint32_t)x);
     b->subtype=PartIndex(p);b->size=PartSize(p);b->prevPartBuildingId=0;

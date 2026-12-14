@@ -33,7 +33,7 @@ static void CrossCountryRoamer(const CrossCountryRoamerLive *c, const RoamerKind
     WalkerQueryRecord *w = Current(c);
     const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     const int32_t homeId = w->buildingId;
-    const BuildingTypeRecord *home = &c->buildings[homeId];
+    const BuildingRecord *home = &c->buildings[homeId];
     int32_t direction;
 
     w->terrainUsage = TerrainUsageRoads;

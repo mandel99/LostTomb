@@ -7,10 +7,10 @@
 #include "commerce/ResourceIds.h"
 #include "commerce/TradeIds.h"
 
-_Static_assert(sizeof(BuildingTypeRecord) == 0x108 &&
-    offsetof(BuildingTypeRecord, hasRoadAccess) == 0x44 &&
-    offsetof(BuildingTypeRecord, granaryResourceStored) == 0x56 &&
-    offsetof(BuildingTypeRecord, storageId) == 0xc1 &&
+_Static_assert(sizeof(BuildingRecord) == 0x108 &&
+    offsetof(BuildingRecord, hasRoadAccess) == 0x44 &&
+    offsetof(BuildingRecord, granaryResourceStored) == 0x56 &&
+    offsetof(BuildingRecord, storageId) == 0xc1 &&
     sizeof(GranarySupplyCandidates) == 200 &&
     offsetof(BuildingStorageRecord, resourceState) == 0x0a &&
     offsetof(BuildingStorageRecord, acceptAmount) == 0x34 &&
@@ -26,7 +26,7 @@ void GranarySupplyCalculate(const GranarySupplyContext *c)
     *c->candidateCount = 0;
     uint32_t output = 0;
     for (int32_t id = 1; id <= *c->highestBuilding; ++id) {
-        const BuildingTypeRecord *b = &c->buildings[id];
+        const BuildingRecord *b = &c->buildings[id];
         if (b->state != BuildingStateInUse || (b->buildingType != Granary && b->buildingType != GranaryUp) ||
             b->hasRoadAccess == 0 || b->distanceFromEntry <= 0) continue;
         const BuildingStorageRecord *s = &c->storages[b->storageId];

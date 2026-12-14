@@ -4,8 +4,8 @@
 #include "building/BuildingTypeIds.h"
 #include <stddef.h>
 #include "scenario/PlayerRecord.h"
-_Static_assert(offsetof(BuildingTypeRecord, moneyValue)==0xb8,"building money layout");
-_Static_assert(offsetof(BuildingTypeRecord, waterDistance)==0xf4,"health layout");
+_Static_assert(offsetof(BuildingRecord, moneyValue)==0xb8,"building money layout");
+_Static_assert(offsetof(BuildingRecord, waterDistance)==0xf4,"health layout");
 int32_t CriminalFindTarget(const CriminalTargetLive *c,int32_t walker)
 {
     const CityRecord *p=c->players+*c->currentPlayer;
@@ -13,7 +13,7 @@ int32_t CriminalFindTarget(const CriminalTargetLive *c,int32_t walker)
     int mansion=p->personalSavings>0, treasury=p->treasury>0;
     if(!mansion&&!treasury) return 0;
     for(int32_t id=1;id<4000;++id) {
-        BuildingTypeRecord *b=&c->buildings[id];
+        BuildingRecord *b=&c->buildings[id];
         if(!b->state||!BuildingHasSpecialServiceKind(c->buildings,id)) continue;
         if(BuildingIsMansion(c->buildings,id)&&!mansion) continue;
         if(BuildingStoresTreasuryFunds(c->buildings,id)&&!treasury) continue;
@@ -33,7 +33,7 @@ void CityHealthSweep(const CityHealthSweepLive *c,int32_t rate)
     if(rate<3) rate=3; else if(rate>9) rate=9;
     int32_t highest=*c->highest;
     for(int32_t id=1;id<=highest;++id) {
-        BuildingTypeRecord *b=&c->buildings[id];
+        BuildingRecord *b=&c->buildings[id];
         if(!b->houseSize) continue;
         b->houseMalariaRisk=(int32_t)((uint32_t)b->houseMalariaRisk+(uint32_t)(5000/(int32_t)((uint32_t)b->waterDistance+1u)));
         b->housePlagueRisk=(int32_t)((uint32_t)b->housePlagueRisk+(uint32_t)(5000/(int32_t)((uint32_t)b->waterDistance+1u)));
@@ -93,7 +93,7 @@ uint32_t PyramidRetargetWorker(const PyramidRetargetLive *c,int32_t walker)
 {
     WalkerQueryRecord *w=&c->walkers[walker];
     int32_t id=w->entertainmentBuildingId;
-    BuildingTypeRecord *b=&c->buildings[id];
+    BuildingRecord *b=&c->buildings[id];
     uint32_t eax=(uint32_t)id*264u;
     if(b->buildingType!=Pyramid||b->pyramidWorkPhase<=1) return eax&0xffffff00u;
     int32_t x,y=walker;

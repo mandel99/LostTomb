@@ -2,7 +2,7 @@
 #include <stddef.h>
 _Static_assert(offsetof(WalkerQueryRecord,attackTimer)==0x6b && offsetof(WalkerQueryRecord,combatDelay)==0x6a &&
     offsetof(WalkerQueryRecord,routeProgress)==0x3c && offsetof(WalkerQueryRecord,routeLength)==0x3e &&
-    offsetof(BuildingTypeRecord,boatWalkerId)==0xb4, "warship helper fields");
+    offsetof(BuildingRecord,boatWalkerId)==0xb4, "warship helper fields");
 
 enum { WharfWaitTicks = 50, SailingToWharf = 11, Corpse = 4, DockQueue = 15, FaceTicks = 20, DockedTransport = 2,
     EnemyWalkerKind = 5, VolleyTicks = 100, ProjectileType = 60,
@@ -13,7 +13,7 @@ enum { WharfWaitTicks = 50, SailingToWharf = 11, Corpse = 4, DockQueue = 15, Fac
 void WarshipWaitAtWharfLive(const WarshipHelpersLive *c, int32_t walkerId, int32_t *moving)
 {
     WalkerQueryRecord *w = &c->walkers[walkerId];
-    BuildingTypeRecord *wharf;
+    BuildingRecord *wharf;
     int32_t savedX, savedY;
     *moving = 0;
     if (++w->waitTicks < WharfWaitTicks) return;

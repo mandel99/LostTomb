@@ -13,7 +13,7 @@ void FormationSpawnMembers(const FormationSpawnContext *c, int32_t count,
     const FormationCountRecord *f = &c->formations[formationId];
     int16_t buildingId = f->fields.buildingId;
     if (count > 0) {
-        const BuildingTypeRecord *b = &c->buildings[buildingId];
+        const BuildingRecord *b = &c->buildings[buildingId];
         do {
             const CityRecord *p =
                 c->players + *c->currentPlayer;

@@ -4,8 +4,8 @@
 #include "building/BuildingStateIds.h"
 static int32_t Add(int32_t a,int32_t b) { return (int32_t)((uint32_t)a+(uint32_t)b); }
 static int32_t Sub(int32_t a,int32_t b) { return (int32_t)((uint32_t)a-(uint32_t)b); }
-_Static_assert(offsetof(BuildingTypeRecord,houseCrimeRisk)==0xe4,"native E4");
-_Static_assert(offsetof(BuildingTypeRecord,housePopulation)==0x1c,"native population");
+_Static_assert(offsetof(BuildingRecord,houseCrimeRisk)==0xe4,"native E4");
+_Static_assert(offsetof(BuildingRecord,housePopulation)==0x1c,"native population");
 /* 0x004E91E0 */
 void PopulationAddDisplacedToCensus(const PlayerCensusLive *c,int32_t player,int32_t people)
 {
@@ -52,7 +52,7 @@ void PopulationUpdateHouseNativeE4(const PlayerCensusLive *c)
         if(TempleUpgradePresent(c->buildings,p->templeComplexBuildingId,1)) extra=-2;
     }
     for(int32_t i=1;i<BuildingRecordCount;++i) {
-        BuildingTypeRecord *b=&c->buildings[i];
+        BuildingRecord *b=&c->buildings[i];
         if(b->state!=BuildingStateInUse || !b->houseSize || !b->housePopulation) continue;
         b->houseCrimeRisk=Add(b->houseCrimeRisk,Add(extra,adjustment));
         if(b->houseCrimeRisk<0) b->houseCrimeRisk=0;

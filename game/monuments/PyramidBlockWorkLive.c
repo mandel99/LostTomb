@@ -11,13 +11,13 @@ static void Travel(const PyramidBlockWorkContext *c,int32_t walker,uint8_t ready
 /* 0x004EEB60 */
 void PyramidBlockWorkTickLive(const PyramidBlockWorkContext *c,int32_t part,int32_t walker)
 {
-    BuildingTypeRecord *b=&c->buildings[part];
+    BuildingRecord *b=&c->buildings[part];
     WalkerQueryRecord *w=&c->walkers[walker];
     uint8_t failed=0,ready=0,travelling=0;
     if(w->type==StoneMason){failed=12;ready=16;travelling=15;}
     else if(w->type==Bricklayer){failed=9;ready=9;travelling=15;}
     const int32_t root=part-b->subtype;
-    BuildingTypeRecord *main=&c->buildings[root];
+    BuildingRecord *main=&c->buildings[root];
     const uint8_t kind=main->pyramidSizeVariant;
     if(main->monumentRemainingBlocks<1){Finish(w,failed);return;}
     if(b->pyramidWorkerId!=walker && PyramidWorkerClaimActive(c->summary,part)){
@@ -52,7 +52,7 @@ void PyramidBlockWorkTickLive(const PyramidBlockWorkContext *c,int32_t part,int3
     if(main->monumentRemainingBlocks==0)PyramidUpdateAuxiliaryReservation(c->demolition,root,0);
     if(*c->pyramidStyle==3 && main->monumentRemainingBlocks==0){
         for(int32_t i=0;i<(*c->pyramidStyle==5?c->mastabaParts:c->pyramidParts)[kind];++i){
-            BuildingTypeRecord *piece=&c->buildings[root+i];
+            BuildingRecord *piece=&c->buildings[root+i];
             if(piece->pyramidRamp1Height!=0 || piece->pyramidRamp2Height!=0){
                 piece->pyramidRamp1Height=0;piece->pyramidRamp2Height=0;
                 PyramidUpdatePieceImage(c->image,root+i,rotation,kind);

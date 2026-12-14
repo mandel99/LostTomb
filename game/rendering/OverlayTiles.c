@@ -80,9 +80,9 @@ enum {
     GroupLevelShades = 0x21e,
     };
 
-static BuildingTypeRecord *Bld(const OverlayTileContext *c, int32_t id)
+static BuildingRecord *Bld(const OverlayTileContext *c, int32_t id)
 {
-    return (BuildingTypeRecord *)(void *)c->buildings + id;
+    return c->buildings + id;
 }
 
 /* modelWorkers views the building model rows from their laborers field (0x00705EB8). */
@@ -195,7 +195,7 @@ static void DrawWaterHouseTiles(OverlayTileContext *c, int32_t x, int32_t y,
     uint32_t highBits, uint32_t compareBits, int top)
 {
     int32_t id = c->buildingIds[Cell(c)];
-    const BuildingTypeRecord *b = Bld(c, id);
+    const BuildingRecord *b = Bld(c, id);
     TileOffset single;
     int32_t count, image;
     const TileOffset *offsets;
@@ -286,7 +286,7 @@ void OverlayDrawIrrigationGround(OverlayTileContext *c, int32_t x, int32_t y)
     DrawMapImage(c, x, y, 0, 0);
 }
 
-static int WalkerIsBusyWorker(const OverlayTileContext *c, const BuildingTypeRecord *b)
+static int WalkerIsBusyWorker(const OverlayTileContext *c, const BuildingRecord *b)
 {
     int32_t walker = b->walkerId;
     const WalkerQueryRecord *w;
@@ -313,7 +313,7 @@ static int ListedServiceType(int32_t type)
 
 /* Returns 1 when the walker/storage checks mark the building (+0xC3), with
    `flags` updated for the 0x100 case. */
-static int ServiceProblem(OverlayTileContext *c, int32_t *idSlot, BuildingTypeRecord *b,
+static int ServiceProblem(OverlayTileContext *c, int32_t *idSlot, BuildingRecord *b,
     uint32_t *flags)
 {
     const OverlayTileOperations *o = c->ops;
@@ -328,7 +328,7 @@ static int ServiceProblem(OverlayTileContext *c, int32_t *idSlot, BuildingTypeRe
         return 0;
     if (WalkerIsBusyWorker(c, b))
         return 1;
-    if (b->storageLinkAmount >= 1)
+    if (b->storedAmount >= 1)
         return 0;
     if (type == Shipwright) {
         uint16_t boat = (uint16_t)b->boatOrder;
@@ -347,7 +347,7 @@ static int ServiceProblem(OverlayTileContext *c, int32_t *idSlot, BuildingTypeRe
 void OverlayUpdateBuildingProblems(OverlayTileContext *c, int32_t building)
 {
     const OverlayTileOperations *o = c->ops;
-    BuildingTypeRecord *b = Bld(c, building);
+    BuildingRecord *b = Bld(c, building);
     uint32_t flags;
 
     if (b->buildingType == Well) {
@@ -420,7 +420,7 @@ finish:
 static int32_t RootFlags(const OverlayTileContext *c, int32_t building)
 {
     int32_t root = BuildingFollowLink(
-        (const BuildingTypeRecord *)(const void *)c->buildings, building);
+        c->buildings, building);
 
     return Bld(c, root)->problemOverlayFlags;
 }
@@ -434,7 +434,7 @@ static int32_t EdgeKindStart(uint32_t footprint)
 static void DrawProblemEdges(OverlayTileContext *c, int32_t building, uint32_t footprint,
     int32_t x, int32_t y, int32_t variant)
 {
-    const BuildingTypeRecord *houseRecord = Bld(c, building);
+    const BuildingRecord *houseRecord = Bld(c, building);
     int32_t count;
     TileOffset single;
     const TileOffset *offsets = TileOffsets(c, footprint, &count, &single);
@@ -442,7 +442,7 @@ static void DrawProblemEdges(OverlayTileContext *c, int32_t building, uint32_t f
 
     if (*c->overlay == OverlayProblems) {
         int32_t root = BuildingFollowLink(
-            (const BuildingTypeRecord *)(const void *)c->buildings, building);
+            c->buildings, building);
         int32_t flagged;
 
         if (footprint <= 2) {
@@ -502,7 +502,7 @@ static int32_t ComplexEdgeKind(int32_t orientation, int32_t row, int32_t column,
     return column == columns - 1 ? 1 : 3;
 }
 
-static void DrawComplexEdges(OverlayTileContext *c, const BuildingTypeRecord *b)
+static void DrawComplexEdges(OverlayTileContext *c, const BuildingRecord *b)
 {
     uint8_t orientation = b->industryOrientation;
     int32_t rows, columns, step;
@@ -532,7 +532,7 @@ static void DrawComplexEdges(OverlayTileContext *c, const BuildingTypeRecord *b)
 void OverlayDrawBuildingProblems(OverlayTileContext *c, int32_t building,
     int32_t x, int32_t y, int32_t variant)
 {
-    const BuildingTypeRecord *b;
+    const BuildingRecord *b;
     int32_t root, type, flagged;
     uint32_t footprint;
 
@@ -541,7 +541,7 @@ void OverlayDrawBuildingProblems(OverlayTileContext *c, int32_t building,
     if (*c->overlay == OverlayProblems)
         OverlayUpdateBuildingProblems(c, building);
     root = BuildingFollowLink(
-        (const BuildingTypeRecord *)(const void *)c->buildings, building);
+        c->buildings, building);
     flagged = Bld(c, root)->problemOverlayFlags != 0 && *c->overlay == OverlayProblems;
     if (c->ops->showsBuilding(c->ops->userData, root) != 0)
         goto mapImage;
@@ -662,7 +662,7 @@ void OverlayDrawGoodsGround(OverlayTileContext *c, int32_t x, int32_t y,
 {
     const uint32_t terrain = c->terrain[Cell(c)];
     const int32_t id = c->buildingIds[Cell(c)];
-    const BuildingTypeRecord *b = Bld(c, id);
+    const BuildingRecord *b = Bld(c, id);
     double amount;
     int32_t level;
 
@@ -696,7 +696,7 @@ void OverlayDrawGoodsGround(OverlayTileContext *c, int32_t x, int32_t y,
         break;
     case StorageRoom:
         amount = (double)c->ops->storageAmount(c->ops->userData,
-            BuildingFollowLink((const BuildingTypeRecord *)(const void *)c->buildings, id), resource);
+            BuildingFollowLink(c->buildings, id), resource);
         break;
     default:
         if (b->houseSize == 0) {
@@ -757,8 +757,8 @@ void OverlayDrawFertilityTop(OverlayTileContext *c, int32_t x, int32_t y)
 void OverlayDrawBuildingStatusTop(OverlayTileContext *c, int32_t building,
     int32_t x, int32_t y)
 {
-    const int32_t linked = BuildingFollowLink((const BuildingTypeRecord *)(const void *)c->buildings, building);
-    const BuildingTypeRecord *b = Bld(c, building);
+    const int32_t linked = BuildingFollowLink(c->buildings, building);
+    const BuildingRecord *b = Bld(c, building);
     int32_t footprint, owner = building, iconX, iconY;
 
     if (Bld(c, linked)->problemOverlayFlags == 0)

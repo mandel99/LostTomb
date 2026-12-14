@@ -23,7 +23,7 @@ typedef struct VegetationGrowthLive {
     const int32_t *waterBase; /* 0x00978D8C */
     const int32_t *landExtra; /* 0x00978D90 */
     const int32_t *waterExtra; /* 0x00978D94 */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const int32_t *highestBuilding; /* 0x0078D790 */
     RandomGeneratorContext rng; /* D3B364, D3B1C8, D3B1C4 */
     void *user;

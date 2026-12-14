@@ -11,7 +11,7 @@ typedef struct OverlayColumnDrawContext {
     const int32_t *imageCount;           /* 0x0126517C */
     const uint8_t *imageRecords;         /* 0x010D6A00, 0x40 bytes, WORD height +0x0E */
     int32_t *activeImage;                /* 0x00D3B5C0 */
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
 } OverlayColumnDrawContext;
 
 /* Complete typed C translations of Pharaoh.exe entries. */

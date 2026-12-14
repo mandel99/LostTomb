@@ -22,7 +22,7 @@ enum {
 
 
 typedef struct WarehouseTradeContext {
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     const int32_t *highestBuildingId; /* 0x0078D790 */
     CityRecord *cities; /* 0x00EA1870 */
     const uint32_t *currentPlayer;

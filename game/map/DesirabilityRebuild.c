@@ -45,7 +45,7 @@ void MapDesirabilityRebuildBuildings(const DesirabilityRebuildContext *c)
     int32_t id;
     memset(c->rings->desirability, 0, DesirabilityBytes);
     for (id = 1; id <= *c->highestBuilding; ++id) {
-        const BuildingTypeRecord *b = (const BuildingTypeRecord *)(const void *)c->buildings + id;
+        const BuildingRecord *b = c->buildings + id;
         if (b->state == BuildingStateInUse)
             AddModel(c, b->x, b->y, b->size, b->buildingType);
     }

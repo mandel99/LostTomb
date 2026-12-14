@@ -9,7 +9,7 @@
 typedef struct BuyerNextStopBindings {
     const BuyerDispatchContext *dispatch;
     const BuyerDestinationContext *destination;
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const int32_t *sourceByResource; /* 0x0089B6D8 */
     void (*releasePrevious)(int32_t walker,int32_t building); /* 0x00456760 */
 } BuyerNextStopBindings;

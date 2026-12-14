@@ -66,7 +66,7 @@ void WalkerEntertainerActionLive(const EntertainerLive *c)
 {
     WalkerQueryRecord *w = Current(c);
     const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
-    const BuildingTypeRecord *home = &c->buildings[w->buildingId];
+    const BuildingRecord *home = &c->buildings[w->buildingId];
     int32_t direction, walk, death;
 
     w->cartImageId = c->imageGroups[CartGroup][0];

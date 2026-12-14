@@ -63,7 +63,7 @@ typedef struct SavedGameReadContext {
     ChunkIoContext *chunkIo;
     ChunkDescriptor *descriptors; /* 0x005E09A0 */
     EditorRoute *routes; /* 0x00776FB0, 50 native records */
-    BuildingTypeRecord *buildings; /* 0x007999D8, 4000 native records */
+    BuildingRecord *buildings; /* 0x007999D8, 4000 native records */
     MonumentSpotAnimation *workSpots[4]; /* 0x005E45B0 0x005E46A0 0x005C1140 0x005C1350: 10,18,22,13 records */
     SettingsFile *settings; /* 0x00E38E58 */
     CityRecord *players; /* 0x00EA1870 */

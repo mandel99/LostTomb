@@ -13,7 +13,7 @@
 
 typedef struct FoodSupplyQueryContext {
     /* 4000 native 264-byte rows. */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     /* Laborers are the DWORD at +20. */
     const BuildingModelRecord *models; /* 0x00705EA4 */
     /* Player records 0x49D8 bytes apart. */

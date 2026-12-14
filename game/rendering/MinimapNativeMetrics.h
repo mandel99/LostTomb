@@ -7,7 +7,7 @@
 #include <stdint.h>
 
 typedef struct MinimapNativeMetrics {
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     const WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
     const uint8_t *mapEdge; /* 0x00B67D1C */
     const int32_t *mapImage; /* 0x00B7482C */

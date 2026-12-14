@@ -16,7 +16,7 @@ static int32_t WorkStage(const MonumentWorkSpotContext *context,
     if (kind == WorkSpotLibrary) {
         buildingId = MonumentStageMainPart(stages, buildingId);
     }
-    return stages->buildings[buildingId].stage;
+    return stages->buildings[buildingId].monumentStage;
 }
 
 static void AdvanceStage(MonumentWorkSpotContext *context,
@@ -92,7 +92,7 @@ static void WalkerWorkTick(MonumentWorkSpotContext *context,
     if (entry->spot->workRemaining >= 1) return;
     CheckStageDone(context, buildingId, kind);
     if (kind == WorkSpotCaesareum)
-        context->stageContext->buildings[buildingId].tombWorkerId = 0; /* native DWORD +0x5C */
+        context->stageContext->buildings[buildingId].monumentWorkerId = 0; /* native DWORD +0x5C */
 
 complete:
     walker->actionState = doneAction;

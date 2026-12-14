@@ -11,13 +11,13 @@ enum {   ActionGoingToTower = 0x0c };
 int32_t RecruiterCreateTowerSentry(RecruiterSpawnContext *c,
     int32_t recruiterId)
 {
-    const BuildingTypeRecord *recruiter = &c->buildings[recruiterId];
+    const BuildingRecord *recruiter = &c->buildings[recruiterId];
 
     if (*c->soldiersAvailable <= 0) {
         return 0;
     }
     for (int32_t id = 1; id < *c->highestBuildingId; ++id) {
-        BuildingTypeRecord *tower = &c->buildings[id];
+        BuildingRecord *tower = &c->buildings[id];
         WalkerQueryRecord *w;
         int32_t walkerId;
 

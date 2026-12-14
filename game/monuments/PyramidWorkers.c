@@ -13,6 +13,7 @@
 
 #include "monuments/Stages.h"
 #include "walker/WalkerStateIds.h"
+#include "building/BuildingRecord.h"
 
 _Static_assert(offsetof(WalkerQueryRecord, x) == 0x14 &&
     offsetof(WalkerQueryRecord, gridOffset) == 0x20 &&
@@ -26,8 +27,8 @@ _Static_assert(offsetof(WalkerQueryRecord, x) == 0x14 &&
 _Static_assert(offsetof(WalkerQueryRecord, monumentTravelProgress) == 0x52 &&
     offsetof(WalkerQueryRecord, monumentTravelLength) == 0x54 &&
     offsetof(WalkerQueryRecord, monumentWalkMode) == 0x120 &&
-    offsetof(BuildingTypeRecord, subtype) == 0x12 &&
-    offsetof(BuildingTypeRecord, pyramidSizeVariant) == 0x54,
+    offsetof(BuildingRecord, subtype) == 0x12 &&
+    offsetof(BuildingRecord, pyramidSizeVariant) == 0x54,
     "native monument travel fields");
 
 static uint32_t MonumentCell(const MonumentWorkerMotionContext *c,
@@ -66,7 +67,7 @@ void MonumentWorkerBeginTravel(
     int32_t buildingId, uint16_t position, uint8_t selectAction)
 {
     WalkerQueryRecord *const walker = &c->walkers[walkerId];
-    const BuildingTypeRecord *const destination = &c->buildings[buildingId];
+    const BuildingRecord *const destination = &c->buildings[buildingId];
     const int32_t oldSource = walker->monumentFromBuilding;
     walker->monumentFromBuilding = walker->monumentToBuilding;
     walker->monumentFromPosition = walker->monumentToPosition;
@@ -85,7 +86,7 @@ void MonumentWorkerBeginTravel(
     const uint32_t length = (uint32_t)X87SqrtTruncateI32(
         (int32_t)(dx * dx + dy * dy));
     walker->monumentTravelLength = (int16_t)(uint16_t)(length * 15u);
-    const BuildingTypeRecord *const previous = &c->buildings[oldSource];
+    const BuildingRecord *const previous = &c->buildings[oldSource];
     const UnitDirectionResult direction = UnitTargetDirection(
         previous->x, previous->y, x, y);
     walker->direction = direction.direction;
@@ -118,7 +119,7 @@ void MonumentWorkerBeginTravel(
 }
 
 static int32_t MonumentSquaredDistance(int32_t x, int32_t y,
-    const BuildingTypeRecord *building)
+    const BuildingRecord *building)
 {
     const uint32_t dx = (uint32_t)x - (uint32_t)(int32_t)building->x;
     const uint32_t dy = (uint32_t)y - (uint32_t)(int32_t)building->y;
@@ -141,7 +142,7 @@ void PyramidWorkerSelectPiece(
     PyramidSummaryContext *const summary = c->summary;
     WalkerQueryRecord *const walker = &motion->walkers[walkerId];
     int32_t buildingId = motion->buildingIdGrid[walker->gridOffset];
-    BuildingTypeRecord *building = &motion->buildings[buildingId];
+    BuildingRecord *building = &motion->buildings[buildingId];
     int32_t best = 0, bestScore = 0;
     uint8_t bestPair = 0, bestWorker = 0;
     if (building->buildingType != Pyramid) {
@@ -279,7 +280,7 @@ int32_t PyramidFindWaitingMason(
     uint8_t detachWaiting)
 {
     PyramidSummaryContext *const summary = c->summary;
-    BuildingTypeRecord *const buildings = summary->buildings;
+    BuildingRecord *const buildings = summary->buildings;
     WalkerQueryRecord *const walkers = c->motion->walkers;
     const int32_t root = buildingId - buildings[buildingId].subtype;
     PyramidCollectWorkPieces(buildings, root,
@@ -287,7 +288,7 @@ int32_t PyramidFindWaitingMason(
         summary->mastabaPartCounts, summary->frontierParts,
         summary->frontierCount);
     c->frontierSort->buildings =
-        (PyramidBuildingRecord *)(void *)buildings;
+        buildings;
     c->frontierSort->frontierParts = summary->frontierParts;
     c->frontierSort->frontierCount = *summary->frontierCount;
     c->frontierSort->pyramidStyle = *summary->style;
@@ -303,7 +304,7 @@ int32_t PyramidFindWaitingMason(
                 summary->frontierParts, *summary->frontierCount) != 0) {
             continue;
         }
-        BuildingTypeRecord *const part = &buildings[piece];
+        BuildingRecord *const part = &buildings[piece];
         const int32_t owner = part->pyramidWorkerId;
         if (owner == 0) continue;
         if (PyramidWorkerClaimActive(summary, piece) == 0) {
@@ -441,8 +442,8 @@ uint8_t MonumentWorkerAdvanceTravel(
 
     const int32_t from = walker->monumentFromBuilding;
     const int32_t to = walker->monumentToBuilding;
-    const BuildingTypeRecord *const source = &c->buildings[from];
-    const BuildingTypeRecord *const destination = &c->buildings[to];
+    const BuildingRecord *const source = &c->buildings[from];
+    const BuildingRecord *const destination = &c->buildings[to];
     if (from != 0) {
         const UnitDirectionResult direction = UnitTargetDirection(
             source->x, source->y, destination->x, destination->y);
@@ -471,7 +472,7 @@ uint8_t MonumentWorkerAdvanceTravel(
         x = (int32_t)((uint32_t)x + (uint32_t)MonumentMulDiv(
             destination->x - x, progress, length));
         cell = MonumentCell(c, x, y);
-        const BuildingTypeRecord *selected =
+        const BuildingRecord *selected =
             &c->buildings[c->buildingIdGrid[cell]];
         x = selected->x;
         y = selected->y;
@@ -496,7 +497,7 @@ uint8_t MonumentWorkerAdvanceTravel(
         int32_t facing = (int32_t)((uint32_t)(int32_t)(int8_t)
             c->walkers[*c->currentWalkerId].direction - *c->viewOrientation + 1u);
         if (facing < 0) facing += 8;
-        const BuildingTypeRecord *selected = source;
+        const BuildingRecord *selected = source;
         if (shape == 1 || shape == 3 ||
                 (shape == 5 && facing >= 2 && facing <= 5)) {
             selected = destination;
@@ -541,7 +542,7 @@ void MonumentWorkerSnapToTarget(
     walker->y = current->destinationY;
     walker->gridOffset = current->destinationGridOffset;
     WalkerAttachToTile(c->tileChains, walkerId);
-    const BuildingTypeRecord *const target =
+    const BuildingRecord *const target =
         &c->buildings[walker->monumentToBuilding];
     walker->monumentToPosition = (int16_t)(
         target->pyramidWorkColumn + target->pyramidWorkRow * 6u);
@@ -554,7 +555,7 @@ void PyramidCarpenterWorkTick(PyramidConstructionContext *c,
     WalkerQueryRecord *walkers, int32_t part, int32_t walkerId)
 {
     PyramidSummaryContext *s = c->summary;
-    BuildingTypeRecord *b = &s->buildings[part];
+    BuildingRecord *b = &s->buildings[part];
     WalkerQueryRecord *w = &walkers[walkerId];
 
     if (PyramidAvailableWorkerSlot(s->buildings, part, (uint32_t)*s->style,
@@ -580,7 +581,7 @@ static int32_t SunKind(const SunTempleWorkContext *c, int32_t part)
     return c->partKinds[part * PartStride];
 }
 
-static void SetRootFlag(BuildingTypeRecord *root, uint32_t flag)
+static void SetRootFlag(BuildingRecord *root, uint32_t flag)
 {
     root->complexProgressFlags |= flag;
 }
@@ -588,11 +589,11 @@ static void SetRootFlag(BuildingTypeRecord *root, uint32_t flag)
 void SunTempleWalkerWorkTick(SunTempleWorkContext *c, int32_t buildingId,
     int32_t walkerId, uint8_t doneAction)
 {
-    BuildingTypeRecord *b = &c->buildings[buildingId];
+    BuildingRecord *b = &c->buildings[buildingId];
     WalkerQueryRecord *w = &c->walkers[walkerId];
     const int32_t kind = SunKind(c, b->subtype);
     const int32_t stage = b->monumentStage;
-    BuildingTypeRecord *root;
+    BuildingRecord *root;
 
     if (kind < 0 || kind > 0x0c) {
         return;
@@ -655,13 +656,13 @@ void SunTempleWalkerWorkTick(SunTempleWorkContext *c, int32_t buildingId,
 
 enum {  ObeliskDone = 100 };
 
-static int32_t ObeliskRows(const BuildingTypeRecord *b)
+static int32_t ObeliskRows(const BuildingRecord *b)
 {
     return b->buildingType != SmallObelisk ? 18 : 10;
 }
 
 static ObeliskWorkEntry *ObeliskEntries(ObeliskWorkContext *c,
-    const BuildingTypeRecord *b)
+    const BuildingRecord *b)
 {
     return b->buildingType != SmallObelisk ? c->largeEntries : c->smallEntries;
 }
@@ -670,7 +671,7 @@ static ObeliskWorkEntry *ObeliskEntries(ObeliskWorkContext *c,
    advance the BYTE progress +0x55 to at most 100 and redraw. */
 uint8_t ObeliskAddProgress(ObeliskWorkContext *c, int32_t buildingId)
 {
-    BuildingTypeRecord *b = &c->buildings[buildingId];
+    BuildingRecord *b = &c->buildings[buildingId];
     uint8_t progress;
 
     if (b->pyramidWorkPhase == ObeliskDone) {
@@ -687,7 +688,7 @@ uint8_t ObeliskAddProgress(ObeliskWorkContext *c, int32_t buildingId)
 void ObeliskWalkerWorkTick(ObeliskWorkContext *c, int32_t buildingId,
     int32_t walkerId, uint8_t doneAction)
 {
-    const BuildingTypeRecord *b = &c->buildings[buildingId];
+    const BuildingRecord *b = &c->buildings[buildingId];
     WalkerQueryRecord *w = &c->walkers[walkerId];
     ObeliskWorkEntry *entry = NULL;
 
@@ -735,7 +736,7 @@ static void PairRefreshFrontier(PyramidWorkerSelectionContext *c, int32_t root)
     PyramidSummaryContext *const s = c->summary;
     PyramidCollectWorkPieces(s->buildings, root, (uint32_t)*s->style,
         s->partCounts, s->mastabaPartCounts, s->frontierParts, s->frontierCount);
-    c->frontierSort->buildings = (PyramidBuildingRecord *)(void *)s->buildings;
+    c->frontierSort->buildings = s->buildings;
     c->frontierSort->frontierParts = s->frontierParts;
     c->frontierSort->frontierCount = *s->frontierCount;
     c->frontierSort->pyramidStyle = *s->style;
@@ -768,7 +769,7 @@ void PyramidLaborerPairWithMason(
     PyramidWorkerSelectionContext *c, int32_t walkerId)
 {
     PyramidSummaryContext *const s = c->summary;
-    BuildingTypeRecord *const buildings = s->buildings;
+    BuildingRecord *const buildings = s->buildings;
     WalkerQueryRecord *const walkers = c->motion->walkers;
     const int16_t *const grid = c->motion->buildingIdGrid;
     WalkerQueryRecord *const w = &walkers[walkerId];
@@ -861,7 +862,7 @@ static int32_t RampSlot(const PyramidSummaryContext *s, int32_t part)
 
 static int32_t RampFirstPosition(const PyramidSummaryContext *s)
 {
-    const BuildingTypeRecord *first = &s->buildings[s->frontierParts[0]];
+    const BuildingRecord *first = &s->buildings[s->frontierParts[0]];
     return first->pyramidWorkColumn + first->pyramidWorkRow * 6;
 }
 
@@ -875,10 +876,10 @@ void PyramidWalkerWalkOnRamp(
 {
     MonumentWorkerMotionContext *const m = c->motion;
     PyramidSummaryContext *const s = c->summary;
-    BuildingTypeRecord *const buildings = s->buildings;
+    BuildingRecord *const buildings = s->buildings;
     WalkerQueryRecord *const w = &m->walkers[walkerId];
     const int32_t buildingId = m->buildingIdGrid[w->destinationGridOffset];
-    const BuildingTypeRecord *const b = &buildings[buildingId];
+    const BuildingRecord *const b = &buildings[buildingId];
     const PyramidWorkSelectionEntry *table;
     int32_t rows, row = 0, firstPart = 0;
 

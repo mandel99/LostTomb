@@ -24,7 +24,7 @@ static int32_t HouseFoodTypes(const HouseFoodContext *c, int32_t level)
 }
 
 /* Index -1 addresses the WORD before the inventory, as the native table lookup does. */
-static int16_t *HouseStock(BuildingTypeRecord *b, int32_t index)
+static int16_t *HouseStock(BuildingRecord *b, int32_t index)
 {
     return index < 0 ? &b->houseStockBeforeInventory : &b->houseInventory[index];
 }
@@ -57,7 +57,7 @@ void HouseFoodConsumption(const HouseFoodContext *c,
     rate = o->consumptionRate(o->userData, *c->currentPlayer);
     Player(c)->prosperitySupplyLevel = 1;
     for (int32_t id = 1; id <= *c->highestBuilding; ++id) {
-        BuildingTypeRecord *b = (BuildingTypeRecord *)(void *)c->buildings + id;
+        BuildingRecord *b = c->buildings + id;
         int32_t types, amount;
         if (b->state != BuildingStateInUse || b->houseSize == 0) {
             continue;

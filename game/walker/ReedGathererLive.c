@@ -93,7 +93,7 @@ void WalkerReedGathererActionLive(const ReedGathererLive *c)
         w = &c->walkers[*c->currentWalker];
         if (w->direction == WalkerDirectionArrived) {
             w->state = WalkerStateDead;
-            c->buildings[w->buildingId].storageLinkAmount += 50;
+            c->buildings[w->buildingId].storedAmount += 50;
         } else if (w->direction == WalkerDirectionLost) {
             w->state = WalkerStateDead;
         } else if (w->direction == WalkerDirectionReroute) {

@@ -14,7 +14,7 @@ void CityHealthUpdateRatingLive(HealthRatingLive *c) {
     else {
         int32_t total=0,weighted=0;
         for(int32_t id=1;id<4000;++id) {
-            BuildingTypeRecord *b=&c->buildings[id];
+            BuildingRecord *b=&c->buildings[id];
             if(b->state!=BuildingStateInUse || !b->houseSize || !b->housePopulation) continue;
             total=Add32(total,b->housePopulation);
             HouseUpdateHealth(c->house,id,*c->recalculate);
@@ -58,7 +58,7 @@ void CityHealthUpdateRatingLive(HealthRatingLive *c) {
         if(p->healthRating<0) p->healthRating=0;
     }
     for(int32_t id=1;id<4000;++id) {
-        BuildingTypeRecord *b=&c->buildings[id];
+        BuildingRecord *b=&c->buildings[id];
         if(b->state==BuildingStateInUse && b->houseSize && b->houseDiseaseState && b->houseDiseaseCountdown) {
             b->houseDiseaseCountdown=Add32(b->houseDiseaseCountdown,-1);
             if(!b->houseDiseaseCountdown) b->houseDiseaseState=0;

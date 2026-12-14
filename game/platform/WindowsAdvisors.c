@@ -1597,7 +1597,7 @@ static void MonumentGotoAction(void *d) /* 0x0040CF20 */
     const SavedSceneStorage *const saved=MissionSceneStorage(a->scene);
     const MonumentGotoContext c={.player=AdvisorPlayer(a),
         .buttonParameter=a->host->buttonParameter,
-        .buildings=(const uint8_t *)(const void *)saved->view.buildings,
+        .buildings=saved->view.buildings,
         .currentWindow=a->currentWindow,.redrawRequested=&a->host->graphics.redrawRequested,
         .userData=a,.pyramidReport=MonumentPyramidReport,
         .sunTempleProgress=monumentSunTemple,.libraryProgress=monumentLibrary,
@@ -2361,7 +2361,7 @@ static void BindDraw(WindowsAdvisors *a)
             .spaceText=suffixSpace,.returnRect=militaryReturnRect,
             .recallRect=militaryRecallRect,.recallShown=&a->recallShown,
             .walkers=(uint8_t *)(void *)saved->view.walkers,
-            .buildings=(const uint8_t *)(const void *)saved->view.buildings,
+            .buildings=saved->view.buildings,
             .shipCount=&a->shipCount,.shipImage=GROUP(0x00f56694u),
             .waterX=MissionSceneSurface(a->scene)->areaX, /* D3B4E4 */
             .waterY=MissionSceneSurface(a->scene)->areaY, /* D3B4E0 */
@@ -3912,7 +3912,7 @@ static int32_t MissionEndScore(void *d,int32_t months) /* 0x0041C380 */
 {
     WindowsAdvisors *const a=d;
     const SavedSceneStorage *const saved=MissionSceneStorage(a->scene);
-    const CityScoreContext c={(const uint8_t *)(const void *)saved->view.buildings,
+    const CityScoreContext c={saved->view.buildings,
         saved->view.players,
         (const uint32_t *)(const void *)saved->view.currentPlayer,missionEndMonumentPoints};
     const CityScoreOperations o={a,MissionEndPyramid,MissionEndProgress};

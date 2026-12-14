@@ -6,13 +6,13 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 
-_Static_assert(sizeof(BuildingTypeRecord)==264 &&
-    offsetof(BuildingTypeRecord,houseSize)==5 &&
-    offsetof(BuildingTypeRecord,housePopulation)==28 &&
-    offsetof(BuildingTypeRecord,numWorkers)==64 &&
-    offsetof(BuildingTypeRecord,hasRoadAccess)==68 &&
-    offsetof(BuildingTypeRecord,houseFood)==84 &&
-    offsetof(BuildingTypeRecord,granaryFood)==86 &&
+_Static_assert(sizeof(BuildingRecord)==264 &&
+    offsetof(BuildingRecord,houseSize)==5 &&
+    offsetof(BuildingRecord,housePopulation)==28 &&
+    offsetof(BuildingRecord,numWorkers)==64 &&
+    offsetof(BuildingRecord,hasRoadAccess)==68 &&
+    offsetof(BuildingRecord,houseFood)==84 &&
+    offsetof(BuildingRecord,granaryFood)==86 &&
     sizeof(BuildingModelRecord)==40 &&
     offsetof(BuildingModelRecord,laborers)==20,
     "native food storage overlays");
@@ -32,7 +32,7 @@ void CityRebuildFood(const CityFoodContext *c)
     *c->months=0;*c->staffedGranaries=0;
     *c->under100=0;*c->under50=0;*c->under50WithFood=0;
     if(initialCount>=1) for(int32_t id=1;;++id){
-        BuildingTypeRecord *const b=&c->buildings[id];
+        BuildingRecord *const b=&c->buildings[id];
         if(b->state==BuildingStateInUse){
             if(b->buildingType==Granary || b->buildingType==GranaryUp){
                 b->hasRoadAccess=0;
@@ -96,7 +96,7 @@ void CityUpdateFood(const CityFoodUpdateContext *c)
     if(count<1) return;
     const uint32_t editor=*c->editorActive;
     for(int32_t id=1;id<=count;++id){
-        BuildingTypeRecord *const b=&c->buildings[id];
+        BuildingRecord *const b=&c->buildings[id];
         if(b->state==BuildingStateInUse && (b->buildingType==Bazaar || b->buildingType==BazaarUp) &&
             editor!=0) b->granaryFood[0]=200;
     }

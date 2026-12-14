@@ -2819,13 +2819,13 @@ static void TipGoods(void *data,int32_t building,int32_t resource,int32_t index,
 static void TipDisease(void *data,int32_t building) /* 0x004CA6D0 */
 {
     const TipOverlayUser *const t=data;
-    const BuildingCaptionBindings c={(const uint8_t *)(const void *)t->o->buildings,&t->h->textSelection};
+    const BuildingCaptionBindings c={t->o->buildings,&t->h->textSelection};
     BuildingSelectValueCaption(&c,building);
 }
 static void TipMalaria(void *data,int32_t building) /* 0x004CA600 */
 {
     const TipOverlayUser *const t=data;
-    const BuildingCaptionBindings c={(const uint8_t *)(const void *)t->o->buildings,&t->h->textSelection};
+    const BuildingCaptionBindings c={t->o->buildings,&t->h->textSelection};
     BuildingSelectPercentageCaption(&c,building);
 }
 static uint8_t TipProblems(void *data,int32_t building) /* 0x004CA770 */

@@ -50,7 +50,7 @@ void FinancePayMonthlySalary(FinanceLedger *ledger)
 
 /* Complete C translation of Pharaoh.exe 0x0045A350. */
 void FinancePayMonthlyInterest(FinanceLedger *ledger,
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     uint16_t specialBuildingCount, int32_t specialBuildingId,
     uint32_t interestRate)
 {
@@ -151,7 +151,7 @@ void FinanceEstimateWages(
 
 /* Complete C translation of Pharaoh.exe 0x0045A930. */
 void FinanceEstimateInterest(FinanceLedger *ledger,
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     uint16_t specialBuildingCount, int32_t specialBuildingId)
 {
     if (specialBuildingCount != 0u) {
@@ -267,7 +267,7 @@ void FinanceCalculateTotals(FinanceTotals *totals)
 
 /* Complete C translation of Pharaoh.exe 0x00459E50. */
 void FinanceHandleYearChange(FinanceTaxYear *taxes,
-    BuildingTypeRecord *buildings, int32_t highestBuildingId)
+    BuildingRecord *buildings, int32_t highestBuildingId)
 {
     taxes->taxesLastYear =
         taxes->yearlyCollectedNobles + taxes->yearlyCollectedPlebs;

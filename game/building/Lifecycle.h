@@ -28,120 +28,6 @@
 #include "walker/TileChain.h"
 #include "scenario/PlayerRecord.h"
 
-/* Typed views of native records (generated from verified instruction offsets). */
-typedef struct LifecycleBuilding {
-    uint8_t state;
-    uint8_t reserved[0x2];
-    uint8_t size;
-    uint8_t reserved2[0x1];
-    uint8_t houseSize;
-    int16_t x;
-    int16_t y;
-    uint8_t reserved3[0x2];
-    int32_t gridOffset;
-    int16_t type;
-    int16_t subtype;
-    uint8_t reserved4[0x8];
-    int16_t housePopulation;
-    uint8_t reserved5[0x2];
-    int16_t distanceFromEntry;
-    uint8_t reserved6[0x8];
-    int16_t walkerId;
-    int16_t walkerId2;
-    int16_t immigrantWalkerId;
-    int16_t walkerId4;
-    uint8_t reserved7[0x3];
-    uint8_t hasWaterAccess;
-    uint8_t reserved8[0x2];
-    int16_t monumentLink;
-    int16_t nextPart;
-    int16_t stock;
-    uint8_t reserved9[0x1];
-    uint8_t hasWellAccess;
-    uint8_t reserved10[0x3];
-    uint8_t native43;
-    uint8_t hasRoadAccess;
-    uint8_t reserved11[0x1];
-    int16_t damageRisk;
-    int16_t fireRisk;
-    uint16_t ruinTimer;
-    uint8_t fireProof;
-    uint8_t ruinSeed;
-    uint8_t reserved12[0x2];
-    int16_t formationId;
-    uint8_t reserved13[0x25];
-    uint8_t hasFountain;
-    uint8_t reserved14[0xc];
-    uint8_t reserved15[0x1a];
-    int16_t supply9e[3];
-    uint8_t reserved16[0x2];
-    uint8_t recruitCount;
-    uint8_t reserved17[0x3];
-    uint8_t orientation;
-    uint8_t reserved18[0x3];
-    int16_t workerSlots[3];
-    int16_t boatWalkerId; /* boat or farm laborer id */
-    int16_t walkerIdB6;
-    uint8_t reserved19[0x5];
-    uint8_t fireOrigin;
-    uint8_t reserved20[0x3];
-    uint8_t storageSlot;
-    uint8_t reserved21[0x2];
-    int32_t linkedFerry;
-    uint8_t reserved22[0x2];
-    uint8_t ferrySlot;
-    uint8_t dockQueueId;
-    int16_t secondStock;
-    int16_t secondResource;
-    uint8_t reserved23[0x34];
-    int16_t cartsPending;
-    int16_t cartsMatching;
-} LifecycleBuilding;
-_Static_assert(sizeof(LifecycleBuilding) == 0x108 &&
-    offsetof(LifecycleBuilding, state) == 0x0 &&
-    offsetof(LifecycleBuilding, size) == 0x3 &&
-    offsetof(LifecycleBuilding, houseSize) == 0x5 &&
-    offsetof(LifecycleBuilding, x) == 0x6 &&
-    offsetof(LifecycleBuilding, y) == 0x8 &&
-    offsetof(LifecycleBuilding, gridOffset) == 0xc &&
-    offsetof(LifecycleBuilding, type) == 0x10 &&
-    offsetof(LifecycleBuilding, subtype) == 0x12 &&
-    offsetof(LifecycleBuilding, housePopulation) == 0x1c &&
-    offsetof(LifecycleBuilding, distanceFromEntry) == 0x20 &&
-    offsetof(LifecycleBuilding, walkerId) == 0x2a &&
-    offsetof(LifecycleBuilding, walkerId2) == 0x2c &&
-    offsetof(LifecycleBuilding, immigrantWalkerId) == 0x2e &&
-    offsetof(LifecycleBuilding, walkerId4) == 0x30 &&
-    offsetof(LifecycleBuilding, hasWaterAccess) == 0x35 &&
-    offsetof(LifecycleBuilding, monumentLink) == 0x38 &&
-    offsetof(LifecycleBuilding, nextPart) == 0x3a &&
-    offsetof(LifecycleBuilding, stock) == 0x3c &&
-    offsetof(LifecycleBuilding, hasWellAccess) == 0x3f &&
-    offsetof(LifecycleBuilding, native43) == 0x43 &&
-    offsetof(LifecycleBuilding, hasRoadAccess) == 0x44 &&
-    offsetof(LifecycleBuilding, damageRisk) == 0x46 &&
-    offsetof(LifecycleBuilding, fireRisk) == 0x48 &&
-    offsetof(LifecycleBuilding, ruinTimer) == 0x4a &&
-    offsetof(LifecycleBuilding, fireProof) == 0x4c &&
-    offsetof(LifecycleBuilding, ruinSeed) == 0x4d &&
-    offsetof(LifecycleBuilding, formationId) == 0x50 &&
-    offsetof(LifecycleBuilding, hasFountain) == 0x77 &&
-    offsetof(LifecycleBuilding, boatWalkerId) == 0xb4 &&
-    offsetof(LifecycleBuilding, supply9e) == 0x9e &&
-    offsetof(LifecycleBuilding, recruitCount) == 0xa6 &&
-    offsetof(LifecycleBuilding, orientation) == 0xaa &&
-    offsetof(LifecycleBuilding, workerSlots) == 0xae &&
-    offsetof(LifecycleBuilding, walkerIdB6) == 0xb6 &&
-    offsetof(LifecycleBuilding, fireOrigin) == 0xbd &&
-    offsetof(LifecycleBuilding, storageSlot) == 0xc1 &&
-    offsetof(LifecycleBuilding, linkedFerry) == 0xc4 &&
-    offsetof(LifecycleBuilding, ferrySlot) == 0xca &&
-    offsetof(LifecycleBuilding, dockQueueId) == 0xcb &&
-    offsetof(LifecycleBuilding, secondStock) == 0xcc &&
-    offsetof(LifecycleBuilding, secondResource) == 0xce &&
-    offsetof(LifecycleBuilding, cartsPending) == 0x104 &&
-    offsetof(LifecycleBuilding, cartsMatching) == 0x106,
-    "native PharaohLifecycleBuilding layout");
 
 typedef struct LifecycleWalker {
     uint8_t reserved[0xa];
@@ -251,7 +137,7 @@ typedef struct LifecycleMonumentParts {
 } LifecycleMonumentParts;
 
 typedef struct LifecycleContext {
-    LifecycleBuilding *buildings;
+    BuildingRecord *buildings;
     const int32_t *highestBuildingId;   /* 0x0078D790 */
     LifecycleWalker *walkers;
     const int32_t *currentWalkerId;      /* 0x00D056F8 */

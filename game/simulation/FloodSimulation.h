@@ -5,7 +5,7 @@
 #include "runtime/RandomGenerator.h"
 #include "simulation/FloodSettings.h"
 
-typedef struct BuildingTypeRecord BuildingTypeRecord;
+typedef struct BuildingRecord BuildingRecord;
 
 typedef struct FloodList {
     int32_t count;
@@ -41,7 +41,7 @@ void FloodManagerComputeNextFloodQuality(
     const RandomGeneratorContext *random);
 int32_t FloodManagerGetFloodQuality(
     const FloodplainSettings *settings,
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     int32_t osirisComplexBuildingId,
     int16_t osirisComplexCount); /* 0x004BD590 */
 /* The month is the flood object 0x00D05720 field +0x32FB0 (0x00D386D0). */

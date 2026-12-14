@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include "scenario/PlayerRecord.h"
+#include "building/BuildingRecord.h"
 
 typedef struct StorageDestinationOperations {
     void *userData;
@@ -13,7 +14,7 @@ typedef struct StorageDestinationOperations {
 } StorageDestinationOperations;
 
 typedef struct StorageDestinationContext {
-    const uint8_t *buildings;            /* 0x007999D8, stride 0x108 */
+    const BuildingRecord *buildings;            /* 0x007999D8, stride 0x108 */
     const int32_t *highestBuilding;     /* 0x0078D790 */
     const uint8_t *storagePolicies;     /* 0x007900C2, 0xC4 per storage slot BYTE +0xC1 */
     const int32_t *modelWorkers;        /* 0x00705EB8 DWORD, stride 0x28 by type */
@@ -47,7 +48,7 @@ typedef struct FoodDestinationContext {
     const CityRecord *players;                  /* 0x00EA1870 */
     const uint32_t *currentPlayer;          /* 0x00EAAC28 */
     uint8_t *walkers;                        /* 0x00BCD5F8, stride 0x184, load WORD +0x74 */
-    uint8_t *granaries;                      /* 0x007999D8 written view, pending +0x104/+0x106 */
+    BuildingRecord *granaries;                      /* 0x007999D8 written view, pending +0x104/+0x106 */
 } FoodDestinationContext;
 
 /* Complete typed C translation of Pharaoh.exe 0x0045D9E0: the granary

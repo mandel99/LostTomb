@@ -2,17 +2,8 @@
 #include "monuments/Stages.h"
 
 #include <stddef.h>
+#include "building/BuildingRecord.h"
 
-_Static_assert(sizeof(PyramidBuildingRecord) == 0x108,
-               "native building stride");
-_Static_assert(offsetof(PyramidBuildingRecord, x) == 6,
-               "native building x offset");
-_Static_assert(offsetof(PyramidBuildingRecord, rootOffset) == 0x12,
-               "native building root offset");
-_Static_assert(offsetof(PyramidBuildingRecord, sizeVariant) == 0x54,
-               "native pyramid size offset");
-_Static_assert(offsetof(PyramidBuildingRecord, frontierColumn) == 0x56,
-               "native pyramid frontier position offset");
 _Static_assert(sizeof(PyramidLayoutEntry) == 8,
                "native pyramid layout entry stride");
 
@@ -20,7 +11,7 @@ void PyramidSortWorkList(
     PyramidFrontierSortState *state)
 {
     const PyramidLayoutEntry *layout;
-    PyramidBuildingRecord *firstBuilding;
+    BuildingRecord *firstBuilding;
     int32_t first;
     int32_t root;
     int32_t position;
@@ -33,18 +24,18 @@ void PyramidSortWorkList(
     first = state->frontierParts[0];
     firstBuilding = &state->buildings[first];
     root = (int32_t)((uint32_t)first -
-                     (uint32_t)(int32_t)firstBuilding->rootOffset);
-    position = (int32_t)firstBuilding->frontierColumn +
-               (int32_t)firstBuilding->frontierRow * 6;
+                     (uint32_t)(int32_t)firstBuilding->subtype);
+    position = (int32_t)firstBuilding->pyramidWorkColumn +
+               (int32_t)firstBuilding->pyramidWorkRow * 6;
 
     if (state->pyramidStyle == 5) {
         limit = 16;
         layout = state->mastabaLayouts +
-                 (uint32_t)firstBuilding->sizeVariant * 16u;
+                 (uint32_t)firstBuilding->pyramidSizeVariant * 16u;
     } else {
         limit = 60;
         layout = state->regularLayouts +
-                 (uint32_t)firstBuilding->sizeVariant * 60u;
+                 (uint32_t)firstBuilding->pyramidSizeVariant * 60u;
     }
 
     anchor = first;
@@ -60,11 +51,11 @@ void PyramidSortWorkList(
 }
 
 static int32_t FrontierDistance(const PyramidFrontierSortState *state,
-    const BuildingTypeRecord *buildings, uint32_t pyramidStyle,
+    const BuildingRecord *buildings, uint32_t pyramidStyle,
     const MonumentLayoutPair *regularPairs,
     const MonumentLayoutPair *styleFivePairs, int32_t part)
 {
-    const PyramidBuildingRecord *b = state->buildings;
+    const BuildingRecord *b = state->buildings;
     int32_t dx = state->sortOriginX - b[part].x;
     int32_t dy = state->sortOriginY - b[part].y;
     int32_t best = dy * dy + dx * dx;

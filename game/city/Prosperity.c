@@ -6,9 +6,9 @@
 #include "building/BuildingStateIds.h"
 
 _Static_assert(BuildingRecordCount==4000 &&
-    sizeof(BuildingTypeRecord)==264 &&
-    offsetof(BuildingTypeRecord,gridOffset)==0xc &&
-    offsetof(BuildingTypeRecord,buildingType)==0x10 &&
+    sizeof(BuildingRecord)==264 &&
+    offsetof(BuildingRecord,gridOffset)==0xc &&
+    offsetof(BuildingRecord,buildingType)==0x10 &&
     offsetof(PyramidTilePlacement,missingTile)==12,
     "native completed-monument fields");
 
@@ -37,7 +37,7 @@ uint8_t CityHasCompletedMonument(
 {
     MapSurfaceContext *const surface=c->surface;
     for(int32_t id=1;id<BuildingRecordCount;++id){
-        const BuildingTypeRecord *const building=&surface->buildings[id];
+        const BuildingRecord *const building=&surface->buildings[id];
         if(building->state!=BuildingStateInUse) continue;
         if(building->buildingType==Pyramid){
             if(building->monumentRemainingBlocks>=1) continue;

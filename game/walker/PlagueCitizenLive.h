@@ -19,7 +19,7 @@ typedef struct PlagueCitizenLive {
     const int32_t *deathImage; /* 0x00F56354 */
     const uint8_t *corpseOffsets; /* 0x005D048C */
     const int16_t *buildingGrid; /* 0x00B4E6FC */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
 } PlagueCitizenLive;
 void WalkerPlagueCitizenActionLive(const PlagueCitizenLive *c); /* 0x004AF4E0 */

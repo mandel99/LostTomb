@@ -61,7 +61,7 @@ uint32_t MapBuildingUndoCapture(MapBuildingUndo *c,int32_t building)
 
 void PyramidQueueSurfaceRefresh(MapSurfaceContext *c,int32_t building)
 {
-    const BuildingTypeRecord *b=&c->buildings[building];
+    const BuildingRecord *b=&c->buildings[building];
     if((int16_t)b->buildingType!=Pyramid)return;
     const uint32_t root=(uint32_t)building-(uint32_t)b->subtype;
     for(int32_t i=0;i<(int32_t)*c->pyramidQueueCount;++i)
@@ -74,7 +74,7 @@ void PyramidQueueSurfaceRefresh(MapSurfaceContext *c,int32_t building)
 void PyramidPublishSurfaceQueue(MapSurfaceContext *c)
 {
     for(int32_t i=0;i<(int32_t)*c->pyramidQueueCount;++i){
-        const BuildingTypeRecord *b=&c->buildings[c->pyramidQueue[i]];
+        const BuildingRecord *b=&c->buildings[c->pyramidQueue[i]];
         const int32_t category=b->pyramidSizeVariant;
         if(PyramidHasComplexTemple((int32_t)*c->pyramidStyle,c->pyramidComplexOffsets,category)){
             const int32_t relative=(int32_t)((uint32_t)b->gridOffset+

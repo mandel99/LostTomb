@@ -3,25 +3,13 @@
 #include <stddef.h>
 
 #include "walker/RecordQueries.h"
+#include "building/BuildingRecord.h"
 
-/* Native building record (0x007999D8, stride 0x108) as a docking boat reads it. */
-typedef struct BoatDockBuilding {
-    uint8_t reserved[3];
-    uint8_t size;                           /* 0x03 */
-    uint8_t reserved2[2];
-    int16_t x, y;                           /* 0x06 */
-    uint8_t reserved3[0xb4 - 0x0a];
-    int16_t dockedBoatId;                 /* 0xB4 */
-    uint8_t reserved4[0x108 - 0xb6];
-} BoatDockBuilding;
-_Static_assert(sizeof(BoatDockBuilding) == 0x108 &&
-    offsetof(BoatDockBuilding, dockedBoatId) == 0xb4,
-    "dock building view must keep the native offsets");
 
 typedef struct BoatDockContext {
     WalkerQueryRecord *walkers;                  /* 0x00BCD5F8 */
     const WalkerTypeProperties *properties;      /* 0x007090CC */
-    BoatDockBuilding *buildings;                 /* 0x007999D8 */
+    BuildingRecord *buildings;                 /* 0x007999D8 */
     const int32_t *mapResultX;                        /* 0x00D3B4E4 */
     const int32_t *mapResultY;                        /* 0x00D3B4E0 */
     void *userData;

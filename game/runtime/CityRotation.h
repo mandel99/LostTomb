@@ -9,7 +9,7 @@
 
 typedef struct CityRotationWalkerContext {
     WalkerTileChainContext *tileChain;
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     int16_t *slotWalkers; /* same live slot bank as004B3250 */
     const uint8_t *markedTiles; /* 0x00EBAB20, BYTE per map tile */
     const volatile int32_t *origin; /* 0x00BCA2D8 */

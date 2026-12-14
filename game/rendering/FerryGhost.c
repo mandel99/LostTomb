@@ -8,9 +8,9 @@
 #include "runtime/CityView.h"
 #include "walker/WalkerMotionIds.h"
 
-static const BuildingTypeRecord *BuildingAt(const FerryGhostContext *c, int32_t id)
+static const BuildingRecord *BuildingAt(const FerryGhostContext *c, int32_t id)
 {
-    return (const BuildingTypeRecord *)(const void *)c->buildings + id;
+    return c->buildings + id;
 }
 
 uint8_t FerryGhostScan(const FerryGhostContext *c,
@@ -146,7 +146,7 @@ void FerryGhostDraw(const FerryGhostContext *c,
         int32_t path[0xfa];
         int32_t count = 0, bpx = 0, bpy = 0;
         const int32_t first = *c->firstBuilding;
-        const BuildingTypeRecord *b = BuildingAt(c, first);
+        const BuildingRecord *b = BuildingAt(c, first);
         const int32_t shore = (int32_t)(o->shorePattern(o->userData, x, y, 0) * 2u);
         const uint32_t layout = b->size;
         int16_t bx, by;

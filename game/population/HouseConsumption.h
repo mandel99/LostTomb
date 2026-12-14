@@ -1,9 +1,10 @@
 #pragma once
 
 #include "population/HouseEconomy.h"
+#include "building/BuildingRecord.h"
 
 typedef struct HouseConsumptionContext {
-    volatile HouseEconomyRecord *buildings;
+    volatile BuildingRecord *buildings;
     const volatile HouseModel *models; /* 0x0070CDCC */
     const volatile int32_t *day; /* 0x0078D7C4 */
 } HouseConsumptionContext;

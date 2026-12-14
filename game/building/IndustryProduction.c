@@ -33,13 +33,13 @@ void IndustryProductionUpdate(const IndustryProductionContext *c,
 {
     o->prepareFarms(o->userData);
     for (int32_t id = 1; id <= *c->highestBuilding; ++id) {
-        BuildingTypeRecord *b = (BuildingTypeRecord *)(void *)c->buildings + id;
+        BuildingRecord *b = c->buildings + id;
         const int16_t type = b->buildingType;
         int32_t god;
 
         if (b->state != BuildingStateInUse || b->resourceId == ResourceNone) {
             if (type == CarpentersGuild && b->state != BuildingStateUnused && b->numWorkers > 0
-                    && (b->subtype == 0 || b->storageLinkAmount > 0)) {
+                    && (b->subtype == 0 || b->storedAmount > 0)) {
                 b->industryProgress = (int16_t)(b->industryProgress + b->numWorkers);
                 if (b->industryProgress > 400) {
                     b->industryProgress = 400;
@@ -57,7 +57,7 @@ void IndustryProductionUpdate(const IndustryProductionContext *c,
         if (b->housesCovered < 1 && o->isFloodplainFarm(o->userData, id) == 0) {
             continue;
         }
-        if (b->numWorkers <= 0 || (b->subtype != 0 && b->storageLinkAmount < 100)) {
+        if (b->numWorkers <= 0 || (b->subtype != 0 && b->storedAmount < 100)) {
             continue;
         }
         if (b->secondaryResourceModel != 0 && b->secondaryInputStock < (type != Brickworks ? 100 : 25)) {

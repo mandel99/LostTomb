@@ -23,10 +23,10 @@ static int32_t MarketSlot(int32_t resource)
     }
 }
 
-static BuildingTypeRecord *MarketBuilding(const MarketSelectionContext *c,
+static BuildingRecord *MarketBuilding(const MarketSelectionContext *c,
     int32_t buildingId)
 {
-    return (BuildingTypeRecord *)(void *)c->buildings + buildingId;
+    return c->buildings + buildingId;
 }
 
 static int16_t MarketStock(const MarketSelectionContext *c,
@@ -45,7 +45,7 @@ static void MarketFetch(const MarketSelectionContext *c,
 uint8_t MarketUpdateImage(const MarketImageContext *c,
     int32_t buildingId)
 {
-    const BuildingTypeRecord *b = &c->buildings[buildingId];
+    const BuildingRecord *b = &c->buildings[buildingId];
     if (b->state != BuildingStateInUse) return 0;
     if (c->desirability[b->gridOffset] > 30) {
         MapPlaceSurfaceSquare(c->surface, (uint16_t)buildingId,

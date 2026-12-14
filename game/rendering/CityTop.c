@@ -7,7 +7,7 @@
 #include "building/BuildingTypeIds.h"
 #include "walker/WalkerTypeIds.h"
 #include <stddef.h>
-_Static_assert(offsetof(BuildingTypeRecord,houseDiseaseState)==0x87,"native warning byte");
+_Static_assert(offsetof(BuildingRecord,houseDiseaseState)==0x87,"native warning byte");
 
 static int32_t S(uint32_t bits){return (int32_t)bits;}
 static void DrawTop(CityTopContext *c,int32_t image,int32_t x,int32_t y){const UpperSpriteDrawContext top={c->draw->images,c->draw->imagePixels,*c->draw->imageCount,c->draw->clip,c->draw->surfacePixels,c->draw->pitchBytes,*c->draw->tint,&c->draw->state->source.pixels};(void)ImageDrawIsometricTop(&top,image,x,y);}

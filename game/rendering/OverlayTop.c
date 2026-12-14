@@ -143,7 +143,7 @@ static void DrawBuildingTop(OverlayTopContext *c,int32_t tomb, int32_t x, int32_
     }
     int32_t BuildingId = c->top->ground->buildingIds[c->top->ground->scan->tile];
     uint32_t terrain = c->top->ground->terrain[c->top->ground->scan->tile];
-    const BuildingTypeRecord *b = (&c->top->ground->buildings[BuildingId]);
+    const BuildingRecord *b = (&c->top->ground->buildings[BuildingId]);
     if (IsTomb(c,b->buildingType)) {
         DrawTopBySize(c,x, y, 0);
         return;
@@ -207,7 +207,7 @@ static void DrawTops(OverlayTopContext *c,int32_t oddRow, int32_t y)
 
 static void DrawAnimation(OverlayTopContext *c,int32_t BuildingId, int32_t imageId, int32_t x, int32_t y)
 {
-    const BuildingTypeRecord *b = (&c->top->ground->buildings[BuildingId]);
+    const BuildingRecord *b = (&c->top->ground->buildings[BuildingId]);
     if (b->buildingType == Granary || b->buildingType == GranaryUp) {
         c->top->operations->drawGranaryStores(c->top->operations->userData,BuildingId, c->top->ground->scan->tile, x, y);
         return;

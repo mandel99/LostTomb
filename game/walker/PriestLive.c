@@ -20,7 +20,7 @@ void WalkerPriestActionLive(const PriestLive *c)
     int32_t id = *c->currentWalker;
     WalkerQueryRecord *w = &c->walkers[id];
     const int32_t temple = w->buildingId;
-    const BuildingTypeRecord *b = &c->buildings[temple];
+    const BuildingRecord *b = &c->buildings[temple];
     int16_t blocked;
     int32_t direction, god, walk, corpse;
     w->terrainUsage = TerrainUsageRoads;

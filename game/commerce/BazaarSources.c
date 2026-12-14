@@ -16,9 +16,9 @@
 static const int32_t luxuryIndex[4] = {9, 11, 10, 8};
 static const int32_t luxuryResource[4] = {Pottery, LuxuryGoods, Linen, Beer};
 
-static BuildingTypeRecord *Bld(const BazaarSourceContext *c, int32_t id)
+static BuildingRecord *Bld(const BazaarSourceContext *c, int32_t id)
 {
-    return (BuildingTypeRecord *)(void *)c->buildings + id;
+    return c->buildings + id;
 }
 
 static const StorageSourceSlot *StorageSlot(const BazaarSourceContext *c, int32_t slot)
@@ -26,8 +26,8 @@ static const StorageSourceSlot *StorageSlot(const BazaarSourceContext *c, int32_
     return (const StorageSourceSlot *)(const void *)c->storages + slot;
 }
 
-static int Nearby(const BazaarSourceContext *c, const BuildingTypeRecord *source,
-    const BuildingTypeRecord *target)
+static int Nearby(const BazaarSourceContext *c, const BuildingRecord *source,
+    const BuildingRecord *target)
 {
     int32_t dx = source->x - target->x;
     int32_t dy = source->y - target->y;
@@ -39,7 +39,7 @@ static int Nearby(const BazaarSourceContext *c, const BuildingTypeRecord *source
 }
 
 static void Append(const BazaarSourceContext *c, int32_t index, int32_t id,
-    const BuildingTypeRecord *source)
+    const BuildingRecord *source)
 {
     const int32_t n = c->counts[index];
     c->sources[index][n] = id;
@@ -55,9 +55,9 @@ static const CityRecord *Player(const BazaarSourceContext *c)
 void BazaarFindSources(const BazaarSourceContext *c,
     const BazaarSourceOperations *o, int32_t walker, int32_t building)
 {
-    BuildingTypeRecord *target = Bld(c, building);
+    BuildingRecord *target = Bld(c, building);
     const StorageSourceSlot *profile = StorageSlot(c, target->storageId);
-    BuildingTypeRecord *home;
+    BuildingRecord *home;
 
     memset(c->counts, 0, 27u * sizeof *c->counts);
     memset(c->tiles, 0, 27u * sizeof *c->tiles);
@@ -66,7 +66,7 @@ void BazaarFindSources(const BazaarSourceContext *c,
     for (int32_t store = 1; store <= *c->storageCount; ++store) {
         const StorageSourceSlot *s = StorageSlot(c, store);
         const int32_t id = s->buildingId;
-        const BuildingTypeRecord *source;
+        const BuildingRecord *source;
         int16_t kind;
         if (s->inUse == 0 || id == 0) {
             continue;

@@ -259,7 +259,7 @@ static void FarmUpdateImage(void *data,int32_t building,uint32_t extra)
     const WindowsCityConstruction *const m=data;
     const FarmTileDrawContext *const draw=*m->shared.farmDraw;
     if(draw==NULL||draw->surface==NULL) return;
-    const BuildingTypeRecord *const b=&draw->surface->buildings[building];
+    const BuildingRecord *const b=&draw->surface->buildings[building];
     MapDrawFarm(draw,building,b->x,b->y,(uint8_t)extra);
 }
 
@@ -1438,7 +1438,7 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
                 TripleDrawImage,TripleDrawTop,TripleDrawMasked,FerryFirstLanding,
                 FerryMarkRoute};
             m->ghostFerry=(FerryGhostContext){.buildingIds=v->buildingIds,
-                .buildings=(const uint8_t *)(const void *)v->buildings,
+                .buildings=v->buildings,
                 .mapGridStart=&geometry->gridStart,.viewOrientation=s->orientation,
                 .imageGroups=(const int32_t (*)[2])(const void *)groups,
                 .ghostGroup=load!=NULL&&load->properties!=NULL?

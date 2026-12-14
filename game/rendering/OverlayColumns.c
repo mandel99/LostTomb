@@ -17,9 +17,9 @@ enum {
     StyleWater = 2
 };
 
-static const BuildingTypeRecord *Bld(const OverlayColumnContext *c, int32_t id)
+static const BuildingRecord *Bld(const OverlayColumnContext *c, int32_t id)
 {
-    return (const BuildingTypeRecord *)(const void *)c->buildings + (uint32_t)id;
+    return c->buildings + (uint32_t)id;
 }
 
 /* HouseFoodTypes views the house model rows from their foodTypes field (0x0070CDF4). */
@@ -49,7 +49,7 @@ static void Capture(const OverlayColumnContext *c)
 static void RiskColumn(const OverlayColumnContext *c, int32_t building, int32_t x,
     int32_t y, int fire)
 {
-    const BuildingTypeRecord *b = Bld(c, building);
+    const BuildingRecord *b = Bld(c, building);
     if (b->prevPartBuildingId != 0) return;
     if (c->isFarm(c->userData, building) != 0) {
         const uint32_t edge = c->edges[*c->tile];
@@ -81,7 +81,7 @@ static void HouseRisk(const OverlayColumnContext *c, int32_t building, int32_t x
     int32_t y, int32_t kind)
 {
     Capture(c);
-    const BuildingTypeRecord *b = Bld(c, building);
+    const BuildingRecord *b = Bld(c, building);
     if (b->houseSize == 0) return;
     if (kind == HouseRiskCrime) Column(c, b->houseCrimeRisk / 100, x, y, StyleRisk);
     else ColumnOutlined(c, (kind == HouseRiskPlague ? b->housePlagueRisk : b->houseMalariaRisk) / 100,
@@ -102,14 +102,14 @@ void OverlayDrawEntertainmentColumn(const OverlayColumnContext *c,
     int32_t building, int32_t x, int32_t y)
 {
     Capture(c);
-    const BuildingTypeRecord *b = Bld(c, building);
+    const BuildingRecord *b = Bld(c, building);
     if (b->houseSize != 0) Column(c, b->houseEntertainment / 10, x, y, StyleService);
 }
 void OverlayDrawEducationColumn(const OverlayColumnContext *c,
     int32_t building, int32_t x, int32_t y)
 {
     Capture(c);
-    const BuildingTypeRecord *b = Bld(c, building);
+    const BuildingRecord *b = Bld(c, building);
     if (b->houseSize == 0) return;
     int32_t height;
     switch (b->houseEducationLevel) {
@@ -122,7 +122,7 @@ void OverlayDrawEducationColumn(const OverlayColumnContext *c,
 }
 #define ACCESS_COLUMN(name, field, style) \
 void name(const OverlayColumnContext *c, int32_t building, int32_t x, int32_t y) \
-{ Capture(c); { const BuildingTypeRecord *b = Bld(c, building);     if (b->houseSize != 0) Column(c, b->field / 10, x, y, style); } }
+{ Capture(c); { const BuildingRecord *b = Bld(c, building);     if (b->houseSize != 0) Column(c, b->field / 10, x, y, style); } }
 ACCESS_COLUMN(OverlayDrawBoothColumn, houseBoothAccess, StyleService)
 ACCESS_COLUMN(OverlayDrawBandstandColumn, houseBandstandAccess, StyleService)
 ACCESS_COLUMN(OverlayDrawPavilionColumn, housePavilionAccess, StyleService)
@@ -144,7 +144,7 @@ void OverlayDrawBazaarAccessColumn(const OverlayColumnContext *c,
     int32_t building, int32_t x, int32_t y)
 {
     Capture(c);
-    const BuildingTypeRecord *b = Bld(c, building);
+    const BuildingRecord *b = Bld(c, building);
     if (b->houseSize == 0) return;
     const int32_t level = b->subtype;
     int32_t population = HouseFoodTypes(c, level);
@@ -163,7 +163,7 @@ void OverlayDrawReligionColumn(const OverlayColumnContext *c,
     int32_t building, int32_t x, int32_t y)
 {
     Capture(c);
-    const BuildingTypeRecord *b = Bld(c, building);
+    const BuildingRecord *b = Bld(c, building);
     if (b->houseSize != 0) Column(c, b->houseGodCount * 17, x, y, StyleService);
 }
 /* A separate native procedure that 0x00435D60 calls. */
@@ -187,7 +187,7 @@ void OverlayDrawTaxIncomeColumn(const OverlayColumnContext *c,
     int32_t building, int32_t x, int32_t y)
 {
     Capture(c);
-    const BuildingTypeRecord *b = Bld(c, building);
+    const BuildingRecord *b = Bld(c, building);
     if (b->houseSize == 0) return;
     Column(c, b->taxCollectorService * 20 / 100, x, y, StyleService);
     OverlayDrawTaxCoins(c, c->houseTaxIncome(c->userData, building), x, y);

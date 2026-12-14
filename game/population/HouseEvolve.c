@@ -5,23 +5,14 @@
 #include <string.h>
 #include "building/BuildingTypeIds.h"
 
-enum {
-    RecordBytes = 0x108,
-    HousePopulation = 0x1c, /* int16 */
-    ExpansionFlag = 0x04,   /* byte cleared before the 2x2 expansion */
-    DevolveDelay = 0x84     /* byte, devolve after it exceeds 1 */
-};
-
-static uint8_t *Record(const HouseEvolveContext *c, int32_t house)
+static BuildingRecord *Record(const HouseEvolveContext *c, int32_t house)
 {
-    return c->buildings + (size_t)house * RecordBytes;
+    return c->buildings + (size_t)house;
 }
 
 static int16_t Population(const HouseEvolveContext *c)
 {
-    int16_t value;
-    memcpy(&value, Record(c, *c->houseId) + HousePopulation, sizeof value);
-    return value;
+    return Record(c, *c->houseId)->housePopulation;
 }
 
 /* Desirability first, then requirements for the current level; a passing
@@ -42,7 +33,7 @@ static int32_t Evaluate(const HouseEvolveContext *c, int recheck)
 /* Devolve after the delay counter has passed 1; returns 1 when it fired. */
 static int DevolveDue(const HouseEvolveContext *c)
 {
-    uint8_t *delay = Record(c, *c->houseId) + DevolveDelay;
+    uint8_t *delay = &Record(c, *c->houseId)->houseDevolveDelay;
     if (*delay <= 1) {
         ++*delay;
         return 0;
@@ -59,7 +50,7 @@ static void Expand(HouseEvolveContext *c, Evolve kind)
     const int32_t tiles = kind == Evolve2x2 ? 4 : kind == Evolve3x3 ? 9 : 16;
     int32_t people;
     if (c->canExpand(c->user, *c->houseId, tiles) == 0) return;
-    if (kind == Evolve2x2) Record(c, *c->houseId)[ExpansionFlag] = 0;
+    if (kind == Evolve2x2) Record(c, *c->houseId)->houseIsMerged = 0;
     c->splitNeighbours(c->user, *c->houseId, tiles);
     people = c->collectStock(c->user, *c->houseId, tiles);
     if (kind == Evolve2x2) c->expand2x2(c->user, *c->houseId, people);
@@ -76,7 +67,7 @@ static void LocalEvolve(HouseEvolveContext *c, int merge, Devolve down, int32_t 
     if (merge) (void)c->tryMerge(c->user, *c->houseId);
     if (c->refreshImage(c->user) != 0) return;
     if (Evaluate(c, 1) != -1) {
-        Record(c, *c->houseId)[DevolveDelay] = 0;
+        Record(c, *c->houseId)->houseDevolveDelay = 0;
         if (*c->status == 0) return;
         if (up == EvolveType) c->changeType(c->user, *c->houseId, higher);
         else Expand(c, up);
@@ -131,7 +122,7 @@ void HouseCheckEvolutions29(void *context)
     HouseEvolveContext *c = context;
     if (c->refreshImage(c->user) != 0) return;
     if (Evaluate(c, 0) != -1) {
-        Record(c, *c->houseId)[DevolveDelay] = 0;
+        Record(c, *c->houseId)->houseDevolveDelay = 0;
         if (*c->status != 0) c->changeType(c->user, *c->houseId, HouseModestEstate);
         return;
     }

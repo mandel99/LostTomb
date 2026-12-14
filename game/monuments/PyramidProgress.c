@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include "walker/WalkerTypeIds.h"
 
-_Static_assert(offsetof(BuildingTypeRecord,pyramidPrepMask)==0x5b,"native preparation mask");
+_Static_assert(offsetof(BuildingRecord,pyramidPrepMask)==0x5b,"native preparation mask");
 
 _Static_assert(sizeof(PyramidProgressReport)==112 && offsetof(PyramidProgressReport,percent)==52 && offsetof(PyramidProgressReport,materialCasing)==108,"native28-DWORD progress report");
 
@@ -31,7 +31,7 @@ static int32_t Pyramid54Divide(int32_t numerator,int32_t denominator)
     if (!denominator || (numerator==INT32_MIN && denominator==-1)) abort();
     return numerator/denominator;
 }
-static BuildingTypeRecord *Pyramid54Building(PyramidSummaryContext *c,int32_t id) { return &c->buildings[id]; }
+static BuildingRecord *Pyramid54Building(PyramidSummaryContext *c,int32_t id) { return &c->buildings[id]; }
 static const WalkerQueryRecord *Pyramid54Walker(PyramidSummaryContext *c,int32_t id) { return &c->walkers[id]; }
 static int32_t Pyramid54CountParts(PyramidSummaryContext *c,uint32_t size)
 {
@@ -71,7 +71,7 @@ static int32_t Pyramid54CasingBlocks(PyramidSummaryContext *c,uint32_t size)
     default:return 0;
     }
 }
-static void Pyramid54Totals(PyramidSummaryContext *c,volatile PyramidProgressReport *out,BuildingTypeRecord *part,uint32_t size,int32_t index,int32_t layers,int32_t casing)
+static void Pyramid54Totals(PyramidSummaryContext *c,volatile PyramidProgressReport *out,BuildingRecord *part,uint32_t size,int32_t index,int32_t layers,int32_t casing)
 {
     if ((*c->style)==5 && index==0) {
         out->mainTotal=Pyramid54Add(out->mainTotal,1);
@@ -93,7 +93,7 @@ static void Pyramid54WaitingWorker(PyramidSummaryContext *c,volatile PyramidProg
         out->waitingCasing=Pyramid54Add(out->waitingCasing,1);
     else out->waitingMain=Pyramid54Add(out->waitingMain,1);
 }
-static void Pyramid54Workers(PyramidSummaryContext *c,volatile PyramidProgressReport *out,BuildingTypeRecord *part,int32_t partId,int32_t casing)
+static void Pyramid54Workers(PyramidSummaryContext *c,volatile PyramidProgressReport *out,BuildingRecord *part,int32_t partId,int32_t casing)
 {
     const int32_t id=part->pyramidWorkerId;
     uint8_t kind;
@@ -129,7 +129,7 @@ static void Pyramid54Preparation(PyramidSummaryContext *c,volatile PyramidProgre
     out->phase=1;
     out->prepMinStage=999;
     for (index=0;index<Pyramid54CountParts(c,size);++index) {
-        BuildingTypeRecord *part=Pyramid54Building(c,root+index);
+        BuildingRecord *part=Pyramid54Building(c,root+index);
         const uint8_t before=part->pyramidWorkPhase;
         const int32_t id=part->pyramidWorkerId;
         int32_t work=0;
@@ -159,7 +159,7 @@ static void Pyramid54Preparation(PyramidSummaryContext *c,volatile PyramidProgre
 static void Pyramid54Construction(PyramidSummaryContext *c,volatile PyramidProgressReport *out,int32_t root,uint32_t size,int32_t blocks,int32_t casing,int32_t preparationTotal)
 {
     int32_t index,frontier,remaining,phaseBlocks,phaseTotal;
-    BuildingTypeRecord *first;
+    BuildingRecord *first;
     /* Native4F171E copies captured EBP, before a child can change the report. */
     out->prepDone=preparationTotal;
     PyramidCollectWorkPieces(c->buildings,root,(uint32_t)*c->style,c->partCounts,c->mastabaPartCounts,c->frontierParts,c->frontierCount);
@@ -184,7 +184,7 @@ static void Pyramid54Construction(PyramidSummaryContext *c,volatile PyramidProgr
     for (index=0;index<Pyramid54CountParts(c,size);++index) {
         const int32_t partId=root+index;
         const int32_t layers=Pyramid54Layers(c,size,index);
-        BuildingTypeRecord *part=Pyramid54Building(c,partId);
+        BuildingRecord *part=Pyramid54Building(c,partId);
         if (!part->pyramidWorkPhase) {
             int32_t completed=part->pyramidWorkRow;
             if (layers<completed) completed=layers;
@@ -218,7 +218,7 @@ static void Pyramid54Construction(PyramidSummaryContext *c,volatile PyramidProgr
 void PyramidBuildProgressReport(PyramidSummaryContext *c,int32_t buildingId,PyramidProgressReport *output)
 {
     volatile PyramidProgressReport *out=output;
-    BuildingTypeRecord *main;
+    BuildingRecord *main;
     uint32_t size;
     int32_t root,blocks,casing,style,preparationTotal=0;
     *output=(PyramidProgressReport){0};

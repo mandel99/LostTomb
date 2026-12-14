@@ -6,11 +6,12 @@
 
 #include "building/TypeQueries.h"
 #include "map/SurfaceTiles.h"
+#include "building/BuildingRecord.h"
 
 /* The bazaar inventory is the WORD array at building +0x56, indexed by the
    market slot; the slot being fetched is BYTE +0xAC. */
 typedef struct MarketSelectionContext {
-    uint8_t *buildings;          /* 0x007999D8, stride 0x108 */
+    BuildingRecord *buildings;          /* 0x007999D8, stride 0x108 */
     const int32_t *foodCount;   /* 0x00F53DD8 */
     const int32_t *foods;        /* 0x00F53DDC */
 } MarketSelectionContext;
@@ -19,7 +20,7 @@ typedef struct MarketSelectionContext {
    bazaar sprite group bases. */
 typedef struct MarketImageContext {
     MapSurfaceContext *surface;
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const int8_t *desirability; /* 0x00AC2D4C */
     const int32_t *fancyImage; /* 0x00F56584 */
     const int32_t *normalImage; /* 0x00F564CC */

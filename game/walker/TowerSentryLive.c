@@ -13,8 +13,8 @@ _Static_assert(offsetof(WalkerQueryRecord,type)==0x0A &&
     offsetof(WalkerQueryRecord,sourceX)==0x2C &&
     offsetof(WalkerQueryRecord,criminalTargetId)==0x5E &&
     offsetof(WalkerQueryRecord,combatDelay)==0x6A, "tower sentry walker fields");
-_Static_assert(offsetof(BuildingTypeRecord,subtype)==0x12 &&
-    offsetof(BuildingTypeRecord,walkerId)==0x2A &&
+_Static_assert(offsetof(BuildingRecord,subtype)==0x12 &&
+    offsetof(BuildingRecord,walkerId)==0x2A &&
     sizeof(WalkerTypeProperties)==56, "tower sentry building fields");
 
 enum {
@@ -36,7 +36,7 @@ void WalkerTowerSentryActionLive(const TowerSentryLive *c)
 {
     int32_t id = *c->currentWalker;
     WalkerQueryRecord *w = &c->walkers[id];
-    const BuildingTypeRecord *b;
+    const BuildingRecord *b;
     int32_t speed, direction, image;
     if ((c->terrain[w->gridOffset] & BlockedTerrain) == BlockedTerrain) {
         c->setDead(c->userData, id);

@@ -10,14 +10,14 @@
 #include "building/BuildingStateIds.h"
 #include "building/BuildMenuIds.h"
 
-_Static_assert(sizeof(BuildingTypeRecord)==264 &&
-    offsetof(BuildingTypeRecord,houseSize)==5 &&
-    offsetof(BuildingTypeRecord,housePopulation)==0x1c &&
-    offsetof(BuildingTypeRecord,prevPartBuildingId)==0x38 &&
-    offsetof(BuildingTypeRecord,nextPartBuildingId)==0x3a &&
-    offsetof(BuildingTypeRecord,storageId)==0xc1 &&
-    offsetof(BuildingTypeRecord,ferryQueueId)==0xca &&
-    offsetof(BuildingTypeRecord,repairQueueId)==0xcb,
+_Static_assert(sizeof(BuildingRecord)==264 &&
+    offsetof(BuildingRecord,houseSize)==5 &&
+    offsetof(BuildingRecord,housePopulation)==0x1c &&
+    offsetof(BuildingRecord,prevPartBuildingId)==0x38 &&
+    offsetof(BuildingRecord,nextPartBuildingId)==0x3a &&
+    offsetof(BuildingRecord,storageId)==0xc1 &&
+    offsetof(BuildingRecord,ferryQueueId)==0xca &&
+    offsetof(BuildingRecord,repairQueueId)==0xcb,
     "native demolition building fields");
 
 static int NeedsClassConfirmation(int32_t kind)

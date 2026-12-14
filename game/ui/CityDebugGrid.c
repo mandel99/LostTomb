@@ -5,12 +5,12 @@
 #include <string.h>
 #include "ui/DebugGridIds.h"
 
-_Static_assert(sizeof(BuildingTypeRecord)==264,"Native building stride");
-_Static_assert(offsetof(BuildingTypeRecord,farmWaterAccess)==0x35,"water BYTE");
-_Static_assert(offsetof(BuildingTypeRecord,housesCovered)==0x18,"coverage WORD");
-_Static_assert(offsetof(BuildingTypeRecord,distanceFromEntry)==0x20,"distance WORD");
-_Static_assert(offsetof(BuildingTypeRecord,housePopulation)==0x1c,"population WORD");
-_Static_assert(offsetof(BuildingTypeRecord,reserved6)==0x44,"damage overlay WORD+46");
+_Static_assert(sizeof(BuildingRecord)==264,"Native building stride");
+_Static_assert(offsetof(BuildingRecord,farmWaterAccess)==0x35,"water BYTE");
+_Static_assert(offsetof(BuildingRecord,housesCovered)==0x18,"coverage WORD");
+_Static_assert(offsetof(BuildingRecord,distanceFromEntry)==0x20,"distance WORD");
+_Static_assert(offsetof(BuildingRecord,housePopulation)==0x1c,"population WORD");
+_Static_assert(offsetof(BuildingRecord,reserved6)==0x44,"damage overlay WORD+46");
 
 static int32_t SignedBits(uint32_t value)
 {

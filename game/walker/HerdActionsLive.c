@@ -25,7 +25,7 @@ static WalkerQueryRecord *Current(const HerdAnimalContext *c)
 static int Begin(const HerdAnimalContext *c, WalkerQueryRecord *w)
 {
     int16_t *animals = &(c->players + *c->currentPlayer)->animalCount;
-    const BuildingTypeRecord *lodge;
+    const BuildingRecord *lodge;
     const uint16_t count = (uint16_t)((uint16_t)*animals + 1u);
 
     w->terrainUsage = TerrainUsageAnimal;

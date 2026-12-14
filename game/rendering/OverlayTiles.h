@@ -4,6 +4,7 @@
 
 #include "rendering/CityGround.h"
 #include "rendering/OverlayColumns.h"
+#include "building/BuildingRecord.h"
 
 /* Host-bound operations. Building predicates return the native logical value
    (AL or EAX as noted); the draw callbacks are 0x0053E590 and 0x0053F250 on
@@ -38,7 +39,7 @@ typedef struct OverlayTileContext {
     const uint8_t *edges;                /* 0x00B67D1C */
     const uint8_t *random;               /* 0x00ACF85C */
     const int8_t *desirability;          /* 0x00AC2D4C */
-    uint8_t *buildings;                  /* 0x007999D8, stride 0x108 */
+    BuildingRecord *buildings;                  /* 0x007999D8, stride 0x108 */
     const uint8_t *walkers;              /* 0x00BCD600, stride 0x184 */
     const uint8_t *modelWorkers;        /* 0x00705EB8 DWORD, stride 0x28 by type */
     const int32_t (*imageGroups)[2];    /* 0x00F55BB0, base at [group][1] */

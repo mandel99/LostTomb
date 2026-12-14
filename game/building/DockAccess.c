@@ -3,9 +3,9 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 
-_Static_assert(sizeof(BuildingTypeRecord) == 264 &&
-    offsetof(BuildingTypeRecord, houseSize) == 5 &&
-    offsetof(BuildingTypeRecord, farmWaterAccess) == 0x35,
+_Static_assert(sizeof(BuildingRecord) == 264 &&
+    offsetof(BuildingRecord, houseSize) == 5 &&
+    offsetof(BuildingRecord, farmWaterAccess) == 0x35,
     "shared native dock access fields");
 
 uint32_t DockIsConnectedToOpenWater(
@@ -21,7 +21,7 @@ void DocksRefreshWaterAccess(const DockAccessContext *c)
     (void)WaterRoutingBuildDistance(c->water,
         *c->riverEntryX, *c->riverEntryY);
     for (uint32_t id = 1; (int32_t)id <= *c->highestBuildingId; ++id) {
-        BuildingTypeRecord *b = &c->buildings[id];
+        BuildingRecord *b = &c->buildings[id];
         if (b->state != BuildingStateInUse || b->houseSize != 0 ||
             (b->buildingType != Dock && b->buildingType != DockUp)) continue;
         b->farmWaterAccess = (uint8_t)

@@ -7,6 +7,7 @@
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
+#include "building/BuildingRecord.h"
 
 enum {
     GridStride = 228,
@@ -19,7 +20,6 @@ enum {
     EnemyTypeEgyptianChariot = 56,
     MessageEnemiesLeaving = 304, 
     AttackTypeRandom = 4, AttackListLength = 100, AttackStartDistance = 10000,
-     BuildingRecordCount = 4000,
     StrengthSize = 0xCB10
 };
 
@@ -158,7 +158,7 @@ static void FindTarget(const EnemyQueryContext *c, const EnemyFormation *f,
     const int16_t *types, int32_t *bestIndex, int32_t *bestDistance, int32_t *bestId)
 {
     for (int32_t id = 1; id < BuildingRecordCount; ++id) {
-        const EnemyTargetBuilding *b = &c->buildings[id];
+        const BuildingRecord *b = &c->buildings[id];
         if (b->state != BuildingStateInUse || c->soldierStrength[b->gridOffset] != 0 ||
             c->routingDistance[b->gridOffset] <= 0)
             continue;
@@ -166,7 +166,7 @@ static void FindTarget(const EnemyQueryContext *c, const EnemyFormation *f,
             int32_t dx, dy, distance;
             if (types[i] == 0)
                 break;
-            if (b->type != types[i])
+            if (b->buildingType != types[i])
                 continue;
             dx = f->x > b->x ? f->x - b->x : (f->x < b->x ? b->x - f->x : 0);
             dy = f->y > b->y ? f->y - b->y : (f->y < b->y ? b->y - f->y : 0);
@@ -192,7 +192,7 @@ uint8_t SetEnemyTargetBuilding(const EnemyQueryContext *c, int32_t formationId)
     EnemyFormation *f = &c->formations[formationId];
     int32_t kind = f->attackType, bestIndex = AttackListLength;
     int32_t bestDistance = AttackStartDistance, bestId = 0;
-    const EnemyTargetBuilding *b;
+    const BuildingRecord *b;
     if (kind == AttackTypeRandom)
         kind = (int32_t)(CrtRandomNext(c->crtRandom) & 3u);
     c->buildEnemyRouting(c->userData, f->x, f->y, -2, -2);
@@ -203,7 +203,7 @@ uint8_t SetEnemyTargetBuilding(const EnemyQueryContext *c, int32_t formationId)
             return 0;
     }
     b = &c->buildings[bestId];
-    if (b->type == StorageYard || b->type == StorageYardUp) {
+    if (b->buildingType == StorageYard || b->buildingType == StorageYardUp) {
         f->destinationX = (int16_t)(b->x + 1);
         f->destinationY = b->y;
         f->destinationBuildingId = (int16_t)(bestId + 1);

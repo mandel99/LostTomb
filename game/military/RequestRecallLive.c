@@ -30,7 +30,7 @@ void FormationRecallRequestLive(const RequestRecallLive *c,int32_t request)
         WalkerQueryRecord *a=&w[i];
         if(!a->state||a->type!=Warship||a->requestEventId!=request||a->owner!=*c->currentPlayer)continue;
         a->sourceX=a->x;a->sourceY=a->y;
-        const BuildingTypeRecord *b=&c->buildings[a->buildingId];
+        const BuildingRecord *b=&c->buildings[a->buildingId];
         MapWaterTileNextTo(c->ferry,b->x,b->y,b->size);
         a->destinationX=(int16_t)*c->mapResultX;a->destinationY=(int16_t)*c->mapResultY;
         a->requestEventId=-1;*c->mapResultX=oldX;*c->mapResultY=oldY;a->actionState=WarshipActionReturning;

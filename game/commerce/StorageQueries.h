@@ -72,13 +72,13 @@ uint32_t BuyerFoodLoadsGranary(
 /* Native 0x004963B0 takes a dead word after the resource; the bazaar
    records are the building records at 0x007999D8. */
 uint32_t BuyerGoodsLoadsStorageyard(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     const BazaarStockRecord bazaars[BuildingRecordCount],
     int32_t resource, int32_t bazaarId, int32_t sourceId,
     int32_t committed, int32_t category);
 /* Native 0x00496460 takes a dead word before the resource. */
 uint32_t BuyerFoodLoadsStorageyard(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     const BazaarStockRecord bazaars[BuildingRecordCount],
     int32_t resource, int32_t bazaarId, int32_t sourceId,
     int32_t committed, int32_t category);
@@ -94,10 +94,10 @@ void StorageChooseWanted(int32_t firstPercent,
     int32_t secondPercent, int32_t count, uint8_t *firstSlot,
     uint8_t *secondSlot, uint32_t *action);
 int32_t StorageyardResourceAmount(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, int32_t resource);
 int32_t StorageyardGetSpaceInfo(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId);
 int32_t GranaryResourceToSend(
     const GranaryDispatchBuilding buildings[BuildingRecordCount],

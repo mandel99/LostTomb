@@ -7,7 +7,7 @@
 /* Both natives select text group 0xB2 through 0x004CC110, read the current
    text cell 0x00E20768 and put its previous value back. */
 typedef struct MonumentNameContext {
-    const BuildingTypeRecord *buildings;   /* 0x007999D8 */
+    const BuildingRecord *buildings;   /* 0x007999D8 */
     const CityRecord *players;                       /* 0x00EA1870 */
     const uint32_t *currentPlayer;               /* 0x00EAAC28 */
     const int16_t *goalDefinitionIds;           /* 0x00784DE0, three goals */

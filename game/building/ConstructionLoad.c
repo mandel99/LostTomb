@@ -12,11 +12,11 @@
 
 /* Complete owner of native00470990, reused from ConstructionLoad56.c.
  * Building byte/word aliases below retain their native overlay locations. */
-_Static_assert(offsetof(BuildingTypeRecord,prevPartBuildingId)==0x38 &&
-    offsetof(BuildingTypeRecord,storageLinkAmount)==0x3c &&
-    offsetof(BuildingTypeRecord,houseDiseaseState)==0x87 &&
-    offsetof(BuildingTypeRecord,orientation)==0xaa &&
-    offsetof(BuildingTypeRecord,ferryQueueId)==0xca,
+_Static_assert(offsetof(BuildingRecord,prevPartBuildingId)==0x38 &&
+    offsetof(BuildingRecord,storedAmount)==0x3c &&
+    offsetof(BuildingRecord,houseDiseaseState)==0x87 &&
+    offsetof(BuildingRecord,orientation)==0xaa &&
+    offsetof(BuildingRecord,ferryQueueId)==0xca,
     "native construction record aliases");
 
 static void *SupportData(const ConstructionLoadOperations *ops)
@@ -26,7 +26,7 @@ static int32_t ConstructionSigned(uint32_t value)
 {return value<=INT32_MAX?(int32_t)value:(int32_t)((int64_t)value-INT64_C(4294967296));}
 static int32_t ConstructionAdd(int32_t value,int32_t delta)
 {return ConstructionSigned((uint32_t)value+(uint32_t)delta);}
-static BuildingTypeRecord *ConstructionBuilding(ConstructionLoadContext *c,int32_t id)
+static BuildingRecord *ConstructionBuilding(ConstructionLoadContext *c,int32_t id)
 {return &c->surface->buildings[id];}
 static uint32_t ConstructionImage(ConstructionLoadContext *c,int32_t group)
 {return c->surface->groups[group].firstImage;}
@@ -286,7 +286,7 @@ static void ConstructionPlaceFort(ConstructionLoadContext *c,uint32_t owner,int3
     if (!creating) ground=ConstructionBuilding(c,id)->nextPartBuildingId;
     else {
         int32_t formationId=c->operations->legionCreate(c->operations->userData,id);
-        BuildingTypeRecord *building=ConstructionBuilding(c,id);
+        BuildingRecord *building=ConstructionBuilding(c,id);
         building->prevPartBuildingId=0;
         building->formationId=(int16_t)formationId;
         int32_t walkerType,savedIndex;
@@ -310,7 +310,7 @@ static void ConstructionPlaceFort(ConstructionLoadContext *c,uint32_t owner,int3
         ground=BuildingAllocate(c->allocation,owner,FortGround,
             ConstructionAdd(x,3),ConstructionAdd(y,-1),0,0);
         MapBuildingUndoCapture(c->surface->undo,ground);
-        BuildingTypeRecord *created=ConstructionBuilding(c,ground);
+        BuildingRecord *created=ConstructionBuilding(c,ground);
         created->formationId=(int16_t)formationId;
         created->prevPartBuildingId=(int16_t)id;
         building->nextPartBuildingId=(int16_t)ground;
@@ -347,7 +347,7 @@ static void ConstructionPlaceStorageYard(ConstructionLoadContext *c,uint32_t own
                 else image=ConstructionImage(c,ImageGroupStorageYardGoodsLate)+
                     (uint32_t)resource*4u-ConstructionStockLateFirst*4u;
                 image+=NativeReturnZero();
-                image+=(uint32_t)StorageImageLevel(ConstructionBuilding(c,id)->storageLinkAmount);
+                image+=(uint32_t)StorageImageLevel(ConstructionBuilding(c,id)->storedAmount);
             }
         }
         ConstructionPublish(c,id,ConstructionAdd(x,cells[index].dx),ConstructionAdd(y,cells[index].dy),
@@ -367,7 +367,7 @@ static void ConstructionPlaceStorageYard(ConstructionLoadContext *c,uint32_t own
 }
 static uint32_t ConstructionStatueImage(ConstructionLoadContext *c,int32_t kind,int32_t id)
 {
-    const BuildingTypeRecord *building=ConstructionBuilding(c,id);
+    const BuildingRecord *building=ConstructionBuilding(c,id);
     int32_t facing=(int32_t)(building->orientation&ConstructionStatueFacingMask)-(*c->surface->orientation)/2;
     uint32_t variant=building->orientation>>ConstructionStatueVariantShift;
     --facing;if (facing<0) facing+=ConstructionStatueDirections;
@@ -574,7 +574,7 @@ void BuildingConstructionAddToMap(ConstructionLoadContext *c,uint32_t owner,int3
         city->recruiterGridOffset=ConstructionSigned(ConstructionGridOffset(c,x,y));return;
     }
     case BurningRuin: {
-        const BuildingTypeRecord *building=ConstructionBuilding(c,id);
+        const BuildingRecord *building=ConstructionBuilding(c,id);
         if (building->state==BuildingStateRubble) {
             c->operations->clearBuildingRectangle(c->operations->userData,id,building->x,building->y,building->size,building->size);return;
         }

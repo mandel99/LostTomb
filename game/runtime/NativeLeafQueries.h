@@ -17,8 +17,8 @@ IndexedChainNode *IndexedChainFind(IndexedChainNode *node,int32_t minimum);
 uint8_t WalkerGroupStatusNonnegative(const WalkerQueryRecord *walkers,
     const NativeLegionRecord *formations,int32_t id);
 uint32_t TradeShipAssignmentInvalid(const WalkerQueryRecord *walkers,
-    const BuildingTypeRecord *buildings,int32_t id);
-uint8_t BuildingOverlayAllows(const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,int32_t id);
+uint8_t BuildingOverlayAllows(const BuildingRecord *buildings,
     const volatile uint32_t *mode,const int32_t *const *typeLists,int32_t id);
 
 typedef struct DeferredEventFilter {

@@ -11,6 +11,7 @@
 #include "ui/CityMessagePublish.h"
 #include "walker/Create.h"
 #include "scenario/PlayerRecord.h"
+#include "building/BuildingRecord.h"
 
 enum {
     MigrationGroupSize = 4,
@@ -26,44 +27,12 @@ enum {
     MigrationSecondPlayer = 1
 };
 
-/* Typed view of the native 0x108-byte building record fields used here. */
-typedef struct MigrationHouse {
-    uint8_t state;
-    uint8_t reserved[3];
-    uint8_t houseIsMerged;
-    uint8_t houseSize;
-    int16_t x;
-    int16_t y;
-    uint8_t reserved2[8];
-    int16_t subtype;
-    uint8_t reserved3[8];
-    int16_t housePopulation;
-    int16_t housePopulationRoom;
-    int16_t distanceFromEntry;
-    int16_t houseHighestPopulation;
-    uint8_t reserved4[0x0a];
-    int16_t immigrantWalkerId;
-    uint8_t reserved5[0x1d];
-    uint8_t houseWalkerGenerationDelay;
-    uint8_t reserved6[0x39];
-    uint8_t houseIsSick;
-    uint8_t reserved7[0x108 - 0x88];
-} MigrationHouse;
 
-_Static_assert(sizeof(MigrationHouse) == 0x108 &&
-    offsetof(MigrationHouse, x) == 0x06 &&
-    offsetof(MigrationHouse, subtype) == 0x12 &&
-    offsetof(MigrationHouse, housePopulation) == 0x1c &&
-    offsetof(MigrationHouse, houseHighestPopulation) == 0x22 &&
-    offsetof(MigrationHouse, immigrantWalkerId) == 0x2e &&
-    offsetof(MigrationHouse, houseWalkerGenerationDelay) == 0x4d &&
-    offsetof(MigrationHouse, houseIsSick) == 0x87,
-    "native migration building fields");
 
 
 
 typedef struct MigrationContext {
-    MigrationHouse *buildings;
+    BuildingRecord *buildings;
     const int32_t *highestBuildingId;     /* 0x0078D790 */
     CityRecord *cities;           /* 0x00EA1870, player records */
     const uint32_t *currentPlayer;         /* 0x00EAAC28 */

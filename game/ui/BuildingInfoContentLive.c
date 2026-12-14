@@ -9,6 +9,7 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 #include "commerce/TradeIds.h"
+#include "building/BuildingRecord.h"
 
 static int32_t SignedBits(uint32_t x)
 { return x<=INT32_MAX?(int32_t)x:(int32_t)(x&INT32_MAX)-INT32_MAX-1; }
@@ -87,7 +88,7 @@ __declspec(noinline) void InfoPrepareWalkerPictures(const InfoPreviewContext *c)
 
 static BuildingInfoLiveContext *Ui(const InfoContentDrawContext *c)
 { return c->drawing->ui; }
-static BuildingTypeRecord *Building(const InfoContentDrawContext *c)
+static BuildingRecord *Building(const InfoContentDrawContext *c)
 { return &Ui(c)->buildings[Ui(c)->window->buildingId]; }
 static void Outer(const InfoContentDrawContext *c)
 {
@@ -221,7 +222,7 @@ void InfoDrawBurningRuin(const InfoContentDrawContext *c)
 void InfoHouseFindWorstDesirability(const InfoWorstDesirabilityContext *c)
 {
     int32_t selected=c->ui->window->buildingId;
-    const BuildingTypeRecord *house=&c->ui->buildings[selected];
+    const BuildingRecord *house=&c->ui->buildings[selected];
     int32_t left=house->x-6,right=house->x+6,top=house->y-6,bottom=house->y+6;
     *c->worstDesirabilityScore=0;*c->worstDesirabilityBuilding=0;
     if(left<0)left=0;if(top<0)top=0;
@@ -235,7 +236,7 @@ void InfoHouseFindWorstDesirability(const InfoWorstDesirabilityContext *c)
             for(int32_t x=left;x<=right;++x,++cell) {
                 const int32_t id=c->buildingIds[cell];
                 if(id<=0)continue;
-                const BuildingTypeRecord *b=&c->ui->buildings[id];
+                const BuildingRecord *b=&c->ui->buildings[id];
                 if(b->state!=BuildingStateInUse||id==selected)continue;
                 if(b->houseSize&&b->buildingType>=c->ui->buildings[selected].buildingType)continue;
                 const int32_t type=b->buildingType;
@@ -654,14 +655,13 @@ void InfoDrawVacantLot(const InfoHouseContentContext *c)
     Centered(d,128,0,w->y+8,d->drawing->fontTitle,*Ui(d)->fontTitle);
     Centered(d,13,1,w->y+w->heightBlocks*16-22,d->drawing->fontBlack,*Ui(d)->fontBlack);
     InfoDrawWalkerList(c->walkers);
-    const BuildingTypeRecord *b=Building(d);
+    const BuildingRecord *b=Building(d);
     const uint32_t road=MapRoadExistsWithinDistance(c->roads,b->x,b->y,1,2);
     Description(d,128,road?1:2,w->y+w->heightBlocks*16-113);
 }
 
-_Static_assert(offsetof(HouseEconomyRecord,evolveText)==0x85&&
-    offsetof(BuildingTypeRecord,houseDiseaseState)==0x87&&
-    offsetof(BuildingTypeRecord,houseDiseaseCountdown)==0xf0,"native house condition overlays");
+_Static_assert(offsetof(BuildingRecord,houseDiseaseState)==0x87&&
+    offsetof(BuildingRecord,houseDiseaseCountdown)==0xf0,"native house condition overlays");
 static int32_t HouseInventoryIndex(int32_t resource)
 {
     if(resource>=1&&resource<=GameMeat)return resource-1;
@@ -677,9 +677,9 @@ static void HouseGood(const InfoHouseContentContext *c,int32_t resource,
     const StorageInfoDrawContext *d=a->drawing;
     BuildingInfoLiveContext *u=Ui(a);const BuildingInfoLiveState *w=u->window;
     (void)ImageDraw(d->layout->innerPanel->drawing,*u->resourceImages+resource,w->x+dx+32,y);
-    const HouseEconomyRecord *h=&c->houses[w->buildingId];
+    const BuildingRecord *h=&c->houses[w->buildingId];
     const int32_t index=HouseInventoryIndex(resource);
-    const uint32_t bits=h->unsupportedFood;
+    const uint32_t bits=(uint16_t)h->houseStockBeforeInventory;
     const int32_t amount=index>=0?h->marketStock[index]:
         bits<=INT16_MAX?(int32_t)bits:(int32_t)bits-65536;
     UiTextDrawNumber(d->text,d->fontBlack,amount,'@',d->employeeSuffix,
@@ -727,7 +727,7 @@ static void HouseEvolveGoods(const InfoHouseContentContext *c,int32_t imports)
     const InfoContentDrawContext *a=c->walkers->content;
     BuildingInfoLiveContext *u=Ui(a);
     *u->textWidth=0;*a->drawing->text->drawing->cursorY=0;
-    Description(a,127,c->houses[u->window->buildingId].evolveText+40,u->window->y+36);
+    Description(a,127,c->houses[u->window->buildingId].houseEvolveText+40,u->window->y+36);
     *a->drawing->text->drawing->cursorY=Add32(*a->drawing->text->drawing->cursorY,16);
     *u->textWidth=0;HouseNeededGoods(c,counts,count,imports);
 }
@@ -736,12 +736,12 @@ static void HouseWorst(const InfoHouseContentContext *c)
     const InfoContentDrawContext *a=c->walkers->content;
     BuildingInfoLiveContext *u=Ui(a);const BuildingInfoLiveState *w=u->window;
     *u->textWidth=0;*a->drawing->text->drawing->cursorY=0;
-    HouseLabel(c,127,c->houses[w->buildingId].evolveText+40,w->x+32,w->y+36,0);
-    const BuildingTypeRecord *worst=&u->buildings[w->worstDesirabilityBuilding];
+    HouseLabel(c,127,c->houses[w->buildingId].houseEvolveText+40,w->x+32,w->y+36,0);
+    const BuildingRecord *worst=&u->buildings[w->worstDesirabilityBuilding];
     const int32_t vacant=worst->buildingType==HouseCrudeHut&&worst->housePopulation==0;
     HouseLabel(c,vacant?128:41,vacant?0:worst->buildingType,w->x+32+*u->textWidth,w->y+36,0xf800);
     HouseRaw(c,c->closeParenthesis,w->x+32+*u->textWidth,w->y+36);
-    Description(a,127,c->houses[w->buildingId].evolveText+41,w->y+52);
+    Description(a,127,c->houses[w->buildingId].houseEvolveText+41,w->y+52);
 }
 /* Whole50E570. Inventory WORDs, evolve BYTE, sickness BYTE and elapsed
  * condition DWORD retain their Native widths and actual pool aliases. */
@@ -760,7 +760,7 @@ void InfoDrawHouse(const InfoHouseContentContext *c)
     InfoLayoutDrawInnerPanel(d->layout,w->x+16,w->y+148,w->widthBlocks-2,10,w->x,w->y);
     InfoDrawHousePopulation(a,w->y+154);
     InfoDrawHouseTaxes(a,w->y+194);InfoDrawHouseCrime(a,w->y+214);
-    if(c->models[c->houses[w->buildingId].level].foodTypes==0)
+    if(c->models[c->houses[w->buildingId].subtype].foodTypes==0)
         InfoUiDrawMultiline(d->layout,d->wrapped,d->fontGreen,127,33,w->x+36,w->y+234,
             (w->widthBlocks-6)*16,*u->fontGreen,0,w->x,w->y);
     for(int32_t i=0;i<*u->foodCount;++i)
@@ -774,7 +774,7 @@ void InfoDrawHouse(const InfoHouseContentContext *c)
             Building(a)->houseDiseaseCountdown,w->x+32+*u->textWidth,w->y+76,*u->fontBlack,0);
         return;
     }
-    const int32_t evolve=c->houses[w->buildingId].evolveText;
+    const int32_t evolve=c->houses[w->buildingId].houseEvolveText;
     if(evolve==62)HouseWorst(c);
     else if(evolve==68||evolve==72)HouseEvolveGoods(c,0);
     else if(evolve==70||evolve==74)HouseEvolveGoods(c,1);

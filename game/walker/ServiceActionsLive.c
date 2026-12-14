@@ -7,8 +7,8 @@
 #include "walker/TerrainUsageIds.h"
 #include "walker/WalkerStateIds.h"
 
-_Static_assert(offsetof(BuildingTypeRecord, walkerId) == 0x2a &&
-    offsetof(BuildingTypeRecord, walkerId2) == 0x2c, "native owner slots");
+_Static_assert(offsetof(BuildingRecord, walkerId) == 0x2a &&
+    offsetof(BuildingRecord, walkerId2) == 0x2c, "native owner slots");
 
 typedef struct ServiceWalker {
     uint8_t type, secondOwner;
@@ -39,7 +39,7 @@ void WalkerServiceAction(const ServiceActionContext *c)
 {
     int32_t id = *c->currentWalker;
     WalkerQueryRecord *w = &c->walkers[id];
-    const BuildingTypeRecord *home = &c->buildings[w->buildingId];
+    const BuildingRecord *home = &c->buildings[w->buildingId];
     const ServiceWalker *s = NULL;
     int32_t direction;
 

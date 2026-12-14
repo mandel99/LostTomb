@@ -6,7 +6,7 @@
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerTypeIds.h"
 
-_Static_assert(offsetof(BuildingTypeRecord,resourceId)==0x43,"native resource BYTE");
+_Static_assert(offsetof(BuildingRecord,resourceId)==0x43,"native resource BYTE");
 _Static_assert(offsetof(BuildingModelRecord,laborers)==0x14,"native labor DWORD");
 _Static_assert(offsetof(MonumentDefinition,unknown0c)+2==0x0e,"native advisor BYTE");
 _Static_assert(offsetof(CityRecord,monumentDefinitionIds)==0x4730,"native goal DWORDs");
@@ -26,7 +26,7 @@ int32_t InfoPyramidFromComplex(
     uint32_t id=1;
     s->pyramidPlacement->targetBuilding=(uint32_t)building;
     do {
-        const BuildingTypeRecord *b=&s->buildings[id];
+        const BuildingRecord *b=&s->buildings[id];
         if(b->state!=BuildingStateUnused&&b->buildingType==Pyramid) {
             uint32_t kind=b->pyramidSizeVariant;
             if(PyramidHasComplexTemple((int32_t)*s->pyramidStyle,
@@ -46,11 +46,11 @@ int32_t InfoPyramidFromComplex(
     return building;
 }
 
-static const BuildingTypeRecord *Selected(const InfoAdvisorButtonsContext *c)
+static const BuildingRecord *Selected(const InfoAdvisorButtonsContext *c)
 { return &c->ui->buildings[c->ui->window->buildingId]; }
 static void Workers(const InfoAdvisorButtonsContext *c,volatile uint32_t *out)
 {
-    const BuildingTypeRecord *b=Selected(c);
+    const BuildingRecord *b=Selected(c);
     if(b->numWorkers<c->models[b->buildingType].laborers)out[1]=1;
 }
 static int Material(uint32_t resource)

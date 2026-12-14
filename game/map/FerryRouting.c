@@ -137,7 +137,7 @@ int32_t MapWaterPath4dir(FerryMapContext *c,int32_t route,int32_t targetX,int32_
 
 void FerryUpdateTiles(FerryContext *f,int32_t building,uint8_t enabled,int32_t marker)
 {
-    const BuildingTypeRecord *const b=&f->buildings[building];
+    const BuildingRecord *const b=&f->buildings[building];
     const int32_t linked=b->linkedFerryBuildingId;
     if(linked<=0) return;
     FerryMapContext *const c=f->map;

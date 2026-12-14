@@ -8,9 +8,9 @@
 #include "core/PercentageScale.h"
 #include "walker/WalkerTypeIds.h"
 
-static BuildingTypeRecord *Building(GuildSpawnContext *c, int32_t id)
+static BuildingRecord *Building(GuildSpawnContext *c, int32_t id)
 {
-    return (BuildingTypeRecord *)(void *)c->buildings + id;
+    return c->buildings + id;
 }
 
 static WalkerQueryRecord *Walker(GuildSpawnContext *c, int32_t id)
@@ -20,7 +20,7 @@ static WalkerQueryRecord *Walker(GuildSpawnContext *c, int32_t id)
 
 /* Common prologue; returns the allowed walker count or 0. minOne keeps the
    0x004612C0 quirk in which 1..24 percent still allows one walker. */
-static int32_t AllowedWalkers(GuildSpawnContext *c, BuildingTypeRecord *b, int32_t id, int minOne)
+static int32_t AllowedWalkers(GuildSpawnContext *c, BuildingRecord *b, int32_t id, int minOne)
 {
     int32_t pct;
     if (b->housesCovered < 1)
@@ -40,7 +40,7 @@ static int32_t AllowedWalkers(GuildSpawnContext *c, BuildingTypeRecord *b, int32
 }
 
 /* Count gate: the native code clears the spawn delay between two equal checks. */
-static int MaySpawn(BuildingTypeRecord *b, int32_t allowed)
+static int MaySpawn(BuildingRecord *b, int32_t allowed)
 {
     if (allowed == 0 || b->assignedWalkerCount >= allowed)
         return 0;
@@ -48,7 +48,7 @@ static int MaySpawn(BuildingTypeRecord *b, int32_t allowed)
     return b->assignedWalkerCount < allowed;
 }
 
-static int32_t Create(GuildSpawnContext *c, BuildingTypeRecord *b, int32_t id, int32_t type)
+static int32_t Create(GuildSpawnContext *c, BuildingRecord *b, int32_t id, int32_t type)
 {
     const int32_t w = c->createWalker(c->user, b->player, type, *c->roadX,
         *c->roadY, WalkerDirectionTop);
@@ -61,7 +61,7 @@ static int32_t Create(GuildSpawnContext *c, BuildingTypeRecord *b, int32_t id, i
 
 /* Dispatch tail shared by 0x004612C0 and 0x00461720: claim the job, consume
    100 units of `counter` and clear the current walker's roam length. */
-static void Dispatch(GuildSpawnContext *c, BuildingTypeRecord *b, int32_t w,
+static void Dispatch(GuildSpawnContext *c, BuildingRecord *b, int32_t w,
     int16_t *counter, int clearStock)
 {
     Walker(c, w)->actionState = 9;
@@ -82,7 +82,7 @@ static void MakeGhost(GuildSpawnContext *c, int32_t w)
 
 void GuildSpawnMonumentWorker(GuildSpawnContext *c, int32_t buildingId)
 {
-    BuildingTypeRecord *b = Building(c, buildingId);
+    BuildingRecord *b = Building(c, buildingId);
     int32_t w;
     if (!MaySpawn(b, AllowedWalkers(c, b, buildingId, 1)) || b->guildMaterialStock < 400)
         return;
@@ -92,7 +92,7 @@ void GuildSpawnMonumentWorker(GuildSpawnContext *c, int32_t buildingId)
     Walker(c, w)->roamLength = 0;
     if (c->findMonumentJob(c->user, Walker(c, w)->x,
             Walker(c, w)->y, w))
-        Dispatch(c, b, w, &b->storageLinkAmount, 1);
+        Dispatch(c, b, w, &b->storedAmount, 1);
     else
         MakeGhost(c, w);
 }
@@ -100,7 +100,7 @@ void GuildSpawnMonumentWorker(GuildSpawnContext *c, int32_t buildingId)
 static void SpawnSimple(GuildSpawnContext *c, int32_t buildingId, int32_t type,
     int clearLoads)
 {
-    BuildingTypeRecord *b = Building(c, buildingId);
+    BuildingRecord *b = Building(c, buildingId);
     int32_t w;
     if (!MaySpawn(b, AllowedWalkers(c, b, buildingId, 0)))
         return;
@@ -110,7 +110,7 @@ static void SpawnSimple(GuildSpawnContext *c, int32_t buildingId, int32_t type,
     b->assignedWalkerCount = (uint8_t)(b->assignedWalkerCount + 1);
     b->guildMaterialStock = 0;
     if (clearLoads)
-        b->storageLinkAmount = 0;
+        b->storedAmount = 0;
 }
 
 void GuildSpawnWalker51(GuildSpawnContext *c, int32_t buildingId)
@@ -125,7 +125,7 @@ void GuildSpawnWalker50(GuildSpawnContext *c, int32_t buildingId)
 
 void GuildSpawnArtisan(GuildSpawnContext *c, int32_t buildingId)
 {
-    BuildingTypeRecord *b = Building(c, buildingId);
+    BuildingRecord *b = Building(c, buildingId);
     int32_t w;
     if (!MaySpawn(b, AllowedWalkers(c, b, buildingId, 0)))
         return;
@@ -139,9 +139,9 @@ void GuildSpawnArtisan(GuildSpawnContext *c, int32_t buildingId)
         Dispatch(c, b, w, &b->secondaryInputStock, 0);
         return;
     }
-    if (b->storageLinkAmount > 99 && c->findLampTask(c->user,
+    if (b->storedAmount > 99 && c->findLampTask(c->user,
             Walker(c, w)->x, Walker(c, w)->y, w)) {
-        Dispatch(c, b, w, &b->storageLinkAmount, 0);
+        Dispatch(c, b, w, &b->storedAmount, 0);
         return;
     }
     MakeGhost(c, w);

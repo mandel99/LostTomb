@@ -8,7 +8,7 @@
 _Static_assert(offsetof(WalkerQueryRecord,useCrossCountry)==0x0c && offsetof(WalkerQueryRecord,attackTimer)==0x6b &&
     offsetof(WalkerQueryRecord,currentHeight)==0x78 && offsetof(WalkerQueryRecord,crossCountryTerrainTimer)==0x40 &&
     offsetof(WalkerQueryRecord,maxRoamLength)==0x42 && offsetof(WalkerQueryRecord,gridOffset)==0x20 &&
-    offsetof(BuildingTypeRecord,walkerId)==0x2a, "wall sentry layout");
+    offsetof(BuildingRecord,walkerId)==0x2a, "wall sentry layout");
 
 enum {   RouteReached = 8, RouteFinished = 9, RouteLost = 10,
      WallTerrain = 0x4000, GatehouseTerrain = 0x8000,
@@ -34,7 +34,7 @@ static void ReturnHome(const WallSentryLive *c)
     c->detachSlot(c->userData, *c->currentWalker);
 }
 
-static void Climb(const WallSentryLive *c, const BuildingTypeRecord *tower, int32_t speed)
+static void Climb(const WallSentryLive *c, const BuildingRecord *tower, int32_t speed)
 {
     WalkerQueryRecord *w = Current(c);
 
@@ -96,7 +96,7 @@ void WalkerWallSentryActionLive(const WallSentryLive *c)
 {
     int32_t id = *c->currentWalker, speed;
     WalkerQueryRecord *w = &c->walkers[id];
-    const BuildingTypeRecord *tower;
+    const BuildingRecord *tower;
     uint32_t terrain;
 
     w->terrainUsage = TerrainUsageWalls;

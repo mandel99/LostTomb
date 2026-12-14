@@ -8,7 +8,7 @@ typedef struct SceneRouting {
     const SavedGameGeometry *geometry;  /* 0x00BCA2D0: width, height, start, border */
     uint32_t *terrain;                         /* 0x00AF598C */
     const int16_t *buildingIds;               /* 0x00B4E6FC */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const uint8_t *tileDirection, *random;    /* 0x00ADC36C 0x00ACF85C */
     uint32_t *images;                          /* 0x00B7482C */
     uint8_t *edges, *footprints;               /* 0x00B67D1C 0x00B285CC */

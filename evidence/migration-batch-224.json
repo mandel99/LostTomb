@@ -1,0 +1,25 @@
+{
+  "batch": 224,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Building record views merged into one BuildingRecord; no function migrated",
+  "method": "Thirteen partial declarations of the 264-byte building record are replaced by BuildingRecord, now in its own header, whose members gained the names the views used (entertainer walkers, aqueduct links, market stock, devolve delay, missing space to expand). Contexts hold typed building pointers instead of bytes.",
+  "named": 0,
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "97bb6b281461e48b253766d6b38bb85581e5f7b8592d0bfb97a3ba04876a6510",
+    "library_sha256": "b658359c3bb9a1f3f0e9fa6e83a303140d4933cd0ff7a609a7ec0609f31fe8da",
+    "executable_sha256": "7eafd6491dd82c53136fb17cbbabaeacd44d526f709998425fbd83e749709f98",
+    "cmake_sha256": "fca0839019fbce05d62a61eee82b469dff32f090a5886325f43de78191438fb3",
+    "migration_workflow_sha256": "16054ee82f7de43deddae845ca4a5132e36b0fde248207410f1cb0e607321cd9"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX",
+    "result": "0 warnings"
+  },
+  "object_comparison": {
+    "method": "Every section and relocation target of every object file before and after, with the renamed symbols mapped",
+    "result": "1005 or more of 1011 objects identical to the previous checkpoint. Stages stores the same WORD from a sign-extended constant; the others differ only in the order of pooled constants."
+  }
+}

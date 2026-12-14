@@ -6,9 +6,9 @@
 
 _Static_assert(sizeof(BuildingImageProperty)==20 &&
     offsetof(BuildingImageProperty,imageGroup)==8 &&
-    offsetof(BuildingTypeRecord,venueGridOffset)==0xd0 &&
-    offsetof(BuildingTypeRecord,venueOrientation)==0xd4 &&
-    offsetof(BuildingTypeRecord,venueHasPlaza)==0xd8,
+    offsetof(BuildingRecord,venueGridOffset)==0xd0 &&
+    offsetof(BuildingRecord,venueOrientation)==0xd4 &&
+    offsetof(BuildingRecord,venueHasPlaza)==0xd8,
     "native rotated building inputs");
 
 static int32_t Add(int32_t a,int32_t b)
@@ -17,11 +17,11 @@ static int32_t Sub(int32_t a,int32_t b)
 {return (int32_t)((uint32_t)a-(uint32_t)b);}
 static int32_t Image(RotatedBuildingContext *c,int32_t group)
 {return (int32_t)c->surface->groups[group].firstImage;}
-static BuildingTypeRecord *Building(RotatedBuildingContext *c,int32_t id)
+static BuildingRecord *Building(RotatedBuildingContext *c,int32_t id)
 {return &c->surface->buildings[id];}
 
 static void Square(RotatedBuildingContext *c,int32_t id,
-    BuildingTypeRecord *b,int32_t sprite,uint32_t terrain)
+    BuildingRecord *b,int32_t sprite,uint32_t terrain)
 {
     const uint8_t size=b->size;
     MapPlaceSurfaceSquare(c->surface,(uint16_t)id,b->x,b->y,
@@ -29,7 +29,7 @@ static void Square(RotatedBuildingContext *c,int32_t id,
 }
 
 static int32_t RelativeDirection(RotatedBuildingContext *c,
-    const BuildingTypeRecord *b)
+    const BuildingRecord *b)
 {
     int32_t d=Sub(b->orientation,*c->surface->orientation/2);
     if (d<0) d=Add(d,4);
@@ -48,7 +48,7 @@ static int32_t SphinxImage(RotatedBuildingContext *c,int32_t subtype)
 }
 
 static void Statue(RotatedBuildingContext *c,int32_t id,
-    BuildingTypeRecord *b,int32_t kind)
+    BuildingRecord *b,int32_t kind)
 {
     const uint8_t packed=b->orientation;
     const int32_t variant=packed>>4;
@@ -60,7 +60,7 @@ static void Statue(RotatedBuildingContext *c,int32_t id,
 }
 
 static void WaterBuilding(RotatedBuildingContext *c,int32_t id,
-    BuildingTypeRecord *b,int32_t kind)
+    BuildingRecord *b,int32_t kind)
 {
     const int32_t d=RelativeDirection(c,b);
     uint32_t sprite;
@@ -86,7 +86,7 @@ static void WaterBuilding(RotatedBuildingContext *c,int32_t id,
 }
 
 static void Venue(RotatedBuildingContext *c,int32_t id,
-    BuildingTypeRecord *b,int32_t kind)
+    BuildingRecord *b,int32_t kind)
 {
     if (kind==Bandstand) {
         const int32_t next=b->nextPartBuildingId;
@@ -123,7 +123,7 @@ void MapRefreshRotatedBuildingImages(RotatedBuildingContext *c)
 {
     const RotatedBuildingOperations *const ops=c->operations;
     for (int32_t id=1;id<=*c->highestId;++id) {
-        BuildingTypeRecord *const b=Building(c,id);
+        BuildingRecord *const b=Building(c,id);
         if (b->state==BuildingStateUnused) continue;
         const int32_t kind=b->buildingType;
         if (kind>=140 && kind<=ShrineGod9) {

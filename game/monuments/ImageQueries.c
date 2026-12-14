@@ -10,7 +10,7 @@ static void Load(MonumentQueryContext *c,const char *name,int32_t slot)
 uint32_t AbuSimbelQueryImage(MonumentQueryContext *c,
     int32_t id,uint32_t *flags)
 {
-    const BuildingTypeRecord *const b=&c->surface->buildings[id];
+    const BuildingRecord *const b=&c->surface->buildings[id];
     const int32_t kind=c->parts[b->subtype].kind;
     const uint32_t view=(uint32_t)(*c->surface->orientation/2);
     const int side=view==0 || view==3;
@@ -764,7 +764,7 @@ uint32_t CaesareumQueryImage(MonumentQueryContext *c,
 uint32_t LighthouseQueryImage(MonumentQueryContext *c,
     int32_t id,uint32_t *flags)
 {
-    const BuildingTypeRecord *const b=&c->surface->buildings[id];
+    const BuildingRecord *const b=&c->surface->buildings[id];
     const int32_t kind=c->parts[b->subtype].kind;
     if (kind==1) return Group(c,0);
     if (kind!=0) return 0;

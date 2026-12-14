@@ -31,7 +31,7 @@ typedef struct PyramidEntranceDirection {
     int32_t native04;
 } PyramidEntranceDirection;
 typedef struct SpecialEntryMap {
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const MastabaEntranceRow *mastabaEntries; /* 0x005F5498 */
     const PyramidEntranceRow *pyramidEntries; /* 0x005F3878 */
     const PyramidEntranceDirection *layoutDirections; /* 0x005E4EF8 */

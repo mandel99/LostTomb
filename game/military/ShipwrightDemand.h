@@ -9,5 +9,5 @@
  * walker pool (0x00BCD5F8). Clears a wharf's stale boat id in place. The
  * native result is AL only. */
 uint8_t ShipwrightBoatNeeded(
-    BuildingTypeRecord *buildings,
+    BuildingRecord *buildings,
     const WalkerQueryRecord *walkers, int32_t *walkerType);

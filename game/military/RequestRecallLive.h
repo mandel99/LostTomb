@@ -5,7 +5,7 @@
 #include "building/TypeQueries.h"
 typedef struct RequestRecallLive {
     LegionRequestContext *legions;
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const NativeOrderLineContext *line;
     FerryMapContext *ferry;
     const int32_t *currentPlayer; /* 0x00EAAC28 */

@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include "scenario/PlayerRecord.h"
+#include "building/BuildingRecord.h"
 
 typedef struct StorageGatheringOperations {
     void *userData;
@@ -10,7 +11,7 @@ typedef struct StorageGatheringOperations {
 } StorageGatheringOperations;
 
 typedef struct StorageGatheringContext {
-    const uint8_t *buildings;               /* 0x007999D8, stride 0x108 */
+    const BuildingRecord *buildings;               /* 0x007999D8, stride 0x108 */
     const uint8_t *storagePolicies;        /* 0x007900C2, 0xC4 per slot BYTE +0xC1 */
     const CityRecord *players;                 /* 0x00EA1870 */
     const uint32_t *currentPlayer;         /* 0x00EAAC28 */

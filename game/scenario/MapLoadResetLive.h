@@ -34,7 +34,7 @@ typedef struct MapLoadResetContext {
     EmpireHitObject *hitObjects; /* 0x0077F748 */
     RouteResetRecord *routeViews; /* 0x0077DE6F, the reset byte */
     CityViewContext *view;
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     const int32_t *highestId;
     int32_t *typeB6Count; /* 0x00BCB9B0 */
     void *user;

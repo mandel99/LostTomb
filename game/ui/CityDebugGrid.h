@@ -34,7 +34,7 @@ typedef struct CityDebugGridDrawContext {
     const uint32_t *tile; /* 0x0070E488, actual shared city scan */
     const int32_t *mode; /* 0x00E38E94, actual settings selector */
     const CityDebugGridValues *grids;
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     const WalkerQueryRecord *walkers;
     const BitmapFont *font;
     BitmapTextDrawState *text;

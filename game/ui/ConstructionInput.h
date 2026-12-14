@@ -11,7 +11,7 @@ typedef struct ConstructionInputContext {
     uint32_t *firstTile,*initialCellByte,*dragStarted; /*0x006059D0/BC96CC/6059E4*/
     int32_t *tool,*ferryState; /*0x006059E8/BCA310*/
     const int32_t *ferryFirstBuilding; /*0x00BC9800*/
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     const ConstructionUndoContext *undo;
     const ConstructionRouteContext *routes;
 } ConstructionInputContext;

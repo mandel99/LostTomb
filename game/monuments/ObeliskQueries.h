@@ -5,5 +5,5 @@
 
 /* Native004E59C0 returns full EAX; the old void decompilation loses it. */
 int32_t ObeliskFirstUnfinished(
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const CityRecord *players, const int32_t *currentPlayer);

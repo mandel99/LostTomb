@@ -4,7 +4,7 @@
 #include "building/TypeQueries.h"
 
 typedef struct ObeliskDrawContext {
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const MonumentSpotDrawContext *spotDraw;
     const MonumentWorkSpotBinding *smallSpots; /* 0x00586B08 */
     const MonumentWorkSpotBinding *largeSpots; /* 0x0058FE48 */

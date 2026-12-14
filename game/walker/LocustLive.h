@@ -18,7 +18,7 @@ typedef struct LocustLive {
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
     RandomGeneratorContext random; /* 0x00D3B364, pool 0x00D3B1C8, index 0x00D3B1C4 */
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
 } LocustLive;
 void WalkerLocustActionLive(const LocustLive *c); /* 0x004B03B0 */

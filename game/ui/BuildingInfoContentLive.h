@@ -10,6 +10,7 @@
 #include "commerce/TraderRecords.h"
 #include "map/BuildingAccessQueries.h"
 #include "population/HouseEconomy.h"
+#include "building/BuildingRecord.h"
 
 typedef struct InfoPreviewContext {
     BuildingInfoLiveContext *ui;
@@ -115,7 +116,7 @@ void InfoDrawTerrain(const InfoTerrainContentContext *);
 
 typedef struct InfoHouseContentContext {
     const InfoWalkerContentContext *walkers;
-    const HouseEconomyRecord *houses; /* 0x007999D8, alias of the building pool */
+    const BuildingRecord *houses; /* 0x007999D8, alias of the building pool */
     const HouseModel *models; /* 0x0070CDCC */
     const RoadAccessMap *roads;
     const InfoHouseTradeContext *trade;

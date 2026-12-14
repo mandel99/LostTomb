@@ -3,6 +3,7 @@
 
 #include <limits.h>
 #include "building/BuildMenuIds.h"
+#include "building/BuildingRecord.h"
 
 typedef struct WinnerCandidate {
     int32_t value;
@@ -54,16 +55,16 @@ void MissionRecordsStore(MissionRecordState *state,
     const char *const text = *state->currentText;
     if (text[6] == '1') {
         for (int32_t index = 1; index < state->buildingCount; ++index) {
-            const MissionBuildingRecord *const building =
+            const BuildingRecord *const building =
                 &state->buildings[index];
-            if (building->active != 1) continue;
-            switch (building->type) {
+            if (building->state != 1) continue;
+            switch ((uint16_t)building->buildingType) {
             case Mausoleum:
                 state->specialPositions->typeDeFirst =
-                    building->packedFirst;
+                    (uint16_t)building->originY;
                 state->specialPositions->typeDePacked =
-                    (uint16_t)(building->packedLow |
-                        (uint16_t)((uint32_t)building->packedHigh << 13));
+                    (uint16_t)((uint16_t)building->originX |
+                        (uint16_t)((uint32_t)(uint16_t)building->mausoleumOrientation << 13));
                 break;
             case AlexandriaLibrary:
                 state->specialPositions->typeE1X =
@@ -72,7 +73,7 @@ void MissionRecordsStore(MissionRecordState *state,
                     (uint16_t)(building->y + 2u);
                 break;
             case Lighthouse: {
-                const int32_t parent = index - building->parentOffset;
+                const int32_t parent = index - building->subtype;
                 state->specialPositions->typeE4X =
                     state->buildings[parent].x;
                 state->specialPositions->typeE4Y =

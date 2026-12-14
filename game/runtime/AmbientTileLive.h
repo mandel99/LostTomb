@@ -16,7 +16,7 @@ typedef struct AmbientTileLive {
     const uint8_t *ambientEnabled; /* 0x00E38EC0 */
     const int16_t *buildingIds; /* 0x00B4E6FC */
     const uint32_t *terrain; /* 0x00AF598C */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const AmbientTerrainSampleRow *terrainSamples; /* 0x00F54550 */
     const AmbientBuildingSampleRow *buildingSamples; /* 0x00F54670 */
     /* Temple subtype 13, 11 and the others. */

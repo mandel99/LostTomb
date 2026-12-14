@@ -3,7 +3,7 @@
 #include "building/ConstructionSupport.h"
 #include "monuments/ImageUpdates.h"
 typedef struct MonumentConstructionLive {
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     const int32_t *mapOrigin; /* 0x00BCA2D8 */
     const uint32_t *player; /* 0x00EAAC28 */
     const MonumentImagePart *sunParts; /* 0x00601DD8, 100 parts */

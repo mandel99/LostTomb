@@ -28,7 +28,7 @@ void WalkerCheckNextTerrainLive(const TerrainCheckLive*c,int32_t id){
     if(usage==TerrainUsageWalls){if(c->restrictedRoutes[tile]<0)w->direction=WalkerDirectionReroute;return;}
     int8_t land=c->landRoutes[tile];if(usage==TerrainUsageOpenTerrain){if(land==-1&&!(terrain&TerrainMaskWaterFloodplain))w->direction=WalkerDirectionReroute;return;}
     if((land==1||land==3)&&(w->type==WalkerNone||(w->type>Homeless&&w->type!=FuneralWalker))){Relocate(c,id);c->detachSlot(c->user,id);w->direction=WalkerDirectionReroute;}
-    const BuildingTypeRecord*b=c->buildings+bid;
+    const BuildingRecord*b=c->buildings+bid;
     if(masked&0x40000440u){if(*c->mode&&(masked&8)){switch(b->buildingType){case MudGatehouse:case BrickGatehouse:case Gatehouse:case MudGatehouseUp:case BrickGatehouseUp:case GatehouseUp:case Roadblock:w->direction=WalkerDirectionReroute;break;default:break;}}return;}
     if(masked&0xc000u){w->direction=WalkerDirectionReroute;return;}
     if(!(masked&8)){if((masked&4)||(masked&0x1000u))w->direction=WalkerDirectionReroute;return;}

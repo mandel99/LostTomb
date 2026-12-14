@@ -9,9 +9,9 @@
 #include "core/MemoryFill.h"
 #include "building/BuildingStateIds.h"
 
-static BuildingTypeRecord *Bld(const WaterLiftContext *c, int32_t id)
+static BuildingRecord *Bld(const WaterLiftContext *c, int32_t id)
 {
-    return (BuildingTypeRecord *)(void *)c->buildings + id;
+    return c->buildings + id;
 }
 
 void WaterLiftPropagationRebuild(const WaterLiftContext *c,
@@ -26,7 +26,7 @@ void WaterLiftPropagationRebuild(const WaterLiftContext *c,
     *c->workCursor = 0;
     *c->workCount = 0;
     for (int32_t id = 1; id <= *c->highestBuilding; ++id) {
-        BuildingTypeRecord *b = Bld(c, id);
+        BuildingRecord *b = Bld(c, id);
         uint8_t before;
         if (b->state != BuildingStateInUse || b->buildingType != WaterLift) {
             continue;
@@ -48,7 +48,7 @@ void WaterLiftPropagationRebuild(const WaterLiftContext *c,
         }
         do {
             const int32_t id = c->workList[(*c->workCursor)++];
-            BuildingTypeRecord *b = Bld(c, id);
+            BuildingRecord *b = Bld(c, id);
             if (b->waterAccessState == 2 && b->numWorkers > 0) {
                 b->waterAccessState = 1;
                 changed = 1;
@@ -64,7 +64,7 @@ void WaterLiftPropagationRebuild(const WaterLiftContext *c,
     } while (changed);
     *c->workCursor = 0;
     for (int32_t index = 0; index < limit; index = *c->workCursor) {
-        BuildingTypeRecord *b;
+        BuildingRecord *b;
         *c->workCursor = index + 1;
         b = Bld(c, c->workList[index]);
         if (b->numWorkers > 0 && b->waterAccessState != 0) {
@@ -73,7 +73,7 @@ void WaterLiftPropagationRebuild(const WaterLiftContext *c,
         }
     }
     for (int32_t id = 1; id <= *c->highestBuilding; ++id) {
-        BuildingTypeRecord *b = Bld(c, id);
+        BuildingRecord *b = Bld(c, id);
         const int16_t type = b->buildingType;
         int32_t image;
         if (b->state != BuildingStateInUse || (type != Well && type != WaterSupply)) {

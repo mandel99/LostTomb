@@ -29,7 +29,7 @@ typedef struct WalkerPhraseResult {
 
 typedef struct WalkerPhraseContext {
     WalkerQueryRecord *walkers; /* 0x00BCD5F8, 388-byte saved walkers */
-    BuildingTypeRecord *buildings; /* 0x007999D8, 264-byte buildings */
+    BuildingRecord *buildings; /* 0x007999D8, 264-byte buildings */
     volatile CityRecord *players; /* 0x00EA1870 */
     const volatile uint32_t *currentPlayer; /* 0x00EAAC28 */
     const BuildingModelRecord *models; /* 0x00705EA4, 40-byte rows */

@@ -27,7 +27,7 @@ static void LeaveFor(const FiremanLive *c, WalkerQueryRecord *w, int16_t x, int1
 }
 
 /* Walk back along the road from the tile found by the road search. */
-static int ReturnHome(const FiremanLive *c, const BuildingTypeRecord *home)
+static int ReturnHome(const FiremanLive *c, const BuildingRecord *home)
 {
     WalkerQueryRecord *w;
     if (!c->roadWithin(c->userData, home->x, home->y, home->size, 2)) {
@@ -44,7 +44,7 @@ static int ReturnHome(const FiremanLive *c, const BuildingTypeRecord *home)
 
 static void Douse(const FiremanLive *c, WalkerQueryRecord *w)
 {
-    BuildingTypeRecord *fire = &c->buildings[w->entertainmentBuildingId];
+    BuildingRecord *fire = &c->buildings[w->entertainmentBuildingId];
     int32_t dx, dy, direction;
 
     dx = w->x > fire->x ? w->x - fire->x : w->x < fire->x ? fire->x - w->x : 0;
@@ -73,7 +73,7 @@ void WalkerFiremanActionLive(const FiremanLive *c)
     WalkerQueryRecord *w = Current(c);
     const int32_t homeId = w->buildingId;
     const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
-    const BuildingTypeRecord *home = &c->buildings[homeId];
+    const BuildingRecord *home = &c->buildings[homeId];
     int32_t direction, group;
 
     w->terrainUsage = TerrainUsageRoads;

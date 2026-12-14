@@ -12,9 +12,9 @@ enum {
     GridWidth = 228
 };
 
-static BuildingTypeRecord *Building(CellCollapseContext *c, int32_t id)
+static BuildingRecord *Building(CellCollapseContext *c, int32_t id)
 {
-    return (BuildingTypeRecord *)(void *)c->buildings + id;
+    return c->buildings + id;
 }
 
 static CityRecord *Player(CellCollapseContext *c)
@@ -49,7 +49,7 @@ static int KeepsProperty(int16_t type)
 static void RobberyLosses(CellCollapseContext *c, int32_t id)
 {
     static const int32_t rates[5] = { 0, 15, 30, 60, 100 };
-    const BuildingTypeRecord *records = (const BuildingTypeRecord *)c->buildings;
+    const BuildingRecord *records = c->buildings;
     int32_t amount;
     if (BuildingIsMansion(records, id)) {
         AddPlayer(&Player(c)->collapseCount, 1);
@@ -97,14 +97,14 @@ static void RobberyLosses(CellCollapseContext *c, int32_t id)
 
 void CityCellCollapse(CellCollapseContext *c, int32_t x, int32_t y, int32_t cell)
 {
-    const BuildingTypeRecord *records = (const BuildingTypeRecord *)c->buildings;
+    const BuildingRecord *records = c->buildings;
     if (c->buildingIds[cell] < 1) {
         if (c->terrain[cell] & TerrainFlagWall)
             c->killSentriesAt(c->user, x, y);
         c->clearBuildingRect(c->user, 0, x, y, 1, 1);
     } else {
         const int32_t id = BuildingFollowLink(records, c->buildingIds[cell]);
-        BuildingTypeRecord *b = Building(c, id);
+        BuildingRecord *b = Building(c, id);
         int16_t type = b->buildingType;
         if ((uint8_t)BuildingTypeIsMonument(type) != 0)
             return;
@@ -144,7 +144,7 @@ int32_t CityDestroyFirstOfType(CellCollapseContext *c, int32_t type)
 {
     int32_t id;
     for (id = 1; id <= *c->highestBuilding; ++id) {
-        BuildingTypeRecord *b = Building(c, id);
+        BuildingRecord *b = Building(c, id);
         int32_t grid, size;
         if (b->state != BuildingStateInUse || b->buildingType != type)
             continue;

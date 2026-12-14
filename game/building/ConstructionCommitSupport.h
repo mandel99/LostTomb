@@ -22,4 +22,4 @@ void ConstructionFerryLandingPlaced(uint32_t *ferryState,
     const int32_t *building,CityWarningContext *warnings,MapBuildingUndo *undo);
 /* Complete native00485080; real525-slot undo pools and live264-byte records. */
 void MapUndoReleaseReservations(MapBuildingUndo *undo,
-    BuildingTypeRecord *live);
+    BuildingRecord *live);

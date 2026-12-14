@@ -505,7 +505,7 @@ int32_t BuildMenuCountItems(BuildMenuContext *c)
                         enabled = 1;
                 }
             } else if (kind == 0x61 && p->templeComplexPlaced != 0) {
-                const BuildingTypeRecord *buildings = c->monuments->demand->complex->buildings;
+                const BuildingRecord *buildings = c->monuments->demand->complex->buildings;
                 if (!TempleUpgradePresent(buildings,
                         p->templeComplexBuildingId, 1)) enabled = 1;
                 else enabled = !TempleUpgradePresent(buildings,

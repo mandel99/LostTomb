@@ -23,73 +23,6 @@
 #include "walker/TileChain.h"
 #include "scenario/PlayerRecord.h"
 
-/* Typed views of native records (generated; offsets checked with tools/disasm.py). */
-typedef struct GodEffectBuilding {
-    uint8_t state;
-    uint8_t owner;
-    uint8_t reserved[0x1];
-    uint8_t size;
-    uint8_t reserved2[0x1];
-    uint8_t houseSize;
-    int16_t x;
-    int16_t y;
-    uint8_t reserved3[0x2];
-    int32_t gridOffset;
-    int16_t type;
-    int16_t subtype;
-    int16_t loadsStored;
-    uint8_t reserved4[0x6];
-    int16_t housePopulation;
-    uint8_t reserved5[0xc];
-    int16_t celebrantWalkerId;
-    uint8_t reserved6[0x2];
-    int16_t frogWalkerId;
-    uint8_t reserved7[0x4];
-    uint8_t patrolCycle;
-    uint8_t reserved8[0x5];
-    int16_t nextPart;
-    uint8_t reserved9[0x4];
-    int16_t numWorkers;
-    uint8_t reserved10[0x12];
-    uint8_t pyramidVariant;
-    uint8_t pyramidWorkPhase;
-    uint8_t reserved11[0x31];
-    uint8_t houseIsSick;
-    uint8_t reserved12[0x39];
-    uint8_t storageSlot;
-    uint8_t reserved13[0x26];
-    int32_t plagueE8;
-    uint8_t reserved14[0x4];
-    int32_t plagueState;
-    uint8_t reserved15[0x8];
-    int32_t plagueFc;
-    uint8_t reserved16[0x8];
-} GodEffectBuilding;
-_Static_assert(sizeof(GodEffectBuilding) == 0x108 &&
-    offsetof(GodEffectBuilding, state) == 0x0 &&
-    offsetof(GodEffectBuilding, owner) == 0x1 &&
-    offsetof(GodEffectBuilding, celebrantWalkerId) == 0x2a &&
-    offsetof(GodEffectBuilding, numWorkers) == 0x40 &&
-    offsetof(GodEffectBuilding, size) == 0x3 &&
-    offsetof(GodEffectBuilding, houseSize) == 0x5 &&
-    offsetof(GodEffectBuilding, x) == 0x6 &&
-    offsetof(GodEffectBuilding, y) == 0x8 &&
-    offsetof(GodEffectBuilding, gridOffset) == 0xc &&
-    offsetof(GodEffectBuilding, type) == 0x10 &&
-    offsetof(GodEffectBuilding, subtype) == 0x12 &&
-    offsetof(GodEffectBuilding, loadsStored) == 0x14 &&
-    offsetof(GodEffectBuilding, housePopulation) == 0x1c &&
-    offsetof(GodEffectBuilding, frogWalkerId) == 0x2e &&
-    offsetof(GodEffectBuilding, patrolCycle) == 0x34 &&
-    offsetof(GodEffectBuilding, nextPart) == 0x3a &&
-    offsetof(GodEffectBuilding, pyramidVariant) == 0x54 &&
-    offsetof(GodEffectBuilding, pyramidWorkPhase) == 0x55 &&
-    offsetof(GodEffectBuilding, houseIsSick) == 0x87 &&
-    offsetof(GodEffectBuilding, storageSlot) == 0xc1 &&
-    offsetof(GodEffectBuilding, plagueE8) == 0xe8 &&
-    offsetof(GodEffectBuilding, plagueState) == 0xf0 &&
-    offsetof(GodEffectBuilding, plagueFc) == 0xfc,
-    "native PharaohGodEffectBuilding layout");
 
 typedef struct GodEffectWalker {
     uint8_t reserved[0xa];
@@ -164,7 +97,7 @@ _Static_assert(sizeof(GodFormation) == 0x90 &&
     "native PharaohGodFormation layout");
 
 typedef struct GodEffectContext {
-    GodEffectBuilding *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     const int32_t *highestBuildingId; /* 0x0078D790 */
     /* The same storage as walkerCreate->walkers. */
     GodEffectWalker *walkers; /* 0x00BCD5F8 */

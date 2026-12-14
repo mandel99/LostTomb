@@ -5,12 +5,12 @@
 #include "building/TypeQueries.h"
 
 int32_t CityHealthFindPlagueHouse(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t highestId);
 void CityHealthChange(int32_t *health, int32_t amount);
 
 typedef struct DiseaseUpdateContext {
-    BuildingTypeRecord *buildings;                    /* 0x007999D8 */
+    BuildingRecord *buildings;                    /* 0x007999D8 */
     const int16_t *buildingGrid;                            /* 0x00B4E6FC */
     const int32_t *highestBuildingId;                      /* 0x0078D790 */
     const int32_t *mapWidth, *mapHeight, *mapOrigin;      /* 0x00BCA2D0/D4/D8 */

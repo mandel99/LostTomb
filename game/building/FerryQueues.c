@@ -1,9 +1,9 @@
 #include "map/FerryRouting.h"
 #include <stddef.h>
 
-_Static_assert(sizeof(BuildingTypeRecord)==264 &&
-    offsetof(BuildingTypeRecord,linkedFerryBuildingId)==196 &&
-    offsetof(BuildingTypeRecord,ferryQueueId)==202 &&
+_Static_assert(sizeof(BuildingRecord)==264 &&
+    offsetof(BuildingRecord,linkedFerryBuildingId)==196 &&
+    offsetof(BuildingRecord,ferryQueueId)==202 &&
     sizeof(FerryQueueRecord)==224 &&
     sizeof(WalkerQueryRecord)==388 &&
     offsetof(WalkerQueryRecord,actionStateBeforeWait)==16 &&

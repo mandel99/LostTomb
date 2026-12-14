@@ -24,7 +24,7 @@ uint8_t MonumentResourceIsRequired(MonumentBuildRequirements *c,
                 return 1;
         } else {
             const int32_t id=c->demand->players[player].monumentBuildingIds[slot];
-            const BuildingTypeRecord *b;
+            const BuildingRecord *b;
             int32_t percent;
             uint8_t incomplete;
             if (!id) continue;

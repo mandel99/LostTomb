@@ -19,7 +19,7 @@ typedef struct MonumentSpotGroupDrawContext {
     const MonumentWorkSpotBinding *lighthouse; /* 0x005B0058 */
     /* Three bindings per royal tomb spot table, in table order. */
     const MonumentWorkSpotBinding *royalTomb; /* 0x005BE508 */
-    const BuildingTypeRecord *buildings;       /* 0x007999D8 */
+    const BuildingRecord *buildings;       /* 0x007999D8 */
     int32_t (*royalTombSpotTable)(void *userData,int32_t chamberKind);
     const MonumentSpotDrawOperations *operations;
     int32_t *libraryPositionVariant;                /* 0x00704DC0 */

@@ -15,7 +15,7 @@ typedef struct OccupancyState {
     const OccupancyOffset *offsets;    /* 0x005CC8C0 */
     const uint32_t *terrain;                  /* 0x00AF598C */
     const uint8_t *const *objects;            /* 0x00D05720 */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
 } OccupancyState;
 
 uint32_t RegionHasBlockingTile(OccupancyState *state,

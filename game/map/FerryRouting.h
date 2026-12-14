@@ -29,7 +29,7 @@ typedef struct FerryMapContext {
 } FerryMapContext;
 
 typedef struct FerryContext {
-    BuildingTypeRecord *buildings;  /* 0x007999D8 */
+    BuildingRecord *buildings;  /* 0x007999D8 */
     WalkerQueryRecord *walkers;     /* 0x00BCD5F8 */
     int16_t *slotWalkers;                 /* 0x00D04E58 */
     FerryQueueRecord *queues;       /* 0x00EAAF68 */

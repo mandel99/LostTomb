@@ -8,7 +8,7 @@ typedef struct RoadAccessContext {
     int32_t gridStart; /* 0x00BCA2D8 */
     const uint32_t *terrain; /* 0x00AF598C */
     const int16_t *buildingIds; /* 0x00B4E6FC */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const uint8_t *regions; /* 0x00A76AEC */
     /* The current player's largest road networks are at +0x46AC. */
     const CityRecord *players; /* 0x00EA1870 */

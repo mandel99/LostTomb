@@ -10,7 +10,7 @@ static int32_t Enabled(const MinimapMetricBindings *c,int mode,int slot)
 /* Overlay 4 calls 0x00434400 (the oracle total 0x00705C78 is never written). */
 static int32_t Religion(void *data,int32_t id)
 {
-    MinimapMetricBindings *c=data;const BuildingTypeRecord *b=&c->native->buildings[id];
+    MinimapMetricBindings *c=data;const BuildingRecord *b=&c->native->buildings[id];
     const OverlayBuilding o={.type=b->buildingType,.houseSize=b->houseSize,
         .numGods=(uint8_t)b->houseGodCount};
     return OverlayReligionHeight(c->tileMetrics,&o);
@@ -20,14 +20,14 @@ static int32_t DamageRisk(void *d,int32_t id){MinimapMetricBindings*c=d;return M
 /* Overlay 10 calls 0x00433E80 with the house crime risk +0xE4. */
 static int32_t Crime(void *data,int32_t id)
 {
-    MinimapMetricBindings *c=data;const BuildingTypeRecord *b=&c->native->buildings[id];
+    MinimapMetricBindings *c=data;const BuildingRecord *b=&c->native->buildings[id];
     const OverlayBuilding o={.type=b->buildingType,.houseSize=b->houseSize,.crimeRisk=b->houseCrimeRisk};
     return OverlayCrimeHeight(&o);
 }
 /* Overlay 11 calls 0x00433ED0 over the venue kinds 30..37 and 226. */
 static int32_t Entertainment(void *data,int32_t id)
 {
-    MinimapMetricBindings *c=data;const BuildingTypeRecord *b=&c->native->buildings[id];
+    MinimapMetricBindings *c=data;const BuildingRecord *b=&c->native->buildings[id];
     const OverlayBuilding o={.type=b->buildingType,.houseSize=b->houseSize,
         .entertainment=b->houseEntertainment};
     int32_t venues[9];
@@ -60,7 +60,7 @@ static int32_t Desirability(void*d,int32_t tile){MinimapMetricBindings*c=d;retur
 /* Overlay 29 calls 0x00434A10. */
 static int32_t Labor(void *data,int32_t id)
 {
-    MinimapMetricBindings *c=data;const BuildingTypeRecord *b=&c->native->buildings[id];
+    MinimapMetricBindings *c=data;const BuildingRecord *b=&c->native->buildings[id];
     const OverlayBuilding o={.houseSize=b->houseSize,.housesCovered=b->housesCovered};
     return OverlayLaborHeight(&o);
 }
@@ -71,13 +71,13 @@ static int32_t Missing(void*d,int32_t id){MinimapMetricBindings*c=d;return Minim
    The record names of these two risks still follow the health update. */
 static int32_t Malaria(void *data,int32_t id)
 {
-    MinimapMetricBindings *c=data;const BuildingTypeRecord *b=&c->native->buildings[id];
+    MinimapMetricBindings *c=data;const BuildingRecord *b=&c->native->buildings[id];
     const OverlayBuilding o={.houseSize=b->houseSize,.malariaRisk=b->housePlagueRisk};
     return OverlayMalariaHeight(&o);
 }
 static int32_t Disease(void *data,int32_t id)
 {
-    MinimapMetricBindings *c=data;const BuildingTypeRecord *b=&c->native->buildings[id];
+    MinimapMetricBindings *c=data;const BuildingRecord *b=&c->native->buildings[id];
     const OverlayBuilding o={.houseSize=b->houseSize,.plagueRisk=b->houseMalariaRisk};
     return OverlayDiseaseHeight(&o);
 }

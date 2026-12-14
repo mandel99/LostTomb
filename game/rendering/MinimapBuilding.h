@@ -7,7 +7,7 @@ typedef int32_t (*MinimapMetric)(void *,int32_t buildingOrTile);
 
 typedef struct MinimapBuilding {
     Minimap *map;
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     const uint8_t *footprints;
     const int32_t *typeImageIds; /*237 DWORDs, native5CE008*/
     const int32_t *houseImage,*overlayImage,*gardenImage,*specialImage,*buildingImage;

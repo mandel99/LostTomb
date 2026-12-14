@@ -8,7 +8,7 @@
 
 _Static_assert(offsetof(WalkerQueryRecord,hunterPreyId)==0x5e,"hunter target WORD");
 _Static_assert(offsetof(WalkerQueryRecord,carrierStockIndex)==0x7a,"stock index BYTE");
-_Static_assert(offsetof(BuildingTypeRecord,granaryFood)==0x56,"native refunded stock");
+_Static_assert(offsetof(BuildingRecord,granaryFood)==0x56,"native refunded stock");
 
 /* Whole current/old Unit01462 C, preserving full DWORD desired type. */
 int32_t WalkerFindTypeOnCurrentTile(const WalkerQueryRecord *walkers,

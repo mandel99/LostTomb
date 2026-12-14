@@ -55,13 +55,13 @@ __declspec(dllexport) uint32_t __cdecl fixture_run(const FixtureCase *f)
  map.terrain=PTR(uint32_t,0xaf598c);map.origin=I32(0xbca2d8);
  map.width=I32(0xbca2d0);map.height=I32(0xbca2d4);
  road.grid_start=map.origin;road.terrain=map.terrain;road.building_ids=PTR(const int16_t,0xb4e6fc);
- road.buildings=PTR(const BuildingTypeRecord,0x7999d8);road.regions=PTR(const uint8_t,0xa76aec);
+ road.buildings=PTR(const BuildingRecord,0x7999d8);road.regions=PTR(const uint8_t,0xa76aec);
  road.ranks=PTR(const RoadNetworkRank,0xea5f1c+0x49d8u*(uint32_t)*supply.current_player);
  road.ring_offsets=PTR(const int32_t,0x5cc9e0);road.ring_xy=PTR(const int32_t,0x5cce98);
  road.result_x=I32(0xd3b4e4);road.result_y=I32(0xd3b4e0);
  a.editor_active=w.editor_active;a.warning_shown=w.redraw;a.problem_messages=PTR(const int32_t,0xe950d4);
  a.warnings=&w;a.roads=&road;a.map=&map;a.patterns=(const int32_t (*)[24])(uintptr_t)0x5cc9e0;
- undo.live=road.buildings;undo.backup=PTR(BuildingTypeRecord,0xba7888);
+ undo.live=road.buildings;undo.backup=PTR(BuildingRecord,0xba7888);
  undo.ids=PTR(int16_t,0xba746c);undo.count=PTR(uint32_t,0xbc95f0);undo.available=PTR(uint32_t,0xbc9694);
  switch(f->operation){
  case 19:ConstructionWarningRoadAccess(&a,f->tool,f->x,f->y,f->size);break;

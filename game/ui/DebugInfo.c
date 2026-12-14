@@ -6,6 +6,7 @@
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
 #include "walker/WalkerMotionIds.h"
+#include "building/BuildingRecord.h"
 
 static void Center(const DebugInfoText *c, const char *text,
     int32_t x, int32_t y, int32_t width, int32_t font, uint32_t color)
@@ -355,9 +356,9 @@ enum debugPanelLayout {
 static void BuildingDrawnobuildinginfo(const DebugBuildingContext *s, int32_t y);
 static void BuildingTitle(const DebugBuildingContext *s, const char *text, int32_t y, int32_t font, int32_t color);
 static void BuildingDrawgoods(const DebugBuildingContext *s, const int16_t *inventory, int32_t y);
-static void BuildingDrawentertainmentinfo(const DebugBuildingContext *s, const DebugBuilding *b, int32_t y);
-static void BuildingDrawhouseinfo(const DebugBuildingContext *s, const DebugBuilding *b, int32_t y);
-static void BuildingDrawbuildingstock(const DebugBuildingContext *s, const DebugBuilding *b, int32_t y);
+static void BuildingDrawentertainmentinfo(const DebugBuildingContext *s, const BuildingRecord *b, int32_t y);
+static void BuildingDrawhouseinfo(const DebugBuildingContext *s, const BuildingRecord *b, int32_t y);
+static void BuildingDrawbuildingstock(const DebugBuildingContext *s, const BuildingRecord *b, int32_t y);
 static int32_t BuildingShowsrawmaterials(int32_t type);
 static void BuildingNum(const DebugBuildingContext *s, int32_t value, const char *label, int32_t x, int32_t y, int32_t color);
 static void BuildingHousemodelvalue(const DebugBuildingContext *s, int32_t value, int32_t x, int32_t y);
@@ -400,36 +401,35 @@ static void BuildingDrawgoods(const DebugBuildingContext *s, const int16_t *inve
     BuildingNum(s, inventory[8], " goods", *c->ui->drawing->cursorX + 8, y, DebugColorValue);
 }
 
-static void BuildingDrawentertainmentinfo(const DebugBuildingContext *s, const DebugBuilding *b, int32_t y)
+static void BuildingDrawentertainmentinfo(const DebugBuildingContext *s, const BuildingRecord *b, int32_t y)
 {
     const DebugInfoText *const c = s->text;
-    BuildingNum(s, b->data.entertainment.numShows, " shows", DebugColumnLeft, y, DebugColorValue);
+    BuildingNum(s, b->activeShowCount, " shows", DebugColumnLeft, y, DebugColorValue);
     *c->ui->drawing->cursorX = 0;
-    BuildingNum(s, b->data.entertainment.showDaysLeft[0], ", ", DebugColumnRightWide, y, DebugColorValue);
-    BuildingNum(s, b->data.entertainment.showDaysLeft[1], "  ", *c->ui->drawing->cursorX + DebugColumnRightWide, y, DebugColorValue);
-    BuildingNum(s, b->data.entertainment.showDaysLeft[2], "  ", *c->ui->drawing->cursorX + DebugColumnRightWide, y, DebugColorValue);
+    BuildingNum(s, b->jugglerShowDays, ", ", DebugColumnRightWide, y, DebugColorValue);
+    BuildingNum(s, b->musicianShowDays, "  ", *c->ui->drawing->cursorX + DebugColumnRightWide, y, DebugColorValue);
+    BuildingNum(s, b->dancerShowDays, "  ", *c->ui->drawing->cursorX + DebugColumnRightWide, y, DebugColorValue);
 }
 
-static void BuildingDrawhouseinfo(const DebugBuildingContext *s, const DebugBuilding *b, int32_t y)
+static void BuildingDrawhouseinfo(const DebugBuildingContext *s, const BuildingRecord *b, int32_t y)
 {
     const DebugInfoText *const c = s->text;
-    const DebugBuildingHouse *house = &b->data.house;
     int32_t servicesY = y + 192;
     *c->ui->drawing->cursorX = 0;
-    BuildingNum(s, house->juggler, "th", DebugColumnLeft, servicesY, DebugColorValue);
+    BuildingNum(s, b->houseBoothAccess, "th", DebugColumnLeft, servicesY, DebugColorValue);
     *c->ui->drawing->cursorX = 0;
-    BuildingNum(s, house->musician, ",", DebugHouseColumn2, servicesY, DebugColorValue);
+    BuildingNum(s, b->houseBandstandAccess, ",", DebugHouseColumn2, servicesY, DebugColorValue);
     *c->ui->drawing->cursorX = 0;
-    BuildingNum(s, house->dancer, " ", DebugColumnRight, servicesY, DebugColorValue);
+    BuildingNum(s, b->housePavilionAccess, " ", DebugColumnRight, servicesY, DebugColorValue);
     *c->ui->drawing->cursorX = 0;
-    BuildingNum(s, house->senet, "hi", DebugHouseColumn4, servicesY, DebugColorValue);
+    BuildingNum(s, b->houseSenetAccess, "hi", DebugHouseColumn4, servicesY, DebugColorValue);
     *c->ui->drawing->cursorX = 0;
-    BuildingNum(s, house->zoo, "hi", DebugHouseColumn5, servicesY, DebugColorValue);
+    BuildingNum(s, b->houseZooAccess, "hi", DebugHouseColumn5, servicesY, DebugColorValue);
     int32_t levelsY = y + 240;
-    BuildingNum(s, house->entertainment, " en", DebugColumnLeft, levelsY, DebugColorValue);
-    BuildingNum(s, house->education, " ed", DebugHouseColumn2, levelsY, DebugColorValue);
-    BuildingNum(s, house->health, " he", DebugColumnRight, levelsY, DebugColorValue);
-    BuildingNum(s, house->numGods, " re", DebugHouseColumn4, levelsY, DebugColorValue);
+    BuildingNum(s, b->houseEntertainment, " en", DebugColumnLeft, levelsY, DebugColorValue);
+    BuildingNum(s, (int8_t)b->houseEducationLevel, " ed", DebugHouseColumn2, levelsY, DebugColorValue);
+    BuildingNum(s, (int8_t)b->houseHealthLevel, " he", DebugColumnRight, levelsY, DebugColorValue);
+    BuildingNum(s, b->houseGodCount, " re", DebugHouseColumn4, levelsY, DebugColorValue);
     int32_t modelY = y + 252;
     const HouseModel *model = &s->models[b->subtype];
     BuildingHousemodelvalue(s, model->entertainment, DebugColumnLeft, modelY);
@@ -438,26 +438,26 @@ static void BuildingDrawhouseinfo(const DebugBuildingContext *s, const DebugBuil
     BuildingHousemodelvalue(s, model->health, DebugHouseColumn4, modelY);
 }
 
-static void BuildingDrawbuildingstock(const DebugBuildingContext *s, const DebugBuilding *b, int32_t y)
+static void BuildingDrawbuildingstock(const DebugBuildingContext *s, const BuildingRecord *b, int32_t y)
 {
     const DebugInfoText *const c = s->text;
-    if (b->type == WaterLift) {
+    if (b->buildingType == WaterLift) {
         *c->ui->drawing->cursorX = 0;
         BuildingLabel(s, "aqua links", DebugColumnLeft, y, DebugColorValue);
-        for (int32_t i = 0; i < (int32_t) (sizeof(b->data.waterLift.aqueductLinks) / sizeof(b->data.waterLift.aqueductLinks[0])); i++) {
-            BuildingNum(s, b->data.waterLift.aqueductLinks[i], " ", *c->ui->drawing->cursorX + 8, y, DebugColorValue);
+        for (int32_t i = 0; i < (int32_t) (sizeof(b->aqueductLinks) / sizeof(b->aqueductLinks[0])); i++) {
+            BuildingNum(s, b->aqueductLinks[i], " ", *c->ui->drawing->cursorX + 8, y, DebugColorValue);
         }
-    } else if (b->type == Granary || b->type == GranaryUp) {
+    } else if (b->buildingType == Granary || b->buildingType == GranaryUp) {
         *c->ui->drawing->cursorX = 0;
         BuildingLabel(s, "food", DebugColumnLeft, y, DebugColorValue);
         for (int32_t i = 0; i < 7; i++) {
-            BuildingNum(s, b->data.granary.resourceStored[i], " ", *c->ui->drawing->cursorX + 8, y, DebugColorValue);
+            BuildingNum(s, b->granaryResourceStored[i], " ", *c->ui->drawing->cursorX + 8, y, DebugColorValue);
             *c->ui->drawing->cursorX = *c->ui->drawing->cursorX - 4;
         }
-    } else if (BuildingShowsrawmaterials(b->type)) {
+    } else if (BuildingShowsrawmaterials(b->buildingType)) {
         *c->ui->drawing->cursorX = 0;
         BuildingLabel(s, "raw_materials", DebugColumnLeft, y, DebugColorValue);
-        BuildingNum(s, b->loadsStored, " ", *c->ui->drawing->cursorX + 8, y, DebugColorValue);
+        BuildingNum(s, b->storedAmount, " ", *c->ui->drawing->cursorX + 8, y, DebugColorValue);
     }
 }
 
@@ -525,15 +525,15 @@ void DebugBuildingDraw(const DebugBuildingContext *s)
         BuildingDrawnobuildinginfo(s, y);
         return;
     }
-    const DebugBuilding *b = &s->buildings[id];
+    const BuildingRecord *b = &s->buildings[id];
     BuildingNum(s, id, " = building no", DebugColumnLeft, y + 24, b->state != BuildingStateInUse ? DebugColorWarning : DebugColorValue);
-    BuildingNum(s, b->type, " = type", DebugColumnLeft, y + 60, DebugColorValue);
+    BuildingNum(s, b->buildingType, " = type", DebugColumnLeft, y + 60, DebugColorValue);
     BuildingNum(s, b->subtype, " = sub_type", DebugColumnRight, y + 60, DebugColorValue);
     BuildingDrawbuildingstock(s, b, y + 72);
     BuildingNum(s, b->housePopulation, " = pop", DebugColumnLeft, y + 84, DebugColorValue);
-    BuildingNum(s, b->loadsStored, " = goods", DebugColumnRight, y + 84, DebugColorValue);
+    BuildingNum(s, b->storedAmount, " = goods", DebugColumnRight, y + 84, DebugColorValue);
     BuildingNum(s, b->housesCovered, " = acc", DebugColumnLeft, y + 96, DebugColorValue);
-    BuildingNum(s, b->percentageHousesCovered, " = rel", DebugColumnRight, y + 96, DebugColorValue);
+    BuildingNum(s, b->laborShare, " = rel", DebugColumnRight, y + 96, DebugColorValue);
     BuildingNum(s, b->immigrantWalkerId, " = immigrant", DebugColumnLeft, y + 108, DebugColorValue);
     if (b->walkerId2 != 0) {
         BuildingNum(s, b->walkerId2, " = SUB agent", DebugColumnRight, y + 108, DebugColorValue);
@@ -544,17 +544,17 @@ void DebugBuildingDraw(const DebugBuildingContext *s)
     BuildingNum(s, b->roadNetworkId, " = roadnet", DebugColumnRight, y + 120, DebugColorValue);
     BuildingNum(s, b->housePopulationRoom, " = spare room", DebugColumnLeft, y + 132, DebugColorValue);
     BuildingNum(s, b->damageRisk, " = damage", DebugColumnRight, y + 132, DebugColorValue);
-    if (b->hasWaterAccess != 0) {
-        BuildingNum(s, b->hasWaterAccess, " = water sup", DebugColumnLeft, y + 144, DebugColorValue);
+    if (b->waterAccessState != 0) {
+        BuildingNum(s, b->waterAccessState, " = water sup", DebugColumnLeft, y + 144, DebugColorValue);
     } else if (b->hasWellAccess != 0) {
         BuildingNum(s, b->hasWellAccess, " = well sup", DebugColumnLeft, y + 144, DebugColorValue);
     } else {
         BuildingNum(s, 0, " = no water", DebugColumnLeft, y + 144, DebugColorValue);
     }
     BuildingNum(s, b->waterDependency, " = water dep", DebugColumnRight, y + 144, DebugColorValue);
-    BuildingNum(s, b->unreachableTicks, " = no contact with rome", DebugColumnLeft, y + 156, DebugColorValue);
+    BuildingNum(s, (int16_t)b->accessFailureTicks, " = no contact with rome", DebugColumnLeft, y + 156, DebugColorValue);
     BuildingNum(s, b->numWorkers, " = employees", DebugColumnRight, y + 168, DebugColorValue);
-    BuildingNum(s, b->houseTaxCoverage, " = tax cvr", DebugColumnLeft, y + 180, DebugColorValue);
+    BuildingNum(s, b->taxCollectorService, " = tax cvr", DebugColumnLeft, y + 180, DebugColorValue);
     BuildingNum(s, b->houseHighestPopulation, " = max pop", DebugColumnRight, y + 180, DebugColorValue);
     int32_t isHouse = b->houseSize != 0;
     if (isHouse) {
@@ -564,8 +564,8 @@ void DebugBuildingDraw(const DebugBuildingContext *s)
     }
     BuildingNum(s, (*s->selectedGrid), " = over ptr", DebugColumnLeft, y + 204, DebugColorLabel);
     if (isHouse) {
-        BuildingDrawgoods(s, b->data.house.inventory, y + 220);
-    } else if (b->type == Bazaar || b->type == BazaarUp) {
-        BuildingDrawgoods(s, b->data.market.inventory, y + 220);
+        BuildingDrawgoods(s, b->houseInventory, y + 220);
+    } else if (b->buildingType == Bazaar || b->buildingType == BazaarUp) {
+        BuildingDrawgoods(s, b->stockSlots, y + 220);
     }
 }

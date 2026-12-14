@@ -321,7 +321,7 @@ static void OverlayEvolveText(void *data,int32_t building) /* 0x00454190 */
     const uint32_t *const influence=(const uint32_t *)
         SavedSceneNativeAddress(saved,0x00EADCD4u,4);
     const HouseEconomyContext economy={
-        (HouseEconomyRecord *)(void *)saved->view.buildings,r->host->houseModels,
+        saved->view.buildings,r->host->houseModels,
         saved->view.players,
         (const uint32_t *)(const void *)saved->view.currentPlayer,
         MissionSceneFoodCount(r->scene),MissionSceneFoodIds(r->scene),
@@ -436,7 +436,7 @@ static int32_t TopIsPalace(void *data,int32_t building)
 static int32_t TopMainBuilding(void *data,int32_t building)
 {
     const WindowsMissionRuntime *const r=data;
-    const BuildingTypeRecord *const buildings=
+    const BuildingRecord *const buildings=
         MissionSceneStorage(r->scene)->view.buildings;
     return BuildingMainPartId(buildings,building);
 }
@@ -2041,7 +2041,7 @@ int32_t WindowsMissionRuntimeGameFrame(
             .footprints=saved->view.properties,.buildingIds=saved->view.buildingIds,
             .edges=saved->view.edges,.random=saved->view.random,
             .desirability=(const int8_t *)SavedSceneNativeAddress(saved,0x00AC2D4Cu,1),
-            .buildings=(uint8_t *)(void *)saved->view.buildings,
+            .buildings=saved->view.buildings,
             /* 0x00BCD600 is eight bytes into the walker records. */
             .walkers=(const uint8_t *)(const void *)saved->view.walkers+8,
             .modelWorkers=(const uint8_t *)(const void *)&h->buildingModels[0].laborers,
@@ -2068,7 +2068,7 @@ int32_t WindowsMissionRuntimeGameFrame(
             .activeImage=(int32_t *)(void *)&h->bitmapCurrentGlyph,
             .buildings=saved->view.buildings};
         r->overlayColumns=(OverlayColumnContext){.column=&r->overlayColumnDraw,
-            .buildings=(const uint8_t *)(const void *)saved->view.buildings,
+            .buildings=saved->view.buildings,
             .images=saved->view.images,.edges=saved->view.edges,.tile=&r->groundScan.tile,
             .activeImage=(int32_t *)(void *)&h->bitmapCurrentGlyph,
             .orientation=(const int32_t *)(const void *)saved->view.cityOrientation,

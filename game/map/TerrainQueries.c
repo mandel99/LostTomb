@@ -964,7 +964,7 @@ void MapWaterSupplyClearCanals(
     const uint32_t *terrain, uint8_t *propertyFlags,
     uint8_t *canalWater, uint32_t *imageIds,
     const int16_t *buildingIds,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t gridStart, int32_t gridWidth, int32_t gridHeight,
     int32_t gridBorderSize, int32_t firstDryCanalImage)
 {

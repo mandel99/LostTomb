@@ -68,7 +68,7 @@ static int NeighborsBlocked(const MapSurfaceContext *c,int32_t tile)
 static int RetainBuilding(MapSurfaceContext *c,int32_t tile)
 {
     const int32_t id=c->buildingIds[tile];
-    const BuildingTypeRecord *b=&c->buildings[id];
+    const BuildingRecord *b=&c->buildings[id];
     const int32_t type=(int16_t)b->buildingType;
     if(type==Pyramid){
         const int32_t stage=PyramidEffectiveTileStage(c->buildings,

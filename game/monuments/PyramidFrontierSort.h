@@ -1,20 +1,8 @@
 #pragma once
 
 #include <stdint.h>
+#include "building/BuildingRecord.h"
 
-typedef struct PyramidBuildingRecord {
-    uint8_t reserved[6];
-    int16_t x;
-    int16_t y;
-    uint8_t reserved2[8];
-    int16_t rootOffset;
-    uint8_t reserved3[0x40];
-    uint8_t sizeVariant;
-    uint8_t reserved4;
-    uint8_t frontierColumn;
-    uint8_t frontierRow;
-    uint8_t reserved5[0xb0];
-} PyramidBuildingRecord;
 
 typedef struct PyramidLayoutEntry {
     uint32_t partOffset;
@@ -25,7 +13,7 @@ typedef void (*PyramidFrontierSortOperation)(
     void *userData, int32_t *parts, uint32_t count);
 
 typedef struct PyramidFrontierSortState {
-    PyramidBuildingRecord *buildings;
+    BuildingRecord *buildings;
     int32_t *frontierParts;                          /* 0x00EAAC44 */
     int32_t frontierCount;                           /* 0x00EAAF58 */
     int32_t pyramidStyle;                            /* 0x005E4EF4 */

@@ -67,7 +67,7 @@ int32_t CityBuildMenuNextItem(BuildMenuContext *c,
                         if (player->templeComplexPlaced == 0) {
                             if (c->enabled[other] != 0) return SignedBits(row);
                         } else {
-                            const BuildingTypeRecord *buildings =
+                            const BuildingRecord *buildings =
                                 c->monuments->demand->complex->buildings;
                             if (!TempleUpgradePresent(buildings,
                                 player->templeComplexBuildingId, 1))

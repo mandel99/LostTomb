@@ -12,19 +12,19 @@
 #include "commerce/ResourceIds.h"
 #include "commerce/TradeIds.h"
 
-static const BuildingTypeRecord *Record(const uint8_t *buildings, int32_t id)
+static const BuildingRecord *Record(const BuildingRecord *buildings, int32_t id)
 {
-    return (const BuildingTypeRecord *)(const void *)buildings + id;
+    return (const BuildingRecord *)(const void *)buildings + id;
 }
 
-static const BuildingTypeRecord *Bld(const ExportYardContext *c, int32_t id)
+static const BuildingRecord *Bld(const ExportYardContext *c, int32_t id)
 {
     return Record(c->buildings, id);
 }
 
 /* The storage record of a yard; storagePolicies views its resource states. */
 static const BuildingStorageRecord *Storage(const uint8_t *policies,
-    const BuildingTypeRecord *yard)
+    const BuildingRecord *yard)
 {
     return (const BuildingStorageRecord *)(const void *)(policies
         - offsetof(BuildingStorageRecord, resourceState)) + yard->storageId;
@@ -56,7 +56,7 @@ int32_t ExportYardSearch(const ExportYardContext *c,
     int32_t region, uint32_t network)
 {
     int32_t best = 10000, bestId = 0;
-    const BuildingTypeRecord *b;
+    const BuildingRecord *b;
 
     AdvanceResource(c);
     for (int32_t r = 1; r < 0x24; ++r) {
@@ -80,7 +80,7 @@ int32_t ExportYardSearch(const ExportYardContext *c,
         for (int32_t n = 0; n < 8; ++n) {
             part = Bld(c, part)->nextStorageBuildingId;
             if (part != 0 && Bld(c, part)->subtype == GetResource(c)
-                    && Bld(c, part)->storageLinkAmount > 0) {
+                    && Bld(c, part)->storedAmount > 0) {
                 --score;
             }
         }
@@ -119,7 +119,7 @@ int32_t ImportYardSearch(const ImportYardContext *c,
     int32_t region, uint32_t network)
 {
     int32_t best = 10000, bestId = 0;
-    const BuildingTypeRecord *b;
+    const BuildingRecord *b;
 
     AdvanceImport(c);
     for (int32_t r = 1; r < 0x24; ++r) {
@@ -154,13 +154,13 @@ int32_t ImportYardSearch(const ImportYardContext *c,
         }
         /* Native walks eight +0x3A links; a zero link reads record 0. */
         for (int32_t n = 0; n < 8; ++n) {
-            const BuildingTypeRecord *p;
+            const BuildingRecord *p;
             part = Record(c->buildings, part)->nextStorageBuildingId;
             p = Record(c->buildings, part);
             if (p->subtype == 0) {
                 score -= 8;
             }
-            if (part != 0 && p->subtype == ImportResource(c) && p->storageLinkAmount < 400) {
+            if (part != 0 && p->subtype == ImportResource(c) && p->storedAmount < 400) {
                 score -= 4;
             }
         }
@@ -203,7 +203,7 @@ int32_t TraderYardSearch(const TraderYardContext *c,
 {
     const WalkerQueryRecord *w = (const WalkerQueryRecord *)(const void *)c->walkers + walker;
     int32_t best = 10000, bestId = 0, importCount = 0;
-    const BuildingTypeRecord *b;
+    const BuildingRecord *b;
 
     for (int32_t r = 1; r < 0x24; ++r) {
         c->exportable[r] = o->canExport(o->userData, *c->currentPlayer, trader, r) != 0;
@@ -242,7 +242,7 @@ int32_t TraderYardSearch(const TraderYardContext *c,
             }
         }
         for (int32_t n = 0; n < 8; ++n) {
-            const BuildingTypeRecord *p;
+            const BuildingRecord *p;
             part = Record(c->buildings, part)->nextStorageBuildingId;
             p = Record(c->buildings, part);
             if (part != 0 && c->exportable[p->subtype] != 0) {
@@ -260,7 +260,7 @@ int32_t TraderYardSearch(const TraderYardContext *c,
                     if (held == 0) {
                         score -= 0x10;
                     }
-                    if (part != 0 && c->importable[held] != 0 && p->storageLinkAmount < 400
+                    if (part != 0 && c->importable[held] != 0 && p->storedAmount < 400
                             && held == TraderRotation(c)) {
                         score -= 8;
                     }

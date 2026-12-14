@@ -3,9 +3,9 @@
 #include "building/BuildingTypeIds.h"
 #include <stddef.h>
 
-_Static_assert(offsetof(BuildingTypeRecord,buildingType)==0x10 &&
-    offsetof(BuildingTypeRecord,houseIsMerged)==4 &&
-    offsetof(BuildingTypeRecord,gridOffset)==0x0c,
+_Static_assert(offsetof(BuildingRecord,buildingType)==0x10 &&
+    offsetof(BuildingRecord,houseIsMerged)==4 &&
+    offsetof(BuildingRecord,gridOffset)==0x0c,
     "native building-tile views");
 
 /* Completed prior MenuDragClearHelpers C; top-left search has no bounds guard. */
@@ -27,7 +27,7 @@ void MapClearBuildingTiles(MapBuildingTilesContext *c,
     int32_t building,int32_t x,int32_t y)
 {
     MapSurfaceContext *const s=c->surface;
-    const BuildingTypeRecord *const b=&s->buildings[building];
+    const BuildingRecord *const b=&s->buildings[building];
     uint32_t origin,mask=0x03052e84u,rows,columns,row=0;
     if (x<0 || y<0 || x>=s->map->width || y>=s->map->height) {
         *s->placementFailed=1;return;
@@ -98,7 +98,7 @@ void MapClearBuildingTiles(MapBuildingTilesContext *c,
 void HouseChangeTypeImage(MapSurfaceContext *s,
     const HouseImageData *data,int32_t building,int16_t kind)
 {
-    BuildingTypeRecord *const b=&s->buildings[building];
+    BuildingRecord *const b=&s->buildings[building];
     b->buildingType=kind;b->subtype=(int16_t)((uint16_t)kind-10u);
     const uint32_t merged=b->houseIsMerged;
     const int32_t index=b->subtype;

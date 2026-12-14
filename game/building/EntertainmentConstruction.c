@@ -7,12 +7,12 @@
 #include "building/BuildingTypeIds.h"
 #include "scenario/PlayerRecord.h"
 
-_Static_assert(sizeof(BuildingTypeRecord) == 264 &&
-    offsetof(BuildingTypeRecord, prevPartBuildingId) == 0x38 &&
-    offsetof(BuildingTypeRecord, nextPartBuildingId) == 0x3a &&
-    offsetof(BuildingTypeRecord, venueGridOffset) == 0xd0 &&
-    offsetof(BuildingTypeRecord, venueOrientation) == 0xd4 &&
-    offsetof(BuildingTypeRecord, venueHasPlaza) == 0xd8 &&
+_Static_assert(sizeof(BuildingRecord) == 264 &&
+    offsetof(BuildingRecord, prevPartBuildingId) == 0x38 &&
+    offsetof(BuildingRecord, nextPartBuildingId) == 0x3a &&
+    offsetof(BuildingRecord, venueGridOffset) == 0xd0 &&
+    offsetof(BuildingRecord, venueOrientation) == 0xd4 &&
+    offsetof(BuildingRecord, venueHasPlaza) == 0xd8 &&
     offsetof(FloodTile, isFloodplain) == 0x18,
     "native entertainment building and transient tile fields");
 

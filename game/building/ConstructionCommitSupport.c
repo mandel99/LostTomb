@@ -69,16 +69,16 @@ void ConstructionFerryLandingPlaced(uint32_t *ferryState,
  * captured once. A nonzero signedWORD ID is not replaced by a positive-ID
  * condition, and byteBF is cleared for every referenced record. */
 void MapUndoReleaseReservations(MapBuildingUndo *undo,
-    BuildingTypeRecord *live)
+    BuildingRecord *live)
 {
-    _Static_assert(sizeof(BuildingTypeRecord)==264 &&
-        offsetof(BuildingTypeRecord,demolitionMarked)==0xbf,
+    _Static_assert(sizeof(BuildingRecord)==264 &&
+        offsetof(BuildingRecord,demolitionMarked)==0xbf,
         "native reservation record fields");
     const int32_t count = (int32_t)*undo->count;
     for (uint32_t i = 0; (int32_t)i < count; ++i) {
         const int32_t id = undo->ids[i];
         if (id != 0) {
-            BuildingTypeRecord *b = &live[id];
+            BuildingRecord *b = &live[id];
             if (b->state == BuildingStateDeletedByPlayer) b->state = BuildingStateInUse;
             b->demolitionMarked = 0;
         }

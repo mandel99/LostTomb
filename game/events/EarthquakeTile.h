@@ -21,7 +21,7 @@ typedef struct EarthquakeTileOperations {
 } EarthquakeTileOperations;
 
 typedef struct EarthquakeTileState {
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     const int16_t *buildingIds;           /* 0x00B4E6FC */
     uint32_t *terrain;                     /* 0x00AF598C */
     const int32_t *gridStart;             /* 0x00BCA2D8 */

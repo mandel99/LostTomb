@@ -12,7 +12,7 @@ void WalkerChooseRoadTurn(const WalkerRoadTurnContext *,int32_t); /* 004B21D0 */
 
 typedef struct WalkerFireDispatchContext {
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     const int32_t *burningCount; /* 0x0078D804 */
     const int16_t *burningIds; /* 0x0078DD90 */
     /* Distinct from the burning count above. */

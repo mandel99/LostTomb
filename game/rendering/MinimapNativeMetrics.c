@@ -26,7 +26,7 @@ static bool FarmFaceIsVisible(const MinimapNativeMetrics *context,
 int32_t MinimapFireRiskHeight(
     const MinimapNativeMetrics *context, int32_t buildingId)
 {
-    const BuildingTypeRecord *building = &context->buildings[buildingId];
+    const BuildingRecord *building = &context->buildings[buildingId];
     if (building->buildingType == Firehouse || building->buildingType == BurningRuin ||
         !FarmFaceIsVisible(context, buildingId)) return 0;
     return building->fireRisk / 100;
@@ -36,7 +36,7 @@ int32_t MinimapFireRiskHeight(
 int32_t MinimapDamageRiskHeight(
     const MinimapNativeMetrics *context, int32_t buildingId)
 {
-    const BuildingTypeRecord *building = &context->buildings[buildingId];
+    const BuildingRecord *building = &context->buildings[buildingId];
     *context->activeSpriteImage = context->mapImage[*context->currentMapCell];
     if (building->buildingType == ArchitectPost ||
         !FarmFaceIsVisible(context, buildingId)) return 0;
@@ -47,7 +47,7 @@ int32_t MinimapDamageRiskHeight(
 int32_t MinimapTaxIncomeHeight(
     const MinimapNativeMetrics *context, int32_t buildingId)
 {
-    const BuildingTypeRecord *building = &context->buildings[buildingId];
+    const BuildingRecord *building = &context->buildings[buildingId];
     uint32_t total = 0;
     if (building->houseSize == 0) return 0;
     for (int32_t index = 0; index < 3; ++index)
@@ -85,7 +85,7 @@ static bool TypeUsesIdleDeliveryRule(int32_t type)
 bool MinimapStorageDeliveryMissing(
     MinimapNativeMetrics *context, int32_t buildingId)
 {
-    BuildingTypeRecord *building = &context->buildings[buildingId];
+    BuildingRecord *building = &context->buildings[buildingId];
     bool setMissing = false;
 
     if (building->houseSize != 0) return false;
@@ -96,7 +96,7 @@ bool MinimapStorageDeliveryMissing(
         setMissing = DeliveryWalkerIsActive(context, building->walkerId);
     } else if (TypeUsesIdleDeliveryRule(building->buildingType)) {
         setMissing = DeliveryWalkerIsActive(context, building->walkerId) ||
-            building->loadsStoredRender <= 0; /* native +0x3C */
+            building->storedAmount <= 0; /* native +0x3C */
     }
     if (setMissing) building->problemFlag = 1;
     return building->problemFlag != 0;
@@ -120,7 +120,7 @@ int32_t MinimapResourceHeight(
     const MinimapNativeMetrics *context, int32_t buildingId,
     int32_t resource, int32_t slot)
 {
-    const BuildingTypeRecord *building = &context->buildings[buildingId];
+    const BuildingRecord *building = &context->buildings[buildingId];
     const uint32_t base = (uint32_t)buildingId * 0x84u;
     int32_t amount;
 

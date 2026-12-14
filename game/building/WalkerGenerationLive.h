@@ -12,7 +12,7 @@
 /* Complete target routine 00462180, with explicit bindings for the live
  * state and original helper owners. */
 typedef struct WalkerGenerationLiveState {
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
     const BuildingModelRecord *models; /* 0x00705EA4 */
     const int32_t *highestBuilding; /* 0x0078D790 */

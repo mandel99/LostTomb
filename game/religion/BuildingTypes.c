@@ -13,7 +13,7 @@ enum {
 /* Complete zero-callee C translation of Pharaoh.exe 0x004C45A0.
  * The native building-array global is an explicit input here. */
 int32_t CityGodsCompareHouseLevels(
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const int32_t *firstBuildingId,
     const int32_t *secondBuildingId)
 {
@@ -49,7 +49,7 @@ static int32_t PtahBlessingResource(int32_t subtype)
 
 /* Complete two-callee C translation of Pharaoh.exe 0x004C3AC0. */
 int32_t PtahMinorBlessing(
-    BuildingTypeRecord *buildings,
+    BuildingRecord *buildings,
     const int32_t *buildingCountTotal,
     const int32_t *buildingCountIndustryActive,
     CrtRandom *random,
@@ -81,7 +81,7 @@ int32_t PtahMinorBlessing(
         }
         for (int32_t buildingId = 1;
              buildingId < BuildingRecordCount; ++buildingId) {
-            BuildingTypeRecord *const building =
+            BuildingRecord *const building =
                 &buildings[buildingId];
             if (building->state == BuildingStateInUse && building->buildingType == type) {
                 int32_t amount =

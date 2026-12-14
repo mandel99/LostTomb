@@ -2,7 +2,7 @@
 #include "building/TypeQueries.h"
 #include "runtime/TextLoading.h"
 typedef struct BuildingWarningContext {
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     TextSelection *text; /* 0x00E20764 */
     char *message; /* 0x00D3A4C0; caller guarantees original buffer capacity */
 } BuildingWarningContext;

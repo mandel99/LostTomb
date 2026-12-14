@@ -5,6 +5,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "building/BuildingRecord.h"
 
 typedef struct MissionMonumentRecord {
     uint8_t active;
@@ -21,22 +22,6 @@ typedef struct MissionMonumentRecord {
     uint8_t reserved6[0x14];
 } MissionMonumentRecord;
 
-typedef struct MissionBuildingRecord {
-    uint8_t active;
-    uint8_t reserved[5];
-    uint16_t x;
-    uint16_t y;
-    uint8_t reserved2[6];
-    uint16_t type;
-    int16_t parentOffset;
-    uint8_t reserved3[84];
-    uint16_t packedLow;
-    uint8_t reserved4[2];
-    uint16_t packedFirst;
-    uint8_t reserved5[2];
-    uint16_t packedHigh;
-    uint8_t reserved6[150];
-} MissionBuildingRecord;
 
 typedef struct MissionWinner {
     uint8_t resultId;
@@ -68,7 +53,7 @@ typedef struct MissionRecordState {
     uint32_t *storedPersonalSavings;                   /* 0x006FDCB8 */
     const MissionMonumentRecord *monuments;       /* 0x00BCB9C8 */
     int32_t monumentCount;                              /* 50 */
-    const MissionBuildingRecord *buildings;       /* 0x007999D8 */
+    const BuildingRecord *buildings;       /* 0x007999D8 */
     int32_t buildingCount;                              /* 4000 */
     MissionWinner *winners;                       /* 0x006FDCBC */
     MissionSpecialPositions *specialPositions;   /* 0x0070278C */
@@ -93,12 +78,6 @@ _Static_assert(offsetof(MissionMonumentRecord, type) == 4 &&
     offsetof(MissionMonumentRecord, eligible) == 0x42 &&
     offsetof(MissionMonumentRecord, value) == 0x7a,
     "native monument summary offsets");
-_Static_assert(sizeof(MissionBuildingRecord) == 0x108 &&
-    offsetof(MissionBuildingRecord, type) == 0x10 &&
-    offsetof(MissionBuildingRecord, packedLow) == 0x68 &&
-    offsetof(MissionBuildingRecord, packedFirst) == 0x6c &&
-    offsetof(MissionBuildingRecord, packedHigh) == 0x70,
-    "native building summary layout");
 _Static_assert(sizeof(MissionWinner) == 12,
     "native mission winner layout");
 

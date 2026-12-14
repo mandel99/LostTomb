@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdlib.h>
 
-_Static_assert(offsetof(BuildingTypeRecord,storageId)==0xc1 &&
+_Static_assert(offsetof(BuildingRecord,storageId)==0xc1 &&
     sizeof(BuildingStorageRecord)==196 &&
     offsetof(BuildingStorageRecord,resourceState)==10,
     "native selection storage fields");
@@ -79,7 +79,7 @@ static void SelectionAction(const BuildingInfoActionProviders *p,uint32_t token)
 static void StorageLimit(const BuildingInfoActionProviders *p)
 {
     BuildingInfoLiveContext *u=p->ui;
-    BuildingTypeRecord *b=&u->buildings[u->window->buildingId];
+    BuildingRecord *b=&u->buildings[u->window->buildingId];
     BuildingStorageRecord *storage=&u->storage[b->storageId];
     /* Resolve the real owner once; normalized owner0 addresses this selected
      * record directly. The shared whole C algorithm sees its original fields,

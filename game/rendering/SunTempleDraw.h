@@ -5,7 +5,7 @@
 #include "building/TypeQueries.h"
 
 typedef struct SunTempleDrawContext {
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     int32_t blockImageFirst; /* 0x00F56D74 */
     void *userData;
     void (*drawImage)(void *userData, int32_t image, int32_t x,

@@ -137,7 +137,7 @@ typedef struct BuildingInfoLiveOperations {
 
 typedef struct BuildingInfoLiveContext {
     BuildingInfoLiveState *window; /* 0x00EADCB8 */
-    BuildingTypeRecord *buildings; /* 0x007999D8, stride 264 */
+    BuildingRecord *buildings; /* 0x007999D8, stride 264 */
     WalkerQueryRecord *walkers; /* 0x00BCD5F8, stride 388 */
     NativeLegionRecord *formations; /* 0x00BCB9C8, stride 144 */
     BuildingStorageRecord *storage; /* 0x007900B8, stride 196 */

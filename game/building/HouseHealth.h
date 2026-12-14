@@ -5,7 +5,7 @@
 #include "scenario/ScenarioInitCustom.h"
 
 typedef struct HouseHealthContext {
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     const HouseModel *houseModels; /* 0x0070CDCC */
     const CityRecord *players;
     const uint32_t *currentPlayer;

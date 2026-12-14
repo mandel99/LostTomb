@@ -565,7 +565,7 @@ static enum BuildingInfoDrawSupport IndustryEmploymentReady(const BuildingInfoDr
 {
     const StorageInfoDrawContext *d=b->providers.storage;
     const BuildingInfoLiveContext *u=b->providers.ui;
-    const BuildingTypeRecord *selected=&u->buildings[u->window->buildingId];
+    const BuildingRecord *selected=&u->buildings[u->window->buildingId];
     if(!d->models||!d->contextIcons||!d->numberSuffix||!d->employeeSuffix)
         return InfoDrawMissingContext;
     if(selected->numWorkers<d->models[selected->buildingType].laborers) {
@@ -587,7 +587,7 @@ static enum BuildingInfoDrawSupport IndustryReady(const BuildingInfoDrawBindings
     } else if(!b->operations.buildingBackground||!b->operations.buildingBackground[type])
         return InfoDrawUnsupportedType;
     const BuildingInfoLiveContext *u=p->ui;
-    const BuildingTypeRecord *selected=&u->buildings[u->window->buildingId];
+    const BuildingRecord *selected=&u->buildings[u->window->buildingId];
     if(type==Well) {
         const MapHouseWaterContext *water=i->houseWater;
         if(!water||!water->buildingIds||!water->resultX||!water->resultY)
@@ -790,7 +790,7 @@ enum BuildingInfoDrawSupport BuildingInfoDrawBackgroundSupport(
     if(!b->operations.cityBackground||!CityReady(p->city))return InfoDrawMissingCityPass;
     const BuildingInfoLiveContext *u=p->ui;
     if(!u->soundChannels||!u->soundEnabled||!u->soundVolume)return InfoDrawMissingContext;
-    const BuildingTypeRecord *selected=&u->buildings[u->window->buildingId];
+    const BuildingRecord *selected=&u->buildings[u->window->buildingId];
     int32_t soundType=selected->buildingType;
     if(soundType==Fort) {
         if(selected->subtype==Charioteer)soundType=FortCharioteers;

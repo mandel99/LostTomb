@@ -11,7 +11,7 @@
 
 /* Native0x00485F70; completed C owner reused with explicit state. */
 void CityRebuildBuildingTilesAndWalkerChains(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     WalkerQueryRecord walkers[WalkerRecordCount],
     const int32_t *buildingProperties, const int32_t *currentPlayer,
     int32_t *constructionSize,
@@ -22,7 +22,7 @@ void CityRebuildBuildingTilesAndWalkerChains(
 
     for (buildingId = 1; buildingId < BuildingRecordCount;
          ++buildingId) {
-        const BuildingTypeRecord *const building =
+        const BuildingRecord *const building =
             &buildings[buildingId];
         if (building->state != BuildingStateUnused) {
             const int32_t type = building->buildingType;
@@ -50,7 +50,7 @@ void CityRebuildBuildingTilesAndWalkerChains(
 
 /* Native0x0045AA30; completed C owner reused with explicit state. */
 void BuildingUpdateHighestIds(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     const BuildingStorageRecord storages[200],
     int32_t *highestId, int32_t *highestIdEver,
     int32_t *highestStorage)
@@ -83,14 +83,14 @@ static int32_t BuildingDestinationKindCounted(int32_t kind)
 
 /* Native0x004BC7A0; completed C owner reused with explicit state. */
 void BuildingDestinationCountersRebuild(
-    BuildingTypeRecord buildings[BuildingRecordCount],
+    BuildingRecord buildings[BuildingRecordCount],
     const WalkerQueryRecord walkers[WalkerRecordCount])
 {
     int32_t buildingId;
     int32_t walkerId;
     for (buildingId = 1; buildingId < BuildingRecordCount;
          ++buildingId) {
-        BuildingTypeRecord *building = &buildings[buildingId];
+        BuildingRecord *building = &buildings[buildingId];
         const int32_t kind = building->buildingType;
         if (building->state == BuildingStateInUse &&
             (BuildingDestinationKindCounted(kind) ||
@@ -102,7 +102,7 @@ void BuildingDestinationCountersRebuild(
     for (walkerId = 1; walkerId < WalkerRecordCount;
          ++walkerId) {
         const WalkerQueryRecord *walker = &walkers[walkerId];
-        BuildingTypeRecord *destination;
+        BuildingRecord *destination;
         int32_t kind;
         if (walker->state == WalkerStateUnused || walker->carriedAmount == 0u)
             continue;
@@ -135,7 +135,7 @@ void BuildingDestinationCountersRebuild(
 
 /* Native0x004D5BC0; completed C owner reused with explicit state. */
 void CityFindTypeD1Anchor(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t *anchorX, int32_t *anchorY)
 {
     int32_t id;

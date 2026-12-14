@@ -4,7 +4,7 @@
 #include "map/RoadAccess.h"
 
 typedef struct CityFoodContext {
-    BuildingTypeRecord *buildings; /*0x007999D8*/
+    BuildingRecord *buildings; /*0x007999D8*/
     const BuildingModelRecord *models; /*0x00705EA4,40-byte records*/
     const int32_t *buildingCount; /*0x0078D790*/
     const int32_t *population; /*player record +0x24 (EA1894)*/
@@ -21,7 +21,7 @@ typedef struct CityFoodContext {
 typedef struct CityFoodUpdateContext {
     const uint8_t *enabled; /*0x00EA624A*/
     const CityFoodContext *playerOne; /*native calls rebuild(1)*/
-    BuildingTypeRecord *buildings; /*0x007999D8*/
+    BuildingRecord *buildings; /*0x007999D8*/
     const int32_t *buildingCount; /*0x0078D790*/
     const uint32_t *editorActive; /*0x00784BBC*/
 } CityFoodUpdateContext;

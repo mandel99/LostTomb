@@ -5,7 +5,7 @@
 /* 0x004CA600 */
 void BuildingSelectPercentageCaption(const BuildingCaptionBindings *c,int32_t buildingId)
 {
-    const BuildingTypeRecord *b=(const BuildingTypeRecord *)(const void *)c->buildings+buildingId;
+    const BuildingRecord *b=c->buildings+buildingId;
     int32_t entry=0x88;
     if (b->houseSize!=0) {
         int32_t value=b->houseMalariaRisk;

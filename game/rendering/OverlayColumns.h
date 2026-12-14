@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "rendering/OverlayColumnDraw.h"
+#include "building/BuildingRecord.h"
 
 enum OverlayColumnStyle {
     OverlayColumnService = 0,
@@ -59,7 +60,7 @@ typedef struct OverlayBuilding {
    first stores the tile's image in 0x00D3B5C0. */
 typedef struct OverlayColumnContext {
     const OverlayColumnDrawContext *column; /* 0x004361A0 */
-    const uint8_t *buildings;            /* 0x007999D8 */
+    const BuildingRecord *buildings;            /* 0x007999D8 */
     const uint32_t *images;              /* 0x00B7482C */
     const uint8_t *edges;                /* 0x00B67D1C */
     const uint32_t *tile;                /* 0x0070E488 */

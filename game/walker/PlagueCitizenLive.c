@@ -12,7 +12,7 @@ enum { PlagueCitizenCreated = 8, PlagueCitizenGoingToRoad = 9, PlagueCitizenRoam
 
 static int32_t PlagueHomeHasRoad(const PlagueCitizenLive *c, int32_t home)
 {
-    const BuildingTypeRecord *b = &c->buildings[home];
+    const BuildingRecord *b = &c->buildings[home];
     return c->roadWithin(c->userData, b->x, b->y, b->size, PlagueCitizenRoadRadius);
 }
 

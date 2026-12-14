@@ -9,7 +9,7 @@
 
 _Static_assert(offsetof(WalkerQueryRecord,buildingId)==0x5a &&
     offsetof(WalkerQueryRecord,waitReason)==0x66 &&
-    offsetof(BuildingTypeRecord,problemOverlayFlags)==0x100,
+    offsetof(BuildingRecord,problemOverlayFlags)==0x100,
     "native walker overlay field offsets");
 static const CityRecord *Player(const WalkerOverlayContext *c)
 {return &c->players[*c->currentPlayer];}

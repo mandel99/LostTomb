@@ -17,7 +17,7 @@ int32_t FormationCreateLegionLive(const FormationCreateLive *c,int32_t building)
     for(int32_t i=1;i<50;++i){
         FormationTotalsRecord *f=c->formations+i;if(f->state)continue;
         ArmyFormation *army=(ArmyFormation *)(void *)f;
-        const BuildingTypeRecord *b=c->buildings+building;
+        const BuildingRecord *b=c->buildings+building;
         f->state=1;f->assignmentCursor=1;f->owner=(uint8_t)*c->currentPlayer;
         f->kind=b->subtype;army->buildingId=(int16_t)building;
         f->movementMode=FormationLayoutTightLine;f->morale=50;f->deploymentBlocked=1;

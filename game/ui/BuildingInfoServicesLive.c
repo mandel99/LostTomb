@@ -10,24 +10,24 @@
 /* Whole current/old BuildingInfoManager service/culture/religion/government
  * C, with the pinned Native field widths and rendering call contracts.
  * The noncontiguous515D10..516010 festival tail belongs to4FC820's body. */
-_Static_assert(sizeof(BuildingTypeRecord)==264&&
-    offsetof(BuildingTypeRecord,buildingType)==0x10&&
-    offsetof(BuildingTypeRecord,walkerId)==0x2a&&
-    offsetof(BuildingTypeRecord,storageLinkAmount)==0x3c&&
-    offsetof(BuildingTypeRecord,numWorkers)==0x40&&
-    offsetof(BuildingTypeRecord,activeShowCount)==0xa6&&
-    offsetof(BuildingTypeRecord,jugglerShowDays)==0xa7&&
-    offsetof(BuildingTypeRecord,musicianShowDays)==0xa8&&
-    offsetof(BuildingTypeRecord,templeUpgrade)==0xa9&&
-    offsetof(BuildingTypeRecord,moneyValue)==0xb8&&
-    offsetof(BuildingTypeRecord,secondaryInputStock)==0xcc,
+_Static_assert(sizeof(BuildingRecord)==264&&
+    offsetof(BuildingRecord,buildingType)==0x10&&
+    offsetof(BuildingRecord,walkerId)==0x2a&&
+    offsetof(BuildingRecord,storedAmount)==0x3c&&
+    offsetof(BuildingRecord,numWorkers)==0x40&&
+    offsetof(BuildingRecord,activeShowCount)==0xa6&&
+    offsetof(BuildingRecord,jugglerShowDays)==0xa7&&
+    offsetof(BuildingRecord,musicianShowDays)==0xa8&&
+    offsetof(BuildingRecord,templeUpgrade)==0xa9&&
+    offsetof(BuildingRecord,moneyValue)==0xb8&&
+    offsetof(BuildingRecord,secondaryInputStock)==0xcc,
     "native signed WORD workers/stocks/type and BYTE show-day overlays");
 
 static const StorageInfoDrawContext *Draw(const InfoServicesLiveContext *c)
 { return c->drawing; }
 static BuildingInfoLiveContext *Ui(const InfoServicesLiveContext *c)
 { return Draw(c)->ui; }
-static const BuildingTypeRecord *Building(const InfoServicesLiveContext *c)
+static const BuildingRecord *Building(const InfoServicesLiveContext *c)
 { return &Ui(c)->buildings[Ui(c)->window->buildingId]; }
 static const CityRecord *Player(const InfoServicesLiveContext *c)
 { return &c->players[*c->currentPlayer]; }
@@ -119,7 +119,7 @@ static void Stock(const InfoServicesLiveContext *c,int32_t resource)
     const BuildingInfoLiveState *w=Ui(c)->window;
     *Ui(c)->textWidth=0;
     Image(c,Add32(*Ui(c)->resourceImages,resource),w->x+20,w->y+30);
-    Number(c,Building(c)->storageLinkAmount,c->spaceSuffix,w->x+40+*Ui(c)->textWidth,w->y+35);
+    Number(c,Building(c)->storedAmount,c->spaceSuffix,w->x+40+*Ui(c)->textWidth,w->y+35);
     Language(c,23,resource,w->x+40+*Ui(c)->textWidth,w->y+35);
 }
 static void Description(const InfoServicesLiveContext *c,int32_t group,int32_t bottom)
@@ -150,7 +150,7 @@ void InfoServicesDrawBandstand(const InfoServicesLiveContext *c)
     Start(c,72,71,0);
     if(Ui(c)->window->details.roadAccess<1)NoRoad(c,Ui(c)->window->y+56);
     else {
-        const BuildingTypeRecord *b=Building(c);int32_t text=-1;
+        const BuildingRecord *b=Building(c);int32_t text=-1;
         if(b->numWorkers<1)text=6;else if(b->activeShowCount==0)text=2;
         else if(b->activeShowCount==2)text=3;else if(b->musicianShowDays!=0)text=4;
         else if(b->jugglerShowDays!=0)text=5;
@@ -165,7 +165,7 @@ void InfoServicesDrawBooth(const InfoServicesLiveContext *c)
     Start(c,71,72,0);
     if(Ui(c)->window->details.roadAccess<1)NoRoad(c,Ui(c)->window->y+56);
     else {
-        const BuildingTypeRecord *b=Building(c);int32_t text=-1;
+        const BuildingRecord *b=Building(c);int32_t text=-1;
         if(b->numWorkers<1)text=4;else if(b->activeShowCount==0)text=2;
         else if(b->jugglerShowDays!=0)text=3;
         if(text>=0)Multiline(c,72,text,Ui(c)->window->y+56);
@@ -174,20 +174,20 @@ void InfoServicesDrawBooth(const InfoServicesLiveContext *c)
 }
 void InfoServicesDrawSenetHouse(const InfoServicesLiveContext *c)
 {
-    Start(c,74,73,0);VenueStock(c,Beer,32,60,73,7,Building(c)->storageLinkAmount);
+    Start(c,74,73,0);VenueStock(c,Beer,32,60,73,7,Building(c)->storedAmount);
     if(Ui(c)->window->details.roadAccess<1)NoRoad(c,Ui(c)->window->y+56);
     else if(Building(c)->numWorkers<1)Multiline(c,73,4,Ui(c)->window->y+56);
     VenueWorkers(c,6);
 }
 void InfoServicesDrawZoo(const InfoServicesLiveContext *c)
 {
-    Start(c,479,308,0);VenueStock(c,GameMeat,32,60,308,6,Building(c)->storageLinkAmount);
+    Start(c,479,308,0);VenueStock(c,GameMeat,32,60,308,6,Building(c)->storedAmount);
     VenueStock(c,Straw,255,280,308,7,Building(c)->secondaryInputStock);
     const int32_t y=Ui(c)->window->y+72;
     if(Ui(c)->window->details.roadAccess<1)NoRoad(c,y);
     else {
-        const BuildingTypeRecord *b=Building(c);
-        const int32_t text=b->numWorkers<1?4:b->storageLinkAmount<1?2:b->secondaryInputStock<1?3:1;
+        const BuildingRecord *b=Building(c);
+        const int32_t text=b->numWorkers<1?4:b->storedAmount<1?2:b->secondaryInputStock<1?3:1;
         Multiline(c,308,text,y);
     }
     VenueWorkers(c,6);
@@ -197,7 +197,7 @@ void InfoServicesDrawPavilion(const InfoServicesLiveContext *c)
     Start(c,73,74,0);
     if(Ui(c)->window->details.roadAccess<1)NoRoad(c,Ui(c)->window->y+56);
     else {
-        const BuildingTypeRecord *b=Building(c);
+        const BuildingRecord *b=Building(c);
         const int juggling=b->jugglerShowDays!=0,music=b->musicianShowDays!=0,dancing=b->templeUpgrade!=0;
         const int shows=juggling+music+dancing;
         const int32_t text=b->numWorkers<1?10:shows==0?2:shows==3?3:
@@ -236,7 +236,7 @@ static void Service(const InfoServicesLiveContext *c,int32_t help,int32_t group)
 void InfoServicesDrawApothecary(const InfoServicesLiveContext *c)
 { Service(c,65,81); }
 void InfoServicesDrawMortuary(const InfoServicesLiveContext *c)
-{ Start(c,66,82,0);Stock(c,Linen);ServiceState(c,82,Building(c)->storageLinkAmount<1?4:3);Workers(c); }
+{ Start(c,66,82,0);Stock(c,Linen);ServiceState(c,82,Building(c)->storedAmount<1?4:3);Workers(c); }
 void InfoServicesDrawPhysician(const InfoServicesLiveContext *c)
 { Service(c,64,83); }
 void InfoServicesDrawDentist(const InfoServicesLiveContext *c)
@@ -308,7 +308,7 @@ void InfoServicesDrawCourthouse(const InfoServicesLiveContext *c)
 void InfoServicesDrawTaxCollector(const InfoServicesLiveContext *c)
 {
     Start(c,80,106,0);MoneyIcon(c);MoneyAndTax(c,106,35);
-    const BuildingTypeRecord *palace=&Ui(c)->buildings[Player(c)->palaceBuildingId];
+    const BuildingRecord *palace=&Ui(c)->buildings[Player(c)->palaceBuildingId];
     /* MOVSX WORD workers *100 is in[-3276800,3276700], so IDIV cannot
      * reach INT_MIN/-1. Canonical zero-denominator behavior is retained. */
     const PercentageScaleResult percentage=ScaleValueToPercent(

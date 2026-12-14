@@ -21,7 +21,7 @@ static int WorkshopTypeUsesResourceModel(int32_t type)
 }
 
 int32_t BuildingCountWorkshopsUsingResource(
-    const BuildingTypeRecord *buildings, int32_t highestId,
+    const BuildingRecord *buildings, int32_t highestId,
     uint32_t resource)
 {
     static const int8_t resourceModels[33] = {
@@ -33,7 +33,7 @@ int32_t BuildingCountWorkshopsUsingResource(
     int32_t total = 0;
 
     for (int32_t id = 1; id <= highestId; ++id) {
-        const BuildingTypeRecord *const building = &buildings[id];
+        const BuildingRecord *const building = &buildings[id];
         if (building->state != BuildingStateInUse || building->numWorkers == 0 ||
             !WorkshopTypeUsesResourceModel(building->buildingType)) {
             continue;
@@ -125,7 +125,7 @@ int32_t MonumentResourcesNeeded(MonumentResourceDemand *c,
     for (uint32_t slot=0;slot<3;++slot) {
         const int32_t player=*c->currentPlayer;
         const int32_t id=c->players[player].monumentBuildingIds[slot];
-        BuildingTypeRecord *b=&c->complex->buildings[id];
+        BuildingRecord *b=&c->complex->buildings[id];
         if (id && b->state==BuildingStateInUse) {
             if (b->buildingType==Mausoleum) {
                 int32_t out[12];

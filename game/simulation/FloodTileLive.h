@@ -12,7 +12,7 @@ typedef struct FloodTileLiveContext {
     uint8_t *footprint; /* 0x00B285CC */
     uint8_t *nativeTileByte; /* 0x00ADC36C */
     const int16_t *buildingIds; /* 0x00B4E6FC */
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     WalkerTileChainContext *chain; /* walkers 0x00BCD5F8, heads 0x00B350DC */
     CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */

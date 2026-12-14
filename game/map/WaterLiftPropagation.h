@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "building/BuildingRecord.h"
 
 typedef struct WaterLiftOperations {
     void *userData;
@@ -17,7 +18,7 @@ typedef struct WaterLiftOperations {
 
 typedef struct WaterLiftContext {
     uint32_t *terrain;                    /* 0x00AF598C, 0xCB10 tiles */
-    uint8_t *buildings;                   /* 0x007999D8, stride 0x108 */
+    BuildingRecord *buildings;                   /* 0x007999D8, stride 0x108 */
     const int32_t *highestBuilding;      /* 0x0078D790 */
     int16_t *workList;                   /* 0x0078E178, 8000 bytes */
     int32_t *workCount;                  /* 0x0078D83C */

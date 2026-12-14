@@ -8,7 +8,7 @@
 #include "scenario/PlayerRecord.h"
 
 typedef struct MarketStorageSearchContext {
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     const StorageSourceSlot *slots;   /* 0x007900BC */
     const int32_t *slotCount;               /* 0x0078D788 */
     const CityRecord *players;                  /* 0x00EA1870 */

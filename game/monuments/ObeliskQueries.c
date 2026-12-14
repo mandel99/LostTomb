@@ -3,7 +3,7 @@
 #include "building/BuildingStateIds.h"
 
 int32_t ObeliskFirstUnfinished(
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const CityRecord *players, const int32_t *currentPlayer)
 {
     const int32_t player = *currentPlayer;

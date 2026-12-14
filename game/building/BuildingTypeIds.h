@@ -1,7 +1,7 @@
 #pragma once
 
 /* The game's building type ids: the signed word
-   BuildingTypeRecord.buildingType (record +0x10) that indexes the
+   BuildingRecord.buildingType (record +0x10) that indexes the
    237 building model rows.
    Names follow the building names the native draws per type from
    Pharaoh_Text.eng group 41 (building info) and group 28 (build menu), the

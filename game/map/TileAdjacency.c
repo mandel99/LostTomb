@@ -151,7 +151,7 @@ int32_t MapRoyalTombRockVariant(MapRockVariantContext *c,
         const uint32_t at=tile+(uint32_t)delta[i];
         const int32_t id=c->buildingIds[at];
         if (id<=0) continue;
-        const BuildingTypeRecord *b=&c->buildings[id];
+        const BuildingRecord *b=&c->buildings[id];
         if (b->buildingType==AbuSimbel) {s[i]=1;continue;}
         if (b->buildingType!=SmallRoyalTomb && b->buildingType!=MediumRoyalTomb &&
             b->buildingType!=LargeRoyalTomb && b->buildingType!=GrandRoyalTomb) continue;

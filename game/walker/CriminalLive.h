@@ -26,7 +26,7 @@ typedef struct ThiefLive {
     const uint8_t *corpseOffsets; /* 0x005D048C */
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
     RandomGeneratorContext random; /* values 0x00D3B364, pool 0x00D3B1C8, index 0x00D3B1C4 */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
 } ThiefLive;
 void WalkerThiefActionLive(const ThiefLive *c); /* 0x00492770 */
@@ -59,7 +59,7 @@ typedef struct TombRobberLive {
     const uint8_t *corpseOffsets; /* 0x005D048C */
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
     RandomGeneratorContext random; /* values 0x00D3B364, pool 0x00D3B1C8, index 0x00D3B1C4 */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
 } TombRobberLive;
 void WalkerTombRobberActionLive(const TombRobberLive *c); /* 0x004930B0 */

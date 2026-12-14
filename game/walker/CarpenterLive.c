@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(BuildingTypeRecord,assignedWalkerCount)==0xa6 && offsetof(WalkerQueryRecord,retryCount)==0x154 &&
+_Static_assert(offsetof(BuildingRecord,assignedWalkerCount)==0xa6 && offsetof(WalkerQueryRecord,retryCount)==0x154 &&
     offsetof(WalkerQueryRecord,destinationGridOffset)==0x28, "carpenter fields");
 
 enum { CarpenterFrames = 12, MaxRoam = 0x200, GhostTicks = 10,
@@ -33,7 +33,7 @@ static void LeaveGuild(const CarpenterLive *c, int32_t guild)
 
 static void CarpenterRoam(const CarpenterLive *c, WalkerQueryRecord *w)
 {
-    const BuildingTypeRecord *home;
+    const BuildingRecord *home;
     if (++w->roamLength < w->maxRoamLength) {
         c->roamTicks(c->userData, *c->currentWalker, 1);
         return;
@@ -115,7 +115,7 @@ static void CarpenterGoToSite(const CarpenterLive *c, WalkerQueryRecord *w, int3
 static void CarpenterWork(const CarpenterLive *c, WalkerQueryRecord *w)
 {
     int32_t tile = c->buildingGrid[w->destinationGridOffset], id = *c->currentWalker;
-    const BuildingTypeRecord *home;
+    const BuildingRecord *home;
     w->isGhost = 0;
     if (tile == 0) {
         w->actionState = CarpenterActionRoaming;
@@ -183,7 +183,7 @@ void WalkerCarpenterActionLive(const CarpenterLive *c)
 {
     int32_t id = *c->currentWalker, speed, direction;
     WalkerQueryRecord *w = &c->walkers[id];
-    BuildingTypeRecord *home;
+    BuildingRecord *home;
     if (++w->animationFrame >= CarpenterFrames) w->animationFrame = 0;
     w->terrainUsage = RoamTerrainUsage;
     w->useCrossCountry = 0;
@@ -257,7 +257,7 @@ static void BricklayerDies(const BricklayerLive *c, WalkerQueryRecord *w)
 }
 
 static void BricklayerLookForJob(const BricklayerLive *c, WalkerQueryRecord *w,
-    const BuildingTypeRecord *home)
+    const BuildingRecord *home)
 {
     ++w->waitTicks;
     RandomGeneratorAdvance(&c->random);
@@ -332,7 +332,7 @@ static void BricklayerGoToSite(const BricklayerLive *c, WalkerQueryRecord *w, in
 }
 
 static void BricklayerWork(const BricklayerLive *c, WalkerQueryRecord *w,
-    const BuildingTypeRecord *home, int32_t *started)
+    const BuildingRecord *home, int32_t *started)
 {
     const int32_t id = *c->currentWalker;
     const int32_t tile = c->buildingGrid[w->destinationGridOffset];
@@ -349,7 +349,7 @@ static void BricklayerWork(const BricklayerLive *c, WalkerQueryRecord *w,
         w->state = WalkerStateDead;
         return;
     }
-    BuildingTypeRecord *const site = &c->buildings[tile];
+    BuildingRecord *const site = &c->buildings[tile];
     if (site->buildingType == PyramidType) {
         if (site->pyramidWorkPhase == 0) *started = 1;
         c->blockWork(c->userData, tile, id);
@@ -396,7 +396,7 @@ void WalkerBricklayerActionLive(const BricklayerLive *c)
     w->terrainUsage = RoamTerrainUsage;
     w->useCrossCountry = 0;
     w->maxRoamLength = MaxRoam;
-    BuildingTypeRecord *const home = &c->buildings[w->buildingId];
+    BuildingRecord *const home = &c->buildings[w->buildingId];
     if (home->state != BuildingStateInUse || home->buildingType != BrickGuildType) {
         w->state = WalkerStateDead;
         return;
@@ -493,7 +493,7 @@ static void StonemasonDies(const StonemasonLive *c, WalkerQueryRecord *w)
 }
 
 static void StonemasonLookForJob(const StonemasonLive *c, WalkerQueryRecord *w,
-    const BuildingTypeRecord *home)
+    const BuildingRecord *home)
 {
     ++w->waitTicks;
     RandomGeneratorAdvance(&c->random);
@@ -535,7 +535,7 @@ static int32_t StonemasonPyramidSite(const StonemasonLive *c, const WalkerQueryR
 
 /* The state a stonemason takes on reaching a monument tile, or 0 when the
    site is a pyramid that needs the ramp. */
-static uint8_t StonemasonArrivalState(const BuildingTypeRecord *site)
+static uint8_t StonemasonArrivalState(const BuildingRecord *site)
 {
     switch (site->buildingType) {
     case PyramidType: return 0;
@@ -576,7 +576,7 @@ static void StonemasonGoToSite(const StonemasonLive *c, WalkerQueryRecord *w, in
             Stonemason(c)->actionState = StonemasonActionGoingHome;
         }
     } else if (w->direction == Lost || w->direction == Blocked) {
-        const BuildingTypeRecord *const site = &c->buildings[w->laborerSiteId];
+        const BuildingRecord *const site = &c->buildings[w->laborerSiteId];
         if (StonemasonPyramidSite(c, w, gridOffset)) {
             c->detachFromTile(c->userData, *c->currentWalker);
             w = Stonemason(c);
@@ -608,7 +608,7 @@ static void StonemasonWait(const StonemasonLive *c, WalkerQueryRecord *w)
         RandomGeneratorAdvance(&c->random);
         w->direction = (uint8_t)(c->random.values->random1_3Bit & 7);
     }
-    const BuildingTypeRecord *const site = &c->buildings[tile];
+    const BuildingRecord *const site = &c->buildings[tile];
     switch (site->buildingType) {
     case PyramidType:
         if (w->monumentWalkMode == 0) {
@@ -635,7 +635,7 @@ static void StonemasonWait(const StonemasonLive *c, WalkerQueryRecord *w)
 }
 
 static void StonemasonWork(const StonemasonLive *c, WalkerQueryRecord *w,
-    const BuildingTypeRecord *home, int32_t *started)
+    const BuildingRecord *home, int32_t *started)
 {
     const int32_t id = *c->currentWalker;
     const int32_t gridOffset = w->destinationGridOffset;
@@ -649,7 +649,7 @@ static void StonemasonWork(const StonemasonLive *c, WalkerQueryRecord *w,
         }
         return;
     }
-    BuildingTypeRecord *const site = &c->buildings[tile];
+    BuildingRecord *const site = &c->buildings[tile];
     switch (site->buildingType) {
     case PyramidType:
         if (site->pyramidWorkPhase == 0) *started = 1;
@@ -677,7 +677,7 @@ static void StonemasonWork(const StonemasonLive *c, WalkerQueryRecord *w,
 }
 
 static void StonemasonGoHome(const StonemasonLive *c, WalkerQueryRecord *w,
-    const BuildingTypeRecord *home, int32_t speed)
+    const BuildingRecord *home, int32_t speed)
 {
     if (w->destinationX != home->roadAccessX || w->destinationY != home->roadAccessY) {
         w->destinationX = home->roadAccessX;
@@ -728,13 +728,13 @@ void WalkerStonemasonActionLive(const StonemasonLive *c)
     w->isGhost = 0;
     w->maxRoamLength = MaxRoam;
     const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
-    BuildingTypeRecord *const home = &c->buildings[w->buildingId];
+    BuildingRecord *const home = &c->buildings[w->buildingId];
     if (home->state != BuildingStateInUse || home->buildingType != StoneGuildType) {
         w->state = WalkerStateDead;
         return;
     }
     if (w->monumentWalkMode > 0) {
-        const BuildingTypeRecord *const monument = &c->buildings[w->monumentToBuilding];
+        const BuildingRecord *const monument = &c->buildings[w->monumentToBuilding];
         if (monument->buildingType != PyramidType || monument->state == 0) {
             w->actionState = StonemasonActionGoingHome;
             w->monumentWalkMode = 0;

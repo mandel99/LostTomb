@@ -23,7 +23,7 @@ typedef struct FarmHarvestContext {
     /* Farm object bytes +0..+9: harvest enabled per crop. A building that is
      * no farm has crop -1 and reads the byte before the object. */
     const uint8_t *cropHarvestEnabled; /* 0x00BCA350 */
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     const WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
     int32_t day; /* 0x0078D7C4 */
     int32_t floodState; /* 0x00D386D4 */
@@ -43,7 +43,7 @@ typedef struct FarmStorageOperations {
 } FarmStorageOperations;
 
 typedef struct FarmStorageContext {
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     int32_t osirisDoubleFarmYield; /* 0x00EA6204, current player record */
     FarmStorageOperations operations;
     void *userData;

@@ -92,7 +92,7 @@ void StorageChooseWanted(int32_t firstPercent,
 
 /* Complete C translation of Pharaoh.exe 0x0045D570. */
 int32_t StorageyardGetSpaceInfo(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId)
 {
     int32_t step;
@@ -103,7 +103,7 @@ int32_t StorageyardGetSpaceInfo(
         buildingId = buildings[buildingId].nextStorageBuildingId;
         if (buildingId < 1) return 0;
         if (buildings[buildingId].subtype == 0) ++unfinished;
-        else total += buildings[buildingId].storageLinkAmount;
+        else total += buildings[buildingId].storedAmount;
     }
     if (unfinished > 0) return 0;
     return total < 3200 ? 2 : 1;
@@ -112,7 +112,7 @@ int32_t StorageyardGetSpaceInfo(
 /* Complete C translation of Pharaoh.exe 0x0045D510. The root record links
  * to at most eight storage-bay building records through native offset 0x3a. */
 int32_t StorageyardResourceAmount(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, int32_t resource)
 {
     int32_t slot;
@@ -122,7 +122,7 @@ int32_t StorageyardResourceAmount(
         if (buildingId < 1) return 0;
         if (buildings[buildingId].subtype != 0 &&
             buildings[buildingId].subtype == resource) {
-            total += buildings[buildingId].loadsStoredRender;
+            total += buildings[buildingId].storedAmount;
         }
     }
     return total;
@@ -173,7 +173,7 @@ static uint32_t StorageyardLoadCount(int32_t need, int32_t stock,
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004963B0. */
 uint32_t BuyerGoodsLoadsStorageyard(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     const BazaarStockRecord bazaars[BuildingRecordCount],
     int32_t resource, int32_t bazaarId, int32_t sourceId,
     int32_t committed, int32_t category)
@@ -187,7 +187,7 @@ uint32_t BuyerGoodsLoadsStorageyard(
 
 /* Complete one-callee C translation of Pharaoh.exe 0x00496460. */
 uint32_t BuyerFoodLoadsStorageyard(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     const BazaarStockRecord bazaars[BuildingRecordCount],
     int32_t resource, int32_t bazaarId, int32_t sourceId,
     int32_t committed, int32_t category)

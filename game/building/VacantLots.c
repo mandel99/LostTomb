@@ -3,7 +3,7 @@
 
 static void DrawNew(BuildingAllocationContext *c,uint32_t id,uint32_t image)
 {
-    BuildingTypeRecord *const b=&c->surface->buildings[id];
+    BuildingRecord *const b=&c->surface->buildings[id];
     b->housePopulation=0;b->distanceFromEntry=0;
     MapPlaceSurfaceSquare(c->surface,(uint16_t)id,b->x,b->y,1,1,image,8);
 }
@@ -13,7 +13,7 @@ void HouseChangeToVacantLots(BuildingAllocationContext *c,
     MapBuildingTilesContext *tiles,int32_t building)
 {
     MapSurfaceContext *const s=c->surface;
-    BuildingTypeRecord *const b=&s->buildings[building];
+    BuildingRecord *const b=&s->buildings[building];
     const uint32_t image=s->groups[305].firstImage;
     b->buildingType=HouseCrudeHut;b->subtype=0;
     if (!b->houseIsMerged) {s->imageIds[b->gridOffset]=image;return;}

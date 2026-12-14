@@ -15,10 +15,10 @@ typedef struct PyramidCompletionOperations {
     void *userData;
     uint8_t (*hasComplexTemple)(void *userData, int32_t size);
     int32_t (*complexTempleFreeTile)(void *userData,
-        const BuildingTypeRecord *main, int32_t size);
+        const BuildingRecord *main, int32_t size);
 } PyramidCompletionOperations;
 
-bool PyramidIsComplete(const BuildingTypeRecord *buildings,
+bool PyramidIsComplete(const BuildingRecord *buildings,
     int32_t buildingId, const PyramidCompletionOperations *operations);
 
 typedef struct MonumentCoordinateTables {
@@ -48,7 +48,7 @@ typedef struct PyramidWorkSegment {
 
 
 void MonumentPartCoordinates(
-    const BuildingTypeRecord *buildings, int32_t buildingId,
+    const BuildingRecord *buildings, int32_t buildingId,
     int32_t step,
     int32_t pyramidStyle, int32_t tilePixelWidth,
     int32_t tilePixelHeight, int32_t viewOrientation,
@@ -78,56 +78,6 @@ typedef struct MonumentBuilding {
     int32_t tombStock;
 } MonumentBuilding;
 
-/* The native building record (0x007999D8, stride 0x108) as the monument
-   stage owners read it. Different monuments reuse the same offsets: the
-   library and lighthouse main-part mark and the royal tomb stage at +0x60,
-   the work flags and the tomb worker gate at +0x64, and the Abu Simbel
-   built-part bytes from +0x61. A completed royal tomb sets its stage +0x58. */
-typedef struct MonumentStageBuilding {
-    uint8_t reserved[6];
-    int16_t x;                             /* +0x06 */
-    int16_t y;                             /* +0x08 */
-    uint8_t reserved2[6];
-    int16_t type;                          /* +0x10 */
-    int16_t subtype;                       /* +0x12 */
-    uint8_t reserved3[2];
-    uint16_t createdSequence;             /* +0x16 */
-    uint8_t reserved4[0x26 - 0x18];
-    int16_t roadAccessX;                 /* +0x26 */
-    int16_t roadAccessY;                 /* +0x28 */
-    uint8_t reserved5[0x54 - 0x2a];
-    int32_t citySlot;                     /* +0x54, the Abu Simbel stage */
-    union { int32_t stage; int32_t tombCompleted; }; /* +0x58 */
-    int32_t tombWorkerId;                /* +0x5C */
-    union {
-        struct {
-            union { int32_t isMainPart; int32_t tombStage; };   /* +0x60 */
-            union { int32_t workFlags; int32_t tombCanTakeWorkers; };
-            union { int32_t tombChamberKind; uint8_t completionShown; };
-            int32_t tombNeighbourOffsets[6]; /* +0x6C */
-        };
-        struct { uint8_t builtPartsNative60; uint8_t builtParts[12]; };
-    };
-    /* +0x84, stages 1..3: the tomb work tables from 0x005BE508 list only
-       stages 1..3, the readers (0x004223F0, work ticks from 0x004233F0)
-       index it after matching such a stage, and the constructors and the
-       preview defaults write three words. +0x90 is the part view. */
-    int32_t tombRemainingWork[3];
-    uint8_t reserved6[4];
-    uint8_t reserved7[4];
-    int32_t tombStock;                    /* +0x98 */
-    uint8_t reserved8;
-    uint8_t tombCompletionShown;         /* +0x9D */
-    uint8_t reserved9[0x108 - 0x9e];
-} MonumentStageBuilding;
-_Static_assert(sizeof(MonumentStageBuilding) == 0x108 &&
-    offsetof(MonumentStageBuilding, stage) == 0x58 &&
-    offsetof(MonumentStageBuilding, workFlags) == 0x64 &&
-    offsetof(MonumentStageBuilding, completionShown) == 0x68 &&
-    offsetof(MonumentStageBuilding, builtParts) == 0x61 &&
-    offsetof(MonumentStageBuilding, tombNeighbourOffsets) == 0x6C &&
-    offsetof(MonumentStageBuilding, tombRemainingWork) == 0x84,
-    "native monument building record offsets");
 
 /* One 0x34-byte part record of a monument object, kept from object +0x54
    (library 0x006FD62C, caesareum 0x006FD3BC, lighthouse 0x006DE59C, Abu
@@ -214,7 +164,7 @@ typedef int32_t (*ObjectCountFunction)(void *userData, void *object);
    object as their receiver; the royal tomb owners call the 0x005468D0 image
    update and the four progress getters directly. */
 typedef struct MonumentStageContext {
-    MonumentStageBuilding *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
     const MonumentPartDesc *caesareumParts; /* 0x006FD3BC */
     const MonumentPartDesc *lighthouseParts; /* 0x006DE59C */
@@ -358,28 +308,28 @@ void LibrarySpotTableSetVariant(int32_t buildingVariant,
     const uint32_t alternateSource[888]);
 
 int32_t MonumentFindLayoutPair(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, uint32_t pyramidStyle,
     const MonumentLayoutPair *regularPairs,
     const MonumentLayoutPair *styleFivePairs);
 int32_t PyramidNextWorkPiece(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, const PyramidWorkSegment segments[6]);
 int32_t PyramidFindPairedWorkPiece(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, uint32_t pyramidStyle,
     const MonumentLayoutPair *regularPairs,
     const MonumentLayoutPair *styleFivePairs,
     const int32_t *frontierParts, int32_t frontierCount,
     uint8_t *secondSide);
 uint8_t PyramidPartIsPairSecond(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, uint32_t pyramidStyle,
     const MonumentLayoutPair *regularPairs,
     const MonumentLayoutPair *styleFivePairs,
     const int32_t *frontierParts, int32_t frontierCount);
 int32_t PyramidPairWaitingMason(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     const WalkerQueryRecord walkers[WalkerRecordCount],
     int32_t buildingId, uint32_t pyramidStyle,
     const MonumentLayoutPair *regularPairs,
@@ -387,7 +337,7 @@ int32_t PyramidPairWaitingMason(
     const int32_t *frontierParts, int32_t frontierCount);
 
 int32_t PyramidTileStorageCapacity(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     const int16_t *buildingIdGrid, uint32_t cell, uint32_t pyramidStyle,
     const PyramidSpecialStageTable *regularTables,
     const PyramidSpecialStageTable *styleFiveTables);
@@ -401,21 +351,21 @@ void MonumentSpotAttachFigure(
     MonumentSpotAssignment *spot,
     const WalkerQueryRecord *walkers, int32_t walkerId);
 void ObeliskCountAssignedWalkers(int32_t walkerType,
-    int32_t *count, int32_t buildingId, const BuildingTypeRecord *buildings,
+    int32_t *count, int32_t buildingId, const BuildingRecord *buildings,
     const ObeliskWorkSpot *smallSpots,
     const ObeliskWorkSpot *largeSpots);
 uint8_t MonumentEntranceOffset6Minus8(
-    const BuildingTypeRecord *buildings, int32_t buildingId,
+    const BuildingRecord *buildings, int32_t buildingId,
     int32_t *x, int32_t *y);
 uint8_t LibraryWorkTile(
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const LibraryEntranceDefinition *definitions,
     int32_t buildingId, int32_t *x, int32_t *y);
 uint8_t LighthouseWorkTile(
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     int32_t buildingId, int32_t *x, int32_t *y);
 uint8_t CaesareumWorkTile(
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     int32_t mapViewOrientation, int32_t buildingId,
     int32_t *x, int32_t *y);
 void SphinxCountAssigned(
@@ -441,52 +391,52 @@ uint8_t LighthouseHasFreeSpotForType(
     int32_t currentMonumentId, int32_t workerType);
 int32_t SunTempleFindWorkForWalker(
     const MonumentWorkAssignment assignments[13],
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const WalkerQueryRecord *walkers, int32_t buildingId,
     int32_t walkerId);
 int32_t LibraryFindWorkForWalker(
     const MonumentWorkAssignment assignments[27],
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const WalkerQueryRecord *walkers, int32_t buildingId,
     int32_t walkerId);
 int32_t AbuSimbelFindWorkForWalker(
     const MonumentWorkAssignment assignments[56],
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const WalkerQueryRecord *walkers, int32_t buildingId,
     int32_t walkerId);
 int32_t CaesareumFindWorkForWalker(
     const MonumentWorkAssignment assignments[27],
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const WalkerQueryRecord *walkers, int32_t buildingId,
     int32_t walkerId);
 int32_t LighthouseFindWorkForWalker(
     const MonumentWorkAssignment assignments[15],
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const WalkerQueryRecord *walkers, int32_t buildingId,
     int32_t walkerId);
 int32_t LibraryFindBuildingForWalker(
     void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t x, int32_t y, int32_t walkerId,
     MonumentCheckBuildingWork checkWork);
 int32_t CaesareumFindBuildingForWalker(
     void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t x, int32_t y, int32_t walkerId,
     MonumentCheckBuildingWork checkWork);
 int32_t LighthouseFindBuildingForWalker(
     void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t x, int32_t y, int32_t walkerId,
     MonumentCheckBuildingWork checkWork);
 uint8_t MonumentObjectHasIncomplete(
     void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingType, int32_t buildingCount,
     MonumentExistingProgress progress);
 uint8_t RoyalTombIsIdle(
     void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, RoyalTombChamberCount chamberCount,
     RoyalTombHasWorker hasWorker);
 uint8_t MonumentResourceUnavailable(

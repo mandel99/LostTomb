@@ -88,7 +88,7 @@ typedef union UpgradePlayerRecord {
 } UpgradePlayerRecord;
 typedef union UpgradeBuildingRecord {
     uint8_t bytes[0x108];
-    BuildingTypeRecord building;
+    BuildingRecord building;
 } UpgradeBuildingRecord;
 
 typedef struct UpgradeFormationRecord {
@@ -116,7 +116,7 @@ _Static_assert(sizeof(UpgradeEmpireCityRecord) == 0x6a &&
     offsetof(CityRecord, legacyResourcesStored) == 0x27de &&
     offsetof(CityRecord, storageSpace) == 0x4860 &&
     offsetof(CityRecord, resourcesStored) == 0x48f0 &&
-    offsetof(BuildingTypeRecord, statueOrientation) == 0xaa &&
+    offsetof(BuildingRecord, statueOrientation) == 0xaa &&
     offsetof(EmpireObjectRecord, cityType) == 0x18 &&
     offsetof(WalkerQueryRecord, shipFormationId) == 0x92 &&
     offsetof(WalkerQueryRecord, hasLegionAboard) == 0x130,

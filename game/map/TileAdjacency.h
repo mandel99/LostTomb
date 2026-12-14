@@ -55,7 +55,7 @@ typedef struct MapRockVariantContext {
     uint32_t *currentTile; /* 0x00BC9768 */
     const uint32_t *terrain; /* 0x00AF598C */
     const int16_t *buildingIds; /* 0x00B4E6FC */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const uint8_t *random; /* 0x00ACF85C */
     int32_t orientation; /* 0x00BCA2E0 */
 } MapRockVariantContext;

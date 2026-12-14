@@ -23,13 +23,13 @@ static int32_t Stockpiled(const StorageSourceContext *c, int32_t resource)
     return value;
 }
 
-static int32_t GranaryStock(const BuildingTypeRecord *b, int32_t resource)
+static int32_t GranaryStock(const BuildingRecord *b, int32_t resource)
 {
     return b->granaryResourceStored[resource];
 }
 
-static int32_t Distance(const StorageSourceContext *c, const BuildingTypeRecord *from,
-    const BuildingTypeRecord *to)
+static int32_t Distance(const StorageSourceContext *c, const BuildingRecord *from,
+    const BuildingRecord *to)
 {
     return MapDistanceWithPenalty(c->distance, from->x, from->y, to->x, to->y,
         to->distanceFromEntry, from->distanceFromEntry);
@@ -38,7 +38,7 @@ static int32_t Distance(const StorageSourceContext *c, const BuildingTypeRecord 
 int32_t StorageFindSource(StorageSourceContext *c, int32_t buildingId,
     int32_t resource, int8_t requireStock)
 {
-    const BuildingTypeRecord *b = &c->buildings[buildingId];
+    const BuildingRecord *b = &c->buildings[buildingId];
     const int granaryResource = resource >= 1 && resource <= GameMeat;
     int sameNetwork = 1;
     int32_t best = 0, bestDistance = Far;
@@ -63,7 +63,7 @@ int32_t StorageFindSource(StorageSourceContext *c, int32_t buildingId,
     for (int32_t slot = 1; slot <= *c->slotCount; ++slot) {
         const StorageSourceSlot *s = &c->slots[slot];
         const int32_t id = s->buildingId;
-        const BuildingTypeRecord *source;
+        const BuildingRecord *source;
         const uint8_t state = s->resourceState[resource];
 
         if (s->inUse == 0 || id == 0) {
@@ -77,12 +77,12 @@ int32_t StorageFindSource(StorageSourceContext *c, int32_t buildingId,
         if (source->buildingType == StorageYard) {
             int32_t total = 0, part = id;
             for (int32_t k = 0; k < YardParts; ++k) {
-                const BuildingTypeRecord *p;
+                const BuildingRecord *p;
                 part = c->buildings[part].nextPartBuildingId;
                 p = &c->buildings[part];
                 /* StorageYard parts keep their stored loads at +0x3C (0x0045BCBE). */
-                if (part > 0 && p->storageLinkAmount > 0 && p->subtype == resource) {
-                    total += p->storageLinkAmount;
+                if (part > 0 && p->storedAmount > 0 && p->subtype == resource) {
+                    total += p->storedAmount;
                 }
             }
             if ((total >= FullLoad || requireStock == 0) && total > 0 &&

@@ -1,4 +1,5 @@
 #include "core/RingQueue.h"
+#include "building/BuildingRecord.h"
 
 /* Complete C translation of Pharaoh.exe 0x004F6630. */
 int32_t RingQueueSize(const RingQueue *queue)
@@ -201,10 +202,10 @@ uint32_t WalkerIdIsReserved(
 
 /* Complete logical-byte one-callee C translation of Pharaoh.exe 0x00460F70. */
 uint8_t BuildingQueuePop(
-    const BuildingQueueSelectorRecord *buildings, int32_t buildingId,
+    const BuildingRecord *buildings, int32_t buildingId,
     DynamicQueueSlot *queues, int32_t *value)
 {
-    const uint8_t queueId = buildings[buildingId].queueId;
+    const uint8_t queueId = buildings[buildingId].repairQueueId;
     int32_t result;
     if (queueId == 0u) return 0;
     result = DynamicQueuePopThunk(&queues[queueId - 1u].queue);

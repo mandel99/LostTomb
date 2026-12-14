@@ -315,8 +315,8 @@ uint8_t NavyAdvisorShipIsDocked(const MilitaryAdvisorContext *c,
     int32_t walker)
 {
     const WalkerQueryRecord *w = (const WalkerQueryRecord *)(const void *)c->walkers + walker;
-    const BuildingTypeRecord *b =
-        (const BuildingTypeRecord *)(const void *)c->buildings + w->buildingId;
+    const BuildingRecord *b =
+        c->buildings + w->buildingId;
     const int32_t savedX = *c->waterX, savedY = *c->waterY;
     uint8_t docked = 1;
     c->waterTileNextTo(c->userData, b->x, b->y, b->size);

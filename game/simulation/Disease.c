@@ -7,20 +7,20 @@
 #include "ui/MessageIds.h"
 
 
-_Static_assert(offsetof(BuildingTypeRecord, houseDiseaseCountdown)==0xf0 &&
-    offsetof(BuildingTypeRecord, housePlagueRisk)==0xfc,
+_Static_assert(offsetof(BuildingRecord, houseDiseaseCountdown)==0xf0 &&
+    offsetof(BuildingRecord, housePlagueRisk)==0xfc,
     "native disease fields");
 
 /* Complete C translation of Pharaoh.exe 0x0042FCA0. */
 int32_t CityHealthFindPlagueHouse(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t highestId)
 {
     int32_t id;
     int32_t selected = 0;
     int32_t greatestRisk = 0;
     for (id = 1; id <= highestId; ++id) {
-        const BuildingTypeRecord *building = &buildings[id];
+        const BuildingRecord *building = &buildings[id];
         if (building->state != BuildingStateUnused && building->housePopulation != 0 &&
             building->houseSize != 0u &&
             greatestRisk < building->housePlagueRisk) {
@@ -45,7 +45,7 @@ void CityHealthPlagueSpread(DiseaseUpdateContext *c,
     int32_t x, int32_t y)
 {
     int32_t left=x-2,right=x+2,top=y-2,bottom=y+2,row,column,tile,gap,id;
-    BuildingTypeRecord *b;
+    BuildingRecord *b;
     if(left<0)left=0;if(top<0)top=0;
     if(right>=*c->mapWidth)right=*c->mapWidth-1;
     if(bottom>=*c->mapHeight)bottom=*c->mapHeight-1;
@@ -75,7 +75,7 @@ void HouseSpreadMalaria(DiseaseUpdateContext *c,int32_t buildingId)
 void CityHealthSpreadPlague(DiseaseUpdateContext *c,
     int32_t buildingId)
 {
-    BuildingTypeRecord *source=&c->buildings[buildingId],*b;
+    BuildingRecord *source=&c->buildings[buildingId],*b;
     int32_t radius,left,right,top,bottom,row,column,tile,gap,id,dx,dy;
     uint32_t month;
     c->infectHouse(c->userData,buildingId);*c->diseasePending=1;*c->diseaseHouse=buildingId;
@@ -102,7 +102,7 @@ void CityHealthSpreadPlague(DiseaseUpdateContext *c,
 
 void CityHealthDecreasePlagueDistance(DiseaseUpdateContext *c)
 {
-    int32_t id=1;BuildingTypeRecord *b;uint32_t value;
+    int32_t id=1;BuildingRecord *b;uint32_t value;
     if(*c->highestBuildingId<1)return;
     do{
         b=&c->buildings[id];
@@ -120,7 +120,7 @@ void CityHealthPostDiseaseMessages(DiseaseUpdateContext *c)
     int32_t *flags[3]={c->plaguePending,c->malariaPending,c->diseasePending};
     int32_t *sources[3]={c->plagueHouse,c->malariaHouse,c->diseaseHouse};
     static const int32_t messages[3]={MessagePlague,MessageDiseaseStrikes,MessageMalaria};
-    int32_t i,id;BuildingTypeRecord *b;
+    int32_t i,id;BuildingRecord *b;
     for(i=0;i<3;++i)if(*flags[i]!=0){
         id=*sources[i];b=&c->buildings[id];*c->messagePopup=1;
         c->publishMessage(c->userData,messages[i],b->buildingType,b->gridOffset,0,0);

@@ -3,6 +3,7 @@
 #include "scenario/SceneCounts.h"
 #include "ui/BuildMenu.h"
 #include "population/HealthCoverage.h"
+#include "building/BuildingRecord.h"
 
 typedef struct CityServiceCoverage {
     int32_t entertainment[5];
@@ -18,7 +19,7 @@ typedef struct SceneUi {
     const uint32_t *activeBuildings; /* 0x0070573C, 237 building kinds */
     const int16_t *godStatus; /* 0x007848E2, five gods */
     const int16_t *peopleAtAge;
-    const HealthCoverageBuilding *healthBuildings;
+    const BuildingRecord *healthBuildings;
     CityServiceCoverage *coverage; /* 0x0078D5F0 */
 } SceneUi;
 

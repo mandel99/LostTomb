@@ -3,7 +3,7 @@
 #include "monuments/PyramidImages.h"
 #include "monuments/PyramidDemolition.h"
 typedef struct PyramidBlockWorkContext {
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     WalkerQueryRecord *walkers;
     const int32_t *pyramidStyle; /* 0x005E4EF4 */
     const int32_t *buildDelayA,*buildDelayB,*removeDelay; /* 0x005E4EE8, 0x005E4EEC, 0x005E4EF0 */

@@ -6,13 +6,13 @@
 #include "core/PercentageAdjust.h"
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
-_Static_assert(sizeof(WalkerQueryRecord)==0x184 && sizeof(BuildingTypeRecord)==0x108,"native records");
+_Static_assert(sizeof(WalkerQueryRecord)==0x184 && sizeof(BuildingRecord)==0x108,"native records");
 static uint8_t *Bytes(void *p){return (uint8_t *)p;}
 static int32_t Get32(const uint8_t *p){return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));}
 static void Put32(uint8_t *p,int32_t v){for(unsigned i=0;i<4;i++)p[i]=(uint8_t)((uint32_t)v>>(8*i));}
 static int16_t Get16(const uint8_t *p){return (int16_t)((uint16_t)p[0]|((uint16_t)p[1]<<8));}
 static void Turn(uint8_t *p){*p=(uint8_t)(*p+2);if(*p>6)*p=0;}
-static int32_t Probe(WalkerNavigationLive2 *c,BuildingTypeRecord *b,uint8_t dir,int32_t n){
+static int32_t Probe(WalkerNavigationLive2 *c,BuildingRecord *b,uint8_t dir,int32_t n){
     int32_t x=b->x,y=b->y;
     switch(dir){case WalkerDirectionTop:y-=n;break;case WalkerDirectionRight:x+=n;break;case WalkerDirectionBottom:y+=n;break;case WalkerDirectionLeft:x-=n;break;default:break;}
     if(x<0)x=0;
@@ -22,7 +22,7 @@ static int32_t Probe(WalkerNavigationLive2 *c,BuildingTypeRecord *b,uint8_t dir,
     return MapFindUnmarkedTileWithinRadius(c->marks,*c->origin,*c->width,*c->height,x,y,1,6,c->resultTile,c->resultX,c->resultY);
 }
 int32_t WalkerFindRoamTile(WalkerNavigationLive2 *c,int32_t id){
-    BuildingTypeRecord *b=&c->buildings[c->walkers[id].buildingId];
+    BuildingRecord *b=&c->buildings[c->walkers[id].buildingId];
     uint8_t *dir=&b->walkerRoamDirection;
     if(Probe(c,b,*dir,8)){Turn(dir);return 1;}
     for(int i=0;i<4;i++){uint8_t old=*dir;Turn(dir);if(Probe(c,b,old,3))return 1;}

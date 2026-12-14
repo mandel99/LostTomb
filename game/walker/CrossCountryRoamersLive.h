@@ -24,7 +24,7 @@ typedef struct CrossCountryRoamerLive {
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
     const uint8_t *corpseOffsets; /* 0x005D048C */
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
 } CrossCountryRoamerLive;
 void WalkerTaxCollectorActionLive(const CrossCountryRoamerLive *c); /* 0x0048C2B0, type 7 */

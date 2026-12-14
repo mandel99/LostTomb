@@ -17,7 +17,7 @@ enum {
     LevelledTerrain = 0x10000008
 };
 
-static BuildingTypeRecord *Bld(PyramidConstructionContext *c, int32_t id)
+static BuildingRecord *Bld(PyramidConstructionContext *c, int32_t id)
 {
     return &c->summary->buildings[id];
 }
@@ -66,7 +66,7 @@ void PyramidStartBlockPhase(PyramidConstructionContext *c, int32_t root)
 void PyramidCheckSitePrepared(PyramidConstructionContext *c, int32_t root)
 {
     for (int32_t i = 0;; ++i) {
-        const BuildingTypeRecord *b = Bld(c, root + i);
+        const BuildingRecord *b = Bld(c, root + i);
 
         if (PartCount(c, Bld(c, root)->pyramidSizeVariant) <= i) {
             PyramidStartBlockPhase(c, root);
@@ -89,7 +89,7 @@ void PyramidCheckSitePrepared(PyramidConstructionContext *c, int32_t root)
 /* 0x004EF200: raise the part's ramp when the block level reaches a ramp entry. */
 void PyramidBuildRamp(PyramidConstructionContext *c, int32_t part)
 {
-    BuildingTypeRecord *b = Bld(c, part);
+    BuildingRecord *b = Bld(c, part);
     const uint8_t variant = b->pyramidSizeVariant;
     int32_t height = 0, link = 0, first = 0, n;
 
@@ -138,9 +138,9 @@ void PyramidBuildRamp(PyramidConstructionContext *c, int32_t part)
 /* 0x004F31F0: one block placed (phase 0) or removed (phase 1) on a part. */
 void PyramidAddBlock(PyramidConstructionContext *c, int32_t part)
 {
-    BuildingTypeRecord *b = Bld(c, part);
+    BuildingRecord *b = Bld(c, part);
     const int32_t rootId = part - b->subtype;
-    BuildingTypeRecord *root = Bld(c, rootId);
+    BuildingRecord *root = Bld(c, rootId);
     const uint8_t variant = root->pyramidSizeVariant;
     const int32_t currentStyle = Style(c);
 
@@ -182,7 +182,7 @@ void PyramidAddBlock(PyramidConstructionContext *c, int32_t part)
     if (Style(c) == 3 && root->monumentRemainingBlocks == 0) {
         const int32_t count = c->summary->partCounts[variant]; /* regular table, as natively */
         for (int32_t i = 0; i < count; ++i) {
-            BuildingTypeRecord *p = Bld(c, rootId + i);
+            BuildingRecord *p = Bld(c, rootId + i);
             if (p->pyramidRamp1Height != 0 || p->pyramidRamp2Height != 0) {
                 p->pyramidRamp1Height = 0;
                 p->pyramidRamp2Height = 0;
@@ -200,15 +200,15 @@ static int32_t Square(int32_t v)
 uint8_t PyramidFindLevelTile(PyramidConstructionContext *c, int32_t root,
     int32_t *x, int32_t *y, uint8_t checkWorkers)
 {
-    const BuildingTypeRecord *r = Bld(c, root);
+    const BuildingRecord *r = Bld(c, root);
     const uint8_t variant = r->pyramidSizeVariant;
-    const BuildingTypeRecord *far = Bld(c, c->farPartOffsets[variant] + root);
+    const BuildingRecord *far = Bld(c, c->farPartOffsets[variant] + root);
     const int32_t stageLimit = Style(c) != PyramidStyleMastaba ? 10 : 5;
     int32_t bestPart = 0, bestStage = 0, bestDistance = Far;
     int busy = 0;
 
     for (int32_t part = root;; ++part) {
-        const BuildingTypeRecord *b = Bld(c, part);
+        const BuildingRecord *b = Bld(c, part);
         int32_t stage, mask;
 
         if (PartCount(c, variant) + root <= part) {
@@ -289,7 +289,7 @@ int32_t PyramidLevelTile(PyramidConstructionContext *c, int32_t x, int32_t y)
 {
     const int32_t tile = *c->gridStart + y * Grid + x;
     const int32_t part = c->summary->tileBuildingIds[tile];
-    BuildingTypeRecord *b = Bld(c, part);
+    BuildingRecord *b = Bld(c, part);
     uint8_t bit = 0;
 
     for (int32_t k = 0; k < 4; ++k) {
@@ -354,7 +354,7 @@ uint8_t PyramidLevelOneTile(PyramidConstructionContext *c, int32_t root)
     return 0;
 }
 
-static void PlaceComplexTemple(PyramidConstructionContext *c, const BuildingTypeRecord *b)
+static void PlaceComplexTemple(PyramidConstructionContext *c, const BuildingRecord *b)
 {
     const uint8_t variant = b->pyramidSizeVariant;
     int32_t relative, x, y, building;
@@ -384,7 +384,7 @@ void PyramidConstructionTick(PyramidConstructionContext *c)
     const int32_t rotation = *c->viewOrientation / 2;
 
     for (int32_t id = 1; id < Records; ++id) {
-        const BuildingTypeRecord *b = Bld(c, id);
+        const BuildingRecord *b = Bld(c, id);
 
         if (b->state != BuildingStateInUse || b->buildingType != Pyramid) {
             continue;

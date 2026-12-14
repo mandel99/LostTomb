@@ -24,11 +24,11 @@ _Static_assert(offsetof(WalkerQueryRecord, displacedPeople) == 0x64 &&
     offsetof(WalkerQueryRecord, terrainUsage) == 0x72 &&
     offsetof(WalkerQueryRecord, cartOffsetX) == 0x6c &&
     offsetof(WalkerQueryRecord, cartImageId) == 0x180, "native walker fields");
-_Static_assert(offsetof(BuildingTypeRecord, housePopulation) == 0x1c &&
-    offsetof(BuildingTypeRecord, housePopulationRoom) == 0x1e &&
-    offsetof(BuildingTypeRecord, distanceFromEntry) == 0x20 &&
-    offsetof(BuildingTypeRecord, immigrantWalkerId) == 0x2e &&
-    offsetof(BuildingTypeRecord, houseIsMerged) == 4, "native house fields");
+_Static_assert(offsetof(BuildingRecord, housePopulation) == 0x1c &&
+    offsetof(BuildingRecord, housePopulationRoom) == 0x1e &&
+    offsetof(BuildingRecord, distanceFromEntry) == 0x20 &&
+    offsetof(BuildingRecord, immigrantWalkerId) == 0x2e &&
+    offsetof(BuildingRecord, houseIsMerged) == 4, "native house fields");
 
 enum {
     GroupEmigrantWalk = 41, GroupEmigrantCorpse = 42, /* 0x00F55CFC/0x00F55D04 */
@@ -124,12 +124,12 @@ static void CrossCountryToDestination(WalkerQueryRecord *w)
 
 static int32_t HouseCapacity(const MigrantActionContext *c, int32_t house)
 {
-    const BuildingTypeRecord *b = &c->buildings[house];
+    const BuildingRecord *b = &c->buildings[house];
     const int32_t people = c->houseModels[b->subtype].maxPeople;
     return b->houseIsMerged != 0 ? people * 4 : people;
 }
 
-static uint8_t PlagueFlag(const BuildingTypeRecord *b)
+static uint8_t PlagueFlag(const BuildingRecord *b)
 {
     return ((const uint8_t *)b)[0x87];
 }
@@ -145,7 +145,7 @@ static void LimitGroup(const MigrantActionContext *c, int32_t house, int32_t cap
 
 static int32_t JoinHouse(const MigrantActionContext *c, int32_t house, int32_t capacity)
 {
-    BuildingTypeRecord *b = &c->buildings[house];
+    BuildingRecord *b = &c->buildings[house];
     const int32_t people = Current(c)->displacedPeople;
     b->housePopulation = (int16_t)(uint16_t)((uint16_t)b->housePopulation + (uint32_t)people);
     b->housePopulationRoom = (int16_t)(uint16_t)((uint32_t)capacity -
@@ -176,7 +176,7 @@ void WalkerImmigrantAction(const MigrantActionContext *c)
     WalkerQueryRecord *w = &c->walkers[id];
     const int32_t speed = c->properties[w->type].speed;
     const int32_t home = w->targetBuildingId;
-    BuildingTypeRecord *b = &c->buildings[home];
+    BuildingRecord *b = &c->buildings[home];
     int water;
 
     w->terrainUsage = TerrainUsageAny;
@@ -349,7 +349,7 @@ static void GoToHouse(const MigrantActionContext *c, int32_t id, int32_t house)
 
 static uint32_t HouseRoad(const MigrantActionContext *c, int32_t house)
 {
-    const BuildingTypeRecord *b = &c->buildings[house];
+    const BuildingRecord *b = &c->buildings[house];
     return RoadNear(c, b->x, b->y, b->size, 2);
 }
 
@@ -357,7 +357,7 @@ static void HomelessEnter(const MigrantActionContext *c, int32_t id)
 {
     WalkerQueryRecord *w = &c->walkers[id];
     const int32_t house = w->targetBuildingId;
-    BuildingTypeRecord *b = &c->buildings[house];
+    BuildingRecord *b = &c->buildings[house];
     int32_t capacity;
 
     w->state = WalkerStateDead;

@@ -148,7 +148,7 @@ void TempleUpgradeDrawPreviewLive(const TempleUpgradePreviewLive *s,int32_t tool
     int32_t base=tool==0xd3?*s->baseImageA:*s->baseImageB,origin=*c->origin;
     int32_t spriteOffset=tool==0xd3?2:0;
     while(id){
-        const BuildingTypeRecord *b=&s->buildings[id];
+        const BuildingRecord *b=&s->buildings[id];
         int32_t image=s->imageIds[Add(Add(origin,b->x),Mul(b->y,228))];
         if(image==base || image==Add(base,3)){
             int32_t delta=spriteOffset+(image!=base);

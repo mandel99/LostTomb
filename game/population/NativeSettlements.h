@@ -2,12 +2,13 @@
 
 #include <stdint.h>
 #include "scenario/PlayerRecord.h"
+#include "building/BuildingRecord.h"
 
 /* Native state of 0x0046D480, which turns map native-hut images into
    buildings (huts 0x58, meeting places 0x59, crops 0x5D) and links each hut
    to the nearest meeting place. */
 typedef struct NativeSettlementContext {
-    uint8_t *buildings;               /* 0x007999D8, stride 0x108 */
+    BuildingRecord *buildings;               /* 0x007999D8, stride 0x108 */
     const int32_t *highestBuilding;  /* 0x0078D790 */
     const uint32_t *terrain;          /* 0x00AF598C */
     int16_t *buildingIds;            /* 0x00B4E6FC */

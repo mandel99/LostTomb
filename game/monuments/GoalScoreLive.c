@@ -6,7 +6,7 @@
 static const uint8_t resourceDivisor[30]={32,0,0,0,0,0,0,32,0,16,0,0,16,0,16,0,16,32,16,32,0,0,16,32,32,32,0,16,0,32};
 /* Native building-type dispatch 004F7DC0 (type - 183), default 13. */
 static const uint8_t progressCase[54]={0,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,13,1,1,13,2,13,13,3,13,13,13,13,13,13,13,13,4,13,13,5,13,6,7,8,9,13,13,13,10,11,12};
-_Static_assert(offsetof(BuildingTypeRecord,buildingType)==0x10 && offsetof(BuildingTypeRecord,prevPartBuildingId)==0x38 && sizeof(BuildingTypeRecord)==264,"native building layout");
+_Static_assert(offsetof(BuildingRecord,buildingType)==0x10 && offsetof(BuildingRecord,prevPartBuildingId)==0x38 && sizeof(BuildingRecord)==264,"native building layout");
 _Static_assert(offsetof(PyramidProgressReport,percent)==0x34,"pyramid progress report offset");
 long double MonumentGoalScoreLive(const MonumentGoalScoreLiveState *c,
     uint8_t maximumScore)
@@ -27,7 +27,7 @@ long double MonumentGoalScoreLive(const MonumentGoalScoreLiveState *c,
                 int32_t building=s->monumentBuildingIds[i];
                 if(!building) continue;
                 const GoalDefinitionLive *goal=&c->definitions[s->monumentDefinitionIds[i]];
-                const BuildingTypeRecord *record=&c->buildings[building];
+                const BuildingRecord *record=&c->buildings[building];
                 uint32_t type=(uint32_t)((int32_t)record->buildingType-183);
                 if(type>=FortGround) continue;
                 int32_t percent;

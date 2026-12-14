@@ -15,14 +15,14 @@ enum {
 /* 0x004F01E0: claim the first free ramp part of any pyramid. */
 int32_t LaborerFindPyramidRampJob(LaborerJobContext *c, int32_t walkerId)
 {
-    BuildingTypeRecord *buildings = c->summary->buildings;
+    BuildingRecord *buildings = c->summary->buildings;
     const int32_t style = *c->summary->style;
 
     if (style == PyramidStyleMastaba) {
         return 0;
     }
     for (int32_t id = 1; id < Records; ++id) {
-        const BuildingTypeRecord *root = &buildings[id];
+        const BuildingRecord *root = &buildings[id];
         int32_t count;
 
         if (root->state != BuildingStateInUse || root->buildingType != Pyramid) {
@@ -57,7 +57,7 @@ int32_t LaborerFindPyramidRampJob(LaborerJobContext *c, int32_t walkerId)
 /* 0x004E5C00: send the laborer to a free obelisk work spot of the current stage. */
 int32_t LaborerFindObeliskJob(LaborerJobContext *c, int32_t walkerId)
 {
-    const BuildingTypeRecord *buildings = c->summary->buildings;
+    const BuildingRecord *buildings = c->summary->buildings;
     const int32_t id = ObeliskFirstUnfinished(buildings, c->players, c->currentPlayer);
     WalkerQueryRecord *w = &c->walkers[walkerId];
 
@@ -88,7 +88,7 @@ uint8_t LaborerPartnerIsWorking(LaborerJobContext *c, int32_t walkerId)
 {
     WalkerQueryRecord *const laborer = &c->walkers[walkerId];
     const int32_t masonId = laborer->leadingWalkerId;
-    BuildingTypeRecord *const buildings = c->summary->buildings;
+    BuildingRecord *const buildings = c->summary->buildings;
     uint8_t active;
     if (masonId == 0) {
         laborer->actionState = LaborerActionIdle;
@@ -96,7 +96,7 @@ uint8_t LaborerPartnerIsWorking(LaborerJobContext *c, int32_t walkerId)
     }
     const int32_t partId = c->summary->tileBuildingIds[
         c->walkers[masonId].destinationGridOffset];
-    BuildingTypeRecord *const part = &buildings[partId];
+    BuildingRecord *const part = &buildings[partId];
     switch (part->buildingType) {
     case Pyramid:
         active = PyramidWorkerClaimActive(c->summary, partId);

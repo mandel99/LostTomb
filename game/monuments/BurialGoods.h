@@ -30,11 +30,11 @@ typedef struct MonumentsOverseerBurialGoodsContext {
 /* The send button 0x0040B1F0. The four royal tomb progress methods take the
    building and an optional statistics block; the native receivers are the tomb
    objects 0x006F9320, 0x006F5648, 0x006DE9E0 and 0x006E9188. */
-struct BuildingTypeRecord;
+struct BuildingRecord;
 typedef struct MonumentsOverseerBurialGoodsSendContext {
     MonumentsOverseerBurialGoodsContext dialog;
     int32_t playerId;                          /* 0x00EAAC28 */
-    struct BuildingTypeRecord *buildings; /* 0x007999D8, stride 0x108 */
+    struct BuildingRecord *buildings; /* 0x007999D8, stride 0x108 */
     const int32_t *buildingCount;              /* 0x0078D790 */
     void *userData;
     int32_t (*withdraw)(void *userData, int32_t player, int32_t resource,

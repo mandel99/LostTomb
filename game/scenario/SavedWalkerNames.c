@@ -38,7 +38,7 @@ static int32_t NormalNameGroup(uint8_t type)
 }
 
 void SavedWalkerNamesRepair(WalkerQueryRecord walkers[2000],
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const FormationTotalsRecord *formations,
     WalkerNameCounters *counters)
 {

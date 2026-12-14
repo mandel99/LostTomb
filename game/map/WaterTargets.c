@@ -8,8 +8,8 @@
 
 _Static_assert(sizeof(WalkerQueryRecord)==388,"walker stride");
 _Static_assert(offsetof(WalkerQueryRecord,searchIndex)==0x7a,"dock cursor BYTE");
-_Static_assert(offsetof(BuildingTypeRecord,industryOrientation)==0xaa,"dock orientation BYTE");
-_Static_assert(offsetof(BuildingTypeRecord,boatWalkerId)==0xb4,"dock ship WORD");
+_Static_assert(offsetof(BuildingRecord,industryOrientation)==0xaa,"dock orientation BYTE");
+_Static_assert(offsetof(BuildingRecord,boatWalkerId)==0xb4,"dock ship WORD");
 
 static uint32_t Difference(int32_t a,int32_t b)
 {return a>b?(uint32_t)a-(uint32_t)b:(a<b?(uint32_t)b-(uint32_t)a:0u);}
@@ -57,7 +57,7 @@ int32_t DockClaimPosition(const WaterTargetContext *c,int32_t id)
     }while(index<10);
     /* Native accepts the last positive candidate after occupied exhaustion. */
     if(candidate<=0)return 0;
-    volatile BuildingTypeRecord *b=&c->buildings[candidate];
+    volatile BuildingRecord *b=&c->buildings[candidate];
     const uint8_t orientation=b->industryOrientation;
     uint32_t x=(uint32_t)(int32_t)b->x;
     x+=orientation==1?3u:(orientation==OrientationTop||orientation==2?1u:UINT32_MAX);
@@ -73,7 +73,7 @@ typedef struct WaterPoint { uint32_t x,y; } WaterPoint;
 
 static WaterPoint PublishPoint(const WaterTargetContext *c,int32_t id,uint32_t negative,uint32_t positive)
 {
-    const volatile BuildingTypeRecord *b=&c->buildings[id];
+    const volatile BuildingRecord *b=&c->buildings[id];
     const uint8_t orientation=b->industryOrientation;
     WaterPoint p={(uint32_t)(int32_t)b->x,(uint32_t)(int32_t)b->y};
     p.x+=orientation==1?positive:(orientation==OrientationTop||orientation==2?1u:0u-negative);
@@ -108,7 +108,7 @@ int32_t DockFindWaitingPosition(const WaterTargetContext *c,int32_t id)
 int32_t WaterFindAvailableBuilding(const WaterTargetContext *c,int32_t id)
 {
     for(int32_t building=1;building<4000;++building){
-        const volatile BuildingTypeRecord *b=&c->buildings[building];
+        const volatile BuildingRecord *b=&c->buildings[building];
         if(b->state!=BuildingStateInUse)continue;
         const int16_t type=b->buildingType;
         if(type!=FishingWharf&&type!=TransportWharf&&type!=WarshipWharf)continue;

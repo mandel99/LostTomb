@@ -30,7 +30,7 @@ static void DrawTop(TempleAnnexDrawContext *c,int32_t image,
 void TempleComplexDrawAnnex(TempleAnnexDrawContext *c,
     int32_t buildingId)
 {
-    const BuildingTypeRecord *const b=&c->buildings[buildingId];
+    const BuildingRecord *const b=&c->buildings[buildingId];
     int32_t god=c->godWithStatus(c->userData,2);
     if(god<Osiris) {
         god=c->godWithStatus(c->userData,1);

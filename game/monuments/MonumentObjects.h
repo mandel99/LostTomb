@@ -191,7 +191,7 @@ typedef struct MonumentVirtuals {
 } MonumentVirtuals;
 
 typedef struct MonumentObjectPlaceContext {
-    BuildingTypeRecord *buildings;            /* 0x007999D8, stride 0x108 */
+    BuildingRecord *buildings;            /* 0x007999D8, stride 0x108 */
     BuildingAllocationContext *allocation;    /* 0x0046A400 */
     ConstructionSupportContext *support;      /* 0x004F4F80 */
     MapBuildingUndo *undo;                    /* 0x00485100 */

@@ -14,7 +14,7 @@ enum {
 void WorkCampSpawnFloodplainWalker(WorkCampContext *c, int32_t buildingId)
 {
     const int32_t x = c->roadAccess->resultX, y = c->roadAccess->resultY;
-    BuildingTypeRecord *b = &c->buildings[buildingId];
+    BuildingRecord *b = &c->buildings[buildingId];
     const int16_t walkerId = b->walkerId2;
 
     if (BuildingIsFloodplainFarm(c->industry, buildingId) != 0 ||
@@ -45,7 +45,7 @@ void WorkCampSpawnFloodplainWalker(WorkCampContext *c, int32_t buildingId)
 /* 0x004BED70: spawn laborers at a rate set by the staffing percentage. */
 void WorkCampSpawnLaborers(WorkCampContext *c, int32_t buildingId)
 {
-    BuildingTypeRecord *b = &c->buildings[buildingId];
+    BuildingRecord *b = &c->buildings[buildingId];
     int32_t percent, delayLimit, x, y;
 
     if (b->housesCovered < 1) {

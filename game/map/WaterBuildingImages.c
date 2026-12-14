@@ -88,7 +88,7 @@ int32_t MapTerrain2x2IsFlooded(
 
 int32_t MapBuildingIsFlooded(
     FloodTile *const *floodTiles, int32_t mapOrigin,
-    const BuildingTypeRecord *buildings, int32_t buildingId)
+    const BuildingRecord *buildings, int32_t buildingId)
 {
     return MapTerrain2x2IsFlooded(floodTiles, mapOrigin,
         buildings[buildingId].x, buildings[buildingId].y);
@@ -132,10 +132,10 @@ void MapUpdateWaterLiftImage(MapSurfaceContext *surface,
 
 /* Complete native00487E60. Both intake deltas belong to the raw BYTE view. */
 uint32_t MapWaterLiftHasIntake(const uint32_t *terrain,
-    const BuildingTypeRecord *buildings,const int32_t offsets[8],
+    const BuildingRecord *buildings,const int32_t offsets[8],
     int32_t building)
 {
-    const BuildingTypeRecord *const b=&buildings[building];
+    const BuildingRecord *const b=&buildings[building];
     const uint32_t orientation=b->orientation;
     const uint32_t tile=(uint32_t)b->gridOffset;
     if ((terrain[tile+(uint32_t)offsets[orientation]]&4u)!=0) return 1;
@@ -147,7 +147,7 @@ uint32_t MapWaterLiftHasIntake(const uint32_t *terrain,
    when the tile desirability is 30 or more. */
 void WaterSupplyUpdateImage(WaterSupplyImageContext *c, int32_t buildingId)
 {
-    BuildingTypeRecord *b = &c->buildings[buildingId];
+    BuildingRecord *b = &c->buildings[buildingId];
 
     if (b->state != BuildingStateInUse) {
         return;

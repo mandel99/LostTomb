@@ -63,9 +63,9 @@ static const CityRecord *DeliveryPlayer(const IndustryDeliveryContext *c)
     return c->players + *c->currentPlayer;
 }
 
-static BuildingTypeRecord *DeliveryBuilding(const IndustryDeliveryContext *c, int32_t id)
+static BuildingRecord *DeliveryBuilding(const IndustryDeliveryContext *c, int32_t id)
 {
-    return (BuildingTypeRecord *)(void *)c->buildings + id;
+    return c->buildings + id;
 }
 
 static int32_t PlayerStop(const IndustryDeliveryContext *c, int32_t resource)
@@ -78,7 +78,7 @@ int32_t IndustryDeliveryDestination(const IndustryDeliveryContext *c,
     uint32_t network)
 {
     int32_t bestStock = 10000, bestPending = 10000, index, selected, type;
-    BuildingTypeRecord *b;
+    BuildingRecord *b;
 
     if (PlayerStop(c, resource) != 0) {
         return 0;
@@ -106,7 +106,7 @@ int32_t IndustryDeliveryDestination(const IndustryDeliveryContext *c,
             stock = b->secondaryInputStock;
             pending = b->destinationPayloadTotal;
         } else {
-            stock = b->storageLinkAmount;
+            stock = b->storedAmount;
             pending = b->destinationWalkerCount;
         }
         limit = IndustryCapacity(kind);
@@ -145,7 +145,7 @@ int32_t IndustryMonumentDestination(const IndustryDeliveryContext *c,
     int32_t resource, uint32_t network)
 {
     int32_t selected, stock, pending, type;
-    BuildingTypeRecord *b;
+    BuildingRecord *b;
 
     (void)unusedWalker;
     (void)unused;
@@ -159,7 +159,7 @@ int32_t IndustryMonumentDestination(const IndustryDeliveryContext *c,
         return 0;
     }
     if (b->subtype == type) {
-        stock = b->storageLinkAmount;
+        stock = b->storedAmount;
         if (stock >= IndustryCapacity(b->buildingType)) {
             return 0;
         }
@@ -192,9 +192,9 @@ int32_t IndustryMonumentDestination(const IndustryDeliveryContext *c,
     return selected;
 }
 
-static const BuildingTypeRecord *YardBld(const YardDispatchContext *c, int32_t id)
+static const BuildingRecord *YardBld(const YardDispatchContext *c, int32_t id)
 {
-    return (const BuildingTypeRecord *)(const void *)c->buildings + id;
+    return c->buildings + id;
 }
 
 static const CityRecord *YardPlayer(const YardDispatchContext *c)
@@ -204,7 +204,7 @@ static const CityRecord *YardPlayer(const YardDispatchContext *c)
 
 /* The yard's storage record; storagePolicies views its resource states. */
 static const BuildingStorageRecord *YardStorage(const YardDispatchContext *c,
-    const BuildingTypeRecord *yard)
+    const BuildingRecord *yard)
 {
     return (const BuildingStorageRecord *)(const void *)(c->storagePolicies
         - offsetof(BuildingStorageRecord, resourceState)) + yard->storageId;
@@ -220,10 +220,10 @@ static int PartHolds(const YardDispatchContext *c, int32_t yard, int32_t resourc
 {
     int32_t part = yard;
     for (int32_t i = 0; i < 8; ++i) {
-        const BuildingTypeRecord *p;
+        const BuildingRecord *p;
         part = YardBld(c, part)->nextStorageBuildingId;
         p = YardBld(c, part);
-        if (part > 0 && p->storageLinkAmount > 0 && YardStop(c, p->subtype) == 0
+        if (part > 0 && p->storedAmount > 0 && YardStop(c, p->subtype) == 0
                 && p->subtype == resource) {
             return 1;
         }
@@ -234,7 +234,7 @@ static int PartHolds(const YardDispatchContext *c, int32_t yard, int32_t resourc
 int32_t StorageYardDispatch(const YardDispatchContext *c,
     const YardDispatchOperations *o, int32_t yard, int32_t gather)
 {
-    const BuildingTypeRecord *y = YardBld(c, yard);
+    const BuildingRecord *y = YardBld(c, yard);
     const BuildingStorageRecord *storage = YardStorage(c, y);
     const uint8_t network = c->roadNetworks[y->roadAccessY * 0xe4 + *c->mapGridStart + y->roadAccessX];
     int32_t part;
@@ -258,11 +258,11 @@ int32_t StorageYardDispatch(const YardDispatchContext *c,
     }
     if (*c->workshopCount > 0 && *c->monumentSites != 0) {
         int32_t site;
-        const BuildingTypeRecord *m;
+        const BuildingRecord *m;
         site = (int32_t)YardPlayer(c)->recruiterBuildingId;
         m = YardBld(c, site);
         if (y->roadNetworkId == m->roadNetworkId) {
-            const int16_t first = m->storageLinkAmount, second = m->secondaryInputStock;
+            const int16_t first = m->storedAmount, second = m->secondaryInputStock;
             const int32_t cap = IndustryCapacity(m->buildingType);
             if (second < first) {
                 if (second + m->destinationPayloadTotal * 100 < cap && PartHolds(c, yard, Chariots)) {
@@ -282,7 +282,7 @@ int32_t StorageYardDispatch(const YardDispatchContext *c,
         }
     }
     for (int32_t id = 1; id <= *c->highestBuilding; ++id) {
-        const BuildingTypeRecord *b = YardBld(c, id);
+        const BuildingRecord *b = YardBld(c, id);
         const int16_t kind = b->buildingType;
         const int32_t cap = IndustryCapacity(kind);
         if (b->state == BuildingStateUnused || b->numWorkers == 0 || !IndustryAcceptsGoods(kind)
@@ -291,11 +291,11 @@ int32_t StorageYardDispatch(const YardDispatchContext *c,
         }
         part = yard;
         for (int32_t i = 0; i < 8; ++i) {
-            const BuildingTypeRecord *p;
+            const BuildingRecord *p;
             int32_t resource, type, demand;
             part = YardBld(c, part)->nextStorageBuildingId;
             p = YardBld(c, part);
-            if (part <= 0 || p->storageLinkAmount <= 0 || b->roadNetworkId != network) {
+            if (part <= 0 || p->storedAmount <= 0 || b->roadNetworkId != network) {
                 continue;
             }
             resource = p->subtype;
@@ -311,7 +311,7 @@ int32_t StorageYardDispatch(const YardDispatchContext *c,
                 continue;
             }
             if (b->subtype == type) {
-                if (b->storageLinkAmount < cap && b->storageLinkAmount + 100 <= cap) {
+                if (b->storedAmount < cap && b->storedAmount + 100 <= cap) {
                     return resource;
                 }
             } else if (b->secondaryResourceModel != 0 && b->secondaryResourceModel == type) {
@@ -323,10 +323,10 @@ int32_t StorageYardDispatch(const YardDispatchContext *c,
     }
     part = yard;
     for (int32_t i = 0;; ++i) {
-        const BuildingTypeRecord *p;
+        const BuildingRecord *p;
         part = YardBld(c, part)->nextStorageBuildingId;
         p = YardBld(c, part);
-        if (part >= 1 && p->storageLinkAmount >= 1 && storage->resourceState[p->subtype] == StorageOrderEmpty) {
+        if (part >= 1 && p->storedAmount >= 1 && storage->resourceState[p->subtype] == StorageOrderEmpty) {
             return p->subtype;
         }
         if (i >= 7) {

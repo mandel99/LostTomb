@@ -37,7 +37,7 @@ void MonumentConsumeMostValuableResource(const MonumentResourceConsumeContext *c
         }
     }
 }
-int64_t BuildingTypeScaledValue(const BuildingTypeRecord *buildings, int32_t buildingId)
+int64_t BuildingTypeScaledValue(const BuildingRecord *buildings, int32_t buildingId)
 {
     /* PE binary64 constants: 67.0 at 0x0056F6D0, 0.5 at 0x0056F690.
        Native returns trunc(67 / (type == 0xcf ? 10 : 18) + 0.5) in EDX:EAX.

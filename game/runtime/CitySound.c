@@ -93,12 +93,12 @@ _Static_assert(sizeof(CitySoundViewRecord) == 0x80 &&
 
 /* Complete C translation of Pharaoh.exe 0x0041D410. */
 void SoundCityMarkBuildingView(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, int32_t direction,
     const int32_t *buildingTypeSoundIds, int32_t soundSuppressed,
     CitySoundViewRecord *soundViews)
 {
-    const BuildingTypeRecord *building = &buildings[buildingId];
+    const BuildingRecord *building = &buildings[buildingId];
     int32_t soundId;
     if (building->state != BuildingStateInUse) return;
     soundId = buildingTypeSoundIds[building->buildingType];

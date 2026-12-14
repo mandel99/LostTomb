@@ -40,6 +40,7 @@
 #include <stddef.h>
 #include <stdio.h>
 #include <string.h>
+#include "building/BuildingRecord.h"
 
 static const MenuRect playerSelectionRects[16] = {
     {160,128,448,144}, {160,144,448,160}, {160,160,448,176},
@@ -1614,7 +1615,7 @@ static void AdvanceStoreRecords(void *userData) /* 0x004188F0 */
         .settings = &host->settings,
         .storedPersonalSavings = (uint32_t *)(void *)&records->finished.savings,
         .monuments = formations, .monumentCount = 50,
-        .buildings = (const MissionBuildingRecord *)(const void *)saved->view.buildings,
+        .buildings = saved->view.buildings,
         .buildingCount = 4000,
         .winners = (MissionWinner *)(void *)records->finished.legions, /* 0x006FDCBC */
         .specialPositions = positions,
@@ -1691,7 +1692,7 @@ static void MissionAdvanceHook(void *userData)
         .screenWidth = host->graphics.screenWidth,
         .screenHeight = host->graphics.screenHeight,
         .campaign = &host->campaign,
-        .buildings = (const MissionBuildingRecord *)(const void *)saved->view.buildings,
+        .buildings = saved->view.buildings,
         .buildingCount = 4000,
         .specialPositions = WindowsMissionRuntimeSpecialPositions(
             dispatch->missionRuntime),

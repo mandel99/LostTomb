@@ -8,7 +8,7 @@ typedef struct FloodSeasonContext {
     FloodplainSettings *settings; /* world +0x32C40, 0x00D38360 */
     const CityRecord *players; /* 0x00EA1870 */
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const RandomGeneratorContext *random;
     CrtRandom *crtRandom; /* 0x00604950 */
 } FloodSeasonContext;

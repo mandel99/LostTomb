@@ -2,9 +2,9 @@
 
 #include "monuments/PyramidWorkQueries.h"
 
-_Static_assert(sizeof(BuildingTypeRecord)==0x108 &&
-    offsetof(BuildingTypeRecord,monumentWorkerId)==0x5c &&
-    offsetof(BuildingTypeRecord,pyramidWorkerId)==0x64 &&
+_Static_assert(sizeof(BuildingRecord)==0x108 &&
+    offsetof(BuildingRecord,monumentWorkerId)==0x5c &&
+    offsetof(BuildingRecord,pyramidWorkerId)==0x64 &&
     sizeof(WalkerQueryRecord)==0x184 &&
     offsetof(WalkerQueryRecord,type)==0x0a &&
     offsetof(WalkerQueryRecord,state)==0x0e &&
@@ -20,7 +20,7 @@ typedef struct ComplexPartDefinition {
 } ComplexPartDefinition;
 
 typedef struct ComplexProgressContext {
-    BuildingTypeRecord *buildings;       /* 0x007999D8 */
+    BuildingRecord *buildings;       /* 0x007999D8 */
     const WalkerQueryRecord *walkers;    /* 0x00BCD5F8 */
     const ComplexPartDefinition *mausoleumParts, *sunTempleParts; /* 0x005E2AE4, 0x00601DE4 */
     const int32_t *referenceIds;
@@ -46,7 +46,7 @@ typedef struct PyramidProgressReport {
 } PyramidProgressReport;
 
 typedef struct PyramidSummaryContext {
-    BuildingTypeRecord *buildings;           /* 0x007999D8 */
+    BuildingRecord *buildings;           /* 0x007999D8 */
     const WalkerQueryRecord *walkers;        /* 0x00BCD5F8 */
     const int16_t *tileBuildingIds;               /* 0x00B4E6FC */
     const int32_t *style;                           /* 0x005E4EF4 */

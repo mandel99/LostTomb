@@ -31,8 +31,8 @@ int32_t YardImportCapacity(const YardImportContext *c, int32_t yard,
     }
     for (int32_t i = 0; i < 8; ++i) {
         part = c->buildings[part].nextPartBuildingId;
-        if (c->buildings[part].storageLinkAmount > 0) {
-            stored += c->buildings[part].storageLinkAmount;
+        if (c->buildings[part].storedAmount > 0) {
+            stored += c->buildings[part].storedAmount;
         }
     }
     room = 0xc80 - stored;

@@ -13,6 +13,7 @@
 #include "walker/WalkerStateIds.h"
 #include "walker/WalkerActionIds.h"
 #include "scenario/PlayerRecord.h"
+#include "building/BuildingRecord.h"
 
 enum {
     Records = 4000,
@@ -20,21 +21,21 @@ enum {
     HouseList = 20
 };
 
-static const BuildingTypeRecord *LocalRecords(const GodEffectContext *c)
+static const BuildingRecord *LocalRecords(const GodEffectContext *c)
 {
-    return (const BuildingTypeRecord *)(const void *)c->buildings;
+    return c->buildings;
 }
 
-static int IsYard(const GodEffectBuilding *b)
+static int IsYard(const BuildingRecord *b)
 {
-    return b->type == StorageYard || b->type == StorageYardUp;
+    return b->buildingType == StorageYard || b->buildingType == StorageYardUp;
 }
 
 /* Destroy, play the collapse sound and refresh routing around the building. */
 static void DestroyWithRouting(GodEffectContext *c, int32_t id)
 {
     LifecycleContext *l = c->lifecycle;
-    const GodEffectBuilding *b;
+    const BuildingRecord *b;
     int32_t size;
 
     *l->messageFlag = 0;
@@ -57,7 +58,7 @@ uint8_t CityStartPlague(GodEffectContext *c, uint8_t force)
     if (force != 0 && house == 0) {
         int32_t seen = 0;
         for (int32_t id = 1; id <= *c->highestBuildingId; ++id) {
-            const GodEffectBuilding *b = &c->buildings[id];
+            const BuildingRecord *b = &c->buildings[id];
             if (b->state == BuildingStateUnused || b->housePopulation == 0 || b->houseSize == 0) {
                 continue;
             }
@@ -80,7 +81,7 @@ static int32_t SlotCapacity(const GodEffectContext *c, int32_t buildingId, int32
 {
     const BuildingStorageRecord *storage = (const BuildingStorageRecord *)(const void *)
         (c->storageSlots - offsetof(BuildingStorageRecord, inUse)) +
-        c->buildings[buildingId].storageSlot;
+        c->buildings[buildingId].storageId;
     return storage->acceptAmount[resource];
 }
 
@@ -91,7 +92,7 @@ int32_t SethStorageCurse(GodEffectContext *c)
     int32_t bestTotal = 10000, bestYard = 0;
 
     for (int32_t id = 1; id < Records; ++id) {
-        const GodEffectBuilding *b = &c->buildings[id];
+        const BuildingRecord *b = &c->buildings[id];
         int32_t total = 0;
         if (b->state != BuildingStateInUse || !IsYard(b)) {
             continue;
@@ -151,7 +152,7 @@ uint32_t SethDestroyStrongestFort(GodEffectContext *c)
     return 1;
 }
 
-static const GodEffectBuilding *sortBuildings;
+static const BuildingRecord *sortBuildings;
 
 static int CompareHouseLevel(const void *left, const void *right)
 {
@@ -160,9 +161,9 @@ static int CompareHouseLevel(const void *left, const void *right)
     return a < b ? -1 : (a > b);
 }
 
-static int IsHouse(const GodEffectBuilding *b)
+static int IsHouse(const BuildingRecord *b)
 {
-    return b->type > 9 && b->type < Bandstand;
+    return b->buildingType > 9 && b->buildingType < Bandstand;
 }
 
 /* 0x004C45E0: destroy twenty houses chosen by house level (native list logic). */
@@ -182,7 +183,7 @@ void DestroyBestHouses(GodEffectContext *c)
         CrtQsort(list, HouseList, sizeof(list[0]), CompareHouseLevel);
         /* Native resumes at record 21 regardless of where the first twenty were found. */
         for (int32_t id = HouseList + 1; id < Records; ++id) {
-            const GodEffectBuilding *b = &c->buildings[id];
+            const BuildingRecord *b = &c->buildings[id];
             if (!IsHouse(b) || b->state != BuildingStateInUse ||
                 c->buildings[list[HouseList - 1]].subtype >= b->subtype) {
                 continue;
@@ -214,7 +215,7 @@ static void PlayAmbient(GodEffectContext *c, const char *file)
         DigitalSoundStreamClose(c->soundDevice, 2, c->soundStreamOperations);
     }
     (void)DigitalSoundStreamPlay(c->soundDevice, file, 2, 1, c->soundStreamOperations);
-    BuildingAdjustHouseSentiment((BuildingTypeRecord *)(void *)c->buildings, -15);
+    BuildingAdjustHouseSentiment(c->buildings, -15);
 }
 
 /* 0x004E6ED0: hail kills walkers by kind-dependent chance. */
@@ -261,9 +262,9 @@ void FrogPlague(GodEffectContext *c, int32_t strength)
     if (*m->houseCount > 0) {
         *m->houseIndex = *m->houseCount;
         for (int32_t i = 0; i < *m->houseCount; ++i) {
-            const GodEffectBuilding *b = &c->buildings[m->houseIds[i]];
-            if (level < b->type) {
-                level = b->type;
+            const BuildingRecord *b = &c->buildings[m->houseIds[i]];
+            if (level < b->buildingType) {
+                level = b->buildingType;
             }
             total += b->housePopulation;
         }
@@ -278,7 +279,7 @@ void FrogPlague(GodEffectContext *c, int32_t strength)
             for (int32_t i = 0; i < *m->houseCount; i = *m->houseIndex) {
                 const int32_t id = m->houseIds[i];
                 *m->houseIndex = i + 1;
-                if (c->buildings[id].type == level) {
+                if (c->buildings[id].buildingType == level) {
                     affected += c->buildings[id].housePopulation;
                     if (affected <= target) {
                         FrogTrySpawn(c, id);
@@ -322,7 +323,7 @@ uint32_t PtahMajorCurse(GodEffectContext *c)
                 return 0;
             }
             for (int32_t id = 1; id < Records; ++id) {
-                if (c->buildings[id].state == BuildingStateInUse && c->buildings[id].type == type) {
+                if (c->buildings[id].state == BuildingStateInUse && c->buildings[id].buildingType == type) {
                     BuildingDestroyByFire(l, id, 0);
                     BuildingDestroyLinkedParts(l, id, 1);
                 }
@@ -344,7 +345,7 @@ void PtahMinorCurse(GodEffectContext *c, int32_t destroy)
     int32_t most = 0, yard = 0;
 
     for (int32_t id = 1; id < Records; ++id) {
-        const GodEffectBuilding *b = &c->buildings[id];
+        const BuildingRecord *b = &c->buildings[id];
         int32_t total = 0;
         if (b->state != BuildingStateInUse || !IsYard(b)) {
             continue;
@@ -380,13 +381,13 @@ void StorageRemoveLoads(GodEffectContext *c, int32_t buildingId, int32_t loads)
     }
     city = &c->cities[*c->currentPlayer];
     for (int32_t i = 0; i < 8; ++i) {
-        GodEffectBuilding *r;
+        BuildingRecord *r;
         int32_t resource;
         uint32_t image;
         if (loads < 1) {
             return;
         }
-        room = c->buildings[room].nextPart;
+        room = c->buildings[room].nextPartBuildingId;
         if (room <= 0 || c->buildings[room].loadsStored <= 0) {
             continue;
         }

@@ -4,7 +4,7 @@
 
 typedef struct WalkerChainCallbackContext {
     const WalkerMotionContext *motion;
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     const volatile int32_t *currentWalkerId; /* 0x00D056F8 */
     const volatile uint32_t *orientation;      /* 0x00BCA2E0 */
     volatile int32_t *relativeDirection;      /* 0x00E94E00 */

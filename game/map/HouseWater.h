@@ -3,7 +3,7 @@
 #include "building/TypeQueries.h"
 
 typedef struct MapHouseWaterContext {
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const int16_t *buildingIds;  /* 0x00B4E6FC */
     int32_t mapWidth;            /* 0x00BCA2D0 */
     int32_t mapHeight;           /* 0x00BCA2D4 */

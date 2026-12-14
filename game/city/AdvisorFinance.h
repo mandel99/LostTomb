@@ -16,7 +16,7 @@ typedef struct AdvisorFinanceContext {
     volatile uint32_t *salaryCopy;        /* 0x00EA4504 */
     const uint16_t *templeCount;          /* 0x00EA5CE8 */
     const int32_t *templeBuilding;        /* 0x00EA5F9C */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const uint32_t *income[4]; /* 0x00EA6020 0x00EA5CC8 0x00EA44BC 0x00EA44D4 */
     const uint32_t *expense[7]; /* 0x00EA5FC8 0x00EA44F4 0x00EA4504 0x00EA44EC 0x00EA44FC 0x00EA4488 0x00EA44DC */
     const uint32_t *incomePrevious;       /* 0x00EA4514 */

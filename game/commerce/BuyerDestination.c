@@ -4,7 +4,7 @@
 uint32_t BuyerSetDestination(const BuyerDestinationContext *c,int32_t walker,int32_t building)
 {
     WalkerQueryRecord *w=&c->walkers[walker];
-    const BuildingTypeRecord *b=&c->buildings[building];
+    const BuildingRecord *b=&c->buildings[building];
     w->actionState=MarketBuyerActionToSource;
     w->entertainmentBuildingId=(int16_t)building; /* native +0x5e */
     w->direction=WalkerDirectionTop;

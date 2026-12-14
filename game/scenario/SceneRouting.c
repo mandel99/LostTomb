@@ -68,7 +68,7 @@ static int32_t NoncitizenBlockedBuildingType(int32_t type)
 }
 
 static uint8_t NoncitizenRoutingValue(uint32_t flags,
-    const int16_t *buildingIds, const BuildingTypeRecord *buildings,
+    const int16_t *buildingIds, const BuildingRecord *buildings,
     int32_t tile)
 {
     if ((flags & 0x80000u) != 0 || (flags & 0x10004u) == 0x10004u)
@@ -149,7 +149,7 @@ void MapRoutingUpdateCitizenRect(SceneRouting *c,
                     ++*c->buildingsWithoutIdCleared;
                     continue; /* Native leaves this citizen cell untouched. */
                 }
-                const BuildingTypeRecord *const b = &c->buildings[id];
+                const BuildingRecord *const b = &c->buildings[id];
                 switch (b->buildingType) {
                 case Roadblock: case PyramidEntryTile: case FerryLanding: cost = 0; break;
                 case FortGround: cost = 6; break;
@@ -177,7 +177,7 @@ void MapRoutingUpdateCitizenRect(SceneRouting *c,
     }
     if (updateLinks != 0) {
         for (int32_t id = 0; id < BuildingRecordCount; ++id) {
-            const BuildingTypeRecord *const b = &c->buildings[id];
+            const BuildingRecord *const b = &c->buildings[id];
             if (b->buildingType != FerryLanding || (b->state != BuildingStateInUse && b->state != BuildingStateCreated))
                 continue;
             if (b->numWorkers != 0 &&

@@ -4,8 +4,8 @@
 #include <stddef.h>
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingStateIds.h"
-_Static_assert(sizeof(BuildingTypeRecord)==0x108,"building stride");
-_Static_assert(offsetof(BuildingTypeRecord,roadAccessX)==0x26 && offsetof(BuildingTypeRecord,numWorkers)==0x40,"building offsets");
+_Static_assert(sizeof(BuildingRecord)==0x108,"building stride");
+_Static_assert(offsetof(BuildingRecord,roadAccessX)==0x26 && offsetof(BuildingRecord,numWorkers)==0x40,"building offsets");
 _Static_assert(offsetof(RandomGeneratorValues,seed1)==0x20,"random state offset");
 static const CityRecord *Player(const VegetationGrowthLive*c){return c->players+*c->currentPlayer;}
 static uint32_t Shift(uint32_t v){return (v>>1)|(((v^(v>>4))&1u)<<30);}
@@ -20,7 +20,7 @@ static uint32_t Roll(const VegetationGrowthLive*c){
 }
 static void Search(const VegetationGrowthLive*c,int32_t front,int32_t back){
     for(int32_t id=1;id<=*c->highestBuilding;id++){
-        const BuildingTypeRecord*b=c->buildings+id;
+        const BuildingRecord*b=c->buildings+id;
         if(b->state!=BuildingStateInUse||b->numWorkers==0)continue;
         if(b->buildingType==WoodCutter&&!*c->waterFound){
             if(c->route(c->user,b->roadAccessX,b->roadAccessY,c->candidateTiles,front))*c->waterFound=1;

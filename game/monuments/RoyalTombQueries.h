@@ -21,14 +21,14 @@ int32_t GrandRoyalTombChamberCount(void);
 int32_t LargeRoyalTombChamberCount(void);
 int32_t MediumRoyalTombChamberCount(void);
 uint32_t SmallRoyalTombGetAccessTile(
-    BuildingTypeRecord *buildings, int32_t buildingId,
+    BuildingRecord *buildings, int32_t buildingId,
     int32_t *outX, int32_t *outY);
 uint32_t GrandRoyalTombGetAccessTile(
-    BuildingTypeRecord *buildings, int32_t buildingId,
+    BuildingRecord *buildings, int32_t buildingId,
     int32_t *outX, int32_t *outY);
 uint32_t LargeRoyalTombGetAccessTile(
-    BuildingTypeRecord *buildings, int32_t buildingId,
+    BuildingRecord *buildings, int32_t buildingId,
     int32_t *outX, int32_t *outY);
 uint32_t MediumRoyalTombGetAccessTile(
-    BuildingTypeRecord *buildings, int32_t buildingId,
+    BuildingRecord *buildings, int32_t buildingId,
     int32_t *outX, int32_t *outY);

@@ -3,9 +3,9 @@
 #include "monuments/MonumentObjects.h"
 #include <stddef.h>
 
-_Static_assert(offsetof(BuildingTypeRecord,royalTombProgress)==0x60 &&
-    offsetof(BuildingTypeRecord,royalTombCompletedImage)==0x94 &&
-    offsetof(BuildingTypeRecord,royalTombClosedImage)==0x9c,
+_Static_assert(offsetof(BuildingRecord,royalTombProgress)==0x60 &&
+    offsetof(BuildingRecord,royalTombCompletedImage)==0x94 &&
+    offsetof(BuildingRecord,royalTombClosedImage)==0x9c,
     "native royal-tomb image overlays");
 
 /* Completed old MonumentComplexImages C, exact SG3 groups and shape rules.
@@ -233,7 +233,7 @@ static uint32_t Query(RoyalTombImageContext *c,
     enum RoyalTombImageClass kind,int32_t buildingId,uint32_t *flags)
 {
     static const uint8_t *const shapes[4]={smallShapes,mediumShapes,largeShapes,grandShapes};
-    volatile BuildingTypeRecord *const b=&c->surface->buildings[buildingId];
+    volatile BuildingRecord *const b=&c->surface->buildings[buildingId];
     uint32_t stage,shape,relative,phaseDelta;
     int32_t group;
     const struct ImageRule *rule;

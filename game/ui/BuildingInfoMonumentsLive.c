@@ -16,7 +16,7 @@ static const StorageInfoDrawContext *Draw(const InfoMonumentsLiveContext *c)
 { return c->drawing; }
 static BuildingInfoLiveContext *Ui(const InfoMonumentsLiveContext *c)
 { return Draw(c)->ui; }
-static BuildingTypeRecord *Building(const InfoMonumentsLiveContext *c)
+static BuildingRecord *Building(const InfoMonumentsLiveContext *c)
 { return &Ui(c)->buildings[Ui(c)->window->buildingId]; }
 static int32_t Signed32(uint32_t v)
 { return v<=INT32_MAX?(int32_t)v:(int32_t)(v&INT32_MAX)-INT32_MAX-1; }
@@ -133,31 +133,31 @@ static void RecruiterStock(const InfoMonumentsLiveContext *c,int32_t resource,in
 }
 void InfoMonumentsDrawRecruiter(const InfoMonumentsLiveContext *c)
 {
-    Start(c,88,136);RecruiterStock(c,Weapons,Building(c)->storageLinkAmount,15,2,38,44);
+    Start(c,88,136);RecruiterStock(c,Weapons,Building(c)->storedAmount,15,2,38,44);
     if(Building(c)->secondaryInputStock!=0)RecruiterStock(c,Chariots,Building(c)->secondaryInputStock,14,13,64,70);
     if(Ui(c)->window->details.roadAccess<1)NoRoad(c,90);
     else {
-        const BuildingTypeRecord *b=Building(c);int32_t entry;
+        const BuildingRecord *b=Building(c);int32_t entry;
         if(b->numWorkers<1)entry=3;else if(Ui(c)->window->hasAcademy==0)entry=4;
-        else {const int32_t p=Ui(c)->window->details.workerPercentage;entry=(b->storageLinkAmount<1?5:9)+(p>=100?0:p>=66?1:p>=33?2:3);}
+        else {const int32_t p=Ui(c)->window->details.workerPercentage;entry=(b->storedAmount<1?5:9)+(p>=100?0:p>=66?1:p>=33?2:3);}
         Text(c,136,entry,90);
     }
     Workers(c);
 }
 
-_Static_assert(offsetof(BuildingTypeRecord,farmProgress)==0x54&&
-    offsetof(BuildingTypeRecord,boatWalkerId)==0xb4&&
-    offsetof(BuildingTypeRecord,shipwrightBoatId)==0xb6&&
-    offsetof(BuildingTypeRecord,linkedFerryBuildingId)==0xc4,
+_Static_assert(offsetof(BuildingRecord,farmProgress)==0x54&&
+    offsetof(BuildingRecord,boatWalkerId)==0xb4&&
+    offsetof(BuildingRecord,shipwrightBoatId)==0xb6&&
+    offsetof(BuildingRecord,linkedFerryBuildingId)==0xc4,
     "native shipyard progress/order/boat and ferry link fields");
 static int32_t HasRoad(const InfoMonumentsLiveContext *c,int32_t id)
 {
-    const BuildingTypeRecord *b=&Ui(c)->buildings[id];
+    const BuildingRecord *b=&Ui(c)->buildings[id];
     return MapHasRoadAccess(c->roadAccess,b->x,b->y,b->size);
 }
 static int32_t BoatNeeded(const InfoMonumentsLiveContext *c,int32_t *type)
 {
-    return ShipwrightBoatNeeded((BuildingTypeRecord *)Ui(c)->buildings,Ui(c)->walkers,type);
+    return ShipwrightBoatNeeded(Ui(c)->buildings,Ui(c)->walkers,type);
 }
 static int32_t ShipwrightState(const InfoMonumentsLiveContext *c)
 {
@@ -166,7 +166,7 @@ static int32_t ShipwrightState(const InfoMonumentsLiveContext *c)
     case 0: {
         int32_t needed;
         if(BoatNeeded(c,&needed)==0)return 4;
-        return Building(c)->storageLinkAmount<100&&needed!=25?9:-1;
+        return Building(c)->storedAmount<100&&needed!=25?9:-1;
     }
     case 0x1000: {
         /* Signed WORD*100/160 cannot encounter an IDIV fault. */
@@ -175,9 +175,9 @@ static int32_t ShipwrightState(const InfoMonumentsLiveContext *c)
         *Ui(c)->textWidth=0;Language(c,100,2,w->x+32,w->y+62);
         Number(c,progress,c->industry->percentSuffix,w->x+32+*Ui(c)->textWidth,w->y+62);
         Language(c,100,3,w->x+32+*Ui(c)->textWidth,w->y+62);
-        return Building(c)->storageLinkAmount<100&&(order&0xfff)!=25?9:5;
+        return Building(c)->storedAmount<100&&(order&0xfff)!=25?9:5;
     }
-    case 0x2000:return Building(c)->storageLinkAmount<1?10:6;
+    case 0x2000:return Building(c)->storedAmount<1?10:6;
     default:return -1;
     }
 }
@@ -188,7 +188,7 @@ void InfoMonumentsDrawShipwright(const InfoMonumentsLiveContext *c)
     Start(c,82,100);const BuildingInfoLiveState *w=Ui(c)->window;
     Image(c,Add32(*Ui(c)->resourceImages,20),w->x+30,w->y+38);
     *Ui(c)->textWidth=0;Language(c,100,7,w->x+58,w->y+44);
-    const int32_t stock=Building(c)->storageLinkAmount;
+    const int32_t stock=Building(c)->storedAmount;
     InfoTextDrawAmount(Draw(c)->text,Draw(c)->fontBlack,Draw(c)->numberSuffix,8,10,
         stock<1?0:stock,w->x+58+*Ui(c)->textWidth,w->y+44,*Ui(c)->fontBlack,0);
     if(w->details.roadAccess<1)NoRoad(c,62);
@@ -242,9 +242,9 @@ void InfoMonumentsDrawFerry(const InfoMonumentsLiveContext *c)
 
 _Static_assert(sizeof(InfoMonumentTextResources)==8&&sizeof(InfoScriptedMonumentReport)==32&&
     sizeof(InfoLibraryReport)==56&&sizeof(InfoAbuSimbelReport)==16&&
-    sizeof(InfoMausoleumReport)==48&&offsetof(BuildingTypeRecord,serialNumber)==0x16&&
-    offsetof(BuildingTypeRecord,monumentStage)==0x58&&
-    offsetof(BuildingTypeRecord,royalTombProgress)==0x60,
+    sizeof(InfoMausoleumReport)==48&&offsetof(BuildingRecord,serialNumber)==0x16&&
+    offsetof(BuildingRecord,monumentStage)==0x58&&
+    offsetof(BuildingRecord,royalTombProgress)==0x60,
     "native monument report extents and signed sequence/part-stage overlays");
 static const CityRecord *MonumentPlayer(const InfoMonumentsLiveContext *c)
 { return &c->players[*c->currentPlayer]; }
@@ -355,7 +355,7 @@ static int32_t MonBuildingMain(const InfoMonumentsLiveContext *c,int32_t id)
 { return BuildingFollowLink(Ui(c)->buildings,id); }
 static int32_t MonMainPart(const InfoMonumentsLiveContext *c,int32_t id)
 { return Add32(id,-(int32_t)Ui(c)->buildings[id].subtype); }
-static BuildingTypeRecord *MonGetBuilding(const InfoMonumentsLiveContext *c,int32_t id)
+static BuildingRecord *MonGetBuilding(const InfoMonumentsLiveContext *c,int32_t id)
 { return &Ui(c)->buildings[id]; }
 static void MonUpdateAccess(const InfoMonumentsLiveContext *c)
 { BuildingUpdateKingdomAccess(c->kingdomAccess); }
@@ -371,10 +371,10 @@ static void MonSphinxCount(const InfoMonumentsLiveContext *c,int32_t type,int32_
 { SphinxCountAssigned(c->sphinxAssignments,type,count); }
 static uint8_t MonSphinxWorking(const InfoMonumentsLiveContext *c,uint32_t type)
 { return SphinxWalkerIsWorkingOnBorrowed(Ui(c)->walkers,c->tileBuildingIds,
-    &Ui(c)->buildings[0].buildingType,sizeof(BuildingTypeRecord),type); }
+    &Ui(c)->buildings[0].buildingType,sizeof(BuildingRecord),type); }
 static uint8_t MonObeliskWorking(const InfoMonumentsLiveContext *c,uint32_t type,int32_t id)
 { return ObeliskWalkerIsWorkingOnBorrowed(Ui(c)->walkers,c->tileBuildingIds,
-    &Ui(c)->buildings[0].buildingType,sizeof(BuildingTypeRecord),type,id); }
+    &Ui(c)->buildings[0].buildingType,sizeof(BuildingRecord),type,id); }
 static uint8_t MonSphinxFree(const InfoMonumentsLiveContext *c,int32_t type)
 { return SphinxHasFreeSpotForType(c->sphinxAssignments,MonumentPlayer(c)->sphinxStage,type); }
 static uint8_t MonSunFree(const InfoMonumentsLiveContext *c,int32_t type,int32_t stage)
@@ -920,7 +920,7 @@ static const PyramidProgress *MonumentPyramidReport(const InfoMonumentsLiveConte
 
 static int32_t MonumentRoadTileBlocked(const InfoMonumentsLiveContext *c,int32_t id)
 {
-    (void)c; const BuildingTypeRecord *b=MonGetBuilding(c,id); return c->landCitizen[b->roadAccessX+228*b->roadAccessY]<0; }
+    (void)c; const BuildingRecord *b=MonGetBuilding(c,id); return c->landCitizen[b->roadAccessX+228*b->roadAccessY]<0; }
 
 static int32_t MonumentTombGoalsReached(const InfoMonumentsLiveContext *c)
 {
@@ -1445,7 +1445,7 @@ void InfoMonumentsDrawSunTemple(const InfoMonumentsLiveContext *c)
     MonumentStartMonumentPanel(c,69);
     int32_t x = Ui(c)->window->x + MonumentTextX;
     int32_t y = Ui(c)->window->y + MonumentTextY;
-    const BuildingTypeRecord *b = Building(c);
+    const BuildingRecord *b = Building(c);
     uint8_t carpenterSpotFree = (uint8_t) MonSunFree(c,Carpenter, b->monumentStage);
     uint8_t stonemasonSpotFree = (uint8_t) MonSunFree(c,StoneMason, b->monumentStage);
     /* Native still runs the monument slot search here; its slot is unused. */
@@ -1716,7 +1716,7 @@ void InfoMonumentsDrawRoyalTomb(const InfoMonumentsLiveContext *c)
     const int32_t *report = MonumentTombReport(c);
     int32_t mainId = MonMainPart(c,Ui(c)->window->buildingId);
     Ui(c)->window->helpId = 478;
-    const BuildingTypeRecord *main = MonGetBuilding(c,mainId);
+    const BuildingRecord *main = MonGetBuilding(c,mainId);
     int32_t chambers = MonChambers(c,main->buildingType);
     int32_t wantsStone = MonumentTombHasChamberAt(c,mainId, chambers, 1, 1);
     int32_t wantsArtisans = MonumentTombHasChamberAt(c,mainId, chambers, 1 + 1, 3);

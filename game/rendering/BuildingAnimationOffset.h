@@ -7,7 +7,7 @@
 typedef struct BuildingAnimationOffsetContext {
     const int16_t *buildingIds; /* 0x00B4E6FC */
     uint8_t *sprites; /* 0x00ADC36C */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const BuildingModelRecord *models; /* 0x00705EA4 */
     const SpriteImageRecordContext *images; /* 0x010D69F8 */
     int32_t imageCount; /* 0x0126517C */

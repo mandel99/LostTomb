@@ -5,7 +5,7 @@
 
 #include "core/RingQueue.h"
 
-typedef struct BuildingTypeRecord BuildingTypeRecord;
+typedef struct BuildingRecord BuildingRecord;
 typedef struct BuildingModelRecord BuildingModelRecord;
 typedef struct RoadAccessMap RoadAccessMap;
 typedef struct WalkerMeleeContext WalkerMeleeContext;
@@ -217,7 +217,7 @@ typedef int32_t FormationValueRow[11];
 
 uint32_t WalkerUpdateWaterCarrier(
     WalkerQueryRecord *walkers,
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const int32_t *currentWalkerId,
     int32_t mapViewOrientation,
     int32_t walkingImageBase,
@@ -285,7 +285,7 @@ typedef struct ServiceRoamingOperations {
 
 typedef struct ServiceRoamingContext {
     WalkerQueryRecord *walkers;
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     const WalkerTypeProperties *properties;
     const int32_t *currentWalkerId;
     const RoadAccessMap *roadAccess;
@@ -370,7 +370,7 @@ void MonumentWorkerResetTravel(
     const int16_t *buildingIdGrid, int32_t walkerId);
 uint8_t MonumentWorkerRouteHasGap(
     const WalkerQueryRecord walkers[WalkerRecordCount],
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const int16_t *buildingIdGrid, int32_t walkerId,
     uint32_t pyramidStyle, const int32_t *regularPartCounts,
     const int32_t *styleFivePartCounts);
@@ -388,10 +388,10 @@ bool WalkerIsQueuedForFerry(
 uint32_t SchoolchildUpdate(WalkerQueryRecord *walkers,
     int32_t walkerId, int32_t imageBase);
 uint32_t WorkerUpdate(WalkerQueryRecord *walkers,
-    const BuildingTypeRecord *buildings, int32_t walkerId);
+    const BuildingRecord *buildings, int32_t walkerId);
 int32_t WalkerRouteFindFerryOnPath(
     const WalkerQueryRecord *walkers,
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const int16_t *buildingIdGrid, const uint8_t *routePaths,
     const int32_t *directionDeltas, int32_t walkerId,
     int32_t ferryBuildingId);
@@ -425,10 +425,10 @@ int32_t BuyerAssertNoPredecessor(
     const WalkerQueryRecord *walkers, int32_t walkerId);
 int32_t TradeShipCanLeaveDock(
     WalkerQueryRecord *walkers,
-    const BuildingTypeRecord *buildings, int32_t walkerId);
+    const BuildingRecord *buildings, int32_t walkerId);
 int32_t TradeShipDockActivity(
     const WalkerQueryRecord *walkers,
-    const BuildingTypeRecord *buildings, int32_t walkerId);
+    const BuildingRecord *buildings, int32_t walkerId);
 void FerryCheckPassengers(
     WalkerQueryRecord walkers[WalkerRecordCount],
     const FerryPathRecord paths[50]);
@@ -511,7 +511,7 @@ uint8_t PyramidLinkedWorkerActive(
 void WalkerRouteClean(
     int16_t routeWalkerIds[1000], const WalkerQueryRecord *walkers);
 void WalkerSinkAllShips(
-    WalkerQueryRecord *walkers, BuildingTypeRecord *buildings);
+    WalkerQueryRecord *walkers, BuildingRecord *buildings);
 int32_t DeliveryBoyFindBuyer(
     const WalkerQueryRecord *walkers, int32_t walkerId);
 int32_t WarshipFindEnemyAt(
@@ -550,7 +550,7 @@ void WalkerCombatResumeActivityAfterAttack(
     int16_t *slotWalkers, int32_t walkerId);
 void LaborerArriveAtFarm(
     WalkerQueryRecord walkers[WalkerRecordCount],
-    BuildingTypeRecord *buildings,
+    BuildingRecord *buildings,
     const BuildingModelRecord *models,
     int32_t cityLocustsCountdown, int32_t walkerId);
 void WalkerNameSet(

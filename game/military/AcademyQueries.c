@@ -12,18 +12,18 @@ enum {
 
 /* Complete C translation of Pharaoh.exe 0x004B75C0. */
 int32_t FindClosestAcademy(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     const BuildingModelRecord *models,
     const ArmyFormation *formations, int32_t formationId,
     int32_t *distanceX, int32_t *distanceY)
 {
-    const BuildingTypeRecord *fort =
+    const BuildingRecord *fort =
         &buildings[formations[formationId].buildingId];
     int32_t bestId = 0;
     int32_t bestDistance = AcademyNoDistance;
     for (int32_t buildingId = 1; buildingId < BuildingRecordCount;
          ++buildingId) {
-        const BuildingTypeRecord *building = &buildings[buildingId];
+        const BuildingRecord *building = &buildings[buildingId];
         const int16_t type = building->buildingType;
         if (building->state != BuildingStateInUse ||
             (type != MilitaryAcademy && type != MilitaryAcademy2 &&
@@ -44,7 +44,7 @@ int32_t FindClosestAcademy(
 
 /* Complete logical-byte C translation of Pharaoh.exe 0x004C4160. */
 uint8_t CityMilitaryTrainingBonus(
-    const BuildingTypeRecord *buildings, int32_t academyActive,
+    const BuildingRecord *buildings, int32_t academyActive,
     int16_t specialEnabled, int32_t specialBuildingId)
 {
     const uint32_t academyBonus = academyActive != 0 ? 25u : 0u;

@@ -6,7 +6,7 @@
 #include "building/BuildingTypeIds.h"
 
 _Static_assert(sizeof(WalkerQueryRecord)==0x184 && offsetof(WalkerQueryRecord,serviceMetric)==0x66,"walker layout");
-_Static_assert(sizeof(BuildingTypeRecord)==0x108 && offsetof(BuildingTypeRecord,housesCovered)==0x18 && offsetof(BuildingTypeRecord,musicianShowDays)==0xa8,"building layout");
+_Static_assert(sizeof(BuildingRecord)==0x108 && offsetof(BuildingRecord,housesCovered)==0x18 && offsetof(BuildingRecord,musicianShowDays)==0xa8,"building layout");
 
 static void DecayOrRaise(WalkerQueryRecord *w,int32_t v)
 {

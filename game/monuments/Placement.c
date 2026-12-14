@@ -128,7 +128,7 @@ uint8_t AbuSimbelCanPlace(const MonumentPlacementContext *c,
 
 /* Native00401430: native scan count is the fixed part count, not4000. */
 uint8_t AbuSimbelHasIncomplete(void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress)
 {
     return MonumentObjectHasIncomplete(object,buildings,AbuSimbel,16,progress);
@@ -143,7 +143,7 @@ uint8_t LibraryCanPlace(const MonumentPlacementContext *c,
 
 /* Native0040D880: native scan count is the fixed part count, not4000. */
 uint8_t LibraryHasIncomplete(void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress)
 {
     return MonumentObjectHasIncomplete(object,buildings,AlexandriaLibrary,25,progress);
@@ -158,7 +158,7 @@ uint8_t CaesareumCanPlace(const MonumentPlacementContext *c,
 
 /* Native00416FA0: native scan count is the fixed part count, not4000. */
 uint8_t CaesareumHasIncomplete(void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress)
 {
     return MonumentObjectHasIncomplete(object,buildings,Caesareum,9,progress);
@@ -174,7 +174,7 @@ uint8_t MonumentBaseCanPlace(const MonumentPlacementContext *c,
 
 /* Native 0x004E5320, the base default: building type 0 and no parts. */
 uint8_t MonumentBaseHasIncomplete(void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress)
 {
     return MonumentObjectHasIncomplete(object,buildings,BuildingNone,0,progress);
@@ -189,7 +189,7 @@ uint8_t LighthouseCanPlace(const MonumentPlacementContext *c,
 
 /* Native004E6650: native scan count is the fixed part count, not4000. */
 uint8_t LighthouseHasIncomplete(void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress)
 {
     return MonumentObjectHasIncomplete(object,buildings,Lighthouse,2,progress);
@@ -204,7 +204,7 @@ uint8_t SmallRoyalTombCanPlace(const MonumentPlacementContext *c,
 
 /* Native00545700: native scan count is the fixed part count, not4000. */
 uint8_t SmallRoyalTombHasIncomplete(void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress)
 {
     return MonumentObjectHasIncomplete(object,buildings,SmallRoyalTomb,167,progress);
@@ -219,7 +219,7 @@ uint8_t GrandRoyalTombCanPlace(const MonumentPlacementContext *c,
 
 /* Native0054F430: native scan count is the fixed part count, not4000. */
 uint8_t GrandRoyalTombHasIncomplete(void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress)
 {
     return MonumentObjectHasIncomplete(object,buildings,GrandRoyalTomb,513,progress);
@@ -234,7 +234,7 @@ uint8_t LargeRoyalTombCanPlace(const MonumentPlacementContext *c,
 
 /* Native00555E40: native scan count is the fixed part count, not4000. */
 uint8_t LargeRoyalTombHasIncomplete(void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress)
 {
     return MonumentObjectHasIncomplete(object,buildings,LargeRoyalTomb,437,progress);
@@ -249,7 +249,7 @@ uint8_t MediumRoyalTombCanPlace(const MonumentPlacementContext *c,
 
 /* Native00558BA0: native scan count is the fixed part count, not4000. */
 uint8_t MediumRoyalTombHasIncomplete(void *object,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress)
 {
     return MonumentObjectHasIncomplete(object,buildings,MediumRoyalTomb,158,progress);

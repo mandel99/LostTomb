@@ -37,7 +37,7 @@ void InfoAdvisorButtons(const InfoAdvisorButtonsContext *,
 typedef ClimatePreyRecord InfoPortraitScript;
 typedef struct InfoWalkerPortraitCodeContext {
     const WalkerQueryRecord *walkers;
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     const int32_t *portraitCodes; /* 0x006012EC, DWORD table */
     const InfoPortraitScript *scripts; /* 0x005E4C20, 48-byte rows */
     const uint32_t *selectedScenario; /* 0x00784CB0, low BYTE */

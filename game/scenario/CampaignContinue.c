@@ -5,6 +5,7 @@
 
 #include <stddef.h>
 #include "building/BuildingTypeIds.h"
+#include "building/BuildingRecord.h"
 
 enum {
     CampaignContinueCityWindow = 0x01,
@@ -193,9 +194,9 @@ void MissionAdvance(MissionAdvanceState *state,
             /* Record the large royal tomb position; the native loop has no
                active check. */
             for (int32_t index = 1; index < state->buildingCount; ++index) {
-                const MissionBuildingRecord *const building =
+                const BuildingRecord *const building =
                     &state->buildings[index];
-                if (building->type == LargeRoyalTomb) {
+                if (building->buildingType == LargeRoyalTomb) {
                     state->specialPositions->typeEbX =
                         (uint16_t)(building->x + 1u);
                     state->specialPositions->typeEbY =

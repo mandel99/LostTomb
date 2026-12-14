@@ -151,18 +151,18 @@ void InfoTextDrawAmount(const UiTextLayoutContext *c,
         Add32(entry,plural),Add32(*c->drawing->cursorX,x),y,fontId,color);
 }
 
-_Static_assert(offsetof(BuildingTypeRecord,granaryResourceStored)==0x56,
+_Static_assert(offsetof(BuildingRecord,granaryResourceStored)==0x56,
     "market inventory/granary capacity WORD origin");
-_Static_assert(offsetof(BuildingTypeRecord,loadsStoredRender)==0x3c,
+_Static_assert(offsetof(BuildingRecord,storedAmount)==0x3c,
     "storage-part amount signed WORD");
-_Static_assert(offsetof(BuildingTypeRecord,ordersView)==0xdc,
+_Static_assert(offsetof(BuildingRecord,ordersView)==0xdc,
     "normal storage panel clamp DWORD, distinct from order scroll+E0");
-_Static_assert(offsetof(BuildingTypeRecord,shipwrightBoatId)==0xb6,
+_Static_assert(offsetof(BuildingRecord,shipwrightBoatId)==0xb6,
     "granary/storage second-cart signed WORD overlay");
-_Static_assert(offsetof(BuildingTypeRecord,laborCategory)==0x42,
+_Static_assert(offsetof(BuildingRecord,laborCategory)==0x42,
     "native labor-category BYTE overlay");
 
-static BuildingTypeRecord *Building(const StorageInfoDrawContext *c)
+static BuildingRecord *Building(const StorageInfoDrawContext *c)
 { return &c->ui->buildings[c->ui->window->buildingId]; }
 static void Image(const StorageInfoDrawContext *c,int32_t id,int32_t x,int32_t y)
 { (void)ImageDraw(c->layout->innerPanel->drawing,id,x,y); }
@@ -226,7 +226,7 @@ static void Employees(const StorageInfoDrawContext *c,int32_t y)
  * BuildingInfoPanels.c model. Category+42 indexes the real20-byte rows. */
 void InfoDrawEmployment(const StorageInfoDrawContext *c,int32_t y)
 {
-    const BuildingTypeRecord *b=Building(c);
+    const BuildingRecord *b=Building(c);
     const int32_t laborers=c->models[b->buildingType].laborers;
     int32_t entry;
     if(b->numWorkers>=laborers)entry=b->housesCovered<40?20:0;
@@ -249,7 +249,7 @@ static int32_t InventoryIndex(int32_t resource)
     default:return -1;
     }
 }
-static int32_t MarketInventory(const BuildingTypeRecord *b,int32_t resource)
+static int32_t MarketInventory(const BuildingRecord *b,int32_t resource)
 {
     const int32_t index=InventoryIndex(resource);
     /* A native -1 index reads the preceding WORD(+54), not an invented zero. */
@@ -262,7 +262,7 @@ static void WalkerText(const StorageInfoDrawContext *c,int32_t group,int32_t ent
 { Multiline(c,c->fontGreen,*c->ui->fontGreen,group,entry,x,y,widthBlocks*16); }
 static void BazaarStock(const StorageInfoDrawContext *c)
 {
-    const BuildingTypeRecord *b=Building(c);
+    const BuildingRecord *b=Building(c);
     int32_t total=0;
     for(int32_t i=0;i<*c->ui->foodCount;++i)
         if(c->ui->foods[i]!=0)total=Add32(total,MarketInventory(b,c->ui->foods[i]));
@@ -283,7 +283,7 @@ static void BazaarStock(const StorageInfoDrawContext *c)
 }
 static void DrawBazaarTrader(const StorageInfoDrawContext *c)
 {
-    const BuildingTypeRecord *b=Building(c);
+    const BuildingRecord *b=Building(c);
     if(WalkerAlive(c,b->walkerId)) {
         const WalkerQueryRecord *w=&c->ui->walkers[b->walkerId];
         const int returning=w->actionState==ServiceRoamerActionReturning;
@@ -305,7 +305,7 @@ void InfoDrawBazaar(const StorageInfoDrawContext *c)
 static void GranaryStock(const StorageInfoDrawContext *c)
 {
     int32_t stored=0;
-    const BuildingTypeRecord *b=Building(c);
+    const BuildingRecord *b=Building(c);
     for(int32_t resource=Grain;resource<9;++resource)stored=Add32(stored,b->granaryResourceStored[resource]);
     int32_t y=c->ui->window->y+40;
     *c->ui->textWidth=0;
@@ -336,7 +336,7 @@ static int32_t CartText(const WalkerQueryRecord *cart)
 }
 static void CartWalker(const StorageInfoDrawContext *c,int32_t iconY,int32_t textY)
 {
-    const BuildingTypeRecord *b=Building(c);
+    const BuildingRecord *b=Building(c);
     int32_t id=b->walkerId;
     if(!WalkerAlive(c,id)) {
         id=b->shipwrightBoatId;
@@ -389,7 +389,7 @@ void InfoDrawStorageYard(const StorageInfoDrawContext *c)
 {
     int32_t amounts[36]={0},partsUsed=0,total=0;
     Title(c,4,99);
-    BuildingTypeRecord *b=Building(c);
+    BuildingRecord *b=Building(c);
     if(b->ordersView==0)b->ordersView=1;
     if(*c->ui->resourceCount<=b->ordersView)
         b->ordersView=*c->ui->resourceCount<16?1:*c->ui->resourceCount-15;
@@ -397,10 +397,10 @@ void InfoDrawStorageYard(const StorageInfoDrawContext *c)
     for(int32_t i=0;i<8;++i) {
         part=c->ui->buildings[part].nextPartBuildingId;
         if(part>0) {
-            const BuildingTypeRecord *room=&c->ui->buildings[part];
-            if(room->loadsStoredRender>0) {
-                amounts[room->subtype]=Add32(amounts[room->subtype],room->loadsStoredRender);
-                total=Add32(total,room->loadsStoredRender);++partsUsed;
+            const BuildingRecord *room=&c->ui->buildings[part];
+            if(room->storedAmount>0) {
+                amounts[room->subtype]=Add32(amounts[room->subtype],room->storedAmount);
+                total=Add32(total,room->storedAmount);++partsUsed;
             }
         }
     }

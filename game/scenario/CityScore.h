@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include "scenario/PlayerRecord.h"
+#include "building/BuildingRecord.h"
 
 typedef struct CityScoreOperations {
     void *userData;
@@ -17,7 +18,7 @@ typedef struct CityScoreOperations {
 } CityScoreOperations;
 
 typedef struct CityScoreContext {
-    const uint8_t *buildings;            /* 0x007999D8, stride 0x108: type WORD +0x10, BYTE +0x55 */
+    const BuildingRecord *buildings;            /* 0x007999D8, stride 0x108: type WORD +0x10, BYTE +0x55 */
     const CityRecord *players;              /* 0x00EA1870 */
     const uint32_t *currentPlayer;      /* 0x00EAAC28 */
     const int16_t *monumentPoints;      /* 0x005D19D4, 16-byte rows by monument kind */

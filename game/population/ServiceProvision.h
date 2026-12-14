@@ -1,25 +1,8 @@
 #pragma once
 
 #include <stdint.h>
+#include "building/BuildingRecord.h"
 
-/* Actual7999D8 pool; unrelated and overlapping uses retain their storage. */
-typedef struct NativeHouseServiceRecord {
-    uint8_t state,reserved[4],houseSize;
-    uint8_t reserved2[0x10-6];
-    int16_t type,subtype;
-    uint8_t reserved3[0x1c-0x14];
-    int16_t population;
-    uint8_t reserved4[0x4e-0x1e];
-    uint8_t taxCoverage,reserved5[0x6c-0x4f];
-    uint8_t juggler,musician,physician,dancer,magistrate,senet,school,library;
-    uint8_t reserved6,dentist,apothecary,water,mortuary,religion[5];
-    uint8_t reserved7[8],zoo,bastFlag,reserved8[0xc2-0x88];
-    uint8_t missionaryFlag,reserved9[0xe4-0xc3];
-    int32_t crime,apothecaryHealth;
-    uint8_t reserved10[0xfc-0xec];
-    int32_t physicianHealth;
-    uint8_t reserved11[8];
-} NativeHouseServiceRecord;
 
 /* View beginning70CE0C, advancing by the actual88-byte model stride. */
 typedef struct HouseServiceModel {
@@ -30,7 +13,7 @@ typedef struct HouseServiceModel {
 } HouseServiceModel;
 
 typedef struct HouseServiceContext {
-    volatile NativeHouseServiceRecord *buildings;   /* 0x007999D8 */
+    volatile BuildingRecord *buildings;   /* 0x007999D8 */
     const volatile int16_t *buildingGrid;                 /* 0x00B4E6FC */
     const volatile HouseServiceModel *models;       /* 0x0070CE0C */
     const volatile int32_t *mapWidth,*mapHeight;         /* 0x00BCA2D0/D4 */

@@ -13,7 +13,7 @@ typedef struct TooltipOverlayLive {
     const uint8_t *rightDown,*window; /* 0x00E38DF4,0x00E38DDA */
     const uint32_t *terrain; /* 0x00AF598C */
     const int16_t *buildingGrid; /* 0x00B4E6FC */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const TooltipOverlayRule *rules; /* 0x005E0350, writable native table */
     const uint8_t *fertility; /* 0x00A5D4CC */
     const int8_t *desirability; /* 0x00AC2D4C */

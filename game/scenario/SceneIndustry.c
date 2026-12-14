@@ -1,12 +1,12 @@
 #include "scenario/SceneIndustry.h"
 
-_Static_assert(offsetof(BuildingTypeRecord, farmProgress) == 0x54 &&
-    sizeof(BuildingTypeRecord) == 0x108, "native farm progress WORD");
+_Static_assert(offsetof(BuildingRecord, farmProgress) == 0x54 &&
+    sizeof(BuildingRecord) == 0x108, "native farm progress WORD");
 
 /* Native00489840: FLD exact10.0;__ftol gives10;IMUL AX,WORD[+54];store AX.
  * Reuse SaveMethods C integer multiply, retaining exactly the low16 bits. */
 void GameFileUpgradeFarmProgress(
-    BuildingTypeRecord buildings[BuildingRecordCount])
+    BuildingRecord buildings[BuildingRecordCount])
 {
     for (int32_t id = 1; id < BuildingRecordCount; ++id)
         if ((uint8_t)BuildingIsFarm(buildings, id) != 0)
@@ -21,7 +21,7 @@ TYPE_IN_CASES(BuildingTypeIsFarm,
     case 100: case 101: case 102: case 103: case 104: case 105: case 196: case 224:)
 
 uint8_t BuildingIsFarm(
-    const BuildingTypeRecord *buildings, int32_t buildingId)
+    const BuildingRecord *buildings, int32_t buildingId)
 {
     return BuildingTypeIsFarm(
         buildings[buildingId].buildingType);

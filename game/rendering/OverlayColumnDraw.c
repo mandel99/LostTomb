@@ -66,7 +66,7 @@ void OverlayColumnDrawOutlined(const OverlayColumnDrawContext *c,
 void OverlayCoverageColumnDraw(const OverlayColumnDrawContext *c,
     int32_t buildingId, int32_t x, int32_t y)
 {
-    const BuildingTypeRecord *b = &c->buildings[buildingId];
+    const BuildingRecord *b = &c->buildings[buildingId];
 
     if (b->houseSize == 0) {
         OverlayColumnDraw(c, ScaleValueToPercent(b->housesCovered, 300).value,

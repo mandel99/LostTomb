@@ -10,32 +10,32 @@ enum {
     StockSlots = 12, GridWidth = 228, House1x1 = 0x13
 };
 
-static BuildingTypeRecord *Building(HouseMergeContext *c, int32_t id)
+static BuildingRecord *Building(HouseMergeContext *c, int32_t id)
 {
-    return (BuildingTypeRecord *)(void *)c->buildings + id;
+    return c->buildings + id;
 }
 
-static int32_t LevelImage(HouseMergeContext *c, const BuildingTypeRecord *b)
+static int32_t LevelImage(HouseMergeContext *c, const BuildingRecord *b)
 {
     const int16_t level = b->subtype;
     return c->imageGroups[c->levelGroup[level] * 2] + c->levelOffset[level];
 }
 
-static int32_t Parity(HouseMergeContext *c, const BuildingTypeRecord *b)
+static int32_t Parity(HouseMergeContext *c, const BuildingRecord *b)
 {
     return c->tileVariant[b->gridOffset] & 1;
 }
 
 int32_t HouseTryMerge(HouseMergeContext *c, int32_t buildingId)
 {
-    BuildingTypeRecord *b = Building(c, buildingId);
+    BuildingRecord *b = Building(c, buildingId);
     int32_t matches = 0, i;
     if (b->houseIsMerged != 0 || (c->tileVariant[b->gridOffset] & 7) >= 5)
         return 0;
     for (i = 0; i < 4; ++i) {
         const int32_t tile = c->tileOffsets[i] + b->gridOffset;
         int32_t other;
-        const BuildingTypeRecord *o;
+        const BuildingRecord *o;
         if (!(c->terrain[tile] & TerrainFlagBuilding))
             continue;
         other = c->buildingIds[tile];
@@ -62,7 +62,7 @@ void HouseSplitNeighbours(HouseMergeContext *c, int32_t buildingId,
     for (i = 0; i < tiles; ++i) {
         const int32_t tile = c->tileOffsets[i] + origin;
         int32_t other;
-        const BuildingTypeRecord *o;
+        const BuildingRecord *o;
         if (!(c->terrain[tile] & TerrainFlagBuilding))
             continue;
         other = c->buildingIds[tile];
@@ -78,7 +78,7 @@ void HouseSplitNeighbours(HouseMergeContext *c, int32_t buildingId,
     }
 }
 
-static void Absorb(HouseMergeContext *c, BuildingTypeRecord *b, int16_t people)
+static void Absorb(HouseMergeContext *c, BuildingRecord *b, int16_t people)
 {
     int32_t i;
     b->housePopulation = (int16_t)(b->housePopulation + people);
@@ -87,7 +87,7 @@ static void Absorb(HouseMergeContext *c, BuildingTypeRecord *b, int16_t people)
             (int16_t)(b->houseInventory[i] + (int16_t)c->stockTotals[i]);
 }
 
-static void MoveToExpansion(HouseMergeContext *c, int32_t id, BuildingTypeRecord *b)
+static void MoveToExpansion(HouseMergeContext *c, int32_t id, BuildingRecord *b)
 {
     c->clearTiles(c->user, id, b->x, b->y);
     b->x = (int16_t)*c->expansionX;
@@ -98,7 +98,7 @@ static void MoveToExpansion(HouseMergeContext *c, int32_t id, BuildingTypeRecord
 static void Expand(HouseMergeContext *c, int32_t id, int16_t people, int16_t type,
     int16_t level, uint8_t size, int withParity)
 {
-    BuildingTypeRecord *b = Building(c, id);
+    BuildingRecord *b = Building(c, id);
     int32_t image;
     b->buildingType = type;
     b->subtype = level;
@@ -128,7 +128,7 @@ void HouseExpandTo4x4(HouseMergeContext *c, int32_t buildingId, int16_t people)
 
 void HouseMergeTo2x2(HouseMergeContext *c, int32_t buildingId, int16_t people)
 {
-    BuildingTypeRecord *b = Building(c, buildingId);
+    BuildingRecord *b = Building(c, buildingId);
     const int16_t level = b->subtype;
     int32_t image;
     b->size = 2;
@@ -145,7 +145,7 @@ void HouseMergeTo2x2(HouseMergeContext *c, int32_t buildingId, int16_t people)
    quotient; children are allocated in row order over an n x n footprint. */
 static void Split(HouseMergeContext *c, int32_t id, int32_t n, int16_t newType)
 {
-    BuildingTypeRecord *b = Building(c, id);
+    BuildingRecord *b = Building(c, id);
     const int32_t parts = n * n;
     const int32_t people = b->housePopulation;
     int32_t share[StockSlots], rest[StockSlots], i, baseImage, x, y, row, col;
@@ -175,7 +175,7 @@ static void Split(HouseMergeContext *c, int32_t id, int32_t n, int16_t newType)
         for (col = row == 0 ? 1 : 0; col < n; ++col) {
             const int32_t child = c->allocate(c->user, *c->currentPlayer,
                 newType >= 0 ? newType : b->buildingType, x + col, y + row, 0, 0);
-            BuildingTypeRecord *k = Building(c, child);
+            BuildingRecord *k = Building(c, child);
             k->housePopulation = (int16_t)(people / parts);
             for (i = 0; i < StockSlots; ++i)
                 k->houseInventory[i] = (int16_t)share[i];
@@ -205,7 +205,7 @@ void HouseSplit3x3(HouseMergeContext *c, int32_t buildingId)
 static void Shrink(HouseMergeContext *c, int32_t id, int32_t n, int32_t parts,
     int16_t type, int16_t level, int withParity)
 {
-    BuildingTypeRecord *b = Building(c, id);
+    BuildingRecord *b = Building(c, id);
     const int32_t people = b->housePopulation, m = n - 1;
     int32_t share[StockSlots], rest[StockSlots], i, x, y, origin, image;
     for (i = 0; i < StockSlots; ++i) {

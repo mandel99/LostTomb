@@ -7,8 +7,8 @@
 
 _Static_assert(sizeof(MonumentSpotAnimation) == 24,
     "saved work-spot record stride");
-_Static_assert(sizeof(BuildingTypeRecord) == 0x108 &&
-    offsetof(BuildingTypeRecord, buildingType) == 0x10,
+_Static_assert(sizeof(BuildingRecord) == 0x108 &&
+    offsetof(BuildingRecord, buildingType) == 0x10,
     "saved building scan layout");
 
 static void Upgrade(SavedGameReadContext *context,
@@ -135,7 +135,7 @@ void SavedGameStateRead(SavedGameReadContext *c,
     }
     uint8_t present[5] = {0};
     for (uint32_t id = 1; id < 4000; ++id) {
-        const BuildingTypeRecord *const b = &c->buildings[id];
+        const BuildingRecord *const b = &c->buildings[id];
         if (b->state != BuildingStateInUse) continue;
         switch (b->buildingType) {
         case Caesareum: present[0] = 1; break;

@@ -30,7 +30,7 @@ typedef struct FiremanLive {
     const int16_t *buildingIds; /* 0x00B4E6FC */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
     const uint8_t *corpseOffsets; /* 0x005D048C */
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
 } FiremanLive;
 void WalkerFiremanActionLive(const FiremanLive *c); /* 0x0048DED0 */

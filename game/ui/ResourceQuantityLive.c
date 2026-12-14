@@ -5,7 +5,7 @@
 void UiResourceQuantityText(ResourceQuantityLive *c,int32_t id,int32_t resource,int32_t index,int32_t *length){
     int32_t entry;
     switch(resource){case Grain:entry=0;break;case Meat:entry=6;break;case Lettuce:entry=4;break;case Figs:entry=2;break;case Pottery:entry=8;break;case Linen:entry=12;break;case LuxuryGoods:entry=10;break;default:entry=14;break;}
-    const BuildingTypeRecord *b=&c->buildings[id];int32_t amount;
+    const BuildingRecord *b=&c->buildings[id];int32_t amount;
     switch(b->buildingType){
         case Bazaar:case BazaarUp:amount=b->stockSlots[index];break;
         case Granary:case GranaryUp:amount=b->stockSlots[resource];break;

@@ -217,7 +217,7 @@ enum {  BallistaIdle = 8, BallistaFiring = 9, JavelinKind = 60,
 void WalkerBallistaActionLive(const BallistaLive *c)
 {
     WalkerQueryRecord *w = &c->walkers[*c->currentWalker];
-    const BuildingTypeRecord *b = &c->buildings[w->buildingId];
+    const BuildingRecord *b = &c->buildings[w->buildingId];
     const WalkerTypeProperties *stats;
     int32_t firing = 0, direction;
 

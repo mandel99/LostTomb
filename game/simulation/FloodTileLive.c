@@ -7,8 +7,8 @@
 #include "walker/WalkerTypeIds.h"
 #include "scenario/PlayerRecord.h"
 
-_Static_assert(sizeof(BuildingTypeRecord)==0x108,"building stride");
-_Static_assert(offsetof(BuildingTypeRecord,demolitionMarked)==0xbf,"flood marker");
+_Static_assert(sizeof(BuildingRecord)==0x108,"building stride");
+_Static_assert(offsetof(BuildingRecord,demolitionMarked)==0xbf,"flood marker");
 _Static_assert(sizeof(WalkerQueryRecord)==0x184,"walker stride");
 #if UINTPTR_MAX == UINT32_MAX
 _Static_assert(offsetof(FloodTile,gridOffset)==8 && offsetof(FloodTile,isFloodplain)==0x18,"native tile layout");
@@ -26,7 +26,7 @@ static void RefreshRoutes(FloodTileLiveContext *c,const FloodTile *t)
     g=r->geometry;
     MapRoutingUpdateLandNoncitizenRect(r,RECT(t,1));
 }
-static int32_t FarmOrigin(const FloodTileLiveContext *c,const BuildingTypeRecord *b)
+static int32_t FarmOrigin(const FloodTileLiveContext *c,const BuildingRecord *b)
 {
     return *c->mapOrigin+b->x+228*b->y;
 }
@@ -112,7 +112,7 @@ void FloodTileUpdateLive(FloodTileLiveContext *c,
         MapRefreshRoadRegion(c->surface,RECT(t,2));
         MapRefreshChannelRegion(c->surface,RECT(t,2),0);
         if((masked&8u)!=0 && id!=0) {
-            BuildingTypeRecord *b=&c->buildings[id];
+            BuildingRecord *b=&c->buildings[id];
             if(!ExemptBuilding(b->buildingType) && b->state!=BuildingStateDeletedByPlayer) {
                 if((uint8_t)BuildingIsFarm(c->buildings,id)==0) {
                     b->state=BuildingStateDeletedByPlayer; b->demolitionMarked=1;

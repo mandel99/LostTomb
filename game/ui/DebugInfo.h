@@ -7,7 +7,7 @@
 #include "scenario/ScenarioInitCustom.h"
 #include "building/TypeQueries.h"
 #include "building/ModelTypes.h"
-#include "ui/DebugBuildingTypes.h"
+#include "building/BuildingRecord.h"
 #include "scenario/PlayerRecord.h"
 
 typedef struct DebugInfoText {
@@ -41,7 +41,7 @@ typedef struct DebugCityContext {
     const DebugInfoText *text;
     const int32_t *enabled, *currentPlayer, *highestBuilding; /* 0x00EA181C, 0x00EAAC28 */
     CityRecord *players; /* 0x00EA1870, native indices 0..8 */
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     const int32_t *dockCount, *orientation, *mapStyle; /* 0x00705C1C, 0x00BCA2E0, 0x00E94E0C */
     const int32_t *wasInInt, *wasInSet, *alertCount, *lastAlert; /* 0x00F55BA0, 0x00F55B9C, 0x00E951D8, 0x00E951D4 */
     const int32_t *removedTiles, *test1, *test2, *test3, *test4; /* 0x00F535BC, 0x00D3B490, 0x00D3B480, 0x00D3B470, 0x00D3B460 */
@@ -58,7 +58,7 @@ typedef struct DebugBuildingContext {
     CityPixelHit *hit;
     int32_t *selectedGrid; /* 0x00BCA2C4 */
     const int16_t *buildingIds, *undoIds; /* 0x00B4E6FC, 0x00BA746C */
-    const DebugBuilding *buildings, *undoBuildings; /* 0x007999D8, 0x00BA7888 */
+    const BuildingRecord *buildings, *undoBuildings; /* 0x007999D8, 0x00BA7888 */
     const HouseModel *models; /* 0x0070CDCC */
     const int32_t *undoReady, *undoAvailable, *undoCount, *directionDeltas; /* 0x00BC968C, 0x00BC9694, 0x00BC95F0, 0x005F80FC */
     const int8_t *waterRouting; /* 0x00ED4140 */

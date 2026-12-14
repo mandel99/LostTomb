@@ -7,10 +7,10 @@ _Static_assert(sizeof(PyramidImageShape)==8 &&
     sizeof(PyramidWorkerOffset)==8 &&
     offsetof(PyramidWorkerOffset,y)==4,
     "qualified template/worker table views");
-_Static_assert(offsetof(BuildingTypeRecord,pyramidWorkerXA)==0x5c &&
-    offsetof(BuildingTypeRecord,pyramidWorkerXB)==0x60 &&
-    offsetof(BuildingTypeRecord,pyramidWorkerImage)==0x68 &&
-    offsetof(BuildingTypeRecord,pyramidTransientImage)==0x6c,
+_Static_assert(offsetof(BuildingRecord,pyramidWorkerXA)==0x5c &&
+    offsetof(BuildingRecord,pyramidWorkerXB)==0x60 &&
+    offsetof(BuildingRecord,pyramidWorkerImage)==0x68 &&
+    offsetof(BuildingRecord,pyramidTransientImage)==0x6c,
     "native pyramid rendering fields");
 
 typedef struct StyleThreeOverride {
@@ -84,7 +84,7 @@ void PyramidUpdatePieceImage(PyramidImageContext *c,
     int32_t id,int32_t rotation,int32_t kind)
 {
     MapSurfaceContext *const s=c->surface;
-    BuildingTypeRecord *const b=&s->buildings[id];
+    BuildingRecord *const b=&s->buildings[id];
     b->pyramidTransientImage=0;
     if(b->pyramidWorkPhase>1){
         PyramidUpdateFinishedPiece(c,id,rotation,kind);return;
@@ -154,7 +154,7 @@ void PyramidUpdateFinishedPiece(PyramidImageContext *c,
     int32_t id,int32_t rotation,int32_t kind)
 {
     MapSurfaceContext *const s=c->surface;
-    BuildingTypeRecord *const b=&s->buildings[id];
+    BuildingRecord *const b=&s->buildings[id];
     const PyramidSpecialStageTable *const table=
         &(*s->pyramidStyle==5?s->pyramidStyleFive:s->pyramidRegular)[kind];
     uint32_t phase=b->pyramidWorkPhase;
@@ -188,7 +188,7 @@ void PyramidUpdateFinishedPiece(PyramidImageContext *c,
 void PyramidRefreshPartImages(PyramidImageContext *c,int32_t root)
 {
     MapSurfaceContext *const s=c->surface;
-    BuildingTypeRecord *const b=&s->buildings[root];
+    BuildingRecord *const b=&s->buildings[root];
     const int32_t kind=b->pyramidSizeVariant,rotation=*s->orientation/2;
     uint32_t current=(uint32_t)root;
     for(;;){

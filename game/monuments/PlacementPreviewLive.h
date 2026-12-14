@@ -50,7 +50,7 @@ typedef struct TempleUpgradePreviewLive {
     const PlacementPreviewLive *placement;
     const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const int16_t *buildingIds,*walkerIds; /* 0x00B4E6FC, 0x00B350DC */
     const int32_t *imageIds; /* 0x00B7482C */
     const int32_t *baseImageA,*baseImageB,*upgradeImage; /* 0x00F56D8C, 0x00F56D84, 0x00F56DAC */

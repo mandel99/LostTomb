@@ -6,7 +6,7 @@ void CityUndoResetMausoleumParts(const MausoleumUndoPartsBindings *c,int32_t bui
 {
     int32_t first=building-c->buildings[building].subtype;
     for (int32_t i=0;i<116;i++) {
-        BuildingTypeRecord *part=&c->buildings[first+i];
+        BuildingRecord *part=&c->buildings[first+i];
         uint32_t code=c->partDefinitions[i*0x34];
         part->monumentStage=code<4?0xffff:2;
         part->complexProgressFlags=0xffu;

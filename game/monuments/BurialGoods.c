@@ -97,7 +97,7 @@ void MonumentsOverseerBurialGoodsConsumeGoods(const MonumentsOverseerBurialGoods
     (void)c->withdraw(c->userData, c->playerId, resource, amount * 100);
     if (c->resourcesComplete(c->userData) != 0) {
         for (int32_t id = 1; id <= *c->buildingCount; ++id) {
-            BuildingTypeRecord *const b = &c->buildings[id];
+            BuildingRecord *const b = &c->buildings[id];
             int32_t (*progress)(void *, int32_t, int32_t *) = NULL;
             switch (b->buildingType) {
             case MonumentTokenSmallRoyalTomb: progress = c->smallTombProgress; break;

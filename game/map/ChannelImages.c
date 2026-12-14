@@ -36,7 +36,7 @@ void MapAdjacentChannelFlags(MapSurfaceContext *c)
     for(int32_t i=0;i<4;++i){
         const uint32_t neighbor=tile+(uint32_t)delta[i];
         if(!(c->map->terrain[neighbor]&TerrainFlagBuilding))continue;
-        const BuildingTypeRecord *b=&c->buildings[c->buildingIds[neighbor]];
+        const BuildingRecord *b=&c->buildings[c->buildingIds[neighbor]];
         if(b->buildingType!=WaterLift ||
             (c->map->terrain[tile+(uint32_t)opposite[i]]&current&0x40u))continue;
         const uint8_t axis=b->orientation&1u;

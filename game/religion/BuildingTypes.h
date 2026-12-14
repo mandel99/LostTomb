@@ -2,7 +2,7 @@
 
 #include <stdint.h>
 
-typedef struct BuildingTypeRecord BuildingTypeRecord;
+typedef struct BuildingRecord BuildingRecord;
 typedef struct WorkshopInputState WorkshopInputState;
 typedef struct CrtRandom CrtRandom;
 
@@ -39,11 +39,11 @@ uint32_t CityGodsSelectAngriest(
     const int16_t active[5], const int8_t wrath[5], const int8_t mood[5],
     int32_t *selectedGod);
 int32_t CityGodsCompareHouseLevels(
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const int32_t *firstBuildingId,
     const int32_t *secondBuildingId);
 int32_t PtahMinorBlessing(
-    BuildingTypeRecord *buildings,
+    BuildingRecord *buildings,
     const int32_t *buildingCountTotal,
     const int32_t *buildingCountIndustryActive,
     CrtRandom *random,

@@ -11,16 +11,16 @@ typedef struct PyramidWorkDescriptor {
 } PyramidWorkDescriptor;
 
 uint8_t PyramidPieceHasPendingWork(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, uint32_t pyramidStyle,
     const uint8_t *styleOneThreeColumnRows);
 int32_t PyramidAvailableWorkerSlot(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, uint32_t pyramidStyle,
     const int32_t *descriptorCounts,
     const PyramidWorkDescriptor *descriptorsByVariant);
 void PyramidCollectWorkPieces(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, uint32_t pyramidStyle,
     const int32_t *regularPartCounts,
     const int32_t *styleFivePartCounts,

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "building/BuildingRecord.h"
 
 typedef struct FerryGhostOperations {
     void *userData;
@@ -19,7 +20,7 @@ typedef struct FerryGhostOperations {
 
 typedef struct FerryGhostContext {
     const int16_t *buildingIds;          /* 0x00B4E6FC */
-    const uint8_t *buildings;             /* 0x007999D8, stride 0x108, DWORD +0xC4 */
+    const BuildingRecord *buildings;             /* 0x007999D8, stride 0x108, DWORD +0xC4 */
     const int32_t *mapGridStart;        /* 0x00BCA2D8 */
     const int32_t *viewOrientation;      /* 0x00BCA2E0 */
     const int32_t (*imageGroups)[2];     /* 0x00F55BB0 */

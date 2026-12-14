@@ -28,7 +28,7 @@ void FloodSpawnEffectsLive(const FloodEffectsContext *,int32_t,int32_t,int32_t);
 typedef struct LocustEventContext {
     int32_t *countdown,*ambientFlag;
     const int32_t *currentMonth,*mapWidth,*highestBuilding,*currentPlayer;
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     WalkerQueryRecord *walkers;
     RandomGeneratorContext random;
     WalkerCreateContext *create;

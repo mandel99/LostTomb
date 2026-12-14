@@ -23,7 +23,7 @@ int32_t CityFinanceMoneyShare(int32_t money,uint32_t index,
     const int32_t *buildingCountTotal);
 
 int32_t CityFinanceBuildingMoneyValue(
-    const BuildingTypeRecord *buildings,int32_t buildingId,
+    const BuildingRecord *buildings,int32_t buildingId,
     int32_t personalSavings,int32_t treasury,
     const FinanceMoneyShareRow mansionShares[FinanceShareRows],
     const FinanceMoneyShareRow palaceShares[FinanceShareRows],

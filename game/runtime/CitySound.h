@@ -24,7 +24,7 @@ typedef struct CitySoundInitializeContext {
 void SoundCityInitialize(const CitySoundInitializeContext *c);
 
 void SoundCityMarkBuildingView(
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId, int32_t direction,
     const int32_t *buildingTypeSoundIds, int32_t soundSuppressed,
     CitySoundViewRecord *soundViews);

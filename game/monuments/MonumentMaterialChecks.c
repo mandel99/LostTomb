@@ -67,7 +67,7 @@ static uint8_t FetchMaterial(MonumentLaborerContext *c, int32_t buildingId,
     return 1;
 }
 
-static void SendWorker(WalkerQueryRecord *w, BuildingTypeRecord *site,
+static void SendWorker(WalkerQueryRecord *w, BuildingRecord *site,
     int32_t walkerId)
 {
     if (w->type == Carpenter || w->type == StoneMason) {
@@ -87,10 +87,10 @@ uint8_t LibraryCheckWorkForWalker(void *object, int32_t buildingId,
 {
     const MonumentCheckObject *o = object;
     MonumentLaborerContext *c = o->c;
-    BuildingTypeRecord *b = &c->buildings[buildingId];
+    BuildingRecord *b = &c->buildings[buildingId];
     WalkerQueryRecord *w = &c->walkers[walkerId];
     int32_t targetId = buildingId;
-    BuildingTypeRecord *t;
+    BuildingRecord *t;
     int32_t kind;
 
     if (b->monumentStage >= LibraryBuilding) {
@@ -157,10 +157,10 @@ uint8_t LibraryCheckWorkForWalker(void *object, int32_t buildingId,
 static uint8_t CheckPartWork(const MonumentCheckObject *o, int32_t buildingId,
     int32_t walkerId, uint8_t assign, uint8_t busyAction, uint8_t rootStageResource,
     int32_t (*findWork)(const MonumentWorkAssignment *,
-        const BuildingTypeRecord *, const WalkerQueryRecord *, int32_t, int32_t))
+        const BuildingRecord *, const WalkerQueryRecord *, int32_t, int32_t))
 {
     MonumentLaborerContext *c = o->c;
-    const BuildingTypeRecord *b = &c->buildings[buildingId];
+    const BuildingRecord *b = &c->buildings[buildingId];
     WalkerQueryRecord *w = &c->walkers[walkerId];
 
     if (PartKind(o->job, b->subtype) != 0) {

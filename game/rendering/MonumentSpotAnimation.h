@@ -96,7 +96,7 @@ typedef struct MonumentAnimationRegistry {
     const MonumentWorkSpotBinding *largeObelisk; /* 0x0058FE48 */
     /* 0x004E5A80 reads the obelisk's type WORD from the building pool on
        every spot iteration; the first unfinished obelisk is 0x004E59C0. */
-    const BuildingTypeRecord *buildings;          /* 0x007999D8 */
+    const BuildingRecord *buildings;          /* 0x007999D8 */
     int32_t (*findIncompleteObelisk)(void *);          /* 0x004E59C0 */
     void *findUser;
 } MonumentAnimationRegistry;

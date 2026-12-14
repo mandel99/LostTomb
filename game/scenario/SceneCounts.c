@@ -5,10 +5,10 @@
 #include <string.h>
 #include "walker/WalkerStateIds.h"
 
-_Static_assert(offsetof(BuildingTypeRecord, immigrantWalkerId) == 0x2e &&
-    offsetof(BuildingTypeRecord, activeShowCount) == 0xa6 &&
-    offsetof(BuildingTypeRecord, templeUpgrade) == 0xa9 &&
-    offsetof(BuildingTypeRecord, boatWalkerId) == 0xb4 &&
+_Static_assert(offsetof(BuildingRecord, immigrantWalkerId) == 0x2e &&
+    offsetof(BuildingRecord, activeShowCount) == 0xa6 &&
+    offsetof(BuildingRecord, templeUpgrade) == 0xa9 &&
+    offsetof(BuildingRecord, boatWalkerId) == 0xb4 &&
     offsetof(WalkerQueryRecord, state) == 0x0e &&
     offsetof(WalkerQueryRecord, entertainmentBuildingId) == 0x5e,
     "native count cleanup fields");
@@ -48,7 +48,7 @@ void CityRebuildBuildingCounts(SceneCounts *c)
     memset(total, 0, 237 * sizeof(*total));
     memset(active, 0, 237 * sizeof(*active));
     for (int32_t id = 1; id <= *c->highestBuilding; ++id) {
-        BuildingTypeRecord *const b = &c->buildings[id];
+        BuildingRecord *const b = &c->buildings[id];
         int32_t kind, slot, forceServices = 0, linked;
         owner = *c->currentPlayer;
         p = &c->players[owner];
@@ -145,7 +145,7 @@ static bool IsFarm(void *userData, int32_t id)
 static bool HasFloodplain(void *userData, int32_t id)
 {
     SceneCounts *c = userData;
-    const BuildingTypeRecord *b = &c->buildings[id];
+    const BuildingRecord *b = &c->buildings[id];
     /* Same native894A0->89470->blocking-tile chain, actual city coordinates. */
     return (uint8_t)RegionHasActiveOccupant(c->occupancy,
         b->x, b->y, 3, 3) != 0;

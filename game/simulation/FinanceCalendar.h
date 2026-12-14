@@ -93,7 +93,7 @@ typedef struct FinanceTributeState {
 void FinancePayMonthlyWages(FinanceLedger *ledger);
 void FinancePayMonthlySalary(FinanceLedger *ledger);
 void FinancePayMonthlyInterest(FinanceLedger *ledger,
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     uint16_t specialBuildingCount, int32_t specialBuildingId,
     uint32_t interestRate);
 
@@ -111,14 +111,14 @@ void FinanceEstimateSalary(FinanceLedger *ledger);
 void FinanceEstimateWages(
     FinanceLedger *ledger, uint32_t month, uint32_t *projectedWages);
 void FinanceEstimateInterest(FinanceLedger *ledger,
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     uint16_t specialBuildingCount, int32_t specialBuildingId);
 void FinanceCalculateTribute(int32_t treasury, int32_t population,
     int32_t netCurrentYear, volatile uint32_t *provisionalTribute);
 void FinancePayTribute(FinanceTributeState *state);
 void FinanceCalculateTotals(FinanceTotals *totals);
 void FinanceHandleYearChange(FinanceTaxYear *taxes,
-    BuildingTypeRecord *buildings, int32_t highestBuildingId);
+    BuildingRecord *buildings, int32_t highestBuildingId);
 /* Players 0x00EA1870, buy prices 0x005D2C48 (0x0045D4D0). */
 void FinancePayForImport(CityRecord *players,
     const TradePrice *prices, int32_t playerId,

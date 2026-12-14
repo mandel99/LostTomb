@@ -13,7 +13,7 @@ typedef struct MarketTraderLive {
     const int32_t *walkImage; /* 0x00F55D7C */
     const int32_t *corpseImage; /* 0x00F55D84 */
     const uint8_t *corpseOffsets; /* 0x005D048C */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
 } MarketTraderLive;
 void WalkerMarketTraderActionLive(const MarketTraderLive *c); /* 0x00493EC0 */

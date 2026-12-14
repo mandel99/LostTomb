@@ -20,9 +20,9 @@ _Static_assert(sizeof(WalkerQueryRecord)==388 &&
     offsetof(WalkerQueryRecord,crossCountryX)==0x4a &&
     offsetof(WalkerQueryRecord,buildingId)==0x5a,
     "native rotation walker fields");
-_Static_assert(sizeof(BuildingTypeRecord)==264 &&
-    offsetof(BuildingTypeRecord,x)==6 &&
-    offsetof(BuildingTypeRecord,y)==8,
+_Static_assert(sizeof(BuildingRecord)==264 &&
+    offsetof(BuildingRecord,x)==6 &&
+    offsetof(BuildingRecord,y)==8,
     "native rotation building coordinates");
 
 static int32_t Add32(int32_t a,int32_t b)
@@ -87,7 +87,7 @@ void CityRotationRepairSentries(CityRotationWalkerContext *c)
         if(!found) {
             w->actionState=WallSentryActionPatrolling;
             WalkerDetachFromTile(c->tileChain,id);
-            const BuildingTypeRecord *const b=&c->buildings[w->buildingId];
+            const BuildingRecord *const b=&c->buildings[w->buildingId];
             const int16_t x=b->x,y=b->y;
             w->x=x;w->sourceX=x;w->y=y;w->sourceY=y;
             w->gridOffset=(int32_t)((uint32_t)*c->origin+(uint32_t)(int32_t)w->x+

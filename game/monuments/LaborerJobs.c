@@ -14,11 +14,11 @@ _Static_assert(sizeof(RoyalTombLaborerRecord) ==
 _Static_assert(offsetof(MonumentSpotAnimation, workRemaining) == 0x0c &&
     offsetof(MonumentSpotAnimation, walkerId) == 0x12,
     "Native monument work-object offsets");
-_Static_assert(offsetof(BuildingTypeRecord, state) == 0x00 &&
-    offsetof(BuildingTypeRecord, gridOffset) == 0x0c &&
-    offsetof(BuildingTypeRecord, buildingType) == 0x10 &&
-    offsetof(BuildingTypeRecord, roadAccessX) == 0x26 &&
-    offsetof(BuildingTypeRecord, roadAccessY) == 0x28,
+_Static_assert(offsetof(BuildingRecord, state) == 0x00 &&
+    offsetof(BuildingRecord, gridOffset) == 0x0c &&
+    offsetof(BuildingRecord, buildingType) == 0x10 &&
+    offsetof(BuildingRecord, roadAccessX) == 0x26 &&
+    offsetof(BuildingRecord, roadAccessY) == 0x28,
     "Native Sphinx destination-source offsets");
 _Static_assert(offsetof(WalkerQueryRecord, type) == 0x0a &&
     offsetof(WalkerQueryRecord, destinationX) == 0x24 &&
@@ -33,7 +33,7 @@ _Static_assert(offsetof(WalkerQueryRecord, type) == 0x0a &&
 int32_t SphinxFindWorkForWalker(
     const SphinxWorkEntry entries[SphinxWorkSpotCount],
     int16_t currentStage,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     WalkerQueryRecord walkers[WalkerRecordCount],
     int32_t walkerId)
 {
@@ -55,7 +55,7 @@ int32_t SphinxFindWorkForWalker(
     /* Native type-pointer interval 799AF0..89B6E8 selects IDs 1..3999. */
     for (buildingId = 1; buildingId < BuildingRecordCount;
         ++buildingId) {
-        const BuildingTypeRecord *building = &buildings[buildingId];
+        const BuildingRecord *building = &buildings[buildingId];
         if (building->state == BuildingStateInUse && building->buildingType == Sphinx) {
             int16_t destinationY;
             int32_t destinationGridOffset;

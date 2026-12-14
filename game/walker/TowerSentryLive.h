@@ -23,7 +23,7 @@ typedef struct TowerSentryLive {
     const int16_t *alertPoint; /* 0x00BCBA02: x, y and target of formation 0 */
     CityRecord *players; /* 0x00EA1870 */
     const WalkerTypeProperties *properties; /* 0x007090CC */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
 } TowerSentryLive;
 void WalkerTowerSentryActionLive(const TowerSentryLive *c); /* 0x00497010 */

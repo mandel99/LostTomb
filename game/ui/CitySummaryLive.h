@@ -27,7 +27,7 @@ typedef struct CitySummaryLive {
     const FloodplainSettings *flood; /* 0x00D38360 */
     const int32_t *floodMonth; /* 0x00D38360 */
     const int32_t *floodPhase; /* 0x00D386D0 */
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     const int32_t *osirisComplexId;
     const int16_t *osirisComplexCount;
     const char *numberSuffix; /* 0x0057C048 */

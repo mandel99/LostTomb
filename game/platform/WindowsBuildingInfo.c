@@ -21,6 +21,7 @@
 #include "platform/WindowsEventText.h"
 #include "ui/MonumentNames.h"
 #include "scenario/PlayerRecord.h"
+#include "building/BuildingRecord.h"
 
 struct WindowsBuildingInfoWorld {
     CityWarningClearContext warnings;
@@ -108,7 +109,7 @@ int32_t WindowsBuildingInfoWorldBind(WindowsBuildingInfoWorld *w,
         .worstDesirabilityScore=&ui->window->worstDesirabilityScore,
         .distanceX=(int32_t *)(void *)distanceX,.distanceY=(int32_t *)(void *)distanceY};
     w->houseEconomy=(HouseEconomyContext){
-        (HouseEconomyRecord *)(void *)v->buildings,h->houseModels,
+        v->buildings,h->houseModels,
         v->players,
         (const uint32_t *)(const void *)p->resources->supply->currentPlayer,
         ui->foodCount,ui->foods,
@@ -178,7 +179,7 @@ const InfoHouseContentContext *WindowsBuildingInfoWorldHouse(
             &MissionSceneCounts(scene)->servicesTotal[19],   /* 0x0078D728 */
         .luxuryImportStatus=&player->tradeStatus[LuxuryGoods]};
     w->house=(InfoHouseContentContext){.walkers=walkers,
-        .houses=(const HouseEconomyRecord *)(const void *)v->buildings,
+        .houses=v->buildings,
         .models=h->houseModels,.roads=MissionSceneAccessMap(scene),
         .trade=&w->houseTrade,.listOr=houseListOr,.comma=houseComma,
         .closeParenthesis=houseClose};

@@ -14,6 +14,7 @@
 #include "ui/DebugInfo.h"
 
 #include <windows.h>
+#include "building/BuildingRecord.h"
 
 enum { MapTiles = 228 * 228, RouteSlots = 1000 };
 
@@ -94,8 +95,8 @@ void WindowsDebugPanelsDraw(WindowsStartupHost *host,
         .selectedGrid = selectedGrid,
         .buildingIds = saved->view.buildingIds,
         .undoIds = Cell(saved, 0x00ba746cu, MapTiles * 2),
-        .buildings = (const DebugBuilding *)(const void *)saved->view.buildings,
-        .undoBuildings = Cell(saved, 0x00ba7888u, sizeof(DebugBuilding)),
+        .buildings = saved->view.buildings,
+        .undoBuildings = Cell(saved, 0x00ba7888u, sizeof(BuildingRecord)),
         .models = host->houseModels,
         .undoReady = Cell(saved, 0x00bc968cu, 4), .undoAvailable = Cell(saved, 0x00bc9694u, 4),
         .undoCount = Cell(saved, 0x00bc95f0u, 4), .directionDeltas = directionDeltas,

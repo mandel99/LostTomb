@@ -4,7 +4,7 @@
 #include "walker/WalkerStateIds.h"
 #include "building/BuildingStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,hunterBuildingId)==0x138 && offsetof(WalkerQueryRecord,actionStateBeforeWait)==0x10 &&
-    offsetof(BuildingTypeRecord,storageLinkAmount)==0x3c, "hunter fields");
+    offsetof(BuildingRecord,storedAmount)==0x3c, "hunter fields");
 
 enum { HunterFrames = 12, ShotFrames = 12, SearchRange = 1000, ChaseRange = 6, HomeSearchRange = 100,
     ShootDistance = 2, ShootTicks = 300, SoundTick = 9, ArrowProjectile = 0x4a, RetryTicks = 20,
@@ -25,7 +25,7 @@ static WalkerQueryRecord *CurrentHunter(const HunterLive *c)
 
 static void HunterGoHome(const HunterLive *c, WalkerQueryRecord *w, int32_t action)
 {
-    const BuildingTypeRecord *home = &c->buildings[w->buildingId];
+    const BuildingRecord *home = &c->buildings[w->buildingId];
     w->actionState = (uint8_t)action;
     w->destinationX = home->roadAccessX;
     w->destinationY = home->roadAccessY;
@@ -214,7 +214,7 @@ void WalkerHunterActionLive(const HunterLive *c)
         w = CurrentHunter(c);
         if (w->direction == Arrived) {
             w->state = WalkerStateDead;
-            c->buildings[w->buildingId].storageLinkAmount += CarcassAmount;
+            c->buildings[w->buildingId].storedAmount += CarcassAmount;
         } else {
             HunterRouteEnd(c, w);
         }

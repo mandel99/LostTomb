@@ -13,6 +13,7 @@
 #include "religion/GodIds.h"
 #include "building/BuildingStateIds.h"
 #include "scenario/PlayerRecord.h"
+#include "building/BuildingRecord.h"
 
 enum {
     WalkerSlots = 2000,
@@ -22,9 +23,9 @@ enum {
     Gods = 5
 };
 
-static BuildingTypeRecord *Records(GodEffectContext *c)
+static BuildingRecord *Records(GodEffectContext *c)
 {
-    return (BuildingTypeRecord *)(void *)c->buildings;
+    return c->buildings;
 }
 
 static CityRecord *City(GodEffectContext *c)
@@ -76,7 +77,7 @@ static void SequenceNext(GodEffectContext *c, GodEffectWalker *w,
 /* 0x00461B20: spawn one festival celebrant from a building with road access. */
 void UniqueBuildingSpawnCelebrant(GodEffectContext *c, int32_t buildingId)
 {
-    GodEffectBuilding *b = &c->buildings[buildingId];
+    BuildingRecord *b = &c->buildings[buildingId];
     GodEffectWalker *w;
     int32_t walkerId;
     uint8_t variant;
@@ -84,14 +85,14 @@ void UniqueBuildingSpawnCelebrant(GodEffectContext *c, int32_t buildingId)
     if (MapHasRoadAccess(c->roadAccess, b->x, b->y, b->size) == 0) {
         return;
     }
-    walkerId = WalkerCreate(c->walkerCreate, b->owner, FestivalPriest,
+    walkerId = WalkerCreate(c->walkerCreate, b->player, FestivalPriest,
         c->roadAccess->resultX, c->roadAccess->resultY, WalkerDirectionTop);
-    b->celebrantWalkerId = (int16_t)walkerId;
+    b->walkerId = (int16_t)walkerId;
     w = &c->walkers[walkerId];
     w->actionState = FestivalPriestActionCreated;
     w->homeBuilding = (int16_t)buildingId;
     w->waitTicks = 0;
-    switch (b->type) {
+    switch (b->buildingType) {
     case Bandstand: case Conservatory:
         variant = 0x10;
         break;
@@ -156,8 +157,8 @@ void UniqueBuildingSpawnCelebrants(GodEffectContext *c, int32_t total)
         }
     }
     for (int32_t id = 0; id <= *c->highestBuildingId; ++id) {
-        const GodEffectBuilding *b = &c->buildings[id];
-        const GodEffectBuilding *main;
+        const BuildingRecord *b = &c->buildings[id];
+        const BuildingRecord *main;
         int done = 1;
 
         if (b->state != BuildingStateInUse) {
@@ -176,7 +177,7 @@ void UniqueBuildingSpawnCelebrants(GodEffectContext *c, int32_t total)
             }
             done = 0;
             for (const int32_t *t = c->celebrantTypes[g]; *t != 0; ++t) {
-                if (b->type == *t) {
+                if (b->buildingType == *t) {
                     --pending[g];
                     UniqueBuildingSpawnCelebrant(c, id);
                 }
@@ -197,10 +198,10 @@ void MonumentHurryWork(GodEffectContext *c, int32_t months)
     int32_t best = NoLimit;
 
     for (int32_t id = 1; id < *c->highestBuildingId; ++id) {
-        const GodEffectBuilding *b = &c->buildings[id];
+        const BuildingRecord *b = &c->buildings[id];
         int32_t remaining = NoLimit;
 
-        if (b->state != BuildingStateInUse || b->type != Pyramid) {
+        if (b->state != BuildingStateInUse || b->buildingType != Pyramid) {
             continue;
         }
         for (int32_t walkerId = 1; walkerId < WalkerSlots; ++walkerId) {
@@ -217,14 +218,14 @@ void MonumentHurryWork(GodEffectContext *c, int32_t months)
             } else if (type != StoneMason && type != Carpenter && type != Bricklayer && type != SledPuller) {
                 continue;
             }
-            if (w->pyramidPart < PartCount(c, b->pyramidVariant) + id) {
+            if (w->pyramidPart < PartCount(c, b->pyramidSizeVariant) + id) {
                 w->actionState = WalkerActionDying;
                 WalkerDetachFromTile(c->tileChain, walkerId);
             }
         }
         if (b->pyramidWorkPhase < 2) {
             if (PyramidReadyForCompletion(c, id) == 0) {
-                remaining = PartCount(c, b->pyramidVariant) * months;
+                remaining = PartCount(c, b->pyramidSizeVariant) * months;
             }
         } else {
             PyramidProgressReport report;
@@ -232,7 +233,7 @@ void MonumentHurryWork(GodEffectContext *c, int32_t months)
 
             PyramidBuildProgressReport(c->pyramidSummary, id, &report);
             remaining = (report.prepTotal - report.prepDone) + 1;
-            limit = PartCount(c, b->pyramidVariant) * months * 2;
+            limit = PartCount(c, b->pyramidSizeVariant) * months * 2;
             if (limit < remaining) {
                 remaining = limit;
             }
@@ -240,7 +241,7 @@ void MonumentHurryWork(GodEffectContext *c, int32_t months)
         if (remaining < best) {
             best = remaining;
         }
-        id += PartCount(c, b->pyramidVariant) - 1;
+        id += PartCount(c, b->pyramidSizeVariant) - 1;
     }
     if (*c->highestBuildingId > 1 && best != NoLimit) {
         *c->pyramidHurryFlag = 1;

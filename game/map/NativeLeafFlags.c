@@ -3,8 +3,8 @@
 #include <stddef.h>
 #include "walker/WalkerMotionIds.h"
 
-_Static_assert(sizeof(BuildingTypeRecord)==264,"native building stride");
-_Static_assert(offsetof(BuildingTypeRecord,hasWellAccess)==0x3f,"well access BYTE");
+_Static_assert(sizeof(BuildingRecord)==264,"native building stride");
+_Static_assert(offsetof(BuildingRecord,hasWellAccess)==0x3f,"well access BYTE");
 
 /* Complete current/old Unit01135 C with actual native load timing. */
 void MapUpdateOrientationCorners(const NativeMapLeafContext *c)

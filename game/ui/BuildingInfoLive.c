@@ -23,7 +23,7 @@ _Static_assert(offsetof(BuildingInfoLiveState,walkerIds)==108,"walker DWORDs");
 _Static_assert(offsetof(BuildingInfoLiveState,mode)==152,"mode DWORD");
 _Static_assert(offsetof(BuildingInfoLiveState,buildingId)==180,"building DWORD");
 _Static_assert(offsetof(BuildingInfoLiveState,firstDraw)==220,"first draw DWORD");
-_Static_assert(offsetof(BuildingTypeRecord,firstResourceRow)==0xe0,"order scroll DWORD");
+_Static_assert(offsetof(BuildingRecord,firstResourceRow)==0xe0,"order scroll DWORD");
 _Static_assert(offsetof(WalkerQueryRecord,formationIndex)==0x60,"formation WORD");
 _Static_assert(offsetof(NativeLegionRecord,deploymentStatus)==0x82,"request WORD");
 _Static_assert(offsetof(BuildingModelRecord,laborers)==0x14,"model labor DWORD");
@@ -34,7 +34,7 @@ static int32_t Add32(int32_t a,int32_t b)
 { return SignedBits((uint32_t)a+(uint32_t)b); }
 static int32_t Mul32(int32_t a,uint32_t b)
 { return SignedBits((uint32_t)a*b); }
-static BuildingTypeRecord *LocalInfoBuilding(const BuildingInfoLiveContext *c)
+static BuildingRecord *LocalInfoBuilding(const BuildingInfoLiveContext *c)
 { return &c->buildings[c->window->buildingId]; }
 static int32_t VisibleRows(const BuildingInfoLiveContext *c)
 { return StorageOrdersVisibleRows(*c->displayMode); }
@@ -104,7 +104,7 @@ void BuildingInfoLiveDrawStorageOrders(BuildingInfoLiveContext *c)
 void BuildingInfoLiveToggleResource(BuildingInfoLiveContext *c)
 {
     const uint32_t ordinal=(uint32_t)*c->buttonParameter;
-    BuildingTypeRecord *b=LocalInfoBuilding(c);
+    BuildingRecord *b=LocalInfoBuilding(c);
     const uint8_t owner=b->storageId;
     int32_t resource;
     if(IsStorageYard(b->buildingType)) {
@@ -352,7 +352,7 @@ static int32_t TerrainKind(const BuildingInfoLiveInitContext *c,int32_t grid)
 }
 static void UseBuildingPosition(BuildingInfoLiveContext *c)
 {
-    const BuildingTypeRecord *b=LocalInfoBuilding(c);
+    const BuildingRecord *b=LocalInfoBuilding(c);
     c->window->gridOffset=b->gridOffset;c->window->tileX=b->x;c->window->tileY=b->y;
 }
 static void ProgressReport(const BuildingInfoLiveInitContext *c)
@@ -380,7 +380,7 @@ static void BuildingDetails(const BuildingInfoLiveInitContext *c)
 {
     BuildingInfoLiveContext *ui=c->ui;
     const BuildingInfoLiveInitOperations *ops=c->operations;
-    BuildingTypeRecord *b=LocalInfoBuilding(ui);
+    BuildingRecord *b=LocalInfoBuilding(ui);
     int32_t type=b->buildingType;
     ui->window->mode=BuildingInfoModeBuilding;
     ui->window->details.workerPercentage=ops->percentage(ops->userData,
@@ -754,7 +754,7 @@ void BuildingInfoLiveDrawBackground(BuildingInfoLiveContext *c)
 {
     const BuildingInfoLiveOperations *ops=c->operations;
     ops->cityBackground(ops->userData);
-    const BuildingTypeRecord *b=LocalInfoBuilding(c);
+    const BuildingRecord *b=LocalInfoBuilding(c);
     int32_t type=b->buildingType;
     if(type==Fort) {
         if(b->subtype==Charioteer)type=FortCharioteers;

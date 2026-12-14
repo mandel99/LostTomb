@@ -45,7 +45,7 @@ SPEC_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'spec.json'
 SPEC = json.load(open(SPEC_PATH)) if os.path.exists(SPEC_PATH) else {}
 # The native record pools: a `buildings` or `walkers` table parameter is the pool
 # itself unless spec.json binds it to something else.
-POOL_PARAMS = {('buildings', 'BuildingTypeRecord'): 0x007999D8,
+POOL_PARAMS = {('buildings', 'BuildingRecord'): 0x007999D8,
                ('random', 'CrtRandom'): 0x00604950,  # the CRT rand() seed
                ('crtRandom', 'CrtRandom'): 0x00604950,
                ('buildings', 'HouseExpansionRecord'): 0x007999D8,

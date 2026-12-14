@@ -120,7 +120,7 @@ typedef struct ForegroundDispatchLiveState {
     const char *setupMusic; /* 0x005761AC */
     const int32_t *ordersShown,*buildingId,*orderCount,*buildingKind,*buildingX,*buildingY,*buildingHeight; /* 0x00EADCC0,0x00EADD6C,0x00F53DD8,0x00EADD50,0x00EADD90,0x00EADD8C,0x00EADD84 */
     const uint32_t *orderTypes; /* 0x00F53E70,36 entries */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const int32_t *soundAnimation,*speedAnimation; /* 0x00F53F1C,0x00F53F20 */
     const int32_t *empireMode,*empireObjectMode,*empireSelected; /* 0x00775928,0x00775920,0x0077591C */
     const EmpireObjectRecord *empireObjects; /* 0x0077F748 */

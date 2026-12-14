@@ -14,7 +14,7 @@
 
 typedef struct FloodCanalContext {
     FloodWorld *world;                 /* Floods object, 0x00D05720 */
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     uint32_t *terrain;                        /* 0x00AF598C */
     uint32_t *tileImages;                    /* 0x00B7482C */
     const int16_t *buildingIds;              /* 0x00B4E6FC */

@@ -13,7 +13,7 @@ typedef struct ServiceRoamerLive {
     int32_t *imageDirection; /* 0x00E94E00 */
     const int32_t *imageGroups; /* 0x00F55BB4, 8-byte entries */
     const uint8_t *corpseOffsets; /* 0x005D048C */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
 } ServiceRoamerLive;
 void WalkerLaborSeekerActionLive(const ServiceRoamerLive *c); /* 0x0048BFF0, type 5 */

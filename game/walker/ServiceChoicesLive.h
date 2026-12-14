@@ -5,7 +5,7 @@
 #include "map/BuildingAccessQueries.h"
 typedef struct ServiceChoicesContext {
     const WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
-    const BuildingTypeRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const uint32_t *terrain; /* 0x00AF598C */
     const int16_t *buildingIds; /* 0x00B4E6FC */
     uint32_t *choices; /* 0x00BC97C0, eight slots */
@@ -14,7 +14,7 @@ typedef struct ServiceChoicesContext {
 } ServiceChoicesContext;
 uint32_t WalkerServiceChoicesLive(const ServiceChoicesContext *,int32_t tile,uint32_t walker); /* 0x0047E340 */
 typedef struct RobberTargetContext {
-    BuildingTypeRecord *buildings; /* 0x007999D8 */
+    BuildingRecord *buildings; /* 0x007999D8 */
     const int32_t *highest; /* 0x0078D790 */
     const int8_t *warningEntry; /* 0x00E38EA8 */
     const int32_t *resourceAmounts; /* 0x00784E78, index = resource+1 */

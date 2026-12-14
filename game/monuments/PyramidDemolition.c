@@ -4,11 +4,11 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 
-_Static_assert(sizeof(BuildingTypeRecord)==264 &&
-    offsetof(BuildingTypeRecord,buildingType)==16 &&
-    offsetof(BuildingTypeRecord,subtype)==18 &&
-    offsetof(BuildingTypeRecord,pyramidSizeVariant)==0x54 &&
-    offsetof(BuildingTypeRecord,gridOffset)==12,
+_Static_assert(sizeof(BuildingRecord)==264 &&
+    offsetof(BuildingRecord,buildingType)==16 &&
+    offsetof(BuildingRecord,subtype)==18 &&
+    offsetof(BuildingRecord,pyramidSizeVariant)==0x54 &&
+    offsetof(BuildingRecord,gridOffset)==12,
     "native pyramid root and size fields");
 
 /* Read from the pinned program through the open Ghidra session. */

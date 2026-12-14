@@ -5,7 +5,7 @@
 #include "building/BuildingStateIds.h"
 #include "walker/TerrainUsageIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(BuildingTypeRecord,assignedWalkerCount)==0xa6 &&
+_Static_assert(offsetof(BuildingRecord,assignedWalkerCount)==0xa6 &&
     offsetof(WalkerQueryRecord,destinationGridOffset)==0x28 && offsetof(WalkerQueryRecord,maxRoamLength)==0x42,
     "tomb artisan fields");
 
@@ -36,7 +36,7 @@ static void LeaveGuild(const TombArtisanLive *c, int32_t guild)
 
 static void ArtisanRoam(const TombArtisanLive *c, WalkerQueryRecord *w)
 {
-    const BuildingTypeRecord *home;
+    const BuildingRecord *home;
     if (++w->roamLength < w->maxRoamLength) {
         c->roamTicks(c->userData, *c->currentWalker, 1);
         return;
@@ -106,7 +106,7 @@ static void ArtisanGoToTomb(const TombArtisanLive *c, WalkerQueryRecord *w, int3
 static void ArtisanWork(const TombArtisanLive *c, WalkerQueryRecord *w)
 {
     int32_t tile = c->buildingGrid[w->destinationGridOffset];
-    const BuildingTypeRecord *home;
+    const BuildingRecord *home;
     w->isGhost = 0;
     if (tile == 0) {
         w->actionState = TombArtisanActionRoaming;
@@ -135,7 +135,7 @@ void WalkerTombArtisanActionLive(const TombArtisanLive *c)
 {
     int32_t id = *c->currentWalker, speed, direction;
     WalkerQueryRecord *w = &c->walkers[id];
-    BuildingTypeRecord *home;
+    BuildingRecord *home;
     if (++w->animationFrame >= ArtisanFrames) w->animationFrame = 0;
     w->terrainUsage = RoamTerrainUsage;
     w->useCrossCountry = 0;

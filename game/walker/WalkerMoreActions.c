@@ -34,7 +34,7 @@ int32_t WalkerDispatchToFire(const WalkerFireDispatchContext *c,int32_t id)
     if(w->attackTimer<20) return 0;
     int32_t target=BuildingMaintenanceGetClosestBurningRuin(c->buildings,c->burningIds,*c->burningListCount,w->x,w->y,c->search);
     if(target<=0||*c->dispatchCount>25) return 0;
-    BuildingTypeRecord *b=&c->buildings[target];
+    BuildingRecord *b=&c->buildings[target];
     w->attackTimer=0;
     w->actionState=FiremanActionGoingToFire;
     w->destinationX=b->roadAccessX;

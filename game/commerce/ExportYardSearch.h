@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include "scenario/PlayerRecord.h"
+#include "building/BuildingRecord.h"
 
 typedef struct ExportYardOperations {
     void *userData;
@@ -13,7 +14,7 @@ typedef struct ExportYardOperations {
 } ExportYardOperations;
 
 typedef struct ExportYardContext {
-    const uint8_t *buildings;            /* 0x007999D8, stride 0x108, ids 1..3999 */
+    const BuildingRecord *buildings;            /* 0x007999D8, stride 0x108, ids 1..3999 */
     CityRecord *players;                    /* 0x00EA1870 */
     const uint32_t *currentPlayer;      /* 0x00EAAC28 */
     int32_t *exportable;                 /* 0x00775780, [1..35] */
@@ -40,7 +41,7 @@ typedef struct ImportYardOperations {
 } ImportYardOperations;
 
 typedef struct ImportYardContext {
-    const uint8_t *buildings;            /* 0x007999D8, stride 0x108, ids 1..3999 */
+    const BuildingRecord *buildings;            /* 0x007999D8, stride 0x108, ids 1..3999 */
     CityRecord *players;                    /* 0x00EA1870 */
     const uint32_t *currentPlayer;      /* 0x00EAAC28 */
     const uint8_t *storagePolicies;     /* 0x007900C2, 0xC4 per slot BYTE +0xC1 */
@@ -69,7 +70,7 @@ typedef struct TraderYardOperations {
 } TraderYardOperations;
 
 typedef struct TraderYardContext {
-    const uint8_t *buildings;            /* 0x007999D8, stride 0x108, ids 1..3999 */
+    const BuildingRecord *buildings;            /* 0x007999D8, stride 0x108, ids 1..3999 */
     const uint8_t *walkers;              /* 0x00BCD5F8, stride 0x184 */
     CityRecord *players;                    /* 0x00EA1870 */
     const uint32_t *currentPlayer;      /* 0x00EAAC28 */

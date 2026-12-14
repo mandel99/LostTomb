@@ -44,8 +44,8 @@ static int32_t Difference(int32_t a, int32_t b)
 }
 
 /* Chebyshev distance with the native scratch stores. */
-static int Nearby(MarketStorageSearchContext *c, const BuildingTypeRecord *source,
-    const BuildingTypeRecord *bazaar)
+static int Nearby(MarketStorageSearchContext *c, const BuildingRecord *source,
+    const BuildingRecord *bazaar)
 {
     const int32_t dx = Difference(bazaar->x, source->x);
     int32_t dy;
@@ -56,7 +56,7 @@ static int Nearby(MarketStorageSearchContext *c, const BuildingTypeRecord *sourc
 }
 
 static void Append(MarketStorageSearchContext *c, int32_t slot, int32_t storageId,
-    const BuildingTypeRecord *source)
+    const BuildingRecord *source)
 {
     const int32_t index = slot * SlotSize + c->counts[slot];
     c->storages[index] = storageId;
@@ -66,12 +66,12 @@ static void Append(MarketStorageSearchContext *c, int32_t slot, int32_t storageI
 
 /* Bazaar inventory stockSlots, demands bazaarSupply, fetch slot
    bazaarFetchSlot; source road access hasRoadAccess. */
-static int32_t Inventory(const BuildingTypeRecord *b, int32_t slot)
+static int32_t Inventory(const BuildingRecord *b, int32_t slot)
 {
     return b->stockSlots[slot];
 }
 
-static int HasRoad(const BuildingTypeRecord *b)
+static int HasRoad(const BuildingRecord *b)
 {
     return ((const uint8_t *)b)[0x44] != 0;
 }
@@ -79,7 +79,7 @@ static int HasRoad(const BuildingTypeRecord *b)
 int32_t MarketFindStorageDestination(MarketStorageSearchContext *c,
     int32_t bazaarId, uint8_t goods, int32_t items[4], uint8_t *routesReady)
 {
-    BuildingTypeRecord *bazaar = &c->buildings[bazaarId];
+    BuildingRecord *bazaar = &c->buildings[bazaarId];
     const StorageSourceSlot *own = &c->slots[bazaar->storageId];
     MarketSelectionContext selection;
     int32_t result;
@@ -91,7 +91,7 @@ int32_t MarketFindStorageDestination(MarketStorageSearchContext *c,
     for (int32_t k = 1; k <= *c->slotCount; ++k) {
         const StorageSourceSlot *s = &c->slots[k];
         const int32_t id = s->buildingId;
-        const BuildingTypeRecord *source;
+        const BuildingRecord *source;
 
         if (s->inUse == 0 || id == 0) {
             continue;
@@ -177,7 +177,7 @@ int32_t MarketFindStorageDestination(MarketStorageSearchContext *c,
             c->counts[slot] = 0;
         }
     }
-    selection.buildings = (uint8_t *)(void *)c->buildings;
+    selection.buildings = c->buildings;
     selection.foodCount = c->foodCount;
     selection.foods = c->foods;
     if (goods == 0) {

@@ -918,20 +918,18 @@ static const int32_t festivalTypes[4][12] = {
     {31,30,33,32,36,34,33}
 };
 
-_Static_assert(sizeof(GodEffectBuilding)==sizeof(BuildingTypeRecord),
-    "festival building view stride");
 _Static_assert(sizeof(GodEffectWalker)==WalkerRecordSize,
     "festival walker view stride");
 
 /* Match the live active-count rows consumed by 0x00461950 for its four
    native celebrant type lists. Other count rows are not observed by the
    festival call and are deliberately left zero. */
-static void FestivalActiveCounts(const BuildingTypeRecord *buildings,
+static void FestivalActiveCounts(const BuildingRecord *buildings,
     int32_t highest,int32_t counts[237])
 {
     memset(counts,0,237u*sizeof(*counts));
     for(int32_t id=1;id<=highest;id++){
-        const BuildingTypeRecord *b=&buildings[id];
+        const BuildingRecord *b=&buildings[id];
         int32_t kind=b->buildingType;
         if(b->state!=BuildingStateInUse&&b->state!=BuildingStateCreated)continue;
         if(b->houseSize){if(b->housePopulation&&kind<BuildingTypeCount)++counts[kind];continue;}
@@ -970,7 +968,7 @@ static uint32_t MoneyValue(void *data, int32_t building)
 static void BuildingDesirabilityStep(WindowsSimulation *s)
 {
     const BuildingDesirabilityContext desirability = {
-        (uint8_t *)(void *)s->saved->view.buildings,
+        s->saved->view.buildings,
         s->lifecycle.highestBuildingId, s->desirabilityRings.desirability,
         s->elevation,
         MissionSceneSurface(s->scene)->footprints
@@ -981,7 +979,7 @@ static void BuildingDesirabilityStep(WindowsSimulation *s)
 static void EntertainmentStep(WindowsSimulation *s)
 {
     const EntertainmentCultureContext culture = {
-        (const uint8_t *)(const void *)s->saved->view.buildings,
+        s->saved->view.buildings,
         s->saved->view.players, s->tick.currentPlayer
     };
     EntertainmentCalculateCulture(&culture);
@@ -1106,7 +1104,7 @@ static void BindMonumentTiles(WindowsSimulation *s)
         .currentGridOffset = surface->currentTile, .sameKind = &editor->paintBlocked,
         .changedKind = &editor->paintChanged};
     s->monumentTiles = (MonumentTileContext){
-        .buildings = (const MonumentStageBuilding *)(const void *)v->buildings,
+        .buildings = v->buildings,
         .mapGridStart = &geometry->gridStart,
         .tileRows = (int32_t *)(void *)&s->g.tileRows,
         .tileColumns = (int32_t *)(void *)&s->g.tileColumns,
@@ -1414,7 +1412,7 @@ static int FestivalMonthStep(WindowsSimulation *s)
     FestivalActiveCounts(s->saved->view.buildings,*s->lifecycle.highestBuildingId,
         activeCounts);
     GodEffectContext c={
-        .buildings=(GodEffectBuilding *)(void *)s->saved->view.buildings,
+        .buildings=s->saved->view.buildings,
         .highestBuildingId=s->lifecycle.highestBuildingId,
         .walkers=(GodEffectWalker *)(void *)s->saved->view.walkers,
         .cities=s->saved->view.players,
@@ -1969,7 +1967,7 @@ static uint8_t CompletionHasTemple(void *data, int32_t size)
         surface->pyramidComplexOffsets, size);
 }
 
-static int32_t CompletionTempleFreeTile(void *data, const BuildingTypeRecord *main,
+static int32_t CompletionTempleFreeTile(void *data, const BuildingRecord *main,
     int32_t size)
 {
     MapSurfaceContext *surface = MissionSceneSurface(Sim(data)->scene);
@@ -2097,7 +2095,7 @@ static int GodEffectsBind(WindowsSimulation *s, GodEffectBinding *b)
         .availableResourceCount = resources->resourceCount,
         .houseModels = (const BastHouseModel *)(const void *)s->host->houseModels};
     b->c = (GodEffectContext){
-        .buildings = (GodEffectBuilding *)(void *)s->saved->view.buildings,
+        .buildings = s->saved->view.buildings,
         .highestBuildingId = s->lifecycle.highestBuildingId,
         .walkers = (GodEffectWalker *)(void *)s->saved->view.walkers,
         .cities = s->saved->view.players,
@@ -2584,7 +2582,7 @@ static void DayStep(void *data, DayTickStep step)
     case DayStepHouseFood: {
         if (!TutorialReady(s)) break;
         const HouseFoodContext food={
-            .buildings=(uint8_t *)(void *)s->saved->view.buildings,
+            .buildings=s->saved->view.buildings,
             .highestBuilding=s->lifecycle.highestBuildingId,
             .players=s->saved->view.players,
             .currentPlayer=s->tick.currentPlayer,
@@ -2736,7 +2734,7 @@ static void LiftPlaceImage(void *data, uint16_t building, int32_t x, int32_t y, 
    ferry map, which has no host owner yet. */
 static int LaborReachesFerry(const WindowsSimulation *s)
 {
-    const BuildingTypeRecord *b = s->saved->view.buildings;
+    const BuildingRecord *b = s->saved->view.buildings;
     for (int32_t id = 1; s->ferry.map == NULL && id <= *s->lifecycle.highestBuildingId; ++id) {
         if (b[id].state == BuildingStateInUse && b[id].buildingType == FerryLanding) return 1;
     }
@@ -2762,7 +2760,7 @@ static int HouseBoundOk(const WindowsSimulation *s);
 static void HostTickStep(void *data, TickStep step)
 {
     WindowsSimulation *s = data;
-    BuildingTypeRecord *buildings = s->saved->view.buildings;
+    BuildingRecord *buildings = s->saved->view.buildings;
 
     switch (step) {
     case TickStepExportKeep:
@@ -2843,7 +2841,7 @@ static void HostTickStep(void *data, TickStep step)
     case TickStepCultureDecay:
     case TickStepHouseCulture: {
         const HouseCultureContext culture = {
-            (uint8_t *)(void *)s->saved->view.buildings,
+            s->saved->view.buildings,
             s->lifecycle.highestBuildingId,
             MissionSceneVenueCoverage(s->scene)
         };
@@ -4633,7 +4631,7 @@ static void BindServices(WindowsSimulation *s)
     const int32_t (*groups)[2] = s->migrants.imageGroups;
 
     s->houseService = (HouseServiceContext){
-        .buildings = (NativeHouseServiceRecord *)(void *)v->buildings,
+        .buildings = v->buildings,
         .buildingGrid = v->buildingIds,
         .models = (const HouseServiceModel *)(const void *)
             &s->host->houseModels[0].crimeBase, /* 0x0070CE0C */
@@ -5076,7 +5074,7 @@ static void Bind(WindowsSimulation *s)
 
     s->g.mapWidth = geometry->width;
     s->g.mapHeight = geometry->height;
-    s->lifecycle.buildings=(LifecycleBuilding *)(void *)v->buildings;
+    s->lifecycle.buildings=v->buildings;
     s->lifecycle.highestBuildingId=Native(s,SceneNativeHighestBuilding,4);
     s->lifecycle.cities=v->players;
     s->lifecycle.currentPlayer=currentPlayer;
@@ -5096,7 +5094,7 @@ static void Bind(WindowsSimulation *s)
         .desirability=Native(s,SceneNativeDesirabilityGrid,1),.markCursor=&s->g.desirabilityMark,
         .gridStart=&geometry->gridStart,.mapWidth=&s->g.mapWidth,.mapHeight=&s->g.mapHeight};
     s->desirability=(DesirabilityRebuildContext){
-        .rings=&s->desirabilityRings,.buildings=(const uint8_t *)(const void *)v->buildings,
+        .rings=&s->desirabilityRings,.buildings=v->buildings,
         .highestBuilding=s->lifecycle.highestBuildingId,
         .models=(const uint8_t *)(const void *)s->host->buildingModels,
         .terrain=v->terrain,.footprint=Native(s,SceneNativeBuildingFootprints,1),
@@ -5154,7 +5152,7 @@ static void Bind(WindowsSimulation *s)
         .maxProgress=MissionSceneProgram(s->scene)->farmProgressMax,
         .food=&s->food,.draw=NULL};
     s->production=(IndustryProductionContext){
-        .buildings=(uint8_t *)(void *)v->buildings,.highestBuilding=s->lifecycle.highestBuildingId,
+        .buildings=v->buildings,.highestBuilding=s->lifecycle.highestBuildingId,
         .modelWorkers=(const uint8_t *)(const void *)&s->host->buildingModels[0].laborers,
         .players=players,.currentPlayer=currentPlayer};
     s->productionOps=(IndustryProductionOperations){.userData=s,
@@ -5165,7 +5163,7 @@ static void Bind(WindowsSimulation *s)
     {
         const RoadAccessMap *access = MissionSceneAccessMap(s->scene);
         s->criminals=(CriminalContext){
-            .buildings=(uint8_t *)(void *)v->buildings,.walkers=(uint8_t *)(void *)v->walkers,
+            .buildings=v->buildings,.walkers=(uint8_t *)(void *)v->walkers,
             .highestBuilding=s->lifecycle.highestBuildingId,
             /* 0x0070CDF8: the pottery need of house model 0. */
             .houseModels=(const uint8_t *)(const void *)&s->host->houseModels[0].pottery,
@@ -5209,7 +5207,7 @@ static void Bind(WindowsSimulation *s)
             .repairQueue=NativeOr(s,SceneNativeRepairQueue,(uint32_t)sizeof s->g.repairQueue,s->g.repairQueue),
             .outputDebug=DebugOutput,.debugUserData=s,.health=&s->health,
             .warnings=&s->messages.warnings,.occupancy=MissionSceneOccupancy(s->scene)};
-        s->merge=(HouseMergeContext){.buildings=(uint8_t *)(void *)v->buildings,
+        s->merge=(HouseMergeContext){.buildings=v->buildings,
             .terrain=v->terrain,.buildingIds=v->buildingIds,.tileVariant=v->random,
             .gridStart=&geometry->gridStart,.expansionX=&s->g.expansionX,
             .expansionY=&s->g.expansionY,.expansionDelta=expansionDeltas,
@@ -5226,12 +5224,12 @@ static void Bind(WindowsSimulation *s)
             NativeOr(s,SceneNativeHouseCursor,4,&s->g.houseCursor),v->buildings,surfaceLive,
             &houseImageInitialData};
         s->economy=(HouseEconomyContext){
-            (HouseEconomyRecord *)(void *)v->buildings,s->host->houseModels,
+            v->buildings,s->host->houseModels,
             v->players,currentPlayer,
             MissionSceneFoodCount(s->scene),MissionSceneFoodIds(s->scene),
             NativeOr(s,SceneNativeNegativeInfluence,4,&s->g.negativeInfluence)};
         s->consumption=(HouseConsumptionContext){
-            (HouseEconomyRecord *)(void *)v->buildings,s->host->houseModels,Native(s,SceneNativeDay,4)};
+            v->buildings,s->host->houseModels,Native(s,SceneNativeDay,4)};
         s->lifecycle.houseCursor=NativeOr(s,SceneNativeHouseCursor,4,&s->g.houseCursor);
         s->lifecycle.houseTickScratch=NativeOr(s,SceneNativeHouseTickScratch,4,&s->g.houseStatus);
         s->lifecycle.routingDirty=NativeOr(s,SceneNativeRoutingDirty,4,&s->g.routingDirty);
@@ -5397,7 +5395,7 @@ static void Bind(WindowsSimulation *s)
             l->fireCount=NativeOr(s,SceneNativeFireCount,4,&s->g.fireCount);
             l->collapseCount=NativeOr(s,SceneNativeCollapseCount,4,&s->g.collapseCount);
         }
-        s->evolve=(HouseEvolveContext){.buildings=(uint8_t *)(void *)v->buildings,
+        s->evolve=(HouseEvolveContext){.buildings=v->buildings,
             .houseId=s->imageRefresh.houseId,
             .status=NativeOr(s,SceneNativeHouseTickScratch,4,&s->g.houseStatus),
             .routingDirty=NativeOr(s,SceneNativeRoutingDirty,4,&s->g.routingDirty),.user=s,
@@ -5456,7 +5454,7 @@ static void Bind(WindowsSimulation *s)
         .currentYear=Native(s,SceneNativeCurrentYear,4),
         .workersMessageDelay=&s->g.eventCounters[8], /* 0x00E95144 */
         .messages=&s->messages.publish};
-    s->migration.buildings=(MigrationHouse *)(void *)v->buildings;
+    s->migration.buildings=v->buildings;
     s->migration.highestBuildingId=s->lifecycle.highestBuildingId;
     s->migration.cities=v->players;
     s->migration.currentPlayer=currentPlayer;
@@ -5541,7 +5539,7 @@ static void Bind(WindowsSimulation *s)
             .adjustedOrientation=&s->g.liftOrientation,
             .tables=&constructionFootprintTables};
         s->lifts=(WaterLiftContext){
-            .terrain=v->terrain,.buildings=(uint8_t *)(void *)v->buildings,
+            .terrain=v->terrain,.buildings=v->buildings,
             .highestBuilding=s->lifecycle.highestBuildingId,
             .workList=Native(s,SceneNativeWaterLiftList,8000),
             .workCount=&s->g.liftCount,.workCursor=&s->g.liftCursor,
@@ -5721,7 +5719,7 @@ static void RecordCompleteMausoleum(void *data, int32_t building) /* 0x004DF2C0 
 {
     WindowsSimulation *s = data;
     const MausoleumUndoPartsBindings parts = {
-        .buildings = (BuildingTypeRecord *)(void *)s->saved->view.buildings,
+        .buildings = s->saved->view.buildings,
         .partDefinitions = (const uint8_t *)(const void *)s->monumentLaborer.mausoleumParts,
         .images = s->monumentImages != NULL ? &s->monumentImages->mausoleum : NULL};
     if (building <= 0 || parts.partDefinitions == NULL || parts.images == NULL) return;
@@ -6540,7 +6538,7 @@ static int ArmyBind(WindowsSimulation *s)
         s->landRouting.searchCount == NULL || !WalkerCreateReady(s)) return 0;
     s->armyEnemy = (EnemyQueryContext){.walkers = v->walkers,
         .formations = (EnemyFormation *)formations,
-        .buildings = (const EnemyTargetBuilding *)(const void *)v->buildings,
+        .buildings = v->buildings,
         .soldierStrength = strength, .walkerGrid = v->walkerIds,
         .routingDistance = search->distance, .mapWidth = &s->g.mapWidth,
         .mapHeight = &s->g.mapHeight, .gridOrigin = &geometry->gridStart,
@@ -7000,7 +6998,7 @@ static void BindTombWorks(WindowsSimulation *s, const int32_t (*groups)[2],
         .walkers = v->walkers, .tombs = {&s->tombJobs[0], &s->tombJobs[1],
             &s->tombJobs[2], &s->tombJobs[3]}, .storage = &s->storageSource};
     s->monumentStage = (MonumentStageContext){
-        .buildings = (MonumentStageBuilding *)(void *)v->buildings, .walkers = v->walkers,
+        .buildings = v->buildings, .walkers = v->walkers,
         .tombWorkEntries = entries, .scripts = monumentAnimationScripts,
         .scriptCount = MonumentAnimationScriptCount, .random = random,
         .smallTombObject = &s->tombJobs[0], .mediumTombObject = &s->tombJobs[1],
@@ -7158,7 +7156,7 @@ int32_t WindowsSimulationMapLoadStep(WindowsSimulation *s,
     }
     case 0x0046D480u: {
         NativeSettlementContext c = {
-            .buildings = (uint8_t *)(void *)v->buildings,
+            .buildings = v->buildings,
             .highestBuilding = s->lifecycle.highestBuildingId,
             .terrain = v->terrain, .buildingIds = v->buildingIds,
             .images = (int32_t *)(void *)v->images,
@@ -7346,7 +7344,7 @@ static int CollapseContext(WindowsSimulation *s, CellCollapseContext *c)
     if (!LifecycleBoundOk(s) || s->undoLive.load == NULL || !s->messagesBound ||
         undo == NULL || v->heatGrid == NULL || s->ferry.slotWalkers == NULL)
         return 0;
-    *c = (CellCollapseContext){.buildings = (uint8_t *)(void *)v->buildings,
+    *c = (CellCollapseContext){.buildings = v->buildings,
         .highestBuilding = s->lifecycle.highestBuildingId, .buildingIds = v->buildingIds,
         .terrain = v->terrain, .players = v->players,
         .currentPlayer = s->tick.currentPlayer,
@@ -8233,7 +8231,7 @@ static int32_t CartWorkshopAdd(void *data, int32_t building, int32_t amount, int
 static int32_t CartRecruiterAdd(void *data, int32_t building, int32_t amount, int32_t resource)
 {
     return BuildingRecruiterAddInput(
-        (HouseEconomyRecord *)(void *)((WindowsSimulation *)data)->saved->view.buildings,
+        ((WindowsSimulation *)data)->saved->view.buildings,
         building, amount, resource); /* 0x00460890 */
 }
 
@@ -8283,8 +8281,7 @@ static int32_t WarehouseGranaryRemove(void *data, int32_t player, int32_t buildi
     int32_t resource, int32_t amount) /* 0x0045E360 */
 {
     WindowsSimulation *s = data;
-    return GranaryRemoveResource((volatile HouseEconomyRecord *)(void *)
-        s->saved->view.buildings, s->saved->view.players,
+    return GranaryRemoveResource(s->saved->view.buildings, s->saved->view.players,
         player, building, resource, amount);
 }
 
@@ -8361,7 +8358,7 @@ static void BindWarehouseman(WindowsSimulation *s, const int32_t (*groups)[2],
         .currentPlayer = s->tick.currentPlayer, .distance = &s->storageDistance,
         .resultX = surface->areaX, .resultY = surface->areaY};
     s->gathering = (StorageGatheringContext){
-        .buildings = (const uint8_t *)(const void *)v->buildings,
+        .buildings = v->buildings,
         .storagePolicies = storages[0].resourceState, /* 0x007900C2 */
         .players = v->players,
         .currentPlayer = s->tick.currentPlayer,
@@ -8573,14 +8570,14 @@ static void BindDockPusher(WindowsSimulation *s, const int32_t (*groups)[2],
         .canImport = TradeCanImport, .storageAmount = CartStorageAmount,
         .importCapacity = DockImportCapacity, .distance = WarehouseDistance,
         .roadAccess = CartRoadAccess};
-    s->importYard = (ImportYardContext){.buildings = (const uint8_t *)(const void *)v->buildings,
+    s->importYard = (ImportYardContext){.buildings = v->buildings,
         .players = players, .currentPlayer = s->tick.currentPlayer,
         .storagePolicies = s->traderYard.storagePolicies, .importable = s->traderYard.importable,
         .roadX = surface->areaX, .roadY = surface->areaY};
     s->exportYardOps = (ExportYardOperations){.userData = s,
         .canExport = TradeCanExport, .storageAmount = CartStorageAmount,
         .distance = WarehouseDistance, .roadAccess = CartRoadAccess};
-    s->exportYard = (ExportYardContext){.buildings = (const uint8_t *)(const void *)v->buildings,
+    s->exportYard = (ExportYardContext){.buildings = v->buildings,
         .players = players, .currentPlayer = s->tick.currentPlayer,
         .exportable = s->traderYard.exportable, .roadX = surface->areaX, .roadY = surface->areaY};
     s->dockImport = (FishingTradeLive){.walkers = v->walkers, .buildings = v->buildings,
@@ -8790,8 +8787,7 @@ _Static_assert(sizeof(BuildingRepairQueueEntry) == sizeof(DynamicQueueSlot),
 static uint8_t GenBoatOrderPop(void *data, int32_t building, int32_t *value) /* 0x00460F70 */
 {
     WindowsSimulation *s = data;
-    return BuildingQueuePop((const BuildingQueueSelectorRecord *)(const void *)
-        s->saved->view.buildings, building, (DynamicQueueSlot *)(void *)ShipQueueCells(s),
+    return BuildingQueuePop(s->saved->view.buildings, building, (DynamicQueueSlot *)(void *)ShipQueueCells(s),
         value);
 }
 
@@ -8944,7 +8940,7 @@ static void BindWalkerGeneration(WindowsSimulation *s, const int32_t (*groups)[2
         .industry = MissionSceneFarmQuery(s->scene), .patrol = &s->patrol,
         .models = s->laborModels, .players = v->players,
         .currentPlayer = s->tick.currentPlayer};
-    s->genGuild = (GuildSpawnContext){.buildings = (uint8_t *)(void *)v->buildings,
+    s->genGuild = (GuildSpawnContext){.buildings = v->buildings,
         .walkers = (uint8_t *)(void *)v->walkers,
         .models = (const uint8_t *)(const void *)s->host->buildingModels,
         .roadX = &road->resultX, .roadY = &road->resultY,
@@ -9009,7 +9005,7 @@ static void BindWalkerGeneration(WindowsSimulation *s, const int32_t (*groups)[2
         .foods = MissionSceneFoodIds(s->scene)};
     s->genYardOps = (YardDispatchOperations){.userData = s,
         .storageAmount = CartStorageAmount, .resourceBlocked = ProductionResourceBlocked};
-    s->genYard = (YardDispatchContext){.buildings = (const uint8_t *)(const void *)v->buildings,
+    s->genYard = (YardDispatchContext){.buildings = v->buildings,
         .highestBuilding = highest,
         .storagePolicies = storages[0].resourceState, /* 0x007900C2 */
         .modelWorkers = &s->host->buildingModels[0].laborers, /* 0x00705EB8 */
@@ -9124,7 +9120,7 @@ static void ShipEnqueue(void *data, int32_t walker, int32_t building) /* 0x004A4
 {
     WindowsSimulation *s = data;
     const WalkerQueueBindings c = {
-        .buildings = (const BuildingQueueSelectorRecord *)(const void *)s->saved->view.buildings,
+        .buildings = s->saved->view.buildings,
         .walkers = (const uint8_t *)(const void *)s->saved->view.walkers,
         .queues = (DynamicQueueSlot *)(void *)
             (ShipQueueCells(s) - sizeof(DynamicQueueSlot)), /* 0x009783A4 */
@@ -9267,7 +9263,7 @@ static void BindShips(WindowsSimulation *s, const int32_t (*groups)[2])
     s->navalTransport.findNearestEnemy = ShipNearestEnemy; /* 0x004BCD60 */
     s->navalTransport.targetDirection = SoldierTargetDirection; /* 0x0051CD80 */
     s->boatDock = (BoatDockContext){.walkers = v->walkers, .properties = properties,
-        .buildings = (BoatDockBuilding *)(void *)v->buildings,
+        .buildings = v->buildings,
         .mapResultX = surface->areaX, .mapResultY = surface->areaY, .userData = s,
         .moveTicks = GathererMove, .removeRoute = WalkerDetachSlot, .isDocked = NavalDocked,
         .waterTileNextTo = FerryWaterNextTo, .findClosest = NavalClosest,
@@ -9373,7 +9369,7 @@ static void BindMarketBuyer(WindowsSimulation *s, const int32_t (*groups)[2],
     const MarketStorageSearchContext *m = &s->genMarketSearch;
     if (m->slotCount == NULL || s->ferry.slotWalkers == NULL) return;
     buyerOwner = s;
-    s->bazaarSources = (BazaarSourceContext){.buildings = (uint8_t *)(void *)v->buildings,
+    s->bazaarSources = (BazaarSourceContext){.buildings = v->buildings,
         .walkers = (const uint8_t *)(const void *)v->walkers,
         .storages = (const uint8_t *)(const void *)storages + 4, /* 0x007900BC */
         .storageCount = m->slotCount, .players = players,
@@ -9392,7 +9388,7 @@ static void BindMarketBuyer(WindowsSimulation *s, const int32_t (*groups)[2],
         .players = players,
         .currentPlayer = s->tick.currentPlayer, .create = &s->walkerCreate,
         .storage = &s->cart.stock,
-        .granaries = (volatile HouseEconomyRecord *)(void *)v->buildings};
+        .granaries = v->buildings};
     s->buyerDispatch = (BuyerDispatchContext){.walkers = v->walkers,
         .slotWalkers = s->ferry.slotWalkers,
         .currentWalker = s->walkerCycle.currentWalker, .userData = &s->buyerLoad,
@@ -9438,7 +9434,7 @@ static void BindTraders(WindowsSimulation *s, const int32_t (*groups)[2],
         .canExport = TradeCanExport, .canImport = TradeCanImport,
         .yardCanImport = TradeYardCanImport, .yardCanExport = TradeYardCanExport,
         .distance = WarehouseDistance, .roadAccess = CartRoadAccess};
-    s->traderYard = (TraderYardContext){.buildings = (const uint8_t *)(const void *)v->buildings,
+    s->traderYard = (TraderYardContext){.buildings = v->buildings,
         .walkers = (const uint8_t *)(const void *)v->walkers,
         .players = v->players, .currentPlayer = s->tick.currentPlayer,
         .storagePolicies = storages[0].resourceState, /* 0x007900C2 */
@@ -9503,7 +9499,7 @@ static void BindCart(WindowsSimulation *s, const int32_t (*groups)[2])
     s->cart.industryOps = (IndustryDeliveryOperations){.userData = s,
         .resourceBlocked = ProductionResourceBlocked, .nearest = CartNearest,
         .roadAccess = CartRoadAccess};
-    s->cart.industry = (IndustryDeliveryContext){.buildings = (uint8_t *)(void *)v->buildings,
+    s->cart.industry = (IndustryDeliveryContext){.buildings = v->buildings,
         .highestBuilding = highest, .players = v->players,
         .currentPlayer = s->tick.currentPlayer, .mapGridStart = &geometry->gridStart,
         .candidateCount = &s->g.candidateCount, .candidateTiles = s->g.candidateTiles,
@@ -9517,7 +9513,7 @@ static void BindCart(WindowsSimulation *s, const int32_t (*groups)[2])
     s->cart.foodOps = (FoodDestinationOperations){.userData = s,
         .granaryRoadAccess = CartGranaryRoadAccess, .nearest = CartFoodNearest};
     s->cart.food = (FoodDestinationContext){
-        .base = {.buildings = (const uint8_t *)(const void *)v->buildings,
+        .base = {.buildings = v->buildings,
             .highestBuilding = highest,
             .storagePolicies = storages[0].resourceState, /* 0x007900C2 */
             .modelWorkers = &s->host->buildingModels[0].laborers,        /* 0x00705EB8 */
@@ -9529,7 +9525,7 @@ static void BindCart(WindowsSimulation *s, const int32_t (*groups)[2])
         .editorActive = NativeOr(s, SceneNativeFoodEditor, 4, &s->g.foodEditorActive),
         .players = v->players,
         .currentPlayer = s->tick.currentPlayer, .walkers = (uint8_t *)(void *)v->walkers,
-        .granaries = (uint8_t *)(void *)v->buildings};
+        .granaries = v->buildings};
     s->cart.destination = (DeliveryDestinationLive){.walkers = v->walkers, .userData = s,
         .industryCity = CartIndustryCity, .industryDelivery = CartIndustry,
         .storageDelivery = CartStorageYard, .foodDelivery = CartGranary};
@@ -9655,7 +9651,7 @@ static void BindMisc(WindowsSimulation *s, const int32_t (*groups)[2])
     if (limit == NULL || plague == NULL) return;
     s->miscGroups = groups;
     s->patrol = (GodEffectContext){
-        .buildings = (GodEffectBuilding *)(void *)v->buildings,
+        .buildings = v->buildings,
         .walkers = (GodEffectWalker *)(void *)v->walkers,
         .roadMap = MissionSceneAccessMap(s->scene),
         .mapWidth = &s->g.mapWidth, .mapHeight = &s->g.mapHeight};
@@ -10020,7 +10016,7 @@ static void BuilderObeliskWork(void *data, int32_t building, int32_t walker,
 static void BuilderWorkTile(void *data, void *object, int32_t building, int32_t *x, int32_t *y)
 {
     WindowsSimulation *s = data;
-    const BuildingTypeRecord *buildings = s->saved->view.buildings;
+    const BuildingRecord *buildings = s->saved->view.buildings;
     if (object == &s->complexJobs[2])
         (void)LibraryWorkTile(buildings, (const LibraryEntranceDefinition *)(const void *)
             &s->monumentImages->libraryObject.parts[0].preservedWord2, building, x, y); /* 0x006FD62C */
@@ -10404,7 +10400,7 @@ static void BindGuildBuilders(WindowsSimulation *s, const int32_t (*groups)[2])
         return;
     }
     s->frontierSort = (PyramidFrontierSortState){
-        .buildings = (PyramidBuildingRecord *)(void *)v->buildings,
+        .buildings = v->buildings,
         .frontierParts = summary->frontierParts,
         .regularLayouts = (const PyramidLayoutEntry *)(const void *)&entrance[1200], /* 0x005F4B38 */
         .mastabaLayouts = (const PyramidLayoutEntry *)(const void *)
@@ -11273,7 +11269,7 @@ static void BindFireman(WindowsSimulation *s, const int32_t (*groups)[2])
 /* ---- kingdom road access 0x00457AF0 -------------------------------- */
 
 /* The monument access finders write the road tile of each monument kind. */
-static const BuildingTypeRecord *AccessBuildings(void *data)
+static const BuildingRecord *AccessBuildings(void *data)
 {
     return ((WindowsSimulation *)data)->saved->view.buildings;
 }
@@ -11319,9 +11315,9 @@ static uint8_t AccessMausoleum(void *data, int32_t id, int32_t *x, int32_t *y) /
         (const MausoleumWorkTileRecord *)(const void *)AccessBuildings(data), id, x, y);
 }
 
-static BuildingTypeRecord *AccessTombBuildings(void *data)
+static BuildingRecord *AccessTombBuildings(void *data)
 {
-    return (BuildingTypeRecord *)(void *)((WindowsSimulation *)data)->saved->view.buildings;
+    return ((WindowsSimulation *)data)->saved->view.buildings;
 }
 
 static uint8_t AccessSmallTomb(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x00545A30 */

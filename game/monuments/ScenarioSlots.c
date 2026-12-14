@@ -8,7 +8,7 @@ uint32_t pyramidPartCounts[5] = {16, 36, 64, 100, 144};
 uint32_t mastabaPartCounts[3] = {10, 21, 36};
 
 static int32_t FindOption(const MonumentSlotContext *c,
-    const BuildingTypeRecord *building, int32_t kind,
+    const BuildingRecord *building, int32_t kind,
     int32_t subkind, int32_t size, int32_t mode)
 {
     for (int32_t i = 0; i < MonumentDefinitionCount(); ++i) {
@@ -33,7 +33,7 @@ static int32_t FindOption(const MonumentSlotContext *c,
 int32_t MonumentDefinitionForBuilding(
     const MonumentSlotContext *c, int32_t buildingId)
 {
-    const BuildingTypeRecord *b = &c->buildings[buildingId];
+    const BuildingRecord *b = &c->buildings[buildingId];
     switch (b->buildingType) {
     case Pyramid: return FindOption(c, b, 1, 0, 0, 0);
     case SmallObelisk: return FindOption(c, b, 2, MonumentObelisk, 0, 1);
@@ -67,7 +67,7 @@ void MonumentRebuildPlayerSlots(const MonumentSlotContext *c)
     }
     for (uint32_t id = 1; (int32_t)id <= *c->highestBuilding; ++id) {
         const uint32_t original = id;
-        const BuildingTypeRecord *b = &c->buildings[id];
+        const BuildingRecord *b = &c->buildings[id];
         if ((b->state != BuildingStateInUse && b->state != BuildingStateCreated) || b->serialNumber == -1) continue;
         int32_t result;
         switch (b->buildingType) {

@@ -6,21 +6,22 @@
 #include "core/DynamicQueueGrowth.h"
 #include "runtime/TextLoading.h"
 #include "scenario/ScenarioInitCustom.h"
+#include "building/BuildingRecord.h"
 
 typedef struct BuildingKingdomBindings {
     const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    const BuildingTypeRecord *types; /* 0x007999D8 */
+    const BuildingRecord *types; /* 0x007999D8 */
     int32_t *kingdomRating; /* 0x00EA5B48 + player*0x49D8 */
 } BuildingKingdomBindings;
 typedef struct WalkerQueueBindings {
-    const BuildingQueueSelectorRecord *buildings; /* 0x007999D8 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
     const uint8_t *walkers; /* 0x00BCD5F8, stride 0x184, action byte at 0x38 */
     DynamicQueueSlot *queues; /* 0x009783A4 */
     const HistoryMemory *memory; /* [scratch] only the queue push receives it */
 } WalkerQueueBindings;
 typedef struct BuildingCaptionBindings {
-    const uint8_t *buildings; /* 0x007999D8, stride 0x108 */
+    const BuildingRecord *buildings; /* 0x007999D8, stride 0x108 */
     TextSelection *text; /* 0x00E20764 */
 } BuildingCaptionBindings;
 typedef struct BuildingFileBindings {

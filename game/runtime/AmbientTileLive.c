@@ -15,7 +15,7 @@ void AmbientTilePlayLive(const AmbientTileLive *c)
     if(cell>=0xfff0000)return;
     int32_t building=c->buildingIds[cell];uint32_t terrain=c->terrain[cell];int32_t sample;
     if(building){
-        const BuildingTypeRecord *b=&c->buildings[building];
+        const BuildingRecord *b=&c->buildings[building];
         const int32_t *row;
         if(b->buildingType==Fort){unsigned k=b->subtype==Charioteer?0:b->subtype==Archer?1:2;row=*c->templeSamples[k];}
         else row=c->buildingSamples[b->buildingType];

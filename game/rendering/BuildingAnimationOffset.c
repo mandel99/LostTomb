@@ -64,7 +64,7 @@ int32_t BuildingAnimationOffset(
     int32_t buildingId=c->buildingIds[tile];
     int32_t sprite=c->sprites[tile];
     if(buildingId==0)return AdvanceSprite(c,image,tile,sprite);
-    const BuildingTypeRecord *b=&c->buildings[buildingId];
+    const BuildingRecord *b=&c->buildings[buildingId];
     int32_t workers=b->numWorkers;
     if(c->isFloodplainFarm(c->userData,buildingId)!=0)
         return workers>0?AdvanceSprite(c,image,tile,sprite):0;

@@ -6,7 +6,7 @@
 #include "ui/CityMessagePublish.h"
 #include "scenario/PlayerRecord.h"
 typedef struct MonumentCompletionContext {
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t *pyramidStyle; /* 0x005E4EF4 */

@@ -1,7 +1,7 @@
 #include "building/HouseHealth.h"
 #include "core/X87Numeric.h"
 
-static uint32_t DistanceTo(const BuildingTypeRecord *b,int32_t x,int32_t y)
+static uint32_t DistanceTo(const BuildingRecord *b,int32_t x,int32_t y)
 {
     const uint32_t dx=(uint32_t)(int32_t)b->x-(uint32_t)x;
     const uint32_t dy=(uint32_t)(int32_t)b->y-(uint32_t)y;
@@ -13,7 +13,7 @@ void HouseUpdateHealth(HouseHealthContext *c,
     int32_t building,uint32_t recalculate)
 {
     uint32_t player=*c->currentPlayer,water,road,bonus=16,divisor=1,value;
-    BuildingTypeRecord *const b=&c->buildings[building];
+    BuildingRecord *const b=&c->buildings[building];
     RandomGeneratorAdvance(&c->random);
     value=(uint32_t)b->housePlagueRisk+(uint32_t)c->houseModels[b->subtype].diseaseRisk+
         (50u-(uint32_t)c->players[player].healthRating)*2u;

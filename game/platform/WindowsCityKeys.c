@@ -67,7 +67,7 @@ static struct {
     uint32_t messageReturnWindow; /* 0x00D3A6C4 */
     const char *currentText, *secondaryText;
     NativeLegionRecord legion;
-    BuildingTypeRecord building;
+    BuildingRecord building;
     uint8_t unitsUnboundLogged;
 } keys = { .cheatsDisabled = 1 };
 

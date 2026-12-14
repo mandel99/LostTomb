@@ -12,7 +12,7 @@
 typedef struct MigrantActionContext {
     WalkerQueryRecord *walkers;            /* 0x00BCD5F8 */
     const int32_t *currentWalker;                /* 0x00D056F8 */
-    BuildingTypeRecord *buildings;         /* 0x007999D8 */
+    BuildingRecord *buildings;         /* 0x007999D8 */
     const int32_t *highestBuilding;              /* 0x0078D790 */
     int32_t *distanceX, *distanceY;             /* 0x00D3B4FC/0x00D3B4F8 */
     const uint32_t *terrain;                      /* 0x00AF598C */

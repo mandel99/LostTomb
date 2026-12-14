@@ -8,7 +8,7 @@ typedef struct DockAccessContext {
     const RoadAccessMap *access; /* Shares water->distance. */
     const int16_t *riverEntryX; /* 0x00784C8C, signed WORD */
     const int16_t *riverEntryY; /* 0x00784C8E, signed WORD */
-    BuildingTypeRecord *buildings; /* 0x007999D8, 264-byte records */
+    BuildingRecord *buildings; /* 0x007999D8, 264-byte records */
     const int32_t *highestBuildingId; /* 0x0078D790, reloaded each pass */
 } DockAccessContext;
 

@@ -18,9 +18,9 @@ enum {
     Thief = 0x17, Robber = 0x18
 };
 
-static BuildingTypeRecord *Building(CriminalContext *c, int32_t id)
+static BuildingRecord *Building(CriminalContext *c, int32_t id)
 {
-    return (BuildingTypeRecord *)(void *)c->buildings + id;
+    return c->buildings + id;
 }
 
 static WalkerQueryRecord *Walker(CriminalContext *c, int32_t id)
@@ -35,12 +35,12 @@ static const HouseModel *LocalHouseModel(const CriminalContext *c, int32_t level
         - offsetof(HouseModel, pottery)) + level;
 }
 
-static void ResetCrime(CriminalContext *c, BuildingTypeRecord *b)
+static void ResetCrime(CriminalContext *c, BuildingRecord *b)
 {
     b->houseCrimeRisk = LocalHouseModel(c, b->subtype)->crimeBase;
 }
 
-static int IsInhabitedHouse(const BuildingTypeRecord *b)
+static int IsInhabitedHouse(const BuildingRecord *b)
 {
     return b->state == BuildingStateInUse && b->houseSize != 0 &&
         b->housePopulation != 0;
@@ -57,7 +57,7 @@ void CriminalsUpdate(CriminalContext *c)
     budget = X87I32MultiplyPair((c->players
         + *c->currentPlayer)->population, &twoPercent, &one);
     for (id = 1; id <= *c->highestBuilding; ++id) {
-        BuildingTypeRecord *b = Building(c, id);
+        BuildingRecord *b = Building(c, id);
         if (budget == 0)
             return;
         if (!IsInhabitedHouse(b) || b->houseCrimeRisk != 1000)
@@ -77,7 +77,7 @@ void CriminalsSpawnWorst(CriminalContext *c, int32_t count)
     for (; count > 0; --count) {
         int32_t id = 1, best = 0, bestCrime = 0;
         for (; id <= highest; ++id) {
-            BuildingTypeRecord *b = Building(c, id);
+            BuildingRecord *b = Building(c, id);
             int16_t criminal;
             if (!IsInhabitedHouse(b))
                 continue;
@@ -113,7 +113,7 @@ uint8_t CriminalsRobbersHaveTarget(CriminalContext *c)
     if (kind == 'A' || kind == 'V') {
         int32_t id;
         for (id = 1; id <= *c->highestBuilding; ++id) {
-            const BuildingTypeRecord *b = Building(c, id);
+            const BuildingRecord *b = Building(c, id);
             const int16_t type = b->buildingType;
             if ((type == Mausoleum || type == SmallRoyalTomb || type == MediumRoyalTomb || type == LargeRoyalTomb || type == GrandRoyalTomb) &&
                 b->serialNumber == -1)
@@ -136,7 +136,7 @@ static int KeepsWalker(CriminalContext *c, int32_t buildingId, int16_t id, uint8
 
 void CriminalsSpawn(CriminalContext *c, int32_t buildingId, uint8_t robber)
 {
-    BuildingTypeRecord *b = Building(c, buildingId);
+    BuildingRecord *b = Building(c, buildingId);
     int32_t w;
     if (b->walkerId > 0) {
         if (KeepsWalker(c, buildingId, b->walkerId, Thief))

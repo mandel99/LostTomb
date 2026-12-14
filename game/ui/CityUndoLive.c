@@ -11,6 +11,7 @@
 #include "walker/WalkerMotionIds.h"
 #include "walker/WalkerTypeIds.h"
 #include "scenario/PlayerRecord.h"
+#include "building/BuildingRecord.h"
 
 _Static_assert(sizeof(CityUndoFormation) == 0x90 &&
     offsetof(CityUndoFormation, legionId) == 2 &&
@@ -39,7 +40,7 @@ static int32_t StorageResourceLimit(
 }
 
 uint8_t CityUndoStorageLimitExceeded(
-    const BuildingTypeRecord *buildings,
+    const BuildingRecord *buildings,
     const BuildingStorageRecord *storages,
     int32_t building, int32_t amount, int32_t resource)
 {
@@ -74,25 +75,25 @@ int32_t CityUndoStorageDeliver(const CityUndoStorageContext *c,
         for (int32_t index = 0; index < 8; ++index) {
             node = c->buildings[node].nextStorageBuildingId;
             if (node <= 0) return 0;
-            const BuildingTypeRecord *room = &c->buildings[node];
+            const BuildingRecord *room = &c->buildings[node];
             if (room->subtype != 0 && room->subtype != resource) continue;
-            const int32_t stock = room->storageLinkAmount;
+            const int32_t stock = room->storedAmount;
             if (stock < 400 && stock > best) { best = stock; chosen = node; }
         }
         if (chosen == 0) return 0;
         building = chosen;
-        BuildingTypeRecord *room = &c->buildings[chosen];
+        BuildingRecord *room = &c->buildings[chosen];
         const uint32_t counter = player * UINT32_C(0x1276) + (uint32_t)resource;
         c->stock->withdrawn[counter] -= 1u;
         c->stock->stored[counter] += 1u;
         room->subtype = (int16_t)resource;
-        room->storageLinkAmount = (int16_t)(uint16_t)
-            ((uint16_t)room->storageLinkAmount + 1u);
+        room->storedAmount = (int16_t)(uint16_t)
+            ((uint16_t)room->storedAmount + 1u);
         const uint32_t image = resource < 31 ?
             *c->stock->pileImageFirst + (uint32_t)resource * 4u - 4u :
             *c->stock->extendedPileImageFirst + (uint32_t)resource * 4u - 124u;
         c->stock->tileImages[room->gridOffset] = image +
-            (uint32_t)StorageImageLevel(room->storageLinkAmount);
+            (uint32_t)StorageImageLevel(room->storedAmount);
         ++delivered;
     } while (SignedBits(delivered) < remaining);
     return remaining;
@@ -112,7 +113,7 @@ int32_t CityUndoStoreAnywhere(const CityUndoStorageContext *c,
 {
     int32_t stored = 0, remaining = requested;
     for (int32_t building = 1; building <= *c->highestBuildingId; ++building) {
-        BuildingTypeRecord *b = &c->buildings[building];
+        BuildingRecord *b = &c->buildings[building];
         if (b->state != BuildingStateInUse || b->hasRoadAccess == 0 ||
             b->distanceFromEntry <= 0 || b->numWorkers <= 0) continue;
         if (b->buildingType != StorageYard &&
@@ -128,10 +129,10 @@ int32_t CityUndoStoreAnywhere(const CityUndoStorageContext *c,
             available = 0;
             int32_t room = b->nextStorageBuildingId;
             while (room != 0) {
-                const BuildingTypeRecord *part = &c->buildings[room];
+                const BuildingRecord *part = &c->buildings[room];
                 if (part->subtype == 0) available = Add(available, 400);
                 else if (part->subtype == resource) {
-                    available = Add(available, Sub(400, part->storageLinkAmount));
+                    available = Add(available, Sub(400, part->storedAmount));
                     remaining = requested;
                 }
                 room = part->nextStorageBuildingId;
@@ -169,17 +170,17 @@ void CityUndoStorageResetLinks(
     const CityUndoMaintenanceContext *c)
 {
     ConstructionSupportContext *support = c->support;
-    BuildingTypeRecord *buildings = support->surface->buildings;
+    BuildingRecord *buildings = support->surface->buildings;
     for (int32_t slot = 1; slot < 200; ++slot)
         support->storages[slot].buildingId = 0;
     const int32_t initialBound = *c->highestBuildingId;
     for (int32_t id = 1; id <= initialBound; ++id) {
-        const BuildingTypeRecord *b = &buildings[id];
+        const BuildingRecord *b = &buildings[id];
         if (b->state != BuildingStateUnused && StorageKind(b->buildingType) && b->storageId != 0)
             support->storages[b->storageId].inUse = 1;
     }
     for (int32_t id = 1; id <= *c->highestBuildingId; ++id) {
-        BuildingTypeRecord *b = &buildings[id];
+        BuildingRecord *b = &buildings[id];
         if (b->state == BuildingStateUnused || !StorageKind(b->buildingType)) continue;
         const uint8_t slot = b->storageId;
         if (slot == 0)
@@ -196,18 +197,18 @@ void CityUndoStorageResetLinks(
 void CityUndoFerryResetLinks(const CityUndoMaintenanceContext *c)
 {
     ConstructionSupportContext *support = c->support;
-    BuildingTypeRecord *buildings = support->surface->buildings;
+    BuildingRecord *buildings = support->surface->buildings;
     for (int32_t slot = 1; slot < 50; ++slot)
         support->ferryQueues[slot].buildingId = 0;
     const int32_t initialBound = *c->highestBuildingId;
     for (int32_t id = 1; id <= initialBound; ++id) {
-        const BuildingTypeRecord *b = &buildings[id];
+        const BuildingRecord *b = &buildings[id];
         if (b->state != BuildingStateUnused && b->buildingType == FerryLanding && b->ferryQueueId != 0)
             support->ferryQueues[b->ferryQueueId].queue.state = 1;
     }
     if (initialBound > 0) {
         for (int32_t id = 1; id <= *c->highestBuildingId; ++id) {
-            BuildingTypeRecord *b = &buildings[id];
+            BuildingRecord *b = &buildings[id];
             if (b->state == BuildingStateUnused || b->buildingType != FerryLanding) continue;
             const uint8_t slot = b->ferryQueueId;
             if (slot == 0) b->ferryQueueId = (uint8_t)
@@ -223,17 +224,17 @@ void CityUndoFerryResetLinks(const CityUndoMaintenanceContext *c)
 void CityUndoRepairResetLinks(const CityUndoMaintenanceContext *c)
 {
     BuildingAllocationContext *allocation = c->allocation;
-    BuildingTypeRecord *buildings = allocation->surface->buildings;
+    BuildingRecord *buildings = allocation->surface->buildings;
     for (int32_t slot = 0; slot < 10; ++slot)
         allocation->repairQueue[slot].buildingId = 0;
     const int32_t initialBound = *c->highestBuildingId;
     for (int32_t id = 1; id <= initialBound; ++id) {
-        const BuildingTypeRecord *b = &buildings[id];
+        const BuildingRecord *b = &buildings[id];
         if (b->state != BuildingStateUnused && b->buildingType == Shipwright && b->repairQueueId != 0)
             allocation->repairQueue[b->repairQueueId - 1].active = 1;
     }
     for (int32_t id = 1; id <= *c->highestBuildingId; ++id) {
-        const BuildingTypeRecord *b = &buildings[id];
+        const BuildingRecord *b = &buildings[id];
         if (b->state == BuildingStateUnused || b->buildingType != Shipwright) continue;
         const uint8_t slot = b->repairQueueId;
         if (slot == 0)
@@ -250,7 +251,7 @@ void CityUndoRestoreHouses(BuildingAllocationContext *allocation,
     MapBuildingTilesContext *tiles)
 {
     for (int32_t id = 1; id < BuildingRecordCount; ++id) {
-        const BuildingTypeRecord *b = &allocation->surface->buildings[id];
+        const BuildingRecord *b = &allocation->surface->buildings[id];
         if (b->state != BuildingStateUnused && b->buildingType >= HouseCrudeHut && b->buildingType <= HousePalatialEstate &&
             b->housePopulation == 0)
             HouseChangeToVacantLots(allocation, tiles, id);
@@ -268,7 +269,7 @@ void CityUndoPlaceFarm(const FarmTileDrawContext *c,
 void CityUndoMausoleumImages(MausoleumImageContext *c,
     int32_t building)
 {
-    const BuildingTypeRecord *b = &c->surface->buildings[building];
+    const BuildingRecord *b = &c->surface->buildings[building];
     if (b->buildingType != Mausoleum) return;
     const int32_t root = Sub(building, b->subtype);
     for (int32_t part = 0; part < 116; ++part)
@@ -336,7 +337,7 @@ void CityUndoVenueRemove(const CityUndoLiveContext *c,
 void CityUndoGatehouseRemove(const CityUndoLiveContext *c,
     int32_t building)
 {
-    BuildingTypeRecord *b = &c->load->surface->buildings[building];
+    BuildingRecord *b = &c->load->surface->buildings[building];
     const int32_t x = b->x, y = b->y;
     for (int32_t index = 0; index < 4; ++index) {
         const GatehouseImagePart *part = &c->commit->gatehouseParts[index];
@@ -372,8 +373,8 @@ void CityUndoTempleComplexCreate(const CityUndoLiveContext *c,
     uint32_t initialize)
 {
     MapSurfaceContext *surface = c->load->surface;
-    BuildingTypeRecord *buildings = surface->buildings;
-    BuildingTypeRecord *b = &buildings[building];
+    BuildingRecord *buildings = surface->buildings;
+    BuildingRecord *b = &buildings[building];
     if (b->prevPartBuildingId != 0) return;
     int32_t direction;
     if (initialize != 0) {
@@ -463,8 +464,8 @@ void CityUndoRestoreBuilding(const CityUndoLiveContext *c,
     int32_t building)
 {
     if (building <= 0) return;
-    BuildingTypeRecord *buildings = c->load->surface->buildings;
-    BuildingTypeRecord *b = &buildings[building];
+    BuildingRecord *buildings = c->load->surface->buildings;
+    BuildingRecord *b = &buildings[building];
     int32_t size;
     /* Native property base5D06DC, stride20: its first DWORD is the size.
        imageGroup is a distinct field eight bytes farther into the row. */
@@ -611,11 +612,11 @@ static void MonumentSetTerrain(void *user, int32_t x, int32_t y,
 static void MonumentRemoveActual(const CityUndoLiveContext *c,
     int32_t building, enum RotatedMonument kind)
 {
-    const BuildingTypeRecord *b = &c->load->surface->buildings[building];
+    const BuildingRecord *b = &c->load->surface->buildings[building];
     const MonumentImagePart *part =
         &c->load->monumentImages[kind]->parts[b->subtype];
     const MonumentPartDesc selectedPart = { part->size, part->kind };
-    MonumentStageBuilding selectedBuilding = {0};
+    BuildingRecord selectedBuilding = {0};
     MapBuildingTilesContext *tiles = c->load->buildingTiles;
     selectedBuilding.x = b->x;
     selectedBuilding.y = b->y;
@@ -648,14 +649,14 @@ static void RoyalTombClearActual(const CityUndoLiveContext *c,
     int32_t building, enum RotatedMonument kind)
 {
     MapSurfaceContext *surface = c->load->surface;
-    const BuildingTypeRecord *b = &surface->buildings[building];
+    const BuildingRecord *b = &surface->buildings[building];
     const MonumentImageContext *image = c->load->monumentImages[kind];
     const MonumentImagePart *part = &image->parts[b->subtype];
     const int32_t size = part->size, x = b->x, y = b->y;
     const int32_t selectedLast = b->subtype == *image->lastPart ? 0 : 1;
     const RoyalTombPartDesc oneCell = {{0, 0}, 1};
     const int32_t projectedGridStart = 0;
-    MonumentStageBuilding selectedBuilding = {0};
+    BuildingRecord selectedBuilding = {0};
     /*546660 has no children. Its normalized canonical owner uses a widened
       property cell and omits the Native origin. A one-cell projection lets
       that same algorithm run with the actual origin and BYTE/WORD stores;
@@ -713,7 +714,7 @@ static void RoyalTombClearActual(const CityUndoLiveContext *c,
 
 static void UndoFort(const CityUndoLiveContext *c, int32_t building)
 {
-    const BuildingTypeRecord *b = &c->load->surface->buildings[building];
+    const BuildingRecord *b = &c->load->surface->buildings[building];
     for (int32_t id = 1; id < 50; ++id) {
         const CityUndoFormation *formation = &c->formations[id];
         if (formation->state == FormationStateUnused || formation->isLegion != 1 ||
@@ -735,8 +736,8 @@ static void UndoFort(const CityUndoLiveContext *c, int32_t building)
 static void RemoveCreatedTiles(const CityUndoLiveContext *c,
     int32_t building)
 {
-    BuildingTypeRecord *buildings = c->load->surface->buildings;
-    const BuildingTypeRecord *b = &buildings[building];
+    BuildingRecord *buildings = c->load->surface->buildings;
+    const BuildingRecord *b = &buildings[building];
     /* Native4854C0..485621 reloads the type after each actual child. */
     if (b->buildingType == Pyramid && b->subtype == 0)
         PyramidClearComplexTemple(c->pyramid, building);
@@ -785,7 +786,7 @@ void CityUndoPerform(const CityUndoLiveContext *c)
     const int32_t tool = *state->savedTool;
     const CityUndoMaps *maps = c->maps;
     MapSurfaceContext *surface = c->load->surface;
-    BuildingTypeRecord *buildings = surface->buildings;
+    BuildingRecord *buildings = surface->buildings;
     const size_t dwordBytes = CityUndoGridCells * sizeof(uint32_t);
     if (tool == ClearLand) {
         int32_t mausoleum = 0;
@@ -793,7 +794,7 @@ void CityUndoPerform(const CityUndoLiveContext *c)
             const int32_t building = state->buildingIds[i];
             if (building == 0) continue;
             memcpy(&buildings[building], &state->buildingBackup[i],
-                sizeof(BuildingTypeRecord));
+                sizeof(BuildingRecord));
             CityUndoRestoreBuilding(c, building);
             if (buildings[building].buildingType == Mausoleum) mausoleum = building;
         }

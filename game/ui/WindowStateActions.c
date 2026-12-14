@@ -281,7 +281,7 @@ void TransportShipButton(TransportShipButtonState *state)
 /* Complete C translation of Pharaoh.exe 0x00406E80. */
 void TransportShipReturnButton(
     TransportShipButtonState *state,
-    const BuildingTypeRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int16_t *slotWalkers, int32_t selectedWalkerId,
     BuildingTileResolver resolveTile, void *resolveContext)
 {
@@ -654,8 +654,8 @@ void MonumentAdvisorGoto(const MonumentGotoContext *c)
     int16_t word;
     PyramidProgressReport report;
     building = ((const CityRecord *)(const void *)c->player)->monumentBuildingIds[c->buttonParameter];
-    const BuildingTypeRecord *const b =
-        (const BuildingTypeRecord *)(const void *)c->buildings + building;
+    const BuildingRecord *const b =
+        c->buildings + building;
     type = b->buildingType;
     void *const u = c->userData;
     switch (type) {

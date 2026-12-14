@@ -7,7 +7,7 @@
 typedef struct WalkerOverlayContext {
     const int32_t *overlay,*currentPlayer;
     const WalkerQueryRecord *walkers;
-    const BuildingTypeRecord *buildings;
+    const BuildingRecord *buildings;
     const CityRecord *players;
 } WalkerOverlayContext;
 

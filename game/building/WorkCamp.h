@@ -10,7 +10,7 @@
 #include "scenario/PlayerRecord.h"
 
 typedef struct WorkCampContext {
-    BuildingTypeRecord *buildings;
+    BuildingRecord *buildings;
     WalkerQueryRecord *walkers;
     WalkerCreateContext *walkerCreate;
     RoadAccessContext *roadAccess;     /* resultX/resultY = 0x00D3B4E4/0x00D3B4E0 */
