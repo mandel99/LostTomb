@@ -10,9 +10,9 @@
 
 enum { RequestMoney = 0x24, RequestResourceTroops = 0x25 };
 
-static const ScenarioPlayerRuntime *Player(const RequestStatusContext *c)
+static const CityRecord *Player(const RequestStatusContext *c)
 {
-    return (const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer;
+    return c->players + *c->currentPlayer;
 }
 
 /* routeKinds views the empire route records from their kind field. */
@@ -29,7 +29,7 @@ int32_t RequestDispatchStatus(const RequestStatusContext *c, int32_t index,
 
     for (ScenarioEvent *e = ScenarioRequestNextActive(c->events, *c->eventCount,
             NULL); e != NULL; e = ScenarioRequestNextActive(c->events, *c->eventCount, e)) {
-        const ScenarioPlayerRuntime *p;
+        const CityRecord *p;
         if (EventRecordIsPendingRequest((const uint8_t *)e) == 0) {
             continue;
         }

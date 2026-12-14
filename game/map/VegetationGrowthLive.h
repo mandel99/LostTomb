@@ -2,9 +2,10 @@
 #include "building/TypeQueries.h"
 #include "runtime/RandomGenerator.h"
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 typedef struct VegetationGrowthLive {
     /* Player records 0x49D8 bytes apart. */
-    const uint8_t *players; /* 0x00EA1870 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t *rowCount; /* 0x00BCA2D4 */
     const int32_t *rowTile; /* 0x00BC9804 */

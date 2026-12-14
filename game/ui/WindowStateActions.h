@@ -1,4 +1,5 @@
 #pragma once
+#include "scenario/PlayerRecord.h"
 
 #include <stdint.h>
 #include "walker/RecordQueries.h"
@@ -206,7 +207,7 @@ void PopUpValidationCancel(PopupWindowState *);
 /* Request page dialogs (windows 0x2C salary, 0x2D donate, 0x2E gift). Offsets are
    into the current player's 0x49D8 record (native EA1870 bank). */
 typedef struct RequestDialogContext {
-    uint8_t *player;           /* EA1870 + current*0x49D8 */
+    CityRecord *player;           /* EA1870 + current*0x49D8 */
     int32_t *kingdomRating;   /* rating changed by native 004E96C0 */
     uint8_t *currentWindow;   /* 0x00E38DDA */
     uint8_t *redrawRequested; /* 0x00E38DCA */
@@ -234,7 +235,7 @@ void RequestDialogBack(const RequestDialogContext *);   /* 0x00559E00 */
 
 /* Festival dialog 0x2B/0x52 actions over the live player record. */
 typedef struct FestivalDialogContext {
-    uint8_t *player;             /* EA1870 + current*0x49D8 */
+    CityRecord *player;             /* EA1870 + current*0x49D8 */
     int32_t currentPlayer;      /* EAAC28 */
     const int16_t *godsEnabled; /* 0x007848E2, 5 WORDs */
     int32_t *festivalCostStep; /* 0x00775678 */
@@ -249,7 +250,7 @@ typedef struct FestivalDialogContext {
 /* Monument advisor go-to (0x0040CF20). The progress callees of the
    class-object monuments run as thiscall on their fixed native object. */
 typedef struct MonumentGotoContext {
-    const uint8_t *player;      /* EA1870 + current*0x49D8 */
+    const CityRecord *player;      /* EA1870 + current*0x49D8 */
     int32_t buttonParameter;   /* D3B198 */
     const uint8_t *buildings;   /* 0x007999D8, 0x108-byte records */
     uint8_t *currentWindow;    /* 0x00E38DDA */
@@ -271,9 +272,9 @@ typedef struct MonumentGotoContext {
 void MonumentAdvisorGoto(const MonumentGotoContext *); /* 0x0040CF20 */
 
 /* Player record buttons: player is EA1870 + current*0x49D8. */
-void RatingsAdvisorSelect(uint8_t *player, int32_t buttonParameter,
+void RatingsAdvisorSelect(CityRecord *player, int32_t buttonParameter,
     uint8_t *redrawRequested); /* 0x0040ACE0 */
-void ResourceAdvisorToggleFilter(uint8_t *player,
+void ResourceAdvisorToggleFilter(CityRecord *player,
     uint8_t *redrawRequested); /* 0x00559860 */
 void FestivalSelectGod(const FestivalDialogContext *);  /* 0x0040AC50 */
 void FestivalSelectSize(const FestivalDialogContext *); /* 0x0040AC80 */
@@ -282,7 +283,7 @@ void FestivalBackAction(const FestivalDialogContext *);        /* 0x0040AAE0 */
 
 /* Resource settings window 0x28 actions (resource 60598C) over the live player record. */
 typedef struct ResourceSettingsActionContext {
-    uint8_t *player;               /* EA1870 + current*0x49D8 */
+    CityRecord *player;               /* EA1870 + current*0x49D8 */
     int32_t resource;              /* 60598C */
     int32_t buttonParameter;      /* D3B198 */
     const int32_t *industryTotal; /* 0x0078D6DC */
@@ -311,7 +312,7 @@ void ResourceSettingsCycleTrade(const ResourceSettingsActionContext *); /* 0x005
 /* Resource advisor row click 0x00559820 and the settings window's return to
    the city 0x00559890. */
 typedef struct ResourceSelectContext {
-    const uint8_t *player;         /* EA1870 + current*0x49D8; list scroll at +0x4834 */
+    const CityRecord *player;         /* EA1870 + current*0x49D8; list scroll at +0x4834 */
     int32_t buttonParameter;      /* 0x00D3B198 */
     const int32_t *resourceList;  /* 0x00F53E6C: count, then the listed resources */
     int32_t *resource;             /* 0x0060598C */

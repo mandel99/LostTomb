@@ -18,7 +18,7 @@ void WorkCampSpawnFloodplainWalker(WorkCampContext *c, int32_t buildingId)
     const int16_t walkerId = b->walkerId2;
 
     if (BuildingIsFloodplainFarm(c->industry, buildingId) != 0 ||
-            c->players[*c->currentPlayer].native24 < 1) {
+            c->players[*c->currentPlayer].population < 1) {
         return;
     }
     if (walkerId == 0) {

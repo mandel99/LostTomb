@@ -6,7 +6,7 @@ static int32_t Add(int32_t a,int32_t b) { return (int32_t)((uint32_t)a+(uint32_t
 static int32_t Sub(int32_t a,int32_t b) { return (int32_t)((uint32_t)a-(uint32_t)b); }
 static int32_t ScrollValue(const PlayerListScroll *c)
 {
-    return c->players[*c->currentPlayer].player.resourceScroll;
+    return c->players[*c->currentPlayer].resourceScroll;
 }
 static int32_t ClickValue(const ListScrollInput *c,int32_t visible,int32_t left,int32_t right,int32_t top,int32_t bottom,int32_t travel,int32_t *value)
 {
@@ -29,7 +29,7 @@ uint32_t UiPlayerListScrollClick(const PlayerListScroll *c)
     int32_t player=*c->currentPlayer;
     value=Add(value,1);
     *c->input.redraw=2;
-    c->players[player].player.resourceScroll=value;
+    c->players[player].resourceScroll=value;
     return 1;
 }
 /* 0x0055A060 */

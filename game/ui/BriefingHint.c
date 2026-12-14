@@ -1,8 +1,8 @@
 #include "ui/BriefingHint.h"
 #include <stddef.h>
 
-_Static_assert(sizeof(ScenarioPlayerRuntime)==0x49d8 &&
-    offsetof(ScenarioPlayerRuntime,monumentRating)==0x42d4,
+_Static_assert(sizeof(CityRecord)==0x49d8 &&
+    offsetof(CityRecord,monumentRating)==0x42d4,
     "native tutorial monument rating");
 
 /* Complete typed reuse of TutorialManager/HintText.c. Native priorities,

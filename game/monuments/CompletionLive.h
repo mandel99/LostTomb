@@ -4,18 +4,10 @@
 #include "ui/CityIngameDispatch.h"
 #include "map/SurfaceTiles.h"
 #include "ui/CityMessagePublish.h"
-typedef struct MonumentCompletionPlayer {
-    uint8_t reserved[0x2988];
-    int32_t sphinxCompletionShown;
-    uint8_t reserved2[0x433a-0x298c];
-    int16_t sphinxStage;
-    uint8_t reserved3[0x49d8-0x433c];
-} MonumentCompletionPlayer;
-_Static_assert(sizeof(MonumentCompletionPlayer)==0x49d8,"player stride");
-_Static_assert(offsetof(MonumentCompletionPlayer,sphinxStage)==0x433a && offsetof(MonumentCompletionPlayer,sphinxCompletionShown)==0x2988,"player fields");
+#include "scenario/PlayerRecord.h"
 typedef struct MonumentCompletionContext {
     BuildingTypeRecord *buildings;
-    MonumentCompletionPlayer *players; /* 0x00EA1870 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t *pyramidStyle; /* 0x005E4EF4 */
     const int32_t *mastabaParts; /* 0x0056F7EC */

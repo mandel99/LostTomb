@@ -13,6 +13,7 @@
 #include "building/BuildingStateIds.h"
 #include "commerce/WorkshopInputIds.h"
 #include "map/OrientationIds.h"
+#include "scenario/PlayerRecord.h"
 
 enum {
     ToolUndoBuild = 9
@@ -22,7 +23,7 @@ _Static_assert(sizeof(LifecycleWalker) == sizeof(WalkerQueryRecord) &&
     sizeof(LifecycleBuilding) == sizeof(BuildingTypeRecord),
     "lifecycle views cover the shared records");
 
-static LifecycleCity *CurrentCity(const LifecycleContext *c)
+static CityRecord *CurrentCity(const LifecycleContext *c)
 {
     return &c->cities[*c->currentPlayer];
 }
@@ -116,7 +117,7 @@ static int WalkerHasNoHomeCleanup(uint8_t type)
 static void ReleaseWalkerLinks(LifecycleContext *c, int32_t id)
 {
     LifecycleWalker *w = &c->walkers[id];
-    LifecycleCity *city = CurrentCity(c);
+    CityRecord *city = CurrentCity(c);
     const uint8_t type = w->type;
     int32_t home;
 
@@ -152,7 +153,7 @@ static void ReleaseWalkerLinks(LifecycleContext *c, int32_t id)
         return;
     }
     if (type == PlaguedCitizen) {
-        city->priestsOut = city->priestsOut < 1 ? 0 : city->priestsOut - 1;
+        city->plagueWalkers = city->plagueWalkers < 1 ? 0 : city->plagueWalkers - 1;
         return;
     }
     if (type >= Juggler && type <= Dancer) {
@@ -239,23 +240,23 @@ __declspec(noinline) void WalkerDelete(LifecycleContext *c, int32_t walkerId)
 /* 0x004F4AE0 */
 __declspec(noinline) void MonumentUnlink(LifecycleContext *c, int32_t buildingId)
 {
-    LifecycleCity *city;
+    CityRecord *city;
     int32_t slot = 0;
 
     if (c->buildings[buildingId].monumentLink != 0) {
         return;
     }
     city = CurrentCity(c);
-    while (city->monumentIds[slot] != buildingId) {
+    while (city->monumentBuildingIds[slot] != buildingId) {
         if (++slot > 2) {
             return;
         }
     }
-    CurrentCity(c)->monumentState[slot] = 0;
+    CurrentCity(c)->monumentDefinitionIds[slot] = 0;
     if (c->buildings[buildingId].type == SmallObelisk || c->buildings[buildingId].type == LargeObelisk) {
         SceneLoadObeliskLibrary(c->monumentAssets, slot);
     }
-    CityClearMonumentBuildingId(CurrentCity(c)->monumentIds, buildingId, slot);
+    CityClearMonumentBuildingId(CurrentCity(c)->monumentBuildingIds, buildingId, slot);
 }
 
 /* 0x004E5830 */
@@ -368,7 +369,7 @@ static void RefreshAfterMonument(LifecycleContext *c)
 __declspec(noinline) void BuildingReleaseLinks(LifecycleContext *c, int32_t buildingId)
 {
     LifecycleBuilding *b = &c->buildings[buildingId];
-    LifecycleCity *city;
+    CityRecord *city;
     int32_t type;
     int16_t expected = -1;
 
@@ -391,8 +392,8 @@ __declspec(noinline) void BuildingReleaseLinks(LifecycleContext *c, int32_t buil
     type = b->type;
     switch (type) {
     case DistributionCenter:
-        if (b->gridOffset == city->senateGrid) {
-            city->senateGrid = 0; city->senateX = 0; city->senateY = 0; city->senateId = 0;
+        if (b->gridOffset == city->distributionCenterGridOffset) {
+            city->distributionCenterGridOffset = 0; city->distributionCenterX = 0; city->distributionCenterY = 0; city->distributionCenterPlaced = 0;
         }
         return;
     case Fort:
@@ -403,14 +404,14 @@ __declspec(noinline) void BuildingReleaseLinks(LifecycleContext *c, int32_t buil
             buildingId, c->repairQueue);
         return;
     case PersonalMansion: case FamilyMansion: case DynastyMansion:
-        city->dockId = 0;
+        city->mansionPlaced = 0;
         return;
     case MilitaryAcademy:
-        city->shipyardId = 0;
+        city->militaryAcademyPlaced = 0;
         return;
     case Recruiter:
-        if (b->gridOffset == city->mansionGrid) {
-            city->mansionGrid = 0; city->mansionX = 0; city->mansionY = 0; city->mansionId = 0;
+        if (b->gridOffset == city->recruiterGridOffset) {
+            city->recruiterGridOffset = 0; city->recruiterX = 0; city->recruiterY = 0; city->recruiterPlaced = 0;
         }
         return;
     case FerryLanding:
@@ -455,12 +456,12 @@ __declspec(noinline) void BuildingReleaseLinks(LifecycleContext *c, int32_t buil
             return;
         }
         if (type >= TempleComplexOsiris && type <= TempleComplexBast) {
-            city->templeComplexEnabled = 0;
+            city->templeComplexPlaced = 0;
             city->templeComplexUpgrades = 0;
             MonumentAreaClear(c,
                 BuildingFollowLink((const BuildingTypeRecord *)(const void *)c->buildings,
                     buildingId));
-            CurrentCity(c)->palaceId = 0;
+            CurrentCity(c)->templeComplexBuildingId = 0;
         }
         return;
     }
@@ -485,10 +486,10 @@ __declspec(noinline) void BuildingDelete(LifecycleContext *c, int32_t buildingId
 /* 0x004E9170 */
 __declspec(noinline) void CityPopulationRemovePeople(LifecycleContext *c, int32_t player, int32_t people)
 {
-    LifecycleCity *city = &c->cities[player];
+    CityRecord *city = &c->cities[player];
     int32_t total = 0;
 
-    city->homelessRemoved = (int32_t)((uint32_t)city->homelessRemoved + (uint32_t)people);
+    city->homelessRemovedThisYear = (int32_t)((uint32_t)city->homelessRemovedThisYear + (uint32_t)people);
     PopulationRemoveFromCensus(city->peopleAtAge, people, c->randomPool,
         *c->randomPoolIndex);
     city->population = 0;
@@ -599,7 +600,7 @@ __declspec(noinline) void BuildingUpdateLifecycle(LifecycleContext *c)
 /* 0x004528B0: per-house evolve dispatch and twice-monthly consumption. */
 __declspec(noinline) void HouseTickEvolve(LifecycleContext *c)
 {
-    CityHousesResetDemands((ScenarioPlayerRuntime *)(void *)CurrentCity(c));
+    CityHousesResetDemands(CurrentCity(c));
     *c->routingDirty = 0;
     for (*c->houseCursor = 1; *c->houseCursor < 4000; ++*c->houseCursor) {
         const int32_t id = *c->houseCursor;
@@ -685,7 +686,7 @@ static int32_t WorkshopCapacity(int16_t type)
 /* 0x0045E6E0: per-resource free space and stock in connected workshops. */
 __declspec(noinline) void CityWorkshopStockRebuild(LifecycleContext *c, int32_t player)
 {
-    LifecycleCity *city = &c->cities[player];
+    CityRecord *city = &c->cities[player];
 
     for (int32_t resource = 0; resource < 27; ++resource) {
         city->workshopStock[resource] = 0;

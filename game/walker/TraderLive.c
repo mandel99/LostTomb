@@ -37,7 +37,7 @@ static int32_t WalkSpeed(const TraderWalkerLive *c, const WalkerQueryRecord *w)
 
 static void LeaveCity(const TraderWalkerLive *c, WalkerQueryRecord *w)
 {
-    const ScenarioPlayerRuntime *player = (const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer;
+    const CityRecord *player = c->players + *c->currentPlayer;
     w->destinationX = player->kingdomExitX;
     w->destinationY = player->kingdomExitY;
 }

@@ -174,7 +174,7 @@ void WalkerWarshipActionLive(const WarshipLive *c)
     int32_t moving = 1, speed, dock, percent, id = *c->currentWalker;
     WalkerQueryRecord *w = &c->walkers[id];
     BuildingTypeRecord *b;
-    ScenarioPlayerRuntime *player;
+    CityRecord *player;
     if (w->requestEventId >= 0) {
         if (w->actionState == WarshipActionLeft) {
             w->isGhost = 1;
@@ -189,7 +189,7 @@ void WalkerWarshipActionLive(const WarshipLive *c)
         }
     }
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
-    player = (ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer;
+    player = c->players + *c->currentPlayer;
     player->soldiers += 1;
     dock = w->buildingId;
     if (dock) {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 
 /* Argument-free native steps of the day tick, in native call order. */
 typedef enum DayTickStep {
@@ -58,7 +59,7 @@ typedef struct DayTickContext {
     int32_t *totalDays;              /* 0x0078D7C8 */
     int32_t *month;                   /* 0x0078D7C0 */
     int32_t *year;                    /* 0x0078D7BC */
-    uint8_t *players;                 /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players;                 /* 0x00EA1870 */
     const uint32_t *currentPlayer;   /* 0x00EAAC28 */
     const int32_t *mapWidth, *mapHeight; /* 0x00BCA2D0/0x00BCA2D4 */
     uint8_t *autosaveDone;           /* 0x00E3908C */

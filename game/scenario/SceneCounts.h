@@ -14,7 +14,7 @@ typedef struct SceneCounts {
     SavedGameInitializeContext *initialize;
     RoadNetworkContext *roads;
     RoadAccessContext *access;
-    ScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     BuildingTypeRecord *buildings; /* 0x007999D8 */
     const WalkerQueryRecord *walkers; /* 0x00BCD5F8 */

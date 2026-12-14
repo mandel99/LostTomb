@@ -33,7 +33,7 @@ typedef struct SavedSceneViews {
     int16_t *buildingIds, *walkerIds;
     WalkerQueryRecord *walkers;
     BuildingTypeRecord *buildings;
-    ScenarioPlayerRuntime *players;
+    CityRecord *players;
     int32_t *currentPlayer, *cityOrientation;
     int32_t *cameraX, *cameraY; /* 0x00BCA2BC/0x00BCA2C0, the city view's camera tile */
     EditorRoute *routes;

@@ -9,6 +9,7 @@
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
 #include "walker/WalkerTypeIds.h"
+#include "scenario/PlayerRecord.h"
 
 enum {
     ROW = 0xe4,
@@ -390,10 +391,10 @@ void FormationHerdUpdate(const ArmyUpdateContext *c)
     const ArmyHerdRule *base = &c->herdRules[difficulty];
     const ArmyHerdRule *variant =
         &c->variantRules[*c->herdVariant + (int32_t)difficulty * 2];
-    const ArmyPlayer *player = &c->players[*c->currentPlayer];
-    const bool fastSpawn = player->templeComplexFlag != 0 &&
-        BuildingGroupIndex(c->buildings, player->templeComplexId) == 0 &&
-        TempleUpgradePresent(c->buildings, player->templeComplexId, 2);
+    const CityRecord *player = &c->players[*c->currentPlayer];
+    const bool fastSpawn = player->templeComplexPlaced != 0 &&
+        BuildingGroupIndex(c->buildings, player->templeComplexBuildingId) == 0 &&
+        TempleUpgradePresent(c->buildings, player->templeComplexBuildingId, 2);
 
     for (int32_t id = 1; id <= LastFormation; ++id) {
         ArmyFormation *f = &c->formations[id];

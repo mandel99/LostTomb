@@ -11,6 +11,7 @@
 #include "runtime/CameraScroll.h"
 #include "runtime/SoundEffectRequest.h"
 #include "scenario/TutorialMessages.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct CityBuildPopupSize {
     int32_t yOffset, width;
@@ -41,7 +42,7 @@ typedef struct CityBuildSelectionContext {
     int16_t *editorAnimal; /* 0x00784B94 */
     int32_t *obeliskSize, *pyramidChoice; /* 0x005E6970/576144 */
     const int16_t *goalDefinitionIds; /* 0x00784DE0; choice is one based */
-    ConstructionCommitCity *cities;
+    CityRecord *cities;
     const SpriteLibraryLoadContext *spriteLibraries;
     const char *const (*sphinxStageLibraryNames)[3];
     const char *sphinxFixedLibraryName;

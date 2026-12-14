@@ -2,6 +2,7 @@
 
 #include "building/TypeQueries.h"
 #include "map/RoadNetworkTypes.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct RoadAccessContext {
     int32_t gridStart; /* 0x00BCA2D8 */
@@ -10,7 +11,7 @@ typedef struct RoadAccessContext {
     const BuildingTypeRecord *buildings; /* 0x007999D8 */
     const uint8_t *regions; /* 0x00A76AEC */
     /* The current player's largest road networks are at +0x46AC. */
-    const uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players; /* 0x00EA1870 */
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t *ringOffsets; /* 0x005CC9E0 */
     const int32_t *ringXy; /* 0x005CCE98 */

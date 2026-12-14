@@ -4,6 +4,7 @@
 #include "ui/MessageActions.h"
 #include "events/EventQueries.h"
 #include "commerce/EmpireQueries.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct DialogLayoutRecord {
     int16_t type, subtype, reserved, x, y, width, height;
@@ -65,7 +66,7 @@ typedef struct MessageDialogDrawLiveState {
     int32_t *clipLeft,*clipRight,*clipTop,*clipBottom; /* 0x00D3B55C 0x00D3B558 0x00D3B554 0x00D3B550 */
     const int32_t *month,*year,*parameter,*resource; /* 0x00D3B174 0x00D3B178 0x00D3B170 0x00D3B16C */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    const uint8_t *players; /* 0x00EA1870, stride 49D8 */
+    const CityRecord *players; /* 0x00EA1870 */
     const uint8_t *alternateNames; /* 0x00E39088 */
     const EmpireCityRecord *cities; /* 0x0077DE00 */
     const int32_t *eventCount; /* 0x00785D70 */

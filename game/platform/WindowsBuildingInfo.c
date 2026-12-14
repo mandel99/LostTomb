@@ -1,3 +1,4 @@
+#include "commerce/ResourceIds.h"
 #include "platform/WindowsBuildingInfo.h"
 
 #include <stdlib.h>
@@ -19,6 +20,7 @@
 #include "commerce/LuxuryGoods.h"
 #include "platform/WindowsEventText.h"
 #include "ui/MonumentNames.h"
+#include "scenario/PlayerRecord.h"
 
 struct WindowsBuildingInfoWorld {
     CityWarningClearContext warnings;
@@ -115,7 +117,7 @@ int32_t WindowsBuildingInfoWorldBind(WindowsBuildingInfoWorld *w,
         w->shared.year,w->shared.month};
     w->phrase=(WalkerPhraseContext){
         .walkers=ui->walkers,.buildings=ui->buildings,
-        .players=(WalkerPhrasePlayer *)(void *)v->players,
+        .players=v->players,
         .currentPlayer=w->houseEconomy.currentPlayer,.models=init->models,
         .storages=ui->storage,
         .traders=(const WalkerPhraseTrader *)(const void *)v->empireCities, /* 77DE00 */
@@ -169,13 +171,12 @@ const InfoHouseContentContext *WindowsBuildingInfoWorldHouse(
     const SavedSceneViews *const v=&MissionSceneStorage(scene)->view;
     const ResourceAvailabilityContext *const r=MissionSceneResourceAvailability(scene);
     if(r==NULL||r->supply==NULL||r->supply->currentPlayer==NULL) return NULL;
-    /* Player records start at 0x00EA1870, 0x49D8 bytes each. */
-    const uint8_t *const player=(const uint8_t *)(const void *)&v->players[*r->supply->currentPlayer];
+    const CityRecord *const player=&v->players[*r->supply->currentPlayer];
     w->houseTrade=(InfoHouseTradeContext){.supply=r->supply,
         .cultures=(const InfoEmpireCulture *)(const void *)empireCultureTable,
         .luxuryIndustryCount=(const int32_t *)(const void *)
             &MissionSceneCounts(scene)->servicesTotal[19],   /* 0x0078D728 */
-        .luxuryImportStatus=(const int16_t *)(const void *)(player+(0x00ea40bcu-0x00ea1870u))};
+        .luxuryImportStatus=&player->tradeStatus[LuxuryGoods]};
     w->house=(InfoHouseContentContext){.walkers=walkers,
         .houses=(const HouseEconomyRecord *)(const void *)v->buildings,
         .models=h->houseModels,.roads=MissionSceneAccessMap(scene),
@@ -204,7 +205,7 @@ const InfoMonumentsLiveContext *WindowsBuildingInfoWorldMonuments(
         .industry=industry,.currentPlayer=industry->currentPlayer,      /* EAAC28 */
         .roadAccess=MissionSceneRoadAccess(scene),
         .mapSweepCountdown=surface!=NULL?surface->sweepCountdown:NULL, /* 78D7B0 */
-        .players=(const InfoMonumentPlayerRecord *)(const void *)v->players,
+        .players=v->players,
         .floodState=flood!=NULL?(const int32_t *)(const void *)&flood->state:NULL, /* D386D4 */
         .drawYAccum=drawing->text!=NULL&&drawing->text->drawing!=NULL?
             drawing->text->drawing->cursorY:NULL};                         /* E20774 */
@@ -266,7 +267,7 @@ const InfoMonumentsLiveContext *WindowsBuildingInfoWorldMonuments(
         MissionSceneMessages(scene)):NULL;
     if(text!=NULL) {
         w->names=(MonumentNameContext){.buildings=v->buildings,
-            .players=(const uint8_t *)(const void *)v->players,
+            .players=v->players,
             .currentPlayer=industry->currentPlayer,.goalDefinitionIds=goals,
             .definitions=monumentDefinitions,
             .pyramidStyle=(const int32_t *)(const void *)surface->pyramidStyle, /* 5E4EF4 */

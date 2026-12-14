@@ -8,15 +8,15 @@
 #include "core/PercentageAdjust.h"
 #include "ui/MessageIds.h"
 
-static ScenarioPlayerRuntime *Player(const DebtBailoutState *s)
+static CityRecord *Player(const DebtBailoutState *s)
 {
-    return (ScenarioPlayerRuntime *)(void *)s->players + *s->currentPlayer;
+    return s->players + *s->currentPlayer;
 }
 
 void CityDebtBailoutTick(const DebtBailoutState *s,
     const DebtBailoutOperations *o)
 {
-    ScenarioPlayerRuntime *p = Player(s);
+    CityRecord *p = Player(s);
     int32_t message = -1;
 
     if (p->treasury >= 0) {

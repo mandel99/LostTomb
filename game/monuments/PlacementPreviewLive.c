@@ -76,7 +76,7 @@ void MonumentPreviewSpecialPartsLive(const PlacementPreviewLive *c,void *object,
 void PyramidDrawPreviewLive(const PyramidDrawPreviewLiveState *s){
     const PlacementPreviewLive *c=s->placement;
     const PyramidPreviewContext *p=s->preview;
-    int32_t treasury=((const ScenarioPlayerRuntime *)(const void *)s->players+*s->currentPlayer)->treasury;
+    int32_t treasury=(s->players+*s->currentPlayer)->treasury;
     bool poor=treasury<=-5000;
     uint32_t failure;
     uint32_t color=PyramidPreviewIsAllowed(p,(uint32_t)*c->anchor,*s->tool,&failure)?0x1fe3u:0xf863u;
@@ -117,19 +117,19 @@ void PyramidDrawPreviewLive(const PyramidDrawPreviewLiveState *s){
         }
     }
 }
-static const ScenarioPlayerRuntime *TemplePlayer(const TempleUpgradePreviewLive *s){return (const ScenarioPlayerRuntime *)(const void *)s->players+*s->currentPlayer;}
+static const CityRecord *TemplePlayer(const TempleUpgradePreviewLive *s){return s->players+*s->currentPlayer;}
 /* 004C2F50 */
 void TempleUpgradeDrawPreviewLive(const TempleUpgradePreviewLive *s,int32_t tool){
     const PlacementPreviewLive *c=s->placement;
     int32_t n=*s->sampleCount,orientation=*c->orientation/2,px,py;
     Project(c,*c->anchorX,*c->anchorY,&px,&py);
     py=Add(py,*c->tileHeight);
-    bool bad=TemplePlayer(s)->templeComplexEnabled==0;
+    bool bad=TemplePlayer(s)->templeComplexPlaced==0;
     int32_t anchor=*c->anchor;
     int32_t id=BuildingFollowLink(s->buildings,s->buildingIds[anchor]);
     int32_t type=s->buildings[id].buildingType;
     if(type<TempleComplexOsiris||type>TempleComplexBast)bad=true;
-    if((int16_t)TemplePlayer(s)->templeComplexUpgrades<2)bad=true; /* native MOVSX */
+    if(TemplePlayer(s)->templeComplexUpgrades<2)bad=true;
     if(TempleUpgradePresent(s->buildings,TemplePlayer(s)->templeComplexBuildingId,tool==0xd3?1u:2u))bad=true;
     if(TemplePlayer(s)->treasury<=-5000)bad=true;
     if(bad){

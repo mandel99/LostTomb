@@ -7,6 +7,7 @@
 #include "commerce/EmpireQueries.h"
 #include "building/BuildingStateIds.h"
 #include "commerce/ResourceIds.h"
+#include "scenario/PlayerRecord.h"
 
 _Static_assert(sizeof(BuildingTypeRecord) == 264 &&
     sizeof(BuildingModelRecord) == 40 &&
@@ -178,20 +179,20 @@ FoodSupplyQueryResult CityFoodSupplyQuery(
     const FoodSupplyQueryContext *c)
 {
     FoodSupplyQueryResult result = {PercentageScaleValue, 0};
-    const FoodSupplyPlayer *initial = &c->players[*c->currentPlayer];
+    const CityRecord *initial = &c->players[*c->currentPlayer];
     uint32_t ratioFirst = 0, ratioSecond = 0, first = 0, second = 0;
     uint32_t other = 0, town = 0, player;
     int32_t divisor, dividend, amount;
 
-    divisor = initial->ratioFirstDivisor;
+    divisor = initial->importsCurrentYear;
     if (divisor != 0) {
-        dividend = initial->ratioFirstDividend;
+        dividend = initial->importsPreviousYear;
         if (dividend == INT32_MIN && divisor == -1) goto divideFault;
         ratioFirst = (uint32_t)(dividend / divisor) * *c->firstRatioPrice;
     }
-    divisor = initial->ratioSecondDivisor;
+    divisor = initial->exportsCurrentYear;
     if (divisor != 0) {
-        dividend = initial->ratioSecondDividend;
+        dividend = initial->exportsPreviousYear;
         if (dividend == INT32_MIN && divisor == -1) goto divideFault;
         ratioSecond = (uint32_t)(dividend / divisor) * *c->secondRatioPrice;
     }
@@ -224,7 +225,7 @@ FoodSupplyQueryResult CityFoodSupplyQuery(
             (city->kind != EmpireCityPharaohTrade && city->kind != EmpireCityEgyptianTrade && city->kind != EmpireCityForeignTrade) ||
             city->isOpen == 0) continue;
         for (uint32_t resource = Grain; resource <= GameMeat; ++resource) {
-            const uint16_t permission = c->players[player].tradePermissions[resource];
+            const uint16_t permission = c->players[player].tradeStatus[resource];
             if (permission != 1 && permission != 3) continue;
             if (city->sells[resource] != 1) continue;
             const uint32_t price =
@@ -234,13 +235,13 @@ FoodSupplyQueryResult CityFoodSupplyQuery(
     }
     amount = WeightedTotal(first + second, town + other + ratioSecond + ratioFirst);
     const TempleWageBonusContext requested = {
-        c->buildings, &c->players[player].templeCount,
-        &c->players[player].templeBuilding
+        c->buildings, (const uint16_t *)&c->players[player].templeComplexPlaced,
+        &c->players[player].templeComplexBuildingId
     };
     const uint32_t selectedPlayer = *c->currentPlayer;
     const TempleWageBonusContext selected = {
-        c->buildings, &c->players[selectedPlayer].templeCount,
-        &c->players[selectedPlayer].templeBuilding
+        c->buildings, (const uint16_t *)&c->players[selectedPlayer].templeComplexPlaced,
+        &c->players[selectedPlayer].templeComplexBuildingId
     };
     const FoodRateContext rate = {&requested, &selected};
     divisor = CityFoodConsumptionRate(&rate); /* Always20 or25. */

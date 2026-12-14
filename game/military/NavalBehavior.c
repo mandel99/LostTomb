@@ -284,7 +284,7 @@ static int32_t StartShipAction(const NavalContext *c, int32_t enemy, int32_t eva
     NavalWalker *s;
     if (enemy) {
         int32_t *ticks = (int32_t *)((uint8_t *)c->enemyShipTicks +
-            *c->currentPlayer * sizeof(ScenarioPlayerRuntime));
+            *c->currentPlayer * sizeof(CityRecord));
         ++*ticks;
     }
     s = &c->walkers[id];

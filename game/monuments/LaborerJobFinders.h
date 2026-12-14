@@ -14,7 +14,7 @@ typedef struct LaborerJobContext {
     const int32_t *rampCounts;                /* 0x00570070 */
     const PyramidRampEntry (*ramps)[48]; /* 0x005F3878 */
     const int32_t *mastabaFirstPartBySize, *pyramidFirstPartBySize; /* 0x005F5498, 0x005F3878 */
-    const ScenarioPlayerRuntime *players;
+    const CityRecord *players;
     const int32_t *currentPlayer;
     const AbuSimbelWorkEntry *obeliskSingleEntries; /* 0x00586B08, 10 rows, type 0xCF */
     const AbuSimbelWorkEntry *obeliskPairEntries;   /* 0x0058FE48, 18 rows */

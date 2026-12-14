@@ -7,8 +7,8 @@
 /* 0x004C5300 */
 void BuildingUpdateKingdomGroup(const BuildingKingdomBindings *c)
 {
-    const ScenarioPlayerRuntime *player = &c->players[*c->currentPlayer];
-    if (player->templeComplexEnabled == 0) return;
+    const CityRecord *player = &c->players[*c->currentPlayer];
+    if (player->templeComplexPlaced == 0) return;
     if (BuildingGroupIndex(c->types,
         player->templeComplexBuildingId)==1)
         CityRatingsChangeKingdom(c->kingdomRating,1);

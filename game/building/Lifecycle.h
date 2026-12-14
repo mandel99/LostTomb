@@ -26,6 +26,7 @@
 #include "ui/CityUndoLive.h"
 #include "walker/RecordQueries.h"
 #include "walker/TileChain.h"
+#include "scenario/PlayerRecord.h"
 
 /* Typed views of native records (generated from verified instruction offsets). */
 typedef struct LifecycleBuilding {
@@ -187,103 +188,6 @@ _Static_assert(sizeof(LifecycleWalker) == 0x184 &&
     offsetof(LifecycleWalker, crossShort) == 0x15c,
     "native PharaohLifecycleWalker layout");
 
-typedef struct LifecycleCity {
-    uint8_t reserved[0x24];
-    int32_t population;
-    uint8_t reserved2[0x259c];
-    int16_t peopleAtAge[100];
-    uint8_t reserved3[0x58];
-    int32_t homelessRemoved;
-    uint8_t reserved4[0xa0];
-    int16_t palaceX;
-    int16_t palaceY;
-    int32_t palaceGridOffset;
-    uint8_t reserved5[0x14d4];
-    int32_t workshopStock[27];
-    uint8_t reserved6[0x34];
-    int32_t workshopSpace[27];
-    uint8_t reserved7[0x5ca];
-    int16_t sphinxStage;
-    uint8_t reserved8[0xd8];
-    int32_t fireRiskTotal4414;
-    int32_t damageRiskTotal4418;
-    uint8_t reserved9[0x5c];
-    int16_t templeComplexEnabled;
-    uint8_t reserved10[0xc];
-    int16_t palacePlaced;
-    uint8_t reserved11[0x2];
-    int16_t templeComplexUpgrades;
-    uint8_t reserved12[0x18];
-    int16_t mansionX;
-    int16_t mansionY;
-    int32_t mansionGrid;
-    uint8_t reserved13[0x4];
-    int32_t mansionId;
-    uint8_t reserved14[0x140];
-    int16_t senateX;
-    int16_t senateY;
-    int32_t senateGrid;
-    uint8_t reserved15[0x4];
-    int32_t senateId;
-    uint8_t reserved16[0x90];
-    int32_t rescuedCount;
-    uint8_t reserved17[0x4];
-    int32_t highestPopulation;
-    uint8_t reserved18[0x8c];
-    int32_t palaceId;
-    int32_t monumentState[3];
-    int32_t monumentIds[3];
-    uint8_t reserved19[0x58];
-    int32_t festivalSquareX;
-    int32_t festivalSquareY;
-    uint8_t reserved20[0x6c];
-    int16_t festivalSquarePlaced;
-    uint8_t reserved21[0x16a];
-    int32_t priestsOut;
-    uint8_t reserved22[0x18];
-    int32_t dockId;
-    int32_t boatsOut;
-    uint8_t reserved23[0x2c];
-    int32_t shipyardId;
-    int32_t sphinxStageBeforeDelete;
-} LifecycleCity;
-_Static_assert(sizeof(LifecycleCity) == 0x49d8 &&
-    offsetof(LifecycleCity, population) == 0x24 &&
-    offsetof(LifecycleCity, peopleAtAge) == 0x25c4 &&
-    offsetof(LifecycleCity, homelessRemoved) == 0x26e4 &&
-    offsetof(LifecycleCity, palaceX) == 0x2788 &&
-    offsetof(LifecycleCity, palaceY) == 0x278a &&
-    offsetof(LifecycleCity, palaceGridOffset) == 0x278c &&
-    offsetof(LifecycleCity, workshopStock) == 0x3c64 &&
-    offsetof(LifecycleCity, workshopSpace) == 0x3d04 &&
-    offsetof(LifecycleCity, sphinxStage) == 0x433a &&
-    offsetof(LifecycleCity, fireRiskTotal4414) == 0x4414 &&
-    offsetof(LifecycleCity, damageRiskTotal4418) == 0x4418 &&
-    offsetof(LifecycleCity, templeComplexEnabled) == 0x4478 &&
-    offsetof(LifecycleCity, palacePlaced) == 0x4486 &&
-    offsetof(LifecycleCity, templeComplexUpgrades) == 0x448a &&
-    offsetof(LifecycleCity, mansionX) == 0x44a4 &&
-    offsetof(LifecycleCity, mansionY) == 0x44a6 &&
-    offsetof(LifecycleCity, mansionGrid) == 0x44a8 &&
-    offsetof(LifecycleCity, mansionId) == 0x44b0 &&
-    offsetof(LifecycleCity, senateX) == 0x45f4 &&
-    offsetof(LifecycleCity, senateY) == 0x45f6 &&
-    offsetof(LifecycleCity, senateGrid) == 0x45f8 &&
-    offsetof(LifecycleCity, senateId) == 0x4600 &&
-    offsetof(LifecycleCity, rescuedCount) == 0x4694 &&
-    offsetof(LifecycleCity, highestPopulation) == 0x469c &&
-    offsetof(LifecycleCity, palaceId) == 0x472c &&
-    offsetof(LifecycleCity, monumentState) == 0x4730 &&
-    offsetof(LifecycleCity, monumentIds) == 0x473c &&
-    offsetof(LifecycleCity, festivalSquareX) == 0x47a0 &&
-    offsetof(LifecycleCity, festivalSquareY) == 0x47a4 &&
-    offsetof(LifecycleCity, festivalSquarePlaced) == 0x4814 &&
-    offsetof(LifecycleCity, priestsOut) == 0x4980 &&
-    offsetof(LifecycleCity, dockId) == 0x499c &&
-    offsetof(LifecycleCity, boatsOut) == 0x49a0 &&
-    offsetof(LifecycleCity, shipyardId) == 0x49d0 &&
-    offsetof(LifecycleCity, sphinxStageBeforeDelete) == 0x49d4,
-    "native PharaohLifecycleCity layout");
 
 typedef struct LifecycleRoute { /* 0x0077DE00, stride 0x6A */
     uint8_t reserved[0x54];
@@ -351,7 +255,7 @@ typedef struct LifecycleContext {
     const int32_t *highestBuildingId;   /* 0x0078D790 */
     LifecycleWalker *walkers;
     const int32_t *currentWalkerId;      /* 0x00D056F8 */
-    LifecycleCity *cities;          /* 0x00EA1870 */
+    CityRecord *cities;          /* 0x00EA1870 */
     const uint32_t *currentPlayer;
     LifecycleFormation *formations; /* 0x00BCB9C8 */
     int32_t *legionCount, *lastLegionId; /* 0x00BCB9B4, 0x00BCB9B8 */

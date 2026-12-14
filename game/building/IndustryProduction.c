@@ -21,9 +21,9 @@ static int16_t ModelLaborers(const IndustryProductionContext *c, int32_t type)
 static int FestivalGroup2(const IndustryProductionContext *c,
     const IndustryProductionOperations *o, int32_t *god)
 {
-    const ScenarioPlayerRuntime *p = (const ScenarioPlayerRuntime *)(const void *)c->players
+    const CityRecord *p = c->players
         + *c->currentPlayer;
-    const int16_t festival = p->templeComplexEnabled;
+    const int16_t festival = p->templeComplexPlaced;
     *god = p->templeComplexBuildingId;
     return festival != 0 && o->godGroup(o->userData, *god) == 2;
 }

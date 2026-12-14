@@ -2,6 +2,7 @@
 
 #include "runtime/SettingsIni.h"
 #include "runtime/DigitalSoundStream.h"
+#include "scenario/PlayerRecord.h"
 
 /* Native saved defaults at 0060579C..006057C3: every slot is a DWORD,
  * including the saved copies of the live BYTE enable flags. */
@@ -72,7 +73,7 @@ void DropdownResetSixteenWordPairs(
 typedef struct AdvisorWindowButtons {
     const int32_t *buttonParameter;  /* 0x00D3B198 */
     const int32_t *currentPlayer;    /* 0x00EAAC28 */
-    const uint8_t *players;           /* 0x00EA1870 */
+    const CityRecord *players;           /* 0x00EA1870 */
     uint8_t *currentWindow;          /* 0x00E38DDA */
     uint8_t *redrawRequested;        /* 0x00E38DCA */
 } AdvisorWindowButtons;

@@ -56,7 +56,7 @@ void InvasionEventProcess(const InvasionEventState *s,
         return;
     }
     if (o->parentByFavour(o->userData, e) != 0
-            && (kingdom = ((const ScenarioPlayerRuntime *)(const void *)s->players + *s->currentPlayer)->kingdomRating,
+            && (kingdom = (s->players + *s->currentPlayer)->kingdomRating,
                 kingdom >= 0x0f)) {
         *s->eventPopup = 1;
         o->post(o->userData, MessageAttackCalledOff, 0, 0, NULL);

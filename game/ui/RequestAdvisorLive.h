@@ -2,11 +2,12 @@
 #include "ui/WindowDrawOperations.h"
 #include "events/EventQueries.h"
 #include "commerce/EmpireQueries.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct RequestAdvisorLive {
     WindowGlobals g;
     const WindowDrawOperations *draw;
-    const uint8_t *players; /* 0x00EA1870, stride 49D8 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const uint8_t *routeRecords; /* 0x007770F0, byte at stride 144h */
     const EmpireCityRecord *cities; /* 0x0077DE00 */

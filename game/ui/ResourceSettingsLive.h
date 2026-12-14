@@ -1,9 +1,10 @@
 #pragma once
 #include "ui/WindowDrawOperations.h"
+#include "scenario/PlayerRecord.h"
 typedef struct ResourceSettingsLive {
     WindowGlobals g;
     const WindowDrawOperations *draw;
-    uint8_t *players; /* 0x00EA1870, stride 49D8 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t *resource; /* 0x0060598C */
     const int32_t *resourceImageBase; /* 0x00F571FC */

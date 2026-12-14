@@ -33,7 +33,7 @@ static const uint8_t *Policies(const WarehousemanLive *c, const BuildingTypeReco
 
 static int32_t PlayerStop(const WarehousemanLive *c, int32_t resource)
 {
-    return ((const ScenarioPlayerRuntime *)(const void *)c->players
+    return (c->players
         + *c->currentPlayer)->resourceStockpiled[resource];
 }
 

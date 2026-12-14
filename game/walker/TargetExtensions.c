@@ -8,7 +8,7 @@ _Static_assert(offsetof(BuildingTypeRecord, moneyValue)==0xb8,"building money la
 _Static_assert(offsetof(BuildingTypeRecord, waterDistance)==0xf4,"health layout");
 int32_t CriminalFindTarget(const CriminalTargetLive *c,int32_t walker)
 {
-    const ScenarioPlayerRuntime *p=(const ScenarioPlayerRuntime *)(const void *)c->players+*c->currentPlayer;
+    const CityRecord *p=c->players+*c->currentPlayer;
     *c->count=0;
     int mansion=p->personalSavings>0, treasury=p->treasury>0;
     if(!mansion&&!treasury) return 0;
@@ -77,7 +77,7 @@ int32_t LaborerFindPriorityJob(const LaborerPriorityLive *c,int32_t x,int32_t y,
     LaborerDispatchContext *d=c->dispatch;
     MonumentLaborerContext *m=d->monuments;
     int32_t n=c->pyramid(x,y,w); if(n) return n;
-    int16_t stage=((const ScenarioPlayerRuntime *)(const void *)d->players+*d->currentPlayer)->sphinxStage;
+    int16_t stage=(d->players+*d->currentPlayer)->sphinxStage;
     n=SphinxFindWorkForWalker(d->sphinxEntries,stage,m->buildings,m->walkers,w); if(n) return n;
     n=LaborerFindObeliskJob(d->jobs,w); if(n) return n;
     n=SunTempleFindWorkForLaborer(m,w); if(n) return n;

@@ -13,8 +13,8 @@ _Static_assert(sizeof(MissionResultRecordContext) == 0x4c &&
 void MissionResultRecord(const MissionResultContext *c, int32_t mission,
     int32_t rank, int32_t scoreValue, int32_t months)
 {
-    const ScenarioPlayerRuntime *p =
-        (const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer;
+    const CityRecord *p =
+        c->players + *c->currentPlayer;
     MissionResultRecordContext *r = &c->records[mission];
 
     r->culture = p->cultureRating;

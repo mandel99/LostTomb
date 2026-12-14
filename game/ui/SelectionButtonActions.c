@@ -5,7 +5,7 @@
 
 enum {
     StorageRecordSize = sizeof(BuildingStorageRecord),
-    PlayerRecordSize = sizeof(ScenarioPlayerRuntime)
+    PlayerRecordSize = sizeof(CityRecord)
 };
 
 /* The selected building's storage id, read before the parameter test. */

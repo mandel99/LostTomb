@@ -1,8 +1,9 @@
 #pragma once
+#include "scenario/PlayerRecord.h"
 
 #include <stdint.h>
 
-typedef struct ScenarioPlayerRuntime ScenarioPlayerRuntime;
+typedef struct CityRecord CityRecord;
 
 enum { EmpireRoutePoints = 50 };
 
@@ -99,7 +100,7 @@ void NativeMessageWordsReset(
     NativeRecord30 records[1000], int32_t wordOffset);
 void NativeBuildingFieldClear(
     uint8_t *records, int32_t count, int32_t stride, int32_t byteOffset);
-void NativePlayerSquareShowsClear(uint8_t *players);
+void NativePlayerSquareShowsClear(CityRecord *players);
 void NativePositiveCountersDecrement(
     int32_t counters[20]);
 void NativeShipRecordsReset(
@@ -122,10 +123,10 @@ int32_t NativeLegionNthActive(
 void NativeAnimationTimersClear(
     uint32_t first[51], uint8_t second[51]);
 void NativePlayerGranaryTotalsMove(
-    ScenarioPlayerRuntime *players, int32_t count);
-void NativePlayerWorkshopTablesWiden(ScenarioPlayerRuntime *players);
-void NativePlayerKnownResourcesClear(ScenarioPlayerRuntime *player);
-void CityHousesResetDemands(ScenarioPlayerRuntime *player);
+    CityRecord *players, int32_t count);
+void NativePlayerWorkshopTablesWiden(CityRecord *players);
+void NativePlayerKnownResourcesClear(CityRecord *player);
+void CityHousesResetDemands(CityRecord *player);
 /* Rows of 30 menu entries at 0x005CF75C (0x00405170). */
 int32_t SubmenuItemCount(const int32_t rows[][30], int32_t row);
 int32_t NativeThreeNonzeroCount(

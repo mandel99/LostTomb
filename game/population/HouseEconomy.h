@@ -39,7 +39,7 @@ typedef struct HouseEconomyRecord {
 typedef struct HouseEconomyContext {
     volatile HouseEconomyRecord *buildings;    /* 0x007999D8 */
     const volatile HouseModel *models;         /* 0x0070CDCC */
-    volatile ScenarioPlayerRuntime *players;   /* 0x00EA1870 */
+    volatile CityRecord *players;   /* 0x00EA1870 */
     const volatile uint32_t *currentPlayer;          /* 0x00EAAC28 */
     const volatile int32_t *foodCount,*foods;        /* 0x00F53DD8/DC */
     const volatile uint32_t *negativeInfluence;      /* 0x00EADCD4 */
@@ -52,11 +52,8 @@ void HouseUpdateEvolveText(const HouseEconomyContext *,int32_t building);
 /* Complete fixed child of483910; no additional native-entry credit. */
 uint32_t HouseMarketSupply(const HouseEconomyContext *,int32_t house,uint32_t market);
 
-/* OriginEA60AC; actual DWORD resource totals, one49D8 bank per player. */
-typedef struct GranaryResourceBank { uint32_t words[sizeof(ScenarioPlayerRuntime)/4]; }
-    GranaryResourceBank;
 int32_t GranaryRemoveResource(volatile HouseEconomyRecord *buildings,
-    volatile GranaryResourceBank *banks,int32_t player,int32_t building,
+    volatile CityRecord *players,int32_t player,int32_t building,
     int32_t resource,int32_t amount);
 int32_t BuildingRecruiterAddInput(volatile HouseEconomyRecord *buildings,
     int32_t building,int32_t amount,int32_t resource);

@@ -2,6 +2,7 @@
 #include "walker/RecordQueries.h"
 #include "building/TypeQueries.h"
 #include "core/RingQueue.h"
+#include "scenario/PlayerRecord.h"
 
 /* Transport ship walker (Pharaoh.exe 0x004A4FD0): dispatches the transport sailing
    helpers by action state and draws the hull, sinking and wreck frames. */
@@ -69,7 +70,7 @@ typedef struct WarshipLive {
     void (*refreshRoute)(void *,int32_t); /* 0x004B3340 */
     const int32_t *currentWalker; /* 0x00D056F8 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *resultX; /* 0x00D3B4E4 */
     const int32_t *resultY; /* 0x00D3B4E0 */
     const uint8_t *exitPointX; /* 0x00784C8C */

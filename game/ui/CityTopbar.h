@@ -10,7 +10,7 @@ typedef struct CityTopbar {
     const int32_t *currentPlayer;               /* 0x00EAAC28 */
     const int32_t *month;                        /* 0x0078D7C0 */
     const int32_t *year;                         /* 0x0078D7BC */
-    const ScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int32_t *bodyFont;                    /* 0x00F56F8C */
     const int32_t *negativeFont;                /* 0x00F56FA4 */
     const int32_t *headingFont;                 /* 0x00F56F9C */

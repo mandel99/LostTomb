@@ -332,7 +332,7 @@ void WalkerSoldierActionLive(const SoldierLive *c) /* 0x0048E9E0 */
       (const uint8_t (*)[SoldierFrameTableSize])(const void *)c->frameTables;
   WalkerQueryRecord *w;
   ArmyFormation *formation;
-  ScenarioPlayerRuntime *player;
+  CityRecord *player;
   const FormationLayoutSpot *spot;
   const SoldierTileOffset *turn;
   byte *pbVar1;

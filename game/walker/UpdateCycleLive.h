@@ -2,10 +2,11 @@
 #include "walker/Contact.h"
 #include "building/Lifecycle.h"
 #include "runtime/WalkerActionProfile.h"
+#include "scenario/PlayerRecord.h"
 /* One walker action of the native type-indexed table. */
 typedef void (*WalkerUpdateAction)(void *user);
 typedef struct WalkerUpdateCycleLiveState {
-    uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
     int32_t *currentWalker; /* 0x00D056F8 */

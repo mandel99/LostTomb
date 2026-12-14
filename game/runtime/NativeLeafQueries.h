@@ -3,6 +3,7 @@
 #include "map/BuildingAccessQueries.h"
 #include "events/EventQueries.h"
 #include "military/LegionOrders.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct IndexedChainNode {
     struct IndexedChainNode *next;
@@ -28,19 +29,13 @@ typedef struct DeferredEventFilter {
 
 uint8_t EventDeferredAllows(const DeferredEventFilter *context,int32_t index);
 
-/* View starts EA3E30; actual player stride49D8, signed age WORDs start+4. */
-typedef struct PopulationLeafPlayer {
-    int32_t recordedMonths;
-    int16_t peopleAtAge[100];
-    uint8_t reserved[0x49d8-0xcc];
-} PopulationLeafPlayer;
 
 typedef struct PopulationGraphDatesContext {
     int32_t endYear,endMonth,startYear,startMonth; /* EA1800..0C */
 } PopulationGraphDatesContext;
 
 typedef struct PopulationGraphContext {
-    const volatile PopulationLeafPlayer *players; /* 0x00EA3E30 */
+    const volatile CityRecord *players; /* 0x00EA1870 */
     const volatile uint32_t *currentPlayer;
     const volatile int16_t *scenarioStartYear; /* 0x007848D8 */
     const volatile int32_t *currentYear;        /* 0x0078D7BC */
@@ -48,7 +43,7 @@ typedef struct PopulationGraphContext {
     volatile PopulationGraphDatesContext *dates; /* 0x00EA1800 */
 } PopulationGraphContext;
 
-void PopulationRemoveFromDecade(volatile PopulationLeafPlayer *players,
+void PopulationRemoveFromDecade(volatile CityRecord *players,
     int32_t player,int32_t decade,int32_t count);
 void PopulationGraphDates(const PopulationGraphContext *context,int32_t distance);
 void PyramidEntryRoadCoordinates(const SpecialEntryMap *map,

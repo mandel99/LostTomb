@@ -5,9 +5,9 @@
 #include "core/PercentageAdjust.h"
 #include "core/PercentageScale.h"
 
-static ScenarioPlayerRuntime *Player(CityRatingContext *c)
+static CityRecord *Player(CityRatingContext *c)
 {
-    return (ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer;
+    return c->players + *c->currentPlayer;
 }
 
 static void ClampRating(int32_t *rating)
@@ -96,7 +96,7 @@ void CityRatingsUpdateProsperity(CityRatingContext *c)
 
 static void Milestone(CityRatingContext *c, int32_t percent)
 {
-    const ScenarioPlayerRuntime *p = Player(c);
+    const CityRecord *p = Player(c);
     const int32_t rating[4] = { p->cultureRating, p->prosperityRating, p->monumentRating, p->kingdomRating };
     int met = 1, i;
     for (i = 0; i < 3; ++i) {

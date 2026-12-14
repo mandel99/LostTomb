@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 
 /* Argument-free native updates run by the 51 tick phases. */
 typedef enum TickStep {
@@ -66,7 +67,7 @@ typedef struct TickPhaseOperations {
 
 typedef struct TickPhaseContext {
     int32_t *tick;                       /* 0x0078D7CC, 0..50 */
-    uint8_t *players;                    /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players;                    /* 0x00EA1870 */
     const uint32_t *currentPlayer;      /* 0x00EAAC28 */
     int32_t *phaseFlag;                 /* 0x00F53FD0 */
     int32_t *soundCountdowns[3];        /* 0x0078D79C, 0x0078D7A8, 0x0078D7A0 (needs 0x00E38DDA == 1) */

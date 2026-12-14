@@ -120,9 +120,9 @@ void FinanceCalculateTotals(FinanceTotals *totals);
 void FinanceHandleYearChange(FinanceTaxYear *taxes,
     BuildingTypeRecord *buildings, int32_t highestBuildingId);
 /* Players 0x00EA1870, buy prices 0x005D2C48 (0x0045D4D0). */
-void FinancePayForImport(ScenarioPlayerRuntime *players,
+void FinancePayForImport(CityRecord *players,
     const TradePrice *prices, int32_t playerId,
     int32_t ignoredBuildingId, int32_t resource);
-void FinanceProcessConstruction(ScenarioPlayerRuntime *players,
+void FinanceProcessConstruction(CityRecord *players,
     const uint32_t *editorActive /* 0x00605A3C */, int32_t playerId,
     int32_t amount);

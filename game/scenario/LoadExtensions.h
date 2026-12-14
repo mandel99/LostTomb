@@ -28,7 +28,7 @@ typedef struct SaveLoadLive {
     int32_t *difficulty; /* 0x00E39080 */
     const int32_t *difficultyPercent; /* 0x005D1960 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    ScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    CityRecord *players; /* 0x00EA1870 */
 } SaveLoadLive;
 int32_t SavedGameLoadFile(const SaveLoadLive *,const char *); /* 004D5100 */
 int32_t MissionLoadFile(const SaveLoadLive *,const char *); /* 004D51B0 */

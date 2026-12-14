@@ -9,9 +9,9 @@
 #include "scenario/PlayerRecord.h"
 #include "commerce/TradeIds.h"
 
-static ScenarioPlayerRuntime *CurrentPlayer(const ShipSellContext *c)
+static CityRecord *CurrentPlayer(const ShipSellContext *c)
 {
-    return (ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer;
+    return c->players + *c->currentPlayer;
 }
 
 static int32_t AddWrapped(int32_t value, int32_t d)
@@ -24,7 +24,7 @@ int32_t ShipSellFromYard(const ShipSellContext *c,
     int32_t walker)
 {
     uint8_t *loadsHeld = &c->walkers[walker].tradeLoadsHeld;
-    const ScenarioPlayerRuntime *p;
+    const CityRecord *p;
     int32_t stock, loads, traded;
 
     if (c->buildings[yard].buildingType != StorageYard) {
@@ -49,12 +49,12 @@ int32_t ShipSellFromYard(const ShipSellContext *c,
         return 0;
     }
     for (int32_t i = 0; i < loads; ++i) {
-        ScenarioPlayerRuntime *q;
+        CityRecord *q;
         const int32_t price = c->tradePrices[resource * 2 + 1];
         ++*loadsHeld;
         o->withdraw(o->userData, *c->currentPlayer, yard, resource, 100);
         q = CurrentPlayer(c);
-        if (q->effectTimer45cc < 1) {
+        if (q->raExportsBonusMonths < 1) {
             q->treasury = AddWrapped(q->treasury, price);
             q->tradeIncomeCurrentYear = (uint32_t)AddWrapped((int32_t)q->tradeIncomeCurrentYear, price);
         } else {

@@ -5,6 +5,7 @@
 #include "core/MemoryStrings.h"
 #include "map/TerrainQueries.h"
 #include "building/BuildingTypeIds.h"
+#include "scenario/PlayerRecord.h"
 
 _Static_assert(sizeof(BuildingTypeRecord) == 264 &&
     offsetof(BuildingTypeRecord, prevPartBuildingId) == 0x38 &&
@@ -341,7 +342,7 @@ uint32_t EntertainmentBuildFestivalSquare(
     uint32_t preview, int32_t x, int32_t y)
 {
     MapSurfaceContext *const s = c->allocation->surface;
-    EntertainmentPlayer *city = &c->players[*c->allocation->currentPlayer];
+    CityRecord *city = &c->players[*c->allocation->currentPlayer];
     uint32_t width, height, tile, id;
 
     if (city->festivalSquareX != UINT32_MAX &&

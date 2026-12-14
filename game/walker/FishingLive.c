@@ -26,7 +26,7 @@ int32_t FishingSelectDestination(const FishingContext *c, int32_t buildingId)
     w->destinationX = x;
     int32_t player = *c->currentPlayer;
     w->destinationY = y;
-    w->resourceId = (uint8_t)(((const ScenarioPlayerRuntime *)(const void *)c->players + player)->tradeExportResource);
+    w->resourceId = (uint8_t)((c->players + player)->tradeExportResource);
     return 1;
 }
 void FishingWaitAtBuilding(const FishingContext *c, int32_t walkerId, int32_t buildingId)

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 
 typedef struct IndustryDeliveryOperations {
     void *userData;
@@ -12,7 +13,7 @@ typedef struct IndustryDeliveryOperations {
 typedef struct IndustryDeliveryContext {
     uint8_t *buildings;                  /* 0x007999D8, stride 0x108 */
     const int32_t *highestBuilding;     /* 0x0078D790 */
-    const uint8_t *players;              /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players;              /* 0x00EA1870 */
     const uint32_t *currentPlayer;      /* 0x00EAAC28 */
     const int32_t *mapGridStart;       /* 0x00BCA2D8 */
     int32_t *candidateCount;            /* 0x0096E6B0 */
@@ -51,7 +52,7 @@ typedef struct YardDispatchContext {
     const int32_t *highestBuilding;     /* 0x0078D790 */
     const uint8_t *storagePolicies;     /* 0x007900C2, 0xC4 per slot BYTE +0xC1 */
     const int32_t *modelWorkers;        /* 0x00705EB8 DWORD, stride 0x28 */
-    const uint8_t *players;              /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players;              /* 0x00EA1870 */
     const uint32_t *currentPlayer;      /* 0x00EAAC28 */
     const uint8_t *roadNetworks;        /* 0x00A76AEC, per tile */
     const int32_t *mapGridStart;       /* 0x00BCA2D8 */

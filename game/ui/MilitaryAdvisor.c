@@ -103,9 +103,9 @@ __declspec(noinline) void MilitaryRequestsPresent(const RequestListOperations *r
 #define PY (*g->panelY)
 #define TW (*g->textWidth)
 
-static const ScenarioPlayerRuntime *Player(const MilitaryAdvisorContext *c)
+static const CityRecord *Player(const MilitaryAdvisorContext *c)
 {
-    return (const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer;
+    return c->players + *c->currentPlayer;
 }
 
 /* Status line: 0x0B when player +0x4644 (EA5EB4), 0x0A when +0x4634 (EA5EA4),
@@ -113,7 +113,7 @@ static const ScenarioPlayerRuntime *Player(const MilitaryAdvisorContext *c)
 static int32_t ThreatEntry(const MilitaryAdvisorContext *c)
 {
     if (Player(c)->kingdomSoldiersPresent != 0) return 0x0b;
-    if (Player(c)->enemyPresenceTicks != 0) return 0x0a;
+    if (Player(c)->enemiesInCity != 0) return 0x0a;
     return c->invasionRunning(c->userData) != 0 ? 9 : 8;
 }
 

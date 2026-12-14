@@ -647,7 +647,7 @@ static void RequestGiftCosts(void *data) /* 0x004E7DB0 */
 {
     const WindowsAdvisors *a=data;
     const SavedSceneStorage *const saved=MissionSceneStorage(a->scene);
-    ScenarioPlayerRuntime *const p=&saved->view.players[*saved->view.currentPlayer];
+    CityRecord *const p=&saved->view.players[*saved->view.currentPlayer];
     PoliticalUpdateGiftCosts(p->personalSavings,p->giftCost);
 }
 static const ScenarioEvent *RequestLiveNext(void *data,const ScenarioEvent *e)
@@ -760,7 +760,7 @@ static void ReligionSelectAngriest(void *data) /* 0x004E9F50 */
 {
     const WindowsAdvisors *a=data;
     const SavedSceneStorage *const saved=MissionSceneStorage(a->scene);
-    ScenarioPlayerRuntime *const p=&saved->view.players[*saved->view.currentPlayer];
+    CityRecord *const p=&saved->view.players[*saved->view.currentPlayer];
     int32_t god;
     (void)CityGodsSelectAngriest(a->health.godEnabled,p->godWrathBolts,
         p->godDisplayedMoods,&god);
@@ -880,14 +880,10 @@ static void DrawNavy(void *data)
     NavyAdvisorDraw(&a->military);
 }
 
-static ScenarioPlayerRuntime *AdvisorPlayer(WindowsAdvisors *a)
+static CityRecord *AdvisorPlayer(WindowsAdvisors *a)
 {
     const SavedSceneStorage *const saved=MissionSceneStorage(a->scene);
     return &saved->view.players[*saved->view.currentPlayer];
-}
-static uint8_t *LaborPlayer(WindowsAdvisors *a)
-{
-    return (uint8_t *)(void *)AdvisorPlayer(a);
 }
 static void LaborEstimateWages(void *data) /* 0x0045A8C0 */
 {
@@ -993,13 +989,13 @@ static void ResourceFilterAction(void *data) /* 0x00559860 */
 {
     WindowsAdvisors *const a=data;
     a->host->buttonParameter=a->genericInput.selectedPrimaryParameter; /* D3B198 */
-    ResourceAdvisorToggleFilter(LaborPlayer(a),&a->host->graphics.redrawRequested);
+    ResourceAdvisorToggleFilter(AdvisorPlayer(a),&a->host->graphics.redrawRequested);
 }
 static void RatingsChoiceAction(void *data) /* 0x0040ACE0 */
 {
     WindowsAdvisors *const a=data;
     a->host->buttonParameter=a->genericInput.selectedPrimaryParameter; /* D3B198 */
-    RatingsAdvisorSelect(LaborPlayer(a),a->host->buttonParameter,
+    RatingsAdvisorSelect(AdvisorPlayer(a),a->host->buttonParameter,
         &a->host->graphics.redrawRequested);
 }
 /* 0x0040A0E0 from the footers: parameter 3 opens the navy page, 2 the army page. */
@@ -1013,7 +1009,7 @@ static void MilitaryPageAction(void *d)
    player's Ra modifiers (+0x4984/+0x4986/+0x4988), 0x00443B90 can produce. */
 static void SettingsRa(WindowsAdvisors *a,int16_t ra[3])
 {
-    const ScenarioPlayerRuntime *const p=AdvisorPlayer(a);
+    const CityRecord *const p=AdvisorPlayer(a);
     ra[0]=p->raTradeBonusMonths;ra[1]=p->raTradePenaltyMonths;ra[2]=p->raTradeMinorPenaltyMonths;
 }
 #define SETTINGS_QUERY(name,owner) static uint32_t name(void *data,int32_t resource) \
@@ -1049,7 +1045,7 @@ static int32_t SettingsMessageBox(void *data,const char *title,const char *body,
 static ResourceSettingsActionContext SettingsContext(WindowsAdvisors *a)
 {
     a->routeSecondaryText.catalog=a->host->textSelection.catalog;
-    return (ResourceSettingsActionContext){.player=LaborPlayer(a),
+    return (ResourceSettingsActionContext){.player=AdvisorPlayer(a),
         .resource=a->settingsResource,.buttonParameter=a->host->buttonParameter,
         .industryTotal=a->resourceSettings.industryTotal,
         .exportKeep=MissionSceneExportKeep(a->scene),
@@ -1080,7 +1076,7 @@ static uint32_t ResourceTradeStatus(void *data,int32_t resource) /* 0x005599C0 *
 {
     WindowsAdvisors *const a=data;
     const SavedSceneStorage *const saved=MissionSceneStorage(a->scene);
-    const TradeModeContext t={.players=(TradeModePlayer *)(void *)saved->view.players,
+    const TradeModeContext t={.players=saved->view.players,
         .currentPlayer=saved->view.currentPlayer,.cities=a->tradeSupply->cities,
         .routeLimits=a->tradeSupply->routeLimits};
     return TradeDisableUnavailableMode(&t,resource);
@@ -1093,7 +1089,7 @@ static ResourceSelectContext HostResourceSelectContext(WindowsAdvisors *a,
 {
     list->entries[0]=*a->resourceList.resourceCount;
     memcpy(list->entries+1,a->resourceList.resourceIds,36u*sizeof(int32_t));
-    return (ResourceSelectContext){.player=LaborPlayer(a),
+    return (ResourceSelectContext){.player=AdvisorPlayer(a),
         .buttonParameter=a->host->buttonParameter,.resourceList=list->entries,
         .resource=&a->settingsResource,.currentWindow=a->currentWindow,
         .redrawRequested=&a->host->graphics.redrawRequested,.userData=a,
@@ -1194,7 +1190,7 @@ static int32_t MilitaryRequestStatus(void *data,int32_t row,int32_t *request) /*
     const RequestStatusContext c={
         .events=(ScenarioEvent *)(void *)(manager+4),
         .eventCount=(const int32_t *)(const void *)manager,
-        .players=(const uint8_t *)(const void *)saved->view.players,
+        .players=saved->view.players,
         .currentPlayer=(const uint32_t *)(const void *)saved->view.currentPlayer,
         .routeKinds=&((const EmpireRouteRecord *)(const void *)routes)->kind, /* 7770F0 */
         .objects=travel.objects,.cities=travel.cities,.routes=travel.routes,.travel=&travel};
@@ -1214,7 +1210,7 @@ const RequestDispatchContext *WindowsAdvisorsRequestDispatch(
     if(manager==NULL||routes==NULL||saved->view.empireCities==NULL||surface==NULL||random==NULL||
        !WindowsSimulationBindLegionOrders(a->simulation,&orders)) return NULL;
     a->requestOwners.orders=orders;
-    ScenarioPlayerRuntime *const record=AdvisorPlayer(a);
+    CityRecord *const record=AdvisorPlayer(a);
     ScenarioEvent *const events=(ScenarioEvent *)(void *)(manager+4);
     const int32_t *const eventCount=(const int32_t *)(const void *)manager;
     a->requestOwners.travel=(RequestTravelContext){
@@ -1236,9 +1232,9 @@ const RequestDispatchContext *WindowsAdvisorsRequestDispatch(
         .cityY=&record->kingdomExitY,.slotWalkers=orders.slotWalkers};
     const uint32_t *const groups=(const uint32_t *)(const void *)&a->host->spriteTags[0].imageIndex;
 #define GROUP(address) (groups+((address)-0x00f55bb4u)/4u)
-    ScenarioPlayerRuntime *const p0=&saved->view.players[0]; /* 0x00EA1870 */
+    CityRecord *const p0=&saved->view.players[0]; /* 0x00EA1870 */
     a->requestOwners.storage=(StorageWithdrawContext){.buildings=saved->view.buildings,
-        .withdrawn=p0->resourcesWithdrawn,.stored=p0->resourcesStored,
+        .withdrawn=p0->storageSpace,.stored=p0->resourcesStored,
         .tileImages=surface->imageIds,.pileImageFirst=GROUP(0x00f566bcu),
         .extendedPileImageFirst=GROUP(0x00f57204u),.emptyImage=GROUP(0x00f566b4u),
         .cityCursor=&p0->storageCityCursor};
@@ -1273,7 +1269,7 @@ static int MilitaryActions(WindowsAdvisors *a,MilitaryOverseerActionContext *c)
         .buttonParameter=&a->host->buttonParameter,
         .mapGridStart=&MissionSceneGeometry(a->scene)->gridStart,
         .currentWindow=a->currentWindow,.redrawRequested=&a->host->graphics.redrawRequested,
-        .player=LaborPlayer(a),.dispatchShown=&a->recallShown,
+        .player=AdvisorPlayer(a),.dispatchShown=&a->recallShown,
         .selectedRequest=&a->selectedRequest,.userData=a,
         .nthActiveFormation=MilitaryNthActive,.focusTile=MilitaryFocusTile,
         .legionCommand=MilitaryLegionCommand,.requestsPresent=HostMilitaryRequestsPresent,
@@ -1358,7 +1354,7 @@ static void ReligionFestivalAction(void *data)
 {
     WindowsAdvisors *const a=data;
     a->host->buttonParameter=a->genericInput.selectedPrimaryParameter; /* D3B198 */
-    const ScenarioPlayerRuntime *const p=AdvisorPlayer(a);
+    const CityRecord *const p=AdvisorPlayer(a);
     const int32_t busy=p->festivalSize,treasury=p->treasury;
     const uint16_t square=(uint16_t)p->festivalSquarePlaced;
     if(busy!=0) return;
@@ -1377,7 +1373,7 @@ static void FestivalWithdraw(void *d,int32_t player,int32_t resource,int32_t amo
 static FestivalDialogContext FestivalContext(WindowsAdvisors *a)
 {
     const SavedSceneStorage *const saved=MissionSceneStorage(a->scene);
-    return (FestivalDialogContext){.player=LaborPlayer(a),
+    return (FestivalDialogContext){.player=AdvisorPlayer(a),
         .currentPlayer=(int32_t)*saved->view.currentPlayer,
         .godsEnabled=MissionSceneGodsEnabled(a->scene),
         .festivalCostStep=WindowsSimulationObeliskState(a->simulation),
@@ -1409,7 +1405,7 @@ static AdvisorWindowButtons HostAdvisorWindowButtons(WindowsAdvisors *a)
     a->host->buttonParameter=a->genericInput.selectedPrimaryParameter; /* D3B198 */
     return (AdvisorWindowButtons){.buttonParameter=&a->host->buttonParameter,
         .currentPlayer=saved->view.currentPlayer,
-        .players=(const uint8_t *)(const void *)saved->view.players,
+        .players=saved->view.players,
         .currentWindow=a->currentWindow,.redrawRequested=&a->host->graphics.redrawRequested};
 }
 static void ReligionGodAction(void *data) /* 0x0040D1A0 */
@@ -1426,7 +1422,7 @@ static void SummaryRowAction(void *data) /* 0x0040D130 */
 static MonumentsOverseerBurialGoodsContext BurialContext(WindowsAdvisors *a)
 {
     WindowsStartupHost *const h=a->host;
-    return (MonumentsOverseerBurialGoodsContext){.player=LaborPlayer(a),
+    return (MonumentsOverseerBurialGoodsContext){.player=AdvisorPlayer(a),
         .required=a->burialRequired,.delivered=a->burialDelivered,
         .currentWindow=a->currentWindow,.redrawRequested=&h->graphics.redrawRequested,
         .leftPressed=&h->gameInput->mouse.leftButtonPressed, /* E38E03 */
@@ -1449,7 +1445,7 @@ static void MonumentSendAction(void *d) /* 0x0040CD70 */
         if(n>0&&n<sizeof text) {
             const int32_t amount=(int32_t)strtol(text,NULL,10);
             for(int32_t r=0;r<BurialGoodsKindCount;++r)
-                ((ScenarioPlayerRuntime *)(void *)c.player)->resourcesStored[r]=(uint32_t)amount;
+                ((CityRecord *)(void *)c.player)->resourcesStored[r]=(uint32_t)amount;
         }
     }
     MonumentsOverseerBurialGoodsOpen(&c);
@@ -1480,11 +1476,11 @@ static int32_t BurialWithdraw(void *d,int32_t player,int32_t resource,int32_t am
     const SavedSceneStorage *const saved=MissionSceneStorage(a->scene);
     MapSurfaceContext *const surface=MissionSceneSurface(a->scene);
     const uint32_t *const groups=(const uint32_t *)(const void *)&a->host->spriteTags[0].imageIndex;
-    ScenarioPlayerRuntime *const p=&saved->view.players[0]; /* 0x00EA1870 */
+    CityRecord *const p=&saved->view.players[0]; /* 0x00EA1870 */
     if(surface==NULL) {AdvisorUnhosted(a,1u<<20,"0x0045B4D0 (storage unbound)");return 0;}
 #define GROUP(address) (groups+((address)-0x00f55bb4u)/4u)
     StorageWithdrawContext c={.buildings=saved->view.buildings,
-        .withdrawn=p->resourcesWithdrawn,.stored=p->resourcesStored, /* EA60D0, EA6160 */
+        .withdrawn=p->storageSpace,.stored=p->resourcesStored, /* EA60D0, EA6160 */
         .tileImages=surface->imageIds,.pileImageFirst=GROUP(0x00f566bcu),
         .extendedPileImageFirst=GROUP(0x00f57204u),.emptyImage=GROUP(0x00f566b4u),
         .cityCursor=&p->storageCityCursor}; /* EA3FC2 */
@@ -1599,7 +1595,7 @@ static void MonumentGotoAction(void *d) /* 0x0040CF20 */
     a->host->buttonParameter=a->genericInput.selectedPrimaryParameter; /* D3B198 */
     if(!a->monumentsBound) {AdvisorUnhosted(a,64u,"0x0040CF20 (monument contexts unbound)");return;}
     const SavedSceneStorage *const saved=MissionSceneStorage(a->scene);
-    const MonumentGotoContext c={.player=LaborPlayer(a),
+    const MonumentGotoContext c={.player=AdvisorPlayer(a),
         .buttonParameter=a->host->buttonParameter,
         .buildings=(const uint8_t *)(const void *)saved->view.buildings,
         .currentWindow=a->currentWindow,.redrawRequested=&a->host->graphics.redrawRequested,
@@ -1687,7 +1683,7 @@ static void RequestKingdomExplanation(void *data) /* 0x0046EC70 */
 static RequestDialogContext RequestContext(WindowsAdvisors *a)
 {
     const SavedSceneStorage *const saved=MissionSceneStorage(a->scene);
-    return (RequestDialogContext){.player=LaborPlayer(a),
+    return (RequestDialogContext){.player=AdvisorPlayer(a),
         .kingdomRating=&saved->view.players[*saved->view.currentPlayer].kingdomRating,
         .currentWindow=a->currentWindow,.redrawRequested=&a->host->graphics.redrawRequested,
         .buttonParameter=a->host->buttonParameter,.rateValues=salaryRates,.userData=a,
@@ -1766,7 +1762,7 @@ static void VictoryContinueAction(void *d)
     }
     h->buttonParameter=a->genericInput.selectedPrimaryParameter;
     const VictoryContinueState st={.currentPlayer=saved->view.currentPlayer,
-        .playerRecords=(uint8_t *)(void *)&saved->view.players[0].salary, /* 0x00EA4508 */
+        .players=saved->view.players,
         .buttonParameter=&h->buttonParameter,.forceWin=cells.forceWin,
         .outcome=cells.outcome,.victoryCheated=a->victoryCheated,
         .currentWindow=a->currentWindow,.redrawRequested=&h->graphics.redrawRequested,
@@ -1801,7 +1797,7 @@ static int RequestGift(WindowsAdvisors *a,GiftButtonContext *c)
         .dialogFlags=(const uint8_t *)(const void *)&m->phraseCount,
         .shownMessage=(const int32_t *)(const void *)records->shownIndex,
         .messagePayloads=(uint8_t *)(void *)&records->messages[0].templateId, /* 0x00E95238 */
-        .players=(uint8_t *)(void *)saved->view.players,
+        .players=saved->view.players,
         .currentPlayer=(const uint32_t *)(const void *)saved->view.currentPlayer,.userData=a,
         .process=RequestProcess,.closeDialog=RequestClose,
         .determineResources=RequestResources};
@@ -1831,7 +1827,7 @@ static void DefeatNewGameAction(void *d)
         return;
     }
     const VictoryContinueState st={.currentPlayer=saved->view.currentPlayer,
-        .playerRecords=(uint8_t *)(void *)&saved->view.players[0].salary, /* 0x00EA4508 */
+        .players=saved->view.players,
         .currentWindow=a->currentWindow,.redrawRequested=&h->graphics.redrawRequested,
         .simulationMode=undo,.userData=a,.showMainMenu=DefeatShowMainMenu};
     h->currentWindowId=*a->currentWindow;
@@ -1856,7 +1852,7 @@ static void DefeatLowerGoalAction(void *d)
     WindowsAdvisors *const a=d;
     const SavedSceneStorage *const saved=MissionSceneStorage(a->scene);
     MenuTableState st={.player=(MenuTablePlayer *)(void *)
-        &saved->view.players[*saved->view.currentPlayer].menuTableValue479c,
+        &saved->view.players[*saved->view.currentPlayer].difficultyTableFirst,
         .selectedValue=a->defeatSelectedValue,.currentScreen=*a->currentWindow,
         .redrawRequested=a->host->graphics.redrawRequested};
     MenuTableDecrement(&st);
@@ -2022,7 +2018,7 @@ WindowsAdvisors *WindowsAdvisorsCreate(WindowsStartupHost *h,
         .activeAdvisor=&a->currentAdvisor,
         .savedAdvisor=(uint32_t *)(void *)&h->settings.lastAdvisor, /* E38EA4 */
         .animationStep=(uint32_t *)(void *)&a->openTicks,
-        .giftNotificationBanks=&saved->view.players[0].resourceListFilter, /* EA623C */
+        .players=saved->view.players,
         .initialize=&a->initialize,.closeDialog=NULL,.warnings=&messages->warnings};
     sharedPopup=&a->popup;
     return a;
@@ -2156,7 +2152,7 @@ static void Dispatch(void *data,uint32_t action)
         const FestivalDialogContext c=FestivalContext(a);
         if(action==FestivalBack) FestivalBackAction(&c);
         else {
-            const int32_t size=((const ScenarioPlayerRuntime *)(const void *)c.player)->festivalSizeChoice;
+            const int32_t size=((const CityRecord *)(const void *)c.player)->festivalSizeChoice;
             if(size==3) AdvisorUnhosted(a,8192u,"0x0045B4D0 (grand festival beer withdrawal)");
             FestivalHoldAction(&c);
         }
@@ -2221,7 +2217,7 @@ static void BindDraw(WindowsAdvisors *a)
     a->frame.drawSummary=DrawSummary;
     a->frame.drawMonuments=DrawMonuments;
     a->labor=(LaborAdvisorContext){.g=&a->globals,.o=&a->draw,
-        .players=(const uint8_t *)(const void *)saved->view.players,
+        .players=saved->view.players,
         .currentPlayer=(const uint32_t *)(const void *)saved->view.currentPlayer,
         .portraitImage=GROUP(0x00f5681cu),.priorityImage=GROUP(0x00f5670cu),
         .selectedCategory=&a->laborCategory,.keyboardFocus=a->currentWindow,
@@ -2260,12 +2256,12 @@ static void BindDraw(WindowsAdvisors *a)
         a->health.wrathBoltImage=GROUP(0x00f56794u);a->health.happyAnkhImage=GROUP(0x00f56464u);
         a->health.selectAngriest=ReligionSelectAngriest;a->health.religionFooter=ReligionFooter;
         a->festival=(AdvisorFestivalLive){.window=&a->globals,.draw=&a->draw,
-            .players=(const UpgradePlayerRecord *)(const void *)saved->view.players,
+            .players=saved->view.players,
             .currentPlayer=saved->view.currentPlayer,
             .month=SavedSceneNativeSymbol(saved,SceneNativeCurrentMonth,4),
             .festivalImage=GROUP(0x00f55c5cu),.spaceText=suffixSpace};
         a->festivalBorder=(AdditionalBorderBindings){
-            .players=(const uint8_t *)(const void *)saved->view.players,
+            .players=saved->view.players,
             .currentPlayer=saved->view.currentPlayer,.flag=&a->focus,
             .redrawCount=&a->openTicks,.xB=&a->panelX,.yB=&a->panelY,
             .originX=a->globals.originX,.originY=a->globals.originY};
@@ -2286,7 +2282,7 @@ static void BindDraw(WindowsAdvisors *a)
     {
         const ScenarioMetadata *const scenario=(const ScenarioMetadata *)(const void *)saved->view.metadata;
         a->ratings=(RatingsAdvisorLive){.g=&a->globals,.o=&a->draw,
-            .players=(const uint8_t *)(const void *)saved->view.players,
+            .players=saved->view.players,
             .currentPlayer=(const int32_t *)(const void *)saved->view.currentPlayer,
             .portraitImage=GROUP(0x00f5681cu),.backgroundImage=GROUP(0x00f55bc4u),
             .goals=scenario->ratingGoals,.goalEnabled=scenario->ratingGoalEnabled,
@@ -2306,7 +2302,7 @@ static void BindDraw(WindowsAdvisors *a)
     {
         InfoIndustryLiveContext ignoredIndustry;
         MapHouseWaterContext ignoredWater;
-        const uint8_t *const players=(const uint8_t *)(const void *)saved->view.players;
+        const CityRecord *const players=saved->view.players;
         MissionSceneBindInfoIndustryWorld(a->scene,&ignoredIndustry,
             &a->populationFood,&ignoredWater);
         /* EA3E30, EA3E34 and EA3EFC are all fields in the live 49D8 player
@@ -2320,8 +2316,7 @@ static void BindDraw(WindowsAdvisors *a)
         a->populationHistories[0]=&saved->view.players[0].populationHistory;
         a->populationHistories[1]=&saved->view.players[1].populationHistory;
         a->graphCalendar=(PopulationGraphContext){
-            (const PopulationLeafPlayer *)(const void *)
-                &saved->view.players[0].populationHistory.recordedCount,
+            saved->view.players,
             (const uint32_t *)(const void *)saved->view.currentPlayer,
             SavedSceneNativeSymbol(saved,SceneNativeScenarioStartYear,2),
             SavedSceneNativeSymbol(saved,SceneNativeCurrentYear,4),
@@ -2355,7 +2350,7 @@ static void BindDraw(WindowsAdvisors *a)
             SceneNativeEmpireRoutes,50u*0x144u);
         a->military=(MilitaryAdvisorContext){.g=&a->globals,.o=&a->draw,
             .requests=&a->requests,.cities=routes!=NULL?&((const EmpireRouteRecord *)(const void *)routes)->kind:NULL, /* 7770F0 */
-            .players=(const uint8_t *)(const void *)saved->view.players,
+            .players=saved->view.players,
             .currentPlayer=(const uint32_t *)(const void *)saved->view.currentPlayer,
             .formations=SavedSceneNativeSymbol(saved,SceneNativeFormations,
                 FormationRecords*sizeof(ArmyFormation)),
@@ -2382,7 +2377,7 @@ static void BindDraw(WindowsAdvisors *a)
         const uint8_t *const routes=SavedSceneNativeSymbol(saved,
             SceneNativeEmpireRoutes,50u*0x144u);
         a->request=(RequestAdvisorLive){.g=a->globals,.draw=&a->draw,
-            .players=(const uint8_t *)(const void *)saved->view.players,
+            .players=saved->view.players,
             .currentPlayer=saved->view.currentPlayer,
             .routeRecords=routes!=NULL?&((const EmpireRouteRecord *)(const void *)routes)->kind:NULL, /* 7770F0 */
             .cities=(const EmpireCityRecord *)(const void *)saved->view.empireCities,
@@ -2397,12 +2392,12 @@ static void BindDraw(WindowsAdvisors *a)
         /* 0x00524840 reads the current player's title (+0x444C), savings (+0x4450),
            the debens lost to theft this year (+0x4784), the mansion flag (+0x499C)
            and the salary rank and amount (+0x2C9C/+0x2C98). */
-        const ScenarioPlayerRuntime *const p=&saved->view.players[*saved->view.currentPlayer];
+        const CityRecord *const p=&saved->view.players[*saved->view.currentPlayer];
         a->politicalView=(PoliticalPlayerView){
             .title=&p->initialRank,
             .savings=&p->personalSavings,
             .field4784=(const int32_t *)(const void *)&p->festivalEventsCurrentYear,
-            .field499c=(const int32_t *)(const void *)&p->salaryEnabled,
+            .field499c=(const int32_t *)(const void *)&p->mansionPlaced,
             .field2c9c=&p->rankClamped,
             .field2c98=&p->salary};
         a->politicalPlayer=0;
@@ -2428,7 +2423,7 @@ static void BindDraw(WindowsAdvisors *a)
             .amountSuffix="",.numberSuffix=suffixSpace,.rateSuffix=suffixDebens,
             .moneySuffix=moneySuffixText,.rateValues=salaryRates,
             .currentPlayer=saved->view.currentPlayer,
-            .players=(const uint8_t *)(const void *)saved->view.players};
+            .players=saved->view.players};
         a->resourcePage=(WindowExtensionsLive){.availability=r,
             .animation=&a->openTicks,.panelX=&a->panelX,.panelY=&a->panelY,
             .panelWidth=&a->panelWidth,.panelHeight=&a->panelHeight,
@@ -2436,10 +2431,10 @@ static void BindDraw(WindowsAdvisors *a)
         a->resourceScroll=(PlayerListScroll){.input={.count=r->resourceCount,
             .originX=&a->panelX,.originY=&a->panelY},
             .currentPlayer=saved->view.currentPlayer,
-            .players=(UpgradePlayerRecord *)(void *)saved->view.players,
+            .players=saved->view.players,
             .imageBase=GROUP(0x00f56494u)};
         a->resourceList=(ResourceListLive){.g=&a->globals,.draw=&a->draw,
-            .players=(uint8_t *)(void *)saved->view.players,
+            .players=saved->view.players,
             .currentPlayer=saved->view.currentPlayer,.resourceCount=r->resourceCount,
             .resourceIds=r->resources,.resourceImageBase=GROUP(0x00f571fcu),
             .prices=SavedSceneNativeSymbol(saved,SceneNativeResourcePrices,
@@ -2449,7 +2444,7 @@ static void BindDraw(WindowsAdvisors *a)
             .limits=r->supply->routeLimits,.luxury=&a->luxury,.numberSuffix=suffixSpace};
         a->tradeSupply=r->supply;
         a->resourceSettings=(ResourceSettingsLive){.g=a->globals,.draw=&a->draw,
-            .players=(uint8_t *)(void *)saved->view.players,
+            .players=saved->view.players,
             .currentPlayer=saved->view.currentPlayer,.resource=&a->settingsResource,
             .resourceImageBase=GROUP(0x00f571fcu),
             .industryTotal=SavedSceneNativeSymbol(saved,SceneNativeIndustryTotal,36u*4u),
@@ -2469,10 +2464,10 @@ static void BindDraw(WindowsAdvisors *a)
     }
     {
         uint8_t *const manager=EventManager(a);
-        const ScenarioPlayerRuntime *const player=
+        const CityRecord *const player=
             &saved->view.players[*saved->view.currentPlayer];
         a->summary=(CitySummaryLive){.g=&a->globals,.draw=&a->draw,
-            .players=(const uint8_t *)(const void *)saved->view.players,
+            .players=saved->view.players,
             .currentPlayer=saved->view.currentPlayer,.portraitImage=GROUP(0x00f5681cu),
             .rowImage=GROUP(0x00f5690cu),
             .rows=(const CitySummaryButton *)(const void *)nativeSummaryRows,
@@ -2485,7 +2480,7 @@ static void BindDraw(WindowsAdvisors *a)
             .floodPhase=&MissionSceneFloodWorld(a->scene)->seasonMonth, /* D386D0 */
             .buildings=saved->view.buildings,
             .osirisComplexId=&player->templeComplexBuildingId, /* EA5F9C */
-            .osirisComplexCount=&player->templeComplexEnabled, /* EA5CE8 */
+            .osirisComplexCount=&player->templeComplexPlaced, /* EA5CE8 */
             .numberSuffix=suffixSpace,.percentSuffix=percentText,.moneySuffix=moneySuffixText};
         a->summaryBound=manager!=NULL&&a->summary.scenarioFlag!=NULL&&
             saved->view.floodplainSettings!=NULL&&
@@ -2500,7 +2495,7 @@ static void BindDraw(WindowsAdvisors *a)
         const int32_t *const required=SavedSceneNativeSymbol(saved,
             SceneNativeMonumentRequired,36u*4u);
         a->monumentsPanel=(AdvisorPanelLive){
-            .players=(uint8_t *)(void *)saved->view.players,
+            .players=saved->view.players,
             .player=saved->view.currentPlayer,.originX=a->globals.originX,
             .originY=a->globals.originY,.x=&a->panelX,.y=&a->panelY,
             .width=&a->panelWidth,.height=&a->panelHeight,.animation=&a->openTicks,
@@ -2516,7 +2511,7 @@ static void BindDraw(WindowsAdvisors *a)
             .delivered=SavedSceneNativeSymbol(saved,SceneNativeMonumentDelivered,
                 36u*4u),
             .resourceImages=GROUP(0x00f571fcu),.currentPlayer=saved->view.currentPlayer,
-            .players=(const uint8_t *)(const void *)saved->view.players,
+            .players=saved->view.players,
             .goalDefinitions=SavedSceneNativeSymbol(saved,
                 SceneNativeMonumentGoals,6),
             .definitions=monumentDefinitions,
@@ -2606,10 +2601,10 @@ static int32_t BurialDialogFrame(WindowsAdvisors *a)
     const int32_t *const squareFocus=WindowsCityUiSquareFocusId(h);
     if(!a->monumentsBound||a->burialRequired==NULL||a->burialDelivered==NULL||squareFocus==NULL)
         return 0;
-    const uint8_t *const p=LaborPlayer(a);
+    const CityRecord *const p=AdvisorPlayer(a);
     const int32_t *const groups=(const int32_t *)(const void *)&h->spriteTags[0].imageIndex;
     const MonumentsOverseerBurialGoodsBackgroundContext back={.window=&a->globals,
-        .resource=&((const ScenarioPlayerRuntime *)(const void *)p)->burialGoodsResource,
+        .resource=&((const CityRecord *)(const void *)p)->burialGoodsResource,
         .resourceImageBase=groups+(0x00f571fcu-0x00f55bb4u)/4u,.draw=&a->draw};
     if(h->graphics.redrawRequested!=0||a->shown==0) {
         a->shown=1;
@@ -2620,7 +2615,7 @@ static int32_t BurialDialogFrame(WindowsAdvisors *a)
     UiRedrawSet(h,1);
     const MonumentsOverseerBurialGoodsForegroundContext fore={.window=&a->globals,
         .resource=back.resource,
-        .amount=&((const ScenarioPlayerRuntime *)(const void *)p)->burialGoodsAmount,
+        .amount=&((const CityRecord *)(const void *)p)->burialGoodsAmount,
         .secondaryFocus=squareFocus,.suffix="",.draw=&a->draw}; /* 7027D4 */
     MonumentsOverseerBurialGoodsDrawForeground(&fore);
     UiRedrawSet(h,0);
@@ -2646,7 +2641,7 @@ static int32_t FestivalDialogFrame(WindowsAdvisors *a,int32_t mouseX,int32_t mou
     if(h->graphics.redrawRequested!=0||a->shown==0) {
         a->shown=1;
         AdvisorFrameDraw(&a->frame);
-        AdvisorFestivalDialogLive(&a->festival,gods,LaborPlayer(a));
+        AdvisorFestivalDialogLive(&a->festival,gods,AdvisorPlayer(a));
         h->graphics.redrawRequested=0;
     }
     UiRedrawSet(h,1);
@@ -2792,7 +2787,7 @@ static int32_t HoldFestivalFrame(WindowsAdvisors *a,int32_t mouseX,int32_t mouse
     const SavedSceneStorage *const saved=MissionSceneStorage(a->scene);
     const int16_t *const gods=MissionSceneGodsEnabled(a->scene);
     if(!a->religionBound||gods==NULL||a->provisions.resourceImages==NULL) return 0;
-    const FestivalWindowState s={.players=(FestivalPlayer *)(void *)saved->view.players,
+    const FestivalWindowState s={.players=saved->view.players,
         .currentPlayer=(const uint32_t *)(const void *)saved->view.currentPlayer,.godsEnabled=gods,
         .godImageBase=a->festival.festivalImage,
         .coinImageBase=a->provisions.resourceImages,
@@ -3191,7 +3186,7 @@ static int32_t BindMessageDialog(WindowsAdvisors *a)
         .parameter=(const int32_t *)(const void *)&m->dialogParameter,
         .resource=&a->dialogResource,
         .currentPlayer=saved->view.currentPlayer,
-        .players=(const uint8_t *)(const void *)saved->view.players,
+        .players=saved->view.players,
         .alternateNames=&h->settings.classicalNames,
         .cities=(const EmpireCityRecord *)(const void *)saved->view.empireCities,
         /* 0x00785D70 count, 0x00785D74 records of the event manager. */
@@ -3500,7 +3495,7 @@ static int32_t BindWorldMap(WindowsAdvisors *a)
     a->worldRequestStatus=(RequestStatusContext){
         .events=(ScenarioEvent *)(void *)(manager+4),
         .eventCount=(const int32_t *)(const void *)manager,
-        .players=(const uint8_t *)(const void *)saved->view.players,
+        .players=saved->view.players,
         .currentPlayer=(const uint32_t *)(const void *)saved->view.currentPlayer,
         .routeKinds=&((const EmpireRouteRecord *)(const void *)routes)->kind, /* 7770F0 */
         .objects=a->worldTravel.objects,.cities=a->worldTravel.cities,
@@ -3557,7 +3552,7 @@ static int32_t BindWorldMap(WindowsAdvisors *a)
         .arrowImages=WORLD_GROUP(0x00f56974u),.focusSecondary=&a->worldRouteFocus,
         .textWidth=a->globals.textWidth,.objects=objects,.cities=a->request.cities,
         .limits=limits,.traded=traded,.routes=(const EmpireRouteRecord *)(const void *)routes,
-        .players=(const uint8_t *)(const void *)saved->view.players,
+        .players=saved->view.players,
         .currentPlayer=(const int32_t *)(const void *)saved->view.currentPlayer,
         .numberSuffix=worldNumberSuffix,.draw=&a->worldTradeOps};
     a->worldHit=(EmpireHitTestView){.rightWentDown=&h->gameInput->mouse.rightButtonPressed,
@@ -3918,7 +3913,7 @@ static int32_t MissionEndScore(void *d,int32_t months) /* 0x0041C380 */
     WindowsAdvisors *const a=d;
     const SavedSceneStorage *const saved=MissionSceneStorage(a->scene);
     const CityScoreContext c={(const uint8_t *)(const void *)saved->view.buildings,
-        (const uint8_t *)(const void *)saved->view.players,
+        saved->view.players,
         (const uint32_t *)(const void *)saved->view.currentPlayer,missionEndMonumentPoints};
     const CityScoreOperations o={a,MissionEndPyramid,MissionEndProgress};
     return CityScore(&c,&o,months);
@@ -3939,7 +3934,7 @@ static int32_t MissionEndCountMonuments(void *d) /* 0x004192B0 */
    prosperity +0x42D0, kingdom +0x42D8, population +0x24, treasury +0x0C. */
 static int32_t MissionEndRating(void *d,int32_t text)
 {
-    const ScenarioPlayerRuntime *const p=AdvisorPlayer(d);
+    const CityRecord *const p=AdvisorPlayer(d);
     return text==0?p->cultureRating:text==1?p->prosperityRating:text==3?p->kingdomRating:
         text==4?p->population:p->treasury;
 }
@@ -4009,7 +4004,7 @@ static void MissionEndStore(void *d,int32_t index,int32_t count,int32_t score,in
     WindowsStartupHost *const h=a->host;
     const SavedSceneStorage *const saved=MissionSceneStorage(a->scene);
     const HighScoreStoreLiveState s={h->highScores->records,
-        (const uint8_t *)(const void *)saved->view.players,saved->view.currentPlayer,
+        saved->view.players,saved->view.currentPlayer,
         h->settings.playerName,"save\\highscore.jas",MissionEndSaveScores,NULL};
     HighScoreStoreLive(&s,index,count,score,months);
 }
@@ -4032,7 +4027,7 @@ static void MissionEndBaseline(void *d,int32_t index,int32_t count,int32_t score
     const SavedSceneStorage *const saved=MissionSceneStorage(a->scene);
     const MissionResultContext c={
         (MissionResultRecordContext *)(void *)h->campaign.missionRecords,
-        (const uint8_t *)(const void *)saved->view.players,
+        saved->view.players,
         (const uint32_t *)(const void *)saved->view.currentPlayer,h->settings.playerName,
         a,a,MissionEndRecordPath,MissionEndSaveProfile};
     MissionResultRecord(&c,index,count,score,months);
@@ -4890,7 +4885,7 @@ static int32_t AdvisorsFrameBody(WindowsAdvisors *a,int32_t mouseX,int32_t mouse
         /* 4D71C0 case 0x4F: 0x00538050 alone over the page; no foreground; input:
            right click -> 7, else the advisor button of player+0x4768 when 6FDC88 enables it
            (its image tip 0x00425BC0 at +32,+272 from 40 plus the advisor). */
-        ScenarioPlayerRuntime *const p=AdvisorPlayer(a);
+        CityRecord *const p=AdvisorPlayer(a);
         if(!a->summaryBound||a->open.tutorialAdvisors==NULL) return 0;
         if(h->graphics.redrawRequested!=0||a->shown==0) {
             a->shown=1;
@@ -5054,8 +5049,8 @@ static void AdvisorsTooltip(WindowsAdvisors *a)
     EmpireTradeTooltipView *trade=NULL;
     const SavedSceneStorage *const saved=MissionSceneStorage(a->scene);
     if(*a->currentWindow==WindowWorldMap&&t->objects!=NULL&&t->players!=NULL) {
-        const ScenarioPlayerRuntime *const player=
-            (const ScenarioPlayerRuntime *)(const void *)t->players+*t->currentPlayer;
+        const CityRecord *const player=
+            t->players+*t->currentPlayer;
         const int16_t ra[3]={player->raTradeBonusMonths, /* the Ra trade modifiers */
             player->raTradePenaltyMonths,player->raTradeMinorPenaltyMonths};
         a->worldTip=(EmpireTradeTooltipView){.objects=t->objects,.cities=t->cities,
@@ -5085,7 +5080,7 @@ static void AdvisorsTooltip(WindowsAdvisors *a)
         .editorSoldRows=editorMap?a->empireSellRows:NULL,
         .editorTradeRows=editorMap?a->empireTradeRows:NULL,
         .gods=(const uint16_t *)(const void *)MissionSceneGodsEnabled(a->scene),
-        .players=(const uint8_t *)(const void *)saved->view.players,
+        .players=saved->view.players,
         .currentPlayer=(const int32_t *)(const void *)saved->view.currentPlayer,
         .luxury=a->resourcesBound?&a->luxury:NULL};
     WindowsCityUiTooltipFrame(h,&owner);

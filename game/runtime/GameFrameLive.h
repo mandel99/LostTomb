@@ -11,6 +11,7 @@
 #include "runtime/CrtQuicktimeGlue.h"
 #include "runtime/SoundStreamFade.h"
 #include "runtime/CursorSelection.h"
+#include "scenario/PlayerRecord.h"
 /* Native record slices; only observed fields named. */
 typedef struct FrameFormationLive {
     uint8_t reserved[0xc];
@@ -19,17 +20,8 @@ typedef struct FrameFormationLive {
     int16_t native32;
     uint8_t reserved3[0x90-0x34];
 } FrameFormationLive;
-typedef struct FramePlayerLive {
-    uint8_t reserved[0x4634];
-    int32_t enemies;
-    uint8_t reserved2[0x49a0-0x4638];
-    int32_t boatsOut;
-    uint8_t reserved3[0x49d8-0x49a4];
-} FramePlayerLive;
 _Static_assert(sizeof(FrameFormationLive)==0x90,"formation stride");
 _Static_assert(offsetof(FrameFormationLive,native32)==0x32,"formation field");
-_Static_assert(sizeof(FramePlayerLive)==0x49d8,"player stride");
-_Static_assert(offsetof(FramePlayerLive,boatsOut)==0x49a0,"player field");
 typedef struct FrameMessageLive {
     uint32_t hwnd,message,wparam,lparam,time;
     int32_t x,y;
@@ -88,7 +80,7 @@ typedef struct GameFrameLiveState {
     const TransportCursorGrid *transportGrid;
     const uint32_t *transportColumn,*transportRow,*transportOrigin; /* 0x00BCA2C8/BCA2CC/BCA2D8 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    const FramePlayerLive *players; /* 0x00EA1870 */
+    const CityRecord *players; /* 0x00EA1870 */
     int32_t *battleActive; /* 0x00E92BF0 */
     int32_t *musicFadeRequested; /* 0x00F55B8C */
     const int32_t *speechFadeRequested; /* 0x00F55B90 */

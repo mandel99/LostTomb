@@ -47,9 +47,9 @@ static void Append(const BazaarSourceContext *c, int32_t index, int32_t id,
     c->counts[index] = n + 1;
 }
 
-static const ScenarioPlayerRuntime *Player(const BazaarSourceContext *c)
+static const CityRecord *Player(const BazaarSourceContext *c)
 {
-    return (const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer;
+    return c->players + *c->currentPlayer;
 }
 
 void BazaarFindSources(const BazaarSourceContext *c,

@@ -11,9 +11,9 @@
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingStateIds.h"
 
-static ScenarioPlayerRuntime *Player(const HouseFoodContext *c)
+static CityRecord *Player(const HouseFoodContext *c)
 {
-    return (ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer;
+    return c->players + *c->currentPlayer;
 }
 
 /* HouseFoodTypes views the house model rows from their foodTypes field (0x0070CDF4). */
@@ -48,12 +48,12 @@ void HouseFoodConsumption(const HouseFoodContext *c,
     const HouseFoodOperations *o)
 {
     int32_t rate, total = 0;
-    ScenarioPlayerRuntime *p;
+    CityRecord *p;
 
     o->rebuildFood(o->userData, *c->currentPlayer);
     p = Player(c);
     p->prosperitySupplyLevel = 0;
-    p->nativeValue0020 = 0;
+    p->unusedFoodState = 0;
     rate = o->consumptionRate(o->userData, *c->currentPlayer);
     Player(c)->prosperitySupplyLevel = 1;
     for (int32_t id = 1; id <= *c->highestBuilding; ++id) {

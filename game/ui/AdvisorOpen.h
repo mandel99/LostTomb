@@ -15,8 +15,7 @@ typedef struct AdvisorOpenContext {
     uint32_t *activeAdvisor; /* 0x00605A44 */
     uint32_t *savedAdvisor; /* 0x00E38EA4, the saved settings' last advisor */
     uint32_t *animationStep; /* 0x00F53F48 */
-    /* The players viewed from their resource list filter. */
-    uint8_t *giftNotificationBanks; /* 0x00EA623C */
+    CityRecord *players; /* 0x00EA1870 */
     const AdvisorInitializeContext *initialize;
     const MessageDialogLiveCloseContext *closeDialog;
     CityWarningContext *warnings;
@@ -26,8 +25,7 @@ typedef struct AdvisorOpenContext {
 static inline void AdvisorOpenClearListFilter(const AdvisorOpenContext *c,
     uint32_t player)
 {
-    ((ScenarioPlayerRuntime *)(void *)(c->giftNotificationBanks
-        - offsetof(ScenarioPlayerRuntime, resourceListFilter)) + player)->resourceListFilter = 0;
+    c->players[player].resourceListFilter = 0;
 }
 
 /* Complete0040A0E0. Shared window/redraw pointers alias closeDialog's fields.

@@ -82,7 +82,7 @@ void CityResourceDetermineAvailable(
             ++*c->foodCount;
         }
     }
-    ScenarioPlayerRuntime *p = &s->players[*s->currentPlayer];
+    CityRecord *p = &s->players[*s->currentPlayer];
     for (int32_t i = 0; i < *c->resourceCount; ++i)
         if (c->resources[i] != 0) p->resourceKnown[c->resources[i]] = 1;
     for (int32_t i = 0; i < *c->foodCount; ++i)
@@ -97,7 +97,7 @@ _Static_assert(offsetof(ScenarioEvent, type) == 2 &&
 
 static uint32_t CanImport(const EmpireSupplyContext *c, int32_t resource)
 {
-    const ScenarioPlayerRuntime *p = &c->players[*c->currentPlayer];
+    const CityRecord *p = &c->players[*c->currentPlayer];
     return EmpireCanImportResource(c->cities, c->routeLimits,
         resource, p->raTradeBonusMonths, p->raTradePenaltyMonths,
         p->raTradeMinorPenaltyMonths);
@@ -106,7 +106,7 @@ static uint32_t CanImport(const EmpireSupplyContext *c, int32_t resource)
 static uint32_t CanImportPotentially(const EmpireSupplyContext *c,
     int32_t resource)
 {
-    const ScenarioPlayerRuntime *p = &c->players[*c->currentPlayer];
+    const CityRecord *p = &c->players[*c->currentPlayer];
     return EmpireCanImportResourcePotentially(c->cities, c->routeLimits,
         resource, p->raTradeBonusMonths, p->raTradePenaltyMonths,
         p->raTradeMinorPenaltyMonths);

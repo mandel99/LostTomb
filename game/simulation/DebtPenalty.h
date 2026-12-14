@@ -3,9 +3,10 @@
 #include <stdint.h>
 
 #include "ui/CityMessagePublish.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct DebtPenaltyContext {
-    uint8_t *players;                       /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players;                       /* 0x00EA1870 */
     const uint32_t *currentPlayer;         /* 0x00EAAC28 */
     const int32_t *difficulty;              /* 0x00E39080 */
     const int32_t *penalties;               /* 0x005DA330, 51 DWORDs; index difficulty * 10 + years */

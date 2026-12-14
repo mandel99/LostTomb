@@ -18,14 +18,14 @@ _Static_assert(offsetof(WalkerQueryRecord, unusedCombatCell) == 0x124 &&
     offsetof(WalkerQueryRecord, combatAttack) == 0x150 &&
     offsetof(WalkerQueryRecord, movementPhase) == 0x154 &&
     offsetof(WalkerQueryRecord, combatAttackBonus) == 0x158 &&
-    offsetof(ScenarioPlayerRuntime, boatsOut) == 0x49a0,
+    offsetof(CityRecord, boatsOut) == 0x49a0,
     "combat init fields keep the native offsets");
 
 void WalkerInitCombat(WalkerCombatInitContext *c, int32_t walkerId)
 {
     WalkerQueryRecord *w = &c->walkers[walkerId];
-    ScenarioPlayerRuntime *player =
-        (ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer;
+    CityRecord *player =
+        c->players + *c->currentPlayer;
 
     w->unusedCombatCell = 0;
     w->hitPoints = c->properties[w->type].maximumDamage;

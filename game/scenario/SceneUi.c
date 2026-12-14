@@ -6,10 +6,10 @@
 #include "building/BuildingTypeIds.h"
 #include "religion/GodIds.h"
 
-_Static_assert(offsetof(ScenarioPlayerRuntime, schoolAgePopulation)==0x2c &&
-    offsetof(ScenarioPlayerRuntime, academyAgePopulation)==0x30 &&
-    offsetof(ScenarioPlayerRuntime, templeComplexEnabled)==0x4478 &&
-    offsetof(ScenarioPlayerRuntime, templeComplexBuildingId)==0x472c,
+_Static_assert(offsetof(CityRecord, schoolAgePopulation)==0x2c &&
+    offsetof(CityRecord, academyAgePopulation)==0x30 &&
+    offsetof(CityRecord, templeComplexPlaced)==0x4478 &&
+    offsetof(CityRecord, templeComplexBuildingId)==0x472c,
     "native loaded scene UI fields");
 
 static int32_t Percentage(uint32_t amount, int32_t population)
@@ -23,7 +23,7 @@ void CityUpdateServiceCoverage(SceneUi *c)
 {
     static const uint8_t types[5] = {Booth,Bandstand,Pavilion,SenetHouse,Zoo};
     static const uint32_t capacity[5] = {400,700,1200,5000,7500};
-    ScenarioPlayerRuntime *p = &c->players[*c->currentPlayer];
+    CityRecord *p = &c->players[*c->currentPlayer];
     CityServiceCoverage *out = c->coverage;
     const uint32_t *active = c->activeBuildings;
     uint32_t sum = 0;

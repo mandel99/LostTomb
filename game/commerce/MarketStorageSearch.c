@@ -25,7 +25,7 @@ static const int32_t goodsResource[4] = { Pottery, LuxuryGoods, Linen, Beer };
 static int32_t Stockpiled(const MarketStorageSearchContext *c, int32_t resource)
 {
     int32_t v;
-    v = ((const ScenarioPlayerRuntime *)(const void *)c->players +
+    v = (c->players +
         *c->currentPlayer)->resourceStockpiled[resource];
     return v;
 }
@@ -33,7 +33,7 @@ static int32_t Stockpiled(const MarketStorageSearchContext *c, int32_t resource)
 static int16_t TradeStatusOf(const MarketStorageSearchContext *c, int32_t resource)
 {
     int16_t v;
-    v = ((const ScenarioPlayerRuntime *)(const void *)c->players +
+    v = (c->players +
         *c->currentPlayer)->tradeStatus[resource];
     return v;
 }

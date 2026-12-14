@@ -2,6 +2,7 @@
 #include "ui/WindowDrawOperations.h"
 #include "commerce/EmpireQueries.h"
 #include "commerce/LuxuryGoods.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct ResourceListPrice {
     int32_t first, second;
@@ -10,7 +11,7 @@ _Static_assert(sizeof(ResourceListPrice)==8,"price stride");
 typedef struct ResourceListLive {
     const WindowGlobals *g;
     const WindowDrawOperations *draw;
-    uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t *resourceCount; /* 0x00F53E6C */
     const int32_t *resourceIds; /* 0x00F53E70: first resource (native 1-based index) */

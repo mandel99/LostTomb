@@ -36,7 +36,7 @@ static void Markers(const TripleGhostContext *c, const TripleGhostOperations *o,
 void TripleBuildingGhostDraw(const TripleGhostContext *c,
     const TripleGhostOperations *o)
 {
-    const ScenarioPlayerRuntime *p = (const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer;
+    const CityRecord *p = c->players + *c->currentPlayer;
     const int32_t o2 = *c->orientation / 2;
     const int32_t tw2 = *c->tileWidth2, th2 = *c->tileHeight2;
     const int32_t tw3 = *c->tileWidth3, th3 = *c->tileHeight3;

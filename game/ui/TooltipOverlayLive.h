@@ -3,6 +3,7 @@
 #include "commerce/ResourceSupply.h"
 #include "runtime/TextLoading.h"
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 /* All pointers refer to shared live state. Native-valid grid, overlay, building,
    model and player indices and sufficient composed-text storage are required. */
 typedef struct TooltipOverlayRule {uint8_t houseMode,needsBuilding,needsFertility;} TooltipOverlayRule;
@@ -20,7 +21,7 @@ typedef struct TooltipOverlayLive {
     const EmpireSupplyContext *supply;
     const EmpireCityRecord *cities;
     const EmpireTradeAmounts *limits;
-    const uint8_t *players; /* 0x00EA1870, stride 49D8 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     TextSelection *selection; /* 0x00E20764, current 0x00E20768 */
     char *integerText; /* 0x00E34238, 256 bytes */

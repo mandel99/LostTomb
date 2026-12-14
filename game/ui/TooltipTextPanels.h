@@ -1,4 +1,5 @@
 #pragma once
+#include "scenario/PlayerRecord.h"
 
 #include "ui/TooltipGoods.h"
 #include "ui/RichText.h"
@@ -12,11 +13,10 @@ typedef struct ComposedTooltipContext {
     const uint8_t *text;
 } ComposedTooltipContext;
 
-/* The senate panel reads the current player's city record: records
-   0x00EA1870 of 0x49D8 bytes indexed by 0x00EAAC28. */
+/* The senate panel reads the current player's city record. */
 typedef struct SenateTooltipContext {
     const TooltipGoodsDrawing *drawing;
-    const uint8_t *cityRecords;  /* 0x00EA1870 */
+    const CityRecord *players;   /* 0x00EA1870 */
     const int32_t *playerIndex;  /* 0x00EAAC28 */
     char *numberScratch;
     const char *percentSuffix;   /* 0x005E03FC */

@@ -3,7 +3,7 @@
 #include "scenario/PlayerRecord.h"
 /* The player records read by the native 0052A250 routine. */
 typedef struct FinancePlayerRecord {
-    ScenarioPlayerRuntime player;
+    CityRecord player;
 } FinancePlayerRecord;
 typedef struct FinanceAdvisorLive {
     WindowGlobals g;

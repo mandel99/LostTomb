@@ -58,6 +58,7 @@
 #include "rendering/CityObjectLayers.h"
 #include "rendering/CityBuildingGhost.h"
 #include "ui/CityDebugGrid.h"
+#include "scenario/PlayerRecord.h"
 #include "ui/CityMapInput.h"
 #include "monuments/PyramidPlacementTables.h"
 #include "platform/WindowsMessageList.h"
@@ -372,7 +373,7 @@ static uint32_t OverlayCanImport(void *data,int32_t resource) /* 0x004439C0 */
     const EmpireSupplyContext *const supply=
         MissionSceneResourceAvailability(r->scene)->supply;
     const SavedSceneStorage *const saved=MissionSceneStorage(r->scene);
-    const ScenarioPlayerRuntime *const player=
+    const CityRecord *const player=
         &saved->view.players[*saved->view.currentPlayer];
     return EmpireCanImportResourcePotentially(supply->cities,supply->routeLimits,
         resource,player->raTradeBonusMonths,player->raTradePenaltyMonths,
@@ -673,7 +674,7 @@ static CampaignContinueState ContinueState(WindowsMissionRuntime *r)
        continue owner reads its low byte. */
     r->selectedChoice=r->host->campaignStatus;
     const SavedSceneStorage *s=MissionSceneStorage(r->scene);
-    ScenarioPlayerRuntime *p=&s->view.players[*s->view.currentPlayer];
+    CityRecord *p=&s->view.players[*s->view.currentPlayer];
     return (CampaignContinueState){
         .index=&r->host->campaignIndex,.settings=&r->host->settings,
         .currentWindowId=r->window,.transitionMode=&r->transitionMode,
@@ -720,7 +721,7 @@ void WindowsAdjustDifficulty(WindowsStartupHost *host,
 {
     DifficultyTarget t={host,scene};
     const SavedSceneStorage *s=MissionSceneStorage(scene);
-    ScenarioPlayerRuntime *p=&s->view.players[*s->view.currentPlayer];
+    CityRecord *p=&s->view.players[*s->view.currentPlayer];
     int32_t value=((const ScenarioMetadata *)(const void *)s->view.metadata)->initialFunds;
     const MapSelectionOperations ops={.userData=&t,
         .refreshDifficultyA=DifficultyBuildings,.refreshDifficultyB=DifficultyFigures,
@@ -1275,7 +1276,7 @@ static void MissionAutosave(WindowsMissionRuntime *r)
     const SavedSceneStorage *const s=MissionSceneStorage(r->scene);
     if(s==NULL||s->view.players==NULL||s->view.currentPlayer==NULL||
        s->view.gameIsReplay==NULL) return;
-    ScenarioPlayerRuntime *const p=&s->view.players[*s->view.currentPlayer];
+    CityRecord *const p=&s->view.players[*s->view.currentPlayer];
     const AutosaveDispatchState state={
         .event54SuppressFlood=(const int32_t *)(const void *)
             &r->host->editorActive,                          /* 0x00605A3C */
@@ -1448,14 +1449,12 @@ static void MissionMusicFrame(WindowsMissionRuntime *r,uint8_t window)
     const SavedSceneStorage *const saved=MissionSceneStorage(r->scene);
     uint32_t *delayMs=NULL;
     MusicManager *const music=WindowsGameInputMusic(h->gameInput,&delayMs);
-    _Static_assert(sizeof(ScenarioPlayerRuntime)==sizeof(FramePlayerLive),
-        "native player stride");
     if(music==NULL) return;
-    const ScenarioPlayerRuntime *const player=
+    const CityRecord *const player=
         &saved->view.players[*saved->view.currentPlayer];
-    const FramePlayerLive *const framePlayer=
-        (const FramePlayerLive *)(const void *)player;
-    if(framePlayer->enemies<=15&&framePlayer->boatsOut<=4) {
+    const CityRecord *const framePlayer=
+        player;
+    if(framePlayer->enemiesInCity<=15&&framePlayer->boatsOut<=4) {
         if(music->battleActive==1) {
             r->musicFade=1;
             music->battleActive=0;
@@ -1641,7 +1640,7 @@ int32_t WindowsMissionRuntimeGameFrame(
        prompt 0x0041D210 and its input 0x0041D310 over the frozen city. */
     if(entryWindow==WindowCheatInput) {
         const int32_t player=*saved->view.currentPlayer;
-        ScenarioPlayerRuntime *const record=saved->view.players!=NULL&&player>=0&&
+        CityRecord *const record=saved->view.players!=NULL&&player>=0&&
             player<SavedPlayerRecords?&saved->view.players[player]:NULL;
         WindowsSimulationNewGameCellsContext gameCells={0};
         WindowsSimulationNewGameCells(r->simulation,&gameCells);
@@ -2173,7 +2172,7 @@ int32_t WindowsMissionRuntimeGameFrame(
            current tile is the host's 0x00BCA2C4, as the pyramid preview uses it. */
         MapSurfaceContext *const tipSurface=MissionSceneSurface(r->scene);
         const WindowsTooltipOwner owner={
-            .players=(const uint8_t *)(const void *)saved->view.players,
+            .players=saved->view.players,
             .currentPlayer=(const int32_t *)(const void *)saved->view.currentPlayer,
             .editorActive=(const int32_t *)(const void *)&h->editorActive,
             .editorPreview=&WindowsEditorCells()->preview,

@@ -9,9 +9,9 @@
 #include "building/BuildingTypeIds.h"
 #include "commerce/TradeIds.h"
 
-static const ScenarioPlayerRuntime *Player(const YardImportContext *c)
+static const CityRecord *Player(const YardImportContext *c)
 {
-    return (const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer;
+    return c->players + *c->currentPlayer;
 }
 
 int32_t YardImportCapacity(const YardImportContext *c, int32_t yard,

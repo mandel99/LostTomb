@@ -13,8 +13,8 @@ _Static_assert(offsetof(ScenarioEvent,itemRuntimeValue)==4 && offsetof(ScenarioE
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t Sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
 static int32_t Mul(int32_t a,int32_t b){return (int32_t)((uint32_t)a*(uint32_t)b);}
-static const ScenarioPlayerRuntime *Player(const CitySummaryLive *c)
-{return (const ScenarioPlayerRuntime *)(const void *)c->players+(size_t)*c->currentPlayer;}
+static const CityRecord *Player(const CitySummaryLive *c)
+{return c->players+(size_t)*c->currentPlayer;}
 static int32_t Font(const CitySummaryLive*c,int i){return c->g->fonts[i];}
 #define Good FontF94
 #define Normal FontHeading
@@ -47,11 +47,11 @@ void CitySummaryDrawLive(const CitySummaryLive*c){
     else if(a>=100)Msg(c,1,0x1f,Font(c,Good));
     else {f=Font(c,a<30?BAD:a<50?Normal:Good);Msg(c,1,a/10+0x15,f);if(Player(c)->happiness<50&&(b=Player(c)->sentimentLowMoodCause)!=LowMoodCauseNone)Label(c,1,0x3d,Add(b,0x1f),f,Dx(c));}
     Heading(c,2);a=Player(c)->migrationState;f=Font(c,Good);
-    if(a==0){if(Add(Player(c)->kingdomSoldiersPresent,Player(c)->enemyPresenceTicks)>3){e=0x2b;f=Font(c,BAD);}
+    if(a==0){if(Add(Player(c)->kingdomSoldiersPresent,Player(c)->enemiesInCity)>3){e=0x2b;f=Font(c,BAD);}
         else if(Player(c)->migrationNewcomers>=5)e=0x2c;
-        else if(Player(c)->refusedImmigrantsToday==0&&Player(c)->roomInHouses>0){if(Player(c)->migrationPercentage>=80)e=0x2c;else{e=Add(Player(c)->noImmigrationCause,0x2e);f=Font(c,BAD);}}
+        else if(Player(c)->refusedImmigrantsToday==0&&Player(c)->roomInHouses>0){if(Player(c)->migrationPercentage>=80)e=0x2c;else{e=Add(Player(c)->migrationReason,0x2e);f=Font(c,BAD);}}
         else{e=0x2d;f=Font(c,BAD);}}
-    else if(a==1){e=Player(c)->refusedImmigrantsToday==0&&Player(c)->roomInHouses>0?Add(Player(c)->noImmigrationCause,0x35):0x34;f=Font(c,BAD);}
+    else if(a==1){e=Player(c)->refusedImmigrantsToday==0&&Player(c)->roomInHouses>0?Add(Player(c)->migrationReason,0x35):0x34;f=Font(c,BAD);}
     else e=0x3b;
     Msg(c,2,e,f);
     Heading(c,3);a=Player(c)->unemploymentRate;b=Player(c)->laborUnfilled;f=Font(c,Good);
@@ -86,7 +86,7 @@ void CitySummaryDrawLive(const CitySummaryLive*c){
     for(ScenarioEvent*t=ScenarioRequestNextActive(c->events,*c->eventCount,0);t;t=ScenarioRequestNextActive(c->events,*c->eventCount,t)){
         if(t->itemRuntimeValue==0x25){if(EventRecordIsPendingRequest((const uint8_t*)t))active=1;if(t->state==RequestReceived)waiting=1;if(t->state==RequestTroopsReturn||t->state==RequestTroopsReturnTooLate)arrived=1;}}
     Heading(c,10);f=Font(c,Good);
-    if(Player(c)->kingdomSoldiersPresent){e=0xae;f=Font(c,BAD);}else if(Player(c)->enemyPresenceTicks){e=0xad;f=Font(c,BAD);}else if(MessageInvasionRunning(c->messages)){e=0xac;f=Font(c,BAD);}else if(arrived||waiting)e=0xb0;else if(active)e=0xaf;else e=Player(c)->soldiers>=0?0xab:0xaa;
+    if(Player(c)->kingdomSoldiersPresent){e=0xae;f=Font(c,BAD);}else if(Player(c)->enemiesInCity){e=0xad;f=Font(c,BAD);}else if(MessageInvasionRunning(c->messages)){e=0xac;f=Font(c,BAD);}else if(arrived||waiting)e=0xb0;else if(active)e=0xaf;else e=Player(c)->soldiers>=0?0xab:0xaa;
     Label(c,10,0x3d,e,f,Dx(c));
     a=0;
     for(ScenarioEvent*t=ScenarioRequestNextActive(c->events,*c->eventCount,0);t;t=ScenarioRequestNextActive(c->events,*c->eventCount,t)){
@@ -110,10 +110,10 @@ int32_t CitySummaryAdviceLive(const CitySummaryLive *c,
         else if(Player(c)->happiness<100){e=0x2a;adv=AdvisorNone;}
         break;
     case 1:
-        e=Player(c)->noImmigrationCause;
+        e=Player(c)->migrationReason;
         if(e==LowMoodCauseNone||e==LowMoodCauseFood) adv=AdvisorLabor; else if(e==LowMoodCauseJobs||e==LowMoodCauseTaxes) adv=AdvisorPopulation;
         if(Player(c)->migrationState==1){
-            if(Add(Player(c)->kingdomSoldiersPresent,Player(c)->enemyPresenceTicks)<4){
+            if(Add(Player(c)->kingdomSoldiersPresent,Player(c)->enemiesInCity)<4){
                 if(Player(c)->migrationNewcomers<5){
                     if(Player(c)->refusedImmigrantsToday==0&&Player(c)->roomInHouses>0){
                         if(Player(c)->migrationPercentage<0x50) e=Add(e,0x3d); else {e=0x44;adv=AdvisorNone;}
@@ -195,7 +195,7 @@ int32_t CitySummaryAdviceLive(const CitySummaryLive *c,
         }
         adv=AdvisorMilitary;
         if(Player(c)->kingdomSoldiersPresent!=0) e=0xb5;
-        else if(Player(c)->enemyPresenceTicks!=0) e=0xb4;
+        else if(Player(c)->enemiesInCity!=0) e=0xb4;
         else if(MessageInvasionRunning(c->messages)!=0) e=0xb3;
         else if(war||threat) e=0xb7;
         else if(enabled) e=0xb6;

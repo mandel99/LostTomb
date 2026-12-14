@@ -3,7 +3,7 @@
 
 static int32_t Add(int32_t a,int32_t b)
 {return (int32_t)((uint32_t)a+(uint32_t)b);}
-static const ScenarioPlayerRuntime *Player(const CityTopbar *c)
+static const CityRecord *Player(const CityTopbar *c)
 {return &c->players[*c->currentPlayer];}
 
 /* Native0051F0A0; reused Unit02349. Keep drawing advance and all cache

@@ -2,6 +2,7 @@
 #include "walker/RecordQueries.h"
 #include "building/TypeQueries.h"
 #include "runtime/RandomGenerator.h"
+#include "scenario/PlayerRecord.h"
 
 /* Thief walker (Pharaoh.exe 0x00492770): waits beside its spawn point, walks to the
    building chosen by the criminal target search and steals a difficulty share of the
@@ -18,7 +19,7 @@ typedef struct ThiefLive {
     const int32_t *orientation; /* 0x00BCA2E0 */
     const uint32_t *difficulty; /* 0x00E39080, index 0..4 */
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
-    uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players; /* 0x00EA1870 */
     int32_t *moneyPopup; /* 0x00E950DC */
     const int32_t *walkImage; /* 0x00F55DEC */
     const int32_t *deathImage; /* 0x00F55DF4 */
@@ -52,7 +53,7 @@ typedef struct TombRobberLive {
     const int32_t *orientation; /* 0x00BCA2E0 */
     const uint32_t *difficulty; /* 0x00E39080, index 0..4 */
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
-    uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *walkImage; /* 0x00F5712C */
     const int32_t *deathImage; /* 0x00F57134 */
     const uint8_t *corpseOffsets; /* 0x005D048C */

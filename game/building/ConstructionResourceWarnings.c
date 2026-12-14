@@ -14,24 +14,24 @@ enum {
 };
 
 /* Native loads prove signed DWORD stocks and WORD trade states. */
-_Static_assert(sizeof(ScenarioPlayerRuntime)==0x49d8,"native player stride");
-static int32_t Stored(const ScenarioPlayerRuntime *player,int32_t resource)
+_Static_assert(sizeof(CityRecord)==0x49d8,"native player stride");
+static int32_t Stored(const CityRecord *player,int32_t resource)
 {
     return (int32_t)player->resourcesStored[resource];
 }
-static int16_t TradeStatusOf(const ScenarioPlayerRuntime *player,int32_t resource)
+static int16_t TradeStatusOf(const CityRecord *player,int32_t resource)
 {
     return player->tradeStatus[resource];
 }
 static uint32_t CanImport(const ConstructionResourceWarnings *c,int32_t resource)
 {
-    const ScenarioPlayerRuntime *player=&c->supply->players[*c->supply->currentPlayer];
+    const CityRecord *player=&c->supply->players[*c->supply->currentPlayer];
     return EmpireCanImportResource(c->supply->cities,c->supply->routeLimits,resource,
         player->raTradeBonusMonths,player->raTradePenaltyMonths,player->raTradeMinorPenaltyMonths);
 }
 static uint32_t CanImportPotentially(const ConstructionResourceWarnings *c,int32_t resource)
 {
-    const ScenarioPlayerRuntime *player=&c->supply->players[*c->supply->currentPlayer];
+    const CityRecord *player=&c->supply->players[*c->supply->currentPlayer];
     return EmpireCanImportResourcePotentially(c->supply->cities,c->supply->routeLimits,resource,
         player->raTradeBonusMonths,player->raTradePenaltyMonths,player->raTradeMinorPenaltyMonths);
 }
@@ -76,19 +76,19 @@ static void ShowConstructionWarning(const ConstructionResourceWarnings *c,int32_
     CityWarningPost(c->warnings,message);
 }
 
-static bool ResourceImportEnabled(const ScenarioPlayerRuntime *player, ResourceType resource)
+static bool ResourceImportEnabled(const CityRecord *player, ResourceType resource)
 {
     int16_t status = TradeStatusOf(player,resource);
     return status == TradeStatusImport || status == TradeStatusImportAsNeeded;
 }
 
-static bool RequiredInputAvailable(const ConstructionResourceWarnings *c,const ScenarioPlayerRuntime *player, const RequiredInputWarning *input)
+static bool RequiredInputAvailable(const ConstructionResourceWarnings *c,const CityRecord *player, const RequiredInputWarning *input)
 {
     return c->industryActive[input->activeIndustry] > 0 ||
            Stored(player,input->storedResource) > 0;
 }
 
-static void WarnDedicatedInput(const ConstructionResourceWarnings *c,const ScenarioPlayerRuntime *player, const RequiredInputWarning *input)
+static void WarnDedicatedInput(const ConstructionResourceWarnings *c,const CityRecord *player, const RequiredInputWarning *input)
 {
     if (input->locallyProducedResource != ResourceNone &&
         EmpireCanProduceResource(c->supply,input->locallyProducedResource)) {
@@ -100,7 +100,7 @@ static void WarnDedicatedInput(const ConstructionResourceWarnings *c,const Scena
     }
 }
 
-static void WarnGenericInput(const ConstructionResourceWarnings *c,const ScenarioPlayerRuntime *player, const RequiredInputWarning *input)
+static void WarnGenericInput(const ConstructionResourceWarnings *c,const CityRecord *player, const RequiredInputWarning *input)
 {
     if (input->locallyProducedResource != ResourceNone &&
         EmpireCanProduceResource(c->supply,input->locallyProducedResource)) {
@@ -112,7 +112,7 @@ static void WarnGenericInput(const ConstructionResourceWarnings *c,const Scenari
     }
 }
 
-static void CheckTwoRequiredInputs(const ConstructionResourceWarnings *c,const ScenarioPlayerRuntime *player,
+static void CheckTwoRequiredInputs(const ConstructionResourceWarnings *c,const CityRecord *player,
                                    const RequiredInputWarning *first,
                                    const RequiredInputWarning *second,
                                    int32_t bothMissingMessage)
@@ -138,7 +138,7 @@ static void CheckTwoRequiredInputs(const ConstructionResourceWarnings *c,const S
 
 static void ConstructionWarningCheckResource(const ConstructionResourceWarnings *c,int32_t tool, const ResourceProductionWarning *rule)
 {
-    const ScenarioPlayerRuntime *player;
+    const CityRecord *player;
 
     if ((*c->editorActive) == 1 ||
         (tool != rule->expectedTool && tool != rule->alternateTool) ||
@@ -274,7 +274,7 @@ void ConstructionWarningBricks(const ConstructionResourceWarnings *c,int32_t too
         WarningBuildingNeedsStraw, WarningBuildGrainFarm,
         WarningSetUpTradeRouteImportStraw, WarningInstructOverseerCommerceImportStraw,
     };
-    const ScenarioPlayerRuntime *player;
+    const CityRecord *player;
 
     if ((*c->editorActive) == 1 || tool != Brickworks) {
         return;
@@ -299,7 +299,7 @@ void ConstructionWarningLamps(const ConstructionResourceWarnings *c,int32_t tool
         WarningBuildingNeedsPotteryFunction, WarningBuildPotter,
         LampWarningPotteryRouteUnavailable, LampWarningPotteryImportDisabled,
     };
-    const ScenarioPlayerRuntime *player;
+    const CityRecord *player;
 
     if ((*c->editorActive) == 1 || tool != LampMaker) {
         return;
@@ -314,7 +314,7 @@ void ConstructionWarningLamps(const ConstructionResourceWarnings *c,int32_t tool
 /* Complete typed reuse, native004E3DA0. */
 void ConstructionWarningSenet(const ConstructionResourceWarnings *c,int32_t tool)
 {
-    const ScenarioPlayerRuntime *player;
+    const CityRecord *player;
     int32_t barleyPotential;
 
     if ((*c->editorActive) == 1 || tool != SenetHouse) {
@@ -361,7 +361,7 @@ void ConstructionWarningSenet(const ConstructionResourceWarnings *c,int32_t tool
 /* Complete typed reuse, native004E3F60. */
 void ConstructionWarningZoo(const ConstructionResourceWarnings *c,int32_t tool)
 {
-    const ScenarioPlayerRuntime *player;
+    const CityRecord *player;
     int32_t gameMeatPotential;
 
     if ((*c->editorActive) == 1 || tool != Zoo) {
@@ -413,7 +413,7 @@ void ConstructionWarningZoo(const ConstructionResourceWarnings *c,int32_t tool)
 /* Complete typed reuse, native004E4120. */
 void ConstructionWarningPapyrusUsers(const ConstructionResourceWarnings *c,int32_t tool)
 {
-    const ScenarioPlayerRuntime *player;
+    const CityRecord *player;
     int32_t reedsPotential;
 
     if ((*c->editorActive) == 1 || (tool != ScribalSchool && tool != Library)) {
@@ -462,7 +462,7 @@ void ConstructionWarningPapyrusUsers(const ConstructionResourceWarnings *c,int32
 /* Complete typed reuse, native004E42D0. */
 void ConstructionWarningMortuary(const ConstructionResourceWarnings *c,int32_t tool)
 {
-    const ScenarioPlayerRuntime *player;
+    const CityRecord *player;
     int32_t flaxPotential;
 
     if ((*c->editorActive) == 1 || tool != Mortuary) {
@@ -509,7 +509,7 @@ void ConstructionWarningMortuary(const ConstructionResourceWarnings *c,int32_t t
 /* Complete typed reuse, native004E4550. */
 void ConstructionWarningArtisans(const ConstructionResourceWarnings *c,int32_t tool)
 {
-    const ScenarioPlayerRuntime *player;
+    const CityRecord *player;
     int32_t hennaPotential;
 
     if ((*c->editorActive) == 1 || tool != ArtisansGuild) {
@@ -586,7 +586,7 @@ void ConstructionWarningPyramid(const ConstructionResourceWarnings *c,int32_t to
         WarningMonumentNeedsBricks, WarningBuildBrickworks,
         WarningSetUpTradeRouteImportBricks, WarningInstructOverseerCommerceImportBricks,
     };
-    const ScenarioPlayerRuntime *player;
+    const CityRecord *player;
 
     if ((*c->editorActive) == 1 || tool != Pyramid) {
         return;
@@ -620,7 +620,7 @@ void ConstructionWarningPyramid(const ConstructionResourceWarnings *c,int32_t to
 /* Complete typed reuse, native004E4ED0. */
 void ConstructionWarningPtolemaic(const ConstructionResourceWarnings *c,int32_t tool)
 {
-    const ScenarioPlayerRuntime *player;
+    const CityRecord *player;
 
     if ((*c->editorActive) == 1 ||
         (tool != Lighthouse && tool != Caesareum &&

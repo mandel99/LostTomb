@@ -44,7 +44,7 @@ int32_t CityBuildMenuNextItem(BuildMenuContext *c,
     do {
         const uint32_t index = (uint32_t)category * 30u + row;
         const int32_t kind = c->types[index];
-        const ScenarioPlayerRuntime *player;
+        const CityRecord *player;
 
         if (kind <= BuildingNone) return 0;
         switch (category) {
@@ -64,7 +64,7 @@ int32_t CityBuildMenuNextItem(BuildMenuContext *c,
                         if (c->enabled[index] != 0) return SignedBits(row);
                     } else {
                         player = &c->supply->players[*c->supply->currentPlayer];
-                        if (player->templeComplexEnabled == 0) {
+                        if (player->templeComplexPlaced == 0) {
                             if (c->enabled[other] != 0) return SignedBits(row);
                         } else {
                             const BuildingTypeRecord *buildings =
@@ -344,9 +344,9 @@ classify:
             case SubmenuStoneDefenses: submenu = MenuStoneDefenses; break;
             case SubmenuTemples: submenu = MenuTemples; break;
             case SubmenuTempleComplexes: {
-                const ScenarioPlayerRuntime *player =
+                const CityRecord *player =
                     &c->menu->supply->players[*c->menu->supply->currentPlayer];
-                submenu = player->templeComplexEnabled != 0 ? MenuComplexUpgrades : MenuTempleComplexes;
+                submenu = player->templeComplexPlaced != 0 ? MenuComplexUpgrades : MenuTempleComplexes;
                 break;
             }
             case SubmenuShrines: submenu = MenuShrines; break;

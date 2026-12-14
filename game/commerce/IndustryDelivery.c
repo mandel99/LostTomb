@@ -58,9 +58,9 @@ int IndustryAcceptsGoods(int32_t buildingType)
     }
 }
 
-static const ScenarioPlayerRuntime *DeliveryPlayer(const IndustryDeliveryContext *c)
+static const CityRecord *DeliveryPlayer(const IndustryDeliveryContext *c)
 {
-    return (const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer;
+    return c->players + *c->currentPlayer;
 }
 
 static BuildingTypeRecord *DeliveryBuilding(const IndustryDeliveryContext *c, int32_t id)
@@ -149,7 +149,7 @@ int32_t IndustryMonumentDestination(const IndustryDeliveryContext *c,
 
     (void)unusedWalker;
     (void)unused;
-    selected = (int32_t)DeliveryPlayer(c)->monumentSiteBuildingId;
+    selected = (int32_t)DeliveryPlayer(c)->recruiterBuildingId;
     b = DeliveryBuilding(c, selected);
     type = IndustryMaterialType(resource);
     if (resource != Weapons && resource != Chariots) {
@@ -197,9 +197,9 @@ static const BuildingTypeRecord *YardBld(const YardDispatchContext *c, int32_t i
     return (const BuildingTypeRecord *)(const void *)c->buildings + id;
 }
 
-static const ScenarioPlayerRuntime *YardPlayer(const YardDispatchContext *c)
+static const CityRecord *YardPlayer(const YardDispatchContext *c)
 {
-    return (const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer;
+    return c->players + *c->currentPlayer;
 }
 
 /* The yard's storage record; storagePolicies views its resource states. */
@@ -259,7 +259,7 @@ int32_t StorageYardDispatch(const YardDispatchContext *c,
     if (*c->workshopCount > 0 && *c->monumentSites != 0) {
         int32_t site;
         const BuildingTypeRecord *m;
-        site = (int32_t)YardPlayer(c)->monumentSiteBuildingId;
+        site = (int32_t)YardPlayer(c)->recruiterBuildingId;
         m = YardBld(c, site);
         if (y->roadNetworkId == m->roadNetworkId) {
             const int16_t first = m->storageLinkAmount, second = m->secondaryInputStock;

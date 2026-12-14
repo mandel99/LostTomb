@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 
 typedef struct BazaarSourceOperations {
     void *userData;
@@ -14,7 +15,7 @@ typedef struct BazaarSourceContext {
     const uint8_t *walkers;              /* 0x00BCD5F8, stride 0x184, home WORD +0x5A */
     const uint8_t *storages;             /* 0x007900BC, stride 0xC4: id WORD +0, used +4, policy +6 */
     const int32_t *storageCount;        /* 0x0078D788 */
-    const uint8_t *players;              /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players;              /* 0x00EA1870 */
     const uint32_t *currentPlayer;      /* 0x00EAAC28 */
     const uint32_t *editorActive;       /* 0x00784BBC */
     int32_t *distanceX, *distanceY;    /* 0x00D3B4FC/0x00D3B4F8 */

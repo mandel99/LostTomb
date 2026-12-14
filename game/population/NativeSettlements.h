@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 
 /* Native state of 0x0046D480, which turns map native-hut images into
    buildings (huts 0x58, meeting places 0x59, crops 0x5D) and links each hut
@@ -22,7 +23,7 @@ typedef struct NativeSettlementContext {
     const int32_t *cropsImage;       /* 0x00784CAC */
     const int32_t *nativeGroup;      /* 0x00F569D4 */
     const int32_t *cropsGroup;       /* 0x00F565DC */
-    uint8_t *players;                 /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players;                 /* 0x00EA1870 */
     const uint32_t *currentPlayer;   /* 0x00EAAC28 */
     int32_t *meetingCount;           /* 0x0078D7F0 */
     int32_t *meetingScanCount;      /* 0x0078D7F4 */

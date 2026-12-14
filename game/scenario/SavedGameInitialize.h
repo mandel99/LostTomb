@@ -85,7 +85,7 @@ typedef struct SavedGameInitializeContext {
     uint8_t *floodRevalidationPending;
     int32_t *removalUndo, *cityOverlay, *previousCityOverlay;
     BriefingState *briefing;
-    ScenarioPlayerRuntime *players;
+    CityRecord *players;
     const int32_t *currentPlayer;
     int32_t *messageScrollPosition, *messageListScroll;
     uint8_t *uiFlag;

@@ -11,7 +11,7 @@
 static int32_t Add(int32_t x,int32_t y){return (int32_t)((uint32_t)x+(uint32_t)y);}
 static int32_t Mul16(int32_t x){return (int32_t)((uint32_t)x*16u);}
 static int16_t TradeOrder(const ForegroundDispatchLiveState *c){
-    return ((const ScenarioPlayerRuntime *)(const void *)c->players+*c->currentPlayer)->tradeStatus[*c->tradeResource];
+    return (c->players+*c->currentPlayer)->tradeStatus[*c->tradeResource];
 }
 #define X (*c->g->originX)
 #define Y (*c->g->originY)

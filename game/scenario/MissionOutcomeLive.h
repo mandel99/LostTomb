@@ -2,8 +2,9 @@
 #include "scenario/TutorialComplete.h"
 #include "building/TypeQueries.h"
 #include "ui/CityMessagePublish.h"
+#include "scenario/PlayerRecord.h"
 typedef struct MissionOutcomeLive {
-    uint8_t *players; /* 0x00EA1870, stride 49D8 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const uint16_t *disabled; /* 0x00784B60 */
     uint8_t *populationFailure; /* 0x00EA17FC */

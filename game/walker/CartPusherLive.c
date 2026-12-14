@@ -34,9 +34,9 @@ static int CartReversed(uint8_t resource)
     }
 }
 
-static const ScenarioPlayerRuntime *Player(const CartPusherLive *c)
+static const CityRecord *Player(const CartPusherLive *c)
 {
-    return (const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer;
+    return c->players + *c->currentPlayer;
 }
 
 /* Direction 9: the route ended; stand still unless the tile is a ferry landing. */

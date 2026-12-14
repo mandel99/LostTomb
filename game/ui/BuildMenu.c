@@ -14,7 +14,7 @@ static uint8_t TutorialOk(const BuildMenuContext *c)
 
 static uint32_t CanImport(const BuildMenuContext *c, int32_t resource)
 {
-    const ScenarioPlayerRuntime *p =
+    const CityRecord *p =
         &c->supply->players[*c->supply->currentPlayer];
     return EmpireCanImportResourcePotentially(c->supply->cities,
         c->supply->routeLimits, resource, p->raTradeBonusMonths,
@@ -487,7 +487,7 @@ void BuildMenuUpdate(BuildMenuContext *c)
 int32_t BuildMenuCountItems(BuildMenuContext *c)
 {
     const int32_t category = *c->selectedCategory;
-    const ScenarioPlayerRuntime *p =
+    const CityRecord *p =
         &c->supply->players[*c->supply->currentPlayer];
     int32_t count = 0;
     for (int32_t row = 0; row < BuildMenuItems; ++row) {
@@ -504,7 +504,7 @@ int32_t BuildMenuCountItems(BuildMenuContext *c)
                     if (have < ScenarioGoalTextCount(c->goalTextIds))
                         enabled = 1;
                 }
-            } else if (kind == 0x61 && p->templeComplexEnabled != 0) {
+            } else if (kind == 0x61 && p->templeComplexPlaced != 0) {
                 const BuildingTypeRecord *buildings = c->monuments->demand->complex->buildings;
                 if (!TempleUpgradePresent(buildings,
                         p->templeComplexBuildingId, 1)) enabled = 1;

@@ -11,18 +11,8 @@
 #include "building/KingdomAccess.h"
 #include "building/SphinxQueries.h"
 #include "ui/TokenExpansion.h"
+#include "scenario/PlayerRecord.h"
 
-typedef struct InfoMonumentPlayerRecord {
-    uint8_t reserved[0x2a88];
-    int32_t stockpiled[36];             /* EA42F8, DWORD zero tests */
-    uint8_t reserved2[0x433a-0x2b18];
-    int16_t sphinxStage;               /* EA5BAA, signed WORD */
-    uint8_t reserved3[0x473c-0x433c];
-    int32_t monumentBuildings[3];      /* EA5FAC, DWORD IDs */
-    uint8_t reserved4[0x48f0-0x4748];
-    int32_t available[36];              /* EA6160, signed DWORD */
-    uint8_t reserved5[0x49d8-0x4980];
-} InfoMonumentPlayerRecord;
 typedef struct InfoMonumentTextResources {
     int32_t second,first; /* actual EADB30/EADB34 */
 } InfoMonumentTextResources;
@@ -50,7 +40,7 @@ typedef struct InfoMonumentsLiveContext {
     const InfoIndustryLiveContext *industry;
     RoadAccessContext *roadAccess;
     const int32_t *mapSweepCountdown; /* 0x0078D7B0 */
-    const InfoMonumentPlayerRecord *players; /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players; /* 0x00EA1870 */
     const uint32_t *currentPlayer; /* 0x00EAAC28, shared with services/industry */
     PyramidSummaryContext *pyramid;
     ComplexProgressContext *complex;

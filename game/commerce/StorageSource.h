@@ -5,6 +5,7 @@
 
 #include "building/TypeQueries.h"
 #include "map/NativeLeafQueries.h"
+#include "scenario/PlayerRecord.h"
 
 /* Storage slot records, stride 0xC4, viewed from 0x007900BC so that slot i
    holds its building WORD at +0 (0x007900BC + i * 0xC4), the in-use BYTE at +4
@@ -29,7 +30,7 @@ typedef struct StorageSourceContext {
     const BuildingTypeRecord *buildings;
     const StorageSourceSlot *slots;     /* 0x007900BC */
     const int32_t *slotCount;                 /* 0x0078D788 */
-    const uint8_t *players;                    /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players;                    /* 0x00EA1870 */
     const uint32_t *currentPlayer;
     const WaterTargetContext *distance; /* 0x0045DC50 */
     int32_t *resultX, *resultY;              /* 0x00D3B4E4/0x00D3B4E0 */

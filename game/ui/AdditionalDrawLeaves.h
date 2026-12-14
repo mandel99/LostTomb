@@ -5,9 +5,10 @@
 #include "rendering/Primitives.h"
 #include "ui/UiTextLayout.h"
 #include "ui/BitmapFont.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct AdditionalBorderBindings {
-    const uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t *flag; /* 0x007056C8 */
     const int32_t *redrawCount; /* 0x00F53F48 */

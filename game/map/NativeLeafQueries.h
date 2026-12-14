@@ -22,11 +22,6 @@ typedef struct NativeMapLeafContext {
     volatile uint32_t *cursor;                      /* 0x00BC9768 */
 } NativeMapLeafContext;
 
-typedef struct NativeDockPlayer {
-    int16_t dockIds[10]; /* EA5CD0 + player*49D8 */
-    uint8_t reserved[0x49d8-20];
-} NativeDockPlayer;
-
 typedef struct WaterTargetContext {
     const volatile WalkerQueryRecord *walkers;   /* 0x00BCD5F8 */
     volatile BuildingTypeRecord *buildings;      /* 0x007999D8 */
@@ -37,7 +32,7 @@ typedef struct WaterTargetContext {
     const volatile uint32_t *origin;                    /* 0x00BCA2D8 */
     const volatile uint32_t *currentPlayer;            /* 0x00EAAC28 */
     const volatile int32_t *dockCount;                 /* 0x00705C1C */
-    const volatile NativeDockPlayer *players;    /* 0x00EA5CD0 */
+    const volatile CityRecord *players;          /* 0x00EA1870 */
     const volatile int16_t *pointX;                    /* 0x00784B74 */
     const volatile int16_t *pointY;                    /* 0x00784B84 */
     const int32_t (*perimeterOffsets)[24];             /* 0x005CC9E0 */

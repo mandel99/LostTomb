@@ -10,17 +10,17 @@
 #include "ui/MonumentTokens.h"
 #include "ui/WindowIds.h"
 
-static const ScenarioPlayerRuntime *Crec(const uint8_t *player)
+static const CityRecord *Crec(const CityRecord *player)
 {
-    return (const ScenarioPlayerRuntime *)(const void *)player;
+    return player;
 }
 
-static ScenarioPlayerRuntime *Rec(uint8_t *player)
+static CityRecord *Rec(CityRecord *player)
 {
-    return (ScenarioPlayerRuntime *)(void *)player;
+    return player;
 }
 
-static int32_t StoredLoads(const uint8_t *player, int32_t resource)
+static int32_t StoredLoads(const CityRecord *player, int32_t resource)
 {
     return (int32_t)Crec(player)->resourcesStored[resource] / 100;
 }
@@ -90,7 +90,7 @@ void MonumentsOverseerBurialGoodsBack(const MonumentsOverseerBurialGoodsContext 
    only redraws; the tomb itself is marked complete (stage 1) at 100 percent. */
 void MonumentsOverseerBurialGoodsConsumeGoods(const MonumentsOverseerBurialGoodsSendContext *c)
 {
-    uint8_t *const player = c->dialog.player;
+    CityRecord *const player = c->dialog.player;
     const int32_t resource = Crec(player)->burialGoodsResource;
     const int32_t amount = Crec(player)->burialGoodsAmount;
     c->dialog.delivered[resource] += amount;

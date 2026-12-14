@@ -5,6 +5,7 @@
 #include "monuments/PyramidPreview.h"
 #include "monuments/PyramidTileQuery.h"
 #include "rendering/UpperSpriteDraw.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct PlacementPreviewLive {
     const CityViewState *view;
@@ -36,7 +37,7 @@ _Static_assert(sizeof(PyramidPreviewPartLive)==16,"native preview part stride");
 typedef struct PyramidDrawPreviewLiveState {
     const PlacementPreviewLive *placement;
     const PyramidPreviewContext *preview;
-    const uint8_t *players; /* 0x00EA1870, stride 49D8 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t *style,*tool; /* 0x005E4EF4, 0x005E6970 */
     const int32_t *doubleWidth,*doubleHeight; /* 0x0070E458, 0x0070E448 */
@@ -47,7 +48,7 @@ typedef struct PyramidDrawPreviewLiveState {
 void PyramidDrawPreviewLive(const PyramidDrawPreviewLiveState *); /* 004EDBB0 */
 typedef struct TempleUpgradePreviewLive {
     const PlacementPreviewLive *placement;
-    const uint8_t *players; /* 0x00EA1870, stride 49D8 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const BuildingTypeRecord *buildings; /* 0x007999D8 */
     const int16_t *buildingIds,*walkerIds; /* 0x00B4E6FC, 0x00B350DC */

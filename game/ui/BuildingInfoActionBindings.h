@@ -14,7 +14,7 @@ typedef struct BuildingInfoActionProviders {
     const BuildingInfoActionsLiveContext *actions;
     const UnitCommandUiContext *units;
     const AdvisorOpenContext *advisors;
-    ScenarioPlayerRuntime *players;
+    CityRecord *players;
     const uint32_t *currentPlayer;
     /* Same synchronous non-returning #DE endpoint contract as init bindings.
      * All diagnostic percentage statuses must leave permanently, preserving

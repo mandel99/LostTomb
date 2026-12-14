@@ -2,13 +2,14 @@
 #include "ui/WindowDrawOperations.h"
 #include "ui/TabStripDraw.h"
 #include "assets/SpriteLibraries.h"
+#include "scenario/PlayerRecord.h"
 
 /* The extra adapters bind the indicated clean owners with the host's layout,
  * font and scratch-text contexts. */
 typedef struct RatingsAdvisorLive {
     const WindowGlobals *g;
     const WindowDrawOperations *o;
-    const uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t *portraitImage; /* 0x00F5681C */
     const int32_t *backgroundImage; /* 0x00F55BC4 */

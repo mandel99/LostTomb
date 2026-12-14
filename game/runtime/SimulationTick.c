@@ -6,9 +6,9 @@ enum {
 };
 
 void CityGodsDecreaseEffectTimers(
-    ScenarioPlayerRuntime *players, int32_t currentPlayer)
+    CityRecord *players, int32_t currentPlayer)
 {
-    ScenarioPlayerRuntime *const player = &players[currentPlayer];
+    CityRecord *const player = &players[currentPlayer];
 
     if (player->raTradeBonusMonths >= 0)
         --player->raTradeBonusMonths;
@@ -16,10 +16,10 @@ void CityGodsDecreaseEffectTimers(
         --player->raTradePenaltyMonths;
     if (player->raTradeMinorPenaltyMonths >= 0)
         --player->raTradeMinorPenaltyMonths;
-    if (player->effectTimer45cc >= 0)
-        --player->effectTimer45cc;
-    if (player->effectTimer47b4 >= 0)
-        --player->effectTimer47b4;
+    if (player->raExportsBonusMonths >= 0)
+        --player->raExportsBonusMonths;
+    if (player->raNoTradeMonths >= 0)
+        --player->raNoTradeMonths;
 }
 
 void SimulationTickRun(const SimulationTickContext *context)

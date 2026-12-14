@@ -23,10 +23,10 @@ long double MonumentGoalScoreLive(const MonumentGoalScoreLiveState *c,
             /* Native spills the accumulated integral score to m64 after each goal. */
             double accumulated=0;
             for(int i=0;i<3;i++) {
-                const PlayerGoalSlotsLive *s=&c->slots[*c->currentPlayer];
-                int32_t building=s->buildings[i];
+                const CityRecord *s=&c->players[*c->currentPlayer];
+                int32_t building=s->monumentBuildingIds[i];
                 if(!building) continue;
-                const GoalDefinitionLive *goal=&c->definitions[s->definitions[i]];
+                const GoalDefinitionLive *goal=&c->definitions[s->monumentDefinitionIds[i]];
                 const BuildingTypeRecord *record=&c->buildings[building];
                 uint32_t type=(uint32_t)((int32_t)record->buildingType-183);
                 if(type>=FortGround) continue;
@@ -42,9 +42,9 @@ long double MonumentGoalScoreLive(const MonumentGoalScoreLiveState *c,
                 case 1: percent=((const uint8_t *)record)[0x55]; /* 799A2D - 7999D8 */
                     if(percent<100) incomplete=1;break;
                 case 2: {
-                    int32_t population=c->population[*c->currentPlayer].value;
-                    if(population<16) incomplete=1;
-                    percent=(population*100)/16;break;
+                    int32_t stage=c->players[*c->currentPlayer].sphinxStage;
+                    if(stage<16) incomplete=1;
+                    percent=(stage*100)/16;break;
                 }
                 case 3: percent=SunTempleProgress(c->complex,building,(int32_t *)0);goto percentageChecked;
                 case 4: percent=MausoleumProgress(c->complex,building,(int32_t *)0);goto percentageChecked;

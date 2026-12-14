@@ -8,6 +8,7 @@
 #include "ui/CityMapInput.h"
 #include "ui/GenericButtonFocus.h"
 #include "ui/BitmapFont.h"
+#include "scenario/PlayerRecord.h"
 
 struct WindowsStartupHost;
 struct WindowsCityUi;
@@ -347,7 +348,7 @@ typedef struct WindowsTooltipOwner {
     const int32_t *editorObject;
     const struct GenericButton *editorSoldRows,*editorTradeRows;
     const uint16_t *gods;       /* 0x007848E2, five words (festival rows) */
-    const uint8_t *players;     /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players;     /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     /* Window 1: the editor cells, the tile under the cursor and the city grids. */
     const int32_t *editorActive,*editorPreview; /* 0x00605A3C, 0x00605A38 */

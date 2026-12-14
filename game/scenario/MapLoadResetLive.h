@@ -9,6 +9,7 @@
 #include "ui/EmpireHitTesting.h"
 #include "runtime/CityView.h"
 #include "building/TypeQueries.h"
+#include "scenario/PlayerRecord.h"
 typedef struct RouteResetRecord {uint8_t bytes[106];} RouteResetRecord;
 typedef struct MapLoadResetContext {
     uint32_t *images;  /* 0x00B7482C */
@@ -27,7 +28,7 @@ typedef struct MapLoadResetContext {
     const RandomGeneratorContext *eventRandom; /* 0x00D3B364 */
     const int16_t *entryX,*entryY;
     const SceneMonumentAssets *assets;
-    uint8_t *players; /* 0x00EA1870, stride 49D8 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *player; /* 0x00EAAC28 */
     const EmpireImagesContext *empire;
     EmpireHitObject *hitObjects; /* 0x0077F748 */

@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "events/EventQueries.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct DebtBailoutOperations {
     void *userData;
@@ -15,7 +16,7 @@ typedef struct DebtBailoutOperations {
 } DebtBailoutOperations;
 
 typedef struct DebtBailoutState {
-    uint8_t *players;                       /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players;                       /* 0x00EA1870 */
     const uint32_t *currentPlayer;         /* 0x00EAAC28 */
     const int32_t *bailoutAmount;          /* 0x00784C94 */
     const int32_t *difficulty;              /* 0x00E39080 */

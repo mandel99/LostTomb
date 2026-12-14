@@ -44,7 +44,7 @@ __declspec(dllexport) uint32_t __cdecl fixture_run(const FixtureCase *f)
  supply.cities=PTR(const EmpireCityRecord,0x77de00);
  supply.route_limits=PTR(const EmpireTradeAmounts,0x77646c);
  supply.allowed_buildings=PTR(const int16_t,0x784ce0);
- supply.players=PTR(ScenarioPlayerRuntime,0xea1870);
+ supply.players=PTR(CityRecord,0xea1870);
  supply.current_player=PTR(const int32_t,0xeaac28);
  c.editor_active=w.editor_active;c.industry_active=PTR(const int32_t,0x78d64c);
  c.industry_total=PTR(const int32_t,0x78d6dc);c.building_totals=PTR(const int32_t,0x705af0);

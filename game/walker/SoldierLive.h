@@ -4,7 +4,7 @@
 #include "walker/RecordQueries.h"
 
 typedef struct ArmyFormation ArmyFormation;
-typedef struct ScenarioPlayerRuntime ScenarioPlayerRuntime;
+typedef struct CityRecord CityRecord;
 
 /* Live context of the player soldier action (infantry 11, archer 12,
    charioteer 13) of walker action table 0x005DC28C. */
@@ -28,7 +28,7 @@ typedef struct SoldierLive {
     void (*leaveTile)(void *, int32_t walker);                            /* 0x004B5420 */
     const int32_t *currentWalker;     /* 0x00D056F8 */
     const int32_t *currentPlayer;     /* 0x00EAAC28 */
-    ScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    CityRecord *players; /* 0x00EA1870 */
     const uint32_t *terrain;           /* 0x00AF598C */
     const int32_t *gridStart;         /* 0x00BCA2D8 */
     const int32_t *orientation;        /* 0x00BCA2E0 */

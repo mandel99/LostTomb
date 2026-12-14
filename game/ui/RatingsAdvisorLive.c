@@ -6,11 +6,11 @@
 /* The executable uses 32-bit modular addition, including signed coordinates. */
 static int32_t Add(int32_t a,int32_t b) { return (int32_t)((uint32_t)a+(uint32_t)b); }
 static int32_t Sub(int32_t a,int32_t b) { return (int32_t)((uint32_t)a-(uint32_t)b); }
-static const ScenarioPlayerRuntime *Player(const RatingsAdvisorLive *c)
-{ return (const ScenarioPlayerRuntime *)(const void *)c->players+*c->currentPlayer; }
+static const CityRecord *Player(const RatingsAdvisorLive *c)
+{ return c->players+*c->currentPlayer; }
 static int32_t Rating(const RatingsAdvisorLive *c,int32_t index)
 {
-    const ScenarioPlayerRuntime *p=Player(c);
+    const CityRecord *p=Player(c);
     switch(index){
     case 0: return p->cultureRating;
     case 1: return p->prosperityRating;

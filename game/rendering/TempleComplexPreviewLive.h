@@ -4,6 +4,7 @@
 #include "runtime/CityView.h"
 #include "assets/SpriteLibraries.h"
 #include <stddef.h>
+#include "scenario/PlayerRecord.h"
 
 typedef struct TemplePreviewOffset { int32_t x,y; } TemplePreviewOffset;
 typedef struct TemplePreviewPart {
@@ -12,21 +13,15 @@ typedef struct TemplePreviewPart {
 typedef struct TemplePreviewImageGroup {
     int32_t firstImage; uint32_t reserved;
 } TemplePreviewImageGroup;
-typedef struct TemplePreviewPlayer {
-    uint8_t reserved[0x4478];
-    int16_t fixedRotation;
-    uint8_t tail[0x49d8-0x447a];
-} TemplePreviewPlayer;
 _Static_assert(sizeof(TemplePreviewPart)==20,"native table stride");
 _Static_assert(sizeof(TemplePreviewOffset)==8,"native offset stride");
 _Static_assert(sizeof(TemplePreviewImageGroup)==8,"native group stride");
-_Static_assert(sizeof(TemplePreviewPlayer)==0x49d8 && offsetof(TemplePreviewPlayer,fixedRotation)==0x4478,"native player layout");
 typedef struct TempleComplexPreviewLiveState {
     const int32_t *cursorX,*cursorY; /* 0x00BCA304, 0x00BCA308 */
     const int32_t *viewOrientation,*gridOrigin; /* 0x00BCA2E0, 0x00BCA2D8 */
     int32_t *rotation; /* 0x00BC9714 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    const TemplePreviewPlayer *players; /* 0x00EA1870 */
+    const CityRecord *players; /* 0x00EA1870 */
     const uint32_t *terrain; /* 0x00AF598C */
     const TemplePreviewOffset *anchors; /* 0x005E00CC, 16 rows */
     const TemplePreviewPart *parts; /* 0x005DF9B0, 91 rows */

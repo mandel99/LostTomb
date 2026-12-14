@@ -1,4 +1,5 @@
 #pragma once
+#include "scenario/PlayerRecord.h"
 
 #include <stdint.h>
 
@@ -16,10 +17,6 @@ enum {
     MilitaryOverseerReturnCommand = 0x0e, /* command of 0x004B6C20 */
     MilitaryOverseerKingdomAdvisor = 4,   /* advisor shown by 0x0040A0E0 */
     MilitaryOverseerRequestRows = 5,
-    /* Player record bytes that 0x0044D520 also tests before a troop request. */
-    MilitaryOverseerPlayerLandReady = 0x4666,
-    MilitaryOverseerPlayerSeaReady = 0x4665,
-    MilitaryOverseerPlayerSeaReadyAlt = 0x4669,
     /* Popups opened through 0x004264D0 with the callback 0x0051F780. */
     MilitaryOverseerPopupRequestNeedsShip = 0x24, /* company on land, only sea requests */
     MilitaryOverseerPopupRequestNeedsLand = 0x26, /* company on a ship, only land requests */
@@ -34,7 +31,7 @@ typedef struct MilitaryOverseerActionContext {
     const int32_t *mapGridStart;         /* 0x00BCA2D8 */
     uint8_t *currentWindow;               /* 0x00E38DDA */
     uint8_t *redrawRequested;             /* 0x00E38DCA */
-    const uint8_t *player;                 /* 0x00EA1870 + 0x00EAAC28 * 0x49D8 */
+    const CityRecord *player;              /* the current city */
     const uint8_t *dispatchShown;         /* 0x005F8518 */
     int32_t *selectedRequest;             /* 0x006057E4 */
     void *userData;

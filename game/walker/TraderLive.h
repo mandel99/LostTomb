@@ -1,6 +1,7 @@
 #pragma once
 #include "walker/RecordQueries.h"
 #include "building/TypeQueries.h"
+#include "scenario/PlayerRecord.h"
 
 /* Land trade caravan (Pharaoh.exe 0x00491420, type 19) and native trader
    (0x0049A150, type 58). Both trade with storage yards picked by the trader
@@ -26,7 +27,7 @@ typedef struct TraderWalkerLive {
     const int32_t *currentWalker;     /* 0x00D056F8 */
     const int32_t *resultX;           /* 0x00D3B4E4, low WORD read */
     const int32_t *resultY;           /* 0x00D3B4E0, low WORD read */
-    const uint8_t *players;            /* 0x00EA1870, stride 0x49D8, exit tile +0x2780 */
+    const CityRecord *players;            /* 0x00EA1870 */
     const uint32_t *currentPlayer;    /* 0x00EAAC28 */
     const uint8_t *traders;            /* 0x0077DE00, 106-byte rows, route +4 */
     int32_t *routeTraded;             /* 0x0077592C, 36 DWORDs per route */

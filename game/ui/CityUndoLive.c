@@ -10,6 +10,7 @@
 #include "building/BuildMenuIds.h"
 #include "walker/WalkerMotionIds.h"
 #include "walker/WalkerTypeIds.h"
+#include "scenario/PlayerRecord.h"
 
 _Static_assert(sizeof(CityUndoFormation) == 0x90 &&
     offsetof(CityUndoFormation, legionId) == 2 &&
@@ -378,7 +379,7 @@ void CityUndoTempleComplexCreate(const CityUndoLiveContext *c,
     if (initialize != 0) {
         const uint32_t player = *c->load->currentPlayer;
         b->templeUpgrade = 0;
-        c->support->monuments->players[player].templeComplexEnabled = 1;
+        c->support->monuments->players[player].templeComplexPlaced = 1;
         *c->playerExtras[player].templeComplexUpgrades = 2;
         c->load->cities[player].templeComplexBuildingId = building;
         direction = SignedBits(*c->load->allocation->rotation * 2u -
@@ -511,7 +512,7 @@ void CityUndoRestoreBuilding(const CityUndoLiveContext *c,
         }
     }
     const uint32_t player = *c->load->currentPlayer;
-    ConstructionCity *city = &c->load->cities[player];
+    CityRecord *city = &c->load->cities[player];
     const CityUndoPlayerExtras *extras = &c->playerExtras[player];
     switch (b->buildingType) {
         case FestivalSquare:
@@ -555,7 +556,7 @@ void CityUndoRestoreBuilding(const CityUndoLiveContext *c,
             b->state = BuildingStateInUse;
             return;
         case Sphinx:
-            city->sphinxStage = *extras->sphinxStageBeforeDelete;
+            city->sphinxStage = (int16_t)*extras->sphinxStageBeforeDelete;
             (void)ConstructionMonumentRegister(c->support, building);
             b->state = BuildingStateInUse;
             return;
@@ -570,7 +571,7 @@ void CityUndoRestoreBuilding(const CityUndoLiveContext *c,
         default: break;
     }
     if (b->buildingType >= TempleComplexOsiris && b->buildingType <= TempleComplexBast) {
-        c->support->monuments->players[player].templeComplexEnabled = 1;
+        c->support->monuments->players[player].templeComplexPlaced = 1;
         *extras->templeComplexUpgrades = 2;
         city->templeComplexBuildingId = building;
     }
@@ -773,7 +774,7 @@ void CityUndoPerform(const CityUndoLiveContext *c)
     const CityUndoState *state = c->state;
     if (*state->ready != 1 || *state->available != 1) return;
     const uint32_t cost = *state->cost, player = *c->load->currentPlayer;
-    ConstructionCommitCity *city = &c->commit->cities[player];
+    CityRecord *city = &c->commit->cities[player];
     city->treasury = Add(city->treasury, SignedBits(cost));
     *state->available = 0;
     city->constructionCurrentYear -= cost;

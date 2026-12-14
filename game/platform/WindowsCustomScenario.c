@@ -1069,7 +1069,7 @@ static int32_t BindSetup(WindowsCustomScenario *c)
     const MissionSceneProgramContext *const program =
         MissionSceneProgram(c->inputs.scene);
     WindowsSimulationNewGameCellsContext sim;
-    ScenarioPlayerRuntime *const playerOne = &v->players[1];
+    CityRecord *const playerOne = &v->players[1];
     uint32_t i;
 
     WindowsSimulationNewGameCells(c->inputs.simulation, &sim);
@@ -1082,7 +1082,7 @@ static int32_t BindSetup(WindowsCustomScenario *c)
         c->warningPositions[i][1] = (int32_t)(30 + 25 * i);
     }
     c->playerInit = (ScenarioPlayerInitContext){
-        .playerRecords = (uint8_t *)(void *)v->players,     /* 0x00EA1870 */
+        .players = v->players,     /* 0x00EA1870 */
         .playerBankHeader = Cell(c, 0x00ea186cu, 2),
         .derivedFlag = MissionSceneDerivedFlag(c->inputs.scene)};
     c->invasionReset = (ScenarioInvasionResetContext){
@@ -1159,7 +1159,7 @@ static int32_t BindSetup(WindowsCustomScenario *c)
         .playerInit = &c->playerInit,
         .currentPlayer = v->currentPlayer,
         .playerFlag2 = &playerOne->playerActive,        /* 0x00EA624A */
-        .playerFlag3 = &playerOne->nativeValue0003,    /* 0x00EA624B */
+        .playerFlag3 = &playerOne->unusedOwnerFlag,    /* 0x00EA624B */
         .resetStepsBeforeInvasion = {MessageReset, GameStateInit,
             TablesClear, CitySound, StatePair, FillOnes, BuildingsClear,
             StoragesClear, FerryQueuesClear, FerryPathsClear, ShipsReset,

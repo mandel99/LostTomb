@@ -17,9 +17,9 @@ static BuildingTypeRecord *Building(CellCollapseContext *c, int32_t id)
     return (BuildingTypeRecord *)(void *)c->buildings + id;
 }
 
-static ScenarioPlayerRuntime *Player(CellCollapseContext *c)
+static CityRecord *Player(CellCollapseContext *c)
 {
-    return (ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer;
+    return c->players + *c->currentPlayer;
 }
 
 static void AddPlayer(int32_t *cell, int32_t delta)
@@ -74,7 +74,7 @@ static void RobberyLosses(CellCollapseContext *c, int32_t id)
     c->refreshMoneyValues(c->user);
     *c->moneyPopup = 1;
     {
-        ScenarioPlayerRuntime *p = Player(c);
+        CityRecord *p = Player(c);
         p->robberyCount = (int16_t)(p->robberyCount + 1);
     }
     AddPlayer(&Player(c)->stolenAmountTotal, amount);

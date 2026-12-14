@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 
 typedef struct RotatingGhostOperations {
     void *userData;
@@ -27,7 +28,7 @@ typedef struct RotatingGhostContext {
     const int32_t *partSizes;                  /* 0x005CFCD4 */
     const int32_t (*tileOffsets)[36];          /* 0x005CFE10, by orientation/2 */
     const int32_t (*pixelOffsets)[2];          /* 0x005CFCF0 */
-    const uint8_t *players;                     /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players;                     /* 0x00EA1870 */
     const uint32_t *currentPlayer;             /* 0x00EAAC28 */
     const int32_t *arrowImage;                 /* 0x00F56BE4 */
     uint16_t *drawMask;                        /* 0x0070E120 */

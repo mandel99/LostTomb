@@ -127,17 +127,11 @@ void TooltipDrawSenate(
         135, 136, 137, 138, 139, 142
     };
     const TooltipGoodsDrawing *drawing = context->drawing;
-    static const uint32_t valueOffsets[TooltipSenateRows] = {
-        offsetof(ScenarioPlayerRuntime, unemploymentRate),
-        offsetof(ScenarioPlayerRuntime, cultureRating),
-        offsetof(ScenarioPlayerRuntime, prosperityRating),
-        offsetof(ScenarioPlayerRuntime, monumentRating),
-        offsetof(ScenarioPlayerRuntime, kingdomRating),
-        offsetof(ScenarioPlayerRuntime, taxRate)
+    const CityRecord *const city = context->players + *context->playerIndex;
+    const int32_t rowValues[TooltipSenateRows] = {
+        city->unemploymentRate, city->cultureRating, city->prosperityRating,
+        city->monumentRating, city->kingdomRating, city->taxRate
     };
-    const uint8_t *const record = context->cityRecords +
-        (size_t)(uint32_t)*context->playerIndex * sizeof(ScenarioPlayerRuntime);
-    int32_t rowValues[TooltipSenateRows];
     const char *suffixes[TooltipSenateRows] = {
         context->percentSuffix, context->emptySuffix,
         context->emptySuffix, context->emptySuffix,
@@ -150,8 +144,6 @@ void TooltipDrawSenate(
     int32_t row;
     int32_t y = 0;
 
-    for (row = 0; row < TooltipSenateRows; ++row)
-        memcpy(&rowValues[row], record + valueOffsets[row], 4);
     *drawing->boxWidth = TooltipSenateWidth;
     *drawing->boxHeight = TooltipSenateHeight;
     *drawing->boxX = *drawing->mouseX < TooltipSenateRightEdge ?

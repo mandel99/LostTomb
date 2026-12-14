@@ -36,7 +36,7 @@ static int32_t Level(uint8_t v,int32_t base){return base+(v==0?0:v>=80?1:v>=20?2
 static int32_t Bands(int32_t v,int32_t base){return base+(v<=0?0:v<=200?1:v<=400?2:v<=600?3:v<=800?4:5);}
 static int32_t Percent(int32_t n,int32_t d){return ScaleValueToPercent(n,d).value;}
 static uint32_t CanImport(const TooltipOverlayLive *c,int32_t r){
-    const ScenarioPlayerRuntime *p=(const ScenarioPlayerRuntime *)(const void *)c->players+*c->currentPlayer;
+    const CityRecord *p=c->players+*c->currentPlayer;
     return EmpireCanImportResourcePotentially(c->cities,c->limits,r,p->raTradeBonusMonths,p->raTradePenaltyMonths,p->raTradeMinorPenaltyMonths);
 }
 static void Activate(const TooltipOverlayLive *c){

@@ -6,7 +6,7 @@
 _Static_assert(sizeof(SquareButtonRecord)==24,"native scroll button stride");
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t Sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
-static ScenarioPlayerRuntime *Player(const ResourceListLive *c){return (ScenarioPlayerRuntime *)(void *)c->players+*c->currentPlayer;}
+static CityRecord *Player(const ResourceListLive *c){return c->players+*c->currentPlayer;}
 static int32_t X(const ResourceListLive *c,int32_t a){return Add(*c->g->panelX,a);}
 static int32_t Y(const ResourceListLive *c,int32_t a){return Add(*c->g->panelY,a);}
 static int32_t Font(const ResourceListLive *c){return c->g->fonts[FontHeading];}
@@ -37,7 +37,7 @@ static void Scroll(const ResourceListLive *c,SquareButtonRecord *b,int32_t dx,in
 }
 static uint32_t Query(const ResourceListLive *c,int32_t r,int32_t kind){
     /* Bind the current player's Ra WORDs on every native query. */
-    const ScenarioPlayerRuntime *p=Player(c);
+    const CityRecord *p=Player(c);
     int16_t a=p->raTradeBonusMonths,b=p->raTradePenaltyMonths,d=p->raTradeMinorPenaltyMonths;
     switch(kind){
         case 0:return EmpireCanImportResource(c->cities,c->limits,r,a,b,d);

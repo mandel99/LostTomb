@@ -228,8 +228,8 @@ static int RefreshMonument(WindowsEventText *t)
     const BuildingInfoInitReports *const r = m->reports;
     const int32_t id = *m->buildingId;                             /* EADD6C */
     const BuildingTypeRecord *const b = &m->names->buildings[id];
-    const ScenarioPlayerRuntime *const player =
-        (const ScenarioPlayerRuntime *)(const void *)m->names->players +
+    const CityRecord *const player =
+        m->names->players +
         *m->names->currentPlayer;
     c->buildingId = id;
     c->buildingType = b->buildingType;

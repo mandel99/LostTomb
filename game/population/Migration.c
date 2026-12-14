@@ -9,6 +9,7 @@
 #include "ui/MessageIds.h"
 #include "building/BuildingTypeIds.h"
 #include "walker/WalkerMotionIds.h"
+#include "scenario/PlayerRecord.h"
 
 /* Native callees of other functions in this file stay separate calls, as in
    the original, instead of being inlined into their callers. */
@@ -23,7 +24,7 @@ _Static_assert(offsetof(WalkerQueryRecord, state) == 0x0e &&
     offsetof(WalkerQueryRecord, displacedPeople) == 0x64,
     "native migrant walker fields");
 
-static MigrationCity *CurrentCity(const MigrationContext *context)
+static CityRecord *CurrentCity(const MigrationContext *context)
 {
     return &context->cities[*context->currentPlayer];
 }
@@ -32,10 +33,10 @@ static MigrationCity *CurrentCity(const MigrationContext *context)
 void HousingRebuildCapacity(MigrationContext *context)
 {
     enum { MergedHouseTileCount = 4 };
-    MigrationCity *second = &context->cities[MigrationSecondPlayer];
+    CityRecord *second = &context->cities[MigrationSecondPlayer];
     uint32_t count;
 
-    PopulationClearPlayer2Capacity(second->inUse,
+    PopulationClearPlayer2Capacity(second->playerActive,
         &second->totalCapacity, &second->roomInHouses);
     HousePopulationRebuildList(
         (const BuildingTypeRecord *)context->buildings,
@@ -48,7 +49,7 @@ void HousingRebuildCapacity(MigrationContext *context)
     *context->houseIndex = (int32_t)count;
     for (uint32_t index = 0; index < count; ++index) {
         MigrationHouse *house = &context->buildings[context->houseIds[index]];
-        MigrationCity *city;
+        CityRecord *city;
         uint32_t capacity, room;
 
         house->housePopulationRoom = 0;
@@ -78,10 +79,10 @@ MigrationOutOfLine void MigrationCreateImmigrants(
     MigrationContext *context, int32_t buildingId, uint8_t people)
 {
     uint32_t playerId = *context->currentPlayer;
-    const MigrationCity *city = &context->cities[playerId];
+    const CityRecord *city = &context->cities[playerId];
     int32_t walkerId = WalkerCreate(context->walkerCreate,
         (uint8_t)playerId, MigrationWalkerImmigrant,
-        city->entryPointX, city->entryPointY, WalkerDirectionTop);
+        city->kingdomEntryX, city->kingdomEntryY, WalkerDirectionTop);
     MigrationHouse *house = &context->buildings[buildingId];
     WalkerQueryRecord *walker = &context->walkerCreate->walkers[walkerId];
     uint8_t delay;
@@ -101,7 +102,7 @@ MigrationOutOfLine void PopulationManagerProcessImmigration(
     uint32_t count = (uint32_t)*context->houseCount;
     uint32_t index = 0;
     uint32_t remaining = (uint32_t)requested;
-    MigrationCity *city;
+    CityRecord *city;
     uint32_t dailyTotal;
 
     if ((int32_t)count > 0 && (int32_t)remaining > 0) {
@@ -188,7 +189,7 @@ MigrationOutOfLine void PopulationManagerProcessEmigration(
     MigrationContext *context, int32_t requested)
 {
     uint32_t remaining = (uint32_t)requested;
-    MigrationCity *city;
+    CityRecord *city;
 
     for (uint32_t level = 0; (int32_t)remaining > 0 &&
             level < MigrationEmigrationLevels; ++level) {
@@ -233,7 +234,7 @@ MigrationOutOfLine void PopulationManagerProcessEmigration(
 MigrationOutOfLine void CityPopulationChange(
     MigrationContext *context, int32_t playerId, int32_t change)
 {
-    MigrationCity *city = &context->cities[playerId];
+    CityRecord *city = &context->cities[playerId];
     int32_t total = 0;
 
     city->populationLastChange = change;
@@ -316,10 +317,10 @@ MigrationOutOfLine void PopulationManagerUpdateMigration(
         BaseBatchSize = 12,
         OppositeDirectionDelay = 2
     };
-    MigrationCity *city = &context->cities[playerId];
+    CityRecord *city = &context->cities[playerId];
     const int32_t previous = city->migrationPercentage;
-    const int32_t sentiment = city->sentiment;
-    const MigrationCity *current;
+    const int32_t sentiment = city->happiness;
+    const CityRecord *current;
     int32_t percentage;
     uint32_t soldiers;
 
@@ -345,7 +346,7 @@ MigrationOutOfLine void PopulationManagerUpdateMigration(
         city->migrationPercentage = 0;
         return;
     }
-    soldiers = (uint32_t)current->kingdomSoldiers + (uint32_t)current->enemies;
+    soldiers = (uint32_t)current->kingdomSoldiersPresent + (uint32_t)current->enemiesInCity;
     if ((int32_t)soldiers > SoldierLimit && city->migrationPercentage > 0) {
         city->migrationPercentage = 0;
         return;
@@ -378,27 +379,10 @@ MigrationOutOfLine void PopulationManagerUpdateMigration(
     }
 }
 
-/* Prefix views of the same native city bank used by existing clean owners. */
-static HousePopulationPlayerMetrics *MetricsOf(MigrationCity *city)
-{
-    return (HousePopulationPlayerMetrics *)(void *)city;
-}
-
-static volatile PopulationLeafPlayer *LeafPlayers(MigrationContext *context)
-{
-    /* The leaf view starts 4 bytes before peopleAtAge in each city record. */
-    return (volatile PopulationLeafPlayer *)(void *)((uint8_t *)context->cities +
-        offsetof(MigrationCity, peopleAtAge) - 4);
-}
-
-_Static_assert(offsetof(PopulationLeafPlayer, peopleAtAge) == 4 &&
-    sizeof(PopulationLeafPlayer) == sizeof(MigrationCity),
-    "leaf player view shares the city stride");
-
 /* 0x004E8650: age everybody one year, then remove deaths per decade. */
 MigrationOutOfLine void PopulationManagerPopulationAgeing(MigrationContext *context)
 {
-    MigrationCity *city = CurrentCity(context);
+    CityRecord *city = CurrentCity(context);
     int32_t carry = city->peopleAtAge[99];
 
     for (int32_t age = 99; age > 0; --age) {
@@ -411,10 +395,10 @@ MigrationOutOfLine void PopulationManagerPopulationAgeing(MigrationContext *cont
         city = CurrentCity(context);
         amount = AdjustByPercentage(
             PopulationAgeGroup(city->peopleAtAge, decade),
-            context->deathRates[city->health / 10][decade]);
+            context->deathRates[city->healthRating / 10][decade]);
         amount = HousePopulationRemove(
-            (BuildingTypeRecord *)context->buildings, MetricsOf(city), amount + carry);
-        PopulationRemoveFromDecade(LeafPlayers(context),
+            (BuildingTypeRecord *)context->buildings, city, amount + carry);
+        PopulationRemoveFromDecade(context->cities,
             (int32_t)*context->currentPlayer, decade, amount);
         carry = 0;
         city = CurrentCity(context);
@@ -427,12 +411,12 @@ MigrationOutOfLine void PopulationManagerPopulationBirths(MigrationContext *cont
 {
     CurrentCity(context)->birthsThisYear = 0;
     for (int32_t group = 9; group >= 0; --group) {
-        MigrationCity *city = CurrentCity(context);
+        CityRecord *city = CurrentCity(context);
         int32_t added = AdjustByPercentage(
             PopulationAgeGroup(city->peopleAtAge, group),
             context->birthRates[group]);
         added = HousePopulationAdd((BuildingTypeRecord *)context->buildings,
-            context->houseModels, MetricsOf(city), added);
+            context->houseModels, city, added);
         city = CurrentCity(context);
         city->peopleAtAge[0] = (int16_t)(city->peopleAtAge[0] + (int16_t)added);
         city->birthsThisYear = (int32_t)((uint32_t)city->birthsThisYear + (uint32_t)added);
@@ -445,7 +429,7 @@ MigrationOutOfLine void PopulationUpdateWorkforce(MigrationContext *context)
     enum { LowerClassLevels = 14, WorkingAgePercent = 60 };
     const int32_t count = *context->houseCount;
     int32_t lower = 0, upper = 0, value;
-    MigrationCity *city;
+    CityRecord *city;
 
     *context->houseIndex = 0;
     if (count > 0) {
@@ -468,7 +452,7 @@ MigrationOutOfLine void PopulationUpdateWorkforce(MigrationContext *context)
     city->workingAgePopulation = value;
     value = AdjustByPercentage(value, WorkingAgePercent);
     city->workingAgePopulation = value;
-    city->workforce = AdjustByPercentage(value, city->lowerClassPercentage);
+    city->laborAvailable = AdjustByPercentage(value, city->lowerClassPercentage);
 }
 
 /* Batches under four people accumulate until they reach a full group. */
@@ -497,7 +481,7 @@ void PopulationManagerMonthlyUpdate(MigrationContext *context)
 {
     static const int32_t milestones[9] = {
         500, 1000, 2000, 3000, 5000, 10000, 15000, 20000, 25000 };
-    MigrationCity *city;
+    CityRecord *city;
 
     PopulationManagerUpdateMigration(context, (int32_t)*context->currentPlayer);
     city = CurrentCity(context);

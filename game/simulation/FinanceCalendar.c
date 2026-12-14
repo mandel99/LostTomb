@@ -283,14 +283,14 @@ void FinanceHandleYearChange(FinanceTaxYear *taxes,
 }
 
 /* Complete C translation of Pharaoh.exe 0x0045D4D0. */
-_Static_assert(offsetof(ScenarioPlayerRuntime,
+_Static_assert(offsetof(CityRecord,
     tradeExpenseCurrentYear) == 0x2c6c, "native player import expense");
 
-void FinancePayForImport(ScenarioPlayerRuntime *players,
+void FinancePayForImport(CityRecord *players,
     const TradePrice *prices, int32_t playerId,
     int32_t ignoredBuildingId, int32_t resource)
 {
-    ScenarioPlayerRuntime *const player = &players[playerId];
+    CityRecord *const player = &players[playerId];
     const uint32_t price = (uint32_t)prices[resource].buyPrice;
     (void)ignoredBuildingId;
     player->treasury = (int32_t)((uint32_t)player->treasury - price);
@@ -298,10 +298,10 @@ void FinancePayForImport(ScenarioPlayerRuntime *players,
 }
 
 /* Complete C translation of Pharaoh.exe 0x004E9680. */
-void FinanceProcessConstruction(ScenarioPlayerRuntime *players,
+void FinanceProcessConstruction(CityRecord *players,
     const uint32_t *editorActive, int32_t playerId, int32_t amount)
 {
-    ScenarioPlayerRuntime *player = &players[playerId];
+    CityRecord *player = &players[playerId];
     if (player->playerActive == 1u && *editorActive != 1u) {
         player->treasury =
             (int32_t)((uint32_t)player->treasury - (uint32_t)amount);

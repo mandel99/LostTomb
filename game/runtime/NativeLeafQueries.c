@@ -4,10 +4,9 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 #include "rendering/OverlayIds.h"
+#include "scenario/PlayerRecord.h"
 
 _Static_assert(sizeof(void *)==4&&offsetof(IndexedChainNode,key)==8,"native indexed node");
-_Static_assert(sizeof(PopulationLeafPlayer)==0x49d8,"native census stride");
-_Static_assert(offsetof(PopulationLeafPlayer,peopleAtAge)==4,"census WORD origin");
 _Static_assert(sizeof(ScenarioEvent)==124&&offsetof(ScenarioEvent,type)==2,"event BYTE");
 _Static_assert(offsetof(NativeLegionRecord,deploymentStatus)==0x82,"formation status WORD");
 _Static_assert(offsetof(WalkerQueryRecord,requestEventId)==0x132,"ship status WORD");
@@ -69,7 +68,7 @@ uint8_t EventDeferredAllows(const DeferredEventFilter *c,int32_t index)
 
 /* Whole current/old Unit02042 algorithm. A negative count retains native
  * nonzero/modulo32 behavior; original ten-consecutive-empty exit is kept. */
-void PopulationRemoveFromDecade(volatile PopulationLeafPlayer *players,
+void PopulationRemoveFromDecade(volatile CityRecord *players,
     int32_t player,int32_t decade,int32_t count)
 {
     uint32_t remaining=(uint32_t)count,cursor=0,misses=0;
@@ -90,7 +89,7 @@ void PopulationGraphDates(const PopulationGraphContext *c,int32_t distance)
     const uint32_t player=*c->currentPlayer;
     const int32_t years=distance/12,remainder=distance%12;
     uint32_t year,month;
-    if(c->players[player].recordedMonths<=distance){
+    if(c->players[player].populationHistory.recordedCount<=distance){
         year=(uint32_t)(int32_t)*c->scenarioStartYear;
         c->dates->startMonth=0;c->dates->startYear=(int32_t)year;
         c->dates->endMonth=remainder;

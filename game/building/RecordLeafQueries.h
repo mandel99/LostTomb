@@ -8,7 +8,7 @@
 #include "scenario/ScenarioInitCustom.h"
 
 typedef struct BuildingKingdomBindings {
-    const ScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const BuildingTypeRecord *types; /* 0x007999D8 */
     int32_t *kingdomRating; /* 0x00EA5B48 + player*0x49D8 */

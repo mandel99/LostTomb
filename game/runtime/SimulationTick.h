@@ -33,4 +33,4 @@ void SimulationTickRun(const SimulationTickContext *context);
 
 /* Native entry 0x004C51D0; advances the selected player's five timers. */
 void CityGodsDecreaseEffectTimers(
-    ScenarioPlayerRuntime *players, int32_t currentPlayer);
+    CityRecord *players, int32_t currentPlayer);

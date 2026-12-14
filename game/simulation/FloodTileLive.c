@@ -5,9 +5,8 @@
 #include "building/BuildingStateIds.h"
 #include <stddef.h>
 #include "walker/WalkerTypeIds.h"
+#include "scenario/PlayerRecord.h"
 
-_Static_assert(sizeof(FloodTilePlayer)==0x49d8, "player stride");
-_Static_assert(offsetof(FloodTilePlayer,floodFarmPolicy)==0x4998,"policy offset");
 _Static_assert(sizeof(BuildingTypeRecord)==0x108,"building stride");
 _Static_assert(offsetof(BuildingTypeRecord,demolitionMarked)==0xbf,"flood marker");
 _Static_assert(sizeof(WalkerQueryRecord)==0x184,"walker stride");
@@ -118,8 +117,8 @@ void FloodTileUpdateLive(FloodTileLiveContext *c,
                 if((uint8_t)BuildingIsFarm(c->buildings,id)==0) {
                     b->state=BuildingStateDeletedByPlayer; b->demolitionMarked=1;
                 } else {
-                    FloodTilePlayer *p=&c->players[*c->currentPlayer];
-                    if(p->floodFarmPolicy!=0) { p->floodFarmPolicy=2; b->state=BuildingStateDeletedByPlayer; }
+                    CityRecord *p=&c->players[*c->currentPlayer];
+                    if(p->osirisFloodDestroysFarms!=0) { p->osirisFloodDestroysFarms=2; b->state=BuildingStateDeletedByPlayer; }
                     else {
                         int32_t start=FarmOrigin(c,b);
                         int full=1;

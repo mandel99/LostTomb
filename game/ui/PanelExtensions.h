@@ -3,6 +3,7 @@
 #include "ui/CityPendingActions.h"
 #include "ui/MainMenu.h"
 #include "commerce/EmpireQueries.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct PanelExtensions {
     const InfoLayoutDrawContext *layout;
@@ -28,7 +29,7 @@ typedef struct PanelExtensions {
     const int32_t *iconBase; /* 0x00F571FC */
     int32_t *textWidth; /* 0x00E20778, shared with text drawing */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    const uint8_t *players; /* 0x00EA1870, stride 49D8 */
+    const CityRecord *players; /* 0x00EA1870 */
     const char *amountSuffix; /* 0x007027D4 */
     const char *numberSuffix; /* 0x0057C048 */
     const char *rateSuffix; /* 0x005E03EC */

@@ -12,6 +12,7 @@
 #include "walker/WalkerStateIds.h"
 #include "religion/GodIds.h"
 #include "building/BuildingStateIds.h"
+#include "scenario/PlayerRecord.h"
 
 enum {
     WalkerSlots = 2000,
@@ -26,7 +27,7 @@ static BuildingTypeRecord *Records(GodEffectContext *c)
     return (BuildingTypeRecord *)(void *)c->buildings;
 }
 
-static GodEffectCity *City(GodEffectContext *c)
+static CityRecord *City(GodEffectContext *c)
 {
     return &c->cities[*c->currentPlayer];
 }
@@ -47,9 +48,9 @@ static int Coin(GodEffectContext *c)
     return CrtRand(c) % 2 == 0;
 }
 
-static void ReligionManagerUpdateDeityMood(GodEffectCity *p, int32_t god, int32_t delta)
+static void ReligionManagerUpdateDeityMood(CityRecord *p, int32_t god, int32_t delta)
 {
-    p->godMood[god] = (int8_t)(uint8_t)((uint8_t)p->godMood[god] + (uint8_t)delta);
+    p->godDisplayedMoods[god] = (int8_t)(uint8_t)((uint8_t)p->godDisplayedMoods[god] + (uint8_t)delta);
 }
 
 static int32_t PartCount(const GodEffectContext *c, uint8_t variant)
@@ -250,7 +251,7 @@ void MonumentHurryWork(GodEffectContext *c, int32_t months)
 /* 0x004EA000: monthly festival countdown; holds the festival when it expires. */
 void ReligionManagerFestivalMonthlyUpdate(GodEffectContext *c)
 {
-    GodEffectCity *p = City(c);
+    CityRecord *p = City(c);
     int32_t message = 0;
 
     if (p->festivalWaitA != 0) {
@@ -303,8 +304,8 @@ void ReligionManagerFestivalMonthlyUpdate(GodEffectContext *c)
         }
     }
     *c->event54Popup = 1;
-    p->godStatusChanged = 1;
-    p->monthsSinceFestival[p->festivalGod] = 0;
+    p->monthsSinceFestival = 1;
+    p->godMonthsSinceFestival[p->festivalGod] = 0;
     switch (p->festivalSize) {
     case FestivalCommon: message = MessageCommonFestival; break;
     case FestivalLavish: message = MessageLavishFestival; break;
@@ -335,7 +336,7 @@ static void ReligionManagerPostMonumentHurry(GodEffectContext *c, int32_t god, i
 
 static void ReligionManagerMajorBlessing(GodEffectContext *c, int32_t god)
 {
-    GodEffectCity *p = City(c);
+    CityRecord *p = City(c);
 
     if ((uint32_t)god > Bast) return; /* the native jump tables: ja past the dispatcher */
     switch (god) {
@@ -346,23 +347,23 @@ static void ReligionManagerMajorBlessing(GodEffectContext *c, int32_t god)
             return;
         }
         Post(c, MessageBlessingFromOsiris);
-        p->effect4994 = 1;
+        p->osirisDoubleFarmYield = 1;
         return;
     case Ra:
         if (!Coin(c)) {
             Post(c, MessageBlessingFromRaReputation);
-            CityRatingsChangeKingdom(&p->kingdom, 15);
+            CityRatingsChangeKingdom(&p->kingdomRating, 15);
             return;
         }
         Post(c, MessageBlessingFromRaTrade);
-        p->effect45cc = 12;
+        p->raExportsBonusMonths = 12;
         return;
     case Ptah:
         Post(c, SethStorageCurse(c) == 0 ? MessageBlessingFromPtahNoRoom : MessageBlessingFromPtahStorageYard);
         return;
     case Seth:
         Post(c, MessageBlessingFromSeth);
-        p->effect45d0 = 10;
+        p->enemiesToLeave = 10;
         return;
     default:
         Post(c, MessageBlessingFromBast);
@@ -373,7 +374,7 @@ static void ReligionManagerMajorBlessing(GodEffectContext *c, int32_t god)
 
 static void ReligionManagerMinorBlessing(GodEffectContext *c, int32_t god)
 {
-    GodEffectCity *p = City(c);
+    CityRecord *p = City(c);
 
     if ((uint32_t)god > Bast) return; /* the native jump tables: ja past the dispatcher */
     switch (god) {
@@ -384,11 +385,11 @@ static void ReligionManagerMinorBlessing(GodEffectContext *c, int32_t god)
     case Ra:
         if (!Coin(c)) {
             Post(c, MessageMinorBlessingFromRaReputation);
-            CityRatingsChangeKingdom(&p->kingdom, 5);
+            CityRatingsChangeKingdom(&p->kingdomRating, 5);
             return;
         }
         Post(c, MessageMinorBlessingFromRaTrade);
-        p->effect4984 = 12;
+        p->raTradeBonusMonths = 12;
         return;
     case Ptah:
         Post(c, MessageMinorBlessingFromPtah);
@@ -397,7 +398,7 @@ static void ReligionManagerMinorBlessing(GodEffectContext *c, int32_t god)
         return;
     case Seth:
         Post(c, MessageMinorBlessingFromSeth);
-        p->effect498c = 10;
+        p->forceRequestResolution = 10;
         return;
     default:
         Post(c, MessageSmallBlessingFromBast);
@@ -407,16 +408,16 @@ static void ReligionManagerMinorBlessing(GodEffectContext *c, int32_t god)
         p->festivalGod = Osiris;
         ReligionManagerFestivalMonthlyUpdate(c);
         p = City(c);
-        p->monthsSinceFestival[1] = 0;
-        p->monthsSinceFestival[2] = 0;
-        p->monthsSinceFestival[3] = 0;
+        p->godMonthsSinceFestival[1] = 0;
+        p->godMonthsSinceFestival[2] = 0;
+        p->godMonthsSinceFestival[3] = 0;
         return;
     }
 }
 
 static void ReligionManagerMajorWrath(GodEffectContext *c, int32_t god)
 {
-    GodEffectCity *p = City(c);
+    CityRecord *p = City(c);
 
     if ((uint32_t)god > Bast) return; /* the native jump tables: ja past the dispatcher */
     switch (god) {
@@ -432,16 +433,16 @@ static void ReligionManagerMajorWrath(GodEffectContext *c, int32_t god)
     case Ra:
         if (CrtRand(c) % 3 == 0) {
             Post(c, MessageWrathOfRaLessTrade);
-            p->effect4986 = 12;
+            p->raTradePenaltyMonths = 12;
             return;
         }
         if (CrtRand(c) % 3 != 1) {
             Post(c, MessageWrathOfRaNoTrade);
-            p->effect47b4 = 12;
+            p->raNoTradeMonths = 12;
             return;
         }
         Post(c, MessageWrathOfRaReputation);
-        CityRatingsChangeKingdom(&p->kingdom, -15);
+        CityRatingsChangeKingdom(&p->kingdomRating, -15);
         return;
     case Ptah:
         if (!Coin(c)) {
@@ -469,7 +470,7 @@ static void ReligionManagerMajorWrath(GodEffectContext *c, int32_t god)
 
 static void ReligionManagerMinorWrath(GodEffectContext *c, int32_t god)
 {
-    GodEffectCity *p = City(c);
+    CityRecord *p = City(c);
 
     if ((uint32_t)god > Bast) return; /* the native jump tables: ja past the dispatcher */
     switch (god) {
@@ -480,16 +481,16 @@ static void ReligionManagerMinorWrath(GodEffectContext *c, int32_t god)
             return;
         }
         Post(c, MessageOsirisIsUpset);
-        p->effect4998 = 1;
+        p->osirisFloodDestroysFarms = 1;
         return;
     case Ra:
         if (!Coin(c)) {
             Post(c, MessageRaIsUpsetReputation);
-            CityRatingsChangeKingdom(&p->kingdom, -5);
+            CityRatingsChangeKingdom(&p->kingdomRating, -5);
             return;
         }
         Post(c, MessageRaIsUpsetTrade);
-        p->effect4988 = 12;
+        p->raTradeMinorPenaltyMonths = 12;
         return;
     case Ptah:
         /* Ptah needs a storage yard to curse. */
@@ -516,7 +517,7 @@ static void ReligionManagerMinorWrath(GodEffectContext *c, int32_t god)
    0x004C47C9); the second is unused. */
 void ReligionManagerCheckBlessingWrathTrigger(GodEffectContext *c, int32_t god, int32_t forced)
 {
-    GodEffectCity *p;
+    CityRecord *p;
     int8_t blessing;
     int32_t months;
 
@@ -524,10 +525,10 @@ void ReligionManagerCheckBlessingWrathTrigger(GodEffectContext *c, int32_t god, 
         return;
     }
     p = City(c);
-    blessing = p->godBlessing[god];
-    months = p->monthsSinceFestival[god];
+    blessing = p->godHappyAnkhs[god];
+    months = p->godMonthsSinceFestival[god];
     if ((blessing == 50 && months < 15 && forced == -1) || forced == 1) {
-        p->godBlessing[god] = 0;
+        p->godHappyAnkhs[god] = 0;
         *c->event54Popup = 1;
         ReligionManagerUpdateDeityMood(p, god, -30);
         if (PyramidProgressBand(c) != 0 && Coin(c)) {
@@ -539,7 +540,7 @@ void ReligionManagerCheckBlessingWrathTrigger(GodEffectContext *c, int32_t god, 
         return;
     }
     if ((blessing >= 20 && months <= 14 && forced == -1) || forced == 2) {
-        p->godBlessing[god] = 0;
+        p->godHappyAnkhs[god] = 0;
         *c->event54Popup = 1;
         ReligionManagerUpdateDeityMood(p, god, -12);
         if (PyramidProgressBand(c) == 2 && Coin(c)) {
@@ -550,15 +551,15 @@ void ReligionManagerCheckBlessingWrathTrigger(GodEffectContext *c, int32_t god, 
         ReligionManagerMinorBlessing(c, god);
         return;
     }
-    if ((p->godWrath[god] == 50 && months > 3 && forced == -1) || forced == 3) {
-        p->godWrath[god] = 0;
+    if ((p->godWrathBolts[god] == 50 && months > 3 && forced == -1) || forced == 3) {
+        p->godWrathBolts[god] = 0;
         ReligionManagerUpdateDeityMood(p, god, 30);
         *c->event54Popup = 1;
         ReligionManagerMajorWrath(c, god);
         return;
     }
-    if ((p->godWrath[god] > 19 && months > 3 && forced == -1) || forced == 4) {
-        p->godWrath[god] = 0;
+    if ((p->godWrathBolts[god] > 19 && months > 3 && forced == -1) || forced == 4) {
+        p->godWrathBolts[god] = 0;
         *c->event54Popup = 1;
         ReligionManagerUpdateDeityMood(p, god, 12);
         ReligionManagerMinorWrath(c, god);

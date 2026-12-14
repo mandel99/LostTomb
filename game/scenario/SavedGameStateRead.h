@@ -66,7 +66,7 @@ typedef struct SavedGameReadContext {
     BuildingTypeRecord *buildings; /* 0x007999D8, 4000 native records */
     MonumentSpotAnimation *workSpots[4]; /* 0x005E45B0 0x005E46A0 0x005C1140 0x005C1350: 10,18,22,13 records */
     SettingsFile *settings; /* 0x00E38E58 */
-    ScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     uint16_t *allowedBuildings; /* 0x00784CE0, 100 words; first50 default to1 */
     uint16_t *predatorVariant; /* 0x00784B94 */

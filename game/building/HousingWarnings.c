@@ -1,6 +1,7 @@
 #include "building/HousingWarnings.h"
 #include "ui/WarningIds.h"
 #include "building/BuildingTypeIds.h"
+#include "scenario/PlayerRecord.h"
 
 static void ActualWarningPost(void *user, int32_t message,
     int32_t unusedValue, int32_t unusedExtra)
@@ -12,15 +13,15 @@ static void ActualWarningPost(void *user, int32_t message,
 static ConstructionWarningState WarningInputs(
     const HousingWarningContext *c)
 {
-    const HousingWarningCity *city=&c->cities[*c->currentPlayer];
+    const CityRecord *city=&c->cities[*c->currentPlayer];
     ConstructionWarningState state={0};
     state.editorActive=(uint8_t)(*c->editorActive==1);
     state.missionId=(uint8_t)*c->missionId;
     state.scenarioMode=(int32_t)*c->scenarioMode;
     state.population=city->population;
-    state.unemploymentPercentage=city->unemploymentPercentage;
-    state.laborAvailable=city->laborAvailable;
-    state.laborNeeded=city->laborNeeded;
+    state.unemploymentPercentage=city->unemploymentRate;
+    state.laborAvailable=city->foodStoredTotal;
+    state.laborNeeded=city->foodMonthlyNeed;
     state.showWarning=ActualWarningPost;
     state.userData=c->warnings;
     return state;
@@ -42,32 +43,32 @@ void HousingMigrationPostMessage(
     const HousingWarningContext *c, int32_t tool)
 {
     if (*c->editorActive==1) return;
-    const HousingWarningCity *city=&c->cities[*c->currentPlayer];
+    const CityRecord *city=&c->cities[*c->currentPlayer];
     if (city->population<20) return;
     uint32_t reason=city->migrationReason;
     if (*c->scenarioMode==0 && *c->missionId<2 &&
         (reason==0 || reason==1 || reason==3 || reason==5)) return;
     uint32_t message;
-    if (city->native2740==0) {
-        if ((int32_t)(city->native4644+city->native4634)>3) {
+    if (city->migrationState==0) {
+        if ((int32_t)(city->kingdomSoldiersPresent+city->enemiesInCity)>3) {
             CityWarningPost(c->warnings,WarningNoOneImmigrateWhileEnemiesPolluteOur); return;
         }
-        if (city->native273c>=5) {
+        if (city->migrationNewcomers>=5) {
             if (tool==BuildingNone) CityWarningPost(c->warnings,WarningPeopleImmigratingCity);
             return;
         }
-        if (city->native2728!=0 || city->native0038<=0) {
+        if (city->refusedImmigrantsToday!=0 || city->roomInHouses<=0) {
             if (tool==BuildingNone) CityWarningPost(c->warnings,WarningLackHousingPreventsImmigration);
             return;
         }
-        if (city->native272c>=80) {
+        if (city->migrationPercentage>=80) {
             if (tool==BuildingNone) CityWarningPost(c->warnings,WarningPeopleImmigratingCity);
             return;
         }
         message=city->migrationReason+124u;
     } else {
-        if (city->native2740!=1) return;
-        if (city->native2728!=0 || city->native0038<=0) {
+        if (city->migrationState!=1) return;
+        if (city->refusedImmigrantsToday!=0 || city->roomInHouses<=0) {
             if (tool==BuildingNone) CityWarningPost(c->warnings,WarningLackHousingDrivesPeopleFromCity);
             return;
         }

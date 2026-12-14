@@ -30,7 +30,7 @@ int32_t EmpireCountLuxuryGoodsKinds(
 
         if (city->inUse == 0 || city->trading == 0)
             continue;
-        tradeMode = ((const ScenarioPlayerRuntime *)(const void *)context->players +
+        tradeMode = (context->players +
             *context->currentPlayer)->tradeStatus[LuxuryGoods];
         if (tradeMode != 1 && tradeMode != TradeStatusImportAsNeeded)
             continue;

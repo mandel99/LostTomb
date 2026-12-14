@@ -9,7 +9,7 @@
 
 _Static_assert(sizeof(BuildingTypeRecord) == 264 &&
     sizeof(WalkerQueryRecord) == 388 &&
-    sizeof(ScenarioPlayerRuntime) == 18904 &&
+    sizeof(CityRecord) == 18904 &&
     sizeof(SavedHistory) == 820 &&
     sizeof(FloodplainSettings) == 36,
     "saved scene record shapes changed");

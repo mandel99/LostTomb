@@ -4,6 +4,7 @@
 #include "building/ConstructionUndo.h"
 #include "building/VenueGeometry.h"
 #include "map/VenueTiles.h"
+#include "scenario/PlayerRecord.h"
 
 typedef enum EntertainmentKind {
     EntertainmentBandstand = 30,
@@ -12,19 +13,7 @@ typedef enum EntertainmentKind {
     EntertainmentFestivalSquare = 209
 } EntertainmentKind;
 
-/* The actual 0x49D8 player bank, shared with allocation->players. */
-typedef struct EntertainmentPlayer {
-    uint8_t reserved[0x47a0];
-    uint32_t festivalSquareX, festivalSquareY;
-    uint8_t reserved2[0x4814 - 0x47a8];
-    uint16_t festivalSquarePlaced;
-    uint8_t reserved3[0x49d8 - 0x4816];
-} EntertainmentPlayer;
 
-_Static_assert(sizeof(EntertainmentPlayer) == 0x49d8 &&
-    offsetof(EntertainmentPlayer, festivalSquareX) == 0x47a0 &&
-    offsetof(EntertainmentPlayer, festivalSquarePlaced) == 0x4814,
-    "native entertainment player fields");
 
 /* Native read-only rank data at 0x005D2960 and 0x005D2984. Context pointers
  * remain explicit so actual live tables and permitted aliases are retained. */
@@ -39,7 +28,7 @@ typedef struct EntertainmentConstructionContext {
     BuildingAllocationContext *allocation;
     VenueTileContext *venueTiles;
     const ConstructionUndoContext *backup;
-    EntertainmentPlayer *players;
+    CityRecord *players;
     const uint32_t *selectionX;  /* 0x00BCA304 */
     const uint32_t *selectionY;  /* 0x00BCA308 */
     uint32_t *occupancy; /* 0x00775614, 25 DWORDs, column-major */

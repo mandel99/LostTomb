@@ -2,8 +2,8 @@
 #include <stdint.h>
 #include "scenario/PlayerRecord.h"
 static int32_t Add(int32_t X,int32_t Y){return (int32_t)((uint32_t)X+(uint32_t)Y);}
-static const ScenarioPlayerRuntime *Player(const PopulationAdvisorLive *c){
-    return (const ScenarioPlayerRuntime *)(const void *)c->players+*c->currentPlayer;
+static const CityRecord *Player(const PopulationAdvisorLive *c){
+    return c->players+*c->currentPlayer;
 }
 static int32_t X(const PopulationAdvisorLive *c,int32_t off){return Add(*c->g->panelX,off);}
 static int32_t Y(const PopulationAdvisorLive *c,int32_t off){return Add(*c->g->panelY,off);}
@@ -32,7 +32,7 @@ static void MigrationDetail(const PopulationAdvisorLive *c){
     const WindowGlobals *g=c->g;
     /* Native performs six separate checks, so the callback can change the reason. */
     static const int32_t entries[]={0x15,0x16,0x17,0x18,0x20,0x21};
-    for(int i=0;i<6;i++)if(Player(c)->noImmigrationCause==i)Text(c,0x37,entries[i],Add(0x4b,*g->textWidth),0x18c,g->fonts[FontHeading]);
+    for(int i=0;i<6;i++)if(Player(c)->migrationReason==i)Text(c,0x37,entries[i],Add(0x4b,*g->textWidth),0x18c,g->fonts[FontHeading]);
 }
 void PopulationAdvisorDrawLive(const PopulationAdvisorLive *c){
     const WindowGlobals *g=c->g;const WindowDrawOperations *o=c->draw;void *u=o->userData;
@@ -86,7 +86,7 @@ void PopulationAdvisorDrawLive(const PopulationAdvisorLive *c){
     int32_t migration=Player(c)->migrationState;
     if(migration==0){
         *g->textWidth=0;
-        if(Add(Player(c)->kingdomSoldiersPresent,Player(c)->enemyPresenceTicks)>3){Text(c,0x37,0x1a,75,0x17a,g->fonts[FontHeading]);*g->textWidth=0;Text(c,0x3d,0x2b,75,0x18c,g->fonts[FontHeading]);return;}
+        if(Add(Player(c)->kingdomSoldiersPresent,Player(c)->enemiesInCity)>3){Text(c,0x37,0x1a,75,0x17a,g->fonts[FontHeading]);*g->textWidth=0;Text(c,0x3d,0x2b,75,0x18c,g->fonts[FontHeading]);return;}
         int32_t count=Player(c)->migrationNewcomers;
         if(count>4){Text(c,0x37,0x19,75,0x17a,g->fonts[FontHeading]);*g->textWidth=0;Number(c,Player(c)->migrationNewcomers,75,0x18c,g->fonts[FontHeading]);Text(c,0x37,0x12,Add(75,*g->textWidth),0x18c,g->fonts[FontHeading]);return;}
         if(Player(c)->refusedImmigrantsToday!=0||Player(c)->roomInHouses<1){Text(c,0x37,0x19,75,0x17a,g->fonts[FontHeading]);*g->textWidth=0;Text(c,0x37,0x14,75,0x18c,g->fonts[FontHeading]);return;}

@@ -54,7 +54,7 @@ void CriminalsUpdate(CriminalContext *c)
     if (++*c->tick < 10)
         return;
     *c->tick = 0;
-    budget = X87I32MultiplyPair(((const ScenarioPlayerRuntime *)(const void *)c->players
+    budget = X87I32MultiplyPair((c->players
         + *c->currentPlayer)->population, &twoPercent, &one);
     for (id = 1; id <= *c->highestBuilding; ++id) {
         BuildingTypeRecord *b = Building(c, id);

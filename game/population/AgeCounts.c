@@ -1,5 +1,6 @@
 #include "population/AgeCounts.h"
 #include "population/Displaced.h"
+#include "scenario/PlayerRecord.h"
 
 enum { CensusSchoolAgeEnd = 14 };
 
@@ -96,7 +97,7 @@ void CityPopulationRemoveHomeless(
     const DisplacedPopulationContext *context, int32_t player,
     int32_t people)
 {
-    DisplacedPopulationCity *const city = &context->cities[player];
+    CityRecord *const city = &context->cities[player];
     int32_t age;
     city->displacedPopulation = (int32_t)(
         (uint32_t)city->displacedPopulation + (uint32_t)people);

@@ -79,7 +79,7 @@ void CityHealthSpreadPlague(DiseaseUpdateContext *c,
     int32_t radius,left,right,top,bottom,row,column,tile,gap,id,dx,dy;
     uint32_t month;
     c->infectHouse(c->userData,buildingId);*c->diseasePending=1;*c->diseaseHouse=buildingId;
-    radius=(100-*(const int32_t *)((const uint8_t *)c->cityHealth+*c->currentPlayer*sizeof(ScenarioPlayerRuntime)))/20;
+    radius=(100-*(const int32_t *)((const uint8_t *)c->cityHealth+*c->currentPlayer*sizeof(CityRecord)))/20;
     month=*c->currentMonth;
     if(month==9u||month==10u||month==11u)++radius;
     if(radius<1)return;if(radius>4)radius=4;

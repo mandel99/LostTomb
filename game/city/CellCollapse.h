@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 
 /* Native state of the tile collapse/robbery handler 0x00469140 and its
    neighbours 0x004690F0 and 0x00469F80. */
@@ -9,7 +10,7 @@ typedef struct CellCollapseContext {
     const int32_t *highestBuilding;/* 0x0078D790 */
     const int16_t *buildingIds;    /* 0x00B4E6FC */
     const uint32_t *terrain;        /* 0x00AF598C */
-    uint8_t *players;               /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players;               /* 0x00EA1870 */
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
     const uint32_t *difficulty;     /* 0x00E39080, index 0..4 */
     int32_t *undoVenueFlag;       /* 0x0077567C */

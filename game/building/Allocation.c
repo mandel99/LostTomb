@@ -10,7 +10,7 @@
 #include "commerce/ResourceIds.h"
 #include "commerce/WorkshopInputIds.h"
 _Static_assert(sizeof(BuildingTypeRecord)==264 && offsetof(BuildingTypeRecord,granaryFreeSpace)==0x56 && offsetof(BuildingTypeRecord,houseSentiment)==0xc2 && offsetof(BuildingTypeRecord,houseCrimeRisk)==0xe4 && offsetof(BuildingTypeRecord,houseMalariaRisk)==0xe8 && offsetof(BuildingTypeRecord,waterDistance)==0xf4 && offsetof(BuildingTypeRecord,marshDistance)==0xf8,"native allocation/health fields");
-_Static_assert(offsetof(ScenarioPlayerRuntime,allocationReservedId)==0x5 && offsetof(ScenarioPlayerRuntime,healthRating)==0x18,"native player fields");
+_Static_assert(offsetof(CityRecord,allocationReservedId)==0x5 && offsetof(CityRecord,healthRating)==0x18,"native player fields");
 static int32_t UndoContains(BuildingAllocationContext *c,int32_t id)
 {return NativeUndoContains(id,*c->undo.ready,*c->undo.mode,*c->undo.count,c->undo.ids);}
 static bool Farm(void *data,int32_t id)

@@ -6,6 +6,7 @@
 #include "monuments/LaborerJobs.h"
 #include "monuments/MausoleumImages.h"
 #include "monuments/Stages.h"
+#include "scenario/PlayerRecord.h"
 
 /* Logical view of a native scripted monument object (the receiver passed in
    ECX). `blocked` is its virtual slot +0x24, called with the building id; the
@@ -40,7 +41,7 @@ typedef struct LaborerDispatchContext {
     struct LaborerJobContext *jobs;     /* 0x004F01E0, 0x004E5C00 */
     MonumentLaborerContext *monuments;
     const SphinxWorkEntry *sphinxEntries; /* 0x00420350 */
-    const uint8_t *players;                    /* 0x00EA1870, stride 0x49D8; sphinx stage WORD +0x433A */
+    const CityRecord *players;                    /* 0x00EA1870 */
     const uint32_t *currentPlayer;             /* 0x00EAAC28 */
     void *caesareum, *lighthouse, *library;    /* 0x006FD368, 0x006DE548, 0x006FD5D8 */
     MonumentCheckBuildingWork caesareumCheck, lighthouseCheck, libraryCheck;

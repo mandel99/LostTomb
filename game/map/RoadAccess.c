@@ -27,7 +27,7 @@ static int32_t Usable(const RoadAccessContext *c,
 static int32_t Rank(const RoadAccessContext *c, uint32_t tile)
 {
     const RoadNetworkRank *const ranks =
-        ((const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer)->largestRoadNetworks;
+        (c->players + *c->currentPlayer)->largestRoadNetworks;
     for (int32_t i = 0; i < RoadNetworkRanks; ++i)
         if (ranks[i].id == c->regions[tile]) return i;
     return RankUnlisted;

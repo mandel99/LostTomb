@@ -9,7 +9,7 @@ _Static_assert(sizeof(GatehouseImagePart)==16 &&
     offsetof(GatehouseImagePart,dy)==8 &&
     offsetof(GatehouseImagePart,dx)==12 &&
     sizeof(ScenarioEvent)==124 &&
-    sizeof(ScenarioPlayerRuntime)==0x49d8,
+    sizeof(CityRecord)==0x49d8,
     "native gatehouse/event/player record strides");
 
 /* Complete prior PlacementSupport C, native004BFF60. Modes other than0/1

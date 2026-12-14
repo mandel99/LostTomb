@@ -7,7 +7,7 @@
 typedef struct HouseHealthContext {
     BuildingTypeRecord *buildings;
     const HouseModel *houseModels; /* 0x0070CDCC */
-    const ScenarioPlayerRuntime *players;
+    const CityRecord *players;
     const uint32_t *currentPlayer;
     const uint8_t *difficulty;             /* 0x00784CB0 */
     RandomGeneratorContext random;

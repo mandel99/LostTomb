@@ -1,5 +1,6 @@
 #pragma once
 #include "walker/RecordQueries.h"
+#include "scenario/PlayerRecord.h"
 
 /* Map flag walker (Pharaoh.exe 0x00494800, type 36): stands on the scenario
    point selected by its resource byte (entry, exit, invasion, river, fishing
@@ -41,7 +42,7 @@ typedef struct FormationSentryLive {
     const int32_t *currentWalker; /* 0x00D056F8 */
     const uint32_t *terrain; /* 0x00AF598C */
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
-    uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *orientation; /* 0x00BCA2E0 */
     int32_t *imageDirection; /* 0x00E94E00 */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
@@ -59,7 +60,7 @@ typedef struct RiverBoatLive {
     int32_t (*random)(void *); /* 0x00562348 */
     const int32_t *currentWalker; /* 0x00D056F8 */
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
-    uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players; /* 0x00EA1870 */
     const uint32_t *editorActive; /* 0x00605A3C */
     const uint8_t *scenario; /* 0x007848D8, scenario metadata chunk */
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */

@@ -6,14 +6,14 @@
 
 _Static_assert(sizeof(void *) != 4 || sizeof(TutorialRule) == 28,
     "native tutorial-rule stride changed");
-_Static_assert(offsetof(ScenarioPlayerRuntime, salary) == 0x2c98 &&
-    offsetof(ScenarioPlayerRuntime, rankClamped) == 0x2c9c &&
-    offsetof(ScenarioPlayerRuntime, kingdomRating) == 0x42d8 &&
-    offsetof(ScenarioPlayerRuntime, initialRank) == 0x444c &&
-    offsetof(ScenarioPlayerRuntime, personalSavings) == 0x4450 &&
-    offsetof(ScenarioPlayerRuntime, tutorialActiveA) == 0x4720 &&
-    offsetof(ScenarioPlayerRuntime, tutorialActiveB) == 0x4724 &&
-    offsetof(ScenarioPlayerRuntime, difficulty) == 0x47a8,
+_Static_assert(offsetof(CityRecord, salary) == 0x2c98 &&
+    offsetof(CityRecord, rankClamped) == 0x2c9c &&
+    offsetof(CityRecord, kingdomRating) == 0x42d8 &&
+    offsetof(CityRecord, initialRank) == 0x444c &&
+    offsetof(CityRecord, personalSavings) == 0x4450 &&
+    offsetof(CityRecord, tutorialActiveA) == 0x4720 &&
+    offsetof(CityRecord, tutorialActiveB) == 0x4724 &&
+    offsetof(CityRecord, difficulty) == 0x47a8,
     "native scenario-start player offsets changed");
 
 void TutorialMissionMenuFlags(int32_t missionId,
@@ -114,7 +114,7 @@ void ScenarioStartMission(
     uint8_t savedReplay = *context->gameIsReplay;
     int32_t loadedCustom;
     int32_t playerIndex;
-    ScenarioPlayerRuntime *player;
+    CityRecord *player;
     int32_t rank;
     uint32_t index;
 

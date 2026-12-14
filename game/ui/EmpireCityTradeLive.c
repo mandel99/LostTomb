@@ -18,17 +18,17 @@ static int32_t Add(int32_t a,int32_t b) { return (int32_t)((uint32_t)a+(uint32_t
 static int32_t Mul100(int32_t a) { return (int32_t)((uint32_t)a*100u); }
 static const EmpireCityRecord *City(const EmpireCityTradeLive *c)
 { return &c->cities[*c->selectedCity]; }
-static const ScenarioPlayerRuntime *RaFields(const EmpireCityTradeLive *c)
-{ return (const ScenarioPlayerRuntime *)(const void *)c->players+*c->currentPlayer; }
+static const CityRecord *RaFields(const EmpireCityTradeLive *c)
+{ return c->players+*c->currentPlayer; }
 static int32_t AdjustedLimit(const EmpireCityTradeLive *c,int32_t r)
 {
-    const ScenarioPlayerRuntime *ra=RaFields(c);
+    const CityRecord *ra=RaFields(c);
     return GodsRaAdjustValue(c->limits[City(c)->routeId].resource[r],
         ra->raTradeBonusMonths,ra->raTradePenaltyMonths,ra->raTradeMinorPenaltyMonths);
 }
 static bool HasLimit(const EmpireCityTradeLive *c,int32_t r)
 {
-    const ScenarioPlayerRuntime *ra=RaFields(c);
+    const CityRecord *ra=RaFields(c);
     return EmpireCityHasTradeLimit(c->cities,c->limits,*c->selectedCity,r,
         ra->raTradeBonusMonths,ra->raTradePenaltyMonths,ra->raTradeMinorPenaltyMonths);
 }
@@ -40,7 +40,7 @@ static bool Shown(const EmpireCityTradeLive *c,int32_t object,int32_t r,bool buy
 }
 static bool SoldAndBought(const EmpireCityTradeLive *c,int32_t object,int32_t r)
 {
-    const ScenarioPlayerRuntime *ra=RaFields(c);
+    const CityRecord *ra=RaFields(c);
     EmpireTradeTooltipView view={0};
     view.objects=c->objects; view.cities=c->cities; view.routeLimits=c->limits;
     view.selectedObject=*c->selectedObject; view.selectedCity=*c->selectedCity;

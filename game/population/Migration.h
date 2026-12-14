@@ -10,6 +10,7 @@
 #include "population/Displaced.h"
 #include "ui/CityMessagePublish.h"
 #include "walker/Create.h"
+#include "scenario/PlayerRecord.h"
 
 enum {
     MigrationGroupSize = 4,
@@ -59,90 +60,12 @@ _Static_assert(sizeof(MigrationHouse) == 0x108 &&
     offsetof(MigrationHouse, houseIsSick) == 0x87,
     "native migration building fields");
 
-/* Typed view of the native 0x49D8-byte city/player bank fields used here. */
-typedef struct MigrationCity {
-    uint8_t reserved[2];
-    uint8_t inUse;
-    uint8_t reserved2[0x0d];
-    int32_t sentiment;
-    uint8_t reserved3[4];
-    int32_t health;
-    uint8_t reserved4[8];
-    int32_t population;
-    int32_t previousPopulation;
-    uint8_t reserved5[8];
-    int32_t totalCapacity;
-    int32_t roomInHouses;
-    uint8_t reserved6[0x25c4 - 0x3c];
-    int16_t peopleAtAge[100];
-    uint8_t reserved7[0x26dc - 0x268c];
-    int32_t birthsThisYear;
-    int32_t deathsThisYear;
-    int32_t yearlyReset26e4;
-    int32_t immigrationAmountPerBatch;
-    int32_t emigrationAmountPerBatch;
-    int32_t emigrationQueue;
-    int32_t immigrationQueue;
-    uint8_t reserved8[4];
-    int32_t populationLastChange;
-    int32_t averagePopulation;
-    int32_t cumulativePopulation;
-    uint8_t reserved9[8];
-    int32_t yearsCounted;
-    int32_t yearlyUpdateRequested;
-    uint8_t reserved10[8];
-    int32_t immigratedToday;
-    int32_t emigratedToday;
-    int32_t refusedImmigrantsToday;
-    int32_t migrationPercentage;
-    uint8_t reserved11[4];
-    int32_t emigrationDuration;
-    int32_t immigrationDuration;
-    int32_t migrationNewcomers;
-    uint8_t reserved12[0x2778 - 0x2740];
-    int16_t entryPointX;
-    int16_t entryPointY;
-    uint8_t reserved13[0x2b20 - 0x277c];
-    int32_t lowerClassPercentage;
-    int32_t workingAgePopulation;
-    int32_t workforce;
-    uint8_t reserved14[0x4634 - 0x2b2c];
-    int32_t enemies;
-    uint8_t reserved15[0x4644 - 0x4638];
-    int32_t kingdomSoldiers;
-    uint8_t reserved16[0x469c - 0x4648];
-    int32_t highestPopulation;
-    uint8_t reserved17[0x49d8 - 0x46a0];
-} MigrationCity;
 
-_Static_assert(sizeof(MigrationCity) == 0x49d8 &&
-    offsetof(MigrationCity, sentiment) == 0x10 &&
-    offsetof(MigrationCity, population) == 0x24 &&
-    offsetof(MigrationCity, totalCapacity) == 0x34 &&
-    offsetof(MigrationCity, immigrationAmountPerBatch) == 0x26e8 &&
-    offsetof(MigrationCity, immigratedToday) == 0x2720 &&
-    offsetof(MigrationCity, migrationPercentage) == 0x272c &&
-    offsetof(MigrationCity, emigrationDuration) == 0x2734 &&
-    offsetof(MigrationCity, migrationNewcomers) == 0x273c &&
-    offsetof(MigrationCity, entryPointX) == 0x2778 &&
-    offsetof(MigrationCity, enemies) == 0x4634 &&
-    offsetof(MigrationCity, kingdomSoldiers) == 0x4644 &&
-    offsetof(MigrationCity, peopleAtAge) == 0x25c4 &&
-    offsetof(MigrationCity, populationLastChange) == 0x26fc &&
-    offsetof(MigrationCity, highestPopulation) == 0x469c &&
-    offsetof(MigrationCity, health) == 0x18 &&
-    offsetof(MigrationCity, birthsThisYear) == 0x26dc &&
-    offsetof(MigrationCity, emigrationQueue) == 0x26f0 &&
-    offsetof(MigrationCity, averagePopulation) == 0x2700 &&
-    offsetof(MigrationCity, yearsCounted) == 0x2710 &&
-    offsetof(MigrationCity, yearlyUpdateRequested) == 0x2714 &&
-    offsetof(MigrationCity, lowerClassPercentage) == 0x2b20,
-    "native migration city fields");
 
 typedef struct MigrationContext {
     MigrationHouse *buildings;
     const int32_t *highestBuildingId;     /* 0x0078D790 */
-    MigrationCity *cities;           /* 0x00EA1870, player records */
+    CityRecord *cities;           /* 0x00EA1870, player records */
     const uint32_t *currentPlayer;         /* 0x00EAAC28 */
     const HouseModel *houseModels;  /* 0x0070CDCC */
     /* Native shared large building list, its size and its scan cursor. */

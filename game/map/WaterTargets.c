@@ -6,7 +6,6 @@
 #include "building/BuildingStateIds.h"
 #include "map/OrientationIds.h"
 
-_Static_assert(sizeof(NativeDockPlayer)==0x49d8,"native player stride");
 _Static_assert(sizeof(WalkerQueryRecord)==388,"walker stride");
 _Static_assert(offsetof(WalkerQueryRecord,searchIndex)==0x7a,"dock cursor BYTE");
 _Static_assert(offsetof(BuildingTypeRecord,industryOrientation)==0xaa,"dock orientation BYTE");
@@ -47,7 +46,7 @@ int32_t DockClaimPosition(const WaterTargetContext *c,int32_t id)
     if(*c->dockCount<=0)return 0;
     uint32_t index=c->walkers[id].searchIndex;
     if(index>=10)return 0;
-    const volatile int16_t *list=&c->players[*c->currentPlayer].dockIds[index];
+    const volatile int16_t *list=&c->players[*c->currentPlayer].dockBuildingIds[index];
     do{
         candidate=*list;
         if(candidate>0){
@@ -87,7 +86,7 @@ int32_t DockFindWaitingPosition(const WaterTargetContext *c,int32_t id)
     if(*c->dockCount<=0)return 0;
     uint32_t base=*c->origin,start=c->walkers[id].searchIndex,player=*c->currentPlayer;
     if(start<10){
-        const volatile int16_t *list=&c->players[player].dockIds[start];
+        const volatile int16_t *list=&c->players[player].dockBuildingIds[start];
         for(uint32_t i=start;i<10;++i,++list){
             const int32_t candidate=*list;if(candidate<=0)continue;
             const WaterPoint p=PublishPoint(c,candidate,2,4);
@@ -96,7 +95,7 @@ int32_t DockFindWaitingPosition(const WaterTargetContext *c,int32_t id)
             player=*c->currentPlayer;
         }
         /* Fallback borrows the last cached player/base, not a fresh global. */
-        list=&c->players[player].dockIds[start];
+        list=&c->players[player].dockBuildingIds[start];
         for(uint32_t i=start;i<10;++i,++list){
             const int32_t candidate=*list;if(candidate<=0)continue;
             const WaterPoint p=PublishPoint(c,candidate,3,5);

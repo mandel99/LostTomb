@@ -22,12 +22,12 @@ static void AddPlayer(int32_t *cell, int32_t delta)
     *cell += delta;
 }
 
-static ScenarioPlayerRuntime *CurrentPlayer(const ThiefLive *c)
+static CityRecord *CurrentPlayer(const ThiefLive *c)
 {
-    return (ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer;
+    return c->players + *c->currentPlayer;
 }
 
-static void CountRobbery(const ThiefLive *c, ScenarioPlayerRuntime *p, int32_t amount)
+static void CountRobbery(const ThiefLive *c, CityRecord *p, int32_t amount)
 {
     *c->moneyPopup = 1;
     p->robberyCount = (int16_t)(p->robberyCount + 1);
@@ -41,7 +41,7 @@ static void ThiefRob(const ThiefLive *c, int32_t buildingId)
 {
     const BuildingTypeRecord *b = &c->buildings[buildingId];
     int32_t percent = ThiefStealPercent[*c->difficulty], amount;
-    ScenarioPlayerRuntime *p;
+    CityRecord *p;
     if (buildingId == 0 || b->state != BuildingStateInUse) return;
     if (BuildingIsMansion(c->buildings, buildingId)) {
         p = CurrentPlayer(c);
@@ -76,7 +76,7 @@ void WalkerThiefActionLive(const ThiefLive *c)
     int32_t id = *c->currentWalker, speed, target, direction;
     WalkerQueryRecord *w = &c->walkers[id];
     const BuildingTypeRecord *b;
-    ScenarioPlayerRuntime *p;
+    CityRecord *p;
     w->terrainUsage = TerrainUsageRoads;
     w->cartImageId = 0;
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
@@ -148,7 +148,7 @@ static void TombRobberRob(const TombRobberLive *c, int32_t buildingId)
 {
     const BuildingTypeRecord *b = &c->buildings[buildingId];
     int32_t type, penalty = 0;
-    ScenarioPlayerRuntime *p;
+    CityRecord *p;
     if (buildingId == 0 || b->state != BuildingStateInUse) return;
     type = b->buildingType;
     if (type == MausoleumType && b->serialNumber == MonumentFinished) {
@@ -162,7 +162,7 @@ static void TombRobberRob(const TombRobberLive *c, int32_t buildingId)
         c->consumeResource(c->userData);
         penalty = TombRobberKingdomPenalty[*c->difficulty] / 2;
     }
-    p = (ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer;
+    p = c->players + *c->currentPlayer;
     p->robberyCount = (int16_t)(p->robberyCount + 1);
     AddPlayer(&p->crimeLevel, 1);
     p->walkerContactCounter += 1u;

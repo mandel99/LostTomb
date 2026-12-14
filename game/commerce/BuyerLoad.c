@@ -30,7 +30,7 @@ static int IsStockpiled(const BuyerLoadContext *c,int32_t resource)
     int32_t flag;
     /* Native default resource -1 reads the DWORD immediately before the array. */
     const uint8_t *p=(const uint8_t *)&c->players[*c->currentPlayer];
-    memcpy(&flag,p+offsetof(ScenarioPlayerRuntime,resourceStockpiled)+resource*4,sizeof flag);
+    memcpy(&flag,p+offsetof(CityRecord,resourceStockpiled)+resource*4,sizeof flag);
     return flag!=0;
 }
 static uint32_t Spawn(const BuyerLoadContext *c,int32_t resource,int32_t loads,
@@ -39,7 +39,7 @@ static uint32_t Spawn(const BuyerLoadContext *c,int32_t resource,int32_t loads,
     uint8_t category=CategoryFor(resource);
     int32_t amount=(int32_t)((uint32_t)loads*100u);
     if(food && IsGranary(c,source)) {
-        (void)GranaryRemoveResource(c->granaries,c->granaryBanks,
+        (void)GranaryRemoveResource(c->granaries,c->players,
             (int32_t)*c->currentPlayer,source,resource,amount);
     } else {
         (void)StorageWithdraw(c->storage,(int32_t)*c->currentPlayer,source,resource,amount);

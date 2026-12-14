@@ -5,6 +5,7 @@
 #include "commerce/EmpireQueries.h"
 #include "commerce/YardImportCapacity.h"
 #include "walker/RecordQueries.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct ShipBuyOperations {
     void *userData;
@@ -20,7 +21,7 @@ typedef struct ShipBuyContext {
     const int32_t *routeLimits;              /* 0x0077646C, [route * 36 + resource] */
     int32_t *routeTraded;                    /* 0x0077592C, same layout */
     const int32_t *buyPrices;                /* 0x005D2C48, 8-byte rows */
-    uint8_t *players;                         /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players;                         /* 0x00EA1870 */
     const uint32_t *currentPlayer;           /* 0x00EAAC28 */
 } ShipBuyContext;
 

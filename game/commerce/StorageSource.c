@@ -18,7 +18,7 @@ enum {
 static int32_t Stockpiled(const StorageSourceContext *c, int32_t resource)
 {
     int32_t value;
-    value = ((const ScenarioPlayerRuntime *)(const void *)c->players +
+    value = (c->players +
         *c->currentPlayer)->resourceStockpiled[resource];
     return value;
 }

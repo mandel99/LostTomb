@@ -1,4 +1,5 @@
 #pragma once
+#include "scenario/PlayerRecord.h"
 
 #include <stdint.h>
 
@@ -6,7 +7,7 @@
    (MonumentsOverseerBurialGoods). */
 enum {
     BurialGoodsKindCount = 36,
-    /* The player record (ScenarioPlayerRuntime) keeps the dialog's
+    /* The player record (CityRecord) keeps the dialog's
        burialGoodsResource (EA41EC), burialGoodsDelivered (EA41F0),
        burialGoodsAmount (EA41F4) and resourcesStored (EA6160, 100 per load). */
     /* Popups of the opener (0x004264D0 with the callback 0x0051F780). */
@@ -15,7 +16,7 @@ enum {
 };
 
 typedef struct MonumentsOverseerBurialGoodsContext {
-    uint8_t *player;              /* EA1870 + current * 0x49D8 */
+    CityRecord *player;              /* EA1870 + current * 0x49D8 */
     const int32_t *required;      /* 0x00784DE8, 36 resources */
     int32_t *delivered;           /* 0x00784E78, 36 resources */
     uint8_t *currentWindow;      /* 0x00E38DDA */

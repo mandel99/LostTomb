@@ -4,7 +4,7 @@
 #include "building/TypeQueries.h"
 #include "population/AgeCounts.h"
 typedef struct PlayerCensusLive {
-    ScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     /* peopleAtAge of players 0 and 1 */
     int16_t *peopleAtAge[2];      /* 0x00EA3E34 0x00EA880C */

@@ -9,7 +9,7 @@ extern uint32_t mastabaPartCounts[3];
 
 typedef struct MonumentSlotContext {
     const BuildingTypeRecord *buildings;
-    ScenarioPlayerRuntime *players;
+    CityRecord *players;
     const int32_t *currentPlayer;
     const int16_t *goalDefinitionIds;
     const int32_t *highestBuilding;

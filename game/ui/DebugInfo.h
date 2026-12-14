@@ -8,6 +8,7 @@
 #include "building/TypeQueries.h"
 #include "building/ModelTypes.h"
 #include "ui/DebugBuildingTypes.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct DebugInfoText {
     const UiTextLayoutContext *ui;
@@ -36,33 +37,10 @@ typedef struct DebugWalkerContext {
     const int32_t *mouseX, *mouseY;
 } DebugWalkerContext;
 
-typedef union DebugCityPlayer {
-    ScenarioPlayerRuntime scenario;
-    HousePopulationPlayerMetrics houses;
-    struct {
-        uint8_t reserved[2], active;
-        uint8_t reserved2[0x24-3];
-        int32_t population;
-        uint8_t reserved3[0x34-0x28];
-        int32_t capacity, spareCapacity;
-        uint8_t reserved4[0x26dc-0x3c];
-        int32_t births, deaths;
-        uint8_t reserved5[0x4460-0x26e4];
-        int16_t docks[10];
-        uint8_t reserved6[0x4594-0x4474];
-        int32_t nativesRestless;
-        uint8_t reserved7[4];
-        int32_t mission;
-        uint8_t reserved8[0x46a4-0x45a0];
-        int32_t wineSources;
-        uint8_t reserved9[0x49d8-0x46a8];
-    };
-} DebugCityPlayer;
-
 typedef struct DebugCityContext {
     const DebugInfoText *text;
     const int32_t *enabled, *currentPlayer, *highestBuilding; /* 0x00EA181C, 0x00EAAC28 */
-    DebugCityPlayer *players; /* 0x00EA1870, native indices 0..8 */
+    CityRecord *players; /* 0x00EA1870, native indices 0..8 */
     const BuildingTypeRecord *buildings;
     const int32_t *dockCount, *orientation, *mapStyle; /* 0x00705C1C, 0x00BCA2E0, 0x00E94E0C */
     const int32_t *wasInInt, *wasInSet, *alertCount, *lastAlert; /* 0x00F55BA0, 0x00F55B9C, 0x00E951D8, 0x00E951D4 */

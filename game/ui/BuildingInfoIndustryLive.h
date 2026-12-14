@@ -11,7 +11,7 @@ typedef struct InfoIndustryLiveContext {
     const InfoContentDrawContext *content;
     const FoodSupplyQueryContext *food;
     const MapHouseWaterContext *houseWater;
-    const ScenarioPlayerRuntime *players;
+    const CityRecord *players;
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t *farmProgressMax; /* 0x00BCA34C */
     const int32_t *month,*floodSeasonMonth; /* 0x0078D7C0/D386D0 */

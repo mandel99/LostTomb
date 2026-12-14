@@ -5,6 +5,7 @@
 #include "core/PercentageAdjust.h"
 #include "simulation/FinanceCalendar.h"
 #include "building/BuildingStateIds.h"
+#include "scenario/PlayerRecord.h"
 
 enum {
     RoadNone = 0,
@@ -30,13 +31,13 @@ static int IsYard(const BuildingTypeRecord *b)
 }
 
 static void CheckTutorial(const WarehouseTradeContext *context,
-    const WarehouseCity *city, int32_t flag, int32_t prerequisite,
+    const CityRecord *city, int32_t flag, int32_t prerequisite,
     int32_t resource, int32_t minimum)
 {
     const TutorialCompletionContext *t = context->tutorial;
     if ((int32_t)*t->missionId == t->rules[flag].missionThreshold &&
         t->flags[flag] == 0 && (prerequisite == 0 || t->flags[prerequisite] != 0) &&
-        *t->advisorOverride == 0 && (int32_t)city->storageStored[resource] >= minimum) {
+        *t->advisorOverride == 0 && (int32_t)city->resourcesStored[resource] >= minimum) {
         TutorialSetFlag(t, flag);
     }
 }
@@ -45,12 +46,12 @@ static void CheckTutorial(const WarehouseTradeContext *context,
 void WarehouseRebuildStock(WarehouseTradeContext *context, int32_t player)
 {
     BuildingTypeRecord *buildings = context->buildings;
-    WarehouseCity *city = &context->cities[player];
+    CityRecord *city = &context->cities[player];
     const int32_t highest = *context->highestBuildingId;
 
     for (int32_t resource = ResourceNone; resource < WarehouseResourceCount; ++resource) {
         city->storageSpace[resource] = 0;
-        city->storageStored[resource] = 0;
+        city->resourcesStored[resource] = 0;
     }
     for (int32_t id = 1; id <= highest; ++id) {
         BuildingTypeRecord *yard = &buildings[id];
@@ -81,7 +82,7 @@ void WarehouseRebuildStock(WarehouseTradeContext *context, int32_t player)
         } else {
             const int32_t stock = room->storageLinkAmount;
             city->storageSpace[room->subtype] += (uint32_t)(RoomCapacity - stock);
-            city->storageStored[room->subtype] += (uint32_t)stock;
+            city->resourcesStored[room->subtype] += (uint32_t)stock;
         }
     }
     CheckTutorial(context, city, TutorialPotteryStored, 0, Pottery, 200);
@@ -92,7 +93,7 @@ void WarehouseRebuildStock(WarehouseTradeContext *context, int32_t player)
 /* 0x0045AAA0 */
 void WarehouseUpdateStock(WarehouseTradeContext *context)
 {
-    if (context->cities[1].inUse != 0) {
+    if (context->cities[1].playerActive != 0) {
         WarehouseRebuildStock(context, 1);
     }
 }
@@ -102,7 +103,7 @@ int32_t StorageTradeExport(WarehouseTradeContext *context,
     int32_t player, int32_t buildingId, int32_t trader)
 {
     const BuildingTypeRecord *buildings = context->buildings;
-    WarehouseCity *city = &context->cities[player];
+    CityRecord *city = &context->cities[player];
     int32_t resource = ResourceNone;
     int32_t roomId = buildingId;
     int32_t price;
@@ -131,19 +132,19 @@ int32_t StorageTradeExport(WarehouseTradeContext *context,
         return 0;
     }
     context->withdraw->withdrawn = context->cities[0].storageSpace;
-    context->withdraw->stored = context->cities[0].storageStored;
-    context->withdraw->cityCursor = &context->cities[0].storageCursor;
+    context->withdraw->stored = context->cities[0].resourcesStored;
+    context->withdraw->cityCursor = &context->cities[0].storageCityCursor;
     (void)StorageWithdraw(context->withdraw, player, buildingId, resource,
         LoadAmount);
     price = context->prices[resource].sellPrice;
     if (context->cities[*context->currentPlayer].raExportsBonusMonths < 1) {
         city->treasury += price;
-        city->exportsThisYear += price;
+        city->tradeIncomeCurrentYear += price;
         return resource;
     }
     /* Native reads the price twice and scales each read separately. */
     city->treasury += AdjustByPercentage(price, ExportBonusPercent);
-    city->exportsThisYear += AdjustByPercentage(
+    city->tradeIncomeCurrentYear += AdjustByPercentage(
         context->prices[resource].sellPrice, ExportBonusPercent);
     return resource;
 }
@@ -158,15 +159,13 @@ static int32_t NextCaravanResource(int32_t *cursor)
     return value;
 }
 
-_Static_assert(sizeof(ScenarioPlayerRuntime) ==
-    sizeof(WarehouseCity), "one native player record");
 
 static void PayImport(WarehouseTradeContext *context, int32_t player,
     int32_t buildingId, int32_t resource)
 {
     /* The warehouse city view is the native 0x49D8-byte player record. */
     FinancePayForImport(
-        (ScenarioPlayerRuntime *)(void *)context->cities,
+        context->cities,
         context->prices, player, buildingId, resource);
 }
 
@@ -175,7 +174,7 @@ static void PayImport(WarehouseTradeContext *context, int32_t player,
 int32_t StorageTradeImport(WarehouseTradeContext *context,
     int32_t player, int32_t buildingId, int32_t trader)
 {
-    WarehouseCity *city = &context->cities[player];
+    CityRecord *city = &context->cities[player];
     const uint32_t current = *context->currentPlayer;
 
     if (!IsYard(&context->buildings[buildingId])) {

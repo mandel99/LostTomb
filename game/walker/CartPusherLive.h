@@ -1,6 +1,7 @@
 #pragma once
 #include "walker/RecordQueries.h"
 #include "building/TypeQueries.h"
+#include "scenario/PlayerRecord.h"
 
 /* Cart pusher walker (Pharaoh.exe 0x0048B620): waits at its producer until a
    destination accepts the load, pushes the cart there, unloads into the storage
@@ -31,7 +32,7 @@ typedef struct CartPusherLive {
     const int32_t *resultY; /* 0x00D3B4E0 */
     const uint8_t *roadNetworks; /* 0x00A76AEC, per tile */
     const uint8_t *landRouting; /* 0x00EE0C50, per tile */
-    const uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players; /* 0x00EA1870 */
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
     const uint8_t *corpseOffsets; /* 0x005D048C */

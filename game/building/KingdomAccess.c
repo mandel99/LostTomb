@@ -8,12 +8,12 @@
 _Static_assert(sizeof(BuildingTypeRecord)==264 &&
     offsetof(BuildingTypeRecord,roadNetworkId)==0x14 &&
     offsetof(BuildingTypeRecord,accessFailureTicks)==0x24 &&
-    offsetof(ScenarioPlayerRuntime,kingdomEntryX)==0x2778 &&
-    offsetof(ScenarioPlayerRuntime,kingdomExitTile)==0x2784 &&
-    offsetof(ScenarioPlayerRuntime,accessAnchorBuildingId)==0x4674,
+    offsetof(CityRecord,kingdomEntryX)==0x2778 &&
+    offsetof(CityRecord,kingdomExitTile)==0x2784 &&
+    offsetof(CityRecord,accessAnchorBuildingId)==0x4674,
     "native kingdom access overlays");
 
-static ScenarioPlayerRuntime *Player(BuildingAccessContext *c)
+static CityRecord *Player(BuildingAccessContext *c)
 {
     return &c->players[*c->currentPlayer];
 }

@@ -5,7 +5,7 @@
 #include "runtime/RandomGenerator.h"
 typedef struct CriminalTargetLive {
     /* Player records 0x49D8 bytes apart. */
-    const uint8_t *players; /* 0x00EA1870 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     BuildingTypeRecord *buildings; /* 0x007999D8 */
     int32_t *count; /* 0x0096E6B0 */
@@ -34,6 +34,7 @@ typedef struct WalkerRandomActionLive {
 void WalkerChooseRandomAction(const WalkerRandomActionLive *,int32_t); /* 004ECD40 */
 #include "monuments/MonumentLaborerChecks.h"
 #include "monuments/LaborerJobFinders.h"
+#include "scenario/PlayerRecord.h"
 typedef int32_t (*LaborerTombFinder)(void *tomb, int32_t x, int32_t y, int32_t walker);
 typedef struct LaborerPriorityLive {
     LaborerDispatchContext *dispatch;

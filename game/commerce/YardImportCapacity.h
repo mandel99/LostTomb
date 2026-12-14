@@ -3,11 +3,12 @@
 #include <stdint.h>
 
 #include "ui/CityUndoLive.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct YardImportContext {
     const BuildingTypeRecord *buildings;
     const BuildingStorageRecord *storages;   /* 0x007900B8, read by 0x0045B230 */
-    const uint8_t *players;                         /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players;                         /* 0x00EA1870 */
     const uint32_t *currentPlayer;                 /* 0x00EAAC28 */
     const int32_t *importLimits;                   /* 0x00775810, by resource */
 } YardImportContext;

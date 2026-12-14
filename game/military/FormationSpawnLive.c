@@ -15,13 +15,13 @@ void FormationSpawnMembers(const FormationSpawnContext *c, int32_t count,
     if (count > 0) {
         const BuildingTypeRecord *b = &c->buildings[buildingId];
         do {
-            const ScenarioPlayerRuntime *p =
-                (const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer;
+            const CityRecord *p =
+                c->players + *c->currentPlayer;
             const ArmyFormation *formation = (const ArmyFormation *)(const void *)f;
             int32_t x = p->kingdomEntryX, y = p->kingdomEntryY;
             if (!LegionCitizenRouteNoFerry(c->route, x, y,
                     formation->x, formation->y)) {
-                p = (const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer;
+                p = c->players + *c->currentPlayer;
                 x = p->kingdomExitX; y = p->kingdomExitY;
                 if (!LegionCitizenRouteNoFerry(c->route, x, y,
                         formation->x, formation->y)) {

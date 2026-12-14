@@ -53,7 +53,7 @@ typedef struct EditorPopupState {
     uint8_t redrawRequested; /* 0x00E38DCA */
     uint8_t currentWindow; /* 0x00E38DDA */
     uint8_t previousWindow; /* 0x00605958, low byte */
-    const ScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    const CityRecord *players; /* 0x00EA1870 */
     const uint8_t *routeKinds;    /* 0x007770F0, BYTE per 0x144-byte route */
     void (*applyFinance)(void *userData, int32_t player, int32_t amount); /* 0x004E9680 */
     void (*refreshFinance)(void *userData); /* 0x00404350 */

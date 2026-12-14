@@ -32,25 +32,14 @@ enum {
     PhraseContaminatedWater = 0xEC, PhraseGoldMineCollapse = 0xF0
 };
 
-static uint8_t *PlayerCell(const EventActionContext *c, int32_t offset)
+static CityRecord *Player(const EventActionContext *c)
 {
-    return c->players + *c->currentPlayer * EventPlayerRecordSize +
-        offset;
-}
-
-static int32_t *PlayerInt(const EventActionContext *c, int32_t offset)
-{
-    return (int32_t *)PlayerCell(c, offset);
-}
-
-static int16_t *PlayerShort(const EventActionContext *c, int32_t offset)
-{
-    return (int16_t *)PlayerCell(c, offset);
+    return c->players + *c->currentPlayer;
 }
 
 static int32_t PlayerStored(const EventActionContext *c, int32_t resource)
 {
-    return PlayerInt(c, EventPlayerStored)[resource];
+    return (int32_t)Player(c)->resourcesStored[resource];
 }
 
 static bool Due(EventActionContext *c, const ScenarioEvent *e)
@@ -121,7 +110,7 @@ static bool CanComply(const EventActionContext *c,
     const ScenarioEvent *e)
 {
     if (e->itemRuntimeValue == Deben)
-        return *PlayerInt(c, EventPlayerTreasury) >= e->amountRuntimeValue;
+        return Player(c)->treasury >= e->amountRuntimeValue;
     return PlayerStored(c, e->itemRuntimeValue) >=
         e->amountRuntimeValue * UnitsPerLoad;
 }
@@ -163,7 +152,7 @@ static void RequestActive(EventActionContext *c,
             e->state = RequestOverdue;
             c->postMessage(c->userData, MessageRequest, e->id, 0, p, 0);
             c->changeKingdom(c->userData, -IgnoredPenalty);
-            *PlayerInt(c, EventPlayerIgnoredRequestPenalty) =
+            Player(c)->ignoredRequestPenalty =
                 IgnoredPenalty;
         }
     } else if (e->state == RequestOverdue && months <= 0) {
@@ -210,7 +199,7 @@ static void TroopsReturning(EventActionContext *c,
     if (--e->monthsLeft >= 1) return;
     type = e->state == RequestTroopsReturn ?
         MessageHeroesReturn : MessageCompanyReturns;
-    Popup(c, type, 0, *PlayerInt(c, EventPlayerExitPoint), NULL);
+    Popup(c, type, 0, Player(c)->landExitGridOffset, NULL);
     c->recallLegions(c->userData, e->id);
     e->state = RequestFinished;
     e->isActive = 0;
@@ -307,7 +296,7 @@ void EventProcessReputationDecrease(EventActionContext *c,
     Announce(c, e, p, PhraseReputationDecrease);
     Popup(c, MessageTextTemplate, e->id, 0, p);
     c->changeKingdom(c->userData, -e->amountRuntimeValue);
-    *PlayerInt(c, EventPlayerIgnoredRequestPenalty) =
+    Player(c)->ignoredRequestPenalty =
         e->amountRuntimeValue;
     e->flags |= FlagFired; e->isActive = 0;
     ChainDone(c, e);
@@ -452,12 +441,12 @@ static void TradeProblem(EventActionContext *c, ScenarioEvent *e,
 {
     int16_t p[16];
     int32_t phrase;
+    CityRecord *const player = Player(c);
     if (!Due(c, e)) return;
     e->flags |= FlagFired;
-    if (*PlayerShort(c, sea ? EventPlayerSeaRoutes :
-            EventPlayerLandRoutes) > 0) {
-        *PlayerShort(c, sea ? EventPlayerSeaTradeProblem :
-            EventPlayerLandTradeProblem) = TradeProblemMonths;
+    if ((sea ? player->seaTradeCities : player->landTradeCities) > 0) {
+        *(sea ? &player->seaTraderCooldown : &player->landTraderCooldown) =
+            TradeProblemMonths;
         *c->eventPopup = 1;
         phrase = sea ? PhraseSeaTradeProblem :
             (*c->climate == ClimateLandPhrases ? PhraseLandTradeProblem :
@@ -483,7 +472,7 @@ static void WageChange(EventActionContext *c, ScenarioEvent *e,
     if (!Due(c, e)) return;
     e->flags |= FlagFired;
     bonus = c->templeWageBonus(c->userData);
-    wagesCell = PlayerInt(c, EventPlayerWagesKingdom);
+    wagesCell = &Player(c)->wageRateKingdom;
     wages = *wagesCell +
         (increase ? e->amountRuntimeValue : -e->amountRuntimeValue);
     if ((increase && bonus + wages <= WagesMax) ||
@@ -507,7 +496,7 @@ void EventProcessContaminatedWater(EventActionContext *c,
     int16_t p[16];
     if (!Due(c, e)) return;
     e->flags |= FlagFired;
-    health = *PlayerInt(c, EventPlayerHealth);
+    health = Player(c)->healthRating;
     c->changeHealth(c->userData, health > 80 ? -50 : (health > 60 ? -40 : -25));
     Announce(c, e, p, PhraseContaminatedWater);
     Popup(c, MessageContaminatedWater, 0, 0, p);

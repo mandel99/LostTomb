@@ -2,8 +2,9 @@
 #include "building/ModelTypes.h"
 #include "building/TypeQueries.h"
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 typedef struct SentimentUpdateLive {
-    uint8_t *players; /* 0x00EA1870, stride 49D8 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     BuildingTypeRecord *buildings; /* 0x007999D8, 4000 records */
     const HouseModel *models; /* 0x0070CDCC */

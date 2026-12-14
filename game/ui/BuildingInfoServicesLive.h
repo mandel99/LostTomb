@@ -1,37 +1,12 @@
 #pragma once
 
 #include "ui/BuildingInfoDrawLive.h"
+#include "scenario/PlayerRecord.h"
 
-/* Borrowed actual EA1870 player records, stride49D8. These are concrete
- * overlapping views of saved scene fields, not a parallel player state. */
-typedef struct InfoServicesPlayerRecord {
-    uint8_t reserved[0x8];
-    int32_t taxPercentage;                 /* EA1878, DWORD */
-    uint8_t reserved2[0x2790-0xc];
-    int32_t palaceBuildingId;             /* EA4000, DWORD */
-    uint8_t reserved3[0x2c84-0x2794];
-    int32_t stolenThisYear;               /* EA44F4, DWORD */
-    uint8_t reserved4[0x2c98-0x2c88];
-    int32_t salary;                        /* EA4508, DWORD */
-    int32_t salaryRank;                   /* EA450C, DWORD */
-    uint8_t reserved5[0x438c-0x2ca0];
-    int32_t monthsSinceFestival;          /* EA5BFC, DWORD */
-    uint8_t reserved6[0x4486-0x4390];
-    uint16_t palacePlaced;                 /* EA5CF6, WORD zero test */
-    uint8_t reserved7[4];
-    int16_t palaceRobberies;               /* EA5CFC, MOVSX WORD */
-    uint8_t reserved8[0x44f8-0x448e];
-    int32_t festivalPlannedSize;          /* EA5D68, DWORD */
-    int32_t festivalPlannedMonths;        /* EA5D6C, DWORD */
-    uint8_t reserved9[0x4528-0x4500];
-    int32_t festivalEffectFirst;          /* EA5D98, DWORD zero test */
-    int32_t festivalEffectSecond;         /* EA5D9C, DWORD zero test */
-    uint8_t reserved10[0x49d8-0x4530];
-} InfoServicesPlayerRecord;
 
 typedef struct InfoServicesLiveContext {
     const StorageInfoDrawContext *drawing;
-    const InfoServicesPlayerRecord *players;
+    const CityRecord *players;
     const uint32_t *currentPlayer; /* actual 0x00EAAC28 */
     const int32_t *month;           /* 0x0078D7C0 */
     const InfoSquareDrawContext *squareButtons;

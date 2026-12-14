@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "events/EventQueries.h"
+#include "scenario/PlayerRecord.h"
 
 /* Gift event states set or read by the gift process 0x0044E890: in 6 it
    pays the gift into the treasury or storage and links onCompleted, in 7
@@ -29,7 +30,7 @@ typedef struct GiftEventOperations {
 } GiftEventOperations;
 
 typedef struct GiftEventState {
-    uint8_t *players;               /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players;               /* 0x00EA1870 */
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
     uint32_t *eventPopup;          /* 0x00E950DC */
     const int32_t *year;            /* 0x0078D7BC */

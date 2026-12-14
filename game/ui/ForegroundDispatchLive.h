@@ -3,6 +3,7 @@
 #include "building/TypeQueries.h"
 #include "commerce/EmpireQueries.h"
 #include <stddef.h>
+#include "scenario/PlayerRecord.h"
 /* Typed native-argument adapters; bind canonical owner contexts through user. */
 typedef struct ForegroundDispatchOperations {
     void *user;
@@ -125,7 +126,7 @@ typedef struct ForegroundDispatchLiveState {
     const EmpireObjectRecord *empireObjects; /* 0x0077F748 */
     const int32_t *numericX,*numericY,*listX,*listY,*listRows; /* 0x00605974,0x00605970,0x00605954,0x0060594C,0x00605950 */
     const int32_t *advisor,*currentPlayer,*tradeResource; /* 0x00605A44,0x00EAAC28,0x0060598C */
-    const uint8_t *players; /* 0x00EA1870, stride 49D8 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int32_t *briefingX,*briefingY,*displayMode; /* 0x006FDCA0,0x006FDC9C,0x00E38E68 */
     ImageButtonRecord *missionButtons; /* 0x0057BE30 */
     ImageButtonRecord *buildingButtons; /* 0x005C7B10 */

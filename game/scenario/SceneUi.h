@@ -13,7 +13,7 @@ typedef struct CityServiceCoverage {
 
 typedef struct SceneUi {
     BuildMenuContext *buildMenu;
-    ScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const uint32_t *activeBuildings; /* 0x0070573C, 237 building kinds */
     const int16_t *godStatus; /* 0x007848E2, five gods */

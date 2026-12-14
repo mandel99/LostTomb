@@ -63,7 +63,7 @@ void StorageGatheringRank(const StorageGatheringContext *c,
         const int32_t r = list[i];
         const int32_t source = o->gatheringSource(o->userData, building, r, 0);
         int32_t stop;
-        stop = ((const ScenarioPlayerRuntime *)(const void *)c->players +
+        stop = (c->players +
             *c->currentPlayer)->resourceStockpiled[r];
         if (stop != 0 || source == 0) {
             continue;

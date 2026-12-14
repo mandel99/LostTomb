@@ -6,6 +6,7 @@
 #include "simulation/FloodSimulation.h"
 #include "ui/MessageIds.h"
 #include "simulation/FloodStateIds.h"
+#include "scenario/PlayerRecord.h"
 
 enum {
     TerrainWaterBlock = 0x4,
@@ -146,7 +147,7 @@ void FloodsFillCanals(FloodCanalContext *c)
 void FloodManagerFloodPredictionNotification(FloodCanalContext *c)
 {
     const FloodWorld *w = c->world;
-    const FloodPlayer *p = &c->players[*c->currentPlayer];
+    const CityRecord *p = &c->players[*c->currentPlayer];
     int32_t message;
 
     if (w->state != FloodStateEnded || w->hasFloodplain == 0) {
@@ -155,7 +156,7 @@ void FloodManagerFloodPredictionNotification(FloodCanalContext *c)
     *c->event54Popup = 1;
     switch ((FloodManagerGetFloodQuality(
                 &w->settings,
-                c->buildings, p->osirisComplexBuilding, p->osirisComplexCount) + 0x13) / 0x14) {
+                c->buildings, p->templeComplexBuildingId, p->templeComplexPlaced) + 0x13) / 0x14) {
     case 0: message = MessageNilometerPredictionNoInundation; break;
     case 1: message = c->godsEnabled[0] == 0 ? MessageNilometerPredictionPoor : MessageNilometerPredictionPoorOsiris; break;
     case 2: message = c->godsEnabled[0] == 0 ? MessageNilometerPredictionMediocre : MessageNilometerPredictionMediocreOsiris; break;

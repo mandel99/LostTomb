@@ -112,7 +112,7 @@ uint32_t fixture_entertainment(const FixtureCase *f)
     *allocation = (BuildingAllocationContext){0};
     allocation->surface = surface;
     allocation->current_player = PTR(const uint32_t,0xeaac28);
-    allocation->players = PTR(const ScenarioPlayerRuntime,0xea1870);
+    allocation->players = PTR(const CityRecord,0xea1870);
     allocation->definitions = definitions;
     allocation->water_patterns = (const int32_t (*)[24])(uintptr_t)0x5cc9e0;
     allocation->rotation = PTR(const uint32_t,0xbc9714);
@@ -139,7 +139,7 @@ uint32_t fixture_entertainment(const FixtureCase *f)
     c->allocation = allocation;
     c->venue_tiles = venue;
     c->backup = backup;
-    c->players = PTR(EntertainmentPlayer,0xea1870);
+    c->players = PTR(CityRecord,0xea1870);
     c->selection_x = PTR(const uint32_t,0xbca304);
     c->selection_y = PTR(const uint32_t,0xbca308);
     c->occupancy = PTR(uint32_t,0x775614);
@@ -205,7 +205,7 @@ uint32_t fixture_food_supply(const FixtureCase *f)
     *query = (FoodSupplyQueryContext){0};
     query->buildings = PTR(const BuildingTypeRecord,0x7999d8);
     query->models = PTR(const BuildingModelRecord,0x705ea4);
-    query->players = PTR(const FoodSupplyPlayer,0xea1870);
+    query->players = PTR(const CityRecord,0xea1870);
     query->current_player = PTR(const uint32_t,0xeaac28);
     query->first_ratio_price = PTR(const uint32_t,0x78d66c);
     query->second_ratio_price = PTR(const uint32_t,0x78d668);
@@ -233,7 +233,7 @@ uint32_t fixture_food_supply(const FixtureCase *f)
     basic->editor_active = warning->editor_active;
     basic->warnings = warning;
     basic->models = query->models;
-    basic->players = PTR(const ScenarioPlayerRuntime,0xea1870);
+    basic->players = PTR(const CityRecord,0xea1870);
     basic->current_player = PTR(const int32_t,0xeaac28);
     basic->native_mode_784bbc = PTR(const uint32_t,0x784bbc);
     basic->food_supply = query;
@@ -399,7 +399,7 @@ static uint32_t fixture_housing_routes(const FixtureCase *f)
  ConstructionEntryPoints points;
  for(uint32_t i=0;i<4;++i){points.primary_x[i]=PTR(const int16_t,0x784b64)[i];points.primary_y[i]=PTR(const int16_t,0x784b6c)[i];points.secondary_x[i]=PTR(const int32_t,0x784cc0)[i];points.secondary_y[i]=PTR(const int32_t,0x784cd0)[i];}
  HousingWarningContext *hw=PTR(HousingWarningContext,0x2010b000);
- *hw=(HousingWarningContext){PTR(const uint32_t,0x605a3c),PTR(const uint32_t,0xe38ebc),PTR(const uint32_t,0xeaac28),PTR(const int8_t,0xe38ea8),PTR(const HousingWarningCity,0xea1870),warnings};
+ *hw=(HousingWarningContext){PTR(const uint32_t,0x605a3c),PTR(const uint32_t,0xe38ebc),PTR(const uint32_t,0xeaac28),PTR(const int8_t,0xe38ea8),PTR(const CityRecord,0xea1870),warnings};
 
  HouseHealthContext *health=PTR(HouseHealthContext,0x2010c000);
  *health=(HouseHealthContext){0};health->buildings=s->buildings;health->house_models=PTR(const HouseModel,0x70cdcc);
@@ -414,7 +414,7 @@ static uint32_t fixture_housing_routes(const FixtureCase *f)
  allocation->occupancy=occupancy;
  FoodSupplyQueryContext *food=PTR(FoodSupplyQueryContext,0x2010e000);
  *food=(FoodSupplyQueryContext){0};food->buildings=s->buildings;food->models=PTR(const BuildingModelRecord,0x705ea4);
- food->players=PTR(const FoodSupplyPlayer,0xea1870);food->current_player=allocation->current_player;
+ food->players=PTR(const CityRecord,0xea1870);food->current_player=allocation->current_player;
  food->first_ratio_price=PTR(const uint32_t,0x78d66c);food->second_ratio_price=PTR(const uint32_t,0x78d668);
  food->cities=PTR(const EmpireCityRecord,0x77de00);food->trade_amounts=PTR(const EmpireTradeAmounts,0x77646c);
  food->map_origin=PTR(const int32_t,0xbca2d8);food->current_tile=s->current_tile;food->soil_values=PTR(const uint8_t,0xa5d4cc);food->footprints=s->footprints;food->occupancy=occupancy;
@@ -560,7 +560,7 @@ __declspec(dllexport) uint32_t __cdecl fixture_run(const FixtureCase *f)
  if(f->op>=10&&f->op<=17){
   ConstructionBasicWarnings basic;
   basic.editor_active=warning.editor_active;basic.warnings=&warning;basic.map=&map;
-  basic.models=PTR(const BuildingModelRecord,0x705ea4);basic.players=PTR(const ScenarioPlayerRuntime,0xea1870);
+  basic.models=PTR(const BuildingModelRecord,0x705ea4);basic.players=PTR(const CityRecord,0xea1870);
   basic.current_player=PTR(const int32_t,0xeaac28);basic.granary_count=PTR(const int32_t,0x705854);
   basic.booth_count=PTR(const int32_t,0x7057cc);basic.bandstand_count=PTR(const int32_t,0x7057c4);
   basic.pavilion_count=PTR(const int32_t,0x7057c8);basic.fort_count=PTR(const int32_t,0x7058b8);
@@ -572,6 +572,6 @@ __declspec(dllexport) uint32_t __cdecl fixture_run(const FixtureCase *f)
  military.events=PTR(ScenarioEvent,0x785d74);military.event_count=PTR(const int32_t,0x785d70);
  military.current_player=PTR(const int32_t,0xeaac28);military.invasion_search_flag=PTR(uint8_t,0x78a634);
  military.current_event_index=PTR(int32_t,0x5d9a40);military.calendar=&calendar;
- military.players=PTR(const ScenarioPlayerRuntime,0xea1870);military.warnings=&warning;
+ military.players=PTR(const CityRecord,0xea1870);military.warnings=&warning;
  ConstructionWarningMilitary(&military,f->tool);return 0;
 }

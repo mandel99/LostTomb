@@ -3,8 +3,8 @@
 #include "ui/WindowIds.h"
 #include <string.h>
 #include "religion/GodIds.h"
-static const ScenarioPlayerRuntime *PlayerRecord(const AdvisorFestivalLive *c){
-    return (const ScenarioPlayerRuntime *)(const void *)&c->players[*c->currentPlayer];
+static const CityRecord *PlayerRecord(const AdvisorFestivalLive *c){
+    return &c->players[*c->currentPlayer];
 }
 void AdvisorFestivalCostsLive(const AdvisorFestivalLive *c){
     const WindowGlobals *w=c->window;const WindowDrawOperations *d=c->draw;void *u=d->userData;
@@ -49,9 +49,9 @@ void AdvisorFestivalStatusLive(const AdvisorFestivalLive *c){
     c->festivalTail(u);
 }
 void AdvisorFestivalDialogLive(const AdvisorFestivalLive *c,
-    const int16_t *godsEnabled,uint8_t *player){
+    const int16_t *godsEnabled,CityRecord *player){
     const WindowGlobals *w=c->window;const WindowDrawOperations *d=c->draw;void *u=d->userData;
-    ScenarioPlayerRuntime *const record=(ScenarioPlayerRuntime *)(void *)player;
+    CityRecord *const record=player;
     int32_t selected;
     d->panel(u,*w->panelX+0x30,*w->panelY+0x30,0x22,0x14);
     for(int32_t god=Osiris,x=0;god<GodCount;++god,x+=100){

@@ -10,9 +10,9 @@
 #include "walker/WalkerTypeIds.h"
 #include "ui/MessageIds.h"
 
-static ScenarioPlayerRuntime *Player(const TraderSpawnContext *c)
+static CityRecord *Player(const TraderSpawnContext *c)
 {
-    return (ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer;
+    return c->players + *c->currentPlayer;
 }
 
 static void Cooldown(int16_t *timer)
@@ -28,7 +28,7 @@ static WalkerQueryRecord *Walker(const TraderSpawnContext *c, int32_t id)
 void TraderSpawnUpdate(const TraderSpawnContext *c,
     const TraderSpawnOperations *o)
 {
-    ScenarioPlayerRuntime *p = Player(c);
+    CityRecord *p = Player(c);
     uint32_t counts[16] = {0};
 
     p->seaTradeCities = 0;
@@ -95,7 +95,7 @@ void TraderSpawnUpdate(const TraderSpawnContext *c,
         if (ship) {
             WalkerQueryRecord *w;
             if (*c->dockCount < 1 || (*c->riverEntryX == -1 && *c->riverEntryY == -1)
-                    || p->seaTraderCooldown != 0 || p->effectTimer47b4 >= 1) {
+                    || p->seaTraderCooldown != 0 || p->raNoTradeMonths >= 1) {
                 continue;
             }
             actor = o->createWalker(o->userData, (uint8_t)*c->currentPlayer, TradeShip,
@@ -110,7 +110,7 @@ void TraderSpawnUpdate(const TraderSpawnContext *c,
             w->carrierStockIndex = 0;
             return;
         }
-        if (p->landTraderCooldown != 0 || p->effectTimer47b4 >= 1) {
+        if (p->landTraderCooldown != 0 || p->raNoTradeMonths >= 1) {
             continue;
         }
         {

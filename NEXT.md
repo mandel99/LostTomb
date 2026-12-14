@@ -376,7 +376,7 @@ re-read before binding.
   host owner. Editor path is not dispatched yet.
 - obelisk_size (5E6970), pyramid_choice (576144): no host owner found.
 - goal_definition_ids (784DE0): host has goal data in `SceneAssets.c`. Not checked.
-- cities (`ConstructionCommitCity`, 0x49D8 each): host owns the saved city
+- cities (`CityRecord`, 0x49D8 each): host owns the saved city
   storage. Not checked.
 - sprite_libraries, sphinx_stage_library_names, sphinx_fixed_library_name: host
   loads sprite libraries (`WindowsStartupHost.c`). Names not checked.

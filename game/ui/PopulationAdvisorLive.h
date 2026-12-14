@@ -1,6 +1,7 @@
 #pragma once
 #include "ui/WindowDrawOperations.h"
 #include <stddef.h>
+#include "scenario/PlayerRecord.h"
 typedef struct PopulationAdvisorLive {
     const WindowGlobals *g;
     const WindowDrawOperations *draw;
@@ -9,7 +10,7 @@ typedef struct PopulationAdvisorLive {
     const int32_t *graphBackground; /* 0x00F55C5C */
     const int32_t *bullet; /* 0x00F5690C */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    const uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int32_t *scenarioNoFood; /* 0x00784BBC */
     const char *suffix; /* 0x0057C048 */
     void (*graphAge)(void *,int32_t,int32_t,int32_t); /* 0x00527360 */

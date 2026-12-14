@@ -5,9 +5,9 @@
 #include <stddef.h>
 #include "ui/MessageIds.h"
 
-static ScenarioPlayerRuntime *Player(const DayTickContext *c)
+static CityRecord *Player(const DayTickContext *c)
 {
-    return (ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer;
+    return c->players + *c->currentPlayer;
 }
 
 static void Run(const DayTickOperations *o, DayTickStep first, DayTickStep last)
@@ -19,7 +19,7 @@ static void Run(const DayTickOperations *o, DayTickStep first, DayTickStep last)
 
 void GameDayTick(const DayTickContext *c, const DayTickOperations *o)
 {
-    ScenarioPlayerRuntime *p;
+    CityRecord *p;
 
     ++*c->totalDays;
     if (++*c->day > 0x0f) {

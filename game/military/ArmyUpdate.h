@@ -11,6 +11,7 @@
 #include "runtime/RandomGenerator.h"
 #include "walker/Create.h"
 #include "walker/RecordQueries.h"
+#include "scenario/PlayerRecord.h"
 
 enum { ArmyFormationCount = 50 };
 
@@ -127,20 +128,6 @@ _Static_assert(sizeof(ArmyHerdRule) == 0x30 &&
     offsetof(ArmyHerdRule, spawnDelay) == 0x10,
     "herd rule must keep the native 48-byte layout");
 
-/* Player record fields read here (0x00EA1870 + player * 0x49D8). */
-typedef struct ArmyPlayer {
-    uint8_t reserved[0x4478];
-    int16_t templeComplexFlag;   /* 0x4478 */
-    uint8_t reserved2[0x4678 - 0x447a];
-    int32_t soldiers;              /* 0x4678 */
-    uint8_t reserved3[0x472c - 0x467c];
-    int32_t templeComplexId;     /* 0x472C */
-    uint8_t reserved4[0x49d8 - 0x4730];
-} ArmyPlayer;
-_Static_assert(sizeof(ArmyPlayer) == 0x49d8 &&
-    offsetof(ArmyPlayer, soldiers) == 0x4678 &&
-    offsetof(ArmyPlayer, templeComplexId) == 0x472c,
-    "army player view must keep the native offsets");
 
 /* Clean owners with normalized or wide contracts, bound by the host. */
 typedef struct ArmyOperations {
@@ -171,7 +158,7 @@ typedef struct ArmyUpdateContext {
     const int32_t *eventCount;               /* 0x00785D70 */
     uint8_t *invasionSearchFlag;  /* 0x0078A634 */
     int32_t *currentEventIndex;   /* 0x005D9A40 */
-    const ArmyPlayer *players;         /* 0x00EA1870 */
+    const CityRecord *players;         /* 0x00EA1870 */
     const uint32_t *currentPlayer;           /* 0x00EAAC28 */
     const int32_t *formationTotals;          /* 0x00D05630..0x00D0563C */
     int32_t *soldierStrengthTicks;          /* 0x00D0562C */

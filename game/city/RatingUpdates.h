@@ -1,12 +1,13 @@
 #pragma once
 
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 
 /* Native state of the city rating updates 0x0046E180..0x0046EF50. Player
    records are 0x00EA1870 + player * 0x49D8; the ratings are DWORDs at
    +0x42CC culture, +0x42D0 prosperity, +0x42D4 monument, +0x42D8 kingdom. */
 typedef struct CityRatingContext {
-    uint8_t *players;                 /* 0x00EA1870 */
+    CityRecord *players;                 /* 0x00EA1870 */
     const uint32_t *currentPlayer;   /* 0x00EAAC28 */
     const int32_t *currentMonth;     /* 0x0078D7C0 */
     const int32_t *currentYear;      /* 0x0078D7BC */

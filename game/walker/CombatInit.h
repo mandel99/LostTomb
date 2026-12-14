@@ -3,11 +3,12 @@
 #include <stdint.h>
 
 #include "walker/RecordQueries.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct WalkerCombatInitContext {
     WalkerQueryRecord *walkers;
     const WalkerTypeProperties *properties; /* 0x007090CC, stride 0x38 */
-    uint8_t *players;                              /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players;                              /* 0x00EA1870 */
     const uint32_t *currentPlayer;                /* 0x00EAAC28 */
 } WalkerCombatInitContext;
 

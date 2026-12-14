@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 
 typedef struct ExportYardOperations {
     void *userData;
@@ -13,7 +14,7 @@ typedef struct ExportYardOperations {
 
 typedef struct ExportYardContext {
     const uint8_t *buildings;            /* 0x007999D8, stride 0x108, ids 1..3999 */
-    uint8_t *players;                    /* 0x00EA1870, stride 0x49D8, resource +0x4494 */
+    CityRecord *players;                    /* 0x00EA1870 */
     const uint32_t *currentPlayer;      /* 0x00EAAC28 */
     int32_t *exportable;                 /* 0x00775780, [1..35] */
     int32_t *roadX, *roadY;            /* 0x00D3B4E4/0x00D3B4E0 */
@@ -40,7 +41,7 @@ typedef struct ImportYardOperations {
 
 typedef struct ImportYardContext {
     const uint8_t *buildings;            /* 0x007999D8, stride 0x108, ids 1..3999 */
-    uint8_t *players;                    /* 0x00EA1870, stride 0x49D8, resource +0x4490 */
+    CityRecord *players;                    /* 0x00EA1870 */
     const uint32_t *currentPlayer;      /* 0x00EAAC28 */
     const uint8_t *storagePolicies;     /* 0x007900C2, 0xC4 per slot BYTE +0xC1 */
     int32_t *importable;                 /* 0x007756F0, [1..35] */
@@ -70,7 +71,7 @@ typedef struct TraderYardOperations {
 typedef struct TraderYardContext {
     const uint8_t *buildings;            /* 0x007999D8, stride 0x108, ids 1..3999 */
     const uint8_t *walkers;              /* 0x00BCD5F8, stride 0x184 */
-    uint8_t *players;                    /* 0x00EA1870, stride 0x49D8, rotation +0x42C4 */
+    CityRecord *players;                    /* 0x00EA1870 */
     const uint32_t *currentPlayer;      /* 0x00EAAC28 */
     const uint8_t *storagePolicies;     /* 0x007900C2, 0xC4 per slot */
     const uint8_t *storageSlotFlags;   /* 0x007900C1, same stride */

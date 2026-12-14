@@ -1,7 +1,7 @@
 #include "ui/HealthReligionAdvisorsLive.h"
 #include "core/PercentageAdjust.h"
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
-static const ScenarioPlayerRuntime *Player(const HealthReligionAdvisorLive*c){return &c->players[*c->currentPlayer];}
+static const CityRecord *Player(const HealthReligionAdvisorLive*c){return &c->players[*c->currentPlayer];}
 static int32_t Px(const HealthReligionAdvisorLive*c,int32_t v){return Add(*c->g.panelX,v);}
 static int32_t Py(const HealthReligionAdvisorLive*c,int32_t v){return Add(*c->g.panelY,v);}
 static int32_t Font(const HealthReligionAdvisorLive*c,int32_t i){return c->g.fonts[i];}
@@ -19,7 +19,7 @@ static int Begin(const HealthReligionAdvisorLive*c,int32_t h,int32_t icon,int32_
 void AdvisorHealthDrawLive(const HealthReligionAdvisorLive*c){
     const WindowDrawOperations*d=c->draw;
     if(!Begin(c,22,6,56,0))return;
-    const ScenarioPlayerRuntime*p=Player(c);int32_t entry=p->population<200?16:Add(p->healthRating/10,17);
+    const CityRecord*p=Player(c);int32_t entry=p->population<200?16:Add(p->healthRating/10,17);
     Multiline(c,56,entry,60,46,0);
     Label(c,56,3,180,94,0);Label(c,56,4,290,94,0);Label(c,56,5,478,94,0);
     d->innerPanel(d->userData,Px(c,32),Py(c,108),36,4,*c->g.originX,*c->g.originY);
@@ -100,7 +100,7 @@ void AdvisorReligionDrawLive(const HealthReligionAdvisorLive*c){
         }
     }
     c->selectAngriest(c->user);
-    const ScenarioPlayerRuntime*p=Player(c);int32_t god=p->angriestGod,entry;
+    const CityRecord*p=Player(c);int32_t god=p->angriestGod,entry;
     if(god>0&&p->godWrathBolts[god-1]>4)entry=Add(god,14);
     else{int32_t state=p->religionDemand,flag=p->housesRequiringReligion;
         if(state==1)entry=9+(flag!=0);else if(state==2)entry=11;else if(state==3)entry=12;else entry=flag?Add(god,14):13;

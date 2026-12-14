@@ -7,7 +7,7 @@
 
 void CityDebtMonthTick(DebtPenaltyContext *c)
 {
-    ScenarioPlayerRuntime *p = (ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer;
+    CityRecord *p = c->players + *c->currentPlayer;
     int32_t months, years;
 
     if (p->treasury >= 0) {

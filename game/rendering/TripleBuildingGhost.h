@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 
 typedef struct TripleGhostOperations {
     void *userData;
@@ -14,7 +15,7 @@ typedef struct TripleGhostOperations {
 typedef struct TripleGhostContext {
     const int32_t *tile, *tileX, *tileY;      /* 0x00BCA300/0x00BCA304/0x00BCA308 */
     const int32_t *orientation;                 /* 0x00BCA2E0 */
-    const uint8_t *players;                     /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players;                     /* 0x00EA1870 */
     const uint32_t *currentPlayer;             /* 0x00EAAC28 */
     const uint32_t *terrain;                    /* 0x00AF598C */
     const int32_t *partSize;                   /* 0x005CFCEC */

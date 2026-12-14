@@ -4,10 +4,10 @@
 
 #include <stddef.h>
 
-_Static_assert(offsetof(ScenarioPlayerRuntime, difficulty) == 0x47a8 &&
-    offsetof(ScenarioPlayerRuntime, happiness) == 0x10 &&
-    offsetof(ScenarioPlayerRuntime, countdownActive) == 0x44d0 &&
-    offsetof(ScenarioPlayerRuntime, prosperityCap) == 0x46a8,
+_Static_assert(offsetof(CityRecord, difficulty) == 0x47a8 &&
+    offsetof(CityRecord, happiness) == 0x10 &&
+    offsetof(CityRecord, countdownActive) == 0x44d0 &&
+    offsetof(CityRecord, prosperityCap) == 0x46a8,
     "native mission status player fields");
 
 static int32_t Add(int32_t a, int32_t b)
@@ -15,7 +15,7 @@ static int32_t Add(int32_t a, int32_t b)
 static int32_t Sub(int32_t a, int32_t b)
 { return (int32_t)((uint32_t)a - (uint32_t)b); }
 
-static const ScenarioPlayerRuntime *Player(
+static const CityRecord *Player(
     const CityMissionStatusContext *context)
 {
     return &context->players[*context->currentPlayer];

@@ -2,6 +2,7 @@
 #include "walker/RecordQueries.h"
 #include "building/TypeQueries.h"
 #include "runtime/RandomGenerator.h"
+#include "scenario/PlayerRecord.h"
 
 /* Bird flock walker (Pharaoh.exe 0x0049B750, type 68): grazes near its
    herd's gathering tile, flies to a free spot around it and reacts to
@@ -17,7 +18,7 @@ typedef struct BirdLive {
     int32_t (*findSpot)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t); /* 0x004EAB10 */
     const int32_t *currentWalker; /* 0x00D056F8 */
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
-    uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *orientation; /* 0x00BCA2E0 */
     int32_t *imageDirection; /* 0x00E94E00 */
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */

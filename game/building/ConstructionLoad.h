@@ -12,34 +12,8 @@
 #include "monuments/PyramidImages.h"
 #include "rendering/MonumentSpotAnimation.h"
 #include "ui/ConstructionInput.h"
+#include "scenario/PlayerRecord.h"
 
-/* Native player record view. These fields share the scenario/player backing
- * store; this is not a second collection of construction state. */
-typedef struct ConstructionCity {
-    uint8_t native0000[0x2788];
-    int16_t palaceX, palaceY;
-    int32_t palaceGridOffset, palaceBuildingId;
-    uint8_t native2794[0x433a-0x2794];
-    int16_t sphinxStage;
-    uint8_t native433c[0x4486-0x433c];
-    int16_t palacePlaced;
-    uint8_t native4488[0x44a4-0x4488];
-    int16_t recruiterX, recruiterY;
-    int32_t recruiterGridOffset, recruiterBuildingId;
-    uint8_t native44b0[0x45f4-0x44b0];
-    int16_t distributionCenterX, distributionCenterY;
-    int32_t distributionCenterGridOffset, distributionCenterBuildingId;
-    int32_t distributionCenterPlaced;
-    uint8_t native4604[0x472c-0x4604];
-    int32_t templeComplexBuildingId;
-    uint8_t native4730[0x4814-0x4730];
-    int16_t festivalSquarePlaced;
-    uint8_t native4816[0x499c-0x4816];
-    int32_t mansionPlaced;
-    uint8_t native49a0[0x49d0-0x49a0];
-    int32_t militaryAcademyPlaced;
-    uint8_t native49d4[4];
-} ConstructionCity;
 
 typedef struct ConstructionFormation {
     uint8_t native00[2], legionId, native03;
@@ -59,17 +33,6 @@ typedef struct ConstructionSavedLegion {
     ConstructionDword legionId, experience, troopCount;
 } ConstructionSavedLegion;
 
-_Static_assert(sizeof(ConstructionCity)==0x49d8 &&
-    offsetof(ConstructionCity,palaceX)==0x2788 &&
-    offsetof(ConstructionCity,sphinxStage)==0x433a &&
-    offsetof(ConstructionCity,palacePlaced)==0x4486 &&
-    offsetof(ConstructionCity,recruiterX)==0x44a4 &&
-    offsetof(ConstructionCity,distributionCenterX)==0x45f4 &&
-    offsetof(ConstructionCity,templeComplexBuildingId)==0x472c &&
-    offsetof(ConstructionCity,festivalSquarePlaced)==0x4814 &&
-    offsetof(ConstructionCity,mansionPlaced)==0x499c &&
-    offsetof(ConstructionCity,militaryAcademyPlaced)==0x49d0,
-    "native construction player fields");
 _Static_assert(sizeof(ConstructionFormation)==0x90 &&
     offsetof(ConstructionFormation,walkerType)==4 &&
     offsetof(ConstructionFormation,experience)==0x7a &&
@@ -114,7 +77,7 @@ typedef struct ConstructionLoadOperations {
 
 typedef struct ConstructionLoadContext {
     MapSurfaceContext *surface;
-    ConstructionCity *cities; /* 0x00EA1870, player records */
+    CityRecord *cities; /* 0x00EA1870, player records */
     ConstructionFormation *formations;
     const BuildingImageProperty *properties; /* 0x005D06DC, stride 0x14 */
     const uint32_t *currentPlayer;

@@ -34,7 +34,7 @@ const char *MonumentName(const MonumentNameContext *c, int32_t building)
         return SelectName(c, entry);
     }
     const int32_t *const goals =
-        ((const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer)->monumentBuildingIds;
+        (c->players + *c->currentPlayer)->monumentBuildingIds;
     int32_t slot = 0;
     for (;; ++slot) {
         int32_t id;

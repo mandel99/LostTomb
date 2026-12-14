@@ -51,7 +51,7 @@ void RotatingBuildingGhostDraw(const RotatingGhostContext *c,
             blocked = 1;
         }
     }
-    treasury = ((const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer)->treasury;
+    treasury = (c->players + *c->currentPlayer)->treasury;
     if (treasury < -4999) {
         red = 1;
     } else if (!blocked) {

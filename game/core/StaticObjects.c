@@ -154,11 +154,11 @@ void NativeBuildingFieldClear(
 }
 
 /* Complete C translation of Pharaoh.exe 0x004D40A0. */
-void NativePlayerSquareShowsClear(uint8_t *players)
+void NativePlayerSquareShowsClear(CityRecord *players)
 {
     for (int32_t player = 0; player < 2; ++player) {
-        ScenarioPlayerRuntime *const record =
-            (ScenarioPlayerRuntime *)(void *)players + player;
+        CityRecord *const record =
+            players + player;
         record->festivalSquareShows = 0;
         record->festivalSquareNoShows = 0;
     }
@@ -288,11 +288,11 @@ void NativeAnimationTimersClear(
 /* Complete C translation of Pharaoh.exe 0x004D1880: the save upgrade that
    moves the first seven granary food totals to their current place. */
 void NativePlayerGranaryTotalsMove(
-    ScenarioPlayerRuntime *players, int32_t count)
+    CityRecord *players, int32_t count)
 {
     int32_t player, index;
     for (player = 0; player < count; ++player) {
-        ScenarioPlayerRuntime *p = &players[player];
+        CityRecord *p = &players[player];
         for (index = 0; index < 7; ++index)
             p->granaryFoodTotals[index] = p->legacyGranaryFoodTotals[index];
     }
@@ -300,12 +300,12 @@ void NativePlayerGranaryTotalsMove(
 
 /* Complete C translation of Pharaoh.exe 0x004D1A70: the save upgrade that
    widens the twenty WORD workshop entries and clears the twenty new ones. */
-void NativePlayerWorkshopTablesWiden(ScenarioPlayerRuntime *players)
+void NativePlayerWorkshopTablesWiden(CityRecord *players)
 {
     enum { LegacyWorkshopEntries = 20 };
     int32_t player, index;
     for (player = 0; player < 2; ++player) {
-        ScenarioPlayerRuntime *p = &players[player];
+        CityRecord *p = &players[player];
         for (index = 0; index < LegacyWorkshopEntries; ++index) {
             p->workshopStock[index] = p->legacyWorkshopStock[index];
             p->workshopSpace[index] = p->legacyWorkshopSpace[index];
@@ -319,34 +319,34 @@ void NativePlayerWorkshopTablesWiden(ScenarioPlayerRuntime *players)
 
 /* Complete C translation of Pharaoh.exe 0x004D4040: the save upgrade that
    forgets which foods and resources the current player has seen. */
-void NativePlayerKnownResourcesClear(ScenarioPlayerRuntime *player)
+void NativePlayerKnownResourcesClear(CityRecord *player)
 {
     memset(player->foodKnown, 0, sizeof player->foodKnown);
     memset(player->resourceKnown, 0, sizeof player->resourceKnown);
 }
 
-_Static_assert(offsetof(ScenarioPlayerRuntime, housesMissingMoreEntertainment) == 0x430c &&
-    offsetof(ScenarioPlayerRuntime, housesMissingEntertainment) == 0x4388 &&
-    offsetof(ScenarioPlayerRuntime, housesMissingMoreEducation) == 0x4310 &&
-    offsetof(ScenarioPlayerRuntime, housesMissingEducation) == 0x4314 &&
-    offsetof(ScenarioPlayerRuntime, housesMissingReligion) == 0x4350 &&
-    offsetof(ScenarioPlayerRuntime, housesMissingThirdReligion) == 0x4358 &&
-    offsetof(ScenarioPlayerRuntime, housesMissingDentist) == 0x4324 &&
-    offsetof(ScenarioPlayerRuntime, housesMissingCourthouse) == 0x4328 &&
-    offsetof(ScenarioPlayerRuntime, housesMissingHealth) == 0x433c &&
-    offsetof(ScenarioPlayerRuntime, housesRequiringSchool) == 0x4318 &&
-    offsetof(ScenarioPlayerRuntime, housesRequiringLibrary) == 0x431c &&
-    offsetof(ScenarioPlayerRuntime, housesRequiringDentist) == 0x4344 &&
-    offsetof(ScenarioPlayerRuntime, housesRequiringCourthouse) == 0x4348 &&
-    offsetof(ScenarioPlayerRuntime, housesRequiringHealth) == 0x434c &&
-    offsetof(ScenarioPlayerRuntime, housesRequiringReligion) == 0x435c &&
-    offsetof(ScenarioPlayerRuntime, foodKnown) == 0x298c &&
-    offsetof(ScenarioPlayerRuntime, resourceKnown) == 0x2995 &&
-    offsetof(ScenarioPlayerRuntime, granaryFoodTotals) == 0x483c,
+_Static_assert(offsetof(CityRecord, housesMissingMoreEntertainment) == 0x430c &&
+    offsetof(CityRecord, housesMissingEntertainment) == 0x4388 &&
+    offsetof(CityRecord, housesMissingMoreEducation) == 0x4310 &&
+    offsetof(CityRecord, housesMissingEducation) == 0x4314 &&
+    offsetof(CityRecord, housesMissingReligion) == 0x4350 &&
+    offsetof(CityRecord, housesMissingThirdReligion) == 0x4358 &&
+    offsetof(CityRecord, housesMissingDentist) == 0x4324 &&
+    offsetof(CityRecord, housesMissingCourthouse) == 0x4328 &&
+    offsetof(CityRecord, housesMissingHealth) == 0x433c &&
+    offsetof(CityRecord, housesRequiringSchool) == 0x4318 &&
+    offsetof(CityRecord, housesRequiringLibrary) == 0x431c &&
+    offsetof(CityRecord, housesRequiringDentist) == 0x4344 &&
+    offsetof(CityRecord, housesRequiringCourthouse) == 0x4348 &&
+    offsetof(CityRecord, housesRequiringHealth) == 0x434c &&
+    offsetof(CityRecord, housesRequiringReligion) == 0x435c &&
+    offsetof(CityRecord, foodKnown) == 0x298c &&
+    offsetof(CityRecord, resourceKnown) == 0x2995 &&
+    offsetof(CityRecord, granaryFoodTotals) == 0x483c,
     "house demand counters keep the native offsets");
 
 /* Complete C translation of Pharaoh.exe 0x00454D70, in the native store order. */
-void CityHousesResetDemands(ScenarioPlayerRuntime *player)
+void CityHousesResetDemands(CityRecord *player)
 {
     int32_t i;
     for (i = 0; i < 4; ++i) player->unusedDemandCounters[i][0] = 0;

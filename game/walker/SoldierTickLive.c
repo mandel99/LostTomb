@@ -5,12 +5,12 @@
 #include "map/TerrainQueries.h"
 #include "walker/WalkerStateIds.h"
 #include "walker/TerrainUsageIds.h"
+#include "scenario/PlayerRecord.h"
 
 #define FIELD(T,F,N) _Static_assert(offsetof(T,F)==(N), #F " native offset")
-_Static_assert(sizeof(SoldierTickPlayer)==0x49d8,"player stride");
-FIELD(SoldierTickPlayer,soldierTicks,0x4634);
-FIELD(SoldierTickPlayer,soundTimerA,0x467f);
-FIELD(SoldierTickPlayer,soundTimerB,0x4680);
+FIELD(CityRecord,enemiesInCity,0x4634);
+FIELD(CityRecord,soundTimerA,0x467f);
+FIELD(CityRecord,soundTimerB,0x4680);
 _Static_assert(sizeof(SoldierTickProperty)==0x38,"property stride");
 _Static_assert(sizeof(SoldierLayoutSpot)==8,"layout stride");
 FIELD(SoldierLayoutSpot,y,4);
@@ -94,9 +94,9 @@ void SoldierTickLive(SoldierTickContext *c) {
     uint8_t type=w->type;
     int32_t formationId=w->formationIndex;
     w->terrainUsage=TerrainUsageAttack;
-    SoldierTickPlayer *player=&c->players[*c->currentPlayer];
+    CityRecord *player=&c->players[*c->currentPlayer];
     uint32_t speed=c->properties[type].speed;
-    ++player->soldierTicks;
+    ++player->enemiesInCity;
     NativeLegionRecord *f=&c->formations[formationId];
     int32_t base=(int32_t)f->movementMode*16;
     w->shipLandingX=Word(c->layout[base+w->indexInFormation].x);

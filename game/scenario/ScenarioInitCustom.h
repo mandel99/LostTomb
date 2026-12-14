@@ -27,7 +27,7 @@ typedef struct ScenarioInitCustomContext {
     const uint32_t *mapWidth; /* 0x00BCA2D0 */
     const uint32_t *mapHeight; /* 0x00BCA2D4 */
     const uint32_t *mapGridStart; /* 0x00BCA2D8 */
-    ScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    CityRecord *players; /* 0x00EA1870 */
     EmpireCityInitContext *empireCityInit;
     const uint32_t *difficultyIndex; /* 0x00E39080 */
     const int32_t *difficultyPercentages; /* 0x005D1960 */

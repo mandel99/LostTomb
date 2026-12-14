@@ -21,6 +21,7 @@
 #include "religion/BuildingTypes.h"
 #include "ui/CityMessagePublish.h"
 #include "walker/TileChain.h"
+#include "scenario/PlayerRecord.h"
 
 /* Typed views of native records (generated; offsets checked with tools/disasm.py). */
 typedef struct GodEffectBuilding {
@@ -142,66 +143,6 @@ _Static_assert(sizeof(GodEffectWalker) == 0x184 &&
     offsetof(GodEffectWalker, native72) == 0x72,
     "native PharaohGodEffectWalker layout");
 
-/* Player record 0x00EA1870 + player * 0x49D8. */
-typedef struct GodEffectCity {
-    uint8_t reserved[0x42d8];
-    int32_t kingdom;                          /* 0x004E96C0 target */
-    uint8_t reserved2[0xb0];
-    int32_t godStatusChanged;
-    uint8_t reserved3[0xa];
-    int8_t godMood[5];
-    uint8_t reserved4[0x5];
-    int8_t godWrath[5];
-    uint8_t reserved5[0x37];
-    int32_t monthsSinceFestival[5];
-    uint8_t reserved6[0x104];
-    int32_t festivalSize;
-    int32_t festivalMonthsLeft;
-    int32_t festivalGod;
-    uint8_t reserved7[0x24];
-    int32_t festivalWaitA, festivalWaitB; /* 0x4528/0x452C */
-    uint8_t reserved8[0x9c];
-    int32_t effect45cc, effect45d0;
-    uint8_t reserved9[0x1e0];
-    int32_t effect47b4;
-    uint8_t reserved10[0x5e];
-    int8_t godBlessing[5];
-    uint8_t reserved11[0x45];
-    int32_t storageSpace[36];
-    int32_t storageStored[36];
-    int32_t plagueWalkers;
-    int16_t effect4984, effect4986, effect4988;
-    uint8_t reserved12[0x2];
-    int32_t effect498c;
-    uint8_t reserved13[0x4];
-    int32_t effect4994, effect4998;
-    uint8_t reserved14[0x3c];
-} GodEffectCity;
-_Static_assert(sizeof(GodEffectCity) == 0x49d8 &&
-    offsetof(GodEffectCity, kingdom) == 0x42d8 &&
-    offsetof(GodEffectCity, godStatusChanged) == 0x438c &&
-    offsetof(GodEffectCity, godMood) == 0x439a &&
-    offsetof(GodEffectCity, godWrath) == 0x43a4 &&
-    offsetof(GodEffectCity, monthsSinceFestival) == 0x43e0 &&
-    offsetof(GodEffectCity, festivalSize) == 0x44f8 &&
-    offsetof(GodEffectCity, festivalMonthsLeft) == 0x44fc &&
-    offsetof(GodEffectCity, festivalGod) == 0x4500 &&
-    offsetof(GodEffectCity, festivalWaitA) == 0x4528 &&
-    offsetof(GodEffectCity, festivalWaitB) == 0x452c &&
-    offsetof(GodEffectCity, effect45cc) == 0x45cc &&
-    offsetof(GodEffectCity, effect45d0) == 0x45d0 &&
-    offsetof(GodEffectCity, effect47b4) == 0x47b4 &&
-    offsetof(GodEffectCity, godBlessing) == 0x4816 &&
-    offsetof(GodEffectCity, effect4984) == 0x4984 &&
-    offsetof(GodEffectCity, effect4986) == 0x4986 &&
-    offsetof(GodEffectCity, effect4988) == 0x4988 &&
-    offsetof(GodEffectCity, effect498c) == 0x498c &&
-    offsetof(GodEffectCity, effect4994) == 0x4994 &&
-    offsetof(GodEffectCity, effect4998) == 0x4998 &&
-    offsetof(GodEffectCity, storageSpace) == 0x4860 &&
-    offsetof(GodEffectCity, storageStored) == 0x48f0 &&
-    offsetof(GodEffectCity, plagueWalkers) == 0x4980,
-    "native PharaohGodEffectCity layout");
 
 typedef struct GodFormation {
     uint8_t inUse;
@@ -227,7 +168,7 @@ typedef struct GodEffectContext {
     const int32_t *highestBuildingId; /* 0x0078D790 */
     /* The same storage as walkerCreate->walkers. */
     GodEffectWalker *walkers; /* 0x00BCD5F8 */
-    GodEffectCity *cities;
+    CityRecord *cities;
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
     /* The census change of native 0x004E90F0. */
     MigrationContext *migration;

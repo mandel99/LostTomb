@@ -38,10 +38,10 @@ int32_t ShipBuyIntoYard(const ShipBuyContext *c,
         return 0;
     }
     for (; loads > 0; --loads) {
-        ScenarioPlayerRuntime *p;
+        CityRecord *p;
         int32_t price;
         o->deliver(o->userData, *c->currentPlayer, yard, resource, 100);
-        p = (ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer;
+        p = c->players + *c->currentPlayer;
         price = c->buyPrices[resource * 2];
         p->treasury = (int32_t)((uint32_t)p->treasury - (uint32_t)price);
         p->tradeExpenseCurrentYear += (uint32_t)price;

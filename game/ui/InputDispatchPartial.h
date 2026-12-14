@@ -9,6 +9,7 @@
 #include "runtime/SmackerWindowVideoStart.h"
 #include "ui/PopupMessage.h"
 #include "ui/CityIngameDispatch.h"
+#include "scenario/PlayerRecord.h"
 /* Complete input dispatcher owner of 004D8310. Adapters bind existing clean owners to the
    live globals; do not capture origin, cursor or scratch state permanently. */
 typedef struct InputDispatchOps {
@@ -134,7 +135,7 @@ typedef struct InputDispatchPartialContext {
     uint8_t *videoExit; /* 0x00D3B43D */
     int32_t *videoSystemState; /* 0x00F54118, aliases smacker->videoSystemState */
     const int32_t *currentPlayer,*playerLimit; /* 0x00EAAC28,0x00E39080 */
-    uint8_t *players; /* 0x00EA1870, stride 49D8 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *panelX,*panelY,*dynamicCount; /* 0x00F53F0C/08,0x00F535C8 */
     /* Per-state relocated table pointers. Tables used by implemented branches:
        00=57BD88,17=57BE78,43=5C65D0,0A=5C2E20,56=5C2EB0,

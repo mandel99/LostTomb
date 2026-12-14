@@ -12,7 +12,7 @@ static const uint8_t unitDefault[12]={0,0,0,1,1,1,0,1,1,1,1,0};
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t Sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
 static int32_t Mul(int32_t a,int32_t b){return (int32_t)((uint32_t)a*(uint32_t)b);}
-static const ScenarioPlayerRuntime *Player(const MonumentProvisionLive *c){return (const ScenarioPlayerRuntime *)(const void *)c->players+*c->currentPlayer;}
+static const CityRecord *Player(const MonumentProvisionLive *c){return c->players+*c->currentPlayer;}
 static int Special(int r){return r>=24 && r<=35 && !unitDefault[r-24];}
 static int SingleUnits(int r){return Special(r)||r==10||r==28;}
 static int32_t RowY(const MonumentProvisionLive *c,int32_t y){return Add(Add(*c->g->panelY,y),0x42);}

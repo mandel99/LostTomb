@@ -391,7 +391,7 @@ BuildingInfoActionResult BuildingInfoActionBindingsSupport(
         const AdvisorOpenContext *a=p->advisors;
         NEED(a->tutorialOverride);NEED(a->requestedAdvisor);NEED(a->tutorialAdvisors);
         NEED(a->currentWindow);NEED(a->redraw);NEED(a->activeAdvisor);NEED(a->savedAdvisor);
-        NEED(a->animationStep);NEED(a->giftNotificationBanks);NEED(a->initialize);
+        NEED(a->animationStep);NEED(a->players);NEED(a->initialize);
         NEED(a->closeDialog);NEED(a->warnings);
         NEED(a->initialize->labor);NEED(a->initialize->ferry);NEED(a->initialize->taxes);
         NEED(a->initialize->finance);NEED(a->initialize->reasons);NEED(a->initialize->coverage);

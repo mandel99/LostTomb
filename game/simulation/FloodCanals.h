@@ -9,22 +9,8 @@
 #include "simulation/FloodBuild.h"
 #include "simulation/FloodSettings.h"
 #include "ui/CityMessagePublish.h"
+#include "scenario/PlayerRecord.h"
 
-/* Player record fields read by 0x004BD590 (0x00EA1870 + player * 0x49D8). */
-typedef struct FloodPlayer {
-    uint8_t reserved[0x24];
-    int32_t native24;                        /* read by 0x00467220 */
-    uint8_t reserved2[0x4450];
-    int16_t osirisComplexCount;
-    uint8_t reserved3[0x2b2];
-    int32_t osirisComplexBuilding;
-    uint8_t reserved4[0x2a8];
-} FloodPlayer;
-_Static_assert(sizeof(FloodPlayer) == 0x49d8 &&
-    offsetof(FloodPlayer, native24) == 0x24 &&
-    offsetof(FloodPlayer, osirisComplexCount) == 0x4478 &&
-    offsetof(FloodPlayer, osirisComplexBuilding) == 0x472c,
-    "native flood player fields");
 
 typedef struct FloodCanalContext {
     FloodWorld *world;                 /* Floods object, 0x00D05720 */
@@ -45,7 +31,7 @@ typedef struct FloodCanalContext {
     const CityMessagePublishContext *messages;
     uint32_t *event54Popup;                  /* 0x00E950DC */
     const int16_t *godsEnabled;              /* 0x007848E2 */
-    const FloodPlayer *players;        /* 0x00EA1870 */
+    const CityRecord *players;        /* 0x00EA1870 */
     const uint32_t *currentPlayer;           /* 0x00EAAC28 */
 } FloodCanalContext;
 

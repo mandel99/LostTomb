@@ -4,7 +4,7 @@
 #include "monuments/ProvisionKinds.h"
 #include "religion/GodIds.h"
 static int32_t Sar32(int32_t v,int32_t s){unsigned n=(uint32_t)s&31u;return v<0?(int32_t)~((~(uint32_t)v)>>n):(int32_t)((uint32_t)v>>n);}
-static const ScenarioPlayerRuntime *GraphPlayer(const AdvisorGraphsLive *c){return (const ScenarioPlayerRuntime *)(const void *)c->players+*c->player;}
+static const CityRecord *GraphPlayer(const AdvisorGraphsLive *c){return c->players+*c->player;}
 static int32_t GraphValue(const AdvisorGraphsLive *c,int wide,int32_t i){return wide?GraphPlayer(c)->tierPopulation[i]:GraphPlayer(c)->peopleAtAge[i];}
 static void Number(const AdvisorGraphsLive *c,int32_t v,int32_t x,int32_t y,int32_t w){BitmapTextDrawNumberCenteredNative(c->number,c->scratch,v,0x40,c->suffix,x,y,w,*c->fontId,0);}
 static void Graph(AdvisorGraphsLive *c,int wide,int32_t large,int32_t x,int32_t y){
@@ -46,13 +46,13 @@ void AdvisorDrawProvisionPanel(AdvisorPanelLive *c){
     if(MonumentCountProvisionKinds(c->provisionAmounts,0))UiTextDrawLanguage(c->text,c->fontSmall,199,3,*c->textWidth+*c->x+60,*c->y+30,*c->fontSmallId,0,*c->originX,*c->originY);
     else UiTextDrawLanguage(c->text,c->fontBody,199,12,*c->x+84,*c->y+140,*c->fontBodyId,0,*c->originX,*c->originY);
 }
-static ScenarioPlayerRuntime *ReligionPlayer(AdvisorPanelLive *c){return (ScenarioPlayerRuntime *)(void *)c->players+*c->player;}
+static CityRecord *ReligionPlayer(AdvisorPanelLive *c){return c->players+*c->player;}
 void AdvisorDrawReligionPanel(AdvisorPanelLive *c){
     PanelFrameDrawNative(c->panel,*c->x+48,*c->y+48,34,20);
     for(int32_t i=0;i<5;i++){
         int32_t dx=i*100;
         if(c->godAvailable[i]==0){
-            ScenarioPlayerRuntime *p=ReligionPlayer(c);if(p->festivalGodChoice==i)p->festivalGodChoice=i+1;
+            CityRecord *p=ReligionPlayer(c);if(p->festivalGodChoice==i)p->festivalGodChoice=i+1;
             ImageDraw(c->drawing,*c->religionImage+16+i,*c->x+dx+70,*c->y+96);
             UnitPanelGreyRect(c->unitPanel,*c->x+dx+75,*c->y+101,72,82,0);
         }else if(ReligionPlayer(c)->festivalGodChoice==i){

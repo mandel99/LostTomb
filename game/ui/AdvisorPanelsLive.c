@@ -5,7 +5,7 @@ static int32_t Sar(int32_t v,int32_t s){uint32_t n=(uint32_t)s&31u,u=(uint32_t)v
 static int32_t Sample(const HistoryGraphLive *c,int32_t n,int32_t i){return PopulationHistoryAtMonth(c->histories[*c->graph->player],n,i);}
 void AdvisorPopulationHistoryLive(const HistoryGraphLive *c,int32_t large,int32_t x,int32_t y){
     AdvisorGraphsLive *g=c->graph;
-    int32_t count=c->calendar->players[*c->calendar->currentPlayer].recordedMonths;
+    int32_t count=c->calendar->players[*c->calendar->currentPlayer].populationHistory.recordedCount;
     int32_t n=count<=20?20:count<=40?40:count<=100?100:count<=200?200:400;
     if(!large)n=n<=40?20:100;
     int32_t max=0;

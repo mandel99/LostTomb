@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "events/EventQueries.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct InvasionEventOperations {
     void *userData;
@@ -19,7 +20,7 @@ typedef struct InvasionEventOperations {
 } InvasionEventOperations;
 
 typedef struct InvasionEventState {
-    const uint8_t *players;            /* 0x00EA1870, stride 0x49D8, kingdom +0x42D8 */
+    const CityRecord *players;            /* 0x00EA1870 */
     const uint32_t *currentPlayer;    /* 0x00EAAC28 */
     uint32_t *eventPopup;             /* 0x00E950DC */
     const int16_t *enemyKind;         /* 0x007848FC */

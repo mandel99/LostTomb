@@ -58,8 +58,8 @@ void WalkerTowerSentryActionLive(const TowerSentryLive *c)
         c->wait(c->userData, id);
         break;
     case IndigenousNativeActionGoingToAlert: {
-        ScenarioPlayerRuntime *player =
-            (ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer;
+        CityRecord *player =
+            c->players + *c->currentPlayer;
         w->terrainUsage = TerrainUsageAttack;
         player->lawBreach = SecurityBreachTicks;
         ++player->attackingNatives;
@@ -73,7 +73,7 @@ void WalkerTowerSentryActionLive(const TowerSentryLive *c)
         w->waitTicks = (int16_t)(w->waitTicks + 1);
         if (w->waitTicks > (id & 3) + 10) {
             int32_t post = b->subtype;
-            const ScenarioPlayerRuntime *player = (const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer;
+            const CityRecord *player = c->players + *c->currentPlayer;
             w->waitTicks = 0;
             if (player->nativesRestless != 0) {
                 w->actionState = IndigenousNativeActionGoingToAlert;

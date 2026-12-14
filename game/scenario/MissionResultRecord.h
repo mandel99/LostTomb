@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 
 /* Native 0x4C-byte mission result record (0x007009DC + mission * 0x4C). */
 typedef struct MissionResultRecordContext {
@@ -20,7 +21,7 @@ typedef struct MissionResultRecordContext {
 
 typedef struct MissionResultContext {
     MissionResultRecordContext *records;   /* 0x007009DC */
-    const uint8_t *players;                /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players;                /* 0x00EA1870 */
     const uint32_t *currentPlayer;        /* 0x00EAAC28 */
     const char *playerName;               /* 0x00E38E74 */
     void *campaign;                        /* 0x006FDD08 */

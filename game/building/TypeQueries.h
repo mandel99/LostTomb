@@ -5,6 +5,7 @@
 
 #include "walker/RecordQueries.h"
 #include "building/ModelTypes.h"
+#include "scenario/PlayerRecord.h"
 
 enum { BuildingRecordSize = 0x108 };
 enum { BuildingRecordCount = 4000 };
@@ -312,17 +313,6 @@ typedef struct ShipwrightOrderRecord {
     uint8_t reserved[0x18];
 } ShipwrightOrderRecord;
 
-typedef struct HousePopulationPlayerMetrics {
-    uint8_t reserved[0x2708];
-    int32_t peopleInHutsAndShanties;
-    int32_t peopleInManorsAndUp;
-    uint8_t reserved2[8];
-    int32_t lastUsedHouseAdd;
-    int16_t lastUsedHouseRemove;
-    uint8_t reserved3[0x463c - 0x271e];
-    int32_t peopleInHuts;
-    int32_t peopleInResidencesAndUp;
-} HousePopulationPlayerMetrics;
 
 typedef struct BuildingRepairQueueEntry {
     uint8_t active;
@@ -601,10 +591,10 @@ int32_t HousePopulationClosestWithRoom(
 int32_t HousePopulationAdd(
     BuildingTypeRecord *buildings,
     const HouseModel *houseModels,
-    HousePopulationPlayerMetrics *player, int32_t requested);
+    CityRecord *player, int32_t requested);
 int32_t HousePopulationRemove(
     BuildingTypeRecord *buildings,
-    HousePopulationPlayerMetrics *player, int32_t requested);
+    CityRecord *player, int32_t requested);
 int32_t HousePopulationCalculateTypes(
     const BuildingTypeRecord *buildings, int32_t highestId,
-    HousePopulationPlayerMetrics *player);
+    CityRecord *player);

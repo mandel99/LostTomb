@@ -403,11 +403,9 @@ const DefeatButton *DefeatOptions(
     return state->canReplay ? state->replayButtons : state->newGameButtons;
 }
 
-/* playerRecords views the players from their salary field (0x00EA4508). */
-static ScenarioPlayerRuntime *ReignPlayer(const VictoryContinueState *state)
+static CityRecord *ReignPlayer(const VictoryContinueState *state)
 {
-    return (ScenarioPlayerRuntime *)(void *)(state->playerRecords
-        - offsetof(ScenarioPlayerRuntime, salary)) + *state->currentPlayer;
+    return state->players + *state->currentPlayer;
 }
 
 /* Complete C translation of native 0x004EA770. Another button parameter
@@ -415,7 +413,7 @@ static ScenarioPlayerRuntime *ReignPlayer(const VictoryContinueState *state)
 void VictoryContinueGoverning(
     const VictoryContinueState *state)
 {
-    ScenarioPlayerRuntime *const player = ReignPlayer(state);
+    CityRecord *const player = ReignPlayer(state);
     int32_t months = 0;
     player->countdownActive = 1;
     if (*state->buttonParameter == 1) months = 24;
@@ -437,7 +435,7 @@ void VictoryContinueGoverning(
 /* Complete C translation of native 0x004EA7F0. */
 void VictoryExitToMenu(const VictoryContinueState *state)
 {
-    ScenarioPlayerRuntime *const player = ReignPlayer(state);
+    CityRecord *const player = ReignPlayer(state);
     player->countdownActive = 0;
     player->countdownValue = 0;
     player->countdownExtensionMonths = 0;

@@ -49,7 +49,7 @@ static void Flag(void *userData)
 {
     SceneRecords *c = userData;
     NativeFlagFromByte(c->derivedFlag,
-        c->initialize->players[1].nativeValue0003);
+        c->initialize->players[1].unusedOwnerFlag);
 }
 
 static void ResetRoutes(void *userData)

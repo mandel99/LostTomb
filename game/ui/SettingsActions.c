@@ -309,9 +309,9 @@ void DropdownResetSixteenWordPairs(
     }
 }
 
-static const ScenarioPlayerRuntime *Player(const AdvisorWindowButtons *b)
+static const CityRecord *Player(const AdvisorWindowButtons *b)
 {
-    return (const ScenarioPlayerRuntime *)(const void *)b->players + *b->currentPlayer;
+    return b->players + *b->currentPlayer;
 }
 
 /* Complete C translation of native 0x0040D130. Button 0 skips the advice
@@ -322,7 +322,7 @@ void AdvisorOpenSummaryAdvice(const AdvisorWindowButtons *b)
     const int32_t button = *b->buttonParameter;
     if (button == 1) {
         if (Player(b)->migrationState == 0 &&
-            Player(b)->kingdomSoldiersPresent + Player(b)->enemyPresenceTicks > 3) return;
+            Player(b)->kingdomSoldiersPresent + Player(b)->enemiesInCity > 3) return;
     } else if (button == 0) {
         if (Player(b)->happiness == 100) return;
     }

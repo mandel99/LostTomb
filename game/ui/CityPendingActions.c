@@ -366,7 +366,7 @@ int32_t CityBuildPopupDrawForeground(
                 continue;
             }
             const int32_t monument = c->goalDefinitionIds[building - 1];
-            const ScenarioPlayerRuntime *player =
+            const CityRecord *player =
                 &c->menu->supply->players[*c->menu->supply->currentPlayer];
             if (((item == 1 || item == 2) &&
                 monument == c->goalDefinitionIds[0] &&
@@ -389,7 +389,7 @@ int32_t CityBuildPopupDrawForeground(
                     if (c->skipReasons != NULL) *c->skipReasons |= PopupSkipSupply;
                     continue;
                 }
-                const ScenarioPlayerRuntime *player =
+                const CityRecord *player =
                     &c->menu->supply->players[*c->menu->supply->currentPlayer];
                 const int32_t complex = c->menu->monuments->demand->complex->
                     buildings[player->templeComplexBuildingId].buildingType;

@@ -1,6 +1,7 @@
 #pragma once
 #include <stdint.h>
 #include "commerce/EmpireQueries.h"
+#include "scenario/PlayerRecord.h"
 
 /* Drawing adapters bind the indicated existing clean owners with the actual
  * font, layout, sprite and primitive contexts. All coordinates are native. */
@@ -41,7 +42,7 @@ typedef struct EmpireCityTradeLive {
     const EmpireTradeAmounts *limits; /* 0x0077646C */
     const EmpireTradeAmounts *traded; /* 0x0077592C */
     const EmpireRouteRecord *routes; /* 0x00776FB0, kind at +0x140 */
-    const uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const char *numberSuffix; /* 0x007027D4 */
     const EmpireCityTradeOperations *draw;

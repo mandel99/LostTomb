@@ -46,7 +46,7 @@ typedef struct BuildingAccessContext {
     BuildingTypeRecord *buildings;
     const int32_t *highestId;     /* 0x0078D790 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    ScenarioPlayerRuntime *players;
+    CityRecord *players;
     RoadAccessMap *access;
     const SpecialEntryMap *pyramid;
     AccessRepairMap *repair;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 
 /* Native state for house criminal spawning (0x00469B90..0x00469E40). */
 typedef struct CriminalContext {
@@ -8,7 +9,7 @@ typedef struct CriminalContext {
     uint8_t *walkers;                /* 0x00BCD5F8, stride 0x184 */
     const int32_t *highestBuilding; /* 0x0078D790 */
     const uint8_t *houseModels;     /* 0x0070CDF8, stride 88, crime base DWORD +0x14 */
-    const uint8_t *players;          /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players;          /* 0x00EA1870 */
     const uint32_t *currentPlayer;  /* 0x00EAAC28 */
     int32_t *tick;                   /* 0x00978D80 */
     const uint8_t *const *scenario;  /* 0x00E20768, kind BYTE +4 */

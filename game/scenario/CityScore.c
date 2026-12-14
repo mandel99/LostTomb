@@ -12,13 +12,13 @@ static const BuildingTypeRecord *ScoreBuilding(const CityScoreContext *c, int32_
     return (const BuildingTypeRecord *)(const void *)c->buildings + id;
 }
 
-static const ScenarioPlayerRuntime *ScorePlayer(const CityScoreContext *c)
+static const CityRecord *ScorePlayer(const CityScoreContext *c)
 {
-    return (const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer;
+    return c->players + *c->currentPlayer;
 }
 
 static int32_t SlotProgress(const CityScoreContext *c, const CityScoreOperations *o,
-    const ScenarioPlayerRuntime *player, int32_t id, int32_t *progress)
+    const CityRecord *player, int32_t id, int32_t *progress)
 {
     const int32_t type = ScoreBuilding(c, id)->buildingType;
 
@@ -45,7 +45,7 @@ static int32_t SlotProgress(const CityScoreContext *c, const CityScoreOperations
 int32_t CityScore(const CityScoreContext *c, const CityScoreOperations *o,
     int32_t periods)
 {
-    const ScenarioPlayerRuntime *p;
+    const CityRecord *p;
     int32_t bonus = 0, ratings;
     double value;
 

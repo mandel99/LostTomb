@@ -8,8 +8,9 @@
 #include "building/BuildingStateIds.h"
 #include "building/BuildingTypeIds.h"
 #include "walker/WalkerMotionIds.h"
+#include "scenario/PlayerRecord.h"
 
-static LifecycleCity *CurrentCity(const LifecycleContext *c)
+static CityRecord *CurrentCity(const LifecycleContext *c)
 {
     return &c->cities[*c->currentPlayer];
 }
@@ -325,12 +326,12 @@ static int CanDamage(const LifecycleContext *c, int32_t id, const LifecycleBuild
 void BuildingUpdateRisks(LifecycleContext *c)
 {
     enum { MessageGap = 0x3a99, MessageFire = 0x6f, MessageCollapse = 0x70 };
-    LifecycleCity *city = CurrentCity(c);
+    CityRecord *city = CurrentCity(c);
     int routing = 0;
     uint32_t phase;
 
-    city->fireRiskTotal4414 = 0;
-    city->damageRiskTotal4418 = 0;
+    city->unusedRiskTotal = 0;
+    city->walkerContactCounter = 0;
     if (*c->housesFrozen == HousesFrozen) {
         return;
     }

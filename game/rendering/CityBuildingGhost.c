@@ -5,6 +5,7 @@
 #include "building/BuildMenuIds.h"
 #include "editor/EditorToolIds.h"
 #include "map/OrientationIds.h"
+#include "scenario/PlayerRecord.h"
 
 _Static_assert(sizeof(GhostDefinition)==20&&offsetof(GhostDefinition,imageGroup)==8,
     "native construction definition DWORD fields");
@@ -194,13 +195,13 @@ static void Draw(const CityBuildingGhostContext *c)
 static uint8_t ScenarioForbids(const CityBuildingGhostContext *c)
 {
     const uint32_t player=*c->currentPlayer;
-    const ConstructionCommitCity *city=&c->cities[player];
+    const CityRecord *city=&c->cities[player];
     switch(*c->tool) {
     case VillagePalaceUp:case TownPalaceUp:case CityPalace:return city->palacePlaced!=0;
     case PersonalMansion:case FamilyMansion:case DynastyMansion:return city->mansionPlaced!=0;
     case Recruiter:return *c->recruiterCount!=0;
-    case DistributionCenter:return c->previewCities[player].native4600!=0;
-    case MilitaryAcademy:return city->academyPlaced!=0;default:return 0;
+    case DistributionCenter:return c->previewCities[player].distributionCenterPlaced!=0;
+    case MilitaryAcademy:return city->militaryAcademyPlaced!=0;default:return 0;
     }
 }
 static uint8_t IndividualTerrainMode(int32_t mode)

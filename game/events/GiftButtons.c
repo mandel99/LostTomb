@@ -57,7 +57,7 @@ void GiftAccept(const GiftButtonContext *c)
     event->state = GiftStateAccepted;
     c->process(c->userData, event);
     c->closeDialog(c->userData);
-    ((ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer)
+    (c->players + *c->currentPlayer)
         ->giftReceived[event->item.value] = 1;
     c->determineResources(c->userData);
 }

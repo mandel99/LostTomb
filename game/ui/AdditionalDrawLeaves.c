@@ -6,8 +6,8 @@
 /* 0x00516020 */
 void InfoDrawPrimaryBorder(const AdditionalBorderBindings *c)
 {
-    const ScenarioPlayerRuntime *p=
-        (const ScenarioPlayerRuntime *)(const void *)c->players+*c->currentPlayer;
+    const CityRecord *p=
+        c->players+*c->currentPlayer;
     if (p->festivalSize!=FestivalNone) return;
     const int16_t enabled=p->festivalSquarePlaced;
     int32_t flags=(enabled!=0 && *c->flag==1);
@@ -19,8 +19,8 @@ void InfoDrawPrimaryBorder(const AdditionalBorderBindings *c)
 void InfoDrawSecondaryBorder(const AdditionalBorderBindings *c)
 {
     if (*c->redrawCount<=5) return;
-    const ScenarioPlayerRuntime *p=
-        (const ScenarioPlayerRuntime *)(const void *)c->players+*c->currentPlayer;
+    const CityRecord *p=
+        c->players+*c->currentPlayer;
     if (p->festivalSize!=FestivalNone) return;
     const int16_t enabled=p->festivalSquarePlaced;
     int32_t flags=(enabled!=0 && *c->flag==1);

@@ -9,16 +9,8 @@
 #include <limits.h>
 #include "building/BuildingStateIds.h"
 #include "commerce/TradeIds.h"
+#include "scenario/PlayerRecord.h"
 
-_Static_assert(sizeof(WalkerPhrasePlayer)==0x49d8,"native player stride");
-_Static_assert(offsetof(WalkerPhrasePlayer,tradeState)==0x281a &&
-    offsetof(WalkerPhrasePlayer,resourcePermissions)==0x28aa &&
-    offsetof(WalkerPhrasePlayer,labor)==0x2b20 &&
-    offsetof(WalkerPhrasePlayer,godDisplayedMoods)==0x438e &&
-    offsetof(WalkerPhrasePlayer,resourceStock)==0x48e4 &&
-    offsetof(WalkerPhrasePlayer,raTradeBonusMonths)==0x4978 &&
-    offsetof(WalkerPhrasePlayer,boatsOut)==0x4994,
-    "native player phrase/trade offsets");
 _Static_assert(sizeof(WalkerPhraseTrader)==106 &&
     offsetof(WalkerPhraseTrader,route)==4 &&
     offsetof(WalkerPhraseTrader,imports)==42,"native external trader view");
@@ -37,7 +29,7 @@ _Static_assert(sizeof(ScenarioEvent)==124 && sizeof(LaborCategory)==20,
 #define Group(w) ((w)->phraseGroup)
 #define Amount(w) ((w)->serviceMetric)
 
-static volatile WalkerPhrasePlayer *Player(const WalkerPhraseContext *c)
+static volatile CityRecord *Player(const WalkerPhraseContext *c)
 {return &c->players[*c->currentPlayer];}
 static ScenarioEvent *NextInvasion(const WalkerPhraseContext *c,
     const ScenarioEvent *previous)
@@ -93,13 +85,13 @@ WalkerPhraseResult WalkerPhraseBuildWeights(
             weight=value<1?6u:value<2?4u:1u;clear=weight!=1;break;
         case 2:
             if(current==0)weight=1;
-            else if(*c->legionCount==0 && Player(c)->militaryCount==0){weight=8;clear=1;}
+            else if(*c->legionCount==0 && Player(c)->militaryCounts[PlayerCountWarships]==0){weight=8;clear=1;}
             break;
         case 3:{
-            volatile WalkerPhrasePlayer *const p=Player(c);
+            volatile CityRecord *const p=Player(c);
             uint32_t allocated=0,demand=0;
-            for(uint32_t i=0;i<10;++i)allocated+=(uint32_t)p->labor[i].allocated;
-            for(uint32_t i=0;i<10;++i)demand+=(uint32_t)p->labor[i].demand;
+            for(uint32_t i=0;i<10;++i)allocated+=(uint32_t)p->laborCategories[i].allocated;
+            for(uint32_t i=0;i<10;++i)demand+=(uint32_t)p->laborCategories[i].demand;
             if(demand==0)weight=1;
             else{
                 result.status=SignedPercent(allocated,demand,&value);
@@ -110,7 +102,7 @@ WalkerPhraseResult WalkerPhraseBuildWeights(
             clear=weight!=1;break;
         }
         case 4:{
-            volatile WalkerPhrasePlayer *const p=Player(c);
+            volatile CityRecord *const p=Player(c);
             int32_t minimum=100;
             for(uint32_t i=0;i<5;++i){value=p->godDisplayedMoods[i];if(value<minimum)minimum=value;}
             weight=minimum<=20?6u:minimum<=30?4u:1u;clear=weight!=1;break;
@@ -120,11 +112,11 @@ WalkerPhraseResult WalkerPhraseBuildWeights(
             else{value=Player(c)->kingdomRating;weight=value<=0?8u:value<20?6u:value<40?4u:1u;clear=weight!=1;}
             break;
         case 6:{
-            volatile WalkerPhrasePlayer *const p=Player(c);
+            volatile CityRecord *const p=Player(c);
             const uint32_t total=p->population;
             if(total==0)weight=1;
             else{
-                result.status=SignedPercent(p->freeWorkers,total,&value);
+                result.status=SignedPercent(p->laborFreeWorkers,total,&value);
                 if(result.status!=WalkerPhraseValue)return result;
                 weight=value>17?8u:value>10?6u:value>5?4u:1u;
             }
@@ -181,7 +173,7 @@ uint8_t WalkerPhraseProcessingBlocked(const WalkerPhraseContext *c)
         if((uint8_t)BuildingIsFarm(c->buildings,id)==0)continue;
         if((uint8_t)RegionHasActiveOccupant(c->occupancy,b->x,b->y,3,3)==0)continue;
         if(b->boatWalkerId!=0)continue;
-        const volatile WalkerPhrasePlayer *const p=Player(c);
+        const volatile CityRecord *const p=Player(c);
         if(BuildingResourceIsPermitted(c->buildings,id,
             (const int16_t *)(const void *)p->resourcePermissions)==0)return 1;
     }
@@ -190,14 +182,14 @@ uint8_t WalkerPhraseProcessingBlocked(const WalkerPhraseContext *c)
 
 static int32_t AdjustedQuota(const WalkerPhraseContext *c,int32_t value)
 {
-    const volatile WalkerPhrasePlayer *const p=Player(c);
+    const volatile CityRecord *const p=Player(c);
     const int16_t first=p->raTradeBonusMonths,second=p->raTradePenaltyMonths,third=p->raTradeMinorPenaltyMonths;
     return GodsRaAdjustValue(value,first,second,third);
 }
-static uint16_t TradeState(const volatile WalkerPhrasePlayer *p,int32_t resource)
+static uint16_t TradeState(const volatile CityRecord *p,int32_t resource)
 {
     /* Original reads this WORD before its resource-domain guard. */
-    const uintptr_t at=(uintptr_t)p+offsetof(WalkerPhrasePlayer,tradeState)+
+    const uintptr_t at=(uintptr_t)p+offsetof(CityRecord,tradeStatus)+
         (uint32_t)resource*2u;
     return *(const volatile uint16_t *)at;
 }
@@ -207,7 +199,7 @@ static uint16_t TradeState(const volatile WalkerPhrasePlayer *p,int32_t resource
 uint32_t WalkerPhraseTradeCanExport(const WalkerPhraseContext *c,
     uint32_t owner,int32_t trader,int32_t resource)
 {
-    const volatile WalkerPhrasePlayer *const p=&c->players[owner];
+    const volatile CityRecord *const p=&c->players[owner];
     if(TradeState(p,resource)!=2 && TradeState(p,resource)!=TradeStatusExportSurplus)return 0;
     if(resource==Unused27 || resource<0 || resource>=36)return 0;
     const uint32_t table=(uint32_t)resource+(uint32_t)c->traders[trader].route*36u;
@@ -216,8 +208,8 @@ uint32_t WalkerPhraseTradeCanExport(const WalkerPhraseContext *c,
         const uint32_t fresh=(uint32_t)resource+(uint32_t)c->traders[trader].route*36u;
         if(c->routeTraded[fresh]>=quota)return 0;
     }
-    const int32_t stock=p->resourceStock[resource];
-    if(TradeState(p,resource)==TradeStatusExport){if(stock<=(int32_t)p->tradeKeep[resource]*100)return 0;}
+    const int32_t stock=p->resourcesStored[resource];
+    if(TradeState(p,resource)==TradeStatusExport){if(stock<=(int32_t)p->tradeAmountHundreds[resource]*100)return 0;}
     else if(stock<=c->exportKeep[resource])return 0;
     if(trader!=0 && c->traders[trader].exports[resource]==0)return 0;
     return 1;
@@ -226,7 +218,7 @@ uint32_t WalkerPhraseTradeCanImport(const WalkerPhraseContext *c,
     uint32_t owner,int32_t trader,int32_t resource)
 {
     if(Player(c)->treasury<=-5000)return 0;
-    const volatile WalkerPhrasePlayer *const p=&c->players[owner];
+    const volatile CityRecord *const p=&c->players[owner];
     if(TradeState(p,resource)!=1 && TradeState(p,resource)!=TradeStatusImportAsNeeded)return 0;
     if(resource==Unused27 || resource<0 || resource>=36)return 0;
     if(c->traders[trader].imports[resource]==0)return 0;
@@ -234,9 +226,9 @@ uint32_t WalkerPhraseTradeCanImport(const WalkerPhraseContext *c,
     const int32_t quota=AdjustedQuota(c,c->routeLimits[table]);
     const uint32_t fresh=(uint32_t)resource+(uint32_t)c->traders[trader].route*36u;
     if(c->routeTraded[fresh]>=quota)return 0;
-    const int32_t stock=p->resourceStock[resource];
+    const int32_t stock=p->resourcesStored[resource];
     if(resource<Grain)return 0;
-    if(TradeState(p,resource)==TradeStatusImport)return stock<(int32_t)p->tradeKeep[resource]*100;
+    if(TradeState(p,resource)==TradeStatusImport)return stock<(int32_t)p->tradeAmountHundreds[resource]*100;
     return stock<c->exportKeep[resource];
 }
 
@@ -279,15 +271,15 @@ uint32_t WalkerPhraseStorageCanImport(const WalkerPhraseContext *c,
             WalkerPhraseTradeCanImport(c,owner,trader,resource)!=0)++eligible;
     }
     if(eligible<=0)return 0;
-    volatile uint32_t *const cursor=&c->players[owner].caravanImportResource;
-    const uint32_t allowed=WalkerPhraseTradeCanImport(c,owner,trader,(int32_t)*cursor);
+    volatile int32_t *const cursor=&c->players[owner].caravanImportResource;
+    const uint32_t allowed=WalkerPhraseTradeCanImport(c,owner,trader,*cursor);
     uint8_t policy=c->storages[slot].resourceState[Player(c)->caravanImportResource];
     if(policy==1 || allowed==0){
         uint32_t i;
         for(i=1;i<36;++i){
-            *cursor=*cursor+1u;if((int32_t)*cursor>=36)*cursor=1;
+            *cursor=*cursor+1;if(*cursor>=36)*cursor=1;
             policy=c->storages[slot].resourceState[Player(c)->caravanImportResource];
-            if(policy!=1 && WalkerPhraseTradeCanImport(c,owner,trader,(int32_t)*cursor)!=0)break;
+            if(policy!=1 && WalkerPhraseTradeCanImport(c,owner,trader,*cursor)!=0)break;
         }
         if(i==36)return 0;
     }
@@ -339,10 +331,10 @@ static WalkerPhraseStatus Finish(const WalkerPhraseContext *c,
     Message(w)=(uint8_t)value;return WalkerPhraseValue;
 }
 static WalkerPhraseStatus EmploymentPercent(
-    const volatile WalkerPhrasePlayer *p,int32_t *value)
+    const volatile CityRecord *p,int32_t *value)
 {
-    const uint32_t a=p->taxCollectedPeople,b=p->taxCollectedHouses;
-    const uint32_t c=p->taxUncollectedPeople,d=p->taxUncollectedHouses;
+    const uint32_t a=p->taxPopulationCollected[1],b=p->taxPopulationCollected[0];
+    const uint32_t c=p->taxPopulationUncollected[1],d=p->taxPopulationUncollected[0];
     return SignedPercent(a+b,c+d+a+b,value);
 }
 
@@ -385,9 +377,9 @@ WalkerPhraseStatus WalkerPhraseUpdate(const WalkerPhraseContext *c,int32_t id)
         goto existing;
     case SledPuller:Group(w)=14;return Commit(c,w,12);
     case Citizen:{
-        const volatile WalkerPhrasePlayer *const p=Player(c);
+        const volatile CityRecord *const p=Player(c);
         if(p->unemploymentRate>5)return Commit(c,w,10);
-        if(p->unfilledJobs>5)return Commit(c,w,11);
+        if(p->laborUnfilled>5)return Commit(c,w,11);
         goto existing;
     }
     case Lumberjack:case ReedGathererWalker:value=w->actionState==LumberjackActionReturningHome;Group(w)=6;*c->sharedResult=value;break;
@@ -472,14 +464,14 @@ WalkerPhraseStatus WalkerPhraseUpdate(const WalkerPhraseContext *c,int32_t id)
             if(Player(c)->kingdomRating>=20)goto existing;
             Group(w)=5;return Commit(c,w,11);
         case 2:
-            if(Player(c)->unfilledJobs<=10)goto existing;
+            if(Player(c)->laborUnfilled<=10)goto existing;
             Group(w)=1;return Commit(c,w,11);
         case 3:
             if(current==0)goto existing;
             Group(w)=2;return Commit(c,w,11);
         case 4:{
             if(TempleUpgradePresent(c->buildings,w->buildingId,2)){Group(w)=8;return Commit(c,w,13);}
-            const volatile WalkerPhrasePlayer *const p=Player(c);
+            const volatile CityRecord *const p=Player(c);
             if(p->happiness<60){value=11;*c->sharedResult=value;Group(w)=13;break;}
             if(p->averageEntertainment>=60)goto existing;
             Group(w)=10;return Commit(c,w,12);
@@ -530,8 +522,8 @@ WalkerPhraseStatus WalkerPhraseUpdate(const WalkerPhraseContext *c,int32_t id)
         if(amount>=100){value=13;*c->sharedResult=value;Group(w)=13;break;}
         return Commit(c,w,12);
     case Warship:{
-        const volatile WalkerPhrasePlayer *const p=Player(c);
-        value=p->enemyPresenceTicks;
+        const volatile CityRecord *const p=Player(c);
+        value=p->enemiesInCity;
         if(value!=0){
             if(w->actionState==WarshipActionHunting){value=0;Group(w)=3;*c->sharedResult=value;break;}
             if(w->actionState==WarshipActionEvading){value=1;Group(w)=3;*c->sharedResult=value;break;}
@@ -543,14 +535,14 @@ WalkerPhraseStatus WalkerPhraseUpdate(const WalkerPhraseContext *c,int32_t id)
         value=current!=0?3u:4u;Group(w)=3;*c->sharedResult=value;break;
     }
     case Transport:{
-        const volatile WalkerPhrasePlayer *const p=Player(c);
-        value=p->enemyPresenceTicks;
+        const volatile CityRecord *const p=Player(c);
+        value=p->enemiesInCity;
         if(value!=0 && w->actionState==TransportShipActionEvading){value=0;Group(w)=3;*c->sharedResult=value;break;}
         if(p->boatsOut!=0){value=1;Group(w)=3;*c->sharedResult=value;break;}
         value=current!=0?2u:3u;Group(w)=3;*c->sharedResult=value;break;
     }
     case Sentry:
-        value=Player(c)->enemyPresenceTicks;
+        value=Player(c)->enemiesInCity;
         if(value==0){Group(w)=2;return Commit(c,w,value);}
         if(current!=0){Group(w)=2;return Commit(c,w,1);}
         if((int32_t)value<=10){Group(w)=2;return Commit(c,w,2);}

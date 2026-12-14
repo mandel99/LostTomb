@@ -22,7 +22,7 @@ typedef struct CoverageAdvisorLive {
     const volatile int32_t *serviceCounts; /* 0x0070573C, at least 227 entries */
     const volatile int32_t *coverage; /* 0x0078D5F0, seven entries */
     const volatile uint32_t *currentPlayer; /* 0x00EAAC28 */
-    const ScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    const CityRecord *players; /* 0x00EA1870 */
     const char *suffix; /* 0x0057C048 */
     char *scratchText;
     GraphicsPrimitives *graphics;

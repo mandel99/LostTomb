@@ -5,24 +5,11 @@
 #include <stddef.h>
 #include "building/BuildingTypeIds.h"
 #include "commerce/ResourceIds.h"
+#include "scenario/PlayerRecord.h"
 
 /* Whole current/old BuildingInfoManager service/culture/religion/government
  * C, with the pinned Native field widths and rendering call contracts.
  * The noncontiguous515D10..516010 festival tail belongs to4FC820's body. */
-_Static_assert(sizeof(InfoServicesPlayerRecord)==0x49d8,"native player stride");
-_Static_assert(offsetof(InfoServicesPlayerRecord,taxPercentage)==0x8&&
-    offsetof(InfoServicesPlayerRecord,palaceBuildingId)==0x2790&&
-    offsetof(InfoServicesPlayerRecord,stolenThisYear)==0x2c84&&
-    offsetof(InfoServicesPlayerRecord,salary)==0x2c98&&
-    offsetof(InfoServicesPlayerRecord,salaryRank)==0x2c9c&&
-    offsetof(InfoServicesPlayerRecord,monthsSinceFestival)==0x438c&&
-    offsetof(InfoServicesPlayerRecord,palacePlaced)==0x4486&&
-    offsetof(InfoServicesPlayerRecord,palaceRobberies)==0x448c&&
-    offsetof(InfoServicesPlayerRecord,festivalPlannedSize)==0x44f8&&
-    offsetof(InfoServicesPlayerRecord,festivalPlannedMonths)==0x44fc&&
-    offsetof(InfoServicesPlayerRecord,festivalEffectFirst)==0x4528&&
-    offsetof(InfoServicesPlayerRecord,festivalEffectSecond)==0x452c,
-    "native service player fields");
 _Static_assert(sizeof(BuildingTypeRecord)==264&&
     offsetof(BuildingTypeRecord,buildingType)==0x10&&
     offsetof(BuildingTypeRecord,walkerId)==0x2a&&
@@ -42,7 +29,7 @@ static BuildingInfoLiveContext *Ui(const InfoServicesLiveContext *c)
 { return Draw(c)->ui; }
 static const BuildingTypeRecord *Building(const InfoServicesLiveContext *c)
 { return &Ui(c)->buildings[Ui(c)->window->buildingId]; }
-static const InfoServicesPlayerRecord *Player(const InfoServicesLiveContext *c)
+static const CityRecord *Player(const InfoServicesLiveContext *c)
 { return &c->players[*c->currentPlayer]; }
 static int32_t Signed32(uint32_t v)
 { return v<=INT32_MAX?(int32_t)v:(int32_t)(v&INT32_MAX)-INT32_MAX-1; }
@@ -263,9 +250,9 @@ void InfoServicesDrawPoliceStation(const InfoServicesLiveContext *c)
     TextSelection *selection=Draw(c)->text->selection;const char *saved=selection->current;
     TextSelect(selection,88,10);const char *thefts=selection->current;
     TextSelect(selection,88,11);const char *stolen=selection->current;
-    const int32_t theftCount=Player(c)->palaceRobberies;selection->current=saved;
+    const int32_t theftCount=Player(c)->robberyCount;selection->current=saved;
     Number(c,theftCount,thefts,Ui(c)->window->x+32,Ui(c)->window->y+104);
-    Number(c,Player(c)->stolenThisYear,stolen,Ui(c)->window->x+32,Ui(c)->window->y+119);
+    Number(c,Player(c)->stolenAmountTotal,stolen,Ui(c)->window->x+32,Ui(c)->window->y+119);
     Workers(c);
 }
 void InfoServicesDrawFirehouse(const InfoServicesLiveContext *c)
@@ -286,7 +273,7 @@ static void MoneyAndTax(const InfoServicesLiveContext *c,int32_t group,int32_t d
 {
     const BuildingInfoLiveState *w=Ui(c)->window;
     MoneyKept(c,group,2,dx,43);*Ui(c)->textWidth=0;Language(c,60,1,w->x+260,w->y+43);
-    Number(c,Player(c)->taxPercentage,c->percentSuffix,w->x+260+*Ui(c)->textWidth,w->y+43);
+    Number(c,Player(c)->taxRate,c->percentSuffix,w->x+260+*Ui(c)->textWidth,w->y+43);
     InfoSquareButtonsDraw(c->squareButtons,w->x+226,w->y-37,c->taxArrows,2);
 }
 /* 00503E10 /00503F00 /00504680 /005048D0 /00504C20. */
@@ -294,7 +281,7 @@ void InfoServicesDrawMansionForeground(const InfoServicesLiveContext *c)
 {
     const BuildingInfoLiveState *w=Ui(c)->window;
     InfoLayoutDrawBorder(Draw(c)->layout,0,w->x+40,w->y+61,400,25,*Ui(c)->focusPrimary==1,w->x,w->y);
-    *Ui(c)->textWidth=0;Language(c,103,Add32(Player(c)->salaryRank,3),w->x+44,w->y+65);
+    *Ui(c)->textWidth=0;Language(c,103,Add32(Player(c)->rankClamped,3),w->x+44,w->y+65);
     Number(c,Player(c)->salary,c->spaceSuffix,w->x+44+*Ui(c)->textWidth,w->y+65);
     Language(c,103,2,w->x+44+*Ui(c)->textWidth,w->y+65);
 }
@@ -377,7 +364,7 @@ void InfoServicesDrawTemple(const InfoServicesLiveContext *c,int32_t god)
 static int32_t UnplannedFestival(const InfoServicesLiveContext *c)
 {
     const BuildingInfoLiveState *w=Ui(c)->window;
-    if(Player(c)->festivalEffectFirst==0||Player(c)->festivalEffectSecond==0){
+    if(Player(c)->festivalWaitA==0||Player(c)->festivalWaitB==0){
         Centered(c,58,16,w->x+82,w->y+154,300,Draw(c)->fontWhite,*Ui(c)->fontWhite);
         const int32_t m=Player(c)->monthsSinceFestival;
         return m<2?0:m<7?1:m<13?2:m<19?3:m<25?4:m<31?5:6;
@@ -391,9 +378,9 @@ static int32_t PlannedFestival(const InfoServicesLiveContext *c,int32_t size)
     const int32_t orderedMonths=size==1?2:size==2?3:4;
     const int32_t oneMonthText=size==1?10:size==2?20:31;
     *Ui(c)->textWidth=0;
-    LanguageFont(c,58,Player(c)->festivalPlannedMonths>orderedMonths?53:34,w->x+102,w->y+154,
+    LanguageFont(c,58,Player(c)->festivalMonthsLeft>orderedMonths?53:34,w->x+102,w->y+154,
         Draw(c)->fontWhite,*Ui(c)->fontWhite);
-    const int32_t months=Player(c)->festivalPlannedMonths;
+    const int32_t months=Player(c)->festivalMonthsLeft;
     if(months==1)LanguageFont(c,58,54,w->x+102+*Ui(c)->textWidth,w->y+154,Draw(c)->fontWhite,*Ui(c)->fontWhite);
     else LanguageFont(c,160,Add32(months,*c->month)%12,w->x+102+*Ui(c)->textWidth,w->y+154,
         Draw(c)->fontWhite,*Ui(c)->fontWhite);
@@ -409,7 +396,7 @@ void InfoServicesDrawFestivalSquare(const InfoServicesLiveContext *c)
     *Ui(c)->textWidth=0;
     AmountFont(c,4,Player(c)->monthsSinceFestival,w->x+112,w->y+130,Draw(c)->fontWhite,*Ui(c)->fontWhite);
     LanguageFont(c,58,15,w->x+112+*Ui(c)->textWidth,w->y+130,Draw(c)->fontWhite,*Ui(c)->fontWhite);
-    const int32_t size=Player(c)->festivalPlannedSize;
+    const int32_t size=Player(c)->festivalSize;
     const int32_t text=size==0?UnplannedFestival(c):PlannedFestival(c,size);
     MultilineFont(c,295,text,w->x+56,w->y+175,380,Draw(c)->fontWhite,*Ui(c)->fontWhite);
 }

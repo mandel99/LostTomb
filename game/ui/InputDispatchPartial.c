@@ -23,8 +23,8 @@ static int32_t Generic(const InputDispatchPartialContext *c,GenericButton *t,int
 }
 static int32_t Mul(int32_t a,int32_t b){return (int32_t)((uint32_t)a*(uint32_t)b);}
 static int32_t Sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
-static ScenarioPlayerRuntime *Player(const InputDispatchPartialContext *c){
-    return (ScenarioPlayerRuntime *)(void *)c->players+*c->currentPlayer;
+static CityRecord *Player(const InputDispatchPartialContext *c){
+    return c->players+*c->currentPlayer;
 }
 static int32_t ImageTipInput(const InputDispatchPartialContext *c,ImageButtonRecord *t,int n,int tip,const int32_t *x,const int32_t *y,int dx,int dy){
     const InputDispatchOps *o=c->ops;void *u=o->user;
@@ -83,7 +83,7 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
  case WindowMessageList:o->specialInput(u);break;
  case WindowCitySidebarSlide:CameraScrollApply(c->camera,CameraScrollDirection(c->cameraInput));break;
  case WindowDifficultyOptions:if(*c->rightF8){
-   ScenarioPlayerRuntime *p=Player(c);int32_t limit=*c->playerLimit;Go(c,1);
+   CityRecord *p=Player(c);int32_t limit=*c->playerLimit;Go(c,1);
    if(p->difficulty>limit)p->difficulty=limit;
   }else (void)o->squareButtons(u,Add(*c->originX,0x120),Add(*c->originY,0x70),c->square45,2);break;
  case WindowSoundOptions:case WindowSpeedOptions:if(*c->rightF8){Go(c,1);break;}if(!Generic(c,c->generic[w],w==0x0b?6:2,0,c->originX,c->originY,0,0)){
@@ -201,7 +201,7 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
   if(o->imageButtons(u,tabX,tabY,c->advisorTabs,14))break;
   o->imageTip(u,*c->panelX,Add(*c->panelY,Mul(Add(*c->panelHeightBlocks,-2),16)),c->advisorClose,1,25);
   if(o->imageButtons(u,*c->panelX,Add(*c->panelY,Mul(Add(*c->panelHeightBlocks,-2),16)),c->advisorClose,1))break;
-  if(*c->rightF8){ScenarioPlayerRuntime *p=Player(c);Go(c,1);p->resourceListFilter=0;break;}
+  if(*c->rightF8){CityRecord *p=Player(c);Go(c,1);p->resourceListFilter=0;break;}
   int32_t advisor=*c->advisorKind;
   static const uint8_t counts[15]={0,9,20,20,8,4,0,2,0,0,0,1,0,12,8};
   if(advisor==AdvisorTrade){

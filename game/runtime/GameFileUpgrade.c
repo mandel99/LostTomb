@@ -113,10 +113,10 @@ void GameFileUpgradeWidenPlayerCounts(
 {
     for (int32_t player = 0; player < UpgradePlayerRecordCount;
          ++player) {
-        ScenarioPlayerRuntime *record = &records[player].player;
+        CityRecord *record = &records[player].player;
         for (int32_t index = 0; index < 30; ++index) {
-            record->resourcesWithdrawn[index] =
-                (uint32_t)(int32_t)record->legacyResourcesWithdrawn[index];
+            record->storageSpace[index] =
+                (uint32_t)(int32_t)record->legacyStorageSpace[index];
             record->resourcesStored[index] =
                 (uint32_t)(int32_t)record->legacyResourcesStored[index];
         }

@@ -11,7 +11,7 @@ _Static_assert(offsetof(WalkerQueryRecord,buildingId)==0x5a &&
     offsetof(WalkerQueryRecord,waitReason)==0x66 &&
     offsetof(BuildingTypeRecord,problemOverlayFlags)==0x100,
     "native walker overlay field offsets");
-static const ScenarioPlayerRuntime *Player(const WalkerOverlayContext *c)
+static const CityRecord *Player(const WalkerOverlayContext *c)
 {return &c->players[*c->currentPlayer];}
 
 /* Whole mixed Unit00560 actor predicate, native004387D0. Both descendants
@@ -39,7 +39,7 @@ int32_t WalkerMatchesOverlay(const WalkerOverlayContext *c,int32_t id)
         case Priest: {
             const int32_t building=w->buildingId;
             const int32_t selected=Player(c)->templeComplexBuildingId;
-            if(Player(c)->templeComplexEnabled==0) return 0;
+            if(Player(c)->templeComplexPlaced==0) return 0;
             const int32_t first=BuildingGroupIndex(c->buildings,selected);
             if(BuildingGroupIndex(c->buildings,building)!=first) return 0;
             const int32_t category=BuildingGroupIndex(c->buildings,selected);
@@ -87,7 +87,7 @@ int32_t WalkerMatchesOverlay(const WalkerOverlayContext *c,int32_t id)
         if(type==Priest) {
             const int32_t buildingType=c->buildings[w->buildingId].buildingType;
             if(buildingType!=TempleSeth && buildingType!=TempleComplexSeth) return 0;
-            if(Player(c)->templeComplexEnabled==0) return 0;
+            if(Player(c)->templeComplexPlaced==0) return 0;
             return TempleUpgradePresent(c->buildings,Player(c)->templeComplexBuildingId,2)!=0;
         }
         return 0;

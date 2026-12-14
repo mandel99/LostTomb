@@ -1606,7 +1606,7 @@ static void AdvanceStoreRecords(void *userData) /* 0x004188F0 */
         WindowsMissionRuntimeSpecialPositions(dispatch->missionRuntime);
     if (scene == NULL || records == NULL || positions == NULL) return;
     const SavedSceneStorage *const saved = MissionSceneStorage(scene);
-    const ScenarioPlayerRuntime *const player =
+    const CityRecord *const player =
         &saved->view.players[*saved->view.currentPlayer];
     const MissionMonumentRecord *const formations =
         SavedSceneNativeAddress(saved, 0x00bcb9c8u, 50u * 0x90u);
@@ -1660,7 +1660,7 @@ static void MissionAdvanceHook(void *userData)
         return;
     }
     const SavedSceneStorage *const saved = MissionSceneStorage(scene);
-    ScenarioPlayerRuntime *const player =
+    CityRecord *const player =
         &saved->view.players[*saved->view.currentPlayer];
     uint32_t *const undo = MissionSceneUndo(scene)->available; /* 0x00BC9694 */
     uint32_t *const overlay = SavedSceneNativeAddress(saved, 0x00e94e0cu, 4);

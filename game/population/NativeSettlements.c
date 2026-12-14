@@ -47,7 +47,7 @@ static void ConvertTile(NativeSettlementContext *c, int32_t offset, int32_t x, i
     if (type == Crops) {
         b->nativeCropsVariant = (int16_t)variant;
     } else if (type == Meeting) {
-        ScenarioPlayerRuntime *p;
+        CityRecord *p;
         c->buildingIds[offset + 1] = (int16_t)id;
         c->buildingIds[offset + GridWidth] = (int16_t)id;
         c->buildingIds[offset + GridWidth + 1] = (int16_t)id;
@@ -56,7 +56,7 @@ static void ConvertTile(NativeSettlementContext *c, int32_t offset, int32_t x, i
             c->landMark(c->user, b->x, b->y, 2, 6);
         else
             c->landUnmark(c->user, b->x, b->y, 2, 8);
-        p = (ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer;
+        p = c->players + *c->currentPlayer;
         if (p->meetingPointX == 0) {
             p->meetingPointX = b->x;
             p->meetingPointY = b->y;

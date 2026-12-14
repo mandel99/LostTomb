@@ -68,7 +68,7 @@ PercentageScaleStatus ConstructionPreview(
     case FortCharioteers:case FortArchers:case FortInfantry:
         if(*p->legionCount>=6)return PercentageScaleValue;
         (void)ConstructionFootprintIsFree(p->footprint,3,x2,y2,UINT32_MAX,1);break;
-    case DistributionCenter:if(c->cities[*allocation->currentPlayer].native4600)break;goto draw;
+    case DistributionCenter:if(c->cities[*allocation->currentPlayer].distributionCenterPlaced)break;goto draw;
     case TriumphalArch:width=3;mask=0xffffffbf;goto draw;
     case MudGatehouse:case BrickGatehouse:case MudGatehouseUp:case BrickGatehouseUp:width=2;mask=0xffffffbf;goto draw;
     case TempleComplexOsiris:case TempleComplexRa:case TempleComplexPtah:case TempleComplexSeth:case TempleComplexBast:case TempleComplexGod5:case TempleComplexGod6:case TempleComplexGod7:case TempleComplexGod8:case TempleComplexGod9:
@@ -101,7 +101,7 @@ PercentageScaleStatus ConstructionPreview(
         break;
     case VillagePalace:case TownPalace:case TaxCollector:case TaxCollectorUp:case VillagePalaceUp:case TownPalaceUp:case CityPalace:
         if(p->cities[*allocation->currentPlayer].palacePlaced)break;goto draw;
-    case MilitaryAcademy:if(p->cities[*allocation->currentPlayer].academyPlaced)break;goto draw;
+    case MilitaryAcademy:if(p->cities[*allocation->currentPlayer].militaryAcademyPlaced)break;goto draw;
     case Recruiter:if((int32_t)*p->recruiterCount>0)break;goto draw;
     case FerryLanding:
         if(!MapWaterDetermineOrientationSize2(p->footprint,x2,y2,1,0))

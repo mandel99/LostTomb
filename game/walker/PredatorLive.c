@@ -139,7 +139,7 @@ void WalkerCrocodileActionLive(const PredatorLive *c) /* 0x0049D0F0 */
     int32_t id = *c->currentWalker;
     WalkerQueryRecord *w = Current(c);
     int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
-    int16_t *animals = &((ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer)->animalCount;
+    int16_t *animals = &(c->players + *c->currentPlayer)->animalCount;
     const uint16_t count = (uint16_t)((uint16_t)*animals + 1u);
     int completed = 0, surrounded;
     int16_t herd, leader;
@@ -401,7 +401,7 @@ static void StalkerAction(const PredatorLive *c, const StalkerProfile *p)
     int32_t id = *c->currentWalker;
     WalkerQueryRecord *w = Current(c);
     const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
-    int16_t *animals = &((ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer)->animalCount;
+    int16_t *animals = &(c->players + *c->currentPlayer)->animalCount;
     const uint16_t count = (uint16_t)((uint16_t)*animals + 1u);
     int completed = 0;
     int16_t herd, leader;
@@ -616,7 +616,7 @@ void WalkerHippoActionLive(const PredatorLive *c) /* 0x0049E8B0 */
     int32_t id = *c->currentWalker;
     WalkerQueryRecord *w = Current(c);
     int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
-    int16_t *animals = &((ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer)->animalCount;
+    int16_t *animals = &(c->players + *c->currentPlayer)->animalCount;
     uint16_t count;
     int completed = 0, surrounded;
     int16_t herd, leader;

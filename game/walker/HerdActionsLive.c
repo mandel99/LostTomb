@@ -24,7 +24,7 @@ static WalkerQueryRecord *Current(const HerdAnimalContext *c)
 /* Shared entry: 1 when the animation cycle has just ended. */
 static int Begin(const HerdAnimalContext *c, WalkerQueryRecord *w)
 {
-    int16_t *animals = &((ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer)->animalCount;
+    int16_t *animals = &(c->players + *c->currentPlayer)->animalCount;
     const BuildingTypeRecord *lodge;
     const uint16_t count = (uint16_t)((uint16_t)*animals + 1u);
 

@@ -5,12 +5,13 @@
 
 #include "commerce/MarketSelection.h"
 #include "commerce/StorageSource.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct MarketStorageSearchContext {
     BuildingTypeRecord *buildings;
     const StorageSourceSlot *slots;   /* 0x007900BC */
     const int32_t *slotCount;               /* 0x0078D788 */
-    const uint8_t *players;                  /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players;                  /* 0x00EA1870 */
     const uint32_t *currentPlayer;          /* 0x00EAAC28 */
     const int32_t *kingdomSuppliesGrain;   /* 0x00784BBC */
     int32_t *distanceX, *distanceY;        /* 0x00D3B4FC/0x00D3B4F8 */

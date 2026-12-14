@@ -165,19 +165,8 @@ _Static_assert(sizeof(WalkerQueryRecord) == 0x184 &&
     offsetof(WalkerQueryRecord,isGhost) == 0x65,
     "native figure debug record views");
 
-_Static_assert(sizeof(DebugCityPlayer) == 0x49d8 &&
-    offsetof(DebugCityPlayer,active) == 2 &&
-    offsetof(DebugCityPlayer,population) == 0x24 &&
-    offsetof(DebugCityPlayer,capacity) == 0x34 &&
-    offsetof(DebugCityPlayer,spareCapacity) == 0x38 &&
-    offsetof(DebugCityPlayer,births) == 0x26dc &&
-    offsetof(DebugCityPlayer,deaths) == 0x26e0 &&
-    offsetof(DebugCityPlayer,docks) == 0x4460 &&
-    offsetof(DebugCityPlayer,nativesRestless) == 0x4594 &&
-    offsetof(DebugCityPlayer,mission) == 0x459c &&
-    offsetof(DebugCityPlayer,wineSources) == 0x46a4 &&
-    offsetof(HouseModel,health) == 0x24,
-    "native city player and house model views");
+_Static_assert(offsetof(HouseModel,health) == 0x24,
+    "native house model view");
 
 static const char populationText[] = "Pop is ";
 static const char totalCapacityText[] = "  tot cap  ";
@@ -222,7 +211,7 @@ void DebugCityDraw(const DebugCityContext *s)
 {
   const DebugInfoText *const c=s->text;
   int iVar1;
-  DebugCityPlayer *player;
+  CityRecord *player;
   int y;
   int local4;
 
@@ -232,26 +221,26 @@ void DebugCityDraw(const DebugCityContext *s)
     do {
       local4 = 0xffff;
       *c->ui->drawing->cursorX = 0;
-      if (player->active == 1) {
+      if (player->playerActive == 1) {
         iVar1 = y + -0xe;
         *c->ui->drawing->cursorX = 0;
         Plain(c,populationText,8,iVar1,(*c->smallImage),0xffff);
         Number(c,player->population,'@',spaceText,*c->ui->drawing->cursorX + 8,iVar1,(*c->smallImage),0xffff,
                    (*c->originX),(*c->originY));
         Plain(c,totalCapacityText,*c->ui->drawing->cursorX + 8,iVar1,(*c->smallImage),0xffff);
-        Number(c,player->capacity,'@',spaceText,*c->ui->drawing->cursorX + 8,iVar1,(*c->smallImage),0xffff,(*c->originX),
+        Number(c,player->totalCapacity,'@',spaceText,*c->ui->drawing->cursorX + 8,iVar1,(*c->smallImage),0xffff,(*c->originX),
                    (*c->originY));
         Plain(c,spareCapacityText,*c->ui->drawing->cursorX + 8,iVar1,(*c->smallImage),0xffff);
-        Number(c,player->spareCapacity,'@',spaceText,*c->ui->drawing->cursorX + 8,iVar1,(*c->smallImage),0xffff,
+        Number(c,player->roomInHouses,'@',spaceText,*c->ui->drawing->cursorX + 8,iVar1,(*c->smallImage),0xffff,
                    (*c->originX),(*c->originY));
         *c->ui->drawing->cursorX = 0;
         Plain(c,birthsText,8,y,(*c->smallImage),0xffff);
-        Number(c,player->births,'@',spaceText,*c->ui->drawing->cursorX + 8,y,(*c->smallImage),0xffff,
+        Number(c,player->birthsThisYear,'@',spaceText,*c->ui->drawing->cursorX + 8,y,(*c->smallImage),0xffff,
                    (*c->originX),(*c->originY));
         Plain(c,deathsText,*c->ui->drawing->cursorX + 8,y,(*c->smallImage),0xffff);
-        Number(c,player->deaths,'@',spaceText,*c->ui->drawing->cursorX + 8,y,(*c->smallImage),0xffff,
+        Number(c,player->deathsThisYear,'@',spaceText,*c->ui->drawing->cursorX + 8,y,(*c->smallImage),0xffff,
                    (*c->originX),(*c->originY));
-        iVar1 = HousePopulationCalculateTypes(s->buildings,*s->highestBuilding,&s->players[*s->currentPlayer].houses);
+        iVar1 = HousePopulationCalculateTypes(s->buildings,*s->highestBuilding,&s->players[*s->currentPlayer]);
         if (iVar1 != player->population) {
           local4 = 0xf800;
         }
@@ -266,14 +255,14 @@ void DebugCityDraw(const DebugCityContext *s)
         Plain(c,docksListText,*c->ui->drawing->cursorX + 8,iVar1,(*c->smallImage),0xffff);
         local4 = 0;
         do {
-          Number(c,s->players[*s->currentPlayer].docks[local4],'@'
+          Number(c,s->players[*s->currentPlayer].dockBuildingIds[local4],'@'
                      ,commaSpacesText,*c->ui->drawing->cursorX + 4,iVar1,(*c->smallImage),0xffff,(*c->originX),
                      (*c->originY));
           local4 = local4 + 1;
         } while (local4 < 10);
         *c->ui->drawing->cursorX = 0;
         Plain(c,wineSourcesText,8,y + 0x1c,(*c->smallImage),0xffff);
-        Number(c,s->players[*s->currentPlayer].wineSources,'@',threeSpacesText,
+        Number(c,s->players[*s->currentPlayer].luxuryKindsAvailable,'@',threeSpacesText,
                    *c->ui->drawing->cursorX + 8,y + 0x1c,(*c->smallImage),0xffff,(*c->originX),(*c->originY));
         *c->ui->drawing->cursorX = 0;
         Number(c,(*s->orientation),'@',mapRotationText,8,y + 0x2a,(*c->smallImage),0xffff,
@@ -285,7 +274,7 @@ void DebugCityDraw(const DebugCityContext *s)
         Number(c,s->players[*s->currentPlayer].nativesRestless,'@',
                    nativesRestlessText,8,y + 0x46,(*c->smallImage),0xffff,(*c->originX),
                    (*c->originY));
-        Number(c,s->players[*s->currentPlayer].mission,'@',
+        Number(c,s->players[*s->currentPlayer].walkerGenerationSpawnGate,'@',
                    missionInPlaceText,*c->ui->drawing->cursorX + 0x6c,y + 0x46,(*c->smallImage),0xffff,
                    (*c->originX),(*c->originY));
         *c->ui->drawing->cursorX = 0;

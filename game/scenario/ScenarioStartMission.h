@@ -42,7 +42,7 @@ typedef struct ScenarioStartMissionContext {
     uint8_t *windowRedrawRequested;
     char *playerNameDestination;
     int32_t *currentPlayer;
-    ScenarioPlayerRuntime *players;
+    CityRecord *players;
     const int32_t *difficultyPercentages;
     const int32_t *startingFavorByDifficulty;
     const int32_t *salaryByRank;

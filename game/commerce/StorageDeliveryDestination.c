@@ -137,7 +137,7 @@ int32_t FoodDeliveryDestination(const FoodDestinationContext *c,
     if (*c->editorActive != 0 || resource < Grain || resource > GameMeat) {
         return 0;
     }
-    stop = ((const ScenarioPlayerRuntime *)(const void *)c->players
+    stop = (c->players
         + *c->currentPlayer)->resourceStockpiled[resource];
     if (stop != 0 && force == 0) {
         return 0;

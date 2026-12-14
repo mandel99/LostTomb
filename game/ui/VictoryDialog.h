@@ -176,7 +176,7 @@ const DefeatButton *DefeatOptions(
    +0x183C (months granted in all) and +0x1840 (months of this term). */
 typedef struct VictoryContinueState {
     const int32_t *currentPlayer;   /* 0x00EAAC28 */
-    uint8_t *playerRecords;         /* 0x00EA4508, 0x49D8 bytes each */
+    CityRecord *players;                 /* 0x00EA1870 */
     const int32_t *buttonParameter; /* 0x00D3B198: 1 two years, 2 five */
     uint8_t *forceWin;              /* 0x00E38DD8 */
     uint8_t *outcome;                /* 0x00E38DD9 */

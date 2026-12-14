@@ -44,7 +44,7 @@ void PairedBuildingGhostDraw(const PairedGhostContext *c,
     if (*c->existingCount >= 6) {
         red = blocked = 1;
     }
-    treasury = ((const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer)->treasury;
+    treasury = (c->players + *c->currentPlayer)->treasury;
     if (treasury <= -5000) {
         red = blocked = 1;
     }

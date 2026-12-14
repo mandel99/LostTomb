@@ -35,7 +35,7 @@ void UiResourceAvailabilityPanel(const WindowExtensionsLive *c)
     PanelFrameDrawNative(p->panel,OX,OY,40,27);
     ImageDraw(p->image,*c->resourceIconBase+4,PX+10,PY+10);
     Language(p,0x36,0,PX+60,PY+12,T);
-    if(!((const ScenarioPlayerRuntime *)(const void *)p->players+*p->currentPlayer)->resourceListFilter) Language(p,0x36,1,PX+100,PY+38,N);
+    if(!(p->players+*p->currentPlayer)->resourceListFilter) Language(p,0x36,1,PX+100,PY+38,N);
     else { Language(p,0x36,0x16,PX+175,PY+38,N); Language(p,0x36,0x17,PX+275,PY+38,N); }
 }
 void UiEmpireTradeWindow(const WindowExtensionsLive *c)

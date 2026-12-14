@@ -13,9 +13,9 @@
 #include "religion/GodIds.h"
 
 /* Complete typed translation of Pharaoh.exe 0x004E9EE0. */
-void ScenarioPlayerGodsInit(uint8_t *player)
+void ScenarioPlayerGodsInit(CityRecord *player)
 {
-    ScenarioPlayerRuntime *const record = (ScenarioPlayerRuntime *)(void *)player;
+    CityRecord *const record = player;
     uint32_t god;
 
     for (god = Osiris; god < GodCount; ++god) {
@@ -23,17 +23,17 @@ void ScenarioPlayerGodsInit(uint8_t *player)
         record->godDisplayedMoods[god] = 50;
         record->godWrathBolts[god] = 0;
         record->godHappyAnkhs[god] = 0;
-        record->godState43c2[god] = 0;
-        record->godState43cc[god] = 0;
-        record->godState43d6[god] = 0;
+        record->unusedGodStateA[god] = 0;
+        record->unusedGodStateB[god] = 0;
+        record->unusedGodStateC[god] = 0;
         record->godMonthsSinceFestival[god] = 0;
     }
 
     record->raTradeBonusMonths = -1;
     record->raTradePenaltyMonths = -1;
     record->raTradeMinorPenaltyMonths = -1;
-    record->effectTimer45cc = -1;
-    record->effectTimer47b4 = -1;
+    record->raExportsBonusMonths = -1;
+    record->raNoTradeMonths = -1;
     record->godLowMoodDelay = 0;
 }
 
@@ -41,21 +41,21 @@ void ScenarioPlayerGodsInit(uint8_t *player)
 void ScenarioPlayerCustomInit(
     ScenarioPlayerInitContext *context)
 {
-    ScenarioPlayerRuntime *const player =
-        (ScenarioPlayerRuntime *)(void *)context->playerRecords + 1;
+    CityRecord *const player =
+        context->players + 1;
 
-    MemoryFillBytes((uint32_t *)(void *)context->playerRecords,
+    MemoryFillBytes((uint32_t *)(void *)context->players,
         0x93b0, 0);
     NativeFlagFromByte(context->derivedFlag,
-        player->nativeValue0003);
+        player->unusedOwnerFlag);
     *context->playerBankHeader = 0;
 
-    player->rating0014 = 50;
+    player->targetHealth = 50;
     player->healthRating = 50;
     player->happiness = 60;
     player->wageRateKingdom = 30;
     player->wageRate = 30;
-    player->nativeValue0020 = 3;
+    player->unusedFoodState = 3;
     player->taxRate = 9;
     player->caravanImportResource = Grain;
     player->caravanBackupImportResource = Grain;
@@ -66,7 +66,7 @@ void ScenarioPlayerCustomInit(
     player->giftCost[0] = 0;
     player->giftCost[1] = 0;
     player->giftCost[2] = 0;
-    ScenarioPlayerGodsInit((uint8_t *)(void *)player);
+    ScenarioPlayerGodsInit(player);
 }
 
 /* Complete typed translation of Pharaoh.exe 0x004B8C90. */

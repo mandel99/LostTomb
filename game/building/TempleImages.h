@@ -24,7 +24,7 @@ extern const char *const templeComplexLibraryNames[5];
 
 typedef struct TempleImageContext {
     MapSurfaceContext *surface;
-    ScenarioPlayerRuntime *players;
+    CityRecord *players;
     const int32_t *currentPlayer;
     const int16_t *godStatus; /* 0x007848E2 */
     const TempleImageTables *tables;

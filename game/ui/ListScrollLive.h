@@ -12,7 +12,7 @@ typedef struct ListScrollInput {
 typedef struct PlayerListScroll {
     ListScrollInput input; /* count F53E6C, x F53F0C, y F53F08 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    UpgradePlayerRecord *players; /* 0x00EA1870 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *imageBase; /* 0x00F56494 */
     ImageDrawContext *drawing; /* 0x00F55BB0 */
 } PlayerListScroll;

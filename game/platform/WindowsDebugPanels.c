@@ -68,7 +68,7 @@ void WindowsDebugPanelsDraw(WindowsStartupHost *host,
     const DebugCityContext city = {
         .text = &text, .enabled = &panels.city, .currentPlayer = saved->view.currentPlayer,
         .highestBuilding = Cell(saved, 0x0078d790u, 4),
-        .players = (DebugCityPlayer *)(void *)saved->view.players,
+        .players = saved->view.players,
         .buildings = saved->view.buildings,
         .dockCount = Cell(saved, 0x00705c1cu, 4), .orientation = saved->view.cityOrientation,
         .mapStyle = Cell(saved, 0x00e94e0cu, 4),

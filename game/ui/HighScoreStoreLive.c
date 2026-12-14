@@ -4,8 +4,8 @@ _Static_assert(sizeof(HighScoreRecord)==0x4c && offsetof(HighScoreRecord,detail)
 /* 0x004C5970 */
 void HighScoreStoreLive(const HighScoreStoreLiveState *c,int32_t index,int32_t arg2,int32_t arg3,int32_t arg4)
 {
-    const ScenarioPlayerRuntime *p=
-        (const ScenarioPlayerRuntime *)(const void *)c->players+(uint32_t)*c->currentPlayer;
+    const CityRecord *p=
+        c->players+(uint32_t)*c->currentPlayer;
     HighScoreRecord *r=&c->records[index];
     r->detail[0]=p->cultureRating;
     r->difficulty=(int32_t)p->difficulty;

@@ -266,7 +266,7 @@ void InfoHouseFindWorstDesirability(const InfoWorstDesirabilityContext *c)
 _Static_assert(sizeof(InfoEmpireCulture)==8,"native empire culture stride");
 static int TradeLimit(const InfoHouseTradeContext *c,int32_t city)
 {
-    const ScenarioPlayerRuntime *p=&c->supply->players[*c->supply->currentPlayer];
+    const CityRecord *p=&c->supply->players[*c->supply->currentPlayer];
     return EmpireCityHasTradeLimit(c->supply->cities,c->supply->routeLimits,
         city,LuxuryGoods,p->raTradeBonusMonths,p->raTradePenaltyMonths,p->raTradeMinorPenaltyMonths);
 }
@@ -407,7 +407,7 @@ static void CarrierInfo(const InfoWalkerContentContext *c,
 static int32_t WalkerTradeLimit(const InfoWalkerContentContext *c,int32_t city,int32_t r)
 {
     const EmpireSupplyContext *s=c->supply;
-    const ScenarioPlayerRuntime *p=&s->players[*s->currentPlayer];
+    const CityRecord *p=&s->players[*s->currentPlayer];
     return EmpireCityHasTradeLimit(s->cities,s->routeLimits,city,r,
         p->raTradeBonusMonths,p->raTradePenaltyMonths,p->raTradeMinorPenaltyMonths);
 }

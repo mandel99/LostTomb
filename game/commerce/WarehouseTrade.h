@@ -10,6 +10,7 @@
 #include "scenario/TutorialComplete.h"
 #include "ui/CityUndoLive.h"
 #include "ui/WalkerPhraseLive.h"
+#include "scenario/PlayerRecord.h"
 
 enum {
     WarehouseResourceCount = 36,
@@ -18,44 +19,12 @@ enum {
     WarehouseYardUpgraded = 0xc1
 };
 
-/* Typed view of the native 0x49D8-byte city bank fields used here. */
-typedef struct WarehouseCity {
-    uint8_t reserved[2];
-    uint8_t inUse;
-    uint8_t reserved2[9];
-    int32_t treasury;
-    uint8_t reserved3[0x2752 - 0x10];
-    int16_t storageCursor;
-    uint8_t reserved4[0x2c64 - 0x2754];
-    int32_t exportsThisYear;
-    uint8_t reserved5[4];
-    int32_t importsThisYear;
-    uint8_t reserved6[0x42c4 - 0x2c70];
-    int32_t caravanImportResource;
-    int32_t caravanBackupImportResource;
-    uint8_t reserved7[0x45cc - 0x42cc];
-    int32_t raExportsBonusMonths;
-    uint8_t reserved8[0x4860 - 0x45d0];
-    uint32_t storageSpace[WarehouseResourceCount];
-    uint32_t storageStored[WarehouseResourceCount];
-    uint8_t reserved9[0x49d8 - 0x4980];
-} WarehouseCity;
 
-_Static_assert(sizeof(WarehouseCity) == 0x49d8 &&
-    offsetof(WarehouseCity, treasury) == 0x0c &&
-    offsetof(WarehouseCity, storageCursor) == 0x2752 &&
-    offsetof(WarehouseCity, exportsThisYear) == 0x2c64 &&
-    offsetof(WarehouseCity, importsThisYear) == 0x2c6c &&
-    offsetof(WarehouseCity, caravanImportResource) == 0x42c4 &&
-    offsetof(WarehouseCity, raExportsBonusMonths) == 0x45cc &&
-    offsetof(WarehouseCity, storageSpace) == 0x4860 &&
-    offsetof(WarehouseCity, storageStored) == 0x48f0,
-    "native warehouse city fields");
 
 typedef struct WarehouseTradeContext {
     BuildingTypeRecord *buildings; /* 0x007999D8 */
     const int32_t *highestBuildingId; /* 0x0078D790 */
-    WarehouseCity *cities; /* 0x00EA1870 */
+    CityRecord *cities; /* 0x00EA1870 */
     const uint32_t *currentPlayer;
     const TradePrice *prices;
     RoadAccessContext *roadAccess;

@@ -540,7 +540,7 @@ void LaborAdvisorSetPriority(int32_t *categoryRecords,
 
 /* Request page dialog actions: complete C translations of the native bodies named
    at each function. PLAYER() names a field of the current player record. */
-#define PLAYER(f) (((ScenarioPlayerRuntime *)(void *)c->player)->f)
+#define PLAYER(f) ((c->player)->f)
 static int32_t ReqAdd(int32_t a, int32_t b) { return (int32_t)((uint32_t)a + (uint32_t)b); }
 void RequestOpenDonate(const RequestDialogContext *c)
 {
@@ -550,7 +550,7 @@ void RequestOpenDonate(const RequestDialogContext *c)
 }
 void RequestOpenSalary(const RequestDialogContext *c)
 {
-    if (PLAYER(salaryEnabled) == 0) return;
+    if (PLAYER(mansionPlaced) == 0) return;
     if (c->buttonParameter == 0) { *c->currentWindow = WindowSalary; *c->redrawRequested = 1; return; }
     if (c->titlePanel != NULL) c->titlePanel(c->userData);
     *c->currentWindow = WindowSalaryFromInfo;
@@ -653,7 +653,7 @@ void MonumentAdvisorGoto(const MonumentGotoContext *c)
     int32_t building, type, gridOffset, progress = 0;
     int16_t word;
     PyramidProgressReport report;
-    building = ((const ScenarioPlayerRuntime *)(const void *)c->player)->monumentBuildingIds[c->buttonParameter];
+    building = ((const CityRecord *)(const void *)c->player)->monumentBuildingIds[c->buttonParameter];
     const BuildingTypeRecord *const b =
         (const BuildingTypeRecord *)(const void *)c->buildings + building;
     type = b->buildingType;
@@ -661,7 +661,7 @@ void MonumentAdvisorGoto(const MonumentGotoContext *c)
     switch (type) {
     case Pyramid: c->pyramidReport(u, building, (uint8_t *)&report); progress = report.percent; break;
     case SmallObelisk: case LargeObelisk: progress = b->pyramidWorkPhase; break;
-    case Sphinx: word = ((const ScenarioPlayerRuntime *)(const void *)c->player)->sphinxStage; progress = word >= 16 ? 100 : 0; break;
+    case Sphinx: word = ((const CityRecord *)(const void *)c->player)->sphinxStage; progress = word >= 16 ? 100 : 0; break;
     case SunTemple: progress = c->sunTempleProgress(u, building, 0); break;
     case Mausoleum: progress = c->mausoleumProgress(u, building, 0); break;
     case AlexandriaLibrary: progress = c->libraryProgress(u, building, 0); break;
@@ -682,17 +682,17 @@ void MonumentAdvisorGoto(const MonumentGotoContext *c)
 }
 
 /* Complete C translation of Pharaoh.exe 0x0040ACE0: the selected rating. */
-void RatingsAdvisorSelect(uint8_t *player, int32_t buttonParameter,
+void RatingsAdvisorSelect(CityRecord *player, int32_t buttonParameter,
     uint8_t *redrawRequested)
 {
     *redrawRequested = 1;
-    ((ScenarioPlayerRuntime *)(void *)player)->selectedRating = buttonParameter;
+    ((CityRecord *)(void *)player)->selectedRating = buttonParameter;
 }
 /* Complete C translation of Pharaoh.exe 0x00559860: the resource list filter byte. */
-void ResourceAdvisorToggleFilter(uint8_t *player, uint8_t *redrawRequested)
+void ResourceAdvisorToggleFilter(CityRecord *player, uint8_t *redrawRequested)
 {
     *redrawRequested = 1;
-    ScenarioPlayerRuntime *const record = (ScenarioPlayerRuntime *)(void *)player;
+    CityRecord *const record = player;
     record->resourceListFilter = (uint8_t)(record->resourceListFilter == 0);
 }
 
@@ -734,7 +734,7 @@ void FestivalBackAction(const FestivalDialogContext *c)
     *c->currentWindow = (uint8_t)(c->secondaryParameter != 0 ? WindowBuildingInfo : WindowAdvisors);
 }
 
-#define RESOURCE_SETTING(f) (((ScenarioPlayerRuntime *)(void *)c->player)->f[c->resource])
+#define RESOURCE_SETTING(f) ((c->player)->f[c->resource])
 void ResourceSettingsToggleIndustry(const ResourceSettingsActionContext *c)
 {
     const int32_t i = c->resource == Straw ? 1 : c->resource;
@@ -827,7 +827,7 @@ void ResourceSettingsCycleTrade(const ResourceSettingsActionContext *c)
 
 void ResourceAdvisorSelect(const ResourceSelectContext *c)
 {
-    const int32_t scroll = ((const ScenarioPlayerRuntime *)(const void *)c->player)->resourceScroll;
+    const int32_t scroll = ((const CityRecord *)(const void *)c->player)->resourceScroll;
     const int32_t resource = c->resourceList[scroll + c->buttonParameter];
     *c->resource = resource;
     (void)c->tradeStatusUpdate(c->userData, resource);

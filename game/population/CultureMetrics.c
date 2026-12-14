@@ -21,7 +21,7 @@ void CityPopulationRequestYearlyUpdate(
     int32_t *playerOneUpdateFlag,
     const BuildingTypeRecord buildings[BuildingRecordCount],
     int32_t highestBuildingId,
-    HousePopulationPlayerMetrics *currentPlayer)
+    CityRecord *currentPlayer)
 {
     *playerOneUpdateFlag = 1;
     (void)HousePopulationCalculateTypes(
@@ -32,9 +32,9 @@ void CityPopulationRequestYearlyUpdate(
 
 
 void PopulationRebuildYearlyTotals(
-    MigrationCity *cities, int32_t player)
+    CityRecord *cities, int32_t player)
 {
-    MigrationCity *const city = &cities[player];
+    CityRecord *const city = &cities[player];
     int32_t age;
     city->yearlyUpdateRequested = 0;
     city->previousPopulation = city->population;
@@ -43,7 +43,7 @@ void PopulationRebuildYearlyTotals(
         city->population += city->peopleAtAge[age];
     if (city->highestPopulation < city->population)
         city->highestPopulation = city->population;
-    city->yearlyReset26e4 = 0;
+    city->homelessRemovedThisYear = 0;
     city->cumulativePopulation += city->population;
     ++city->yearsCounted;
     city->averagePopulation =
@@ -85,8 +85,8 @@ static void CultureShow(int32_t counts[2], const BuildingTypeRecord *b,
 void EntertainmentCalculateCulture(
     const EntertainmentCultureContext *c)
 {
-    ScenarioPlayerRuntime *const p =
-        (ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer;
+    CityRecord *const p =
+        c->players + *c->currentPlayer;
     const BuildingTypeRecord *const buildings =
         (const BuildingTypeRecord *)(const void *)c->buildings;
     int32_t (*const shows)[2] = p->venueShows;

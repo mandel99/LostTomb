@@ -32,7 +32,7 @@ STEP(v98, SavedEventsUpgradeResources(c->eventCount, c->events,
 STEP(v99, GameFileUpgradeEmpireObjectFlags(c->empireObjects))
 STEP(v9bBuildings, NativeBuildingFieldClear(
     (uint8_t *)c->read->buildings, 4000, 264, 0x86))
-STEP(v9bWords, NativePlayerSquareShowsClear((uint8_t *)c->read->players))
+STEP(v9bWords, NativePlayerSquareShowsClear(c->read->players))
 STEP(v9c, NativePlayerWorkshopTablesWiden(c->read->players))
 STEP(va0, GameFileUpgradeBuildingOrientation((UpgradeBuildingRecord *)(void *)c->read->buildings))
 #undef STEP

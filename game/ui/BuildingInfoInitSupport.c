@@ -9,7 +9,7 @@
 _Static_assert(offsetof(BuildingTypeRecord,resourceId)==0x43,"native resource BYTE");
 _Static_assert(offsetof(BuildingModelRecord,laborers)==0x14,"native labor DWORD");
 _Static_assert(offsetof(MonumentDefinition,unknown0c)+2==0x0e,"native advisor BYTE");
-_Static_assert(offsetof(ScenarioPlayerRuntime,monumentDefinitionIds)==0x4730,"native goal DWORDs");
+_Static_assert(offsetof(CityRecord,monumentDefinitionIds)==0x4730,"native goal DWORDs");
 _Static_assert(offsetof(ScenarioEvent,itemRuntimeValue)==4,"native request runtime WORD");
 _Static_assert(sizeof(InfoPortraitScript)==48,"native portrait script stride");
 _Static_assert(offsetof(WalkerQueryRecord,resourceId)==0xb,"native alternate kind BYTE");
@@ -123,7 +123,7 @@ void InfoAdvisorButtons(const InfoAdvisorButtonsContext *c,
     case WorkCamp: {
         Workers(c,out);
         const MonumentResourceDemand *d=c->requirements->demand;
-        const ScenarioPlayerRuntime *player=&d->players[*d->currentPlayer];
+        const CityRecord *player=&d->players[*d->currentPlayer];
         for(i=0;i<3;++i) {
             int32_t definition=player->monumentDefinitionIds[i];
             if(definition==0)definition=d->plannedKinds[i];

@@ -91,8 +91,8 @@ void GiftEventProcess(const GiftEventState *s,
     if (e->state == GiftStateAccepted) {
         payload.unusedPhraseA = (uint16_t)e->amountRuntimeValue;
         if (e->itemRuntimeValue == 0x24) {
-            ScenarioPlayerRuntime *p =
-                (ScenarioPlayerRuntime *)(void *)s->players + *s->currentPlayer;
+            CityRecord *p =
+                s->players + *s->currentPlayer;
             p->treasury = (int32_t)((uint32_t)p->treasury + (uint32_t)e->amountRuntimeValue);
             p->carriedIncomeCurrentYear += (uint32_t)e->amountRuntimeValue;
             payload.callerPhrases[0] = (uint16_t)(0x119 - faction);

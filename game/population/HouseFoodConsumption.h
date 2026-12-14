@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 
 typedef struct HouseFoodOperations {
     void *userData;
@@ -11,7 +12,7 @@ typedef struct HouseFoodOperations {
 typedef struct HouseFoodContext {
     uint8_t *buildings;                  /* 0x007999D8, stride 0x108 */
     const int32_t *highestBuilding;     /* 0x0078D790 */
-    uint8_t *players;                    /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players;                    /* 0x00EA1870 */
     const uint32_t *currentPlayer;      /* 0x00EAAC28 */
     const uint8_t *houseFoodTypes;     /* 0x0070CDF4, DWORD per house model, stride 0x58 */
     const uint32_t *editorActive;       /* 0x00784BBC */

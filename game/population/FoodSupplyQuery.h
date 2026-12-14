@@ -7,32 +7,9 @@
 #include "commerce/EmpireQueries.h"
 #include "core/PercentageScale.h"
 #include "map/TileAdjacency.h"
+#include "scenario/PlayerRecord.h"
 
-/* A view of the actual player bank, not a copied food-query result. */
-typedef struct FoodSupplyPlayer {
-    uint8_t reserved[0x2826];
-    uint16_t tradePermissions[36];
-    uint8_t reserved2[0x4478 - 0x286e];
-    uint16_t templeCount;
-    uint8_t reserved3[0x45dc - 0x447a];
-    int32_t warningPopulationLimit;
-    uint8_t reserved4[0x472c - 0x45e0];
-    int32_t templeBuilding;
-    uint8_t reserved5[0x476c - 0x4730];
-    int32_t ratioFirstDivisor, ratioFirstDividend;
-    uint32_t reserved6;
-    int32_t ratioSecondDivisor, ratioSecondDividend;
-    uint8_t reserved7[0x49d8 - 0x4780];
-} FoodSupplyPlayer;
 
-_Static_assert(sizeof(FoodSupplyPlayer) == 0x49d8 &&
-    offsetof(FoodSupplyPlayer, tradePermissions) == 0x2826 &&
-    offsetof(FoodSupplyPlayer, templeCount) == 0x4478 &&
-    offsetof(FoodSupplyPlayer, warningPopulationLimit) == 0x45dc &&
-    offsetof(FoodSupplyPlayer, templeBuilding) == 0x472c &&
-    offsetof(FoodSupplyPlayer, ratioFirstDivisor) == 0x476c &&
-    offsetof(FoodSupplyPlayer, ratioSecondDivisor) == 0x4778,
-    "native food-supply player fields");
 
 typedef struct FoodSupplyQueryContext {
     /* 4000 native 264-byte rows. */
@@ -40,7 +17,7 @@ typedef struct FoodSupplyQueryContext {
     /* Laborers are the DWORD at +20. */
     const BuildingModelRecord *models; /* 0x00705EA4 */
     /* Player records 0x49D8 bytes apart. */
-    const FoodSupplyPlayer *players; /* 0x00EA1870 */
+    const CityRecord *players; /* 0x00EA1870 */
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
     const uint32_t *firstRatioPrice; /* 0x0078D66C */
     const uint32_t *secondRatioPrice; /* 0x0078D668 */

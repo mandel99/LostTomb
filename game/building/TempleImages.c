@@ -9,14 +9,14 @@ _Static_assert(sizeof(GatehouseImagePart)==16 &&
     sizeof(TempleDecorationImage)==20 &&
     offsetof(BuildingTypeRecord,prevPartBuildingId)==0x38 &&
     offsetof(BuildingTypeRecord,nextPartBuildingId)==0x3a &&
-    offsetof(ScenarioPlayerRuntime,templeComplexBuildingId)==0x472c,
+    offsetof(CityRecord,templeComplexBuildingId)==0x472c,
     "native gatehouse and temple image inputs");
 
 static int32_t Add(int32_t a,int32_t b)
 {return (int32_t)((uint32_t)a+(uint32_t)b);}
 static uint32_t Image(TempleImageContext *c,uint32_t group)
 {return c->surface->groups[group].firstImage;}
-static ScenarioPlayerRuntime *Player(TempleImageContext *c)
+static CityRecord *Player(TempleImageContext *c)
 {return &c->players[*c->currentPlayer];}
 
 void GatehouseUpdateMap(TempleImageContext *c,int32_t id)

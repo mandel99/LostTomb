@@ -1,3 +1,4 @@
+#include "scenario/PlayerRecord.h"
 /* Host owner of the city-map construction path. */
 #include "platform/WindowsCityConstruction.h"
 #include "walker/WalkerTypeIds.h"
@@ -429,7 +430,7 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
     m->housingWarnings=(HousingWarningContext){.editorActive=(const uint32_t *)(const void *)cells->editorActive,
         .scenarioMode=SavedSceneNativeSymbol(saved,SceneNativeScenarioMode,4),
         .currentPlayer=currentPlayer,.missionId=&h->settings.missionId,
-        .cities=(const HousingWarningCity *)(const void *)v->players,
+        .cities=v->players,
         .warnings=&messages->warnings};
     m->housing=(HousingConstructionContext){.allocation=&m->allocation,
         .foodWarnings=&m->basic,.housingWarnings=&m->housingWarnings,.routing=routing,
@@ -502,7 +503,7 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
     m->venue.citizenRouting=routing->citizen;
     m->entertainment=(EntertainmentConstructionContext){.allocation=&m->allocation,
         .venueTiles=&m->venue,.backup=&m->undo,
-        .players=(EntertainmentPlayer *)(void *)v->players,
+        .players=v->players,
         .selectionX=(const uint32_t *)(const void *)cells->anchorX,
         .selectionY=(const uint32_t *)(const void *)cells->anchorY,
         .occupancy=m->venueOccupancy,
@@ -595,7 +596,7 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .constructionOrientation=(const int32_t *)(const void *)shared->rotation};
     m->commit=(ConstructionCommitContext){.allocation=&m->allocation,.creation=load,
         .waterOrientation=&m->waterOrientation,
-        .cities=(ConstructionCommitCity *)(void *)v->players,
+        .cities=v->players,
         .models=h->buildingModels,.backup=&m->undo,.entryPoints=&m->entryPoints,
         .requirements=&m->requirements,.terrainRule=&m->terrainRule,
         .cost=shared->placementCost,.credit=&m->credit,.count=shared->placedCount,.size=&m->size,
@@ -654,7 +655,7 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .deltaX=&m->deltaX,.deltaY=&m->deltaY,.previewCost=&m->previewCost};
     m->preview=(ConstructionPreviewContext){.commit=&m->commit,
         .connection=&m->connection,
-        .cities=(const ConstructionPreviewCity *)(const void *)v->players,
+        .cities=v->players,
         /* Ferry 136 in 0x0046FEF0: landing 0x00486CF0 and route 0x00486A30,
            the queries the ferry ghost refreshes each frame. */
         .ferryRoute=&m->ferryRoute,.ferryLandings=&m->ferryLandings,
@@ -815,8 +816,7 @@ void WindowsCityConstructionBindSelection(
     s->editorAnimal=&scenario->predatorVariant;
     s->obeliskSize=&m->obeliskSize;
     s->pyramidChoice=&m->pyramidChoice;
-    s->cities=(ConstructionCommitCity *)(void *)
-        MissionSceneStorage(m->scene)->view.players;
+    s->cities=MissionSceneStorage(m->scene)->view.players;
     s->spriteLibraries=load->libraries;
     s->sphinxStageLibraryNames=load->sphinxStageNames;
     s->sphinxFixedLibraryName=load->sphinxFixedLibrary;
@@ -1272,7 +1272,7 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
             TripleOutsideMap,TripleDrawImage,TripleDrawTop,TripleDrawMasked};
         m->ghostTriple=(TripleGhostContext){.tile=m->cells.anchorTile,
             .tileX=m->cells.anchorX,.tileY=m->cells.anchorY,.orientation=s->orientation,
-            .players=(const uint8_t *)(const void *)v->players,
+            .players=v->players,
             .currentPlayer=(const uint32_t *)(const void *)v->currentPlayer,
             .terrain=s->map->terrain,.partSize=&ghostFootprintCounts[6], /* 0x005CFCEC */
             .tileOffsets=ghostFootprintOffsets,
@@ -1293,7 +1293,7 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
             .tileX=m->cells.anchorX,.tileY=m->cells.anchorY,.orientation=s->orientation,
             .existingCount=(const int32_t *)SavedSceneNativeSymbol(
                 MissionSceneStorage(m->scene),SceneNativeLegionCount,4),
-            .players=(const uint8_t *)(const void *)v->players,
+            .players=v->players,
             .currentPlayer=(const uint32_t *)(const void *)v->currentPlayer,
             .terrain=s->map->terrain,
             .floodTiles=(const uint8_t *const *)(const void *)s->floodTiles,
@@ -1386,7 +1386,7 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
                 .walkerIds=(const int16_t *)(const void *)v->walkerIds,
                 .partSizes=ghostFootprintCounts,.tileOffsets=ghostFootprintOffsets,
                 .pixelOffsets=(const int32_t (*)[2])(const void *)ghostScreenOffsets,
-                .players=(const uint8_t *)(const void *)v->players,
+                .players=v->players,
                 .currentPlayer=(const uint32_t *)(const void *)v->currentPlayer,
                 .arrowImage=m->ghostParts.ghostImage,
                 .drawMask=(uint16_t *)(uintptr_t)images->tint};
@@ -1398,7 +1398,7 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
                 .cursorY=m->cells.anchorY,.viewOrientation=s->orientation,
                 .gridOrigin=&geometry->gridStart,.rotation=(int32_t *)(void *)m->shared.rotation,
                 .currentPlayer=(const int32_t *)(const void *)v->currentPlayer,
-                .players=(const TemplePreviewPlayer *)(const void *)v->players,
+                .players=v->players,
                 .terrain=s->map->terrain,.anchors=ghostTempleAnchors,
                 .parts=(const TemplePreviewPart *)(const void *)
                     templeImageTables.decoration, /* 0x005DF9B0 */
@@ -1462,7 +1462,7 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
             .anchorX=m->cells.anchorX,.anchorY=m->cells.anchorY};
         PyramidPreviewBindTables(&m->pyramidPreview);
         m->ghostPyramid=(PyramidDrawPreviewLiveState){.placement=&m->ghostPreview,
-            .preview=&m->pyramidPreview,.players=(const uint8_t *)(const void *)v->players,
+            .preview=&m->pyramidPreview,.players=v->players,
             .currentPlayer=(const int32_t *)(const void *)v->currentPlayer,
             .style=MissionScenePyramidStyle(m->scene),               /* 0x005E4EF4 */
             .tool=m->pyramidPreview.tool,
@@ -1472,7 +1472,7 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
             .mastabaParts=&pyramidPreviewParts[PyramidPreviewMastabaRow],
             .complexOffsets=pyramidComplexTempleOffsets};         /* 0x005F5D08 */
         m->ghostTempleUpgrade=(TempleUpgradePreviewLive){.placement=&m->ghostPreview,
-            .players=(const uint8_t *)(const void *)v->players,
+            .players=v->players,
             .currentPlayer=(const int32_t *)(const void *)v->currentPlayer,
             .buildings=v->buildings,.buildingIds=(const int16_t *)(const void *)v->buildingIds,
             .walkerIds=(const int16_t *)(const void *)v->walkerIds,
@@ -1581,8 +1581,8 @@ void WindowsCityConstructionReport(WindowsCityConstruction *m)
         const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_STORED",text,sizeof text);
         if(n>0&&n<sizeof text) {
             const uint32_t amount=(uint32_t)strtoul(text,NULL,10);
-            ConstructionCommitCity *const city=&m->commit.cities[*m->allocation.currentPlayer];
-            for(int32_t r=0;r<36;++r) city->stored[r]=amount;
+            CityRecord *const city=&m->commit.cities[*m->allocation.currentPlayer];
+            for(int32_t r=0;r<36;++r) city->resourcesStored[r]=amount;
         }
     }
     {

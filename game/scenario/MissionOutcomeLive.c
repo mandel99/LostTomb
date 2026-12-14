@@ -5,7 +5,7 @@
 #include "scenario/PlayerRecord.h"
 #include "ui/MessageIds.h"
 #include "building/BuildingTypeIds.h"
-static ScenarioPlayerRuntime *Player(const MissionOutcomeLive *c){return (ScenarioPlayerRuntime *)(void *)c->players+*c->currentPlayer;}
+static CityRecord *Player(const MissionOutcomeLive *c){return c->players+*c->currentPlayer;}
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t Sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
 /* 004EA2C0 */
@@ -13,7 +13,7 @@ void MissionEvaluateOutcomeLive(const MissionOutcomeLive *c){
     *c->populationFailure=0;
     if(*c->disabled)return;
     *c->outcome=1;
-    ScenarioPlayerRuntime *p=Player(c);
+    CityRecord *p=Player(c);
     int32_t goals=0;
     if(c->ratingEnabled[0]){++goals;if(p->cultureRating<c->ratingThreshold[0])*c->outcome=0;}
     if(c->ratingEnabled[1]){++goals;if(p->prosperityRating<c->ratingThreshold[1])*c->outcome=0;}
@@ -45,7 +45,7 @@ void MissionEvaluateOutcomeLive(const MissionOutcomeLive *c){
         if(*c->year<year){if(deadline)*c->outcome=0;}
         else if(survival || (deadline && *c->outcome==0))*c->outcome=-1;
     }
-    int32_t losses=Add(p->kingdomSoldiersPresent,p->enemyPresenceTicks);
+    int32_t losses=Add(p->kingdomSoldiersPresent,p->enemiesInCity);
     if(losses>Add(p->soldiers,2) && p->population<p->highestPopulation/4){*c->outcome=-1;*c->populationFailure=1;}
     if(losses>0 && p->population<=0){*c->outcome=-1;*c->populationFailure=1;}
     if(*c->suppressOutcome==1)*c->outcome=0;

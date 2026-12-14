@@ -1,0 +1,25 @@
+{
+  "batch": 223,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "City record views merged into one CityRecord; no function migrated",
+  "method": "Thirty-five partial declarations of the same player record are replaced by the one CityRecord, whose members gained the names the views used. Contexts hold typed city pointers instead of bytes. Walker phrases and the dock trade checks received the city base while their view began 12 bytes into it; with the shared record they read the native cells.",
+  "named": 0,
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "97bb6b281461e48b253766d6b38bb85581e5f7b8592d0bfb97a3ba04876a6510",
+    "library_sha256": "d19730301f7e8806633d596311c041eb64de28a7345edb14b7ec560d8308c8f2",
+    "executable_sha256": "49631a7c4d8fd6ca4200d46a1bdfde98df778264faca048513554d385d4d8b90",
+    "cmake_sha256": "fca0839019fbce05d62a61eee82b469dff32f090a5886325f43de78191438fb3",
+    "migration_workflow_sha256": "16054ee82f7de43deddae845ca4a5132e36b0fde248207410f1cb0e607321cd9"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX",
+    "result": "0 warnings"
+  },
+  "object_comparison": {
+    "method": "Every section and relocation target of every object file before and after, with the renamed symbols mapped",
+    "result": "990 of 1011 objects identical to the previous checkpoint. The other 21 were compared function by function: base pointers now start at the record instead of one member, one tooltip reads members directly, removed helpers, smaller contexts and pooled constants in another order. WalkerPhraseLive and the dock Ra adjustment read 12 bytes further, the native offsets."
+  }
+}

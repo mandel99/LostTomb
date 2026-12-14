@@ -38,13 +38,13 @@ void CityRebuildBuildingCounts(SceneCounts *c)
     uint32_t *const serviceTotal = c->serviceTotals;
     uint32_t *const serviceActive = c->serviceActives;
     int32_t owner = *c->currentPlayer;
-    ScenarioPlayerRuntime *p = &c->players[owner];
+    CityRecord *p = &c->players[owner];
     memset(serviceActive, 0, 36 * sizeof(*serviceActive));
     memset(serviceTotal, 0, 36 * sizeof(*serviceTotal));
-    p->nativeValue4488 = 0;
-    p->nativeValue4630 = 0;
+    p->staffedFishingWharves = 0;
+    p->fishingWharvesWithoutBoat = 0;
     memset(p->dockBuildingIds, 0, sizeof(p->dockBuildingIds));
-    p->nativeValue001c = 0;
+    p->unusedSceneCounter = 0;
     memset(total, 0, 237 * sizeof(*total));
     memset(active, 0, 237 * sizeof(*active));
     for (int32_t id = 1; id <= *c->highestBuilding; ++id) {
@@ -69,8 +69,8 @@ void CityRebuildBuildingCounts(SceneCounts *c)
         } else if (kind == FishingWharf) {
             ++serviceTotal[7];
             if (b->numWorkers > 0) {
-                ++p->nativeValue4488;
-                if (b->boatWalkerId == 0) ++p->nativeValue4630;
+                ++p->staffedFishingWharves;
+                if (b->boatWalkerId == 0) ++p->fishingWharvesWithoutBoat;
                 ++serviceActive[7];
             }
         } else if (kind == Dock || kind == DockUp) {
@@ -117,7 +117,7 @@ void CityRebuildBuildingCounts(SceneCounts *c)
             } else if (kind == Zoo) {
                 if (b->numWorkers > 0) ++active[226];
             } else {
-                if (kind == Recruiter) p->monumentSiteBuildingId = (uint32_t)id;
+                if (kind == Recruiter) p->recruiterBuildingId = (uint32_t)id;
                 if (b->numWorkers > 0) ++active[kind];
             }
         }
@@ -158,7 +158,7 @@ static void Counts(void *userData)
     c->occupancy->terrain = c->roads->terrain;
     c->occupancy->lastOrigin = c->roads->scanTile;
     c->access->gridStart = c->initialize->geometry->gridStart;
-    c->access->players = (const uint8_t *)(const void *)c->initialize->players;
+    c->access->players = c->initialize->players;
     c->access->currentPlayer =
         (const uint32_t *)(const void *)c->initialize->currentPlayer;
     CityRebuildBuildingCounts(c);

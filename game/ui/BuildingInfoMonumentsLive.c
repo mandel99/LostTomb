@@ -10,6 +10,7 @@
 #include "simulation/FloodStateIds.h"
 #include "walker/WalkerMotionIds.h"
 #include "walker/WalkerTypeIds.h"
+#include "scenario/PlayerRecord.h"
 
 static const StorageInfoDrawContext *Draw(const InfoMonumentsLiveContext *c)
 { return c->drawing; }
@@ -239,21 +240,16 @@ void InfoMonumentsDrawFerry(const InfoMonumentsLiveContext *c)
     Workers(c);
 }
 
-_Static_assert(sizeof(InfoMonumentPlayerRecord)==0x49d8&&
-    offsetof(InfoMonumentPlayerRecord,stockpiled)==0x2a88&&
-    offsetof(InfoMonumentPlayerRecord,sphinxStage)==0x433a&&
-    offsetof(InfoMonumentPlayerRecord,monumentBuildings)==0x473c&&
-    offsetof(InfoMonumentPlayerRecord,available)==0x48f0,"native monument player bank");
 _Static_assert(sizeof(InfoMonumentTextResources)==8&&sizeof(InfoScriptedMonumentReport)==32&&
     sizeof(InfoLibraryReport)==56&&sizeof(InfoAbuSimbelReport)==16&&
     sizeof(InfoMausoleumReport)==48&&offsetof(BuildingTypeRecord,serialNumber)==0x16&&
     offsetof(BuildingTypeRecord,monumentStage)==0x58&&
     offsetof(BuildingTypeRecord,royalTombProgress)==0x60,
     "native monument report extents and signed sequence/part-stage overlays");
-static const InfoMonumentPlayerRecord *MonumentPlayer(const InfoMonumentsLiveContext *c)
+static const CityRecord *MonumentPlayer(const InfoMonumentsLiveContext *c)
 { return &c->players[*c->currentPlayer]; }
 static uint8_t ResourceUnavailable(const InfoMonumentsLiveContext *c,int32_t resource,int32_t amount)
-{ return MonumentResourceUnavailable(MonumentPlayer(c)->available,MonumentPlayer(c)->stockpiled,resource,amount); }
+{ return MonumentResourceUnavailable((const int32_t *)MonumentPlayer(c)->resourcesStored,MonumentPlayer(c)->resourceStockpiled,resource,amount); }
 /* Whole4F5580. The default only clears AL; all Native UI consumers test AL. */
 __declspec(noinline) uint8_t InfoMonumentsGuildServes(const InfoMonumentsLiveContext *c,int32_t guild,int32_t definition)
 {
@@ -670,7 +666,7 @@ static int32_t MonumentMonumentDefOfInfoBuilding(const InfoMonumentsLiveContext 
     (void)c;
     /* Native re-resolves the main part for every slot. */
     for (int32_t slot = 0; slot < 3; slot++) {
-        if (MonumentPlayer(c)->monumentBuildings[slot] == MonBuildingMain(c,Ui(c)->window->buildingId)) {
+        if (MonumentPlayer(c)->monumentBuildingIds[slot] == MonBuildingMain(c,Ui(c)->window->buildingId)) {
             return c->goalDefinitionIds[slot];
         }
     }
@@ -751,7 +747,7 @@ static int32_t MonumentMausoleumStoneText(const InfoMonumentsLiveContext *c,cons
     if (report->stonemasonsWaiting == 0 || !sandstoneOk || report->material == 0) {
         return MonumentTextMausoleumWorking;
     }
-    return (MonumentPlayer(c)->stockpiled[30] == 0) ? MonumentTextNeedsSandstone : MonumentTextSandstoneStockpiled;
+    return (MonumentPlayer(c)->resourceStockpiled[30] == 0) ? MonumentTextNeedsSandstone : MonumentTextSandstoneStockpiled;
 }
 
 static MonumentTextResources *LocalMonumentTextResources(const InfoMonumentsLiveContext *c)
@@ -1154,7 +1150,7 @@ static int32_t MonumentMonumentBlocked(const InfoMonumentsLiveContext *c,int32_t
 static int32_t MonumentMaterialShortageText(const InfoMonumentsLiveContext *c,int32_t resource)
 {
     (void)c;
-    int32_t stockpiled = MonumentPlayer(c)->stockpiled[resource] != 0;
+    int32_t stockpiled = MonumentPlayer(c)->resourceStockpiled[resource] != 0;
     switch (resource) {
         case PlainStone:
             return stockpiled ? MonumentTextStoneStockpiled : MonumentTextNeedsStone;
@@ -1454,7 +1450,7 @@ void InfoMonumentsDrawSunTemple(const InfoMonumentsLiveContext *c)
     uint8_t stonemasonSpotFree = (uint8_t) MonSunFree(c,StoneMason, b->monumentStage);
     /* Native still runs the monument slot search here; its slot is unused. */
     for (int32_t slot = 0; slot < 3 &&
-        MonumentPlayer(c)->monumentBuildings[slot] != MonBuildingMain(c,Ui(c)->window->buildingId); ++slot) {}
+        MonumentPlayer(c)->monumentBuildingIds[slot] != MonBuildingMain(c,Ui(c)->window->buildingId); ++slot) {}
     uint32_t flags = (uint32_t) b->complexProgressFlags;
     int32_t sandstoneOk = MonumentSandstoneAvailable(c,report[8]);
     (*c->drawYAccum) = 0;

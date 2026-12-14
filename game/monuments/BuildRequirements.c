@@ -1,7 +1,7 @@
 #include "monuments/BuildRequirements.h"
 #include "building/BuildingTypeIds.h"
 
-_Static_assert(offsetof(ScenarioPlayerRuntime,sphinxStage)==0x433a,
+_Static_assert(offsetof(CityRecord,sphinxStage)==0x433a,
     "native signed progress WORD");
 
 static uint8_t UsesResource(const MonumentDefinition *d,int32_t resource)

@@ -1,7 +1,7 @@
 #include "ui/CoverageAdvisorsLive.h"
 static int32_t Add(int32_t a,int32_t b) {return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t Mul(int32_t a,int32_t b) {return (int32_t)((uint32_t)a*(uint32_t)b);}
-static const ScenarioPlayerRuntime *Player(const CoverageAdvisorLive *c) {return &c->players[*c->currentPlayer];}
+static const CityRecord *Player(const CoverageAdvisorLive *c) {return &c->players[*c->currentPlayer];}
 static void Label(const CoverageAdvisorLive *c,int32_t group,int32_t entry,int32_t x,int32_t y,int32_t font) {
     UiTextDrawLanguage(c->text,c->fontById(c->user,font),group,entry,Add(*c->left,x),Add(*c->top,y),font,0,*c->originX,*c->originY);
 }
@@ -56,7 +56,7 @@ void AdvisorEducationCoverageLive(const CoverageAdvisorLive *c) {
         Label(c,0x39,i?6:4,Add(280,*c->textWidth),y,*c->smallFont);
         Centered(c,0x39,CoverageText(c->coverage[5+i],7,8,18),420,y,200);
     }
-    const ScenarioPlayerRuntime *p=Player(c);
+    const CityRecord *p=Player(c);
     int32_t mode=p->educationDemand,a=p->housesRequiringSchool,b=p->housesRequiringLibrary,entry;
     if(mode==1) entry=19+(a!=0);
     else if(mode==2) entry=21+(b!=0);
@@ -79,7 +79,7 @@ void AdvisorEntertainmentCoverageLive(const CoverageAdvisorLive *c) {
     static const struct {int32_t index,label,factor;} rows[5]={
         {31,47,400},{30,48,700},{33,49,1200},{32,50,5000},{226,56,7500}};
     for(int32_t i=0;i<5;++i) {
-        const ScenarioPlayerRuntime *const shows=Player(c);
+        const CityRecord *const shows=Player(c);
         int32_t value=i<4?shows->venueShows[i][0]:shows->festivalSquareShows,y=80+i*24;
         Label(c,0x3a,rows[i].label,40,y,*c->smallFont);
         Number(c,c->serviceCounts[rows[i].index],150,y);
@@ -89,7 +89,7 @@ void AdvisorEntertainmentCoverageLive(const CoverageAdvisorLive *c) {
         Label(c,0x3a,5,Add(340,*c->textWidth),y,*c->smallFont);
         Centered(c,0x3a,CoverageText(c->coverage[i],35,36,46),470,y,100);
     }
-    const ScenarioPlayerRuntime *p=Player(c);
+    const CityRecord *p=Player(c);
     int32_t count=p->housesMissingMoreEntertainment,entry;
     if(count<p->housesMissingEntertainment) entry=10;
     else if(!count) entry=7+(p->entertainmentAdviceFlag!=0);

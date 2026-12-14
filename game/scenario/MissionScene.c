@@ -28,6 +28,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include "scenario/PlayerRecord.h"
 
 enum { SceneTiles=51984, SceneRows=228, CodecScratch=1200000 };
 typedef union SceneDword { int32_t signedValue; uint32_t value;
@@ -176,8 +177,8 @@ struct MissionScene {
 };
 
 _Static_assert(sizeof(BuildingTypeRecord)==264 &&
-    sizeof(ScenarioPlayerRuntime)==0x49d8 &&
-    offsetof(ScenarioPlayerRuntime,initialRank)==0x444c,
+    sizeof(CityRecord)==0x49d8 &&
+    offsetof(CityRecord,initialRank)==0x444c,
     "mission scene aliases retain native record strides");
 
 static void *Allocate(void *user,uint32_t bytes)
@@ -345,7 +346,7 @@ static void BindLive(MissionScene *r)
     r->storage.storages=(BuildingStorageRecord *)(void *)v->storages;
     r->kingdom.highestId=r->records.highestBuilding;
     r->construction.surface=&r->surface;
-    r->construction.cities=(ConstructionCity *)(void *)v->players;
+    r->construction.cities=v->players;
     r->construction.currentPlayer=(const uint32_t *)(const void *)v->currentPlayer;
     r->construction.properties=p->buildingProperties;
     r->construction.formations=r->saved.destinations[24];
@@ -805,7 +806,7 @@ void MissionSceneBindInfoIndustryWorld(MissionScene *r,
     const SavedSceneViews *const v=&r->saved.view;
     *food=(FoodSupplyQueryContext){
         .buildings=v->buildings,.models=r->inputs.buildingModels->buildingModels,
-        .players=(const FoodSupplyPlayer *)(const void *)v->players,
+        .players=v->players,
         .currentPlayer=(const uint32_t *)(const void *)v->currentPlayer,
         .firstRatioPrice=(const uint32_t *)r->saved.destinations[52]+8,
         .secondRatioPrice=(const uint32_t *)r->saved.destinations[52]+7,
@@ -928,7 +929,7 @@ int32_t MissionSceneMapLoadReset(MissionScene *r,
     c.eventRandom=eventRandom;
     c.entryX=SavedSceneNativeAddress(&r->saved,0x00784C60u,2u);
     c.entryY=SavedSceneNativeAddress(&r->saved,0x00784C62u,2u);
-    c.assets=&r->monumentAssets;c.players=(uint8_t *)(void *)v->players;
+    c.assets=&r->monumentAssets;c.players=v->players;
     c.player=v->currentPlayer;c.empire=&r->empireImages;
     c.hitObjects=(EmpireHitObject *)(void *)v->empireObjects;
     /* 0x004D5980 clears byte 0x0077DE6F + 0x6A * i for i < 60: the last

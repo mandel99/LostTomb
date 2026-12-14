@@ -6,16 +6,8 @@
 #include "building/TypeQueries.h"
 #include "military/FormationCounts.h"
 #include "military/LegionOrders.h"
+#include "scenario/PlayerRecord.h"
 
-/* Native EA5C88 + player*49D8. Unknown semantics retain address labels. */
-typedef struct WalkerContactPlayerRecord {
-    uint32_t walkerContactCounter;
-    uint8_t reserved[0x60-4];
-    int16_t templeComplexEnabled;
-    uint8_t reserved2[0x314-0x62];
-    int32_t templeBuilding;
-    uint8_t reserved3[0x49d8-0x318];
-} WalkerContactPlayerRecord;
 
 typedef struct WalkerContactContext {
     WalkerQueryRecord *walkers;                  /* 0x00BCD5F8, stride 0x184 */
@@ -23,7 +15,7 @@ typedef struct WalkerContactContext {
     NativeLegionRecord *formations;              /* 0x00BCB9C8, stride 0x90 */
     const FormationCountContext *formationCounts;
     const BuildingTypeRecord *buildings;         /* 0x007999D8, stride 0x108 */
-    WalkerContactPlayerRecord *players;          /* 0x00EA5C88, stride 0x49D8 */
+    CityRecord *players;          /* 0x00EA1870 */
     const volatile int32_t *currentPlayer;             /* 0x00EAAC28 */
     CrtRandom *random;                           /* 0x00604950 */
     const WalkerSoundContext *sound;

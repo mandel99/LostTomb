@@ -1,6 +1,7 @@
 #include "ui/BuildingInfoActionsLive.h"
 #include "ui/MenuModalButtons.h"
 #include "runtime/PlatformMeasureSpeed.h"
+#include "scenario/PlayerRecord.h"
 
 _Static_assert(sizeof(WalkerQueryRecord) == 388 &&
     offsetof(WalkerQueryRecord, phraseId) == 0x7d &&
@@ -40,9 +41,9 @@ static void ShowNativePopup(const BuildingInfoActionsLiveContext *c,
 void BuildingInfoActionsHoldFestival(
     const BuildingInfoActionsLiveContext *c)
 {
-    const BuildingInfoActionPlayer *p = &c->players[*c->currentPlayer];
-    if (p->native44f8 != 0) return;
-    if (p->festivalPlaced == 0) {
+    const CityRecord *p = &c->players[*c->currentPlayer];
+    if (p->festivalSize != 0) return;
+    if (p->festivalSquarePlaced == 0) {
         ShowNativePopup(c, 0x58);
         return;
     }

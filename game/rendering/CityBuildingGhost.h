@@ -7,6 +7,7 @@
 #include "rendering/ImageDraw.h"
 #include "rendering/UpperSpriteDraw.h"
 #include "runtime/CityView.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct GhostDefinition {
     int32_t size;
@@ -63,8 +64,8 @@ typedef struct CityBuildingGhostContext {
     const uint8_t *propertyFlags,*tileDirection; /* 0x00B285CC, 0x00ADC36C */
     const int32_t *imageIds; /* 0x00B7482C, DWORD grid */
     const GhostMapObject *const *objects; /*0x00D05720 pointer grid*/
-    const ConstructionCommitCity *cities; /*same actual0x00EA1870,49D8 bank*/
-    const ConstructionPreviewCity *previewCities; /*same bank,+4600 view*/
+    const CityRecord *cities; /*same actual0x00EA1870,49D8 bank*/
+    const CityRecord *previewCities; /*same bank,+4600 view*/
     const uint32_t *currentPlayer;
     const ConstructionRequirements *requirements; /*0x006059B4..CF DWORDs*/
     const uint32_t *terrainRuleToken; /* 0x00605A48, DWORD; zero or405B40/60/80*/

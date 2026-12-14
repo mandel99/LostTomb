@@ -2,6 +2,7 @@
 #include "walker/RecordQueries.h"
 #include "building/TypeQueries.h"
 #include "commerce/StorageSource.h"
+#include "scenario/PlayerRecord.h"
 
 /* Warehouseman walker (Pharaoh.exe 0x0048CE30, type 9) of storage yards and
    granaries with its granary, storage and request searches. Destination
@@ -39,7 +40,7 @@ typedef struct WarehousemanLive {
     int32_t *resultX; /* 0x00D3B4E4 */
     int32_t *resultY; /* 0x00D3B4E0 */
     const uint8_t *roadNetworks; /* 0x00A76AEC, per tile */
-    const uint8_t *players; /* 0x00EA1870, stride 0x49D8, stop flags +0x2A88 */
+    const CityRecord *players; /* 0x00EA1870 */
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
     const uint32_t *editorActive; /* 0x00784BBC */
     const int32_t *highestBuilding; /* 0x0078D790 */

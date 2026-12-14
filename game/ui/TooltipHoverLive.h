@@ -39,7 +39,7 @@ typedef struct TooltipHoverLive {
     const BuildingTypeRecord *buildings; /* 0x007999D8 */
     const int32_t *advisor; /* 0x00605A44 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    const uint8_t *playerRecords; /* 0x00EA1870; stride 0x49D8 */
+    const CityRecord *players; /* 0x00EA1870 */
     const uint16_t *festivalCounts; /* 0x007848E2, five words */
     const int32_t *buildingInfoKind; /* 0x00EADD50 */
     const int32_t *buildingInfoId; /* 0x00EADD6C */

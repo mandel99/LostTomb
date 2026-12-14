@@ -60,7 +60,7 @@ int32_t MonumentDefinitionForBuilding(
 /* Complete MapCommitSelection C, native004F61E0. */
 void MonumentRebuildPlayerSlots(const MonumentSlotContext *c)
 {
-    ScenarioPlayerRuntime *p = &c->players[*c->currentPlayer];
+    CityRecord *p = &c->players[*c->currentPlayer];
     for (int32_t slot = 0; slot < 3; ++slot) {
         p->monumentDefinitionIds[slot] = 0;
         p->monumentBuildingIds[slot] = 0;

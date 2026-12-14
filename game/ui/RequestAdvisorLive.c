@@ -9,7 +9,7 @@ _Static_assert(offsetof(EmpireCityRecord,nameId)==3,"city name");
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t Sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
 static int32_t Mul(int32_t a,int32_t b){return (int32_t)((uint32_t)a*(uint32_t)b);}
-static const ScenarioPlayerRuntime*Player(const RequestAdvisorLive*c){return (const ScenarioPlayerRuntime*)(const void*)c->players+*c->currentPlayer;}
+static const CityRecord*Player(const RequestAdvisorLive*c){return c->players+*c->currentPlayer;}
 static int32_t X(const RequestAdvisorLive*c,int32_t d){return Add(*c->g.panelX,d);}
 static int32_t Y(const RequestAdvisorLive*c,int32_t d){return Add(*c->g.panelY,d);}
 static int32_t CursorX(const RequestAdvisorLive*c,int32_t d){return Add(X(c,d),*c->g.textWidth);}

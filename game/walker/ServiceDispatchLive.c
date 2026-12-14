@@ -48,23 +48,23 @@ int32_t WalkerDispatchServiceLive(const WalkerServiceDispatch *c,int32_t id)
     case Missionary: count=(int32_t)HouseServiceMissionary(c->house,w->x,w->y); break;
     case Priest:
         home=w->buildingId;
-        complexId=c->players[*c->currentPlayer].templeBuilding;
+        complexId=c->players[*c->currentPlayer].templeComplexBuildingId;
         kind=c->buildings[home].buildingType;
         if(kind>=0x3c && kind<=TempleComplexBast)
             count=HouseServiceReligion(c->house,w->x,w->y,(kind-0x3c)%5);
-        if(c->players[*c->currentPlayer].templeCount==0) break;
+        if(c->players[*c->currentPlayer].templeComplexPlaced==0) break;
         group=BuildingGroupIndex(c->buildings,complexId);
         homeGroup=BuildingGroupIndex(c->buildings,home);
         if(group!=homeGroup) break;
         group=BuildingGroupIndex(c->buildings,complexId);
         if(group==1) {
-            if(TempleUpgradePresent(c->buildings,c->players[*c->currentPlayer].templeBuilding,1))
+            if(TempleUpgradePresent(c->buildings,c->players[*c->currentPlayer].templeComplexBuildingId,1))
                 CrimeService(c,w,*c->templeCrime1);
         } else if(group==3) {
-            if(TempleUpgradePresent(c->buildings,c->players[*c->currentPlayer].templeBuilding,2))
+            if(TempleUpgradePresent(c->buildings,c->players[*c->currentPlayer].templeComplexBuildingId,2))
                 CrimeService(c,w,*c->templeCrime3);
         } else if(group==4) {
-            if(TempleUpgradePresent(c->buildings,c->players[*c->currentPlayer].templeBuilding,10))
+            if(TempleUpgradePresent(c->buildings,c->players[*c->currentPlayer].templeComplexBuildingId,10))
                 (void)HouseServiceBast(c->house,w->x,w->y);
         }
         break;

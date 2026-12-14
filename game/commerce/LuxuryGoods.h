@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 
 enum {
     LuxuryKindCount = 16,
@@ -23,7 +24,7 @@ typedef struct LuxuryTradeCity {
 typedef struct LuxuryGoodsContext {
     const LuxuryTradeCity *cities;  /* 0x0077DE00, cities 1..60 */
     /* The trade mode is the current player's WORD +0x284C. */
-    const uint8_t *players;                /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players;                /* 0x00EA1870 */
     const uint32_t *currentPlayer;        /* 0x00EAAC28 */
     const int32_t (*cultures)[2];          /* 0x005D2A38, luxury resource second */
     uint8_t (*cityHasTradeLimit)(void *userData, int32_t cityId,

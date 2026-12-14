@@ -83,8 +83,8 @@ typedef union UpgradeStorageRecord {
     LegacyStorageRecord legacy;
 } UpgradeStorageRecord;
 typedef union UpgradePlayerRecord {
-    uint8_t bytes[sizeof(ScenarioPlayerRuntime)];
-    ScenarioPlayerRuntime player;
+    uint8_t bytes[sizeof(CityRecord)];
+    CityRecord player;
 } UpgradePlayerRecord;
 typedef union UpgradeBuildingRecord {
     uint8_t bytes[0x108];
@@ -112,10 +112,10 @@ _Static_assert(sizeof(UpgradeEmpireCityRecord) == 0x6a &&
     offsetof(EmpireObjectRecord, tradeAmounts) == 0x3e &&
     offsetof(LegacyStorageRecord, acceptAmount) == 0x2e &&
     sizeof(LegacyStorageRecord) == 0x6a &&
-    offsetof(ScenarioPlayerRuntime, legacyResourcesWithdrawn) == 0x2796 &&
-    offsetof(ScenarioPlayerRuntime, legacyResourcesStored) == 0x27de &&
-    offsetof(ScenarioPlayerRuntime, resourcesWithdrawn) == 0x4860 &&
-    offsetof(ScenarioPlayerRuntime, resourcesStored) == 0x48f0 &&
+    offsetof(CityRecord, legacyStorageSpace) == 0x2796 &&
+    offsetof(CityRecord, legacyResourcesStored) == 0x27de &&
+    offsetof(CityRecord, storageSpace) == 0x4860 &&
+    offsetof(CityRecord, resourcesStored) == 0x48f0 &&
     offsetof(BuildingTypeRecord, statueOrientation) == 0xaa &&
     offsetof(EmpireObjectRecord, cityType) == 0x18 &&
     offsetof(WalkerQueryRecord, shipFormationId) == 0x92 &&

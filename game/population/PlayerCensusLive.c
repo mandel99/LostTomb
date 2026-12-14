@@ -9,7 +9,7 @@ _Static_assert(offsetof(BuildingTypeRecord,housePopulation)==0x1c,"native popula
 /* 0x004E91E0 */
 void PopulationAddDisplacedToCensus(const PlayerCensusLive *c,int32_t player,int32_t people)
 {
-    ScenarioPlayerRuntime *p=&c->players[player];
+    CityRecord *p=&c->players[player];
     p->displacedPopulation=Sub(p->displacedPopulation,people);
     PopulationAddToCensus(c->peopleAtAge[player],people,c->randomPool,*c->randomPoolIndex);
     p->population=0;
@@ -23,7 +23,7 @@ void PopulationAddDisplacedToCensus(const PlayerCensusLive *c,int32_t player,int
 /* 0x004E8EC0: sentiment penalty by the share of the population in huts */
 int32_t PopulationRatioPenalty(const PlayerCensusLive *c)
 {
-    const ScenarioPlayerRuntime *p=&c->players[*c->currentPlayer];
+    const CityRecord *p=&c->players[*c->currentPlayer];
     int32_t pct=ScaleValueToPercent(p->populationInHuts,p->population).value;
     p=&c->players[*c->currentPlayer];
     if(p->populationInFineHousing>0) {
@@ -45,9 +45,9 @@ int32_t PopulationRatioPenalty(const PlayerCensusLive *c)
 /* 0x004E8DB0 */
 void PopulationUpdateHouseNativeE4(const PlayerCensusLive *c)
 {
-    const ScenarioPlayerRuntime *p=&c->players[*c->currentPlayer];
+    const CityRecord *p=&c->players[*c->currentPlayer];
     int32_t adjustment=Sub(80,p->happiness)/5, extra=0;
-    if(p->templeComplexEnabled!=0 && BuildingGroupIndex(c->buildings,p->templeComplexBuildingId)==1) {
+    if(p->templeComplexPlaced!=0 && BuildingGroupIndex(c->buildings,p->templeComplexBuildingId)==1) {
         p=&c->players[*c->currentPlayer];
         if(TempleUpgradePresent(c->buildings,p->templeComplexBuildingId,1)) extra=-2;
     }

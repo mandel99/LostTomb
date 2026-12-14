@@ -30,9 +30,9 @@ static const BuildingStorageRecord *Storage(const uint8_t *policies,
         - offsetof(BuildingStorageRecord, resourceState)) + yard->storageId;
 }
 
-static ScenarioPlayerRuntime *Player(uint8_t *players, int32_t index)
+static CityRecord *Player(CityRecord *players, int32_t index)
 {
-    return (ScenarioPlayerRuntime *)(void *)players + index;
+    return players + index;
 }
 
 static int32_t GetResource(const ExportYardContext *c)

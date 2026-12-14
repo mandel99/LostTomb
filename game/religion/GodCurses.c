@@ -12,6 +12,7 @@
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
 #include "walker/WalkerActionIds.h"
+#include "scenario/PlayerRecord.h"
 
 enum {
     Records = 4000,
@@ -371,7 +372,7 @@ void PtahMinorCurse(GodEffectContext *c, int32_t destroy)
 /* 0x0045B700: remove loads from the yard's eight rooms and refresh pile images. */
 void StorageRemoveLoads(GodEffectContext *c, int32_t buildingId, int32_t loads)
 {
-    GodEffectCity *city;
+    CityRecord *city;
     int32_t room = buildingId;
 
     if (!IsYard(&c->buildings[buildingId])) {
@@ -394,12 +395,12 @@ void StorageRemoveLoads(GodEffectContext *c, int32_t buildingId, int32_t loads)
         if (loads < r->loadsStored) {
             r->loadsStored = (int16_t)(r->loadsStored - loads);
             city->storageSpace[resource] += loads;
-            city->storageStored[resource] -= loads;
+            city->resourcesStored[resource] -= loads;
             loads = 0;
         } else {
             loads -= r->loadsStored;
             city->storageSpace[resource] += r->loadsStored;
-            city->storageStored[resource] -= r->loadsStored;
+            city->resourcesStored[resource] -= r->loadsStored;
             r->loadsStored = 0;
             r->subtype = 0;
         }

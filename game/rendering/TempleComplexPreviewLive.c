@@ -7,7 +7,7 @@ typedef struct TraversalRow { int8_t index,variant,x,y,indexStep,xStep,yStep; } 
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t Sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
 static int32_t Mul(int32_t a,int32_t b){return (int32_t)((uint32_t)a*(uint32_t)b);}
-static int Locked(const TempleComplexPreviewLiveState *c){return c->players[*c->currentPlayer].fixedRotation!=0;}
+static int Locked(const TempleComplexPreviewLiveState *c){return c->players[*c->currentPlayer].templeComplexPlaced!=0;}
 static void Project(const TempleComplexPreviewLiveState *c,int32_t x,int32_t y,int32_t *px,int32_t *py){
     CityViewTileToPixel(c->view->state,c->view->projection,c->view->mapBounds,x,y,px,py);
 }

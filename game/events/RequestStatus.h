@@ -5,11 +5,12 @@
 #include "commerce/EmpireQueries.h"
 #include "events/EventQueries.h"
 #include "scenario/RequestTravel.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct RequestStatusContext {
     ScenarioEvent *events;                 /* 0x00785D74 */
     const int32_t *eventCount;                   /* 0x00785D70 */
-    const uint8_t *players;                       /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players;                       /* 0x00EA1870 */
     const uint32_t *currentPlayer;               /* 0x00EAAC28 */
     const uint8_t *routeKinds;                   /* 0x007770F0, BYTE per 0x144-byte route */
     const EmpireObjectRecord *objects;     /* 0x0077F748 */

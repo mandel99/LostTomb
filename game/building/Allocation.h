@@ -16,7 +16,7 @@ typedef struct BuildingAllocationUndo {
 } BuildingAllocationUndo;
 typedef struct BuildingAllocationContext {
     MapSurfaceContext *surface;
-    const ScenarioPlayerRuntime *players;
+    const CityRecord *players;
     const HouseModel *houseModels; /* 0x0070CDCC */
     /* Normalized C rows of the native 20-byte table at 5D06DC (no overlay). */
     const BuildingAllocationDefinition *definitions;

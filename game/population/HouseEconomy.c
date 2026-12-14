@@ -18,13 +18,12 @@ _Static_assert(offsetof(HouseEconomyRecord,potteryDemand)==0x9e,"market timer WO
 _Static_assert(offsetof(HouseEconomyRecord,desirability)==0xbe,"desirability signed BYTE");
 _Static_assert(offsetof(HouseEconomyRecord,secondaryInput)==0xcc,"secondary input WORD");
 _Static_assert(offsetof(HouseEconomyRecord,primaryOrders)==0x104,"pending input WORDs");
-_Static_assert(sizeof(GranaryResourceBank)==0x49d8,"native resource bank stride");
 
 static void DemandCount(volatile int32_t *counter)
 { *counter=(int32_t)((uint32_t)*counter+1u); }
 static uint32_t DemandUnmet(volatile int32_t *counter)
 { DemandCount(counter);return 0; }
-static volatile ScenarioPlayerRuntime *DemandPlayer(const HouseEconomyContext *c)
+static volatile CityRecord *DemandPlayer(const HouseEconomyContext *c)
 { return &c->players[*c->currentPlayer]; }
 
 /* Whole existing HouseChecks53/HouseEvolution algorithm. Wrapped addition
@@ -80,7 +79,7 @@ uint32_t HouseCheckRequirements(const HouseEconomyContext *c,
     value=h->education;
     if(value<education)return DemandUnmet(value?&DemandPlayer(c)->housesMissingMoreEducation:
         &DemandPlayer(c)->housesMissingEducation);
-    volatile ScenarioPlayerRuntime *p=DemandPlayer(c);
+    volatile CityRecord *p=DemandPlayer(c);
     if(education==2){DemandCount(&p->housesRequiringSchool);DemandCount(&p->housesRequiringLibrary);}
     else if(education==1)DemandCount(&p->housesRequiringSchool);
     value=h->religion;
@@ -229,7 +228,7 @@ uint32_t HouseMarketSupply(const HouseEconomyContext *c,int32_t house,uint32_t m
 /* Whole0045E360. The exhausted branch captures the city total before stores;
  * the partial branch publishes stock, total, then free granary capacity. */
 int32_t GranaryRemoveResource(volatile HouseEconomyRecord *buildings,
-    volatile GranaryResourceBank *players,int32_t player,int32_t building,
+    volatile CityRecord *players,int32_t player,int32_t building,
     int32_t resource,int32_t amount)
 {
     if(amount<=0)return 0;
@@ -237,7 +236,7 @@ int32_t GranaryRemoveResource(volatile HouseEconomyRecord *buildings,
     /* marketStock[0] is the market index; each resource follows it */
     volatile int16_t *at=b->marketStock+1+resource;
     const int32_t stock=*at;
-    volatile uint32_t *total=&players[player].words[resource];
+    volatile uint32_t *total=players[player].granaryFoodTotals+resource;
     if(stock<=amount){
         const uint32_t remaining=(uint32_t)amount-(uint32_t)stock;
         const uint32_t value=*total-(uint32_t)stock;

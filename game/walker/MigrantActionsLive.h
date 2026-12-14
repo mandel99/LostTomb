@@ -5,6 +5,7 @@
 #include "map/BuildingAccessQueries.h"
 #include "building/TypeQueries.h"
 #include "scenario/ScenarioInitCustom.h"
+#include "scenario/PlayerRecord.h"
 
 /* Walker actions of table 0x005DC28C for immigrants, emigrants and the
    homeless (types 1, 2 and 3). All pointers are the live native cells. */
@@ -18,7 +19,7 @@ typedef struct MigrantActionContext {
     const uint8_t *waterTileByte;               /* 0x00ADC36C */
     const WalkerTypeProperties *properties;/* 0x007090CC, speed at +0x20 */
     const HouseModel *houseModels;        /* 0x0070CDCC, capacity +0x48 */
-    const uint8_t *players;                       /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players;                       /* 0x00EA1870 */
     const uint32_t *currentPlayer;               /* 0x00EAAC28 */
     const int32_t *viewOrientation;              /* 0x00BCA2E0 */
     int32_t *imageDirection;                     /* 0x00E94E00 */

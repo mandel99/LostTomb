@@ -4,7 +4,7 @@
 
 int32_t ObeliskFirstUnfinished(
     const BuildingTypeRecord *buildings,
-    const ScenarioPlayerRuntime *players, const int32_t *currentPlayer)
+    const CityRecord *players, const int32_t *currentPlayer)
 {
     const int32_t player = *currentPlayer;
     int32_t result = 0;

@@ -96,8 +96,8 @@ int32_t TooltipHandleHoverLive(TooltipHoverLive *c) {
             break;
         case AdvisorPolitical:
             if (focus==2) {
-                const ScenarioPlayerRuntime *p=(const ScenarioPlayerRuntime *)(const void *)c->playerRecords+*c->currentPlayer;
-                if (!p->salaryEnabled) return 0;
+                const CityRecord *p=c->players+*c->currentPlayer;
+                if (!p->mansionPlaced) return 0;
             } else if (focus==0) goto reset;
             else if (focus>2) {
                 if (focus!=3) goto reset;

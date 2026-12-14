@@ -2,13 +2,13 @@
 #include "religion/BuildingTypes.h"
 #include "scenario/PlayerRecord.h"
 #include "religion/GodIds.h"
-static ScenarioPlayerRuntime *Player(const GodMoodLive*c){return (ScenarioPlayerRuntime *)(void *)c->players+*c->currentPlayer;}
+static CityRecord *Player(const GodMoodLive*c){return c->players+*c->currentPlayer;}
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 /* Low bytes of 5 DWORDs at each original table address in .rdata. */
 static const uint8_t happy[4][5]={{6,4,2,1,1},{3,2,1,1,0},{2,1,0,0,0},{0,0,0,0,0}}; /* 56F720,734,748,75C */
 static const uint8_t wrath[4][5]={{0,0,0,0,0},{0,0,0,1,2},{0,1,1,2,3},{1,1,2,4,5}}; /* 56F784,798,7AC,7C0 */
 void CityGodsUpdateMoodLive(const GodMoodLive*c,int32_t advance){
-    ScenarioPlayerRuntime*p=Player(c);
+    CityRecord*p=Player(c);
     if(!*c->scenarioMode&&!c->tutorialFlags[0]){for(int i=0;i<5;i++){p->godMoods[i]=30;p->godDisplayedMoods[i]=30;}return;}
     for(int i=0;i<5;i++)if(c->godStatus[i])p->godMoods[i]=(int8_t)c->godCoverage[i];
     for(int i=0;i<5;i++)if(c->godStatus[i]){int32_t v=p->godMonthsSinceFestival[i];if(v>40)v=40;p->godMoods[i]=(int8_t)(p->godMoods[i]+12u-(uint32_t)v);}
@@ -29,7 +29,7 @@ void CityGodsUpdateMoodLive(const GodMoodLive*c,int32_t advance){
     if(!*c->scenarioMode&&*c->warningText==*c->tutorialText&&!c->tutorialFlags[1]&&c->tutorialFlags[0]&&(int8_t)p->godDisplayedMoods[4]>=40)c->tutorialComplete(c->user,5);
     if(*c->day!=0)return;
     c->decreaseEffectTimers(c->user);p=Player(c);
-    if(p->templeComplexEnabled==0){for(int i=0;i<5;i++)if(c->godStatus[i]==GodStatusPatron)p->godMoods[i]=(int8_t)(((int8_t)p->godMoods[i]*98+50)/100);}
+    if(p->templeComplexPlaced==0){for(int i=0;i<5;i++)if(c->godStatus[i]==GodStatusPatron)p->godMoods[i]=(int8_t)(((int8_t)p->godMoods[i]*98+50)/100);}
     else for(int i=0;i<5;i++)if(c->godStatus[i]){
         p=Player(c);int32_t type=ReligionBuildingTypeForGod(i,GodBuildingTempleComplex);
         int32_t factor=c->buildings[p->templeComplexBuildingId].buildingType==type?115:c->godStatus[i]==2?90:c->godStatus[i]==1?95:0;

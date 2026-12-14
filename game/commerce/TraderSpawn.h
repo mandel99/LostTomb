@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 
 typedef struct TraderSpawnOperations {
     void *userData;
@@ -11,7 +12,7 @@ typedef struct TraderSpawnOperations {
 } TraderSpawnOperations;
 
 typedef struct TraderSpawnContext {
-    uint8_t *players;                    /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players;                    /* 0x00EA1870 */
     const uint32_t *currentPlayer;      /* 0x00EAAC28 */
     const int32_t *populationMarker;    /* 0x0078D728 */
     uint8_t *cities;                     /* 0x0077DE00, stride 0x6A, entries 1..60 */

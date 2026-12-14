@@ -4,52 +4,8 @@
 #include "city/Labor.h"
 #include "building/OccupancyQuery.h"
 #include "commerce/StorageQueries.h"
+#include "scenario/PlayerRecord.h"
 
-/* The part of the player record the walker phrases read. */
-typedef struct WalkerPhrasePlayer {
-    int32_t treasury,happiness;
-    uint8_t reserved[4];
-    int32_t healthRating;
-    uint8_t reserved2[8];
-    uint32_t population;
-    uint8_t reserved3[0x27fe];
-    uint16_t tradeState[36];
-    int16_t tradeKeep[36],resourcePermissions[36];
-    uint8_t reserved4[0x21a];
-    int32_t foodMonths;
-    uint8_t reserved5[0x10];
-    LaborCategory labor[10];
-    uint8_t reserved6[4];
-    uint32_t freeWorkers;
-    int32_t unemploymentRate;
-    uint8_t reserved7[4];
-    int32_t unfilledJobs;
-    uint8_t reserved8[0x18];
-    uint32_t taxCollectedHouses,taxCollectedPeople,taxUncollectedHouses,taxUncollectedPeople;
-    uint8_t reserved9[0x1694];
-    uint32_t caravanImportResource;
-    uint8_t reserved10[0x10];
-    int32_t kingdomRating;
-    uint8_t reserved11[0xa8];
-    int32_t averageEntertainment;
-    uint8_t reserved12[0x12];
-    int8_t godDisplayedMoods[5];
-    uint8_t reserved13[0x1a1];
-    uint32_t sentimentLowMoodCause;
-    uint8_t reserved14[0xf0];
-    uint32_t enemyPresenceTicks;
-    uint8_t reserved15[0x30];
-    uint8_t militaryCount;
-    uint8_t reserved16[0x1b7];
-    uint32_t reservedWaitFlag;
-    uint8_t reserved17[0xcc];
-    int32_t resourceStock[36];
-    uint8_t reserved18[4];
-    int16_t raTradeBonusMonths,raTradePenaltyMonths,raTradeMinorPenaltyMonths;
-    uint8_t reserved19[0x16];
-    uint32_t boatsOut;
-    uint8_t reserved20[0x40];
-} WalkerPhrasePlayer;
 
 /* Actual77DE00 external-trader records and77AF00 resource-table overlay. */
 typedef struct WalkerPhraseTrader {
@@ -74,7 +30,7 @@ typedef struct WalkerPhraseResult {
 typedef struct WalkerPhraseContext {
     WalkerQueryRecord *walkers; /* 0x00BCD5F8, 388-byte saved walkers */
     BuildingTypeRecord *buildings; /* 0x007999D8, 264-byte buildings */
-    volatile WalkerPhrasePlayer *players; /* 0x00EA187C, 0x49D8-byte profiles */
+    volatile CityRecord *players; /* 0x00EA1870 */
     const volatile uint32_t *currentPlayer; /* 0x00EAAC28 */
     const BuildingModelRecord *models; /* 0x00705EA4, 40-byte rows */
     const BuildingStorageRecord *storages; /* 0x007900B8, 196-byte rows */

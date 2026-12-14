@@ -89,7 +89,7 @@ void WalkerBirdActionLive(const BirdLive *c)
         ++w->animationFrame;
     }
     w->terrainUsage = TerrainUsageAnimal;
-    animals = &((ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer)->animalCount;
+    animals = &(c->players + *c->currentPlayer)->animalCount;
     count = (uint16_t)*animals;
     ++count;
     *animals = (int16_t)count;

@@ -2,6 +2,7 @@
 #include "building/BuildingTypeIds.h"
 #include "ui/MessageIds.h"
 #include "building/BuildingStateIds.h"
+#include "scenario/PlayerRecord.h"
 /* 0x0046F200 */
 void MonumentCheckCompletionLive(const MonumentCompletionContext *c)
 {
@@ -28,7 +29,7 @@ void MonumentCheckCompletionLive(const MonumentCompletionContext *c)
             if(b->pyramidWorkPhase==100 && b->pyramidCompletionShown==0){b->pyramidCompletionShown=1;phrase=0x233;goto setPhrases;}
             continue;
         case Sphinx:{
-            MonumentCompletionPlayer *p=&c->players[*c->currentPlayer];
+            CityRecord *p=&c->players[*c->currentPlayer];
             if(p->sphinxStage>=16 && p->sphinxCompletionShown==0){p->sphinxCompletionShown=1;phrase=0x231;goto setPhrases;}
             continue;
         }

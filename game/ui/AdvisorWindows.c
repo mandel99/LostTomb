@@ -68,9 +68,9 @@ void AdvisorWindowDraw(const AdvisorFrameContext *c)
     }
 }
 
-static const ScenarioPlayerRuntime *LaborPlayer(const LaborAdvisorContext *c)
+static const CityRecord *LaborPlayer(const LaborAdvisorContext *c)
 {
-    return (const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer;
+    return c->players + *c->currentPlayer;
 }
 
 void LaborAdvisorDraw(const LaborAdvisorContext *c)

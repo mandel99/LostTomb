@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 
 enum RequestState {
     RequestNormal = 0,
@@ -28,26 +29,11 @@ enum RequestSubtype {
     RequestCityInTrouble = 6
 };
 
-enum EventPlayerCell {
-    /* Byte offsets in the player record (stride 0x49D8). */
-    EventPlayerRecordSize = 0x49D8,
-    EventPlayerTreasury = 0x000C,             /* int32 */
-    EventPlayerHealth = 0x0018,               /* int32 */
-    EventPlayerExitPoint = 0x2784,           /* int32 grid offset */
-    EventPlayerWagesKingdom = 0x2C0C,        /* int32 */
-    EventPlayerSeaRoutes = 0x447C,           /* int16 */
-    EventPlayerLandRoutes = 0x447E,          /* int16 */
-    EventPlayerSeaTradeProblem = 0x4480,    /* int16 months */
-    EventPlayerLandTradeProblem = 0x4482,   /* int16 months */
-    EventPlayerIgnoredRequestPenalty = 0x4588, /* int32 */
-    EventPlayerStored = 0x48F0                /* int32[36] */
-};
-
 /* The native actions are thiscall methods of the event record; every
  * callback below is the one native callee it names. Thiscall callees
  * take the event as their first C argument. */
 typedef struct EventActionContext {
-    uint8_t *players;                      /* 0x00EA1870, stride 0x49D8 */
+    CityRecord *players;                      /* 0x00EA1870 */
     const int32_t *currentPlayer;         /* 0x00EAAC28 */
     int32_t *eventPopup;                  /* 0x00E950DC */
     const int32_t *currentYear;           /* 0x0078D7BC */

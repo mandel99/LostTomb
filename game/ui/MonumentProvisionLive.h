@@ -2,6 +2,7 @@
 #include "ui/WindowDrawOperations.h"
 #include "monuments/BaseProgress.h"
 #include "monuments/Definitions.h"
+#include "scenario/PlayerRecord.h"
 
 /* Geometry is the first eight bytes of each native 28-byte record. */
 typedef struct ProvisionButtonRecord {
@@ -17,7 +18,7 @@ typedef struct MonumentProvisionLive {
     const int32_t *delivered; /* 0x00784E78, 36 DWORDs; required + 0x90 */
     const int32_t *resourceImages; /* 0x00F571FC */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    const uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int16_t *goalDefinitions; /* 0x00784DE0, 3 WORDs */
     const MonumentDefinition *definitions; /* 0x005D19C8 */
     const ProvisionButtonRecord *buttons; /* 0x005C5798 */

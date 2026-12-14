@@ -55,7 +55,7 @@ void FormationSetEnemyDestination(const LegionNativeContext *c,
     int32_t formationId)
 {
     NativeLegionRecord *f = &c->formations[formationId];
-    const uint32_t player = *c->currentPlayer * (uint32_t)sizeof(ScenarioPlayerRuntime);
+    const uint32_t player = *c->currentPlayer * (uint32_t)sizeof(CityRecord);
     const int32_t meetingX = *(const int32_t *)((const uint8_t *)c->playerMeetingX + player);
     const int32_t meetingY = *(const int32_t *)((const uint8_t *)c->playerMeetingY + player);
     int32_t bestId = 0, best = EnemyStartDistance;

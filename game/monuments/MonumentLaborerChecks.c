@@ -588,7 +588,7 @@ int32_t LaborerFindMonumentJob(LaborerDispatchContext *c, int32_t x, int32_t y,
        result, or the mausoleum finder's result. */
     found = LaborerFindPyramidRampJob(c->jobs, walkerId);
     if (found != 0) return found;
-    sphinxStage = ((const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer)->sphinxStage;
+    sphinxStage = (c->players + *c->currentPlayer)->sphinxStage;
     found = SphinxFindWorkForWalker(c->sphinxEntries, sphinxStage, m->buildings,
         m->walkers, walkerId);
     if (found != 0) return found;

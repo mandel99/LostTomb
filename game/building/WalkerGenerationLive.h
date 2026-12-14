@@ -7,6 +7,7 @@
 #include "map/WaterBuildingImages.h"
 #include "map/NativeLeafQueries.h"
 #include "runtime/RandomGenerator.h"
+#include "scenario/PlayerRecord.h"
 
 /* Complete target routine 00462180, with explicit bindings for the live
  * state and original helper owners. */
@@ -18,7 +19,7 @@ typedef struct WalkerGenerationLiveState {
     int32_t *soldiersAvailable; /* 0x00BCB9AC */
     int32_t *specialSpawned; /* 0x0078D584 */
     uint8_t *resetPlayerFlag; /* 0x00BCA348 */
-    uint8_t *players; /* 0x00EA1870, stride 49D8 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     RoadAccessContext *road; /* shared D3B4E4/D3B4E0 result */
     WalkerCreateContext *create;

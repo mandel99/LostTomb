@@ -1,7 +1,8 @@
 #pragma once
 #include "ui/WindowDrawOperations.h"
+#include "scenario/PlayerRecord.h"
 typedef struct AdvisorHintLive {
-    uint8_t *players; /* 0x00EA1870, stride 49D8 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t *buttonParameter; /* 0x00D3B198 */
     WindowGlobals g;

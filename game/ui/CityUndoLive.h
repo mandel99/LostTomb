@@ -57,8 +57,8 @@ typedef struct CityUndoPlayerExtras {
     int32_t *festivalX;            /* 0x00EA6010 */
     int32_t *festivalY;            /* 0x00EA6014 */
     uint32_t *recruiterPlaced;     /* 0x00EA5D20 */
-    const int16_t *sphinxStageBeforeDelete; /* 0x00EA6244, WORD */
-    uint16_t *templeComplexUpgrades; /* 0x00EA5CFA, WORD */
+    const int32_t *sphinxStageBeforeDelete; /* 0x00EA6244 */
+    int16_t *templeComplexUpgrades; /* 0x00EA5CFA, WORD */
     uint32_t *templeGodBonus;     /* 0x00EA6200 */
 } CityUndoPlayerExtras;
 

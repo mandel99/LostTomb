@@ -8,7 +8,7 @@ typedef struct HealthReligionAdvisorLive {
     const volatile int32_t *serviceCounts; /* 0x0070573C */
     const volatile int32_t *coverage; /* 0x0078D5F0 */
     const volatile uint32_t *currentPlayer; /* 0x00EAAC28 */
-    const ScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    const CityRecord *players; /* 0x00EA1870 */
     volatile int32_t *textHeight; /* 0x00E20774 */
     const char *suffix; /* 0x0057C048 */
     void *user;

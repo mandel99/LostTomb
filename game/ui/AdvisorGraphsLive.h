@@ -3,8 +3,9 @@
 #include "rendering/Primitives.h"
 #include "ui/UnitPanelLive.h"
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 typedef struct AdvisorGraphsLive {
-    const uint8_t *players; /* 0x00EA1870, stride49D8 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int32_t *player; /* 0x00EAAC28 */
     int32_t *scale; /* 0x00F53DCC */
     int32_t *shift; /* 0x00F53DC8 */
@@ -25,7 +26,7 @@ typedef struct AdvisorGraphsLive {
 void AdvisorDrawPopulationAgeGraph(AdvisorGraphsLive *c,int32_t large,int32_t x,int32_t y); /*00527710*/
 void AdvisorDrawPopulationAgeGroupGraph(AdvisorGraphsLive *c,int32_t large,int32_t x,int32_t y); /*005278E0*/
 typedef struct AdvisorPanelLive {
-    uint8_t *players; /* 0x00EA1870 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *player; /* 0x00EAAC28 */
     const int32_t *originX; /* 0x00E38DA8 */
     const int32_t *originY; /* 0x00E38DA4 */

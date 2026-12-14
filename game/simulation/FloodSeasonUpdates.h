@@ -2,10 +2,11 @@
 #include "simulation/FloodCanals.h"
 #include "core/CrtRandom.h"
 #include "runtime/CrtEhVector.h"
+#include "scenario/PlayerRecord.h"
 typedef struct FloodSeasonContext {
     FloodWorld *world; /* 0x00D05720 */
     FloodplainSettings *settings; /* world +0x32C40, 0x00D38360 */
-    const FloodPlayer *players; /* 0x00EA1870 */
+    const CityRecord *players; /* 0x00EA1870 */
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
     const BuildingTypeRecord *buildings; /* 0x007999D8 */
     const RandomGeneratorContext *random;

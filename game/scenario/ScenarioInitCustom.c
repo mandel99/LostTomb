@@ -2,11 +2,11 @@
 #include "core/PercentageAdjust.h"
 
 _Static_assert(sizeof(void *) != 4 ||
-    sizeof(ScenarioPlayerRuntime) == 0x49d8,
+    sizeof(CityRecord) == 0x49d8,
     "native city-player stride changed");
-_Static_assert(offsetof(ScenarioPlayerRuntime, exitX) == 0x2778 &&
-    offsetof(ScenarioPlayerRuntime, landExitX) == 0x2780 &&
-    offsetof(ScenarioPlayerRuntime, treasuryCopy) == 0x2cbc,
+_Static_assert(offsetof(CityRecord, entryX) == 0x2778 &&
+    offsetof(CityRecord, landExitX) == 0x2780 &&
+    offsetof(CityRecord, treasuryCopy) == 0x2cbc,
     "native city-player field offsets changed");
 
 static int32_t AddWrapped(int32_t left, int32_t right)
@@ -17,7 +17,7 @@ static int32_t AddWrapped(int32_t left, int32_t right)
 /* Complete typed translation of Pharaoh.exe 0x004DE820. */
 void ScenarioInitCustom(ScenarioInitCustomContext *context)
 {
-    ScenarioPlayerRuntime *player;
+    CityRecord *player;
     uint16_t exitX;
     uint16_t exitY;
     int32_t funds;
@@ -51,11 +51,11 @@ void ScenarioInitCustom(ScenarioInitCustomContext *context)
     }
 
     player = &context->players[*context->currentPlayer];
-    player->exitX = (uint8_t)exitX;
-    player->exitY = (uint8_t)exitY;
-    player->exitGridOffset = (int32_t)(*context->mapGridStart +
-        (uint32_t)(int32_t)(int16_t)player->exitX +
-        (uint32_t)((int32_t)(int16_t)player->exitY * 228));
+    player->entryX = (uint8_t)exitX;
+    player->entryY = (uint8_t)exitY;
+    player->entryGridOffset = (int32_t)(*context->mapGridStart +
+        (uint32_t)(int32_t)(int16_t)player->entryX +
+        (uint32_t)((int32_t)(int16_t)player->entryY * 228));
 
     if (context->quakeCoordinates[0] == UINT16_C(0xffff) ||
         context->quakeCoordinates[1] == UINT16_C(0xffff)) {
@@ -64,7 +64,7 @@ void ScenarioInitCustom(ScenarioInitCustomContext *context)
     }
     player->landExitX = (uint8_t)context->quakeCoordinates[0];
     player->landExitY = (uint8_t)context->quakeCoordinates[1];
-    player->quakeGridOffset = (int32_t)(*context->mapGridStart +
+    player->landExitGridOffset = (int32_t)(*context->mapGridStart +
         (uint32_t)(int32_t)(int16_t)player->landExitX +
         (uint32_t)((int32_t)(int16_t)player->landExitY * 228));
 

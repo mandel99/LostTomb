@@ -5,23 +5,12 @@
 
 #include "city/Labor.h"
 #include "ui/CityMessagePublish.h"
+#include "scenario/PlayerRecord.h"
 
-/* Typed view of the native 0x49D8-byte city bank fields used here. */
-typedef struct UnemploymentCity {
-    uint8_t reserved[0x2bfc];
-    int32_t unemploymentPercentage;
-    int32_t unemploymentPercentageForSenate;
-    int32_t workersNeeded;
-    uint8_t reserved2[0x49d8 - 0x2c08];
-} UnemploymentCity;
 
-_Static_assert(sizeof(UnemploymentCity) == 0x49d8 &&
-    offsetof(UnemploymentCity, unemploymentPercentage) == 0x2bfc &&
-    offsetof(UnemploymentCity, workersNeeded) == 0x2c04,
-    "native unemployment city fields");
 
 typedef struct UnemploymentContext {
-    UnemploymentCity *cities;        /* 0x00EA1870 */
+    CityRecord *cities;        /* 0x00EA1870 */
     const uint32_t *currentPlayer;         /* 0x00EAAC28 */
     const CityLaborContext *labor;
     const int16_t *scenarioStartYear;     /* 0x007848D8 */

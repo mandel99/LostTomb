@@ -8,7 +8,7 @@ typedef struct BriefingHintContext {
     const int8_t *missionId; /* 0x00E38EA8 */
     const uint8_t *tutorialFlags; /* 0x007027B8, at least 14 bytes */
     const int32_t *activeBuildings; /* 0x0070573C, 237 signed DWORD counts */
-    const ScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int32_t *monumentGoal; /* 0x00784C2C */
     TextSelection *selection;
 } BriefingHintContext;

@@ -68,16 +68,16 @@ static int32_t WithdrawCity(const ConstructionCommitContext *c,
     int32_t player,int32_t resource,int32_t amount)
 {
     StorageWithdrawContext storage=*c->storage;
-    storage.withdrawn=c->cities[0].withdrawn;
-    storage.stored=c->cities[0].stored;
-    storage.cityCursor=&c->cities[0].storageCursor;
+    storage.withdrawn=c->cities[0].storageSpace;
+    storage.stored=c->cities[0].resourcesStored;
+    storage.cityCursor=&c->cities[0].storageCityCursor;
     return StorageWithdrawCity(&storage,player,resource,amount);
 }
 static void ChargeCity(const ConstructionCommitContext *c,
     int32_t player,int32_t amount)
 {
     /* Both views describe the native 0x49D8-byte player record. */
-    FinanceProcessConstruction((ScenarioPlayerRuntime *)(void *)c->cities,
+    FinanceProcessConstruction(c->cities,
         c->basic->editorActive,player,amount);
 }
 
@@ -192,7 +192,7 @@ PercentageScaleStatus ConstructionCommit(
         ConstructionPaintPavedRoads(c->paint,firstX,firstY,lastX,lastY);
         goto multiplyCount;
     case Booth:case Bandstand:case Pavilion:case FestivalSquare:
-        if(tool==0xd1&&c->cities[cityAtDispatch].festivalPlaced!=0) {
+        if(tool==0xd1&&c->cities[cityAtDispatch].festivalSquarePlaced!=0) {
             CityWarningPost(c->basic->warnings,WarningOnlyOneBuildingType);
             return PercentageScaleValue;
         }
@@ -343,7 +343,7 @@ PercentageScaleStatus ConstructionCommit(
             resource=tool==0x35?Papyrus:Granite;
             spent=tool==0x35?c->spent23:c->spent26;
 
-            if((int32_t)c->cities[city].stored[resource]<(int32_t)amount) {
+            if((int32_t)c->cities[city].resourcesStored[resource]<(int32_t)amount) {
                 Reject(c,tool==0x35?WarningNeed500PapyrusBuildLibrary:tool==0xcf?WarningNeed100BlocksGraniteSmallObelisk:WarningNeed200BlocksGraniteLargeObelisk);return PercentageScaleValue;
             }
             (void)WithdrawCity(c,(int32_t)city,(int32_t)resource,(int32_t)amount);
@@ -433,7 +433,7 @@ extraChecks:
     default:break;
     }
     if(tool>=0x41&&tool<=TempleComplexBast) {
-        if(c->cities[(*c->allocation->currentPlayer)].templePlaced)goto existingUnique;
+        if(c->cities[(*c->allocation->currentPlayer)].templeComplexPlaced)goto existingUnique;
         query=TempleComplexCanPlace(c->templeSite,lastX,lastY);
         if(query==-1) {Reject(c,WarningMustBuildOnClearedLand);return PercentageScaleValue;}
         if(query==-2)goto protectedRegion;
@@ -441,11 +441,11 @@ extraChecks:
     if(tool==TempleComplexAltar||tool==TempleComplexOracle) {
         query=BuildingFollowLink(c->allocation->surface->buildings,c->allocation->surface->buildingIds[(*c->selectedCell)]);
         cityIndex=(*c->allocation->currentPlayer);
-        if(!c->cities[cityIndex].templePlaced) {Reject(c,WarningMustBuildTempleComplexFirst);return PercentageScaleValue;}
+        if(!c->cities[cityIndex].templeComplexPlaced) {Reject(c,WarningMustBuildTempleComplexFirst);return PercentageScaleValue;}
         kind=c->allocation->surface->buildings[query].buildingType;
         if(kind<TempleComplexOsiris||kind>TempleComplexBast) {Reject(c,WarningMustPlaceOraclesAltarsOnTempleComplex);return PercentageScaleValue;}
-        if(c->cities[cityIndex].templeCount<2) {Reject(c,WarningMustHaveCompletedTempleFirst);return PercentageScaleValue;}
-        if(TempleUpgradePresent(c->allocation->surface->buildings,(int32_t)c->cities[cityIndex].templeBuilding,tool==0xd3?1u:2u)) {
+        if(c->cities[cityIndex].templeComplexUpgrades<2) {Reject(c,WarningMustHaveCompletedTempleFirst);return PercentageScaleValue;}
+        if(TempleUpgradePresent(c->allocation->surface->buildings,(int32_t)c->cities[cityIndex].templeComplexBuildingId,tool==0xd3?1u:2u)) {
             Reject(c,WarningTempleComplexOnlyOneOracleAndAltar);return PercentageScaleValue;
         }
         goto allocate;
@@ -459,7 +459,7 @@ extraChecks:
         if((int32_t)(*c->recruiterCount)>0)goto existingUnique;
         (*c->recruiterCount)=1;
     } else if(tool==MilitaryAcademy) {
-        if(c->cities[cityIndex].academyPlaced)goto existingUnique;
+        if(c->cities[cityIndex].militaryAcademyPlaced)goto existingUnique;
     } else if(tool==Pyramid) {
         uint32_t failureReason=(uint32_t)firstX;
         cell=c->allocation->surface->map->origin+(uint32_t)lastY*228u+(uint32_t)lastX;
@@ -472,7 +472,7 @@ extraChecks:
 specialResource:
     if((*c->editorMode)==EditorModeGame) {
         uint32_t city=(*c->allocation->currentPlayer);
-        if((int32_t)c->cities[city].stored[30]<(int32_t)amount) {
+        if((int32_t)c->cities[city].resourcesStored[30]<(int32_t)amount) {
             CityWarningPost(c->basic->warnings,warning);return PercentageScaleValue;
         }
         (void)WithdrawCity(c,(int32_t)city,Sandstone,(int32_t)amount);

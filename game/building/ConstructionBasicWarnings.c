@@ -7,9 +7,9 @@
 
 _Static_assert(sizeof(BuildingModelRecord)==40 &&
     offsetof(BuildingModelRecord,laborers)==20 &&
-    sizeof(ScenarioPlayerRuntime)==0x49d8,"native model/player strides");
+    sizeof(CityRecord)==0x49d8,"native model/player strides");
 
-static const ScenarioPlayerRuntime *Player(const ConstructionBasicWarnings *c)
+static const CityRecord *Player(const ConstructionBasicWarnings *c)
 {
     return &c->players[*c->currentPlayer];
 }

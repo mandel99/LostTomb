@@ -7,7 +7,7 @@
 _Static_assert(sizeof(BuildingTypeRecord)==0x108,"building stride");
 _Static_assert(offsetof(BuildingTypeRecord,roadAccessX)==0x26 && offsetof(BuildingTypeRecord,numWorkers)==0x40,"building offsets");
 _Static_assert(offsetof(RandomGeneratorValues,seed1)==0x20,"random state offset");
-static const ScenarioPlayerRuntime *Player(const VegetationGrowthLive*c){return (const ScenarioPlayerRuntime *)(const void *)c->players+*c->currentPlayer;}
+static const CityRecord *Player(const VegetationGrowthLive*c){return c->players+*c->currentPlayer;}
 static uint32_t Shift(uint32_t v){return (v>>1)|(((v^(v>>4))&1u)<<30);}
 static uint32_t Roll(const VegetationGrowthLive*c){
     RandomGeneratorValues*v=c->rng.values;
@@ -31,9 +31,9 @@ static void Search(const VegetationGrowthLive*c,int32_t front,int32_t back){
     }
 }
 void MapVegetationGrowLive(const VegetationGrowthLive*c){
-    const ScenarioPlayerRuntime*p=Player(c);int32_t front=0,back=3999,percent=100;
+    const CityRecord*p=Player(c);int32_t front=0,back=3999,percent=100;
     *c->waterFound=0;*c->waterPresent=0;*c->landFound=0;*c->landPresent=0;
-    if(p->templeComplexEnabled!=0&&BuildingGroupIndex(c->buildings,p->templeComplexBuildingId)==0){
+    if(p->templeComplexPlaced!=0&&BuildingGroupIndex(c->buildings,p->templeComplexBuildingId)==0){
         if(TempleUpgradePresent(c->buildings,Player(c)->templeComplexBuildingId,2))percent=125;
     }
     for(int32_t row=0;row<*c->rowCount;row++){

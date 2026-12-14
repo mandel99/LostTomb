@@ -9,7 +9,7 @@ typedef struct ConstructionBasicWarnings {
     const uint32_t *editorActive; /* 0x00605A3C */
     CityWarningContext *warnings;
     const BuildingModelRecord *models; /* 0x00705EA4 */
-    const ScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     /* Building type totals: granary 71, booth 31, bandstand 32, pavilion 33, fort. */
     const int32_t *granaryCount,*boothCount,*bandstandCount,*pavilionCount,*fortCount; /* 0x00705854 0x007057CC 0x007057C4 0x007057C8 0x007058B8 */

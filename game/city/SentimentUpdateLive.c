@@ -5,11 +5,11 @@
 #include "city/MoodCauseIds.h"
 _Static_assert(sizeof(BuildingTypeRecord)==264 && offsetof(BuildingTypeRecord,subtype)==0x12,"building layout");
 _Static_assert(offsetof(HouseModel,foodTypes)==0x28 && offsetof(HouseModel,crimeGrowth)==0x3c,"house model fields");
-static ScenarioPlayerRuntime *Player(const SentimentUpdateLive*c){return (ScenarioPlayerRuntime*)(void*)c->players+*c->currentPlayer;}
+static CityRecord *Player(const SentimentUpdateLive*c){return c->players+*c->currentPlayer;}
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t Sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
 void CitySentimentUpdateLive(const SentimentUpdateLive*c){
-    int32_t wage=c->wageBonus(c->user),pop=c->housePopulation(c->user,*c->currentPlayer);ScenarioPlayerRuntime*p=Player(c);
+    int32_t wage=c->wageBonus(c->user),pop=c->housePopulation(c->user,*c->currentPlayer);CityRecord*p=Player(c);
     if(pop<p->population){c->removeCensus(c->user,*c->currentPlayer,Sub(p->population,pop));p=Player(c);}
     int32_t tax=(int32_t)p->taxCoverage[2];tax=tax?Add(tax,10)/10:0;if(tax>10)tax=10;
     int32_t taxEffect=c->taxMood[Add((int32_t)((uint32_t)p->taxRate*11u),tax)];
@@ -33,7 +33,7 @@ void CitySentimentUpdateLive(const SentimentUpdateLive*c){
     }
     if(foodCount)foodEffect=foodSum/foodCount;if(houseCount)housingEffect=housingSum/houseCount;
     int32_t count=0,sum=0;for(int id=1;id<4000;id++){const BuildingTypeRecord*b=c->buildings+id;if(b->state==BuildingStateInUse&&b->houseSize&&b->housePopulation){++count;sum=Add(sum,b->houseSentiment);}}
-    if(!count)p->happiness=60;else{p->happiness=sum/count;if(p->templeComplexEnabled&&BuildingGroupIndex(c->buildings,p->templeComplexBuildingId)==4){p=Player(c);if(TempleUpgradePresent(c->buildings,p->templeComplexBuildingId,2)){p=Player(c);v=Add(p->happiness,10);p->happiness=v>=100?100:v;}}}
+    if(!count)p->happiness=60;else{p->happiness=sum/count;if(p->templeComplexPlaced&&BuildingGroupIndex(c->buildings,p->templeComplexBuildingId)==4){p=Player(c);if(TempleUpgradePresent(c->buildings,p->templeComplexBuildingId,2)){p=Player(c);v=Add(p->happiness,10);p->happiness=v>=100?100:v;}}}
     p=Player(c);int32_t worst=0;int32_t effects[]={foodEffect,laborEffect,taxEffect,wageEffect,housingEffect};
     for(int i=0;i<5;i++)if(effects[i]<worst){worst=effects[i];p->sentimentLowMoodCause=i+1;}
     if((*c->warningMode>=2||*c->scenarioMode)&&p->previousHappiness/10!=p->happiness/10&&p->population>300){

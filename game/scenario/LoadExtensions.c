@@ -3,8 +3,8 @@
 #include "core/MemoryStrings.h"
 #include "core/PercentageAdjust.h"
 #include <stddef.h>
-_Static_assert(offsetof(ScenarioPlayerRuntime,treasury)==0xc,"player treasury");
-_Static_assert(sizeof(ScenarioPlayerRuntime)==0x49d8,"player stride");
+_Static_assert(offsetof(CityRecord,treasury)==0xc,"player treasury");
+_Static_assert(sizeof(CityRecord)==0x49d8,"player stride");
 static int32_t LoadFile(const SaveLoadLive *c,const char *path,int mission)
 {
     int32_t difficulty=mission?*c->difficulty:0;

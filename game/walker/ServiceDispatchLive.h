@@ -4,11 +4,12 @@
 #include "simulation/Disease.h"
 #include "map/TerrainUpdatesLive.h"
 #include "building/NearbyService.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct WalkerServiceDispatch {
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
     BuildingTypeRecord *buildings; /* 0x007999D8 */
-    const FoodSupplyPlayer *players; /* 0x00EA1870 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t *physicianAmount; /* 0x00707EF8 */
     const int32_t *apothecaryAmount; /* 0x007065F8 */

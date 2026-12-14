@@ -22,7 +22,7 @@ typedef struct ConstructionMilitaryWarnings {
     uint8_t *invasionSearchFlag;                         /* 0x0078A634 */
     int32_t *currentEventIndex;                          /* 0x005D9A40 */
     const EventCalendarView *calendar;
-    const ScenarioPlayerRuntime *players;
+    const CityRecord *players;
     CityWarningContext *warnings;
 } ConstructionMilitaryWarnings;
 

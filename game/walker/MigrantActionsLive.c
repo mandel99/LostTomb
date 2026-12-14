@@ -165,9 +165,9 @@ static void SetRoadDestination(const MigrantActionContext *c, WalkerQueryRecord 
     w->destinationY = (int16_t)*c->road->resultY;
 }
 
-static const ScenarioPlayerRuntime *Player(const MigrantActionContext *c)
+static const CityRecord *Player(const MigrantActionContext *c)
 {
-    return (const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer;
+    return c->players + *c->currentPlayer;
 }
 
 void WalkerImmigrantAction(const MigrantActionContext *c)

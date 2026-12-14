@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include "runtime/RandomGenerator.h"
 #include "walker/RecordQueries.h"
+#include "scenario/PlayerRecord.h"
 
 /* Live context of the predator walker actions of table 0x005DC28C. */
 typedef struct PredatorLive {
@@ -21,7 +22,7 @@ typedef struct PredatorLive {
     RandomGeneratorContext random; /* 0x00D3B364, pool 0x00D3B1C8 */
     const int32_t *currentWalker;     /* 0x00D056F8 */
     const uint32_t *currentPlayer;    /* 0x00EAAC28 */
-    uint8_t *players;                  /* 0x00EA1870, animals WORD +0x447A */
+    CityRecord *players;                  /* 0x00EA1870, animals WORD +0x447A */
     const uint32_t *terrain;           /* 0x00AF598C */
     const uint8_t *formations;         /* 0x00BCB9C8, stride 144 */
     const int32_t *orientation;        /* 0x00BCA2E0 */

@@ -4,7 +4,7 @@
 #include "commerce/TradeIds.h"
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t Sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
-static ScenarioPlayerRuntime*Player(const ResourceSettingsLive*c){return (ScenarioPlayerRuntime*)(void*)c->players+*c->currentPlayer;}
+static CityRecord*Player(const ResourceSettingsLive*c){return c->players+*c->currentPlayer;}
 static int32_t X(const ResourceSettingsLive*c,int32_t d){return Add(*c->g.panelX,d);}
 static int32_t Y(const ResourceSettingsLive*c,int32_t d){return Add(*c->g.panelY,d);}
 static int32_t Cx(const ResourceSettingsLive*c,int32_t d){return Add(X(c,d),*c->g.textWidth);}

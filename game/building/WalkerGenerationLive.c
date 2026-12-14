@@ -36,8 +36,8 @@ _Static_assert(offsetof(WalkerQueryRecord,hitPoints)==0x128 && offsetof(WalkerQu
 _Static_assert(offsetof(WalkerQueryRecord,nameId)==0x70 && offsetof(WalkerQueryRecord,nameGroup)==0x98,"priest name");
 _Static_assert(offsetof(WalkerQueryRecord,carriedGoods)==0x9c && offsetof(WalkerQueryRecord,buyerAmounts)==0xbc,"buyer arrays");
 _Static_assert(offsetof(WalkerQueryRecord,carrierStockIndex)==0x7a,"requested resource");
-static ScenarioPlayerRuntime *Player(const WalkerGenerationLiveState *c){
-    return (ScenarioPlayerRuntime *)(void *)c->players+*c->currentPlayer;
+static CityRecord *Player(const WalkerGenerationLiveState *c){
+    return c->players+*c->currentPlayer;
 }
 static void Warning(BuildingTypeRecord *b){if(b->housesCovered<=0)b->problemFlag=2;}
 static bool HasRoadAccess(WalkerGenerationLiveState *c,int32_t id,int limit){
@@ -141,7 +141,7 @@ static void DockSlots(WalkerGenerationLiveState *c,int32_t id){
     for(int i=0;i<3;i++)if(!b->dockWalkerIds[i]){b->dockWalkerIds[i]=(int16_t)w;break;}
 }
 static bool TempleBonus(WalkerGenerationLiveState *c,int32_t group,uint32_t upgrade){
-    if(!Player(c)->templeComplexEnabled)return false;
+    if(!Player(c)->templeComplexPlaced)return false;
     if(BuildingGroupIndex(c->buildings,Player(c)->templeComplexBuildingId)!=group)return false;
     return TempleUpgradePresent(c->buildings,Player(c)->templeComplexBuildingId,upgrade);
 }
@@ -490,7 +490,7 @@ static void Pass(WalkerGenerationLiveState *c,int32_t id,bool *farmSeen,int32_t 
     case VillagePalace:case TownPalace:case TaxCollector:case TaxCollectorUp:case VillagePalaceUp:case TownPalaceUp:case CityPalace:{
         Warning(b);if(ValidSlot(c,id,TaxCollectorWalker)||!HasRoadAccess(c,id,50))break;
         int32_t delay=Interval(Percent(c,b),immediate);if(delay<0)break;
-        int32_t baseId=Player(c)->walkerGenerationBaseBuildingId;int32_t p=Percent(c,&c->buildings[baseId]);
+        int32_t baseId=Player(c)->palaceBuildingId;int32_t p=Percent(c,&c->buildings[baseId]);
         if(++b->walkerSpawnDelay>delay){b->walkerSpawnDelay=0;if((b->buildingType==TaxCollector||b->buildingType==TaxCollectorUp)&&p>0){int32_t w=Spawn(c,b,TaxCollectorWalker,0,false);b->walkerId=(int16_t)w;Home(c,w,id,8,false);}}break;}
     case MissionPost:
         if(!ValidSlot(c,id,Missionary)&&MapHasRoadAccess(c->road,b->x,b->y,b->size)&&Player(c)->population>0){Player(c)->walkerGenerationSpawnGate=1;if(++b->walkerSpawnDelay>1)SpawnSlot(c,id,Missionary,&b->walkerId,1,true);}break;

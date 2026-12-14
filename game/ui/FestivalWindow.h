@@ -1,20 +1,8 @@
 #pragma once
 
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 
-/* Player record fields read by the festival window (0x00EA1870, stride 0x49D8). */
-typedef struct FestivalPlayer {
-    uint8_t reserved[0x0c];
-    int32_t treasury;
-    uint8_t reserved2[0x44f0 - 0x10];
-    int32_t selectedGod;
-    int32_t festivalSize;
-    uint8_t reserved3[0x0c];
-    int32_t smallCost, largeCost, grandCost;
-    int32_t grandExtraAmount;
-    int32_t grandUnavailable;
-    uint8_t reserved4[0x49d8 - 0x4518];
-} FestivalPlayer;
 
 /* Bind these to the canonical drawing owners named in the comments. The text
    draws update *textWidth (0x00E20778) as the native ones do. */
@@ -37,7 +25,7 @@ typedef struct FestivalWindowOperations {
 } FestivalWindowOperations;
 
 typedef struct FestivalWindowState {
-    FestivalPlayer *players;
+    CityRecord *players;
     const uint32_t *currentPlayer;          /* 0x00EAAC28 */
     const int16_t *godsEnabled;             /* 0x007848E2, 5 WORDs */
     const int32_t *godImageBase;           /* 0x00F55C5C */

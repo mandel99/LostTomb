@@ -8,6 +8,7 @@
 #include "map/ConstructionRegionImages.h"
 #include "building/BuildingStateIds.h"
 #include "map/OrientationIds.h"
+#include "scenario/PlayerRecord.h"
 
 /* Complete owner of native00470990, reused from ConstructionLoad56.c.
  * Building byte/word aliases below retain their native overlay locations. */
@@ -431,7 +432,7 @@ static void ConstructionPlaceSphinx(ConstructionLoadContext *c,uint32_t owner,in
 }
 static void ConstructionStorePalace(ConstructionLoadContext *c,int32_t id,int32_t x,int32_t y)
 {
-    ConstructionCity *city=&c->cities[(*c->currentPlayer)];
+    CityRecord *city=&c->cities[(*c->currentPlayer)];
     if (city->palaceGridOffset) return;
     city->palaceBuildingId=id;
     city->palaceX=(int16_t)x;
@@ -501,7 +502,7 @@ void BuildingConstructionAddToMap(ConstructionLoadContext *c,uint32_t owner,int3
     case DistributionCenter: {
         c->cities[(*c->currentPlayer)].distributionCenterPlaced=1;
         ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupRecruiter),TerrainBuilding);
-        ConstructionCity *city=&c->cities[(*c->currentPlayer)];
+        CityRecord *city=&c->cities[(*c->currentPlayer)];
         if (city->distributionCenterGridOffset) return;
         city->distributionCenterBuildingId=id;
         city->distributionCenterX=(int16_t)x;city->distributionCenterY=(int16_t)y;
@@ -567,7 +568,7 @@ void BuildingConstructionAddToMap(ConstructionLoadContext *c,uint32_t owner,int3
         ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupMilitaryAcademy),TerrainBuilding);return;
     case Recruiter: {
         ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupRecruiter),TerrainBuilding);
-        ConstructionCity *city=&c->cities[(*c->currentPlayer)];
+        CityRecord *city=&c->cities[(*c->currentPlayer)];
         if (city->recruiterGridOffset) return;
         city->recruiterBuildingId=id;city->recruiterX=(int16_t)x;city->recruiterY=(int16_t)y;
         city->recruiterGridOffset=ConstructionSigned(ConstructionGridOffset(c,x,y));return;

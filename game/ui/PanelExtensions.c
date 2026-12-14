@@ -29,8 +29,8 @@ static void NumberCentered(const PanelExtensions *c,int32_t value,int32_t x,int3
 }
 static void Number(const PanelExtensions *c,int32_t value,const char *suffix,int32_t x,int32_t y,int32_t f)
 { UiTextDrawNumber(c->text,Font(c,f),value,0x40,suffix,x,y,f,0,OX,OY); }
-static const ScenarioPlayerRuntime *Player(const PanelExtensions *c)
-{ return (const ScenarioPlayerRuntime *)(const void *)c->players+(uint32_t)*c->currentPlayer; }
+static const CityRecord *Player(const PanelExtensions *c)
+{ return c->players+(uint32_t)*c->currentPlayer; }
 /* 0x005253C0 */
 void UiFinanceAmountButtons(const PanelExtensions *c)
 {
@@ -104,7 +104,7 @@ void UiFinanceRatesPanel(const PanelExtensions *c)
         Language(c,0x34,i+4,X(0xb0),Y(0x5a+i*0x14),f);
         Number(c,c->rateValues[i],c->rateSuffix,ADD(X(0xb0),*c->textWidth),Y(0x5a+i*0x14),f);
     }
-    const ScenarioPlayerRuntime *p=Player(c);
+    const CityRecord *p=Player(c);
     int32_t entry=p->countdownValue>0?0x4d:p->rankClamped>p->initialRank?0x47:0x4c;
     int32_t f=N;
     InfoUiDrawMultiline(c->layout,c->wrapped,Font(c,f),0x34,entry,X(0x98),Y(0x150),0x150,f,0,OX,OY);

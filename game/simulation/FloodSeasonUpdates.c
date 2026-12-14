@@ -1,6 +1,7 @@
 #include "simulation/FloodSeasonUpdates.h"
 #include "core/IntegerClamp.h"
 #include <stddef.h>
+#include "scenario/PlayerRecord.h"
 _Static_assert(sizeof(FloodplainSettings) == 0x24, "settings stride");
 _Static_assert(offsetof(FloodplainSettings, nextQuality) == 0x1c, "quality field");
 _Static_assert(offsetof(FloodWorld, lists) == 0x32c64, "native flood lists");
@@ -9,7 +10,7 @@ _Static_assert(sizeof(FloodList) == 0x1c, "native list stride");
 void FloodplainSettingsBeginSeason(const FloodSeasonContext *c)
 {
     FloodplainSettings *s = c->settings;
-    const FloodPlayer *p;
+    const CityRecord *p;
     int32_t duration = s->initialDuration;
     int32_t season = s->initialSeason;
     int32_t quality = s->initialQuality;
@@ -18,7 +19,7 @@ void FloodplainSettingsBeginSeason(const FloodSeasonContext *c)
     s->nextQuality = quality;
     p = &c->players[*c->currentPlayer];
     s->lastQuality = FloodManagerGetFloodQuality(s, c->buildings,
-        p->osirisComplexBuilding, p->osirisComplexCount);
+        p->templeComplexBuildingId, p->templeComplexPlaced);
     FloodManagerComputeNextFloodQuality(s, c->random);
 }
 /* 0x004BE490: native this += 0x32C40; settings pointer is bound to this subobject. */

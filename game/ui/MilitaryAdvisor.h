@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ui/WindowDrawOperations.h"
+#include "scenario/PlayerRecord.h"
 
 /* Scenario request list 0x00785D70 walked through 0x0044BAF0 (thiscall);
    request WORD +0 id, +4 type, +0x1C city, +0x30 state. */
@@ -24,7 +25,7 @@ typedef struct MilitaryAdvisorContext {
     const WindowDrawOperations *o;
     const RequestListOperations *requests;
     const uint8_t *cities;            /* 0x007770F0 */
-    const uint8_t *players;           /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players;           /* 0x00EA1870 */
     const uint32_t *currentPlayer;   /* 0x00EAAC28 */
     uint8_t *formations;              /* 0x00BCB9C8, stride 0x90 */
     int32_t *formationCount;         /* 0x00F53DD4 */

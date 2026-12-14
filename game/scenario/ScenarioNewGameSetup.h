@@ -1,4 +1,5 @@
 #pragma once
+#include "scenario/PlayerRecord.h"
 
 #include <stdint.h>
 #include "events/EventQueries.h"
@@ -9,7 +10,7 @@
 typedef void (*ScenarioSetupStep)(void *userData);
 
 typedef struct ScenarioPlayerInitContext {
-    uint8_t *playerRecords; /* 0x00EA1870 */
+    CityRecord *players; /* 0x00EA1870 */
     uint16_t *playerBankHeader; /* 0x00EA186C, the WORD store at 0x004E7D30 */
     uint32_t *derivedFlag; /* 0x00EA1820 */
 } ScenarioPlayerInitContext;
@@ -19,7 +20,7 @@ void ScenarioPlayerCustomInit(
 
 /* Native 0x004E9EE0 resets the god state of player record 1 (0x00EA6248),
  * a fixed address; the C takes that record. */
-void ScenarioPlayerGodsInit(uint8_t *player);
+void ScenarioPlayerGodsInit(CityRecord *player);
 
 typedef struct ScenarioInvasionResetContext {
     ScenarioEvent *events; /* 0x00785D74 */

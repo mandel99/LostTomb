@@ -17,8 +17,8 @@ _Static_assert(sizeof(BuildingStorageRecord)==196 &&
     "native construction storage and ferry records");
 _Static_assert(offsetof(BuildingTypeRecord,prevPartBuildingId)==0x38 &&
     offsetof(BuildingTypeRecord,pyramidWorkPhase)==0x55 &&
-    offsetof(ScenarioPlayerRuntime,monumentBuildingIds)==0x473c &&
-    sizeof(ScenarioPlayerRuntime)==0x49d8,
+    offsetof(CityRecord,monumentBuildingIds)==0x473c &&
+    sizeof(CityRecord)==0x49d8,
     "native construction monument fields and shared player stride");
 
 /* Reused StorageSettings C, native0046B100. Availability is recomputed even

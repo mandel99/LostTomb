@@ -4,6 +4,7 @@
 #include "events/EventQueries.h"
 #include "ui/MessageTokens.h"
 #include "simulation/FloodSimulation.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct CitySummaryButton {
     int16_t rect[4];
@@ -13,7 +14,7 @@ _Static_assert(sizeof(CitySummaryButton)==28,"native rect stride");
 typedef struct CitySummaryLive {
     const WindowGlobals *g;
     const WindowDrawOperations *draw;
-    const uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t *portraitImage; /* 0x00F5681C */
     const int32_t *rowImage; /* 0x00F5690C */

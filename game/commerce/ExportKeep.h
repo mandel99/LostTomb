@@ -7,7 +7,7 @@
 typedef struct MonumentResourceDemand {
     ComplexProgressContext *complex;
     PyramidSummaryContext *pyramid;
-    ScenarioPlayerRuntime *players;      /* 0x00EA1870 */
+    CityRecord *players;      /* 0x00EA1870 */
     const int32_t *currentPlayer;              /* 0x00EAAC28 */
     const int16_t *plannedKinds;               /* 0x00784DE0, three WORDs */
 } MonumentResourceDemand;

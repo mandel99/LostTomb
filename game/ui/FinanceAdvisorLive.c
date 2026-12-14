@@ -3,7 +3,7 @@
 #include <stddef.h>
 /* 0052A250: finance advisor. Native callbacks may update window globals;
  * read them again on each draw, rather than snapshotting the entire panel. */
-static const ScenarioPlayerRuntime *Player(const FinanceAdvisorLive *c)
+static const CityRecord *Player(const FinanceAdvisorLive *c)
 {
     return &c->players[*c->currentPlayer].player;
 }
@@ -37,44 +37,44 @@ static void Lines(FinanceAdvisorLive *c,int y)
 }
 /* Text entry, row y, and the previous-year and current-year fields. */
 static const struct {uint16_t entry,y,left,right;} rows[]={
-    {8,0x8c,offsetof(ScenarioPlayerRuntime,taxesPreviousYear),
-        offsetof(ScenarioPlayerRuntime,taxesCurrentYear)},
-    {9,0x9b,offsetof(ScenarioPlayerRuntime,tradeIncomePreviousYear),
-        offsetof(ScenarioPlayerRuntime,tradeIncomeCurrentYear)},
-    {0x14,0xaa,offsetof(ScenarioPlayerRuntime,carriedIncomePreviousYear),
-        offsetof(ScenarioPlayerRuntime,carriedIncomeCurrentYear)},
-    {0x18,0xb9,offsetof(ScenarioPlayerRuntime,goldIncomePreviousYear),
-        offsetof(ScenarioPlayerRuntime,goldIncomeCurrentYear)},
-    {0xa,0xcb,offsetof(ScenarioPlayerRuntime,incomePreviousYear),
-        offsetof(ScenarioPlayerRuntime,incomeCurrentYear)},
-    {0xb,0xe3,offsetof(ScenarioPlayerRuntime,tradeExpensePreviousYear),
-        offsetof(ScenarioPlayerRuntime,tradeExpenseCurrentYear)},
-    {0xc,0xf2,offsetof(ScenarioPlayerRuntime,wagesPreviousYear),
-        offsetof(ScenarioPlayerRuntime,wagesExpenseCurrentYear)},
-    {0xd,0x101,offsetof(ScenarioPlayerRuntime,constructionPreviousYear),
-        offsetof(ScenarioPlayerRuntime,constructionCurrentYear)},
-    {0xe,0x110,offsetof(ScenarioPlayerRuntime,interestPreviousYear),
-        offsetof(ScenarioPlayerRuntime,interestExpenseCurrentYear)},
-    {0xf,0x11f,offsetof(ScenarioPlayerRuntime,salaryPreviousYear),
-        offsetof(ScenarioPlayerRuntime,salaryExpenseCurrentYear)},
-    {0x10,0x12e,offsetof(ScenarioPlayerRuntime,sundriesPreviousYear),
-        offsetof(ScenarioPlayerRuntime,sundriesCurrentYear)},
-    {0x15,0x13d,offsetof(ScenarioPlayerRuntime,tributeDue),
-        offsetof(ScenarioPlayerRuntime,provisionalTribute)},
-    {0x16,0x14c,offsetof(ScenarioPlayerRuntime,specialExpensesPreviousYear),
-        offsetof(ScenarioPlayerRuntime,specialExpensesCurrentYear)},
-    {0x11,0x15e,offsetof(ScenarioPlayerRuntime,expensesPreviousYear),
-        offsetof(ScenarioPlayerRuntime,expensesCurrentYear)},
-    {0x12,0x175,offsetof(ScenarioPlayerRuntime,netPreviousYear),
-        offsetof(ScenarioPlayerRuntime,netCurrentYear)},
-    {0x13,0x18c,offsetof(ScenarioPlayerRuntime,treasuryCopy),
-        offsetof(ScenarioPlayerRuntime,balanceCurrentYear)}
+    {8,0x8c,offsetof(CityRecord,taxesPreviousYear),
+        offsetof(CityRecord,taxesCurrentYear)},
+    {9,0x9b,offsetof(CityRecord,tradeIncomePreviousYear),
+        offsetof(CityRecord,tradeIncomeCurrentYear)},
+    {0x14,0xaa,offsetof(CityRecord,carriedIncomePreviousYear),
+        offsetof(CityRecord,carriedIncomeCurrentYear)},
+    {0x18,0xb9,offsetof(CityRecord,goldIncomePreviousYear),
+        offsetof(CityRecord,goldIncomeCurrentYear)},
+    {0xa,0xcb,offsetof(CityRecord,incomePreviousYear),
+        offsetof(CityRecord,incomeCurrentYear)},
+    {0xb,0xe3,offsetof(CityRecord,tradeExpensePreviousYear),
+        offsetof(CityRecord,tradeExpenseCurrentYear)},
+    {0xc,0xf2,offsetof(CityRecord,wagesPreviousYear),
+        offsetof(CityRecord,wagesExpenseCurrentYear)},
+    {0xd,0x101,offsetof(CityRecord,constructionPreviousYear),
+        offsetof(CityRecord,constructionCurrentYear)},
+    {0xe,0x110,offsetof(CityRecord,interestPreviousYear),
+        offsetof(CityRecord,interestExpenseCurrentYear)},
+    {0xf,0x11f,offsetof(CityRecord,salaryPreviousYear),
+        offsetof(CityRecord,salaryExpenseCurrentYear)},
+    {0x10,0x12e,offsetof(CityRecord,sundriesPreviousYear),
+        offsetof(CityRecord,sundriesCurrentYear)},
+    {0x15,0x13d,offsetof(CityRecord,tributeDue),
+        offsetof(CityRecord,provisionalTribute)},
+    {0x16,0x14c,offsetof(CityRecord,specialExpensesPreviousYear),
+        offsetof(CityRecord,specialExpensesCurrentYear)},
+    {0x11,0x15e,offsetof(CityRecord,expensesPreviousYear),
+        offsetof(CityRecord,expensesCurrentYear)},
+    {0x12,0x175,offsetof(CityRecord,netPreviousYear),
+        offsetof(CityRecord,netCurrentYear)},
+    {0x13,0x18c,offsetof(CityRecord,treasuryCopy),
+        offsetof(CityRecord,balanceCurrentYear)}
 };
 void FinanceAdvisorDrawLive(FinanceAdvisorLive *c)
 {
     int32_t tax=*c->taxRate;
-    const ScenarioPlayerRuntime *const p=Player(c);
-    if ((uint16_t)p->templeComplexEnabled!=0 &&
+    const CityRecord *const p=Player(c);
+    if ((uint16_t)p->templeComplexPlaced!=0 &&
         c->buildingGroupIndex(c->userData,p->templeComplexBuildingId)==1) {
         tax=Add(tax,-5); if(tax<0) tax=0;
     }

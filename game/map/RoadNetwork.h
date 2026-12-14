@@ -7,7 +7,7 @@ enum { RoadGridTiles = 51984, RoadQueueSize = 1000 };
 typedef struct RoadNetworkContext {
     /* Width, height, start and border. */
     const SavedGameGeometry *geometry; /* 0x00BCA2D0 */
-    ScenarioPlayerRuntime *players; /* 0x00EA1870 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const uint32_t *terrain; /* 0x00AF598C */
     const int8_t *citizenRouting; /* 0x00EE0C50 */

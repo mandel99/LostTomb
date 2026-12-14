@@ -44,6 +44,7 @@ void VictoryUpdateWinHouseCount(
 #include <string.h>
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
+#include "scenario/PlayerRecord.h"
 
 _Static_assert(sizeof(BuildingTypeRecord) == BuildingRecordSize &&
     offsetof(BuildingTypeRecord, state) == 0 &&
@@ -340,14 +341,6 @@ int32_t ShipwrightBoatDestination(
 _Static_assert(offsetof(BuildingTypeRecord, ordersView) == 0xdc &&
     sizeof(ShipwrightOrderRecord) == 0x1c,
     "native building orders layout");
-_Static_assert(sizeof(HousePopulationPlayerMetrics) == 0x4644 &&
-    offsetof(HousePopulationPlayerMetrics, peopleInHutsAndShanties) == 0x2708 &&
-    offsetof(HousePopulationPlayerMetrics, peopleInManorsAndUp) == 0x270c &&
-    offsetof(HousePopulationPlayerMetrics, lastUsedHouseAdd) == 0x2718 &&
-    offsetof(HousePopulationPlayerMetrics, lastUsedHouseRemove) == 0x271c &&
-    offsetof(HousePopulationPlayerMetrics, peopleInHuts) == 0x463c &&
-    offsetof(HousePopulationPlayerMetrics, peopleInResidencesAndUp) == 0x4640,
-    "native house-population player fields");
 _Static_assert(sizeof(SunTemplePartDefinition) == 0x34,
     "native sun-temple part definition layout");
 _Static_assert(sizeof(BuildingRepairQueueEntry) == 0x1c &&
@@ -1275,7 +1268,7 @@ int32_t HousePopulationClosestWithRoom(
 int32_t HousePopulationAdd(
     BuildingTypeRecord *buildings,
     const HouseModel *houseModels,
-    HousePopulationPlayerMetrics *player, int32_t requested)
+    CityRecord *player, int32_t requested)
 {
     int32_t added = 0;
     int32_t id = player->lastUsedHouseAdd;
@@ -1305,7 +1298,7 @@ int32_t HousePopulationAdd(
 /* Complete C translation of Pharaoh.exe 0x00458F00. */
 int32_t HousePopulationRemove(
     BuildingTypeRecord *buildings,
-    HousePopulationPlayerMetrics *player, int32_t requested)
+    CityRecord *player, int32_t requested)
 {
     int32_t removed = 0;
     int32_t id = player->lastUsedHouseRemove;
@@ -1327,13 +1320,13 @@ int32_t HousePopulationRemove(
 /* Complete C translation of Pharaoh.exe 0x00458F80. */
 int32_t HousePopulationCalculateTypes(
     const BuildingTypeRecord *buildings, int32_t highestId,
-    HousePopulationPlayerMetrics *player)
+    CityRecord *player)
 {
     int32_t total = 0;
-    player->peopleInHutsAndShanties = 0;
-    player->peopleInManorsAndUp = 0;
-    player->peopleInHuts = 0;
-    player->peopleInResidencesAndUp = 0;
+    player->populationInPoorHousing = 0;
+    player->populationInFineHousing = 0;
+    player->populationInHuts = 0;
+    player->populationInResidences = 0;
     for (int32_t id = 1; id <= highestId; ++id) {
         const BuildingTypeRecord *building = &buildings[id];
         const uint8_t state = building->state;
@@ -1342,10 +1335,10 @@ int32_t HousePopulationCalculateTypes(
         if (state == BuildingStateUnused || state == BuildingStateDeletedByGame || state == BuildingStateUndo || state == BuildingStateDeletedByPlayer ||
             building->houseSize == 0) continue;
         total += population;
-        if (level < 2) player->peopleInHuts += population;
-        if (level < 4) player->peopleInHutsAndShanties += population;
-        if (level > 9) player->peopleInResidencesAndUp += population;
-        if (level > 13) player->peopleInManorsAndUp += population;
+        if (level < 2) player->populationInHuts += population;
+        if (level < 4) player->populationInPoorHousing += population;
+        if (level > 9) player->populationInResidences += population;
+        if (level > 13) player->populationInFineHousing += population;
     }
     return total;
 }

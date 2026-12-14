@@ -1,12 +1,13 @@
 #pragma once
 #include "building/TypeQueries.h"
 #include "ui/WalkerPhraseLive.h"
+#include "scenario/PlayerRecord.h"
 
 typedef struct FishingTradeLive {
     WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
     const BuildingTypeRecord *buildings; /* 0x007999D8 */
     const WalkerPhraseResource *resources; /* 0x0077AF00, stride 0x58 */
-    const uint8_t *players; /* 0x00EA1870, stride 0x49D8 */
+    const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentWalker; /* 0x00D056F8 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t *resultX; /* 0x00D3B4E4 */

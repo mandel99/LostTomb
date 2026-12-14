@@ -1,6 +1,7 @@
 #include "runtime/GameFrameLive.h"
 #include "ui/WindowIds.h"
 #include "military/FormationIds.h"
+#include "scenario/PlayerRecord.h"
 
 static void SelectCursor(const GameFrameLiveState *c,uint32_t selector)
 {
@@ -127,8 +128,8 @@ void GameFrameLive(const GameFrameLiveState *c)
     if(*c->captureActive==0) o->refresh(u,0);
     o->citySound(u);
     GameFrameUpdateCursor(c);
-    const FramePlayerLive *p=c->players+*c->currentPlayer;
-    if(p->enemies<=15 && p->boatsOut<=4) {
+    const CityRecord *p=c->players+*c->currentPlayer;
+    if(p->enemiesInCity<=15 && p->boatsOut<=4) {
         if(*c->battleActive==1) {
             *c->musicFadeRequested=1;
             *c->battleActive=0;

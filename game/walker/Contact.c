@@ -6,10 +6,8 @@
 #include "core/PercentageScale.h"
 #include "map/TerrainQueries.h"
 #include "walker/WalkerStateIds.h"
+#include "scenario/PlayerRecord.h"
 
-_Static_assert(sizeof(WalkerContactPlayerRecord)==0x49d8,"native profile stride");
-_Static_assert(offsetof(WalkerContactPlayerRecord,templeComplexEnabled)==0x60,"native profile WORD");
-_Static_assert(offsetof(WalkerContactPlayerRecord,templeBuilding)==0x314,"native profile DWORD");
 _Static_assert(offsetof(WalkerQueryRecord,marchTilesMoved)==0x134,"contact counter");
 _Static_assert(sizeof(WalkerTypeProperties)==56,"native model stride");
 _Static_assert(sizeof(NativeLegionRecord)==144,"native formation stride");
@@ -161,17 +159,17 @@ void WalkerContactChain(const WalkerContactContext *c,int32_t id,int32_t candida
                 const uint8_t ownKind=a->type;
                 if(ownKind==Criminal&&t->type==DeliveryMan&&t->resourceId==Gold){
                     a->actionState=CriminalActionUnseenTheft;a->waitTicks=0;t->state=2;
-                    WalkerContactPlayerRecord *p=&c->players[*c->currentPlayer];
+                    CityRecord *p=&c->players[*c->currentPlayer];
                     p->walkerContactCounter+=1u;return;
                 }
                 if(ownKind==DeliveryMan&&a->resourceId==Gold&&t->type==Criminal){t->actionState=CriminalActionUnseenTheft;t->waitTicks=0;a->state=WalkerStateDead;return;}
                 if(ownKind==Herbalist&&t->type==PlaguedCitizen){t->state=2;return;}
                 if(ownKind==PlaguedCitizen&&t->type==Herbalist){a->state=WalkerStateDead;return;}
-                WalkerContactPlayerRecord *p=&c->players[*c->currentPlayer];
-                if(p->templeComplexEnabled!=0){
-                    if(BuildingGroupIndex(c->buildings,p->templeBuilding)==4){
+                CityRecord *p=&c->players[*c->currentPlayer];
+                if(p->templeComplexPlaced!=0){
+                    if(BuildingGroupIndex(c->buildings,p->templeComplexBuildingId)==4){
                         p=&c->players[*c->currentPlayer];
-                        if(TempleUpgradePresent(c->buildings,p->templeBuilding,1)){
+                        if(TempleUpgradePresent(c->buildings,p->templeComplexBuildingId,1)){
                             if(a->type==Priest&&BuildingGroupIndex(c->buildings,a->buildingId)==4){if(t->type==PlaguedCitizen){t->state=2;return;}}
                             if(a->type==PlaguedCitizen&&t->type==Priest){if(BuildingGroupIndex(c->buildings,t->buildingId)==4){a->state=WalkerStateDead;return;}}
                         }

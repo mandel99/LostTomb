@@ -9,9 +9,9 @@
 #include <string.h>
 #include "walker/WalkerStateIds.h"
 
-static ScenarioPlayerRuntime *Player(const TickPhaseContext *c)
+static CityRecord *Player(const TickPhaseContext *c)
 {
-    return (ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer;
+    return c->players + *c->currentPlayer;
 }
 
 static void Step(const TickPhaseOperations *o, TickStep s)
@@ -21,7 +21,7 @@ static void Step(const TickPhaseOperations *o, TickStep s)
 
 static void RunPhase(const TickPhaseContext *c, const TickPhaseOperations *o)
 {
-    ScenarioPlayerRuntime *p;
+    CityRecord *p;
 
     switch (*c->tick) {
     case 1: o->godsMood(o->userData, 1); break;
@@ -69,7 +69,7 @@ static void RunPhase(const TickPhaseContext *c, const TickPhaseOperations *o)
     case 34: Step(o, TickStepMoneyValues); break;
     case 35: {
         p = Player(c);
-        if (p->templeComplexEnabled == 0 ||
+        if (p->templeComplexPlaced == 0 ||
                 o->buildingGroup(o->userData, p->templeComplexBuildingId) != 4) {
             Step(o, TickStepCultureDecay);
         } else if (Player(c)->templeGodBonus == 0) {

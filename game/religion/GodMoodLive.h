@@ -2,9 +2,10 @@
 #include "building/TypeQueries.h"
 #include "core/CrtRandom.h"
 #include <stdint.h>
+#include "scenario/PlayerRecord.h"
 typedef struct GodMoodLive {
     /* Player records 0x49D8 bytes apart. */
-    uint8_t *players; /* 0x00EA1870 */
+    CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t *scenarioMode; /* 0x00E38EBC */
     /* 2 bytes. */

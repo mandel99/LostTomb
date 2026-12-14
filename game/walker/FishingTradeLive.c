@@ -28,6 +28,6 @@ int32_t FishingTradeSelectDestination(const FishingTradeLive *c,int32_t building
     w->destinationX=x;
     int32_t player=*c->currentPlayer;
     w->destinationY=y;
-    w->resourceId=(uint8_t)(((const ScenarioPlayerRuntime *)(const void *)c->players+player)->tradeImportResource);
+    w->resourceId=(uint8_t)((c->players+player)->tradeImportResource);
     return 1;
 }

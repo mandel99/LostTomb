@@ -10,8 +10,8 @@ _Static_assert(offsetof(WalkerQueryRecord,progressOnTile)==0x39,"progress offset
 /* 0x00489B70 */
 void WalkerUpdateCycleLive(const WalkerUpdateCycleLiveState *c)
 {
-    ScenarioPlayerRuntime *p=(ScenarioPlayerRuntime *)(void *)c->players+*c->currentPlayer;
-    p->enemyPresenceTicks=0; p->rioters=0; p->attackingNatives=0;
+    CityRecord *p=c->players+*c->currentPlayer;
+    p->enemiesInCity=0; p->rioters=0; p->attackingNatives=0;
     p->animalCount=0; p->kingdomSoldiersPresent=0; p->soldiers=0; p->unusedWalkerCycleCount=0;
     const int32_t counter=p->lawBreach;
     *c->activeCount=0;

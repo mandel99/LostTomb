@@ -137,7 +137,7 @@ void WalkerFormationSentryActionLive(const FormationSentryLive *c)
         c->setDead(c->userData, id);
         return;
     }
-    ++((ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer)->kingdomSoldiersPresent;
+    ++(c->players + *c->currentPlayer)->kingdomSoldiersPresent;
     if (++w->animationFrame >= 12) w->animationFrame = 0;
     w->cartImageId = 0;
     w->crossCountrySetup.speedMultiplier = 1;
@@ -196,7 +196,7 @@ void WalkerRiverBoatActionLive(const RiverBoatLive *c)
     if (w->actionState == BoatWaiting) {
         w->isGhost = 1;
         if (--w->waitTicks <= 0) {
-            uint32_t *pending = &((ScenarioPlayerRuntime *)(void *)c->players +
+            uint32_t *pending = &(c->players +
                 *c->currentPlayer)->riverBoatPendingCargo;
             w->actionState = BoatSailing;
             w->waitTicks = 0;

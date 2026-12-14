@@ -69,9 +69,10 @@ void MilitaryOverseerDispatchKingdomRequests(const MilitaryOverseerActionContext
     int32_t request = INT32_MIN;
     if (*c->dispatchShown == 0) return;
     c->requestsScan(c->userData, &firstLand, &firstSea, &landCount, &seaCount);
-    if (c->player[MilitaryOverseerPlayerLandReady] == 0) firstLand = -1;
-    if (c->player[MilitaryOverseerPlayerSeaReady] == 0 &&
-        c->player[MilitaryOverseerPlayerSeaReadyAlt] == 0)
+    /* 0x0044D520 also tests these before a troop request. */
+    if (c->player->militaryCounts[PlayerCountLegionsReadyOnLand] == 0) firstLand = -1;
+    if (c->player->militaryCounts[PlayerCountLegionsReadyOnShip] == 0 &&
+        c->player->militaryCounts[PlayerCountWarshipsReady] == 0)
         firstSea = -1;
     if ((landCount > 1 && firstLand >= 0) || (seaCount > 1 && firstSea >= 0)) {
         *c->buttonParameter = MilitaryOverseerKingdomAdvisor;

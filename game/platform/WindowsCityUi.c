@@ -785,7 +785,7 @@ static void BindInfoDrawing(struct WindowsCityUi *u,
         &scene->textMetrics->maximumLineWidth};
     u->infoCatalog=(BitmapTextCatalogWrappedNativeContext){&h->textSelection,
         &u->infoWrapped,&h->textSelection.current};
-    const ScenarioPlayerRuntime *const player=
+    const CityRecord *const player=
         &scene->saved->view.players[*scene->saved->view.currentPlayer];
     u->infoDrawing=(StorageInfoDrawContext){.ui=info,.layout=&u->infoLayout,
         .text=&u->text,.wrapped=&u->infoCatalog,.fontBlack=&u->fonts[1],
@@ -846,7 +846,7 @@ static void BindInfoDrawing(struct WindowsCityUi *u,
     u->infoSquareDrawing=(InfoSquareDrawContext){im,&h->bitmapCurrentGlyph,
         &im->clip->drawX,&im->clip->drawY,&u->uiRedraw};
     u->services=(InfoServicesLiveContext){.drawing=&u->infoDrawing,
-        .players=(const InfoServicesPlayerRecord *)(const void *)scene->saved->view.players,
+        .players=scene->saved->view.players,
         .currentPlayer=(const uint32_t *)(const void *)scene->saved->view.currentPlayer,
         .month=scene->saved->destinations[36],.squareButtons=&u->infoSquareDrawing,
         .taxArrows=u->infoTaxArrows,.spaceSuffix=" ",.percentSuffix="%"};
@@ -930,7 +930,7 @@ static int32_t BindInfoInputs(struct WindowsCityUi *u,const WindowsCityUiScene *
     u->infoUnits.orders=&u->infoOrders;u->infoUnits.ordersOpen=(uint32_t *)(void *)&i->window->ordersShown;
     u->infoUnits.panelMode=(const uint32_t *)(const void *)&i->window->mode;
     u->infoActionWorld=(BuildingInfoActionsLiveContext){.window=i->window,.walkers=i->walkers,
-        .players=(const BuildingInfoActionPlayer *)(const void *)scene->saved->view.players,
+        .players=scene->saved->view.players,
         .currentPlayer=(const uint32_t *)(const void *)scene->saved->view.currentPlayer,
         .buttonParameter=(const uint32_t *)(const void *)i->buttonParameter,
         .currentWindow=i->currentWindow,.redraw=i->redrawRequested,
@@ -1935,7 +1935,7 @@ static void InfoFestivalBorder(void *data)
     struct WindowsCityUi *const u=InfoOwner(data);
     const SavedSceneStorage *const saved=MissionSceneStorage(u->scene);
     const AdditionalBorderBindings c={
-        .players=(const uint8_t *)(const void *)saved->view.players,
+        .players=saved->view.players,
         .currentPlayer=saved->view.currentPlayer,.flag=u->info.focusPrimary,
         .xA=&u->info.window->x,.yA=&u->info.window->y,.border=&u->infoLayout};
     InfoDrawPrimaryBorder(&c);
@@ -2682,8 +2682,8 @@ static void HostTradeAdvisorScroll(struct WindowsCityUi *u,uint32_t direction)
     WindowsStartupHost *const h=u->host;
     if(u->resourceScroll==NULL) return;
     const PlayerListScroll *const r=u->resourceScroll;
-    ScenarioPlayerRuntime *const player=
-        (ScenarioPlayerRuntime *)(void *)r->players+*r->currentPlayer;
+    CityRecord *const player=
+        r->players+*r->currentPlayer;
     TradeAdvisorScroll(direction,*r->input.count,&player->resourceScroll, /* EA60A4 */
         &h->graphics.redrawRequested);
 }
@@ -2878,7 +2878,7 @@ void WindowsCityUiTooltipFrame(WindowsStartupHost *h,
         .buildings=o->buildings,
         .advisor=o->advisor!=NULL?o->advisor:zero,
         .currentPlayer=o->currentPlayer!=NULL?o->currentPlayer:zero,
-        .playerRecords=o->players,.festivalCounts=o->gods!=NULL?o->gods:noGods,
+        .players=o->players,.festivalCounts=o->gods!=NULL?o->gods:noGods,
         .buildingInfoKind=info?&u->info.window->mode:zero,
         .buildingInfoId=info?&u->info.window->buildingId:zero,
         .buildingButtonText=tooltipBuildingButtonText,.messageFirst=zero,
@@ -2939,9 +2939,9 @@ void WindowsCityUiTooltipFrame(WindowsStartupHost *h,
             .hitMouseX=&u->cityTooltip.hitMouseX,.hitMouseY=&u->cityTooltip.hitMouseY};
         /* Panel 2 (0x004CB0B0): the current player's record 0x00EA1870 + 0x49D8 *
            [0x00EAAC28], unemployment +0x2BFC, ratings +0x42CC..+0x42D8, tax +0x8. */
-        static const uint8_t noCityRecord[sizeof(ScenarioPlayerRuntime)]={0};
+        static const CityRecord noCityRecord={0};
         const SenateTooltipContext senate={.drawing=&drawing,
-            .cityRecords=o->players!=NULL&&o->currentPlayer!=NULL?o->players:noCityRecord,
+            .players=o->players!=NULL&&o->currentPlayer!=NULL?o->players:&noCityRecord,
             .playerIndex=o->players!=NULL&&o->currentPlayer!=NULL?o->currentPlayer:zero,
             .numberScratch=u->tipIntegerText,
             .percentSuffix="%",.emptySuffix=" "}; /* 0x005E03FC, 0x0057C048 */
@@ -3100,7 +3100,7 @@ int32_t WindowsCityUiOptionsInput(WindowsStartupHost *h,
            difficulty at the selected one (0x00E39080). */
         if(w==WindowDifficultyOptions&&u->scene!=NULL) {
             const SavedSceneStorage *s=MissionSceneStorage(u->scene);
-            ScenarioPlayerRuntime *p=&s->view.players[*s->view.currentPlayer];
+            CityRecord *p=&s->view.players[*s->view.currentPlayer];
             if(p->difficulty>h->settings.difficulty) p->difficulty=h->settings.difficulty;
         }
         return 1;
@@ -4151,10 +4151,7 @@ static double EditorMonumentRating(void *data,int32_t maximum)
         .resourceGoals=m->monumentRequiredAmounts,
         .resourceDelivered=m->monumentStoredAmounts,
         .currentPlayer=s->view.currentPlayer,
-        .slots=(const PlayerGoalSlotsLive *)(const void *)
-            s->view.players->monumentDefinitionIds,
-        .population=(const PlayerGoalPopulationLive *)(const void *)
-            &s->view.players->sphinxStage,
+        .players=s->view.players,
         .definitions=(const GoalDefinitionLive *)(const void *)monumentDefinitions,
         .sqrtExtended=EditorMonumentSqrt};
     MissionSceneMonumentGoalOwners(u->scene,&c);
