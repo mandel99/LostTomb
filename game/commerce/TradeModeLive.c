@@ -1,0 +1,28 @@
+#include "commerce/TradeModeLive.h"
+static uint32_t NativeIndex(int32_t player,int32_t resource){return (uint32_t)player*0x24ecu+(uint32_t)resource;}
+/* 0x005599C0 */
+uint32_t TradeDisableUnavailableMode(const TradeModeContext *c,int32_t resource)
+{
+    int32_t player=*c->currentPlayer;
+    TradeModePlayer *p=&c->players[player];
+    int16_t mode=p->tradeMode[resource];
+    if(mode==1 || mode==3){
+        if(!EmpireCanImportResource(c->cities,c->routeLimits,resource,p->raBonus,p->raPenalty,p->raMinorPenalty)){
+            c->players[*c->currentPlayer].tradeMode[resource]=0;
+            return 1;
+        }
+        player=*c->currentPlayer;
+        p=&c->players[player];
+    }
+    mode=p->tradeMode[resource];
+    uint32_t eax=(NativeIndex(player,resource)&0xffff0000u)|(uint16_t)mode;
+    if(mode==2 || mode==4){
+        eax=EmpireCanExportResource(c->cities,c->routeLimits,resource,p->raBonus,p->raPenalty,p->raMinorPenalty);
+        if(!eax){
+            player=*c->currentPlayer;
+            c->players[player].tradeMode[resource]=0;
+            return (NativeIndex(player,resource)&0xffffff00u)|1u;
+        }
+    }
+    return eax&0xffffff00u; /* native XOR AL,AL, not XOR EAX,EAX */
+}

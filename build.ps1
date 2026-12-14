@@ -45,7 +45,7 @@ if ($untrackedRoots) {
     }
 }
 
-& $cmake --build $buildPath --config $Configuration --target pharaoh_clean_bootstrap -- /m
+& $cmake --build $buildPath --config $Configuration --target LostTomb -- /m
 if ($LASTEXITCODE -ne 0) { throw "Bootstrap build failed with exit code $LASTEXITCODE." }
 if ($untrackedRoots) { Set-Content -LiteralPath $headerStamp -Value (Get-Date -Format o) -Encoding ascii }
 

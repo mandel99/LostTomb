@@ -1,0 +1,20 @@
+#pragma once
+
+#include <stdint.h>
+
+#include "events/EventQueries.h"
+
+typedef struct EventRecurrenceContext {
+    const int32_t *eventCount;          /* thiscall receiver +0 (0x00785D70) */
+    ScenarioEvent *events;        /* receiver +4 (0x00785D74), stride 0x7C */
+    const int32_t *currentYear;         /* 0x0078D7BC */
+    const int16_t *startYear;           /* 0x007848D8 */
+    const RandomGeneratorContext *random; /* 0x00448A90 inputs */
+    int16_t civicEntryX, civicEntryY;
+} EventRecurrenceContext;
+
+/* Complete typed C translation of Pharaoh.exe 0x0044BC20: re-arm finished
+   recurring events (flag 4, inactive). Yearly events (flag 2) reset and move
+   their year by the elapsed scenario years; monthly ones (flag 0x10) reset
+   when their month countdown BYTE +3 reaches zero. */
+void EventsRearmRecurring(EventRecurrenceContext *c);

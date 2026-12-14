@@ -1,0 +1,67 @@
+/* City score for the mission result. */
+#include "scenario/CityScore.h"
+
+#include "building/TypeQueries.h"
+#include "scenario/PlayerRecord.h"
+
+#include <stddef.h>
+
+static const BuildingTypeRecord *ScoreBuilding(const CityScoreContext *c, int32_t id)
+{
+    return (const BuildingTypeRecord *)(const void *)c->buildings + id;
+}
+
+static const ScenarioPlayerRuntime *ScorePlayer(const CityScoreContext *c)
+{
+    return (const ScenarioPlayerRuntime *)(const void *)c->players + *c->currentPlayer;
+}
+
+static int32_t SlotProgress(const CityScoreContext *c, const CityScoreOperations *o,
+    const ScenarioPlayerRuntime *player, int32_t id, int32_t *progress)
+{
+    const int32_t type = ScoreBuilding(c, id)->buildingType;
+
+    switch (type) {
+    case 0xb7:
+        *progress = o->pyramidProgress(o->userData, id);
+        return 1;
+    case 0xcf:
+    case 0xd0:
+        *progress = ScoreBuilding(c, id)->pyramidWorkPhase;
+        return 1;
+    case 0xd2:
+        *progress = player->sphinxStage * 100 / 16;
+        return 1;
+    case 0xd5: case 0xde: case 0xe1: case 0xe3: case 0xe4: case 0xe5:
+    case 0xe6: case 0xea: case 0xeb: case 0xec:
+        *progress = o->monumentProgress(o->userData, type, id);
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+int32_t CityScore(const CityScoreContext *c, const CityScoreOperations *o,
+    int32_t periods)
+{
+    const ScenarioPlayerRuntime *p;
+    int32_t bonus = 0, ratings;
+    double value;
+
+    for (int32_t slot = 0; slot < 3; ++slot) {
+        int32_t progress;
+        p = ScorePlayer(c);
+        const int32_t id = p->monumentBuildingIds[slot];
+        if (id > 0 && SlotProgress(c, o, p, id, &progress) && progress == 100) {
+            p = ScorePlayer(c);
+            bonus += c->monumentPoints[(size_t)p->monumentDefinitionIds[slot] * 8u];
+        }
+    }
+    p = ScorePlayer(c);
+    ratings = p->kingdomRating + p->prosperityRating + p->cultureRating;
+    value = (double)ratings * ((double)p->population * 0.002);
+    value += (double)bonus * 20.0 * ((double)bonus / ((double)(periods * periods) * 0.00015625));
+    value += (double)p->treasury / ((double)periods * (1.0 / 30.0));
+    value *= ((double)p->difficulty + 1.0) * (1.0 / 3.0);
+    return (int32_t)value - p->cityScoreBase;
+}

@@ -82,13 +82,13 @@ with zipfile.ZipFile(zpath, 'w', zipfile.ZIP_DEFLATED) as z:
     w.writerow(['address', 'name', 'header', 'source'])
     w.writerows(owners)
     z.writestr('clean_owners.csv', own.getvalue())
-    for base, _, files in os.walk('game/include'):
+    for base, _, files in os.walk('game'):
         for f in files:
             p = os.path.join(base, f)
             z.write(p, p.replace('\\', '/'))
-    for p in ['game/commerce/market_storage_search.c', 'game/ui/options_windows.c',
-              'game/monuments/pyramid_workers.c', 'game/events/event_recurrence.c',
-              'game/walker/combat_init.c', 'game/ui/popup_message.c']:
+    for p in ['game/commerce/MarketStorageSearch.c', 'game/ui/OptionsWindows.c',
+              'game/monuments/PyramidWorkers.c', 'game/events/EventRecurrence.c',
+              'game/walker/CombatInit.c', 'game/ui/PopupMessage.c']:
         z.write(p, 'examples/' + p.replace('\\', '/'))
     z.write('docs/external/INSTRUCTIONS.md', 'INSTRUCTIONS.md')
 print(zpath, summary)

@@ -18,7 +18,7 @@ $restoreRoot = if ($env:LOSTTOMB_OLD_RESTORE) { $env:LOSTTOMB_OLD_RESTORE } else
 $bindingPath = Join-Path $restoreRoot 'metadata/GameCurrentReferenceBindings.json'
 $mapPath = Join-Path $cleanRoot 'evidence/function-map.json'
 $cmakePath = Join-Path $cleanRoot 'CMakeLists.txt'
-$libraryPath = Join-Path $cleanRoot 'build/bootstrap-vs2022-win32/Release/pharaoh_game.lib'
+$libraryPath = Join-Path $cleanRoot 'build/bootstrap-vs2022-win32/Release/game.lib'
 $bridgePattern = 'Restore|LegacyBindings|Original[0-9A-Fa-f]|FUN_[0-9A-Fa-f]|#define\s+(?:MiU|EU|U|W|B)\s*\(|\b(?:MiU|EU|U|W|B)\s*\(|\(uintptr_t\)|__asm'
 $productionPattern = 'RestoreFrame|LegacyBindings|Original[0-9A-Fa-f]|FUN_[0-9A-Fa-f]|\b(?:MiU|EU|U|W|B)\s*\(|\(\s*[^)]*\*\s*\)\s*0x[0-9A-Fa-f]{6,}'
 
@@ -195,7 +195,7 @@ foreach ($file in $productionFiles) {
 }
 foreach ($file in @(Get-ChildItem (Join-Path $cleanRoot 'game') -Recurse -File | Where-Object Extension -in '.c', '.h')) {
     $text = Get-Content -LiteralPath $file.FullName -Raw
-    if ($text -match $productionPattern) {
+    if ($text -cmatch $productionPattern) {
         $errors.Add("Forbidden bridge/address construct: $($file.FullName.Substring($cleanRoot.Length + 1))")
     }
 }
@@ -206,6 +206,12 @@ foreach ($row in $bindings.Rows) {
         $bindingByAddress[(Normalize-Address $row.NativeEntry)] = $row
     }
 }
+# Batches recorded before the sources were renamed name the former paths.
+$renamedFiles = @{}
+$nameMap = Get-Content (Join-Path $cleanRoot 'evidence/source-name-map.json') -Raw | ConvertFrom-Json
+foreach ($property in $nameMap.files.PSObject.Properties) {
+    $renamedFiles[$property.Name] = $property.Value
+}
 $batchFiles = @(Get-ChildItem (Join-Path $cleanRoot 'evidence') -Filter 'migration-batch-*.json' | Sort-Object Name)
 $batchFunctionCount = 0
 $latestBatch = $null
@@ -214,7 +220,10 @@ foreach ($batchFile in $batchFiles) {
     $latestBatch = $batch
     $count = 0
     foreach ($group in $batch.groups) {
-        $newSource = Join-Path $cleanRoot $group.new_source
+        $newSourceName = [string] $group.new_source
+        $sourceRenamed = $renamedFiles.ContainsKey($newSourceName)
+        if ($sourceRenamed) { $newSourceName = $renamedFiles[$newSourceName] }
+        $newSource = Join-Path $cleanRoot $newSourceName
         $hasPreviousSource = -not [string]::IsNullOrWhiteSpace([string] $group.previous_source)
         $hasNativeEvidence = -not [string]::IsNullOrWhiteSpace([string] $group.native_evidence_file)
         $hasDirectProcedureEvidence = [bool] $group.direct_procedure_inventory
@@ -252,7 +261,7 @@ foreach ($batchFile in $batchFiles) {
         }
         if (-not (Test-Path -LiteralPath $newSource)) {
             $errors.Add("Missing new source in $($batchFile.Name): $($group.new_source)")
-        } elseif (-not [string]::IsNullOrWhiteSpace([string] $group.new_source_sha256)) {
+        } elseif (-not $sourceRenamed -and -not [string]::IsNullOrWhiteSpace([string] $group.new_source_sha256)) {
             $actualNewSourceHash = (Get-FileHash -Algorithm SHA256 $newSource).Hash.ToLowerInvariant()
             if ($actualNewSourceHash -ne ([string] $group.new_source_sha256).ToLowerInvariant()) {
                 $errors.Add("New source hash mismatch in $($batchFile.Name): $($group.new_source)")

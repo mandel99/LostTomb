@@ -2,9 +2,9 @@
  "entries": [
   {
    "address": "0x004612C0",
-   "name": "pharaoh_guild_spawn_monument_worker",
-   "source": "game/monuments/guild_spawners.c",
-   "header": "game/include/pharaoh/monuments/guild_spawners.h",
+   "name": "GuildSpawnMonumentWorker",
+   "source": "game/monuments/GuildSpawners.c",
+   "header": "game/monuments/GuildSpawners.h",
    "evidence": "evidence/bulk-g2-monument-guilds-C-20261129.json",
    "callees": [
     "0x00480180",
@@ -20,9 +20,9 @@
   },
   {
    "address": "0x00461490",
-   "name": "pharaoh_guild_spawn_walker_51",
-   "source": "game/monuments/guild_spawners.c",
-   "header": "game/include/pharaoh/monuments/guild_spawners.h",
+   "name": "GuildSpawnWalker51",
+   "source": "game/monuments/GuildSpawners.c",
+   "header": "game/monuments/GuildSpawners.h",
    "evidence": "evidence/bulk-g2-monument-guilds-C-20261129.json",
    "callees": [
     "0x00480180",
@@ -36,9 +36,9 @@
   },
   {
    "address": "0x004615D0",
-   "name": "pharaoh_guild_spawn_walker_50",
-   "source": "game/monuments/guild_spawners.c",
-   "header": "game/include/pharaoh/monuments/guild_spawners.h",
+   "name": "GuildSpawnWalker50",
+   "source": "game/monuments/GuildSpawners.c",
+   "header": "game/monuments/GuildSpawners.h",
    "evidence": "evidence/bulk-g2-monument-guilds-C-20261129.json",
    "callees": [
     "0x00480180",
@@ -52,9 +52,9 @@
   },
   {
    "address": "0x00461720",
-   "name": "pharaoh_guild_spawn_artisan",
-   "source": "game/monuments/guild_spawners.c",
-   "header": "game/include/pharaoh/monuments/guild_spawners.h",
+   "name": "GuildSpawnArtisan",
+   "source": "game/monuments/GuildSpawners.c",
+   "header": "game/monuments/GuildSpawners.h",
    "evidence": "evidence/bulk-g2-monument-guilds-C-20261129.json",
    "callees": [
     "0x00480180",
@@ -71,9 +71,9 @@
   },
   {
    "address": "0x00469B90",
-   "name": "pharaoh_criminals_update",
-   "source": "game/population/criminals.c",
-   "header": "game/include/pharaoh/population/criminals.h",
+   "name": "CriminalsUpdate",
+   "source": "game/population/Criminals.c",
+   "header": "game/population/Criminals.h",
    "evidence": "evidence/bulk-g2-criminals-C-20261129.json",
    "callees": [
     "0x0056133C",
@@ -85,9 +85,9 @@
   },
   {
    "address": "0x00469C60",
-   "name": "pharaoh_criminals_spawn_worst",
-   "source": "game/population/criminals.c",
-   "header": "game/include/pharaoh/population/criminals.h",
+   "name": "CriminalsSpawnWorst",
+   "source": "game/population/Criminals.c",
+   "header": "game/population/Criminals.h",
    "evidence": "evidence/bulk-g2-criminals-C-20261129.json",
    "callees": [
     "0x00469D50",
@@ -98,9 +98,9 @@
   },
   {
    "address": "0x00469D50",
-   "name": "pharaoh_criminals_robbers_have_target",
-   "source": "game/population/criminals.c",
-   "header": "game/include/pharaoh/population/criminals.h",
+   "name": "CriminalsRobbersHaveTarget",
+   "source": "game/population/Criminals.c",
+   "header": "game/population/Criminals.h",
    "evidence": "evidence/bulk-g2-criminals-C-20261129.json",
    "callees": [
     "0x004CC110"
@@ -110,9 +110,9 @@
   },
   {
    "address": "0x00469E40",
-   "name": "pharaoh_criminals_spawn",
-   "source": "game/population/criminals.c",
-   "header": "game/include/pharaoh/population/criminals.h",
+   "name": "CriminalsSpawn",
+   "source": "game/population/Criminals.c",
+   "header": "game/population/Criminals.h",
    "evidence": "evidence/bulk-g2-criminals-C-20261129.json",
    "callees": [
     "0x0047FE60",
@@ -123,9 +123,9 @@
   },
   {
    "address": "0x00481830",
-   "name": "pharaoh_map_desirability_add_building",
-   "source": "game/map/desirability_rebuild.c",
-   "header": "game/include/pharaoh/map/desirability_rebuild.h",
+   "name": "MapDesirabilityAddBuilding",
+   "source": "game/map/DesirabilityRebuild.c",
+   "header": "game/map/DesirabilityRebuild.h",
    "evidence": "evidence/bulk-g2-desirability-C-20261129.json",
    "callees": [
     "0x004818A0"
@@ -135,9 +135,9 @@
   },
   {
    "address": "0x0046A0C0",
-   "name": "pharaoh_map_desirability_rebuild_buildings",
-   "source": "game/map/desirability_rebuild.c",
-   "header": "game/include/pharaoh/map/desirability_rebuild.h",
+   "name": "MapDesirabilityRebuildBuildings",
+   "source": "game/map/DesirabilityRebuild.c",
+   "header": "game/map/DesirabilityRebuild.h",
    "evidence": "evidence/bulk-g2-desirability-C-20261129.json",
    "callees": [
     "0x0040F8F0",
@@ -148,9 +148,9 @@
   },
   {
    "address": "0x0046A140",
-   "name": "pharaoh_map_desirability_add_terrain",
-   "source": "game/map/desirability_rebuild.c",
-   "header": "game/include/pharaoh/map/desirability_rebuild.h",
+   "name": "MapDesirabilityAddTerrain",
+   "source": "game/map/DesirabilityRebuild.c",
+   "header": "game/map/DesirabilityRebuild.h",
    "evidence": "evidence/bulk-g2-desirability-C-20261129.json",
    "callees": [
     "0x00481830"
@@ -160,9 +160,9 @@
   },
   {
    "address": "0x00481540",
-   "name": "pharaoh_map_ring_terrain_score",
-   "source": "game/map/desirability_rebuild.c",
-   "header": "game/include/pharaoh/map/desirability_rebuild.h",
+   "name": "MapRingTerrainScore",
+   "source": "game/map/DesirabilityRebuild.c",
+   "header": "game/map/DesirabilityRebuild.h",
    "evidence": "evidence/bulk-g2-desirability-C-20261129.json",
    "callees": [
     "0x00481AA0",
@@ -173,9 +173,9 @@
   },
   {
    "address": "0x00481690",
-   "name": "pharaoh_map_ring_terrain_score_800",
-   "source": "game/map/desirability_rebuild.c",
-   "header": "game/include/pharaoh/map/desirability_rebuild.h",
+   "name": "MapRingTerrainScore800",
+   "source": "game/map/DesirabilityRebuild.c",
+   "header": "game/map/DesirabilityRebuild.h",
    "evidence": "evidence/bulk-g2-desirability-C-20261129.json",
    "callees": [
     "0x00481540"
@@ -185,9 +185,9 @@
   },
   {
    "address": "0x004690F0",
-   "name": "pharaoh_city_cell_add_heat",
-   "source": "game/city/cell_collapse.c",
-   "header": "game/include/pharaoh/city/cell_collapse.h",
+   "name": "CityCellAddHeat",
+   "source": "game/city/CellCollapse.c",
+   "header": "game/city/CellCollapse.h",
    "evidence": "evidence/bulk-g2-cell-collapse-C-20261129.json",
    "callees": [
     "0x00469140"
@@ -197,9 +197,9 @@
   },
   {
    "address": "0x00469140",
-   "name": "pharaoh_city_cell_collapse",
-   "source": "game/city/cell_collapse.c",
-   "header": "game/include/pharaoh/city/cell_collapse.h",
+   "name": "CityCellCollapse",
+   "source": "game/city/CellCollapse.c",
+   "header": "game/city/CellCollapse.h",
    "evidence": "evidence/bulk-g2-cell-collapse-C-20261129.json",
    "callees": [
     "0x004B7510",
@@ -228,9 +228,9 @@
   },
   {
    "address": "0x00469F80",
-   "name": "pharaoh_city_destroy_first_of_type",
-   "source": "game/city/cell_collapse.c",
-   "header": "game/include/pharaoh/city/cell_collapse.h",
+   "name": "CityDestroyFirstOfType",
+   "source": "game/city/CellCollapse.c",
+   "header": "game/city/CellCollapse.h",
    "evidence": "evidence/bulk-g2-cell-collapse-C-20261129.json",
    "callees": [
     "0x0047C2B0",
@@ -243,9 +243,9 @@
   },
   {
    "address": "0x0046B840",
-   "name": "pharaoh_house_try_merge",
-   "source": "game/building/house_merge.c",
-   "header": "game/include/pharaoh/building/house_merge.h",
+   "name": "HouseTryMerge",
+   "source": "game/building/HouseMerge.c",
+   "header": "game/building/HouseMerge.h",
    "evidence": "evidence/bulk-g2-house-merge-C-20261129.json",
    "callees": [
     "0x0046B9E0",
@@ -256,9 +256,9 @@
   },
   {
    "address": "0x0046B940",
-   "name": "pharaoh_house_split_neighbours",
-   "source": "game/building/house_merge.c",
-   "header": "game/include/pharaoh/building/house_merge.h",
+   "name": "HouseSplitNeighbours",
+   "source": "game/building/HouseMerge.c",
+   "header": "game/building/HouseMerge.h",
    "evidence": "evidence/bulk-g2-house-merge-C-20261129.json",
    "callees": [
     "0x0046BE90",
@@ -270,9 +270,9 @@
   },
   {
    "address": "0x0046BAB0",
-   "name": "pharaoh_house_expand_to_2x2",
-   "source": "game/building/house_merge.c",
-   "header": "game/include/pharaoh/building/house_merge.h",
+   "name": "HouseExpandTo2x2",
+   "source": "game/building/HouseMerge.c",
+   "header": "game/building/HouseMerge.h",
    "evidence": "evidence/bulk-g2-house-merge-C-20261129.json",
    "callees": [
     "0x0047C480",
@@ -283,9 +283,9 @@
   },
   {
    "address": "0x0046BBC0",
-   "name": "pharaoh_house_expand_to_3x3",
-   "source": "game/building/house_merge.c",
-   "header": "game/include/pharaoh/building/house_merge.h",
+   "name": "HouseExpandTo3x3",
+   "source": "game/building/HouseMerge.c",
+   "header": "game/building/HouseMerge.h",
    "evidence": "evidence/bulk-g2-house-merge-C-20261129.json",
    "callees": [
     "0x0047C480",
@@ -296,9 +296,9 @@
   },
   {
    "address": "0x0046BCB0",
-   "name": "pharaoh_house_expand_to_4x4",
-   "source": "game/building/house_merge.c",
-   "header": "game/include/pharaoh/building/house_merge.h",
+   "name": "HouseExpandTo4x4",
+   "source": "game/building/HouseMerge.c",
+   "header": "game/building/HouseMerge.h",
    "evidence": "evidence/bulk-g2-house-merge-C-20261129.json",
    "callees": [
     "0x0047C480",
@@ -309,9 +309,9 @@
   },
   {
    "address": "0x0046BDA0",
-   "name": "pharaoh_house_merge_to_2x2",
-   "source": "game/building/house_merge.c",
-   "header": "game/include/pharaoh/building/house_merge.h",
+   "name": "HouseMergeTo2x2",
+   "source": "game/building/HouseMerge.c",
+   "header": "game/building/HouseMerge.h",
    "evidence": "evidence/bulk-g2-house-merge-C-20261129.json",
    "callees": [
     "0x0047C480",
@@ -322,9 +322,9 @@
   },
   {
    "address": "0x0046BE90",
-   "name": "pharaoh_house_split_merged",
-   "source": "game/building/house_merge.c",
-   "header": "game/include/pharaoh/building/house_merge.h",
+   "name": "HouseSplitMerged",
+   "source": "game/building/HouseMerge.c",
+   "header": "game/building/HouseMerge.h",
    "evidence": "evidence/bulk-g2-house-merge-C-20261129.json",
    "callees": [
     "0x0047C480",
@@ -336,9 +336,9 @@
   },
   {
    "address": "0x0046C1C0",
-   "name": "pharaoh_house_split_2x2",
-   "source": "game/building/house_merge.c",
-   "header": "game/include/pharaoh/building/house_merge.h",
+   "name": "HouseSplit2x2",
+   "source": "game/building/HouseMerge.c",
+   "header": "game/building/HouseMerge.h",
    "evidence": "evidence/bulk-g2-house-merge-C-20261129.json",
    "callees": [
     "0x0047C480",
@@ -350,9 +350,9 @@
   },
   {
    "address": "0x0046C500",
-   "name": "pharaoh_house_split_3x3",
-   "source": "game/building/house_merge.c",
-   "header": "game/include/pharaoh/building/house_merge.h",
+   "name": "HouseSplit3x3",
+   "source": "game/building/HouseMerge.c",
+   "header": "game/building/HouseMerge.h",
    "evidence": "evidence/bulk-g2-house-merge-C-20261129.json",
    "callees": [
     "0x0047C480",
@@ -364,9 +364,9 @@
   },
   {
    "address": "0x0046CB30",
-   "name": "pharaoh_house_shrink_3x3",
-   "source": "game/building/house_merge.c",
-   "header": "game/include/pharaoh/building/house_merge.h",
+   "name": "HouseShrink3x3",
+   "source": "game/building/HouseMerge.c",
+   "header": "game/building/HouseMerge.h",
    "evidence": "evidence/bulk-g2-house-merge-C-20261129.json",
    "callees": [
     "0x0047C480",
@@ -380,9 +380,9 @@
   },
   {
    "address": "0x0046CCF0",
-   "name": "pharaoh_house_shrink_4x4",
-   "source": "game/building/house_merge.c",
-   "header": "game/include/pharaoh/building/house_merge.h",
+   "name": "HouseShrink4x4",
+   "source": "game/building/HouseMerge.c",
+   "header": "game/building/HouseMerge.h",
    "evidence": "evidence/bulk-g2-house-merge-C-20261129.json",
    "callees": [
     "0x0047C480",
@@ -396,9 +396,9 @@
   },
   {
    "address": "0x0046D480",
-   "name": "pharaoh_native_settlements_build",
-   "source": "game/population/native_settlements.c",
-   "header": "game/include/pharaoh/population/native_settlements.h",
+   "name": "NativeSettlementsBuild",
+   "source": "game/population/NativeSettlements.c",
+   "header": "game/population/NativeSettlements.h",
    "evidence": "evidence/bulk-g2-native-settlements-C-20261129.json",
    "callees": [
     "0x0047C480",
@@ -411,9 +411,9 @@
   },
   {
    "address": "0x0046E180",
-   "name": "pharaoh_city_ratings_update",
-   "source": "game/city/rating_updates.c",
-   "header": "game/include/pharaoh/city/rating_updates.h",
+   "name": "CityRatingsUpdate",
+   "source": "game/city/RatingUpdates.c",
+   "header": "game/city/RatingUpdates.h",
    "evidence": "evidence/bulk-g2-city-ratings-C-20261129.json",
    "callees": [
     "0x0046E1C0",
@@ -427,9 +427,9 @@
   },
   {
    "address": "0x0046E1E0",
-   "name": "pharaoh_city_ratings_update_prosperity",
-   "source": "game/city/rating_updates.c",
-   "header": "game/include/pharaoh/city/rating_updates.h",
+   "name": "CityRatingsUpdateProsperity",
+   "source": "game/city/RatingUpdates.c",
+   "header": "game/city/RatingUpdates.h",
    "evidence": "evidence/bulk-g2-city-ratings-C-20261129.json",
    "callees": [
     "0x004C38F0",
@@ -442,9 +442,9 @@
   },
   {
    "address": "0x0046E970",
-   "name": "pharaoh_city_ratings_update_kingdom",
-   "source": "game/city/rating_updates.c",
-   "header": "game/include/pharaoh/city/rating_updates.h",
+   "name": "CityRatingsUpdateKingdom",
+   "source": "game/city/RatingUpdates.c",
+   "header": "game/city/RatingUpdates.h",
    "evidence": "evidence/bulk-g2-city-ratings-C-20261129.json",
    "callees": [
     "0x004CDE40",
@@ -456,9 +456,9 @@
   },
   {
    "address": "0x0046EF50",
-   "name": "pharaoh_city_ratings_update_monument",
-   "source": "game/city/rating_updates.c",
-   "header": "game/include/pharaoh/city/rating_updates.h",
+   "name": "CityRatingsUpdateMonument",
+   "source": "game/city/RatingUpdates.c",
+   "header": "game/city/RatingUpdates.h",
    "evidence": "evidence/bulk-g2-city-ratings-C-20261129.json",
    "callees": [
     "0x004F78A0",

@@ -1,15 +1,15 @@
-"""Generate game/platform/windows_city_ui_menu_rows.inc from the pinned Pharaoh.exe.
+"""Generate game/platform/WindowsCityUiMenuRows.inc from the pinned Pharaoh.exe.
 
 Usage: python -I tools/gen_menu_rows.py <path-to-Pharaoh.exe>
-Reads the header records in windows_city_ui_defaults.inc (item VA at +8, count at +12)
+Reads the header records in WindowsCityUiDefaults.inc (item VA at +8, count at +12)
 and copies each native 16-byte item row raw (relative_y, text_entry, 12 native bytes).
 """
 import os, re, struct, sys
 
 exe_path = sys.argv[1]
 clean = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-inc_path = os.path.join(clean, 'game', 'platform', 'windows_city_ui_defaults.inc')
-out_path = os.path.join(clean, 'game', 'platform', 'windows_city_ui_menu_rows.inc')
+inc_path = os.path.join(clean, 'game', 'platform', 'WindowsCityUiDefaults.inc')
+out_path = os.path.join(clean, 'game', 'platform', 'WindowsCityUiMenuRows.inc')
 
 data = open(exe_path, 'rb').read()
 pe = struct.unpack_from('<I', data, 0x3c)[0]
@@ -58,8 +58,8 @@ for group in ('native_game_menu', 'native_editor_menu'):
     prefix = 'game' if group == 'native_game_menu' else 'editor'
     for index, (va, count) in enumerate(hs):
         # Game rows are mutable: their text_entry words are the native labels
-        # that the option actions update at runtime (see windows_menu_state.c).
-        kind = 'static PharaohMenuDropdownRow' if prefix == 'game' else 'static const PharaohMenuDropdownRow'
+        # that the option actions update at runtime (see WindowsMenuState.c).
+        kind = 'static MenuDropdownRow' if prefix == 'game' else 'static const MenuDropdownRow'
         lines.append('%s %s_rows_%d[%d] = {' % (kind, prefix, index, count))
         for raw in rows(va, count):
             rel, text = struct.unpack_from('<hh', raw, 0)

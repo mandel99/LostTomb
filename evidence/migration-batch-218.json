@@ -1,0 +1,39 @@
+{
+  "batch": 218,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Source layout and names: headers beside their sources, no project prefix, named type constants; no function migrated",
+  "method": "A tokenizer renamed every declared identifier and file; evidence/source-name-map.json maps the former names. Building, walker and resource types lost their prefix (Firehouse, Fireman, Pottery) and local copies of those constants were replaced by the shared enums.",
+  "named": 0,
+  "left_open": "Objects whose base name occurs twice were not compared. No game was launched.",
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "42cd2114b22c8540b0d4a7a20e9ef2ffb366fa4109e1dfab1f7894f6540fe661",
+    "library_sha256": "74c5e59ddd4950f6050d6a077a2f3ed44a2611c5dfe72ca2b9592d678eccd44e",
+    "executable_sha256": "eb54d9f34198ad6b0f306c367f70d962b16b77519ed1ee189f5bd1b240b4a7f2",
+    "cmake_sha256": "fca0839019fbce05d62a61eee82b469dff32f090a5886325f43de78191438fb3",
+    "migration_workflow_sha256": "16054ee82f7de43deddae845ca4a5132e36b0fde248207410f1cb0e607321cd9"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX",
+    "result": "0 warnings"
+  },
+  "rename_check": {
+    "objects_compared": 1007,
+    "code_bytes": 1670393,
+    "objects_with_identical_code_and_data": 1002,
+    "objects_differing_only_in_read_only_data": 5,
+    "read_only_difference": "field names spelled in diagnostic texts, and the order of two constant tables in WindowsAdvisors",
+    "relocations_compared": 32786,
+    "relocation_targets_with_two_names": 0
+  },
+  "native_comparison_sample": {
+    "functions": 342,
+    "cases_each": 15,
+    "equal": 317,
+    "not_comparable": 25,
+    "different": 0,
+    "note": "The not comparable ones are skipped or uncovered by the former harness and names as well."
+  }
+}

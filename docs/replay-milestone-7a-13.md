@@ -2,7 +2,7 @@
 Commits: b6408bd9 8e0a6669 0e246264 (god effects) 09b35f7b (CRT heap) 00f42c1a (pyramid construction)
 283d5a44 (flood canals, work camp) fddabb06 (storage source, laborer jobs) 468a5cb6 e1e9c658 (monument laborer checks).
 Mechanism (README.md): fixture-<cohort>.c builds the clean contexts on native addresses (PTR macro),
-prepare.ps1 -GhidraPid <pid> -Cohort <name> links it against Release pharaoh_game.lib (needs a new
+prepare.ps1 -GhidraPid <pid> -Cohort <name> links it against Release game.lib (needs a new
 ValidateSet value), run-<cohort>-cohort.py seeds identical memory for native and C and compares AL/EAX,
 watched buffers and ordered calls inside the Ghidra JVM agent.
 Suggested cohorts (self-contained, few host callbacks): pyramid construction (8, 0x004EE5D0..0x004F3890),

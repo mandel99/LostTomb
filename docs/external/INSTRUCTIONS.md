@@ -18,9 +18,9 @@ behaves exactly like the native code.
     to the clean style, but confirm every detail against the disassembly.
     Earlier ports found real differences, e.g. an optional check that is
     always performed natively, or a wrong field offset.
-- `game/include/`: all current clean headers (record structs such as
-  `PharaohBuildingTypeRecord` in `building/type_queries.h`,
-  `PharaohWalkerQueryRecord` in `walker/record_queries.h`, and every owner
+- `game/`: all current clean headers (record structs such as
+  `BuildingTypeRecord` in `building/type_queries.h`,
+  `WalkerQueryRecord` in `walker/record_queries.h`, and every owner
   signature).
 - `clean_owners.csv`: native address → clean C owner, header and source.
 - `examples/`: finished translations in the required style.
@@ -48,22 +48,24 @@ behaves exactly like the native code.
    a name, use a small `memcpy` or byte helper with the hex offset
    (examples show the pattern). Add `_Static_assert` for any layout you
    introduce.
-6. Naming: `pharaoh_<area>_<what>` in snake_case. Put the native address in
+6. Naming: functions, types and enum constants in PascalCase (`FinanceAdvisorChangeTax`,
+   `BuildingTypeRecord`, `Firehouse`), fields, parameters and variables in
+   camelCase (`taxRate`); no project prefix. Put the native address in
    a comment on the definition or prototype (`/* 0x00456FC0 */`).
 7. No `FUN_`, `DAT_`, `Original…`, `Restore…`, inline assembly or casts of
    integer constants to pointers in the code.
 8. Functions that cannot be expressed in C (compiler/SEH helpers that
    rewrite `fs:[0]` or the caller's frame, `_chkstk`, `__EH_prolog`) are
    not translated; list them with the reason.
-9. C11, MSVC /W4 /WX clean, x86. Include only headers under `game/include`
+9. C11, MSVC /W4 /WX clean, x86. Include only headers under `game`
    or the C standard library (`<windows.h>` only for OS imports the native
    code calls).
 
 ## Output format (per function or per small module)
-- `game/<module>/<file>.c` and `game/include/pharaoh/<module>/<file>.h`
+- `game/<module>/<file>.c` and `game/<module>/<file>.h`
   (new files; group related functions in one module).
 - One line per function in `done.jsonl`:
-  `{"address":"0x00XXXXXX","name":"pharaoh_…","source":"game/…c","header":"game/include/pharaoh/…h","callees":["0x…"],"notes":"native facts checked"}`
+  `{"address":"0x00XXXXXX","name":"ClassMethod…","source":"game/…c","header":"game/…h","callees":["0x…"],"notes":"native facts checked"}`
 - Skipped functions: `{"address":"0x…","skipped":"reason"}`.
 
 Return the files as a zip that preserves these paths. The project

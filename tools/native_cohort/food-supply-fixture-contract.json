@@ -889,7 +889,7 @@
     ],
     "real_post_entry_observer": {
       "native": "004E2970, message atESP+4 must94",
-      "C": "pharaoh_city_warning_post, message atESP+8 (context atESP+4) must94",
+      "C": "CityWarningPost, message atESP+8 (context atESP+4) must94",
       "note": "An entry observer records arguments and resumes actualcode, with no return substitution. With disabledtextgates, writesalone cannot distinguish postingversusnotposting; use actualcall/readgate observation to qualify active warningbranch."
     }
   },

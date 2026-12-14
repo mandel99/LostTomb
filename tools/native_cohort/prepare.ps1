@@ -6,8 +6,8 @@ $root=Split-Path (Split-Path $clean -Parent) -Parent
 $out=Join-Path $env:TEMP 'losttomb-ghidra-native-comparison'
 $jdk=Join-Path $env:USERPROFILE '.codex/tools/jdk-21.0.12.101-hotspot/bin'
 $ghidra=Join-Path $root 'ghidra_12.1.4_PUBLIC'
-$lib=Join-Path $clean 'build/bootstrap-vs2022-win32/Release/pharaoh_game.lib'
-if(-not(Test-Path -LiteralPath $lib)){throw 'Build the Release pharaoh_clean_bootstrap target first'}
+$lib=Join-Path $clean 'build/bootstrap-vs2022-win32/Release/game.lib'
+if(-not(Test-Path -LiteralPath $lib)){throw 'Build the Release LostTomb target first'}
 $null=Get-Process -Id $GhidraPid -ErrorAction Stop
 New-Item -ItemType Directory -Path $out -Force|Out-Null
 foreach($name in @('LostTombNativeComparisonAgent.java','LostTombAttach.java','fixture-placement.c','compare-placement.py','run-placement-cohort.py','run-placement-extra.py','placement-spec.json','fixture-warnings.c','compare-warnings.py','run-warnings-cohort.py','warnings-spec.json','fixture-sites.c','run-site-cohort.py','run-root-support-cohort.py','entertainment-fixture-contract.json','food-supply-fixture-contract.json','fixture-floods.c','run-floods-cohort.py','fixture-storage.c','run-storage-cohort.py')){Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination (Join-Path $out $name) -Force}
@@ -30,14 +30,14 @@ if($LASTEXITCODE){throw 'Diagnostic JAR creation failed'}
 $vc='C:/Program Files (x86)/Microsoft Visual Studio/2022/BuildTools/VC/Auxiliary/Build/vcvars32.bat'
 $runtime='/MD';$linkOptions='';$runtimeLibs=''
 if($Cohort -ne 'placement'){$runtime='/MT';$linkOptions='/NODEFAULTLIB:MSVCRT ';$runtimeLibs='libcmt.lib libvcruntime.lib libucrt.lib kernel32.lib ucrt.lib '}
-$lines=@('@echo off',('call "'+$vc+'" >nul'),'if errorlevel 1 exit /b %errorlevel%',('cl.exe /nologo /std:c11 /W4 /WX /O2 /Oi /Gy /GS- '+$runtime+' /I"'+$clean+'/game/include" /Fo"'+$out+'/fixture-'+$Cohort+'.obj" /c "'+$out+'/fixture-'+$Cohort+'.c"'),'if errorlevel 1 exit /b %errorlevel%',('link.exe /nologo /DLL /NOENTRY /MACHINE:X86 /BASE:0x10000000 /FIXED /DYNAMICBASE:NO /OPT:REF '+$linkOptions+'/OUT:"'+$out+'/'+$Cohort+'-fixture.dll" /MAP:"'+$out+'/'+$Cohort+'-fixture.map" "'+$out+'/fixture-'+$Cohort+'.obj" "'+$lib+'" '+$runtimeLibs+'user32.lib gdi32.lib winmm.lib ole32.lib shell32.lib comdlg32.lib advapi32.lib msimg32.lib dxguid.lib ddraw.lib'),'exit /b %errorlevel%')
+$lines=@('@echo off',('call "'+$vc+'" >nul'),'if errorlevel 1 exit /b %errorlevel%',('cl.exe /nologo /std:c11 /W4 /WX /O2 /Oi /Gy /GS- '+$runtime+' /I"'+$clean+'/game" /Fo"'+$out+'/fixture-'+$Cohort+'.obj" /c "'+$out+'/fixture-'+$Cohort+'.c"'),'if errorlevel 1 exit /b %errorlevel%',('link.exe /nologo /DLL /NOENTRY /MACHINE:X86 /BASE:0x10000000 /FIXED /DYNAMICBASE:NO /OPT:REF '+$linkOptions+'/OUT:"'+$out+'/'+$Cohort+'-fixture.dll" /MAP:"'+$out+'/'+$Cohort+'-fixture.map" "'+$out+'/fixture-'+$Cohort+'.obj" "'+$lib+'" '+$runtimeLibs+'user32.lib gdi32.lib winmm.lib ole32.lib shell32.lib comdlg32.lib advapi32.lib msimg32.lib dxguid.lib ddraw.lib'),'exit /b %errorlevel%')
 [IO.File]::WriteAllText((Join-Path $out ('build-'+$Cohort+'.cmd')),($lines -join "`r`n")+"`r`n")
 & cmd.exe /c "$out/build-$Cohort.cmd"
 if($LASTEXITCODE){throw 'Fixture DLL link failed'}
 if($Cohort -ne 'placement'){Write-Output ('Prepared '+$Cohort+' cohort with actual static CRT memory routines');return}
 $map=Get-Content -Raw (Join-Path $out 'placement-fixture.map')
 $targets=@{}
-foreach($name in @('pharaoh_monument_no_progress','pharaoh_monument_tile_is_free','pharaoh_abu_simbel_tile_is_free','pharaoh_royal_tomb_terrain_allowed','pharaoh_lighthouse_tile_is_free')){
+foreach($name in @('MonumentNoProgress','MonumentTileIsFree','AbuSimbelTileIsFree','RoyalTombTerrainAllowed','LighthouseTileIsFree')){
  $m=[regex]::Match($map,'\s_'+$name+'\s+([0-9A-Fa-f]{8})\s')
  if(-not $m.Success){throw ('Actual C trace symbol absent: '+$name)}
  $targets[$name]=[Convert]::ToInt64($m.Groups[1].Value,16)

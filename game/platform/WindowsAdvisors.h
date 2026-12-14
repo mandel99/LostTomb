@@ -1,0 +1,101 @@
+#pragma once
+
+#include <stdint.h>
+
+#include "platform/WindowsStartupHost.h"
+#include "runtime/CameraScroll.h"
+#include "platform/WindowsSimulation.h"
+#include "scenario/MissionScene.h"
+#include "ui/MessageDialogLive.h"
+#include "ui/WindowStateActions.h"
+
+/* Host owner of the advisor window (window 7): open 0x0040A0E0, tab action
+   0x0040B4E0, background 0x00520EA0, foreground 0x00521060 and the window 7
+   branch of the input dispatcher 0x004D8310. */
+typedef struct WindowsAdvisors WindowsAdvisors;
+
+WindowsAdvisors *WindowsAdvisorsCreate(WindowsStartupHost *host,
+    MissionScene *scene, WindowsSimulation *simulation, uint8_t *currentWindow);
+void WindowsAdvisorsDestroy(WindowsAdvisors *advisors);
+/* The request dispatch 0x0044C1A0 over the live city, refreshed by each call;
+   NULL while one of its owners is missing. */
+const struct RequestDispatchContext *WindowsAdvisorsRequestDispatch(
+    WindowsAdvisors *advisors);
+/* Runtime cells of the world map: the 51 animation slots due this frame
+   (0x00605B38, 0x0040F270) that the banners advance through 0x0052F790, and
+   the image draw state whose crop is the map view (0x00D3B56C/0x00D3B568
+   scroll, 0x00D3B574/0x00D3B570 size) that 0x0053E590 applies to the
+   background 0x00F56DB4 in windows 0x14 and 0x15, and the image clip
+   (0x00D3B55C/0x00D3B554/0x00D3B558/0x00D3B550) the map narrows to its insets. */
+struct ImageDrawState;
+struct SpriteClipState;
+void WindowsAdvisorsBindRuntimeCells(WindowsAdvisors *advisors,
+    const uint8_t *animationDue, struct ImageDrawState *imageState,
+    struct SpriteClipState *imageClip);
+
+/* The victory cheat flag 0x00E38DD7 that 0x004EA770 clears. */
+void WindowsAdvisorsBindVictoryCheated(WindowsAdvisors *advisors,
+    uint8_t *cheated);
+
+/* Native 0x0040A0E0 for the advisor in the button parameter (D3B198). */
+void WindowsAdvisorsOpen(void *advisors);
+/* The open context the advisor hotkeys 0x00416990 pass to 0x0040A0E0, after
+   binding the advisor initialize owners; NULL while they are unbound. */
+struct AdvisorOpenContext;
+const struct AdvisorOpenContext *WindowsAdvisorsHotkeyContext(
+    WindowsAdvisors *advisors);
+
+/* Windows drawn by the advisor owner: 7, labor priority 0x2A and the request
+   dialogs 0x2C salary, 0x2D donate, 0x2E gift. */
+int WindowsAdvisorsOwnsWindow(uint8_t window);
+
+/* Window 7 frame: background, foreground and input. Returns 0 when the
+   window cannot be drawn (no draw owners yet). The world map (window 0x14)
+   scrolls by the edge direction 0x004CF660 of `scroll`. */
+int32_t WindowsAdvisorsFrame(WindowsAdvisors *advisors,
+    int32_t mouseX, int32_t mouseY, const CameraScrollInput *scroll);
+
+/* The cells the editor sidebar's Kingdom button 0x0040B590 enters the
+   empire editor (window 0x15) with; NULL while the world map is unbound. */
+struct EditorCityRouteLiveContext;
+const struct EditorCityRouteLiveContext *WindowsAdvisorsEditorRoute(
+    WindowsAdvisors *advisors);
+/* 0x004264D0 with the callback 0x0051F780 and mode 1 over the advisors'
+   popup window, for the editor windows of the city UI. */
+void WindowsAdvisorsEditorPopup(void *advisors, int32_t message);
+/* The modal box 0x00538CD0 of the editor's empire button 0x00409FA0, which
+   it shows in the 640x480 mode (0x00E38E68 == 1); NULL keeps the button
+   from reading the display mode. */
+void WindowsAdvisorsBindMessageBox(WindowsAdvisors *advisors,
+    MessageBoxModalState *state, const MessageBoxModalOperations *operations);
+/* The window video state and stop 0x00539170 the message dialog close
+   0x004C7F30 uses when a video message closes. */
+void WindowsAdvisorsBindMessageVideo(WindowsAdvisors *advisors,
+    SmackerWindowVideoState *video, const SmackerWindowVideoStopOperations *stop);
+/* The advisor panel origin 0x00F53F0C/0x00F53F08 (x, y); NULL without advisors. */
+void WindowsAdvisorsPanelCells(WindowsAdvisors *advisors,
+    int32_t **x, int32_t **y);
+/* The advisors' popup state 0x00705704..0x00705718 (window 0x3F). */
+PopupWindowState *WindowsAdvisorsPopup(WindowsAdvisors *advisors);
+/* The city's demolition question 0x004743F0 opens that popup: arm copies the
+   window 0x00E38DDA and the UI origin into it, show makes the opened popup the
+   current window. */
+void WindowsAdvisorsArmPopup(WindowsAdvisors *advisors);
+void WindowsAdvisorsShowPopup(WindowsAdvisors *advisors);
+/* 0x0040A260, the tax arrows of the palace and tax collector panels. */
+void WindowsAdvisorsChangeTax(void *advisors, uint32_t token);
+/* 0x004C7F30 over the message dialog cells; NULL while they are unbound. */
+const MessageDialogLiveCloseContext *WindowsAdvisorsDialogClose(
+    WindowsAdvisors *advisors);
+/* 0x004C7770 for windows 0x13 and 0x4A while the message video flag
+   0x00D3B180 is set; returns 0 while the dialog is unbound. */
+int32_t WindowsAdvisorsMessageVideoInput(WindowsAdvisors *advisors,
+    int32_t mouseX, int32_t mouseY);
+/* 0x00407C10: the arrow keys move the empire editor's selected object by
+   `step` pixels (direction 0 up, 2 right, 4 down, 6 left). */
+void WindowsAdvisorsEmpireNudge(WindowsAdvisors *advisors,
+    int32_t direction, int32_t step);
+/* The owner of the empire file slot load 0x00444270 the empire editor's
+   Reset (0x004074C0) runs; NULL leaves it logged. */
+void WindowsAdvisorsBindEmpireLoad(WindowsAdvisors *advisors,
+    void (*load)(void *owner, int32_t slot), void *owner);

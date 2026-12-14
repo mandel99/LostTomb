@@ -1,5 +1,5 @@
 import pathlib,os,json,struct,runpy,time
-D=pathlib.Path(os.environ['TEMP'])/'losttomb-ghidra-native-comparison';g=runpy.run_path(str(D/'compare-placement.py'));chunk,call,request=[g[n] for n in ['chunk','call','request']];DLL,EXPORT,REG=[g[n] for n in ['DLL','EXPORT','REG']];traceaddr=json.loads((D/'placement-trace-addresses.json').read_text());spec=json.loads((D/'placement-spec.json').read_text());native_pred=[0x4e5310,0x401440,0x547de0,0x4e6620];Cpred=[traceaddr[n] for n in ['pharaoh_monument_tile_is_free','pharaoh_abu_simbel_tile_is_free','pharaoh_royal_tomb_terrain_allowed','pharaoh_lighthouse_tile_is_free']];SELF=0x20000000;VT=0x20020000;CASE=0x200f0000;SP=0x30010000;CELL=114*228+114;BLD=0x7999d8;STOP=0x40000000;cases=[]
+D=pathlib.Path(os.environ['TEMP'])/'losttomb-ghidra-native-comparison';g=runpy.run_path(str(D/'compare-placement.py'));chunk,call,request=[g[n] for n in ['chunk','call','request']];DLL,EXPORT,REG=[g[n] for n in ['DLL','EXPORT','REG']];traceaddr=json.loads((D/'placement-trace-addresses.json').read_text());spec=json.loads((D/'placement-spec.json').read_text());native_pred=[0x4e5310,0x401440,0x547de0,0x4e6620];Cpred=[traceaddr[n] for n in ['MonumentTileIsFree','AbuSimbelTileIsFree','RoyalTombTerrainAllowed','LighthouseTileIsFree']];SELF=0x20000000;VT=0x20020000;CASE=0x200f0000;SP=0x30010000;CELL=114*228+114;BLD=0x7999d8;STOP=0x40000000;cases=[]
 def add(label,op,sel=0,terrain=0,part=0,count=2,mode='clear',building=None):cases.append(dict(label=label,op=op,sel=sel,terrain=terrain,part=part,count=count,mode=mode,building=building))
 for p in range(4):
  for terrain in [0,2,0x20000002,0x40]:
@@ -47,7 +47,7 @@ for index,c in enumerate(cases):
  elif op in [6,7]:entry=int(spec[sel][4 if op==6 else 5],16);args=[CELL] if op==6 else [];pop=4 if op==6 else 0
  else:entry=0x4e5790;args=[SELF,c['terrain'],count];pop=12
  rn=request(entry,writes,args);rc=request(EXPORT['fixture_run'],DLL+writes,[CASE]);rn['watch']=watch;rc['watch']=watch
- if op in [7,8]:rn['trace']=[{'address':'4e52d0','tag':'progress','stack_offsets':[4,8]}];rc['trace']=[{'address':f"{traceaddr['pharaoh_monument_no_progress']:x}",'tag':'progress','stack_offsets':[8,12]}]
+ if op in [7,8]:rn['trace']=[{'address':'4e52d0','tag':'progress','stack_offsets':[4,8]}];rc['trace']=[{'address':f"{traceaddr['MonumentNoProgress']:x}",'tag':'progress','stack_offsets':[8,12]}]
  elif op in [4,5,6]:rn['trace']=[{'address':f'{native_pred[pred]:x}','tag':'predicate','stack_offsets':[4,8]}];rc['trace']=[{'address':f'{Cpred[pred]:x}','tag':'predicate','stack_offsets':[8,12]}]
  a=call(rn);b=call(rc);issues=[]
  if not a.get('ok') or not b.get('ok'):issues.append(['execution',a.get('error'),b.get('error')])

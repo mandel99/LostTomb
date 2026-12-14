@@ -13,14 +13,14 @@ python -I tools/unicorn_diff/lt_diff.py run --only 0x00442870 --cases 200
 ```
 
 Requirements: the GOG `Pharaoh.exe` (SHA-256 checked), the Release
-`pharaoh_game.lib` from `build.ps1`, VS2022 Build Tools (Win32) and Unicorn
+`game.lib` from `build.ps1`, VS2022 Build Tools (Win32) and Unicorn
 2.1.4 (loaded from the sibling `PH Local Decompile` offline dependency folder;
 `capstone` from the default Python).
 
 ## How it works
 
 `prepare` reads the function's prototype and its context/operation structs
-from `game/include`. Context pointers take the native address written in the
+from `game`. Context pointers take the native address written in the
 field comment (`/* 0x007999D8 */`, also shorthand `0x00784C50/54/48`), a small
 field-name default table, or a nested generated instance for embedded
 context/operation types. A data field ignores addresses inside `.text`
@@ -152,7 +152,7 @@ behaviour (stubbed) or whole-game state.
   (8 bytes for a binary64, as the CRT converter 0x00568C8B writes under
   0x00564225); direct stubs write it too.
 - `"bind": ["StructName"]` binds a parameter struct like a context although
-  its name has no binding suffix (PharaohListScrollInput); `"fields"` then
+  its name has no binding suffix (ListScrollInput); `"fields"` then
   names the members shared by several native owners (the list count and
   origin cells).
 - A `"fields"` key may be a member path such as `"library.parts"`: the
@@ -168,7 +168,7 @@ behaviour (stubbed) or whole-game state.
 - A first pointer parameter bound to a global is passed to a thiscall native
   in ECX when the remaining arguments fill its callee-cleaned stack (the
   campaign index 0x006FDD08). The CRT `rand()` seed 0x00604950 binds
-  `PharaohCrtRandom *random` and `*crt_random` parameters by default.
+  `CrtRandom *random` and `*crt_random` parameters by default.
 - A `"params"` value `"=EXPR"` may name `$I`: the native then takes a record
   index on the stack, drawn like a `"ranges"` index, and the C expression
   builds its logical view from that record (the overlay building views of
@@ -191,8 +191,8 @@ behaviour (stubbed) or whole-game state.
 - A field comment of bare six-digit data addresses (`/* E38DDA/E38DCA */`,
   `/* D3B198, note */`) binds like the `0x` form; only addresses past
   `.text` count, so offsets and code addresses are not read as globals.
-- A `PharaohPercentageScaleStatus` return (the status of a native idiv
-  fault) is compared as `void`; a `PharaohPercentageScaleResult` return is
+- A `PercentageScaleStatus` return (the status of a native idiv
+  fault) is compared as `void`; a `PercentageScaleResult` return is
   compared through its `value`, the native EAX (0x004CDE60).
 - A `"fields"` value `"*0xADDR"` makes a member hold the value stored at a
   native global (the target pointers and completion of the numeric dialog

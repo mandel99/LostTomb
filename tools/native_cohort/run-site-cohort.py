@@ -75,10 +75,10 @@ def execute(c):
  if op==7:rn['registers']['ECX']='785d70'
  if op in (8,9):rn['registers']['ECX']=f'{0x785d74+x*124:x}'
  trace=[]
- if op==0:trace=[(0x47c880,symbol('pharaoh_map_empty_rectangle_fits'),'rectangle',[4,8,12,16,20,24,28],[8,12,16,20,24,28,32])]
- if op in (2,3):trace=[(0x46f9a0,symbol('pharaoh_map_grid_size_reaches_outside'),'bounds',[4,8,12],[8,12,16])]
- if op==4:trace=[(0x542ad0,symbol('pharaoh_sun_temple_progress'),'progress',[4,8],[8,12])]
- if op==5:trace=[(0x4e2970,symbol('pharaoh_city_warning_post'),'warning',[4],[8])]
+ if op==0:trace=[(0x47c880,symbol('MapEmptyRectangleFits'),'rectangle',[4,8,12,16,20,24,28],[8,12,16,20,24,28,32])]
+ if op in (2,3):trace=[(0x46f9a0,symbol('MapGridSizeReachesOutside'),'bounds',[4,8,12],[8,12,16])]
+ if op==4:trace=[(0x542ad0,symbol('SunTempleProgress'),'progress',[4,8],[8,12])]
+ if op==5:trace=[(0x4e2970,symbol('CityWarningPost'),'warning',[4],[8])]
  rn['trace']=[{'address':f'{a:x}','tag':tag,'stack_offsets':n} for a,b,tag,n,z in trace];rc['trace']=[{'address':f'{b:x}','tag':tag,'stack_offsets':z} for a,b,tag,n,z in trace]
  a=call(rn);b=call(rc);issues=[]
  if not a.get('ok') or not b.get('ok'):issues.append(['execution',a.get('error'),b.get('error'),a.get('pc'),b.get('pc')])

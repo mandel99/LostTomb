@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = ROOT / "evidence" / "rea-map-ring-050.json"
-OUTPUT = ROOT / "game" / "map" / "map_ring_coordinates.inc"
+OUTPUT = ROOT / "game" / "map" / "MapRingCoordinates.inc"
 EXPECTED_EXE_SHA256 = (
     "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d"
 )
@@ -76,7 +76,7 @@ def main() -> None:
             pairs = [struct.unpack_from("<bb", coordinate_bytes, cursor + i * 2)
                      for i in range(count)]
             cursor += count * 2
-            lines.append(f"static const PharaohRingTile {name}[{count}] = {{")
+            lines.append(f"static const RingTile {name}[{count}] = {{")
             for start in range(0, count, 8):
                 chunk = pairs[start:start + 8]
                 lines.append("    " + ", ".join(
@@ -87,8 +87,8 @@ def main() -> None:
                 f"{{ {name}, {count} }}"
             )
 
-    lines.append("static const PharaohRingCoordinateList")
-    lines.append("    pharaoh_building_ring_coordinates[5][6] = {")
+    lines.append("static const RingCoordinateList")
+    lines.append("    buildingRingCoordinates[5][6] = {")
     for entries in size_lists:
         lines.append("    { " + ", ".join(entries) + " },")
     lines += ["};", ""]

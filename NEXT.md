@@ -2,7 +2,7 @@
 
 ## City view native layout (2026-12-05, Unicorn batch 14)
 
-18 batch-14 functions are skipped because `PharaohCityViewContext` is a C view.
+18 batch-14 functions are skipped because `CityViewContext` is a C view.
 Native layout found in the pinned EXE:
 
 - Projection header 0x0070E40C: map width, height, origin x, origin y,
@@ -20,16 +20,16 @@ Native layout found in the pinned EXE:
 - Visible bounds written by 0x004DDF90: min x 0x00E94DD0, max x 0x00E94DCC,
   min y 0x00E94DC8, max y 0x00E94DC4. 0x004DE080 also reads 0x006FDC50 and the
   editor flag 0x00605A3C and sets the redraw byte 0x00E38DCA.
-- The C writes `state->redraw_requested` (city_view.c, kingdom_access.c), which
+- The C writes `state->redraw_requested` (CityView.c, KingdomAccess.c), which
   nothing reads: the native redraw byte 0x00E38DCA is not set there.
 
-Next: give `PharaohCityViewState` the 0x0070E430 layout, move the camera and
+Next: give `CityViewState` the 0x0070E430 layout, move the camera and
 visible bounds to their own globals, and point the context's redraw flag at
 0x00E38DCA; then bind the context and rerun the skipped functions.
 
 ## Camera scroll direction (2026-12-06, Unicorn batch 18)
 
-pharaoh_camera_scroll_direction (0x004CF660) now matches the native in 60 of
+CameraScrollDirection (0x004CF660) now matches the native in 60 of
 60 Unicorn cases. It reads cursor 0x00E38DC4/C0, screen 0x00E38DB8/B4, the
 request flag 0x00E38DCC and the edge flags 0x00E92E30 (west), 0x00E92E2C
 (east), 0x00E92E38 (north), 0x00E92E34 (south). The tick gate is 0x004DDD60
@@ -46,13 +46,13 @@ West wins over east when both are set.
 0x004264D0 opens window 0x3F. It keeps the return window (70570C), the popup
 origin 80 pixels inside the 640x480 area (E38DA8/E38DA4 + 0x50, 705718/705714),
 the text id (705710), the button count (705708) and the callback (705704).
-The fields of PharaohPopupWindowState once called mouse_x/mouse_y are this
+The fields of PopupWindowState once called mouse_x/mouse_y are this
 origin and are now named origin_x/origin_y.
 
-Hosted in windows_advisors.c (advisor_popup_open, popup_frame):
+Hosted in WindowsAdvisors.c (advisor_popup_open, popup_frame):
 - Background 0x00425570 is drawn over the frozen page on a redraw. The
   foreground 0x00425640 and input 0x00426530 run every frame.
-- The draw owners come from pharaoh_windows_city_ui_bind_popup_message:
+- The draw owners come from WindowsCityUiBindPopupMessage:
   panel 0x00536820, catalog text 0x004CCB30/0x004CCFD0, width 0x004CC6C0 and
   the image buttons 0x00425730.
 - Image buttons 0x005C8168: accept 0x00426590 (PopUpValidationConfirm) at
@@ -101,14 +101,14 @@ Not translation errors (see tools/unicorn_diff/triage.json):
   noreturn callee returns, so the native runs on into the next function.
 - The royal tomb terrain test 0x00547DE0 reads the special part at +0x50 of
   the native C++ placement object; the C object layout is a model.
-- 0x0056172C cannot link yet: the PharaohCrtEhHost family has no owner for
+- 0x0056172C cannot link yet: the CrtEhHost family has no owner for
   0x00563844. 0x0052D630 hangs in Unicorn and is left out of the runs.
 - The UI panels 0x005305E0, 0x00530780, 0x00534320, 0x00537940, 0x0055A060
   and 0x0055BB90 fault on the C side only: their contexts are not bound yet.
 
 ## Batch 20 (2026-12-06, Unicorn batch 20)
 
-Fix found by Unicorn: pharaoh_laborer_pyramid_set_layout_target (0x004F3000)
+Fix found by Unicorn: LaborerPyramidSetLayoutTarget (0x004F3000)
 indexed the first-part tables one DWORD per size. The native tables hold one
 layout row per size: 0x80 bytes for the mastaba (0x005F5498, style 5) and
 0x3C0 bytes for the pyramid (0x005F3878). Fixed. The function now matches
@@ -125,7 +125,7 @@ Now bound to native globals:
 Native findings:
 - VictoryUpdateWinHouseCount (0x004F6AD0) caches the house count for the win
   level (0x00784C38) in 0x00EADB28 when the advisors open.
-- pharaoh_city_view_tile_from_screen (0x004F0AB0) inverts the isometric
+- CityViewTileFromScreen (0x004F0AB0) inverts the isometric
   projection with fixed constants per orientation: centre 230, and
   455 - 2 * origin for the turned views.
 
@@ -148,7 +148,7 @@ Native findings:
 - As a result, nine pyramid worker functions and three walker destination
   searches now match the native.
 
-Crocodile movement: pharaoh_walker_water_destination_live (0x004EC4A0) sets
+Crocodile movement: WalkerWaterDestinationLive (0x004EC4A0) sets
 the next step for each action:
 - Action 18 (eating) waits 250 + rnd % 100 ticks.
 - Action 19 (idle) tries the eight neighbours from a random direction. It
@@ -178,12 +178,12 @@ Native layouts adopted this batch:
 - The obelisk work spot tables are 0x00586B08 (small, 10 spots) and
   0x0058FE48 (large, 18 spots), 0x10 bytes per spot: walker type at +4 and
   the spot pointer at +8.
-- pharaoh_lighthouse_work_tile reads x/y from the 0x108-byte building record.
+- LighthouseWorkTile reads x/y from the 0x108-byte building record.
 
 ## Windows city input dispatcher (native 4D8310): wiring status
 
-Wired: `pharaoh_windows_city_ui_ingame_dispatch` (`game/platform/windows_city_ui.c`)
-is called from `windows_mission_runtime.c` for entry windows 1, 3 and 6, before
+Wired: `WindowsCityUiIngameDispatch` (`game/platform/WindowsCityUi.c`)
+is called from `WindowsMissionRuntime.c` for entry windows 1, 3 and 6, before
 the legacy navigation. It fills every member the host already owns (frame mouse,
 window, redraw/focus/ui-mouse fields, `city_transient` E94E14, editor flag,
 sidebar collapse and x positions, game/editor headers, minimap click and hover,
@@ -199,13 +199,13 @@ binding, do not guess):
 - `menu_bar`: CLOSED (commit 50301363). Owners from disassembly of native
   0x00426030: return window 705728, hovered item 70572C, active header 705724,
   refresh mode F53F74; hovered header = menu_focus 7056A8, selected = 705730.
-- `dropdown`: state objects are host-built now (`game/platform/windows_menu_state.c`,
-  `PharaohWindowsMenuState` in `windows_city_ui.c`). They bind the settings state
+- `dropdown`: state objects are host-built now (`game/platform/WindowsMenuState.c`,
+  `WindowsMenuState` in `WindowsCityUi.c`). They bind the settings state
   (settings file, sound device and stream operations, PostMessageA escape,
   saved defaults at 60579C, live current window, redraw and keep-open words), the
   menu state, and the five row labels, which are text_entry words of the mutable
   game row tables. Row tables are non-const; the editor tables stay const.
-  Row invokes are NULL-safe: `menu_dropdown_input.c` skips a NULL invoke.
+  Row invokes are NULL-safe: `MenuDropdownInput.c` skips a NULL invoke.
   Bound rows (native VA -> C owner):
   - Options: 402BC0 sound_open, 402EE0 sound_apply, 4032C0 speed_apply,
     402BE0 options_open, 40C7D0 classical names, 402E30 speed_open,
@@ -217,15 +217,15 @@ binding, do not guess):
     call_516BB0, call_516990, show_main_menu_window 004CB6A0, entry_mode and
     the file-selection state. None of these has a host owner.
   - File 418510 campaign continue: a typed translation exists
-    (`game/include/pharaoh/scenario/campaign_continue.h`), not wired to this state.
+    (`game/scenario/CampaignContinue.h`), not wired to this state.
   - File 402450 load, 402540 save, 402630 delete: load/save state
-    (`load_save_actions.h`), not this state.
+    (`LoadSaveActions.h`), not this state.
   - Help 4033F0 help and 403400 about: show_help is unbound. Both call
-    004C5BF0 (`pharaoh_message_dialog_show`), which needs a
-    PharaohMessageDialogOpenState owner.
+    004C5BF0 (`MessageDialogShow`), which needs a
+    MessageDialogOpenState owner.
   - Overseers 40A0E0 (all 13 rows; item id in row +12): the advisor action
-    with its own state (`advisor_open.h`). Address 409580 is not in any row.
-  Unresolved or host-local words (documented in `windows_menu_state.h`):
+    with its own state (`AdvisorOpen.h`). Address 409580 is not in any row.
+  Unresolved or host-local words (documented in `WindowsMenuState.h`):
   - tooltip secondary label 005C9062 (not in any game row table);
     kept in `tooltips_secondary_storage`.
   - option words 6DE510 (flags), E38EF0 (saved flags), F53F18 (dropdown latch),
@@ -240,27 +240,27 @@ binding, do not guess):
   members (tutorial, messages, build_menu, selection, construction, drag,
   finish), so no click reaches these actions yet. Click behaviour is not verified.
 - `build_menu` and the build click provider: `providers.build` is unbound in
-  `city_input_action_bindings.c`, so a category button cannot run yet. Needs
+  `CityInputActionBindings.c`, so a category button cannot run yet. Needs
   requirements, terrain rule, popup size table 5CF63C, popup counters
   7056F0/E8/E4, selection tick/variation/cells, editor 605A* fields, goal ids
   784DE0, cities, sprite libraries.
 - `map`, `construction`, `drag`, `finish`, `construction_place_ok`, `selection`:
-  runtime-owned construction state (`windows_mission_runtime.c`) must be passed in;
+  runtime-owned construction state (`WindowsMissionRuntime.c`) must be passed in;
   the selection pools (legion/warship/transport) have no host owner.
 - `tutorial`, `messages`, `tooltip`, `rotate` (trailing trigger, 705698),
   `top_info_left_edges`, `editor_map_preview`: no bound owner yet.
 
 Six-owner gate (2026-12-02): none of `tutorial`, `messages`, `selection`,
-`construction`, `drag`, `finish` is bound yet, so `pharaoh_city_ingame_dispatch`
+`construction`, `drag`, `finish` is bound yet, so `CityIngameDispatch`
 is still not reached. No code changed in this step. The blockers are below; each
 one needs state the Windows host does not expose.
-- `tutorial`: `PharaohTutorialCompletionContext` is `s->tutorial`
-  (`windows_simulation.c:1671`, private to that file). Also unbound:
+- `tutorial`: `TutorialCompletionContext` is `s->tutorial`
+  (`WindowsSimulation.c:1671`, private to that file). Also unbound:
   `allowed_legions` 784D2A (three WORDs) and `retained_parameters` (15-word
   block, native 4E0CF0). Blocker: an accessor on the simulation that returns the
   completion context.
-- `messages`: `PharaohCityMessageQueueContext` is `s->messages.queue`
-  (`windows_simulation.c:152`, `windows_city_messages.h`). The dialog open state
+- `messages`: `CityMessageQueueContext` is `s->messages.queue`
+  (`WindowsSimulation.c:152`, `WindowsCityMessages.h`). The dialog open state
   and the warning state are in the same struct. Blocker: the same kind of accessor.
   Once it exists, `messages` needs no new owner.
 - `selection`: the pools are simulation-owned: walkers 0xBCD5F8, walker grid
@@ -268,38 +268,38 @@ one needs state the Windows host does not expose.
   BCB9C0, D05704/0C, D05700/08. Map-input cells (`selected_grid`, cursor, grid
   start) are reachable from the mission runtime. Blocker: pool accessor.
 - `construction`: runtime fields (anchor, start/end, tool, ferry, buildings)
-  are reachable from `windows_mission_runtime.c`. Blocked by `undo`
-  (`PharaohConstructionUndoContext`: natives AE8E7C, B285CC, B67D1C, ADC36C,
-  saved buffers) and `routes` (`PharaohConstructionRouteContext`). Neither has a
+  are reachable from `WindowsMissionRuntime.c`. Blocked by `undo`
+  (`ConstructionUndoContext`: natives AE8E7C, B285CC, B67D1C, ADC36C,
+  saved buffers) and `routes` (`ConstructionRouteContext`). Neither has a
   host owner.
-- `drag`: needs the construction input (above) and a `PharaohConstructionPreviewContext`:
-  commit (`windows_simulation.c:179` `undo_commit`), connection and ferry-route
+- `drag`: needs the construction input (above) and a `ConstructionPreviewContext`:
+  commit (`WindowsSimulation.c:179` `undo_commit`), connection and ferry-route
   contexts, city bank EA1870, and `fallback_cell` BCA2E4 (no host owner).
 - `finish`: needs the commit context (`undo_commit`, above), an editor
-  terrain context (`PharaohEditorTerrainContext`, no host owner), and
+  terrain context (`EditorTerrainContext`, no host owner), and
   `selection_tile` BCA2C4, fallback BCA2E4, orientation BCA2E0.
-- `build_menu` is also in the gate list (`windows_city_ui.c:698`), so a NULL
+- `build_menu` is also in the gate list (`WindowsCityUi.c:698`), so a NULL
   build menu blocks the dispatch even after the six are bound. It needs the
   `providers.build` work described above.
 
-Next step to unblock: add read-only accessors to `windows_simulation.c` for
+Next step to unblock: add read-only accessors to `WindowsSimulation.c` for
 `tutorial`, `messages` and `undo_commit`. Then bind undo (AE8E7C, B285CC,
 B67D1C, ADC36C) and the route and preview owners in the mission runtime.
 
-Also unbound in `city_input_action_bindings.c`: undo, pending messages, rotation,
+Also unbound in `CityInputActionBindings.c`: undo, pending messages, rotation,
 editor tools, advisor, editor route, timer. Each action token there needs its
 provider before its button can run.
 
 Diagnostic mouse (verified): `LOSTTOMB_DIAGNOSTIC_MOUSE="frame,x,y,buttons;..."`
 (logical x/y, bit0 left, bit1 right) overrides the raw sample and button bits in
-`pharaoh_windows_game_input_update`, before the native `pharaoh_mouse_update`.
+`WindowsGameInputUpdate`, before the native `MouseUpdate`.
 Each applied event is logged. Set `LOSTTOMB_DIAGNOSTIC_LOG=<file>` to append the
 diagnostic lines (also sent to OutputDebugString). Example run: events at frames
 1 and 3 both fired, and the gate line listed the 15 unowned members.
 
-Owner map for the next pass (from `mission_scene.h` accessors and member headers):
-- `build_menu`: `pharaoh_mission_scene_build_menu_live` returns the live
-  `PharaohBuildMenuContext`; the selection context still needs requirements,
+Owner map for the next pass (from `MissionScene.h` accessors and member headers):
+- `build_menu`: `MissionSceneBuildMenuLive` returns the live
+  `BuildMenuContext`; the selection context still needs requirements,
   terrain rule, construction tool fields, and the popup table.
 - `construction` begin (REA `procedure_pseudo_code 0x00405c20`, Pharaoh.exe
   sha256 fde7cd65...): reads BCA300 (selected), BCA304/308 (anchor x/y), BCA2D8
@@ -307,15 +307,15 @@ Owner map for the next pass (from `mission_scene.h` accessors and member headers
   writes 6059D0/D4/D8/DC/E0 (drag and anchor), 605798, BC96CC, 6059E4; calls
   FUN_00484F60 and FUN_0051B680/FUN_0051C790. Owners for BCA2D8, AB623C,
   605798 and BC96CC are not bound yet.
-- `construction`, `finish`, `drag`: `pharaoh_mission_scene_construction`,
-  `pharaoh_mission_scene_undo`, `pharaoh_mission_scene_routing`.
-- `messages`: `pharaoh_mission_scene_messages` returns
-  `PharaohCityMessageScenarioReset`; `PharaohCityMessageQueueContext` also needs
+- `construction`, `finish`, `drag`: `MissionSceneConstruction`,
+  `MissionSceneUndo`, `MissionSceneRouting`.
+- `messages`: `MissionSceneMessages` returns
+  `CityMessageScenarioReset`; `CityMessageQueueContext` also needs
   layouts, strings, file fallback, and dialog owners (not yet identified).
 - `tutorial`: completion flags 7027B8 (26 bytes), menu flags 6FDC88 (menu
   bytes 44/60/72/84 alias notice fields), mission id E38EA8, advisor override
   E38EBC, rules 5794B0, and the menu counts and sidebar owners are all reachable
-  through `pharaoh_saved_scene_native_symbol` (game/scenario/saved_scene_native.c)
+  through `SavedSceneNativeSymbol` (game/scenario/SavedSceneNative.c)
   and the host sidebar. Still open: allowed legions 784D2A/784D2C (native 417B40
   reads them; no saved-symbol entry yet) and the 15-word retained message packet
   written by 417B40 and read by 4E0CF0 (owner not identified; derive from the
@@ -334,29 +334,29 @@ diagnostic input hook. Behaviour checks against the original are deferred.
 ## Build panel binding status (2026-12-02, session build-panel)
 
 Result: no build-panel member was bound in this pass. The dispatch gate in
-`pharaoh_windows_city_ui_ingame_dispatch` (`windows_city_ui.c`) is all-or-nothing:
+`WindowsCityUiIngameDispatch` (`WindowsCityUi.c`) is all-or-nothing:
 it needs `tutorial`, `messages`, `selection`, `construction`, `drag` and `finish`
 as well as `build_menu`. Binding `build_menu` alone would not make a click reach
-`pharaoh_city_build_menu_handle_input` or the `providers.build` path, so no
+`CityBuildMenuHandleInput` or the `providers.build` path, so no
 partial wiring was added. Member status below was checked by reading the structs
-(`game/include/pharaoh/ui/city_ingame_dispatch.h`, `construction_input.h`,
-`build_menu.h`) and grepping the host sources; each "host?" entry must be
+(`game/ui/CityIngameDispatch.h`, `ConstructionInput.h`,
+`BuildMenu.h`) and grepping the host sources; each "host?" entry must be
 re-read before binding.
 
-`PharaohCityBuildMenuInputContext` (`build_menu`, native 403E00):
-- selection: a `PharaohCityBuildSelectionContext` (see below). Not bound.
+`CityBuildMenuInputContext` (`build_menu`, native 403E00):
+- selection: a `CityBuildSelectionContext` (see below). Not bound.
 - expanded_x, collapsed_x, sidebar_collapsed: host has them (`content.sidebar_x`,
   `content.collapsed_x`, `u->collapsed`). Likely bindable.
 - label_width (E94DAC), mouse_x (E38E34), mouse_y (E38E30), left_pressed: mouse
   and label state. Host has the mouse; label width owner not checked.
 - rectangles (28-byte rows, 30 rows): projected per row table. Not checked.
-- focus (`PharaohGenericButtonFocusState`) and focused_button (7056C8): not bound.
+- focus (`GenericButtonFocusState`) and focused_button (7056C8): not bound.
 
-`PharaohCityBuildSelectionContext` (native 403D70 / 405200):
-- menu (`PharaohBuildMenuContext`): host has the live menu via
-  `pharaoh_mission_scene_build_menu_live`. Bindable, not yet wired.
-- construction (`PharaohConstructionInputContext`): bound in
-  `game/platform/windows_city_construction.c` (AB623C = elevation grid, 605798 =
+`CityBuildSelectionContext` (native 403D70 / 405200):
+- menu (`BuildMenuContext`): host has the live menu via
+  `MissionSceneBuildMenuLive`. Bindable, not yet wired.
+- construction (`ConstructionInputContext`): bound in
+  `game/platform/WindowsCityConstruction.c` (AB623C = elevation grid, 605798 =
   drag_refresh, BC96CC = first initial cell byte). `routes` is NULL: only the road
   tools (5,6,7,8,0xa8,0xa9) call it, and the dispatch gate binds only tools 0 and 10.
   See "Construction placement status (2026-12-02)" below.
@@ -375,20 +375,20 @@ re-read before binding.
   editor_river_point, editor_other_point (605A1C/20), editor_animal (784B94): no
   host owner. Editor path is not dispatched yet.
 - obelisk_size (5E6970), pyramid_choice (576144): no host owner found.
-- goal_definition_ids (784DE0): host has goal data in `scene_assets.c`. Not checked.
-- cities (`PharaohConstructionCommitCity`, 0x49D8 each): host owns the saved city
+- goal_definition_ids (784DE0): host has goal data in `SceneAssets.c`. Not checked.
+- cities (`ConstructionCommitCity`, 0x49D8 each): host owns the saved city
   storage. Not checked.
 - sprite_libraries, sphinx_stage_library_names, sphinx_fixed_library_name: host
-  loads sprite libraries (`windows_startup_host.c`). Names not checked.
+  loads sprite libraries (`WindowsStartupHost.c`). Names not checked.
 
 Gate members still NULL (the dispatcher cannot run until each has an owner):
 tutorial (7027B8, 6FDC88, E38EA8, E38EBC, 5794B0; see the tutorial note above),
-messages (`PharaohCityMessageQueueContext`), selection (legion/warship/transport
+messages (`CityMessageQueueContext`), selection (legion/warship/transport
 pools), construction, drag, finish.
 
 Next step: resolve the table of addresses above with
 `python -I tools/disasm.py 0xADDR` before binding, starting with
-`pharaoh_city_sidebar_build_click` (403D70). It always reads `construction`,
+`CitySidebarBuildClick` (403D70). It always reads `construction`,
 `menu`, `button_parameter`, `scenario_mode` and the popup fields
 (`resize_popup`). Categories 1, 2 and 3 also call `set_type`, which needs
 `requirements`, `terrain_rule` and the selection fields.
@@ -434,58 +434,58 @@ in the clean source; record the comparison receipt in the evidence file.
 Excluded as non-translations: evidence pseudocode, tests/fixtures,
 `ollama-batch/units/*/original.c`, `restore/src`, `restore-v7`, SEH funclets.
 
-Done: batch 1 `game/population/migration.c` (b16d2615); batch 2 (da8ecc42):
-0x004E90F0 0x00458D80 0x00459070 (migration.c), 0x00459350
-(`game/city/labor_unemployment.c`), 0x0045AAA0 0x0045AAE0 0x0045D010 0x0045D370
-(`game/commerce/warehouse_trade.c`). Owned now: 2186 of 3023.
+Done: batch 1 `game/population/Migration.c` (b16d2615); batch 2 (da8ecc42):
+0x004E90F0 0x00458D80 0x00459070 (Migration.c), 0x00459350
+(`game/city/LaborUnemployment.c`), 0x0045AAA0 0x0045AAE0 0x0045D010 0x0045D370
+(`game/commerce/WarehouseTrade.c`). Owned now: 2186 of 3023.
 Pattern: module-local typed record views with `_Static_assert` offsets, context
 struct, existing clean callee owners; fields marshalled into normalized clean
-APIs (e.g. `PharaohFinanceLedger`) as in `construction_commit.c`.
+APIs (e.g. `FinanceLedger`) as in `ConstructionCommit.c`.
 
 Done: batch 3 (c2702910) migration tick/aging; batch 4 (1b42ce24) 15 functions in
-`game/building/lifecycle.c` (walker delete, building release/delete, lifecycle state
+`game/building/Lifecycle.c` (walker delete, building release/delete, lifecycle state
 machine, house evolve tick, water access, workshop stock); batch 5 (b52e3402) 9
-functions in `game/building/fire.c` (fire/damage risk, collapse, rubble, burning
-ruins). Shared context/views: `game/include/pharaoh/building/lifecycle.h`
+functions in `game/building/Fire.c` (fire/damage risk, collapse, rubble, burning
+ruins). Shared context/views: `game/building/Lifecycle.h`
 (views generated by `build/coverage/tools/genview.py`, offsets checked with
 `tools/disasm.py`). Owned now: 2214; unowned game functions: 815.
 
 Done: batch 6 (army tick 0x004B7790 subtree, 6 functions): routing searches
-0x005181C0 0x0051A420 0x004EB4C0 in `game/map/animal_routing.c`; enemy army
-0x004B8CF0, herds 0x004B92E0 and 0x004B7790 in `game/military/army_update.c`
-(normalized enemy-query/move owners bound via `PharaohArmyOperations`).
+0x005181C0 0x0051A420 0x004EB4C0 in `game/map/AnimalRouting.c`; enemy army
+0x004B8CF0, herds 0x004B92E0 and 0x004B7790 in `game/military/ArmyUpdate.c`
+(normalized enemy-query/move owners bound via `ArmyOperations`).
 Owned now: 2220.
 
 Done: batch 7 (god effects subtree `--subtree 0x004C47A0`, 23 functions) --
-7a b6408bd9 (`game/religion/god_effects.c` + `game/core/crt_qsort.c`), 7b 8e0a6669
-(`game/religion/god_curses.c`), 7c (`game/religion/god_dispatch.c`: celebrants
+7a b6408bd9 (`game/religion/GodEffects.c` + `game/core/CrtQsort.c`), 7b 8e0a6669
+(`game/religion/GodCurses.c`), 7c (`game/religion/GodDispatch.c`: celebrants
 0x00461B20 0x00461950, pyramid hurry 0x004F3AA0, festival tick 0x004EA000,
-dispatcher 0x004C47A0). Shared context: `PharaohGodEffectContext` in
-`game/include/pharaoh/religion/god_effects.h` (player record view now covers the
+dispatcher 0x004C47A0). Shared context: `GodEffectContext` in
+`game/religion/GodEffects.h` (player record view now covers the
 god/festival fields at 0x00EA1870 + player*0x49D8). Owned now: 2243; unowned 791.
 Map entries: use `build/coverage/tools/map_add.py` (add/replace by address; never
 strips other sessions' entries). When a shared header changes, re-run map_add for
 every entry bound to that header so header_sha256 stays current.
 
-Done: batch 8 09b35f7b (`game/runtime/crt_heap_alloc.c`, 10 CRT heap functions);
-batch 9 (`game/monuments/pyramid_construction.c`, subtree 0x004F3890: 0x004EE5D0
+Done: batch 8 09b35f7b (`game/runtime/CrtHeapAlloc.c`, 10 CRT heap functions);
+batch 9 (`game/monuments/PyramidConstruction.c`, subtree 0x004F3890: 0x004EE5D0
 0x004EE630 0x004EF200 0x004F31F0 0x004F3370 0x004F3690 0x004F3850 0x004F3890;
 also fixes 0x00561BDC to search the header list). Owned now: 2261.
 Helper: `build/coverage/tools/mkspec.py new.json spec.json [changed files]` builds a
 map_add spec (defaults + entries, refreshing entries bound to changed files).
-Done: batch 10 (`game/simulation/flood_canals.c` 0x00468590 0x004BECC0 0x004BEB90
-0x004BE640; `game/building/work_camp.c` 0x00467220 0x004BED70). Owned now: 2267.
-Done: batch 11 (`game/commerce/storage_source.c` 0x0045BB50;
-`game/monuments/laborer_job_finders.c` 0x004F01E0 0x004E5C00). Owned now: 2270.
-Done: batch 12 (`game/monuments/monument_laborer_checks.c` 0x00401D40 0x00401ED0
+Done: batch 10 (`game/simulation/FloodCanals.c` 0x00468590 0x004BECC0 0x004BEB90
+0x004BE640; `game/building/WorkCamp.c` 0x00467220 0x004BED70). Owned now: 2267.
+Done: batch 11 (`game/commerce/StorageSource.c` 0x0045BB50;
+`game/monuments/LaborerJobFinders.c` 0x004F01E0 0x004E5C00). Owned now: 2270.
+Done: batch 12 (`game/monuments/MonumentLaborerChecks.c` 0x00401D40 0x00401ED0
 0x00401F30 0x00547C10 0x00559110 0x004BC2E0 0x004BC3B0; monument objects modeled as
-PharaohMonumentJobObject with the virtual slot +0x24 as host callback). Owned now: 2277.
+MonumentJobObject with the virtual slot +0x24 as host callback). Owned now: 2277.
 Done: batch 13 (same module: mausoleum 0x004E05F0 0x004E0C00, sun temple 0x005421D0
 0x00542A80, dispatcher 0x004BC140). Owned now: 2282. 61 functions since batch 7a: run the
 joint native/C replay (tools/native_cohort) before expanding much further. Joint native/C replay due (~50 since 7a).
 Remaining CRT stdio cluster (0x00561994 0x0056489E 0x005648C9 0x00564AB1 0x00568EC2
 0x005664D5 0x0056917B ...) needs one reconciled FILE/lowio context first: existing
-leaves use PharaohCrtFileLeaf, PharaohCrtFileStream and PharaohCrtLowioLeafState.
+leaves use CrtFileLeaf, CrtFileStream and CrtLowioLeafState.
 
 Next: `python -I tools/branch_queue.py` (largest roots 0x004D6B60 ~141 and
 0x00451C50 ~100 functions; split them with `--subtree`).
@@ -537,11 +537,11 @@ Legacy porting approach (user request 2026-11-29): take the finished PascalCase 
 
 External G2-G4 integration (2026-12-01): 55 external batches (E:/Downloads/pharaoh-clean-c-g2-g3-g4-all-batches-01-55.zip) merged in order; 421 functions mapped, 18 recorded as not expressible in C (evidence/external-g2-g4-batches-01-55-C-20261201.json). Their callback/adapter contexts still need host binding, and none of them has had native replay yet. Remaining work: the rest of G1 (docs/bulk/g1-0040-0045.csv), host binding, then native/C replay cohorts.
 
-G1 completion (2026-12-01): all 153 functions of docs/bulk/g1-0040-0045.csv are mapped (function map 3370 entries; evidence/bulk-g1-*-C-20261201.json). 0x004183D0 reuses the existing campaign_continue.c translation. Like G2-G4, the new modules use operation callbacks that still need host binding, and none has had native replay. migration_workflow verify still reports only the 36 known stale batch hashes. Next: host binding of the G1-G4 contexts, then native/C replay cohorts.
+G1 completion (2026-12-01): all 153 functions of docs/bulk/g1-0040-0045.csv are mapped (function map 3370 entries; evidence/bulk-g1-*-C-20261201.json). 0x004183D0 reuses the existing CampaignContinue.c translation. Like G2-G4, the new modules use operation callbacks that still need host binding, and none has had native replay. migration_workflow verify still reports only the 36 known stale batch hashes. Next: host binding of the G1-G4 contexts, then native/C replay cohorts.
 
-Simulation host binding (2026-12-01): game/platform/windows_simulation.c drives 0x00451C50/0x00452370 on the loaded mission when LOSTTOMB_SIMULATION=1 (LOSTTOMB_SIMULATION_TICKS_PER_FRAME, LOSTTOMB_SIMULATION_LOG for diagnostics). Native globals resolve into save chunks via game/scenario/saved_scene_native.c (EXE table 0x005E09A0 + 0x004D1350). Bound: 37 of 46 tick steps (38 counting production, see below) and 34 of 37 day steps (including locust event 0x004E7700, sentiment update 0x004E8840 and monthly festival tick 0x004EA000; 0x004BE640 flood prediction is hosted with kingdom group, debt, trade, food, and tribute steps); the diagnostic run (250 ticks/frame) advances month 0 to 9 and exits cleanly. Still unbound (tick): debt bailout, dock water, vegetation, labor assign 0x00459670 (needs PharaohFerryMapContext), water lifts, walker generation, traders, monuments, and pyramids; lifecycle/fire/damage/ruins are hosted, but lifecycle skips monument removal while its tile context is unavailable; (day) invasions, events and the 4E81D0 update; callbacks gods, armies, ratings, building group. Newly bound (claude batch): water access 0x00455430 (lifecycle context + map leaf from the scene), desirability buildings 0x0046A0C0 and terrain 0x0046A140, labor demand 0x00459100 and building shares 0x004595A0 (PharaohCityLaborContext on the current player bank; 0x005D06EC categories copied from the 0x005D06DC property rows, 0x00705EB8 workers from building models, weights 0x005DA44C from evidence/city-labor-native-20261127.json). Fixed: 0x0078D808 is not in a saved chunk, so simulation create had returned NULL since the fire-direction binding; it is now a runtime global. Shared contexts now built: message channel game/platform/windows_city_messages.c (0x004E0CF0 publish, 0x004E1320 queue, 0x004E0F90 policy, 0x004E2970 warnings with font tag 635 = 0x00F56F8C, message dialog open; scene message records, MM layouts = media index + 0x20; bound from the mission runtime via pharaoh_windows_simulation_bind_messages; policy.requests (0x0044C1A0) is NULL until the event/request day steps are bound, so request messages must not be posted before then) and walker create 0x004B4800 (walkers 0xBCD5F8, walker grid 0xB350DC, ferry queues 0xEAAF68, group children 0x9784D8, formations 0xBCB9C8, traders 0x77AF00/0x77AEFC, created sequence 0xD056FC, highest walker 0xBCD5F0 rebuilt at bind; the 41 name counters 0xD05640.. are separate saved DWORDs: wrap walker-creating steps in names_load/names_store). Unemployment 0x00459350 bound on them (delay 0xE95144 = event counter 8). Industry production 0x00455900 bound: farm schedule 0x00488630 on runtime 0x00BCA350[10] with months 0x0056F5B8 (skipped when day != 0), farm growth 0x00488350 through the mission farm-tile renderer (pharaoh_windows_simulation_bind_farm_draw), floodplain/farm/permission/god-group/temple-upgrade owners. The mission runtime rebuilds render contexts after run_simulation, so the first frame skips production and the cumulative unbound mask keeps its bit set; it runs from the second frame. Money values 0x004684E0 (0x0045A140 with share tables 0x005DA498/0x005DA4F0, savings bank+0x4450, treasury bank+0x0C, counts 0x00705AF0 = scene counts.total), house culture decay 0x00454E20 and calculation 0x00454FA0 (PharaohServiceBuilding adapter over record bytes 0x6C..0x86; venue coverage 0x0078D5F0 = scene coverage) and entertainment 0x004550E0 (PharaohCultureBuilding view, PharaohCultureMetrics scattered over bank 0x4360..0x4520/0x24/0x44F4/0x492C) are bound. Criminals 0x00469B90 bound (text select 0x004CC110 on the host selection, road query 0x0047FE60 on the scene access map whose result cells stand for 0x00D3B4E4/E0; note the scene also models those cells as area_x/area_y for house water, two C owners for one native pair to reconcile; walker create wraps names_load/names_store). Tutorial completion 0x00417AE0 is bound (flags 0x007027B8, menu flags 0x006FDC88, rules from the program menu tables, menu counts on sidebar buttons 0x005C7388 stride 0x24 with stored counts 0x006FDC58, sidebar background borrowed from the host city UI via pharaoh_windows_city_ui_sidebar; steps using it wait until the city UI exists). Food 0x0045D5D0 is bound (rebuild for player 1, bank offsets 0x483C/0x296C/0x2970/0x2B18/0x2B1C/0x45AC..0x45B8, rate from the temple contexts at bank 0x4478/0x472C). Warehouse stock 0x0045AAA0 is bound (it only rebuilds player 1 storage totals; withdraw/export/undo members are left for the trade owners). House evolve 0x004528B0 is bound: the 20 evolve functions are translated (game/population/house_evolve.c, evidence/house-evolve-native-20261201.txt) and the host now builds building allocation 0x0046A400 (undo = scene undo, mode 0x00BC9694, repair queue 0x009783C0, water patterns 0x005CC9E0), house health, building tiles (sun-temple parts still NULL: no host owner), house merge (tables 0x005DA2C4/0x005DA2E4/0x005DA2F4, image groups = host sprite tags 0x00F55BB0), image refresh, economy and consumption. Runtime-only stand-ins to unify later: placement rotation 0x00BC9714 and ferry state/first ferry 0x00BCA310/0x00BC9800 (the construction UI and mission runtime own the native cells). Criminals now use house models + 0x2C (0x0070CDF8). Remaining tick-step blockers: no host builds PharaohMonumentTileContext, PharaohCityUndoLiveContext or PharaohFerryMapContext yet; water lifts 0x004555D0 need the flood-canal, construction-footprint and water-lift image contexts; dock water 0x00457A40 needs PharaohWaterRoutingContext; vegetation 0x004860D0 needs route 0x005190A0 and image 0x00486600 callbacks; traders 0x00444C20 need PharaohLuxuryGoodsContext; debt bailout 0x004460B0 needs the finance totals/tribute, event follow-up and invasion contexts; migration and overcrowding are now host-bound; native replay remains pending; lifecycle/house evolve/fire/burning ruins need the rest of PharaohLifecycleContext; walker generation needs PharaohWalkerGenerationLive; monuments need PharaohMonumentCompletionContext. Building desirability 0x004539E0 is bound (record size +0x03, grid offset +0x0C, desirability +0xBE, water +0xC0, elevation 0x00AB623C, footprints 0x005CC8C0 = scene surface footprints). Earlier: workshop stock 0x0045E6C0, housing capacity 0x00458440, service decay 0x0047E290, monthly taxes/wages/interest/salary, seven annual finance rollovers, yearly trade 0x004448E0, fire direction 0x00455530, yearly tax rollover 0x00459E50, yearly house-type totals 0x004E8630, house E4 update 0x004E8DB0, locust event 0x004E7700 (native random state, walker creation, flood-month lookup and sound stream), sentiment update 0x004E8840 (tax-model, census, housing mood and warning adapters), monthly festival tick 0x004EA000 (native tables and saved-counter adapters), event-counter decay 0x004E1850, active countdown 0x004EA740, population history 0x004E9700, tomb-material cleanup 0x00452200, formation morale 0x004B7960, road refresh 0x0047B570 and message sorting 0x004E1640. Most remaining steps need adapters: their owners use compact views (PharaohServiceBuilding, PharaohCultureBuilding, PharaohLifecycleBuilding) or nested contexts (PharaohLifecycleContext ~85 fields, PharaohWalkerGenerationLive 65, water routing buffers not built by the scene). Order of work: shared contexts first (lifecycle: 5 remaining steps; migration steps are host-bound; replay is pending; labor: 4), then remaining finance/day steps, then walkers. Native game-speed pacing and a native/C state comparison are still missing.
+Simulation host binding (2026-12-01): game/platform/WindowsSimulation.c drives 0x00451C50/0x00452370 on the loaded mission when LOSTTOMB_SIMULATION=1 (LOSTTOMB_SIMULATION_TICKS_PER_FRAME, LOSTTOMB_SIMULATION_LOG for diagnostics). Native globals resolve into save chunks via game/scenario/SavedSceneNative.c (EXE table 0x005E09A0 + 0x004D1350). Bound: 37 of 46 tick steps (38 counting production, see below) and 34 of 37 day steps (including locust event 0x004E7700, sentiment update 0x004E8840 and monthly festival tick 0x004EA000; 0x004BE640 flood prediction is hosted with kingdom group, debt, trade, food, and tribute steps); the diagnostic run (250 ticks/frame) advances month 0 to 9 and exits cleanly. Still unbound (tick): debt bailout, dock water, vegetation, labor assign 0x00459670 (needs FerryMapContext), water lifts, walker generation, traders, monuments, and pyramids; lifecycle/fire/damage/ruins are hosted, but lifecycle skips monument removal while its tile context is unavailable; (day) invasions, events and the 4E81D0 update; callbacks gods, armies, ratings, building group. Newly bound (claude batch): water access 0x00455430 (lifecycle context + map leaf from the scene), desirability buildings 0x0046A0C0 and terrain 0x0046A140, labor demand 0x00459100 and building shares 0x004595A0 (CityLaborContext on the current player bank; 0x005D06EC categories copied from the 0x005D06DC property rows, 0x00705EB8 workers from building models, weights 0x005DA44C from evidence/city-labor-native-20261127.json). Fixed: 0x0078D808 is not in a saved chunk, so simulation create had returned NULL since the fire-direction binding; it is now a runtime global. Shared contexts now built: message channel game/platform/WindowsCityMessages.c (0x004E0CF0 publish, 0x004E1320 queue, 0x004E0F90 policy, 0x004E2970 warnings with font tag 635 = 0x00F56F8C, message dialog open; scene message records, MM layouts = media index + 0x20; bound from the mission runtime via WindowsSimulationBindMessages; policy.requests (0x0044C1A0) is NULL until the event/request day steps are bound, so request messages must not be posted before then) and walker create 0x004B4800 (walkers 0xBCD5F8, walker grid 0xB350DC, ferry queues 0xEAAF68, group children 0x9784D8, formations 0xBCB9C8, traders 0x77AF00/0x77AEFC, created sequence 0xD056FC, highest walker 0xBCD5F0 rebuilt at bind; the 41 name counters 0xD05640.. are separate saved DWORDs: wrap walker-creating steps in names_load/names_store). Unemployment 0x00459350 bound on them (delay 0xE95144 = event counter 8). Industry production 0x00455900 bound: farm schedule 0x00488630 on runtime 0x00BCA350[10] with months 0x0056F5B8 (skipped when day != 0), farm growth 0x00488350 through the mission farm-tile renderer (WindowsSimulationBindFarmDraw), floodplain/farm/permission/god-group/temple-upgrade owners. The mission runtime rebuilds render contexts after run_simulation, so the first frame skips production and the cumulative unbound mask keeps its bit set; it runs from the second frame. Money values 0x004684E0 (0x0045A140 with share tables 0x005DA498/0x005DA4F0, savings bank+0x4450, treasury bank+0x0C, counts 0x00705AF0 = scene counts.total), house culture decay 0x00454E20 and calculation 0x00454FA0 (PharaohServiceBuilding adapter over record bytes 0x6C..0x86; venue coverage 0x0078D5F0 = scene coverage) and entertainment 0x004550E0 (PharaohCultureBuilding view, PharaohCultureMetrics scattered over bank 0x4360..0x4520/0x24/0x44F4/0x492C) are bound. Criminals 0x00469B90 bound (text select 0x004CC110 on the host selection, road query 0x0047FE60 on the scene access map whose result cells stand for 0x00D3B4E4/E0; note the scene also models those cells as area_x/area_y for house water, two C owners for one native pair to reconcile; walker create wraps names_load/names_store). Tutorial completion 0x00417AE0 is bound (flags 0x007027B8, menu flags 0x006FDC88, rules from the program menu tables, menu counts on sidebar buttons 0x005C7388 stride 0x24 with stored counts 0x006FDC58, sidebar background borrowed from the host city UI via WindowsCityUiSidebar; steps using it wait until the city UI exists). Food 0x0045D5D0 is bound (rebuild for player 1, bank offsets 0x483C/0x296C/0x2970/0x2B18/0x2B1C/0x45AC..0x45B8, rate from the temple contexts at bank 0x4478/0x472C). Warehouse stock 0x0045AAA0 is bound (it only rebuilds player 1 storage totals; withdraw/export/undo members are left for the trade owners). House evolve 0x004528B0 is bound: the 20 evolve functions are translated (game/population/HouseEvolve.c, evidence/house-evolve-native-20261201.txt) and the host now builds building allocation 0x0046A400 (undo = scene undo, mode 0x00BC9694, repair queue 0x009783C0, water patterns 0x005CC9E0), house health, building tiles (sun-temple parts still NULL: no host owner), house merge (tables 0x005DA2C4/0x005DA2E4/0x005DA2F4, image groups = host sprite tags 0x00F55BB0), image refresh, economy and consumption. Runtime-only stand-ins to unify later: placement rotation 0x00BC9714 and ferry state/first ferry 0x00BCA310/0x00BC9800 (the construction UI and mission runtime own the native cells). Criminals now use house models + 0x2C (0x0070CDF8). Remaining tick-step blockers: no host builds MonumentTileContext, CityUndoLiveContext or FerryMapContext yet; water lifts 0x004555D0 need the flood-canal, construction-footprint and water-lift image contexts; dock water 0x00457A40 needs WaterRoutingContext; vegetation 0x004860D0 needs route 0x005190A0 and image 0x00486600 callbacks; traders 0x00444C20 need LuxuryGoodsContext; debt bailout 0x004460B0 needs the finance totals/tribute, event follow-up and invasion contexts; migration and overcrowding are now host-bound; native replay remains pending; lifecycle/house evolve/fire/burning ruins need the rest of LifecycleContext; walker generation needs WalkerGenerationLiveState; monuments need MonumentCompletionContext. Building desirability 0x004539E0 is bound (record size +0x03, grid offset +0x0C, desirability +0xBE, water +0xC0, elevation 0x00AB623C, footprints 0x005CC8C0 = scene surface footprints). Earlier: workshop stock 0x0045E6C0, housing capacity 0x00458440, service decay 0x0047E290, monthly taxes/wages/interest/salary, seven annual finance rollovers, yearly trade 0x004448E0, fire direction 0x00455530, yearly tax rollover 0x00459E50, yearly house-type totals 0x004E8630, house E4 update 0x004E8DB0, locust event 0x004E7700 (native random state, walker creation, flood-month lookup and sound stream), sentiment update 0x004E8840 (tax-model, census, housing mood and warning adapters), monthly festival tick 0x004EA000 (native tables and saved-counter adapters), event-counter decay 0x004E1850, active countdown 0x004EA740, population history 0x004E9700, tomb-material cleanup 0x00452200, formation morale 0x004B7960, road refresh 0x0047B570 and message sorting 0x004E1640. Most remaining steps need adapters: their owners use compact views (PharaohServiceBuilding, PharaohCultureBuilding, LifecycleBuilding) or nested contexts (LifecycleContext ~85 fields, WalkerGenerationLiveState 65, water routing buffers not built by the scene). Order of work: shared contexts first (lifecycle: 5 remaining steps; migration steps are host-bound; replay is pending; labor: 4), then remaining finance/day steps, then walkers. Native game-speed pacing and a native/C state comparison are still missing.
 
-Global ABI cleanup (2026-12-01): native-global call sites now use semantic symbols resolved in saved_scene_native.c; map grids use typed views, and the clean game source has no direct numeric arguments to native(saved, address) resolvers. Remaining work: classify and replace raw field-offset arithmetic in runtime consumers; preserve exact native layout numbers only in the central ABI declarations.
+Global ABI cleanup (2026-12-01): native-global call sites now use semantic symbols resolved in SavedSceneNative.c; map grids use typed views, and the clean game source has no direct numeric arguments to native(saved, address) resolvers. Remaining work: classify and replace raw field-offset arithmetic in runtime consumers; preserve exact native layout numbers only in the central ABI declarations.
 
 Migration binding (2026-12-01): tick steps 0x00458540 and 0x00459070 are host-bound. Migration uses evidence-backed birth/death tables, the saved milestone bytes, warning/message contexts, housing allocation, map tiles, displaced-population census and walker creation; name counters are saved/restored around walker creation. Release build compiles; native replay remains pending.
 
@@ -549,39 +549,39 @@ Migration binding (2026-12-01): tick steps 0x00458540 and 0x00459070 are host-bo
 
 Result: `messages` is bound; `tutorial`, `selection`, `construction`, `drag` and
 `finish` stay NULL, and `build_menu` (also in the gate) stays NULL. The
-dispatcher is still not called. The gate list is in `windows_city_ui.c`
+dispatcher is still not called. The gate list is in `WindowsCityUi.c`
 (`NOTE_GAP`, logged once).
 
 Bound:
-- `messages`: `pharaoh_windows_simulation_message_queue(simulation)` returns
-  `&simulation->messages.queue` once `pharaoh_windows_simulation_bind_messages`
+- `messages`: `WindowsSimulationMessageQueue(simulation)` returns
+  `&simulation->messages.queue` once `WindowsSimulationBindMessages`
   succeeds. The mission runtime passes `r->simulation` into
-  `pharaoh_windows_city_ui_ingame_dispatch`. Check with `LOSTTOMB_SIMULATION=1`:
+  `WindowsCityUiIngameDispatch`. Check with `LOSTTOMB_SIMULATION=1`:
   the gate line no longer lists messages.
 
-Accessors added for the next owners (windows_simulation.h, NULL when no simulation):
-- `pharaoh_windows_simulation_tutorial_completion`: `&s->tutorial`, non-NULL
+Accessors added for the next owners (WindowsSimulation.h, NULL when no simulation):
+- `WindowsSimulationTutorialCompletion`: `&s->tutorial`, non-NULL
   whenever the simulation exists.
-- `pharaoh_windows_simulation_undo_commit`: `&s->undo_commit` when its routing
+- `WindowsSimulationUndoCommit`: `&s->undo_commit` when its routing
   is bound (the commit is set in `bind`).
 
 Still blocked, with the owners found:
-- `tutorial`: needs `PharaohTutorialMissionMessagesContext`. `completion` is
+- `tutorial`: needs `TutorialMissionMessagesContext`. `completion` is
   available (accessor above). `allowed_legions` is 784D2A (three WORDs), with no
   saved-symbol entry yet. `retained_parameters` is the 15-word packet written by
   native 417B40 and read by 4E0CF0; its owner is still unidentified (do not default it).
-- `selection` (`PharaohCitySelectionContext`): pool owners are unbound (walkers
+- `selection` (`CitySelectionContext`): pool owners are unbound (walkers
   BCD5F8, grid B350DC, formations BCB9C8, selection BCB9C0, D05704/0C, D05700/08).
-- `construction` (`PharaohConstructionInputContext`, native 405C20 reads BCA300,
+- `construction` (`ConstructionInputContext`, native 405C20 reads BCA300,
   BCA304/308, BCA2D8, AB623C, BCA310, E38E60, 6059E8; writes 6059D0..E0, 605798,
   BC96CC, 6059E4): BCA2D8, AB623C, 605798 and BC96CC have no host owner.
-  `pharaoh_mission_scene_construction` returns `PharaohConstructionLoadContext`,
+  `MissionSceneConstruction` returns `ConstructionLoadContext`,
   a different type, so it cannot be used for this member.
-- `drag` (`PharaohCityConstructionDragContext`): needs the construction input,
+- `drag` (`CityConstructionDragContext`): needs the construction input,
   `selected_cell` BCA300, the map x/y, editor_active, `fallback_cell` BCA2E4, and a
-  `PharaohConstructionPreviewContext` (no host owner).
-- `finish` (`PharaohConstructionFinishContext`): needs the undo commit (accessor
-  above), `PharaohEditorTerrainContext` (no owner), `selection_tile` BCA2C4,
+  `ConstructionPreviewContext` (no host owner).
+- `finish` (`ConstructionFinishContext`): needs the undo commit (accessor
+  above), `EditorTerrainContext` (no owner), `selection_tile` BCA2C4,
   fallback BCA2E4 and orientation BCA2E0.
 - `build_menu`: the gate also checks it; see the build panel notes above.
 
@@ -592,16 +592,16 @@ exits 0 and the gate lists tutorial, build_menu, selection, construction, drag, 
 ## Gate binding pass (2026-12-02, session gate-owners-remaining)
 
 Result: none of tutorial, selection, construction, drag, finish or build_menu is
-bound, so `pharaoh_city_ingame_dispatch` is still not called. This pass binds one
-owner: `PHARAOH_SCENE_NATIVE_ALLOWED_LEGIONS` (native 784D2A, three WORDs) in
-`saved_scene_native.c`, resolved by the existing chunk resolver (NULL when no saved
+bound, so `CityIngameDispatch` is still not called. This pass binds one
+owner: `SceneNativeAllowedLegions` (native 784D2A, three WORDs) in
+`SavedSceneNative.c`, resolved by the existing chunk resolver (NULL when no saved
 chunk holds the address). Build: `build.ps1` exits 0 and is warning-free. Diagnostic
 run (`LOSTTOMB_DIAGNOSTIC_WINDOW=1`) exits 0; the gate line names tutorial,
 messages, build_menu, selection, construction, drag, finish (messages is only bound
 with `LOSTTOMB_SIMULATION=1`).
 
 Member status (accessors from bf4713a3 and a54a3e5c are already in place):
-- tutorial: `completion` from `pharaoh_windows_simulation_tutorial_completion`.
+- tutorial: `completion` from `WindowsSimulationTutorialCompletion`.
   `allowed_legions` now resolves through the symbol above. `retained_parameters` is
   still unbound. Native 4E0CF0 (`procedure_pseudo_code` cache, FUN_004e0cf0) copies
   the caller's 15-word `short *` block into the message record (DAT_00e95238 + i*0x30).
@@ -611,10 +611,10 @@ Member status (accessors from bf4713a3 and a54a3e5c are already in place):
 - selection: pool owners still unbound (walkers 0xBCD5F8, grid 0xB350DC, formations
   0xBCB9C8, selection BCB9C0, D05704/0C, D05700/08). Not attempted in this pass.
 - construction: BCA2D8, AB623C, 605798 and BC96CC have no host owner
-  (`pharaoh_mission_scene_construction` returns a different type). Not attempted.
-- drag: needs construction input, a `PharaohConstructionPreviewContext` (no host
+  (`MissionSceneConstruction` returns a different type). Not attempted.
+- drag: needs construction input, a `ConstructionPreviewContext` (no host
   owner) and `fallback_cell` BCA2E4. Blocked by construction.
-- finish: needs `undo_commit` (accessor exists), `PharaohEditorTerrainContext`
+- finish: needs `undo_commit` (accessor exists), `EditorTerrainContext`
   (no host owner), and selection_tile BCA2C4, fallback BCA2E4, orientation BCA2E0.
 - build_menu: `providers.build` and the selection-context owners (requirements,
   terrain_rule, popup table 5CF63C, counters 7056F0/E8/E4, selection tick/variation)
@@ -626,14 +626,14 @@ unblock both construction and drag.
 
 ## NULL-safe dispatch (2026-12-02, gate removed)
 
-The gate in `pharaoh_windows_city_ui_ingame_dispatch` no longer blocks the call.
-`pharaoh_city_ingame_dispatch` now runs for windows 1, 3 and 6 and skips unowned
+The gate in `WindowsCityUiIngameDispatch` no longer blocks the call.
+`CityIngameDispatch` now runs for windows 1, 3 and 6 and skips unowned
 members:
 - `build_menu` (window 6 panel) is skipped when NULL.
 - `tutorial` mission-message update is skipped when NULL.
 - `messages` (top-bar help action) is skipped when NULL; the click is still consumed.
 - `selection`, `construction`, `drag` or `finish` NULL: the map input path is skipped
-  and returns `PHARAOH_CITY_INPUT_UNBOUND_SKIPPED`, so the host runs the legacy path.
+  and returns `CityInputUnboundSkipped`, so the host runs the legacy path.
   Menu bar, sidebar, minimap and tooltip input still run through the dispatcher.
 
 Still unbound (logged once as "skipped unowned members"): tutorial, messages,
@@ -648,14 +648,14 @@ map path was skipped, so the click did not hit a top-menu header. Header coordin
 
 ## Top-menu and build-button probe (2026-12-02)
 
-Diagnostic fix: `pharaoh_windows_game_input_update` now clears
-`cursor_sample_enabled` on scripted frames. `pharaoh_mouse_update` otherwise replaces
+Diagnostic fix: `WindowsGameInputUpdate` now clears
+`cursor_sample_enabled` on scripted frames. `MouseUpdate` otherwise replaces
 the scripted sample with the real cursor (the probe showed logical 801,1296).
 
 Results (`LOSTTOMB_DIAGNOSTIC_MOUSE=20,25,10,1;25,25,10,0`, logical coordinates):
 - The File header is at left 10, right 44, top 6 (height 12), read from the live
   `game_menu` records. The static EXE values stay at right 0 until the first draw
-  (`pharaoh_city_menu_bar_draw` writes left/right).
+  (`CityMenuBarDraw` writes left/right).
 - The click after dispatch shows window 3 (dropdown), menu_focus 1 (File), flag 1
   and disposition 0 (HANDLED). The File menu opens. `selected_menu` stays 0 until a row
   is chosen.
@@ -670,7 +670,7 @@ drag, finish, build_menu, tutorial, messages.
 
 ## Dropdown and build popup (2026-12-02, continued)
 
-Routing: `windows_startup_dispatch.c` ran the city frame only for windows 1, 2 and 9,
+Routing: `WindowsStartupDispatch.c` ran the city frame only for windows 1, 2 and 9,
 so the dispatcher's window 3 (dropdown) and window 6 (build panel) branches never
 received input. Windows 3 and 6 now run the same frame.
 
@@ -682,10 +682,10 @@ Dropdown rows (File, scripted clicks with hover first, logical coordinates):
   Escape needs a follow-up before it is used in a diagnostic run.
 
 Build popup: sidebar build button 0 is bound to native 403D70, which the C owner
-`pharaoh_city_sidebar_build_click` implements. It needs `providers.build`, which
+`CitySidebarBuildClick` implements. It needs `providers.build`, which
 the host does not set, and its `construction` input, `requirements`, `terrain_rule`,
 `selection` tick/variation and popup geometry (5CF63C) are unbound. The popup
-background also has `.popup=NULL` (`windows_city_ui.c`, sidebar slide). So the
+background also has `.popup=NULL` (`WindowsCityUi.c`, sidebar slide). So the
 popup does not open; the button only shows pressed/activation feedback.
 
 Diagnostic changes: `LOSTTOMB_DIAGNOSTIC_CAPTURE_DELAY` sets the frames before the
@@ -694,14 +694,14 @@ three presses.
 
 ## Build popup opens (2026-12-02, adapter)
 
-`providers.build` is now bound in `pharaoh_windows_city_ui_begin_frame`: a
-`PharaohCityBuildSelectionContext` (menu = scene build menu, button parameter = host
+`providers.build` is now bound in `WindowsCityUiBeginFrame`: a
+`CityBuildSelectionContext` (menu = scene build menu, button parameter = host
 D3B198, popup count/y/width in host fields 7056F0/E8/E4, popup geometry table from
-Pharaoh.exe 0x005CF63C, entries 0..24) with a `PharaohConstructionInputContext` that
+Pharaoh.exe 0x005CF63C, entries 0..24) with a `ConstructionInputContext` that
 carries only the window and redraw owners. The native 403D70 owner
-(`pharaoh_city_sidebar_build_click`) runs for every category.
+(`CitySidebarBuildClick`) runs for every category.
 
-Owner changes (`city_ingame_dispatch.c`): categories 1, 2 and 3 call `set_type` only when
+Owner changes (`CityIngameDispatch.c`): categories 1, 2 and 3 call `set_type` only when
 `requirements` is bound (it is not yet, so those categories select nothing); the popup
 geometry is skipped for counts of 25 or more.
 
@@ -713,12 +713,12 @@ Still unbound: construction state for categories 1-3, `requirements`, `terrain_r
 
 ## Build popup draw, NULL-safe (2026-12-02)
 
-`pharaoh_city_build_popup_draw_foreground` (`game/ui/city_pending_actions.c`) skips
+`CityBuildPopupDrawForeground` (`game/ui/CityPendingActions.c`) skips
 rows whose members are NULL: the font (normal = tag 635 = `chrome.fonts[1]`, focused =
 tag 636 = `fonts[2]`), climate (784CB0, category 37 rows), goal ids (784DE0, category
 28), supply and monuments (category 36), building models and money postfix (cost
-text). `pharaoh_city_label_draw_animated_ui` skips the label strip while
-`labels` is NULL. The host (`windows_city_ui.c`) fills the context and calls the
+text). `CityLabelDrawAnimatedUi` skips the label strip while
+`labels` is NULL. The host (`WindowsCityUi.c`) fills the context and calls the
 foreground for window 6 in `draw_foreground`; one diagnostic line lists the unbound
 members.
 
@@ -733,17 +733,17 @@ dropdown rows of File and Overseers.
 ## Build popup inputs (2026-12-02, late)
 
 Bound now: building models (`h->building_models`), climate (saved symbol
-`PHARAOH_SCENE_NATIVE_SAVED_DIFFICULTY` at 0x00784CB0, read as DWORD), goal ids (new
-symbol `PHARAOH_SCENE_NATIVE_GOAL_DEFINITIONS` at 0x00784DE0, three int16, NULL when no
+`SceneNativeSavedDifficulty` at 0x00784CB0, read as DWORD), goal ids (new
+symbol `SceneNativeGoalDefinitions` at 0x00784DE0, three int16, NULL when no
 saved chunk holds it). Fonts 635/636 from `chrome.fonts` (font_count 8).
-`pharaoh_city_build_popup_draw_foreground` returns the number of rows drawn; the host logs
+`CityBuildPopupDrawForeground` returns the number of rows drawn; the host logs
 "build popup foreground drew N rows" (N = 1 after a build click).
 
 Still open:
 - Money postfix string: no owner found in the host or the scene. Native address not
   located; the cost text is skipped (the number needs the postfix).
-- Labels: `PharaohLabelRenderer` is not bound (the briefing renderer in
-  `windows_startup_host.c` shows the pattern: panel group 284 and a draw_image callback).
+- Labels: `LabelRenderer` is not bound (the briefing renderer in
+  `WindowsStartupHost.c` shows the pattern: panel group 284 and a draw_image callback).
 - Visibility: the row text is drawn (one row), but the PNG crop of the popup area
   (x 620-900, y 290-470 of the 1024x768 capture) shows only the map and sidebar. The
   text is either written to a surface that the next draw covers, or lands outside the
@@ -754,7 +754,7 @@ Still open:
 
 ## Build popup skip reasons (2026-12-02, diagnosis)
 
-The owner records skip reasons in `PharaohCityBuildPopupDrawContext.skip_reasons`
+The owner records skip reasons in `CityBuildPopupDrawContext.skip_reasons`
 (`PHARAOH_POPUP_SKIP_*` bits). The host logs each new reason once. A build click logs:
 "build popup foreground drew 1 rows" and "build popup skipped: money postfix label
 renderer". So the category-0 row is drawn (text, font 635) and the strip and cost are
@@ -763,10 +763,10 @@ skipped.
 Visibility: the PNG (`popup_full_half.png`, half-size capture after the click) shows the
 top menu, sidebar and map, but no popup strip and no row text at x 668, y 435. Draw order
 is not the cause: in window 6 the foreground runs after the view render
-(`windows_mission_runtime.c:1046`), and the sidebar buttons from the same pass are visible.
+(`WindowsMissionRuntime.c:1046`), and the sidebar buttons from the same pass are visible.
 Next check: the text state for the row (origin_x/origin_y = `topbar.origin_*`, the image
 clip rectangle, and the centred text width) and the pixel writes of
-`pharaoh_ui_text_draw_centered_language`. Without the label renderer the strip cannot be
+`UiTextDrawCenteredLanguage`. Without the label renderer the strip cannot be
 drawn: bind it as the briefing renderer does (panel group 284, `draw_image`).
 The background and title are not drawn by hand: they are native label art, so they
 need the label renderer, not a placeholder.
@@ -786,13 +786,13 @@ file), and category selection through the popup (the click only selects an item)
 
 ## File restart (2026-12-02)
 
-File row 1 (4023A0) is bound: `pharaoh_menu_restart` runs through `invoke_restart`.
+File row 1 (4023A0) is bound: `MenuRestart` runs through `invoke_restart`.
 `show_main_menu_window` is the dispatch hook (`host->open_main_menu`, set in
-`pharaoh_windows_startup_dispatch_bind` to `open_selected_player_menu`), and the
+`WindowsStartupDispatchBind` to `open_selected_player_menu`), and the
 click moves the window from 3 (dropdown) to 48 (0x30, main menu).
 
-Still NULL (skipped by `pharaoh_menu_restart`): `reset_mission_records` (004D3C40;
-the C translation `pharaoh_mission_records_reset` needs the mission records state of
+Still NULL (skipped by `MenuRestart`): `reset_mission_records` (004D3C40;
+the C translation `MissionRecordsReset` needs the mission records state of
 the saved scene, not yet owned by the host), `call_516bb0`/`call_516990` (entry mode 1,
 no C owner found), `entry_mode` stays 0 (the native global has no host owner yet).
 
@@ -800,35 +800,35 @@ no C owner found), `entry_mode` stays 0 (the native global has no host owner yet
 
 The dropdown logs each header's NULL rows once ("menu header N rows without an owner").
 - File 2-5 (418510 campaign continue, 402450 load, 402540 save, 402630 delete): these
-  need the host layer outside a mission. `PharaohCampaignContinueState` reads the
+  need the host layer outside a mission. `CampaignContinueState` reads the
   player's difficulty and city state word, the previous overlay, and the focus words
   from the running mission scene; the load/save/delete rows need the save-file
   selector state. Left NULL.
 - Help 1 and 4 (4033F0 help, 403400 about): need `show_help` (native 4C5BF0), no C owner
   found. Left NULL.
-- Overseers 1-13 (40A0E0 advisor and the rest): `pharaoh_advisors_show_checked` needs the
+- Overseers 1-13 (40A0E0 advisor and the rest): `AdvisorsShowChecked` needs the
   mission's advisor pools, gift banks (EA623C), tutorial overrides and close-dialog
   contexts. Left NULL.
 
 ## File 2-4 owners (2026-12-02, from the city window)
 
 The dropdown opens over the city (window 1), so the saved scene exists: the city UI gets
-`scene->scene` (PharaohMissionScene) in `begin_frame`, and the mission runtime holds it.
+`scene->scene` (MissionScene) in `begin_frame`, and the mission runtime holds it.
 Found C owners:
-- File 2 (418510): `pharaoh_mission_replay(PharaohMissionReplayState *,
-  PharaohMissionReplayOperations *)` (campaign_continue.h, "typed translation of 0x00418510").
+- File 2 (418510): `MissionReplay(MissionReplayState *,
+  MissionReplayOperations *)` (CampaignContinue.h, "typed translation of 0x00418510").
   Its state needs the replay/campaign fields; not yet built from the scene.
-- File 3-5 (402450 load, 402540 save, 402630 delete): `pharaoh_load_save_enter_load/save/
-  delete(PharaohLoadSaveActionsState *)` (load_save_actions.c). They set the file dialog
+- File 3-5 (402450 load, 402540 save, 402630 delete): `LoadSaveEnterLoad/save/
+  delete(LoadSaveActionsState *)` (LoadSaveActions.c). They set the file dialog
   (screen 13), clear the load latch (6059E8, shared with the construction tool word: bind
   only with a host-owned word, documented), and need the file selector
-  (`PharaohFileSelectorState`: family directory, player name, file count, selected file),
+  (`FileSelectorState`: family directory, player name, file count, selected file),
   the 64-byte load name buffer, and the default save name (E370BC).
 The selector, the name buffers and the default save name have no host owner yet.
 
 ## File 2 (418510) blocker in code (2026-12-02)
 
-`pharaoh_mission_replay` (scenario/campaign_continue.c) reloads the game from disk:
+`MissionReplay` (scenario/campaign_continue.c) reloads the game from disk:
 with replay available it loads `<player save>\autosave_replay.sav` (`load_saved_game`),
 otherwise it loads a custom map (`load_custom_map`). Both replace the running mission,
 and the host has no owner for either operation outside the mission runtime. The state
@@ -839,13 +839,13 @@ not verified). Left NULL with a log; File 2 needs a load-game owner in the host 
 ## Construction placement status (2026-12-02)
 
 Checked against the native pseudocode (`evidence/ghidra-typed-pseudocode-20261116-after-java-types.c`), not by probing:
-- Begin 00405C20 gate: BCA300 != 0 and E38E60 == 0. Tile = BCA2D8 + y*228 + x. BCA2D8 is grid_start (existing C headers), so the old "BCA2D8 has no owner" note is stale. The writes match `pharaoh_construction_begin`. Native calls: 484F60 (= `pharaoh_construction_backup_map`), and 51B680/51C790 for tools 5, 6, 7, 8, 0xa8, 0xa9. The C call set matches.
-- Finish 00405E90 calls: 5178B0 (= `pharaoh_map_routing_initialize_water`) when 605A3C == 1; 4795E0 (= `pharaoh_editor_elevation_smooth_all`) for tools 0x7b, 0x7c, 0x81; 47D350 (= `pharaoh_native_return_zero_0047d350`) when tool > 0; 4728A0 (= `pharaoh_construction_commit`). The C call set matches.
-- Fixed: `game/ui/construction_finish.c` passed (start, end) to commit. Native passes (E0, D8, DC, D4) = (end_x, end_y, start_x, start_y), the same order as the drag preview. Single-cell clicks are unchanged; drags with a non-square rectangle now match native.
+- Begin 00405C20 gate: BCA300 != 0 and E38E60 == 0. Tile = BCA2D8 + y*228 + x. BCA2D8 is grid_start (existing C headers), so the old "BCA2D8 has no owner" note is stale. The writes match `ConstructionBegin`. Native calls: 484F60 (= `ConstructionBackupMap`), and 51B680/51C790 for tools 5, 6, 7, 8, 0xa8, 0xa9. The C call set matches.
+- Finish 00405E90 calls: 5178B0 (= `MapRoutingInitializeWater`) when 605A3C == 1; 4795E0 (= `EditorElevationSmoothAll`) for tools 0x7b, 0x7c, 0x81; 47D350 (= `NativeReturnZero0047d350`) when tool > 0; 4728A0 (= `ConstructionCommit`). The C call set matches.
+- Fixed: `game/ui/ConstructionFinish.c` passed (start, end) to commit. Native passes (E0, D8, DC, D4) = (end_x, end_y, start_x, start_y), the same order as the drag preview. Single-cell clicks are unchanged; drags with a non-square rectangle now match native.
 - Ghidra's name `Event54SuppressFlood` is 605A3C, the editor flag (see evidence/audit-rewrites-20261124-20261126.json).
 
 Still open (no host owner):
-- E38E60 (pause flag, read by the begin gate and city_mission_status): no native writer found in the evidence. `windows_city_construction.c` uses a zero `game_paused`, which is equivalent only while the flag stays 0.
+- E38E60 (pause flag, read by the begin gate and city_mission_status): no native writer found in the evidence. `WindowsCityConstruction.c` uses a zero `game_paused`, which is equivalent only while the flag stays 0.
 - 605A3C (editor flag): the construction input's `editor_active` is a zero local. The city UI's `editor_flag` is the real owner and should be passed in.
 - `routes` is NULL. The road tools (5, 6, 7, 8, 0xa8, 0xa9) pass native constant 1 as the first argument to 51B680/51C790, but C's signature takes `routes`. The dispatch gate blocks those tools, so this is latent.
 - Tool selection: `providers.build` (build menu) is unbound, so the tool stays 0 and no click places a building. Only housing (10) is bound.
@@ -862,21 +862,21 @@ CSV: `evidence/host-binding-inventory-20261202.csv` (native_address, clean_name,
 
 Top 15 context types by unknown fields (functions; bound/null/unknown):
 
-- `PharaohInputDispatchPartial` (1; 0/0/162)
-- `PharaohForegroundDispatchLive` (1; 0/0/70)
-- `PharaohWalkerGenerationLive` (1; 0/0/66)
-- `PharaohCityBuildingGhostContext` (1; 9/0/62)
-- `PharaohMessageDialogDrawLive` (1; 0/0/58)
-- `PharaohMapSelectionDrawContext` (1; 0/0/56)
-- `PharaohNavalContext` (15; 0/0/54)
-- `PharaohEmpireMapLive` (1; 0/0/53)
-- `PharaohGameFrameLive` (1; 0/0/49)
-- `PharaohGodEffectContext` (22; 13/0/49)
-- `PharaohMessageWindowLive` (1; 0/0/49)
-- `PharaohTooltipHoverLive` (1; 0/0/49)
-- `PharaohPanelExtensions` (8; 0/0/46)
-- `PharaohEventActionContext` (24; 0/0/45)
-- `PharaohDialogControlsLive` (2; 0/0/44)
+- `InputDispatchPartialContext` (1; 0/0/162)
+- `ForegroundDispatchLiveState` (1; 0/0/70)
+- `WalkerGenerationLiveState` (1; 0/0/66)
+- `CityBuildingGhostContext` (1; 9/0/62)
+- `MessageDialogDrawLiveState` (1; 0/0/58)
+- `MapSelectionDrawContext` (1; 0/0/56)
+- `NavalContext` (15; 0/0/54)
+- `EmpireMapLive` (1; 0/0/53)
+- `GameFrameLiveState` (1; 0/0/49)
+- `GodEffectContext` (22; 13/0/49)
+- `MessageWindowLive` (1; 0/0/49)
+- `TooltipHoverLive` (1; 0/0/49)
+- `PanelExtensions` (8; 0/0/46)
+- `EventActionContext` (24; 0/0/45)
+- `DialogControlsLive` (2; 0/0/44)
 
 Native wiring against graphify (REA live call graph of the pinned exe from WinMain 5405B0, then the saved typed Ghidra pseudocode for functions it does not reach; the Ghidra MCP project was locked):
 - Native source: REA 1684, saved Ghidra 1485, none 227 functions (not checked). Graph built at b1c277ef; 62 mapped names have no graph node.
@@ -895,26 +895,26 @@ InputDispatchPartial 162; ForegroundDispatchLive 70; WalkerGenerationLive 66; Me
 
 Run with `LOSTTOMB_SIMULATION=1 LOSTTOMB_SIMULATION_TICKS_PER_FRAME=200 LOSTTOMB_SIMULATION_LOG=<file>`; the log prints the cumulative unbound masks.
 
-- Bound: LABOR_ASSIGN 0x00459670, DOCK_WATER 0x00457A40, VEGETATION 0x004860D0. Owners: route scratch EED760/F203A0 (`pharaoh_mission_scene_route_search`), routing grids (citizen = EE0C50, noncitizen = EC7630, water = ED4140), river entry 784C8C, vegetation rates 978D88, growth A43EAC (`view.variation_tag`; an earlier commit bound `view.fertility`, which is A509BC), search count EADFD4. Labor assignment is skipped (bit stays set) while a live ferry landing (type 0x88) exists, because `PharaohFerryMapContext` has no host owner.
+- Bound: LABOR_ASSIGN 0x00459670, DOCK_WATER 0x00457A40, VEGETATION 0x004860D0. Owners: route scratch EED760/F203A0 (`MissionSceneRouteSearch`), routing grids (citizen = EE0C50, noncitizen = EC7630, water = ED4140), river entry 784C8C, vegetation rates 978D88, growth A43EAC (`view.variation_tag`; an earlier commit bound `view.fertility`, which is A509BC), search count EADFD4. Labor assignment is skipped (bit stays set) while a live ferry landing (type 0x88) exists, because `FerryMapContext` has no host owner.
 - Bound: WATER_LIFTS 0x004555D0 (water lifts, canals, wells and water supplies). Offset tables 5CD6C8/5CD6D8/5CD678 are read from the pinned image; canal image base F56B84, well F564D4 and water supply F56644 are host sprite tags 506/292/338; lift list 78E178 is a saved chunk. The area cursor of 0x004824B0 is a local, not the shared native cells.
 - Callbacks bound: refresh water 0x00475CC0, marshland 0x004776F0, building group 0x004C5120, walker attach 0x004B52F0, message post 0x004E0CF0, tutorial flag 0x00417AE0, sound close 0x0055F561. The monthly run reaches the water refresh only; the other callbacks need a sweep, a tutorial flag or a sound countdown and are not exercised yet.
 - Ratings 0x0046E180 bound (culture table 5C9350 from the pinned image, coverage 78D5F0 = scene coverage, goals and milestones from metadata 784C24/784C98, monument score 0.5 without goals). A mission with monument goals (784DE0) stays unbound: it needs the pyramid, complex and tomb progress owners of 0x004F78A0.
-- Health 0x004E81D0 bound for missions 0 and 1 (fixed health path). Other missions and custom scenarios stay unbound: `PharaohDiseaseUpdateContext` and the plague part of `PharaohGodEffectContext` have no host owner.
-- Events 0x0044BA90 and invasions 0x004464F0 bound (manager chunk 785D70, search flag 78A634, index 5D9A40 = -1). A mission with any scenario event leaves EVENTS unbound (`PharaohEventActionContext` has no host owner); an invasion event sets callback bit 0x10.
+- Health 0x004E81D0 bound for missions 0 and 1 (fixed health path). Other missions and custom scenarios stay unbound: `DiseaseUpdateContext` and the plague part of `GodEffectContext` have no host owner.
+- Events 0x0044BA90 and invasions 0x004464F0 bound (manager chunk 785D70, search flag 78A634, index 5D9A40 = -1). A mission with any scenario event leaves EVENTS unbound (`EventActionContext` has no host owner); an invasion event sets callback bit 0x10.
 - God mood 0x004E9890 bound (E38EA9 = settings.campaign, E39084 = settings.gods_enabled, 78D620 = scene coverage + 12). The effect itself, 0x004C47A0, is skipped and sets callback bit 0x04. On mission 0 the native early path (7027BC = 0) runs, so the effect is not reached.
 - Fixed: the scenario start (0x005408C8) and the menus wrote a private copy of the tutorial flags while the simulation read the saved chunks 7027B8/6FDC88. REA xrefs and the disassembly show one native cell; scene and simulation now share the chunks.
-- Open: E38EBC is one native cell, but `settings.is_custom_scenario` and saved chunk 91 (`PHARAOH_SCENE_NATIVE_SCENARIO_MODE`, read by sentiment, housing warnings and construction) are separate in C. E38EA8..E38EAB and E39080 do share settings cells.
+- Open: E38EBC is one native cell, but `settings.is_custom_scenario` and saved chunk 91 (`SceneNativeScenarioMode`, read by sentiment, housing warnings and construction) are separate in C. E38EA8..E38EAB and E39080 do share settings cells.
 - Fixed: `walker_create.random` was NULL because `s->random` was bound after it, so the locust and festival steps were always skipped.
 - Bailout 0x004460B0 and traders 0x00444C20 bound (trade limits 77646C, luxury table 5D2A3C from the pinned image, 78D728 = services_total[19], docks 705C1C = total[75], timer E9519C runtime). Follow-ups of a kingdom invasion set callback bit 0x10.
 - Monuments 0x0046F200: runs as the native no-op while no monument building stands; with one it stays unbound (progress contexts).
-- Native tick 0x004D7090 bound (`pharaoh_simulation_tick_run`; the host used to run only 0x00451C50): random and animation counters, undo timer 0x00485DC0, city phase, EA89DC countdown, floods 0x004BE770 (x87 steps in `x87_numeric.c`), walker cycle 0x00489B70, earthquakes 0x0044BCA0 and outcome 0x004EA2C0. The flood run turns the floodplain fertile again after the season. The floods wait for the farm renderer (second frame).
+- Native tick 0x004D7090 bound (`SimulationTickRun`; the host used to run only 0x00451C50): random and animation counters, undo timer 0x00485DC0, city phase, EA89DC countdown, floods 0x004BE770 (x87 steps in `X87Numeric.c`), walker cycle 0x00489B70, earthquakes 0x0044BCA0 and outcome 0x004EA2C0. The flood run turns the floodplain fertile again after the season. The floods wait for the farm renderer (second frame).
 - Outcome: the victory window 0x43, the loss transition and the videos have no host owner. They set callback bit 0x800; the window is kept unshown.
 - Fixed: the floodplain settings chunk D38360 is `Floods + 0x32C40`; both were separate (prediction read zeros). Road placement used zero cells for BCA2E8/BCA2EC; now the surface geometry.
-- Walker movement bound (0x004A5DA0, 0x004B27E0, 0x004B2D20, 0x004B33D0, 0x004B3530, 0x004BAA10 default branch, 0x004B3C60). Walker actions of table 0x005DC28C: immigrants, emigrants and homeless (types 1-3: 0x00489CA0, 0x0048A260, 0x0048A720) are typed C in `game/walker/migrant_actions_live.c`. A temporary test (reverted) placed six houses by the road: 30 people moved in, then a house burned. Other types set callback bit 0x20 and stand still.
-- Converted from PH Local Decompile and checked against the native code: service walkers 5, 29-34, 64 and 87 (`game/walker/service_actions_live.c`), ostrich 69 and antelope 70 (`game/walker/herd_actions_live.c`). Existing clean owners bound: schoolchild 28, worker 35, seagulls 65, service state 0x00493610, roaming 0x004B1EF0, service dispatch 0x004BAA10 with the house service context, herd reaction 0x004EB000. The mission 0 herd grazes and walks; in a temporary test (reverted) a water carrier roamed and returned, immigrants arrived and entered, and fires burned the six houses without a crash. Not exercised: antelope, the other service types, melee (0x004B17D0) and the death sound (callback bit 0x08).
+- Walker movement bound (0x004A5DA0, 0x004B27E0, 0x004B2D20, 0x004B33D0, 0x004B3530, 0x004BAA10 default branch, 0x004B3C60). Walker actions of table 0x005DC28C: immigrants, emigrants and homeless (types 1-3: 0x00489CA0, 0x0048A260, 0x0048A720) are typed C in `game/walker/MigrantActionsLive.c`. A temporary test (reverted) placed six houses by the road: 30 people moved in, then a house burned. Other types set callback bit 0x20 and stand still.
+- Converted from PH Local Decompile and checked against the native code: service walkers 5, 29-34, 64 and 87 (`game/walker/ServiceActionsLive.c`), ostrich 69 and antelope 70 (`game/walker/HerdActionsLive.c`). Existing clean owners bound: schoolchild 28, worker 35, seagulls 65, service state 0x00493610, roaming 0x004B1EF0, service dispatch 0x004BAA10 with the house service context, herd reaction 0x004EB000. The mission 0 herd grazes and walks; in a temporary test (reverted) a water carrier roamed and returned, immigrants arrived and entered, and fires burned the six houses without a crash. Not exercised: antelope, the other service types, melee (0x004B17D0) and the death sound (callback bit 0x08).
 - Fixed: the movement view starts at 0x00BCD600 (walker record + 8); the earlier base corrupted walker fields and moved arriving immigrants back to the map edge. The fire spread direction was bound before its owner and crashed burning ruins.
 - Walker actions still to convert: about 86 table entries, but all 102 distinct entries of 0x005DC28C exist as C in `C:\Users\Daniel\Documents\ChatGPT\PH Local Decompileeusedestore` (read-only source; use it before `restore/runtime/actor_*.c` in git HEAD). Dispatch: `generated/mixed/runtime/ActorCallbacks.c` plus the one-line forwarders in `generated/il/runtime/ActorCivic.c`, `ActorLaborer.c`, `ActorConstable.c`, `generated/decompiled/runtime/ActorTransport.c`. Typed C (convert first): `game/Walkers/ServiceBehavior/Update.c` (types 5, 28-35, 87), `game/functions/ActorCivic49.c` (engineer 8, standard bearer 14, entertainers 15-18 and 105, map flag 36), `ActorCivic50.c` (homeless 3, caravan 19, trade ship 20), `ActorCivic51.c` (fireman 10, antelope 70, ostrich 69), `ActorSoldier52.c` (11-13), `Walkers/Trade/CaravanFollowers.c` (21, 22), `Criminal/Behavior.c` (23, 24), `Boats/FishingBoat.c` (25), `MilitaryBehavior/Projectiles.c` (6, 71), `Mummies.c` (109), `WarShipBehavior/EnemyShips.c` (93, 100), `BoatBehavior/FishingSpot.c` (95). Named but compatibility or normalised decompiler output: 73, 75-81, 85, 86, 90-92, 96, 98, 99, 101, 106, 108. Raw native addresses (algorithm usable, retype it): tax collector 7, cartpusher 4, warehouseman 9, market buyer 39 and most of `generated/mixed/runtime/ActorCommand.c`. Location is not proof of equivalence: check each against the native code. Melee 0x004B17D0 and tile heat 0x004690F0 have no host owner.
-- Fixed: lifecycle (0x004525F0), burning ruins, fire and house evolve had never run: three runtime cells (BCB9B0, 775678, 78D7FC; REA xrefs show no saved chunk) and the day pointer were NULL. The old note that they were first-frame bits was wrong. `windows_city_construction.c` still resolves BCB9B0 through the missing saved symbol.
+- Fixed: lifecycle (0x004525F0), burning ruins, fire and house evolve had never run: three runtime cells (BCB9B0, 775678, 78D7FC; REA xrefs show no saved chunk) and the day pointer were NULL. The old note that they were first-frame bits was wrong. `WindowsCityConstruction.c` still resolves BCB9B0 through the missing saved symbol.
 - Fixed: the scene access map had no road ranks (00EA5F1C), so road queries with a road nearby crashed.
 - Tick steps still unbound: WALKER_GENERATION 0x00462180, PYRAMIDS 0x004F3890 (only during pyramid speed-up). The production bit is set on the first frame, before the farm renderer exists, and stays in the cumulative mask.
 - All day steps run on mission 0 (day mask 0). Callbacks: armies 0x004B7790, god effect 0x004C47A0, autosave.
@@ -922,7 +922,7 @@ Run with `LOSTTOMB_SIMULATION=1 LOSTTOMB_SIMULATION_TICKS_PER_FRAME=200 LOSTTOMB
 ## Simulation by default, top menu dropdown and construction tools (2026-12-02)
 
 - The simulation runs by default at the native pace: `simulation_due` in
-  `windows_mission_runtime.c` polls 0x004DDCB0 (tables 0x5E1C50 and 0x5E1DB4).
+  `WindowsMissionRuntime.c` polls 0x004DDCB0 (tables 0x5E1C50 and 0x5E1DB4).
   `LOSTTOMB_SIMULATION=0` disables it; `LOSTTOMB_SIMULATION_TICKS_PER_FRAME=n`
   (n>0) forces ticks for diagnostics. A construction drag pauses it, as natively.
 - The dropdown (0x00425430) is drawn for window 3. Rows without an owner stay
@@ -946,9 +946,9 @@ Run with `LOSTTOMB_SIMULATION=1 LOSTTOMB_SIMULATION_TICKS_PER_FRAME=200 LOSTTOMB
 
 ## Overseers menu and the advisor window (2026-12-03)
 
-- Overseers rows 1-13 call 0x0040A0E0 through `windows_advisors.c` (hook
-  `pharaoh_windows_city_ui_bind_advisor_hook`). The initialize step 0x0040A160
-  runs on `pharaoh_windows_simulation_bind_advisors`; formation totals
+- Overseers rows 1-13 call 0x0040A0E0 through `WindowsAdvisors.c` (hook
+  `WindowsCityUiBindAdvisorHook`). The initialize step 0x0040A160
+  runs on `WindowsSimulationBindAdvisors`; formation totals
   D05630..D0563C are four separate saved chunks, so the context now holds four
   pointers.
 - Window 7 runs in the mission frame: background 0x00520EA0 (on a redraw
@@ -980,32 +980,32 @@ Rows: background 51 (13 without C), foreground 101 (32), input 96 (18), advisor 
 Advisor pages (window 7, 0x00520EA0 switch):
 - 1 labor 0x00521080: bound (earlier).
 - 2 military 0x00521B50 and its foreground 0x00522A60: bound now. Owners: requests
-  0x0044BAF0 = `pharaoh_scenario_request_next_active`, 0x0044D4C0 =
-  `pharaoh_event_record_is_enabled_0044d4c0`, formations BCB9C8 (records 1..49 for
-  0x004B78F0, 0x004B78B0), 0x0040B5E0 = `pharaoh_formation_legion_is_on_ship` (walkers
-  +8 of the record), 0x00446610 = `pharaoh_windows_simulation_invasion_running`
+  0x0044BAF0 = `ScenarioRequestNextActive`, 0x0044D4C0 =
+  `EventRecordIsEnabled0044d4c0`, formations BCB9C8 (records 1..49 for
+  0x004B78F0, 0x004B78B0), 0x0040B5E0 = `FormationLegionIsOnShip` (walkers
+  +8 of the record), 0x00446610 = `WindowsSimulationInvasionRunning`
   (simulation cells 78A634/5D9A40), amount 0x004CCC30 and multiline 0x004D6160 through
-  the city UI text owners, cities 7770F0 = new symbol `PHARAOH_SCENE_NATIVE_EMPIRE_ROUTES`
+  the city UI text owners, cities 7770F0 = new symbol `SceneNativeEmpireRoutes`
   (776FB0) + 0x140, footer rects 5C4EC8/5C4EE4 from the pinned image.
   Verified on mission 1 (screenshot: no companies text, threat and request lines).
 - 3 navy 0x00522E10: blocked. Its ship rows need crew 0x0050FC70 / hull 0x0050FC10
-  (`pharaoh_unit_panel_crew_text`/`hull_text`, need a `PharaohUnitPanelLiveContext`),
-  0x004BC620 nth ship, and 0x004806C0 `pharaoh_map_water_tile_next_to`, which needs
-  `PharaohFerryMapContext` (no host owner) and the D3B4E4/E0 result cells.
+  (`UnitPanelCrewText`/`hull_text`, need a `UnitPanelLiveContext`),
+  0x004BC620 nth ship, and 0x004806C0 `MapWaterTileNextTo`, which needs
+  `FerryMapContext` (no host owner) and the D3B4E4/E0 result cells.
 - 4-14: CORRECTION (whole-exe comparison below): every page has a mapped C owner in
   `evidence/function-map.json`; none is reached from the host yet: 4 0x00523EA0
-  `pharaoh_request_advisor_draw_live`, 5 0x004F6AF0 `pharaoh_ratings_advisor_draw_live`,
-  6 0x00559E10 `pharaoh_ui_resource_availability_panel`, 7 0x00525CB0
-  `pharaoh_population_advisor_draw_live`, 8 0x00527BF0 `pharaoh_advisor_health_draw_live`,
-  9 0x00528360 `pharaoh_advisor_education_coverage_live`, 10 0x00528950
-  `pharaoh_advisor_entertainment_coverage_live`, 11 0x005298E0
-  `pharaoh_advisor_religion_draw_live`, 12 0x0052A250 `pharaoh_finance_advisor_draw_live`,
-  13 0x0052C570 `pharaoh_city_summary_draw_live`, 14 0x0052B520
-  `pharaoh_advisor_draw_provision_panel`. The next step is binding their contexts.
+  `RequestAdvisorDrawLive`, 5 0x004F6AF0 `RatingsAdvisorDrawLive`,
+  6 0x00559E10 `UiResourceAvailabilityPanel`, 7 0x00525CB0
+  `PopulationAdvisorDrawLive`, 8 0x00527BF0 `AdvisorHealthDrawLive`,
+  9 0x00528360 `AdvisorEducationCoverageLive`, 10 0x00528950
+  `AdvisorEntertainmentCoverageLive`, 11 0x005298E0
+  `AdvisorReligionDrawLive`, 12 0x0052A250 `FinanceAdvisorDrawLive`,
+  13 0x0052C570 `CitySummaryDrawLive`, 14 0x0052B520
+  `AdvisorDrawProvisionPanel`. The next step is binding their contexts.
   (The address grep missed them because their headers do not cite the page address.)
 
-Window draw operations (`pharaoh_windows_city_ui_bind_window_draw`): label 0x004D6480
-(`pharaoh_city_label_draw_animated_ui` over the build popup layout), text rect 0x004D6200,
+Window draw operations (`WindowsCityUiBindWindowDraw`): label 0x004D6480
+(`CityLabelDrawAnimatedUi` over the build popup layout), text rect 0x004D6200,
 border rect 0x004CD1A0 (0x00536C30 at rect + E38DA8/E38DA4 + dx/dy) and string 0x004CC770
 are bound. Still NULL: grey rect 0x004CF090 (needs the E3914C pixel-format cell; only a
 startup-dispatch copy exists), display clear 0x004CF1C0, clip reset 0x005370D0, text
@@ -1042,45 +1042,45 @@ caller_no_c). Register/memory indirect calls are not edges; "data" reach is an u
 
 ## Finance advisor page (2026-12-03)
 
-Page 12 (0x0052A250) is bound: `pharaoh_finance_advisor_draw_live` with tax base 784DDC
-(`PHARAOH_SCENE_NATIVE_INTEREST_RATE`, the cell the native reads), 0x004C5120 =
-`pharaoh_building_group_index`, amount 0x004CCC30 and the strip 0x00536BA0 = existing
-`pharaoh_ui_draw_horizontal_strip` (city UI helper, tile cells D3B5E0/DC/C0 = clip draw
+Page 12 (0x0052A250) is bound: `FinanceAdvisorDrawLive` with tax base 784DDC
+(`SceneNativeInterestRate`, the cell the native reads), 0x004C5120 =
+`BuildingGroupIndex`, amount 0x004CCC30 and the strip 0x00536BA0 = existing
+`UiDrawHorizontalStrip` (city UI helper, tile cells D3B5E0/DC/C0 = clip draw
 x/y and the current image, as for the panel and border leaves). Suffixes 5E03FC "%" and 5F89D8 "db"
 from the pinned image. Verified by screenshot (tab 12, mission 1). The tax arrows are the
 page foreground, not bound yet.
 
 ## Health, education and entertainment advisor pages (2026-12-03)
 
-- Page 8 health 0x00527BF0 (`pharaoh_advisor_health_draw_live`): active building counts
+- Page 8 health 0x00527BF0 (`AdvisorHealthDrawLive`): active building counts
   70573C = `counts->active` (native 0x004677C0 increments 705AF0 always and 70573C only for
   working buildings, so 705AF0 is `total`), coverage 78D5F0 = scene venue coverage,
   text height E20774 = text drawing `cursor_y`, number centered 0x004CCE90 via the city UI.
 - Pages 9/10 education 0x00528360 and entertainment 0x00528950
   (`pharaoh_advisor_*_coverage_live`): text, layout, panel, image and wrapped owners come
-  from `pharaoh_windows_city_ui_bind_coverage_advisor`. The entertainment page's first
+  from `WindowsCityUiBindCoverageAdvisor`. The entertainment page's first
   calls 0x004E9890(0) and 0x004550E0 run in the same order right before it through the
-  simulation (`pharaoh_windows_simulation_update_god_mood`/`_calculate_culture`); the
+  simulation (`WindowsSimulationUpdateGodMood`/`_calculate_culture`); the
   context's own callbacks are then no-ops because its user is the city UI.
-- Fixed: the finance strip 0x00536BA0 reuses `pharaoh_ui_draw_horizontal_strip`; the
+- Fixed: the finance strip 0x00536BA0 reuses `UiDrawHorizontalStrip`; the
   duplicate `separator_strip.c` from the previous commit is removed.
 - Verified by screenshots (tabs 8, 9, 10, mission 1).
 - Page 11 religion 0x005298E0 needs the god button rects 5C59E8, 7848E2/784DB0, religion
-  mode EADD44 and the festival footer 0x00528F10 (`pharaoh_advisor_festival_status_live`).
+  mode EADD44 and the festival footer 0x00528F10 (`AdvisorFestivalStatusLive`).
 
 ## Request advisor page (4)
 
-Page 4 (0x00523EA0) is bound in windows_advisors.c. Gift costs 0x004E7DB0 write player +0x4574..+0x457C from savings +0x4450. The player name 0x00447840 uses settings player_name (E38E74) and, when title 784F0C (new symbol PLAYER_TITLE) is nonzero, "%s %s" with text 0x98 into a 0x80 cell (785424) while keeping the E20768 selection. Months use 0x0044C9A0/0x0044C100. Next: population 7 (graphs + food supply context), ratings 5, resources 6, religion 11, summary 13, monuments 14, navy 3.
+Page 4 (0x00523EA0) is bound in WindowsAdvisors.c. Gift costs 0x004E7DB0 write player +0x4574..+0x457C from savings +0x4450. The player name 0x00447840 uses settings player_name (E38E74) and, when title 784F0C (new symbol PLAYER_TITLE) is nonzero, "%s %s" with text 0x98 into a 0x80 cell (785424) while keeping the E20768 selection. Months use 0x0044C9A0/0x0044C100. Next: population 7 (graphs + food supply context), ratings 5, resources 6, religion 11, summary 13, monuments 14, navy 3.
 
 ## Population advisor page (7) (2026-12-03)
 
-Page 7 (0x00525CB0) is bound in `windows_advisors.c`. Its three existing C
+Page 7 (0x00525CB0) is bound in `WindowsAdvisors.c`. Its three existing C
 graph bodies use the live player bank: history ring `player+0x3c`, sample count
 `+0x25c0`, age histogram `+0x25c4` and social histogram `+0x268c`; the calendar
 uses the saved scenario start year/current year/current month. `windows_city_ui`
 now provides the shared primitive/image/bitmap state and the native year-label
 renderer, rather than a second graph implementation. Food supply is the scene's
-existing `PharaohFoodSupplyQueryContext`; its defined IDIV fault policy remains
+existing `FoodSupplyQueryContext`; its defined IDIV fault policy remains
 non-returning. Graph selection input (0x005271F0) remains unbound, so the page
 opens in native layout 0. Next: ratings 5, resources 6, religion 11, summary 13,
 monuments 14, navy 3.
@@ -1096,7 +1096,7 @@ monuments 14 and navy 3.
 
 ## Resources advisor page (6)
 
-Page 6 binds 0x00559E10 (header, availability 0x005596D0 over the scene context, new accessor `pharaoh_mission_scene_resource_availability`) and the list 0x0055A0E0 in the window 7 foreground. City UI adapters: square buttons 0x00425E80 (hit cells shared with the tooltip E38E2C/28, focus 7056B0), 0x00425C40 with action 0x0040C760 (scroll, player +0x4834), 0x004256A0, scroll bar 0x0055A060. Pinned records 5C5B90/5C5B78, prices 5D2C48 (symbol RESOURCE_PRICES), luxury context from the simulation. Not bound: the page input (row click, world map/prices buttons, scroll bar click 0x0055BB90). Ratings page 5 still lacks its foreground tab strip (0x004D7xxx case 5 `tab_strip_draw_all`).
+Page 6 binds 0x00559E10 (header, availability 0x005596D0 over the scene context, new accessor `MissionSceneResourceAvailability`) and the list 0x0055A0E0 in the window 7 foreground. City UI adapters: square buttons 0x00425E80 (hit cells shared with the tooltip E38E2C/28, focus 7056B0), 0x00425C40 with action 0x0040C760 (scroll, player +0x4834), 0x004256A0, scroll bar 0x0055A060. Pinned records 5C5B90/5C5B78, prices 5D2C48 (symbol RESOURCE_PRICES), luxury context from the simulation. Not bound: the page input (row click, world map/prices buttons, scroll bar click 0x0055BB90). Ratings page 5 still lacks its foreground tab strip (0x004D7xxx case 5 `tab_strip_draw_all`).
 
 ## Religion advisor page (11)
 
@@ -1104,7 +1104,7 @@ Page 11 (0x005298E0) reuses the health context: god flags 7848E2 and temple comp
 
 ## City summary page (13)
 
-Page 13 (0x0052C570): pinned row rects 5C5878, the population page food query context, events 785D70, invasion tokens from the simulation (`pharaoh_windows_simulation_bind_invasion_tokens`), flood settings D38360 and the flood world `season_month` (D386D0, world base D05720), Osiris complex id/count player +0x472C/+0x4478. Number rect 0x004CD290 and the IDIV fault adapter (logs once, stops the page) are city UI adapters. Row clicks are not bound.
+Page 13 (0x0052C570): pinned row rects 5C5878, the population page food query context, events 785D70, invasion tokens from the simulation (`WindowsSimulationBindInvasionTokens`), flood settings D38360 and the flood world `season_month` (D386D0, world base D05720), Osiris complex id/count player +0x472C/+0x4478. Number rect 0x004CD290 and the IDIV fault adapter (logs once, stops the page) are city UI adapters. Row clicks are not bound.
 
 ## Monuments advisor page (14)
 
@@ -1112,18 +1112,18 @@ Page 14: background 0x0052B520 (fonts F56FB4/F56F8C/F56F9C via the city UI) and 
 
 ## Labor advisor inputs (page 1, window 0x2A)
 
-Window 7 advisor 1 input follows 0x004D8310: right click first, then generic rows 5C4AB8 (9 x 28 bytes, left 0x0040A6C0 with parameter 0..8, right 0x0051F780) through focus 0x00426450, layout 0x004D6740 (7056C8) and 0x004261D0, then square tip 0x00425E80 (first 10) and square input 0x00425C40 on the wage arrows 5C8D08 (action 0x0040A1D0, parameters 1 lower / 0 raise); the foreground draws the arrows (0x004256A0) before the categories. Window 0x2A (priority popup): background 520F40, 521080, 5215D0, 521800; foreground 5219C0; input right click back to window 7, else generic rows 5C4BB8 (605984+1 records, action 0x0040A730 with parameter 0..9). The actions are C translations in `window_state_actions.c`; the order scratch 605768 is an advisor cell; allocation runs over the simulation's labor and finance contexts (an allocation IDIV fault logs once and skips the rest). The startup dispatcher and mission frame now route 0x2A. The city UI binds grey rect 0x004CF090 (E3914C derived from the surface format, read scratch 605B70). Square input 0x00425C40 reads E38E03 and the E38E02 double-click latch; the host window has no CS_DBLCLKS, so the resource/labor adapter keeps the latch clear. The info-panel square input now keeps the latch clear as well (it used the left release, so its tax arrows fired twice per click; not rechecked by screenshot, mission 1 has no tax building).
+Window 7 advisor 1 input follows 0x004D8310: right click first, then generic rows 5C4AB8 (9 x 28 bytes, left 0x0040A6C0 with parameter 0..8, right 0x0051F780) through focus 0x00426450, layout 0x004D6740 (7056C8) and 0x004261D0, then square tip 0x00425E80 (first 10) and square input 0x00425C40 on the wage arrows 5C8D08 (action 0x0040A1D0, parameters 1 lower / 0 raise); the foreground draws the arrows (0x004256A0) before the categories. Window 0x2A (priority popup): background 520F40, 521080, 5215D0, 521800; foreground 5219C0; input right click back to window 7, else generic rows 5C4BB8 (605984+1 records, action 0x0040A730 with parameter 0..9). The actions are C translations in `WindowStateActions.c`; the order scratch 605768 is an advisor cell; allocation runs over the simulation's labor and finance contexts (an allocation IDIV fault logs once and skips the rest). The startup dispatcher and mission frame now route 0x2A. The city UI binds grey rect 0x004CF090 (E3914C derived from the surface format, read scratch 605B70). Square input 0x00425C40 reads E38E03 and the E38E02 double-click latch; the host window has no CS_DBLCLKS, so the resource/labor adapter keeps the latch clear. The info-panel square input now keeps the latch clear as well (it used the left release, so its tax arrows fired twice per click; not rechecked by screenshot, mission 1 has no tax building).
 
 Diagnostic note: the end-of-run capture (LOSTTOMB_DIAGNOSTIC_CAPTURE) can show a stale back buffer after a window change; a capture taken right after the refresh shows the real frame.
 
 ## Finance page 12 tax arrows
 
-Window 7 foreground case 12 (0x004D7D14) draws 0x004256A0 over the 5C8D38 records at F53F0C/F53F08; input 0x004DC459 runs square tip 0x00425E80 (first 10) and square input 0x00425C40 on the same records. 5C8D38 is one cell shared with the building info panel (`pharaoh_windows_city_ui_tax_arrows`). Action 0x0040A260 is `pharaoh_finance_advisor_change_tax` (player +0x08, parameter 1 lowers, 0 raises, clamp 0..25, then 0x00459D20 `pharaoh_city_taxes_estimate`, 0x0045A990, 0x0045A7B0). Verified by screenshot: 9% -> 10% with one up click, 9% -> 7% with two down clicks.
+Window 7 foreground case 12 (0x004D7D14) draws 0x004256A0 over the 5C8D38 records at F53F0C/F53F08; input 0x004DC459 runs square tip 0x00425E80 (first 10) and square input 0x00425C40 on the same records. 5C8D38 is one cell shared with the building info panel (`WindowsCityUiTaxArrows`). Action 0x0040A260 is `FinanceAdvisorChangeTax` (player +0x08, parameter 1 lowers, 0 raises, clamp 0..25, then 0x00459D20 `CityTaxesEstimate`, 0x0045A990, 0x0045A7B0). Verified by screenshot: 9% -> 10% with one up click, 9% -> 7% with two down clicks.
 
 ## Window 7 page inputs (4, 6, 7, 11, 13, 14)
 
-Input follows the 0x004D8310 window 7 branch (C reference `input_dispatch_partial.c`, counts 2:20, 3:20, 4:8, 5:4, 7:2, 11:1, 13:12, 14:8; page 11 then 5C59E8 x5; page 6 rows 6032E8, min(F53E6C,15)+3, then scroll click 0x0055BB90). Records are dumped from the pinned exe (28 bytes: rect, left, right, flags, parameters). Bound actions:
-- 0x0040A8A0 graph selection (saved cell 605A40, new symbol `PHARAOH_SCENE_NATIVE_GRAPH_MODE`; reuses `pharaoh_economy_trade_direction`), foreground case 7 0x005271F0 (`pharaoh_windows_city_ui_two_button_focus`, previous focus 5F825C). Verified: click on the lower small graph switches History -> Society.
+Input follows the 0x004D8310 window 7 branch (C reference `InputDispatchPartial.c`, counts 2:20, 3:20, 4:8, 5:4, 7:2, 11:1, 13:12, 14:8; page 11 then 5C59E8 x5; page 6 rows 6032E8, min(F53E6C,15)+3, then scroll click 0x0055BB90). Records are dumped from the pinned exe (28 bytes: rect, left, right, flags, parameters). Bound actions:
+- 0x0040A8A0 graph selection (saved cell 605A40, new symbol `SceneNativeGraphMode`; reuses `EconomyTradeDirection`), foreground case 7 0x005271F0 (`WindowsCityUiTwoButtonFocus`, previous focus 5F825C). Verified: click on the lower small graph switches History -> Society.
 - 0x00559860 price/trade toggle (player +0x49CC) and scroll click 0x0055BB90. Verified: "Show prices" switches the list to prices.
 Logged once and skipped (target window not hosted): 0x0040CD70 (resource dialog), 0x0040CF20 (monument go-to), request page 0x0040AD00/0x0040AD30/0x0040AD90/0x0040AE10. Ratings 5: records 5F7650 (4, parameter 1..4) with 0x0040ACE0 (player +0x4430, redraw) and foreground case 5 tab strip 0x004F7770; verified (Prosperity selected shows its explanation, hovered tab framed). Military 2: records 5C4CD0 (20) give focus; actions logged once and skipped: 0x0040A2F0/0x0040A350/0x0040A390 (0x004B6C20 has no C owner; mission 1 has no legions to verify), 0x0040A0E0 parameter 3 (navy page 3), 0x0040A450 (no C owner). Navy 3 stays blocked.
 Fixed: page 7 crashed on open: the population context passed draw user data (the city UI) to advisor callbacks (new `user` field), and the graph number suffix 57C048 was NULL.
@@ -1131,14 +1131,14 @@ Fixed: page 7 crashed on open: the population context passed draw user data (the
 ## Top menu, File rows (2026-12-03)
 
 File rows 3..5 (0x00402450 load, 0x00402540 save, 0x00402630 delete) now reach
-their own owners `pharaoh_load_save_enter_load/_save/_delete`. The city UI hook
-`pharaoh_windows_city_ui_bind_file_dialog_hook` carries the native mode byte to
-`pharaoh_windows_startup_dispatch_open_file_dialog`, which owns the dialog's
+their own owners `LoadSaveEnterLoad/_save/_delete`. The city UI hook
+`WindowsCityUiBindFileDialogHook` carries the native mode byte to
+`WindowsStartupDispatchOpenFileDialog`, which owns the dialog's
 native cells: list 6057C8 (saved_game_files), count 6059F8, scroll 6059F4,
 selection 6059F0, notice D3B1B3, mode D3B1C0, return window D3B1BC, name
 buffers E37100/E37078, family directory EADEA4. 0x006059E8 is the mission
 runtime's construction tool cell, reached through
-`pharaoh_windows_mission_runtime_tool_cell`; out of a game a dispatch cell
+`WindowsMissionRuntimeToolCell`; out of a game a dispatch cell
 stands in for it. Text field 2 (00540B50) is bound to the E37100 buffer; its
 font is the small tag 634, not yet confirmed as the native secondary format.
 Verified: File > Load and File > Save over mission 0 open window 13 with the
@@ -1150,21 +1150,21 @@ saved game" in every mode and the city is not kept behind the panel. Leaving
 the dialog (right click, Cancel) runs on the dispatch's Win32 press
 bookkeeping, which the scripted diagnostic mouse does not feed, so it is
 unverified here. File row 2 (0x00418510 replay) still has no owner: it needs the
-campaign replay state (`PharaohMissionReplayState` with the campaign index, the
+campaign replay state (`MissionReplayState` with the campaign index, the
 settings file and the saved-game/briefing operations) on the startup dispatch,
 not on the city UI state.
 
 ## Top menu, Help rows and window 5 (2026-12-03)
 
 Help rows 1 and 4 (0x004033F0 help, 0x00403400 about) reach
-`pharaoh_city_message_dialog_show` (0x004C5BF0) and window 5 is now hosted in
-`windows_advisors.c`: `message_dialog_frame` draws 0x004C5E60 through
-`PharaohMessageDialogDrawLive` and closes it with 0x004C7F30 on a click.
+`CityMessageDialogShow` (0x004C5BF0) and window 5 is now hosted in
+`WindowsAdvisors.c`: `message_dialog_frame` draws 0x004C5E60 through
+`MessageDialogDrawLiveState` and closes it with 0x004C7F30 on a click.
 Evidence that mattered: a layout record's type is 0x00E209B8 and its body
 offset 0x00E20A04, so the 0x50-byte records start 0x18 (not 0x20) bytes into
 the MM index 0x00E209A0; the earlier 0x20 drew every line of the body at one
 y and left the panel empty. Rich text runs through the new
-`pharaoh_windows_startup_host_draw_rich_text` (0x004C8070) over the city UI's
+`WindowsStartupHostDrawRichText` (0x004C8070) over the city UI's
 shared metrics, with 0x004CC720/0x004CD010 for the title and subtitle.
 The host keeps two copies of the native window byte (the city frame's cell and
 `host->current_window_id`): 0x004C5BF0 saves the second one as the dialog's
@@ -1180,28 +1180,28 @@ so a dropdown that was on screen when the dialog opened stays behind it.
 
 ## Navy advisor page (3), blocked
 
-Page 3 has no advisor tab. Its body needs `water_tile_next_to` 0x004806C0, which takes the ferry map context the host does not expose; crew/hull text (0x0050FC10/0x0050FC70) need only the walker pool, and the nth ship is `pharaoh_walker_nth_active_player_type_78`. Pinned rects 5C50F8/5C5114, ship image F56694, water cells D3B4E4/E0.
+Page 3 has no advisor tab. Its body needs `water_tile_next_to` 0x004806C0, which takes the ferry map context the host does not expose; crew/hull text (0x0050FC10/0x0050FC70) need only the walker pool, and the nth ship is `WalkerNthActivePlayerType78`. Pinned rects 5C50F8/5C5114, ship image F56694, water cells D3B4E4/E0.
 
 ## Plan: everything still missing behind the advisor window (2026-12-03)
 
 Each dialog is drawn over the advisor page: background = 0x00520F40 (page redraw) + its own
-background, foreground every frame (REDRAW=1) from `foreground_dispatch_live.c`, input from
-`input_dispatch_partial.c` (C references for the native 0x004D71C0 / foreground / 0x004D8310).
+background, foreground every frame (REDRAW=1) from `ForegroundDispatchLive.c`, input from
+`InputDispatchPartial.c` (C references for the native 0x004D71C0 / foreground / 0x004D8310).
 Order (C body availability first); tick when pushed:
-1. [x] 0x2C salary: bg+fg 0x00524E20 (C in panel_extensions.c); opened by request row 0x0040AD30.
+1. [x] 0x2C salary: bg+fg 0x00524E20 (C in PanelExtensions.c); opened by request row 0x0040AD30.
 2. [x] 0x2D donate: bg 0x005250F0, fg 0x005253C0 + arrows (C); opened by 0x0040AD00.
 3. [x] 0x2E gift: bg 0x005255A0 (C), fg 0x00525720 (no C); opened by 0x0040AD90.
-4. [x] 0x2B festival dialog: bg 0x00520F40 + 0x00529320 (`pharaoh_advisor_festival_dialog_live`),
+4. [x] 0x2B festival dialog: bg 0x00520F40 + 0x00529320 (`AdvisorFestivalDialogLive`),
        fg 0x00529530 + image buttons 5C7BC8 (help 0x0040AAC0 logged: message 0x1D has no owner;
-       back 0x0040AAE0; hold 0x0040AB00 `pharaoh_festival_hold`), rows 5C51A8 (god 0x0040AC50,
+       back 0x0040AAE0; hold 0x0040AB00 `FestivalHoldAction`), rows 5C51A8 (god 0x0040AC50,
        size 0x0040AC80 with the 0x00775678 cell from the simulation lifecycle). Opener 0x0040AA50
        in the host; its popups 0x58/0x60 open window 0x3F (hosted, see "Popup window 0x3F").
        Grand-festival beer withdrawal 0x0045B4D0 has no host storage context: logged, skipped.
        Image tip 0x00425BC0 not hosted. LOSTTOMB_DIAGNOSTIC_FESTIVAL=1 bypasses the
        festival-square gate (mission 1 has none) for screenshots; verified: dialog drawn, hold
        returns to page 11 with "Preparing festival". 0x52 (bg 0x00516080, fg 0x00516210, C in
-       festival_window.c, buttons 5C7C58 at 30,30) opens from the festival square info only.
-5. [x] 0x4C burial provisions (hosted in windows_advisors.c, burial_dialog_frame):
+       FestivalWindow.c, buttons 5C7C58 at 30,30) opens from the festival square info only.
+5. [x] 0x4C burial provisions (hosted in WindowsAdvisors.c, burial_dialog_frame):
        4D71C0 case 0x4C draws 0x00520F40 then 0x00537940; the foreground 0x00537A50 runs every
        frame; input: right click -> 7, rows 5C5710 x3 (all 0x0040B3B0, send 0x0040B1F0, back
        0x0040B380), then the arrows 5C5768 at panel +(304,233) (tokens 0x0040B420/0x0040B4B0).
@@ -1211,9 +1211,9 @@ Order (C body availability first); tick when pushed:
        {Background,Foreground}Context; harness binds *Globals). Send binds the city storage
        withdrawal 0x0045B4D0 (player +0x4860/+0x48F0, cursor +0x2752, pile groups F566BC/
        F57204/F566B4), 0x004EA930, the four tomb progress methods (scene royal_tombs) and
-       0x004DEA50 = pharaoh_map_refresh_all_tiles. The royal tomb map image 0x005468D0 is
+       0x004DEA50 = MapRefreshAllTiles. The royal tomb map image 0x005468D0 is
        bound per tomb kind (burial_tomb_update_map): query 0x00545760/0x00558C00/0x00555EA0/
-       0x0054F490 and workers idle 0x00547BA0 through pharaoh_royal_tomb_bind_image_query,
+       0x0054F490 and workers idle 0x00547BA0 through RoyalTombBindImageQuery,
        overlay E94E0C, rock variant 0x00475FD0 on the surface grids. The tomb objects
        (0x006F9320, 0x006F5648, 0x006DE9E0, 0x006E9188) keep the special part at +0x50,
        stored by their constructors 0x0054314B/0x00556837/0x0054FF57/0x00548147: 166, 10,
@@ -1228,25 +1228,25 @@ Order (C body availability first); tick when pushed:
        opens window 0x4C ("Dispatch Burial Provisions"), two increase clicks show 200 and
        "Click to Dispatch" returns to 7 with Pottery 1000 -> 800.
 6. [x] 0x50 god help: 0x00538850 alone over the page (no 0x00520F40, no foreground);
-       `pharaoh_windows_city_ui_draw_god_help`; opened by 0x0040D1A0 from the religion god rows
+       `WindowsCityUiDrawGodHelp`; opened by 0x0040D1A0 from the religion god rows
        5C59E8; right click -> 7. Verified (Ra text, back to page 11). The mission runtime no
        longer lets begin_frame draw the city sidebar background on advisor-owned windows.
-7. [x] 0x4F summary advice: 0x00538050 alone over the page = `pharaoh_city_summary_advice_live`
-       (city_summary_live.c; food 0x00447530 = pharaoh_city_food_supply_query, flood 0x004BD590,
+7. [x] 0x4F summary advice: 0x00538050 alone over the page = `CitySummaryAdviceLive`
+       (CitySummaryLive.c; food 0x00447530 = CityFoodSupplyQuery, flood 0x004BD590,
        requests 0x0044BAF0/0x0044D4C0, invasion 0x00446610); opened by 0x0040D130 from the
        summary rows 5C5878; right click -> 7; advisor button table 5F78F0 (0x0040A0E0 opens the
        advisor; record 0's message help 0x004E2360 is logged) gated by 6FDC88; image tip
        0x00425BC0 not hosted. Verified (Employment advice).
-8. [x] 0x28 resource settings: bg 0x00520EA0 + 0x0055A0E0 + 0x0055AD30 (C resource_settings_live.c,
+8. [x] 0x28 resource settings: bg 0x00520EA0 + 0x0055A0E0 + 0x0055AD30 (C ResourceSettingsLive.c,
        no parameter is read), fg 0x0055AD30 + image buttons 6035E0 (help 0x00559DE0 logged, back
        0x00559E00) + arrows 6035B0/603580 by trade mode; rows 6034E0/603520/603540/603560
        (0x005598A0, 0x00559A60, 0x00559B50, 0x00559D70; arrows 0x00559CD0 with 0x00559C60) in
-       window_state_actions.c. Opener 0x00559820 with 0x005599C0. New cells: 60598C, focus
+       WindowStateActions.c. Opener 0x00559820 with 0x005599C0. New cells: 60598C, focus
        7056C4/7056C0; industry 78D6DC/78D64C via saved symbols; 775810 = scene export_keep with
        init step 0x00443330. The 0x00538CD0 warnings (no sellers/buyers) are logged (no host
        message box). Verified: Game meat dialog over the list, stockpile toggle.
-9. [~] World map (window 0x14) hosted in `windows_advisors.c` (world_map_*): the commerce
-       button 0x00559890 runs `pharaoh_editor_city_enter` (0x00409FA0, warning 0xD and the
+9. [~] World map (window 0x14) hosted in `WindowsAdvisors.c` (world_map_*): the commerce
+       button 0x00559890 runs `EditorCityEnter` (0x00409FA0, warning 0xD and the
        tutorial path bound to the simulation's warnings/tutorial and D3B17C = city messages'
        previous_window). Background 0x0052D4D0 on redraw; foreground map 0x0052F8B0 (clip on
        the host sprite clip; view/scroll cells are the image draw crop, so 0x0053E590 crops the
@@ -1272,21 +1272,21 @@ Order (C body availability first); tick when pushed:
        sidebar) and in the building info (9, "Display the relevant help page for this panel"
        over its new help button). The overlay help 0x004C9750 and its composed panel (kind 1)
        run over the drawn overlays (Desirability and Water help verified in mission 10).
-       The overlay menu (window 8) is hosted: pharaoh_windows_city_ui_overlay_menu_input runs
+       The overlay menu (window 8) is hosted: WindowsCityUiOverlayMenuInput runs
        the input 0x004D8C00 (right press E38DF7 returns to window 1; rows 0x005C2BF0 at
        sidebar_x-170, popup_y+32; the step 0x00409E40; submenu rows 0x005C2D08 at
        sidebar_x-348) and draw_overlay_menu the draw 0x005208F0 over the city render. The
-       actions 0x00409DA0/0x00409E00 are complete C (city_ingame_dispatch.c); their tail
+       actions 0x00409DA0/0x00409E00 are complete C (CityIngameDispatch.c); their tail
        0x00547A60 is skipped (no tomb contexts). Verified in mission 10: the ten rows, the
        Administration submenu (Tax income .. Magistrate) and the Desirability pick (overlay
        27, window 8 -> 1). The overlay passes are bound: the ground cases of 0x004316F0
-       and the top pass 0x00439F10 run over PharaohOverlayTileContext with the tables
-       0x005D0050, 0x005D267C, 0x005D1FF8 and 0x005D25AC (overlay_tiles.c); the sidebar
+       and the top pass 0x00439F10 run over OverlayTileContext with the tables
+       0x005D0050, 0x005D267C, 0x005D1FF8 and 0x005D25AC (OverlayTiles.c); the sidebar
        caption 0x0051ED30 reads E94E0C and the city UI frame no longer rejects a nonzero
        overlay. Desirability draws, captions "Desirability" and shows its help ("People
        have no strong feelings about this area's desirability"); Normal returns to
        "Overlays". The building columns 0x00435290..0x00435DE0 are complete C over the
-       native record 0x007999D8 (overlay_columns.c, dispatcher of 0x0043A64D; Unicorn
+       native record 0x007999D8 (OverlayColumns.c, dispatcher of 0x0043A64D; Unicorn
        equal 24/24, column draws 0x004361A0/0x00436180 stubbed by call order); Water
        renders in mission 10. Overlay 51 ("Hide cliffs") and the alternate overlay
        draw like 0x00430D30: ground pass 0x004316F0 (0x00432620 per tile) and the normal
@@ -1311,24 +1311,24 @@ Order (C body availability first); tick when pushed:
        Campaign scan: 26 of 38 load; 10 11 13 21 22 23 25 26 29 32 34 36 are still rejected
        by the scene factory (another saved mission id, or pre-placed buildings/monuments).
 10. [~] Military orders: 0x0040A2F0/0x0040A350/0x0040A390/0x0040A450 are complete C in
-        `game/ui/military_overseer_actions.c` (MilitaryOverseer*, Unicorn 4/4 equal) and bound
+        `game/ui/MilitaryOverseerActions.c` (MilitaryOverseer*, Unicorn 4/4 equal) and bound
         per column of table 0x005C4CD0. Hosted: go to (camera, window 1), kingdom service with
         popups 0x24/0x26/0x28, the footer's choose branch (advisor 4 + popup 0x66), return to
-        fort through 0x004B6C20 with `pharaoh_windows_simulation_bind_legion_orders` (route
+        fort through 0x004B6C20 with `WindowsSimulationBindLegionOrders` (route
         search, its water line over the search scalars, fighting query, warnings; the binder
         also sets the search grid start from BCA2D8). The footer's dispatch rows now run
         0x0044D520 (status over the event manager, routes 776FB0/7770F0, the travel context)
         and 0x0044C1A0 (events, the host random generator D3B1C4/D3B364, treasury player +0x0C,
         request expenses +0x4758, the legion pools, city +0x2780/+0x2782, force flag +0x498C,
         the city storage withdrawal). The request random was an inline copy of one generator
-        advance; 0x0044C1A0 now takes PharaohRandomGeneratorContext and is equal in Unicorn
+        advance; 0x0044C1A0 now takes RandomGeneratorContext and is equal in Unicorn
         48/48 (12 both fault on a random pool index). Mission 20 has no companies, so nothing of this was
         seen in game. The building-info legion orders could reuse the same binder.
 11. [~] Navy page 3 (0x00522E10/0x00523BB0) is hosted: the army footer (0x0040A0E0 parameter 3)
         opens it and its footer (parameter 2) goes back. 0x004806C0 runs over a minimal ferry map
         (origin, terrain, road ring tables 0x005CC9E0/0x005CCE98, surface scratch BC9768/BC97C0,
         result D3B4E4/E0). Warship rows of 0x005C4F00: go to 0x0040A560, return 0x0040A5C0,
-        kingdom service 0x0040A600 (C in military_overseer_actions.c, Unicorn equal); walker
+        kingdom service 0x0040A600 (C in MilitaryOverseerActions.c, Unicorn equal); walker
         byte +2 is now `kingdom_service`. Return to dock 0x004BC670 runs with the legion order
         binder and the same minimal ferry map; Unicorn equal 24/24 (36 both fault), with the
         members it does not read zeroed in the spec. Verified
@@ -1340,22 +1340,22 @@ Order (C body availability first); tick when pushed:
 12. [ ] Monument go-to 0x0040CF20 (progress owners per monument kind, camera).
 
 Steps 1-3 done: request rows 0x0040AD00/0x0040AD30/0x0040AD90 open the dialogs; actions are
-complete translations in `window_state_actions.c` (`pharaoh_request_*`, including gift
-0x0046EDD0 with 0x004E96C0), gift foreground 0x00525720 is `pharaoh_ui_finance_gift_buttons`.
-`pharaoh_windows_advisors_owns_window` routes 7/0x2A/0x2C/0x2D/0x2E. Verified: donate
+complete translations in `WindowStateActions.c` (`pharaoh_request_*`, including gift
+0x0046EDD0 with 0x004E96C0), gift foreground 0x00525720 is `UiFinanceGiftButtons`.
+`WindowsAdvisorsOwnsWindow` routes 7/0x2A/0x2C/0x2D/0x2E. Verified: donate
 dialog (amount clamps to savings 0), gift dialog (no savings text). Salary: mission 1
 has the gate +0x499C clear, so the row does not open it (native behaviour); not seen.
 Request rows 3-7 (0x0040AE10 over 0x0044D520) remain logged.
 
 ## Options menu and the option windows 0x56/0x0b/0x0c (2026-12-04)
 
-The Options rows opened their windows and the game then froze: `windows_startup_dispatch.c`
+The Options rows opened their windows and the game then froze: `WindowsStartupDispatch.c`
 ran the mission frame only for windows 1, 2, 3, 6, 7, 9 and the advisor windows, so
 0x56 (game options), 0x0b (sound) and 0x0c (speed) got no frame and no input at all.
-The gate now also accepts `pharaoh_windows_city_ui_owns_option_window`.
+The gate now also accepts `WindowsCityUiOwnsOptionWindow`.
 
-Hosted in `windows_city_ui.c` (`pharaoh_windows_city_ui_options_input`), following the
-0x004D8310 branches already translated in `game/ui/input_dispatch_partial.c`: the right
+Hosted in `WindowsCityUi.c` (`WindowsCityUiOptionsInput`), following the
+0x004D8310 branches already translated in `game/ui/InputDispatchPartial.c`: the right
 release 0x00E38DF8 returns to window 1; otherwise the generic rows run (0x00426450 then
 0x004D6740 for the focus word 0x007056C8, then 0x004261D0), and for 0x0b/0x0c the arrow
 squares 0x00425C40 at origin + (208, 60) and origin + (128, 40).
@@ -1373,7 +1373,7 @@ Tables transcribed from the pinned data (Pharaoh.exe sha256 fde7cd65...):
 - 0x005C8EE8, 2 squares: 0x00402E50; drawn by 0x00531BE0 but window 0x45 has no host
   input (it is not reachable from the top menu).
 
-Every callback runs through `pharaoh_windows_menu_state_invoke_option`, which uses the
+Every callback runs through `WindowsMenuStateInvokeOption`, which uses the
 same sync_in/sync_out pair as the dropdown rows, so the window byte, the redraw request
 and the keep-open latch stay on the live cells. An unmapped token is logged once.
 
@@ -1395,7 +1395,7 @@ window 1; in 0x56 an option row toggles and OK returns; in 0x0c both arrows and 
 Help > Help (window 5) and an Overseers row still work after the change.
 
 Still open in the top menu: File row 2 (0x00418510 replay) has no owner, because
-`pharaoh_mission_replay` needs a host load-game owner (0x004D5100) that does not exist
+`MissionReplay` needs a host load-game owner (0x004D5100) that does not exist
 yet; File > Quit posts the escape key with no in-game confirmation host; the saved-game
 dialog's OK (0x00402720) is still unhosted; and the dropdown stays painted behind an
 opened dialog because the city repaint 0x004DDDC0 has no owner.
@@ -1414,12 +1414,12 @@ Checked with the same per-row log, from the city in mission 0:
   diagnostic mouse cannot drive them; this is also why the row scan stops at the first
   of the three. The dialog's OK (0x00402720) is still unhosted.
 - Row 6 Quit (0x00402B90) is hosted end to end: it posts WM_KEYDOWN(0x1B), the bootstrap
-  routes it to `pharaoh_windows_startup_dispatch_escape` and the group 5 quit
+  routes it to `WindowsStartupDispatchEscape` and the group 5 quit
   confirmation opens. The older note that no in-game escape host exists is stale.
 
 So every top-menu row except File 2 now reaches its owner. File 2 and the dialog's OK
-both wait on the same missing piece: a host owner for 0x004D5100 (`PharaohSaveLoadLive`)
-and 0x004D4E20 (`PharaohScenarioSaveLive`).
+both wait on the same missing piece: a host owner for 0x004D5100 (`SaveLoadLive`)
+and 0x004D4E20 (`ScenarioSaveLive`).
 
 ## File row 2 hosted: the campaign replay 0x00418510 (2026-12-04)
 
@@ -1437,7 +1437,7 @@ and each one mapped to a live host cell:
 | 0x006DE515 | selection byte | `dispatch->menu_selection_flag_6de515` |
 | 0x00E37078 | custom-map name | `dispatch->file_dialog_alternate_name` |
 | 0x00E38DDA / 0x00E38DCA | window / redraw | the refresh cell and the graphics byte |
-| 0x005169C0 | save path | `pharaoh_player_directory_path` |
+| 0x005169C0 | save path | `PlayerDirectoryPath` |
 
 Operations: the file open/close are the dispatch's own, `show_main_menu` is the
 host hook and `begin_briefing` is `campaign_menu_begin_briefing`. The two load
@@ -1462,8 +1462,8 @@ window 1 -> 4 (the 1000 ms transition) -> 53, the briefing runtime is created, t
 mission reloads and the briefing is drawn. That is the native path for a campaign
 mission that is not a replay.
 
-Left for the save/load subsystem, not for the menu: 0x004D5100 (`PharaohSaveLoadLive`)
-and 0x004D4E20 (`PharaohScenarioSaveLive`) have no host owner, so the dialog's OK
+Left for the save/load subsystem, not for the menu: 0x004D5100 (`SaveLoadLive`)
+and 0x004D4E20 (`ScenarioSaveLive`) have no host owner, so the dialog's OK
 (0x00402720) and the replay row's two load branches do nothing. The mission scene
 factory also still accepts only mission 0, so an arbitrary save could not be read
 even with those owners bound.
@@ -1475,12 +1475,12 @@ message rows use) left whatever was on screen underneath it, so the dropdown the
 row was picked from stayed painted beside the panel. Native 0x004C5E60 repaints
 the city first; the host had no owner for it.
 
-0x004DDDC0 is `pharaoh_city_render_current_view`, and its context belongs to the
+0x004DDDC0 is `CityRenderCurrentView`, and its context belongs to the
 mission runtime, not to the city UI that holds the sidebar operations. The city
 UI now carries the repaint as a bound hook (`..._bind_city_render`), the mission
 runtime binds it to its own `city_render` context on the frame it owns and clears
 it in `_destroy`, and `sidebar_ops.draw_city` forwards to it. The editor arm of
-`pharaoh_sidebar_draw_background`, the other 0x004DDDC0 call site, is bound by the
+`SidebarDrawBackground`, the other 0x004DDDC0 call site, is bound by the
 same hook; its draw-editor owners are still missing.
 
 The advisor-owned windows return from the mission frame before the city branch
@@ -1501,14 +1501,14 @@ the phrase formatter 0x00448330 and the request buttons 0x004C5CE0.
 The dialog the Help rows open reported two unbound leaves. Both already had
 complete C owners in the tree; only the host binding was missing.
 
-0x00536990, the panel interior texture, is `pharaoh_panel_pattern_fill_native`.
+0x00536990, the panel interior texture, is `PanelPatternFillNative`.
 Native reads its first image from 0x00F5683C, the outer panel group, which is the
 city UI's `info_outer` context (group 401), so the fill goes through a new city UI
 leaf `..._draw_panel_pattern`. Only the alternate special-image layout calls it, so
 this run did not exercise it; it no longer reports.
 
 0x004C72B0, the scroll thumb that closes every dialog draw, is
-`pharaoh_ui_draw_slider_thumb`. Its cells:
+`UiDrawSliderThumb`. Its cells:
 
 | native | meaning | host cell |
 | --- | --- | --- |
@@ -1539,7 +1539,7 @@ the thumb drag and the link hits) is the real pending piece.
 
 The dialog the Help rows open drew its page and nothing else: no dismiss button,
 no scroll arrows, no category row, and its links did nothing. Both owners were
-already complete C (`pharaoh_message_dialog_draw_controls_live` and
+already complete C (`MessageDialogDrawControlsLive` and
 `..._handle_controls_live`); the host had never bound them.
 
 Transcribed from the pinned image, 40 bytes a record, every right callback the
@@ -1562,7 +1562,7 @@ New cells: 0x00D3A6E8 category, 0x00D3B186 request mask, 0x00D3AAE0 history
 count with 0x00D3AE04 and 0x00D3AAE4, its 199 pages and scroll positions.
 0x00D3B138 is one cell, not two: the draw writes the line count into it and the
 link jump and the back button clear it, which is what `drag` names in
-`dialog_controls_live.h`.
+`DialogControlsLive.h`.
 
 Bound owners: the dismiss through the hosted close, the scroll arrows over the
 same 0x004C7E90 the briefing uses, the scrollbar drag through 0x004C7DB0 on the
@@ -1592,18 +1592,18 @@ The window 13 title is now the native one. 0x00532340 draws group 43 at the
 dialog mode 0x00D3B1C0, except delete (mode 2), which is entry 6; while the
 notice byte 0x00D3B1B3 is non-zero it draws entry 2 in red (0xF800) instead and
 decrements the byte one frame at a time.
-`pharaoh_windows_startup_host_draw_saved_game_list` takes the mode and the
+`WindowsStartupHostDrawSavedGameList` takes the mode and the
 notice byte and reproduces both arms.
 
 0x00D3B1B3 is not a selection flag, despite the field name in
-`pharaoh/ui/file_selector.h`. The only native writer that sets it is the OK
+`ui/FileSelector.h`. The only native writer that sets it is the OK
 handler 0x004099B0, which stores 100 when the chosen file cannot be opened in
 load mode (0x004CE3F0 returns 0); 0x00402980 (scroll), 0x004CDFF0 (list
 refresh), 0x0041F870 and 0x00516BB0 (dialog openers) only clear it. The host
 has no writer that sets it yet, because the OK 0x00402720 is still unhosted, so
 the red notice arm is unreachable for now.
 
-`pharaoh_windows_game_input_diagnostic_mouse_active` lets the startup dispatch
+`WindowsGameInputDiagnosticMouseActive` lets the startup dispatch
 move its own press latches from the native mouse cells when the scripted
 diagnostic mouse drives the frame; the Win32 messages the dispatch normally
 latches never arrive in that mode. It is diagnostic-only and changes nothing on
@@ -1629,11 +1629,11 @@ arrows and the cancel; the accept was missing. 0x004D8310 also runs the
 confirm with the parameter forced to 1 when the name field reports Return on
 the shared cell 0x00E20998, which is `text_input.return_pressed`.
 
-`pharaoh_file_dialog_confirm` (the complete C of 0x00402720) is now bound on
+`FileDialogConfirm` (the complete C of 0x00402720) is now bound on
 the startup dispatch. Resolved owners: 0x004CE3A0/0x004CE3C0 (extension),
 0x005169C0 (player directory), 0x004CE3F0 (exists, with the media fallback),
 0x0055F561 (close sound), 0x004D4D80 (delete, through
-`pharaoh_save_delete_refresh`), 0x004CC110/0x004CC160 (text selection) and
+`SaveDeleteRefresh`), 0x004CC110/0x004CC160 (text selection) and
 0x00538CD0 (the modal the exit box already owns). Still unbound, each
 reporting once: the save write 0x004D4E20, the load 0x004D5100 (the replay
 row's report is reused) and the campaign profile write 0x0041B8A0.
@@ -1643,7 +1643,7 @@ The native file-path scratch moved to the startup host: `file_path`,
 single native globals and the mission runtime had the only copy, so the menu
 dispatch could not probe a file. The runtime now borrows the host's.
 0x007056B8 is the city tooltip's focused id while a game is up, reached
-through `pharaoh_windows_city_ui_tooltip_focus_cell`; 0x007056C4, 0x007056C8
+through `WindowsCityUiTooltipFocusCell`; 0x007056C4, 0x007056C8
 and 0x007056C0 have no other host owner yet, so the dispatch holds them, and
 so does 0x00E20764, the secondary text cell.
 
@@ -1667,7 +1667,7 @@ Two more differences the same decompile showed:
   four buttons, not the selected list entry.
 
 The row click now runs the native row callback through
-`pharaoh_load_save_select_row`, which copies the name into 0x00E37100 and puts
+`LoadSaveSelectRow`, which copies the name into 0x00E37100 and puts
 the caret at its end. Without it the field stayed empty and the OK always
 built "save\.sav".
 
@@ -1687,21 +1687,21 @@ panel the same way the city does, but that is reasoning, not a measurement.
 Every row of all four headers was driven with the scripted diagnostic mouse
 over mission 0 and reaches its native owner:
 
-- File: New game (`pharaoh_menu_restart`, 1 -> 48 -> 47 -> 0), Replay mission,
+- File: New game (`MenuRestart`, 1 -> 48 -> 47 -> 0), Replay mission,
   Load (1 -> 13), Save (1 -> 13), Delete (1 -> 13), Exit game.
-- Options: the display and sound rows, `pharaoh_settings_speed_open`
-  (1 -> 12), and the four toggles `pharaoh_menu_toggle_classical_names`,
-  `pharaoh_menu_toggle_autosave`, `pharaoh_menu_toggle_pyramid_speedup` and
+- Options: the display and sound rows, `SettingsSpeedOpen`
+  (1 -> 12), and the four toggles `MenuToggleClassicalNames`,
+  `MenuToggleAutosave`, `MenuTogglePyramidSpeedup` and
   the tooltip cycle, which keep the dropdown open (keep 1) as the native rows
   do.
-- Help: `pharaoh_menu_cycle_tooltips`, `pharaoh_menu_toggle_warnings`, the
-  help contents and `pharaoh_menu_about` (1 -> 5).
+- Help: `MenuCycleTooltips`, `MenuToggleWarnings`, the
+  help contents and `MenuAbout` (1 -> 5).
 - Overseers: all twelve rows dispatch 0x0040A0E0 and open window 7, with no
   advisor reporting unbound owners.
 
 What is left is inside the subsystems the rows lead to, not in the menu:
 - the saved-game I/O, 0x004D5100 and 0x004D4E20. Their contexts
-  (`PharaohSaveLoadLive`, `PharaohScenarioSaveLive`) need the saved-game read
+  (`SaveLoadLive`, `ScenarioSaveLive`) need the saved-game read
   and initialize contexts, the lowio and compression state, the heap
   allocator, the grid reset, the undo maintenance and the city warning
   context, none of which has a host binding yet. This is the save-format
@@ -1722,7 +1722,7 @@ Native 0x00516A20 builds "save\<player name>.dat" into 0x00EADDA0 from the
 name cell 0x00E38E74; it is the campaign-profile path, not the replay path
 0x00700998 the caller fills immediately before it, so `confirm_record_path`
 now builds that path and `confirm_save_profile` runs the complete
-0x0041B8A0 translation `pharaoh_campaign_profile_save` over the campaign
+0x0041B8A0 translation `CampaignProfileSave` over the campaign
 0x006FDD08 and its 12-word tail. Only 0x004D4E20 is still unbound there:
 the live record it needs carries the whole CRT lowio write table, which no
 host owner provides.
@@ -1767,7 +1767,7 @@ cursor 0x01266A6C starts at the header list, not at zero -- left zero,
 0x005657BB walks from address 0 and the first open faults.
 
 The 181 write records of the native table 0x005E09A0 are the shapes already
-in saved_game_schema.c over the loaded scene's destinations: the table's own
+in SavedGameSchema.c over the loaded scene's destinations: the table's own
 records read {0,0xE38EA8,1,1}, {0,0xE945C0,4,1} and {1,0xB7482C,4,51984},
 which match shapes[0], [4] and [7]. Chunk 4 is the version, 5 the chunk
 count and 6 the 300-record directory, which the reader binds. The encoder
@@ -1786,7 +1786,7 @@ prompt.
 ## The saved-game load 0x004D5100 is bound (2026-12-04)
 
 The File menu's Load Saved Game and the main menu's row now run 0x004D5100
-over the loaded scene. PharaohSaveLoadLive needed three things this host had
+over the loaded scene. SaveLoadLive needed three things this host had
 no owner for.
 
 The grid reset 0x0046FA40 clears 18 grids. Fifteen are saved chunks, so the
@@ -1854,7 +1854,7 @@ load and the short save 0x004D5520 remain unbound.
 
 0x0046FA40 clears eighteen grids and the host had no cell for 0x00A835FC, so
 that one was passed as NULL and skipped. Its producer is 0x004BA090, which
-the host already translates as pharaoh_update_soldier_strength; only the grid
+the host already translates as UpdateSoldierStrength; only the grid
 was missing. It is not a saved chunk, so the scene now owns it next to the
 road regions, the reset clears all eighteen as the original does without a
 NULL check, and the debug grid values carry it instead of NULL, which is what
@@ -1875,16 +1875,16 @@ All 31 rows were driven again with the scripted diagnostic mouse over mission
 name cell and the soldier-strength grid. Every row reaches its native owner
 and no row reports an unbound member.
 
-- File (header x 20): pharaoh_menu_restart 1 -> 48, 418510 replay 1 -> 4,
+- File (header x 20): MenuRestart 1 -> 48, 418510 replay 1 -> 4,
   402450 load 1 -> 13, 402540 save 1 -> 13, 402630 delete 1 -> 13,
-  pharaoh_menu_request_escape 1 -> 1.
-- Options (x 80): pharaoh_settings_sound_open 1 -> 11,
+  MenuRequestEscape 1 -> 1.
+- Options (x 80): SettingsSoundOpen 1 -> 11,
   pharaoh_settings_sound_apply 1 -> 11, pharaoh_settings_speed_apply 1 -> 12,
-  pharaoh_settings_options_open 1 -> 86, pharaoh_settings_speed_open 1 -> 12,
+  SettingsOptionsOpen 1 -> 86, SettingsSpeedOpen 1 -> 12,
   and the three toggles classical names, autosave and pyramid speedup, which
   keep the dropdown open (keep 1) as the native rows do.
-- Help (x 135): pharaoh_menu_help 1 -> 5, pharaoh_menu_cycle_tooltips and
-  pharaoh_menu_toggle_warnings with keep 1, pharaoh_menu_about 1 -> 5.
+- Help (x 135): MenuHelp 1 -> 5, MenuCycleTooltips and
+  MenuToggleWarnings with keep 1, MenuAbout 1 -> 5.
 - Overseers (x 200): all thirteen rows dispatch 0x0040A0E0 and open window 7.
 
 Rows are at y = 36 + (row - 1) * 20 in logical coordinates; the dialog's own
@@ -1912,8 +1912,8 @@ the CRT static initializer, not any menu row, fills it.
 
 0x00448330 itself is now complete C, `pharaoh_event_phrase_format`: it clears
 the destination, looks the id up with 0x004CBDB0
-(`pharaoh_text_pointer_table_get`) over 0x00784F20 and expands the phrase with
-0x004CB980 (`pharaoh_token_expand`) over 0x00784F34. Both callees were already
+(`TextPointerTableGet`) over 0x00784F20 and expands the phrase with
+0x004CB980 (`TokenExpand`) over 0x00784F34. Both callees were already
 translated; only the composition was missing. The host still reports once
 instead of calling it, because the EVENTMSG.TXT parser 0x004CBA60 has no C
 owner and an empty table would format every id to an empty string. The report
@@ -1923,7 +1923,7 @@ Its seven native callers are 0x004C5EC8, 0x004C5EFC, 0x004C5F2C, 0x004C6CE1,
 0x004C6D11, 0x004C6D41 and 0x004E1C36 - the city request-event dialogs, the
 same arm as the request buttons 0x004C5CE0, whose mask 0x00D3B186 the Help
 path leaves zero. Verified on the current build: mission 0, Help > Table of
-Contents dispatches pharaoh_menu_help, window 1 -> 5 opens and neither the
+Contents dispatches MenuHelp, window 1 -> 5 opens and neither the
 phrase-table nor the request-button diagnostic is logged.
 
 The short save 0x004D5520 has exactly one native caller, 0x00409A97 inside
@@ -1938,7 +1938,7 @@ request events and to the map editor. No top-menu row reaches any of them, and
 
 ## Every campaign mission starts, and the top-menu tables re-verified (2026-12-04)
 
-`read_state` and `pharaoh_mission_scene_load_nubt` both rejected
+`read_state` and `MissionSceneLoadNubt` both rejected
 `settings->mission_id != 0`, with the note that the factory "currently owns
 the empty mission 0 path". That guard was wider than the evidence. The
 campaign branch of 0x005405B0 never uses the scenario name: 0x004D58B0 reads
@@ -1959,7 +1959,7 @@ Still open in the saved-game load, isolated while testing this: after
 0x004D5100 the minimap draws as noise and the city draws the loaded map with
 the host mission's terrain images. Loading the same save in mission 0 and in
 mission 20 gives two different pictures of one file, so the defect is the
-climate-dependent image state, not the chunk read. `pharaoh_saved_game_initialize`
+climate-dependent image state, not the chunk read. `SavedGameInitialize`
 does set `*current_climate = *scenario_climate` and does call
 `calculate_lookup`, so what is missing is downstream of that: the terrain
 image tables and the minimap's group first-image cells are not rebuilt for
@@ -1968,7 +1968,7 @@ menu row.
 
 ### The row tables read back from the pinned executable
 
-`windows_city_ui_menu_rows.inc` was generated from the executable; its records
+`WindowsCityUiMenuRows.inc` was generated from the executable; its records
 were read again here, independently, at 0x005C8F28 with a 20-byte stride
 ({WORD relative_y, WORD text_entry, DWORD action, DWORD, DWORD parameter}),
 and every row matches:
@@ -1994,7 +1994,7 @@ advisor parameter.
 
 The city terrain after a saved-game load is not wrong after all. The two
 pictures that looked like different maps came from the same file: a probe
-inside `pharaoh_windows_mission_runtime_load_file` logged the path, the
+inside `WindowsMissionRuntimeLoadFile` logged the path, the
 terrain words, the image ids and the grass base in mission 0 and in mission
 20 and every value was identical (`save\Khensthoth\autosave.sav`, terrain
 0x04000004 / 0x00080005, grass 14454, grid 226x226, climate 2). The camera
@@ -2006,30 +2006,30 @@ What the probe did find, at the moment the load returns:
 - mission start: visible 95,186..134,268, camera 114,218
 - after the load: visible 84,116..153,308, camera 113,214
 
-Those are `PharaohCityViewState.visible_minimum_x/y` and
-`visible_maximum_x/y`, which `pharaoh_minimap_draw` tests before drawing a
-tile and which `pharaoh_city_view_calculate_map_bounds` writes. For a
+Those are `CityViewState.visible_minimum_x/y` and
+`visible_maximum_x/y`, which `MinimapDraw` tests before drawing a
+tile and which `CityViewCalculateMapBounds` writes. For a
 226x226 map in a 457x231 projection both rectangles are far too small, so
 the rectangle is suspect in both paths, not only after a load; at a mission
 start nothing shows it because the minimap happens to fall inside.
 
 Three owners on that path were re-read and are not the defect:
 
-- `pharaoh_city_view_calculate_map_bounds` matches native 0x004DDF90 exactly.
+- `CityViewCalculateMapBounds` matches native 0x004DDF90 exactly.
   The native scans a row for x (base 0x00741B84, step +1 DWORD, 230 cells)
   and a column for y (base 0x0070E660, step +0x1CE DWORDs, 228 cells);
   solving the two bases gives projection base 0x0070E494, centre row 228 and
-  centre column 115, which is what `PHARAOH_CITY_PROJECTION_CENTER_X/Y` hold.
+  centre column 115, which is what `CityProjectionCenterX/Y` hold.
   The four cells it writes are 0x00E94DD0, 0x00E94DCC, 0x00E94DC8, 0x00E94DC4,
   in the order the C assigns them.
-- In `pharaoh_city_view_calculate_lookup` a lookup entry stays empty where the
+- In `CityViewCalculateLookup` a lookup entry stays empty where the
   image grid is below
-  the first drawable image, which is `PHARAOH_CITY_VALID_IMAGE_GRID_MINIMUM`.
-- the step order inside `pharaoh_saved_game_initialize` already runs
-  `PHARAOH_INIT_MAP_TILES` before `calculate_lookup` and the bounds steps.
+  the first drawable image, which is `CityValidImageGridMinimum`.
+- the step order inside `SavedGameInitialize` already runs
+  `InitMapTiles` before `calculate_lookup` and the bounds steps.
 
 One host cell is wrong and is recorded here rather than guessed at: the
-minimap's `show_all` is `PharaohWindowsCityUi::show_all`, a host byte that
+minimap's `show_all` is `WindowsCityUi::show_all`, a host byte that
 nothing ever writes. Native 0x00775680 is a toggle - 0x004158F7 reads it,
 inverts it with SETE and writes it back at 0x00415901, and 0x0043E9ED is the
 minimap read - so it is a debug "show everything" switch that starts at zero.
@@ -2044,14 +2044,14 @@ rectangle, not a missing repaint.
 
 ## Load geometry now reaches the surface refresh (2026-12-04)
 
-The missing alias was the host's `PharaohMapTerrainView`: the saved-state
+The missing alias was the host's `MapTerrainView`: the saved-state
 binder initialized its origin/width/height from the incoming chunk, but
-`pharaoh_saved_game_initialize` then updated only the separate live geometry
-and `PHARAOH_INIT_MAP_GRID`. `PHARAOH_INIT_MAP_TILES` (`0x004DEA50`) therefore
+`SavedGameInitialize` then updated only the separate live geometry
+and `InitMapGrid`. `InitMapTiles` (`0x004DEA50`) therefore
 could still regenerate image IDs for the previous mission's rectangle before
 `calculate_lookup` and the minimap consumed them.
 
-`PharaohSceneRecords` now retains that surface-map view and its grid step
+`SceneRecords` now retains that surface-map view and its grid step
 refreshes origin, width and height from the same live geometry before the
 native-order tile refresh. This is a host alias repair, not a replacement for
 `0x004DDF90` or the minimap's `show_all` toggle. Release bootstrap and the
@@ -2061,8 +2061,8 @@ when the local `save\\Khensthoth\\autosave.sav` fixture is available.
 ## The minimap repair verified, and all 31 rows swept again (2026-12-04)
 
 The surface-geometry alias repair was measured before it was written, not
-guessed. A probe inside `pharaoh_city_view_calculate_lookup` and
-`pharaoh_city_view_calculate_map_bounds` recorded, for mission 0 and for the
+guessed. A probe inside `CityViewCalculateLookup` and
+`CityViewCalculateMapBounds` recorded, for mission 0 and for the
 same saved game loaded over it:
 
 - mission start, an 84x84 map: image grid valid 3703 cells, projected x
@@ -2076,7 +2076,7 @@ same saved game loaded over it:
 the 84 map gives at 3703 (2 * 42^2), so the rebuilt area is now the whole
 loaded map rather than the previous mission's rectangle. An earlier note in
 this file read the small rectangle as a defect in
-`pharaoh_city_view_calculate_map_bounds`; that was wrong. The scan matches
+`CityViewCalculateMapBounds`; that was wrong. The scan matches
 native 0x004DDF90 exactly, and a mission map really is a diamond much smaller
 than the 228 grid. The capture after the fix shows the sidebar minimap filled
 with the loaded city's desert, rock and Nile, with the camera rectangle on it.
@@ -2090,9 +2090,9 @@ menu open; Help to 5 and 5 with the two toggles; all 13 Overseers rows to 7.
 What is still not 1:1 is one branch of one row. File row 2, replay
 (0x00418510), reaches the custom-scenario arm of 0x005405B0, which needs
 0x005409D0 (map exists) and 0x00540A10 (new-game setup). Both already have
-complete C - `pharaoh_scenario_map_exists` and
-`pharaoh_scenario_new_game_setup` - but neither is bound, and
-`PharaohScenarioNewGameSetupContext` wants the whole custom-scenario startup:
+complete C - `ScenarioMapExists` and
+`ScenarioNewGameSetup` - but neither is bound, and
+`ScenarioNewGameSetupContext` wants the whole custom-scenario startup:
 player init, invasion reset, walker names, the runtime state reset, the
 empire city init and the editor steps. That is a subsystem, not a menu fix,
 and the factory keeps rejecting `is_custom_scenario` until it is hosted.
@@ -2104,7 +2104,7 @@ right.
 
 The path prefix was empty. 0x005405B0 builds its path from 0x0057626C, whose
 bytes are `6d 61 70 73 5c 00` - "maps\\" - and appends the scenario name, so
-`PharaohScenarioStartMissionContext.path_prefix` is "maps\\", not "".
+`ScenarioStartMissionContext.path_prefix` is "maps\\", not "".
 
 `map_exists` is bound. 0x005409D0 is four calls: 0x004CE3A0 strips any
 extension, 0x004CBEA0 copies the three bytes at 0x00576274 (`6d 61 70 00`,
@@ -2113,8 +2113,8 @@ and 0x004CE3F0 probes the file with the media-root fallback. All four have
 complete C, and the host already owns the state each needs
 (`host->file_path`, `host->file_size`, `host->media_root`,
 `host->directory_reset`), so the mission scene now takes a
-`PharaohMapFileExistsContext` through its inputs and calls
-`pharaoh_scenario_map_exists`. Where that context is NULL the arm stays
+`MapFileExistsContext` through its inputs and calls
+`ScenarioMapExists`. Where that context is NULL the arm stays
 rejected exactly as before.
 
 `setup_new_game` is still not bound, and the reason is its size, not a
@@ -2129,9 +2129,9 @@ level already has complete C with no live cells bound:
   0x0046A260, 0x004B4760, 0x004B8C90, 0x004B58D0, 0x004B8290, 0x004B32A0 and
   0x00451BE0, plus the editor-only arm 0x004DE430, 0x00443EA0, 0x00444720,
   0x00444B10, 0x004BB090 behind 0x00605A3C.
-- 0x004DE820 (`pharaoh_scenario_init_custom`): about thirty cells, the empire
+- 0x004DE820 (`ScenarioInitCustom`): about thirty cells, the empire
   city init and the river, exit and quake coordinates.
-- 0x004DE600 (`pharaoh_scenario_load_map`): the directory capture and restore,
+- 0x004DE600 (`ScenarioLoadMap`): the directory capture and restore,
   the filename selection, the .map file read itself, twelve final steps, the
   map-point validation, the text draw and the editor centring.
 
@@ -2143,7 +2143,7 @@ install), so the work is verifiable once it is done.
 
 The cells do not all belong to one module, which is the other reason this is
 not a menu repair. 0x00E38DD9 and 0x00E38DD8 are `outcome` and `force_win` in
-`PharaohSimulationRuntimeGlobals`, and 0x006059E8 is its `outcome_tool`, so
+`SimulationRuntimeGlobals`, and 0x006059E8 is its `outcome_tool`, so
 the setup context has to reach the simulation as well as the scene and the
 host. Three cells have no owner anywhere yet: 0x00E38DD7 (the cheated-victory
 flag), 0x00EA624B (the third player flag) and 0x00EA186D (the name-initialized
@@ -2160,11 +2160,11 @@ globals 0x00540A10 and its callees touch: 0x00E38DD9 and 0x00E38DD8 are its
 scene its own cells for those would create a second cell for one native
 global, which is exactly what this project forbids. 0x00EA1820 is already
 owned too: `scene_records` passes `derived_flag` to
-`pharaoh_native_flag_from_byte_004e7e20` with `players[1].native_value_0003`,
+`NativeFlagFromByte004e7e20` with `players[1].native_value_0003`,
 the same operation 0x004E7D10 performs.
 
 So the setup context has to be assembled where the simulation globals are
-reachable, in `windows_simulation.c`, with the scene's player, building,
+reachable, in `WindowsSimulation.c`, with the scene's player, building,
 walker, formation and ferry views handed to it, and the remaining unowned
 cells (0x00E38DD7, 0x00EA624B, 0x00EA186D, 0x00EA186C, the invasion amounts
 at 0x00D0562C, the walker-name ids at 0x00D05640 and the four runtime-reset
@@ -2188,7 +2188,7 @@ each row does.
 ### The structural obstacle under 0x00540A10
 
 Most of the cells that looked unowned are owned after all - they are saved
-chunks, and `pharaoh_saved_scene_native_addresses` lists them. 0x00EA186C is
+chunks, and `savedSceneNativeAddresses` lists them. 0x00EA186C is
 chunk 29, 0x00D0562C chunk 109, 0x0078D78C chunk 39, 0x0078D7A0 chunk 46,
 0x0078D5C0 chunk 125, and the players array 0x00EA1870 is chunk 28. There is
 even an address resolver, `native_at_address`, that maps any native address
@@ -2198,19 +2198,19 @@ The obstacle is not ownership, it is shape. Three of the callees take a
 native address range as one C array, and our storage splits that range across
 separate chunks:
 
-- `pharaoh_scenario_walker_name_init` takes `uint32_t (*name_ids)[41]` for
+- `ScenarioWalkerNameInit` takes `uint32_t (*name_ids)[41]` for
   0x00D05640..0x00D056E0, but that range is 41 one-DWORD chunks, listed in
   the address table in descending order (chunk 54 is 0x00D056E0, chunk 74 is
   0x00D05690), so our memory order is the reverse of the native one.
-- `pharaoh_scenario_runtime_state_reset` takes `words_78d7a0[17]` for
+- `ScenarioRuntimeStateReset` takes `words_78d7a0[17]` for
   0x0078D7A0..0x0078D7E0, which is chunks 46, 103, 104, 129, 37, 36, 35, 38
   and 34 - its `[7]` is 0x0078D7BC, the current year, chunk 37.
-- `PharaohScenarioInvasionResetContext.invasion_amounts` wants five
+- `ScenarioInvasionResetContext.invasion_amounts` wants five
   contiguous DWORDs from 0x00D0562C, which are chunks 109, 108, 107, 106 and
   105.
 
 Binding these needs the contexts to hold one pointer per cell, the way
-`PharaohScenarioStartMissionContext.tutorial_ready_flags[7]` already does,
+`ScenarioStartMissionContext.tutorial_ready_flags[7]` already does,
 rather than a pointer to an array. That is a change to three translated
 headers and their call sites, and it has to be done from the address table,
 not by assuming the chunks are laid out contiguously - they are not.
@@ -2224,30 +2224,30 @@ menu.
 Correction to an earlier entry in this file. I reported that six natives under
 the custom-scenario chain had no translation and that the .map format reader
 had to be reconstructed before the branch could be finished. That was wrong,
-and it was wrong because I stopped at the first grep hit - `map_file_load.h`
+and it was wrong because I stopped at the first grep hit - `MapFileLoad.h`
 declares those addresses as callbacks, so the search found the header and I
 treated the declaration as the only thing that existed.
 
 Re-checked against the tree, address by address:
 
 - 0x004D4AE0, the .map chunk parser, **is** fully translated, as
-  `pharaoh_scenario_state_read` in `game/scenario/scenario_state_read.c`. The
+  `ScenarioStateRead` in `game/scenario/ScenarioStateRead.c`. The
   body carries the comment "Complete typed translation of Pharaoh.exe
   0x004D4AE0" and matches the native step for step: the descriptor-zero read,
   the `validate_header` error trio, `file_version = 0xa0`, the route-sample
-  free, the chunk loop from PHARAOH_SCENARIO_CHUNK_FIRST, the route rebuild,
+  free, the chunk loop from ScenarioChunkFirst, the route rebuild,
   and the version gates below 0x75, 0x97, 0x76, 0x7d, 0x7f, 0x90, 0x98, 0x99,
   0x9b, 0x9c, 0x9d and 0x9e.
 - 0x004BD330, the scenario settings load, is translated in
-  `game/simulation/flood_settings.c`.
-- 0x004CE2D0 is `pharaoh_file_directory_reset`.
+  `game/simulation/FloodSettings.c`.
+- 0x004CE2D0 is `FileDirectoryReset`.
 - 0x004F4520, 0x0053D970 and 0x004BC720, the map asset initialization, are
   translated and already bound: they are the steps
-  PHARAOH_INIT_MONUMENT_SCRIPTS, PHARAOH_INIT_EXTRA_SCRIPTS and
-  PHARAOH_INIT_ENEMY_PROPERTIES, filled in by
-  `pharaoh_saved_game_bind_asset_steps` in `game/scenario/scene_asset_bindings.c`
-  from `pharaoh_scene_load_extra_library` and
-  `pharaoh_scene_initialize_enemy_properties`.
+  InitMonumentScripts, InitExtraScripts and
+  InitEnemyProperties, filled in by
+  `SavedGameBindAssetSteps` in `game/scenario/SceneAssetBindings.c`
+  from `SceneLoadExtraLibrary` and
+  `SceneInitializeEnemyProperties`.
 
 One address in that list really has no owner: 0x004CC560, the text draw the
 loader uses to install the map's title and description. It is a leaf of the
@@ -2256,8 +2256,8 @@ UI, not of the format, and the loader works without it.
 So the remaining work on the custom-scenario arm is binding, not
 reconstruction. The pieces to connect, outermost first, are 0x00540A10
 (`setup_new_game`), 0x004DE820 (`init_custom`), 0x004DE600 (`load_map`) and
-0x004D5820 (`pharaoh_map_file_load`), after which `replay_load_custom_map` in
-`windows_startup_dispatch.c` stops logging "replay custom-map load unbound".
+0x004D5820 (`MapFileLoad`), after which `replay_load_custom_map` in
+`WindowsStartupDispatch.c` stops logging "replay custom-map load unbound".
 The per-cell pointer conversion recorded in the previous section was the real
 obstacle under 0x00540A10, and that is done.
 
@@ -2267,25 +2267,25 @@ All four levels are translated. What is missing is the host binding, and the
 evidence for it is now complete, so the wiring is mechanical. Read from the
 pinned executable, not inferred.
 
-0x004D5820, `pharaoh_map_file_load`. Four cells and five callees:
+0x004D5820, `MapFileLoad`. Four cells and five callees:
 
 - selected_environment  WORD 0x007848DC (read with MOVSX)
 - current_map_environment DWORD 0x00784F10
 - rating_update_enabled  0x00605A3C, the editor flag
 - stored_monument_rating DWORD 0x00784C2C
-- restore_application_directory 0x004CE2D0 = `pharaoh_file_directory_reset`
+- restore_application_directory 0x004CE2D0 = `FileDirectoryReset`
 - load_scenario_settings 0x004BD330 over ECX = 0x00D38360, the floodplain
   settings, which the scene already holds as `view.floodplain_settings`
-- parse_map_file 0x004D4AE0 = `pharaoh_scenario_state_read`
+- parse_map_file 0x004D4AE0 = `ScenarioStateRead`
 - initialize_map_assets 0x004F4520, 0x0053D970, 0x004BC720 = the bound steps
-  PHARAOH_INIT_MONUMENT_SCRIPTS, PHARAOH_INIT_EXTRA_SCRIPTS,
-  PHARAOH_INIT_ENEMY_PROPERTIES
+  InitMonumentScripts, InitExtraScripts,
+  InitEnemyProperties
 - calculate_monument_rating 0x004F78A0(1) through the CRT cast 0x0056133C,
-  which is `monument_rating_value` in `rating_updates.h`
+  which is `monument_rating_value` in `RatingUpdates.h`
 
-0x004DE600, `pharaoh_scenario_load_map`. Every field resolved:
+0x004DE600, `ScenarioLoadMap`. Every field resolved:
 
-- reset_before_load 0x0046FA40 = `pharaoh_map_grids_clear_all`
+- reset_before_load 0x0046FA40 = `MapGridsClearAll`
 - directory_buffer 0x00E37078; directory_capture 0x004CE3A0;
   select_filename 0x004CBEA0 with filename_source 0x00576274 ("map") and
   selected_filename 0x00E38AEC; directory_restore 0x004CE3C0
@@ -2294,35 +2294,35 @@ pinned executable, not inferred.
 - after_file_load 0x00444A80
 - scenario_coordinates 0x00784904, four DWORDs; active_coordinates
   0x00BCA2D0, four DWORDs
-- initialize_map_position 0x0046F7B0 = PHARAOH_INIT_MAP_GRID
+- initialize_map_position 0x0046F7B0 = InitMapGrid
 - the point loop runs ESI from 0x00784BE0 to 0x00784C00 in steps of two, so
   point_count is 16, point_y is 0x00784BE0 and point_x is 0x00784BC0;
   map_origin_x 0x00BCA2E8, map_origin_y 0x00BCA2EC;
-  valid_map_point 0x0046F930, translated in `game/map/terrain_queries.c`
+  valid_map_point 0x0046F930, translated in `game/map/TerrainQueries.c`
 - draw_text 0x004CC560 with title 0x00784914 at (24,280) in group 5 and
   description 0x00784954 at (500,400) in group 6, colour from 0x00F56F84.
   0x004CC560 is the one address in this chain with no C owner
 - set_scenario_id 0x00430530 with scenario_id 0x00E94E04
 - editor_mode 0x00605A3C; editor_prepare 0x004BB090; editor_bounds the four
   WORDs at 0x00784C8C; editor_center 0x004BBD40 = `set_river_entry`
-- final_steps, in order: 0x004BBC10 `pharaoh_flood_spawn_walkers`,
-  0x004BB3F0 `pharaoh_herds_initialize_live`, 0x004D5980
-  `pharaoh_map_load_reset_live`, 0x004DEA50 PHARAOH_INIT_MAP_TILES,
-  0x0046D480 `pharaoh_native_settlements_build`, 0x004DDF90
-  PHARAOH_INIT_MAP_BOUNDS, 0x004DE080 PHARAOH_INIT_CAMERA_BOUNDS, 0x00517A20
-  PHARAOH_INIT_ROUTE_RESET, 0x005178B0 PHARAOH_INIT_WATER_ROUTES, 0x00517370
-  PHARAOH_INIT_CITIZEN_ROUTES, 0x00517660 PHARAOH_INIT_NONCITIZEN_ROUTES,
-  0x005178E0 PHARAOH_INIT_WALL_ROUTES
+- final_steps, in order: 0x004BBC10 `FloodSpawnWalkers`,
+  0x004BB3F0 `HerdsInitializeLive`, 0x004D5980
+  `MapLoadResetLive`, 0x004DEA50 InitMapTiles,
+  0x0046D480 `NativeSettlementsBuild`, 0x004DDF90
+  InitMapBounds, 0x004DE080 InitCameraBounds, 0x00517A20
+  InitRouteReset, 0x005178B0 InitWaterRoutes, 0x00517370
+  InitCitizenRoutes, 0x00517660 InitNoncitizenRoutes,
+  0x005178E0 InitWallRoutes
 
 Nine of those twelve are PHARAOH_INIT_* steps the scene already runs through
-`pharaoh_mission_scene_run_init_step`. Four are translated functions with no
+`MissionSceneRunInitStep`. Four are translated functions with no
 call site yet, so each needs its own context built first:
-`pharaoh_flood_spawn_walkers`, `pharaoh_herds_initialize_live`,
-`pharaoh_map_load_reset_live` and `pharaoh_native_settlements_build`.
+`FloodSpawnWalkers`, `HerdsInitializeLive`,
+`MapLoadResetLive` and `NativeSettlementsBuild`.
 
 ### Why this is not wired yet, and the guard that stands in
 
-`pharaoh_scenario_load_map` dereferences every field of its context without a
+`ScenarioLoadMap` dereferences every field of its context without a
 NULL check, as the native does, and so do the two levels above it. Binding
 one level and leaving the next unbound is not a smaller version of the work:
 0x00540A10 would run its seventeen resets and the invasion and walker-name
@@ -2332,18 +2332,18 @@ than refusing to enter.
 So the whole chain binds at once or not at all, and the remaining work is:
 
 - four contexts for the call sites above
-- `PharaohScenarioInitCustomContext`, about thirty fields, including the
+- `ScenarioInitCustomContext`, about thirty fields, including the
   player array at 0x00EA1870 (stride 0x49D8) and `empire_city_init`
-- `PharaohScenarioNewGameSetupContext`, seventeen step slots and four
+- `ScenarioNewGameSetupContext`, seventeen step slots and four
   sub-contexts, whose 178 cells the per-cell pointer conversion recorded above
-  now resolves through `pharaoh_saved_scene_native_address`
+  now resolves through `SavedSceneNativeAddress`
 - the split across host modules: the victory cells 0x00E38DD9, 0x00E38DD8 and
   0x00E38DD7, the editor tool 0x006059E8, 0x0078A634 and 0x005D9A40 belong to
-  `windows_simulation.c`, while `load_map` needs the scene geometry and file
-  IO that `windows_mission_runtime.c` owns. One native function spans both, so
+  `WindowsSimulation.c`, while `load_map` needs the scene geometry and file
+  IO that `WindowsMissionRuntime.c` owns. One native function spans both, so
   the simulation needs to call into the runtime for its last step.
 
-Until that lands, `pharaoh_scenario_start_mission` guards the call. An unbound
+Until that lands, `ScenarioStartMission` guards the call. An unbound
 `setup_new_game` was a NULL call waiting for the first custom scenario; it now
 takes the same exit as a missing map file - window 1 and a redraw - so the
 replay row leaves the loaded game standing instead of crashing. The campaign
@@ -2355,12 +2355,12 @@ Correction to the note that stood here. I wrote that the replay row reaches
 0x005405B0 only through window 4, a "replay confirm" dialog that the host does
 not handle. Both halves were wrong.
 
-Window 4 is not a dialog. 0x00418510 (`pharaoh_mission_replay` in
-`game/scenario/campaign_continue.c`) has three arms:
+Window 4 is not a dialog. 0x00418510 (`MissionReplay` in
+`game/scenario/CampaignContinue.c`) has three arms:
 
 - campaign, not a replay: clear 0x006FDCB4 and call 0x004181E0
-  (`pharaoh_campaign_begin_briefing`), which starts the timed transition -
-  `pharaoh_timed_window_transition_start` writes window 4 and stores 0x35, the
+  (`CampaignBeginBriefing`), which starts the timed transition -
+  `TimedWindowTransitionStart` writes window 4 and stores 0x35, the
   briefing, as the next window. That is the "window 1 -> 4" the sweep logs,
   and it is the native behaviour.
 - campaign replay (0x007027B4 == 1): open autosave_replay.sav from the player
@@ -2369,7 +2369,7 @@ Window 4 is not a dialog. 0x00418510 (`pharaoh_mission_replay` in
   custom-map load directly with mode 0, then window 1 and a redraw.
 
 So the custom arm is not behind any dialog. It reaches the host as
-`replay_load_custom_map` in `windows_startup_dispatch.c` as soon as a custom
+`replay_load_custom_map` in `WindowsStartupDispatch.c` as soon as a custom
 scenario is the loaded game, and that is the call that still logs "replay
 custom-map load unbound". The binding work recorded above is the whole of
 what is missing; nothing has to be hosted in front of it.
@@ -2382,22 +2382,22 @@ the guard went in, unchanged from the full 31-row sweep.
 Two more corrections, both from grepping for an address that the translation
 does not carry in its comment:
 
-- 0x004CC560 is `pharaoh_text_input_field_initialize` in
-  `game/runtime/text_input_state.c`. Its stack order is (field, buffer,
+- 0x004CC560 is `TextInputFieldInitialize` in
+  `game/runtime/TextInputState.c`. Its stack order is (field, buffer,
   max_length, width, restrict_punctuation, font), and the C writes the same
   cells as the native. The load_map context calls its arguments "x" and "y";
   they are the field's maximum length and width.
-- 0x00540B50 is `pharaoh_game_state_initialize` in
-  `game/runtime/game_state_initialization.c`. Its children are 0x00481F20
-  (`pharaoh_map_ring_initialize`), 0x00430530 (the orientation lookup),
+- 0x00540B50 is `GameStateInitialize` in
+  `game/runtime/GameStateInitialization.c`. Its children are 0x00481F20
+  (`MapRingInitialize`), 0x00430530 (the orientation lookup),
   0x004DDEC0 or 0x004DDF20 by 0x00F53F78 (viewport without or with the
   sidebar), 0x004DDF90, 0x004DE080, 0x004CDD60, six 0x004CC560 fields and
-  0x004E2AB0 (`pharaoh_city_warning_clear_all`). Nothing in the host calls it:
+  0x004E2AB0 (`CityWarningClearAll`). Nothing in the host calls it:
   startup binds 0x004CDD60 and two of the text fields by hand
-  (`windows_startup_host.c` and `windows_startup_dispatch.c` say so), and
+  (`WindowsStartupHost.c` and `WindowsStartupDispatch.c` say so), and
   0x00540A10 runs it as its second reset step.
 
-Both files now carry their native address. `pharaoh_game_state_initialize`
+Both files now carry their native address. `GameStateInitialize`
 also had the structural problem recorded for 0x00540A10: it took the eight
 globals it clears (0x00E38DD9, 0x00E38E50, 0x00E38E54, 0x0078D7DC, 0x0078D7D8,
 0x0078D7D4, 0x00E94E04, 0x00BCA2E0) as values in one record, although they
@@ -2406,16 +2406,16 @@ callers, so nothing else changed.
 
 So the chain is binding all the way down. A storage probe run against the
 live scene (63 native globals of the chain, each passed to
-`pharaoh_saved_scene_native_address` with its native width) found 46 of them
+`SavedSceneNativeAddress` with its native width) found 46 of them
 in saved chunks. The 17 that are not, and where each one lives:
 
 - 0x00E38DD9, 0x00E38DD8, 0x00E38DD7, 0x006059E8, 0x0078A634, 0x005D9A40:
-  `PharaohSimulationRuntimeGlobals` in `windows_simulation.c`
+  `SimulationRuntimeGlobals` in `WindowsSimulation.c`
 - 0x00EA1820: `derived_flag` in the scene records
 - 0x00BCA2D0 (four DWORDs), 0x00BCA2E8, 0x00BCA2EC: the scene geometry
 - 0x00E38AEC: `host->file_path.extension`
 - 0x00F56F84: the font id of sprite group 634
-- 0x00604950: the CRT seed, `pharaoh_mission_scene_random`
+- 0x00604950: the CRT seed, `MissionSceneRandom`
 - 0x00605A3C: the editor flag
 - 0x00784F10: the current climate, which follows chunk 75 (0x007848D8, 0x638
   bytes) and is not saved; 0x004D5820 and 0x004DE820 both write it from the
@@ -2430,7 +2430,7 @@ cell; the binding has to use it.
 
 ### First batch: the `.map` reader over the live scene (2026-12-05)
 
-`game/platform/windows_custom_scenario.c` binds 0x004D5820 (map file) and
+`game/platform/WindowsCustomScenario.c` binds 0x004D5820 (map file) and
 0x004D4AE0 (state read) over the scene's own storage and saved-game reader,
 so every chunk lands in the cell the saved-game load writes. The descriptor
 table 0x005E17D8 maps the 24 `.map` entries onto saved chunks 4..144; the
@@ -2442,18 +2442,18 @@ not a saved cell, so this unit owns it. The monument rating 0x004F78A0 is
 unbound and logs once; it only runs in the editor (0x00605A3C == 1).
 
 Nothing creates the unit yet: the chain stays behind the guard in
-`scenario_start_mission.c` until 0x004DE600, 0x004DE820 and 0x00540A10 are
+`ScenarioStartMission.c` until 0x004DE600, 0x004DE820 and 0x00540A10 are
 bound too.
 
 ### Second batch: the custom map load 0x004DE600 (2026-12-05)
 
-`pharaoh_windows_custom_scenario_load_map` binds 0x004DE600. Its twelve
+`WindowsCustomScenarioLoadMap` binds 0x004DE600. Its twelve
 final steps run through their owners: the scene runs 0x004D5980
-(`pharaoh_mission_scene_map_load_reset`) and the nine init steps
+(`MissionSceneMapLoadReset`) and the nine init steps
 (0x004DEA50, 0x004DDF90, 0x004DE080, 0x00517A20, 0x005178B0, 0x00517370,
 0x00517660, 0x005178E0, plus 0x0046F7B0 before the point checks); the
 simulation runs 0x004BBC10, 0x004BB3F0, 0x0046D480 and 0x004860D0
-(`pharaoh_windows_simulation_map_load_step`). An unbound step logs its
+(`WindowsSimulationMapLoadStep`). An unbound step logs its
 address once and is skipped.
 
 - 0x00784F10 is the scene's `current_climate`; the first batch's private
@@ -2475,13 +2475,13 @@ address once and is skipped.
 
 ### Third batch: the custom-scenario init 0x004DE820 (2026-12-05)
 
-`pharaoh_windows_custom_scenario_init` binds 0x004DE820 over storage cells,
+`WindowsCustomScenarioInit` binds 0x004DE820 over storage cells,
 the scene's start context (0x005D1960 percentages, 0x00EAAC28 player) and
 three new owners:
 
 - 0x004BBD40 runs for every custom map outside the editor (the first-batch
   note that it is editor-only was wrong: only 0x004DE600's call is). It is
-  `pharaoh_windows_simulation_set_river_entry`, with the current walker
+  `WindowsSimulationSetRiverEntry`, with the current walker
   0x00D056F8 and scenario flag 0x00784CB1.
 - 0x00442800 gets its constants 0x005D2A10..0x005D2A20 = {1200, 1600, 16,
   16, 130} from the pinned EXE and the window size 0x00E38D9C/0x00E38D98
@@ -2489,15 +2489,15 @@ three new owners:
 - The difficulty 0x00E39080 is read from the host settings, as 0x005405B0
   does; the saved chunk with that address is the loaded game's copy.
 - Fixed in passing: 0x004E7D10 stores a WORD at 0x00EA186C (0x004E7D30);
-  `PharaohScenarioPlayerInitContext.word_00ea186c` was a DWORD.
+  `ScenarioPlayerInitContext.word_00ea186c` was a DWORD.
 
 ### Fourth and fifth batches: the setup 0x00540A10, wired and run (2026-12-05)
 
-`pharaoh_windows_custom_scenario_setup` runs `pharaoh_scenario_new_game_setup`
+`WindowsCustomScenarioSetup` runs `ScenarioNewGameSetup`
 over the live cells, and the replay row's custom arm now reaches it:
 `replay_load_custom_map` calls
-`pharaoh_windows_mission_runtime_start_custom_map`, which binds
-`setup_new_game` and enters `pharaoh_scenario_start_mission` (0x005405B0).
+`WindowsMissionRuntimeStartCustomMap`, which binds
+`setup_new_game` and enters `ScenarioStartMission` (0x005405B0).
 
 - Cells the custom-scenario unit owns because nothing else did: the
   cheated-victory flag 0x00E38DD7, the tables 0x00605A6C and 0x00605B38 (51
@@ -2505,7 +2505,7 @@ over the live cells, and the replay row's custom arm now reaches it:
   walker sequence 0x00BCD5F4, the cheat text 0x007027EC and the warning
   positions 0x005E44A8 ({300, 30 + 25 * i}).
 - 0x00E37078 is one cell: the replay row reads the storage chunk through
-  `pharaoh_windows_mission_runtime_map_name_cell` and falls back to the
+  `WindowsMissionRuntimeMapNameCell` and falls back to the
   dispatch's copy only when the runtime has no scene.
 - 0x00605A3C has three host names; the scene view's `event_54_suppress_flood`
   is the live one and is the editor flag this chain reads.
@@ -2532,7 +2532,7 @@ over the live cells, and the replay row's custom arm now reaches it:
 
 - 0x004F78A0 is bound in the ratings (`ratings_monument_value`), so
   missions with monument goals no longer skip the rating step. The scene
-  fills the progress owners (`pharaoh_mission_scene_monument_goal_owners`),
+  fills the progress owners (`MissionSceneMonumentGoalOwners`),
   including the 0x004F53D0 context: style 0x005E4EF4, part counts 0x0056F7D8
   and, for style 5, 0x0056F7EC, frontier 0x00EAAC44/0x00EAAF58, complex
   offsets 0x005F5D08, grid start 0x00BCA2D8 and the placement result
@@ -2561,8 +2561,8 @@ stores 1 (ECX=1 at 0x00417FF8), and the replay row clears it at 0x004185DE
 before 0x005405B0, so the editor arms of the custom chain see 0 there. Other
 clears: 0x0041BB96, 0x00418810, 0x004CB81B and 0x004CB91C. The host now owns
 `editor_flag_605a3c`; the dispatch, the messages, the simulation and the
-scene inputs point at it, and `PharaohCityViewContext.event_54_suppress_flood`
-is a pointer (the two camera-bound reads in city_view.c dereference it).
+scene inputs point at it, and `CityViewContext.event_54_suppress_flood`
+is a pointer (the two camera-bound reads in CityView.c dereference it).
 - Runtime: mission 12 reached its first monthly update (month 1, -2600) and
   0x004F78A0 returned 0.5 for the current progress, so the rating stores 0.
 - Unicorn: 0x004E1770 matches 200/200 with its context annotated, and the
@@ -2572,7 +2572,7 @@ is a pointer (the two camera-bound reads in city_view.c dereference it).
 
 ## Window ids have names (PascalCase)
 
-- `game/include/pharaoh/ui/window_ids.h` names the window byte 0x00E38DDA
+- `game/ui/WindowIds.h` names the window byte 0x00E38DDA
   (`WindowCity`, `WindowMainMenu`, `WindowLegionCommand`, ...). Each name
   comes from what the draw/input dispatchers and the native writers do with
   that id. 290 assignments and comparisons and the dispatcher cases use them.
@@ -2636,12 +2636,12 @@ is a pointer (the two camera-bound reads in city_view.c dereference it).
 
 ## Message and warning ids have names
 
-- `game/include/pharaoh/ui/message_ids.h` (`PharaohMessageId`, 86 ids): each
+- `game/ui/MessageIds.h` (`MessageId`, 86 ids): each
   name is the record title in the original Pharaoh_MM.eng, with words from its
   text where titles repeat; untitled event records take the event name from
   Pharaoh_Text.eng. The source is quoted next to every id. Locale keys are not
   used for ids.
-- `warning_ids.h` (`PharaohWarningId`, 147 ids): each is the PascalCase of the
+- `WarningIds.h` (`WarningId`, 147 ids): each is the PascalCase of the
   original Pharaoh_Text.eng group 19 line (id - 2), quoted next to it.
 - Still numeric: message ids reached through tables.
 
@@ -2658,8 +2658,8 @@ is a pointer (the two camera-bound reads in city_view.c dereference it).
 
 ## Batch 22: map surface refresh in Unicorn
 
-- `pharaoh_map_refresh_all_tiles` (0x004DEA50) and its 16 children are equal
-  in Unicorn (17/17). `PharaohMapSurfaceContext` now names the native cell of
+- `MapRefreshAllTiles` (0x004DEA50) and its 16 children are equal
+  in Unicorn (17/17). `MapSurfaceContext` now names the native cell of
   every field the refresh reaches; the harness binds the geometry copy
   (BCA2D0/BCA2D4, BCA2E8..BCA2FC) through a spec `fields` object and the
   canal/wall pointer union through its first member.

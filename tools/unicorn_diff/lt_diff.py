@@ -6,7 +6,7 @@
 `prepare` parses each function's header (prototype, context and operation
 structs), fills context pointers from their native-address comments, turns
 every operation callback into a trap, and links generated shims with the
-Release pharaoh_game.lib into one fixed-base DLL (build/unicorn_diff).
+Release game.lib into one fixed-base DLL (build/unicorn_diff).
 
 `run` loads Pharaoh.exe and that DLL into Unicorn. For each random case the
 same sparse random .bss state and arguments are given to the original
@@ -34,7 +34,7 @@ X87_ALL = os.environ.get('LT_DIFF_X87_ALL') == '1'
 DEPS = r'C:\Users\Daniel\Documents\ChatGPT\PH Local Decompile\reused\restore\build\offline-verification-deps'
 # LT_DIFF_LIB names the library of a parallel build directory (build.ps1 -BuildDirectory).
 LIB = os.path.abspath(os.environ.get('LT_DIFF_LIB') or
-                      os.path.join(CLEAN, 'build', 'bootstrap-vs2022-win32', 'Release', 'pharaoh_game.lib'))
+                      os.path.join(CLEAN, 'build', 'bootstrap-vs2022-win32', 'Release', 'game.lib'))
 VCVARS = r'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars32.bat'
 EXPORT = os.path.join(CLEAN, 'evidence', 'ghidra-typed-pseudocode-20261116-after-java-types.c')
 DLL_BASE = 0x10000000
@@ -45,51 +45,51 @@ SPEC_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'spec.json'
 SPEC = json.load(open(SPEC_PATH)) if os.path.exists(SPEC_PATH) else {}
 # The native record pools: a `buildings` or `walkers` table parameter is the pool
 # itself unless spec.json binds it to something else.
-POOL_PARAMS = {('buildings', 'PharaohBuildingTypeRecord'): 0x007999D8,
-               ('random', 'PharaohCrtRandom'): 0x00604950,  # the CRT rand() seed
-               ('crt_random', 'PharaohCrtRandom'): 0x00604950,
-               ('buildings', 'PharaohHouseExpansionRecord'): 0x007999D8,
-               ('walkers', 'PharaohWalkerQueryRecord'): 0x00BCD5F8,
-               ('slot_walkers', 'int16_t'): 0x00D04E58,
-               ('players', 'PharaohScenarioPlayerRuntime'): 0x00EA1870,
-               ('walkers', 'PharaohWalkerMovementRecord'): 0x00BCD600,  # walker record +8
-               ('formations', 'PharaohNativeLegionRecord'): 0x00BCB9C8,
-               ('formations', 'PharaohFormationTotalsRecord'): 0x00BCB9C8,
-               ('walker_ids', 'int16_t'): 0x00B350DC,
-               ('properties', 'PharaohWalkerTypeProperties'): 0x007090CC,  # stride 0x38
-               ('building_id_grid', 'int16_t'): 0x00B4E6FC,
-               ('ferry_queues', 'PharaohFerryQueueRecord'): 0x00EAAF68,
-               ('groups', 'PharaohGroupChildrenRecord'): 0x009784D8,
-               ('house_models', 'PharaohHouseModel'): 0x0070CDCC,
-               ('orders', 'PharaohShipwrightOrderRecord'): 0x009783B0,
-               ('settings', 'PharaohSettingsFile'): 0x00E38E58,
-               ('index', 'PharaohCampaignIndex'): 0x006FDD08,
-               ('objects', 'PharaohEmpireObjectRecord'): 0x0077F748,
-               ('cities', 'PharaohEmpireCityRecord'): 0x0077DE00,
-               ('storages', 'PharaohBuildingStorageRecord'): 0x007900B8,
-               ('routes', 'PharaohEmpireRouteRecord'): 0x00776FB0,
+POOL_PARAMS = {('buildings', 'BuildingTypeRecord'): 0x007999D8,
+               ('random', 'CrtRandom'): 0x00604950,  # the CRT rand() seed
+               ('crtRandom', 'CrtRandom'): 0x00604950,
+               ('buildings', 'HouseExpansionRecord'): 0x007999D8,
+               ('walkers', 'WalkerQueryRecord'): 0x00BCD5F8,
+               ('slotWalkers', 'int16_t'): 0x00D04E58,
+               ('players', 'ScenarioPlayerRuntime'): 0x00EA1870,
+               ('walkers', 'WalkerMovementRecord'): 0x00BCD600,  # walker record +8
+               ('formations', 'NativeLegionRecord'): 0x00BCB9C8,
+               ('formations', 'FormationTotalsRecord'): 0x00BCB9C8,
+               ('walkerIds', 'int16_t'): 0x00B350DC,
+               ('properties', 'WalkerTypeProperties'): 0x007090CC,  # stride 0x38
+               ('buildingIdGrid', 'int16_t'): 0x00B4E6FC,
+               ('ferryQueues', 'FerryQueueRecord'): 0x00EAAF68,
+               ('groups', 'GroupChildrenRecord'): 0x009784D8,
+               ('houseModels', 'HouseModel'): 0x0070CDCC,
+               ('orders', 'ShipwrightOrderRecord'): 0x009783B0,
+               ('settings', 'SettingsFile'): 0x00E38E58,
+               ('index', 'CampaignIndex'): 0x006FDD08,
+               ('objects', 'EmpireObjectRecord'): 0x0077F748,
+               ('cities', 'EmpireCityRecord'): 0x0077DE00,
+               ('storages', 'BuildingStorageRecord'): 0x007900B8,
+               ('routes', 'EmpireRouteRecord'): 0x00776FB0,
                ('terrain', 'uint32_t'): 0x00AF598C,
-               ('building_ids', 'int16_t'): 0x00B4E6FC}
+               ('buildingIds', 'int16_t'): 0x00B4E6FC}
 
 
 # Field-name defaults for pointers whose comment carries no address.
 NAME_DEFAULTS = {
-    'buildings': 0x7999D8, 'walkers': 0xBCD5F8, 'players': 0xEA1870, 'current_player': 0xEAAC28,
-    'terrain': 0xAF598C, 'building_ids': 0xB4E6FC, 'walker_ids': 0xB350DC,
-    'highest_building': 0x78D790, 'map_grid_start': 0xBCA2D8, 'storage_policies': 0x7900C2,
-    'model_workers': 0x705EB8, 'road_x': 0xD3B4E4, 'road_y': 0xD3B4E0, 'events': 0x785D74,
-    'event_count': 0x785D70, 'slot_walkers': 0xD04E58,
+    'buildings': 0x7999D8, 'walkers': 0xBCD5F8, 'players': 0xEA1870, 'currentPlayer': 0xEAAC28,
+    'terrain': 0xAF598C, 'buildingIds': 0xB4E6FC, 'walkerIds': 0xB350DC,
+    'highestBuilding': 0x78D790, 'mapGridStart': 0xBCA2D8, 'storagePolicies': 0x7900C2,
+    'modelWorkers': 0x705EB8, 'roadX': 0xD3B4E4, 'roadY': 0xD3B4E0, 'events': 0x785D74,
+    'eventCount': 0x785D70, 'slotWalkers': 0xD04E58,
 }
 # Structs bound like contexts wherever they appear, although their names have
 # no binding suffix (spec "bind" adds more per function).
-DEFAULT_BIND = {'PharaohMapBuildingUndo'}
+DEFAULT_BIND = {'MapBuildingUndo'}
 # C copies of structs whose members live in separate native globals: a
 # pointer member of this type without an address gets a static copy whose
 # members are loaded at call time (the map size and diamond bounds).
 TYPE_COPIES = {
-    'PharaohMapGridGeometry': {'width': 0xBCA2D0, 'height': 0xBCA2D4,
-        'diamond_x_min': 0xBCA2E8, 'diamond_y_min': 0xBCA2EC, 'diamond_x_max': 0xBCA2F0,
-        'diamond_y_max': 0xBCA2F4, 'diamond_x_center': 0xBCA2F8, 'diamond_y_center': 0xBCA2FC},
+    'MapGridGeometry': {'width': 0xBCA2D0, 'height': 0xBCA2D4,
+        'diamondXMin': 0xBCA2E8, 'diamondYMin': 0xBCA2EC, 'diamondXMax': 0xBCA2F0,
+        'diamondYMax': 0xBCA2F4, 'diamondXCenter': 0xBCA2F8, 'diamondYCenter': 0xBCA2FC},
 }
 TYPE_WORDS = {'void', 'char', 'short', 'int', 'long', 'unsigned', 'signed', 'float', 'double', 'const',
               'volatile', 'size_t', 'uintptr_t', 'intptr_t', 'bool', '_Bool', 'struct'}
@@ -104,6 +104,14 @@ def strip_comments(text):
 
 # ---------------------------------------------------------------- headers
 
+# Every struct, union and enum the project's headers declare.
+PROJECT_TYPES = set()
+
+
+def is_project_type(name):
+    return re.sub(r'^(?:const|struct|union|enum)\s+', '', name.strip()) in PROJECT_TYPES
+
+
 class Headers:
     def __init__(self):
         self.structs = {}      # name -> (body, header)
@@ -115,14 +123,15 @@ class Headers:
         self.fn_types = {}     # function-pointer typedef -> (return type, parameters)
         self.consts = {}       # enum or #define constant -> integer (array dimensions)
         self.enums = set()     # typedef enum names: scalar int parameters
-        for path in glob.glob(os.path.join(CLEAN, 'game', 'include', '**', '*.h'), recursive=True):
+        for path in glob.glob(os.path.join(CLEAN, 'game', '**', '*.h'), recursive=True):
             text = open(path, encoding='utf-8', errors='replace').read()
-            rel = os.path.relpath(path, os.path.join(CLEAN, 'game', 'include')).replace('\\', '/')
+            rel = os.path.relpath(path, os.path.join(CLEAN, 'game')).replace('\\', '/')
             for m in re.finditer(r'typedef struct (\w+) \{(.*?)\n\} \1;', text, re.S):
                 self.structs.setdefault(m.group(1), (m.group(2), rel))
                 self.struct_defs.setdefault(m.group(1), []).append((m.group(2), rel))
+            PROJECT_TYPES.update(re.findall(r'\b(?:struct|union|enum)\s+([A-Z]\w*)', strip_comments(text)))
             self.includes[rel] = re.findall(r'#include\s+"([^"]+)"', text)
-            for m in re.finditer(r'(?:\b([A-Z][A-Z0-9_]+)\s*=\s*|#define\s+([A-Z][A-Z0-9_]+)\s+)(0x[0-9A-Fa-f]+|\d+)\b', text):
+            for m in re.finditer(r'(?:\b([A-Z]\w+)\s*=\s*|#define\s+([A-Z]\w+)\s+)(0x[0-9A-Fa-f]+|\d+)\b', text):
                 self.consts.setdefault(m.group(1) or m.group(2), int(m.group(3), 0))
             for m in re.finditer(r'typedef\s+([\w\s\*]+?)\s*\(\s*\*\s*(\w+)\s*\)\s*\(([^;]*)\)\s*;', text):
                 self.fn_types.setdefault(m.group(2), (' '.join(m.group(1).split()), ' '.join(m.group(3).split())))
@@ -137,7 +146,7 @@ class Headers:
             # right after the #include lines).
             flat = re.sub(r'(?m)^[ \t]*#.*$', ';', strip_comments(text))
             # The lookbehind keeps a prototype's ';' available to the next one.
-            # Names are pharaoh_* or ClassMethod names.
+            # Names are ClassMethod names.
             for m in re.finditer(r'(?:^|(?<=[;}]))\s*([A-Za-z_][\w \*]*?\b([A-Za-z_]\w*)\s*\(([^;{}]*?)\))\s*;', flat, re.S):
                 self.protos.setdefault(m.group(2), (m.group(1), rel))
                 self.proto_by_header.setdefault((m.group(2), rel), m.group(1))
@@ -284,7 +293,7 @@ def param_name(param):
     if len(words) < 2:
         return None
     last = words[-1]
-    if last in TYPE_WORDS or INT_TYPES.match(last) or last.startswith('Pharaoh'):
+    if last in TYPE_WORDS or INT_TYPES.match(last) or is_project_type(last):
         return None
     return last
 
@@ -365,7 +374,7 @@ class Generator:
         call = 'lt_trap(%d, %d%s)' % (tid, len(args), ''.join(', ' + a for a in args))
         if ret == 'void':
             body = call + ';'
-        elif ret.startswith('Pharaoh') and '*' not in ret and ret not in self.h.fn_types:
+        elif is_project_type(ret) and '*' not in ret and ret not in self.h.fn_types:
             self.unbound.append(where + ' (struct return)')
             body = '%s r; memset(&r, 0, sizeof r); (void)%s; return r;' % (ret, call)
         elif addr is not None and '0x%08X' % addr in getattr(self, 'trap_result', {}):
@@ -679,7 +688,7 @@ class Generator:
                 elif is_ptr:
                     if k < len(addrs):
                         inits.append('.%s = (void *)(uintptr_t)0x%08X' % (field, addrs[k])); k += 1
-                    elif (field in ('user_data', 'user', 'data') or field.endswith('_user_data')) and btype == 'void':
+                    elif (field in ('userData', 'user', 'data') or field.endswith('UserData')) and btype == 'void':
                         inits.append('.%s = NULL' % field)
                     elif field in self.scratch or self.okey_in(field, self.scratch) or '[scratch]' in (trailing or ''):
                         # a header comment "[scratch]" marks a C-only object
@@ -764,10 +773,10 @@ class Generator:
 # ---------------------------------------------------------------- prepare
 
 def platform_objects():
-    """spec "objects": ["windows_debug_frame"] - host platform sources the library
+    """spec "objects": ["WindowsDebugFrame"] - host platform sources the library
     leaves out, linked from the bootstrap build's object directory."""
     names = sorted({o for v in SPEC.values() if isinstance(v, dict) for o in v.get('objects', [])})
-    d = os.path.join(os.path.dirname(LIB), '..', 'pharaoh_clean_bootstrap.dir', 'Release')
+    d = os.path.join(os.path.dirname(LIB), '..', 'LostTomb.dir', 'Release')
     return ''.join(' "%s"' % os.path.abspath(os.path.join(d, n + '.obj')) for n in names)
 
 
@@ -853,7 +862,7 @@ def prepare(args):
         name = e['name']
         proto = headers.protos.get(name)
         # An inactive header may declare the same name: prefer the mapped one.
-        own = (e.get('header') or '').replace('game/include/', '')
+        own = (e.get('header') or '').replace('game/', '', 1)
         if (name, own) in headers.proto_by_header:
             proto = (headers.proto_by_header[(name, own)], own)
         prefer_structs(headers, proto[1] if proto else own)
@@ -1007,7 +1016,7 @@ def prepare(args):
                 spec_ctx = None
                 continue
             # spec "bind": ["StructName"] binds a parameter struct like a context
-            # when its name has no binding suffix (PharaohListScrollInput).
+            # when its name has no binding suffix (ListScrollInput).
             # spec "raw": ["StructName"] passes a heap work area with the native
             # layout as plain scratch memory instead of binding its fields
             # (the PK explode context); "memory" may pin scratch DWORDs.
@@ -1028,7 +1037,7 @@ def prepare(args):
                     call_args.append('*(const %s *)(const void *)&a[%d]' % (bt, idx))
                     continue
                 # A typedef enum passes as an int like any scalar.
-                if bt.startswith('Pharaoh') and '*' not in t and bt not in headers.enums:
+                if is_project_type(bt) and '*' not in t and bt not in headers.enums:
                     g.unbound.append('by-value struct parameter ' + p)
                 if p.strip() == '...':
                     # spec "variadic": {"count": N, "pointers": [i, ...]} - the
@@ -1089,19 +1098,19 @@ def prepare(args):
                                'name': late_slots[n_at] if len(native) == n_at else 'unused_%d' % len(native)})
         width = 0 if ret == 'void' else (1 if re.search(r'u?int8_t$|bool$', ret) and '*' not in ret else
                                          2 if re.search(r'u?int16_t$', ret) and '*' not in ret else 4)
-        # A PharaohPercentageScaleStatus return models the native idiv fault
+        # A PercentageScaleStatus return models the native idiv fault
         # (status 1); the native returns nothing, so it is compared as void.
-        # A PharaohPercentageScaleResult carries the native EAX in .value.
+        # A PercentageScaleResult carries the native EAX in .value.
         # The walker phrase status and result have the same shape (status 0 is
         # the value, the others model the native idiv fault).
         scale_status = ret.replace('const ', '').strip() in (
-            'PharaohPercentageScaleStatus', 'PharaohWalkerPhraseStatus',
-            'PharaohCityBuildingGhostResult',  # a void native with a binding report
-            'PharaohMouseUpdateStatus')
+            'PercentageScaleStatus', 'WalkerPhraseStatus',
+            'CityBuildingGhostResult',  # a void native with a binding report
+            'MouseUpdateStatus')
         # A {status, value} result carries the native EAX in its value member.
-        scale_result = {'PharaohPercentageScaleResult': 'value', 'PharaohWalkerPhraseResult': 'value',
-                        'PharaohFoodSupplyQueryResult': 'value',
-                        'PharaohUnitDirectionResult': 'direction'}.get(ret.replace('const ', '').strip())
+        scale_result = {'PercentageScaleResult': 'value', 'WalkerPhraseResult': 'value',
+                        'FoodSupplyQueryResult': 'value',
+                        'UnitDirectionResult': 'direction'}.get(ret.replace('const ', '').strip())
         if scale_result == 'direction':
             width = 1  # a BYTE direction in AL
         if scale_status:
@@ -1142,16 +1151,16 @@ def prepare(args):
                 continue
             cp = headers.protos.get(cn)
             ret_ptr = bool(cp and re.match(r'^[^(]*\*\s*\w+\s*\(', ' '.join(cp[0].split())))
-            # A C callee returning a {PharaohPercentageScaleStatus status; value}
+            # A C callee returning a {PercentageScaleStatus status; value}
             # struct gets it in EDX:EAX (cl.exe, 8 bytes): the stub reports a
             # plain value (status 0) with the stub value in EDX.
-            rm = cp and re.match(r'^\s*(?:const\s+)?(Pharaoh\w+)\s+\w+\s*\(', ' '.join(cp[0].split()))
+            rm = cp and re.match(r'^\s*(?:const\s+)?([A-Z]\w+)\s+\w+\s*\(', ' '.join(cp[0].split()))
             body = headers.structs.get(rm.group(1)) if rm else None
-            pair = bool(body and re.match(r'^\s*PharaohPercentageScaleStatus\s+status\s*;', body[0]))
-            # A C callee returning only PharaohPercentageScaleStatus reports a
+            pair = bool(body and re.match(r'^\s*PercentageScaleStatus\s+status\s*;', body[0]))
+            # A C callee returning only PercentageScaleStatus reports a
             # divide the native would fault on; a native caller ignores EAX,
             # so the stub returns the value status.
-            status = bool(rm and rm.group(1) == 'PharaohPercentageScaleStatus')
+            status = bool(rm and rm.group(1) == 'PercentageScaleStatus')
             direct.append({'native': c, 'ptr': ret_ptr, 'status_pair': pair,
                            'status_only': status})
         # A first pointer parameter bound to a global is the receiver a thiscall
@@ -1162,7 +1171,7 @@ def prepare(args):
         record.update({'ret': width, 'native': native, 'traps': g.traps, 'unbound': g.unbound,
                        'header': e['header'], 'shim': 'lt_shim_%08X' % addr, 'direct': direct,
                        'fret': fret})
-        if ret.startswith('Pharaoh') and '*' not in ret and not (scale_status or scale_result):
+        if is_project_type(ret) and '*' not in ret and not (scale_status or scale_result):
             g.unbound.append('struct return')
         if g.unbound:
             record['skip'] = 'unbound: ' + '; '.join(sorted(set(g.unbound))[:4])
@@ -1171,7 +1180,7 @@ def prepare(args):
             continue
         if g.scratched:
             record['scratched'] = len(set(g.scratched))
-        includes.add(e['header'].replace('game/include/', ''))
+        includes.add(e['header'].replace('game/', '', 1))
         includes.update(g.headers)
         # spec "include": headers a "params" expression names (a table).
         includes.update(SPEC.get('0x%08X' % addr, {}).get('include', []))
@@ -1225,7 +1234,7 @@ def prepare(args):
     open(os.path.join(OUT, 'shims.c'), 'w', encoding='utf-8').write('\n'.join(src))
     json.dump(meta, open(os.path.join(OUT, 'meta.json'), 'w'), indent=1)
     bat = os.path.join(OUT, 'build.bat')
-    inc = os.path.join(CLEAN, 'game', 'include')
+    inc = os.path.join(CLEAN, 'game')
     # The Release library is built with /MD; its __imp_ references to CRT
     # functions are satisfied from the static CRT through generated pointers.
     imports = set()

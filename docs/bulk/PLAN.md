@@ -15,7 +15,7 @@ Ghidra name and, where it exists, a finished PascalCase body from the old
   Otherwise translate from the EXE (offline export, then REA/Ghidra MCP).
   A body that matches the EXE is EXE-derived: no MIT mention.
 - Write only new files of your own: `game/<module>/<file>.c`,
-  `game/include/pharaoh/<module>/<file>.h`, evidence
+  `game/<module>/<file>.h`, evidence
   `evidence/bulk-<group>-<topic>-C-20261129.json`. Do not edit
   existing files, `CMakeLists.txt`, `evidence/function-map.json` or NEXT.md.
   When a needed callee belongs to another group or is not in clean yet,
@@ -24,7 +24,7 @@ Ghidra name and, where it exists, a finished PascalCase body from the old
   object per line: address, name, source, header, evidence, callees, origin).
   This is the integration spec for `build/coverage/tools/map_add.py`.
 - Compile-check your files on their own (no full build):
-  `cl /nologo /std:c11 /W4 /WX /c /I game/include <file.c> /Fo<scratch>`
+  `cl /nologo /std:c11 /W4 /WX /c /I game <file.c> /Fo<scratch>`
   from a VS2022 x86 developer prompt
   (`vcvars32.bat` in Program Files (x86)\Microsoft Visual Studio\2022\BuildTools).
 - Commit only your own new files with a pathspec

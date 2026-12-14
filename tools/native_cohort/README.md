@@ -13,7 +13,7 @@ coverage. Raw EAX is retained in results; unspecified upper bits are not equated
 to a C Boolean.
 
 Prerequisites: the existing Ghidra JVM, Ghidra12.1.4, JDK21 and VS2022 Win32,
-the pinned original game and a previously built Release pharaoh_game.lib.
+the pinned original game and a previously built Release game.lib.
 Run prepare.ps1 with the existing Ghidra process ID, then execute the two cohort
 scripts copied to $env:TEMP/losttomb-ghidra-native-comparison. The comparison
 records are saved there. Source/binary hashes are bound in the receipt.

@@ -8,7 +8,7 @@ CASE=0x200f0000;SP=0x30010000
 m=(D/'warnings-fixture.map').read_text()
 def symbol(name):
  x=re.search(r'\s_'+re.escape(name)+r'\s+([0-9A-Fa-f]{8})\s',m);assert x,name;return int(x[1],16)
-POST=symbol('pharaoh_city_warning_post')
+POST=symbol('CityWarningPost')
 owners=json.loads((D/'warnings-spec.json').read_text())
 entries=[int(a,16) for a,n in owners]+[0x443900,0x443000,0x480770]
 def pack(a,v,fmt='<i'):return chunk(a,struct.pack(fmt,v))

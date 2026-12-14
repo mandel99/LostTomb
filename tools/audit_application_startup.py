@@ -54,7 +54,7 @@ def main():
             clean_owner=owner['name'] if owner else None,
             clean_source=owner['source'] if owner else None,
             host_connected=None if address == entry else False))
-    bootstrap = ROOT / 'game/platform/windows_bootstrap.c'
+    bootstrap = ROOT / 'game/platform/WindowsBootstrap.c'
     host_calls = sorted(set(re.findall(r'\b(pharaoh_\w+)\s*\(', bootstrap.read_text())))
     # This audit's negative reachability conclusion is valid only for the
     # current host, which has no game calls. Wiring requires a new graph audit.

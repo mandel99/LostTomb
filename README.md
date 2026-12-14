@@ -29,9 +29,8 @@ third-party DLLs. Test on a copy of your installation and saves.
 
 | Path | Contents |
 | --- | --- |
-| `game/` | The reconstruction, by subsystem (`building/`, `city/`, `map/`, `rendering/`, `ui/`, `walker/`, `platform/` for the Windows host, ...) |
-| `game/include/pharaoh/` | Headers. Context structs comment the native globals they stand for (`/* 0x00E38E34 */`). |
-| `resources/` | Icon, cursors and version resource (`PharaohClean.rc`) |
+| `game/` | The reconstruction, by subsystem (`building/`, `city/`, `map/`, `rendering/`, `ui/`, `walker/`, `platform/` for the Windows host, ...). Each header lies next to its source. |
+| `resources/` | Icon, cursors and version resource (`LostTomb.rc`) |
 | `tests/` | Focused offline tests (CTest) |
 | `tools/` | Reverse-engineering, coverage and verification tools |
 | `tools/unicorn_diff/` | Native/C comparison harness ([README](tools/unicorn_diff/README.md)) |

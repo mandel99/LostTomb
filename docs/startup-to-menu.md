@@ -11,7 +11,7 @@ The authority is `Pharaoh.exe` SHA-256
    initializes sound and runtime state, selects initial window `0x44`, measures
    speed, and may play the centered Bink intro. A key-down, system-key-down, or
    left-button-down skips that Bink playback. The typed preparation owner is
-   `game/runtime/application_startup_prepare.c`.
+   `game/runtime/ApplicationStartupPrepare.c`.
 3. The message/frame loop drives Smacker windows
    `0x44 → 0x40 → 0x41 → 0x3C` through the startup transition logic.
 4. Window `0x3C` draws the localized “Click to start” prompt. A left- or
@@ -52,9 +52,9 @@ The supplied `evidence/startup_map.csv` has 23 entries. Comparing its addresses 
 ## Existing C mapping and integration still required
 
 The matching preparation and title-transition slices already exist in
-`game/runtime/application_startup_prepare.c`,
-`game/runtime/application_message_loop.c`, `game/runtime/frame_gate.c`,
-`game/runtime/startup_window_transition.c`, and the title rendering/input
+`game/runtime/ApplicationStartupPrepare.c`,
+`game/runtime/ApplicationMessageLoop.c`, `game/runtime/FrameGate.c`,
+`game/runtime/StartupWindowTransition.c`, and the title rendering/input
 owners under `game/ui/`. They follow the EXE's order and state: startup selects
 `0x44` and measures frame speed, then conditionally plays the centered Bink
 intro (`Binks\low\intro.bik` or `Binks\high\intro_big.bik`). The native Bink
@@ -68,13 +68,13 @@ separate path.
 The supplied address map also identifies digital sound initialization at
 `0x0055E6C4`. The clean library now owns it and its three native helpers at
 `0x0055DEA2`, `0x0055E5D2`, and `0x0055EC7C` in
-`game/runtime/digital_sound_device.c`. OS, Miles, wave-output, memory, and
+`game/runtime/DigitalSoundDevice.c`. OS, Miles, wave-output, memory, and
 sample-stop calls remain explicit typed operations; native startup order and
 observed object offsets are recorded in `evidence/digital-sound-device-096.json`.
 
 The startup status formatter at `0x004CE6E0` and its integer conversion helper
 at `0x004CC5C0` are also mapped to typed C in
-`game/runtime/status_log_format.c`. The 26-byte date/time text still comes from
+`game/runtime/StatusLogFormat.c`. The 26-byte date/time text still comes from
 a typed platform operation that must match the native CRT formatting chain at
 `0x004CE8E0`; it does not fall through to the IL model.
 
@@ -86,30 +86,30 @@ geometry, speed measurement, optional video, and status formatting through the
 typed `0x004CE6E0` owner. Its CRT timestamp conversion remains an explicit
 platform operation. `0x004E63B0` and `0x00414750` are called together
 only on the common exit path after the message loop. They now have typed C
-owners in `application_game_shutdown.c` and `application_settings_shutdown.c`;
+owners in `ApplicationGameShutdown.c` and `ApplicationSettingsShutdown.c`;
 the game-shutdown owner still requires its explicit heap and interface operation
-bindings. `game/runtime/application_winmain_run.c` now composes the observed
+bindings. `game/runtime/ApplicationWinmainRun.c` now composes the observed
 normal startup, message loop, and teardown order around those owners, including
 the native entry's 0x44-DWORD clear and initial state-byte store. It remains an
 uncounted composition helper: the abnormal SEH cleanup and real host context
-construction are unresolved. `windows_bootstrap.c` now calls a separate typed
+construction are unresolved. `WindowsBootstrap.c` now calls a separate typed
 host sequence through settings, window creation, SG3 loading, pre-intro data,
 and Bink playback. The native frame dispatcher, complete window procedure,
 SmackW32 adapter, and transition from the logo screen to title window `0` are
 still missing.
 
 The frame's selector-to-`SetCursor` owner at `0x004CF460` is now typed C in
-`game/runtime/cursor_selection.c`. It selects among the named resources loaded
+`game/runtime/CursorSelection.c`. It selects among the named resources loaded
 by the `0x004CF960` window-creation owner; the Windows `LoadCursor` adapter
 still needs to be wired into startup. Adding this leaf does not connect the
 frame loop.
 
 The ANSI Win32 adapter for the native application-window creation operations
-is now called by the startup host in `game/platform/windows_startup_host.c`. It
+is now called by the startup host in `game/platform/WindowsStartupHost.c`. It
 binds `FindWindowA`, class/resource loading, `RegisterClassA`, `CreateWindowExA`,
 and native focus/message operations. `WinMain` exists in
-`game/platform/windows_bootstrap.c`, but it does not yet construct the shared
-context for `pharaoh_application_winmain_run`; its temporary window procedure
+`game/platform/WindowsBootstrap.c`, but it does not yet construct the shared
+context for `ApplicationWinmainRun`; its temporary window procedure
 does not implement the native frame/window dispatch.
 The same platform layer now provides current-directory, COM, video-player
 allocation/free, timestamp, and native CRT `status.txt` operations. These are
@@ -117,29 +117,29 @@ compiled bindings for the existing typed startup owners; the final state graph
 and game-owned status messages still have to be composed by the host context.
 
 The city-view startup chain is now direct clean C in
-`game/runtime/city_view.c`. It owns the native 228 by 228 map traversal,
+`game/runtime/CityView.c`. It owns the native 228 by 228 map traversal,
 457 by 231 projection lookup, viewport presets for all three resolutions,
 visible-map scans, viewport size getters, and camera boundary clamp. The
 `0x00540B50` game-state initializer calls these owners directly instead of
 four map-view callbacks. The bootstrap still must provide the typed map image
 grid, diamond bounds, projection storage, and shared redraw state.
 The dependent native screen-resize owner `0x00414BD0` is also clean C in
-`game/runtime/graphics_screen_resize.c`; DirectDraw fallback now invokes it
+`game/runtime/GraphicsScreenResize.c`; DirectDraw fallback now invokes it
 directly before the clean city-warning reset. It preserves the native minimum
 1,200,000-byte software framebuffer allocation and viewport/bounds refresh.
 
 DirectDraw surface setup is now native C in
-`game/runtime/graphics_surfaces.c`: `0x00426FF0` creates and checks the primary
+`game/runtime/GraphicsSurfaces.c`: `0x00426FF0` creates and checks the primary
 and offscreen surfaces, optionally attaches the window clipper, and selects the
 pixel format; `0x00427480` builds the offscreen surface request, and `0x00427510`
 maps HRESULTs to the native status character. The `0x004D0480` owner in
-`game/runtime/graphics_surface_context.c` now binds front/back surfaces to the
+`game/runtime/GraphicsSurfaceContext.c` now binds front/back surfaces to the
 fade context and selects RGB555/RGB565; `0x004D0060` calls it directly and
 ignores its result as the EXE does. These owners replace the former
 `create_flipping_surfaces` and `attach_surface_context` callbacks. The native
 `0x00426F60` back/front clear sequence is now in
-`game/runtime/graphics_surfaces_clear.c`. The compiled Win32 adapter in
-`game/platform/windows_graphics.c` binds the platform part of these operations
+`game/runtime/GraphicsSurfacesClear.c`. The compiled Win32 adapter in
+`game/platform/WindowsGraphics.c` binds the platform part of these operations
 to DirectDraw, GDI, and window APIs; the startup host supplies these operations
 and draws the five external loading checkpoints from their matching `.555`
 sources. Game-owned frame-dispatch and Smacker callbacks remain unbound.
@@ -175,7 +175,7 @@ stages through entry into DirectDraw.
   byte condition stops playback through `0x00539170`. Their broader input
   meanings remain unresolved and are passed as explicit typed state.
 - Screen-background dispatcher `0x004D71C0` is now a complete typed C switch
-  in `game/runtime/screen_background_dispatch.c`, including dirty-state
+  in `game/runtime/ScreenBackgroundDispatch.c`, including dirty-state
   gating, tooltip-window override, every observed window case, call order,
   select-list arguments, and redraw-flag clearing. Window 0 calls the existing
   title-background owner directly. Its other drawing calls are typed action
@@ -194,7 +194,7 @@ stages through entry into DirectDraw.
   keyboard, mouse, and display state; a default-procedure fallback would not
   preserve that behavior.
 - The bootstrap still uses a placeholder window procedure and does not call
-  `pharaoh_application_winmain_run`. The application-window and DirectDraw
+  `ApplicationWinmainRun`. The application-window and DirectDraw
   adapters are compiled but not composed into the final context; the
   SmackW32/media adapter is still absent.
 

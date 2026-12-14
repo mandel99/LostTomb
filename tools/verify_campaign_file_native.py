@@ -150,7 +150,7 @@ except Exception as error:report.update(passed=False,checked=checked,case={'data
 finally:
  process.stdin.close();process.wait(timeout=10)
 report['elapsed_seconds']=round(time.monotonic()-started,3)
-files=['game/scenario/campaign_file.c','game/include/pharaoh/scenario/campaign_file.h','game/include/pharaoh/scenario/campaign_start.h','tests/campaign_file_emulation.c','CMakeLists.txt']
+files=['game/scenario/CampaignFile.c','game/scenario/CampaignFile.h','game/scenario/CampaignStart.h','tests/CampaignFileEmulation.c','CMakeLists.txt']
 report['source_hashes']={f:hashlib.sha256((CLEAN_ROOT/f).read_bytes()).hexdigest() for f in files}
 (CLEAN_ROOT/'evidence/campaign-parser-native-comparison-052.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps({k:v for k,v in report.items() if k!='source_hashes'},indent=2));sys.exit(0 if report['passed'] else 1)

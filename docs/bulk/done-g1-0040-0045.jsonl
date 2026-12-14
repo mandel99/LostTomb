@@ -2,9 +2,9 @@
  "entries": [
   {
    "address": "0x00401030",
-   "name": "pharaoh_abu_simbel_object_construct",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "name": "AbuSimbelObjectConstruct",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x004E5210",
@@ -18,9 +18,9 @@
   },
   {
    "address": "0x0040D280",
-   "name": "pharaoh_library_object_construct",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "name": "LibraryObjectConstruct",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x004E5210",
@@ -34,9 +34,9 @@
   },
   {
    "address": "0x00416C20",
-   "name": "pharaoh_caesareum_object_construct",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "name": "CaesareumObjectConstruct",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x004E5210",
@@ -50,9 +50,9 @@
   },
   {
    "address": "0x00401420",
-   "name": "pharaoh_abu_simbel_update_part_views",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "name": "AbuSimbelUpdatePartViews",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x004E5490"
@@ -62,9 +62,9 @@
   },
   {
    "address": "0x0040D870",
-   "name": "pharaoh_library_update_part_views",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "name": "LibraryUpdatePartViews",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x004E5490"
@@ -74,9 +74,9 @@
   },
   {
    "address": "0x00416F90",
-   "name": "pharaoh_caesareum_update_part_views",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "name": "CaesareumUpdatePartViews",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x004E5490"
@@ -86,9 +86,9 @@
   },
   {
    "address": "0x004015A0",
-   "name": "pharaoh_abu_simbel_place",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "name": "AbuSimbelPlace",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x004F4F80",
@@ -101,9 +101,9 @@
   },
   {
    "address": "0x0040DA90",
-   "name": "pharaoh_library_place",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "name": "LibraryPlace",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x004F4F80",
@@ -115,9 +115,9 @@
   },
   {
    "address": "0x00417180",
-   "name": "pharaoh_caesareum_place",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "name": "CaesareumPlace",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x004F4F80",
@@ -129,9 +129,9 @@
   },
   {
    "address": "0x00413C80",
-   "name": "pharaoh_static_init_library",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "name": "StaticInitLibrary",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x0040D280"
@@ -141,9 +141,9 @@
   },
   {
    "address": "0x00413CC0",
-   "name": "pharaoh_static_init_caesareum",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "name": "StaticInitCaesareum",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x00416C20"
@@ -153,9 +153,9 @@
   },
   {
    "address": "0x00413D00",
-   "name": "pharaoh_static_init_small_royal_tomb",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "name": "StaticInitSmallRoyalTomb",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x005430E0"
@@ -166,8 +166,8 @@
   {
    "address": "0x00413D40",
    "name": "pharaoh_static_init_monument_5567d0",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x005567D0"
@@ -178,8 +178,8 @@
   {
    "address": "0x00413D80",
    "name": "pharaoh_static_init_monument_5480e0",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x005480E0"
@@ -190,8 +190,8 @@
   {
    "address": "0x00413DC0",
    "name": "pharaoh_static_init_monument_54fef0",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x0054FEF0"
@@ -201,9 +201,9 @@
   },
   {
    "address": "0x00413E00",
-   "name": "pharaoh_static_init_abu_simbel",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "name": "StaticInitAbuSimbel",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x00401030"
@@ -213,9 +213,9 @@
   },
   {
    "address": "0x00413E40",
-   "name": "pharaoh_static_init_lighthouse",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "name": "StaticInitLighthouse",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x004E6400"
@@ -226,8 +226,8 @@
   {
    "address": "0x00402380",
    "name": "pharaoh_static_exit_00402380",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x00561953"
@@ -238,8 +238,8 @@
   {
    "address": "0x00413C90",
    "name": "pharaoh_static_exit_00413c90",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x00561953"
@@ -250,8 +250,8 @@
   {
    "address": "0x00413CD0",
    "name": "pharaoh_static_exit_00413cd0",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x00561953"
@@ -262,8 +262,8 @@
   {
    "address": "0x00413D10",
    "name": "pharaoh_static_exit_00413d10",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x00561953"
@@ -274,8 +274,8 @@
   {
    "address": "0x00413D50",
    "name": "pharaoh_static_exit_00413d50",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x00561953"
@@ -286,8 +286,8 @@
   {
    "address": "0x00413D90",
    "name": "pharaoh_static_exit_00413d90",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x00561953"
@@ -298,8 +298,8 @@
   {
    "address": "0x00413DD0",
    "name": "pharaoh_static_exit_00413dd0",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x00561953"
@@ -310,8 +310,8 @@
   {
    "address": "0x00413E10",
    "name": "pharaoh_static_exit_00413e10",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x00561953"
@@ -322,8 +322,8 @@
   {
    "address": "0x00413E50",
    "name": "pharaoh_static_exit_00413e50",
-   "source": "game/monuments/monument_objects.c",
-   "header": "game/include/pharaoh/monuments/monument_objects.h",
+   "source": "game/monuments/MonumentObjects.c",
+   "header": "game/monuments/MonumentObjects.h",
    "evidence": "evidence/bulk-g1-0040-0045-monument-objects-C-20261129.json",
    "callees": [
     "0x00561953"
@@ -333,9 +333,9 @@
   },
   {
    "address": "0x0041C6F0",
-   "name": "pharaoh_file_list_delete",
-   "source": "game/core/static_lifetimes.c",
-   "header": "game/include/pharaoh/core/static_lifetimes.h",
+   "name": "FileListDelete",
+   "source": "game/core/StaticLifetimes.c",
+   "header": "game/core/StaticLifetimes.h",
    "evidence": "evidence/bulk-g1-0040-0045-static-lifetimes-C-20261129.json",
    "callees": [
     "0x0041C710",
@@ -346,9 +346,9 @@
   },
   {
    "address": "0x0041E090",
-   "name": "pharaoh_file_list_destroy_thunk",
-   "source": "game/core/static_lifetimes.c",
-   "header": "game/include/pharaoh/core/static_lifetimes.h",
+   "name": "FileListDestroyThunk",
+   "source": "game/core/StaticLifetimes.c",
+   "header": "game/core/StaticLifetimes.h",
    "evidence": "evidence/bulk-g1-0040-0045-static-lifetimes-C-20261129.json",
    "callees": [
     "0x0041C710"
@@ -358,9 +358,9 @@
   },
   {
    "address": "0x0041E0C0",
-   "name": "pharaoh_file_list_delete_thunk",
-   "source": "game/core/static_lifetimes.c",
-   "header": "game/include/pharaoh/core/static_lifetimes.h",
+   "name": "FileListDeleteThunk",
+   "source": "game/core/StaticLifetimes.c",
+   "header": "game/core/StaticLifetimes.h",
    "evidence": "evidence/bulk-g1-0040-0045-static-lifetimes-C-20261129.json",
    "callees": [
     "0x0041E090",
@@ -371,9 +371,9 @@
   },
   {
    "address": "0x004424B0",
-   "name": "pharaoh_empire_routes_static_init",
-   "source": "game/core/static_lifetimes.c",
-   "header": "game/include/pharaoh/core/static_lifetimes.h",
+   "name": "EmpireRoutesStaticInit",
+   "source": "game/core/StaticLifetimes.c",
+   "header": "game/core/StaticLifetimes.h",
    "evidence": "evidence/bulk-g1-0040-0045-static-lifetimes-C-20261129.json",
    "callees": [
     "0x00561441",
@@ -384,9 +384,9 @@
   },
   {
    "address": "0x004454A0",
-   "name": "pharaoh_empire_route_destroy",
-   "source": "game/core/static_lifetimes.c",
-   "header": "game/include/pharaoh/core/static_lifetimes.h",
+   "name": "EmpireRouteDestroy",
+   "source": "game/core/StaticLifetimes.c",
+   "header": "game/core/StaticLifetimes.h",
    "evidence": "evidence/bulk-g1-0040-0045-static-lifetimes-C-20261129.json",
    "callees": [
     "0x00561A2B"
@@ -397,8 +397,8 @@
   {
    "address": "0x004482F0",
    "name": "pharaoh_static_init_table_784f20",
-   "source": "game/core/static_lifetimes.c",
-   "header": "game/include/pharaoh/core/static_lifetimes.h",
+   "source": "game/core/StaticLifetimes.c",
+   "header": "game/core/StaticLifetimes.h",
    "evidence": "evidence/bulk-g1-0040-0045-static-lifetimes-C-20261129.json",
    "callees": [
     "0x004CBA60"
@@ -409,8 +409,8 @@
   {
    "address": "0x00451A70",
    "name": "pharaoh_static_init_buffers_9783c0",
-   "source": "game/core/static_lifetimes.c",
-   "header": "game/include/pharaoh/core/static_lifetimes.h",
+   "source": "game/core/StaticLifetimes.c",
+   "header": "game/core/StaticLifetimes.h",
    "evidence": "evidence/bulk-g1-0040-0045-static-lifetimes-C-20261129.json",
    "callees": [
     "0x004F6690",
@@ -423,8 +423,8 @@
   {
    "address": "0x0041E070",
    "name": "pharaoh_static_exit_0041e070",
-   "source": "game/core/static_lifetimes.c",
-   "header": "game/include/pharaoh/core/static_lifetimes.h",
+   "source": "game/core/StaticLifetimes.c",
+   "header": "game/core/StaticLifetimes.h",
    "evidence": "evidence/bulk-g1-0040-0045-static-lifetimes-C-20261129.json",
    "callees": [
     "0x00561953"
@@ -435,8 +435,8 @@
   {
    "address": "0x004424D0",
    "name": "pharaoh_static_exit_004424d0",
-   "source": "game/core/static_lifetimes.c",
-   "header": "game/include/pharaoh/core/static_lifetimes.h",
+   "source": "game/core/StaticLifetimes.c",
+   "header": "game/core/StaticLifetimes.h",
    "evidence": "evidence/bulk-g1-0040-0045-static-lifetimes-C-20261129.json",
    "callees": [
     "0x00561953"
@@ -447,8 +447,8 @@
   {
    "address": "0x00448310",
    "name": "pharaoh_static_exit_00448310",
-   "source": "game/core/static_lifetimes.c",
-   "header": "game/include/pharaoh/core/static_lifetimes.h",
+   "source": "game/core/StaticLifetimes.c",
+   "header": "game/core/StaticLifetimes.h",
    "evidence": "evidence/bulk-g1-0040-0045-static-lifetimes-C-20261129.json",
    "callees": [
     "0x00561953"
@@ -459,8 +459,8 @@
   {
    "address": "0x004483B0",
    "name": "pharaoh_static_exit_004483b0",
-   "source": "game/core/static_lifetimes.c",
-   "header": "game/include/pharaoh/core/static_lifetimes.h",
+   "source": "game/core/StaticLifetimes.c",
+   "header": "game/core/StaticLifetimes.h",
    "evidence": "evidence/bulk-g1-0040-0045-static-lifetimes-C-20261129.json",
    "callees": [
     "0x00561953"
@@ -471,8 +471,8 @@
   {
    "address": "0x00451AE0",
    "name": "pharaoh_static_exit_00451ae0",
-   "source": "game/core/static_lifetimes.c",
-   "header": "game/include/pharaoh/core/static_lifetimes.h",
+   "source": "game/core/StaticLifetimes.c",
+   "header": "game/core/StaticLifetimes.h",
    "evidence": "evidence/bulk-g1-0040-0045-static-lifetimes-C-20261129.json",
    "callees": [
     "0x00561953"
@@ -482,9 +482,9 @@
   },
   {
    "address": "0x00431CE0",
-   "name": "pharaoh_overlay_draw_water_ground",
-   "source": "game/rendering/overlay_tiles.c",
-   "header": "game/include/pharaoh/rendering/overlay_tiles.h",
+   "name": "OverlayDrawWaterGround",
+   "source": "game/rendering/OverlayTiles.c",
+   "header": "game/rendering/OverlayTiles.h",
    "evidence": "evidence/bulk-g1-0040-0045-overlay-tiles-C-20261129.json",
    "callees": [
     "0x0053E590",
@@ -497,9 +497,9 @@
   },
   {
    "address": "0x004321A0",
-   "name": "pharaoh_overlay_draw_water_building",
-   "source": "game/rendering/overlay_tiles.c",
-   "header": "game/include/pharaoh/rendering/overlay_tiles.h",
+   "name": "OverlayDrawWaterBuilding",
+   "source": "game/rendering/OverlayTiles.c",
+   "header": "game/rendering/OverlayTiles.h",
    "evidence": "evidence/bulk-g1-0040-0045-overlay-tiles-C-20261129.json",
    "callees": [
     "0x0053E590",
@@ -511,9 +511,9 @@
   },
   {
    "address": "0x00432320",
-   "name": "pharaoh_overlay_draw_water_top",
-   "source": "game/rendering/overlay_tiles.c",
-   "header": "game/include/pharaoh/rendering/overlay_tiles.h",
+   "name": "OverlayDrawWaterTop",
+   "source": "game/rendering/OverlayTiles.c",
+   "header": "game/rendering/OverlayTiles.h",
    "evidence": "evidence/bulk-g1-0040-0045-overlay-tiles-C-20261129.json",
    "callees": [
     "0x0053F250",
@@ -524,9 +524,9 @@
   },
   {
    "address": "0x00432620",
-   "name": "pharaoh_overlay_draw_irrigation_ground",
-   "source": "game/rendering/overlay_tiles.c",
-   "header": "game/include/pharaoh/rendering/overlay_tiles.h",
+   "name": "OverlayDrawIrrigationGround",
+   "source": "game/rendering/OverlayTiles.c",
+   "header": "game/rendering/OverlayTiles.h",
    "evidence": "evidence/bulk-g1-0040-0045-overlay-tiles-C-20261129.json",
    "callees": [
     "0x0053E590"
@@ -536,9 +536,9 @@
   },
   {
    "address": "0x00432920",
-   "name": "pharaoh_overlay_update_building_problems",
-   "source": "game/rendering/overlay_tiles.c",
-   "header": "game/include/pharaoh/rendering/overlay_tiles.h",
+   "name": "OverlayUpdateBuildingProblems",
+   "source": "game/rendering/OverlayTiles.c",
+   "header": "game/rendering/OverlayTiles.h",
    "evidence": "evidence/bulk-g1-0040-0045-overlay-tiles-C-20261129.json",
    "callees": [
     "0x00488030",
@@ -553,9 +553,9 @@
   },
   {
    "address": "0x00432D30",
-   "name": "pharaoh_overlay_draw_building_problems",
-   "source": "game/rendering/overlay_tiles.c",
-   "header": "game/include/pharaoh/rendering/overlay_tiles.h",
+   "name": "OverlayDrawBuildingProblems",
+   "source": "game/rendering/OverlayTiles.c",
+   "header": "game/rendering/OverlayTiles.h",
    "evidence": "evidence/bulk-g1-0040-0045-overlay-tiles-C-20261129.json",
    "callees": [
     "0x00432920",
@@ -569,9 +569,9 @@
   },
   {
    "address": "0x00433760",
-   "name": "pharaoh_overlay_draw_desirability",
-   "source": "game/rendering/overlay_tiles.c",
-   "header": "game/include/pharaoh/rendering/overlay_tiles.h",
+   "name": "OverlayDrawDesirability",
+   "source": "game/rendering/OverlayTiles.c",
+   "header": "game/rendering/OverlayTiles.h",
    "evidence": "evidence/bulk-g1-0040-0045-overlay-tiles-C-20261129.json",
    "callees": [
     "0x00433980",
@@ -582,9 +582,9 @@
   },
   {
    "address": "0x00433980",
-   "name": "pharaoh_overlay_draw_image_forward",
-   "source": "game/rendering/overlay_tiles.c",
-   "header": "game/include/pharaoh/rendering/overlay_tiles.h",
+   "name": "OverlayDrawImageForward",
+   "source": "game/rendering/OverlayTiles.c",
+   "header": "game/rendering/OverlayTiles.h",
    "evidence": "evidence/bulk-g1-0040-0045-overlay-tiles-C-20261129.json",
    "callees": [
     "0x0053E590"
@@ -594,9 +594,9 @@
   },
   {
    "address": "0x004339A0",
-   "name": "pharaoh_overlay_draw_top_forward",
-   "source": "game/rendering/overlay_tiles.c",
-   "header": "game/include/pharaoh/rendering/overlay_tiles.h",
+   "name": "OverlayDrawTopForward",
+   "source": "game/rendering/OverlayTiles.c",
+   "header": "game/rendering/OverlayTiles.h",
    "evidence": "evidence/bulk-g1-0040-0045-overlay-tiles-C-20261129.json",
    "callees": [
     "0x0053F250"
@@ -606,9 +606,9 @@
   },
   {
    "address": "0x004339C0",
-   "name": "pharaoh_overlay_draw_desirability_top",
-   "source": "game/rendering/overlay_tiles.c",
-   "header": "game/include/pharaoh/rendering/overlay_tiles.h",
+   "name": "OverlayDrawDesirabilityTop",
+   "source": "game/rendering/OverlayTiles.c",
+   "header": "game/rendering/OverlayTiles.h",
    "evidence": "evidence/bulk-g1-0040-0045-overlay-tiles-C-20261129.json",
    "callees": [
     "0x00433760"
@@ -618,9 +618,9 @@
   },
   {
    "address": "0x0042FF20",
-   "name": "pharaoh_city_health_plague_spread",
-   "source": "game/simulation/disease.c",
-   "header": "game/include/pharaoh/simulation/disease.h",
+   "name": "CityHealthPlagueSpread",
+   "source": "game/simulation/Disease.c",
+   "header": "game/simulation/Disease.h",
    "evidence": "evidence/bulk-g1-city-disease-C-20261129.json",
    "callees": ["0x0042FB30"],
    "origin": "Existing verified PascalCase C migrated into the clean typed context API and qualified against pinned REA/Ghidra instructions.",
@@ -629,8 +629,8 @@
   {
    "address": "0x00430040",
    "name": "pharaoh_city_health_malaria",
-   "source": "game/simulation/disease.c",
-   "header": "game/include/pharaoh/simulation/disease.h",
+   "source": "game/simulation/Disease.c",
+   "header": "game/simulation/Disease.h",
    "evidence": "evidence/bulk-g1-city-disease-C-20261129.json",
    "callees": ["0x0042FB30"],
    "origin": "Existing verified PascalCase C migrated into the clean typed context API and qualified against pinned REA/Ghidra instructions.",
@@ -638,9 +638,9 @@
   },
   {
    "address": "0x00430060",
-   "name": "pharaoh_city_health_spread_plague",
-   "source": "game/simulation/disease.c",
-   "header": "game/include/pharaoh/simulation/disease.h",
+   "name": "CityHealthSpreadPlague",
+   "source": "game/simulation/Disease.c",
+   "header": "game/simulation/Disease.h",
    "evidence": "evidence/bulk-g1-city-disease-C-20261129.json",
    "callees": ["0x0042FB30"],
    "origin": "Existing verified PascalCase C migrated into the clean typed context API and qualified against pinned REA/Ghidra instructions.",
@@ -648,9 +648,9 @@
   },
   {
    "address": "0x00430250",
-   "name": "pharaoh_city_health_decrease_plague_distance",
-   "source": "game/simulation/disease.c",
-   "header": "game/include/pharaoh/simulation/disease.h",
+   "name": "CityHealthDecreasePlagueDistance",
+   "source": "game/simulation/Disease.c",
+   "header": "game/simulation/Disease.h",
    "evidence": "evidence/bulk-g1-city-disease-C-20261129.json",
    "callees": ["0x0042FB30"],
    "origin": "Existing verified PascalCase C migrated into the clean typed context API and qualified against pinned REA/Ghidra instructions.",
@@ -658,9 +658,9 @@
   },
   {
    "address": "0x004302B0",
-   "name": "pharaoh_city_health_post_disease_messages",
-   "source": "game/simulation/disease.c",
-   "header": "game/include/pharaoh/simulation/disease.h",
+   "name": "CityHealthPostDiseaseMessages",
+   "source": "game/simulation/Disease.c",
+   "header": "game/simulation/Disease.h",
    "evidence": "evidence/bulk-g1-city-disease-C-20261129.json",
    "callees": ["0x004E0CF0"],
    "origin": "Existing verified PascalCase C migrated into the clean typed context API and qualified against pinned REA/Ghidra instructions.",
@@ -668,9 +668,9 @@
   },
   {
    "address": "0x004483F0",
-   "name": "pharaoh_event_list_drag_scrollbar",
-   "source": "game/ui/event_list_scroll.c",
-   "header": "game/include/pharaoh/ui/event_list_scroll.h",
+   "name": "EventListDragScrollbar",
+   "source": "game/ui/EventListScroll.c",
+   "header": "game/ui/EventListScroll.h",
    "evidence": "evidence/bulk-g1-event-list-scroll-C-20261129.json",
    "callees": ["0x004CDE60", "0x004CDE40"],
    "origin": "Existing verified PascalCase C migrated onto clean percentage helpers and an explicit typed UI context.",
@@ -678,9 +678,9 @@
   },
   {
    "address": "0x004484B0",
-   "name": "pharaoh_event_list_draw_scroll_dot",
-   "source": "game/ui/event_list_scroll.c",
-   "header": "game/include/pharaoh/ui/event_list_scroll.h",
+   "name": "EventListDrawScrollDot",
+   "source": "game/ui/EventListScroll.c",
+   "header": "game/ui/EventListScroll.h",
    "evidence": "evidence/bulk-g1-event-list-scroll-C-20261129.json",
    "callees": ["0x004CDE60", "0x004CDE40", "0x0053E590"],
    "origin": "Existing verified PascalCase C migrated onto clean percentage helpers and an explicit typed UI context.",
@@ -688,9 +688,9 @@
   },
   {
    "address": "0x00443820",
-   "name": "pharaoh_empire_our_city_can_get_resource",
-   "source": "game/commerce/our_city_resource.c",
-   "header": "game/include/pharaoh/commerce/our_city_resource.h",
+   "name": "EmpireOurCityCanGetResource",
+   "source": "game/commerce/OurCityResource.c",
+   "header": "game/commerce/OurCityResource.h",
    "evidence": "evidence/bulk-g1-our-city-resource-C-20261129.json",
    "callees": ["0x004437B0", "0x00443000"],
    "origin": "Existing verified PascalCase C migrated onto clean typed empire records and existing clean callees.",
