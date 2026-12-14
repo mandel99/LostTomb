@@ -1,0 +1,27 @@
+{
+  "batch": 220,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "A city loaded from the main menu binds its player, map size and custom-map flag; no function migrated",
+  "method": "The city owners were created before the saved game was read, while the current player 0x00EAAC28 was 0 and the map size was empty: labor, migration, treasury and ratings were bound to player record 0. The owners now start with player 1, as 0x00540A10 and 0x004DE820 select, and every city start renews the scene bindings, the map-size copies and the highest walker after its map grid 0x0046F7B0. The custom-map flag 0x00E38EBC, a saved chunk, is one cell with the settings again.",
+  "named": 0,
+  "verification": {
+    "behavioral_tests_run": true,
+    "game_launched": true,
+    "function_map_sha256": "42cd2114b22c8540b0d4a7a20e9ef2ffb366fa4109e1dfab1f7894f6540fe661",
+    "library_sha256": "41a131ad2d24e4783cba60fa6d3f35ac2b8fb004535da1e80f15f1ea42176294",
+    "executable_sha256": "4322c43ae58dd96b6227a9534ba39b7a9974a5ef9c134e47f7b5879314b2e8d7",
+    "cmake_sha256": "fca0839019fbce05d62a61eee82b469dff32f090a5886325f43de78191438fb3",
+    "migration_workflow_sha256": "16054ee82f7de43deddae845ca4a5132e36b0fde248207410f1cb0e607321cd9"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX",
+    "result": "0 warnings"
+  },
+  "runtime_check": {
+    "method": "Diagnostic runs in a copy of the game folder",
+    "saved_game_from_menu": "population 344 rises to 356, new walkers appear, the task strip is shown, the hunting lodge has 6 of 6 employees and the mission is won",
+    "custom_map_from_menu": "immigrants arrive at new housing",
+    "saved_game_after_a_larger_map": "the smaller city runs in the same session"
+  }
+}

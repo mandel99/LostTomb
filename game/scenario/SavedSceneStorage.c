@@ -30,8 +30,10 @@ static uint32_t AlignPayload(uint32_t offset)
     return (offset + alignment - 1u) / alignment * alignment;
 }
 
+/* 0x00E38EBC lies in the settings block, yet every saved game carries it. */
+enum { SavedChunkCustomScenario = 91 };
 static int ArenaChunk(uint32_t index)
-{ return index > 6 && index != 174 && index != 175; }
+{ return index > 6 && index != SavedChunkCustomScenario && index != 174 && index != 175; }
 
 /* Native keeps the building-id grid 0x00B4E6FC directly after the walker
    grid 0x00B350DC. The editor's map flags of unset points (bytes 255, 255)
@@ -126,6 +128,7 @@ int32_t SavedSceneStorageOpen(SavedSceneStorage *s,
     s->destinations[1] = &settings->campaign;
     s->destinations[2] = &settings->previousCampaignLink;
     s->destinations[3] = &settings->campaignLink;
+    s->destinations[SavedChunkCustomScenario] = &settings->isCustomScenario;
     s->destinations[174] = &settings->difficulty;
     s->destinations[175] = &s->missionRecords.started;
     BindViews(s);

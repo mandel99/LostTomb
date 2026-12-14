@@ -765,6 +765,25 @@ void WindowsCityConstructionBindPopup(WindowsCityConstruction *m,
 {
     if(m!=NULL) m->demolition.popup=popup;
 }
+void WindowsCityConstructionMapReady(WindowsCityConstruction *m)
+{
+    const SavedGameGeometry *geometry;
+    if(m==NULL) return;
+    geometry=MissionSceneGeometry(m->scene);
+    m->mapView.origin=geometry->gridStart;
+    m->mapView.width=geometry->width;
+    m->mapView.height=geometry->height;
+    m->legionGrid.tileOrigin=(uint32_t)geometry->gridStart;
+    m->health.search.gridStart=geometry->gridStart;
+    m->health.search.width=geometry->width;
+    m->health.search.height=geometry->height;
+    m->ferryLandings.origin=geometry->gridStart;
+    m->ferryLandings.width=geometry->width;
+    m->ferryLandings.height=geometry->height;
+    m->houseWater.mapWidth=geometry->width;
+    m->houseWater.mapHeight=geometry->height;
+    m->houseWater.mapOrigin=geometry->gridStart;
+}
 void WindowsCityConstructionBindSelection(
     WindowsCityConstruction *m,CityBuildSelectionContext *s)
 {

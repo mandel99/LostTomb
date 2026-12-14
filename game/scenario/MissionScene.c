@@ -152,7 +152,10 @@ struct MissionScene {
     SceneMonumentImages monumentImages;
     void *ownersUser;
     void (*bindOwners)(void *user);
+    void *mapReadyUser;
+    void (*mapReady)(void *user);
     SavedGameStepBinding buildingTilesStep;
+    SavedGameStepBinding mapGridStep;
     BuildingFootprintMap rotatedFootprint;
     WaterLiftImageState rotatedWaterLift;
     MonumentAnimationRegistry animations;
@@ -421,14 +424,33 @@ static void BuildingTilesWithOwners(void *data)
     if(r->buildingTilesStep.apply!=NULL) r->buildingTilesStep.apply(r->buildingTilesStep.userData);
 }
 
+static void BindGeometryCopies(MissionScene *r)
+{
+    const SavedGameGeometry *g=r->initialize.scenarioGeometry;
+    r->access.origin=g->gridStart;r->access.width=g->width;r->access.height=g->height;
+    r->specialEntry.origin=&r->geometry.gridStart;
+}
+/* Every city start (campaign mission, saved game, custom map) has read its
+ * player and map size when it reaches the grid 0x0046F7B0: the bindings that
+ * hold either must follow here, before the rebuild steps use them. */
+static void MapGridWithOwners(void *data)
+{
+    MissionScene *r=data;
+    if(r->mapGridStep.apply!=NULL) r->mapGridStep.apply(r->mapGridStep.userData);
+    BindLive(r);
+    BindGeometryCopies(r);
+    if(r->mapReady!=NULL) r->mapReady(r->mapReadyUser);
+}
+
 void MissionSceneBindInitialize(MissionScene *r)
 {
     SavedGameBindSceneStorage(&r->bindings,&r->saved,&r->reader.read);
     /* Geometry-dependent copies are normalized only after the real reader. */
-    const SavedGameGeometry *g=r->initialize.scenarioGeometry;
-    r->access.origin=g->gridStart;r->access.width=g->width;r->access.height=g->height;
-    r->specialEntry.origin=&r->geometry.gridStart;
+    BindGeometryCopies(r);
     SavedGameBindScene(&r->initializeOperations,&r->bindings);
+    r->mapGridStep=r->initializeOperations.step[InitMapGrid];
+    r->initializeOperations.step[InitMapGrid]=
+        (SavedGameStepBinding){r,MapGridWithOwners};
     r->buildingTilesStep=r->initializeOperations.step[InitBuildingTiles];
     r->initializeOperations.step[InitBuildingTiles]=
         (SavedGameStepBinding){r,BuildingTilesWithOwners};
@@ -943,6 +965,9 @@ void MissionSceneBindCustomSetup(MissionScene *r,
 void MissionSceneBindOwnersHook(MissionScene *r,
     void *user, void (*bindOwners)(void *user))
 {r->ownersUser=user;r->bindOwners=bindOwners;}
+void MissionSceneBindMapReadyHook(MissionScene *r,
+    void *user, void (*mapReady)(void *user))
+{r->mapReadyUser=user;r->mapReady=mapReady;}
 const CityViewContext *MissionSceneView(const MissionScene *r)
 {return &r->view;}
 const EmpireImagesContext *MissionSceneEmpireImages(const MissionScene *r)

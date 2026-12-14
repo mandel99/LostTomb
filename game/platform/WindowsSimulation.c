@@ -5060,6 +5060,15 @@ static void BindNativeTick(WindowsSimulation *s)
         .operations = &s->nativeOps};
 }
 
+static void FindHighestWalker(WindowsSimulation *s)
+{
+    const SavedSceneViews *v = &s->saved->view;
+    s->g.highestWalker = 0;
+    for (int32_t id = 1; id < WalkerRecordCount; ++id) {
+        if (v->walkers[id].state != WalkerStateUnused) s->g.highestWalker = id;
+    }
+}
+
 static void Bind(WindowsSimulation *s)
 {
     const SavedSceneViews *v = &s->saved->view;
@@ -5116,9 +5125,7 @@ static void Bind(WindowsSimulation *s)
             .resourceFlags=city->resourcePermissions,
             .industry=MissionSceneFarmQuery(s->scene)};
     }
-    for (int32_t id = 1; id < WalkerRecordCount; ++id) {
-        if (v->walkers[id].state != WalkerStateUnused) s->g.highestWalker = id;
-    }
+    FindHighestWalker(s);
     /* Walker creation and the fire spread borrow these, so they are bound first. */
     s->fireSpreadDirection=NativeOr(s,SceneNativeFireDirection,4,&s->g.fireSpreadDirection);
     s->random=MissionSceneRandom(s->scene);
@@ -5617,6 +5624,50 @@ static int BoundOk(const WindowsSimulation *s)
     const DayTickContext *d = &s->day;
     const TickPhaseContext *t = &s->tick;
     return d->day && d->totalDays && d->month && d->year && d->players && d->currentPlayer && d->tutorialA && d->tutorialB && d->tutorialC && t->tick && t->soundCountdowns[0] && t->soundCountdowns[1] && t->soundCountdowns[2] && t->sweepCountdown && t->sweepTotal && t->walkers && t->pyramidCountdown && s->migration.buildings && s->migration.highestBuildingId && s->migration.cities && s->migration.currentPlayer && s->migration.houseModels && s->migration.houseIds && s->migration.houseCount && s->migration.houseIndex && s->serviceDecay.grid && s->serviceDecay.counter && s->serviceDecay.rowOffsets && s->serviceDecay.rowStart && s->serviceDecay.rowEnd && s->yearlyImportsTotal && s->yearlyExportsTotal && s->interestRate && s->walkerCreate.ferryQueues && s->walkerCreate.groupChildren && s->walkerCreate.formations && s->namesOk && s->criminals.resources && s->elevation && s->tiles.nativeA9010c && s->tiles.nativeAdc36c && s->tiles.nativeA9cc1c && s->health.difficulty && s->allocation.nextSerial && s->allocation.highestId && s->merge.tileVariant && s->tutorial.flags && s->tutorial.menuFlags && s->foodUpdate.enabled && s->walkerCreate.traderRecords && s->walkerCreate.nextTraderRecord && s->walkerCreate.createdSequence && s->unemployment.scenarioStartYear && s->unemployment.currentYear && s->desirabilityRings.desirability && s->desirability.footprint && s->desirabilityRings.rings && s->desirabilityRings.distanceGridOffsets && s->random && s->fireSpreadDirection;
+}
+
+static void SetSearchMap(MapRingActorSearchContext *search,
+    const SavedGameGeometry *geometry)
+{
+    search->gridStart = geometry->gridStart;
+    search->width = geometry->width;
+    search->height = geometry->height;
+}
+
+/* The native routines read the map size 0x00BCA2D0..0x00BCA2DC directly; the
+   copies below stand for those reads and follow each city that is read. */
+void WindowsSimulationMapReady(WindowsSimulation *s)
+{
+    const SavedGameGeometry *geometry;
+    const MapSurfaceContext *surface;
+    RoutingSearchState *search;
+
+    if (s == NULL) return;
+    geometry = MissionSceneGeometry(s->scene);
+    surface = MissionSceneSurface(s->scene);
+    search = MissionSceneRouteSearch(s->scene);
+    s->g.mapWidth = geometry->width;
+    s->g.mapHeight = geometry->height;
+    if (search != NULL) search->gridStart = geometry->gridStart;
+    SetSearchMap(&s->animalSearch, geometry);
+    SetSearchMap(&s->health.search, geometry);
+    s->walkerCreate.tileGridBaseOffset = geometry->gridStart;
+    s->lifecycle.gridWidth = geometry->width;
+    s->lifecycle.gridHeight = geometry->height;
+    s->lifecycle.gridBorder = geometry->gridBorder;
+    s->serviceDecay.rowCount = geometry->height;
+    s->floodSearch.origin = geometry->gridStart;
+    s->floodSearch.minimumX = surface->geometry->diamondXMin;
+    s->floodSearch.minimumY = surface->geometry->diamondYMin;
+    s->floodSearch.maximumX = surface->geometry->diamondXMax;
+    s->floodSearch.maximumY = surface->geometry->diamondYMax;
+    s->genMap.origin = geometry->gridStart;
+    s->genMap.width = geometry->width;
+    s->genMap.height = geometry->height;
+    s->houseWater.mapWidth = geometry->width;
+    s->houseWater.mapHeight = geometry->height;
+    s->houseWater.mapOrigin = geometry->gridStart;
+    FindHighestWalker(s);
 }
 
 WindowsSimulation *WindowsSimulationCreate(WindowsStartupHost *host,

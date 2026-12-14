@@ -84,6 +84,9 @@ WindowsCityMessages *WindowsSimulationCityMessages(
    before the scene, map leaf and messages are bound. */
 struct CityRotationContext *WindowsSimulationCityRotation(
     WindowsSimulation *simulation);
+/* Renew the copies of the map size and the highest walker 0x00BCD5F0 after
+   another city was read into the scene. */
+void WindowsSimulationMapReady(WindowsSimulation *simulation);
 /* Cells the saved-game load 0x004D5100 needs: the music flag 0x00F55B94
    and the repair-queue owner the undo link pass rebuilds. */
 int32_t *WindowsSimulationSoundPlaying(

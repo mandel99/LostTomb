@@ -799,6 +799,13 @@ static void BindCityOwners(void *user)
     if(!r->simulationChecked) CreateCityHosts(r);
 }
 
+static void MapReady(void *user)
+{
+    WindowsMissionRuntime *const r=user;
+    WindowsSimulationMapReady(r->simulation);
+    WindowsCityConstructionMapReady(r->construction);
+}
+
 static void HandleScroll(void *data)
 {
     WindowsMissionRuntime *r=data;BriefingState *b=r->briefing;
@@ -874,6 +881,7 @@ WindowsMissionRuntime *WindowsMissionRuntimeCreate(
     if(host->crt.processHeap!=NULL) MissionSceneFloodLists(r->scene)->heap=&host->crt.heap;
     MissionSceneBindBriefingHint(r->scene,&r->hint,&host->textSelection);
     MissionSceneBindOwnersHook(r->scene,r,BindCityOwners);
+    MissionSceneBindMapReadyHook(r->scene,r,MapReady);
     CampaignMissionBindEntry(MissionSceneEntry(r->scene),&r->draw);
     {
         /* 0x0041A180 loads 0x00E37078 with 0x007027B4 as the previous game
@@ -1185,6 +1193,14 @@ static void CreateCityHosts(WindowsMissionRuntime *r)
     char flag[8];
     const DWORD n=GetEnvironmentVariableA("LOSTTOMB_SIMULATION",flag,sizeof flag);
     r->simulationChecked=1;
+    /* The owners bind the fields of the human player's record. A saved game
+       or a custom map from the menu creates them before it is read, while the
+       cell 0x00EAAC28 is still 0; every start then selects player 1. */
+    if(*MissionSceneStorage(r->scene)->view.currentPlayer==0)
+        *MissionSceneStorage(r->scene)->view.currentPlayer=1;
+    /* They also copy scene bindings the first load would set only later. */
+    if(MissionSceneInitialize(r->scene)->operations==NULL)
+        MissionSceneBindInitialize(r->scene);
     r->simulationEnabled=(uint8_t)!(n>0&&n<sizeof flag&&flag[0]=='0');
     r->simulation=WindowsSimulationCreate(r->host,r->scene);
     WindowsSimulationBindAutosave(r->simulation,RuntimeAutosave,r);
@@ -2572,9 +2588,6 @@ int32_t WindowsMissionRuntimeLoadFile(
     live.musicFlag = WindowsSimulationSoundPlaying(r->simulation);
     live.read = &reader->read;
     live.lowio = &r->host->crt.lowio;
-    /* No scene was initialized yet when the main menu is the first load. */
-    if (MissionSceneInitialize(r->scene)->operations == NULL)
-        MissionSceneBindInitialize(r->scene);
     live.initialize = MissionSceneInitialize(r->scene);
     live.maintenance = &r->loadMaintenance;
     live.inputName = r->host->settings.playerName;
@@ -2618,9 +2631,6 @@ static void BindCustomScenario(WindowsMissionRuntime *r)
         }
         return;
     }
-    /* No saved game was read yet when the map selection is the first start. */
-    if (MissionSceneInitialize(r->scene)->operations == NULL)
-        MissionSceneBindInitialize(r->scene);
     view = MissionSceneView(r->scene);
     inputs = (WindowsCustomScenarioInputs){
         .host = r->host, .scene = r->scene,

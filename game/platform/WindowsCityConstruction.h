@@ -64,6 +64,9 @@ struct PopupWindowState;
 void WindowsCityConstructionBindPopup(
     WindowsCityConstruction *construction, struct PopupWindowState *popup);
 
+/* Renew the copies of the map size after another city was read. */
+void WindowsCityConstructionMapReady(WindowsCityConstruction *construction);
+
 /* Fill the construction members shared by the build popup and sidebar. */
 void WindowsCityConstructionBindSelection(
     WindowsCityConstruction *construction,

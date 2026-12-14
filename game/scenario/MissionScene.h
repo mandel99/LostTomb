@@ -157,6 +157,10 @@ void MissionSceneBindCustomSetup(MissionScene *scene,
    tiles are rebuilt, so the host can create the owners the rebuild uses. */
 void MissionSceneBindOwnersHook(MissionScene *scene,
     void *user, void (*bindOwners)(void *user));
+/* Called by every city start right after its map grid is rebuilt, so the host
+   can renew what it keeps of the previous map's size and walkers. */
+void MissionSceneBindMapReadyHook(MissionScene *scene,
+    void *user, void (*mapReady)(void *user));
 /* 0x004BE160 over this scene's flood lists for tiles x0,y0..x1,y1. */
 void MissionSceneBuildFloods(MissionScene *scene,
     int32_t x0, int32_t y0, int32_t x1, int32_t y1);
