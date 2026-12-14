@@ -52,7 +52,7 @@ frame:
     w->animationFrame=l->animationFrame;
 }
 static int32_t Distance(int16_t a,int16_t b){int32_t d=(int32_t)a-b;return d<0?-d:d;}
-static int GroundTroop(uint8_t t){return t>=0x0b&&t<=0x0d;}
+static int GroundTroop(uint8_t t){return t>=0x0b&&t<=Charioteer;}
 /* 004AE650 */
 void EnemyWarshipAttackLive(const EnemyWarshipAttackLiveState *c,int32_t id,int32_t *moving){
     WalkerQueryRecord *w=c->walkers+id;
@@ -78,7 +78,7 @@ void EnemyWarshipAttackLive(const EnemyWarshipAttackLiveState *c,int32_t id,int3
     if(inRange){uint8_t ticks=(uint8_t)(w->reserved06a[1]+1u);w->reserved06a[1]=ticks;
         if(ticks>c->properties[w->type].missileDelay){w->reserved06a[1]=0;attack=(uint8_t)(target!=0);}}
     w->reserved06a[0]=attack;
-    if(w->reserved06a[0]){if(w->reserved06a[0]==1)(void)WalkerProjectileCreate(c->projectiles,id,w->x,w->y,t->x,t->y,0x47);
+    if(w->reserved06a[0]){if(w->reserved06a[0]==1)(void)WalkerProjectileCreate(c->projectiles,id,w->x,w->y,t->x,t->y,Spear);
         ++w->reserved06a[0];if(w->reserved06a[0]>100)w->reserved06a[0]=0;}
     if(GroundTroop(c->walkers[w->targetWalkerId].type)){if(inRange)*moving=0;}else c->ramLive(id,moving);
     w->waitTicks=(int16_t)((uint16_t)w->waitTicks+1u);

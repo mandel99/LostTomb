@@ -4,6 +4,7 @@
 
 #include "building/TypeQueries.h"
 #include "building/BuildingStateIds.h"
+#include "building/BuildingTypeIds.h"
 
 enum {
     StockSlots = 12, GridWidth = 228, House1x1 = 0x13
@@ -112,17 +113,17 @@ static void Expand(HouseMergeContext *c, int32_t id, int16_t people, int16_t typ
 
 void HouseExpandTo2x2(HouseMergeContext *c, int32_t buildingId, int16_t people)
 {
-    Expand(c, buildingId, people, 0x14, 10, 2, 1);
+    Expand(c, buildingId, people, HouseCommonResidence, 10, 2, 1);
 }
 
 void HouseExpandTo3x3(HouseMergeContext *c, int32_t buildingId, int16_t people)
 {
-    Expand(c, buildingId, people, 0x18, 0xe, 3, 0);
+    Expand(c, buildingId, people, HouseCommonManor, 0xe, 3, 0);
 }
 
 void HouseExpandTo4x4(HouseMergeContext *c, int32_t buildingId, int16_t people)
 {
-    Expand(c, buildingId, people, 0x1c, 0x12, 4, 0);
+    Expand(c, buildingId, people, HouseModestEstate, 0x12, 4, 0);
 }
 
 void HouseMergeTo2x2(HouseMergeContext *c, int32_t buildingId, int16_t people)
@@ -238,10 +239,10 @@ static void Shrink(HouseMergeContext *c, int32_t id, int32_t n, int32_t parts,
 
 void HouseShrink3x3(HouseMergeContext *c, int32_t buildingId)
 {
-    Shrink(c, buildingId, 3, 6, 0x17, 0xd, 1);
+    Shrink(c, buildingId, 3, 6, HouseFancyResidence, 0xd, 1);
 }
 
 void HouseShrink4x4(HouseMergeContext *c, int32_t buildingId)
 {
-    Shrink(c, buildingId, 4, 8, 0x1b, 0x11, 0);
+    Shrink(c, buildingId, 4, 8, HouseStatelyManor, 0x11, 0);
 }

@@ -4,6 +4,7 @@
 #include "scenario/PlayerRecord.h"
 #include "events/EventQueries.h"
 #include <string.h>
+#include "commerce/TradeIds.h"
 
 
 _Static_assert(sizeof(LuxuryTradeCity) == 106,
@@ -31,11 +32,11 @@ int32_t EmpireCountLuxuryGoodsKinds(
             continue;
         tradeMode = ((const ScenarioPlayerRuntime *)(const void *)context->players +
             *context->currentPlayer)->tradeStatus[LuxuryGoods];
-        if (tradeMode != 1 && tradeMode != 3)
+        if (tradeMode != 1 && tradeMode != TradeStatusImportAsNeeded)
             continue;
         if (city->sellsLuxuryGoods == 0 ||
             context->cityHasTradeLimit(context->userData,
-                (int32_t)cityId, 19) == 0)
+                (int32_t)cityId, LuxuryGoods) == 0)
             continue;
 
         resource = context->cultures[city->cultureId][1];

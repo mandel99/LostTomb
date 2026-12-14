@@ -4,12 +4,11 @@
 #include "walker/WalkerActionIds.h"
 
 #include "monuments/PyramidWorkQueries.h"
+#include "building/BuildingStateIds.h"
 
 enum {
-    StateInUse = 1,
     
     ObeliskSingle = 0xcf,
-    MastabaStyle = 5,
     Records = 4000
 };
 
@@ -19,14 +18,14 @@ int32_t LaborerFindPyramidRampJob(LaborerJobContext *c, int32_t walkerId)
     BuildingTypeRecord *buildings = c->summary->buildings;
     const int32_t style = *c->summary->style;
 
-    if (style == MastabaStyle) {
+    if (style == PyramidStyleMastaba) {
         return 0;
     }
     for (int32_t id = 1; id < Records; ++id) {
         const BuildingTypeRecord *root = &buildings[id];
         int32_t count;
 
-        if (root->state != StateInUse || root->buildingType != Pyramid) {
+        if (root->state != BuildingStateInUse || root->buildingType != Pyramid) {
             continue;
         }
         {
@@ -47,7 +46,7 @@ int32_t LaborerFindPyramidRampJob(LaborerJobContext *c, int32_t walkerId)
                 break;
             }
         }
-        count = *c->summary->style == MastabaStyle ?
+        count = *c->summary->style == PyramidStyleMastaba ?
             c->summary->mastabaPartCounts[root->pyramidSizeVariant] :
             c->summary->partCounts[root->pyramidSizeVariant];
         id += count - 1;

@@ -7,6 +7,8 @@
 
 #include "commerce/StorageQueries.h"
 #include "building/BuildingStateIds.h"
+#include "commerce/ResourceIds.h"
+#include "commerce/TradeIds.h"
 
 enum {
     Slots = 27,
@@ -14,12 +16,11 @@ enum {
     StockFull = 20000,
     Range = 40,
     StateRefuse = 1,
-      Yard = 0x48, YardUp = 0xc1
-};
+       };
 
 /* Native goods tables 0x00457808/0x00457818 and demand table 0x00457894. */
 static const int32_t goodsSlot[4] = { 9, 11, 10, 8 };
-static const int32_t goodsResource[4] = { 0x0d, 0x13, 0x11, 0x0f };
+static const int32_t goodsResource[4] = { Pottery, LuxuryGoods, Linen, Beer };
 
 static int32_t Stockpiled(const MarketStorageSearchContext *c, int32_t resource)
 {
@@ -29,7 +30,7 @@ static int32_t Stockpiled(const MarketStorageSearchContext *c, int32_t resource)
     return v;
 }
 
-static int16_t TradeStatus(const MarketStorageSearchContext *c, int32_t resource)
+static int16_t TradeStatusOf(const MarketStorageSearchContext *c, int32_t resource)
 {
     int16_t v;
     v = ((const ScenarioPlayerRuntime *)(const void *)c->players +
@@ -112,7 +113,7 @@ int32_t MarketFindStorageDestination(MarketStorageSearchContext *c,
                     Append(c, slot, id, source);
                 }
             }
-        } else if (source->buildingType == Yard || source->buildingType == YardUp) {
+        } else if (source->buildingType == StorageYard || source->buildingType == StorageYardUp) {
             if (!HasRoad(source) || source->distanceFromEntry <= 0 || !Nearby(c, source, bazaar)) {
                 continue;
             }
@@ -124,8 +125,8 @@ int32_t MarketFindStorageDestination(MarketStorageSearchContext *c,
                         own->resourceState[r] == StateRefuse || Inventory(bazaar, slot) >= StockFull) {
                     continue;
                 }
-                status = TradeStatus(c, r);
-                if (status == 1 || status == 3) {
+                status = TradeStatusOf(c, r);
+                if (status == TradeStatusImport || status == TradeStatusImportAsNeeded) {
                     Append(c, slot, id, source);
                 }
             }

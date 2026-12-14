@@ -5,6 +5,8 @@
 #include "building/TypeQueries.h"
 
 #include <string.h>
+#include "commerce/ResourceIds.h"
+#include "map/OrientationIds.h"
 
 enum {
     HouseRiskPlague = 0, HouseRiskMalaria = 1, HouseRiskCrime = 2,
@@ -52,10 +54,10 @@ static void RiskColumn(const OverlayColumnContext *c, int32_t building, int32_t 
     if (c->isFarm(c->userData, building) != 0) {
         const uint32_t edge = c->edges[*c->tile];
         const int32_t orientation = *c->orientation;
-        if (orientation == 0) { if (edge != 0x50) return; }
-        else if (orientation == 2) { if (edge != 0x40) return; }
-        else if (orientation == 4) { if (edge != 0x42) return; }
-        else if (orientation == 6) { if (edge != 0x52) return; }
+        if (orientation == OrientationTop) { if (edge != 0x50) return; }
+        else if (orientation == OrientationRight) { if (edge != 0x40) return; }
+        else if (orientation == OrientationBottom) { if (edge != 0x42) return; }
+        else if (orientation == OrientationLeft) { if (edge != 0x52) return; }
     }
     const int32_t height = (fire ? b->fireRisk : b->damageRisk) / 100;
     int32_t pixelX = x, pixelY = y;
@@ -148,7 +150,7 @@ void OverlayDrawBazaarAccessColumn(const OverlayColumnContext *c,
     int32_t population = HouseFoodTypes(c, level);
     if (population != 0) population = b->housePopulation;
     int32_t stock = 0;
-    for (int32_t resource = 1; resource <= 8; ++resource) {
+    for (int32_t resource = Grain; resource <= GameMeat; ++resource) {
         if (c->canProduce(c->userData, resource) == 0 &&
             c->canImportPotentially(c->userData, resource) == 0) continue;
         stock += b->houseInventory[resource - 1];

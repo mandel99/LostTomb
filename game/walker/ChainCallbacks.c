@@ -4,6 +4,7 @@
 #include "walker/WalkerTypeIds.h"
 #include "core/StaticObjects.h"
 #include "walker/WalkerStateIds.h"
+#include "walker/TerrainUsageIds.h"
 
 _Static_assert(offsetof(WalkerQueryRecord,hunterPreyId)==0x5e,"hunter target WORD");
 _Static_assert(offsetof(WalkerQueryRecord,carrierStockIndex)==0x7a,"stock index BYTE");
@@ -35,12 +36,12 @@ void WalkerHunterSpearTick(const WalkerChainCallbackContext *c)
     WalkerQueryRecord *a=&walkers[id],*prey,*owner;
     a->useCrossCountry=1;
     const uint8_t age=(uint8_t)((uint8_t)a->progressOnTile+1u);
-    a->progressOnTile=(int8_t)age;if((int8_t)age>104)a->state=2;
+    a->progressOnTile=(int8_t)age;if((int8_t)age>104)a->state=WalkerStateDead;
     NextFrame(a,5);
     arrived=WalkerCrossCountryAdvance(c->motion,id,3);
-    target=WalkerFindTypeOnCurrentTile(walkers,c->motion->tileChain->gridHeads,*c->currentWalkerId,70);
-    if(!target)target=WalkerFindTypeOnCurrentTile(walkers,c->motion->tileChain->gridHeads,*c->currentWalkerId,68);
-    if(!target)target=WalkerFindTypeOnCurrentTile(walkers,c->motion->tileChain->gridHeads,*c->currentWalkerId,69);
+    target=WalkerFindTypeOnCurrentTile(walkers,c->motion->tileChain->gridHeads,*c->currentWalkerId,Antelope);
+    if(!target)target=WalkerFindTypeOnCurrentTile(walkers,c->motion->tileChain->gridHeads,*c->currentWalkerId,Birds);
+    if(!target)target=WalkerFindTypeOnCurrentTile(walkers,c->motion->tileChain->gridHeads,*c->currentWalkerId,Ostrich);
     prey=&walkers[target];
     if(target&&prey->actionState!=AnimalActionKilled&&prey->actionState!=WalkerActionDying){
         prey->actionState=AnimalActionKilled;prey->waitTicks=0;a=&walkers[*c->currentWalkerId];
@@ -48,10 +49,10 @@ void WalkerHunterSpearTick(const WalkerChainCallbackContext *c)
         owner->destinationX=prey->x;owner->destinationY=prey->y;
         /* Native event24 is ignored by the genuine47D350 zero-return body. */
         (void)NativeReturnZero0047d350();
-        id=*c->currentWalkerId;walkers[id].state=2;
+        id=*c->currentWalkerId;walkers[id].state=WalkerStateDead;
     }else{
         id=*c->currentWalkerId;
-        if(arrived){a=&walkers[id];owner=&walkers[a->ownerWalkerId];owner->actionState=HunterActionSearching;a->state=2;}
+        if(arrived){a=&walkers[id];owner=&walkers[a->ownerWalkerId];owner->actionState=HunterActionSearching;a->state=WalkerStateDead;}
     }
     a=&walkers[id];direction=(int32_t)((uint32_t)(int32_t)(int8_t)a->direction-(*c->orientation<<2));
     *c->relativeDirection=direction;
@@ -67,15 +68,15 @@ void WalkerCarrierTick(const WalkerChainCallbackContext *c)
     WalkerQueryRecord *a=&walkers[id];
     const int32_t previous=a->leadingWalkerId,home=a->buildingId;
     const int32_t root=DeliveryBoyFindBuyer(walkers,id);
-    id=*c->currentWalkerId;a=&walkers[id];a->isGhost=0;a->terrainUsage=1;
+    id=*c->currentWalkerId;a=&walkers[id];a->isGhost=0;a->terrainUsage=TerrainUsageRoads;
     NextFrame(a,12);a->cartImageId=0;
     WalkerQueryRecord *p=&walkers[previous];
-    if(previous<=0||p->actionState==WalkerActionDying)a->state=2;
+    if(previous<=0||p->actionState==WalkerActionDying)a->state=WalkerStateDead;
     else if(p->state!=WalkerStateAlive){
-        a->state=2;
+        a->state=WalkerStateDead;
         int16_t *stock=&c->buildings[home].granaryFood56[a->carrierStockIndex];
         *stock=(int16_t)((uint16_t)*stock+100u);
-    }else if(p->type!=BazaarBuyer&&p->type!=DeliveryBoy)a->state=2;
+    }else if(p->type!=BazaarBuyer&&p->type!=DeliveryBoy)a->state=WalkerStateDead;
     else if(walkers[root].actionState!=WalkerActionWaitingForFerry&&walkers[root].actionState!=WalkerActionOnFerry){
         WalkerFollowChainSteps(c->motion,id,a->leadingWalkerId,1);id=*c->currentWalkerId;
     }

@@ -1,6 +1,7 @@
 #include "runtime/CityView.h"
 
 #include <stddef.h>
+#include "map/OrientationIds.h"
 
 enum {
     CityInvalidTileOffsetBias = 0x0fff0000,
@@ -55,21 +56,21 @@ static int LocalMapGridIsInside(const CityMapBounds *bounds,
 static ProjectionTraversal LocalProjectionTraversal(int32_t orientation)
 {
     ProjectionTraversal traversal;
-    if (orientation == 0) {
+    if (orientation == OrientationTop) {
         traversal.projectedXStart = 1;
         traversal.projectedXRowStep = 1;
         traversal.projectedXColumnStep = 1;
         traversal.doubledYStart = 230;
         traversal.doubledYRowStep = -1;
         traversal.doubledYColumnStep = 1;
-    } else if (orientation == 2) {
+    } else if (orientation == OrientationRight) {
         traversal.projectedXStart = 230;
         traversal.projectedXRowStep = 1;
         traversal.projectedXColumnStep = -1;
         traversal.doubledYStart = 1;
         traversal.doubledYRowStep = 1;
         traversal.doubledYColumnStep = 1;
-    } else if (orientation == 4) {
+    } else if (orientation == OrientationBottom) {
         traversal.projectedXStart = 455;
         traversal.projectedXRowStep = -1;
         traversal.projectedXColumnStep = -1;
@@ -212,9 +213,9 @@ void CityViewTileFromScreen(
 {
     int32_t cx,cy,a,b,d,e;
     switch(*orientation){
-    case 0:cy=230;cx=*mapOriginY*2+1;a=-1;b=1;d=1;e=1;break;
-    case 2:cx=230;cy=*mapOriginX*2+1;a=1;b=-1;d=1;e=1;break;
-    case 4:cy=230;cx=455-*mapOriginY*2;a=1;b=-1;d=-1;e=-1;break;
+    case OrientationTop:cy=230;cx=*mapOriginY*2+1;a=-1;b=1;d=1;e=1;break;
+    case OrientationRight:cx=230;cy=*mapOriginX*2+1;a=1;b=-1;d=1;e=1;break;
+    case OrientationBottom:cy=230;cx=455-*mapOriginY*2;a=1;b=-1;d=-1;e=-1;break;
     default:cx=230;cy=455-*mapOriginY*2;a=-1;b=1;d=-1;e=-1;break;
     }
     const int32_t c=((y-cy)*d-(x-cx)*a)/(e*d-a*b);
@@ -234,10 +235,10 @@ void CityViewTileToPixel(const CityViewState *s,
     y=bounds->minimumY-row+y;x=bounds->minimumX-column+x;
     const int32_t halfWidth=s->viewport->tileHalfWidth+1;
     switch(*s->orientation){ /* view orientation, not the lookup copy */
-    case 0:*px=(x-y)*halfWidth+s->viewport->screenX;*py=(x+y-1)*s->viewport->tileHalfHeight+s->viewport->screenY;break;
-    case 2:*px=(x+y)*halfWidth+s->viewport->screenX;*py=(y-x-1)*s->viewport->tileHalfHeight+s->viewport->screenY;break;
-    case 4:*px=(y-x)*halfWidth+s->viewport->screenX;*py=s->viewport->screenY-(x+y+1)*s->viewport->tileHalfHeight;break;
-    case 6:*px=s->viewport->screenX-(x+y)*halfWidth;*py=(x-y-1)*s->viewport->tileHalfHeight+s->viewport->screenY;break;
+    case OrientationTop:*px=(x-y)*halfWidth+s->viewport->screenX;*py=(x+y-1)*s->viewport->tileHalfHeight+s->viewport->screenY;break;
+    case OrientationRight:*px=(x+y)*halfWidth+s->viewport->screenX;*py=(y-x-1)*s->viewport->tileHalfHeight+s->viewport->screenY;break;
+    case OrientationBottom:*px=(y-x)*halfWidth+s->viewport->screenX;*py=s->viewport->screenY-(x+y+1)*s->viewport->tileHalfHeight;break;
+    case OrientationLeft:*px=s->viewport->screenX-(x+y)*halfWidth;*py=(x-y-1)*s->viewport->tileHalfHeight+s->viewport->screenY;break;
     default:return;
     }
 }

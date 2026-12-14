@@ -3,6 +3,7 @@
 #include "monuments/Placement.h"
 #include "monuments/MonumentObjects.h"
 #include <stddef.h>
+#include "building/BuildingTypeIds.h"
 
 _Static_assert(sizeof(MonumentImagePart)==52 &&
     offsetof(MonumentImagePart,kind)==12 && sizeof(MapTileAreaOffset)==8,
@@ -130,7 +131,7 @@ uint8_t AbuSimbelHasIncomplete(void *object,
     const BuildingTypeRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress)
 {
-    return MonumentObjectHasIncomplete(object,buildings,0xe6,16,progress);
+    return MonumentObjectHasIncomplete(object,buildings,AbuSimbel,16,progress);
 }
 
 /* Native0040D850; reuse the real shared C query. */
@@ -145,7 +146,7 @@ uint8_t LibraryHasIncomplete(void *object,
     const BuildingTypeRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress)
 {
-    return MonumentObjectHasIncomplete(object,buildings,0xe1,25,progress);
+    return MonumentObjectHasIncomplete(object,buildings,AlexandriaLibrary,25,progress);
 }
 
 /* Native00416F70; reuse the real shared C query. */
@@ -160,7 +161,7 @@ uint8_t CaesareumHasIncomplete(void *object,
     const BuildingTypeRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress)
 {
-    return MonumentObjectHasIncomplete(object,buildings,0xe3,9,progress);
+    return MonumentObjectHasIncomplete(object,buildings,Caesareum,9,progress);
 }
 
 /* Native 0x004E52E0, the base placement object's default: one part at
@@ -176,7 +177,7 @@ uint8_t MonumentBaseHasIncomplete(void *object,
     const BuildingTypeRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress)
 {
-    return MonumentObjectHasIncomplete(object,buildings,0,0,progress);
+    return MonumentObjectHasIncomplete(object,buildings,BuildingNone,0,progress);
 }
 
 /* Native004E65F0; reuse the real shared C query. */
@@ -191,7 +192,7 @@ uint8_t LighthouseHasIncomplete(void *object,
     const BuildingTypeRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress)
 {
-    return MonumentObjectHasIncomplete(object,buildings,0xe4,2,progress);
+    return MonumentObjectHasIncomplete(object,buildings,Lighthouse,2,progress);
 }
 
 /* Native005456C0; reuse the real shared C query. */
@@ -206,7 +207,7 @@ uint8_t SmallRoyalTombHasIncomplete(void *object,
     const BuildingTypeRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress)
 {
-    return MonumentObjectHasIncomplete(object,buildings,0xe5,167,progress);
+    return MonumentObjectHasIncomplete(object,buildings,SmallRoyalTomb,167,progress);
 }
 
 /* Native0054F3F0; reuse the real shared C query. */
@@ -221,7 +222,7 @@ uint8_t GrandRoyalTombHasIncomplete(void *object,
     const BuildingTypeRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress)
 {
-    return MonumentObjectHasIncomplete(object,buildings,0xec,513,progress);
+    return MonumentObjectHasIncomplete(object,buildings,GrandRoyalTomb,513,progress);
 }
 
 /* Native00555E00; reuse the real shared C query. */
@@ -236,7 +237,7 @@ uint8_t LargeRoyalTombHasIncomplete(void *object,
     const BuildingTypeRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress)
 {
-    return MonumentObjectHasIncomplete(object,buildings,0xeb,437,progress);
+    return MonumentObjectHasIncomplete(object,buildings,LargeRoyalTomb,437,progress);
 }
 
 /* Native00558B60; reuse the real shared C query. */
@@ -251,7 +252,7 @@ uint8_t MediumRoyalTombHasIncomplete(void *object,
     const BuildingTypeRecord buildings[BuildingRecordCount],
     MonumentExistingProgress progress)
 {
-    return MonumentObjectHasIncomplete(object,buildings,0xea,158,progress);
+    return MonumentObjectHasIncomplete(object,buildings,MediumRoyalTomb,158,progress);
 }
 
 /* Native 0x004E5300, the base preview: the single part at object+0x0C. */

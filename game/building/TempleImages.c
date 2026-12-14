@@ -2,6 +2,8 @@
 #include "map/ConstructionRegionImages.h"
 #include "religion/BuildingTypes.h"
 #include <stddef.h>
+#include "religion/GodIds.h"
+#include "walker/WalkerMotionIds.h"
 
 _Static_assert(sizeof(GatehouseImagePart)==16 &&
     sizeof(TempleDecorationImage)==20 &&
@@ -23,7 +25,7 @@ void GatehouseUpdateMap(TempleImageContext *c,int32_t id)
     const BuildingTypeRecord *const b=&s->buildings[id];
     const int32_t x=b->x,y=b->y;
     int32_t god=CityGodWithStatus(c->godStatus,2);
-    if (god==-1) {god=CityGodWithStatus(c->godStatus,1);if(god==-1)god=0;}
+    if (god==-1) {god=CityGodWithStatus(c->godStatus,1);if(god==-1)god=Osiris;}
     const uint32_t godGroup=c->tables->gateGods[god];
     int32_t view=Add(b->reservedAa[0],*s->orientation);
     if (view>=8) view=Add(view,-8);
@@ -33,8 +35,8 @@ void GatehouseUpdateMap(TempleImageContext *c,int32_t id)
             &c->tables->gateParts[c->tables->gateOrder[view][part]];
         int32_t px=x,py=y;
         const uint8_t direction=b->reservedAa[0];
-        if (direction==0) {px=Add(px,layout->dx);py=Add(py,layout->dy);}
-        else if(direction==1) {px=Add(px,layout->dy);py=Add(py,layout->dx);}
+        if (direction==WalkerDirectionTop) {px=Add(px,layout->dx);py=Add(py,layout->dy);}
+        else if(direction==WalkerDirectionTopRight) {px=Add(px,layout->dy);py=Add(py,layout->dx);}
         uint32_t group=c->tables->gateStyle[part];
         if (group==430) group=godGroup;
         const uint32_t sprite=Image(c,group)+bias;
@@ -71,9 +73,9 @@ void TempleComplexUpdateDecoration(TempleImageContext *c,int32_t id)
     for (int32_t row=0;row<7;++row) for (int32_t column=0;column<13;++column) {
         const TempleDecorationImage *const entry=&c->tables->decoration[row*13+column];
         int32_t px,py;
-        if(direction==0){px=Add(x,column);py=Add(y,row);}
-        else if(direction==2){px=Add(x,-row);py=Add(y,-column);}
-        else if(direction==4){px=Add(x,-column);py=Add(y,-row);}
+        if(direction==WalkerDirectionTop){px=Add(x,column);py=Add(y,row);}
+        else if(direction==WalkerDirectionRight){px=Add(x,-row);py=Add(y,-column);}
+        else if(direction==WalkerDirectionBottom){px=Add(x,-column);py=Add(y,-row);}
         else{px=Add(x,row);py=Add(y,column);}
         const uint32_t group=entry->group;
         if (group!=0) {
@@ -94,7 +96,7 @@ void TempleComplexUpdateMap(TempleImageContext *c,
     int32_t current=id,index=0;
     while(current!=0) {
         const int32_t view=*s->orientation;
-        const int32_t lateral=direction==2 || direction==6;
+        const int32_t lateral=direction==WalkerDirectionRight || direction==WalkerDirectionLeft;
         const uint32_t bias=((view==0 || view==4)?lateral:!lateral)?3u:0u;
         const uint32_t group=(uint32_t)c->tables->templeGroups[(direction/2*4+view/2)*3+index];
         uint32_t sprite;

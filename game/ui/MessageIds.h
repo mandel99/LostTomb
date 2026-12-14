@@ -6,13 +6,29 @@
    event name from Pharaoh_Text.eng ("TXT group/line") or say what the
    caller supplies. */
 typedef enum MessageId {
+    MessageFirstPopulationMilestone = 100, /* MM "Population milestone": 100 people */
     MessagePopulationMilestone = 101, /* MM "Population milestone" (500; +1 per milestone) */
+    MessageForeignArmyMonthsAway = 113, /* invasion text: foreign or Bedouin army in 1 or 6 months */
+    MessageAdditionalFunds = 115, /* MM "Out of money!": additional funds granted */
     MessageDebt = 116, /* MM "Debt!" */
     MessageOutOfMoney = 117, /* MM "Out of money!" */
+    MessageForeignArmyYearAway = 118, /* invasion text: foreign or Bedouin army in 12 months */
+    MessageForeignArmyYearsAway = 119, /* invasion text: foreign or Bedouin army in 24 months */
+    MessageAttackCalledOff = 120, /* MM "Attack called off" */
     MessageDebtAnniversary = 121, /* MM "Debt anniversary" */
+    MessageBarbariansAttack = 122, /* MM "Barbarians attack!" */
+    MessageLegionAttacks = 123, /* MM "Legion attacks" */
+    MessagePharaohArmyMonthsAway = 124, /* invasion text: Pharaoh's army in 1 or 6 months */
+    MessagePharaohArmyYearAway = 125, /* invasion text: Pharaoh's army in 12 months */
+    MessagePharaohArmyYearsAway = 126, /* invasion text: Pharaoh's army in 24 months */
+    MessageEgyptianArmyMonthsAway = 127, /* invasion text: an Egyptian city's army in 1 or 6 months */
+    MessageEgyptianArmyYearAway = 128, /* invasion text: an Egyptian city's army in 12 months */
+    MessageEgyptianArmyYearsAway = 129, /* invasion text: an Egyptian city's army in 24 months */
     MessageRequest = 130, /* MM placeholder "xxxxx": request text supplied by the event */
     MessageTextTemplate = 131, /* MM untitled type 2: text supplied by the caller */
+    MessageGift = 132, /* MM untitled event text: gift */
     MessageInvasionWarning = 133, /* MM untitled type 2 subtype 7: invasion text */
+    MessageCityUnemployment = 135, /* MM "City unemployment" */
     MessageEmployeesNeeded = 136, /* MM "Employees needed" */
     MessageCommonFestival = 137, /* MM "Common festival" */
     MessageLavishFestival = 138, /* MM "Lavish festival" */
@@ -48,8 +64,9 @@ typedef enum MessageId {
     MessageTheGodsOfEgypt = 258, /* MM "The Gods of Egypt" (tutorial) */
     MessageIndustry = 259, /* MM "Industry" (tutorial) */
     MessageTradeWithOtherCities = 260, /* MM "Trade with other Cities" (tutorial) */
+    MessageEarthquake = 261, /* MM untitled event text: earthquake */
     MessageEgyptianCitySaved = 262, /* MM untitled event text */
-    MessageDistantBattleWon = 263, /* MM untitled event text */
+    MessagePharaohArmyMonthsAwayWon = 263, /* MM untitled event text */
     MessageLandTradeProblem = 264, /* TXT 38/5 "Land trade problem" */
     MessageSeaTradeProblem = 265, /* TXT 38/4 "Sea trade problem" */
     MessageTradeCityUnderSiege = 266, /* TXT 35/4 "trade city under siege" */
@@ -84,16 +101,24 @@ typedef enum MessageId {
     MessageBlessingFromPtahStorageYard = 297, /* MM "A blessing from Ptah": storage yard filled */
     MessageBlessingFromSeth = 298, /* MM "A blessing from Seth" */
     MessageBlessingFromBast = 299, /* MM "A blessing from Bast" */
+    MessageIllness = 301, /* MM "Illness" */
+    MessageDisease = 302, /* MM "Disease" */
+    MessagePestilence = 303, /* MM "Pestilence" */
     MessageCompliancePossibleDebens = 309, /* MM "Compliance now possible": enough debens */
     MessageFinances = 310, /* MM "Finances" (tutorial) */
     MessageDefeat = 311, /* MM "Defeat!" */
     MessageCompliancePossibleStorageYards = 314, /* MM "Compliance now possible": storage yards */
     MessageKingdomRoadObstructed = 315, /* MM "Kingdom road obstructed" */
+    MessageNoWorkingDock = 316, /* MM "No Working Dock" */
+    MessageHealth = 318, /* MM "Health" (tutorial) */
     MessageSmallBlessingFromOsiris = 321, /* MM "A small blessing from Osiris" */
     MessageMinorBlessingFromRaReputation = 322, /* MM "A Minor blessing from Ra": reputation */
     MessageMinorBlessingFromPtah = 323, /* MM "A Minor blessing from Ptah" */
     MessageMinorBlessingFromSeth = 324, /* MM "A Minor blessing from Seth" */
     MessageSmallBlessingFromBast = 325, /* MM "A small blessing from Bast" */
+    MessageDiseaseStrikes = 326, /* MM "Disease Strikes" */
+    MessagePlague = 327, /* MM "A Plague" */
+    MessageMalaria = 328, /* MM "Malaria" */
     MessageBlessingFromRaReputation = 329, /* MM "A blessing from Ra": reputation */
     MessageFamine = 330, /* MM untitled event text; TXT 149/5 "Famine" */
     MessageMinorBlessingFromRaTrade = 331, /* MM "A minor blessing from Ra": trade */
@@ -117,7 +142,7 @@ typedef enum MessageId {
     MessageHailstorm = 485, /* MM "Hailstorm" */
     MessageRiverOfBlood = 486, /* MM "River of Blood" */
     MessageCrimeWave = 491, /* MM "Crime Wave" */
-    MessageMummyAttacks = 496 /* MM "Mummy Attacks!" */
+    MessageMummyAttacks = 496, /* MM "Mummy Attacks!" */
 } MessageId;
 
 /* The record type and sub type of a Pharaoh_MM.eng record (TYPE= and

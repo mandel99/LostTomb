@@ -4,8 +4,11 @@
 #include "military/ArmyUpdate.h"
 #include "scenario/PlayerRecord.h"
 #include <string.h>
+#include "walker/TerrainUsageIds.h"
+#include "building/BuildingStateIds.h"
+#include "walker/WalkerStateIds.h"
 
-enum { WalkerDead = 2,  BuildingInUse = 1,
+enum {   
     FlyGroup = 153, DeathGroup = 154 /* 0x00F5607C, 0x00F56084 */ };
 
 static WalkerQueryRecord *Current(const BirdLive *c)
@@ -46,7 +49,7 @@ static void Fly(const BirdLive *c, int32_t speed)
     if (w->direction == WalkerDirectionReroute) {
         c->detachSlot(c->userData, *c->currentWalker);
     } else if (w->direction == WalkerDirectionLost) {
-        w->state = WalkerDead;
+        w->state = WalkerStateDead;
     } else if (w->direction == WalkerDirectionArrived) {
         RandomGeneratorAdvance(&c->random);
         w->direction = w->previousDirection;
@@ -80,12 +83,12 @@ void WalkerBirdActionLive(const BirdLive *c)
     ++*FrameTick(w);
     lodge = &c->buildings[*HunterBuilding(w)];
     if (lodge->buildingType != HuntingLodge || lodge->runtimeValueA6 == 0 ||
-        lodge->state != BuildingInUse || lodge->numWorkers == 0) *HunterBuilding(w) = 0;
+        lodge->state != BuildingStateInUse || lodge->numWorkers == 0) *HunterBuilding(w) = 0;
     if (*FrameTick(w) >= *FrameLimit(w)) {
         *FrameTick(w) = 0;
         ++w->animationFrame;
     }
-    w->terrainUsage = 5;
+    w->terrainUsage = TerrainUsageAnimal;
     animals = &((ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer)->animalCount;
     count = (uint16_t)*animals;
     ++count;

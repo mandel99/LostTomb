@@ -7,6 +7,7 @@
 #include "scenario/PlayerRecord.h"
 #include "building/TypeQueries.h"
 #include "commerce/StorageQueries.h"
+#include "commerce/TradeIds.h"
 
 
 void StorageGatheringRank(const StorageGatheringContext *c,
@@ -33,7 +34,7 @@ void StorageGatheringRank(const StorageGatheringContext *c,
         const int32_t r = list[i];
         int16_t capacity;
         values[r] = 100;
-        if (storage->resourceState[r] != 2) {
+        if (storage->resourceState[r] != StorageOrderGet) {
             continue;
         }
         gather = 1;

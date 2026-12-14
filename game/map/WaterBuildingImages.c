@@ -2,6 +2,7 @@
 #include "map/SurfaceQueries.h"
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
+#include "map/OrientationIds.h"
 
 _Static_assert(sizeof(MapSquareCell)==8,
     "native footprint matrix cell stride");
@@ -13,13 +14,13 @@ static void MapBuildingTilesAddWater(BuildingFootprintMap *map,
     uint32_t imageId)
 {
     int32_t accessX, accessY, row;
-    if (map->viewOrientation == 0) {
+    if (map->viewOrientation == OrientationTop) {
         accessX = 0;
         accessY = size - 1;
-    } else if (map->viewOrientation == 2) {
+    } else if (map->viewOrientation == OrientationRight) {
         accessX = 0;
         accessY = 0;
-    } else if (map->viewOrientation == 4) {
+    } else if (map->viewOrientation == OrientationBottom) {
         accessX = size - 1;
         accessY = 0;
     } else {

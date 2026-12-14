@@ -4,6 +4,7 @@
 #include "walker/WalkerMotionIds.h"
 #include "core/IntegerClamp.h"
 #include <stddef.h>
+#include "walker/TerrainUsageIds.h"
 _Static_assert(offsetof(FormationCountRecord,fields.recruitType)==0x46&&
     offsetof(FormationCountRecord,fields.strength)==0x7a&&
     offsetof(FormationCountRecord,fields.shipWalkerId)==0x84&&
@@ -19,7 +20,7 @@ int32_t RecruiterCreateSoldierLive(const RecruitmentLiveContext *c,int32_t id) {
         FormationCountRecord *f=&c->formations[i];
         if(f->fields.state!=FormationStateInUse || !f->fields.flag42 || f->fields.deploymentStatus>=0) continue;
         int32_t t=f->fields.recruitType;
-        if(t<=0 || f->fields.shipWalkerId || (t==LegionRecruitCharioteers && noB) || (t==LegionRecruitInfantry && noA)) continue;
+        if(t<=LegionRecruitNone || f->fields.shipWalkerId || (t==LegionRecruitCharioteers && noB) || (t==LegionRecruitInfantry && noA)) continue;
         const BuildingTypeRecord *fort=&c->buildings[f->fields.buildingId];
         int32_t dx=Diff(b->x,fort->x),dy=Diff(b->y,fort->y),d=dx>dy?dx:dy;
         *c->distanceDx=dx;*c->distanceDy=dy;
@@ -27,7 +28,7 @@ int32_t RecruiterCreateSoldierLive(const RecruitmentLiveContext *c,int32_t id) {
     }
     if(best) {
         FormationCountRecord *f=&c->formations[best];
-        int32_t wid=WalkerCreate(c->create,b->player,f->fields.type,*c->resultX,*c->resultY,0);
+        int32_t wid=WalkerCreate(c->create,b->player,f->fields.type,*c->resultX,*c->resultY,WalkerDirectionTop);
         WalkerQueryRecord *w=&c->walkers[wid];
         int32_t t=f->fields.type;
         w->formationId60=(int16_t)best;w->reserved062[1]=1;
@@ -40,7 +41,7 @@ int32_t RecruiterCreateSoldierLive(const RecruitmentLiveContext *c,int32_t id) {
             if(!MapHasRoadAccess(c->road,a->x,a->y,a->size)) w->actionState=SoldierActionReturningToRest;
             else {
                 /* Native global result aliases road context result; bind/sync at integration. */
-                w->terrainUsage=10;w->actionState=SoldierActionGoingToAcademy;
+                w->terrainUsage=TerrainUsageSoldier;w->actionState=SoldierActionGoingToAcademy;
                 w->destinationX=(int16_t)*c->resultX;w->destinationY=(int16_t)*c->resultY;
                 w->destinationGridOffset=(int32_t)((uint32_t)*c->gridOrigin+(uint32_t)w->destinationX+(uint32_t)w->destinationY*228u);
             }

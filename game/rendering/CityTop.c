@@ -64,8 +64,8 @@ static void BaseExtras(CityTopContext *c,int32_t building,uint32_t x,uint32_t y)
     uint16_t state,type;
     if(((uint16_t)c->ground->buildings[building].buildingType)==Sphinx){
         direction=(*c->orientation);
-        if(direction==4||direction==2){state=((uint16_t)c->ground->buildings[building].subtype);if(state==0||state==3)c->operations->draw0041fff0(c->operations->userData,x,y);}
-        else if(direction==0||direction==6){state=((uint16_t)c->ground->buildings[building].subtype);if(state==2||state==5)c->operations->draw0041fff0(c->operations->userData,x,y);}
+        if(direction==WalkerDirectionBottom||direction==WalkerDirectionRight){state=((uint16_t)c->ground->buildings[building].subtype);if(state==0||state==3)c->operations->draw0041fff0(c->operations->userData,x,y);}
+        else if(direction==WalkerDirectionTop||direction==WalkerDirectionLeft){state=((uint16_t)c->ground->buildings[building].subtype);if(state==2||state==5)c->operations->draw0041fff0(c->operations->userData,x,y);}
     }
     type=((uint16_t)c->ground->buildings[building].buildingType);
     if(type==SmallObelisk||type==LargeObelisk)c->operations->draw004e5e90(c->operations->userData,building,x,y);
@@ -95,8 +95,8 @@ static void DrawBase(CityTopContext *c,uint32_t tile,uint32_t index,uint32_t alt
         if((footprint!=0||((c->ground->terrain[tile])&0xeefed77fu)!=0||!UpperIsOccluded(c,index,alternate))&&
            FootprintPosition(c,footprint,x,y,&px,&py))DrawTop(c,image,px,py);
         direction=(*c->orientation);
-        if(((direction==0||direction==4)&&((uint16_t)c->ground->buildings[building].subtype)==0)||
-           ((direction==2||direction==6)&&((uint16_t)c->ground->buildings[building].subtype)==1)){
+        if(((direction==WalkerDirectionTop||direction==WalkerDirectionBottom)&&((uint16_t)c->ground->buildings[building].subtype)==0)||
+           ((direction==WalkerDirectionRight||direction==WalkerDirectionLeft)&&((uint16_t)c->ground->buildings[building].subtype)==1)){
             c->operations->drawAbuSimbel(c->operations->userData,building,x,y);c->operations->draw00420a30(c->operations->userData,x,y);
         }
     }else{

@@ -1,13 +1,16 @@
 #include "walker/LocustLive.h"
 #include "walker/WalkerActionIds.h"
 #include <stddef.h>
+#include "walker/TerrainUsageIds.h"
+#include "building/BuildingStateIds.h"
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,terrainUsage)==0x72 && offsetof(WalkerQueryRecord,isGhost)==0x65 &&
     offsetof(WalkerQueryRecord,cartImageId)==0x180 && offsetof(WalkerQueryRecord,slotLinkId)==0x3a &&
     offsetof(WalkerQueryRecord,relatedBuildingId5c)==0x5c && offsetof(BuildingTypeRecord,farmProgress)==0x54 &&
     offsetof(BuildingTypeRecord,immigrantWalkerId)==0x2e && offsetof(BuildingTypeRecord,distanceFromEntry)==0x20,
     "locust walker layout");
 
-enum { WalkerDead = 2, BuildingInUse = 1, RouteReached = 8, RouteFinished = 9, RouteLost = 10,
+enum {   RouteReached = 8, RouteFinished = 9, RouteLost = 10,
     SwarmGroup = 689, EatGroup = 691 /* 0x00F5713C, 0x00F5714C */ };
 
 static WalkerQueryRecord *Current(const LocustLive *c)
@@ -29,7 +32,7 @@ static void Travel(const LocustLive *c, BuildingTypeRecord *farm, int32_t speed)
     } else if (w->direction == RouteLost) {
         farm->immigrantWalkerId = 0;
         farm->distanceFromEntry = 0;
-        w->state = WalkerDead;
+        w->state = WalkerStateDead;
     } else if (w->direction == RouteReached) {
         w->actionState = LocustActionEat;
         w->destinationX = farm->x;
@@ -59,12 +62,12 @@ void WalkerLocustActionLive(const LocustLive *c)
     BuildingTypeRecord *farm;
     int32_t speed;
 
-    w->terrainUsage = 11;
+    w->terrainUsage = TerrainUsageUnrestricted;
     w->cartImageId = 0;
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     farm = &c->buildings[w->relatedBuildingId5c];
-    if (farm->state != BuildingInUse) {
-        w->state = WalkerDead;
+    if (farm->state != BuildingStateInUse) {
+        w->state = WalkerStateDead;
         return;
     }
     if (++w->animationFrame >= 6) w->animationFrame = 0;
@@ -78,7 +81,7 @@ void WalkerLocustActionLive(const LocustLive *c)
         if (--w->waitTicks > 0) break;
         c->routeStart(c->userData, *c->currentWalker);
         w = Current(c);
-        if (w->slotLinkId <= 0) w->state = WalkerDead;
+        if (w->slotLinkId <= 0) w->state = WalkerStateDead;
         else w->actionState = LocustActionTravel;
         break;
     case LocustActionTravel:
@@ -92,7 +95,7 @@ void WalkerLocustActionLive(const LocustLive *c)
         c->move(c->userData, *c->currentWalker, speed);
         w = Current(c);
         if (w->direction == RouteFinished || w->direction == RouteLost || w->direction == RouteReached)
-            w->state = WalkerDead;
+            w->state = WalkerStateDead;
         break;
     default:
         w->actionState = LocustActionApproach;

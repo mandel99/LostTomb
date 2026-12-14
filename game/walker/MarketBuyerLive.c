@@ -1,7 +1,10 @@
 #include "walker/MarketBuyerLive.h"
 #include "walker/WalkerActionIds.h"
+#include "walker/TerrainUsageIds.h"
+#include "building/BuildingStateIds.h"
+#include "walker/WalkerStateIds.h"
 
-enum { WalkerDead = 2, BuildingInUse = 1, RouteReached = 8, RouteFinished = 9, RouteLost = 10,
+enum {   RouteReached = 8, RouteFinished = 9, RouteLost = 10,
     BuyerGroup = 55, BuyerCorpseGroup = 56, /* 0x00F55D6C/0x00F55D74 */ BuyerRoamLength = 800, FerryWaitLimit = 100 };
 
 static WalkerQueryRecord *Buyer(const MarketBuyerLive *c)
@@ -26,12 +29,12 @@ void WalkerMarketBuyerActionLive(const MarketBuyerLive *c) /* 0x00496140 */
     const BuildingTypeRecord *bazaar = &c->buildings[bazaarId];
     int32_t dir;
 
-    w->terrainUsage = 1;
+    w->terrainUsage = TerrainUsageRoads;
     w->useCrossCountry = 0;
     w->maxRoamLength = BuyerRoamLength;
-    if (bazaar->state != BuildingInUse) w->state = WalkerDead;
+    if (bazaar->state != BuildingStateInUse) w->state = WalkerStateDead;
     /* A bazaar keeps two buyer slots: +0x2C and +0xB6. */
-    if (bazaar->walkerId2 != id && bazaar->shipwrightBoatId != id) w->state = WalkerDead;
+    if (bazaar->walkerId2 != id && bazaar->shipwrightBoatId != id) w->state = WalkerStateDead;
     if (++w->animationFrame >= 12) w->animationFrame = 0;
     switch (w->actionState) {
     case WalkerActionDying:
@@ -63,7 +66,7 @@ void WalkerMarketBuyerActionLive(const MarketBuyerLive *c) /* 0x00496140 */
         c->move(c->userData, id, speed);
         id = *c->currentWalker;
         w = Buyer(c);
-        if (w->direction == RouteReached || w->direction == RouteLost) w->state = WalkerDead;
+        if (w->direction == RouteReached || w->direction == RouteLost) w->state = WalkerStateDead;
         else if (w->direction == RouteFinished) c->detachSlot(c->userData, id);
         break;
     default:

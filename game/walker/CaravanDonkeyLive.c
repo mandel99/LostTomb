@@ -2,12 +2,14 @@
 #include "walker/WalkerTypeIds.h"
 #include "walker/WalkerMotionIds.h"
 #include <stddef.h>
+#include "walker/TerrainUsageIds.h"
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,isGhost)==0x65 &&
     offsetof(WalkerQueryRecord,leadingWalkerId)==0x68 &&
     offsetof(WalkerQueryRecord,cartImageId)==0x180, "caravan donkey walker fields");
 
-enum { TerrainUsagePreferRoads = 3, AnimationFrames = 12, WalkerStateAlive = 1,
-    WalkerStateDead = 2, Directions = 8 };
+enum {  AnimationFrames = 12, 
+     Directions = 8 };
 
 void WalkerCaravanDonkeyActionLive(const CaravanDonkeyLive *c)
 {

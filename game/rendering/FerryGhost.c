@@ -6,6 +6,7 @@
 #include "building/TypeQueries.h"
 
 #include "runtime/CityView.h"
+#include "walker/WalkerMotionIds.h"
 
 static const BuildingTypeRecord *BuildingAt(const FerryGhostContext *c, int32_t id)
 {
@@ -29,9 +30,9 @@ uint8_t FerryGhostScan(const FerryGhostContext *c,
             int32_t dx, dy, tx, ty, tile, water, shore, px = pixelX, py = pixelY;
 
             switch (direction) {
-            case 0: dx = j; dy = back; break;
-            case 2: dx = i; dy = k; break;
-            case 4: dx = k; dy = i; break;
+            case WalkerDirectionTop: dx = j; dy = back; break;
+            case WalkerDirectionRight: dx = i; dy = k; break;
+            case WalkerDirectionBottom: dx = k; dy = i; break;
             default: dx = back; dy = j; break;
             }
             tx = dx + x;

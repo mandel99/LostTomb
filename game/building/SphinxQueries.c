@@ -20,7 +20,7 @@ void SphinxGetWorkPercentages(
     *masonsDone = 0;
     *carpentersDone = 0;
     for (int32_t index = 0; index < SphinxWorkSpotCount; ++index) {
-        if (spots[index].walkerType == WalkerCarpenter) {
+        if (spots[index].walkerType == Carpenter) {
             ++*carpenters;
             if (spots[index].stage < currentStage) ++*carpentersDone;
         } else {

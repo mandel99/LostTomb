@@ -15,7 +15,7 @@ void CitySpawnDisplacedPopulation(
 {
     c->walkerCreate->tileGridBaseOffset=*c->mapOrigin;
     const int32_t id=WalkerCreate(
-        c->walkerCreate,(uint8_t)player,Homeless,x,y,0);
+        c->walkerCreate,(uint8_t)player,Homeless,x,y,WalkerDirectionTop);
     WalkerQueryRecord *walker=&c->walkerCreate->walkers[id];
     walker->actionState=MigrantActionStart;
     walker->waitTicks=0;

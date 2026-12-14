@@ -27,18 +27,18 @@ __declspec(noinline) void WalkerKindSound(const WalkerContactContext *c,int32_t 
 {
     int32_t sound;
     switch(c->walkers[id].type){
-    case 13:case 45:case 56:sound=13;break;
-    case 26:sound=RandomCue(CrtRandomNext(c->random),2,29);break;
-    case 68:sound=8;break;
-    case 69:sound=4;break;
-    case 70:sound=5;break;
-    case 77:case 78:case 92:case 93:case 100:case 101:sound=17;break;
-    case 82:sound=7;break;
-    case 83:sound=0;break;
-    case 84:sound=6;break;
-    case 102:sound=3;break;
-    case 103:sound=1;break;
-    case 104:sound=2;break;
+    case Charioteer:case EnemyChariot:case EgyptianChariot:sound=13;break;
+    case BazaarTrader:sound=RandomCue(CrtRandomNext(c->random),2,29);break;
+    case Birds:sound=8;break;
+    case Ostrich:sound=4;break;
+    case Antelope:sound=5;break;
+    case Transport:case Warship:case EnemyTransport:case EnemyWarship:case EgyptianWarship:case EgyptianTransport:sound=17;break;
+    case Crocodile:sound=7;break;
+    case Hyena:sound=0;break;
+    case Hippo:sound=6;break;
+    case Asp:sound=3;break;
+    case Lion:sound=1;break;
+    case Scorpion:sound=2;break;
     default:sound=RandomCue(CrtRandomNext(c->random),3,21);break;
     }
     WalkerSoundPlay(c->sound,id,sound,3);
@@ -100,7 +100,7 @@ void WalkerContactDamage(const WalkerContactContext *c,int32_t id,int32_t target
 /* Both separately authenticated77-byte remaps share these seven exclusions. */
 static int ContactKindSkipped(uint8_t kind)
 {
-    switch(kind){case 25:case 77:case 78:case 92:case 93:case 100:case 101:return 1;default:return 0;}
+    switch(kind){case FishingBoat:case Transport:case Warship:case EnemyTransport:case EnemyWarship:case EgyptianWarship:case EgyptianTransport:return 1;default:return 0;}
 }
 
 static void BeginPair(int32_t id,int32_t targetId,
@@ -120,7 +120,7 @@ static void BeginPair(int32_t id,int32_t targetId,
         }else{tx=t->previousX;ty=t->previousY;x=a->previousX;y=a->previousY;}
     }else{tx=t->previousX;ty=t->previousY;x=a->previousX;y=a->previousY;}
     direction=(uint8_t)MapGeneralDirection(x,y,tx,ty);a->direction=direction;
-    if((int8_t)direction>=8)a->direction=0;
+    if((int8_t)direction>=8)a->direction=WalkerDirectionTop;
     state=t->actionState;
     if(state!=5){
         t->actionStateBefore6_7=state;t->actionState=WalkerActionFighting;t->combatDelay=0;
@@ -164,16 +164,16 @@ void WalkerContactChain(const WalkerContactContext *c,int32_t id,int32_t candida
                     WalkerContactPlayerRecord *p=&c->players[*c->currentPlayer];
                     p->counterEa5c88+=1u;return;
                 }
-                if(ownKind==DeliveryMan&&a->resourceId==Gold&&t->type==Criminal){t->actionState=CriminalActionUnseenTheft;t->waitTicks=0;a->state=2;return;}
+                if(ownKind==DeliveryMan&&a->resourceId==Gold&&t->type==Criminal){t->actionState=CriminalActionUnseenTheft;t->waitTicks=0;a->state=WalkerStateDead;return;}
                 if(ownKind==Herbalist&&t->type==PlaguedCitizen){t->state=2;return;}
-                if(ownKind==PlaguedCitizen&&t->type==Herbalist){a->state=2;return;}
+                if(ownKind==PlaguedCitizen&&t->type==Herbalist){a->state=WalkerStateDead;return;}
                 WalkerContactPlayerRecord *p=&c->players[*c->currentPlayer];
                 if(p->nativeEa5ce8!=0){
                     if(BuildingGroupIndex(c->buildings,p->buildingEa5f9c)==4){
                         p=&c->players[*c->currentPlayer];
                         if(TempleUpgradePresent(c->buildings,p->buildingEa5f9c,1)){
                             if(a->type==Priest&&BuildingGroupIndex(c->buildings,a->buildingId)==4){if(t->type==PlaguedCitizen){t->state=2;return;}}
-                            if(a->type==PlaguedCitizen&&t->type==Priest){if(BuildingGroupIndex(c->buildings,t->buildingId)==4){a->state=2;return;}}
+                            if(a->type==PlaguedCitizen&&t->type==Priest){if(BuildingGroupIndex(c->buildings,t->buildingId)==4){a->state=WalkerStateDead;return;}}
                         }
                     }
                 }

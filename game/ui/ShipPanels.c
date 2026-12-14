@@ -1,4 +1,5 @@
 #include "ui/ShipPanels.h"
+#include "walker/WalkerTypeIds.h"
 enum {
     BoatOrderTypeMask = 0x0fff,
     BoatOrderForCity = 0x1000,
@@ -9,7 +10,6 @@ enum {
     FishingActionBack = 11,
     FishingActionDocked = 12,
     FishingActionReturning = 13,
-    WalkerFishingBoat = 25,
     DockTextServicing = 2,
     DockTextWaiting = 6
 };
@@ -37,7 +37,7 @@ int32_t ShipwrightStatus(const ShipPanelState *s,const ShipPanelRules *r)
         return s->timberStored<r->woodPerBoat&&s->neededBoatType!=r->fishingBoatType?r->shipwrightNeedsWood:-1;
     }
     if((s->boatOrder&BoatOrderKindMask)==BoatOrderForCity){
-        if(s->timberStored<r->woodPerBoat&&(s->boatOrder&BoatOrderTypeMask)!=WalkerFishingBoat)return r->shipwrightNeedsWood;
+        if(s->timberStored<r->woodPerBoat&&(s->boatOrder&BoatOrderTypeMask)!=FishingBoat)return r->shipwrightNeedsWood;
         return r->shipwrightBuilding;
     }
     if((s->boatOrder&BoatOrderKindMask)==BoatOrderRepair)

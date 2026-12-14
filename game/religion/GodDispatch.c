@@ -10,10 +10,10 @@
 #include "ui/MessageIds.h"
 #include "walker/WalkerTypeIds.h"
 #include "walker/WalkerStateIds.h"
+#include "religion/GodIds.h"
+#include "building/BuildingStateIds.h"
 
 enum {
-    StateInUse = 1,
-    WalkerCelebrant = 0x5b,
     WalkerSlots = 2000,
     
     NoLimit = 999999,
@@ -83,28 +83,28 @@ void UniqueBuildingSpawnCelebrant(GodEffectContext *c, int32_t buildingId)
     if (MapHasRoadAccess(c->roadAccess, b->x, b->y, b->size) == 0) {
         return;
     }
-    walkerId = WalkerCreate(c->walkerCreate, b->owner, WalkerCelebrant,
-        c->roadAccess->resultX, c->roadAccess->resultY, 0);
+    walkerId = WalkerCreate(c->walkerCreate, b->owner, FestivalPriest,
+        c->roadAccess->resultX, c->roadAccess->resultY, WalkerDirectionTop);
     b->celebrantWalkerId = (int16_t)walkerId;
     w = &c->walkers[walkerId];
     w->actionState = FestivalPriestActionCreated;
     w->homeBuilding = (int16_t)buildingId;
     w->waitTicks = 0;
     switch (b->type) {
-    case 0x1e: case 0x22:
+    case Bandstand: case Conservatory:
         variant = 0x10;
         break;
-    case 0x1f: case 0x20: case 0x24: case 0xe2:
+    case Booth: case SenetHouse: case JugglerSchool: case Zoo:
         variant = 0x0f;
         break;
-    case 0x21: case 0x23:
+    case Pavilion: case DanceSchool:
         variant = 0x11;
         break;
-    case 0x33: case 0x35:
+    case ScribalSchool: case Library:
         variant = 0x1d;
         break;
-    case 0x3c: case 0x3d: case 0x3e: case 0x3f: case 0x40: case 0x41:
-    case 0x42: case 0x43: case 0x44: case 0x45: case 0x97: case 0x9c:
+    case TempleOsiris: case TempleRa: case TemplePtah: case TempleSeth: case TempleBast: case TempleComplexOsiris:
+    case TempleComplexRa: case TempleComplexPtah: case TempleComplexSeth: case TempleComplexBast: case TempleGod5: case TempleComplexGod5:
         variant = 0x1b;
         break;
     default:
@@ -119,11 +119,11 @@ void UniqueBuildingSpawnCelebrant(GodEffectContext *c, int32_t buildingId)
     case 0x11: SequenceNext(c, w, 6, 0x109, 0x0f); break;
     case 0x1b:
         switch (BuildingGroupIndex(Records(c), w->homeBuilding)) {
-        case 0: SequenceNext(c, w, 5, 0x10a, 0x0f); break;
-        case 1: SequenceNext(c, w, 4, 0x10b, 0x0f); break;
-        case 2: SequenceNext(c, w, 3, 0x10c, 0x0f); break;
-        case 3: SequenceNext(c, w, 2, 0x10d, 0x0f); break;
-        case 4: SequenceNext(c, w, 1, 0x10e, 0x0f); break;
+        case Osiris: SequenceNext(c, w, 5, 0x10a, 0x0f); break;
+        case Ra: SequenceNext(c, w, 4, 0x10b, 0x0f); break;
+        case Ptah: SequenceNext(c, w, 3, 0x10c, 0x0f); break;
+        case Seth: SequenceNext(c, w, 2, 0x10d, 0x0f); break;
+        case Bast: SequenceNext(c, w, 1, 0x10e, 0x0f); break;
         default: break;
         }
         break;
@@ -159,7 +159,7 @@ void UniqueBuildingSpawnCelebrants(GodEffectContext *c, int32_t total)
         const GodEffectBuilding *main;
         int done = 1;
 
-        if (b->state != StateInUse) {
+        if (b->state != BuildingStateInUse) {
             continue;
         }
         main = &c->buildings[BuildingFollowLink(Records(c), id)];
@@ -199,7 +199,7 @@ void MonumentHurryWork(GodEffectContext *c, int32_t months)
         const GodEffectBuilding *b = &c->buildings[id];
         int32_t remaining = NoLimit;
 
-        if (b->state != StateInUse || b->type != Pyramid) {
+        if (b->state != BuildingStateInUse || b->type != Pyramid) {
             continue;
         }
         for (int32_t walkerId = 1; walkerId < WalkerSlots; ++walkerId) {
@@ -259,7 +259,7 @@ void ReligionManagerFestivalMonthlyUpdate(GodEffectContext *c)
     if (p->festivalWaitB != 0) {
         --p->festivalWaitB;
     }
-    if (p->festivalSize < 1) {
+    if (p->festivalSize < FestivalCommon) {
         return;
     }
     if (--p->festivalMonthsLeft > 0) {
@@ -267,22 +267,22 @@ void ReligionManagerFestivalMonthlyUpdate(GodEffectContext *c)
     }
     if (p->festivalWaitA < 1) {
         switch (p->festivalSize) {
-        case 1:
+        case FestivalCommon:
             BuildingAdjustActiveRating004e8e80(Records(c), 6);
             ReligionManagerUpdateDeityMood(p, p->festivalGod, 1);
             break;
-        case 2:
+        case FestivalLavish:
             BuildingAdjustActiveRating004e8e80(Records(c), 10);
             ReligionManagerUpdateDeityMood(p, p->festivalGod, 2);
             break;
-        case 3:
+        case FestivalGrand:
             BuildingAdjustActiveRating004e8e80(Records(c), 15);
             ReligionManagerUpdateDeityMood(p, p->festivalGod, 3);
             break;
-        case 4:
+        case FestivalOfBast:
             BuildingAdjustActiveRating004e8e80(Records(c), 15);
-            for (int32_t god = 0; god < Gods; ++god) {
-                if (god != 4) {
+            for (int32_t god = Osiris; god < Gods; ++god) {
+                if (god != Bast) {
                     ReligionManagerUpdateDeityMood(p, god, 3);
                 }
             }
@@ -293,9 +293,9 @@ void ReligionManagerFestivalMonthlyUpdate(GodEffectContext *c)
     } else if (p->festivalWaitB < 1) {
         int32_t delta;
         switch (p->festivalSize) {
-        case 1: delta = 2; ReligionManagerUpdateDeityMood(p, p->festivalGod, 1); break;
-        case 2: delta = 3; ReligionManagerUpdateDeityMood(p, p->festivalGod, 2); break;
-        case 3: delta = 5; ReligionManagerUpdateDeityMood(p, p->festivalGod, 5); break;
+        case FestivalCommon: delta = 2; ReligionManagerUpdateDeityMood(p, p->festivalGod, 1); break;
+        case FestivalLavish: delta = 3; ReligionManagerUpdateDeityMood(p, p->festivalGod, 2); break;
+        case FestivalGrand: delta = 5; ReligionManagerUpdateDeityMood(p, p->festivalGod, 5); break;
         default: delta = 0; break;
         }
         if (delta != 0) {
@@ -306,16 +306,16 @@ void ReligionManagerFestivalMonthlyUpdate(GodEffectContext *c)
     p->godStatusChanged = 1;
     p->monthsSinceFestival[p->festivalGod] = 0;
     switch (p->festivalSize) {
-    case 1: message = MessageCommonFestival; break;
-    case 2: message = MessageLavishFestival; break;
-    case 3: message = MessageGrandFestival; break;
+    case FestivalCommon: message = MessageCommonFestival; break;
+    case FestivalLavish: message = MessageLavishFestival; break;
+    case FestivalGrand: message = MessageGrandFestival; break;
     default: break;
     }
     if (message != 0) {
         Post(c, message);
     }
     UniqueBuildingSpawnCelebrants(c, p->festivalSize * 10);
-    p->festivalSize = 0;
+    p->festivalSize = FestivalNone;
     p->festivalMonthsLeft = 0;
 }
 
@@ -337,9 +337,9 @@ static void ReligionManagerMajorBlessing(GodEffectContext *c, int32_t god)
 {
     GodEffectCity *p = City(c);
 
-    if ((uint32_t)god > 4) return; /* the native jump tables: ja past the dispatcher */
+    if ((uint32_t)god > Bast) return; /* the native jump tables: ja past the dispatcher */
     switch (god) {
-    case 0:
+    case Osiris:
         if (!Coin(c)) {
             Post(c, MessageOsirisBlessesYou);
             Int32AddClamped0_100(c->floodQuality, ((CrtRand(c) % 3) * 5 + 10) * 2);
@@ -348,7 +348,7 @@ static void ReligionManagerMajorBlessing(GodEffectContext *c, int32_t god)
         Post(c, MessageBlessingFromOsiris);
         p->effect4994 = 1;
         return;
-    case 1:
+    case Ra:
         if (!Coin(c)) {
             Post(c, MessageBlessingFromRaReputation);
             CityRatingsChangeKingdom(&p->kingdom, 15);
@@ -357,10 +357,10 @@ static void ReligionManagerMajorBlessing(GodEffectContext *c, int32_t god)
         Post(c, MessageBlessingFromRaTrade);
         p->effect45cc = 12;
         return;
-    case 2:
+    case Ptah:
         Post(c, SethStorageCurse(c) == 0 ? MessageBlessingFromPtahNoRoom : MessageBlessingFromPtahStorageYard);
         return;
-    case 3:
+    case Seth:
         Post(c, MessageBlessingFromSeth);
         p->effect45d0 = 10;
         return;
@@ -375,13 +375,13 @@ static void ReligionManagerMinorBlessing(GodEffectContext *c, int32_t god)
 {
     GodEffectCity *p = City(c);
 
-    if ((uint32_t)god > 4) return; /* the native jump tables: ja past the dispatcher */
+    if ((uint32_t)god > Bast) return; /* the native jump tables: ja past the dispatcher */
     switch (god) {
-    case 0:
+    case Osiris:
         Post(c, MessageSmallBlessingFromOsiris);
         Int32AddClamped0_100(c->floodQuality, (CrtRand(c) % 4) * 5 + 5);
         return;
-    case 1:
+    case Ra:
         if (!Coin(c)) {
             Post(c, MessageMinorBlessingFromRaReputation);
             CityRatingsChangeKingdom(&p->kingdom, 5);
@@ -390,21 +390,21 @@ static void ReligionManagerMinorBlessing(GodEffectContext *c, int32_t god)
         Post(c, MessageMinorBlessingFromRaTrade);
         p->effect4984 = 12;
         return;
-    case 2:
+    case Ptah:
         Post(c, MessageMinorBlessingFromPtah);
         (void)PtahMinorBlessing(Records(c), c->buildingCountTotal,
             c->industryActiveCount, c->crtRandom, c->workshopState);
         return;
-    case 3:
+    case Seth:
         Post(c, MessageMinorBlessingFromSeth);
         p->effect498c = 10;
         return;
     default:
         Post(c, MessageSmallBlessingFromBast);
-        p->festivalSize = 4;
+        p->festivalSize = FestivalOfBast;
         p->festivalMonthsLeft = 1;
         p->festivalWaitA = 1;
-        p->festivalGod = 0;
+        p->festivalGod = Osiris;
         ReligionManagerFestivalMonthlyUpdate(c);
         p = City(c);
         p->monthsSinceFestival[1] = 0;
@@ -418,9 +418,9 @@ static void ReligionManagerMajorWrath(GodEffectContext *c, int32_t god)
 {
     GodEffectCity *p = City(c);
 
-    if ((uint32_t)god > 4) return; /* the native jump tables: ja past the dispatcher */
+    if ((uint32_t)god > Bast) return; /* the native jump tables: ja past the dispatcher */
     switch (god) {
-    case 0:
+    case Osiris:
         if (!Coin(c)) {
             Post(c, MessageWrathOfOsirisLocusts);
             CityLocustsStart(Records(c), c->locustCountdown);
@@ -429,7 +429,7 @@ static void ReligionManagerMajorWrath(GodEffectContext *c, int32_t god)
         Post(c, MessageWrathOfOsirisNoFlood);
         Int32AddClamped0_100(c->floodQuality, (-2 - CrtRand(c) % 3) * 10);
         return;
-    case 1:
+    case Ra:
         if (CrtRand(c) % 3 == 0) {
             Post(c, MessageWrathOfRaLessTrade);
             p->effect4986 = 12;
@@ -443,7 +443,7 @@ static void ReligionManagerMajorWrath(GodEffectContext *c, int32_t god)
         Post(c, MessageWrathOfRaReputation);
         CityRatingsChangeKingdom(&p->kingdom, -15);
         return;
-    case 2:
+    case Ptah:
         if (!Coin(c)) {
             Post(c, MessageWrathOfPtahFrogs);
             FrogPlague(c, 6);
@@ -451,7 +451,7 @@ static void ReligionManagerMajorWrath(GodEffectContext *c, int32_t god)
         }
         Post(c, PtahMajorCurse(c) != 0 ? MessageWrathOfPtahIndustriesDestroyed : MessageWrathOfPtahNoIndustries);
         return;
-    case 3:
+    case Seth:
         if (!Coin(c)) {
             Post(c, MessageWrathOfSethHailstorm);
             Hailstorm(c);
@@ -471,9 +471,9 @@ static void ReligionManagerMinorWrath(GodEffectContext *c, int32_t god)
 {
     GodEffectCity *p = City(c);
 
-    if ((uint32_t)god > 4) return; /* the native jump tables: ja past the dispatcher */
+    if ((uint32_t)god > Bast) return; /* the native jump tables: ja past the dispatcher */
     switch (god) {
-    case 0:
+    case Osiris:
         if (!Coin(c)) {
             Post(c, MessageWrathOfOsirisPoorerFlood);
             Int32AddClamped0_100(c->floodQuality, (-1 - CrtRand(c) % 4) * 5);
@@ -482,7 +482,7 @@ static void ReligionManagerMinorWrath(GodEffectContext *c, int32_t god)
         Post(c, MessageOsirisIsUpset);
         p->effect4998 = 1;
         return;
-    case 1:
+    case Ra:
         if (!Coin(c)) {
             Post(c, MessageRaIsUpsetReputation);
             CityRatingsChangeKingdom(&p->kingdom, -5);
@@ -491,7 +491,7 @@ static void ReligionManagerMinorWrath(GodEffectContext *c, int32_t god)
         Post(c, MessageRaIsUpsetTrade);
         p->effect4988 = 12;
         return;
-    case 2:
+    case Ptah:
         /* Ptah needs a storage yard to curse. */
         if (c->buildingCountTotal[StorageYardUp] + c->buildingCountTotal[StorageYard] != 0) {
             Post(c, MessagePtahIsUpset);
@@ -500,7 +500,7 @@ static void ReligionManagerMinorWrath(GodEffectContext *c, int32_t god)
         }
         Post(c, MessageWrathOfPtahNoIndustries);
         return;
-    case 3:
+    case Seth:
         Post(c, SethDestroyStrongestFort(c) == 0 ? MessageWrathOfSethNoMilitary : MessageSethIsUpset);
         return;
     default:

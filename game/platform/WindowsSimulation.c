@@ -342,6 +342,7 @@
 #include "military/NativeOrders.h"
 #include "military/FormationCreateLive.h"
 #include "military/FormationSpawnLive.h"
+#include "walker/WalkerStateIds.h"
 
 enum {
     MissingArmies = 1u << 0, MissingGods = 1u << 1, MissingSound = 1u << 3,
@@ -932,20 +933,20 @@ static void FestivalActiveCounts(const BuildingTypeRecord *buildings,
         const BuildingTypeRecord *b=&buildings[id];
         int32_t kind=b->buildingType;
         if(b->state!=BuildingStateInUse&&b->state!=BuildingStateCreated)continue;
-        if(b->houseSize){if(b->housePopulation&&kind<237)++counts[kind];continue;}
-        if((kind>=0x41&&kind<=0x45)||(kind>=0x9c&&kind<=0xa0)){
-            if(BuildingFollowLink(buildings,id)==id&&b->numWorkers>0&&kind<237)
+        if(b->houseSize){if(b->housePopulation&&kind<BuildingTypeCount)++counts[kind];continue;}
+        if((kind>=0x41&&kind<=TempleComplexBast)||(kind>=0x9c&&kind<=TempleComplexGod9)){
+            if(BuildingFollowLink(buildings,id)==id&&b->numWorkers>0&&kind<BuildingTypeCount)
                 ++counts[kind];
-        }else if(kind==0x1e){
+        }else if(kind==Bandstand){
             if(BuildingFollowLink(buildings,id)==id&&b->numWorkers>0){
                 ++counts[0x1f];++counts[0x1e];
             }
-        }else if(kind==0x1f){
+        }else if(kind==Booth){
             if(BuildingFollowLink(buildings,id)==id&&b->numWorkers>0)
                 ++counts[0x1f];
-        }else if(kind==0x21){
+        }else if(kind==Pavilion){
             if(b->numWorkers>0){++counts[0x1f];++counts[0x1e];++counts[0x21];}
-        }else if(kind==0x20){
+        }else if(kind==SenetHouse){
             if(b->numWorkers>0)++counts[0x20];
         }else if(kind<237&&b->numWorkers>0){
             ++counts[kind];
@@ -1752,7 +1753,7 @@ static int WalkerGenerationStep(WindowsSimulation *s);
 static int EventsStep(WindowsSimulation *s)
 {
     uint8_t *manager = Native(s, SceneNativeEventManager, 0x48b6);
-    const int16_t *entryX = SCENARIO_CELL(s, landEntryX), *entryY = SCENARIO_CELL(s, landEntryY);
+    const int16_t *entryX = SCENARIO_CELL(s, earthquakeX), *entryY = SCENARIO_CELL(s, earthquakeY);
     EventActionContext actions;
     int32_t count;
     if (manager == NULL || entryX == NULL || entryY == NULL) return 0;
@@ -3182,7 +3183,7 @@ static void NativeEarthquakes(void *data)
 {
     WindowsSimulation *s = data;
     uint8_t *manager = Native(s, SceneNativeEventManager, 0x48b6);
-    const int16_t *entry = SCENARIO_CELL(s, landEntryX);
+    const int16_t *entry = SCENARIO_CELL(s, earthquakeX);
     if (manager == NULL) return;
     EventScanContext c = {.events = (ScenarioEvent *)(void *)(manager + 4),
         .eventCount = (const int32_t *)(const void *)manager, .manager = manager,
@@ -3527,8 +3528,8 @@ typedef struct HostAnimalTerrainRow {
 _Static_assert(sizeof(HostAnimalTerrainRow) == 0x30 &&
     offsetof(HostAnimalTerrainRow, amphibious) == 0x18 &&
     offsetof(HostAnimalTerrainRow, targetDistance) == 0x20, "animal terrain row");
-static const uint32_t herdApproachKinds[3] = {70, 68, 69};
-static const uint32_t herdPredatorKinds[4] = {73, 82, 83, 84};
+static const uint32_t herdApproachKinds[3] = {Antelope, Birds, Ostrich};
+static const uint32_t herdPredatorKinds[4] = {Hunter, Crocodile, Hyena, Hippo};
 static const uint32_t preyTerrain[36] = {262144, 7, 0, 4, 8, 5, 0, 0, 0, 0, 9, 70,
     0, 7, 0, 4, 8, 10, 0, 0, 0, 0, 9, 69, 0, 7, 0, 4, 8, 8, 0, 0, 0, 0, 9, 84};
 static const uint32_t predatorTerrain[72] = {262148, 3, 0, 16, 0, 0, 1, 90, 4, 10, 9, 102,
@@ -4646,12 +4647,12 @@ static void BindServices(WindowsSimulation *s)
         .marketContext = &s->economy};
     s->walkerService.players = (const FoodSupplyPlayer *)(const void *)v->players;
     s->walkerService.house = &s->houseService;
-    s->walkerService.physicianAmount = ModelService(s, 206);  /* 0x00707EF8 */
-    s->walkerService.apothecaryAmount = ModelService(s, 46);  /* 0x007065F8 */
-    s->walkerService.templeCrime1 = ModelService(s, 66);     /* 0x00706918 */
-    s->walkerService.templeCrime3 = ModelService(s, 68);     /* 0x00706968 */
-    s->walkerService.crime58 = ModelService(s, 55);           /* 0x00706760 */
-    s->walkerService.crime59 = ModelService(s, 184);          /* 0x00707B88 */
+    s->walkerService.physicianAmount = ModelService(s, Physician);  /* 0x00707EF8 */
+    s->walkerService.apothecaryAmount = ModelService(s, Apothecary);  /* 0x007065F8 */
+    s->walkerService.templeCrime1 = ModelService(s, TempleComplexRa);     /* 0x00706918 */
+    s->walkerService.templeCrime3 = ModelService(s, TempleComplexSeth);     /* 0x00706968 */
+    s->walkerService.crime58 = ModelService(s, PoliceStation);           /* 0x00706760 */
+    s->walkerService.crime59 = ModelService(s, Courthouse);          /* 0x00707B88 */
     s->walkerService.taxMetric = &s->g.maximumTax;
     s->walkerService.crimeMetric = (const uint8_t *)(const void *)&s->g.maximumCrime;
     /* Architect 0x00482C10 and firefighter 0x00483000 service reductions. */
@@ -5116,7 +5117,7 @@ static void Bind(WindowsSimulation *s)
             .industry=MissionSceneFarmQuery(s->scene)};
     }
     for (int32_t id = 1; id < WalkerRecordCount; ++id) {
-        if (v->walkers[id].state != 0) s->g.highestWalker = id;
+        if (v->walkers[id].state != WalkerStateUnused) s->g.highestWalker = id;
     }
     /* Walker creation and the fire spread borrow these, so they are bound first. */
     s->fireSpreadDirection=NativeOr(s,SceneNativeFireDirection,4,&s->g.fireSpreadDirection);
@@ -6204,16 +6205,16 @@ int32_t WindowsSimulationBindInvasionTokens(WindowsSimulation *s,
    0x00784B94 + 0x00784CB0 * 2), 48 bytes each, read from the pinned EXE.
    0x004BB3F0 reads only the walker type (+0), count (+8) and mode (+0x2C). */
 static const HerdSpawnRule herdWideRules[3] = {
-    {.walkerType = 68, .memberCount = 7, .allocationMode = 9},
-    {.walkerType = 70, .memberCount = 7, .allocationMode = 9},
-    {.walkerType = 69, .memberCount = 7, .allocationMode = 9}};
+    {.walkerType = Birds, .memberCount = 7, .allocationMode = 9},
+    {.walkerType = Antelope, .memberCount = 7, .allocationMode = 9},
+    {.walkerType = Ostrich, .memberCount = 7, .allocationMode = 9}};
 static const HerdSpawnRule herdShortRules[6] = {
-    {.walkerType = 84, .memberCount = 3, .allocationMode = 9},
-    {.walkerType = 102, .memberCount = 6, .allocationMode = 9},
-    {.walkerType = 82, .memberCount = 1, .allocationMode = 9},
-    {.walkerType = 103, .memberCount = 4, .allocationMode = 9},
-    {.walkerType = 83, .memberCount = 7, .allocationMode = 9},
-    {.walkerType = 104, .memberCount = 2, .allocationMode = 9}};
+    {.walkerType = Hippo, .memberCount = 3, .allocationMode = 9},
+    {.walkerType = Asp, .memberCount = 6, .allocationMode = 9},
+    {.walkerType = Crocodile, .memberCount = 1, .allocationMode = 9},
+    {.walkerType = Lion, .memberCount = 4, .allocationMode = 9},
+    {.walkerType = Hyena, .memberCount = 7, .allocationMode = 9},
+    {.walkerType = Scorpion, .memberCount = 2, .allocationMode = 9}};
 /* 0x005CD978, the sixteen member offsets around a short-range herd point. */
 static const HerdSpawnOffset herdShortOffsets[16] = {
     {0, 0}, {0, -1}, {1, 0}, {0, 1}, {-1, 0}, {1, -1}, {1, 1}, {-1, 1},
@@ -7379,8 +7380,8 @@ static int InvasionBind(WindowsSimulation *s, InvasionLaunchContext *c,
         .invasionCounter = Native(s, SceneNativeInvasionSequence, 2),
         .pointX = SCENARIO_CELL(s, invasionPointX), .pointY = SCENARIO_CELL(s, invasionPointY),
         .seaPoints = SCENARIO_CELL(s, seaLandingX),
-        .entryX = SCENARIO_CELL(s, quakeX), .entryY = SCENARIO_CELL(s, quakeY),
-        .exitX = SCENARIO_CELL(s, landExitX), .exitY = SCENARIO_CELL(s, landExitY),
+        .entryX = SCENARIO_CELL(s, landExitX), .entryY = SCENARIO_CELL(s, landExitY),
+        .exitX = SCENARIO_CELL(s, landEntryX), .exitY = SCENARIO_CELL(s, landEntryY),
         .mapWidth = SCENARIO_CELL(s, mapWidth), .mapHeight = SCENARIO_CELL(s, mapHeight),
         .mapGridStart = &MissionSceneGeometry(s->scene)->gridStart,
         .terrain = s->saved->view.terrain,
@@ -10723,7 +10724,7 @@ static ScenarioEvent *InvasionAppend(void *data, int32_t flags) /* 0x00448D10 */
 static void InvasionReset(void *data, ScenarioEvent *e) /* 0x00448A90 */
 {
     WindowsSimulation *s = data;
-    const int16_t *x = SCENARIO_CELL(s, landEntryX), *y = SCENARIO_CELL(s, landEntryY);
+    const int16_t *x = SCENARIO_CELL(s, earthquakeX), *y = SCENARIO_CELL(s, earthquakeY);
     (void)ScenarioEventReset(e, &s->host->gameRandomGenerator,
         x != NULL ? *x : 0, y != NULL ? *y : 0);
 }

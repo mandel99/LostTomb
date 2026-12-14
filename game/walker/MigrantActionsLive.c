@@ -13,6 +13,8 @@
 #include "scenario/PlayerRecord.h"
 #include <string.h>
 #include "building/BuildingStateIds.h"
+#include "walker/TerrainUsageIds.h"
+#include "walker/WalkerStateIds.h"
 
 _Static_assert(sizeof(WalkerTypeProperties) == 56 &&
     offsetof(WalkerTypeProperties, speed) == 0x20, "native walker properties");
@@ -29,7 +31,6 @@ _Static_assert(offsetof(BuildingTypeRecord, housePopulation) == 0x1c &&
     offsetof(BuildingTypeRecord, houseIsMerged) == 4, "native house fields");
 
 enum {
-    StateDead = 2,
     GroupEmigrantWalk = 41, GroupEmigrantCorpse = 42, /* 0x00F55CFC/0x00F55D04 */
     GroupHomelessWalk = 51, GroupHomelessCorpse = 52, /* 0x00F55D4C/0x00F55D54 */
     GroupImmigrantWalk = 53, GroupImmigrantCorpse = 54, /* 0x00F55D5C/0x00F55D64 */
@@ -178,11 +179,11 @@ void WalkerImmigrantAction(const MigrantActionContext *c)
     BuildingTypeRecord *b = &c->buildings[home];
     int water;
 
-    w->terrainUsage = 0;
+    w->terrainUsage = TerrainUsageAny;
     w->cartImageId = 0;
     water = InWater(c, w);
     if (b->state != BuildingStateInUse || b->immigrantWalkerId != id || b->houseSize == 0) {
-        w->state = StateDead;
+        w->state = WalkerStateDead;
         return;
     }
     AdvanceFrame(w);
@@ -199,7 +200,7 @@ void WalkerImmigrantAction(const MigrantActionContext *c)
         w->waitTicks = (int16_t)(w->waitTicks - 1);
         if (w->waitTicks > 0) break;
         if (RoadNear(c, b->x, b->y, b->size, 2) == 0) {
-            w->state = StateDead;
+            w->state = WalkerStateDead;
         } else {
             w->actionState = MigrantActionWalking;
             SetRoadDestination(c, w);
@@ -216,7 +217,7 @@ void WalkerImmigrantAction(const MigrantActionContext *c)
         } else if (w->direction == WalkerDirectionLost) {
             b->immigrantWalkerId = 0;
             b->distanceFromEntry = 0;
-            w->state = StateDead;
+            w->state = WalkerStateDead;
         } else if (w->direction == WalkerDirectionArrived) {
             w->actionState = MigrantActionEntering;
             w->destinationX = b->x;
@@ -230,10 +231,10 @@ void WalkerImmigrantAction(const MigrantActionContext *c)
         w->isGhost = 1;
         if (WalkerCrossCountryAdvance(c->motion, id, 1) == 1) {
             const int32_t capacity = HouseCapacity(c, home);
-            w->state = StateDead;
+            w->state = WalkerStateDead;
             LimitGroup(c, home, capacity);
             if (b->housePopulation == 0 && *c->housesFrozen == HousesThawed)
-                c->houseType(c->user, home, 10);
+                c->houseType(c->user, home, HouseCrudeHut);
             if (PlagueFlag(b) == 0)
                 c->populationChange(c->user, (int32_t)*c->currentPlayer,
                     JoinHouse(c, home, capacity));
@@ -265,7 +266,7 @@ void WalkerEmigrantAction(const MigrantActionContext *c)
     int32_t direction;
     int water;
 
-    w->terrainUsage = 0;
+    w->terrainUsage = TerrainUsageAny;
     w->cartImageId = 0;
     water = InWater(c, w);
     AdvanceFrame(w);
@@ -282,7 +283,7 @@ void WalkerEmigrantAction(const MigrantActionContext *c)
         w->waitTicks = (int16_t)(w->waitTicks + 1);
         if (w->waitTicks < 5) break;
         /* Without a road the native walker dies but still sets up its way. */
-        if (RoadNear(c, w->x, w->y, 1, 5) == 0) w->state = StateDead;
+        if (RoadNear(c, w->x, w->y, 1, 5) == 0) w->state = WalkerStateDead;
         w->actionState = MigrantActionWalking;
         SetRoadDestination(c, w);
         CrossCountryToDestination(w);
@@ -307,7 +308,7 @@ void WalkerEmigrantAction(const MigrantActionContext *c)
         w->useCrossCountry = 0;
         w->isGhost = 0;
         WalkerSpeedScheduleLive(c->speed, id, (uint32_t)speed);
-        if (w->direction == WalkerDirectionArrived || w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) w->state = StateDead;
+        if (w->direction == WalkerDirectionArrived || w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) w->state = WalkerStateDead;
         break;
     default:
         w->actionState = MigrantActionStart;
@@ -359,11 +360,11 @@ static void HomelessEnter(const MigrantActionContext *c, int32_t id)
     BuildingTypeRecord *b = &c->buildings[house];
     int32_t capacity;
 
-    w->state = StateDead;
+    w->state = WalkerStateDead;
     if (house == 0 || b->buildingType < HouseCrudeHut || b->buildingType > HousePalatialEstate || PlagueFlag(b) != 0) return;
     capacity = HouseCapacity(c, house);
     LimitGroup(c, house, capacity);
-    if (b->housePopulation == 0) c->houseType(c->user, house, 10);
+    if (b->housePopulation == 0) c->houseType(c->user, house, HouseCrudeHut);
     c->addDisplaced(c->user, (int32_t)*c->currentPlayer, JoinHouse(c, house, capacity));
     b->immigrantWalkerId = 0;
 }
@@ -377,7 +378,7 @@ void WalkerHomelessAction(const MigrantActionContext *c)
     int32_t house;
 
     AdvanceFrame(w);
-    w->terrainUsage = 3;
+    w->terrainUsage = TerrainUsagePreferRoads;
     switch (w->actionState) {
     case WalkerActionFighting:
         c->melee(c->user, id);
@@ -401,7 +402,7 @@ void WalkerHomelessAction(const MigrantActionContext *c)
             w->roamLength = 0;
             w->waitTicks = 0;
         } else if (HouseRoad(c, house) == 0) {
-            w->state = StateDead;
+            w->state = WalkerStateDead;
         } else {
             GoToHouse(c, id, house);
         }
@@ -411,7 +412,7 @@ void WalkerHomelessAction(const MigrantActionContext *c)
         WalkerSpeedScheduleLive(c->speed, id, (uint32_t)speed);
         house = w->relatedBuildingId5c;
         if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) {
-            w->state = StateDead;
+            w->state = WalkerStateDead;
             c->buildings[house].immigrantWalkerId = 0;
         } else if (w->direction == WalkerDirectionArrived) {
             w->actionState = MigrantActionEntering;
@@ -423,7 +424,7 @@ void WalkerHomelessAction(const MigrantActionContext *c)
         break;
     case MigrantActionLeaving:
         WalkerSpeedScheduleLive(c->speed, id, (uint32_t)speed);
-        if (w->direction == WalkerDirectionArrived || w->direction == WalkerDirectionLost) w->state = StateDead;
+        if (w->direction == WalkerDirectionArrived || w->direction == WalkerDirectionLost) w->state = WalkerStateDead;
         else if (w->direction == WalkerDirectionReroute)
             WalkerDetachSlotLink(c->walkers, c->slotWalkers, id);
         w->waitTicks = (int16_t)(w->waitTicks + 1);

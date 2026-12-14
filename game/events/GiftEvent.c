@@ -4,6 +4,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "ui/MessageIds.h"
 
 /* Room for the gift: text base 0x111/0x115 (none), 0x10F/0x113 (some) with
    phrase B 0 or 7, or 0x10D (money) / 0x10B with phrase B 5. */
@@ -65,7 +66,7 @@ void GiftEventProcess(const GiftEventState *s,
             }
             RoomPhrase(e, &payload, room, amount, 0x111, 0x10f);
             *s->eventPopup = 1;
-            o->post(o->userData, 0x84, e->id, &payload);
+            o->post(o->userData, MessageGift, e->id, &payload);
             e->state = (int16_t)(2 - (payload.unusedPhraseB != 0));
             return;
         }
@@ -76,12 +77,12 @@ void GiftEventProcess(const GiftEventState *s,
         if (e->state == 2) {
             RoomPhrase(e, &payload, room, amount, 0x111, 0x10f);
             *s->eventPopup = 1;
-            o->post(o->userData, 0x84, e->id, &payload);
+            o->post(o->userData, MessageGift, e->id, &payload);
             e->state = (int16_t)(4 - (payload.unusedPhraseB != 0));
         } else if (e->state == 4) {
             RoomPhrase(e, &payload, room, amount, 0x115, 0x113);
             *s->eventPopup = 1;
-            o->post(o->userData, 0x84, e->id, &payload);
+            o->post(o->userData, MessageGift, e->id, &payload);
             e->state = payload.unusedPhraseB != 0 ? 5 : GiftStateTooLate;
         }
         return;
@@ -112,7 +113,7 @@ void GiftEventProcess(const GiftEventState *s,
         linked = e->onTooLate;
         reason = 2;
     }
-    o->post(o->userData, 0x84, e->id, &payload);
+    o->post(o->userData, MessageGift, e->id, &payload);
     if (o->linkDistinct(o->userData, e, linked) != 0) {
         o->scheduleFollowup(o->userData, e, linked, (int16_t)o->reasonPhrase(o->userData, e, reason));
     }

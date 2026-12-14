@@ -2,6 +2,7 @@
 #include "scenario/PlayerRecord.h"
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
+#include "city/MoodCauseIds.h"
 _Static_assert(sizeof(BuildingTypeRecord)==264 && offsetof(BuildingTypeRecord,subtype)==0x12,"building layout");
 _Static_assert(offsetof(HouseModel,foodTypes)==0x28 && offsetof(HouseModel,crimeGrowth)==0x3c,"house model fields");
 static ScenarioPlayerRuntime *Player(const SentimentUpdateLive*c){return (ScenarioPlayerRuntime*)(void*)c->players+*c->currentPlayer;}
@@ -36,7 +37,7 @@ void CitySentimentUpdateLive(const SentimentUpdateLive*c){
     p=Player(c);int32_t worst=0;int32_t effects[]={foodEffect,laborEffect,taxEffect,wageEffect,housingEffect};
     for(int i=0;i<5;i++)if(effects[i]<worst){worst=effects[i];p->sentimentLowMoodCause=i+1;}
     if((*c->warningMode>=2||*c->scenarioMode)&&p->previousHappiness/10!=p->happiness/10&&p->population>300){
-        int32_t mood=p->happiness,reason=p->sentimentLowMoodCause,message=mood<=0?0x69:mood>=100?0x74:mood/10+0x6a,detail=(mood<50&&reason!=0)?Add(reason,0x74):0;
+        int32_t mood=p->happiness,reason=p->sentimentLowMoodCause,message=mood<=0?0x69:mood>=100?0x74:mood/10+0x6a,detail=(mood<50&&reason!=LowMoodCauseNone)?Add(reason,0x74):0;
         if(message)c->postWarning(c->user,message,0,0);if(detail)c->postWarning(c->user,detail,0,0);
     }
     p=Player(c);p->previousHappiness=p->happiness;

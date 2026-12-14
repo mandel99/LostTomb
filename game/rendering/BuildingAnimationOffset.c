@@ -1,5 +1,6 @@
 #include "rendering/BuildingAnimationOffset.h"
 #include "building/BuildingTypeIds.h"
+#include "walker/WalkerMotionIds.h"
 
 static int32_t ImageIndex(const BuildingAnimationOffsetContext *c,
     int32_t image)
@@ -11,17 +12,17 @@ static int32_t AdvanceSprite(BuildingAnimationOffsetContext *c,
     const int32_t indexed=ImageIndex(c,image);
     const SpriteImageRecordContext *const record=&c->images[indexed];
     if(c->animationShouldAdvance[record->animationSpeedId]==0)return sprite&0x7f;
-    int32_t direction=0,frame;
+    int32_t direction=WalkerDirectionTop,frame;
     if(record->animationCanReverse!=0) {
         direction=(sprite&0x80)!=0;frame=sprite&0x7f;
-        if(direction==0) {
+        if(direction==WalkerDirectionTop) {
             ++frame;
             if(frame>c->images[indexed].animationFrames) {
-                frame=c->images[indexed].animationFrames;direction=1;
+                frame=c->images[indexed].animationFrames;direction=WalkerDirectionTopRight;
             }
         } else {
             --frame;
-            if(frame<1) {frame=1;direction=0;}
+            if(frame<1) {frame=1;direction=WalkerDirectionTop;}
         }
     } else {
         frame=sprite+1;
@@ -37,11 +38,11 @@ static int32_t WorkersThenAdvance(BuildingAnimationOffsetContext *c,
 
 static int32_t SpecialType(int32_t type)
 {
-    if(type>=110&&type<=114)return 1;
+    if(type>=110&&type<=Potter)return 1;
     switch(type) {
-    case 32:case 47:case 51:case 53:case 74:case 113:
-    case 177:case 178:case 187:case 188:case 189:case 194:
-    case 203:case 204:case 205:case 226:case 231:case 232:case 233:return 1;
+    case SenetHouse:case Mortuary:case ScribalSchool:case Library:case Shipwright:case Jeweler:
+    case CarpentersGuild:case BricklayersGuild:case VillagePalaceUp:case TownPalaceUp:case CityPalace:case CattleRanch:
+    case PapyrusMaker:case Brickworks:case ChariotMaker:case Zoo:case ArtisansGuild:case LampMaker:case PaintMaker:return 1;
     default:return 0;
     }
 }
@@ -49,9 +50,9 @@ static int32_t SpecialType(int32_t type)
 static int32_t ListedWorkerType(int32_t type)
 {
     switch(type) {
-    case 55:case 81:case 70:case 190:case 72:case 193:case 75:case 192:
-    case 161:case 217:case 162:case 106:case 221:case 107:case 216:
-    case 108:case 109:case 34:case 35:case 36:case 37:case 71:case 191:return 1;
+    case PoliceStation:case ArchitectPost:case Bazaar:case BazaarUp:case StorageYard:case StorageYardUp:case Dock:case DockUp:
+    case GoldMine:case CopperMine:case GemstoneMine:case StoneQuarry:case SandstoneQuarry:case LimestoneQuarry:case GraniteQuarry:
+    case WoodCutter:case ClayPit:case Conservatory:case DanceSchool:case JugglerSchool:case BullfightSchool:case Granary:case GranaryUp:return 1;
     default:return 0;
     }
 }

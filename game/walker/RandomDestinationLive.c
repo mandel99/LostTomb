@@ -3,6 +3,7 @@
 #include "map/TerrainFlags.h"
 #include "walker/WalkerTypeIds.h"
 #include <stddef.h>
+#include "walker/TerrainUsageIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,reserved140)==0x140,"walker fields");
 static void Store32(uint8_t *p,uint32_t v) {for(unsigned i=0;i<4;i++) p[i]=(uint8_t)(v>>(i*8));}
 static void AdvanceRandomPair(const RandomGeneratorContext *c) {
@@ -60,7 +61,7 @@ void FloodSpawnEffectsLive(const FloodEffectsContext *c,int32_t x,int32_t y,int3
             int32_t sx=c->spawnX[i];
             if(sx<=0) continue;
             AdvanceRandomPair(&c->random);
-            int32_t id=WalkerCreate(c->create,1,Seagulls,sx,c->spawnY[i],0);
+            int32_t id=WalkerCreate(c->create,1,Seagulls,sx,c->spawnY[i],WalkerDirectionTop);
             c->walkers[id].animationFrame=(uint8_t)(CrtRandomNext(c->crtRandom)&31);
             uint32_t phase=CrtRandomNext(c->crtRandom);
             WalkerQueryRecord *w=&c->walkers[*c->currentWalker];
@@ -73,8 +74,8 @@ void FloodSpawnEffectsLive(const FloodEffectsContext *c,int32_t x,int32_t y,int3
         static const uint8_t variants[20]={3,1,3,2,1,3,2,3,2,1,3,3,2,3,3,3,1,2,0,1};
         static const int16_t ticks[20]={10,50,100,130,200,250,400,430,500,600,70,750,820,830,900,980,1010,1030,1200,1300};
         for(int i=0;i<20;i++) {
-            int32_t id=WalkerCreate(c->create,1,Flotsam,x,y,0);
-            c->walkers[id].actionState=8;
+            int32_t id=WalkerCreate(c->create,1,Flotsam,x,y,WalkerDirectionTop);
+            c->walkers[id].actionState=AnimalActionIdle;
             c->walkers[id].countingAction00b=variants[i];
             c->walkers[id].waitTicks=ticks[i];
         }
@@ -98,13 +99,13 @@ void LocustEventStartLive(const LocustEventContext *c) {
             int32_t offset=(int32_t)c->random.values->random1_15Bit%(width/4);
             int32_t x=Add32((int32_t)((uint32_t)width*7u)/8,-offset);
             int32_t y=Add32((int32_t)((uint32_t)width*3u)/8,-offset);
-            int32_t id=WalkerCreate(c->create,(uint8_t)*c->currentPlayer,Locust,x,y,0);
+            int32_t id=WalkerCreate(c->create,(uint8_t)*c->currentPlayer,Locust,x,y,WalkerDirectionTop);
             b->immigrantWalkerId=(int16_t)id;
             WalkerQueryRecord *w=&c->walkers[id];
             w->actionState=LocustActionApproach;w->relatedBuildingId5c=(int16_t)i;
             AdvanceRandomPair(&c->random);
             w->waitTicks=(int16_t)(c->random.values->random1_15Bit%300);
-            w->reserved062[2]=0;w->terrainUsage=11;
+            w->reserved062[2]=0;w->terrainUsage=TerrainUsageUnrestricted;
             w->destinationX=(int16_t)(b->x+j/3);w->destinationY=(int16_t)(b->y+j%3);
         }
         if(b->numWorkers>0) {
@@ -112,7 +113,7 @@ void LocustEventStartLive(const LocustEventContext *c) {
             int32_t id=b->runtimeValueB4;
             if(id) {
                 WalkerQueryRecord *w=&c->walkers[id];
-                if(w->state!=WalkerStateDead && w->type==Laborer) {w->state=2;WalkerDetachFromTile(c->tileChain,id);}
+                if(w->state!=WalkerStateDead && w->type==Laborer) {w->state=WalkerStateDead;WalkerDetachFromTile(c->tileChain,id);}
                 b->runtimeValueB4=0;
             }
         }

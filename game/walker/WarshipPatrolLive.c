@@ -1,5 +1,6 @@
 #include "walker/WarshipPatrolLive.h"
 #include "walker/WalkerMotionIds.h"
+#include "walker/WalkerTypeIds.h"
 
 _Static_assert(offsetof(WalkerQueryRecord, reserved06a) == 0x6a, "missile animation and tick offsets");
 _Static_assert(offsetof(WalkerQueryRecord, savedSourceX) == 0x14c, "patrol coordinates");
@@ -25,7 +26,7 @@ static void FireAndAdvance(const WarshipPatrolLiveState *c, int32_t id,
     if (w->reserved06a[0] == 0) return;
     if (w->reserved06a[0] == 1) {
         (void)WalkerProjectileCreate(c->projectiles, id,
-            w->x, w->y, target->x, target->y, 0x3c);
+            w->x, w->y, target->x, target->y, Javelin);
     }
     /* Native reloads the animation byte after projectile creation. */
     w->reserved06a[0] = (uint8_t)(w->reserved06a[0] + 1u);

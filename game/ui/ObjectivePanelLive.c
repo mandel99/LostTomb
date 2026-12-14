@@ -1,4 +1,5 @@
 #include "ui/ObjectivePanelLive.h"
+#include "commerce/ResourceIds.h"
 static int32_t Plus(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static void Label(const MonumentsOverseerBurialGoodsForegroundContext *c,int32_t entry,int32_t x,int32_t y,int font){
     const WindowGlobals *w=c->window;const WindowDrawOperations *d=c->draw;
@@ -18,7 +19,7 @@ void MonumentsOverseerBurialGoodsDrawBackground(const MonumentsOverseerBurialGoo
 void MonumentsOverseerBurialGoodsDrawForeground(const MonumentsOverseerBurialGoodsForegroundContext *c){
     const WindowGlobals *w=c->window;const WindowDrawOperations *d=c->draw;
     int32_t v=*c->amount;
-    switch(*c->resource){case 0x18:case 0x19:case 0x1a:case 0x1e:case 0x23:case 0x1c:case 0xa:case 0x24:break;default:v=(int32_t)((uint32_t)v*100u);}
+    switch(*c->resource){case PlainStone:case Limestone:case Granite:case Sandstone:case Marble:case Chariots:case Weapons:case Deben:break;default:v=(int32_t)((uint32_t)v*100u);}
     *w->textWidth=0;Label(c,4,128,213,4);
     d->number(d->userData,v,'@',c->suffix,Plus(Plus(*w->panelX,*w->textWidth),128),Plus(*w->panelY,213),w->fonts[4],0,*w->originX,*w->originY);
     Label(c,5,338,213,*w->focus==1?6:4);Label(c,8,338,238,*c->secondaryFocus==10?6:4);Label(c,9,338,263,*c->secondaryFocus==11?6:4);

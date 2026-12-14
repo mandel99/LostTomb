@@ -10,13 +10,15 @@
 
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
+#include "commerce/TradeIds.h"
+#include "commerce/WorkshopInputIds.h"
 
 
 int32_t IndustryMaterialType(int32_t resource)
 {
     static const int8_t types[35] = {
-        -1, -1, 21, -1, -1, -1, -1, -1, 22, 13, 8, 5, 7, 24, 9, 19, 1, 16, 10, -1,
-        4, 15, 11, 12, 3, 6, -1, -1, 14, 17, 18, 23, 20, 25, 26
+        -1, -1, WorkshopInputMeat, -1, -1, -1, -1, -1, WorkshopInputGameMeat, WorkshopInputStraw, WorkshopInputWeapons, WorkshopInputClay, WorkshopInputBricks, WorkshopInputPottery, WorkshopInputBarley, WorkshopInputBeer, WorkshopInputFlax, WorkshopInputLinen, WorkshopInputGems, -1,
+        WorkshopInputWood, WorkshopInputGold, WorkshopInputReeds, WorkshopInputPapyrus, WorkshopInputPlainStone, WorkshopInputLimestone, -1, -1, WorkshopInputChariots, WorkshopInputCopper, WorkshopInputSandstone, WorkshopInputOil, WorkshopInputHenna, WorkshopInputPaint, WorkshopInputLamps
     };
     return (uint32_t)resource < 35u ? types[resource] : -1;
 }
@@ -24,8 +26,8 @@ int32_t IndustryMaterialType(int32_t resource)
 int32_t IndustryMaterialResource(int32_t type)
 {
     static const int8_t resources[27] = {
-        -1, 16, -1, 24, 20, 11, 25, 12, 10, 14, 18, 22, 23, 9, 28, 21, 17, 29, 30, -1,
-        32, 2, 8, 31, 13, 33, 34
+        -1, Flax, -1, PlainStone, Wood, Clay, Limestone, Bricks, Weapons, Barley, Gems, Reeds, Papyrus, Straw, Chariots, Gold, Linen, Copper, Sandstone, -1,
+        Henna, Meat, GameMeat, Oil, Pottery, Paint, Lamps
     };
     return (uint32_t)type < 27u ? resources[type] : -1;
 }
@@ -82,7 +84,7 @@ int32_t IndustryDeliveryDestination(const IndustryDeliveryContext *c,
         return 0;
     }
     type = IndustryMaterialType(resource);
-    if (type < 0) {
+    if (type < BuildingNone) {
         return 0;
     }
     *c->candidateCount = 0;
@@ -244,7 +246,7 @@ int32_t StorageYardDispatch(const YardDispatchContext *c,
     if (gather != 0) {
         for (int32_t r = 1; r < 0x24; ++r) {
             int16_t limit;
-            if (storage->resourceState[r] != 2 || YardStop(c, r) != 0) {
+            if (storage->resourceState[r] != StorageOrderGet || YardStop(c, r) != 0) {
                 continue;
             }
             limit = storage->getAmount[r];
@@ -263,17 +265,17 @@ int32_t StorageYardDispatch(const YardDispatchContext *c,
             const int16_t first = m->storageLinkAmount, second = m->secondaryInputStock;
             const int32_t cap = IndustryCapacity(m->buildingType);
             if (second < first) {
-                if (second + m->destinationPayloadTotal * 100 < cap && PartHolds(c, yard, 0x1c)) {
+                if (second + m->destinationPayloadTotal * 100 < cap && PartHolds(c, yard, Chariots)) {
                     return 0x1c;
                 }
-                if (first + m->destinationWalkerCount * 100 < cap && PartHolds(c, yard, 10)) {
+                if (first + m->destinationWalkerCount * 100 < cap && PartHolds(c, yard, Weapons)) {
                     return 10;
                 }
             } else {
-                if (first + m->destinationWalkerCount * 100 < cap && PartHolds(c, yard, 10)) {
+                if (first + m->destinationWalkerCount * 100 < cap && PartHolds(c, yard, Weapons)) {
                     return 10;
                 }
-                if (second + m->destinationPayloadTotal * 100 < cap && PartHolds(c, yard, 0x1c)) {
+                if (second + m->destinationPayloadTotal * 100 < cap && PartHolds(c, yard, Chariots)) {
                     return 0x1c;
                 }
             }
@@ -301,7 +303,7 @@ int32_t StorageYardDispatch(const YardDispatchContext *c,
                 continue;
             }
             type = IndustryMaterialType(resource);
-            if (type < 0) {
+            if (type < BuildingNone) {
                 continue;
             }
             demand = YardPlayer(c)->workshopSpace[type];
@@ -324,7 +326,7 @@ int32_t StorageYardDispatch(const YardDispatchContext *c,
         const BuildingTypeRecord *p;
         part = YardBld(c, part)->nextStorageBuildingId;
         p = YardBld(c, part);
-        if (part >= 1 && p->storageLinkAmount >= 1 && storage->resourceState[p->subtype] == 3) {
+        if (part >= 1 && p->storageLinkAmount >= 1 && storage->resourceState[p->subtype] == StorageOrderEmpty) {
             return p->subtype;
         }
         if (i >= 7) {

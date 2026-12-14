@@ -1,4 +1,7 @@
 #include "ui/CheatActions.h"
+#include "map/OrientationIds.h"
+#include "religion/GodIds.h"
+#include "ui/WindowIds.h"
 
 void CheatAncientAstronauts(
     const AncientAstronautOperations *operations)
@@ -42,26 +45,26 @@ static void PostUrgent(const CheatEventOperations *o, int32_t message)
     o->postMessage(o->userData, message, 0, 0, 0, 0);
 }
 
-void CheatLifeFromDeath(const CheatEventOperations *o) { GodCheat(o, 0, 1); }
-void CheatBounty(const CheatEventOperations *o) { GodCheat(o, 0, 2); }
-void CheatMummysCurse(const CheatEventOperations *o) { GodCheat(o, 0, 3); }
-void CheatUnderworld(const CheatEventOperations *o) { GodCheat(o, 0, 4); }
-void CheatPharaohsGlory(const CheatEventOperations *o) { GodCheat(o, 1, 1); }
-void CheatSunDisk(const CheatEventOperations *o) { GodCheat(o, 1, 2); }
-void CheatMesektet(const CheatEventOperations *o) { GodCheat(o, 1, 3); }
-void CheatBirdOfPrey(const CheatEventOperations *o) { GodCheat(o, 1, 4); }
-void CheatSupremeCraftsman(const CheatEventOperations *o) { GodCheat(o, 2, 1); }
-void CheatNobleDjed(const CheatEventOperations *o) { GodCheat(o, 2, 2); }
-void CheatBigDave(const CheatEventOperations *o) { GodCheat(o, 2, 3); }
-void CheatGrenow(const CheatEventOperations *o) { GodCheat(o, 2, 4); }
-void CheatSpiritOfTyphon(const CheatEventOperations *o) { GodCheat(o, 3, 1); }
-void CheatTyphonianRelief(const CheatEventOperations *o) { GodCheat(o, 3, 2); }
-void CheatFuryOfSeth(const CheatEventOperations *o) { GodCheat(o, 3, 3); }
-void CheatSethStrikes(const CheatEventOperations *o) { GodCheat(o, 3, 4); }
-void CheatCatNip(const CheatEventOperations *o) { GodCheat(o, 4, 1); }
-void CheatMeow(const CheatEventOperations *o) { GodCheat(o, 4, 2); }
-void CheatCatFight(const CheatEventOperations *o) { GodCheat(o, 4, 3); }
-void CheatKittyLitter(const CheatEventOperations *o) { GodCheat(o, 4, 4); }
+void CheatLifeFromDeath(const CheatEventOperations *o) { GodCheat(o, Osiris, 1); }
+void CheatBounty(const CheatEventOperations *o) { GodCheat(o, Osiris, 2); }
+void CheatMummysCurse(const CheatEventOperations *o) { GodCheat(o, Osiris, 3); }
+void CheatUnderworld(const CheatEventOperations *o) { GodCheat(o, Osiris, 4); }
+void CheatPharaohsGlory(const CheatEventOperations *o) { GodCheat(o, Ra, 1); }
+void CheatSunDisk(const CheatEventOperations *o) { GodCheat(o, Ra, 2); }
+void CheatMesektet(const CheatEventOperations *o) { GodCheat(o, Ra, 3); }
+void CheatBirdOfPrey(const CheatEventOperations *o) { GodCheat(o, Ra, 4); }
+void CheatSupremeCraftsman(const CheatEventOperations *o) { GodCheat(o, Ptah, 1); }
+void CheatNobleDjed(const CheatEventOperations *o) { GodCheat(o, Ptah, 2); }
+void CheatBigDave(const CheatEventOperations *o) { GodCheat(o, Ptah, 3); }
+void CheatGrenow(const CheatEventOperations *o) { GodCheat(o, Ptah, 4); }
+void CheatSpiritOfTyphon(const CheatEventOperations *o) { GodCheat(o, Seth, 1); }
+void CheatTyphonianRelief(const CheatEventOperations *o) { GodCheat(o, Seth, 2); }
+void CheatFuryOfSeth(const CheatEventOperations *o) { GodCheat(o, Seth, 3); }
+void CheatSethStrikes(const CheatEventOperations *o) { GodCheat(o, Seth, 4); }
+void CheatCatNip(const CheatEventOperations *o) { GodCheat(o, Bast, 1); }
+void CheatMeow(const CheatEventOperations *o) { GodCheat(o, Bast, 2); }
+void CheatCatFight(const CheatEventOperations *o) { GodCheat(o, Bast, 3); }
+void CheatKittyLitter(const CheatEventOperations *o) { GodCheat(o, Bast, 4); }
 
 void CheatCropBusters(const CheatEventOperations *o)
 {
@@ -127,8 +130,8 @@ static void CheatRandomAdvance(const RandomGeneratorContext *r)
 
 void CheatHippoStomp(const CheatHippoStompContext *c)
 {
-    if (*c->currentWindow != 1) return;
-    const int32_t formation = c->allocate(c->userData, HippoType, HippoAllocationMode, 0,
+    if (*c->currentWindow != WindowCity) return;
+    const int32_t formation = c->allocate(c->userData, HippoType, HippoAllocationMode, OrientationTop,
         *c->tileX, *c->tileY);
     if (formation <= 0) return;
     ArmyFormation *const f = &c->formations[formation];

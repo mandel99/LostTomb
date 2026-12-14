@@ -2,6 +2,7 @@
 #include "map/TerrainFlags.h"
 #include "walker/WalkerActionIds.h"
 #include <stddef.h>
+#include "walker/TerrainUsageIds.h"
 _Static_assert(offsetof(NativeLegionRecord,missileFired)==0x5c &&
     offsetof(WalkerQueryRecord,cartOffsetX)==0x6c &&
     offsetof(WalkerQueryRecord,cartImageId)==0x180 &&
@@ -121,7 +122,7 @@ static void SoldierCart(const EnemySoldierLive *c, WalkerQueryRecord *w,
 
 void WalkerEnemyArcherActionLive(const EnemySoldierLive *c)
 {
-    WalkerQueryRecord *w = SoldierPrepare(c, 1);
+    WalkerQueryRecord *w = SoldierPrepare(c, TerrainUsageRoads);
     int32_t direction, formation;
     if (w == NULL) return;
     formation = w->formationId60;
@@ -132,7 +133,7 @@ void WalkerEnemyArcherActionLive(const EnemySoldierLive *c)
 
 void WalkerEnemyInfantryActionLive(const EnemySoldierLive *c)
 {
-    WalkerQueryRecord *w = SoldierPrepare(c, 1);
+    WalkerQueryRecord *w = SoldierPrepare(c, TerrainUsageRoads);
     int32_t direction;
     if (w == NULL) return;
     w = SoldierTick(c);
@@ -142,7 +143,7 @@ void WalkerEnemyInfantryActionLive(const EnemySoldierLive *c)
 
 void WalkerEnemyChariotActionLive(const EnemySoldierLive *c)
 {
-    WalkerQueryRecord *w = SoldierPrepare(c, 1);
+    WalkerQueryRecord *w = SoldierPrepare(c, TerrainUsageRoads);
     int32_t direction;
     if (w == NULL) return;
     w = SoldierTick(c);
@@ -153,7 +154,7 @@ void WalkerEnemyChariotActionLive(const EnemySoldierLive *c)
 
 void WalkerKingdomInfantryActionLive(const EnemySoldierLive *c)
 {
-    WalkerQueryRecord *w = SoldierPrepare(c, 2);
+    WalkerQueryRecord *w = SoldierPrepare(c, TerrainUsageAttack);
     int32_t direction;
     if (w == NULL) return;
     w = SoldierTick(c);
@@ -170,7 +171,7 @@ void WalkerKingdomInfantryActionLive(const EnemySoldierLive *c)
 
 void WalkerKingdomArcherActionLive(const EnemySoldierLive *c)
 {
-    WalkerQueryRecord *w = SoldierPrepare(c, 2);
+    WalkerQueryRecord *w = SoldierPrepare(c, TerrainUsageAttack);
     int32_t direction, id;
     if (w == NULL) return;
     w = SoldierTick(c);
@@ -187,7 +188,7 @@ void WalkerKingdomArcherActionLive(const EnemySoldierLive *c)
 
 void WalkerKingdomChariotActionLive(const EnemySoldierLive *c)
 {
-    WalkerQueryRecord *w = SoldierPrepare(c, 2);
+    WalkerQueryRecord *w = SoldierPrepare(c, TerrainUsageAttack);
     int32_t direction, id;
     if (w == NULL) return;
     w = SoldierTick(c);
@@ -231,14 +232,14 @@ static void SheetArcherAction(const EnemySoldierLive *c, WalkerQueryRecord *w)
 
 void WalkerEnemy46ActionLive(const EnemySoldierLive *c)
 {
-    SheetArcherAction(c, SoldierAdvance(c, 1));
+    SheetArcherAction(c, SoldierAdvance(c, TerrainUsageRoads));
 }
 
 void WalkerEnemy47ActionLive(const EnemySoldierLive *c)
 {
     WalkerQueryRecord *w;
     int32_t direction, sheet;
-    (void)SoldierAdvance(c, 1);
+    (void)SoldierAdvance(c, TerrainUsageRoads);
     w = SoldierTick(c);
     direction = PublishDirection(c, SoldierFacing(w));
     sheet = c->imageGroups[257][0];
@@ -252,7 +253,7 @@ void WalkerEnemy48ActionLive(const EnemySoldierLive *c)
 {
     WalkerQueryRecord *w;
     int32_t direction, sheet;
-    (void)SoldierAdvance(c, 3);
+    (void)SoldierAdvance(c, TerrainUsagePreferRoads);
     w = SoldierTick(c);
     direction = PublishDirection(c, SoldierFacing(w));
     sheet = c->imageGroups[266][0];
@@ -271,13 +272,13 @@ static void FacingOnly(const EnemySoldierLive *c, uint8_t routeMode)
     (void)PublishDirection(c, SoldierFacing(SoldierTick(c)));
 }
 
-void WalkerEnemy49ActionLive(const EnemySoldierLive *c) { FacingOnly(c, 2); }
+void WalkerEnemy49ActionLive(const EnemySoldierLive *c) { FacingOnly(c, TerrainUsageAttack); }
 
-void WalkerEnemy50ActionLive(const EnemySoldierLive *c) { FacingOnly(c, 1); }
+void WalkerEnemy50ActionLive(const EnemySoldierLive *c) { FacingOnly(c, TerrainUsageRoads); }
 
 void WalkerEnemy51ActionLive(const EnemySoldierLive *c)
 {
-    WalkerQueryRecord *w = SoldierAdvance(c, 2);
+    WalkerQueryRecord *w = SoldierAdvance(c, TerrainUsageAttack);
     const int32_t formation = w->formationId60;
     w = SoldierTick(c);
     (void)PublishDirection(c, VolleyFacing(c, w, formation));
@@ -285,12 +286,12 @@ void WalkerEnemy51ActionLive(const EnemySoldierLive *c)
 
 void WalkerEnemy52ActionLive(const EnemySoldierLive *c)
 {
-    WalkerQueryRecord *w = SoldierPrepare(c, 3);
+    WalkerQueryRecord *w = SoldierPrepare(c, TerrainUsagePreferRoads);
     if (w != NULL) SheetArcherAction(c, w);
 }
 
 void WalkerEnemy53ActionLive(const EnemySoldierLive *c)
 {
-    if (SoldierPrepare(c, 1) == NULL) return;
+    if (SoldierPrepare(c, TerrainUsageRoads) == NULL) return;
     (void)PublishDirection(c, SoldierFacing(SoldierTick(c)));
 }

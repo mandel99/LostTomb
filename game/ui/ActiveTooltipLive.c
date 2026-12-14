@@ -13,11 +13,11 @@ void TooltipDrawActiveLive(const ActiveTooltipLive *c){
     *d->boxWidth=200;c->rich->scrollPosition=0;c->rich->viewportLines=30;
     *d->drawColor=*d->pixelMode==SpritePixelModeRgb565?0x3922:0x1c82;
     c->rich->color=*d->drawColor;
-    int32_t resource=0,index=0;uint8_t bought=0;
+    int32_t resource=ResourceNone,index=0;uint8_t bought=0;
     switch(*c->window){
-    case 0x14:index=Add(*c->selectedObject,-1);resource=EmpireTradeTooltipResource(c->trade,&bought);break;
-    case 0x15:index=*c->editorObject;resource=EditorTradePricesTooltipResource(c->trade,c->soldRows,c->tradeRows,&bought);break;
-    case 0x4e:bought=1;resource=BriefingTradeTooltipResource(c->briefing,*c->originX,*c->originY,*d->mouseX,*d->mouseY);break;
+    case WindowWorldMap:index=Add(*c->selectedObject,-1);resource=EmpireTradeTooltipResource(c->trade,&bought);break;
+    case WindowEditorEmpireMap:index=*c->editorObject;resource=EditorTradePricesTooltipResource(c->trade,c->soldRows,c->tradeRows,&bought);break;
+    case WindowEditorTradePrices:bought=1;resource=BriefingTradeTooltipResource(c->briefing,*c->originX,*c->originY,*d->mouseX,*d->mouseY);break;
     default:break;
     }
     if(resource){if(resource==LuxuryGoods)resource=bought?0x26:c->resourceText[c->hitObjects[index].reserved18[1]].text;

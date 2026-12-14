@@ -1,11 +1,13 @@
 #include "walker/MummyLive.h"
 #include "walker/WalkerActionIds.h"
 #include <stddef.h>
+#include "walker/TerrainUsageIds.h"
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,combatValue090)==0x90 && offsetof(WalkerQueryRecord,reserved013)==0x13,
     "mummy fields");
 
 enum { MummyFrames = 24, MummyType = 0x6d,
-    WalkerStateAlive = 1, WalkerStateDead = 2, WalkerCount = 2000 };
+      WalkerCount = 2000 };
 
 static void MummyAttack(const MummyLive *c, int32_t id)
 {
@@ -28,7 +30,7 @@ void WalkerMummyActionLive(const MummyLive *c)
 {
     int32_t id = *c->currentWalker, direction, frame;
     WalkerQueryRecord *w = &c->walkers[id];
-    w->terrainUsage = 6;
+    w->terrainUsage = TerrainUsageOpenTerrain;
     w->cartImageId = 0;
     if (++w->animationFrame >= MummyFrames) w->animationFrame = 0;
     if (w->actionState == WalkerActionDying) {

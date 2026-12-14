@@ -186,11 +186,11 @@ void InfoIndustryDrawWorkshop(const InfoIndustryLiveContext *c,int32_t help,int3
     WorkshopState(c,group,haltResource,5,11,raw2!=0?12:-1,6);Workers(c);
 }
 static void Guild(const InfoIndustryLiveContext *c,int32_t group,int32_t resource,int32_t noRaw)
-{ Title(c,363,group,resource);WorkshopState(c,group,0,5,noRaw,-1,6);Workers(c); }
+{ Title(c,363,group,resource);WorkshopState(c,group,ResourceNone,5,noRaw,-1,6);Workers(c); }
 
 void InfoIndustryDrawWorkCamp(const InfoIndustryLiveContext *c)
 {
-    Title(c,8,179,0);const int32_t y=Ui(c)->window->y+56;
+    Title(c,8,179,ResourceNone);const int32_t y=Ui(c)->window->y+56;
     if(Ui(c)->window->details.roadAccess<1)NoRoad(c,y);
     else if(Building(c)->numWorkers<1)Multiline(c,179,2,y);
     else {
@@ -201,48 +201,48 @@ void InfoIndustryDrawWorkCamp(const InfoIndustryLiveContext *c)
     Inner(c,136,6);InfoDrawEmployment(Draw(c),Ui(c)->window->y+138);
     Multiline(c,179,1,Ui(c)->window->y+Ui(c)->window->heightBlocks*16-105);
 }
-void InfoIndustryDrawBarleyFarm(const InfoIndustryLiveContext *c) { InfoIndustryDrawFarm(c,89,14,181); }
-void InfoIndustryDrawGrainFarm(const InfoIndustryLiveContext *c) { InfoIndustryDrawFarm(c,89,1,112); }
-void InfoIndustryDrawLettuceFarm(const InfoIndustryLiveContext *c) { InfoIndustryDrawFarm(c,90,3,113); }
-void InfoIndustryDrawFlaxFarm(const InfoIndustryLiveContext *c) { InfoIndustryDrawFarm(c,91,16,115); }
-void InfoIndustryDrawHennaFarm(const InfoIndustryLiveContext *c) { InfoIndustryDrawFarm(c,91,32,306); }
+void InfoIndustryDrawBarleyFarm(const InfoIndustryLiveContext *c) { InfoIndustryDrawFarm(c,89,Barley,181); }
+void InfoIndustryDrawGrainFarm(const InfoIndustryLiveContext *c) { InfoIndustryDrawFarm(c,89,Grain,112); }
+void InfoIndustryDrawLettuceFarm(const InfoIndustryLiveContext *c) { InfoIndustryDrawFarm(c,90,Lettuce,113); }
+void InfoIndustryDrawFlaxFarm(const InfoIndustryLiveContext *c) { InfoIndustryDrawFarm(c,91,Flax,115); }
+void InfoIndustryDrawHennaFarm(const InfoIndustryLiveContext *c) { InfoIndustryDrawFarm(c,91,Henna,306); }
 void InfoIndustryDrawReedGatherer(const InfoIndustryLiveContext *c)
 {
-    Title(c,94,116,22);Stock(c,22,116,2,32,60,54,Building(c)->storageLinkAmount);
-    ProducerState(c,116,22,1,Ui(c)->window->y+70);Workers(c);Description(c,116);
+    Title(c,94,116,Reeds);Stock(c,22,116,2,32,60,54,Building(c)->storageLinkAmount);
+    ProducerState(c,116,Reeds,1,Ui(c)->window->y+70);Workers(c);Description(c,116);
 }
 void InfoIndustryDrawCattleRanch(const InfoIndustryLiveContext *c)
 {
-    Title(c,360,117,2);Production(c,112,Progress(c,400),44);
+    Title(c,360,117,Meat);Production(c,112,Progress(c,400),44);
     Stock(c,9,23,9,32,60,100,Building(c)->storageLinkAmount);
-    ProducerState(c,117,2,1,Ui(c)->window->y+70);Workers(c);Description(c,117);
+    ProducerState(c,117,Meat,1,Ui(c)->window->y+70);Workers(c);Description(c,117);
 }
-void InfoIndustryDrawStoneQuarry(const InfoIndustryLiveContext *c) { InfoIndustryDrawRawProducer(c,95,24,118,0); }
-void InfoIndustryDrawGoldMine(const InfoIndustryLiveContext *c) { InfoIndustryDrawRawProducer(c,93,21,162,0); }
-void InfoIndustryDrawCopperMine(const InfoIndustryLiveContext *c) { InfoIndustryDrawRawProducer(c,93,29,193,0); }
-void InfoIndustryDrawGemstoneMine(const InfoIndustryLiveContext *c) { InfoIndustryDrawRawProducer(c,361,18,163,0); }
-void InfoIndustryDrawClayPit(const InfoIndustryLiveContext *c) { InfoIndustryDrawRawProducer(c,92,11,121,0); }
-void InfoIndustryDrawBrewery(const InfoIndustryLiveContext *c) { InfoIndustryDrawWorkshop(c,96,15,122,14,0,15); }
-void InfoIndustryDrawWeaver(const InfoIndustryLiveContext *c) { InfoIndustryDrawWorkshop(c,60,17,123,16,0,17); }
-void InfoIndustryDrawWeaponsmith(const InfoIndustryLiveContext *c) { InfoIndustryDrawWorkshop(c,98,10,124,29,0,10); }
-void InfoIndustryDrawCarpentersGuild(const InfoIndustryLiveContext *c) { InfoIndustryDrawWorkshop(c,363,20,171,20,0,0); }
-void InfoIndustryDrawBricklayersGuild(const InfoIndustryLiveContext *c) { Guild(c,172,12,-1); }
-void InfoIndustryDrawStonemasonsGuild(const InfoIndustryLiveContext *c) { Guild(c,173,24,11); }
+void InfoIndustryDrawStoneQuarry(const InfoIndustryLiveContext *c) { InfoIndustryDrawRawProducer(c,95,PlainStone,118,0); }
+void InfoIndustryDrawGoldMine(const InfoIndustryLiveContext *c) { InfoIndustryDrawRawProducer(c,93,Gold,162,0); }
+void InfoIndustryDrawCopperMine(const InfoIndustryLiveContext *c) { InfoIndustryDrawRawProducer(c,93,Copper,193,0); }
+void InfoIndustryDrawGemstoneMine(const InfoIndustryLiveContext *c) { InfoIndustryDrawRawProducer(c,361,Gems,163,0); }
+void InfoIndustryDrawClayPit(const InfoIndustryLiveContext *c) { InfoIndustryDrawRawProducer(c,92,Clay,121,0); }
+void InfoIndustryDrawBrewery(const InfoIndustryLiveContext *c) { InfoIndustryDrawWorkshop(c,96,15,122,14,0,Beer); }
+void InfoIndustryDrawWeaver(const InfoIndustryLiveContext *c) { InfoIndustryDrawWorkshop(c,60,17,123,16,0,Linen); }
+void InfoIndustryDrawWeaponsmith(const InfoIndustryLiveContext *c) { InfoIndustryDrawWorkshop(c,98,10,124,29,0,Weapons); }
+void InfoIndustryDrawCarpentersGuild(const InfoIndustryLiveContext *c) { InfoIndustryDrawWorkshop(c,363,20,171,20,0,ResourceNone); }
+void InfoIndustryDrawBricklayersGuild(const InfoIndustryLiveContext *c) { Guild(c,172,Bricks,-1); }
+void InfoIndustryDrawStonemasonsGuild(const InfoIndustryLiveContext *c) { Guild(c,173,PlainStone,11); }
 void InfoIndustryDrawArtisansGuild(const InfoIndustryLiveContext *c)
 {
-    Title(c,472,312,0);*Ui(c)->textWidth=0;
+    Title(c,472,312,ResourceNone);*Ui(c)->textWidth=0;
     Stock(c,33,312,10,32,60,60,Building(c)->storageLinkAmount);
     Stock(c,11,312,11,230,260,60,Building(c)->secondaryInputStock);
-    WorkshopState(c,312,0,2,8,9,3);Workers(c);
+    WorkshopState(c,312,ResourceNone,2,8,9,3);Workers(c);
 }
 void InfoIndustryDrawHuntingLodge(const InfoIndustryLiveContext *c)
 {
-    Title(c,359,154,0);Stock(c,8,154,13,32,60,60,Building(c)->storageLinkAmount);
-    WorkshopState(c,154,8,5,11,-1,6);Workers(c);
+    Title(c,359,154,ResourceNone);Stock(c,8,154,13,32,60,60,Building(c)->storageLinkAmount);
+    WorkshopState(c,154,GameMeat,5,11,-1,6);Workers(c);
 }
 void InfoIndustryDrawWaterLift(const InfoIndustryLiveContext *c)
 {
-    Title(c,59,107,0);const BuildingInfoLiveState *w=Ui(c)->window;
+    Title(c,59,107,ResourceNone);const BuildingInfoLiveState *w=Ui(c)->window;
     UiTextDrawCenteredLanguage(Draw(c)->text,Draw(c)->fontBlack,13,1,w->x,
         w->y+w->heightBlocks*16-24,w->widthBlocks*16,*Ui(c)->fontBlack,0,w->x,w->y);
     const int32_t y=w->y+w->heightBlocks*16-193;
@@ -252,14 +252,14 @@ void InfoIndustryDrawWaterLift(const InfoIndustryLiveContext *c)
 }
 void InfoIndustryDrawWaterSupply(const InfoIndustryLiveContext *c)
 {
-    Title(c,61,108,0);const BuildingInfoLiveState *w=Ui(c)->window;
+    Title(c,61,108,ResourceNone);const BuildingInfoLiveState *w=Ui(c)->window;
     const int32_t y=w->y+w->heightBlocks*16-193;
     if(w->details.roadAccess<1)NoRoad(c,y);else Multiline(c,108,7-Building(c)->numWorkers,y);
     Workers(c);
 }
 void InfoIndustryDrawWell(const InfoIndustryLiveContext *c)
 {
-    Title(c,62,109,0);
+    Title(c,62,109,ResourceNone);
     const int32_t houses=MapHousesWaterInRadius(c->houseWater,Ui(c)->window->buildingId,2);
     Multiline(c,109,houses==1?2:houses==2?3:1,Ui(c)->window->y+Ui(c)->window->heightBlocks*16-126);
 }

@@ -4,6 +4,8 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "commerce/ResourceIds.h"
+#include "walker/WalkerMotionIds.h"
 
 _Static_assert(sizeof(EmpireObjectRecord) ==
     EmpireObjectSize, "empire object record size");
@@ -165,21 +167,21 @@ int32_t EmpireObjectCityImage(
 {
     const EmpireObjectRecord *const object = &objects[objectIndex];
     switch (object->cityType) {
-    case 0:
+    case EmpireCityOurs:
         return scenarioRank == 10 ? catalog->rankTenCityGroup :
             catalog->defaultCityGroup;
-    case 1:
+    case EmpireCityPharaohTrade:
         return catalog->rankTenCityGroup;
-    case 2:
+    case EmpireCityPharaoh:
         return catalog->typeTwoCityGroup;
-    case 3:
+    case EmpireCityEgyptianTrade:
         return catalog->defaultCityGroup + 6;
-    case 4:
+    case EmpireCityEgyptian:
         return catalog->typeFourCityGroup + 7;
-    case 5:
+    case EmpireCityForeignTrade:
         return catalog->defaultCityGroup +
             catalog->nameOffsets[object->nameId][0];
-    case 6:
+    case EmpireCityForeign:
         return catalog->typeFourCityGroup +
             catalog->nameOffsets[object->nameId][0];
     default:
@@ -335,7 +337,7 @@ int32_t EmpireCountFoodKinds(
         }
     }
     int32_t kinds = 0;
-    for (int32_t resource = 0;
+    for (int32_t resource = ResourceNone;
          resource < EmpireResourceCount; ++resource) {
         if (counts[resource] != 0) ++kinds;
     }
@@ -441,16 +443,16 @@ void EmpireCheckScrollBoundaries(EmpireScrollBounds *b)
 void EmpireScrollMap(
     const EmpireScrollBorrowedBounds *bounds, int32_t direction)
 {
-    if (direction == 8) return;
+    if (direction == WalkerDirectionArrived) return;
     switch (direction) {
-    case 0: *bounds->y -= 20; break;
-    case 1: *bounds->y -= 20; *bounds->x += 20; break;
-    case 2: *bounds->x += 20; break;
-    case 3: *bounds->y += 20; *bounds->x += 20; break;
-    case 4: *bounds->y += 20; break;
-    case 5: *bounds->y += 20; *bounds->x -= 20; break;
-    case 6: *bounds->x -= 20; break;
-    case 7: *bounds->y -= 20; *bounds->x -= 20; break;
+    case WalkerDirectionTop: *bounds->y -= 20; break;
+    case WalkerDirectionTopRight: *bounds->y -= 20; *bounds->x += 20; break;
+    case WalkerDirectionRight: *bounds->x += 20; break;
+    case WalkerDirectionBottomRight: *bounds->y += 20; *bounds->x += 20; break;
+    case WalkerDirectionBottom: *bounds->y += 20; break;
+    case WalkerDirectionBottomLeft: *bounds->y += 20; *bounds->x -= 20; break;
+    case WalkerDirectionLeft: *bounds->x -= 20; break;
+    case WalkerDirectionTopLeft: *bounds->y -= 20; *bounds->x -= 20; break;
     default: break;
     }
     EmpireCheckScrollBoundariesBorrowed(bounds);

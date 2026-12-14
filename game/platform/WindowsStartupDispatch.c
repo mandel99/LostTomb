@@ -540,7 +540,7 @@ static int32_t FrontMenuShowExitBox(void *userData, const char *title,
     dispatch->exitMessageBoxActive = 1;
     dispatch->messageBoxDisplayUnavailable = 0;
     dispatch->messageBoxDisplayReady = 1;
-    dispatch->host->currentWindowId = 0x54;
+    dispatch->host->currentWindowId = WindowModalMessageBox;
     result = MessageBoxShow(&state, &operations, title, body, type);
     dispatch->exitMessageBoxActive = 0;
     dispatch->host->currentWindowId = dispatch->refresh.currentWindowId;
@@ -1859,8 +1859,6 @@ static void OpenMainMenuHook(void *userData)
 
 /* File row 0 (0x004023A0) in entry mode 1 opens 0x00516BB0 and 0x00516990. */
 /* The window 0x00538CD0 stores while its box is up. */
-enum { WindowModalMessageBox = 0x54 };
-
 /* One frame of the modal box for an owner that runs 0x00538CD0 itself; the
    box is the exit box, so the escape key does not open a second one. */
 static int32_t ModalBoxRunFrame(void *userData, const char *title,
@@ -2565,7 +2563,7 @@ void WindowsStartupDispatchFrame(void *userData)
             dispatch->input.mouseX, dispatch->input.mouseY, &focus);
         if (focused != dispatch->menuFocusedButton ||
             dispatch->host->graphics.redrawRequested != 0) {
-            WindowsStartupHostDrawBootBackground(dispatch->host, 0);
+            WindowsStartupHostDrawBootBackground(dispatch->host, WindowFrontMenu);
             WindowsStartupHostDrawBootForeground(dispatch->host, focused);
             dispatch->menuFocusedButton = focused;
         }
@@ -3404,7 +3402,7 @@ void WindowsStartupDispatchFrame(void *userData)
         dispatch->rightPressActive = 0;
     }
     if (dispatch->refresh.currentWindowId == WindowFrontMenu) {
-        WindowsStartupHostDrawBootBackground(dispatch->host, 0);
+        WindowsStartupHostDrawBootBackground(dispatch->host, WindowFrontMenu);
         WindowsStartupHostDrawBootForeground(dispatch->host, 0);
     }
     dispatch->input.mouseLeftWentUp = 0;

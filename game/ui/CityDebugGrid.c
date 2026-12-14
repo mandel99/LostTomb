@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "ui/DebugGridIds.h"
 
 _Static_assert(sizeof(BuildingTypeRecord)==264,"Native building stride");
 _Static_assert(offsetof(BuildingTypeRecord,farmWaterAccess)==0x35,"water BYTE");
@@ -80,33 +81,33 @@ int32_t CityDebugGridBoundForCurrentMode(
     if(!c||!c->tile||!c->mode||!c->grids||!c->grids->buildingIds)return 0;
     const CityDebugGridValues *const g=c->grids;
     const int32_t mode=*c->mode;
-    if(mode<0||mode>27)return 1;
+    if(mode<DebugGridNone||mode>DebugGridServiceVisits)return 1;
     if(!c->font||!c->text||!c->numberText||!c->fontId||!c->suffix)return 0;
     switch(mode) {
-    case 0:return 1;
-    case 1:return g->terrain!=NULL;
-    case 2:return g->bitfields!=NULL;
-    case 3:return g->images!=NULL;
-    case 4:return g->edges!=NULL;
-    case 5:return g->canals!=NULL;
-    case 6:return g->random!=NULL;
-    case 7:return g->walkerIds!=NULL;
-    case 8:return g->sprites!=NULL;
-    case 9:return g->landCitizen!=NULL;
-    case 10:return g->routingDistance!=NULL;
-    case 11:case 12:case 13:case 14:case 15:return c->buildings!=NULL;
-    case 16:return g->desirability!=NULL;
-    case 17:return g->elevation!=NULL;
-    case 18:return g->water!=NULL;
-    case 19:return g->landNoncitizen!=NULL;
-    case 20:return g->buildingDamage!=NULL;
-    case 21:return g->walkerIds&&c->walkers;
-    case 22:return g->oldTypes!=NULL;
-    case 23:return g->soldierStrength!=NULL;
-    case 24:return g->walls!=NULL;
-    case 25:return g->roadNetwork!=NULL;
-    case 26:return g->roadSegment!=NULL;
-    case 27:return g->serviceVisits!=NULL;
+    case DebugGridNone:return 1;
+    case DebugGridTerrain:return g->terrain!=NULL;
+    case DebugGridBitfields:return g->bitfields!=NULL;
+    case DebugGridImages:return g->images!=NULL;
+    case DebugGridEdges:return g->edges!=NULL;
+    case DebugGridCanals:return g->canals!=NULL;
+    case DebugGridRandom:return g->random!=NULL;
+    case DebugGridWalkers:return g->walkerIds!=NULL;
+    case DebugGridSprites:return g->sprites!=NULL;
+    case DebugGridLandCitizen:return g->landCitizen!=NULL;
+    case DebugGridRoutingDistance:return g->routingDistance!=NULL;
+    case DebugGridFarmWaterAccess:case DebugGridHousesCovered:case DebugGridDistanceFromEntry:case DebugGridDamageRisk:case DebugGridHousePopulation:return c->buildings!=NULL;
+    case DebugGridDesirability:return g->desirability!=NULL;
+    case DebugGridElevation:return g->elevation!=NULL;
+    case DebugGridWater:return g->water!=NULL;
+    case DebugGridLandNoncitizen:return g->landNoncitizen!=NULL;
+    case DebugGridBuildingDamage:return g->buildingDamage!=NULL;
+    case DebugGridWalkersOnTile:return g->walkerIds&&c->walkers;
+    case DebugGridOldTypes:return g->oldTypes!=NULL;
+    case DebugGridSoldierStrength:return g->soldierStrength!=NULL;
+    case DebugGridWalls:return g->walls!=NULL;
+    case DebugGridRoadNetwork:return g->roadNetwork!=NULL;
+    case DebugGridRoadSegment:return g->roadSegment!=NULL;
+    case DebugGridServiceVisits:return g->serviceVisits!=NULL;
     default:return 0;
     }
 }

@@ -34,17 +34,17 @@ int32_t EntertainerDetermineDestination(const EntertainerDestinationContext *c,
     int32_t walkerId)
 {
     WalkerQueryRecord *w = &c->walkers[walkerId];
-    int16_t first = 0, second = 0, third = 0;
+    int16_t first = BuildingNone, second = BuildingNone, third = BuildingNone;
     int32_t id, count, chosen, best = 1000, bestId = 0, distance, tile;
     const BuildingTypeRecord *b;
     *c->smallListCount = 0;
     /* Dispatch mapping from Ghidra + legacy; the jump table bytes are not in the pack. */
     switch (w->type) {
-    case Juggler: first = 0x1f; /* fall through */
-    case Musician: second = 0x1e; /* fall through */
-    case Dancer: third = 0x21; break;
-    case SenetPlayer: first = 0x20; break;
-    case Zookeeper: first = 0xe2; break;
+    case Juggler: first = Booth; /* fall through */
+    case Musician: second = Bandstand; /* fall through */
+    case Dancer: third = Pavilion; break;
+    case SenetPlayer: first = SenetHouse; break;
+    case Zookeeper: first = Zoo; break;
     default: return 0;
     }
     *c->candidateCount = 0;

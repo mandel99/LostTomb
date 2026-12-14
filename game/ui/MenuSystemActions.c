@@ -2,6 +2,7 @@
 #include "ui/WindowIds.h"
 
 #include <stddef.h>
+#include "building/BuildingTypeIds.h"
 
 _Static_assert(offsetof(SettingsFile, tooltips) == 0x54 &&
     offsetof(SettingsFile, warnings) == 0x69 &&
@@ -51,7 +52,7 @@ void MenuRestart(MenuSystemState *state)
     state->restart.frogPlagueCountdown = 0;
     state->restart.pyramidCountdown = 0;
     state->restart.hailCountdown = 0;
-    state->restart.constructionTool = 0;
+    state->restart.constructionTool = BuildingNone;
     state->restart.buildingToolPending = 0;
     state->restart.cityOverlay = 0;
     state->restart.previousCityOverlay = 0;

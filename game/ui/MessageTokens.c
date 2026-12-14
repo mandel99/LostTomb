@@ -1,6 +1,7 @@
 #include "ui/MessageTokens.h"
 
 #include <stdio.h>
+#include "religion/GodIds.h"
 
 enum {
     LoadUnits = 100,
@@ -169,9 +170,9 @@ const char *MessageTokenGod(
 {
     const uint8_t *variants = (const uint8_t *)
         &context->message->phrases[MessagePhraseVariants];
-    uint8_t god = variants[context->useAlternate ? 1 : 0];
+    uint8_t god = variants[context->useAlternate ? Ra : 0];
     if (god >= MessageGods) {
-        god = 0;
+        god = Osiris;
     }
     return context->lookupText(
         context->userData, TextGroupGodNames, god);

@@ -2,10 +2,13 @@
 #include "walker/WalkerActionIds.h"
 #include "walker/WalkerMotionIds.h"
 #include <stddef.h>
+#include "walker/TerrainUsageIds.h"
+#include "building/BuildingStateIds.h"
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(BuildingTypeRecord,walkerId)==0x2a && offsetof(WalkerQueryRecord,targetWalkerId)==0x82,
     "law walker fields");
 
-enum { LawFrames = 12, MaxRoam = 0x280, HomeRoadRadius = 2, WalkerStateDead = 2, BuildingInUse = 1 };
+enum { LawFrames = 12, MaxRoam = 0x280, HomeRoadRadius = 2,  };
 
 static int32_t ConstableHomeRoad(const ConstableLive *c, const BuildingTypeRecord *b)
 {
@@ -36,13 +39,13 @@ static void LocalLawWalkerAction(const ConstableLive *c, const int32_t *walkImag
     int32_t id = *c->currentWalker, home, speed, direction, frame;
     WalkerQueryRecord *w = &c->walkers[id];
     const BuildingTypeRecord *b;
-    w->terrainUsage = 1;
+    w->terrainUsage = TerrainUsageRoads;
     w->useCrossCountry = 0;
     w->maxRoamLength = MaxRoam;
     home = w->buildingId;
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     b = &c->buildings[home];
-    if (b->state != BuildingInUse || b->walkerId != id) w->state = WalkerStateDead;
+    if (b->state != BuildingStateInUse || b->walkerId != id) w->state = WalkerStateDead;
     if (++w->animationFrame >= LawFrames) {
         w->animationFrame = 0;
         if (constable) c->lookForCriminals(c->userData, id);
@@ -116,7 +119,7 @@ static void LocalLawWalkerAction(const ConstableLive *c, const int32_t *walkImag
         }
         break;
     case LawWalkerActionChasing:
-        w->terrainUsage = 0;
+        w->terrainUsage = TerrainUsageAny;
         if (!c->targetLost(c->userData, id)) {
             const BuildingTypeRecord *h = &c->buildings[c->walkers[*c->currentWalker].buildingId];
             if (!c->roadWithin(c->userData, h->x, h->y, h->size, HomeRoadRadius)) {

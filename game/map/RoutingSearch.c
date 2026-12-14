@@ -1,6 +1,7 @@
 #include "map/RoutingSearch.h"
 #include "map/TerrainFlags.h"
 #include "core/MemoryFill.h"
+#include "walker/WalkerMotionIds.h"
 
 static int32_t RoutingTileIsEnterable(
     RoutingSearchState *state, int32_t offset)
@@ -50,7 +51,7 @@ int32_t MapRoutingCitizenFindFirstOfAny(
         }
 
         const int32_t distance = state->distance[current] + 1;
-        for (int32_t direction = 0; direction < 4; ++direction) {
+        for (int32_t direction = WalkerDirectionTop; direction < 4; ++direction) {
             const int32_t next = current + neighborDelta[direction];
             if (state->distance[next] == 0 &&
                 RoutingTileIsEnterable(state, next)) {

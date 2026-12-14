@@ -7,6 +7,7 @@
 
 #include "core/MemoryStrings.h"
 #include "runtime/FormatUnbounded.h"
+#include "walker/WalkerMotionIds.h"
 
 _Static_assert(sizeof(void *) != 4 || offsetof(CrtStrstreambuf, release) == 0x44,
     "native strstreambuf layout");
@@ -177,9 +178,9 @@ int32_t CrtStrstreambufSeekoff(const CrtIostreamHost *host,
 
     if (mode & 1) {
         host->syncGetArea(host->context, sb);
-        if (direction == 0) origin = sb->eback;
-        else if (direction == 1) origin = sb->gptr;
-        else if (direction == 2) origin = sb->egptr;
+        if (direction == WalkerDirectionTop) origin = sb->eback;
+        else if (direction == WalkerDirectionTopRight) origin = sb->gptr;
+        else if (direction == WalkerDirectionRight) origin = sb->egptr;
         else return -1;
         target = origin + offset;
         result = (int32_t)(target - sb->eback);
@@ -190,9 +191,9 @@ int32_t CrtStrstreambufSeekoff(const CrtIostreamHost *host,
     if (!(mode & 2)) return result;
     if (!sb->epptr && CrtStrstreambufOverflow(host, buffer, StreambufEof) == StreambufEof)
         return -1;
-    if (direction == 0) origin = sb->pbase;
-    else if (direction == 1) origin = sb->pptr;
-    else if (direction == 2) origin = sb->epptr;
+    if (direction == WalkerDirectionTop) origin = sb->pbase;
+    else if (direction == WalkerDirectionTopRight) origin = sb->pptr;
+    else if (direction == WalkerDirectionRight) origin = sb->epptr;
     else return -1;
     target = origin + offset;
     result = (int32_t)(target - sb->pbase);

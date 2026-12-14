@@ -25,6 +25,7 @@ typedef enum WindowId {
     WindowSelectList = 0x0f,
     WindowMapFileDialog = 0x10,         /* editor map load/save */
     WindowMessageList = 0x11,
+    WindowCityAlternate = 0x12,         /* handled like the city view */
     WindowVideo = 0x13,                 /* Smacker video, optional dialog */
     WindowWorldMap = 0x14,
     WindowEditorEmpireMap = 0x15,
@@ -86,6 +87,7 @@ typedef enum WindowId {
     WindowNameList = 0x51,
     WindowHoldFestival = 0x52,
     WindowHighScores = 0x53,
+    WindowModalMessageBox = 0x54,       /* blocks the keys while a box is open */
     WindowCheatInput = 0x55,
     WindowGameOptions = 0x56
 } WindowId;

@@ -3,6 +3,7 @@
 #include "events/EventQueries.h"
 #include "ui/MessageIds.h"
 #include "events/EventActions.h"
+#include "city/MoodCauseIds.h"
 _Static_assert(sizeof(MenuMessageRecord)==48,"message stride");
 _Static_assert(sizeof(ScenarioEvent)==124,"event stride");
 _Static_assert(sizeof(EmpireCityRecord)==106,"city stride");
@@ -112,7 +113,7 @@ void MessageDialogDrawLive(const MessageDialogDrawLiveState *c){
         *c->textHeight=0;
         switch(Layout(c)->subtype){
         case MessageSubtypeDisaster:case MessageSubtypeInvasion:Text(c,12,1,A(*c->x,100),A(*c->bodyY,44));Rich(c,body,86,0);break;
-        case MessageSubtypeEmigration:{int32_t v=((const ScenarioPlayerRuntime *)(const void *)c->players+*c->currentPlayer)->sentimentLowMoodCause;if(v>=1&&v<=5)Text(c,12,v+2,A(*c->x,64),A(*c->bodyY,44));Rich(c,body,86,0);break;}
+        case MessageSubtypeEmigration:{int32_t v=((const ScenarioPlayerRuntime *)(const void *)c->players+*c->currentPlayer)->sentimentLowMoodCause;if(v>=1&&v<=LowMoodCauseSlums)Text(c,12,v+2,A(*c->x,64),A(*c->bodyY,44));Rich(c,body,86,0);break;}
         case MessageSubtypeTutorial:Rich(c,body,6,0);break;
         case MessageSubtypeDemandChange:case MessageSubtypePriceChange:{int subtype=Layout(c)->subtype;
             /* 0047D350 is XOR EAX,EAX; RET. */

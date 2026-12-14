@@ -44,7 +44,7 @@ static int32_t EmpireTooltipRowResource(
 {
     int32_t resource;
     *view->textWidth = 0;
-    for (resource = 1; resource < 36; ++resource) {
+    for (resource = Grain; resource < 36; ++resource) {
         if (!EmpireTooltipTraded(view, object, resource, bought)) continue;
         if (MouseInsideRect(view->mouseX, view->mouseY,
             *view->textWidth + left, y, 19, 17)) return resource;
@@ -60,7 +60,7 @@ static int32_t EmpireTooltipColumnResource(
     int32_t resource;
     int32_t column = 0;
     int32_t count = 0;
-    for (resource = 1; resource < 36; ++resource) {
+    for (resource = Grain; resource < 36; ++resource) {
         if (!EmpireTooltipTraded(view, object, resource, bought)) continue;
         if (MouseInsideRect(view->mouseX, view->mouseY,
             column * 135 + left, y, 26, 26)) return resource;
@@ -120,7 +120,7 @@ static int32_t TradePriceTooltipResource(
 {
     int32_t resource;
     int32_t row = 0;
-    for (resource = 1; resource < 36; ++resource) {
+    for (resource = Grain; resource < 36; ++resource) {
         uint32_t trades = bought != 0 ?
             EmpireObjectCityBuysResource(
                 view->objects, object, (uint32_t)resource) :
@@ -145,8 +145,8 @@ int32_t EditorTradePricesTooltipResource(
     const int32_t object = view->selectedObject;
     const uint8_t type = view->objects[object].cityType;
     int32_t resource;
-    if (type != 1u && type != 3u && type != 5u) {
-        if (type == 0u) {
+    if (type != 1u && type != 3u && type != EmpireCityForeignTrade) {
+        if (type == EmpireCityOurs) {
             resource = TradePriceTooltipResource(
                 view, object, ourCitySoldRows, 0);
             if (resource != ResourceNone) {

@@ -8,6 +8,7 @@
 #include "commerce/EmpireQueries.h"
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
+#include "commerce/TradeIds.h"
 
 static int32_t SignedBits(uint32_t x)
 { return x<=INT32_MAX?(int32_t)x:(int32_t)(x&INT32_MAX)-INT32_MAX-1; }
@@ -267,13 +268,13 @@ static int TradeLimit(const InfoHouseTradeContext *c,int32_t city)
 {
     const ScenarioPlayerRuntime *p=&c->supply->players[*c->supply->currentPlayer];
     return EmpireCityHasTradeLimit(c->supply->cities,c->supply->routeLimits,
-        city,19,p->raTradeBonusMonths,p->raTradePenaltyMonths,p->raTradeMinorPenaltyMonths);
+        city,LuxuryGoods,p->raTradeBonusMonths,p->raTradePenaltyMonths,p->raTradeMinorPenaltyMonths);
 }
 /* Whole50E3C0. The import selector is the low BYTE; counters are not reset. */
 __declspec(noinline) int32_t InfoHouseTradeGoods(const InfoHouseTradeContext *c,int32_t counts[16],int32_t imports)
 {
     if((uint8_t)imports==0) {
-        if(EmpireCanProduceResourcePotentially(c->supply,18))counts[0]=1;
+        if(EmpireCanProduceResourcePotentially(c->supply,Gems))counts[0]=1;
     } else if(*c->luxuryIndustryCount<1)counts[0]=1;
     for(int32_t id=1;id<61;++id) {
         const EmpireCityRecord *city=&c->supply->cities[id];
@@ -285,7 +286,7 @@ __declspec(noinline) int32_t InfoHouseTradeGoods(const InfoHouseTradeContext *c,
     if((uint8_t)imports!=0) {
         for(int32_t id=1;id<61;++id) {
             const EmpireCityRecord *city=&c->supply->cities[id];
-            if(city->inUse&&(*c->luxuryImportStatus==1||*c->luxuryImportStatus==3)&&
+            if(city->inUse&&(*c->luxuryImportStatus==TradeStatusImport||*c->luxuryImportStatus==TradeStatusImportAsNeeded)&&
                 city->sells[19]&&TradeLimit(c,id)) {
                 const int32_t slot=c->cultures[city->nameId].luxuryName-38;
                 if(counts[slot]!=0)counts[slot]=0;
@@ -383,8 +384,8 @@ static void CarrierLoadName(const InfoWalkerContentContext *c,
     BuildingInfoLiveContext *u=WalkerUi(c);
     const int32_t r=f->resourceId,x=u->window->x+110,y=u->window->y+152;
     if(ResourceIsStone(r))WalkerText(c,99,amount==1?23:24,x+*u->textWidth,y,0);
-    else if(r!=28&&r!=10&&r!=0)WalkerText(c,129,20,x+*u->textWidth,y,0);
-    WalkerText(c,23,((r==28||r==10)&&amount!=1)?r+54:r,x+*u->textWidth,y,0);
+    else if(r!=28&&r!=10&&r!=ResourceNone)WalkerText(c,129,20,x+*u->textWidth,y,0);
+    WalkerText(c,23,((r==Chariots||r==Weapons)&&amount!=1)?r+54:r,x+*u->textWidth,y,0);
 }
 static void CarrierInfo(const InfoWalkerContentContext *c,
     const WalkerQueryRecord *f,int32_t image,int32_t phrase)
@@ -494,23 +495,23 @@ __declspec(noinline) void InfoDrawWalker(const InfoWalkerContentContext *c,int32
         WalkerText(c,64,type,w->x+92,w->y+139,0);
     } else if(type==DeliveryMan||type==Warehouseman||type==Docker)CarrierInfo(c,f,image,phrase);
     else if(type==BazaarBuyer) {
-        WalkerPortrait(c,image);WalkerKind(c,f,39);
+        WalkerPortrait(c,image);WalkerKind(c,f,BazaarBuyer);
         if(f->actionState==MarketBuyerActionToSource||f->actionState==MarketBuyerActionReturnHome) {
             WalkerText(c,129,f->actionState==MarketBuyerActionToSource?17:18,w->x+90+*u->textWidth,w->y+139,0);
             WalkerGoods(c,walker,f->actionState==MarketBuyerActionReturnHome,w->x+90+*u->textWidth,w->y+135);
         }
         WalkerPhrase(c,f,phrase,160);
     } else if(type==DeliveryBoy) {
-        static const int32_t resources[12]={1,2,3,4,5,6,7,8,15,13,17,19};
+        static const int32_t resources[12]={Grain,Meat,Lettuce,Chickpeas,Pomegranates,Figs,Fish,GameMeat,Beer,Pottery,Linen,LuxuryGoods};
         WalkerPortrait(c,image);
         const int32_t slot=f->carrierStockIndex,resource=slot<12?resources[slot]:-1;
-        WalkerKind(c,f,66);
+        WalkerKind(c,f,DeliveryBoy);
         WalkerText(c,129,21,w->x+90+*u->textWidth,w->y+139,0);
         BuildingInfoDrawResourceIcon(resource,w->x+90+*u->textWidth,w->y+135,
             *u->resourceImages,u->textWidth,WalkerImage,(void *)c);
         WalkerPhrase(c,f,phrase,160);
     } else if(type==Hunter) {
-        WalkerKind(c,f,73);WalkerPortrait(c,image);
+        WalkerKind(c,f,Hunter);WalkerPortrait(c,image);
         if(f->actionState==HunterActionReturning) {
             WalkerText(c,129,18,w->x+94+*u->textWidth,w->y+139,0);
             WalkerImage((void *)c,*u->resourceImages+8,w->x+94+*u->textWidth,w->y+135);
@@ -518,7 +519,7 @@ __declspec(noinline) void InfoDrawWalker(const InfoWalkerContentContext *c,int32
         WalkerPhrase(c,f,phrase,160);
     } else {
         if(ownType==Sled)image=-1;
-        if(ownType==Laborer)type=f->leadingWalkerId?96:85;
+        if(ownType==Laborer)type=f->leadingWalkerId?SledPuller:Laborer;
         WalkerPortrait(c,image);*u->textWidth=0;
         if(f->nameGroup>=0)WalkerText(c,f->nameGroup,f->nameId,w->x+90,w->y+108,1);
         *u->textWidth=0;
@@ -663,7 +664,7 @@ _Static_assert(offsetof(HouseEconomyRecord,evolveText)==0x85&&
     offsetof(BuildingTypeRecord,nativeF0)==0xf0,"native house condition overlays");
 static int32_t HouseInventoryIndex(int32_t resource)
 {
-    if(resource>=1&&resource<=8)return resource-1;
+    if(resource>=1&&resource<=GameMeat)return resource-1;
     switch(resource) {
     case Pottery:return 9;case Beer:return 8;case Linen:return 10;case LuxuryGoods:return 11;
     default:return -1;
@@ -764,7 +765,7 @@ void InfoDrawHouse(const InfoHouseContentContext *c)
             (w->widthBlocks-6)*16,*u->fontGreen,0,w->x,w->y);
     for(int32_t i=0;i<*u->foodCount;++i)
         if(u->foods[i]!=0)HouseGood(c,u->foods[i],i*110,w->y+110);
-    static const int32_t goods[4]={13,19,17,15};
+    static const int32_t goods[4]={Pottery,LuxuryGoods,Linen,Beer};
     for(int32_t i=0;i<4;++i)HouseGood(c,goods[i],i*110,w->y+130);
     const int32_t sickness=Building(a)->renderWarning087;
     if(sickness==1||sickness==2) {

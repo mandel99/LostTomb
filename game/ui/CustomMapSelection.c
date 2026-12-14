@@ -9,6 +9,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "walker/WalkerMotionIds.h"
 
 _Static_assert(sizeof(NativeImageButton) == 0x24 &&
     sizeof(NativeGenericButton) == 0x1c &&
@@ -310,14 +311,14 @@ void MapSelectionScrollButton(
         MapSelectionCampaignRows : MapSelectionCustomRows;
     const uint32_t direction = *cells->buttonParameter;
     if (count <= rows) return;
-    if (direction == 0) {
+    if (direction == WalkerDirectionTop) {
         const int32_t first = *cells->firstVisibleFile;
         if (first <= 0) return;
         *cells->redrawRequested = 1;
         *cells->firstVisibleFile = first - 1;
         return;
     }
-    if (direction == 1) {
+    if (direction == WalkerDirectionTopRight) {
         const int32_t last = (int32_t)((uint32_t)*cells->firstVisibleFile +
             (uint32_t)rows);
         if (last >= count) return;

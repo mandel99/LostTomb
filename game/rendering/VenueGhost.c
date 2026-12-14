@@ -3,14 +3,15 @@
 #include "building/BuildingTypeIds.h"
 
 #include <stddef.h>
+#include "map/OrientationIds.h"
 
 static int32_t OrientationIndex(int32_t orientation)
 {
     switch (orientation) {
-    case 0: return 0;
-    case 2: return 1;
-    case 4: return 2;
-    case 6: return 3;
+    case OrientationTop: return 0;
+    case OrientationRight: return 1;
+    case OrientationBottom: return 2;
+    case OrientationLeft: return 3;
     default: return -1;
     }
 }
@@ -19,10 +20,10 @@ static int32_t GroundImage(const VenueGhostContext *c, int32_t kind, int32_t row
 {
     const int32_t o = OrientationIndex(*c->orientation);
     switch (kind) {
-    case 0x1f: return (o < 0 ? 0 : c->layout1f[o][col + row * 2]) + *c->base1f;
-    case 0x1e: return (o < 0 ? 0 : c->layout1e[o][row * 3 + col]) + *c->base1e;
-    case 0x21: return (o < 0 ? 0 : c->layout21[o][col + row * 4]) + *c->base21;
-    case 0xd1: return (o < 0 ? 0 : c->layoutD1[o][row * 5 + col]) + *c->baseD1;
+    case Booth: return (o < 0 ? 0 : c->layout1f[o][col + row * 2]) + *c->base1f;
+    case Bandstand: return (o < 0 ? 0 : c->layout1e[o][row * 3 + col]) + *c->base1e;
+    case Pavilion: return (o < 0 ? 0 : c->layout21[o][col + row * 4]) + *c->base21;
+    case FestivalSquare: return (o < 0 ? 0 : c->layoutD1[o][row * 5 + col]) + *c->baseD1;
     default: return *c->plazaImage;
     }
 }
@@ -102,9 +103,9 @@ void VenueGhostDraw(const VenueGhostContext *c,
             if (hasPavilion) {
                 if (x == pavX && y == pavY) {
                     switch (*c->orientation) {
-                    case 2: o->tileToPixel(o->userData, x + 1, y, &px, &py); break;
-                    case 4: o->tileToPixel(o->userData, x + 1, y + 1, &px, &py); break;
-                    case 6: o->tileToPixel(o->userData, x, y + 1, &px, &py); break;
+                    case OrientationRight: o->tileToPixel(o->userData, x + 1, y, &px, &py); break;
+                    case OrientationBottom: o->tileToPixel(o->userData, x + 1, y + 1, &px, &py); break;
+                    case OrientationLeft: o->tileToPixel(o->userData, x, y + 1, &px, &py); break;
                     default: break;
                     }
                     DrawBoth(o, *c->pavilionImage, px, py);

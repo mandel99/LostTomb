@@ -5,11 +5,10 @@
 #include "monuments/PyramidTileQuery.h"
 #include "monuments/PyramidWorkQueries.h"
 #include "runtime/FormatUnbounded.h"
+#include "walker/WalkerMotionIds.h"
+#include "building/BuildingStateIds.h"
 
 enum {
-    StateInUse = 1,
-    WalkerPlaguePriest = 0x62,
-    WalkerFrog = 0x6a,
     ActionCreated = 8,
     TutorialPlague = 6,
     PyramidBuilding = 0xb7,
@@ -90,8 +89,8 @@ uint8_t HousePlagueSpawn(GodEffectContext *c, int32_t buildingId)
     HousePlagueClear(c, buildingId);
     player = *c->currentPlayer;
     ++c->cities[player].plagueWalkers;
-    walkerId = WalkerCreate(c->walkerCreate, (uint8_t)player, WalkerPlaguePriest,
-        c->buildings[buildingId].x, c->buildings[buildingId].y, 0);
+    walkerId = WalkerCreate(c->walkerCreate, (uint8_t)player, PlaguedCitizen,
+        c->buildings[buildingId].x, c->buildings[buildingId].y, WalkerDirectionTop);
     if (walkerId != 0) {
         GodEffectWalker *w = &c->walkers[walkerId];
         w->waitTicks = 500;
@@ -107,7 +106,7 @@ void FrogSpawn(GodEffectContext *c, int32_t buildingId, int32_t x, int32_t y)
 {
     char text[500];
     const int32_t id = WalkerCreate(c->walkerCreate, (uint8_t)*c->currentPlayer,
-        WalkerFrog, x, y, 0);
+        Frog, x, y, WalkerDirectionTop);
     GodEffectWalker *w = &c->walkers[id];
 
     w->actionState = ActionCreated;
@@ -182,7 +181,7 @@ int32_t PyramidProgressBand(GodEffectContext *c)
     }
     for (int32_t id = 1; id <= *c->highestBuildingId; ++id) {
         const GodEffectBuilding *b = &c->buildings[id];
-        if (b->state == StateInUse && b->type == PyramidBuilding &&
+        if (b->state == BuildingStateInUse && b->type == PyramidBuilding &&
             best < (int32_t)b->pyramidVariant) {
             bestId = id;
             best = b->pyramidVariant;

@@ -10,9 +10,11 @@
 #include <stddef.h>
 #include <string.h>
 #include "building/BuildingStateIds.h"
+#include "commerce/ResourceIds.h"
+#include "commerce/TradeIds.h"
 
 static const int32_t luxuryIndex[4] = {9, 11, 10, 8};
-static const int32_t luxuryResource[4] = {13, 19, 17, 15};
+static const int32_t luxuryResource[4] = {Pottery, LuxuryGoods, Linen, Beer};
 
 static BuildingTypeRecord *Bld(const BazaarSourceContext *c, int32_t id)
 {
@@ -94,7 +96,7 @@ void BazaarFindSources(const BazaarSourceContext *c,
                 if (Player(c)->resourceStockpiled[r] != 0 || o->storageAmount(o->userData, id, r) <= 0) {
                     continue;
                 }
-                if (profile->resourceState[r] == 1 || target->resourceStock[r - 1] >= 20000) {
+                if (profile->resourceState[r] == StorageOrderRefuse || target->resourceStock[r - 1] >= 20000) {
                     continue;
                 }
                 trade = Player(c)->tradeStatus[r];

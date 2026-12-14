@@ -3,12 +3,14 @@
 #include "building/BuildingTypeIds.h"
 #include <string.h>
 #include <stddef.h>
+#include "commerce/ResourceIds.h"
+#include "walker/WalkerMotionIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,buyerAmounts)==0xbc &&
     offsetof(WalkerQueryRecord,leadingWalkerId)==0x68 &&
     offsetof(WalkerQueryRecord,carrierStockIndex)==0x7a &&
     offsetof(WalkerQueryRecord,buildingId)==0x5a,"native buyer layout");
 /* Jump-table mapping from supplied Ghidra (table bytes absent). */
-static const int32_t resources[12]={1,2,3,4,5,6,7,8,15,13,17,19};
+static const int32_t resources[12]={Grain,Meat,Lettuce,Chickpeas,Pomegranates,Figs,Fish,GameMeat,Beer,Pottery,Linen,LuxuryGoods};
 static int32_t ResourceFor(int32_t category)
 {
     return (uint32_t)category<12u?resources[category]:-1;
@@ -47,7 +49,7 @@ static uint32_t Spawn(const BuyerLoadContext *c,int32_t resource,int32_t loads,
     int32_t count=loads>cap?cap:loads<1?1:loads;
     WalkerQueryRecord *buyer=&c->walkers[walker];
     for(int32_t i=0;i<count;++i) {
-        int32_t id=WalkerCreate(c->create,(uint8_t)*c->currentPlayer,DeliveryBoy,buyer->x,buyer->y,0);
+        int32_t id=WalkerCreate(c->create,(uint8_t)*c->currentPlayer,DeliveryBoy,buyer->x,buyer->y,WalkerDirectionTop);
         WalkerQueryRecord *carrier=&c->walkers[id];
         carrier->leadingWalkerId=(int16_t)predecessor;
         carrier->carrierStockIndex=category;

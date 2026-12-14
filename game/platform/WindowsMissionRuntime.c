@@ -1763,7 +1763,7 @@ int32_t WindowsMissionRuntimeGameFrame(
             CameraScrollApply(&camera,CameraScrollDirection(&scroll));
         const int32_t navigation=entryWindow==WindowCity?
             (dispatched!=0||WindowsCityUiNavigation(h,mouseX,mouseY,leftDown,rightWentDown)!=0):1;
-        if(!navigation&&r->constructionTool==0) {
+        if(!navigation&&r->constructionTool==BuildingNone) {
             /*430790 uses last-rendered70E474/478, not the independently
              * scrollable camera70E3D4/3D8. This is a scalar view descriptor. */
             CityViewState rendered=*view->state;
@@ -2382,7 +2382,7 @@ int32_t WindowsMissionRuntimeBindMapValidation(WindowsMissionRuntime *r,
     map->kindPoints = m->shortEntryX;                 /* 0x00784B64 */
     map->kindPoints32 = m->wideEntryX;                /* 0x00784CC0 */
     map->roadPoints = m->fishingPointX;               /* 0x00784B74 */
-    map->allowedPair = &m->landExitX;                 /* 0x00784C64 */
+    map->allowedPair = &m->landEntryX;                 /* 0x00784C64 */
     map->roadPair = &m->riverEntryX;                  /* 0x00784C8C */
     /* 0x00784BC0 read as WORD lists, as the paint's point tools write it. */
     map->points = (const int16_t *)(const void *)m->invasionPointX;

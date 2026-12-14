@@ -37,9 +37,9 @@ typedef struct ScenarioMetadata {
     int32_t survivalMode, survivalYears;  /* 00784C48 */
     int32_t deadlineMode, deadlineYears;  /* 00784C50 */
     int32_t populationGoalEnabled,populationGoal;
-    int16_t landEntryX, landEntryY;     /* 00784C60 */
-    int16_t landExitX, landExitY;       /* 00784C64 */
-    int16_t quakeX, quakeY;               /* 00784C68, also the invasion entry */
+    int16_t earthquakeX, earthquakeY;     /* 00784C60 */
+    int16_t landEntryX, landEntryY;       /* 00784C64 */
+    int16_t landExitX, landExitY;               /* 00784C68, also the invasion entry */
     uint8_t reserved394[0x3b4 - 0x394];
     int16_t riverEntryX, riverEntryY;   /* 00784C8C */
     int16_t riverExitX, riverExitY;     /* 00784C90 */
@@ -98,9 +98,9 @@ _Static_assert(offsetof(ScenarioMetadata, environment) == 0x04 &&
     offsetof(ScenarioMetadata, survivalMode) == 0x370 &&
     offsetof(ScenarioMetadata, deadlineMode) == 0x378 &&
     offsetof(ScenarioMetadata, populationGoalEnabled) == 0x380 &&
-    offsetof(ScenarioMetadata, landEntryX) == 0x388 &&
-    offsetof(ScenarioMetadata, landExitX) == 0x38c &&
-    offsetof(ScenarioMetadata, quakeX) == 0x390 &&
+    offsetof(ScenarioMetadata, earthquakeX) == 0x388 &&
+    offsetof(ScenarioMetadata, landEntryX) == 0x38c &&
+    offsetof(ScenarioMetadata, landExitX) == 0x390 &&
     offsetof(ScenarioMetadata, riverEntryX) == 0x3b4 &&
     offsetof(ScenarioMetadata, riverExitX) == 0x3b8 &&
     offsetof(ScenarioMetadata, bailoutAmount) == 0x3bc &&

@@ -2,8 +2,11 @@
 #include "building/BuildingTypeIds.h"
 #include "walker/WalkerActionIds.h"
 #include <string.h>
+#include "walker/TerrainUsageIds.h"
+#include "building/BuildingStateIds.h"
+#include "walker/WalkerStateIds.h"
 
-enum { WalkerDead = 2, BuildingInUse = 1,  MaxRoam = 640,
+enum {    MaxRoam = 640,
     WalkGroup = 45, CorpseGroup = 46, DouseGroup = 47, /* 0x00F55D1C, 0x00F55D24, 0x00F55D2C */
     DouseSound = 0x9D, DouseFrames = 36 };
 
@@ -28,7 +31,7 @@ static int ReturnHome(const FiremanLive *c, const BuildingTypeRecord *home)
 {
     WalkerQueryRecord *w;
     if (!c->roadWithin(c->userData, home->x, home->y, home->size, 2)) {
-        Current(c)->state = WalkerDead;
+        Current(c)->state = WalkerStateDead;
         return 0;
     }
     w = Current(c);
@@ -49,7 +52,7 @@ static void Douse(const FiremanLive *c, WalkerQueryRecord *w)
     dy = w->y > fire->y ? w->y - fire->y : w->y < fire->y ? fire->y - w->y : 0;
     *c->distanceY = dy;
     if (dx < dy) dx = dy;
-    if (fire->state != BuildingInUse || fire->buildingType != BurningRuin || dx >= 2) {
+    if (fire->state != BuildingStateInUse || fire->buildingType != BurningRuin || dx >= 2) {
         w->waitTicks = 1;
     } else {
         fire->ruinTimer = 32;
@@ -73,10 +76,10 @@ void WalkerFiremanActionLive(const FiremanLive *c)
     const BuildingTypeRecord *home = &c->buildings[homeId];
     int32_t direction, group;
 
-    w->terrainUsage = 1;
+    w->terrainUsage = TerrainUsageRoads;
     w->useCrossCountry = 0;
     w->maxRoamLength = MaxRoam;
-    if (home->state != BuildingInUse || home->walkerId != *c->currentWalker) w->state = WalkerDead;
+    if (home->state != BuildingStateInUse || home->walkerId != *c->currentWalker) w->state = WalkerStateDead;
     if (++w->animationFrame >= 12) w->animationFrame = 0;
     c->dispatchToFire(c->userData, *c->currentWalker);
     w = Current(c);
@@ -88,7 +91,7 @@ void WalkerFiremanActionLive(const FiremanLive *c)
         w->animationFrame = 0;
         if (--w->waitTicks > 0) break;
         if (!c->roadWithin(c->userData, home->x, home->y, home->size, 2)) {
-            Current(c)->state = WalkerDead;
+            Current(c)->state = WalkerStateDead;
             break;
         }
         LeaveFor(c, Current(c), home->roadAccessX, home->roadAccessY);
@@ -99,7 +102,7 @@ void WalkerFiremanActionLive(const FiremanLive *c)
         if (c->moveCrossCountry(c->userData, *c->currentWalker, 1) != 1) break;
         w = Current(c);
         if (c->buildingIds[w->gridOffset] == homeId) {
-            w->state = WalkerDead;
+            w->state = WalkerStateDead;
             break;
         }
         w->actionState = FiremanActionRoaming;
@@ -110,7 +113,7 @@ void WalkerFiremanActionLive(const FiremanLive *c)
         w->isGhost = 0;
         if (++w->roamLength >= w->maxRoamLength) {
             if (!c->roadWithin(c->userData, home->x, home->y, home->size, 2)) {
-                Current(c)->state = WalkerDead;
+                Current(c)->state = WalkerStateDead;
                 c->roamUpdate(c->userData, *c->currentWalker, 1);
                 break;
             }
@@ -125,15 +128,15 @@ void WalkerFiremanActionLive(const FiremanLive *c)
     case FiremanActionReturning:
         c->move(c->userData, *c->currentWalker, speed);
         w = Current(c);
-        if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) w->state = WalkerDead;
+        if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) w->state = WalkerStateDead;
         else if (w->direction == WalkerDirectionArrived) LeaveFor(c, w, home->x, home->y);
         break;
     case FiremanActionGoingToFire:
-        w->terrainUsage = 0;
+        w->terrainUsage = TerrainUsageAny;
         c->move(c->userData, *c->currentWalker, speed);
         w = Current(c);
         if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) {
-            w->state = WalkerDead;
+            w->state = WalkerStateDead;
         } else if (w->direction == WalkerDirectionArrived) {
             w->actionState = FiremanActionDousing;
             c->detachSlot(c->userData, *c->currentWalker);

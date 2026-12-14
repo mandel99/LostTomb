@@ -3,6 +3,9 @@
 #include "building/BuildingTypeIds.h"
 #include "building/BuildingStateIds.h"
 #include "simulation/FloodStateIds.h"
+#include "walker/WalkerStateIds.h"
+#include "commerce/ResourceIds.h"
+#include "monuments/Definitions.h"
 _Static_assert(sizeof(BuildingTypeRecord)==0x108 &&
     offsetof(BuildingTypeRecord,runtimeValueB4)==0xb4 &&
     offsetof(BuildingTypeRecord,runtimeValueA7)==0xa7 &&
@@ -21,15 +24,15 @@ static int32_t Distance(const LaborerWorkLive *c,int32_t walker,int32_t building
 static LaborerWorkCheck WorkCheck(const LaborerWorkOperations *o,int16_t type)
 {
     switch(type) {
-    case 0xd5:return o->sunTemple;
-    case 0xe3:return o->caesareum;
-    case 0xe4:return o->lighthouse;
-    case 0xe1:return o->library;
-    case 0xde:return o->mausoleum;
-    case 0xe5:return o->tombE5;
-    case 0xea:return o->tombEa;
-    case 0xeb:return o->tombEb;
-    case 0xec:return o->tombEc;
+    case SunTemple:return o->sunTemple;
+    case Caesareum:return o->caesareum;
+    case Lighthouse:return o->lighthouse;
+    case AlexandriaLibrary:return o->library;
+    case Mausoleum:return o->mausoleum;
+    case SmallRoyalTomb:return o->tombE5;
+    case MediumRoyalTomb:return o->tombEa;
+    case LargeRoyalTomb:return o->tombEb;
+    case GrandRoyalTomb:return o->tombEc;
     default:return 0;
     }
 }
@@ -82,7 +85,7 @@ static void Assign(const LaborerWorkLive *c,int32_t walker,int32_t building,int3
     WalkerQueryRecord *w=&c->walkers[walker];
     BuildingTypeRecord *b=&c->buildings[building];
     if(o->isFarm(u,building)) {
-        if(!o->roadNearby(u,b->x,b->y,b->size,2)){w->state=2;return;}
+        if(!o->roadNearby(u,b->x,b->y,b->size,2)){w->state=WalkerStateDead;return;}
         int16_t x=(int16_t)*c->resultX;
         b->runtimeValueB4=(int16_t)walker;
         int32_t current=*c->currentWalker;
@@ -102,9 +105,9 @@ static void Assign(const LaborerWorkLive *c,int32_t walker,int32_t building,int3
         uint8_t pending=o->pendingPiece(u,c->buildingGrid[m->gridOffset]);
         /* 004BF671 reads walker +0x20, not the building index. */
         int32_t style=*c->pyramidStyle;
-        int32_t resource=pending?((style==2||style==5)?12:24):style==3?24:style==5?12:25;
+        int32_t resource=pending?((style==PyramidStyleMudbrick||style==PyramidStyleMastaba)?Bricks:24):style==3?PlainStone:style==5?Bricks:Limestone;
         int32_t storage=o->storageSource(u,building,resource,1);
-        if(!storage){w->state=2;return;}
+        if(!storage){w->state=WalkerStateDead;return;}
         w->carrierStockIndex=(uint8_t)resource;w->destinationPayload074=0;
         w->entertainmentBuildingId=(int16_t)storage;w->leadingWalkerId=(int16_t)building;
         int16_t x=(int16_t)*c->resultX;w->actionState=LaborerActionGoingToStorage;w->waitTicks=0;
@@ -112,7 +115,7 @@ static void Assign(const LaborerWorkLive *c,int32_t walker,int32_t building,int3
         o->detachSlot(u,walker);m->leadingWalkerId=(int16_t)walker;return;
     }
     LaborerWorkCheck fn=WorkCheck(o,b->buildingType);
-    if(fn && !fn(u,building,walker,1))w->state=2;
+    if(fn && !fn(u,building,walker,1))w->state=WalkerStateDead;
 }
 /* 0x004BEEB0 */
 void LaborerFindWorkLive(const LaborerWorkLive *c,int32_t walker)
@@ -124,7 +127,7 @@ void LaborerFindWorkLive(const LaborerWorkLive *c,int32_t walker)
         int32_t flood=*c->floodState;
         if(flood!=FloodStateImminent && flood!=FloodStateRising && flood!=FloodStateCrest && *c->highestBuilding>=1)CollectFarms(c,walker);
         if(*c->candidateCount==0)CollectMonuments(c,walker,masons);
-        if(*c->candidateCount<=0){c->walkers[walker].state=2;break;}
+        if(*c->candidateCount<=0){c->walkers[walker].state=WalkerStateDead;break;}
         int32_t best=0,bestMason=0,bestDistance=10000;
         uint8_t retry=0;
         *c->candidateCursor=0;
@@ -143,7 +146,7 @@ void LaborerFindWorkLive(const LaborerWorkLive *c,int32_t walker)
             bestDistance=d;best=id;bestMason=mason;
         }
         if(best){Assign(c,walker,best,bestMason);break;}
-        if(!retry){c->walkers[walker].state=2;break;}
+        if(!retry){c->walkers[walker].state=WalkerStateDead;break;}
     }
     for(int32_t i=1;i<=*c->highestBuilding;++i) {
         BuildingTypeRecord *b=&c->buildings[i];

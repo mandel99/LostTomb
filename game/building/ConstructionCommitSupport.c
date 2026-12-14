@@ -3,6 +3,7 @@
 #include "core/MemoryFill.h"
 #include "ui/WarningIds.h"
 #include "building/BuildingStateIds.h"
+#include "building/BuildingTypeIds.h"
 
 /* Complete MapCommitResourceGate C reuse, native004E2B10. */
 void ConstructionWarningRoadAccess(const ConstructionAccessWarnings *c,
@@ -10,14 +11,14 @@ void ConstructionWarningRoadAccess(const ConstructionAccessWarnings *c,
 {
     if(*c->editorActive==1)return;
     switch(tool){
-    case 41:case 42:case 43:case 92:case 57:case 58:case 170:case 171:
-    case 200:case 201:case 202:case 56:case 10:case 40:case 44:case 45:
-    case 211:case 212:case 183:case 210:case 227:case 225:case 230:case 228:
-    case 222:case 207:case 208:case 213:case 229:case 234:case 236:case 235:return;
+    case SmallStatue:case MediumStatue:case LargeStatue:case Well:case Fort:case MudGatehouse:case BrickGatehouse:case Gatehouse:
+    case MudGatehouseUp:case BrickGatehouseUp:case GatehouseUp:case TriumphalArch:case HouseCrudeHut:case FortCharioteers:case FortArchers:case FortInfantry:
+    case TempleComplexAltar:case TempleComplexOracle:case Pyramid:case Sphinx:case Caesareum:case AlexandriaLibrary:case AbuSimbel:case Lighthouse:
+    case Mausoleum:case SmallObelisk:case LargeObelisk:case SunTemple:case SmallRoyalTomb:case MediumRoyalTomb:case GrandRoyalTomb:case LargeRoyalTomb:return;
     }
     if(MapHasRoadAccess(c->roads,x,y,size))return;
-    if((tool==72||tool==193)&&MapHasRoadAccess(c->roads,x,y,3))return;
-    if(tool>=65&&tool<=69)return;
+    if((tool==StorageYard||tool==StorageYardUp)&&MapHasRoadAccess(c->roads,x,y,3))return;
+    if(tool>=65&&tool<=TempleComplexBast)return;
     if(tool>=140&&tool<=149&&MapHasRoadAccessNearby(c->roads,x,y))return;
     if(*c->problemMessages>=3)return;
     CityWarningPost(c->warnings,tool>=140&&tool<=149?WarningShrinesMustWithinTwoSpacesRoadAffect:WarningBuildingNeedsRoadAccess);
@@ -29,7 +30,7 @@ void ConstructionWarningTower(const ConstructionAccessWarnings *c,
 {
     if(*c->editorActive==1)return;
     if(*c->warningShown)return;
-    if((tool==59||tool==172||tool==173)&&
+    if((tool==MudTower||tool==BrickTower||tool==Tower)&&
         !MapPatternHasMask4000(c->map->terrain,c->map->origin,x,y,c->patterns,layout))
         CityWarningPost(c->warnings,WarningMustNextWallSendOutPatrol);
 }

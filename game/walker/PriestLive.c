@@ -2,8 +2,12 @@
 #include "walker/WalkerActionIds.h"
 #include <stddef.h>
 #include <string.h>
+#include "religion/GodIds.h"
+#include "building/BuildingStateIds.h"
+#include "walker/TerrainUsageIds.h"
+#include "walker/WalkerStateIds.h"
 
-enum { TerrainUsageRoads = 1, RoamLength = 384, BuildingInUse = 1, WalkerStateDead = 2,
+enum {  RoamLength = 384,  
     AnimationFrames = 12,
     Directions = 8, TempleBlockedOffset = 0x4A };
 
@@ -23,7 +27,7 @@ void WalkerPriestActionLive(const PriestLive *c)
     w->useCrossCountry = 0;
     w->maxRoamLength = RoamLength;
     memcpy(&blocked, (const uint8_t *)b + TempleBlockedOffset, sizeof blocked);
-    if (b->state != BuildingInUse || blocked != 0 || b->walkerId != id) {
+    if (b->state != BuildingStateInUse || blocked != 0 || b->walkerId != id) {
         w->state = WalkerStateDead;
         return;
     }
@@ -40,7 +44,7 @@ void WalkerPriestActionLive(const PriestLive *c)
     if (direction < 0) direction += Directions;
     *c->imageDirection = direction;
     god = c->godIndex(c->userData, temple);
-    if ((uint32_t)god > 4) god = 0;
+    if ((uint32_t)god > Bast) god = Osiris;
     walk = priestGroups[god][0];
     corpse = priestGroups[god][1];
     w = &c->walkers[*c->currentWalker];

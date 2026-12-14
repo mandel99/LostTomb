@@ -1,9 +1,10 @@
 #include "military/TransportBoats.h"
 #include "walker/WalkerMotionIds.h"
+#include "walker/WalkerStateIds.h"
 
 enum {
     ShipDirectionArrived = 8, ShipDirectionReroute = 9, ShipDirectionLost = 10,
-    WalkerStateDead = 2, TransportDrownTick = 2,
+     TransportDrownTick = 2,
     FormationMaximumWalkers = 16, CrossCountryScale = 15,
     TransportFaceEnemyWait = 20, NearestEnemyKind = 5
 };

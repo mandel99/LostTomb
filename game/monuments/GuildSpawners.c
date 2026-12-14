@@ -6,6 +6,7 @@
 #include "building/TypeQueries.h"
 #include "walker/RecordQueries.h"
 #include "core/PercentageScale.h"
+#include "walker/WalkerTypeIds.h"
 
 static BuildingTypeRecord *Building(GuildSpawnContext *c, int32_t id)
 {
@@ -50,7 +51,7 @@ static int MaySpawn(BuildingTypeRecord *b, int32_t allowed)
 static int32_t Create(GuildSpawnContext *c, BuildingTypeRecord *b, int32_t id, int32_t type)
 {
     const int32_t w = c->createWalker(c->user, b->player, type, *c->roadX,
-        *c->roadY, 0);
+        *c->roadY, WalkerDirectionTop);
     WalkerQueryRecord *r = Walker(c, w);
     r->actionState = 8;
     r->buildingId = (int16_t)id;
@@ -85,7 +86,7 @@ void GuildSpawnMonumentWorker(GuildSpawnContext *c, int32_t buildingId)
     int32_t w;
     if (!MaySpawn(b, AllowedWalkers(c, b, buildingId, 1)) || b->guildMaterialStock < 400)
         return;
-    w = Create(c, b, buildingId, 0x4f);
+    w = Create(c, b, buildingId, Carpenter);
     b->runtimeValueA6 = (uint8_t)(b->runtimeValueA6 + 1);
     c->setPatrolTarget(c->user, w);
     Walker(c, w)->roamLength = 0;
@@ -114,12 +115,12 @@ static void SpawnSimple(GuildSpawnContext *c, int32_t buildingId, int32_t type,
 
 void GuildSpawnWalker51(GuildSpawnContext *c, int32_t buildingId)
 {
-    SpawnSimple(c, buildingId, 0x51, 0);
+    SpawnSimple(c, buildingId, StoneMason, 0);
 }
 
 void GuildSpawnWalker50(GuildSpawnContext *c, int32_t buildingId)
 {
-    SpawnSimple(c, buildingId, 0x50, 1);
+    SpawnSimple(c, buildingId, Bricklayer, 1);
 }
 
 void GuildSpawnArtisan(GuildSpawnContext *c, int32_t buildingId)
@@ -128,7 +129,7 @@ void GuildSpawnArtisan(GuildSpawnContext *c, int32_t buildingId)
     int32_t w;
     if (!MaySpawn(b, AllowedWalkers(c, b, buildingId, 0)))
         return;
-    w = Create(c, b, buildingId, 0x6c);
+    w = Create(c, b, buildingId, TombArtisan);
     c->setPatrolTarget(c->user, w);
     Walker(c, w)->roamLength = 0;
     b->runtimeValueA6 = (uint8_t)(b->runtimeValueA6 + 1);

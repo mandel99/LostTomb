@@ -1,6 +1,7 @@
 #include "monuments/TombWorkSearch.h"
 #include <string.h>
 #include "building/BuildingStateIds.h"
+#include "building/BuildingTypeIds.h"
 
 static int32_t FindWork(MonumentLaborerContext *c, MonumentJobObject *tomb, int32_t walkerId, int16_t type, uint8_t checkStage)
 {
@@ -18,24 +19,24 @@ static int32_t FindWork(MonumentLaborerContext *c, MonumentJobObject *tomb, int3
 /* 0x00545BE0 */
 int32_t TombFindWorkE5(MonumentLaborerContext *c, MonumentJobObject *tomb, int32_t walkerId)
 {
-    return FindWork(c,tomb,walkerId,0xe5,0);
+    return FindWork(c,tomb,walkerId,SmallRoyalTomb,0);
 }
 
 /* 0x005590C0 */
 int32_t TombFindWorkEa(MonumentLaborerContext *c, MonumentJobObject *tomb, int32_t walkerId)
 {
-    return FindWork(c,tomb,walkerId,0xea,0);
+    return FindWork(c,tomb,walkerId,MediumRoyalTomb,0);
 }
 
 /* 0x00556430 */
 int32_t TombFindWorkEb(MonumentLaborerContext *c, MonumentJobObject *tomb, int32_t walkerId)
 {
-    return FindWork(c,tomb,walkerId,0xeb,0);
+    return FindWork(c,tomb,walkerId,LargeRoyalTomb,0);
 }
 
 /* 0x0054FB40 */
 int32_t TombFindWorkEc(MonumentLaborerContext *c, MonumentJobObject *tomb, int32_t walkerId)
 {
-    return FindWork(c,tomb,walkerId,0xec,1);
+    return FindWork(c,tomb,walkerId,GrandRoyalTomb,1);
 }
 

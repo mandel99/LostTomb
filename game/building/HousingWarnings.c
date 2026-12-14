@@ -1,5 +1,6 @@
 #include "building/HousingWarnings.h"
 #include "ui/WarningIds.h"
+#include "building/BuildingTypeIds.h"
 
 static void ActualWarningPost(void *user, int32_t message,
     int32_t unusedValue, int32_t unusedExtra)
@@ -52,22 +53,22 @@ void HousingMigrationPostMessage(
             CityWarningPost(c->warnings,WarningNoOneImmigrateWhileEnemiesPolluteOur); return;
         }
         if (city->native273c>=5) {
-            if (tool==0) CityWarningPost(c->warnings,WarningPeopleImmigratingCity);
+            if (tool==BuildingNone) CityWarningPost(c->warnings,WarningPeopleImmigratingCity);
             return;
         }
         if (city->native2728!=0 || city->native0038<=0) {
-            if (tool==0) CityWarningPost(c->warnings,WarningLackHousingPreventsImmigration);
+            if (tool==BuildingNone) CityWarningPost(c->warnings,WarningLackHousingPreventsImmigration);
             return;
         }
         if (city->native272c>=80) {
-            if (tool==0) CityWarningPost(c->warnings,WarningPeopleImmigratingCity);
+            if (tool==BuildingNone) CityWarningPost(c->warnings,WarningPeopleImmigratingCity);
             return;
         }
         message=city->migrationReason+124u;
     } else {
         if (city->native2740!=1) return;
         if (city->native2728!=0 || city->native0038<=0) {
-            if (tool==0) CityWarningPost(c->warnings,WarningLackHousingDrivesPeopleFromCity);
+            if (tool==BuildingNone) CityWarningPost(c->warnings,WarningLackHousingDrivesPeopleFromCity);
             return;
         }
         message=city->migrationReason+131u;

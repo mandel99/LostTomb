@@ -3,6 +3,7 @@
 
 #include "scenario/PlayerRecord.h"
 #include <stddef.h>
+#include "ui/MessageIds.h"
 
 static ScenarioPlayerRuntime *Player(const DayTickContext *c)
 {
@@ -68,7 +69,7 @@ void GameDayTick(const DayTickContext *c, const DayTickOperations *o)
     if (*c->tutorialB != 0 && p->tutorialActiveB == 0) {
         p->tutorialActiveB = 1;
         *c->eventPopup = 1;
-        o->post(o->userData, 0x13e);
+        o->post(o->userData, MessageHealth);
     }
     if (*c->tutorialC == 0 && Player(c)->population >= 0x96) {
         o->tutorialFlag(o->userData, 1);

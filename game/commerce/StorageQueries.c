@@ -3,6 +3,9 @@
 #include "building/BuildingTypeIds.h"
 #include "core/MemoryFill.h"
 #include "core/PercentageScale.h"
+#include "commerce/ResourceIds.h"
+#include "commerce/TradeIds.h"
+#include "walker/WalkerMotionIds.h"
 
 /* Complete one-callee C translation of Pharaoh.exe 0x0045CE90. */
 int32_t GranaryResourceToSend(
@@ -19,11 +22,11 @@ int32_t GranaryResourceToSend(
         return -1;
     }
     if (wanted != 0) {
-        for (resource = 1; resource <= 8; ++resource) {
-            if (modes[resource] == 2u) return 0;
+        for (resource = Grain; resource <= GameMeat; ++resource) {
+            if (modes[resource] == StorageOrderGet) return 0;
         }
     }
-    for (resource = 1; resource <= 8; ++resource) {
+    for (resource = Grain; resource <= GameMeat; ++resource) {
         if (modes[resource] == 3u &&
             building->resourceStored[resource] != 0) {
             return resource;
@@ -221,7 +224,7 @@ void StorageOrdersScroll(uint32_t direction, int32_t displayMode,
 {
     int32_t visibleRows;
 
-    if (direction == 0u) {
+    if (direction == WalkerDirectionTop) {
         --*scroll;
         if (*scroll < 1) {
             *scroll = 1;

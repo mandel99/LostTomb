@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "ui/MessageIds.h"
 
 /* Complete C translation of Pharaoh.exe 0x004E1600. */
 int32_t CityMessageTextId(int32_t messageId)
@@ -14,21 +15,21 @@ int32_t CityMessageTextId(int32_t messageId)
 void CityMessageSetCategory(uint32_t message, uint32_t *category)
 {
     switch (message) {
-    case 0x71: case 0x76: case 0x77:
-    case 0x7a: case 0x7b: case 0x7c: case 0x7d:
-    case 0x7e: case 0x7f: case 0x80: case 0x81:
+    case MessageForeignArmyMonthsAway: case MessageForeignArmyYearAway: case MessageForeignArmyYearsAway:
+    case MessageBarbariansAttack: case MessageLegionAttacks: case MessagePharaohArmyMonthsAway: case MessagePharaohArmyYearAway:
+    case MessagePharaohArmyYearsAway: case MessageEgyptianArmyMonthsAway: case MessageEgyptianArmyYearAway: case MessageEgyptianArmyYearsAway:
         *category = 5;
         break;
-    case 0x82: case 0x135: case 0x13a:
+    case MessageRequest: case MessageCompliancePossibleDebens: case MessageCompliancePossibleStorageYards:
         *category = 4;
         break;
-    case 0x84:
+    case MessageGift:
         *category = 8;
         break;
-    case 0x87: case 0x88:
+    case MessageCityUnemployment: case MessageEmployeesNeeded:
         *category = 1;
         break;
-    case 0x12d: case 0x12e: case 0x12f:
+    case MessageIllness: case MessageDisease: case MessagePestilence:
         *category = 6;
         break;
     default:

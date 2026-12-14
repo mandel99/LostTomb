@@ -24,7 +24,7 @@ int32_t FishingTradeSelectDestination(const FishingTradeLive *c,int32_t building
     w->waitTicks=0;
     /* The native code allows subtracting four from a positive value below four. */
     boat->destinationPayload074=(uint16_t)(boat->destinationPayload074-4u);
-    w->actionState=9;
+    w->actionState=TradeShipActionToDock;
     w->destinationX=x;
     int32_t player=*c->currentPlayer;
     w->destinationY=y;

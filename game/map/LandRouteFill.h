@@ -2,9 +2,10 @@
 
 #include "map/ConstructionRoutes.h"
 #include "map/GridGeometry.h"
+#include "building/BuildingTypeIds.h"
 
 _Static_assert(sizeof(BuildingTypeRecord)==264 &&
-    offsetof(BuildingTypeRecord,buildingType)==16,
+    offsetof(BuildingTypeRecord,buildingType)==0x10,
     "native construction building stride and signed WORD type");
 
 typedef struct LandRouteFillContext {

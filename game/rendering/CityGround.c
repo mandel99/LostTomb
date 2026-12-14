@@ -6,6 +6,8 @@
 #include "map/SurfaceQueries.h"
 #include "runtime/PlatformMeasureSpeed.h"
 #include <stddef.h>
+#include "building/BuildMenuIds.h"
+#include "rendering/OverlayIds.h"
 
 _Static_assert(sizeof(CityGroundScan)==0x54 &&
  offsetof(CityGroundScan,cameraRow)==0x34 &&
@@ -88,7 +90,7 @@ static void DrawNormalTile(CityGroundContext *c,uint32_t tile,uint32_t x,uint32_
     }else if(central)ProfileTerrain(c,flags);
     *c->ambientTotal=*c->ambientTotal+1u;
     if(flags&0x20u){
-        c->buildings[0].buildingType=39;SoundCityMarkBuildingView(c->buildings,0,2,c->buildingSoundIds,*c->soundSuppressed,c->soundViews);
+        c->buildings[0].buildingType=Gardens;SoundCityMarkBuildingView(c->buildings,0,2,c->buildingSoundIds,*c->soundSuppressed,c->soundViews);
         tile=c->scan->tile;image=*c->currentImage;
     }
     if(foot&0x10u){image=*c->clearedImage;*c->currentImage=image;}
@@ -165,18 +167,18 @@ static void DrawOverlayTile(CityGroundContext *c,uint32_t tile,uint32_t x,uint32
     int special,prefix=1;
     special=SpecialBuilding(c->buildings[Building].buildingType);mode=*c->overlay;
     switch(mode){
-    case 27:if(!special){c->operations->drawOverlay27(c->operations->userData,x,y,0);return;}break;
-    case 28:if(!special){c->operations->drawOverlay28(c->operations->userData,x,y);return;}break;
-    case 33:a=1;b=0;break;
-    case 34:a=3;b=2;break;
-    case 35:a=6;b=5;break;
-    case 36:a=2;b=1;break;
-    case 37:a=4;b=3;break;
-    case 38:a=5;b=4;break;
-    case 39:a=13;b=9;break;
-    case 40:a=19;b=11;break;
-    case 41:a=17;b=10;break;
-    case 42:a=15;b=8;break;
+    case OverlayDesirability:if(!special){c->operations->drawOverlay27(c->operations->userData,x,y,0);return;}break;
+    case OverlayFertility:if(!special){c->operations->drawOverlay28(c->operations->userData,x,y);return;}break;
+    case OverlayGrain:a=1;b=0;break;
+    case OverlayChickpeas:a=3;b=2;break;
+    case OverlayPomegranates:a=6;b=5;break;
+    case OverlayFigs:a=2;b=1;break;
+    case OverlayMeat:a=4;b=3;break;
+    case OverlayGame:a=5;b=4;break;
+    case OverlayPottery:a=13;b=9;break;
+    case OverlayJewelry:a=19;b=11;break;
+    case OverlayLinen:a=17;b=10;break;
+    case OverlayBeer:a=15;b=8;break;
     default:prefix=0;break;
     }
     if(prefix&&!special){c->operations->drawResourceOverlay(c->operations->userData,x,y,a,b);return;}
@@ -187,9 +189,9 @@ static void DrawOverlayTile(CityGroundContext *c,uint32_t tile,uint32_t x,uint32
         return;
     }
     mode=*c->overlay;
-    if(mode==45){c->operations->drawOverlay45(c->operations->userData,x,y);return;}
-    if(mode==30){ActorWalkingNoOperation();return;}
-    if(mode==51||*c->alternateOverlay!=0){c->operations->drawOverlay51(c->operations->userData,x,y);return;}
+    if(mode==OverlayWater){c->operations->drawOverlay45(c->operations->userData,x,y);return;}
+    if(mode==OverlayNative){ActorWalkingNoOperation();return;}
+    if(mode==OverlayHideCliffs||*c->alternateOverlay!=0){c->operations->drawOverlay51(c->operations->userData,x,y);return;}
     foot=c->footprints[tile]&15u;flags=c->terrain[tile];
     if(flags&0x100u){
         *c->currentImage=c->images[tile];

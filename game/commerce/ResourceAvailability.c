@@ -36,10 +36,10 @@ uint8_t ResourceAvailable(const ResourceAvailableContext *c, int32_t resource)
     int32_t raw;
 
     if (resource == Bricks) {
-        if (c->sells(c->userData, 0x0c) != 0) {
+        if (c->sells(c->userData, Bricks) != 0) {
             return 1;
         }
-        return ResourceAvailable(c, 0x09) != 0 && ResourceAvailable(c, 0x0b) != 0;
+        return ResourceAvailable(c, Straw) != 0 && ResourceAvailable(c, Clay) != 0;
     }
     raw = RawMaterial(resource);
     if (c->sells(c->userData, resource) != 0) {
@@ -57,8 +57,8 @@ uint8_t ResourceAvailable(const ResourceAvailableContext *c, int32_t resource)
         }
         return c->canGet(c->userData, raw) != 0;
     }
-    if (c->sells(c->userData, 0x22) != 0) {
+    if (c->sells(c->userData, Lamps) != 0) {
         return 1;
     }
-    return ResourceAvailable(c, 0x1f) != 0 && ResourceAvailable(c, 0x0d) != 0;
+    return ResourceAvailable(c, Oil) != 0 && ResourceAvailable(c, Pottery) != 0;
 }

@@ -8,6 +8,8 @@
 #include "building/BuildingTypeIds.h"
 #include "ui/WindowIds.h"
 #include "core/MemoryFill.h"
+#include "commerce/WorkshopInputIds.h"
+#include "religion/GodIds.h"
 
 /* Complete one-callee C translation of Pharaoh.exe 0x0046A230. */
 void BuildingClearAll(
@@ -384,7 +386,7 @@ int32_t BuildingIsMansion(
     const BuildingTypeRecord *buildings, int32_t buildingId)
 {
     const int32_t type = buildings[buildingId].buildingType;
-    return type >= 0x4d && type <= 0x4f;
+    return type >= 0x4d && type <= DynastyMansion;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00459EF0. */
@@ -408,12 +410,12 @@ int32_t BuildingStoresTreasuryFunds(
 
 static int32_t WorkshopTypeAcceptsInput(int32_t type)
 {
-    if (type >= 0x6e && type <= 0x72) return 1;
+    if (type >= 0x6e && type <= Potter) return 1;
     switch (type) {
-    case 0x20: case 0x2f: case 0x33: case 0x35: case 0x4a: case 0x71:
-    case 0xb1: case 0xb2: case 0xbb: case 0xbc: case 0xbd: case 0xc2:
-    case 0xcb: case 0xcc: case 0xcd: case 0xe2: case 0xe7: case 0xe8:
-    case 0xe9:
+    case SenetHouse: case Mortuary: case ScribalSchool: case Library: case Shipwright: case Jeweler:
+    case CarpentersGuild: case BricklayersGuild: case VillagePalaceUp: case TownPalaceUp: case CityPalace: case CattleRanch:
+    case PapyrusMaker: case Brickworks: case ChariotMaker: case Zoo: case ArtisansGuild: case LampMaker:
+    case PaintMaker:
         return 1;
     default:
         return 0;
@@ -423,31 +425,31 @@ static int32_t WorkshopTypeAcceptsInput(int32_t type)
 static int16_t WorkshopResourceModel(int32_t resource)
 {
     switch (resource) {
-    case Meat: return 0x15;
-    case GameMeat: return 0x16;
-    case Straw: return 0x0d;
-    case Weapons: return 8;
-    case Clay: return 5;
-    case Bricks: return 7;
-    case Pottery: return 0x18;
-    case Barley: return 9;
-    case Beer: return 0x13;
-    case Flax: return 1;
-    case Linen: return 0x10;
-    case Gems: return 10;
-    case Wood: return 4;
-    case Gold: return 0x0f;
-    case Reeds: return 0x0b;
-    case Papyrus: return 0x0c;
-    case PlainStone: return 3;
-    case Limestone: return 6;
-    case Chariots: return 0x0e;
-    case Copper: return 0x11;
-    case Sandstone: return 0x12;
-    case Oil: return 0x17;
-    case Henna: return 0x14;
-    case Paint: return 0x19;
-    case Lamps: return 0x1a;
+    case Meat: return WorkshopInputMeat;
+    case GameMeat: return WorkshopInputGameMeat;
+    case Straw: return WorkshopInputStraw;
+    case Weapons: return WorkshopInputWeapons;
+    case Clay: return WorkshopInputClay;
+    case Bricks: return WorkshopInputBricks;
+    case Pottery: return WorkshopInputPottery;
+    case Barley: return WorkshopInputBarley;
+    case Beer: return WorkshopInputBeer;
+    case Flax: return WorkshopInputFlax;
+    case Linen: return WorkshopInputLinen;
+    case Gems: return WorkshopInputGems;
+    case Wood: return WorkshopInputWood;
+    case Gold: return WorkshopInputGold;
+    case Reeds: return WorkshopInputReeds;
+    case Papyrus: return WorkshopInputPapyrus;
+    case PlainStone: return WorkshopInputPlainStone;
+    case Limestone: return WorkshopInputLimestone;
+    case Chariots: return WorkshopInputChariots;
+    case Copper: return WorkshopInputCopper;
+    case Sandstone: return WorkshopInputSandstone;
+    case Oil: return WorkshopInputOil;
+    case Henna: return WorkshopInputHenna;
+    case Paint: return WorkshopInputPaint;
+    case Lamps: return WorkshopInputLamps;
     default: return -1;
     }
 }
@@ -455,10 +457,10 @@ static int16_t WorkshopResourceModel(int32_t resource)
 static int32_t WorkshopCapacity(int32_t type)
 {
     switch (type) {
-    case 0x20: case 0x33: return 300;
-    case 0x2f: case 0x35: return 500;
-    case 0x54: case 0x55: case 0x56: case 0x57:
-    case 0xb8: case 0xbb: case 0xbc: case 0xbd:
+    case SenetHouse: case ScribalSchool: return 300;
+    case Mortuary: case Library: return 500;
+    case VillagePalace: case TownPalace: case TaxCollector: case TaxCollectorUp:
+    case Courthouse: case VillagePalaceUp: case TownPalaceUp: case CityPalace:
         return 100000;
     default:
         return 200;
@@ -579,9 +581,9 @@ int32_t QuarryImageGroup(int32_t resource)
 uint8_t BuildingTypeIsMonument(int32_t type)
 {
     switch (type) {
-        case 0xb7: case 0xcf: case 0xd0: case 0xd2: case 0xd5:
-        case 0xde: case 0xe1: case 0xe3: case 0xe4: case 0xe5:
-        case 0xe6: case 0xea: case 0xeb: case 0xec:
+        case Pyramid: case SmallObelisk: case LargeObelisk: case Sphinx: case SunTemple:
+        case Mausoleum: case AlexandriaLibrary: case Caesareum: case Lighthouse: case SmallRoyalTomb:
+        case AbuSimbel: case MediumRoyalTomb: case LargeRoyalTomb: case GrandRoyalTomb:
             return 1;
         default:
             return 0;
@@ -660,10 +662,10 @@ bool ConstructionCancel(ConstructionCancelState *state,
     BuildingTypeRecord *buildings)
 {
     const bool changed = state->currentWindow != WindowCity ||
-        state->editorConstructionTool != 0;
+        state->editorConstructionTool != BuildingNone;
 
     state->currentWindow = WindowCity;
-    state->editorConstructionTool = 0;
+    state->editorConstructionTool = BuildingNone;
     state->canalConnectorDragStarted = 0;
     state->field6059dc = 0;
     state->field6059e0 = 0;
@@ -871,11 +873,11 @@ int32_t BuildingHouseTaxIncome(
 int32_t BuildingTypeGroupIndex(int32_t type)
 {
     switch (type) {
-    case 0x3c: case 0x41: return 0;
-    case 0x3d: case 0x42: return 1;
-    case 0x3e: case 0x43: return 2;
-    case 0x3f: case 0x44: return 3;
-    case 0x40: case 0x45: return 4;
+    case TempleOsiris: case TempleComplexOsiris: return Osiris;
+    case TempleRa: case TempleComplexRa: return Ra;
+    case TemplePtah: case TempleComplexPtah: return Ptah;
+    case TempleSeth: case TempleComplexSeth: return Seth;
+    case TempleBast: case TempleComplexBast: return Bast;
     default: return -1;
     }
 }
@@ -918,7 +920,7 @@ int32_t BuildingMainPartId(
 uint8_t WalkerTypeIsDangerousAnimal(int32_t type)
 {
     switch (type) {
-    case 0x52: case 0x53: case 0x54: case 0x66: case 0x67: case 0x68: return 1;
+    case Crocodile: case Hyena: case Hippo: case Asp: case Lion: case Scorpion: return 1;
     default: return 0;
     }
 }
@@ -929,7 +931,7 @@ uint8_t WalkerTypeIsDangerousAnimal(int32_t type)
 uint8_t WalkerTypeIsBoat(int32_t type)
 {
     switch (type) {
-    case 0x19: case 0x4d: case 0x4e: case 0x5c: case 0x5d: case 100: case 0x65: return 1;
+    case FishingBoat: case Transport: case Warship: case EnemyTransport: case EnemyWarship: case EgyptianWarship: case EgyptianTransport: return 1;
     default: return 0;
     }
 }
@@ -938,8 +940,8 @@ uint8_t WalkerTypeIsBoat(int32_t type)
 uint8_t BuildingTypeAllowedOnFloodplain(int32_t type)
 {
     switch (type) {
-    case 5: case 8: case 9: case 0x5a: case 100: case 101: case 102:
-    case 103: case 104: case 105: case 196: case 224: return 1;
+    case Road: case IrrigationDitch: case ClearLand: case WaterLift: case BarleyFarm: case FlaxFarm: case GrainFarm:
+    case LettuceFarm: case PomegranatesFarm: case ChickpeasFarm: case FigFarm: case HennaFarm: return 1;
     default: return 0;
     }
 }
@@ -1134,12 +1136,7 @@ void GameTickUpdateTombMaterialRequests(
     uint8_t *smallRoyalTombRequest, uint8_t *mediumRoyalTombRequest,
     uint8_t *largeRoyalTombRequest, uint8_t *grandRoyalTombRequest)
 {
-    enum {
-        WalkerTombWorker = 85,
-         
-         
-    };
-    static const int16_t buildingTypes[4] = {
+        static const int16_t buildingTypes[4] = {
         SmallRoyalTomb, MediumRoyalTomb, LargeRoyalTomb, GrandRoyalTomb
     };
     uint8_t *const request[4] = {
@@ -1152,7 +1149,7 @@ void GameTickUpdateTombMaterialRequests(
     for (int32_t i = 0; i < 4; ++i) if (*request[i] != 0) marked[i] = 1;
     for (int32_t i = 0; i < WalkerRecordCount; ++i) {
         const WalkerQueryRecord *const walker = &walkers[i];
-        if (walker->type != WalkerTombWorker ||
+        if (walker->type != Laborer ||
             (walker->actionState != LaborerActionGoingToStorage && walker->actionState != LaborerActionAtStorage &&
              walker->actionState != LaborerActionHaulingToTomb)) {
             continue;
@@ -1342,7 +1339,7 @@ int32_t HousePopulationCalculateTypes(
         const uint8_t state = building->state;
         const int32_t population = building->housePopulation;
         const int16_t level = building->subtype;
-        if (state == 0 || state == 5 || state == 2 || state == 6 ||
+        if (state == BuildingStateUnused || state == BuildingStateDeletedByGame || state == BuildingStateUndo || state == BuildingStateDeletedByPlayer ||
             building->houseSize == 0) continue;
         total += population;
         if (level < 2) player->peopleInHuts += population;
@@ -1460,7 +1457,7 @@ uint32_t BuildingHouseCanExpand(
     int32_t pass;
     for (pass = 0; pass < 3; ++pass) {
         int32_t direction;
-        for (direction = 0; direction < 4; ++direction) {
+        for (direction = WalkerDirectionTop; direction < 4; ++direction) {
             const int32_t base = house->gridOffset + directionOffsets[direction];
             int32_t count = 0;
             int32_t index;
@@ -1557,7 +1554,7 @@ void BuildingHouseRepairMapPosition(
         }
         tile += gridBorderSize;
     }
-    house->state = 4;
+    house->state = BuildingStateRubble;
     ++*repairFailures;
 }
 

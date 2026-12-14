@@ -1,15 +1,17 @@
 #include "walker/ReedGathererLive.h"
 #include "walker/WalkerActionIds.h"
 #include "walker/WalkerMotionIds.h"
+#include "walker/TerrainUsageIds.h"
+#include "walker/WalkerStateIds.h"
 
 enum { GatherTicks = 300, RestTicks = 100, SearchDelay = 10, ReedsFull = 0xff,
-    WalkerStateAlive = 1, WalkerStateDead = 2, MapWidth = 228 };
+      MapWidth = 228 };
 
 void WalkerReedGathererActionLive(const ReedGathererLive *c)
 {
     int32_t id = *c->currentWalker, speed, home, direction;
     WalkerQueryRecord *w = &c->walkers[id];
-    w->terrainUsage = 3;
+    w->terrainUsage = TerrainUsagePreferRoads;
     w->isGhost = 0;
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     home = w->buildingId;

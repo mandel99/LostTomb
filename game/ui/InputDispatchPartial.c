@@ -5,6 +5,7 @@
 #include "commerce/EmpireQueries.h"
 #include <math.h>
 #include <stddef.h>
+#include "ui/AdvisorIds.h"
 /* All integer coordinates wrap at 32 bits. No original absolute addresses
    are dereferenced; table pointers are relocated by the integration layer. */
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
@@ -44,7 +45,7 @@ static const GenericBranch simple[]={
 static const GenericBranch *FindSimple(uint8_t w){for(unsigned i=0;i<sizeof simple/sizeof simple[0];++i)if(simple[i].window==w)return &simple[i];return 0;}
 bool InputDispatchPartialSupports(uint8_t w){
  if(FindSimple(w))return true;
- switch(w){case WindowEditorEmpireMap:case WindowCity:case WindowAdvisors:case WindowCityOverlayMenu:case WindowNumericInput:case WindowSelectList:case WindowSelectListAlt:case WindowTradeRouteOpened:case WindowMissionEnd:case WindowMapSelection:case WindowSummaryAdvice:case WindowResourceSettings:case WindowWorldMap:case WindowCitySidebarSlide:case WindowCityTopMenu:case 0x04:case WindowMessageDialog:case WindowCityBuildMenu:case WindowBuildingInfo:case WindowSoundOptions:case WindowSpeedOptions:case WindowMessageList:case 0x12:case WindowVideo:case WindowCampaignMenu:case WindowEditorEvent:case 0x37:case 0x38:case 0x39:case 0x3a:case WindowLogoScreen:case WindowPopup:case WindowIntroVideo:case WindowCreditsVideo:case WindowCampaignTransition:case WindowMissionWon:case WindowLogoVideo:case WindowDifficultyOptions:case 0x47:case WindowVideoPlayer:case WindowGodHelp:case WindowNameList:case WindowHighScores:case 0x54:case WindowCheatInput:case WindowFileDialog:case WindowMapFileDialog:case WindowEditorEventList:case WindowLaborPriority:case WindowFestival:case WindowHoldFestival:case WindowDonate:case WindowBurialProvisions:case WindowPlayerSelection:case WindowMainMenu:case WindowDisplayConfirm:case WindowNameInput:case WindowMissionChoice:case WindowMissionBriefing:case WindowMissionBriefingAlt:case WindowLegionCommand:case WindowFortLegionCommand:case WindowTransportCommand:case WindowWarshipCommand:return true;default:return false;}
+ switch(w){case WindowEditorEmpireMap:case WindowCity:case WindowAdvisors:case WindowCityOverlayMenu:case WindowNumericInput:case WindowSelectList:case WindowSelectListAlt:case WindowTradeRouteOpened:case WindowMissionEnd:case WindowMapSelection:case WindowSummaryAdvice:case WindowResourceSettings:case WindowWorldMap:case WindowCitySidebarSlide:case WindowCityTopMenu:case WindowTimedTransition:case WindowMessageDialog:case WindowCityBuildMenu:case WindowBuildingInfo:case WindowSoundOptions:case WindowSpeedOptions:case WindowMessageList:case WindowCityAlternate:case WindowVideo:case WindowCampaignMenu:case WindowEditorEvent:case WindowEndPicture1:case WindowEndPicture2:case WindowEndPicture3:case WindowEndNotice:case WindowLogoScreen:case WindowPopup:case WindowIntroVideo:case WindowCreditsVideo:case WindowCampaignTransition:case WindowMissionWon:case WindowLogoVideo:case WindowDifficultyOptions:case WindowEditorEmpireWarning:case WindowVideoPlayer:case WindowGodHelp:case WindowNameList:case WindowHighScores:case WindowModalMessageBox:case WindowCheatInput:case WindowFileDialog:case WindowMapFileDialog:case WindowEditorEventList:case WindowLaborPriority:case WindowFestival:case WindowHoldFestival:case WindowDonate:case WindowBurialProvisions:case WindowPlayerSelection:case WindowMainMenu:case WindowDisplayConfirm:case WindowNameInput:case WindowMissionChoice:case WindowMissionBriefing:case WindowMissionBriefingAlt:case WindowLegionCommand:case WindowFortLegionCommand:case WindowTransportCommand:case WindowWarshipCommand:return true;default:return false;}
 }
 bool InputDispatchPartial(const InputDispatchPartialContext *c){
  uint8_t w=*c->window;
@@ -59,15 +60,15 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
  switch(w){
  case WindowCampaignMenu:{int32_t n=o->campaignCount(u);if(n>0&&o->imageButtons(u,*c->originX,*c->originY,c->campaignImages,n))break;
   if(!Generic(c,c->generic[w],11,0,c->originX,c->originY,0,0)&&*c->rightF8&&(*c->campaignGateA==1||!*c->campaignGateB))o->showMainMenu(u);break;}
- case 0x04:TimedWindowTransitionDispatch(c->timed);break;
+ case WindowTimedTransition:TimedWindowTransitionDispatch(c->timed);break;
  case WindowPopup:PopupMessageHandleInput(c->popup,c->popupOps);break;
  case WindowIntroVideo:case WindowCreditsVideo:case WindowLogoVideo:{*c->videoSystemState=2;o->clearVideoBuffer(u);
   int32_t dx=w==WindowCreditsVideo?640:500,dy=w==WindowCreditsVideo?480:292;
-  (void)SmackerWindowVideoStart(c->smacker,w==WindowCreditsVideo?c->credits:w==WindowIntroVideo?c->intro:c->logo,Add(*c->width,-dx)/2,Add(*c->height,-dy)/2,1,w==WindowCreditsVideo?0x3c:w==WindowIntroVideo?0x41:0x40,c->smackerOpen);break;}
+  (void)SmackerWindowVideoStart(c->smacker,w==WindowCreditsVideo?c->credits:w==WindowIntroVideo?c->intro:c->logo,Add(*c->width,-dx)/2,Add(*c->height,-dy)/2,1,w==WindowCreditsVideo?WindowLogoScreen:w==WindowIntroVideo?WindowCreditsVideo:WindowIntroVideo,c->smackerOpen);break;}
  case WindowCampaignTransition:*c->transitionReset=0;o->prepareCampaignTransition(u);TimedWindowTransitionStart(c->timedStart,2,WindowMissionEnd,1000);break;
  case WindowMissionWon:{int n=(*c->campaignOption>=2||*c->campaignBlock!=0||*c->campaignExtra!=0)?3:1;
   (void)Generic(c,c->generic[w],n,0,c->campaignX,c->campaignY,0,0);break;}
- case 0x12:if(*c->editorMode!=EditorModeMapEditor&&!*c->sidebarMode)(void)o->buttons(u,*c->sidebarX,24,c->sidebarButton,1);break;
+ case WindowCityAlternate:if(*c->editorMode!=EditorModeMapEditor&&!*c->sidebarMode)(void)o->buttons(u,*c->sidebarX,24,c->sidebarButton,1);break;
  case WindowCityBuildMenu:
   if(*c->rightF8){Go(c,1);break;}if(CityBuildMenuHandleInput(c->buildMenu))break;
   if(*c->editorMode==EditorModeMapEditor&&o->imageButtons(u,*c->sidebarX,30,c->editorImages,*c->editorVariant?2:15)){*c->mouseHandled=1;break;}
@@ -88,19 +89,19 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
  case WindowSoundOptions:case WindowSpeedOptions:if(*c->rightF8){Go(c,1);break;}if(!Generic(c,c->generic[w],w==0x0b?6:2,0,c->originX,c->originY,0,0)){
   (void)o->squareButtons(u,Add(*c->originX,w==0x0b?208:128),Add(*c->originY,w==0x0b?60:40),w==0x0b?c->square0b:c->square0c,w==0x0b?8:4);}break;
  case WindowEditorEvent:if(*c->rightF7)o->eventEditorBack(u);else (void)Generic(c,c->generic[w],30,0,c->originX,c->originY,0,0);break;
- case 0x47:if(*c->rightF7)Go(c,0x15);break;
- case 0x37:if(*c->rightF8||*c->left03)Go(c,0x38);break;
- case 0x38:case 0x39:if(*c->rightF8||*c->left03){*c->videoExit=1;*c->redraw=1;}break;
- case 0x3a:if(*c->rightF8||*c->left03)Go(c,0);break;
+ case WindowEditorEmpireWarning:if(*c->rightF7)Go(c,0x15);break;
+ case WindowEndPicture1:if(*c->rightF8||*c->left03)Go(c,0x38);break;
+ case WindowEndPicture2:case WindowEndPicture3:if(*c->rightF8||*c->left03){*c->videoExit=1;*c->redraw=1;}break;
+ case WindowEndNotice:if(*c->rightF8||*c->left03)Go(c,0);break;
  case WindowLogoScreen:if(*c->rightF8||*c->left04)Go(c,0);break;
  case WindowNameList:if(*c->rightF8){*c->input20998=0;Go(c,0x36);}break;
  case WindowGodHelp:if(*c->rightF8)Go(c,7);break;
  case WindowHighScores:if(*c->rightF8)Go(c,0);else if(!o->highScoresDrag(u))(void)o->imageButtons(u,*c->originX,*c->originY,c->scoresImages,2);break;
- case 0x54:(void)Generic(c,c->generic[w],0,c->dynamicCount,0,0,0,0);break;
+ case WindowModalMessageBox:(void)Generic(c,c->generic[w],0,c->dynamicCount,0,0,0,0);break;
  case WindowCheatInput:o->finalWindowInput(u);break;
  case WindowFileDialog:case WindowMapFileDialog:{
   o->textInput(u,w==0x0d?2:4);
-  if(*c->input20998){*c->input20998=0;*c->buttonParameter=1;if(w==0x0d)o->saveAccept(u);else o->settingsAccept(u);}
+  if(*c->input20998){*c->input20998=0;*c->buttonParameter=1;if(w==WindowFileDialog)o->saveAccept(u);else o->settingsAccept(u);}
   if(w==0x0d&&*c->rightF8){uint8_t next=*c->returnWindow;*c->rightF8=0;Go(c,next);break;}
   if(w==0x10&&*c->rightF7){Go(c,1);break;}
   if(Generic(c,c->generic[w],12,0,c->originX,c->originY,0,0))break;
@@ -129,7 +130,7 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
   SquareButtonRecord *t=w==0x2d?c->square2d:c->square4c;
   o->squareTip(u,Add(*c->panelX,dx),Add(*c->panelY,dy),t,2,10);
   (void)o->squareButtons(u,Add(*c->panelX,dx),Add(*c->panelY,dy),t,2);
-  if(w==0x4c)o->squareDraw(u,Add(*c->panelX,dx),Add(*c->panelY,dy),t,2);
+  if(w==WindowBurialProvisions)o->squareDraw(u,Add(*c->panelX,dx),Add(*c->panelY,dy),t,2);
   break;}
  case WindowPlayerSelection:{
   if(o->playerDrag(u))break;
@@ -151,14 +152,14 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
   o->cityCursor(u);
   if(!*c->sidebarMode){o->citySidebarHover(u);if(o->citySidebarInput(u,1))break;}
   CameraScrollApply(c->camera,CameraScrollDirection(c->cameraInput));
-  if(*c->rightF8){*c->window=WindowCity;if(w==0x1f)*c->selectedShip=0;if(w==0x20)*c->selectedTransport=0;o->cityClearOverlay(u);*c->redraw=1;break;}
-  o->cityCursor(u);if(*c->left03){if(w==0x1e)o->cityOrder1e(u);else if(w==0x49)o->cityOrder49(u);else if(w==0x1f)o->cityOrder1f(u);else o->cityOrder20(u);}break;
+  if(*c->rightF8){*c->window=WindowCity;if(w==WindowTransportCommand)*c->selectedShip=0;if(w==WindowWarshipCommand)*c->selectedTransport=0;o->cityClearOverlay(u);*c->redraw=1;break;}
+  o->cityCursor(u);if(*c->left03){if(w==WindowLegionCommand)o->cityOrder1e(u);else if(w==WindowFortLegionCommand)o->cityOrder49(u);else if(w==WindowTransportCommand)o->cityOrder1f(u);else o->cityOrder20(u);}break;
  case WindowCity:{
   *c->cityInputReset=0;
   const MenuBarFocusRecord *menu=*c->editorMode==EditorModeMapEditor?c->menuEditor:c->menuNormal;
   *c->hoverHeader=o->topMenuFocus(u,menu,4);
   if(o->topMenuSelect(u,menu,4))break;
-  if(*c->editorMode==0)o->tutorialUpdate(u);
+  if(*c->editorMode==EditorModeGame)o->tutorialUpdate(u);
   CameraScrollApply(c->camera,CameraScrollDirection(c->cameraInput));
   if(*c->editorMode==EditorModeMapEditor){
    if(*c->editorVariant>0){
@@ -203,7 +204,7 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
   if(*c->rightF8){ScenarioPlayerRuntime *p=Player(c);Go(c,1);p->resourceListFilter=0;break;}
   int32_t advisor=*c->advisorKind;
   static const uint8_t counts[15]={0,9,20,20,8,4,0,2,0,0,0,1,0,12,8};
-  if(advisor==6){
+  if(advisor==AdvisorTrade){
    int32_t rows=*c->advisorRows,n=Add(rows>15?15:rows,3);
    GenericButton *t=c->advisorButtons[6];
    int32_t hit=o->focus(u,*c->panelX,*c->panelY,t,n,*c->originX,*c->originY);
@@ -212,8 +213,8 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
    if(!o->buttons(u,*c->panelX,*c->panelY,t,n))o->advisorScroll(u);
   }else if(advisor>=0&&advisor<15){
    if(counts[advisor]&&Generic(c,c->advisorButtons[advisor],counts[advisor],0,c->panelX,c->panelY,0,0))break;
-   if(advisor==11)(void)Generic(c,c->advisorExtra,5,0,c->panelX,c->panelY,0,0);
-   if(advisor==1||advisor==12){SquareButtonRecord *t=advisor==1?c->advisorSquare1:c->advisorSquare12;
+   if(advisor==AdvisorReligion)(void)Generic(c,c->advisorExtra,5,0,c->panelX,c->panelY,0,0);
+   if(advisor==AdvisorLabor||advisor==AdvisorFinance){SquareButtonRecord *t=advisor==1?c->advisorSquare1:c->advisorSquare12;
     o->squareTip(u,*c->panelX,*c->panelY,t,2,10);(void)o->squareButtons(u,*c->panelX,*c->panelY,t,2);}
   }break;}
  case WindowCityOverlayMenu:

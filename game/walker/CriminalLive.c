@@ -4,11 +4,14 @@
 #include "scenario/PlayerRecord.h"
 #include "core/PercentageAdjust.h"
 #include <stddef.h>
+#include "walker/TerrainUsageIds.h"
+#include "building/BuildingStateIds.h"
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(BuildingTypeRecord,moneyValue)==0xb8 && offsetof(BuildingTypeRecord,roadAccessX)==0x26 &&
     offsetof(WalkerQueryRecord,criminalTargetId)==0x5e, "thief fields");
 
 enum { ThiefFrames = 12, LurkTicks = 40, UnseenTheftTicks = 10, UnseenTheftAmount = 100,
-    Arrived = 8, Blocked = 9, Lost = 10, WalkerStateDead = 2, BuildingInUse = 1,
+    Arrived = 8, Blocked = 9, Lost = 10,  
     SavingsTheftWarning = 0x67, PalaceTheftWarning = 0xc5, TreasuryTheftWarning = 0xc6,
     StorehouseTheftWarning = 0x66, UnseenTheftWarning = 0xcb };
 
@@ -39,7 +42,7 @@ static void ThiefRob(const ThiefLive *c, int32_t buildingId)
     const BuildingTypeRecord *b = &c->buildings[buildingId];
     int32_t percent = ThiefStealPercent[*c->difficulty], amount;
     ScenarioPlayerRuntime *p;
-    if (buildingId == 0 || b->state != BuildingInUse) return;
+    if (buildingId == 0 || b->state != BuildingStateInUse) return;
     if (BuildingIsMansion(c->buildings, buildingId)) {
         p = CurrentPlayer(c);
         amount = AdjustByPercentage(p->personalSavings, percent);
@@ -74,7 +77,7 @@ void WalkerThiefActionLive(const ThiefLive *c)
     WalkerQueryRecord *w = &c->walkers[id];
     const BuildingTypeRecord *b;
     ScenarioPlayerRuntime *p;
-    w->terrainUsage = 1;
+    w->terrainUsage = TerrainUsageRoads;
     w->cartImageId = 0;
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     if (++w->animationFrame >= ThiefFrames) w->animationFrame = 0;
@@ -146,7 +149,7 @@ static void TombRobberRob(const TombRobberLive *c, int32_t buildingId)
     const BuildingTypeRecord *b = &c->buildings[buildingId];
     int32_t type, penalty = 0;
     ScenarioPlayerRuntime *p;
-    if (buildingId == 0 || b->state != BuildingInUse) return;
+    if (buildingId == 0 || b->state != BuildingStateInUse) return;
     type = b->buildingType;
     if (type == MausoleumType && b->runtimeValue016 == MonumentFinished) {
         c->postWarning(c->userData, MausoleumRobbedWarning, 0, 0);

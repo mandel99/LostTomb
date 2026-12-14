@@ -1,6 +1,7 @@
 #include "ui/ResourceSettingsLive.h"
 #include "commerce/ResourceIds.h"
 #include "scenario/PlayerRecord.h"
+#include "commerce/TradeIds.h"
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t Sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
 static ScenarioPlayerRuntime*Player(const ResourceSettingsLive*c){return (ScenarioPlayerRuntime*)(void*)c->players+*c->currentPlayer;}
@@ -57,10 +58,10 @@ void ResourceSettingsDrawLive(const ResourceSettingsLive*c){
     d->text(d->userData,0x17,*c->resource,X(c,0x3c),Y(c,0x89),c->g.fonts[FontTitle],0,*c->g.originX,*c->g.originY);
     int impOn=1,expOn=1,imp,exp;
     switch(Player(c)->tradeStatus[*c->resource]){
-    case 0:imp=ImportLabel(c,&impOn);exp=ExportLabel(c,&expOn);break;
-    case 1:imp=0x13;exp=ExportLabel(c,&expOn);break;
-    case 2:exp=0x14;imp=ImportLabel(c,&impOn);break;
-    case 3:imp=0x2b;exp=ExportLabel(c,&expOn);break;
+    case TradeStatusNone:imp=ImportLabel(c,&impOn);exp=ExportLabel(c,&expOn);break;
+    case TradeStatusImport:imp=0x13;exp=ExportLabel(c,&expOn);break;
+    case TradeStatusExport:exp=0x14;imp=ImportLabel(c,&impOn);break;
+    case TradeStatusImportAsNeeded:imp=0x2b;exp=ExportLabel(c,&expOn);break;
     default:exp=0x2c;imp=ImportLabel(c,&impOn);break;
     }
     int32_t i=*c->resource==Straw?1:*c->resource;

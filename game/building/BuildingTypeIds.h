@@ -101,6 +101,7 @@ typedef enum BuildingTypeId {
     NativeCrops = 93,
     MilitaryAcademy = 94,
     Recruiter = 95,
+    Oracle = 98,
     BurningRuin = 99,
     BarleyFarm = 100,
     FlaxFarm = 101,

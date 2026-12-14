@@ -1,4 +1,5 @@
 #include "map/ConstructionFootprint.h"
+#include "map/OrientationIds.h"
 
 _Static_assert(sizeof(void *)!=4 || offsetof(FloodTile,isFloodplain)==24,
     "native flood object flag is BYTE+18");
@@ -102,7 +103,7 @@ int32_t MapWaterDetermineOrientationSize2(ConstructionFootprintContext *c,
     if((int32_t)x<0||(int32_t)y<0)return 999;
     if((int32_t)(x+1u)>=c->surface->map->width)return 999;
     if((int32_t)(y+1u)>=c->surface->map->height)return 999;
-    *c->adjustedOrientation=0;base=(uint32_t)c->surface->map->origin+y*228u+x;
+    *c->adjustedOrientation=OrientationTop;base=(uint32_t)c->surface->map->origin+y*228u+x;
     do{
         cost=0;matched=0;
         for(i=0;i<4u;++i){
@@ -154,10 +155,10 @@ void GatehouseMarkConstruction(ConstructionFootprintContext *c,
         else if(layout==1u){x=(uint32_t)record->dy+(uint32_t)xIn;y=(uint32_t)record->dx+(uint32_t)yIn;}
         else{x=(uint32_t)xIn;y=(uint32_t)yIn;}
         orientation=(uint32_t)*c->surface->orientation;
-        if(orientation!=0u){
+        if(orientation!=OrientationTop){
             size=(uint32_t)record->size;
-            if(orientation==2u)x+=size-1u;
-            else if(orientation==4u){x+=size-1u;y+=size-1u;}
+            if(orientation==OrientationRight)x+=size-1u;
+            else if(orientation==OrientationBottom){x+=size-1u;y+=size-1u;}
             else y+=size-1u;
         }
         size=(uint32_t)record->size;

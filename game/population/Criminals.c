@@ -152,7 +152,7 @@ void CriminalsSpawn(CriminalContext *c, int32_t buildingId, uint8_t robber)
             b->size, 2))
         return;
     w = c->createWalker(c->user, b->player, robber ? Robber : Thief,
-        *c->roadX, *c->roadY, 4);
+        *c->roadX, *c->roadY, WalkerDirectionBottom);
     if (w == 0)
         return;
     b->walkerId = (int16_t)w;

@@ -1,6 +1,7 @@
 #include "ui/FileMenuDrawLive.h"
 #include "runtime/FileExtensionOperations.h"
 #include <stddef.h>
+#include "editor/EditorToolIds.h"
 static int32_t Add(int32_t a,int32_t b) {return (int32_t)((uint32_t)a+(uint32_t)b);}
 void UiEditorToolLabelsLive(const FileMenuDrawContext *c) {
     static const int32_t entries[]={0,1,2,3,0xa6,0xa7,0xdf,7};
@@ -78,7 +79,7 @@ void UiEditorStatusDrawLive(const EditorStatusDrawContext *c) {
     EditorLine(c,49,*c->tool,x,177,0xfac1);
     uint16_t color;
     switch(*c->tool) {
-    case 0:case 1:case 2:case 4:case 5:case 6:case 11:case 12:case 26:case 30:case 33:color=0xfac1;break;
+    case EditorActionClear:case EditorActionTrees:case EditorActionWater:case EditorActionShrub:case EditorActionRock:case EditorActionMeadow:case EditorActionRaiseLand:case EditorActionLowerLand:case EditorActionFloodplain:case EditorActionDune:case EditorActionMonumentRock:color=0xfac1;break;
     default:color=0x4208; /* 0xFAC1 + 0xFFFF4747 */ break;
     }
     EditorLine(c,48,*c->brush,x,193,color);

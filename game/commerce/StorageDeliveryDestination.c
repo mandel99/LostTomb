@@ -134,7 +134,7 @@ int32_t FoodDeliveryDestination(const FoodDestinationContext *c,
     int32_t stop, index, selected;
     BuildingTypeRecord *b;
 
-    if (*c->editorActive != 0 || resource < 1 || resource > 8) {
+    if (*c->editorActive != 0 || resource < Grain || resource > GameMeat) {
         return 0;
     }
     stop = ((const ScenarioPlayerRuntime *)(const void *)c->players

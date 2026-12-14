@@ -1,5 +1,6 @@
 /* Tile-mask previews: four checked squares and the sun temple footprint. */
 #include "rendering/ConstructionGhostParts.h"
+#include "map/OrientationIds.h"
 
 _Static_assert(sizeof(GatehouseImagePart) == 16 && sizeof(MonumentImagePart) == 0x34,
     "native ghost square and sun temple part records");
@@ -68,12 +69,12 @@ void GhostDrawSunTemple(const GhostPartsContext *c)
         int32_t y = *c->tileHeight + py + p[7 + rotation];
 
         if (size > 1) {
-            if (*c->viewOrientation == 2) {
+            if (*c->viewOrientation == OrientationRight) {
                 x += (size - 1) * stepX;
                 y -= (size - 1) * stepY;
-            } else if (*c->viewOrientation == 4) {
+            } else if (*c->viewOrientation == OrientationBottom) {
                 y -= (size - 1) * stepY * 2;
-            } else if (*c->viewOrientation == 6) {
+            } else if (*c->viewOrientation == OrientationLeft) {
                 x -= (size - 1) * stepX;
                 y -= (size - 1) * stepY;
             }
@@ -127,12 +128,12 @@ void GhostDrawGatehouse(const GhostPartsContext *c)
             tx = q->dy + x;
             ty = q->dx + y;
         }
-        if (*c->viewOrientation == 2) {
+        if (*c->viewOrientation == OrientationRight) {
             tx += q->size - 1;
-        } else if (*c->viewOrientation == 4) {
+        } else if (*c->viewOrientation == OrientationBottom) {
             tx += q->size - 1;
             ty += q->size - 1;
-        } else if (*c->viewOrientation != 0) {
+        } else if (*c->viewOrientation != OrientationTop) {
             ty += q->size - 1;
         }
         group = c->partImageGroups[i];

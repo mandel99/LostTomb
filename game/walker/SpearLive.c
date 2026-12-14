@@ -3,6 +3,7 @@
 #include "walker/WalkerTypeIds.h"
 #include "military/FormationIds.h"
 #include <stddef.h>
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(NativeLegionRecord,layoutActive05a)==0x5a && offsetof(NativeLegionRecord,strength)==0x7a &&
     offsetof(NativeLegionRecord,missileAttackTimeout)==0x5e && offsetof(NativeLegionRecord,enemyType)==0x6a &&
     offsetof(WalkerQueryRecord,progressOnTile)==0x39 && offsetof(WalkerQueryRecord,maximumHitPoints)==0x12c &&
@@ -10,10 +11,10 @@ _Static_assert(offsetof(NativeLegionRecord,layoutActive05a)==0x5a && offsetof(Na
     offsetof(NativeLegionRecord,direction)==0x6b && offsetof(NativeLegionRecord,movementMode)==0x2a &&
     offsetof(NativeLegionRecord,strengthClass)==4,"spear fields");
 
-enum { SpearMaxTicks = 120, WalkerStateDead = 2, WalkerCorpse = 4, MaxDefense = 20,
-    TypeEnemyShip = 0x2b, TypeBoatA = 0x4d, TypeBoatB = 0x4e, TypeBoatC = 0x19, EnemyTypeFour = 4 };
+enum { SpearMaxTicks = 120,   MaxDefense = 20,
+        EnemyTypeFour = 4 };
 
-static int32_t SpearIsBoat(int32_t type) { return type == TypeBoatB || type == TypeBoatA || type == TypeBoatC; }
+static int32_t SpearIsBoat(int32_t type) { return type == Warship || type == Transport || type == FishingBoat; }
 static const WalkerTypeProperties *TypeStats(const SpearLive *c, int32_t type)
 {
     return WalkerTypeStatsRow(c->walkerTypeStats, type);
@@ -26,7 +27,7 @@ static void SpearHit(const SpearLive *c, WalkerQueryRecord *w, int32_t target, i
     int32_t fromStats = 1; /* the native slot is always written before use */
     NativeLegionRecord *f;
     if (t->owner == (uint32_t)*c->currentPlayer) {
-        if (type >= 11 && type <= 13) {
+        if (type >= 11 && type <= Charioteer) {
             bonus = (c->formations[targetFormation].strength + 10) / 20;
         } else if (type == Warship) {
             maxDamage = t->maximumHitPoints;
@@ -48,8 +49,8 @@ static void SpearHit(const SpearLive *c, WalkerQueryRecord *w, int32_t target, i
     }
     attack = TypeStats(c, attacker)->missileAttack;
     f = &c->formations[targetFormation];
-    if (f->layoutActive05a && f->strengthClass >= 11) {
-        if (f->strengthClass <= 12) {
+    if (f->layoutActive05a && f->strengthClass >= Archer) {
+        if (f->strengthClass <= Infantry) {
             if (!c->facingAway(c->userData, (int8_t)t->reserved013, f->direction)) defense -= 4;
             else if (f->movementMode >= FormationLayoutLooseLine && f->movementMode <= FormationLayoutLooseLineTurned) defense += 4;
             else if (f->movementMode == FormationLayoutMopUp) defense -= 2;
@@ -71,7 +72,7 @@ static void SpearHit(const SpearLive *c, WalkerQueryRecord *w, int32_t target, i
             t->hitPoints = left;
         } else {
             t->hitPoints = 0;
-            t->actionState = WalkerCorpse;
+            t->actionState = WalkerActionDying;
             t->waitTicks = 0;
             c->die(c->userData, target);
         }
@@ -79,7 +80,7 @@ static void SpearHit(const SpearLive *c, WalkerQueryRecord *w, int32_t target, i
         int32_t total = t->damage + damage;
         if (total > maxDamage) {
             t->damage = (uint8_t)(maxDamage + 1);
-            t->actionState = WalkerCorpse;
+            t->actionState = WalkerActionDying;
             t->waitTicks = 0;
             c->die(c->userData, target);
             c->killed(c->userData, target);
@@ -113,7 +114,7 @@ void WalkerSpearActionLive(const SpearLive *c)
     direction = (int8_t)w->direction - *c->orientation * 4;
     *c->imageDirection = direction;
     if (direction < 0) { direction += 32; *c->imageDirection = direction; }
-    if (w->type == TypeEnemyShip && c->formations[shooterFormation].enemyType == EnemyTypeFour) {
+    if (w->type == EnemyArcher && c->formations[shooterFormation].enemyType == EnemyTypeFour) {
         w->imageId = *c->enemySpearImage + direction;
         w->cartImageId = *c->enemySpearShadow + direction;
     } else {

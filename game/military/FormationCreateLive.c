@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include "military/ArmyUpdate.h"
 #include "military/FormationIds.h"
+#include "walker/WalkerMotionIds.h"
 _Static_assert(sizeof(ArmyFormation)==sizeof(FormationTotalsRecord),"one native formation record");
 _Static_assert(sizeof(FormationTotalsRecord)==0x90,"formation stride");
 _Static_assert(offsetof(FormationTotalsRecord,assignmentCursor)==0x42,"formation active legion flag");
@@ -24,7 +25,7 @@ int32_t FormationCreateLegionLive(const FormationCreateLive *c,int32_t building)
         uint16_t x=(uint16_t)(b->x+3),y=(uint16_t)(b->y-1);
         army->x=(int16_t)x;army->y=(int16_t)y;army->orderX=(int16_t)x;army->orderY=(int16_t)y;army->homeX=(int16_t)x;army->homeY=(int16_t)y;
         army->moveOrderTicks=0;army->moveOrderActive=0;
-        int32_t w=WalkerCreate(c->create,b->player,StandardBearer,0,0,0);
+        int32_t w=WalkerCreate(c->create,b->player,StandardBearer,0,0,WalkerDirectionTop);
         army->standardWalkerId=(int16_t)w;int32_t last=*c->highestFormationId;
         c->walkers[w].buildingId=(int16_t)building;c->walkers[w].formationId60=(int16_t)i;
         *c->legionCount=(int32_t)((uint32_t)*c->legionCount+1u);if(i>last)*c->highestFormationId=i;return i;

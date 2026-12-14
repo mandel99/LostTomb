@@ -2,6 +2,7 @@
 #include "building/BuildingTypeIds.h"
 
 #include <limits.h>
+#include "building/BuildMenuIds.h"
 
 typedef struct WinnerCandidate {
     int32_t value;
@@ -57,20 +58,20 @@ void MissionRecordsStore(MissionRecordState *state,
                 &state->buildings[index];
             if (building->active != 1) continue;
             switch (building->type) {
-            case 0xde:
+            case Mausoleum:
                 state->specialPositions->typeDeFirst =
                     building->packedFirst;
                 state->specialPositions->typeDePacked =
                     (uint16_t)(building->packedLow |
                         (uint16_t)((uint32_t)building->packedHigh << 13));
                 break;
-            case 0xe1:
+            case AlexandriaLibrary:
                 state->specialPositions->typeE1X =
                     (uint16_t)(building->x - 4u);
                 state->specialPositions->typeE1Y =
                     (uint16_t)(building->y + 2u);
                 break;
-            case 0xe4: {
+            case Lighthouse: {
                 const int32_t parent = index - building->parentOffset;
                 state->specialPositions->typeE4X =
                     state->buildings[parent].x;
@@ -78,19 +79,19 @@ void MissionRecordsStore(MissionRecordState *state,
                     state->buildings[parent].y;
                 break;
             }
-            case 0xe5:
+            case SmallRoyalTomb:
                 state->specialPositions->typeE5X =
                     (uint16_t)(building->x - 5u);
                 state->specialPositions->typeE5Y =
                     (uint16_t)(building->y + 6u);
                 break;
-            case 0xea:
+            case MediumRoyalTomb:
                 state->specialPositions->typeEaX =
                     (uint16_t)(building->x - 6u);
                 state->specialPositions->typeEaY =
                     (uint16_t)(building->y + 8u);
                 break;
-            case 0xeb:
+            case LargeRoyalTomb:
                 state->specialPositions->typeEbX =
                     (uint16_t)(building->x + 1u);
                 state->specialPositions->typeEbY =
@@ -183,7 +184,7 @@ void MissionRecordsApply(MissionRecordApplyState *state,
     }
 
     if (options[2] != '1') {
-        for (int32_t kind = 0; kind < 3; ++kind) {
+        for (int32_t kind = BuildingNone; kind < SubmenuRawMaterials; ++kind) {
             state->started->legions[kind].experience = -1;
             state->started->legions[kind].soldiers = 0;
             state->started->legions[kind].legionId = UINT8_MAX;

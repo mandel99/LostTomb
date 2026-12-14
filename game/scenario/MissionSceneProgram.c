@@ -7,6 +7,10 @@
 #include <stddef.h>
 #include <string.h>
 #include <stdlib.h>
+#include "building/BuildMenuIds.h"
+#include "building/BuildingTypeIds.h"
+#include "editor/EditorToolIds.h"
+#include "walker/WalkerTypeIds.h"
 
 typedef struct PyramidBentByteBacking {
     uint8_t halfLayers[32]; /* Native5E68D8 */
@@ -120,101 +124,69 @@ static const int32_t roadXy[336]={
 
 /* Native005CE3BC: 1140 signed DWORDs. */
 static const int32_t menuTypes[1140]={
-    163,164,198,223,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,10,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    9,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,5,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    2,7,8,194,115,76,199,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,92,180,49,46,206,47,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    150,96,97,48,209,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,51,53,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    31,30,33,32,36,34,35,226,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,167,81,55,86,184,187,
-    188,189,77,78,79,138,52,91,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    3,113,114,110,111,203,204,74,232,233,4,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,176,95,57,94,112,205,
-    182,181,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    71,70,72,75,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,10,11,12,13,14,15,
-    16,17,18,19,20,21,22,23,24,25,26,27,
-    28,29,0,0,0,0,0,0,0,0,0,0,
-    1,2,3,4,5,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,1,2,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    1,2,3,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,1,2,3,4,5,6,
-    7,8,9,10,11,12,13,14,15,16,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    1,2,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,1,2,3,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    102,103,105,104,196,100,101,224,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,108,109,106,107,216,221,
-    195,162,161,217,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    177,179,178,231,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,60,61,62,63,64,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    65,66,67,68,69,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,45,44,40,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    1,2,3,4,5,6,7,8,9,10,11,12,
-    17,18,19,20,34,35,36,0,0,0,0,0,
-    0,0,0,0,0,0,1,2,4,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    1,2,3,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,140,141,142,143,144,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    6,59,200,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,168,172,201,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    169,173,202,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    82,136,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,39,38,41,42,43,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    211,212,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,1,2,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0,0,0,0,0,
+    [MenuRocks * BuildMenuItems] = EditorToolRock, EditorToolOreRock, EditorToolDune,
+        EditorToolMonumentRock,
+    [MenuHousing * BuildMenuItems] = HouseCrudeHut,
+    [MenuClearLand * BuildMenuItems] = ClearLand,
+    [MenuRoads * BuildMenuItems] = Road,
+    [MenuFood * BuildMenuItems] = SubmenuFarms, WaterLiftTool, IrrigationDitch,
+        CattleRanch, HuntingLodge, FishingWharf, WorkCamp,
+    [MenuWaterAndHealth * BuildMenuItems] = Well, WaterSupply, Dentist, Apothecary,
+        Physician, Mortuary,
+    [MenuReligion * BuildMenuItems] = SubmenuShrines, SubmenuTemples,
+        SubmenuTempleComplexes, Monuments, FestivalSquare,
+    [MenuEducation * BuildMenuItems] = ScribalSchool, Library,
+    [MenuEntertainment * BuildMenuItems] = Booth, Bandstand, Pavilion, SenetHouse,
+        JugglerSchool, Conservatory, DanceSchool, Zoo,
+    [MenuMunicipal * BuildMenuItems] = Firehouse, ArchitectPost, PoliceStation,
+        TaxCollector, Courthouse, VillagePalaceUp, TownPalaceUp, CityPalace,
+        PersonalMansion, FamilyMansion, DynastyMansion, Roadblock, WaterCrossings,
+        SubmenuBeautification,
+    [MenuIndustry * BuildMenuItems] = SubmenuRawMaterials, Jeweler, Potter, Brewery,
+        Weaver, PapyrusMaker, Brickworks, Shipwright, LampMaker, PaintMaker,
+        SubmenuGuilds,
+    [MenuMilitary * BuildMenuItems] = SubmenuStoneDefenses, Recruiter, Fort,
+        MilitaryAcademy, Weaponsmith, ChariotMaker, WarshipWharf, TransportWharf,
+    [MenuStorage * BuildMenuItems] = Granary, Bazaar, StorageYard, Dock,
+    [MenuEditorHouses * BuildMenuItems] =
+        HouseCrudeHut, HouseSturdyHut, HouseMeagerShanty, HouseCommonShanty,
+        HouseRoughCottage, HouseOrdinaryCottage, HouseModestHomestead,
+        HouseSpaciousHomestead, HouseModestApartment, HouseSpaciousApartment,
+        HouseCommonResidence, HouseSpaciousResidence, HouseElegantResidence,
+        HouseFancyResidence, HouseCommonManor, HouseSpaciousManor,
+        HouseElegantManor, HouseStatelyManor, HouseModestEstate,
+        HousePalatialEstate,
+    [MenuBrushSize * BuildMenuItems] = 1, 2, 3, 4, 5,
+    [MenuEntryExit * BuildMenuItems] = 1, 2,
+    [MenuElevation * BuildMenuItems] = 1, 2, 3,
+    [MenuInvasionPoints * BuildMenuItems] = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+    [MenuRiverEntryExit * BuildMenuItems] = 1, 2,
+    [MenuNatives * BuildMenuItems] = 1, SubmenuFarms, SubmenuRawMaterials,
+    [MenuFarms * BuildMenuItems] = GrainFarm, LettuceFarm, ChickpeasFarm,
+        PomegranatesFarm, FigFarm, BarleyFarm, FlaxFarm, HennaFarm,
+    [MenuRawMaterials * BuildMenuItems] = WoodCutter, ClayPit, StoneQuarry,
+        LimestoneQuarry, GraniteQuarry, SandstoneQuarry, ReedGatherer, GemstoneMine,
+        GoldMine, CopperMine,
+    [MenuGuilds * BuildMenuItems] = CarpentersGuild, StonemasonsGuild, BricklayersGuild,
+        ArtisansGuild,
+    [MenuTemples * BuildMenuItems] = TempleOsiris, TempleRa, TemplePtah, TempleSeth,
+        TempleBast,
+    [MenuTempleComplexes * BuildMenuItems] = TempleComplexOsiris, TempleComplexRa,
+        TempleComplexPtah, TempleComplexSeth, TempleComplexBast,
+    [MenuForts * BuildMenuItems] = FortInfantry, FortArchers, FortCharioteers,
+    [MenuAnimalPoints * BuildMenuItems] = 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 17, 18, 19, 20, 34, 35, 36,
+    [MenuWaterTerrain * BuildMenuItems] = 1, 2, 4,
+    [MenuMonuments * BuildMenuItems] = 1, 2, 3,
+    [MenuShrines * BuildMenuItems] = ShrineOsiris, ShrineRa, ShrinePtah, ShrineSeth,
+        ShrineBast,
+    [MenuMudDefenses * BuildMenuItems] = MudWall, MudTower, MudGatehouseUp,
+    [MenuBrickDefenses * BuildMenuItems] = BrickWall, BrickTower, BrickGatehouseUp,
+    [MenuStoneDefenses * BuildMenuItems] = Wall, Tower, GatehouseUp,
+    [MenuWaterCrossings * BuildMenuItems] = SmallBridge, FerryLanding,
+    [MenuBeautification * BuildMenuItems] = Gardens, Plaza, SmallStatue, MediumStatue,
+        LargeStatue,
+    [MenuComplexUpgrades * BuildMenuItems] = TempleComplexAltar, TempleComplexOracle,
+    [MenuPredatorPoints * BuildMenuItems] = 1, 2,
 };
 
 /* Native005D06DC, five DWORDs per building kind. */
@@ -460,12 +432,12 @@ static const BuildingImageProperty buildingProperties[237]={
 
 /* Native005793E8: 1 signed DWORDs. */
 static const int32_t tutorialTypes0[1]={
-    167,
+    Firehouse,
 };
 
 /* Native005793EC: 3 signed DWORDs. */
 static const int32_t tutorialTypes1[3]={
-    115,71,70,
+    HuntingLodge,Granary,Bazaar,
 };
 
 /* Native005793F8: 2 signed DWORDs. */
@@ -475,17 +447,17 @@ static const int32_t tutorialItems1[2]={
 
 /* Native00579400: 1 signed DWORDs. */
 static const int32_t tutorialTypes2[1]={
-    180,
+    WaterSupply,
 };
 
 /* Native00579404: 1 signed DWORDs. */
 static const int32_t tutorialTypes3[1]={
-    81,
+    ArchitectPost,
 };
 
 /* Native00579408: 4 signed DWORDs. */
 static const int32_t tutorialTypes4[4]={
-    150,96,209,0,
+    SubmenuShrines,SubmenuTemples,FestivalSquare,BuildingNone,
 };
 
 /* Native00579418: 1 signed DWORDs. */
@@ -495,7 +467,7 @@ static const int32_t tutorialItems4[1]={
 
 /* Native0057941C: 2 signed DWORDs. */
 static const int32_t tutorialTypes5[2]={
-    31,36,
+    Booth,JugglerSchool,
 };
 
 /* Native00579424: 1 signed DWORDs. */
@@ -505,7 +477,7 @@ static const int32_t tutorialItems5[1]={
 
 /* Native00579428: 2 signed DWORDs. */
 static const int32_t tutorialTypes6[2]={
-    46,206,
+    Apothecary,Physician,
 };
 
 /* Native00579430: 1 signed DWORDs. */
@@ -515,7 +487,7 @@ static const int32_t tutorialItems6[1]={
 
 /* Native00579434: 4 signed DWORDs. */
 static const int32_t tutorialTypes7[4]={
-    109,3,114,72,
+    ClayPit,SubmenuRawMaterials,Potter,StorageYard,
 };
 
 /* Native00579444: 1 signed DWORDs. */
@@ -530,12 +502,12 @@ static const int32_t tutorialItems8[1]={
 
 /* Native0057944C: 9 signed DWORDs. */
 static const int32_t tutorialTypes9[9]={
-    39,41,42,43,38,91,136,52,138,
+    Gardens,SmallStatue,MediumStatue,LargeStatue,Plaza,SubmenuBeautification,FerryLanding,WaterCrossings,Roadblock,
 };
 
 /* Native00579470: 2 signed DWORDs. */
 static const int32_t tutorialTypes10[2]={
-    86,77,
+    TaxCollector,PersonalMansion,
 };
 
 /* Native00579478: 2 signed DWORDs. */
@@ -545,7 +517,7 @@ static const int32_t tutorialItems10[2]={
 
 /* Native00579480: 3 signed DWORDs. */
 static const int32_t tutorialTypes11[3]={
-    51,203,195,
+    ScribalSchool,PapyrusMaker,ReedGatherer,
 };
 
 /* Native0057948C: 1 signed DWORDs. */
@@ -560,7 +532,7 @@ static const int32_t tutorialItems12[1]={
 
 /* Native00579494: 2 signed DWORDs. */
 static const int32_t tutorialTypes13[2]={
-    183,178,
+    Pyramid,BricklayersGuild,
 };
 
 /* Native0057949C: 1 signed DWORDs. */
@@ -624,7 +596,7 @@ static const int32_t salaryByRank[11]={
 
 /* Native005D2E60, ten signed DWORDs used by V91 upgrade. */
 static const int32_t defaultResourcePrices[5][2]={{110,85},{40,30},{155,116},{250,190},{72,54}};
-static const uint32_t exportCategories[6]={1u,13u,15u,17u,23u,19u};
+static const uint32_t exportCategories[6]={Grain,Pottery,Beer,Linen,Papyrus,LuxuryGoods};
 const int32_t empireCultureTable[66][2]={
     {11,38},
     {11,38},
@@ -1186,7 +1158,7 @@ static const ComplexPartDefinition infoSunTempleKindProjection[100]={
  {.kind=12},
 };
 /* Native596084, 16B source stride. Slot pointers must be relocated to saved.destinations[149], never retained as PE addresses. */
-static const int32_t infoSunReferenceIds[13]={79,79,79,79,81,79,81,79,81,79,81,79,81};
+static const int32_t infoSunReferenceIds[13]={Carpenter,Carpenter,Carpenter,Carpenter,StoneMason,Carpenter,StoneMason,Carpenter,StoneMason,Carpenter,StoneMason,Carpenter,StoneMason};
 
 /* Exact initialized Native5E68D8..5E6FD1. Only selectedSize mutates.
  * BYTE view starts at this complete object's representation, never at an

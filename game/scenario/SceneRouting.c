@@ -3,6 +3,7 @@
 #include "building/BuildingStateIds.h"
 
 #include <string.h>
+#include "map/OrientationIds.h"
 
 enum { RoutingCells = 0xcb10, RoutingGridWidth = 228 };
 
@@ -56,10 +57,10 @@ void MapRoutingUpdateWaterRect(const SceneRouting *c,
 static int32_t NoncitizenBlockedBuildingType(int32_t type)
 {
     switch (type) {
-        case 0x58: case 0x59: case 0x5d: case 0x63: case 0x88:
-        case 0xb7: case 0xcf: case 0xd0: case 0xd2: case 0xd5:
-        case 0xd7: case 0xde: case 0xe1: case 0xe3: case 0xe4:
-        case 0xe5: case 0xe6: case 0xea: case 0xeb: case 0xec:
+        case NativeHut: case NativeMeeting: case NativeCrops: case BurningRuin: case FerryLanding:
+        case Pyramid: case SmallObelisk: case LargeObelisk: case Sphinx: case SunTemple:
+        case PyramidEntryTile: case Mausoleum: case AlexandriaLibrary: case Caesareum: case Lighthouse:
+        case SmallRoyalTomb: case AbuSimbel: case MediumRoyalTomb: case LargeRoyalTomb: case GrandRoyalTomb:
             return 1;
         default:
             return 0;
@@ -228,8 +229,8 @@ void MapRoutingInitializeWalls(SceneRouting *c)
             const uint32_t flags = c->terrain[tile];
             uint8_t value = 0xff;
             if ((flags & 0x4000u) != 0) {
-                if (orientation == 0 || orientation == 2 ||
-                    orientation == 4 || orientation == 6) {
+                if (orientation == OrientationTop || orientation == OrientationRight ||
+                    orientation == OrientationBottom || orientation == OrientationLeft) {
                     int32_t count = 0;
                     for (int32_t n = 0; n < 3; ++n)
                         count += (c->terrain[tile + neighbors[orientation / 2][n]] &

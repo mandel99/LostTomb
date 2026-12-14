@@ -7,6 +7,7 @@
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
 #include "commerce/EmpireQueries.h"
+#include "commerce/ResourceIds.h"
 
 /* Complete C translation of Pharaoh.exe 0x004D32D0. */
 void GameFileUpgradeClearWalkerFields(
@@ -47,7 +48,7 @@ void GameFileRelayoutEmpireCities(
         city->nameId = old.nameId;
         city->routeId = old.routeId;
         city->isOpen = old.isOpen;
-        for (int32_t resource = 0; resource < 30; ++resource) {
+        for (int32_t resource = ResourceNone; resource < Sandstone; ++resource) {
             city->buys[resource] = old.buys[resource];
             city->sells[resource] = old.sells[resource];
         }
@@ -79,7 +80,7 @@ void GameFileUpgradeEmpireObjectFlags(
             object->tradeAmounts[bit] = (high & mask) != 0u ? 3u :
                 (medium & mask) != 0u ? 2u : (low & mask) != 0u ? 1u : 0u;
         }
-        for (uint32_t resource = 32; resource < 36; ++resource)
+        for (uint32_t resource = Henna; resource < 36; ++resource)
             object->tradeAmounts[resource] = 2;
     }
 }
@@ -98,7 +99,7 @@ void GameFileRelayoutStorages(
         storage->reserved06 = old.reserved06;
         storage->inUse = old.inUse;
         storage->emptyAll = old.emptyAll;
-        for (int32_t resource = 0; resource < 30; ++resource) {
+        for (int32_t resource = ResourceNone; resource < Sandstone; ++resource) {
             storage->resourceState[resource] = old.resourceState[resource];
             storage->acceptAmount[resource] = old.acceptAmount[resource];
         }
@@ -131,10 +132,10 @@ void GameFileUpgradeEmpireObjectStates(
         EmpireObjectRecord *record = &records[index].current;
         if (record->inUse == 0 || record->kind != EmpireObjectCity) continue;
         switch (record->cityType) {
-        case 0: case 3: case 5: record->cityType = 4; break;
-        case 1: record->cityType = 0; break;
-        case 2: record->cityType = 1; break;
-        case 4: case 6: record->cityType = 6; break;
+        case EmpireCityOurs: case EmpireCityEgyptianTrade: case EmpireCityForeignTrade: record->cityType = EmpireCityEgyptian; break;
+        case EmpireCityPharaohTrade: record->cityType = EmpireCityOurs; break;
+        case EmpireCityPharaoh: record->cityType = EmpireCityPharaohTrade; break;
+        case EmpireCityEgyptian: case EmpireCityForeign: record->cityType = EmpireCityForeign; break;
         default: break;
         }
     }

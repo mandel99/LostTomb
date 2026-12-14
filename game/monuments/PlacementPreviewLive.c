@@ -4,6 +4,7 @@
 #include <string.h>
 #include <stddef.h>
 #include "scenario/PlayerRecord.h"
+#include "map/OrientationIds.h"
 
 _Static_assert(offsetof(ProjectionRecord,preservedWord2)==8 &&
     offsetof(ProjectionRecord,differenceStep)==20 &&
@@ -53,10 +54,10 @@ static void PreviewParts(const PlacementPreviewLive *c,void *object,const int32_
                 uint32_t mask=accepted && (!specialPart || i!=*specialPart || neighbor)?0x1fe3u:0xf863u;
                 int32_t idx=0,n;
                 switch(*c->orientation){
-                case 0: idx=indices[row+col*6];break;
-                case 2: n=Word(r,8);idx=indices[n-col+row*6-1];sx=Add(sx,Mul(n-1,width));sy=Sub(sy,Mul(n-1,height));break;
-                case 4: n=Word(r,8);idx=indices[n*7-col*6-row-7];sy=Sub(sy,Mul(Mul(n-1,height),2));break;
-                case 6: n=Word(r,8);idx=indices[col+(n-row-1)*6];sx=Sub(sx,Mul(n-1,width));sy=Sub(sy,Mul(n-1,height));break;
+                case OrientationTop: idx=indices[row+col*6];break;
+                case OrientationRight: n=Word(r,8);idx=indices[n-col+row*6-1];sx=Add(sx,Mul(n-1,width));sy=Sub(sy,Mul(n-1,height));break;
+                case OrientationBottom: n=Word(r,8);idx=indices[n*7-col*6-row-7];sy=Sub(sy,Mul(Mul(n-1,height),2));break;
+                case OrientationLeft: n=Word(r,8);idx=indices[col+(n-row-1)*6];sx=Sub(sx,Mul(n-1,width));sy=Sub(sy,Mul(n-1,height));break;
                 default:break;
                 }
                 DrawMask(c,Add(c->pixelOffsets[idx][0],sx),Add(Sub(c->pixelOffsets[idx][1],*c->tileHeight),sy),mask);
@@ -142,7 +143,7 @@ void TempleUpgradeDrawPreviewLive(const TempleUpgradePreviewLive *s,int32_t tool
         *s->tint=0;return;
     }
     int32_t xoff=0,yoff=0;
-    switch(*c->orientation){case 2:xoff=2;break;case 4:xoff=yoff=2;break;case 6:yoff=2;break;default:break;}
+    switch(*c->orientation){case OrientationRight:xoff=2;break;case OrientationBottom:xoff=yoff=2;break;case OrientationLeft:yoff=2;break;default:break;}
     *s->tint=0x1fe3;
     int32_t base=tool==0xd3?*s->baseImageA:*s->baseImageB,origin=*c->origin;
     int32_t spriteOffset=tool==0xd3?2:0;

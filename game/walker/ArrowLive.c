@@ -1,8 +1,13 @@
 #include "walker/ArrowLive.h"
 #include "walker/WalkerTypeIds.h"
 #include "military/FormationIds.h"
+#include "map/OrientationIds.h"
+#include "walker/TerrainUsageIds.h"
+#include "building/BuildingStateIds.h"
+#include "walker/WalkerMotionIds.h"
+#include "walker/WalkerStateIds.h"
 
-enum { ArrowMaxTicks = 120, WalkerDead = 2, WalkerCorpse = 4, MaxDefense = 20,
+enum { ArrowMaxTicks = 120,   MaxDefense = 20,
     ArrowGroup = 270 /* 0x00F56424 */ };
 
 typedef struct ArrowKind {
@@ -31,8 +36,8 @@ static void ArrowHit(const ArrowLive *c, const ArrowKind *k, int32_t target)
     int32_t defense = TypeStats(c, t->type)->missileDefense + bonus, damage = 0, total;
 
     if (defense >= MaxDefense) defense = MaxDefense;
-    if (f->layoutActive05a && f->strengthClass >= 11) {
-        if (f->strengthClass <= 12) {
+    if (f->layoutActive05a && f->strengthClass >= Archer) {
+        if (f->strengthClass <= Infantry) {
             if (!c->facingAway(c->userData, (int8_t)t->reserved013, f->direction)) defense -= 4;
             else if (f->movementMode >= FormationLayoutLooseLine && f->movementMode <= FormationLayoutLooseLineTurned) defense += 4;
             else if (f->movementMode == FormationLayoutMopUp) defense -= 2;
@@ -50,7 +55,7 @@ static void ArrowHit(const ArrowLive *c, const ArrowKind *k, int32_t target)
     total = t->damage + damage;
     if (total > maxDamage) {
         t->damage = (uint8_t)(maxDamage + 1);
-        t->actionState = WalkerCorpse;
+        t->actionState = WalkerActionDying;
         t->waitTicks = 0;
         c->die(c->userData, target);
         c->contactLoss(c->userData, formation);
@@ -59,7 +64,7 @@ static void ArrowHit(const ArrowLive *c, const ArrowKind *k, int32_t target)
     }
     if (k->enemy) {
         WalkerQueryRecord *w = &c->walkers[*c->currentWalker];
-        w->state = WalkerDead;
+        w->state = WalkerStateDead;
         if (formation) {
             f->missileAttackTimeout = 6;
             f->missileAttackFormationId = c->walkers[w->ownerWalkerId].formationId60;
@@ -75,15 +80,15 @@ static void ArrowAction(const ArrowLive *c, const ArrowKind *k)
     int32_t hit, target, direction;
 
     w->useCrossCountry = 1;
-    if ((int8_t)++w->progressOnTile > ArrowMaxTicks) w->state = WalkerDead;
+    if ((int8_t)++w->progressOnTile > ArrowMaxTicks) w->state = WalkerStateDead;
     hit = c->moveCrossCountry(c->userData, id, 4);
     target = k->enemy ? c->findPlayerWalker(c->userData, *c->currentWalker)
                       : c->findInvader(c->userData, *c->currentWalker);
     if (target) {
         ArrowHit(c, k, target);
-        c->walkers[*c->currentWalker].state = WalkerDead;
+        c->walkers[*c->currentWalker].state = WalkerStateDead;
     } else if (hit) {
-        c->walkers[*c->currentWalker].state = WalkerDead;
+        c->walkers[*c->currentWalker].state = WalkerStateDead;
         if (k->missSound) c->playSound(c->userData, k->missSound);
     }
     w = &c->walkers[*c->currentWalker];
@@ -106,7 +111,7 @@ void WalkerEnemyArrowActionLive(const ArrowLive *c)
     ArrowAction(c, &EnemyArrow);
 }
 
-enum { TypeWarship = 78, TypeJavelinShip = 62, TypeEnemyJavelin = 42, TypeAnimal23 = 23,
+enum {    
     JavelinSound = 0x18, MaxStrength = 100,
     JavelinGroup = 39, JavelinShadowGroup = 40,           /* 0x00F55CEC, 0x00F55CF4 */
     EnemyJavelinGroup = 621, EnemyJavelinShadowGroup = 620 /* 0x00F56F1C, 0x00F56F14 */ };
@@ -122,8 +127,8 @@ static void JavelinHit(const JavelinLive *c, int32_t target,
     WalkerQueryRecord *t = &c->walkers[target];
     const int32_t targetFormation = t->formationId60;
     const int32_t type = t->type;
-    const int32_t attacker = shooter->type == TypeJavelinShip ? TypeJavelinShip
-        : shooter->type == TypeWarship ? TypeWarship : c->formations[shooterFormation].strengthClass;
+    const int32_t attacker = shooter->type == Ballista ? Ballista
+        : shooter->type == Warship ? Warship : c->formations[shooterFormation].strengthClass;
     const int32_t maxDamage = HasHitPoints(type) ? t->maximumHitPoints : WalkerTypeStatsRow(c->walkerTypeStats, type)->maximumDamage;
     const int32_t attack = WalkerTypeStatsRow(c->walkerTypeStats, attacker)->missileAttack;
     int32_t defense = WalkerTypeStatsRow(c->walkerTypeStats, type)->missileDefense, damage = 0;
@@ -139,7 +144,7 @@ static void JavelinHit(const JavelinLive *c, int32_t target,
             t->hitPoints = left;
         } else {
             t->hitPoints = 0;
-            t->actionState = WalkerCorpse;
+            t->actionState = WalkerActionDying;
             t->waitTicks = 0;
             c->die(c->userData, target);
             c->contactLoss(c->userData, targetFormation);
@@ -148,12 +153,12 @@ static void JavelinHit(const JavelinLive *c, int32_t target,
         const int32_t total = t->damage + damage;
         if (total > maxDamage) {
             t->damage = (uint8_t)(maxDamage + 1);
-            t->actionState = WalkerCorpse;
+            t->actionState = WalkerActionDying;
             t->waitTicks = 0;
             c->die(c->userData, target);
             c->contactLoss(c->userData, targetFormation);
             if (!c->isDangerousAnimal(c->userData, t->type) && !c->isHerdAnimal(c->userData, t->type) &&
-                t->type != TypeAnimal23 && shooter->owner == (uint32_t)*c->currentPlayer) {
+                t->type != Criminal && shooter->owner == (uint32_t)*c->currentPlayer) {
                 NativeLegionRecord *f = &c->formations[shooterFormation];
                 const int32_t strength = f->strength + 1;
                 f->strength = (int16_t)(strength >= MaxStrength ? MaxStrength : strength);
@@ -177,19 +182,19 @@ void WalkerJavelinActionLive(const JavelinLive *c)
     int32_t hit, target, shooterFormation, direction;
 
     w->useCrossCountry = 1;
-    if ((int8_t)++w->progressOnTile > ArrowMaxTicks) w->state = WalkerDead;
+    if ((int8_t)++w->progressOnTile > ArrowMaxTicks) w->state = WalkerStateDead;
     hit = c->moveCrossCountry(c->userData, id, 4);
     target = c->findInvader(c->userData, *c->currentWalker);
     w = &c->walkers[*c->currentWalker];
     shooter = &c->walkers[w->ownerWalkerId];
     shooterFormation = shooter->formationId60;
     if (target) {
-        if (!(shooter->type == TypeWarship && shooter->state == WalkerDead))
+        if (!(shooter->type == Warship && shooter->state == WalkerStateDead))
             JavelinHit(c, target, shooter, shooterFormation);
         w = &c->walkers[*c->currentWalker];
-        w->state = WalkerDead;
+        w->state = WalkerStateDead;
     } else if (hit) {
-        w->state = WalkerDead;
+        w->state = WalkerStateDead;
     }
     direction = (int8_t)w->direction - *c->orientation * 4;
     *c->imageDirection = direction;
@@ -197,7 +202,7 @@ void WalkerJavelinActionLive(const JavelinLive *c)
         direction += 32;
         *c->imageDirection = direction;
     }
-    if (shooter->type == TypeEnemyJavelin || shooter->type == TypeJavelinShip) {
+    if (shooter->type == Sentry || shooter->type == Ballista) {
         w->imageId = c->imageGroups[EnemyJavelinGroup][0] + direction;
         w->cartImageId = c->imageGroups[EnemyJavelinShadowGroup][0] + direction;
     } else {
@@ -206,7 +211,7 @@ void WalkerJavelinActionLive(const JavelinLive *c)
     }
 }
 
-enum { BuildingInUse = 1, BallistaIdle = 8, BallistaFiring = 9, JavelinKind = 60,
+enum {  BallistaIdle = 8, BallistaFiring = 9, JavelinKind = 60,
     BallistaSound = 13, BallistaGroup = 594, BallistaFiringGroup = 596 /* 0x00F56E44, 0x00F56E54 */ };
 
 void WalkerBallistaActionLive(const BallistaLive *c)
@@ -216,29 +221,29 @@ void WalkerBallistaActionLive(const BallistaLive *c)
     const WalkerTypeProperties *stats;
     int32_t firing = 0, direction;
 
-    w->terrainUsage = 4;
+    w->terrainUsage = TerrainUsageWalls;
     w->useCrossCountry = 0;
     w->isGhost = 1;
     w->highLayer077 = 10;
     w->currentHeight = 45;
-    if (b->state != BuildingInUse || b->walkerId4 != *c->currentWalker) w->state = WalkerDead;
-    if (b->numWorkers <= 0) w->state = WalkerDead;
-    if (b->walkerId <= 0) w->state = WalkerDead;
+    if (b->state != BuildingStateInUse || b->walkerId4 != *c->currentWalker) w->state = WalkerStateDead;
+    if (b->numWorkers <= 0) w->state = WalkerStateDead;
+    if (b->walkerId <= 0) w->state = WalkerStateDead;
     c->detachFromTile(c->userData, *c->currentWalker);
     w = &c->walkers[*c->currentWalker];
     switch (*c->orientation) {
-    case 0: w->x = b->x; w->y = b->y; break;
-    case 2: w->x = (int16_t)(b->x + 1); w->y = b->y; break;
-    case 4: w->x = (int16_t)(b->x + 1); w->y = (int16_t)(b->y + 1); break;
-    case 6: w->x = b->x; w->y = (int16_t)(b->y + 1); break;
+    case OrientationTop: w->x = b->x; w->y = b->y; break;
+    case OrientationRight: w->x = (int16_t)(b->x + 1); w->y = b->y; break;
+    case OrientationBottom: w->x = (int16_t)(b->x + 1); w->y = (int16_t)(b->y + 1); break;
+    case OrientationLeft: w->x = b->x; w->y = (int16_t)(b->y + 1); break;
     default: break;
     }
     w->gridOffset = *c->gridOrigin + w->x + w->y * 228;
     c->attachToTile(c->userData, *c->currentWalker);
     w = &c->walkers[*c->currentWalker];
     stats = WalkerTypeStatsRow(c->walkerTypeStats, w->type);
-    if (w->actionState == WalkerCorpse) {
-        w->state = WalkerDead;
+    if (w->actionState == WalkerActionDying) {
+        w->state = WalkerStateDead;
     } else if (w->actionState == BallistaIdle) {
         if (++w->waitTicks > 20) {
             w->waitTicks = 0;

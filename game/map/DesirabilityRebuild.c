@@ -9,6 +9,7 @@
 #include "building/TypeQueries.h"
 #include "runtime/MapRing.h"
 #include "building/BuildingStateIds.h"
+#include "building/BuildingTypeIds.h"
 
 enum { DesirabilityBytes = 0xcb10, GridWidth = 228 };
 
@@ -59,13 +60,13 @@ void MapDesirabilityAddTerrain(const DesirabilityRebuildContext *c)
             const uint32_t terrain = c->terrain[offset];
             if (c->footprint[offset] & 0x80) {
                 if (terrain & TerrainFlagRoad)
-                    AddModel(c, x, y, 1, 0x26);
+                    AddModel(c, x, y, 1, Plaza);
                 else if (terrain & TerrainFlagRock)
-                    AddModel(c, x, y, 1, 10);
+                    AddModel(c, x, y, 1, HouseCrudeHut);
                 else
                     c->footprint[offset] &= 0x7f;
             } else if (terrain & 0x20) {
-                AddModel(c, x, y, 1, 0x27);
+                AddModel(c, x, y, 1, Gardens);
             } else if (terrain & TerrainFlagRubble) {
                 MapDesirabilityAddBuilding(c->rings, x, y, 1, -2, 1, 1, 2);
             }

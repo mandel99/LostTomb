@@ -2,6 +2,7 @@
 #include "building/BuildingTypeIds.h"
 
 #include "map/SurfaceTiles.h"
+#include "map/OrientationIds.h"
 
 /* Exact native DWORD offsets at005D2078..005D23D7, four orientations per venue. */
 static const int32_t venueOffsets[216] = {
@@ -75,9 +76,9 @@ void MapAddVenuePlazaTiles(VenueTileContext *context,
         venue = 3;
     }
 
-    if (context->orientation == 0u) orientation = 0;
-    else if (context->orientation == 2u) orientation = 1;
-    else if (context->orientation == 4u) orientation = 2;
+    if (context->orientation == OrientationTop) orientation = 0;
+    else if (context->orientation == OrientationRight) orientation = 1;
+    else if (context->orientation == OrientationBottom) orientation = 2;
     else orientation = 3;
 
     for (row = 0; row < size; ++row) {

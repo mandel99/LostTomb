@@ -674,7 +674,7 @@ static void SidebarEditorStatus(void *p)
         .font=(const int32_t *)(const void *)&h->spriteTags[634].imageIndex, /* F56F84 */
         .originX=&h->graphics.uiOriginX,.originY=&h->graphics.uiOriginY,
         .scenarioMode=(const uint16_t *)(const void *)&m->predatorVariant,
-        .scenarioKind=&m->difficultyLevel,.eventPoints=&m->landEntryX,
+        .scenarioKind=&m->difficultyLevel,.eventPoints=&m->earthquakeX,
         .herdX=(const int16_t *)(const void *)m->invasionPointX,
         .herdY=(const int16_t *)(const void *)m->invasionPointY,
         .entryExitPoints=&m->riverEntryX,.textWidth=h->textInput.drawing.cursorX,
@@ -959,8 +959,8 @@ static void PrimitivePixel(void *data,int32_t x,int32_t y,int32_t color)
 
 /* The overlay heights of the minimap 0x00439980: the service modes read the
    active-building counters 0x0070573C of their building kinds. */
-static const int32_t minimapListedTypes[] = {40,44,45,54,55,56,57,58,59,172,173,168,169,
-    170,171,200,201,202,94,185,186,95,181,182,0}; /* 0x005D2540 */
+static const int32_t minimapListedTypes[] = {FortCharioteers,FortArchers,FortInfantry,FortGround,PoliceStation,TriumphalArch,Fort,MudGatehouse,MudTower,BrickTower,Tower,BrickWall,Wall,
+    BrickGatehouse,Gatehouse,MudGatehouseUp,BrickGatehouseUp,GatehouseUp,MilitaryAcademy,MilitaryAcademy2,MilitaryAcademy3,Recruiter,TransportWharf,WarshipWharf,BuildingNone}; /* 0x005D2540 */
 
 static void BindMinimapMetrics(struct WindowsCityUi *u,WindowsStartupHost *h,
     const WindowsCityUiScene *scene)
@@ -1997,14 +1997,14 @@ int32_t WindowsCityUiDrawEmptyInfo(WindowsStartupHost *h,
     /* With the orders shown the buttons follow the order rows. */
     const int32_t type=u->info.buildings[w->buildingId].buildingType;
     int32_t rows=*u->info.foodCount;
-    if(type==72||type==193) {
+    if(type==StorageYard||type==StorageYardUp) {
         const StorageVisibleContext visible={.buildings=u->info.buildings,
             .selectedBuilding=&w->buildingId,.displayMode=u->info.displayMode,
             .resourceCount=u->info.resourceCount,
             .resources=(const uint32_t *)(const void *)u->info.resources,
             .otherCount=u->info.foodCount};
         rows=StorageVisibleResourceCount(&visible); /* 0x005027B0 */
-    } else if(type==70||type==190) {
+    } else if(type==Bazaar||type==BazaarUp) {
         rows=0;
         for(int32_t i=0;i<36;++i)
             if(NativeTypeIsSupported005013a0((uint32_t)u->info.resources[i]))++rows;
@@ -3945,7 +3945,7 @@ static void HostEditorPanelRow(int32_t i,int32_t left,int32_t top,int32_t right,
 }
 static void EditorPanelRowsInitialize(void)
 {
-    static const int16_t burialResources[15]={1,8,10,13,15,17,18,19,20,23,24,25,26,28,30};
+    static const int16_t burialResources[15]={Grain,GameMeat,Weapons,Pottery,Beer,Linen,Gems,LuxuryGoods,Wood,Papyrus,PlainStone,Limestone,Granite,Chariots,Sandstone};
     static const uint8_t criteria[18]={PanelRatingToggle,PanelRatingEdit,PanelRatingToggle,
         PanelRatingEdit,PanelRatingToggle,PanelOpenMonuments,PanelRatingToggle,PanelRatingEdit,
         PanelSurvivalToggle,PanelSurvivalEdit,PanelDeadlineToggle,PanelDeadlineEdit,
@@ -4608,8 +4608,8 @@ void WindowsCityUiEditorKeypadKey(WindowsStartupHost *h,
 /* 0x005760BC, the price window's resources (its draw reads them from the
    second entry, 0x005760C0), and the default prices 0x005D2D68, both read
    from the pinned executable. */
-static const int32_t editorPriceResources[36]={0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,
-    17,18,19,20,22,23,24,25,26,28,29,30,31,32,33,34,35,-1,0};
+static const int32_t editorPriceResources[36]={ResourceNone,Grain,Meat,Lettuce,Chickpeas,Pomegranates,Figs,Fish,GameMeat,Straw,Weapons,Clay,Bricks,Pottery,Barley,Beer,Flax,
+    Linen,Gems,LuxuryGoods,Wood,Reeds,Papyrus,PlainStone,Limestone,Granite,Chariots,Copper,Sandstone,Oil,Henna,Paint,Lamps,Marble,-1,ResourceNone};
 static const TradePricePair editorDefaultPrices[36]={{0,0},{28,21},
     {47,35},{33,25},{33,25},{33,25},{33,25},{42,33},{44,34},{21,16},{325,275},{38,29},{150,120},{140,105},{48,37},{185,140},{54,42},{210,160},{120,92},{310,150},{225,170},{0,0},{31,23},{200,165},{38,29},{46,35},{60,45},{0,0},{375,315},{240,185},{40,32},{110,85},{40,30},{155,116},{250,190},{72,54}};
 static EmpireObjectRecord *EditorEmpireObjects(struct WindowsCityUi *u)

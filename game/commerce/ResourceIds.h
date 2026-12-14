@@ -42,5 +42,7 @@ typedef enum ResourceId {
     Lamps = 34,
     Marble = 35,
     Deben = 36,
-    Troops = 37
+    Troops = 37,
+    ResourceFoodEnd = 9,      /* first id past the foods */
+    ResourceStorableEnd = 36  /* first id past the goods a yard stores */
 } ResourceId;

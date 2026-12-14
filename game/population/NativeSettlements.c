@@ -6,9 +6,10 @@
 #include "building/TypeQueries.h"
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingStateIds.h"
+#include "building/BuildingTypeIds.h"
 
 enum {
-    Hut = 0x58, Meeting = 0x59, Crops = 0x5d, MaxMeetings = 499, GridWidth = 228
+     Meeting = 0x59, Crops = 0x5d, MaxMeetings = 499, GridWidth = 228
 };
 
 static BuildingTypeRecord *Building(NativeSettlementContext *c, int32_t id)
@@ -24,10 +25,10 @@ static void ConvertTile(NativeSettlementContext *c, int32_t offset, int32_t x, i
     if (*c->mapEditorMode == EditorModeMapEditor)
         variant = 0;
     if (*image == *c->hutImage) {
-        type = Hut;
+        type = NativeHut;
         *image = *c->nativeGroup;
     } else if (*image == *c->hutImage + 1) {
-        type = Hut;
+        type = NativeHut;
         *image = *c->nativeGroup + 1;
     } else if (*image == *c->meetingImage) {
         type = Meeting;
@@ -42,7 +43,7 @@ static void ConvertTile(NativeSettlementContext *c, int32_t offset, int32_t x, i
     id = c->allocate(c->user, 1, type, x, y, 0, 0);
     c->buildingIds[offset] = (int16_t)id;
     b = Building(c, id);
-    b->state = 1;
+    b->state = BuildingStateInUse;
     if (type == Crops) {
         b->nativeCropsVariant = (int16_t)variant;
     } else if (type == Meeting) {
@@ -51,7 +52,7 @@ static void ConvertTile(NativeSettlementContext *c, int32_t offset, int32_t x, i
         c->buildingIds[offset + GridWidth] = (int16_t)id;
         c->buildingIds[offset + GridWidth + 1] = (int16_t)id;
         b->houseSentiment = 100;
-        if (*c->mapEditorMode == 0)
+        if (*c->mapEditorMode == EditorModeGame)
             c->landMark(c->user, b->x, b->y, 2, 6);
         else
             c->landUnmark(c->user, b->x, b->y, 2, 8);
@@ -106,7 +107,7 @@ void NativeSettlementsBuild(NativeSettlementContext *c)
     for (id = 1; id <= highest; ++id) {
         BuildingTypeRecord *b = Building(c, id);
         int32_t best = 1000, nearest = 0, i;
-        if (b->state != BuildingStateInUse || b->buildingType != Hut)
+        if (b->state != BuildingStateInUse || b->buildingType != NativeHut)
             continue;
         *c->meetingScanCount = 0;
         for (i = 0; i < count; ++i) {

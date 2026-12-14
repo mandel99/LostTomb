@@ -1,6 +1,7 @@
 #include "map/RoadNetwork.h"
 #include "map/TerrainFlags.h"
 #include <string.h>
+#include "walker/WalkerMotionIds.h"
 
 /* Complete Unit00940 C reuse, native004689E0. This is an iterative ring,
  * not recursion. Cardinal order is the original table005CD678. */
@@ -15,7 +16,7 @@ void MapColorRoadRegion(RoadNetworkContext *c,
         uint32_t first = UINT32_MAX;
         c->shades[tile] = (uint8_t)c->shade;
         c->regions[tile] = region;
-        for (uint32_t direction = 0; direction < 4; ++direction) {
+        for (uint32_t direction = WalkerDirectionTop; direction < 4; ++direction) {
             const uint32_t neighbor = tile + (uint32_t)delta[direction];
             const int32_t classification = c->citizenRouting[neighbor];
             if (classification < 0 || classification > 2 ||

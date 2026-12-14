@@ -3,6 +3,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "building/BuildingTypeIds.h"
 
 enum {
     RecordBytes = 0x108,
@@ -96,7 +97,7 @@ void HouseCheckEvolutions10(void *context)
     if (Population(c) <= 0) return;
     (void)c->tryMerge(c->user, *c->houseId);
     if (c->refreshImage(c->user) != 0) return;
-    if (Evaluate(c, 1) != 0 && *c->status != -1) c->changeType(c->user, *c->houseId, 11);
+    if (Evaluate(c, 1) != 0 && *c->status != -1) c->changeType(c->user, *c->houseId, HouseSturdyHut);
 }
 
 void HouseCheckEvolutions11(void *context)
@@ -131,10 +132,10 @@ void HouseCheckEvolutions29(void *context)
     if (c->refreshImage(c->user) != 0) return;
     if (Evaluate(c, 0) != -1) {
         Record(c, *c->houseId)[DevolveDelay] = 0;
-        if (*c->status != 0) c->changeType(c->user, *c->houseId, 28);
+        if (*c->status != 0) c->changeType(c->user, *c->houseId, HouseModestEstate);
         return;
     }
-    if (DevolveDue(c)) c->changeType(c->user, *c->houseId, 28);
+    if (DevolveDue(c)) c->changeType(c->user, *c->houseId, HouseModestEstate);
 }
 
 void (*const houseEvolveByType[30])(void *context) = {

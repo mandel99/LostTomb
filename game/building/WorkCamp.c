@@ -6,8 +6,6 @@
 #include "walker/WalkerStateIds.h"
 
 enum {
-    WalkerFloodplain = 5,
-    WalkerLaborer = 0x55,
     MaxLaborers = 4
 };
 
@@ -24,7 +22,7 @@ void WorkCampSpawnFloodplainWalker(WorkCampContext *c, int32_t buildingId)
         return;
     }
     if (walkerId == 0) {
-        const int32_t id = WalkerCreate(c->walkerCreate, b->player, WalkerFloodplain, x, y, 0);
+        const int32_t id = WalkerCreate(c->walkerCreate, b->player, Citizen, x, y, WalkerDirectionTop);
         b->walkerId2 = (int16_t)id;
         c->walkers[id].actionState = 1;
         c->walkers[id].buildingId = (int16_t)buildingId;
@@ -36,7 +34,7 @@ void WorkCampSpawnFloodplainWalker(WorkCampContext *c, int32_t buildingId)
     if (c->walkers[walkerId].state == WalkerStateUnused) {
         b->walkerId2 = 0;
     }
-    if (c->walkers[walkerId].type != WalkerFloodplain) {
+    if (c->walkers[walkerId].type != Citizen) {
         b->walkerId2 = 0;
     }
     if (c->walkers[walkerId].buildingId != buildingId) {
@@ -81,7 +79,7 @@ void WorkCampSpawnLaborers(WorkCampContext *c, int32_t buildingId)
     if (++b->walkerSpawnDelay > delayLimit) {
         int32_t id;
         b->walkerSpawnDelay = 0;
-        id = WalkerCreate(c->walkerCreate, b->player, WalkerLaborer, x, y, 0);
+        id = WalkerCreate(c->walkerCreate, b->player, Laborer, x, y, WalkerDirectionTop);
         b->walkerId = (int16_t)id;
         ++b->runtimeValueA6;
         c->walkers[id].actionState = LaborerActionIdle;

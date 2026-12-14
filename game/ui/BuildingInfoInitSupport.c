@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "building/BuildingStateIds.h"
+#include "walker/WalkerTypeIds.h"
 
 _Static_assert(offsetof(BuildingTypeRecord,resourceId)==0x43,"native resource BYTE");
 _Static_assert(offsetof(BuildingModelRecord,laborers)==0x14,"native labor DWORD");
@@ -76,50 +77,50 @@ void InfoAdvisorButtons(const InfoAdvisorButtonsContext *c,
     for(i=0;i<15;++i)out[i]=0;
     type=Selected(c)->buildingType;
     switch(type) {
-    case 0x1e:case 0x1f:case 0x20:case 0x21:case 0x22:case 0x23:case 0x24:
-    case 0x25:case 0xe2:Workers(c,out);out[10]=1;break;
-    case 0x26:case 0x27:case 0x29:case 0x2a:case 0x2b:case 0x52:case 0x53:
-    case 0x88:case 0x8a:out[13]=1;break;
-    case 0x28:case 0x2c:case 0x2d:case 0xa9:out[2]=1;break;
-    case 0x2e:case 0x2f:case 0x31:case 0xb4:case 0xce:out[8]=1;Workers(c,out);break;
-    case 0x33:case 0x35:out[9]=1;Workers(c,out);break;
-    case 0x37:case 0x51:case 0xa7:case 0xb8:out[13]=1;Workers(c,out);break;
-    case 0x46:case 0x4c:case 0xbe:case 0xc2:out[7]=1;Workers(c,out);break;
-    case 0x47:case 0x48: {
+    case Bandstand:case Booth:case SenetHouse:case Pavilion:case Conservatory:case DanceSchool:case JugglerSchool:
+    case BullfightSchool:case Zoo:Workers(c,out);out[10]=1;break;
+    case Plaza:case Gardens:case SmallStatue:case MediumStatue:case LargeStatue:case SmallBridge:case LargeBridge:
+    case FerryLanding:case Roadblock:out[13]=1;break;
+    case FortCharioteers:case FortArchers:case FortInfantry:case Wall:out[2]=1;break;
+    case Apothecary:case Mortuary:case Dentist:case WaterSupply:case Physician:out[8]=1;Workers(c,out);break;
+    case ScribalSchool:case Library:out[9]=1;Workers(c,out);break;
+    case PoliceStation:case ArchitectPost:case Firehouse:case Courthouse:out[13]=1;Workers(c,out);break;
+    case Bazaar:case FishingWharf:case BazaarUp:case CattleRanch:out[7]=1;Workers(c,out);break;
+    case Granary:case StorageYard: {
         Workers(c,out);i=0;out[type==Granary?7:6]=1;
         ScenarioEvent *event=ScenarioRequestNextActive(c->events,*c->eventCount,NULL);
         while(event!=NULL) {
             if(EventRecordIsEnabled0044d4c0((const uint8_t *)(const void *)event)) {
                 if(i>=5)break;
                 const int32_t resource=event->itemRuntimeValue;
-                if(type==Granary?(resource>0&&resource<=8):resource<36){out[4]=1;break;}
+                if(type==Granary?(resource>0&&resource<=GameMeat):resource<36){out[4]=1;break;}
                 ++i;
             }
             event=ScenarioRequestNextActive(c->events,*c->eventCount,event);
         }
         break;
     }
-    case 0x4a:case 0xb5:case 0xb6:Workers(c,out);out[3]=1;break;
-    case 0x4b:case 0x6d:case 0x6e:case 0x6f:case 0x71:case 0x72:case 0xa2:
-    case 0xc0:case 0xc3:out[6]=1;Workers(c,out);Supply(c,out);break;
-    case 0x4d:case 0x4e:case 0x4f:out[4]=1;Workers(c,out);break;
-    case 0x56:case 0x57:case 0xa1:case 0xbb:case 0xbc:case 0xbd:
+    case Shipwright:case TransportWharf:case WarshipWharf:Workers(c,out);out[3]=1;break;
+    case Dock:case ClayPit:case Brewery:case Weaver:case Jeweler:case Potter:case GemstoneMine:
+    case DockUp:case ReedGatherer:out[6]=1;Workers(c,out);Supply(c,out);break;
+    case PersonalMansion:case FamilyMansion:case DynastyMansion:out[4]=1;Workers(c,out);break;
+    case TaxCollector:case TaxCollectorUp:case GoldMine:case VillagePalaceUp:case TownPalaceUp:case CityPalace:
         out[12]=1;out[5]=1;Workers(c,out);break;
-    case 0x5a:Workers(c,out);break;
-    case 0x5c:out[8]=1;break;
-    case 0x5e:case 0x5f:case 0xab:case 0xad:case 0xca:
+    case WaterLift:Workers(c,out);break;
+    case Well:out[8]=1;break;
+    case MilitaryAcademy:case Recruiter:case Gatehouse:case Tower:case GatehouseUp:
         out[2]=1;Workers(c,out);Supply(c,out);break;
-    case 0x6a:case 0x6b:case 0x6c:case 0xd8:case 0xdd: {
+    case StoneQuarry:case LimestoneQuarry:case WoodCutter:case GraniteQuarry:case SandstoneQuarry: {
         Workers(c,out);
-        const int32_t resource=type==StoneQuarry?24:type==LimestoneQuarry?25:type==WoodCutter?20:type==GraniteQuarry?26:30;
+        const int32_t resource=type==StoneQuarry?PlainStone:type==LimestoneQuarry?Limestone:type==WoodCutter?Wood:type==GraniteQuarry?Granite:Sandstone;
         if(MonumentResourceIsRequired(c->requirements,resource,1))out[14]=1;
         Supply(c,out);break;
     }
-    case 0x70:case 0xcd:out[2]=1;out[6]=1;Workers(c,out);Supply(c,out);break;
-    case 0x73:out[7]=1;Workers(c,out);Supply(c,out);break;
-    case 0xb1:case 0xb2:case 0xb3:Workers(c,out);out[14]=1;break;
-    case 0xb7:case 0xcf:case 0xd0:case 0xd2:case 0xd5:case 0xde:out[14]=1;break;
-    case 0xc7: {
+    case Weaponsmith:case ChariotMaker:out[2]=1;out[6]=1;Workers(c,out);Supply(c,out);break;
+    case HuntingLodge:out[7]=1;Workers(c,out);Supply(c,out);break;
+    case CarpentersGuild:case BricklayersGuild:case StonemasonsGuild:Workers(c,out);out[14]=1;break;
+    case Pyramid:case SmallObelisk:case LargeObelisk:case Sphinx:case SunTemple:case Mausoleum:out[14]=1;break;
+    case WorkCamp: {
         Workers(c,out);
         const MonumentResourceDemand *d=c->requirements->demand;
         const ScenarioPlayerRuntime *player=&d->players[*d->currentPlayer];
@@ -130,27 +131,27 @@ void InfoAdvisorButtons(const InfoAdvisorButtonsContext *c,
         }
         break;
     }
-    case 0xcb:out[6]=1;out[9]=1;Workers(c,out);Supply(c,out);break;
-    case 0xcc:
+    case PapyrusMaker:out[6]=1;out[9]=1;Workers(c,out);Supply(c,out);break;
+    case Brickworks:
         Workers(c,out);
-        if(MonumentResourceIsRequired(c->requirements,12,1))out[14]=1;
+        if(MonumentResourceIsRequired(c->requirements,Bricks,1))out[14]=1;
         break;
     default:break;
     }
     type=Selected(c)->buildingType;
-    if(type>=10&&type<=29) {
+    if(type>=10&&type<=HousePalatialEstate) {
         Supply(c,out);
         /* The high byte of houseNative84 is the house overlay at +85. */
         kind=((const uint8_t *)(const void *)Selected(c))[0x85];
-        if(kind<30)kind+=30;
-        kind=kind>=68?6u:BuildingAdvisorOptionCategory(kind);
-        if(kind!=0)out[kind]=1;
+        if(kind<Bandstand)kind+=30;
+        kind=kind>=68?MudWall:BuildingAdvisorOptionCategory(kind);
+        if(kind!=BuildingNone)out[kind]=1;
         out[7]=1;
     }
     if((uint8_t)BuildingIsFarm(c->ui->buildings,c->ui->window->buildingId)) {
         out[7]=1;Workers(c,out);
     }
-    type=Selected(c)->buildingType;if(type>=140&&type<=149)out[11]=1;
+    type=Selected(c)->buildingType;if(type>=140&&type<=ShrineGod9)out[11]=1;
     type=Selected(c)->buildingType;
     if((type>=TempleOsiris&&type<=TempleComplexBast)||type==FestivalSquare){out[11]=1;Workers(c,out);}
 }
@@ -226,9 +227,9 @@ void InfoWalkerSelectionVoice(
     uint32_t kind=p->walkers[actor].type,image;
     int32_t cue=-1;
     switch(kind) {
-    case 83:cue=0;break;case 103:cue=1;break;case 104:cue=2;break;
-    case 102:cue=3;break;case 69:cue=4;break;case 70:cue=5;break;
-    case 84:cue=6;break;case 82:cue=7;break;case 68:cue=8;break;
+    case Hyena:cue=0;break;case Lion:cue=1;break;case Scorpion:cue=2;break;
+    case Asp:cue=3;break;case Ostrich:cue=4;break;case Antelope:cue=5;break;
+    case Hippo:cue=6;break;case Crocodile:cue=7;break;case Birds:cue=8;break;
     default:break;
     }
     if(cue>=0)WalkerSoundPlay(c->sound,actor,cue,0);
@@ -236,7 +237,7 @@ void InfoWalkerSelectionVoice(
     state->reservedE0=SignedBits(image);
     if(image==UINT32_C(0xfffffffe)) {
         const int32_t script=p->scripts[(uint8_t)*p->selectedScenario].walkerType;
-        if(script==68)image=210;else if(script==69)image=209;else if(script==70)image=208;
+        if(script==Birds)image=210;else if(script==Ostrich)image=209;else if(script==Antelope)image=208;
     } else {
         if(image==UINT32_C(0xfffffffd)) {
             kind=BuildingGroupIndex(p->buildings,p->walkers[actor].buildingId);

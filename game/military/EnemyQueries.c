@@ -5,10 +5,12 @@
 
 #include <string.h>
 #include "scenario/PlayerRecord.h"
+#include "building/BuildingStateIds.h"
+#include "walker/WalkerStateIds.h"
 
 enum {
     GridStride = 228,
-    WalkerStateAlive = 1, WalkerActionCorpse = 4, WalkerActionAttack = 5,
+     WalkerActionCorpse = 4, WalkerActionAttack = 5,
     FormationMaximumWalkers = 16, MaximumLegions = 6,
     StrengthRings = 6, MaximumStrengthRadius = 7, SoldiersPerRing = 3,
     ProtectionBonus = 2,
@@ -17,7 +19,7 @@ enum {
     EnemyTypeEgyptianChariot = 56,
     MessageEnemiesLeaving = 304, 
     AttackTypeRandom = 4, AttackListLength = 100, AttackStartDistance = 10000,
-    BuildingStateInUse = 1, BuildingRecordCount = 4000,
+     BuildingRecordCount = 4000,
     StrengthSize = 0xCB10
 };
 

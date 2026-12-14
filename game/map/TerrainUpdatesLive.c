@@ -4,6 +4,8 @@
 #include "core/MemoryFill.h"
 #include "building/BuildingStateIds.h"
 #include <stddef.h>
+#include "building/BuildingTypeIds.h"
+#include "walker/WalkerMotionIds.h"
 _Static_assert(sizeof(BuildingTypeRecord)==264 && offsetof(BuildingTypeRecord,gridOffset)==12,"building layout");
 static int16_t Read46(const BuildingTypeRecord *b){return b->damageRisk;}
 static void Write46(BuildingTypeRecord *b,int16_t v){b->damageRisk=v;}
@@ -46,10 +48,10 @@ void MapUpdateUndoTimer(UndoTickLive *c){
     if(*c->ticks<=0||*c->earthquake){Cancel(c);MemoryFillBytes((uint32_t *)c->snapshot,0x21d68,0);MemoryFillBytes((uint32_t *)(void *)c->ids,0x41a,0);return;}
     --*c->ticks;
     int32_t kind=*c->kind;
-    switch(kind){case 9:case 8:case 5:case 6:case 0xa8:case 0xa9:case 0x52:case 0x53:case 0x26:case 0x27:return;default:break;}
+    switch(kind){case ClearLand:case IrrigationDitch:case Road:case MudWall:case BrickWall:case Wall:case SmallBridge:case LargeBridge:case Plaza:case Gardens:return;default:break;}
     int32_t count=*c->count;
     if(count<=0){Cancel(c);return;}
-    if(kind==10)for(int32_t i=0;i<count;i++)if(c->ids[i]&&c->buildings[c->ids[i]].housePopulation){Cancel(c);return;}
+    if(kind==HouseCrudeHut)for(int32_t i=0;i<count;i++)if(c->ids[i]&&c->buildings[c->ids[i]].housePopulation){Cancel(c);return;}
     for(int32_t i=0;i<count;i++){
         if(!c->ids[i])continue;
         const BuildingTypeRecord *b=&c->buildings[c->ids[i]],*s=&c->snapshot[i];
@@ -57,14 +59,14 @@ void MapUpdateUndoTimer(UndoTickLive *c){
     }
 }
 void MapFindShortWaterSpan(BridgeSpanLive *c,int32_t x,int32_t y){
-    *c->end=0;*c->length=0;*c->step=0;*c->direction=0;
+    *c->end=0;*c->length=0;*c->step=0;*c->direction=WalkerDirectionTop;
     int32_t t=*c->origin+y*228+x;*c->start=t;
     if(!(c->terrain[t]&TerrainFlagWater)||(c->terrain[t]&TerrainMaskBuildingRoad)||MapCardinalNeighborCount(c->terrain,t,4)!=3||MapCardinalNeighborCount(c->terrain,t,0x10000)!=0)return;
     int32_t step,dir;
-    if(!(c->terrain[t-228]&TerrainFlagWater)){dir=4;step=228;}
-    else if(!(c->terrain[t+1]&TerrainFlagWater)){dir=6;step=-1;}
-    else if(!(c->terrain[t+228]&TerrainFlagWater)){dir=0;step=-228;}
-    else if(!(c->terrain[t-1]&TerrainFlagWater)){dir=2;step=1;}
+    if(!(c->terrain[t-228]&TerrainFlagWater)){dir=WalkerDirectionBottom;step=228;}
+    else if(!(c->terrain[t+1]&TerrainFlagWater)){dir=WalkerDirectionLeft;step=-1;}
+    else if(!(c->terrain[t+228]&TerrainFlagWater)){dir=WalkerDirectionTop;step=-228;}
+    else if(!(c->terrain[t-1]&TerrainFlagWater)){dir=WalkerDirectionRight;step=1;}
     else return;
     *c->direction=dir;*c->step=step;*c->length=1;
     for(int i=0;i<4;i++){

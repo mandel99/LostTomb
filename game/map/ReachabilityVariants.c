@@ -1,6 +1,7 @@
 #include "map/ReachabilityVariants.h"
 #include "map/TerrainFlags.h"
 #include "core/MemoryFill.h"
+#include "walker/WalkerMotionIds.h"
 
 typedef enum ReachCostRule {
     ReachNonnegative, ReachRoad, ReachExcludeThree,
@@ -68,7 +69,7 @@ static int32_t Search(const AnimalRoutingContext *c,const int8_t *costGrid,
             }
         } else if (tile==destination) break;
         int32_t nextDistance=(int32_t)((uint32_t)c->distance[tile]+1u);
-        for (int32_t direction=0;direction<4;++direction) {
+        for (int32_t direction=WalkerDirectionTop;direction<4;++direction) {
             int32_t next=tile+steps[direction];
             if (c->distance[next]!=0) continue;
             if (checkFighting && !MapNoFightingFriendly(c->fighting,next)) {

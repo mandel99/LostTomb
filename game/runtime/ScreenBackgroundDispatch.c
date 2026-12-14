@@ -1,4 +1,5 @@
 #include "runtime/ScreenBackgroundDispatch.h"
+#include "ui/WindowIds.h"
 
 enum {
     ScreenFrontMenu = 0x00,
@@ -152,10 +153,10 @@ void ScreenBackgroundDispatch(
     case ScreenMissionSelection:
         DrawAction(context, ScreenBackgroundMissionSelection);
         break;
-    case 0x23:
+    case WindowTooltip:
         DrawAction(context, ScreenBackgroundTooltip);
         break;
-    case 0x26:
+    case WindowTradeRouteOpened:
         DrawAction(context, ScreenBackgroundCityIntro);
         break;
     case ScreenResourceSettings:

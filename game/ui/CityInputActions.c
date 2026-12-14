@@ -4,6 +4,7 @@
 #include "military/TransportBoats.h"
 #include <stddef.h>
 #include <string.h>
+#include "building/BuildingTypeIds.h"
 
 _Static_assert(sizeof(FormationCountRecord)==144,"formation stride");
 _Static_assert(offsetof(FormationCountRecord,fields.deploymentStatus)==0x82,
@@ -93,7 +94,7 @@ void CityTopMenuHelp(const int32_t *hovered,
 
 static int SelectionBlocked(const CitySelectionContext *c)
 {
-    return (*c->currentWindow==WindowCity && *c->constructionTool!=0) ||
+    return (*c->currentWindow==WindowCity && *c->constructionTool!=BuildingNone) ||
         *c->selectedGrid==0;
 }
 static int32_t SelectedTile(const CitySelectionContext *c)
@@ -119,7 +120,7 @@ static uint32_t SelectShip(const CitySelectionContext *c,
 {
     if(warship){*c->selectedWarship=id;*c->warshipActive=1;}
     else {*c->selectedTransport=id;*c->transportActive=1;}
-    *c->redraw=1;*c->currentWindow=(uint8_t)(warship?0x20:0x1f);
+    *c->redraw=1;*c->currentWindow=(uint8_t)(warship?WindowWarshipCommand:0x1f);
     return 1;
 }
 

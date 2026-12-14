@@ -5,6 +5,9 @@
 #include "walker/WalkerActionIds.h"
 #include <stddef.h>
 #include "scenario/PlayerRecord.h"
+#include "walker/TerrainUsageIds.h"
+#include "building/BuildingStateIds.h"
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,entertainmentBuildingId)==0x5e &&
     offsetof(WalkerQueryRecord,isGhost)==0x65 && offsetof(WalkerQueryRecord,reserved06e)==0x6e &&
     offsetof(WalkerQueryRecord,terrainUsage)==0x72 &&
@@ -14,7 +17,7 @@ _Static_assert(offsetof(WalkerQueryRecord,entertainmentBuildingId)==0x5e &&
     offsetof(BuildingTypeRecord,roadAccessX)==0x26 &&
     offsetof(BuildingTypeRecord,numWorkers)==0x40, "trader layout");
 
-enum { WalkerDead = 2, BuildingInUse = 1,
+enum {  
     RouteReached = 8, RouteFinished = 9, RouteLost = 10,
     TraderStride = 106, TraderRoute = 4,
     /* caravan, type 19 */
@@ -101,7 +104,7 @@ static void CaravanToYard(const TraderWalkerLive *c, int32_t id, int32_t speed)
         c->detachSlot(c->userData, id);
     } else if (w->direction == RouteLost) {
         if (++w->transportState154 >= 100) {
-            w->state = WalkerDead;
+            w->state = WalkerStateDead;
             w->isGhost = 1;
         }
     } else {
@@ -109,7 +112,7 @@ static void CaravanToYard(const TraderWalkerLive *c, int32_t id, int32_t speed)
     }
     w = Current(c);
     yard = &c->buildings[w->entertainmentBuildingId];
-    if (yard->state != BuildingInUse || yard->numWorkers == 0) {
+    if (yard->state != BuildingStateInUse || yard->numWorkers == 0) {
         c->detachSlot(c->userData, id);
         w = Current(c);
         w->actionState = TradeCaravanActionWaiting;
@@ -122,7 +125,7 @@ static void CaravanTrade(const TraderWalkerLive *c, int32_t id)
     WalkerQueryRecord *w = Current(c);
 
     if (++w->waitTicks > 10) {
-        int32_t failed = 0, resource = 0;
+        int32_t failed = 0, resource = ResourceNone;
         w->waitTicks = 0;
         if (c->storageCanExport(c->userData, id, w->owner, w->entertainmentBuildingId,
                 w->reserved06e[0]) != 0) {
@@ -138,7 +141,7 @@ static void CaravanTrade(const TraderWalkerLive *c, int32_t id)
             failed = 1;
         }
         w = Current(c);
-        resource = 0;
+        resource = ResourceNone;
         if (c->storageCanImport(c->userData, id, w->owner, w->entertainmentBuildingId,
                 w->reserved06e[0]) != 0) {
             w = Current(c);
@@ -177,7 +180,7 @@ void WalkerTradeCaravanActionLive(const TraderWalkerLive *c) /* 0x00491420 */
     int32_t dir;
 
     w->isGhost = 0;
-    w->terrainUsage = 3;
+    w->terrainUsage = TerrainUsagePreferRoads;
     if (++w->animationFrame >= 12) w->animationFrame = 0;
     w->cartImageId = 0;
     switch (w->actionState) {
@@ -201,11 +204,11 @@ void WalkerTradeCaravanActionLive(const TraderWalkerLive *c) /* 0x00491420 */
         w = Current(c);
         if (w->direction == RouteReached) {
             w->actionState = TradeCaravanActionWaiting;
-            w->state = WalkerDead;
+            w->state = WalkerStateDead;
         } else if (w->direction == RouteFinished) {
             c->detachSlot(c->userData, id);
         } else if (w->direction == RouteLost) {
-            w->state = WalkerDead;
+            w->state = WalkerStateDead;
         }
         break;
     case WalkerActionWaitingForFerry:
@@ -243,7 +246,7 @@ static void NativeSearch(const TraderWalkerLive *c, int32_t id)
         yard = c->yardSearch(c->userData, id, w->x, w->y, 0, -1);
         w = Current(c);
         if (yard != 0) GoToFoundYard(c, w, yard, NativeTraderActionToYard);
-        else w->state = WalkerDead;
+        else w->state = WalkerStateDead;
     }
     w->animationFrame = 0;
 }
@@ -287,7 +290,7 @@ void WalkerNativeTraderActionLive(const TraderWalkerLive *c) /* 0x0049A150 */
     int32_t dir, cart;
 
     w->isGhost = 0;
-    w->terrainUsage = 0;
+    w->terrainUsage = TerrainUsageAny;
     if (++w->animationFrame >= 12) w->animationFrame = 0;
     w->cartImageId = 0;
     switch (w->actionState) {
@@ -308,11 +311,11 @@ void WalkerNativeTraderActionLive(const TraderWalkerLive *c) /* 0x0049A150 */
         } else if (w->direction == RouteFinished) {
             c->detachSlot(c->userData, id);
         } else if (w->direction == RouteLost) {
-            w->state = WalkerDead;
+            w->state = WalkerStateDead;
             w->isGhost = 1;
         }
         w = Current(c);
-        if (c->buildings[w->entertainmentBuildingId].state != BuildingInUse) w->state = WalkerDead;
+        if (c->buildings[w->entertainmentBuildingId].state != BuildingStateInUse) w->state = WalkerStateDead;
         break;
     case NativeTraderActionTrading:
         NativeTrade(c, id);
@@ -320,9 +323,9 @@ void WalkerNativeTraderActionLive(const TraderWalkerLive *c) /* 0x0049A150 */
     case NativeTraderActionReturning:
         c->move(c->userData, id, speed);
         w = Current(c);
-        if (w->direction == RouteReached) w->state = WalkerDead;
+        if (w->direction == RouteReached) w->state = WalkerStateDead;
         else if (w->direction == RouteFinished) c->detachSlot(c->userData, id);
-        else if (w->direction == RouteLost) w->state = WalkerDead;
+        else if (w->direction == RouteLost) w->state = WalkerStateDead;
         break;
     default:
         w->actionState = NativeTraderActionSearching;
@@ -459,7 +462,7 @@ static void ShipRouteEnd(const TradeShipLive *c, int32_t id)
     WalkerQueryRecord *w = Ship(c);
 
     if (w->direction == RouteFinished) c->detachSlot(c->userData, id);
-    else if (w->direction == RouteLost) w->state = WalkerDead;
+    else if (w->direction == RouteLost) w->state = WalkerStateDead;
 }
 
 static void ShipToDock(const TradeShipLive *c, int32_t id, int32_t speed)
@@ -474,7 +477,7 @@ static void ShipToDock(const TradeShipLive *c, int32_t id, int32_t speed)
     } else if (w->direction == RouteFinished) {
         c->detachSlot(c->userData, id);
     } else if (w->direction == RouteLost) {
-        w->state = WalkerDead;
+        w->state = WalkerStateDead;
         if (*c->blockedMessages == 0) {
             *c->eventPopup = 1;
             c->postMessage(c->userData, BlockedShipMessage);
@@ -482,7 +485,7 @@ static void ShipToDock(const TradeShipLive *c, int32_t id, int32_t speed)
         }
     }
     dock = Ship(c)->entertainmentBuildingId;
-    if (c->buildings[dock].state != BuildingInUse) (void)ShipRequeue(c, id, dock);
+    if (c->buildings[dock].state != BuildingStateInUse) (void)ShipRequeue(c, id, dock);
 }
 
 static void ShipDocked(const TradeShipLive *c, int32_t id)
@@ -510,10 +513,10 @@ static void ShipDocked(const TradeShipLive *c, int32_t id)
     }
     w = Ship(c);
     switch (c->buildings[dock].industryOrientation) {
-    case 0: w->direction = 2; break;
-    case 1: w->direction = 4; break;
-    case 2: w->direction = 6; break;
-    default: w->direction = 0; break;
+    case 0: w->direction = WalkerDirectionRight; break;
+    case 1: w->direction = WalkerDirectionBottom; break;
+    case 2: w->direction = WalkerDirectionLeft; break;
+    default: w->direction = WalkerDirectionTop; break;
     }
     *c->blockedMessages = 0;
     w->animationFrame = 0;
@@ -571,7 +574,7 @@ void WalkerTradeShipActionLive(const TradeShipLive *c) /* 0x00491A90 */
         w = Ship(c);
         if (w->direction == RouteReached) {
             w->actionState = TradeShipActionWaiting;
-            w->state = WalkerDead;
+            w->state = WalkerStateDead;
         } else {
             ShipRouteEnd(c, id);
         }
@@ -652,7 +655,7 @@ static void PusherMoved(const DockPusherLive *c, int32_t id, int32_t speed)
 static void PusherTargetCheck(const DockPusherLive *c)
 {
     WalkerQueryRecord *w = Pusher(c);
-    if (c->buildings[w->entertainmentBuildingId].state != BuildingInUse) w->state = WalkerDead;
+    if (c->buildings[w->entertainmentBuildingId].state != BuildingStateInUse) w->state = WalkerStateDead;
 }
 
 static void PusherWaitUnload(const DockPusherLive *c, int32_t id, BuildingTypeRecord *dock)
@@ -680,7 +683,7 @@ static void PusherWaitUnload(const DockPusherLive *c, int32_t id, BuildingTypeRe
             const WalkerQueryRecord *o;
             if (other == 0) continue;
             o = &c->walkers[other];
-            if (o->state == BuildingInUse && (o->actionState == DockerActionWaitingToUnload ||
+            if (o->state == BuildingStateInUse && (o->actionState == DockerActionWaitingToUnload ||
                     o->actionState == DockerActionWaitingToLoad) && dock->farmProgress == other) found = 1;
         }
         if (found != 1) dock->farmProgress = 0;
@@ -774,16 +777,16 @@ void WalkerDockPusherActionLive(const DockPusherLive *c) /* 0x00494F70 */
     if (++w->animationFrame >= 12) w->animationFrame = 0;
     w->cartImageId = 0;
     w->isGhost = 0;
-    if (dock->state != BuildingInUse) w->state = WalkerDead;
+    if (dock->state != BuildingStateInUse) w->state = WalkerStateDead;
     if (dock->buildingType != Dock && dock->buildingType != DockUpgraded &&
-        dock->buildingType != DockRiver) w->state = WalkerDead;
+        dock->buildingType != DockRiver) w->state = WalkerStateDead;
     if (dock->runtimeValueA7 != 0) --dock->runtimeValueA7;
     if (dock->runtimeValueB4 != 0) {
         const WalkerQueryRecord *Ship = &c->walkers[dock->runtimeValueB4];
-        if (Ship->state != BuildingInUse || Ship->type != TradeShip || Ship->actionState == TradeShipActionLeaving)
+        if (Ship->state != BuildingStateInUse || Ship->type != TradeShip || Ship->actionState == TradeShipActionLeaving)
             dock->runtimeValueB4 = 0;
     }
-    w->terrainUsage = 1;
+    w->terrainUsage = TerrainUsageRoads;
     switch (w->actionState) {
     case WalkerActionFighting:
         c->melee(c->userData, id);
@@ -798,7 +801,7 @@ void WalkerDockPusherActionLive(const DockPusherLive *c) /* 0x00494F70 */
             c->exportDestination(c->userData, dockId);
         w = Pusher(c);
         w->animationFrame = 0;
-        if ((c->terrain[w->gridOffset] & Navigable) == 0) w->state = WalkerDead;
+        if ((c->terrain[w->gridOffset] & Navigable) == 0) w->state = WalkerStateDead;
         break;
     case DockerActionWaitingToUnload:
         PusherWaitUnload(c, id, dock);
@@ -811,7 +814,7 @@ void WalkerDockPusherActionLive(const DockPusherLive *c) /* 0x00494F70 */
         w = Pusher(c);
         if (w->direction == RouteReached) w->actionState = DockerActionUnloadingAtYard;
         else if (w->direction == RouteFinished) c->detachSlot(c->userData, id);
-        else if (w->direction == RouteLost) w->state = WalkerDead;
+        else if (w->direction == RouteLost) w->state = WalkerStateDead;
         PusherTargetCheck(c);
         break;
     case DockerActionToExportYard:
@@ -819,7 +822,7 @@ void WalkerDockPusherActionLive(const DockPusherLive *c) /* 0x00494F70 */
         w = Pusher(c);
         if (w->direction == RouteReached) w->actionState = DockerActionLoadingAtYard;
         else if (w->direction == RouteFinished) c->detachSlot(c->userData, id);
-        else if (w->direction == RouteLost) w->state = WalkerDead;
+        else if (w->direction == RouteLost) w->state = WalkerStateDead;
         PusherTargetCheck(c);
         break;
     case DockerActionToShip:
@@ -831,7 +834,7 @@ void WalkerDockPusherActionLive(const DockPusherLive *c) /* 0x00494F70 */
         } else if (w->direction == RouteFinished) {
             c->detachSlot(c->userData, id);
         } else if (w->direction == RouteLost) {
-            w->state = WalkerDead;
+            w->state = WalkerStateDead;
         }
         PusherTargetCheck(c);
         break;
@@ -846,7 +849,7 @@ void WalkerDockPusherActionLive(const DockPusherLive *c) /* 0x00494F70 */
         w = Pusher(c);
         if (w->direction == RouteReached) w->actionState = DockerActionIdle;
         else if (w->direction == RouteFinished) c->detachSlot(c->userData, id);
-        else if (w->direction == RouteLost) w->state = WalkerDead;
+        else if (w->direction == RouteLost) w->state = WalkerStateDead;
         break;
     case WalkerActionWaitingForFerry:
         w->imageId = c->imageGroups[DockGroup][0] + *c->imageDirection + 1;

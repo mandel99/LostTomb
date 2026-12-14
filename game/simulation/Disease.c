@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingStateIds.h"
+#include "ui/MessageIds.h"
 
 
 _Static_assert(offsetof(BuildingTypeRecord, nativeF0)==0xf0 &&
@@ -118,7 +119,7 @@ void CityHealthPostDiseaseMessages(DiseaseUpdateContext *c)
 {
     int32_t *flags[3]={c->plaguePending,c->malariaPending,c->diseasePending};
     int32_t *sources[3]={c->plagueHouse,c->malariaHouse,c->diseaseHouse};
-    static const int32_t messages[3]={0x147,0x146,0x148};
+    static const int32_t messages[3]={MessagePlague,MessageDiseaseStrikes,MessageMalaria};
     int32_t i,id;BuildingTypeRecord *b;
     for(i=0;i<3;++i)if(*flags[i]!=0){
         id=*sources[i];b=&c->buildings[id];*c->messagePopup=1;

@@ -2,13 +2,11 @@
 
 #include "building/TypeQueries.h"
 #include "building/BuildingStateIds.h"
+#include "building/BuildingTypeIds.h"
 
 static int32_t Absolute(int32_t value) { return value < 0 ? -value : value; }
 
 enum {
-    AcademyTypeMilitary = 0x5e,
-    AcademyType0b9 = 0xb9,
-    AcademyType0ba = 0xba,
     AcademyNoDistance = 10000
 };
 
@@ -28,8 +26,8 @@ int32_t FindClosestAcademy(
         const BuildingTypeRecord *building = &buildings[buildingId];
         const int16_t type = building->buildingType;
         if (building->state != BuildingStateInUse ||
-            (type != AcademyTypeMilitary && type != AcademyType0b9 &&
-             type != AcademyType0ba) ||
+            (type != MilitaryAcademy && type != MilitaryAcademy2 &&
+             type != MilitaryAcademy3) ||
             (int32_t)building->numWorkers < models[type].laborers) continue;
         const int32_t dx = Absolute((int32_t)fort->x - building->x);
         const int32_t dy = Absolute((int32_t)fort->y - building->y);

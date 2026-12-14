@@ -1,4 +1,7 @@
 #include "ui/WindowProcedureKeys.h"
+#include "building/BuildingTypeIds.h"
+#include "rendering/OverlayIds.h"
+#include "ui/AdvisorIds.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -17,8 +20,6 @@ _Static_assert(offsetof(BuildingTypeRecord, buildingType) == 0x10,
     "building type offset");
 
 /* 0x00414D68: this window passes only mouse, paint and cursor messages. */
-enum { WindowKeyboardBlocked = 0x54 };
-
 /* The legion kind whose formations have a fort command (0x00415403). */
 
 /* The building types whose info window scrolls its storage orders
@@ -28,9 +29,6 @@ enum {
     StorageOrdersTypeB = 0x49,
     StorageOrdersTypeC = 0xc1
 };
-
-/* The advisor whose page scrolls with the arrow keys (0x00415AD7). */
-enum { AdvisorTrade = 6 };
 
 /* The second building info kinds of 0x00EADD50. */
 enum { InfoKindLegion = 4, InfoKindWarship = 5, InfoKindTransport = 6 };
@@ -173,11 +171,11 @@ static void LegionCommandKey(const WindowKeyContext *c, int32_t formation,
 static void GeneralKey(const WindowKeyContext *c, uint8_t window, uint32_t key)
 {
     static const struct { uint32_t key; int32_t overlay; } overlays[] = {
-        {'F', 8}, {'D', 9}, {'C', 10}, {'T', 31}, {'W', 45}, {'H', 51},
-        {'X', 25}, {'Y', 48}, {'Z', 43}};
+        {'F', OverlayFire}, {'D', OverlayDamage}, {'C', OverlayCrime}, {'T', OverlayProblems}, {'W', OverlayWater}, {'H', OverlayHideCliffs},
+        {'X', OverlayTaxIncome}, {'Y', OverlayMalaria}, {'Z', OverlayDisease}};
     static const struct { uint32_t key; uint32_t advisor; } advisors[] = {
-        {'`', 1}, {'1', 2}, {'2', 4}, {'3', 5}, {'4', 6}, {'5', 7}, {'6', 8},
-        {'7', 9}, {'8', 10}, {'9', 11}, {'0', 12}, {'-', 13}, {'=', 14}};
+        {'`', AdvisorLabor}, {'1', AdvisorMilitary}, {'2', AdvisorPolitical}, {'3', AdvisorRatings}, {'4', AdvisorTrade}, {'5', AdvisorPopulation}, {'6', AdvisorHealth},
+        {'7', AdvisorEducation}, {'8', AdvisorEntertainment}, {'9', AdvisorReligion}, {'0', AdvisorFinance}, {'-', AdvisorSummary}, {'=', AdvisorMonuments}};
     if (key == ' ' && (window == WindowFortLegionCommand ||
             window == WindowTransportCommand || window == WindowWarshipCommand ||
             window == WindowCity)) {
@@ -554,7 +552,7 @@ intptr_t WindowProcedureKeyboard(const WindowKeyContext *c,
 {
     const HWND handle = (HWND)window;
     const uint32_t key = (uint32_t)wparam;
-    if (*c->currentWindow == WindowKeyboardBlocked)
+    if (*c->currentWindow == WindowModalMessageBox)
         return (intptr_t)DefWindowProcA(handle, message, wparam, lparam);
     CALL(c, cityHotkey, message, key);
     switch (message) {

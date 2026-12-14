@@ -12,6 +12,8 @@
 #include "ui/WindowLayoutKey.h"
 
 #include <stddef.h>
+#include "building/BuildMenuIds.h"
+#include "editor/EditorToolIds.h"
 
 static int32_t SignedBits(uint32_t value)
 {
@@ -44,10 +46,10 @@ int32_t CityBuildMenuNextItem(BuildMenuContext *c,
         const int32_t kind = c->types[index];
         const ScenarioPlayerRuntime *player;
 
-        if (kind <= 0) return 0;
+        if (kind <= BuildingNone) return 0;
         switch (category) {
-            case 6:
-                if (kind == 0x30) {
+            case MenuReligion:
+                if (kind == Monuments) {
                     if (TutorialUnlocked(c)) {
                         player = &c->supply->players[*c->supply->currentPlayer];
                         if (NativeThreeNonzeroCount004f5020(
@@ -79,31 +81,31 @@ int32_t CityBuildMenuNextItem(BuildMenuContext *c,
                     }
                 }
                 break;
-            case 10:
-                if (kind != 4) {
+            case MenuIndustry:
+                if (kind != SubmenuGuilds) {
                     if (c->enabled[index] != 0) return SignedBits(row);
                 } else if (TutorialUnlocked(c)) {
-                    if (MonumentGuildIsRequired(c->monuments, 0xb3))
+                    if (MonumentGuildIsRequired(c->monuments, StonemasonsGuild))
                         return SignedBits(row);
-                    if (MonumentGuildIsRequired(c->monuments, 0xb2))
+                    if (MonumentGuildIsRequired(c->monuments, BricklayersGuild))
                         return SignedBits(row);
-                    if (MonumentGuildIsRequired(c->monuments, 0xb1))
+                    if (MonumentGuildIsRequired(c->monuments, CarpentersGuild))
                         return SignedBits(row);
                 }
                 break;
-            case 0x16:
+            case MenuGuilds:
                 if (TutorialUnlocked(c) &&
                     MonumentGuildIsRequired(c->monuments, kind))
                     return SignedBits(row);
                 break;
-            case 0x1c:
+            case MenuMonuments:
                 if (TutorialUnlocked(c)) {
                     player = &c->supply->players[*c->supply->currentPlayer];
                     if (player->monumentDefinitionIds[row] == 0)
                         return SignedBits(row);
                 }
                 break;
-            case 0x24:
+            case MenuComplexUpgrades:
                 player = &c->supply->players[*c->supply->currentPlayer];
                 if (!TempleUpgradePresent(
                     c->monuments->demand->complex->buildings,
@@ -156,10 +158,10 @@ void CitySidebarBuildClick(const CityBuildSelectionContext *c)
     *input->currentWindow = WindowCityBuildMenu;
     *c->menu->selectedCategory = SignedBits(*c->buttonParameter);
     if (*c->buttonParameter == 1 && *c->housesFrozen == HousesFrozen)
-        *c->menu->selectedCategory = 13;
+        *c->menu->selectedCategory = MenuEditorHouses;
     ResizePopup(c);
     const int32_t category = *c->menu->selectedCategory;
-    if (category == 2 || category == 3 || category == 1) {
+    if (category == MenuClearLand || category == MenuRoads || category == MenuHousing) {
         *c->buttonParameter = 1;
         /* setType needs the construction owners; without them the popup still opens. */
         if (c->requirements != NULL) CityBuildMenuSetType(c);
@@ -197,89 +199,89 @@ void CityBuildMenuSetType(const CityBuildSelectionContext *c)
     selection = SignedBits(*c->buttonParameter);
 
     switch (category) {
-        case 0x0e:
+        case MenuBrushSize:
             *input->currentWindow = WindowCity;
             *c->editorBrushSize = Add(selection, -1);
             ResetDrag(c);
             return;
-        case 0x25:
+        case MenuPredatorPoints:
             *input->currentWindow = WindowCity;
             *c->editorAnimal = (int16_t)((uint32_t)selection - 1u);
             ResetDrag(c);
             return;
-        case 0x1b:
+        case MenuWaterTerrain:
             switch (selection) {
-                case 1: SelectEditorPair(c, 2, 0x76); break;
-                case 2: SelectEditorPair(c, 0x1a, 0x86); break;
-                case 3: SelectEditorPair(c, 0x1d, 0xc5); break;
-                case 4: SelectEditorPair(c, 0x1b, 8); break;
+                case 1: SelectEditorPair(c, EditorActionWater, EditorToolWater); break;
+                case 2: SelectEditorPair(c, EditorActionFloodplain, EditorToolFloodplain); break;
+                case 3: SelectEditorPair(c, EditorActionMarsh, EditorToolMarsh); break;
+                case 4: SelectEditorPair(c, EditorActionIrrigationDitch, IrrigationDitch); break;
             }
             *input->currentWindow = WindowCity;
             ResetDrag(c);
             return;
-        case 0x0f:
+        case MenuEntryExit:
             *input->currentWindow = WindowCity;
             *c->editorEntryPoint = selection;
-            if (selection == 1) SelectEditorPair(c, 0x0f, 0x7f);
-            else if (selection == 2) SelectEditorPair(c, 0x10, 0x80);
+            if (selection == 1) SelectEditorPair(c, EditorActionEntryPoint, EditorToolEntryPoint);
+            else if (selection == 2) SelectEditorPair(c, EditorActionExitPoint, EditorToolExitPoint);
             ResetDrag(c);
             return;
-        case 0x12:
+        case MenuRiverEntryExit:
             *input->currentWindow = WindowCity;
-            if (selection == 1) SelectEditorPair(c, 0x12, 0x82);
-            else if (selection == 2) SelectEditorPair(c, 0x13, 0x83);
+            if (selection == 1) SelectEditorPair(c, EditorActionRiverEntry, EditorToolRiverEntry);
+            else if (selection == 2) SelectEditorPair(c, EditorActionRiverExit, EditorToolRiverExit);
             ResetDrag(c);
             return;
-        case 0x13:
+        case MenuNatives:
             *input->currentWindow = WindowCity;
-            if (selection == 1) SelectEditorPair(c, 0x15, 0x58);
-            else if (selection == 2) SelectEditorPair(c, 0x16, 0x59);
-            else if (selection == 3) SelectEditorPair(c, 0x17, 0x5d);
+            if (selection == 1) SelectEditorPair(c, EditorActionNativeHut, NativeHut);
+            else if (selection == 2) SelectEditorPair(c, EditorActionNativeMeeting, NativeMeeting);
+            else if (selection == 3) SelectEditorPair(c, EditorActionNativeCrops, NativeCrops);
             ResetDrag(c);
             return;
-        case 0x1a:
+        case MenuAnimalPoints:
             if (selection <= 8) {
-                SelectEditorPair(c, 0x18, 0x84);
+                SelectEditorPair(c, EditorActionFishingPoint, EditorToolFishingPoint);
                 *c->editorSpecialPoint = selection;
             } else if (selection <= 12) {
-                SelectEditorPair(c, 0x19, 0x85);
+                SelectEditorPair(c, EditorActionHerdPoint, EditorToolHerdPoint);
                 *c->editorRiverPoint = Add(selection, -8);
             } else if (selection <= 16) {
-                SelectEditorPair(c, 0x1c, 0x8b);
+                SelectEditorPair(c, EditorActionPredatorPoint, EditorToolPredatorPoint);
                 *c->editorRiverPoint = Add(selection, -12);
             } else {
-                SelectEditorPair(c, 0x1f, 0xd6);
+                SelectEditorPair(c, EditorActionLandingPoint, EditorToolLandingPoint);
                 *c->editorOtherPoint = Add(selection, -16);
             }
             *input->currentWindow = WindowCity;
             ResetDrag(c);
             return;
-        case 0x11:
-            SelectEditorPair(c, 0x0d, 0x7e);
+        case MenuInvasionPoints:
+            SelectEditorPair(c, EditorActionInvasionPoint, EditorToolInvasionPoint);
             *c->editorInvasionPoint = selection;
             *input->currentWindow = WindowCity;
             ResetDrag(c);
             return;
-        case 0x10:
+        case MenuElevation:
             *input->currentWindow = WindowCity;
-            if (selection == 1) SelectEditorPair(c, 0x0b, 0x7b);
-            else if (selection == 2) SelectEditorPair(c, 0x0c, 0x7c);
-            else if (selection == 3) SelectEditorPair(c, 9, 0x81);
+            if (selection == 1) SelectEditorPair(c, EditorActionRaiseLand, EditorToolRaiseLand);
+            else if (selection == 2) SelectEditorPair(c, EditorActionLowerLand, EditorToolLowerLand);
+            else if (selection == 3) SelectEditorPair(c, EditorActionAccessRamp, EditorToolAccessRamp);
             ResetDrag(c);
             return;
-        case 0:
+        case MenuRocks:
             *input->currentWindow = WindowCity;
             tool = c->menu->types[(uint32_t)selection - 1u];
             *input->tool = tool;
-            *c->editorCategory = tool == 0xc6 ? 0x1e : tool == 0xdf ? 0x21 : 5;
+            *c->editorCategory = tool == 0xc6 ? EditorActionDune : tool == 0xdf ? EditorActionMonumentRock : EditorActionRock;
             ResetDrag(c);
             return;
-        case 0x1c: {
+        case MenuMonuments: {
             const MonumentDefinition *definition =
                 &monumentDefinitions[
                     c->goalDefinitionIds[(uint32_t)selection - 1u]];
             if (definition->kind == MonumentKindPyramid) {
-                tool = 0xb7;
+                tool = Pyramid;
                 *input->tool = tool;
                 *c->obeliskSize = definition->size;
                 goto ordinaryFlags;
@@ -287,7 +289,7 @@ void CityBuildMenuSetType(const CityBuildSelectionContext *c)
             if (definition->subkind == MonumentSphinx) {
                 const uint16_t saved = c->cities[
                     *c->menu->supply->currentPlayer].sphinxStage;
-                *input->tool = 0xd2;
+                *input->tool = Sphinx;
                 c->cities[*c->menu->supply->currentPlayer].sphinxStage = 1;
                 SphinxLoadStageLibraries(c->spriteLibraries,
                     (int16_t)c->cities[
@@ -298,17 +300,17 @@ void CityBuildMenuSetType(const CityBuildSelectionContext *c)
                 goto classify;
             }
             switch (definition->subkind) {
-                case 3: tool = 0xd5; break;
-                case 6: tool = 0xe1; break;
-                case 14: tool = 0xe6; break;
-                case 7: tool = 0xe3; break;
-                case 10: tool = 0xe5; break;
-                case 11: tool = 0xea; break;
-                case 12: tool = 0xeb; break;
-                case 13: tool = 0xec; break;
-                case 5: tool = 0xe4; break;
-                case 4: tool = 0xde; break;
-                case 2:
+                case MonumentSunTemple: tool = SunTemple; break;
+                case MonumentAlexandriaLibrary: tool = AlexandriaLibrary; break;
+                case MonumentAbuSimbel: tool = AbuSimbel; break;
+                case MonumentCaesareum: tool = Caesareum; break;
+                case MonumentSmallRoyalTomb: tool = SmallRoyalTomb; break;
+                case MonumentMediumRoyalTomb: tool = MediumRoyalTomb; break;
+                case MonumentLargeRoyalTomb: tool = LargeRoyalTomb; break;
+                case MonumentGrandRoyalTomb: tool = GrandRoyalTomb; break;
+                case MonumentPharosLighthouse: tool = Lighthouse; break;
+                case MonumentMausoleum: tool = Mausoleum; break;
+                case MonumentObelisk:
                     tool = Add(definition->size, 0xcf);
                     *c->pyramidChoice = selection;
                     *input->tool = tool;
@@ -331,72 +333,72 @@ classify:
     {
         int32_t submenu = -1;
         switch (tool) {
-            case 2: submenu = 0x14; break;
-            case 3: submenu = 0x15; break;
-            case 4: submenu = 0x16; break;
-            case 0x30: submenu = 0x1c; break;
-            case 0x34: submenu = 0x22; break;
-            case 0x5b: submenu = 0x23; break;
-            case 0xae: submenu = 0x1e; break;
-            case 0xaf: submenu = 0x1f; break;
-            case 0xb0: submenu = 0x20; break;
-            case 0x60: submenu = 0x17; break;
-            case 0x61: {
+            case SubmenuFarms: submenu = MenuFarms; break;
+            case SubmenuRawMaterials: submenu = MenuRawMaterials; break;
+            case SubmenuGuilds: submenu = MenuGuilds; break;
+            case Monuments: submenu = MenuMonuments; break;
+            case WaterCrossings: submenu = MenuWaterCrossings; break;
+            case SubmenuBeautification: submenu = MenuBeautification; break;
+            case SubmenuMudDefenses: submenu = MenuMudDefenses; break;
+            case SubmenuBrickDefenses: submenu = MenuBrickDefenses; break;
+            case SubmenuStoneDefenses: submenu = MenuStoneDefenses; break;
+            case SubmenuTemples: submenu = MenuTemples; break;
+            case SubmenuTempleComplexes: {
                 const ScenarioPlayerRuntime *player =
                     &c->menu->supply->players[*c->menu->supply->currentPlayer];
-                submenu = player->templeComplexEnabled != 0 ? 0x24 : 0x18;
+                submenu = player->templeComplexEnabled != 0 ? MenuComplexUpgrades : MenuTempleComplexes;
                 break;
             }
-            case 0x96: submenu = 0x1d; break;
-            case 0x39: submenu = 0x19; break;
+            case SubmenuShrines: submenu = MenuShrines; break;
+            case Fort: submenu = MenuForts; break;
         }
         if (submenu != -1) {
             *c->menu->selectedCategory = submenu;
             ResizePopup(c);
-            *input->tool = 0;
+            *input->tool = BuildingNone;
             ResetDrag(c);
             return;
         }
     }
     switch (tool) {
-        case 0x66: case 0x64: case 0x67: case 0x68: case 0x65:
-        case 0xe0: case 0x69: case 0xc4:
+        case GrainFarm: case BarleyFarm: case LettuceFarm: case PomegranatesFarm: case FlaxFarm:
+        case HennaFarm: case ChickpeasFarm: case FigFarm:
             r->terrain10800 = 1;
             goto selected;
-        case 0xc2:
+        case CattleRanch:
             r->terrain10800 = 0;
             goto selected;
-        case 0x6a:
+        case StoneQuarry:
             *c->terrainRule = ConstructionTerrainRule00405b80;
             goto selected;
-        case 0xdd: case 0x6b: case 0xd8: case 0xa2:
+        case SandstoneQuarry: case LimestoneQuarry: case GraniteQuarry: case GemstoneMine:
             *c->terrainRule = ConstructionTerrainRule00405b60;
             goto selected;
-        case 0xa1: case 0xd9:
+        case GoldMine: case CopperMine:
             *c->terrainRule = ConstructionTerrainRule00405b40;
             goto selected;
-        case 0x6d:
+        case ClayPit:
             r->water10004 = 1;
             goto selected;
-        case 0x3a: case 0xaa: case 0xab: case 0xc8: case 0xc9: case 0xca:
+        case MudGatehouse: case BrickGatehouse: case Gatehouse: case MudGatehouseUp: case BrickGatehouseUp: case GatehouseUp:
             *c->variation = 1;
             goto selected;
     }
 
 ordinaryFlags:
-    if (tool >= 0x8c && tool <= 0x95) *c->variation = 1;
+    if (tool >= 0x8c && tool <= ShrineGod9) *c->variation = 1;
     else switch (tool) {
-        case 0x38: *c->variation = 1; break;
-        case 0x3b: case 0xac: case 0xad: r->wall = 1; break;
-        case 0x8a: r->road = 1; break;
-        case 0x5c: case 0xb4: case 0x4d: case 0x4e: case 0x4f:
-        case 0xbb: case 0xbc: case 0xbd:
+        case TriumphalArch: *c->variation = 1; break;
+        case MudTower: case BrickTower: case Tower: r->wall = 1; break;
+        case Roadblock: r->road = 1; break;
+        case Well: case WaterSupply: case PersonalMansion: case FamilyMansion: case DynastyMansion:
+        case VillagePalaceUp: case TownPalaceUp: case CityPalace:
             r->floodplainCount = 1;
             break;
         default:
-            if (tool >= 0x41 && tool <= 0x45)
+            if (tool >= 0x41 && tool <= TempleComplexBast)
                 *c->variation = (uint32_t)*c->orientation;
-            else if (tool >= 0x29 && tool <= 0x2b) *c->variation = 0;
+            else if (tool >= 0x29 && tool <= LargeStatue) *c->variation = 0;
             break;
     }
 selected:
@@ -491,9 +493,9 @@ void CityRefreshTombOverlay(const CityOverlayRefreshContext *c)
     }
 }
 
-const int32_t overlayMenuRows[10]={0,31,45,1,3,5,6,7,4,51};
+const int32_t overlayMenuRows[10]={OverlayNone,OverlayProblems,OverlayWater,OverlayRisksMenu,OverlayEntertainmentMenu,OverlayEducationMenu,OverlayHealthMenu,OverlayAdministrationMenu,OverlayReligion,OverlayHideCliffs};
 const int32_t overlayMenuSubmenus[6][30]={
-    {0},{8,10,43,48,9},{11,12,13,14,15,16},{17,18,19},{21,23,22,24},{25,26,27,49,50}};
+    {OverlayNone},{OverlayFire,OverlayCrime,OverlayDisease,OverlayMalaria,OverlayDamage},{OverlayEntertainment,OverlayJuggler,OverlayMusician,OverlayDancer,OverlaySenetPlayers,OverlayZookeepers},{OverlayEducation,OverlayScribalSchools,OverlayLibrary},{OverlayDentist,OverlayApothecary,OverlayPhysician,OverlayMortuary},{OverlayTaxIncome,OverlayBazaarAccess,OverlayDesirability,OverlayCityDefenses,OverlayMagistrate}};
 const int32_t overlayMenuRowSubmenu[11]={373,0,0,0,1,2,3,4,5,0,0};
 
 /* Shared tail of 0x00409DA0/0x00409E00: back to the city, redraw and the
@@ -537,7 +539,7 @@ void CityHotkeyToggleOverlay(const CityHotkeyContext *c,
     const uint8_t window = *c->currentWindow;
     if (window == WindowLegionCommand || window == WindowFortLegionCommand || window == WindowTransportCommand || window == WindowWarshipCommand)
         *c->currentWindow = WindowCity;
-    else if (window == 18 || window == WindowTooltip) {
+    else if (window == WindowCityAlternate || window == WindowTooltip) {
         if (*c->messageReturnWindow != WindowCity) return;
     } else if (window != WindowCity) return;
 
@@ -620,7 +622,7 @@ CityIngameResult CityConstructionDrag(
     }
     const int32_t tool = *input->tool;
     if (*c->editorActive != 0 && tool != 5 && tool != 88 && tool != 89 &&
-        tool != 93) return InputResult(CityInputEditorPaintRequired);
+        tool != NativeCrops) return InputResult(CityInputEditorPaintRequired);
     return ArithmeticResult(ConstructionPreview(c->preview,
         *input->endX, *input->endY, x, y, tool));
 }
@@ -702,7 +704,7 @@ CityIngameResult CityIngameDispatch(
     const CityIngameDispatchContext *c)
 {
     const uint8_t window = *c->currentWindow;
-    if (window != WindowCity && window != WindowCityTopMenu && window != WindowCityBuildMenu && window != 18)
+    if (window != WindowCity && window != WindowCityTopMenu && window != WindowCityBuildMenu && window != WindowCityAlternate)
         return InputResult(CityInputOtherWindow);
     DispatcherPrefix(c);
     PrepareImageInput(c);
@@ -714,7 +716,7 @@ CityIngameResult CityIngameDispatch(
             *c->frame->rightReleased != 0) MenuBarClose(c->menuBar);
         return InputResult(CityInputHandled);
     }
-    if (window == 18) {
+    if (window == WindowCityAlternate) {
         if (*c->editorActive != 1 && *c->sidebarCollapsed == 0)
             (void)ProblemMouse(c, *c->expandedX, 24);
         return InputResult(CityInputHandled);

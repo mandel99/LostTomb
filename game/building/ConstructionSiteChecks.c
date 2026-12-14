@@ -141,11 +141,11 @@ void ConstructionWarningMilitary(const ConstructionMilitaryWarnings *c,
 {
     ScenarioEvent *event;
     if(*c->editorActive==1)return;
-    if(!((tool>=65&&tool<=69)||(tool>=60&&tool<=64)||(tool>=140&&tool<=149))){
+    if(!((tool>=65&&tool<=TempleComplexBast)||(tool>=60&&tool<=TempleBast)||(tool>=140&&tool<=ShrineGod9))){
         switch(tool){
-        case 30:case 31:case 32:case 33:case 34:case 35:case 36:case 55:
-        case 77:case 78:case 79:case 81:case 86:case 138:case 167:
-        case 184:case 187:case 188:case 189:case 226:break;
+        case Bandstand:case Booth:case SenetHouse:case Pavilion:case Conservatory:case DanceSchool:case JugglerSchool:case PoliceStation:
+        case PersonalMansion:case FamilyMansion:case DynastyMansion:case ArchitectPost:case TaxCollector:case Roadblock:case Firehouse:
+        case Courthouse:case VillagePalaceUp:case TownPalaceUp:case CityPalace:case Zoo:break;
         default:return;
         }
     }

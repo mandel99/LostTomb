@@ -69,12 +69,12 @@ void BuildingUpdateHighestIds(
 
 static int32_t BuildingDestinationKindCounted(int32_t kind)
 {
-    if (kind >= 110 && kind <= 114) return 1;
+    if (kind >= 110 && kind <= Potter) return 1;
     switch (kind) {
-        case 32: case 47: case 51: case 53: case 74: case 113:
-        case 177: case 178: case 187: case 188: case 189: case 194:
-        case 203: case 204: case 205: case 226: case 231: case 232:
-        case 233:
+        case SenetHouse: case Mortuary: case ScribalSchool: case Library: case Shipwright: case Jeweler:
+        case CarpentersGuild: case BricklayersGuild: case VillagePalaceUp: case TownPalaceUp: case CityPalace: case CattleRanch:
+        case PapyrusMaker: case Brickworks: case ChariotMaker: case Zoo: case ArtisansGuild: case LampMaker:
+        case PaintMaker:
             return 1;
         default:
             return 0;

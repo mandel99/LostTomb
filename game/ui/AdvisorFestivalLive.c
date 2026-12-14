@@ -2,6 +2,7 @@
 #include "scenario/PlayerRecord.h"
 #include "ui/WindowIds.h"
 #include <string.h>
+#include "religion/GodIds.h"
 static const ScenarioPlayerRuntime *PlayerRecord(const AdvisorFestivalLive *c){
     return (const ScenarioPlayerRuntime *)(const void *)&c->players[*c->currentPlayer];
 }
@@ -53,7 +54,7 @@ void AdvisorFestivalDialogLive(const AdvisorFestivalLive *c,
     ScenarioPlayerRuntime *const record=(ScenarioPlayerRuntime *)(void *)player;
     int32_t selected;
     d->panel(u,*w->panelX+0x30,*w->panelY+0x30,0x22,0x14);
-    for(int32_t god=0,x=0;god<5;++god,x+=100){
+    for(int32_t god=Osiris,x=0;god<GodCount;++god,x+=100){
         selected=record->festivalGodChoice;
         if(godsEnabled[god]==0){
             if(god==selected){++selected;record->festivalGodChoice=selected;}

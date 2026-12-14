@@ -5,6 +5,7 @@
 #include "monuments/Stages.h"
 
 #include <string.h>
+#include "commerce/TradeIds.h"
 
 _Static_assert(sizeof(BuildingStorageRecord)==196 &&
     offsetof(BuildingStorageRecord,inUse)==8 &&
@@ -42,14 +43,14 @@ uint32_t ConstructionStorageAllocate(
         if(*c->resources->resourceCount>0) do {
             const uint32_t resource=(uint32_t)c->resources->resources[i];
             if(NativeTypeIsSupported005013a0(resource))
-                storage->resourceState[resource]=0;
+                storage->resourceState[resource]=StorageOrderAccept;
             ++i;
         } while((int32_t)i<*c->resources->resourceCount);
         return slot;
     }
     if(kind!=Granary&&kind!=StorageYard) return slot;
     for(uint32_t i=0;i<36;++i) {
-        storage->resourceState[i]=1;
+        storage->resourceState[i]=StorageOrderRefuse;
         storage->acceptAmount[i]=3200;
         storage->getAmount[i]=3200;
     }
@@ -58,14 +59,14 @@ uint32_t ConstructionStorageAllocate(
         if((int32_t)remaining>0) do {
             const uint32_t resource=(uint32_t)c->resources->foods[i];
             ++i;
-            storage->resourceState[resource]=0;
+            storage->resourceState[resource]=StorageOrderAccept;
         } while(--remaining!=0);
     } else {
         uint32_t remaining=(uint32_t)*c->resources->resourceCount,i=0;
         if((int32_t)remaining>0) do {
             const uint32_t resource=(uint32_t)c->resources->resources[i];
-            if((int32_t)resource<1||(int32_t)resource>8)
-                storage->resourceState[resource]=0;
+            if((int32_t)resource<Grain||(int32_t)resource>GameMeat)
+                storage->resourceState[resource]=StorageOrderAccept;
             ++i;
         } while(--remaining!=0);
     }

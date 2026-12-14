@@ -11,6 +11,8 @@
 
 #include "core/StaticObjects.h"
 #include "core/PercentageScale.h"
+#include "building/BuildingTypeIds.h"
+#include "commerce/TradeIds.h"
 
 /* Complete C translation of Pharaoh.exe 0x00402BB0. */
 void EditorMenuExit(
@@ -143,7 +145,7 @@ uint32_t CitySelectWarship(
     int32_t walkerId;
 
     if ((state->currentWindow == WindowCity &&
-         state->editorConstructionTool != 0) ||
+         state->editorConstructionTool != BuildingNone) ||
         state->selectedGrid == 0) {
         return 0;
     }
@@ -183,7 +185,7 @@ uint32_t CitySelectTransport(
     int32_t walkerId;
 
     if ((state->currentWindow == WindowCity &&
-         state->editorConstructionTool != 0) ||
+         state->editorConstructionTool != BuildingNone) ||
         state->selectedGrid == 0) {
         return 0;
     }
@@ -575,7 +577,7 @@ void RequestSetSalary(const RequestDialogContext *c)
     c->estimateSalary(c->userData);
     c->kingdomExplanation(c->userData);
     *c->redrawRequested = 1;
-    *c->currentWindow = *c->currentWindow == WindowSalary ? 7 : 9;
+    *c->currentWindow = *c->currentWindow == WindowSalary ? WindowAdvisors : WindowBuildingInfo;
 }
 void RequestDonate(const RequestDialogContext *c)
 {
@@ -657,19 +659,19 @@ void MonumentAdvisorGoto(const MonumentGotoContext *c)
     type = b->buildingType;
     void *const u = c->userData;
     switch (type) {
-    case 183: c->pyramidReport(u, building, (uint8_t *)&report); progress = report.percent; break;
-    case 207: case 208: progress = b->pyramidWorkPhase; break;
-    case 210: word = ((const ScenarioPlayerRuntime *)(const void *)c->player)->sphinxStage; progress = word >= 16 ? 100 : 0; break;
-    case 213: progress = c->sunTempleProgress(u, building, 0); break;
-    case 222: progress = c->mausoleumProgress(u, building, 0); break;
-    case 225: progress = c->libraryProgress(u, building, 0); break;
-    case 227: progress = c->caesareumProgress(u, building, 0); break;
-    case 228: progress = c->lighthouseProgress(u, building, 0); break;
-    case 229: progress = c->smallTombProgress(u, building, 0); break;
-    case 230: progress = c->abuSimbelProgress(u, building, 0); break;
-    case 234: progress = c->mediumTombProgress(u, building, 0); break;
-    case 235: progress = c->largeTombProgress(u, building, 0); break;
-    case 236: progress = c->grandTombProgress(u, building, 0); break;
+    case Pyramid: c->pyramidReport(u, building, (uint8_t *)&report); progress = report.percent; break;
+    case SmallObelisk: case LargeObelisk: progress = b->pyramidWorkPhase; break;
+    case Sphinx: word = ((const ScenarioPlayerRuntime *)(const void *)c->player)->sphinxStage; progress = word >= 16 ? 100 : 0; break;
+    case SunTemple: progress = c->sunTempleProgress(u, building, 0); break;
+    case Mausoleum: progress = c->mausoleumProgress(u, building, 0); break;
+    case AlexandriaLibrary: progress = c->libraryProgress(u, building, 0); break;
+    case Caesareum: progress = c->caesareumProgress(u, building, 0); break;
+    case Lighthouse: progress = c->lighthouseProgress(u, building, 0); break;
+    case SmallRoyalTomb: progress = c->smallTombProgress(u, building, 0); break;
+    case AbuSimbel: progress = c->abuSimbelProgress(u, building, 0); break;
+    case MediumRoyalTomb: progress = c->mediumTombProgress(u, building, 0); break;
+    case LargeRoyalTomb: progress = c->largeTombProgress(u, building, 0); break;
+    case GrandRoyalTomb: progress = c->grandTombProgress(u, building, 0); break;
     default: return;
     }
     if (progress >= 100) return;
@@ -722,7 +724,7 @@ void FestivalHoldAction(const FestivalDialogContext *c)
     PLAYER(treasury) -= cost;
     PLAYER(specialExpensesCurrentYear) += (uint32_t)cost;
     if (size == 3 && c->withdrawCity != NULL)
-        c->withdrawCity(c->userData, c->currentPlayer, 0x0f, PLAYER(festivalGrandBeer));
+        c->withdrawCity(c->userData, c->currentPlayer, Beer, PLAYER(festivalGrandBeer));
     *c->currentWindow = (uint8_t)(c->secondaryParameter != 0 ? WindowBuildingInfo : WindowAdvisors);
     *c->redrawRequested = 1;
 }
@@ -760,9 +762,9 @@ void ResourceSettingsImport(const ResourceSettingsActionContext *c)
         return;
     }
     switch (RESOURCE_SETTING(tradeStatus)) {
-    case 1: RESOURCE_SETTING(tradeStatus) = 0; break;
-    case 3: RESOURCE_SETTING(tradeStatus) = 1; TradeAmountFromKeep(c); break;
-    case 0: case 2: case 4: RESOURCE_SETTING(tradeStatus) = 3; break;
+    case TradeStatusImport: RESOURCE_SETTING(tradeStatus) = TradeStatusNone; break;
+    case TradeStatusImportAsNeeded: RESOURCE_SETTING(tradeStatus) = TradeStatusImport; TradeAmountFromKeep(c); break;
+    case TradeStatusNone: case TradeStatusExport: case TradeStatusExportSurplus: RESOURCE_SETTING(tradeStatus) = TradeStatusImportAsNeeded; break;
     default: break;
     }
 }
@@ -777,9 +779,9 @@ void ResourceSettingsExport(const ResourceSettingsActionContext *c)
         return;
     }
     switch (RESOURCE_SETTING(tradeStatus)) {
-    case 2: RESOURCE_SETTING(tradeStatus) = 0; break;
-    case 4: RESOURCE_SETTING(tradeStatus) = 2; TradeAmountFromKeep(c); break;
-    case 0: case 1: case 3: RESOURCE_SETTING(resourceStockpiled) = 0; RESOURCE_SETTING(tradeStatus) = 4; break;
+    case TradeStatusExport: RESOURCE_SETTING(tradeStatus) = TradeStatusNone; break;
+    case TradeStatusExportSurplus: RESOURCE_SETTING(tradeStatus) = TradeStatusExport; TradeAmountFromKeep(c); break;
+    case TradeStatusNone: case TradeStatusImport: case TradeStatusImportAsNeeded: RESOURCE_SETTING(resourceStockpiled) = 0; RESOURCE_SETTING(tradeStatus) = TradeStatusExportSurplus; break;
     default: break;
     }
 }
@@ -803,7 +805,7 @@ void ResourceSettingsStockpile(const ResourceSettingsActionContext *c)
     if (RESOURCE_SETTING(resourceStockpiled) != 0) RESOURCE_SETTING(resourceStockpiled) = 0;
     else {
         RESOURCE_SETTING(resourceStockpiled) = 1;
-        if (RESOURCE_SETTING(tradeStatus) == 2 || RESOURCE_SETTING(tradeStatus) == 4) RESOURCE_SETTING(tradeStatus) = 0;
+        if (RESOURCE_SETTING(tradeStatus) == TradeStatusExport || RESOURCE_SETTING(tradeStatus) == TradeStatusExportSurplus) RESOURCE_SETTING(tradeStatus) = TradeStatusNone;
     }
     *c->redrawRequested = 1;
 }
@@ -813,11 +815,11 @@ void ResourceSettingsStockpile(const ResourceSettingsActionContext *c)
 void ResourceSettingsCycleTrade(const ResourceSettingsActionContext *c)
 {
     RESOURCE_SETTING(tradeStatus) = (int16_t)(RESOURCE_SETTING(tradeStatus) + 1);
-    if (RESOURCE_SETTING(tradeStatus) >= 3) RESOURCE_SETTING(tradeStatus) = 0;
+    if (RESOURCE_SETTING(tradeStatus) >= TradeStatusImportAsNeeded) RESOURCE_SETTING(tradeStatus) = TradeStatusNone;
     if (RESOURCE_SETTING(tradeStatus) == 1 && !c->canImport(c->userData, c->resource))
-        RESOURCE_SETTING(tradeStatus) = 2;
-    if (RESOURCE_SETTING(tradeStatus) != 2) return;
-    if (!c->canExport(c->userData, c->resource)) RESOURCE_SETTING(tradeStatus) = 0;
+        RESOURCE_SETTING(tradeStatus) = TradeStatusExport;
+    if (RESOURCE_SETTING(tradeStatus) != TradeStatusExport) return;
+    if (!c->canExport(c->userData, c->resource)) RESOURCE_SETTING(tradeStatus) = TradeStatusNone;
     RESOURCE_SETTING(resourceStockpiled) = 0;
 }
 #undef RESOURCE_SETTING

@@ -1,4 +1,5 @@
 #include "building/Allocation.h"
+#include "building/BuildingTypeIds.h"
 
 static void DrawNew(BuildingAllocationContext *c,uint32_t id,uint32_t image)
 {
@@ -14,7 +15,7 @@ void HouseChangeToVacantLots(BuildingAllocationContext *c,
     MapSurfaceContext *const s=c->surface;
     BuildingTypeRecord *const b=&s->buildings[building];
     const uint32_t image=s->groups[305].firstImage;
-    b->buildingType=10;b->subtype=0;
+    b->buildingType=HouseCrudeHut;b->subtype=0;
     if (!b->houseIsMerged) {s->imageIds[b->gridOffset]=image;return;}
     MapClearBuildingTiles(tiles,building,b->x,b->y);
     b->houseIsMerged=0;b->size=1;b->houseSize=1;

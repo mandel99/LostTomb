@@ -22,7 +22,7 @@ void ScenarioRequestDispatch(const RequestDispatchContext *c,
     if(eventId<0 || eventId>=*c->eventCount) return;
     ScenarioEvent *const event=&c->events[eventId];
     const int32_t amount=event->amount.value;
-    event->state=(int16_t)((event->state!=0)+2);
+    event->state=(int16_t)((event->state!=RequestNormal)+2);
     const int32_t item=event->item.value;
     if(item==36){
         event->monthsLeft=DeliveryMonths(c->random);

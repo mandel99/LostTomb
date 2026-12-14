@@ -1,20 +1,21 @@
 #include "ui/MenuModalButtons.h"
+#include "ui/WindowIds.h"
 
 void MenuModalOpen27(MenuModalState *state)
 {
-    state->currentScreen = 0x27;
+    state->currentScreen = WindowEditorEventList;
     state->redrawRequested = 1;
 }
 
 void MenuModalOpen46(MenuModalState *state)
 {
-    state->currentScreen = 0x46;
+    state->currentScreen = WindowEditorGods;
     state->redrawRequested = 1;
 }
 
 void MenuModalOpen2d(MenuModalState *state)
 {
-    state->currentScreen = 0x2d;
+    state->currentScreen = WindowDonate;
     if (state->player->current > state->player->limit)
         state->player->current = state->player->limit;
     state->redrawRequested = 1;
@@ -24,20 +25,20 @@ void MenuModalOpen2cOr4d(MenuModalState *state)
 {
     if (state->player->gate == 0u) return;
     if (state->buttonParameter == 0u) {
-        state->currentScreen = 0x2c;
+        state->currentScreen = WindowSalary;
         state->redrawRequested = 1;
         return;
     }
     state->savedCursorX = state->cursorX;
     state->savedCursorY = state->cursorY;
     state->resetModalState(state->userData);
-    state->currentScreen = 0x4d;
+    state->currentScreen = WindowSalaryFromInfo;
     state->redrawRequested = 1;
 }
 
 void MenuModalOpen2e(MenuModalState *state)
 {
-    state->currentScreen = 0x2e;
+    state->currentScreen = WindowGift;
     if (state->player->priceMode == 2u &&
         state->player->priceModeTwo > state->player->limit) {
         state->player->priceMode = 1;
@@ -51,11 +52,11 @@ void MenuModalOpen2e(MenuModalState *state)
 
 void MenuModalCloseTrade(MenuModalState *state)
 {
-    if (state->currentScreen == 0x2c) {
-        state->currentScreen = 7;
+    if (state->currentScreen == WindowSalary) {
+        state->currentScreen = WindowAdvisors;
         state->redrawRequested = 1;
         return;
     }
-    if (state->currentScreen == 0x4d) state->currentScreen = 9;
+    if (state->currentScreen == WindowSalaryFromInfo) state->currentScreen = WindowBuildingInfo;
     state->redrawRequested = 1;
 }

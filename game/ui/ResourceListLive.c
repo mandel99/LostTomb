@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include "scenario/PlayerRecord.h"
 #include "events/EventQueries.h"
+#include "commerce/TradeIds.h"
 _Static_assert(sizeof(SquareButtonRecord)==24,"native scroll button stride");
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t Sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
@@ -81,8 +82,8 @@ static void TradeRow(const ResourceListLive *c,int32_t r,int32_t row,int32_t dy,
     int32_t f=Font(c);
     int16_t mode=Player(c)->tradeStatus[r];
     switch(mode){
-        case 0:Availability(c,r,dy,f);return;
-        case 1:case 2:{
+        case TradeStatusNone:Availability(c,r,dy,f);return;
+        case TradeStatusImport:case TradeStatusExport:{
             *c->g->textWidth=0;
             if(mode==1&&r==19){*c->g->textWidth=0;Luxury(c,mode,row,dy,counts);return;}
             Text(c,0x36,mode==1?5:6,0x144,dy,f);
@@ -92,7 +93,7 @@ static void TradeRow(const ResourceListLive *c,int32_t r,int32_t row,int32_t dy,
             else Number(c,value,Add(0x144,*c->g->textWidth),dy);
             return;
         }
-        case 3:
+        case TradeStatusImportAsNeeded:
             if(r==19){*c->g->textWidth=0;Luxury(c,mode,row,dy,counts);}
             else Text(c,0x36,0x25,0x144,dy,f);
             return;

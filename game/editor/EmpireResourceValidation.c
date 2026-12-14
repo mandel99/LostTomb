@@ -2,6 +2,8 @@
 #include "editor/EmpireResourceValidation.h"
 
 #include <stddef.h>
+#include "commerce/EmpireQueries.h"
+#include "commerce/ResourceIds.h"
 
 /* WORD permission slots relative to 0x00784CFC. */
 enum {
@@ -56,7 +58,7 @@ void EmpireValidateResources(const EmpireValidationContext *c,
     uint8_t *object = c->objects + (size_t)index * 0x62u;
     int cleared = 0;
 
-    if (object[0x18] == 0 && o->objectIs(o->userData, index, 2) != 0 && Unavailable(o, 9)) {
+    if (object[0x18] == 0 && o->objectIs(o->userData, index, EmpireObjectLabel) != 0 && Unavailable(o, Straw)) {
         for (int32_t i = 0; i < 0x0e; ++i) {
             if (object[0x1e + i] == 2) {
                 object[0x1e + i] = 0;
@@ -78,37 +80,37 @@ void EmpireValidateResources(const EmpireValidationContext *c,
         *c->lastWarning = 'G';
         o->warning(o->userData, 0x57);
     }
-    if (Pending(c, AllowD0c) && Unavailable(o, 0x11)) {
+    if (Pending(c, AllowD0c) && Unavailable(o, Linen)) {
         Withdraw(c, o, AllowD0c, 0xb2, 1);
     }
-    if (Pending(c, AllowCfc) && Unavailable(o, 0x0f)) {
+    if (Pending(c, AllowCfc) && Unavailable(o, Beer)) {
         Withdraw(c, o, AllowCfc, 0xb3, 1);
     }
     if (Pending(c, AllowD3a)) {
-        if (Unavailable(o, 8)) {
+        if (Unavailable(o, GameMeat)) {
             Withdraw(c, o, AllowD3a, 0xec, 1);
         }
-        if (Unavailable(o, 9)) {
+        if (Unavailable(o, Straw)) {
             Withdraw(c, o, AllowD3a, 0xec, 1);
         }
     }
-    if (Pending(c, AllowD00) && Unavailable(o, 0x17)) {
+    if (Pending(c, AllowD00) && Unavailable(o, Papyrus)) {
         Withdraw(c, o, AllowD00, 0xb4, 1);
     }
-    if (Pending(c, AllowD02) && Unavailable(o, 0x17)) {
+    if (Pending(c, AllowD02) && Unavailable(o, Papyrus)) {
         Withdraw(c, o, AllowD02, 0xb5, 1);
     }
-    if (Pending(c, AllowD32) && Unavailable(o, 0x1d)) {
+    if (Pending(c, AllowD32) && Unavailable(o, Copper)) {
         Withdraw(c, o, AllowD32, 0xb6, 1);
     }
-    if (Pending(c, AllowD34) && Unavailable(o, 0x14)) {
+    if (Pending(c, AllowD34) && Unavailable(o, Wood)) {
         Withdraw(c, o, AllowD34, 0xb7, 1);
     }
     if (Pending(c, AllowD2a)) {
         if (c->allowed[AllowD28] == 0) {
             Withdraw(c, o, AllowD2a, 0xb8, 1);
         }
-        if (c->allowed[AllowD32] == 0 && Unavailable(o, 0x0a)) {
+        if (c->allowed[AllowD32] == 0 && Unavailable(o, Weapons)) {
             Withdraw(c, o, AllowD2a, 0xbc, 1);
         }
     }
@@ -119,7 +121,7 @@ void EmpireValidateResources(const EmpireValidationContext *c,
         if (c->allowed[AllowD28] == 0) {
             Withdraw(c, o, AllowD2e, 0xba, 1);
         }
-        if (c->allowed[AllowD34] == 0 && Unavailable(o, 0x1c)) {
+        if (c->allowed[AllowD34] == 0 && Unavailable(o, Chariots)) {
             Withdraw(c, o, AllowD2e, 0xbd, 0);
         }
     }

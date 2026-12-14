@@ -1,5 +1,6 @@
 #include "walker/ExplosionLive.h"
 #include <stddef.h>
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,useCrossCountry)==0x0c &&
     offsetof(WalkerQueryRecord,state)==0x0e &&
     offsetof(WalkerQueryRecord,progressOnTile)==0x39 &&
@@ -10,8 +11,7 @@ _Static_assert(offsetof(WalkerQueryRecord,useCrossCountry)==0x0c &&
 enum {
     LargeCloudGroup = 0x24d, LargeCloudFrames = 20,
     SmallCloudGroup = 0x246, SmallCloudFrames = 15, SmallCloudTicks = 3,
-    WalkerStateDead = 2
-};
+    };
 
 /* Complete C translation of Pharaoh.exe 0x0048C200. */
 void WalkerExplosionActionLive(const ExplosionLive *c)

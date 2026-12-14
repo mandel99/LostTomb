@@ -1,5 +1,6 @@
 /* One earthquake step on a tile. */
 #include "events/EarthquakeTile.h"
+#include "building/BuildingStateIds.h"
 
 void EarthquakeBreakTile(const EarthquakeTileState *s,
     const EarthquakeTileOperations *o, int32_t x, int32_t y)
@@ -13,7 +14,7 @@ void EarthquakeBreakTile(const EarthquakeTileState *s,
         o->sound(o->userData, 0x11);
     }
     if (s->buildingIds[tile] != 0) {
-        s->buildings[s->buildingIds[tile]].state = 5;
+        s->buildings[s->buildingIds[tile]].state = BuildingStateDeletedByGame;
     }
     s->terrain[tile] = 0;
     o->setFaultImage(o->userData, x, y, 1);

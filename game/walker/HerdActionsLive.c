@@ -6,10 +6,8 @@
 #include "military/ArmyUpdate.h"
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingStateIds.h"
-
-enum {
-     StateDead = 2
-};
+#include "walker/TerrainUsageIds.h"
+#include "walker/WalkerStateIds.h"
 
 typedef struct HerdImages {
     int16_t walk, death, attack, grazeA, grazeB, run;
@@ -30,7 +28,7 @@ static int Begin(const HerdAnimalContext *c, WalkerQueryRecord *w)
     const BuildingTypeRecord *lodge;
     const uint16_t count = (uint16_t)((uint16_t)*animals + 1u);
 
-    w->terrainUsage = 5;
+    w->terrainUsage = TerrainUsageAnimal;
     w->useCrossCountry = 0;
     w->isGhost = 0;
     *animals = (int16_t)count;
@@ -212,7 +210,7 @@ static int Flee(const HerdAnimalContext *c, WalkerQueryRecord *w, uint32_t speed
         return 0;
     }
     if (w->direction == WalkerDirectionLost && ostrich) {
-        w->state = StateDead;
+        w->state = WalkerStateDead;
         return 1;
     }
     if (w->direction == WalkerDirectionLost || w->direction == WalkerDirectionArrived) {

@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <string.h>
 #include "building/BuildingStateIds.h"
+#include "commerce/ResourceIds.h"
+#include "commerce/TradeIds.h"
 
 _Static_assert(sizeof(BuildingTypeRecord) == 0x108 &&
     offsetof(BuildingTypeRecord, hasRoadAccess) == 0x44 &&
@@ -29,8 +31,8 @@ void GranarySupplyCalculate(const GranarySupplyContext *c)
             b->hasRoadAccess == 0 || b->distanceFromEntry <= 0) continue;
         const BuildingStorageRecord *s = &c->storages[b->storageId];
         uint32_t total = 0;
-        for (int32_t resource = 1; resource < 9; ++resource) {
-            if (s->resourceState[resource] == 2) continue;
+        for (int32_t resource = Grain; resource < 9; ++resource) {
+            if (s->resourceState[resource] == StorageOrderGet) continue;
             const uint32_t amount = (uint32_t)(int32_t)b->granaryResourceStored[resource];
             total += amount;
             c->resourceTotals[resource] += amount;

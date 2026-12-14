@@ -12,6 +12,8 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
+#include "map/OrientationIds.h"
+#include "walker/TerrainUsageIds.h"
 
 /* 0x00493610 */
 void WalkerUpdateServiceRoaming(
@@ -42,7 +44,7 @@ void WalkerUpdateServiceRoaming(
             walkerId = *context->currentWalkerId;
             walker = &context->walkers[walkerId];
             if (found == 0) {
-                walker->state = 2;
+                walker->state = WalkerStateDead;
                 context->operations->movementUpdate(
                     context->operations->userData, walkerId, 1);
                 return;
@@ -65,7 +67,7 @@ void WalkerUpdateServiceRoaming(
         walker = &context->walkers[*context->currentWalkerId];
         if (walker->direction == WalkerDirectionArrived || walker->direction == WalkerDirectionReroute ||
             walker->direction == WalkerDirectionLost) {
-            walker->state = 2;
+            walker->state = WalkerStateDead;
         }
         return;
     }
@@ -92,12 +94,12 @@ uint32_t WalkerUpdateWaterCarrier(
     const BuildingTypeRecord *home;
     int32_t direction;
 
-    walker->terrainUsage = 1;
+    walker->terrainUsage = TerrainUsageRoads;
     walker->useCrossCountry = 0;
     walker->maxRoamLength = 0x180;
     home = &buildings[walker->buildingId];
     if (home->state != BuildingStateInUse || home->walkerId != walkerId)
-        walker->state = 2;
+        walker->state = WalkerStateDead;
 
     ++walker->animationFrame;
     if (walker->animationFrame >= 12)
@@ -205,11 +207,11 @@ int32_t ConstableTryEngageEnemy(
     switch (walker->actionState) {
     case WalkerActionDying:
     case WalkerActionFighting:
-    case 8:
-    case 9:
+    case LawWalkerActionCreated:
+    case LawWalkerActionEnterExit:
     case 12:
     case 13:
-    case 14:
+    case LawWalkerActionChasing:
     case 15:
         return 0;
     default:
@@ -346,31 +348,31 @@ void WalkerMovementAdvanceTick(
 {
     WalkerMovementRecord *walker = &walkers[walkerId];
     switch ((int8_t)walker->direction) {
-        case 0:
+        case WalkerDirectionTop:
             walker->movementY = (int16_t)((uint16_t)walker->movementY - 1u);
             break;
-        case 1:
+        case WalkerDirectionTopRight:
             walker->movementY = (int16_t)((uint16_t)walker->movementY - 1u);
             walker->movementX = (int16_t)((uint16_t)walker->movementX + 1u);
             break;
-        case 2:
+        case WalkerDirectionRight:
             walker->movementX = (int16_t)((uint16_t)walker->movementX + 1u);
             break;
-        case 3:
+        case WalkerDirectionBottomRight:
             walker->movementY = (int16_t)((uint16_t)walker->movementY + 1u);
             walker->movementX = (int16_t)((uint16_t)walker->movementX + 1u);
             break;
-        case 4:
+        case WalkerDirectionBottom:
             walker->movementY = (int16_t)((uint16_t)walker->movementY + 1u);
             break;
-        case 5:
+        case WalkerDirectionBottomLeft:
             walker->movementY = (int16_t)((uint16_t)walker->movementY + 1u);
             walker->movementX = (int16_t)((uint16_t)walker->movementX - 1u);
             break;
-        case 6:
+        case WalkerDirectionLeft:
             walker->movementX = (int16_t)((uint16_t)walker->movementX - 1u);
             break;
-        case 7:
+        case WalkerDirectionTopLeft:
             walker->movementY = (int16_t)((uint16_t)walker->movementY - 1u);
             walker->movementX = (int16_t)((uint16_t)walker->movementX - 1u);
             break;
@@ -525,7 +527,7 @@ int32_t FormationAllocateGroup(
         formation->kind = (int16_t)kind;
         formation->legionId = (uint8_t)(formationId - 10);
         if (mode == FormationLayoutEnemyDoubleLine)
-            mode = (orientation == 0 || orientation == 4) ? FormationLayoutTightLine : FormationLayoutTightLineTurned;
+            mode = (orientation == OrientationTop || orientation == OrientationBottom) ? FormationLayoutTightLine : FormationLayoutTightLineTurned;
         formation->movementMode = (int16_t)mode;
         formation->field2c = 100;
         return formationId;
@@ -558,27 +560,27 @@ void FormationUpdateDirections(
         } else {
             const int16_t mode = formation->movementMode;
             if (mode != FormationLayoutMopUp && mode != FormationLayoutAtRest && mode != FormationLayoutMob && mode != 9 && mode != 12) {
-                if (mode == 1 || mode == 3) {
+                if (mode == FormationLayoutTightLine || mode == FormationLayoutLooseLine) {
                     if (formation->anchorY < formation->previousY)
-                        formation->direction = 0;
+                        formation->direction = WalkerDirectionTop;
                     else if (formation->previousY < formation->anchorY)
-                        formation->direction = 4;
+                        formation->direction = WalkerDirectionBottom;
                 } else if (mode == FormationLayoutTightLineTurned || mode == FormationLayoutLooseLineTurned) {
                     if (formation->anchorX < formation->previousX)
-                        formation->direction = 6;
+                        formation->direction = WalkerDirectionLeft;
                     else if (formation->previousX < formation->anchorX)
-                        formation->direction = 2;
+                        formation->direction = WalkerDirectionRight;
                 } else if (mode == FormationLayoutColumn || mode == 5) {
                     if (dy < dx) {
                         if (formation->anchorX < formation->previousX)
-                            formation->direction = 6;
+                            formation->direction = WalkerDirectionLeft;
                         else if (formation->previousX < formation->anchorX)
-                            formation->direction = 2;
+                            formation->direction = WalkerDirectionRight;
                     } else {
                         if (formation->anchorY < formation->previousY)
-                            formation->direction = 0;
+                            formation->direction = WalkerDirectionTop;
                         else if (formation->previousY < formation->anchorY)
-                            formation->direction = 4;
+                            formation->direction = WalkerDirectionBottom;
                     }
                 }
             }
@@ -695,7 +697,7 @@ void LegionDecreaseWalkerDamage(
 uint8_t WalkerTypeIsHerdAnimal(int32_t walkerType)
 {
     /* Native 0x004EA9A0 returns AL: walker types 68..70 (birds to antelope). */
-    return walkerType >= 0x44 && walkerType <= 0x46;
+    return walkerType >= 0x44 && walkerType <= Antelope;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004EAA10. */
@@ -758,7 +760,7 @@ uint32_t SchoolchildUpdate(WalkerQueryRecord *walkers,
     WalkerQueryRecord *walker = &walkers[walkerId];
     const int16_t previousTicks = walker->waitTicks;
     walker->waitTicks = (int16_t)((uint16_t)previousTicks + 1u);
-    if (previousTicks > 21) walker->state = 2;
+    if (previousTicks > 21) walker->state = WalkerStateDead;
     walker->imageId = (int32_t)((uint32_t)imageBase +
         (uint32_t)(int32_t)walker->waitTicks + 1u);
     return (uint32_t)walkerId * WalkerRecordSize;
@@ -770,10 +772,10 @@ uint32_t WorkerUpdate(WalkerQueryRecord *walkers,
 {
     WalkerQueryRecord *walker = &walkers[walkerId];
     const BuildingTypeRecord *home = &buildings[walker->buildingId];
-    walker->terrainUsage = 1;
+    walker->terrainUsage = TerrainUsageRoads;
     walker->useCrossCountry = 0;
     walker->maxRoamLength = 0x180;
-    if (home->state != BuildingStateInUse || home->walkerId != walkerId) walker->state = 2;
+    if (home->state != BuildingStateInUse || home->walkerId != walkerId) walker->state = WalkerStateDead;
     return (uint32_t)walkerId * WalkerRecordSize;
 }
 
@@ -825,7 +827,7 @@ int32_t WarshipStrength(
 void WalkerSetStateDead(
     WalkerQueryRecord *walkers, int32_t walkerId)
 {
-    walkers[walkerId].state = 2;
+    walkers[walkerId].state = WalkerStateDead;
 }
 
 /* Complete C translation of Pharaoh.exe 0x0049B390. */
@@ -833,7 +835,7 @@ void FigureSeagullsAction(
     WalkerQueryRecord *walkers, int32_t currentWalkerId)
 {
     WalkerQueryRecord *walker = &walkers[currentWalkerId];
-    walker->terrainUsage = 0;
+    walker->terrainUsage = TerrainUsageAny;
     walker->isGhost = 1;
     walker->useCrossCountry = 1;
 }
@@ -1035,9 +1037,9 @@ int32_t TradeShipDockActivity(
         const int32_t queuedId = dock->dockWalkerIds[slot];
         if (queuedId == 0 || walkers[queuedId].state != WalkerStateAlive) continue;
         switch (walkers[queuedId].actionState) {
-            case 9: case 11: case 14: case 15:
+            case TradeShipActionToDock: case TradeShipActionToWaitingPoint: case 14: case 15:
                 return 1;
-            case 10: case 12: case 13: case 16:
+            case TradeShipActionDocked: case TradeShipActionAtWaitingPoint: case TradeShipActionLeaving: case 16:
                 return 2;
             default:
                 break;
@@ -1096,7 +1098,7 @@ void WalkerKillTowerSentriesAt(
         distance = *distanceDy;
         if ((int32_t)*distanceDy <= (int32_t)*distanceDx)
             distance = *distanceDx;
-        if ((int32_t)distance <= 1) walker->state = 2;
+        if ((int32_t)distance <= 1) walker->state = WalkerStateDead;
     }
 }
 
@@ -1311,7 +1313,7 @@ void WalkerWaitTick(
     ++walker->waitTicks;
     if (walker->waitTicks > 0x7f) {
         walker->waitTicks = 0x7f;
-        walker->state = 2;
+        walker->state = WalkerStateDead;
     }
 }
 
@@ -1321,7 +1323,7 @@ void ProtestorAction(WalkerQueryRecord *walkers,
     int32_t corpseImageBase, int32_t protestorImageBase)
 {
     WalkerQueryRecord *walker = &walkers[walkerId];
-    walker->terrainUsage = 1;
+    walker->terrainUsage = TerrainUsageRoads;
     ++walker->animationFrame;
     if (walker->animationFrame >= 64u) walker->animationFrame = 0;
     walker->cartImageId = 0;
@@ -1330,7 +1332,7 @@ void ProtestorAction(WalkerQueryRecord *walkers,
     walker = &walkers[walkerId];
     walker->waitTicks = (int16_t)((uint16_t)walker->waitTicks + 1u);
     if (walker->waitTicks > 200) {
-        walker->state = 2;
+        walker->state = WalkerStateDead;
         walker->animationFrame = 0;
     }
     if (walker->actionState == WalkerActionDying) {
@@ -1462,7 +1464,7 @@ void WalkerSinkAllShips(
             (ship->type == FishingBoat || ship->type == Transport || ship->type == Warship)) {
             const int32_t buildingId = ship->buildingId;
             ship->buildingId = 0;
-            ship->type = 67;
+            ship->type = Shipwreck;
             ship->waitTicks = 0;
             buildings[buildingId].runtimeValueB4 = 0;
         }
@@ -1556,17 +1558,17 @@ int32_t WarshipFindEnemy(
 /* Complete full-EAX leaf translation of Pharaoh.exe 0x0048B320. */
 int32_t CartResourceSpriteGroup(int32_t resourceKind)
 {
-    if (resourceKind >= 1 && resourceKind <= 26)
+    if (resourceKind >= 1 && resourceKind <= Granite)
         return 0x74 + resourceKind;
     switch (resourceKind) {
-        case 28: return 0x90;
-        case 29: return 0x92;
-        case 30: return 0x93;
-        case 31: return 0x2a2;
-        case 32: return 0x2a3;
-        case 33: return 0x2a4;
-        case 34: return 0x2a5;
-        case 35: return 0x2a6;
+        case Chariots: return 0x90;
+        case Copper: return 0x92;
+        case Sandstone: return 0x93;
+        case Oil: return 0x2a2;
+        case Henna: return 0x2a3;
+        case Paint: return 0x2a4;
+        case Lamps: return 0x2a5;
+        case Marble: return 0x2a6;
         default: return 0x74;
     }
 }
@@ -1852,7 +1854,7 @@ void LaborerArriveAtFarm(
         return;
     }
 
-    walker->state = 2;
+    walker->state = WalkerStateDead;
     if (cityLocustsCountdown != 0) return;
 
     buildings[sourceId].runtimeValueA7 = 0x20;

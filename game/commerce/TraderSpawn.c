@@ -7,6 +7,8 @@
 #include "walker/RecordQueries.h"
 
 #include <stddef.h>
+#include "walker/WalkerTypeIds.h"
+#include "ui/MessageIds.h"
 
 static ScenarioPlayerRuntime *Player(const TraderSpawnContext *c)
 {
@@ -48,7 +50,7 @@ void TraderSpawnUpdate(const TraderSpawnContext *c,
             if (*c->dockCount < 1) {
                 if (*c->dockWarningTimer < 1) {
                     *c->eventPopup = 1;
-                    o->post(o->userData, 0x13c);
+                    o->post(o->userData, MessageNoWorkingDock);
                     *c->dockWarningTimer = 0x180;
                 } else {
                     --*c->dockWarningTimer;
@@ -96,8 +98,8 @@ void TraderSpawnUpdate(const TraderSpawnContext *c,
                     || p->seaTraderCooldown != 0 || p->effectTimer47b4 >= 1) {
                 continue;
             }
-            actor = o->createWalker(o->userData, (uint8_t)*c->currentPlayer, 0x14,
-                *c->riverEntryX, *c->riverEntryY, 0);
+            actor = o->createWalker(o->userData, (uint8_t)*c->currentPlayer, TradeShip,
+                *c->riverEntryX, *c->riverEntryY, WalkerDirectionTop);
             w = Walker(c, actor);
             w->shipImportBalance = 0x0c;
             w->tradeLoadsHeld = 0;
@@ -113,18 +115,18 @@ void TraderSpawnUpdate(const TraderSpawnContext *c,
         }
         {
             const int32_t x = p->kingdomEntryX, y = p->kingdomEntryY;
-            const int32_t first = o->createWalker(o->userData, (uint8_t)*c->currentPlayer, 0x13, x, y, 0);
+            const int32_t first = o->createWalker(o->userData, (uint8_t)*c->currentPlayer, TradeCaravan, x, y, WalkerDirectionTop);
             int32_t follower, last;
             e->traderWalkers[slot] = (int16_t)first;
             Walker(c, first)->tradeCityId = (uint8_t)city;
             Walker(c, first)->actionState = TradeCaravanActionWaiting;
             Walker(c, first)->waitTicks = 10;
-            follower = o->createWalker(o->userData, (uint8_t)*c->currentPlayer, 0x15,
-                Player(c)->kingdomEntryX, Player(c)->kingdomEntryY, 0);
+            follower = o->createWalker(o->userData, (uint8_t)*c->currentPlayer, CaravanDonkey,
+                Player(c)->kingdomEntryX, Player(c)->kingdomEntryY, WalkerDirectionTop);
             Walker(c, follower)->actionState = TradeCaravanActionWaiting; /* the donkeys do not switch on it */
             Walker(c, follower)->leadingWalkerId = (int16_t)first;
-            last = o->createWalker(o->userData, (uint8_t)*c->currentPlayer, 0x15,
-                Player(c)->kingdomEntryX, Player(c)->kingdomEntryY, 0);
+            last = o->createWalker(o->userData, (uint8_t)*c->currentPlayer, CaravanDonkey,
+                Player(c)->kingdomEntryX, Player(c)->kingdomEntryY, WalkerDirectionTop);
             Walker(c, last)->actionState = TradeCaravanActionWaiting;
             Walker(c, last)->leadingWalkerId = (int16_t)follower;
             return;

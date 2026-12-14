@@ -2,6 +2,8 @@
 #include "core/NativeFieldView.h"
 #include "runtime/FormatUnbounded.h"
 #include <stddef.h>
+#include "building/BuildingStateIds.h"
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(BuildingTypeRecord,immigrantWalkerId)==0x2e && offsetof(BuildingTypeRecord,housePopulation)==0x1c &&
     offsetof(BuildingTypeRecord,distanceFromEntry)==0x20 && offsetof(WalkerQueryRecord,relatedBuildingId5c)==0x5c &&
     offsetof(WalkerQueryRecord,crossCountryTerrainTimer)==0x40, "frog fields");
@@ -9,7 +11,7 @@ _Static_assert(offsetof(BuildingTypeRecord,immigrantWalkerId)==0x2e && offsetof(
 enum { Corpse = 4, Waiting = 8, Hopping = 9, Jumping = 10, FrogFrames = 9, FrogTerrainUsage = 6,
     HomeRoadRadius = 2, HopChance = 50, BlockedWaitTicks = 1, PlagueDivisor = 51, PlagueTickUnit = 16,
     FrogStateReached = 2,
-    Arrived = 8, Blocked = 9, Lost = 10, WalkerStateDead = 2, BuildingInUse = 1 };
+    Arrived = 8, Blocked = 9, Lost = 10,  };
 
 static WalkerQueryRecord *CurrentFrog(const FrogLive *c)
 {
@@ -79,7 +81,7 @@ void WalkerFrogActionLive(const FrogLive *c)
     w->cartImageId = 0;
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     home = &c->buildings[w->relatedBuildingId5c];
-    if (home->state != BuildingInUse || home->immigrantWalkerId != id || home->houseSize == 0) {
+    if (home->state != BuildingStateInUse || home->immigrantWalkerId != id || home->houseSize == 0) {
         w->state = WalkerStateDead;
         return;
     }

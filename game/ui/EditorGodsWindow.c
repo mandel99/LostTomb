@@ -1,5 +1,6 @@
 /* Scenario editor gods window. */
 #include "ui/EditorGodsWindow.h"
+#include "religion/GodIds.h"
 
 _Static_assert(sizeof(EditorGodsButton) == 0x1c, "native generic button stride");
 
@@ -17,7 +18,7 @@ void EditorGodsWindowDraw(const EditorGodsState *s,
     o->text(o->userData, 0x2c, 0xaf, x + 0x84, y + 0x2e, *s->fontNormal, 0, ox, oy);
     o->text(o->userData, 0x2c, 0xb0, x + 0xc5, y + 0x2e, *s->fontNormal, 0, ox, oy);
     y += 0x46;
-    for (int32_t god = 0; god < 5; ++god, y += 0x18) {
+    for (int32_t god = Osiris; god < GodCount; ++god, y += 0x18) {
         const int32_t font = *s->fontNormal;
         o->text(o->userData, 0x9d, god, x + 0x14, y, *s->fontLabel, 0, ox, oy);
         o->border(o->userData, 1, &s->enabledButtons[god], *s->focus == god + 1, 0, 0);

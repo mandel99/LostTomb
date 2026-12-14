@@ -70,11 +70,11 @@ static void WaterBuilding(RotatedBuildingContext *c,int32_t id,
             *c->surface->sweepStart,b->x);
         int32_t group;
         switch (kind) {
-        case 74:group=changed?723:523;break;
-        case 76:group=changed?727:515;break;
-        case 181:group=changed?725:514;break;
-        case 182:group=changed?724:525;break;
-        case 75:group=changed?729:546;break;
+        case Shipwright:group=changed?723:523;break;
+        case FishingWharf:group=changed?727:515;break;
+        case TransportWharf:group=changed?725:514;break;
+        case WarshipWharf:group=changed?724:525;break;
+        case Dock:group=changed?729:546;break;
         default:group=changed?728:520;break;
         }
         sprite=(uint32_t)Add(Image(c,group),d);
@@ -126,42 +126,42 @@ void MapRefreshRotatedBuildingImages(RotatedBuildingContext *c)
         BuildingTypeRecord *const b=Building(c,id);
         if (b->state==BuildingStateUnused) continue;
         const int32_t kind=b->buildingType;
-        if (kind>=140 && kind<=149) {
+        if (kind>=140 && kind<=ShrineGod9) {
             Square(c,id,b,Image(c,c->properties[kind].imageGroup),8);continue;
         }
-        if (kind>=41 && kind<=43) {Statue(c,id,b,kind);continue;}
+        if (kind>=41 && kind<=LargeStatue) {Statue(c,id,b,kind);continue;}
         int32_t result,index=-1;
         switch (kind) {
-        case 58:case 200:case 170:case 201:case 56:break;
-        case 171:case 202:ops->gatehouse(ops->gatehouseUserData!=NULL?
+        case MudGatehouse:case MudGatehouseUp:case BrickGatehouse:case BrickGatehouseUp:case TriumphalArch:break;
+        case Gatehouse:case GatehouseUp:ops->gatehouse(ops->gatehouseUserData!=NULL?
             ops->gatehouseUserData:ops->userData,id);break;
-        case 210:Square(c,id,b,SphinxImage(c,b->subtype),8);break;
-        case 74:case 76:case 181:case 182:case 75:case 192:case 136:
+        case Sphinx:Square(c,id,b,SphinxImage(c,b->subtype),8);break;
+        case Shipwright:case FishingWharf:case TransportWharf:case WarshipWharf:case Dock:case DockUp:case FerryLanding:
             WaterBuilding(c,id,b,kind);break;
-        case 90:
+        case WaterLift:
             MapUpdateWaterLiftImage(c->surface,c->waterFootprint,c->waterLift,id);break;
-        case 30:case 31:case 33:case 209:Venue(c,id,b,kind);break;
-        case 65:case 66:case 67:case 68:case 69:
+        case Bandstand:case Booth:case Pavilion:case FestivalSquare:Venue(c,id,b,kind);break;
+        case TempleComplexOsiris:case TempleComplexRa:case TempleComplexPtah:case TempleComplexSeth:case TempleComplexBast:
             ops->templeComplex(ops->templeComplexUserData!=NULL?
                 ops->templeComplexUserData:ops->userData,id,0);break;
-        case 213:ops->sunTemple(ops->sunTempleUserData!=NULL?
+        case SunTemple:ops->sunTemple(ops->sunTempleUserData!=NULL?
             ops->sunTempleUserData:ops->userData,id);break;
-        case 215:Square(c,id,b,Image(c,497),0x48);break;
-        case 218:case 219:case 220:
+        case PyramidEntryTile:Square(c,id,b,Image(c,497),0x48);break;
+        case MortuaryTemple:case Causeway:case ValleyTemple:
             result=Add(Image(c,kind==MortuaryTemple?760:kind==Causeway?761:762),
                 kind==ValleyTemple?*c->surface->orientation/2:(*c->surface->orientation/2)&1);
             if (result!=0) Square(c,id,b,result,8);
             break;
-        case 222:ops->mausoleum(ops->mausoleumUserData!=NULL?
+        case Mausoleum:ops->mausoleum(ops->mausoleumUserData!=NULL?
             ops->mausoleumUserData:ops->userData,id);break;
-        case 225:index=RotatedLibrary;break;
-        case 227:index=RotatedCaesareum;break;
-        case 228:index=RotatedLighthouse;break;
-        case 230:index=RotatedAbuSimbel;break;
-        case 229:index=RotatedSmallTomb;break;
-        case 234:index=RotatedMediumTomb;break;
-        case 235:index=RotatedLargeTomb;break;
-        case 236:index=RotatedGrandTomb;break;
+        case AlexandriaLibrary:index=RotatedLibrary;break;
+        case Caesareum:index=RotatedCaesareum;break;
+        case Lighthouse:index=RotatedLighthouse;break;
+        case AbuSimbel:index=RotatedAbuSimbel;break;
+        case SmallRoyalTomb:index=RotatedSmallTomb;break;
+        case MediumRoyalTomb:index=RotatedMediumTomb;break;
+        case LargeRoyalTomb:index=RotatedLargeTomb;break;
+        case GrandRoyalTomb:index=RotatedGrandTomb;break;
         }
         if (index>=0) ops->monument[index].draw(ops->monument[index].userData,id);
     }

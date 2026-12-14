@@ -1,6 +1,7 @@
 #include "map/FarmTiles.h"
 #include "building/BuildingTypeIds.h"
 #include "simulation/FloodStateIds.h"
+#include "map/OrientationIds.h"
 
 static int32_t AddI32(int32_t a, int32_t b)
 { return (int32_t)((uint32_t)a + (uint32_t)b); }
@@ -48,10 +49,10 @@ static int32_t FloodFarmTile(const FarmTileDrawContext *c,
     const int32_t size = building->size;
     switch (*c->surface->orientation) {
     /* Native corner tables 0x005CC890/0x005CC8C0/0x005CC8B8/0x005CC888. */
-    case 0: return base + (size - 1) * 228;
-    case 2: return base;
-    case 4: return base + size - 1;
-    case 6: return base + (size - 1) * 229;
+    case OrientationTop: return base + (size - 1) * 228;
+    case OrientationRight: return base;
+    case OrientationBottom: return base + size - 1;
+    case OrientationLeft: return base + (size - 1) * 229;
     default: return 0;
     }
 }
@@ -147,15 +148,15 @@ void MapFarmTilesFloodplain(const FarmTileDrawContext *c,
 static int32_t FarmCropIndex(int32_t type)
 {
     switch (type) {
-    case 100: return 0;
-    case 101: return 1;
-    case 102: return 2;
-    case 103: return 3;
-    case 104: return 4;
-    case 105: return 5;
-    case 195: return 8;
-    case 196: return 7;
-    case 224: return 9;
+    case BarleyFarm: return 0;
+    case FlaxFarm: return 1;
+    case GrainFarm: return 2;
+    case LettuceFarm: return 3;
+    case PomegranatesFarm: return 4;
+    case ChickpeasFarm: return 5;
+    case ReedGatherer: return 8;
+    case FigFarm: return 7;
+    case HennaFarm: return 9;
     default: return -1;
     }
 }

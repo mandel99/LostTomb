@@ -15,9 +15,9 @@ void CityDrawTopbar(CityTopbar *c,int32_t force)
     if(*c->editorActive==1 && *c->windowId==WindowCity)
         c->drawText(c->userData,c->scenarioName,260,4,*c->headingFont,0);
     switch(*c->windowId) {
-    case 0:case 4:case 5:case 7:case 13:case 14:case 15:case 16:case 17:
-    case 18:case 19:case 20:case 21:case 23:case 38:case 40:case 42:case 43:
-    case 44:case 45:case 46:case 47:case 48:case 63:case 72:case 74:case 76:case 77:case 82:return;
+    case WindowFrontMenu:case WindowTimedTransition:case WindowMessageDialog:case WindowAdvisors:case WindowFileDialog:case WindowNumericInput:case WindowSelectList:case WindowMapFileDialog:case WindowMessageList:
+    case WindowCityAlternate:case WindowVideo:case WindowWorldMap:case WindowEditorEmpireMap:case WindowCampaignMenu:case WindowTradeRouteOpened:case WindowResourceSettings:case WindowLaborPriority:case WindowFestival:
+    case WindowSalary:case WindowDonate:case WindowGift:case WindowPlayerSelection:case WindowMainMenu:case WindowPopup:case WindowSelectListAlt:case WindowVideoPlayer:case WindowBurialProvisions:case WindowSalaryFromInfo:case WindowHoldFestival:return;
     }
     if(*c->windowId>50) return;
     int32_t redraw=Player(c)->population==*c->previousPopulation?force:1;

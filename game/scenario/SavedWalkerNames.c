@@ -2,36 +2,37 @@
 #include "building/BuildingTypeIds.h"
 #include "building/TypeQueries.h"
 #include "walker/WalkerTypeIds.h"
+#include "religion/GodIds.h"
 
 static int32_t NormalNameGroup(uint8_t type)
 {
     switch (type) {
-    case 1: case 2: case 4: case 5: case 9: case 35: case 38:
-    case 54: case 55: case 56: case 75: case 79: case 80: case 81:
-    case 85: case 87: case 90: case 96: case 98: case 108: return 254;
-    case 3: return 255;
-    case 7: return 277;
-    case 8: return 275;
-    case 10: return 274;
-    case 15: case 18: case 105: return 263;
-    case 16: return 264;
-    case 17: return 265;
-    case 19: case 21: return 262;
-    case 20: return 261;
-    case 22: case 23: case 24: return 256;
-    case 26: case 39: return 259;
-    case 29: case 30: return 271;
-    case 31: case 32: case 33: return 272;
-    case 34: return 273;
-    case 40: return 257;
-    case 42: return 280;
-    case 66: return 260;
-    case 73: return 258;
-    case 76: return 279;
-    case 88: return 276;
-    case 89: return 278;
-    case 92: case 93: case 100: case 101: return 289;
-    case 99: return 290;
+    case Immigrant: case Emigrant: case DeliveryMan: case Citizen: case Warehouseman: case Worker: case Docker:
+    case EgyptianInfantry: case EgyptianArcher: case EgyptianChariot: case Lumberjack: case Carpenter: case Bricklayer: case StoneMason:
+    case Laborer: case WaterCarrier: case ReedGathererWalker: case SledPuller: case PlaguedCitizen: case TombArtisan: return 254;
+    case Homeless: return 255;
+    case TaxCollectorWalker: return 277;
+    case Architect: return 275;
+    case Fireman: return 274;
+    case Juggler: case SenetPlayer: case Zookeeper: return 263;
+    case Musician: return 264;
+    case Dancer: return 265;
+    case TradeCaravan: case CaravanDonkey: return 262;
+    case TradeShip: return 261;
+    case Protester: case Criminal: case TombRobber: return 256;
+    case BazaarTrader: case BazaarBuyer: return 259;
+    case Teacher: case Librarian: return 271;
+    case DentistWalker: case PhysicianWalker: case Herbalist: return 272;
+    case Embalmer: return 273;
+    case Scribe: return 257;
+    case Sentry: return 280;
+    case DeliveryBoy: return 260;
+    case Hunter: return 258;
+    case FerryBoat: return 279;
+    case Constable: return 276;
+    case Magistrate: return 278;
+    case EnemyTransport: case EnemyWarship: case EgyptianWarship: case EgyptianTransport: return 289;
+    case BedouinInfantry: return 290;
     default: return -2;
     }
 }
@@ -66,7 +67,7 @@ void SavedWalkerNamesRepair(WalkerQueryRecord walkers[2000],
         if (type == Priest) {
             const int32_t god = BuildingGroupIndex(
                 buildings, walker->buildingId);
-            if ((uint32_t)god >= 5u) continue;
+            if ((uint32_t)god >= GodCount) continue;
             group = 266 + god;
         } else if (type == EnemyArcher || type == EnemyInfantry || type == EnemyChariot) {
             const uint8_t enemy = formations[walker->herdTargetId60].enemyType;

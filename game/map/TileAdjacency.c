@@ -1,6 +1,7 @@
 #include "map/TileAdjacency.h"
 #include "map/TerrainFlags.h"
 #include "building/BuildingTypeIds.h"
+#include "walker/WalkerMotionIds.h"
 
 static const int32_t neighbor[8] = {-228,-227,1,229,228,227,-1,-229};
 
@@ -251,7 +252,7 @@ int32_t MapTerrainCountNeighboursMatching(
     };
     int32_t direction;
     int32_t count = 0;
-    for (direction = 0; direction < 8; ++direction) {
+    for (direction = WalkerDirectionTop; direction < 8; ++direction) {
         const uint32_t value = terrain[offset + delta[direction]];
         if ((value & requiredMask) != 0 &&
             (value & forbiddenMask) == 0) {

@@ -5,6 +5,7 @@
 #include "commerce/StorageQueries.h"
 
 #include <string.h>
+#include "map/OrientationIds.h"
 
 static bool FarmFaceIsVisible(const MinimapNativeMetrics *context,
     int32_t buildingId)
@@ -12,10 +13,10 @@ static bool FarmFaceIsVisible(const MinimapNativeMetrics *context,
     uint8_t expected;
     if (!BuildingIsFarm(context->buildings, buildingId)) return true;
     switch (*context->viewOrientation) {
-    case 0: expected = 0x50; break;
-    case 2: expected = 0x40; break;
-    case 4: expected = 0x42; break;
-    case 6: expected = 0x52; break;
+    case OrientationTop: expected = 0x50; break;
+    case OrientationRight: expected = 0x40; break;
+    case OrientationBottom: expected = 0x42; break;
+    case OrientationLeft: expected = 0x52; break;
     default: return true;
     }
     return context->mapEdge[*context->currentMapCell] == expected;
@@ -70,13 +71,13 @@ static bool DeliveryWalkerIsActive(const MinimapNativeMetrics *context,
 static bool TypeUsesIdleDeliveryRule(int32_t type)
 {
     switch (type) {
-    case 0x20: case 0x2f: case 0x33: case 0x35: case 0x4a: case 0x71:
-    case 0xb1: case 0xb2: case 0xbb: case 0xbc: case 0xbd: case 0xc2:
-    case 0xcb: case 0xcc: case 0xcd: case 0xe2: case 0xe7: case 0xe8:
-    case 0xe9:
+    case SenetHouse: case Mortuary: case ScribalSchool: case Library: case Shipwright: case Jeweler:
+    case CarpentersGuild: case BricklayersGuild: case VillagePalaceUp: case TownPalaceUp: case CityPalace: case CattleRanch:
+    case PapyrusMaker: case Brickworks: case ChariotMaker: case Zoo: case ArtisansGuild: case LampMaker:
+    case PaintMaker:
         return true;
     default:
-        return type >= 0x6e && type <= 0x72;
+        return type >= 0x6e && type <= Potter;
     }
 }
 

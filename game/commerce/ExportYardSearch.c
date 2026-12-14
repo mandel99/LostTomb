@@ -9,6 +9,8 @@
 
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
+#include "commerce/ResourceIds.h"
+#include "commerce/TradeIds.h"
 
 static const BuildingTypeRecord *Record(const uint8_t *buildings, int32_t id)
 {
@@ -109,7 +111,7 @@ static int32_t ImportResource(const ImportYardContext *c)
 static void AdvanceImport(const ImportYardContext *c)
 {
     const int32_t next = ImportResource(c) + 1;
-    Player(c->players, *c->currentPlayer)->tradeImportResource = next >= 0x24 ? 1 : next;
+    Player(c->players, *c->currentPlayer)->tradeImportResource = next >= 0x24 ? Grain : next;
 }
 
 int32_t ImportYardSearch(const ImportYardContext *c,
@@ -249,11 +251,11 @@ int32_t TraderYardSearch(const TraderYardContext *c,
             if (importCount != 0 && wanted != 0 && slot->emptyAll == 0) {
                 for (int32_t tries = 1;;) {
                     AdvanceTraderRotation(c);
-                    if (slot->resourceState[TraderRotation(c)] != 1 || ++tries >= 0x24) {
+                    if (slot->resourceState[TraderRotation(c)] != StorageOrderRefuse || ++tries >= 0x24) {
                         break;
                     }
                 }
-                if (slot->resourceState[TraderRotation(c)] != 1) {
+                if (slot->resourceState[TraderRotation(c)] != StorageOrderRefuse) {
                     const int16_t held = p->subtype;
                     if (held == 0) {
                         score -= 0x10;

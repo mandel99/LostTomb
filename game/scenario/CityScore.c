@@ -5,6 +5,7 @@
 #include "scenario/PlayerRecord.h"
 
 #include <stddef.h>
+#include "building/BuildingTypeIds.h"
 
 static const BuildingTypeRecord *ScoreBuilding(const CityScoreContext *c, int32_t id)
 {
@@ -22,18 +23,18 @@ static int32_t SlotProgress(const CityScoreContext *c, const CityScoreOperations
     const int32_t type = ScoreBuilding(c, id)->buildingType;
 
     switch (type) {
-    case 0xb7:
+    case Pyramid:
         *progress = o->pyramidProgress(o->userData, id);
         return 1;
-    case 0xcf:
-    case 0xd0:
+    case SmallObelisk:
+    case LargeObelisk:
         *progress = ScoreBuilding(c, id)->pyramidWorkPhase;
         return 1;
-    case 0xd2:
+    case Sphinx:
         *progress = player->sphinxStage * 100 / 16;
         return 1;
-    case 0xd5: case 0xde: case 0xe1: case 0xe3: case 0xe4: case 0xe5:
-    case 0xe6: case 0xea: case 0xeb: case 0xec:
+    case SunTemple: case Mausoleum: case AlexandriaLibrary: case Caesareum: case Lighthouse: case SmallRoyalTomb:
+    case AbuSimbel: case MediumRoyalTomb: case LargeRoyalTomb: case GrandRoyalTomb:
         *progress = o->monumentProgress(o->userData, type, id);
         return 1;
     default:

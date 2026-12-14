@@ -598,7 +598,7 @@ static void SetCityType(EventActionContext *c, int32_t cityId,
     object->imageId = c->objectCityImage(c->userData, objectId);
     city->kind = object->cityType;
     if (closesRoute) city->isOpen = 0;
-    for (resource = 1; resource < EmpireResourceCount; ++resource) {
+    for (resource = Grain; resource < EmpireResourceCount; ++resource) {
         city->sells[resource] = 0; city->buys[resource] = 0;
         if (CityTrades(city->kind)) {
             if (c->objectSellsResource(c->userData, objectId, resource) != 0)
@@ -644,7 +644,7 @@ void EventProcessCityStatusChange(EventActionContext *c,
 static int32_t GeneralMessageType(const ScenarioEvent *e)
 {
     if (e->subtype == MessageCitySaved) return MessageEgyptianCitySaved;
-    if (e->subtype == MessageBattleWon) return MessageDistantBattleWon;
+    if (e->subtype == MessageBattleWon) return MessagePharaohArmyMonthsAwayWon;
     return MessageTextTemplate;
 }
 

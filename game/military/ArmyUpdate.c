@@ -5,13 +5,14 @@
 #include "military/FormationIds.h"
 
 #include <stdbool.h>
+#include "walker/WalkerActionIds.h"
+#include "building/BuildingStateIds.h"
+#include "walker/WalkerStateIds.h"
+#include "walker/WalkerTypeIds.h"
 
 enum {
     ROW = 0xe4,
     LastFormation = ArmyFormationCount - 1,
-    StateInUse = 1,
-    WalkerAlive = 1,
-    WalkerArcher = 11, WalkerCharioteer = 13,
     ActionFleeing = 3, ActionCorpse = 4, ActionAttack = 5,
     ActionHerdMove = 8, ActionHerdSpawned = 0x18,
     HerdActionHunted = 0x11
@@ -86,7 +87,7 @@ static void UpdateEnemy(const ArmyUpdateContext *c, ArmyFormation *f,
     bool halt = false, regroup = false, attack = false;
     int32_t target = 0;
 
-    if (c->formationTotals[0] * 2 < c->formationTotals[2] && f->walkerType != WalkerArcher)
+    if (c->formationTotals[0] * 2 < c->formationTotals[2] && f->walkerType != Archer)
         army->ignoreSoldiers = 1;
     if (f->missileFired != 0) --f->missileFired;
     if (f->missileAttackTimeout != 0) --f->missileAttackTimeout;
@@ -100,8 +101,8 @@ static void UpdateEnemy(const ArmyUpdateContext *c, ArmyFormation *f,
         const WalkerQueryRecord *w = &c->walkers[f->memberIds[n]];
         if (w->actionState == ActionAttack) {
             const WalkerQueryRecord *o = &c->walkers[w->combatValue090];
-            if (o->state == WalkerAlive && o->actionState != ActionCorpse &&
-                o->type >= WalkerArcher && o->type <= WalkerCharioteer)
+            if (o->state == WalkerStateAlive && o->actionState != ActionCorpse &&
+                o->type >= Archer && o->type <= Charioteer)
                 f->recentFight = 6;
         }
     }
@@ -109,7 +110,7 @@ static void UpdateEnemy(const ArmyUpdateContext *c, ArmyFormation *f,
         Flee(c, f);
         return;
     }
-    if (f->memberIds[0] != 0 && c->walkers[f->memberIds[0]].state == WalkerAlive) {
+    if (f->memberIds[0] != 0 && c->walkers[f->memberIds[0]].state == WalkerStateAlive) {
         f->x = c->walkers[f->memberIds[0]].x;
         f->y = c->walkers[f->memberIds[0]].y;
     }
@@ -221,7 +222,7 @@ void FormationEnemyUpdate(const ArmyUpdateContext *c)
     }
     for (int32_t id = 1; id <= LastFormation; ++id) {
         ArmyFormation *f = &c->formations[id];
-        if (f->state == StateInUse && f->isLegion == 0 && f->herdKind == 0)
+        if (f->state == BuildingStateInUse && f->isLegion == 0 && f->herdKind == 0)
             UpdateEnemy(c, f, id, &romanDistance);
     }
     op->setEnemyDestination(c->userData, 0);
@@ -333,7 +334,7 @@ static void UpdateHerd(const ArmyUpdateContext *c, ArmyFormation *f,
     f->walkerType = (int16_t)rule->walkerType;
     f->maximumWalkers = (uint8_t)rule->maximumWalkers;
     /* The native discards these two counts (0x004EAA60 / 0x004EAA10). */
-    (void)HerdAnimalsCountActionForBuilding(c->walkers, id, 0x10);
+    (void)HerdAnimalsCountActionForBuilding(c->walkers, id, AnimalActionFleeing);
     (void)HerdAnimalsCountActiveForBuilding(c->walkers, id);
     f->herdAction = HerdAnimalsCountActionForBuilding(c->walkers, id,
         HerdActionHunted) != 0 ? HerdActionHunted : 0;
@@ -352,8 +353,8 @@ static void UpdateHerd(const ArmyUpdateContext *c, ArmyFormation *f,
     }
     f->herdMoveTicks = (int16_t)(f->herdMoveTicks + 1);
     if (f->herdMoveTicks <= rule->moveDelay ||
-        HerdAnimalsCountActionForBuilding(c->walkers, id, 0xe) != 0 ||
-        HerdAnimalsCountActionForBuilding(c->walkers, id, 0x10) != 0 ||
+        HerdAnimalsCountActionForBuilding(c->walkers, id, AnimalActionAlert) != 0 ||
+        HerdAnimalsCountActionForBuilding(c->walkers, id, AnimalActionFleeing) != 0 ||
         f->herdAction == HerdActionHunted) return;
     f->herdMoveTicks = 0;
     f->herdMoveFlag = 0;
@@ -374,7 +375,7 @@ static void UpdateHerd(const ArmyUpdateContext *c, ArmyFormation *f,
         if (walkerId <= 0) continue;
         w = &c->walkers[walkerId];
         switch (w->actionState) {
-        case WalkerActionFighting: case WalkerActionDying: case 12: case 14: case 16: case 17: break;
+        case WalkerActionFighting: case WalkerActionDying: case AnimalActionKilled: case AnimalActionAlert: case AnimalActionFleeing: case AnimalActionFleeingAlt: break;
         default:
             w->actionState = ActionHerdMove;
             w->waitTicks = 0;
@@ -396,7 +397,7 @@ void FormationHerdUpdate(const ArmyUpdateContext *c)
 
     for (int32_t id = 1; id <= LastFormation; ++id) {
         ArmyFormation *f = &c->formations[id];
-        if (f->state != StateInUse || f->isLegion != 0 || f->herdKind == 0) continue;
+        if (f->state != BuildingStateInUse || f->isLegion != 0 || f->herdKind == 0) continue;
         if (f->herdKind == 1) UpdateVariantHerd(c, f, id, variant);
         else UpdateHerd(c, f, id, base, fastSpawn);
     }

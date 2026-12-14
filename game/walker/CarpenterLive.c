@@ -1,6 +1,8 @@
 #include "walker/CarpenterLive.h"
 #include "walker/WalkerActionIds.h"
 #include <stddef.h>
+#include "building/BuildingStateIds.h"
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(BuildingTypeRecord,runtimeValueA6)==0xa6 && offsetof(WalkerQueryRecord,transportState154)==0x154 &&
     offsetof(WalkerQueryRecord,destinationGridOffset)==0x28, "carpenter fields");
 
@@ -11,7 +13,7 @@ enum { CarpenterFrames = 12, MaxRoam = 0x200, GhostTicks = 10,
     SunTempleType = 0xd5, MausoleumType = 0xde, LibraryType = 0xe1, CaesareumType = 0xe3,
     LighthouseType = 0xe4, AbuSimbelType = 0xe6,
     RoamTerrainUsage = 1, WalkTerrainUsage = 3, SiteTerrainUsage = 7, HomeRoadRadius = 2,
-    Arrived = 8, Blocked = 9, Lost = 10, WalkerStateDead = 2, BuildingInUse = 1 };
+    Arrived = 8, Blocked = 9, Lost = 10,  };
 
 static WalkerQueryRecord *CurrentCarpenter(const CarpenterLive *c)
 {
@@ -121,7 +123,7 @@ static void CarpenterWork(const CarpenterLive *c, WalkerQueryRecord *w)
         return;
     }
     home = &c->buildings[w->buildingId];
-    if (home->state != BuildingInUse) {
+    if (home->state != BuildingStateInUse) {
         w->state = WalkerStateDead;
         return;
     }
@@ -188,7 +190,7 @@ void WalkerCarpenterActionLive(const CarpenterLive *c)
     w->maxRoamLength = MaxRoam;
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     home = &c->buildings[w->buildingId];
-    if (home->state != BuildingInUse || home->buildingType != GuildType) {
+    if (home->state != BuildingStateInUse || home->buildingType != GuildType) {
         w->state = WalkerStateDead;
         return;
     }
@@ -343,7 +345,7 @@ static void BricklayerWork(const BricklayerLive *c, WalkerQueryRecord *w,
         }
         return;
     }
-    if (home->state != BuildingInUse) {
+    if (home->state != BuildingStateInUse) {
         w->state = WalkerStateDead;
         return;
     }
@@ -395,7 +397,7 @@ void WalkerBricklayerActionLive(const BricklayerLive *c)
     w->useCrossCountry = 0;
     w->maxRoamLength = MaxRoam;
     BuildingTypeRecord *const home = &c->buildings[w->buildingId];
-    if (home->state != BuildingInUse || home->buildingType != BrickGuildType) {
+    if (home->state != BuildingStateInUse || home->buildingType != BrickGuildType) {
         w->state = WalkerStateDead;
         return;
     }
@@ -727,7 +729,7 @@ void WalkerStonemasonActionLive(const StonemasonLive *c)
     w->maxRoamLength = MaxRoam;
     const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     BuildingTypeRecord *const home = &c->buildings[w->buildingId];
-    if (home->state != BuildingInUse || home->buildingType != StoneGuildType) {
+    if (home->state != BuildingStateInUse || home->buildingType != StoneGuildType) {
         w->state = WalkerStateDead;
         return;
     }

@@ -1,11 +1,11 @@
 #include "building/FarmHarvest.h"
 #include "building/BuildingTypeIds.h"
+#include "building/BuildingStateIds.h"
+#include "walker/WalkerStateIds.h"
+#include "walker/WalkerTypeIds.h"
 
 enum {
-    BuildingInUse = 1,
     FloodImminent = 1,
-    WalkerDead = 2,
-    WalkerLaborer = 85,
     WalkerOnFerry = 6,
     WalkerWaitForFerry = 7,
     WarningBuildGranary = 0xcc,
@@ -64,8 +64,8 @@ int32_t FarmHarvestLoads(
         walkerId = building->runtimeValueB4; /* assigned laborer */
         if (walkerId != 0) {
             const WalkerQueryRecord *walker = &context->walkers[walkerId];
-            if (walker->state != WalkerDead &&
-                walker->type == WalkerLaborer &&
+            if (walker->state != WalkerStateDead &&
+                walker->type == Laborer &&
                 walker->actionState != WalkerOnFerry &&
                 walker->actionState != WalkerWaitForFerry) {
                 context->operations.laborerFindWork(
@@ -101,7 +101,7 @@ void FarmWarnFoodStorage(FarmStorageContext *context)
          ++buildingId) {
         const BuildingTypeRecord *building =
             &context->buildings[buildingId];
-        if (building->state != BuildingInUse) continue;
+        if (building->state != BuildingStateInUse) continue;
         if (context->operations.isFloodplainFarm(
                 context->userData, (int32_t)buildingId)) {
             int32_t amount = FarmStorageExpected(context, buildingId);

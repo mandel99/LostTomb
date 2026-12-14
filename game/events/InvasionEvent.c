@@ -3,14 +3,20 @@
 
 #include <string.h>
 #include "scenario/PlayerRecord.h"
+#include "ui/MessageIds.h"
 
 /* [item - 1] = {phrase, message} for 1, 6, 12, 24 months and other due months. */
 static const uint16_t warnings[5][4][2] = {
-    {{0xbb, 0x71}, {0xb1, 0x7f}, {0xa7, 0x7c}, {0x104, 0x71}},
-    {{0xba, 0x71}, {0xb0, 0x7f}, {0xa6, 0x7c}, {0x103, 0x71}},
-    {{0xb9, 0x76}, {0xaf, 0x80}, {0xa5, 0x7d}, {0x102, 0x76}},
-    {{0xb8, 0x77}, {0xae, 0x81}, {0xa4, 0x7e}, {0x101, 0x77}},
-    {{0xb7, 0x77}, {0xad, 0x81}, {0xa3, 0x7e}, {0x100, 0x77}},
+    {{187, MessageForeignArmyMonthsAway}, {177, MessageEgyptianArmyMonthsAway},
+     {167, MessagePharaohArmyMonthsAway}, {260, MessageForeignArmyMonthsAway}},
+    {{186, MessageForeignArmyMonthsAway}, {176, MessageEgyptianArmyMonthsAway},
+     {166, MessagePharaohArmyMonthsAway}, {259, MessageForeignArmyMonthsAway}},
+    {{185, MessageForeignArmyYearAway}, {175, MessageEgyptianArmyYearAway},
+     {165, MessagePharaohArmyYearAway}, {258, MessageForeignArmyYearAway}},
+    {{184, MessageForeignArmyYearsAway}, {174, MessageEgyptianArmyYearsAway},
+     {164, MessagePharaohArmyYearsAway}, {257, MessageForeignArmyYearsAway}},
+    {{183, MessageForeignArmyYearsAway}, {173, MessageEgyptianArmyYearsAway},
+     {163, MessagePharaohArmyYearsAway}, {256, MessageForeignArmyYearsAway}},
 };
 
 void InvasionEventProcess(const InvasionEventState *s,
@@ -53,7 +59,7 @@ void InvasionEventProcess(const InvasionEventState *s,
             && (kingdom = ((const ScenarioPlayerRuntime *)(const void *)s->players + *s->currentPlayer)->kingdomRating,
                 kingdom >= 0x0f)) {
         *s->eventPopup = 1;
-        o->post(o->userData, 0x78, 0, 0, NULL);
+        o->post(o->userData, MessageAttackCalledOff, 0, 0, NULL);
         o->calledOff(o->userData, e);
         return;
     }
@@ -78,7 +84,7 @@ void InvasionEventProcess(const InvasionEventState *s,
         e->flags |= 4u;
         if (launched) {
             *s->eventPopup = 1;
-            o->post(o->userData, 0x85, *s->invasionPoint, result, &payload);
+            o->post(o->userData, MessageInvasionWarning, *s->invasionPoint, result, &payload);
         }
         o->scheduleFollowup(o->userData, e, e->onCompleted,
             (int16_t)o->reasonPhrase(o->userData, e, 0));

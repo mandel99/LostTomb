@@ -2,6 +2,7 @@
 #include "ui/FestivalWindow.h"
 
 #include <stddef.h>
+#include "religion/GodIds.h"
 
 _Static_assert(sizeof(FestivalPlayer) == 0x49d8 &&
     offsetof(FestivalPlayer, treasury) == 0x0c &&
@@ -22,7 +23,7 @@ void FestivalWindowDrawBackground(const FestivalWindowState *s,
     const FestivalWindowOperations *o)
 {
     o->panel(o->userData, 0x4e, 0x4e, 0x22, 0x14);
-    for (int32_t god = 0, x = 100; x < 600; ++god, x += 100) {
+    for (int32_t god = Osiris, x = 100; x < 600; ++god, x += 100) {
         FestivalPlayer *p = Player(s);
         if (s->godsEnabled[god] == 0) {
             if (god == p->selectedGod) {

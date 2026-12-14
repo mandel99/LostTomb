@@ -1,7 +1,8 @@
 #include "walker/CrossCountryRoamersLive.h"
 #include "walker/WalkerActionIds.h"
-
-enum { BuildingInUse = 1, WalkerDead = 2 };
+#include "walker/TerrainUsageIds.h"
+#include "building/BuildingStateIds.h"
+#include "walker/WalkerStateIds.h"
 
 typedef struct RoamerKind {
     int16_t maxRoam;
@@ -35,10 +36,10 @@ static void CrossCountryRoamer(const CrossCountryRoamerLive *c, const RoamerKind
     const BuildingTypeRecord *home = &c->buildings[homeId];
     int32_t direction;
 
-    w->terrainUsage = 1;
+    w->terrainUsage = TerrainUsageRoads;
     w->useCrossCountry = 0;
     w->maxRoamLength = k->maxRoam;
-    if (home->state != BuildingInUse || home->walkerId != *c->currentWalker) w->state = WalkerDead;
+    if (home->state != BuildingStateInUse || home->walkerId != *c->currentWalker) w->state = WalkerStateDead;
     if (++w->animationFrame >= 12) w->animationFrame = 0;
 
     switch (w->actionState) {
@@ -53,7 +54,7 @@ static void CrossCountryRoamer(const CrossCountryRoamerLive *c, const RoamerKind
         w->animationFrame = 0;
         if (--w->waitTicks > 0) break;
         if (c->roadWithin(c->userData, home->x, home->y, home->size, 2) == 0) {
-            Current(c)->state = WalkerDead;
+            Current(c)->state = WalkerStateDead;
         } else if (k->returnToRoadAccess) {
             HeadFor(c, home->roadAccessX, home->roadAccessY);
         } else {
@@ -66,7 +67,7 @@ static void CrossCountryRoamer(const CrossCountryRoamerLive *c, const RoamerKind
         if (c->crossCountryAdvance(c->userData, *c->currentWalker, 1) != 1) break;
         w = Current(c);
         if (c->buildingGrid[w->gridOffset] == homeId) {
-            w->state = WalkerDead;
+            w->state = WalkerStateDead;
         } else {
             w->actionState = CrossCountryRoamerActionRoaming;
             c->patrolTarget(c->userData, *c->currentWalker);
@@ -77,7 +78,7 @@ static void CrossCountryRoamer(const CrossCountryRoamerLive *c, const RoamerKind
         w->isGhost = 0;
         if (++w->roamLength >= w->maxRoamLength) {
             if (c->roadWithin(c->userData, home->x, home->y, home->size, 2) == 0) {
-                Current(c)->state = WalkerDead;
+                Current(c)->state = WalkerStateDead;
             } else {
                 w = Current(c);
                 w->actionState = CrossCountryRoamerActionReturning;
@@ -90,7 +91,7 @@ static void CrossCountryRoamer(const CrossCountryRoamerLive *c, const RoamerKind
     case CrossCountryRoamerActionReturning:
         c->moveTicks(c->userData, *c->currentWalker, speed);
         w = Current(c);
-        if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) w->state = WalkerDead;
+        if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) w->state = WalkerStateDead;
         else if (w->direction == WalkerDirectionArrived) HeadFor(c, home->x, home->y);
         break;
     default:

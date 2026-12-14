@@ -2,30 +2,34 @@
 #include "walker/WalkerActionIds.h"
 #include "walker/WalkerMotionIds.h"
 #include <stddef.h>
+#include "building/BuildingTypeIds.h"
+#include "religion/GodIds.h"
+#include "walker/TerrainUsageIds.h"
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,festivalWaitTicks)==0x164 && offsetof(WalkerQueryRecord,countingAction00b)==0x0b &&
     offsetof(BuildingTypeRecord,buildingType)==0x10,"festival priest fields");
 
-enum { PriestFrames = 12, PriestDanceTicks = 10, WalkerStateDead = 2 };
+enum { PriestFrames = 12, PriestDanceTicks = 10, };
 
 static void PriestImageGroup(const FestivalPriestLive *c, int32_t home, int32_t *group, uint8_t *appearance)
 {
     int32_t type = c->buildings[home].buildingType;
     *group = 0xee; *appearance = 0x28;
-    if (type >= 24 && type <= 29) return;
+    if (type >= 24 && type <= HousePalatialEstate) return;
     switch (type) {
-    case 30: case 34: *group = 0xe6; *appearance = 0x10; return;
-    case 31: case 32: case 36: *group = 0xa9; *appearance = 0x0f; return;
-    case 33: case 35: *group = 0xa7; *appearance = 0x11; return;
-    case 51: case 53: *group = 0x60; *appearance = 0x1d; return;
-    case 226: *group = 0x2a7; *appearance = 0x69; return;
-    case 60: case 61: case 62: case 63: case 64: case 65: case 66: case 67: case 68: case 69:
-    case 151: case 156:
+    case Bandstand: case Conservatory: *group = 0xe6; *appearance = 0x10; return;
+    case Booth: case SenetHouse: case JugglerSchool: *group = 0xa9; *appearance = 0x0f; return;
+    case Pavilion: case DanceSchool: *group = 0xa7; *appearance = 0x11; return;
+    case ScribalSchool: case Library: *group = 0x60; *appearance = 0x1d; return;
+    case Zoo: *group = 0x2a7; *appearance = 0x69; return;
+    case TempleOsiris: case TempleRa: case TemplePtah: case TempleSeth: case TempleBast: case TempleComplexOsiris: case TempleComplexRa: case TempleComplexPtah: case TempleComplexSeth: case TempleComplexBast:
+    case TempleGod5: case TempleComplexGod5:
         *appearance = 0x1b;
         switch ((uint32_t)c->templeGod(c->userData, home)) {
-        case 0: *group = 0xec; return;
-        case 1: *group = 0xf9; return;
-        case 3: *group = 0xe8; return;
-        case 4: *group = 0xf7; return;
+        case Osiris: *group = 0xec; return;
+        case Ra: *group = 0xf9; return;
+        case Seth: *group = 0xe8; return;
+        case Bast: *group = 0xf7; return;
         default: *group = 0xe2; return;
         }
     default: return;
@@ -44,7 +48,7 @@ void WalkerFestivalPriestActionLive(const FestivalPriestLive *c)
     if (++w->animationFrame >= PriestFrames) w->animationFrame = 0;
     switch (w->actionState) {
     case FestivalPriestActionCreated:
-        w->terrainUsage = 1;
+        w->terrainUsage = TerrainUsageRoads;
         w->festivalWaitTicks = PriestDanceTicks;
         w->destinationX = (int16_t)(*c->festivalX + 2);
         w->destinationY = (int16_t)(*c->festivalY + 2);
@@ -52,7 +56,7 @@ void WalkerFestivalPriestActionLive(const FestivalPriestLive *c)
         break;
     case FestivalPriestActionGoingToSquare: {
         int32_t x, y;
-        w->terrainUsage = 0;
+        w->terrainUsage = TerrainUsageAny;
         if (*c->festivalX == -1 || *c->festivalY == -1) {
             w->state = WalkerStateDead;
             w->imageId = 0;
@@ -90,7 +94,7 @@ void WalkerFestivalPriestActionLive(const FestivalPriestLive *c)
         break;
     default:
         w->actionState = FestivalPriestActionGoingToSquare;
-        w->terrainUsage = 1;
+        w->terrainUsage = TerrainUsageRoads;
         break;
     }
     PriestImageGroup(c, home, &group, &appearance);

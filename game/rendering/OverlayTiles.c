@@ -10,6 +10,9 @@
 #include <stddef.h>
 #include <string.h>
 #include "building/BuildingStateIds.h"
+#include "building/BuildMenuIds.h"
+#include "map/OrientationIds.h"
+#include "rendering/OverlayIds.h"
 
 /* Native 0x005D0050: the part offsets of footprints 2..6 (4, 9, 16, 25 and 36). */
 const TileOffset overlayTileOffsets[90]={
@@ -31,30 +34,30 @@ const int32_t overlayEdgeKinds[90]={
 /* Native 0x005D1FF8: the part origin offset by view orientation / 2. */
 const int32_t overlayPartOffsets[4][2]={{0,-2},{4,2},{2,4},{-2,0}};
 /* Native 0x005D25AC: per overlay the zero-terminated building types shown. */
-static const int32_t overlayTypes4[]={150,209,98,140,141,142,143,144,60,61,62,63,64,65,66,67,68,69,210,0};
-static const int32_t overlayTypes8[]={167,0};
-static const int32_t overlayTypes9[]={81,0};
-static const int32_t overlayTypes10[]={55,184,40,44,45,57,0};
-static const int32_t overlayTypes11[]={31,36,30,34,33,35,32,209,226,0};
-static const int32_t overlayTypes12[]={31,36,0};
-static const int32_t overlayTypes13[]={30,34,0};
-static const int32_t overlayTypes14[]={33,35,0};
-static const int32_t overlayTypes15[]={32,0};
-static const int32_t overlayTypes16[]={226,0};
-static const int32_t overlayTypes17[]={51,53,0};
-static const int32_t overlayTypes18[]={51,0};
-static const int32_t overlayTypes19[]={53,0};
-static const int32_t overlayTypes21[]={49,0};
-static const int32_t overlayTypes22[]={206,0};
-static const int32_t overlayTypes23[]={46,0};
-static const int32_t overlayTypes24[]={47,0};
-static const int32_t overlayTypes25[]={86,87,187,188,189,0};
-static const int32_t overlayTypes26[]={70,190,71,191,72,193,73,0};
-static const int32_t overlayTypes43[]={206,0};
-static const int32_t overlayTypes45[]={92,180,0};
-static const int32_t overlayTypes48[]={46,0};
-static const int32_t overlayTypes49[]={40,44,45,54,55,56,57,58,59,172,173,168,169,170,171,200,201,202,94,185,186,95,181,182,0};
-static const int32_t overlayTypes50[]={184,0};
+static const int32_t overlayTypes4[]={SubmenuShrines,FestivalSquare,Oracle,ShrineOsiris,ShrineRa,ShrinePtah,ShrineSeth,ShrineBast,TempleOsiris,TempleRa,TemplePtah,TempleSeth,TempleBast,TempleComplexOsiris,TempleComplexRa,TempleComplexPtah,TempleComplexSeth,TempleComplexBast,Sphinx,BuildingNone};
+static const int32_t overlayTypes8[]={Firehouse,BuildingNone};
+static const int32_t overlayTypes9[]={ArchitectPost,BuildingNone};
+static const int32_t overlayTypes10[]={PoliceStation,Courthouse,FortCharioteers,FortArchers,FortInfantry,Fort,BuildingNone};
+static const int32_t overlayTypes11[]={Booth,JugglerSchool,Bandstand,Conservatory,Pavilion,DanceSchool,SenetHouse,FestivalSquare,Zoo,BuildingNone};
+static const int32_t overlayTypes12[]={Booth,JugglerSchool,BuildingNone};
+static const int32_t overlayTypes13[]={Bandstand,Conservatory,BuildingNone};
+static const int32_t overlayTypes14[]={Pavilion,DanceSchool,BuildingNone};
+static const int32_t overlayTypes15[]={SenetHouse,BuildingNone};
+static const int32_t overlayTypes16[]={Zoo,BuildingNone};
+static const int32_t overlayTypes17[]={ScribalSchool,Library,BuildingNone};
+static const int32_t overlayTypes18[]={ScribalSchool,BuildingNone};
+static const int32_t overlayTypes19[]={Library,BuildingNone};
+static const int32_t overlayTypes21[]={Dentist,BuildingNone};
+static const int32_t overlayTypes22[]={Physician,BuildingNone};
+static const int32_t overlayTypes23[]={Apothecary,BuildingNone};
+static const int32_t overlayTypes24[]={Mortuary,BuildingNone};
+static const int32_t overlayTypes25[]={TaxCollector,TaxCollectorUp,VillagePalaceUp,TownPalaceUp,CityPalace,BuildingNone};
+static const int32_t overlayTypes26[]={Bazaar,BazaarUp,Granary,GranaryUp,StorageYard,StorageYardUp,StorageRoom,BuildingNone};
+static const int32_t overlayTypes43[]={Physician,BuildingNone};
+static const int32_t overlayTypes45[]={Well,WaterSupply,BuildingNone};
+static const int32_t overlayTypes48[]={Apothecary,BuildingNone};
+static const int32_t overlayTypes49[]={FortCharioteers,FortArchers,FortInfantry,FortGround,PoliceStation,TriumphalArch,Fort,MudGatehouse,MudTower,BrickTower,Tower,BrickWall,Wall,BrickGatehouse,Gatehouse,MudGatehouseUp,BrickGatehouseUp,GatehouseUp,MilitaryAcademy,MilitaryAcademy2,MilitaryAcademy3,Recruiter,TransportWharf,WarshipWharf,BuildingNone};
+static const int32_t overlayTypes50[]={Courthouse,BuildingNone};
 const int32_t *const overlayBuildingTypes[52]={
     NULL,NULL,NULL,NULL,overlayTypes4,NULL,
     NULL,NULL,overlayTypes8,overlayTypes9,overlayTypes10,overlayTypes11,
@@ -75,8 +78,7 @@ enum {
     GroupWaterHouse = 0x22d,
     GroupStatusIcons = 0x113,
     GroupLevelShades = 0x21e,
-    OverlayProblems = 0x1f
-};
+    };
 
 static BuildingTypeRecord *Bld(const OverlayTileContext *c, int32_t id)
 {
@@ -297,12 +299,12 @@ static int WalkerIsBusyWorker(const OverlayTileContext *c, const BuildingTypeRec
 
 static int ListedServiceType(int32_t type)
 {
-    if (type >= 0x6e && type <= 0x72)
+    if (type >= 0x6e && type <= Potter)
         return 1;
     switch (type) {
-    case 0x20: case 0x2f: case 0x33: case 0x35: case 0x4a: case 0x71: case 0xb1:
-    case 0xb2: case 0xbb: case 0xbc: case 0xbd: case 0xc2: case 0xcb: case 0xcc:
-    case 0xcd: case 0xe2: case 0xe7: case 0xe8: case 0xe9:
+    case SenetHouse: case Mortuary: case ScribalSchool: case Library: case Shipwright: case Jeweler: case CarpentersGuild:
+    case BricklayersGuild: case VillagePalaceUp: case TownPalaceUp: case CityPalace: case CattleRanch: case PapyrusMaker: case Brickworks:
+    case ChariotMaker: case Zoo: case ArtisansGuild: case LampMaker: case PaintMaker:
         return 1;
     default:
         return 0;
@@ -318,7 +320,7 @@ static int ServiceProblem(OverlayTileContext *c, int32_t *idSlot, BuildingTypeRe
     int32_t id = *idSlot;
     int32_t type = b->buildingType;
 
-    if (o->isFarm(o->userData, id) != 0 || (type >= 0x6a && type <= 0x6d))
+    if (o->isFarm(o->userData, id) != 0 || (type >= 0x6a && type <= ClayPit))
         return WalkerIsBusyWorker(c, b);
     if (!ListedServiceType(type))
         return 0;
@@ -465,12 +467,12 @@ static void DrawProblemEdges(OverlayTileContext *c, int32_t building, uint32_t f
 static int32_t ComplexEdgeKind(int32_t orientation, int32_t row, int32_t column,
     int32_t rows, int32_t columns)
 {
-    if (orientation == 0) {
+    if (orientation == OrientationTop) {
         if (row == 0)
             return column == 0 ? 0 : (column > 0 ? 1 : 3);
         return row > 0 && column == 0 ? 2 : 3;
     }
-    if (orientation == 2) {
+    if (orientation == OrientationRight) {
         if (row == rows - 1) {
             if (column == 0)
                 return 0;
@@ -479,7 +481,7 @@ static int32_t ComplexEdgeKind(int32_t orientation, int32_t row, int32_t column,
         }
         return row > 0 && column == 0 ? 1 : 3;
     }
-    if (orientation == 4) {
+    if (orientation == OrientationBottom) {
         if (row == rows - 1) {
             if (column == columns - 1)
                 return 0;
@@ -508,10 +510,10 @@ static void DrawComplexEdges(OverlayTileContext *c, const BuildingTypeRecord *b)
     int32_t baseY = b->y + c->partOffsets[orientation >> 1][1];
 
     switch (orientation) {
-    case 0: rows = 13; columns = 7; step = 1; break;
-    case 2: rows = 7; columns = 13; step = 5; break;
-    case 4: rows = 13; columns = 7; step = 5; break;
-    case 6: rows = 7; columns = 13; step = 1; break;
+    case OrientationTop: rows = 13; columns = 7; step = 1; break;
+    case OrientationRight: rows = 7; columns = 13; step = 5; break;
+    case OrientationBottom: rows = 13; columns = 7; step = 5; break;
+    case OrientationLeft: rows = 7; columns = 13; step = 1; break;
     default: return;
     }
     for (int32_t row = 0; row < rows; ++row) {
@@ -555,13 +557,13 @@ void OverlayDrawBuildingProblems(OverlayTileContext *c, int32_t building,
     if (type == StorageYard) {
         const int32_t *kinds = c->edgeKinds + 4;
 
-        if (*c->viewOrientation == 0) {
+        if (*c->viewOrientation == OrientationTop) {
             x -= 60;
             y += 30;
-        } else if (*c->viewOrientation == 4) {
+        } else if (*c->viewOrientation == OrientationBottom) {
             x -= 60;
             y -= 30;
-        } else if (*c->viewOrientation == 6) {
+        } else if (*c->viewOrientation == OrientationLeft) {
             x -= 120;
         }
         for (int32_t i = 0; i < 9; ++i) {
@@ -575,7 +577,7 @@ void OverlayDrawBuildingProblems(OverlayTileContext *c, int32_t building,
     }
     if (type == StorageRoom)
         return;
-    if (type >= 0x41 && type <= 0x45) {
+    if (type >= 0x41 && type <= TempleComplexBast) {
         if (b->runtimeValue038 == 0)
             DrawComplexEdges(c, b);
         return;
@@ -773,7 +775,7 @@ void OverlayDrawBuildingStatusTop(OverlayTileContext *c, int32_t building,
                     (int32_t)c->scan->tileX[2] + x + 2, y - (int32_t)c->scan->tileY[2], 1);
         } else {
             const int16_t type = Bld(c, linked)->buildingType;
-            if (type >= 0x41 && type <= 0x45) {
+            if (type >= 0x41 && type <= TempleComplexBast) {
                 if (footprint == 0 || (c->edges[Cell(c)] & 0x40u) == 0)
                     return;
                 owner = linked;

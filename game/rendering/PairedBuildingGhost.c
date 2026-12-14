@@ -6,6 +6,8 @@
 #include <string.h>
 #include "simulation/FloodSimulation.h"
 #include "scenario/PlayerRecord.h"
+#include "building/BuildingTypeIds.h"
+#include "map/OrientationIds.h"
 
 #define MaskOk 0x1fe3u
 #define MaskRed 0xfffff863u
@@ -22,9 +24,9 @@ static void DrawVariant(const PairedGhostContext *c, const PairedGhostOperations
     int32_t variant;
 
     switch (*c->tool) {
-    case 0x28: variant = 3; break;
-    case 0x2d: variant = 4; break;
-    case 0x2c: variant = 2; break;
+    case FortCharioteers: variant = 3; break;
+    case FortInfantry: variant = 4; break;
+    case FortArchers: variant = 2; break;
     default: return;
     }
     o->drawImage(o->userData, *c->baseImage + variant, *c->tileWidth3 + px + 4,
@@ -83,7 +85,7 @@ void PairedBuildingGhostDraw(const PairedGhostContext *c,
     py2 = c->secondStepB[o2][1] * *c->tileHeight2
         + (c->secondStepA[o2][1] - 1) * *c->tileHeight3 + py + *c->tileHeight3;
     *c->drawMask = (uint16_t)MaskOk;
-    if (*c->orientation != 0 && *c->orientation != 6) {
+    if (*c->orientation != 0 && *c->orientation != OrientationLeft) {
         o->drawImage(o->userData, *c->baseImage + 1, px2, py2);
         o->drawTop(o->userData, *c->baseImage + 1, px2, py2);
         o->drawImage(o->userData, *c->baseImage, px, py);

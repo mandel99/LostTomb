@@ -1,4 +1,5 @@
 #include "ui/CityMapInput.h"
+#include "building/BuildingTypeIds.h"
 
 static int32_t SignedBits(uint32_t bits)
 {
@@ -8,7 +9,7 @@ static int32_t SignedBits(uint32_t bits)
 
 void PyramidPreviewUpdate(const CityMapInputContext *c)
 {
-    if(*c->constructionTool==0xb7)
+    if(*c->constructionTool==Pyramid)
         PyramidPreviewFindPlace(c->preview);
 }
 

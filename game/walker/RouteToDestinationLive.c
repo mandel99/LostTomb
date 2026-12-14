@@ -2,6 +2,7 @@
 #include "walker/WalkerActionIds.h"
 #include "walker/WalkerTypeIds.h"
 #include <stddef.h>
+#include "walker/TerrainUsageIds.h"
 _Static_assert(sizeof(WalkerQueryRecord)==0x184 && offsetof(WalkerQueryRecord,slotLinkId)==0x3a && offsetof(WalkerQueryRecord,isBoat)==0x76 && offsetof(WalkerQueryRecord,reserved140)==0x140,"walker offsets");
 static int32_t LoadDirection(const WalkerQueryRecord *w) {
     const uint8_t *p=w->reserved140;
@@ -33,17 +34,17 @@ void WalkerRouteToDestinationLive(const RouteDestinationLive *c,int32_t id) {
     } else {
         uint32_t found=0; int four=0;
         switch(w->terrainUsage) {
-        case 2: found=MapRoutingWeightedDistances(c->animal,w->x,w->y,w->destinationX,w->destinationY,0,100000);if(!found)found=Reachable(c,w,c->citizen);break;
-        case 4: four=1;found=Reachable(c,w,c->secondaryRoad);break;
-        case 5: found=MapRoutingAnimalCanTravel(c->animal,w->x,w->y,w->destinationX,w->destinationY);break;
-        case 3: found=Reachable(c,w,c->landRoad);if(found)four=1;else found=Reachable(c,w,c->landExtendedExcludeThree);break;
-        case 6: found=Reachable(c,w,c->landOpenTerrain);if(!found)found=Reachable(c,w,c->landExtended);break;
-        case 1: four=1;found=Reachable(c,w,c->landRoad);break;
-        case 0: found=Reachable(c,w,c->landExtended);break;
-        case 9: found=LegionCitizenRouteNoFerry(c->legion,w->x,w->y,w->destinationX,w->destinationY);break;
-        case 10: found=Reachable(c,w,c->landCostSix);break;
-        case 7: found=Reachable(c,w,c->landRoadOrFive);if(found)four=1;else found=Reachable(c,w,c->landExcludeThree);break;
-        case 11: found=Reachable(c,w,c->unrestricted);break;
+        case TerrainUsageAttack: found=MapRoutingWeightedDistances(c->animal,w->x,w->y,w->destinationX,w->destinationY,0,100000);if(!found)found=Reachable(c,w,c->citizen);break;
+        case TerrainUsageWalls: four=1;found=Reachable(c,w,c->secondaryRoad);break;
+        case TerrainUsageAnimal: found=MapRoutingAnimalCanTravel(c->animal,w->x,w->y,w->destinationX,w->destinationY);break;
+        case TerrainUsagePreferRoads: found=Reachable(c,w,c->landRoad);if(found)four=1;else found=Reachable(c,w,c->landExtendedExcludeThree);break;
+        case TerrainUsageOpenTerrain: found=Reachable(c,w,c->landOpenTerrain);if(!found)found=Reachable(c,w,c->landExtended);break;
+        case TerrainUsageRoads: four=1;found=Reachable(c,w,c->landRoad);break;
+        case TerrainUsageAny: found=Reachable(c,w,c->landExtended);break;
+        case TerrainUsageLegion: found=LegionCitizenRouteNoFerry(c->legion,w->x,w->y,w->destinationX,w->destinationY);break;
+        case TerrainUsageSoldier: found=Reachable(c,w,c->landCostSix);break;
+        case TerrainUsageRoadsOrSite: found=Reachable(c,w,c->landRoadOrFive);if(found)four=1;else found=Reachable(c,w,c->landExcludeThree);break;
+        case TerrainUsageUnrestricted: found=Reachable(c,w,c->unrestricted);break;
         default:return;
         }
         if(!found)return;

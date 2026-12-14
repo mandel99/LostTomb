@@ -74,7 +74,7 @@ uint8_t ScenarioMonumentSlotIsPyramid(
         &definitions[goalDefinitionIds[slot]];
     return (entry->kind == MonumentKindPyramid &&
             entry->subkind >= PyramidStyleBent &&
-            entry->subkind <= PyramidStyleMastaba) || entry->subkind == 4;
+            entry->subkind <= PyramidStyleMastaba) || entry->subkind == PyramidStylePyramid;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004F44E0. */

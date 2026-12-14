@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "monuments/Stages.h"
+#include "walker/WalkerStateIds.h"
 
 _Static_assert(offsetof(WalkerQueryRecord, x) == 0x14 &&
     offsetof(WalkerQueryRecord, gridOffset) == 0x20 &&
@@ -266,7 +267,7 @@ static uint8_t PyramidWaitingMason(const WalkerQueryRecord *walker)
 static uint8_t PyramidLaborerOnWay(const WalkerQueryRecord *walker)
 {
     uint8_t state = walker->actionState;
-    if (state == 6u || state == 7u) state = walker->actionStateBefore6_7;
+    if (state == 6u || state == WalkerActionWaitingForFerry) state = walker->actionStateBefore6_7;
     return (uint8_t)(state == LaborerActionWaitingForMason || state == LaborerActionOnPyramidRamp ||
         state == LaborerActionTravellingOnPyramid || state == LaborerActionResting ||
         state == LaborerActionHaulingToPyramid || state == LaborerActionWaitingForTeam);
@@ -447,7 +448,7 @@ uint8_t MonumentWorkerAdvanceTravel(
             source->x, source->y, destination->x, destination->y);
         walker->direction = direction.direction;
     } else {
-        walker->direction = 0;
+        walker->direction = WalkerDirectionTop;
     }
 
     const uint32_t rotation = *c->viewOrientation / 2u;
@@ -882,7 +883,7 @@ void PyramidWalkerWalkOnRamp(
     int32_t rows, row = 0, firstPart = 0;
 
     if (b->buildingType != Pyramid) {
-        m->walkers[*m->currentWalkerId].state = 2;
+        m->walkers[*m->currentWalkerId].state = WalkerStateDead;
         return;
     }
     if (MonumentWorkerAdvanceTravel(m, walkerId, 1) != 1) {

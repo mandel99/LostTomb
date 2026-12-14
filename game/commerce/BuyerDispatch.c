@@ -1,5 +1,6 @@
 #include "commerce/BuyerDispatch.h"
 #include <string.h>
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord, carriedGoods) == 0x9c, "native categories");
 _Static_assert(offsetof(WalkerQueryRecord, buyerAmounts) == 0xbc, "native amounts");
 
@@ -27,6 +28,6 @@ void BuyerFinishShopping(const BuyerDispatchContext *c, int32_t walker)
     if (WalkerHasAnyValueBc(c->walkers, walker) != 0) {
         BuyerReturnHome(c->walkers, c->slotWalkers, walker);
     } else {
-        c->walkers[walker].state = 2;
+        c->walkers[walker].state = WalkerStateDead;
     }
 }

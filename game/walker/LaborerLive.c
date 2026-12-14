@@ -2,6 +2,8 @@
 #include "walker/WalkerActionIds.h"
 #include "runtime/FormatUnbounded.h"
 #include <stddef.h>
+#include "building/BuildingStateIds.h"
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,laborerSiteId)==0x5e && offsetof(WalkerQueryRecord,laborerCycle)==0x6b &&
     offsetof(WalkerQueryRecord,slotLinkId)==0x3a && offsetof(WalkerQueryRecord,monumentToBuilding)==0x4e &&
     offsetof(WalkerQueryRecord,monumentToPosition)==0x50 && offsetof(WalkerQueryRecord,destinationPayload074)==0x74 &&
@@ -19,7 +21,7 @@ enum {
     LighthouseType = 0xe4, SmallTombType = 0xe5, MediumTombType = 0xea, LargeTombType = 0xeb, GrandTombType = 0xec,
     ArrivedDirection = 8, BlockedDirection = 9, LostDirection = 10, PulledActionBefore = 17,
     RoamTerrainUsage = 1, WalkTerrainUsage = 3, SiteTerrainUsage = 7, HomeRoadRadius = 2,
-    WalkerStateDead = 2, BuildingInUse = 1 };
+     };
 
 static WalkerQueryRecord *CurrentLaborer(const LaborerLive *c)
 {
@@ -551,7 +553,7 @@ static void LeaveCamp(const LaborerLive *c, WalkerQueryRecord *w, int32_t id, co
 
 static void GoToFarm(const LaborerLive *c, WalkerQueryRecord *w, int32_t id, int32_t speed)
 {
-    if (c->buildings[w->laborerSiteId].state != BuildingInUse) {
+    if (c->buildings[w->laborerSiteId].state != BuildingStateInUse) {
         c->findWork(c->userData, id);
         return;
     }
@@ -596,7 +598,7 @@ void WalkerLaborerActionLive(const LaborerLive *c)
     if (++w->animationFrame >= LaborerFrames) w->animationFrame = 0;
     if (++w->laborerCycle >= CycleLength) w->laborerCycle = 0;
     home = &c->buildings[w->buildingId];
-    if (home->state != BuildingInUse) {
+    if (home->state != BuildingStateInUse) {
         w->state = WalkerStateDead;
         return;
     }

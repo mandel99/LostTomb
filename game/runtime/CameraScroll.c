@@ -1,5 +1,6 @@
 #include "runtime/CameraScroll.h"
 #include "core/StaticObjects.h"
+#include "walker/WalkerMotionIds.h"
 
 static int32_t Add(int32_t a,int32_t b)
 {
@@ -50,17 +51,17 @@ int32_t CameraScrollDirection(const CameraScrollInput *c)
 void CameraScrollApply(const CameraScrollContext *c,int32_t direction)
 {
     const int32_t step=*c->largeVerticalStep!=0?4:1;
-    if(direction==8) return;
+    if(direction==WalkerDirectionArrived) return;
     CityViewState *const s=c->view->state;
     switch(direction) {
-    case 0:*s->cameraY=Add(*s->cameraY,-step);break;
-    case 1:*s->cameraY=Add(*s->cameraY,-step);*s->cameraX=Add(*s->cameraX,1);break;
-    case 2:*s->cameraX=Add(*s->cameraX,1);break;
-    case 3:*s->cameraY=Add(*s->cameraY,step);*s->cameraX=Add(*s->cameraX,1);break;
-    case 4:*s->cameraY=Add(*s->cameraY,step);break;
-    case 5:*s->cameraY=Add(*s->cameraY,step);*s->cameraX=Add(*s->cameraX,-1);break;
-    case 6:*s->cameraX=Add(*s->cameraX,-1);break;
-    case 7:*s->cameraY=Add(*s->cameraY,-step);*s->cameraX=Add(*s->cameraX,-1);break;
+    case WalkerDirectionTop:*s->cameraY=Add(*s->cameraY,-step);break;
+    case WalkerDirectionTopRight:*s->cameraY=Add(*s->cameraY,-step);*s->cameraX=Add(*s->cameraX,1);break;
+    case WalkerDirectionRight:*s->cameraX=Add(*s->cameraX,1);break;
+    case WalkerDirectionBottomRight:*s->cameraY=Add(*s->cameraY,step);*s->cameraX=Add(*s->cameraX,1);break;
+    case WalkerDirectionBottom:*s->cameraY=Add(*s->cameraY,step);break;
+    case WalkerDirectionBottomLeft:*s->cameraY=Add(*s->cameraY,step);*s->cameraX=Add(*s->cameraX,-1);break;
+    case WalkerDirectionLeft:*s->cameraX=Add(*s->cameraX,-1);break;
+    case WalkerDirectionTopLeft:*s->cameraY=Add(*s->cameraY,-step);*s->cameraX=Add(*s->cameraX,-1);break;
     }
     NativeServiceRecordsDecay0041d6f0(c->decayRecords);
     CityViewCheckCameraBoundaries(c->view);

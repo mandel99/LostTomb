@@ -120,7 +120,7 @@ __declspec(noinline) void FormationRequestLosses(LegionRequestContext *context,
                 context->walkers[walkerId].actionState != WalkerActionDying &&
                 casualties != 0) {
                 --casualties;
-                context->walkers[walkerId].state = 2;
+                context->walkers[walkerId].state = WalkerStateDead;
             }
         }
     }

@@ -12,6 +12,9 @@
 #include "military/LegionOrders.h"
 #include "scenario/PlayerRecord.h"
 #include "military/FormationIds.h"
+#include "walker/TerrainUsageIds.h"
+#include "walker/WalkerStateIds.h"
+#include "walker/WalkerTypeIds.h"
 
 #pragma warning(push)
 #pragma warning(disable: 4244 4245 4310 4389 4701)
@@ -365,7 +368,7 @@ void WalkerSoldierActionLive(const SoldierLive *c) /* 0x0048E9E0 */
   player = &c->players[*c->currentPlayer];
   sVar10 = walkers[(*c->currentWalker)].formationId60;
   iVar18 = player->soldiers;
-  w->terrainUsage = 9;
+  w->terrainUsage = TerrainUsageLegion;
   cVar9 = w->animationFrame;
   bVar6 = false;
   player->soldiers = iVar18 + 1;
@@ -390,7 +393,7 @@ void WalkerSoldierActionLive(const SoldierLive *c) /* 0x0048E9E0 */
   if ((w->formationAtRest != '\0') || (iVar20 = iVar11, w->actionState == SoldierActionReturningToRest)) {
     iVar20 = 7;
   }
-  if (bVar17 == 0xd) {
+  if (bVar17 == Charioteer) {
     if (iVar20 == 1) {
       w->formationPositionX =
            (short)spots[SoldierChariotLayoutWide * SoldierSpotsPerLayout + (uint)(byte)w->indexInFormation].x +
@@ -479,7 +482,7 @@ LAB_0048f605:
       w = &walkers[(*c->currentWalker)];
       cVar9 = w->direction;
       if (cVar9 == '\b') {
-        w->state = 2;
+        w->state = WalkerStateDead;
         goto LAB_0048f614;
       }
       goto LAB_00490397;
@@ -540,7 +543,7 @@ LAB_0048ee38:
           cVar9 = w->alternativeLocationIndex;
           w->alternativeLocationIndex = cVar9 + 1U;
           if ((byte)(cVar9 + 1U) < 0xa9) goto LAB_0048f177;
-          w->state = 2;
+          w->state = WalkerStateDead;
           w->animationFrame = 0;
         }
         goto LAB_0048f614;
@@ -611,7 +614,7 @@ LAB_0048efff:
       cVar9 = w->alternativeLocationIndex;
       w->alternativeLocationIndex = cVar9 + 1U;
       if (0xa8 < (byte)(cVar9 + 1U)) {
-        w->state = 2;
+        w->state = WalkerStateDead;
       }
 LAB_0048f177:
       w->animationFrame = 0;
@@ -713,7 +716,7 @@ LAB_0048f177:
           iVar15 = (*c->currentWalker);
         }
         bVar17 = walkers[iVar15].type;
-        if ((bVar17 == 0xb) || (bVar17 == 0xd)) {
+        if ((bVar17 == Archer) || (bVar17 == Charioteer)) {
           (*c->distanceY) = (int)(short)walkers[iVar15].y;
           iVar11 = (int)(short)walkers[iVar15].x;
           iVar20 = (int)(short)walkers[iVar22].y;
@@ -769,7 +772,7 @@ LAB_0048f6a6:
                 c->fire(c->userData, (*c->currentWalker),(int)(short)walkers[iVar15].x,
                              (int)(short)walkers[iVar15].y,
                              (int)(short)walkers[iVar22].x,
-                             (int)(short)walkers[iVar22].y,0x3c);
+                             (int)(short)walkers[iVar22].y,Javelin);
                 formation->missileFired = 6;
               }
               goto LAB_0048f5db;
@@ -912,7 +915,7 @@ LAB_0048f8a1:
               c->fire(c->userData, (*c->currentWalker),(int)(short)walkers[iVar15].x,
                            (int)(short)walkers[iVar15].y,
                            (int)(short)walkers[iVar22].x,
-                           (int)(short)walkers[iVar22].y,0x3c);
+                           (int)(short)walkers[iVar22].y,Javelin);
               formation->missileFired = 6;
             }
 LAB_0048f5db:
@@ -967,7 +970,7 @@ LAB_0048f5db:
               c->fire(c->userData, (*c->currentWalker),(int)(short)walkers[iVar15].x,
                            (int)(short)walkers[iVar15].y,
                            (int)(short)walkers[iVar22].x,
-                           (int)(short)walkers[iVar22].y,0x3c);
+                           (int)(short)walkers[iVar22].y,Javelin);
               formation->missileFired = 6;
               iVar21 = (*c->currentWalker);
             }
@@ -1038,7 +1041,7 @@ LAB_0048fd22:
       }
       else if (iVar22 < 1) goto LAB_0048fd22;
       bVar17 = walkers[iVar15].type;
-      if ((bVar17 == 0xb) || (bVar17 == 0xd)) {
+      if ((bVar17 == Archer) || (bVar17 == Charioteer)) {
         (*c->distanceY) = (int)(short)walkers[iVar15].y;
         iVar11 = (int)(short)walkers[iVar15].x;
         iVar20 = (int)(short)walkers[iVar22].y;
@@ -1088,7 +1091,7 @@ LAB_0048fd22:
           c->fire(c->userData, (*c->currentWalker),(int)(short)walkers[iVar15].x,
                        (int)(short)walkers[iVar15].y,
                        (int)(short)walkers[iVar22].x,
-                       (int)(short)walkers[iVar22].y,0x3c);
+                       (int)(short)walkers[iVar22].y,Javelin);
           formation->missileFired = 6;
         }
         iVar15 = (*c->currentWalker);
@@ -1144,7 +1147,7 @@ LAB_004900c1:
       }
       if ((iVar11 != -1) && (iVar22 != 0)) {
         bVar17 = walkers[iVar15].type;
-        if ((bVar17 == 0xb) || (bVar17 == 0xd)) {
+        if ((bVar17 == Archer) || (bVar17 == Charioteer)) {
           (*c->distanceY) = (int)(short)walkers[iVar15].y;
           iVar21 = (int)(short)walkers[iVar22].x;
           iVar20 = (int)(short)walkers[iVar22].y;
@@ -1183,7 +1186,7 @@ LAB_004900c1:
               c->fire(c->userData, (*c->currentWalker),(int)(short)walkers[iVar15].x,
                            (int)(short)walkers[iVar15].y,
                            (int)(short)walkers[iVar22].x,
-                           (int)(short)walkers[iVar22].y,0x3c);
+                           (int)(short)walkers[iVar22].y,Javelin);
               formation->missileFired = 6;
             }
             goto LAB_0048f5db;
@@ -1202,7 +1205,7 @@ LAB_004900c1:
       goto LAB_0048f614;
     }
     if (cVar9 == SoldierActionGoingToAcademy) {
-      w->terrainUsage = 10;
+      w->terrainUsage = TerrainUsageSoldier;
       formation->hasMilitaryTraining = 1;
       w->formationAtRest = 1;
       c->move(c->userData, iVar15,iVar13);
@@ -1244,12 +1247,12 @@ LAB_004900c1:
     }
     if ((cVar9 != SoldierActionJoiningLegion) && (cVar9 != SoldierActionJoiningFromAcademy)) {
       if (cVar9 == WalkerActionOnFerry) {
-        w->terrainUsage = 10;
+        w->terrainUsage = TerrainUsageSoldier;
         w->imageId = 0;
         w->cartImageId = 0;
       }
       else if (cVar9 == WalkerActionWaitingForFerry) {
-        w->terrainUsage = 10;
+        w->terrainUsage = TerrainUsageSoldier;
         w->animationFrame = 0;
         w->waitTicks = w->waitTicks + 1;
         if (100 < w->waitTicks) {
@@ -1257,7 +1260,7 @@ LAB_004900c1:
           cVar9 = c->queuedForFerry(c->userData, iVar15);
           iVar15 = (*c->currentWalker);
           if (cVar9 == '\0') {
-            walkers[(*c->currentWalker)].state = 2;
+            walkers[(*c->currentWalker)].state = WalkerStateDead;
           }
         }
       }
@@ -1266,7 +1269,7 @@ LAB_004900c1:
       }
       goto LAB_0048f614;
     }
-    w->terrainUsage = 10;
+    w->terrainUsage = TerrainUsageSoldier;
     w->waitTicks = 0;
     w->formationAtRest = 1;
     w->destinationX = w->formationPositionX;
@@ -1283,7 +1286,7 @@ LAB_004900c1:
 LAB_00490594:
     iVar15 = (*c->currentWalker);
     if (cVar9 == '\n') {
-      w->state = 2;
+      w->state = WalkerStateDead;
     }
   }
 LAB_0048f614:
@@ -1356,7 +1359,7 @@ LAB_00490666:
     cVar9 = w->actionState;
     if (cVar9 == WalkerActionFighting) {
       bVar17 = w->attackImageOffset;
-      if (bVar17 < 0xc) {
+      if (bVar17 < Infantry) {
 LAB_00490a54:
         if ((*c->alternateImages) == '\0') {
 LAB_00490a73:
@@ -1379,7 +1382,7 @@ LAB_00490a73:
         if (cVar9 == '\x14') {
           if (bVar6) {
             bVar17 = w->attackImageOffset;
-            if ((bVar17 != 0) && (bVar17 < 0xc)) goto LAB_00490a54;
+            if ((bVar17 != WalkerNone) && (bVar17 < Infantry)) goto LAB_00490a54;
             goto joinedR0x00490a8f;
           }
         }
@@ -1417,7 +1420,7 @@ LAB_00490a73:
         w->imageId = iVar22 + (uint)bVar17 * 8 + iVar18;
       }
       bVar17 = w->attackImageOffset;
-      if ((bVar17 == 0) || (0xb < bVar17)) {
+      if ((bVar17 == WalkerNone) || (0xb < bVar17)) {
 joinedR0x00490a8f:
         if (cVar7 == '\0') {
           w->imageId = GROUP(102) + 0x58 + iVar21;
@@ -1436,7 +1439,7 @@ joinedR0x00490a8f:
       w->cartImageId = 0;
       if (w->actionState == WalkerActionFighting) {
         bVar17 = w->attackImageOffset;
-        if (bVar17 < 0xc) {
+        if (bVar17 < Infantry) {
           iVar21 = GROUP(259);
           if ((*c->alternateImages) == '\0') {
             w->imageId = GROUP(105) + iVar18;
@@ -1487,7 +1490,7 @@ joinedR0x00490a8f:
     cVar9 = w->actionState;
     if (cVar9 == WalkerActionFighting) {
       bVar17 = w->attackImageOffset;
-      if (bVar17 < 0xc) {
+      if (bVar17 < Infantry) {
         iVar21 = GROUP(268);
         if ((*c->alternateImages) == '\0') {
           w->imageId = GROUP(108) + iVar18;
@@ -1511,7 +1514,7 @@ LAB_00490b1d:
       if (cVar9 != '\f') {
         if (cVar9 == '\x14') {
           bVar17 = w->attackImageOffset;
-          if (bVar17 != 0) {
+          if (bVar17 != WalkerNone) {
             if ((*c->alternateImages) == '\0') {
               w->imageId =
                    GROUP(108) + (uint)frames[SoldierChariotChargeFrames][bVar17 >> 1] * 8 + iVar18;

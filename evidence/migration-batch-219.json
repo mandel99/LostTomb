@@ -1,0 +1,35 @@
+{
+  "batch": 219,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Numeric ids replaced by shared enum names; no function migrated",
+  "method": "Comparisons, switch cases, assignments, call arguments, return values and tables that hold an id now use the shared enums. New enums: gods, map orientation, trade status, storage orders, workshop inputs, advisors, terrain usage, editor tools and actions, build menu groups and rows, debug grid modes, mood causes. Private copies of shared constants were removed. The map point fields earthquake, land entry and land exit got the names their uses prove.",
+  "named": 0,
+  "left_open": "Ids without a proven meaning stay numeric; text group and line numbers, monument part kinds and native addresses used as tokens are not named yet. No game was launched.",
+  "verification": {
+    "behavioral_tests_run": true,
+    "game_launched": false,
+    "function_map_sha256": "42cd2114b22c8540b0d4a7a20e9ef2ffb366fa4109e1dfab1f7894f6540fe661",
+    "library_sha256": "07bbab1d4a3f9532cc642263e540ed0e65cf5faed622bcd4f4aab40d31e18ac3",
+    "executable_sha256": "9f301bb061022eaed9a50522231cf2f38a38607e090a1e6c6553519c31c365d0",
+    "cmake_sha256": "fca0839019fbce05d62a61eee82b469dff32f090a5886325f43de78191438fb3",
+    "migration_workflow_sha256": "16054ee82f7de43deddae845ca4a5132e36b0fde248207410f1cb0e607321cd9"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX",
+    "result": "0 warnings"
+  },
+  "code_check": {
+    "objects_compared": 1011,
+    "code_bytes": 1824647,
+    "objects_with_identical_code_data_and_relocations": 1010,
+    "objects_differing": 1,
+    "difference": "CityMessageShouldPopup writes x > 320 as x >= 321"
+  },
+  "behavior_sample": {
+    "method": "tools/unicorn_diff/lt_diff.py, 20 cases each",
+    "functions_equal": 11,
+    "functions_different": 0,
+    "not_comparable": 1
+  }
+}

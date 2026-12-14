@@ -1,5 +1,6 @@
 #include "ui/PlayerSelection.h"
 #include "ui/WindowIds.h"
+#include "walker/WalkerMotionIds.h"
 
 /* Complete C translation of Pharaoh.exe 0x005165B0. */
 int32_t PlayerSelectionImageButtonCount(void)
@@ -128,10 +129,10 @@ void PlayerSelectionScroll(
     const int32_t count = state->profiles->count;
 
     if (count <= PlayerSelectionVisibleRows) return;
-    if (direction == 0) {
+    if (direction == WalkerDirectionTop) {
         if (state->firstVisibleProfile <= 0) return;
         --state->firstVisibleProfile;
-    } else if (direction == 1) {
+    } else if (direction == WalkerDirectionTopRight) {
         if (state->firstVisibleProfile +
                 PlayerSelectionVisibleRows >= count) return;
         ++state->firstVisibleProfile;

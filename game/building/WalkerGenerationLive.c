@@ -135,7 +135,7 @@ static void DockSlots(WalkerGenerationLiveState *c,int32_t id){
     int32_t p=Percent(c,b),want=p<=0?0:p<50?1:p<75?2:3,count=0;
     for(int i=0;i<3;i++){int16_t w=b->dockWalkerIds[i];if(!w)continue;
         if(c->walkers[w].type==Docker&&c->walkers[w].buildingId==id)++count;else b->dockWalkerIds[i]=0;}
-    if(count>want){for(int i=2;i>=0;i--)if(b->dockWalkerIds[i]){c->walkers[b->dockWalkerIds[i]].state=2;break;}return;}
+    if(count>want){for(int i=2;i>=0;i--)if(b->dockWalkerIds[i]){c->walkers[b->dockWalkerIds[i]].state=WalkerStateDead;break;}return;}
     if(count==want)return;
     int32_t w=Spawn(c,b,Docker,4,false);Home(c,w,id,8,false);
     for(int i=0;i<3;i++)if(!b->dockWalkerIds[i]){b->dockWalkerIds[i]=(int16_t)w;break;}
@@ -168,10 +168,10 @@ static void ClearSecondary(WalkerGenerationLiveState *c,BuildingTypeRecord *b,in
     int w=b->runtimeValueB4;if(w&&(c->walkers[w].state!=WalkerStateAlive||c->walkers[w].type!=type))b->runtimeValueB4=0;
 }
 static void GoldCarrier(WalkerGenerationLiveState *c,int32_t id){
-    BuildingTypeRecord *b=&c->buildings[id];Warning(b);ClearSecondary(c,b,0x19);
+    BuildingTypeRecord *b=&c->buildings[id];Warning(b);ClearSecondary(c,b,FishingBoat);
     if(!HasRoadAccess(c,id,50)||ValidSlot(c,id,DeliveryMan)||!b->walkerSpawnDelay)return;
     b->walkerSpawnDelay=0;b->pyramidWorkerId64=0;
-    Player(c)->exportsAccumulator+=100u;b->resourceId=7;
+    Player(c)->exportsAccumulator+=100u;b->resourceId=Fish;
     int w=Spawn(c,b,DeliveryMan,4,false);c->walkers[w].actionState=CartPusherActionWaiting;c->walkers[w].destinationPayload074=100;
     if(TempleBonus(c,0,2))c->walkers[w].destinationPayload074=200;
     c->walkers[w].resourceId=7;b->walkerId=(int16_t)w;c->walkers[w].buildingId=(int16_t)id;c->walkers[w].waitTicks=30;
@@ -220,7 +220,7 @@ static void Gatherers(WalkerGenerationLiveState *c,int32_t id,int t){
     if(!ValidSlot(c,id,DeliveryMan)&&(first?b->loadsStoredRender>=100:b->loadsStoredRender>50)){
         int32_t w=Spawn(c,b,DeliveryMan,4,false);b->walkerId=(int16_t)w;
         b->loadsStoredRender=(int16_t)((uint16_t)b->loadsStoredRender-100u);
-        if(first)b->resourceId=0x14;
+        if(first)b->resourceId=Wood;
         c->walkers[w].actionState=CartPusherActionWaiting;c->walkers[w].resourceId=first?0x14:0x16;
         c->walkers[w].buildingId=(int16_t)id;c->walkers[w].waitTicks=30;c->walkers[w].destinationPayload074=100;
     }
@@ -304,10 +304,10 @@ static void StockGatherers(WalkerGenerationLiveState *c,int32_t id){
         b->walkerId=(int16_t)w;WalkerQueryRecord *v=&c->walkers[w];
         v->actionState=CartPusherActionWaiting;v->resourceId=8;v->buildingId=(int16_t)id;v->waitTicks=30;v->destinationPayload074=100;
         if(TempleBonus(c,0,2))v->destinationPayload074=(uint16_t)(v->destinationPayload074*2u);
-        b->loadsStoredRender=(int16_t)((uint16_t)b->loadsStoredRender-100u);b->resourceId=8;
+        b->loadsStoredRender=(int16_t)((uint16_t)b->loadsStoredRender-100u);b->resourceId=GameMeat;
     }
     int32_t space=500-b->loadsStoredRender;if(want*100>space)want=space/100;
-    if(b->runtimeValueA6>5)b->runtimeValueA6=(uint8_t)WalkerCountAssignedToBuilding(c->walkers,id,0x49);
+    if(b->runtimeValueA6>5)b->runtimeValueA6=(uint8_t)WalkerCountAssignedToBuilding(c->walkers,id,Hunter);
     if(b->runtimeValueA6>=want)return;
     b->walkerSpawnDelay=0;
     while(b->runtimeValueA6<want){
@@ -395,7 +395,7 @@ static bool SlotValid(WalkerGenerationLiveState *c,int32_t id,int16_t *slot,int 
     *slot=0;return false;
 }
 static int32_t StorageCart(WalkerGenerationLiveState *c,BuildingTypeRecord *b){
-    return WalkerCreate(c->create,b->player,Warehouseman,b->roadAccessX,b->roadAccessY,4);
+    return WalkerCreate(c->create,b->player,Warehouseman,b->roadAccessX,b->roadAccessY,WalkerDirectionBottom);
 }
 static void StorageDispatch(WalkerGenerationLiveState *c,int32_t id,bool granary){
     BuildingTypeRecord *b=&c->buildings[id];

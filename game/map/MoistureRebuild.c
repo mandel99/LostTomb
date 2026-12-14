@@ -2,6 +2,7 @@
 #include "map/TerrainFlags.h"
 #include "map/Moisture.h"
 #include "core/StaticObjects.h"
+#include "map/OrientationIds.h"
 
 static uint32_t BoundedGrowth(MapSurfaceContext *c,uint32_t cell,uint32_t value)
 {
@@ -58,7 +59,7 @@ void MapRebuildFertility(MapSurfaceContext *c,int32_t leftIn,int32_t topIn,int32
             do{
                 if(((uint8_t)c->map->terrain[cell]&TerrainFlagGroundwater)&&MapAdjustMoistureNeighbors(c,cell)){
                     flags=c->map->terrain[cell];orientation=(*c->orientation);
-                    c->map->terrain[cell]=flags&0xfffff7ffu;(*c->orientation)=0;
+                    c->map->terrain[cell]=flags&0xfffff7ffu;(*c->orientation)=OrientationTop;
                     SurfaceMatch(c,c->floodplainEdges,26,-1,0);variant=(c->selection->orientationOffset);
                     c->fertility[cell]=variant==14u?100u:(uint8_t)(variant|128u);(*c->orientation)=orientation;
                 }

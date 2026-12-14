@@ -1,6 +1,7 @@
 #include "walker/StandardBearerLive.h"
 #include <stddef.h>
 #include <string.h>
+#include "walker/TerrainUsageIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,x)==0x14 &&
     offsetof(WalkerQueryRecord,crossCountryX)==0x4A &&
     offsetof(WalkerQueryRecord,formationId60)==0x60 &&
@@ -33,7 +34,7 @@ void WalkerStandardBearerActionLive(const StandardBearerLive *c)
     const NativeLegionRecord *f = &c->formations[w->formationId60];
     int32_t followed;
     int16_t pole;
-    w->terrainUsage = 0;
+    w->terrainUsage = TerrainUsageAny;
     w->animationFrame = (uint8_t)(w->animationFrame + 1);
     if (w->animationFrame >= FlagFrames) w->animationFrame = 0;
     c->detachTile(c->userData, id);

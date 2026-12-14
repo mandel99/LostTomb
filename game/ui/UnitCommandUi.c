@@ -3,6 +3,7 @@
 #include "map/TerrainFlags.h"
 #include "core/StaticObjects.h"
 #include "walker/WalkerTypeIds.h"
+#include "military/FormationIds.h"
 
 _Static_assert(sizeof(WalkerQueryRecord)==388 &&
     offsetof(WalkerQueryRecord,requestEventId)==306 &&
@@ -113,16 +114,16 @@ UnitDirectionResult UnitTargetDirection(
     }
     if(x==targetX){
         if(targetY<y)return result;
-        if(y<targetY){result.direction=4;return result;}
+        if(y<targetY){result.direction=WalkerDirectionBottom;return result;}
     }
     if(targetX<x){
-        if(y==targetY)result.direction=6;
-        else if(targetY<y)result.direction=ratio>399?6:(uint8_t)(((uint32_t)(ratio<-399)-1u)&7u);
-        else result.direction=ratio>399?6:(uint8_t)((ratio>-400)+4);
+        if(y==targetY)result.direction=WalkerDirectionLeft;
+        else if(targetY<y)result.direction=ratio>399?WalkerDirectionLeft:(uint8_t)(((uint32_t)(ratio<-399)-1u)&7u);
+        else result.direction=ratio>399?WalkerDirectionLeft:(uint8_t)((ratio>-400)+4);
     }else if(targetX>x){
-        if(y==targetY)result.direction=2;
-        else if(y<=targetY)result.direction=ratio>399?2:(uint8_t)((ratio<-399)+3);
-        else result.direction=ratio>399?2:(uint8_t)(ratio>-400);
+        if(y==targetY)result.direction=WalkerDirectionRight;
+        else if(y<=targetY)result.direction=ratio>399?WalkerDirectionRight:(uint8_t)((ratio<-399)+3);
+        else result.direction=ratio>399?WalkerDirectionRight:(uint8_t)(ratio>-400);
     }
     return result;
 }
@@ -250,9 +251,9 @@ void UnitLegionExit(const UnitCommandUiContext *c)
         if(*c->orders->commandLocked!=0)return;
         const uint32_t group=*c->activeFormationId;
         switch(c->orders->formations[group].movementMode){
-        case 1:case 2:*c->buttonParameter=0;break;
-        case 3:case 4:*c->buttonParameter=1;break;
-        case 15:*c->buttonParameter=2;break;
+        case FormationLayoutTightLine:case FormationLayoutTightLineTurned:*c->buttonParameter=0;break;
+        case FormationLayoutLooseLine:case FormationLayoutLooseLineTurned:*c->buttonParameter=1;break;
+        case FormationLayoutCharge:*c->buttonParameter=2;break;
         default:break;
         }
         UnitLegionOrderButton(c);

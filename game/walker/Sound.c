@@ -1,5 +1,6 @@
 #include "walker/Sound.h"
 #include "core/X87Numeric.h"
+#include "walker/WalkerTypeIds.h"
 
 #if !defined(_MSC_VER) || !defined(_M_IX86)
 #error Native inherited x87 evaluation requires MSVC Win32.
@@ -9,8 +10,8 @@
 static int OffscreenSound(uint8_t kind)
 {
     switch(kind){
-    case 11:case 12:case 13:case 43:case 44:case 45:case 54:case 55:
-    case 56:case 77:case 78:case 92:case 93:case 99:case 100:case 101:return 1;
+    case Archer:case Infantry:case Charioteer:case EnemyArcher:case EnemyInfantry:case EnemyChariot:case EgyptianInfantry:case EgyptianArcher:
+    case EgyptianChariot:case Transport:case Warship:case EnemyTransport:case EnemyWarship:case BedouinInfantry:case EgyptianWarship:case EgyptianTransport:return 1;
     default:return 0;
     }
 }
@@ -73,10 +74,10 @@ void WalkerCombatSound(const WalkerSoundContext *c,
     int32_t walkerId)
 {
     switch(c->walkers[walkerId].type){
-    case 11:case 43:case 55:WalkerSoundPlay(c,walkerId,11,2);break;
-    case 12:case 44:case 54:WalkerSoundPlay(c,walkerId,12,2);break;
-    case 13:case 45:case 56:case 99:WalkerSoundPlay(c,walkerId,13,2);break;
-    case 78:case 93:case 100:WalkerSoundPlay(c,walkerId,17,2);break;
+    case Archer:case EnemyArcher:case EgyptianArcher:WalkerSoundPlay(c,walkerId,11,2);break;
+    case Infantry:case EnemyInfantry:case EgyptianInfantry:WalkerSoundPlay(c,walkerId,12,2);break;
+    case Charioteer:case EnemyChariot:case EgyptianChariot:case BedouinInfantry:WalkerSoundPlay(c,walkerId,13,2);break;
+    case Warship:case EnemyWarship:case EgyptianWarship:WalkerSoundPlay(c,walkerId,17,2);break;
     default:break;
     }
 }

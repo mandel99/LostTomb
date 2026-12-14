@@ -1,5 +1,6 @@
 #include "walker/RangedAttackLive.h"
 #include "ui/UnitCommandUi.h"
+#include "walker/WalkerTypeIds.h"
 void WalkerRangedAttackLive(const RangedAttackLive *c,int32_t id){
     WalkerQueryRecord *w=c->walkers+id;
     w->reserved06b=(uint8_t)(w->reserved06b+1u);
@@ -14,7 +15,7 @@ void WalkerRangedAttackLive(const RangedAttackLive *c,int32_t id){
         }else w->combatDelay=0;
     }
     if(w->combatDelay){
-        if(w->combatDelay==1)WalkerProjectileCreate(c->projectiles,id,w->x,w->y,*c->targetX,*c->targetY,0x47);
+        if(w->combatDelay==1)WalkerProjectileCreate(c->projectiles,id,w->x,w->y,*c->targetX,*c->targetY,Spear);
         w->combatDelay=(uint8_t)(w->combatDelay+1u);
         if(w->combatDelay>100)w->combatDelay=0;
     }

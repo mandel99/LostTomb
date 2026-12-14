@@ -2,6 +2,7 @@
 #include "building/BuildingTypeIds.h"
 
 #include <stddef.h>
+#include "building/BuildingStateIds.h"
 
 _Static_assert(sizeof(BuildingTypeRecord)==264 &&
     offsetof(BuildingTypeRecord,buildingType)==16 &&
@@ -64,7 +65,7 @@ void PyramidUpdateAuxiliaryReservation(
     if (reserve!=0) {
         (void)MapBuildingUndoCapture(s->undo,child);
         const uint32_t next=*c->placedCount+1u;
-        s->buildings[child].state=6;
+        s->buildings[child].state=BuildingStateDeletedByPlayer;
         *c->placedCount=next;
-    } else s->buildings[child].state=2;
+    } else s->buildings[child].state=BuildingStateUndo;
 }

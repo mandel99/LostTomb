@@ -2,6 +2,8 @@
 #include "walker/WalkerActionIds.h"
 #include "map/ServiceVisit.h"
 #include "walker/WalkerTypeIds.h"
+#include "building/BuildMenuIds.h"
+#include "building/BuildingTypeIds.h"
 
 _Static_assert(sizeof(WalkerQueryRecord)==0x184 && offsetof(WalkerQueryRecord,reserved066)==0x66,"walker layout");
 _Static_assert(sizeof(BuildingTypeRecord)==0x108 && offsetof(BuildingTypeRecord,housesCovered)==0x18 && offsetof(BuildingTypeRecord,runtimeValueA8)==0xa8,"building layout");
@@ -25,30 +27,30 @@ int32_t WalkerDispatchServiceLive(const WalkerServiceDispatch *c,int32_t id)
     int32_t home,kind,complexId,group,homeGroup;
     uint8_t type=w->type;
     switch(type) {
-    case 0x28: return 0;
-    case 5: count=HouseServiceLaborSeeker(c->house,w->x,w->y); break;
-    case 7:
+    case Scribe: return 0;
+    case Citizen: count=HouseServiceLaborSeeker(c->house,w->x,w->y); break;
+    case TaxCollectorWalker:
         count=HouseServiceTax(c->house,w->x,w->y);
         w->reserved066[0]=(uint8_t)*c->taxMetric; break;
-    case 0x1a: count=HouseServiceMarket(c->house,w->buildingId,w->x,w->y); break;
-    case 0x57: count=HouseServiceWater(c->house,w->x,w->y); break;
-    case 0x20:
+    case BazaarTrader: count=HouseServiceMarket(c->house,w->buildingId,w->x,w->y); break;
+    case WaterCarrier: count=HouseServiceWater(c->house,w->x,w->y); break;
+    case PhysicianWalker:
         count=HouseServicePhysician(c->house,w->x,w->y);
         HouseServicePhysicianHealth(c->house,w->x,w->y,*c->physicianAmount); break;
-    case 0x1d: count=HouseServiceSchool(c->house,w->x,w->y); break;
-    case 0x1e: count=HouseServiceLibrary(c->house,w->x,w->y); break;
-    case 0x1f: count=HouseServiceDentist(c->house,w->x,w->y); break;
-    case 0x21:
+    case Teacher: count=HouseServiceSchool(c->house,w->x,w->y); break;
+    case Librarian: count=HouseServiceLibrary(c->house,w->x,w->y); break;
+    case DentistWalker: count=HouseServiceDentist(c->house,w->x,w->y); break;
+    case Herbalist:
         count=HouseServiceApothecary(c->house,w->x,w->y);
         DecayOrRaise(w,(int32_t)HouseServiceApothecaryHealth(c->house,w->x,w->y,*c->apothecaryAmount)); break;
-    case 0x62: CityHealthPlagueSpread(c->disease,w->x,w->y); break;
-    case 0x22: count=HouseServiceMortuary(c->house,w->x,w->y); break;
-    case 0x40: count=(int32_t)HouseServiceMissionary(c->house,w->x,w->y); break;
-    case 0x1b:
+    case PlaguedCitizen: CityHealthPlagueSpread(c->disease,w->x,w->y); break;
+    case Embalmer: count=HouseServiceMortuary(c->house,w->x,w->y); break;
+    case Missionary: count=(int32_t)HouseServiceMissionary(c->house,w->x,w->y); break;
+    case Priest:
         home=w->buildingId;
         complexId=c->players[*c->currentPlayer].templeBuilding;
         kind=c->buildings[home].buildingType;
-        if(kind>=0x3c && kind<=0x45)
+        if(kind>=0x3c && kind<=TempleComplexBast)
             count=HouseServiceReligion(c->house,w->x,w->y,(kind-0x3c)%5);
         if(c->players[*c->currentPlayer].templeCount==0) break;
         group=BuildingGroupIndex(c->buildings,complexId);
@@ -66,25 +68,25 @@ int32_t WalkerDispatchServiceLive(const WalkerServiceDispatch *c,int32_t id)
                 (void)HouseServiceBast(c->house,w->x,w->y);
         }
         break;
-    case 8:
+    case Architect:
         count=MapReduceWallAndBuildingValues(c->wall,w->x,w->y);
         DecayOrRaise(w,*c->wallMax); break;
-    case 0xa:
+    case Fireman:
         count=BuildingReduceNearbyServiceValue(c->nearby,w->x,w->y);
         w->reserved066[0]=(uint8_t)count; break;
-    case 0x58: CrimeService(c,w,*c->crime58); break;
-    case 0x59:
+    case Constable: CrimeService(c,w,*c->crime58); break;
+    case Magistrate:
         HouseServiceCrime(c->house,w->x,w->y,*c->crime59);
         HouseServiceMagistrate(c->house,w->x,w->y);
         w->reserved066[0]=*c->crimeMetric; break;
-    case 0xf: count=HouseServiceJuggler(c->house,w->x,w->y); break;
-    case 0x10: case 0x11:
+    case Juggler: count=HouseServiceJuggler(c->house,w->x,w->y); break;
+    case Musician: case Dancer:
         home=(w->actionState==EntertainerActionRoaming || w->actionState==EntertainerActionReturning)?w->buildingId:w->entertainmentBuildingId;
-        kind=c->buildings[home].runtimeValueA8 ? 2 : 1;
+        kind=c->buildings[home].runtimeValueA8 ? SubmenuFarms : 1;
         count=type==Musician ? c->musicianWithMode(c->house,w->x,w->y,kind) :
                           c->dancerWithMode(c->house,w->x,w->y,kind); break;
-    case 0x12: count=HouseServiceSenet(c->house,w->x,w->y); break;
-    case 0x69: count=HouseServiceZoo(c->house,w->x,w->y); break;
+    case SenetPlayer: count=HouseServiceSenet(c->house,w->x,w->y); break;
+    case Zookeeper: count=HouseServiceZoo(c->house,w->x,w->y); break;
     default: break;
     }
     home=w->buildingId;

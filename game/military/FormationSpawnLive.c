@@ -3,6 +3,7 @@
 #include "scenario/PlayerRecord.h"
 #include <stddef.h>
 #include <string.h>
+#include "walker/WalkerMotionIds.h"
 _Static_assert(sizeof(FormationCountRecord) == 0x90 &&
     offsetof(ArmyFormation, x) == 0x2e && offsetof(ArmyFormation, y) == 0x30,
     "formation stride");
@@ -27,7 +28,7 @@ void FormationSpawnMembers(const FormationSpawnContext *c, int32_t count,
                     x = fallbackX; y = fallbackY;
                 }
             }
-            int32_t id = WalkerCreate(c->create, b->player, f->fields.type, x, y, 0);
+            int32_t id = WalkerCreate(c->create, b->player, f->fields.type, x, y, WalkerDirectionTop);
             --count;
             c->walkers[id].formationId60 = (int16_t)formationId;
             c->walkers[id].formationAtRest = 1;

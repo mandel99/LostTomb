@@ -241,10 +241,10 @@ static void BindLive(MissionScene *r)
     r->surface.entryTile=r->saved.destinations[132];
     r->surface.exitTile=r->saved.destinations[133];
     r->surface.buildingOrientation=(const uint32_t *)(const void *)v->cityOrientation;
-    r->surface.scenarioEntryX=&meta->landExitX;
-    r->surface.scenarioEntryY=&meta->landExitY;
-    r->surface.scenarioExitX=&meta->quakeX;
-    r->surface.scenarioExitY=&meta->quakeY;
+    r->surface.scenarioEntryX=&meta->landEntryX;
+    r->surface.scenarioEntryY=&meta->landEntryY;
+    r->surface.scenarioExitX=&meta->landExitX;
+    r->surface.scenarioExitY=&meta->landExitY;
     r->surface.sweepStart=r->saved.destinations[107];
     r->surface.sweepCountdown=r->saved.destinations[131];
     r->records.terrain=v->terrain;r->records.propertyFlags=v->properties;

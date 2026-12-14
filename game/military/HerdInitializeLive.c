@@ -1,5 +1,6 @@
 #include "military/HerdInitializeLive.h"
 #include "walker/WalkerActionIds.h"
+#include "map/OrientationIds.h"
 
 static void PushRandom(const RandomGeneratorContext *r)
 {
@@ -88,7 +89,7 @@ void HerdsInitializeLive(const HerdInitializeLive *c)
             int32_t d=(uint8_t)*c->difficulty;
             int32_t allocationMode=mode?c->wideRules[d].allocationMode:
                 c->shortRules[(int32_t)*c->variant+d*2].allocationMode;
-            int32_t id=c->allocate(c->userData,type,allocationMode,0,x,y);
+            int32_t id=c->allocate(c->userData,type,allocationMode,OrientationTop,x,y);
             if (id>0) InitializeGroup(c,mode,i,type,count,id);
         }
     }

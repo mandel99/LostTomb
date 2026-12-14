@@ -8,6 +8,7 @@
 #include "map/ConstructionRegionImages.h"
 #include "ui/WarningIds.h"
 #include "building/BuildingStateIds.h"
+#include "building/BuildMenuIds.h"
 
 _Static_assert(sizeof(BuildingTypeRecord)==264 &&
     offsetof(BuildingTypeRecord,houseSize)==5 &&
@@ -22,7 +23,7 @@ _Static_assert(sizeof(BuildingTypeRecord)==264 &&
 static int NeedsClassConfirmation(int32_t kind)
 {
     switch(kind) {
-    case TempleComplexOsiris:case TempleComplexRa:case TempleComplexPtah:case TempleComplexSeth:case TempleComplexBast:case 97:
+    case TempleComplexOsiris:case TempleComplexRa:case TempleComplexPtah:case TempleComplexSeth:case TempleComplexBast:case SubmenuTempleComplexes:
     case TempleComplexGod5:case TempleComplexGod6:case TempleComplexGod7:case TempleComplexGod8:case TempleComplexGod9:return 1;
     default:return 0;
     }

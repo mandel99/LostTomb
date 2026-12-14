@@ -1,6 +1,7 @@
 #include "editor/MapReset.h"
 
 #include <string.h>
+#include "map/OrientationIds.h"
 
 enum {
     EditorRecordBytes = 0x2260,
@@ -84,9 +85,9 @@ void EditorMapReset(EditorMapResetState *state,
     m->mapHeight = size.height;
     m->mapGridStart = size.gridWidth;
     m->mapGridBorder = size.gridHeight;
+    m->earthquakeX = m->earthquakeY = -1;
     m->landEntryX = m->landEntryY = -1;
     m->landExitX = m->landExitY = -1;
-    m->quakeX = m->quakeY = -1;
     m->riverEntryX = m->riverEntryY = -1;
     m->riverExitX = m->riverExitY = -1;
     /* The native clears the invasion points as 16-bit words. */
@@ -121,5 +122,5 @@ void EditorMapReset(EditorMapResetState *state,
     state->refreshFinal(state->userData);
     *state->cameraX = DefaultCameraX;
     *state->cameraY = DefaultCameraY;
-    *state->mapViewOrientation = 0;
+    *state->mapViewOrientation = OrientationTop;
 }

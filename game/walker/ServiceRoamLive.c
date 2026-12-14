@@ -5,7 +5,7 @@ _Static_assert(offsetof(WalkerQueryRecord,reserved046)==0x46,"roam flags");
 static int32_t NextCounter(int32_t n) {return (int32_t)((uint32_t)n+1u);}
 static void Rotate(WalkerQueryRecord *w) {
     int8_t d=(int8_t)(w->direction+w->reserved046[2]);
-    w->direction=(uint8_t)(d>6?0:d<0?6:d);
+    w->direction=(uint8_t)(d>6?WalkerDirectionTop:d<0?WalkerDirectionLeft:d);
 }
 void WalkerServiceRoamLive(const ServiceRoamContext *c,int32_t id,int32_t steps) {
     WalkerQueryRecord *w=&c->walkers[id];

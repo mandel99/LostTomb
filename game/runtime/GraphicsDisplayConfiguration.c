@@ -1,9 +1,7 @@
 #include "runtime/GraphicsStartup.h"
+#include "runtime/DisplayModeIds.h"
 
 enum {
-    DisplayMode640x480 = 1,
-    DisplayMode800x600 = 2,
-    DisplayMode1024x768 = 3,
     DesignWidth = 640,
     DesignHeight = 480,
     BytesPerPixel = 2,

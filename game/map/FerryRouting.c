@@ -4,6 +4,8 @@
 #include "map/TileAdjacency.h"
 #include "map/TerrainQueries.h"
 #include "core/MemoryFill.h"
+#include "map/OrientationIds.h"
+#include "walker/WalkerMotionIds.h"
 
 static int32_t SignedBits(uint32_t value)
 {
@@ -14,9 +16,9 @@ static int32_t SignedBits(uint32_t value)
 uint32_t MapShorePattern(const FerryMapContext *c,int32_t x,int32_t y)
 {
     const uint32_t orientation=*c->orientation;
-    if(orientation==6) y=SignedBits((uint32_t)y-1);
-    else if(orientation==4){x=SignedBits((uint32_t)x-1);y=SignedBits((uint32_t)y-1);}
-    else if(orientation==2) x=SignedBits((uint32_t)x-1);
+    if(orientation==OrientationLeft) y=SignedBits((uint32_t)y-1);
+    else if(orientation==OrientationBottom){x=SignedBits((uint32_t)x-1);y=SignedBits((uint32_t)y-1);}
+    else if(orientation==OrientationRight) x=SignedBits((uint32_t)x-1);
     const uint32_t tile=*c->origin+(uint32_t)y*228+(uint32_t)x;
     for(uint32_t pattern=0;pattern<4;++pattern){
         uint32_t matches=0;
@@ -109,7 +111,7 @@ int32_t MapWaterPath4dir(FerryMapContext *c,int32_t route,int32_t targetX,int32_
         const uint32_t choice=variation==1?(c->tileRandom[tile]&3):preference;
         (void)MapGeneralDirection(x,y,targetX,targetY);
         int32_t best=-1;
-        for(uint32_t direction=0;direction<8;direction+=2){
+        for(uint32_t direction=WalkerDirectionTop;direction<8;direction+=2){
             if(direction==opposite) continue;
             const uint32_t neighbor=c->distances[tile+(uint32_t)c->directionOffsets[direction]];
             if(neighbor!=0 && (SignedBits(neighbor)<SignedBits(current) ||

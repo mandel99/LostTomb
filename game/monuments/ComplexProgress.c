@@ -161,8 +161,8 @@ int32_t SunTempleProgress(ComplexProgressContext *c,
             } break;
         }
     }
-    SunTempleCountSpotWalkers(c,79,&globalO);
-    SunTempleCountSpotWalkers(c,81,&globalQ);
+    SunTempleCountSpotWalkers(c,Carpenter,&globalO);
+    SunTempleCountSpotWalkers(c,StoneMason,&globalQ);
     percent=(int32_t)((213u-special-kind8-kind47-stages-missing)*100u)/213;
     if (output) {
         uint32_t *out=(uint32_t *)output;

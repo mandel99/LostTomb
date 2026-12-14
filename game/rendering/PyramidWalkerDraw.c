@@ -1,4 +1,5 @@
 #include "rendering/PyramidWalkerDraw.h"
+#include "map/OrientationIds.h"
 
 static void Project(const PyramidWalkerDrawContext *c,
     int32_t x,int32_t y,int32_t *px,int32_t *py)
@@ -7,7 +8,7 @@ static void Anchor(const PyramidWalkerDrawContext *c,int32_t id,
     int32_t *x,int32_t *y)
 {
     const BuildingTypeRecord *b=&c->buildings[id];*x=b->x;*y=b->y;
-    switch(*c->anchorOrientation){case 0:++*y;break;case 4:++*x;break;case 6:++*x;++*y;break;default:break;}
+    switch(*c->anchorOrientation){case OrientationTop:++*y;break;case OrientationBottom:++*x;break;case OrientationLeft:++*x;++*y;break;default:break;}
 }
 static void Part(const PyramidWalkerDrawContext *c,int32_t id,
     int32_t height,int32_t *x,int32_t *y)

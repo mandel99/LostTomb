@@ -239,11 +239,11 @@ int32_t WindowsCityConstructionToolBound(int32_t tool)
     /* Fort parts, the unused god complexes and the pyramid parts are no
        player tools. */
     switch(tool) {
-    case 54:case 57:
-    case 156:case 157:case 158:case 159:case 160:
-    case 215:case 218:case 219:case 220:
+    case FortGround:case Fort:
+    case TempleComplexGod5:case TempleComplexGod6:case TempleComplexGod7:case TempleComplexGod8:case TempleComplexGod9:
+    case PyramidEntryTile:case MortuaryTemple:case Causeway:case ValleyTemple:
         return 0;
-    default:return tool>=0&&tool<237;
+    default:return tool>=0&&tool<BuildingTypeCount;
     }
 }
 
@@ -1578,7 +1578,7 @@ void WindowsCityConstructionReport(WindowsCityConstruction *m)
             const SavedSceneStorage *const saved=MissionSceneStorage(m->scene);
             for(int32_t i=1;i<BuildingRecordCount;++i) {
                 const int32_t t=(uint8_t)saved->view.buildings[i].buildingType;
-                if(saved->view.buildings[i].state!=BuildingStateUnused&&t>=177&&t<=179)
+                if(saved->view.buildings[i].state!=BuildingStateUnused&&t>=177&&t<=StonemasonsGuild)
                     saved->view.buildings[i].guildMaterialStock=amount;
             }
         }
@@ -1601,7 +1601,7 @@ void WindowsCityConstructionReport(WindowsCityConstruction *m)
                     const uint8_t type=(uint8_t)saved->view.buildings[i].buildingType;
                     ++counts[type];
                     /* House types 10..29 keep their occupants in housePopulation. */
-                    if(type>=10&&type<=29) {
+                    if(type>=10&&type<=HousePalatialEstate) {
                         const int16_t occupants=saved->view.buildings[i].housePopulation;
                         people+=occupants;if(occupants>0)++homes;
                     }
@@ -1627,11 +1627,11 @@ void WindowsCityConstructionReport(WindowsCityConstruction *m)
                     used+=snprintf(census+used,sizeof census-(size_t)used," monument#%d type %d phase %d blocks %d",
                         i,(uint8_t)saved->view.buildings[i].buildingType,saved->view.buildings[i].pyramidWorkPhase,
                         saved->view.buildings[i].monumentRemainingBlocks);
-            for(int32_t t=0;t<256&&used>0&&used<(int32_t)sizeof census-16;++t)
+            for(int32_t t=BuildingNone;t<256&&used>0&&used<(int32_t)sizeof census-16;++t)
                 if(counts[t]!=0)used+=snprintf(census+used,sizeof census-(size_t)used," %d:%d",t,counts[t]);
             for(int32_t i=1;i<BuildingRecordCount&&used>0&&used<(int32_t)sizeof census-32;++i) {
                 const int32_t t=(uint8_t)saved->view.buildings[i].buildingType;
-                if(saved->view.buildings[i].state!=BuildingStateUnused&&(t==104||t==196||t==199||(t>=177&&t<=179))) {
+                if(saved->view.buildings[i].state!=BuildingStateUnused&&(t==PomegranatesFarm||t==FigFarm||t==WorkCamp||(t>=177&&t<=StonemasonsGuild))) {
                     const SceneMonumentImages *const o=MissionSceneMonumentImages(m->scene);
                     const MapSurfaceContext *const tiles=MissionSceneSurface(m->scene);
                     const int32_t tile=o->site.origin!=NULL?*o->site.origin+
@@ -1642,7 +1642,7 @@ void WindowsCityConstructionReport(WindowsCityConstruction *m)
                     used+=snprintf(census+used,sizeof census-(size_t)used," <tile %d view %08x %u %02x same %d %d>",tile,
                         saved->view.terrain[tile],saved->view.images[tile],saved->view.edges[tile],
                         (const void *)saved->view.terrain==(const void *)tiles->map->terrain,(const void *)saved->view.images==(const void *)tiles->imageIds);
-                    if(t==104||t==199) {
+                    if(t==PomegranatesFarm||t==WorkCamp) {
                         const SpriteImageRecordContext *const r=&m->host->spriteImages[tiles->imageIds[tile]];
                         used+=snprintf(census+used,sizeof census-(size_t)used," {lib %u off %u w %d h %d type %u bmp %u link %d}",
                             r->libraryIndex,r->pixelOffset,r->width,r->height,r->drawType,r->bitmapId,r->linkedImageOffset);
@@ -1653,7 +1653,7 @@ void WindowsCityConstructionReport(WindowsCityConstruction *m)
                         used+=snprintf(census+used,sizeof census-(size_t)used," {bytes %u sum %u nonzero %u libbytes %u}",
                             r->pixelBytes,sum,nz,lib->pixelBytes);
                     }
-                    if(t==104) for(int32_t k=0;k<9&&used<(int32_t)sizeof census-24;++k)
+                    if(t==PomegranatesFarm) for(int32_t k=0;k<9&&used<(int32_t)sizeof census-24;++k)
                         used+=snprintf(census+used,sizeof census-(size_t)used," [%u %02x %02x]",
                             tiles->imageIds[tile+k%3+k/3*228],tiles->edgeFlags[tile+k%3+k/3*228],
                             tiles->propertyFlags[tile+k%3+k/3*228]);

@@ -7,13 +7,14 @@
 #include <string.h>
 #include "scenario/PlayerRecord.h"
 #include "simulation/FloodStateIds.h"
+#include "walker/TerrainUsageIds.h"
+#include "building/BuildingStateIds.h"
+#include "walker/WalkerStateIds.h"
 
 enum {
     GroupWalk = 82,  /* 0x00F55E44 */
     GroupDeath = 83, /* 0x00F55E4C */
-    BuildingInUse = 1,
-    WalkerDead = 2
-};
+    };
 
 /* Native 0x005DC23C: cart offset from the pusher, by image direction. */
 static const int8_t cartOffsets[8][2] = {
@@ -51,7 +52,7 @@ static void RouteEnded(const CartPusherLive *c)
 static void CheckDestination(const CartPusherLive *c)
 {
     WalkerQueryRecord *w = Current(c);
-    if (c->buildings[w->entertainmentBuildingId].state != BuildingInUse) w->state = WalkerDead;
+    if (c->buildings[w->entertainmentBuildingId].state != BuildingStateInUse) w->state = WalkerStateDead;
 }
 
 /* Push towards a storage yard, granary, other building or recruiter. */
@@ -69,7 +70,7 @@ static void PushCart(const CartPusherLive *c, int32_t speed, uint8_t arrived,
             w->actionState = blockedAction;
             w->waitTicks = 0;
         } else {
-            w->state = WalkerDead;
+            w->state = WalkerStateDead;
         }
     }
     if (destinationCheck) CheckDestination(c);
@@ -124,11 +125,11 @@ static void WaitForDestination(const CartPusherLive *c, int32_t grid, int32_t ne
     const BuildingTypeRecord *home;
     c->cartImage(c->userData, id);
     w = Current(c);
-    if (routing < 0 || routing > 2) w->state = WalkerDead;
+    if (routing < 0 || routing > 2) w->state = WalkerStateDead;
     home = &c->buildings[homeId];
-    if (home->state != BuildingInUse ||
+    if (home->state != BuildingStateInUse ||
         (home->walkerId != *c->currentWalker && home->shipwrightBoatId != *c->currentWalker))
-        w->state = WalkerDead;
+        w->state = WalkerStateDead;
     if (++w->waitTicks > 30) ChooseDestination(c, network);
     else w->animationFrame = 0;
 }
@@ -142,7 +143,7 @@ void WalkerCartPusherActionLive(const CartPusherLive *c)
 
     if (++w->animationFrame >= 12) w->animationFrame = 0;
     w->cartImageId = 0;
-    w->terrainUsage = 1;
+    w->terrainUsage = TerrainUsageRoads;
     network = c->roadNetworks[grid];
     switch (w->actionState) {
     case WalkerActionFighting:
@@ -209,7 +210,7 @@ void WalkerCartPusherActionLive(const CartPusherLive *c)
         if (c->isFarm(c->userData, home) && c->farmOccupied(c->userData, home) &&
             (*c->floodState == FloodStateImminent || *c->floodState == FloodStateRising || *c->floodState == FloodStateCrest)) {
             c->removeRoute(c->userData, *c->currentWalker);
-            Current(c)->state = WalkerDead;
+            Current(c)->state = WalkerStateDead;
             return;
         }
         c->cartImage(c->userData, *c->currentWalker);
@@ -217,11 +218,11 @@ void WalkerCartPusherActionLive(const CartPusherLive *c)
         w = Current(c);
         if (w->direction == WalkerDirectionArrived) {
             w->actionState = CartPusherActionWaiting;
-            w->state = WalkerDead;
+            w->state = WalkerStateDead;
         } else if (w->direction == WalkerDirectionReroute) {
             c->removeRoute(c->userData, *c->currentWalker);
         } else if (w->direction == WalkerDirectionLost) {
-            w->state = WalkerDead;
+            w->state = WalkerStateDead;
         }
         break;
     }

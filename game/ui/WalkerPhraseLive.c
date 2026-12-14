@@ -8,6 +8,7 @@
 #include <stddef.h>
 #include <limits.h>
 #include "building/BuildingStateIds.h"
+#include "commerce/TradeIds.h"
 
 _Static_assert(sizeof(WalkerPhrasePlayer)==0x49d8,"native player stride");
 _Static_assert(offsetof(WalkerPhrasePlayer,tradeState)==0x281a &&
@@ -207,7 +208,7 @@ uint32_t WalkerPhraseTradeCanExport(const WalkerPhraseContext *c,
     uint32_t owner,int32_t trader,int32_t resource)
 {
     const volatile WalkerPhrasePlayer *const p=&c->players[owner];
-    if(TradeState(p,resource)!=2 && TradeState(p,resource)!=4)return 0;
+    if(TradeState(p,resource)!=2 && TradeState(p,resource)!=TradeStatusExportSurplus)return 0;
     if(resource==Unused27 || resource<0 || resource>=36)return 0;
     const uint32_t table=(uint32_t)resource+(uint32_t)c->traders[trader].route*36u;
     const int32_t quota=AdjustedQuota(c,c->routeLimits[table]);
@@ -216,7 +217,7 @@ uint32_t WalkerPhraseTradeCanExport(const WalkerPhraseContext *c,
         if(c->routeTraded[fresh]>=quota)return 0;
     }
     const int32_t stock=p->resourceStock[resource];
-    if(TradeState(p,resource)==2){if(stock<=(int32_t)p->tradeKeep[resource]*100)return 0;}
+    if(TradeState(p,resource)==TradeStatusExport){if(stock<=(int32_t)p->tradeKeep[resource]*100)return 0;}
     else if(stock<=c->exportKeep[resource])return 0;
     if(trader!=0 && c->traders[trader].exports[resource]==0)return 0;
     return 1;
@@ -226,7 +227,7 @@ uint32_t WalkerPhraseTradeCanImport(const WalkerPhraseContext *c,
 {
     if(Player(c)->nativeEa187c<=-5000)return 0;
     const volatile WalkerPhrasePlayer *const p=&c->players[owner];
-    if(TradeState(p,resource)!=1 && TradeState(p,resource)!=3)return 0;
+    if(TradeState(p,resource)!=1 && TradeState(p,resource)!=TradeStatusImportAsNeeded)return 0;
     if(resource==Unused27 || resource<0 || resource>=36)return 0;
     if(c->traders[trader].imports[resource]==0)return 0;
     const uint32_t table=(uint32_t)resource+(uint32_t)c->traders[trader].route*36u;
@@ -234,8 +235,8 @@ uint32_t WalkerPhraseTradeCanImport(const WalkerPhraseContext *c,
     const uint32_t fresh=(uint32_t)resource+(uint32_t)c->traders[trader].route*36u;
     if(c->routeTraded[fresh]>=quota)return 0;
     const int32_t stock=p->resourceStock[resource];
-    if(resource<1)return 0;
-    if(TradeState(p,resource)==1)return stock<(int32_t)p->tradeKeep[resource]*100;
+    if(resource<Grain)return 0;
+    if(TradeState(p,resource)==TradeStatusImport)return stock<(int32_t)p->tradeKeep[resource]*100;
     return stock<c->exportKeep[resource];
 }
 
@@ -270,7 +271,7 @@ uint32_t WalkerPhraseStorageCanImport(const WalkerPhraseContext *c,
     if((int16_t)c->walkers[walker].destinationPayload074>=8)return 0;
     const uint32_t slot=c->buildings[node].storageId;
     int32_t eligible=0;
-    for(int32_t resource=1;resource<36;++resource){
+    for(int32_t resource=Grain;resource<36;++resource){
         const uint8_t policy=c->storages[slot].resourceState[resource];
         if(policy!=1 && policy!=3 &&
             CityUndoStorageLimitExceeded(c->buildings,c->storages,building,0,resource)==0 &&
@@ -502,9 +503,9 @@ WalkerPhraseStatus WalkerPhraseUpdate(const WalkerPhraseContext *c,int32_t id)
         CycleCounter(w,4,0);
         if(w->actionState==WalkerActionFighting){
             const uint8_t first=c->walkers[w->targetWalkerId].type;
-            if(first==23){value=13;*c->sharedResult=value;Group(w)=13;break;}
+            if(first==Criminal){value=13;*c->sharedResult=value;Group(w)=13;break;}
             const uint8_t second=c->walkers[w->targetId084].type;
-            if(second==23 || first==22 || second==22){value=13;*c->sharedResult=value;Group(w)=13;break;}
+            if(second==Criminal || first==Protester || second==Protester){value=13;*c->sharedResult=value;Group(w)=13;break;}
             value=Counter(w)+14u;*c->sharedResult=value;break;
         }
         amount=Amount(w);

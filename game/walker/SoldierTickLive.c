@@ -4,6 +4,7 @@
 #include "core/StaticObjects.h"
 #include "map/TerrainQueries.h"
 #include "walker/WalkerStateIds.h"
+#include "walker/TerrainUsageIds.h"
 
 #define FIELD(T,F,N) _Static_assert(offsetof(T,F)==(N), #F " native offset")
 _Static_assert(sizeof(SoldierTickPlayer)==0x49d8,"player stride");
@@ -77,7 +78,7 @@ static void RangedTick(SoldierTickContext *c,NativeLegionRecord *f,int32_t id) {
     }
     if (!w->combatDelay) return;
     if (w->combatDelay==1) {
-        (void)WalkerProjectileCreate(c->projectiles,id,w->x,w->y,*c->targetX,*c->targetY,0x47);
+        (void)WalkerProjectileCreate(c->projectiles,id,w->x,w->y,*c->targetX,*c->targetY,Spear);
         id=*c->currentWalker;
         f->missileFired=6;
     }
@@ -92,7 +93,7 @@ void SoldierTickLive(SoldierTickContext *c) {
     WalkerQueryRecord *w=&c->walkers[id];
     uint8_t type=w->type;
     int32_t formationId=w->formationId60;
-    w->terrainUsage=2;
+    w->terrainUsage=TerrainUsageAttack;
     SoldierTickPlayer *player=&c->players[*c->currentPlayer];
     uint32_t speed=c->properties[type].speed;
     ++player->soldierTicks;
@@ -137,7 +138,7 @@ void SoldierTickLive(SoldierTickContext *c) {
         w->destinationY=w->sourceY;
         c->move(c->user,id,speed);
         w=Current(c);
-        if(w->direction>=8 && w->direction<=10) w->state=2;
+        if(w->direction>=8 && w->direction<=10) w->state=WalkerStateDead;
         return;
     case EnemyActionStanding: WalkerRefreshTileOrdinal(c->tileChain,id); return;
     case EnemyActionMarching:

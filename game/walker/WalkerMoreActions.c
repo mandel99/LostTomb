@@ -29,7 +29,7 @@ int32_t WalkerDispatchToFire(const WalkerFireDispatchContext *c,int32_t id)
 {
     if(*c->burningCount<=0) return 0;
     WalkerQueryRecord *w=&c->walkers[id];
-    switch(w->actionState) { case WalkerActionDying:case WalkerActionFighting:case 8:case 9:case 12:case 13:case 14:case 15: return 0; default:break; }
+    switch(w->actionState) { case WalkerActionDying:case WalkerActionFighting:case FiremanActionAtHome:case FiremanActionLeaving:case FiremanActionGoingToFire:case FiremanActionDousing:case 14:case 15: return 0; default:break; }
     w->reserved06b=(uint8_t)(w->reserved06b+1u);
     if(w->reserved06b<20) return 0;
     int32_t target=BuildingMaintenanceGetClosestBurningRuin(c->buildings,c->burningIds,*c->burningListCount,w->x,w->y,c->search);
@@ -64,7 +64,7 @@ void FloodSpawnWalkers(const FloodWalkerSpawnContext *c)
         *c->iv1=a; *c->iv2=b;
         *c->random1_15=a&0x7fff; *c->random1_7=a&0x7f; *c->random1_3=a&7;
         *c->random2_3=b&7; *c->random2_15=b&0x7fff; *c->random2_7=b&0x7f;
-        int32_t id=WalkerCreate(c->create,1,FishWalker,x,c->spawnY[i],0);
+        int32_t id=WalkerCreate(c->create,1,FishWalker,x,c->spawnY[i],WalkerDirectionTop);
         uint32_t random=CrtRandomNext(c->crtRandom);
         c->walkers[id].animationFrame=(uint8_t)(random&31);
     }

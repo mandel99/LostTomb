@@ -2,6 +2,7 @@
 #include "population/AgeCounts.h"
 #include "scenario/PlayerRecord.h"
 #include "monuments/ProvisionKinds.h"
+#include "religion/GodIds.h"
 static int32_t Sar32(int32_t v,int32_t s){unsigned n=(uint32_t)s&31u;return v<0?(int32_t)~((~(uint32_t)v)>>n):(int32_t)((uint32_t)v>>n);}
 static const ScenarioPlayerRuntime *GraphPlayer(const AdvisorGraphsLive *c){return (const ScenarioPlayerRuntime *)(const void *)c->players+*c->player;}
 static int32_t GraphValue(const AdvisorGraphsLive *c,int wide,int32_t i){return wide?GraphPlayer(c)->tierPopulation[i]:GraphPlayer(c)->peopleAtAge[i];}
@@ -60,7 +61,7 @@ void AdvisorDrawReligionPanel(AdvisorPanelLive *c){
         }else ImageDraw(c->drawing,*c->religionImage+16+i,*c->x+dx+70,*c->y+96);
     }
     int32_t god=ReligionPlayer(c)->festivalGodChoice;
-    if(god<5)UiTextDrawCenteredLanguage(c->text,c->fontTitle,58,god+25,*c->x+48,*c->y+60,544,*c->fontTitleId,0,*c->originX,*c->originY);
+    if(god<GodCount)UiTextDrawCenteredLanguage(c->text,c->fontTitle,58,god+25,*c->x+48,*c->y+60,544,*c->fontTitleId,0,*c->originX,*c->originY);
     c->drawReligionDetails(c->userData);
     *c->textWidth=0;
     UiTextDrawLanguage(c->text,c->fontSmall,58,ReligionPlayer(c)->festivalSizeChoice+30,*c->x+180,*c->y+322,*c->fontSmallId,0,*c->originX,*c->originY);

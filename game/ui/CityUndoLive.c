@@ -7,6 +7,9 @@
 #include <string.h>
 #include "building/BuildingStateIds.h"
 #include "military/FormationIds.h"
+#include "building/BuildMenuIds.h"
+#include "walker/WalkerMotionIds.h"
+#include "walker/WalkerTypeIds.h"
 
 _Static_assert(sizeof(CityUndoFormation) == 0x90 &&
     offsetof(CityUndoFormation, legionId) == 2 &&
@@ -280,10 +283,10 @@ void CityUndoVenueRemove(const CityUndoLiveContext *c,
         c->load->cities[*c->load->currentPlayer].festivalSquarePlaced = 0;
     uint32_t size;
     switch (kind) {
-        case 30: size = 3; break;
-        case 31: size = 2; break;
-        case 33: size = 4; break;
-        case 209: size = 5; break;
+        case Bandstand: size = 3; break;
+        case Booth: size = 2; break;
+        case Pavilion: size = 4; break;
+        case FestivalSquare: size = 5; break;
         default: size = 0; break;
     }
     uint32_t cell = surface->buildings[building].venueGridOffset;
@@ -409,12 +412,12 @@ void CityUndoTempleComplexCreate(const CityUndoLiveContext *c,
             group = part == 1 ? 570u : TempleGroup(c, direction, part);
         }
         if (initialize != 0) {
-            if (direction == 0 || direction == 4) b->subtype = (int16_t)part;
-            else if (direction == 2 || direction == 6)
+            if (direction == WalkerDirectionTop || direction == WalkerDirectionBottom) b->subtype = (int16_t)part;
+            else if (direction == WalkerDirectionRight || direction == WalkerDirectionLeft)
                 b->subtype = (int16_t)(part + 3);
         }
         const int32_t view = *surface->orientation;
-        const uint32_t lateral = direction == 2 || direction == 6;
+        const uint32_t lateral = direction == WalkerDirectionRight || direction == WalkerDirectionLeft;
         const uint32_t bias = ((view == 0 || view == 4) ? lateral : !lateral) ? 3u : 0u;
         const uint32_t image = surface->groups[group].firstImage + bias;
         const int32_t px = SignedBits((uint32_t)x +
@@ -512,36 +515,36 @@ void CityUndoRestoreBuilding(const CityUndoLiveContext *c,
     const CityUndoPlayerExtras *extras = &c->playerExtras[player];
     switch (b->buildingType) {
         case FestivalSquare:
-            b->state = 1;
+            b->state = BuildingStateInUse;
             *extras->festivalX = b->x;
             *extras->festivalY = b->y;
             city->festivalSquarePlaced = 1;
             return;
         case VillagePalaceUp: case TownPalaceUp: case CityPalace:
             city->palaceGridOffset = b->gridOffset;
-            b->state = 1;
+            b->state = BuildingStateInUse;
             city->palaceX = b->x;
             city->palaceY = b->y;
             city->palacePlaced = 1;
             return;
         case PersonalMansion: case FamilyMansion: case DynastyMansion:
-            b->state = 1;
+            b->state = BuildingStateInUse;
             city->mansionPlaced = 1;
             return;
         case Recruiter:
             city->recruiterGridOffset = b->gridOffset;
-            b->state = 1;
+            b->state = BuildingStateInUse;
             city->recruiterX = b->x;
             city->recruiterY = b->y;
             *extras->recruiterPlaced = 1;
             return;
         case MilitaryAcademy:
-            b->state = 1;
+            b->state = BuildingStateInUse;
             city->militaryAcademyPlaced = 1;
             return;
         case DistributionCenter:
             city->distributionCenterGridOffset = b->gridOffset;
-            b->state = 1;
+            b->state = BuildingStateInUse;
             city->distributionCenterX = b->x;
             city->distributionCenterY = b->y;
             city->distributionCenterPlaced = 1;
@@ -549,20 +552,20 @@ void CityUndoRestoreBuilding(const CityUndoLiveContext *c,
         case FerryLanding:
             if (b->linkedFerryBuildingId > 0)
                 buildings[b->linkedFerryBuildingId].linkedFerryBuildingId = building;
-            b->state = 1;
+            b->state = BuildingStateInUse;
             return;
         case Sphinx:
             city->sphinxStage = *extras->sphinxStageBeforeDelete;
             (void)ConstructionMonumentRegister(c->support, building);
-            b->state = 1;
+            b->state = BuildingStateInUse;
             return;
         case WarshipWharf:
-            b->state = 1;
+            b->state = BuildingStateInUse;
             *c->load->warshipWharfCount += 1u;
             return;
         case Pyramid: case SunTemple: case Mausoleum: case SmallObelisk: case LargeObelisk:
             (void)ConstructionMonumentRegister(c->support, building);
-            b->state = 1;
+            b->state = BuildingStateInUse;
             return;
         default: break;
     }
@@ -571,7 +574,7 @@ void CityUndoRestoreBuilding(const CityUndoLiveContext *c,
         *extras->templeComplexUpgrades = 2;
         city->templeComplexBuildingId = building;
     }
-    b->state = 1;
+    b->state = BuildingStateInUse;
 }
 
 typedef struct UndoMonumentTileAdapter {
@@ -716,9 +719,9 @@ static void UndoFort(const CityUndoLiveContext *c, int32_t building)
             formation->buildingId != building) continue;
         int32_t kind;
         switch (b->subtype) {
-            case 13: kind = 2; break;
-            case 12: kind = 0; break;
-            case 11: kind = 1; break;
+            case Charioteer: kind = 2; break;
+            case Infantry: kind = 0; break;
+            case Archer: kind = 1; break;
             default: return;
         }
         const ConstructionSavedLegion *finished = &c->finishedLegions[kind];
@@ -741,9 +744,9 @@ static void RemoveCreatedTiles(const CityUndoLiveContext *c,
             buildings[b->linkedFerryBuildingId].linkedFerryBuildingId = -1;
         FerryQueuesRelease(c->ferry, building);
     }
-    if (b->buildingType == Booth) CityUndoVenueRemove(c, building, 31);
-    if (b->buildingType == Bandstand) CityUndoVenueRemove(c, building, 30);
-    if (b->buildingType == Pavilion) CityUndoVenueRemove(c, building, 33);
+    if (b->buildingType == Booth) CityUndoVenueRemove(c, building, Booth);
+    if (b->buildingType == Bandstand) CityUndoVenueRemove(c, building, Bandstand);
+    if (b->buildingType == Pavilion) CityUndoVenueRemove(c, building, Pavilion);
     if (b->buildingType == Gatehouse) CityUndoGatehouseRemove(c, building);
     if (b->buildingType == GatehouseUp) CityUndoGatehouseRemove(c, building);
     if (b->buildingType == AlexandriaLibrary)
@@ -774,7 +777,7 @@ void CityUndoPerform(const CityUndoLiveContext *c)
     city->treasury = Add(city->treasury, SignedBits(cost));
     *state->available = 0;
     city->constructionCurrentYear -= cost;
-    for (int32_t resource = 0; resource < 36; ++resource)
+    for (int32_t resource = ResourceNone; resource < 36; ++resource)
         if (state->resources[resource] != 0)
             (void)CityUndoStoreAnywhere(c->storage, resource,
                 SignedBits(state->resources[resource]), 0);
@@ -783,7 +786,7 @@ void CityUndoPerform(const CityUndoLiveContext *c)
     MapSurfaceContext *surface = c->load->surface;
     BuildingTypeRecord *buildings = surface->buildings;
     const size_t dwordBytes = CityUndoGridCells * sizeof(uint32_t);
-    if (tool == 9) {
+    if (tool == ClearLand) {
         int32_t mausoleum = 0;
         for (int32_t i = 0; i < SignedBits(*state->count); ++i) {
             const int32_t building = state->buildingIds[i];
@@ -804,22 +807,22 @@ void CityUndoPerform(const CityUndoLiveContext *c)
             maps->bitfields[i] &= 0xafu;
         CityUndoRestoreHouses(c->load->allocation, c->load->buildingTiles);
         if (mausoleum != 0) CityUndoMausoleumImages(c->mausoleum, mausoleum);
-    } else if (tool == 8 || tool == 5 || tool == 6 || tool == 168 || tool == 169) {
+    } else if (tool == IrrigationDitch || tool == Road || tool == MudWall || tool == BrickWall || tool == Wall) {
         memcpy(maps->terrain, maps->savedTerrain, dwordBytes);
         memcpy(maps->canals, maps->savedCanals, CityUndoGridCells);
         MapRestoreFreeTileImages(surface, maps->savedImages);
-    } else if (tool == 82 || tool == 83) {
+    } else if (tool == SmallBridge || tool == LargeBridge) {
         memcpy(maps->terrain, maps->savedTerrain, dwordBytes);
         memcpy(maps->sprites, maps->savedSprites, CityUndoGridCells);
         MapRestoreFreeTileImages(surface, maps->savedImages);
-    } else if (tool == 38 || tool == 39) {
+    } else if (tool == Plaza || tool == Gardens) {
         memcpy(maps->terrain, maps->savedTerrain, dwordBytes);
         memcpy(maps->canals, maps->savedCanals, CityUndoGridCells);
         memcpy(maps->bitfields, maps->savedBitfields, CityUndoGridCells);
         memcpy(maps->edges, maps->savedEdges, CityUndoGridCells);
         MapRestoreFreeTileImages(surface, maps->savedImages);
     } else if (*state->count != 0) {
-        if (tool == 7) {
+        if (tool == WaterLiftTool) {
             memcpy(maps->terrain, maps->savedTerrain, dwordBytes);
             memcpy(maps->canals, maps->savedCanals, CityUndoGridCells);
             MapRestoreFreeTileImages(surface, maps->savedImages);
@@ -828,7 +831,7 @@ void CityUndoPerform(const CityUndoLiveContext *c)
             const int32_t building = state->buildingIds[i];
             if (building == 0) continue;
             RemoveCreatedTiles(c, building);
-            buildings[building].state = 2;
+            buildings[building].state = BuildingStateUndo;
         }
     }
     MapRoutingInitializeCitizen(c->commit->routing);

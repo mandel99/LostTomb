@@ -8,6 +8,8 @@
 #include <stddef.h>
 #include <string.h>
 #include "simulation/FloodStateIds.h"
+#include "walker/WalkerMotionIds.h"
+#include "walker/WalkerTypeIds.h"
 
 static const StorageInfoDrawContext *Draw(const InfoMonumentsLiveContext *c)
 { return c->drawing; }
@@ -65,27 +67,27 @@ static void Described(const InfoMonumentsLiveContext *c,int32_t help,int32_t gro
 void InfoMonumentsDrawBullfightSchool(const InfoMonumentsLiveContext *c)
 { InfoServicesDrawPerformerSchool(c->services,78); }
 void InfoMonumentsDrawFigFarm(const InfoMonumentsLiveContext *c)
-{ InfoIndustryDrawFarm(c->industry,90,6,183); }
+{ InfoIndustryDrawFarm(c->industry,90,Figs,183); }
 void InfoMonumentsDrawPomegranateFarm(const InfoMonumentsLiveContext *c)
-{ InfoIndustryDrawFarm(c->industry,90,5,114); }
+{ InfoIndustryDrawFarm(c->industry,90,Pomegranates,114); }
 void InfoMonumentsDrawChickpeaFarm(const InfoMonumentsLiveContext *c)
-{ InfoIndustryDrawFarm(c->industry,90,4,182); }
+{ InfoIndustryDrawFarm(c->industry,90,Chickpeas,182); }
 void InfoMonumentsDrawWoodCutter(const InfoMonumentsLiveContext *c)
-{ InfoIndustryDrawRawProducer(c->industry,94,20,120,1); }
+{ InfoIndustryDrawRawProducer(c->industry,94,Wood,120,1); }
 void InfoMonumentsDrawPapyrusMaker(const InfoMonumentsLiveContext *c)
-{ InfoIndustryDrawWorkshop(c->industry,97,23,190,22,0,23); }
+{ InfoIndustryDrawWorkshop(c->industry,97,23,190,22,0,Papyrus); }
 void InfoMonumentsDrawLampMaker(const InfoMonumentsLiveContext *c)
-{ InfoIndustryDrawWorkshop(c->industry,473,34,314,31,13,34); }
+{ InfoIndustryDrawWorkshop(c->industry,473,34,314,31,13,Lamps); }
 void InfoMonumentsDrawPaintMaker(const InfoMonumentsLiveContext *c)
-{ InfoIndustryDrawWorkshop(c->industry,470,33,313,32,0,33); }
+{ InfoIndustryDrawWorkshop(c->industry,470,33,313,32,0,Paint); }
 void InfoMonumentsDrawChariotMaker(const InfoMonumentsLiveContext *c)
-{ InfoIndustryDrawWorkshop(c->industry,98,28,185,20,0,20); }
+{ InfoIndustryDrawWorkshop(c->industry,98,28,185,20,0,Wood); }
 void InfoMonumentsDrawBrickworks(const InfoMonumentsLiveContext *c)
-{ InfoIndustryDrawWorkshop(c->industry,364,12,180,11,9,12); }
+{ InfoIndustryDrawWorkshop(c->industry,364,12,180,11,9,Bricks); }
 void InfoMonumentsDrawJeweler(const InfoMonumentsLiveContext *c)
-{ InfoIndustryDrawWorkshop(c->industry,99,19,125,18,0,19); }
+{ InfoIndustryDrawWorkshop(c->industry,99,19,125,18,0,LuxuryGoods); }
 void InfoMonumentsDrawPotter(const InfoMonumentsLiveContext *c)
-{ InfoIndustryDrawWorkshop(c->industry,1,13,126,11,0,13); }
+{ InfoIndustryDrawWorkshop(c->industry,1,13,126,11,0,Pottery); }
 
 /* Whole4FFA20..500530 military-building branches. */
 void InfoMonumentsDrawFort(const InfoMonumentsLiveContext *c)
@@ -130,8 +132,8 @@ static void RecruiterStock(const InfoMonumentsLiveContext *c,int32_t resource,in
 }
 void InfoMonumentsDrawRecruiter(const InfoMonumentsLiveContext *c)
 {
-    Start(c,88,136);RecruiterStock(c,10,Building(c)->storageLinkAmount,15,2,38,44);
-    if(Building(c)->secondaryInputStock!=0)RecruiterStock(c,28,Building(c)->secondaryInputStock,14,13,64,70);
+    Start(c,88,136);RecruiterStock(c,Weapons,Building(c)->storageLinkAmount,15,2,38,44);
+    if(Building(c)->secondaryInputStock!=0)RecruiterStock(c,Chariots,Building(c)->secondaryInputStock,14,13,64,70);
     if(Ui(c)->window->details.roadAccess<1)NoRoad(c,90);
     else {
         const BuildingTypeRecord *b=Building(c);int32_t entry;
@@ -209,8 +211,8 @@ void InfoMonumentsDrawFishingWharf(const InfoMonumentsLiveContext *c)
         if(c->industry->players[*c->industry->currentPlayer].resourcePermissions[7]!=0)entry=9;
         else if(boat<1)entry=2;
         else switch(Ui(c)->walkers[boat].actionState) {
-            case 9:entry=3;break;case 10:entry=4;break;case 11:entry=5;break;
-            case 13:entry=7;break;case 12:entry=*c->mapSweepCountdown<1?6:10;break;
+            case FishingBoatActionSailing:entry=3;break;case FishingBoatActionFishing:entry=4;break;case FishingBoatActionToWharf:entry=5;break;
+            case FishingBoatActionReturning:entry=7;break;case FishingBoatActionUnloading:entry=*c->mapSweepCountdown<1?6:10;break;
             default:entry=8;break;
         }
         Text(c,102,entry,56);
@@ -256,9 +258,9 @@ static uint8_t ResourceUnavailable(const InfoMonumentsLiveContext *c,int32_t res
 __declspec(noinline) uint8_t InfoMonumentsGuildServes(const InfoMonumentsLiveContext *c,int32_t guild,int32_t definition)
 {
     const int32_t *resources;int32_t count;
-    static const int32_t carpenter[]={20},bricklayer[]={12},stonemason[]={24,25,26,30,34},artisan[]={33,11};
-    switch(guild){case 177:resources=carpenter;count=1;break;case 178:resources=bricklayer;count=1;break;
-        case 179:resources=stonemason;count=5;break;case 231:resources=artisan;count=2;break;default:return 0;}
+    static const int32_t carpenter[]={20},bricklayer[]={12},stonemason[]={PlainStone,Limestone,Granite,Sandstone,Lamps},artisan[]={Paint,Clay};
+    switch(guild){case CarpentersGuild:resources=carpenter;count=1;break;case BricklayersGuild:resources=bricklayer;count=1;break;
+        case StonemasonsGuild:resources=stonemason;count=5;break;case ArtisansGuild:resources=artisan;count=2;break;default:return 0;}
     for(int32_t i=0;i<count;++i)if(MonumentDefinitionUsesResource(c->definitions,definition,resources[i]))return 1;
     return 0;
 }
@@ -269,10 +271,10 @@ __declspec(noinline) uint8_t InfoMonumentsNeedsResource(const InfoMonumentsLiveC
     if(type==Pyramid) {
         PyramidProgressReport report;PyramidBuildProgressReport(c->pyramid,id,&report);
         switch(*c->pyramid->style) {
-        case 1:case 4:return resource==Limestone?report.casingRemaining>0:resource==PlainStone&&report.mainRemaining>0;
-        case 2:return resource==Limestone?report.casingRemaining>0:resource==Bricks&&report.mainRemaining>0;
-        case 3:return resource==PlainStone&&(report.mainRemaining>0||report.casingRemaining>0);
-        case 5:return resource==Bricks&&(report.mainRemaining>0||report.casingRemaining>0);
+        case PyramidStyleBent:case PyramidStylePyramid:return resource==Limestone?report.casingRemaining>0:resource==PlainStone&&report.mainRemaining>0;
+        case PyramidStyleMudbrick:return resource==Limestone?report.casingRemaining>0:resource==Bricks&&report.mainRemaining>0;
+        case PyramidStyleStepped:return resource==PlainStone&&(report.mainRemaining>0||report.casingRemaining>0);
+        case PyramidStyleMastaba:return resource==Bricks&&(report.mainRemaining>0||report.casingRemaining>0);
         default:return 0;
         }
     }
@@ -296,7 +298,7 @@ __declspec(noinline) uint8_t InfoMonumentsPyramidMaterialBlocked(const InfoMonum
  * from counts/slot results do not become another argument or return value. */
 __declspec(noinline) uint8_t InfoMonumentsHasRampWork(const InfoMonumentsLiveContext *c,int32_t id)
 {
-    if(*c->pyramid->style==5)return 0;
+    if(*c->pyramid->style==PyramidStyleMastaba)return 0;
     const uint8_t initial=Ui(c)->buildings[id].pyramidSizeVariant;
     for(int32_t i=0;i<c->pyramid->descriptorCounts[initial];++i) {
         const uint8_t variant=Ui(c)->buildings[id].pyramidSizeVariant;
@@ -398,8 +400,8 @@ static void MonObeliskCount(const InfoMonumentsLiveContext *c,int32_t type,int32
 static int32_t MonChambers(const InfoMonumentsLiveContext *c,int32_t type)
 {
     (void)c;
-    switch(type){case 229:return SmallRoyalTombChamberCount();case 234:return MediumRoyalTombChamberCount();
-        case 235:return LargeRoyalTombChamberCount();case 236:return GrandRoyalTombChamberCount();default:return 0;}
+    switch(type){case SmallRoyalTomb:return SmallRoyalTombChamberCount();case MediumRoyalTomb:return MediumRoyalTombChamberCount();
+        case LargeRoyalTomb:return LargeRoyalTombChamberCount();case GrandRoyalTomb:return GrandRoyalTombChamberCount();default:return 0;}
 }
 typedef struct InfoTombObjectView { const InfoMonumentsLiveContext *context;int32_t type; } InfoTombObjectView;
 static int32_t MonObjectChambers(void *object)
@@ -648,10 +650,10 @@ static int32_t MonumentObeliskWaitingText(const InfoMonumentsLiveContext *c,int3
     uint8_t stonemasonSpotFree, uint8_t carpenterSpotFree)
 {
     (void)c;
-    if (!MonumentBuilt(c,179)) {
+    if (!MonumentBuilt(c,StonemasonsGuild)) {
         return MonumentTextNoStonemasons;
     }
-    if (!MonumentBuilt(c,177)) {
+    if (!MonumentBuilt(c,CarpentersGuild)) {
         return MonumentTextNoCarpenters;
     }
     if (stonemasonsAssigned == 0 && !stonemasonWorking && stonemasonSpotFree) {
@@ -679,18 +681,18 @@ static int32_t MonumentGuildText(const InfoMonumentsLiveContext *c,int32_t stone
 {
     (void)c;
     if (stonemasonsWanted) {
-        if (!MonumentBuilt(c,179)) {
+        if (!MonumentBuilt(c,StonemasonsGuild)) {
             return MonumentTextNoStonemasons;
         }
-        if (!MonumentWorking(c,179) && stonemasonsDelivered == 0) {
+        if (!MonumentWorking(c,StonemasonsGuild) && stonemasonsDelivered == 0) {
             return MonumentTextStonemasonsNotComing;
         }
     }
     if (carpentersWanted) {
-        if (!MonumentBuilt(c,177)) {
+        if (!MonumentBuilt(c,CarpentersGuild)) {
             return MonumentTextNoCarpenters;
         }
-        if (!MonumentWorking(c,177) && carpentersDelivered == 0) {
+        if (!MonumentWorking(c,CarpentersGuild) && carpentersDelivered == 0) {
             return MonumentTextCarpentersNotComing;
         }
     }
@@ -734,10 +736,10 @@ static void MonumentDrawWorkLine(const InfoMonumentsLiveContext *c,int32_t label
 static int32_t MonumentMausoleumStoneText(const InfoMonumentsLiveContext *c,const MausoleumInfoProgress *report, int32_t sandstoneOk)
 {
     (void)c;
-    if (!MonumentBuilt(c,199)) {
+    if (!MonumentBuilt(c,WorkCamp)) {
         return MonumentTextNoWorkCamp;
     }
-    if (!MonumentBuilt(c,179)) {
+    if (!MonumentBuilt(c,StonemasonsGuild)) {
         return MonumentTextNoStonemasons;
     }
     if (report->stonemasons == report->stonemasonsWaiting && !sandstoneOk) {
@@ -803,9 +805,9 @@ static int32_t MonumentTombWorkText(const InfoMonumentsLiveContext *c,int32_t ma
         Text = MonumentGuildText(c,1, 0, report[1], 0);
     }
     if (Text == 0 && wantsArtisans) {
-        if (!MonumentBuilt(c,231)) {
+        if (!MonumentBuilt(c,ArtisansGuild)) {
             Text = MonumentTextNoArtisans;
-        } else if (!MonumentWorking(c,231) && report[4] == 0) {
+        } else if (!MonumentWorking(c,ArtisansGuild) && report[4] == 0) {
             Text = MonumentTextArtisansNotComing;
         }
     }
@@ -815,10 +817,10 @@ static int32_t MonumentTombWorkText(const InfoMonumentsLiveContext *c,int32_t ma
 static int32_t MonumentPyramidFinishingText(const InfoMonumentsLiveContext *c,const PyramidProgress *report, const PyramidStyleRule *rule, int32_t def, int32_t x, int32_t *y)
 {
     (void)c;
-    if (!MonumentBuilt(c,179) && (!rule->bricklayers || rule->stonemasons) && MonumentGuildServes(c,179, def)) {
+    if (!MonumentBuilt(c,StonemasonsGuild) && (!rule->bricklayers || rule->stonemasons) && MonumentGuildServes(c,StonemasonsGuild, def)) {
         return MonumentTextNoStonemasons;
     }
-    if (report->stonemasons == 0 && MonumentGuildServes(c,179, def)) {
+    if (report->stonemasons == 0 && MonumentGuildServes(c,StonemasonsGuild, def)) {
         return MonumentTextStonemasonsNotComing;
     }
     (*Ui(c)->textWidth) = 0;
@@ -833,10 +835,10 @@ static int32_t MonumentPyramidFinishingText(const InfoMonumentsLiveContext *c,co
 static int32_t MonumentWorkCampText(const InfoMonumentsLiveContext *c,int32_t laborersDelivered)
 {
     (void)c;
-    if (!MonumentBuilt(c,199)) {
+    if (!MonumentBuilt(c,WorkCamp)) {
         return MonumentTextNoWorkCamp;
     }
-    if (!MonumentWorking(c,199) && laborersDelivered == 0) {
+    if (!MonumentWorking(c,WorkCamp) && laborersDelivered == 0) {
         return MonumentTextNoPeasants;
     }
     return 0;
@@ -847,10 +849,10 @@ static int32_t MonumentSunTempleStoneText(const InfoMonumentsLiveContext *c,uint
     (void)c;
     const int32_t *report = MonumentSunTempleReport(c);
     if (stonemasonSpotFree) {
-        if (!MonumentBuilt(c,179)) {
+        if (!MonumentBuilt(c,StonemasonsGuild)) {
             return MonumentTextNoStonemasons;
         }
-        if (!MonumentWorking(c,179) && report[7] == 0) {
+        if (!MonumentWorking(c,StonemasonsGuild) && report[7] == 0) {
             return MonumentTextStonemasonsNotComing;
         }
         return MonumentTextSunTempleObelisk;
@@ -858,10 +860,10 @@ static int32_t MonumentSunTempleStoneText(const InfoMonumentsLiveContext *c,uint
     if (!carpenterSpotFree) {
         return MonumentTextSunTempleObelisk;
     }
-    if (!MonumentBuilt(c,177)) {
+    if (!MonumentBuilt(c,CarpentersGuild)) {
         return MonumentTextNoCarpenters;
     }
-    if (!MonumentWorking(c,177) && report[10] == 0) {
+    if (!MonumentWorking(c,CarpentersGuild) && report[10] == 0) {
         return MonumentTextCarpentersNotComing;
     }
     return MonumentTextSunTempleObelisk;
@@ -969,29 +971,29 @@ static int32_t MonumentPyramidBlocksText(const InfoMonumentsLiveContext *c,const
     memcpy(&copy, &(*c->pyramidReport), sizeof(copy));
     uint8_t canBuild = MonPyramidBlockedValue(c,def, copy, mainId);
     int32_t stonemasonsTested = !rule->bricklayers || rule->stonemasons;
-    if (!MonumentBuilt(c,199)) {
+    if (!MonumentBuilt(c,WorkCamp)) {
         return MonumentTextNoWorkCamp;
     }
-    if (!MonumentBuilt(c,179) && stonemasonsTested && MonumentGuildServes(c,179, def)) {
+    if (!MonumentBuilt(c,StonemasonsGuild) && stonemasonsTested && MonumentGuildServes(c,StonemasonsGuild, def)) {
         return MonumentTextNoStonemasons;
     }
-    if (!MonumentBuilt(c,178) && rule->bricklayers && MonumentGuildServes(c,178, def)) {
+    if (!MonumentBuilt(c,BricklayersGuild) && rule->bricklayers && MonumentGuildServes(c,BricklayersGuild, def)) {
         return MonumentTextNoBricklayers;
     }
     if (report->blockWorkers == report->waiting && !canBuild) {
         return MonumentTextNoPeasants;
     }
     int32_t masonsWanted = (!rule->bricklayers && report->frontierMain != 0) || (rule->stonemasons && report->frontierCasing != 0);
-    if (report->stonemasons == 0 && masonsWanted && MonumentGuildServes(c,179, def)) {
+    if (report->stonemasons == 0 && masonsWanted && MonumentGuildServes(c,StonemasonsGuild, def)) {
         return MonumentTextStonemasonsNotComing;
     }
-    if (report->bricklayers == 0 && rule->bricklayers && report->frontierMain != 0 && MonumentGuildServes(c,178, def)) {
+    if (report->bricklayers == 0 && rule->bricklayers && report->frontierMain != 0 && MonumentGuildServes(c,BricklayersGuild, def)) {
         return MonumentTextBricklayersNotComing;
     }
-    if (!MonumentBuilt(c,177) && MonumentHasRampWork(c) && MonumentGuildServes(c,177, def)) {
+    if (!MonumentBuilt(c,CarpentersGuild) && MonumentHasRampWork(c) && MonumentGuildServes(c,CarpentersGuild, def)) {
         return MonumentTextNoCarpenters;
     }
-    if (report->carpenters == 0 && MonumentHasRampWork(c) && MonumentGuildServes(c,177, def)) {
+    if (report->carpenters == 0 && MonumentHasRampWork(c) && MonumentGuildServes(c,CarpentersGuild, def)) {
         return MonumentTextWaitingForCarpenter;
     }
     if (report->waiting == 0) {
@@ -1017,15 +1019,15 @@ static int32_t MonumentMausoleumBuildingText(const InfoMonumentsLiveContext *c,c
         if (report->partsBelowStage2 == 0) {
             return MonumentTextMausoleumWorking;
         }
-        if (!MonumentBuilt(c,199)) {
+        if (!MonumentBuilt(c,WorkCamp)) {
             return MonumentTextNoWorkCamp;
         }
         return (report->laborers == 0) ? MonumentTextNoPeasants : MonumentTextMausoleumWorking;
     }
-    if (!MonumentBuilt(c,199)) {
+    if (!MonumentBuilt(c,WorkCamp)) {
         return MonumentTextNoWorkCamp;
     }
-    if (!MonumentBuilt(c,179)) {
+    if (!MonumentBuilt(c,StonemasonsGuild)) {
         return MonumentTextNoStonemasons;
     }
     if (report->blocksLeft != 0) {
@@ -1099,10 +1101,10 @@ static const AbuSimbelInfoProgress *MonumentAbuSimbelReport(const InfoMonumentsL
 static int32_t MonumentPyramidSiteText(const InfoMonumentsLiveContext *c,const PyramidProgress *report, int32_t style)
 {
     (void)c;
-    if (!MonumentBuilt(c,199)) {
+    if (!MonumentBuilt(c,WorkCamp)) {
         return MonumentTextNoWorkCamp;
     }
-    if (!MonumentWorking(c,199) && report->laborers == 0) {
+    if (!MonumentWorking(c,WorkCamp) && report->laborers == 0) {
         return MonumentNoPeasantsText(c);
     }
     int32_t level = report->prepMaxStage;
@@ -1198,16 +1200,16 @@ static int32_t MonumentSphinxText(const InfoMonumentsLiveContext *c,int32_t carp
     if (noRoad) {
         return MonumentTextMonumentBlocked;
     }
-    if (!MonumentBuilt(c,179)) {
+    if (!MonumentBuilt(c,StonemasonsGuild)) {
         return MonumentTextNoStonemasons;
     }
-    if (!MonumentBuilt(c,177)) {
+    if (!MonumentBuilt(c,CarpentersGuild)) {
         return MonumentTextNoCarpenters;
     }
-    if (stonemasonsAssigned == 0 && !stonemasonWorking && MonSphinxFree(c,81) != 0) {
+    if (stonemasonsAssigned == 0 && !stonemasonWorking && MonSphinxFree(c,StoneMason) != 0) {
         return MonumentTextStonemasonsNotComing;
     }
-    if (carpentersAssigned == 0 && !carpenterWorking && MonSphinxFree(c,79) != 0) {
+    if (carpentersAssigned == 0 && !carpenterWorking && MonSphinxFree(c,Carpenter) != 0) {
         return MonumentTextCarpentersNotComing;
     }
     int16_t stage = MonumentPlayer(c)->sphinxStage;
@@ -1221,7 +1223,7 @@ static int32_t MonumentSandstoneAvailable(const InfoMonumentsLiveContext *c,int3
 {
     (void)c;
     return ResourceUnavailable(c,
-        30, (stonemasonsWaiting * SandstoneBlocksPerMason + SandstoneBlocksPerMason) * SandstoneLoadsPerBlock);
+        Sandstone, (stonemasonsWaiting * SandstoneBlocksPerMason + SandstoneBlocksPerMason) * SandstoneLoadsPerBlock);
 }
 
 static int32_t MonumentCaesareumStageText(const InfoMonumentsLiveContext *c,int32_t stage)
@@ -1252,13 +1254,13 @@ static int32_t MonumentSunTempleTempleText(const InfoMonumentsLiveContext *c,uin
     if (MonSunProgress(c,Ui(c)->window->buildingId, 0) >= 100) {
         return MonumentTextSunTempleComplete;
     }
-    if (!MonumentBuilt(c,199)) {
+    if (!MonumentBuilt(c,WorkCamp)) {
         return MonumentTextNoWorkCamp;
     }
-    if (!MonumentBuilt(c,179)) {
+    if (!MonumentBuilt(c,StonemasonsGuild)) {
         return MonumentTextNoStonemasons;
     }
-    if (!MonumentWorking(c,199) && report[9] == 0 && !(flags & 16)) {
+    if (!MonumentWorking(c,WorkCamp) && report[9] == 0 && !(flags & 16)) {
         return MonumentTextNoPeasants;
     }
     int32_t stonemasons = report[7];
@@ -1273,7 +1275,7 @@ static int32_t MonumentSunTempleTempleText(const InfoMonumentsLiveContext *c,uin
         return MonumentTextSunTempleVestibule;
     }
     *textY = (*c->drawYAccum) + y;
-    return MonumentMaterialShortageText(c,30);
+    return MonumentMaterialShortageText(c,Sandstone);
 }
 
 static int32_t MonumentNoPeasantsText(const InfoMonumentsLiveContext *c)
@@ -1376,10 +1378,10 @@ void InfoMonumentsDrawSphinx(const InfoMonumentsLiveContext *c)
     int32_t y = Ui(c)->window->y + MonumentTextY;
     int32_t carpentersAssigned;
     int32_t stonemasonsAssigned;
-    MonSphinxCount(c,79, &carpentersAssigned);
-    MonSphinxCount(c,81, &stonemasonsAssigned);
-    uint8_t carpenterWorking = (uint8_t) MonSphinxWorking(c,79);
-    uint8_t stonemasonWorking = (uint8_t) MonSphinxWorking(c,81);
+    MonSphinxCount(c,Carpenter, &carpentersAssigned);
+    MonSphinxCount(c,StoneMason, &stonemasonsAssigned);
+    uint8_t carpenterWorking = (uint8_t) MonSphinxWorking(c,Carpenter);
+    uint8_t stonemasonWorking = (uint8_t) MonSphinxWorking(c,StoneMason);
     int32_t noRoad = MonumentNoRoadToStagingArea(c,Ui(c)->window->buildingId);
     (*c->drawYAccum) = 0;
     int32_t complete = MonumentPlayer(c)->sphinxStage >= SphinxStageComplete;
@@ -1414,12 +1416,12 @@ void InfoMonumentsDrawObelisk(const InfoMonumentsLiveContext *c)
     int32_t id = Ui(c)->window->buildingId;
     int32_t carpentersAssigned;
     int32_t stonemasonsAssigned;
-    MonObeliskCount(c,79, &carpentersAssigned, id);
-    MonObeliskCount(c,81, &stonemasonsAssigned, Ui(c)->window->buildingId);
-    uint8_t carpenterWorking = (uint8_t) MonObeliskWorking(c,79, Ui(c)->window->buildingId);
-    uint8_t stonemasonWorking = (uint8_t) MonObeliskWorking(c,81, Ui(c)->window->buildingId);
-    uint8_t stonemasonSpotFree = (uint8_t) InfoMonumentsObeliskHasFreeSpot(c,81, Ui(c)->window->buildingId);
-    uint8_t carpenterSpotFree = (uint8_t) InfoMonumentsObeliskHasFreeSpot(c,79, Ui(c)->window->buildingId);
+    MonObeliskCount(c,Carpenter, &carpentersAssigned, id);
+    MonObeliskCount(c,StoneMason, &stonemasonsAssigned, Ui(c)->window->buildingId);
+    uint8_t carpenterWorking = (uint8_t) MonObeliskWorking(c,Carpenter, Ui(c)->window->buildingId);
+    uint8_t stonemasonWorking = (uint8_t) MonObeliskWorking(c,StoneMason, Ui(c)->window->buildingId);
+    uint8_t stonemasonSpotFree = (uint8_t) InfoMonumentsObeliskHasFreeSpot(c,StoneMason, Ui(c)->window->buildingId);
+    uint8_t carpenterSpotFree = (uint8_t) InfoMonumentsObeliskHasFreeSpot(c,Carpenter, Ui(c)->window->buildingId);
     int32_t Text = MonumentObeliskWaitingText(c,
         carpentersAssigned, stonemasonsAssigned, carpenterWorking, stonemasonWorking, stonemasonSpotFree, carpenterSpotFree);
     if (Text >= 0) {
@@ -1448,8 +1450,8 @@ void InfoMonumentsDrawSunTemple(const InfoMonumentsLiveContext *c)
     int32_t x = Ui(c)->window->x + MonumentTextX;
     int32_t y = Ui(c)->window->y + MonumentTextY;
     const BuildingTypeRecord *b = Building(c);
-    uint8_t carpenterSpotFree = (uint8_t) MonSunFree(c,79, b->monumentStage);
-    uint8_t stonemasonSpotFree = (uint8_t) MonSunFree(c,81, b->monumentStage);
+    uint8_t carpenterSpotFree = (uint8_t) MonSunFree(c,Carpenter, b->monumentStage);
+    uint8_t stonemasonSpotFree = (uint8_t) MonSunFree(c,StoneMason, b->monumentStage);
     /* Native still runs the monument slot search here; its slot is unused. */
     for (int32_t slot = 0; slot < 3 &&
         MonumentPlayer(c)->monumentBuildings[slot] != MonBuildingMain(c,Ui(c)->window->buildingId); ++slot) {}
@@ -1460,18 +1462,18 @@ void InfoMonumentsDrawSunTemple(const InfoMonumentsLiveContext *c)
     int32_t Text;
     switch (report[0]) {
         case 1:
-            if (!MonumentBuilt(c,199)) {
+            if (!MonumentBuilt(c,WorkCamp)) {
                 Text = MonumentTextNoWorkCamp;
-            } else if (!MonumentWorking(c,199) && report[9] == 0) {
+            } else if (!MonumentWorking(c,WorkCamp) && report[9] == 0) {
                 Text = MonumentNoPeasantsText(c);
             } else {
                 Text = MonumentTextSunTempleBegin;
             }
             break;
         case 2:
-            if (!MonumentBuilt(c,177)) {
+            if (!MonumentBuilt(c,CarpentersGuild)) {
                 Text = MonumentTextNoCarpenters;
-            } else if (!MonumentWorking(c,177) && report[10] == 0) {
+            } else if (!MonumentWorking(c,CarpentersGuild) && report[10] == 0) {
                 Text = MonumentTextCarpentersNotComing;
             } else {
                 Text = MonumentTextSunTempleScaffolding;
@@ -1504,14 +1506,14 @@ void InfoMonumentsDrawGreatLibrary(const InfoMonumentsLiveContext *c)
     int32_t x = Ui(c)->window->x + MonumentTextX;
     int32_t y = Ui(c)->window->y + MonumentTextY;
     int32_t stage = MonGetBuilding(c,MonMainPart(c,Ui(c)->window->buildingId))->monumentStage;
-    uint8_t carpenterSpotFree = MonLibraryFree(c,79, stage);
-    uint8_t stonemasonSpotFree = MonLibraryFree(c,81, stage);
+    uint8_t carpenterSpotFree = MonLibraryFree(c,Carpenter, stage);
+    uint8_t stonemasonSpotFree = MonLibraryFree(c,StoneMason, stage);
     MonLibraryProgress(c, Ui(c)->window->buildingId, 0);
     uint8_t resourceOk = 0;
     if (stage < LibraryMarbleStageEnd) {
-        resourceOk = ResourceUnavailable(c,35, report->stonemasonsWaiting * MaterialLoadsPerBlock);
+        resourceOk = ResourceUnavailable(c,Marble, report->stonemasonsWaiting * MaterialLoadsPerBlock);
     } else if (stage < LibraryCopperStageEnd + 1) {
-        resourceOk = ResourceUnavailable(c,29, report->stonemasonsWaiting * MaterialLoadsPerBlock);
+        resourceOk = ResourceUnavailable(c,Copper, report->stonemasonsWaiting * MaterialLoadsPerBlock);
     }
     (*c->drawYAccum) = 0;
     int32_t Text = -1;
@@ -1519,10 +1521,10 @@ void InfoMonumentsDrawGreatLibrary(const InfoMonumentsLiveContext *c)
         Text = MonumentTextMonumentBlocked;
     } else if (report->stonemasonsWaiting != 0 && resourceOk && stock->material != 0) {
         if (stage < LibraryMarbleStageEnd) {
-            Text = MonumentMaterialShortageText(c,35);
+            Text = MonumentMaterialShortageText(c,Marble);
             y += (*c->drawYAccum);
         } else if (stage < LibraryCopperStageEnd) {
-            Text = MonumentMaterialShortageText(c,29);
+            Text = MonumentMaterialShortageText(c,Copper);
             y += (*c->drawYAccum);
         }
     } else {
@@ -1573,8 +1575,8 @@ void InfoMonumentsDrawAbuSimbel(const InfoMonumentsLiveContext *c)
     int32_t x = Ui(c)->window->x + MonumentTextX;
     int32_t y = Ui(c)->window->y + MonumentTextY;
     int32_t stage = MonGetBuilding(c,MonMainPart(c,Ui(c)->window->buildingId))->abuSimbelStage;
-    uint8_t carpenterSpotFree = MonAbuFree(c,79, stage);
-    uint8_t stonemasonSpotFree = MonAbuFree(c,81, stage);
+    uint8_t carpenterSpotFree = MonAbuFree(c,Carpenter, stage);
+    uint8_t stonemasonSpotFree = MonAbuFree(c,StoneMason, stage);
     MonAbuProgress(c,Ui(c)->window->buildingId,0);
     (*c->drawYAccum) = 0;
     int32_t Text;
@@ -1605,14 +1607,14 @@ void InfoMonumentsDrawCaesareum(const InfoMonumentsLiveContext *c)
     int32_t top = Ui(c)->window->y;
     int32_t x = Ui(c)->window->x + MonumentTextX;
     int32_t y = Ui(c)->window->y + MonumentTextY;
-    uint8_t carpenterSpotFree = MonCaesareumFree(c,79, stage);
-    uint8_t stonemasonSpotFree = MonCaesareumFree(c,81, stage);
+    uint8_t carpenterSpotFree = MonCaesareumFree(c,Carpenter, stage);
+    uint8_t stonemasonSpotFree = MonCaesareumFree(c,StoneMason, stage);
     (*c->drawYAccum) = 0;
     uint8_t resourceOk = 0;
     if (stage < CaesareumMarbleStageEnd) {
-        resourceOk = ResourceUnavailable(c,35, report->stonemasonsWaiting * MaterialLoadsPerBlock);
+        resourceOk = ResourceUnavailable(c,Marble, report->stonemasonsWaiting * MaterialLoadsPerBlock);
     } else if (stage < CaesareumGraniteStageEnd) {
-        resourceOk = ResourceUnavailable(c,26, report->stonemasonsWaiting * MaterialLoadsPerBlock);
+        resourceOk = ResourceUnavailable(c,Granite, report->stonemasonsWaiting * MaterialLoadsPerBlock);
     }
     (*c->drawYAccum) = 0;
     int32_t Text = -1;
@@ -1620,10 +1622,10 @@ void InfoMonumentsDrawCaesareum(const InfoMonumentsLiveContext *c)
         Text = MonumentTextMonumentBlocked;
     } else if (report->stonemasonsWaiting != 0 && resourceOk && report->material != 0) {
         if (stage < CaesareumMarbleStageEnd) {
-            Text = MonumentMaterialShortageText(c,35);
+            Text = MonumentMaterialShortageText(c,Marble);
             y += (*c->drawYAccum);
         } else if (stage < CaesareumGraniteStageEnd) {
-            Text = MonumentMaterialShortageText(c,26);
+            Text = MonumentMaterialShortageText(c,Granite);
             y += (*c->drawYAccum);
         }
     } else {
@@ -1668,10 +1670,10 @@ void InfoMonumentsDrawLighthouse(const InfoMonumentsLiveContext *c)
     int32_t top = Ui(c)->window->y;
     int32_t x = Ui(c)->window->x + MonumentTextX;
     int32_t y = Ui(c)->window->y + MonumentTextY;
-    uint8_t carpenterSpotFree = MonLighthouseFree(c,79, stage);
-    uint8_t stonemasonSpotFree = MonLighthouseFree(c,81, stage);
+    uint8_t carpenterSpotFree = MonLighthouseFree(c,Carpenter, stage);
+    uint8_t stonemasonSpotFree = MonLighthouseFree(c,StoneMason, stage);
     (*c->drawYAccum) = 0;
-    uint8_t resourceOk = ResourceUnavailable(c,35, report->stonemasonsWaiting * MaterialLoadsPerBlock);
+    uint8_t resourceOk = ResourceUnavailable(c,Marble, report->stonemasonsWaiting * MaterialLoadsPerBlock);
     int32_t blocked = MonumentMonumentBlocked(c,Ui(c)->window->buildingId, Ui(c)->window->buildingId);
     int32_t Text = -1;
     if (stage >= LighthouseStageDone) {
@@ -1679,7 +1681,7 @@ void InfoMonumentsDrawLighthouse(const InfoMonumentsLiveContext *c)
     } else if (blocked) {
         Text = MonumentTextMonumentBlocked;
     } else if (report->stonemasonsWaiting != 0 && resourceOk && report->material != 0) {
-        Text = MonumentMaterialShortageText(c,35);
+        Text = MonumentMaterialShortageText(c,Marble);
         y += (*c->drawYAccum);
     } else {
         Text = 0;
@@ -1769,9 +1771,9 @@ void InfoMonumentsDrawMausoleum(const InfoMonumentsLiveContext *c)
     int32_t Text;
     switch (report->status) {
         case 1:
-            if (!MonumentBuilt(c,199)) {
+            if (!MonumentBuilt(c,WorkCamp)) {
                 Text = MonumentTextNoWorkCamp;
-            } else if (MonumentWorking(c,199) || report->laborers != 0) {
+            } else if (MonumentWorking(c,WorkCamp) || report->laborers != 0) {
                 Text = MonumentTextMausoleumBegin;
             } else {
                 Text = MonumentNoPeasantsText(c);

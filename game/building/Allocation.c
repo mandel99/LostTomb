@@ -6,6 +6,9 @@
 #include "simulation/IndustryQueries.h"
 #include <stddef.h>
 #include "ui/WarningIds.h"
+#include "building/BuildingStateIds.h"
+#include "commerce/ResourceIds.h"
+#include "commerce/WorkshopInputIds.h"
 _Static_assert(sizeof(BuildingTypeRecord)==264 && offsetof(BuildingTypeRecord,allocationNative56)==0x56 && offsetof(BuildingTypeRecord,houseSentiment)==0xc2 && offsetof(BuildingTypeRecord,nativeE4)==0xe4 && offsetof(BuildingTypeRecord,houseMalariaRisk)==0xe8 && offsetof(BuildingTypeRecord,healthDistance4)==0xf4 && offsetof(BuildingTypeRecord,healthDistance40000)==0xf8,"native allocation/health fields");
 _Static_assert(offsetof(ScenarioPlayerRuntime,allocationReservedId)==0x5 && offsetof(ScenarioPlayerRuntime,healthRating)==0x18,"native player fields");
 static int32_t UndoContains(BuildingAllocationContext *c,int32_t id)
@@ -45,23 +48,23 @@ next:
   }
  }else if(c->surface->buildings[id].state||UndoContains(c,(int32_t)id))goto failure;
  BuildingTypeRecord *const b=&c->surface->buildings[id];
- b->state=3;b->player=(uint8_t)owner;b->reservedId=(c->players[owner].allocationReservedId);
+ b->state=BuildingStateCreated;b->player=(uint8_t)owner;b->reservedId=(c->players[owner].allocationReservedId);
  b->buildingType=(uint16_t)kind;b->size=(c->definitions[kind].size);
  serial=(*c->nextSerial);b->runtimeValue016=(uint16_t)serial;b->houseSentiment=50;b->distanceFromEntry=0;(*c->nextSerial)=serial+1u;
  b->houseSize=0;type=b->buildingType;
- if(type>=10&&type<=19)b->houseSize=1;
- else if(type>=20&&type<=23)b->houseSize=2;
- else if(type>=24&&type<=27)b->houseSize=3;
- else if(type>=28&&type<=29)b->houseSize=4;
- type=b->buildingType;b->subtype=(type>=10&&type<=29)?(uint16_t)(kind-10u):0;
- b->secondaryResourceModel=0;
+ if(type>=10&&type<=HouseSpaciousApartment)b->houseSize=1;
+ else if(type>=20&&type<=HouseFancyResidence)b->houseSize=2;
+ else if(type>=24&&type<=HouseStatelyManor)b->houseSize=3;
+ else if(type>=28&&type<=HousePalatialEstate)b->houseSize=4;
+ type=b->buildingType;b->subtype=(type>=10&&type<=HousePalatialEstate)?(uint16_t)(kind-10u):WorkshopInputNone;
+ b->secondaryResourceModel=WorkshopInputNone;
  if(b->houseSize){
   b->nativeE4=(c->houseModels[b->subtype].crimeBase);
   b->houseMalariaRisk=0;b->housePlagueRisk=0;HouseUpdateHealth(c->health,(int32_t)id,1);
  }else b->nativeE4=0;
  type=b->buildingType;
  if((type>=ShrineOsiris&&type<=ShrineGod9)||type==GatehouseUp)b->reservedAa[0]=(uint8_t)(*c->rotation);
- else if(type>=41&&type<=43){
+ else if(type>=41&&type<=LargeStatue){
   value=(*c->rotation);Angle=(uint32_t)((int32_t)value%4);quarter=(uint32_t)((int32_t)(value+4u)/4);
   if((int32_t)quarter>=4)quarter=0;
   value=(uint32_t)((int32_t)(*c->surface->orientation)/2)+quarter+1u;if((int32_t)value>=4)value-=4u;
@@ -70,22 +73,22 @@ next:
  type=b->buildingType;
  /* This switch preserves every branch's ordered BYTE/WORD writes. */
  switch(type){
- case GrainFarm:b->resourceId=1;break;case LettuceFarm:b->resourceId=3;break;case PomegranatesFarm:b->resourceId=5;break;
- case FlaxFarm:b->resourceId=16;break;case HennaFarm:b->resourceId=32;break;case ChickpeasFarm:b->resourceId=4;break;case BarleyFarm:b->resourceId=14;break;
- case CattleRanch:b->resourceId=2;b->subtype=13;break;case FigFarm:b->resourceId=6;break;case ReedGatherer:b->resourceId=22;break;
- case StoneQuarry:b->resourceId=24;break;case SandstoneQuarry:b->resourceId=30;break;case LimestoneQuarry:b->resourceId=25;break;case GraniteQuarry:b->resourceId=26;break;
- case GoldMine:b->resourceId=21;break;case CopperMine:b->resourceId=29;break;case GemstoneMine:b->resourceId=18;break;case WoodCutter:b->resourceId=20;break;
- case ClayPit:b->resourceId=11;break;case Brewery:b->resourceId=15;b->subtype=9;break;case Weaver:b->resourceId=17;b->subtype=1;break;
- case PapyrusMaker:b->resourceId=23;b->subtype=11;break;case Brickworks:b->resourceId=12;b->subtype=5;b->secondaryResourceModel=13;break;
- case LampMaker:b->resourceId=34;b->subtype=23;b->secondaryResourceModel=24;break;case PaintMaker:b->resourceId=33;b->subtype=20;break;
- case ChariotMaker:b->resourceId=28;b->subtype=4;break;case Weaponsmith:b->resourceId=10;b->subtype=17;break;
- case Jeweler:b->resourceId=19;b->subtype=10;break;case Potter:b->resourceId=13;b->subtype=5;break;
- case CarpentersGuild:b->resourceId=0;b->subtype=4;break;case ArtisansGuild:b->resourceId=0;b->subtype=25;b->secondaryResourceModel=5;break;
- case BricklayersGuild:case StonemasonsGuild:b->resourceId=0;b->subtype=0;break;case Recruiter:b->resourceId=0;b->subtype=8;b->secondaryResourceModel=14;break;
- case Shipwright:b->resourceId=0;b->subtype=4;BuildingRepairQueueAdd(c->surface->buildings,(int32_t)id,c->repairQueue,c->outputDebug,c->debugUserData);break;
- case VillagePalaceUp:case TownPalaceUp:case CityPalace:b->resourceId=0;b->subtype=15;break;case Library:case ScribalSchool:b->resourceId=0;b->subtype=12;break;
- case Mortuary:b->resourceId=0;b->subtype=16;break;case SenetHouse:b->resourceId=0;b->subtype=19;break;
- default:b->resourceId=0;if(type==Zoo){b->subtype=22;b->secondaryResourceModel=13;}break;
+ case GrainFarm:b->resourceId=Grain;break;case LettuceFarm:b->resourceId=Lettuce;break;case PomegranatesFarm:b->resourceId=Pomegranates;break;
+ case FlaxFarm:b->resourceId=Flax;break;case HennaFarm:b->resourceId=Henna;break;case ChickpeasFarm:b->resourceId=Chickpeas;break;case BarleyFarm:b->resourceId=Barley;break;
+ case CattleRanch:b->resourceId=Meat;b->subtype=WorkshopInputStraw;break;case FigFarm:b->resourceId=Figs;break;case ReedGatherer:b->resourceId=Reeds;break;
+ case StoneQuarry:b->resourceId=PlainStone;break;case SandstoneQuarry:b->resourceId=Sandstone;break;case LimestoneQuarry:b->resourceId=Limestone;break;case GraniteQuarry:b->resourceId=Granite;break;
+ case GoldMine:b->resourceId=Gold;break;case CopperMine:b->resourceId=Copper;break;case GemstoneMine:b->resourceId=Gems;break;case WoodCutter:b->resourceId=Wood;break;
+ case ClayPit:b->resourceId=Clay;break;case Brewery:b->resourceId=Beer;b->subtype=WorkshopInputBarley;break;case Weaver:b->resourceId=Linen;b->subtype=WorkshopInputFlax;break;
+ case PapyrusMaker:b->resourceId=Papyrus;b->subtype=WorkshopInputReeds;break;case Brickworks:b->resourceId=Bricks;b->subtype=WorkshopInputClay;b->secondaryResourceModel=WorkshopInputStraw;break;
+ case LampMaker:b->resourceId=Lamps;b->subtype=WorkshopInputOil;b->secondaryResourceModel=WorkshopInputPottery;break;case PaintMaker:b->resourceId=Paint;b->subtype=WorkshopInputHenna;break;
+ case ChariotMaker:b->resourceId=Chariots;b->subtype=WorkshopInputWood;break;case Weaponsmith:b->resourceId=Weapons;b->subtype=WorkshopInputCopper;break;
+ case Jeweler:b->resourceId=LuxuryGoods;b->subtype=WorkshopInputGems;break;case Potter:b->resourceId=Pottery;b->subtype=WorkshopInputClay;break;
+ case CarpentersGuild:b->resourceId=ResourceNone;b->subtype=WorkshopInputWood;break;case ArtisansGuild:b->resourceId=ResourceNone;b->subtype=WorkshopInputPaint;b->secondaryResourceModel=WorkshopInputClay;break;
+ case BricklayersGuild:case StonemasonsGuild:b->resourceId=ResourceNone;b->subtype=WorkshopInputNone;break;case Recruiter:b->resourceId=ResourceNone;b->subtype=WorkshopInputWeapons;b->secondaryResourceModel=WorkshopInputChariots;break;
+ case Shipwright:b->resourceId=ResourceNone;b->subtype=WorkshopInputWood;BuildingRepairQueueAdd(c->surface->buildings,(int32_t)id,c->repairQueue,c->outputDebug,c->debugUserData);break;
+ case VillagePalaceUp:case TownPalaceUp:case CityPalace:b->resourceId=ResourceNone;b->subtype=WorkshopInputGold;break;case Library:case ScribalSchool:b->resourceId=ResourceNone;b->subtype=WorkshopInputPapyrus;break;
+ case Mortuary:b->resourceId=ResourceNone;b->subtype=WorkshopInputLinen;break;case SenetHouse:b->resourceId=ResourceNone;b->subtype=WorkshopInputBeer;break;
+ default:b->resourceId=ResourceNone;if(type==Zoo){b->subtype=WorkshopInputGameMeat;b->secondaryResourceModel=WorkshopInputStraw;}break;
  }
  type=b->buildingType;if(type==Granary||type==GranaryUp)b->allocationNative56=3200;
  cell=(c->surface->map->origin)+(uint32_t)y*228u+(uint32_t)x;b->x=(uint16_t)x;b->y=(uint16_t)y;b->gridOffset=cell;

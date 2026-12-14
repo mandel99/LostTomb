@@ -2,6 +2,7 @@
 #include "building/ConstructionCommitSupport.h"
 #include "map/SurfaceQueries.h"
 #include "ui/WarningIds.h"
+#include "building/BuildingTypeIds.h"
 
 static int HousingCellAllowed(const HousingConstructionContext *c,
     uint32_t cell)
@@ -57,7 +58,7 @@ PercentageScaleStatus ConstructionBuildHousingRectangle(
                         } else {
                             const int32_t building=BuildingAllocate(
                                 c->allocation,*c->allocation->currentPlayer,
-                                10,*s->scanX,*s->scanY,0,0);
+                                HouseCrudeHut,*s->scanX,*s->scanY,0,0);
                             (void)MapBuildingUndoCapture(s->undo,building);
                             if (building>0) {
                                 const uint32_t next=*c->placedCount+1u;
@@ -84,11 +85,11 @@ PercentageScaleStatus ConstructionBuildHousingRectangle(
     }
     if (preview==0) {
         const PercentageScaleStatus status=
-            ConstructionWarningFoodSupply(c->foodWarnings,10);
+            ConstructionWarningFoodSupply(c->foodWarnings,HouseCrudeHut);
         if (status!=PercentageScaleValue) return status;
         HousingWarningUnemployment(c->housingWarnings);
         HousingWarningLaborNeed(c->housingWarnings);
-        HousingMigrationPostMessage(c->housingWarnings,10);
+        HousingMigrationPostMessage(c->housingWarnings,HouseCrudeHut);
         if (failed==1)
             CityWarningPost(c->housingWarnings->warnings,WarningPlotsTooFarFromRoad);
         MapRoutingUpdateCitizenRect(c->routing,x1,y1,x2,y2,1);

@@ -7,6 +7,7 @@
 #include "core/StaticObjects.h"
 #include "map/ConstructionRegionImages.h"
 #include "building/BuildingStateIds.h"
+#include "map/OrientationIds.h"
 
 /* Complete owner of native00470990, reused from ConstructionLoad56.c.
  * Building byte/word aliases below retain their native overlay locations. */
@@ -384,17 +385,17 @@ static void ConstructionPlaceSphinx(ConstructionLoadContext *c,uint32_t owner,in
     if (creating) {
         c->cities[(*c->currentPlayer)].sphinxStage=1;
         SphinxResetWorkSpots(c->animations->sphinx,c->animationScripts,c->animationScriptCount,c->random);
-        ConstructionBuilding(c,id)->subtype=((*c->surface->orientation)==0||(*c->surface->orientation)==4)?0:3;
+        ConstructionBuilding(c,id)->subtype=((*c->surface->orientation)==OrientationTop||(*c->surface->orientation)==OrientationBottom)?0:3;
         ConstructionBuilding(c,id)->runtimeValue038=0;
         int32_t middle=BuildingAllocate(c->allocation,owner,Sphinx,ConstructionAdd(x,6),y,0,0);
         MapBuildingUndoCapture(c->surface->undo,middle);
-        ConstructionBuilding(c,middle)->subtype=((*c->surface->orientation)==0||(*c->surface->orientation)==4)?1:4;
+        ConstructionBuilding(c,middle)->subtype=((*c->surface->orientation)==OrientationTop||(*c->surface->orientation)==OrientationBottom)?1:4;
         ConstructionBuilding(c,middle)->runtimeValue038=(int16_t)id;
         ConstructionBuilding(c,id)->nextPartBuildingId=(int16_t)middle;
         ConstructionBuilding(c,middle)->nextPartBuildingId=0;
         int32_t end=BuildingAllocate(c->allocation,owner,Sphinx,ConstructionAdd(x,12),y,0,0);
         MapBuildingUndoCapture(c->surface->undo,end);
-        ConstructionBuilding(c,end)->subtype=((*c->surface->orientation)==0||(*c->surface->orientation)==4)?2:5;
+        ConstructionBuilding(c,end)->subtype=((*c->surface->orientation)==OrientationTop||(*c->surface->orientation)==OrientationBottom)?2:5;
         ConstructionBuilding(c,end)->runtimeValue038=(int16_t)middle;
         ConstructionBuilding(c,middle)->nextPartBuildingId=(int16_t)end;
         ConstructionBuilding(c,end)->nextPartBuildingId=0;
@@ -402,26 +403,26 @@ static void ConstructionPlaceSphinx(ConstructionLoadContext *c,uint32_t owner,in
     }
     if (BuildingFollowLink(c->surface->buildings,id)==id) {
         uint32_t image;
-        if ((*c->surface->orientation)==0) image=ConstructionImage(c,ImageGroupSphinxEndA)+1;
-        else if ((*c->surface->orientation)==4) image=ConstructionImage(c,ImageGroupSphinxEndB)+1;
+        if ((*c->surface->orientation)==OrientationTop) image=ConstructionImage(c,ImageGroupSphinxEndA)+1;
+        else if ((*c->surface->orientation)==OrientationBottom) image=ConstructionImage(c,ImageGroupSphinxEndB)+1;
         else {
             image=ConstructionImage(c,ImageGroupSphinxEndB);
-            if ((*c->surface->orientation)!=2) image=ConstructionImage(c,ImageGroupSphinxEndA);
+            if ((*c->surface->orientation)!=OrientationRight) image=ConstructionImage(c,ImageGroupSphinxEndA);
         }
         ConstructionPublish(c,id,x,y,size,image,TerrainBuilding);
         int32_t middle=ConstructionBuilding(c,id)->nextPartBuildingId;
-        if ((*c->surface->orientation)==0) image=ConstructionImage(c,ImageGroupSphinxMiddle)+1;
-        else if ((*c->surface->orientation)==4) image=ConstructionImage(c,ImageGroupSphinxMiddle)+1;
-        else if ((*c->surface->orientation)==2||(*c->surface->orientation)==6) image=ConstructionImage(c,ImageGroupSphinxMiddle);
+        if ((*c->surface->orientation)==OrientationTop) image=ConstructionImage(c,ImageGroupSphinxMiddle)+1;
+        else if ((*c->surface->orientation)==OrientationBottom) image=ConstructionImage(c,ImageGroupSphinxMiddle)+1;
+        else if ((*c->surface->orientation)==OrientationRight||(*c->surface->orientation)==OrientationLeft) image=ConstructionImage(c,ImageGroupSphinxMiddle);
         ConstructionPublish(c,middle,ConstructionAdd(x,6),y,size,image,TerrainBuilding);
         uint32_t endImage;
-        if ((*c->surface->orientation)==0) endImage=ConstructionImage(c,ImageGroupSphinxEndB)+1;
-        else if ((*c->surface->orientation)==4) endImage=ConstructionImage(c,ImageGroupSphinxEndA)+1;
+        if ((*c->surface->orientation)==OrientationTop) endImage=ConstructionImage(c,ImageGroupSphinxEndB)+1;
+        else if ((*c->surface->orientation)==OrientationBottom) endImage=ConstructionImage(c,ImageGroupSphinxEndA)+1;
         else {
             endImage=ConstructionImage(c,ImageGroupSphinxEndA);
-            if ((*c->surface->orientation)!=2) {
+            if ((*c->surface->orientation)!=OrientationRight) {
                 endImage=image;
-                if ((*c->surface->orientation)==6) endImage=ConstructionImage(c,ImageGroupSphinxEndB);
+                if ((*c->surface->orientation)==OrientationLeft) endImage=ConstructionImage(c,ImageGroupSphinxEndB);
             }
         }
         ConstructionPublish(c,ConstructionBuilding(c,middle)->nextPartBuildingId,ConstructionAdd(x,12),y,size,endImage,TerrainBuilding);

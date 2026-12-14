@@ -1,6 +1,7 @@
 #include "map/NativeLeafQueries.h"
 #include "map/TerrainFlags.h"
 #include <stddef.h>
+#include "walker/WalkerMotionIds.h"
 
 _Static_assert(sizeof(BuildingTypeRecord)==264,"native building stride");
 _Static_assert(offsetof(BuildingTypeRecord,hasWellAccess)==0x3f,"well access BYTE");
@@ -53,12 +54,12 @@ void MapRotateBridgeSprites(const NativeMapLeafContext *c)
                 if((*(const volatile uint8_t *)&c->terrain[tile]&TerrainFlagWater)!=0){
                     uint8_t direction=c->bridgeSprites[tile];
                     switch(direction){
-                    case 1:direction=(uint8_t)(turn==1?6:4);break;
-                    case 2:direction=5;break;
-                    case 3:direction=(uint8_t)(turn==1?4:6);break;
-                    case 4:direction=(uint8_t)(turn==1?1:3);break;
-                    case 5:direction=2;break;
-                    case 6:direction=(uint8_t)(turn==1?3:1);break;
+                    case WalkerDirectionTopRight:direction=(uint8_t)(turn==1?WalkerDirectionLeft:4);break;
+                    case WalkerDirectionRight:direction=WalkerDirectionBottomLeft;break;
+                    case WalkerDirectionBottomRight:direction=(uint8_t)(turn==1?WalkerDirectionBottom:6);break;
+                    case WalkerDirectionBottom:direction=(uint8_t)(turn==1?WalkerDirectionTopRight:3);break;
+                    case WalkerDirectionBottomLeft:direction=WalkerDirectionRight;break;
+                    case WalkerDirectionLeft:direction=(uint8_t)(turn==1?WalkerDirectionBottomRight:1);break;
                     default:goto nextBridge;
                     }
                     c->bridgeSprites[tile]=direction;

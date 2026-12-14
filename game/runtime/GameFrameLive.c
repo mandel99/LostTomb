@@ -1,5 +1,6 @@
 #include "runtime/GameFrameLive.h"
 #include "ui/WindowIds.h"
+#include "military/FormationIds.h"
 
 static void SelectCursor(const GameFrameLiveState *c,uint32_t selector)
 {
@@ -25,23 +26,23 @@ void GameFrameUpdateCursor(const GameFrameLiveState *c)
     uint32_t selector=0;
     int32_t id;
     switch(*c->windowId) {
-    case 0x1e: {
+    case WindowLegionCommand: {
         int32_t found=Fighter(c);
         const FrameFormationLive *f=c->formations+*c->selectedFormation;
         if(found!=0) selector=f->native0c==12?8u:9u;
         else switch(f->native32) {
-            case 1: selector=11; break;
-            case 2: selector=12; break;
-            case 3: selector=13; break;
-            case 4: selector=14; break;
-            case 15: selector=15; break;
+            case FormationLayoutTightLine: selector=11; break;
+            case FormationLayoutTightLineTurned: selector=12; break;
+            case FormationLayoutLooseLine: selector=13; break;
+            case FormationLayoutLooseLineTurned: selector=14; break;
+            case FormationLayoutCharge: selector=15; break;
             default: selector=1; break;
         }
         break;
     }
-    case 0x49: selector=10; break;
-    case 1: selector=*c->editorTool==9?2u:0u; break;
-    case 0x1f:
+    case WindowFortLegionCommand: selector=10; break;
+    case WindowCity: selector=*c->editorTool==9?2u:0u; break;
+    case WindowTransportCommand:
         id=*c->selectedTransport;
         /* Native keeps the original ID even after selecting the default cursor. */
         if(id<=0) SelectCursor(c,0);
@@ -63,7 +64,7 @@ void GameFrameUpdateCursor(const GameFrameLiveState *c)
         default: selector=3; break;
         }
         break;
-    case 0x20:
+    case WindowWarshipCommand:
         if(Fighter(c)!=0) { selector=9; break; }
         id=*c->selectedShip;
         if(id<=0) SelectCursor(c,0);
@@ -148,7 +149,7 @@ ambient:
         if(*c->ambientFade!=0) SoundStreamFadeDown(c->fade,2);
         else {
             uint8_t w=*c->windowId;
-            if(w==1 || w==9 || w==5) o->ambientUpdate(u);
+            if(w==WindowCity || w==WindowBuildingInfo || w==WindowMessageDialog) o->ambientUpdate(u);
             else if(DigitalSoundStreamIsPlaying(c->sound,2,c->soundOperations)!=0)
                 DigitalSoundStreamClose(c->sound,2,c->soundOperations);
         }

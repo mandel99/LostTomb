@@ -1,5 +1,8 @@
 #include "walker/NobleLive.h"
 #include <stddef.h>
+#include "building/BuildingStateIds.h"
+#include "walker/TerrainUsageIds.h"
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,animationFrame)==0x01 &&
     offsetof(WalkerQueryRecord,useCrossCountry)==0x0C &&
     offsetof(WalkerQueryRecord,direction)==0x11 &&
@@ -9,7 +12,7 @@ _Static_assert(offsetof(WalkerQueryRecord,animationFrame)==0x01 &&
     offsetof(WalkerQueryRecord,buildingId)==0x5A &&
     offsetof(WalkerQueryRecord,terrainUsage)==0x72, "noble walker fields");
 
-enum { TerrainUsageRoads = 1, RoamLength = 128, BuildingInUse = 1, WalkerStateDead = 2,
+enum {  RoamLength = 128,  
     AnimationFrames = 12, ActionDying = 4, Directions = 8 };
 
 void WalkerNobleActionLive(const NobleLive *c)
@@ -20,7 +23,7 @@ void WalkerNobleActionLive(const NobleLive *c)
     w->terrainUsage = TerrainUsageRoads;
     w->useCrossCountry = 0;
     w->maxRoamLength = RoamLength;
-    if (c->buildings[w->buildingId].state != BuildingInUse) w->state = WalkerStateDead;
+    if (c->buildings[w->buildingId].state != BuildingStateInUse) w->state = WalkerStateDead;
     w->animationFrame = (uint8_t)(w->animationFrame + 1);
     if (w->animationFrame >= AnimationFrames) w->animationFrame = 0;
     c->roam(c->userData);

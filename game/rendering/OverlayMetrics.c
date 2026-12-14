@@ -3,6 +3,8 @@
 
 #include "core/PercentageScale.h"
 #include "religion/BuildingTypes.h"
+#include "building/BuildMenuIds.h"
+#include "religion/GodIds.h"
 
 int32_t OverlayFertilityHeight(
     const OverlayMetricContext *c, int32_t offset)
@@ -113,14 +115,14 @@ int32_t OverlayReligionHeight(const OverlayMetricContext *c,
 {
     int32_t god, kind, count = 0;
     switch (b->type) {
-    case 98: case 150: case 60: case 61: case 62: case 63: case 64: case 65:
-    case 66: case 67: case 68: case 69: case 210:
+    case Oracle: case SubmenuShrines: case TempleOsiris: case TempleRa: case TemplePtah: case TempleSeth: case TempleBast: case TempleComplexOsiris:
+    case TempleComplexRa: case TempleComplexPtah: case TempleComplexSeth: case TempleComplexBast: case Sphinx:
         return 0;
     default:
         break;
     }
     if (b->houseSize == 0u) return 0;
-    for (god = 0; god < 5; ++god) for (kind = 0; kind < 3; ++kind)
+    for (god = Osiris; god < GodCount; ++god) for (kind = 0; kind < 3; ++kind)
         count += c->activeBuildingCounts[ReligionBuildingTypeForGod(
             god, (GodBuildingKind)kind)];
     if (c->oracleTotal + count == 0) return 0;

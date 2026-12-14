@@ -3,6 +3,7 @@
 #include <string.h>
 #include "ui/WarningIds.h"
 #include "ui/MessageTokens.h"
+#include "building/BuildingTypeIds.h"
 
 _Static_assert(sizeof(BuildingModelRecord)==40 &&
     offsetof(BuildingModelRecord,laborers)==20 &&
@@ -23,29 +24,29 @@ static void MissingBuilding(const ConstructionBasicWarnings *c,
 void ConstructionWarningWorkers(const ConstructionBasicWarnings *c,int32_t tool)
 {
     if(*c->editorActive==1)return;
-    if(tool==92||*c->warnings->redraw)return;
+    if(tool==Well||*c->warnings->redraw)return;
     if(c->models[tool].laborers<=0)return;
     if(Player(c)->laborUnfilled<10)return;
     CityWarningPost(c->warnings,WarningCityNeedsMoreWorkers);
 }
 void ConstructionWarningGranary(const ConstructionBasicWarnings *c,int32_t tool)
-{MissingBuilding(c,tool,71,c->granaryCount,19);}
+{MissingBuilding(c,tool,71,c->granaryCount,WarningBuildBazaarsDistributeFood);}
 void ConstructionWarningBooth(const ConstructionBasicWarnings *c,int32_t tool)
-{MissingBuilding(c,tool,31,c->boothCount,44);}
+{MissingBuilding(c,tool,31,c->boothCount,WarningBuildJugglingSchool);}
 void ConstructionWarningBandstand(const ConstructionBasicWarnings *c,int32_t tool)
-{MissingBuilding(c,tool,30,c->bandstandCount,45);}
+{MissingBuilding(c,tool,30,c->bandstandCount,WarningBuildConservatory);}
 void ConstructionWarningPavilion(const ConstructionBasicWarnings *c,int32_t tool)
-{MissingBuilding(c,tool,33,c->pavilionCount,46);}
+{MissingBuilding(c,tool,33,c->pavilionCount,WarningBuildDanceSchool);}
 void ConstructionWarningFort(const ConstructionBasicWarnings *c,int32_t tool)
 {
     if(*c->editorActive==1||*c->warnings->redraw)return;
-    if((tool==40||tool==44||tool==45)&&*c->fortCount<=0)
+    if((tool==FortCharioteers||tool==FortArchers||tool==FortInfantry)&&*c->fortCount<=0)
         CityWarningPost(c->warnings,WarningNeedsWorkingRecruiterConscriptSoldiers);
 }
 void ConstructionWarningRecruiter(const ConstructionBasicWarnings *c,int32_t tool)
 {
     if(*c->editorActive==1||*c->warnings->redraw)return;
-    if(tool!=95)return;
+    if(tool!=Recruiter)return;
     /* Native signed weapons stock, player48F0+resource10*4. */
     if((int32_t)Player(c)->resourcesStored[MessageResourceWeapons]<=0)CityWarningPost(c->warnings,WarningSoldiersNeedSuppliesWeapons);
 }
@@ -53,7 +54,7 @@ void ConstructionWarningWell(const ConstructionBasicWarnings *c,
     int32_t tool,int32_t x,int32_t y)
 {
     if(*c->editorActive==1||*c->warnings->redraw)return;
-    if(tool!=92)return;
+    if(tool!=Well)return;
     uint32_t tile=(uint32_t)c->map->origin+(uint32_t)y*228u+(uint32_t)x;
     if(!(c->map->terrain[tile]&TerrainFlagGroundwater))CityWarningPost(c->warnings,WarningNeedsAccessFullWaterLiftOperate);
 }
@@ -63,7 +64,7 @@ void ConstructionWarningWell(const ConstructionBasicWarnings *c,
 PercentageScaleStatus ConstructionWarningFoodSupply(
     const ConstructionBasicWarnings *c,int32_t tool)
 {
-    if(*c->editorActive==1||*c->warnings->redraw||tool!=10)
+    if(*c->editorActive==1||*c->warnings->redraw||tool!=HouseCrudeHut)
         return PercentageScaleValue;
     if(c->players[*c->currentPlayer].population<300)
         return PercentageScaleValue;

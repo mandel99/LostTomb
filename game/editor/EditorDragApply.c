@@ -1,5 +1,6 @@
 /* Construction/editor drag tracking. */
 #include "editor/EditorDragApply.h"
+#include "building/BuildingTypeIds.h"
 
 void EditorDragApply(const EditorDragApplyState *s,
     const EditorDragApplyOperations *o)
@@ -16,7 +17,7 @@ void EditorDragApply(const EditorDragApplyState *s,
         *s->endX = *s->cursorX;
     }
     tool = *s->tool;
-    if (*s->editorActive == 0 || tool == 5 || tool == 0x58 || tool == 0x59 || tool == 0x5d) {
+    if (*s->editorActive == 0 || tool == Road || tool == NativeHut || tool == NativeMeeting || tool == NativeCrops) {
         o->preview(o->userData, *s->startX, *s->startY, *s->endX, *s->endY, tool);
         return;
     }

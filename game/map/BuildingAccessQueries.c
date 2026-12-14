@@ -1,6 +1,7 @@
 #include "map/BuildingAccessQueries.h"
 #include "map/TerrainFlags.h"
 #include <stddef.h>
+#include "walker/WalkerMotionIds.h"
 
 _Static_assert(sizeof(MastabaEntranceRow)==128 &&
     sizeof(PyramidEntranceRow)==960 &&
@@ -167,10 +168,10 @@ uint8_t BuildingSpecialEntry(const SpecialEntryMap *map,
         const int32_t direction=map->layoutDirections[index].direction;
         *x=map->buildings[entry].x;
         *y=map->buildings[entry].y;
-        if (direction==4) *x=(int32_t)((uint32_t)*x-1u);
-        else if (direction==5) *y=(int32_t)((uint32_t)*y+2u);
-        else if (direction==6) *x=(int32_t)((uint32_t)*x+2u);
-        else if (direction==7) *y=(int32_t)((uint32_t)*y-1u);
+        if (direction==WalkerDirectionBottom) *x=(int32_t)((uint32_t)*x-1u);
+        else if (direction==WalkerDirectionBottomLeft) *y=(int32_t)((uint32_t)*y+2u);
+        else if (direction==WalkerDirectionLeft) *x=(int32_t)((uint32_t)*x+2u);
+        else if (direction==WalkerDirectionTopLeft) *y=(int32_t)((uint32_t)*y-1u);
     }
     *tile=(uint32_t)*y*MapGridWidth+(uint32_t)*x+
         (uint32_t)*map->origin;

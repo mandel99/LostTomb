@@ -69,7 +69,7 @@ void WalkerMeleeTick(const WalkerMeleeContext *context,int32_t id)
     tick=(uint8_t)(a->combatDelay+1u);a->combatDelay=tick;
     if(tick<24)return;
     target=a->combatValue090;t=&c->walkers[target];targetFormation=t->formationId60;
-    kind=c->properties[t->type].category;a->combatDelay=(uint8_t)(kind==1||kind==4?12:0);
+    kind=c->properties[t->type].category;a->combatDelay=(uint8_t)(kind==Immigrant||kind==4?12:0);
     NativeLegionRecord *af=&c->formations[formation],*tf;
     bonus=(uint32_t)t->owner==(uint32_t)*c->currentPlayer?((int32_t)af->strength+10)/20:0;
     attack=c->properties[a->type].attack;
@@ -88,7 +88,7 @@ void WalkerMeleeTick(const WalkerMeleeContext *context,int32_t id)
         if(kind==Infantry){
             if(DirectionIsSameOrAdjacent((int8_t)a->direction,af->direction)){
                 count=af->movementMode;
-                if(count>0){if(count<=2)attack=(int32_t)((uint32_t)attack+4u);else if(count==6)attack=(int32_t)((uint32_t)attack+2u);}
+                if(count>FormationLayoutColumn){if(count<=FormationLayoutTightLineTurned)attack=(int32_t)((uint32_t)attack+4u);else if(count==FormationLayoutMopUp)attack=(int32_t)((uint32_t)attack+2u);}
             }
         }else if(kind==Archer||kind==Charioteer){
             if(DirectionIsSameOrAdjacent((int8_t)a->direction,af->direction)&&af->movementMode==FormationLayoutMopUp)
@@ -101,7 +101,7 @@ void WalkerMeleeTick(const WalkerMeleeContext *context,int32_t id)
         if(kind==Infantry){
             if(DirectionIsSameOrAdjacent((int8_t)t->direction,tf->direction)){
                 count=tf->movementMode;
-                if(count>0){if(count<=2)defense=(int32_t)((uint32_t)defense+4u);else if(count==6)defense=(int32_t)((uint32_t)defense-2u);}
+                if(count>FormationLayoutColumn){if(count<=FormationLayoutTightLineTurned)defense=(int32_t)((uint32_t)defense+4u);else if(count==FormationLayoutMopUp)defense=(int32_t)((uint32_t)defense-2u);}
             }else defense=(int32_t)((uint32_t)defense-4u);
         }else if(kind==Archer||kind==Charioteer){
             if(DirectionIsSameOrAdjacent((int8_t)t->direction,tf->direction)){

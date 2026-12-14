@@ -3,6 +3,7 @@
 
 #include <string.h>
 #include "events/EventQueries.h"
+#include "ui/MessageIds.h"
 
 /* random & 15 -> crack front and step (native compare chain). */
 static const int8_t fronts[16][3] = {
@@ -41,7 +42,7 @@ uint8_t EarthquakeStep(const EarthquakeStepState *s,
         tile = *s->mapGridStart + q->locations[0] + q->locations[1] * 0xe4;
         payload.callerMessageKind = (uint16_t)o->announcementText(o->userData, event);
         o->buildPayload(o->userData, event, &payload);
-        o->post(o->userData, 0x105, tile, &payload);
+        o->post(o->userData, MessageEarthquake, tile, &payload);
         return 1;
     }
     if (event->state == 2) {

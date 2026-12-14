@@ -4,14 +4,16 @@
 #include "ui/EconomyActions.h"
 #include "building/BuildingStateIds.h"
 #include "events/EventQueries.h"
+#include "commerce/WorkshopInputIds.h"
+#include "monuments/Definitions.h"
 
 static int WorkshopTypeUsesResourceModel(int32_t type)
 {
-    if (type >= 110 && type <= 114) return 1;
+    if (type >= 110 && type <= Potter) return 1;
     switch (type) {
-    case 32: case 47: case 51: case 53: case 74: case 177: case 178:
-    case 187: case 188: case 189: case 194: case 203: case 204: case 205:
-    case 226: case 231: case 232: case 233:
+    case SenetHouse: case Mortuary: case ScribalSchool: case Library: case Shipwright: case CarpentersGuild: case BricklayersGuild:
+    case VillagePalaceUp: case TownPalaceUp: case CityPalace: case CattleRanch: case PapyrusMaker: case Brickworks: case ChariotMaker:
+    case Zoo: case ArtisansGuild: case LampMaker: case PaintMaker:
         return 1;
     default:
         return 0;
@@ -23,8 +25,8 @@ int32_t BuildingCountWorkshopsUsingResource(
     uint32_t resource)
 {
     static const int8_t resourceModels[33] = {
-        21, -1, -1, -1, -1, -1, 22, 13, 8, 5, 7, 24, 9, 19, 1, 16,
-        10, -1, 4, 15, 11, 12, 3, 6, -1, -1, 14, 17, 18, 23, 20, 25, 26
+        WorkshopInputMeat, -1, -1, -1, -1, -1, WorkshopInputGameMeat, WorkshopInputStraw, WorkshopInputWeapons, WorkshopInputClay, WorkshopInputBricks, WorkshopInputPottery, WorkshopInputBarley, WorkshopInputBeer, WorkshopInputFlax, WorkshopInputLinen,
+        WorkshopInputGems, -1, WorkshopInputWood, WorkshopInputGold, WorkshopInputReeds, WorkshopInputPapyrus, WorkshopInputPlainStone, WorkshopInputLimestone, -1, -1, WorkshopInputChariots, WorkshopInputCopper, WorkshopInputSandstone, WorkshopInputOil, WorkshopInputHenna, WorkshopInputPaint, WorkshopInputLamps
     };
     const int16_t model = resource - 2u < 33u ?
         resourceModels[resource - 2u] : -1;
@@ -89,28 +91,28 @@ uint8_t EventRecordIsEnabled0044d4c0(const uint8_t *record)
 static uint32_t PlannedCost(int32_t kind, int32_t resource)
 {
     switch (kind) {
-    case 1:case 13:return resource==PlainStone?4800u:resource==Limestone?19200u:0u;
-    case 2:case 14:return resource==PlainStone?21600u:resource==Limestone?43200u:0u;
-    case 3:return resource==Bricks?4800u:resource==Limestone?19200u:0u;
-    case 4:return resource==Bricks?21600u:resource==Limestone?43200u:0u;
-    case 5:return resource==Bricks?67200u:resource==Limestone?76800u:0u;
-    case 6:return resource==Bricks?144000u:resource==Limestone?120000u:0u;
-    case 7:return resource==Bricks?264000u:resource==Limestone?160000u:0u;
-    case 8:return resource==PlainStone?4800u:0u;
-    case 9:return resource==PlainStone?21600u:0u;
-    case 10:return resource==PlainStone?67200u:0u;
-    case 11:return resource==PlainStone?144000u:0u;
-    case 12:return resource==PlainStone?264000u:0u;
-    case 15:return resource==PlainStone?67200u:resource==Limestone?76800u:0u;
-    case 16:return resource==PlainStone?144000u:resource==Limestone?120000u:0u;
-    case 17:return resource==PlainStone?264000u:resource==Limestone?160000u:0u;
-    case 18:return resource==Bricks?10800u:0u;
-    case 19:return resource==Bricks?24000u:0u;
-    case 20:return resource==Bricks?42000u:0u;
-    case 22:return resource==Granite?10000u:0u;
-    case 23:return resource==Granite?20000u:0u;
-    case 24:return resource==Sandstone?38000u:0u;
-    case 25:case 26:case 27:return resource==Sandstone?49600u:0u;
+    case WorkshopInputFlax:case WorkshopInputStraw:return resource==PlainStone?4800u:resource==Limestone?19200u:0u;
+    case 2:case WorkshopInputChariots:return resource==PlainStone?21600u:resource==Limestone?43200u:0u;
+    case WorkshopInputPlainStone:return resource==Bricks?4800u:resource==Limestone?19200u:0u;
+    case WorkshopInputWood:return resource==Bricks?21600u:resource==Limestone?43200u:0u;
+    case WorkshopInputClay:return resource==Bricks?67200u:resource==Limestone?76800u:0u;
+    case WorkshopInputLimestone:return resource==Bricks?144000u:resource==Limestone?120000u:0u;
+    case WorkshopInputBricks:return resource==Bricks?264000u:resource==Limestone?160000u:0u;
+    case WorkshopInputWeapons:return resource==PlainStone?4800u:0u;
+    case WorkshopInputBarley:return resource==PlainStone?21600u:0u;
+    case WorkshopInputGems:return resource==PlainStone?67200u:0u;
+    case WorkshopInputReeds:return resource==PlainStone?144000u:0u;
+    case WorkshopInputPapyrus:return resource==PlainStone?264000u:0u;
+    case WorkshopInputGold:return resource==PlainStone?67200u:resource==Limestone?76800u:0u;
+    case WorkshopInputLinen:return resource==PlainStone?144000u:resource==Limestone?120000u:0u;
+    case WorkshopInputCopper:return resource==PlainStone?264000u:resource==Limestone?160000u:0u;
+    case WorkshopInputSandstone:return resource==Bricks?10800u:0u;
+    case WorkshopInputBeer:return resource==Bricks?24000u:0u;
+    case WorkshopInputHenna:return resource==Bricks?42000u:0u;
+    case WorkshopInputGameMeat:return resource==Granite?10000u:0u;
+    case WorkshopInputOil:return resource==Granite?20000u:0u;
+    case WorkshopInputPottery:return resource==Sandstone?38000u:0u;
+    case WorkshopInputPaint:case WorkshopInputLamps:case 27:return resource==Sandstone?49600u:0u;
     default:return 0;
     }
 }
@@ -140,19 +142,19 @@ int32_t MonumentResourcesNeeded(MonumentResourceDemand *c,
                 first=(uint32_t)out.mainRemaining;
                 second=(uint32_t)out.casingRemaining;
                 switch (*c->pyramid->style) {
-                case 1:case 4:
+                case PyramidStyleBent:case PyramidStylePyramid:
                     if (resource==Limestone) {if ((int32_t)second>0) total+=second*400u;}
                     else if (resource==PlainStone && (int32_t)first>0) total+=first*400u;
                     break;
-                case 2:
+                case PyramidStyleMudbrick:
                     if (resource==Limestone) {if ((int32_t)second>0) total+=second*400u;}
                     else if (resource==Bricks && (int32_t)first>0) total+=first*400u;
                     break;
-                case 3:
+                case PyramidStyleStepped:
                     if (resource==PlainStone && ((int32_t)first>0 || (int32_t)second>0))
                         total+=(first+second)*400u;
                     break;
-                case 5:
+                case PyramidStyleMastaba:
                     if (resource==Bricks && ((int32_t)first>0 || (int32_t)second>0))
                         total+=(first+second)*400u;
                     break;
@@ -178,12 +180,12 @@ void EmpireUpdateExportKeep(ExportKeepContext *c)
         }
         event=ScenarioRequestNextActive(c->events,*c->eventCount,event);
     }
-    for (uint32_t resource=1;resource<36;++resource) {
+    for (uint32_t resource=Grain;resource<36;++resource) {
         uint32_t base=1000,j;
         costs[resource]+=(c->produced[resource]-c->consumed[resource])*100u;
         for (j=0;j<6;++j) {
             const uint32_t category=c->categories[j];
-            if ((category==1 && resource<=8) || category==resource) {
+            if ((category==1 && resource<=GameMeat) || category==resource) {
                 const int32_t population=c->initialize->players[
                     *c->initialize->currentPlayer].population;
                 const uint32_t band=population<1000?0:population<2500?1:population<5000?2:3;

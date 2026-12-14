@@ -1,6 +1,9 @@
 #include "building/ConstructionWarnings.h"
 #include "commerce/ResourceIds.h"
 #include "map/TerrainFlags.h"
+#include "building/BuildingTypeIds.h"
+#include "commerce/TradeIds.h"
+#include "ui/WarningIds.h"
 
 typedef struct WarningRule {
     int32_t tool, industryInput, storedProduct, storedInput;
@@ -41,7 +44,7 @@ void WarningWorkers(
         state->warningShown == 0 &&
         state->buildingRequiredWorkers[tool] > 0 &&
         state->workersUnemployed > 9) {
-        state->showWarning(state->userData, 0x11, 0, 0);
+        state->showWarning(state->userData, WarningCityNeedsMoreWorkers, 0, 0);
     }
 }
 
@@ -51,7 +54,7 @@ void WarningUnemployment(ConstructionWarningState *state)
     if (state->editorActive != 1u &&
         (state->scenarioMode != 0 || state->missionId != 0) &&
         state->population > 299 && state->unemploymentPercentage > 10) {
-        state->showWarning(state->userData, 0x5c, 0, 0);
+        state->showWarning(state->userData, WarningTooFewJobsForPopulation, 0, 0);
     }
 }
 
@@ -60,7 +63,7 @@ void WarningLaborNeed(ConstructionWarningState *state)
 {
     if (state->editorActive != 1u && state->population > 299 &&
         state->laborAvailable <= state->laborNeeded / 2) {
-        state->showWarning(state->userData, 0x5d, 0, 0);
+        state->showWarning(state->userData, WarningFoodLevelsLow, 0, 0);
     }
 }
 
@@ -78,41 +81,41 @@ static void CheckMissingBuilding(ConstructionWarningState *state,
 void WarningGranary(ConstructionWarningState *state,
     int32_t tool)
 {
-    CheckMissingBuilding(state, tool, 0x47, state->granaryCount, 0x13);
+    CheckMissingBuilding(state, tool, Granary, state->granaryCount, WarningBuildBazaarsDistributeFood);
 }
 
 void WarningBooth(ConstructionWarningState *state,
     int32_t tool)
 {
-    CheckMissingBuilding(state, tool, 0x1f, state->boothCount, 0x2c);
+    CheckMissingBuilding(state, tool, Booth, state->boothCount, WarningBuildJugglingSchool);
 }
 
 void WarningBandstand(ConstructionWarningState *state,
     int32_t tool)
 {
-    CheckMissingBuilding(state, tool, 0x1e, state->bandstandCount, 0x2d);
+    CheckMissingBuilding(state, tool, Bandstand, state->bandstandCount, WarningBuildConservatory);
 }
 
 void WarningPavilion(ConstructionWarningState *state,
     int32_t tool)
 {
-    CheckMissingBuilding(state, tool, 0x21, state->pavilionCount, 0x2e);
+    CheckMissingBuilding(state, tool, Pavilion, state->pavilionCount, WarningBuildDanceSchool);
 }
 
 void WarningFort(ConstructionWarningState *state,
     int32_t tool)
 {
     if (state->editorActive != 1u && state->warningShown == 0 &&
-        (tool == 0x28 || tool == 0x2c || tool == 0x2d) &&
+        (tool == FortCharioteers || tool == FortArchers || tool == FortInfantry) &&
         state->fortCount < 1) {
-        state->showWarning(state->userData, 0x2a, 0, 0);
+        state->showWarning(state->userData, WarningNeedsWorkingRecruiterConscriptSoldiers, 0, 0);
     }
 }
 
 void WarningRecruiter(ConstructionWarningState *state,
     int32_t tool)
 {
-    CheckMissingBuilding(state, tool, 0x5f, state->recruiterCount, 0x2b);
+    CheckMissingBuilding(state, tool, Recruiter, state->recruiterCount, WarningSoldiersNeedSuppliesWeapons);
 }
 
 /* Complete C translation of Pharaoh.exe 0x004E32E0. */
@@ -122,7 +125,7 @@ void WarningWell(ConstructionWarningState *state,
     const int32_t tile = state->mapOrigin + y * 228 + x;
     if (state->editorActive != 1u && state->warningShown == 0 &&
         tool == 0x5c && (state->terrain[tile] & TerrainFlagGroundwater) == 0) {
-        state->showWarning(state->userData, 0x26, 0, 0);
+        state->showWarning(state->userData, WarningNeedsAccessFullWaterLiftOperate, 0, 0);
     }
 }
 
@@ -131,16 +134,16 @@ void WarningSandstone(ConstructionWarningState *state,
     int32_t tool)
 {
     if (state->editorActive == 1u ||
-        (tool != 0xd5 && tool != 0xde) ||
+        (tool != 0xd5 && tool != Mausoleum) ||
         state->industryActive[30] > 0 || state->stored[30] > 0) return;
-    state->showWarning(state->userData, 0xa4, 0, 0);
-    if (state->canProduce(state->userData, 30) != 0) {
-        state->showWarning(state->userData, 0xa5, 0, 0);
-    } else if (state->canImport(state->userData, 30) == 0) {
-        state->showWarning(state->userData, 0x1f, 0, 0);
+    state->showWarning(state->userData, WarningMonumentNeedsSandstone, 0, 0);
+    if (state->canProduce(state->userData, Sandstone) != 0) {
+        state->showWarning(state->userData, WarningBuildSandstoneQuarry, 0, 0);
+    } else if (state->canImport(state->userData, Sandstone) == 0) {
+        state->showWarning(state->userData, WarningSetUpTradeRouteImport, 0, 0);
     } else if (state->tradeStatus[30] != 1 &&
-               state->tradeStatus[30] != 3) {
-        state->showWarning(state->userData, 0x20, 0, 0);
+               state->tradeStatus[30] != TradeStatusImportAsNeeded) {
+        state->showWarning(state->userData, WarningInstructOverseerCommerceImport, 0, 0);
     }
 }
 
@@ -149,39 +152,39 @@ void WarningPtolemaic(ConstructionWarningState *state,
     int32_t tool)
 {
     if (state->editorActive == 1u ||
-        (tool != 0xe4 && tool != 0xe3 && tool != 0xe1)) return;
+        (tool != 0xe4 && tool != 0xe3 && tool != AlexandriaLibrary)) return;
     if (state->stored[35] == 0) {
-        state->showWarning(state->userData, 0xf2, 0, 0);
-        if (state->canImport(state->userData, 35) == 0) {
-            state->showWarning(state->userData, 0x1f, 0, 0);
+        state->showWarning(state->userData, WarningMonumentNeedsMarble, 0, 0);
+        if (state->canImport(state->userData, Marble) == 0) {
+            state->showWarning(state->userData, WarningSetUpTradeRouteImport, 0, 0);
         } else if (state->tradeStatus[35] != 1 &&
-                   state->tradeStatus[35] != 3) {
-            state->showWarning(state->userData, 0x20, 0, 0);
+                   state->tradeStatus[35] != TradeStatusImportAsNeeded) {
+            state->showWarning(state->userData, WarningInstructOverseerCommerceImport, 0, 0);
         }
     }
-    if (tool == 0xe1) {
+    if (tool == AlexandriaLibrary) {
         if (state->industryActive[29] != 0 || state->stored[29] != 0) return;
-        state->showWarning(state->userData, 0xf1, 0, 0);
-        if (state->canImport(state->userData, 29) != 0) {
+        state->showWarning(state->userData, WarningMonumentNeedsCopper, 0, 0);
+        if (state->canImport(state->userData, Copper) != 0) {
             if (state->tradeStatus[29] != 1 &&
-                state->tradeStatus[29] != 3) {
-                state->showWarning(state->userData, 0x20, 0, 0);
+                state->tradeStatus[29] != TradeStatusImportAsNeeded) {
+                state->showWarning(state->userData, WarningInstructOverseerCommerceImport, 0, 0);
             }
             return;
         }
     } else {
-        if (tool != 0xe3) return;
+        if (tool != Caesareum) return;
         if (state->industryActive[26] != 0 || state->stored[26] != 0) return;
-        state->showWarning(state->userData, 0xf8, 0, 0);
-        if (state->canImport(state->userData, 26) != 0) {
+        state->showWarning(state->userData, WarningMonumentNeedsGranite, 0, 0);
+        if (state->canImport(state->userData, Granite) != 0) {
             if (state->tradeStatus[26] != 1 &&
-                state->tradeStatus[26] != 3) {
-                state->showWarning(state->userData, 0x20, 0, 0);
+                state->tradeStatus[26] != TradeStatusImportAsNeeded) {
+                state->showWarning(state->userData, WarningInstructOverseerCommerceImport, 0, 0);
             }
             return;
         }
     }
-    state->showWarning(state->userData, 0x1f, 0, 0);
+    state->showWarning(state->userData, WarningSetUpTradeRouteImport, 0, 0);
 }
 
 #define WARNING_FUNCTION(name, ...) \

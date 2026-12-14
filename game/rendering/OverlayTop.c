@@ -4,6 +4,7 @@
 #include "building/BuildingTypeIds.h"
 #include "rendering/UpperSpriteDraw.h"
 #include "runtime/PlatformMeasureSpeed.h"
+#include "commerce/ResourceIds.h"
 static int32_t WrapAdd(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t WrapSub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
 static int16_t AnimationFrames(OverlayTopContext *c,int32_t image){return SpriteImageRecord(c->top->draw->images,*c->top->draw->imageCount,image)->animationFrames;}
@@ -172,7 +173,7 @@ static void DrawBuildingTop(OverlayTopContext *c,int32_t tomb, int32_t x, int32_
 static int32_t DrawOwnOverlayTile(OverlayTopContext *c,int32_t x,int32_t y)
 {
  const uint32_t mode=*c->top->ground->overlay;
- static const int32_t resource[10]={1,3,6,2,4,5,13,19,17,15};
+ static const int32_t resource[10]={Grain,Lettuce,Figs,Meat,Chickpeas,Pomegranates,Pottery,LuxuryGoods,Linen,Beer};
  static const int32_t slot[10]={0,2,5,1,3,4,9,11,10,8};
  if(mode==OverlayDesirability){c->operations->drawDesirabilityTop(c->operations->userData,x,y);DrawRaisedTombGround(c,x,y);return 1;}
  if(mode==OverlayFertility){c->operations->drawFertilityTop(c->operations->userData,x,y);return 1;}

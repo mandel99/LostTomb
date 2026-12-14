@@ -4,9 +4,9 @@
 #include "commerce/StorageQueries.h"
 #include "core/PercentageAdjust.h"
 #include "simulation/FinanceCalendar.h"
+#include "building/BuildingStateIds.h"
 
 enum {
-    StateInUse = 1,
     RoadNone = 0,
     RoadAtFootprint = 1,
     RoadNearby = 2,
@@ -48,13 +48,13 @@ void WarehouseRebuildStock(WarehouseTradeContext *context, int32_t player)
     WarehouseCity *city = &context->cities[player];
     const int32_t highest = *context->highestBuildingId;
 
-    for (int32_t resource = 0; resource < WarehouseResourceCount; ++resource) {
+    for (int32_t resource = ResourceNone; resource < WarehouseResourceCount; ++resource) {
         city->storageSpace[resource] = 0;
         city->storageStored[resource] = 0;
     }
     for (int32_t id = 1; id <= highest; ++id) {
         BuildingTypeRecord *yard = &buildings[id];
-        if (yard->state != StateInUse || !IsYard(yard)) {
+        if (yard->state != BuildingStateInUse || !IsYard(yard)) {
             continue;
         }
         yard->hasRoadAccess = RoadNone;
@@ -68,7 +68,7 @@ void WarehouseRebuildStock(WarehouseTradeContext *context, int32_t player)
     for (int32_t id = 1; id <= highest; ++id) {
         BuildingTypeRecord *room = &buildings[id];
         uint8_t access;
-        if (room->state != StateInUse || room->buildingType != WarehouseRoom) {
+        if (room->state != BuildingStateInUse || room->buildingType != WarehouseRoom) {
             continue;
         }
         access = buildings[BuildingFollowLink(buildings, id)].hasRoadAccess;
@@ -103,7 +103,7 @@ int32_t StorageTradeExport(WarehouseTradeContext *context,
 {
     const BuildingTypeRecord *buildings = context->buildings;
     WarehouseCity *city = &context->cities[player];
-    int32_t resource = 0;
+    int32_t resource = ResourceNone;
     int32_t roomId = buildingId;
     int32_t price;
 

@@ -4,6 +4,7 @@
 
 #include "building/TypeQueries.h"
 #include "building/BuildingStateIds.h"
+#include "religion/GodIds.h"
 
 enum { CultureGodsCount = 5 };
 
@@ -65,7 +66,7 @@ void HouseCalculateCulture(const HouseCultureContext *c)
         if (b->houseSchoolAccess != 0 || b->houseLibraryAccess != 0)
             b->houseEducationLevel =
                 b->houseSchoolAccess != 0 && b->houseLibraryAccess != 0 ? 2 : 1;
-        for (god = 0; god < CultureGodsCount; ++god)
+        for (god = Osiris; god < CultureGodsCount; ++god)
             if (b->houseGodAccess[god] != 0) ++b->houseGodCount;
         if (b->housePhysicianAccess != 0) ++b->houseHealthLevel;
         if (b->houseMortuaryAccess != 0) ++b->houseHealthLevel;

@@ -4,6 +4,7 @@
 #include "building/BuildingTypeIds.h"
 #include "rendering/OverlayMetrics.h"
 #include <string.h>
+#include "commerce/ResourceIds.h"
 
 static int32_t Add(int32_t a,int32_t b)
 {return (int32_t)((uint32_t)a+(uint32_t)b);}
@@ -20,17 +21,17 @@ int32_t MinimapDrawBuilding(MinimapBuilding *c,int32_t id,int32_t x,int32_t y)
     const int32_t mode=*m->overlay;
     int32_t image;
     switch(mode) {
-    case 4:case 8:case 10:case 11:case 12:case 13:case 14:case 15:case 16:
-    case 17:case 18:case 19:case 21:case 22:case 23:case 24:case 25:case 26:
-    case 29:case 30:case 31:case 43:case 45:case 48:case 49:case 50:
+    case OverlayReligion:case OverlayFire:case OverlayCrime:case OverlayEntertainment:case OverlayJuggler:case OverlayMusician:case OverlayDancer:case OverlaySenetPlayers:case OverlayZookeepers:
+    case OverlayEducation:case OverlayScribalSchools:case OverlayLibrary:case OverlayDentist:case OverlayPhysician:case OverlayApothecary:case OverlayMortuary:case OverlayTaxIncome:case OverlayBazaarAccess:
+    case OverlayLabor:case OverlayNative:case OverlayProblems:case OverlayDisease:case OverlayWater:case OverlayMalaria:case OverlayCityDefenses:case OverlayMagistrate:
         image=c->height[mode](metricData,id);break;
-    case 9:
+    case OverlayDamage:
         image=(m->terrain[m->tile]&TerrainMaskRoadCanalWall)!=0?
             c->terrainDamage(metricData,(int32_t)m->tile):c->height[9](metricData,id);break;
-    case 20:image=0;break; /*0047D350 is native XOR EAX,EAX; RET*/
-    case 27:case 28:image=c->height[mode](metricData,(int32_t)m->tile);break;
-    case 33:case 34:case 35:case 36:case 37:case 38:case 39:case 40:case 41:case 42: {
-        static const int32_t resource[10]={1,3,6,2,4,5,13,19,17,15};
+    case OverlayWaterCrossings:image=0;break; /*0047D350 is native XOR EAX,EAX; RET*/
+    case OverlayDesirability:case OverlayFertility:image=c->height[mode](metricData,(int32_t)m->tile);break;
+    case OverlayGrain:case OverlayChickpeas:case OverlayPomegranates:case OverlayFigs:case OverlayMeat:case OverlayGame:case OverlayPottery:case OverlayJewelry:case OverlayLinen:case OverlayBeer: {
+        static const int32_t resource[10]={Grain,Lettuce,Figs,Meat,Chickpeas,Pomegranates,Pottery,LuxuryGoods,Linen,Beer};
         static const int32_t slot[10]={0,2,5,1,3,4,9,11,10,8};
         image=c->resourceHeight(metricData,id,resource[mode-33],slot[mode-33]);break;
     }
@@ -40,7 +41,7 @@ int32_t MinimapDrawBuilding(MinimapBuilding *c,int32_t id,int32_t x,int32_t y)
             if(c->buildings[id].buildingType==WaterLift) image=Add(*c->gardenImage,-1);
             else {
                 const int32_t kind=BuildingTypeOverlayTileIndex(c->typeImageIds,c->buildings[id].buildingType);
-                if(kind<0) return 0;
+                if(kind<BuildingNone) return 0;
                 image=Add(*c->specialImage,(int32_t)((uint32_t)kind*5u));
             }
         }

@@ -7,6 +7,7 @@
 
 #include "core/PercentageAdjust.h"
 #include "scenario/PlayerRecord.h"
+#include "commerce/TradeIds.h"
 
 static ScenarioPlayerRuntime *CurrentPlayer(const ShipSellContext *c)
 {
@@ -36,7 +37,7 @@ int32_t ShipSellFromYard(const ShipSellContext *c,
     loads = stock < 400 ? stock / 100 : 4;
     p = CurrentPlayer(c);
     traded = (int32_t)p->resourcesStored[resource];
-    if (p->tradeStatus[resource] == 2) {
+    if (p->tradeStatus[resource] == TradeStatusExport) {
         const int32_t quota = p->tradeAmountHundreds[resource] * 100;
         if (traded - loads * 100 < quota) {
             loads = (traded - quota) / 100;

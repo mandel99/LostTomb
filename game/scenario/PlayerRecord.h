@@ -70,7 +70,7 @@ typedef struct ScenarioPlayerRuntime {
         struct {
             uint16_t exitX, exitY;
             int32_t exitGridOffset;
-            uint16_t quakeX, quakeY;
+            uint16_t landExitX, landExitY;
             int32_t quakeGridOffset;
         };
         /* Kingdom access consumes these signed WORD pairs as source/exit. */

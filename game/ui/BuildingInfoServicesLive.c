@@ -3,6 +3,8 @@
 #include "core/StaticObjects.h"
 #include "runtime/TextLoading.h"
 #include <stddef.h>
+#include "building/BuildingTypeIds.h"
+#include "commerce/ResourceIds.h"
 
 /* Whole current/old BuildingInfoManager service/culture/religion/government
  * C, with the pinned Native field widths and rendering call contracts.
@@ -185,15 +187,15 @@ void InfoServicesDrawBooth(const InfoServicesLiveContext *c)
 }
 void InfoServicesDrawSenetHouse(const InfoServicesLiveContext *c)
 {
-    Start(c,74,73,0);VenueStock(c,15,32,60,73,7,Building(c)->storageLinkAmount);
+    Start(c,74,73,0);VenueStock(c,Beer,32,60,73,7,Building(c)->storageLinkAmount);
     if(Ui(c)->window->details.roadAccess<1)NoRoad(c,Ui(c)->window->y+56);
     else if(Building(c)->numWorkers<1)Multiline(c,73,4,Ui(c)->window->y+56);
     VenueWorkers(c,6);
 }
 void InfoServicesDrawZoo(const InfoServicesLiveContext *c)
 {
-    Start(c,479,308,0);VenueStock(c,8,32,60,308,6,Building(c)->storageLinkAmount);
-    VenueStock(c,9,255,280,308,7,Building(c)->secondaryInputStock);
+    Start(c,479,308,0);VenueStock(c,GameMeat,32,60,308,6,Building(c)->storageLinkAmount);
+    VenueStock(c,Straw,255,280,308,7,Building(c)->secondaryInputStock);
     const int32_t y=Ui(c)->window->y+72;
     if(Ui(c)->window->details.roadAccess<1)NoRoad(c,y);
     else {
@@ -235,7 +237,7 @@ void InfoServicesDrawDanceSchool(const InfoServicesLiveContext *c)
 void InfoServicesDrawJugglerSchool(const InfoServicesLiveContext *c)
 { InfoServicesDrawPerformerSchool(c,77); }
 static void School(const InfoServicesLiveContext *c,int32_t help,int32_t group)
-{ Start(c,help,group,0);Stock(c,23);ServiceState(c,group,3);Workers(c); }
+{ Start(c,help,group,0);Stock(c,Papyrus);ServiceState(c,group,3);Workers(c); }
 /* 004FF000 /004FF200. */
 void InfoServicesDrawScribalSchool(const InfoServicesLiveContext *c)
 { School(c,68,85); }
@@ -247,7 +249,7 @@ static void Service(const InfoServicesLiveContext *c,int32_t help,int32_t group)
 void InfoServicesDrawApothecary(const InfoServicesLiveContext *c)
 { Service(c,65,81); }
 void InfoServicesDrawMortuary(const InfoServicesLiveContext *c)
-{ Start(c,66,82,0);Stock(c,17);ServiceState(c,82,Building(c)->storageLinkAmount<1?4:3);Workers(c); }
+{ Start(c,66,82,0);Stock(c,Linen);ServiceState(c,82,Building(c)->storageLinkAmount<1?4:3);Workers(c); }
 void InfoServicesDrawPhysician(const InfoServicesLiveContext *c)
 { Service(c,64,83); }
 void InfoServicesDrawDentist(const InfoServicesLiveContext *c)
@@ -357,13 +359,13 @@ void InfoServicesDrawTemple(const InfoServicesLiveContext *c,int32_t god)
 {
     BuildingInfoLiveState *w=Ui(c)->window;
     const int32_t type=Building(c)->buildingType;
-    const int shrine=type>=140&&type<=149;
+    const int shrine=type>=140&&type<=ShrineGod9;
     const int32_t group=shrine?161:92+((uint32_t)god<=3?(int32_t)god:4);
     if(w->firstDraw){(void)NativeReturnZero0047d350();w->firstDraw=0;}
     w->helpId=67;
     const int32_t shownGod=god<4?god:4;
     const int32_t drawType=Building(c)->buildingType;
-    const int drawShrine=drawType>=140&&drawType<=149;
+    const int drawShrine=drawType>=140&&drawType<=ShrineGod9;
     TitleAt(c,group,drawShrine?Add32(shownGod,shownGod):0,12);
     const int32_t panelBlocks=shrine?0:4;
     if(panelBlocks){Inner(c,56,panelBlocks);InfoDrawEmployment(Draw(c),w->y+62);}

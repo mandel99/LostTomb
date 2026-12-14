@@ -3,6 +3,7 @@
 #include "building/BuildingTypeIds.h"
 #include <string.h>
 #include "ui/WarningIds.h"
+#include "commerce/TradeIds.h"
 
 typedef ResourceId ResourceType;
 enum {
@@ -12,18 +13,13 @@ enum {
     
 };
 
-enum {
-    TradeStatusImport = 1,
-    TradeStatusImportAsNeeded = 3,
-};
-
 /* Native loads prove signed DWORD stocks and WORD trade states. */
 _Static_assert(sizeof(ScenarioPlayerRuntime)==0x49d8,"native player stride");
 static int32_t Stored(const ScenarioPlayerRuntime *player,int32_t resource)
 {
     return (int32_t)player->resourcesStored[resource];
 }
-static int16_t TradeStatus(const ScenarioPlayerRuntime *player,int32_t resource)
+static int16_t TradeStatusOf(const ScenarioPlayerRuntime *player,int32_t resource)
 {
     return player->tradeStatus[resource];
 }
@@ -82,7 +78,7 @@ static void ShowConstructionWarning(const ConstructionResourceWarnings *c,int32_
 
 static bool ResourceImportEnabled(const ScenarioPlayerRuntime *player, ResourceType resource)
 {
-    int16_t status = TradeStatus(player,resource);
+    int16_t status = TradeStatusOf(player,resource);
     return status == TradeStatusImport || status == TradeStatusImportAsNeeded;
 }
 
@@ -395,7 +391,7 @@ void ConstructionWarningZoo(const ConstructionResourceWarnings *c,int32_t tool)
         ShowConstructionWarning(c,WarningBuildHuntingLodgeOrImportGameMeat);
     } else {
         /* The original checks the meat slot here, not game meat. */
-        int16_t status = TradeStatus(player,Meat);
+        int16_t status = TradeStatusOf(player,Meat);
         if (status != TradeStatusImport && status != TradeStatusImportAsNeeded) {
             ShowConstructionWarning(c,WarningBuildHuntingLodgeOrOrderThatGame);
         }
@@ -438,7 +434,7 @@ void ConstructionWarningPapyrusUsers(const ConstructionResourceWarnings *c,int32
         if (!CanImportPotentially(c,Papyrus)) {
             ShowConstructionWarning(c,WarningBuildPapyrusMaker);
         } else if (CanImport(c,Papyrus)) {
-            if (TradeStatus(player,Papyrus) != TradeStatusImport) {
+            if (TradeStatusOf(player,Papyrus) != TradeStatusImport) {
                 ShowConstructionWarning(c,PapyrusWarningImportDisabled);
             }
         } else {
@@ -597,22 +593,22 @@ void ConstructionWarningPyramid(const ConstructionResourceWarnings *c,int32_t to
     }
     player = (&c->supply->players[*c->supply->currentPlayer]);
     switch (ScenarioGetPyramidStyle(c->definitions,c->goalDefinitionIds)) {
-    case 1:
-    case 4:
+    case PyramidStyleBent:
+    case PyramidStylePyramid:
         CheckTwoRequiredInputs(c,player, &stone, &limestone,
                                WarningMonumentNeedsPlainStoneLimestone);
         break;
-    case 2:
+    case PyramidStyleMudbrick:
         CheckTwoRequiredInputs(c,player, &bricks, &limestone,
                                WarningMonumentNeedsBricksLimestone);
         break;
-    case 3:
+    case PyramidStyleStepped:
         if (!RequiredInputAvailable(c,player, &stone)) {
             ShowConstructionWarning(c,stone.missingMessage);
             WarnGenericInput(c,player, &stone);
         }
         break;
-    case 5:
+    case PyramidStyleMastaba:
         if (!RequiredInputAvailable(c,player, &bricks)) {
             ShowConstructionWarning(c,bricks.missingMessage);
             WarnGenericInput(c,player, &bricks);
@@ -683,7 +679,7 @@ void ConstructionWarningVenueSchools(
     const ConstructionResourceWarnings *c,int32_t tool)
 {
     if(*c->editorActive==1)return;
-    if(tool!=31&&tool!=30&&tool!=33)return;
+    if(tool!=31&&tool!=30&&tool!=Pavilion)return;
     if(c->buildingTotals[36]<1)CityWarningPost(c->warnings,WarningBuildJugglerSchoolProvidePerformersVenue);
     if(tool!=31&&c->buildingTotals[34]<1)CityWarningPost(c->warnings,WarningBuildConservatorySupplyMusiciansVenue);
     if(tool==33&&c->buildingTotals[35]<1)CityWarningPost(c->warnings,WarningBuildDanceSchoolTrainDancersVenue);

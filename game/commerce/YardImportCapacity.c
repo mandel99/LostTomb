@@ -7,6 +7,7 @@
 #include "commerce/StorageQueries.h"
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingTypeIds.h"
+#include "commerce/TradeIds.h"
 
 static const ScenarioPlayerRuntime *Player(const YardImportContext *c)
 {
@@ -42,7 +43,7 @@ int32_t YardImportCapacity(const YardImportContext *c, int32_t yard,
         }
     }
     amount /= 100;
-    if (Player(c)->tradeStatus[resource] == 1) {
+    if (Player(c)->tradeStatus[resource] == TradeStatusImport) {
         const int32_t traded = (int32_t)Player(c)->resourcesStored[resource];
         const int32_t quota = Player(c)->tradeAmountHundreds[resource] * 100;
         if (quota <= traded + amount * 100) {

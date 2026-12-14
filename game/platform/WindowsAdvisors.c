@@ -6,6 +6,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "religion/GodIds.h"
+#include "ui/AdvisorIds.h"
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -2100,7 +2102,7 @@ const AdvisorOpenContext *WindowsAdvisorsHotkeyContext(
 static void HostTabAction(WindowsAdvisors *a,uint32_t advisor)
 {
     WindowsStartupHost *const h=a->host;
-    if(advisor==0) {
+    if(advisor==AdvisorNone) {
         *a->currentWindow=WindowCity;h->graphics.redrawRequested=1;
         return;
     }
@@ -4961,7 +4963,7 @@ static int32_t AdvisorsFrameBody(WindowsAdvisors *a,int32_t mouseX,int32_t mouse
     UiRedrawSet(h,1); /* E38DC9 */
     WindowAdvisorsDrawForeground(&a->openTicks,&h->graphics.redrawRequested);
     a->draw.imageButtons(a->draw.userData,a->panelX,(a->panelHeight-2)*16+a->panelY,a->help,1);
-    if(a->currentAdvisor==1) {
+    if(a->currentAdvisor==AdvisorLabor) {
         WindowsCityUiSquareDraw(h,a->panelX,a->panelY,a->wageArrows,2); /* 0x004256A0 */
         LaborAdvisorDrawCategories(&a->labor);
     }
@@ -5025,7 +5027,7 @@ static int32_t AdvisorsFrameBody(WindowsAdvisors *a,int32_t mouseX,int32_t mouse
             (void)UiPlayerListScrollClick(&a->resourceScroll); /* 0x0055BB90 */
         }
     }
-    else if((a->currentAdvisor==7&&a->populationBound)||a->currentAdvisor==4||
+    else if((a->currentAdvisor==7&&a->populationBound)||a->currentAdvisor==AdvisorPolitical||
         (a->currentAdvisor==5&&a->ratingsBound)||
         (a->currentAdvisor==2&&a->military.formations!=NULL)||
         (a->currentAdvisor==3&&a->military.walkers!=NULL)||
@@ -5034,7 +5036,7 @@ static int32_t AdvisorsFrameBody(WindowsAdvisors *a,int32_t mouseX,int32_t mouse
         static const uint8_t counts[15]={0,9,20,20,8,4,0,2,0,0,0,1,0,12,8};
         if(LaborGeneric(a,a->pageButtons[a->currentAdvisor],counts[a->currentAdvisor])!=0)
             return 1;
-        if(a->currentAdvisor==11) (void)LaborGeneric(a,a->religionGods,5);
+        if(a->currentAdvisor==AdvisorReligion) (void)LaborGeneric(a,a->religionGods,5);
     }
     else if(a->currentAdvisor==12&&a->initializeBound&&
         WindowsCityUiTaxArrows(h)!=NULL) { /* 0x004DC459 */

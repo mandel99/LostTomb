@@ -1,6 +1,7 @@
 #include "building/SpecialAccess.h"
 #include "monuments/MonumentObjects.h"
 #include <string.h>
+#include "building/BuildingTypeIds.h"
 
 
 
@@ -9,7 +10,7 @@ uint8_t BuildingSpecialRoadNearby(const SpecialRoadBindings *c,int32_t id)
 {
     const BuildingTypeRecord *b=&c->buildings[id];
     int16_t t=b->buildingType;
-    if (!((t>=0x3c && t<=0x40) || t==0x2f || t==0xb7 || t==0xde || t==0xe5 || t==0xea || t==0xeb || t==0xec)) return 0;
+    if (!((t>=0x3c && t<=TempleBast) || t==Mortuary || t==Pyramid || t==Mausoleum || t==SmallRoyalTomb || t==MediumRoyalTomb || t==LargeRoyalTomb || t==GrandRoyalTomb)) return 0;
     return (uint8_t)(MapRoadExistsWithinDistance(c->roads,b->roadAccessX,b->roadAccessY,1,6)!=0);
 }
 

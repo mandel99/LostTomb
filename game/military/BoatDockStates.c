@@ -67,7 +67,7 @@ void BoatEvade(BoatDockContext *context,
     const WalkerQueryRecord *enemy = &context->walkers[enemyId];
     uint32_t direction = (uint8_t)context->generalDirection(
         context->userData, enemy->x, enemy->y, boat->x, boat->y);
-    if (direction > 6) direction = 7;
+    if (direction > 6) direction = WalkerDirectionTopLeft;
     const int32_t *offsets = escape[direction];
     int32_t x, y;
     context->pickEscapePoint(context->userData, &x, &y,

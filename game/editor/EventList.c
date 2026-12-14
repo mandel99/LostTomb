@@ -26,7 +26,7 @@ static const char emptyEventTypeName[] = "";
 const char *EditorEventTypeName(TextSelection *selection,
     int32_t type)
 {
-    if (type < 0 || type >= EventTypeCount) return emptyEventTypeName;
+    if (type < EventNone || type >= EventTypeCount) return emptyEventTypeName;
     const char *const previous = selection->current;
     TextSelect(selection, EventTypeTextGroup, type);
     const char *const result = selection->current;

@@ -1,6 +1,7 @@
 #include "map/RouteWalk.h"
 #include "map/TerrainFlags.h"
 #include "building/BuildingTypeIds.h"
+#include "walker/WalkerMotionIds.h"
 
 static int32_t SignedBits(uint32_t bits)
 {
@@ -36,7 +37,7 @@ uint32_t MapPlaceRoutedBuilding(const RouteWalkContext *c,
         default:break;
         }
         const uint8_t direction=(uint8_t)MapGeneralDirection(x,y,targetX,targetY);
-        if(direction==8) return 1;
+        if(direction==WalkerDirectionArrived) return 1;
         int32_t i,step=0;
         for(i=0;i<4;++i){
             step=c->preferredDirections[direction][i];

@@ -5,6 +5,7 @@
 #include "rendering/OverlayIds.h"
 #include <string.h>
 #include <stddef.h>
+#include "religion/GodIds.h"
 
 _Static_assert(offsetof(WalkerQueryRecord,buildingId)==0x5a &&
     offsetof(WalkerQueryRecord,reserved066)==0x66 &&
@@ -43,8 +44,8 @@ int32_t WalkerMatchesOverlay(const WalkerOverlayContext *c,int32_t id)
             if(BuildingGroupIndex(c->buildings,building)!=first) return 0;
             const int32_t category=BuildingGroupIndex(c->buildings,selected);
             uint32_t desired;
-            if(category==1) desired=1;
-            else if(category==3) desired=2;
+            if(category==Ra) desired=1;
+            else if(category==Seth) desired=2;
             else return 0;
             return TempleUpgradePresent(c->buildings,Player(c)->templeComplexBuildingId,desired)!=0;
         }

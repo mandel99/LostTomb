@@ -3,6 +3,7 @@
 #include "building/BuildingTypeIds.h"
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
+#include "rendering/OverlayIds.h"
 
 _Static_assert(sizeof(void *)==4&&offsetof(IndexedChainNode,key)==8,"native indexed node");
 _Static_assert(sizeof(PopulationLeafPlayer)==0x49d8,"native census stride");
@@ -46,7 +47,7 @@ uint8_t BuildingOverlayAllows(const BuildingTypeRecord *buildings,
     const volatile uint32_t *currentMode,const int32_t *const *typeLists,int32_t id)
 {
     const uint32_t mode=*currentMode;
-    if(mode==51)return 1;
+    if(mode==OverlayHideCliffs)return 1;
     if(mode==8&&buildings[id].ruinTimer!=0)return 1;
     const int32_t *types=typeLists[mode];
     if(types==NULL)return 0;

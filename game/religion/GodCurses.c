@@ -11,11 +11,9 @@
 #include "walker/WalkerTypeIds.h"
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
+#include "walker/WalkerActionIds.h"
 
 enum {
-    StateInUse = 1,
-    Yard = 0x48,
-    YardUpgraded = 0xc1,
     Records = 4000,
     SoundCollapse = 0x11,
     HouseList = 20
@@ -28,7 +26,7 @@ static const BuildingTypeRecord *LocalRecords(const GodEffectContext *c)
 
 static int IsYard(const GodEffectBuilding *b)
 {
-    return b->type == Yard || b->type == YardUpgraded;
+    return b->type == StorageYard || b->type == StorageYardUp;
 }
 
 /* Destroy, play the collapse sound and refresh routing around the building. */
@@ -88,13 +86,13 @@ static int32_t SlotCapacity(const GodEffectContext *c, int32_t buildingId, int32
 /* 0x004C3950: refill the least-stocked luxury of the poorest stocked yard. */
 int32_t SethStorageCurse(GodEffectContext *c)
 {
-    static const int32_t luxuries[6] = { 0x12, 0x0b, 0x0d, 0x10, 0x11, 0x13 };
+    static const int32_t luxuries[6] = { Gems, Clay, Pottery, Flax, Linen, LuxuryGoods };
     int32_t bestTotal = 10000, bestYard = 0;
 
     for (int32_t id = 1; id < Records; ++id) {
         const GodEffectBuilding *b = &c->buildings[id];
         int32_t total = 0;
-        if (b->state != StateInUse || !IsYard(b)) {
+        if (b->state != BuildingStateInUse || !IsYard(b)) {
             continue;
         }
         for (int32_t i = 0; i < 6; ++i) {
@@ -106,7 +104,7 @@ int32_t SethStorageCurse(GodEffectContext *c)
         }
     }
     if (bestYard != 0 && bestTotal != 0) {
-        int32_t lowest = 10000, resource = 0;
+        int32_t lowest = 10000, resource = ResourceNone;
         for (int32_t i = 0; i < 6; ++i) {
             const int32_t amount = StorageyardResourceAmount(LocalRecords(c), bestYard, luxuries[i]);
             if (amount != 0 && amount < lowest) {
@@ -146,7 +144,7 @@ uint32_t SethDestroyStrongestFort(GodEffectContext *c)
         if (walker == 0) {
             break;
         }
-        c->walkers[walker].state = 2;
+        c->walkers[walker].state = WalkerStateDead;
     }
     DestroyWithRouting(c, target);
     return 1;
@@ -163,7 +161,7 @@ static int CompareHouseLevel(const void *left, const void *right)
 
 static int IsHouse(const GodEffectBuilding *b)
 {
-    return b->type > 9 && b->type < 0x1e;
+    return b->type > 9 && b->type < Bandstand;
 }
 
 /* 0x004C45E0: destroy twenty houses chosen by house level (native list logic). */
@@ -174,7 +172,7 @@ void DestroyBestHouses(GodEffectContext *c)
     int32_t insertAt = HouseList - 1;
 
     for (int32_t id = 1; id < Records && count < HouseList; ++id) {
-        if (IsHouse(&c->buildings[id]) && c->buildings[id].state == StateInUse) {
+        if (IsHouse(&c->buildings[id]) && c->buildings[id].state == BuildingStateInUse) {
             list[count++] = id;
         }
     }
@@ -184,7 +182,7 @@ void DestroyBestHouses(GodEffectContext *c)
         /* Native resumes at record 21 regardless of where the first twenty were found. */
         for (int32_t id = HouseList + 1; id < Records; ++id) {
             const GodEffectBuilding *b = &c->buildings[id];
-            if (!IsHouse(b) || b->state != StateInUse ||
+            if (!IsHouse(b) || b->state != BuildingStateInUse ||
                 c->buildings[list[HouseList - 1]].subtype >= b->subtype) {
                 continue;
             }
@@ -231,7 +229,7 @@ void Hailstorm(GodEffectContext *c)
         }
         RandomGeneratorAdvance(c->random);
         roll = c->random->values->random1_15Bit % 100u;
-        if (w->actionState == 8) {
+        if (w->actionState == AnimalActionIdle) {
             chance = 0x19;
         } else if (type == Archer || type == Infantry || type == Charioteer ||
                    (type > EnemyArcher - 1 && type < KingdomSoldier + 1) || type == BedouinInfantry) {
@@ -295,8 +293,8 @@ void FrogPlague(GodEffectContext *c, int32_t strength)
 /* 0x004C3ED0: destroy every building of one random present industry. */
 uint32_t PtahMajorCurse(GodEffectContext *c)
 {
-    int32_t types[6] = { 0xa1, 0xa2, 0x6d, 0x4a, 0x6f, 0x71 };
-    static const int32_t industries[6] = { 0x15, 0x12, 0x0b, -1, 0x11, 0x13 };
+    int32_t types[6] = { GoldMine, GemstoneMine, ClayPit, Shipwright, Weaver, Jeweler };
+    static const int32_t industries[6] = { Gold, Gems, Clay, -1, Linen, LuxuryGoods };
     int32_t count = 0, seen = 0, roll;
 
     for (int32_t i = 0; i < 6; ++i) {
@@ -323,7 +321,7 @@ uint32_t PtahMajorCurse(GodEffectContext *c)
                 return 0;
             }
             for (int32_t id = 1; id < Records; ++id) {
-                if (c->buildings[id].state == StateInUse && c->buildings[id].type == type) {
+                if (c->buildings[id].state == BuildingStateInUse && c->buildings[id].type == type) {
                     BuildingDestroyByFire(l, id, 0);
                     BuildingDestroyLinkedParts(l, id, 1);
                 }
@@ -347,10 +345,10 @@ void PtahMinorCurse(GodEffectContext *c, int32_t destroy)
     for (int32_t id = 1; id < Records; ++id) {
         const GodEffectBuilding *b = &c->buildings[id];
         int32_t total = 0;
-        if (b->state != StateInUse || !IsYard(b)) {
+        if (b->state != BuildingStateInUse || !IsYard(b)) {
             continue;
         }
-        for (int32_t resource = 1; resource < 0x24; ++resource) {
+        for (int32_t resource = Grain; resource < 0x24; ++resource) {
             total += StorageyardResourceAmount(LocalRecords(c), id, resource);
         }
         if (most <= total) {

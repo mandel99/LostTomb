@@ -7,6 +7,8 @@
 #include "runtime/NativeLeafQueries.h"
 #include "population/AgeCounts.h"
 #include "ui/MessageIds.h"
+#include "building/BuildingTypeIds.h"
+#include "walker/WalkerMotionIds.h"
 
 /* Native callees of other functions in this file stay separate calls, as in
    the original, instead of being inlined into their callers. */
@@ -79,7 +81,7 @@ MigrationOutOfLine void MigrationCreateImmigrants(
     const MigrationCity *city = &context->cities[playerId];
     int32_t walkerId = WalkerCreate(context->walkerCreate,
         (uint8_t)playerId, MigrationWalkerImmigrant,
-        city->entryPointX, city->entryPointY, 0);
+        city->entryPointX, city->entryPointY, WalkerDirectionTop);
     MigrationHouse *house = &context->buildings[buildingId];
     WalkerQueryRecord *walker = &context->walkerCreate->walkers[walkerId];
     uint8_t delay;
@@ -270,7 +272,7 @@ MigrationOutOfLine void MigrationCreateEmigrants(
     /* Cleanup can change the house coordinates and the current player. */
     walkerId = WalkerCreate(context->walkerCreate,
         (uint8_t)*context->currentPlayer, MigrationWalkerEmigrant,
-        house->x, house->y, 0);
+        house->x, house->y, WalkerDirectionTop);
     walker = &context->walkerCreate->walkers[walkerId];
     walker->actionState = MigrationActionCreated;
     walker->waitTicks = 0;
@@ -372,7 +374,7 @@ MigrationOutOfLine void PopulationManagerUpdateMigration(
         city->immigrationDuration = OppositeDirectionDelay;
     }
     if (previous != city->migrationPercentage) {
-        HousingMigrationPostMessage(context->warnings, 0);
+        HousingMigrationPostMessage(context->warnings, BuildingNone);
     }
 }
 

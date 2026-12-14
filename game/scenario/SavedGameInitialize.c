@@ -1,6 +1,7 @@
 #include "scenario/SavedGameInitialize.h"
 
 #include <string.h>
+#include "map/OrientationIds.h"
 
 static void RunStep(SavedGameInitializeContext *c,
     enum SavedGameInitializeStep step)
@@ -44,7 +45,7 @@ void SavedGameInitialize(SavedGameInitializeContext *c)
     }
     RunRange(c, InitFlag, InitCultureCoverage);
     if (*c->cityViewOrientation < 0 || *c->cityViewOrientation > 6)
-        *c->cityViewOrientation = 0;
+        *c->cityViewOrientation = OrientationTop;
     *c->mapViewOrientation = *c->cityViewOrientation;
     RunRange(c, InitObeliskScripts, InitBuildingTiles);
     if (*c->fileVersion < 0x8d) {

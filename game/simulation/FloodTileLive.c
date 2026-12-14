@@ -4,6 +4,7 @@
 #include "ui/CityUndoLive.h"
 #include "building/BuildingStateIds.h"
 #include <stddef.h>
+#include "walker/WalkerTypeIds.h"
 
 _Static_assert(sizeof(FloodTilePlayer)==0x49d8, "player stride");
 _Static_assert(offsetof(FloodTilePlayer,floodFarmPolicy)==0x4998,"policy offset");
@@ -33,14 +34,14 @@ static int32_t FarmOrigin(const FloodTileLiveContext *c,const BuildingTypeRecord
 static int ExemptBuilding(int16_t type)
 {
     switch(type) {
-    case 0x63: case 0x58: case 0x59: case 0x5d: case 0x51: case 0x5a: case 0x8a: return 1;
+    case BurningRuin: case NativeHut: case NativeMeeting: case NativeCrops: case ArchitectPost: case WaterLift: case Roadblock: return 1;
     default: return 0;
     }
 }
 static int StrandedType(uint8_t type)
 {
     switch(type) { /* byte dispatch table at 0x004BE054 */
-    case 0x14: case 0x19: case 0x4d: case 0x4e: case 0x64: case 0x65: return 1;
+    case TradeShip: case FishingBoat: case Transport: case Warship: case EgyptianWarship: case EgyptianTransport: return 1;
     default: return 0;
     }
 }
@@ -115,10 +116,10 @@ void FloodTileUpdateLive(FloodTileLiveContext *c,
             BuildingTypeRecord *b=&c->buildings[id];
             if(!ExemptBuilding(b->buildingType) && b->state!=BuildingStateDeletedByPlayer) {
                 if((uint8_t)BuildingIsFarm(c->buildings,id)==0) {
-                    b->state=6; b->renderTintBf=1;
+                    b->state=BuildingStateDeletedByPlayer; b->renderTintBf=1;
                 } else {
                     FloodTilePlayer *p=&c->players[*c->currentPlayer];
-                    if(p->floodFarmPolicy!=0) { p->floodFarmPolicy=2; b->state=6; }
+                    if(p->floodFarmPolicy!=0) { p->floodFarmPolicy=2; b->state=BuildingStateDeletedByPlayer; }
                     else {
                         int32_t start=FarmOrigin(c,b);
                         int full=1;

@@ -2,14 +2,15 @@
 #include "walker/WalkerActionIds.h"
 #include "building/BuildingTypeIds.h"
 #include <stddef.h>
+#include "commerce/ResourceIds.h"
 _Static_assert(offsetof(BuildingTypeRecord,destinationPayloadTotal)==0x106,"payload total");
 _Static_assert(offsetof(WalkerQueryRecord,entertainmentBuildingId)==0x5e,"delivery destination");
 static int UsesResourceModel(int32_t type){
-    if(type>=0x6e&&type<=0x72)return 1;
-    switch(type){case 0x20:case 0x2f:case 0x33:case 0x35:case 0x4a:case 0xb1:case 0xb2:case 0xbb:case 0xbc:case 0xbd:case 0xc2:case 0xcb:case 0xcc:case 0xcd:case 0xe2:case 0xe7:case 0xe8:case 0xe9:return 1;default:return 0;}
+    if(type>=0x6e&&type<=Potter)return 1;
+    switch(type){case SenetHouse:case Mortuary:case ScribalSchool:case Library:case Shipwright:case CarpentersGuild:case BricklayersGuild:case VillagePalaceUp:case TownPalaceUp:case CityPalace:case CattleRanch:case PapyrusMaker:case Brickworks:case ChariotMaker:case Zoo:case ArtisansGuild:case LampMaker:case PaintMaker:return 1;default:return 0;}
 }
 /* Native jump table at 0048B22C, keys 1..26. */
-static const int8_t resourceMap[26]={16,-1,24,20,11,25,12,10,14,18,22,23,9,28,21,17,29,30,-1,32,2,8,31,13,33,34};
+static const int8_t resourceMap[26]={Flax,-1,PlainStone,Wood,Clay,Limestone,Bricks,Weapons,Barley,Gems,Reeds,Papyrus,Straw,Chariots,Gold,Linen,Copper,Sandstone,-1,Henna,Meat,GameMeat,Oil,Pottery,Paint,Lamps};
 void DeliveryFinishLive(DeliveryFinishLiveState *c,int32_t amount,uint32_t walker,uint32_t mode){
     WalkerQueryRecord *w=&c->destination->walkers[walker];BuildingTypeRecord *b=&c->buildings[w->entertainmentBuildingId];
     if(UsesResourceModel(b->buildingType)){

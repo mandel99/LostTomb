@@ -5,6 +5,7 @@
 
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
+#include "building/BuildingTypeIds.h"
 
 _Static_assert(sizeof(BastBuilding) == BastBuildingBytes,
                "native building stride");
@@ -62,11 +63,11 @@ void BastMajorBlessing(BastBlessingState *state)
         int32_t type = building->type;
 
         if (building->state != BuildingStateInUse ||
-            !((type >= 10 && type <= 29) || type == 70)) {
+            !((type >= 10 && type <= HousePalatialEstate) || type == Bazaar)) {
             continue;
         }
 
-        if (type >= 10 && type <= 29) {
+        if (type >= 10 && type <= HousePalatialEstate) {
             int32_t slot;
             for (slot = 0; slot < 12; ++slot) {
                 int32_t requirement;
@@ -103,7 +104,7 @@ void BastMajorBlessing(BastBlessingState *state)
                     continue;
                 }
 
-                if (resource >= 1 && resource <= 8) {
+                if (resource >= 1 && resource <= GameMeat) {
                     amount = resource == Grain ? 800 : 600;
                 } else {
                     amount = 400;

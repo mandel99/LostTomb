@@ -7,6 +7,7 @@
 #include "walker/CrossCountrySetup.h"
 #include "building/BuildingStateIds.h"
 #include "building/BuildingTypeIds.h"
+#include "walker/WalkerMotionIds.h"
 
 static LifecycleCity *CurrentCity(const LifecycleContext *c)
 {
@@ -278,7 +279,7 @@ __declspec(noinline) void BuildingSpawnDust(LifecycleContext *c, int32_t x, int3
 
     for (int32_t i = 0; i < count; ++i) {
         const int32_t id = WalkerCreate(c->walkerCreate, (uint8_t)*c->currentPlayer,
-            Explosion, center + x, y + center, 0);
+            Explosion, center + x, y + center, WalkerDirectionTop);
         if (id != 0) {
             LifecycleWalker *w = &c->walkers[id];
             w->crossX = (int16_t)(w->crossX + pixel);

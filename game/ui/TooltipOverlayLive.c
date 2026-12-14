@@ -91,15 +91,15 @@ int32_t TooltipHandleOverlayLive(const TooltipOverlayLive *c){
         else{len=StatusLogIntegerToText(c->integerText,v,0,0);CopyCstr(c->composed,c->integerText);entry=0x2d;}break;
     case OverlayDisease:c->disease(c->userData,id);break;
     case OverlayMalaria:c->malaria(c->userData,id);break;
-    case OverlayGrain:c->goods(c->userData,id,1,0,&len);break;
-    case OverlayChickpeas:c->goods(c->userData,id,3,2,&len);break;
-    case OverlayPomegranates:c->goods(c->userData,id,6,5,&len);break;
-    case OverlayFigs:c->goods(c->userData,id,2,1,&len);break;
-    case OverlayMeat:c->goods(c->userData,id,4,3,&len);break;
-    case OverlayPottery:c->goods(c->userData,id,13,9,&len);break;
-    case OverlayJewelry:c->goods(c->userData,id,19,11,&len);break;
-    case OverlayLinen:c->goods(c->userData,id,17,10,&len);break;
-    case OverlayBeer:c->goods(c->userData,id,15,8,&len);break;
+    case OverlayGrain:c->goods(c->userData,id,Grain,0,&len);break;
+    case OverlayChickpeas:c->goods(c->userData,id,Lettuce,2,&len);break;
+    case OverlayPomegranates:c->goods(c->userData,id,Figs,5,&len);break;
+    case OverlayFigs:c->goods(c->userData,id,Meat,1,&len);break;
+    case OverlayMeat:c->goods(c->userData,id,Chickpeas,3,&len);break;
+    case OverlayPottery:c->goods(c->userData,id,Pottery,9,&len);break;
+    case OverlayJewelry:c->goods(c->userData,id,LuxuryGoods,11,&len);break;
+    case OverlayLinen:c->goods(c->userData,id,Linen,10,&len);break;
+    case OverlayBeer:c->goods(c->userData,id,Beer,8,&len);break;
     case OverlayBazaarAccess:{
         /* Native switch at 4CA37C maps resources 1..8 to sequential food slots. */
         int32_t pop=b->housePopulation;if(pop<=0)return 0;

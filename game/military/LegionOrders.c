@@ -135,7 +135,7 @@ void FormationUpdateRecruitType(const LegionNativeContext *c,
     const BuildingTypeRecord *fort = &c->buildings[buildingId];
     NativeLegionRecord *legion = &c->formations[fort->formationId];
     int32_t excess;
-    legion->recruitType = 0;
+    legion->recruitType = LegionRecruitNone;
     if (legion->deploymentBlocked == 0 || legion->cursedBySeth != 0)
         return;
     if (legion->memberCount == legion->maximumWalkers)
@@ -319,7 +319,7 @@ void LegionOrderButtonBorrowed(const LegionOrderBorrowedState *s)
     if(*f->availability>=0 || *s->commandLocked!=0)return;
     uint32_t mode=*s->buttonParameter;
     int16_t order;
-    if(mode==3){order=*f->order;if(order!=6)*f->previousOrder=order;}
+    if(mode==3){order=*f->order;if(order!=FormationLayoutMopUp)*f->previousOrder=order;}
     if(*f->kind==Charioteer &&
         *OrderWalkerField(w,(uint32_t)(int32_t)f->walkers[0],w->actionState)==19 && mode!=1){
         uint32_t selected=*s->currentWalkerId;
@@ -345,19 +345,19 @@ void LegionOrderButtonBorrowed(const LegionOrderBorrowedState *s)
         }
     }
     switch(mode){
-    case 0:*f->order=*f->alternateOrder!=0?2:1;(void)NativeReturnZero0047d350();break;
+    case 0:*f->order=*f->alternateOrder!=0?FormationLayoutTightLineTurned:FormationLayoutTightLine;(void)NativeReturnZero0047d350();break;
     case 1:
         if(*f->kind==Charioteer){
-            if(*f->moveOrderActive==0){order=*f->order;if(order!=0)*f->resumeOrder=order;*f->order=0;}
-        }else *f->order=*f->alternateOrder!=0?4:3;
+            if(*f->moveOrderActive==0){order=*f->order;if(order!=FormationLayoutColumn)*f->resumeOrder=order;*f->order=FormationLayoutColumn;}
+        }else *f->order=*f->alternateOrder!=0?FormationLayoutLooseLineTurned:FormationLayoutLooseLine;
         (void)NativeReturnZero0047d350();break;
-    case 2:*f->order=15;(void)NativeReturnZero0047d350();break;
-    case 3:*f->order=6;(void)NativeReturnZero0047d350();break;
+    case 2:*f->order=FormationLayoutCharge;(void)NativeReturnZero0047d350();break;
+    case 3:*f->order=FormationLayoutMopUp;(void)NativeReturnZero0047d350();break;
     default:break;
     }
     *s->activeFormationId=s->formationId;order=*f->order;
-    if(order==6){*f->task=UINT32_MAX;*s->sidebarUpdateCode=1;*s->redrawRequested=1;return;}
-    if(order==0){*f->task=UINT32_MAX;*s->sidebarUpdateCode=0x49;*s->redrawRequested=1;return;}
+    if(order==FormationLayoutMopUp){*f->task=UINT32_MAX;*s->sidebarUpdateCode=1;*s->redrawRequested=1;return;}
+    if(order==FormationLayoutColumn){*f->task=UINT32_MAX;*s->sidebarUpdateCode=0x49;*s->redrawRequested=1;return;}
     if(*f->moveOrderActive!=0){*s->sidebarUpdateCode=9;if(*s->buttonParameter!=1)*s->sidebarUpdateCode=0x1e;}
     else *s->sidebarUpdateCode=0x1e;
     *s->redrawRequested=1;*f->task=UINT32_MAX;
@@ -395,15 +395,15 @@ void LegionOrderToggleBorrowed(const LegionToggleBorrowedState *state)
     if (*state->commandLocked != 0u) return;
     *state->alternateOrder = (uint8_t)(1u - *state->alternateOrder);
     switch (*state->chosenOrder) {
-        case 1:
-        case 2:
+        case FormationLayoutTightLine:
+        case FormationLayoutTightLineTurned:
             *state->buttonParameter = 0;
             break;
-        case 3:
-        case 4:
+        case FormationLayoutLooseLine:
+        case FormationLayoutLooseLineTurned:
             *state->buttonParameter = 1;
             break;
-        case 15:
+        case FormationLayoutCharge:
             *state->buttonParameter = 2;
             break;
         default:

@@ -14,7 +14,7 @@ static int16_t Get16(const uint8_t *p){return (int16_t)((uint16_t)p[0]|((uint16_
 static void Turn(uint8_t *p){*p=(uint8_t)(*p+2);if(*p>6)*p=0;}
 static int32_t Probe(WalkerNavigationLive2 *c,BuildingTypeRecord *b,uint8_t dir,int32_t n){
     int32_t x=b->x,y=b->y;
-    switch(dir){case 0:y-=n;break;case 2:x+=n;break;case 4:y+=n;break;case 6:x-=n;break;default:break;}
+    switch(dir){case WalkerDirectionTop:y-=n;break;case WalkerDirectionRight:x+=n;break;case WalkerDirectionBottom:y+=n;break;case WalkerDirectionLeft:x-=n;break;default:break;}
     if(x<0)x=0;
     if(y<0)y=0;
     if(x>=*c->width)x=*c->width-1;
@@ -36,7 +36,7 @@ int32_t WalkerFindNearestEnemyCandidate(WalkerNavigationLive2 *c,int32_t x,int32
         WalkerQueryRecord *w=&c->walkers[i];
         if(w->state!=WalkerStateAlive||w->actionState==WalkerActionDying)continue;
         uint8_t t=w->type;
-        if(!((t>=0x2b&&t<=0x39)||t==99||(uint8_t)WalkerTypeIsDangerousAnimal(t))&&!(w->type==IndigenousNative&&w->actionState==IndigenousNativeActionGoingToAlert))continue;
+        if(!((t>=0x2b&&t<=KingdomSoldier)||t==BedouinInfantry||(uint8_t)WalkerTypeIsDangerousAnimal(t))&&!(w->type==IndigenousNative&&w->actionState==IndigenousNativeActionGoingToAlert))continue;
         int32_t dx=Delta(x,w->x),dy=Delta(y,w->y);*c->distanceX=dx;*c->distanceY=dy;
         int32_t d=dx>=dy?dx:dy;
         int32_t target=Get32(c->formationTargets+group*0x90);

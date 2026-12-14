@@ -5,7 +5,7 @@ _Static_assert(sizeof(void *) != 4 ||
     sizeof(ScenarioPlayerRuntime) == 0x49d8,
     "native city-player stride changed");
 _Static_assert(offsetof(ScenarioPlayerRuntime, exitX) == 0x2778 &&
-    offsetof(ScenarioPlayerRuntime, quakeX) == 0x2780 &&
+    offsetof(ScenarioPlayerRuntime, landExitX) == 0x2780 &&
     offsetof(ScenarioPlayerRuntime, treasuryCopy) == 0x2cbc,
     "native city-player field offsets changed");
 
@@ -62,11 +62,11 @@ void ScenarioInitCustom(ScenarioInitCustomContext *context)
         context->quakeCoordinates[0] = exitX;
         context->quakeCoordinates[1] = exitY;
     }
-    player->quakeX = (uint8_t)context->quakeCoordinates[0];
-    player->quakeY = (uint8_t)context->quakeCoordinates[1];
+    player->landExitX = (uint8_t)context->quakeCoordinates[0];
+    player->landExitY = (uint8_t)context->quakeCoordinates[1];
     player->quakeGridOffset = (int32_t)(*context->mapGridStart +
-        (uint32_t)(int32_t)(int16_t)player->quakeX +
-        (uint32_t)((int32_t)(int16_t)player->quakeY * 228));
+        (uint32_t)(int32_t)(int16_t)player->landExitX +
+        (uint32_t)((int32_t)(int16_t)player->landExitY * 228));
 
     funds = AdjustByPercentage(*context->initialFunds,
         context->difficultyPercentages[*context->difficultyIndex]);

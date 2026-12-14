@@ -6,6 +6,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "editor/EmpireEditorToolIds.h"
 
 _Static_assert(offsetof(EmpireObjectRecord, imageId) == 0x0c &&
     offsetof(EmpireObjectRecord, secondaryX) == 0x14 &&
@@ -93,7 +94,7 @@ void EmpireObjectPlace(const EmpireObjectPlaceContext *c,
     r->imageWidth = (uint16_t)w;
     r->imageHeight = (uint16_t)h;
     if (rebuild) {
-        r->cityType = 3;
+        r->cityType = EmpireCityEgyptianTrade;
         o->rebuildRoutes(o->userData);
         o->refreshCities(o->userData);
     }
@@ -163,7 +164,7 @@ void EmpireEditorTool(const EmpireEditorButtons *b)
         *b->redrawRequested = 1;
         return;
     }
-    if (*b->tool == 2) {
+    if (*b->tool == EmpireEditorToolObjectSelected) {
         const int32_t selected = *b->selectedObject;
         EmpireObjectRecord *object = EditorObject(b, selected);
         if (object->inUse != 0) {
@@ -174,7 +175,7 @@ void EmpireEditorTool(const EmpireEditorButtons *b)
                 *b->selectedImage = image;
                 return;
             }
-            if (object->kind == 0) {
+            if (object->kind == EmpireObjectOrnament) {
                 const int32_t image = *b->imageBase + object->imageOffset;
                 if (image < *b->imageLimit) {
                     *b->selectedImage = image;
@@ -216,7 +217,7 @@ void EmpireEditorStepImage(const EmpireEditorButtons *b)
     *b->selectedImage = image;
     if (image > limit) *b->selectedImage = image = base;
     if (image < base) *b->selectedImage = image = limit;
-    if (*b->tool == 2) {
+    if (*b->tool == EmpireEditorToolObjectSelected) {
         EmpireObjectRecord *object = EditorObject(b, *b->selectedObject);
         if (object->inUse != 0) {
             object->imageId = (uint16_t)image;

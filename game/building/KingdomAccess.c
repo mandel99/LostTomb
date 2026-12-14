@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include "ui/MessageIds.h"
 #include "building/BuildingStateIds.h"
+#include "ui/WarningIds.h"
 
 _Static_assert(sizeof(BuildingTypeRecord)==264 &&
     offsetof(BuildingTypeRecord,roadNetworkId)==0x14 &&
@@ -48,7 +49,7 @@ void BuildingRemoveHighestSerial(BuildingAccessContext *c)
     BuildingTypeRecord *const b=&c->buildings[chosen];
     *c->eventPopup=1;
     ops->postMessage(ops->userData,MessageKingdomRoadBlocked,0,b->gridOffset,0,0);
-    b->state=4;
+    b->state=BuildingStateRubble;
     *c->removalUndo=0;
     if (b->buildingType==GatehouseUp) ops->removeSpecial(ops->userData,chosen);
     else ops->removeFootprint(ops->userData,chosen,b->x,b->y,b->size,b->size);
@@ -140,7 +141,7 @@ static void UpdateHouse(BuildingAccessContext *c,
                     b->x,b->y,b->housePopulation);
                 b->housePopulation=0;b->accessFailureTicks=0;
             }
-            b->state=2;
+            b->state=BuildingStateUndo;
         }
     } else {
         const uint32_t tile=(uint32_t)*map.lastTile;
@@ -152,7 +153,7 @@ static void UpdateHouse(BuildingAccessContext *c,
             timer=(uint16_t)(timer+1u);b->accessFailureTicks=timer;
             if ((int16_t)timer>8) {
                 b->accessFailureTicks=0;
-                if (empty) b->state=2;
+                if (empty) b->state=BuildingStateUndo;
             }
         } else {
             b->distanceFromEntry=(int16_t)c->access->routingDistance[tile];
@@ -224,8 +225,8 @@ void BuildingUpdateKingdomAccess(BuildingAccessContext *c)
     }
     if (c->access->routingDistance[Player(c)->kingdomExitTile]!=0) {
         if (pending) {
-            ops->postProblem(ops->userData,63,0,0);
-            ops->postProblem(ops->userData,64,0,0);
+            ops->postProblem(ops->userData,WarningCityPartIsolatedFromKingdomRoad,0,0);
+            ops->postProblem(ops->userData,WarningSectorStagnatesUntilAccessRestored,0,0);
             CityViewFocusTile(c->view,(int32_t)pending,
                 c->access->resultX,c->access->resultY);
         }

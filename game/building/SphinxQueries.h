@@ -1,10 +1,9 @@
 #pragma once
 
 #include <stdint.h>
+#include "walker/WalkerTypeIds.h"
 
 enum { SphinxWorkSpotCount = 22 };
-enum { WalkerCarpenter = 79 };
-
 typedef struct SphinxWorkSpot {
     int32_t stage;
     int32_t walkerType;

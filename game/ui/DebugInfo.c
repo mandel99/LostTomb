@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
+#include "walker/WalkerMotionIds.h"
 
 static void Center(const DebugInfoText *c, const char *text,
     int32_t x, int32_t y, int32_t width, int32_t font, uint32_t color)
@@ -387,7 +388,7 @@ static void BuildingDrawnobuildinginfo(const DebugBuildingContext *s, int32_t y)
     BuildingNum(s, s->buildings[s->undoIds[0]].state, " = alive", DebugColumnLeft, y + 240, DebugColorLabel);
     BuildingNum(s, s->undoBuildings[0].state, " = alive", DebugColumnRight, y + 240, DebugColorLabel);
     *c->ui->drawing->cursorX = 0;
-    for (int32_t direction = 0; direction < 8; direction++) {
+    for (int32_t direction = WalkerDirectionTop; direction < 8; direction++) {
         BuildingNum(s, s->waterRouting[(*s->selectedGrid) + s->directionDeltas[direction]], ",", *c->ui->drawing->cursorX + 8, y + 260, DebugColorValue);
     }
     BuildingNum(s, (*s->redraw), " = redraw", DebugColumnRight, y + 280, DebugColorLabel);
@@ -473,29 +474,29 @@ static void BuildingDrawbuildingstock(const DebugBuildingContext *s, const Debug
 
 static int32_t BuildingShowsrawmaterials(int32_t type)
 {
-    if (type >= 110 && type <= 114) {
+    if (type >= 110 && type <= Potter) {
         return 1;
     }
     switch (type) {
-        case 32:
-        case 47:
-        case 51:
-        case 53:
-        case 74:
-        case 113:
-        case 177:
-        case 178:
-        case 187:
-        case 188:
-        case 189:
-        case 194:
-        case 203:
-        case 204:
-        case 205:
-        case 226:
-        case 231:
-        case 232:
-        case 233:
+        case SenetHouse:
+        case Mortuary:
+        case ScribalSchool:
+        case Library:
+        case Shipwright:
+        case Jeweler:
+        case CarpentersGuild:
+        case BricklayersGuild:
+        case VillagePalaceUp:
+        case TownPalaceUp:
+        case CityPalace:
+        case CattleRanch:
+        case PapyrusMaker:
+        case Brickworks:
+        case ChariotMaker:
+        case Zoo:
+        case ArtisansGuild:
+        case LampMaker:
+        case PaintMaker:
             return 1;
         default:
             return 0;

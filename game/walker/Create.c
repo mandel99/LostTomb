@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "walker/WalkerStateIds.h"
+#include "walker/WalkerMotionIds.h"
 
 _Static_assert(sizeof(WalkerQueryRecord) == 0x184 &&
     offsetof(WalkerQueryRecord, state) == 0x0e &&
@@ -44,7 +45,7 @@ int32_t WalkerCreate(WalkerCreateContext *context,
         }
 
         memset(walker, 0, sizeof(*walker));
-        walker->state = 1;
+        walker->state = WalkerStateAlive;
         walker->owner = owner;
         walker->type = (uint8_t)type;
         walker->useCrossCountry = 0;
@@ -115,19 +116,19 @@ void WalkerReservedInitialize(
     ScenarioInvasionAmountsClear(context->invasionReset);
 
     for (tag = 1; tag <= 3; ++tag) {
-        walkerId = WalkerCreate(create, 1, MapFlag, -1, -1, 0);
+        walkerId = WalkerCreate(create, 1, MapFlag, -1, -1, WalkerDirectionTop);
         create->walkers[walkerId].countingAction00b = (uint8_t)tag;
     }
 
-    (void)WalkerCreate(create, 1, MapFlag, -1, -1, 0);
+    (void)WalkerCreate(create, 1, MapFlag, -1, -1, WalkerDirectionTop);
 
     for (tag = 0x0c; tag <= 0x20; ++tag) {
-        walkerId = WalkerCreate(create, 1, MapFlag, -1, -1, 0);
+        walkerId = WalkerCreate(create, 1, MapFlag, -1, -1, WalkerDirectionTop);
         create->walkers[walkerId].countingAction00b = (uint8_t)tag;
     }
 
     for (tag = 0x32; tag <= 0x41; ++tag) {
-        walkerId = WalkerCreate(create, 1, MapFlag, -1, -1, 0);
+        walkerId = WalkerCreate(create, 1, MapFlag, -1, -1, WalkerDirectionTop);
         create->walkers[walkerId].countingAction00b = (uint8_t)tag;
     }
 }

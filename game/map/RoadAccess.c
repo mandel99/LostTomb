@@ -2,6 +2,7 @@
 #include "map/TerrainFlags.h"
 #include "building/BuildingTypeIds.h"
 #include "scenario/PlayerRecord.h"
+#include "map/OrientationIds.h"
 
 /* Reused complete prior game/Map/RoadAccess.c algorithms. */
 enum {
@@ -88,7 +89,7 @@ int32_t MapHasRoadAccessTempleComplex(RoadAccessContext *c,
 {
     int32_t rows, columns, startX, startY;
     int32_t best = RankNone, bestOffset = -1;
-    if (orientation == 0 || orientation == 4) {
+    if (orientation == OrientationTop || orientation == OrientationBottom) {
         rows = 9; columns = 15; startX = x - 1; startY = y - 3;
     } else {
         rows = 15; columns = 9; startX = x - 3; startY = y - 1;

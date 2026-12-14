@@ -1,5 +1,6 @@
 #include "walker/AnimalChoices.h"
 #include "map/ReachabilityVariants.h"
+#include "walker/WalkerActionIds.h"
 int32_t AnimalFindCandidate(const AnimalCandidateContext *c,int32_t x,int32_t y,int32_t index,int32_t fromX,int32_t fromY,int8_t kind)
 {
     const AnimalRoutingContext *r=c->routing;
@@ -26,9 +27,9 @@ void AnimalChooseAction(const AnimalActionContext *c,int32_t walkerId)
 {
     int32_t weights[4];
     switch(c->walkers[walkerId].actionState) {
-    case 8:case 25:weights[0]=50;weights[1]=50;weights[2]=0;weights[3]=0;break;
-    case 19:weights[0]=75;weights[1]=5;weights[2]=20;weights[3]=0;break;
-    case 26:weights[0]=90;weights[1]=1;weights[2]=9;weights[3]=0;break;
+    case AnimalActionIdle:case PredatorActionChasing:weights[0]=50;weights[1]=50;weights[2]=0;weights[3]=0;break;
+    case HerdAnimalActionGrazingAlt:weights[0]=75;weights[1]=5;weights[2]=20;weights[3]=0;break;
+    case PredatorActionYawning:weights[0]=90;weights[1]=1;weights[2]=9;weights[3]=0;break;
     default:weights[0]=29;weights[1]=70;weights[2]=0;weights[3]=1;break;
     }
     const RandomGeneratorContext *r=c->random;

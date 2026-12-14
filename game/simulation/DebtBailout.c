@@ -35,7 +35,7 @@ void CityDebtBailoutTick(const DebtBailoutState *s,
         if (*s->bailoutAmount >= 1) {
             *s->eventPopup = 1;
             if (p->initialRank != 10) {
-                o->post(o->userData, 0x73);
+                o->post(o->userData, MessageAdditionalFunds);
                 o->reduceProsperity(o->userData);
             } else {
                 message = MessageOutOfMoney;

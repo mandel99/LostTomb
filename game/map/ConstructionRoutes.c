@@ -4,6 +4,7 @@
 #include "core/MemoryFill.h"
 #include "map/FerryRouting.h"
 #include <stddef.h>
+#include "map/OrientationIds.h"
 
 _Static_assert(sizeof(void *)!=4 || offsetof(FloodTile,isFloodplain)==24,
     "native flood-object BYTE18");
@@ -55,7 +56,7 @@ uint32_t MapCanPlaceRoadOnCanalObject(
     if(image==52 || image==48) side=0;
     else if(image==54 || image==50) side=1;
     else return 0;
-    if(*c->orientation==2 || *c->orientation==6) side^=1u;
+    if(*c->orientation==OrientationRight || *c->orientation==OrientationLeft) side^=1u;
     if(side){
         if(c->terrain[tile-228u]&TerrainFlagRoad) return 0;
         if(SignedBits(c->distances[tile-228u])>0) return 0;
@@ -95,7 +96,7 @@ uint32_t MapCanPlaceCanalOnRoad(
     case 1:case 3:case 9:case 11:side=0;break;
     default:return 0;
     }
-    if(*c->orientation==2 || *c->orientation==6) side^=1u;
+    if(*c->orientation==OrientationRight || *c->orientation==OrientationLeft) side^=1u;
     if(side){
         if(c->terrain[tile-228u]&TerrainFlagCanal) return 0;
         return (c->terrain[tile+228u]&TerrainFlagCanal)==0;

@@ -30,7 +30,7 @@ int32_t MonumentsOverseerBurialGoodsResourceAt(const int32_t *required, int32_t 
 {
     int32_t count = 0;
     if (MonumentCountProvisionKinds(required, 0) == 0) return 0;
-    for (int32_t resource = 1; resource < BurialGoodsKindCount; ++resource) {
+    for (int32_t resource = Grain; resource < BurialGoodsKindCount; ++resource) {
         if (required[resource] > 0) ++count;
         if (count == n) return resource;
     }

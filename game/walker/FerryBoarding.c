@@ -1,16 +1,13 @@
 /* Boarding of queued passengers onto a ferry. */
 #include "walker/FerryBoarding.h"
+#include "walker/WalkerStateIds.h"
+#include "walker/WalkerTypeIds.h"
 
 enum {
     WalkerRecords = 2000,
-    StateActive = 1,
     ActionWaiting = 7,
     ActionOnBoard = 6,
-    TypeDonkey = 0x15,
-    TypeDeliveryBoy = 0x42,
-    TypeTrain56 = 0x56,
-    TypeTrain60 = 0x60
-};
+    };
 
 static void Detach(FerryBoardingContext *c, int32_t walkerId)
 {
@@ -24,9 +21,9 @@ static void DetachFollowers(FerryBoardingContext *c, int32_t leader)
     for (int32_t id = 1; id < WalkerRecords; ++id) {
         int32_t found;
         switch (c->walkers[id].type) {
-        case TypeDonkey: found = CaravanLeaderOfDonkey(c->walkers, id); break;
-        case TypeDeliveryBoy: found = DeliveryBoyFindBuyer(c->walkers, id); break;
-        case TypeTrain56: case TypeTrain60: found = WalkerTrainLeader(c->walkers, id); break;
+        case CaravanDonkey: found = CaravanLeaderOfDonkey(c->walkers, id); break;
+        case DeliveryBoy: found = DeliveryBoyFindBuyer(c->walkers, id); break;
+        case Sled: case SledPuller: found = WalkerTrainLeader(c->walkers, id); break;
         default: continue;
         }
         if (found == leader) {
@@ -50,7 +47,7 @@ void FerryBoardPassengers(FerryBoardingContext *c, int32_t ferryWalkerId,
         const int32_t id = RingQueuePop(queue);
         WalkerQueryRecord *w = &c->walkers[id];
 
-        if (w->state != StateActive || w->actionState != ActionWaiting) {
+        if (w->state != WalkerStateAlive || w->actionState != ActionWaiting) {
             continue;
         }
         w->actionState = ActionOnBoard;

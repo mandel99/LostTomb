@@ -12,6 +12,8 @@
 #include "military/FormationIds.h"
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
+#include "building/BuildMenuIds.h"
+#include "commerce/TradeIds.h"
 
 _Static_assert(sizeof(BuildingInfoLiveState)==224,"native info state");
 _Static_assert(offsetof(BuildingInfoLiveState,advisorButtons)==48,"advisor DWORDs");
@@ -118,10 +120,10 @@ void BuildingInfoLiveToggleResource(BuildingInfoLiveContext *c)
     } else resource=c->foods[ordinal-1u];
     uint8_t *policy=&c->storage[owner].resourceState[resource];
     switch(*policy) {
-    case 0:*policy=IsBazaar(LocalInfoBuilding(c)->buildingType)?1:2;break;
-    case 1:*policy=0;break;
-    case 2:*policy=3;break;
-    case 3:*policy=1;break;
+    case StorageOrderAccept:*policy=IsBazaar(LocalInfoBuilding(c)->buildingType)?StorageOrderRefuse:StorageOrderGet;break;
+    case StorageOrderRefuse:*policy=StorageOrderAccept;break;
+    case StorageOrderGet:*policy=StorageOrderEmpty;break;
+    case StorageOrderEmpty:*policy=StorageOrderRefuse;break;
     default:break;
     }
     *c->redrawRequested=1;
@@ -158,11 +160,11 @@ static void OrderState(BuildingInfoLiveContext *c,
     int32_t storageText)
 {
     switch(s->resourceState[resource]) {
-    case 0:OrderLimit(c,s->acceptAmount[resource]<=2400?32:18,
+    case StorageOrderAccept:OrderLimit(c,s->acceptAmount[resource]<=2400?32:18,
         s->acceptAmount[resource],28,storageText,x,y);break;
-    case 1:Label(c,99,8,c->window->x+x,y,*c->fontRed);break;
-    case 2:OrderLimit(c,19,s->getAmount[resource],31,storageText,x,y);break;
-    case 3:Label(c,99,storageText==30?20:21,c->window->x+x,y,*c->fontRed);break;
+    case StorageOrderRefuse:Label(c,99,8,c->window->x+x,y,*c->fontRed);break;
+    case StorageOrderGet:OrderLimit(c,19,s->getAmount[resource],31,storageText,x,y);break;
+    case StorageOrderEmpty:Label(c,99,storageText==30?20:21,c->window->x+x,y,*c->fontRed);break;
     default:break;
     }
 }
@@ -178,7 +180,7 @@ static int32_t ImageInput(BuildingInfoLiveContext *c,int32_t x,int32_t y,
 static void OrderButtons(BuildingInfoLiveContext *c,
     const BuildingStorageRecord *s,int32_t resource,int32_t row,int32_t y)
 {
-    if(s->resourceState[resource]==0||s->resourceState[resource]==2) {
+    if(s->resourceState[resource]==StorageOrderAccept||s->resourceState[resource]==StorageOrderGet) {
         ImageButtonRecord *buttons=&c->limitButtons[row*2];
         int16_t trailing=row==29?c->limitTrailingTrigger:buttons[2].trigger;
         ImageTooltip(c,c->window->x+200,y-3,buttons,2,10);
@@ -199,9 +201,9 @@ void BuildingInfoLiveDrawBazaarOrdersForeground(BuildingInfoLiveContext *c)
         ResourceImage(c,resource,c->window->x+408,y);
         Label(c,23,resource,c->window->x+72,y+4,*c->fontWhite);
         if(*c->focusSecondary==row)Border(c,c->window->x+180,y,210,20,1);
-        if(s->resourceState[resource]==0)
+        if(s->resourceState[resource]==StorageOrderAccept)
             Label(c,97,8,c->window->x+260,y+5,*c->fontWhite);
-        else if(s->resourceState[resource]==1)
+        else if(s->resourceState[resource]==StorageOrderRefuse)
             Label(c,97,9,c->window->x+240,y+5,*c->fontRed);
         ++row;y+=20;
     }
@@ -294,7 +296,7 @@ int32_t BuildingInfoLiveHeightClass(const BuildingInfoLiveInitContext *c)
     case TempleRa:case TemplePtah:case TempleSeth:case TempleBast:case TempleComplexOsiris:case TempleComplexRa:case TempleComplexPtah:
     case TempleComplexSeth:case TempleComplexBast:case SmallStatue:case MediumStatue:case LargeStatue:case Conservatory:case DanceSchool:
     case JugglerSchool:case BullfightSchool:case FestivalSquare:case Apothecary:case Mortuary:case Physician:case Dentist:
-    case 0x62:case BurningRuin:case WaterLift:case WaterSupply:case NativeHut:case NativeMeeting:case NativeCrops:
+    case Oracle:case BurningRuin:case WaterLift:case WaterSupply:case NativeHut:case NativeMeeting:case NativeCrops:
     case MissionPost:case PoliceStation:case ArchitectPost:case ScribalSchool:case Library:case MudGatehouse:case BrickGatehouse:
     case Gatehouse:case MudGatehouseUp:case BrickGatehouseUp:case GatehouseUp:case MudTower:case BrickTower:case Fort:
     case MilitaryAcademy:case MilitaryAcademy2:case MilitaryAcademy3:case Recruiter:case Bazaar:case BazaarUp:case Shipwright:
@@ -373,7 +375,7 @@ static int NeedsMain(int32_t type)
     }
 }
 static int TempleComplex(int32_t type)
-{ return (type>=65&&type<=69)||(type>=156&&type<=160); }
+{ return (type>=65&&type<=TempleComplexBast)||(type>=156&&type<=TempleComplexGod9); }
 static void BuildingDetails(const BuildingInfoLiveInitContext *c)
 {
     BuildingInfoLiveContext *ui=c->ui;
@@ -410,7 +412,7 @@ static void BuildingDetails(const BuildingInfoLiveInitContext *c)
         int32_t access;
         if(IsGranary(type))access=ops->granaryRoad(ops->userData,b->x,b->y);
         else if(type>=ShrineOsiris&&type<=ShrineGod9)access=ops->nearbyRoad(ops->userData,b->x,b->y);
-        else if(type>=65&&type<=69) {
+        else if(type>=65&&type<=TempleComplexBast) {
             /* Native byte at+AA is the temple-complex orientation overlay. */
             access=ops->templeRoad(ops->userData,b->x,b->y,((const uint8_t *)b)[0xaa]);
         } else access=ops->road(ops->userData,b->x,b->y,b->size);
@@ -580,9 +582,9 @@ static void RightClick(BuildingInfoLiveContext *c)
             }
             if(f->movementMode!=FormationLayoutMopUp) {
                 switch(f->movementMode) {
-                case 1:case 2:*c->buttonParameter=0;break;
-                case 3:case 4:*c->buttonParameter=1;break;
-                case 15:*c->buttonParameter=2;break;
+                case FormationLayoutTightLine:case FormationLayoutTightLineTurned:*c->buttonParameter=0;break;
+                case FormationLayoutLooseLine:case FormationLayoutLooseLineTurned:*c->buttonParameter=1;break;
+                case FormationLayoutCharge:*c->buttonParameter=2;break;
                 default:break;
                 }
                 c->operations->legionOrder(c->operations->userData);
@@ -608,7 +610,7 @@ static void WalkerListInput(BuildingInfoLiveContext *c)
 static void BuildingButtons(BuildingInfoLiveContext *c)
 {
     int32_t type=LocalInfoBuilding(c)->buildingType;
-    if(type>=10&&type<=29)
+    if(type>=10&&type<=HousePalatialEstate)
         if(GenericRow(c,InfoRowHouse,0,1,c->focusSecondary))return;
     if(IsGranary(LocalInfoBuilding(c)->buildingType)) {
         int32_t handled;
@@ -695,7 +697,7 @@ void BuildingInfoLiveDrawForeground(BuildingInfoLiveContext *c)
     if(c->window->mode==BuildingInfoModeLegion){ops->legionForeground(ops->userData,c->window->formationId);return;}
     if(c->window->mode!=BuildingInfoModeBuilding)return;
     const int32_t type=LocalInfoBuilding(c)->buildingType;
-    if(type>=10&&type<=29)return;
+    if(type>=10&&type<=HousePalatialEstate)return;
     if(IsGranary(type)||IsBazaar(type)||IsStorageYard(type)) {
         if(!c->window->ordersShown){OrdinaryOrderButton(c,type);return;}
         if(IsGranary(type))BuildingInfoLiveDrawGranaryOrdersForeground(c);
@@ -710,27 +712,27 @@ void BuildingInfoLiveDrawForeground(BuildingInfoLiveContext *c)
  * against the whole existing C catalogue; its non-default children are required.
  * Keep it separate from the relocated callable C pointers. */
 static const uint8_t buildingBackgroundDefined[237]={
-    [7]=1,[90]=1,[10]=1,[11]=1,[12]=1,[13]=1,[14]=1,[15]=1,[16]=1,[17]=1,
-    [18]=1,[19]=1,[20]=1,[21]=1,[22]=1,[23]=1,[24]=1,[25]=1,[26]=1,[27]=1,
-    [28]=1,[29]=1,[30]=1,[31]=1,[32]=1,[33]=1,[34]=1,[35]=1,[36]=1,[37]=1,
-    [41]=1,[42]=1,[43]=1,[46]=1,[47]=1,[49]=1,[51]=1,[53]=1,[55]=1,[56]=1,
-    [57]=1,[58]=1,[200]=1,[59]=1,[74]=1,[75]=1,[192]=1,[76]=1,[77]=1,[78]=1,
-    [79]=1,[80]=1,[81]=1,[84]=1,[85]=1,[187]=1,[188]=1,[189]=1,[86]=1,[87]=1,
-    [88]=1,[89]=1,[92]=1,[93]=1,[94]=1,[185]=1,[186]=1,[95]=1,[98]=1,[99]=1,
-    [100]=1,[101]=1,[102]=1,[103]=1,[104]=1,[105]=1,[106]=1,[108]=1,[109]=1,
-    [110]=1,[111]=1,[112]=1,[113]=1,[114]=1,[115]=1,[136]=1,[138]=1,[161]=1,
-    [162]=1,[167]=1,[170]=1,[201]=1,[171]=1,[202]=1,[172]=1,[173]=1,[177]=1,
-    [178]=1,[179]=1,[180]=1,[181]=1,[182]=1,[183]=1,[184]=1,[194]=1,[195]=1,
-    [196]=1,[199]=1,[203]=1,[204]=1,[205]=1,[206]=1,[207]=1,[208]=1,[209]=1,
-    [210]=1,[213]=1,[217]=1,[222]=1,[224]=1,[225]=1,[226]=1,[227]=1,[228]=1,
-    [229]=1,[234]=1,[235]=1,[236]=1,[230]=1,[231]=1,[232]=1,[233]=1
+    [WaterLiftTool]=1,[WaterLift]=1,[HouseCrudeHut]=1,[HouseSturdyHut]=1,[HouseMeagerShanty]=1,[HouseCommonShanty]=1,[HouseRoughCottage]=1,[HouseOrdinaryCottage]=1,[HouseModestHomestead]=1,[HouseSpaciousHomestead]=1,
+    [HouseModestApartment]=1,[HouseSpaciousApartment]=1,[HouseCommonResidence]=1,[HouseSpaciousResidence]=1,[HouseElegantResidence]=1,[HouseFancyResidence]=1,[HouseCommonManor]=1,[HouseSpaciousManor]=1,[HouseElegantManor]=1,[HouseStatelyManor]=1,
+    [HouseModestEstate]=1,[HousePalatialEstate]=1,[Bandstand]=1,[Booth]=1,[SenetHouse]=1,[Pavilion]=1,[Conservatory]=1,[DanceSchool]=1,[JugglerSchool]=1,[BullfightSchool]=1,
+    [SmallStatue]=1,[MediumStatue]=1,[LargeStatue]=1,[Apothecary]=1,[Mortuary]=1,[Dentist]=1,[ScribalSchool]=1,[Library]=1,[PoliceStation]=1,[TriumphalArch]=1,
+    [Fort]=1,[MudGatehouse]=1,[MudGatehouseUp]=1,[MudTower]=1,[Shipwright]=1,[Dock]=1,[DockUp]=1,[FishingWharf]=1,[PersonalMansion]=1,[FamilyMansion]=1,
+    [DynastyMansion]=1,[MissionPost]=1,[ArchitectPost]=1,[VillagePalace]=1,[TownPalace]=1,[VillagePalaceUp]=1,[TownPalaceUp]=1,[CityPalace]=1,[TaxCollector]=1,[TaxCollectorUp]=1,
+    [NativeHut]=1,[NativeMeeting]=1,[Well]=1,[NativeCrops]=1,[MilitaryAcademy]=1,[MilitaryAcademy2]=1,[MilitaryAcademy3]=1,[Recruiter]=1,[Oracle]=1,[BurningRuin]=1,
+    [BarleyFarm]=1,[FlaxFarm]=1,[GrainFarm]=1,[LettuceFarm]=1,[PomegranatesFarm]=1,[ChickpeasFarm]=1,[StoneQuarry]=1,[WoodCutter]=1,[ClayPit]=1,
+    [Brewery]=1,[Weaver]=1,[Weaponsmith]=1,[Jeweler]=1,[Potter]=1,[HuntingLodge]=1,[FerryLanding]=1,[Roadblock]=1,[GoldMine]=1,
+    [GemstoneMine]=1,[Firehouse]=1,[BrickGatehouse]=1,[BrickGatehouseUp]=1,[Gatehouse]=1,[GatehouseUp]=1,[BrickTower]=1,[Tower]=1,[CarpentersGuild]=1,
+    [BricklayersGuild]=1,[StonemasonsGuild]=1,[WaterSupply]=1,[TransportWharf]=1,[WarshipWharf]=1,[Pyramid]=1,[Courthouse]=1,[CattleRanch]=1,[ReedGatherer]=1,
+    [FigFarm]=1,[WorkCamp]=1,[PapyrusMaker]=1,[Brickworks]=1,[ChariotMaker]=1,[Physician]=1,[SmallObelisk]=1,[LargeObelisk]=1,[FestivalSquare]=1,
+    [Sphinx]=1,[SunTemple]=1,[CopperMine]=1,[Mausoleum]=1,[HennaFarm]=1,[AlexandriaLibrary]=1,[Zoo]=1,[Caesareum]=1,[Lighthouse]=1,
+    [SmallRoyalTomb]=1,[MediumRoyalTomb]=1,[LargeRoyalTomb]=1,[GrandRoyalTomb]=1,[AbuSimbel]=1,[ArtisansGuild]=1,[LampMaker]=1,[PaintMaker]=1
 };
 static void DrawBuilding(BuildingInfoLiveContext *c)
 {
     const BuildingInfoLiveOperations *ops=c->operations;
     const int32_t type=LocalInfoBuilding(c)->buildingType;
     const int orders=c->window->ordersShown!=0;
-    if((type>=60&&type<=69)||(type>=140&&type<=144)) {
+    if((type>=60&&type<=TempleComplexBast)||(type>=140&&type<=ShrineBast)) {
         const int32_t index=type>=140?type-140:(type-60)%5;
         ops->temple(ops->userData,index);return;
     }

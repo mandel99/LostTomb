@@ -65,17 +65,17 @@ knownState:
 uint8_t MonumentGuildIsRequired(MonumentBuildRequirements *c,
     int32_t buildingType)
 {
-    static const int32_t stone[6]={24,25,26,30,34,35};
+    static const int32_t stone[6]={PlainStone,Limestone,Granite,Sandstone,Lamps,Marble};
     switch (buildingType) {
-    case CarpentersGuild:return MonumentResourceIsRequired(c,20,0);
-    case BricklayersGuild:return MonumentResourceIsRequired(c,12,0);
+    case CarpentersGuild:return MonumentResourceIsRequired(c,Wood,0);
+    case BricklayersGuild:return MonumentResourceIsRequired(c,Bricks,0);
     case StonemasonsGuild:
         for (int32_t i=0;i<6;++i)
             if (MonumentResourceIsRequired(c,stone[i],0)) return 1;
         return 0;
     case ArtisansGuild:
-        return MonumentResourceIsRequired(c,33,0) ||
-            MonumentResourceIsRequired(c,11,0);
+        return MonumentResourceIsRequired(c,Paint,0) ||
+            MonumentResourceIsRequired(c,Clay,0);
     default:return 0;
     }
 }

@@ -4,6 +4,7 @@
 #include <limits.h>
 #include <stddef.h>
 #include <stdlib.h>
+#include "walker/WalkerTypeIds.h"
 
 _Static_assert(offsetof(BuildingTypeRecord,pyramidPrepMask)==0x5b,"native preparation mask");
 
@@ -99,24 +100,24 @@ static void Pyramid54Workers(PyramidSummaryContext *c,volatile PyramidProgressRe
     if (!id) return;
     kind=Pyramid54Walker(c,id)->type;
     switch (kind) {
-    case 79:
+    case Carpenter:
         if (PyramidWorkerClaimActive(c,partId)) out->carpenters=Pyramid54Add(out->carpenters,1);
         break;
-    case 80:
+    case Bricklayer:
         if (PyramidWorkerClaimActive(c,partId)) {
             out->bricklayers=Pyramid54Add(out->bricklayers,1);
             out->blockWorkers=Pyramid54Add(out->blockWorkers,1);
             if (Pyramid54Walker(c,id)->actionState==BricklayerActionWaiting) Pyramid54WaitingWorker(c,out,partId,id,casing);
         }
         break;
-    case 81:
+    case StoneMason:
         if (PyramidWorkerClaimActive(c,partId)) {
             out->stonemasons=Pyramid54Add(out->stonemasons,1);
             out->blockWorkers=Pyramid54Add(out->blockWorkers,1);
             if (Pyramid54Walker(c,id)->actionState==StonemasonActionWaiting) Pyramid54WaitingWorker(c,out,partId,id,casing);
         }
         break;
-    case 85:
+    case Laborer:
         if (PyramidWorkerClaimActive(c,partId)) out->laborers=Pyramid54Add(out->laborers,1);
         break;
     }

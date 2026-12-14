@@ -21,34 +21,34 @@ uint8_t CityResourceAvailableFromEvents(
     }
     const EmpireSupplyContext *s = c->supply;
     if (resource == Bricks) {
-        if ((EmpireCanProduceResource(s, 11) ||
-             EmpireCanProduceResourcePotentially(s, 11)) &&
-            CityResourceAvailableFromEvents(c, 9)) return 1;
-        if (CityResourceAvailableFromEvents(c, 11) &&
-            EmpireCanProduceResource(s, 1)) return 1;
-        if (CanImportPotentially(s, 11) &&
-            CityResourceAvailableFromEvents(c, 9)) return 1;
-        if (CityResourceAvailableFromEvents(c, 11) &&
-            CanImportPotentially(s, 9)) return 1;
-        if (!CityResourceAvailableFromEvents(c, 11)) return 0;
-        return CityResourceAvailableFromEvents(c, 9);
+        if ((EmpireCanProduceResource(s, Clay) ||
+             EmpireCanProduceResourcePotentially(s, Clay)) &&
+            CityResourceAvailableFromEvents(c, Straw)) return 1;
+        if (CityResourceAvailableFromEvents(c, Clay) &&
+            EmpireCanProduceResource(s, Grain)) return 1;
+        if (CanImportPotentially(s, Clay) &&
+            CityResourceAvailableFromEvents(c, Straw)) return 1;
+        if (CityResourceAvailableFromEvents(c, Clay) &&
+            CanImportPotentially(s, Straw)) return 1;
+        if (!CityResourceAvailableFromEvents(c, Clay)) return 0;
+        return CityResourceAvailableFromEvents(c, Straw);
     }
     if (resource == Lamps) {
-        if (!EmpireCanProduceResource(s, 11) &&
-            !EmpireCanProduceResourcePotentially(s, 11) &&
-            !CityResourceAvailableFromEvents(c, 11) &&
-            !CityResourceAvailableFromEvents(c, 13)) return 0;
-        return CanImportPotentially(s, 31) != 0;
+        if (!EmpireCanProduceResource(s, Clay) &&
+            !EmpireCanProduceResourcePotentially(s, Clay) &&
+            !CityResourceAvailableFromEvents(c, Clay) &&
+            !CityResourceAvailableFromEvents(c, Pottery)) return 0;
+        return CanImportPotentially(s, Oil) != 0;
     }
     switch (resource) {
-    case Weapons: if (s->allowedBuildings[41] == 0) return 0; resource = 29; break;
-    case Pottery: resource = 11; break;
-    case Beer: resource = 14; break;
-    case Linen: resource = 16; break;
-    case LuxuryGoods: resource = 18; break;
-    case Papyrus: resource = 22; break;
-    case Chariots: if (s->allowedBuildings[42] == 0) return 0; resource = 20; break;
-    case Paint: resource = 32; break;
+    case Weapons: if (s->allowedBuildings[41] == 0) return 0; resource = Copper; break;
+    case Pottery: resource = Clay; break;
+    case Beer: resource = Barley; break;
+    case Linen: resource = Flax; break;
+    case LuxuryGoods: resource = Gems; break;
+    case Papyrus: resource = Reeds; break;
+    case Chariots: if (s->allowedBuildings[42] == 0) return 0; resource = Wood; break;
+    case Paint: resource = Henna; break;
     default: return 0;
     }
     return CityResourceAvailableFromEvents(c, resource);
@@ -64,7 +64,7 @@ void CityResourceDetermineAvailable(
     memset(c->resources, 0, 36 * sizeof(*c->resources));
     memset(c->foods, 0, 36 * sizeof(*c->foods));
     *c->foodCount = 0;
-    for (int32_t resource = 1; resource < 36; ++resource) {
+    for (int32_t resource = Grain; resource < 36; ++resource) {
         if (EmpireCanProduceResource(s, resource) ||
             CanImportPotentially(s, resource) ||
             CityResourceAvailableFromEvents(c, resource) ||
@@ -73,7 +73,7 @@ void CityResourceDetermineAvailable(
             ++*c->resourceCount;
         }
     }
-    for (int32_t resource = 1; resource < 9; ++resource) {
+    for (int32_t resource = Grain; resource < 9; ++resource) {
         if (EmpireCanProduceResource(s, resource) ||
             CanImportPotentially(s, resource) ||
             CityResourceAvailableFromEvents(c, resource) ||
@@ -116,31 +116,31 @@ static uint32_t CanImportPotentially(const EmpireSupplyContext *c,
  * Recipe remapping, recursive call order and final own-city scans retained. */
 uint32_t EmpireCanProduceResource(const EmpireSupplyContext *c, int32_t resource)
 {
-    if(resource==Beer){resource=14;if(CanImportPotentially(c, 14))return 1;}
-    else if(resource==Linen){resource=16;if(CanImportPotentially(c, 16))return 1;}
-    else if(resource==Paint){resource=32;if(CanImportPotentially(c, 32))return 1;}
+    if(resource==Beer){resource=Barley;if(CanImportPotentially(c, Barley))return 1;}
+    else if(resource==Linen){resource=Flax;if(CanImportPotentially(c, Flax))return 1;}
+    else if(resource==Paint){resource=Henna;if(CanImportPotentially(c, Henna))return 1;}
     else if(resource==Lamps){
-        if((EmpireCanProduceResource(c, 13)||EmpireCanProduceResourcePotentially(c, 13))&&CanImport(c, 31))return 1;
-        if(CanImportPotentially(c, 13)&&CanImport(c, 31))return 1;
+        if((EmpireCanProduceResource(c, Pottery)||EmpireCanProduceResourcePotentially(c, Pottery))&&CanImport(c, Oil))return 1;
+        if(CanImportPotentially(c, Pottery)&&CanImport(c, Oil))return 1;
     }
-    else if(resource==LuxuryGoods){resource=18;if(CanImportPotentially(c, 18))return 1;}
-    else if(resource==Pottery){resource=11;if(CanImportPotentially(c, 11))return 1;}
+    else if(resource==LuxuryGoods){resource=Gems;if(CanImportPotentially(c, Gems))return 1;}
+    else if(resource==Pottery){resource=Clay;if(CanImportPotentially(c, Clay))return 1;}
     else if(resource==Weapons){
-        resource=29;if(!c->allowedBuildings[41])return 0;
-        if(CanImportPotentially(c, 29))return 1;
+        resource=Copper;if(!c->allowedBuildings[41])return 0;
+        if(CanImportPotentially(c, Copper))return 1;
     }
     else if(resource==Chariots){
-        resource=20;if(!c->allowedBuildings[42])return 0;
-        if(CanImportPotentially(c, 20))return 1;
+        resource=Wood;if(!c->allowedBuildings[42])return 0;
+        if(CanImportPotentially(c, Wood))return 1;
     }
     else if(resource==Bricks){
-        if((EmpireCanProduceResource(c, 11)||EmpireCanProduceResourcePotentially(c, 11))&&EmpireCanProduceResource(c, 1))return 1;
-        if((EmpireCanProduceResource(c, 11)||EmpireCanProduceResourcePotentially(c, 11))&&CanImportPotentially(c, 9))return 1;
-        if(EmpireCanProduceResource(c, 1)&&CanImportPotentially(c, 11))return 1;
-        if(CanImportPotentially(c, 9)&&CanImportPotentially(c, 11))return 1;
+        if((EmpireCanProduceResource(c, Clay)||EmpireCanProduceResourcePotentially(c, Clay))&&EmpireCanProduceResource(c, Grain))return 1;
+        if((EmpireCanProduceResource(c, Clay)||EmpireCanProduceResourcePotentially(c, Clay))&&CanImportPotentially(c, Straw))return 1;
+        if(EmpireCanProduceResource(c, Grain)&&CanImportPotentially(c, Clay))return 1;
+        if(CanImportPotentially(c, Straw)&&CanImportPotentially(c, Clay))return 1;
     }
-    else if(resource==Papyrus){resource=22;if(CanImportPotentially(c, 22))return 1;}
-    else if(resource==Straw){if(EmpireCanProduceResource(c, 1))return 1;}
+    else if(resource==Papyrus){resource=Reeds;if(CanImportPotentially(c, Reeds))return 1;}
+    else if(resource==Straw){if(EmpireCanProduceResource(c, Grain))return 1;}
     for(int32_t i=0;i<EmpireCityCount;++i){
         const EmpireCityRecord *city=&c->cities[i];
         if(city->inUse&&city->kind==EmpireCityOurs&&city->sells[resource]==1)return 1;
@@ -150,20 +150,20 @@ uint32_t EmpireCanProduceResource(const EmpireSupplyContext *c, int32_t resource
 
 uint32_t EmpireCanProduceResourcePotentially(const EmpireSupplyContext *c, int32_t resource)
 {
-    if(resource==Beer){resource=14;if(CanImportPotentially(c, 14))return 1;}
-    else if(resource==Linen){resource=16;if(CanImportPotentially(c, 16))return 1;}
-    else if(resource==Paint){resource=32;if(CanImportPotentially(c, 32))return 1;}
-    else if(resource==LuxuryGoods){resource=18;if(CanImportPotentially(c, 18))return 1;}
-    else if(resource==Pottery){resource=11;if(CanImportPotentially(c, 11))return 1;}
-    else if(resource==Weapons){resource=29;if(CanImportPotentially(c, 29))return 1;}
-    else if(resource==Chariots){resource=20;if(CanImportPotentially(c, 20))return 1;}
+    if(resource==Beer){resource=Barley;if(CanImportPotentially(c, Barley))return 1;}
+    else if(resource==Linen){resource=Flax;if(CanImportPotentially(c, Flax))return 1;}
+    else if(resource==Paint){resource=Henna;if(CanImportPotentially(c, Henna))return 1;}
+    else if(resource==LuxuryGoods){resource=Gems;if(CanImportPotentially(c, Gems))return 1;}
+    else if(resource==Pottery){resource=Clay;if(CanImportPotentially(c, Clay))return 1;}
+    else if(resource==Weapons){resource=Copper;if(CanImportPotentially(c, Copper))return 1;}
+    else if(resource==Chariots){resource=Wood;if(CanImportPotentially(c, Wood))return 1;}
     else if(resource==Bricks){
-        if((EmpireCanProduceResource(c, 1)||EmpireCanProduceResourcePotentially(c, 9))&&
-           (EmpireCanProduceResource(c, 11)||EmpireCanProduceResourcePotentially(c, 11)))return 1;
+        if((EmpireCanProduceResource(c, Grain)||EmpireCanProduceResourcePotentially(c, Straw))&&
+           (EmpireCanProduceResource(c, Clay)||EmpireCanProduceResourcePotentially(c, Clay)))return 1;
     }
-    else if(resource==Lamps){if(EmpireCanProduceResource(c, 13)&&CanImportPotentially(c, 31))return 1;}
+    else if(resource==Lamps){if(EmpireCanProduceResource(c, Pottery)&&CanImportPotentially(c, Oil))return 1;}
     else{
-        if(resource==Papyrus)resource=22;
+        if(resource==Papyrus)resource=Reeds;
         if(CanImportPotentially(c, resource))return 1;
     }
     for(int32_t i=0;i<EmpireCityCount;++i){

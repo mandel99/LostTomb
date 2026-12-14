@@ -6,6 +6,7 @@
 #include "simulation/IndustryQueries.h"
 #include "commerce/EmpireQueries.h"
 #include "building/BuildingStateIds.h"
+#include "commerce/ResourceIds.h"
 
 _Static_assert(sizeof(BuildingTypeRecord) == 264 &&
     sizeof(BuildingModelRecord) == 40 &&
@@ -222,7 +223,7 @@ FoodSupplyQueryResult CityFoodSupplyQuery(
         if (city->inUse == 0 ||
             (city->kind != EmpireCityPharaohTrade && city->kind != EmpireCityEgyptianTrade && city->kind != EmpireCityForeignTrade) ||
             city->isOpen == 0) continue;
-        for (uint32_t resource = 1; resource <= 8; ++resource) {
+        for (uint32_t resource = Grain; resource <= GameMeat; ++resource) {
             const uint16_t permission = c->players[player].tradePermissions[resource];
             if (permission != 1 && permission != 3) continue;
             if (city->sells[resource] != 1) continue;

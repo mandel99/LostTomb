@@ -1,13 +1,16 @@
 #include "walker/MarketTraderLive.h"
 #include "walker/WalkerActionIds.h"
 #include <stddef.h>
+#include "building/BuildingStateIds.h"
+#include "walker/TerrainUsageIds.h"
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,roamLength)==0x44 &&
     offsetof(WalkerQueryRecord,maxRoamLength)==0x42 &&
     offsetof(WalkerQueryRecord,buildingId)==0x5A, "market trader walker fields");
 _Static_assert(offsetof(BuildingTypeRecord,walkerId)==0x2A &&
     offsetof(BuildingTypeRecord,runtimeValueB4)==0xB4, "market trader building fields");
 
-enum { TerrainUsageRoads = 1, RoamLength = 384, BuildingInUse = 1, WalkerStateDead = 2,
+enum {  RoamLength = 384,  
     AnimationFrames = 12, Directions = 8,
     EmptyReturnLength = 96 };
 
@@ -21,7 +24,7 @@ void WalkerMarketTraderActionLive(const MarketTraderLive *c)
     w->terrainUsage = TerrainUsageRoads;
     w->useCrossCountry = 0;
     w->maxRoamLength = RoamLength;
-    if (b->state != BuildingInUse) w->state = WalkerStateDead;
+    if (b->state != BuildingStateInUse) w->state = WalkerStateDead;
     if (b->walkerId != id && b->runtimeValueB4 != id) w->state = WalkerStateDead;
     w->animationFrame = (uint8_t)(w->animationFrame + 1);
     if (w->animationFrame >= AnimationFrames) w->animationFrame = 0;

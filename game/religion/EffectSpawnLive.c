@@ -24,7 +24,7 @@ void EffectSpawnLive(const EffectSpawnLiveState *c,int32_t selector)
         if(c->eligible(c->user,i)&&++seen==target){
             const BuildingTypeRecord *building=&c->buildings[i];
             MapRoadExistsWithinDistance(c->road,building->roadAccessX,building->roadAccessY,1,6);
-            int32_t id=WalkerCreate(c->create,(uint8_t)*c->currentPlayer,Mummy,*c->road->resultX,*c->road->resultY,0);
+            int32_t id=WalkerCreate(c->create,(uint8_t)*c->currentPlayer,Mummy,*c->road->resultX,*c->road->resultY,WalkerDirectionTop);
             WalkerQueryRecord *w=&c->create->walkers[id];w->buildingId=(int16_t)i;w->actionState=MummyActionRoaming;w->waitTicks=0;
             WalkerPatrolSetTarget(c->god,id);w->roamLength=0;return;
         }

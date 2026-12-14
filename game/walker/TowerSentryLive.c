@@ -2,6 +2,9 @@
 #include "walker/WalkerActionIds.h"
 #include <stddef.h>
 #include "scenario/PlayerRecord.h"
+#include "building/BuildingStateIds.h"
+#include "walker/TerrainUsageIds.h"
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,type)==0x0A &&
     offsetof(WalkerQueryRecord,previousDirection)==0x12 &&
     offsetof(WalkerQueryRecord,reserved013)==0x13 &&
@@ -15,9 +18,9 @@ _Static_assert(offsetof(BuildingTypeRecord,subtype)==0x12 &&
     sizeof(WalkerTypeProperties)==56, "tower sentry building fields");
 
 enum {
-    BlockedTerrain = 0x10004, BuildingInUse = 1,
-    WalkerStateDead = 2, RoamLength = 800, AnimationFrames = 12, Directions = 8,
-    TerrainUsageAny = 0, TerrainUsageWalls = 2, SecurityBreachTicks = 10,
+    BlockedTerrain = 0x10004, 
+     RoamLength = 800, AnimationFrames = 12, Directions = 8,
+      SecurityBreachTicks = 10,
     DirectionArrived = 8,
     DirectionReroute = 9, DirectionLost = 10, DirectionFighting = 11,
     FightImages = 0xC0, DeathImages = 0xF0, AlertImages = 0x60
@@ -44,7 +47,7 @@ void WalkerTowerSentryActionLive(const TowerSentryLive *c)
     w->useCrossCountry = 0;
     w->maxRoamLength = RoamLength;
     b = &c->buildings[w->buildingId];
-    if (b->state != BuildingInUse || b->walkerId != id) w->state = WalkerStateDead;
+    if (b->state != BuildingStateInUse || b->walkerId != id) w->state = WalkerStateDead;
     w->animationFrame = (uint8_t)(w->animationFrame + 1);
     if (w->animationFrame >= AnimationFrames) w->animationFrame = 0;
     switch (w->actionState) {
@@ -57,7 +60,7 @@ void WalkerTowerSentryActionLive(const TowerSentryLive *c)
     case IndigenousNativeActionGoingToAlert: {
         ScenarioPlayerRuntime *player =
             (ScenarioPlayerRuntime *)(void *)c->players + *c->currentPlayer;
-        w->terrainUsage = TerrainUsageWalls;
+        w->terrainUsage = TerrainUsageAttack;
         player->lawBreach = SecurityBreachTicks;
         ++player->attackingNatives;
         c->move(c->userData, id, speed);

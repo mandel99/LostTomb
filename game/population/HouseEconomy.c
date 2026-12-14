@@ -1,6 +1,7 @@
 #include "population/HouseEconomy.h"
 #include "commerce/ResourceIds.h"
 #include <stddef.h>
+#include "building/BuildingTypeIds.h"
 
 _Static_assert(sizeof(HouseEconomyRecord)==264,"native building stride");
 _Static_assert(offsetof(HouseEconomyRecord,level)==0x12,"house level WORD");
@@ -251,9 +252,9 @@ int32_t GranaryRemoveResource(volatile HouseEconomyRecord *buildings,
 static int32_t IndustryInputCapacity(int16_t type)
 {
     switch(type){
-    case 32:case 51:return 300;
-    case 47:case 53:return 500;
-    case 84:case 85:case 86:case 87:case 184:case 187:case 188:case 189:return 100000;
+    case SenetHouse:case ScribalSchool:return 300;
+    case Mortuary:case Library:return 500;
+    case VillagePalace:case TownPalace:case TaxCollector:case TaxCollectorUp:case Courthouse:case VillagePalaceUp:case TownPalaceUp:case CityPalace:return 100000;
     default:return 200;
     }
 }

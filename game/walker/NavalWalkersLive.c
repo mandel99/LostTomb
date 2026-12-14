@@ -2,11 +2,13 @@
 #include "scenario/PlayerRecord.h"
 #include "walker/WalkerMotionIds.h"
 #include <stddef.h>
+#include "building/BuildingStateIds.h"
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(BuildingTypeRecord,runtimeValueB4)==0xb4 && offsetof(WalkerQueryRecord,hitPoints)==0x128 &&
     offsetof(WalkerQueryRecord,isBoat)==0x76, "transport ship fields");
 
 enum { ShipFrames = 12, DamagedPercent = 15, SinkFrames = 0x21, WreckFrames = 0x16,
-    Arrived = 8, Blocked = 9, Lost = 10, BuildingInUse = 1 };
+    Arrived = 8, Blocked = 9, Lost = 10, };
 
 static WalkerQueryRecord *Ship(const TransportShipLive *c)
 {
@@ -86,7 +88,7 @@ void WalkerTransportShipActionLive(const TransportShipLive *c)
     w->isBoat = 1;
     w->cartImageId = 0;
     if (++w->animationFrame >= ShipFrames) w->animationFrame = 0;
-    if (c->buildings[dock].state != BuildingInUse) w->actionState = WalkerActionDying;
+    if (c->buildings[dock].state != BuildingStateInUse) w->actionState = WalkerActionDying;
     if (w->hitPoints <= 0) w->actionState = WalkerActionDying;
     percent = c->scaleToPercent(c->userData, w->hitPoints, w->maximumHitPoints);
     w = Ship(c);
@@ -200,7 +202,7 @@ void WalkerWarshipActionLive(const WarshipLive *c)
     w->isBoat = 1;
     w->cartImageId = 0;
     if (++w->animationFrame >= ShipFrames) w->animationFrame = 0;
-    if (c->buildings[dock].state != BuildingInUse) WarshipSink(w);
+    if (c->buildings[dock].state != BuildingStateInUse) WarshipSink(w);
     if (w->hitPoints <= 0) WarshipSink(w);
     percent = c->scaleToPercent(c->userData, w->hitPoints, w->maximumHitPoints);
     w = CurrentWarship(c);
@@ -262,7 +264,7 @@ void WalkerWarshipActionLive(const WarshipLive *c)
 }
 
 enum { FerryCapacity = 4, FerryPatience = 100,
-    DockAbandoned = 2, WalkerStateDead = 2 };
+    DockAbandoned = 2, };
 _Static_assert(offsetof(WalkerQueryRecord,ferryPathId)==0x11c && offsetof(BuildingTypeRecord,linkedFerryBuildingId)==0xc4 &&
     offsetof(BuildingTypeRecord,ferryQueueId)==0xca && offsetof(BuildingTypeRecord,numWorkers)==0x40 &&
     offsetof(WalkerQueryRecord,sourceX)==0x2c, "ferry fields");

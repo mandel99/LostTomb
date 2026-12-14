@@ -6,14 +6,18 @@
 #include "core/PercentageScale.h"
 #include "scenario/PlayerRecord.h"
 #include <stddef.h>
+#include "commerce/WorkshopInputIds.h"
+#include "walker/TerrainUsageIds.h"
+#include "building/BuildingStateIds.h"
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,entertainmentBuildingId)==0x5e &&
     offsetof(WalkerQueryRecord,destinationPayload074)==0x74 &&
     offsetof(WalkerQueryRecord,carrierStockIndex)==0x7a && offsetof(WalkerQueryRecord,reserved066)==0x66 &&
     offsetof(WalkerQueryRecord,cartOffsetX)==0x6c && offsetof(WalkerQueryRecord,cartImageId)==0x180,
     "warehouseman layout");
 
-enum { WalkerDead = 2, BuildingInUse = 1,   StorageYardPart = 0x49,
-    GranaryUpgraded = 0xbf, StorageYardSpace = 0xc1,  Monument = 0xcc,
+enum {     StorageYardPart = 0x49,
+    GranaryUpgraded = 0xbf, StorageYardSpace = 0xc1,  
     RouteReached = 8, RouteFinished = 9, RouteLost = 10,
     WalkGroup = 82, CorpseGroup = 83 /* 0x00F55E44, 0x00F55E4C */ };
 
@@ -73,7 +77,7 @@ int32_t GranaryGettingDestinationLive(const WarehousemanLive *c, int32_t walker,
         const BuildingTypeRecord *b = Bld(c, id);
         const int16_t type = b->buildingType;
         int16_t limit;
-        if (b->state != BuildingInUse || (type != Granary && type != GranaryUpgraded) || b->hasRoadAccess == 0 ||
+        if (b->state != BuildingStateInUse || (type != Granary && type != GranaryUpgraded) || b->hasRoadAccess == 0 ||
                 b->distanceFromEntry <= 0 || (int32_t)b->roadNetworkId != network) continue;
         if (ScaleValueToPercent(b->numWorkers, c->modelWorkers[type * 10]).value < 100) continue;
         if (Policies(c, b)[resource] != 2) continue;
@@ -134,8 +138,8 @@ int32_t BuildingRequestDestinationLive(const WarehousemanLive *c, int32_t walker
     int32_t resource, int32_t network)
 {
     static const int8_t kinds[33] = {
-        21, 0, 0, 0, 0, 0, 22, 13, 8, 5, 7, 24, 9, 19, 1, 16, 10, 0, 4, 15, 11, 12, 3, 6, 0, 0,
-        14, 17, 18, 23, 20, 25, 26 };
+        WorkshopInputMeat, WorkshopInputNone, WorkshopInputNone, WorkshopInputNone, WorkshopInputNone, WorkshopInputNone, WorkshopInputGameMeat, WorkshopInputStraw, WorkshopInputWeapons, WorkshopInputClay, WorkshopInputBricks, WorkshopInputPottery, WorkshopInputBarley, WorkshopInputBeer, WorkshopInputFlax, WorkshopInputLinen, WorkshopInputGems, WorkshopInputNone, WorkshopInputWood, WorkshopInputGold, WorkshopInputReeds, WorkshopInputPapyrus, WorkshopInputPlainStone, WorkshopInputLimestone, WorkshopInputNone, WorkshopInputNone,
+        WorkshopInputChariots, WorkshopInputCopper, WorkshopInputSandstone, WorkshopInputOil, WorkshopInputHenna, WorkshopInputPaint, WorkshopInputLamps };
     int32_t kind, count = 0, index, id;
 
     if (PlayerStop(c, resource) != 0 || (uint32_t)(resource - 2) > 32u) return 0;
@@ -144,7 +148,7 @@ int32_t BuildingRequestDestinationLive(const WarehousemanLive *c, int32_t walker
     *c->candidateCount = 0;
     for (id = 1; id <= *c->highestBuilding; ++id) {
         const BuildingTypeRecord *b = Bld(c, id);
-        if (b->state != BuildingInUse || !IndustryAcceptsGoods(b->buildingType) || b->hasRoadAccess == 0 ||
+        if (b->state != BuildingStateInUse || !IndustryAcceptsGoods(b->buildingType) || b->hasRoadAccess == 0 ||
                 b->distanceFromEntry <= 0 || b->subtype != kind || (int32_t)b->roadNetworkId != network) continue;
         c->candidateBuildings[count] = id;
         ++count;
@@ -172,7 +176,7 @@ void WalkerWarehousemanUnloadLive(const WarehousemanLive *c, int32_t amount,
 
     if (IndustryAcceptsGoods(type)) {
         const int32_t material = IndustryMaterialResource(b->secondaryResourceModel);
-        if (type == Monument && (int32_t)w->resourceId == material) b->destinationPayloadTotal = (int16_t)(b->destinationPayloadTotal - 1);
+        if (type == Brickworks && (int32_t)w->resourceId == material) b->destinationPayloadTotal = (int16_t)(b->destinationPayloadTotal - 1);
         else b->destinationWalkerCount = (int16_t)(b->destinationWalkerCount - 1);
     } else if (type == Granary) {
         b->destinationWalkerCount = (int16_t)(b->destinationWalkerCount - 1);
@@ -181,7 +185,7 @@ void WalkerWarehousemanUnloadLive(const WarehousemanLive *c, int32_t amount,
     load = (int16_t)w->destinationPayload074;
     if (amount == load) {
         if ((uint8_t)finish != 0) {
-            w->state = WalkerDead;
+            w->state = WalkerStateDead;
             w->waitTicks = 0;
             return;
         }
@@ -219,7 +223,7 @@ static int32_t PickupAmount(int32_t resource)
 static void RouteEnd(const WarehousemanLive *c, WalkerQueryRecord *w)
 {
     if (w->direction == RouteFinished) c->detachSlot(c->userData, *c->currentWalker);
-    else if (w->direction == RouteLost) w->state = WalkerDead;
+    else if (w->direction == RouteLost) w->state = WalkerStateDead;
 }
 
 /* Moves the cart; returns the walker when its route reached the target. */
@@ -337,7 +341,7 @@ static int YardIdle(const WarehousemanLive *c, int32_t home, int32_t network)
         resource = Bld(c, home)->storageWalkerIdB6 == *c->currentWalker && first != 0 ? first : second;
         found = c->findSource(c->userData, home, resource, 0);
         if (found == 0) {
-            Current(c)->state = WalkerDead;
+            Current(c)->state = WalkerStateDead;
             return 0;
         }
         w = Current(c);
@@ -348,7 +352,7 @@ static int YardIdle(const WarehousemanLive *c, int32_t home, int32_t network)
         w->waitTicks = 0;
         w->destinationX = (int16_t)*c->resultX;
         w->destinationY = (int16_t)*c->resultY;
-        w->terrainUsage = 3;
+        w->terrainUsage = TerrainUsagePreferRoads;
         return 1;
     }
     found = (int32_t)c->monumentDestination(c->userData, w->x, w->y, w->resourceId, (uint32_t)network);
@@ -378,8 +382,8 @@ static int Idle(const WarehousemanLive *c, int32_t id, int32_t network)
     const BuildingTypeRecord *b = Bld(c, home);
     int16_t type;
 
-    if (b->state != BuildingInUse || (b->walkerId != id && b->walkerId2 != id && b->storageWalkerIdB6 != id))
-        w->state = WalkerDead;
+    if (b->state != BuildingStateInUse || (b->walkerId != id && b->walkerId2 != id && b->storageWalkerIdB6 != id))
+        w->state = WalkerStateDead;
     if (++w->waitTicks > 2) {
         type = b->buildingType;
         if (type == Granary || type == GranaryUpgraded) GranaryIdle(c, home, network);
@@ -455,7 +459,7 @@ void WalkerWarehousemanActionLive(const WarehousemanLive *c)
     const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     int32_t network, home, amount;
 
-    w->terrainUsage = 1;
+    w->terrainUsage = TerrainUsageRoads;
     if (++w->animationFrame >= 12) w->animationFrame = 0;
     w->cartImageId = 0;
     network = c->roadNetworks[w->gridOffset];
@@ -479,7 +483,7 @@ void WalkerWarehousemanActionLive(const WarehousemanLive *c)
         c->cartImage(c->userData, id);
         c->move(c->userData, *c->currentWalker, speed);
         w = Current(c);
-        if (w->direction == RouteReached) w->state = WalkerDead;
+        if (w->direction == RouteReached) w->state = WalkerStateDead;
         else RouteEnd(c, w);
         break;
     case WarehousemanActionToGetterSource:
@@ -529,11 +533,11 @@ void WalkerWarehousemanActionLive(const WarehousemanLive *c)
         }
         break;
     case WarehousemanActionToYardSource:
-        w->terrainUsage = 3;
+        w->terrainUsage = TerrainUsagePreferRoads;
         if ((w = Travel(c, speed)) != NULL) w->actionState = WarehousemanActionLoadAtYard;
         break;
     case WarehousemanActionLoadAtYard:
-        w->terrainUsage = 3;
+        w->terrainUsage = TerrainUsagePreferRoads;
         if (++w->waitTicks > 4) {
             w->destinationPayload074 = 0;
             Withdraw(c, w, WarehousemanActionReturnGoods);
@@ -541,7 +545,7 @@ void WalkerWarehousemanActionLive(const WarehousemanLive *c)
         Current(c)->animationFrame = 0;
         break;
     case WarehousemanActionReturnGoods:
-        w->terrainUsage = 3;
+        w->terrainUsage = TerrainUsagePreferRoads;
         home = w->buildingId;
         if ((w = Travel(c, speed)) != NULL) {
             amount = c->storageDeliver(c->userData, (int32_t)*c->currentPlayer, home, w->resourceId,

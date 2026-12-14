@@ -5,11 +5,11 @@
 #include "monuments/PyramidTileQuery.h"
 #include "monuments/PyramidWorkQueries.h"
 #include "monuments/Stages.h"
+#include "building/BuildingStateIds.h"
+#include "monuments/Definitions.h"
 
 enum {
-    StateInUse = 1,
     
-    MastabaStyle = 5,
     Records = 4000,
     PrepDone = 0x0f,
     Far = 99999,
@@ -29,7 +29,7 @@ static int32_t Style(const PyramidConstructionContext *c)
 
 static int32_t PartCount(const PyramidConstructionContext *c, uint8_t variant)
 {
-    return Style(c) == MastabaStyle ? c->summary->mastabaPartCounts[variant]
+    return Style(c) == PyramidStyleMastaba ? c->summary->mastabaPartCounts[variant]
                                      : c->summary->partCounts[variant];
 }
 
@@ -52,7 +52,7 @@ void PyramidStartBlockPhase(PyramidConstructionContext *c, int32_t root)
     const uint8_t variant = Bld(c, root)->pyramidSizeVariant;
 
     for (int32_t i = 0;; ++i) {
-        const int32_t count = currentStyle == MastabaStyle ?
+        const int32_t count = currentStyle == PyramidStyleMastaba ?
             c->summary->mastabaPartCounts[variant] : c->summary->partCounts[variant];
         if (count <= i) {
             break;
@@ -72,7 +72,7 @@ void PyramidCheckSitePrepared(PyramidConstructionContext *c, int32_t root)
             PyramidStartBlockPhase(c, root);
             return;
         }
-        if (Style(c) == MastabaStyle) {
+        if (Style(c) == PyramidStyleMastaba) {
             if (b->pyramidWorkPhase < 5 || b->pyramidPrepMask < PrepDone) {
                 return;
             }
@@ -93,7 +93,7 @@ void PyramidBuildRamp(PyramidConstructionContext *c, int32_t part)
     const uint8_t variant = b->pyramidSizeVariant;
     int32_t height = 0, link = 0, first = 0, n;
 
-    if (Style(c) == MastabaStyle || WorkerSlot(c, part) == 0) {
+    if (Style(c) == PyramidStyleMastaba || WorkerSlot(c, part) == 0) {
         return;
     }
     n = c->rampCounts[variant];
@@ -151,7 +151,7 @@ void PyramidAddBlock(PyramidConstructionContext *c, int32_t part)
 
         if (currentStyle == 1) {
             limit = c->stepFlags[variant * 6u + b->pyramidWorkRow] != 0 ? 3 : 6;
-        } else if (currentStyle == MastabaStyle && rootId == part) {
+        } else if (currentStyle == PyramidStyleMastaba && rootId == part) {
             limit = 1;
         } else {
             limit = 6;
@@ -203,7 +203,7 @@ uint8_t PyramidFindLevelTile(PyramidConstructionContext *c, int32_t root,
     const BuildingTypeRecord *r = Bld(c, root);
     const uint8_t variant = r->pyramidSizeVariant;
     const BuildingTypeRecord *far = Bld(c, c->farPartOffsets[variant] + root);
-    const int32_t stageLimit = Style(c) != MastabaStyle ? 10 : 5;
+    const int32_t stageLimit = Style(c) != PyramidStyleMastaba ? 10 : 5;
     int32_t bestPart = 0, bestStage = 0, bestDistance = Far;
     int busy = 0;
 
@@ -215,7 +215,7 @@ uint8_t PyramidFindLevelTile(PyramidConstructionContext *c, int32_t root,
             if (bestPart != 0) {
                 return 1;
             }
-            if (!busy && Style(c) != MastabaStyle && r->pyramidWorkPhase == 10 &&
+            if (!busy && Style(c) != PyramidStyleMastaba && r->pyramidWorkPhase == 10 &&
                     r->pyramidPrepMask == PrepDone) {
                 if (checkWorkers != 0) {
                     for (int32_t k = 0; k < 4; ++k) {
@@ -386,7 +386,7 @@ void PyramidConstructionTick(PyramidConstructionContext *c)
     for (int32_t id = 1; id < Records; ++id) {
         const BuildingTypeRecord *b = Bld(c, id);
 
-        if (b->state != StateInUse || b->buildingType != Pyramid) {
+        if (b->state != BuildingStateInUse || b->buildingType != Pyramid) {
             continue;
         }
         if (b->pyramidWorkPhase <= 1) {

@@ -1,6 +1,7 @@
 #include "runtime/GraphicsRefresh.h"
 
 #include <string.h>
+#include "ui/WindowIds.h"
 
 enum {
     HailstormWindowId = 5,
@@ -17,23 +18,17 @@ enum {
     WindowFadeLevel = 0,
     WindowFadeJitter = 0,
     WindowFadeMode = 1,
-    WindowId1 = 1,
-    WindowId3 = 3,
-    WindowId30 = 30,
-    WindowId31 = 31,
-    WindowId32 = 32,
-    WindowId73 = 73
-};
+    };
 
 static int32_t WindowDrawsSidebarBackground(uint8_t windowId)
 {
     switch (windowId) {
-    case WindowId1:
-    case WindowId3:
-    case WindowId30:
-    case WindowId31:
-    case WindowId32:
-    case WindowId73:
+    case WindowCity:
+    case WindowCityTopMenu:
+    case WindowLegionCommand:
+    case WindowTransportCommand:
+    case WindowWarshipCommand:
+    case WindowFortLegionCommand:
         return 1;
     default:
         return 0;

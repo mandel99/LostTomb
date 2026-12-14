@@ -36,23 +36,23 @@ int32_t MonumentDefinitionForBuilding(
     const BuildingTypeRecord *b = &c->buildings[buildingId];
     switch (b->buildingType) {
     case Pyramid: return FindOption(c, b, 1, 0, 0, 0);
-    case SmallObelisk: return FindOption(c, b, 2, 2, 0, 1);
-    case LargeObelisk: return FindOption(c, b, 2, 2, 1, 1);
-    case Sphinx: return FindOption(c, b, 2, 1, 0, 3);
-    case SunTemple: return FindOption(c, b, 2, 3, 0, 3);
+    case SmallObelisk: return FindOption(c, b, 2, MonumentObelisk, 0, 1);
+    case LargeObelisk: return FindOption(c, b, 2, MonumentObelisk, 1, 1);
+    case Sphinx: return FindOption(c, b, 2, MonumentSphinx, 0, 3);
+    case SunTemple: return FindOption(c, b, 2, MonumentSunTemple, 0, 3);
     case Mausoleum: {
-        const int32_t result = FindOption(c, b, 2, 4, 0, 2);
+        const int32_t result = FindOption(c, b, 2, MonumentMausoleum, 0, 2);
         if (result != -1) return result;
-        return FindOption(c, b, 2, 10, 0, 3);
+        return FindOption(c, b, 2, MonumentSmallRoyalTomb, 0, 3);
     }
-    case AlexandriaLibrary: return FindOption(c, b, 2, 6, 0, 3);
-    case Caesareum: return FindOption(c, b, 2, 7, 0, 3);
-    case Lighthouse: return FindOption(c, b, 2, 5, 0, 3);
-    case SmallRoyalTomb: return FindOption(c, b, 2, 10, 0, 3);
-    case AbuSimbel: return FindOption(c, b, 2, 14, 0, 3);
-    case MediumRoyalTomb: return FindOption(c, b, 2, 11, 0, 3);
-    case LargeRoyalTomb: return FindOption(c, b, 2, 12, 0, 3);
-    case GrandRoyalTomb: return FindOption(c, b, 2, 13, 0, 3);
+    case AlexandriaLibrary: return FindOption(c, b, 2, MonumentAlexandriaLibrary, 0, 3);
+    case Caesareum: return FindOption(c, b, 2, MonumentCaesareum, 0, 3);
+    case Lighthouse: return FindOption(c, b, 2, MonumentPharosLighthouse, 0, 3);
+    case SmallRoyalTomb: return FindOption(c, b, 2, MonumentSmallRoyalTomb, 0, 3);
+    case AbuSimbel: return FindOption(c, b, 2, MonumentAbuSimbel, 0, 3);
+    case MediumRoyalTomb: return FindOption(c, b, 2, MonumentMediumRoyalTomb, 0, 3);
+    case LargeRoyalTomb: return FindOption(c, b, 2, MonumentLargeRoyalTomb, 0, 3);
+    case GrandRoyalTomb: return FindOption(c, b, 2, MonumentGrandRoyalTomb, 0, 3);
     default: return -1;
     }
 }

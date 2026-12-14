@@ -2,6 +2,8 @@
 #include "scenario/PlayerRecord.h"
 #include "walker/WalkerActionIds.h"
 #include "military/FormationIds.h"
+#include "map/OrientationIds.h"
+#include "walker/WalkerStateIds.h"
 
 enum {
     /* Walker direction results of a move. */
@@ -9,7 +11,6 @@ enum {
     /* Secondary actions (walker +0x15C). */
     ShipModeTransportSailing = 9, ShipModeFollowing = 9, ShipModeWarshipSailing = 11,
     ShipModeWaiting = 16, ShipModePatrol = 22,
-    WalkerStateAlive = 1,
     ShipMoveModeAnchored = 2,
     RamCooldownTicks = 15, DockedRamReduction = 20,
     EvadeTicks = 75, EvadeRange = 18, DamagedPercent = 15,
@@ -25,8 +26,8 @@ enum {
 };
 
 /* Invader walker types by formation group (0x004AD4C0). */
-static const uint8_t foreignInvaderTypes[3] = { 44, 43, 45 };
-static const uint8_t egyptianInvaderTypes[3] = { 54, 55, 56 };
+static const uint8_t foreignInvaderTypes[3] = { EnemyInfantry, EnemyArcher, EnemyChariot };
+static const uint8_t egyptianInvaderTypes[3] = { EgyptianInfantry, EgyptianArcher, EgyptianChariot };
 enum { BedouinInvaderType = 99 };
 
 /* Probe steps of the three escape lines away from each threat direction
@@ -113,19 +114,19 @@ __declspec(noinline) void EnemyTransportUnload(const NavalContext *c,
         formations[group] = InvasionFormations(counts[group], sizes[group]);
     for (int32_t group = 0; group < 3; ++group) {
         for (int32_t k = 0; k < formations[group]; ++k) {
-            const int32_t formationId = c->allocateFormation(c->userData, types[group], layout, 0, x, y);
+            const int32_t formationId = c->allocateFormation(c->userData, types[group], layout, WalkerDirectionTop, x, y);
             NavalFormation *f;
             int32_t soldier = 0;
             if (formationId <= 0)
                 continue;
             f = &c->formations[formationId];
             f->invasionParam = (int16_t)param;
-            f->orientation = 0;
+            f->orientation = OrientationTop;
             f->invasionNation = (uint8_t)nation;
             f->invasionEventId = (int16_t)eventId;
             f->invasionSequence = *c->invasionSequence;
             for (; soldier < sizes[group][k]; ++soldier) {
-                const int32_t id = c->createWalker(c->userData, 0, types[group], x, y, 0);
+                const int32_t id = c->createWalker(c->userData, 0, types[group], x, y, WalkerDirectionTop);
                 NavalWalker *w = &c->walkers[id];
                 w->invaderFlag00d = 0;
                 w->actionState = EnemyActionRegrouping;

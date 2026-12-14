@@ -5,10 +5,11 @@
 #include <string.h>
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingStateIds.h"
+#include "commerce/ResourceIds.h"
+#include "commerce/TradeIds.h"
 
 enum {
     
-    Yard = 0x48,
     YardParts = 8,
     FullLoad = 400,
     Far = 10000
@@ -38,7 +39,7 @@ int32_t StorageFindSource(StorageSourceContext *c, int32_t buildingId,
     int32_t resource, int8_t requireStock)
 {
     const BuildingTypeRecord *b = &c->buildings[buildingId];
-    const int granaryResource = resource >= 1 && resource <= 8;
+    const int granaryResource = resource >= 1 && resource <= GameMeat;
     int sameNetwork = 1;
     int32_t best = 0, bestDistance = Far;
 
@@ -46,8 +47,8 @@ int32_t StorageFindSource(StorageSourceContext *c, int32_t buildingId,
         return 0;
     }
     switch (b->buildingType) {
-    case Granary: case Yard:
-        if (c->slots[b->runtimeValueC1].resourceState[resource] != 2) {
+    case Granary: case StorageYard:
+        if (c->slots[b->runtimeValueC1].resourceState[resource] != StorageOrderGet) {
             break;
         }
         sameNetwork = 0;
@@ -73,19 +74,19 @@ int32_t StorageFindSource(StorageSourceContext *c, int32_t buildingId,
                 (sameNetwork && source->roadNetworkId != b->roadNetworkId)) {
             continue;
         }
-        if (source->buildingType == Yard) {
+        if (source->buildingType == StorageYard) {
             int32_t total = 0, part = id;
             for (int32_t k = 0; k < YardParts; ++k) {
                 const BuildingTypeRecord *p;
                 part = c->buildings[part].nextPartBuildingId;
                 p = &c->buildings[part];
-                /* Yard parts keep their stored loads at +0x3C (0x0045BCBE). */
+                /* StorageYard parts keep their stored loads at +0x3C (0x0045BCBE). */
                 if (part > 0 && p->storageLinkAmount > 0 && p->subtype == resource) {
                     total += p->storageLinkAmount;
                 }
             }
             if ((total >= FullLoad || requireStock == 0) && total > 0 &&
-                    (state != 2 || requireStock != 0)) {
+                    (state != StorageOrderGet || requireStock != 0)) {
                 const int32_t d = Distance(c, source, b);
                 if (d < bestDistance) {
                     bestDistance = d;
@@ -93,7 +94,7 @@ int32_t StorageFindSource(StorageSourceContext *c, int32_t buildingId,
                 }
             }
         } else if (granaryResource && source->buildingType == Granary &&
-                GranaryStock(source, resource) >= FullLoad && state != 2) {
+                GranaryStock(source, resource) >= FullLoad && state != StorageOrderGet) {
             const int32_t d = Distance(c, source, b);
             if (d < bestDistance) {
                 bestDistance = d;

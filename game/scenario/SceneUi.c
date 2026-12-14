@@ -3,6 +3,8 @@
 #include "core/PercentageScale.h"
 #include "population/AgeCounts.h"
 #include "religion/BuildingTypes.h"
+#include "building/BuildingTypeIds.h"
+#include "religion/GodIds.h"
 
 _Static_assert(offsetof(ScenarioPlayerRuntime, schoolAgePopulation)==0x2c &&
     offsetof(ScenarioPlayerRuntime, academyAgePopulation)==0x30 &&
@@ -19,7 +21,7 @@ static int32_t Percentage(uint32_t amount, int32_t population)
 /* Native00468170; count arithmetic wraps before the signed percentage call. */
 void CityUpdateServiceCoverage(SceneUi *c)
 {
-    static const uint8_t types[5] = {31,30,33,32,226};
+    static const uint8_t types[5] = {Booth,Bandstand,Pavilion,SenetHouse,Zoo};
     static const uint32_t capacity[5] = {400,700,1200,5000,7500};
     ScenarioPlayerRuntime *p = &c->players[*c->currentPlayer];
     CityServiceCoverage *out = c->coverage;
@@ -29,7 +31,7 @@ void CityUpdateServiceCoverage(SceneUi *c)
     for (int32_t i = 0; i < 5; ++i)
         out->entertainment[i] = Percentage(active[types[i]] * capacity[i], p->population);
     for (int32_t i = 0; i < 5; ++i) {
-        if (c->godStatus[i] == 1 || c->godStatus[i] == 2) {
+        if (c->godStatus[i] == GodStatusLocal || c->godStatus[i] == GodStatusPatron) {
             const uint32_t complex = active[ReligionBuildingTypeForGod(
                 i, GodBuildingTempleComplex)];
             const uint32_t temple = active[ReligionBuildingTypeForGod(

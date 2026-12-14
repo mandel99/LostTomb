@@ -32,7 +32,7 @@ static int16_t *HouseStock(BuildingTypeRecord *b, int32_t index)
 
 static int32_t InventoryIndex(int32_t resource)
 {
-    if (resource >= 1 && resource <= 8) {
+    if (resource >= 1 && resource <= GameMeat) {
         return resource - 1;
     }
     switch (resource) {

@@ -1,13 +1,14 @@
 #include "ui/AdditionalDrawLeaves.h"
 #include "scenario/PlayerRecord.h"
 #include <stddef.h>
+#include "religion/GodIds.h"
 
 /* 0x00516020 */
 void InfoDrawPrimaryBorder(const AdditionalBorderBindings *c)
 {
     const ScenarioPlayerRuntime *p=
         (const ScenarioPlayerRuntime *)(const void *)c->players+*c->currentPlayer;
-    if (p->festivalSize!=0) return;
+    if (p->festivalSize!=FestivalNone) return;
     const int16_t enabled=p->festivalSquarePlaced;
     int32_t flags=(enabled!=0 && *c->flag==1);
     int32_t x=*c->xA,y=*c->yA;
@@ -20,7 +21,7 @@ void InfoDrawSecondaryBorder(const AdditionalBorderBindings *c)
     if (*c->redrawCount<=5) return;
     const ScenarioPlayerRuntime *p=
         (const ScenarioPlayerRuntime *)(const void *)c->players+*c->currentPlayer;
-    if (p->festivalSize!=0) return;
+    if (p->festivalSize!=FestivalNone) return;
     const int16_t enabled=p->festivalSquarePlaced;
     int32_t flags=(enabled!=0 && *c->flag==1);
     int32_t x=*c->xB,y=*c->yB;

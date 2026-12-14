@@ -38,8 +38,8 @@ void CityCellAddHeat(CellCollapseContext *c, int32_t cell, int32_t threshold)
 static int KeepsProperty(int16_t type)
 {
     switch (type) {
-    case 10: case 11: case 0x36: case 0x37: case 0x39: case 0x3a: case 0x3b: case 0x51:
-    case 0x5c: case 0xaa: case 0xab: case 0xac: case 0xad: case 200: case 0xc9: case 0xca:
+    case HouseCrudeHut: case HouseSturdyHut: case FortGround: case PoliceStation: case Fort: case MudGatehouse: case MudTower: case ArchitectPost:
+    case Well: case BrickGatehouse: case Gatehouse: case BrickTower: case Tower: case MudGatehouseUp: case BrickGatehouseUp: case GatehouseUp:
         return 1;
     default:
         return 0;

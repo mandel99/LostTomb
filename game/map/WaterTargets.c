@@ -4,6 +4,7 @@
 #include "building/BuildingTypeIds.h"
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
+#include "map/OrientationIds.h"
 
 _Static_assert(sizeof(NativeDockPlayer)==0x49d8,"native player stride");
 _Static_assert(sizeof(WalkerQueryRecord)==388,"walker stride");
@@ -60,7 +61,7 @@ int32_t DockClaimPosition(const WaterTargetContext *c,int32_t id)
     volatile BuildingTypeRecord *b=&c->buildings[candidate];
     const uint8_t orientation=b->industryOrientation;
     uint32_t x=(uint32_t)(int32_t)b->x;
-    x+=orientation==1?3u:(orientation==0||orientation==2?1u:UINT32_MAX);
+    x+=orientation==1?3u:(orientation==OrientationTop||orientation==2?1u:UINT32_MAX);
     *c->resultX=x;
     /* Native captures Y only after X publication. */
     uint32_t y=(uint32_t)(int32_t)b->y;
@@ -76,7 +77,7 @@ static WaterPoint PublishPoint(const WaterTargetContext *c,int32_t id,uint32_t n
     const volatile BuildingTypeRecord *b=&c->buildings[id];
     const uint8_t orientation=b->industryOrientation;
     WaterPoint p={(uint32_t)(int32_t)b->x,(uint32_t)(int32_t)b->y};
-    p.x+=orientation==1?positive:(orientation==0||orientation==2?1u:0u-negative);
+    p.x+=orientation==1?positive:(orientation==OrientationTop||orientation==2?1u:0u-negative);
     p.y+=orientation==0?0u-negative:(orientation==2?positive:1u);
     *c->resultX=p.x;*c->resultY=p.y;return p;
 }

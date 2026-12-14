@@ -1,7 +1,9 @@
 /* Nearest targetable walker within a missile range. */
 #include "walker/WalkerTargetSearch.h"
+#include "walker/WalkerStateIds.h"
+#include "walker/WalkerTypeIds.h"
 
-enum { WalkerRecords = 2000, StateActive = 1, Action4 = 4, TargetType = 0x5d };
+enum { WalkerRecords = 2000,  Action4 = 4, };
 
 static int32_t Difference(int32_t a, int32_t b)
 {
@@ -18,7 +20,7 @@ int32_t WalkerFindNearestType5dInRange(const WalkerTargetSearchContext *c,
         const WalkerQueryRecord *w = &c->walkers[id];
         int32_t dx, dy, distance;
 
-        if (w->state != StateActive || w->actionState == Action4 || w->type != TargetType) {
+        if (w->state != WalkerStateAlive || w->actionState == Action4 || w->type != EnemyWarship) {
             continue;
         }
         dx = Difference(x, w->x);

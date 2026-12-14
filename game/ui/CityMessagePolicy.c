@@ -1,5 +1,6 @@
 #include "ui/CityMessagePolicy.h"
 #include "ui/WarningIds.h"
+#include "ui/MessageIds.h"
 
 uint32_t CityMessageShouldPopup(
     const CityMessagePolicyContext *c,int32_t message,
@@ -8,82 +9,82 @@ uint32_t CityMessageShouldPopup(
   uint32_t result;
 
   result = 1;
-  if (message == 0x84) {
+  if (message == MessageGift) {
     return result;
   }
-  if (message == 0x15d) {
+  if (message == MessageNilometerPredictionPerfect) {
     if (((*c->messageOptions) & 2) != 0) {
       CityWarningPost(c->warnings,WarningFloodPerfect);
       return 0;
     }
   }
-  else if (message == 0x15c) {
+  else if (message == MessageNilometerPredictionExcellent) {
     if (((*c->messageOptions) & 2) != 0) {
       CityWarningPost(c->warnings,WarningFloodExcellent);
       return 0;
     }
   }
-  else if (message == 0x15b) {
+  else if (message == MessageNilometerPredictionGood) {
     if (((*c->messageOptions) & 2) != 0) {
       CityWarningPost(c->warnings,WarningFloodGood);
       return 0;
     }
   }
   else {
-    if (message != 0x156) {
-      if (message != 0x15a) {
-        if (message != 0x157) {
-          if (message != 0x159) {
-            if (message == 0x158) {
+    if (message != MessageNilometerPredictionMediocre) {
+      if (message != MessageNilometerPredictionMediocreOsiris) {
+        if (message != MessageNilometerPredictionPoor) {
+          if (message != MessageNilometerPredictionPoorOsiris) {
+            if (message == MessageNilometerPredictionNoInundation) {
               if (((*c->messageOptions) & 2) == 0) {
                 return 1;
               }
               CityWarningPost(c->warnings,WarningFloodFail);
               return 0;
             }
-            if (message == 0x115) {
+            if (message == MessagePriceIncrease) {
               if (((*c->messageOptions) & 0x80) == 0) {
                 return 1;
               }
               CityWarningPost(c->warnings,WarningPriceIncrease);
               return 0;
             }
-            if (message == 0x116) {
+            if (message == MessagePriceDecrease) {
               if (((*c->messageOptions) & 0x80) == 0) {
                 return 1;
               }
               CityWarningPost(c->warnings,WarningPriceDecrease);
               return 0;
             }
-            if (message == 0x10c) {
+            if (message == MessagePharaohLowersWages) {
               if (((*c->messageOptions) & 0x200) == 0) {
                 return 1;
               }
               CityWarningPost(c->warnings,WarningWagesLoweredInKingdom);
               return 0;
             }
-            if (message == 0x10b) {
+            if (message == MessagePharaohRaisesWages) {
               if (((*c->messageOptions) & 0x200) == 0) {
                 return 1;
               }
               CityWarningPost(c->warnings,WarningWagesRaisedInKingdom);
               return 0;
             }
-            if (message == 0x112) {
+            if (message == MessageTradeDecreasesWithCity) {
               if (((*c->messageOptions) & 0x100) == 0) {
                 return 1;
               }
               CityWarningPost(c->warnings,WarningTradeDecreasesWithCity);
               return 0;
             }
-            if (message == 0x111) {
+            if (message == MessageTradeIncreasesWithCity) {
               if (((*c->messageOptions) & 0x100) == 0) {
                 return 1;
               }
               CityWarningPost(c->warnings,WarningTradeIncreasesWithCity);
               return 0;
             }
-            if (message == 0x83) {
+            if (message == MessageTextTemplate) {
               if (*parameters != 0xc0) {
                 return 1;
               }
@@ -93,36 +94,36 @@ uint32_t CityMessageShouldPopup(
               CityWarningPost(c->warnings,WarningKingdomStandingClimbs);
               return 0;
             }
-            if (((99 < message) && (message < 0x6e)) && (((*c->messageOptions) & 4) != 0)) {
+            if (((message >= MessageFirstPopulationMilestone) && (message <= MessageFirstPopulationMilestone + 9)) && (((*c->messageOptions) & 4) != 0)) {
               CityWarningPost(c->warnings,WarningPopulationMilestoneReached);
               return 0;
             }
-            if ((((0x140 < message) && (message < 0x146)) || (message == 0x14b)) &&
+            if ((((message >= MessageSmallBlessingFromOsiris) && (message <= MessageSmallBlessingFromBast)) || (message == MessageMinorBlessingFromRaTrade)) &&
                (((*c->messageOptions) & 0x40) != 0)) {
               CityWarningPost(c->warnings,WarningMinorGodBlessingReceived);
               return 0;
             }
-            if (((0x88 < message) && (message < 0x8c)) && (((*c->messageOptions) & 0x20) != 0)) {
+            if (((message >= MessageCommonFestival) && (message <= MessageGrandFestival)) && (((*c->messageOptions) & 0x20) != 0)) {
               CityWarningPost(c->warnings,WarningFestivalStarting);
               return 0;
             }
-            if (message != 0x135) {
-              if (message != 0x13a) {
-                if (message == 0x146) {
+            if (message != MessageCompliancePossibleDebens) {
+              if (message != MessageCompliancePossibleStorageYards) {
+                if (message == MessageDiseaseStrikes) {
                   if (((*c->messageOptions) & 0x400) == 0) {
                     return 1;
                   }
                   CityWarningPost(c->warnings,WarningDiseaseStrikes);
                   return 0;
                 }
-                if (message == 0x148) {
+                if (message == MessageMalaria) {
                   if (((*c->messageOptions) & 0x800) == 0) {
                     return 1;
                   }
                   CityWarningPost(c->warnings,WarningMalariaStrikes);
                   return 0;
                 }
-                if (message != 0x88) {
+                if (message != MessageEmployeesNeeded) {
                   return 1;
                 }
                 if (((*c->messageOptions) & 0x1000) == 0) {

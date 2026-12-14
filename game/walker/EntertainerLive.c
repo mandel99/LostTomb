@@ -1,7 +1,10 @@
 #include "walker/EntertainerLive.h"
 #include "walker/WalkerActionIds.h"
+#include "walker/TerrainUsageIds.h"
+#include "walker/WalkerTypeIds.h"
+#include "walker/WalkerStateIds.h"
 
-enum { WalkerDead = 2, CartGroup = 116 /* 0x00F55F54 */ };
+enum {  CartGroup = 116 /* 0x00F55F54 */ };
 
 static WalkerQueryRecord *Current(const EntertainerLive *c)
 {
@@ -12,17 +15,17 @@ static WalkerQueryRecord *Current(const EntertainerLive *c)
 static void ImageGroups(uint8_t type, int32_t *walk, int32_t *death)
 {
     switch (type) {
-    case 15: *walk = 0xa9; *death = 0xaa; break;
-    case 16: *walk = 0xe6; *death = 0xe7; break;
-    case 17: *walk = 0xa7; *death = 0xa8; break;
-    case 105: *walk = 0x2a7; *death = 0x2a8; break;
+    case Juggler: *walk = 0xa9; *death = 0xaa; break;
+    case Musician: *walk = 0xe6; *death = 0xe7; break;
+    case Dancer: *walk = 0xa7; *death = 0xa8; break;
+    case Zookeeper: *walk = 0x2a7; *death = 0x2a8; break;
     default: *walk = 0xab; *death = 0xac; break;
     }
 }
 
 static void SetDead(const EntertainerLive *c)
 {
-    Current(c)->state = WalkerDead;
+    Current(c)->state = WalkerStateDead;
 }
 
 /* Cross country to the road tile the last road search found. */
@@ -67,7 +70,7 @@ void WalkerEntertainerActionLive(const EntertainerLive *c)
     int32_t direction, walk, death;
 
     w->cartImageId = c->imageGroups[CartGroup][0];
-    w->terrainUsage = 1;
+    w->terrainUsage = TerrainUsageRoads;
     w->useCrossCountry = 0;
     w->maxRoamLength = 0x200;
     if (++w->animationFrame >= 12) w->animationFrame = 0;
@@ -100,7 +103,7 @@ void WalkerEntertainerActionLive(const EntertainerLive *c)
         break;
     case EntertainerActionGoingToVenue:
         w->isGhost = 0;
-        if (++w->roamLength >= 0xc80) w->state = WalkerDead;
+        if (++w->roamLength >= 0xc80) w->state = WalkerStateDead;
         c->moveTicks(c->userData, *c->currentWalker, speed);
         w = Current(c);
         if (w->direction == WalkerDirectionArrived) {
@@ -109,7 +112,7 @@ void WalkerEntertainerActionLive(const EntertainerLive *c)
         } else if (w->direction == WalkerDirectionReroute) {
             c->removeRoute(c->userData, *c->currentWalker);
         } else if (w->direction == WalkerDirectionLost) {
-            w->state = WalkerDead;
+            w->state = WalkerStateDead;
         }
         break;
     case EntertainerActionRoaming:
@@ -129,7 +132,7 @@ void WalkerEntertainerActionLive(const EntertainerLive *c)
     case EntertainerActionReturning:
         c->moveTicks(c->userData, *c->currentWalker, speed);
         w = Current(c);
-        if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost || w->direction == WalkerDirectionArrived) w->state = WalkerDead;
+        if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost || w->direction == WalkerDirectionArrived) w->state = WalkerStateDead;
         break;
     case EntertainerActionWaitingForFerry:
         w->isGhost = 1;

@@ -29,7 +29,7 @@ long double MonumentGoalScoreLive(const MonumentGoalScoreLiveState *c,
                 const GoalDefinitionLive *goal=&c->definitions[s->definitions[i]];
                 const BuildingTypeRecord *record=&c->buildings[building];
                 uint32_t type=(uint32_t)((int32_t)record->buildingType-183);
-                if(type>=54) continue;
+                if(type>=FortGround) continue;
                 int32_t percent;
                 switch(progressCase[type]) {
                 case 0: {

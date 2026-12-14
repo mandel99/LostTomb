@@ -4,6 +4,8 @@
 #include "walker/RecordQueries.h"
 
 #include <stddef.h>
+#include "commerce/ResourceIds.h"
+#include "religion/GodIds.h"
 
 _Static_assert(sizeof(ClimatePreyRecord) == 0x30,
     "native climate prey record layout");
@@ -13,10 +15,10 @@ static int32_t PriestPortrait(const BuildingTypeRecord *buildings,
     const WalkerPortraitImages *images)
 {
     switch (BuildingGroupIndex(buildings, buildingId)) {
-    case 1: return images->bigPeople3 + 3;
-    case 2: return images->bigPeople3 + 2;
-    case 3: return images->bigPeople3 + 4;
-    case 4: return images->bigPeople3 + 1;
+    case Ra: return images->bigPeople3 + 3;
+    case Ptah: return images->bigPeople3 + 2;
+    case Seth: return images->bigPeople3 + 4;
+    case Bast: return images->bigPeople3 + 1;
     default: return images->bigPeople + fallbackType;
     }
 }
@@ -39,9 +41,9 @@ int32_t BuildingInfoWalkerBigImage(
     case Librarian: return images->bigPeople + 0x1d;
     case Hunter:
         switch (climatePrey[(uint8_t)*scenarioClimate].walkerType) {
-        case 0x44: return images->bigPeople3;
-        case 0x45: return images->bigPeople2;
-        case 0x46: return images->bigPeople + type;
+        case Birds: return images->bigPeople3;
+        case Ostrich: return images->bigPeople2;
+        case Antelope: return images->bigPeople + type;
         default: return images->bigPeople;
         }
     case FestivalPriest: {
@@ -77,18 +79,18 @@ void BuildingInfoDrawResourceIcon(
 static int32_t CarriedGoodResource(int32_t inventorySlot)
 {
     switch (inventorySlot) {
-    case 0: return 1;
-    case 1: return 2;
-    case 2: return 3;
-    case 3: return 4;
-    case 4: return 5;
-    case 5: return 6;
-    case 6: return 7;
-    case 7: return 8;
-    case 8: return 15;
-    case 9: return 13;
-    case 10: return 17;
-    case 11: return 19;
+    case 0: return Grain;
+    case 1: return Meat;
+    case 2: return Lettuce;
+    case 3: return Chickpeas;
+    case 4: return Pomegranates;
+    case 5: return Figs;
+    case 6: return Fish;
+    case 7: return GameMeat;
+    case 8: return Beer;
+    case 9: return Pottery;
+    case 10: return Linen;
+    case 11: return LuxuryGoods;
     default: return -1;
     }
 }

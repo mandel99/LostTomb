@@ -3,6 +3,8 @@
 #include "building/TypeQueries.h"
 #include "core/CrtRandom.h"
 #include "building/BuildingStateIds.h"
+#include "commerce/ResourceIds.h"
+#include "religion/GodIds.h"
 
 enum {
     GodsWithTempleTypes = 10
@@ -25,10 +27,10 @@ int32_t CityGodsCompareHouseLevels(
 static int32_t PtahBlessingCapacity(int32_t type)
 {
     switch (type) {
-    case 0x20: case 0x33: return 300;
-    case 0x2f: case 0x35: return 500;
-    case 0x54: case 0x55: case 0x56: case 0x57:
-    case 0xb8: case 0xbb: case 0xbc: case 0xbd:
+    case SenetHouse: case ScribalSchool: return 300;
+    case Mortuary: case Library: return 500;
+    case VillagePalace: case TownPalace: case TaxCollector: case TaxCollectorUp:
+    case Courthouse: case VillagePalaceUp: case TownPalaceUp: case CityPalace:
         return 100000;
     default:
         return 200;
@@ -38,9 +40,9 @@ static int32_t PtahBlessingCapacity(int32_t type)
 static int32_t PtahBlessingResource(int32_t subtype)
 {
     static const int8_t resources[27] = {
-        -1, 0x10, -1, 0x18, 0x14, 0x0b, 0x19, 0x0c, 10,
-        0x0e, 0x12, 0x16, 0x17, 9, 0x1c, 0x15, 0x11, 0x1d,
-        0x1e, -1, 0x20, 2, 8, 0x1f, 0x0d, 0x21, 0x22
+        -1, Flax, -1, PlainStone, Wood, Clay, Limestone, Bricks, Weapons,
+        Barley, Gems, Reeds, Papyrus, Straw, Chariots, Gold, Linen, Copper,
+        Sandstone, -1, Henna, Meat, GameMeat, Oil, Pottery, Paint, Lamps
     };
     return subtype >= 1 && subtype <= 26 ? resources[subtype] : -1;
 }
@@ -53,8 +55,8 @@ int32_t PtahMinorBlessing(
     CrtRandom *random,
     WorkshopInputState *workshopState)
 {
-    int32_t types[3] = { 0x4a, 0x6f, 0x71 };
-    static const int32_t industries[3] = { -1, 0x11, 0x13 };
+    int32_t types[3] = { Shipwright, Weaver, Jeweler };
+    static const int32_t industries[3] = { -1, Linen, LuxuryGoods };
     int32_t count = 0;
 
     for (int32_t index = 0; index < 3; ++index) {
@@ -72,7 +74,7 @@ int32_t PtahMinorBlessing(
     int32_t seen = 0;
     for (int32_t index = 0; index < 3; ++index) {
         const int32_t type = types[index];
-        if (type == 0) continue;
+        if (type == BuildingNone) continue;
         if (seen != choice) {
             ++seen;
             continue;
@@ -100,13 +102,13 @@ int32_t ReligionBuildingTypeForGod(
     int32_t god, GodBuildingKind kind)
 {
     static const int16_t temples[GodsWithTempleTypes] = {
-        60, 61, 62, 63, 64, 151, 152, 153, 154, 155
+        TempleOsiris, TempleRa, TemplePtah, TempleSeth, TempleBast, TempleGod5, TempleGod6, TempleGod7, TempleGod8, TempleGod9
     };
     static const int16_t complexes[GodsWithTempleTypes] = {
-        65, 66, 67, 68, 69, 156, 157, 158, 159, 160
+        TempleComplexOsiris, TempleComplexRa, TempleComplexPtah, TempleComplexSeth, TempleComplexBast, TempleComplexGod5, TempleComplexGod6, TempleComplexGod7, TempleComplexGod8, TempleComplexGod9
     };
 
-    if (god < 0 || god >= GodsWithTempleTypes) {
+    if (god < Osiris || god >= GodsWithTempleTypes) {
         return -1;
     }
     switch (kind) {
@@ -124,7 +126,7 @@ int32_t ReligionBuildingTypeForGod(
 void CityGodsInit(GodState *state)
 {
     int32_t god;
-    for (god = 0; god < 5; ++god) {
+    for (god = Osiris; god < GodCount; ++god) {
         state->targetMood[god] = 50;
         state->mood[god] = 50;
         state->wrathBolts[god] = 0;
@@ -146,7 +148,7 @@ int32_t CityGodWithStatus(
     const int16_t statuses[5], int32_t status)
 {
     int32_t god;
-    for (god = 0; god < 5; ++god) {
+    for (god = Osiris; god < GodCount; ++god) {
         if (statuses[god] == status) return god;
     }
     return -1;
@@ -160,7 +162,7 @@ uint32_t CityGodsSelectAngriest(
     int32_t god;
     int32_t selected = 0;
     int32_t best = 0;
-    for (god = 0; god < 5; ++god) {
+    for (god = Osiris; god < GodCount; ++god) {
         if (active[god] != 0 && wrath[god] > best) {
             best = wrath[god];
             selected = god + 1;
@@ -168,7 +170,7 @@ uint32_t CityGodsSelectAngriest(
     }
     if (selected == 0) {
         best = 40;
-        for (god = 0; god < 5; ++god) {
+        for (god = Osiris; god < GodCount; ++god) {
             if (active[god] != 0 && mood[god] < best) {
                 best = mood[god];
                 selected = god + 1;

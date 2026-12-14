@@ -2,13 +2,14 @@
 #include "walker/WalkerActionIds.h"
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
+#include "building/BuildingStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,hunterBuildingId)==0x138 && offsetof(WalkerQueryRecord,actionStateBefore6_7)==0x10 &&
     offsetof(BuildingTypeRecord,storageLinkAmount)==0x3c, "hunter fields");
 
 enum { HunterFrames = 12, ShotFrames = 12, SearchRange = 1000, ChaseRange = 6, HomeSearchRange = 100,
     ShootDistance = 2, ShootTicks = 300, SoundTick = 9, ArrowProjectile = 0x4a, RetryTicks = 20,
     PackTicks = 18, FerryWaitTicks = 100, CarcassAmount = 100, HunterTerrainUsage = 3,
-    Arrived = 8, Blocked = 9, Lost = 10, BuildingInUse = 1 };
+    Arrived = 8, Blocked = 9, Lost = 10, };
 
 /* Image groups per palette: walk, death, shoot, carry, pack, fight, carrying fight. */
 static const int32_t HunterGroups[3][7] = {
@@ -108,7 +109,7 @@ void WalkerHunterActionLive(const HunterLive *c)
     w->useCrossCountry = 0;
     w->isGhost = 0;
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
-    if (c->buildings[w->buildingId].state != BuildingInUse) {
+    if (c->buildings[w->buildingId].state != BuildingStateInUse) {
         w->state = WalkerStateDead;
         return;
     }

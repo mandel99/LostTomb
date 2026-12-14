@@ -1,4 +1,5 @@
 #include "ui/EconomyActions.h"
+#include "commerce/TradeIds.h"
 
 /* Complete hot-C translation of native callback 0x0040C670. */
 void EconomyToggleResourceStep(EconomyState *state)
@@ -18,7 +19,7 @@ uint32_t EconomyValidateTradeMode(EconomyState *state,
     uint32_t index = eax * 0x24ecu + resource;
     uint32_t result;
     uint16_t mode = state->players[eax].tradeState[resource];
-    if (mode == 1u || mode == 3u) {
+    if (mode == TradeStatusImport || mode == TradeStatusImportAsNeeded) {
         result = state->canExport(state->userData, (int32_t)resource);
         if (result == 0u) {
             eax = state->currentPlayer;
@@ -31,7 +32,7 @@ uint32_t EconomyValidateTradeMode(EconomyState *state,
     eax = (index & 0xffff0000u) |
         state->players[eax].tradeState[resource];
     mode = (uint16_t)eax;
-    if (mode == 2u || mode == 4u) {
+    if (mode == TradeStatusExport || mode == TradeStatusExportSurplus) {
         eax = state->canImport(state->userData, (int32_t)resource);
         if (eax == 0u) {
             const uint32_t player = state->currentPlayer;

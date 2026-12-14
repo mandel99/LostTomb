@@ -1,12 +1,14 @@
 #include "walker/PlagueCitizenLive.h"
 #include <stddef.h>
+#include "walker/TerrainUsageIds.h"
+#include "walker/WalkerStateIds.h"
 _Static_assert(sizeof(WalkerQueryRecord)==0x184 && offsetof(WalkerQueryRecord,maxRoamLength)==0x42 &&
     offsetof(WalkerQueryRecord,crossCountryX)==0x4a && offsetof(WalkerQueryRecord,buildingId)==0x5a &&
     offsetof(WalkerQueryRecord,isGhost)==0x65 && offsetof(WalkerQueryRecord,terrainUsage)==0x72 &&
     offsetof(WalkerQueryRecord,cartImageId)==0x180,"plague citizen walker fields");
 
 enum { PlagueCitizenCreated = 8, PlagueCitizenGoingToRoad = 9, PlagueCitizenRoaming = 10,
-    PlagueCitizenCorpse = 4, PlagueCitizenFrames = 12, PlagueCitizenRoadRadius = 2, WalkerStateDead = 2 };
+    PlagueCitizenCorpse = 4, PlagueCitizenFrames = 12, PlagueCitizenRoadRadius = 2, };
 
 static int32_t PlagueHomeHasRoad(const PlagueCitizenLive *c, int32_t home)
 {
@@ -19,7 +21,7 @@ void WalkerPlagueCitizenActionLive(const PlagueCitizenLive *c)
     WalkerQueryRecord *w = &c->walkers[*c->currentWalker];
     int32_t home, direction;
     w->cartImageId = *c->shadowImage;
-    w->terrainUsage = 1;
+    w->terrainUsage = TerrainUsageRoads;
     w->useCrossCountry = 0;
     w->maxRoamLength = w->waitTicks;
     home = w->buildingId;

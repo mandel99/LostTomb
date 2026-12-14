@@ -2,6 +2,7 @@
 
 #include "core/MemoryFill.h"
 #include "commerce/EmpireQueries.h"
+#include "commerce/ResourceIds.h"
 
 /* Complete typed translation of Pharaoh.exe 0x00444720. */
 void EmpireObjectsInitCities(
@@ -34,7 +35,7 @@ void EmpireObjectsInitCities(
         city->isSeaTrade = (uint8_t)EmpireRouteIsSea(
             context->routes, city->routeId);
 
-        for (resource = 1; resource < EmpireResourceCount;
+        for (resource = Grain; resource < EmpireResourceCount;
              ++resource) {
             uint8_t amount;
 

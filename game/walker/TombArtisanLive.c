@@ -2,6 +2,9 @@
 #include "walker/WalkerActionIds.h"
 #include "core/NativeFieldView.h"
 #include <stddef.h>
+#include "building/BuildingStateIds.h"
+#include "walker/TerrainUsageIds.h"
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(BuildingTypeRecord,runtimeValueA6)==0xa6 &&
     offsetof(WalkerQueryRecord,destinationGridOffset)==0x28 && offsetof(WalkerQueryRecord,maxRoamLength)==0x42,
     "tomb artisan fields");
@@ -9,8 +12,8 @@ _Static_assert(offsetof(BuildingTypeRecord,runtimeValueA6)==0xa6 &&
 enum { ArtisanFrames = 12, MaxRoam = 0x200, GhostTicks = 10,
     TaskWaitBase = 30, TaskWaitSpread = 30, FerryWaitTicks = 100,
     GuildType = 0xe7, SmallTombType = 0xe5, MediumTombType = 0xea, LargeTombType = 0xeb, GrandTombType = 0xec,
-    RoamTerrainUsage = 1, WalkTerrainUsage = 3, TombTerrainUsage = 7, HomeRoadRadius = 2,
-    Arrived = 8, Blocked = 9, Lost = 10, WalkerStateDead = 2, BuildingInUse = 1 };
+    RoamTerrainUsage = 1, WalkTerrainUsage = 3,  HomeRoadRadius = 2,
+    Arrived = 8, Blocked = 9, Lost = 10,  };
 
 static WalkerQueryRecord *Artisan(const TombArtisanLive *c)
 {
@@ -81,7 +84,7 @@ static void ArtisanGoToTomb(const TombArtisanLive *c, WalkerQueryRecord *w, int3
     int32_t tile = c->buildingGrid[w->destinationGridOffset];
     w->isGhost = 0;
     w->terrainUsage = WalkTerrainUsage;
-    if (IsRoyalTomb(c, tile)) w->terrainUsage = TombTerrainUsage;
+    if (IsRoyalTomb(c, tile)) w->terrainUsage = TerrainUsageRoadsOrSite;
     c->moveTicks(c->userData, *c->currentWalker, speed);
     w = Artisan(c);
     if (w->direction == Arrived) {
@@ -111,7 +114,7 @@ static void ArtisanWork(const TombArtisanLive *c, WalkerQueryRecord *w)
         return;
     }
     home = &c->buildings[w->buildingId];
-    if (home->state != BuildingInUse) {
+    if (home->state != BuildingStateInUse) {
         w->state = WalkerStateDead;
         return;
     }
@@ -139,7 +142,7 @@ void WalkerTombArtisanActionLive(const TombArtisanLive *c)
     w->maxRoamLength = MaxRoam;
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     home = &c->buildings[w->buildingId];
-    if (home->state != BuildingInUse || home->buildingType != GuildType) {
+    if (home->state != BuildingStateInUse || home->buildingType != GuildType) {
         w->state = WalkerStateDead;
         return;
     }
@@ -169,7 +172,7 @@ void WalkerTombArtisanActionLive(const TombArtisanLive *c)
     case TombArtisanActionWorking: ArtisanWork(c, w); break;
     case TombArtisanActionReturning:
         w->isGhost = 0;
-        w->terrainUsage = TombTerrainUsage;
+        w->terrainUsage = TerrainUsageRoadsOrSite;
         c->moveTicks(c->userData, id, speed);
         w = Artisan(c);
         if (w->direction == Arrived || w->direction == Lost || w->direction == Blocked) {

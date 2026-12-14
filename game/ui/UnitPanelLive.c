@@ -2,6 +2,8 @@
 #include "military/ShipStatus.h"
 #include "walker/WalkerTypeIds.h"
 #include <stddef.h>
+#include "map/OrientationIds.h"
+#include "military/FormationIds.h"
 _Static_assert(offsetof(NativeLegionRecord,damageTotal)==0x4a &&
     offsetof(NativeLegionRecord,modelTotal)==0x4c &&
     offsetof(NativeLegionRecord,layoutActive05a)==0x5a &&
@@ -280,8 +282,8 @@ void UnitPanelDrawLegionForeground(const UnitPanelLiveContext *c,int32_t id)
         int32_t selected=0;
         if(*c->focusPrimary==0){
             const int16_t order=f->movementMode;
-            selected=((order==1 || order==2) && i==0) ||
-                ((order==3 || order==4) && i==1) ||
+            selected=((order==FormationLayoutTightLine || order==FormationLayoutTightLineTurned) && i==0) ||
+                ((order==FormationLayoutLooseLine || order==FormationLayoutLooseLineTurned) && i==1) ||
                 (order==0 && i==1 && f->moveOrderActive==0) ||
                 (order==15 && i==2) || (order==6 && i==3);
         }else selected=i==Add32(*c->focusPrimary,-1);
@@ -297,11 +299,11 @@ void UnitPanelDrawLegionForeground(const UnitPanelLiveContext *c,int32_t id)
     else if(focus==5){title=58;help=22;}
     else{
         const int16_t order=f->movementMode;
-        if(order==1 || order==2){title=12;help=13;}
-        else if(order==3 || order==4){title=14;help=15;}
-        else if(order==0){title=20;help=21;}
-        else if(order==15){title=16;help=17;}
-        else if(order==6){title=18;help=19;}
+        if(order==FormationLayoutTightLine || order==FormationLayoutTightLineTurned){title=12;help=13;}
+        else if(order==FormationLayoutLooseLine || order==FormationLayoutLooseLineTurned){title=14;help=15;}
+        else if(order==FormationLayoutColumn){title=20;help=21;}
+        else if(order==FormationLayoutCharge){title=16;help=17;}
+        else if(order==FormationLayoutMopUp){title=18;help=19;}
         else{title=58;help=22;}
     }
     Label(c,&c->heading,138,title,Px(c,24),Py(c,236));
@@ -400,7 +402,7 @@ PercentageScaleStatus UnitPanelDrawLegion(const UnitPanelLiveContext *c,int32_t 
         else{
             image=Add32(base,i);
             const int32_t orientation=*c->mapOrientation;
-            const int axis=orientation==0 || orientation==4;
+            const int axis=orientation==OrientationTop || orientation==OrientationBottom;
             const int alternate=i<4 && f->reserved074[3]!=0;
             reflected=alternate!=axis;
         }

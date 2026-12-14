@@ -37,15 +37,15 @@ static void NextCounter(const InvasionLaunchContext *c)
 static int32_t EntryDirection(const InvasionLaunchContext *c, int32_t x, int32_t y)
 {
     if (y == 0) {
-        return 4;
+        return WalkerDirectionBottom;
     }
     if (y >= *c->mapHeight - 1) {
-        return 0;
+        return WalkerDirectionTop;
     }
     if (x == 0) {
-        return 2;
+        return WalkerDirectionRight;
     }
-    return x < *c->mapWidth - 1 ? 4 : 6;
+    return x < *c->mapWidth - 1 ? WalkerDirectionBottom : WalkerDirectionLeft;
 }
 
 static void ResolvePoint(const InvasionLaunchContext *c, int32_t index, int32_t *x, int32_t *y)
@@ -116,11 +116,11 @@ static int32_t LaunchBySea(const InvasionLaunchContext *c,
         int32_t id;
         WalkerQueryRecord *w;
         if (kind == InvasionNationEgyptian) {
-            id = o->createWalker(o->userData, 0, 100, x, y, direction);
+            id = o->createWalker(o->userData, 0, EgyptianWarship, x, y, direction);
         } else {
             int32_t fx = x, fy = y;
             o->freeWaterTile(o->userData, &fx, &fy);
-            id = o->createWalker(o->userData, 0, 0x5d, fx, fy, direction);
+            id = o->createWalker(o->userData, 0, EnemyWarship, fx, fy, direction);
         }
         w = Walker(c, id);
         w->reserved00d = 0;

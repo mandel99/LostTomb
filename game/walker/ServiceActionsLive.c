@@ -4,6 +4,8 @@
 
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
+#include "walker/TerrainUsageIds.h"
+#include "walker/WalkerStateIds.h"
 
 _Static_assert(offsetof(BuildingTypeRecord, walkerId) == 0x2a &&
     offsetof(BuildingTypeRecord, walkerId2) == 0x2c, "native owner slots");
@@ -45,11 +47,11 @@ void WalkerServiceAction(const ServiceActionContext *c)
         if (services[i].type == w->type) s = &services[i];
     }
     if (s == NULL) return;
-    w->terrainUsage = 1;
+    w->terrainUsage = TerrainUsageRoads;
     w->useCrossCountry = 0;
     w->maxRoamLength = s->roamLength;
     if (home->state != BuildingStateInUse || (s->secondOwner ? home->walkerId2 : home->walkerId) != id)
-        w->state = 2;
+        w->state = WalkerStateDead;
     w->animationFrame = (uint8_t)(w->animationFrame + 1u);
     if (w->animationFrame >= 12) w->animationFrame = 0;
     c->roam(c->user);

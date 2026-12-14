@@ -1,4 +1,5 @@
 #include "rendering/WaterLiftImage.h"
+#include "walker/WalkerMotionIds.h"
 
 /* Complete C translation of Pharaoh.exe 0x00487D30. */
 int32_t MapWaterLiftImage(
@@ -10,9 +11,9 @@ int32_t MapWaterLiftImage(
     if (state->usesVariant != 0) {
         variant = state->variantHigh != 0 ? 8u : 4u;
     }
-    if (direction == 0) imageIndex = 0;
-    else if (direction == 1) imageIndex = 1;
-    else if (direction == 2) imageIndex = 2;
+    if (direction == WalkerDirectionTop) imageIndex = 0;
+    else if (direction == WalkerDirectionTopRight) imageIndex = 1;
+    else if (direction == WalkerDirectionRight) imageIndex = 2;
     else imageIndex = 3;
     const int32_t base = (uint8_t)alternateSet != 0 ?
         state->alternateImages[imageIndex] :

@@ -1,5 +1,6 @@
 #include "ui/ConstructionFinish.h"
 #include "core/StaticObjects.h"
+#include "editor/EditorToolIds.h"
 
 PercentageScaleStatus ConstructionFinish(
     const ConstructionFinishContext *c)
@@ -10,7 +11,7 @@ PercentageScaleStatus ConstructionFinish(
         MapRoutingInitializeWater(commit->routing);
 
     int32_t tool=*input->tool;
-    if(tool==123 || tool==124 || tool==129) {
+    if(tool==EditorToolRaiseLand || tool==EditorToolLowerLand || tool==EditorToolAccessRamp) {
         EditorElevationSmoothAll(c->editor);
         *input->dragStarted=0;
         return PercentageScaleValue;
@@ -23,7 +24,7 @@ PercentageScaleStatus ConstructionFinish(
         if(*input->byte605798==0)return PercentageScaleValue;
         *c->selectionTile=*c->fallbackTile;
     }
-    if(tool>0) {
+    if(tool>BuildingNone) {
         /* Native pushes4, but the proven33C0C3 leaf consumes no arguments. */
         (void)NativeReturnZero0047d350();
         tool=*input->tool;

@@ -8,6 +8,8 @@
 #include <string.h>
 #include "military/FormationIds.h"
 #include "ui/MessageIds.h"
+#include "building/BuildMenuIds.h"
+#include "walker/WalkerMotionIds.h"
 
 _Static_assert(sizeof(CityProblemFormation) == 0x90 &&
     offsetof(CityProblemFormation, x) == 0x2e &&
@@ -94,7 +96,7 @@ void CitySidebarMessages(const CityPendingMessageContext *c)
 void CityMessageListScroll(const CityPendingMessageContext *c)
 {
     const uint32_t direction = *c->buttonParameter;
-    if (direction == 0) {
+    if (direction == WalkerDirectionTop) {
         if (*c->scrollIndex > 0) *c->scrollIndex = Sub(*c->scrollIndex, 1);
     } else if (direction == 1 && *c->scrollIndex < *c->scrollLimit) {
         *c->scrollIndex = Add(*c->scrollIndex, 1);
@@ -274,13 +276,13 @@ void CityLabelDrawAnimatedUi(const CityBuildPopupDrawContext *c,
 static int32_t BrushOffset(int32_t category)
 {
     switch (category) {
-        case 14: return -1;
-        case 15: return 4;
-        case 16: return 6;
-        case 18: return 17;
-        case 19: return 19;
-        case 26: return 22;
-        case 27: return 34;
+        case MenuBrushSize: return -1;
+        case MenuEntryExit: return 4;
+        case MenuElevation: return 6;
+        case MenuRiverEntryExit: return 17;
+        case MenuNatives: return 19;
+        case MenuAnimalPoints: return 22;
+        case MenuWaterTerrain: return 34;
         default: return INT32_MAX;
     }
 }
@@ -337,10 +339,10 @@ int32_t CityBuildPopupDrawForeground(
         const int32_t y = Add(*c->yOffset, row * 24);
         int32_t building = c->menu->types[group * 30 + item];
         const int32_t brush = BrushOffset(group);
-        if (brush != INT32_MAX || group == 17 || group == 37) {
+        if (brush != INT32_MAX || group == MenuInvasionPoints || group == MenuPredatorPoints) {
             int32_t text, textGroup = 48;
             if (brush != INT32_MAX) text = Add(building, brush);
-            else if (group == 17) text = Add(building, building <= 8 ? 9 : 39);
+            else if (group == MenuInvasionPoints) text = Add(building, building <= 8 ? 9 : 39);
             else {
                 textGroup = 64;
                 if (c->climate == NULL) {
@@ -356,7 +358,7 @@ int32_t CityBuildPopupDrawForeground(
             PopupLabel(c, Add(width, -170), Add(y, 110), 10, type);
             PopupText(c, font, fontId, color, textGroup, text,
                 Add(width, -170), Add(y, 113), 160);
-        } else if (group == 28) {
+        } else if (group == MenuMonuments) {
             if (c->goalDefinitionIds == NULL || c->menu->supply == NULL) {
                 if (c->skipReasons != NULL)
                     *c->skipReasons |= c->goalDefinitionIds == NULL ?
@@ -382,7 +384,7 @@ int32_t CityBuildPopupDrawForeground(
                 Add(layout->labelColumns, 7), type);
             building = c->menu->types[*c->menu->selectedCategory * 30 + item];
             labelWidth = UiLayoutLabelWidth(layout->labelWidth);
-            if (*c->menu->selectedCategory == 36) {
+            if (*c->menu->selectedCategory == MenuComplexUpgrades) {
                 if (c->menu->supply == NULL || c->menu->monuments == NULL) {
                     if (c->skipReasons != NULL) *c->skipReasons |= PopupSkipSupply;
                     continue;
@@ -433,7 +435,7 @@ uint8_t CityPendingDrawBackground(
     if (window == WindowCity)
         SidebarDrawBackground(c->sidebar, c->sidebarOperations);
     else if (window == WindowCityBuildMenu) CityBuildPopupDrawBackground(c);
-    else if (window != WindowCitySidebarSlide && window != 18) return 0;
+    else if (window != WindowCitySidebarSlide && window != WindowCityAlternate) return 0;
     *c->redraw = 0;
     return 1;
 }

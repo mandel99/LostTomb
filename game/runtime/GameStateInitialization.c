@@ -1,4 +1,5 @@
 #include "runtime/GameStateInitialization.h"
+#include "map/OrientationIds.h"
 
 enum {
     StartupField1MaxLength = 31,
@@ -30,8 +31,8 @@ void GameStateInitialize(const GameStateInitContext *c)
     if (state->debugCell78d7d8 != NULL) *state->debugCell78d7d8 = 0;
     if (state->debugCell78d7d4 != NULL) *state->debugCell78d7d4 = 0;
     MapRingInitialize(c->mapRing);
-    if (state->cityViewOrientation != NULL) *state->cityViewOrientation = 0;
-    CityViewCalculateLookup(c->cityView, 0);
+    if (state->cityViewOrientation != NULL) *state->cityViewOrientation = OrientationTop;
+    CityViewCalculateLookup(c->cityView, OrientationTop);
 
     if (c->viewportMode == 1) {
         CityViewSetViewportWithoutSidebar(c->cityView);
@@ -43,7 +44,7 @@ void GameStateInitialize(const GameStateInitContext *c)
         c->cityView->state->cameraX) = 109;
     *(state->savedCameraY != NULL ? state->savedCameraY :
         c->cityView->state->cameraY) = 218;
-    if (state->mapViewOrientation != NULL) *state->mapViewOrientation = 0;
+    if (state->mapViewOrientation != NULL) *state->mapViewOrientation = OrientationTop;
     CityViewCalculateMapBounds(c->cityView);
     CityViewCheckCameraBoundaries(c->cityView);
     RandomGeneratorFillPool(c->randomGenerator);

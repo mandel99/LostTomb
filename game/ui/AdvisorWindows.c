@@ -3,6 +3,7 @@
 #include "scenario/PlayerRecord.h"
 
 #include <string.h>
+#include "ui/AdvisorIds.h"
 
 
 #define OX (*g->originX)
@@ -36,7 +37,7 @@ void AdvisorFrameDraw(const AdvisorFrameContext *c)
     o->imageButtons(o->userData, x, y, c->buttons, AdvisorButtonCount);
     tab = *c->currentAdvisor;
     /* Buttons 1 and 2 use records 0 and 1; later advisors skip one record. */
-    if (tab >= 3) {
+    if (tab >= AdvisorNavy) {
         const ImageButtonRecord *b = &c->buttons[tab - 2];
         o->sprite(o->userData, *c->buttonHighlightImage + tab * 4 - 6, b->x + x, b->y + y);
     } else {
@@ -49,20 +50,20 @@ void AdvisorWindowDraw(const AdvisorFrameContext *c)
 {
     AdvisorFrameDraw(c);
     switch (*c->currentAdvisor) {
-    case 1: c->drawLabor(c->userData); break;
-    case 2: c->drawMilitary(c->userData); break;
-    case 3: c->drawNavy(c->userData); break;
-    case 4: c->drawRequest(c->userData); break;
-    case 5: c->drawRatings(c->userData); break;
-    case 6: c->drawResources(c->userData); break;
-    case 7: c->drawPopulation(c->userData); break;
-    case 8: c->drawHealth(c->userData); break;
-    case 9: c->drawEducation(c->userData); break;
-    case 10: c->drawEntertainment(c->userData); break;
-    case 11: c->drawReligion(c->userData); break;
-    case 12: c->drawFinance(c->userData); break;
-    case 13: c->drawSummary(c->userData); break;
-    case 14: c->drawMonuments(c->userData); break;
+    case AdvisorLabor: c->drawLabor(c->userData); break;
+    case AdvisorMilitary: c->drawMilitary(c->userData); break;
+    case AdvisorNavy: c->drawNavy(c->userData); break;
+    case AdvisorPolitical: c->drawRequest(c->userData); break;
+    case AdvisorRatings: c->drawRatings(c->userData); break;
+    case AdvisorTrade: c->drawResources(c->userData); break;
+    case AdvisorPopulation: c->drawPopulation(c->userData); break;
+    case AdvisorHealth: c->drawHealth(c->userData); break;
+    case AdvisorEducation: c->drawEducation(c->userData); break;
+    case AdvisorEntertainment: c->drawEntertainment(c->userData); break;
+    case AdvisorReligion: c->drawReligion(c->userData); break;
+    case AdvisorFinance: c->drawFinance(c->userData); break;
+    case AdvisorSummary: c->drawSummary(c->userData); break;
+    case AdvisorMonuments: c->drawMonuments(c->userData); break;
     default: break;
     }
 }

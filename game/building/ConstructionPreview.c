@@ -1,6 +1,8 @@
 #include "building/ConstructionPreview.h"
 #include "building/FerryLinkIds.h"
 #include "rendering/SpriteRawBlit.h"
+#include "building/BuildMenuIds.h"
+#include "building/BuildingTypeIds.h"
 
 static int32_t AreaQuery(const ConstructionPreviewContext *c,
     int32_t x,int32_t y,int32_t size,int32_t radius,uint32_t mask,uint8_t all)
@@ -34,58 +36,58 @@ PercentageScaleStatus ConstructionPreview(
     uint32_t baseCost,size,width,mask=UINT32_MAX,value,cell,stage,source;
     uint8_t allow=0;
     *cost=0;*p->credit=0;
-    if(tool==0 || p->cities[*allocation->currentPlayer].treasury<=-5000)
+    if(tool==BuildingNone || p->cities[*allocation->currentPlayer].treasury<=-5000)
         return PercentageScaleValue;
     GraphicsAndBytes((uint32_t *)(void *)s->propertyFlags,0xcb10,0xaf);
     baseCost=(uint32_t)p->models[tool].cost;
     size=allocation->definitions[tool].size;
     *cost=baseCost;*p->size=size;width=size;
     switch(tool) {
-    case 5:ConstructionPlaceRoadRoute(p->routes,1,x1,y1,x2,y2);goto scale;
-    case 6:ConstructionPlaceWallStrip(p->walls,1,x1,y1,x2,y2,0x4000);goto scale;
-    case 7:
+    case Road:ConstructionPlaceRoadRoute(p->routes,1,x1,y1,x2,y2);goto scale;
+    case MudWall:ConstructionPlaceWallStrip(p->walls,1,x1,y1,x2,y2,0x4000);goto scale;
+    case WaterLiftTool:
         (void)ConstructionPlanConnection(c->connection,1,x1,y1,x2,y2);
         *s->channelsRefreshPending=1;
         MapRefreshChannelRegion(s,0,0,
             (int32_t)((uint32_t)s->map->width-1u),
             (int32_t)((uint32_t)s->map->height-1u),0);
         *p->footprint->placementOk=0;break;
-    case 8:ConstructionPlaceCanalRoute(p->routes,1,x1,y1,x2,y2);goto scale;
-    case 9:ConstructionRequestDemolition(p->demolition,1,x1,y1,x2,y2);goto scale;
-    case 10: {
+    case IrrigationDitch:ConstructionPlaceCanalRoute(p->routes,1,x1,y1,x2,y2);goto scale;
+    case ClearLand:ConstructionRequestDemolition(p->demolition,1,x1,y1,x2,y2);goto scale;
+    case HouseCrudeHut: {
         const PercentageScaleStatus status=
             ConstructionBuildHousingRectangle(p->housing,1,x1,y1,x2,y2);
         if(status!=PercentageScaleValue)return status;
         goto scale;
     }
-    case 30:(void)EntertainmentBuildBandstand(p->entertainment,1,x2,y2);goto scale;
-    case 31:(void)EntertainmentBuildBooth(p->entertainment,1,x2,y2);goto scale;
-    case 33:(void)EntertainmentBuildPavilion(p->entertainment,1,x2,y2);goto scale;
-    case 38:ConstructionPaintPavedRoads(p->paint,x1,y1,x2,y2);goto scale;
-    case 39:ConstructionPaintGardens(p->paint,x1,y1,x2,y2);goto scale;
-    case 40:case 44:case 45:
+    case Bandstand:(void)EntertainmentBuildBandstand(p->entertainment,1,x2,y2);goto scale;
+    case Booth:(void)EntertainmentBuildBooth(p->entertainment,1,x2,y2);goto scale;
+    case Pavilion:(void)EntertainmentBuildPavilion(p->entertainment,1,x2,y2);goto scale;
+    case Plaza:ConstructionPaintPavedRoads(p->paint,x1,y1,x2,y2);goto scale;
+    case Gardens:ConstructionPaintGardens(p->paint,x1,y1,x2,y2);goto scale;
+    case FortCharioteers:case FortArchers:case FortInfantry:
         if(*p->nativeBcb9b4>=6)return PercentageScaleValue;
         (void)ConstructionFootprintIsFree(p->footprint,3,x2,y2,UINT32_MAX,1);break;
-    case 50:if(c->cities[*allocation->currentPlayer].native4600)break;goto draw;
-    case 56:width=3;mask=0xffffffbf;goto draw;
-    case 58:case 170:case 200:case 201:width=2;mask=0xffffffbf;goto draw;
-    case 65:case 66:case 67:case 68:case 69:case 156:case 157:case 158:case 159:case 160:
+    case DistributionCenter:if(c->cities[*allocation->currentPlayer].native4600)break;goto draw;
+    case TriumphalArch:width=3;mask=0xffffffbf;goto draw;
+    case MudGatehouse:case BrickGatehouse:case MudGatehouseUp:case BrickGatehouseUp:width=2;mask=0xffffffbf;goto draw;
+    case TempleComplexOsiris:case TempleComplexRa:case TempleComplexPtah:case TempleComplexSeth:case TempleComplexBast:case TempleComplexGod5:case TempleComplexGod6:case TempleComplexGod7:case TempleComplexGod8:case TempleComplexGod9:
         (void)ConstructionFootprintIsFree(p->footprint,3,x2,y2,UINT32_MAX,1);break;
-    case 72:case 193:width=3;goto draw;
-    case 74:case 75:case 182:
+    case StorageYard:case StorageYardUp:width=3;goto draw;
+    case Shipwright:case Dock:case WarshipWharf:
         value=(uint32_t)MapWaterDetermineOrientationSize3(p->waterOrientation,x2,y2,1);
         if(!value)*p->footprint->placementOk=1;
-        if(tool==182) {
+        if(tool==WarshipWharf) {
             if(*p->nativeBcb9b0>=6)return PercentageScaleValue;
             if(!MapWaterDetermineOrientationSize3(p->waterOrientation,x2,y2,1))
                 *p->footprint->placementOk=1;
         }
         break;
-    case 76:case 90:case 181:
+    case FishingWharf:case WaterLift:case TransportWharf:
         if(!MapWaterDetermineOrientationSize2(p->footprint,x2,y2,1,0))
             *p->footprint->placementOk=1;
         break;
-    case 77:case 78:case 79:
+    case PersonalMansion:case FamilyMansion:case DynastyMansion:
         if(p->cities[*allocation->currentPlayer].mansionPlaced)break;
         if(p->requirements->floodplainCount) {
             if(!FloodplainCount(c,x2,y2,(int32_t)size,p->requirements->floodplainCount))
@@ -93,15 +95,15 @@ PercentageScaleStatus ConstructionPreview(
             width=*p->size;
         }
         goto draw;
-    case 82:case 83:
+    case SmallBridge:case LargeBridge:
         value=p->bridge->state->length;
         if((int32_t)value>1)*cost=value*baseCost;
         break;
-    case 84:case 85:case 86:case 87:case 187:case 188:case 189:
+    case VillagePalace:case TownPalace:case TaxCollector:case TaxCollectorUp:case VillagePalaceUp:case TownPalaceUp:case CityPalace:
         if(p->cities[*allocation->currentPlayer].palacePlaced)break;goto draw;
-    case 94:if(p->cities[*allocation->currentPlayer].academyPlaced)break;goto draw;
-    case 95:if((int32_t)*p->native705c6c>0)break;goto draw;
-    case 136:
+    case MilitaryAcademy:if(p->cities[*allocation->currentPlayer].academyPlaced)break;goto draw;
+    case Recruiter:if((int32_t)*p->native705c6c>0)break;goto draw;
+    case FerryLanding:
         if(!MapWaterDetermineOrientationSize2(p->footprint,x2,y2,1,0))
             *p->footprint->placementOk=1;
         cell=(uint32_t)s->map->origin+(uint32_t)y2*228u+(uint32_t)x2;
@@ -137,14 +139,14 @@ PercentageScaleStatus ConstructionPreview(
             }
         }
         break;
-    case 168:ConstructionPlaceWallStrip(p->walls,1,x1,y1,x2,y2,0x404000);goto scale;
-    case 169:ConstructionPlaceWallStrip(p->walls,1,x1,y1,x2,y2,0x804000);goto scale;
-    case 171:case 202:GatehouseMarkConstruction(p->footprint,x2,y2,*allocation->rotation);break;
-    case 207:width=3;mask=0xffffffbf;goto draw;
-    case 208:width=5;mask=0xffffffbf;goto draw;
-    case 209:(void)EntertainmentBuildFestivalSquare(p->entertainment,1,x2,y2);goto scale;
-    case 210:(void)ConstructionFootprintIsFree(p->footprint,6,x2,y2,UINT32_MAX,1);break;
-    case 213:case 222:case 225:case 227:case 228:case 229:case 230:case 234:case 235:case 236:break;
+    case BrickWall:ConstructionPlaceWallStrip(p->walls,1,x1,y1,x2,y2,0x404000);goto scale;
+    case Wall:ConstructionPlaceWallStrip(p->walls,1,x1,y1,x2,y2,0x804000);goto scale;
+    case Gatehouse:case GatehouseUp:GatehouseMarkConstruction(p->footprint,x2,y2,*allocation->rotation);break;
+    case SmallObelisk:width=3;mask=0xffffffbf;goto draw;
+    case LargeObelisk:width=5;mask=0xffffffbf;goto draw;
+    case FestivalSquare:(void)EntertainmentBuildFestivalSquare(p->entertainment,1,x2,y2);goto scale;
+    case Sphinx:(void)ConstructionFootprintIsFree(p->footprint,6,x2,y2,UINT32_MAX,1);break;
+    case SunTemple:case Mausoleum:case AlexandriaLibrary:case Caesareum:case Lighthouse:case SmallRoyalTomb:case AbuSimbel:case MediumRoyalTomb:case LargeRoyalTomb:case GrandRoyalTomb:break;
     default: {
         allow=(uint8_t)BuildingTypeAllowedOnFloodplain((uint32_t)tool);
         if(!allow && AreaQuery(c,x2,y2,(int32_t)*p->size,0,0x10000,1))
@@ -180,7 +182,7 @@ PercentageScaleStatus ConstructionPreview(
         if(p->requirements->water40000) {
             if(!AreaQuery(c,x2,y2,2,1,0x40000,0))return PercentageScaleValue;break;
         }
-        if(tool==183)break;
+        if(tool==Pyramid)break;
         width=*p->size;goto draw;
     }
     }

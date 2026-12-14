@@ -4,6 +4,7 @@
 #include <string.h>
 #include "scenario/PlayerRecord.h"
 #include "ui/MessageIds.h"
+#include "building/BuildingTypeIds.h"
 static ScenarioPlayerRuntime *Player(const MissionOutcomeLive *c){return (ScenarioPlayerRuntime *)(void *)c->players+*c->currentPlayer;}
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t Sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
@@ -53,7 +54,7 @@ void MissionEvaluateOutcomeLive(const MissionOutcomeLive *c){
     if(*c->forceWin)*c->outcome=1;
     else if(!*c->outcome)return;
     int8_t result=*c->outcome;
-    *c->constructionTool=0;*c->gameSpeedFlag=0;
+    *c->constructionTool=BuildingNone;*c->gameSpeedFlag=0;
     if(result<1){
         if(!p->missionLostMessageShown && (*c->populationFailure || !survival || p->difficulty<=0)){
             p->missionLostMessageShown=1;*c->popup=1;

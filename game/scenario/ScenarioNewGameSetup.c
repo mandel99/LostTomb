@@ -9,6 +9,8 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
+#include "building/BuildingTypeIds.h"
+#include "religion/GodIds.h"
 
 /* Complete typed translation of Pharaoh.exe 0x004E9EE0. */
 void ScenarioPlayerGodsInit(uint8_t *player)
@@ -16,7 +18,7 @@ void ScenarioPlayerGodsInit(uint8_t *player)
     ScenarioPlayerRuntime *const record = (ScenarioPlayerRuntime *)(void *)player;
     uint32_t god;
 
-    for (god = 0; god < 5; ++god) {
+    for (god = Osiris; god < GodCount; ++god) {
         record->godMoods[god] = 50;
         record->godDisplayedMoods[god] = 50;
         record->godWrathBolts[god] = 0;
@@ -55,8 +57,8 @@ void ScenarioPlayerCustomInit(
     player->wageRate = 30;
     player->nativeValue0020 = 3;
     player->taxRate = 9;
-    player->caravanImportResource = 1;
-    player->caravanBackupImportResource = 1;
+    player->caravanImportResource = Grain;
+    player->caravanBackupImportResource = Grain;
     player->populationHistory.writeIndex = 0;
     player->populationHistory.recordedCount = 0;
     player->monthsSinceFestival = 1;
@@ -158,7 +160,7 @@ void ScenarioNewGameSetup(
     *context->victoryState = 0;
     *context->victoryForced = 0;
     *context->victoryCheated = 0;
-    *context->editorConstructionTool = 0;
+    *context->editorConstructionTool = BuildingNone;
     ScenarioPlayerCustomInit(context->playerInit);
     NativeFlagZero004e7e10(context->playerInit->flag00ea1820);
 

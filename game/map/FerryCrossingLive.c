@@ -1,20 +1,21 @@
 #include "map/FerryCrossingLive.h"
+#include "walker/WalkerMotionIds.h"
 void FerryScanCrossing(const FerryCrossingContext *c, int32_t x, int32_t y)
 {
     *c->endpoint = 0;
     *c->length = 0;
     *c->step = 0;
-    *c->direction = 0;
+    *c->direction = WalkerDirectionTop;
     uint32_t cell = *c->origin + (uint32_t)y * 228u + (uint32_t)x;
     *c->start = cell;
     uint32_t direction = MapShorePattern(c->map, x, y) * 2u;
     int32_t step;
     /* Even entries of the native jump table at 0x0047F50C. */
     switch (direction) {
-    case 0: step = -228; break;
-    case 2: step = 1; break;
-    case 4: step = 228; break;
-    case 6: step = -1; break;
+    case WalkerDirectionTop: step = -228; break;
+    case WalkerDirectionRight: step = 1; break;
+    case WalkerDirectionBottom: step = 228; break;
+    case WalkerDirectionLeft: step = -1; break;
     default: return;
     }
     *c->direction = direction;

@@ -1,11 +1,12 @@
 #include "walker/SledPullerLive.h"
 #include "walker/WalkerActionIds.h"
 #include <stddef.h>
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,leadingWalkerId)==0x68 && offsetof(WalkerQueryRecord,resourceId)==0x0b,
     "sled puller fields");
 
 enum { LeaderSled = 0x55, LeaderOverseer = 0x60, SledWaiting = 6, SledUnloading = 0x1d,
-    WalkerStateDead = 2 };
+    };
 
 static int32_t SledLeaderKeepsPuller(const WalkerQueryRecord *leader)
 {

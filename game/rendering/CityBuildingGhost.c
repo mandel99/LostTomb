@@ -2,6 +2,9 @@
 #include "map/TerrainFlags.h"
 #include "building/BuildingTypeIds.h"
 #include <stddef.h>
+#include "building/BuildMenuIds.h"
+#include "editor/EditorToolIds.h"
+#include "map/OrientationIds.h"
 
 _Static_assert(sizeof(GhostDefinition)==20&&offsetof(GhostDefinition,imageGroup)==8,
     "native construction definition DWORD fields");
@@ -112,7 +115,7 @@ static void QueueDraw(const CityBuildingGhostContext *c)
 }
 static void Step(const CityBuildingGhostContext *c,int32_t Direction,int32_t *x,int32_t *y)
 {
-    switch(Direction){case 0:*x=PvAdd(*x,*c->halfWidth);*y=PvSub(*y,*c->halfHeight);break;case 2:*x=PvAdd(*x,*c->halfWidth);*y=PvAdd(*y,*c->halfHeight);break;case 4:*x=PvSub(*x,*c->halfWidth);*y=PvAdd(*y,*c->halfHeight);break;case 6:*x=PvSub(*x,*c->halfWidth);*y=PvSub(*y,*c->halfHeight);break;}
+    switch(Direction){case OrientationTop:*x=PvAdd(*x,*c->halfWidth);*y=PvSub(*y,*c->halfHeight);break;case OrientationRight:*x=PvAdd(*x,*c->halfWidth);*y=PvAdd(*y,*c->halfHeight);break;case OrientationBottom:*x=PvSub(*x,*c->halfWidth);*y=PvAdd(*y,*c->halfHeight);break;case OrientationLeft:*x=PvSub(*x,*c->halfWidth);*y=PvSub(*y,*c->halfHeight);break;}
 }
 static void Bridge(const CityBuildingGhostContext *c)
 {
@@ -127,36 +130,36 @@ static void Bridge(const CityBuildingGhostContext *c)
         DrawMask(c,*c->groupF56be4,x,y,0xfffff863u);return;
     }
     y=PvSub(PvSub(y,*c->bridgeHeight),*c->halfHeight);*c->tint=0x1fe3;*c->drawCount=0;
-    if(*c->tool==0x52) {
+    if(*c->tool==SmallBridge) {
         image=Direction==0?3:Direction==2?0:Direction==4?5:2;
         DrawMask(c,PvAdd(*c->groupF56d34,image),x,y,0x1fe3);DrawImage(c,PvAdd(*c->groupF56d34,image),x,y);QueueDraw(c);
         for(index=1;index<c->bridge->length;index=PvAdd(index,1)) {
             Step(c,Direction,&x,&y);
             if(index==PvSub(c->bridge->length,1))image=Direction==0?5:Direction==2?2:Direction==4?3:0;
-            else image=Direction==0||Direction==4?4:1;
+            else image=Direction==OrientationTop||Direction==4?4:1;
             DrawImage(c,PvAdd(*c->groupF56d34,image),x,y);QueueDraw(c);
         }
     } else {
         int32_t lengthNow=c->bridge->length;
         if(lengthNow==9||lengthNow==10)peak=4;else if(lengthNow==13||lengthNow==14)peak=6;else if(lengthNow==15||lengthNow==16)peak=7;else if(lengthNow!=11&&lengthNow!=12)peak=8;
-        switch(Direction){case 0:DrawImage(c,PvAdd(*c->groupF56d34,11),PvSub(x,3),PvSub(y,50));break;case 2:DrawImage(c,PvAdd(*c->groupF56d34,6),PvSub(x,1),PvSub(y,12));break;case 4:DrawImage(c,PvAdd(*c->groupF56d34,9),PvSub(x,30),PvSub(y,12));break;case 6:DrawImage(c,PvAdd(*c->groupF56d34,8),PvSub(x,23),PvSub(y,53));break;}
+        switch(Direction){case OrientationTop:DrawImage(c,PvAdd(*c->groupF56d34,11),PvSub(x,3),PvSub(y,50));break;case OrientationRight:DrawImage(c,PvAdd(*c->groupF56d34,6),PvSub(x,1),PvSub(y,12));break;case OrientationBottom:DrawImage(c,PvAdd(*c->groupF56d34,9),PvSub(x,30),PvSub(y,12));break;case OrientationLeft:DrawImage(c,PvAdd(*c->groupF56d34,8),PvSub(x,23),PvSub(y,53));break;}
         QueueDraw(c);
         for(index=1;index<c->bridge->length;index=PvAdd(index,1)) {
             int32_t drawX=x,drawY=y;uint8_t Draw=1;Step(c,Direction,&x,&y);drawX=x;drawY=y;
             if(index==1||index==PvSub(c->bridge->length,1))continue;
             if(index==PvSub(c->bridge->length,2)) {
-                switch(Direction){case 0:image=9;drawX=PvAdd(x,1);drawY=PvSub(y,24);break;case 2:image=8;drawX=PvAdd(x,7);drawY=PvSub(y,39);break;case 4:image=11;drawX=PvSub(x,34);drawY=PvSub(y,35);break;case 6:image=6;drawX=PvSub(x,29);drawY=PvSub(y,22);break;default:Draw=0;image=0;break;}
+                switch(Direction){case OrientationTop:image=9;drawX=PvAdd(x,1);drawY=PvSub(y,24);break;case OrientationRight:image=8;drawX=PvAdd(x,7);drawY=PvSub(y,39);break;case OrientationBottom:image=11;drawX=PvSub(x,34);drawY=PvSub(y,35);break;case OrientationLeft:image=6;drawX=PvSub(x,29);drawY=PvSub(y,22);break;default:Draw=0;image=0;break;}
             } else if(index==peak) {
-                if(Direction==0||Direction==4){image=13;drawY=PvSub(y,38);}
-                else if(Direction==2||Direction==6){image=12;drawX=PvAdd(x,7);drawY=PvSub(y,38);}else{Draw=0;image=0;}
+                if(Direction==OrientationTop||Direction==OrientationBottom){image=13;drawY=PvSub(y,38);}
+                else if(Direction==OrientationRight||Direction==OrientationLeft){image=12;drawX=PvAdd(x,7);drawY=PvSub(y,38);}else{Draw=0;image=0;}
             } else {
-                if(Direction==0||Direction==4){image=10;drawY=PvSub(y,37);}
-                else if(Direction==2||Direction==6){image=7;drawX=PvAdd(x,7);drawY=PvSub(y,38);}else{Draw=0;image=0;}
+                if(Direction==OrientationTop||Direction==OrientationBottom){image=10;drawY=PvSub(y,37);}
+                else if(Direction==OrientationRight||Direction==OrientationLeft){image=7;drawX=PvAdd(x,7);drawY=PvSub(y,38);}else{Draw=0;image=0;}
             }
             if(Draw)DrawImage(c,PvAdd(*c->groupF56d34,image),drawX,drawY);QueueDraw(c);
         }
     }
-    if((Direction==0||Direction==6)&&PvSub(*c->drawCount,1)>=0) {
+    if((Direction==OrientationTop||Direction==OrientationLeft)&&PvSub(*c->drawCount,1)>=0) {
         int32_t remaining=*c->drawCount;const GhostDrawQueueEntry *row=&c->drawQueue[PvSub(remaining,1)];
         do {DrawImage(c,row->image,row->x,row->y);--row;remaining=PvSub(remaining,1);}while(remaining);
     }
@@ -166,12 +169,12 @@ static void Building(const CityBuildingGhostContext *c);
 static void Draw(const CityBuildingGhostContext *c)
 {
     int32_t mode=*c->tool;*c->specialTool=mode==SmallRoyalTomb||mode==MediumRoyalTomb||mode==LargeRoyalTomb||mode==GrandRoyalTomb;
-    if(!*c->selectedTile||(*c->nativeE38dcc&&!*c->placementByte)||*c->native605994||mode<=0)return;
+    if(!*c->selectedTile||(*c->nativeE38dcc&&!*c->placementByte)||*c->native605994||mode<=BuildingNone)return;
     if(*c->editor==1) {
-        switch(mode){case 0x7e:case 0x84:case 0x85:case 0x7f:case 0x80:case 0x77:case 0x82:case 0x83:case 0x8b:case 0xd6:case NativeHut:case NativeMeeting:case NativeCrops:case 0x81:break;default:return;}
+        switch(mode){case EditorToolInvasionPoint:case EditorToolFishingPoint:case EditorToolHerdPoint:case EditorToolEntryPoint:case EditorToolExitPoint:case EditorToolEarthquakePoint:case EditorToolRiverEntry:case EditorToolRiverExit:case EditorToolPredatorPoint:case EditorToolLandingPoint:case NativeHut:case NativeMeeting:case NativeCrops:case EditorToolAccessRamp:break;default:return;}
     }
     switch(mode) {
-    case 7:case WaterLift:c->operations->preview43dd70.draw(c->operations->preview43dd70.context,1,1);return;
+    case WaterLiftTool:case WaterLift:c->operations->preview43dd70.draw(c->operations->preview43dd70.context,1,1);return;
     case Road:DrawRoad(c);return;case IrrigationDitch:DrawWell(c);return;case SmallBridge:case LargeBridge:Bridge(c);return;
     case FortCharioteers:case FortArchers:case FortInfantry:c->operations->preview43d720.draw(c->operations->preview43d720.context);return;case Sphinx:c->operations->preview441490.draw(c->operations->preview441490.context);return;case SunTemple:c->operations->preview541c00.draw(c->operations->preview541c00.context);return;
     case AlexandriaLibrary:c->operations->member40d870.draw(c->operations->member40d870.context);return;case AbuSimbel:c->operations->member401420.draw(c->operations->member401420.context);return;
@@ -180,7 +183,7 @@ static void Draw(const CityBuildingGhostContext *c)
     case GrandRoyalTomb:c->operations->member54f410.draw(c->operations->member54f410.context);return;case Lighthouse:c->operations->member4e6610.draw(c->operations->member4e6610.context);return;
     case Mausoleum:c->operations->preview4debe0.draw(c->operations->preview4debe0.context);return;case Shipwright:c->operations->preview43df10.draw(c->operations->preview43df10.context,0x20b);return;case Pyramid:c->operations->preview4edbb0.draw(c->operations->preview4edbb0.context);return;
     case FishingWharf:case TransportWharf:c->operations->preview43dd70.draw(c->operations->preview43dd70.context,1,0);return;case WarshipWharf:c->operations->preview43df10.draw(c->operations->preview43df10.context,0x20d);return;case Dock:c->operations->preview43df10.draw(c->operations->preview43df10.context,0x222);return;case DockUp:c->operations->preview43df10.draw(c->operations->preview43df10.context,0x20c);return;
-    case 0x81:c->operations->preview43e090.draw(c->operations->preview43e090.context);return;case TempleComplexOsiris:case TempleComplexRa:case TempleComplexPtah:case TempleComplexSeth:case TempleComplexBast:c->operations->preview4c0f30.draw(c->operations->preview4c0f30.context,mode);return;
+    case EditorToolAccessRamp:c->operations->preview43e090.draw(c->operations->preview43e090.context);return;case TempleComplexOsiris:case TempleComplexRa:case TempleComplexPtah:case TempleComplexSeth:case TempleComplexBast:c->operations->preview4c0f30.draw(c->operations->preview4c0f30.context,mode);return;
     case TempleComplexAltar:case TempleComplexOracle:c->operations->preview4c2f50.draw(c->operations->preview4c2f50.context,mode);return;case Gatehouse:case GatehouseUp:c->operations->preview4bfcd0.draw(c->operations->preview4bfcd0.context);return;
     case SmallStatue:case MediumStatue:case LargeStatue:c->operations->preview441f80.draw(c->operations->preview441f80.context);return;case FerryLanding:c->operations->preview43d300.draw(c->operations->preview43d300.context);return;
     case Booth:case Pavilion:case Bandstand:case FestivalSquare:c->operations->preview43f5b0.draw(c->operations->preview43f5b0.context,mode);return;
@@ -202,7 +205,7 @@ static uint8_t ScenarioForbids(const CityBuildingGhostContext *c)
 }
 static uint8_t IndividualTerrainMode(int32_t mode)
 {
-    switch(mode){case 0x7e:case 0x84:case 0x85:case 0x7f:case 0x80:case 0x77:case 0x82:case 0x83:case 0x8b:case 0xd6:return 1;default:return 0;}
+    switch(mode){case EditorToolInvasionPoint:case EditorToolFishingPoint:case EditorToolHerdPoint:case EditorToolEntryPoint:case EditorToolExitPoint:case EditorToolEarthquakePoint:case EditorToolRiverEntry:case EditorToolRiverExit:case EditorToolPredatorPoint:case EditorToolLandingPoint:return 1;default:return 0;}
 }
 static void Building(const CityBuildingGhostContext *c)
 {
@@ -213,8 +216,8 @@ static void Building(const CityBuildingGhostContext *c)
     tile=*c->selectedTile;mode=*c->tool;definition=&c->definitions[mode];
     size=definition->size;image=PvAdd(c->imageGroups[definition->imageGroup].firstImage,definition->imageOffset);if(mode==StorageYard)size=3;
     originX=*c->tileX;originY=*c->tileY;
-    if(*c->orientation==2)originX=PvAdd(PvSub(originX,size),1);
-    else if(*c->orientation!=0){if(*c->orientation==4)originX=PvAdd(PvSub(originX,size),1);originY=PvAdd(PvSub(originY,size),1);}
+    if(*c->orientation==OrientationRight)originX=PvAdd(PvSub(originX,size),1);
+    else if(*c->orientation!=OrientationTop){if(*c->orientation==OrientationBottom)originX=PvAdd(PvSub(originX,size),1);originY=PvAdd(PvSub(originY,size),1);}
     if(!*c->editor&&(*c->tileX<3||PvAdd(PvSub(*c->tileX,1),size)>=PvSub(c->geometry->width,3)||*c->tileY<3||PvAdd(PvSub(*c->tileY,1),size)>=PvSub(c->geometry->height,3)))allInvalid=anyInvalid=1;
     if(RegionExists(c,originX,originY,size,1,0x80000))allInvalid=anyInvalid=1;
     if(c->requirements->terrain10800){if(!RegionExists(c,originX,originY,3,1,0x10800))allInvalid=anyInvalid=1;}
@@ -227,14 +230,14 @@ static void Building(const CityBuildingGhostContext *c)
     else if(c->requirements->floodplainCount){if(!RegionCount(c,originX,originY,size,0,0x80,c->requirements->floodplainCount))allInvalid=anyInvalid=1;}
     else {
         mode=*c->tool;
-        if(mode==0x7e||mode==0x7f||mode==0x80||mode==0x82||mode==0x83) {
+        if(mode==EditorToolInvasionPoint||mode==EditorToolEntryPoint||mode==EditorToolExitPoint||mode==EditorToolRiverEntry||mode==EditorToolRiverExit) {
             if(!MapGridSizeReachesOutside(c->geometry,PvAdd(*c->viewOriginX,*c->tileX),PvAdd(*c->viewOriginY,*c->tileY),4))allInvalid=anyInvalid=1;
             mode=*c->tool;
-            if(mode==0x7e){skipScenario=1;if(*c->native605a28>8&&!(Terrain(c,*c->selectedTile)&TerrainFlagWater))allInvalid=anyInvalid=1;}
-            else if((mode==0x82||mode==0x83)&&!MapWaterCornerAt(c->map->terrain,*c->selectedTile))allInvalid=anyInvalid=1;
-        } else if(mode==0x84){skipScenario=1;if(!(Terrain(c,*c->selectedTile)&TerrainFlagWater))allInvalid=anyInvalid=1;}
-        else if(mode==0x85||mode==0x8b){if(!(uint8_t)EditorTerrainKindResult(c->editorTerrain,Terrain(c,*c->selectedTile),mode==0x8b))allInvalid=anyInvalid=1;}
-        else if(mode==0xd6){if(!EditorTileDeepWaterEdge(c->map->terrain,*c->mapOrigin,*c->tileX,*c->tileY))allInvalid=anyInvalid=1;}
+            if(mode==EditorToolInvasionPoint){skipScenario=1;if(*c->native605a28>8&&!(Terrain(c,*c->selectedTile)&TerrainFlagWater))allInvalid=anyInvalid=1;}
+            else if((mode==EditorToolRiverEntry||mode==EditorToolRiverExit)&&!MapWaterCornerAt(c->map->terrain,*c->selectedTile))allInvalid=anyInvalid=1;
+        } else if(mode==EditorToolFishingPoint){skipScenario=1;if(!(Terrain(c,*c->selectedTile)&TerrainFlagWater))allInvalid=anyInvalid=1;}
+        else if(mode==EditorToolHerdPoint||mode==EditorToolPredatorPoint){if(!(uint8_t)EditorTerrainKindResult(c->editorTerrain,Terrain(c,*c->selectedTile),mode==EditorToolPredatorPoint))allInvalid=anyInvalid=1;}
+        else if(mode==EditorToolLandingPoint){if(!EditorTileDeepWaterEdge(c->map->terrain,*c->mapOrigin,*c->tileX,*c->tileY))allInvalid=anyInvalid=1;}
         else if(mode>=SmallStatue&&mode<=LargeStatue)image=PvAdd(image,*c->variant);
     }
     if(!skipScenario&&ScenarioForbids(c))allInvalid=anyInvalid=1;
@@ -251,9 +254,9 @@ static void Building(const CityBuildingGhostContext *c)
         if(mode==TriumphalArch||mode==Plaza)blocked&=0xffffffbf;
         else if(mode==Roadblock)blocked&=8;
         else {
-            if(mode==0x7f||mode==0x80||mode==0x77)blocked&=0xffffffbf;
-            if(mode==0x7e){if(*c->native605a28<=8)blocked&=0xffffffbf;else test=0;}
-            else {if(mode==0x82||mode==0x83)blocked=0;if(mode==0x84||mode==0x8b||mode==0x85||mode==0xd6)test=0;}
+            if(mode==EditorToolEntryPoint||mode==EditorToolExitPoint||mode==EditorToolEarthquakePoint)blocked&=0xffffffbf;
+            if(mode==EditorToolInvasionPoint){if(*c->native605a28<=8)blocked&=0xffffffbf;else test=0;}
+            else {if(mode==EditorToolRiverEntry||mode==EditorToolRiverExit)blocked=0;if(mode==EditorToolFishingPoint||mode==EditorToolPredatorPoint||mode==EditorToolHerdPoint||mode==EditorToolLandingPoint)test=0;}
         }
         if(test&&blocked)anyInvalid=1;
         if(c->walkerIds[cell])anyInvalid=1;
@@ -262,7 +265,7 @@ static void Building(const CityBuildingGhostContext *c)
     if(mode==Plaza) {
         if(!(Terrain(c,PvAdd(offsetBase[0],tile))&0x40))anyInvalid=1;*c->surface->currentTile=tile;if(!MapLastTileIsBuildableForEditor(c->map->terrain,c->surface->heightValues,(int32_t)*c->surface->currentTile))anyInvalid=1;
     }
-    if(*c->tool==0x8a){uint32_t bits=Terrain(c,PvAdd(offsetBase[0],tile));if(!(bits&0x40)||(bits&0x10000)||c->tileDirection[tile])anyInvalid=1;}
+    if(*c->tool==Roadblock){uint32_t bits=Terrain(c,PvAdd(offsetBase[0],tile));if(!(bits&0x40)||(bits&0x10000)||c->tileDirection[tile])anyInvalid=1;}
     if(Treasury(c)<=-5000)allInvalid=1;
     else if(!anyInvalid) {
         int32_t drawY=PvSub(baseY,*c->halfHeight);mode=*c->tool;
@@ -291,7 +294,7 @@ static void Building(const CityBuildingGhostContext *c)
         }
         if(mode!=Granary&&mode!=GranaryUp) {
             if(mode==HouseCrudeHut){*c->tint=0x1fe3;DrawImage(c,*c->groupF5653c,x,drawY);DrawTop(c,*c->groupF5653c,x,drawY);*c->tint=0;return;}
-            if(mode>10&&mode<0x1e){for(n=0;n<count;n=PvAdd(n,1))DrawMask(c,*c->groupF56be4,PvAdd(x,c->screenOffsets[n].x),PvAdd(baseY,PvSub(c->screenOffsets[n].y,*c->halfHeight)),0x1fe3);return;}
+            if(mode>10&&mode<Bandstand){for(n=0;n<count;n=PvAdd(n,1))DrawMask(c,*c->groupF56be4,PvAdd(x,c->screenOffsets[n].x),PvAdd(baseY,PvSub(c->screenOffsets[n].y,*c->halfHeight)),0x1fe3);return;}
             if(mode==TriumphalArch)return;
         }
         DrawValid(c,image,x,drawY);return;
@@ -299,8 +302,8 @@ static void Building(const CityBuildingGhostContext *c)
     for(n=0;n<count;n=PvAdd(n,1)) {
         int32_t xx=PvAdd(x,c->screenOffsets[n].x),yy=PvAdd(baseY,PvSub(c->screenOffsets[n].y,*c->halfHeight)),cell=PvAdd(offsetBase[n],tile);
         uint32_t bits=Terrain(c,cell),raised=bits&0x10000,blocked,mask=0xfffff863u;
-        if(*c->tool==0x26){*c->surface->currentTile=cell;if(!MapLastTileIsBuildableForEditor(c->map->terrain,c->surface->heightValues,(int32_t)*c->surface->currentTile))bits=1;}
-        blocked=bits&0xeefed77f;mode=*c->tool;if(mode==0x7e||mode==0x7f||mode==0x80||mode==0x77)blocked&=0xffffffbf;
+        if(*c->tool==Plaza){*c->surface->currentTile=cell;if(!MapLastTileIsBuildableForEditor(c->map->terrain,c->surface->heightValues,(int32_t)*c->surface->currentTile))bits=1;}
+        blocked=bits&0xeefed77f;mode=*c->tool;if(mode==EditorToolInvasionPoint||mode==EditorToolEntryPoint||mode==EditorToolExitPoint||mode==EditorToolEarthquakePoint)blocked&=0xffffffbf;
         if(c->walkerIds[cell])blocked=1;
         if(!allInvalid&&!blocked&&!LiveObject(c,cell)&&(!raised||canRaise))mask=0x1fe3;
         DrawMask(c,*c->groupF56be4,xx,yy,mask);
@@ -316,17 +319,17 @@ CityBuildingGhostResult CityBuildingGhostSupport(const CityBuildingGhostContext 
 {
     const int32_t mode=*c->tool;
     const CityBuildingGhostOperations *o=c->operations;
-    if(!*c->selectedTile||(*c->nativeE38dcc&&!*c->placementByte)||*c->native605994||mode<=0)
+    if(!*c->selectedTile||(*c->nativeE38dcc&&!*c->placementByte)||*c->native605994||mode<=BuildingNone)
         return Availability(1,0);
     if(*c->editor==1) {
         switch(mode) {
-        case 0x7e:case 0x84:case 0x85:case 0x7f:case 0x80:case 0x77:case 0x82:
-        case 0x83:case 0x8b:case 0xd6:case NativeHut:case NativeMeeting:case NativeCrops:case 0x81:break;
+        case EditorToolInvasionPoint:case EditorToolFishingPoint:case EditorToolHerdPoint:case EditorToolEntryPoint:case EditorToolExitPoint:case EditorToolEarthquakePoint:case EditorToolRiverEntry:
+        case EditorToolRiverExit:case EditorToolPredatorPoint:case EditorToolLandingPoint:case NativeHut:case NativeMeeting:case NativeCrops:case EditorToolAccessRamp:break;
         default:return Availability(1,0);
         }
     }
     switch(mode) {
-    case 7:case WaterLift:case FishingWharf:case TransportWharf:return Availability(o&&o->preview43dd70.draw,0x0043dd70);
+    case WaterLiftTool:case WaterLift:case FishingWharf:case TransportWharf:return Availability(o&&o->preview43dd70.draw,0x0043dd70);
     case Road:return Availability(o&&o->roadCanalImage51c460.query,0x0051c460);
     case IrrigationDitch:return Availability(1,0);
     case SmallBridge:case LargeBridge:return Availability(o&&o->bridgeProbe47f200.draw,0x0047f200);
@@ -344,7 +347,7 @@ CityBuildingGhostResult CityBuildingGhostSupport(const CityBuildingGhostContext 
     case Mausoleum:return Availability(o&&o->preview4debe0.draw,0x004debe0);
     case Shipwright:case WarshipWharf:case Dock:case DockUp:return Availability(o&&o->preview43df10.draw,0x0043df10);
     case Pyramid:return Availability(o&&o->preview4edbb0.draw,0x004edbb0);
-    case 0x81:return Availability(o&&o->preview43e090.draw,0x0043e090);
+    case EditorToolAccessRamp:return Availability(o&&o->preview43e090.draw,0x0043e090);
     case TempleComplexOsiris:case TempleComplexRa:case TempleComplexPtah:case TempleComplexSeth:case TempleComplexBast:return Availability(o&&o->preview4c0f30.draw,0x004c0f30);
     case TempleComplexAltar:case TempleComplexOracle:return Availability(o&&o->preview4c2f50.draw,0x004c2f50);
     case Gatehouse:case GatehouseUp:return Availability(o&&o->preview4bfcd0.draw,0x004bfcd0);

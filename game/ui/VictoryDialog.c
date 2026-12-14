@@ -3,6 +3,7 @@
 #include "scenario/PlayerRecord.h"
 
 #include <string.h>
+#include "ui/WindowIds.h"
 
 enum {
     VictoryTextGroup = 62,
@@ -429,7 +430,7 @@ void VictoryContinueGoverning(
     *state->forceWin = 0;
     *state->outcome = 0;
     *state->victoryCheated = 0;
-    *state->currentWindow = 1;
+    *state->currentWindow = WindowCity;
     *state->redrawRequested = 1;
 }
 

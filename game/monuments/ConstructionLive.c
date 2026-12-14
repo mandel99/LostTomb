@@ -1,5 +1,6 @@
 #include "monuments/ConstructionLive.h"
 #include <stddef.h>
+#include "building/BuildingTypeIds.h"
 _Static_assert(sizeof(MonumentImagePart)==52,"part stride");
 _Static_assert(offsetof(BuildingTypeRecord,sunTempleVariant)==0x54,"slot offset");
 _Static_assert(offsetof(BuildingTypeRecord,royalTombProgress)==0x60,"progress offset");
@@ -18,7 +19,7 @@ void SunTempleConstructLive(MonumentConstructionLive *c,int32_t x,int32_t y,int3
     SunTempleUpdateMap(c->image,id);MapBuildingUndoCapture(c->undo,id);
     for(int32_t i=1;i<=99;i++){
         const MonumentImagePart *p=&c->sunParts[i];
-        int32_t child=BuildingAllocate(c->allocation,*c->player,0xd5,(int32_t)((uint32_t)x+(uint32_t)p->dx),(int32_t)((uint32_t)y+(uint32_t)p->dy),0,id+1);
+        int32_t child=BuildingAllocate(c->allocation,*c->player,SunTemple,(int32_t)((uint32_t)x+(uint32_t)p->dx),(int32_t)((uint32_t)y+(uint32_t)p->dy),0,id+1);
         b=&c->buildings[child];b->runtimeValue038=(int16_t)id;c->buildings[id].nextPartBuildingId=(int16_t)child;
         b->nextPartBuildingId=0;b->subtype=(int16_t)i;b->size=(uint8_t)p->size;ClearProgress(b,slot,0);
         SunTempleUpdateMap(c->image,child);MapBuildingUndoCapture(c->undo,child);id=child;
@@ -29,7 +30,7 @@ void LighthouseConstructLive(MonumentConstructionLive *c,LighthouseConstructionR
     PositionMain(c,id,x,y,*r->primaryDx,*r->primaryDy);
     BuildingTypeRecord *b=&c->buildings[id];b->subtype=0;b->size=(uint8_t)*r->primarySize;b->runtimeValue038=0;ClearProgress(b,slot,1);
     MapBuildingUndoCapture(c->undo,id);r->updateMap(r->userData,id);
-    int32_t child=BuildingAllocate(c->allocation,*c->player,0xe4,(int32_t)((uint32_t)x+(uint32_t)*r->secondaryDx),(int32_t)((uint32_t)y+(uint32_t)*r->secondaryDy),0,id+1);
+    int32_t child=BuildingAllocate(c->allocation,*c->player,Lighthouse,(int32_t)((uint32_t)x+(uint32_t)*r->secondaryDx),(int32_t)((uint32_t)y+(uint32_t)*r->secondaryDy),0,id+1);
     b=&c->buildings[child];b->runtimeValue038=(int16_t)id;c->buildings[id].nextPartBuildingId=(int16_t)child;b->nextPartBuildingId=0;
     b->subtype=(int16_t)*r->secondarySubtype;b->size=(uint8_t)*r->secondarySize;ClearProgress(b,slot,0);
     MapBuildingUndoCapture(c->undo,child);r->updateMap(r->userData,child);*r->state=0;MapRefreshAllTiles(c->surface);

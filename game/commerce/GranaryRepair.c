@@ -1,6 +1,7 @@
 #include "commerce/GranaryRepair.h"
 #include "building/BuildingTypeIds.h"
 #include "building/BuildingStateIds.h"
+#include "commerce/ResourceIds.h"
 
 static void RoundStorageAmount(int16_t *amount)
 {
@@ -23,12 +24,12 @@ void RepairGranaryStock(GranaryRepairBuilding *buildings,
         int32_t unused;
         if (building->state != BuildingStateInUse || building->type != GranaryType)
             continue;
-        for (resource = 1; resource < GranaryResourceCount;
+        for (resource = Grain; resource < GranaryResourceCount;
              ++resource) sum += building->resourceStored[resource];
         unused = GranaryCapacity - sum;
         building->resourceStored[0] = (int16_t)(unused < 0 ? 0 : unused);
         storage = &storageRecords[building->storageId];
-        for (resource = 1; resource < GranaryResourceCount;
+        for (resource = Grain; resource < GranaryResourceCount;
              ++resource) {
             RoundStorageAmount(&storage->acceptAmount[resource]);
             RoundStorageAmount(&storage->getAmount[resource]);
@@ -45,12 +46,12 @@ void RepairGranaryRecords(
         BuildingTypeRecord *b = &buildings[id];
         if (b->state != BuildingStateInUse || b->buildingType != Granary) continue;
         int32_t sum = 0;
-        for (int32_t resource = 1; resource < 36; ++resource)
+        for (int32_t resource = Grain; resource < 36; ++resource)
             sum += b->granaryResourceStored[resource];
         const int32_t unused = 3200 - sum;
         b->granaryResourceStored[0] = (int16_t)(uint16_t)(unused < 0 ? 0 : unused);
         BuildingStorageRecord *s = &storages[b->storageId];
-        for (int32_t resource = 1; resource < 36; ++resource) {
+        for (int32_t resource = Grain; resource < 36; ++resource) {
             RoundStorageAmount(&s->acceptAmount[resource]);
             RoundStorageAmount(&s->getAmount[resource]);
         }
@@ -67,7 +68,7 @@ int32_t GranaryAddResource(
     BuildingTypeRecord *const building = &buildings[buildingId];
     int16_t *const stored = building->granaryResourceStored;
     if ((building->buildingType != Granary && building->buildingType != GranaryUp) ||
-        resource < 1 || resource > 8) return 0;
+        resource < Grain || resource > GameMeat) return 0;
     int32_t freeCapacity = stored[0];
     if (freeCapacity <= 0) return 0;
     const BuildingStorageRecord *const storage =

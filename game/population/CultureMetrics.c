@@ -6,6 +6,7 @@
 #include "scenario/PlayerRecord.h"
 #include <string.h>
 #include "building/BuildingStateIds.h"
+#include "religion/GodIds.h"
 
 _Static_assert(sizeof(HealthCoverageBuilding) == 0x108 &&
     offsetof(HealthCoverageBuilding, population) == 0x1c &&
@@ -57,8 +58,7 @@ enum {
     VenueSenet = 4,
     VenueZoo = 5,
     FestivalLarge = 2,
-    FestivalGrand = 3
-};
+    };
 
 enum {
     CultureBuildingLimit = 4000,

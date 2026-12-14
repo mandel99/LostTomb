@@ -1,6 +1,7 @@
 #include "walker/CrossCountrySetup.h"
 #include "core/ProjectileDirection.h"
 #include "map/TerrainQueries.h"
+#include "walker/WalkerMotionIds.h"
 
 _Static_assert(offsetof(WalkerQueryRecord,crossCountrySetup)==0x4e,"cross-country target");
 _Static_assert(offsetof(WalkerQueryRecord,crossCountrySetup.error)==0x56,"cross-country error");
@@ -35,14 +36,14 @@ void WalkerCrossCountrySetup(WalkerQueryRecord *walker,
         walker->direction=direction;
         sx=walker->crossCountrySetup.deltaX;sy=walker->crossCountrySetup.deltaY;
         if(sy>sx*2){
-            if(direction==1||direction==7)walker->direction=0;
-            else if(direction==3||direction==5)walker->direction=4;
+            if(direction==WalkerDirectionTopRight||direction==WalkerDirectionTopLeft)walker->direction=WalkerDirectionTop;
+            else if(direction==WalkerDirectionBottomRight||direction==WalkerDirectionBottomLeft)walker->direction=WalkerDirectionBottom;
         }
         sy=walker->crossCountrySetup.deltaY;sx=walker->crossCountrySetup.deltaX;
         if(sx>sy*2){
             direction=walker->direction;
-            if(direction==1||direction==3)walker->direction=2;
-            else if(direction==5||direction==7)walker->direction=6;
+            if(direction==WalkerDirectionTopRight||direction==WalkerDirectionBottomRight)walker->direction=WalkerDirectionRight;
+            else if(direction==WalkerDirectionBottomLeft||direction==WalkerDirectionTopLeft)walker->direction=WalkerDirectionLeft;
         }
     }
     sy=walker->crossCountrySetup.deltaY;sx=walker->crossCountrySetup.deltaX;

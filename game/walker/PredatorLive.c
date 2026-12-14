@@ -7,10 +7,11 @@
 
 #include <string.h>
 #include "walker/WalkerStateIds.h"
+#include "walker/TerrainUsageIds.h"
 
 enum {
     MapWidth = 228,
-    StateDead = 2, RouteReached = 8, RouteFinished = 9, RouteLost = 10,
+     RouteReached = 8, RouteFinished = 9, RouteLost = 10,
     /* crocodile, type 82: image groups 0x00F55DA4..0x00F55DC4 and 0x00F56E14 */
     CrocWalk = 62, CrocDeath = 63, CrocAttack = 64, CrocSwim = 65, CrocSwimIdle = 66,
     CrocDeathWater = 588,
@@ -151,7 +152,7 @@ void WalkerCrocodileActionLive(const PredatorLive *c) /* 0x0049D0F0 */
         w->animationFrame++;
         completed = 1;
     }
-    w->terrainUsage = 6;
+    w->terrainUsage = TerrainUsageOpenTerrain;
     *animals = (int16_t)count;
     w->useCrossCountry = 0;
     w->isGhost = 0;
@@ -199,7 +200,7 @@ void WalkerCrocodileActionLive(const PredatorLive *c) /* 0x0049D0F0 */
     case PredatorActionWandering:
         if (LeaveForSpot(c, c->spotOffsets, herd, 0)) break;
         if (LeaveForSpot(c, c->spotOffsets, herd, 1)) break;
-        Current(c)->state = StateDead;
+        Current(c)->state = WalkerStateDead;
         return;
     case PredatorActionFollowing:
         leader = w->entertainmentBuildingId;
@@ -411,7 +412,7 @@ static void StalkerAction(const PredatorLive *c, const StalkerProfile *p)
         w->animationFrame++;
         completed = 1;
     }
-    w->terrainUsage = 5;
+    w->terrainUsage = TerrainUsageAnimal;
     *animals = (int16_t)count;
     w->useCrossCountry = 0;
     w->isGhost = 0;
@@ -626,7 +627,7 @@ void WalkerHippoActionLive(const PredatorLive *c) /* 0x0049E8B0 */
         w->animationFrame++;
         completed = 1;
     }
-    w->terrainUsage = 6;
+    w->terrainUsage = TerrainUsageOpenTerrain;
     w->useCrossCountry = 0;
     w->isGhost = 0;
     herd = w->formationId60;
@@ -688,7 +689,7 @@ void WalkerHippoActionLive(const PredatorLive *c) /* 0x0049E8B0 */
     case PredatorActionWandering:
         if (LeaveForSpot(c, c->spotOffsets, herd, 0)) break;
         if (LeaveForSpot(c, c->spotOffsets, herd, 1)) break;
-        Current(c)->state = StateDead;
+        Current(c)->state = WalkerStateDead;
         return;
     case PredatorActionChasing:
         leader = w->entertainmentBuildingId;

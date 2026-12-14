@@ -1,11 +1,12 @@
 #include "walker/BedouinLive.h"
 #include "map/TerrainFlags.h"
 #include <stddef.h>
+#include "walker/WalkerStateIds.h"
 _Static_assert(sizeof(NativeLegionRecord)==0x90 && offsetof(NativeLegionRecord,herdKind)==0x69 &&
     offsetof(WalkerQueryRecord,crossCountrySetup.reserved059)==0x59 && offsetof(WalkerQueryRecord,reserved013)==0x13 &&
     offsetof(WalkerQueryRecord,combatDelay)==0x6a,"bedouin fields");
 
-enum { BedouinFrames = 12, BedouinAttack = 5, BedouinCorpse = 4, WalkerStateDead = 2 };
+enum { BedouinFrames = 12, BedouinAttack = 5, BedouinCorpse = 4, };
 
 void WalkerBedouinActionLive(const BedouinLive *c)
 {

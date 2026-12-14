@@ -11,6 +11,8 @@
 #include "walker/WalkerTypeIds.h"
 #include "building/BuildingTypeIds.h"
 #include "building/BuildingStateIds.h"
+#include "commerce/WorkshopInputIds.h"
+#include "map/OrientationIds.h"
 
 enum {
     ToolUndoBuild = 9
@@ -73,12 +75,12 @@ __declspec(noinline) uint8_t WalkerLeaveDockQueue(LifecycleContext *c, int32_t w
 static int32_t WorkshopResourceForKind(int16_t kind)
 {
     switch (kind) {
-    case 1: return 0x10;  case 3: return 0x18;  case 4: return 0x14;  case 5: return 0x0b;
-    case 6: return 0x19;  case 7: return 0x0c;  case 8: return 0x0a;  case 9: return 0x0e;
-    case 10: return 0x12; case 11: return 0x16; case 12: return 0x17; case 13: return 0x09;
-    case 14: return 0x1c; case 15: return 0x15; case 16: return 0x11; case 17: return 0x1d;
-    case 18: return 0x1e; case 20: return 0x20; case 21: return 0x02; case 22: return 0x08;
-    case 23: return 0x1f; case 24: return 0x0d; case 25: return 0x21; case 26: return 0x22;
+    case WorkshopInputFlax: return Flax;  case WorkshopInputPlainStone: return PlainStone;  case WorkshopInputWood: return Wood;  case WorkshopInputClay: return Clay;
+    case WorkshopInputLimestone: return Limestone;  case WorkshopInputBricks: return Bricks;  case WorkshopInputWeapons: return Weapons;  case WorkshopInputBarley: return Barley;
+    case WorkshopInputGems: return Gems; case WorkshopInputReeds: return Reeds; case WorkshopInputPapyrus: return Papyrus; case WorkshopInputStraw: return Straw;
+    case WorkshopInputChariots: return Chariots; case WorkshopInputGold: return Gold; case WorkshopInputLinen: return Linen; case WorkshopInputCopper: return Copper;
+    case WorkshopInputSandstone: return Sandstone; case WorkshopInputHenna: return Henna; case WorkshopInputMeat: return Meat; case WorkshopInputGameMeat: return GameMeat;
+    case WorkshopInputOil: return Oil; case WorkshopInputPottery: return Pottery; case WorkshopInputPaint: return Paint; case WorkshopInputLamps: return Lamps;
     default: return -1;
     }
 }
@@ -300,11 +302,11 @@ __declspec(noinline) void MonumentAreaClear(LifecycleContext *c, int32_t buildin
         int32_t down = y0, across = x0;
         for (int32_t column = 0; column < 13; ++column, ++cell, --down, ++across) {
             int32_t tx, ty, tile;
-            if (orientation == 0) {
+            if (orientation == OrientationTop) {
                 x1 = x0 + 13; y1 = y0 + 7; ty = rowY; tx = across;
-            } else if (orientation == 2) {
+            } else if (orientation == OrientationRight) {
                 x1 = x0 - 7; y1 = y0 - 13; tx = rowX; ty = down;
-            } else if (orientation == 4) {
+            } else if (orientation == OrientationBottom) {
                 x1 = x0 - 13; y1 = y0 - 7;
                 ty = rowX + (y0 - x0); tx = (x0 - y0) + down;
             } else {
@@ -672,9 +674,9 @@ __declspec(noinline) void CityUpdateWaterAccess(LifecycleContext *c)
 static int32_t WorkshopCapacity(int16_t type)
 {
     switch (type) {
-    case 0x20: case 0x33: return 300;
-    case 0x2f: case 0x35: return 500;
-    case 0x54: case 0x55: case 0x56: case 0x57: case 0xb8: case 0xbb: case 0xbc: case 0xbd:
+    case SenetHouse: case ScribalSchool: return 300;
+    case Mortuary: case Library: return 500;
+    case VillagePalace: case TownPalace: case TaxCollector: case TaxCollectorUp: case Courthouse: case VillagePalaceUp: case TownPalaceUp: case CityPalace:
         return 100000;
     default: return 200;
     }
@@ -703,7 +705,7 @@ __declspec(noinline) void CityWorkshopStockRebuild(LifecycleContext *c, int32_t 
         space = WorkshopCapacity(b->type) - b->stock;
         city->workshopSpace[b->subtype] += space < 0 ? 0 : space;
         city->workshopStock[b->subtype] += b->stock;
-        if (b->secondResource != 0) {
+        if (b->secondResource != WorkshopInputNone) {
             space = WorkshopCapacity(b->type) - b->secondStock;
             city->workshopSpace[b->secondResource] += space < 0 ? 0 : space;
             city->workshopStock[b->secondResource] += b->secondStock;

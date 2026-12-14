@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "map/OrientationIds.h"
 
 typedef struct SpriteCycleImage {
     uint16_t reserved00;

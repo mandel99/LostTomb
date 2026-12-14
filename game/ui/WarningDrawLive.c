@@ -4,10 +4,10 @@ void WarningDrawLive(const WarningDrawLiveState *c)
 {
     const WindowDrawOperations *d=c->draw; void *u=d->userData;
     CityWarning *w=*c->warnings;
-    if(*c->windowId!=WindowCity && *c->windowId!=0x12)c->clear(u);
+    if(*c->windowId!=WindowCity && *c->windowId!=WindowCityAlternate)c->clear(u);
     int32_t offset=*c->extraOffset?70:0;
     uint8_t state=*c->windowId;
-    if((state==1||state==0x12||state==6)&&c->selectHint(u)){
+    if((state==WindowCity||state==WindowCityAlternate||state==WindowCityBuildMenu)&&c->selectHint(u)){
         int32_t y=w[0].y+offset;
         c->animated(u,9,w[0].x-229,y,29,1,1);
         d->sprite(u,*c->warningImage+16,w[0].x-228,y+2);

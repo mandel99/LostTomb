@@ -7,6 +7,8 @@
 #include <limits.h>
 #include <string.h>
 #include "events/EventActions.h"
+#include "city/MoodCauseIds.h"
+#include "ui/AdvisorIds.h"
 _Static_assert(offsetof(ScenarioEvent,itemRuntimeValue)==4 && offsetof(ScenarioEvent,state)==0x30,"native event fields");
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t Sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
@@ -43,7 +45,7 @@ void CitySummaryDrawLive(const CitySummaryLive*c){
     Heading(c,1);a=Player(c)->happiness;
     if(a<=0){Msg(c,1,0x14,Font(c,BAD));b=Player(c)->sentimentLowMoodCause;if(b)Label(c,1,0x3d,Add(b,0x20),Font(c,BAD),Dx(c));}
     else if(a>=100)Msg(c,1,0x1f,Font(c,Good));
-    else {f=Font(c,a<30?BAD:a<50?Normal:Good);Msg(c,1,a/10+0x15,f);if(Player(c)->happiness<50&&(b=Player(c)->sentimentLowMoodCause)!=0)Label(c,1,0x3d,Add(b,0x1f),f,Dx(c));}
+    else {f=Font(c,a<30?BAD:a<50?Normal:Good);Msg(c,1,a/10+0x15,f);if(Player(c)->happiness<50&&(b=Player(c)->sentimentLowMoodCause)!=LowMoodCauseNone)Label(c,1,0x3d,Add(b,0x1f),f,Dx(c));}
     Heading(c,2);a=Player(c)->migrationState;f=Font(c,Good);
     if(a==0){if(Add(Player(c)->kingdomSoldiersPresent,Player(c)->enemyPresenceTicks)>3){e=0x2b;f=Font(c,BAD);}
         else if(Player(c)->migrationNewcomers>=5)e=0x2c;
@@ -53,7 +55,7 @@ void CitySummaryDrawLive(const CitySummaryLive*c){
     else e=0x3b;
     Msg(c,2,e,f);
     Heading(c,3);a=Player(c)->unemploymentRate;b=Player(c)->laborUnfilled;f=Font(c,Good);
-    if(a<=5&&b<=5)Msg(c,3,0x54,f);
+    if(a<=5&&b<=LowMoodCauseSlums)Msg(c,3,0x54,f);
     else {if(a>17){e=0x4c;f=Font(c,BAD);}else if(a>10){e=0x4d;f=Font(c,Normal);}else if(a>5)e=0x4e;else if(a>0)e=0x4f;else if(b>20){e=0x50;f=Font(c,BAD);}else if(b>10){e=0x51;f=Font(c,Normal);}else e=0x52;
         Msg(c,3,e,f);if(a>0)Num(c,3,Player(c)->unemploymentRate,c->percentSuffix,f);else if((b=Player(c)->laborUnfilled)>0){Num(c,3,b,c->numberSuffix,f);Label(c,3,8,0xd,f,Dx(c));}}
     Heading(c,4);
@@ -74,8 +76,8 @@ void CitySummaryDrawLive(const CitySummaryLive*c){
     f=Font(c,Good);if(low){e=0x7d+2*(4-(low>4?4:low));if(minimum<20){e++;f=Font(c,Normal);}}else e=0x85+(high>4?4:high);
     Msg(c,7,e,f);
     Heading(c,8);v=-1;f=Font(c,Good);a=Add((int32_t)Player(c)->taxesUncollected[1],(int32_t)Player(c)->taxesUncollected[0]);
-    b=1;if(a!=0&&!Divide(c,Add((int32_t)Player(c)->taxesCollected[1],(int32_t)Player(c)->taxesCollected[0]),a,&b))return;
-    if(b<1){e=0x97;f=Font(c,Normal);}else{a=Player(c)->treasury;b=Player(c)->treasuryCopy;if(a>b){e=0x98;v=Sub(a,b);}else if(a<b){e=0x9a;v=Sub(b,a);f=Font(c,Normal);}else e=0x99;}
+    b=LowMoodCauseFood;if(a!=0&&!Divide(c,Add((int32_t)Player(c)->taxesCollected[1],(int32_t)Player(c)->taxesCollected[0]),a,&b))return;
+    if(b<LowMoodCauseFood){e=0x97;f=Font(c,Normal);}else{a=Player(c)->treasury;b=Player(c)->treasuryCopy;if(a>b){e=0x98;v=Sub(a,b);}else if(a<b){e=0x9a;v=Sub(b,a);f=Font(c,Normal);}else e=0x99;}
     Msg(c,8,e,f);if(v!=-1)Num(c,8,v,c->moneySuffix,f);
     Heading(c,9);v=-1;a=Player(c)->crimeLevel;f=Font(c,Good);
     if(a>=10){e=0x9f;f=Font(c,BAD);v=Player(c)->criminals;}else if(a==0)e=0xa3;else{v=Player(c)->criminals;if(a<2)e=0xa2;else if(a<5)e=0xa1;else{e=0xa0;f=Font(c,Normal);}}
@@ -100,36 +102,36 @@ int32_t CitySummaryAdviceLive(const CitySummaryLive *c,
     const uint8_t *menuFlags,ImageButtonRecord *const *advisorButtons)
 {
     const WindowGlobals *g=c->g;const WindowDrawOperations *o=c->draw;void *u=o->userData;
-    int32_t e=-1,adv=0,v=0,w;
+    int32_t e=-1,adv=AdvisorNone,v=0,w;
     switch(row){
     case 0:
-        switch(Player(c)->sentimentLowMoodCause){case 1:case 5:adv=7;break;case 2:case 4:adv=1;break;case 3:adv=0xc;break;default:break;}
+        switch(Player(c)->sentimentLowMoodCause){case LowMoodCauseFood:case LowMoodCauseSlums:adv=AdvisorPopulation;break;case LowMoodCauseJobs:case LowMoodCauseWages:adv=AdvisorLabor;break;case LowMoodCauseTaxes:adv=AdvisorFinance;break;default:break;}
         if(Player(c)->happiness<0x32) e=Add(Player(c)->sentimentLowMoodCause,0x25);
-        else if(Player(c)->happiness<100){e=0x2a;adv=0;}
+        else if(Player(c)->happiness<100){e=0x2a;adv=AdvisorNone;}
         break;
     case 1:
         e=Player(c)->noImmigrationCause;
-        if(e==0||e==1) adv=1; else if(e==2||e==3) adv=7;
+        if(e==LowMoodCauseNone||e==LowMoodCauseFood) adv=AdvisorLabor; else if(e==LowMoodCauseJobs||e==LowMoodCauseTaxes) adv=AdvisorPopulation;
         if(Player(c)->migrationState==1){
             if(Add(Player(c)->kingdomSoldiersPresent,Player(c)->enemyPresenceTicks)<4){
                 if(Player(c)->migrationNewcomers<5){
                     if(Player(c)->refusedImmigrantsToday==0&&Player(c)->roomInHouses>0){
-                        if(Player(c)->migrationPercentage<0x50) e=Add(e,0x3d); else {e=0x44;adv=0;}
-                    }else{e=0x3c;adv=7;}
-                }else{e=0x44;adv=0;}
+                        if(Player(c)->migrationPercentage<0x50) e=Add(e,0x3d); else {e=0x44;adv=AdvisorNone;}
+                    }else{e=0x3c;adv=AdvisorPopulation;}
+                }else{e=0x44;adv=AdvisorNone;}
             }else e=-1;
         }else if(Player(c)->migrationState==0){
-            if(Player(c)->refusedImmigrantsToday==0&&Player(c)->roomInHouses>0) e=Add(e,0x46); else {adv=7;e=0x45;}
-        }else{e=0x43;adv=0;}
+            if(Player(c)->refusedImmigrantsToday==0&&Player(c)->roomInHouses>0) e=Add(e,0x46); else {adv=AdvisorPopulation;e=0x45;}
+        }else{e=0x43;adv=AdvisorNone;}
         break;
     case 2:
-        adv=1;v=Player(c)->unemploymentRate;w=Player(c)->laborUnfilled;
+        adv=AdvisorLabor;v=Player(c)->unemploymentRate;w=Player(c)->laborUnfilled;
         if(v>=0x12) e=0x55; else if(v>=0xb) e=0x56; else if(v>=6) e=0x57; else if(v>=1) e=0x58;
         else if(w>=0x15) e=0x59; else if(w>=0xb) e=0x5a; else if(w>=6) e=0x5b; else if(w>0) e=0x5c;
         if(v<6&&w<6) e=0x5d;
         break;
     case 3:
-        adv=7;
+        adv=AdvisorPopulation;
         if((int32_t)Player(c)->foodMonths<1) e=99;
         else{
             if(!Divide(c,Mul((int32_t)Player(c)->foodStoredTotal,100),Player(c)->foodMonthlyNeed,&v)) return 0;
@@ -137,7 +139,7 @@ int32_t CitySummaryAdviceLive(const CitySummaryLive *c,
         }
         break;
     case 4:
-        adv=7;
+        adv=AdvisorPopulation;
         if(Player(c)->population==0) e=0xd4;
         else{
             const FoodSupplyQueryResult r=CityFoodSupplyQuery(c->food);
@@ -147,13 +149,13 @@ int32_t CitySummaryAdviceLive(const CitySummaryLive *c,
         }
         break;
     case 5:
-        adv=8;
+        adv=AdvisorHealth;
         if(!Divide(c,Player(c)->healthRating,10,&v)) return 0;
         e=Add(v,0x72);
         break;
     case 6:{
         int32_t low=0,high=0;int8_t least=100;
-        adv=0xb;
+        adv=AdvisorReligion;
         for(unsigned i=0;i<5;++i){
             const int8_t m=Player(c)->godMoods[i];
             if(m<40) ++low;
@@ -167,7 +169,7 @@ int32_t CitySummaryAdviceLive(const CitySummaryLive *c,
         break;}
     case 7:{
         const int32_t d=Add((int32_t)Player(c)->taxesUncollected[1],(int32_t)Player(c)->taxesUncollected[0]);
-        adv=0xc;
+        adv=AdvisorFinance;
         if(d!=0&&!Divide(c,Add((int32_t)Player(c)->taxesCollected[1],(int32_t)Player(c)->taxesCollected[0]),d,&v)) return 0;
         if(d==0||v>0){
             if(Player(c)->treasuryCopy<Player(c)->treasury) e=0x9c;
@@ -175,7 +177,7 @@ int32_t CitySummaryAdviceLive(const CitySummaryLive *c,
         }else e=0x9b;
         break;}
     case 8:
-        adv=0xc;v=Player(c)->crimeLevel;
+        adv=AdvisorFinance;v=Player(c)->crimeLevel;
         if(v>=10) e=0xa5; else if(v==0) e=0xa9; else if(v<2) e=0xa8; else e=0xa6+(v<5);
         break;
     case 9:{
@@ -191,7 +193,7 @@ int32_t CitySummaryAdviceLive(const CitySummaryLive *c,
             if(state==5) threat=1;
             if(state==6||state==7) war=1;
         }
-        adv=2;
+        adv=AdvisorMilitary;
         if(Player(c)->kingdomSoldiersPresent!=0) e=0xb5;
         else if(Player(c)->enemyPresenceTicks!=0) e=0xb4;
         else if(MessageInvasionRunning(c->messages)!=0) e=0xb3;
@@ -208,18 +210,18 @@ int32_t CitySummaryAdviceLive(const CitySummaryLive *c,
             const int16_t type=((const ScenarioEvent *)(const void *)q)->itemRuntimeValue;
             if(type!=0) ++n;
         }
-        adv=4;
+        adv=AdvisorPolitical;
         e=n==0?0xbf:n<=2?0xbe:0xbc+(n<=4);
         break;}
     case 11:
-        adv=7;
+        adv=AdvisorPopulation;
         e=Add(Add(FloodManagerGetFloodQuality(c->flood,c->buildings,
             *c->osirisComplexId,*c->osirisComplexCount),0x13)/0x14,0xc6);
         break;
     default:break;
     }
     *advisorCell=adv;
-    if(e<0) return 1;
+    if(e<LowMoodCauseNone) return 1;
     o->greyRect(u,Add(*g->panelX,0x20),Add(*g->panelY,0x3c),0x240,0x110,0);
     o->panel(u,Add(*g->panelX,0x10),Add(*g->panelY,0x90),0x26,0xb);
     c->multiline(u,0x3d,e,Add(*g->panelX,0x20),Add(*g->panelY,0xa0),0x264,g->fonts[0],0,*g->originX,*g->originY);

@@ -70,17 +70,17 @@ static MonumentLine LocalMonumentLine(const MonumentProvisionLive *c,int slot,in
     int32_t building=Player(c)->monumentBuildingIds[slot];
     int32_t progress;
     switch(subkind){
-        case 1:progress=Mul(Player(c)->sphinxStage,100)/16;break;
-        case 2:progress=((const uint8_t *)&c->buildings[building])[0x55];break;
-        case 3:progress=SunTempleProgress(c->complex,building,0);break;
-        case 5:progress=LighthouseProgress(c->lighthouse,building,0);break;
-        case 6:progress=LibraryProgress(c->library,building,0);break;
-        case 7:progress=CaesareumProgress(c->caesareum,building,0);break;
-        case 10:progress=SmallRoyalTombProgress(c->smallTomb,building,0);break;
-        case 11:progress=MediumRoyalTombProgress(c->mediumTomb,building,0);break;
-        case 12:progress=LargeRoyalTombProgress(c->largeTomb,building,0);break;
-        case 13:progress=GrandRoyalTombProgress(c->grandTomb,building,0);break;
-        case 14:progress=AbuSimbelProgress(c->buildings,building,0);break;
+        case MonumentSphinx:progress=Mul(Player(c)->sphinxStage,100)/16;break;
+        case MonumentObelisk:progress=((const uint8_t *)&c->buildings[building])[0x55];break;
+        case MonumentSunTemple:progress=SunTempleProgress(c->complex,building,0);break;
+        case MonumentPharosLighthouse:progress=LighthouseProgress(c->lighthouse,building,0);break;
+        case MonumentAlexandriaLibrary:progress=LibraryProgress(c->library,building,0);break;
+        case MonumentCaesareum:progress=CaesareumProgress(c->caesareum,building,0);break;
+        case MonumentSmallRoyalTomb:progress=SmallRoyalTombProgress(c->smallTomb,building,0);break;
+        case MonumentMediumRoyalTomb:progress=MediumRoyalTombProgress(c->mediumTomb,building,0);break;
+        case MonumentLargeRoyalTomb:progress=LargeRoyalTombProgress(c->largeTomb,building,0);break;
+        case MonumentGrandRoyalTomb:progress=GrandRoyalTombProgress(c->grandTomb,building,0);break;
+        case MonumentAbuSimbel:progress=AbuSimbelProgress(c->buildings,building,0);break;
         default:progress=MausoleumProgress(c->complex,building,0);break;
     }
     if(progress<100){

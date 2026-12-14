@@ -3,6 +3,7 @@
 #include "walker/WalkerMotionIds.h"
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
+#include "walker/WalkerTypeIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,transportState130)==0x130,"target priority byte");
 static int32_t AbsDiff(int32_t a,int32_t b) {return a>b?a-b:b-a;}
 int32_t WalkerCombatTargetLive(const CombatTargetContext *c,int32_t id,int32_t limit) {
@@ -14,17 +15,17 @@ int32_t WalkerCombatTargetLive(const CombatTargetContext *c,int32_t id,int32_t l
         const WalkerQueryRecord *w=&c->walkers[i];
         if(w->state!=WalkerStateAlive || w->actionState==WalkerActionDying) continue;
         uint8_t t=w->type;
-        if(t!=0x5c && t!=0x65 && t!=0x5d && t!=0x64) {
+        if(t!=0x5c && t!=0x65 && t!=0x5d && t!=EgyptianWarship) {
             int32_t target=c->formations[formation].targetFormationId;
             if(target>0 && w->formationId60!=target) continue;
         }
         int32_t p;
         /* Native jump table at 00499DF0, byte dispatch at 00499E04. */
         switch(t) {
-        case 0x2b:case 0x2c:case 0x2d:case 0x36:case 0x37:case 0x38:case 0x63:p=50;break;
-        case 0x52:case 0x53:case 0x54:case 0x66:case 0x67:case 0x68:case 0x6d:p=10;break;
-        case 0x5c:case 0x65:p=w->transportState130?40:20;break;
-        case 0x5d:case 0x64:p=30;break;
+        case EnemyArcher:case EnemyInfantry:case EnemyChariot:case EgyptianInfantry:case EgyptianArcher:case EgyptianChariot:case BedouinInfantry:p=50;break;
+        case Crocodile:case Hyena:case Hippo:case Asp:case Lion:case Scorpion:case Mummy:p=10;break;
+        case EnemyTransport:case EgyptianTransport:p=w->transportState130?40:20;break;
+        case EnemyWarship:case EgyptianWarship:p=30;break;
         default:continue;
         }
         int32_t dx=AbsDiff(x,w->x),dy=AbsDiff(y,w->y);

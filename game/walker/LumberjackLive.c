@@ -2,11 +2,13 @@
 #include "walker/WalkerActionIds.h"
 #include "walker/WalkerMotionIds.h"
 #include <stddef.h>
+#include "walker/TerrainUsageIds.h"
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(BuildingTypeRecord,roadAccessX)==0x26 && offsetof(BuildingTypeRecord,storageLinkAmount)==0x3c,
     "lumberjack building fields");
 
 enum { LumberjackFrames = 12, CutTicks = 300, RestTicks = 100, TreeFull = 0xff,
-    WalkerStateAlive = 1, WalkerStateDead = 2, MapWidth = 228 };
+      MapWidth = 228 };
 
 /* Arrival direction 8 = reached, 9 = route lost, 10 = cannot move. */
 static void LumberjackArriveAtTree(const LumberjackLive *c, WalkerQueryRecord *w)
@@ -27,7 +29,7 @@ void WalkerLumberjackActionLive(const LumberjackLive *c)
     WalkerQueryRecord *w = &c->walkers[id];
     BuildingTypeRecord *b;
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
-    w->terrainUsage = 3;
+    w->terrainUsage = TerrainUsagePreferRoads;
     w->isGhost = 0;
     home = w->buildingId;
     b = &c->buildings[home];

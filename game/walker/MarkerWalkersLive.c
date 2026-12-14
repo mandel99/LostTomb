@@ -4,8 +4,10 @@
 #include "commerce/ResourceIds.h"
 #include "map/TerrainFlags.h"
 #include "scenario/PlayerRecord.h"
+#include "walker/TerrainUsageIds.h"
+#include "walker/WalkerStateIds.h"
 
-enum { WalkerDead = 2, GridWidth = 228 };
+enum {  GridWidth = 228 };
 
 /* Map flag group indexes (0x00F55BB4 + index * 8). */
 enum {
@@ -107,7 +109,7 @@ void WalkerWaterDriftActionLive(const WaterDriftLive *c)
     w->isGhost = 0;
     w->highLayer077 = 0;
     w->isBoat = 1;
-    if (++w->animationFrame >= 36) w->state = WalkerDead;
+    if (++w->animationFrame >= 36) w->state = WalkerStateDead;
     if (w->waitTicks < 1000) {
         c->detachFromTile(c->userData, id);
         if (c->findFreeWater(c->userData, *c->currentWalker)) {
@@ -190,7 +192,7 @@ void WalkerRiverBoatActionLive(const RiverBoatLive *c)
     if (ScenarioWord(m, BoatExitPoint) == -1 || ScenarioWord(m, BoatExitPoint + 2) == -1) return;
     w->isGhost = 0;
     w->cartImageId = 0;
-    w->terrainUsage = 0;
+    w->terrainUsage = TerrainUsageAny;
     if (w->actionState == BoatWaiting) {
         w->isGhost = 1;
         if (--w->waitTicks <= 0) {

@@ -5,6 +5,7 @@
 
 #include <stddef.h>
 #include "ui/WarningIds.h"
+#include "map/OrientationIds.h"
 
 _Static_assert(sizeof(WalkerQueryRecord)==388 &&
     WalkerRecordCount==2000 &&
@@ -43,11 +44,11 @@ static void RotateView(CityRotationContext *c,int32_t left)
     if(left) {
         orientation=Add32(*c->cityOrientation,2);
         *c->cityOrientation=orientation;
-        if(orientation>6)*c->cityOrientation=0;
+        if(orientation>6)*c->cityOrientation=OrientationTop;
     } else {
         orientation=Sub32(*c->cityOrientation,2);
         *c->cityOrientation=orientation;
-        if(orientation<0)*c->cityOrientation=6;
+        if(orientation<0)*c->cityOrientation=OrientationLeft;
     }
     CityViewCalculateLookup(c->view,*c->cityOrientation);
     if(center<INT32_C(0x0fff0000)) {
@@ -57,12 +58,12 @@ static void RotateView(CityRotationContext *c,int32_t left)
             *state->cameraY=Sub32(*c->resultY,state->viewport->heightTiles/2);
             *state->cameraX=Sub32(*c->resultX,state->viewport->widthTiles/2);
             orientation=*c->cityOrientation;
-            if(orientation==0 || orientation==4)*state->cameraX=Add32(*state->cameraX,1);
+            if(orientation==OrientationTop || orientation==OrientationBottom)*state->cameraX=Add32(*state->cameraX,1);
         } else {
             *state->cameraX=Sub32(*c->resultX,state->viewport->widthTiles/2);
             *state->cameraY=Sub32(*c->resultY,state->viewport->heightTiles/2);
             orientation=*c->cityOrientation;
-            if(orientation==0 || orientation==4)*state->cameraY=Add32(*state->cameraY,2);
+            if(orientation==OrientationTop || orientation==OrientationBottom)*state->cameraY=Add32(*state->cameraY,2);
         }
     }
 }
@@ -143,17 +144,17 @@ void CityRotateCommand(CityRotationContext *c)
     const uint32_t parameter=*c->buttonParameter;
     if(parameter==0) {
         const int32_t orientation=*c->mapOrientation;
-        if(orientation==0)return;
-        if(orientation==2) {
+        if(orientation==OrientationTop)return;
+        if(orientation==OrientationRight) {
             *c->bridgeTurn=1;
             CityViewRotateRight(c);
             *c->mapOrientation=*c->cityOrientation;
         } else {
             *c->bridgeTurn=0;
             CityViewRotateLeft(c);
-            if(orientation!=6)CityViewRotateLeft(c);
+            if(orientation!=OrientationLeft)CityViewRotateLeft(c);
             *c->mapOrientation=*c->cityOrientation;
-            if(orientation!=6)CityRotationRebuild(c);
+            if(orientation!=OrientationLeft)CityRotationRebuild(c);
         }
         FinishRotation(c);
         return;

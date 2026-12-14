@@ -3,6 +3,8 @@
 #include "building/BuildingTypeIds.h"
 #include "core/StaticObjects.h"
 #include "scenario/DefinitionCounts.h"
+#include "building/BuildMenuIds.h"
+#include "religion/GodIds.h"
 
 static uint8_t TutorialOk(const BuildMenuContext *c)
 {
@@ -22,17 +24,6 @@ static uint32_t CanImport(const BuildMenuContext *c, int32_t resource)
 enum {
     
     
-    BuildingMenuBeautification = 91,
-    BuildingMenuConstructionGuilds = 4,
-    BuildingMenuDefenses = 176,
-    BuildingMenuFarms = 2,
-    BuildingMenuRawMaterials = 3,
-    BuildingMenuReserved137 = 137,
-    BuildingMenuShrines = 150,
-    BuildingMenuTempleComplexes = 97,
-    BuildingMenuTemples = 96,
-    BuildingMenuWaterCrossings = 52,
-    BuildingMenuWaterLift = 7,
     ScenarioAllowedBuildingApothecary = 20,
     ScenarioAllowedBuildingArchersFort = 38,
     ScenarioAllowedBuildingBandstandAndConservatory = 12,
@@ -126,7 +117,7 @@ static bool BuildingMenuBasicAvailability(BuildMenuContext *c, int32_t type)
     case Firehouse:
     case PoliceStation:
     case Well:
-    case BuildingMenuReserved137:
+    case SubmenuReserved137:
         return true;
     case WaterSupply:
         return ScenarioAllows(c, ScenarioAllowedBuildingWaterSupply);
@@ -196,10 +187,10 @@ static bool BuildingMenuBasicAvailability(BuildMenuContext *c, int32_t type)
         return EmpireCanProduceResourcePotentially(c->supply, Flax) != 0;
     case TempleOsiris:
     case ShrineOsiris:
-        return c->godStatus[0] != 0;
+        return c->godStatus[0] != GodStatusUnknown;
     case TempleBast:
     case ShrineBast:
-        return c->godStatus[4] != 0;
+        return c->godStatus[4] != GodStatusUnknown;
     case CarpentersGuild:
         return EmpireCanProduceResourcePotentially(c->supply, Wood) != 0;
     case BricklayersGuild:
@@ -230,16 +221,16 @@ static bool BuildingMenuAggregateAvailability(BuildMenuContext *c, int32_t type,
         Limestone, Sandstone, Copper, Gems,
     };
 
-    if (tutorialOk && type == BuildingMenuConstructionGuilds) {
+    if (tutorialOk && type == SubmenuGuilds) {
         return MonumentGuildIsRequired(c->monuments, StonemasonsGuild) != 0 ||
                MonumentGuildIsRequired(c->monuments, BricklayersGuild) != 0 ||
                MonumentGuildIsRequired(c->monuments, CarpentersGuild) != 0;
     }
 
     switch (type) {
-    case BuildingMenuFarms:
+    case SubmenuFarms:
         return EmpireCanProduceAny(c, farmResources, (int32_t)(sizeof(farmResources) / sizeof(farmResources[0])));
-    case BuildingMenuRawMaterials:
+    case SubmenuRawMaterials:
         return EmpireCanProduceAny(c, rawMaterialResources,
                                    (int32_t)(sizeof(rawMaterialResources) / sizeof(rawMaterialResources[0]))) ||
                ScenarioAllows(c, ScenarioAllowedBuildingGoldMine);
@@ -249,7 +240,7 @@ static bool BuildingMenuAggregateAvailability(BuildMenuContext *c, int32_t type,
     case TempleComplexSeth:
     case TempleComplexBast:
         return c->complexesAllowed[type - TempleComplexOsiris] != 0;
-    case BuildingMenuTempleComplexes:
+    case SubmenuTempleComplexes:
         return c->complexesAllowed[0] != 0 ||
                c->complexesAllowed[1] != 0 ||
                c->complexesAllowed[2] != 0 ||
@@ -258,27 +249,27 @@ static bool BuildingMenuAggregateAvailability(BuildMenuContext *c, int32_t type,
     case TempleRa:
     case TemplePtah:
     case TempleSeth:
-        return c->godStatus[type - TempleOsiris] != 0;
-    case BuildingMenuTemples:
-    case BuildingMenuShrines:
-        return c->godStatus[0] != 0 || c->godStatus[1] != 0 ||
-               c->godStatus[2] != 0 || c->godStatus[3] != 0 ||
-               c->godStatus[4] != 0;
+        return c->godStatus[type - TempleOsiris] != GodStatusUnknown;
+    case SubmenuTemples:
+    case SubmenuShrines:
+        return c->godStatus[0] != GodStatusUnknown || c->godStatus[1] != GodStatusUnknown ||
+               c->godStatus[2] != GodStatusUnknown || c->godStatus[3] != GodStatusUnknown ||
+               c->godStatus[4] != GodStatusUnknown;
     case ShrineRa:
     case ShrinePtah:
     case ShrineSeth:
-        return c->godStatus[type - ShrineOsiris] != 0;
+        return c->godStatus[type - ShrineOsiris] != GodStatusUnknown;
     case SmallStatue:
     case MediumStatue:
     case LargeStatue:
         return ScenarioAllows(c, ScenarioAllowedBuildingStatues);
-    case BuildingMenuBeautification:
+    case SubmenuBeautification:
         return ScenarioAllows(c, ScenarioAllowedBuildingGardens) ||
                ScenarioAllows(c, ScenarioAllowedBuildingPlaza) ||
                ScenarioAllows(c, ScenarioAllowedBuildingStatues);
     case Plaza:
         return ScenarioAllows(c, ScenarioAllowedBuildingPlaza);
-    case BuildingMenuWaterCrossings:
+    case WaterCrossings:
         return ScenarioAllows(c, ScenarioAllowedBuildingSmallBridge) ||
                ScenarioAllows(c, ScenarioAllowedBuildingFerryLanding);
     default:
@@ -328,7 +319,7 @@ static bool BuildingMenuSpecificAvailability(BuildMenuContext *c, int32_t type, 
     case DynastyMansion:
         return ScenarioAllows(c, ScenarioAllowedBuildingMansions) &&
                PlayerRankIsBetween(c, BuildingMenuUpperRankMinimum, BuildingMenuUpperRankMaximum);
-    case BuildingMenuWaterLift:
+    case WaterLiftTool:
         return ScenarioAllows(c, ScenarioAllowedBuildingWaterLift);
     case Bandstand:
     case Conservatory:
@@ -376,7 +367,7 @@ static bool BuildingMenuSpecificAvailability(BuildMenuContext *c, int32_t type, 
         return ScenarioAllows(c, ScenarioAllowedBuildingGranary);
     case StorageYardUp:
         return ScenarioAllows(c, ScenarioAllowedBuildingStorageYard);
-    case BuildingMenuDefenses:
+    case SubmenuStoneDefenses:
         return ScenarioAllows(c, ScenarioAllowedBuildingWalls) ||
                ScenarioAllows(c, ScenarioAllowedBuildingTowers) ||
                ScenarioAllows(c, ScenarioAllowedBuildingGatehouses);
@@ -503,10 +494,10 @@ int32_t BuildMenuCountItems(BuildMenuContext *c)
         const int32_t index = category * BuildMenuItems + row;
         const int32_t kind = c->types[index];
         uint8_t enabled = 0;
-        if (kind <= 0) return count;
+        if (kind <= BuildingNone) return count;
         switch (category) {
-        case 6:
-            if (kind == 0x30) {
+        case MenuReligion:
+            if (kind == Monuments) {
                 if (TutorialOk(c)) {
                     const int32_t have = NativeThreeNonzeroCount004f5020(
                         p->monumentDefinitionIds);
@@ -521,24 +512,24 @@ int32_t BuildMenuCountItems(BuildMenuContext *c)
                     p->templeComplexBuildingId, 2);
             } else enabled = c->enabled[index] != 0;
             break;
-        case 10:
-            if (kind == 4) {
+        case MenuIndustry:
+            if (kind == SubmenuGuilds) {
                 if (TutorialOk(c))
-                    enabled = MonumentGuildIsRequired(c->monuments, 0xb3) ||
-                        MonumentGuildIsRequired(c->monuments, 0xb2) ||
-                        MonumentGuildIsRequired(c->monuments, 0xb1);
+                    enabled = MonumentGuildIsRequired(c->monuments, StonemasonsGuild) ||
+                        MonumentGuildIsRequired(c->monuments, BricklayersGuild) ||
+                        MonumentGuildIsRequired(c->monuments, CarpentersGuild);
             } else enabled = c->enabled[index] != 0;
             break;
-        case 0x16:
+        case MenuGuilds:
             if (TutorialOk(c))
                 enabled = MonumentGuildIsRequired(c->monuments, kind) != 0;
             break;
-        case 0x1c:
+        case MenuMonuments:
             if (TutorialOk(c))
                 enabled = c->goalTextIds[kind - 1] != 0 &&
                     p->monumentDefinitionIds[kind - 1] == 0;
             break;
-        case 0x24:
+        case MenuComplexUpgrades:
             enabled = !TempleUpgradePresent(c->monuments->demand->complex->buildings,
                 p->templeComplexBuildingId, (uint32_t)row + 1u);
             break;

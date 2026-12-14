@@ -2,6 +2,7 @@
 #include "walker/WalkerActionIds.h"
 #include "walker/WalkerTypeIds.h"
 #include <string.h>
+#include "walker/TerrainUsageIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,slotLinkId)==0x3a &&
     offsetof(WalkerQueryRecord,terrainUsage)==0x72 &&
     offsetof(WalkerQueryRecord,isBoat)==0x76,"native route layout");
@@ -28,20 +29,20 @@ int32_t WalkerRouteToClosest(const ClosestRouteContext *c,int32_t walker,const i
         choice=length;
     } else {
         switch(w->terrainUsage) {
-        case 2:
+        case TerrainUsageAttack:
             choice=c->findMode2(c->userData,w->x,w->y,targets,count,0,100000);
             if(!choice) choice=c->findFallback2(c->userData,w->x,w->y,targets,count);
             break;
-        case 4: eight=0; choice=c->findMode4(c->userData,w->x,w->y,targets,count); break;
-        case 0: case 5: choice=MapRoutingCitizenFindFirstOfAny(c->citizen,w->x,w->y,targets,count); break;
-        case 1: case 3: {
+        case TerrainUsageWalls: eight=0; choice=c->findMode4(c->userData,w->x,w->y,targets,count); break;
+        case TerrainUsageAny: case TerrainUsageAnimal: choice=MapRoutingCitizenFindFirstOfAny(c->citizen,w->x,w->y,targets,count); break;
+        case TerrainUsageRoads: case TerrainUsagePreferRoads: {
             uint8_t mode=w->terrainUsage;
             eight=0; choice=c->findRoad(c->userData,w->x,w->y,targets,count);
-            if(!choice && mode==3) { eight=1; choice=c->findFallback3(c->userData,w->x,w->y,targets,count); }
+            if(!choice && mode==TerrainUsagePreferRoads) { eight=1; choice=c->findFallback3(c->userData,w->x,w->y,targets,count); }
             break;
         }
-        case 9: choice=c->findMode9(c->userData,w->x,w->y,targets,count); break;
-        case 10: choice=c->findMode10(c->userData,w->x,w->y,targets,count); break;
+        case TerrainUsageLegion: choice=c->findMode9(c->userData,w->x,w->y,targets,count); break;
+        case TerrainUsageSoldier: choice=c->findMode10(c->userData,w->x,w->y,targets,count); break;
         default: return 0;
         }
         if(!choice) return 0;

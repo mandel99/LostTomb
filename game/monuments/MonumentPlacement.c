@@ -15,7 +15,6 @@ enum {
     PyramidEntry = 0xd7,
     MausoleumPart = 0xde,
     MausoleumParts = 0x74,
-    MastabaStyle = 5,
     Grid = 0xe4
 };
 
@@ -31,7 +30,7 @@ void PyramidCreateEntryTile(PyramidEntryContext *c, int32_t buildingId)
         return;
     }
     root = buildingId - buildings[buildingId].subtype;
-    tile = buildings[root].gridOffset + (*p->summary->style == MastabaStyle ?
+    tile = buildings[root].gridOffset + (*p->summary->style == PyramidStyleMastaba ?
         c->mastabaEntryOffsets[buildings[root].pyramidSizeVariant] :
         c->entryOffsets[buildings[root].pyramidSizeVariant]);
     x = tile % Grid - *c->diamondXMin;
@@ -128,7 +127,7 @@ void PyramidMarkCorners(PyramidPartsContext *c, int32_t root)
     BuildingTypeRecord *buildings = p->summary->buildings;
     const uint8_t variant = buildings[root].pyramidSizeVariant;
     const int32_t rotation = *p->viewOrientation / 2;
-    const PyramidCornerList *list = &(LocalPyramidStyle(c) != MastabaStyle ?
+    const PyramidCornerList *list = &(LocalPyramidStyle(c) != PyramidStyleMastaba ?
         c->cornerLists : c->mastabaCornerLists)[variant];
 
     for (int32_t i = 0; i < list->count; ++i) {
@@ -148,7 +147,7 @@ void PyramidMarkCorners(PyramidPartsContext *c, int32_t root)
 static uint8_t LayoutLayers(const PyramidPartsContext *c, int32_t variant, int32_t part)
 {
     const PyramidSummaryContext *s = c->entry->pyramid->summary;
-    return (uint8_t)(LocalPyramidStyle(c) == MastabaStyle ? s->mastabaLayout[variant][part].layers :
+    return (uint8_t)(LocalPyramidStyle(c) == PyramidStyleMastaba ? s->mastabaLayout[variant][part].layers :
         s->pyramidLayout[variant][part].layers);
 }
 
@@ -177,10 +176,10 @@ static int32_t BlockTotal(const PyramidPartsContext *c, int32_t variant)
 {
     const PyramidSummaryContext *s = c->entry->pyramid->summary;
     switch (LocalPyramidStyle(c)) {
-    case 1: return s->bentBlockTotals[variant];
-    case 2: case 4: return s->blockTotals[variant];
-    case 3: return s->steppedBlockTotals[variant];
-    case 5: return s->mastabaBlockTotals[variant];
+    case PyramidStyleBent: return s->bentBlockTotals[variant];
+    case PyramidStyleMudbrick: case PyramidStylePyramid: return s->blockTotals[variant];
+    case PyramidStyleStepped: return s->steppedBlockTotals[variant];
+    case PyramidStyleMastaba: return s->mastabaBlockTotals[variant];
     default: return 0;
     }
 }
@@ -213,7 +212,7 @@ void PyramidCreateParts(PyramidPartsContext *c, uint32_t owner, int32_t x,
     Stamp(c, root);
     ConstructionMonumentRegister(c->support, root);
     for (int32_t part = 1;; ++part) {
-        const int32_t count = LocalPyramidStyle(c) == MastabaStyle ?
+        const int32_t count = LocalPyramidStyle(c) == PyramidStyleMastaba ?
             p->summary->mastabaPartCounts[*c->variant] : p->summary->partCounts[*c->variant];
         const int32_t (*offsets)[2];
         int32_t id;
@@ -222,7 +221,7 @@ void PyramidCreateParts(PyramidPartsContext *c, uint32_t owner, int32_t x,
         if (part >= count) {
             break;
         }
-        offsets = LocalPyramidStyle(c) == MastabaStyle ? c->mastabaPartOffsets : c->partOffsets;
+        offsets = LocalPyramidStyle(c) == PyramidStyleMastaba ? c->mastabaPartOffsets : c->partOffsets;
         id = BuildingAllocate(p->allocation, owner, Pyramid, offsets[part - 1][0] + x,
             offsets[part - 1][1] + y, 0, previous + 1);
         MapBuildingUndoCapture(c->entry->undo, id);

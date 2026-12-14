@@ -47,9 +47,9 @@ typedef struct PaintApplyLive {
     int32_t *selectedTile; /* 0x00BC9768 */
     const uint32_t *terrain; /* 0x00AF598C */
     const int16_t *buildingIds; /* 0x00B4E6FC */
-    int16_t *entryXy; /* 0x00784C60 */
-    int16_t *exitXy; /* 0x00784C64 */
-    int16_t *secondExitXy; /* 0x00784C68 */
+    int16_t *earthquakeXy; /* 0x00784C60 */
+    int16_t *entryXy; /* 0x00784C64 */
+    int16_t *exitXy; /* 0x00784C68 */
     int16_t *invasionX; /* 0x00784BBE */
     int16_t *invasionY; /* 0x00784BDE */
     int16_t *fishingX; /* 0x00784B72 */

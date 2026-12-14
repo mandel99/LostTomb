@@ -1,14 +1,15 @@
 #include "city/AdvisorReasons.h"
+#include "city/MoodCauseIds.h"
 
 void CityRatingsAdvisorReasons(AdvisorReasonState *s)
 {
     int32_t largest;
     switch ((*s->sentimentLowMoodCause)) {
-        case 1: (*s->noImmigrationCause) = 2; break;
-        case 2: (*s->noImmigrationCause) = 1; break;
-        case 3: (*s->noImmigrationCause) = 3; break;
-        case 4: (*s->noImmigrationCause) = 0; break;
-        case 5: (*s->noImmigrationCause) = 4; break;
+        case LowMoodCauseFood: (*s->noImmigrationCause) = 2; break;
+        case LowMoodCauseJobs: (*s->noImmigrationCause) = 1; break;
+        case LowMoodCauseTaxes: (*s->noImmigrationCause) = 3; break;
+        case LowMoodCauseWages: (*s->noImmigrationCause) = 0; break;
+        case LowMoodCauseSlums: (*s->noImmigrationCause) = 4; break;
         default: (*s->noImmigrationCause) = 5; break;
     }
     (*s->healthDemand) = 0;

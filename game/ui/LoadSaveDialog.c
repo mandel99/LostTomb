@@ -1,4 +1,5 @@
 #include "ui/LoadSaveDialog.h"
+#include "walker/WalkerMotionIds.h"
 
 enum { LoadRows = 12, AlternateRows = 15 };
 
@@ -6,12 +7,12 @@ int32_t LoadDialogScroll(int32_t direction, int32_t fileCount,
     int32_t *firstVisible, uint8_t *errorCountdown)
 {
     if (fileCount <= LoadRows) return 0;
-    if (direction == 0) {
+    if (direction == WalkerDirectionTop) {
         if (*firstVisible <= 0) return 0;
         --*firstVisible;
     } else {
-        if (direction != 1 || *firstVisible + LoadRows >= fileCount) {
-            if (direction != 1) *errorCountdown = 0;
+        if (direction != WalkerDirectionTopRight || *firstVisible + LoadRows >= fileCount) {
+            if (direction != WalkerDirectionTopRight) *errorCountdown = 0;
             return 0;
         }
         ++*firstVisible;

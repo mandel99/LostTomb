@@ -1,6 +1,7 @@
 #include "walker/CombatTargetScanLive.h"
 #include "walker/WalkerMotionIds.h"
 #include "walker/WalkerStateIds.h"
+#include "walker/WalkerTypeIds.h"
 
 _Static_assert(sizeof(WalkerQueryRecord) == 0x184, "walker stride");
 _Static_assert(offsetof(WalkerQueryRecord, transportState130) == 0x130, "priority flag");
@@ -34,10 +35,10 @@ int32_t WalkerCombatTargetAt(const CombatTargetScanContext *c,
         type = w->type;
         /* Native jump table at 0x004BD1F4 / 0x004BD208. */
         switch (type) {
-        case 0x0b: case 0x0c: case 0x0d: priority = 17; break;
-        case 0x14: case 0x19: priority = 5; break;
-        case 0x4d: priority = w->transportState130 != 0 ? 25 : 10; break;
-        case 0x4e: priority = 15; break;
+        case Archer: case Infantry: case Charioteer: priority = 17; break;
+        case TradeShip: case FishingBoat: priority = 5; break;
+        case Transport: priority = w->transportState130 != 0 ? 25 : 10; break;
+        case Warship: priority = 15; break;
         default: continue;
         }
         tx = w->x;

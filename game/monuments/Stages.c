@@ -95,15 +95,14 @@ enum {
     CaesareumComplete = 19, AbuSimbelParts = 16,
     AbuSimbelComplete = 56, LighthouseComplete = 9,
     PartKindWorked = 0, PartKindTower = 0, WorkComplete = 1,
-    WalkerLaborer = 85, ActionLaborerIdle = 8,
+     ActionLaborerIdle = 8,
     KeptFromEarlierMission = 0xFFFF, SpotsPerTable = 3,
     TombNeighbours = 6, TombOpensNeighbours = 3, TombDone = 4,
     TombStockFull = 400,
     ProgressComplete = 100, SmallTombParts = 167,
     MediumTombParts = 158, LargeTombParts = 437,
-    GrandTombParts = 513, TypeSmallTomb = 229,
-    TypeMediumTomb = 234, TypeLargeTomb = 235, TypeGrandTomb = 236
-};
+    GrandTombParts = 513, 
+      };
 
 /* Complete C translation of Pharaoh.exe 0x004F08C0. */
 void MonumentPartCoordinates(
@@ -487,7 +486,7 @@ void LibraryWalkerWorkTick(MonumentStageContext *c,
     if (AllPartsPrepared(c, main)) {
         c->librarySpotTick(c->userData, building, walker, done); return;
     }
-    if (w->type != WalkerLaborer || b->stage >= LibraryPrepared) {
+    if (w->type != Laborer || b->stage >= LibraryPrepared) {
         w->actionState = done; return;
     }
     /* 0x0040F0D0 increments the signed WORD counter before its test. */
@@ -606,16 +605,16 @@ void LighthouseAdvanceStage(MonumentStageContext *c,
 static void TombAdvanceForType(MonumentStageContext *c, int32_t building)
 {
     switch (c->buildings[building].type) {
-    case TypeSmallTomb:
+    case SmallRoyalTomb:
         SmallRoyalTombPartAdvance(c, c->smallTombObject, building);
         break;
-    case TypeMediumTomb:
+    case MediumRoyalTomb:
         MediumRoyalTombPartAdvance(c, c->mediumTombObject, building);
         break;
-    case TypeLargeTomb:
+    case LargeRoyalTomb:
         LargeRoyalTombPartAdvance(c, c->largeTombObject, building);
         break;
-    case TypeGrandTomb:
+    case GrandRoyalTomb:
         GrandRoyalTombPartAdvance(c, c->grandTombObject, building);
         break;
     default:
@@ -748,13 +747,13 @@ void RoyalTombPartAdvanceStage(MonumentStageContext *c,
         !c->victoryGoalsReached(c->userData)) return;
     main = building - b->subtype;
     switch (c->buildings[main].type) {
-    case TypeSmallTomb:
+    case SmallRoyalTomb:
         tomb = c->smallTombObject; progress = c->smallTombProgress; break;
-    case TypeMediumTomb:
+    case MediumRoyalTomb:
         tomb = c->mediumTombObject; progress = c->mediumTombProgress; break;
-    case TypeLargeTomb:
+    case LargeRoyalTomb:
         tomb = c->largeTombObject; progress = c->largeTombProgress; break;
-    case TypeGrandTomb:
+    case GrandRoyalTomb:
         tomb = c->grandTombObject; progress = c->grandTombProgress; break;
     default:
         return;
@@ -1076,7 +1075,7 @@ uint8_t MonumentResourcesComplete(
     const int32_t *storedAmounts, const int32_t *requiredAmounts)
 {
     static const uint8_t resources[15] = {
-        1, 8, 10, 13, 15, 17, 18, 19, 20, 23, 24, 25, 26, 28, 30
+        Grain, GameMeat, Weapons, Pottery, Beer, Linen, Gems, LuxuryGoods, Wood, Papyrus, PlainStone, Limestone, Granite, Chariots, Sandstone
     };
     uint32_t index;
     for (index = 0; index < 15u; ++index) {

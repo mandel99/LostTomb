@@ -7,6 +7,7 @@
 #include "runtime/PlatformMeasureSpeed.h"
 #include "building/BuildingTypeIds.h"
 #include "ui/BuildingInfoLive.h"
+#include "ui/AdvisorIds.h"
 static int32_t Add(int32_t x,int32_t y){return (int32_t)((uint32_t)x+(uint32_t)y);}
 static int32_t Mul16(int32_t x){return (int32_t)((uint32_t)x*16u);}
 static int16_t TradeOrder(const ForegroundDispatchLiveState *c){
@@ -93,11 +94,11 @@ void ForegroundDispatchLive(const ForegroundDispatchLiveState *c){
     case WindowAdvisors:
         Redraw=1;o->advisorsDraw(u);IMG(PX,Add(PY,Mul16(Add(*c->g->panelHeight,-2))),advisorHelp,1);
         switch(*c->advisor){
-        case 1:ARR(PX,PY,laborArrows,2);o->laborAdvisorDrawCategories(u);break;
-        case 2:o->militaryAdvisorDrawForeground(u);break;case 3:o->navyAdvisorDrawForeground(u);break;case 4:o->advisorFourDraw(u);break;
-        case 5:o->tabStripDrawAll(u);break;case 6:o->resourceOverviewDraw(u);break;case 7:o->advisorSevenDraw(u);break;
-        case 11:o->advisorElevenDraw(u);break;case 12:ARR(PX,PY,advisorTwelveArrows,2);break;
-        case 14:o->provisionDraw(u);break;default:break;
+        case AdvisorLabor:ARR(PX,PY,laborArrows,2);o->laborAdvisorDrawCategories(u);break;
+        case AdvisorMilitary:o->militaryAdvisorDrawForeground(u);break;case AdvisorNavy:o->navyAdvisorDrawForeground(u);break;case AdvisorPolitical:o->advisorFourDraw(u);break;
+        case AdvisorRatings:o->tabStripDrawAll(u);break;case AdvisorTrade:o->resourceOverviewDraw(u);break;case AdvisorPopulation:o->advisorSevenDraw(u);break;
+        case AdvisorReligion:o->advisorElevenDraw(u);break;case AdvisorFinance:ARR(PX,PY,advisorTwelveArrows,2);break;
+        case AdvisorMonuments:o->provisionDraw(u);break;default:break;
         }break;
     case WindowResourceSettings:
         Redraw=1;o->resourceSettingsDraw(u,0);IMG(PX,PY,resourceButtons,2);

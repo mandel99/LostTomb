@@ -2,12 +2,15 @@
 #include "walker/WalkerTypeIds.h"
 #include "walker/WalkerActionIds.h"
 #include <stddef.h>
+#include "walker/TerrainUsageIds.h"
+#include "building/BuildingStateIds.h"
+#include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,useCrossCountry)==0x0c && offsetof(WalkerQueryRecord,attackTimer)==0x6b &&
     offsetof(WalkerQueryRecord,currentHeight)==0x78 && offsetof(WalkerQueryRecord,crossCountryTerrainTimer)==0x40 &&
     offsetof(WalkerQueryRecord,maxRoamLength)==0x42 && offsetof(WalkerQueryRecord,gridOffset)==0x20 &&
     offsetof(BuildingTypeRecord,walkerId)==0x2a, "wall sentry layout");
 
-enum { WalkerDead = 2, BuildingInUse = 1, RouteReached = 8, RouteFinished = 9, RouteLost = 10,
+enum {   RouteReached = 8, RouteFinished = 9, RouteLost = 10,
      WallTerrain = 0x4000, GatehouseTerrain = 0x8000,
     WalkGroup = 93, CorpseGroup = 94, ShootGroup = 95 /* 0x00F55E9C, 0x00F55EA4, 0x00F55EAC */ };
 
@@ -35,13 +38,13 @@ static void Climb(const WallSentryLive *c, const BuildingTypeRecord *tower, int3
 {
     WalkerQueryRecord *w = Current(c);
 
-    w->terrainUsage = 10;
+    w->terrainUsage = TerrainUsageSoldier;
     w->isGhost = 0;
     w->highLayer077 = 0;
     c->move(c->userData, *c->currentWalker, speed);
     w = Current(c);
     if (w->direction == RouteFinished || w->direction == RouteLost) {
-        w->state = WalkerDead;
+        w->state = WalkerStateDead;
     } else if (w->direction == RouteReached) {
         c->detachFromTile(c->userData, *c->currentWalker);
         w = Current(c);
@@ -96,14 +99,14 @@ void WalkerWallSentryActionLive(const WallSentryLive *c)
     const BuildingTypeRecord *tower;
     uint32_t terrain;
 
-    w->terrainUsage = 4;
+    w->terrainUsage = TerrainUsageWalls;
     w->useCrossCountry = 0;
     w->isGhost = 1;
     w->highLayer077 = 10;
     w->maxRoamLength = 800;
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     tower = &c->buildings[w->buildingId];
-    if (tower->state != BuildingInUse || tower->walkerId != id) w->state = WalkerDead;
+    if (tower->state != BuildingStateInUse || tower->walkerId != id) w->state = WalkerStateDead;
     if (++w->animationFrame >= 12) w->animationFrame = 0;
     if (!OnTower(w->actionState)) c->checkTarget(c->userData, id);
     id = *c->currentWalker;
@@ -139,24 +142,24 @@ void WalkerWallSentryActionLive(const WallSentryLive *c)
     case WallSentryActionReturning:
         c->move(c->userData, id, speed);
         w = Current(c);
-        if (w->direction == RouteFinished || w->direction == RouteLost) w->state = WalkerDead;
+        if (w->direction == RouteFinished || w->direction == RouteLost) w->state = WalkerStateDead;
         else if (w->direction == RouteReached) w->actionState = WallSentryActionPatrolling;
         break;
     case WallSentryActionShooting:
         Shoot(c);
         break;
     case WalkerActionOnFerry:
-        w->terrainUsage = 10;
+        w->terrainUsage = TerrainUsageSoldier;
         w->imageId = 0;
         w->cartImageId = 0;
         break;
     case WalkerActionWaitingForFerry:
-        w->terrainUsage = 10;
+        w->terrainUsage = TerrainUsageSoldier;
         w->animationFrame = 0;
         if (++w->waitTicks <= 100) break;
         w->waitTicks = 0;
         if ((uint8_t)c->queuedForFerry(c->userData, id) != 0) break;
-        Current(c)->state = WalkerDead;
+        Current(c)->state = WalkerStateDead;
         break;
     default:
         w->actionState = WallSentryActionPatrolling;
@@ -166,7 +169,7 @@ void WalkerWallSentryActionLive(const WallSentryLive *c)
     terrain = c->terrain[w->gridOffset];
     if ((terrain & WallTerrain) != 0) w->currentHeight = 18;
     else if ((terrain & GatehouseTerrain) != 0) w->crossCountryTerrainTimer = 24;
-    else if (!OnTower(w->actionState)) w->state = WalkerDead;
+    else if (!OnTower(w->actionState)) w->state = WalkerStateDead;
     if (w->crossCountryTerrainTimer != 0) {
         --w->crossCountryTerrainTimer;
         w->highLayer077 = 0;

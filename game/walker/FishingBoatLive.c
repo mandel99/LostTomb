@@ -2,13 +2,14 @@
 #include "walker/WalkerMotionIds.h"
 #include <stddef.h>
 #include <string.h>
+#include "building/BuildingStateIds.h"
 _Static_assert(offsetof(WalkerQueryRecord,buildingId)==0x5a && offsetof(WalkerQueryRecord,isBoat)==0x76 &&
     offsetof(WalkerQueryRecord,highLayer077)==0x77 && offsetof(WalkerQueryRecord,sourceX)==0x2c &&
     offsetof(WalkerQueryRecord,hitPoints)==0x128 && offsetof(BuildingTypeRecord,runtimeValueB4)==0xb4 &&
     offsetof(BuildingTypeRecord,numWorkers)==0x40 && offsetof(BuildingTypeRecord,walkerSpawnDelay)==0x32,
     "fishing boat layout");
 
-enum { BuildingInUse = 1,
+enum { 
     RouteReached = 8, RouteFinished = 9, RouteLost = 10,
     SailGroup = 173, FishGroup = 174, SinkGroup = 175, IdleGroup = 176, WreckGroup = 588
     /* 0x00F5611C, 0x00F56124, 0x00F5612C, 0x00F56134, 0x00F56E14 */ };
@@ -132,7 +133,7 @@ void WalkerFishingBoatActionLive(const FishingBoatLive *c)
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     wharfId = w->buildingId;
     wharf = &c->buildings[wharfId];
-    if (wharf->state != BuildingInUse) Sink(w);
+    if (wharf->state != BuildingStateInUse) Sink(w);
     if (w->hitPoints <= 0) Sink(w);
     if (w->actionState != FishingBoatActionWaiting && w->actionState != WalkerActionDying && wharf->runtimeValueB4 != id) {
         found = c->findWharf(c->userData, id);

@@ -12,7 +12,7 @@ int32_t WalkerCheckTargetLive(const WalkerTargetLive *c,int32_t id){
     w->waitTicksNextTarget=0;
     if(c->findTarget(c->user,id,c->properties[w->type].missileRange)<=0)return 0;
     if(*c->distance>10)return 0;
-    w->actionState=10;w->destinationX=w->x;w->destinationY=w->y;
+    w->actionState=AnimalActionMovingAlt;w->destinationX=w->x;w->destinationY=w->y;
     return 1;
 }
 static void RecordRandom(const RandomGeneratorContext *r,uint32_t value){

@@ -3,6 +3,8 @@
 #include "building/BuildingTypeIds.h"
 #include "map/RoadAccess.h"
 #include "simulation/FloodSimulation.h"
+#include "map/OrientationIds.h"
+#include "walker/WalkerMotionIds.h"
 
 /* Complete full-EAX one-callee C translation of Pharaoh.exe 0x004806A0. */
 int32_t MapHasRoadAccessGranary(
@@ -538,9 +540,9 @@ int32_t MapFerryLandingAt(
     int32_t tile;
     int32_t buildingId;
 
-    if (map->viewOrientation == 6) --y;
-    else if (map->viewOrientation == 4) { --x; --y; }
-    else if (map->viewOrientation == 2) --x;
+    if (map->viewOrientation == OrientationLeft) --y;
+    else if (map->viewOrientation == OrientationBottom) { --x; --y; }
+    else if (map->viewOrientation == OrientationRight) --x;
 
     if (x < 0 || y < 0 || x + 1 >= map->width || y + 1 >= map->height)
         return 999;
@@ -700,7 +702,7 @@ int32_t MapCanPlaceRoadUnderCanal(
         default:
             return 0;
     }
-    if (viewOrientation == 2 || viewOrientation == 6)
+    if (viewOrientation == OrientationRight || viewOrientation == OrientationLeft)
         eastWest ^= 1;
     if (eastWest != 0) {
         if ((terrain[tile + 1] & TerrainFlagRoad) != 0) return 0;
@@ -1053,7 +1055,7 @@ uint32_t EditorTileDeepWaterEdge(
     int32_t direction;
     if ((terrain[tile] & TerrainFlagWater) == 0 ||
         (terrain[tile] & TerrainFlagDeepWater) == 0) return 0;
-    for (direction = 0; direction < 8; ++direction)
+    for (direction = WalkerDirectionTop; direction < 8; ++direction)
         if ((terrain[tile + delta[direction]] & 0x4000000u) == 0) return 1;
     return 0;
 }
@@ -1156,17 +1158,17 @@ int32_t MapWaterDetermineOrientationSize3(
     uint8_t rotateWithView)
 {
     int32_t candidate;
-    if (rotateWithView == 1 && *map->viewOrientation != 0) {
-        if (*map->viewOrientation == 6) y -= 2;
-        else if (*map->viewOrientation == 4) {
+    if (rotateWithView == 1 && *map->viewOrientation != OrientationTop) {
+        if (*map->viewOrientation == OrientationLeft) y -= 2;
+        else if (*map->viewOrientation == OrientationBottom) {
             x -= 2;
             y -= 2;
-        } else if (*map->viewOrientation == 2) x -= 2;
+        } else if (*map->viewOrientation == OrientationRight) x -= 2;
     }
     if (x < 0 || y < 0 || x + 2 >= *map->width || y + 2 >= *map->height)
         return 999;
     const int32_t base = *map->origin + y * MapGridWidth + x;
-    *map->adjustedOrientation = 0;
+    *map->adjustedOrientation = OrientationTop;
     for (candidate = 0; candidate < 4; ++candidate) {
         int32_t validCells = 0;
         int32_t markedCells = 0;

@@ -1,6 +1,7 @@
 #include "map/SurfaceTiles.h"
 #include "building/BuildingTypeIds.h"
 #include "core/MemoryStrings.h"
+#include "building/BuildingStateIds.h"
 
 static const int32_t stage5Offsets[256]={
     13,13,13,13,13,13,13,5,13,13,13,13,13,13,13,13,
@@ -186,7 +187,7 @@ void PyramidMapSegmentUpdate(MapSurfaceContext *c,int32_t inputX,int32_t inputY,
         }
     }else if(mode==5){
         record=(uint32_t)(int32_t)(c->buildingIds[cell]);
-        if(record){MapBuildingUndoCapture(c->undo,(int32_t)record);(*c->snapshotCalls = (*c->snapshotCalls)+1u);(c->buildings[record].state = 6);}
+        if(record){MapBuildingUndoCapture(c->undo,(int32_t)record);(*c->snapshotCalls = (*c->snapshotCalls)+1u);(c->buildings[record].state = BuildingStateDeletedByPlayer);}
         else TerrainAnd(c,cell);
     }else if(mode==6){if(Matches(c,cell))return;}
     cell+=(c->pyramidPlacement->step)*2u;x+=2u;
@@ -200,7 +201,7 @@ void PyramidMapSegmentUpdate(MapSurfaceContext *c,int32_t inputX,int32_t inputY,
         else if(mode==3){if(Missing(c,cell,0xdb))return;}
         else if(mode==5){
             record=(uint32_t)(int32_t)(c->buildingIds[cell]);
-            if(record){MapBuildingUndoCapture(c->undo,(int32_t)record);(*c->snapshotCalls = (*c->snapshotCalls)+1u);(c->buildings[record].state = 6);}
+            if(record){MapBuildingUndoCapture(c->undo,(int32_t)record);(*c->snapshotCalls = (*c->snapshotCalls)+1u);(c->buildings[record].state = BuildingStateDeletedByPlayer);}
             else TerrainAnd(c,cell);
         }else if(mode==6){if(Matches(c,cell))return;}
         value=(c->pyramidPlacement->span)+1u;(c->pyramidPlacement->span = value);
@@ -228,7 +229,7 @@ void PyramidMapSegmentUpdate(MapSurfaceContext *c,int32_t inputX,int32_t inputY,
         record=(uint32_t)(int32_t)(c->buildingIds[cell]);
         if(record){
             MapBuildingUndoCapture(c->undo,(int32_t)record);value=(*c->snapshotCalls)+1u;
-            (c->pyramidPlacement->terminalTile = cell);(*c->snapshotCalls = value);(c->buildings[record].state = 6);return;
+            (c->pyramidPlacement->terminalTile = cell);(*c->snapshotCalls = value);(c->buildings[record].state = BuildingStateDeletedByPlayer);return;
         }
         value=Flags(c,cell)&0x03052e84u;(c->pyramidPlacement->terminalTile = cell);(c->map->terrain[cell] = value);
         (c->map->terrain[cell+1u] = (c->map->terrain[cell+1u])&0x03052e84u);

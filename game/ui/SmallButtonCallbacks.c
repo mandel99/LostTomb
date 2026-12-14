@@ -4,6 +4,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "ui/AdvisorIds.h"
 
 _Static_assert(offsetof(SettingsFile, isCustomScenario) == 0x64,
     "native E38EBC is the full-DWORD custom-scenario settings field");
@@ -95,7 +96,7 @@ void SmallButtonCommitMapViewDuplicate(
 void SmallButtonAdvisorHelp(SmallButtonState *state)
 {
     const int32_t advisor = state->activeAdvisor;
-    if (advisor <= 0 || advisor > 14) return;
+    if (advisor <= AdvisorNone || advisor > AdvisorMonuments) return;
     state->openMessage(state->userData,
         state->advisorHelpTopics[advisor], 1, 0);
     state->redrawRequested = 1;
@@ -124,7 +125,7 @@ void SmallButtonOpenEditorGods(SmallButtonState *state)
 void SmallButtonSelectAdvisor(SmallButtonState *state)
 {
     const uint32_t advisor = state->buttonParameter;
-    if (advisor == 0) {
+    if (advisor == AdvisorNone) {
         state->currentWindow = WindowCity;
         state->redrawRequested = 1;
         return;

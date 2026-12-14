@@ -1,6 +1,7 @@
 #include "map/ConstructionConnections.h"
 #include "building/ConstructionCommitSupport.h"
 #include "core/MemoryStrings.h"
+#include "map/OrientationIds.h"
 
 static int32_t Add32(int32_t a,int32_t b)
 {return (int32_t)((uint32_t)a+(uint32_t)b);}
@@ -94,16 +95,16 @@ uint32_t ConstructionFerryRouteIsValid(
 {
     FerryMapContext *m=c->map;
     int32_t x=x1,y=y1;
-    if(*m->orientation!=0) {
-        if(*m->orientation==6)y=Add32(y,-1);
-        else {x=Add32(x,-1);if(*m->orientation==4)y=Add32(y,-1);}
+    if(*m->orientation!=OrientationTop) {
+        if(*m->orientation==OrientationLeft)y=Add32(y,-1);
+        else {x=Add32(x,-1);if(*m->orientation==OrientationBottom)y=Add32(y,-1);}
     }
     if(!MapWaterTileNextTo(m,x,y,layout))return 0;
     const int32_t firstX=*m->resultX,firstY=*m->resultY;
     x=x2;y=y2;
-    if(*c->ferryState==0 && *m->orientation!=0) {
-        if(*m->orientation==6)y=Add32(y,-1);
-        else {x=Add32(x,-1);if(*m->orientation==4)y=Add32(y,-1);}
+    if(*c->ferryState==0 && *m->orientation!=OrientationTop) {
+        if(*m->orientation==OrientationLeft)y=Add32(y,-1);
+        else {x=Add32(x,-1);if(*m->orientation==OrientationBottom)y=Add32(y,-1);}
     }
     if(!MapWaterTileNextTo(m,x,y,layout))return 0;
     const int32_t lastX=*m->resultX,lastY=*m->resultY;
@@ -116,9 +117,9 @@ uint32_t ConstructionFerryRouteIsValid(
     while(forward<=limit) {
         for(int32_t a=-width,b=width;a<=width;++a,--b) {
             int32_t dx=a,dy=backward;
-            if(orientation!=0) {
-                if(orientation==2){dx=forward;dy=b;}
-                else if(orientation==4){dx=b;dy=forward;}
+            if(orientation!=OrientationTop) {
+                if(orientation==OrientationRight){dx=forward;dy=b;}
+                else if(orientation==OrientationBottom){dx=b;dy=forward;}
                 else {dx=backward;dy=a;}
             }
             if(Add32(dx,x1)==x2 && Add32(dy,y1)==y2)matched=1;
