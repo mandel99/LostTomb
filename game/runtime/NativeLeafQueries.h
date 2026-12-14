@@ -4,6 +4,7 @@
 #include "events/EventQueries.h"
 #include "military/LegionOrders.h"
 #include "scenario/PlayerRecord.h"
+#include "military/FormationRecord.h"
 
 typedef struct IndexedChainNode {
     struct IndexedChainNode *next;
@@ -15,7 +16,7 @@ typedef struct IndexedChainNode {
 IndexedChainNode *IndexedChainFind(IndexedChainNode *node,int32_t minimum);
 
 uint8_t WalkerGroupStatusNonnegative(const WalkerRecord *walkers,
-    const NativeLegionRecord *formations,int32_t id);
+    const FormationRecord *formations,int32_t id);
 uint32_t TradeShipAssignmentInvalid(const WalkerRecord *walkers,
     const BuildingRecord *buildings,int32_t id);
 uint8_t BuildingOverlayAllows(const BuildingRecord *buildings,

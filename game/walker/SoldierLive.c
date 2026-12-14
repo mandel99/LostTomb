@@ -15,6 +15,7 @@
 #include "walker/TerrainUsageIds.h"
 #include "walker/WalkerStateIds.h"
 #include "walker/WalkerTypeIds.h"
+#include "military/FormationRecord.h"
 
 #pragma warning(push)
 #pragma warning(disable: 4244 4245 4310 4389 4701)
@@ -323,7 +324,7 @@ static const int8_t chariotCartOffsets[8][2] = {
 void WalkerSoldierActionLive(const SoldierLive *c) /* 0x0048E9E0 */
 {
   WalkerRecord *const walkers = c->walkers;
-  ArmyFormation *const formations = c->formations;
+  FormationRecord *const formations = c->formations;
   const FormationLayoutSpot *const spots =
       (const FormationLayoutSpot *)(const void *)c->formationSpots;
   const SoldierTileOffset *const turns =
@@ -331,7 +332,7 @@ void WalkerSoldierActionLive(const SoldierLive *c) /* 0x0048E9E0 */
   const uint8_t (*const frames)[SoldierFrameTableSize] =
       (const uint8_t (*)[SoldierFrameTableSize])(const void *)c->frameTables;
   WalkerRecord *w;
-  ArmyFormation *formation;
+  FormationRecord *formation;
   CityRecord *player;
   const FormationLayoutSpot *spot;
   const SoldierTileOffset *turn;

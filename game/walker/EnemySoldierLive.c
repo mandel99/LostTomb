@@ -3,8 +3,7 @@
 #include "walker/WalkerActionIds.h"
 #include <stddef.h>
 #include "walker/TerrainUsageIds.h"
-_Static_assert(offsetof(NativeLegionRecord,missileFired)==0x5c &&
-    offsetof(WalkerRecord,cartOffsetX)==0x6c &&
+_Static_assert(offsetof(WalkerRecord,cartOffsetX)==0x6c &&
     offsetof(WalkerRecord,cartImageId)==0x180 &&
     offsetof(WalkerRecord,waitTicks)==0x36,"enemy soldier fields");
 

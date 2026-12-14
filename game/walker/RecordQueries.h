@@ -5,6 +5,7 @@
 
 #include "walker/WalkerRecord.h"
 #include "core/RingQueue.h"
+#include "military/FormationRecord.h"
 
 typedef struct BuildingRecord BuildingRecord;
 typedef struct BuildingModelRecord BuildingModelRecord;
@@ -132,36 +133,6 @@ typedef struct FerryPathRecord {
 _Static_assert(sizeof(FerryPathRecord) == 0x2c,
     "PharaohFerryPathRecord size must match the native ferry path record");
 
-typedef struct FormationTotalsRecord {
-    uint8_t state;
-    uint8_t owner;
-    uint8_t legionId;
-    uint8_t deploymentBlocked;
-    int16_t kind;
-    uint8_t reserved[2];
-    int16_t memberIds[16];
-    uint8_t reserved2[2];
-    int16_t movementMode;
-    int16_t morale;
-    int16_t anchorX;
-    int16_t anchorY;
-    uint8_t reserved3[4];
-    int16_t homeX;
-    int16_t homeY;
-    uint8_t reserved4[8];
-    uint8_t assignmentCursor;
-    uint8_t reserved5[0x19];
-    int16_t missileFired;
-    int16_t missileAttackTimeout;
-    uint8_t reserved6[9];
-    uint8_t herdKind;
-    uint8_t enemyType;
-    uint8_t direction;
-    int16_t previousX;
-    int16_t previousY;
-    uint8_t directionDelay;
-    uint8_t reserved7[0x1f];
-} FormationTotalsRecord;
 
 enum {
     WalkerNameCounterCount = 41
@@ -180,14 +151,14 @@ uint8_t WalkerRouteGetFirstAvailable(
     WalkerRecord *walkers, int32_t walkerId,
     int16_t routeOwners[1000], int32_t *routeSlot);
 void FormationCalculateLegionTotals(
-    FormationTotalsRecord formations[50],
+    FormationRecord formations[50],
     const WalkerRecord *walkers, int32_t *legionCount,
     int32_t *lastLegionId, int32_t *kind13Count);
 int32_t FormationAllocateGroup(
-    FormationTotalsRecord formations[50], uint16_t kind,
+    FormationRecord formations[50], uint16_t kind,
     int32_t mode, int32_t orientation, uint16_t x, uint16_t y);
 void FormationUpdateDirections(
-    FormationTotalsRecord formations[50],
+    FormationRecord formations[50],
     const WalkerRecord walkers[WalkerRecordCount]);
 void MonumentWorkerResetTravel(
     WalkerRecord walkers[WalkerRecordCount],
@@ -367,7 +338,7 @@ void WalkerInitScenario(
     WalkerRecord walkers[WalkerRecordCount],
     int32_t *highestId, int32_t *clearedCounter);
 void FormationClearAll(
-    FormationTotalsRecord formations[50], int32_t *lastIdInUse,
+    FormationRecord formations[50], int32_t *lastIdInUse,
     int32_t *reservedCount, int32_t *legionCount);
 void WalkerCombatResumeActivityAfterAttack(
     WalkerRecord walkers[WalkerRecordCount],
@@ -379,7 +350,7 @@ void LaborerArriveAtFarm(
     int32_t cityLocustsCountdown, int32_t walkerId);
 void WalkerNameSet(
     WalkerRecord *walkers,
-    const FormationTotalsRecord formations[50],
+    const FormationRecord formations[50],
     WalkerNameCounters *counters, int32_t walkerId);
 
 /* The same420500/4E60F0 algorithms accept concrete borrowed type WORDs.

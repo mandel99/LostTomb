@@ -3,73 +3,13 @@
 #include <stdint.h>
 #include <stddef.h>
 
+#include "military/FormationRecord.h"
+
 typedef struct WalkerRecord WalkerRecord;
 typedef struct BuildingRecord BuildingRecord;
 
-enum { LegionWalkerCount = 16 };
-
 enum { NativeLegionCount = 49 };
 
-typedef struct NativeLegionRecord {
-    uint8_t state;
-    uint8_t owner, legionId;
-    uint8_t deploymentBlocked;
-    int16_t strengthClass;
-    uint8_t reserved[2];
-    int16_t memberIds[LegionWalkerCount];
-    uint8_t memberCount;
-    uint8_t maximumWalkers;
-    int16_t movementMode;
-    union { int16_t monthsDeployed,morale; };
-    int16_t x;
-    int16_t y;
-    int16_t orderX;
-    int16_t orderY;
-    int16_t homeX;
-    int16_t homeY;
-    int16_t destinationX;
-    int16_t destinationY;
-    int16_t destinationBuildingId;
-    int16_t standardWalkerId;
-    uint8_t kind;
-    uint8_t reserved2[3];
-    int16_t recruitType;
-    union { uint8_t reserved3[8];
-        /* raises the morale cap (004B7B50); set by soldiers at an academy */
-        struct { int16_t hasMilitaryTraining;
-            int16_t damageTotal; int16_t modelTotal; /* summed by 004B7C80 */
-            uint8_t reserved4[2]; }; };
-    int16_t recentFight;
-    union { uint8_t reserved5[0x0a];
-        struct { uint8_t reserved6[8]; int16_t layoutActive05a; }; };
-    int16_t missileFired;
-    int16_t missileAttackTimeout;
-    int16_t missileAttackFormationId;
-    int16_t previousMovementMode;
-    int16_t cursedBySeth;
-    uint8_t monthsLowMorale;
-    uint8_t empireService;
-    uint8_t ticksWithoutTarget;
-    uint8_t herdKind;
-    uint8_t enemyType;
-    uint8_t direction;
-    int16_t previousX;
-    int16_t previousY;
-    uint8_t directionDelay; /* countdown of the 004B8130 direction update */
-    uint8_t orientation;
-    uint8_t monthsFromHome;
-    uint8_t monthsVeryLowMorale;
-    union { uint8_t reserved7[6];
-        /* the T/L command keys (0x004157D3) choose the second layout */
-        struct { uint8_t reserved8[3]; uint8_t alternateOrder; uint8_t reserved9[2]; }; };
-    int16_t strength;
-    union { uint8_t reserved10[6];
-        /* the C command key (0x004158A0) opens the fort command only while
-           it is zero; set by the move order 004B6A40 */
-        struct { uint8_t reserved11[2]; int16_t moveOrderActive; uint8_t reserved12[2]; }; };
-    int16_t deploymentStatus;
-    uint8_t reserved13[0x0c];
-} NativeLegionRecord;
 
 typedef struct FormationLayoutSpot {
     int32_t x;
@@ -162,7 +102,7 @@ typedef struct LegionToggleBorrowedState {
 void LegionOrderToggleBorrowed(const LegionToggleBorrowedState *state);
 
 /* Shared real Native layout provider004B7B50; logical model API retained. */
-void FormationChangeMoraleNative(NativeLegionRecord *formations,
+void FormationChangeMoraleNative(FormationRecord *formations,
     int32_t formationId,int16_t delta);
 
 /* Complete C translations of Pharaoh.exe 0x004B7B50 and 0x00406720. */
@@ -170,23 +110,23 @@ void FormationChangeMorale(LegionOrderState *state,
     int32_t formationId, int16_t delta);
 void LegionOrderButton(LegionOrderState *state);
 void LegionOrderToggle(LegionOrderState *state);
-void LegionsSetMaxWalkers(NativeLegionRecord *legions);
+void LegionsSetMaxWalkers(FormationRecord *legions);
 /* 0x004B7C00 / 0x004B7C40: formations is the native pool 0x00BCB9C8 from record 0. */
 void ActiveNonherdFormationsWithKindChangeMorale(
-    NativeLegionRecord *formations, int16_t delta);
+    FormationRecord *formations, int16_t delta);
 void ActiveNonherdFormationsWithoutKindChangeMorale(
-    NativeLegionRecord *formations, int16_t delta);
+    FormationRecord *formations, int16_t delta);
 /* 0x004B79F0 */
-void FormationUpdateMonthlyMoraleDeployed(NativeLegionRecord *formations);
+void FormationUpdateMonthlyMoraleDeployed(FormationRecord *formations);
 void FormationLegionUpdate(
-    NativeLegionRecord legions[6],
+    FormationRecord legions[6],
     WalkerRecord *walkers, int16_t *slotWalkers,
     int32_t enemies, int32_t rioters, int32_t attackingNatives,
     int32_t enemyFormations);
 /* Native cells read by 0x004B76B0, 0x004BA690 and 0x004BA7E0. */
 typedef struct LegionNativeContext {
     const BuildingRecord *buildings;     /* 0x007999D8 */
-    NativeLegionRecord *formations;          /* 0x00BCB9C8 */
+    FormationRecord *formations;          /* 0x00BCB9C8 */
     WalkerRecord *walkers;              /* 0x00BCD5F8 */
     const int32_t *routingDistance;                /* 0x00EED760 */
     const uint32_t *terrain;                        /* 0x00AF598C */

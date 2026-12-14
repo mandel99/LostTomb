@@ -168,7 +168,7 @@ void GameFileUpgradeBuildingOrientation(
 
 /* Complete zero-callee C translation of Pharaoh.exe 0x004D3D00. */
 void GameFileRebuildShipWalkerIds(
-    UpgradeFormationRecord formations[50],
+    FormationRecord formations[50],
     const WalkerRecord walkers[WalkerRecordCount])
 {
     for (int32_t formation = 0; formation < 50; ++formation) {

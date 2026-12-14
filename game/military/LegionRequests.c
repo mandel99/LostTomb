@@ -8,6 +8,7 @@
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
 #include "military/FormationIds.h"
+#include "military/FormationRecord.h"
 
 enum {
     TransportShipWalkerType = 77,
@@ -50,12 +51,12 @@ __declspec(noinline) int32_t FormationRequestStrength(
     if (requestId < 0) return 0;
     for (formationId = 1; (size_t)formationId < context->formationCount;
          ++formationId) {
-        const NativeLegionRecord *formation =
+        const FormationRecord *formation =
             &context->formations[formationId];
-        if (formation->state == FormationStateInUse && formation->kind != 0 &&
+        if (formation->state == FormationStateInUse && formation->isLegion != 0 &&
             formation->empireService != 0 && formation->memberCount != 0 &&
-            formation->deploymentStatus == requestId) {
-            int32_t base = formation->strengthClass == Charioteer ? 200 : 100;
+            formation->requestEventId == requestId) {
+            int32_t base = formation->walkerType == Charioteer ? 200 : 100;
             legionTotal += (base + formation->strength) *
                 formation->memberCount / 100;
         }
@@ -89,12 +90,12 @@ __declspec(noinline) void FormationRequestLosses(LegionRequestContext *context,
         &warshipStrength, NULL);
     for (formationId = 1; (size_t)formationId < context->formationCount;
          ++formationId) {
-        NativeLegionRecord *formation = &context->formations[formationId];
+        FormationRecord *formation = &context->formations[formationId];
         int32_t active = 0;
         int32_t casualties;
         int32_t member;
-        if (formation->state != FormationStateInUse || formation->kind == 0 ||
-            formation->deploymentStatus != requestId) continue;
+        if (formation->state != FormationStateInUse || formation->isLegion == 0 ||
+            formation->requestEventId != requestId) continue;
         for (member = 0; member < formation->memberCount; ++member) {
             walkerId = formation->memberIds[member];
             if (walkerId > 0 && context->walkers[walkerId].state == WalkerStateAlive &&
@@ -111,8 +112,8 @@ __declspec(noinline) void FormationRequestLosses(LegionRequestContext *context,
                     context->walkers[walkerId].requestEventId = -1;
                 }
             }
-            formation->deploymentBlocked = 1;
-            formation->deploymentStatus = -1;
+            formation->isAtFort = 1;
+            formation->requestEventId = -1;
         }
         for (member = 0; member < formation->memberCount; ++member) {
             walkerId = formation->memberIds[member];

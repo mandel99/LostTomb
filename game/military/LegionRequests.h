@@ -6,6 +6,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "military/FormationRecord.h"
 
 typedef struct TroopRequestDefinition {
     uint8_t reserved[12];
@@ -14,7 +15,7 @@ typedef struct TroopRequestDefinition {
 } TroopRequestDefinition;
 
 typedef struct LegionRequestContext {
-    NativeLegionRecord *formations;                      /* 0x00BCB9C8 */
+    FormationRecord *formations;                      /* 0x00BCB9C8 */
     size_t formationCount;                                     /* 50 records */
     WalkerRecord *walkers;                          /* 0x00BCD5F8 */
     size_t walkerCount;                                        /* 2000 records */

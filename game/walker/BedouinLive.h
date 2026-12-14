@@ -1,6 +1,7 @@
 #pragma once
 #include "walker/RecordQueries.h"
 #include "military/LegionOrders.h"
+#include "military/FormationRecord.h"
 
 typedef struct BedouinLive {
     void *userData;
@@ -15,7 +16,7 @@ typedef struct BedouinLive {
     const int32_t *deathImage; /* 0x00F56E2C */
     const int32_t *fightImage; /* 0x00F56E34 */
     const uint8_t *corpseOffsets; /* 0x005D048C */
-    const NativeLegionRecord *formations; /* 0x00BCB9C8 */
+    const FormationRecord *formations; /* 0x00BCB9C8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
 } BedouinLive;
 void WalkerBedouinActionLive(const BedouinLive *c); /* 0x004AF7C0 */

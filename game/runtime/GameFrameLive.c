@@ -1,4 +1,5 @@
 #include "runtime/GameFrameLive.h"
+#include "walker/WalkerTypeIds.h"
 #include "ui/WindowIds.h"
 #include "military/FormationIds.h"
 #include "scenario/PlayerRecord.h"
@@ -29,9 +30,9 @@ void GameFrameUpdateCursor(const GameFrameLiveState *c)
     switch(*c->windowId) {
     case WindowLegionCommand: {
         int32_t found=Fighter(c);
-        const FrameFormationLive *f=c->formations+*c->selectedFormation;
-        if(found!=0) selector=f->native0c==12?8u:9u;
-        else switch(f->native32) {
+        const FormationRecord *f=c->formations+*c->selectedFormation;
+        if(found!=0) selector=f->walkerType==Infantry?8u:9u;
+        else switch(f->layout) {
             case FormationLayoutTightLine: selector=11; break;
             case FormationLayoutTightLineTurned: selector=12; break;
             case FormationLayoutLooseLine: selector=13; break;

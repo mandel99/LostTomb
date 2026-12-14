@@ -58,6 +58,7 @@
 #include "ui/ListScrollLive.h"
 #include "ui/EconomyActions.h"
 #include "ui/PanelExtensions.h"
+#include "military/FormationRecord.h"
 #include "city/AdvisorFinance.h"
 #include "ui/AdvisorFestivalLive.h"
 #include "ui/AdditionalDrawLeaves.h"
@@ -494,14 +495,14 @@ static uint8_t RequestEnabled(void *data,const uint8_t *request) /* 0x0044D4C0 *
     (void)data;
     return EventRecordIsPendingRequest(request);
 }
-static const ArmyFormation *AdvisorFormation(const WindowsAdvisors *a,int32_t id)
+static const FormationRecord *AdvisorFormation(const WindowsAdvisors *a,int32_t id)
 {
-    return (const ArmyFormation *)(const void *)a->military.formations+id;
+    return a->military.formations+id;
 }
 static int32_t MilitaryActiveCount(void *data) /* 0x004B78F0: records 1..49 */
 {
     const WindowsAdvisors *a=data;
-    return NativeLegionActiveCount((const uint8_t *)AdvisorFormation(a,1),
+    return NativeLegionActiveCount(AdvisorFormation(a,1),
         FormationRecords-1);
 }
 static int32_t MilitaryNthActive(void *data,int32_t ordinal) /* 0x004B78B0 */
@@ -1264,7 +1265,7 @@ static int MilitaryActions(WindowsAdvisors *a,MilitaryOverseerActionContext *c)
     }
     a->host->buttonParameter=a->genericInput.selectedPrimaryParameter; /* D3B198 */
     *c=(MilitaryOverseerActionContext){
-        .formations=(NativeLegionRecord *)(void *)a->military.formations,
+        .formations=a->military.formations,
         .walkers=MissionSceneStorage(a->scene)->view.walkers,
         .buttonParameter=&a->host->buttonParameter,
         .mapGridStart=&MissionSceneGeometry(a->scene)->gridStart,
@@ -2353,7 +2354,7 @@ static void BindDraw(WindowsAdvisors *a)
             .players=saved->view.players,
             .currentPlayer=(const uint32_t *)(const void *)saved->view.currentPlayer,
             .formations=SavedSceneNativeSymbol(saved,SceneNativeFormations,
-                FormationRecords*sizeof(ArmyFormation)),
+                FormationRecords*sizeof(FormationRecord)),
             .formationCount=&a->formationCount,.portraitImage=GROUP(0x00f5681cu),
             .bulletImage=GROUP(0x00f5690cu),.standardImage=GROUP(0x00f56814u),
             .shipStandardImage=GROUP(0x00f56434u),.buttonImage=GROUP(0x00f56834u),

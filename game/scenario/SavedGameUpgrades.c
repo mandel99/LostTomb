@@ -5,8 +5,7 @@
 #define STEP(name, expression) static void name(void *data) { \
     SavedGameUpgradeBindings *c = data; expression; }
 STEP(v76, GameFileUpgradeEmpireObjectStates(c->empireObjects))
-STEP(v78, NativeLegionResetWord(
-    (NativeRecord90 *)(void *)(c->formations + 1), 0x82))
+STEP(v78, FormationsClearRequestEvents(c->formations + 1))
 STEP(v79, NativeMessageWordsReset(c->messages, 0x12))
 STEP(v7a, NativePlayerGranaryTotalsMove(c->read->players, 2))
 STEP(v7b, GameFileUpgradeWidenPlayerCounts((UpgradePlayerRecord *)(void *)c->read->players))
@@ -22,9 +21,8 @@ STEP(v8f, NativeSavedPairsReset(c->savedPairs))
 STEP(v90, GameFileUpgradeEventFields((UpgradeEventRecord *)(void *)c->events->reason))
 STEP(v92Monuments, MonumentsResetRuntimeFields(c->read->buildings,
     *c->pyramidStyle, c->pyramidParts, c->mastabaParts, c->sphinxCompleted))
-STEP(v92Formations, NativeLegionClearByte(
-    (NativeRecord90 *)(void *)(c->formations + 1), 0x68))
-STEP(v94, GameFileRebuildShipWalkerIds((UpgradeFormationRecord *)(void *)c->formations, c->walkers))
+STEP(v92Formations, FormationsClearTicksWithoutTarget(c->formations + 1))
+STEP(v94, GameFileRebuildShipWalkerIds(c->formations, c->walkers))
 STEP(v95, BuildingsResetRuntimeFields(c->read->buildings))
 STEP(v96, NativePlayerKnownResourcesClear(&c->read->players[*c->read->currentPlayer]))
 STEP(v98, SavedEventsUpgradeResources(c->eventCount, c->events,

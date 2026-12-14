@@ -4,17 +4,13 @@
 #include "core/StaticObjects.h"
 #include "walker/WalkerTypeIds.h"
 #include "military/FormationIds.h"
+#include "military/FormationRecord.h"
 
 _Static_assert(sizeof(WalkerRecord)==388 &&
     offsetof(WalkerRecord,requestEventId)==306 &&
     offsetof(WalkerRecord,savedSourceX)==332 &&
     offsetof(WalkerRecord,shipOrder)==348,
     "native command walker fields");
-_Static_assert(sizeof(NativeLegionRecord)==144 &&
-    offsetof(NativeLegionRecord,previousMovementMode)==98 &&
-    offsetof(NativeLegionRecord,enemyType)==106 &&
-    offsetof(NativeLegionRecord,reserved7)==116,
-    "native borrowed legion order fields");
 
 static int32_t Add(int32_t a,int32_t b)
 {return (int32_t)((uint32_t)a+(uint32_t)b);}
@@ -137,16 +133,17 @@ static void Redraw(const UnitCommandUiContext *c)
 void UnitLegionOrderButton(const UnitCommandUiContext *c)
 {
     const uint32_t id=*c->orders->selectedFormationId;
-    NativeLegionRecord *const f=&c->orders->formations[id];
-    uint8_t *const bytes=(uint8_t *)(void *)f;
+    FormationRecord *const f=&c->orders->formations[id];
     const LegionOrderBorrowedState borrowed={id,
-        {&f->strengthClass,f->memberIds,&f->hasMilitaryTraining,&f->movementMode,&f->morale,
-            &f->previousMovementMode,(int16_t *)(void *)(bytes+124),
-            (const int16_t *)(const void *)(bytes+126),&f->deploymentStatus,
+        {&f->walkerType,f->memberIds,&f->hasMilitaryTraining,&f->layout,&f->morale,
+            &f->previousLayout,&f->resumeLayout,
+            &f->moveOrderActive,&f->requestEventId,
             &f->monthsLowMorale,&f->enemyType,&f->monthsVeryLowMorale,
-            bytes+119,(uint32_t *)(void *)(bytes+140)},
+            &f->layoutToggled,(uint32_t *)(void *)&f->targetFormationId},
         {(uint8_t *)(void *)c->orders->walkers,sizeof(*c->orders->walkers),
-            0,1,20,22,56,308,316,320},
+            offsetof(WalkerRecord,alternativeLocationIndex),offsetof(WalkerRecord,animationFrame),
+            offsetof(WalkerRecord,x),offsetof(WalkerRecord,y),offsetof(WalkerRecord,actionState),
+            offsetof(WalkerRecord,marchTilesMoved),offsetof(WalkerRecord,marchLastX),offsetof(WalkerRecord,marchLastY)},
         c->buttonParameter,c->orders->currentWalkerId,c->activeFormationId,
         c->orders->commandLocked,c->orders->redrawUnits,c->orders->redrawCity};
     LegionOrderButtonBorrowed(&borrowed);
@@ -250,7 +247,7 @@ void UnitLegionExit(const UnitCommandUiContext *c)
     if(*c->panelMode==4){
         if(*c->orders->commandLocked!=0)return;
         const uint32_t group=*c->activeFormationId;
-        switch(c->orders->formations[group].movementMode){
+        switch(c->orders->formations[group].layout){
         case FormationLayoutTightLine:case FormationLayoutTightLineTurned:*c->buttonParameter=0;break;
         case FormationLayoutLooseLine:case FormationLayoutLooseLineTurned:*c->buttonParameter=1;break;
         case FormationLayoutCharge:*c->buttonParameter=2;break;
@@ -361,8 +358,8 @@ void UnitLegionTargetInput(const UnitCommandUiContext *c)
     if(*c->orders->commandLocked!=0)return;
     if(*c->cursorEnabled!=0){
         const uint32_t tile=CursorTile(c),group=*c->activeFormationId;
-        const NativeLegionRecord *const f=&c->orders->formations[group];
-        if(f->deploymentStatus>=0 || f->cursedBySeth!=0)return;
+        const FormationRecord *const f=&c->orders->formations[group];
+        if(f->requestEventId>=0 || f->cursedBySeth!=0)return;
         const int32_t building=FormationLegionAtBuilding(c->buildingGrid,c->buildings,(int32_t)tile);
         const int32_t actor=FighterAtGridOffset(c->tileWalkers,tile);
         const int32_t freshGroup=(int32_t)*c->activeFormationId;
@@ -383,8 +380,8 @@ void UnitLegionFortInput(const UnitCommandUiContext *c)
     if(*c->orders->commandLocked!=0)return;
     if(*c->cursorEnabled!=0){
         const uint32_t tile=CursorTile(c),group=*c->activeFormationId;
-        const NativeLegionRecord *const f=&c->orders->formations[group];
-        if(f->deploymentStatus>=0 || f->cursedBySeth!=0)return;
+        const FormationRecord *const f=&c->orders->formations[group];
+        if(f->requestEventId>=0 || f->cursedBySeth!=0)return;
         const int32_t building=FormationLegionAtBuilding(c->buildingGrid,c->buildings,(int32_t)tile);
         const int32_t freshGroup=(int32_t)*c->activeFormationId;
         if(building!=0 && building==freshGroup){FormationLegionToStandardNative(c->orders,freshGroup,14);Redraw(c);return;}

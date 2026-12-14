@@ -10,10 +10,6 @@
 
 _Static_assert(offsetof(WalkerRecord,marchTilesMoved)==0x134,"contact counter");
 _Static_assert(sizeof(WalkerTypeProperties)==56,"native model stride");
-_Static_assert(sizeof(NativeLegionRecord)==144,"native formation stride");
-_Static_assert(offsetof(NativeLegionRecord,morale)==0x2c,"native morale");
-_Static_assert(offsetof(NativeLegionRecord,hasMilitaryTraining)==0x48,"native morale gate");
-_Static_assert(offsetof(NativeLegionRecord,strength)==0x7a,"native strength");
 
 static int32_t RandomCue(uint32_t sample,uint32_t shift,int32_t first)
 {
@@ -47,7 +43,7 @@ __declspec(noinline) void FormationContactLoss(const WalkerContactContext *c,int
     int16_t penalty;
     if(id==0)return;
     FormationCalculateFigures(c->formationCounts);
-    const uint8_t members=c->formationCounts->formations[id].fields.memberCount;
+    const uint8_t members=c->formationCounts->formations[id].memberCount;
     /* Numerator1, denominator BYTE0..255: real percentage status is always VALUE. */
     const int32_t percentage=ScaleValueToPercent(1,members).value;
     if(percentage<8)penalty=-5;

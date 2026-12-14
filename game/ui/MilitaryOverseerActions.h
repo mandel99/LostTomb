@@ -5,6 +5,7 @@
 
 #include "military/LegionOrders.h"
 #include "walker/RecordQueries.h"
+#include "military/FormationRecord.h"
 
 /* Buttons of the military overseer pages (window 7). Each company row of the
    table 0x005C4CD0 (advisor 2) has three buttons whose parameter is the
@@ -25,7 +26,7 @@ enum {
 };
 
 typedef struct MilitaryOverseerActionContext {
-    NativeLegionRecord *formations; /* 0x00BCB9C8, stride 0x90 */
+    FormationRecord *formations; /* 0x00BCB9C8, stride 0x90 */
     WalkerRecord *walkers;     /* 0x00BCD5F8, stride 0x184 */
     int32_t *buttonParameter;             /* 0x00D3B198 */
     const int32_t *mapGridStart;         /* 0x00BCA2D8 */

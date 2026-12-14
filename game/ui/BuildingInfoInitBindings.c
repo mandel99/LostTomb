@@ -6,6 +6,7 @@
 #include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
+#include "military/FormationRecord.h"
 
 _Static_assert(sizeof(BuildingInfoInitReports)==0x180,
     "native EADB38..EADCB8 reports");
@@ -17,10 +18,6 @@ _Static_assert(offsetof(BuildingInfoInitReports,mausoleum)==0x20 &&
     offsetof(BuildingInfoInitReports,sunTemple)==0xd8 &&
     offsetof(BuildingInfoInitReports,pyramid)==0x110,
     "native report destinations passed by 4F7E50");
-_Static_assert(sizeof(NativeLegionRecord)==0x90 &&
-    offsetof(NativeLegionRecord,kind)==0x42 &&
-    offsetof(NativeLegionRecord,recruitType)==0x46,
-    "4B7590 record view");
 
 static const BuildingInfoInitProviders *Providers(void *userData)
 { return &((BuildingInfoInitBindings *)userData)->providers; }
@@ -50,9 +47,9 @@ static int32_t Percentage(void *v,int32_t value,int32_t denominator)
 static int32_t AnyLegionWithSoldiers(void *v)
 {
     /* Native BCBA9A points to +42 of record1; end BCD62A excludes record50. */
-    const NativeLegionRecord *r=Providers(v)->initializer->ui->formations;
+    const FormationRecord *r=Providers(v)->initializer->ui->formations;
     return NativeLegionHasRecruiting(
-        (const uint8_t *)&r[1],NativeLegionCount);
+        &r[1],NativeLegionCount);
 }
 static void HouseWorstDesirability(void *v)
 { InfoHouseFindWorstDesirability(Providers(v)->houseWorst); }

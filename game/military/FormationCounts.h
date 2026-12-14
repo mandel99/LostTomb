@@ -2,35 +2,14 @@
 
 #include "walker/RecordQueries.h"
 #include "events/EventQueries.h"
+#include "military/FormationRecord.h"
 
-typedef union FormationCountRecord {
-    uint32_t words[36];
-    struct {
-        uint8_t state,reserved[2],allMembersFlag;
-        int16_t type;
-        int16_t buildingId; /* the fort */
-        int16_t members[16];
-        uint8_t memberCount,reserved2[25],flag42,reserved3[3];
-        int16_t recruitType;
-        uint8_t reserved4[2];
-        uint16_t damageTotal,modelTotal;
-        uint8_t reserved5[12];
-        uint16_t ready;
-        uint8_t reserved6[11],flag67,reserved7,skip69,reserved8[14];
-        int16_t eventId;
-        int16_t strength; /* raised as recruits join */
-        uint8_t reserved9[6];
-        int16_t deploymentStatus; /* signed selection gate, BCBA4A+id*144 */
-        int32_t shipWalkerId;
-        uint8_t reserved10[8];
-    } fields;
-} FormationCountRecord;
 typedef struct FormationUnitModel {
     uint16_t value;
     uint8_t opaque02[54];
 } FormationUnitModel;
 typedef struct FormationCountContext {
-    FormationCountRecord *formations; /* 0x00BCB9C8, 50 records, stride 144 */
+    FormationRecord *formations; /* 0x00BCB9C8, 50 records, stride 144 */
     WalkerRecord *walkers; /* 0x00BCD5F8, 2000 records, stride 388 */
     const FormationUnitModel *models; /* 0x007090D0, stride 56 */
     uint32_t *totals[4]; /* 0x00D05630 0x00D05634 0x00D05638 0x00D0563C */

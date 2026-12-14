@@ -51,6 +51,7 @@
 #include "scenario/SavedRoutes.h"
 #include "platform/WindowsStartupFiles.h"
 #include "runtime/LowioWriteLive.h"
+#include "military/FormationRecord.h"
 
 enum {
     MapDescriptors = WindowsMapChunks,
@@ -797,7 +798,7 @@ static void FormationsClear(void *u)
 {
     WindowsCustomScenario *const c = u;
     FormationClearAll(Cell(c, 0x00bcb9c8u, /* 0x004B8290 */
-        50 * sizeof(FormationTotalsRecord)), Cell(c, 0x00bcb9bcu, 4),
+        50 * sizeof(FormationRecord)), Cell(c, 0x00bcb9bcu, 4),
         Cell(c, 0x00bcb9b8u, 4), Cell(c, 0x00bcb9b4u, 4));
 }
 static void LargeTablesClear(void *u)
@@ -1190,7 +1191,7 @@ static int32_t BindSetup(WindowsCustomScenario *c)
             sizeof(FerryQueueRecord)) == NULL ||
         Cell(c, 0x009784d8u, FerryQueueCount *
             sizeof(FerryPathRecord)) == NULL ||
-        Cell(c, 0x00bcb9c8u, 50 * sizeof(FormationTotalsRecord)) == NULL ||
+        Cell(c, 0x00bcb9c8u, 50 * sizeof(FormationRecord)) == NULL ||
         Cell(c, 0x00bcb9bcu, 4) == NULL || Cell(c, 0x00bcb9b8u, 4) == NULL ||
         Cell(c, 0x00bcb9b4u, 4) == NULL || Cell(c, 0x00c8ad38u, 125000u * 4u) == NULL ||
         Cell(c, 0x00d04e58u, 500u * 4u) == NULL)

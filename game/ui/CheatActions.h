@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include "military/HerdInitializeLive.h"
+#include "military/FormationRecord.h"
 
 typedef struct TreasureChestState {
     int32_t *treasury;        /* current player record +0x0C (0x00EA187C) */
@@ -74,7 +75,7 @@ typedef struct CheatHippoStompContext {
     const int32_t *gridOrigin;        /* 0x00BCA2D8 */
     const uint32_t *terrain;           /* 0x00AF598C */
     const HerdSpawnOffset *offsets; /* 0x005CD978 */
-    ArmyFormation *formations;  /* 0x00BCB9C8 */
+    FormationRecord *formations;  /* 0x00BCB9C8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
     const RandomGeneratorContext *random;
     void *userData;

@@ -23,28 +23,11 @@
 #include "walker/TileChain.h"
 #include "scenario/PlayerRecord.h"
 #include "walker/WalkerRecord.h"
+#include "military/FormationRecord.h"
 
 
 
 
-typedef struct GodFormation {
-    uint8_t inUse;
-    uint8_t reserved[0x5];
-    int16_t buildingId;
-    int16_t walkers[16];
-    uint8_t reserved2[0x1a];
-    uint8_t hasFort;
-    uint8_t reserved3[0x37];
-    int16_t strength;
-    uint8_t reserved4[0x14];
-} GodFormation;
-_Static_assert(sizeof(GodFormation) == 0x90 &&
-    offsetof(GodFormation, inUse) == 0x0 &&
-    offsetof(GodFormation, buildingId) == 0x6 &&
-    offsetof(GodFormation, walkers) == 0x8 &&
-    offsetof(GodFormation, hasFort) == 0x42 &&
-    offsetof(GodFormation, strength) == 0x7a,
-    "native PharaohGodFormation layout");
 
 typedef struct GodEffectContext {
     BuildingRecord *buildings; /* 0x007999D8 */
@@ -80,7 +63,7 @@ typedef struct GodEffectContext {
     /* Curses and plagues (the native 0x004C47A0 subtree). The lifecycle
        owns destroy-by-fire, sound, routing and the message flag. */
     LifecycleContext *lifecycle;
-    GodFormation *formations; /* 0x00BCB9C8 */
+    FormationRecord *formations; /* 0x00BCB9C8 */
     CrtRandom *crtRandom; /* 0x00604950 */
     const int32_t *buildingCountTotal; /* 0x00705AF0 */
     const int32_t *industryActiveCount; /* 0x0078D64C */

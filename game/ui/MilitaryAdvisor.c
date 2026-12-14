@@ -10,6 +10,7 @@
 #include "scenario/PlayerRecord.h"
 #include "walker/RecordQueries.h"
 #include "walker/WalkerTypeIds.h"
+#include "military/FormationRecord.h"
 
 enum { RequestMilitary = 0x25 };
 
@@ -19,36 +20,7 @@ typedef struct MilitaryRouteRecord {
     uint8_t reserved[0x143];
 } MilitaryRouteRecord;
 
-/* The legion fields the advisor pages read (records 0x00BCB9C8). */
-typedef struct MilitaryAdvisorLegion {
-    uint8_t state;
-    uint8_t reserved;
-    uint8_t legionId;          /* standard image and name */
-    uint8_t deploymentBlocked;
-    int16_t walkerType;
-    uint8_t reserved2[0x22];
-    uint8_t memberCount;
-    uint8_t reserved3[3];
-    int16_t morale;
-    uint8_t reserved4[0x39];
-    uint8_t empireService;
-    uint8_t reserved5[0x12];
-    int16_t strength;
-    uint8_t reserved6[6];
-    int16_t deploymentStatus;  /* negative while the legion is at home */
-    uint8_t reserved7[0x0c];
-} MilitaryAdvisorLegion;
-
 _Static_assert(sizeof(MilitaryRouteRecord) == 0x144, "route record stride");
-_Static_assert(sizeof(MilitaryAdvisorLegion) == 0x90 &&
-    offsetof(MilitaryAdvisorLegion, legionId) == 0x02 &&
-    offsetof(MilitaryAdvisorLegion, walkerType) == 0x04 &&
-    offsetof(MilitaryAdvisorLegion, memberCount) == 0x28 &&
-    offsetof(MilitaryAdvisorLegion, morale) == 0x2c &&
-    offsetof(MilitaryAdvisorLegion, empireService) == 0x67 &&
-    offsetof(MilitaryAdvisorLegion, strength) == 0x7a &&
-    offsetof(MilitaryAdvisorLegion, deploymentStatus) == 0x82,
-    "legion fields keep their native offsets");
 
 static const ScenarioEvent *RequestRecord(const uint8_t *q)
 {
@@ -176,7 +148,7 @@ static void DrawFormationRow(const MilitaryAdvisorContext *c, int32_t formation,
     const WindowGlobals *g = c->g;
     const WindowDrawOperations *o = c->o;
     void *u = o->userData;
-    MilitaryAdvisorLegion *const f = (MilitaryAdvisorLegion *)(void *)c->formations + formation;
+    FormationRecord *const f = c->formations + formation;
     const int32_t onShip = c->formationOnShip(c->userData, formation);
     const int32_t small = g->fonts[FontF94];
     const int16_t type = f->walkerType;
@@ -190,11 +162,11 @@ static void DrawFormationRow(const MilitaryAdvisorContext *c, int32_t formation,
     o->text(u, 0x8a, entry, TW + 100 + PX, row + 100 + PY, small, 0, OX, OY);
     o->centered(u, 0x8a, f->morale / 5 + 0x25, PX + 200, row + 0x5b + PY, 0x96, small, 0,
         OX, OY);
-    if (f->deploymentStatus < 0) {
+    if (f->requestEventId < 0) {
         Border(c, PX + 0x1b8, row + 0x53 + PY);
         o->sprite(u, *c->buttonImage, PX + 0x1bb, row + 0x56 + PY);
         Border(c, PX + 500, row + 0x53 + PY);
-        o->sprite(u, *c->buttonImage + (f->deploymentBlocked == 0 ? 1 : 2), PX + 0x1f7, row + 0x56 + PY);
+        o->sprite(u, *c->buttonImage + (f->isAtFort == 0 ? 1 : 2), PX + 0x1f7, row + 0x56 + PY);
         Border(c, PX + 0x230, row + 0x53 + PY);
         if ((onShip != 0 ? anyKind2 : anyOther) == 0) {
             f->empireService = 0;
@@ -286,10 +258,10 @@ void MilitaryAdvisorDrawForeground(const MilitaryAdvisorContext *c)
     MilitaryRequestsPresent(c->requests, c->cities, &anyOther, &anyKind2);
     for (int32_t i = 0, focus = 2, row = 0; i < *c->formationCount; focus += 3, row += 0x2c) {
         const int32_t formation = c->nthActiveFormation(c->userData, ++i);
-        const MilitaryAdvisorLegion *f = (const MilitaryAdvisorLegion *)(const void *)c->formations +
+        const FormationRecord *f = c->formations +
             formation;
         int32_t onShip;
-        if (f->deploymentStatus >= 0) continue;
+        if (f->requestEventId >= 0) continue;
         o->border(u, 0, PX + 0x1b8, row + 0x53 + PY, 0x1e, 0x1e, *g->focus == focus - 1, OX, OY);
         o->border(u, 0, PX + 500, row + 0x53 + PY, 0x1e, 0x1e, *g->focus == focus, OX, OY);
         onShip = c->formationOnShip(c->userData, formation);

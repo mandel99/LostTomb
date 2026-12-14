@@ -6,17 +6,8 @@
 #include "walker/WalkerStateIds.h"
 #include "military/FormationIds.h"
 #include "commerce/EmpireQueries.h"
+#include "military/FormationRecord.h"
 
-_Static_assert(sizeof(NativeLegionRecord)==144 &&
-    offsetof(NativeLegionRecord,deploymentBlocked)==3 &&
-    offsetof(NativeLegionRecord,memberIds)==8 &&
-    offsetof(NativeLegionRecord,memberCount)==40 &&
-    offsetof(NativeLegionRecord,orderX)==50 &&
-    offsetof(NativeLegionRecord,orderY)==52 &&
-    offsetof(NativeLegionRecord,kind)==66 &&
-    offsetof(NativeLegionRecord,empireService)==103 &&
-    offsetof(NativeLegionRecord,deploymentStatus)==130,
-    "native formation dispatch fields");
 _Static_assert(sizeof(WalkerRecord)==388 &&
     offsetof(WalkerRecord,state)==14 &&
     offsetof(WalkerRecord,owner)==15 &&
@@ -37,14 +28,14 @@ void FormationLegionsDispatchToRequest(
     const int naval=c->routes[route].kind==EmpireRouteSea;
     LegionRequestContext *const legions=c->legions;
     for(int32_t id=1;id<50;++id){
-        NativeLegionRecord *const f=&legions->formations[id];
-        if(f->state!=FormationStateInUse || f->kind==0 || f->empireService==0 ||
-            f->memberCount==0 || f->deploymentStatus>=0) continue;
+        FormationRecord *const f=&legions->formations[id];
+        if(f->state!=FormationStateInUse || f->isLegion==0 || f->empireService==0 ||
+            f->memberCount==0 || f->requestEventId>=0) continue;
         const int onShip=FormationLegionIsOnShip(f->memberIds,
             legions->walkers)!=0;
         if(naval!=onShip) continue;
-        f->deploymentStatus=(int16_t)eventId;
-        f->deploymentBlocked=0;
+        f->requestEventId=(int16_t)eventId;
+        f->isAtFort=0;
         if(onShip){
             const int32_t ship=WalkerFindLegionTransportShip(
                 legions,id);

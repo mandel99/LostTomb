@@ -4,6 +4,7 @@
 #include "runtime/PlatformMeasureSpeed.h"
 #include <stddef.h>
 #include <stdlib.h>
+#include "military/FormationRecord.h"
 
 _Static_assert(offsetof(BuildingRecord,storageId)==0xc1 &&
     sizeof(BuildingStorageRecord)==196 &&
@@ -36,16 +37,17 @@ static void PercentageStatus(const BuildingInfoActionProviders *p,
 static LegionOrderBorrowedState ActualOrderFields(
     const UnitCommandUiContext *c,uint32_t id)
 {
-    NativeLegionRecord *f=&c->orders->formations[id];
-    uint8_t *bytes=(uint8_t *)(void *)f;
+    FormationRecord *f=&c->orders->formations[id];
     const LegionOrderBorrowedState s={id,
-        {&f->strengthClass,f->memberIds,&f->hasMilitaryTraining,&f->movementMode,&f->morale,
-         &f->previousMovementMode,(int16_t *)(void *)(bytes+124),
-         (const int16_t *)(const void *)(bytes+126),&f->deploymentStatus,
+        {&f->walkerType,f->memberIds,&f->hasMilitaryTraining,&f->layout,&f->morale,
+         &f->previousLayout,&f->resumeLayout,
+         &f->moveOrderActive,&f->requestEventId,
          &f->monthsLowMorale,&f->enemyType,&f->monthsVeryLowMorale,
-         bytes+119,(uint32_t *)(void *)(bytes+140)},
+         &f->layoutToggled,(uint32_t *)(void *)&f->targetFormationId},
         {(uint8_t *)(void *)c->orders->walkers,sizeof(*c->orders->walkers),
-         0,1,20,22,56,308,316,320},
+         offsetof(WalkerRecord,alternativeLocationIndex),offsetof(WalkerRecord,animationFrame),
+            offsetof(WalkerRecord,x),offsetof(WalkerRecord,y),offsetof(WalkerRecord,actionState),
+            offsetof(WalkerRecord,marchTilesMoved),offsetof(WalkerRecord,marchLastX),offsetof(WalkerRecord,marchLastY)},
         c->buttonParameter,c->orders->currentWalkerId,c->activeFormationId,
         c->orders->commandLocked,c->orders->redrawUnits,c->orders->redrawCity};
     return s;
@@ -96,14 +98,14 @@ static void LegionToggle(const BuildingInfoActionProviders *p)
     const UnitCommandUiContext *c=p->units;
     const uint32_t previous=*c->activeFormationId,current=*c->orders->selectedFormationId;
     /* Native chosen is current in both the equal and unequal cases. */
-    NativeLegionRecord *f=&c->orders->formations[current];
+    FormationRecord *f=&c->orders->formations[current];
     LegionOrderBorrowedState previousButton;
     const LegionOrderBorrowedState *previousFields=NULL;
     if(*c->orders->commandLocked==0&&*p->live->buttonSecondaryParameter==1) {
         previousButton=ActualOrderFields(c,previous);previousFields=&previousButton;
     }
     const LegionToggleBorrowedState s={previous,c->orders->commandLocked,
-        (uint8_t *)(void *)f+119,&f->movementMode,c->buttonParameter,
+        &f->layoutToggled,&f->layout,c->buttonParameter,
         (uint32_t *)(void *)&p->ui->window->formationId,
         (const uint32_t *)(const void *)p->live->buttonSecondaryParameter,previousFields};
     LegionOrderToggleBorrowed(&s);

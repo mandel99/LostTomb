@@ -4,13 +4,14 @@
 #include "military/TransportBoats.h"
 #include "military/FormationIds.h"
 #include "walker/WalkerStateIds.h"
+#include "military/FormationRecord.h"
 void FormationRecallRequestLive(const RequestRecallLive *c,int32_t request)
 {
-    NativeLegionRecord *f=c->legions->formations;WalkerRecord *w=c->legions->walkers;
+    FormationRecord *f=c->legions->formations;WalkerRecord *w=c->legions->walkers;
     for(int32_t i=1;i<50;i++){
-        NativeLegionRecord *r=&f[i];
-        if(r->state!=FormationStateInUse||!r->kind||r->deploymentStatus!=request)continue;
-        r->deploymentStatus=-1;
+        FormationRecord *r=&f[i];
+        if(r->state!=FormationStateInUse||!r->isLegion||r->requestEventId!=request)continue;
+        r->requestEventId=-1;
         if(!FormationLegionIsOnShip(r->memberIds,w)){
             unsigned n=r->memberCount;
             for(unsigned j=0;j<n;j++){int32_t id=r->memberIds[j];if(id>0&&w[id].state==WalkerStateAlive&&w[id].actionState!=WalkerActionDying)w[id].actionState=SoldierActionReturningFromKingdom;}

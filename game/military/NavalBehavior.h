@@ -7,30 +7,12 @@
 #include "military/EnemyShipQueries.h"
 #include "walker/RecordQueries.h"
 #include "walker/WalkerRecord.h"
+#include "military/FormationRecord.h"
 
-/* Native formation record (0x00BCB9C8, stride 0x90) as an invasion landing
-   fills it. */
-typedef struct NavalFormation {
-    uint8_t reserved[0x44];
-    int16_t invasionParam;             /* 0x44 */
-    uint8_t reserved2[0x6a - 0x46];
-    uint8_t invasionNation;            /* 0x6A */
-    uint8_t reserved3[0x71 - 0x6b];
-    uint8_t orientation;                /* 0x71 */
-    uint8_t reserved4[0x78 - 0x72];
-    int16_t invasionEventId;          /* 0x78 */
-    uint8_t reserved5[0x88 - 0x7a];
-    int16_t invasionSequence;          /* 0x88 */
-    uint8_t reserved6[0x90 - 0x8a];
-} NavalFormation;
-_Static_assert(sizeof(NavalFormation) == 0x90 &&
-    offsetof(NavalFormation, invasionNation) == 0x6a &&
-    offsetof(NavalFormation, invasionSequence) == 0x88,
-    "naval formation view must keep the native offsets");
 
 typedef struct NavalContext {
     WalkerRecord *walkers;                    /* 0x00BCD5F8 */
-    NavalFormation *formations;              /* 0x00BCB9C8 */
+    FormationRecord *formations;              /* 0x00BCB9C8 */
     const WalkerTypeProperties *properties;  /* 0x007090CC, stride 0x38 */
     const int32_t *currentWalkerId;               /* 0x00D056F8 */
     const uint32_t *currentPlayer;                 /* 0x00EAAC28 */

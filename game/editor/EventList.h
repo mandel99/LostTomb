@@ -8,6 +8,7 @@ typedef struct TextSelection TextSelection;
 
 #include <stdbool.h>
 #include <stdint.h>
+#include "military/FormationRecord.h"
 
 /* The native event object 0x00785D70 holds 150 slots; append stops at 140. */
 enum { EditorEventCapacity = 140, EditorEventSlots = 150 };
@@ -22,7 +23,7 @@ typedef struct EditorEventList {
     int32_t currentMonth;         /* 0x0078D7C0, compared as a DWORD */
     /* An invasion event stays referenced while a formation or a ship walker
      * of that invasion is alive. */
-    const ArmyFormation *formations;      /* 0x00BCB9C8, 50 records */
+    const FormationRecord *formations;      /* 0x00BCB9C8, 50 records */
     const WalkerRecord *walkers;     /* 0x00BCD5F8, 2000 records */
     /* Status log 0x004CE6E0 of the message 0x005DA174 with no detail. */
     void (*capacityWarning)(void *userData);

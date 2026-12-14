@@ -6,35 +6,13 @@
 #include "core/CrtRandom.h"
 #include "walker/RecordQueries.h"
 #include "building/BuildingRecord.h"
+#include "military/FormationRecord.h"
 
-/* Native formation record (0x00BCB9C8, stride 0x90) as the enemy army code
-   reads it. */
-typedef struct EnemyFormation {
-    uint8_t inUse;                         /* 0x00 */
-    uint8_t reserved[7];
-    int16_t walkers[16];                    /* 0x08 */
-    uint8_t numWalkers;                    /* 0x28 */
-    uint8_t reserved2[0x2e - 0x29];
-    int16_t x, y;                           /* 0x2E */
-    uint8_t reserved3[0x3a - 0x32];
-    int16_t destinationX, destinationY;   /* 0x3A */
-    int16_t destinationBuildingId;        /* 0x3E */
-    uint8_t reserved4[2];
-    uint8_t isLegion;                      /* 0x42 */
-    uint8_t reserved5;
-    int16_t attackType;                    /* 0x44 */
-    uint8_t reserved6[0x90 - 0x46];
-} EnemyFormation;
-_Static_assert(sizeof(EnemyFormation) == 0x90 &&
-    offsetof(EnemyFormation, numWalkers) == 0x28 &&
-    offsetof(EnemyFormation, destinationX) == 0x3a &&
-    offsetof(EnemyFormation, attackType) == 0x44,
-    "enemy formation view must keep the native offsets");
 
 
 typedef struct EnemyQueryContext {
     WalkerRecord *walkers;              /* 0x00BCD5F8 */
-    EnemyFormation *formations;              /* 0x00BCB9C8 */
+    FormationRecord *formations;              /* 0x00BCB9C8 */
     const BuildingRecord *buildings;    /* 0x007999D8 */
     uint8_t *soldierStrength;                      /* 0x00A835FC */
     const int16_t *walkerGrid;                     /* 0x00B350DC */

@@ -1,6 +1,7 @@
 #pragma once
 #include "walker/RecordQueries.h"
 #include "military/LegionOrders.h"
+#include "military/FormationRecord.h"
 
 typedef struct SpearLive {
     void *userData;
@@ -19,7 +20,7 @@ typedef struct SpearLive {
     const int32_t *enemySpearShadow; /* 0x00F56F14 */
     const int32_t *spearImage; /* 0x00F55CEC */
     const int32_t *spearShadow; /* 0x00F55CF4 */
-    NativeLegionRecord *formations; /* 0x00BCB9C8 */
+    FormationRecord *formations; /* 0x00BCB9C8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
 } SpearLive;
 void WalkerSpearActionLive(const SpearLive *c); /* 0x004A1EF0 */

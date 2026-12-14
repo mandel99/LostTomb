@@ -1,6 +1,7 @@
 #pragma once
 #include "walker/RecordQueries.h"
 #include "military/LegionOrders.h"
+#include "military/FormationRecord.h"
 
 /* Shared cells of the enemy and kingdom soldier actions. */
 typedef struct EnemySoldierLive {
@@ -16,7 +17,7 @@ typedef struct EnemySoldierLive {
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
     const uint8_t *corpseOffsets; /* 0x005D048C */
     const uint8_t *missileOffsets; /* 0x005D058C */
-    const NativeLegionRecord *formations; /* 0x00BCB9C8 */
+    const FormationRecord *formations; /* 0x00BCB9C8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
 } EnemySoldierLive;
 

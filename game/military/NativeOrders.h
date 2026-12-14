@@ -7,6 +7,7 @@
 #include "runtime/CityWarning.h"
 #include "walker/RecordQueries.h"
 #include "core/X87Numeric.h"
+#include "military/FormationRecord.h"
 
 /* Shared existing x87 primitives; no separate Native owner/rewrite credit. */
 void OrderLineSlopes80(int32_t deltaX,int32_t deltaY,
@@ -36,7 +37,7 @@ typedef struct NativeOrderLineContext {
  * shared state to EAE004/00C/008 and EADFD4 on return. Origin remains read-only.
  * All terrain/routing arrays require the original sentinel-border backing. */
 typedef struct NativeLegionOrderContext {
-    NativeLegionRecord *formations;      /* 0x00BCB9C8 */
+    FormationRecord *formations;      /* 0x00BCB9C8 */
     WalkerRecord *walkers;          /* 0x00BCD5F8 */
     int16_t *slotWalkers;                      /* 0x00D04E58 */
     NativeOrderRouteContext route;

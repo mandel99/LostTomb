@@ -6,9 +6,6 @@
 #include <string.h>
 #include "building/BuildingTypeIds.h"
 
-_Static_assert(sizeof(FormationCountRecord)==144,"formation stride");
-_Static_assert(offsetof(FormationCountRecord,fields.deploymentStatus)==0x82,
-    "legion selection signed field");
 
 static int32_t SignedBits(uint32_t bits)
 {
@@ -108,8 +105,8 @@ uint32_t CitySelectLegion(const CitySelectionContext *c)
     if(SelectionBlocked(c)) return 0;
     const int32_t id=FormationLegionAtGridOffset(c->legionGrid,
         (uint32_t)SelectedTile(c));
-    if(id<=0 || c->formations[id].fields.deploymentStatus>=0) return 0;
-    if(FormationLegionIsOnShip(c->formations[id].fields.members,
+    if(id<=0 || c->formations[id].requestEventId>=0) return 0;
+    if(FormationLegionIsOnShip(c->formations[id].memberIds,
         c->walkers)!=0) return 0;
     *c->selectedLegion=id;*c->currentWindow=WindowLegionCommand;*c->redraw=1;
     return 1;

@@ -2,6 +2,7 @@
 #include "walker/WalkerMotionIds.h"
 #include "walker/WalkerStateIds.h"
 #include "walker/WalkerRecord.h"
+#include "military/FormationRecord.h"
 
 enum {
     ShipDirectionArrived = 8, ShipDirectionReroute = 9, ShipDirectionLost = 10,
@@ -29,14 +30,14 @@ __declspec(noinline) int32_t TransportLegionReady(const TransportContext *c,
     int32_t walkerId)
 {
     const int32_t formationId = c->walkers[walkerId].shipFormationId;
-    const TransportFormation *legion;
+    const FormationRecord *legion;
     int32_t count, ready = 0;
     if (formationId <= 0)
         return 0;
     legion = &c->formations[formationId];
-    count = legion->numWalkers;
-    for (int32_t i = 0; i < count && legion->walkers[i] != 0; ++i) {
-        const WalkerRecord *soldier = &c->walkers[legion->walkers[i]];
+    count = legion->memberCount;
+    for (int32_t i = 0; i < count && legion->memberIds[i] != 0; ++i) {
+        const WalkerRecord *soldier = &c->walkers[legion->memberIds[i]];
         if (soldier->actionState != WalkerActionDying && soldier->direction == ShipDirectionArrived)
             ++ready;
     }
@@ -47,10 +48,10 @@ __declspec(noinline) int32_t TransportLegionReady(const TransportContext *c,
 __declspec(noinline) void TransportLegionBoard(const TransportContext *c,
     int32_t formationId)
 {
-    TransportFormation *legion = &c->formations[formationId];
+    FormationRecord *legion = &c->formations[formationId];
     legion->isAtFort = 0;
     for (int32_t i = 0; i < FormationMaximumWalkers; ++i) {
-        const int32_t id = legion->walkers[i];
+        const int32_t id = legion->memberIds[i];
         WalkerRecord *soldier;
         if (id == 0)
             return;
@@ -69,9 +70,9 @@ __declspec(noinline) void TransportLegionBoard(const TransportContext *c,
 __declspec(noinline) void TransportLegionLand(const TransportContext *c,
     int32_t formationId, int32_t x, int32_t y)
 {
-    const TransportFormation *legion = &c->formations[formationId];
+    const FormationRecord *legion = &c->formations[formationId];
     for (int32_t i = 0; i < FormationMaximumWalkers; ++i) {
-        const int32_t id = legion->walkers[i];
+        const int32_t id = legion->memberIds[i];
         WalkerRecord *soldier;
         if (id == 0)
             return;
@@ -97,10 +98,10 @@ void TransportSink(const TransportContext *c, int32_t walkerId)
     if (ship->waitTicks != TransportDrownTick)
         return;
     if (ship->hasLegionAboard) {
-        TransportFormation *legion = &c->formations[ship->shipFormationId];
+        FormationRecord *legion = &c->formations[ship->shipFormationId];
         legion->shipWalkerId = 0;
-        for (int32_t i = 0; i < FormationMaximumWalkers && legion->walkers[i] != 0; ++i)
-            c->walkers[legion->walkers[i]].state = WalkerStateDead;
+        for (int32_t i = 0; i < FormationMaximumWalkers && legion->memberIds[i] != 0; ++i)
+            c->walkers[legion->memberIds[i]].state = WalkerStateDead;
     }
     c->calculateFigures(c->userData);
 }
@@ -144,7 +145,7 @@ void TransportSailToLegion(const TransportContext *c, int32_t walkerId,
         if (formationId == 0)
             return;
         if (formationId == ship->shipFormationId) {
-            TransportFormation *legion = &c->formations[formationId];
+            FormationRecord *legion = &c->formations[formationId];
             if (legion->shipWalkerId == 0) {
                 ship->hasLegionAboard = 1;
                 legion->orderX = ship->x;
@@ -177,7 +178,7 @@ void TransportSailToLanding(const TransportContext *c, int32_t walkerId,
     Sail(c, walkerId);
     formationId = ship->shipFormationId;
     if (ship->direction == ShipDirectionArrived) {
-        TransportFormation *legion;
+        FormationRecord *legion;
         int32_t x = walkerId, y = 0;
         *moving = 0;
         if (ship->shipLandingX == 0 && ship->shipLandingY == 0)

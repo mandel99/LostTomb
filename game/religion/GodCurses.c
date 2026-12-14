@@ -15,6 +15,7 @@
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
 #include "walker/WalkerRecord.h"
+#include "military/FormationRecord.h"
 
 enum {
     Records = 4000,
@@ -132,8 +133,8 @@ uint32_t SethDestroyStrongestFort(GodEffectContext *c)
     int32_t target = 0;
 
     for (int32_t f = 1; f < 50; ++f) {
-        const GodFormation *formation = &c->formations[f];
-        if (formation->inUse == 1 && formation->hasFort != 0 && strongest <= formation->strength) {
+        const FormationRecord *formation = &c->formations[f];
+        if (formation->state == 1 && formation->isLegion != 0 && strongest <= formation->strength) {
             target = formation->buildingId;
             strongest = formation->strength;
         }
@@ -143,7 +144,7 @@ uint32_t SethDestroyStrongestFort(GodEffectContext *c)
     }
     *c->lifecycle->messageFlag = 0;
     for (int32_t i = 0; i < 16; ++i) {
-        const int16_t walker = c->formations[target].walkers[i];
+        const int16_t walker = c->formations[target].memberIds[i];
         if (walker == 0) {
             break;
         }

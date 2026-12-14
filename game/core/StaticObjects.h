@@ -1,4 +1,5 @@
 #pragma once
+#include "military/FormationRecord.h"
 #include "scenario/PlayerRecord.h"
 
 #include <stdint.h>
@@ -63,10 +64,6 @@ typedef struct ScreenFade {
     uint8_t reserved2[4];
 } ScreenFade;
 
-typedef struct NativeRecord90 {
-    uint8_t bytes[0x90];
-} NativeRecord90;
-
 typedef struct NativeRecord30 {
     uint8_t bytes[0x30];
 } NativeRecord30;
@@ -92,10 +89,8 @@ void NativeFlagZero(uint32_t *flag);
 void NativeFlagFromByte(
     uint32_t *flag, uint8_t enabled);
 void NativeFillOnes(uint32_t values[1140]);
-void NativeLegionClearByte(
-    NativeRecord90 records[49], int32_t byteOffset);
-void NativeLegionResetWord(
-    NativeRecord90 records[49], int32_t wordOffset);
+void FormationsClearTicksWithoutTarget(FormationRecord formations[49]);
+void FormationsClearRequestEvents(FormationRecord formations[49]);
 void NativeMessageWordsReset(
     NativeRecord30 records[1000], int32_t wordOffset);
 void NativeBuildingFieldClear(
@@ -115,11 +110,11 @@ void NativeActiveCounterDecrement(
     int32_t active, int32_t *counter);
 void NativeSoundRecordsDecay(int32_t records[69][32]);
 int32_t NativeLegionHasRecruiting(
-    const uint8_t *records, int32_t count);
+    const FormationRecord *formations, int32_t count);
 int32_t NativeLegionActiveCount(
-    const uint8_t *records, int32_t count);
+    const FormationRecord *formations, int32_t count);
 int32_t NativeLegionNthActive(
-    const uint8_t *records, int32_t count, int32_t ordinal);
+    const FormationRecord *formations, int32_t count, int32_t ordinal);
 void NativeAnimationTimersClear(
     uint32_t first[51], uint8_t second[51]);
 void NativePlayerGranaryTotalsMove(

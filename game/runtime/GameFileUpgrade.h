@@ -91,12 +91,6 @@ typedef union UpgradeBuildingRecord {
     BuildingRecord building;
 } UpgradeBuildingRecord;
 
-typedef struct UpgradeFormationRecord {
-    uint8_t unknown00[0x84];
-    int32_t shipWalkerId;
-    uint8_t unknown88[8];
-} UpgradeFormationRecord;
-
 _Static_assert(sizeof(UpgradeWalkerRecord) == 0x184,
     "native upgraded walker record size changed");
 _Static_assert(sizeof(UpgradeEventRecord) == 0x7c,
@@ -125,10 +119,6 @@ _Static_assert(sizeof(UpgradePlayerRecord) == 0x49d8,
     "native player record size changed");
 _Static_assert(sizeof(UpgradeBuildingRecord) == 0x108,
     "native building record size changed");
-_Static_assert(sizeof(UpgradeFormationRecord) == 0x90 &&
-    offsetof(UpgradeFormationRecord, shipWalkerId) == 0x84,
-    "native formation record size changed");
-
 void GameFileUpgradeClearWalkerFields(
     UpgradeWalkerRecord records[UpgradeWalkerRecordCount]);
 void GameFileUpgradeEventFields(
@@ -146,5 +136,5 @@ void GameFileUpgradeEmpireObjectStates(
 void GameFileUpgradeBuildingOrientation(
     UpgradeBuildingRecord records[UpgradeBuildingRecordCount]);
 void GameFileRebuildShipWalkerIds(
-    UpgradeFormationRecord formations[50],
+    FormationRecord formations[50],
     const WalkerRecord walkers[WalkerRecordCount]);

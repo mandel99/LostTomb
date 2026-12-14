@@ -2,18 +2,19 @@
 #include "ui/MilitaryOverseerActions.h"
 
 #include "ui/WindowIds.h"
+#include "military/FormationRecord.h"
 
-static NativeLegionRecord *Company(const MilitaryOverseerActionContext *c)
+static FormationRecord *Company(const MilitaryOverseerActionContext *c)
 {
     const int32_t id = c->nthActiveFormation(c->userData, *c->buttonParameter);
-    if (id == 0 || c->formations[id].deploymentStatus >= 0) return 0;
+    if (id == 0 || c->formations[id].requestEventId >= 0) return 0;
     return &c->formations[id];
 }
 
 /* Complete C translation of Pharaoh.exe 0x0040A2F0. */
 void MilitaryOverseerGoToCompany(const MilitaryOverseerActionContext *c)
 {
-    const NativeLegionRecord *const f = Company(c);
+    const FormationRecord *const f = Company(c);
     if (f == 0) return;
     c->focusTile(c->userData, *c->mapGridStart + f->y * 228 + f->x);
     *c->currentWindow = WindowCity;
@@ -23,7 +24,7 @@ void MilitaryOverseerGoToCompany(const MilitaryOverseerActionContext *c)
 /* Complete C translation of Pharaoh.exe 0x0040A350. */
 void MilitaryOverseerReturnCompanyToFort(const MilitaryOverseerActionContext *c)
 {
-    const NativeLegionRecord *const f = Company(c);
+    const FormationRecord *const f = Company(c);
     if (f == 0) return;
     c->legionCommand(c->userData, (int32_t)(f - c->formations),
         MilitaryOverseerReturnCommand);
@@ -40,8 +41,8 @@ void MilitaryOverseerToggleKingdomService(const MilitaryOverseerActionContext *c
     if (id == 0) return;
     c->requestsPresent(c->userData, &anyLand, &anySea);
     const uint8_t onShip = c->formationOnShip(c->userData, id) != 0;
-    NativeLegionRecord *const f = &c->formations[id];
-    if (f->deploymentStatus >= 0) return;
+    FormationRecord *const f = &c->formations[id];
+    if (f->requestEventId >= 0) return;
     if (onShip ? anySea != 0 : anyLand != 0) {
         f->empireService = f->empireService == 0;
     } else {

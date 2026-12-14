@@ -2,6 +2,7 @@
 #include "walker/RecordQueries.h"
 #include "military/LegionOrders.h"
 #include "building/TypeQueries.h"
+#include "military/FormationRecord.h"
 
 /* Arrow walkers: the player arrow (Pharaoh.exe 0x0049AC00, type 61) hits
    invaders found by 0x004B56D0; the enemy arrow (0x0049A5A0, type 59) hits the
@@ -21,7 +22,7 @@ typedef struct ArrowLive {
     int32_t *imageDirection; /* 0x00E94E00 */
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
-    NativeLegionRecord *formations; /* 0x00BCB9C8 */
+    FormationRecord *formations; /* 0x00BCB9C8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
 } ArrowLive;
 void WalkerArrowActionLive(const ArrowLive *c); /* 0x0049AC00 */
@@ -44,7 +45,7 @@ typedef struct JavelinLive {
     int32_t *imageDirection; /* 0x00E94E00 */
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
-    NativeLegionRecord *formations; /* 0x00BCB9C8 */
+    FormationRecord *formations; /* 0x00BCB9C8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
 } JavelinLive;
 void WalkerJavelinActionLive(const JavelinLive *c); /* 0x0049A880 */

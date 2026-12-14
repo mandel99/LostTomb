@@ -3,6 +3,7 @@
 #include "building/TypeQueries.h"
 #include "runtime/RandomGenerator.h"
 #include "scenario/PlayerRecord.h"
+#include "military/FormationRecord.h"
 
 /* Bird flock walker (Pharaoh.exe 0x0049B750, type 68): grazes near its
    herd's gathering tile, flies to a free spot around it and reacts to
@@ -25,7 +26,7 @@ typedef struct BirdLive {
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
     const int32_t (*spotOffsets)[2]; /* 0x005CDB78, 16 pairs */
     RandomGeneratorContext random; /* 0x00D3B364, pool 0x00D3B1C8, index 0x00D3B1C4 */
-    const uint8_t *formations; /* 0x00BCB9C8, stride 144 */
+    const FormationRecord *formations; /* 0x00BCB9C8, stride 144 */
     const BuildingRecord *buildings; /* 0x007999D8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
 } BirdLive;

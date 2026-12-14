@@ -2,8 +2,9 @@
 #include "walker/RecordQueries.h"
 #include "building/TypeQueries.h"
 #include "walker/Create.h"
+#include "military/FormationRecord.h"
 typedef struct FormationCreateLive {
-    FormationTotalsRecord *formations; /* 0x00BCB9C8 */
+    FormationRecord *formations; /* 0x00BCB9C8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
     const BuildingRecord *buildings; /* 0x007999D8 */
     WalkerCreateContext *create;

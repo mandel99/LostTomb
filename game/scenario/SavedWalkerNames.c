@@ -3,6 +3,7 @@
 #include "building/TypeQueries.h"
 #include "walker/WalkerTypeIds.h"
 #include "religion/GodIds.h"
+#include "military/FormationRecord.h"
 
 static int32_t NormalNameGroup(uint8_t type)
 {
@@ -39,7 +40,7 @@ static int32_t NormalNameGroup(uint8_t type)
 
 void SavedWalkerNamesRepair(WalkerRecord walkers[2000],
     const BuildingRecord *buildings,
-    const FormationTotalsRecord *formations,
+    const FormationRecord *formations,
     WalkerNameCounters *counters)
 {
     static const int16_t enemies[12] = {

@@ -2,8 +2,8 @@
 #include <stdint.h>
 #include "walker/ModelTypes.h"
 #include "walker/RecordQueries.h"
+#include "military/FormationRecord.h"
 
-typedef struct ArmyFormation ArmyFormation;
 typedef struct CityRecord CityRecord;
 
 /* Live context of the player soldier action (infantry 11, archer 12,
@@ -41,7 +41,7 @@ typedef struct SoldierLive {
     const uint8_t *formationSpots;    /* 0x005CD6F8 */
     const uint8_t *frameTables;       /* 0x005D048C */
     const FigureModelRecord *figureModels; /* 0x007090CC */
-    ArmyFormation *formations;  /* 0x00BCB9C8 */
+    FormationRecord *formations;  /* 0x00BCB9C8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
 } SoldierLive;
 

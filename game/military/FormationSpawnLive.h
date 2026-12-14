@@ -4,8 +4,9 @@
 #include "walker/Create.h"
 #include "building/TypeQueries.h"
 #include "scenario/PlayerRecord.h"
+#include "military/FormationRecord.h"
 typedef struct FormationSpawnContext {
-    const FormationCountRecord *formations; /* 0x00BCB9C8 */
+    const FormationRecord *formations; /* 0x00BCB9C8 */
     const BuildingRecord *buildings; /* 0x007999D8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */

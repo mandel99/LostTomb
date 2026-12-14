@@ -5,6 +5,7 @@
 #include "ui/CityMessageQueue.h"
 #include "ui/TransportCursor.h"
 #include "military/FormationCounts.h"
+#include "military/FormationRecord.h"
 
 /* Native0043EF10: all minimap scratch fields alias the draw owner's fields;
    mouse coordinates are actual E38E34/E38E30 slots. */
@@ -52,7 +53,7 @@ typedef struct CitySelectionContext {
     const WalkerRecord *walkers; /* 0x00BCD5F8 */
     /* Passed only to the legion lookup 0x004B5520. */
     const TransportCursorGrid *legionGrid; /* [scratch] */
-    const FormationCountRecord *formations; /* 0x00BCB9C8, 50 x 144 */
+    const FormationRecord *formations; /* 0x00BCB9C8, 50 x 144 */
     int32_t *selectedLegion;             /* 0x00BCB9C0 */
     int32_t *selectedWarship;            /* 0x00D05704 */
     int32_t *warshipActive;              /* 0x00D0570C */

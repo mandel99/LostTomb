@@ -8,6 +8,7 @@
 #include "building/BuildingStateIds.h"
 #include "walker/TerrainUsageIds.h"
 #include "walker/WalkerStateIds.h"
+#include "military/FormationRecord.h"
 
 typedef struct HerdImages {
     int16_t walk, death, attack, grazeA, grazeB, run;
@@ -70,7 +71,7 @@ static void Arrived(const HerdAnimalContext *c, WalkerRecord *w)
 /* 1 when the animal set out for a tile near its herd's destination. */
 static int LeaveForHerd(const HerdAnimalContext *c, int16_t herd)
 {
-    const ArmyFormation *formation = (const ArmyFormation *)(const void *)c->formations + herd;
+    const FormationRecord *formation = c->formations + herd;
     const int16_t x = formation->destinationX;
     const int16_t y = formation->destinationY;
     WalkerRecord *w = Current(c);

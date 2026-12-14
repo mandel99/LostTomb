@@ -39,6 +39,7 @@
 #include "ui/WindowProcedureKeys.h"
 #include "ui/WindowStateActions.h"
 #include "walker/WalkerRecord.h"
+#include "military/FormationRecord.h"
 
 enum { LegionRecordCount = 50 };
 
@@ -67,7 +68,7 @@ static struct {
     int32_t focusedLegion; /* 0x00578C6C */
     uint32_t messageReturnWindow; /* 0x00D3A6C4 */
     const char *currentText, *secondaryText;
-    NativeLegionRecord legion;
+    FormationRecord legion;
     BuildingRecord building;
     uint8_t unitsUnboundLogged;
 } keys = { .cheatsDisabled = 1 };
@@ -151,7 +152,7 @@ static void FocusNextLegion(void *data) /* 0x00416A20 */
         .currentWindow = keys.city.currentWindow,
         .focusedLegion = &keys.focusedLegion,
         .legions = SavedSceneNativeSymbol(saved, SceneNativeFormations,
-            (uint32_t)(LegionRecordCount * sizeof(NativeLegionRecord))),
+            (uint32_t)(LegionRecordCount * sizeof(FormationRecord))),
         .gridStart = &geometry->gridStart, .view = &view,
         .focusX = &focusX, .focusY = &focusY,
         .redrawRequested = &h->graphics.redrawRequested};
@@ -398,11 +399,7 @@ int32_t WindowsCityKeysFrameCursor(GameFrameLiveState *frame,
         .walkersById = saved->view.walkers,
         .flagsByTile = saved->view.terrain, .currentColumn = column,
         .currentRow = row, .tileOrigin = origin};
-    /* The frame indexes 0x00BCB9C0 + index * 0x90: its strength class and
-       movement mode fields are those of the legion record 0x00BCB9C8. */
-    frame->formations = (const FrameFormationLive *)(const void *)
-        ((const uint8_t *)&u.orders.formations[0].strengthClass -
-         offsetof(FrameFormationLive, native0c));
+    frame->formations = u.orders.formations;
     frame->selectedFormation = selection.selectedLegion;
     frame->selectedTile = surface->currentTile;
     frame->selectedTransport = selection.selectedTransport;
@@ -634,9 +631,9 @@ void WindowsCityKeysBind(WindowsStartupHost *host,
     int32_t *const overlay = MissionSceneCurrentOverlay(city->scene);
     int32_t *const previous = MissionScenePreviousOverlay(city->scene);
     const SavedSceneStorage *const saved = MissionSceneStorage(city->scene);
-    NativeLegionRecord *const legions = saved != NULL ?
+    FormationRecord *const legions = saved != NULL ?
         SavedSceneNativeSymbol(saved, SceneNativeFormations,
-            (uint32_t)(LegionRecordCount * sizeof(NativeLegionRecord))) : NULL;
+            (uint32_t)(LegionRecordCount * sizeof(FormationRecord))) : NULL;
     /* The map click's selected units and the building-info window cells;
        the key owner falls back to its own cells before they exist. */
     const WindowsUnitSelectionCells units =

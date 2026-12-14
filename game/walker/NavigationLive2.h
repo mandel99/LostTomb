@@ -1,5 +1,6 @@
 #pragma once
 #include "building/TypeQueries.h"
+#include "military/FormationRecord.h"
 #include "walker/ModelTypes.h"
 typedef struct WalkerNavigationLive2 {
     WalkerRecord *walkers; /* 0x00BCD5F8 */
@@ -7,7 +8,7 @@ typedef struct WalkerNavigationLive2 {
     const uint8_t *marks; /* 0x00EBAB20 (0x004800B0) */
     const int32_t *origin,*width,*height; /* 0x00BCA2D8 0x00BCA2D0 0x00BCA2D4 */
     int32_t *resultTile,*resultX,*resultY; /* 0x00BC9768 0x00D3B4E4 0x00D3B4E0 */
-    const uint8_t *formationTargets; /* 0x00BCBA54, stride 0x90 */
+    const FormationRecord *formations; /* 0x00BCB9C8 */
     int32_t *bestDistance,*distanceX,*distanceY; /* 0x00BCD5EC 0x00D3B4FC 0x00D3B4F8 */
     const FigureModelRecord *models; /* 0x007090CC */
     void *userData;

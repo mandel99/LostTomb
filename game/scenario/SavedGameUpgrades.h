@@ -9,11 +9,12 @@
 #include "scenario/PlayerRelayout.h"
 #include "monuments/ObeliskQueries.h"
 #include "scenario/MissionRecords.h"
+#include "military/FormationRecord.h"
 
 typedef struct SavedGameUpgradeBindings {
     SavedGameReadContext *read;
     WalkerRecord *walkers;
-    FormationTotalsRecord *formations;
+    FormationRecord *formations;
     WalkerNameCounters *nameCounters;
     UpgradeEmpireCityRecord *empireCities;
     UpgradeEmpireObjectRecord *empireObjects;

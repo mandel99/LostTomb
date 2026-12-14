@@ -7,6 +7,7 @@
 #include "core/RingQueue.h"
 #include "walker/RecordQueries.h"
 #include "walker/TileChain.h"
+#include "military/FormationRecord.h"
 
 struct ScenarioInvasionResetContext;
 
@@ -14,7 +15,7 @@ typedef struct WalkerCreateContext {
     WalkerRecord *walkers; /* 0x00BCD5F8 */
     const FerryQueueRecord *ferryQueues; /* 0x00EAAF68 */
     const GroupChildrenRecord *groupChildren; /* 0x009784D8 */
-    const FormationTotalsRecord *formations; /* 0x00BCB9C8 */
+    const FormationRecord *formations; /* 0x00BCB9C8 */
     WalkerNameCounters *nameCounters; /* 0x00D05640 */
     CrtRandom *random; /* 0x00604950 */
     WalkerTileChainContext *tileChain;

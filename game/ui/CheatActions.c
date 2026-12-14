@@ -2,6 +2,7 @@
 #include "map/OrientationIds.h"
 #include "religion/GodIds.h"
 #include "ui/WindowIds.h"
+#include "military/FormationRecord.h"
 
 void CheatAncientAstronauts(
     const AncientAstronautOperations *operations)
@@ -134,7 +135,7 @@ void CheatHippoStomp(const CheatHippoStompContext *c)
     const int32_t formation = c->allocate(c->userData, HippoType, HippoAllocationMode, OrientationTop,
         *c->tileX, *c->tileY);
     if (formation <= 0) return;
-    ArmyFormation *const f = &c->formations[formation];
+    FormationRecord *const f = &c->formations[formation];
     f->herdKind = 1;
     f->waitTicks = HippoFormationWait;
     f->maximumWalkers = HippoCount;

@@ -7,6 +7,7 @@
 #include "walker/CombatSteps.h"
 #include "walker/ProjectileCreate.h"
 #include "scenario/PlayerRecord.h"
+#include "military/FormationRecord.h"
 
 /* Anchored at first accessed property, not at the start of the full table. */
 typedef struct SoldierTickProperty {
@@ -22,7 +23,7 @@ typedef struct SoldierTickContext {
     const int32_t *currentWalker; /* 0x00D056F8 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     CityRecord *players; /* 0x00EA1870 */
-    NativeLegionRecord *formations; /* 0x00BCB9C8 */
+    FormationRecord *formations; /* 0x00BCB9C8 */
     const SoldierTickProperty *properties; /* 0x007090E4, stride 0x38 */
     const SoldierLayoutSpot *layout; /* 0x005CD6F8, stride 8 */
     const int32_t *targetX, *targetY; /* 0x00D3B4E4, 0x00D3B4E0 */

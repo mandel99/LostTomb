@@ -2,6 +2,7 @@
 
 #include "ui/BuildingInfoDrawLive.h"
 #include "core/PercentageScale.h"
+#include "military/FormationRecord.h"
 
 typedef struct UnitPanelFont {
     const BitmapFont *font;
@@ -17,7 +18,7 @@ typedef struct UnitPanelLiveContext {
     volatile BuildingInfoLiveState *window; /* 0x00EADCB8 */
     const BuildingRecord *buildings; /* 0x007999D8 */
     const WalkerRecord *walkers; /* 0x00BCD5F8 */
-    const NativeLegionRecord *formations; /* 0x00BCB9C8 */
+    const FormationRecord *formations; /* 0x00BCB9C8 */
     const InfoLayoutDrawContext *layout;
     const UiTextLayoutContext *text;
     const BitmapTextCatalogWrappedNativeContext *wrapped;

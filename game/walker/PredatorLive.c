@@ -8,6 +8,7 @@
 #include <string.h>
 #include "walker/WalkerStateIds.h"
 #include "walker/TerrainUsageIds.h"
+#include "military/FormationRecord.h"
 
 enum {
     MapWidth = 228,
@@ -60,7 +61,7 @@ static void Detach(const PredatorLive *c)
 static int LeaveForSpot(const PredatorLive *c, const int32_t (*offsets)[2], int16_t herd,
     int home)
 {
-    const ArmyFormation *formation = (const ArmyFormation *)(const void *)c->formations + herd;
+    const FormationRecord *formation = c->formations + herd;
     const int16_t x = home ? formation->homeX : formation->destinationX;
     const int16_t y = home ? formation->homeY : formation->destinationY;
     WalkerRecord *w = Current(c);

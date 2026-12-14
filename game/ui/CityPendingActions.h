@@ -6,16 +6,8 @@
 #include "ui/SidebarContent.h"
 #include "ui/UiTextLayout.h"
 #include "rendering/CityRender.h"
+#include "military/FormationRecord.h"
 
-typedef struct CityProblemFormation {
-    uint8_t state, reserved[0x2e - 1];
-    int16_t x, y;
-    uint8_t reserved2[0x42 - 0x32], flag42;
-    uint8_t reserved3[0x69 - 0x43], flag69;
-    uint8_t reserved4[0x88 - 0x6a];
-    int16_t problemKey;
-    uint8_t reserved5[0x90 - 0x8a];
-} CityProblemFormation;
 
 typedef struct CityPendingMessageContext {
     MenuMessageRecord *messages; /* 0x00E95228, 1000 records */
@@ -25,7 +17,7 @@ typedef struct CityPendingMessageContext {
     int32_t *scrollLimit; /* 0x00E9511C */
     int32_t *scrollIndex; /* 0x00E95120 */
     const CityMessageMediaLayout *layouts; /* 0x00E209B8, 80-byte records */
-    const CityProblemFormation *formations; /* 0x00BCB9C8, 50 records */
+    const FormationRecord *formations; /* 0x00BCB9C8, 50 records */
     const int32_t *gridOrigin; /* 0x00BCA2D8 */
     const int32_t *currentYear; /* 0x0078D7BC */
     uint32_t *problemIndex; /* 0x00E951D4 */

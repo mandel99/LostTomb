@@ -10,6 +10,7 @@
 #include "walker/WalkerStateIds.h"
 #include "walker/WalkerTypeIds.h"
 #include "scenario/PlayerRecord.h"
+#include "military/FormationRecord.h"
 
 enum {
     ROW = 0xe4,
@@ -33,7 +34,7 @@ static ScenarioInvasionData *InvasionArmy(const ArmyUpdateContext *c,
         (size_t)*c->eventCount, invasionId)->data.invasionData;
 }
 
-static void Flee(const ArmyUpdateContext *c, const ArmyFormation *f)
+static void Flee(const ArmyUpdateContext *c, const FormationRecord *f)
 {
     for (int32_t n = 0; n < 16; ++n) {
         const int32_t walkerId = f->memberIds[n];
@@ -47,7 +48,7 @@ static void Flee(const ArmyUpdateContext *c, const ArmyFormation *f)
 }
 
 /* Choose the army destination once per army and tick (first formation). */
-static void PlanArmy(const ArmyUpdateContext *c, ArmyFormation *f,
+static void PlanArmy(const ArmyUpdateContext *c, FormationRecord *f,
     int32_t id, ScenarioInvasionData *army, int32_t *romanDistance)
 {
     const ArmyOperations *op = c->operations;
@@ -80,11 +81,11 @@ static void PlanArmy(const ArmyUpdateContext *c, ArmyFormation *f,
     army->destinationBuildingId = f->destinationBuildingId;
 }
 
-static void UpdateEnemy(const ArmyUpdateContext *c, ArmyFormation *f,
+static void UpdateEnemy(const ArmyUpdateContext *c, FormationRecord *f,
     int32_t id, int32_t *romanDistance)
 {
     const ArmyOperations *op = c->operations;
-    ScenarioInvasionData *army = InvasionArmy(c, f->invasionId);
+    ScenarioInvasionData *army = InvasionArmy(c, f->invasionEventId);
     bool halt = false, regroup = false, attack = false;
     int32_t target = 0;
 
@@ -115,7 +116,7 @@ static void UpdateEnemy(const ArmyUpdateContext *c, ArmyFormation *f,
         f->x = c->walkers[f->memberIds[0]].x;
         f->y = c->walkers[f->memberIds[0]].y;
     }
-    army = InvasionArmy(c, f->invasionId);
+    army = InvasionArmy(c, f->invasionEventId);
     if (army->firstFormationId == 0) PlanArmy(c, f, id, army, romanDistance);
     f->enemyLegionIndex = army->formationCount++;
     ++f->waitTicks;
@@ -222,7 +223,7 @@ void FormationEnemyUpdate(const ArmyUpdateContext *c)
         event->data.invasionData.formationCount = 0;
     }
     for (int32_t id = 1; id <= LastFormation; ++id) {
-        ArmyFormation *f = &c->formations[id];
+        FormationRecord *f = &c->formations[id];
         if (f->state == BuildingStateInUse && f->isLegion == 0 && f->herdKind == 0)
             UpdateEnemy(c, f, id, &romanDistance);
     }
@@ -239,7 +240,7 @@ static uint32_t Seed1(const ArmyUpdateContext *c)
  * last one passes the re-check, -1 when the native leaves the update. The
  * native re-queries the terrain kind of the chosen (or last) tile. */
 static int32_t FindSpawnTile(const ArmyUpdateContext *c,
-    const ArmyFormation *f, int8_t mode, uint32_t *index)
+    const FormationRecord *f, int8_t mode, uint32_t *index)
 {
     uint32_t i = Seed1(c) & 0xfu;
     int32_t n, tile = 0;
@@ -259,7 +260,7 @@ static int32_t FindSpawnTile(const ArmyUpdateContext *c,
     return 1;
 }
 
-static void SpawnAnimal(const ArmyUpdateContext *c, const ArmyFormation *f,
+static void SpawnAnimal(const ArmyUpdateContext *c, const FormationRecord *f,
     int32_t id, int32_t x, int32_t y, int8_t direction)
 {
     const int32_t walkerId = WalkerCreate(c->walkerCreate,
@@ -271,7 +272,7 @@ static void SpawnAnimal(const ArmyUpdateContext *c, const ArmyFormation *f,
 }
 
 /* Roam target: a random reachable tile near the destination, or home. */
-static bool RoamTarget(const ArmyUpdateContext *c, const ArmyFormation *f,
+static bool RoamTarget(const ArmyUpdateContext *c, const FormationRecord *f,
     int32_t radius, int8_t mode, int32_t *x, int32_t *y)
 {
     if (f->destinationX != f->homeX || f->destinationY != f->homeY) {
@@ -286,7 +287,7 @@ static bool RoamTarget(const ArmyUpdateContext *c, const ArmyFormation *f,
         f->destinationY, radius, x, y, mode) != 0;
 }
 
-static bool MoveHerd(const ArmyUpdateContext *c, ArmyFormation *f,
+static bool MoveHerd(const ArmyUpdateContext *c, FormationRecord *f,
     int32_t id, int32_t x, int32_t y)
 {
     if (c->operations->enemyMoveTo(c->userData, id, x, y) == 0) return false;
@@ -296,7 +297,7 @@ static bool MoveHerd(const ArmyUpdateContext *c, ArmyFormation *f,
 }
 
 /* herdKind 1: rules by scenario variant and difficulty. */
-static void UpdateVariantHerd(const ArmyUpdateContext *c, ArmyFormation *f,
+static void UpdateVariantHerd(const ArmyUpdateContext *c, FormationRecord *f,
     int32_t id, const ArmyHerdRule *rule)
 {
     f->walkerType = (int16_t)rule->walkerType;
@@ -318,7 +319,7 @@ static void UpdateVariantHerd(const ArmyUpdateContext *c, ArmyFormation *f,
         int32_t radius = rule->moveRadius;
         int32_t x = f->destinationX, y = f->destinationY;
         f->herdMoveTicks = 0;
-        f->herdMoveFlag = 0;
+        f->herdMoveDirection = 0;
         radius >>= 1;
         if (radius != 0)
             radius += (int32_t)CrtRandomNext(c->crtRandom) % radius;
@@ -327,7 +328,7 @@ static void UpdateVariantHerd(const ArmyUpdateContext *c, ArmyFormation *f,
     }
 }
 
-static void UpdateHerd(const ArmyUpdateContext *c, ArmyFormation *f,
+static void UpdateHerd(const ArmyUpdateContext *c, FormationRecord *f,
     int32_t id, const ArmyHerdRule *rule, bool fastSpawn)
 {
     int32_t radius, x, y;
@@ -358,14 +359,14 @@ static void UpdateHerd(const ArmyUpdateContext *c, ArmyFormation *f,
         HerdAnimalsCountActionForBuilding(c->walkers, id, AnimalActionFleeing) != 0 ||
         f->herdAction == HerdActionHunted) return;
     f->herdMoveTicks = 0;
-    f->herdMoveFlag = 0;
+    f->herdMoveDirection = 0;
     radius = rule->moveRadius >> 1;
     if (radius != 0) {
         RandomGeneratorAdvance(c->random);
         radius += (int32_t)(Seed1(c) & 0x7fffu) % radius;
     }
     RandomGeneratorAdvance(c->random);
-    f->herdMoveFlag = (uint8_t)(c->random->values->random1_15Bit & 7u);
+    f->herdMoveDirection = (uint8_t)(c->random->values->random1_15Bit & 7u);
     x = f->destinationX;
     y = f->destinationY;
     if (!RoamTarget(c, f, radius, 1, &x, &y)) return;
@@ -397,7 +398,7 @@ void FormationHerdUpdate(const ArmyUpdateContext *c)
         TempleUpgradePresent(c->buildings, player->templeComplexBuildingId, 2);
 
     for (int32_t id = 1; id <= LastFormation; ++id) {
-        ArmyFormation *f = &c->formations[id];
+        FormationRecord *f = &c->formations[id];
         if (f->state != BuildingStateInUse || f->isLegion != 0 || f->herdKind == 0) continue;
         if (f->herdKind == 1) UpdateVariantHerd(c, f, id, variant);
         else UpdateHerd(c, f, id, base, fastSpawn);

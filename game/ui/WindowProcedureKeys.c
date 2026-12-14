@@ -9,13 +9,8 @@
 #include "ui/WindowIds.h"
 #include "military/FormationIds.h"
 #include "walker/WalkerTypeIds.h"
+#include "military/FormationRecord.h"
 
-_Static_assert(offsetof(NativeLegionRecord, strengthClass) == 0x04 &&
-    offsetof(NativeLegionRecord, movementMode) == 0x2a &&
-    offsetof(NativeLegionRecord, previousMovementMode) == 0x62 &&
-    offsetof(NativeLegionRecord, alternateOrder) == 0x77 &&
-    offsetof(NativeLegionRecord, moveOrderActive) == 0x7e &&
-    sizeof(NativeLegionRecord) == 0x90, "legion record layout");
 _Static_assert(offsetof(BuildingRecord, buildingType) == 0x10,
     "building type offset");
 
@@ -100,14 +95,14 @@ static void WarshipKey(const WindowKeyContext *c, uint32_t key)
 static void InfoLegionKey(const WindowKeyContext *c, int32_t formation,
     uint32_t key)
 {
-    const NativeLegionRecord *const legion = &c->legions[formation];
+    const FormationRecord *const legion = &c->legions[formation];
     switch (key) {
     case 'T': case 't':
         *c->buttonParameter = 0;
         CALL0(c, legionOrderButton);
         break;
     case 'L': case 'l':
-        if (legion->strengthClass == Charioteer) break;
+        if (legion->walkerType == Charioteer) break;
         *c->buttonParameter = 1;
         CALL0(c, legionOrderButton);
         break;
@@ -118,10 +113,10 @@ static void InfoLegionKey(const WindowKeyContext *c, int32_t formation,
     case 'M': case 'm':
         *c->buttonParameter = 3;
         CALL0(c, legionOrderButton);
-        if (legion->movementMode == FormationLayoutMopUp) *c->currentWindow = WindowCity;
+        if (legion->layout == FormationLayoutMopUp) *c->currentWindow = WindowCity;
         break;
     case 'C': case 'c':
-        if (legion->strengthClass == Charioteer && legion->moveOrderActive == 0) {
+        if (legion->walkerType == Charioteer && legion->moveOrderActive == 0) {
             *c->buttonParameter = 1;
             CALL0(c, legionOrderButton);
         }
@@ -136,30 +131,30 @@ static void InfoLegionKey(const WindowKeyContext *c, int32_t formation,
 static void LegionCommandKey(const WindowKeyContext *c, int32_t formation,
     uint32_t key)
 {
-    NativeLegionRecord *const legion = &c->legions[formation];
+    FormationRecord *const legion = &c->legions[formation];
     switch (key) {
     case 'T': case 't':
-        legion->movementMode = legion->alternateOrder != 0 ? FormationLayoutTightLineTurned : FormationLayoutTightLine;
+        legion->layout = legion->layoutToggled != 0 ? FormationLayoutTightLineTurned : FormationLayoutTightLine;
         break;
     case 'L': case 'l':
-        if (legion->strengthClass == Charioteer) break;
-        legion->movementMode = legion->alternateOrder != 0 ? FormationLayoutLooseLineTurned : FormationLayoutLooseLine;
+        if (legion->walkerType == Charioteer) break;
+        legion->layout = legion->layoutToggled != 0 ? FormationLayoutLooseLineTurned : FormationLayoutLooseLine;
         break;
     case 'R': case 'r':
         *c->buttonSecondaryParameter = 1;
         CALL0(c, legionOrderToggle);
         break;
-    case 'N': case 'n': legion->movementMode = FormationLayoutCharge; break;
+    case 'N': case 'n': legion->layout = FormationLayoutCharge; break;
     case 'M': case 'm':
-        legion->previousMovementMode = legion->movementMode;
-        legion->movementMode = FormationLayoutMopUp;
+        legion->previousLayout = legion->layout;
+        legion->layout = FormationLayoutMopUp;
         break;
     case 'F': case 'f':
         *c->selectedFormationId = formation;
         CALL0(c, legionReturn);
         break;
     case 'C': case 'c':
-        if (legion->strengthClass == Charioteer && legion->moveOrderActive == 0)
+        if (legion->walkerType == Charioteer && legion->moveOrderActive == 0)
             *c->currentWindow = WindowFortLegionCommand;
         break;
     default: break;

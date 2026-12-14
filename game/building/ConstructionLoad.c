@@ -9,6 +9,7 @@
 #include "building/BuildingStateIds.h"
 #include "map/OrientationIds.h"
 #include "scenario/PlayerRecord.h"
+#include "military/FormationRecord.h"
 
 /* Complete owner of native00470990, reused from ConstructionLoad56.c.
  * Building byte/word aliases below retain their native overlay locations. */
@@ -294,7 +295,7 @@ static void ConstructionPlaceFort(ConstructionLoadContext *c,uint32_t owner,int3
         else if (kind==FortArchers) {walkerType=Archer;savedIndex=1;}
         else {walkerType=Infantry;savedIndex=0;}
         building->subtype=(int16_t)walkerType;
-        ConstructionFormation *formation=&c->formations[formationId];
+        FormationRecord *formation=&c->formations[formationId];
         volatile ConstructionSavedLegion *saved=&c->savedLegions[savedIndex];
         uint8_t savedTroops=saved->troopCount.bytes.low;
         formation->walkerType=(int16_t)walkerType;
@@ -302,7 +303,7 @@ static void ConstructionPlaceFort(ConstructionLoadContext *c,uint32_t owner,int3
             formation->legionId=saved->legionId.bytes.low;
             c->operations->legionAddSoldiers(c->operations->userData,(int32_t)(saved->troopCount.value&UINT8_MAX),formationId,
                 ConstructionAdd(x,4),ConstructionAdd(y,1));
-            formation->experience=(int16_t)saved->experience.words.low;
+            formation->strength=(int16_t)saved->experience.words.low;
             saved->experience.value=UINT32_MAX;
             saved->troopCount.bytes.low=0;
             saved->legionId.bytes.low=UINT8_MAX;

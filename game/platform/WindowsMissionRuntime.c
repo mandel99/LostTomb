@@ -58,6 +58,7 @@
 #include "rendering/CityObjectLayers.h"
 #include "rendering/CityBuildingGhost.h"
 #include "ui/CityDebugGrid.h"
+#include "military/FormationRecord.h"
 #include "scenario/PlayerRecord.h"
 #include "ui/CityMapInput.h"
 #include "monuments/PyramidPlacementTables.h"
@@ -1922,7 +1923,7 @@ int32_t WindowsMissionRuntimeGameFrame(
             .drawNumber=TopWalkerNumber};
         r->walkerDraw=(WalkerDrawContext){
             .walkers=saved->view.walkers,
-            .formations=(const FormationDrawRecord *)saved->destinations[24],
+            .formations=saved->destinations[24],
             .groups=groups,.draw=&r->imageDraw,.overlay=&r->walkerOverlay,
             .orientation=(const uint32_t *)(const void *)saved->view.cityOrientation,
             .tileHalfWidth=&view->state->viewport->tileHalfWidth,

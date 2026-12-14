@@ -11,18 +11,10 @@
 #include "runtime/CrtQuicktimeGlue.h"
 #include "runtime/SoundStreamFade.h"
 #include "runtime/CursorSelection.h"
+#include "military/FormationRecord.h"
 #include "scenario/PlayerRecord.h"
 #include "walker/WalkerRecord.h"
 /* Native record slices; only observed fields named. */
-typedef struct FrameFormationLive {
-    uint8_t reserved[0xc];
-    int16_t native0c;
-    uint8_t reserved2[0x32-0xe];
-    int16_t native32;
-    uint8_t reserved3[0x90-0x34];
-} FrameFormationLive;
-_Static_assert(sizeof(FrameFormationLive)==0x90,"formation stride");
-_Static_assert(offsetof(FrameFormationLive,native32)==0x32,"formation field");
 typedef struct FrameMessageLive {
     uint32_t hwnd,message,wparam,lparam,time;
     int32_t x,y;
@@ -72,7 +64,7 @@ typedef struct GameFrameLiveState {
     const int32_t *editorTool; /* 0x006059E8 */
     const uint32_t *selectedTile; /* 0x00BCA2C4 */
     const int32_t *selectedFormation; /* 0x00BCB9C0 */
-    const FrameFormationLive *formations; /* 00BCB9C0 + index * 0x90 (native field bases BCB9CC/BCB9F2) */
+    const FormationRecord *formations; /* 0x00BCB9C8 */
     const int32_t *selectedTransport; /* 0x00D05700 */
     const int32_t *selectedShip; /* 0x00D05704 */
     const uint32_t *transportEnabled; /* 0x00D05708 */

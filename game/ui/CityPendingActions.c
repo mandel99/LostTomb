@@ -10,13 +10,8 @@
 #include "ui/MessageIds.h"
 #include "building/BuildMenuIds.h"
 #include "walker/WalkerMotionIds.h"
+#include "military/FormationRecord.h"
 
-_Static_assert(sizeof(CityProblemFormation) == 0x90 &&
-    offsetof(CityProblemFormation, x) == 0x2e &&
-    offsetof(CityProblemFormation, flag42) == 0x42 &&
-    offsetof(CityProblemFormation, flag69) == 0x69 &&
-    offsetof(CityProblemFormation, problemKey) == 0x88,
-    "Native problem-group formation overlay");
 _Static_assert(sizeof(MenuMessageRecord) == 48 &&
     offsetof(MenuMessageRecord, kind) == 8 &&
     offsetof(MenuMessageRecord, message) == 10 &&
@@ -35,9 +30,9 @@ uint32_t CityProblemGroupTile(const CityPendingMessageContext *c,
     int32_t key)
 {
     for (int32_t id = 1; id < 50; ++id) {
-        const CityProblemFormation *f = &c->formations[id];
-        if (f->state == FormationStateInUse && f->flag42 == 0 && f->flag69 == 0 &&
-            f->problemKey == key) {
+        const FormationRecord *f = &c->formations[id];
+        if (f->state == FormationStateInUse && f->isLegion == 0 && f->herdKind == 0 &&
+            f->invasionSequence == key) {
             const uint32_t tile = (uint32_t)*c->gridOrigin +
                 (uint32_t)(int32_t)f->x + (uint32_t)(int32_t)f->y * 228u;
             return f->x > 0 || f->y > 0 ? tile : 0;

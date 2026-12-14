@@ -16,6 +16,7 @@
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
 #include "walker/WalkerRecord.h"
+#include "military/FormationRecord.h"
 
 enum {
     ToolUndoBuild = 9
@@ -127,7 +128,7 @@ static void ReleaseWalkerLinks(LifecycleContext *c, int32_t id)
         --city->boatsOut;
     }
     if ((type == EnemyTransport || type == EgyptianTransport || type == Transport) && w->shipFormationId != 0) {
-        c->formations[w->shipFormationId].mountedWalker = 0;
+        c->formations[w->shipFormationId].shipWalkerId = 0;
     }
     if (type == Citizen || type == BazaarBuyer) {
         if (w->buildingId != 0) {
@@ -267,20 +268,20 @@ __declspec(noinline) void MonumentUnlinkThunk(LifecycleContext *c, int32_t build
 /* 0x004B82E0 */
 __declspec(noinline) void FormationClear(LifecycleContext *c, int32_t formationId)
 {
-    LifecycleFormation *formation;
+    FormationRecord *formation;
 
     if (formationId <= 0) {
         return;
     }
     formation = &c->formations[formationId];
-    if (formation->inUse == 0) {
+    if (formation->state == 0) {
         return;
     }
-    if (formation->walkerSlot40 != 0) {
-        WalkerDelete(c, formation->walkerSlot40);
+    if (formation->standardWalkerId != 0) {
+        WalkerDelete(c, formation->standardWalkerId);
     }
     MemoryFillBytes((uint32_t *)(void *)formation, sizeof(*formation), 0);
-    FormationCalculateLegionTotals((FormationTotalsRecord *)(void *)c->formations,
+    FormationCalculateLegionTotals(c->formations,
         c->walkers, c->legionCount,
         c->lastLegionId, c->kind13Count);
 }

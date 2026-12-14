@@ -3,8 +3,9 @@
 #include "walker/Create.h"
 #include "building/TypeQueries.h"
 #include "map/RoadAccess.h"
+#include "military/FormationRecord.h"
 typedef struct RecruitmentLiveContext {
-    FormationCountRecord *formations;
+    FormationRecord *formations;
     BuildingRecord *buildings;
     WalkerRecord *walkers;
     WalkerCreateContext *create;

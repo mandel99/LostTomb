@@ -6,8 +6,8 @@
 #include "military/FormationIds.h"
 #include "walker/WalkerStateIds.h"
 #include "walker/WalkerRecord.h"
+#include "military/FormationRecord.h"
 
-_Static_assert(offsetof(FormationCountRecord,fields.ready)==0x5a,"formation ready WORD");
 
 /* Complete current/old RestoreActorFollowChainSteps algorithm. */
 void WalkerFollowChainSteps(const WalkerMotionContext *c,
@@ -61,50 +61,50 @@ void WalkerMeleeTick(const WalkerMeleeContext *context,int32_t id)
     if(tick<24)return;
     target=a->opponentId;t=&c->walkers[target];targetFormation=t->formationIndex;
     kind=c->properties[t->type].category;a->combatDelay=(uint8_t)(kind==Immigrant||kind==4?12:0);
-    NativeLegionRecord *af=&c->formations[formation],*tf;
+    FormationRecord *af=&c->formations[formation],*tf;
     bonus=(uint32_t)t->owner==(uint32_t)*c->currentPlayer?((int32_t)af->strength+10)/20:0;
     attack=c->properties[a->type].attack;
     defense=(int32_t)((uint32_t)c->properties[t->type].defense+(uint32_t)bonus);
     if(defense>=20)defense=20;
     if(t->opponentId!=id&&DirectionIsSameOrAdjacent((int8_t)a->direction,(int8_t)t->direction)){
-        kind=af->strengthClass;
+        kind=af->walkerType;
         if(kind==Infantry||kind==Charioteer){
             attack=(int32_t)((uint32_t)attack+4u);
             /* Native event141 reaches the genuine47D350 zero-return body. */
             (void)NativeReturnZero();
         }
     }
-    if(c->formationCounts->formations[formation].fields.ready){
-        kind=af->strengthClass;
+    if(c->formationCounts->formations[formation].allMembersInPlace){
+        kind=af->walkerType;
         if(kind==Infantry){
             if(DirectionIsSameOrAdjacent((int8_t)a->direction,af->direction)){
-                count=af->movementMode;
+                count=af->layout;
                 if(count>FormationLayoutColumn){if(count<=FormationLayoutTightLineTurned)attack=(int32_t)((uint32_t)attack+4u);else if(count==FormationLayoutMopUp)attack=(int32_t)((uint32_t)attack+2u);}
             }
         }else if(kind==Archer||kind==Charioteer){
-            if(DirectionIsSameOrAdjacent((int8_t)a->direction,af->direction)&&af->movementMode==FormationLayoutMopUp)
+            if(DirectionIsSameOrAdjacent((int8_t)a->direction,af->direction)&&af->layout==FormationLayoutMopUp)
                 attack=(int32_t)((uint32_t)attack+2u);
         }
     }
     tf=&c->formations[targetFormation];
-    if(c->formationCounts->formations[targetFormation].fields.ready){
-        kind=tf->strengthClass;
+    if(c->formationCounts->formations[targetFormation].allMembersInPlace){
+        kind=tf->walkerType;
         if(kind==Infantry){
             if(DirectionIsSameOrAdjacent((int8_t)t->direction,tf->direction)){
-                count=tf->movementMode;
+                count=tf->layout;
                 if(count>FormationLayoutColumn){if(count<=FormationLayoutTightLineTurned)defense=(int32_t)((uint32_t)defense+4u);else if(count==FormationLayoutMopUp)defense=(int32_t)((uint32_t)defense-2u);}
             }else defense=(int32_t)((uint32_t)defense-4u);
         }else if(kind==Archer||kind==Charioteer){
             if(DirectionIsSameOrAdjacent((int8_t)t->direction,tf->direction)){
-                if(tf->movementMode==FormationLayoutMopUp)defense=(int32_t)((uint32_t)defense-2u);
+                if(tf->layout==FormationLayoutMopUp)defense=(int32_t)((uint32_t)defense-2u);
             }else defense=(int32_t)((uint32_t)defense-4u);
         }
     }
-    if(af->strengthClass==KingdomSoldier&&DirectionIsSameOrAdjacent((int8_t)a->direction,af->direction)){
-        count=af->movementMode;if(count>FormationLayoutColumn&&count<=FormationLayoutTightLineTurned)attack=(int32_t)((uint32_t)attack+4u);
+    if(af->walkerType==KingdomSoldier&&DirectionIsSameOrAdjacent((int8_t)a->direction,af->direction)){
+        count=af->layout;if(count>FormationLayoutColumn&&count<=FormationLayoutTightLineTurned)attack=(int32_t)((uint32_t)attack+4u);
     }
-    if(tf->strengthClass==KingdomSoldier&&DirectionIsSameOrAdjacent((int8_t)t->direction,tf->direction)){
-        count=tf->movementMode;if(count>FormationLayoutColumn&&count<=FormationLayoutTightLineTurned)defense=(int32_t)((uint32_t)defense+4u);
+    if(tf->walkerType==KingdomSoldier&&DirectionIsSameOrAdjacent((int8_t)t->direction,tf->direction)){
+        count=tf->layout;if(count>FormationLayoutColumn&&count<=FormationLayoutTightLineTurned)defense=(int32_t)((uint32_t)defense+4u);
     }
     limit=c->properties[t->type].maximumDamage;
     if(defense<0)defense=0;if(defense>20)defense=20;

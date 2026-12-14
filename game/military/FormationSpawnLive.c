@@ -4,20 +4,18 @@
 #include <stddef.h>
 #include <string.h>
 #include "walker/WalkerMotionIds.h"
-_Static_assert(sizeof(FormationCountRecord) == 0x90 &&
-    offsetof(ArmyFormation, x) == 0x2e && offsetof(ArmyFormation, y) == 0x30,
-    "formation stride");
+#include "military/FormationRecord.h"
 void FormationSpawnMembers(const FormationSpawnContext *c, int32_t count,
     int32_t formationId, int32_t fallbackX, int32_t fallbackY)
 {
-    const FormationCountRecord *f = &c->formations[formationId];
-    int16_t buildingId = f->fields.buildingId;
+    const FormationRecord *f = &c->formations[formationId];
+    int16_t buildingId = f->buildingId;
     if (count > 0) {
         const BuildingRecord *b = &c->buildings[buildingId];
         do {
             const CityRecord *p =
                 c->players + *c->currentPlayer;
-            const ArmyFormation *formation = (const ArmyFormation *)(const void *)f;
+            const FormationRecord *formation = f;
             int32_t x = p->kingdomEntryX, y = p->kingdomEntryY;
             if (!LegionCitizenRouteNoFerry(c->route, x, y,
                     formation->x, formation->y)) {
@@ -28,7 +26,7 @@ void FormationSpawnMembers(const FormationSpawnContext *c, int32_t count,
                     x = fallbackX; y = fallbackY;
                 }
             }
-            int32_t id = WalkerCreate(c->create, b->player, f->fields.type, x, y, WalkerDirectionTop);
+            int32_t id = WalkerCreate(c->create, b->player, f->walkerType, x, y, WalkerDirectionTop);
             --count;
             c->walkers[id].formationIndex = (int16_t)formationId;
             c->walkers[id].formationAtRest = 1;

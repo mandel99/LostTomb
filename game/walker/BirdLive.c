@@ -7,6 +7,7 @@
 #include "walker/TerrainUsageIds.h"
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
+#include "military/FormationRecord.h"
 
 enum {   
     FlyGroup = 153, DeathGroup = 154 /* 0x00F5607C, 0x00F56084 */ };
@@ -22,7 +23,7 @@ static int32_t *HunterBuilding(WalkerRecord *w) { return &w->hunterBuildingId; }
 
 static void Graze(const BirdLive *c, WalkerRecord *w, int32_t herd)
 {
-    const ArmyFormation *f = (const ArmyFormation *)(const void *)c->formations + herd;
+    const FormationRecord *f = c->formations + herd;
     int16_t x, y;
     int32_t spot;
 

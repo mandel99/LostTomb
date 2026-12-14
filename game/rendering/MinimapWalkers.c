@@ -16,7 +16,7 @@ int32_t MinimapWalkerLandKind(const MinimapWalkers *c,int32_t id)
     while(id!=0) {
         const WalkerRecord *w=&c->walkers[id];
         const uint8_t type=w->type;
-        if(type>=11 && type<=Charioteer) return c->formations[w->herdTargetId].minimapStatus<0;
+        if(type>=11 && type<=Charioteer) return c->formations[w->herdTargetId].requestEventId<0;
         if((type>=EnemyArcher && type<=KingdomSoldier) || type==BedouinInfantry || (type==IndigenousNative && w->actionState==IndigenousNativeActionGoingToAlert)) return 2;
         if((uint8_t)WalkerTypeIsDangerousAnimal(type)!=0) return 3;
         id=w->nextWalkerIdOnSameTile;

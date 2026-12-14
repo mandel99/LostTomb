@@ -1,0 +1,25 @@
+{
+  "batch": 226,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Formation record views merged into one FormationRecord; no function migrated",
+  "method": "Eighteen partial declarations of the 144-byte formation record are replaced by FormationRecord. The launch, navigation and cursor contexts that pointed inside the first record now take the pool itself, and the two generic byte and word clears became FormationsClearTicksWithoutTarget and FormationsClearRequestEvents.",
+  "named": 0,
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "1ac93d59db75cb92f75244e461489e7b8be286a02b567983237b0b67b689cf99",
+    "library_sha256": "808a3fffe4e6b36afb9868c813fc4c4da7c9a3a2387fb44c56ded823f4ae5643",
+    "executable_sha256": "7f310d0136c67675bb96452dbd552ac6686238573bf96be545663135d7f6513c",
+    "cmake_sha256": "fca0839019fbce05d62a61eee82b469dff32f090a5886325f43de78191438fb3",
+    "migration_workflow_sha256": "16054ee82f7de43deddae845ca4a5132e36b0fde248207410f1cb0e607321cd9"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX",
+    "result": "0 warnings"
+  },
+  "object_comparison": {
+    "method": "Every section and relocation target of every object file before and after, with the renamed symbols mapped",
+    "result": "999 of 1011 objects identical to the previous checkpoint; the other 12 were compared function by function and differ in register choice, base pointers and pooled constant order only."
+  }
+}

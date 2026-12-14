@@ -12,12 +12,8 @@
 #include "walker/WalkerTypeIds.h"
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
+#include "military/FormationRecord.h"
 
-_Static_assert(sizeof(CityUndoFormation) == 0x90 &&
-    offsetof(CityUndoFormation, legionId) == 2 &&
-    offsetof(CityUndoFormation, buildingId) == 6 &&
-    offsetof(CityUndoFormation, isLegion) == 0x42,
-    "native undo formation fields");
 
 static int32_t SignedBits(uint32_t bits)
 {
@@ -716,7 +712,7 @@ static void UndoFort(const CityUndoLiveContext *c, int32_t building)
 {
     const BuildingRecord *b = &c->load->surface->buildings[building];
     for (int32_t id = 1; id < 50; ++id) {
-        const CityUndoFormation *formation = &c->formations[id];
+        const FormationRecord *formation = &c->formations[id];
         if (formation->state == FormationStateUnused || formation->isLegion != 1 ||
             formation->buildingId != building) continue;
         int32_t kind;

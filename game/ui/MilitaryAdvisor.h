@@ -4,6 +4,8 @@
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
 #include "walker/WalkerRecord.h"
+#include "military/FormationRecord.h"
+
 
 /* Scenario request list 0x00785D70 walked through 0x0044BAF0 (thiscall);
    request WORD +0 id, +4 type, +0x1C city, +0x30 state. */
@@ -29,7 +31,7 @@ typedef struct MilitaryAdvisorContext {
     const uint8_t *cities;            /* 0x007770F0 */
     const CityRecord *players;           /* 0x00EA1870 */
     const uint32_t *currentPlayer;   /* 0x00EAAC28 */
-    uint8_t *formations;              /* 0x00BCB9C8, stride 0x90 */
+    FormationRecord *formations;              /* 0x00BCB9C8, stride 0x90 */
     int32_t *formationCount;         /* 0x00F53DD4 */
     const int32_t *portraitImage;    /* 0x00F5681C */
     const int32_t *bulletImage;      /* 0x00F5690C */

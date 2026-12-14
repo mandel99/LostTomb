@@ -10,27 +10,8 @@
 #include "walker/WalkerTypeIds.h"
 
 #include <stddef.h>
+#include "military/FormationRecord.h"
 
-_Static_assert(sizeof(NativeLegionRecord) == 0x90 &&
-    offsetof(NativeLegionRecord, maximumWalkers) == 0x29 &&
-    offsetof(NativeLegionRecord, memberIds) == 0x08 &&
-    offsetof(NativeLegionRecord, movementMode) == 0x2a &&
-    offsetof(NativeLegionRecord, monthsDeployed) == 0x2c &&
-    offsetof(NativeLegionRecord, x) == 0x2e &&
-    offsetof(NativeLegionRecord, destinationX) == 0x3a &&
-    offsetof(NativeLegionRecord, destinationBuildingId) == 0x3e &&
-    offsetof(NativeLegionRecord, kind) == 0x42 &&
-    offsetof(NativeLegionRecord, recruitType) == 0x46 &&
-    offsetof(NativeLegionRecord, recentFight) == 0x50 &&
-    offsetof(NativeLegionRecord, missileFired) == 0x5c &&
-    offsetof(NativeLegionRecord, missileAttackTimeout) == 0x5e &&
-    offsetof(NativeLegionRecord, previousMovementMode) == 0x62 &&
-    offsetof(NativeLegionRecord, cursedBySeth) == 0x64 &&
-    offsetof(NativeLegionRecord, monthsLowMorale) == 0x66 &&
-    offsetof(NativeLegionRecord, herdKind) == 0x69 &&
-    offsetof(NativeLegionRecord, monthsVeryLowMorale) == 0x73 &&
-    offsetof(NativeLegionRecord, deploymentStatus) == 0x82,
-    "native legion record layout");
 
 _Static_assert(offsetof(WalkerRecord, actionState) == 0x38 &&
     offsetof(WalkerRecord, formationIndex) == 0x60,
@@ -54,7 +35,7 @@ static int32_t IsIgnoredEnemyTarget(int32_t type)
 void FormationSetEnemyDestination(const LegionNativeContext *c,
     int32_t formationId)
 {
-    NativeLegionRecord *f = &c->formations[formationId];
+    FormationRecord *f = &c->formations[formationId];
     const uint32_t player = *c->currentPlayer * (uint32_t)sizeof(CityRecord);
     const int32_t meetingX = *(const int32_t *)((const uint8_t *)c->playerMeetingX + player);
     const int32_t meetingY = *(const int32_t *)((const uint8_t *)c->playerMeetingY + player);
@@ -88,10 +69,10 @@ void FormationSetEnemyDestination(const LegionNativeContext *c,
 int32_t FormationEnemyMoveTo(const LegionNativeContext *c,
     int32_t formationId, int32_t x, int32_t y)
 {
-    const NativeLegionRecord *f = &c->formations[formationId];
+    const FormationRecord *f = &c->formations[formationId];
     const int32_t count = f->memberCount;
     const FormationLayoutSpot *spots =
-        &c->layouts[f->movementMode * LegionWalkerCount];
+        &c->layouts[f->layout * LegionWalkerCount];
     const int32_t first = spots[0].x + spots[0].y * LegionGridStride;
     c->moveOffsets[0] = 0;
     for (int32_t i = 1; i < count; ++i)
@@ -133,10 +114,10 @@ void FormationUpdateRecruitType(const LegionNativeContext *c,
     int32_t buildingId)
 {
     const BuildingRecord *fort = &c->buildings[buildingId];
-    NativeLegionRecord *legion = &c->formations[fort->formationId];
+    FormationRecord *legion = &c->formations[fort->formationId];
     int32_t excess;
     legion->recruitType = LegionRecruitNone;
-    if (legion->deploymentBlocked == 0 || legion->cursedBySeth != 0)
+    if (legion->isAtFort == 0 || legion->cursedBySeth != 0)
         return;
     if (legion->memberCount == legion->maximumWalkers)
         return;
@@ -180,62 +161,62 @@ void FormationChangeMorale(LegionOrderState *state,
     FormationMoraleApply(f->kind,f->hasMilitaryTraining,f->subtype,&f->morale,delta);
 }
 
-__declspec(noinline) void FormationChangeMoraleNative(NativeLegionRecord *formations,
+__declspec(noinline) void FormationChangeMoraleNative(FormationRecord *formations,
     int32_t formationId,int16_t delta)
 {
     if(formationId==0)return;
-    NativeLegionRecord *f=&formations[formationId];
-    FormationMoraleApply(f->strengthClass,f->hasMilitaryTraining,f->enemyType,&f->morale,delta);
+    FormationRecord *f=&formations[formationId];
+    FormationMoraleApply(f->walkerType,f->hasMilitaryTraining,f->enemyType,&f->morale,delta);
 }
 
-static void FormationsChangeMoraleByKind(NativeLegionRecord *formations,
+static void FormationsChangeMoraleByKind(FormationRecord *formations,
     int16_t delta, uint8_t requireKind)
 {
     for (int32_t formationId = 1; formationId <= NativeLegionCount; ++formationId) {
-        const NativeLegionRecord *formation = &formations[formationId];
+        const FormationRecord *formation = &formations[formationId];
         if (formation->state == FormationStateInUse && formation->herdKind == 0u &&
-            (uint8_t)(formation->kind != 0u) == requireKind)
+            (uint8_t)(formation->isLegion != 0u) == requireKind)
             FormationChangeMoraleNative(formations, formationId, delta);
     }
 }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004B7C00. */
 __declspec(noinline) void ActiveNonherdFormationsWithKindChangeMorale(
-    NativeLegionRecord *formations, int16_t delta)
+    FormationRecord *formations, int16_t delta)
 {
     FormationsChangeMoraleByKind(formations, delta, 1u);
 }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004B7C40. */
 __declspec(noinline) void ActiveNonherdFormationsWithoutKindChangeMorale(
-    NativeLegionRecord *formations, int16_t delta)
+    FormationRecord *formations, int16_t delta)
 {
     FormationsChangeMoraleByKind(formations, delta, 0u);
 }
 
 /* Complete C translation of Pharaoh.exe 0x004B79F0 over formation records 1..49. */
-void FormationUpdateMonthlyMoraleDeployed(NativeLegionRecord *formations)
+void FormationUpdateMonthlyMoraleDeployed(FormationRecord *formations)
 {
     for (int32_t formationId = 1; formationId <= NativeLegionCount; ++formationId) {
-        NativeLegionRecord *formation = &formations[formationId];
+        FormationRecord *formation = &formations[formationId];
         int16_t ally, enemy;
         if (formation->state != FormationStateInUse || formation->herdKind != 0u)
             continue;
-        if (formation->kind == 0u) {
+        if (formation->isLegion == 0u) {
             ally = 10; enemy = -10;
         } else {
-            if (formation->deploymentBlocked != 0u || formation->deploymentStatus >= 0)
+            if (formation->isAtFort != 0u || formation->requestEventId >= 0)
                 continue;
             ally = -10; enemy = 10;
         }
-        if (formation->monthsDeployed <= 20 && formation->monthsLowMorale == 0u &&
+        if (formation->morale <= 20 && formation->monthsLowMorale == 0u &&
             formation->monthsVeryLowMorale == 0u) {
             ActiveNonherdFormationsWithKindChangeMorale(formations, ally);
             ActiveNonherdFormationsWithoutKindChangeMorale(formations, enemy);
         }
-        if (formation->monthsDeployed <= 10)
+        if (formation->morale <= 10)
             ++formation->monthsVeryLowMorale;
-        else if (formation->monthsDeployed <= 20)
+        else if (formation->morale <= 20)
             ++formation->monthsLowMorale;
     }
 }
@@ -245,14 +226,14 @@ void FormationUpdateMonthlyMoraleDeployed(NativeLegionRecord *formations)
  * The counts are the current player's 0x00EA5EA4 (enemies), 0x00EA5C9C and
  * 0x00EA5F98 (rioters, attacking natives) and the global 0x00D0563C. */
 void FormationLegionUpdate(
-    NativeLegionRecord legions[6],
+    FormationRecord legions[6],
     WalkerRecord *walkers, int16_t *slotWalkers,
     int32_t enemies, int32_t rioters, int32_t attackingNatives,
     int32_t enemyFormations)
 {
     for (int32_t legionId = 0; legionId < 6; ++legionId) {
-        NativeLegionRecord *const legion = &legions[legionId];
-        if (legion->state != FormationStateInUse || legion->kind == 0u) continue;
+        FormationRecord *const legion = &legions[legionId];
+        if (legion->state != FormationStateInUse || legion->isLegion == 0u) continue;
 
         if (legion->cursedBySeth != 0) --legion->cursedBySeth;
         if (legion->missileFired != 0) --legion->missileFired;
@@ -273,9 +254,9 @@ void FormationLegionUpdate(
 
         if (legion->monthsVeryLowMorale == 0u &&
             legion->monthsLowMorale == 0u) {
-            if (legion->movementMode != FormationLayoutMopUp) continue;
+            if (legion->layout != FormationLayoutMopUp) continue;
             if (rioters + attackingNatives + enemyFormations < 1) {
-                legion->movementMode = legion->previousMovementMode;
+                legion->layout = legion->previousLayout;
                 continue;
             }
             for (int32_t member = 0; member < LegionWalkerCount;
@@ -435,12 +416,12 @@ void LegionOrderToggle(LegionOrderState *state)
 }
 
 /* Complete C translation of Pharaoh.exe 0x004B8080. */
-void LegionsSetMaxWalkers(NativeLegionRecord *legions)
+void LegionsSetMaxWalkers(FormationRecord *legions)
 {
     int32_t index;
     for (index = 0; index < NativeLegionCount; ++index) {
-        NativeLegionRecord *legion = &legions[index];
-        if (legion->state == FormationStateInUse && legion->kind != 0u)
+        FormationRecord *legion = &legions[index];
+        if (legion->state == FormationStateInUse && legion->isLegion != 0u)
             legion->maximumWalkers = 16u;
     }
 }

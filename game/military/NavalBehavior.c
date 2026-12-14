@@ -5,6 +5,7 @@
 #include "map/OrientationIds.h"
 #include "walker/WalkerStateIds.h"
 #include "walker/WalkerRecord.h"
+#include "military/FormationRecord.h"
 
 enum {
     /* Walker direction results of a move. */
@@ -117,14 +118,14 @@ __declspec(noinline) void EnemyTransportUnload(const NavalContext *c,
     for (int32_t group = 0; group < 3; ++group) {
         for (int32_t k = 0; k < formations[group]; ++k) {
             const int32_t formationId = c->allocateFormation(c->userData, types[group], layout, WalkerDirectionTop, x, y);
-            NavalFormation *f;
+            FormationRecord *f;
             int32_t soldier = 0;
             if (formationId <= 0)
                 continue;
             f = &c->formations[formationId];
-            f->invasionParam = (int16_t)param;
+            f->attackType = (int16_t)param;
             f->orientation = OrientationTop;
-            f->invasionNation = (uint8_t)nation;
+            f->enemyType = (uint8_t)nation;
             f->invasionEventId = (int16_t)eventId;
             f->invasionSequence = *c->invasionSequence;
             for (; soldier < sizes[group][k]; ++soldier) {

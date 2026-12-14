@@ -3,6 +3,7 @@
 #include "building/TypeQueries.h"
 #include "building/BuildingStateIds.h"
 #include "building/BuildingTypeIds.h"
+#include "military/FormationRecord.h"
 
 static int32_t Absolute(int32_t value) { return value < 0 ? -value : value; }
 
@@ -14,7 +15,7 @@ enum {
 int32_t FindClosestAcademy(
     const BuildingRecord buildings[BuildingRecordCount],
     const BuildingModelRecord *models,
-    const ArmyFormation *formations, int32_t formationId,
+    const FormationRecord *formations, int32_t formationId,
     int32_t *distanceX, int32_t *distanceY)
 {
     const BuildingRecord *fort =

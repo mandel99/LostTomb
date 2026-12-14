@@ -7,6 +7,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "military/FormationIds.h"
+#include "military/FormationRecord.h"
 
 #if UINTPTR_MAX == UINT32_MAX
 _Static_assert(offsetof(ScreenFade, width) == 0x08 &&
@@ -115,20 +116,18 @@ void NativeFillOnes(uint32_t values[1140])
 }
 
 /* Complete C translations of Pharaoh.exe 0x004D3F40 and 0x004D1840. */
-void NativeLegionClearByte(
-    NativeRecord90 records[49], int32_t byteOffset)
+void FormationsClearTicksWithoutTarget(FormationRecord formations[49])
 {
     int32_t index;
     for (index = 0; index < 49; ++index)
-        records[index].bytes[byteOffset] = 0;
+        formations[index].ticksWithoutTarget = 0;
 }
 
-void NativeLegionResetWord(
-    NativeRecord90 records[49], int32_t wordOffset)
+void FormationsClearRequestEvents(FormationRecord formations[49])
 {
     int32_t index;
     for (index = 0; index < 49; ++index)
-        *(int16_t *)(records[index].bytes + wordOffset) = -1;
+        formations[index].requestEventId = -1;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004D1860. */
@@ -241,34 +240,34 @@ void NativeSoundRecordsDecay(int32_t records[69][32])
 
 /* Complete C translations of Pharaoh.exe 0x004B7590 and 0x004B78F0. */
 int32_t NativeLegionHasRecruiting(
-    const uint8_t *records, int32_t count)
+    const FormationRecord *formations, int32_t count)
 {
-    const NativeLegionRecord *legion = (const NativeLegionRecord *)(const void *)records;
+    const FormationRecord *legion = formations;
     int32_t index;
     for (index = 0; index < count; ++index, ++legion)
-        if (legion->state == FormationStateInUse && legion->kind != 0 && legion->recruitType > 0) return 1;
+        if (legion->state == FormationStateInUse && legion->isLegion != 0 && legion->recruitType > 0) return 1;
     return 0;
 }
 
 int32_t NativeLegionActiveCount(
-    const uint8_t *records, int32_t count)
+    const FormationRecord *formations, int32_t count)
 {
-    const NativeLegionRecord *legion = (const NativeLegionRecord *)(const void *)records;
+    const FormationRecord *legion = formations;
     int32_t index, result = 0;
     for (index = 0; index < count; ++index, ++legion)
-        if (legion->state == FormationStateInUse && legion->kind != 0) ++result;
+        if (legion->state == FormationStateInUse && legion->isLegion != 0) ++result;
     return result;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004B78B0. */
 int32_t NativeLegionNthActive(
-    const uint8_t *records, int32_t count, int32_t ordinal)
+    const FormationRecord *formations, int32_t count, int32_t ordinal)
 {
     int32_t index, found = 1;
     for (index = 1; index < count; ++index) {
-        const NativeLegionRecord *record =
-            (const NativeLegionRecord *)(const void *)records + index;
-        if (record->state == FormationStateInUse && record->kind != 0) {
+        const FormationRecord *record =
+            formations + index;
+        if (record->state == FormationStateInUse && record->isLegion != 0) {
             if (found == ordinal) return index;
             ++found;
         }

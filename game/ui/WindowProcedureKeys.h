@@ -4,6 +4,7 @@
 
 #include "building/TypeQueries.h"
 #include "military/LegionOrders.h"
+#include "military/FormationRecord.h"
 
 /* The callees of the keyboard messages of the window procedure 0x00414CD0.
    A NULL member skips its call (a host without that owner). */
@@ -89,7 +90,7 @@ typedef struct WindowKeyContext {
     int32_t *keyScrollSouth;                /* 0x00E92E34, VK_DOWN */
     int32_t *keyScrollNorth;                /* 0x00E92E38, VK_UP */
     const int32_t *selectedFormation;        /* 0x00BCB9C0 */
-    NativeLegionRecord *legions;       /* 0x00BCB9C8, stride 0x90 */
+    FormationRecord *legions;       /* 0x00BCB9C8, stride 0x90 */
     int32_t *selectedFormationId;           /* 0x00EADCCC */
     const int32_t *transportEnabled;         /* 0x00D05708 */
     const int32_t *shipEnabled;              /* 0x00D0570C */

@@ -2,8 +2,7 @@
 #include "map/TerrainFlags.h"
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
-_Static_assert(sizeof(NativeLegionRecord)==0x90 && offsetof(NativeLegionRecord,herdKind)==0x69 &&
-    offsetof(WalkerRecord,crossCountrySetup.speedMultiplier)==0x59 && offsetof(WalkerRecord,attackDirection)==0x13 &&
+_Static_assert(offsetof(WalkerRecord,crossCountrySetup.speedMultiplier)==0x59 && offsetof(WalkerRecord,attackDirection)==0x13 &&
     offsetof(WalkerRecord,combatDelay)==0x6a,"bedouin fields");
 
 enum { BedouinFrames = 12, BedouinAttack = 5, BedouinCorpse = 4, };

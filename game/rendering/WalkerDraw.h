@@ -2,15 +2,8 @@
 
 #include "rendering/ImageDraw.h"
 #include "rendering/WalkerOverlay.h"
+#include "military/FormationRecord.h"
 
-typedef struct FormationDrawRecord {
-    uint8_t reserved[2], legionId, reserved2[0x76];
-    int16_t experience;
-    uint8_t reserved3[6];
-    int16_t requestEventId;
-    int32_t shipWalkerId;
-    uint8_t reserved4[8];
-} FormationDrawRecord;
 
 typedef struct WalkerDrawOperations {
     void *userData;
@@ -20,7 +13,7 @@ typedef struct WalkerDrawOperations {
 
 typedef struct WalkerDrawContext {
     const WalkerRecord *walkers;        /* 0x00BCD5F8 */
-    const FormationDrawRecord *formations;   /* 0x00BCB9C8 */
+    const FormationRecord *formations;   /* 0x00BCB9C8 */
     const SpriteGroupRecord *groups;         /* 0x00F55BB0 */
     ImageDrawContext *draw;
     const WalkerOverlayContext *overlay;

@@ -6,6 +6,7 @@
 #include "walker/WalkerStateIds.h"
 #include "walker/TerrainUsageIds.h"
 #include "scenario/PlayerRecord.h"
+#include "military/FormationRecord.h"
 
 #define FIELD(T,F,N) _Static_assert(offsetof(T,F)==(N), #F " native offset")
 FIELD(CityRecord,enemiesInCity,0x4634);
@@ -14,13 +15,12 @@ FIELD(CityRecord,soundTimerB,0x4680);
 _Static_assert(sizeof(SoldierTickProperty)==0x38,"property stride");
 _Static_assert(sizeof(SoldierLayoutSpot)==8,"layout stride");
 FIELD(SoldierLayoutSpot,y,4);
-_Static_assert(sizeof(NativeLegionRecord)==0x90,"formation stride");
-FIELD(NativeLegionRecord,movementMode,0x2a);
-FIELD(NativeLegionRecord,destinationX,0x3a);
-FIELD(NativeLegionRecord,destinationY,0x3c);
-FIELD(NativeLegionRecord,destinationBuildingId,0x3e);
-FIELD(NativeLegionRecord,recentFight,0x50);
-FIELD(NativeLegionRecord,missileFired,0x5c);
+FIELD(FormationRecord,layout,0x2a);
+FIELD(FormationRecord,destinationX,0x3a);
+FIELD(FormationRecord,destinationY,0x3c);
+FIELD(FormationRecord,destinationBuildingId,0x3e);
+FIELD(FormationRecord,recentFight,0x50);
+FIELD(FormationRecord,missileFired,0x5c);
 _Static_assert(sizeof(WalkerRecord)==0x184,"walker stride");
 FIELD(WalkerRecord,shipLandingX,0x30);
 FIELD(WalkerRecord,shipLandingY,0x32);
@@ -50,11 +50,11 @@ static void Detach(SoldierTickContext *c,int32_t id) {
 static uint8_t RouteDirection(const WalkerRecord *w) {
     return (uint8_t)MapGeneralDirection(w->x,w->y,w->destinationX,w->destinationY);
 }
-static void FormationDestination(WalkerRecord *w,const NativeLegionRecord *f) {
+static void FormationDestination(WalkerRecord *w,const FormationRecord *f) {
     w->destinationX=Word((int32_t)f->destinationX+w->shipLandingX);
     w->destinationY=Word((int32_t)f->destinationY+w->shipLandingY);
 }
-static void RangedTick(SoldierTickContext *c,NativeLegionRecord *f,int32_t id) {
+static void RangedTick(SoldierTickContext *c,FormationRecord *f,int32_t id) {
     WalkerRecord *w=&c->walkers[id];
     switch(w->type) {
         case EnemyArcher: case EnemyArcher46: case EnemyArcher51: case EnemyArcher52: case EgyptianArcher: break;
@@ -97,8 +97,8 @@ void SoldierTickLive(SoldierTickContext *c) {
     CityRecord *player=&c->players[*c->currentPlayer];
     uint32_t speed=c->properties[type].speed;
     ++player->enemiesInCity;
-    NativeLegionRecord *f=&c->formations[formationId];
-    int32_t base=(int32_t)f->movementMode*16;
+    FormationRecord *f=&c->formations[formationId];
+    int32_t base=(int32_t)f->layout*16;
     w->shipLandingX=Word(c->layout[base+w->indexInFormation].x);
     w->shipLandingY=Word(c->layout[base+w->indexInFormation].y);
     switch(w->actionState) {

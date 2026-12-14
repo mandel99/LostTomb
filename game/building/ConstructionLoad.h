@@ -13,15 +13,9 @@
 #include "rendering/MonumentSpotAnimation.h"
 #include "ui/ConstructionInput.h"
 #include "scenario/PlayerRecord.h"
+#include "military/FormationRecord.h"
 
 
-typedef struct ConstructionFormation {
-    uint8_t native00[2], legionId, native03;
-    int16_t walkerType;
-    uint8_t native06[0x7a-6];
-    int16_t experience;
-    uint8_t native7c[0x90-0x7c];
-} ConstructionFormation;
 
 typedef union ConstructionDword {
     uint32_t value;
@@ -33,10 +27,7 @@ typedef struct ConstructionSavedLegion {
     ConstructionDword legionId, experience, troopCount;
 } ConstructionSavedLegion;
 
-_Static_assert(sizeof(ConstructionFormation)==0x90 &&
-    offsetof(ConstructionFormation,walkerType)==4 &&
-    offsetof(ConstructionFormation,experience)==0x7a &&
-    sizeof(ConstructionSavedLegion)==12,
+_Static_assert(sizeof(ConstructionSavedLegion)==12,
     "native construction fort and saved legion records");
 
 /* Required native children without a clean owner. Each placement callback
@@ -78,7 +69,7 @@ typedef struct ConstructionLoadOperations {
 typedef struct ConstructionLoadContext {
     MapSurfaceContext *surface;
     CityRecord *cities; /* 0x00EA1870, player records */
-    ConstructionFormation *formations;
+    FormationRecord *formations;
     const BuildingImageProperty *properties; /* 0x005D06DC, stride 0x14 */
     const uint32_t *currentPlayer;
     const uint32_t *waterOrientation,*waterImageOffset;

@@ -168,6 +168,7 @@ struct WindowsCityConstruction {
     RotatingGhostOperations ghostRotatingOperations;
     TempleComplexPreviewLiveState ghostTemple; /* temple complexes 0x004C0F30 */
 #include "walker/WalkerRecord.h"
+#include "military/FormationRecord.h"
     PyramidPreviewContext pyramidPreview;  /* 0x004ECEC0 tables */
     PyramidDrawPreviewLiveState ghostPyramid;   /* 0x004EDBB0 */
     TempleUpgradePreviewLive ghostTempleUpgrade; /* altar and oracle 0x004C2F50 */
@@ -366,7 +367,7 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
     const uint32_t *const currentPlayer=(const uint32_t *)(const void *)v->currentPlayer;
     void *const formations=SavedSceneNativeSymbol(saved,
         SceneNativeFormations,
-        ArmyFormationCount*sizeof(ConstructionAlertFormation));
+        ArmyFormationCount*sizeof(FormationRecord));
     /* Scenario construction restrictions loaded with the mission. */
     const ScenarioMetadata *const scenario=
         (const ScenarioMetadata *)(const void *)v->metadata;
@@ -438,7 +439,7 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .houseImage=&h->spriteTags[305].imageIndex,
         .placedCount=shared->placedCount,.mapChanged=&h->graphics.redrawRequested};
     m->alert=(ConstructionAlertContext){
-        (ConstructionAlertFormation *)formations,&m->distanceX,&m->distanceY};
+        formations,&m->distanceX,&m->distanceY};
     /* Road and canal routes: EED760/F203A0 with the citizen grid EE0C50. */
     {
         const SpriteGroupRecord *const groups=
@@ -672,7 +673,7 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .gridStart=(const int32_t *)(const void *)&geometry->gridStart,
         .directionDeltas=lifecycleNeighbourOffsets,
         .walkerHeads=v->walkerIds,.walkers=v->walkers,.legionGrid=&m->legionGrid,
-        .formations=(const FormationCountRecord *)formations,
+        .formations=formations,
         .selectedLegion=&m->selectedLegion,.selectedWarship=&m->selectedWarship,
         .warshipActive=&m->warshipActive,.selectedTransport=&m->selectedTransport,
         .transportActive=&m->transportActive};

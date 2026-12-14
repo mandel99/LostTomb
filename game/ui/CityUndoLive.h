@@ -11,6 +11,7 @@
 #include "editor/TerrainKinds.h"
 #include "map/RouteTilePlacement.h"
 #include "map/FerryRouting.h"
+#include "military/FormationRecord.h"
 
 /* Complete logical AL result of native45B230. Uses the actual264-byte
    building pool and196-byte storage policy pool, including slot0. Resource
@@ -62,12 +63,6 @@ typedef struct CityUndoPlayerExtras {
     uint32_t *templeGodBonus;     /* 0x00EA6200 */
 } CityUndoPlayerExtras;
 
-typedef struct CityUndoFormation {
-    uint8_t state, faction, legionId, isAtFort;
-    int16_t walkerType, buildingId;
-    uint8_t reserved[0x42 - 8], isLegion;
-    uint8_t reserved2[0x90 - 0x43];
-} CityUndoFormation;
 
 typedef struct CityUndoState {
     const uint32_t *ready;          /* 0x00BC968C */
@@ -108,7 +103,7 @@ typedef struct CityUndoLiveContext {
     const FarmTileDrawContext *farms;
     MausoleumImageContext *mausoleum;
     const CityUndoPlayerExtras *playerExtras; /* one real view per player */
-    const CityUndoFormation *formations; /* 0x00BCB9C8, 50 records */
+    const FormationRecord *formations; /* 0x00BCB9C8, 50 records */
     const ConstructionSavedLegion *finishedLegions; /* 0x006FDCBC, 3 records */
     ConstructionSavedLegion *startedLegions; /* 0x006FDCE4, 3 records */
     const RouteTilePlacementContext *roads;

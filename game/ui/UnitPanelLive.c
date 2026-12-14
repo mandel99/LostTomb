@@ -4,10 +4,7 @@
 #include <stddef.h>
 #include "map/OrientationIds.h"
 #include "military/FormationIds.h"
-_Static_assert(offsetof(NativeLegionRecord,damageTotal)==0x4a &&
-    offsetof(NativeLegionRecord,modelTotal)==0x4c &&
-    offsetof(NativeLegionRecord,layoutActive05a)==0x5a &&
-    offsetof(NativeLegionRecord,moveOrderActive)==0x7e,"legion panel fields");
+#include "military/FormationRecord.h"
 
 _Static_assert(sizeof(BuildingInfoLiveState)==224 &&
     offsetof(BuildingInfoLiveState,transportId)==16 &&
@@ -19,10 +16,6 @@ _Static_assert(sizeof(WalkerRecord)==388 &&
     offsetof(WalkerRecord,hasLegionAboard)==0x130 &&
     offsetof(WalkerRecord,movementPhase)==0x154,
     "native ship panel BYTE fields");
-_Static_assert(sizeof(NativeLegionRecord)==144 &&
-    offsetof(NativeLegionRecord,memberCount)==0x28 &&
-    offsetof(NativeLegionRecord,strength)==0x7a,
-    "native legion panel fields");
 _Static_assert(offsetof(SpriteImageRecordContext,width)==0x14 &&
     offsetof(SpriteImageRecordContext,height)==0x16,
     "native unit panel image dimensions");
@@ -37,7 +30,7 @@ static int32_t Py(const UnitPanelLiveContext *c,int32_t offset)
 {return Add32(c->window->y,offset);}
 static int32_t AfterText(const UnitPanelLiveContext *c,int32_t offset)
 {return Add32(Px(c,offset),*c->textWidth);}
-static uint8_t FormationLegionId(const volatile NativeLegionRecord *f)
+static uint8_t FormationLegionId(const volatile FormationRecord *f)
 {return f->legionId;}
 
 static void Label(const UnitPanelLiveContext *c,const UnitPanelFont *font,
@@ -213,8 +206,8 @@ PercentageScaleStatus UnitPanelDrawTransport(const UnitPanelLiveContext *c)
     Label(c,&c->normal,184,hull,Px(c,300),Py(c,40));
     if(w->hasLegionAboard!=0){
         const uint8_t group=w->shipFormationId;
-        const volatile NativeLegionRecord *const f=&c->formations[group];
-        const int32_t company=f->strengthClass==Archer?31:f->strengthClass==Infantry?33:32;
+        const volatile FormationRecord *const f=&c->formations[group];
+        const int32_t company=f->walkerType==Archer?31:f->walkerType==Infantry?33:32;
         *c->textWidth=0;
         Label(c,&c->normal,184,company,Px(c,100),Py(c,60));
         Label(c,&c->normal,138,FormationLegionId(f),AfterText(c,100),Py(c,60));
@@ -222,7 +215,7 @@ PercentageScaleStatus UnitPanelDrawTransport(const UnitPanelLiveContext *c)
         Label(c,&c->normal,138,23,Px(c,100),Py(c,76));
         UiTextDrawNumber(c->text,c->normal.font,f->memberCount,'@'," ",Px(c,294),Py(c,76),
             *c->normal.id,0,c->window->x,c->window->y);
-        const PercentageScaleResult damage=ScaleValueToPercent(f->damageTotal,f->modelTotal);
+        const PercentageScaleResult damage=ScaleValueToPercent(f->damageTotal,f->hitPointsTotal);
         if(damage.status!=PercentageScaleValue)return damage.status;
         Label(c,&c->normal,138,24,Px(c,100),Py(c,92));
         const int32_t damaged=damage.value<1?26:damage.value<21?27:damage.value<41?28:
@@ -276,12 +269,12 @@ PercentageScaleStatus UnitPanelDrawWarship(const UnitPanelLiveContext *c)
 /* Whole220-instruction510B00. Actual formation fields and live hover states. */
 void UnitPanelDrawLegionForeground(const UnitPanelLiveContext *c,int32_t id)
 {
-    const volatile NativeLegionRecord *const f=&c->formations[id];
+    const volatile FormationRecord *const f=&c->formations[id];
     if(f->memberCount==0)return;
     for(int32_t i=0;i<5;++i){
         int32_t selected=0;
         if(*c->focusPrimary==0){
-            const int16_t order=f->movementMode;
+            const int16_t order=f->layout;
             selected=((order==FormationLayoutTightLine || order==FormationLayoutTightLineTurned) && i==0) ||
                 ((order==FormationLayoutLooseLine || order==FormationLayoutLooseLineTurned) && i==1) ||
                 (order==0 && i==1 && f->moveOrderActive==0) ||
@@ -293,12 +286,12 @@ void UnitPanelDrawLegionForeground(const UnitPanelLiveContext *c,int32_t id)
     int32_t title,help;
     const int32_t focus=*c->focusPrimary;
     if(focus==1){title=12;help=13;}
-    else if(focus==2){if(f->strengthClass==Charioteer){title=20;help=21;}else{title=14;help=15;}}
+    else if(focus==2){if(f->walkerType==Charioteer){title=20;help=21;}else{title=14;help=15;}}
     else if(focus==3){title=16;help=17;}
     else if(focus==4){title=18;help=19;}
     else if(focus==5){title=58;help=22;}
     else{
-        const int16_t order=f->movementMode;
+        const int16_t order=f->layout;
         if(order==FormationLayoutTightLine || order==FormationLayoutTightLineTurned){title=12;help=13;}
         else if(order==FormationLayoutLooseLine || order==FormationLayoutLooseLineTurned){title=14;help=15;}
         else if(order==FormationLayoutColumn){title=20;help=21;}
@@ -334,7 +327,7 @@ static void LegionColumnImage(const UnitPanelLiveContext *c,int32_t image,int32_
  * The only exceptional result is the real percentage child's IDIV boundary. */
 PercentageScaleStatus UnitPanelDrawLegion(const UnitPanelLiveContext *c,int32_t id)
 {
-    const volatile NativeLegionRecord *const f=&c->formations[id];
+    const volatile FormationRecord *const f=&c->formations[id];
     c->window->helpId=0x57;
     PanelFrameDrawNative(c->layout->outerPanel,c->window->x,c->window->y,
         c->window->widthBlocks,c->window->heightBlocks);
@@ -346,10 +339,10 @@ PercentageScaleStatus UnitPanelDrawLegion(const UnitPanelLiveContext *c,int32_t 
     const int32_t badgeHeight=PanelImageMetadata(c,image)->height;
     LegionColumnImage(c,image,Py(c,16));
     int32_t typeTitle;
-    if(f->strengthClass==Charioteer){typeTitle=76;image=*c->legionTypeBase;}
-    else if(f->strengthClass==Infantry){typeTitle=74;image=Add32(*c->legionTypeBase,18);}
+    if(f->walkerType==Charioteer){typeTitle=76;image=*c->legionTypeBase;}
+    else if(f->walkerType==Infantry){typeTitle=74;image=Add32(*c->legionTypeBase,18);}
     else{typeTitle=75;image=Add32(*c->legionTypeBase,9);}
-    if(f->layoutActive05a!=0)image=Add32(image,8);
+    if(f->allMembersInPlace!=0)image=Add32(image,8);
     const int16_t typeHeight=PanelImageMetadata(c,image)->height;
     LegionColumnImage(c,image,Py(c,Add32(16,badgeHeight)));
     Centered(c,&c->title,138,typeTitle,c->window->x,Py(c,30),
@@ -363,7 +356,7 @@ PercentageScaleStatus UnitPanelDrawLegion(const UnitPanelLiveContext *c,int32_t 
     UiTextDrawNumber(c->text,c->normal.font,f->memberCount,'@'," ",
         Px(c,294),Py(c,60),*c->normal.id,0,c->window->x,c->window->y);
     const PercentageScaleResult damage=ScaleValueToPercent(
-        f->damageTotal,f->modelTotal);
+        f->damageTotal,f->hitPointsTotal);
     if(damage.status!=PercentageScaleValue)return damage.status;
     Label(c,&c->normal,138,24,Px(c,100),Py(c,80));
     const int32_t damageText=damage.value<1?26:damage.value<21?27:
@@ -393,17 +386,17 @@ PercentageScaleStatus UnitPanelDrawLegion(const UnitPanelLiveContext *c,int32_t 
     for(int32_t i=0;i<5;++i){
         *c->layout->outerPanel->drawY=Py(c,141);
         *c->layout->outerPanel->drawX=Px(c,Add32(Mul32(i,85),21));
-        const int16_t kind=f->strengthClass;
+        const int16_t kind=f->walkerType;
         const int32_t base=kind==Charioteer?*c->charioteerButtonBase:
             kind==Archer?*c->archerButtonBase:*c->infantryButtonBase;
         int reflected=0;
         if(kind==Charioteer && i==1)image=Add32(base,f->moveOrderActive==0?1:6);
-        else if(i==4 && f->deploymentBlocked!=0)image=Add32(base,5);
+        else if(i==4 && f->isAtFort!=0)image=Add32(base,5);
         else{
             image=Add32(base,i);
             const int32_t orientation=*c->mapOrientation;
             const int axis=orientation==OrientationTop || orientation==OrientationBottom;
-            const int alternate=i<4 && f->alternateOrder!=0;
+            const int alternate=i<4 && f->layoutToggled!=0;
             reflected=alternate!=axis;
         }
         const int32_t x=*c->layout->outerPanel->drawX;

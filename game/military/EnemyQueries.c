@@ -8,6 +8,7 @@
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
 #include "building/BuildingRecord.h"
+#include "military/FormationRecord.h"
 
 enum {
     GridStride = 228,
@@ -55,9 +56,9 @@ void SetEnemiesFleeing(const EnemyQueryContext *c)
 /* Complete C translation of Pharaoh.exe 0x004BA040. */
 void ResetEnemyWalkers(const EnemyQueryContext *c, int32_t formationId)
 {
-    const EnemyFormation *f = &c->formations[formationId];
+    const FormationRecord *f = &c->formations[formationId];
     for (int32_t i = 0; i < FormationMaximumWalkers; ++i) {
-        const int32_t id = f->walkers[i];
+        const int32_t id = f->memberIds[i];
         if (id > 0) {
             WalkerRecord *w = &c->walkers[id];
             if (w->actionState != WalkerActionAttack && w->actionState != WalkerActionCorpse) {
@@ -106,11 +107,11 @@ void UpdateSoldierStrength(const EnemyQueryContext *c)
 {
     memset(c->soldierStrength, 0, StrengthSize);
     for (int32_t id = 1; id <= MaximumLegions; ++id) {
-        const EnemyFormation *f = &c->formations[id];
-        if (f->inUse != 1 || f->isLegion == 0)
+        const FormationRecord *f = &c->formations[id];
+        if (f->state != 1 || f->isLegion == 0)
             continue;
         for (int32_t ring = 0; ring < StrengthRings; ++ring)
-            if (f->numWalkers > ring * SoldiersPerRing)
+            if (f->memberCount > ring * SoldiersPerRing)
                 AddSoldierStrength(c, f->x, f->y, MaximumStrengthRadius - ring, 1);
     }
 }
@@ -154,7 +155,7 @@ int32_t GetMaximumSoldierStrength(const EnemyQueryContext *c,
 }
 
 /* One pass of the target search over all buildings in use. */
-static void FindTarget(const EnemyQueryContext *c, const EnemyFormation *f,
+static void FindTarget(const EnemyQueryContext *c, const FormationRecord *f,
     const int16_t *types, int32_t *bestIndex, int32_t *bestDistance, int32_t *bestId)
 {
     for (int32_t id = 1; id < BuildingRecordCount; ++id) {
@@ -189,7 +190,7 @@ static void FindTarget(const EnemyQueryContext *c, const EnemyFormation *f,
 /* Complete C translation of Pharaoh.exe 0x004BA3B0. */
 uint8_t SetEnemyTargetBuilding(const EnemyQueryContext *c, int32_t formationId)
 {
-    EnemyFormation *f = &c->formations[formationId];
+    FormationRecord *f = &c->formations[formationId];
     int32_t kind = f->attackType, bestIndex = AttackListLength;
     int32_t bestDistance = AttackStartDistance, bestId = 0;
     const BuildingRecord *b;

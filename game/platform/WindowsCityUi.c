@@ -58,6 +58,7 @@
 #include "ui/BuildingWarningLive.h"
 #include "building/RecordLeafQueries.h"
 #include "building/PercentageCaption.h"
+#include "military/FormationRecord.h"
 #include "ui/ActiveTooltipLive.h"
 #include "runtime/PendingUiState.h"
 #include "platform/WindowsMenuState.h"
@@ -1123,7 +1124,7 @@ int32_t WindowsCityUiBeginFrame(WindowsStartupHost *h,
     u->minimapWalkers=(MinimapWalkers){.walkers=saved->view.walkers,
         .formations=SavedSceneNativeSymbol(saved,
             SceneNativeFormations,
-            ArmyFormationCount*sizeof(ArmyFormation)),
+            ArmyFormationCount*sizeof(FormationRecord)),
         .overlay=scene->overlay};
     u->walkerOverlay=(WalkerOverlayContext){scene->overlay,saved->view.currentPlayer,
         saved->view.walkers,saved->view.buildings,saved->view.players};
@@ -1643,7 +1644,7 @@ int32_t WindowsCityUiIngameDispatch(WindowsStartupHost *h,
                 .messageCount=messageState->messagesUsed,
                 .scrollLimit=messageState->scrollPosition,
                 .scrollIndex=messageState->listScroll,.layouts=queue->layouts,
-                .formations=(const CityProblemFormation *)(const void *)saved->destinations[24],
+                .formations=saved->destinations[24],
                 .gridOrigin=&geometry->gridStart,.currentYear=year,
                 .problemIndex=&messageUi->problemIndex,
                 .problemCount=&messageUi->specialPresent,
@@ -4555,8 +4556,8 @@ static void EditorPanelEvents(struct WindowsCityUi *u,int32_t action)
         sizeof(ScenarioEventObject));
     const int32_t *const year=EditorNative(u,SceneNativeCurrentYear,4);
     const int32_t *const month=EditorNative(u,SceneNativeCurrentMonth,4);
-    const ArmyFormation *const formations=EditorNative(u,
-        SceneNativeFormations,50u*sizeof(ArmyFormation));
+    const FormationRecord *const formations=EditorNative(u,
+        SceneNativeFormations,50u*sizeof(FormationRecord));
     if(m==NULL||s==NULL||o==NULL||year==NULL||month==NULL||formations==NULL) return;
     memcpy(&list,o,offsetof(EditorEventList,currentYear));
     list.currentYear=*year;list.scenarioStartYear=m->startYear;list.currentMonth=*month;

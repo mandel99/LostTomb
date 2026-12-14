@@ -7,15 +7,8 @@
 #include "ui/WarningIds.h"
 #include "military/FormationIds.h"
 #include "walker/WalkerTypeIds.h"
+#include "military/FormationRecord.h"
 
-_Static_assert(sizeof(NativeLegionRecord)==144,"native formation stride");
-_Static_assert(offsetof(NativeLegionRecord,standardWalkerId)==64 &&
-    offsetof(NativeLegionRecord,cursedBySeth)==100 &&
-    offsetof(NativeLegionRecord,monthsLowMorale)==102 &&
-    offsetof(NativeLegionRecord,monthsVeryLowMorale)==115 &&
-    offsetof(NativeLegionRecord,reserved10)==124 &&
-    offsetof(NativeLegionRecord,reserved13)==132,
-    "native order formation overlays");
 _Static_assert(sizeof(WalkerRecord)==388 &&
     offsetof(WalkerRecord,alternativeLocationIndex)==0 &&
     offsetof(WalkerRecord,targetWalkerId)==130 &&
@@ -220,15 +213,9 @@ int32_t LegionWaterFarthestOnLine(
     *resultX=bestX;*resultY=bestY;return best;
 }
 
-static volatile uint32_t *FormationDword(volatile NativeLegionRecord *f,uint32_t offset)
-{return (volatile uint32_t *)((volatile uint8_t *)f+offset);}
-static volatile int16_t *FormationWord(volatile NativeLegionRecord *f,uint32_t offset)
-{return (volatile int16_t *)((volatile uint8_t *)f+offset);}
-static volatile int32_t *WalkerTargetY(volatile WalkerRecord *w)
-{return (volatile int32_t *)((volatile uint8_t *)w+320u);}
 
 static int OrderEligible(const NativeLegionOrderContext *c,
-    volatile NativeLegionRecord *f,int32_t id,int skipFighting)
+    volatile FormationRecord *f,int32_t id,int skipFighting)
 {
     const uint8_t action=c->walkers[id].actionState;
     if(action==WalkerActionDying || (skipFighting && action==WalkerActionFighting) ||
@@ -237,7 +224,7 @@ static int OrderEligible(const NativeLegionOrderContext *c,
 }
 
 static void OrderRouteFromFormation(const NativeLegionOrderContext *c,
-    volatile NativeLegionRecord *f)
+    volatile FormationRecord *f)
 {
     const int32_t y=f->y,x=f->x;
     (void)MapRoutingCitizenAccess(c->route.search,x,y,-2,-2);
@@ -248,12 +235,12 @@ uint32_t FormationLegionMoveToNative(
     const NativeLegionOrderContext *c,
     int32_t x,int32_t y,int32_t formationId,uint8_t quiet)
 {
-    volatile NativeLegionRecord *const f=&c->formations[formationId];
+    volatile FormationRecord *const f=&c->formations[formationId];
     if(*c->commandLocked)return 0;
     const int32_t leader=f->standardWalkerId;
     OrderRouteFromFormation(c,f);
     int32_t fromX,fromY;
-    if(*FormationDword(f,132u)!=0){fromY=f->y;fromX=f->x;}
+    if(f->shipWalkerId!=0){fromY=f->y;fromX=f->x;}
     else{fromY=c->walkers[leader].y;fromX=c->walkers[leader].x;}
     if(!LegionCitizenRouteNoFerry(&c->route,fromX,fromY,x,y)){
         CityWarningPost(c->warnings,WarningCompanyCannotReachIntendedDestination);return 0;
@@ -262,10 +249,10 @@ uint32_t FormationLegionMoveToNative(
     if(c->route.search->distance[tile]<=0)return 0;
     if(x==f->x && y==f->y)return 0;
     if(f->cursedBySeth!=0)return 0;
-    f->orderX=(int16_t)x;f->orderY=(int16_t)y;f->deploymentBlocked=0;
+    f->orderX=(int16_t)x;f->orderY=(int16_t)y;f->isAtFort=0;
     if(quiet)return 1;
     if(f->morale<=20)CityWarningPost(c->warnings,WarningCompanyMoraleTooLowRespond);
-    if(f->strengthClass==Charioteer && c->walkers[f->memberIds[0]].actionState==SoldierActionCharging &&
+    if(f->walkerType==Charioteer && c->walkers[f->memberIds[0]].actionState==SoldierActionCharging &&
         *c->buttonParameter!=1){
         for(uint32_t i=0;i<16;++i){
             const int32_t id=f->memberIds[i];if(id==0)break;
@@ -273,8 +260,8 @@ uint32_t FormationLegionMoveToNative(
             if(!OrderEligible(c,f,id,0))continue;
             if(f->monthsLowMorale==1)FormationChangeMoraleNative(c->formations,formationId,10);
             const uint32_t selected=*c->currentWalkerId;
-            w->alternativeLocationIndex=0;w->marchTilesMoved=0;f->movementMode=FormationLayoutCharge;
-            w->movementSpeed=w->x;*WalkerTargetY(w)=w->y;w->actionState=SoldierActionChargeEngaging;
+            w->alternativeLocationIndex=0;w->marchTilesMoved=0;f->layout=FormationLayoutCharge;
+            w->marchLastX=w->x;w->marchLastY=w->y;w->actionState=SoldierActionChargeEngaging;
             c->walkers[selected].animationFrame=0;
         }
     }
@@ -296,7 +283,7 @@ uint32_t FormationLegionAttackNearNative(
     int32_t x,int32_t y,int32_t formationId,uint32_t task)
 {
     static const int32_t delta[9][2]={{-1,-1},{-1,0},{-1,1},{0,-1},{0,0},{0,1},{1,-1},{1,0},{1,1}};
-    volatile NativeLegionRecord *const f=&c->formations[formationId];
+    volatile FormationRecord *const f=&c->formations[formationId];
     const uint8_t blocked=*c->commandLocked;
     const int32_t leader=f->standardWalkerId;
     if(blocked)return 0;
@@ -313,9 +300,9 @@ uint32_t FormationLegionAttackNearNative(
     const int16_t oldX=f->x;
     if(cx==oldX && cy==f->y)return 0;
     if(f->cursedBySeth!=0)return 0;
-    f->orderX=oldX;f->orderY=f->y;f->deploymentBlocked=0;*FormationDword(f,140u)=task;
+    f->orderX=oldX;f->orderY=f->y;f->isAtFort=0;f->targetFormationId=(int32_t)task;
     if(f->morale<=20)CityWarningPost(c->warnings,WarningCompanyMoraleTooLowRespond);
-    if(f->strengthClass==Charioteer && c->walkers[f->memberIds[0]].actionState==SoldierActionCharging &&
+    if(f->walkerType==Charioteer && c->walkers[f->memberIds[0]].actionState==SoldierActionCharging &&
         *c->buttonParameter!=1){
         for(uint32_t i=0;i<16;++i){
             const int32_t id=f->memberIds[i];if(id==0)break;
@@ -323,7 +310,7 @@ uint32_t FormationLegionAttackNearNative(
             if(!OrderEligible(c,f,id,0))continue;
             if(f->monthsLowMorale==1)FormationChangeMoraleNative(c->formations,formationId,10);
             w->alternativeLocationIndex=0;w->marchTilesMoved=0;
-            w->movementSpeed=w->x;*WalkerTargetY(w)=w->y;
+            w->marchLastX=w->x;w->marchLastY=w->y;
             w->actionState=SoldierActionAttacking;w->targetWalkerId=0;
             c->walkers[*c->currentWalkerId].animationFrame=0;
         }
@@ -343,7 +330,7 @@ uint32_t FormationLegionAttackNearNative(
 uint32_t FormationLegionReturnToFortNative(
     const NativeLegionOrderContext *c,int32_t x,int32_t y,int32_t formationId)
 {
-    volatile NativeLegionRecord *const f=&c->formations[formationId];
+    volatile FormationRecord *const f=&c->formations[formationId];
     const uint8_t blocked=*c->commandLocked;
     const int32_t leader=f->standardWalkerId;
     if(blocked)return 0;
@@ -357,16 +344,16 @@ uint32_t FormationLegionReturnToFortNative(
     if(x==f->x && y==f->y)return 0;
     if(f->cursedBySeth!=0)return 0;
     f->orderX=(int16_t)x;f->orderY=(int16_t)y;
-    *FormationWord(f,126u)=1;*FormationWord(f,128u)=0;f->deploymentBlocked=0;
+    f->moveOrderActive=1;f->moveOrderTicks=0;f->isAtFort=0;
     if(f->morale<=20)CityWarningPost(c->warnings,WarningCompanyMoraleTooLowRespond);
-    f->movementMode=FormationLayoutColumn;
+    f->layout=FormationLayoutColumn;
     for(uint32_t i=0;i<16;++i){
         const int32_t id=f->memberIds[i];if(id==0)break;
         volatile WalkerRecord *const w=&c->walkers[id];
         if(!OrderEligible(c,f,id,1))continue;
         if(f->monthsLowMorale==1)FormationChangeMoraleNative(c->formations,formationId,10);
         w->alternativeLocationIndex=0;w->marchTilesMoved=0;
-        w->movementSpeed=w->x;*WalkerTargetY(w)=w->y;w->actionState=SoldierActionCharging;
+        w->marchLastX=w->x;w->marchLastY=w->y;w->actionState=SoldierActionCharging;
         WalkerDetachSlotLink(c->walkers,c->slotWalkers,id);
     }
     return 1;
@@ -376,10 +363,10 @@ uint32_t FormationLegionReturnToFortNative(
 void FormationLegionToStandardNative(
     const NativeLegionOrderContext *c,int32_t formationId,int32_t command)
 {
-    volatile NativeLegionRecord *const f=&c->formations[formationId];
+    volatile FormationRecord *const f=&c->formations[formationId];
     const int32_t leader=f->standardWalkerId;
     int32_t id;
-    if(command!=0 && (id=(int32_t)*FormationDword(f,132u))!=0){
+    if(command!=0 && (id=(int32_t)f->shipWalkerId)!=0){
         volatile WalkerRecord *const w=&c->walkers[id];
         w->actionState=(uint8_t)command;
         int32_t x,y,outX,outY;
@@ -398,7 +385,7 @@ void FormationLegionToStandardNative(
         CityWarningPost(c->warnings,WarningCompanyCannotReachIntendedDestination);return;
     }
     if(c->route.search->distance[tile]<=0 || f->cursedBySeth!=0)return;
-    f->deploymentBlocked=1;
+    f->isAtFort=1;
     for(uint32_t i=0;i<16;++i){
         id=f->memberIds[i];if(id==0)break;
         if(!OrderEligible(c,f,id,1))continue;
@@ -413,9 +400,9 @@ void FormationLegionToStandardNative(
 void LegionReturnButtonNative(const NativeLegionOrderContext *c)
 {
     const uint32_t formationId=*c->selectedFormationId;
-    volatile NativeLegionRecord *const f=&c->formations[formationId];
-    if(f->deploymentStatus>=0 || f->deploymentBlocked==1 || *c->commandLocked!=0)return;
-    if(f->strengthClass==Charioteer && c->walkers[f->memberIds[0]].actionState==SoldierActionCharging &&
+    volatile FormationRecord *const f=&c->formations[formationId];
+    if(f->requestEventId>=0 || f->isAtFort==1 || *c->commandLocked!=0)return;
+    if(f->walkerType==Charioteer && c->walkers[f->memberIds[0]].actionState==SoldierActionCharging &&
         *c->buttonParameter!=1){
         uint32_t selected=*c->currentWalkerId;
         for(uint32_t i=0;i<16;++i){
@@ -428,7 +415,7 @@ void LegionReturnButtonNative(const NativeLegionOrderContext *c)
                 selected=*c->currentWalkerId;
             }
             w->alternativeLocationIndex=0;w->marchTilesMoved=0;
-            w->movementSpeed=w->x;*WalkerTargetY(w)=w->y;w->actionState=SoldierActionDeployed;
+            w->marchLastX=w->x;w->marchLastY=w->y;w->actionState=SoldierActionDeployed;
             c->walkers[selected].animationFrame=0;
         }
     }

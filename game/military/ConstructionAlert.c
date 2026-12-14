@@ -1,6 +1,7 @@
 #include "military/ConstructionAlert.h"
 #include "map/TerrainQueries.h"
 #include "military/FormationIds.h"
+#include "military/FormationRecord.h"
 
 static uint32_t AlertDelta(int32_t a,int32_t b)
 {
@@ -11,9 +12,9 @@ void ConstructionAlertFormations(
     const ConstructionAlertContext *c,int32_t x,int32_t y)
 {
     for(uint32_t index=1;index<50;++index){
-        ConstructionAlertFormation *formation=&c->formations[index];
-        if(formation->state!=FormationStateInUse || formation->native42!=0 ||
-            formation->native69==0 || formation->native28==0)continue;
+        FormationRecord *formation=&c->formations[index];
+        if(formation->state!=FormationStateInUse || formation->isLegion!=0 ||
+            formation->herdKind==0 || formation->memberCount==0)continue;
         int32_t gx=formation->x,gy=formation->y;
         const uint32_t dx=AlertDelta(x,gx);
         *c->distanceX=dx;
@@ -23,6 +24,6 @@ void ConstructionAlertFormations(
         if((int32_t)distance>6)continue;
         formation->alertTicks=50;
         gy=formation->y;gx=formation->x;
-        formation->direction=(uint8_t)MapGeneralDirection(x,y,gx,gy);
+        formation->herdMoveDirection=(uint8_t)MapGeneralDirection(x,y,gx,gy);
     }
 }

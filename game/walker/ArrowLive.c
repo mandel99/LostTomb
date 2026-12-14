@@ -6,6 +6,7 @@
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerMotionIds.h"
 #include "walker/WalkerStateIds.h"
+#include "military/FormationRecord.h"
 
 enum { ArrowMaxTicks = 120,   MaxDefense = 20,
     ArrowGroup = 270 /* 0x00F56424 */ };
@@ -29,21 +30,21 @@ static void ArrowHit(const ArrowLive *c, const ArrowKind *k, int32_t target)
 {
     WalkerRecord *t = &c->walkers[target];
     const int32_t formation = t->formationIndex;
-    NativeLegionRecord *f = &c->formations[formation];
+    FormationRecord *f = &c->formations[formation];
     const int32_t bonus = t->owner == (uint32_t)*c->currentPlayer ? (f->strength + 10) / 20 : 0;
     const int32_t maxDamage = TypeStats(c, t->type)->maximumDamage;
     const int32_t attack = TypeStats(c, c->walkers[*c->currentWalker].type)->missileAttack;
     int32_t defense = TypeStats(c, t->type)->missileDefense + bonus, damage = 0, total;
 
     if (defense >= MaxDefense) defense = MaxDefense;
-    if (f->layoutActive05a && f->strengthClass >= Archer) {
-        if (f->strengthClass <= Infantry) {
+    if (f->allMembersInPlace && f->walkerType >= Archer) {
+        if (f->walkerType <= Infantry) {
             if (!c->facingAway(c->userData, (int8_t)t->attackDirection, f->direction)) defense -= 4;
-            else if (f->movementMode >= FormationLayoutLooseLine && f->movementMode <= FormationLayoutLooseLineTurned) defense += 4;
-            else if (f->movementMode == FormationLayoutMopUp) defense -= 2;
-        } else if (f->strengthClass == Charioteer) {
+            else if (f->layout >= FormationLayoutLooseLine && f->layout <= FormationLayoutLooseLineTurned) defense += 4;
+            else if (f->layout == FormationLayoutMopUp) defense -= 2;
+        } else if (f->walkerType == Charioteer) {
             if (!c->facingAway(c->userData, (int8_t)t->attackDirection, f->direction)) defense -= 4;
-            else if (f->movementMode == FormationLayoutMopUp) defense -= 2;
+            else if (f->layout == FormationLayoutMopUp) defense -= 2;
         }
     }
     if (defense < 0) defense = 0;
@@ -128,7 +129,7 @@ static void JavelinHit(const JavelinLive *c, int32_t target,
     const int32_t targetFormation = t->formationIndex;
     const int32_t type = t->type;
     const int32_t attacker = shooter->type == Ballista ? Ballista
-        : shooter->type == Warship ? Warship : c->formations[shooterFormation].strengthClass;
+        : shooter->type == Warship ? Warship : c->formations[shooterFormation].walkerType;
     const int32_t maxDamage = HasHitPoints(type) ? t->maximumHitPoints : WalkerTypeStatsRow(c->walkerTypeStats, type)->maximumDamage;
     const int32_t attack = WalkerTypeStatsRow(c->walkerTypeStats, attacker)->missileAttack;
     int32_t defense = WalkerTypeStatsRow(c->walkerTypeStats, type)->missileDefense, damage = 0;
@@ -159,7 +160,7 @@ static void JavelinHit(const JavelinLive *c, int32_t target,
             c->contactLoss(c->userData, targetFormation);
             if (!c->isDangerousAnimal(c->userData, t->type) && !c->isHerdAnimal(c->userData, t->type) &&
                 t->type != Criminal && shooter->owner == (uint32_t)*c->currentPlayer) {
-                NativeLegionRecord *f = &c->formations[shooterFormation];
+                FormationRecord *f = &c->formations[shooterFormation];
                 const int32_t strength = f->strength + 1;
                 f->strength = (int16_t)(strength >= MaxStrength ? MaxStrength : strength);
             }

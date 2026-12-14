@@ -3,6 +3,7 @@
 #include "runtime/RandomGenerator.h"
 #include "walker/RecordQueries.h"
 #include "scenario/PlayerRecord.h"
+#include "military/FormationRecord.h"
 
 /* Live context of the predator walker actions of table 0x005DC28C. */
 typedef struct PredatorLive {
@@ -24,7 +25,7 @@ typedef struct PredatorLive {
     const uint32_t *currentPlayer;    /* 0x00EAAC28 */
     CityRecord *players;                  /* 0x00EA1870, animals WORD +0x447A */
     const uint32_t *terrain;           /* 0x00AF598C */
-    const uint8_t *formations;         /* 0x00BCB9C8, stride 144 */
+    const FormationRecord *formations;         /* 0x00BCB9C8, stride 144 */
     const int32_t *orientation;        /* 0x00BCA2E0 */
     int32_t *imageDirection;          /* 0x00E94E00 */
     const int32_t (*imageGroups)[2];  /* 0x00F55BB4, stride 8 */

@@ -7,12 +7,13 @@
 #include "military/FormationCounts.h"
 #include "military/LegionOrders.h"
 #include "scenario/PlayerRecord.h"
+#include "military/FormationRecord.h"
 
 
 typedef struct WalkerContactContext {
     WalkerRecord *walkers;                  /* 0x00BCD5F8, stride 0x184 */
     const WalkerTypeProperties *properties;      /* 0x007090CC, stride 0x38 */
-    NativeLegionRecord *formations;              /* 0x00BCB9C8, stride 0x90 */
+    FormationRecord *formations;              /* 0x00BCB9C8, stride 0x90 */
     const FormationCountContext *formationCounts;
     const BuildingRecord *buildings;         /* 0x007999D8, stride 0x108 */
     CityRecord *players;          /* 0x00EA1870 */

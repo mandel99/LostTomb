@@ -15,6 +15,7 @@
 #include "map/OrientationIds.h"
 #include "walker/TerrainUsageIds.h"
 #include "walker/WalkerRecord.h"
+#include "military/FormationRecord.h"
 
 /* 0x00493610 */
 void WalkerUpdateServiceRoaming(
@@ -403,19 +404,6 @@ void TowerSentryMovementTicks(
 }
 _Static_assert(offsetof(BuildingRecord, dockWalkerIds) == 0xae,
     "native dock walker slots layout");
-_Static_assert(sizeof(FormationTotalsRecord) == 0x90 &&
-    offsetof(FormationTotalsRecord, kind) == 4 &&
-    offsetof(FormationTotalsRecord, memberIds) == 8 &&
-    offsetof(FormationTotalsRecord, movementMode) == 0x2a &&
-    offsetof(FormationTotalsRecord, anchorX) == 0x2e &&
-    offsetof(FormationTotalsRecord, homeX) == 0x36 &&
-    offsetof(FormationTotalsRecord, assignmentCursor) == 0x42 &&
-    offsetof(FormationTotalsRecord, missileAttackTimeout) == 0x5e &&
-    offsetof(FormationTotalsRecord, enemyType) == 0x6a &&
-    offsetof(FormationTotalsRecord, direction) == 0x6b &&
-    offsetof(FormationTotalsRecord, previousX) == 0x6c &&
-    offsetof(FormationTotalsRecord, directionDelay) == 0x70,
-    "native formation totals layout");
 
 /* Complete logical-byte C translation of Pharaoh.exe 0x00489970. */
 uint8_t WalkerRouteGetFirstAvailable(
@@ -463,7 +451,7 @@ uint8_t WalkerRouteGetFirstAvailable(
 
 /* Complete C translation of Pharaoh.exe 0x004B77D0. */
 void FormationCalculateLegionTotals(
-    FormationTotalsRecord formations[50],
+    FormationRecord formations[50],
     const WalkerRecord *walkers, int32_t *legionCount,
     int32_t *lastLegionId, int32_t *kind13Count)
 {
@@ -472,13 +460,13 @@ void FormationCalculateLegionTotals(
     *lastLegionId = 0;
     *kind13Count = 0;
     for (formationId = 1; formationId < 50; ++formationId) {
-        FormationTotalsRecord *formation = &formations[formationId];
+        FormationRecord *formation = &formations[formationId];
         int32_t member;
-        if (formation->state != FormationStateInUse || formation->assignmentCursor == 0u)
+        if (formation->state != FormationStateInUse || formation->isLegion == 0u)
             continue;
         ++*legionCount;
         *lastLegionId = formationId;
-        if (formation->kind == Charioteer) ++*kind13Count;
+        if (formation->walkerType == Charioteer) ++*kind13Count;
         if (formation->missileAttackTimeout > 0) continue;
         for (member = 0; member < 16; ++member) {
             const int32_t walkerId = formation->memberIds[member];
@@ -489,8 +477,8 @@ void FormationCalculateLegionTotals(
                 walker->actionState != WalkerActionWaitingForFerry &&
                 walker->actionState != SoldierActionJoiningLegion &&
                 walker->actionState != SoldierActionJoiningFromAcademy) {
-                formation->anchorX = walker->x;
-                formation->anchorY = walker->y;
+                formation->x = walker->x;
+                formation->y = walker->y;
                 break;
             }
         }
@@ -499,12 +487,12 @@ void FormationCalculateLegionTotals(
 
 /* Complete full-EAX C translation of Pharaoh.exe 0x004B6FF0. */
 int32_t FormationAllocateGroup(
-    FormationTotalsRecord formations[50], uint16_t kind,
+    FormationRecord formations[50], uint16_t kind,
     int32_t mode, int32_t orientation, uint16_t x, uint16_t y)
 {
     int32_t formationId;
     for (formationId = 10; formationId < 50; ++formationId) {
-        FormationTotalsRecord *formation = &formations[formationId];
+        FormationRecord *formation = &formations[formationId];
         if (formation->state != FormationStateUnused) continue;
         if (formation->herdKind != 0) {
             formation->state = 1;
@@ -513,13 +501,13 @@ int32_t FormationAllocateGroup(
         formation->homeX = (int16_t)x;
         formation->homeY = (int16_t)y;
         formation->state = 1;
-        formation->assignmentCursor = 0;
+        formation->isLegion = 0;
         formation->owner = 0;
-        formation->kind = (int16_t)kind;
+        formation->walkerType = (int16_t)kind;
         formation->legionId = (uint8_t)(formationId - 10);
         if (mode == FormationLayoutEnemyDoubleLine)
             mode = (orientation == OrientationTop || orientation == OrientationBottom) ? FormationLayoutTightLine : FormationLayoutTightLineTurned;
-        formation->movementMode = (int16_t)mode;
+        formation->layout = (int16_t)mode;
         formation->morale = 100;
         return formationId;
     }
@@ -528,56 +516,56 @@ int32_t FormationAllocateGroup(
 
 /* Complete C translation of Pharaoh.exe 0x004B8130. */
 void FormationUpdateDirections(
-    FormationTotalsRecord formations[50],
+    FormationRecord formations[50],
     const WalkerRecord walkers[WalkerRecordCount])
 {
     int32_t formationId;
     /* Formation 0 is never in use; the native starts at formation 1. */
     for (formationId = 1; formationId < 50; ++formationId) {
-        FormationTotalsRecord *formation = &formations[formationId];
+        FormationRecord *formation = &formations[formationId];
         int32_t dx, dy;
         if (formation->state != FormationStateInUse || formation->herdKind != 0)
             continue;
-        dx = formation->anchorX < formation->previousX
-            ? formation->previousX - formation->anchorX
-            : formation->anchorX - formation->previousX;
-        dy = formation->anchorY < formation->previousY
-            ? formation->previousY - formation->anchorY
-            : formation->anchorY - formation->previousY;
+        dx = formation->x < formation->previousX
+            ? formation->previousX - formation->x
+            : formation->x - formation->previousX;
+        dy = formation->y < formation->previousY
+            ? formation->previousY - formation->y
+            : formation->y - formation->previousY;
         if (formation->directionDelay != 0) {
             --formation->directionDelay;
         } else if (formation->missileFired != 0) {
             formation->direction = walkers[formation->memberIds[0]].direction;
         } else {
-            const int16_t mode = formation->movementMode;
+            const int16_t mode = formation->layout;
             if (mode != FormationLayoutMopUp && mode != FormationLayoutAtRest && mode != FormationLayoutMob && mode != 9 && mode != 12) {
                 if (mode == FormationLayoutTightLine || mode == FormationLayoutLooseLine) {
-                    if (formation->anchorY < formation->previousY)
+                    if (formation->y < formation->previousY)
                         formation->direction = WalkerDirectionTop;
-                    else if (formation->previousY < formation->anchorY)
+                    else if (formation->previousY < formation->y)
                         formation->direction = WalkerDirectionBottom;
                 } else if (mode == FormationLayoutTightLineTurned || mode == FormationLayoutLooseLineTurned) {
-                    if (formation->anchorX < formation->previousX)
+                    if (formation->x < formation->previousX)
                         formation->direction = WalkerDirectionLeft;
-                    else if (formation->previousX < formation->anchorX)
+                    else if (formation->previousX < formation->x)
                         formation->direction = WalkerDirectionRight;
                 } else if (mode == FormationLayoutColumn || mode == 5) {
                     if (dy < dx) {
-                        if (formation->anchorX < formation->previousX)
+                        if (formation->x < formation->previousX)
                             formation->direction = WalkerDirectionLeft;
-                        else if (formation->previousX < formation->anchorX)
+                        else if (formation->previousX < formation->x)
                             formation->direction = WalkerDirectionRight;
                     } else {
-                        if (formation->anchorY < formation->previousY)
+                        if (formation->y < formation->previousY)
                             formation->direction = WalkerDirectionTop;
-                        else if (formation->previousY < formation->anchorY)
+                        else if (formation->previousY < formation->y)
                             formation->direction = WalkerDirectionBottom;
                     }
                 }
             }
         }
-        formation->previousX = formation->anchorX;
-        formation->previousY = formation->anchorY;
+        formation->previousX = formation->x;
+        formation->previousY = formation->y;
     }
 }
 
@@ -1622,7 +1610,7 @@ static void WalkerAssignName(WalkerRecord *walker,
 /* Complete zero-callee C translation of Pharaoh.exe 0x004B5AF0. */
 void WalkerNameSet(
     WalkerRecord *walkers,
-    const FormationTotalsRecord formations[50],
+    const FormationRecord formations[50],
     WalkerNameCounters *counters, int32_t walkerId)
 {
     WalkerRecord *walker = &walkers[walkerId];
@@ -1803,7 +1791,7 @@ void WalkerInitScenario(
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004B8290. */
 void FormationClearAll(
-    FormationTotalsRecord formations[50], int32_t *lastIdInUse,
+    FormationRecord formations[50], int32_t *lastIdInUse,
     int32_t *reservedCount, int32_t *legionCount)
 {
     int32_t formationId;

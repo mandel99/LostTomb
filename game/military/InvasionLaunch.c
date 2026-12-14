@@ -12,6 +12,7 @@
 #include "walker/RecordQueries.h"
 #include "walker/WalkerTypeIds.h"
 #include "military/FormationIds.h"
+#include "military/FormationRecord.h"
 
 
 static WalkerRecord *Walker(const InvasionLaunchContext *c, int32_t id)
@@ -19,11 +20,9 @@ static WalkerRecord *Walker(const InvasionLaunchContext *c, int32_t id)
     return c->walkers + id;
 }
 
-/* formationFields views the formation records from their homeY field (0x00BCBA00). */
-static ArmyFormation *FormationRecord(const InvasionLaunchContext *c, int32_t id)
+static FormationRecord *FormationAt(const InvasionLaunchContext *c, int32_t id)
 {
-    return (ArmyFormation *)(void *)(c->formationFields
-        - offsetof(ArmyFormation, homeY)) + id;
+    return c->formations + id;
 }
 
 static void NextCounter(const InvasionLaunchContext *c)
@@ -267,15 +266,15 @@ int32_t InvasionLaunch(const InvasionLaunchContext *c,
         }
         for (int32_t k = 0; k < groups[g]; ++k) {
             const int32_t formation = o->allocateFormation(o->userData, type, rank, direction, x, y);
-            ArmyFormation *f;
+            FormationRecord *f;
             if (formation <= 0) {
                 continue;
             }
-            f = FormationRecord(c, formation);
+            f = FormationAt(c, formation);
             f->attackType = (int16_t)target;
             f->orientation = (uint8_t)direction;
-            f->invasionKind = (uint8_t)kind;
-            f->invasionId = (int16_t)event;
+            f->enemyType = (uint8_t)kind;
+            f->invasionEventId = (int16_t)event;
             f->invasionSequence = (int16_t)*c->invasionCounter;
             for (int32_t j = 0; j < sizes[g][k]; ++j) {
                 const int32_t id = o->createWalker(o->userData, 0, type, x, y, direction);

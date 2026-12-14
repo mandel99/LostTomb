@@ -29,6 +29,7 @@
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
 #include "walker/WalkerRecord.h"
+#include "military/FormationRecord.h"
 
 
 
@@ -43,17 +44,6 @@ typedef struct LifecycleRoute { /* 0x0077DE00, stride 0x6A */
 _Static_assert(sizeof(LifecycleRoute) == 0x6a &&
     offsetof(LifecycleRoute, traderWalkers) == 0x5a, "native route layout");
 
-typedef struct LifecycleFormation { /* 0x00BCB9C8, stride 0x90 */
-    uint8_t inUse;
-    uint8_t reserved[0x3f];
-    int16_t walkerSlot40;
-    uint8_t reserved2[0x84 - 0x42];
-    int32_t mountedWalker;
-    uint8_t reserved3[8];
-} LifecycleFormation;
-_Static_assert(sizeof(LifecycleFormation) == 0x90 &&
-    offsetof(LifecycleFormation, walkerSlot40) == 0x40 &&
-    offsetof(LifecycleFormation, mountedWalker) == 0x84, "native formation layout");
 
 typedef struct LifecycleSlot2c { uint8_t active; uint8_t reserved[0x2b]; } LifecycleSlot2c;
 typedef struct LifecycleSlotC4 { uint8_t active; uint8_t reserved[0xc3]; } LifecycleSlotC4;
@@ -101,7 +91,7 @@ typedef struct LifecycleContext {
     const int32_t *currentWalkerId;      /* 0x00D056F8 */
     CityRecord *cities;          /* 0x00EA1870 */
     const uint32_t *currentPlayer;
-    LifecycleFormation *formations; /* 0x00BCB9C8 */
+    FormationRecord *formations; /* 0x00BCB9C8 */
     int32_t *legionCount, *lastLegionId; /* 0x00BCB9B4, 0x00BCB9B8 */
     int32_t *kind13Count;                /* current player record + 4698h */
     DynamicQueueSlot *dockQueues; /* 0x009783A4 */

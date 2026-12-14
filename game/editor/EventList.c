@@ -6,6 +6,7 @@
 #include <string.h>
 #include "walker/WalkerStateIds.h"
 #include "military/FormationIds.h"
+#include "military/FormationRecord.h"
 
 enum {
     EventFlagChainOnly = 1,
@@ -136,10 +137,10 @@ static bool InvasionReferenced(const EditorEventList *list,
     int32_t index)
 {
     for (int32_t id = 1; id < EventFormationCount; ++id) {
-        const ArmyFormation *formation = &list->formations[id];
+        const FormationRecord *formation = &list->formations[id];
         if (formation->state == FormationStateInUse && formation->isLegion == 0u &&
             formation->herdKind == 0u &&
-            (int32_t)formation->invasionId == index) return true;
+            (int32_t)formation->invasionEventId == index) return true;
     }
     for (int32_t id = 1; id < EventWalkerCount; ++id) {
         const WalkerRecord *walker = &list->walkers[id];

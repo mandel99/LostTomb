@@ -58,6 +58,7 @@
 #include "building/ConstructionCommit.h"
 #include "building/TempleImages.h"
 #include "map/FerryRouting.h"
+#include "military/FormationRecord.h"
 #include "walker/WalkerRecord.h"
 #include "building/BuildingRecord.h"
 #include "scenario/PlayerRecord.h"
@@ -2118,7 +2119,7 @@ static int GodEffectsBind(WindowsSimulation *s, GodEffectBinding *b)
         .gridStart = pyramid != NULL ? pyramid->gridStart : NULL, .surface = surface,
         .segmentBlocked = pyramid != NULL ? pyramid->segmentBlocked : NULL,
         .lifecycle = &s->lifecycle,
-        .formations = (GodFormation *)Native(s, SceneNativeFormations, 0x80),
+        .formations = Native(s, SceneNativeFormations, 0x80),
         .crtRandom = s->random,
         .buildingCountTotal = (const int32_t *)(const void *)counts->total,
         .industryActiveCount = Native(s, SceneNativeIndustryActive, 4),
@@ -2596,7 +2597,7 @@ static void DayStep(void *data, DayTickStep step)
     }
     case DayStepMorale:
         FormationUpdateMoraleLive(
-            (NativeLegionRecord *)(void *)s->saved->destinations[24]);
+            s->saved->destinations[24]);
         return;
     case DayStepRoads:
         MapRefreshRoads(MissionSceneSurface(s->scene));
@@ -3582,9 +3583,9 @@ static void BirdAction(void *data)
 }
 
 static void BindPredators(WindowsSimulation *s, const int32_t (*groups)[2],
-    const uint8_t *formations, const MapSurfaceContext *surface);
+    const FormationRecord *formations, const MapSurfaceContext *surface);
 static void BindPlayerSoldiers(WindowsSimulation *s, const int32_t (*groups)[2],
-    uint8_t *formations, const MapSurfaceContext *surface,
+    FormationRecord *formations, const MapSurfaceContext *surface,
     const SavedGameGeometry *geometry, const uint8_t *alternateImages);
 
 static void HostLocustAction(void *data)
@@ -4262,7 +4263,7 @@ static void BindHunters(WindowsSimulation *s, const int32_t (*groups)[2])
     MapSurfaceContext *surface = MissionSceneSurface(s->scene);
     const SavedGameGeometry *geometry = MissionSceneGeometry(s->scene);
     const uint8_t *climate = Native(s, SceneNativeSavedDifficulty, 1); /* 0x00784CB0 */
-    NativeLegionRecord *formations = Native(s, SceneNativeFormations, 50u * 144u);
+    FormationRecord *formations = Native(s, SceneNativeFormations, 50u * 144u);
     const int32_t *stats = (const int32_t *)(const void *)
         ((const uint8_t *)s->host->figureModels + 4); /* 0x007090D0 */
     if (climate == NULL || formations == NULL || s->walkerCreate.ferryQueues == NULL) return;
@@ -4385,7 +4386,7 @@ static void BindHunters(WindowsSimulation *s, const int32_t (*groups)[2])
         .sentryImage = &groups[257][0], .corpseOffsets = walkerCorpseOffsets,
         .terrain = (const uint32_t *)(const void *)v->terrain,
         .freeTileX = ResultCellX(s), .freeTileY = ResultCellY(s),
-        .alertPoint = &((const ArmyFormation *)(const void *)formations)->destinationX, /* 0x00BCBA02 */
+        .alertPoint = &(formations)->destinationX, /* 0x00BCBA02 */
         .players = v->players,
         .properties = (const WalkerTypeProperties *)(const void *)s->host->figureModels,
         .buildings = v->buildings, .walkers = v->walkers};
@@ -4507,7 +4508,7 @@ static void BindSoldiers(WindowsSimulation *s, const int32_t (*groups)[2])
     const SavedSceneViews *v = &s->saved->view;
     MapSurfaceContext *surface = MissionSceneSurface(s->scene);
     const SavedGameGeometry *geometry = MissionSceneGeometry(s->scene);
-    NativeLegionRecord *formations = Native(s, SceneNativeFormations, 50u * 144u);
+    FormationRecord *formations = Native(s, SceneNativeFormations, 50u * 144u);
     uint8_t *manager = Native(s, SceneNativeEventManager, 4);
     const uint8_t *openPlay = SCENARIO_CELL(s, openPlay);
     const int32_t *current = (const int32_t *)(const void *)s->tick.currentPlayer;
@@ -4528,7 +4529,7 @@ static void BindSoldiers(WindowsSimulation *s, const int32_t (*groups)[2])
         .distanceDy = &s->g.distanceY, .resultX = ResultCellX(s),
         .resultY = ResultCellY(s), .path = &s->projectilePath};
     s->combatTarget = (CombatTargetContext){.walkers = v->walkers,
-        .formations = (const ArmyFormation *)(const void *)formations,
+        .formations = formations,
         .projectile = &s->projectilePath, .distanceLimit = &s->g.rangedLimit,
         .distanceDx = &s->g.distanceX, .distanceDy = &s->g.distanceY,
         .resultX = ResultCellX(s), .resultY = ResultCellY(s)};
@@ -4598,7 +4599,7 @@ static void BindSoldiers(WindowsSimulation *s, const int32_t (*groups)[2])
         .imageDirection = &s->g.walkerDirection, .imageGroups = groups,
         .corpseOffsets = walkerCorpseOffsets, .walkers = v->walkers};
     walkerActions[57] = formationSentryAction;
-    BindPlayerSoldiers(s, groups, (uint8_t *)(void *)formations, surface, geometry, openPlay);
+    BindPlayerSoldiers(s, groups, formations, surface, geometry, openPlay);
     walkerActions[43] = enemyArcherAction;
     walkerActions[44] = enemyInfantryAction;
     walkerActions[45] = enemyChariotAction;
@@ -4701,7 +4702,7 @@ static void BindServices(WindowsSimulation *s)
     {
         const uint8_t *climate = Native(s, SceneNativeSavedDifficulty, 1); /* 0x00784CB0 */
         const int16_t *predator = Native(s, SceneNativePredatorKind, 2);
-        const uint8_t *formations = Native(s, SceneNativeFormations, 50u * 144u);
+        const FormationRecord *formations = Native(s, SceneNativeFormations, 50u * 144u);
 
         if (climate != NULL && predator != NULL && formations != NULL) {
             s->animalTerrain = (EditorTerrainKindContext){.modeAllowed = preyTerrain,
@@ -5122,8 +5123,8 @@ static void Bind(WindowsSimulation *s)
             50u*(uint32_t)sizeof(FerryQueueRecord)),
         .groupChildren=(const GroupChildrenRecord *)Native(s,SceneNativeGroupChildren,
             50u*(uint32_t)sizeof(GroupChildrenRecord)),
-        .formations=(const FormationTotalsRecord *)Native(s,SceneNativeFormations,
-            50u*(uint32_t)sizeof(FormationTotalsRecord)),
+        .formations=Native(s,SceneNativeFormations,
+            50u*(uint32_t)sizeof(FormationRecord)),
         .nameCounters=&s->nameCounters,
         .random=s->random,.tileChain=&s->tileChain,
         .traderRecords=Native(s,SceneNativeTraders,(uint32_t)sizeof(TraderRecord)),
@@ -5307,7 +5308,7 @@ static void Bind(WindowsSimulation *s)
             l->walkers=v->walkers;
             l->currentWalkerId=NativeOr(s,SceneNativeCurrentWalker,4,&s->g.currentWalkerId); /* not saved */
             l->formations=Native(s,SceneNativeFormations,
-                50u*(uint32_t)sizeof(FormationTotalsRecord));
+                50u*(uint32_t)sizeof(FormationRecord));
             l->legionCount=Native(s,SceneNativeLegionCount,4);
             l->lastLegionId=Native(s,SceneNativeLastLegionId,4);
             l->kind13Count=(int32_t *)(void *)&bank->kind13Formations; /* 0x00EA5F08 */
@@ -5987,7 +5988,7 @@ int32_t WindowsSimulationBindLegionOrders(WindowsSimulation *s,
     s->legionWater.queueHead = (uint32_t *)(void *)&search->queueHead;
     s->legionWater.queueTail = (uint32_t *)(void *)&search->queueTail;
     s->legionWater.origin = &search->gridStart;
-    out->formations = (NativeLegionRecord *)formations;
+    out->formations = formations;
     out->walkers = s->saved->view.walkers;
     out->slotWalkers = slots;
     out->route = (NativeOrderRouteContext){search, &s->fighting};
@@ -6038,7 +6039,7 @@ void WindowsSimulationBindUndoBackups(WindowsSimulation *s,
     u->farms = s->farmGrowth.draw;                 /* 0x00488E60 */
     u->mausoleum = &MissionSceneMonumentImages(s->scene)->mausoleum; /* 0x004E0C80 */
     u->formations = Native(s, SceneNativeFormations,
-        50u * (uint32_t)sizeof(CityUndoFormation)); /* 0x00BCB9C8 */
+        50u * (uint32_t)sizeof(FormationRecord)); /* 0x00BCB9C8 */
     u->finishedLegions = records == NULL ? NULL : /* 0x006FDCBC */
         (const ConstructionSavedLegion *)(const void *)records->finished.legions;
     u->startedLegions = records == NULL ? NULL : /* 0x006FDCE4 */
@@ -6476,7 +6477,7 @@ static void ArmyLegionTotals(void *data) /* 0x004B77D0 */
 {
     WindowsSimulation *s = data;
     FormationCalculateLegionTotals(
-        (FormationTotalsRecord *)(void *)s->army.formations, s->saved->view.walkers,
+        s->army.formations, s->saved->view.walkers,
         Native(s, SceneNativeLegionCount, 4),
         Native(s, SceneNativeLastLegionId, 4),
         (int32_t *)(void *)&HostArmyPlayer(s)->kind13Formations); /* 0x00EA5F08 */
@@ -6484,7 +6485,7 @@ static void ArmyLegionTotals(void *data) /* 0x004B77D0 */
 static void ArmyDirections(void *data) /* 0x004B8130 */
 {
     WindowsSimulation *s = data;
-    FormationUpdateDirections((FormationTotalsRecord *)(void *)s->army.formations,
+    FormationUpdateDirections(s->army.formations,
         s->saved->view.walkers);
 }
 static void ArmyDamage(void *data) /* 0x004B7920 */
@@ -6528,7 +6529,7 @@ static int ArmyBind(WindowsSimulation *s)
         s->soldierFormations.totals[2] == NULL || s->soldierFormations.totals[3] == NULL ||
         s->landRouting.searchCount == NULL || !WalkerCreateReady(s)) return 0;
     s->armyEnemy = (EnemyQueryContext){.walkers = v->walkers,
-        .formations = (EnemyFormation *)formations,
+        .formations = formations,
         .buildings = v->buildings,
         .soldierStrength = strength, .walkerGrid = v->walkerIds,
         .routingDistance = search->distance, .mapWidth = &s->g.mapWidth,
@@ -6542,7 +6543,7 @@ static int ArmyBind(WindowsSimulation *s)
         .crtRandom = s->random, .postMessage = InvasionPostMessage,
         .buildEnemyRouting = ArmyBuildRouting, .userData = s};
     s->armyLegion = (LegionNativeContext){.buildings = v->buildings,
-        .formations = (NativeLegionRecord *)formations, .walkers = v->walkers,
+        .formations = formations, .walkers = v->walkers,
         .routingDistance = search->distance, .terrain = v->terrain,
         .walkerGrid = v->walkerIds, .mapWidth = &s->g.mapWidth,
         .mapHeight = &s->g.mapHeight, .gridOrigin = &geometry->gridStart,
@@ -6558,7 +6559,7 @@ static int ArmyBind(WindowsSimulation *s)
         ArmyTargetBuilding, ArmyResetWalkers, ArmyFlee, ArmyDestination, ArmyMoveTo,
         ArmyLegionTotals, ArmyFigures, ArmyDirections, ArmyDamage, ArmyMorale,
         ArmyMaxWalkers, ArmyLegionUpdate};
-    s->army = (ArmyUpdateContext){.formations = (ArmyFormation *)formations,
+    s->army = (ArmyUpdateContext){.formations = formations,
         .walkers = v->walkers, .slotWalkers = slots,
         .events = (ScenarioEvent *)(void *)(manager + 4),
         .eventCount = (const int32_t *)(const void *)manager,
@@ -6585,7 +6586,7 @@ static int32_t HerdAllocate(void *data, int32_t type, int32_t mode,
     int32_t orientation, int32_t x, int32_t y)
 {
     WindowsSimulation *const s = data;
-    FormationTotalsRecord *formations =
+    FormationRecord *formations =
         Native(s, SceneNativeFormations, 50u * 144u);
     return FormationAllocateGroup(formations, (uint16_t)type, mode,
         orientation, (uint16_t)x, (uint16_t)y);
@@ -6760,7 +6761,7 @@ static void ScorpionAction(void *data)
 }
 
 static void BindPredators(WindowsSimulation *s, const int32_t (*groups)[2],
-    const uint8_t *formations, const MapSurfaceContext *surface)
+    const FormationRecord *formations, const MapSurfaceContext *surface)
 {
     const SavedSceneViews *v = &s->saved->view;
     s->predator = (PredatorLive){.userData = s, .sound = SoldierSound,
@@ -6824,7 +6825,7 @@ static void PlayerSoldierAction(void *data)
 }
 
 static void BindPlayerSoldiers(WindowsSimulation *s, const int32_t (*groups)[2],
-    uint8_t *formations, const MapSurfaceContext *surface,
+    FormationRecord *formations, const MapSurfaceContext *surface,
     const SavedGameGeometry *geometry, const uint8_t *alternateImages)
 {
     const SavedSceneViews *v = &s->saved->view;
@@ -6847,7 +6848,7 @@ static void BindPlayerSoldiers(WindowsSimulation *s, const int32_t (*groups)[2],
         .formationSpots = soldierFormationSpots,
         .frameTables = soldierFrameTables,
         .figureModels = (const FigureModelRecord *)(const void *)s->host->figureModels,
-        .formations = (ArmyFormation *)(void *)formations, .walkers = v->walkers};
+        .formations = formations, .walkers = v->walkers};
     walkerActions[11] = PlayerSoldierAction;
     walkerActions[12] = PlayerSoldierAction;
     walkerActions[13] = PlayerSoldierAction;
@@ -7406,7 +7407,7 @@ static int InvasionBind(WindowsSimulation *s, InvasionLaunchContext *c,
     InvasionLaunchOperations *o)
 {
     uint8_t *manager = Native(s, SceneNativeEventManager, 4u + 150u * 0x7cu);
-    uint8_t *formations = Native(s, SceneNativeFormations, 50u * 144u);
+    FormationRecord *formations = Native(s, SceneNativeFormations, 50u * 144u);
     const FigureModelRecord *models = s->host->figureModels; /* 0x007090CC */
     CellCollapseContext probe;
     if (manager == NULL || formations == NULL || models == NULL || !WalkerCreateReady(s) ||
@@ -7429,7 +7430,7 @@ static int InvasionBind(WindowsSimulation *s, InvasionLaunchContext *c,
         .kingdomPercentB = &models[KingdomArcherModel].invasionPercentage, .kingdomPercentC = &models[KingdomChariotModel].invasionPercentage,
         .percent = &models[BedouinModel].invasionPercentage,
         .walkers = s->saved->view.walkers,
-        .formationFields = (uint8_t *)(void *)&((ArmyFormation *)(void *)formations)->homeY, /* 0x00BCBA00 */
+        .formations = formations,
         .month = s->day.month, .random = s->host->gameRandomGenerator};
     *o = (InvasionLaunchOperations){.userData = s, .createWalker = InvasionCreate,
         .freeWaterTile = InvasionFreeWater, .nameWalker = InvasionName,
@@ -7762,7 +7763,7 @@ static void BindNaval(WindowsSimulation *s, const int32_t (*groups)[2])
         .waterFarthestOnLine = NavalWaterLine, .waterFindFreeTile = InvasionFreeWater,
         .playSound = NavalSound, .removeRoute = WalkerDetachSlot, .userData = s};
     s->navalTransport = (TransportContext){.walkers = ships,
-        .formations = (TransportFormation *)formations,
+        .formations = formations,
         .properties = s->walkerContact.properties, .gridOrigin = &geometry->gridStart,
         .moveTicks = GathererMove, .removeRoute = WalkerDetachSlot, .userData = s};
     s->navalNavigation = (WalkerNavigationLive2){.walkers = v->walkers,
@@ -7770,8 +7771,7 @@ static void BindNaval(WindowsSimulation *s, const int32_t (*groups)[2])
         .origin = &geometry->gridStart, .width = &s->g.mapWidth, .height = &s->g.mapHeight,
         .resultTile = (int32_t *)(void *)&s->g.serviceCursor,
         .resultX = ResultCellX(s), .resultY = ResultCellY(s),
-        .formationTargets = (const uint8_t *)(const void *)
-            &((const ArmyFormation *)(const void *)formations)->targetFormationId, /* 0x00BCBA54 */
+        .formations = formations,
         .bestDistance = &s->g.rangedLimit, .distanceX = &s->g.distanceX,
         .distanceY = &s->g.distanceY,
         .models = (const FigureModelRecord *)(const void *)s->host->figureModels,
@@ -7780,7 +7780,7 @@ static void BindNaval(WindowsSimulation *s, const int32_t (*groups)[2])
     if (s->wallSentry.walkers != NULL && s->wallTarget.enabled != NULL)
         walkerActions[42] = HostWallSentryAction;
     s->navalScan = (CombatTargetScanContext){.walkers = v->walkers,
-        .formations = (const NativeLegionRecord *)formations,
+        .formations = formations,
         .properties = s->walkerContact.properties,
         .currentWalkerId = s->walkerCycle.currentWalker, .bestDistance = &s->g.rangedLimit,
         .distanceX = &s->g.distanceX, .distanceY = &s->g.distanceY,
@@ -7798,7 +7798,7 @@ static void BindNaval(WindowsSimulation *s, const int32_t (*groups)[2])
         .targetY = ResultCellY(s), .projectiles = &s->projectiles,
         .findTarget = NavalCombatTarget, .divideFault = AnimalDivideFault};
     s->naval = (NavalContext){.walkers = ships,
-        .formations = (NavalFormation *)formations,
+        .formations = formations,
         .properties = s->walkerContact.properties,
         .currentWalkerId = s->walkerCycle.currentWalker,
         .currentPlayer = (const uint32_t *)(const void *)s->tick.currentPlayer,
@@ -8887,7 +8887,7 @@ static int32_t GenFindAcademy(void *data, int32_t formation) /* 0x004B75C0 */
 {
     WindowsSimulation *s = data;
     return FindClosestAcademy(s->saved->view.buildings, s->host->buildingModels,
-        (const ArmyFormation *)(const void *)s->soldierFormations.formations, formation,
+        s->soldierFormations.formations, formation,
         &s->g.distanceX, &s->g.distanceY);
 }
 
@@ -9007,7 +9007,7 @@ static void BindWalkerGeneration(WindowsSimulation *s, const int32_t (*groups)[2
         .monumentSites = legions,
         .gatherResource = NativeOr(s, SceneNativeGatherResource, 4, &s->g.gatherResource)};
     s->genRecruitment = (RecruitmentLiveContext){
-        .formations = (FormationCountRecord *)(void *)s->soldierFormations.formations,
+        .formations = s->soldierFormations.formations,
         .buildings = v->buildings, .walkers = v->walkers, .create = &s->walkerCreate,
         .road = road, .counts = &s->soldierFormations, .resultX = &road->resultX,
         .resultY = &road->resultY, .distanceDx = &s->g.distanceX,

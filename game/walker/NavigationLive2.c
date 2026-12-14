@@ -39,7 +39,7 @@ int32_t WalkerFindNearestEnemyCandidate(WalkerNavigationLive2 *c,int32_t x,int32
         if(!((t>=0x2b&&t<=KingdomSoldier)||t==BedouinInfantry||(uint8_t)WalkerTypeIsDangerousAnimal(t))&&!(w->type==IndigenousNative&&w->actionState==IndigenousNativeActionGoingToAlert))continue;
         int32_t dx=Delta(x,w->x),dy=Delta(y,w->y);*c->distanceX=dx;*c->distanceY=dy;
         int32_t d=dx>=dy?dx:dy;
-        int32_t target=Get32(c->formationTargets+group*0x90);
+        int32_t target=c->formations[group].targetFormationId;
         if(target>0&&w->formationIndex!=target)continue; /* native type pointer +0x56 = record +0x60 */
         if(d>radius)continue;
         if(Get16((const uint8_t *)&w->targetedByWalkerId)!=0)d=(int32_t)((uint32_t)d*2u);

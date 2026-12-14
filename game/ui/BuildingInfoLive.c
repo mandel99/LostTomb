@@ -14,6 +14,7 @@
 #include "walker/WalkerStateIds.h"
 #include "building/BuildMenuIds.h"
 #include "commerce/TradeIds.h"
+#include "military/FormationRecord.h"
 
 _Static_assert(sizeof(BuildingInfoLiveState)==224,"native info state");
 _Static_assert(offsetof(BuildingInfoLiveState,advisorButtons)==48,"advisor DWORDs");
@@ -25,7 +26,6 @@ _Static_assert(offsetof(BuildingInfoLiveState,buildingId)==180,"building DWORD")
 _Static_assert(offsetof(BuildingInfoLiveState,firstDraw)==220,"first draw DWORD");
 _Static_assert(offsetof(BuildingRecord,firstResourceRow)==0xe0,"order scroll DWORD");
 _Static_assert(offsetof(WalkerRecord,formationIndex)==0x60,"formation WORD");
-_Static_assert(offsetof(NativeLegionRecord,deploymentStatus)==0x82,"request WORD");
 _Static_assert(offsetof(BuildingModelRecord,laborers)==0x14,"model labor DWORD");
 
 static int32_t SignedBits(uint32_t x)
@@ -427,7 +427,7 @@ static int SelectableWalker(const BuildingInfoLiveContext *c,
     case WalkerNone:case Explosion:case MapFlag:case Flotsam:case Arrow:case Javelin:case Bolt:case Ballista:case Creature:
     case Seagulls:case Spear:case ChariotRacer:case HunterSpear:return 0;
     case Archer:case Infantry:case Charioteer:case StandardBearer:
-        return c->formations[w->formationIndex].deploymentStatus<0;
+        return c->formations[w->formationIndex].requestEventId<0;
     case Transport:case Warship:return w->requestEventId<0&&w->actionState!=TransportShipActionLeaving; /* WarshipActionLeaving */
     default:return 1;
     }
@@ -575,13 +575,13 @@ static int32_t WindowButtons(BuildingInfoLiveContext *c)
 static void RightClick(BuildingInfoLiveContext *c)
 {
     if(c->window->mode==BuildingInfoModeLegion) {
-        const NativeLegionRecord *f=&c->formations[c->window->formationId];
+        const FormationRecord *f=&c->formations[c->window->formationId];
         if(f->memberCount) {
-            if(f->strengthClass==Charioteer&&f->movementMode==FormationLayoutColumn) {
+            if(f->walkerType==Charioteer&&f->layout==FormationLayoutColumn) {
                 *c->currentWindow=WindowFortLegionCommand;*c->redrawRequested=1;return;
             }
-            if(f->movementMode!=FormationLayoutMopUp) {
-                switch(f->movementMode) {
+            if(f->layout!=FormationLayoutMopUp) {
+                switch(f->layout) {
                 case FormationLayoutTightLine:case FormationLayoutTightLineTurned:*c->buttonParameter=0;break;
                 case FormationLayoutLooseLine:case FormationLayoutLooseLineTurned:*c->buttonParameter=1;break;
                 case FormationLayoutCharge:*c->buttonParameter=2;break;

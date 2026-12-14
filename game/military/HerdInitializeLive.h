@@ -1,5 +1,6 @@
 #pragma once
 #include "military/ArmyUpdate.h"
+#include "military/FormationRecord.h"
 typedef struct HerdSpawnRule {
     int32_t walkerType;
     uint8_t reserved[4];
@@ -23,7 +24,7 @@ typedef struct HerdInitializeLive {
     const HerdSpawnOffset *wideOffsets; /* 0x005CDB78 */
     const uint32_t *terrain; /* 0x00AF598C */
     const int32_t *gridOrigin; /* 0x00BCA2D8 */
-    ArmyFormation *formations; /* 0x00BCB9C8 */
+    FormationRecord *formations; /* 0x00BCB9C8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
     const RandomGeneratorContext *random;
     void *userData;

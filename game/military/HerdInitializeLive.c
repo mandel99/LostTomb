@@ -1,6 +1,7 @@
 #include "military/HerdInitializeLive.h"
 #include "walker/WalkerActionIds.h"
 #include "map/OrientationIds.h"
+#include "military/FormationRecord.h"
 
 static void PushRandom(const RandomGeneratorContext *r)
 {
@@ -33,7 +34,7 @@ static int32_t PointY(const HerdInitializeLive *c,int mode,int i)
 static void InitializeGroup(const HerdInitializeLive *c,int mode,int point,
     int32_t type,int32_t count,int32_t id)
 {
-    ArmyFormation *f=&c->formations[id];
+    FormationRecord *f=&c->formations[id];
     f->destinationX=(int16_t)PointX(c,mode,point);
     f->destinationY=(int16_t)PointY(c,mode,point);
     f->herdAction=0;

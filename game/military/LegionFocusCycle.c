@@ -2,8 +2,8 @@
 #include "military/LegionFocusCycle.h"
 #include "ui/WindowIds.h"
 #include "military/FormationIds.h"
+#include "military/FormationRecord.h"
 
-_Static_assert(sizeof(NativeLegionRecord) == 0x90, "native legion stride");
 
 void LegionFocusNext(LegionFocusCycleContext *c)
 {
@@ -13,12 +13,12 @@ void LegionFocusNext(LegionFocusCycleContext *c)
         return;
     }
     for (int32_t step = 0; step < 6; ++step) {
-        const NativeLegionRecord *l;
+        const FormationRecord *l;
         if (++*c->focusedLegion > 6) {
             *c->focusedLegion = 1;
         }
         l = &c->legions[*c->focusedLegion];
-        if (l->state == FormationStateInUse && ((const uint8_t *)l)[0x69] == 0 && l->kind != 0 && found == 0) {
+        if (l->state == FormationStateInUse && l->herdKind == 0 && l->isLegion != 0 && found == 0) {
             found = *c->focusedLegion;
         }
     }

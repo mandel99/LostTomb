@@ -4,12 +4,9 @@
 #include "military/FormationIds.h"
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(NativeLegionRecord,layoutActive05a)==0x5a && offsetof(NativeLegionRecord,strength)==0x7a &&
-    offsetof(NativeLegionRecord,missileAttackTimeout)==0x5e && offsetof(NativeLegionRecord,enemyType)==0x6a &&
-    offsetof(WalkerRecord,progressOnTile)==0x39 && offsetof(WalkerRecord,maximumHitPoints)==0x12c &&
-    offsetof(WalkerRecord,damage)==0x1d && offsetof(WalkerRecord,owner)==0x0f &&
-    offsetof(NativeLegionRecord,direction)==0x6b && offsetof(NativeLegionRecord,movementMode)==0x2a &&
-    offsetof(NativeLegionRecord,strengthClass)==4,"spear fields");
+#include "military/FormationRecord.h"
+_Static_assert(offsetof(WalkerRecord,progressOnTile)==0x39 && offsetof(WalkerRecord,maximumHitPoints)==0x12c &&
+    offsetof(WalkerRecord,damage)==0x1d && offsetof(WalkerRecord,owner)==0x0f ,"spear fields");
 
 enum { SpearMaxTicks = 120,   MaxDefense = 20,
         EnemyTypeFour = 4 };
@@ -25,7 +22,7 @@ static void SpearHit(const SpearLive *c, WalkerRecord *w, int32_t target, int32_
     WalkerRecord *t = &c->walkers[target];
     int32_t targetFormation = t->formationIndex, type = t->type, bonus = 0, maxDamage = 0, defense, attacker, attack, damage;
     int32_t fromStats = 1; /* the native slot is always written before use */
-    NativeLegionRecord *f;
+    FormationRecord *f;
     if (t->owner == (uint32_t)*c->currentPlayer) {
         if (type >= 11 && type <= Charioteer) {
             bonus = (c->formations[targetFormation].strength + 10) / 20;
@@ -49,14 +46,14 @@ static void SpearHit(const SpearLive *c, WalkerRecord *w, int32_t target, int32_
     }
     attack = TypeStats(c, attacker)->missileAttack;
     f = &c->formations[targetFormation];
-    if (f->layoutActive05a && f->strengthClass >= Archer) {
-        if (f->strengthClass <= Infantry) {
+    if (f->allMembersInPlace && f->walkerType >= Archer) {
+        if (f->walkerType <= Infantry) {
             if (!c->facingAway(c->userData, (int8_t)t->attackDirection, f->direction)) defense -= 4;
-            else if (f->movementMode >= FormationLayoutLooseLine && f->movementMode <= FormationLayoutLooseLineTurned) defense += 4;
-            else if (f->movementMode == FormationLayoutMopUp) defense -= 2;
-        } else if (f->strengthClass == Charioteer) {
+            else if (f->layout >= FormationLayoutLooseLine && f->layout <= FormationLayoutLooseLineTurned) defense += 4;
+            else if (f->layout == FormationLayoutMopUp) defense -= 2;
+        } else if (f->walkerType == Charioteer) {
             if (!c->facingAway(c->userData, (int8_t)t->attackDirection, f->direction)) defense -= 4;
-            else if (f->movementMode == FormationLayoutMopUp) defense -= 2;
+            else if (f->layout == FormationLayoutMopUp) defense -= 2;
         }
     }
     if (defense < 0) defense = 0;
