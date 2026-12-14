@@ -4,7 +4,7 @@
 #include "runtime/RandomGenerator.h"
 #include "core/CrtRandom.h"
 typedef struct WalkerTargetLive {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     const WalkerTypeProperties *properties; /* 0x007090CC */
     const volatile int32_t *enabled; /* 0x00D0563C */
     const volatile int32_t *distance; /* 0x00BCD5EC */
@@ -13,7 +13,7 @@ typedef struct WalkerTargetLive {
 } WalkerTargetLive;
 int32_t WalkerCheckTargetLive(const WalkerTargetLive *,int32_t); /* 00497CF0 */
 typedef struct HerdActionLive {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     int16_t *slotWalkers;
     const MapRingActorSearchContext *search;
     const uint32_t *approachKinds; /* 0x005E4DF0, 3 */

@@ -21,19 +21,19 @@ FIELD(NativeLegionRecord,destinationY,0x3c);
 FIELD(NativeLegionRecord,destinationBuildingId,0x3e);
 FIELD(NativeLegionRecord,recentFight,0x50);
 FIELD(NativeLegionRecord,missileFired,0x5c);
-_Static_assert(sizeof(WalkerQueryRecord)==0x184,"walker stride");
-FIELD(WalkerQueryRecord,shipLandingX,0x30);
-FIELD(WalkerQueryRecord,shipLandingY,0x32);
-FIELD(WalkerQueryRecord,waitTicks,0x36);
-FIELD(WalkerQueryRecord,formationIndex,0x60);
-FIELD(WalkerQueryRecord,indexInFormation,0x62);
-FIELD(WalkerQueryRecord,isGhost,0x65);
-FIELD(WalkerQueryRecord,combatDelay,0x6a);
-FIELD(WalkerQueryRecord,attackTimer,0x6b);
-FIELD(WalkerQueryRecord,targetWalkerId,0x82);
-FIELD(WalkerQueryRecord,targetedByWalkerId,0x84);
-FIELD(WalkerQueryRecord,createdSequence,0x86);
-FIELD(WalkerQueryRecord,targetWalkerCreatedSequence,0x88);
+_Static_assert(sizeof(WalkerRecord)==0x184,"walker stride");
+FIELD(WalkerRecord,shipLandingX,0x30);
+FIELD(WalkerRecord,shipLandingY,0x32);
+FIELD(WalkerRecord,waitTicks,0x36);
+FIELD(WalkerRecord,formationIndex,0x60);
+FIELD(WalkerRecord,indexInFormation,0x62);
+FIELD(WalkerRecord,isGhost,0x65);
+FIELD(WalkerRecord,combatDelay,0x6a);
+FIELD(WalkerRecord,attackTimer,0x6b);
+FIELD(WalkerRecord,targetWalkerId,0x82);
+FIELD(WalkerRecord,targetedByWalkerId,0x84);
+FIELD(WalkerRecord,createdSequence,0x86);
+FIELD(WalkerRecord,targetWalkerCreatedSequence,0x88);
 #undef FIELD
 
 /* x86 low word conversion, independent of signed narrowing implementation. */
@@ -41,21 +41,21 @@ static int16_t Word(int32_t n) {
     uint16_t u=(uint16_t)n;
     return (int16_t)(u<=32767u ? (int32_t)u : (int32_t)u-65536);
 }
-static WalkerQueryRecord *Current(SoldierTickContext *c) {
+static WalkerRecord *Current(SoldierTickContext *c) {
     return &c->walkers[*c->currentWalker];
 }
 static void Detach(SoldierTickContext *c,int32_t id) {
     WalkerDetachSlotLink(c->walkers,c->slotWalkers,id);
 }
-static uint8_t RouteDirection(const WalkerQueryRecord *w) {
+static uint8_t RouteDirection(const WalkerRecord *w) {
     return (uint8_t)MapGeneralDirection(w->x,w->y,w->destinationX,w->destinationY);
 }
-static void FormationDestination(WalkerQueryRecord *w,const NativeLegionRecord *f) {
+static void FormationDestination(WalkerRecord *w,const NativeLegionRecord *f) {
     w->destinationX=Word((int32_t)f->destinationX+w->shipLandingX);
     w->destinationY=Word((int32_t)f->destinationY+w->shipLandingY);
 }
 static void RangedTick(SoldierTickContext *c,NativeLegionRecord *f,int32_t id) {
-    WalkerQueryRecord *w=&c->walkers[id];
+    WalkerRecord *w=&c->walkers[id];
     switch(w->type) {
         case EnemyArcher: case EnemyArcher46: case EnemyArcher51: case EnemyArcher52: case EgyptianArcher: break;
         default: return;
@@ -90,7 +90,7 @@ static void RangedTick(SoldierTickContext *c,NativeLegionRecord *f,int32_t id) {
 /* 0x004991A0: soldier action update; native void interface. */
 void SoldierTickLive(SoldierTickContext *c) {
     int32_t id=*c->currentWalker;
-    WalkerQueryRecord *w=&c->walkers[id];
+    WalkerRecord *w=&c->walkers[id];
     uint8_t type=w->type;
     int32_t formationId=w->formationIndex;
     w->terrainUsage=TerrainUsageAttack;
@@ -179,7 +179,7 @@ void SoldierTickLive(SoldierTickContext *c) {
             target=WalkerFindNearestUnassignedSoldier(c->walkers,w->x,w->y,c->bestDistance,c->distanceDx,c->distanceDy);
             if(target!=0) {
                 id=*c->currentWalker; w=&c->walkers[id];
-                WalkerQueryRecord *t=&c->walkers[target];
+                WalkerRecord *t=&c->walkers[target];
                 w->destinationX=t->x;
                 w->destinationY=t->y;
                 w->targetWalkerId=Word(target);

@@ -1,7 +1,7 @@
 #include "monuments/TempleWorkerLive.h"
 void PyramidTempleWorkerLive(const TempleWorkerLive *c,int32_t building,int32_t walker,uint8_t next){
     const BuildingRecord *b=c->buildings+building;
-    WalkerQueryRecord *w=c->walkers+walker;
+    WalkerRecord *w=c->walkers+walker;
     uint8_t variant=b->pyramidSizeVariant;
     if(!PyramidHasComplexTemple(*c->style,c->templeTypes,variant)){w->actionState=next;return;}
     int32_t cell=(int32_t)((uint32_t)c->templeOffsets[variant]+(uint32_t)b->gridOffset-(uint32_t)*c->gridOrigin);

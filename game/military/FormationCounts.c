@@ -23,17 +23,17 @@ _Static_assert(sizeof(FormationCountRecord)==144 &&
     offsetof(FormationCountRecord,fields.eventId)==120,
     "native formation fields");
 _Static_assert(WalkerRecordCount==2000 &&
-    sizeof(WalkerQueryRecord)==388 &&
-    offsetof(WalkerQueryRecord,type)==10 &&
-    offsetof(WalkerQueryRecord,state)==14 &&
-    offsetof(WalkerQueryRecord,direction)==17 &&
-    offsetof(WalkerQueryRecord,damage)==29 &&
-    offsetof(WalkerQueryRecord,actionState)==56 &&
-    offsetof(WalkerQueryRecord,formationIndex)==96 &&
+    sizeof(WalkerRecord)==388 &&
+    offsetof(WalkerRecord,type)==10 &&
+    offsetof(WalkerRecord,state)==14 &&
+    offsetof(WalkerRecord,direction)==17 &&
+    offsetof(WalkerRecord,damage)==29 &&
+    offsetof(WalkerRecord,actionState)==56 &&
+    offsetof(WalkerRecord,formationIndex)==96 &&
     sizeof(FormationUnitModel)==56 && sizeof(ScenarioEvent)==124,
     "native recount input strides");
 
-static int Eligible(const WalkerQueryRecord *walker)
+static int Eligible(const WalkerRecord *walker)
 {
     uint32_t kind=walker->type;
     if((kind>=Archer && kind<=Charioteer)||(kind>=EnemyArcher && kind<=Enemy53)||kind==KingdomSoldier) return 1;
@@ -55,7 +55,7 @@ void FormationCalculateFigures(const FormationCountContext *c)
         formation->fields.modelTotal=0;
     }
     for(int32_t id=1;id<WalkerRecordCount;++id){
-        WalkerQueryRecord *const walker=&c->walkers[id];
+        WalkerRecord *const walker=&c->walkers[id];
         if(walker->state!=WalkerStateAlive || walker->actionState==WalkerActionDying || !Eligible(walker))
             continue;
         FormationCountRecord *const formation=

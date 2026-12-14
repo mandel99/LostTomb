@@ -3,7 +3,7 @@
 #include "building/TypeQueries.h"
 #include <stdint.h>
 typedef struct TerrainCheckLive {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     const BuildingRecord *buildings; /* 0x007999D8 */
     const int32_t *directionOffsets; /* 0x005F80FC */
     const int16_t *buildingIds; /* 0x00B4E6FC */

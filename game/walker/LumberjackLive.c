@@ -11,7 +11,7 @@ enum { LumberjackFrames = 12, CutTicks = 300, RestTicks = 100, TreeFull = 0xff,
       MapWidth = 228 };
 
 /* Arrival direction 8 = reached, 9 = route lost, 10 = cannot move. */
-static void LumberjackArriveAtTree(const LumberjackLive *c, WalkerQueryRecord *w)
+static void LumberjackArriveAtTree(const LumberjackLive *c, WalkerRecord *w)
 {
     int32_t g = w->gridOffset, other;
     w->actionState = LumberjackActionLookingForTree;
@@ -26,7 +26,7 @@ static void LumberjackArriveAtTree(const LumberjackLive *c, WalkerQueryRecord *w
 void WalkerLumberjackActionLive(const LumberjackLive *c)
 {
     int32_t id = *c->currentWalker, speed, home, direction;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     BuildingRecord *b;
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     w->terrainUsage = TerrainUsagePreferRoads;

@@ -10,7 +10,7 @@ enum {
 };
 
 static int32_t ValidWharfBoat(BuildingRecord *b,
-    int32_t buildingId, const WalkerQueryRecord *walkers,
+    int32_t buildingId, const WalkerRecord *walkers,
     int32_t expectedType)
 {
     const int32_t walkerId = b->shipwrightBoatId;
@@ -28,7 +28,7 @@ static int32_t ValidWharfBoat(BuildingRecord *b,
 /* Complete C translation of Pharaoh.exe 0x00460FB0. */
 uint8_t ShipwrightBoatNeeded(
     BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t *walkerType)
+    const WalkerRecord *walkers, int32_t *walkerType)
 {
     int32_t wharves[3] = {0, 0, 0};
     int32_t boats[3] = {0, 0, 0};

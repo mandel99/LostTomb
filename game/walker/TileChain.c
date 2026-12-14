@@ -3,16 +3,16 @@
 
 #include <stddef.h>
 
-_Static_assert(sizeof(WalkerQueryRecord)==388 &&
-    offsetof(WalkerQueryRecord,nextWalkerIdOnSameTile)==8 &&
-    offsetof(WalkerQueryRecord,gridOffset)==0x20 &&
-    offsetof(WalkerQueryRecord,tileChainOrdinal)==0x8a,
+_Static_assert(sizeof(WalkerRecord)==388 &&
+    offsetof(WalkerRecord,nextWalkerIdOnSameTile)==8 &&
+    offsetof(WalkerRecord,gridOffset)==0x20 &&
+    offsetof(WalkerRecord,tileChainOrdinal)==0x8a,
     "native tile-chain walker fields");
 
 /* Reused MenuDragActorWalkLink C. The native no-operation child is real RET. */
 void WalkerAttachToTile(WalkerTileChainContext *c,int32_t id)
 {
-    WalkerQueryRecord *const walker=&c->walkers[id];
+    WalkerRecord *const walker=&c->walkers[id];
     if(walker->gridOffset>=0){
         int32_t tail=c->gridHeads[walker->gridOffset];
         walker->tileChainOrdinal=0;
@@ -41,7 +41,7 @@ complete:
 /* Reused MenuDragActorWalkUnlink C. */
 void WalkerDetachFromTile(WalkerTileChainContext *c,int32_t id)
 {
-    WalkerQueryRecord *const walker=&c->walkers[id];
+    WalkerRecord *const walker=&c->walkers[id];
     const int32_t tile=walker->gridOffset;
     if(tile<0){ActorWalkingNoOperation();return;}
     int32_t previous=c->gridHeads[tile];
@@ -70,7 +70,7 @@ void WalkerDetachFromTile(WalkerTileChainContext *c,int32_t id)
  * units for native byte/word fields. Bind qualified record/grid types here. */
 void WalkerRefreshTileOrdinal(WalkerTileChainContext *c,int32_t id)
 {
-    WalkerQueryRecord *const walker=&c->walkers[id];
+    WalkerRecord *const walker=&c->walkers[id];
     walker->tileChainOrdinal=0;
     int32_t current=c->gridHeads[walker->gridOffset];
     while(current!=0){

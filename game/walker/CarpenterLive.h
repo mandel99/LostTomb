@@ -44,7 +44,7 @@ typedef struct CarpenterLive {
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
     RandomGeneratorContext random; /* values 0x00D3B364, pool 0x00D3B1C8, index 0x00D3B1C4 */
     BuildingRecord *buildings; /* 0x007999D8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } CarpenterLive;
 void WalkerCarpenterActionLive(const CarpenterLive *c); /* 0x004A7600 */
 
@@ -85,7 +85,7 @@ typedef struct BricklayerLive {
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
     RandomGeneratorContext random; /* values 0x00D3B364, pool 0x00D3B1C8, index 0x00D3B1C4 */
     BuildingRecord *buildings; /* 0x007999D8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } BricklayerLive;
 void WalkerBricklayerActionLive(const BricklayerLive *c); /* 0x004A7EA0 */
 
@@ -147,6 +147,6 @@ typedef struct StonemasonLive {
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
     RandomGeneratorContext random; /* values 0x00D3B364, pool 0x00D3B1C8, index 0x00D3B1C4 */
     BuildingRecord *buildings; /* 0x007999D8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } StonemasonLive;
 void WalkerStonemasonActionLive(const StonemasonLive *c); /* 0x004A8800 */

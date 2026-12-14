@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "building/BuildingRecord.h"
 
 enum {
     BastBuildingCount = 4000,
@@ -8,19 +9,6 @@ enum {
     BastHouseModelBytes = 0x58
 };
 
-typedef struct BastBuilding {
-    uint8_t state;
-    uint8_t reserved[2];
-    uint8_t size;
-    uint8_t reserved2[0x0c];
-    int16_t type;
-    int16_t subtype;
-    uint8_t reserved3[8];
-    int16_t housePopulation;
-    uint8_t reserved4[0x36];
-    int16_t houseInventory[12];
-    uint8_t reserved5[0x9c];
-} BastBuilding;
 
 typedef struct BastHouseModel {
     int32_t reserved[11];
@@ -34,7 +22,7 @@ typedef struct BastHouseModel {
 /* The native walks all BastBuildingCount records (0x007999D8 up
    to 0x0089B6D8) and rereads the resource count on every pass. */
 typedef struct BastBlessingState {
-    BastBuilding *buildings;               /* 0x007999D8 */
+    BuildingRecord *buildings;               /* 0x007999D8 */
     const int32_t *availableResources;           /* 0x00F53E70 */
     const int32_t *availableResourceCount;      /* 0x00F53E6C */
     const BastHouseModel *houseModels;    /* 0x0070CDCC */

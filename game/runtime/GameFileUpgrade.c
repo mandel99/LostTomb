@@ -169,7 +169,7 @@ void GameFileUpgradeBuildingOrientation(
 /* Complete zero-callee C translation of Pharaoh.exe 0x004D3D00. */
 void GameFileRebuildShipWalkerIds(
     UpgradeFormationRecord formations[50],
-    const WalkerQueryRecord walkers[WalkerRecordCount])
+    const WalkerRecord walkers[WalkerRecordCount])
 {
     for (int32_t formation = 0; formation < 50; ++formation) {
         const int32_t walkerId = formations[formation].shipWalkerId;
@@ -179,7 +179,7 @@ void GameFileRebuildShipWalkerIds(
     }
     for (int32_t walkerId = 1; walkerId < WalkerRecordCount;
          ++walkerId) {
-        const WalkerQueryRecord *walker = &walkers[walkerId];
+        const WalkerRecord *walker = &walkers[walkerId];
         if (walker->type == Transport && walker->state == WalkerStateAlive &&
             walker->actionState != WalkerActionDying && walker->hasLegionAboard != 0) {
             formations[walker->shipFormationId].shipWalkerId = walkerId;

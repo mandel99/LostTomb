@@ -20,9 +20,9 @@ static void Cooldown(int16_t *timer)
     *timer = (int16_t)(*timer < 1 ? 0 : *timer - 1);
 }
 
-static WalkerQueryRecord *Walker(const TraderSpawnContext *c, int32_t id)
+static WalkerRecord *Walker(const TraderSpawnContext *c, int32_t id)
 {
-    return (WalkerQueryRecord *)(void *)c->walkers + id;
+    return c->walkers + id;
 }
 
 void TraderSpawnUpdate(const TraderSpawnContext *c,
@@ -93,7 +93,7 @@ void TraderSpawnUpdate(const TraderSpawnContext *c,
         e->traderEntryDelay = ship ? 30 : 4;
         p = Player(c);
         if (ship) {
-            WalkerQueryRecord *w;
+            WalkerRecord *w;
             if (*c->dockCount < 1 || (*c->riverEntryX == -1 && *c->riverEntryY == -1)
                     || p->seaTraderCooldown != 0 || p->raNoTradeMonths >= 1) {
                 continue;

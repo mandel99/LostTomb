@@ -3,11 +3,12 @@
 #include <stdint.h>
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
+#include "walker/WalkerRecord.h"
 
 /* Native state for house criminal spawning (0x00469B90..0x00469E40). */
 typedef struct CriminalContext {
     BuildingRecord *buildings;              /* 0x007999D8, stride 0x108 */
-    uint8_t *walkers;                /* 0x00BCD5F8, stride 0x184 */
+    WalkerRecord *walkers;                /* 0x00BCD5F8, stride 0x184 */
     const int32_t *highestBuilding; /* 0x0078D790 */
     const uint8_t *houseModels;     /* 0x0070CDF8, stride 88, crime base DWORD +0x14 */
     const CityRecord *players;          /* 0x00EA1870 */

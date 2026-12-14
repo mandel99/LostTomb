@@ -6,7 +6,7 @@
 
 enum {  CartGroup = 116 /* 0x00F55F54 */ };
 
-static WalkerQueryRecord *Current(const EntertainerLive *c)
+static WalkerRecord *Current(const EntertainerLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
@@ -31,7 +31,7 @@ static void SetDead(const EntertainerLive *c)
 /* Cross country to the road tile the last road search found. */
 static void LeaveHome(const EntertainerLive *c)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     const int16_t y = (int16_t)*c->resultY;
     w->actionState = EntertainerActionCrossing;
     w->destinationX = (int16_t)*c->resultX;
@@ -43,7 +43,7 @@ static void LeaveHome(const EntertainerLive *c)
 
 static void GoToVenue(const EntertainerLive *c)
 {
-    WalkerQueryRecord *w;
+    WalkerRecord *w;
     const int32_t venue = c->findVenue(c->userData, *c->currentWalker);
     if (venue == 0) {
         SetDead(c);
@@ -64,7 +64,7 @@ static void GoToVenue(const EntertainerLive *c)
 
 void WalkerEntertainerActionLive(const EntertainerLive *c)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     const BuildingRecord *home = &c->buildings[w->buildingId];
     int32_t direction, walk, death;

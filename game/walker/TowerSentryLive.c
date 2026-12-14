@@ -5,14 +5,14 @@
 #include "building/BuildingStateIds.h"
 #include "walker/TerrainUsageIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,type)==0x0A &&
-    offsetof(WalkerQueryRecord,previousDirection)==0x12 &&
-    offsetof(WalkerQueryRecord,attackDirection)==0x13 &&
-    offsetof(WalkerQueryRecord,gridOffset)==0x20 &&
-    offsetof(WalkerQueryRecord,destinationX)==0x24 &&
-    offsetof(WalkerQueryRecord,sourceX)==0x2C &&
-    offsetof(WalkerQueryRecord,criminalTargetId)==0x5E &&
-    offsetof(WalkerQueryRecord,combatDelay)==0x6A, "tower sentry walker fields");
+_Static_assert(offsetof(WalkerRecord,type)==0x0A &&
+    offsetof(WalkerRecord,previousDirection)==0x12 &&
+    offsetof(WalkerRecord,attackDirection)==0x13 &&
+    offsetof(WalkerRecord,gridOffset)==0x20 &&
+    offsetof(WalkerRecord,destinationX)==0x24 &&
+    offsetof(WalkerRecord,sourceX)==0x2C &&
+    offsetof(WalkerRecord,criminalTargetId)==0x5E &&
+    offsetof(WalkerRecord,combatDelay)==0x6A, "tower sentry walker fields");
 _Static_assert(offsetof(BuildingRecord,subtype)==0x12 &&
     offsetof(BuildingRecord,walkerId)==0x2A &&
     sizeof(WalkerTypeProperties)==56, "tower sentry building fields");
@@ -35,7 +35,7 @@ static int LostOrArrived(int32_t direction)
 void WalkerTowerSentryActionLive(const TowerSentryLive *c)
 {
     int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     const BuildingRecord *b;
     int32_t speed, direction, image;
     if ((c->terrain[w->gridOffset] & BlockedTerrain) == BlockedTerrain) {

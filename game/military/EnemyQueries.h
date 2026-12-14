@@ -33,7 +33,7 @@ _Static_assert(sizeof(EnemyFormation) == 0x90 &&
 
 
 typedef struct EnemyQueryContext {
-    WalkerQueryRecord *walkers;              /* 0x00BCD5F8 */
+    WalkerRecord *walkers;              /* 0x00BCD5F8 */
     EnemyFormation *formations;              /* 0x00BCB9C8 */
     const BuildingRecord *buildings;    /* 0x007999D8 */
     uint8_t *soldierStrength;                      /* 0x00A835FC */

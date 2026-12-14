@@ -8,7 +8,7 @@
 
 typedef struct MinimapNativeMetrics {
     BuildingRecord *buildings; /* 0x007999D8 */
-    const WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    const WalkerRecord *walkers; /* 0x00BCD5F8 */
     const uint8_t *mapEdge; /* 0x00B67D1C */
     const int32_t *mapImage; /* 0x00B7482C */
     int32_t *activeSpriteImage; /* 0x00D3B5C0 */

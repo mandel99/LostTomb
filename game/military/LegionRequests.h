@@ -16,7 +16,7 @@ typedef struct TroopRequestDefinition {
 typedef struct LegionRequestContext {
     NativeLegionRecord *formations;                      /* 0x00BCB9C8 */
     size_t formationCount;                                     /* 50 records */
-    WalkerQueryRecord *walkers;                          /* 0x00BCD5F8 */
+    WalkerRecord *walkers;                          /* 0x00BCD5F8 */
     size_t walkerCount;                                        /* 2000 records */
     uint8_t currentPlayer;                                     /* 0x00EAAC28 */
     int32_t *currentWalkerId;                                 /* 0x00D056F8 */

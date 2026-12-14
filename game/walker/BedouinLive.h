@@ -16,6 +16,6 @@ typedef struct BedouinLive {
     const int32_t *fightImage; /* 0x00F56E34 */
     const uint8_t *corpseOffsets; /* 0x005D048C */
     const NativeLegionRecord *formations; /* 0x00BCB9C8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } BedouinLive;
 void WalkerBedouinActionLive(const BedouinLive *c); /* 0x004AF7C0 */

@@ -61,7 +61,7 @@ int32_t MinimapTaxIncomeHeight(
 static bool DeliveryWalkerIsActive(const MinimapNativeMetrics *context,
     int32_t walkerId)
 {
-    const WalkerQueryRecord *walker;
+    const WalkerRecord *walker;
     if (walkerId == 0) return false;
     walker = &context->walkers[walkerId];
     return walker->type == DeliveryMan && walker->actionState == CartPusherActionWaiting &&

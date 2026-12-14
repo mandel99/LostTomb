@@ -165,7 +165,7 @@ typedef int32_t (*ObjectCountFunction)(void *userData, void *object);
    update and the four progress getters directly. */
 typedef struct MonumentStageContext {
     BuildingRecord *buildings; /* 0x007999D8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     const MonumentPartDesc *caesareumParts; /* 0x006FD3BC */
     const MonumentPartDesc *lighthouseParts; /* 0x006DE59C */
     const uint8_t *abuSimbelStageTable; /* 0x0056F348 */
@@ -330,7 +330,7 @@ uint8_t PyramidPartIsPairSecond(
     const int32_t *frontierParts, int32_t frontierCount);
 int32_t PyramidPairWaitingMason(
     const BuildingRecord buildings[BuildingRecordCount],
-    const WalkerQueryRecord walkers[WalkerRecordCount],
+    const WalkerRecord walkers[WalkerRecordCount],
     int32_t buildingId, uint32_t pyramidStyle,
     const MonumentLayoutPair *regularPairs,
     const MonumentLayoutPair *styleFivePairs,
@@ -349,7 +349,7 @@ int32_t CityFindMonumentSlot(
     const int32_t monumentBuildingIds[3], int32_t buildingId);
 void MonumentSpotAttachFigure(
     MonumentSpotAssignment *spot,
-    const WalkerQueryRecord *walkers, int32_t walkerId);
+    const WalkerRecord *walkers, int32_t walkerId);
 void ObeliskCountAssignedWalkers(int32_t walkerType,
     int32_t *count, int32_t buildingId, const BuildingRecord *buildings,
     const ObeliskWorkSpot *smallSpots,
@@ -392,27 +392,27 @@ uint8_t LighthouseHasFreeSpotForType(
 int32_t SunTempleFindWorkForWalker(
     const MonumentWorkAssignment assignments[13],
     const BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t buildingId,
+    const WalkerRecord *walkers, int32_t buildingId,
     int32_t walkerId);
 int32_t LibraryFindWorkForWalker(
     const MonumentWorkAssignment assignments[27],
     const BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t buildingId,
+    const WalkerRecord *walkers, int32_t buildingId,
     int32_t walkerId);
 int32_t AbuSimbelFindWorkForWalker(
     const MonumentWorkAssignment assignments[56],
     const BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t buildingId,
+    const WalkerRecord *walkers, int32_t buildingId,
     int32_t walkerId);
 int32_t CaesareumFindWorkForWalker(
     const MonumentWorkAssignment assignments[27],
     const BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t buildingId,
+    const WalkerRecord *walkers, int32_t buildingId,
     int32_t walkerId);
 int32_t LighthouseFindWorkForWalker(
     const MonumentWorkAssignment assignments[15],
     const BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t buildingId,
+    const WalkerRecord *walkers, int32_t buildingId,
     int32_t walkerId);
 int32_t LibraryFindBuildingForWalker(
     void *object,

@@ -45,7 +45,7 @@ void FerryBoardPassengers(FerryBoardingContext *c, int32_t ferryWalkerId,
     }
     for (int32_t i = 0; i < count; ++i) {
         const int32_t id = RingQueuePop(queue);
-        WalkerQueryRecord *w = &c->walkers[id];
+        WalkerRecord *w = &c->walkers[id];
 
         if (w->state != WalkerStateAlive || w->actionState != ActionWaiting) {
             continue;

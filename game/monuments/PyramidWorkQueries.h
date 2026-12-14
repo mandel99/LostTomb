@@ -27,4 +27,4 @@ void PyramidCollectWorkPieces(
     int32_t *frontierParts, int32_t *frontierCount);
 
 uint8_t PyramidLinkedWorkerActive(
-    const WalkerQueryRecord *walkers, int32_t walkerId, int32_t ownerId);
+    const WalkerRecord *walkers, int32_t walkerId, int32_t ownerId);

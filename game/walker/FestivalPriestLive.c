@@ -6,7 +6,7 @@
 #include "religion/GodIds.h"
 #include "walker/TerrainUsageIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,festivalWaitTicks)==0x164 && offsetof(WalkerQueryRecord,resourceId)==0x0b &&
+_Static_assert(offsetof(WalkerRecord,festivalWaitTicks)==0x164 && offsetof(WalkerRecord,resourceId)==0x0b &&
     offsetof(BuildingRecord,buildingType)==0x10,"festival priest fields");
 
 enum { PriestFrames = 12, PriestDanceTicks = 10, };
@@ -40,7 +40,7 @@ void WalkerFestivalPriestActionLive(const FestivalPriestLive *c)
 {
     int32_t id = *c->currentWalker, home, speed, group, direction;
     uint8_t appearance;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     speed = c->walkerTypeSpeeds[w->type * 14];
     w->useCrossCountry = 0;
     w->maxRoamLength = 0x180;

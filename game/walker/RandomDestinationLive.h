@@ -3,7 +3,7 @@
 #include "runtime/RandomGenerator.h"
 #include "map/TerrainQueries.h"
 typedef struct RandomDestinationContext {
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     RandomGeneratorContext random;
     const uint32_t *terrain;
     const MapRingActorSearchContext *search;
@@ -21,7 +21,7 @@ typedef struct FloodEffectsContext {
     CrtRandom *crtRandom; /* 0x00604950 */
     WalkerCreateContext *create;
     LifecycleContext *lifecycle;
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
 } FloodEffectsContext;
 void FloodSpawnEffectsLive(const FloodEffectsContext *,int32_t,int32_t,int32_t); /* 004BBD40 */
 #include "runtime/DigitalSoundStream.h"
@@ -29,7 +29,7 @@ typedef struct LocustEventContext {
     int32_t *countdown,*ambientFlag;
     const int32_t *currentMonth,*mapWidth,*highestBuilding,*currentPlayer;
     BuildingRecord *buildings;
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     RandomGeneratorContext random;
     WalkerCreateContext *create;
     WalkerTileChainContext *tileChain;

@@ -6,7 +6,7 @@
 typedef struct RecruitmentLiveContext {
     FormationCountRecord *formations;
     BuildingRecord *buildings;
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     WalkerCreateContext *create;
     RoadAccessContext *road;
     const FormationCountContext *counts;

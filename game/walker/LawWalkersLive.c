@@ -5,7 +5,7 @@
 #include "walker/TerrainUsageIds.h"
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(BuildingRecord,walkerId)==0x2a && offsetof(WalkerQueryRecord,targetWalkerId)==0x82,
+_Static_assert(offsetof(BuildingRecord,walkerId)==0x2a && offsetof(WalkerRecord,targetWalkerId)==0x82,
     "law walker fields");
 
 enum { LawFrames = 12, MaxRoam = 0x280, HomeRoadRadius = 2,  };
@@ -17,14 +17,14 @@ static int32_t ConstableHomeRoad(const ConstableLive *c, const BuildingRecord *b
 
 static void ConstableCrossToDestination(const ConstableLive *c, int32_t id)
 {
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     c->setCrossCountry(c->userData, id, w->crossCountryX, w->crossCountryY,
         w->destinationX * 15, w->destinationY * 15, 0);
     c->walkers[*c->currentWalker].roamLength = 0;
 }
 
 /* Native returns to the shared image tail for directions 9 and 10 by killing the walker. */
-static int32_t ConstableBlocked(WalkerQueryRecord *w)
+static int32_t ConstableBlocked(WalkerRecord *w)
 {
     if (w->direction == WalkerDirectionReroute || w->direction == WalkerDirectionLost) {
         w->state = WalkerStateDead;
@@ -37,7 +37,7 @@ static void LocalLawWalkerAction(const ConstableLive *c, const int32_t *walkImag
     const int32_t *attackImage, int32_t constable)
 {
     int32_t id = *c->currentWalker, home, speed, direction, frame;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     const BuildingRecord *b;
     w->terrainUsage = TerrainUsageRoads;
     w->useCrossCountry = 0;
@@ -139,7 +139,7 @@ static void LocalLawWalkerAction(const ConstableLive *c, const int32_t *walkImag
         w = &c->walkers[id];
         if (ConstableBlocked(w)) break;
         if (w->direction == WalkerDirectionArrived) {
-            const WalkerQueryRecord *t = &c->walkers[w->targetWalkerId];
+            const WalkerRecord *t = &c->walkers[w->targetWalkerId];
             w->destinationX = t->x;
             w->destinationY = t->y;
             c->removeRoute(c->userData, id);

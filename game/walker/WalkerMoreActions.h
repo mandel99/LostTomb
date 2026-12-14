@@ -3,7 +3,7 @@
 #include "building/TypeQueries.h"
 
 typedef struct WalkerRoadTurnContext {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8, stride 184 */
+    WalkerRecord *walkers; /* 0x00BCD5F8, stride 184 */
     const int32_t *gridBase; /* 0x00BCA2D8 */
     const uint32_t *terrain; /* 0x00AF598C */
     const int32_t *directions; /* 0x005F80FC */
@@ -11,7 +11,7 @@ typedef struct WalkerRoadTurnContext {
 void WalkerChooseRoadTurn(const WalkerRoadTurnContext *,int32_t); /* 004B21D0 */
 
 typedef struct WalkerFireDispatchContext {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     BuildingRecord *buildings; /* 0x007999D8 */
     const int32_t *burningCount; /* 0x0078D804 */
     const int16_t *burningIds; /* 0x0078DD90 */
@@ -40,6 +40,6 @@ typedef struct FloodWalkerSpawnContext {
     uint32_t *random2_3;            /* 0x00D3B36C */
     WalkerCreateContext *create;
     CrtRandom *crtRandom; /* 0x00604950 */
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
 } FloodWalkerSpawnContext;
 void FloodSpawnWalkers(const FloodWalkerSpawnContext *); /* 004BBC10 */

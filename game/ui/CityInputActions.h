@@ -49,7 +49,7 @@ typedef struct CitySelectionContext {
     const int32_t *gridStart;            /* 0x00BCA2D8 */
     const int32_t *directionDeltas;      /* 0x005F80FC, eight entries */
     const int16_t *walkerHeads;          /* 0x00B350DC */
-    const WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    const WalkerRecord *walkers; /* 0x00BCD5F8 */
     /* Passed only to the legion lookup 0x004B5520. */
     const TransportCursorGrid *legionGrid; /* [scratch] */
     const FormationCountRecord *formations; /* 0x00BCB9C8, 50 x 144 */

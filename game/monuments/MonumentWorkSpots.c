@@ -53,7 +53,7 @@ static void WalkerWorkTick(MonumentWorkSpotContext *context,
     int32_t buildingId, int32_t walkerId, uint8_t doneAction,
     WorkSpotKind kind)
 {
-    WalkerQueryRecord *walker = &context->walkers[walkerId];
+    WalkerRecord *walker = &context->walkers[walkerId];
     MonumentWorkEntry *entry = NULL;
     int32_t stage = WorkStage(context, buildingId, kind);
     int32_t index = kind == WorkSpotCaesareum ? stage : 0;

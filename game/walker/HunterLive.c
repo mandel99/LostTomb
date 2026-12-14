@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
 #include "building/BuildingStateIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,hunterBuildingId)==0x138 && offsetof(WalkerQueryRecord,actionStateBeforeWait)==0x10 &&
+_Static_assert(offsetof(WalkerRecord,hunterBuildingId)==0x138 && offsetof(WalkerRecord,actionStateBeforeWait)==0x10 &&
     offsetof(BuildingRecord,storedAmount)==0x3c, "hunter fields");
 
 enum { HunterFrames = 12, ShotFrames = 12, SearchRange = 1000, ChaseRange = 6, HomeSearchRange = 100,
@@ -18,12 +18,12 @@ static const int32_t HunterGroups[3][7] = {
     { 0x54, 0x55, 0x56, 0x5a, 0x59, 0x57, 0x58 } };
 enum { GroupWalk, GroupDeath, GroupShoot, GroupCarry, GroupPack, GroupFight, GroupCarryFight };
 
-static WalkerQueryRecord *CurrentHunter(const HunterLive *c)
+static WalkerRecord *CurrentHunter(const HunterLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
 
-static void HunterGoHome(const HunterLive *c, WalkerQueryRecord *w, int32_t action)
+static void HunterGoHome(const HunterLive *c, WalkerRecord *w, int32_t action)
 {
     const BuildingRecord *home = &c->buildings[w->buildingId];
     w->actionState = (uint8_t)action;
@@ -35,7 +35,7 @@ static void HunterGoHome(const HunterLive *c, WalkerQueryRecord *w, int32_t acti
 static void HunterChase(const HunterLive *c, int32_t prey)
 {
     int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id], *p = &c->walkers[prey];
+    WalkerRecord *w = &c->walkers[id], *p = &c->walkers[prey];
     w->destinationX = p->x;
     w->destinationY = p->y;
     w->hunterPreyId = (int16_t)prey;
@@ -48,7 +48,7 @@ static void HunterChase(const HunterLive *c, int32_t prey)
 
 static void HunterCloseIn(const HunterLive *c, int32_t prey)
 {
-    WalkerQueryRecord *w, *p = &c->walkers[prey];
+    WalkerRecord *w, *p = &c->walkers[prey];
     int32_t dx, dy;
     c->removeRoute(c->userData, *c->currentWalker);
     w = CurrentHunter(c);
@@ -68,7 +68,7 @@ static void HunterCloseIn(const HunterLive *c, int32_t prey)
     w->waitTicks = 0;
 }
 
-static void HunterRouteEnd(const HunterLive *c, WalkerQueryRecord *w)
+static void HunterRouteEnd(const HunterLive *c, WalkerRecord *w)
 {
     if (w->direction == Blocked) c->removeRoute(c->userData, *c->currentWalker);
     else if (w->direction == Lost) w->state = WalkerStateDead;
@@ -76,7 +76,7 @@ static void HunterRouteEnd(const HunterLive *c, WalkerQueryRecord *w)
 
 static void HunterImage(const HunterLive *c, int32_t shotFrame)
 {
-    WalkerQueryRecord *w = CurrentHunter(c);
+    WalkerRecord *w = CurrentHunter(c);
     const int32_t *g = HunterGroups[*c->palette < 2 ? *c->palette : 2];
     int32_t direction = (int8_t)w->direction - *c->orientation;
     *c->imageDirection = direction;
@@ -104,7 +104,7 @@ static void HunterImage(const HunterLive *c, int32_t shotFrame)
 void WalkerHunterActionLive(const HunterLive *c)
 {
     int32_t id = *c->currentWalker, speed, prey, wrapped = 0, shotFrame = 0, limit;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     w->terrainUsage = HunterTerrainUsage;
     w->useCrossCountry = 0;
     w->isGhost = 0;
@@ -183,7 +183,7 @@ void WalkerHunterActionLive(const HunterLive *c)
         c->moveTicks(c->userData, id, speed);
         w = CurrentHunter(c);
         if (w->direction == Arrived) {
-            WalkerQueryRecord *p = &c->walkers[w->hunterPreyId];
+            WalkerRecord *p = &c->walkers[w->hunterPreyId];
             if (w->hunterPreyId != 0 && p->gridOffset == w->gridOffset && p->state != WalkerStateUnused &&
                 p->actionState == HunterActionReturning) {
                 p->state = WalkerStateDead;

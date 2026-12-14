@@ -2,13 +2,10 @@
 #include "ui/WindowDrawOperations.h"
 #include "scenario/PlayerRecord.h"
 /* The player records read by the native 0052A250 routine. */
-typedef struct FinancePlayerRecord {
-    CityRecord player;
-} FinancePlayerRecord;
 typedef struct FinanceAdvisorLive {
     WindowGlobals g;
     const WindowDrawOperations *draw;
-    const FinancePlayerRecord *players;
+    const CityRecord *players;
     const int32_t *currentPlayer;   /* 0x00EAAC28 */
     const int32_t *taxRate;         /* 0x00784DDC */
     const int32_t *advisorImageBase; /* 0x00F5681C */

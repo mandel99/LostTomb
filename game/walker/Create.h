@@ -11,7 +11,7 @@
 struct ScenarioInvasionResetContext;
 
 typedef struct WalkerCreateContext {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     const FerryQueueRecord *ferryQueues; /* 0x00EAAF68 */
     const GroupChildrenRecord *groupChildren; /* 0x009784D8 */
     const FormationTotalsRecord *formations; /* 0x00BCB9C8 */

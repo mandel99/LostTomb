@@ -6,7 +6,7 @@
 #include "scenario/PlayerRecord.h"
 
 typedef struct WalkerCombatInitContext {
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     const WalkerTypeProperties *properties; /* 0x007090CC, stride 0x38 */
     CityRecord *players;                              /* 0x00EA1870 */
     const uint32_t *currentPlayer;                /* 0x00EAAC28 */

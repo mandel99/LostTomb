@@ -16,13 +16,13 @@ typedef struct HerdImages {
 static const HerdImages ostrichImages = {195, 196, 197, 198, 199, 195};
 static const HerdImages antelopeImages = {607, 608, 609, 610, 611, 612};
 
-static WalkerQueryRecord *Current(const HerdAnimalContext *c)
+static WalkerRecord *Current(const HerdAnimalContext *c)
 {
     return &c->walkers[*c->currentWalker];
 }
 
 /* Shared entry: 1 when the animation cycle has just ended. */
-static int Begin(const HerdAnimalContext *c, WalkerQueryRecord *w)
+static int Begin(const HerdAnimalContext *c, WalkerRecord *w)
 {
     int16_t *animals = &(c->players + *c->currentPlayer)->animalCount;
     const BuildingRecord *lodge;
@@ -42,14 +42,14 @@ static int Begin(const HerdAnimalContext *c, WalkerQueryRecord *w)
     return 1;
 }
 
-static void WaitFromRandom(const HerdAnimalContext *c, WalkerQueryRecord *w)
+static void WaitFromRandom(const HerdAnimalContext *c, WalkerRecord *w)
 {
     RandomGeneratorAdvance(&c->random);
     w->waitTicks = (int16_t)(c->random.values->random1_15Bit % 150u + 150u);
 }
 
 /* Action 8: choose a grazing animation and its length. */
-static void ChooseGrazing(const HerdAnimalContext *c, WalkerQueryRecord *w)
+static void ChooseGrazing(const HerdAnimalContext *c, WalkerRecord *w)
 {
     RandomGeneratorAdvance(&c->random);
     w->actionState = (uint8_t)((~c->random.values->random1_15Bit & 1u) | AnimalActionResting);
@@ -58,7 +58,7 @@ static void ChooseGrazing(const HerdAnimalContext *c, WalkerQueryRecord *w)
     WaitFromRandom(c, w);
 }
 
-static void Arrived(const HerdAnimalContext *c, WalkerQueryRecord *w)
+static void Arrived(const HerdAnimalContext *c, WalkerRecord *w)
 {
     w->direction = w->previousDirection;
     RandomGeneratorAdvance(&c->random);
@@ -73,7 +73,7 @@ static int LeaveForHerd(const HerdAnimalContext *c, int16_t herd)
     const ArmyFormation *formation = (const ArmyFormation *)(const void *)c->formations + herd;
     const int16_t x = formation->destinationX;
     const int16_t y = formation->destinationY;
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     int32_t spot;
 
     RandomGeneratorAdvance(&c->random);
@@ -90,7 +90,7 @@ static int LeaveForHerd(const HerdAnimalContext *c, int16_t herd)
     return 1;
 }
 
-static void StopLost(WalkerQueryRecord *w)
+static void StopLost(WalkerRecord *w)
 {
     w->direction = w->previousDirection;
     w->actionState = AnimalActionIdle;
@@ -114,7 +114,7 @@ static void React(const HerdAnimalContext *c)
 }
 
 /* Actions the two animals share. Returns 1 when the action ends without an image. */
-static int CommonAction(const HerdAnimalContext *c, WalkerQueryRecord *w,
+static int CommonAction(const HerdAnimalContext *c, WalkerRecord *w,
     int due, uint32_t speed, int16_t herd, int ostrich)
 {
     switch (w->actionState) {
@@ -192,7 +192,7 @@ static int CommonAction(const HerdAnimalContext *c, WalkerQueryRecord *w,
     return 0;
 }
 
-static int Flee(const HerdAnimalContext *c, WalkerQueryRecord *w, uint32_t speed,
+static int Flee(const HerdAnimalContext *c, WalkerRecord *w, uint32_t speed,
     int ostrich)
 {
     w->framesPerImage = ostrich ? 12 : 8;
@@ -224,7 +224,7 @@ static int Flee(const HerdAnimalContext *c, WalkerQueryRecord *w, uint32_t speed
 
 static void Update(const HerdAnimalContext *c, const HerdImages *images, int ostrich)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     const uint32_t speed = (uint32_t)c->properties[w->type].speed;
     const int16_t herd = w->herdTargetId;
     const int due = Begin(c, w);

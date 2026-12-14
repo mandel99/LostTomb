@@ -12,7 +12,7 @@
 
 typedef struct SavedGameUpgradeBindings {
     SavedGameReadContext *read;
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     FormationTotalsRecord *formations;
     WalkerNameCounters *nameCounters;
     UpgradeEmpireCityRecord *empireCities;

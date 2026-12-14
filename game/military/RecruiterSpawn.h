@@ -8,7 +8,7 @@
 
 typedef struct RecruiterSpawnContext {
     BuildingRecord *buildings;       /* 0x007999D8 */
-    WalkerQueryRecord *walkers;          /* 0x00BCD5F8 */
+    WalkerRecord *walkers;          /* 0x00BCD5F8 */
     WalkerCreateContext *walkerCreate;  /* 0x004B4800 */
     RoadAccessContext *roadAccess;      /* 0x00480180 */
     const int32_t *highestBuildingId;         /* 0x0078D790 */

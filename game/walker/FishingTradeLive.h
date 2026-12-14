@@ -4,7 +4,7 @@
 #include "scenario/PlayerRecord.h"
 
 typedef struct FishingTradeLive {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     const BuildingRecord *buildings; /* 0x007999D8 */
     const WalkerPhraseResource *resources; /* 0x0077AF00, stride 0x58 */
     const CityRecord *players; /* 0x00EA1870 */

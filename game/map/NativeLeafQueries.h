@@ -23,7 +23,7 @@ typedef struct NativeMapLeafContext {
 } NativeMapLeafContext;
 
 typedef struct WaterTargetContext {
-    const volatile WalkerQueryRecord *walkers;   /* 0x00BCD5F8 */
+    const volatile WalkerRecord *walkers;   /* 0x00BCD5F8 */
     volatile BuildingRecord *buildings;      /* 0x007999D8 */
     const volatile int16_t *walkerHeads;               /* 0x00B350DC */
     const volatile uint32_t *terrain;                   /* 0x00AF598C */

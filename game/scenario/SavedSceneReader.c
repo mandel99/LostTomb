@@ -248,13 +248,13 @@ _Static_assert(sizeof(LegacyWalkerHeadV6C) == 0x88 &&
     offsetof(LegacyWalkerHeadV6C, carrierStockIndex) == 0x78 &&
     offsetof(LegacyWalkerHeadV6C, targetWalkerId) == 0x80 &&
     offsetof(LegacyWalkerHeadV6C, targetedByWalkerId) == 0x84 &&
-    offsetof(WalkerQueryRecord, displacedPeople) == 0x64 &&
-    offsetof(WalkerQueryRecord, serviceBytes) == 0x66 &&
-    offsetof(WalkerQueryRecord, nameId) == 0x70 &&
-    offsetof(WalkerQueryRecord, terrainUsage) == 0x72 &&
-    offsetof(WalkerQueryRecord, carrierStockIndex) == 0x7a &&
-    offsetof(WalkerQueryRecord, targetWalkerId) == 0x82 &&
-    offsetof(WalkerQueryRecord, createdSequence) == 0x86,
+    offsetof(WalkerRecord, displacedPeople) == 0x64 &&
+    offsetof(WalkerRecord, serviceBytes) == 0x66 &&
+    offsetof(WalkerRecord, nameId) == 0x70 &&
+    offsetof(WalkerRecord, terrainUsage) == 0x72 &&
+    offsetof(WalkerRecord, carrierStockIndex) == 0x7a &&
+    offsetof(WalkerRecord, targetWalkerId) == 0x82 &&
+    offsetof(WalkerRecord, createdSequence) == 0x86,
     "walker version 0x6D upgrade layouts");
 
 /* Widens the byte at 0x63 to a word and moves the fields from 0x64 up. */
@@ -266,7 +266,7 @@ void WalkerUpgradeRecordV6d(void *record, int32_t existed)
         return;
     }
     LegacyWalkerHeadV6C old;
-    WalkerQueryRecord *const w = record;
+    WalkerRecord *const w = record;
     memcpy(&old, record, sizeof old);
     w->displacedPeople = old.displacedPeople;
     w->isGhost = 0;

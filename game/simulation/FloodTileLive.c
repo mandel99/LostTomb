@@ -9,7 +9,7 @@
 
 _Static_assert(sizeof(BuildingRecord)==0x108,"building stride");
 _Static_assert(offsetof(BuildingRecord,demolitionMarked)==0xbf,"flood marker");
-_Static_assert(sizeof(WalkerQueryRecord)==0x184,"walker stride");
+_Static_assert(sizeof(WalkerRecord)==0x184,"walker stride");
 #if UINTPTR_MAX == UINT32_MAX
 _Static_assert(offsetof(FloodTile,gridOffset)==8 && offsetof(FloodTile,isFloodplain)==0x18,"native tile layout");
 _Static_assert(offsetof(FloodList,depth)==8,"native list depth");
@@ -68,9 +68,9 @@ static void MoveStranded(FloodTileLiveContext *c,int32_t offset)
     static const int8_t dx[8]={0,1,1,1,0,-1,-1,-1};
     static const int8_t dy[8]={-1,-1,0,1,1,1,0,-1};
     int32_t id=c->chain->gridHeads[offset];
-    WalkerQueryRecord *w=c->chain->walkers;
+    WalkerRecord *w=c->chain->walkers;
     while(w[id].nextWalkerIdOnSameTile!=id && id!=0) {
-        WalkerQueryRecord *p=&w[id];
+        WalkerRecord *p=&w[id];
         if(StrandedType(p->type)) {
             *c->adjacentTile=(uint32_t)offset;
             MapAdjacentTerrainAny(c->adjacentFlags,c->terrain,offset,4);
@@ -139,7 +139,7 @@ void FloodTileUpdateLive(FloodTileLiveContext *c,
             }
         }
         int32_t walker=c->chain->gridHeads[offset];
-        WalkerQueryRecord *w=c->chain->walkers;
+        WalkerRecord *w=c->chain->walkers;
         while(walker!=0 && w[walker].nextWalkerIdOnSameTile!=walker) {
             if(w[walker].type!=0x0e && w[walker].type!=0x1c)
                 WalkerSetStateDead(w,walker);

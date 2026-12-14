@@ -5,15 +5,15 @@
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(BuildingRecord,immigrantWalkerId)==0x2e && offsetof(BuildingRecord,housePopulation)==0x1c &&
-    offsetof(BuildingRecord,distanceFromEntry)==0x20 && offsetof(WalkerQueryRecord,targetBuildingId)==0x5c &&
-    offsetof(WalkerQueryRecord,crossCountryTerrainTimer)==0x40, "frog fields");
+    offsetof(BuildingRecord,distanceFromEntry)==0x20 && offsetof(WalkerRecord,targetBuildingId)==0x5c &&
+    offsetof(WalkerRecord,crossCountryTerrainTimer)==0x40, "frog fields");
 
 enum { Corpse = 4, Waiting = 8, Hopping = 9, Jumping = 10, FrogFrames = 9, FrogTerrainUsage = 6,
     HomeRoadRadius = 2, HopChance = 50, BlockedWaitTicks = 1, PlagueDivisor = 51, PlagueTickUnit = 16,
     FrogStateReached = 2,
     Arrived = 8, Blocked = 9, Lost = 10,  };
 
-static WalkerQueryRecord *CurrentFrog(const FrogLive *c)
+static WalkerRecord *CurrentFrog(const FrogLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
@@ -27,7 +27,7 @@ static void FrogDebug(const FrogLive *c, const char *format, int32_t id)
 
 static void FrogHop(const FrogLive *c, BuildingRecord *home, int32_t speed)
 {
-    WalkerQueryRecord *w = CurrentFrog(c);
+    WalkerRecord *w = CurrentFrog(c);
     w->isGhost = 0;
     RandomGeneratorAdvance(&c->random);
     if ((int32_t)(c->random.values->random1_15Bit % 100u) < HopChance)
@@ -54,7 +54,7 @@ static void FrogHop(const FrogLive *c, BuildingRecord *home, int32_t speed)
 
 static void FrogJump(const FrogLive *c, BuildingRecord *home)
 {
-    WalkerQueryRecord *w = CurrentFrog(c);
+    WalkerRecord *w = CurrentFrog(c);
     int32_t ticks;
     w->useCrossCountry = 1;
     w->isGhost = 1;
@@ -75,7 +75,7 @@ static void FrogJump(const FrogLive *c, BuildingRecord *home)
 void WalkerFrogActionLive(const FrogLive *c)
 {
     int32_t id = *c->currentWalker, speed, direction;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     BuildingRecord *home;
     w->terrainUsage = FrogTerrainUsage;
     w->cartImageId = 0;

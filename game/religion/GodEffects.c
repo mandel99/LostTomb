@@ -8,6 +8,7 @@
 #include "walker/WalkerMotionIds.h"
 #include "building/BuildingStateIds.h"
 #include "building/BuildingRecord.h"
+#include "walker/WalkerRecord.h"
 
 enum {
     ActionCreated = 8,
@@ -17,8 +18,6 @@ enum {
     TerrainWaterB = 4
 };
 
-_Static_assert(sizeof(GodEffectWalker) == sizeof(WalkerQueryRecord) ,
-    "god effect views cover the shared records");
 
 /* 0x0042FB30: a plague empties the house and marks it sick. */
 void HousePlagueClear(GodEffectContext *c, int32_t buildingId)
@@ -43,15 +42,15 @@ void HousePlagueClear(GodEffectContext *c, int32_t buildingId)
 /* 0x004B1DF0: patrol around the home building, cycling N/E/S/W by 8 tiles. */
 void WalkerPatrolSetTarget(GodEffectContext *c, int32_t walkerId)
 {
-    GodEffectWalker *w = &c->walkers[walkerId];
-    BuildingRecord *home = &c->buildings[w->homeBuilding];
+    WalkerRecord *w = &c->walkers[walkerId];
+    BuildingRecord *home = &c->buildings[w->buildingId];
     const uint8_t cycle = home->walkerRoamDirection;
     int32_t x = home->x, y = home->y;
 
-    w->native39 = 0x0f;
-    w->noDestination = 0;
-    w->native49 = 0xff;
-    w->native48 = 2;
+    w->progressOnTile = 0x0f;
+    w->roamChoseDestination = 0;
+    w->roamTicksUntilTurn = 0xff;
+    w->roamTurnDirection = 2;
     home->walkerRoamDirection = (uint8_t)(cycle + 2u);
     if ((uint8_t)(cycle + 2u) > 6) {
         home->walkerRoamDirection = 0;
@@ -74,7 +73,7 @@ void WalkerPatrolSetTarget(GodEffectContext *c, int32_t walkerId)
         w->destinationY = (int16_t)*c->roadMap->resultY;
         return;
     }
-    w->noDestination = 1;
+    w->roamChoseDestination = 1;
 }
 
 /* 0x0042FE90: the native result is the byte in AL. */
@@ -92,9 +91,9 @@ uint8_t HousePlagueSpawn(GodEffectContext *c, int32_t buildingId)
     walkerId = WalkerCreate(c->walkerCreate, (uint8_t)player, PlaguedCitizen,
         c->buildings[buildingId].x, c->buildings[buildingId].y, WalkerDirectionTop);
     if (walkerId != 0) {
-        GodEffectWalker *w = &c->walkers[walkerId];
+        WalkerRecord *w = &c->walkers[walkerId];
         w->waitTicks = 500;
-        w->homeBuilding = (int16_t)buildingId;
+        w->buildingId = (int16_t)buildingId;
         w->actionState = ActionCreated;
         WalkerPatrolSetTarget(c, walkerId);
     }
@@ -107,15 +106,15 @@ void FrogSpawn(GodEffectContext *c, int32_t buildingId, int32_t x, int32_t y)
     char text[500];
     const int32_t id = WalkerCreate(c->walkerCreate, (uint8_t)*c->currentPlayer,
         Frog, x, y, WalkerDirectionTop);
-    GodEffectWalker *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
 
     w->actionState = ActionCreated;
-    w->targetBuilding = (int16_t)buildingId;
+    w->targetBuildingId = (int16_t)buildingId;
     c->buildings[buildingId].immigrantWalkerId = (int16_t)id;
     RandomGeneratorAdvance(c->random);
     w->waitTicks = (int16_t)(c->random->values->random1_15Bit % 0x96u);
-    w->native64 = 0;
-    w->native72 = 6;
+    w->displacedPeople = 0;
+    w->terrainUsage = 6;
     FormatUnbounded(text, "Created frog %d at: %d, %d, headed for building: %d\n",
         id, x, y, buildingId);
     if (c->debugOutput) {

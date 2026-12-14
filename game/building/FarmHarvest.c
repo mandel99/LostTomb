@@ -63,7 +63,7 @@ int32_t FarmHarvestLoads(
         building->numWorkers = 0;
         walkerId = building->farmLaborerId; /* assigned laborer */
         if (walkerId != 0) {
-            const WalkerQueryRecord *walker = &context->walkers[walkerId];
+            const WalkerRecord *walker = &context->walkers[walkerId];
             if (walker->state != WalkerStateDead &&
                 walker->type == Laborer &&
                 walker->actionState != WalkerOnFerry &&

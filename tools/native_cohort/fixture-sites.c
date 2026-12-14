@@ -405,7 +405,7 @@ static uint32_t fixture_housing_routes(const FixtureCase *f)
  *health=(HouseHealthContext){0};health->buildings=s->buildings;health->house_models=PTR(const HouseModel,0x70cdcc);
  health->players=allocation->players;health->current_player=allocation->current_player;health->difficulty=PTR(const uint8_t,0x784cb0);
  health->random=(RandomGeneratorContext){PTR(RandomGeneratorValues,0xd3b364),PTR(uint32_t,0xd3b1c8),PTR(int32_t,0xd3b1c4)};
- health->search=(MapRingActorSearchContext){s->map->terrain,PTR(const int16_t,0xb350dc),PTR(const WalkerQueryRecord,0xbcd5f8),s->current_tile,s->map->origin,s->map->width,s->map->height};
+ health->search=(MapRingActorSearchContext){s->map->terrain,PTR(const int16_t,0xb350dc),PTR(const WalkerRecord,0xbcd5f8),s->current_tile,s->map->origin,s->map->width,s->map->height};
  allocation->health=health;allocation->house_models=health->house_models;
 
  OccupancyState *occupancy=PTR(OccupancyState,0x2010d000);
@@ -519,7 +519,7 @@ __declspec(dllexport) uint32_t __cdecl fixture_run(const FixtureCase *f)
  }
  if(f->op==3)return SunTempleCanPlace(&placement,PTR(const MonumentImagePart,0x601dd8),(uint32_t)f->extra);
  if(f->op==4){
-  progress.buildings=PTR(BuildingRecord,0x7999d8);progress.walkers=PTR(const WalkerQueryRecord,0xbcd5f8);
+  progress.buildings=PTR(BuildingRecord,0x7999d8);progress.walkers=PTR(const WalkerRecord,0xbcd5f8);
   progress.sun_temple_parts=PTR(const ComplexPartDefinition,0x601de4);
   progress.mausoleum_parts=(const ComplexPartDefinition *)0;
   for(int32_t i=0;i<13;++i){ids[i]=I32(0x596084+16*i);targets[i]=PTR(const int16_t,I32(0x596088+16*i));}
@@ -533,7 +533,7 @@ __declspec(dllexport) uint32_t __cdecl fixture_run(const FixtureCase *f)
  if(f->op==24)return (uint32_t)MapRegionMatchesPredicate(&map,f->x,f->y,f->size,f->extra,
      actual_region_rule,(void *)(uintptr_t)(uint32_t)f->tool,PTR(int32_t,0xd3b4e4),PTR(int32_t,0xd3b4e0));
  if(f->op==25){GameUndoFinishBuild((uint32_t)I32(0xbc9728),PTR(uint32_t,0xbc9684),PTR(int32_t,0xbc9688),PTR(int32_t,0xbc968c),PTR(uint8_t,0xe38dca));return 0;}
- if(f->op==26)return (uint32_t)WalkerEnemyNearBuildingSite(PTR(const WalkerQueryRecord,0xbcd5f8),f->x,f->y,f->size,f->extra);
+ if(f->op==26)return (uint32_t)WalkerEnemyNearBuildingSite(PTR(const WalkerRecord,0xbcd5f8),f->x,f->y,f->size,f->extra);
  if(f->op==27){
   uint32_t base=0xea1870u+(uint32_t)f->tool*0x49d8u;
   uint8_t active=*PTR(const uint8_t,base+2);int32_t editor=I32(0x605a3c);

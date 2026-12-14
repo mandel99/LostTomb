@@ -37,7 +37,7 @@ static void Flee(const ArmyUpdateContext *c, const ArmyFormation *f)
 {
     for (int32_t n = 0; n < 16; ++n) {
         const int32_t walkerId = f->memberIds[n];
-        WalkerQueryRecord *w = &c->walkers[walkerId];
+        WalkerRecord *w = &c->walkers[walkerId];
         if (w->actionState != ActionAttack && w->actionState != ActionCorpse &&
             w->actionState != ActionFleeing) {
             w->actionState = ActionFleeing;
@@ -99,9 +99,9 @@ static void UpdateEnemy(const ArmyUpdateContext *c, ArmyFormation *f,
         f->missileFired = 0;
     }
     for (int32_t n = 0; n < 16; ++n) {
-        const WalkerQueryRecord *w = &c->walkers[f->memberIds[n]];
+        const WalkerRecord *w = &c->walkers[f->memberIds[n]];
         if (w->actionState == ActionAttack) {
-            const WalkerQueryRecord *o = &c->walkers[w->opponentId];
+            const WalkerRecord *o = &c->walkers[w->opponentId];
             if (o->state == WalkerStateAlive && o->actionState != ActionCorpse &&
                 o->type >= Archer && o->type <= Charioteer)
                 f->recentFight = 6;
@@ -264,7 +264,7 @@ static void SpawnAnimal(const ArmyUpdateContext *c, const ArmyFormation *f,
 {
     const int32_t walkerId = WalkerCreate(c->walkerCreate,
         (uint8_t)f->walkerType, f->walkerType, x, y, direction);
-    WalkerQueryRecord *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
     w->actionState = ActionHerdSpawned;
     w->herdTargetId = (int16_t)id;
     w->waitTicks = 10;
@@ -372,7 +372,7 @@ static void UpdateHerd(const ArmyUpdateContext *c, ArmyFormation *f,
     if (!MoveHerd(c, f, id, x, y)) return;
     for (int32_t n = 0; n < 16; ++n) {
         const int32_t walkerId = f->memberIds[n];
-        WalkerQueryRecord *w;
+        WalkerRecord *w;
         if (walkerId <= 0) continue;
         w = &c->walkers[walkerId];
         switch (w->actionState) {

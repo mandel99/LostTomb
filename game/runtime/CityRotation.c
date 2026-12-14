@@ -7,18 +7,18 @@
 #include "ui/WarningIds.h"
 #include "map/OrientationIds.h"
 
-_Static_assert(sizeof(WalkerQueryRecord)==388 &&
+_Static_assert(sizeof(WalkerRecord)==388 &&
     WalkerRecordCount==2000 &&
-    offsetof(WalkerQueryRecord,type)==0x0a &&
-    offsetof(WalkerQueryRecord,x)==0x14 &&
-    offsetof(WalkerQueryRecord,previousX)==0x18 &&
-    offsetof(WalkerQueryRecord,gridOffset)==0x20 &&
-    offsetof(WalkerQueryRecord,destinationX)==0x24 &&
-    offsetof(WalkerQueryRecord,sourceX)==0x2c &&
-    offsetof(WalkerQueryRecord,actionState)==0x38 &&
-    offsetof(WalkerQueryRecord,progressOnTile)==0x39 &&
-    offsetof(WalkerQueryRecord,crossCountryX)==0x4a &&
-    offsetof(WalkerQueryRecord,buildingId)==0x5a,
+    offsetof(WalkerRecord,type)==0x0a &&
+    offsetof(WalkerRecord,x)==0x14 &&
+    offsetof(WalkerRecord,previousX)==0x18 &&
+    offsetof(WalkerRecord,gridOffset)==0x20 &&
+    offsetof(WalkerRecord,destinationX)==0x24 &&
+    offsetof(WalkerRecord,sourceX)==0x2c &&
+    offsetof(WalkerRecord,actionState)==0x38 &&
+    offsetof(WalkerRecord,progressOnTile)==0x39 &&
+    offsetof(WalkerRecord,crossCountryX)==0x4a &&
+    offsetof(WalkerRecord,buildingId)==0x5a,
     "native rotation walker fields");
 _Static_assert(sizeof(BuildingRecord)==264 &&
     offsetof(BuildingRecord,x)==6 &&
@@ -77,9 +77,9 @@ void CityViewRotateRight(CityRotationContext *c)
  * every BYTE/WORD store, the global-current-walker loads and call order. */
 void CityRotationRepairSentries(CityRotationWalkerContext *c)
 {
-    WalkerQueryRecord *const walkers=c->tileChain->walkers;
+    WalkerRecord *const walkers=c->tileChain->walkers;
     for(int32_t id=1;id<WalkerRecordCount;++id) {
-        WalkerQueryRecord *const w=&walkers[id];
+        WalkerRecord *const w=&walkers[id];
         if(w->type!=Sentry || c->markedTiles[w->gridOffset]==0)continue;
         const int32_t found=MapFindUnmarkedTileWithinRadius(
             c->markedTiles,*c->origin,*c->width,*c->height,
@@ -106,7 +106,7 @@ void CityRotationRepairSentries(CityRotationWalkerContext *c)
             w->crossCountryY=(int16_t)((uint32_t)y*15u);
             w->gridOffset=(int32_t)((uint32_t)*c->origin+(uint32_t)x+(uint32_t)y*228u);
             WalkerAttachToTile(c->tileChain,id);
-            WalkerQueryRecord *const current=&walkers[*c->currentWalker];
+            WalkerRecord *const current=&walkers[*c->currentWalker];
             current->actionState=WallSentryActionReturning;
             current->destinationX=current->sourceX;
             current->destinationY=current->sourceY;

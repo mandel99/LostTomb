@@ -3,10 +3,10 @@
 #include <stddef.h>
 #include <string.h>
 #include "walker/WalkerStateIds.h"
-_Static_assert(sizeof(WalkerQueryRecord)==0x184,"walker stride");
-_Static_assert(offsetof(WalkerQueryRecord,targetedByWalkerId)==0x84,"target offset");
-_Static_assert(offsetof(WalkerQueryRecord,targetWalkerId)==0x82,"reciprocal target offset");
-_Static_assert(offsetof(WalkerQueryRecord,progressOnTile)==0x39,"progress offset");
+_Static_assert(sizeof(WalkerRecord)==0x184,"walker stride");
+_Static_assert(offsetof(WalkerRecord,targetedByWalkerId)==0x84,"target offset");
+_Static_assert(offsetof(WalkerRecord,targetWalkerId)==0x82,"reciprocal target offset");
+_Static_assert(offsetof(WalkerRecord,progressOnTile)==0x39,"progress offset");
 /* 0x00489B70 */
 void WalkerUpdateCycleLive(const WalkerUpdateCycleLiveState *c)
 {
@@ -19,7 +19,7 @@ void WalkerUpdateCycleLive(const WalkerUpdateCycleLiveState *c)
     *c->currentWalker=1;
     do {
         int32_t id=*c->currentWalker;
-        WalkerQueryRecord *w=&c->walkers[id];
+        WalkerRecord *w=&c->walkers[id];
         if (w->state) {
             const int16_t target=w->targetedByWalkerId;
             if (target) {
@@ -39,7 +39,7 @@ void WalkerUpdateCycleLive(const WalkerUpdateCycleLiveState *c)
 void WalkerRouteTicksLive(const WalkerRouteTickLive *c,int32_t id,int32_t ticks)
 {
     if (ticks<=0) { *c->movementScratch=0; return; }
-    WalkerQueryRecord *w=&c->walkers[id];
+    WalkerRecord *w=&c->walkers[id];
     while (ticks>0) {
         --ticks;
         w->progressOnTile=(int8_t)((uint8_t)w->progressOnTile+1u);
@@ -55,7 +55,7 @@ void WalkerRouteTicksLive(const WalkerRouteTickLive *c,int32_t id,int32_t ticks)
             w->progressOnTile=0;
         }
         if (w->progressOnTile==8) WalkerMoveToNextTile(c->motion,id);
-        WalkerMovementAdvanceTick(c->movement,id);
+        WalkerMovementAdvanceTick(c->walkers,id);
     }
     *c->movementScratch=0;
 }

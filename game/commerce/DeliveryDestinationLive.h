@@ -1,7 +1,7 @@
 #pragma once
 #include "walker/RecordQueries.h"
 typedef struct DeliveryDestinationLive {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     void *userData;
     uint32_t (*industryCity)(void *,int32_t,int32_t,uint32_t,uint32_t); /* 0x0045F7B0 */
     uint32_t (*industryDelivery)(void *,uint32_t,uint32_t,uint32_t); /* 0x0045EAB0 */

@@ -3,18 +3,18 @@
 #include "walker/ProjectilePath.h"
 #include "walker/WalkerTypeIds.h"
 
-_Static_assert(offsetof(WalkerQueryRecord,previousX)==0x18,"old coordinate X");
-_Static_assert(offsetof(WalkerQueryRecord,previousY)==0x1a,"old coordinate Y");
-_Static_assert(offsetof(WalkerQueryRecord,crossCountryTerrainTimer)==0x40,"terrain timer");
-_Static_assert(offsetof(WalkerQueryRecord,combatDelay)==0x6a,"contact BYTE");
-_Static_assert(offsetof(WalkerQueryRecord,heightAdjustedTicks)==0x77,"height timer");
-_Static_assert(offsetof(WalkerQueryRecord,targetHeight)==0x79,"target height");
+_Static_assert(offsetof(WalkerRecord,previousX)==0x18,"old coordinate X");
+_Static_assert(offsetof(WalkerRecord,previousY)==0x1a,"old coordinate Y");
+_Static_assert(offsetof(WalkerRecord,crossCountryTerrainTimer)==0x40,"terrain timer");
+_Static_assert(offsetof(WalkerRecord,combatDelay)==0x6a,"contact BYTE");
+_Static_assert(offsetof(WalkerRecord,heightAdjustedTicks)==0x77,"height timer");
+_Static_assert(offsetof(WalkerRecord,targetHeight)==0x79,"target height");
 
 /* Whole3FF0 from old mixed ActorRoutePixels C; all movement children real C. */
 int32_t WalkerCrossCountryAdvance(const WalkerMotionContext *c,
     int32_t id,int32_t steps)
 {
-    WalkerQueryRecord *a=&c->tileChain->walkers[id];
+    WalkerRecord *a=&c->tileChain->walkers[id];
     int32_t arrived=0;
     WalkerDetachFromTile(c->tileChain,id);
     for(int32_t step=0;step<steps;++step){
@@ -70,7 +70,7 @@ void WalkerMoveToNextTile(const WalkerMotionContext *c,int32_t id)
     static const int8_t dx[8]={0,1,1,1,0,-1,-1,-1};
     static const int8_t dy[8]={-1,-1,0,1,1,1,0,-1};
     static const int32_t delta[8]={-228,-227,1,229,228,227,-1,-229};
-    WalkerQueryRecord *a=&c->tileChain->walkers[id];
+    WalkerRecord *a=&c->tileChain->walkers[id];
     const int16_t oldX=a->x,oldY=a->y;
     uint32_t direction,tile,terrain;
     uint8_t kind,sprite;
@@ -87,7 +87,6 @@ void WalkerMoveToNextTile(const WalkerMotionContext *c,int32_t id)
     else{
         a->isOnRoad=1;
         if((terrain&TerrainFlagWater)!=0&&(sprite=c->bridgeSprites[tile])!=0){
-            /* Query records start atBCD5F8; movement views start eight bytes later. */
             a->heightAdjustedTicks=18;a->targetHeight=BridgeHeight(sprite);
         }
     }

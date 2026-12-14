@@ -7,6 +7,7 @@
 #include "runtime/TextLoading.h"
 #include "scenario/ScenarioInitCustom.h"
 #include "building/BuildingRecord.h"
+#include "walker/WalkerRecord.h"
 
 typedef struct BuildingKingdomBindings {
     const CityRecord *players; /* 0x00EA1870 */
@@ -16,7 +17,7 @@ typedef struct BuildingKingdomBindings {
 } BuildingKingdomBindings;
 typedef struct WalkerQueueBindings {
     const BuildingRecord *buildings; /* 0x007999D8 */
-    const uint8_t *walkers; /* 0x00BCD5F8, stride 0x184, action byte at 0x38 */
+    const WalkerRecord *walkers; /* 0x00BCD5F8, stride 0x184, action byte at 0x38 */
     DynamicQueueSlot *queues; /* 0x009783A4 */
     const HistoryMemory *memory; /* [scratch] only the queue push receives it */
 } WalkerQueueBindings;

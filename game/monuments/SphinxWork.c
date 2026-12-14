@@ -33,7 +33,7 @@ void SphinxCheckStageDone(SphinxWorkContext *context)
 void SphinxWalkerWorkTick(SphinxWorkContext *context,
     int32_t walkerId, uint8_t nextAction)
 {
-    WalkerQueryRecord *walker = &context->walkers[walkerId];
+    WalkerRecord *walker = &context->walkers[walkerId];
     SphinxWorkEntry *entry = NULL;
     int32_t index;
     int32_t stage = *context->stage;

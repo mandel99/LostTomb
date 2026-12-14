@@ -6,7 +6,7 @@ _Static_assert(offsetof(WalkerTypeProperties, speed) == 0x20, "speed offset");
 /* 0x00461F90: no player counter update, unlike 0x00446650. */
 void WalkerResetCombat(const WalkerCombatResetContext *c, int32_t walkerId)
 {
-    WalkerQueryRecord *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
     w->unusedCombatCell = 0;
     w->hitPoints = c->properties[w->type].maximumDamage;
     w->maximumHitPoints = c->properties[w->type].maximumDamage;

@@ -6,7 +6,7 @@
 #include "walker/WalkerStateIds.h"
 void FormationRecallRequestLive(const RequestRecallLive *c,int32_t request)
 {
-    NativeLegionRecord *f=c->legions->formations;WalkerQueryRecord *w=c->legions->walkers;
+    NativeLegionRecord *f=c->legions->formations;WalkerRecord *w=c->legions->walkers;
     for(int32_t i=1;i<50;i++){
         NativeLegionRecord *r=&f[i];
         if(r->state!=FormationStateInUse||!r->kind||r->deploymentStatus!=request)continue;
@@ -17,7 +17,7 @@ void FormationRecallRequestLive(const RequestRecallLive *c,int32_t request)
         }else{
             int32_t id=WalkerFindLegionTransportShip(c->legions,i);
             /* The ship sails back towards the formation's position (+0x2E/+0x30). */
-            if(id){WalkerQueryRecord *a=&w[id];int32_t x=0,y=0;
+            if(id){WalkerRecord *a=&w[id];int32_t x=0,y=0;
                 a->sourceX=a->x;a->sourceY=a->y;
                 LegionWaterFarthestOnLine(c->line,a->x,a->y,r->x,r->y,&x,&y);
                 a->destinationX=(int16_t)x;a->destinationY=(int16_t)y;
@@ -27,7 +27,7 @@ void FormationRecallRequestLive(const RequestRecallLive *c,int32_t request)
     }
     int32_t oldX=*c->mapResultX,oldY=*c->mapResultY;
     for(int32_t i=1;i<2000;i++){
-        WalkerQueryRecord *a=&w[i];
+        WalkerRecord *a=&w[i];
         if(!a->state||a->type!=Warship||a->requestEventId!=request||a->owner!=*c->currentPlayer)continue;
         a->sourceX=a->x;a->sourceY=a->y;
         const BuildingRecord *b=&c->buildings[a->buildingId];

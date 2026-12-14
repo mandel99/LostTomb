@@ -104,7 +104,7 @@ void MilitaryOverseerGoToShip(const MilitaryOverseerActionContext *c)
 {
     const int32_t id = SelectedWarship(c);
     if (id == 0) return;
-    const WalkerQueryRecord *const w = &c->walkers[id];
+    const WalkerRecord *const w = &c->walkers[id];
     c->focusTile(c->userData, *c->mapGridStart + w->y * 228 + w->x);
     *c->currentWindow = WindowCity;
     *c->redrawRequested = 1;
@@ -127,7 +127,7 @@ void MilitaryOverseerToggleShipKingdomService(const MilitaryOverseerActionContex
     uint8_t anyLand = 0, anySea = 0; /* 0x00521A60 always writes both */
     if (id == 0) return;
     c->requestsPresent(c->userData, &anyLand, &anySea);
-    WalkerQueryRecord *const w = &c->walkers[id];
+    WalkerRecord *const w = &c->walkers[id];
     if (w->requestEventId >= 0) return;
     if (anySea != 0) {
         w->kingdomService = w->kingdomService == 0;

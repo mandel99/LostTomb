@@ -3,13 +3,13 @@
 #include "walker/WalkerTypeIds.h"
 #include <string.h>
 #include "walker/TerrainUsageIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,slotLinkId)==0x3a &&
-    offsetof(WalkerQueryRecord,terrainUsage)==0x72 &&
-    offsetof(WalkerQueryRecord,isBoat)==0x76,"native route layout");
+_Static_assert(offsetof(WalkerRecord,slotLinkId)==0x3a &&
+    offsetof(WalkerRecord,terrainUsage)==0x72 &&
+    offsetof(WalkerRecord,isBoat)==0x76,"native route layout");
 /* 0x004B28F0 */
 int32_t WalkerRouteToClosest(const ClosestRouteContext *c,int32_t walker,const int32_t *targets,int32_t count)
 {
-    WalkerQueryRecord *w=&c->walkers[walker];
+    WalkerRecord *w=&c->walkers[walker];
     int32_t slot,choice=0,length=0;
     int eight=1;
     w->slotLinkId=0; w->routeProgress=0; w->routeLength=0;

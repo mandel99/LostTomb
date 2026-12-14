@@ -2225,7 +2225,7 @@ static void BindDraw(WindowsAdvisors *a)
         .percentCloseText=suffixPercent,.spaceCloseText=suffixParen,.debenText=suffixDebens,
         .wageBonus=LaborWageBonus,.userData=a};
     a->finance=(FinanceAdvisorLive){.g=a->globals,.draw=&a->draw,
-        .players=(const FinancePlayerRecord *)(const void *)saved->view.players,
+        .players=saved->view.players,
         .currentPlayer=saved->view.currentPlayer,
         .taxRate=SavedSceneNativeSymbol(saved,SceneNativeInterestRate,4),
         .advisorImageBase=GROUP(0x00f5681cu),.percentText=percentText,
@@ -2360,7 +2360,7 @@ static void BindDraw(WindowsAdvisors *a)
             .moraleImage=GROUP(0x00f5642cu),.footerImage=GROUP(0x00f5643cu),
             .spaceText=suffixSpace,.returnRect=militaryReturnRect,
             .recallRect=militaryRecallRect,.recallShown=&a->recallShown,
-            .walkers=(uint8_t *)(void *)saved->view.walkers,
+            .walkers=saved->view.walkers,
             .buildings=saved->view.buildings,
             .shipCount=&a->shipCount,.shipImage=GROUP(0x00f56694u),
             .waterX=MissionSceneSurface(a->scene)->areaX, /* D3B4E4 */

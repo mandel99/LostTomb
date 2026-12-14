@@ -8,7 +8,7 @@ int32_t HerdFindReachableTarget(const HerdTargetContext *c,int32_t x,int32_t y,i
 {
     int32_t targets[30],ids[30],count=0;
     for(int32_t i=1;i<2000;++i){
-        const WalkerQueryRecord *w=&c->walkers[i];
+        const WalkerRecord *w=&c->walkers[i];
         if(w->state!=WalkerStateAlive || !(uint8_t)WalkerTypeIsHerdAnimal(w->type))continue;
         if(w->actionState==WalkerActionDying || w->actionState==AnimalActionKilled)continue;
         const int32_t reservation=w->hunterBuildingId;

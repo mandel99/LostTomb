@@ -3,12 +3,13 @@
 #include "building/Lifecycle.h"
 #include "runtime/WalkerActionProfile.h"
 #include "scenario/PlayerRecord.h"
+#include "walker/WalkerRecord.h"
 /* One walker action of the native type-indexed table. */
 typedef void (*WalkerUpdateAction)(void *user);
 typedef struct WalkerUpdateCycleLiveState {
     CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     int32_t *currentWalker; /* 0x00D056F8 */
     uint32_t *activeCount; /* 0x00D056F4 */
     WalkerActionProfileState *profile;
@@ -19,8 +20,7 @@ typedef struct WalkerUpdateCycleLiveState {
 void WalkerUpdateCycleLive(const WalkerUpdateCycleLiveState *); /* 0x00489B70 */
 
 typedef struct WalkerRouteTickLive {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
-    WalkerMovementRecord *movement; /* same backing as walkers */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     uint32_t *movementScratch; /* 0x00BCD5E8 */
     const WalkerMotionContext *motion;
     void *user;

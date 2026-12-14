@@ -356,7 +356,7 @@ typedef struct WindowsTooltipOwner {
     const int32_t *hoverTile,*overlay; /* 0x00BCA2C4, 0x00E94E0C */
     const int16_t *walkerGrid,*buildingGrid; /* 0x00B350DC, 0x00B4E6FC */
     const uint32_t *terrainGrid; /* 0x00AF598C */
-    const struct WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    const struct WalkerRecord *walkers; /* 0x00BCD5F8 */
     const struct BuildingRecord *buildings; /* 0x007999D8 */
     /* The overlay help 0x004C9750: fertility, desirability and the trade
        context the food overlay tests imports with. */

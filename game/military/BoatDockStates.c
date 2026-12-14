@@ -6,7 +6,7 @@
 void BoatMoveToDock(BoatDockContext *context,
     int32_t walkerId, int32_t *moving)
 {
-    WalkerQueryRecord *boat = &context->walkers[walkerId];
+    WalkerRecord *boat = &context->walkers[walkerId];
     const int32_t buildingId = boat->buildingId;
     if (boat->x == boat->destinationX && boat->y == boat->destinationY)
         boat->direction = WalkerDirectionArrived;
@@ -48,7 +48,7 @@ void BoatEvade(BoatDockContext *context,
         { -10, 0, -10, 10, -10, -10 },
         { -10, 0, -10, -10, 0, -10 }
     };
-    WalkerQueryRecord *boat = &context->walkers[walkerId];
+    WalkerRecord *boat = &context->walkers[walkerId];
     if (boat->shipOrder == 9) {
         BoatMoveToDock(context, walkerId, moving);
         if (boat->direction == WalkerDirectionArrived) {
@@ -65,7 +65,7 @@ void BoatEvade(BoatDockContext *context,
     const int32_t enemyId = context->findClosest(context->userData,
         walkerId, 18, 0);
     if (enemyId == 0) return;
-    const WalkerQueryRecord *enemy = &context->walkers[enemyId];
+    const WalkerRecord *enemy = &context->walkers[enemyId];
     uint32_t direction = (uint8_t)context->generalDirection(
         context->userData, enemy->x, enemy->y, boat->x, boat->y);
     if (direction > 6) direction = WalkerDirectionTopLeft;

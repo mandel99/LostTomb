@@ -32,7 +32,7 @@ void SetEnemiesFleeing(const EnemyQueryContext *c)
     if (left <= 0)
         return;
     for (int32_t id = 1; id < WalkerRecordCount; ++id) {
-        WalkerQueryRecord *w = &c->walkers[id];
+        WalkerRecord *w = &c->walkers[id];
         const uint8_t type = w->type;
         if (w->state != WalkerStateAlive)
             continue;
@@ -59,7 +59,7 @@ void ResetEnemyWalkers(const EnemyQueryContext *c, int32_t formationId)
     for (int32_t i = 0; i < FormationMaximumWalkers; ++i) {
         const int32_t id = f->walkers[i];
         if (id > 0) {
-            WalkerQueryRecord *w = &c->walkers[id];
+            WalkerRecord *w = &c->walkers[id];
             if (w->actionState != WalkerActionAttack && w->actionState != WalkerActionCorpse) {
                 w->actionState = EnemyActionRegrouping;
                 w->waitTicks = 0;

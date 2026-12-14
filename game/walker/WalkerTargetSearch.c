@@ -17,7 +17,7 @@ int32_t WalkerFindNearestType5dInRange(const WalkerTargetSearchContext *c,
 
     *c->nearestDistance = maxDistance;
     for (int32_t id = 1; id < WalkerRecords; ++id) {
-        const WalkerQueryRecord *w = &c->walkers[id];
+        const WalkerRecord *w = &c->walkers[id];
         int32_t dx, dy, distance;
 
         if (w->state != WalkerStateAlive || w->actionState == Action4 || w->type != EnemyWarship) {

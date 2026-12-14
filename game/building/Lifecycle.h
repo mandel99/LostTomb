@@ -27,52 +27,10 @@
 #include "walker/RecordQueries.h"
 #include "walker/TileChain.h"
 #include "scenario/PlayerRecord.h"
+#include "building/BuildingRecord.h"
+#include "walker/WalkerRecord.h"
 
 
-typedef struct LifecycleWalker {
-    uint8_t reserved[0xa];
-    uint8_t type;
-    uint8_t resource;
-    uint8_t reserved2[0x18];
-    int16_t destinationX;
-    int16_t destinationY;
-    uint8_t reserved3[0x22];
-    int16_t crossX;
-    int16_t crossY;
-    uint8_t reserved4[0xb];
-    uint8_t crossAxis;
-    int16_t homeBuilding;
-    int16_t immigrantHome;
-    int16_t destinationBuilding;
-    uint8_t reserved5[0xe];
-    uint8_t routeSlot;
-    uint8_t reserved6[0x5];
-    int16_t cargo;
-    uint8_t reserved7[0x1c];
-    uint8_t formationSlot;
-    uint8_t reserved8[0x89];
-    int32_t boatSlot;
-    uint8_t reserved9[0x3c];
-    uint32_t crossShort;
-    uint8_t reserved10[0x24];
-} LifecycleWalker;
-_Static_assert(sizeof(LifecycleWalker) == 0x184 &&
-    offsetof(LifecycleWalker, type) == 0xa &&
-    offsetof(LifecycleWalker, resource) == 0xb &&
-    offsetof(LifecycleWalker, destinationX) == 0x24 &&
-    offsetof(LifecycleWalker, destinationY) == 0x26 &&
-    offsetof(LifecycleWalker, crossX) == 0x4a &&
-    offsetof(LifecycleWalker, crossY) == 0x4c &&
-    offsetof(LifecycleWalker, crossAxis) == 0x59 &&
-    offsetof(LifecycleWalker, homeBuilding) == 0x5a &&
-    offsetof(LifecycleWalker, immigrantHome) == 0x5c &&
-    offsetof(LifecycleWalker, destinationBuilding) == 0x5e &&
-    offsetof(LifecycleWalker, routeSlot) == 0x6e &&
-    offsetof(LifecycleWalker, cargo) == 0x74 &&
-    offsetof(LifecycleWalker, formationSlot) == 0x92 &&
-    offsetof(LifecycleWalker, boatSlot) == 0x11c &&
-    offsetof(LifecycleWalker, crossShort) == 0x15c,
-    "native PharaohLifecycleWalker layout");
 
 
 typedef struct LifecycleRoute { /* 0x0077DE00, stride 0x6A */
@@ -139,7 +97,7 @@ typedef struct LifecycleMonumentParts {
 typedef struct LifecycleContext {
     BuildingRecord *buildings;
     const int32_t *highestBuildingId;   /* 0x0078D790 */
-    LifecycleWalker *walkers;
+    WalkerRecord *walkers;
     const int32_t *currentWalkerId;      /* 0x00D056F8 */
     CityRecord *cities;          /* 0x00EA1870 */
     const uint32_t *currentPlayer;
@@ -191,7 +149,7 @@ typedef struct LifecycleContext {
     const int32_t *gameDay;              /* 0x0078D7C4 */
     const HouseEvolveFunction *evolveByType; /* 0x005DA3D4, indexed by type */
     void *evolveUserData;
-    HouseExpansionRecord *expansion; /* 0x007999D8, the building records */
+    BuildingRecord *expansion; /* 0x007999D8, the building records */
     int32_t gridWidth, gridHeight, gridBorder; /* 0x00BCA2D0, 0x00BCA2D4, 0x00BCA2DC */
     uint32_t *repairAttempts, *repairFailures; /* 0x0078D5C4, 0x0078D5C0 */
     /* Fire, collapse and rubble (0x00468B70 branch). */

@@ -43,7 +43,7 @@ static int32_t Group(const int32_t (*groups)[2], int32_t index)
     return groups[index][0];
 }
 
-static void PlaceOnTile(WalkerQueryRecord *w, int32_t gridOrigin)
+static void PlaceOnTile(WalkerRecord *w, int32_t gridOrigin)
 {
     w->gridOffset = gridOrigin + w->x + w->y * GridWidth;
     w->crossCountryX = (int16_t)(w->crossCountryX + 7);
@@ -53,7 +53,7 @@ static void PlaceOnTile(WalkerQueryRecord *w, int32_t gridOrigin)
 void WalkerMapFlagActionLive(const MapFlagLive *c)
 {
     const int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     const uint8_t *m = c->scenario;
     const uint32_t r = w->resourceId;
     int32_t image;
@@ -104,7 +104,7 @@ void WalkerMapFlagActionLive(const MapFlagLive *c)
 void WalkerWaterDriftActionLive(const WaterDriftLive *c)
 {
     const int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
 
     w->isGhost = 0;
     w->heightAdjustedTicks = 0;
@@ -130,7 +130,7 @@ void WalkerWaterDriftActionLive(const WaterDriftLive *c)
 void WalkerFormationSentryActionLive(const FormationSentryLive *c)
 {
     const int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     int32_t d, base;
 
     if ((c->terrain[w->gridOffset] & TerrainMaskWaterFloodplain) == TerrainMaskWaterFloodplain) {
@@ -184,7 +184,7 @@ static int32_t NextWait(const RiverBoatLive *c, int16_t trip)
 
 void WalkerRiverBoatActionLive(const RiverBoatLive *c)
 {
-    WalkerQueryRecord *w = &c->walkers[*c->currentWalker];
+    WalkerRecord *w = &c->walkers[*c->currentWalker];
     const uint8_t *m = c->scenario;
     const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
 

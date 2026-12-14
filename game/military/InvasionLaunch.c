@@ -14,9 +14,9 @@
 #include "military/FormationIds.h"
 
 
-static WalkerQueryRecord *Walker(const InvasionLaunchContext *c, int32_t id)
+static WalkerRecord *Walker(const InvasionLaunchContext *c, int32_t id)
 {
-    return (WalkerQueryRecord *)(void *)c->walkers + id;
+    return c->walkers + id;
 }
 
 /* formationFields views the formation records from their homeY field (0x00BCBA00). */
@@ -114,7 +114,7 @@ static int32_t LaunchBySea(const InvasionLaunchContext *c,
     boats = event == 0x8c ? size / 4 : e->invasionShipCount;
     for (int32_t i = 0; i < boats; ++i) {
         int32_t id;
-        WalkerQueryRecord *w;
+        WalkerRecord *w;
         if (kind == InvasionNationEgyptian) {
             id = o->createWalker(o->userData, 0, EgyptianWarship, x, y, direction);
         } else {
@@ -144,7 +144,7 @@ static int32_t LaunchBySea(const InvasionLaunchContext *c,
     py = (int16_t)seaY[pick];
     for (int32_t boat = 0; size != 0; ++boat) {
         int32_t load, id, fx = x, fy = y;
-        WalkerQueryRecord *w;
+        WalkerRecord *w;
         if (size >= 0x10) {
             load = 0x10;
             size -= 0x10;
@@ -279,7 +279,7 @@ int32_t InvasionLaunch(const InvasionLaunchContext *c,
             f->invasionSequence = (int16_t)*c->invasionCounter;
             for (int32_t j = 0; j < sizes[g][k]; ++j) {
                 const int32_t id = o->createWalker(o->userData, 0, type, x, y, direction);
-                WalkerQueryRecord *w = Walker(c, id);
+                WalkerRecord *w = Walker(c, id);
                 w->isFriendly = 0;
                 w->actionState = EnemyActionRegrouping;
                 w->waitTicks = (int16_t)((j + spawned * 20 + 1) * 10);

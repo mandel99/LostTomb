@@ -11,16 +11,16 @@
 enum {   
     FlyGroup = 153, DeathGroup = 154 /* 0x00F5607C, 0x00F56084 */ };
 
-static WalkerQueryRecord *Current(const BirdLive *c)
+static WalkerRecord *Current(const BirdLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
 
-static int32_t *FrameLimit(WalkerQueryRecord *w) { return &w->framesPerImage; }
-static int32_t *FrameTick(WalkerQueryRecord *w) { return &w->frameTick; }
-static int32_t *HunterBuilding(WalkerQueryRecord *w) { return &w->hunterBuildingId; }
+static int32_t *FrameLimit(WalkerRecord *w) { return &w->framesPerImage; }
+static int32_t *FrameTick(WalkerRecord *w) { return &w->frameTick; }
+static int32_t *HunterBuilding(WalkerRecord *w) { return &w->hunterBuildingId; }
 
-static void Graze(const BirdLive *c, WalkerQueryRecord *w, int32_t herd)
+static void Graze(const BirdLive *c, WalkerRecord *w, int32_t herd)
 {
     const ArmyFormation *f = (const ArmyFormation *)(const void *)c->formations + herd;
     int16_t x, y;
@@ -43,7 +43,7 @@ static void Graze(const BirdLive *c, WalkerQueryRecord *w, int32_t herd)
 
 static void Fly(const BirdLive *c, int32_t speed)
 {
-    WalkerQueryRecord *w;
+    WalkerRecord *w;
     c->move(c->userData, *c->currentWalker, speed);
     w = Current(c);
     if (w->direction == WalkerDirectionReroute) {
@@ -60,7 +60,7 @@ static void Fly(const BirdLive *c, int32_t speed)
 
 static void Flee(const BirdLive *c, int32_t speed)
 {
-    WalkerQueryRecord *w;
+    WalkerRecord *w;
     c->move(c->userData, *c->currentWalker, speed * 2);
     w = Current(c);
     if (w->direction == WalkerDirectionReroute) {
@@ -73,7 +73,7 @@ static void Flee(const BirdLive *c, int32_t speed)
 
 void WalkerBirdActionLive(const BirdLive *c)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     const BuildingRecord *lodge;
     int16_t *animals;

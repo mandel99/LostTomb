@@ -143,34 +143,34 @@ void ObeliskResetWorkSpots(int16_t buildingType,
 
 void MonumentSpotAnimate(MonumentSpotAnimation *spot,
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random);
+    const WalkerRecord *walkers, CrtRandom *random);
 void SphinxAnimateWorkSpots(const MonumentWorkSpotBinding *bindings,
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random);
+    const WalkerRecord *walkers, CrtRandom *random);
 void SunTempleAnimateWorkSpots(const MonumentWorkSpotBinding *bindings,
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random);
+    const WalkerRecord *walkers, CrtRandom *random);
 void LibraryAnimateWorkSpots(const MonumentWorkSpotBinding *bindings,
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random);
+    const WalkerRecord *walkers, CrtRandom *random);
 void AbuSimbelAnimateWorkSpots(const MonumentWorkSpotBinding *bindings,
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random);
+    const WalkerRecord *walkers, CrtRandom *random);
 void CaesareumAnimateWorkSpots(const MonumentWorkSpotBinding *bindings,
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random);
+    const WalkerRecord *walkers, CrtRandom *random);
 void LighthouseAnimateWorkSpots(const MonumentWorkSpotBinding *bindings,
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random);
+    const WalkerRecord *walkers, CrtRandom *random);
 void RoyalTombAnimateWorkSpots(
     MonumentWorkSpotGroup groups[25],
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random);
+    const WalkerRecord *walkers, CrtRandom *random);
 void ObeliskAnimateWorkSpots(
     const MonumentAnimationRegistry *registry,
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random);
+    const WalkerRecord *walkers, CrtRandom *random);
 void MonumentAnimateAll(
     const MonumentAnimationRegistry *registry,
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random);
+    const WalkerRecord *walkers, CrtRandom *random);

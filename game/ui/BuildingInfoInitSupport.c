@@ -12,8 +12,8 @@ _Static_assert(offsetof(MonumentDefinition,unknown0c)+2==0x0e,"native advisor BY
 _Static_assert(offsetof(CityRecord,monumentDefinitionIds)==0x4730,"native goal DWORDs");
 _Static_assert(offsetof(ScenarioEvent,itemRuntimeValue)==4,"native request runtime WORD");
 _Static_assert(sizeof(InfoPortraitScript)==48,"native portrait script stride");
-_Static_assert(offsetof(WalkerQueryRecord,resourceId)==0xb,"native alternate kind BYTE");
-_Static_assert(offsetof(WalkerQueryRecord,buildingId)==0x5a,"native home building WORD");
+_Static_assert(offsetof(WalkerRecord,resourceId)==0xb,"native alternate kind BYTE");
+_Static_assert(offsetof(WalkerRecord,buildingId)==0x5a,"native home building WORD");
 
 static int32_t SignedBits(uint32_t v)
 { return v<=INT32_MAX?(int32_t)v:(int32_t)(v&INT32_MAX)-INT32_MAX-1; }
@@ -160,7 +160,7 @@ void InfoAdvisorButtons(const InfoAdvisorButtonsContext *c,
 int32_t InfoWalkerPortraitCode(
     const InfoWalkerPortraitCodeContext *c,int32_t walker)
 {
-    const WalkerQueryRecord *w=&c->walkers[walker];
+    const WalkerRecord *w=&c->walkers[walker];
     const int32_t building=w->buildingId;
     int32_t code=c->portraitCodes[w->type];
     if(code>0)return code;

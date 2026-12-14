@@ -38,6 +38,7 @@
 #include "ui/WindowIds.h"
 #include "ui/WindowProcedureKeys.h"
 #include "ui/WindowStateActions.h"
+#include "walker/WalkerRecord.h"
 
 enum { LegionRecordCount = 50 };
 
@@ -394,7 +395,7 @@ int32_t WindowsCityKeysFrameCursor(GameFrameLiveState *frame,
         return 0;
     column = (uint32_t)*mapX; row = (uint32_t)*mapY; origin = (uint32_t)geometry->gridStart;
     grid = (TransportCursorGrid){.firstWalkerIdByTile = saved->view.walkerIds,
-        .walkersById = (const TransportCursorWalkerRecord *)(const void *)saved->view.walkers,
+        .walkersById = saved->view.walkers,
         .flagsByTile = saved->view.terrain, .currentColumn = column,
         .currentRow = row, .tileOrigin = origin};
     /* The frame indexes 0x00BCB9C0 + index * 0x90: its strength class and
@@ -430,7 +431,7 @@ void WindowsCityKeysUnitTarget(WindowsStartupHost *host, uint8_t window,
     MapSurfaceContext *const surface = MissionSceneSurface(keys.city.scene);
     ApplicationWindowState *const cursors = &host->windowStartup.window;
     u.tileWalkers = (TransportCursorGrid){.firstWalkerIdByTile = saved->view.walkerIds,
-        .walkersById = (const TransportCursorWalkerRecord *)(const void *)saved->view.walkers,
+        .walkersById = saved->view.walkers,
         .flagsByTile = saved->view.terrain, .currentColumn = (uint32_t)*mapX,
         .currentRow = (uint32_t)*mapY, .tileOrigin = (uint32_t)geometry->gridStart};
     u.units.tileWalkers = &u.tileWalkers;

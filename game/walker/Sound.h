@@ -5,7 +5,7 @@
 #include "runtime/DigitalSoundDevice.h"
 
 typedef struct WalkerSoundContext {
-    const WalkerQueryRecord *walkers;      /* 0x00BCD5F8 */
+    const WalkerRecord *walkers;      /* 0x00BCD5F8 */
     const CityViewState *cityView;
     const CityProjectionLookup *projection;
     const CityMapBounds *mapBounds; /* 0x00BCA2E8 */

@@ -4,7 +4,7 @@
 /* 0x00495E10; kept out of line like the native callee of 0x00496060. */
 __declspec(noinline) void BuyerChooseNextGoods(const BuyerNextStopBindings *c,int32_t walker,int32_t bazaar,int32_t source)
 {
-    WalkerQueryRecord *w = &c->dispatch->walkers[walker];
+    WalkerRecord *w = &c->dispatch->walkers[walker];
     if (w->buyerSourceCount < 3) {
         int32_t need[4];
         for (int32_t i=0;i<4;i++) {
@@ -33,7 +33,7 @@ __declspec(noinline) void BuyerChooseNextGoods(const BuyerNextStopBindings *c,in
 /* 0x00495F00; kept out of line like the native callee of 0x00496060. */
 __declspec(noinline) void BuyerChooseNextFood(const BuyerNextStopBindings *c,int32_t walker,int32_t bazaar,int32_t source)
 {
-    WalkerQueryRecord *w = &c->dispatch->walkers[walker];
+    WalkerRecord *w = &c->dispatch->walkers[walker];
     if (w->buyerSourceCount < 3) {
         int32_t need[4];
         for (int32_t i=0;i<4;i++) {
@@ -75,7 +75,7 @@ void BuyerDispatchAndChooseNext(const BuyerNextStopBindings *c,int32_t walker,in
             current=*c->dispatch->currentWalker;
         }
     }
-    WalkerQueryRecord *w=&c->dispatch->walkers[walker];
+    WalkerRecord *w=&c->dispatch->walkers[walker];
     uint8_t *count=&w->buyerSourceCount;
     w->buyerSources[*count]=source;
     *count=(uint8_t)(*count+1u);

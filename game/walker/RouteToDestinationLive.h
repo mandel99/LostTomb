@@ -5,7 +5,7 @@
 #include "military/NativeOrders.h"
 typedef uint32_t (*DestinationReach)(void *,int32_t,int32_t,int32_t,int32_t);
 typedef struct RouteDestinationLive {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8, stride 0x184 */
+    WalkerRecord *walkers; /* 0x00BCD5F8, stride 0x184 */
     int16_t *routeOwners;          /* 0x00D04E58, 1000 slots */
     const int32_t *suppressFlood;  /* 0x00605A3C */
     const int16_t *floodX;         /* 0x00784C8C */

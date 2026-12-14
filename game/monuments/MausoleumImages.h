@@ -7,7 +7,7 @@
 typedef struct MausoleumImageContext {
     MapSurfaceContext *surface;
     const MausoleumProjectionContext *projection;
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     int16_t *slotWalkers;
     const int32_t *currentWalkerId;
     void *userData;

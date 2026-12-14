@@ -8,7 +8,7 @@ static int SpecialResource(uint8_t resource)
 /* 0x0048B4A0 */
 void WalkerCartImageLive(const CartImageContext *c,int32_t walkerId)
 {
-    WalkerQueryRecord *w=&c->walkers[walkerId];
+    WalkerRecord *w=&c->walkers[walkerId];
     const int16_t amount=(int16_t)w->carriedAmount;
     const uint8_t resource=w->resourceId;
     int32_t offset=amount==0?-1:amount<=200?0:amount<=400?8:16;

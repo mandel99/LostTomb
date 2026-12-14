@@ -25,13 +25,13 @@ static int32_t PriestPortrait(const BuildingRecord *buildings,
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004FA8C0. */
 int32_t BuildingInfoWalkerBigImage(
-    const WalkerQueryRecord *walkers,
+    const WalkerRecord *walkers,
     const BuildingRecord *buildings,
     const ClimatePreyRecord climatePrey[3],
     const WalkerPortraitImages *images,
     const uint32_t *scenarioClimate, int32_t walkerId)
 {
-    const WalkerQueryRecord *const walker = &walkers[walkerId];
+    const WalkerRecord *const walker = &walkers[walkerId];
     const int32_t type = walker->type;
 
     switch (type) {
@@ -97,13 +97,13 @@ static int32_t CarriedGoodResource(int32_t inventorySlot)
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004FBF30. */
 void BuildingInfoDrawCarriedGoods(
-    const WalkerQueryRecord *walkers, int32_t walkerId,
+    const WalkerRecord *walkers, int32_t walkerId,
     int32_t x, int32_t y, int32_t resourceSpriteBase,
     int32_t *textWidth, BuildingInfoDrawSprite drawSprite,
     void *userData)
 {
     const int32_t savedTextWidth = *textWidth;
-    const WalkerQueryRecord *const walker = &walkers[walkerId];
+    const WalkerRecord *const walker = &walkers[walkerId];
 
     for (int32_t index = 0; index < 4; ++index) {
         const int32_t inventorySlot = walker->carriedGoods[index];
@@ -120,13 +120,13 @@ void BuildingInfoDrawCarriedGoods(
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004FC040. */
 void BuildingInfoDrawWalkerGoods(
-    const WalkerQueryRecord *walkers, int32_t walkerId,
+    const WalkerRecord *walkers, int32_t walkerId,
     int32_t x, int32_t y, int32_t resourceSpriteBase,
     int32_t *textWidth, BuildingInfoDrawSprite drawSprite,
     void *userData)
 {
     const int32_t savedTextWidth = *textWidth;
-    const WalkerQueryRecord *const walker = &walkers[walkerId];
+    const WalkerRecord *const walker = &walkers[walkerId];
 
     for (int32_t index = 0; index < 4; ++index) {
         const int32_t inventorySlot = walker->carriedGoods[index];

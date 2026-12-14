@@ -19,6 +19,6 @@ typedef struct MummyLive {
     const int32_t *walkImage; /* 0x00F5718C */
     const int32_t *deathImage; /* 0x00F57194 */
     const int32_t *attackImage; /* 0x00F5719C */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } MummyLive;
 void WalkerMummyActionLive(const MummyLive *c); /* 0x004B0EC0 */

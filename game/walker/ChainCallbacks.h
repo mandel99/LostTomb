@@ -16,7 +16,7 @@ typedef struct WalkerChainCallbackContext {
     const uint8_t *corpseFrames;              /* 0x005D048C */
 } WalkerChainCallbackContext;
 
-int32_t WalkerFindTypeOnCurrentTile(const WalkerQueryRecord *walkers,
+int32_t WalkerFindTypeOnCurrentTile(const WalkerRecord *walkers,
     const int16_t *gridHeads,int32_t walkerId,uint32_t type);
 void WalkerHunterSpearTick(const WalkerChainCallbackContext *context);
 void WalkerCarrierTick(const WalkerChainCallbackContext *context);

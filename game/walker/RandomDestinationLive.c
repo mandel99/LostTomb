@@ -4,7 +4,7 @@
 #include "walker/WalkerTypeIds.h"
 #include <stddef.h>
 #include "walker/TerrainUsageIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,paceBytes)==0x140,"walker fields");
+_Static_assert(offsetof(WalkerRecord,paceBytes)==0x140,"walker fields");
 static void Store32(uint8_t *p,uint32_t v) {for(unsigned i=0;i<4;i++) p[i]=(uint8_t)(v>>(i*8));}
 static void AdvanceRandomPair(const RandomGeneratorContext *c) {
     RandomGeneratorValues *r=c->values;
@@ -21,7 +21,7 @@ static void AdvanceRandomPair(const RandomGeneratorContext *c) {
     r->random1_15Bit=a&0x7fff;r->random1_7Bit=a&127;r->random2_7Bit=b&127;
 }
 uint32_t WalkerRandomDestinationLive(const RandomDestinationContext *c,int32_t id,uint32_t action) {
-    WalkerQueryRecord *w=&c->walkers[id];
+    WalkerRecord *w=&c->walkers[id];
     RandomGeneratorValues *r=c->random.values;
     w->actionState=(uint8_t)action;
     if(action==19) Store32(w->paceBytes+4,11);
@@ -64,7 +64,7 @@ void FloodSpawnEffectsLive(const FloodEffectsContext *c,int32_t x,int32_t y,int3
             int32_t id=WalkerCreate(c->create,1,Seagulls,sx,c->spawnY[i],WalkerDirectionTop);
             c->walkers[id].animationFrame=(uint8_t)(CrtRandomNext(c->crtRandom)&31);
             uint32_t phase=CrtRandomNext(c->crtRandom);
-            WalkerQueryRecord *w=&c->walkers[*c->currentWalker];
+            WalkerRecord *w=&c->walkers[*c->currentWalker];
             c->walkers[id].progressOnTile=(int8_t)(phase&7);
             WalkerCrossCountrySetup(w,w->crossCountryX,w->crossCountryY,w->destinationX*15,w->destinationY*15,0);
         }
@@ -101,7 +101,7 @@ void LocustEventStartLive(const LocustEventContext *c) {
             int32_t y=Add32((int32_t)((uint32_t)width*3u)/8,-offset);
             int32_t id=WalkerCreate(c->create,(uint8_t)*c->currentPlayer,Locust,x,y,WalkerDirectionTop);
             b->immigrantWalkerId=(int16_t)id;
-            WalkerQueryRecord *w=&c->walkers[id];
+            WalkerRecord *w=&c->walkers[id];
             w->actionState=LocustActionApproach;w->targetBuildingId=(int16_t)i;
             AdvanceRandomPair(&c->random);
             w->waitTicks=(int16_t)(c->random.values->random1_15Bit%300);
@@ -112,7 +112,7 @@ void LocustEventStartLive(const LocustEventContext *c) {
             b->farmLaborDays=0;b->numWorkers=0;
             int32_t id=b->farmLaborerId;
             if(id) {
-                WalkerQueryRecord *w=&c->walkers[id];
+                WalkerRecord *w=&c->walkers[id];
                 if(w->state!=WalkerStateDead && w->type==Laborer) {w->state=WalkerStateDead;WalkerDetachFromTile(c->tileChain,id);}
                 b->farmLaborerId=0;
             }

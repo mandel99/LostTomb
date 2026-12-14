@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include "scenario/PlayerRecord.h"
+#include "walker/WalkerRecord.h"
 
 /* Argument-free native updates run by the 51 tick phases. */
 typedef enum TickStep {
@@ -76,7 +77,7 @@ typedef struct TickPhaseContext {
     int32_t *sweepCountdown;            /* 0x0078D7B0 */
     const int32_t *sweepTotal;          /* 0x0078D7AC */
     const int32_t *mapWidth, *mapHeight; /* 0x00BCA2D0/0x00BCA2D4 */
-    const uint8_t *walkers;              /* 0x00BCD5F8, stride 0x184 */
+    const WalkerRecord *walkers;              /* 0x00BCD5F8, stride 0x184 */
     uint8_t *redraw;                     /* 0x00E38DCA */
     int32_t *pyramidCountdown;          /* 0x0078D7A4 */
     uint8_t *pyramidActive;             /* 0x00EAAF5C */

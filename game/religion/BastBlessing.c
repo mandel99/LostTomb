@@ -6,17 +6,8 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 #include "building/BuildingTypeIds.h"
+#include "building/BuildingRecord.h"
 
-_Static_assert(sizeof(BastBuilding) == BastBuildingBytes,
-               "native building stride");
-_Static_assert(offsetof(BastBuilding, type) == 0x10,
-               "native building type offset");
-_Static_assert(offsetof(BastBuilding, subtype) == 0x12,
-               "native building subtype offset");
-_Static_assert(offsetof(BastBuilding, housePopulation) == 0x1c,
-               "native building population offset");
-_Static_assert(offsetof(BastBuilding, houseInventory) == 0x54,
-               "native building inventory offset");
 _Static_assert(sizeof(BastHouseModel) == BastHouseModelBytes,
                "native house model stride");
 _Static_assert(offsetof(BastHouseModel, pottery) == 0x2c,
@@ -59,8 +50,8 @@ void BastMajorBlessing(BastBlessingState *state)
     for (buildingIndex = 0;
          buildingIndex < BastBuildingCount;
          ++buildingIndex) {
-        BastBuilding *building = &state->buildings[buildingIndex];
-        int32_t type = building->type;
+        BuildingRecord *building = &state->buildings[buildingIndex];
+        int32_t type = building->buildingType;
 
         if (building->state != BuildingStateInUse ||
             !((type >= 10 && type <= HousePalatialEstate) || type == Bazaar)) {

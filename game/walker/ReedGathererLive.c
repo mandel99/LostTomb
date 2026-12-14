@@ -10,7 +10,7 @@ enum { GatherTicks = 300, RestTicks = 100, SearchDelay = 10, ReedsFull = 0xff,
 void WalkerReedGathererActionLive(const ReedGathererLive *c)
 {
     int32_t id = *c->currentWalker, speed, home, direction;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     w->terrainUsage = TerrainUsagePreferRoads;
     w->isGhost = 0;
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;

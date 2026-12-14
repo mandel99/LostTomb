@@ -8,7 +8,7 @@
 #include "walker/TileChain.h"
 
 typedef struct FerryBoardingContext {
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     const BuildingRecord *buildings;
     FerryQueueRecord *queues;      /* 0x00EAAF68, index building +0xCA */
     FerryPathRecord *paths;        /* 0x009784D8, index walker +0x11C */

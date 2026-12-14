@@ -4,15 +4,15 @@
 #include <string.h>
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(WalkerQueryRecord, type) == 0xa, "type");
-_Static_assert(offsetof(WalkerQueryRecord, state) == 0xe, "state");
-_Static_assert(offsetof(WalkerQueryRecord, actionState) == 0x38, "action");
-_Static_assert(offsetof(WalkerQueryRecord, hunterPreyId) == 0x5e, "target");
-_Static_assert(sizeof(WalkerQueryRecord) == 0x184, "walker stride");
+_Static_assert(offsetof(WalkerRecord, type) == 0xa, "type");
+_Static_assert(offsetof(WalkerRecord, state) == 0xe, "state");
+_Static_assert(offsetof(WalkerRecord, actionState) == 0x38, "action");
+_Static_assert(offsetof(WalkerRecord, hunterPreyId) == 0x5e, "target");
+_Static_assert(sizeof(WalkerRecord) == 0x184, "walker stride");
 /* 0x004EC990 */
 void WalkerSearchTarget(const WalkerTargetSearchContext *c, int32_t id)
 {
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     int32_t foundX, foundY = id, target;
     uint32_t distance;
     int32_t index;

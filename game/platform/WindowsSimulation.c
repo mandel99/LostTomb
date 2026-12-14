@@ -58,6 +58,8 @@
 #include "building/ConstructionCommit.h"
 #include "building/TempleImages.h"
 #include "map/FerryRouting.h"
+#include "walker/WalkerRecord.h"
+#include "building/BuildingRecord.h"
 #include "scenario/PlayerRecord.h"
 #include "map/SurfaceQueries.h"
 #include "walker/NavalWalkersLive.h"
@@ -918,8 +920,6 @@ static const int32_t festivalTypes[4][12] = {
     {31,30,33,32,36,34,33}
 };
 
-_Static_assert(sizeof(GodEffectWalker)==WalkerRecordSize,
-    "festival walker view stride");
 
 /* Match the live active-count rows consumed by 0x00461950 for its four
    native celebrant type lists. Other count rows are not observed by the
@@ -1006,7 +1006,7 @@ static int32_t MergeCollect(void *data, int32_t house, int32_t tiles)
 {
     WindowsSimulation *s = Sim(data);
     return BuildingHouseCollectExpansionStock(
-        (HouseExpansionRecord *)(void *)s->saved->view.buildings, s->saved->view.terrain,
+        (BuildingRecord *)(void *)s->saved->view.buildings, s->saved->view.terrain,
         s->saved->view.buildingIds, expansionTiles, MissionSceneGeometry(s->scene)->gridStart,
         s->g.expansionX, s->g.expansionY, house, tiles, s->g.stockTotals);
 }
@@ -1056,7 +1056,7 @@ static uint32_t EvolveCanExpand(void *data, int32_t house, int32_t tiles)
 {
     WindowsSimulation *s = Sim(data);
     return BuildingHouseCanExpand(
-        (HouseExpansionRecord *)(void *)s->saved->view.buildings, s->saved->view.terrain,
+        (BuildingRecord *)(void *)s->saved->view.buildings, s->saved->view.terrain,
         s->saved->view.buildingIds, expansionDirections, expansionTiles, expansionDeltas,
         house, tiles, &s->g.expansionX, &s->g.expansionY);
 }
@@ -1414,7 +1414,7 @@ static int FestivalMonthStep(WindowsSimulation *s)
     GodEffectContext c={
         .buildings=s->saved->view.buildings,
         .highestBuildingId=s->lifecycle.highestBuildingId,
-        .walkers=(GodEffectWalker *)(void *)s->saved->view.walkers,
+        .walkers=s->saved->view.walkers,
         .cities=s->saved->view.players,
         .currentPlayer=s->tick.currentPlayer,.walkerCreate=&s->walkerCreate,
         .roadAccess=road,.messages=&s->messages.publish,.event54Popup=&s->g.eventPopup,
@@ -1951,7 +1951,7 @@ static int TradersStep(WindowsSimulation *s)
         .cities = (uint8_t *)(void *)s->saved->view.empireCities, .tradeFees = limits,
         .dockCount = docks, .dockWarningTimer = &s->g.dockWarningTimer,
         .eventPopup = &s->g.eventPopup, .riverEntryX = river, .riverEntryY = river + 1,
-        .walkers = (uint8_t *)(void *)s->saved->view.walkers};
+        .walkers = s->saved->view.walkers};
     const TraderSpawnOperations o = {.userData = s, .countLuxuryKinds = TraderLuxury,
         .post = BailoutPost, .hasTradeLimit = TradeLimit, .createWalker = TraderWalker};
     TraderSpawnUpdate(&c, &o);
@@ -2090,14 +2090,14 @@ static int GodEffectsBind(WindowsSimulation *s, GodEffectBinding *b)
         .goldDelivered = &s->g.workshopGold[0], .goldDeliveryTotal = &s->g.workshopGold[1],
         .scenarioMode = 1, .userData = s};
     b->bast = (BastBlessingState){
-        .buildings = (BastBuilding *)(void *)s->saved->view.buildings,
+        .buildings = (BuildingRecord *)(void *)s->saved->view.buildings,
         .availableResources = resources->resources,
         .availableResourceCount = resources->resourceCount,
         .houseModels = (const BastHouseModel *)(const void *)s->host->houseModels};
     b->c = (GodEffectContext){
         .buildings = s->saved->view.buildings,
         .highestBuildingId = s->lifecycle.highestBuildingId,
-        .walkers = (GodEffectWalker *)(void *)s->saved->view.walkers,
+        .walkers = s->saved->view.walkers,
         .cities = s->saved->view.players,
         .currentPlayer = s->tick.currentPlayer, .migration = &s->migration,
         .tutorial = &s->tutorial, .walkerCreate = &s->walkerCreate,
@@ -2322,7 +2322,7 @@ static void CheatHealthSweep(void *data, int32_t rate) /* 0x004E7200 */
     WindowsSimulation *s = data;
     const CityHealthSweepLive c = {.buildings = s->saved->view.buildings,
         .highest = s->lifecycle.highestBuildingId,
-        .walkers = (WalkerQueryRecord *)(void *)s->saved->view.walkers,
+        .walkers = s->saved->view.walkers,
         .tileChain = &s->tileChain, .slotWalkers = s->ferry.slotWalkers,
         .countdown = Native(s, SceneNativeSweepCountdown, 4), .interval = Native(s, SceneNativeSweepTotal, 4)};
     if (c.highest == NULL || c.slotWalkers == NULL || c.countdown == NULL || c.interval == NULL) {
@@ -3169,7 +3169,7 @@ static void NativeMonuments(void *data)
     }
     MonumentAnimateAll(support->animations, support->animationScripts,
         support->animationScriptCount,
-        (const WalkerQueryRecord *)(const void *)s->saved->view.walkers, s->random);
+        s->saved->view.walkers, s->random);
 }
 
 /* 0x0044BE30 over the live city, below. */
@@ -3299,12 +3299,6 @@ static int32_t PathDirectional(void *data, int32_t slot, int32_t toX, int32_t to
 {
     return MapBacktrackDirectional(&((WindowsSimulation *)data)->routeBacktrack,
         slot, toX, toY, x, y, direction);
-}
-
-/* The movement view starts at 0x00BCD600, eight bytes into the walker record. */
-static WalkerMovementRecord *WalkerMovement(WalkerQueryRecord *walkers)
-{
-    return (WalkerMovementRecord *)(void *)((uint8_t *)(void *)walkers + 8);
 }
 
 static void WalkerPrepare(void *data, int32_t walker, int32_t flag)
@@ -4497,8 +4491,7 @@ static int32_t WallRoamTile(void *data, int32_t walker) /* 0x00497A30 */
 
 static void WallAdvanceTicks(void *data, int32_t walker, int32_t ticks) /* 0x004B28A0 */
 {
-    TowerSentryMovementTicks((WalkerMovementRecord *)(void *)
-        ((WindowsSimulation *)data)->saved->view.walkers, walker, ticks);
+    TowerSentryMovementTicks(((WindowsSimulation *)data)->saved->view.walkers, walker, ticks);
 }
 
 static void HostWallSentryAction(void *data)
@@ -4690,7 +4683,6 @@ static void BindServices(WindowsSimulation *s)
     s->roadTurn = (WalkerRoadTurnContext){v->walkers, &geometry->gridStart, v->terrain,
         walkerSteps};
     s->roam = (ServiceRoamContext){.walkers = v->walkers,
-        .movement = WalkerMovement(v->walkers),
         .currentWalker = s->walkerCycle.currentWalker,
         .movementScratch = (uint32_t *)(void *)&s->g.walkerMoveMode,
         .properties = s->walkerContact.properties, .tileRandom = v->random, .choices = &s->roamChoices,
@@ -4897,7 +4889,6 @@ static void BindWalkers(WindowsSimulation *s)
         .serviceGrid = v->serviceVisits,
         .currentPlayer = (const int32_t *)(const void *)s->tick.currentPlayer};
     s->routeTick = (WalkerRouteTickLive){.walkers = v->walkers,
-        .movement = WalkerMovement(v->walkers),
         .movementScratch = (uint32_t *)(void *)&s->g.walkerMoveMode,
         .motion = &s->walkerMotion, .user = s, .prepare = WalkerPrepare,
         .routeStart = WalkerRouteStart, .routeStep = WalkerRouteStep,
@@ -5163,7 +5154,7 @@ static void Bind(WindowsSimulation *s)
     {
         const RoadAccessMap *access = MissionSceneAccessMap(s->scene);
         s->criminals=(CriminalContext){
-            .buildings=v->buildings,.walkers=(uint8_t *)(void *)v->walkers,
+            .buildings=v->buildings,.walkers=v->walkers,
             .highestBuilding=s->lifecycle.highestBuildingId,
             /* 0x0070CDF8: the pottery need of house model 0. */
             .houseModels=(const uint8_t *)(const void *)&s->host->houseModels[0].pottery,
@@ -5236,7 +5227,7 @@ static void Bind(WindowsSimulation *s)
         s->lifecycle.gameDay=Native(s,SceneNativeDay,4); /* s->day is bound below */
         s->lifecycle.evolveByType=houseEvolveByType;
         s->lifecycle.evolveUserData=&s->evolve;
-        s->lifecycle.expansion=(HouseExpansionRecord *)(void *)v->buildings;
+        s->lifecycle.expansion=(BuildingRecord *)(void *)v->buildings;
         s->lifecycle.grids.buildingIds=v->buildingIds;
         s->lifecycle.grids.gridStart=&geometry->gridStart;
         s->lifecycle.gridWidth=geometry->width;
@@ -5313,7 +5304,7 @@ static void Bind(WindowsSimulation *s)
             }
             s->undoLive.playerExtras=s->undoExtras;
             s->undoLive.support=MissionSceneConstructionSupport(s->scene);
-            l->walkers=(LifecycleWalker *)(void *)v->walkers;
+            l->walkers=v->walkers;
             l->currentWalkerId=NativeOr(s,SceneNativeCurrentWalker,4,&s->g.currentWalkerId); /* not saved */
             l->formations=Native(s,SceneNativeFormations,
                 50u*(uint32_t)sizeof(FormationTotalsRecord));
@@ -5589,7 +5580,7 @@ static void Bind(WindowsSimulation *s)
         .lastWarning = &s->host->currentWindowId, .soundPlaying = &s->g.soundPlaying,
         .sweepCountdown = Native(s, SceneNativeSweepCountdown, 4), .sweepTotal = Native(s, SceneNativeSweepTotal, 4),
         .mapWidth = &s->g.mapWidth, .mapHeight = &s->g.mapHeight,
-        .walkers = (const uint8_t *)(const void *)v->walkers, .redraw = &s->host->graphics.redrawRequested,
+        .walkers = v->walkers, .redraw = &s->host->graphics.redrawRequested,
         .pyramidCountdown = Native(s, SceneNativePyramidCountdown, 4),
         .pyramidActive = (uint8_t *)&s->saved->pyramidSpeedupActive};
     s->tickOps = (TickPhaseOperations){
@@ -7278,7 +7269,7 @@ void WindowsSimulationNewGameCells(WindowsSimulation *s,
 static void CollapseKillSentries(void *data, int32_t x, int32_t y) /* 0x004B7510 */
 {
     WindowsSimulation *s = data;
-    WalkerKillTowerSentriesAt((WalkerQueryRecord *)(void *)s->saved->view.walkers,
+    WalkerKillTowerSentriesAt(s->saved->view.walkers,
         x, y, (uint32_t *)(void *)&s->g.distanceX, (uint32_t *)(void *)&s->g.distanceY);
 }
 static void CollapseClearRect(void *data, int32_t id, int32_t x, int32_t y, int32_t w,
@@ -7383,14 +7374,14 @@ static void InvasionFreeWater(void *data, int32_t *x, int32_t *y) /* 0x004467A0 
 static void InvasionName(void *data, int32_t walker) /* 0x004B5AF0 */
 {
     WindowsSimulation *s = data;
-    WalkerNameSet((WalkerQueryRecord *)(void *)s->saved->view.walkers,
+    WalkerNameSet(s->saved->view.walkers,
         Native(s, SceneNativeFormations, 50u * 144u), &s->nameCounters, walker);
 }
 static void InvasionCombat(void *data, int32_t walker) /* 0x00446650 */
 {
     WindowsSimulation *s = data;
     WalkerCombatInitContext c = {
-        .walkers = (WalkerQueryRecord *)(void *)s->saved->view.walkers,
+        .walkers = s->saved->view.walkers,
         .properties = (const WalkerTypeProperties *)(const void *)s->host->figureModels,
         .players = s->saved->view.players,
         .currentPlayer = s->tick.currentPlayer};
@@ -7399,7 +7390,7 @@ static void InvasionCombat(void *data, int32_t walker) /* 0x00446650 */
 static void InvasionTransport(void *data, int32_t walker) /* 0x004620C0 */
 {
     WindowsSimulation *s = data;
-    BoatInitTransport((WalkerQueryRecord *)(void *)s->saved->view.walkers,
+    BoatInitTransport(s->saved->view.walkers,
         walker, (const WalkerTypeProperties *)(const void *)s->host->figureModels);
 }
 static void InvasionCollapse(void *data, int32_t x, int32_t y, int32_t tile) /* 0x00469140 */
@@ -7437,7 +7428,7 @@ static int InvasionBind(WindowsSimulation *s, InvasionLaunchContext *c,
         .enemyPercentC = &models[EnemyChariotModel].invasionPercentage, .kingdomPercentA = &models[KingdomInfantryModel].invasionPercentage,
         .kingdomPercentB = &models[KingdomArcherModel].invasionPercentage, .kingdomPercentC = &models[KingdomChariotModel].invasionPercentage,
         .percent = &models[BedouinModel].invasionPercentage,
-        .walkers = (uint8_t *)(void *)s->saved->view.walkers,
+        .walkers = s->saved->view.walkers,
         .formationFields = (uint8_t *)(void *)&((ArmyFormation *)(void *)formations)->homeY, /* 0x00BCBA00 */
         .month = s->day.month, .random = s->host->gameRandomGenerator};
     *o = (InvasionLaunchOperations){.userData = s, .createWalker = InvasionCreate,
@@ -7758,7 +7749,7 @@ static void BindNaval(WindowsSimulation *s, const int32_t (*groups)[2])
     const int16_t *entry = SCENARIO_CELL(s, riverEntryX), *exit = SCENARIO_CELL(s, riverExitX);
     const int32_t *landingX = SCENARIO_CELL(s, seaLandingX), *landingY = SCENARIO_CELL(s, seaLandingY);
     int16_t *sequence = Native(s, SceneNativeInvasionSequence, 2);
-    NavalWalker *ships = (NavalWalker *)(void *)v->walkers;
+    WalkerRecord *ships = v->walkers;
     if (formations == NULL || entry == NULL || exit == NULL || landingX == NULL ||
         landingY == NULL || sequence == NULL) return;
     s->navalWarning = (InvasionWarningContext){.query = &s->navalQuery,
@@ -8841,7 +8832,7 @@ static int32_t GenStorageSend(void *data, int32_t building, int32_t wanted, bool
 {
     WindowsSimulation *s = data;
     if (granary)
-        return GranaryResourceToSend((const GranaryDispatchBuilding *)(const void *)
+        return GranaryResourceToSend((const BuildingRecord *)(const void *)
             s->saved->view.buildings, s->host->buildingModels, s->genYardStorages, building,
             wanted); /* 0x0045CE90 */
     return StorageYardDispatch(&s->genYard, &s->genYardOps, building, wanted); /* 0x0045BF00 */
@@ -8941,7 +8932,7 @@ static void BindWalkerGeneration(WindowsSimulation *s, const int32_t (*groups)[2
         .models = s->laborModels, .players = v->players,
         .currentPlayer = s->tick.currentPlayer};
     s->genGuild = (GuildSpawnContext){.buildings = v->buildings,
-        .walkers = (uint8_t *)(void *)v->walkers,
+        .walkers = v->walkers,
         .models = (const uint8_t *)(const void *)s->host->buildingModels,
         .roadX = &road->resultX, .roadY = &road->resultY,
         .currentWalker = s->walkerCycle.currentWalker, .user = s,
@@ -9121,7 +9112,7 @@ static void ShipEnqueue(void *data, int32_t walker, int32_t building) /* 0x004A4
     WindowsSimulation *s = data;
     const WalkerQueueBindings c = {
         .buildings = s->saved->view.buildings,
-        .walkers = (const uint8_t *)(const void *)s->saved->view.walkers,
+        .walkers = s->saved->view.walkers,
         .queues = (DynamicQueueSlot *)(void *)
             (ShipQueueCells(s) - sizeof(DynamicQueueSlot)), /* 0x009783A4 */
         .memory = &shipMemory};
@@ -9370,7 +9361,7 @@ static void BindMarketBuyer(WindowsSimulation *s, const int32_t (*groups)[2],
     if (m->slotCount == NULL || s->ferry.slotWalkers == NULL) return;
     buyerOwner = s;
     s->bazaarSources = (BazaarSourceContext){.buildings = v->buildings,
-        .walkers = (const uint8_t *)(const void *)v->walkers,
+        .walkers = v->walkers,
         .storages = (const uint8_t *)(const void *)storages + 4, /* 0x007900BC */
         .storageCount = m->slotCount, .players = players,
         .currentPlayer = s->tick.currentPlayer,
@@ -9384,7 +9375,7 @@ static void BindMarketBuyer(WindowsSimulation *s, const int32_t (*groups)[2],
         .storageAmount = CartStorageAmount, .nearestTile = closestRoad,
         .followLink = CartFollowLink};
     s->buyerLoad = (BuyerLoadContext){.walkers = v->walkers, .buildings = v->buildings,
-        .bazaars = (const BazaarStockRecord *)(const void *)v->buildings,
+        .bazaars = (const BuildingRecord *)(const void *)v->buildings,
         .players = players,
         .currentPlayer = s->tick.currentPlayer, .create = &s->walkerCreate,
         .storage = &s->cart.stock,
@@ -9435,7 +9426,7 @@ static void BindTraders(WindowsSimulation *s, const int32_t (*groups)[2],
         .yardCanImport = TradeYardCanImport, .yardCanExport = TradeYardCanExport,
         .distance = WarehouseDistance, .roadAccess = CartRoadAccess};
     s->traderYard = (TraderYardContext){.buildings = v->buildings,
-        .walkers = (const uint8_t *)(const void *)v->walkers,
+        .walkers = v->walkers,
         .players = v->players, .currentPlayer = s->tick.currentPlayer,
         .storagePolicies = storages[0].resourceState, /* 0x007900C2 */
         .storageSlotFlags = &storages[0].emptyAll, /* 0x007900C1 */
@@ -9524,7 +9515,7 @@ static void BindCart(WindowsSimulation *s, const int32_t (*groups)[2])
             .candidateBuildings = s->g.candidateBuildings},
         .editorActive = NativeOr(s, SceneNativeFoodEditor, 4, &s->g.foodEditorActive),
         .players = v->players,
-        .currentPlayer = s->tick.currentPlayer, .walkers = (uint8_t *)(void *)v->walkers,
+        .currentPlayer = s->tick.currentPlayer, .walkers = v->walkers,
         .granaries = v->buildings};
     s->cart.destination = (DeliveryDestinationLive){.walkers = v->walkers, .userData = s,
         .industryCity = CartIndustryCity, .industryDelivery = CartIndustry,
@@ -9652,7 +9643,7 @@ static void BindMisc(WindowsSimulation *s, const int32_t (*groups)[2])
     s->miscGroups = groups;
     s->patrol = (GodEffectContext){
         .buildings = v->buildings,
-        .walkers = (GodEffectWalker *)(void *)v->walkers,
+        .walkers = v->walkers,
         .roadMap = MissionSceneAccessMap(s->scene),
         .mapWidth = &s->g.mapWidth, .mapHeight = &s->g.mapHeight};
     s->mummy = (MummyLive){.userData = s, .corpseTick = GathererWait,
@@ -10742,7 +10733,7 @@ static EditorEventList *InvasionList(WindowsSimulation *s)
     list.currentMonth = *s->day.month;
     list.scenarioStartYear = *start;
     list.formations = Native(s, SceneNativeFormations, 50u * 144u);
-    list.walkers = (const WalkerQueryRecord *)(const void *)s->saved->view.walkers;
+    list.walkers = s->saved->view.walkers;
     list.capacityWarning = InvasionCapacityWarning;
     list.userData = s;
     return &list;
@@ -11311,8 +11302,7 @@ static uint8_t AccessLighthouse(void *data, int32_t id, int32_t *x, int32_t *y) 
 
 static uint8_t AccessMausoleum(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x004E0C50 */
 {
-    return MausoleumGetWorkTile(
-        (const MausoleumWorkTileRecord *)(const void *)AccessBuildings(data), id, x, y);
+    return MausoleumGetWorkTile(AccessBuildings(data), id, x, y);
 }
 
 static BuildingRecord *AccessTombBuildings(void *data)

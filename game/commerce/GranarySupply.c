@@ -6,6 +6,7 @@
 #include "building/BuildingStateIds.h"
 #include "commerce/ResourceIds.h"
 #include "commerce/TradeIds.h"
+#include "building/BuildingRecord.h"
 
 _Static_assert(sizeof(BuildingRecord) == 0x108 &&
     offsetof(BuildingRecord, hasRoadAccess) == 0x44 &&
@@ -14,8 +15,7 @@ _Static_assert(sizeof(BuildingRecord) == 0x108 &&
     sizeof(GranarySupplyCandidates) == 200 &&
     offsetof(BuildingStorageRecord, resourceState) == 0x0a &&
     offsetof(BuildingStorageRecord, acceptAmount) == 0x34 &&
-    offsetof(BuildingStorageRecord, getAmount) == 0x7c &&
-    offsetof(GranaryDispatchBuilding, buildingType) == 0x10,
+    offsetof(BuildingStorageRecord, getAmount) == 0x7c ,
     "native granary record fields");
 
 /* Complete prior Granary.c algorithm, native0045E040; no native callees. */

@@ -31,7 +31,7 @@ typedef struct SavedSceneViews {
     uint8_t *variationTag, *meadowValue, *fertility;
     int8_t *heightValues;
     int16_t *buildingIds, *walkerIds;
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     BuildingRecord *buildings;
     CityRecord *players;
     int32_t *currentPlayer, *cityOrientation;

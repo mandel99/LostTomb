@@ -48,11 +48,9 @@ SPEC = json.load(open(SPEC_PATH)) if os.path.exists(SPEC_PATH) else {}
 POOL_PARAMS = {('buildings', 'BuildingRecord'): 0x007999D8,
                ('random', 'CrtRandom'): 0x00604950,  # the CRT rand() seed
                ('crtRandom', 'CrtRandom'): 0x00604950,
-               ('buildings', 'HouseExpansionRecord'): 0x007999D8,
-               ('walkers', 'WalkerQueryRecord'): 0x00BCD5F8,
+               ('walkers', 'WalkerRecord'): 0x00BCD5F8,
                ('slotWalkers', 'int16_t'): 0x00D04E58,
                ('players', 'CityRecord'): 0x00EA1870,
-               ('walkers', 'WalkerMovementRecord'): 0x00BCD600,  # walker record +8
                ('formations', 'NativeLegionRecord'): 0x00BCB9C8,
                ('formations', 'FormationTotalsRecord'): 0x00BCB9C8,
                ('walkerIds', 'int16_t'): 0x00B350DC,

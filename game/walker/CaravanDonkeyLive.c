@@ -4,9 +4,9 @@
 #include <stddef.h>
 #include "walker/TerrainUsageIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,isGhost)==0x65 &&
-    offsetof(WalkerQueryRecord,leadingWalkerId)==0x68 &&
-    offsetof(WalkerQueryRecord,cartImageId)==0x180, "caravan donkey walker fields");
+_Static_assert(offsetof(WalkerRecord,isGhost)==0x65 &&
+    offsetof(WalkerRecord,leadingWalkerId)==0x68 &&
+    offsetof(WalkerRecord,cartImageId)==0x180, "caravan donkey walker fields");
 
 enum {  AnimationFrames = 12, 
      Directions = 8 };
@@ -16,7 +16,7 @@ void WalkerCaravanDonkeyActionLive(const CaravanDonkeyLive *c)
     int32_t id = *c->currentWalker;
     const int32_t leader = c->walkers[id].leadingWalkerId;
     const int32_t caravan = c->caravanLeader(c->userData, id);
-    WalkerQueryRecord *w;
+    WalkerRecord *w;
     int32_t direction, caravanAction;
     id = *c->currentWalker;
     w = &c->walkers[id];
@@ -28,7 +28,7 @@ void WalkerCaravanDonkeyActionLive(const CaravanDonkeyLive *c)
     if (leader <= 0) {
         w->state = WalkerStateDead;
     } else {
-        const WalkerQueryRecord *l = &c->walkers[leader];
+        const WalkerRecord *l = &c->walkers[leader];
         if (l->actionState == WalkerActionDying || l->state != WalkerStateAlive ||
             (l->type != TradeCaravan && l->type != CaravanDonkey)) {
             w->state = WalkerStateDead;

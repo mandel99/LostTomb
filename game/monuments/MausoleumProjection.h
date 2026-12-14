@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "building/BuildingRecord.h"
 
 enum {
     MausoleumPartCount = 116,
@@ -30,19 +31,11 @@ typedef struct MausoleumProjectionContext {
     uint32_t projectionScaleY; /* 0x0070E44C */
 } MausoleumProjectionContext;
 
-typedef struct MausoleumWorkTileRecord {
-    uint8_t unknown00[2];
-    int16_t x;
-    int16_t y;
-    uint8_t unknown06[0x102];
-} MausoleumWorkTileRecord;
 
-_Static_assert(sizeof(MausoleumWorkTileRecord) == 0x108,
-    "native mausoleum work-tile record size changed");
 
 /* Native direct consumers either test AL or discard the result. */
 uint8_t MausoleumGetWorkTile(
-    const MausoleumWorkTileRecord *records, int32_t index,
+    const BuildingRecord *records, int32_t index,
     int32_t *x, int32_t *y);
 
 /* Original address 0x004DED50. */

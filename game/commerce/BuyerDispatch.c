@@ -1,14 +1,14 @@
 #include "commerce/BuyerDispatch.h"
 #include <string.h>
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(WalkerQueryRecord, carriedGoods) == 0x9c, "native categories");
-_Static_assert(offsetof(WalkerQueryRecord, buyerAmounts) == 0xbc, "native amounts");
+_Static_assert(offsetof(WalkerRecord, carriedGoods) == 0x9c, "native categories");
+_Static_assert(offsetof(WalkerRecord, buyerAmounts) == 0xbc, "native amounts");
 
 /* 0x00495CF0 */
 uint32_t BuyerDispatchFood(const BuyerDispatchContext *c,
     int32_t walker, int32_t bazaar, int32_t source, int32_t slot)
 {
-    const WalkerQueryRecord *w = &c->walkers[walker];
+    const WalkerRecord *w = &c->walkers[walker];
     int32_t amount = w->buyerAmounts[slot];
     int32_t category = w->carriedGoods[slot];
     return c->loadFood(c->userData, walker, bazaar, source, category, amount, slot);
@@ -17,7 +17,7 @@ uint32_t BuyerDispatchFood(const BuyerDispatchContext *c,
 uint32_t BuyerDispatchGoods(const BuyerDispatchContext *c,
     int32_t walker, int32_t bazaar, int32_t source, int32_t slot)
 {
-    const WalkerQueryRecord *w = &c->walkers[*c->currentWalker];
+    const WalkerRecord *w = &c->walkers[*c->currentWalker];
     int32_t amount = w->buyerAmounts[slot];
     int32_t category = w->carriedGoods[slot];
     return c->loadGoods(c->userData, walker, bazaar, source, category, amount, slot);

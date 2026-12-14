@@ -3,7 +3,7 @@
 #include "core/CrtRandom.h"
 typedef struct HunterRule {int32_t delay,radius;uint8_t reserved[40];} HunterRule;
 typedef struct HunterTargetContext {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     const int16_t *difficulty; /* 0x00784B94 */
     const uint32_t *mode; /* 0x00784CB0 */
     const HunterRule *rules; /* 0x005E4CD0 */

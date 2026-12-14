@@ -1,7 +1,7 @@
 #pragma once
 #include "map/TerrainQueries.h"
 typedef struct WalkerTargetSearchContext {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     const int16_t *scenarioIndex; /* 0x00784B94 */
     const uint32_t *scenarioMode; /* 0x00784CB0 */
     const uint8_t *rangeTable; /* 0x005E4CD4, stride 0x30 */

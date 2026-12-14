@@ -28,10 +28,10 @@ _Static_assert(sizeof(ComplexPartDefinition) == 52 &&
  * Port correction: rejected actions of known worker types must clear the
  * DWORD claim too. The earlier generic clean helper returned without clearing. */
 static uint8_t ComplexWorker(BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t building, int mausoleum)
+    const WalkerRecord *walkers, int32_t building, int mausoleum)
 {
     BuildingRecord *b = &buildings[building];
-    const WalkerQueryRecord *w;
+    const WalkerRecord *w;
     uint32_t state;
     if (mausoleum && b->buildingType != Mausoleum) return 0;
     if (!b->monumentWorkerId) return 0;
@@ -50,14 +50,14 @@ clear:
 }
 
 __declspec(noinline) uint8_t MausoleumMonumentWorkerActive(
-    BuildingRecord *buildings, const WalkerQueryRecord *walkers,
+    BuildingRecord *buildings, const WalkerRecord *walkers,
     int32_t building)
 {
     return ComplexWorker(buildings, walkers, building, 1);
 }
 
 __declspec(noinline) uint8_t SunTempleMonumentWorkerActive(
-    BuildingRecord *buildings, const WalkerQueryRecord *walkers,
+    BuildingRecord *buildings, const WalkerRecord *walkers,
     int32_t building)
 {
     return ComplexWorker(buildings, walkers, building, 0);
@@ -67,7 +67,7 @@ static int CountWorker(ComplexProgressContext *c, int32_t id,
     uint32_t *q, uint32_t *q10, uint32_t *u, uint32_t *o)
 {
     const int32_t worker = c->buildings[id].monumentWorkerId;
-    const WalkerQueryRecord *w;
+    const WalkerRecord *w;
     if (!worker) return 0;
     w = &c->walkers[worker];
     if (w->type == Carpenter) ++*o;

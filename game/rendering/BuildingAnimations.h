@@ -5,7 +5,7 @@
 typedef struct BuildingAnimationContext {
  ImageDrawContext *draw;
  const SpriteGroupRecord *groups; /* 0x00F55BB0 */
- const WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+ const WalkerRecord *walkers; /* 0x00BCD5F8 */
 } BuildingAnimationContext;
 
 int32_t BuildingDrawSpriteAtOffset(const BuildingAnimationContext *c,int32_t image,int32_t x,int32_t y,int32_t dx,int32_t dy);

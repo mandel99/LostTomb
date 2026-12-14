@@ -10,7 +10,7 @@ int32_t WalkerTileTargetLive(const TileTargetLive *c, int32_t gridOffset, int32_
 {
     int32_t id = c->walkerGrid[gridOffset];
     while (id != 0) {
-        const WalkerQueryRecord *w = &c->walkers[id];
+        const WalkerRecord *w = &c->walkers[id];
         if (selfId != id && w->state != WalkerStateUnused && w->actionState != Corpse &&
             WalkerTypeStatsRow(c->walkerTypeStats, w->type)->category != 0 &&
             c->walkers[selfId].type != w->type && !c->isBoat(c->userData, w->type))

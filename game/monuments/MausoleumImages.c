@@ -9,13 +9,13 @@ _Static_assert(offsetof(BuildingRecord,originX)==0x68 &&
     offsetof(BuildingRecord,serialNumber)==0x16 &&
     offsetof(BuildingRecord,complexProgressFlags)==0x64 &&
     offsetof(BuildingRecord,monumentStage)==0x58 &&
-    offsetof(WalkerQueryRecord,actionState)==0x38 &&
-    offsetof(WalkerQueryRecord,leadingWalkerId)==0x68 &&
-    offsetof(WalkerQueryRecord,roamLength)==0x44,
+    offsetof(WalkerRecord,actionState)==0x38 &&
+    offsetof(WalkerRecord,leadingWalkerId)==0x68 &&
+    offsetof(WalkerRecord,roamLength)==0x44,
     "native mausoleum part and worker fields");
 
 static void ReleaseWorker(BuildingRecord *building,
-    WalkerQueryRecord *walker, uint8_t doneAction)
+    WalkerRecord *walker, uint8_t doneAction)
 {
     building->monumentWorkerId = 0;
     walker->actionState = doneAction;
@@ -172,7 +172,7 @@ void MausoleumWalkerWorkTick(MausoleumImageContext *c,
     int32_t buildingId, int32_t walkerId, uint8_t doneAction)
 {
     BuildingRecord *building = &c->surface->buildings[buildingId];
-    WalkerQueryRecord *const walker = &c->walkers[walkerId];
+    WalkerRecord *const walker = &c->walkers[walkerId];
     const uint32_t descriptor =
         (uint32_t)c->projection->initialParts[building->subtype].kind;
 
@@ -275,7 +275,7 @@ void MausoleumRepositionPart(MausoleumImageContext *c,int32_t id)
     b->roadAccessX=(int16_t)x;b->roadAccessY=(int16_t)y;
     int32_t worker=b->monumentWorkerId;
     if(worker!=0){
-        WalkerQueryRecord *w=&c->walkers[worker];
+        WalkerRecord *w=&c->walkers[worker];
         const uint8_t type=w->type,state=w->actionState;
         if(((type==Carpenter || type==StoneMason) && state==CarpenterActionGoingToSite) || (type==Laborer && state==LaborerActionReturningToMausoleum)){
             w->destinationX=b->roadAccessX;w->destinationY=(int16_t)y;

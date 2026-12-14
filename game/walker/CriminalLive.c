@@ -8,7 +8,7 @@
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(BuildingRecord,moneyValue)==0xb8 && offsetof(BuildingRecord,roadAccessX)==0x26 &&
-    offsetof(WalkerQueryRecord,criminalTargetId)==0x5e, "thief fields");
+    offsetof(WalkerRecord,criminalTargetId)==0x5e, "thief fields");
 
 enum { ThiefFrames = 12, LurkTicks = 40, UnseenTheftTicks = 10, UnseenTheftAmount = 100,
     Arrived = 8, Blocked = 9, Lost = 10,  
@@ -74,7 +74,7 @@ static void ThiefRob(const ThiefLive *c, int32_t buildingId)
 void WalkerThiefActionLive(const ThiefLive *c)
 {
     int32_t id = *c->currentWalker, speed, target, direction;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     const BuildingRecord *b;
     CityRecord *p;
     w->terrainUsage = TerrainUsageRoads;
@@ -185,7 +185,7 @@ static void TombRobberEntry(const TombRobberLive *c, int32_t buildingId, int32_t
 void WalkerTombRobberActionLive(const TombRobberLive *c)
 {
     int32_t id = *c->currentWalker, speed, target, direction, x, y;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     w->terrainUsage = RobberTerrainUsage;
     w->cartImageId = 0;
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;

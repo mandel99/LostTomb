@@ -60,7 +60,7 @@ typedef struct WarehousemanLive {
     const int8_t (*cartOffsets)[2]; /* 0x005DC23C, 8 pairs */
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
     BuildingRecord *buildings; /* 0x007999D8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } WarehousemanLive;
 
 int32_t GranaryTakeFoodLive(const WarehousemanLive *c, int32_t getter, int32_t source); /* 0x0045E150 */

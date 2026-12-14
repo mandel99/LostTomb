@@ -17,12 +17,12 @@ _Static_assert(sizeof(NativeLegionRecord)==144 &&
     offsetof(NativeLegionRecord,empireService)==103 &&
     offsetof(NativeLegionRecord,deploymentStatus)==130,
     "native formation dispatch fields");
-_Static_assert(sizeof(WalkerQueryRecord)==388 &&
-    offsetof(WalkerQueryRecord,state)==14 &&
-    offsetof(WalkerQueryRecord,owner)==15 &&
-    offsetof(WalkerQueryRecord,actionState)==56 &&
-    offsetof(WalkerQueryRecord,shipFormationId)==146 &&
-    offsetof(WalkerQueryRecord,requestEventId)==306 &&
+_Static_assert(sizeof(WalkerRecord)==388 &&
+    offsetof(WalkerRecord,state)==14 &&
+    offsetof(WalkerRecord,owner)==15 &&
+    offsetof(WalkerRecord,actionState)==56 &&
+    offsetof(WalkerRecord,shipFormationId)==146 &&
+    offsetof(WalkerRecord,requestEventId)==306 &&
     sizeof(ScenarioEvent)==124 &&
     offsetof(ScenarioEvent,routeRuntimeValue)==28 &&
     offsetof(EmpireRouteRecord,kind)==320,
@@ -60,7 +60,7 @@ void FormationLegionsDispatchToRequest(
                 memcpy(&walker,(const uint8_t *)legions->formations+
                     (size_t)id*144+8+(size_t)i*2,sizeof(walker));
                 if(walker<=0) continue;
-                WalkerQueryRecord *const w=&legions->walkers[walker];
+                WalkerRecord *const w=&legions->walkers[walker];
                 if(w->state!=WalkerStateAlive || w->actionState==WalkerActionDying) continue;
                 w->actionState=SoldierActionLeavingForKingdom;
                 WalkerDetachSlotLink(legions->walkers,
@@ -72,7 +72,7 @@ void FormationLegionsDispatchToRequest(
         const uint32_t player=*c->currentPlayer;
         *legions->currentWalkerId=2000;
         for(int32_t id=1;id<2000;++id){
-            WalkerQueryRecord *const w=&legions->walkers[id];
+            WalkerRecord *const w=&legions->walkers[id];
             if(w->state!=WalkerStateUnused && w->type==Warship && (uint32_t)w->owner==player &&
                 w->kingdomService!=0 && w->requestEventId<0){
                 w->requestEventId=(int16_t)eventId;

@@ -1,6 +1,7 @@
 #include "monuments/MausoleumProjection.h"
 
 #include <string.h>
+#include "building/BuildingRecord.h"
 
 enum {
     MausoleumBoxWidth = 0x16,
@@ -30,7 +31,7 @@ static void ReflectPartInBox(MausoleumPartDescriptor *part)
 
 /* Complete C translation of Pharaoh.exe 0x004E0C50. */
 uint8_t MausoleumGetWorkTile(
-    const MausoleumWorkTileRecord *records, int32_t index,
+    const BuildingRecord *records, int32_t index,
     int32_t *x, int32_t *y)
 {
     *x = records[index].x;

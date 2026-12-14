@@ -3,13 +3,13 @@
 #include "commerce/ResourceIds.h"
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,monumentFromPosition)==0x4c && offsetof(WalkerQueryRecord,monumentToPosition)==0x50 &&
-    offsetof(WalkerQueryRecord,monumentWalkMode)==0x120 && offsetof(WalkerQueryRecord,resourceId)==0x0b,"sled fields");
+_Static_assert(offsetof(WalkerRecord,monumentFromPosition)==0x4c && offsetof(WalkerRecord,monumentToPosition)==0x50 &&
+    offsetof(WalkerRecord,monumentWalkMode)==0x120 && offsetof(WalkerRecord,resourceId)==0x0b,"sled fields");
 
 enum { LeaderSled = 0x55, LeaderOverseer = 0x60, SledWaiting = 6, SledUnloading = 0x1d,
     };
 
-static int32_t SledLeaderKeepsSled(const WalkerQueryRecord *leader)
+static int32_t SledLeaderKeepsSled(const WalkerRecord *leader)
 {
     if (leader->type == LeaderSled) {
         switch (leader->actionState) {
@@ -28,7 +28,7 @@ static int32_t SledLeaderKeepsSled(const WalkerQueryRecord *leader)
     return leader->type == LeaderOverseer && leader->actionState == SledActionFollowing;
 }
 
-static int32_t SledImageGroup(const WalkerQueryRecord *w)
+static int32_t SledImageGroup(const WalkerRecord *w)
 {
     int32_t moving = w->monumentWalkMode != 0 && w->monumentFromPosition < w->monumentToPosition;
     switch (w->resourceId) {
@@ -46,7 +46,7 @@ static int32_t SledImageGroup(const WalkerQueryRecord *w)
 void WalkerSledActionLive(const SledLive *c)
 {
     int32_t position = 0, sled, id, direction;
-    WalkerQueryRecord *w, *s;
+    WalkerRecord *w, *s;
     sled = c->sledOfPuller(c->userData, *c->currentWalker, &position);
     id = *c->currentWalker;
     w = &c->walkers[id];

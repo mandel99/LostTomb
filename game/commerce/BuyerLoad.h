@@ -6,10 +6,10 @@
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
 typedef struct BuyerLoadContext {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     const BuildingRecord *buildings; /* 0x007999D8 */
     /* The same building pool. */
-    const BazaarStockRecord *bazaars; /* 0x007999D8 */
+    const BuildingRecord *bazaars; /* 0x007999D8 */
     CityRecord *players; /* 0x00EA1870 */
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
     WalkerCreateContext *create;

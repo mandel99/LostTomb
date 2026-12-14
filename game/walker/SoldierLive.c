@@ -322,7 +322,7 @@ static const int8_t chariotCartOffsets[8][2] = {
 
 void WalkerSoldierActionLive(const SoldierLive *c) /* 0x0048E9E0 */
 {
-  WalkerQueryRecord *const walkers = c->walkers;
+  WalkerRecord *const walkers = c->walkers;
   ArmyFormation *const formations = c->formations;
   const FormationLayoutSpot *const spots =
       (const FormationLayoutSpot *)(const void *)c->formationSpots;
@@ -330,7 +330,7 @@ void WalkerSoldierActionLive(const SoldierLive *c) /* 0x0048E9E0 */
       (const SoldierTileOffset *)(const void *)c->turnOffsets;
   const uint8_t (*const frames)[SoldierFrameTableSize] =
       (const uint8_t (*)[SoldierFrameTableSize])(const void *)c->frameTables;
-  WalkerQueryRecord *w;
+  WalkerRecord *w;
   ArmyFormation *formation;
   CityRecord *player;
   const FormationLayoutSpot *spot;

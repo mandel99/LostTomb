@@ -7,12 +7,12 @@
 enum {   RouteReached = 8, RouteFinished = 9, RouteLost = 10,
     BuyerGroup = 55, BuyerCorpseGroup = 56, /* 0x00F55D6C/0x00F55D74 */ BuyerRoamLength = 800, FerryWaitLimit = 100 };
 
-static WalkerQueryRecord *Buyer(const MarketBuyerLive *c)
+static WalkerRecord *Buyer(const MarketBuyerLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
 
-static void GoHome(const MarketBuyerLive *c, WalkerQueryRecord *w, int32_t id)
+static void GoHome(const MarketBuyerLive *c, WalkerRecord *w, int32_t id)
 {
     w->actionState = MarketBuyerActionReturnHome;
     w->destinationX = w->sourceX;
@@ -23,7 +23,7 @@ static void GoHome(const MarketBuyerLive *c, WalkerQueryRecord *w, int32_t id)
 void WalkerMarketBuyerActionLive(const MarketBuyerLive *c) /* 0x00496140 */
 {
     int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = Buyer(c);
+    WalkerRecord *w = Buyer(c);
     const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     const int32_t bazaarId = w->buildingId;
     const BuildingRecord *bazaar = &c->buildings[bazaarId];

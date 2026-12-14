@@ -3,7 +3,7 @@
 #include "walker/ProjectilePath.h"
 
 typedef struct CombatTargetScanContext {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8, 2000 records */
+    WalkerRecord *walkers; /* 0x00BCD5F8, 2000 records */
     const NativeLegionRecord *formations; /* 0x00BCB9C8, group-status owner view */
     const WalkerTypeProperties *properties; /* 0x007090CC */
     const volatile int32_t *currentWalkerId; /* 0x00D056F8 */

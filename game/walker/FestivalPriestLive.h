@@ -17,6 +17,6 @@ typedef struct FestivalPriestLive {
     const int32_t *imageGroups; /* 0x00F55BB4, 8-byte entries */
     const int32_t *walkerTypeSpeeds; /* 0x007090EC, 56-byte entries */
     const BuildingRecord *buildings; /* 0x007999D8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } FestivalPriestLive;
 void WalkerFestivalPriestActionLive(const FestivalPriestLive *c); /* 0x004ACEB0 */

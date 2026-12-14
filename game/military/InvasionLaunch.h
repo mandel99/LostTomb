@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "runtime/RandomGenerator.h"
+#include "walker/WalkerRecord.h"
 
 typedef struct InvasionLaunchOperations {
     void *userData;
@@ -35,7 +36,7 @@ typedef struct InvasionLaunchContext {
     const int32_t *enemyPercentA, *enemyPercentB, *enemyPercentC; /* 0x00709A90/0x00709A58/0x00709AC8 */
     const int32_t *kingdomPercentA, *kingdomPercentB, *kingdomPercentC; /* 0x00709CC0/0x00709CF8/0x00709D30 */
     const int32_t *percent;      /* 0x0070A698 */
-    uint8_t *walkers;                    /* 0x00BCD5F8, stride 0x184 */
+    WalkerRecord *walkers;                    /* 0x00BCD5F8, stride 0x184 */
     uint8_t *formationFields;           /* 0x00BCBA00, stride 0x90 */
     const int32_t *month;                /* 0x0078D7C0 */
     RandomGeneratorContext random; /* 0x00D3B364, pool 0x00D3B1C8, index 0x00D3B1C4 */

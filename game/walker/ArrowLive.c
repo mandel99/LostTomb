@@ -27,7 +27,7 @@ static const WalkerTypeProperties *TypeStats(const ArrowLive *c, int32_t type)
 
 static void ArrowHit(const ArrowLive *c, const ArrowKind *k, int32_t target)
 {
-    WalkerQueryRecord *t = &c->walkers[target];
+    WalkerRecord *t = &c->walkers[target];
     const int32_t formation = t->formationIndex;
     NativeLegionRecord *f = &c->formations[formation];
     const int32_t bonus = t->owner == (uint32_t)*c->currentPlayer ? (f->strength + 10) / 20 : 0;
@@ -63,7 +63,7 @@ static void ArrowHit(const ArrowLive *c, const ArrowKind *k, int32_t target)
         t->damage = (uint8_t)total;
     }
     if (k->enemy) {
-        WalkerQueryRecord *w = &c->walkers[*c->currentWalker];
+        WalkerRecord *w = &c->walkers[*c->currentWalker];
         w->state = WalkerStateDead;
         if (formation) {
             f->missileAttackTimeout = 6;
@@ -76,7 +76,7 @@ static void ArrowHit(const ArrowLive *c, const ArrowKind *k, int32_t target)
 static void ArrowAction(const ArrowLive *c, const ArrowKind *k)
 {
     const int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     int32_t hit, target, direction;
 
     w->useCrossCountry = 1;
@@ -122,9 +122,9 @@ static int32_t HasHitPoints(int32_t type)
 }
 
 static void JavelinHit(const JavelinLive *c, int32_t target,
-    const WalkerQueryRecord *shooter, int32_t shooterFormation)
+    const WalkerRecord *shooter, int32_t shooterFormation)
 {
-    WalkerQueryRecord *t = &c->walkers[target];
+    WalkerRecord *t = &c->walkers[target];
     const int32_t targetFormation = t->formationIndex;
     const int32_t type = t->type;
     const int32_t attacker = shooter->type == Ballista ? Ballista
@@ -177,8 +177,8 @@ static void JavelinHit(const JavelinLive *c, int32_t target,
 void WalkerJavelinActionLive(const JavelinLive *c)
 {
     const int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
-    const WalkerQueryRecord *shooter;
+    WalkerRecord *w = &c->walkers[id];
+    const WalkerRecord *shooter;
     int32_t hit, target, shooterFormation, direction;
 
     w->useCrossCountry = 1;
@@ -216,7 +216,7 @@ enum {  BallistaIdle = 8, BallistaFiring = 9, JavelinKind = 60,
 
 void WalkerBallistaActionLive(const BallistaLive *c)
 {
-    WalkerQueryRecord *w = &c->walkers[*c->currentWalker];
+    WalkerRecord *w = &c->walkers[*c->currentWalker];
     const BuildingRecord *b = &c->buildings[w->buildingId];
     const WalkerTypeProperties *stats;
     int32_t firing = 0, direction;

@@ -6,7 +6,7 @@
 #include "walker/WalkerStateIds.h"
 
 _Static_assert(offsetof(SpriteImageRecordContext,spriteOffsetX)==0x22 && offsetof(SpriteImageRecordContext,spriteOffsetY)==0x24,"native sprite placement words");
-_Static_assert(offsetof(WalkerQueryRecord,state)==0x0e && offsetof(WalkerQueryRecord,actionState)==0x38 && offsetof(WalkerQueryRecord,type)==0x0a,"native walker fields relative to BCD5F8");
+_Static_assert(offsetof(WalkerRecord,state)==0x0e && offsetof(WalkerRecord,actionState)==0x38 && offsetof(WalkerRecord,type)==0x0a,"native walker fields relative to BCD5F8");
 
 /* Group numbers are indices in the native image collection, not image IDs. */
 enum WorldAnimationGroup {
@@ -54,7 +54,7 @@ void BuildingDrawShipwrightAnimation(const BuildingAnimationContext *c,int32_t i
         if(id==25)group=WorldGroupShipwrightFishingAnimation;
         else if(id==77)group=WorldGroupShipwrightTransportAnimation;
     }else if(kind==WorldHolderWalkerId){
-        const WalkerQueryRecord *walker=&c->walkers[id];
+        const WalkerRecord *walker=&c->walkers[id];
         if(walker->state!=WalkerStateAlive||walker->actionState==WalkerActionDying)return;
         if(walker->type==Transport)group=WorldGroupShipwrightTransportAnimation;
     }

@@ -1,6 +1,6 @@
 #include "rendering/CityObjectLayers.h"
 #include <stddef.h>
-_Static_assert(offsetof(WalkerQueryRecord,heightAdjustedTicks)==0x77,"native high-layer byte");
+_Static_assert(offsetof(WalkerRecord,heightAdjustedTicks)==0x77,"native high-layer byte");
 static int32_t SignedBits(uint32_t value){return (int32_t)value;}
 void CityDrawHighWalkers(CityObjectLayerContext *c,uint32_t selection)
 {

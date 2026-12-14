@@ -59,7 +59,7 @@ int32_t LaborerFindObeliskJob(LaborerJobContext *c, int32_t walkerId)
 {
     const BuildingRecord *buildings = c->summary->buildings;
     const int32_t id = ObeliskFirstUnfinished(buildings, c->players, c->currentPlayer);
-    WalkerQueryRecord *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
 
     if (id == 0) {
         return 0;
@@ -86,7 +86,7 @@ int32_t LaborerFindObeliskJob(LaborerJobContext *c, int32_t walkerId)
 /* The native returns AL only; its caller 0x004AABD5 tests AL. */
 uint8_t LaborerPartnerIsWorking(LaborerJobContext *c, int32_t walkerId)
 {
-    WalkerQueryRecord *const laborer = &c->walkers[walkerId];
+    WalkerRecord *const laborer = &c->walkers[walkerId];
     const int32_t masonId = laborer->leadingWalkerId;
     BuildingRecord *const buildings = c->summary->buildings;
     uint8_t active;

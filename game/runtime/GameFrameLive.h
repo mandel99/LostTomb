@@ -12,6 +12,7 @@
 #include "runtime/SoundStreamFade.h"
 #include "runtime/CursorSelection.h"
 #include "scenario/PlayerRecord.h"
+#include "walker/WalkerRecord.h"
 /* Native record slices; only observed fields named. */
 typedef struct FrameFormationLive {
     uint8_t reserved[0xc];
@@ -76,7 +77,7 @@ typedef struct GameFrameLiveState {
     const int32_t *selectedShip; /* 0x00D05704 */
     const uint32_t *transportEnabled; /* 0x00D05708 */
     const uint32_t *shipEnabled; /* 0x00D0570C */
-    const TransportCursorWalkerRecord *walkers; /* 0x00BCD5F8 */
+    const WalkerRecord *walkers; /* 0x00BCD5F8 */
     const TransportCursorGrid *transportGrid;
     const uint32_t *transportColumn,*transportRow,*transportOrigin; /* 0x00BCA2C8/BCA2CC/BCA2D8 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */

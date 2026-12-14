@@ -1,5 +1,5 @@
 #include "walker/WaterDestinationLive.h"
-_Static_assert(offsetof(WalkerQueryRecord,paceBytes)==0x140,"walker field offsets");
+_Static_assert(offsetof(WalkerRecord,paceBytes)==0x140,"walker field offsets");
 _Static_assert(sizeof(DirectionPair32)==8,"coordinate table stride");
 static void Store32(uint8_t *p,uint32_t value){for(unsigned i=0;i<4;i++)p[i]=(uint8_t)(value>>(8*i));}
 static void Advance(const RandomGeneratorContext *c,int32_t action){
@@ -14,7 +14,7 @@ static void Advance(const RandomGeneratorContext *c,int32_t action){
     else{r->random1_15Bit=a&0x7fff;r->random2_7Bit=b&127;r->random2_3Bit=b&7;r->random1_7Bit=a&127;}
 }
 uint32_t WalkerWaterDestinationLive(const WaterDestinationLive *c,int32_t id,uint32_t action){
-    WalkerQueryRecord *w=&c->walkers[id];w->actionState=(uint8_t)action;uint32_t result;
+    WalkerRecord *w=&c->walkers[id];w->actionState=(uint8_t)action;uint32_t result;
     if(action==18){Advance(&c->random,18);uint32_t v=c->random.values->random1_15Bit;result=v/100;
         w->waitTicks=(int16_t)(v%100+250);Store32(w->paceBytes+4,12);
     }else if(action==19){

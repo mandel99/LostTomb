@@ -1,6 +1,6 @@
 #pragma once
 
-/* The game's walker (figure) type ids: the byte WalkerQueryRecord.type
+/* The game's walker (figure) type ids: the byte WalkerRecord.type
    (walker record +0x0A) that indexes the figure model rows.
    Names follow Pharaoh_Text.eng group 64 (one figure name per type id) and
    the rows of Figure_model.txt; where the native code disagrees, the code

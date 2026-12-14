@@ -42,7 +42,7 @@ void CityHealthSweep(const CityHealthSweepLive *c,int32_t rate)
         if(cap<(int32_t)*v) *v=(uint8_t)cap;
     }
     for(int32_t id=1;id<2000;++id) {
-        WalkerQueryRecord *w=&c->walkers[id];
+        WalkerRecord *w=&c->walkers[id];
         if(!w->state) continue;
         if(w->type==FishWalker) WalkerDetachFromTile(c->tileChain,id);
         else if(w->type==FishingBoat&&(w->actionState==FishingBoatActionSailing||w->actionState==FishingBoatActionFishing)) {
@@ -91,7 +91,7 @@ int32_t LaborerFindPriorityJob(const LaborerPriorityLive *c,int32_t x,int32_t y,
 #include "walker/CrossCountrySetup.h"
 uint32_t PyramidRetargetWorker(const PyramidRetargetLive *c,int32_t walker)
 {
-    WalkerQueryRecord *w=&c->walkers[walker];
+    WalkerRecord *w=&c->walkers[walker];
     int32_t id=w->entertainmentBuildingId;
     BuildingRecord *b=&c->buildings[id];
     uint32_t eax=(uint32_t)id*264u;

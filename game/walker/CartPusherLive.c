@@ -20,7 +20,7 @@ enum {
 static const int8_t cartOffsets[8][2] = {
     {13, -7}, {18, -1}, {12, 7}, {0, 11}, {-13, 6}, {-18, -1}, {-13, -7}, {0, -12}};
 
-static WalkerQueryRecord *Current(const CartPusherLive *c)
+static WalkerRecord *Current(const CartPusherLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
@@ -42,7 +42,7 @@ static const CityRecord *Player(const CartPusherLive *c)
 /* Direction 9: the route ended; stand still unless the tile is a ferry landing. */
 static void RouteEnded(const CartPusherLive *c)
 {
-    WalkerQueryRecord *w;
+    WalkerRecord *w;
     c->removeRoute(c->userData, *c->currentWalker);
     w = Current(c);
     if (c->landRouting[w->gridOffset] != 2) w->actionState = CartPusherActionWaiting;
@@ -51,7 +51,7 @@ static void RouteEnded(const CartPusherLive *c)
 
 static void CheckDestination(const CartPusherLive *c)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     if (c->buildings[w->entertainmentBuildingId].state != BuildingStateInUse) w->state = WalkerStateDead;
 }
 
@@ -59,7 +59,7 @@ static void CheckDestination(const CartPusherLive *c)
 static void PushCart(const CartPusherLive *c, int32_t speed, uint8_t arrived,
     uint8_t blockedAction, int destinationCheck)
 {
-    WalkerQueryRecord *w;
+    WalkerRecord *w;
     c->cartImage(c->userData, *c->currentWalker);
     c->moveTicks(c->userData, *c->currentWalker, speed);
     w = Current(c);
@@ -79,7 +79,7 @@ static void PushCart(const CartPusherLive *c, int32_t speed, uint8_t arrived,
 /* Unload after `delay` ticks; returns 1 when the unload ran. */
 static int UnloadReady(const CartPusherLive *c, int16_t delay)
 {
-    WalkerQueryRecord *w;
+    WalkerRecord *w;
     c->cartImage(c->userData, *c->currentWalker);
     w = Current(c);
     ++w->waitTicks;
@@ -89,7 +89,7 @@ static int UnloadReady(const CartPusherLive *c, int16_t delay)
 static void ChooseDestination(const CartPusherLive *c, int32_t network)
 {
     const int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     const BuildingRecord *home = &c->buildings[w->buildingId];
     const int32_t resource = home->resourceId;
     const uint16_t trade = (uint16_t)Player(c)->tradeStatus[resource];
@@ -118,7 +118,7 @@ static void ChooseDestination(const CartPusherLive *c, int32_t network)
 
 static void WaitForDestination(const CartPusherLive *c, int32_t grid, int32_t network)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     const int32_t id = *c->currentWalker;
     const int32_t homeId = w->buildingId;
     const int8_t routing = (int8_t)c->landRouting[grid];
@@ -136,7 +136,7 @@ static void WaitForDestination(const CartPusherLive *c, int32_t grid, int32_t ne
 
 void WalkerCartPusherActionLive(const CartPusherLive *c)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     const int32_t grid = w->gridOffset;
     int32_t network, direction, amount;

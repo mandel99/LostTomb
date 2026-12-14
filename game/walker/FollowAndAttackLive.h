@@ -5,7 +5,7 @@
 #include "walker/ProjectileCreate.h"
 #include "core/CrtRandom.h"
 typedef struct FollowerLive {
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     WalkerTileChainContext *chain;
     MonumentWorkerMotionContext *monument;
     const int32_t *mapBase; /* 0x00BCA2D8 */
@@ -16,7 +16,7 @@ typedef struct FollowerLive {
 } FollowerLive;
 void WalkerFollowCloselyLive(const FollowerLive *,int32_t,int32_t,int32_t,int32_t); /* 004B23C0 */
 typedef struct EnemyWarshipAttackLiveState {
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     const WalkerTypeProperties *properties;
     CrtRandom *random; /* 0x00604950 */
     ProjectileCreateContext *projectiles;

@@ -8,7 +8,7 @@ uint8_t PyramidWorkerClaimActive(PyramidSummaryContext *c,
 {
     BuildingRecord *b = &c->buildings[building];
     const int32_t worker = b->pyramidWorkerId;
-    const WalkerQueryRecord *w;
+    const WalkerRecord *w;
     uint32_t state;
     if (!worker) return 0;
     w = &c->walkers[worker];

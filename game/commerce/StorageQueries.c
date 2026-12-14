@@ -6,15 +6,16 @@
 #include "commerce/ResourceIds.h"
 #include "commerce/TradeIds.h"
 #include "walker/WalkerMotionIds.h"
+#include "building/BuildingRecord.h"
 
 /* Complete one-callee C translation of Pharaoh.exe 0x0045CE90. */
 int32_t GranaryResourceToSend(
-    const GranaryDispatchBuilding buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     const BuildingModelRecord models[BuildingModelRecordCount],
     const BuildingStorageRecord storage[BuildingStorageCount],
     int32_t buildingId, int32_t wanted)
 {
-    const GranaryDispatchBuilding *building = &buildings[buildingId];
+    const BuildingRecord *building = &buildings[buildingId];
     const uint8_t *modes = storage[building->storageId].resourceState;
     int32_t resource;
     if (ScaleValueToPercent(building->numWorkers,
@@ -28,7 +29,7 @@ int32_t GranaryResourceToSend(
     }
     for (resource = Grain; resource <= GameMeat; ++resource) {
         if (modes[resource] == 3u &&
-            building->resourceStored[resource] != 0) {
+            building->granaryFood[resource] != 0) {
             return resource;
         }
     }
@@ -136,12 +137,12 @@ int32_t StorageCountWanted(int32_t first, int32_t second)
 
 /* Complete full-EAX zero-callee C translation of Pharaoh.exe 0x00496550. */
 uint32_t BuyerFoodLoadsGranary(
-    const BazaarStockRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t actor, int32_t resource, int32_t bazaarId, int32_t sourceId,
     int32_t committed, int32_t category)
 {
     const int32_t limit = category == 0 ? 800 : 600;
-    const int32_t need = limit - buildings[bazaarId].resourceAmounts[category]
+    const int32_t need = limit - buildings[bazaarId].stockSlots[category]
         - committed;
     int32_t stock;
     uint32_t capacity;
@@ -149,7 +150,7 @@ uint32_t BuyerFoodLoadsGranary(
     (void)actor;
     if (need < 1) return 0;
     capacity = (uint32_t)(need / 100 + 1);
-    stock = buildings[sourceId].resourceAmounts[resource];
+    stock = buildings[sourceId].stockSlots[resource];
     if (stock >= 800) loads = 8;
     else if (stock >= 100) loads = (uint32_t)(stock / 100);
     else loads = stock > 0 ? 1u : 0u;
@@ -174,11 +175,11 @@ static uint32_t StorageyardLoadCount(int32_t need, int32_t stock,
 /* Complete one-callee C translation of Pharaoh.exe 0x004963B0. */
 uint32_t BuyerGoodsLoadsStorageyard(
     const BuildingRecord buildings[BuildingRecordCount],
-    const BazaarStockRecord bazaars[BuildingRecordCount],
+    const BuildingRecord bazaars[BuildingRecordCount],
     int32_t resource, int32_t bazaarId, int32_t sourceId,
     int32_t committed, int32_t category)
 {
-    const int32_t need = 400 - bazaars[bazaarId].resourceAmounts[category]
+    const int32_t need = 400 - bazaars[bazaarId].stockSlots[category]
         - committed;
     const int32_t stock = StorageyardResourceAmount(
         buildings, sourceId, resource);
@@ -188,14 +189,14 @@ uint32_t BuyerGoodsLoadsStorageyard(
 /* Complete one-callee C translation of Pharaoh.exe 0x00496460. */
 uint32_t BuyerFoodLoadsStorageyard(
     const BuildingRecord buildings[BuildingRecordCount],
-    const BazaarStockRecord bazaars[BuildingRecordCount],
+    const BuildingRecord bazaars[BuildingRecordCount],
     int32_t resource, int32_t bazaarId, int32_t sourceId,
     int32_t committed, int32_t category)
 {
     const int32_t stock = StorageyardResourceAmount(
         buildings, sourceId, resource);
     const int32_t limit = category == 0 ? 800 : 600;
-    const int32_t need = limit - bazaars[bazaarId].resourceAmounts[category]
+    const int32_t need = limit - bazaars[bazaarId].stockSlots[category]
         - committed;
     return StorageyardLoadCount(need, stock, 8);
 }

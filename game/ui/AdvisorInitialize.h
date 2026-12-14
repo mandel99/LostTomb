@@ -18,7 +18,7 @@ typedef struct AdvisorInitializeContext {
     SceneUi *coverage;
     const CityFoodUpdateContext *food;
     const FormationCountContext *formations;
-    const WalkerQueryRecord *walkers;
+    const WalkerRecord *walkers;
     const uint32_t *currentPlayer; /* 0x00EAAC28, full DWORD */
     uint8_t *naval77,*naval78,*navalFlagged78; /* 0x00EA5ED4/D8/D9 */
     const CultureRatingContext *culture;

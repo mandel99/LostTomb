@@ -4,15 +4,15 @@
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
 #include "walker/WalkerTypeIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,hasLegionAboard)==0x130,"target priority byte");
+_Static_assert(offsetof(WalkerRecord,hasLegionAboard)==0x130,"target priority byte");
 static int32_t AbsDiff(int32_t a,int32_t b) {return a>b?a-b:b-a;}
 int32_t WalkerCombatTargetLive(const CombatTargetContext *c,int32_t id,int32_t limit) {
-    const WalkerQueryRecord *source=&c->walkers[id];
+    const WalkerRecord *source=&c->walkers[id];
     int32_t x=source->x,y=source->y,formation=source->formationIndex;
     int32_t best=0,priority=0;
     *c->distanceLimit=limit;
     for(int32_t i=1;i<2000;i++) {
-        const WalkerQueryRecord *w=&c->walkers[i];
+        const WalkerRecord *w=&c->walkers[i];
         if(w->state!=WalkerStateAlive || w->actionState==WalkerActionDying) continue;
         uint8_t t=w->type;
         if(t!=0x5c && t!=0x65 && t!=0x5d && t!=EgyptianWarship) {

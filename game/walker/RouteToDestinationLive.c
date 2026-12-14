@@ -3,19 +3,19 @@
 #include "walker/WalkerTypeIds.h"
 #include <stddef.h>
 #include "walker/TerrainUsageIds.h"
-_Static_assert(sizeof(WalkerQueryRecord)==0x184 && offsetof(WalkerQueryRecord,slotLinkId)==0x3a && offsetof(WalkerQueryRecord,isBoat)==0x76 && offsetof(WalkerQueryRecord,paceBytes)==0x140,"walker offsets");
-static int32_t LoadDirection(const WalkerQueryRecord *w) {
+_Static_assert(sizeof(WalkerRecord)==0x184 && offsetof(WalkerRecord,slotLinkId)==0x3a && offsetof(WalkerRecord,isBoat)==0x76 && offsetof(WalkerRecord,paceBytes)==0x140,"walker offsets");
+static int32_t LoadDirection(const WalkerRecord *w) {
     const uint8_t *p=w->paceBytes;
     return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));
 }
-static uint32_t Reachable(const RouteDestinationLive *c,const WalkerQueryRecord *w,DestinationReach f) {
+static uint32_t Reachable(const RouteDestinationLive *c,const WalkerRecord *w,DestinationReach f) {
     return f(c->user,w->x,w->y,w->destinationX,w->destinationY);
 }
-static int32_t LandPath(const RouteDestinationLive *c,const WalkerQueryRecord *w,int32_t slot,int32_t directions) {
+static int32_t LandPath(const RouteDestinationLive *c,const WalkerRecord *w,int32_t slot,int32_t directions) {
     return c->landPath(c->user,directions,slot,w->x,w->y,w->destinationX,w->destinationY);
 }
 void WalkerRouteToDestinationLive(const RouteDestinationLive *c,int32_t id) {
-    WalkerQueryRecord *w=&c->walkers[id];
+    WalkerRecord *w=&c->walkers[id];
     w->slotLinkId=0;w->routeProgress=0;w->routeLength=0;
     int32_t slot=id;
     if(!WalkerRouteGetFirstAvailable(c->walkers,id,c->routeOwners,&slot))return;

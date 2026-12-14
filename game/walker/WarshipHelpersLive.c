@@ -1,7 +1,7 @@
 #include "walker/WarshipHelpersLive.h"
 #include <stddef.h>
-_Static_assert(offsetof(WalkerQueryRecord,attackTimer)==0x6b && offsetof(WalkerQueryRecord,combatDelay)==0x6a &&
-    offsetof(WalkerQueryRecord,routeProgress)==0x3c && offsetof(WalkerQueryRecord,routeLength)==0x3e &&
+_Static_assert(offsetof(WalkerRecord,attackTimer)==0x6b && offsetof(WalkerRecord,combatDelay)==0x6a &&
+    offsetof(WalkerRecord,routeProgress)==0x3c && offsetof(WalkerRecord,routeLength)==0x3e &&
     offsetof(BuildingRecord,boatWalkerId)==0xb4, "warship helper fields");
 
 enum { WharfWaitTicks = 50, SailingToWharf = 11, Corpse = 4, DockQueue = 15, FaceTicks = 20, DockedTransport = 2,
@@ -12,7 +12,7 @@ enum { WharfWaitTicks = 50, SailingToWharf = 11, Corpse = 4, DockQueue = 15, Fac
    tile beside it; the shared result tile is preserved for the caller. */
 void WarshipWaitAtWharfLive(const WarshipHelpersLive *c, int32_t walkerId, int32_t *moving)
 {
-    WalkerQueryRecord *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
     BuildingRecord *wharf;
     int32_t savedX, savedY;
     *moving = 0;
@@ -36,7 +36,7 @@ void WarshipWaitAtWharfLive(const WarshipHelpersLive *c, int32_t walkerId, int32
 
 void WarshipReturnToDockLive(const WarshipHelpersLive *c, int32_t walkerId, int32_t *moving)
 {
-    WalkerQueryRecord *w;
+    WalkerRecord *w;
     c->updateBoatSpeed(c->userData, walkerId, 0);
     w = &c->walkers[walkerId];
     if (w->direction == Arrived) {
@@ -60,7 +60,7 @@ void WarshipReturnToDockLive(const WarshipHelpersLive *c, int32_t walkerId, int3
    range; +0x6A runs a 100-tick volley whose first tick launches the projectile. */
 void WarshipFireAtEnemyLive(const WarshipHelpersLive *c, int32_t walkerId)
 {
-    WalkerQueryRecord *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
     uint8_t timer = ++w->attackTimer;
     if (timer > WalkerTypeStatsRow(c->walkerTypeStats, w->type)->missileDelay) {
         w->attackTimer = 0;
@@ -74,8 +74,8 @@ void WarshipFireAtEnemyLive(const WarshipHelpersLive *c, int32_t walkerId)
 
 void WarshipFaceEnemyLive(const WarshipHelpersLive *c, int32_t walkerId)
 {
-    WalkerQueryRecord *w = &c->walkers[walkerId];
-    const WalkerQueryRecord *enemy;
+    WalkerRecord *w = &c->walkers[walkerId];
+    const WalkerRecord *enemy;
     if (++w->waitTicks < FaceTicks) return;
     w->waitTicks = 0;
     if (w->movementPhase == DockedTransport) return;
@@ -87,7 +87,7 @@ void WarshipFaceEnemyLive(const WarshipHelpersLive *c, int32_t walkerId)
    general direction decides between arrived (8) and lost (10). */
 uint32_t WalkerPeekRouteDirectionLive(const WarshipHelpersLive *c, int32_t walkerId)
 {
-    const WalkerQueryRecord *w = &c->walkers[walkerId];
+    const WalkerRecord *w = &c->walkers[walkerId];
     if (w->slotLinkId > 0) {
         if (w->routeProgress >= w->routeLength) return Arrived;
         return c->routeBytes[w->slotLinkId * RouteBytes + w->routeProgress];

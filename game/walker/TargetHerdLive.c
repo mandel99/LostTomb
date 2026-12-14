@@ -1,11 +1,11 @@
 #include "walker/TargetHerdLive.h"
 #include "walker/WalkerActionIds.h"
-_Static_assert(sizeof(WalkerQueryRecord)==0x184,"walker stride");
-_Static_assert(offsetof(WalkerQueryRecord,waitTicksNextTarget)==0x80,"target timer");
+_Static_assert(sizeof(WalkerRecord)==0x184,"walker stride");
+_Static_assert(offsetof(WalkerRecord,waitTicksNextTarget)==0x80,"target timer");
 _Static_assert(offsetof(WalkerTypeProperties,missileRange)==0x18,"property offset");
 int32_t WalkerCheckTargetLive(const WalkerTargetLive *c,int32_t id){
     if(*c->enabled<=0)return 0;
-    WalkerQueryRecord *w=&c->walkers[id];
+    WalkerRecord *w=&c->walkers[id];
     if(w->actionState==WalkerActionFighting||w->actionState==WalkerActionDying||w->crossCountryTerrainTimer)return 0;
     w->waitTicksNextTarget=(uint8_t)(w->waitTicksNextTarget+1u);
     if(w->waitTicksNextTarget<40)return 0;
@@ -24,14 +24,14 @@ static uint32_t Lfsr31(uint32_t x){
     for(int i=0;i<31;++i)x=(x>>1)|(((x^(x>>4))&1u)<<30);
     return x;
 }
-static int32_t Approach(const HerdActionLive *c,WalkerQueryRecord *w,int32_t id,int32_t rings,uint32_t action){
+static int32_t Approach(const HerdActionLive *c,WalkerRecord *w,int32_t id,int32_t rings,uint32_t action){
     int32_t x,y;return MapRingActorStateSearch(c->search,w->x,w->y,3,c->approachKinds,0,&x,&y,rings,id,action,c->searchResultY);
 }
-static int32_t Herd(const HerdActionLive *c,WalkerQueryRecord *w,int32_t id,int32_t rings){
+static int32_t Herd(const HerdActionLive *c,WalkerRecord *w,int32_t id,int32_t rings){
     int32_t x,y;return MapRingActorSearch(c->search,w->x,w->y,4,c->herdKinds,0,&x,&y,rings,id);
 }
 uint8_t WalkerHerdActionLive(const HerdActionLive *c,int32_t id){
-    WalkerQueryRecord *w=&c->walkers[id];
+    WalkerRecord *w=&c->walkers[id];
     if(!(uint8_t)WalkerTypeIsHerdAnimal(w->type)||!w->state||w->actionState==AnimalActionKilled||w->actionState==WalkerActionDying)return 0;
     if(w->actionState==AnimalActionFleeing||w->actionState==AnimalActionFleeingAlt)return 1;
     CrtRandomSeed(c->crtRandom,c->milliseconds(c->user));

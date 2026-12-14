@@ -57,7 +57,7 @@ static void InitializeGroup(const HerdInitializeLive *c,int mode,int point,
         int32_t y=PointY(c,mode,point)+offsets[n].y;
         int32_t walkerId=c->create(c->userData,1,type,x,y,
             (int8_t)(c->random->values->seed1&7));
-        WalkerQueryRecord *w=&c->walkers[walkerId];
+        WalkerRecord *w=&c->walkers[walkerId];
         const int32_t poolIndex=*c->random->poolIndex;
         c->random->pool[poolIndex]=c->random->values->random1_7Bit;
         w->actionState=AnimalActionHidden;

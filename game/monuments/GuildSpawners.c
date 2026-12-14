@@ -13,9 +13,9 @@ static BuildingRecord *Building(GuildSpawnContext *c, int32_t id)
     return c->buildings + id;
 }
 
-static WalkerQueryRecord *Walker(GuildSpawnContext *c, int32_t id)
+static WalkerRecord *Walker(GuildSpawnContext *c, int32_t id)
 {
-    return (WalkerQueryRecord *)(void *)c->walkers + id;
+    return c->walkers + id;
 }
 
 /* Common prologue; returns the allowed walker count or 0. minOne keeps the
@@ -52,7 +52,7 @@ static int32_t Create(GuildSpawnContext *c, BuildingRecord *b, int32_t id, int32
 {
     const int32_t w = c->createWalker(c->user, b->player, type, *c->roadX,
         *c->roadY, WalkerDirectionTop);
-    WalkerQueryRecord *r = Walker(c, w);
+    WalkerRecord *r = Walker(c, w);
     r->actionState = 8;
     r->buildingId = (int16_t)id;
     r->waitTicks = 0;

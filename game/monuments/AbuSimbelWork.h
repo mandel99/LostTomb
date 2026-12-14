@@ -16,7 +16,7 @@ typedef struct AbuSimbelWorkEntry {
 
 typedef struct AbuSimbelWorkContext {
     MonumentStageContext *stageContext;
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     void *monumentObject; /* 0x006DE650 */
     AbuSimbelWorkEntry *entries; /* 0x005A8140, 56 rows of 16 bytes */
     const MonumentAnimScript *scripts; /* 0x005BE9B8 */

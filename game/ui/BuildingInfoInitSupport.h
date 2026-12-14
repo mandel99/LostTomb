@@ -36,7 +36,7 @@ void InfoAdvisorButtons(const InfoAdvisorButtonsContext *,
  * script-ID DWORD for actual5E4C20; this input is not the climate table. */
 typedef ClimatePreyRecord InfoPortraitScript;
 typedef struct InfoWalkerPortraitCodeContext {
-    const WalkerQueryRecord *walkers;
+    const WalkerRecord *walkers;
     const BuildingRecord *buildings;
     const int32_t *portraitCodes; /* 0x006012EC, DWORD table */
     const InfoPortraitScript *scripts; /* 0x005E4C20, 48-byte rows */

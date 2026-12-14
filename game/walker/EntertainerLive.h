@@ -26,6 +26,6 @@ typedef struct EntertainerLive {
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
     const BuildingRecord *buildings; /* 0x007999D8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } EntertainerLive;
 void WalkerEntertainerActionLive(const EntertainerLive *c); /* 0x00490E00 */

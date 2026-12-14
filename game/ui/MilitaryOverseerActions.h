@@ -26,7 +26,7 @@ enum {
 
 typedef struct MilitaryOverseerActionContext {
     NativeLegionRecord *formations; /* 0x00BCB9C8, stride 0x90 */
-    WalkerQueryRecord *walkers;     /* 0x00BCD5F8, stride 0x184 */
+    WalkerRecord *walkers;     /* 0x00BCD5F8, stride 0x184 */
     int32_t *buttonParameter;             /* 0x00D3B198 */
     const int32_t *mapGridStart;         /* 0x00BCA2D8 */
     uint8_t *currentWindow;               /* 0x00E38DDA */

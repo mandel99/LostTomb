@@ -32,8 +32,8 @@ _Static_assert(sizeof(NativeLegionRecord) == 0x90 &&
     offsetof(NativeLegionRecord, deploymentStatus) == 0x82,
     "native legion record layout");
 
-_Static_assert(offsetof(WalkerQueryRecord, actionState) == 0x38 &&
-    offsetof(WalkerQueryRecord, formationIndex) == 0x60,
+_Static_assert(offsetof(WalkerRecord, actionState) == 0x38 &&
+    offsetof(WalkerRecord, formationIndex) == 0x60,
     "walker fields read by the legion natives");
 
 enum {
@@ -246,7 +246,7 @@ void FormationUpdateMonthlyMoraleDeployed(NativeLegionRecord *formations)
  * 0x00EA5F98 (rioters, attacking natives) and the global 0x00D0563C. */
 void FormationLegionUpdate(
     NativeLegionRecord legions[6],
-    WalkerQueryRecord *walkers, int16_t *slotWalkers,
+    WalkerRecord *walkers, int16_t *slotWalkers,
     int32_t enemies, int32_t rioters, int32_t attackingNatives,
     int32_t enemyFormations)
 {

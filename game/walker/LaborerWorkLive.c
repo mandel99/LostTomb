@@ -13,7 +13,7 @@ _Static_assert(sizeof(BuildingRecord)==0x108 &&
     "building layout");
 static int32_t Distance(const LaborerWorkLive *c,int32_t walker,int32_t building)
 {
-    const WalkerQueryRecord *w=&c->walkers[walker];
+    const WalkerRecord *w=&c->walkers[walker];
     const BuildingRecord *b=&c->buildings[building];
     int32_t dx=(int32_t)w->x-b->x,dy=(int32_t)w->y-b->y;
     if(dx<0)dx=-dx;
@@ -82,7 +82,7 @@ static void CollectMonuments(const LaborerWorkLive *c,int32_t walker,int32_t *ma
 static void Assign(const LaborerWorkLive *c,int32_t walker,int32_t building,int32_t mason)
 {
     const LaborerWorkOperations *o=c->ops;void *u=o->userData;
-    WalkerQueryRecord *w=&c->walkers[walker];
+    WalkerRecord *w=&c->walkers[walker];
     BuildingRecord *b=&c->buildings[building];
     if(o->isFarm(u,building)) {
         if(!o->roadNearby(u,b->x,b->y,b->size,2)){w->state=WalkerStateDead;return;}
@@ -101,7 +101,7 @@ static void Assign(const LaborerWorkLive *c,int32_t walker,int32_t building,int3
             w->actionState=LaborerActionHaulingToPyramid;w->waitTicks=0;
             (void)o->pyramidTarget(u,walker,building);return;
         }
-        WalkerQueryRecord *m=&c->walkers[mason];
+        WalkerRecord *m=&c->walkers[mason];
         uint8_t pending=o->pendingPiece(u,c->buildingGrid[m->gridOffset]);
         /* 004BF671 reads walker +0x20, not the building index. */
         int32_t style=*c->pyramidStyle;
@@ -136,7 +136,7 @@ void LaborerFindWorkLive(const LaborerWorkLive *c,int32_t walker)
             int32_t id=c->candidateIds[i],mason=masons[i];
             *c->candidateCursor=i+1;
             BuildingRecord *b=&c->buildings[id];
-            WalkerQueryRecord *w=&c->walkers[walker];
+            WalkerRecord *w=&c->walkers[walker];
             int32_t d=Distance(c,walker,id);
             if(o->isFarm(u,id))d+=b->farmLaborDays;
             if(d>=bestDistance)continue;

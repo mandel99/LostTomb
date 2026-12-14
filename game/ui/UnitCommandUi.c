@@ -5,10 +5,10 @@
 #include "walker/WalkerTypeIds.h"
 #include "military/FormationIds.h"
 
-_Static_assert(sizeof(WalkerQueryRecord)==388 &&
-    offsetof(WalkerQueryRecord,requestEventId)==306 &&
-    offsetof(WalkerQueryRecord,savedSourceX)==332 &&
-    offsetof(WalkerQueryRecord,shipOrder)==348,
+_Static_assert(sizeof(WalkerRecord)==388 &&
+    offsetof(WalkerRecord,requestEventId)==306 &&
+    offsetof(WalkerRecord,savedSourceX)==332 &&
+    offsetof(WalkerRecord,shipOrder)==348,
     "native command walker fields");
 _Static_assert(sizeof(NativeLegionRecord)==144 &&
     offsetof(NativeLegionRecord,previousMovementMode)==98 &&
@@ -184,7 +184,7 @@ void UnitAssignDock(void *context,int32_t walkerId)
 void UnitWarshipReturnToDock(const UnitCommandUiContext *c,int32_t id)
 {
     const int32_t oldY=*c->shore->resultY,oldX=*c->shore->resultX;
-    volatile WalkerQueryRecord *const w=&c->orders->walkers[id];
+    volatile WalkerRecord *const w=&c->orders->walkers[id];
     w->actionState=WarshipActionSailing;
     const int32_t building=w->buildingId;
     const uint8_t size=c->buildings[building].size;
@@ -206,7 +206,7 @@ PercentageScaleStatus UnitWarshipButton(const UnitCommandUiContext *c)
     if(*c->orders->commandLocked!=0)return PercentageScaleValue;
     const int32_t id=(int32_t)*c->panelWarshipId;*c->selectedWarshipId=(uint32_t)id;
     if(id<=0)return PercentageScaleValue;
-    volatile WalkerQueryRecord *const w=&c->orders->walkers[id];
+    volatile WalkerRecord *const w=&c->orders->walkers[id];
     const int32_t maximum=w->maximumHitPoints,value=w->hitPoints;
     const PercentageScaleResult percentage=ScaleValueToPercent(value,maximum);
     if(percentage.status!=PercentageScaleValue)return percentage.status;
@@ -230,7 +230,7 @@ PercentageScaleStatus UnitWarshipReturnButton(const UnitCommandUiContext *c)
 {
     const int32_t id=(int32_t)*c->panelWarshipId;
     if(id<=0 || *c->orders->commandLocked!=0)return PercentageScaleValue;
-    volatile WalkerQueryRecord *const w=&c->orders->walkers[id];
+    volatile WalkerRecord *const w=&c->orders->walkers[id];
     const int32_t maximum=w->maximumHitPoints,value=w->hitPoints;
     const PercentageScaleResult p=ScaleValueToPercent(value,maximum);
     if(p.status!=PercentageScaleValue)return p.status;
@@ -266,7 +266,7 @@ void UnitWarshipTargetInput(const UnitCommandUiContext *c)
 {
     const int32_t id=(int32_t)*c->selectedWarshipId;
     if(id<=0){Redraw(c);return;}
-    volatile WalkerQueryRecord *const w=&c->orders->walkers[id];
+    volatile WalkerRecord *const w=&c->orders->walkers[id];
     if(w->requestEventId>=0 || w->actionState==WarshipActionWaitingAtWharf || *c->cursorEnabled==0){Redraw(c);return;}
     const int32_t target=FighterAtGridOffset(c->tileWalkers,CursorTile(c));
     if(target!=0){
@@ -304,7 +304,7 @@ PercentageScaleStatus UnitTransportTargetInput(const UnitCommandUiContext *c)
     if(*c->orders->commandLocked!=0)return PercentageScaleValue;
     const int32_t id=(int32_t)*c->selectedTransportId;
     if(id<=0){Redraw(c);return PercentageScaleValue;}
-    volatile WalkerQueryRecord *const w=&c->orders->walkers[id];
+    volatile WalkerRecord *const w=&c->orders->walkers[id];
     if(w->actionState==TransportShipActionWaitingAtBuilding || *c->cursorEnabled==0){Redraw(c);return PercentageScaleValue;}
     if(*c->transportActive!=0){
         const uint32_t cursor=*c->cursorImage;

@@ -7,19 +7,19 @@
 #include <stddef.h>
 #include "walker/TerrainUsageIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(sizeof(WalkerQueryRecord)==0x184,"walker stride");
+_Static_assert(sizeof(WalkerRecord)==0x184,"walker stride");
 /* Native switch byte maps at 4B3B70 and 4B3BF0; jump targets checked in EXE. */
 static const uint8_t ferryKind[108]={0,0,0,1,2,2,2,2,1,2,1,1,1,2,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1,1,2,2,1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1,2,1,2,2,2,1,1,1,2,2,2,1,2,2,2,2,1,2,2,2,0,2,2,2,2,2,2,2,2,2,2,1,2,2,1};
 static const uint8_t fallbackKind[102]={0,4,4,4,4,0,4,1,1,1,4,0,0,0,0,0,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,0,2,4,4,1,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,3,4,0,4,4,4,0,0,0,4,4,4,0,4,4,4,4,0,4,4,4,4,4,4,4,4,4,4,4,4,4,4,0};
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static void Relocate(const TerrainCheckLive*c,int32_t id){
-    WalkerQueryRecord*w=c->walkers+id;int32_t x=w->x,y=w->y;
+    WalkerRecord*w=c->walkers+id;int32_t x=w->x,y=w->y;
     c->nearest(c->user,&x,&y);c->detachTile(c->user,id);
     w->x=(int16_t)x;w->y=(int16_t)y;w->gridOffset=Add(Add(*c->mapOrigin,(int32_t)((uint32_t)y*228u)),x);w->progressOnTile=15;
     c->attachTile(c->user,id);
 }
 void WalkerCheckNextTerrainLive(const TerrainCheckLive*c,int32_t id){
-    WalkerQueryRecord*w=c->walkers+id;int8_t dir=(int8_t)w->direction;
+    WalkerRecord*w=c->walkers+id;int8_t dir=(int8_t)w->direction;
     if(dir>=8||w->terrainUsage==TerrainUsageUnrestricted)return;
     int32_t tile=Add(c->directionOffsets[dir],w->gridOffset),bid=c->buildingIds[tile];uint32_t terrain=c->terrain[tile],masked=terrain&0xeefec75fu;
     if(w->isBoat){if(!(masked&4)||c->boatRoutes[tile]<0)w->direction=WalkerDirectionReroute;return;}

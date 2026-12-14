@@ -420,7 +420,7 @@ static int32_t RingSearchActorStateTile(
     for (int32_t kindIndex = 0; kindIndex < kindCount; ++kindIndex) {
         int32_t actor = state->tileActorIds[tile];
         while (actor != 0) {
-            const WalkerQueryRecord *walker = &state->walkers[actor];
+            const WalkerRecord *walker = &state->walkers[actor];
             if ((uint32_t)walker->type == kinds[kindIndex] &&
                 actor != excludedActor &&
                 (uint32_t)walker->actionState == actionState) {
@@ -1207,4 +1207,4 @@ int32_t MapWaterDetermineOrientationSize3(
     return 999;
 }
 
-_Static_assert(sizeof(WalkerQueryRecord)==388 && offsetof(WalkerQueryRecord,nextWalkerIdOnSameTile)==8 && offsetof(WalkerQueryRecord,type)==10,"native ring-search walker view");
+_Static_assert(sizeof(WalkerRecord)==388 && offsetof(WalkerRecord,nextWalkerIdOnSameTile)==8 && offsetof(WalkerRecord,type)==10,"native ring-search walker view");

@@ -1,4 +1,5 @@
 #include "ui/TransportCursor.h"
+#include "walker/WalkerRecord.h"
 
 static uint32_t CurrentTileOffset(const TransportCursorGrid *grid)
 {
@@ -12,32 +13,32 @@ int32_t FormationLegionAtGridOffset(
     int32_t walkerId = grid->firstWalkerIdByTile[tileOffset];
 
     while (walkerId != 0) {
-        const TransportCursorWalkerRecord *const walker =
+        const WalkerRecord *const walker =
             &grid->walkersById[(uint32_t)walkerId];
 
-        if (walker->kind >=
+        if (walker->type >=
                 TransportCursorEligibleWalkerKindFirst &&
-            walker->kind <=
+            walker->type <=
                 TransportCursorEligibleWalkerKindLast) {
-            return walker->tag;
+            return walker->formationIndex;
         }
-        walkerId = walker->nextWalkerOnTile;
+        walkerId = walker->nextWalkerIdOnSameTile;
     }
     return 0;
 }
 
 static int32_t FighterKindQualifies(
-    const TransportCursorWalkerRecord *walker)
+    const WalkerRecord *walker)
 {
-    if (walker->kind >= TransportCursorWalkerEnemyArcher &&
-        walker->kind <= TransportCursorWalkerKingdomSoldier) {
+    if (walker->type >= TransportCursorWalkerEnemyArcher &&
+        walker->type <= TransportCursorWalkerKingdomSoldier) {
         return 1;
     }
-    if (walker->kind == TransportCursorWalkerNative &&
+    if (walker->type == TransportCursorWalkerNative &&
         walker->actionState == TransportCursorNativeFightAction) {
         return 1;
     }
-    switch (walker->kind) {
+    switch (walker->type) {
     case TransportCursorWalkerCrocodile:
     case TransportCursorWalkerHyena:
     case TransportCursorWalkerHippo:
@@ -62,14 +63,14 @@ int32_t FighterAtGridOffset(
     int32_t walkerId = grid->firstWalkerIdByTile[tileOffset];
 
     while (walkerId > 0) {
-        const TransportCursorWalkerRecord *const walker =
+        const WalkerRecord *const walker =
             &grid->walkersById[(uint32_t)walkerId];
         if (walker->actionState !=
                 TransportCursorWalkerCorpseAction &&
             FighterKindQualifies(walker)) {
             return walkerId;
         }
-        walkerId = walker->nextWalkerOnTile;
+        walkerId = walker->nextWalkerIdOnSameTile;
     }
     return 0;
 }
@@ -78,7 +79,7 @@ int32_t TransportCursorCanEmbark(
     const TransportCursorContext *context, int32_t walkerId)
 {
     if (context->cursorEnabled == 0 ||
-        context->grid->walkersById[(uint32_t)walkerId].canSpecial != 0) {
+        context->grid->walkersById[(uint32_t)walkerId].hasLegionAboard != 0) {
         return 0;
     }
 
@@ -90,7 +91,7 @@ int32_t TransportCursorCanLand(
     const TransportCursorContext *context, int32_t walkerId)
 {
     if (context->cursorEnabled == 0 ||
-        context->grid->walkersById[(uint32_t)walkerId].canSpecial == 0) {
+        context->grid->walkersById[(uint32_t)walkerId].hasLegionAboard == 0) {
         return 0;
     }
 

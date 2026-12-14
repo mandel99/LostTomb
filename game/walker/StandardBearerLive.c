@@ -2,10 +2,10 @@
 #include <stddef.h>
 #include <string.h>
 #include "walker/TerrainUsageIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,x)==0x14 &&
-    offsetof(WalkerQueryRecord,crossCountryX)==0x4A &&
-    offsetof(WalkerQueryRecord,formationIndex)==0x60 &&
-    offsetof(WalkerQueryRecord,cartImageId)==0x180, "standard bearer walker fields");
+_Static_assert(offsetof(WalkerRecord,x)==0x14 &&
+    offsetof(WalkerRecord,crossCountryX)==0x4A &&
+    offsetof(WalkerRecord,formationIndex)==0x60 &&
+    offsetof(WalkerRecord,cartImageId)==0x180, "standard bearer walker fields");
 _Static_assert(sizeof(NativeLegionRecord)==0x90 &&
     offsetof(NativeLegionRecord,deploymentBlocked)==0x03 &&
     offsetof(NativeLegionRecord,strengthClass)==0x04 &&
@@ -17,7 +17,7 @@ _Static_assert(sizeof(NativeLegionRecord)==0x90 &&
 enum { FlagFrames = 16, MapRowStride = 228, TileSubdivision = 15, TileCentre = 7,
     FollowedWalkerOffset = 0x84, KindInfantry = 12, KindArchers = 13 };
 
-static void PlaceAtTile(const StandardBearerLive *c, WalkerQueryRecord *w,
+static void PlaceAtTile(const StandardBearerLive *c, WalkerRecord *w,
     int16_t x, int16_t y)
 {
     w->x = x;
@@ -30,7 +30,7 @@ static void PlaceAtTile(const StandardBearerLive *c, WalkerQueryRecord *w,
 void WalkerStandardBearerActionLive(const StandardBearerLive *c)
 {
     int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     const NativeLegionRecord *f = &c->formations[w->formationIndex];
     int32_t followed;
     int16_t pole;
@@ -45,7 +45,7 @@ void WalkerStandardBearerActionLive(const StandardBearerLive *c)
         PlaceAtTile(c, w, f->homeX, f->homeY);
     } else if (followed != 0) {
         /* Carried by the walker the formation follows: copy its position. */
-        const WalkerQueryRecord *l = &c->walkers[followed];
+        const WalkerRecord *l = &c->walkers[followed];
         w->x = l->x;
         w->y = l->y;
         w->gridOffset = *c->gridStart + w->x + w->y * MapRowStride;

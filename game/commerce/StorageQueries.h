@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include "building/TypeQueries.h"
+#include "building/BuildingRecord.h"
 
 enum {
     StorageResourceSlots = 98,
@@ -24,29 +25,9 @@ typedef struct BuildingStorageRecord {
 _Static_assert(sizeof(BuildingStorageRecord) == 0xc4,
     "native building-storage record layout");
 
-typedef struct BazaarStockRecord {
-    uint8_t reserved[0x56];
-    int16_t resourceAmounts[30];
-    uint8_t reserved2[BuildingRecordSize - 0x92];
-} BazaarStockRecord;
 
-typedef struct GranaryDispatchBuilding {
-    uint8_t reserved[0x10];
-    int16_t buildingType;
-    uint8_t reserved2[0x40 - 0x12];
-    int16_t numWorkers;
-    uint8_t reserved3[0x14];
-    int16_t resourceStored[9];
-    uint8_t reserved4[0x59];
-    uint8_t storageId;
-    uint8_t reserved5[0x46];
-} GranaryDispatchBuilding;
 
-_Static_assert(sizeof(GranaryDispatchBuilding) ==
-    BuildingRecordSize, "native granary dispatch building layout");
 
-_Static_assert(sizeof(BazaarStockRecord) == BuildingRecordSize,
-    "bazaar stock view must match the native building stride");
 
 typedef struct StorageLimitState {
     int16_t buildingType;
@@ -66,20 +47,20 @@ typedef struct StorageLimitState {
 
 int32_t StorageCountWanted(int32_t first, int32_t second);
 uint32_t BuyerFoodLoadsGranary(
-    const BazaarStockRecord buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     int32_t actor, int32_t resource, int32_t bazaarId, int32_t sourceId,
     int32_t committed, int32_t category);
 /* Native 0x004963B0 takes a dead word after the resource; the bazaar
    records are the building records at 0x007999D8. */
 uint32_t BuyerGoodsLoadsStorageyard(
     const BuildingRecord buildings[BuildingRecordCount],
-    const BazaarStockRecord bazaars[BuildingRecordCount],
+    const BuildingRecord bazaars[BuildingRecordCount],
     int32_t resource, int32_t bazaarId, int32_t sourceId,
     int32_t committed, int32_t category);
 /* Native 0x00496460 takes a dead word before the resource. */
 uint32_t BuyerFoodLoadsStorageyard(
     const BuildingRecord buildings[BuildingRecordCount],
-    const BazaarStockRecord bazaars[BuildingRecordCount],
+    const BuildingRecord bazaars[BuildingRecordCount],
     int32_t resource, int32_t bazaarId, int32_t sourceId,
     int32_t committed, int32_t category);
 int32_t StorageImageLevel(int32_t amount);
@@ -100,7 +81,7 @@ int32_t StorageyardGetSpaceInfo(
     const BuildingRecord buildings[BuildingRecordCount],
     int32_t buildingId);
 int32_t GranaryResourceToSend(
-    const GranaryDispatchBuilding buildings[BuildingRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
     const BuildingModelRecord models[BuildingModelRecordCount],
     const BuildingStorageRecord storage[BuildingStorageCount],
     int32_t buildingId, int32_t wanted);

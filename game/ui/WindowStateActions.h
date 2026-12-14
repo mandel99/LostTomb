@@ -15,7 +15,7 @@ typedef struct CityShipSelectionState {
     int32_t gridStart;
     const int32_t *directionDeltas;
     const int16_t *walkerHeads;
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     int32_t selectedWarshipId;
     int32_t selectedWarshipActive;
     int32_t selectedTransportId;
@@ -38,7 +38,7 @@ typedef struct OverlaySubmenuState {
 } OverlaySubmenuState;
 
 typedef struct TransportShipButtonState {
-    WalkerQueryRecord *walkers;       /* 0x00BCD5F8 */
+    WalkerRecord *walkers;       /* 0x00BCD5F8 */
     const int32_t *transportId;             /* 0x00EADCC8 */
     const volatile uint8_t *inputLocked;    /* 0x00E38E60 */
     const volatile uint32_t *buttonParameter; /* 0x00D3B198 */

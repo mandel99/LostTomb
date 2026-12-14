@@ -23,9 +23,9 @@ static BuildingRecord *Building(CriminalContext *c, int32_t id)
     return c->buildings + id;
 }
 
-static WalkerQueryRecord *Walker(CriminalContext *c, int32_t id)
+static WalkerRecord *Walker(CriminalContext *c, int32_t id)
 {
-    return (WalkerQueryRecord *)(void *)c->walkers + id;
+    return c->walkers + id;
 }
 
 /* houseModels views the house model rows from their pottery field (0x0070CDF8). */
@@ -83,7 +83,7 @@ void CriminalsSpawnWorst(CriminalContext *c, int32_t count)
                 continue;
             criminal = b->walkerId;
             if (criminal > 0) {
-                const WalkerQueryRecord *w = Walker(c, criminal);
+                const WalkerRecord *w = Walker(c, criminal);
                 if (w->state != WalkerStateUnused &&
                     (w->type == Thief || w->type == Robber) &&
                     w->buildingId == id)
@@ -128,7 +128,7 @@ uint8_t CriminalsRobbersHaveTarget(CriminalContext *c)
 
 static int KeepsWalker(CriminalContext *c, int32_t buildingId, int16_t id, uint8_t type)
 {
-    const WalkerQueryRecord *w = Walker(c, id);
+    const WalkerRecord *w = Walker(c, id);
     return w->state != WalkerStateUnused &&
         (w->type == type || w->type == WalkerNone) &&
         w->buildingId == buildingId;

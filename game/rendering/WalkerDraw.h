@@ -19,7 +19,7 @@ typedef struct WalkerDrawOperations {
 } WalkerDrawOperations;
 
 typedef struct WalkerDrawContext {
-    const WalkerQueryRecord *walkers;        /* 0x00BCD5F8 */
+    const WalkerRecord *walkers;        /* 0x00BCD5F8 */
     const FormationDrawRecord *formations;   /* 0x00BCB9C8 */
     const SpriteGroupRecord *groups;         /* 0x00F55BB0 */
     ImageDrawContext *draw;

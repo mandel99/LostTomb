@@ -22,59 +22,9 @@
 #include "ui/CityMessagePublish.h"
 #include "walker/TileChain.h"
 #include "scenario/PlayerRecord.h"
+#include "walker/WalkerRecord.h"
 
 
-typedef struct GodEffectWalker {
-    uint8_t reserved[0xa];
-    uint8_t type;
-    uint8_t variant;
-    uint8_t reserved2[0x2];
-    uint8_t state;
-    uint8_t reserved3[0x15];
-    int16_t destinationX;
-    int16_t destinationY;
-    uint8_t reserved4[0xe];
-    int16_t waitTicks;
-    uint8_t actionState;
-    uint8_t native39;
-    uint8_t reserved5[0xc];
-    uint8_t noDestination;
-    uint8_t reserved6[0x1];
-    uint8_t native48;
-    uint8_t native49;
-    uint8_t reserved7[0x10];
-    int16_t homeBuilding;
-    int16_t targetBuilding;
-    int16_t pyramidPart;
-    uint8_t reserved8[0x4];
-    uint8_t native64;
-    uint8_t reserved9[0xb];
-    int16_t sequence;
-    uint8_t native72;
-    uint8_t reserved10[0x25];
-    int32_t graphicGroup;
-    uint8_t reserved11[0xe8];
-} GodEffectWalker;
-_Static_assert(sizeof(GodEffectWalker) == 0x184 &&
-    offsetof(GodEffectWalker, type) == 0xa &&
-    offsetof(GodEffectWalker, variant) == 0xb &&
-    offsetof(GodEffectWalker, pyramidPart) == 0x5e &&
-    offsetof(GodEffectWalker, sequence) == 0x70 &&
-    offsetof(GodEffectWalker, graphicGroup) == 0x98 &&
-    offsetof(GodEffectWalker, state) == 0xe &&
-    offsetof(GodEffectWalker, destinationX) == 0x24 &&
-    offsetof(GodEffectWalker, destinationY) == 0x26 &&
-    offsetof(GodEffectWalker, waitTicks) == 0x36 &&
-    offsetof(GodEffectWalker, actionState) == 0x38 &&
-    offsetof(GodEffectWalker, native39) == 0x39 &&
-    offsetof(GodEffectWalker, noDestination) == 0x46 &&
-    offsetof(GodEffectWalker, native48) == 0x48 &&
-    offsetof(GodEffectWalker, native49) == 0x49 &&
-    offsetof(GodEffectWalker, homeBuilding) == 0x5a &&
-    offsetof(GodEffectWalker, targetBuilding) == 0x5c &&
-    offsetof(GodEffectWalker, native64) == 0x64 &&
-    offsetof(GodEffectWalker, native72) == 0x72,
-    "native PharaohGodEffectWalker layout");
 
 
 typedef struct GodFormation {
@@ -100,7 +50,7 @@ typedef struct GodEffectContext {
     BuildingRecord *buildings; /* 0x007999D8 */
     const int32_t *highestBuildingId; /* 0x0078D790 */
     /* The same storage as walkerCreate->walkers. */
-    GodEffectWalker *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     CityRecord *cities;
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
     /* The census change of native 0x004E90F0. */

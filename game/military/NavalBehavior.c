@@ -4,6 +4,7 @@
 #include "military/FormationIds.h"
 #include "map/OrientationIds.h"
 #include "walker/WalkerStateIds.h"
+#include "walker/WalkerRecord.h"
 
 enum {
     /* Walker direction results of a move. */
@@ -52,31 +53,32 @@ static int32_t StepRamCooldown(int32_t cooldown)
     return cooldown >= RamCooldownTicks ? RamCooldownTicks : cooldown;
 }
 
-static int32_t Facing(const NavalWalker *w)
+static int32_t Facing(const WalkerRecord *w)
 {
-    return w->direction >= ShipDirectionCount ? w->previousDirection : w->direction;
+    const int8_t direction = (int8_t)w->direction;
+    return direction >= ShipDirectionCount ? (int8_t)w->previousDirection : direction;
 }
 
 /* Shared ram of 0x004A6160 and 0x004AE2C0. */
 static void RamTarget(const NavalContext *c, int32_t id, int32_t target, int32_t reduction)
 {
-    NavalWalker *s = &c->walkers[id], *t = &c->walkers[target];
-    const int32_t divisor = c->ramDivisors[Facing(t) * 8 + s->direction];
-    int32_t damage = s->straightRunTiles >= c->properties[s->type].fastRunTileLimit ?
-        s->ramDamageLongRun : s->ramDamageShortRun;
+    WalkerRecord *s = &c->walkers[id], *t = &c->walkers[target];
+    const int32_t divisor = c->ramDivisors[Facing(t) * 8 + (int8_t)s->direction];
+    int32_t damage = s->marchTilesMoved >= c->properties[s->type].fastRunTileLimit ?
+        s->combatAttack : s->combatAttackBonus;
     int32_t turn, shipDirection, targetDirection;
     damage = (damage - reduction) / divisor;
     c->playRamSound(c->userData, divisor);
     t->hitPoints -= damage;
     c->removeRoute(c->userData, id);
     turn = (*c->randomValue & 2) - 1;
-    shipDirection = ClampDirection(s->direction + turn);
-    targetDirection = ClampDirection(t->direction - turn);
+    shipDirection = ClampDirection((int8_t)s->direction + turn);
+    targetDirection = ClampDirection((int8_t)t->direction - turn);
     s->direction = (int8_t)shipDirection;
     t->direction = (int8_t)targetDirection;
-    s->ramCooldown = RamCooldownTicks;
+    s->ramCooldownTicks = RamCooldownTicks;
     s->actionState = InvaderWarshipActionAttacking;
-    s->targetId = 0;
+    s->targetWalkerId = 0;
     c->spawnDust(c->userData, t->x, t->y, 0, 0);
 }
 
@@ -92,7 +94,7 @@ static int32_t InvasionFormations(int32_t count, int32_t sizes[4])
 __declspec(noinline) void EnemyTransportUnload(const NavalContext *c,
     int32_t walkerId, int32_t x, int32_t y)
 {
-    NavalWalker *s = &c->walkers[walkerId];
+    WalkerRecord *s = &c->walkers[walkerId];
     const int32_t nation = s->invasionNation, soldiers = s->invasionSoldiers;
     const int32_t param = s->invasionFormationParam, eventId = s->invasionEventId;
     int32_t types[3], percent[3], counts[3], formations[3], sizes[3][4] = { { 0 } };
@@ -127,11 +129,11 @@ __declspec(noinline) void EnemyTransportUnload(const NavalContext *c,
             f->invasionSequence = *c->invasionSequence;
             for (; soldier < sizes[group][k]; ++soldier) {
                 const int32_t id = c->createWalker(c->userData, 0, types[group], x, y, WalkerDirectionTop);
-                NavalWalker *w = &c->walkers[id];
-                w->invaderFlag00d = 0;
+                WalkerRecord *w = &c->walkers[id];
+                w->isFriendly = 0;
                 w->actionState = EnemyActionRegrouping;
                 w->waitTicks = (int16_t)((soldier + created * InvasionSoldierWaitSlots + 1) * InvasionSoldierWaitStep);
-                w->formationId = (int16_t)formationId;
+                w->formationIndex = (int16_t)formationId;
                 c->nameWalker(c->userData, id);
                 w->isGhost = 1;
             }
@@ -139,7 +141,7 @@ __declspec(noinline) void EnemyTransportUnload(const NavalContext *c,
             s->waitTicks = (int16_t)((soldier + created * InvasionSoldierWaitSlots + 1) * InvasionSoldierWaitStep);
         }
     }
-    s->troopsOnBoard = 0;
+    s->hasLegionAboard = 0;
     s->actionState = InvaderTransportActionWaiting;
 }
 
@@ -147,21 +149,21 @@ __declspec(noinline) void EnemyTransportUnload(const NavalContext *c,
 __declspec(noinline) void EnemyTransportGoToLanding(const NavalContext *c,
     int32_t walkerId, int32_t *moving)
 {
-    NavalWalker *s = &c->walkers[walkerId];
+    WalkerRecord *s = &c->walkers[walkerId];
     c->moveTicks(c->userData, walkerId, c->properties[s->type].speed);
     if (s->direction == ShipDirectionArrived) {
-        int32_t x = s->landingX, y = s->landingY, grid;
+        int32_t x = s->shipLandingX, y = s->shipLandingY, grid;
         uint32_t terrain;
         *moving = 0;
         c->nearestFreeLand(c->userData, &x, &y);
         grid = *c->gridOrigin + y * ShipGridStride + x;
         terrain = c->terrain[grid];
         if (terrain & TerrainTreeRockElevation) {
-            s->waitTicks = LandingBlockedWait; s->troopsOnBoard = 0; s->actionState = InvaderTransportActionWaiting;
+            s->waitTicks = LandingBlockedWait; s->hasLegionAboard = 0; s->actionState = InvaderTransportActionWaiting;
         }
         if (terrain & TerrainWater) {
             if (!(terrain & TerrainRoad)) {
-                s->waitTicks = LandingBlockedWait; s->troopsOnBoard = 0; s->actionState = InvaderTransportActionWaiting;
+                s->waitTicks = LandingBlockedWait; s->hasLegionAboard = 0; s->actionState = InvaderTransportActionWaiting;
             }
         } else if (terrain & TerrainBuildingCanalWallGatehouse) {
             c->collapseCell(c->userData, x, y, grid);
@@ -178,7 +180,7 @@ __declspec(noinline) void EnemyTransportGoToLanding(const NavalContext *c,
 /* Complete C translation of Pharaoh.exe 0x004ADC80. */
 __declspec(noinline) void EnemyTransportGoAway(const NavalContext *c, int32_t walkerId)
 {
-    NavalWalker *s = &c->walkers[walkerId];
+    WalkerRecord *s = &c->walkers[walkerId];
     c->moveTicks(c->userData, walkerId, c->properties[s->type].speed);
     if (s->direction == ShipDirectionReroute) {
         c->removeRoute(c->userData, walkerId);
@@ -196,7 +198,7 @@ __declspec(noinline) void EnemyTransportGoAway(const NavalContext *c, int32_t wa
         s->actionState = InvaderTransportActionLeaving;
         c->removeRoute(c->userData, walkerId);
     } else if (s->x == c->riverExit[0] && s->y == c->riverExit[1]) {
-        if (!s->troopsOnBoard) {
+        if (!s->hasLegionAboard) {
             s->actionState = WalkerActionDying;
             return;
         }
@@ -213,9 +215,9 @@ __declspec(noinline) void EnemyTransportGoAway(const NavalContext *c, int32_t wa
 /* Escape from the closest ship: shared tail of the three evade states. */
 static int32_t Escape(const NavalContext *c, int32_t walkerId, int32_t any)
 {
-    NavalWalker *s = &c->walkers[walkerId];
+    WalkerRecord *s = &c->walkers[walkerId];
     const int32_t enemy = c->findClosestShip(c->userData, walkerId, EvadeRange, any);
-    const NavalWalker *e;
+    const WalkerRecord *e;
     const int8_t *step;
     int32_t x = 0, y = 0, direction;
     if (enemy == 0)
@@ -234,23 +236,23 @@ static int32_t Escape(const NavalContext *c, int32_t walkerId, int32_t any)
 __declspec(noinline) void EnemyTransportEvade(const NavalContext *c,
     int32_t walkerId, int32_t *moving)
 {
-    NavalWalker *s = &c->walkers[walkerId];
-    if (s->secondaryAction == ShipModeTransportSailing) {
+    WalkerRecord *s = &c->walkers[walkerId];
+    if (s->shipOrder == ShipModeTransportSailing) {
         c->transportMove(c->userData, walkerId, moving);
         if (s->direction == ShipDirectionArrived) {
-            s->secondaryAction = ShipModeWaiting;
+            s->shipOrder = ShipModeWaiting;
             *moving = 0;
         }
         return;
     }
-    if (s->secondaryAction != ShipModeWaiting)
+    if (s->shipOrder != ShipModeWaiting)
         return;
     *moving = 0;
     if (++s->waitTicks < EvadeTicks)
         return;
     s->waitTicks = 0;
     if (Escape(c, walkerId, 1))
-        s->secondaryAction = ShipModeTransportSailing;
+        s->shipOrder = ShipModeTransportSailing;
 }
 
 /* Image of a ship after its action (tail of the four action dispatchers). */
@@ -258,7 +260,7 @@ static void SetShipImage(const NavalContext *c, int32_t moving, int32_t storeDir
     int32_t checkAnchor, const int32_t *movingImage, const int32_t *corpseImage,
     const int32_t *idleImage)
 {
-    NavalWalker *s = &c->walkers[*c->currentWalkerId];
+    WalkerRecord *s = &c->walkers[*c->currentWalkerId];
     int32_t direction = Facing(s) - *c->viewOrientation;
     if (direction < 0) direction += 8;
     if (storeDirection) *c->imageDirection = direction;
@@ -270,7 +272,7 @@ static void SetShipImage(const NavalContext *c, int32_t moving, int32_t storeDir
             if (frame >= SinkingImageLast + 1) frame = SinkingImageLast;
             s->imageId = *c->sinkingImage + frame;
         }
-    } else if (moving && (!checkAnchor || s->moveMode != ShipMoveModeAnchored)) {
+    } else if (moving && (!checkAnchor || s->movementPhase != ShipMoveModeAnchored)) {
         s->imageId = *movingImage + (s->animationFrame / 3) * 8 + direction;
     } else {
         s->imageId = *idleImage + direction;
@@ -281,7 +283,7 @@ static void SetShipImage(const NavalContext *c, int32_t moving, int32_t storeDir
 static int32_t StartShipAction(const NavalContext *c, int32_t enemy, int32_t evading)
 {
     int32_t id = *c->currentWalkerId, percent;
-    NavalWalker *s;
+    WalkerRecord *s;
     if (enemy) {
         int32_t *ticks = (int32_t *)((uint8_t *)c->enemyShipTicks +
             *c->currentPlayer * sizeof(CityRecord));
@@ -291,11 +293,11 @@ static int32_t StartShipAction(const NavalContext *c, int32_t enemy, int32_t eva
     if (enemy) s->isBoat = 1;
     if (++s->animationFrame >= AnimationFrames) s->animationFrame = 0;
     if (s->hitPoints <= 0) s->actionState = WalkerActionDying;
-    percent = c->percentOf(c->userData, s->hitPoints, s->maxHitPoints);
+    percent = c->percentOf(c->userData, s->hitPoints, s->maximumHitPoints);
     if (percent <= DamagedPercent && percent > 0) {
         s = &c->walkers[*c->currentWalkerId];
         s->actionState = (uint8_t)evading;
-        s->secondaryAction = ShipModeWaiting;
+        s->shipOrder = ShipModeWaiting;
         if (evading == InvaderTransportActionEvading) s->waitTicks = TransportEvadeWait;
     }
     return *c->currentWalkerId;
@@ -304,7 +306,7 @@ static int32_t StartShipAction(const NavalContext *c, int32_t enemy, int32_t eva
 static void TransportAction(const NavalContext *c, int32_t enemy)
 {
     int32_t moving = 1, id;
-    NavalWalker *s;
+    WalkerRecord *s;
     StartShipAction(c, enemy, InvaderTransportActionEvading);
     c->rerouteTick(c->userData);
     id = *c->currentWalkerId;
@@ -336,16 +338,16 @@ void EgyptianTransportAction(const NavalContext *c) { TransportAction(c, 0); }
 __declspec(noinline) void EnemyWarshipRam(const NavalContext *c,
     int32_t walkerId, int32_t *moving)
 {
-    NavalWalker *s;
+    WalkerRecord *s;
     c->moveShip(c->userData, walkerId, 1);
     *moving = 1;
     s = &c->walkers[walkerId];
-    if (s->ramCooldown != 0) {
-        s->ramCooldown = StepRamCooldown(s->ramCooldown);
+    if (s->ramCooldownTicks != 0) {
+        s->ramCooldownTicks = StepRamCooldown(s->ramCooldownTicks);
     } else {
         const int32_t target = c->enemyFindRamTarget(c->userData, walkerId);
         if (target != 0) {
-            const NavalWalker *t = &c->walkers[target];
+            const WalkerRecord *t = &c->walkers[target];
             const int32_t reduction = t->type == Warship &&
                 t->actionState == WarshipActionHoldingPosition ? DockedRamReduction : 0;
             RamTarget(c, walkerId, target, reduction);
@@ -353,7 +355,7 @@ __declspec(noinline) void EnemyWarshipRam(const NavalContext *c,
     }
     if (s->direction == ShipDirectionArrived) {
         s->actionState = InvaderWarshipActionAttacking;
-        s->secondaryAction = ShipModeWaiting;
+        s->shipOrder = ShipModeWaiting;
     } else if (s->direction == ShipDirectionReroute) {
         c->removeRoute(c->userData, walkerId);
     } else if (s->direction == ShipDirectionLost) {
@@ -366,18 +368,18 @@ __declspec(noinline) void EnemyWarshipRam(const NavalContext *c,
 __declspec(noinline) void EnemyWarshipEvade(const NavalContext *c,
     int32_t walkerId, int32_t *moving)
 {
-    NavalWalker *s = &c->walkers[walkerId];
-    if (s->secondaryAction == ShipModeWarshipSailing) {
+    WalkerRecord *s = &c->walkers[walkerId];
+    if (s->shipOrder == ShipModeWarshipSailing) {
         c->warshipMove(c->userData, walkerId, moving);
         if (s->direction == ShipDirectionArrived)
-            s->secondaryAction = ShipModeWaiting;
+            s->shipOrder = ShipModeWaiting;
         return;
     }
-    if (s->secondaryAction != ShipModeWaiting || ++s->waitTicks < EvadeTicks)
+    if (s->shipOrder != ShipModeWaiting || ++s->waitTicks < EvadeTicks)
         return;
     s->waitTicks = 0;
     if (Escape(c, walkerId, 1))
-        s->secondaryAction = ShipModeWarshipSailing;
+        s->shipOrder = ShipModeWarshipSailing;
     else
         s->actionState = InvaderWarshipActionPatrolling;
 }
@@ -386,7 +388,7 @@ __declspec(noinline) void EnemyWarshipEvade(const NavalContext *c,
 __declspec(noinline) void EnemyWarshipPatrol(const NavalContext *c,
     int32_t walkerId, int32_t *moving)
 {
-    NavalWalker *s;
+    WalkerRecord *s;
     int32_t limit, tileX = walkerId, tileY = 0;
     uint8_t found;
     c->moveShip(c->userData, walkerId, 0);
@@ -397,7 +399,7 @@ __declspec(noinline) void EnemyWarshipPatrol(const NavalContext *c,
     if (s->waitTicks >= limit) {
         s->waitTicks = 0;
         s->actionState = InvaderWarshipActionAttacking;
-        s->secondaryAction = ShipModeWaiting;
+        s->shipOrder = ShipModeWaiting;
     }
     if (s->direction == ShipDirectionReroute || s->direction == ShipDirectionLost) {
         c->removeRoute(c->userData, walkerId);
@@ -428,10 +430,10 @@ __declspec(noinline) void EnemyWarshipPatrol(const NavalContext *c,
 static void LocalWarshipAction(const NavalContext *c, int32_t enemy)
 {
     int32_t moving = 0, id;
-    NavalWalker *s;
+    WalkerRecord *s;
     id = StartShipAction(c, enemy, InvaderWarshipActionEvading);
     s = &c->walkers[id];
-    if ((s->leaveMonth + WarshipStayMonths) % MonthsPerYear == *c->gameMonth) {
+    if ((s->waitTicksNextTarget + WarshipStayMonths) % MonthsPerYear == *c->gameMonth) {
         s->actionState = InvaderWarshipActionLeaving;
         s->destinationX = c->riverExit[0];
         s->destinationY = c->riverExit[1];
@@ -482,11 +484,11 @@ void EgyptianWarshipAction(const NavalContext *c) { LocalWarshipAction(c, 0); }
 __declspec(noinline) void WarshipMoveToAttack(const NavalContext *c,
     int32_t walkerId, int32_t *moving)
 {
-    NavalWalker *s;
+    WalkerRecord *s;
     c->moveShip(c->userData, walkerId, 1);
     s = &c->walkers[walkerId];
-    if (s->ramCooldown != 0) {
-        s->ramCooldown = StepRamCooldown(s->ramCooldown);
+    if (s->ramCooldownTicks != 0) {
+        s->ramCooldownTicks = StepRamCooldown(s->ramCooldownTicks);
     } else {
         const int32_t target = c->warshipFindRamTarget(c->userData, walkerId);
         if (target != 0)
@@ -502,7 +504,7 @@ __declspec(noinline) void WarshipMoveToAttack(const NavalContext *c,
 __declspec(noinline) void WarshipSailToDestination(const NavalContext *c,
     int32_t walkerId, int32_t *moving)
 {
-    NavalWalker *s = &c->walkers[walkerId];
+    WalkerRecord *s = &c->walkers[walkerId];
     if (s->x == s->destinationX && s->y == s->destinationY) {
         s->direction = ShipDirectionArrived;
     } else {
@@ -519,65 +521,65 @@ __declspec(noinline) void WarshipSailToDestination(const NavalContext *c,
     if (s->actionState != WarshipActionHoldingPosition && s->actionState != WarshipActionHunting &&
         s->actionState != WarshipActionReturningToDock && c->shipIsDocked(c->userData, walkerId)) {
         s->actionState = WarshipActionPatrolling;
-        s->secondaryAction = ShipModePatrol;
-        s->patrolX = s->x;
-        s->patrolY = s->y;
+        s->shipOrder = ShipModePatrol;
+        s->savedSourceX = s->x;
+        s->savedSourceY = s->y;
     }
 }
 
 /* Complete C translation of Pharaoh.exe 0x004A6970. */
 void WarshipEvade(const NavalContext *c, int32_t walkerId, int32_t *moving)
 {
-    NavalWalker *s = &c->walkers[walkerId];
-    if (s->secondaryAction == ShipModeWarshipSailing) {
+    WalkerRecord *s = &c->walkers[walkerId];
+    if (s->shipOrder == ShipModeWarshipSailing) {
         WarshipSailToDestination(c, walkerId, moving);
         if (s->direction == ShipDirectionArrived) {
-            s->secondaryAction = ShipModeWaiting;
+            s->shipOrder = ShipModeWaiting;
             *moving = 0;
         }
         return;
     }
-    if (s->secondaryAction != ShipModeWaiting)
+    if (s->shipOrder != ShipModeWaiting)
         return;
     *moving = 0;
     if (++s->waitTicks < EvadeTicks)
         return;
     s->waitTicks = 0;
     if (Escape(c, walkerId, 0))
-        s->secondaryAction = ShipModeWarshipSailing;
+        s->shipOrder = ShipModeWarshipSailing;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004A6D40. */
 void WarshipAttackShip(const NavalContext *c, int32_t walkerId, int32_t *moving)
 {
-    NavalWalker *s = &c->walkers[walkerId], *t;
-    int32_t target = s->targetId;
+    WalkerRecord *s = &c->walkers[walkerId], *t;
+    int32_t target = s->targetWalkerId;
     if (target == 0 || c->walkers[target].state != WalkerStateAlive ||
         c->walkers[target].actionState == WalkerActionDying) {
         target = c->findEnemy(c->userData, walkerId, ShipGridStride);
-        s->targetId = (int16_t)target;
-        s->secondaryAction = ShipModeWaiting;
+        s->targetWalkerId = (int16_t)target;
+        s->shipOrder = ShipModeWaiting;
     }
     t = &c->walkers[target];
-    if (s->secondaryAction == ShipModeFollowing) {
+    if (s->shipOrder == ShipModeFollowing) {
         int32_t dx = s->x > t->x ? s->x - t->x : (s->x < t->x ? t->x - s->x : 0);
         int32_t dy = s->y > t->y ? s->y - t->y : (s->y < t->y ? t->y - s->y : 0);
         const WalkerTypeProperties *p = &c->properties[s->type];
         *c->targetDistanceX = dx;
         *c->targetDistanceY = dy;
-        s->missileFired = 0;
+        s->attackImageOffset = 0;
         if ((dx >= dy ? dx : dy) < p->missileRange) {
-            ++s->missileTicks;
-            if (s->missileTicks > p->missileDelay) {
-                s->missileTicks = 0;
-                if (target != 0) s->missileFired = 1;
+            ++s->attackTimer;
+            if (s->attackTimer > p->missileDelay) {
+                s->attackTimer = 0;
+                if (target != 0) s->attackImageOffset = 1;
             }
         }
-        if (s->missileFired != 0) {
-            if (s->missileFired == 1)
+        if (s->attackImageOffset != 0) {
+            if (s->attackImageOffset == 1)
                 c->createProjectile(c->userData, walkerId, s->x, s->y, t->x, t->y, WarshipMissileKind);
-            if (++s->missileFired > MissileFiredWrap)
-                s->missileFired = 0;
+            if (++s->attackImageOffset > MissileFiredWrap)
+                s->attackImageOffset = 0;
         }
         WarshipMoveToAttack(c, walkerId, moving);
         if (s->direction != ShipDirectionArrived) {
@@ -587,30 +589,30 @@ void WarshipAttackShip(const NavalContext *c, int32_t walkerId, int32_t *moving)
             if (s->destinationX == t->x || s->destinationY == t->y)
                 return;
         }
-        s->secondaryAction = ShipModeWaiting;
+        s->shipOrder = ShipModeWaiting;
         c->removeRoute(c->userData, walkerId);
         return;
     }
-    if (s->secondaryAction != ShipModeWaiting)
+    if (s->shipOrder != ShipModeWaiting)
         return;
     if (target != 0) {
-        s->secondaryAction = ShipModeFollowing;
+        s->shipOrder = ShipModeFollowing;
         s->direction = s->previousDirection;
         s->destinationX = t->x;
         s->destinationY = t->y;
-        s->targetId = (int16_t)target;
+        s->targetWalkerId = (int16_t)target;
         c->removeRoute(c->userData, walkerId);
         return;
     }
-    s->actionState = s->actionBeforeAttack;
+    s->actionState = s->actionStateBeforeWait;
     s->destinationX = s->x;
     s->destinationY = s->y;
-    s->patrolX = s->x;
-    s->patrolY = s->y;
+    s->savedSourceX = s->x;
+    s->savedSourceY = s->y;
     if (s->actionState == WarshipActionPatrolling)
-        s->secondaryAction = ShipModePatrol;
+        s->shipOrder = ShipModePatrol;
     else if (s->actionState == WarshipActionHunting)
-        s->secondaryAction = ShipModeWaiting;
-    s->targetId = 0;
+        s->shipOrder = ShipModeWaiting;
+    s->targetWalkerId = 0;
     c->removeRoute(c->userData, walkerId);
 }

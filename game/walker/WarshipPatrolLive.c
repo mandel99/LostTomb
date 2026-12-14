@@ -2,9 +2,9 @@
 #include "walker/WalkerMotionIds.h"
 #include "walker/WalkerTypeIds.h"
 
-_Static_assert(offsetof(WalkerQueryRecord, reserved7) == 0x6a, "missile animation and tick offsets");
-_Static_assert(offsetof(WalkerQueryRecord, savedSourceX) == 0x14c, "patrol coordinates");
-_Static_assert(offsetof(WalkerQueryRecord, shipOrder) == 0x15c, "secondary action");
+_Static_assert(offsetof(WalkerRecord, reserved7) == 0x6a, "missile animation and tick offsets");
+_Static_assert(offsetof(WalkerRecord, savedSourceX) == 0x14c, "patrol coordinates");
+_Static_assert(offsetof(WalkerRecord, shipOrder) == 0x15c, "secondary action");
 _Static_assert(sizeof(WalkerTypeProperties) == 0x38, "property stride");
 _Static_assert(offsetof(WalkerTypeProperties, missileRange) == 0x18, "missile range");
 _Static_assert(offsetof(WalkerTypeProperties, missileDelay) == 0x1c, "missile delay");
@@ -21,7 +21,7 @@ static int32_t Distance(const WarshipPatrolLiveState *c,
 }
 
 static void FireAndAdvance(const WarshipPatrolLiveState *c, int32_t id,
-    WalkerQueryRecord *w, const WalkerQueryRecord *target)
+    WalkerRecord *w, const WalkerRecord *target)
 {
     if (w->attackImageOffset == 0) return;
     if (w->attackImageOffset == 1) {
@@ -41,7 +41,7 @@ static int32_t FindEnemy(const WarshipPatrolLiveState *c, int32_t id, int32_t ra
 }
 
 static void ResumePatrol(const WarshipPatrolLiveState *c, int32_t id,
-    WalkerQueryRecord *w)
+    WalkerRecord *w)
 {
     w->shipOrder = 0x16;
     w->destinationX = w->savedSourceX;
@@ -52,9 +52,9 @@ static void ResumePatrol(const WarshipPatrolLiveState *c, int32_t id,
 void WarshipPatrolLive(const WarshipPatrolLiveState *c,
     int32_t id, int32_t *moving)
 {
-    WalkerQueryRecord *w = c->walkers + id;
+    WalkerRecord *w = c->walkers + id;
     int32_t targetId;
-    const WalkerQueryRecord *target;
+    const WalkerRecord *target;
     switch (w->shipOrder) {
     case 9: {
         targetId = w->targetWalkerId;

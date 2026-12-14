@@ -30,7 +30,7 @@ void AbuSimbelWalkerWorkTickSpot(
     int32_t walkerId, uint8_t doneAction)
 {
     MonumentStageContext *stages = context->stageContext;
-    WalkerQueryRecord *walker = &context->walkers[walkerId];
+    WalkerRecord *walker = &context->walkers[walkerId];
     int32_t mainId = MonumentStageMainPart(stages, buildingId);
     int32_t stage = stages->buildings[mainId].abuSimbelStage;
     AbuSimbelWorkEntry *entry = NULL;

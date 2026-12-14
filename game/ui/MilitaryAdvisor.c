@@ -314,7 +314,7 @@ void MilitaryAdvisorDrawForeground(const MilitaryAdvisorContext *c)
 uint8_t NavyAdvisorShipIsDocked(const MilitaryAdvisorContext *c,
     int32_t walker)
 {
-    const WalkerQueryRecord *w = (const WalkerQueryRecord *)(const void *)c->walkers + walker;
+    const WalkerRecord *w = c->walkers + walker;
     const BuildingRecord *b =
         c->buildings + w->buildingId;
     const int32_t savedX = *c->waterX, savedY = *c->waterY;
@@ -332,7 +332,7 @@ static void DrawShipRow(const MilitaryAdvisorContext *c, int32_t walker, int32_t
     const WindowGlobals *g = c->g;
     const WindowDrawOperations *o = c->o;
     void *u = o->userData;
-    WalkerQueryRecord *const w = (WalkerQueryRecord *)(void *)c->walkers + walker;
+    WalkerRecord *const w = c->walkers + walker;
     const int32_t small = g->fonts[FontF94];
     o->sprite(u, *c->shipImage, PX + 0x30, row + 0x52 + PY);
     o->text(u, 0x33, 0x14, PX + 100, row + 0x53 + PY, g->fonts[FontHeading], 0, OX, OY);
@@ -435,7 +435,7 @@ void NavyAdvisorDrawForeground(const MilitaryAdvisorContext *c)
     MilitaryRequestsPresent(c->requests, c->cities, &anyOther, &anyKind2);
     for (int32_t i = 0, focus = 2, row = 0; i < *c->shipCount; focus += 3, row += 0x2c) {
         const int32_t walker = c->nthShip(c->userData, ++i);
-        const WalkerQueryRecord *w = (const WalkerQueryRecord *)(const void *)c->walkers +
+        const WalkerRecord *w = c->walkers +
             walker;
         if (w->requestEventId >= 0) continue;
         o->border(u, 0, PX + 0x1b8, row + 0x53 + PY, 0x1e, 0x1e, *g->focus == focus - 1, OX, OY);

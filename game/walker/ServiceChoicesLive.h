@@ -4,7 +4,7 @@
 #include "runtime/TextLoading.h"
 #include "map/BuildingAccessQueries.h"
 typedef struct ServiceChoicesContext {
-    const WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    const WalkerRecord *walkers; /* 0x00BCD5F8 */
     const BuildingRecord *buildings; /* 0x007999D8 */
     const uint32_t *terrain; /* 0x00AF598C */
     const int16_t *buildingIds; /* 0x00B4E6FC */

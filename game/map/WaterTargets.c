@@ -6,8 +6,8 @@
 #include "building/BuildingStateIds.h"
 #include "map/OrientationIds.h"
 
-_Static_assert(sizeof(WalkerQueryRecord)==388,"walker stride");
-_Static_assert(offsetof(WalkerQueryRecord,searchIndex)==0x7a,"dock cursor BYTE");
+_Static_assert(sizeof(WalkerRecord)==388,"walker stride");
+_Static_assert(offsetof(WalkerRecord,searchIndex)==0x7a,"dock cursor BYTE");
 _Static_assert(offsetof(BuildingRecord,industryOrientation)==0xaa,"dock orientation BYTE");
 _Static_assert(offsetof(BuildingRecord,boatWalkerId)==0xb4,"dock ship WORD");
 

@@ -5,7 +5,7 @@
 #include "walker/ProjectilePath.h"
 
 typedef struct WalkerTargetSearchContext {
-    const WalkerQueryRecord *walkers;   /* 0x00BCD5F8 */
+    const WalkerRecord *walkers;   /* 0x00BCD5F8 */
     const ProjectilePathContext *path;  /* 0x004B4420 */
     int32_t *nearestDistance;                 /* 0x00BCD5EC */
     int32_t *distanceX, *distanceY;          /* 0x00D3B4FC/0x00D3B4F8 */

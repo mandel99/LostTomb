@@ -4,7 +4,7 @@
 #include "runtime/CityView.h"
 
 typedef struct PyramidWalkerDrawContext {
-    const WalkerQueryRecord *walkers;
+    const WalkerRecord *walkers;
     const BuildingRecord *buildings;
     const CityViewState *view;
     const CityProjectionLookup *projection; /* 0x0070E40C */

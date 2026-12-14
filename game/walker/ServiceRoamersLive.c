@@ -11,7 +11,7 @@ static void RoamerWithHomeWalker(const ServiceRoamerLive *c, int16_t roamLength,
     int32_t walkGroup, int32_t secondWalker)
 {
     int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     const BuildingRecord *b = &c->buildings[w->buildingId];
     int32_t direction;
     w->terrainUsage = TerrainUsageRoads;

@@ -152,7 +152,7 @@ typedef struct ArmyOperations {
 
 typedef struct ArmyUpdateContext {
     ArmyFormation *formations;         /* 0x00BCB9C8 */
-    WalkerQueryRecord *walkers;        /* 0x00BCD5F8 */
+    WalkerRecord *walkers;        /* 0x00BCD5F8 */
     int16_t *slotWalkers;                    /* 0x004B3250 slot links */
     ScenarioEvent *events;             /* 0x00785D74 */
     const int32_t *eventCount;               /* 0x00785D70 */

@@ -4,7 +4,7 @@
 
 typedef struct BaseMonumentProgress {
     BuildingRecord *buildings;       /* 0x007999D8 */
-    const WalkerQueryRecord *walkers;    /* 0x00BCD5F8 */
+    const WalkerRecord *walkers;    /* 0x00BCD5F8 */
     uint32_t parts; /*real receiver DWORD+4*/
 } BaseMonumentProgress;
 
@@ -17,7 +17,7 @@ int32_t LighthouseProgress(BaseMonumentProgress *c,
 int32_t AbuSimbelProgress(const BuildingRecord *buildings,
     int32_t building,int32_t out[4]);
 uint8_t RoyalTombWorkerActive(BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers,int32_t building);
+    const WalkerRecord *walkers,int32_t building);
 int32_t RoyalTombProgress(BaseMonumentProgress *c,
     int32_t building,int32_t count,int32_t out[7]);
 int32_t SmallRoyalTombProgress(BaseMonumentProgress *c,

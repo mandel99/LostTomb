@@ -7,7 +7,7 @@
 /* 0x004B21D0 */
 void WalkerChooseRoadTurn(const WalkerRoadTurnContext *c,int32_t id)
 {
-    WalkerQueryRecord *w=&c->walkers[id];
+    WalkerRecord *w=&c->walkers[id];
     int32_t cell=ADD(ADD(w->x,w->y*228),*c->gridBase);
     int32_t initial=MapGeneralDirection(w->x,w->y,w->destinationX,w->destinationY)&255;
     if(initial>=8) initial=0;
@@ -28,7 +28,7 @@ void WalkerChooseRoadTurn(const WalkerRoadTurnContext *c,int32_t id)
 int32_t WalkerDispatchToFire(const WalkerFireDispatchContext *c,int32_t id)
 {
     if(*c->burningCount<=0) return 0;
-    WalkerQueryRecord *w=&c->walkers[id];
+    WalkerRecord *w=&c->walkers[id];
     switch(w->actionState) { case WalkerActionDying:case WalkerActionFighting:case FiremanActionAtHome:case FiremanActionLeaving:case FiremanActionGoingToFire:case FiremanActionDousing:case 14:case 15: return 0; default:break; }
     w->attackTimer=(uint8_t)(w->attackTimer+1u);
     if(w->attackTimer<20) return 0;

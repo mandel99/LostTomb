@@ -4,13 +4,13 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(BuildingRecord,boatWalkerId)==0xb4 && offsetof(WalkerQueryRecord,hitPoints)==0x128 &&
-    offsetof(WalkerQueryRecord,isBoat)==0x76, "transport ship fields");
+_Static_assert(offsetof(BuildingRecord,boatWalkerId)==0xb4 && offsetof(WalkerRecord,hitPoints)==0x128 &&
+    offsetof(WalkerRecord,isBoat)==0x76, "transport ship fields");
 
 enum { ShipFrames = 12, DamagedPercent = 15, SinkFrames = 0x21, WreckFrames = 0x16,
     Arrived = 8, Blocked = 9, Lost = 10, };
 
-static WalkerQueryRecord *Ship(const TransportShipLive *c)
+static WalkerRecord *Ship(const TransportShipLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
@@ -19,13 +19,13 @@ static WalkerQueryRecord *Ship(const TransportShipLive *c)
 static void MarkDock(const TransportShipLive *c, int32_t dock)
 {
     BuildingRecord *b = &c->buildings[dock];
-    WalkerQueryRecord *w;
+    WalkerRecord *w;
     c->waterTileNextTo(c->userData, b->x, b->y, b->size);
     w = Ship(c);
     b->boatWalkerId = (int16_t)(*c->resultX == w->x && *c->resultY == w->y ? *c->currentWalker : 0);
 }
 
-static void ShipToExit(const TransportShipLive *c, WalkerQueryRecord *w, int32_t speed)
+static void ShipToExit(const TransportShipLive *c, WalkerRecord *w, int32_t speed)
 {
     w->destinationX = *c->exitPointX;
     w->destinationY = *c->exitPointY;
@@ -43,7 +43,7 @@ static void ShipToExit(const TransportShipLive *c, WalkerQueryRecord *w, int32_t
 
 static void ShipImage(const TransportShipLive *c, int32_t moving)
 {
-    WalkerQueryRecord *w = Ship(c);
+    WalkerRecord *w = Ship(c);
     int32_t direction = (int8_t)w->direction >= 8 ? (int8_t)w->previousDirection : (int8_t)w->direction, frame;
     direction -= *c->orientation;
     *c->imageDirection = direction;
@@ -74,7 +74,7 @@ static void ShipImage(const TransportShipLive *c, int32_t moving)
 void WalkerTransportShipActionLive(const TransportShipLive *c)
 {
     int32_t moving = 1, speed, dock, percent, id;
-    WalkerQueryRecord *w;
+    WalkerRecord *w;
     c->floodMoveToDry(c->userData, c->floodWorld, *c->currentWalker);
     id = *c->currentWalker;
     w = &c->walkers[id];
@@ -123,21 +123,21 @@ void WalkerTransportShipActionLive(const TransportShipLive *c)
 }
 
 enum { WarshipDamagedPercent = 15, WarshipHolding = 2 };
-_Static_assert(offsetof(WalkerQueryRecord,requestEventId)==0x132 && offsetof(WalkerQueryRecord,movementPhase)==0x154,
+_Static_assert(offsetof(WalkerRecord,requestEventId)==0x132 && offsetof(WalkerRecord,movementPhase)==0x154,
     "warship fields");
 
-static WalkerQueryRecord *CurrentWarship(const WarshipLive *c)
+static WalkerRecord *CurrentWarship(const WarshipLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
 
-static void WarshipSink(WalkerQueryRecord *w)
+static void WarshipSink(WalkerRecord *w)
 {
     if (w->actionState != WalkerActionDying) w->waitTicks = -1;
     w->actionState = WalkerActionDying;
 }
 
-static void WarshipRouteEnd(const WarshipLive *c, WalkerQueryRecord *w)
+static void WarshipRouteEnd(const WarshipLive *c, WalkerRecord *w)
 {
     if (w->direction == Blocked) c->removeRoute(c->userData, *c->currentWalker);
     else if (w->direction == Lost) WarshipSink(w);
@@ -145,7 +145,7 @@ static void WarshipRouteEnd(const WarshipLive *c, WalkerQueryRecord *w)
 
 static void WarshipImage(const WarshipLive *c, int32_t moving)
 {
-    WalkerQueryRecord *w;
+    WalkerRecord *w;
     int32_t direction, frame;
     c->refreshRoute(c->userData, *c->currentWalker);
     w = CurrentWarship(c);
@@ -172,7 +172,7 @@ static void WarshipImage(const WarshipLive *c, int32_t moving)
 void WalkerWarshipActionLive(const WarshipLive *c)
 {
     int32_t moving = 1, speed, dock, percent, id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     BuildingRecord *b;
     CityRecord *player;
     if (w->requestEventId >= 0) {
@@ -265,11 +265,11 @@ void WalkerWarshipActionLive(const WarshipLive *c)
 
 enum { FerryCapacity = 4, FerryPatience = 100,
     DockAbandoned = 2, };
-_Static_assert(offsetof(WalkerQueryRecord,ferryPathId)==0x11c && offsetof(BuildingRecord,linkedFerryBuildingId)==0xc4 &&
+_Static_assert(offsetof(WalkerRecord,ferryPathId)==0x11c && offsetof(BuildingRecord,linkedFerryBuildingId)==0xc4 &&
     offsetof(BuildingRecord,ferryQueueId)==0xca && offsetof(BuildingRecord,numWorkers)==0x40 &&
-    offsetof(WalkerQueryRecord,sourceX)==0x2c, "ferry fields");
+    offsetof(WalkerRecord,sourceX)==0x2c, "ferry fields");
 
-static WalkerQueryRecord *Ferry(const FerryLive *c)
+static WalkerRecord *Ferry(const FerryLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
@@ -279,7 +279,7 @@ static int32_t FerryLoadCount(const FerryLive *c, const FerryQueueRecord *q)
     return c->queueSize(c->userData, q) < FerryCapacity ? c->queueSize(c->userData, q) : FerryCapacity;
 }
 
-static void FerrySink(const FerryLive *c, WalkerQueryRecord *w, int32_t action, int32_t path)
+static void FerrySink(const FerryLive *c, WalkerRecord *w, int32_t action, int32_t path)
 {
     if (action != WalkerActionDying) w->waitTicks = -1;
     w->actionState = WalkerActionDying;
@@ -291,13 +291,13 @@ static int32_t DocksAbandoned(const BuildingRecord *a, const BuildingRecord *b)
     return a->state == DockAbandoned && b->state == DockAbandoned;
 }
 
-static void FerryAfterCrossing(WalkerQueryRecord *w, int32_t arrivedAction)
+static void FerryAfterCrossing(WalkerRecord *w, int32_t arrivedAction)
 {
     if (w->direction == Arrived) w->actionState = (uint8_t)arrivedAction;
     else if (w->direction == Blocked || w->direction == Lost) w->actionState = FerryActionIdle;
 }
 
-static void FerryLoadHome(const FerryLive *c, WalkerQueryRecord *w, int32_t homeId, int32_t farId,
+static void FerryLoadHome(const FerryLive *c, WalkerRecord *w, int32_t homeId, int32_t farId,
     const BuildingRecord *far, int32_t homeQueue, int32_t leader)
 {
     const FerryQueueRecord *q = &c->ferryQueues[homeQueue];
@@ -323,7 +323,7 @@ static void FerryLoadHome(const FerryLive *c, WalkerQueryRecord *w, int32_t home
 
 static void FerryImage(const FerryLive *c, int32_t path)
 {
-    WalkerQueryRecord *w = Ferry(c);
+    WalkerRecord *w = Ferry(c);
     int32_t direction = (int8_t)w->direction >= 8 ? (int8_t)w->previousDirection : (int8_t)w->direction;
     int32_t i, frame, swept;
     direction -= *c->orientation;
@@ -364,7 +364,7 @@ static void FerryImage(const FerryLive *c, int32_t path)
 
 void WalkerFerryActionLive(const FerryLive *c)
 {
-    WalkerQueryRecord *w = Ferry(c);
+    WalkerRecord *w = Ferry(c);
     int32_t homeId, farId, homeQueue, farQueue, leader, waitLimit, path, action;
     const BuildingRecord *home, *far;
     w->isBoat = 1;

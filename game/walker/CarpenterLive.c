@@ -3,8 +3,8 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(BuildingRecord,assignedWalkerCount)==0xa6 && offsetof(WalkerQueryRecord,retryCount)==0x154 &&
-    offsetof(WalkerQueryRecord,destinationGridOffset)==0x28, "carpenter fields");
+_Static_assert(offsetof(BuildingRecord,assignedWalkerCount)==0xa6 && offsetof(WalkerRecord,retryCount)==0x154 &&
+    offsetof(WalkerRecord,destinationGridOffset)==0x28, "carpenter fields");
 
 enum { CarpenterFrames = 12, MaxRoam = 0x200, GhostTicks = 10,
     TaskWaitBase = 30, TaskWaitSpread = 30, FerryWaitTicks = 100,
@@ -15,7 +15,7 @@ enum { CarpenterFrames = 12, MaxRoam = 0x200, GhostTicks = 10,
     RoamTerrainUsage = 1, WalkTerrainUsage = 3, SiteTerrainUsage = 7, HomeRoadRadius = 2,
     Arrived = 8, Blocked = 9, Lost = 10,  };
 
-static WalkerQueryRecord *CurrentCarpenter(const CarpenterLive *c)
+static WalkerRecord *CurrentCarpenter(const CarpenterLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
@@ -31,7 +31,7 @@ static void LeaveGuild(const CarpenterLive *c, int32_t guild)
     --c->buildings[guild].assignedWalkerCount;
 }
 
-static void CarpenterRoam(const CarpenterLive *c, WalkerQueryRecord *w)
+static void CarpenterRoam(const CarpenterLive *c, WalkerRecord *w)
 {
     const BuildingRecord *home;
     if (++w->roamLength < w->maxRoamLength) {
@@ -53,7 +53,7 @@ static void CarpenterRoam(const CarpenterLive *c, WalkerQueryRecord *w)
     c->roamTicks(c->userData, *c->currentWalker, 1);
 }
 
-static void CarpenterLookForJob(const CarpenterLive *c, WalkerQueryRecord *w)
+static void CarpenterLookForJob(const CarpenterLive *c, WalkerRecord *w)
 {
     if (w->isGhost) {
         if (++w->waitTicks > GhostTicks) w->isGhost = 0;
@@ -86,7 +86,7 @@ static int32_t IsWorkSite(int16_t type)
         type == AbuSimbelType;
 }
 
-static void CarpenterGoToSite(const CarpenterLive *c, WalkerQueryRecord *w, int32_t speed)
+static void CarpenterGoToSite(const CarpenterLive *c, WalkerRecord *w, int32_t speed)
 {
     int32_t tile = c->buildingGrid[w->destinationGridOffset];
     w->isGhost = 0;
@@ -112,7 +112,7 @@ static void CarpenterGoToSite(const CarpenterLive *c, WalkerQueryRecord *w, int3
     }
 }
 
-static void CarpenterWork(const CarpenterLive *c, WalkerQueryRecord *w)
+static void CarpenterWork(const CarpenterLive *c, WalkerRecord *w)
 {
     int32_t tile = c->buildingGrid[w->destinationGridOffset], id = *c->currentWalker;
     const BuildingRecord *home;
@@ -158,7 +158,7 @@ static void CarpenterWork(const CarpenterLive *c, WalkerQueryRecord *w)
     }
 }
 
-static void CarpenterWalkBack(const CarpenterLive *c, WalkerQueryRecord *w, int32_t speed, int32_t rejoin)
+static void CarpenterWalkBack(const CarpenterLive *c, WalkerRecord *w, int32_t speed, int32_t rejoin)
 {
     w->isGhost = 0;
     w->terrainUsage = SiteTerrainUsage;
@@ -182,7 +182,7 @@ static void CarpenterWalkBack(const CarpenterLive *c, WalkerQueryRecord *w, int3
 void WalkerCarpenterActionLive(const CarpenterLive *c)
 {
     int32_t id = *c->currentWalker, speed, direction;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     BuildingRecord *home;
     if (++w->animationFrame >= CarpenterFrames) w->animationFrame = 0;
     w->terrainUsage = RoamTerrainUsage;
@@ -245,18 +245,18 @@ void WalkerCarpenterActionLive(const CarpenterLive *c)
 enum { BrickGuildType = 0xb2, BrickFrames = 12,
     PyramidTerrain = 0x10000000 };
 
-static WalkerQueryRecord *CurrentBricklayer(const BricklayerLive *c)
+static WalkerRecord *CurrentBricklayer(const BricklayerLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
 
-static void BricklayerDies(const BricklayerLive *c, WalkerQueryRecord *w)
+static void BricklayerDies(const BricklayerLive *c, WalkerRecord *w)
 {
     w->state = WalkerStateDead;
     --c->buildings[w->buildingId].assignedWalkerCount;
 }
 
-static void BricklayerLookForJob(const BricklayerLive *c, WalkerQueryRecord *w,
+static void BricklayerLookForJob(const BricklayerLive *c, WalkerRecord *w,
     const BuildingRecord *home)
 {
     ++w->waitTicks;
@@ -290,13 +290,13 @@ static void BricklayerLookForJob(const BricklayerLive *c, WalkerQueryRecord *w,
     c->roamTicks(c->userData, *c->currentWalker, 1);
 }
 
-static int32_t PyramidSite(const BricklayerLive *c, const WalkerQueryRecord *w)
+static int32_t PyramidSite(const BricklayerLive *c, const WalkerRecord *w)
 {
     return c->buildings[w->laborerSiteId].buildingType == PyramidType &&
         (c->terrain[w->destinationGridOffset] & PyramidTerrain) != 0;
 }
 
-static void BricklayerGoToSite(const BricklayerLive *c, WalkerQueryRecord *w, int32_t speed)
+static void BricklayerGoToSite(const BricklayerLive *c, WalkerRecord *w, int32_t speed)
 {
     w->terrainUsage = WalkTerrainUsage;
     c->moveTicks(c->userData, *c->currentWalker, speed);
@@ -331,7 +331,7 @@ static void BricklayerGoToSite(const BricklayerLive *c, WalkerQueryRecord *w, in
     }
 }
 
-static void BricklayerWork(const BricklayerLive *c, WalkerQueryRecord *w,
+static void BricklayerWork(const BricklayerLive *c, WalkerRecord *w,
     const BuildingRecord *home, int32_t *started)
 {
     const int32_t id = *c->currentWalker;
@@ -365,7 +365,7 @@ static void BricklayerWork(const BricklayerLive *c, WalkerQueryRecord *w,
 
 /* The waiting animation of state 11 (native jump table 0x004A87EC). It
    returns 0 when the image is left unchanged. */
-static int32_t BricklayerWaitImage(const BricklayerLive *c, WalkerQueryRecord *w,
+static int32_t BricklayerWaitImage(const BricklayerLive *c, WalkerRecord *w,
     int32_t direction)
 {
     const int32_t step = (w->waitTicks >> 1) + *c->currentWalker * 13;
@@ -388,7 +388,7 @@ static int32_t BricklayerWaitImage(const BricklayerLive *c, WalkerQueryRecord *w
 void WalkerBricklayerActionLive(const BricklayerLive *c)
 {
     const int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     int32_t started = 0, direction;
     const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     if (w->waitTicks < 0) w->waitTicks = 0;
@@ -481,18 +481,18 @@ enum { StoneGuildType = 0xb3,
     SmallTombType = 0xe5, MediumTombType = 0xea, LargeTombType = 0xeb,
     GrandTombType = 0xec };
 
-static WalkerQueryRecord *Stonemason(const StonemasonLive *c)
+static WalkerRecord *Stonemason(const StonemasonLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
 
-static void StonemasonDies(const StonemasonLive *c, WalkerQueryRecord *w)
+static void StonemasonDies(const StonemasonLive *c, WalkerRecord *w)
 {
     w->state = WalkerStateDead;
     --c->buildings[w->buildingId].assignedWalkerCount;
 }
 
-static void StonemasonLookForJob(const StonemasonLive *c, WalkerQueryRecord *w,
+static void StonemasonLookForJob(const StonemasonLive *c, WalkerRecord *w,
     const BuildingRecord *home)
 {
     ++w->waitTicks;
@@ -526,7 +526,7 @@ static void StonemasonLookForJob(const StonemasonLive *c, WalkerQueryRecord *w,
     c->roamTicks(c->userData, *c->currentWalker, 1);
 }
 
-static int32_t StonemasonPyramidSite(const StonemasonLive *c, const WalkerQueryRecord *w,
+static int32_t StonemasonPyramidSite(const StonemasonLive *c, const WalkerRecord *w,
     int32_t gridOffset)
 {
     return c->buildings[w->laborerSiteId].buildingType == PyramidType &&
@@ -548,7 +548,7 @@ static uint8_t StonemasonArrivalState(const BuildingRecord *site)
     }
 }
 
-static void StonemasonGoToSite(const StonemasonLive *c, WalkerQueryRecord *w, int32_t speed)
+static void StonemasonGoToSite(const StonemasonLive *c, WalkerRecord *w, int32_t speed)
 {
     const int32_t gridOffset = w->destinationGridOffset;
     const int32_t tile = c->buildingGrid[gridOffset];
@@ -599,7 +599,7 @@ static void StonemasonGoToSite(const StonemasonLive *c, WalkerQueryRecord *w, in
     }
 }
 
-static void StonemasonWait(const StonemasonLive *c, WalkerQueryRecord *w)
+static void StonemasonWait(const StonemasonLive *c, WalkerRecord *w)
 {
     const int32_t id = *c->currentWalker;
     const int32_t tile = c->buildingGrid[w->destinationGridOffset];
@@ -634,7 +634,7 @@ static void StonemasonWait(const StonemasonLive *c, WalkerQueryRecord *w)
     }
 }
 
-static void StonemasonWork(const StonemasonLive *c, WalkerQueryRecord *w,
+static void StonemasonWork(const StonemasonLive *c, WalkerRecord *w,
     const BuildingRecord *home, int32_t *started)
 {
     const int32_t id = *c->currentWalker;
@@ -676,7 +676,7 @@ static void StonemasonWork(const StonemasonLive *c, WalkerQueryRecord *w,
     }
 }
 
-static void StonemasonGoHome(const StonemasonLive *c, WalkerQueryRecord *w,
+static void StonemasonGoHome(const StonemasonLive *c, WalkerRecord *w,
     const BuildingRecord *home, int32_t speed)
 {
     if (w->destinationX != home->roadAccessX || w->destinationY != home->roadAccessY) {
@@ -695,7 +695,7 @@ static void StonemasonGoHome(const StonemasonLive *c, WalkerQueryRecord *w,
 }
 
 /* The waiting animation of state 10 (native jump table 0x004A9718). */
-static void StonemasonWaitImage(const StonemasonLive *c, WalkerQueryRecord *w,
+static void StonemasonWaitImage(const StonemasonLive *c, WalkerRecord *w,
     int32_t direction)
 {
     const int32_t step = (w->waitTicks >> 1) + *c->currentWalker * 13;
@@ -719,7 +719,7 @@ static void StonemasonWaitImage(const StonemasonLive *c, WalkerQueryRecord *w,
 void WalkerStonemasonActionLive(const StonemasonLive *c)
 {
     const int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     int32_t started = 0, direction;
     if (w->waitTicks < 0) w->waitTicks = 0;
     if (++w->animationFrame >= BrickFrames) w->animationFrame = 0;

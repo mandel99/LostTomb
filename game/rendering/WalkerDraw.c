@@ -8,13 +8,13 @@ _Static_assert(sizeof(FormationDrawRecord)==0x90,"native formation record");
 _Static_assert(offsetof(FormationDrawRecord,experience)==0x7a &&
     offsetof(FormationDrawRecord,requestEventId)==0x82 &&
     offsetof(FormationDrawRecord,shipWalkerId)==0x84,"native formation draw fields");
-_Static_assert(offsetof(WalkerQueryRecord,progressOnTile)==0x39 &&
-    offsetof(WalkerQueryRecord,isOnRoad)==0x41 &&
-    offsetof(WalkerQueryRecord,crossCountryX)==0x4a &&
-    offsetof(WalkerQueryRecord,formationIndex)==0x60 &&
-    offsetof(WalkerQueryRecord,cartOffsetX)==0x6c &&
-    offsetof(WalkerQueryRecord,currentHeight)==0x78 &&
-    offsetof(WalkerQueryRecord,pyramidWalkMode)==0x120,"native walker draw fields");
+_Static_assert(offsetof(WalkerRecord,progressOnTile)==0x39 &&
+    offsetof(WalkerRecord,isOnRoad)==0x41 &&
+    offsetof(WalkerRecord,crossCountryX)==0x4a &&
+    offsetof(WalkerRecord,formationIndex)==0x60 &&
+    offsetof(WalkerRecord,cartOffsetX)==0x6c &&
+    offsetof(WalkerRecord,currentHeight)==0x78 &&
+    offsetof(WalkerRecord,pyramidWalkMode)==0x120,"native walker draw fields");
 
 enum { DirectionCount=8,ProgressSteps=16,CrossTile=15,PixelX=2,BaseY=10,
     TallBaseY=12,RoadRaiseY=5,CartRaiseY=10,MissileShadowY=10,SailRaiseY=24 };
@@ -41,7 +41,7 @@ static void Draw(WalkerDrawContext *c,int32_t id,int32_t x,int32_t y)
 
 void CityDrawWalker(WalkerDrawContext *c,int32_t id,int32_t x,int32_t y,uint32_t selection)
 {
- const WalkerQueryRecord *f=&c->walkers[id];int32_t cart=f->cartImageId,px=PixelX;
+ const WalkerRecord *f=&c->walkers[id];int32_t cart=f->cartImageId,px=PixelX;
  int32_t py=Tall(f->type)?TallBaseY+(f->isOnRoad?RoadRaiseY:0):BaseY;
  int32_t direction=(int8_t)f->direction;if(direction>=DirectionCount){direction=(int8_t)f->previousDirection;if(direction>=DirectionCount)direction=WalkerDirectionTop;}
  /* The native keeps the image direction in its shared cell 0x00E94E00

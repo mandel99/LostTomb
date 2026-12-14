@@ -5,16 +5,16 @@
 #include "building/BuildMenuIds.h"
 #include "building/BuildingTypeIds.h"
 
-_Static_assert(sizeof(WalkerQueryRecord)==0x184 && offsetof(WalkerQueryRecord,serviceMetric)==0x66,"walker layout");
+_Static_assert(sizeof(WalkerRecord)==0x184 && offsetof(WalkerRecord,serviceMetric)==0x66,"walker layout");
 _Static_assert(sizeof(BuildingRecord)==0x108 && offsetof(BuildingRecord,housesCovered)==0x18 && offsetof(BuildingRecord,musicianShowDays)==0xa8,"building layout");
 
-static void DecayOrRaise(WalkerQueryRecord *w,int32_t v)
+static void DecayOrRaise(WalkerRecord *w,int32_t v)
 {
     const uint8_t before=w->serviceMetric;
     w->serviceMetric=v>(int32_t)before ? (uint8_t)v :
         (before>10 ? (uint8_t)(before-10) : 0);
 }
-static void CrimeService(const WalkerServiceDispatch *c,WalkerQueryRecord *w,int32_t amount)
+static void CrimeService(const WalkerServiceDispatch *c,WalkerRecord *w,int32_t amount)
 {
     HouseServiceCrime(c->house,w->x,w->y,amount);
     w->serviceMetric=*c->crimeMetric;
@@ -22,7 +22,7 @@ static void CrimeService(const WalkerServiceDispatch *c,WalkerQueryRecord *w,int
 /* 0x004BAA10: native returns zero in full EAX even after service visits. */
 int32_t WalkerDispatchServiceLive(const WalkerServiceDispatch *c,int32_t id)
 {
-    WalkerQueryRecord *w=&c->walkers[id];
+    WalkerRecord *w=&c->walkers[id];
     int32_t count=0;
     int32_t home,kind,complexId,group,homeGroup;
     uint8_t type=w->type;

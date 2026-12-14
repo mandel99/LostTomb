@@ -285,7 +285,7 @@ static void DrawBazaarTrader(const StorageInfoDrawContext *c)
 {
     const BuildingRecord *b=Building(c);
     if(WalkerAlive(c,b->walkerId)) {
-        const WalkerQueryRecord *w=&c->ui->walkers[b->walkerId];
+        const WalkerRecord *w=&c->ui->walkers[b->walkerId];
         const int returning=w->actionState==ServiceRoamerActionReturning;
         ResourceImage(c,w->resourceId,c->ui->window->x+32,c->ui->window->y+(returning?190:184));
         WalkerText(c,97,returning?12:11,c->ui->window->x+64,c->ui->window->y+184,c->ui->window->widthBlocks-6);
@@ -324,7 +324,7 @@ static void GranaryStock(const StorageInfoDrawContext *c)
         Text(c,c->fontBlack,*c->ui->fontBlack,23,resource,*c->ui->textWidth+x+34,y+7);
     }
 }
-static int32_t CartText(const WalkerQueryRecord *cart)
+static int32_t CartText(const WalkerRecord *cart)
 {
     uint8_t action=cart->actionState;
     if(action==WalkerActionOnFerry||action==WalkerActionWaitingForFerry)action=cart->actionStateBeforeWait;
@@ -346,7 +346,7 @@ static void CartWalker(const StorageInfoDrawContext *c,int32_t iconY,int32_t tex
             return;
         }
     }
-    const WalkerQueryRecord *cart=&c->ui->walkers[id];
+    const WalkerRecord *cart=&c->ui->walkers[id];
     ResourceImage(c,cart->resourceId,c->ui->window->x+32,c->ui->window->y+iconY);
     WalkerText(c,99,CartText(cart),c->ui->window->x+64,c->ui->window->y+textY,c->ui->window->widthBlocks-6);
 }

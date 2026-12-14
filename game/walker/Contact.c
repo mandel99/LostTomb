@@ -8,7 +8,7 @@
 #include "walker/WalkerStateIds.h"
 #include "scenario/PlayerRecord.h"
 
-_Static_assert(offsetof(WalkerQueryRecord,marchTilesMoved)==0x134,"contact counter");
+_Static_assert(offsetof(WalkerRecord,marchTilesMoved)==0x134,"contact counter");
 _Static_assert(sizeof(WalkerTypeProperties)==56,"native model stride");
 _Static_assert(sizeof(NativeLegionRecord)==144,"native formation stride");
 _Static_assert(offsetof(NativeLegionRecord,morale)==0x2c,"native morale");
@@ -61,7 +61,7 @@ __declspec(noinline) void FormationContactLoss(const WalkerContactContext *c,int
 
 void WalkerContactDamage(const WalkerContactContext *c,int32_t id,int32_t targetId)
 {
-    WalkerQueryRecord *a=&c->walkers[id],*t=&c->walkers[targetId];
+    WalkerRecord *a=&c->walkers[id],*t=&c->walkers[targetId];
     const int32_t group=a->formationIndex,targetGroup=t->formationIndex;
     uint32_t power,defense,product,damage=0;
     int32_t counter;
@@ -102,7 +102,7 @@ static int ContactKindSkipped(uint8_t kind)
 }
 
 static void BeginPair(int32_t id,int32_t targetId,
-    WalkerQueryRecord *a,WalkerQueryRecord *t)
+    WalkerRecord *a,WalkerRecord *t)
 {
     uint16_t targetX,targetY;
     uint8_t direction,state,queue;
@@ -132,7 +132,7 @@ static void BeginPair(int32_t id,int32_t targetId,
 
 void WalkerContactChain(const WalkerContactContext *c,int32_t id,int32_t candidate)
 {
-    WalkerQueryRecord *a=&c->walkers[id],*t;
+    WalkerRecord *a=&c->walkers[id],*t;
     const int32_t ownClass=c->properties[a->type].category;
     uint32_t steps=1;
     int eligible=0;
@@ -188,7 +188,7 @@ void WalkerContactChain(const WalkerContactContext *c,int32_t id,int32_t candida
 
 void WalkerScanNeighborContacts(const WalkerContactContext *c,int32_t id)
 {
-    WalkerQueryRecord *a=&c->walkers[id];
+    WalkerRecord *a=&c->walkers[id];
     const uint32_t tile=(uint32_t)a->gridOffset;
     for(uint32_t i=0;i<8;++i){
         if(a->actionState==WalkerActionFighting)break;

@@ -13,7 +13,7 @@ typedef struct AnimalCandidateContext {
 } AnimalCandidateContext;
 int32_t AnimalFindCandidate(const AnimalCandidateContext *,int32_t,int32_t,int32_t,int32_t,int32_t,int8_t); /* 0x004EAB10 */
 typedef struct AnimalActionContext {
-    const WalkerQueryRecord *walkers; /* native cityWalkers */
+    const WalkerRecord *walkers; /* native cityWalkers */
     const RandomGeneratorContext *random;
     const int32_t *actions; /* 0x005E4E70, four words */
     void (*setAction)(int32_t,int32_t); /* 0x004EC4A0 */

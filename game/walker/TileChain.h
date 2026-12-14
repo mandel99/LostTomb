@@ -3,7 +3,7 @@
 #include "walker/RecordQueries.h"
 
 typedef struct WalkerTileChainContext {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     int16_t *gridHeads; /* 0x00B350DC */
 } WalkerTileChainContext;
 

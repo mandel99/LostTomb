@@ -4,7 +4,7 @@
 
 typedef struct RoyalTombImageContext {
     MapSurfaceContext *surface;
-    const WalkerQueryRecord *walkers;
+    const WalkerRecord *walkers;
     const int32_t *lastPart; /* tomb object +0x50 */
     const uint32_t *idle;     /* tomb object +0x54 */
     const int32_t *storedResources;   /* 0x00784E78: provisions delivered */

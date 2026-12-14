@@ -19,7 +19,7 @@ uint8_t WalkerEnqueueForBuilding(const WalkerQueueBindings *c,int32_t walkerId,i
 {
     uint8_t queue = c->buildings[buildingId].repairQueueId;
     if (queue == 0) return 0;
-    if (((const WalkerQueryRecord *)(const void *)c->walkers)[walkerId].actionState == WalkerActionDying) return 0;
+    if ((c->walkers)[walkerId].actionState == WalkerActionDying) return 0;
     DynamicQueuePushThunk(&c->queues[queue].queue,walkerId,c->memory);
     return 1;
 }

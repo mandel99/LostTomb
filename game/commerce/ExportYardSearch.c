@@ -201,7 +201,7 @@ int32_t TraderYardSearch(const TraderYardContext *c,
     const TraderYardOperations *o, int32_t walker, int32_t x, int32_t y, int32_t trader,
     int32_t region)
 {
-    const WalkerQueryRecord *w = (const WalkerQueryRecord *)(const void *)c->walkers + walker;
+    const WalkerRecord *w = c->walkers + walker;
     int32_t best = 10000, bestId = 0, importCount = 0;
     const BuildingRecord *b;
 

@@ -2,18 +2,18 @@
 #include "walker/WalkerActionIds.h"
 #include <stddef.h>
 #include "scenario/PlayerRecord.h"
-_Static_assert(sizeof(WalkerQueryRecord) == 0x184, "walker stride");
+_Static_assert(sizeof(WalkerRecord) == 0x184, "walker stride");
 _Static_assert(sizeof(BuildingRecord) == 0x108, "building stride");
 _Static_assert(offsetof(BuildingRecord, boatWalkerId) == 0xb4, "boat ID");
-_Static_assert(offsetof(WalkerQueryRecord, reserved8) == 0x6e, "boat bytes");
+_Static_assert(offsetof(WalkerRecord, reserved8) == 0x6e, "boat bytes");
 int32_t FishingSelectDestination(const FishingContext *c, int32_t buildingId)
 {
     BuildingRecord *b = &c->buildings[buildingId];
     int32_t boatId = b->boatWalkerId;
     if (!boatId) return 0;
-    const WalkerQueryRecord *boat = &c->walkers[boatId];
+    const WalkerRecord *boat = &c->walkers[boatId];
     if (boat->actionState != TradeShipActionDocked || boat->tradeLoadsHeld >= 12) return 0;
-    WalkerQueryRecord *w = &c->walkers[*c->currentWalker];
+    WalkerRecord *w = &c->walkers[*c->currentWalker];
     int32_t result = c->selectDestination(c->userData, w->x, w->y,
         boat->tradeCityId, b->distanceFromEntry, b->roadNetworkId);
     if (!result) return 0;
@@ -31,7 +31,7 @@ int32_t FishingSelectDestination(const FishingContext *c, int32_t buildingId)
 }
 void FishingWaitAtBuilding(const FishingContext *c, int32_t walkerId, int32_t buildingId)
 {
-    WalkerQueryRecord *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
     w->waitTicks = (int16_t)((uint16_t)w->waitTicks + 1u);
     if (w->waitTicks < 50) return;
     w->waitTicks = 0;

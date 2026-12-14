@@ -27,6 +27,6 @@ typedef struct BirdLive {
     RandomGeneratorContext random; /* 0x00D3B364, pool 0x00D3B1C8, index 0x00D3B1C4 */
     const uint8_t *formations; /* 0x00BCB9C8, stride 144 */
     const BuildingRecord *buildings; /* 0x007999D8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } BirdLive;
 void WalkerBirdActionLive(const BirdLive *c); /* 0x0049B750 */

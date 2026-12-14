@@ -15,13 +15,12 @@
 #include "map/OrientationIds.h"
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
+#include "walker/WalkerRecord.h"
 
 enum {
     ToolUndoBuild = 9
 };
 
-_Static_assert(sizeof(LifecycleWalker) == sizeof(WalkerQueryRecord) ,
-    "lifecycle views cover the shared records");
 
 static CityRecord *CurrentCity(const LifecycleContext *c)
 {
@@ -65,7 +64,7 @@ uint8_t DynamicQueueRemoveValue(DynamicQueueHeader *queue, int32_t value)
 __declspec(noinline) uint8_t WalkerLeaveDockQueue(LifecycleContext *c, int32_t walkerId)
 {
     const uint8_t queueId =
-        c->buildings[c->walkers[walkerId].destinationBuilding].repairQueueId;
+        c->buildings[c->walkers[walkerId].destinationBuildingId].repairQueueId;
     if (queueId == 0 || queueId >= 10) {
         return 0;
     }
@@ -116,7 +115,7 @@ static int WalkerHasNoHomeCleanup(uint8_t type)
 /* Walker-type specific cleanup before the shared tail; returns when done. */
 static void ReleaseWalkerLinks(LifecycleContext *c, int32_t id)
 {
-    LifecycleWalker *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     CityRecord *city = CurrentCity(c);
     const uint8_t type = w->type;
     int32_t home;
@@ -127,12 +126,12 @@ static void ReleaseWalkerLinks(LifecycleContext *c, int32_t id)
     if (type == EnemyWarship || type == EgyptianWarship) {
         --city->boatsOut;
     }
-    if ((type == EnemyTransport || type == EgyptianTransport || type == Transport) && w->formationSlot != 0) {
-        c->formations[w->formationSlot].mountedWalker = 0;
+    if ((type == EnemyTransport || type == EgyptianTransport || type == Transport) && w->shipFormationId != 0) {
+        c->formations[w->shipFormationId].mountedWalker = 0;
     }
     if (type == Citizen || type == BazaarBuyer) {
-        if (w->homeBuilding != 0) {
-            c->buildings[w->homeBuilding].walkerId2 = 0;
+        if (w->buildingId != 0) {
+            c->buildings[w->buildingId].walkerId2 = 0;
         }
         return;
     }
@@ -141,15 +140,15 @@ static void ReleaseWalkerLinks(LifecycleContext *c, int32_t id)
         return;
     }
     if (type == Ballista) {
-        c->buildings[w->homeBuilding].walkerId4 = 0;
+        c->buildings[w->buildingId].walkerId4 = 0;
         return;
     }
     if (WalkerHasNoHomeCleanup(type)) {
         return;
     }
     if (type == Lumberjack || type == ReedGathererWalker ||
-        (type == Hunter && c->buildings[w->homeBuilding].assignedWalkerCount != 0)) {
-        --c->buildings[w->homeBuilding].assignedWalkerCount;
+        (type == Hunter && c->buildings[w->buildingId].assignedWalkerCount != 0)) {
+        --c->buildings[w->buildingId].assignedWalkerCount;
         return;
     }
     if (type == PlaguedCitizen) {
@@ -157,17 +156,17 @@ static void ReleaseWalkerLinks(LifecycleContext *c, int32_t id)
         return;
     }
     if (type >= Juggler && type <= Dancer) {
-        c->buildings[w->homeBuilding].entertainerWalkerIds[type - Juggler] = 0;
+        c->buildings[w->buildingId].entertainerWalkerIds[type - Juggler] = 0;
         return;
     }
     if (type == Laborer) {
-        const int16_t building = w->destinationBuilding;
+        const int16_t building = w->destinationBuildingId;
         if (BuildingIsFloodplainFarm(c->industry, building) != 0) {
             c->buildings[building].boatWalkerId = 0;
         }
         return;
     }
-    home = w->homeBuilding;
+    home = w->buildingId;
     if (type == Docker) {
         for (int32_t slot = 0; slot < 3; ++slot) {
             if (c->buildings[home].dockWalkerIds[slot] == id) {
@@ -189,22 +188,22 @@ static void ReleaseWalkerLinks(LifecycleContext *c, int32_t id)
     }
     {
         /* Native reads the global current walker, not the deleted one, here. */
-        const LifecycleWalker *current = &c->walkers[*c->currentWalkerId];
-        BuildingRecord *target = &c->buildings[w->destinationBuilding];
-        if (IsIndustryTarget(target->buildingType) && current->cargo != 0) {
+        const WalkerRecord *current = &c->walkers[*c->currentWalkerId];
+        BuildingRecord *target = &c->buildings[w->destinationBuildingId];
+        if (IsIndustryTarget(target->buildingType) && current->carriedAmount != 0) {
             const int32_t resource = WorkshopResourceForKind(
-                c->buildings[current->destinationBuilding].secondaryResourceModel);
-            if (target->buildingType == Brickworks && (int32_t)w->resource == resource) {
+                c->buildings[current->destinationBuildingId].secondaryResourceModel);
+            if (target->buildingType == Brickworks && (int32_t)w->resourceId == resource) {
                 --target->destinationPayloadTotal;
             } else {
                 --target->destinationWalkerCount;
             }
             return;
         }
-        target = &c->buildings[current->destinationBuilding];
-        if (target->buildingType == Granary && current->cargo != 0) {
+        target = &c->buildings[current->destinationBuildingId];
+        if (target->buildingType == Granary && current->carriedAmount != 0) {
             --target->destinationWalkerCount;
-            target->destinationPayloadTotal = (int16_t)(target->destinationPayloadTotal - current->cargo);
+            target->destinationPayloadTotal = (int16_t)(target->destinationPayloadTotal - current->carriedAmount);
         }
     }
 }
@@ -212,11 +211,11 @@ static void ReleaseWalkerLinks(LifecycleContext *c, int32_t id)
 /* 0x004B4980 */
 __declspec(noinline) void WalkerDelete(LifecycleContext *c, int32_t walkerId)
 {
-    LifecycleWalker *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
 
     ReleaseWalkerLinks(c, walkerId);
-    if (w->routeSlot != 0) {
-        LifecycleRoute *route = &c->routes[w->routeSlot];
+    if (w->tradeCityId != 0) {
+        LifecycleRoute *route = &c->routes[w->tradeCityId];
         route->traderActive = 0;
         for (int32_t slot = 0; slot < 3; ++slot) {
             if (route->traderWalkers[slot] == walkerId) {
@@ -225,13 +224,13 @@ __declspec(noinline) void WalkerDelete(LifecycleContext *c, int32_t walkerId)
             }
         }
     }
-    if (w->boatSlot != 0) {
-        c->boatSlots[w->boatSlot].active = 0;
+    if (w->childGroupId != 0) {
+        c->boatSlots[w->childGroupId].active = 0;
     }
-    if (w->immigrantHome != 0) {
-        c->buildings[w->homeBuilding].immigrantWalkerId = 0;
+    if (w->targetBuildingId != 0) {
+        c->buildings[w->buildingId].immigrantWalkerId = 0;
     }
-    WalkerDetachSlotLink((WalkerQueryRecord *)(void *)c->walkers,
+    WalkerDetachSlotLink(c->walkers,
         c->slotWalkers, walkerId);
     WalkerDetachFromTile(c->tileChain, walkerId);
     memset(w, 0, sizeof(*w));
@@ -282,7 +281,7 @@ __declspec(noinline) void FormationClear(LifecycleContext *c, int32_t formationI
     }
     MemoryFillBytes((uint32_t *)(void *)formation, sizeof(*formation), 0);
     FormationCalculateLegionTotals((FormationTotalsRecord *)(void *)c->formations,
-        (const WalkerQueryRecord *)(const void *)c->walkers, c->legionCount,
+        c->walkers, c->legionCount,
         c->lastLegionId, c->kind13Count);
 }
 

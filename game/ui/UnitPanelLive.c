@@ -14,10 +14,10 @@ _Static_assert(sizeof(BuildingInfoLiveState)==224 &&
     offsetof(BuildingInfoLiveState,detailsShown)==140 &&
     offsetof(BuildingInfoLiveState,helpId)==156,
     "native unit panel window fields");
-_Static_assert(sizeof(WalkerQueryRecord)==388 &&
-    offsetof(WalkerQueryRecord,shipFormationId)==0x92 &&
-    offsetof(WalkerQueryRecord,hasLegionAboard)==0x130 &&
-    offsetof(WalkerQueryRecord,movementPhase)==0x154,
+_Static_assert(sizeof(WalkerRecord)==388 &&
+    offsetof(WalkerRecord,shipFormationId)==0x92 &&
+    offsetof(WalkerRecord,hasLegionAboard)==0x130 &&
+    offsetof(WalkerRecord,movementPhase)==0x154,
     "native ship panel BYTE fields");
 _Static_assert(sizeof(NativeLegionRecord)==144 &&
     offsetof(NativeLegionRecord,memberCount)==0x28 &&
@@ -71,7 +71,7 @@ static void OrdersInner(const UnitPanelLiveContext *c)
 }
 static PercentageScaleResult ShipPercentage(const UnitPanelLiveContext *c,int32_t id)
 {
-    const volatile WalkerQueryRecord *const w=&c->walkers[id];
+    const volatile WalkerRecord *const w=&c->walkers[id];
     const int32_t maximum=w->maximumHitPoints,value=w->hitPoints;
     return ScaleValueToPercent(value,maximum);
 }
@@ -150,7 +150,7 @@ static PercentageScaleStatus ShipOrders(const UnitPanelLiveContext *c,int32_t id
     OrdersInner(c);
     const PercentageScaleResult percentage=ShipPercentage(c,id);
     if(percentage.status!=PercentageScaleValue)return percentage.status;
-    const volatile WalkerQueryRecord *const w=&c->walkers[id];
+    const volatile WalkerRecord *const w=&c->walkers[id];
     int32_t selected=1;
     if(!RepairAction(w->actionState,warship) || percentage.value>15){
         int fallback=0;
@@ -202,7 +202,7 @@ PercentageScaleStatus UnitPanelDrawTransport(const UnitPanelLiveContext *c)
 {
     static const int32_t orderOffset[5]={0,1,2,4,5}; /* pinned5F78DC */
     const int32_t id=c->window->transportId;
-    const volatile WalkerQueryRecord *const w=&c->walkers[id];
+    const volatile WalkerRecord *const w=&c->walkers[id];
     c->window->helpId=0x16f;
     PanelFrameDrawNative(c->layout->outerPanel,c->window->x,c->window->y,c->window->widthBlocks,c->window->heightBlocks);
     Centered(c,&c->title,184,0,c->window->x,Py(c,10),Mul32(c->window->widthBlocks,16));

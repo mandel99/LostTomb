@@ -43,7 +43,7 @@ typedef struct LaborerWorkLive {
     const int32_t *currentWalker; /* 0x00D056F8 */
     const int16_t *buildingGrid; /* 0x00B4E6FC */
     BuildingRecord *buildings; /* 0x007999D8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     const LaborerWorkOperations *ops;
 } LaborerWorkLive;
 void LaborerFindWorkLive(const LaborerWorkLive *c,int32_t walkerId); /* 0x004BEEB0 */

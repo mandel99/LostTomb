@@ -38,7 +38,7 @@ static const uint8_t corpseOffsets[64] = {
 void WalkerServiceAction(const ServiceActionContext *c)
 {
     int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     const BuildingRecord *home = &c->buildings[w->buildingId];
     const ServiceWalker *s = NULL;
     int32_t direction;

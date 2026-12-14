@@ -11,7 +11,7 @@ typedef struct ExplosionLive {
     int32_t (*moveCrossCountry)(void *,int32_t,int32_t); /* 0x004B3FF0 */
     const int32_t *currentWalker; /* 0x00D056F8 */
     const int32_t *imageGroups; /* 0x00F55BB4, 8-byte entries */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } ExplosionLive;
 
 void WalkerExplosionActionLive(const ExplosionLive *c); /* 0x0048C200 */

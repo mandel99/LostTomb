@@ -4,9 +4,9 @@
 #include "building/BuildingStateIds.h"
 #include "walker/TerrainUsageIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,roamLength)==0x44 &&
-    offsetof(WalkerQueryRecord,maxRoamLength)==0x42 &&
-    offsetof(WalkerQueryRecord,buildingId)==0x5A, "market trader walker fields");
+_Static_assert(offsetof(WalkerRecord,roamLength)==0x44 &&
+    offsetof(WalkerRecord,maxRoamLength)==0x42 &&
+    offsetof(WalkerRecord,buildingId)==0x5A, "market trader walker fields");
 _Static_assert(offsetof(BuildingRecord,walkerId)==0x2A &&
     offsetof(BuildingRecord,traderWalkerId)==0xB4, "market trader building fields");
 
@@ -17,7 +17,7 @@ enum {  RoamLength = 384,
 void WalkerMarketTraderActionLive(const MarketTraderLive *c)
 {
     int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     const int32_t market = w->buildingId;
     const BuildingRecord *b = &c->buildings[market];
     int32_t direction;

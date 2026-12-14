@@ -118,8 +118,8 @@ _Static_assert(sizeof(UpgradeEmpireCityRecord) == 0x6a &&
     offsetof(CityRecord, resourcesStored) == 0x48f0 &&
     offsetof(BuildingRecord, statueOrientation) == 0xaa &&
     offsetof(EmpireObjectRecord, cityType) == 0x18 &&
-    offsetof(WalkerQueryRecord, shipFormationId) == 0x92 &&
-    offsetof(WalkerQueryRecord, hasLegionAboard) == 0x130,
+    offsetof(WalkerRecord, shipFormationId) == 0x92 &&
+    offsetof(WalkerRecord, hasLegionAboard) == 0x130,
     "native relayout record size changed");
 _Static_assert(sizeof(UpgradePlayerRecord) == 0x49d8,
     "native player record size changed");
@@ -147,4 +147,4 @@ void GameFileUpgradeBuildingOrientation(
     UpgradeBuildingRecord records[UpgradeBuildingRecordCount]);
 void GameFileRebuildShipWalkerIds(
     UpgradeFormationRecord formations[50],
-    const WalkerQueryRecord walkers[WalkerRecordCount]);
+    const WalkerRecord walkers[WalkerRecordCount]);

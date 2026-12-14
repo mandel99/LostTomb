@@ -3,7 +3,7 @@
 #include "walker/ProjectileCreate.h"
 
 typedef struct WarshipPatrolLiveState {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     const WalkerTypeProperties *properties; /* 0x007090CC */
     ProjectileCreateContext *projectiles;
     int16_t *slotWalkers;

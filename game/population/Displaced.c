@@ -2,10 +2,10 @@
 #include "walker/WalkerActionIds.h"
 #include "walker/WalkerTypeIds.h"
 
-_Static_assert(sizeof(WalkerQueryRecord)==388 &&
-    offsetof(WalkerQueryRecord,waitTicks)==0x36 &&
-    offsetof(WalkerQueryRecord,actionState)==0x38 &&
-    offsetof(WalkerQueryRecord,displacedPeople)==0x64,
+_Static_assert(sizeof(WalkerRecord)==388 &&
+    offsetof(WalkerRecord,waitTicks)==0x36 &&
+    offsetof(WalkerRecord,actionState)==0x38 &&
+    offsetof(WalkerRecord,displacedPeople)==0x64,
     "native displaced actor fields");
 
 /* Complete native00459020, reused from the whole DisplacedPopulation C. */
@@ -16,7 +16,7 @@ void CitySpawnDisplacedPopulation(
     c->walkerCreate->tileGridBaseOffset=*c->mapOrigin;
     const int32_t id=WalkerCreate(
         c->walkerCreate,(uint8_t)player,Homeless,x,y,WalkerDirectionTop);
-    WalkerQueryRecord *walker=&c->walkerCreate->walkers[id];
+    WalkerRecord *walker=&c->walkerCreate->walkers[id];
     walker->actionState=MigrantActionStart;
     walker->waitTicks=0;
     walker->displacedPeople=(uint8_t)people;

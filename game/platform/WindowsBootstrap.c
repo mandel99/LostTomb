@@ -286,7 +286,7 @@ static void ControlCommand(WindowsStartupDispatch *dispatch, char *line)
         const MissionScene *const scene = dispatch->missionRuntime != NULL ?
             WindowsMissionRuntimeScene(dispatch->missionRuntime) : NULL;
         if (scene != NULL && fopen_s(&out, arg, "wb") == 0 && out != NULL) {
-            const WalkerQueryRecord *const walkers =
+            const WalkerRecord *const walkers =
                 MissionSceneStorage(scene)->view.walkers;
             const CityViewContext *const view = MissionSceneView(scene);
             for (int32_t id = 1; walkers != NULL && id < WalkerRecordCount; ++id) {

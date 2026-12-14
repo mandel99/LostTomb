@@ -18,7 +18,7 @@ int32_t RecruiterCreateTowerSentry(RecruiterSpawnContext *c,
     }
     for (int32_t id = 1; id < *c->highestBuildingId; ++id) {
         BuildingRecord *tower = &c->buildings[id];
-        WalkerQueryRecord *w;
+        WalkerRecord *w;
         int32_t walkerId;
 
         if (tower->state != BuildingStateInUse || tower->roadNetworkId != recruiter->roadNetworkId ||

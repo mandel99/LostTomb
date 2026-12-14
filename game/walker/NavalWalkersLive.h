@@ -43,7 +43,7 @@ typedef struct TransportShipLive {
     const int32_t *sweptIdleImage; /* 0x00F571B4 */
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
     BuildingRecord *buildings; /* 0x007999D8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } TransportShipLive;
 void WalkerTransportShipActionLive(const TransportShipLive *c); /* 0x004A4FD0 */
 
@@ -85,7 +85,7 @@ typedef struct WarshipLive {
     const int32_t *markerImage; /* 0x00F56B2C */
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
     BuildingRecord *buildings; /* 0x007999D8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } WarshipLive;
 void WalkerWarshipActionLive(const WarshipLive *c); /* 0x004A7030 */
 
@@ -118,6 +118,6 @@ typedef struct FerryLive {
     const int32_t *sweptSinkImage; /* 0x00F571C4 */
     const int32_t *sweptIdleImage; /* 0x00F571CC */
     BuildingRecord *buildings; /* 0x007999D8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } FerryLive;
 void WalkerFerryActionLive(const FerryLive *c); /* 0x004A3B70 */

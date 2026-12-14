@@ -22,7 +22,7 @@ typedef struct ArrowLive {
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
     NativeLegionRecord *formations; /* 0x00BCB9C8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } ArrowLive;
 void WalkerArrowActionLive(const ArrowLive *c); /* 0x0049AC00 */
 void WalkerEnemyArrowActionLive(const ArrowLive *c); /* 0x0049A5A0 */
@@ -45,7 +45,7 @@ typedef struct JavelinLive {
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
     NativeLegionRecord *formations; /* 0x00BCB9C8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } JavelinLive;
 void WalkerJavelinActionLive(const JavelinLive *c); /* 0x0049A880 */
 /* Tower ballista walker (Pharaoh.exe 0x0049AEB0, type 62): sits on its
@@ -68,6 +68,6 @@ typedef struct BallistaLive {
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
     const BuildingRecord *buildings; /* 0x007999D8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } BallistaLive;
 void WalkerBallistaActionLive(const BallistaLive *c); /* 0x0049AEB0 */

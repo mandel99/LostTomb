@@ -2,7 +2,7 @@
 #include "walker/RecordQueries.h"
 #include <stdint.h>
 typedef struct SpeedScheduleContext {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     void *userData;
     int32_t (*advance)(void *,int32_t,int32_t); /* 0x004B27E0 */
 } SpeedScheduleContext;

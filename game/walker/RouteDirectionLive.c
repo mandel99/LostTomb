@@ -3,7 +3,7 @@
 #include "map/TerrainQueries.h"
 void WalkerUpdateRouteDirection(const WalkerRouteDirectionContext *c,int32_t walkerId)
 {
-    WalkerQueryRecord *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
     const int16_t slot = w->slotLinkId;
     if (slot <= 0) {
         const uint8_t d = (uint8_t)MapGeneralDirection(w->x,w->y,w->destinationX,w->destinationY);

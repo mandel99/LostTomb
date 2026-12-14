@@ -35,7 +35,7 @@ typedef struct CityDebugGridDrawContext {
     const int32_t *mode; /* 0x00E38E94, actual settings selector */
     const CityDebugGridValues *grids;
     const BuildingRecord *buildings;
-    const WalkerQueryRecord *walkers;
+    const WalkerRecord *walkers;
     const BitmapFont *font;
     BitmapTextDrawState *text;
     char *numberText; /* 0x00E34238, shared 256-byte formatter buffer */

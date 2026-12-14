@@ -298,10 +298,10 @@ __declspec(noinline) int32_t InfoHouseTradeGoods(const InfoHouseTradeContext *c,
     return count;
 }
 
-_Static_assert(offsetof(WalkerQueryRecord,reserved8)==0x6e&&
-    offsetof(WalkerQueryRecord,carriedAmount)==0x74&&
-    offsetof(WalkerQueryRecord,phraseCounter)==0x7c&&
-    offsetof(WalkerQueryRecord,phraseGroup)==0x131,
+_Static_assert(offsetof(WalkerRecord,reserved8)==0x6e&&
+    offsetof(WalkerRecord,carriedAmount)==0x74&&
+    offsetof(WalkerRecord,phraseCounter)==0x7c&&
+    offsetof(WalkerRecord,phraseGroup)==0x131,
     "native walker city, signed load, phrase and tutorial overlays");
 _Static_assert(sizeof(TraderRecord)==88&&
     offsetof(TraderRecord,boughtResources)==8&&
@@ -328,20 +328,20 @@ static void WalkerPortrait(const InfoWalkerContentContext *c,int32_t image)
         WalkerUi(c)->window->y+112);
 }
 static void WalkerName(const InfoWalkerContentContext *c,
-    const WalkerQueryRecord *f,int32_t x)
+    const WalkerRecord *f,int32_t x)
 {
     if(f->nameGroup!=-1)WalkerText(c,f->nameGroup,f->nameId,x,
         WalkerUi(c)->window->y+108,1);
 }
 static void WalkerKind(const InfoWalkerContentContext *c,
-    const WalkerQueryRecord *f,int32_t type)
+    const WalkerRecord *f,int32_t type)
 {
     BuildingInfoLiveContext *u=WalkerUi(c);
     *u->textWidth=0;WalkerName(c,f,u->window->x+90);*u->textWidth=0;
     WalkerText(c,64,type,u->window->x+92,u->window->y+139,0);
 }
 static void WalkerPhrase(const InfoWalkerContentContext *c,
-    const WalkerQueryRecord *f,int32_t group,int32_t y)
+    const WalkerRecord *f,int32_t group,int32_t y)
 {
     const int32_t phrase=f->phraseId;
     if(group!=-1&&phrase<128) {
@@ -355,16 +355,16 @@ static int32_t ResourceIsStone(int32_t resource)
 { return resource==PlainStone||resource==Limestone||resource==Granite||resource==Sandstone||resource==Marble; }
 static int32_t ResourceIsUnit(int32_t resource)
 { return ResourceIsStone(resource)||resource==Chariots||resource==Weapons||resource==Deben; }
-static int32_t DockerIdle(const WalkerQueryRecord *f)
+static int32_t DockerIdle(const WalkerRecord *f)
 { return f->type==Docker&&f->actionState==DockerActionIdle; }
-static int32_t CarrierReturning(const WalkerQueryRecord *f)
+static int32_t CarrierReturning(const WalkerRecord *f)
 {
     const int32_t a=f->actionState;
     return (f->type==DeliveryMan&&a==15)||(f->type==Warehouseman&&(a==11||a==14||a==17))||
         (f->type==Docker&&(a==10||a==13||a==14));
 }
 static void CarrierRoute(const InfoWalkerContentContext *c,
-    const WalkerQueryRecord *f)
+    const WalkerRecord *f)
 {
     const int32_t home=f->buildingId,destination=f->entertainmentBuildingId;
     if(home==0||destination==0)return;
@@ -379,7 +379,7 @@ static void CarrierRoute(const InfoWalkerContentContext *c,
     WalkerText(c,41,u->buildings[source].buildingType,x+*u->textWidth,y,0);
 }
 static void CarrierLoadName(const InfoWalkerContentContext *c,
-    const WalkerQueryRecord *f,int32_t amount)
+    const WalkerRecord *f,int32_t amount)
 {
     if(amount==0)return;
     BuildingInfoLiveContext *u=WalkerUi(c);
@@ -389,7 +389,7 @@ static void CarrierLoadName(const InfoWalkerContentContext *c,
     WalkerText(c,23,((r==Chariots||r==Weapons)&&amount!=1)?r+54:r,x+*u->textWidth,y,0);
 }
 static void CarrierInfo(const InfoWalkerContentContext *c,
-    const WalkerQueryRecord *f,int32_t image,int32_t phrase)
+    const WalkerRecord *f,int32_t image,int32_t phrase)
 {
     BuildingInfoLiveContext *u=WalkerUi(c);
     WalkerPortrait(c,image);*u->textWidth=0;WalkerName(c,f,u->window->x+90);
@@ -434,8 +434,8 @@ static void TraderRow(const InfoWalkerContentContext *c,
         *u->textWidth=Add32(*u->textWidth,25);
     }
 }
-static const WalkerQueryRecord *TraderInfo(const InfoWalkerContentContext *c,
-    const WalkerQueryRecord *f,int32_t type)
+static const WalkerRecord *TraderInfo(const InfoWalkerContentContext *c,
+    const WalkerRecord *f,int32_t type)
 {
     BuildingInfoLiveContext *u=WalkerUi(c);
     if(f->type==CaravanDonkey)f=&u->walkers[f->leadingWalkerId];
@@ -475,7 +475,7 @@ __declspec(noinline) void InfoDrawWalker(const InfoWalkerContentContext *c,int32
 {
     BuildingInfoLiveContext *u=WalkerUi(c);
     const BuildingInfoLiveState *w=u->window;
-    const WalkerQueryRecord *f=&u->walkers[walker];
+    const WalkerRecord *f=&u->walkers[walker];
     int32_t type=f->type;
     const int32_t phrase=InfoWalkerPortraitCode(c->portraitCodes,walker);
     if(type==FestivalPriest)type=f->resourceId;

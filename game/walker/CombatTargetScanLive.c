@@ -3,9 +3,9 @@
 #include "walker/WalkerStateIds.h"
 #include "walker/WalkerTypeIds.h"
 
-_Static_assert(sizeof(WalkerQueryRecord) == 0x184, "walker stride");
-_Static_assert(offsetof(WalkerQueryRecord, hasLegionAboard) == 0x130, "priority flag");
-_Static_assert(offsetof(WalkerQueryRecord, actionState) == 0x38, "action");
+_Static_assert(sizeof(WalkerRecord) == 0x184, "walker stride");
+_Static_assert(offsetof(WalkerRecord, hasLegionAboard) == 0x130, "priority flag");
+_Static_assert(offsetof(WalkerRecord, actionState) == 0x38, "action");
 _Static_assert(offsetof(WalkerTypeProperties, missileRange) == 0x18, "range");
 _Static_assert(sizeof(WalkerTypeProperties) == 0x38, "property stride");
 
@@ -28,7 +28,7 @@ int32_t WalkerCombatTargetAt(const CombatTargetScanContext *c,
     int32_t best = 0, bestPriority = 0;
     *c->bestDistance = initialDistance;
     for (int32_t id = 1; id < WalkerRecordCount; ++id) {
-        const WalkerQueryRecord *w = &c->walkers[id];
+        const WalkerRecord *w = &c->walkers[id];
         int32_t priority, tx, ty, dx, dy, distance;
         uint8_t type;
         if (w->state != WalkerStateAlive || WalkerGroupStatusNonnegative(c->walkers,c->formations,id) != 0 || w->actionState == WalkerActionDying) continue;

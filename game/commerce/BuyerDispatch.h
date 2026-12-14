@@ -1,7 +1,7 @@
 #pragma once
 #include "walker/RecordQueries.h"
 typedef struct BuyerDispatchContext {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     int16_t *slotWalkers; /* 0x00D04E58, via 0x00495D30 -> 0x004B3250 */
     const int32_t *currentWalker; /* 0x00D056F8 */
     void *userData;

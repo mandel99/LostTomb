@@ -18,7 +18,7 @@ static const int16_t priestGroups[5][2] = {
 void WalkerPriestActionLive(const PriestLive *c)
 {
     int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     const int32_t temple = w->buildingId;
     const BuildingRecord *b = &c->buildings[temple];
     int16_t blocked;

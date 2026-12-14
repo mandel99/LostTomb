@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include "walker/WalkerRecord.h"
 
 enum {
     TransportCursorTileRowStride = 0xE4,
@@ -28,37 +29,11 @@ enum {
     TransportCursorTileFlagMask = 0x04
 };
 
-typedef struct TransportCursorWalkerRecord {
-    uint8_t reserved[8];
-    int16_t nextWalkerOnTile;
-    uint8_t kind;
-    uint8_t reserved_000B[45];
-    uint8_t actionState;
-    uint8_t reserved2[39];
-    int16_t tag;
-    uint8_t reserved3[206];
-    uint8_t canSpecial;
-    uint8_t reserved4[83];
-} TransportCursorWalkerRecord;
 
-_Static_assert(sizeof(TransportCursorWalkerRecord) ==
-        TransportCursorWalkerRecordBytes,
-    "transport cursor walker rows preserve native stride");
-_Static_assert(offsetof(TransportCursorWalkerRecord,
-        nextWalkerOnTile) == 0x08 &&
-    offsetof(TransportCursorWalkerRecord, kind) ==
-        0x0A &&
-    offsetof(TransportCursorWalkerRecord, actionState) ==
-        0x38 &&
-    offsetof(TransportCursorWalkerRecord, tag) ==
-        0x60 &&
-    offsetof(TransportCursorWalkerRecord, canSpecial) ==
-        0x130,
-    "transport cursor walker members match observed native offsets");
 
 typedef struct TransportCursorGrid {
     const int16_t *firstWalkerIdByTile; /* 0x00B350DC */
-    const TransportCursorWalkerRecord *walkersById; /* 0x00BCD5F8 */
+    const WalkerRecord *walkersById; /* 0x00BCD5F8 */
     const uint32_t *flagsByTile; /* 0x00AF598C */
     uint32_t currentColumn; /* 0x00BCA2C8 */
     uint32_t currentRow; /* 0x00BCA2CC */

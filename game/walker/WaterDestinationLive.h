@@ -4,7 +4,7 @@
 #include "map/TerrainQueries.h"
 typedef struct DirectionPair32 {int32_t x,y;} DirectionPair32;
 typedef struct WaterDestinationLive {
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     RandomGeneratorContext random;
     const uint32_t *terrain;
     const int32_t *directions; /* 0x005E4E0C, eight entries */

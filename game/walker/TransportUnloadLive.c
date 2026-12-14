@@ -2,7 +2,7 @@
 #include "walker/WalkerMotionIds.h"
 #include "walker/WalkerTypeIds.h"
 #include "walker/WalkerStateIds.h"
-static void Position(WalkerQueryRecord *a,int32_t x,int32_t y,int32_t origin)
+static void Position(WalkerRecord *a,int32_t x,int32_t y,int32_t origin)
 {
     a->previousX=(int16_t)x;a->x=(int16_t)x;
     a->previousY=(int16_t)y;a->y=(int16_t)y;
@@ -15,7 +15,7 @@ void TransportUnloadLive(const TransportUnloadLiveState *c,int32_t ship,int32_t 
     int32_t count=WalkerFormationPositiveCount(c->walkers,ship,(const int32_t (*)[11])c->passengers);
     for(int32_t i=0;i<count;i++){
         int32_t id=c->passengers[group][i];c->passengers[group][i]=-1;
-        WalkerQueryRecord *a=&c->walkers[id];
+        WalkerRecord *a=&c->walkers[id];
         if(a->state!=WalkerStateAlive||a->actionState!=WalkerActionOnFerry)continue;
         const BuildingRecord *b=&c->buildings[building];
         MapHasRoadAccess(c->road,b->x,b->y,2);
@@ -23,7 +23,7 @@ void TransportUnloadLive(const TransportUnloadLiveState *c,int32_t ship,int32_t 
         a->actionState=a->actionStateBeforeWait;a->progressOnTile=15;
         WalkerAttachToTile(c->tileChain,id);
         for(int32_t j=1;j<2000;j++){
-            WalkerQueryRecord *p=&c->walkers[j];int32_t leader;
+            WalkerRecord *p=&c->walkers[j];int32_t leader;
             switch(p->type){
                 case CaravanDonkey:leader=CaravanLeaderOfDonkey(c->walkers,j);break;
                 case DeliveryBoy:leader=DeliveryBoyFindBuyer(c->walkers,j);break;

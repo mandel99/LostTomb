@@ -15,7 +15,7 @@ _Static_assert(sizeof(TraderRecord) == 88 &&
 /* Complete one-callee C translation of Pharaoh.exe 0x00444B30. */
 void TraderCreate(
     TraderRecord records[TraderRecordCount],
-    WalkerQueryRecord walkers[WalkerRecordCount],
+    WalkerRecord walkers[WalkerRecordCount],
     int32_t walkerId, int32_t *nextIndex)
 {
     const int32_t index = *nextIndex;
@@ -28,7 +28,7 @@ void TraderCreate(
 
 /* Complete C translation of Pharaoh.exe 0x00444B80. */
 void TraderRecordSoldResource(TraderRecord *records,
-    const TradePrice *prices, const WalkerQueryRecord *walkers,
+    const TradePrice *prices, const WalkerRecord *walkers,
     int32_t walkerId, int32_t resource)
 {
     TraderRecord *record = &records[walkers[walkerId].traderRecordId];
@@ -39,7 +39,7 @@ void TraderRecordSoldResource(TraderRecord *records,
 
 /* Complete C translation of Pharaoh.exe 0x00444BD0. */
 void TraderRecordBoughtResource(TraderRecord *records,
-    const TradePrice *prices, const WalkerQueryRecord *walkers,
+    const TradePrice *prices, const WalkerRecord *walkers,
     int32_t walkerId, int32_t resource)
 {
     TraderRecord *record = &records[walkers[walkerId].traderRecordId];

@@ -142,7 +142,7 @@ static bool InvasionReferenced(const EditorEventList *list,
             (int32_t)formation->invasionId == index) return true;
     }
     for (int32_t id = 1; id < EventWalkerCount; ++id) {
-        const WalkerQueryRecord *walker = &list->walkers[id];
+        const WalkerRecord *walker = &list->walkers[id];
         if (walker->state != WalkerStateUnused && walker->type == EventEnemyShipWalker &&
             walker->invasionEventId == index) return true;
     }

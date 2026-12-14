@@ -5,24 +5,15 @@
 #include "walker/WalkerTypeIds.h"
 #include "military/FormationIds.h"
 #include "walker/WalkerStateIds.h"
+#include "walker/WalkerRecord.h"
 
-_Static_assert(sizeof(WalkerMovementRecord)==sizeof(WalkerQueryRecord),"same native stride");
-_Static_assert(offsetof(WalkerMovementRecord,movementX)+8==offsetof(WalkerQueryRecord,crossCountryX),"shifted movement view");
-_Static_assert(offsetof(WalkerMovementRecord,movementTick)+8==offsetof(WalkerQueryRecord,progressOnTile),"actual tick BYTE");
 _Static_assert(offsetof(FormationCountRecord,fields.ready)==0x5a,"formation ready WORD");
-
-/* Existing whole3F00 C consumes the BCD600 view, eight bytes after query base. */
-static void MovementTick(WalkerQueryRecord *walkers,int32_t id)
-{
-    WalkerMovementAdvanceTick(
-        (WalkerMovementRecord *)((uint8_t *)walkers+8),id);
-}
 
 /* Complete current/old RestoreActorFollowChainSteps algorithm. */
 void WalkerFollowChainSteps(const WalkerMotionContext *c,
     int32_t id,int32_t predecessorId,int32_t steps)
 {
-    WalkerQueryRecord *a=&c->tileChain->walkers[id],*p=&c->tileChain->walkers[predecessorId];
+    WalkerRecord *a=&c->tileChain->walkers[id],*p=&c->tileChain->walkers[predecessorId];
     if(a->x==a->sourceX){if(a->y==a->sourceY)a->isGhost=1;}
     while(steps>0){
         --steps;
@@ -35,7 +26,7 @@ void WalkerFollowChainSteps(const WalkerMotionContext *c,
             if((int8_t)direction>=8)return;
             a->previousDirection=direction;a->progressOnTile=0;
         }
-        MovementTick(c->tileChain->walkers,id);
+        WalkerMovementAdvanceTick(c->tileChain->walkers,id);
         if(a->progressOnTile==8)WalkerMoveToNextTile(c,id);
     }
 }
@@ -44,14 +35,14 @@ void WalkerFollowChainSteps(const WalkerMotionContext *c,
 void WalkerMeleeTick(const WalkerMeleeContext *context,int32_t id)
 {
     const WalkerContactContext *c=context->contact;
-    WalkerQueryRecord *a=&c->walkers[id],*t;
+    WalkerRecord *a=&c->walkers[id],*t;
     const int32_t formation=a->formationIndex;
     int32_t target,targetFormation,attack,defense,bonus,limit,damage,kind,count;
     uint8_t mode,tick,total;
     int16_t first;
     if(a->progressOnTile<=5){
         a->progressOnTile=(int8_t)((uint8_t)a->progressOnTile+1u);
-        MovementTick(c->walkers,id);
+        WalkerMovementAdvanceTick(c->walkers,id);
     }
     mode=a->attackerCount;
     if(!mode){WalkerCombatResumeActivityAfterAttack(c->walkers,context->slotWalkers,id);return;}

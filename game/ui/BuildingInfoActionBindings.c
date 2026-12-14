@@ -138,7 +138,7 @@ static void TransportAction(const BuildingInfoActionProviders *p,uint8_t returni
      * This pure whole percentage child has no other state effects. */
     *c->selectedTransportId=(uint32_t)id;
     if(id>0&&(returning!=0||*c->orders->commandLocked==0)) {
-        const WalkerQueryRecord *w=&c->orders->walkers[id];
+        const WalkerRecord *w=&c->orders->walkers[id];
         const PercentageScaleResult r=ScaleValueToPercent(w->hitPoints,w->maximumHitPoints);
         PercentageStatus(p,r.status);
     }

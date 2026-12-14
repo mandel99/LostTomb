@@ -21,7 +21,7 @@ typedef struct MonumentJobObject {
 
 typedef struct MonumentLaborerContext {
     BuildingRecord *buildings;      /* 0x007999D8 */
-    WalkerQueryRecord *walkers;         /* 0x00BCD5F8 */
+    WalkerRecord *walkers;         /* 0x00BCD5F8 */
     const MonumentWorkAssignment *abuSimbelAssignments; /* 56 rows, 0x00420C40 */
     MonumentJobObject *abuSimbel;      /* C view of native object 006DE650 */
     MonumentJobObject *tombs[4];        /* types 0xE5, 0xEA, 0xEB, 0xEC:

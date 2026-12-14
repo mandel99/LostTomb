@@ -31,7 +31,7 @@ typedef struct FormationUnitModel {
 } FormationUnitModel;
 typedef struct FormationCountContext {
     FormationCountRecord *formations; /* 0x00BCB9C8, 50 records, stride 144 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8, 2000 records, stride 388 */
+    WalkerRecord *walkers; /* 0x00BCD5F8, 2000 records, stride 388 */
     const FormationUnitModel *models; /* 0x007090D0, stride 56 */
     uint32_t *totals[4]; /* 0x00D05630 0x00D05634 0x00D05638 0x00D0563C */
     int32_t *eventIds; /* 0x00BCA45C, capacity 49 */

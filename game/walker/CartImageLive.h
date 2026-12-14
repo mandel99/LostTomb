@@ -6,7 +6,7 @@ typedef struct CartImageGroup {
 } CartImageGroup;
 _Static_assert(sizeof(CartImageGroup)==8,"native image table stride");
 typedef struct CartImageContext {
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     const CartImageGroup *groups; /* 0x00F55BB4 */
     const int32_t *defaultImage; /* 0x00F55F54 */
     const int32_t *specialImage; /* 0x00F5603C */

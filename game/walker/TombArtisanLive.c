@@ -6,7 +6,7 @@
 #include "walker/TerrainUsageIds.h"
 #include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(BuildingRecord,assignedWalkerCount)==0xa6 &&
-    offsetof(WalkerQueryRecord,destinationGridOffset)==0x28 && offsetof(WalkerQueryRecord,maxRoamLength)==0x42,
+    offsetof(WalkerRecord,destinationGridOffset)==0x28 && offsetof(WalkerRecord,maxRoamLength)==0x42,
     "tomb artisan fields");
 
 enum { ArtisanFrames = 12, MaxRoam = 0x200, GhostTicks = 10,
@@ -15,7 +15,7 @@ enum { ArtisanFrames = 12, MaxRoam = 0x200, GhostTicks = 10,
     RoamTerrainUsage = 1, WalkTerrainUsage = 3,  HomeRoadRadius = 2,
     Arrived = 8, Blocked = 9, Lost = 10,  };
 
-static WalkerQueryRecord *Artisan(const TombArtisanLive *c)
+static WalkerRecord *Artisan(const TombArtisanLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
@@ -34,7 +34,7 @@ static void LeaveGuild(const TombArtisanLive *c, int32_t guild)
     --c->buildings[guild].assignedWalkerCount;
 }
 
-static void ArtisanRoam(const TombArtisanLive *c, WalkerQueryRecord *w)
+static void ArtisanRoam(const TombArtisanLive *c, WalkerRecord *w)
 {
     const BuildingRecord *home;
     if (++w->roamLength < w->maxRoamLength) {
@@ -56,7 +56,7 @@ static void ArtisanRoam(const TombArtisanLive *c, WalkerQueryRecord *w)
     c->roamTicks(c->userData, *c->currentWalker, 1);
 }
 
-static void ArtisanLookForTask(const TombArtisanLive *c, WalkerQueryRecord *w)
+static void ArtisanLookForTask(const TombArtisanLive *c, WalkerRecord *w)
 {
     int32_t id = *c->currentWalker;
     if (w->isGhost) {
@@ -79,7 +79,7 @@ static void ArtisanLookForTask(const TombArtisanLive *c, WalkerQueryRecord *w)
     else w->animationFrame = 0;
 }
 
-static void ArtisanGoToTomb(const TombArtisanLive *c, WalkerQueryRecord *w, int32_t speed)
+static void ArtisanGoToTomb(const TombArtisanLive *c, WalkerRecord *w, int32_t speed)
 {
     int32_t tile = c->buildingGrid[w->destinationGridOffset];
     w->isGhost = 0;
@@ -103,7 +103,7 @@ static void ArtisanGoToTomb(const TombArtisanLive *c, WalkerQueryRecord *w, int3
 }
 
 /* The grand tomb is worked through the medium tomb object, as in the native table. */
-static void ArtisanWork(const TombArtisanLive *c, WalkerQueryRecord *w)
+static void ArtisanWork(const TombArtisanLive *c, WalkerRecord *w)
 {
     int32_t tile = c->buildingGrid[w->destinationGridOffset];
     const BuildingRecord *home;
@@ -134,7 +134,7 @@ static void ArtisanWork(const TombArtisanLive *c, WalkerQueryRecord *w)
 void WalkerTombArtisanActionLive(const TombArtisanLive *c)
 {
     int32_t id = *c->currentWalker, speed, direction;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     BuildingRecord *home;
     if (++w->animationFrame >= ArtisanFrames) w->animationFrame = 0;
     w->terrainUsage = RoamTerrainUsage;

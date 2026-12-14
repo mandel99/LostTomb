@@ -13,7 +13,7 @@ typedef struct TerrainTargetSearch {
     const int32_t *mapHeight; /* 0x00BCA2D4 */
     const uint32_t *terrain; /* 0x00AF598C */
     const int16_t *walkerIds; /* 0x00B350DC */
-    const WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    const WalkerRecord *walkers; /* 0x00BCD5F8 */
     const uint8_t *nativeTileBytes; /* 0x00A43EAC */
     int32_t *candidates; /* 0x0096E6B4; 3999 entries */
     int32_t *resultX; /* 0x00D3B4E4 */

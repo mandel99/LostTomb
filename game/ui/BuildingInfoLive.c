@@ -24,7 +24,7 @@ _Static_assert(offsetof(BuildingInfoLiveState,mode)==152,"mode DWORD");
 _Static_assert(offsetof(BuildingInfoLiveState,buildingId)==180,"building DWORD");
 _Static_assert(offsetof(BuildingInfoLiveState,firstDraw)==220,"first draw DWORD");
 _Static_assert(offsetof(BuildingRecord,firstResourceRow)==0xe0,"order scroll DWORD");
-_Static_assert(offsetof(WalkerQueryRecord,formationIndex)==0x60,"formation WORD");
+_Static_assert(offsetof(WalkerRecord,formationIndex)==0x60,"formation WORD");
 _Static_assert(offsetof(NativeLegionRecord,deploymentStatus)==0x82,"request WORD");
 _Static_assert(offsetof(BuildingModelRecord,laborers)==0x14,"model labor DWORD");
 
@@ -420,7 +420,7 @@ static void BuildingDetails(const BuildingInfoLiveInitContext *c)
     }
 }
 static int SelectableWalker(const BuildingInfoLiveContext *c,
-    const WalkerQueryRecord *w)
+    const WalkerRecord *w)
 {
     if(w->state==WalkerStateDead||w->actionState==WalkerActionDying)return 0;
     switch(w->type) {
@@ -441,7 +441,7 @@ static void CollectWalkers(const BuildingInfoLiveInitContext *c,int32_t grid)
     for(int32_t neighbour=0;neighbour<9;++neighbour) {
         int32_t id=c->walkerIds[Add32(grid,c->neighbours[neighbour])];
         while(id>0) {
-            const WalkerQueryRecord *w=&ui->walkers[id];
+            const WalkerRecord *w=&ui->walkers[id];
             if(SelectableWalker(ui,w)) {
                 ui->window->walkerIds[count]=id;ui->window->walkerCount=++count;
                 c->operations->walkerMessage(c->operations->userData,id);

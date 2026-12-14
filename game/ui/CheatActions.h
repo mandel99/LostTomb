@@ -75,7 +75,7 @@ typedef struct CheatHippoStompContext {
     const uint32_t *terrain;           /* 0x00AF598C */
     const HerdSpawnOffset *offsets; /* 0x005CD978 */
     ArmyFormation *formations;  /* 0x00BCB9C8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     const RandomGeneratorContext *random;
     void *userData;
     int32_t (*allocate)(void *, int32_t type, int32_t mode, int32_t orientation,

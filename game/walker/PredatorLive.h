@@ -32,7 +32,7 @@ typedef struct PredatorLive {
     const int32_t (*farOffsets)[2];   /* 0x005CDB78, 16 pairs */
     const uint8_t *sideShow;          /* 0x007027E1 */
     const int32_t *walkerTypeStats;  /* 0x007090D0, 56-byte entries */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } PredatorLive;
 
 void WalkerCrocodileActionLive(const PredatorLive *c); /* 0x0049D0F0 */

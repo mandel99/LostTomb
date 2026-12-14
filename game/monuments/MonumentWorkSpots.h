@@ -7,7 +7,7 @@
 
 typedef struct MonumentWorkSpotContext {
     MonumentStageContext *stageContext;
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     MonumentWorkEntry *entries;
     int32_t entryCount;
     void *monumentObject;

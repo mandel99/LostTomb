@@ -167,6 +167,7 @@ struct WindowsCityConstruction {
     RotatingGhostContext ghostRotating; /* statues 0x00441F80 */
     RotatingGhostOperations ghostRotatingOperations;
     TempleComplexPreviewLiveState ghostTemple; /* temple complexes 0x004C0F30 */
+#include "walker/WalkerRecord.h"
     PyramidPreviewContext pyramidPreview;  /* 0x004ECEC0 tables */
     PyramidDrawPreviewLiveState ghostPyramid;   /* 0x004EDBB0 */
     TempleUpgradePreviewLive ghostTempleUpgrade; /* altar and oracle 0x004C2F50 */
@@ -377,7 +378,7 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
     m->mapView=(MapTerrainView){v->terrain,(int32_t)geometry->gridStart,
         (int32_t)geometry->width,(int32_t)geometry->height};
     m->legionGrid=(TransportCursorGrid){.firstWalkerIdByTile=v->walkerIds,
-        .walkersById=(const TransportCursorWalkerRecord *)(const void *)v->walkers,
+        .walkersById=v->walkers,
         .flagsByTile=v->terrain,.tileOrigin=(uint32_t)geometry->gridStart};
     m->health=(HouseHealthContext){.buildings=v->buildings,.houseModels=h->houseModels,
         .players=v->players,.currentPlayer=currentPlayer,
@@ -1626,7 +1627,7 @@ void WindowsCityConstructionReport(WindowsCityConstruction *m)
                     }
                 }
             for(int32_t i=1;i<WalkerRecordCount;++i) {
-                const WalkerQueryRecord *const w=&saved->view.walkers[i];
+                const WalkerRecord *const w=&saved->view.walkers[i];
                 if(w->state==WalkerStateUnused)continue;
                 ++walkers;
                 if(w->type>=Carpenter&&w->type<=StoneMason)++builders[w->type-79];
@@ -1634,7 +1635,7 @@ void WindowsCityConstructionReport(WindowsCityConstruction *m)
             used=snprintf(census,sizeof census,"LostTomb: census walkers %d builders %d %d %d housed %d in %d buildings",
                 walkers,builders[0],builders[1],builders[2],people,homes);
             for(int32_t i=1;i<WalkerRecordCount&&used>0&&used<(int32_t)sizeof census-48;++i) {
-                const WalkerQueryRecord *const w=&saved->view.walkers[i];
+                const WalkerRecord *const w=&saved->view.walkers[i];
                 if(w->state!=WalkerStateUnused&&((w->type>=Carpenter&&w->type<=StoneMason)||w->type==Laborer))
                     used+=snprintf(census+used,sizeof census-(size_t)used," builder#%d type %d at %d,%d action %u to %d",
                         i,w->type,w->x,w->y,w->actionState,w->destinationX);

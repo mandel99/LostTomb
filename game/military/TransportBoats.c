@@ -1,6 +1,7 @@
 #include "military/TransportBoats.h"
 #include "walker/WalkerMotionIds.h"
 #include "walker/WalkerStateIds.h"
+#include "walker/WalkerRecord.h"
 
 enum {
     ShipDirectionArrived = 8, ShipDirectionReroute = 9, ShipDirectionLost = 10,
@@ -12,7 +13,7 @@ enum {
 /* Complete C translation of Pharaoh.exe 0x0040B5E0. */
 __declspec(noinline) int32_t FormationLegionIsOnShip(
     const int16_t formationWalkers[16],
-    const WalkerQueryRecord *walkers)
+    const WalkerRecord *walkers)
 {
     int32_t index;
     for (index = 0; index < 16; ++index) {
@@ -35,7 +36,7 @@ __declspec(noinline) int32_t TransportLegionReady(const TransportContext *c,
     legion = &c->formations[formationId];
     count = legion->numWalkers;
     for (int32_t i = 0; i < count && legion->walkers[i] != 0; ++i) {
-        const NavalWalker *soldier = &c->walkers[legion->walkers[i]];
+        const WalkerRecord *soldier = &c->walkers[legion->walkers[i]];
         if (soldier->actionState != WalkerActionDying && soldier->direction == ShipDirectionArrived)
             ++ready;
     }
@@ -50,13 +51,13 @@ __declspec(noinline) void TransportLegionBoard(const TransportContext *c,
     legion->isAtFort = 0;
     for (int32_t i = 0; i < FormationMaximumWalkers; ++i) {
         const int32_t id = legion->walkers[i];
-        NavalWalker *soldier;
+        WalkerRecord *soldier;
         if (id == 0)
             return;
         soldier = &c->walkers[id];
         if (soldier->actionState != WalkerActionDying) {
             soldier->alternativeLocationIndex = 0;
-            soldier->actionBeforeAttack = soldier->actionState;
+            soldier->actionStateBeforeWait = soldier->actionState;
             soldier->actionState = SoldierActionOnShip;
             c->removeRoute(c->userData, id);
             c->detachFromTile(c->userData, id);
@@ -71,7 +72,7 @@ __declspec(noinline) void TransportLegionLand(const TransportContext *c,
     const TransportFormation *legion = &c->formations[formationId];
     for (int32_t i = 0; i < FormationMaximumWalkers; ++i) {
         const int32_t id = legion->walkers[i];
-        NavalWalker *soldier;
+        WalkerRecord *soldier;
         if (id == 0)
             return;
         soldier = &c->walkers[id];
@@ -79,7 +80,7 @@ __declspec(noinline) void TransportLegionLand(const TransportContext *c,
             soldier->gridOffset = *c->gridOrigin + y * ShipGridStride + x;
             soldier->previousX = soldier->x = (int16_t)x;
             soldier->previousY = soldier->y = (int16_t)y;
-            soldier->actionState = soldier->actionBeforeAttack;
+            soldier->actionState = soldier->actionStateBeforeWait;
             soldier->crossCountryX = (int16_t)(soldier->x * CrossCountryScale);
             soldier->crossCountryY = (int16_t)(soldier->y * CrossCountryScale);
             c->attachToTile(c->userData, id);
@@ -90,12 +91,12 @@ __declspec(noinline) void TransportLegionLand(const TransportContext *c,
 /* Complete C translation of Pharaoh.exe 0x004A46F0. */
 void TransportSink(const TransportContext *c, int32_t walkerId)
 {
-    const NavalWalker *ship;
+    const WalkerRecord *ship;
     c->waitTick(c->userData, walkerId);
     ship = &c->walkers[walkerId];
     if (ship->waitTicks != TransportDrownTick)
         return;
-    if (ship->troopsOnBoard) {
+    if (ship->hasLegionAboard) {
         TransportFormation *legion = &c->formations[ship->shipFormationId];
         legion->shipWalkerId = 0;
         for (int32_t i = 0; i < FormationMaximumWalkers && legion->walkers[i] != 0; ++i)
@@ -113,17 +114,17 @@ static void Sail(const TransportContext *c, int32_t walkerId)
 void TransportSailToDock(const TransportContext *c, int32_t walkerId,
     int32_t *moving)
 {
-    NavalWalker *ship = &c->walkers[walkerId];
+    WalkerRecord *ship = &c->walkers[walkerId];
     Sail(c, walkerId);
     if (ship->direction == ShipDirectionArrived) {
         ship->waitTicks = 0;
         *moving = 0;
-        if (c->dockOrderRank(c->userData, ship->dockBuildingId) >= 1 &&
-            c->findBestDock(c->userData, walkerId) != ship->dockBuildingId) {
+        if (c->dockOrderRank(c->userData, ship->destinationBuildingId) >= 1 &&
+            c->findBestDock(c->userData, walkerId) != ship->destinationBuildingId) {
             c->assignDock(c->userData, walkerId);
             return;
         }
-        c->enqueueForBuilding(c->userData, walkerId, ship->dockBuildingId);
+        c->enqueueForBuilding(c->userData, walkerId, ship->destinationBuildingId);
         ship->actionState = TransportShipActionDocked;
     } else if (ship->direction == ShipDirectionReroute || ship->direction == ShipDirectionLost) {
         c->removeRoute(c->userData, walkerId);
@@ -134,7 +135,7 @@ void TransportSailToDock(const TransportContext *c, int32_t walkerId,
 void TransportSailToLegion(const TransportContext *c, int32_t walkerId,
     int32_t *moving)
 {
-    NavalWalker *ship = &c->walkers[walkerId];
+    WalkerRecord *ship = &c->walkers[walkerId];
     Sail(c, walkerId);
     if (ship->direction == ShipDirectionArrived) {
         int32_t formationId;
@@ -145,7 +146,7 @@ void TransportSailToLegion(const TransportContext *c, int32_t walkerId,
         if (formationId == ship->shipFormationId) {
             TransportFormation *legion = &c->formations[formationId];
             if (legion->shipWalkerId == 0) {
-                ship->troopsOnBoard = 1;
+                ship->hasLegionAboard = 1;
                 legion->orderX = ship->x;
                 legion->orderY = ship->y;
                 TransportLegionBoard(c, formationId);
@@ -171,7 +172,7 @@ void TransportSailToLegion(const TransportContext *c, int32_t walkerId,
 void TransportSailToLanding(const TransportContext *c, int32_t walkerId,
     int32_t *moving)
 {
-    NavalWalker *ship = &c->walkers[walkerId];
+    WalkerRecord *ship = &c->walkers[walkerId];
     int32_t formationId;
     Sail(c, walkerId);
     formationId = ship->shipFormationId;
@@ -179,9 +180,9 @@ void TransportSailToLanding(const TransportContext *c, int32_t walkerId,
         TransportFormation *legion;
         int32_t x = walkerId, y = 0;
         *moving = 0;
-        if (ship->landingX == 0 && ship->landingY == 0)
+        if (ship->shipLandingX == 0 && ship->shipLandingY == 0)
             return;
-        c->landFarthestOnLine(c->userData, ship->landingX, ship->landingY,
+        c->landFarthestOnLine(c->userData, ship->shipLandingX, ship->shipLandingY,
             ship->x, ship->y, &x, &y);
         c->nearestFreeLand(c->userData, &x, &y);
         legion = &c->formations[formationId];
@@ -191,12 +192,12 @@ void TransportSailToLanding(const TransportContext *c, int32_t walkerId,
         legion->y = (int16_t)y;
         legion->shipWalkerId = 0;
         TransportLegionLand(c, formationId, x, y);
-        ship->troopsOnBoard = 0;
+        ship->hasLegionAboard = 0;
         ship->shipFormationId = 0;
-        c->legionMoveTo(c->userData, ship->landingX, ship->landingY, formationId, 0);
+        c->legionMoveTo(c->userData, ship->shipLandingX, ship->shipLandingY, formationId, 0);
         ship->actionState = TransportShipActionMoving;
-        ship->landingX = 0;
-        ship->landingY = 0;
+        ship->shipLandingX = 0;
+        ship->shipLandingY = 0;
     } else if (ship->direction == ShipDirectionReroute) {
         c->removeRoute(c->userData, walkerId);
     } else if (ship->direction == ShipDirectionLost) {
@@ -208,8 +209,8 @@ void TransportSailToLanding(const TransportContext *c, int32_t walkerId,
 /* Complete C translation of Pharaoh.exe 0x004A4F60. */
 void TransportDocked(const TransportContext *c, int32_t walkerId)
 {
-    NavalWalker *ship = &c->walkers[walkerId];
-    const NavalWalker *enemy;
+    WalkerRecord *ship = &c->walkers[walkerId];
+    const WalkerRecord *enemy;
     if (++ship->waitTicks < TransportFaceEnemyWait)
         return;
     ship->waitTicks = 0;
@@ -222,7 +223,7 @@ void TransportDocked(const TransportContext *c, int32_t walkerId)
 void TransportEnemyMove(const TransportContext *c, int32_t walkerId,
     int32_t *moving)
 {
-    NavalWalker *ship = &c->walkers[walkerId];
+    WalkerRecord *ship = &c->walkers[walkerId];
     Sail(c, walkerId);
     if (ship->direction == ShipDirectionReroute)
         c->removeRoute(c->userData, walkerId);

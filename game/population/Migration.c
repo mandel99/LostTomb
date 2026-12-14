@@ -15,11 +15,11 @@
    the original, instead of being inlined into their callers. */
 #define MigrationOutOfLine __declspec(noinline)
 
-_Static_assert(offsetof(WalkerQueryRecord, state) == 0x0e &&
-    offsetof(WalkerQueryRecord, waitTicks) == 0x36 &&
-    offsetof(WalkerQueryRecord, actionState) == 0x38 &&
-    offsetof(WalkerQueryRecord, targetBuildingId) == 0x5c &&
-    offsetof(WalkerQueryRecord, displacedPeople) == 0x64,
+_Static_assert(offsetof(WalkerRecord, state) == 0x0e &&
+    offsetof(WalkerRecord, waitTicks) == 0x36 &&
+    offsetof(WalkerRecord, actionState) == 0x38 &&
+    offsetof(WalkerRecord, targetBuildingId) == 0x5c &&
+    offsetof(WalkerRecord, displacedPeople) == 0x64,
     "native migrant walker fields");
 
 static CityRecord *CurrentCity(const MigrationContext *context)
@@ -82,7 +82,7 @@ MigrationOutOfLine void MigrationCreateImmigrants(
         (uint8_t)playerId, MigrationWalkerImmigrant,
         city->kingdomEntryX, city->kingdomEntryY, WalkerDirectionTop);
     BuildingRecord *house = &context->buildings[buildingId];
-    WalkerQueryRecord *walker = &context->walkerCreate->walkers[walkerId];
+    WalkerRecord *walker = &context->walkerCreate->walkers[walkerId];
     uint8_t delay;
 
     house->immigrantWalkerId = (int16_t)walkerId;
@@ -258,7 +258,7 @@ MigrationOutOfLine void MigrationCreateEmigrants(
     MigrationContext *context, int32_t buildingId, int32_t people)
 {
     BuildingRecord *house = &context->buildings[buildingId];
-    WalkerQueryRecord *walker;
+    WalkerRecord *walker;
     int32_t walkerId;
 
     CityPopulationChange(context, (int32_t)*context->currentPlayer, -people);

@@ -24,7 +24,7 @@ _Static_assert(sizeof(BuildingInfoPhraseWeightBank) == 16 &&
 
 typedef struct BuildingInfoActionsLiveContext {
     BuildingInfoLiveState *window; /* actual 0x00EADCB8 info state */
-    WalkerQueryRecord *walkers; /* actual 0x00BCD5F8,388-byte rows */
+    WalkerRecord *walkers; /* actual 0x00BCD5F8,388-byte rows */
     const CityRecord *players; /* actual 0x00EA1870 */
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
     const uint32_t *buttonParameter; /* actual 0x00D3B198 */

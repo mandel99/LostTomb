@@ -56,7 +56,7 @@ uint8_t PyramidPartIsPairSecond(
 /* Complete full-EAX one-callee C translation of Pharaoh.exe 0x004F28E0. */
 int32_t PyramidPairWaitingMason(
     const BuildingRecord buildings[BuildingRecordCount],
-    const WalkerQueryRecord walkers[WalkerRecordCount],
+    const WalkerRecord walkers[WalkerRecordCount],
     int32_t buildingId, uint32_t pyramidStyle,
     const MonumentLayoutPair *regularPairs,
     const MonumentLayoutPair *styleFivePairs,
@@ -232,7 +232,7 @@ void LibrarySpotTableSetVariant(int32_t buildingVariant,
 /* Complete C translation of Pharaoh.exe 0x0041FD80. */
 void MonumentSpotAttachFigure(
     MonumentSpotAssignment *spot,
-    const WalkerQueryRecord *walkers, int32_t walkerId)
+    const WalkerRecord *walkers, int32_t walkerId)
 {
     spot->walkerId = (int16_t)walkerId;
     if (walkerId != 0)
@@ -481,7 +481,7 @@ void LibraryWalkerWorkTick(MonumentStageContext *c,
     void *object, int32_t building, int32_t walker, uint8_t done)
 {
     BuildingRecord *b = &c->buildings[building];
-    WalkerQueryRecord *w = &c->walkers[walker];
+    WalkerRecord *w = &c->walkers[walker];
     int32_t main = building - b->subtype;
     int32_t id;
     if (AllPartsPrepared(c, main)) {
@@ -643,7 +643,7 @@ void RoyalTombPartCheckStageDone(
 void RoyalTombWorkTableTick(MonumentStageContext *c,
     int32_t table, int32_t building, int32_t walker, uint8_t next)
 {
-    WalkerQueryRecord *w = &c->walkers[walker];
+    WalkerRecord *w = &c->walkers[walker];
     BuildingRecord *b = &c->buildings[building];
     MonumentWorkEntry *rows = &c->tombWorkEntries[table * SpotsPerTable];
     MonumentWorkEntry *entry = NULL;
@@ -899,7 +899,7 @@ uint8_t LighthouseHasFreeSpotForType(
 static int32_t MonumentFindWorkForWalker(
     const MonumentWorkAssignment *assignments, int32_t count,
     const BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t buildingId,
+    const WalkerRecord *walkers, int32_t buildingId,
     int32_t walkerId)
 {
     const int32_t phase = buildings[buildingId].monumentStage;
@@ -923,7 +923,7 @@ static int32_t MonumentFindWorkForWalker(
 int32_t SunTempleFindWorkForWalker(
     const MonumentWorkAssignment assignments[13],
     const BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t buildingId,
+    const WalkerRecord *walkers, int32_t buildingId,
     int32_t walkerId)
 {
     return MonumentFindWorkForWalker(
@@ -933,7 +933,7 @@ int32_t SunTempleFindWorkForWalker(
 int32_t LibraryFindWorkForWalker(
     const MonumentWorkAssignment assignments[27],
     const BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t buildingId,
+    const WalkerRecord *walkers, int32_t buildingId,
     int32_t walkerId)
 {
     return MonumentFindWorkForWalker(
@@ -943,7 +943,7 @@ int32_t LibraryFindWorkForWalker(
 int32_t AbuSimbelFindWorkForWalker(
     const MonumentWorkAssignment assignments[56],
     const BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t buildingId,
+    const WalkerRecord *walkers, int32_t buildingId,
     int32_t walkerId)
 {
     return MonumentFindWorkForWalker(
@@ -953,7 +953,7 @@ int32_t AbuSimbelFindWorkForWalker(
 int32_t CaesareumFindWorkForWalker(
     const MonumentWorkAssignment assignments[27],
     const BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t buildingId,
+    const WalkerRecord *walkers, int32_t buildingId,
     int32_t walkerId)
 {
     return MonumentFindWorkForWalker(
@@ -963,7 +963,7 @@ int32_t CaesareumFindWorkForWalker(
 int32_t LighthouseFindWorkForWalker(
     const MonumentWorkAssignment assignments[15],
     const BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t buildingId,
+    const WalkerRecord *walkers, int32_t buildingId,
     int32_t walkerId)
 {
     return MonumentFindWorkForWalker(

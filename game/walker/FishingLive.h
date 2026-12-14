@@ -2,7 +2,7 @@
 #include "map/FerryRouting.h"
 #include "scenario/PlayerRecord.h"
 typedef struct FishingContext {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     BuildingRecord *buildings; /* 0x007999D8 */
     const int32_t *currentWalker; /* 0x00D056F8 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */

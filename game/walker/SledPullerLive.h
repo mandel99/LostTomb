@@ -9,6 +9,6 @@ typedef struct SledPullerLive {
     const int32_t *orientation; /* 0x00BCA2E0 */
     const int32_t *pullImage; /* 0x00F560B4 */
     const int32_t *walkImage; /* 0x00F560BC */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } SledPullerLive;
 void WalkerSledPullerActionLive(const SledPullerLive *c); /* 0x004AF2C0 */

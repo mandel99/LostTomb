@@ -11,6 +11,6 @@ typedef struct CaravanDonkeyLive {
     const int32_t *walkImage; /* 0x00F55E8C */
     const int32_t *corpseImage; /* 0x00F55E94 */
     const uint8_t *corpseOffsets; /* 0x005D048C */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } CaravanDonkeyLive;
 void WalkerCaravanDonkeyActionLive(const CaravanDonkeyLive *c); /* 0x004923A0 */

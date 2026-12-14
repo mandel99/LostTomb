@@ -3,14 +3,8 @@
 
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
+#include "building/BuildingRecord.h"
 
-_Static_assert(sizeof(RoyalTombLaborerRecord) ==
-    BuildingRecordSize &&
-    offsetof(RoyalTombLaborerRecord, stage) == 0x60 &&
-    offsetof(RoyalTombLaborerRecord, canTakeWorkers) == 0x64 &&
-    offsetof(RoyalTombLaborerRecord, chamberKind) == 0x68 &&
-    offsetof(RoyalTombLaborerRecord, remainingWork) == 0x84,
-    "Native royal-tomb work query offsets");
 _Static_assert(offsetof(MonumentSpotAnimation, workRemaining) == 0x0c &&
     offsetof(MonumentSpotAnimation, walkerId) == 0x12,
     "Native monument work-object offsets");
@@ -20,11 +14,11 @@ _Static_assert(offsetof(BuildingRecord, state) == 0x00 &&
     offsetof(BuildingRecord, roadAccessX) == 0x26 &&
     offsetof(BuildingRecord, roadAccessY) == 0x28,
     "Native Sphinx destination-source offsets");
-_Static_assert(offsetof(WalkerQueryRecord, type) == 0x0a &&
-    offsetof(WalkerQueryRecord, destinationX) == 0x24 &&
-    offsetof(WalkerQueryRecord, destinationY) == 0x26 &&
-    offsetof(WalkerQueryRecord, destinationGridOffset) == 0x28 &&
-    offsetof(WalkerQueryRecord, routeProgress) == 0x3c,
+_Static_assert(offsetof(WalkerRecord, type) == 0x0a &&
+    offsetof(WalkerRecord, destinationX) == 0x24 &&
+    offsetof(WalkerRecord, destinationY) == 0x26 &&
+    offsetof(WalkerRecord, destinationGridOffset) == 0x28 &&
+    offsetof(WalkerRecord, routeProgress) == 0x3c,
     "Native Sphinx destination-write offsets");
 
 /* Complete leaf C owner of native 0x00420350. Reuses the ordinary C loop from
@@ -34,10 +28,10 @@ int32_t SphinxFindWorkForWalker(
     const SphinxWorkEntry entries[SphinxWorkSpotCount],
     int16_t currentStage,
     const BuildingRecord buildings[BuildingRecordCount],
-    WalkerQueryRecord walkers[WalkerRecordCount],
+    WalkerRecord walkers[WalkerRecordCount],
     int32_t walkerId)
 {
-    WalkerQueryRecord *walker = &walkers[walkerId];
+    WalkerRecord *walker = &walkers[walkerId];
     int32_t index;
     int32_t buildingId;
 
@@ -86,21 +80,21 @@ static const int8_t royalTombChamberWorkTable[
    and work predicate from MonumentManagerRoyalTombLogical.c replace the live
    IL wrapper. All 25 native branches have the same three-row search. */
 int32_t RoyalTombPartFindSpot(
-    const RoyalTombLaborerRecord buildings[BuildingRecordCount],
-    const WalkerQueryRecord walkers[WalkerRecordCount],
+    const BuildingRecord buildings[BuildingRecordCount],
+    const WalkerRecord walkers[WalkerRecordCount],
     const MonumentWorkEntry entries[
         RoyalTombLaborerEntryCount],
     int32_t buildingId, int32_t walkerId)
 {
-    const RoyalTombLaborerRecord *building = &buildings[buildingId];
-    int32_t stage = building->stage;
+    const BuildingRecord *building = &buildings[buildingId];
+    int32_t stage = building->royalTombProgress;
     int32_t table;
     int32_t index;
 
-    if (building->canTakeWorkers == 0) return 0;
-    if ((uint32_t)building->chamberKind >=
+    if (building->tombCanTakeWorkers == 0) return 0;
+    if ((uint32_t)building->royalTombChamberKind >=
         RoyalTombLaborerChamberKindCount) return 0;
-    table = royalTombChamberWorkTable[building->chamberKind];
+    table = royalTombChamberWorkTable[building->royalTombChamberKind];
     if (table < 0) return 0;
 
     for (index = 0; index < RoyalTombLaborerRowsPerTable; ++index) {
@@ -108,7 +102,7 @@ int32_t RoyalTombPartFindSpot(
             table * RoyalTombLaborerRowsPerTable + index];
         if (entry->spot->walkerId == 0 && entry->stage == stage &&
             entry->walkerType == (int32_t)walkers[walkerId].type &&
-            building->remainingWork[stage - 1] > 0) {
+            building->royalTombRemainingWork[stage - 1] > 0) {
             return buildingId;
         }
     }

@@ -1,4 +1,5 @@
 #include "military/EnemyShipQueries.h"
+#include "walker/WalkerRecord.h"
 
 /* Grid step to the tile ahead of a ship facing each direction (0x004A5C10). */
 static const int32_t ramTileAhead[8] = {
@@ -12,7 +13,7 @@ void EnemyShipPickEscapePoint(const EnemyShipContext *c,
     int32_t *x, int32_t *y, int32_t dx0, int32_t dy0, int32_t dx1, int32_t dy1,
     int32_t dx2, int32_t dy2, int32_t walkerId)
 {
-    const NavalWalker *s = &c->walkers[walkerId];
+    const WalkerRecord *s = &c->walkers[walkerId];
     int32_t outX = walkerId, outY = dy0, best = 0, distance;
     distance = c->waterFarthestOnLine(c->userData, s->x, s->y, s->x + dx0, s->y + dy0, &outX, &outY);
     if (distance >= 0) { *x = outX; *y = outY; best = distance; }
@@ -42,7 +43,7 @@ __declspec(noinline) int32_t EnemyShipFindShipAt(const EnemyShipContext *c,
                 type == FishingBoat)
                 return id;
         }
-        id = c->walkers[id].nextWalkerOnTile;
+        id = c->walkers[id].nextWalkerIdOnSameTile;
     }
     return 0;
 }
@@ -50,9 +51,9 @@ __declspec(noinline) int32_t EnemyShipFindShipAt(const EnemyShipContext *c,
 /* Complete C translation of Pharaoh.exe 0x004A5C10. */
 int32_t EnemyShipFindRamTarget(const EnemyShipContext *c, int32_t walkerId)
 {
-    const NavalWalker *s = &c->walkers[walkerId];
+    const WalkerRecord *s = &c->walkers[walkerId];
     const int32_t grid = *c->gridOrigin + s->x + s->y * ShipGridStride;
-    const int32_t direction = s->direction;
+    const int32_t direction = (int8_t)s->direction;
     int32_t id;
     if ((uint32_t)direction > 7)
         return 0;
@@ -66,7 +67,7 @@ int32_t EnemyShipFindRamTarget(const EnemyShipContext *c, int32_t walkerId)
 int32_t ShipFindClosest(const EnemyShipContext *c,
     int32_t walkerId, int32_t size, int32_t any)
 {
-    const NavalWalker *s = &c->walkers[walkerId];
+    const WalkerRecord *s = &c->walkers[walkerId];
     int32_t bestId = 0, bestDistance = 500000;
     int32_t row = *c->gridOrigin + s->x + s->y * ShipGridStride -
         (size / 2) * (ShipGridStride + 1);
@@ -77,7 +78,7 @@ int32_t ShipFindClosest(const EnemyShipContext *c,
                 EnemyShipFindShipAt(c, gridOffset, walkerId) :
                 c->warshipFindTargetAt(c->userData, gridOffset, walkerId);
             if (id != 0) {
-                const NavalWalker *other = &c->walkers[id];
+                const WalkerRecord *other = &c->walkers[id];
                 const uint32_t deltaX = (uint32_t)(other->x - s->x);
                 const uint32_t deltaY = (uint32_t)(other->y - s->y);
                 const int32_t distance = (int32_t)(deltaX * deltaX + deltaY * deltaY);
@@ -95,9 +96,9 @@ int32_t ShipFindClosest(const EnemyShipContext *c,
 void EnemyShipRerouteTick(const EnemyShipContext *c)
 {
     const int32_t id = *c->currentWalkerId;
-    NavalWalker *s = &c->walkers[id];
-    if (++s->rerouteTicks >= ShipRerouteTicks) {
-        s->rerouteTicks = 0;
+    WalkerRecord *s = &c->walkers[id];
+    if (++s->shipRerouteTicks >= ShipRerouteTicks) {
+        s->shipRerouteTicks = 0;
         c->removeRoute(c->userData, id);
     }
 }

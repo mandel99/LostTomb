@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
+#include "walker/WalkerRecord.h"
 
 typedef struct StorageDestinationOperations {
     void *userData;
@@ -47,7 +48,7 @@ typedef struct FoodDestinationContext {
     const uint32_t *editorActive;           /* 0x00784BBC */
     const CityRecord *players;                  /* 0x00EA1870 */
     const uint32_t *currentPlayer;          /* 0x00EAAC28 */
-    uint8_t *walkers;                        /* 0x00BCD5F8, stride 0x184, load WORD +0x74 */
+    WalkerRecord *walkers;                        /* 0x00BCD5F8, stride 0x184, load WORD +0x74 */
     BuildingRecord *granaries;                      /* 0x007999D8 written view, pending +0x104/+0x106 */
 } FoodDestinationContext;
 

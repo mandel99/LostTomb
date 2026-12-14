@@ -86,7 +86,7 @@ void TooltipDrawWalkerGoods(
 {
     const TooltipGoodsDrawing *drawing = context->drawing;
     int32_t walkerId = context->tileWalkerIds[*context->selectedTile];
-    const WalkerQueryRecord *walker;
+    const WalkerRecord *walker;
     const uint8_t *text;
     int32_t group;
     int32_t entry;

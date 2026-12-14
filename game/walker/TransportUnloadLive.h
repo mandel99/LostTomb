@@ -2,7 +2,7 @@
 #include "map/RoadAccess.h"
 #include "walker/TileChain.h"
 typedef struct TransportUnloadLiveState {
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     const BuildingRecord *buildings;
     int32_t (*passengers)[11]; /* 0x009784DC */
     const int32_t *gridOrigin; /* 0x00BCA2D8 */

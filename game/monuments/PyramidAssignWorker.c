@@ -12,7 +12,7 @@ int32_t PyramidAssignWorker(const PyramidAssignContext *c,int32_t unused1,int32_
     (void)unused1; (void)unused2;
     PyramidConstructionContext *p=c->construction;
     PyramidSummaryContext *s=p->summary;
-    WalkerQueryRecord *w=&c->walkers[walker];
+    WalkerRecord *w=&c->walkers[walker];
     for(int32_t root=1;root<4000;) {
         BuildingRecord *b=&s->buildings[root];
         if(b->state!=BuildingStateInUse || b->buildingType!=Pyramid) { ++root; continue; }
@@ -56,7 +56,7 @@ int32_t PyramidAssignWorker(const PyramidAssignContext *c,int32_t unused1,int32_
                 if(tile) {
                     int occupied=0;
                     for(int32_t id=1;id<2000;++id) {
-                        const WalkerQueryRecord *other=&c->walkers[id];
+                        const WalkerRecord *other=&c->walkers[id];
                         if(id!=walker && other->state && other->type==w->type &&
                            other->destinationGridOffset==tile && other->entertainmentBuildingId==root) { occupied=1; break; }
                     }

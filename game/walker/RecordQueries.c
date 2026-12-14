@@ -14,13 +14,14 @@
 #include "walker/WalkerStateIds.h"
 #include "map/OrientationIds.h"
 #include "walker/TerrainUsageIds.h"
+#include "walker/WalkerRecord.h"
 
 /* 0x00493610 */
 void WalkerUpdateServiceRoaming(
     const ServiceRoamingContext *context)
 {
     int32_t walkerId = *context->currentWalkerId;
-    WalkerQueryRecord *walker = &context->walkers[walkerId];
+    WalkerRecord *walker = &context->walkers[walkerId];
     const uint8_t action = walker->actionState;
     const int16_t homeBuildingId = walker->buildingId;
     const uint32_t speed = (uint32_t)context->properties[walker->type].speed;
@@ -78,7 +79,7 @@ void WalkerUpdateServiceRoaming(
 /* Complete one-callee C translation of Pharaoh.exe 0x004ABD50. Native
  * globals and the 0x00493610 callback are explicit inputs. */
 uint32_t WalkerUpdateWaterCarrier(
-    WalkerQueryRecord *walkers,
+    WalkerRecord *walkers,
     const BuildingRecord *buildings,
     const int32_t *currentWalkerId,
     int32_t mapViewOrientation,
@@ -90,7 +91,7 @@ uint32_t WalkerUpdateWaterCarrier(
     void *userData)
 {
     int32_t walkerId = *currentWalkerId;
-    WalkerQueryRecord *walker = &walkers[walkerId];
+    WalkerRecord *walker = &walkers[walkerId];
     const BuildingRecord *home;
     int32_t direction;
 
@@ -128,7 +129,7 @@ uint32_t WalkerUpdateWaterCarrier(
 /* Complete one-callee C translation of Pharaoh.exe 0x0048E820. Native
  * candidate buffers and routing callback are explicit inputs. */
 int32_t ConstableFindClosestEnemy(
-    const WalkerQueryRecord *walkers,
+    const WalkerRecord *walkers,
     int32_t x, int32_t y, int32_t maxDistance,
     int32_t *candidateCount, int32_t *searchBestDistance,
     int32_t candidateIds[100], int32_t candidateOffsets[100],
@@ -141,7 +142,7 @@ int32_t ConstableFindClosestEnemy(
     *candidateCount = 0;
     *searchBestDistance = 10000;
     for (int32_t id = 1; id < WalkerRecordCount; ++id) {
-        const WalkerQueryRecord *walker = &walkers[id];
+        const WalkerRecord *walker = &walkers[id];
         int32_t multiplier;
         int32_t dx;
         int32_t dy;
@@ -189,7 +190,7 @@ int32_t ConstableFindClosestEnemy(
 
 /* Complete two-callee C translation of Pharaoh.exe 0x0048E6F0. */
 int32_t ConstableTryEngageEnemy(
-    WalkerQueryRecord *walkers, int16_t *slotWalkers,
+    WalkerRecord *walkers, int16_t *slotWalkers,
     int32_t walkerId, int32_t securityBreachDuration,
     int32_t enemyFormationCount,
     int32_t *candidateCount, int32_t *searchBestDistance,
@@ -198,7 +199,7 @@ int32_t ConstableTryEngageEnemy(
     ConstableFindFirstTarget findFirstTarget,
     void *userData)
 {
-    WalkerQueryRecord *const walker = &walkers[walkerId];
+    WalkerRecord *const walker = &walkers[walkerId];
     uint8_t nextTick;
     int32_t enemyId;
 
@@ -238,79 +239,69 @@ int32_t ConstableTryEngageEnemy(
     return 1;
 }
 
-_Static_assert(sizeof(WalkerQueryRecord) == WalkerRecordSize &&
-    offsetof(WalkerQueryRecord, animationFrame) == 0x01 &&
-    offsetof(WalkerQueryRecord, imageId) == 0x04 &&
-    offsetof(WalkerQueryRecord, nextWalkerIdOnSameTile) == 0x08 &&
-    offsetof(WalkerQueryRecord, type) == 0x0a &&
-    offsetof(WalkerQueryRecord, useCrossCountry) == 0x0c &&
-    offsetof(WalkerQueryRecord, state) == 0x0e &&
-    offsetof(WalkerQueryRecord, owner) == 0x0f &&
-    offsetof(WalkerQueryRecord, x) == 0x14 &&
-    offsetof(WalkerQueryRecord, y) == 0x16 &&
-    offsetof(WalkerQueryRecord, damage) == 0x1d &&
-    offsetof(WalkerQueryRecord, gridOffset) == 0x20 &&
-    offsetof(WalkerQueryRecord, destinationGridOffset) == 0x28 &&
-    offsetof(WalkerQueryRecord, destinationX) == 0x24 &&
-    offsetof(WalkerQueryRecord, destinationY) == 0x26 &&
-    offsetof(WalkerQueryRecord, shipLandingX) == 0x30 &&
-    offsetof(WalkerQueryRecord, shipLandingY) == 0x32 &&
-    offsetof(WalkerQueryRecord, roamLength) == 0x44 &&
-    offsetof(WalkerQueryRecord, monumentFromBuilding) == 0x4a &&
-    offsetof(WalkerQueryRecord, monumentTravelLength) == 0x54 &&
-    offsetof(WalkerQueryRecord, waitTicks) == 0x36 &&
-    offsetof(WalkerQueryRecord, actionState) == 0x38 &&
-    offsetof(WalkerQueryRecord, resourceId) == 0x0b &&
-    offsetof(WalkerQueryRecord, slotLinkId) == 0x3a &&
-    offsetof(WalkerQueryRecord, routeProgress) == 0x3c &&
-    offsetof(WalkerQueryRecord, routeLength) == 0x3e &&
-    offsetof(WalkerQueryRecord, maxRoamLength) == 0x42 &&
-    offsetof(WalkerQueryRecord, buildingId) == 0x5a &&
-    offsetof(WalkerQueryRecord, targetBuildingId) == 0x5c &&
-    offsetof(WalkerQueryRecord, entertainmentBuildingId) == 0x5e &&
-    offsetof(WalkerQueryRecord, carriedAmount) == 0x74 &&
-    offsetof(WalkerQueryRecord, herdTargetId) == 0x60 &&
-    offsetof(WalkerQueryRecord, isGhost) == 0x65 &&
-    offsetof(WalkerQueryRecord, leadingWalkerId) == 0x68 &&
-    offsetof(WalkerQueryRecord, nameId) == 0x70 &&
-    offsetof(WalkerQueryRecord, terrainUsage) == 0x72 &&
-    offsetof(WalkerQueryRecord, dockWaitTicks) == 0x7b &&
-    offsetof(WalkerQueryRecord, traderRecordId) == 0x7f &&
-    offsetof(WalkerQueryRecord, waitTicksNextTarget) == 0x80 &&
-    offsetof(WalkerQueryRecord, targetWalkerId) == 0x82 &&
-    offsetof(WalkerQueryRecord, targetedByWalkerId) == 0x84 &&
-    offsetof(WalkerQueryRecord, createdSequence) == 0x86 &&
-    offsetof(WalkerQueryRecord, targetWalkerCreatedSequence) == 0x88 &&
-    offsetof(WalkerQueryRecord, attackerCount) == 0x8b &&
-    offsetof(WalkerQueryRecord, firstAttackerId) == 0x8c &&
-    offsetof(WalkerQueryRecord, secondAttackerId) == 0x8e &&
-    offsetof(WalkerQueryRecord, opponentId) == 0x90 &&
-    offsetof(WalkerQueryRecord, nameGroup) == 0x98 &&
-    offsetof(WalkerQueryRecord, carriedGoods) == 0x9c &&
-    offsetof(WalkerQueryRecord, buyerAmounts) == 0xbc &&
-    offsetof(WalkerQueryRecord, formationId) == 0x11c &&
-    offsetof(WalkerQueryRecord, monumentWalkMode) == 0x120 &&
-    offsetof(WalkerQueryRecord, unusedCombatCell) == 0x124 &&
-    offsetof(WalkerQueryRecord, hitPoints) == 0x128 &&
-    offsetof(WalkerQueryRecord, maximumHitPoints) == 0x12c &&
-    offsetof(WalkerQueryRecord, hasLegionAboard) == 0x130 &&
-    offsetof(WalkerQueryRecord, movementSpeed) == 0x13c &&
-    offsetof(WalkerQueryRecord, savedSourceX) == 0x14c &&
-    offsetof(WalkerQueryRecord, savedSourceY) == 0x14e &&
-    offsetof(WalkerQueryRecord, movementPhase) == 0x154,
+_Static_assert(sizeof(WalkerRecord) == WalkerRecordSize &&
+    offsetof(WalkerRecord, animationFrame) == 0x01 &&
+    offsetof(WalkerRecord, imageId) == 0x04 &&
+    offsetof(WalkerRecord, nextWalkerIdOnSameTile) == 0x08 &&
+    offsetof(WalkerRecord, type) == 0x0a &&
+    offsetof(WalkerRecord, useCrossCountry) == 0x0c &&
+    offsetof(WalkerRecord, state) == 0x0e &&
+    offsetof(WalkerRecord, owner) == 0x0f &&
+    offsetof(WalkerRecord, x) == 0x14 &&
+    offsetof(WalkerRecord, y) == 0x16 &&
+    offsetof(WalkerRecord, damage) == 0x1d &&
+    offsetof(WalkerRecord, gridOffset) == 0x20 &&
+    offsetof(WalkerRecord, destinationGridOffset) == 0x28 &&
+    offsetof(WalkerRecord, destinationX) == 0x24 &&
+    offsetof(WalkerRecord, destinationY) == 0x26 &&
+    offsetof(WalkerRecord, shipLandingX) == 0x30 &&
+    offsetof(WalkerRecord, shipLandingY) == 0x32 &&
+    offsetof(WalkerRecord, roamLength) == 0x44 &&
+    offsetof(WalkerRecord, monumentFromBuilding) == 0x4a &&
+    offsetof(WalkerRecord, monumentTravelLength) == 0x54 &&
+    offsetof(WalkerRecord, waitTicks) == 0x36 &&
+    offsetof(WalkerRecord, actionState) == 0x38 &&
+    offsetof(WalkerRecord, resourceId) == 0x0b &&
+    offsetof(WalkerRecord, slotLinkId) == 0x3a &&
+    offsetof(WalkerRecord, routeProgress) == 0x3c &&
+    offsetof(WalkerRecord, routeLength) == 0x3e &&
+    offsetof(WalkerRecord, maxRoamLength) == 0x42 &&
+    offsetof(WalkerRecord, buildingId) == 0x5a &&
+    offsetof(WalkerRecord, targetBuildingId) == 0x5c &&
+    offsetof(WalkerRecord, entertainmentBuildingId) == 0x5e &&
+    offsetof(WalkerRecord, carriedAmount) == 0x74 &&
+    offsetof(WalkerRecord, herdTargetId) == 0x60 &&
+    offsetof(WalkerRecord, isGhost) == 0x65 &&
+    offsetof(WalkerRecord, leadingWalkerId) == 0x68 &&
+    offsetof(WalkerRecord, nameId) == 0x70 &&
+    offsetof(WalkerRecord, terrainUsage) == 0x72 &&
+    offsetof(WalkerRecord, dockWaitTicks) == 0x7b &&
+    offsetof(WalkerRecord, traderRecordId) == 0x7f &&
+    offsetof(WalkerRecord, waitTicksNextTarget) == 0x80 &&
+    offsetof(WalkerRecord, targetWalkerId) == 0x82 &&
+    offsetof(WalkerRecord, targetedByWalkerId) == 0x84 &&
+    offsetof(WalkerRecord, createdSequence) == 0x86 &&
+    offsetof(WalkerRecord, targetWalkerCreatedSequence) == 0x88 &&
+    offsetof(WalkerRecord, attackerCount) == 0x8b &&
+    offsetof(WalkerRecord, firstAttackerId) == 0x8c &&
+    offsetof(WalkerRecord, secondAttackerId) == 0x8e &&
+    offsetof(WalkerRecord, opponentId) == 0x90 &&
+    offsetof(WalkerRecord, nameGroup) == 0x98 &&
+    offsetof(WalkerRecord, carriedGoods) == 0x9c &&
+    offsetof(WalkerRecord, buyerAmounts) == 0xbc &&
+    offsetof(WalkerRecord, formationId) == 0x11c &&
+    offsetof(WalkerRecord, monumentWalkMode) == 0x120 &&
+    offsetof(WalkerRecord, unusedCombatCell) == 0x124 &&
+    offsetof(WalkerRecord, hitPoints) == 0x128 &&
+    offsetof(WalkerRecord, maximumHitPoints) == 0x12c &&
+    offsetof(WalkerRecord, hasLegionAboard) == 0x130 &&
+    offsetof(WalkerRecord, movementSpeed) == 0x13c &&
+    offsetof(WalkerRecord, savedSourceX) == 0x14c &&
+    offsetof(WalkerRecord, savedSourceY) == 0x14e &&
+    offsetof(WalkerRecord, movementPhase) == 0x154,
     "native walker query record layout");
-_Static_assert(offsetof(WalkerQueryRecord, cartImageId) == 0x180,
+_Static_assert(offsetof(WalkerRecord, cartImageId) == 0x180,
     "native walker cart image field offset");
-_Static_assert(sizeof(WalkerMovementRecord) == WalkerRecordSize &&
-    offsetof(WalkerMovementRecord, direction) == 9 &&
-    offsetof(WalkerMovementRecord, movementTick) == 0x31 &&
-    offsetof(WalkerMovementRecord, movementX) == 0x42 &&
-    offsetof(WalkerMovementRecord, movementY) == 0x44 &&
-    offsetof(WalkerMovementRecord, ghostVisible) == 0x5d &&
-    offsetof(WalkerMovementRecord, heightAdjustedTicks) == 0x6f &&
-    offsetof(WalkerMovementRecord, heightCurrent) == 0x70 &&
-    offsetof(WalkerMovementRecord, heightTarget) == 0x71,
-    "native walker movement overlay layout");
 _Static_assert(sizeof(WalkerTypeProperties) == 0x38 &&
     offsetof(WalkerTypeProperties, maximumDamage) == 4 &&
     offsetof(WalkerTypeProperties, speed) == 0x20,
@@ -319,10 +310,10 @@ _Static_assert(sizeof(WalkerTypeProperties) == 0x38 &&
 /* Complete zero-callee C translation of Pharaoh.exe 0x004B43A0. Native
  * field semantics remain unresolved, so the verified offsets are retained. */
 void WalkerStepField4cToward50(
-    WalkerQueryRecord walkers[WalkerRecordCount],
+    WalkerRecord walkers[WalkerRecordCount],
     int32_t walkerId)
 {
-    WalkerQueryRecord *walker = &walkers[walkerId];
+    WalkerRecord *walker = &walkers[walkerId];
     if (walker->monumentFromPosition < walker->monumentToPosition)
         ++walker->monumentFromPosition;
     else if (walker->monumentFromPosition > walker->monumentToPosition)
@@ -331,10 +322,10 @@ void WalkerStepField4cToward50(
 
 /* Complete zero-callee C translation of Pharaoh.exe 0x004B43E0. */
 void WalkerStepField4aToward4e(
-    WalkerQueryRecord walkers[WalkerRecordCount],
+    WalkerRecord walkers[WalkerRecordCount],
     int32_t walkerId)
 {
-    WalkerQueryRecord *walker = &walkers[walkerId];
+    WalkerRecord *walker = &walkers[walkerId];
     if (walker->monumentFromBuilding < walker->monumentToBuilding)
         ++walker->monumentFromBuilding;
     else if (walker->monumentFromBuilding > walker->monumentToBuilding)
@@ -343,70 +334,70 @@ void WalkerStepField4aToward4e(
 
 /* Complete zero-callee C translation of Pharaoh.exe 0x004B3F00. */
 void WalkerMovementAdvanceTick(
-    WalkerMovementRecord walkers[WalkerRecordCount],
+    WalkerRecord walkers[WalkerRecordCount],
     int32_t walkerId)
 {
-    WalkerMovementRecord *walker = &walkers[walkerId];
+    WalkerRecord *walker = &walkers[walkerId];
     switch ((int8_t)walker->direction) {
         case WalkerDirectionTop:
-            walker->movementY = (int16_t)((uint16_t)walker->movementY - 1u);
+            walker->crossCountryY = (int16_t)((uint16_t)walker->crossCountryY - 1u);
             break;
         case WalkerDirectionTopRight:
-            walker->movementY = (int16_t)((uint16_t)walker->movementY - 1u);
-            walker->movementX = (int16_t)((uint16_t)walker->movementX + 1u);
+            walker->crossCountryY = (int16_t)((uint16_t)walker->crossCountryY - 1u);
+            walker->crossCountryX = (int16_t)((uint16_t)walker->crossCountryX + 1u);
             break;
         case WalkerDirectionRight:
-            walker->movementX = (int16_t)((uint16_t)walker->movementX + 1u);
+            walker->crossCountryX = (int16_t)((uint16_t)walker->crossCountryX + 1u);
             break;
         case WalkerDirectionBottomRight:
-            walker->movementY = (int16_t)((uint16_t)walker->movementY + 1u);
-            walker->movementX = (int16_t)((uint16_t)walker->movementX + 1u);
+            walker->crossCountryY = (int16_t)((uint16_t)walker->crossCountryY + 1u);
+            walker->crossCountryX = (int16_t)((uint16_t)walker->crossCountryX + 1u);
             break;
         case WalkerDirectionBottom:
-            walker->movementY = (int16_t)((uint16_t)walker->movementY + 1u);
+            walker->crossCountryY = (int16_t)((uint16_t)walker->crossCountryY + 1u);
             break;
         case WalkerDirectionBottomLeft:
-            walker->movementY = (int16_t)((uint16_t)walker->movementY + 1u);
-            walker->movementX = (int16_t)((uint16_t)walker->movementX - 1u);
+            walker->crossCountryY = (int16_t)((uint16_t)walker->crossCountryY + 1u);
+            walker->crossCountryX = (int16_t)((uint16_t)walker->crossCountryX - 1u);
             break;
         case WalkerDirectionLeft:
-            walker->movementX = (int16_t)((uint16_t)walker->movementX - 1u);
+            walker->crossCountryX = (int16_t)((uint16_t)walker->crossCountryX - 1u);
             break;
         case WalkerDirectionTopLeft:
-            walker->movementY = (int16_t)((uint16_t)walker->movementY - 1u);
-            walker->movementX = (int16_t)((uint16_t)walker->movementX - 1u);
+            walker->crossCountryY = (int16_t)((uint16_t)walker->crossCountryY - 1u);
+            walker->crossCountryX = (int16_t)((uint16_t)walker->crossCountryX - 1u);
             break;
         default: break;
     }
     if (walker->heightAdjustedTicks != 0u) {
         --walker->heightAdjustedTicks;
         if (walker->heightAdjustedTicks == 0u) {
-            walker->ghostVisible = 0;
+            walker->isGhost = 0;
             return;
         }
-        walker->ghostVisible = 1;
-        if (walker->heightCurrent < walker->heightTarget)
-            ++walker->heightCurrent;
-        if (walker->heightCurrent > walker->heightTarget)
-            --walker->heightCurrent;
-    } else if (walker->heightCurrent != 0u) {
-        --walker->heightCurrent;
+        walker->isGhost = 1;
+        if (walker->currentHeight < walker->targetHeight)
+            ++walker->currentHeight;
+        if (walker->currentHeight > walker->targetHeight)
+            --walker->currentHeight;
+    } else if (walker->currentHeight != 0u) {
+        --walker->currentHeight;
     }
 }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004B28A0. */
 void TowerSentryMovementTicks(
-    WalkerMovementRecord walkers[WalkerRecordCount],
+    WalkerRecord walkers[WalkerRecordCount],
     int32_t walkerId, int32_t ticks)
 {
-    WalkerMovementRecord *walker = &walkers[walkerId];
+    WalkerRecord *walker = &walkers[walkerId];
     while (ticks > 0) {
-        const uint8_t next = (uint8_t)(walker->movementTick + 1u);
-        walker->movementTick = next;
+        const uint8_t next = (uint8_t)(walker->progressOnTile + 1u);
+        walker->progressOnTile = next;
         if ((int8_t)next < 15)
             WalkerMovementAdvanceTick(walkers, walkerId);
         else
-            walker->movementTick = 15;
+            walker->progressOnTile = 15;
         --ticks;
     }
 }
@@ -428,7 +419,7 @@ _Static_assert(sizeof(FormationTotalsRecord) == 0x90 &&
 
 /* Complete logical-byte C translation of Pharaoh.exe 0x00489970. */
 uint8_t WalkerRouteGetFirstAvailable(
-    WalkerQueryRecord *walkers, int32_t walkerId,
+    WalkerRecord *walkers, int32_t walkerId,
     int16_t routeOwners[1000], int32_t *routeSlot)
 {
     int32_t owner;
@@ -473,7 +464,7 @@ uint8_t WalkerRouteGetFirstAvailable(
 /* Complete C translation of Pharaoh.exe 0x004B77D0. */
 void FormationCalculateLegionTotals(
     FormationTotalsRecord formations[50],
-    const WalkerQueryRecord *walkers, int32_t *legionCount,
+    const WalkerRecord *walkers, int32_t *legionCount,
     int32_t *lastLegionId, int32_t *kind13Count)
 {
     int32_t formationId;
@@ -491,7 +482,7 @@ void FormationCalculateLegionTotals(
         if (formation->missileAttackTimeout > 0) continue;
         for (member = 0; member < 16; ++member) {
             const int32_t walkerId = formation->memberIds[member];
-            const WalkerQueryRecord *walker;
+            const WalkerRecord *walker;
             if (walkerId == 0) break;
             walker = &walkers[walkerId];
             if (walker->state == WalkerStateAlive && walker->actionState != WalkerActionOnFerry &&
@@ -538,7 +529,7 @@ int32_t FormationAllocateGroup(
 /* Complete C translation of Pharaoh.exe 0x004B8130. */
 void FormationUpdateDirections(
     FormationTotalsRecord formations[50],
-    const WalkerQueryRecord walkers[WalkerRecordCount])
+    const WalkerRecord walkers[WalkerRecordCount])
 {
     int32_t formationId;
     /* Formation 0 is never in use; the native starts at formation 1. */
@@ -592,10 +583,10 @@ void FormationUpdateDirections(
 
 /* Complete zero-callee C translation of Pharaoh.exe 0x004F1CB0. */
 void MonumentWorkerResetTravel(
-    WalkerQueryRecord walkers[WalkerRecordCount],
+    WalkerRecord walkers[WalkerRecordCount],
     const int16_t *buildingIdGrid, int32_t walkerId)
 {
-    WalkerQueryRecord *walker = &walkers[walkerId];
+    WalkerRecord *walker = &walkers[walkerId];
     const int16_t buildingId =
         buildingIdGrid[walker->destinationGridOffset];
     walker->monumentWalkMode = 1;
@@ -609,13 +600,13 @@ void MonumentWorkerResetTravel(
 
 /* Complete logical-byte zero-callee C translation of Pharaoh.exe 0x004F2BA0. */
 uint8_t MonumentWorkerRouteHasGap(
-    const WalkerQueryRecord walkers[WalkerRecordCount],
+    const WalkerRecord walkers[WalkerRecordCount],
     const BuildingRecord buildings[BuildingRecordCount],
     const int16_t *buildingIdGrid, int32_t walkerId,
     uint32_t pyramidStyle, const int32_t *regularPartCounts,
     const int32_t *styleFivePartCounts)
 {
-    const WalkerQueryRecord *walker = &walkers[walkerId];
+    const WalkerRecord *walker = &walkers[walkerId];
     int32_t buildingId;
     int32_t root;
     int32_t partCount;
@@ -632,7 +623,7 @@ uint8_t MonumentWorkerRouteHasGap(
         regularPartCounts[buildings[root].pyramidSizeVariant];
     for (partId = root; partId < root + partCount; ++partId) {
         const int32_t owner = buildings[partId].pyramidWorkerId;
-        const WalkerQueryRecord *other = &walkers[owner];
+        const WalkerRecord *other = &walkers[owner];
         int32_t linkedId;
         int32_t delta;
         if (!((other->type == StoneMason && other->actionState == StonemasonActionWaiting) ||
@@ -652,7 +643,7 @@ uint8_t MonumentWorkerRouteHasGap(
 
 /* Complete C translation of Pharaoh.exe 0x00492360. */
 int32_t CaravanLeaderOfDonkey(
-    const WalkerQueryRecord *walkers, int32_t walkerId)
+    const WalkerRecord *walkers, int32_t walkerId)
 {
     int32_t leaderId = walkers[walkerId].leadingWalkerId;
     if (walkers[leaderId].type == TradeCaravan) return leaderId;
@@ -663,13 +654,13 @@ int32_t CaravanLeaderOfDonkey(
 
 /* Complete C translation of Pharaoh.exe 0x00462140. */
 int32_t WalkerCountAssignedToBuilding(
-    const WalkerQueryRecord *walkers, int32_t buildingId,
+    const WalkerRecord *walkers, int32_t buildingId,
     uint32_t walkerType)
 {
     int32_t count = 0;
     int32_t walkerId;
     for (walkerId = 1; walkerId < WalkerRecordCount; ++walkerId) {
-        const WalkerQueryRecord *walker = &walkers[walkerId];
+        const WalkerRecord *walker = &walkers[walkerId];
         if (walker->state == WalkerStateAlive && walker->type == walkerType &&
             walker->buildingId == buildingId) {
             ++count;
@@ -680,11 +671,11 @@ int32_t WalkerCountAssignedToBuilding(
 
 /* Complete C translation of Pharaoh.exe 0x004B7920. */
 void LegionDecreaseWalkerDamage(
-    WalkerQueryRecord *walkers)
+    WalkerRecord *walkers)
 {
     int32_t walkerId;
     for (walkerId = 1; walkerId < WalkerRecordCount; ++walkerId) {
-        WalkerQueryRecord *walker = &walkers[walkerId];
+        WalkerRecord *walker = &walkers[walkerId];
         if (walker->state == WalkerStateAlive && walker->type >= Archer &&
             walker->type <= Charioteer && walker->actionState == SoldierActionAtRest &&
             walker->damage != 0u) {
@@ -702,11 +693,11 @@ uint8_t WalkerTypeIsHerdAnimal(int32_t walkerType)
 
 /* Complete C translation of Pharaoh.exe 0x004EAA10. */
 int32_t HerdAnimalsCountActiveForBuilding(
-    const WalkerQueryRecord *walkers, int32_t buildingId)
+    const WalkerRecord *walkers, int32_t buildingId)
 {
     int32_t id, count = 0;
     for (id = 1; id < WalkerRecordCount; ++id) {
-        const WalkerQueryRecord *walker = &walkers[id];
+        const WalkerRecord *walker = &walkers[id];
         if (walker->state != WalkerStateUnused &&
             WalkerTypeIsHerdAnimal(walker->type) != 0 &&
             walker->herdTargetId == buildingId &&
@@ -719,12 +710,12 @@ int32_t HerdAnimalsCountActiveForBuilding(
 
 /* Complete C translation of Pharaoh.exe 0x004EAA60. */
 int32_t HerdAnimalsCountActionForBuilding(
-    const WalkerQueryRecord *walkers, int32_t buildingId,
+    const WalkerRecord *walkers, int32_t buildingId,
     uint32_t actionState)
 {
     int32_t id, count = 0;
     for (id = 1; id < WalkerRecordCount; ++id) {
-        const WalkerQueryRecord *walker = &walkers[id];
+        const WalkerRecord *walker = &walkers[id];
         if (walker->state != WalkerStateUnused &&
             WalkerTypeIsHerdAnimal(walker->type) != 0 &&
             walker->herdTargetId == buildingId &&
@@ -737,7 +728,7 @@ int32_t HerdAnimalsCountActionForBuilding(
 
 /* Complete logical-byte C translation of Pharaoh.exe 0x004A35E0. */
 bool WalkerIsQueuedForFerry(
-    const WalkerQueryRecord *walkers,
+    const WalkerRecord *walkers,
     const FerryQueueRecord *ferryQueues, int32_t walkerId)
 {
     int32_t queueId;
@@ -754,10 +745,10 @@ bool WalkerIsQueuedForFerry(
 }
 
 /* Complete full-EAX zero-callee C translation of Pharaoh.exe 0x004941B0. */
-uint32_t SchoolchildUpdate(WalkerQueryRecord *walkers,
+uint32_t SchoolchildUpdate(WalkerRecord *walkers,
     int32_t walkerId, int32_t imageBase)
 {
-    WalkerQueryRecord *walker = &walkers[walkerId];
+    WalkerRecord *walker = &walkers[walkerId];
     const int16_t previousTicks = walker->waitTicks;
     walker->waitTicks = (int16_t)((uint16_t)previousTicks + 1u);
     if (previousTicks > 21) walker->state = WalkerStateDead;
@@ -767,10 +758,10 @@ uint32_t SchoolchildUpdate(WalkerQueryRecord *walkers,
 }
 
 /* Complete full-EAX zero-callee C translation of Pharaoh.exe 0x004947A0. */
-uint32_t WorkerUpdate(WalkerQueryRecord *walkers,
+uint32_t WorkerUpdate(WalkerRecord *walkers,
     const BuildingRecord *buildings, int32_t walkerId)
 {
-    WalkerQueryRecord *walker = &walkers[walkerId];
+    WalkerRecord *walker = &walkers[walkerId];
     const BuildingRecord *home = &buildings[walker->buildingId];
     walker->terrainUsage = TerrainUsageRoads;
     walker->useCrossCountry = 0;
@@ -781,13 +772,13 @@ uint32_t WorkerUpdate(WalkerQueryRecord *walkers,
 
 /* Complete full-EAX zero-callee C translation of Pharaoh.exe 0x004B3470. */
 int32_t WalkerRouteFindFerryOnPath(
-    const WalkerQueryRecord *walkers,
+    const WalkerRecord *walkers,
     const BuildingRecord *buildings,
     const int16_t *buildingIdGrid, const uint8_t *routePaths,
     const int32_t *directionDeltas, int32_t walkerId,
     int32_t ferryBuildingId)
 {
-    const WalkerQueryRecord *walker = &walkers[walkerId];
+    const WalkerRecord *walker = &walkers[walkerId];
     int32_t routePosition = walker->routeProgress;
     int32_t tile = walker->gridOffset;
     const int32_t linkedBuildingId =
@@ -810,7 +801,7 @@ int32_t WalkerRouteFindFerryOnPath(
 
 /* Complete C translation of Pharaoh.exe 0x004B63D0. */
 int32_t WalkerActionIs6_7_22Or23(
-    const WalkerQueryRecord *walkers, int32_t walkerId)
+    const WalkerRecord *walkers, int32_t walkerId)
 {
     uint32_t action = walkers[walkerId].actionState;
     return action == 6u || action == 7u || action == 22u || action == 23u;
@@ -818,33 +809,33 @@ int32_t WalkerActionIs6_7_22Or23(
 
 /* Complete C translation of Pharaoh.exe 0x004B8330. */
 int32_t WarshipStrength(
-    const WalkerQueryRecord *walkers, int32_t walkerId)
+    const WalkerRecord *walkers, int32_t walkerId)
 {
     return walkers[walkerId].hitPoints / 10;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004BD250. */
 void WalkerSetStateDead(
-    WalkerQueryRecord *walkers, int32_t walkerId)
+    WalkerRecord *walkers, int32_t walkerId)
 {
     walkers[walkerId].state = WalkerStateDead;
 }
 
 /* Complete C translation of Pharaoh.exe 0x0049B390. */
 void FigureSeagullsAction(
-    WalkerQueryRecord *walkers, int32_t currentWalkerId)
+    WalkerRecord *walkers, int32_t currentWalkerId)
 {
-    WalkerQueryRecord *walker = &walkers[currentWalkerId];
+    WalkerRecord *walker = &walkers[currentWalkerId];
     walker->terrainUsage = TerrainUsageAny;
     walker->isGhost = 1;
     walker->useCrossCountry = 1;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004620C0. */
-void BoatInitTransport(WalkerQueryRecord *walkers,
+void BoatInitTransport(WalkerRecord *walkers,
     int32_t walkerId, const WalkerTypeProperties *properties)
 {
-    WalkerQueryRecord *walker = &walkers[walkerId];
+    WalkerRecord *walker = &walkers[walkerId];
     const WalkerTypeProperties *type = &properties[walker->type];
     walker->unusedCombatCell = 0;
     walker->hitPoints = type->maximumDamage;
@@ -856,7 +847,7 @@ void BoatInitTransport(WalkerQueryRecord *walkers,
 
 /* Complete C translation of Pharaoh.exe 0x004A5A20. */
 int32_t WarshipFindTargetAt(
-    const WalkerQueryRecord *walkers, const int16_t *walkerIdGrid,
+    const WalkerRecord *walkers, const int16_t *walkerIdGrid,
     int32_t gridOffset, int32_t excludedWalkerId)
 {
     int32_t walkerId = walkerIdGrid[gridOffset];
@@ -875,14 +866,14 @@ int32_t WarshipFindTargetAt(
 
 /* Complete C translation of Pharaoh.exe 0x004A5A80. */
 int32_t WarshipFindRamTarget(
-    const WalkerQueryRecord *walkers, const int16_t *walkerIdGrid,
+    const WalkerRecord *walkers, const int16_t *walkerIdGrid,
     int32_t gridStart, int32_t walkerId)
 {
     /* The native switch adds one tile step of the 228-wide grid. */
     static const int32_t directionDeltas[8] = {
         -228, -227, 1, 229, 228, 227, -1, -229
     };
-    const WalkerQueryRecord *walker = &walkers[walkerId];
+    const WalkerRecord *walker = &walkers[walkerId];
     const uint8_t direction = walker->direction;
     int32_t gridOffset;
     int32_t targetId;
@@ -902,12 +893,12 @@ int32_t WarshipFindRamTarget(
 
 /* Complete full-EAX C translation of Pharaoh.exe 0x004B56D0. */
 int32_t WalkerFindCombatTargetOnTile(
-    const WalkerQueryRecord *walkers, const int16_t *walkerIdGrid,
+    const WalkerRecord *walkers, const int16_t *walkerIdGrid,
     int32_t walkerId)
 {
     int32_t candidateId = walkerIdGrid[walkers[walkerId].gridOffset];
     while (candidateId > 0) {
-        const WalkerQueryRecord *candidate = &walkers[candidateId];
+        const WalkerRecord *candidate = &walkers[candidateId];
         if (candidate->actionState != WalkerActionDying) {
             const uint8_t type = candidate->type;
             if ((type >= EnemyArcher && type <= KingdomSoldier) ||
@@ -925,12 +916,12 @@ int32_t WalkerFindCombatTargetOnTile(
 
 /* Complete full-EAX C translation of Pharaoh.exe 0x004B5770. */
 int32_t WalkerFindProjectileVictimOnTile(
-    const WalkerQueryRecord *walkers, const int16_t *walkerIdGrid,
+    const WalkerRecord *walkers, const int16_t *walkerIdGrid,
     int32_t walkerId)
 {
     int32_t candidateId = walkerIdGrid[walkers[walkerId].gridOffset];
     while (candidateId > 0) {
-        const WalkerQueryRecord *candidate = &walkers[candidateId];
+        const WalkerRecord *candidate = &walkers[candidateId];
         const uint8_t type = candidate->type;
         if (candidate->actionState != WalkerActionDying && type != WalkerNone && type != Explosion &&
             type != StandardBearer && type != MapFlag && type != Flotsam &&
@@ -943,14 +934,14 @@ int32_t WalkerFindProjectileVictimOnTile(
 
 /* Complete full-EAX C translation of Pharaoh.exe 0x004998F0. */
 int32_t WalkerFindNearestUnassignedSoldier(
-    const WalkerQueryRecord *walkers, int32_t x, int32_t y,
+    const WalkerRecord *walkers, int32_t x, int32_t y,
     uint32_t *bestDistance, uint32_t *distanceDx, uint32_t *distanceDy)
 {
     int32_t walkerId, result = 0;
     *bestDistance = 10000;
     for (walkerId = 1; walkerId < WalkerRecordCount;
          ++walkerId) {
-        const WalkerQueryRecord *walker = &walkers[walkerId];
+        const WalkerRecord *walker = &walkers[walkerId];
         uint32_t distance;
         const int32_t walkerX = walker->x;
         const int32_t walkerY = walker->y;
@@ -974,7 +965,7 @@ int32_t WalkerFindNearestUnassignedSoldier(
     if (result == 0) {
         for (walkerId = 1; walkerId < WalkerRecordCount;
              ++walkerId) {
-            const WalkerQueryRecord *walker = &walkers[walkerId];
+            const WalkerRecord *walker = &walkers[walkerId];
             if (walker->state == WalkerStateAlive && walker->actionState != WalkerActionDying &&
                 walker->type >= Archer && walker->type <= Charioteer)
                 return walkerId;
@@ -986,7 +977,7 @@ int32_t WalkerFindNearestUnassignedSoldier(
 /* Complete full-EAX zero-callee C translation of Pharaoh.exe 0x00496640.
  * The fixed loop is the native assertion behavior, not a polling loop. */
 int32_t BuyerAssertNoPredecessor(
-    const WalkerQueryRecord *walkers, int32_t walkerId)
+    const WalkerRecord *walkers, int32_t walkerId)
 {
     if (walkers[walkerId].leadingWalkerId != 0) {
         for (;;) {
@@ -997,10 +988,10 @@ int32_t BuyerAssertNoPredecessor(
 
 /* Complete full-EAX zero-callee C translation of Pharaoh.exe 0x00495A40. */
 int32_t TradeShipCanLeaveDock(
-    WalkerQueryRecord *walkers,
+    WalkerRecord *walkers,
     const BuildingRecord *buildings, int32_t walkerId)
 {
-    WalkerQueryRecord *ship = &walkers[walkerId];
+    WalkerRecord *ship = &walkers[walkerId];
     const BuildingRecord *dock =
         &buildings[ship->entertainmentBuildingId];
     int32_t slot;
@@ -1022,10 +1013,10 @@ int32_t TradeShipCanLeaveDock(
 
 /* Complete full-EAX zero-callee C translation of Pharaoh.exe 0x00495B60. */
 int32_t TradeShipDockActivity(
-    const WalkerQueryRecord *walkers,
+    const WalkerRecord *walkers,
     const BuildingRecord *buildings, int32_t walkerId)
 {
-    const WalkerQueryRecord *ship = &walkers[walkerId];
+    const WalkerRecord *ship = &walkers[walkerId];
     const BuildingRecord *dock =
         &buildings[ship->entertainmentBuildingId];
 
@@ -1053,13 +1044,13 @@ int32_t TradeShipDockActivity(
 
 /* Complete full-EAX C translation of Pharaoh.exe 0x004B5830. */
 int32_t WalkerEnemyNearBuildingSite(
-    const WalkerQueryRecord *walkers,
+    const WalkerRecord *walkers,
     int32_t firstX, int32_t firstY, int32_t secondX, int32_t secondY)
 {
     int32_t walkerId;
     for (walkerId = 1; walkerId < WalkerRecordCount;
          ++walkerId) {
-        const WalkerQueryRecord *walker = &walkers[walkerId];
+        const WalkerRecord *walker = &walkers[walkerId];
         int32_t dx, dy;
         if (walker->state != WalkerStateAlive ||
             !((walker->type >= EnemyArcher && walker->type <= KingdomSoldier) ||
@@ -1076,13 +1067,13 @@ int32_t WalkerEnemyNearBuildingSite(
 
 /* Complete C translation of Pharaoh.exe 0x004B7510. */
 void WalkerKillTowerSentriesAt(
-    WalkerQueryRecord *walkers, int32_t x, int32_t y,
+    WalkerRecord *walkers, int32_t x, int32_t y,
     uint32_t *distanceDx, uint32_t *distanceDy)
 {
     int32_t walkerId;
     for (walkerId = 0; walkerId < WalkerRecordCount;
          ++walkerId) {
-        WalkerQueryRecord *walker = &walkers[walkerId];
+        WalkerRecord *walker = &walkers[walkerId];
         uint32_t distance;
         int32_t walkerX, walkerY;
         if (walker->state != WalkerStateAlive || walker->type != Sentry ||
@@ -1110,12 +1101,12 @@ static int16_t MonumentTypeField(const int16_t *first,size_t stride,int32_t id)
 
 /* Complete C translation of Pharaoh.exe 0x00420500. */
 uint8_t SphinxWalkerIsWorkingOnBorrowed(
-    const WalkerQueryRecord *walkers, const int16_t *buildingIdGrid,
+    const WalkerRecord *walkers, const int16_t *buildingIdGrid,
     const int16_t *buildingTypes,size_t buildingTypeStride,uint32_t walkerType)
 {
     int32_t walkerId;
     for (walkerId = 1; walkerId < WalkerRecordCount; ++walkerId) {
-        const WalkerQueryRecord *walker = &walkers[walkerId];
+        const WalkerRecord *walker = &walkers[walkerId];
         if (walker->state == WalkerStateAlive && walker->type == walkerType &&
             MonumentTypeField(buildingTypes,buildingTypeStride,buildingIdGrid[
                 walker->destinationGridOffset]) == 0xd2) {
@@ -1127,7 +1118,7 @@ uint8_t SphinxWalkerIsWorkingOnBorrowed(
 
 /* Complete C translation of Pharaoh.exe 0x004E60F0. */
 uint8_t ObeliskWalkerIsWorkingOnBorrowed(
-    const WalkerQueryRecord *walkers, const int16_t *buildingIdGrid,
+    const WalkerRecord *walkers, const int16_t *buildingIdGrid,
     const int16_t *buildingTypes,size_t buildingTypeStride,uint32_t walkerType,
     int32_t buildingId)
 {
@@ -1135,7 +1126,7 @@ uint8_t ObeliskWalkerIsWorkingOnBorrowed(
     /* As 0x004E60F0: per matching walker, read its destination's building id,
        then test the obelisk's own type, then compare the ids. */
     for (walkerId = 1; walkerId < WalkerRecordCount; ++walkerId) {
-        const WalkerQueryRecord *walker = &walkers[walkerId];
+        const WalkerRecord *walker = &walkers[walkerId];
         if (walker->state == WalkerStateAlive && walker->type == walkerType) {
             /* volatile: the native reads the grid before the type test. */
             const int32_t destination =
@@ -1164,7 +1155,7 @@ int32_t DirectionIsSameOrAdjacent(int32_t first, int32_t second)
 
 /* Complete C translations of Pharaoh.exe 0x004B5570 and 0x004B55B0. */
 int32_t WalkerFindLinkedType77(
-    const WalkerQueryRecord *walkers, const int16_t *heads,
+    const WalkerRecord *walkers, const int16_t *heads,
     int32_t headIndex)
 {
     int32_t walkerId = heads[headIndex];
@@ -1176,7 +1167,7 @@ int32_t WalkerFindLinkedType77(
 }
 
 int32_t WalkerFindLinkedType78(
-    const WalkerQueryRecord *walkers, const int16_t *heads,
+    const WalkerRecord *walkers, const int16_t *heads,
     int32_t headIndex)
 {
     int32_t walkerId = heads[headIndex];
@@ -1189,7 +1180,7 @@ int32_t WalkerFindLinkedType78(
 
 /* Complete logical-byte translation of Pharaoh.exe 0x00495D70. */
 uint8_t WalkerHasAnyValueBc(
-    const WalkerQueryRecord *walkers, int32_t walkerId)
+    const WalkerRecord *walkers, int32_t walkerId)
 {
     int32_t index;
     for (index = 0; index < 4; ++index)
@@ -1199,7 +1190,7 @@ uint8_t WalkerHasAnyValueBc(
 
 /* Complete C translation of Pharaoh.exe 0x004B3250. */
 void WalkerDetachSlotLink(
-    WalkerQueryRecord *walkers, int16_t *slotWalkers,
+    WalkerRecord *walkers, int16_t *slotWalkers,
     int32_t walkerId)
 {
     const int16_t slot = walkers[walkerId].slotLinkId;
@@ -1211,12 +1202,12 @@ void WalkerDetachSlotLink(
 
 /* Complete two-callee C translation of Pharaoh.exe 0x004AD350. */
 void EnemyTransportWait(
-    WalkerQueryRecord *walkers, int16_t *slotWalkers,
+    WalkerRecord *walkers, int16_t *slotWalkers,
     int32_t walkerId, int32_t *moving, int16_t riverExitX,
     int16_t riverExitY,
     WaterFarthestOnLine waterFarthestOnLine, void *userData)
 {
-    WalkerQueryRecord *walker = &walkers[walkerId];
+    WalkerRecord *walker = &walkers[walkerId];
     int32_t x;
     int32_t y;
     walker->isGhost = 0;
@@ -1242,10 +1233,10 @@ void EnemyTransportWait(
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004AE1F0. */
 void EnemyWarshipWait(
-    WalkerQueryRecord *walkers, int16_t *slotWalkers,
+    WalkerRecord *walkers, int16_t *slotWalkers,
     int32_t walkerId, int16_t riverEntryX, int16_t riverEntryY)
 {
-    WalkerQueryRecord *walker = &walkers[walkerId];
+    WalkerRecord *walker = &walkers[walkerId];
     walker->waitTicks = (int16_t)((uint16_t)walker->waitTicks - 1u);
     if (walker->waitTicks > 0) return;
     walker->waitTicks = 0;
@@ -1260,11 +1251,11 @@ void EnemyWarshipWait(
 
 /* Complete two-callee C translation of Pharaoh.exe 0x004AE270. */
 void EnemyWarshipMove(
-    WalkerQueryRecord *walkers, int16_t *slotWalkers,
+    WalkerRecord *walkers, int16_t *slotWalkers,
     int32_t walkerId, int32_t *moving,
     ShipMove shipMove, void *userData)
 {
-    WalkerQueryRecord *const walker = &walkers[walkerId];
+    WalkerRecord *const walker = &walkers[walkerId];
     shipMove(userData, walkerId, 0);
     *moving = 1;
     walker->isGhost = 0;
@@ -1275,11 +1266,11 @@ void EnemyWarshipMove(
 
 /* Complete two-callee C translation of Pharaoh.exe 0x004AEC80. */
 void EnemyWarshipLeave(
-    WalkerQueryRecord *walkers, int16_t *slotWalkers,
+    WalkerRecord *walkers, int16_t *slotWalkers,
     int32_t walkerId, int32_t currentWalkerId, int32_t *moving,
     ShipMove shipMove, void *userData)
 {
-    WalkerQueryRecord *const current = &walkers[currentWalkerId];
+    WalkerRecord *const current = &walkers[currentWalkerId];
     shipMove(userData, walkerId, 0);
     *moving = 1;
     if (current->direction == WalkerDirectionReroute) {
@@ -1294,7 +1285,7 @@ void EnemyWarshipLeave(
 
 /* Complete C translation of Pharaoh.exe 0x004A34B0. */
 int32_t WalkerFormationPositiveCount(
-    const WalkerQueryRecord *walkers, int32_t walkerId,
+    const WalkerRecord *walkers, int32_t walkerId,
     const FormationValueRow *formationValues)
 {
     int32_t index, count = 0;
@@ -1306,9 +1297,9 @@ int32_t WalkerFormationPositiveCount(
 
 /* Complete C translation of Pharaoh.exe 0x004B1D50. */
 void WalkerWaitTick(
-    WalkerQueryRecord *walkers, int32_t walkerId)
+    WalkerRecord *walkers, int32_t walkerId)
 {
-    WalkerQueryRecord *walker = &walkers[walkerId];
+    WalkerRecord *walker = &walkers[walkerId];
     if (walker->waitTicks < 0) walker->waitTicks = 0;
     ++walker->waitTicks;
     if (walker->waitTicks > 0x7f) {
@@ -1318,11 +1309,11 @@ void WalkerWaitTick(
 }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x00492580. */
-void ProtestorAction(WalkerQueryRecord *walkers,
+void ProtestorAction(WalkerRecord *walkers,
     int32_t walkerId, const uint8_t *corpseFrameOffsets,
     int32_t corpseImageBase, int32_t protestorImageBase)
 {
-    WalkerQueryRecord *walker = &walkers[walkerId];
+    WalkerRecord *walker = &walkers[walkerId];
     walker->terrainUsage = TerrainUsageRoads;
     ++walker->animationFrame;
     if (walker->animationFrame >= 64u) walker->animationFrame = 0;
@@ -1346,7 +1337,7 @@ void ProtestorAction(WalkerQueryRecord *walkers,
 
 /* Complete C translation of Pharaoh.exe 0x004A34F0. */
 int32_t WalkerFindChainType55(
-    const WalkerQueryRecord *walkers, int32_t walkerId,
+    const WalkerRecord *walkers, int32_t walkerId,
     int32_t *depth)
 {
     int32_t links = 0;
@@ -1363,7 +1354,7 @@ int32_t WalkerFindChainType55(
 
 /* Complete zero-callee C translation of Pharaoh.exe 0x004B54F0. */
 int32_t WalkerChainCount(
-    const WalkerQueryRecord *walkers, const int16_t *walkerIds,
+    const WalkerRecord *walkers, const int16_t *walkerIds,
     int32_t gridOffset)
 {
     int32_t count = 0;
@@ -1377,7 +1368,7 @@ int32_t WalkerChainCount(
 
 /* Complete C translation of Pharaoh.exe 0x004BC620. */
 int32_t WalkerNthActivePlayerType78(
-    const WalkerQueryRecord *walkers, int32_t ordinal,
+    const WalkerRecord *walkers, int32_t ordinal,
     uint8_t currentPlayer)
 {
     int32_t id, found = 1;
@@ -1396,7 +1387,7 @@ int32_t WalkerNthActivePlayerType78(
 
 /* Complete C translation of Pharaoh.exe 0x004B8AA0. */
 void WalkerRecountPlayerNavalTypes(
-    const WalkerQueryRecord *walkers, uint32_t currentPlayer,
+    const WalkerRecord *walkers, uint32_t currentPlayer,
     uint8_t *type77Count, uint8_t *type78Count,
     uint8_t *flaggedType78Count)
 {
@@ -1406,7 +1397,7 @@ void WalkerRecountPlayerNavalTypes(
     *type77Count = 0;
     for (walkerId = 1; walkerId < WalkerRecordCount;
          ++walkerId) {
-        const WalkerQueryRecord *walker = &walkers[walkerId];
+        const WalkerRecord *walker = &walkers[walkerId];
         if (walker->state == WalkerStateUnused || walker->owner != currentPlayer) continue;
         if (walker->type == Warship) {
             ++*type78Count;
@@ -1418,11 +1409,11 @@ void WalkerRecountPlayerNavalTypes(
 }
 
 /* Complete C translation of Pharaoh.exe 0x004D3CC0. */
-void WalkerSaveType78Sources(WalkerQueryRecord *walkers)
+void WalkerSaveType78Sources(WalkerRecord *walkers)
 {
     int32_t id;
     for (id = 1; id < WalkerRecordCount; ++id) {
-        WalkerQueryRecord *w = &walkers[id];
+        WalkerRecord *w = &walkers[id];
         if (w->type == Warship && w->state == WalkerStateAlive && w->actionState != WalkerActionDying) {
             w->savedSourceX = w->x;
             w->savedSourceY = w->y;
@@ -1442,7 +1433,7 @@ uint8_t AnimalIsAmphibiousClimate(
 
 /* Complete C translation of Pharaoh.exe 0x0043EEB0. */
 int32_t MinimapWalkerShipKind(
-    const WalkerQueryRecord *walkers, int32_t walkerId)
+    const WalkerRecord *walkers, int32_t walkerId)
 {
     while (walkerId != 0) {
         const uint8_t type = walkers[walkerId].type;
@@ -1455,11 +1446,11 @@ int32_t MinimapWalkerShipKind(
 }
 
 void WalkerSinkAllShips(
-    WalkerQueryRecord *walkers, BuildingRecord *buildings)
+    WalkerRecord *walkers, BuildingRecord *buildings)
 {
     int32_t walkerId;
     for (walkerId = 1; walkerId < WalkerRecordCount; ++walkerId) {
-        WalkerQueryRecord *ship = &walkers[walkerId];
+        WalkerRecord *ship = &walkers[walkerId];
         if (ship->state == WalkerStateAlive &&
             (ship->type == FishingBoat || ship->type == Transport || ship->type == Warship)) {
             const int32_t buildingId = ship->buildingId;
@@ -1472,7 +1463,7 @@ void WalkerSinkAllShips(
 }
 
 int32_t DeliveryBoyFindBuyer(
-    const WalkerQueryRecord *walkers, int32_t walkerId)
+    const WalkerRecord *walkers, int32_t walkerId)
 {
     int32_t depth;
     int32_t current = walkers[walkerId].leadingWalkerId;
@@ -1495,7 +1486,7 @@ static int32_t WalkerChebyshevDistance(
 }
 
 int32_t WarshipFindEnemyAt(
-    const WalkerQueryRecord *walkers,
+    const WalkerRecord *walkers,
     const WalkerTypeProperties *properties, int32_t currentWalkerId,
     int32_t x, int32_t y, int32_t range,
     int32_t *resultX, int32_t *resultY, int32_t *bestDistance,
@@ -1507,7 +1498,7 @@ int32_t WarshipFindEnemyAt(
     *bestDistance = range;
     for (candidateId = 1; candidateId < WalkerRecordCount;
          ++candidateId) {
-        const WalkerQueryRecord *candidate = &walkers[candidateId];
+        const WalkerRecord *candidate = &walkers[candidateId];
         int32_t distance;
         int32_t score;
         if (candidate->state != WalkerStateAlive || candidate->actionState == WalkerActionDying) continue;
@@ -1545,7 +1536,7 @@ int32_t WarshipFindEnemyAt(
 }
 
 int32_t WarshipFindEnemy(
-    const WalkerQueryRecord *walkers,
+    const WalkerRecord *walkers,
     const WalkerTypeProperties *properties, int32_t walkerId,
     int32_t range, int32_t *resultX, int32_t *resultY,
     int32_t *bestDistance, int32_t *distanceDx, int32_t *distanceDy)
@@ -1618,7 +1609,7 @@ static int32_t *WalkerNameCounter(
     return &counters->bySlot[294 - group];
 }
 
-static void WalkerAssignName(WalkerQueryRecord *walker,
+static void WalkerAssignName(WalkerRecord *walker,
     WalkerNameCounters *counters, int32_t group, int32_t count)
 {
     int32_t *counter = WalkerNameCounter(counters, group);
@@ -1630,11 +1621,11 @@ static void WalkerAssignName(WalkerQueryRecord *walker,
 
 /* Complete zero-callee C translation of Pharaoh.exe 0x004B5AF0. */
 void WalkerNameSet(
-    WalkerQueryRecord *walkers,
+    WalkerRecord *walkers,
     const FormationTotalsRecord formations[50],
     WalkerNameCounters *counters, int32_t walkerId)
 {
-    WalkerQueryRecord *walker = &walkers[walkerId];
+    WalkerRecord *walker = &walkers[walkerId];
     switch (walker->type) {
         case Explosion: case StandardBearer: case Creature: case Seagulls: case ChariotRacer: case FishWalker: case Showman:
             return;
@@ -1773,24 +1764,24 @@ void FerryQueuesClearAll(
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004AD340. */
 void EnemyShipSink(
-    WalkerQueryRecord *walkers, int32_t walkerId)
+    WalkerRecord *walkers, int32_t walkerId)
 {
     WalkerWaitTick(walkers, walkerId);
 }
 
 /* Complete full-EAX one-callee C translation of Pharaoh.exe 0x004A3540. */
 int32_t WalkerTrainLeader(
-    const WalkerQueryRecord *walkers, int32_t walkerId)
+    const WalkerRecord *walkers, int32_t walkerId)
 {
     return WalkerFindChainType55(walkers, walkerId, &walkerId);
 }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x00495D30. */
 void BuyerReturnHome(
-    WalkerQueryRecord walkers[WalkerRecordCount],
+    WalkerRecord walkers[WalkerRecordCount],
     int16_t *slotWalkers, int32_t walkerId)
 {
-    WalkerQueryRecord *walker = &walkers[walkerId];
+    WalkerRecord *walker = &walkers[walkerId];
     walker->actionState = MarketBuyerActionReturnHome;
     walker->destinationX = walker->sourceX;
     walker->destinationY = walker->sourceY;
@@ -1799,7 +1790,7 @@ void BuyerReturnHome(
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004B4760. */
 void WalkerInitScenario(
-    WalkerQueryRecord walkers[WalkerRecordCount],
+    WalkerRecord walkers[WalkerRecordCount],
     int32_t *highestId, int32_t *clearedCounter)
 {
     int32_t walkerId;
@@ -1826,10 +1817,10 @@ void FormationClearAll(
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004B1DA0. */
 void WalkerCombatResumeActivityAfterAttack(
-    WalkerQueryRecord walkers[WalkerRecordCount],
+    WalkerRecord walkers[WalkerRecordCount],
     int16_t *slotWalkers, int32_t walkerId)
 {
-    WalkerQueryRecord *walker = &walkers[walkerId];
+    WalkerRecord *walker = &walkers[walkerId];
     walker->attackerCount = 0;
     walker->actionState = walker->actionStateBeforeWait;
     walker->opponentId = 0;
@@ -1840,12 +1831,12 @@ void WalkerCombatResumeActivityAfterAttack(
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004BF920. */
 void LaborerArriveAtFarm(
-    WalkerQueryRecord walkers[WalkerRecordCount],
+    WalkerRecord walkers[WalkerRecordCount],
     BuildingRecord *buildings,
     const BuildingModelRecord *models,
     int32_t cityLocustsCountdown, int32_t walkerId)
 {
-    WalkerQueryRecord *const walker = &walkers[walkerId];
+    WalkerRecord *const walker = &walkers[walkerId];
     const int32_t destinationId = walker->entertainmentBuildingId;
     const int32_t sourceId = walker->buildingId;
 
@@ -1866,10 +1857,10 @@ void LaborerArriveAtFarm(
 }
 
 uint8_t SphinxWalkerIsWorkingOn(
-    const WalkerQueryRecord *walkers,const int16_t *grid,
+    const WalkerRecord *walkers,const int16_t *grid,
     const int16_t *types,uint32_t walkerType)
 { return SphinxWalkerIsWorkingOnBorrowed(walkers,grid,types,sizeof(*types),walkerType); }
 uint8_t ObeliskWalkerIsWorkingOn(
-    const WalkerQueryRecord *walkers,const int16_t *grid,
+    const WalkerRecord *walkers,const int16_t *grid,
     const int16_t *types,uint32_t walkerType,int32_t buildingId)
 { return ObeliskWalkerIsWorkingOnBorrowed(walkers,grid,types,sizeof(*types),walkerType,buildingId); }

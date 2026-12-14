@@ -37,7 +37,7 @@ static int32_t NormalNameGroup(uint8_t type)
     }
 }
 
-void SavedWalkerNamesRepair(WalkerQueryRecord walkers[2000],
+void SavedWalkerNamesRepair(WalkerRecord walkers[2000],
     const BuildingRecord *buildings,
     const FormationTotalsRecord *formations,
     WalkerNameCounters *counters)
@@ -46,7 +46,7 @@ void SavedWalkerNamesRepair(WalkerQueryRecord walkers[2000],
         285, 287, 286, 288, 284, 283, 282, 281, 300, 301, 302, 303
     };
     for (int32_t id = 1; id < 2000; ++id) {
-        WalkerQueryRecord *const walker = &walkers[id];
+        WalkerRecord *const walker = &walkers[id];
         uint8_t type = walker->type;
         if (type == FestivalPriest) {
             uint8_t replacement;

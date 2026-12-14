@@ -5,7 +5,7 @@
 
 /* Walker actions of table 0x005DC28C that roam around their own building. */
 typedef struct ServiceActionContext {
-    WalkerQueryRecord *walkers;          /* 0x00BCD5F8 */
+    WalkerRecord *walkers;          /* 0x00BCD5F8 */
     const BuildingRecord *buildings; /* 0x007999D8 */
     const int32_t *currentWalker;              /* 0x00D056F8 */
     const int32_t *viewOrientation;            /* 0x00BCA2E0 */

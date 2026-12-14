@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 typedef struct BuildingRecord BuildingRecord;
-typedef struct WalkerQueryRecord WalkerQueryRecord;
+typedef struct WalkerRecord WalkerRecord;
 
 typedef void (*BuildingInfoDrawSprite)(void *userData,
     int32_t imageId, int32_t x, int32_t y);
@@ -21,7 +21,7 @@ typedef struct ClimatePreyRecord {
 } ClimatePreyRecord;
 
 int32_t BuildingInfoWalkerBigImage(
-    const WalkerQueryRecord *walkers,
+    const WalkerRecord *walkers,
     const BuildingRecord *buildings,
     const ClimatePreyRecord climatePrey[3] /* 0x005E4C20 */,
     const WalkerPortraitImages *images,
@@ -34,13 +34,13 @@ void BuildingInfoDrawResourceIcon(
     BuildingInfoDrawSprite drawSprite, void *userData);
 
 void BuildingInfoDrawCarriedGoods(
-    const WalkerQueryRecord *walkers, int32_t walkerId,
+    const WalkerRecord *walkers, int32_t walkerId,
     int32_t x, int32_t y, int32_t resourceSpriteBase,
     int32_t *textWidth, BuildingInfoDrawSprite drawSprite,
     void *userData);
 
 void BuildingInfoDrawWalkerGoods(
-    const WalkerQueryRecord *walkers, int32_t walkerId,
+    const WalkerRecord *walkers, int32_t walkerId,
     int32_t x, int32_t y, int32_t resourceSpriteBase,
     int32_t *textWidth, BuildingInfoDrawSprite drawSprite,
     void *userData);

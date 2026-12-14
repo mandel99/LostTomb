@@ -9,7 +9,7 @@ enum { WalkerRecords = 2000, Grid = 0xe4 };
    dry tile; its sub-tile position and grid offset follow the move. */
 void FloodMoveWalkerToDryTile(FloodEndContext *c, int32_t walkerId)
 {
-    WalkerQueryRecord *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
     int32_t x, y, dx, dy;
 
     if (c->floodDepth[w->gridOffset] >= 0) {
@@ -38,7 +38,7 @@ void FloodsEnd(FloodEndContext *c)
     FloodplainSettingsResetSeason(
         &c->world->settings);
     for (int32_t id = 1; id < WalkerRecords; ++id) {
-        const WalkerQueryRecord *w = &c->walkers[id];
+        const WalkerRecord *w = &c->walkers[id];
         switch (w->type) {
         case TradeShip:
             if (w->actionState == TradeShipActionDocked) {

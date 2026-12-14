@@ -28,26 +28,6 @@ typedef struct ConstructionCancelState {
     uint8_t redrawRequested; /* 0x00E38DCA */
 } ConstructionCancelState;
 
-typedef struct HouseExpansionRecord {
-    uint8_t state;
-    uint8_t reserved[2];
-    uint8_t size;
-    uint8_t houseIsMerged;
-    uint8_t houseSize;
-    int16_t x;
-    int16_t y;
-    uint8_t reserved2[2];
-    int32_t gridOffset;
-    int16_t buildingType;
-    int16_t subtype;
-    uint8_t reserved3[8];
-    int16_t housePopulation;
-    uint8_t reserved4[0x54 - 0x1e];
-    int16_t inventory[12];
-    uint8_t reserved5[0x7e - 0x6c];
-    uint8_t noSpaceToExpand;
-    uint8_t reserved6[BuildingRecordSize - 0x7f];
-} HouseExpansionRecord;
 
 typedef struct WorkshopInputState {
     int32_t *treasury;
@@ -83,7 +63,7 @@ typedef void (*BuildingConstructionAddToMapContext)(void *userData,
 
 void CityRebuildBuildingTilesAndWalkerChains(
     const BuildingRecord buildings[BuildingRecordCount],
-    WalkerQueryRecord walkers[WalkerRecordCount],
+    WalkerRecord walkers[WalkerRecordCount],
     const int32_t *buildingProperties, const int32_t *currentPlayer,
     int32_t *constructionSize,
     BuildingConstructionAddToMapContext addToMap, void *userData);
@@ -132,20 +112,20 @@ void CityRatingsProsperityCap(
     int32_t highestId, const HouseModel *houseModels,
     int32_t *prosperityCap);
 uint32_t BuildingHouseCanExpand(
-    HouseExpansionRecord buildings[BuildingRecordCount],
+    BuildingRecord buildings[BuildingRecordCount],
     const uint32_t *terrain, const int16_t *buildingIds,
     const int32_t directionOffsets[4], const int32_t *tileOffsets,
     const int32_t expansionDeltas[8], int32_t buildingId,
     int32_t tileCount, int32_t *expansionX, int32_t *expansionY);
 int32_t BuildingHouseCollectExpansionStock(
-    HouseExpansionRecord buildings[BuildingRecordCount],
+    BuildingRecord buildings[BuildingRecordCount],
     const uint32_t *terrain, const int16_t *buildingIds,
     const int32_t *tileOffsets, int32_t mapOrigin,
     int32_t expansionX, int32_t expansionY,
     int32_t buildingId, int32_t tileCount,
     uint32_t stockTotals[12]);
 void BuildingHouseRepairMapPosition(
-    HouseExpansionRecord buildings[BuildingRecordCount],
+    BuildingRecord buildings[BuildingRecordCount],
     const int16_t *buildingIds, int32_t buildingId,
     int32_t gridStart, int32_t gridWidth, int32_t gridHeight,
     int32_t gridBorderSize, uint32_t *repairAttempts,
@@ -156,7 +136,7 @@ int32_t BuildingMaintenanceGetClosestBurningRuin(
     int32_t x, int32_t y, FireSearchState *search);
 uint32_t BuildingAdvisorOptionCategory(uint32_t buildingType);
 int32_t LaborerPyramidSetLayoutTarget(
-    WalkerQueryRecord walkers[WalkerRecordCount],
+    WalkerRecord walkers[WalkerRecordCount],
     const BuildingRecord buildings[BuildingRecordCount],
     int32_t walkerId, int32_t buildingId, int32_t pyramidStyle,
     const int32_t *mastabaFirstPartBySize,
@@ -167,25 +147,25 @@ int32_t BuildingIsWaterLiftFootprint(
     const int32_t footprintOffsets[4], int32_t gridOffset);
 uint8_t LibraryMonumentWorkerActive(
     BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t buildingId);
+    const WalkerRecord *walkers, int32_t buildingId);
 uint8_t CaesareumMonumentWorkerActive(
     BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t buildingId);
+    const WalkerRecord *walkers, int32_t buildingId);
 uint8_t MausoleumMonumentWorkerActive(
     BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t buildingId);
+    const WalkerRecord *walkers, int32_t buildingId);
 uint8_t SunTempleMonumentWorkerActive(
     BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t buildingId);
+    const WalkerRecord *walkers, int32_t buildingId);
 uint8_t LighthouseMonumentWorkerActive(
     BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t buildingId);
+    const WalkerRecord *walkers, int32_t buildingId);
 uint8_t AbuSimbelMonumentWorkerActive(
     BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t buildingId); /* 0x00401B40 */
+    const WalkerRecord *walkers, int32_t buildingId); /* 0x00401B40 */
 void BuildingDestinationCountersRebuild(
     BuildingRecord buildings[BuildingRecordCount],
-    const WalkerQueryRecord walkers[WalkerRecordCount]);
+    const WalkerRecord walkers[WalkerRecordCount]);
 int32_t BuildingStoresTreasuryFunds(
     const BuildingRecord *buildings, int32_t buildingId);
 int32_t BuildingWorkshopAddInput(
@@ -213,7 +193,7 @@ uint8_t SunTempleAccessTile(
     const BuildingRecord *buildings, int32_t buildingId,
     const SunTemplePartDefinition *partDefinitions,
     int32_t *x, int32_t *y);
-bool ShipIsDocked(const WalkerQueryRecord *walkers,
+bool ShipIsDocked(const WalkerRecord *walkers,
     const BuildingRecord *buildings, int32_t walkerId);
 void ConstructionFerryCancel(int32_t *constructionState,
     BuildingRecord *buildings, int32_t buildingId);
@@ -235,19 +215,19 @@ int32_t ShipwrightOrderRank(
     const ShipwrightOrderRecord *orders);
 int32_t ShipFindBestDock(
     const BuildingRecord buildings[BuildingRecordCount],
-    const WalkerQueryRecord walkers[WalkerRecordCount],
+    const WalkerRecord walkers[WalkerRecordCount],
     const ShipwrightOrderRecord *orders, int32_t walkerId);
 typedef void (*BuildingTileResolver)(void *context, int32_t x,
     int32_t y, uint8_t size, int16_t *resultX, int16_t *resultY);
 void TransportAssignDock(
     const BuildingRecord buildings[BuildingRecordCount],
-    WalkerQueryRecord walkers[WalkerRecordCount],
+    WalkerRecord walkers[WalkerRecordCount],
     const ShipwrightOrderRecord *orders, int16_t *slotWalkers,
     int32_t selectedWalkerId, int32_t walkerId,
     BuildingTileResolver resolveTile, void *resolveContext);
 int32_t ShipwrightBoatDestination(
     BuildingRecord buildings[BuildingRecordCount],
-    const WalkerQueryRecord walkers[WalkerRecordCount],
+    const WalkerRecord walkers[WalkerRecordCount],
     uint32_t boatType);
 void BuildingToggleOrdersView(BuildingRecord *buildings,
     int32_t buildingId, uint8_t *redrawRequested);
@@ -341,13 +321,13 @@ int32_t HouseCheckDesirability(
     const BuildingRecord *buildings,
     const HouseModel *houseModels, int32_t id);
 void EntertainerUpdateShowDays(
-    const WalkerQueryRecord *walkers,
+    const WalkerRecord *walkers,
     BuildingRecord *buildings, int32_t walkerId);
 int32_t FormationLegionAtBuilding(
     const int16_t *buildingIdGrid,
     const BuildingRecord *buildings, int32_t gridOffset);
 void GameTickUpdateTombMaterialRequests(
-    const WalkerQueryRecord walkers[WalkerRecordCount],
+    const WalkerRecord walkers[WalkerRecordCount],
     const BuildingRecord buildings[BuildingRecordCount],
     uint8_t *smallRoyalTombRequest, uint8_t *mediumRoyalTombRequest,
     uint8_t *largeRoyalTombRequest, uint8_t *grandRoyalTombRequest);

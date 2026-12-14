@@ -10,4 +10,4 @@
  * native result is AL only. */
 uint8_t ShipwrightBoatNeeded(
     BuildingRecord *buildings,
-    const WalkerQueryRecord *walkers, int32_t *walkerType);
+    const WalkerRecord *walkers, int32_t *walkerType);

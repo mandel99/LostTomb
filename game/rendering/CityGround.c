@@ -42,7 +42,7 @@ static int NeighborOccludes(CityGroundContext *c,uint32_t tile)
     b->originX!=0 && b->pyramidRamp1Height<=3)return 1;
  int32_t id=c->walkerIds[tile];
  while(id>0) {
-  const WalkerQueryRecord *w=&c->walkers[id];
+  const WalkerRecord *w=&c->walkers[id];
   if(w->isGhost==0) {
    switch(w->type) {case Charioteer:case EnemyChariot:case EnemyChariot50:case EgyptianChariot:case KingdomSoldier:return 1;default:break;}
   }

@@ -11,7 +11,7 @@
 
 typedef struct WorkCampContext {
     BuildingRecord *buildings;
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     WalkerCreateContext *walkerCreate;
     RoadAccessContext *roadAccess;     /* resultX/resultY = 0x00D3B4E4/0x00D3B4E0 */
     const IndustryQueryContext *industry;

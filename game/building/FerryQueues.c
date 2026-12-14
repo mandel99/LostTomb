@@ -5,9 +5,9 @@ _Static_assert(sizeof(BuildingRecord)==264 &&
     offsetof(BuildingRecord,linkedFerryBuildingId)==196 &&
     offsetof(BuildingRecord,ferryQueueId)==202 &&
     sizeof(FerryQueueRecord)==224 &&
-    sizeof(WalkerQueryRecord)==388 &&
-    offsetof(WalkerQueryRecord,actionStateBeforeWait)==16 &&
-    offsetof(WalkerQueryRecord,actionState)==56,
+    sizeof(WalkerRecord)==388 &&
+    offsetof(WalkerRecord,actionStateBeforeWait)==16 &&
+    offsetof(WalkerRecord,actionState)==56,
     "native ferry queues and actor fields");
 
 void FerryQueueRelease(FerryContext *c,int32_t building)

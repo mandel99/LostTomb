@@ -3,7 +3,7 @@
 #include "walker/ProjectilePath.h"
 #include "scenario/PlayerRecord.h"
 typedef struct ProjectileTargetLive {
-    const WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    const WalkerRecord *walkers; /* 0x00BCD5F8 */
     const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     int32_t *distanceLimit; /* 0x00BCD5EC */

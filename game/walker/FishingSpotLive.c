@@ -1,13 +1,13 @@
 #include "walker/FishingSpotLive.h"
 #include <stddef.h>
-_Static_assert(offsetof(WalkerQueryRecord,fishingRestTicks)==0x92 && offsetof(WalkerQueryRecord,isBoat)==0x76,
+_Static_assert(offsetof(WalkerRecord,fishingRestTicks)==0x92 && offsetof(WalkerRecord,isBoat)==0x76,
     "fishing spot walker fields");
 
 enum { FishingSpotFrames = 24, FishingSpotBaseRest = 25 };
 
 void WalkerFishingSpotActionLive(const FishingSpotLive *c)
 {
-    WalkerQueryRecord *w = &c->walkers[*c->currentWalker];
+    WalkerRecord *w = &c->walkers[*c->currentWalker];
     w->isGhost = 0;
     w->isBoat = 1;
     w->cartImageId = 0;

@@ -3,9 +3,9 @@
 #include "runtime/PlatformMeasureSpeed.h"
 #include "scenario/PlayerRecord.h"
 
-_Static_assert(sizeof(WalkerQueryRecord) == 388 &&
-    offsetof(WalkerQueryRecord, phraseId) == 0x7d &&
-    offsetof(WalkerQueryRecord, phraseGroup) == 0x131,
+_Static_assert(sizeof(WalkerRecord) == 388 &&
+    offsetof(WalkerRecord, phraseId) == 0x7d &&
+    offsetof(WalkerRecord, phraseGroup) == 0x131,
     "native info action walker phrase bytes");
 
 static int32_t SignedBits(uint32_t value)
@@ -109,7 +109,7 @@ void BuildingInfoActionsNextPhrase(
 {
     static const uint8_t phraseGroups[8] = {8, 13, 2, 1, 11, 5, 1, 10};
     const uint32_t selected = (uint32_t)c->window->selectedWalkerIndex;
-    WalkerQueryRecord *walker =
+    WalkerRecord *walker =
         &c->walkers[c->window->walkerIds[selected]];
     const uint8_t categoryByte = walker->phraseId;
     const int32_t old = categoryByte <= INT8_MAX ? categoryByte :

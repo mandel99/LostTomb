@@ -7,7 +7,7 @@
 #include "scenario/PlayerRecord.h"
 
 typedef struct WalkerServiceDispatch {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     BuildingRecord *buildings; /* 0x007999D8 */
     const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */

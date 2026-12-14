@@ -1,14 +1,14 @@
 #include "walker/ServiceRoamLive.h"
 #include "walker/WalkerMotionIds.h"
 #include <stddef.h>
-_Static_assert(offsetof(WalkerQueryRecord,roamChoseDestination)==0x46,"roam flags");
+_Static_assert(offsetof(WalkerRecord,roamChoseDestination)==0x46,"roam flags");
 static int32_t NextCounter(int32_t n) {return (int32_t)((uint32_t)n+1u);}
-static void Rotate(WalkerQueryRecord *w) {
+static void Rotate(WalkerRecord *w) {
     int8_t d=(int8_t)(w->direction+w->roamTurnDirection);
     w->direction=(uint8_t)(d>6?WalkerDirectionTop:d<0?WalkerDirectionLeft:d);
 }
 void WalkerServiceRoamLive(const ServiceRoamContext *c,int32_t id,int32_t steps) {
-    WalkerQueryRecord *w=&c->walkers[id];
+    WalkerRecord *w=&c->walkers[id];
     int32_t counter=0;
     if(!w->roamChoseDestination) {
         *c->movementScratch=1;
@@ -29,7 +29,7 @@ void WalkerServiceRoamLive(const ServiceRoamContext *c,int32_t id,int32_t steps)
             if(c->prepareEax(c->userData,id,0)) return;
             int32_t count=(int32_t)WalkerServiceChoicesLive(c->choices,w->gridOffset,(uint32_t)id);
             if(count<=0) {
-                WalkerQueryRecord *cur=&c->walkers[*c->currentWalker];cur->roamLength=cur->maxRoamLength;return;
+                WalkerRecord *cur=&c->walkers[*c->currentWalker];cur->roamLength=cur->maxRoamLength;return;
             }
             const uint32_t *q=c->choices->choices;
             if(count==1) {
@@ -62,7 +62,7 @@ void WalkerServiceRoamLive(const ServiceRoamContext *c,int32_t id,int32_t steps)
             w->routeProgress=(int16_t)((uint16_t)w->routeProgress+1u);
             w->previousDirection=w->direction;w->progressOnTile=0;
         }
-        WalkerMovementAdvanceTick(c->movement,id);
+        WalkerMovementAdvanceTick(c->walkers,id);
         if(w->progressOnTile==8) WalkerMoveToNextTile(c->motion,id);
     }
 }

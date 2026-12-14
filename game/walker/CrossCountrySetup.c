@@ -3,13 +3,13 @@
 #include "map/TerrainQueries.h"
 #include "walker/WalkerMotionIds.h"
 
-_Static_assert(offsetof(WalkerQueryRecord,crossCountrySetup)==0x4e,"cross-country target");
-_Static_assert(offsetof(WalkerQueryRecord,crossCountrySetup.error)==0x56,"cross-country error");
-_Static_assert(offsetof(WalkerQueryRecord,crossCountrySetup.axis)==0x58,"cross-country axis");
+_Static_assert(offsetof(WalkerRecord,crossCountrySetup)==0x4e,"cross-country target");
+_Static_assert(offsetof(WalkerRecord,crossCountrySetup.error)==0x56,"cross-country error");
+_Static_assert(offsetof(WalkerRecord,crossCountrySetup.axis)==0x58,"cross-country axis");
 
 /* Reuse current/old MenuDragActorMove.c. WORD stores and signed comparisons
  * are distinct: the error arithmetic observes only the low WORD result. */
-void WalkerCrossCountrySetup(WalkerQueryRecord *walker,
+void WalkerCrossCountrySetup(WalkerRecord *walker,
     int32_t fromX,int32_t fromY,int32_t targetX,int32_t targetY,int32_t mode)
 {
     uint32_t dx,dy,error;

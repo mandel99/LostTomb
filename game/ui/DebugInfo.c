@@ -154,16 +154,16 @@ void DebugWalkerDraw(const DebugWalkerContext *s)
     WalkerNumber(c,dockers,dockersText,8,panelY+0x148);
 }
 
-_Static_assert(sizeof(WalkerQueryRecord) == 0x184 &&
-    offsetof(WalkerQueryRecord,type) == 0x0a &&
-    offsetof(WalkerQueryRecord,state) == 0x0e &&
-    offsetof(WalkerQueryRecord,owner) == 0x0f &&
-    offsetof(WalkerQueryRecord,crossCountryX) == 0x4a &&
-    offsetof(WalkerQueryRecord,crossCountryY) == 0x4c &&
-    offsetof(WalkerQueryRecord,buildingId) == 0x5a &&
-    offsetof(WalkerQueryRecord,targetBuildingId) == 0x5c &&
-    offsetof(WalkerQueryRecord,reserved6) + 2 == 0x64 &&
-    offsetof(WalkerQueryRecord,isGhost) == 0x65,
+_Static_assert(sizeof(WalkerRecord) == 0x184 &&
+    offsetof(WalkerRecord,type) == 0x0a &&
+    offsetof(WalkerRecord,state) == 0x0e &&
+    offsetof(WalkerRecord,owner) == 0x0f &&
+    offsetof(WalkerRecord,crossCountryX) == 0x4a &&
+    offsetof(WalkerRecord,crossCountryY) == 0x4c &&
+    offsetof(WalkerRecord,buildingId) == 0x5a &&
+    offsetof(WalkerRecord,targetBuildingId) == 0x5c &&
+    offsetof(WalkerRecord,reserved6) + 2 == 0x64 &&
+    offsetof(WalkerRecord,isGhost) == 0x65,
     "native figure debug record views");
 
 _Static_assert(offsetof(HouseModel,health) == 0x24,

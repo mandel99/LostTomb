@@ -27,6 +27,6 @@ typedef struct ReedGathererLive {
     const int32_t *carryImage; /* 0x00F55E2C */
     const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
     BuildingRecord *buildings; /* 0x007999D8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } ReedGathererLive;
 void WalkerReedGathererActionLive(const ReedGathererLive *c); /* 0x004AC9F0 */

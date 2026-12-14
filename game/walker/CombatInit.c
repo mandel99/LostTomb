@@ -9,21 +9,21 @@
 
 _Static_assert(sizeof(WalkerTypeProperties) == 0x38, "native walker property stride");
 
-_Static_assert(offsetof(WalkerQueryRecord, unusedCombatCell) == 0x124 &&
-    offsetof(WalkerQueryRecord, marchTilesMoved) == 0x134 &&
-    offsetof(WalkerQueryRecord, hunterBuildingId) == 0x138 &&
-    offsetof(WalkerQueryRecord, fastRunTileLimit) == 0x140 &&
-    offsetof(WalkerQueryRecord, framesPerImage) == 0x144 &&
-    offsetof(WalkerQueryRecord, frameTick) == 0x148 &&
-    offsetof(WalkerQueryRecord, combatAttack) == 0x150 &&
-    offsetof(WalkerQueryRecord, movementPhase) == 0x154 &&
-    offsetof(WalkerQueryRecord, combatAttackBonus) == 0x158 &&
+_Static_assert(offsetof(WalkerRecord, unusedCombatCell) == 0x124 &&
+    offsetof(WalkerRecord, marchTilesMoved) == 0x134 &&
+    offsetof(WalkerRecord, hunterBuildingId) == 0x138 &&
+    offsetof(WalkerRecord, fastRunTileLimit) == 0x140 &&
+    offsetof(WalkerRecord, framesPerImage) == 0x144 &&
+    offsetof(WalkerRecord, frameTick) == 0x148 &&
+    offsetof(WalkerRecord, combatAttack) == 0x150 &&
+    offsetof(WalkerRecord, movementPhase) == 0x154 &&
+    offsetof(WalkerRecord, combatAttackBonus) == 0x158 &&
     offsetof(CityRecord, boatsOut) == 0x49a0,
     "combat init fields keep the native offsets");
 
 void WalkerInitCombat(WalkerCombatInitContext *c, int32_t walkerId)
 {
-    WalkerQueryRecord *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
     CityRecord *player =
         c->players + *c->currentPlayer;
 

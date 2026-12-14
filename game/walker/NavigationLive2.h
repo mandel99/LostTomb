@@ -2,7 +2,7 @@
 #include "building/TypeQueries.h"
 #include "walker/ModelTypes.h"
 typedef struct WalkerNavigationLive2 {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     BuildingRecord *buildings; /* 0x007999D8 */
     const uint8_t *marks; /* 0x00EBAB20 (0x004800B0) */
     const int32_t *origin,*width,*height; /* 0x00BCA2D8 0x00BCA2D0 0x00BCA2D4 */

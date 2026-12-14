@@ -10,13 +10,13 @@ enum {    MaxRoam = 640,
     WalkGroup = 45, CorpseGroup = 46, DouseGroup = 47, /* 0x00F55D1C, 0x00F55D24, 0x00F55D2C */
     DouseSound = 0x9D, DouseFrames = 36 };
 
-static WalkerQueryRecord *Current(const FiremanLive *c)
+static WalkerRecord *Current(const FiremanLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
 
 /* Start the trip across country to (x, y). */
-static void LeaveFor(const FiremanLive *c, WalkerQueryRecord *w, int16_t x, int16_t y)
+static void LeaveFor(const FiremanLive *c, WalkerRecord *w, int16_t x, int16_t y)
 {
     w->actionState = FiremanActionLeaving;
     w->destinationX = x;
@@ -29,7 +29,7 @@ static void LeaveFor(const FiremanLive *c, WalkerQueryRecord *w, int16_t x, int1
 /* Walk back along the road from the tile found by the road search. */
 static int ReturnHome(const FiremanLive *c, const BuildingRecord *home)
 {
-    WalkerQueryRecord *w;
+    WalkerRecord *w;
     if (!c->roadWithin(c->userData, home->x, home->y, home->size, 2)) {
         Current(c)->state = WalkerStateDead;
         return 0;
@@ -42,7 +42,7 @@ static int ReturnHome(const FiremanLive *c, const BuildingRecord *home)
     return 1;
 }
 
-static void Douse(const FiremanLive *c, WalkerQueryRecord *w)
+static void Douse(const FiremanLive *c, WalkerRecord *w)
 {
     BuildingRecord *fire = &c->buildings[w->entertainmentBuildingId];
     int32_t dx, dy, direction;
@@ -70,7 +70,7 @@ static void Douse(const FiremanLive *c, WalkerQueryRecord *w)
 
 void WalkerFiremanActionLive(const FiremanLive *c)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     const int32_t homeId = w->buildingId;
     const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     const BuildingRecord *home = &c->buildings[homeId];

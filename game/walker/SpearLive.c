@@ -6,8 +6,8 @@
 #include "walker/WalkerStateIds.h"
 _Static_assert(offsetof(NativeLegionRecord,layoutActive05a)==0x5a && offsetof(NativeLegionRecord,strength)==0x7a &&
     offsetof(NativeLegionRecord,missileAttackTimeout)==0x5e && offsetof(NativeLegionRecord,enemyType)==0x6a &&
-    offsetof(WalkerQueryRecord,progressOnTile)==0x39 && offsetof(WalkerQueryRecord,maximumHitPoints)==0x12c &&
-    offsetof(WalkerQueryRecord,damage)==0x1d && offsetof(WalkerQueryRecord,owner)==0x0f &&
+    offsetof(WalkerRecord,progressOnTile)==0x39 && offsetof(WalkerRecord,maximumHitPoints)==0x12c &&
+    offsetof(WalkerRecord,damage)==0x1d && offsetof(WalkerRecord,owner)==0x0f &&
     offsetof(NativeLegionRecord,direction)==0x6b && offsetof(NativeLegionRecord,movementMode)==0x2a &&
     offsetof(NativeLegionRecord,strengthClass)==4,"spear fields");
 
@@ -20,9 +20,9 @@ static const WalkerTypeProperties *TypeStats(const SpearLive *c, int32_t type)
     return WalkerTypeStatsRow(c->walkerTypeStats, type);
 }
 
-static void SpearHit(const SpearLive *c, WalkerQueryRecord *w, int32_t target, int32_t shooter, int32_t shooterFormation)
+static void SpearHit(const SpearLive *c, WalkerRecord *w, int32_t target, int32_t shooter, int32_t shooterFormation)
 {
-    WalkerQueryRecord *t = &c->walkers[target];
+    WalkerRecord *t = &c->walkers[target];
     int32_t targetFormation = t->formationIndex, type = t->type, bonus = 0, maxDamage = 0, defense, attacker, attack, damage;
     int32_t fromStats = 1; /* the native slot is always written before use */
     NativeLegionRecord *f;
@@ -96,7 +96,7 @@ static void SpearHit(const SpearLive *c, WalkerQueryRecord *w, int32_t target, i
 void WalkerSpearActionLive(const SpearLive *c)
 {
     int32_t id = *c->currentWalker, hit, target, shooter, shooterFormation, direction;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     w->useCrossCountry = 1;
     if (++w->progressOnTile > SpearMaxTicks) w->state = WalkerStateDead;
     hit = c->moveCrossCountry(c->userData, id, 4);

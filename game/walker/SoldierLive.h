@@ -42,7 +42,7 @@ typedef struct SoldierLive {
     const uint8_t *frameTables;       /* 0x005D048C */
     const FigureModelRecord *figureModels; /* 0x007090CC */
     ArmyFormation *formations;  /* 0x00BCB9C8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } SoldierLive;
 
 /* Byte copies of the pinned EXE tables the soldier action reads. */

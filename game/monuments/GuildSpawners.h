@@ -2,13 +2,14 @@
 
 #include <stdint.h>
 #include "building/BuildingRecord.h"
+#include "walker/WalkerRecord.h"
 
 /* Native state for the monument guild walker spawners 0x004612C0,
    0x00461490, 0x004615D0 and 0x00461720. Callees owned elsewhere are
    host-bound operations. */
 typedef struct GuildSpawnContext {
     BuildingRecord *buildings;            /* 0x007999D8, stride 0x108 */
-    uint8_t *walkers;              /* 0x00BCD5F8, stride 0x184 */
+    WalkerRecord *walkers;              /* 0x00BCD5F8, stride 0x184 */
     const uint8_t *models;         /* 0x00705EA4, stride 40 */
     const int32_t *roadX;         /* 0x00D3B4E4 */
     const int32_t *roadY;         /* 0x00D3B4E0 */

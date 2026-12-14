@@ -16,7 +16,7 @@ typedef struct ShipSellOperations {
 
 typedef struct ShipSellContext {
     const BuildingRecord *buildings;
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     const EmpireCityRecord *cities;    /* 0x0077DE00, routeId BYTE +4 */
     int32_t *routeTraded;                    /* 0x0077592C, [route * 36 + resource] */
     const int32_t *exportLimits;             /* 0x00775810 */

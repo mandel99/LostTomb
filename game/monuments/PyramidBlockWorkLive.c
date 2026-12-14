@@ -1,9 +1,9 @@
 #include "monuments/PyramidBlockWorkLive.h"
 #include "walker/WalkerTypeIds.h"
-static void Finish(WalkerQueryRecord *w,uint8_t failed){w->actionState=failed;w->pyramidWalkMode=0;}
+static void Finish(WalkerRecord *w,uint8_t failed){w->actionState=failed;w->pyramidWalkMode=0;}
 static void Travel(const PyramidBlockWorkContext *c,int32_t walker,uint8_t ready,uint8_t select)
 {
-    WalkerQueryRecord *w=&c->walkers[walker];
+    WalkerRecord *w=&c->walkers[walker];
     w->actionState=ready;
     const int32_t dest=PyramidNextWorkPiece(c->buildings,w->monumentToBuilding,c->workSegments);
     MonumentWorkerBeginTravel(c->motion,walker,dest,(uint16_t)w->monumentToPosition,select);
@@ -12,7 +12,7 @@ static void Travel(const PyramidBlockWorkContext *c,int32_t walker,uint8_t ready
 void PyramidBlockWorkTickLive(const PyramidBlockWorkContext *c,int32_t part,int32_t walker)
 {
     BuildingRecord *b=&c->buildings[part];
-    WalkerQueryRecord *w=&c->walkers[walker];
+    WalkerRecord *w=&c->walkers[walker];
     uint8_t failed=0,ready=0,travelling=0;
     if(w->type==StoneMason){failed=12;ready=16;travelling=15;}
     else if(w->type==Bricklayer){failed=9;ready=9;travelling=15;}

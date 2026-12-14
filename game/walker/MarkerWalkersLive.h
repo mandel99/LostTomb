@@ -13,7 +13,7 @@ typedef struct MapFlagLive {
     const int32_t *gridOrigin; /* 0x00BCA2D8 */
     const uint8_t *scenario; /* 0x007848D8, scenario metadata chunk */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } MapFlagLive;
 void WalkerMapFlagActionLive(const MapFlagLive *c); /* 0x00494800 */
 
@@ -29,7 +29,7 @@ typedef struct WaterDriftLive {
     const int32_t *resultY; /* 0x00D3B4E0 */
     const int32_t *gridOrigin; /* 0x00BCA2D8 */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } WaterDriftLive;
 void WalkerWaterDriftActionLive(const WaterDriftLive *c); /* 0x0049B610 */
 
@@ -47,7 +47,7 @@ typedef struct FormationSentryLive {
     int32_t *imageDirection; /* 0x00E94E00 */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
     const uint8_t *corpseOffsets; /* 0x005D048C */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } FormationSentryLive;
 void WalkerFormationSentryActionLive(const FormationSentryLive *c); /* 0x00499010 */
 /* River boat walker (Pharaoh.exe 0x00494B30, type 37): a hidden boat waits at
@@ -69,6 +69,6 @@ typedef struct RiverBoatLive {
     const int32_t *sailFrames; /* 0x005DC7EC, 12 entries */
     const int32_t *rowFrames; /* 0x005DC81C, 24 entries */
     const int32_t *raftFrames; /* 0x005DC87C, 24 entries, -1 hides */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } RiverBoatLive;
 void WalkerRiverBoatActionLive(const RiverBoatLive *c); /* 0x00494B30 */

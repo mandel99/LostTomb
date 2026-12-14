@@ -1,11 +1,11 @@
 #include "walker/ExplosionLive.h"
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,useCrossCountry)==0x0c &&
-    offsetof(WalkerQueryRecord,state)==0x0e &&
-    offsetof(WalkerQueryRecord,progressOnTile)==0x39 &&
-    offsetof(WalkerQueryRecord,crossCountrySetup.speedMultiplier)==0x59 &&
-    offsetof(WalkerQueryRecord,shipOrder)==0x15c,
+_Static_assert(offsetof(WalkerRecord,useCrossCountry)==0x0c &&
+    offsetof(WalkerRecord,state)==0x0e &&
+    offsetof(WalkerRecord,progressOnTile)==0x39 &&
+    offsetof(WalkerRecord,crossCountrySetup.speedMultiplier)==0x59 &&
+    offsetof(WalkerRecord,shipOrder)==0x15c,
     "explosion walker fields");
 
 enum {
@@ -17,7 +17,7 @@ enum {
 void WalkerExplosionActionLive(const ExplosionLive *c)
 {
     int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     int32_t group, frames, ticks;
     w->useCrossCountry = 1;
     if (w->shipOrder != 0) {

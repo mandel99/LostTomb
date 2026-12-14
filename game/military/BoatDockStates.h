@@ -7,7 +7,7 @@
 
 
 typedef struct BoatDockContext {
-    WalkerQueryRecord *walkers;                  /* 0x00BCD5F8 */
+    WalkerRecord *walkers;                  /* 0x00BCD5F8 */
     const WalkerTypeProperties *properties;      /* 0x007090CC */
     BuildingRecord *buildings;                 /* 0x007999D8 */
     const int32_t *mapResultX;                        /* 0x00D3B4E4 */

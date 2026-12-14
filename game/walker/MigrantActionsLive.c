@@ -18,12 +18,12 @@
 
 _Static_assert(sizeof(WalkerTypeProperties) == 56 &&
     offsetof(WalkerTypeProperties, speed) == 0x20, "native walker properties");
-_Static_assert(offsetof(WalkerQueryRecord, displacedPeople) == 0x64 &&
-    offsetof(WalkerQueryRecord, isGhost) == 0x65 &&
-    offsetof(WalkerQueryRecord, targetBuildingId) == 0x5c &&
-    offsetof(WalkerQueryRecord, terrainUsage) == 0x72 &&
-    offsetof(WalkerQueryRecord, cartOffsetX) == 0x6c &&
-    offsetof(WalkerQueryRecord, cartImageId) == 0x180, "native walker fields");
+_Static_assert(offsetof(WalkerRecord, displacedPeople) == 0x64 &&
+    offsetof(WalkerRecord, isGhost) == 0x65 &&
+    offsetof(WalkerRecord, targetBuildingId) == 0x5c &&
+    offsetof(WalkerRecord, terrainUsage) == 0x72 &&
+    offsetof(WalkerRecord, cartOffsetX) == 0x6c &&
+    offsetof(WalkerRecord, cartImageId) == 0x180, "native walker fields");
 _Static_assert(offsetof(BuildingRecord, housePopulation) == 0x1c &&
     offsetof(BuildingRecord, housePopulationRoom) == 0x1e &&
     offsetof(BuildingRecord, distanceFromEntry) == 0x20 &&
@@ -48,7 +48,7 @@ static const uint8_t corpseOffsets[64] = {
 static const int8_t cartOffsets[8][2] = {
     {13, -7}, {18, -1}, {12, 7}, {0, 11}, {-13, 6}, {-18, -1}, {-13, -7}, {0, -12}};
 
-static WalkerQueryRecord *Current(const MigrantActionContext *c)
+static WalkerRecord *Current(const MigrantActionContext *c)
 {
     return &c->walkers[*c->currentWalker];
 }
@@ -58,17 +58,17 @@ static int32_t Group(const MigrantActionContext *c, int32_t index)
     return c->imageGroups[index][0];
 }
 
-static int Swept(const MigrantActionContext *c, const WalkerQueryRecord *w)
+static int Swept(const MigrantActionContext *c, const WalkerRecord *w)
 {
     return MapSweepHasPassed(*c->sweepCountdown, *c->sweepStart, w->x) != 0;
 }
 
-static int InWater(const MigrantActionContext *c, const WalkerQueryRecord *w)
+static int InWater(const MigrantActionContext *c, const WalkerRecord *w)
 {
     return (c->terrain[w->gridOffset] & TerrainFlagWater) != 0 && c->waterTileByte[w->gridOffset] == 0;
 }
 
-static void AdvanceFrame(WalkerQueryRecord *w)
+static void AdvanceFrame(WalkerRecord *w)
 {
     w->animationFrame = (uint8_t)(w->animationFrame + 1u);
     if (w->animationFrame >= 12) w->animationFrame = 0;
@@ -84,7 +84,7 @@ static int32_t ImageDirection(const MigrantActionContext *c)
 
 static void SwimImage(const MigrantActionContext *c)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     const int32_t base = Group(c, Swept(c, w) ? GroupSwimSwept : GroupSwim);
     w->imageId = base + (int32_t)(w->animationFrame / 3u) * 8 + *c->imageDirection;
     w->cartImageId = 0;
@@ -92,7 +92,7 @@ static void SwimImage(const MigrantActionContext *c)
 
 static void DrownImage(const MigrantActionContext *c)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     if (w->waitTicks < 33) {
         w->imageId = Group(c, Swept(c, w) ? GroupDrownSwept : GroupDrown) +
             w->waitTicks / 3 + *c->imageDirection / 8;
@@ -105,18 +105,18 @@ static void DrownImage(const MigrantActionContext *c)
 
 static void CorpseImage(const MigrantActionContext *c, int32_t base)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     w->imageId = Group(c, base) + corpseOffsets[(w->waitTicks / 2) & 63];
 }
 
 static void WalkImage(const MigrantActionContext *c, int32_t base)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     w->imageId = Group(c, base) + (int32_t)w->animationFrame * 8 + *c->imageDirection;
 }
 
 /* 0x004B4220 towards the walker's destination tile. */
-static void CrossCountryToDestination(WalkerQueryRecord *w)
+static void CrossCountryToDestination(WalkerRecord *w)
 {
     WalkerCrossCountrySetup(w, w->crossCountryX, w->crossCountryY,
         w->destinationX * 15, w->destinationY * 15, 0);
@@ -159,7 +159,7 @@ static uint32_t RoadNear(const MigrantActionContext *c, int32_t x, int32_t y,
     return MapRoadExistsWithinDistance(c->road, x, y, size, distance);
 }
 
-static void SetRoadDestination(const MigrantActionContext *c, WalkerQueryRecord *w)
+static void SetRoadDestination(const MigrantActionContext *c, WalkerRecord *w)
 {
     w->destinationX = (int16_t)*c->road->resultX;
     w->destinationY = (int16_t)*c->road->resultY;
@@ -173,7 +173,7 @@ static const CityRecord *Player(const MigrantActionContext *c)
 void WalkerImmigrantAction(const MigrantActionContext *c)
 {
     const int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     const int32_t speed = c->properties[w->type].speed;
     const int32_t home = w->targetBuildingId;
     BuildingRecord *b = &c->buildings[home];
@@ -261,7 +261,7 @@ void WalkerImmigrantAction(const MigrantActionContext *c)
 void WalkerEmigrantAction(const MigrantActionContext *c)
 {
     const int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     const int32_t speed = c->properties[w->type].speed;
     int32_t direction;
     int water;
@@ -339,7 +339,7 @@ void WalkerEmigrantAction(const MigrantActionContext *c)
 /* Claim the house for the homeless walker and head for its road. */
 static void GoToHouse(const MigrantActionContext *c, int32_t id, int32_t house)
 {
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     c->buildings[house].immigrantWalkerId = (int16_t)id;
     w->targetBuildingId = (int16_t)house;
     w->actionState = MigrantActionWalking;
@@ -355,7 +355,7 @@ static uint32_t HouseRoad(const MigrantActionContext *c, int32_t house)
 
 static void HomelessEnter(const MigrantActionContext *c, int32_t id)
 {
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     const int32_t house = w->targetBuildingId;
     BuildingRecord *b = &c->buildings[house];
     int32_t capacity;
@@ -372,7 +372,7 @@ static void HomelessEnter(const MigrantActionContext *c, int32_t id)
 void WalkerHomelessAction(const MigrantActionContext *c)
 {
     const int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     const int32_t speed = c->properties[w->type].speed;
     const int water = InWater(c, w);
     int32_t house;

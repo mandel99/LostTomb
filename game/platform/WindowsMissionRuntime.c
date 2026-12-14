@@ -2042,8 +2042,7 @@ int32_t WindowsMissionRuntimeGameFrame(
             .edges=saved->view.edges,.random=saved->view.random,
             .desirability=(const int8_t *)SavedSceneNativeAddress(saved,0x00AC2D4Cu,1),
             .buildings=saved->view.buildings,
-            /* 0x00BCD600 is eight bytes into the walker records. */
-            .walkers=(const uint8_t *)(const void *)saved->view.walkers+8,
+            .walkers=saved->view.walkers,
             .modelWorkers=(const uint8_t *)(const void *)&h->buildingModels[0].laborers,
             .imageGroups=(const int32_t (*)[2])(const void *)h->spriteTags, /* 0x00F55BB0 */
             .sizeOffsets={overlayTileOffsets,overlayTileOffsets+4,

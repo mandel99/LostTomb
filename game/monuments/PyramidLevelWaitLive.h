@@ -2,7 +2,7 @@
 #include "monuments/PyramidConstruction.h"
 #include "monuments/Stages.h"
 typedef struct PyramidLevelWaitLiveState {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     BuildingRecord *buildings; /* 0x007999D8 */
     const int32_t *gridStart; /* 0x00BCA2D8 */
     const int16_t *buildingGrid; /* 0x00B4E6FC */

@@ -24,14 +24,14 @@ static int32_t PartKind(const MonumentJobObject *job, int32_t part)
 static uint8_t CarrierReady(MonumentLaborerContext *c, int32_t partner,
     uint8_t busyAction)
 {
-    WalkerQueryRecord *p = &c->walkers[partner];
+    WalkerRecord *p = &c->walkers[partner];
     const int32_t lead = p->leadingWalkerId;
 
     if (p->type != StoneMason || p->actionState != CarrierWaiting) {
         return 0;
     }
     if (lead != 0) {
-        const WalkerQueryRecord *l = &c->walkers[lead];
+        const WalkerRecord *l = &c->walkers[lead];
         const uint8_t a = l->actionState;
         if (l->state != WalkerStateUnused && l->type == Laborer &&
                 (a == 6 || a == 7 || a == 0x0f || a == 0x10 || a == busyAction) &&
@@ -48,7 +48,7 @@ static uint8_t CarrierReady(MonumentLaborerContext *c, int32_t partner,
 static uint8_t FetchMaterial(MonumentLaborerContext *c, int32_t buildingId,
     int32_t walkerId, int32_t partner, int32_t resource)
 {
-    WalkerQueryRecord *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
     const int32_t source = StorageFindSource(c->storage, buildingId, resource, 1);
 
     if (source == 0) {
@@ -67,7 +67,7 @@ static uint8_t FetchMaterial(MonumentLaborerContext *c, int32_t buildingId,
     return 1;
 }
 
-static void SendWorker(WalkerQueryRecord *w, BuildingRecord *site,
+static void SendWorker(WalkerRecord *w, BuildingRecord *site,
     int32_t walkerId)
 {
     if (w->type == Carpenter || w->type == StoneMason) {
@@ -88,7 +88,7 @@ uint8_t LibraryCheckWorkForWalker(void *object, int32_t buildingId,
     const MonumentCheckObject *o = object;
     MonumentLaborerContext *c = o->c;
     BuildingRecord *b = &c->buildings[buildingId];
-    WalkerQueryRecord *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
     int32_t targetId = buildingId;
     BuildingRecord *t;
     int32_t kind;
@@ -157,11 +157,11 @@ uint8_t LibraryCheckWorkForWalker(void *object, int32_t buildingId,
 static uint8_t CheckPartWork(const MonumentCheckObject *o, int32_t buildingId,
     int32_t walkerId, uint8_t assign, uint8_t busyAction, uint8_t rootStageResource,
     int32_t (*findWork)(const MonumentWorkAssignment *,
-        const BuildingRecord *, const WalkerQueryRecord *, int32_t, int32_t))
+        const BuildingRecord *, const WalkerRecord *, int32_t, int32_t))
 {
     MonumentLaborerContext *c = o->c;
     const BuildingRecord *b = &c->buildings[buildingId];
-    WalkerQueryRecord *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
 
     if (PartKind(o->job, b->subtype) != 0) {
         return 0;

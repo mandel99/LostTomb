@@ -4,23 +4,23 @@
 #include "walker/TerrainUsageIds.h"
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,terrainUsage)==0x72 && offsetof(WalkerQueryRecord,isGhost)==0x65 &&
-    offsetof(WalkerQueryRecord,cartImageId)==0x180 && offsetof(WalkerQueryRecord,slotLinkId)==0x3a &&
-    offsetof(WalkerQueryRecord,targetBuildingId)==0x5c && offsetof(BuildingRecord,farmProgress)==0x54 &&
+_Static_assert(offsetof(WalkerRecord,terrainUsage)==0x72 && offsetof(WalkerRecord,isGhost)==0x65 &&
+    offsetof(WalkerRecord,cartImageId)==0x180 && offsetof(WalkerRecord,slotLinkId)==0x3a &&
+    offsetof(WalkerRecord,targetBuildingId)==0x5c && offsetof(BuildingRecord,farmProgress)==0x54 &&
     offsetof(BuildingRecord,immigrantWalkerId)==0x2e && offsetof(BuildingRecord,distanceFromEntry)==0x20,
     "locust walker layout");
 
 enum {   RouteReached = 8, RouteFinished = 9, RouteLost = 10,
     SwarmGroup = 689, EatGroup = 691 /* 0x00F5713C, 0x00F5714C */ };
 
-static WalkerQueryRecord *Current(const LocustLive *c)
+static WalkerRecord *Current(const LocustLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
 
 static void Travel(const LocustLive *c, BuildingRecord *farm, int32_t speed)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
 
     w->isGhost = 0;
     c->move(c->userData, *c->currentWalker, speed);
@@ -40,7 +40,7 @@ static void Travel(const LocustLive *c, BuildingRecord *farm, int32_t speed)
     }
 }
 
-static void Eat(const LocustLive *c, WalkerQueryRecord *w, BuildingRecord *farm)
+static void Eat(const LocustLive *c, WalkerRecord *w, BuildingRecord *farm)
 {
     int32_t countdown = *c->locustCountdown, width, r;
 
@@ -58,7 +58,7 @@ static void Eat(const LocustLive *c, WalkerQueryRecord *w, BuildingRecord *farm)
 
 void WalkerLocustActionLive(const LocustLive *c)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     BuildingRecord *farm;
     int32_t speed;
 

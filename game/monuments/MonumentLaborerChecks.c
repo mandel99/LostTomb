@@ -9,6 +9,7 @@
 #include "walker/TerrainUsageIds.h"
 #include "commerce/ResourceIds.h"
 #include "building/BuildingStateIds.h"
+#include "building/BuildingRecord.h"
 
 enum {
     
@@ -27,7 +28,7 @@ static void SetTombPoints(BuildingRecord *b, int32_t v)
     b->royalTombStock = v;
 }
 
-static void SendTo(WalkerQueryRecord *w, const BuildingRecord *target)
+static void SendTo(WalkerRecord *w, const BuildingRecord *target)
 {
     w->destinationX = target->roadAccessX;
     w->destinationY = target->roadAccessY;
@@ -43,7 +44,7 @@ uint8_t AbuSimbelCheckWorkerAssignment(MonumentLaborerContext *c,
     MonumentJobObject *o = c->abuSimbel;
     const int32_t rootId = buildingId - c->buildings[buildingId].subtype;
     BuildingRecord *root = &c->buildings[rootId];
-    WalkerQueryRecord *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
     const int32_t stage = o->stageByPart[root->subtype * 13];
 
     if (stage < 0 || stage > 11 || o->blocked(o->self, buildingId) != 0) {
@@ -111,7 +112,7 @@ int32_t AbuSimbelFindWorkForLaborer(MonumentLaborerContext *c, int32_t walkerId)
 uint8_t RoyalTombCheckWorkForWalker(MonumentLaborerContext *c,
     MonumentJobObject *tomb, int32_t buildingId, int32_t walkerId, uint8_t assign)
 {
-    WalkerQueryRecord *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
     const uint8_t laborer = w->type == Laborer;
     BuildingRecord *b = &c->buildings[buildingId];
 
@@ -148,7 +149,7 @@ uint8_t RoyalTombCheckWorkForWalker(MonumentLaborerContext *c,
         if (TombPoints(root) < SpotCost) {
             return 0;
         }
-        spot = RoyalTombPartFindSpot((const RoyalTombLaborerRecord *)(const void *)c->buildings,
+        spot = RoyalTombPartFindSpot((const BuildingRecord *)(const void *)c->buildings,
             c->walkers, tomb->entries, buildingId, walkerId);
         if (spot == 0) {
             return 0;
@@ -223,7 +224,7 @@ enum {
 
 
 static void MausoleumSend(MonumentLaborerContext *c, BuildingRecord *b,
-    WalkerQueryRecord *w, int32_t walkerId, uint8_t action)
+    WalkerRecord *w, int32_t walkerId, uint8_t action)
 {
     w->actionState = action;
     b->monumentWorkerId = walkerId;
@@ -240,7 +241,7 @@ uint8_t MausoleumCheckWorkForWalker(MonumentLaborerContext *c,
     int32_t buildingId, int32_t walkerId, uint8_t assign)
 {
     BuildingRecord *b = &c->buildings[buildingId];
-    WalkerQueryRecord *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
     const uint8_t isU = w->type == Laborer;
     const uint8_t isO = w->type == Carpenter;
     const uint8_t isQ = w->type == StoneMason;
@@ -295,7 +296,7 @@ uint8_t MausoleumCheckWorkForWalker(MonumentLaborerContext *c,
     }
     if (isU) {
         const int32_t carrier = (int32_t)b->monumentWorkerId;
-        WalkerQueryRecord *q;
+        WalkerRecord *q;
         int32_t lead;
 
         if (MausoleumMonumentWorkerActive(c->buildings, c->walkers, buildingId) == 0) {
@@ -307,7 +308,7 @@ uint8_t MausoleumCheckWorkForWalker(MonumentLaborerContext *c,
         }
         lead = q->leadingWalkerId;
         if (lead != 0) {
-            const WalkerQueryRecord *l = &c->walkers[lead];
+            const WalkerRecord *l = &c->walkers[lead];
             const uint8_t a = l->actionState;
             if (l->state != WalkerStateUnused && l->type == Laborer &&
                     (a == 6 || a == 7 || a == 15 || a == 16 || a == 26) &&
@@ -401,7 +402,7 @@ enum {
 };
 
 /* Destination of a monument worker; `wait` also clears the wait ticks. */
-static void SunSend(BuildingRecord *b, WalkerQueryRecord *w, int32_t walkerId,
+static void SunSend(BuildingRecord *b, WalkerRecord *w, int32_t walkerId,
     uint8_t action, int wait)
 {
     w->actionState = action;
@@ -424,9 +425,9 @@ static uint8_t SunActive(MonumentLaborerContext *c, int32_t buildingId)
 static uint8_t SunFetch(MonumentLaborerContext *c, int32_t buildingId, int32_t walkerId,
     uint8_t assign, uint8_t terrainUsage)
 {
-    WalkerQueryRecord *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
     const int32_t carrier = (int32_t)c->buildings[buildingId].monumentWorkerId;
-    WalkerQueryRecord *q;
+    WalkerRecord *q;
     int32_t lead, source;
 
     if (SunActive(c, buildingId) == 0) {
@@ -435,7 +436,7 @@ static uint8_t SunFetch(MonumentLaborerContext *c, int32_t buildingId, int32_t w
     q = &c->walkers[carrier];
     lead = q->leadingWalkerId;
     if (lead != 0) {
-        const WalkerQueryRecord *l = &c->walkers[lead];
+        const WalkerRecord *l = &c->walkers[lead];
         const uint8_t a = l->actionState;
         if (l->state != WalkerStateUnused && l->type == Laborer &&
                 (a == 6 || a == 7 || a == 15 || a == 16 || a == 23) && l->leadingWalkerId == carrier) {
@@ -470,7 +471,7 @@ static uint8_t SunFetch(MonumentLaborerContext *c, int32_t buildingId, int32_t w
 static uint8_t SunCarrierOrFetch(MonumentLaborerContext *c, BuildingRecord *b,
     int32_t buildingId, int32_t walkerId, uint8_t assign, uint8_t isU, uint8_t terrainUsage)
 {
-    WalkerQueryRecord *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
 
     if (!isU) {
         if (SunActive(c, buildingId) != 0 || w->type != StoneMason) {
@@ -502,7 +503,7 @@ uint8_t SunTempleCheckWorkForWalker(MonumentLaborerContext *c,
     int32_t buildingId, int32_t walkerId, uint8_t assign)
 {
     BuildingRecord *b = &c->buildings[buildingId];
-    WalkerQueryRecord *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
     const uint8_t isU = w->type == Laborer;
     const uint32_t bits = c->buildings[buildingId - b->subtype].complexProgressFlags;
     const int32_t phase = b->monumentStage;

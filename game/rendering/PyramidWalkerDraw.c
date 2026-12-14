@@ -18,7 +18,7 @@ static void Part(const PyramidWalkerDrawContext *c,int32_t id,
 void PyramidWalkerPixelOffset(PyramidWalkerDrawContext *c,
     int32_t id,int32_t *outX,int32_t *outY)
 {
-    const WalkerQueryRecord *f=&c->walkers[id];
+    const WalkerRecord *f=&c->walkers[id];
     int32_t previous=f->crossCountryX,previousHeight=f->crossCountryY;
     int32_t target=f->monumentToBuilding,height=f->monumentToPosition;
     int32_t ax,ay;

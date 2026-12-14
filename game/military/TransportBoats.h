@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include "military/EnemyShipQueries.h"
 #include "walker/RecordQueries.h"
+#include "walker/WalkerRecord.h"
 
 /* Native formation record (0x00BCB9C8, stride 0x90) as the transport ship
    code reads it. */
@@ -27,7 +28,7 @@ _Static_assert(sizeof(TransportFormation) == 0x90 &&
     "transport formation view must keep the native offsets");
 
 typedef struct TransportContext {
-    NavalWalker *walkers;                    /* 0x00BCD5F8 */
+    WalkerRecord *walkers;                    /* 0x00BCD5F8 */
     TransportFormation *formations;          /* 0x00BCB9C8 */
     const WalkerTypeProperties *properties;  /* 0x007090CC, stride 0x38 */
     const int32_t *gridOrigin;                     /* 0x00BCA2D8 */
@@ -57,7 +58,7 @@ typedef struct TransportContext {
 int32_t TransportLegionReady(const TransportContext *, int32_t walkerId);
 int32_t FormationLegionIsOnShip(
     const int16_t formationWalkers[16],
-    const WalkerQueryRecord *walkers);
+    const WalkerRecord *walkers);
 /* 0x004A4470 */
 void TransportLegionBoard(const TransportContext *, int32_t formationId);
 /* 0x004A44F0 */

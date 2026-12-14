@@ -28,7 +28,7 @@ typedef struct WalkerPhraseResult {
 } WalkerPhraseResult;
 
 typedef struct WalkerPhraseContext {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8, 388-byte saved walkers */
+    WalkerRecord *walkers; /* 0x00BCD5F8, 388-byte saved walkers */
     BuildingRecord *buildings; /* 0x007999D8, 264-byte buildings */
     volatile CityRecord *players; /* 0x00EA1870 */
     const volatile uint32_t *currentPlayer; /* 0x00EAAC28 */

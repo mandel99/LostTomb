@@ -156,7 +156,7 @@ void CheatHippoStomp(const CheatHippoStompContext *c)
         const int32_t walker = c->create(c->userData, 1, HippoType,
             c->offsets[n].x + *c->tileX, c->offsets[n].y + *c->tileY,
             (int8_t)(c->random->values->seed1 & 7));
-        WalkerQueryRecord *const w = &c->walkers[walker];
+        WalkerRecord *const w = &c->walkers[walker];
         w->actionState = HippoAction;
         w->formationIndex = (int16_t)formation;
         w->waitTicks = HippoWait;

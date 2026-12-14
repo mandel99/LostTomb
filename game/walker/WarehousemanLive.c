@@ -10,10 +10,10 @@
 #include "walker/TerrainUsageIds.h"
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,entertainmentBuildingId)==0x5e &&
-    offsetof(WalkerQueryRecord,carriedAmount)==0x74 &&
-    offsetof(WalkerQueryRecord,carrierStockIndex)==0x7a && offsetof(WalkerQueryRecord,waitReason)==0x66 &&
-    offsetof(WalkerQueryRecord,cartOffsetX)==0x6c && offsetof(WalkerQueryRecord,cartImageId)==0x180,
+_Static_assert(offsetof(WalkerRecord,entertainmentBuildingId)==0x5e &&
+    offsetof(WalkerRecord,carriedAmount)==0x74 &&
+    offsetof(WalkerRecord,carrierStockIndex)==0x7a && offsetof(WalkerRecord,waitReason)==0x66 &&
+    offsetof(WalkerRecord,cartOffsetX)==0x6c && offsetof(WalkerRecord,cartImageId)==0x180,
     "warehouseman layout");
 
 enum {     StorageYardPart = 0x49,
@@ -37,7 +37,7 @@ static int32_t PlayerStop(const WarehousemanLive *c, int32_t resource)
         + *c->currentPlayer)->resourceStockpiled[resource];
 }
 
-static WalkerQueryRecord *Current(const WarehousemanLive *c)
+static WalkerRecord *Current(const WarehousemanLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
@@ -169,7 +169,7 @@ int32_t BuildingRequestDestinationLive(const WarehousemanLive *c, int32_t walker
 void WalkerWarehousemanUnloadLive(const WarehousemanLive *c, int32_t amount,
     int32_t walker, int32_t network, int32_t finish)
 {
-    WalkerQueryRecord *w = &c->walkers[walker];
+    WalkerRecord *w = &c->walkers[walker];
     BuildingRecord *b = Bld(c, w->entertainmentBuildingId);
     const int16_t type = b->buildingType;
     int16_t load;
@@ -220,16 +220,16 @@ static int32_t PickupAmount(int32_t resource)
     return HeavyCart(resource) || resource == Weapons || resource == Chariots ? 100 : 400;
 }
 
-static void RouteEnd(const WarehousemanLive *c, WalkerQueryRecord *w)
+static void RouteEnd(const WarehousemanLive *c, WalkerRecord *w)
 {
     if (w->direction == RouteFinished) c->detachSlot(c->userData, *c->currentWalker);
     else if (w->direction == RouteLost) w->state = WalkerStateDead;
 }
 
 /* Moves the cart; returns the walker when its route reached the target. */
-static WalkerQueryRecord *Travel(const WarehousemanLive *c, int32_t speed)
+static WalkerRecord *Travel(const WarehousemanLive *c, int32_t speed)
 {
-    WalkerQueryRecord *w;
+    WalkerRecord *w;
 
     c->cartImage(c->userData, *c->currentWalker);
     c->move(c->userData, *c->currentWalker, speed);
@@ -241,7 +241,7 @@ static WalkerQueryRecord *Travel(const WarehousemanLive *c, int32_t speed)
 
 static void HeadTo(const WarehousemanLive *c, int32_t building, uint8_t action)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
 
     w->entertainmentBuildingId = (int16_t)building;
     w->actionState = action;
@@ -250,7 +250,7 @@ static void HeadTo(const WarehousemanLive *c, int32_t building, uint8_t action)
     w->destinationY = (int16_t)*c->resultY;
 }
 
-static void HeadHome(const WarehousemanLive *c, WalkerQueryRecord *w)
+static void HeadHome(const WarehousemanLive *c, WalkerRecord *w)
 {
     w->destinationX = w->sourceX;
     w->destinationY = w->sourceY;
@@ -258,7 +258,7 @@ static void HeadHome(const WarehousemanLive *c, WalkerQueryRecord *w)
 }
 
 /* The loading states 16 and 21 and the granary state 19 share the outcome. */
-static void Loaded(const WarehousemanLive *c, WalkerQueryRecord *w, uint8_t next)
+static void Loaded(const WarehousemanLive *c, WalkerRecord *w, uint8_t next)
 {
     if (w->carriedAmount == 0) {
         w->resourceId = 0;
@@ -272,7 +272,7 @@ static void Loaded(const WarehousemanLive *c, WalkerQueryRecord *w, uint8_t next
     HeadHome(c, w);
 }
 
-static void Withdraw(const WarehousemanLive *c, WalkerQueryRecord *w, uint8_t next)
+static void Withdraw(const WarehousemanLive *c, WalkerRecord *w, uint8_t next)
 {
     const int32_t resource = w->carrierStockIndex, amount = PickupAmount(resource);
     const int32_t taken = c->storageWithdraw(c->userData, (int32_t)*c->currentPlayer,
@@ -286,7 +286,7 @@ static void Withdraw(const WarehousemanLive *c, WalkerQueryRecord *w, uint8_t ne
 /* State 8 of a granary walker: fetch food it gets or deliver its load. */
 static void GranaryIdle(const WarehousemanLive *c, int32_t home, int32_t network)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     int32_t found;
 
     if (w->resourceId == ResourceNone) {
@@ -331,7 +331,7 @@ static void GranaryIdle(const WarehousemanLive *c, int32_t home, int32_t network
 /* State 8 of a yard walker; returns 0 when the walker was removed. */
 static int YardIdle(const WarehousemanLive *c, int32_t home, int32_t network)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     int32_t found, first = 0, second = 0, firstPercent = 100, secondPercent = 100;
     int32_t firstSource = 0, secondSource = 0, resource;
 
@@ -377,7 +377,7 @@ static int YardIdle(const WarehousemanLive *c, int32_t home, int32_t network)
 
 static int Idle(const WarehousemanLive *c, int32_t id, int32_t network)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     const int32_t home = w->buildingId;
     const BuildingRecord *b = Bld(c, home);
     int16_t type;
@@ -396,7 +396,7 @@ static int Idle(const WarehousemanLive *c, int32_t id, int32_t network)
 
 static void UnloadAt(const WarehousemanLive *c, int32_t network)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     const int32_t target = w->entertainmentBuildingId;
     int32_t amount;
 
@@ -428,7 +428,7 @@ static void UnloadAt(const WarehousemanLive *c, int32_t network)
 
 static void Image(const WarehousemanLive *c)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     int32_t dir = (int8_t)w->direction < 8 ? (int8_t)w->direction : (int8_t)w->previousDirection;
 
     dir -= *c->orientation;
@@ -455,7 +455,7 @@ static void Image(const WarehousemanLive *c)
 void WalkerWarehousemanActionLive(const WarehousemanLive *c)
 {
     const int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     int32_t network, home, amount;
 

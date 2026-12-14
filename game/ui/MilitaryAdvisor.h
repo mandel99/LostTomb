@@ -3,6 +3,7 @@
 #include "ui/WindowDrawOperations.h"
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
+#include "walker/WalkerRecord.h"
 
 /* Scenario request list 0x00785D70 walked through 0x0044BAF0 (thiscall);
    request WORD +0 id, +4 type, +0x1C city, +0x30 state. */
@@ -40,7 +41,7 @@ typedef struct MilitaryAdvisorContext {
     const int16_t *returnRect, *recallRect; /* 0x005C4EC8/0x005C4EE4 */
     uint8_t *recallShown;            /* 0x005F8518 */
     /* Navy page. */
-    uint8_t *walkers;                 /* 0x00BCD5F8, stride 0x184 */
+    WalkerRecord *walkers;                 /* 0x00BCD5F8, stride 0x184 */
     const BuildingRecord *buildings;         /* 0x007999D8, stride 0x108 */
     int32_t *shipCount;              /* 0x00F53DD0 */
     const int32_t *shipImage;        /* 0x00F56694 */

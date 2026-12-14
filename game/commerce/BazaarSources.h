@@ -3,6 +3,7 @@
 #include <stdint.h>
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
+#include "walker/WalkerRecord.h"
 
 typedef struct BazaarSourceOperations {
     void *userData;
@@ -13,7 +14,7 @@ typedef struct BazaarSourceOperations {
 
 typedef struct BazaarSourceContext {
     BuildingRecord *buildings;                  /* 0x007999D8, stride 0x108 */
-    const uint8_t *walkers;              /* 0x00BCD5F8, stride 0x184, home WORD +0x5A */
+    const WalkerRecord *walkers;              /* 0x00BCD5F8, stride 0x184, home WORD +0x5A */
     const uint8_t *storages;             /* 0x007900BC, stride 0xC4: id WORD +0, used +4, policy +6 */
     const int32_t *storageCount;        /* 0x0078D788 */
     const CityRecord *players;              /* 0x00EA1870 */

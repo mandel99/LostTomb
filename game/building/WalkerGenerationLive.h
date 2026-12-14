@@ -13,7 +13,7 @@
  * state and original helper owners. */
 typedef struct WalkerGenerationLiveState {
     BuildingRecord *buildings; /* 0x007999D8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     const BuildingModelRecord *models; /* 0x00705EA4 */
     const int32_t *highestBuilding; /* 0x0078D790 */
     int32_t *soldiersAvailable; /* 0x00BCB9AC */

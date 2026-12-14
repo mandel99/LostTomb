@@ -17,7 +17,7 @@ typedef struct EnemySoldierLive {
     const uint8_t *corpseOffsets; /* 0x005D048C */
     const uint8_t *missileOffsets; /* 0x005D058C */
     const NativeLegionRecord *formations; /* 0x00BCB9C8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } EnemySoldierLive;
 
 void WalkerEnemyArcherActionLive(const EnemySoldierLive *c); /* 0x00497DC0, type 43 */

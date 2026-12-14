@@ -3,7 +3,7 @@
 /* 0x00495C10 */
 uint32_t BuyerSetDestination(const BuyerDestinationContext *c,int32_t walker,int32_t building)
 {
-    WalkerQueryRecord *w=&c->walkers[walker];
+    WalkerRecord *w=&c->walkers[walker];
     const BuildingRecord *b=&c->buildings[building];
     w->actionState=MarketBuyerActionToSource;
     w->entertainmentBuildingId=(int16_t)building; /* native +0x5e */

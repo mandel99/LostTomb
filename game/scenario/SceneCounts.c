@@ -9,8 +9,8 @@ _Static_assert(offsetof(BuildingRecord, immigrantWalkerId) == 0x2e &&
     offsetof(BuildingRecord, activeShowCount) == 0xa6 &&
     offsetof(BuildingRecord, templeUpgrade) == 0xa9 &&
     offsetof(BuildingRecord, boatWalkerId) == 0xb4 &&
-    offsetof(WalkerQueryRecord, state) == 0x0e &&
-    offsetof(WalkerQueryRecord, entertainmentBuildingId) == 0x5e,
+    offsetof(WalkerRecord, state) == 0x0e &&
+    offsetof(WalkerRecord, entertainmentBuildingId) == 0x5e,
     "native count cleanup fields");
 
 /* Literal slots in the two36-DWORD arrays, including native holes. */

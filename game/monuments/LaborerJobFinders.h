@@ -10,7 +10,7 @@
 
 typedef struct LaborerJobContext {
     PyramidSummaryContext *summary;     /* buildings, style, part counts, worker claims */
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     const int32_t *rampCounts;                /* 0x00570070 */
     const PyramidRampEntry (*ramps)[48]; /* 0x005F3878 */
     const int32_t *mastabaFirstPartBySize, *pyramidFirstPartBySize; /* 0x005F5498, 0x005F3878 */

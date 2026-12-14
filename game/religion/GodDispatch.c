@@ -14,6 +14,7 @@
 #include "building/BuildingStateIds.h"
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
+#include "walker/WalkerRecord.h"
 
 enum {
     WalkerSlots = 2000,
@@ -61,14 +62,14 @@ static int32_t PartCount(const GodEffectContext *c, uint8_t variant)
 }
 
 /* Celebrant counter slots: DWORD index from 0x00D0569C. */
-static void SequenceNext(GodEffectContext *c, GodEffectWalker *w,
+static void SequenceNext(GodEffectContext *c, WalkerRecord *w,
     int32_t slot, int32_t group, int32_t limit)
 {
     int32_t *counter = &c->celebrantCounters[slot];
 
-    w->sequence = (int16_t)*counter;
+    w->nameId = (int16_t)*counter;
     ++*counter;
-    w->graphicGroup = group;
+    w->nameGroup = group;
     if (*counter > limit) {
         *counter = 0;
     }
@@ -78,7 +79,7 @@ static void SequenceNext(GodEffectContext *c, GodEffectWalker *w,
 void UniqueBuildingSpawnCelebrant(GodEffectContext *c, int32_t buildingId)
 {
     BuildingRecord *b = &c->buildings[buildingId];
-    GodEffectWalker *w;
+    WalkerRecord *w;
     int32_t walkerId;
     uint8_t variant;
 
@@ -90,7 +91,7 @@ void UniqueBuildingSpawnCelebrant(GodEffectContext *c, int32_t buildingId)
     b->walkerId = (int16_t)walkerId;
     w = &c->walkers[walkerId];
     w->actionState = FestivalPriestActionCreated;
-    w->homeBuilding = (int16_t)buildingId;
+    w->buildingId = (int16_t)buildingId;
     w->waitTicks = 0;
     switch (b->buildingType) {
     case Bandstand: case Conservatory:
@@ -113,14 +114,14 @@ void UniqueBuildingSpawnCelebrant(GodEffectContext *c, int32_t buildingId)
         variant = 0x28;
         break;
     }
-    w->variant = variant;
+    w->resourceId = variant;
     /* Native cases 5 and 0x1E are unreachable from the variants above. */
     switch (variant) {
     case 0x0f: SequenceNext(c, w, 8, 0x107, 0x1f); break;
     case 0x10: SequenceNext(c, w, 7, 0x108, 0x1f); break;
     case 0x11: SequenceNext(c, w, 6, 0x109, 0x0f); break;
     case 0x1b:
-        switch (BuildingGroupIndex(Records(c), w->homeBuilding)) {
+        switch (BuildingGroupIndex(Records(c), w->buildingId)) {
         case Osiris: SequenceNext(c, w, 5, 0x10a, 0x0f); break;
         case Ra: SequenceNext(c, w, 4, 0x10b, 0x0f); break;
         case Ptah: SequenceNext(c, w, 3, 0x10c, 0x0f); break;
@@ -205,20 +206,20 @@ void MonumentHurryWork(GodEffectContext *c, int32_t months)
             continue;
         }
         for (int32_t walkerId = 1; walkerId < WalkerSlots; ++walkerId) {
-            GodEffectWalker *w = &c->walkers[walkerId];
+            WalkerRecord *w = &c->walkers[walkerId];
             const uint8_t type = w->type;
 
             if (w->state == WalkerStateUnused) {
                 continue;
             }
             if (type == Laborer) {
-                if (w->pyramidPart < id) {
+                if (w->destinationBuildingId < id) {
                     continue;
                 }
             } else if (type != StoneMason && type != Carpenter && type != Bricklayer && type != SledPuller) {
                 continue;
             }
-            if (w->pyramidPart < PartCount(c, b->pyramidSizeVariant) + id) {
+            if (w->destinationBuildingId < PartCount(c, b->pyramidSizeVariant) + id) {
                 w->actionState = WalkerActionDying;
                 WalkerDetachFromTile(c->tileChain, walkerId);
             }
@@ -460,7 +461,7 @@ static void ReligionManagerMajorWrath(GodEffectContext *c, int32_t god)
             return;
         }
         Post(c, MessageWrathOfSethShips);
-        WalkerSinkAllShips((WalkerQueryRecord *)(void *)c->walkers, Records(c));
+        WalkerSinkAllShips(c->walkers, Records(c));
         return;
     default:
         Post(c, MessageWrathOfBast);

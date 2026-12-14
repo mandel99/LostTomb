@@ -35,7 +35,7 @@ typedef struct TooltipHoverLive {
     const int16_t *walkerGrid; /* 0x00B350DC */
     const int16_t *buildingGrid; /* 0x00B4E6FC */
     const uint32_t *terrainGrid; /* 0x00AF598C */
-    const WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    const WalkerRecord *walkers; /* 0x00BCD5F8 */
     const BuildingRecord *buildings; /* 0x007999D8 */
     const int32_t *advisor; /* 0x00605A44 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */

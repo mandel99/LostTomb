@@ -10,6 +10,7 @@
 #include "walker/WalkerMotionIds.h"
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
+#include "walker/WalkerRecord.h"
 
 static CityRecord *CurrentCity(const LifecycleContext *c)
 {
@@ -283,15 +284,15 @@ __declspec(noinline) void BuildingSpawnDust(LifecycleContext *c, int32_t x, int3
         const int32_t id = WalkerCreate(c->walkerCreate, (uint8_t)*c->currentPlayer,
             Explosion, center + x, y + center, WalkerDirectionTop);
         if (id != 0) {
-            LifecycleWalker *w = &c->walkers[id];
-            w->crossX = (int16_t)(w->crossX + pixel);
-            w->crossY = (int16_t)(w->crossY + pixel);
+            WalkerRecord *w = &c->walkers[id];
+            w->crossCountryX = (int16_t)(w->crossCountryX + pixel);
+            w->crossCountryY = (int16_t)(w->crossCountryY + pixel);
             w->destinationX = (int16_t)(w->destinationX + c->dustOffsets[i].dx);
             w->destinationY = (int16_t)(w->destinationY + c->dustOffsets[i].dy);
-            WalkerCrossCountrySetup((WalkerQueryRecord *)(void *)w, w->crossX,
-                w->crossY, pixel + w->destinationX * 15, pixel + w->destinationY * 15, 0);
-            w->crossAxis = c->dustFlags[i].direction;
-            w->crossShort = (uint32_t)(c->dustFlags[i].direction < 3);
+            WalkerCrossCountrySetup(w, w->crossCountryX,
+                w->crossCountryY, pixel + w->destinationX * 15, pixel + w->destinationY * 15, 0);
+            w->crossCountrySetup.speedMultiplier = c->dustFlags[i].direction;
+            w->dustIsSlow = (uint32_t)(c->dustFlags[i].direction < 3);
         }
     }
     if (collapse) {

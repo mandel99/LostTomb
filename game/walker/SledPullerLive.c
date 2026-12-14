@@ -2,13 +2,13 @@
 #include "walker/WalkerActionIds.h"
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,leadingWalkerId)==0x68 && offsetof(WalkerQueryRecord,resourceId)==0x0b,
+_Static_assert(offsetof(WalkerRecord,leadingWalkerId)==0x68 && offsetof(WalkerRecord,resourceId)==0x0b,
     "sled puller fields");
 
 enum { LeaderSled = 0x55, LeaderOverseer = 0x60, SledWaiting = 6, SledUnloading = 0x1d,
     };
 
-static int32_t SledLeaderKeepsPuller(const WalkerQueryRecord *leader)
+static int32_t SledLeaderKeepsPuller(const WalkerRecord *leader)
 {
     if (leader->type == LeaderSled) {
         switch (leader->actionState) {
@@ -29,7 +29,7 @@ static int32_t SledLeaderKeepsPuller(const WalkerQueryRecord *leader)
 void WalkerSledPullerActionLive(const SledPullerLive *c)
 {
     int32_t position = 0, sled, id, direction;
-    WalkerQueryRecord *w, *s;
+    WalkerRecord *w, *s;
     sled = c->sledOfPuller(c->userData, *c->currentWalker, &position);
     id = *c->currentWalker;
     w = &c->walkers[id];

@@ -25,7 +25,7 @@ enum {
     LionSit = 668, ScorpionWalk = 669
 };
 
-static WalkerQueryRecord *Current(const PredatorLive *c)
+static WalkerRecord *Current(const PredatorLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
@@ -63,7 +63,7 @@ static int LeaveForSpot(const PredatorLive *c, const int32_t (*offsets)[2], int1
     const ArmyFormation *formation = (const ArmyFormation *)(const void *)c->formations + herd;
     const int16_t x = home ? formation->homeX : formation->destinationX;
     const int16_t y = home ? formation->homeY : formation->destinationY;
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     int32_t spot;
 
     RandomGeneratorAdvance(&c->random);
@@ -81,8 +81,8 @@ static int LeaveForSpot(const PredatorLive *c, const int32_t (*offsets)[2], int1
 /* Copy the followed walker's tile when it moved; 1 when it was copied. */
 static int FollowLeader(const PredatorLive *c, int16_t leader)
 {
-    const WalkerQueryRecord *l;
-    WalkerQueryRecord *w = Current(c);
+    const WalkerRecord *l;
+    WalkerRecord *w = Current(c);
     if (leader == 0) return 0;
     l = &c->walkers[leader];
     if (l->x == w->destinationX && l->y == w->destinationY) return 0;
@@ -93,7 +93,7 @@ static int FollowLeader(const PredatorLive *c, int16_t leader)
     return 1;
 }
 
-static void StartWandering(WalkerQueryRecord *w)
+static void StartWandering(WalkerRecord *w)
 {
     w->direction = w->previousDirection;
     w->actionState = PredatorActionWandering;
@@ -102,7 +102,7 @@ static void StartWandering(WalkerQueryRecord *w)
 
 static void CrocodileImage(const PredatorLive *c, int surrounded)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     const int32_t frame = w->frameTick;
     int32_t dir = (int8_t)w->direction - *c->orientation;
     *c->imageDirection = dir;
@@ -137,7 +137,7 @@ static void CrocodileImage(const PredatorLive *c, int surrounded)
 void WalkerCrocodileActionLive(const PredatorLive *c) /* 0x0049D0F0 */
 {
     int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     int16_t *animals = &(c->players + *c->currentPlayer)->animalCount;
     const uint16_t count = (uint16_t)((uint16_t)*animals + 1u);
@@ -251,7 +251,7 @@ typedef struct StalkerProfile {
 } StalkerProfile;
 
 /* Rest (18) or sit (19), then draw the rest time. */
-static void StalkerRest(const PredatorLive *c, WalkerQueryRecord *w,
+static void StalkerRest(const PredatorLive *c, WalkerRecord *w,
     uint32_t mod, uint32_t add, int lionCycles)
 {
     RandomGeneratorAdvance(&c->random);
@@ -268,7 +268,7 @@ static void StalkerRest(const PredatorLive *c, WalkerQueryRecord *w,
 
 static void StalkerFailedTrip(const PredatorLive *c, const StalkerProfile *p)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     if (p->retryRandom) {
         RandomGeneratorAdvance(&c->random);
         w->waitTicks = (int16_t)(c->random.values->random1_15Bit % 100u);
@@ -277,7 +277,7 @@ static void StalkerFailedTrip(const PredatorLive *c, const StalkerProfile *p)
     }
 }
 
-static int32_t ImageDirection(const PredatorLive *c, WalkerQueryRecord *w)
+static int32_t ImageDirection(const PredatorLive *c, WalkerRecord *w)
 {
     int32_t dir;
     if (w->frameTick >= w->framesPerImage || w->frameTick < 0) w->frameTick = 0;
@@ -289,7 +289,7 @@ static int32_t ImageDirection(const PredatorLive *c, WalkerQueryRecord *w)
 
 static void HyenaImage(const PredatorLive *c)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     const int32_t dir = ImageDirection(c, w), frame = w->frameTick;
     switch (w->actionState) {
     case WalkerActionDying: case AnimalActionKilled:
@@ -321,7 +321,7 @@ static void HyenaImage(const PredatorLive *c)
 /* Asp (walk 659, scorpion 669) and scorpion share one image layout. */
 static void SmallStalkerImage(const PredatorLive *c, int32_t walk, int chooseWalks)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     const int32_t dir = ImageDirection(c, w), frame = w->frameTick;
     switch (w->actionState) {
     case WalkerActionDying: case AnimalActionKilled:
@@ -359,7 +359,7 @@ static void ScorpionImage(const PredatorLive *c)
 
 static void LionImage(const PredatorLive *c)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     const int32_t dir = ImageDirection(c, w), frame = w->frameTick;
     switch (w->actionState) {
     case WalkerActionDying: case AnimalActionKilled:
@@ -399,7 +399,7 @@ static const StalkerProfile scorpionProfile = {2, 6, 0, 6, 6, 1, 1, 12, 12, 0, 1
 static void StalkerAction(const PredatorLive *c, const StalkerProfile *p)
 {
     int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     int16_t *animals = &(c->players + *c->currentPlayer)->animalCount;
     const uint16_t count = (uint16_t)((uint16_t)*animals + 1u);
@@ -544,21 +544,21 @@ void WalkerScorpionActionLive(const PredatorLive *c) /* 0x0049F710 */
 
 static int LeaderActive(const PredatorLive *c, int16_t leader)
 {
-    const WalkerQueryRecord *l = &c->walkers[leader];
+    const WalkerRecord *l = &c->walkers[leader];
     return leader != 0 && l->actionState != WalkerActionDying && l->state == WalkerStateAlive;
 }
 
 static int LeaderMoved(const PredatorLive *c, int16_t leader)
 {
-    const WalkerQueryRecord *l = &c->walkers[leader];
-    const WalkerQueryRecord *w = Current(c);
+    const WalkerRecord *l = &c->walkers[leader];
+    const WalkerRecord *w = Current(c);
     return l->x != w->destinationX || l->y != w->destinationY;
 }
 
 static void CopyLeader(const PredatorLive *c, int16_t leader)
 {
-    const WalkerQueryRecord *l = &c->walkers[leader];
-    WalkerQueryRecord *w;
+    const WalkerRecord *l = &c->walkers[leader];
+    WalkerRecord *w;
     Detach(c);
     w = Current(c);
     w->destinationX = l->x;
@@ -567,7 +567,7 @@ static void CopyLeader(const PredatorLive *c, int16_t leader)
 
 static void HippoImage(const PredatorLive *c, int surrounded)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     const int32_t frame = w->frameTick;
     int32_t dir;
     if (*c->sideShow) {
@@ -614,7 +614,7 @@ static void HippoImage(const PredatorLive *c, int surrounded)
 void WalkerHippoActionLive(const PredatorLive *c) /* 0x0049E8B0 */
 {
     int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     int16_t *animals = &(c->players + *c->currentPlayer)->animalCount;
     uint16_t count;

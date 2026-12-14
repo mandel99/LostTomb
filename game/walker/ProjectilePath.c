@@ -4,12 +4,12 @@
 #include "walker/CrossCountrySetup.h"
 #include "walker/WalkerStateIds.h"
 
-_Static_assert(offsetof(WalkerQueryRecord,targetWalkerId)==0x82,"linked target id");
-_Static_assert(offsetof(WalkerQueryRecord,createdSequence)==0x86,"target sequence");
-_Static_assert(offsetof(WalkerQueryRecord,targetWalkerCreatedSequence)==0x88,"expected sequence");
+_Static_assert(offsetof(WalkerRecord,targetWalkerId)==0x82,"linked target id");
+_Static_assert(offsetof(WalkerRecord,createdSequence)==0x86,"target sequence");
+_Static_assert(offsetof(WalkerRecord,targetWalkerCreatedSequence)==0x88,"expected sequence");
 
 /* Whole mixed/artifacts/actor_civic_followup/ActorRouteLeaves.c algorithm. */
-void WalkerCrossCountryUpdateError(volatile WalkerQueryRecord *r)
+void WalkerCrossCountryUpdateError(volatile WalkerRecord *r)
 {
     const uint8_t axis=r->crossCountrySetup.axis;
     uint16_t error=(uint16_t)r->crossCountrySetup.error,component,other;
@@ -44,12 +44,12 @@ static void StepPixel(volatile int16_t *current,const volatile int16_t *target)
     else if(from>to)*current=(int16_t)((uint16_t)from-1u);
 }
 
-void WalkerCrossCountryStepY(volatile WalkerQueryRecord *r)
+void WalkerCrossCountryStepY(volatile WalkerRecord *r)
 {
     StepPixel(&r->crossCountryY,&r->crossCountrySetup.targetY);
 }
 
-void WalkerCrossCountryStepX(volatile WalkerQueryRecord *r)
+void WalkerCrossCountryStepX(volatile WalkerRecord *r)
 {
     StepPixel(&r->crossCountryX,&r->crossCountrySetup.targetX);
 }
@@ -59,7 +59,7 @@ void WalkerCrossCountryStepX(volatile WalkerQueryRecord *r)
 uint32_t WalkerProjectilePathClear(const ProjectilePathContext *c,
     int32_t x,int32_t y,int32_t targetX,int32_t targetY)
 {
-    WalkerQueryRecord *scratch=&c->walkers[0];
+    WalkerRecord *scratch=&c->walkers[0];
     const int32_t base=*c->tileGridBaseOffset;
     const int32_t fromX=(int32_t)((uint32_t)x*15u);
     const int32_t fromY=(int32_t)((uint32_t)y*15u);
@@ -103,13 +103,13 @@ uint32_t WalkerProjectilePathClear(const ProjectilePathContext *c,
     return 0;
 }
 
-uint32_t WalkerLinkedTargetValid(const WalkerQueryRecord *walkers,
+uint32_t WalkerLinkedTargetValid(const WalkerRecord *walkers,
     int32_t walkerId)
 {
-    const WalkerQueryRecord *walker=&walkers[walkerId];
+    const WalkerRecord *walker=&walkers[walkerId];
     const int32_t targetId=walker->targetWalkerId;
     if(targetId<=0)return 0;
-    const WalkerQueryRecord *target=&walkers[targetId];
+    const WalkerRecord *target=&walkers[targetId];
     if(target->state!=WalkerStateAlive||target->actionState==WalkerActionDying)return 0;
     return target->createdSequence==walker->targetWalkerCreatedSequence;
 }

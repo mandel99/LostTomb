@@ -5,16 +5,16 @@
 #include "walker/TerrainUsageIds.h"
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,useCrossCountry)==0x0c && offsetof(WalkerQueryRecord,attackTimer)==0x6b &&
-    offsetof(WalkerQueryRecord,currentHeight)==0x78 && offsetof(WalkerQueryRecord,crossCountryTerrainTimer)==0x40 &&
-    offsetof(WalkerQueryRecord,maxRoamLength)==0x42 && offsetof(WalkerQueryRecord,gridOffset)==0x20 &&
+_Static_assert(offsetof(WalkerRecord,useCrossCountry)==0x0c && offsetof(WalkerRecord,attackTimer)==0x6b &&
+    offsetof(WalkerRecord,currentHeight)==0x78 && offsetof(WalkerRecord,crossCountryTerrainTimer)==0x40 &&
+    offsetof(WalkerRecord,maxRoamLength)==0x42 && offsetof(WalkerRecord,gridOffset)==0x20 &&
     offsetof(BuildingRecord,walkerId)==0x2a, "wall sentry layout");
 
 enum {   RouteReached = 8, RouteFinished = 9, RouteLost = 10,
      WallTerrain = 0x4000, GatehouseTerrain = 0x8000,
     WalkGroup = 93, CorpseGroup = 94, ShootGroup = 95 /* 0x00F55E9C, 0x00F55EA4, 0x00F55EAC */ };
 
-static WalkerQueryRecord *Current(const WallSentryLive *c)
+static WalkerRecord *Current(const WallSentryLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
@@ -26,7 +26,7 @@ static int OnTower(uint8_t state)
 
 static void ReturnHome(const WallSentryLive *c)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
 
     w->actionState = WallSentryActionReturning;
     w->destinationX = w->sourceX;
@@ -36,7 +36,7 @@ static void ReturnHome(const WallSentryLive *c)
 
 static void Climb(const WallSentryLive *c, const BuildingRecord *tower, int32_t speed)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
 
     w->terrainUsage = TerrainUsageSoldier;
     w->isGhost = 0;
@@ -59,7 +59,7 @@ static void Climb(const WallSentryLive *c, const BuildingRecord *tower, int32_t 
 
 static void Shoot(const WallSentryLive *c)
 {
-    WalkerQueryRecord *w;
+    WalkerRecord *w;
     const int32_t *stats;
 
     c->advanceTicks(c->userData, *c->currentWalker, 1);
@@ -78,7 +78,7 @@ static void Shoot(const WallSentryLive *c)
     c->createProjectile(c->userData, *c->currentWalker, w->x, w->y, *c->resultX, *c->resultY, Javelin);
 }
 
-static void Image(const WallSentryLive *c, WalkerQueryRecord *w)
+static void Image(const WallSentryLive *c, WalkerRecord *w)
 {
     int32_t dir = (int8_t)w->direction - *c->orientation;
 
@@ -95,7 +95,7 @@ static void Image(const WallSentryLive *c, WalkerQueryRecord *w)
 void WalkerWallSentryActionLive(const WallSentryLive *c)
 {
     int32_t id = *c->currentWalker, speed;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     const BuildingRecord *tower;
     uint32_t terrain;
 

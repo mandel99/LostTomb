@@ -3,14 +3,14 @@
 #include "building/BuildingStateIds.h"
 #include "walker/TerrainUsageIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,animationFrame)==0x01 &&
-    offsetof(WalkerQueryRecord,useCrossCountry)==0x0C &&
-    offsetof(WalkerQueryRecord,direction)==0x11 &&
-    offsetof(WalkerQueryRecord,waitTicks)==0x36 &&
-    offsetof(WalkerQueryRecord,actionState)==0x38 &&
-    offsetof(WalkerQueryRecord,maxRoamLength)==0x42 &&
-    offsetof(WalkerQueryRecord,buildingId)==0x5A &&
-    offsetof(WalkerQueryRecord,terrainUsage)==0x72, "noble walker fields");
+_Static_assert(offsetof(WalkerRecord,animationFrame)==0x01 &&
+    offsetof(WalkerRecord,useCrossCountry)==0x0C &&
+    offsetof(WalkerRecord,direction)==0x11 &&
+    offsetof(WalkerRecord,waitTicks)==0x36 &&
+    offsetof(WalkerRecord,actionState)==0x38 &&
+    offsetof(WalkerRecord,maxRoamLength)==0x42 &&
+    offsetof(WalkerRecord,buildingId)==0x5A &&
+    offsetof(WalkerRecord,terrainUsage)==0x72, "noble walker fields");
 
 enum {  RoamLength = 128,  
     AnimationFrames = 12, ActionDying = 4, Directions = 8 };
@@ -18,7 +18,7 @@ enum {  RoamLength = 128,
 void WalkerNobleActionLive(const NobleLive *c)
 {
     int32_t id = *c->currentWalker;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     int32_t direction;
     w->terrainUsage = TerrainUsageRoads;
     w->useCrossCountry = 0;

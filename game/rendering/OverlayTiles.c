@@ -92,11 +92,9 @@ static int32_t ModelLaborers(const OverlayTileContext *c, int32_t type)
         - offsetof(BuildingModelRecord, laborers)) + type)->laborers;
 }
 
-/* walkers views the walker records from their nextWalkerIdOnSameTile field (0x00BCD600). */
-static const WalkerQueryRecord *WalkerRecord(const OverlayTileContext *c, int32_t id)
+static const WalkerRecord *WalkerAt(const OverlayTileContext *c, int32_t id)
 {
-    return (const WalkerQueryRecord *)(const void *)(c->walkers
-        - offsetof(WalkerQueryRecord, nextWalkerIdOnSameTile)) + id;
+    return c->walkers + id;
 }
 
 
@@ -289,11 +287,11 @@ void OverlayDrawIrrigationGround(OverlayTileContext *c, int32_t x, int32_t y)
 static int WalkerIsBusyWorker(const OverlayTileContext *c, const BuildingRecord *b)
 {
     int32_t walker = b->walkerId;
-    const WalkerQueryRecord *w;
+    const WalkerRecord *w;
 
     if (walker == 0)
         return 0;
-    w = WalkerRecord(c, walker);
+    w = WalkerAt(c, walker);
     return w->type == DeliveryMan && w->actionState == CartPusherActionWaiting && w->waitReason != 0;
 }
 

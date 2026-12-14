@@ -11,9 +11,9 @@ const int32_t tooltipBuildingButtonText[55]={
     [FortCharioteers]=71,71,72,72,73,74,70,76,77,78,79,80,81,82,83,
 };
 
-_Static_assert(sizeof(WalkerQueryRecord)==0x184, "walker stride");
-_Static_assert(offsetof(WalkerQueryRecord,type)==0xa, "walker type");
-_Static_assert(offsetof(WalkerQueryRecord,nextWalkerIdOnSameTile)==8, "walker link");
+_Static_assert(sizeof(WalkerRecord)==0x184, "walker stride");
+_Static_assert(offsetof(WalkerRecord,type)==0xa, "walker type");
+_Static_assert(offsetof(WalkerRecord,nextWalkerIdOnSameTile)==8, "walker link");
 _Static_assert(sizeof(BuildingRecord)==0x108, "building stride");
 _Static_assert(offsetof(BuildingRecord,buildingType)==0x10, "building type");
 

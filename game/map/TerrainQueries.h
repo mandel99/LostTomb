@@ -37,7 +37,7 @@ uint8_t MapGeneralDirection(
 typedef struct MapRingActorSearchContext {
     const uint32_t *tileFlags;     /* 0x00AF598C */
     const int16_t *tileActorIds;  /* 0x00B350DC */
-    const WalkerQueryRecord *walkers; /* 0x00BCD5F8; next WORD+8, type BYTE+0xA */
+    const WalkerRecord *walkers; /* 0x00BCD5F8; next WORD+8, type BYTE+0xA */
     uint32_t *searchTile;          /* 0x00BC9768 */
     int32_t gridStart;             /* 0x00BCA2D8 */
     int32_t width;                  /* 0x00BCA2D0 */

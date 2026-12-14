@@ -14,6 +14,7 @@
 #include "walker/WalkerActionIds.h"
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
+#include "walker/WalkerRecord.h"
 
 enum {
     Records = 4000,
@@ -222,7 +223,7 @@ static void PlayAmbient(GodEffectContext *c, const char *file)
 void Hailstorm(GodEffectContext *c)
 {
     for (int32_t id = 1; id < 2000; ++id) {
-        GodEffectWalker *w = &c->walkers[id];
+        WalkerRecord *w = &c->walkers[id];
         uint32_t roll;
         int32_t chance;
         const uint8_t type = w->type;

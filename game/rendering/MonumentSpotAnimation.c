@@ -248,7 +248,7 @@ void ObeliskResetWorkSpots(int16_t buildingType,
 /* Complete two-callee C translation of Pharaoh.exe 0x0041FDB0. */
 void MonumentSpotAnimate(MonumentSpotAnimation *spot,
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random)
+    const WalkerRecord *walkers, CrtRandom *random)
 {
     const MonumentAnimScript *script;
     const MonumentAnimSequence *sequence;
@@ -317,7 +317,7 @@ void MonumentSpotAnimate(MonumentSpotAnimation *spot,
 
 static void AnimateWorkSpots(const MonumentWorkSpotBinding *bindings,
     int32_t count, const MonumentAnimScript *scripts,
-    int32_t scriptCount, const WalkerQueryRecord *walkers,
+    int32_t scriptCount, const WalkerRecord *walkers,
     CrtRandom *random)
 {
     int32_t index;
@@ -330,44 +330,44 @@ static void AnimateWorkSpots(const MonumentWorkSpotBinding *bindings,
 /* Complete one-callee C translation of Pharaoh.exe 0x0041FF20. */
 void SphinxAnimateWorkSpots(const MonumentWorkSpotBinding *bindings,
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random)
+    const WalkerRecord *walkers, CrtRandom *random)
 { AnimateWorkSpots(bindings, 22, scripts, scriptCount, walkers, random); }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x0041FF40. */
 void SunTempleAnimateWorkSpots(const MonumentWorkSpotBinding *bindings,
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random)
+    const WalkerRecord *walkers, CrtRandom *random)
 { AnimateWorkSpots(bindings, 13, scripts, scriptCount, walkers, random); }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004206D0. */
 void LibraryAnimateWorkSpots(const MonumentWorkSpotBinding *bindings,
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random)
+    const WalkerRecord *walkers, CrtRandom *random)
 { AnimateWorkSpots(bindings, 27, scripts, scriptCount, walkers, random); }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x00420A10. */
 void AbuSimbelAnimateWorkSpots(const MonumentWorkSpotBinding *bindings,
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random)
+    const WalkerRecord *walkers, CrtRandom *random)
 { AnimateWorkSpots(bindings, 56, scripts, scriptCount, walkers, random); }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x00420D40. */
 void CaesareumAnimateWorkSpots(const MonumentWorkSpotBinding *bindings,
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random)
+    const WalkerRecord *walkers, CrtRandom *random)
 { AnimateWorkSpots(bindings, 27, scripts, scriptCount, walkers, random); }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x00421040. */
 void LighthouseAnimateWorkSpots(const MonumentWorkSpotBinding *bindings,
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random)
+    const WalkerRecord *walkers, CrtRandom *random)
 { AnimateWorkSpots(bindings, 15, scripts, scriptCount, walkers, random); }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x004216D0. */
 void RoyalTombAnimateWorkSpots(
     MonumentWorkSpotGroup groups[25],
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random)
+    const WalkerRecord *walkers, CrtRandom *random)
 {
     int32_t group;
     for (group = 0; group < 25; ++group) {
@@ -380,7 +380,7 @@ void RoyalTombAnimateWorkSpots(
 void ObeliskAnimateWorkSpots(
     const MonumentAnimationRegistry *registry,
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random)
+    const WalkerRecord *walkers, CrtRandom *random)
 {
     const int32_t buildingId = registry->findIncompleteObelisk(registry->findUser);
     const int16_t *type;
@@ -400,7 +400,7 @@ void ObeliskAnimateWorkSpots(
 void MonumentAnimateAll(
     const MonumentAnimationRegistry *registry,
     const MonumentAnimScript *scripts, int32_t scriptCount,
-    const WalkerQueryRecord *walkers, CrtRandom *random)
+    const WalkerRecord *walkers, CrtRandom *random)
 {
     SphinxAnimateWorkSpots(registry->sphinx, scripts,
         scriptCount, walkers, random);

@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <stddef.h>
 
-typedef struct WalkerQueryRecord WalkerQueryRecord;
+typedef struct WalkerRecord WalkerRecord;
 typedef struct BuildingRecord BuildingRecord;
 
 enum { LegionWalkerCount = 16 };
@@ -180,14 +180,14 @@ void ActiveNonherdFormationsWithoutKindChangeMorale(
 void FormationUpdateMonthlyMoraleDeployed(NativeLegionRecord *formations);
 void FormationLegionUpdate(
     NativeLegionRecord legions[6],
-    WalkerQueryRecord *walkers, int16_t *slotWalkers,
+    WalkerRecord *walkers, int16_t *slotWalkers,
     int32_t enemies, int32_t rioters, int32_t attackingNatives,
     int32_t enemyFormations);
 /* Native cells read by 0x004B76B0, 0x004BA690 and 0x004BA7E0. */
 typedef struct LegionNativeContext {
     const BuildingRecord *buildings;     /* 0x007999D8 */
     NativeLegionRecord *formations;          /* 0x00BCB9C8 */
-    WalkerQueryRecord *walkers;              /* 0x00BCD5F8 */
+    WalkerRecord *walkers;              /* 0x00BCD5F8 */
     const int32_t *routingDistance;                /* 0x00EED760 */
     const uint32_t *terrain;                        /* 0x00AF598C */
     const int16_t *walkerGrid;                     /* 0x00B350DC */

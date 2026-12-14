@@ -24,6 +24,6 @@ typedef struct TowerSentryLive {
     CityRecord *players; /* 0x00EA1870 */
     const WalkerTypeProperties *properties; /* 0x007090CC */
     const BuildingRecord *buildings; /* 0x007999D8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } TowerSentryLive;
 void WalkerTowerSentryActionLive(const TowerSentryLive *c); /* 0x00497010 */

@@ -12,6 +12,6 @@ typedef struct PriestLive {
     const int32_t *imageGroups; /* 0x00F55BB4, 8-byte entries */
     const uint8_t *corpseOffsets; /* 0x005D048C */
     const BuildingRecord *buildings; /* 0x007999D8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } PriestLive;
 void WalkerPriestActionLive(const PriestLive *c); /* 0x00494010 */

@@ -15,11 +15,11 @@ _Static_assert(sizeof(WalkerPhraseTrader)==106 &&
     offsetof(WalkerPhraseTrader,route)==4 &&
     offsetof(WalkerPhraseTrader,imports)==42,"native external trader view");
 _Static_assert(sizeof(WalkerPhraseResource)==88,"native resource stride");
-_Static_assert(sizeof(WalkerQueryRecord)==388 &&
-    offsetof(WalkerQueryRecord,phraseCounter)==0x7c &&
-    offsetof(WalkerQueryRecord,phraseGroup)==0x131 &&
-    offsetof(WalkerQueryRecord,serviceMetric)==0x66 &&
-    offsetof(WalkerQueryRecord,reserved8)==0x6e,
+_Static_assert(sizeof(WalkerRecord)==388 &&
+    offsetof(WalkerRecord,phraseCounter)==0x7c &&
+    offsetof(WalkerRecord,phraseGroup)==0x131 &&
+    offsetof(WalkerRecord,serviceMetric)==0x66 &&
+    offsetof(WalkerRecord,reserved8)==0x6e,
     "native walker phrase overlays");
 _Static_assert(sizeof(ScenarioEvent)==124 && sizeof(LaborCategory)==20,
     "native event and labor strides");
@@ -291,13 +291,13 @@ uint32_t WalkerPhraseStorageCanImport(const WalkerPhraseContext *c,
     return 0;
 }
 
-static void CycleCounter(volatile WalkerQueryRecord *w,uint32_t limit,uint8_t reset)
+static void CycleCounter(volatile WalkerRecord *w,uint32_t limit,uint8_t reset)
 {
     const uint8_t next=(uint8_t)(Counter(w)+1u);Counter(w)=next;
     if(next>=limit)Counter(w)=reset;
 }
 static uint32_t TargetDistance(const WalkerPhraseContext *c,
-    const volatile WalkerQueryRecord *w)
+    const volatile WalkerRecord *w)
 {
     const int32_t targetX=w->sourceX,x=w->destinationX;
     const int32_t targetY=w->sourceY,y=w->destinationY;
@@ -307,12 +307,12 @@ static uint32_t TargetDistance(const WalkerPhraseContext *c,
     return dx>=dy?dx:dy;
 }
 static WalkerPhraseStatus Commit(const WalkerPhraseContext *c,
-    volatile WalkerQueryRecord *w,uint32_t value)
+    volatile WalkerRecord *w,uint32_t value)
 {
     Message(w)=(uint8_t)value;*c->sharedResult=value;return WalkerPhraseValue;
 }
 static WalkerPhraseStatus Finish(const WalkerPhraseContext *c,
-    volatile WalkerQueryRecord *w,uint32_t value)
+    volatile WalkerRecord *w,uint32_t value)
 {
     static const uint8_t groups[8]={8,13,2,1,11,5,1,10};
     if(value==UINT32_MAX){
@@ -344,7 +344,7 @@ static WalkerPhraseStatus EmploymentPercent(
 WalkerPhraseStatus WalkerPhraseUpdate(const WalkerPhraseContext *c,int32_t id)
 {
     if(id<=0)return WalkerPhraseValue;
-    volatile WalkerQueryRecord *const w=&c->walkers[id];
+    volatile WalkerRecord *const w=&c->walkers[id];
     Message(w)=0;*c->sharedResult=UINT32_MAX;
     uint32_t current=InvasionRunning(c),value=0;
     Group(w)=0;

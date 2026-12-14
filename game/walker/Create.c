@@ -7,9 +7,9 @@
 #include "walker/WalkerStateIds.h"
 #include "walker/WalkerMotionIds.h"
 
-_Static_assert(sizeof(WalkerQueryRecord) == 0x184 &&
-    offsetof(WalkerQueryRecord, state) == 0x0e &&
-    offsetof(WalkerQueryRecord, requestEventId) == 0x132,
+_Static_assert(sizeof(WalkerRecord) == 0x184 &&
+    offsetof(WalkerRecord, state) == 0x0e &&
+    offsetof(WalkerRecord, requestEventId) == 0x132,
     "native walker creation layout");
 
 static int16_t WalkerCreateLowI16(int32_t value)
@@ -27,7 +27,7 @@ int32_t WalkerCreate(WalkerCreateContext *context,
 
     for (walkerId = 1; walkerId < WalkerRecordCount;
          ++walkerId) {
-        WalkerQueryRecord *const walker =
+        WalkerRecord *const walker =
             &context->walkers[walkerId];
         uint32_t gridOffset;
         uint32_t sequence;

@@ -6,7 +6,7 @@
 
 _Static_assert(sizeof(BuildingRecord) == 0x108, "building stride");
 _Static_assert(offsetof(BuildingRecord, numWorkers) == 0x40, "workers offset");
-_Static_assert(offsetof(WalkerQueryRecord, entertainmentBuildingId) == 0x5e, "target offset");
+_Static_assert(offsetof(WalkerRecord, entertainmentBuildingId) == 0x5e, "target offset");
 
 static int IsEligible(const BuildingRecord *b, int16_t first,
     int16_t second, int16_t third)
@@ -33,7 +33,7 @@ static uint8_t ShowDays(const BuildingRecord *b, uint8_t type,
 int32_t EntertainerDetermineDestination(const EntertainerDestinationContext *c,
     int32_t walkerId)
 {
-    WalkerQueryRecord *w = &c->walkers[walkerId];
+    WalkerRecord *w = &c->walkers[walkerId];
     int16_t first = BuildingNone, second = BuildingNone, third = BuildingNone;
     int32_t id, count, chosen, best = 1000, bestId = 0, distance, tile;
     const BuildingRecord *b;

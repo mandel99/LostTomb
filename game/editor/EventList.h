@@ -23,7 +23,7 @@ typedef struct EditorEventList {
     /* An invasion event stays referenced while a formation or a ship walker
      * of that invasion is alive. */
     const ArmyFormation *formations;      /* 0x00BCB9C8, 50 records */
-    const WalkerQueryRecord *walkers;     /* 0x00BCD5F8, 2000 records */
+    const WalkerRecord *walkers;     /* 0x00BCD5F8, 2000 records */
     /* Status log 0x004CE6E0 of the message 0x005DA174 with no detail. */
     void (*capacityWarning)(void *userData);
     void *userData;

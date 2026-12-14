@@ -72,7 +72,7 @@ typedef struct SceneMonumentImages {
 typedef struct SceneMonumentImageInputs {
     MapSurfaceContext *surface;
     const SceneMonumentAssets *assets;
-    WalkerQueryRecord *walkers;    /* 0x00BCD5F8 */
+    WalkerRecord *walkers;    /* 0x00BCD5F8 */
     int16_t *walkerGrid;                 /* 0x00B350DC */
     int16_t *slotWalkers;                /* native slot walker WORDs */
     const int32_t *currentWalker;        /* 0x00D056F8 */

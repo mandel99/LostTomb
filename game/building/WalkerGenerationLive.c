@@ -11,31 +11,31 @@
 #include "walker/WalkerStateIds.h"
 
 _Static_assert(sizeof(BuildingRecord)==0x108,"building stride");
-_Static_assert(sizeof(WalkerQueryRecord)==0x184,"walker stride");
+_Static_assert(sizeof(WalkerRecord)==0x184,"walker stride");
 _Static_assert(offsetof(BuildingRecord,walkerId)==0x2a,"primary slot");
 _Static_assert(offsetof(BuildingRecord,housesCovered)==0x18,"coverage");
 _Static_assert(offsetof(BuildingRecord,walkerSpawnDelay)==0x32,"spawn delay");
 _Static_assert(offsetof(BuildingRecord,assignedWalkerCount)==0xa6,"guild count");
-_Static_assert(offsetof(WalkerQueryRecord,buildingId)==0x5a,"home building");
-_Static_assert(offsetof(WalkerQueryRecord,monumentWalkMode)==0x120,"monument action");
+_Static_assert(offsetof(WalkerRecord,buildingId)==0x5a,"home building");
+_Static_assert(offsetof(WalkerRecord,monumentWalkMode)==0x120,"monument action");
 _Static_assert(offsetof(BuildingRecord,storedAmount)==0x3c,"native stock word");
 _Static_assert(offsetof(BuildingRecord,secondaryInputStock)==0xcc,"secondary stock word");
 _Static_assert(offsetof(BuildingRecord,problemFlag)==0xc3,"warning byte");
 _Static_assert(offsetof(BuildingRecord,bazaarPotterySupply)==0x9e,"special slot 1");
 _Static_assert(offsetof(BuildingRecord,dockWalkerIds)==0xae,"dock slots");
-_Static_assert(offsetof(WalkerQueryRecord,carriedAmount)==0x74,"native payload");
+_Static_assert(offsetof(WalkerRecord,carriedAmount)==0x74,"native payload");
 _Static_assert(offsetof(BuildingRecord,boatWalkerId)==0xb4,"shipwright request / secondary market service");
 _Static_assert(offsetof(BuildingRecord,shipwrightBoatId)==0xb6,"storage / market secondary slot");
 _Static_assert(offsetof(BuildingRecord,farmProgress)==0x54,"shipwright build progress");
 _Static_assert(offsetof(BuildingRecord,linkedFerryBuildingId)==0xc4,"ferry link");
 _Static_assert(offsetof(BuildingRecord,storageId)==0xc1,"storage selector");
 _Static_assert(offsetof(BuildingRecord,industryOrientation)==0xaa,"temple road parameter");
-_Static_assert(offsetof(WalkerQueryRecord,formationId)==0x11c,"ferry path ID");
-_Static_assert(offsetof(WalkerQueryRecord,unusedCombatCell)==0x124,"ship construction state");
-_Static_assert(offsetof(WalkerQueryRecord,hitPoints)==0x128 && offsetof(WalkerQueryRecord,maximumHitPoints)==0x12c,"ship hit points");
-_Static_assert(offsetof(WalkerQueryRecord,nameId)==0x70 && offsetof(WalkerQueryRecord,nameGroup)==0x98,"priest name");
-_Static_assert(offsetof(WalkerQueryRecord,carriedGoods)==0x9c && offsetof(WalkerQueryRecord,buyerAmounts)==0xbc,"buyer arrays");
-_Static_assert(offsetof(WalkerQueryRecord,carrierStockIndex)==0x7a,"requested resource");
+_Static_assert(offsetof(WalkerRecord,formationId)==0x11c,"ferry path ID");
+_Static_assert(offsetof(WalkerRecord,unusedCombatCell)==0x124,"ship construction state");
+_Static_assert(offsetof(WalkerRecord,hitPoints)==0x128 && offsetof(WalkerRecord,maximumHitPoints)==0x12c,"ship hit points");
+_Static_assert(offsetof(WalkerRecord,nameId)==0x70 && offsetof(WalkerRecord,nameGroup)==0x98,"priest name");
+_Static_assert(offsetof(WalkerRecord,carriedGoods)==0x9c && offsetof(WalkerRecord,buyerAmounts)==0xbc,"buyer arrays");
+_Static_assert(offsetof(WalkerRecord,carrierStockIndex)==0x7a,"requested resource");
 static CityRecord *Player(const WalkerGenerationLiveState *c){
     return c->players+*c->currentPlayer;
 }
@@ -49,7 +49,7 @@ static bool HasRoadAccess(WalkerGenerationLiveState *c,int32_t id,int limit){
 static bool ValidSlot(WalkerGenerationLiveState *c,int32_t id,uint8_t type){
     BuildingRecord *b=&c->buildings[id];
     if(b->walkerId<=0)return false;
-    const WalkerQueryRecord *w=&c->walkers[b->walkerId];
+    const WalkerRecord *w=&c->walkers[b->walkerId];
     if(w->state&&(w->type==type||!w->type)&&w->buildingId==id)return true;
     b->walkerId=0;return false;
 }
@@ -262,12 +262,12 @@ static void SpawnFromShipwright(WalkerGenerationLiveState *c,int32_t id){
         b->farmProgress=0;
         if(!c->waterNext(c->user,b->x,b->y,b->size))return;
         int32_t w=Spawn(c,b,type,0,false);
-        WalkerQueryRecord *v=&c->walkers[w];v->actionState=8;
+        WalkerRecord *v=&c->walkers[w];v->actionState=8;
         if(type==FishingBoat){v->unusedCombatCell=0;v->hitPoints=*c->fishingBoatWork;v->maximumHitPoints=*c->fishingBoatWork;}
         else {b->storedAmount=(int16_t)((uint16_t)b->storedAmount-100u);if(type==Transport)c->boatInitTransport(c->user,w);else c->boatInitCombat(c->user,w);}
         v->buildingId=(int16_t)dest;c->buildings[dest].shipwrightBoatId=(int16_t)w;b->boatOrder=0;
     }else{
-        WalkerQueryRecord *v=&c->walkers[type];
+        WalkerRecord *v=&c->walkers[type];
         if(v->state==WalkerStateDead){b->boatOrder=0;return;}
         if(b->storedAmount<1&&!*c->freeBoats)return;
         int32_t hp=(int32_t)((uint32_t)v->hitPoints+(uint32_t)rate);v->hitPoints=hp;
@@ -301,7 +301,7 @@ static void StockGatherers(WalkerGenerationLiveState *c,int32_t id){
     if(!ValidSlot(c,id,DeliveryMan)&&b->storedAmount>0){
         int32_t w=Spawn(c,b,DeliveryMan,4,false);
         Player(c)->importsAccumulator+=100u;
-        b->walkerId=(int16_t)w;WalkerQueryRecord *v=&c->walkers[w];
+        b->walkerId=(int16_t)w;WalkerRecord *v=&c->walkers[w];
         v->actionState=CartPusherActionWaiting;v->resourceId=8;v->buildingId=(int16_t)id;v->waitTicks=30;v->carriedAmount=100;
         if(TempleBonus(c,0,2))v->carriedAmount=(uint16_t)(v->carriedAmount*2u);
         b->storedAmount=(int16_t)((uint16_t)b->storedAmount-100u);b->resourceId=GameMeat;
@@ -311,7 +311,7 @@ static void StockGatherers(WalkerGenerationLiveState *c,int32_t id){
     if(b->assignedWalkerCount>=want)return;
     b->walkerSpawnDelay=0;
     while(b->assignedWalkerCount<want){
-        int32_t w=Spawn(c,b,Hunter,0,false);WalkerQueryRecord *v=&c->walkers[w];
+        int32_t w=Spawn(c,b,Hunter,0,false);WalkerRecord *v=&c->walkers[w];
         v->actionState=HunterActionResting;v->buildingId=(int16_t)id;
         (void)GathererWait(c->random);v->waitTicks=(int16_t)(c->random->values->random1_15Bit&31u);++b->assignedWalkerCount;
     }
@@ -345,7 +345,7 @@ static int32_t StockWord(const BuildingRecord *b,int slot){
     return slot<0?b->stockSlotNone:b->stockSlots[slot];
 }
 static bool BuyerActive(WalkerGenerationLiveState *c,int32_t id,int type){
-    const WalkerQueryRecord *w=&c->walkers[id];return w->state==WalkerStateAlive&&(w->type==type||w->type==Citizen);
+    const WalkerRecord *w=&c->walkers[id];return w->state==WalkerStateAlive&&(w->type==type||w->type==Citizen);
 }
 static void MarketBuyer(WalkerGenerationLiveState *c,int32_t id,int16_t *slot,int goods,int32_t serial,int32_t items[4]){
     BuildingRecord *b=&c->buildings[id];
@@ -354,7 +354,7 @@ static void MarketBuyer(WalkerGenerationLiveState *c,int32_t id,int16_t *slot,in
     (void)MapHasRoadAccess(c->road,b->x,b->y,b->size);
     uint8_t routesReady=0;int32_t dest=c->marketDestination(c->user,id,(uint8_t)goods,items,&routesReady);
     if(dest<=0)return;
-    int32_t w=Spawn(c,b,BazaarBuyer,0,false);*slot=(int16_t)w;WalkerQueryRecord *v=&c->walkers[w];
+    int32_t w=Spawn(c,b,BazaarBuyer,0,false);*slot=(int16_t)w;WalkerRecord *v=&c->walkers[w];
     v->actionState=MarketBuyerActionToSource;v->buildingId=(int16_t)id;v->entertainmentBuildingId=(int16_t)dest;
     for(int i=0;i<4;i++){v->carriedGoods[i]=items[i]; /* native +9c */
         /* Native clears the two following arrays, +ac and +bc. */
@@ -390,7 +390,7 @@ static void Market(WalkerGenerationLiveState *c,int32_t id,int32_t serial){
 /* 462FCF / 4633A0: storage-yard and granary cart dispatch. */
 static bool SlotValid(WalkerGenerationLiveState *c,int32_t id,int16_t *slot,int type){
     if(*slot<=0)return false;
-    WalkerQueryRecord *w=&c->walkers[*slot];
+    WalkerRecord *w=&c->walkers[*slot];
     if(w->state&&(w->type==type||!w->type)&&w->buildingId==id)return true;
     *slot=0;return false;
 }
@@ -417,7 +417,7 @@ static void StorageDispatch(WalkerGenerationLiveState *c,int32_t id,bool granary
     if(r<0)return;
     if(r){
         if(first)return;
-        int32_t w=StorageCart(c,b);WalkerQueryRecord *v=&c->walkers[w];
+        int32_t w=StorageCart(c,b);WalkerRecord *v=&c->walkers[w];
         int32_t limit=100;
         if(c->storageResourceStates[(size_t)b->storageId*0xc4u+(unsigned)r]==3){
             static const uint8_t special[12]={0,0,0,1,1,1,0,1,1,1,1,0};
@@ -442,7 +442,7 @@ static void StorageDispatch(WalkerGenerationLiveState *c,int32_t id,bool granary
         if(preferFirst){if(!src1)return;resource=a;}else{if(!src2)return;resource=bb;}
         slot=&b->shipwrightBoatId;
     }
-    int32_t w=StorageCart(c,b);WalkerQueryRecord *v=&c->walkers[w];
+    int32_t w=StorageCart(c,b);WalkerRecord *v=&c->walkers[w];
     v->actionState=WarehousemanActionIdle;v->resourceId=0;v->carrierStockIndex=(uint8_t)resource;v->carriedAmount=0;*slot=(int16_t)w;v->buildingId=(int16_t)id;
 }
 static bool GuildType(int type){return type==CarpentersGuild||type==BricklayersGuild||type==StonemasonsGuild||type==ArtisansGuild;}
@@ -452,7 +452,7 @@ static void Prelude(WalkerGenerationLiveState *c){
     (void)c->timeGetTime(c->user);int32_t top=*c->highestBuilding;
     for(int32_t i=1;i<=top;i++)if(GuildType(c->buildings[i].buildingType))c->buildings[i].assignedWalkerCount=0;
     for(int32_t i=1;i<WalkerRecordCount;i++){
-        WalkerQueryRecord *w=&c->walkers[i];if(!w->state)continue;
+        WalkerRecord *w=&c->walkers[i];if(!w->state)continue;
         int type=w->type==Carpenter?0xb1:w->type==Bricklayer?0xb2:w->type==StoneMason?0xb3:w->type==TombArtisan?0xe7:0;
         int id=w->buildingId;if(!type||id<=0||id>top)continue;
         BuildingRecord *b=&c->buildings[id];++b->assignedWalkerCount;

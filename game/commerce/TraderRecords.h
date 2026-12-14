@@ -24,12 +24,12 @@ typedef struct TraderRecord {
 } TraderRecord;
 
 void TraderRecordSoldResource(TraderRecord *records,
-    const TradePrice *prices, const WalkerQueryRecord *walkers,
+    const TradePrice *prices, const WalkerRecord *walkers,
     int32_t walkerId, int32_t resource);
 void TraderRecordBoughtResource(TraderRecord *records,
-    const TradePrice *prices, const WalkerQueryRecord *walkers,
+    const TradePrice *prices, const WalkerRecord *walkers,
     int32_t walkerId, int32_t resource);
 void TraderCreate(
     TraderRecord records[TraderRecordCount],
-    WalkerQueryRecord walkers[WalkerRecordCount],
+    WalkerRecord walkers[WalkerRecordCount],
     int32_t walkerId, int32_t *nextIndex);

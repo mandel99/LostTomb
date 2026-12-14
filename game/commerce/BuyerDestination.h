@@ -2,7 +2,7 @@
 #include "map/RoadAccess.h"
 #include "walker/RecordQueries.h"
 typedef struct BuyerDestinationContext {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     const BuildingRecord *buildings; /* 0x007999D8 */
     RoadAccessContext *road;
 } BuyerDestinationContext;

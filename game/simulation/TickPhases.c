@@ -118,8 +118,8 @@ void CityTickPhase(const TickPhaseContext *c, const TickPhaseOperations *o)
             o->refreshMarshland(o->userData, 0, 0, *c->mapHeight - 1, *c->mapWidth - 1);
             Step(o, TickStepRotatedImages);
             for (int32_t w = 1; w < 2000; ++w) {
-                const WalkerQueryRecord *r =
-                    (const WalkerQueryRecord *)(const void *)c->walkers + w;
+                const WalkerRecord *r =
+                    c->walkers + w;
                 if (r->state != WalkerStateUnused && r->type == FishWalker) {
                     o->attachWalker(o->userData, w);
                 }

@@ -45,6 +45,7 @@ void VictoryUpdateWinHouseCount(
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
 #include "scenario/PlayerRecord.h"
+#include "building/BuildingRecord.h"
 
 _Static_assert(sizeof(BuildingRecord) == BuildingRecordSize &&
     offsetof(BuildingRecord, state) == 0 &&
@@ -122,13 +123,6 @@ void BuildingRefreshMoneyValues(
     } while (buildingId <= *highestId);
 }
 
-_Static_assert(sizeof(HouseExpansionRecord) == BuildingRecordSize &&
-    offsetof(HouseExpansionRecord, gridOffset) == 0x0c &&
-    offsetof(HouseExpansionRecord, subtype) == 0x12 &&
-    offsetof(HouseExpansionRecord, housePopulation) == 0x1c &&
-    offsetof(HouseExpansionRecord, inventory) == 0x54 &&
-    offsetof(HouseExpansionRecord, noSpaceToExpand) == 0x7e,
-    "native house expansion record layout");
 
 /* Complete C translation of Pharaoh.exe 0x004D3F60. */
 void BuildingsResetRuntimeFields(
@@ -310,7 +304,7 @@ void MonumentsResetRuntimeFields(
 /* Complete C translation of Pharaoh.exe 0x00460EA0. */
 int32_t ShipwrightBoatDestination(
     BuildingRecord buildings[BuildingRecordCount],
-    const WalkerQueryRecord walkers[WalkerRecordCount],
+    const WalkerRecord walkers[WalkerRecordCount],
     uint32_t boatType)
 {
     int32_t buildingType;
@@ -633,7 +627,7 @@ uint8_t SunTempleAccessTile(
 }
 
 /* Complete C translation of Pharaoh.exe 0x004A4300. */
-bool ShipIsDocked(const WalkerQueryRecord *walkers,
+bool ShipIsDocked(const WalkerRecord *walkers,
     const BuildingRecord *buildings, int32_t walkerId)
 {
     const int32_t buildingId = walkers[walkerId].buildingId;
@@ -724,7 +718,7 @@ int32_t ShipwrightOrderRank(
 /* Complete C translation of Pharaoh.exe 0x00406A30. */
 int32_t ShipFindBestDock(
     const BuildingRecord buildings[BuildingRecordCount],
-    const WalkerQueryRecord walkers[WalkerRecordCount],
+    const WalkerRecord walkers[WalkerRecordCount],
     const ShipwrightOrderRecord *orders, int32_t walkerId)
 {
     int32_t bestId = 0;
@@ -760,12 +754,12 @@ int32_t ShipFindBestDock(
 /* Complete C translation of Pharaoh.exe 0x004A45D0. */
 void TransportAssignDock(
     const BuildingRecord buildings[BuildingRecordCount],
-    WalkerQueryRecord walkers[WalkerRecordCount],
+    WalkerRecord walkers[WalkerRecordCount],
     const ShipwrightOrderRecord *orders, int16_t *slotWalkers,
     int32_t selectedWalkerId, int32_t walkerId,
     BuildingTileResolver resolveTile, void *resolveContext)
 {
-    WalkerQueryRecord *walker = &walkers[walkerId];
+    WalkerRecord *walker = &walkers[walkerId];
     const int32_t buildingId = ShipFindBestDock(buildings,
         walkers, orders, selectedWalkerId);
     int16_t destinationX;
@@ -1096,10 +1090,10 @@ int32_t HouseCheckDesirability(
 
 /* Complete C translation of Pharaoh.exe 0x00468530. */
 void EntertainerUpdateShowDays(
-    const WalkerQueryRecord *walkers,
+    const WalkerRecord *walkers,
     BuildingRecord *buildings, int32_t walkerId)
 {
-    const WalkerQueryRecord *w = &walkers[walkerId];
+    const WalkerRecord *w = &walkers[walkerId];
     BuildingRecord *b = &buildings[w->entertainmentBuildingId];
     if (w->type == Juggler) b->jugglerShowDays = 0x20;
     else if (w->type == Musician) b->musicianShowDays = 0x20;
@@ -1124,7 +1118,7 @@ int32_t FormationLegionAtBuilding(
    requested flags and tests a second array that is never set. Every flag that
    was requested or is still served is therefore cleared: in effect all four. */
 void GameTickUpdateTombMaterialRequests(
-    const WalkerQueryRecord walkers[WalkerRecordCount],
+    const WalkerRecord walkers[WalkerRecordCount],
     const BuildingRecord buildings[BuildingRecordCount],
     uint8_t *smallRoyalTombRequest, uint8_t *mediumRoyalTombRequest,
     uint8_t *largeRoyalTombRequest, uint8_t *grandRoyalTombRequest)
@@ -1141,7 +1135,7 @@ void GameTickUpdateTombMaterialRequests(
 
     for (int32_t i = 0; i < 4; ++i) if (*request[i] != 0) marked[i] = 1;
     for (int32_t i = 0; i < WalkerRecordCount; ++i) {
-        const WalkerQueryRecord *const walker = &walkers[i];
+        const WalkerRecord *const walker = &walkers[i];
         if (walker->type != Laborer ||
             (walker->actionState != LaborerActionGoingToStorage && walker->actionState != LaborerActionAtStorage &&
              walker->actionState != LaborerActionHaulingToTomb)) {
@@ -1427,11 +1421,11 @@ void CityRatingsProsperityCap(
 }
 
 static int32_t HouseExpansionNeighbourMatches(
-    const HouseExpansionRecord *buildings, int32_t tileBuildingId,
+    const BuildingRecord *buildings, int32_t tileBuildingId,
     int32_t houseId)
 {
-    const HouseExpansionRecord *house = &buildings[houseId];
-    const HouseExpansionRecord *other;
+    const BuildingRecord *house = &buildings[houseId];
+    const BuildingRecord *other;
     if (tileBuildingId == houseId) return 1;
     other = &buildings[tileBuildingId];
     return other->state == BuildingStateInUse && other->houseSize != 0 &&
@@ -1440,13 +1434,13 @@ static int32_t HouseExpansionNeighbourMatches(
 
 /* Complete C translation of Pharaoh.exe 0x0046B480. */
 uint32_t BuildingHouseCanExpand(
-    HouseExpansionRecord buildings[BuildingRecordCount],
+    BuildingRecord buildings[BuildingRecordCount],
     const uint32_t *terrain, const int16_t *buildingIds,
     const int32_t directionOffsets[4], const int32_t *tileOffsets,
     const int32_t expansionDeltas[8], int32_t buildingId,
     int32_t tileCount, int32_t *expansionX, int32_t *expansionY)
 {
-    HouseExpansionRecord *house = &buildings[buildingId];
+    BuildingRecord *house = &buildings[buildingId];
     int32_t pass;
     for (pass = 0; pass < 3; ++pass) {
         int32_t direction;
@@ -1479,13 +1473,13 @@ uint32_t BuildingHouseCanExpand(
             }
         }
     }
-    house->noSpaceToExpand = 1;
+    house->houseNoSpaceToExpand = 1;
     return 0;
 }
 
 /* Complete C translation of Pharaoh.exe 0x0046B9E0. */
 int32_t BuildingHouseCollectExpansionStock(
-    HouseExpansionRecord buildings[BuildingRecordCount],
+    BuildingRecord buildings[BuildingRecordCount],
     const uint32_t *terrain, const int16_t *buildingIds,
     const int32_t *tileOffsets, int32_t mapOrigin,
     int32_t expansionX, int32_t expansionY,
@@ -1501,7 +1495,7 @@ int32_t BuildingHouseCollectExpansionStock(
     for (index = 0; index < tileCount; ++index) {
         const int32_t tile = base + tileOffsets[index];
         int32_t donorId;
-        HouseExpansionRecord *donor;
+        BuildingRecord *donor;
         if ((terrain[tile] & TerrainFlagBuilding) == 0) continue;
         donorId = buildingIds[tile];
         if (donorId == buildingId) continue;
@@ -1509,7 +1503,7 @@ int32_t BuildingHouseCollectExpansionStock(
         if (donor->houseSize == 0) continue;
         population += donor->housePopulation;
         for (slot = 0; slot < 12; ++slot)
-            stockTotals[slot] += (uint32_t)(int32_t)donor->inventory[slot];
+            stockTotals[slot] += (uint32_t)(int32_t)donor->houseInventory[slot];
         donor->housePopulation = 0;
         donor->state = 5;
     }
@@ -1518,17 +1512,17 @@ int32_t BuildingHouseCollectExpansionStock(
 
 /* Complete C translation of Pharaoh.exe 0x0046B740. */
 void BuildingHouseRepairMapPosition(
-    HouseExpansionRecord buildings[BuildingRecordCount],
+    BuildingRecord buildings[BuildingRecordCount],
     const int16_t *buildingIds, int32_t buildingId,
     int32_t gridStart, int32_t gridWidth, int32_t gridHeight,
     int32_t gridBorderSize, uint32_t *repairAttempts,
     uint32_t *repairFailures)
 {
-    HouseExpansionRecord *house = &buildings[buildingId];
+    BuildingRecord *house = &buildings[buildingId];
     int32_t tile = house->gridOffset;
     int32_t row;
 
-    house->noSpaceToExpand = 0;
+    house->houseNoSpaceToExpand = 0;
     if (tile == gridStart + house->y * 228 + house->x &&
         buildingIds[tile] == buildingId) return;
 
@@ -1639,7 +1633,7 @@ uint32_t BuildingAdvisorOptionCategory(uint32_t buildingType)
 /* Complete C translation of Pharaoh.exe 0x004F3000, reused from the complete
  * prior LostTomb Laborer54.c owner. */
 int32_t LaborerPyramidSetLayoutTarget(
-    WalkerQueryRecord walkers[WalkerRecordCount],
+    WalkerRecord walkers[WalkerRecordCount],
     const BuildingRecord buildings[BuildingRecordCount],
     int32_t walkerId, int32_t buildingId, int32_t pyramidStyle,
     const int32_t *mastabaFirstPartBySize,
@@ -1653,7 +1647,7 @@ int32_t LaborerPyramidSetLayoutTarget(
         mastabaFirstPartBySize[size * (0x80 / 4)] :
         pyramidFirstPartBySize[size * (0x3c0 / 4)];
     const int32_t targetId = rootId + part;
-    WalkerQueryRecord *walker = &walkers[walkerId];
+    WalkerRecord *walker = &walkers[walkerId];
     const BuildingRecord *target = &buildings[targetId];
     walker->destinationX = target->roadAccessX;
     walker->destinationY = target->roadAccessY;

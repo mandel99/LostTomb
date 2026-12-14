@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include "scenario/PlayerRecord.h"
+#include "walker/WalkerRecord.h"
 
 typedef struct TraderSpawnOperations {
     void *userData;
@@ -21,7 +22,7 @@ typedef struct TraderSpawnContext {
     int32_t *dockWarningTimer;         /* 0x00E9519C */
     uint32_t *eventPopup;               /* 0x00E950DC */
     const int16_t *riverEntryX, *riverEntryY; /* 0x00784C8C/0x00784C8E */
-    uint8_t *walkers;                    /* 0x00BCD5F8, stride 0x184 */
+    WalkerRecord *walkers;                    /* 0x00BCD5F8, stride 0x184 */
 } TraderSpawnContext;
 
 /* Complete typed C translation of Pharaoh.exe 0x00444C20: monthly trade

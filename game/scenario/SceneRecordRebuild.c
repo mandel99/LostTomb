@@ -12,7 +12,7 @@
 /* Native0x00485F70; completed C owner reused with explicit state. */
 void CityRebuildBuildingTilesAndWalkerChains(
     const BuildingRecord buildings[BuildingRecordCount],
-    WalkerQueryRecord walkers[WalkerRecordCount],
+    WalkerRecord walkers[WalkerRecordCount],
     const int32_t *buildingProperties, const int32_t *currentPlayer,
     int32_t *constructionSize,
     BuildingConstructionAddToMapContext addToMap, void *userData)
@@ -84,7 +84,7 @@ static int32_t BuildingDestinationKindCounted(int32_t kind)
 /* Native0x004BC7A0; completed C owner reused with explicit state. */
 void BuildingDestinationCountersRebuild(
     BuildingRecord buildings[BuildingRecordCount],
-    const WalkerQueryRecord walkers[WalkerRecordCount])
+    const WalkerRecord walkers[WalkerRecordCount])
 {
     int32_t buildingId;
     int32_t walkerId;
@@ -101,7 +101,7 @@ void BuildingDestinationCountersRebuild(
     }
     for (walkerId = 1; walkerId < WalkerRecordCount;
          ++walkerId) {
-        const WalkerQueryRecord *walker = &walkers[walkerId];
+        const WalkerRecord *walker = &walkers[walkerId];
         BuildingRecord *destination;
         int32_t kind;
         if (walker->state == WalkerStateUnused || walker->carriedAmount == 0u)
@@ -154,7 +154,7 @@ void CityFindTypeD1Anchor(
 
 /* Native0x004BCA90; completed C owner reused with explicit state. */
 void WalkerCountActiveTransportTypes(
-    const WalkerQueryRecord *walkers, int32_t *count)
+    const WalkerRecord *walkers, int32_t *count)
 {
     int32_t id;
     *count = 0;
@@ -165,7 +165,7 @@ void WalkerCountActiveTransportTypes(
 
 /* Native0x004B32C0; completed C owner reused with explicit state. */
 void WalkerRouteClean(
-    int16_t routeWalkerIds[1000], const WalkerQueryRecord *walkers)
+    int16_t routeWalkerIds[1000], const WalkerRecord *walkers)
 {
     int32_t routeId;
     for (routeId = 1; routeId < 1000; ++routeId) {
@@ -179,12 +179,12 @@ void WalkerRouteClean(
 
 /* Native0x004A3560; completed C owner reused with explicit state. */
 void FerryCheckPassengers(
-    WalkerQueryRecord walkers[WalkerRecordCount],
+    WalkerRecord walkers[WalkerRecordCount],
     const FerryPathRecord paths[50])
 {
     for (int32_t walkerId = 1;
          walkerId < WalkerRecordCount; ++walkerId) {
-        WalkerQueryRecord *walker = &walkers[walkerId];
+        WalkerRecord *walker = &walkers[walkerId];
         if (walker->state == WalkerStateUnused || walker->actionState != WalkerActionOnFerry) continue;
 
         int32_t pathId;
@@ -201,7 +201,7 @@ void FerryCheckPassengers(
             int32_t ownerId;
             for (ownerId = 1; ownerId < WalkerRecordCount;
                  ++ownerId) {
-                const WalkerQueryRecord *owner = &walkers[ownerId];
+                const WalkerRecord *owner = &walkers[ownerId];
                 if (owner->state != 0 && owner->type == FerryBoat &&
                     owner->formationId == pathId) {
                     break;

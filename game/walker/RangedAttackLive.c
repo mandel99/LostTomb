@@ -2,7 +2,7 @@
 #include "ui/UnitCommandUi.h"
 #include "walker/WalkerTypeIds.h"
 void WalkerRangedAttackLive(const RangedAttackLive *c,int32_t id){
-    WalkerQueryRecord *w=c->walkers+id;
+    WalkerRecord *w=c->walkers+id;
     w->attackTimer=(uint8_t)(w->attackTimer+1u);
     if((int32_t)w->attackTimer>c->properties[w->type].missileDelay){
         w->attackTimer=0;

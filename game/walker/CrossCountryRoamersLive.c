@@ -11,7 +11,7 @@ typedef struct RoamerKind {
     int resetWait;            /* the architect also clears the wait on an unknown action */
 } RoamerKind;
 
-static WalkerQueryRecord *Current(const CrossCountryRoamerLive *c)
+static WalkerRecord *Current(const CrossCountryRoamerLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
@@ -19,7 +19,7 @@ static WalkerQueryRecord *Current(const CrossCountryRoamerLive *c)
 /* Cross country to (x, y) from the walker's own cross-country position. */
 static void HeadFor(const CrossCountryRoamerLive *c, int16_t x, int16_t y)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     w->actionState = CrossCountryRoamerActionCrossing;
     w->destinationX = x;
     w->destinationY = y;
@@ -30,7 +30,7 @@ static void HeadFor(const CrossCountryRoamerLive *c, int16_t x, int16_t y)
 
 static void CrossCountryRoamer(const CrossCountryRoamerLive *c, const RoamerKind *k)
 {
-    WalkerQueryRecord *w = Current(c);
+    WalkerRecord *w = Current(c);
     const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
     const int32_t homeId = w->buildingId;
     const BuildingRecord *home = &c->buildings[homeId];

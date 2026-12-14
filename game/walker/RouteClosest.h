@@ -4,7 +4,7 @@
 #include "map/WaterRouting.h"
 typedef int32_t (*FindRouteTarget)(void *,int32_t,int32_t,const int32_t *,int32_t);
 typedef struct ClosestRouteContext {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     int16_t *routeOwners; /* 0x00D04E58 */
     const int32_t *gridOrigin; /* 0x00BCA2D8 */
     const int32_t *suppressFlood; /* 0x00605A3C */

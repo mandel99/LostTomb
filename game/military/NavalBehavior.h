@@ -6,6 +6,7 @@
 #include "core/CrtRandom.h"
 #include "military/EnemyShipQueries.h"
 #include "walker/RecordQueries.h"
+#include "walker/WalkerRecord.h"
 
 /* Native formation record (0x00BCB9C8, stride 0x90) as an invasion landing
    fills it. */
@@ -28,7 +29,7 @@ _Static_assert(sizeof(NavalFormation) == 0x90 &&
     "naval formation view must keep the native offsets");
 
 typedef struct NavalContext {
-    NavalWalker *walkers;                    /* 0x00BCD5F8 */
+    WalkerRecord *walkers;                    /* 0x00BCD5F8 */
     NavalFormation *formations;              /* 0x00BCB9C8 */
     const WalkerTypeProperties *properties;  /* 0x007090CC, stride 0x38 */
     const int32_t *currentWalkerId;               /* 0x00D056F8 */

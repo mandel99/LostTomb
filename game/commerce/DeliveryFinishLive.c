@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include "commerce/ResourceIds.h"
 _Static_assert(offsetof(BuildingRecord,destinationPayloadTotal)==0x106,"payload total");
-_Static_assert(offsetof(WalkerQueryRecord,entertainmentBuildingId)==0x5e,"delivery destination");
+_Static_assert(offsetof(WalkerRecord,entertainmentBuildingId)==0x5e,"delivery destination");
 static int UsesResourceModel(int32_t type){
     if(type>=0x6e&&type<=Potter)return 1;
     switch(type){case SenetHouse:case Mortuary:case ScribalSchool:case Library:case Shipwright:case CarpentersGuild:case BricklayersGuild:case VillagePalaceUp:case TownPalaceUp:case CityPalace:case CattleRanch:case PapyrusMaker:case Brickworks:case ChariotMaker:case Zoo:case ArtisansGuild:case LampMaker:case PaintMaker:return 1;default:return 0;}
@@ -12,7 +12,7 @@ static int UsesResourceModel(int32_t type){
 /* Native jump table at 0048B22C, keys 1..26. */
 static const int8_t resourceMap[26]={Flax,-1,PlainStone,Wood,Clay,Limestone,Bricks,Weapons,Barley,Gems,Reeds,Papyrus,Straw,Chariots,Gold,Linen,Copper,Sandstone,-1,Henna,Meat,GameMeat,Oil,Pottery,Paint,Lamps};
 void DeliveryFinishLive(DeliveryFinishLiveState *c,int32_t amount,uint32_t walker,uint32_t mode){
-    WalkerQueryRecord *w=&c->destination->walkers[walker];BuildingRecord *b=&c->buildings[w->entertainmentBuildingId];
+    WalkerRecord *w=&c->destination->walkers[walker];BuildingRecord *b=&c->buildings[w->entertainmentBuildingId];
     if(UsesResourceModel(b->buildingType)){
         int32_t resource=b->secondaryResourceModel;int32_t mapped=resource>=1&&resource<=26?resourceMap[resource-1]:-1;
         if(b->buildingType==Brickworks&&w->resourceId==mapped)b->destinationPayloadTotal=(int16_t)((uint16_t)b->destinationPayloadTotal-1u);

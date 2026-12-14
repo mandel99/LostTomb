@@ -227,7 +227,7 @@ uint32_t OverlayMenuHandleSubmenu(
 /* Complete C translation of Pharaoh.exe 0x00406B40. */
 void TransportShipButton(TransportShipButtonState *state)
 {
-    WalkerQueryRecord *walker;
+    WalkerRecord *walker;
     int32_t percentage;
 
     const int32_t transportId = *state->transportId;
@@ -285,7 +285,7 @@ void TransportShipReturnButton(
     int16_t *slotWalkers, int32_t selectedWalkerId,
     BuildingTileResolver resolveTile, void *resolveContext)
 {
-    WalkerQueryRecord *walker;
+    WalkerRecord *walker;
     int32_t percentage;
 
     const int32_t transportId = *state->transportId;

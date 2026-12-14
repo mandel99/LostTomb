@@ -18,7 +18,7 @@ int32_t CriminalFindTarget(const CriminalTargetLive *context,int32_t walkerId); 
 typedef struct CityHealthSweepLive {
     BuildingRecord *buildings;
     const int32_t *highest; /* 0x0078D790 */
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     WalkerTileChainContext *tileChain;
     int16_t *slotWalkers;
     int32_t *countdown; /* 0x0078D7B0 */
@@ -26,7 +26,7 @@ typedef struct CityHealthSweepLive {
 } CityHealthSweepLive;
 void CityHealthSweep(const CityHealthSweepLive *,int32_t); /* 004E7200 */
 typedef struct WalkerRandomActionLive {
-    const WalkerQueryRecord *walkers;
+    const WalkerRecord *walkers;
     const RandomGeneratorContext *random;
     const int32_t *actions; /* 0x005E4EE0, 2 entries */
     void (*apply)(int32_t,int32_t); /* 0x004ECA70 */
@@ -44,7 +44,7 @@ typedef struct LaborerPriorityLive {
 } LaborerPriorityLive;
 int32_t LaborerFindPriorityJob(const LaborerPriorityLive *,int32_t,int32_t,int32_t); /* 004BC1E0 */
 typedef struct PyramidRetargetLive {
-    WalkerQueryRecord *walkers;
+    WalkerRecord *walkers;
     BuildingRecord *buildings;
     const int32_t *origin; /* 0x00BCA2D8 */
     const int16_t *buildingGrid; /* 0x00B4E6FC */

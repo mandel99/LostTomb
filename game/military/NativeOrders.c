@@ -16,12 +16,12 @@ _Static_assert(offsetof(NativeLegionRecord,standardWalkerId)==64 &&
     offsetof(NativeLegionRecord,reserved10)==124 &&
     offsetof(NativeLegionRecord,reserved13)==132,
     "native order formation overlays");
-_Static_assert(sizeof(WalkerQueryRecord)==388 &&
-    offsetof(WalkerQueryRecord,alternativeLocationIndex)==0 &&
-    offsetof(WalkerQueryRecord,targetWalkerId)==130 &&
-    offsetof(WalkerQueryRecord,marchTilesMoved)==308 &&
-    offsetof(WalkerQueryRecord,movementSpeed)==316 &&
-    offsetof(WalkerQueryRecord,paceBytes)==320,
+_Static_assert(sizeof(WalkerRecord)==388 &&
+    offsetof(WalkerRecord,alternativeLocationIndex)==0 &&
+    offsetof(WalkerRecord,targetWalkerId)==130 &&
+    offsetof(WalkerRecord,marchTilesMoved)==308 &&
+    offsetof(WalkerRecord,movementSpeed)==316 &&
+    offsetof(WalkerRecord,paceBytes)==320,
     "native order walker overlays");
 
 static uint32_t RouteAdvance(int32_t *cursor)
@@ -224,7 +224,7 @@ static volatile uint32_t *FormationDword(volatile NativeLegionRecord *f,uint32_t
 {return (volatile uint32_t *)((volatile uint8_t *)f+offset);}
 static volatile int16_t *FormationWord(volatile NativeLegionRecord *f,uint32_t offset)
 {return (volatile int16_t *)((volatile uint8_t *)f+offset);}
-static volatile int32_t *WalkerTargetY(volatile WalkerQueryRecord *w)
+static volatile int32_t *WalkerTargetY(volatile WalkerRecord *w)
 {return (volatile int32_t *)((volatile uint8_t *)w+320u);}
 
 static int OrderEligible(const NativeLegionOrderContext *c,
@@ -269,7 +269,7 @@ uint32_t FormationLegionMoveToNative(
         *c->buttonParameter!=1){
         for(uint32_t i=0;i<16;++i){
             const int32_t id=f->memberIds[i];if(id==0)break;
-            volatile WalkerQueryRecord *const w=&c->walkers[id];
+            volatile WalkerRecord *const w=&c->walkers[id];
             if(!OrderEligible(c,f,id,0))continue;
             if(f->monthsLowMorale==1)FormationChangeMoraleNative(c->formations,formationId,10);
             const uint32_t selected=*c->currentWalkerId;
@@ -280,7 +280,7 @@ uint32_t FormationLegionMoveToNative(
     }
     for(uint32_t i=0;i<16;++i){
         const int32_t id=f->memberIds[i];if(id==0)break;
-        volatile WalkerQueryRecord *const w=&c->walkers[id];
+        volatile WalkerRecord *const w=&c->walkers[id];
         if(!OrderEligible(c,f,id,1))continue;
         if(f->monthsLowMorale==1)FormationChangeMoraleNative(c->formations,formationId,10);
         w->alternativeLocationIndex=0;w->actionState=SoldierActionMarching;
@@ -319,7 +319,7 @@ uint32_t FormationLegionAttackNearNative(
         *c->buttonParameter!=1){
         for(uint32_t i=0;i<16;++i){
             const int32_t id=f->memberIds[i];if(id==0)break;
-            volatile WalkerQueryRecord *const w=&c->walkers[id];
+            volatile WalkerRecord *const w=&c->walkers[id];
             if(!OrderEligible(c,f,id,0))continue;
             if(f->monthsLowMorale==1)FormationChangeMoraleNative(c->formations,formationId,10);
             w->alternativeLocationIndex=0;w->marchTilesMoved=0;
@@ -330,7 +330,7 @@ uint32_t FormationLegionAttackNearNative(
     }
     for(uint32_t i=0;i<16;++i){
         const int32_t id=f->memberIds[i];if(id==0)break;
-        volatile WalkerQueryRecord *const w=&c->walkers[id];
+        volatile WalkerRecord *const w=&c->walkers[id];
         if(!OrderEligible(c,f,id,1))continue;
         if(f->monthsLowMorale==1)FormationChangeMoraleNative(c->formations,formationId,10);
         w->alternativeLocationIndex=0;w->actionState=SoldierActionAttacking;w->targetWalkerId=0;
@@ -362,7 +362,7 @@ uint32_t FormationLegionReturnToFortNative(
     f->movementMode=FormationLayoutColumn;
     for(uint32_t i=0;i<16;++i){
         const int32_t id=f->memberIds[i];if(id==0)break;
-        volatile WalkerQueryRecord *const w=&c->walkers[id];
+        volatile WalkerRecord *const w=&c->walkers[id];
         if(!OrderEligible(c,f,id,1))continue;
         if(f->monthsLowMorale==1)FormationChangeMoraleNative(c->formations,formationId,10);
         w->alternativeLocationIndex=0;w->marchTilesMoved=0;
@@ -380,7 +380,7 @@ void FormationLegionToStandardNative(
     const int32_t leader=f->standardWalkerId;
     int32_t id;
     if(command!=0 && (id=(int32_t)*FormationDword(f,132u))!=0){
-        volatile WalkerQueryRecord *const w=&c->walkers[id];
+        volatile WalkerRecord *const w=&c->walkers[id];
         w->actionState=(uint8_t)command;
         int32_t x,y,outX,outY;
         if(command==-1){x=f->x;y=f->y;}else{x=f->homeX;y=f->homeY;}
@@ -420,7 +420,7 @@ void LegionReturnButtonNative(const NativeLegionOrderContext *c)
         uint32_t selected=*c->currentWalkerId;
         for(uint32_t i=0;i<16;++i){
             const int32_t id=f->memberIds[i];if(id==0)break;
-            volatile WalkerQueryRecord *const w=&c->walkers[id];
+            volatile WalkerRecord *const w=&c->walkers[id];
             if(w->actionState==WalkerActionDying || f->monthsVeryLowMorale!=0)continue;
             const uint8_t mode=f->monthsLowMorale;if(mode>1)continue;
             if(mode==1){

@@ -4,10 +4,10 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 #include "walker/WalkerStateIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,laborerSiteId)==0x5e && offsetof(WalkerQueryRecord,laborerCycle)==0x6b &&
-    offsetof(WalkerQueryRecord,slotLinkId)==0x3a && offsetof(WalkerQueryRecord,monumentToBuilding)==0x4e &&
-    offsetof(WalkerQueryRecord,monumentToPosition)==0x50 && offsetof(WalkerQueryRecord,carriedAmount)==0x74 &&
-    offsetof(WalkerQueryRecord,carrierStockIndex)==0x7a && offsetof(WalkerQueryRecord,pyramidWalkMode)==0x120 &&
+_Static_assert(offsetof(WalkerRecord,laborerSiteId)==0x5e && offsetof(WalkerRecord,laborerCycle)==0x6b &&
+    offsetof(WalkerRecord,slotLinkId)==0x3a && offsetof(WalkerRecord,monumentToBuilding)==0x4e &&
+    offsetof(WalkerRecord,monumentToPosition)==0x50 && offsetof(WalkerRecord,carriedAmount)==0x74 &&
+    offsetof(WalkerRecord,carrierStockIndex)==0x7a && offsetof(WalkerRecord,pyramidWalkMode)==0x120 &&
     offsetof(BuildingRecord,pyramidWorkPhase)==0x55 && offsetof(BuildingRecord,royalTombStock)==0x98 &&
     offsetof(BuildingRecord,monumentRemainingBlocks)==0xc8, "laborer fields");
 
@@ -23,7 +23,7 @@ enum {
     RoamTerrainUsage = 1, WalkTerrainUsage = 3, SiteTerrainUsage = 7, HomeRoadRadius = 2,
      };
 
-static WalkerQueryRecord *CurrentLaborer(const LaborerLive *c)
+static WalkerRecord *CurrentLaborer(const LaborerLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
@@ -35,9 +35,9 @@ static int32_t TileAt(const LaborerLive *c, int32_t gridOffset)
 
 /* The partner chain is valid while the leader still points back at this laborer and
    its destination tile still holds a building. */
-static int32_t LeaderTile(const LaborerLive *c, const WalkerQueryRecord *w, int32_t id)
+static int32_t LeaderTile(const LaborerLive *c, const WalkerRecord *w, int32_t id)
 {
-    const WalkerQueryRecord *leader;
+    const WalkerRecord *leader;
     if (w->leadingWalkerId == 0) return 0;
     leader = &c->walkers[w->leadingWalkerId];
     if (leader->leadingWalkerId != id) return 0;
@@ -74,7 +74,7 @@ static void DeliverToTomb(const LaborerLive *c, int32_t site)
 /* 0x0045B570 reports the part it could not take; a partial load is put back. */
 static void WithdrawLoad(const LaborerLive *c, int32_t site)
 {
-    WalkerQueryRecord *w = CurrentLaborer(c);
+    WalkerRecord *w = CurrentLaborer(c);
     int32_t missing;
     w->carriedAmount = 0;
     missing = c->storageWithdraw(c->userData, *c->currentPlayer, site, w->carrierStockIndex, LoadAmount);
@@ -88,7 +88,7 @@ static void WithdrawLoad(const LaborerLive *c, int32_t site)
     }
 }
 
-static void GiveUpLoad(const LaborerLive *c, WalkerQueryRecord *w)
+static void GiveUpLoad(const LaborerLive *c, WalkerRecord *w)
 {
     w->resourceId = 0;
     w->actionState = LaborerActionIdle;
@@ -98,7 +98,7 @@ static void GiveUpLoad(const LaborerLive *c, WalkerQueryRecord *w)
 
 static void SpawnSled(const LaborerLive *c, int32_t player, int32_t leader, int clearSource)
 {
-    WalkerQueryRecord *w = CurrentLaborer(c), *sled;
+    WalkerRecord *w = CurrentLaborer(c), *sled;
     int32_t id = c->create(c->userData, player, SledType, w->x, w->y, 0);
     sled = &c->walkers[id];
     sled->actionState = LaborerActionIdle;
@@ -118,7 +118,7 @@ static int32_t SpawnTeam(const LaborerLive *c, int32_t player)
 {
     int32_t leader = *c->currentWalker, side = 0, left;
     for (left = TeamSize; left; --left) {
-        WalkerQueryRecord *w = CurrentLaborer(c), *puller;
+        WalkerRecord *w = CurrentLaborer(c), *puller;
         int32_t id = c->create(c->userData, player, SledPullerType, w->x, w->y, 0);
         puller = &c->walkers[id];
         puller->actionState = LaborerActionIdle;
@@ -133,7 +133,7 @@ static int32_t SpawnTeam(const LaborerLive *c, int32_t player)
     return leader;
 }
 
-static void HeadForSite(WalkerQueryRecord *w, const BuildingRecord *site, uint8_t action)
+static void HeadForSite(WalkerRecord *w, const BuildingRecord *site, uint8_t action)
 {
     w->destinationX = site->roadAccessX;
     w->actionState = action;
@@ -150,7 +150,7 @@ static void FinishTeam(const LaborerLive *c)
 
 static void LoadPyramidSled(const LaborerLive *c, int32_t id, int32_t tile, int32_t site)
 {
-    WalkerQueryRecord *w = CurrentLaborer(c);
+    WalkerRecord *w = CurrentLaborer(c);
     int32_t player = c->buildings[tile].player, leader;
     uint8_t atTarget = 0;
     w->actionState = LaborerActionWaitingForTeam;
@@ -192,7 +192,7 @@ static uint8_t SiteStillActive(const LaborerLive *c, int32_t tile)
     }
 }
 
-static void LaborerAtStorage(const LaborerLive *c, WalkerQueryRecord *w, int32_t id,
+static void LaborerAtStorage(const LaborerLive *c, WalkerRecord *w, int32_t id,
     const BuildingRecord *home)
 {
     int32_t tile, site;
@@ -266,7 +266,7 @@ static void LaborerAtStorage(const LaborerLive *c, WalkerQueryRecord *w, int32_t
     FinishTeam(c);
 }
 
-static void MoveOnSite(const LaborerLive *c, WalkerQueryRecord *w, int32_t speed)
+static void MoveOnSite(const LaborerLive *c, WalkerRecord *w, int32_t speed)
 {
     w->isGhost = 0;
     w->terrainUsage = SiteTerrainUsage;
@@ -274,7 +274,7 @@ static void MoveOnSite(const LaborerLive *c, WalkerQueryRecord *w, int32_t speed
 }
 
 /* Lost or blocked on the way: a blocked laborer drops its route, a lost one idles. */
-static void HaulFailed(const LaborerLive *c, WalkerQueryRecord *w)
+static void HaulFailed(const LaborerLive *c, WalkerRecord *w)
 {
     if (w->direction == BlockedDirection) {
         c->detachSlot(c->userData, *c->currentWalker);
@@ -283,7 +283,7 @@ static void HaulFailed(const LaborerLive *c, WalkerQueryRecord *w)
     if (w->direction == LostDirection) w->actionState = LaborerActionIdle;
 }
 
-static void HandBlockToMason(WalkerQueryRecord *w, WalkerQueryRecord *mason)
+static void HandBlockToMason(WalkerRecord *w, WalkerRecord *mason)
 {
     if (mason->type == MasonType && mason->actionState == StonemasonActionWaiting) {
         mason->actionState = StonemasonActionWorking;
@@ -294,9 +294,9 @@ static void HandBlockToMason(WalkerQueryRecord *w, WalkerQueryRecord *mason)
 }
 
 /* Every mode-th block reaches a waiting mason of the caesareum, lighthouse or library. */
-static void HandCountedBlock(const LaborerLive *c, WalkerQueryRecord *w, int32_t *pending, const int32_t *mode)
+static void HandCountedBlock(const LaborerLive *c, WalkerRecord *w, int32_t *pending, const int32_t *mode)
 {
-    WalkerQueryRecord *mason = &c->walkers[w->leadingWalkerId];
+    WalkerRecord *mason = &c->walkers[w->leadingWalkerId];
     if (mason->type == MasonType && mason->actionState == StonemasonActionWaiting) {
         if (++*pending >= *mode) {
             *pending = 0;
@@ -308,7 +308,7 @@ static void HandCountedBlock(const LaborerLive *c, WalkerQueryRecord *w, int32_t
     w->waitTicks = 0;
 }
 
-static void HaulCounted(const LaborerLive *c, WalkerQueryRecord *w, int32_t speed, int32_t *pending, const int32_t *mode)
+static void HaulCounted(const LaborerLive *c, WalkerRecord *w, int32_t speed, int32_t *pending, const int32_t *mode)
 {
     MoveOnSite(c, w, speed);
     w = CurrentLaborer(c);
@@ -317,7 +317,7 @@ static void HaulCounted(const LaborerLive *c, WalkerQueryRecord *w, int32_t spee
 }
 
 /* Returning to a work site: arrival starts the work, blocked or lost laborers idle. */
-static void ReturnToWork(const LaborerLive *c, WalkerQueryRecord *w, int32_t speed, uint8_t work)
+static void ReturnToWork(const LaborerLive *c, WalkerRecord *w, int32_t speed, uint8_t work)
 {
     MoveOnSite(c, w, speed);
     w = CurrentLaborer(c);
@@ -331,7 +331,7 @@ static void ReturnToWork(const LaborerLive *c, WalkerQueryRecord *w, int32_t spe
 
 typedef void (*LaborerWorkTick)(void *,int32_t,int32_t,int32_t);
 
-static void WorkSite(const LaborerLive *c, WalkerQueryRecord *w, LaborerWorkTick work, LaborerWorkTick find)
+static void WorkSite(const LaborerLive *c, WalkerRecord *w, LaborerWorkTick work, LaborerWorkTick find)
 {
     int32_t tile;
     w->isGhost = 0;
@@ -350,7 +350,7 @@ static void WorkSite(const LaborerLive *c, WalkerQueryRecord *w, LaborerWorkTick
     find(c->userData, w->x, w->y, *c->currentWalker);
 }
 
-static void HaulToPyramid(const LaborerLive *c, WalkerQueryRecord *w, int32_t speed)
+static void HaulToPyramid(const LaborerLive *c, WalkerRecord *w, int32_t speed)
 {
     int32_t tile, ignoredX, ignoredY;
     MoveOnSite(c, w, speed);
@@ -383,7 +383,7 @@ static void HaulToPyramid(const LaborerLive *c, WalkerQueryRecord *w, int32_t sp
 
 static void WaitForTeam(const LaborerLive *c, int32_t speed)
 {
-    WalkerQueryRecord *w;
+    WalkerRecord *w;
     if (!c->partnerWorking(c->userData, *c->currentWalker)) return;
     w = CurrentLaborer(c);
     if (w->slotLinkId <= 0) {
@@ -399,7 +399,7 @@ static void WaitForTeam(const LaborerLive *c, int32_t speed)
     HaulToPyramid(c, w, speed);
 }
 
-static void WaitForMason(const LaborerLive *c, WalkerQueryRecord *w, int32_t id)
+static void WaitForMason(const LaborerLive *c, WalkerRecord *w, int32_t id)
 {
     int32_t tile, mason, level;
     w->isGhost = 0;
@@ -427,7 +427,7 @@ static void WaitForMason(const LaborerLive *c, WalkerQueryRecord *w, int32_t id)
     if (w->actionState == LaborerActionIdle) w->pyramidWalkMode = 0;
 }
 
-static void BoardPyramid(const LaborerLive *c, WalkerQueryRecord *w, int32_t id)
+static void BoardPyramid(const LaborerLive *c, WalkerRecord *w, int32_t id)
 {
     int32_t tile;
     w->isGhost = 0;
@@ -441,12 +441,12 @@ static void BoardPyramid(const LaborerLive *c, WalkerQueryRecord *w, int32_t id)
     }
 }
 
-static void TravelOnPyramid(const LaborerLive *c, WalkerQueryRecord *w, int32_t id)
+static void TravelOnPyramid(const LaborerLive *c, WalkerRecord *w, int32_t id)
 {
     w->isGhost = 0;
     if (c->advanceTravel(c->userData, id, 1)) {
         int32_t partner = CurrentLaborer(c)->leadingWalkerId;
-        WalkerQueryRecord *mason = &c->walkers[partner];
+        WalkerRecord *mason = &c->walkers[partner];
         if (mason->type == MasonType && mason->actionState == StonemasonActionWaiting) {
             mason->actionState = StonemasonActionWorking;
             mason->waitTicks = 0;
@@ -466,7 +466,7 @@ static void TravelOnPyramid(const LaborerLive *c, WalkerQueryRecord *w, int32_t 
 
 static void WaitOnLevel(const LaborerLive *c, int32_t id)
 {
-    WalkerQueryRecord *w;
+    WalkerRecord *w;
     if (c->levelWait(c->userData, id)) return;
     if (c->processingBlocked(c->userData)) {
         CurrentLaborer(c)->actionState = LaborerActionIdle;
@@ -480,7 +480,7 @@ static void WaitOnLevel(const LaborerLive *c, int32_t id)
     CurrentLaborer(c)->actionState = c->retarget(c->userData, *c->currentWalker) ? LaborerActionCrossingToLevel : LaborerActionIdle;
 }
 
-static void HaulToTomb(const LaborerLive *c, WalkerQueryRecord *w, int32_t speed)
+static void HaulToTomb(const LaborerLive *c, WalkerRecord *w, int32_t speed)
 {
     char text[0x1f4];
     w->terrainUsage = SiteTerrainUsage;
@@ -503,7 +503,7 @@ static void HaulToTomb(const LaborerLive *c, WalkerQueryRecord *w, int32_t speed
     }
 }
 
-static void GoToStorage(const LaborerLive *c, WalkerQueryRecord *w, int32_t id, int32_t speed)
+static void GoToStorage(const LaborerLive *c, WalkerRecord *w, int32_t id, int32_t speed)
 {
     w->isGhost = 0;
     w->useCrossCountry = 0;
@@ -528,7 +528,7 @@ static void GoToStorage(const LaborerLive *c, WalkerQueryRecord *w, int32_t id, 
     }
 }
 
-static void LeaveCamp(const LaborerLive *c, WalkerQueryRecord *w, int32_t id, const BuildingRecord *home)
+static void LeaveCamp(const LaborerLive *c, WalkerRecord *w, int32_t id, const BuildingRecord *home)
 {
     w->isGhost = 1;
     w->retryCount = 0;
@@ -551,7 +551,7 @@ static void LeaveCamp(const LaborerLive *c, WalkerQueryRecord *w, int32_t id, co
     CurrentLaborer(c)->roamLength = 0;
 }
 
-static void GoToFarm(const LaborerLive *c, WalkerQueryRecord *w, int32_t id, int32_t speed)
+static void GoToFarm(const LaborerLive *c, WalkerRecord *w, int32_t id, int32_t speed)
 {
     if (c->buildings[w->laborerSiteId].state != BuildingStateInUse) {
         c->findWork(c->userData, id);
@@ -567,7 +567,7 @@ static void GoToFarm(const LaborerLive *c, WalkerQueryRecord *w, int32_t id, int
     else if (w->direction == LostDirection) w->state = WalkerStateDead;
 }
 
-static void Roam(const LaborerLive *c, WalkerQueryRecord *w, int32_t id, const BuildingRecord *home)
+static void Roam(const LaborerLive *c, WalkerRecord *w, int32_t id, const BuildingRecord *home)
 {
     w->isGhost = 0;
     if (++w->roamLength >= w->maxRoamLength) {
@@ -589,7 +589,7 @@ static void Roam(const LaborerLive *c, WalkerQueryRecord *w, int32_t id, const B
 void WalkerLaborerActionLive(const LaborerLive *c)
 {
     int32_t id = *c->currentWalker, speed, direction;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     const BuildingRecord *home;
     w->terrainUsage = RoamTerrainUsage;
     w->useCrossCountry = 0;

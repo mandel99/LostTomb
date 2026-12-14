@@ -25,7 +25,7 @@ __declspec(noinline) int32_t WalkerFindLegionTransportShip(
     *context->currentWalkerId = 1;
     for (walkerId = 1; walkerId < WalkerRecordCount;
          ++walkerId) {
-        const WalkerQueryRecord *walker = &context->walkers[walkerId];
+        const WalkerRecord *walker = &context->walkers[walkerId];
         if (walker->state != WalkerStateUnused && walker->type ==
             TransportShipWalkerType &&
             walker->shipFormationId == formationId) {
@@ -65,7 +65,7 @@ __declspec(noinline) int32_t FormationRequestStrength(
     total = legionTotal;
     for (walkerId = 1; (size_t)walkerId < context->walkerCount;
          ++walkerId) {
-        const WalkerQueryRecord *walker = &context->walkers[walkerId];
+        const WalkerRecord *walker = &context->walkers[walkerId];
         if (walker->state != WalkerStateUnused && walker->type ==
             WarshipWalkerType &&
             walker->owner == context->currentPlayer &&
@@ -130,7 +130,7 @@ __declspec(noinline) void FormationRequestLosses(LegionRequestContext *context,
     *context->currentWalkerId = 1;
     for (walkerId = 1; (size_t)walkerId < context->walkerCount;
          ++walkerId) {
-        WalkerQueryRecord *walker = &context->walkers[walkerId];
+        WalkerRecord *walker = &context->walkers[walkerId];
         int32_t strength;
         *context->currentWalkerId = walkerId;
         if (walker->state == WalkerStateUnused || walker->type !=

@@ -32,7 +32,7 @@ typedef struct WalkerGoodsTooltipContext {
     const TooltipGoodsDrawing *drawing;
     const int16_t *tileWalkerIds;          /* 0x00B350DC */
     const int32_t *selectedTile;            /* 0x00BCA2C4 */
-    const WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    const WalkerRecord *walkers; /* 0x00BCD5F8 */
 } WalkerGoodsTooltipContext;
 
 typedef struct LuxuryGoodsTooltipContext {

@@ -10,7 +10,7 @@
 
 
 typedef struct WalkerContactContext {
-    WalkerQueryRecord *walkers;                  /* 0x00BCD5F8, stride 0x184 */
+    WalkerRecord *walkers;                  /* 0x00BCD5F8, stride 0x184 */
     const WalkerTypeProperties *properties;      /* 0x007090CC, stride 0x38 */
     NativeLegionRecord *formations;              /* 0x00BCB9C8, stride 0x90 */
     const FormationCountContext *formationCounts;

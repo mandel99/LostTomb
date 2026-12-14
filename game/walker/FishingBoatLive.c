@@ -3,9 +3,9 @@
 #include <stddef.h>
 #include <string.h>
 #include "building/BuildingStateIds.h"
-_Static_assert(offsetof(WalkerQueryRecord,buildingId)==0x5a && offsetof(WalkerQueryRecord,isBoat)==0x76 &&
-    offsetof(WalkerQueryRecord,heightAdjustedTicks)==0x77 && offsetof(WalkerQueryRecord,sourceX)==0x2c &&
-    offsetof(WalkerQueryRecord,hitPoints)==0x128 && offsetof(BuildingRecord,boatWalkerId)==0xb4 &&
+_Static_assert(offsetof(WalkerRecord,buildingId)==0x5a && offsetof(WalkerRecord,isBoat)==0x76 &&
+    offsetof(WalkerRecord,heightAdjustedTicks)==0x77 && offsetof(WalkerRecord,sourceX)==0x2c &&
+    offsetof(WalkerRecord,hitPoints)==0x128 && offsetof(BuildingRecord,boatWalkerId)==0xb4 &&
     offsetof(BuildingRecord,numWorkers)==0x40 && offsetof(BuildingRecord,walkerSpawnDelay)==0x32,
     "fishing boat layout");
 
@@ -14,7 +14,7 @@ enum {
     SailGroup = 173, FishGroup = 174, SinkGroup = 175, IdleGroup = 176, WreckGroup = 588
     /* 0x00F5611C, 0x00F56124, 0x00F5612C, 0x00F56134, 0x00F56E14 */ };
 
-static WalkerQueryRecord *Current(const FishingBoatLive *c)
+static WalkerRecord *Current(const FishingBoatLive *c)
 {
     return &c->walkers[*c->currentWalker];
 }
@@ -25,7 +25,7 @@ static int16_t Catches(const BuildingRecord *b)
     return b->wharfCatches;
 }
 
-static void Sink(WalkerQueryRecord *w)
+static void Sink(WalkerRecord *w)
 {
     if (w->actionState != WalkerActionDying) w->waitTicks = -1;
     w->actionState = WalkerActionDying;
@@ -33,7 +33,7 @@ static void Sink(WalkerQueryRecord *w)
 
 static void HeadToWharf(const FishingBoatLive *c, const BuildingRecord *wharf)
 {
-    WalkerQueryRecord *w;
+    WalkerRecord *w;
 
     c->waterTileNextTo(c->userData, wharf->x, wharf->y, wharf->size);
     w = Current(c);
@@ -42,7 +42,7 @@ static void HeadToWharf(const FishingBoatLive *c, const BuildingRecord *wharf)
     c->detachSlot(c->userData, *c->currentWalker);
 }
 
-static void RouteEnd(const FishingBoatLive *c, WalkerQueryRecord *w)
+static void RouteEnd(const FishingBoatLive *c, WalkerRecord *w)
 {
     if (w->direction == RouteFinished) c->detachSlot(c->userData, *c->currentWalker);
     else if (w->direction == RouteLost) Sink(w);
@@ -50,7 +50,7 @@ static void RouteEnd(const FishingBoatLive *c, WalkerQueryRecord *w)
 
 static void Sail(const FishingBoatLive *c, int32_t speed)
 {
-    WalkerQueryRecord *w;
+    WalkerRecord *w;
 
     c->move(c->userData, *c->currentWalker, speed);
     w = Current(c);
@@ -75,7 +75,7 @@ static void Sail(const FishingBoatLive *c, int32_t speed)
     }
 }
 
-static void Unload(const FishingBoatLive *c, WalkerQueryRecord *w, const BuildingRecord *wharf)
+static void Unload(const FishingBoatLive *c, WalkerRecord *w, const BuildingRecord *wharf)
 {
     int32_t percent = c->scaleToPercent(c->userData, wharf->numWorkers,
         c->laborModels[wharf->buildingType * 10]);
@@ -93,7 +93,7 @@ static void Unload(const FishingBoatLive *c, WalkerQueryRecord *w, const Buildin
     c->detachSlot(c->userData, *c->currentWalker);
 }
 
-static void Image(const FishingBoatLive *c, WalkerQueryRecord *w)
+static void Image(const FishingBoatLive *c, WalkerRecord *w)
 {
     int32_t dir = (int8_t)w->direction < 8 ? (int8_t)w->direction : (int8_t)w->previousDirection;
     int32_t frame;
@@ -127,7 +127,7 @@ static void Image(const FishingBoatLive *c, WalkerQueryRecord *w)
 void WalkerFishingBoatActionLive(const FishingBoatLive *c)
 {
     int32_t id = *c->currentWalker, speed, wharfId, found;
-    WalkerQueryRecord *w = &c->walkers[id];
+    WalkerRecord *w = &c->walkers[id];
     BuildingRecord *wharf;
 
     speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;

@@ -3,7 +3,7 @@
 #include "walker/ProjectilePath.h"
 #include "military/ArmyUpdate.h"
 typedef struct CombatTargetContext {
-    const WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    const WalkerRecord *walkers; /* 0x00BCD5F8 */
     const ArmyFormation *formations; /* 0x00BCB9C8 */
     const ProjectilePathContext *projectile;
     int32_t *distanceLimit; /* 0x00BCD5EC */

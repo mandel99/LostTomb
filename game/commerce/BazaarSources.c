@@ -127,7 +127,7 @@ void BazaarFindSources(const BazaarSourceContext *c,
             c->selected[index] = o->followLink(o->userData, c->sources[index][pick - 1]);
         }
     }
-    home = Bld(c, ((const WalkerQueryRecord *)(const void *)c->walkers + walker)->buildingId);
+    home = Bld(c, (c->walkers + walker)->buildingId);
     for (int32_t i = 0; i < 4; ++i) {
         const int16_t left = home->bazaarSupply[i];
         if (left > 0) {

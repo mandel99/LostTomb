@@ -5,13 +5,13 @@
 _Static_assert(sizeof(BuildingRecord)==0x108 &&
     offsetof(BuildingRecord,monumentWorkerId)==0x5c &&
     offsetof(BuildingRecord,pyramidWorkerId)==0x64 &&
-    sizeof(WalkerQueryRecord)==0x184 &&
-    offsetof(WalkerQueryRecord,type)==0x0a &&
-    offsetof(WalkerQueryRecord,state)==0x0e &&
-    offsetof(WalkerQueryRecord,actionStateBeforeWait)==0x10 &&
-    offsetof(WalkerQueryRecord,destinationGridOffset)==0x28 &&
-    offsetof(WalkerQueryRecord,actionState)==0x38 &&
-    offsetof(WalkerQueryRecord,leadingWalkerId)==0x68,
+    sizeof(WalkerRecord)==0x184 &&
+    offsetof(WalkerRecord,type)==0x0a &&
+    offsetof(WalkerRecord,state)==0x0e &&
+    offsetof(WalkerRecord,actionStateBeforeWait)==0x10 &&
+    offsetof(WalkerRecord,destinationGridOffset)==0x28 &&
+    offsetof(WalkerRecord,actionState)==0x38 &&
+    offsetof(WalkerRecord,leadingWalkerId)==0x68,
     "native monument worker record ABI");
 
 typedef struct ComplexPartDefinition {
@@ -21,7 +21,7 @@ typedef struct ComplexPartDefinition {
 
 typedef struct ComplexProgressContext {
     BuildingRecord *buildings;       /* 0x007999D8 */
-    const WalkerQueryRecord *walkers;    /* 0x00BCD5F8 */
+    const WalkerRecord *walkers;    /* 0x00BCD5F8 */
     const ComplexPartDefinition *mausoleumParts, *sunTempleParts; /* 0x005E2AE4, 0x00601DE4 */
     const int32_t *referenceIds;
     const int16_t *const *referenceTargets; /*legacy twelve-WORD records, walker at[9]*/
@@ -47,7 +47,7 @@ typedef struct PyramidProgressReport {
 
 typedef struct PyramidSummaryContext {
     BuildingRecord *buildings;           /* 0x007999D8 */
-    const WalkerQueryRecord *walkers;        /* 0x00BCD5F8 */
+    const WalkerRecord *walkers;        /* 0x00BCD5F8 */
     const int16_t *tileBuildingIds;               /* 0x00B4E6FC */
     const int32_t *style;                           /* 0x005E4EF4 */
     int32_t *frontierCount, *frontierParts; /*144 entries*/ /* 0x00EAAF58, 0x00EAAC44 */

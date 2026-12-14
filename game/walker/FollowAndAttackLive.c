@@ -4,7 +4,7 @@
 #include "walker/WalkerTypeIds.h"
 /* 004B23C0 */
 void WalkerFollowCloselyLive(const FollowerLive *c,int32_t id,int32_t leader,int32_t amount,int32_t delay){
-    WalkerQueryRecord *w=c->walkers+id,*l=c->walkers+leader;
+    WalkerRecord *w=c->walkers+id,*l=c->walkers+leader;
     for(;;){
         if(w->x==w->sourceX&&w->y==w->sourceY)w->isGhost=1;
         if(w->monumentWalkMode==0)break;
@@ -55,11 +55,11 @@ static int32_t Distance(int16_t a,int16_t b){int32_t d=(int32_t)a-b;return d<0?-
 static int GroundTroop(uint8_t t){return t>=0x0b&&t<=Charioteer;}
 /* 004AE650 */
 void EnemyWarshipAttackLive(const EnemyWarshipAttackLiveState *c,int32_t id,int32_t *moving){
-    WalkerQueryRecord *w=c->walkers+id;
+    WalkerRecord *w=c->walkers+id;
     if(w->shipOrder!=9){
         if(w->shipOrder!=0x10)return;
         int32_t target=c->findTarget(id,228);if(!target){w->actionState=InvaderWarshipActionPatrolling;return;}
-        WalkerQueryRecord *t=c->walkers+target;
+        WalkerRecord *t=c->walkers+target;
         uint8_t blocked=c->water[(uint32_t)*c->mapBase+(uint32_t)(int32_t)t->x+(uint32_t)((int32_t)t->y*228)]==255;
         uint8_t type=t->type;
         if((GroundTroop(type)||type==Transport||type==Warship)&&(CrtRandomNext(c->random)&1u))w->waitTicksNextTarget=(uint8_t)((int32_t)((uint32_t)*c->month+1u)%12);
@@ -71,7 +71,7 @@ void EnemyWarshipAttackLive(const EnemyWarshipAttackLiveState *c,int32_t id,int3
         w->shipOrder=9;w->direction=w->previousDirection;w->targetWalkerId=(int16_t)target;
         WalkerDetachSlotLink(c->walkers,c->routeOwners,id);return;
     }
-    int32_t target=w->targetWalkerId;WalkerQueryRecord *t=c->walkers+target;
+    int32_t target=w->targetWalkerId;WalkerRecord *t=c->walkers+target;
     int32_t dx=Distance(w->x,t->x),dy=Distance(w->y,t->y);*c->distanceDx=dx;*c->distanceDy=dy;
     int inRange=(dx>dy?dx:dy)<c->properties[w->type].missileRange;
     uint8_t attack=0;

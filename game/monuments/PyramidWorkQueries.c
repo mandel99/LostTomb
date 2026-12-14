@@ -110,10 +110,10 @@ void PyramidCollectWorkPieces(
 }
 
 uint8_t PyramidLinkedWorkerActive(
-    const WalkerQueryRecord *walkers,
+    const WalkerRecord *walkers,
     int32_t walkerId, int32_t ownerId)
 {
-    const WalkerQueryRecord *walker = &walkers[walkerId];
+    const WalkerRecord *walker = &walkers[walkerId];
     uint32_t state;
     if (walker->state == WalkerStateUnused || walker->type != Laborer) return 0;
     state = walker->actionState;

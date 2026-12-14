@@ -18,7 +18,7 @@ typedef struct SoldierLayoutSpot {
     int16_t x; uint16_t reserved; int16_t y; uint16_t reserved2;
 } SoldierLayoutSpot;
 typedef struct SoldierTickContext {
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     const int32_t *currentWalker; /* 0x00D056F8 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     CityRecord *players; /* 0x00EA1870 */

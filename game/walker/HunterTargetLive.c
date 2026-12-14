@@ -3,11 +3,11 @@
 #include "walker/WalkerMotionIds.h"
 #include "building/TypeQueries.h"
 _Static_assert(sizeof(HunterRule)==48,"rule stride");
-_Static_assert(sizeof(WalkerQueryRecord)==388,"walker stride");
-_Static_assert(offsetof(WalkerQueryRecord,attackTimer)==0x6b,"delay offset");
+_Static_assert(sizeof(WalkerRecord)==388,"walker stride");
+_Static_assert(offsetof(WalkerRecord,attackTimer)==0x6b,"delay offset");
 /* 004EAEC0: native type predicate subtracts 0x52, then sets AL only. */
 uint32_t WalkerHunterTargetLive(HunterTargetContext *c,int32_t id){
-    WalkerQueryRecord *w=&c->walkers[id];
+    WalkerRecord *w=&c->walkers[id];
     uint32_t upper=((uint32_t)w->type-0x52u)&~255u;
     if(!(uint8_t)WalkerTypeIsDangerousAnimal(w->type))return upper;
     if(!w->state||w->actionState==AnimalActionKilled||w->actionState==WalkerActionDying||w->actionState==WalkerActionFighting||w->actionState==PredatorActionFollowing)return upper;

@@ -9,7 +9,7 @@
 _Static_assert(sizeof(void *)==4&&offsetof(IndexedChainNode,key)==8,"native indexed node");
 _Static_assert(sizeof(ScenarioEvent)==124&&offsetof(ScenarioEvent,type)==2,"event BYTE");
 _Static_assert(offsetof(NativeLegionRecord,deploymentStatus)==0x82,"formation status WORD");
-_Static_assert(offsetof(WalkerQueryRecord,requestEventId)==0x132,"ship status WORD");
+_Static_assert(offsetof(WalkerRecord,requestEventId)==0x132,"ship status WORD");
 
 /* Original decompiled void body lost the observed EAX result. Native8
  * instructions and sole consumer prove this pointer-returning algorithm. */
@@ -21,10 +21,10 @@ IndexedChainNode *IndexedChainFind(IndexedChainNode *node,int32_t minimum)
 }
 
 /* Native consumer reads AL only; upper EAX contains incidental scaled ids. */
-uint8_t WalkerGroupStatusNonnegative(const WalkerQueryRecord *walkers,
+uint8_t WalkerGroupStatusNonnegative(const WalkerRecord *walkers,
     const NativeLegionRecord *formations,int32_t id)
 {
-    const WalkerQueryRecord *w=&walkers[id];
+    const WalkerRecord *w=&walkers[id];
     switch(w->type){
     case Archer:case Infantry:case Charioteer:return (uint8_t)(formations[w->formationIndex].deploymentStatus>=0);
     case Transport:case Warship:return (uint8_t)(w->requestEventId>=0);
@@ -32,7 +32,7 @@ uint8_t WalkerGroupStatusNonnegative(const WalkerQueryRecord *walkers,
     }
 }
 
-uint32_t TradeShipAssignmentInvalid(const WalkerQueryRecord *walkers,
+uint32_t TradeShipAssignmentInvalid(const WalkerRecord *walkers,
     const BuildingRecord *buildings,int32_t id)
 {
     const BuildingRecord *b=&buildings[walkers[id].entertainmentBuildingId];

@@ -14,7 +14,7 @@ typedef struct ServiceRoamerLive {
     const int32_t *imageGroups; /* 0x00F55BB4, 8-byte entries */
     const uint8_t *corpseOffsets; /* 0x005D048C */
     const BuildingRecord *buildings; /* 0x007999D8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } ServiceRoamerLive;
 void WalkerLaborSeekerActionLive(const ServiceRoamerLive *c); /* 0x0048BFF0, type 5 */
 void WalkerTeacherActionLive(const ServiceRoamerLive *c); /* 0x00494200, type 29 */
@@ -29,6 +29,6 @@ void WalkerMissionaryActionLive(const ServiceRoamerLive *c); /* 0x0049B2A0, type
 typedef struct StaticImageLive {
     const int32_t *currentWalker; /* 0x00D056F8 */
     const int32_t *image; /* 0x00F55DA4 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
 } StaticImageLive;
 void WalkerStaticImageActionLive(const StaticImageLive *c); /* 0x0049B280 */

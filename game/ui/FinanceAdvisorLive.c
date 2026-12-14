@@ -5,7 +5,7 @@
  * read them again on each draw, rather than snapshotting the entire panel. */
 static const CityRecord *Player(const FinanceAdvisorLive *c)
 {
-    return &c->players[*c->currentPlayer].player;
+    return &c->players[*c->currentPlayer];
 }
 static uint32_t Rd(const FinanceAdvisorLive *c, unsigned off)
 {

@@ -32,7 +32,7 @@ static int32_t Pyramid54Divide(int32_t numerator,int32_t denominator)
     return numerator/denominator;
 }
 static BuildingRecord *Pyramid54Building(PyramidSummaryContext *c,int32_t id) { return &c->buildings[id]; }
-static const WalkerQueryRecord *Pyramid54Walker(PyramidSummaryContext *c,int32_t id) { return &c->walkers[id]; }
+static const WalkerRecord *Pyramid54Walker(PyramidSummaryContext *c,int32_t id) { return &c->walkers[id]; }
 static int32_t Pyramid54CountParts(PyramidSummaryContext *c,uint32_t size)
 {
     return (*c->style)==5?c->mastabaPartCounts[size]:c->partCounts[size];

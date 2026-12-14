@@ -37,7 +37,7 @@ typedef struct NativeOrderLineContext {
  * All terrain/routing arrays require the original sentinel-border backing. */
 typedef struct NativeLegionOrderContext {
     NativeLegionRecord *formations;      /* 0x00BCB9C8 */
-    WalkerQueryRecord *walkers;          /* 0x00BCD5F8 */
+    WalkerRecord *walkers;          /* 0x00BCD5F8 */
     int16_t *slotWalkers;                      /* 0x00D04E58 */
     NativeOrderRouteContext route;
     NativeOrderLineContext line;

@@ -1,7 +1,7 @@
 #include "walker/SpeedScheduleLive.h"
 #include <stddef.h>
-_Static_assert(offsetof(WalkerQueryRecord,waitTicks)==0x36,"wait counter");
-_Static_assert(offsetof(WalkerQueryRecord,reserved19)==0x160,"speed phase");
+_Static_assert(offsetof(WalkerRecord,waitTicks)==0x36,"wait counter");
+_Static_assert(offsetof(WalkerRecord,reserved19)==0x160,"speed phase");
 int32_t WalkerWaitScheduleLive(const SpeedScheduleContext *c,int32_t walker,int32_t interval) {
     if(interval<=1) return c->advance(c->userData,walker,1);
     int16_t *ticks=&c->walkers[walker].waitTicks;

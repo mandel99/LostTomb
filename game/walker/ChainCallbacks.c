@@ -6,12 +6,12 @@
 #include "walker/WalkerStateIds.h"
 #include "walker/TerrainUsageIds.h"
 
-_Static_assert(offsetof(WalkerQueryRecord,hunterPreyId)==0x5e,"hunter target WORD");
-_Static_assert(offsetof(WalkerQueryRecord,carrierStockIndex)==0x7a,"stock index BYTE");
+_Static_assert(offsetof(WalkerRecord,hunterPreyId)==0x5e,"hunter target WORD");
+_Static_assert(offsetof(WalkerRecord,carrierStockIndex)==0x7a,"stock index BYTE");
 _Static_assert(offsetof(BuildingRecord,granaryFood)==0x56,"native refunded stock");
 
 /* Whole current/old Unit01462 C, preserving full DWORD desired type. */
-int32_t WalkerFindTypeOnCurrentTile(const WalkerQueryRecord *walkers,
+int32_t WalkerFindTypeOnCurrentTile(const WalkerRecord *walkers,
     const int16_t *heads,int32_t id,uint32_t type)
 {
     int32_t target=heads[walkers[id].gridOffset];
@@ -22,7 +22,7 @@ int32_t WalkerFindTypeOnCurrentTile(const WalkerQueryRecord *walkers,
     return 0;
 }
 
-static void NextFrame(WalkerQueryRecord *a,uint8_t count)
+static void NextFrame(WalkerRecord *a,uint8_t count)
 {
     const uint8_t next=(uint8_t)(a->animationFrame+1u);
     a->animationFrame=next;if(next>=count)a->animationFrame=0;
@@ -31,9 +31,9 @@ static void NextFrame(WalkerQueryRecord *a,uint8_t count)
 /* Whole current/old ActorCallbacksChain C. Preserve every current-id reload. */
 void WalkerHunterSpearTick(const WalkerChainCallbackContext *c)
 {
-    WalkerQueryRecord *walkers=c->motion->tileChain->walkers;
+    WalkerRecord *walkers=c->motion->tileChain->walkers;
     int32_t id=*c->currentWalkerId,target,arrived,direction;
-    WalkerQueryRecord *a=&walkers[id],*prey,*owner;
+    WalkerRecord *a=&walkers[id],*prey,*owner;
     a->useCrossCountry=1;
     const uint8_t age=(uint8_t)((uint8_t)a->progressOnTile+1u);
     a->progressOnTile=(int8_t)age;if((int8_t)age>104)a->state=WalkerStateDead;
@@ -63,14 +63,14 @@ void WalkerHunterSpearTick(const WalkerChainCallbackContext *c)
 
 void WalkerCarrierTick(const WalkerChainCallbackContext *c)
 {
-    WalkerQueryRecord *walkers=c->motion->tileChain->walkers;
+    WalkerRecord *walkers=c->motion->tileChain->walkers;
     int32_t id=*c->currentWalkerId;
-    WalkerQueryRecord *a=&walkers[id];
+    WalkerRecord *a=&walkers[id];
     const int32_t previous=a->leadingWalkerId,home=a->buildingId;
     const int32_t root=DeliveryBoyFindBuyer(walkers,id);
     id=*c->currentWalkerId;a=&walkers[id];a->isGhost=0;a->terrainUsage=TerrainUsageRoads;
     NextFrame(a,12);a->cartImageId=0;
-    WalkerQueryRecord *p=&walkers[previous];
+    WalkerRecord *p=&walkers[previous];
     if(previous<=0||p->actionState==WalkerActionDying)a->state=WalkerStateDead;
     else if(p->state!=WalkerStateAlive){
         a->state=WalkerStateDead;

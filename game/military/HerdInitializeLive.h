@@ -24,7 +24,7 @@ typedef struct HerdInitializeLive {
     const uint32_t *terrain; /* 0x00AF598C */
     const int32_t *gridOrigin; /* 0x00BCA2D8 */
     ArmyFormation *formations; /* 0x00BCB9C8 */
-    WalkerQueryRecord *walkers; /* 0x00BCD5F8 */
+    WalkerRecord *walkers; /* 0x00BCD5F8 */
     const RandomGeneratorContext *random;
     void *userData;
     /* Raw-width adapters preserve native arguments and live global re-reads. */

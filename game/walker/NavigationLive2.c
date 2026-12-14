@@ -6,7 +6,7 @@
 #include "core/PercentageAdjust.h"
 #include <stddef.h>
 #include "walker/WalkerStateIds.h"
-_Static_assert(sizeof(WalkerQueryRecord)==0x184 && sizeof(BuildingRecord)==0x108,"native records");
+_Static_assert(sizeof(WalkerRecord)==0x184 && sizeof(BuildingRecord)==0x108,"native records");
 static uint8_t *Bytes(void *p){return (uint8_t *)p;}
 static int32_t Get32(const uint8_t *p){return (int32_t)((uint32_t)p[0]|((uint32_t)p[1]<<8)|((uint32_t)p[2]<<16)|((uint32_t)p[3]<<24));}
 static void Put32(uint8_t *p,int32_t v){for(unsigned i=0;i<4;i++)p[i]=(uint8_t)((uint32_t)v>>(8*i));}
@@ -33,7 +33,7 @@ int32_t WalkerFindNearestEnemyCandidate(WalkerNavigationLive2 *c,int32_t x,int32
     int32_t group=c->walkers[id].formationIndex,best=0;
     *c->bestDistance=10000;
     for(int32_t i=1;i<2000;i++){
-        WalkerQueryRecord *w=&c->walkers[i];
+        WalkerRecord *w=&c->walkers[i];
         if(w->state!=WalkerStateAlive||w->actionState==WalkerActionDying)continue;
         uint8_t t=w->type;
         if(!((t>=0x2b&&t<=KingdomSoldier)||t==BedouinInfantry||(uint8_t)WalkerTypeIsDangerousAnimal(t))&&!(w->type==IndigenousNative&&w->actionState==IndigenousNativeActionGoingToAlert))continue;
@@ -47,9 +47,9 @@ int32_t WalkerFindNearestEnemyCandidate(WalkerNavigationLive2 *c,int32_t x,int32
     }
     return best;
 }
-static int32_t Tick(WalkerQueryRecord *w){int32_t n=(int32_t)((uint32_t)Get32(w->paceTicks)+1u);Put32(w->paceTicks,n);return n;}
+static int32_t Tick(WalkerRecord *w){int32_t n=(int32_t)((uint32_t)Get32(w->paceTicks)+1u);Put32(w->paceTicks,n);return n;}
 void WalkerUpdateBoatSpeed(WalkerNavigationLive2 *c,int32_t id,int32_t timed){
-    WalkerQueryRecord *w=&c->walkers[id];
+    WalkerRecord *w=&c->walkers[id];
     if(w->x==w->destinationX&&w->y==w->destinationY&&w->direction==WalkerDirectionArrived)return;
     switch(w->movementPhase){
     case 0:{

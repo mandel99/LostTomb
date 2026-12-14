@@ -84,7 +84,7 @@ typedef struct ConstructionCommitContext {
     const ConstructionAlertContext *alert;
     SceneRouting *routing;
     const StorageWithdrawContext *storage;
-    const WalkerQueryRecord *walkers;
+    const WalkerRecord *walkers;
 } ConstructionCommitContext;
 
 /* Whole4728A0. Every nested context/provider borrows the actual live scene;
