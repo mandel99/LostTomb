@@ -10,7 +10,7 @@ static int32_t Difference(int32_t a, int32_t b)
     return a > b ? a - b : a < b ? b - a : 0;
 }
 
-int32_t WalkerFindNearestType5dInRange(const WalkerTargetSearchContext *c,
+int32_t WalkerFindNearestEnemyWarshipInRange(const WalkerTargetSearchContext *c,
     int32_t x, int32_t y, int32_t maxDistance)
 {
     int32_t best = 0;

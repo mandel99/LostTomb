@@ -6,7 +6,7 @@
 _Static_assert(offsetof(BuildingRecord,destinationPayloadTotal)==0x106,"payload total");
 _Static_assert(offsetof(WalkerRecord,entertainmentBuildingId)==0x5e,"delivery destination");
 static int UsesResourceModel(int32_t type){
-    if(type>=0x6e&&type<=Potter)return 1;
+    if(type>=Brewery&&type<=Potter)return 1;
     switch(type){case SenetHouse:case Mortuary:case ScribalSchool:case Library:case Shipwright:case CarpentersGuild:case BricklayersGuild:case VillagePalaceUp:case TownPalaceUp:case CityPalace:case CattleRanch:case PapyrusMaker:case Brickworks:case ChariotMaker:case Zoo:case ArtisansGuild:case LampMaker:case PaintMaker:return 1;default:return 0;}
 }
 /* Native jump table at 0048B22C, keys 1..26. */

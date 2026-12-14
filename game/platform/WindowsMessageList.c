@@ -1,6 +1,7 @@
 /* Window 0x11, the city message list, over the C owners 0x004E1870 (background),
    0x004E1A50 (foreground), 0x004E1E10 (input), 0x004E2090 (thumb drag) and the
    button handlers 0x004E2160/21B0/21D0/2290/2300 and 0x004EA760. */
+#include "assets/ImageGroups.h"
 #include "platform/WindowsMessageList.h"
 
 #include "platform/WindowsCityUi.h"
@@ -22,6 +23,7 @@
 #include "platform/WindowsEventText.h"
 #include <stdio.h>
 #include <string.h>
+#include "ui/CityMessageRecord.h"
 
 enum {
     ListRows = 10,
@@ -237,9 +239,9 @@ static int32_t Bind(WindowsMessageList *l,WindowsStartupHost *h,
        !WindowsCityUiBindWindowDraw(h,&l->draw)) return 0;
     /* Sprite groups and font ids: base F55BB4, two DWORDs a tag. */
     const int32_t *const groups=(const int32_t *)(const void *)&h->spriteTags[0].imageIndex;
-#define GROUP(address) (groups+((address)-0x00f55bb4u)/4u)
-    const BitmapFont *const white=WindowsCityUiFont(h,*GROUP(0x00f56f9cu));
-    const BitmapFont *const red=WindowsCityUiFont(h,*GROUP(0x00f56fa4u));
+#define GROUP(group) (groups+(group)*2)
+    const BitmapFont *const white=WindowsCityUiFont(h,*GROUP(ImageGroupFontWhite));
+    const BitmapFont *const red=WindowsCityUiFont(h,*GROUP(ImageGroupFontRed));
     if(white==NULL||red==NULL) {
         ReportOnce(l,ReportFont,"LostTomb: message list fonts 0x00F56F9C/0x00F56FA4 not loaded\n");
         return 0;
@@ -259,15 +261,15 @@ static int32_t Bind(WindowsMessageList *l,WindowsStartupHost *h,
     l->background=(MessageListState){.layout=&l->layout,
         .originX=&h->graphics.uiOriginX,.originY=&h->graphics.uiOriginY, /* E38DA8/E38DA4 */
         .messageCount=l->pending.messageCount,
-        .fontTitle=GROUP(0x00f56fb4u),.fontNormal=GROUP(0x00f56f8cu),
-        .fontEmpty=GROUP(0x00f56f94u)};
+        .fontTitle=GROUP(ImageGroupFontTitle),.fontNormal=GROUP(ImageGroupFontBlack),
+        .fontEmpty=GROUP(ImageGroupFontGreen)};
     l->border=(ButtonBorderContext){.drawing=h->gameImageDraw,
-        .imageBase=GROUP(0x00f5698cu),.drawX=buttons->drawX,
+        .imageBase=GROUP(ImageGroupButtonBorder),.drawX=buttons->drawX,
         .drawY=buttons->drawY};
     l->noPhrases=(TextPointerTable){0};
     l->phrases=WindowsEventTextBind(h,MissionSceneStorage(scene),records);
     l->foreground=(MessageListForegroundState){.layout=&l->layout,
-        .messages=(MessageListRecord *)(void *)records->messages,
+        .messages=records->messages,
         /* MM index E209A0: the 0x50 layouts start at E209B8, 0x18 bytes in. */
         .languageMessages=(const MessageLanguageRecord *)(const void *)
             (h->textCatalog.mediaIndex+0x18),
@@ -278,8 +280,8 @@ static int32_t Bind(WindowsMessageList *l,WindowsStartupHost *h,
         .focusPrimary=&l->listFocus,.focusSecondary=&l->closeFocus,
         .shownType=queue->currentMessage,.shownIndex=records->shownIndex, /* E951DC/E951E4 */
         .uiRedraw=uiRedraw, /* E38DC9 */
-        .messageIconBase=GROUP(0x00f566ecu),.panelButtonBase=GROUP(0x00f56494u),
-        .fontRed=GROUP(0x00f56fa4u),.fontWhite=GROUP(0x00f56f9cu),
+        .messageIconBase=GROUP(ImageGroupMessageIcons),.panelButtonBase=GROUP(ImageGroupPanelButton),
+        .fontRed=GROUP(ImageGroupFontRed),.fontWhite=GROUP(ImageGroupFontWhite),
         .helpButton=l->help,.closeButton=l->close,
         .scrollUpButton=l->up,.scrollDownButton=l->down,
         .buttonDrawing=buttons,.imageDrawing=h->gameImageDraw,
@@ -318,7 +320,7 @@ static void CheckPhrases(WindowsMessageList *l)
     const int32_t count=*l->foreground.messageCount;
     const int32_t shown=count<ListRows?count:ListRows;
     for(int32_t row=0;row<shown;++row) {
-        const MessageListRecord *const r=
+        const CityMessageRecord *const r=
             &l->foreground.messages[*l->foreground.scroll+row];
         if(r->phrases[1]>=0) {
             char line[200];

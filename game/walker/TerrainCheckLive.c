@@ -21,18 +21,18 @@ static void Relocate(const TerrainCheckLive*c,int32_t id){
 void WalkerCheckNextTerrainLive(const TerrainCheckLive*c,int32_t id){
     WalkerRecord*w=c->walkers+id;int8_t dir=(int8_t)w->direction;
     if(dir>=8||w->terrainUsage==TerrainUsageUnrestricted)return;
-    int32_t tile=Add(c->directionOffsets[dir],w->gridOffset),bid=c->buildingIds[tile];uint32_t terrain=c->terrain[tile],masked=terrain&0xeefec75fu;
-    if(w->isBoat){if(!(masked&4)||c->boatRoutes[tile]<0)w->direction=WalkerDirectionReroute;return;}
+    int32_t tile=Add(c->directionOffsets[dir],w->gridOffset),bid=c->buildingIds[tile];uint32_t terrain=c->terrain[tile],masked=terrain&(TerrainMaskNotClear&~(uint32_t)(TerrainFlagGarden|TerrainFlagRubble));
+    if(w->isBoat){if(!(masked&TerrainFlagWater)||c->boatRoutes[tile]<0)w->direction=WalkerDirectionReroute;return;}
     uint8_t usage=w->terrainUsage;
-    if(usage==TerrainUsageAttack){int8_t v=c->militaryRoutes[tile];if(v<0)w->direction=WalkerDirectionReroute;else if(v!=0&&v!=5&&!(v==2&&(terrain&0x400u))){w->attackDirection=(uint8_t)dir;w->direction=11;if(!(*c->tick&3))c->heat(c->user,tile,(v==1||v==2)?10:v==3?200:400);}return;}
+    if(usage==TerrainUsageAttack){int8_t v=c->militaryRoutes[tile];if(v<0)w->direction=WalkerDirectionReroute;else if(v!=0&&v!=5&&!(v==2&&(terrain&TerrainFlagAccessRamp))){w->attackDirection=(uint8_t)dir;w->direction=11;if(!(*c->tick&3))c->heat(c->user,tile,(v==1||v==2)?10:v==3?200:400);}return;}
     if(usage==TerrainUsageWalls){if(c->restrictedRoutes[tile]<0)w->direction=WalkerDirectionReroute;return;}
     int8_t land=c->landRoutes[tile];if(usage==TerrainUsageOpenTerrain){if(land==-1&&!(terrain&TerrainMaskWaterFloodplain))w->direction=WalkerDirectionReroute;return;}
     if((land==1||land==3)&&(w->type==WalkerNone||(w->type>Homeless&&w->type!=FuneralWalker))){Relocate(c,id);c->detachSlot(c->user,id);w->direction=WalkerDirectionReroute;}
     const BuildingRecord*b=c->buildings+bid;
-    if(masked&0x40000440u){if(*c->mode&&(masked&8)){switch(b->buildingType){case MudGatehouse:case BrickGatehouse:case Gatehouse:case MudGatehouseUp:case BrickGatehouseUp:case GatehouseUp:case Roadblock:w->direction=WalkerDirectionReroute;break;default:break;}}return;}
-    if(masked&0xc000u){w->direction=WalkerDirectionReroute;return;}
-    if(!(masked&8)){if((masked&4)||(masked&0x1000u))w->direction=WalkerDirectionReroute;return;}
-    if(c->terrain[tile]&0x10000000u)return;
+    if(masked&(TerrainFlagRoad|TerrainFlagAccessRamp|TerrainFlagMonumentFloor)){if(*c->mode&&(masked&TerrainFlagBuilding)){switch(b->buildingType){case MudGatehouse:case BrickGatehouse:case Gatehouse:case MudGatehouseUp:case BrickGatehouseUp:case GatehouseUp:case Roadblock:w->direction=WalkerDirectionReroute;break;default:break;}}return;}
+    if(masked&(TerrainFlagWall|TerrainFlagGatehouse)){w->direction=WalkerDirectionReroute;return;}
+    if(!(masked&TerrainFlagBuilding)){if((masked&TerrainFlagWater)||(masked&TerrainFlagRubble))w->direction=WalkerDirectionReroute;return;}
+    if(c->terrain[tile]&TerrainFlagMonumentSite)return;
     int16_t type=b->buildingType;if(type==TriumphalArch||(type==FortGround&&w->terrainUsage!=TerrainUsageAny)||(type==Pyramid&&w->terrainUsage==TerrainUsageRoadsOrSite)||type==FestivalSquare)return;
     if(type!=FerryLanding||*c->mode){w->direction=WalkerDirectionReroute;return;}
     uint8_t wt=w->type;if(wt==WalkerNone||wt>TombArtisan){w->direction=WalkerDirectionReroute;return;}uint8_t branch=ferryKind[wt-1];if(branch==0)return;if(branch==2){w->direction=WalkerDirectionReroute;return;}

@@ -90,7 +90,7 @@ void BuildingInfoActionsOpenSalary(
             modal.cursorY = *c->uiOriginY;
         }
     }
-    MenuModalOpen2cOr4d(&modal);
+    MenuModalOpenSalary(&modal);
     if (player.gate != 0) {
         *c->currentWindow = modal.currentScreen;
         *c->redraw = modal.redrawRequested;

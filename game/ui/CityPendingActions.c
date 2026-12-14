@@ -11,12 +11,8 @@
 #include "building/BuildMenuIds.h"
 #include "walker/WalkerMotionIds.h"
 #include "military/FormationRecord.h"
+#include "ui/CityMessageRecord.h"
 
-_Static_assert(sizeof(MenuMessageRecord) == 48 &&
-    offsetof(MenuMessageRecord, kind) == 8 &&
-    offsetof(MenuMessageRecord, message) == 10 &&
-    offsetof(MenuMessageRecord, sequence) == 12,
-    "Native sorted message fields");
 
 static int32_t SignedBits(uint32_t bits)
 { return bits <= INT32_MAX ? (int32_t)bits :
@@ -48,12 +44,12 @@ void CityMessagesSort(const CityPendingMessageContext *c)
         key = c->messages[*c->selectedMessage].sequence;
     for (int32_t pass = 1000; pass != 0; --pass) {
         for (int32_t index = 0; index < 999; ++index) {
-            MenuMessageRecord *a = &c->messages[index];
-            MenuMessageRecord *b = &c->messages[index + 1];
-            if (a->message == 0) {
-                if (b->message == 0) continue;
+            CityMessageRecord *a = &c->messages[index];
+            CityMessageRecord *b = &c->messages[index + 1];
+            if (a->type == 0) {
+                if (b->type == 0) continue;
             } else {
-                if (a->sequence >= b->sequence || b->message == 0) continue;
+                if (a->sequence >= b->sequence || b->type == 0) continue;
             }
             memcpy(c->swap, a, sizeof(*a));
             memcpy(a, b, sizeof(*a));
@@ -64,7 +60,7 @@ void CityMessagesSort(const CityPendingMessageContext *c)
     *c->scrollLimit = 0;
     int32_t count = 0;
     for (int32_t index = 0; index < 1000; ++index)
-        if (c->messages[index].message != 0) ++count;
+        if (c->messages[index].type != 0) ++count;
     *c->messageCount = count;
     if (count > 10) *c->scrollLimit = count - 10;
     else *c->scrollIndex = 0;
@@ -115,15 +111,15 @@ void CityMessageListOpenRow(const CityPendingMessageContext *c)
     *c->listSelected = index;
     *c->selectedMessage = index;
     if (index >= *c->messageCount) return;
-    MenuMessageRecord *const record = &c->messages[index];
-    record->read = 1;
-    *q->year = record->kind;
-    *q->month = record->source;
-    *q->first = record->first;
-    *q->second = record->second;
-    *q->currentMessage = record->message;
+    CityMessageRecord *const record = &c->messages[index];
+    record->isRead = 1;
+    *q->year = record->year;
+    *q->month = record->month;
+    *q->first = record->parameter1;
+    *q->second = record->parameter2;
+    *q->currentMessage = record->type;
     CityMessageSetCategory((uint32_t)*q->currentMessage, q->category);
-    const uint8_t templated = c->messages[*c->listSelected].templateId >= 0;
+    const uint8_t templated = c->messages[*c->listSelected].phrases[MessagePhraseBody] >= 0;
     CityMessageDialogShow(q, *q->currentMessage, templated);
 }
 
@@ -144,10 +140,10 @@ static void MessageListSettle(const CityPendingMessageContext *c,
 void CityMessageListDeleteRead(const CityPendingMessageContext *c)
 {
     for (int32_t index = 0; index < 999; ++index) {
-        MenuMessageRecord *const record = &c->messages[index];
-        if (record->message != 0 && record->read != 0 &&
-            c->layouts[record->message].subtype != MessageSubtypeTutorial)
-            record->message = 0;
+        CityMessageRecord *const record = &c->messages[index];
+        if (record->type != 0 && record->isRead != 0 &&
+            c->layouts[record->type].subtype != MessageSubtypeTutorial)
+            record->type = 0;
     }
     MessageListSettle(c, 1);
 }
@@ -158,21 +154,21 @@ void CityMessageListDeleteRow(const CityPendingMessageContext *c)
     const int32_t index = Add(*c->scrollIndex, (int32_t)*c->buttonParameter);
     *c->listSelected = index;
     if (index >= *c->messageCount) return;
-    c->messages[index].message = 0;
+    c->messages[index].type = 0;
     MessageListSettle(c, 0);
 }
 
 static uint8_t ProblemEligible(const CityPendingMessageContext *c,
-    const MenuMessageRecord *record, int32_t *category)
+    const CityMessageRecord *record, int32_t *category)
 {
-    if (record->message == 0 || record->kind <
+    if (record->type == 0 || record->year <
         SignedBits((uint32_t)*c->currentYear - 1u)) return 0;
-    *category = c->layouts[record->message].subtype;
+    *category = c->layouts[record->type].subtype;
     if (*category == 1) return 1;
     if (*category != 7) return 0;
     if (SignedBits(CityProblemGroupTile(c,
-        SignedBits(record->first))) > 0) return 1;
-    return SignedBits(record->second) > 0;
+        SignedBits(record->parameter1))) > 0) return 1;
+    return SignedBits(record->parameter2) > 0;
 }
 
 void CityProblemLocate(const CityPendingMessageContext *c)
@@ -192,17 +188,17 @@ void CityProblemLocate(const CityPendingMessageContext *c)
         *c->problemIndex = 0;
     uint32_t seen = 0;
     for (int32_t index = 0; index < 999; ++index) {
-        const MenuMessageRecord *record = &c->messages[index];
+        const CityMessageRecord *record = &c->messages[index];
         if (!ProblemEligible(c, record, &category)) continue;
         const uint32_t problem = *c->problemIndex;
         ++seen;
         if (SignedBits(problem) >= SignedBits(seen)) continue;
-        uint32_t tile = record->second;
+        uint32_t tile = record->parameter2;
         *c->problemIndex = problem + 1u;
         if (category == 7) {
-            tile = CityProblemGroupTile(c, SignedBits(record->first));
+            tile = CityProblemGroupTile(c, SignedBits(record->parameter1));
             if (SignedBits(tile) <= 0) {
-                tile = record->second;
+                tile = record->parameter2;
                 if (SignedBits(tile) <= 0) continue;
             }
         }

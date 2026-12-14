@@ -27,7 +27,7 @@ void InvasionEventProcess(const InvasionEventState *s,
     int32_t months, stage, message = 0, kingdom;
     uint8_t bit;
 
-    if ((e->flags & 4u) != 0) {
+    if ((e->flags & EventFlagFired) != 0) {
         return;
     }
     memset(&payload, 0, sizeof payload);
@@ -81,7 +81,7 @@ void InvasionEventProcess(const InvasionEventState *s,
                 payload.callerPhrases[0] = phrases[item - 1];
             }
         }
-        e->flags |= 4u;
+        e->flags |= EventFlagFired;
         if (launched) {
             *s->eventPopup = 1;
             o->post(o->userData, MessageInvasionWarning, *s->invasionPoint, result, &payload);

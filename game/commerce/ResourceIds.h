@@ -32,7 +32,7 @@ typedef enum ResourceId {
     PlainStone = 24,
     Limestone = 25,
     Granite = 26,
-    Unused27 = 27,
+    UnusedResource = 27,
     Chariots = 28,
     Copper = 29,
     Sandstone = 30,

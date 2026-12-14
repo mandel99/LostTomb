@@ -14,7 +14,7 @@ typedef struct LargeConstructionContext {
     void (*updateMap)(void *user, void *receiver, int32_t id); /* vtable +0x18 */
     void *user;
 } LargeConstructionContext;
-void MonumentConstructE5(LargeConstructionContext *c,void *receiver,int32_t x,int32_t y,int32_t buildingId,uint8_t skipRegister); /* 0x00545C30 */
-void MonumentConstructEc(LargeConstructionContext *c,void *receiver,int32_t x,int32_t y,int32_t buildingId,uint8_t skipRegister); /* 0x0054FBA0 */
-void MonumentConstructEb(LargeConstructionContext *c,void *receiver,int32_t x,int32_t y,int32_t buildingId,uint8_t skipRegister); /* 0x00556480 */
-void MonumentConstructEa(LargeConstructionContext *c,void *receiver,int32_t x,int32_t y,int32_t buildingId,uint8_t skipRegister); /* 0x00559130 */
+void MonumentConstructSmallRoyalTomb(LargeConstructionContext *c,void *receiver,int32_t x,int32_t y,int32_t buildingId,uint8_t skipRegister); /* 0x00545C30 */
+void MonumentConstructGrandRoyalTomb(LargeConstructionContext *c,void *receiver,int32_t x,int32_t y,int32_t buildingId,uint8_t skipRegister); /* 0x0054FBA0 */
+void MonumentConstructLargeRoyalTomb(LargeConstructionContext *c,void *receiver,int32_t x,int32_t y,int32_t buildingId,uint8_t skipRegister); /* 0x00556480 */
+void MonumentConstructMediumRoyalTomb(LargeConstructionContext *c,void *receiver,int32_t x,int32_t y,int32_t buildingId,uint8_t skipRegister); /* 0x00559130 */

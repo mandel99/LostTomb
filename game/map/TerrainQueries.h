@@ -165,7 +165,7 @@ uint8_t MapDiagonalNeighborCount(
 int32_t MapPatternHasWater(
     const uint32_t *terrain, int32_t mapOrigin, int32_t x, int32_t y,
     const int32_t patternOffsets[][24], int32_t pattern);
-int32_t MapPatternHasMask4000(
+int32_t MapPatternHasWall(
     const uint32_t *terrain, int32_t mapOrigin, int32_t x, int32_t y,
     const int32_t patternOffsets[][24], int32_t pattern);
 uint8_t ConstructionVenuePattern(

@@ -63,4 +63,4 @@ void InfoIndustryDrawRawProducer(const InfoIndustryLiveContext *,
 void InfoIndustryDrawFarm(const InfoIndustryLiveContext *,
     int32_t help,int32_t resource,int32_t group);
 void InfoIndustryDrawWorkshop(const InfoIndustryLiveContext *,
-    int32_t help,int32_t product,int32_t group,int32_t raw,int32_t raw2,int32_t haltResource);
+    int32_t help,int32_t product,int32_t group,int32_t raw,int32_t secondaryRaw,int32_t haltResource);

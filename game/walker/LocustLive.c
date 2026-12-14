@@ -64,7 +64,7 @@ void WalkerLocustActionLive(const LocustLive *c)
 
     w->terrainUsage = TerrainUsageUnrestricted;
     w->cartImageId = 0;
-    speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    speed = c->walkerTypes[w->type].speed;
     farm = &c->buildings[w->targetBuildingId];
     if (farm->state != BuildingStateInUse) {
         w->state = WalkerStateDead;

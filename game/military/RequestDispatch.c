@@ -16,7 +16,7 @@ _Static_assert(sizeof(WalkerRecord)==388 &&
     offsetof(WalkerRecord,requestEventId)==306 &&
     sizeof(ScenarioEvent)==124 &&
     offsetof(ScenarioEvent,routeRuntimeValue)==28 &&
-    offsetof(EmpireRouteRecord,kind)==320,
+    offsetof(EmpireRoute,kind)==320,
     "native walker/event dispatch fields");
 
 void FormationLegionsDispatchToRequest(

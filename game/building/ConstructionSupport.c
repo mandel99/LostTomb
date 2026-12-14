@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "building/ConstructionSupport.h"
 #include "building/BuildingTypeIds.h"
 #include "building/ConstructionLoad.h"
@@ -145,7 +146,7 @@ void ConstructionObeliskUpdateImage(
         record->subtype==2?566:0;
     const uint32_t image=group?c->surface->groups[group].firstImage:0;
     MapPlaceSurfaceSquare(c->surface,(uint16_t)building,x,y,
-        record->size,record->size,image,8);
+        record->size,record->size,image,TerrainFlagBuilding);
 }
 
 static uint8_t StorageAdapter(void *data,int32_t building)

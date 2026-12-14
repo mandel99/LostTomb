@@ -10,14 +10,14 @@ typedef struct FullscreenImageOperations {
 
 typedef struct FullscreenImageState {
     const int32_t *originX, *originY;       /* 0x00E38DA8/0x00E38DA4 */
-    const int32_t *imageE4, *imageDc, *imageD4; /* 0x00F55BE4/0x00F55BDC/0x00F55BD4 */
+    const int32_t *firstEndPicture, *secondEndPicture, *thirdEndPicture; /* 0x00F55BE4/0x00F55BDC/0x00F55BD4 */
 } FullscreenImageState;
 
 /* Complete typed C translations of Pharaoh.exe entries: clear the screen and
    draw one full-screen image at the UI origin. */
-void FullscreenImageE4Draw(const FullscreenImageState *s,
+void FirstEndPictureDraw(const FullscreenImageState *s,
     const FullscreenImageOperations *o);   /* 0x00417E80 */
-void FullscreenImageDcDraw(const FullscreenImageState *s,
+void SecondEndPictureDraw(const FullscreenImageState *s,
     const FullscreenImageOperations *o);   /* 0x00417EB0 */
-void FullscreenImageD4Draw(const FullscreenImageState *s,
+void ThirdEndPictureDraw(const FullscreenImageState *s,
     const FullscreenImageOperations *o);   /* 0x00417EE0 */

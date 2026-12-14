@@ -59,7 +59,7 @@ void WorkCampSpawnLaborers(WorkCampContext *c, int32_t buildingId)
     }
     x = c->roadAccess->resultX;
     y = c->roadAccess->resultY;
-    percent = ScaleValueToPercent(b->numWorkers, c->models[b->buildingType].workers).value;
+    percent = ScaleValueToPercent(b->numWorkers, c->models[b->buildingType].laborers).value;
     if (percent >= 100) {
         delayLimit = 3;
     } else if (percent >= 75) {

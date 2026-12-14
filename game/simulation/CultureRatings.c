@@ -76,12 +76,12 @@ void CityRatingsReduceProsperityAfterBailout(
 
 /* Complete C translation of Pharaoh.exe 0x0046E880. */
 void CityRatingsPeaceExplanation(
-    int32_t condition8, int32_t condition7, int32_t condition6,
+    int32_t enemiesInCity, int32_t kingdomSoldiersPresent, int32_t rioters,
     int32_t peaceRating, int32_t *explanation)
 {
-    if (condition8 != 0) *explanation = 8;
-    else if (condition7 != 0) *explanation = 7;
-    else if (condition6 != 0) *explanation = 6;
+    if (enemiesInCity != 0) *explanation = 8;
+    else if (kingdomSoldiersPresent != 0) *explanation = 7;
+    else if (rioters != 0) *explanation = 6;
     else if (peaceRating < 10) *explanation = 0;
     else if (peaceRating < 30) *explanation = 1;
     else if (peaceRating < 60) *explanation = 2;
@@ -152,8 +152,8 @@ void CityRatingsKingdomExplanation(
         if (subtrahend != 0) difference = AddDword(difference, 1);
         *c->salaryPenalty = difference;
     }
-    CityRatingsPeaceExplanation(*c->peaceCondition8,
-        *c->peaceCondition7, *c->peaceCondition6,
+    CityRatingsPeaceExplanation(*c->enemiesInCity,
+        *c->kingdomSoldiersPresent, *c->rioters,
         *c->peaceRating, c->peaceExplanation);
     difference = *c->salaryPenalty;
     int32_t reason;

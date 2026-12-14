@@ -5,10 +5,11 @@
 #include "events/EventQueries.h"
 #include "commerce/EmpireQueries.h"
 #include "scenario/PlayerRecord.h"
+#include "ui/CityMessageRecord.h"
 
 typedef struct DialogLayoutRecord {
     int16_t type, subtype, reserved, x, y, width, height;
-    int16_t image, imageX, imageY, image2, image2X, image2Y;
+    int16_t image, imageX, imageY, secondImage, secondImageX, secondImageY;
     int16_t titleX, titleY, subtitleX, subtitleY;
     uint8_t reserved2[4];
     int16_t videoX, videoY;
@@ -46,7 +47,7 @@ typedef struct MessageDialogDrawOperations {
 typedef struct MessageDialogDrawLiveState {
     DialogLayoutRecord *layouts; /* 0x00E209B8 */
     const uint8_t *languageData; /* pointer stored at 0x00E36C74 */
-    const MenuMessageRecord *messages; /* 0x00E95228 */
+    const CityMessageRecord *messages; /* 0x00E95228 */
     const int32_t *selectedMessage; /* 0x00E951E4 */
     const int32_t *layoutId; /* 0x00D3B124 */
     const uint8_t *hasPhrases; /* 0x00D3B184 */

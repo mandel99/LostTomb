@@ -28,21 +28,21 @@ void CityDebugDrawGridValue(
     uint32_t value=(uint32_t)building;
     uint16_t color=UINT16_C(0xffff);
     switch(*c->mode) {
-    case 0:break;
-    case 1:value=g->terrain[tile];break;
-    case 2:value=g->bitfields[tile];break;
-    case 3:value=g->images[tile];break;
-    case 4:value=g->edges[tile];break;
-    case 5:value=g->canals[tile];break;
-    case 6:value=g->random[tile];break;
-    case 7:value=(uint32_t)g->walkerIds[tile];break;
-    case 8:value=g->sprites[tile];break;
-    case 9:value=(uint32_t)g->landCitizen[tile];break;
-    case 10:value=g->routingDistance[tile];break;
-    case 11:value=c->buildings[building].farmWaterAccess;break;
-    case 12:value=(uint32_t)c->buildings[building].housesCovered;break;
-    case 13:value=(uint32_t)c->buildings[building].distanceFromEntry;break;
-    case 14: {
+    case DebugGridNone:break;
+    case DebugGridTerrain:value=g->terrain[tile];break;
+    case DebugGridBitfields:value=g->bitfields[tile];break;
+    case DebugGridImages:value=g->images[tile];break;
+    case DebugGridEdges:value=g->edges[tile];break;
+    case DebugGridCanals:value=g->canals[tile];break;
+    case DebugGridRandom:value=g->random[tile];break;
+    case DebugGridWalkers:value=(uint32_t)g->walkerIds[tile];break;
+    case DebugGridSprites:value=g->sprites[tile];break;
+    case DebugGridLandCitizen:value=(uint32_t)g->landCitizen[tile];break;
+    case DebugGridRoutingDistance:value=g->routingDistance[tile];break;
+    case DebugGridFarmWaterAccess:value=c->buildings[building].farmWaterAccess;break;
+    case DebugGridHousesCovered:value=(uint32_t)c->buildings[building].housesCovered;break;
+    case DebugGridDistanceFromEntry:value=(uint32_t)c->buildings[building].distanceFromEntry;break;
+    case DebugGridDamageRisk: {
         int16_t damageRisk;
         /* Actual WORD+46 overlaps the type-specific service bytes in the
          * shared264-byte record. Do not reinterpret that word as a BYTE. */
@@ -50,19 +50,19 @@ void CityDebugDrawGridValue(
         value=(uint32_t)damageRisk;
         break;
     }
-    case 15:value=(uint32_t)c->buildings[building].housePopulation;break;
-    case 16:value=(uint32_t)g->desirability[tile];break;
-    case 17:value=g->elevation[tile];break;
-    case 18:value=(uint32_t)g->water[tile];break;
-    case 19:value=(uint32_t)g->landNoncitizen[tile];break;
-    case 20:value=(uint32_t)g->buildingDamage[tile];break;
-    case 21:value=(uint32_t)WalkerChainCount(c->walkers,g->walkerIds,SignedBits(tile));break;
-    case 22:value=g->oldTypes[tile];break;
-    case 23:value=g->soldierStrength[tile];break;
-    case 24:value=(uint32_t)g->walls[tile];break;
-    case 25:value=g->roadNetwork[tile];break;
-    case 26:value=g->roadSegment[tile];break;
-    case 27:value=(uint32_t)MapServiceVisitGet(g->serviceVisits,1,SignedBits(tile));break;
+    case DebugGridHousePopulation:value=(uint32_t)c->buildings[building].housePopulation;break;
+    case DebugGridDesirability:value=(uint32_t)g->desirability[tile];break;
+    case DebugGridElevation:value=g->elevation[tile];break;
+    case DebugGridWater:value=(uint32_t)g->water[tile];break;
+    case DebugGridLandNoncitizen:value=(uint32_t)g->landNoncitizen[tile];break;
+    case DebugGridBuildingDamage:value=(uint32_t)g->buildingDamage[tile];break;
+    case DebugGridWalkersOnTile:value=(uint32_t)WalkerChainCount(c->walkers,g->walkerIds,SignedBits(tile));break;
+    case DebugGridOldTypes:value=g->oldTypes[tile];break;
+    case DebugGridSoldierStrength:value=g->soldierStrength[tile];break;
+    case DebugGridWalls:value=(uint32_t)g->walls[tile];break;
+    case DebugGridRoadNetwork:value=g->roadNetwork[tile];break;
+    case DebugGridRoadSegment:value=g->roadSegment[tile];break;
+    case DebugGridServiceVisits:value=(uint32_t)MapServiceVisitGet(g->serviceVisits,1,SignedBits(tile));break;
     default:return;
     }
     if(value==0)return;

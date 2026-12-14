@@ -44,7 +44,7 @@ static int NeighborOccludes(CityGroundContext *c,uint32_t tile)
  while(id>0) {
   const WalkerRecord *w=&c->walkers[id];
   if(w->isGhost==0) {
-   switch(w->type) {case Charioteer:case EnemyChariot:case EnemyChariot50:case EgyptianChariot:case KingdomSoldier:return 1;default:break;}
+   switch(w->type) {case Charioteer:case EnemyChariot:case BarbarianChariot:case EgyptianChariot:case KingdomSoldier:return 1;default:break;}
   }
   id=w->nextWalkerIdOnSameTile;
  }
@@ -89,15 +89,15 @@ static void DrawNormalTile(CityGroundContext *c,uint32_t tile,uint32_t x,uint32_
         }
     }else if(central)ProfileTerrain(c,flags);
     *c->ambientTotal=*c->ambientTotal+1u;
-    if(flags&0x20u){
+    if(flags&TerrainFlagGarden){
         c->buildings[0].buildingType=Gardens;SoundCityMarkBuildingView(c->buildings,0,2,c->buildingSoundIds,*c->soundSuppressed,c->soundViews);
         tile=c->scan->tile;image=*c->currentImage;
     }
     if(foot&0x10u){image=*c->clearedImage;*c->currentImage=image;}
     foot&=15u;
     if(foot==0){
-        if((flags&4u)!=0&&*c->advanceAnimation!=0){
-            if(flags&0x4000000u){base=boundary?*c->waterVariantB:*c->waterVariantA;step=15;span=90;}
+        if((flags&TerrainFlagWater)!=0&&*c->advanceAnimation!=0){
+            if(flags&TerrainFlagDeepWater){base=boundary?*c->waterVariantB:*c->waterVariantA;step=15;span=90;}
             else{base=*c->waterImage;step=1;span=6;}
             last=base-1u+step*6u;
             if(((int32_t)(image))<=((int32_t)(last))&&((int32_t)(image))>=((int32_t)(base))){
@@ -111,9 +111,9 @@ static void DrawNormalTile(CityGroundContext *c,uint32_t tile,uint32_t x,uint32_
             DrawImage(c,image,x,y);tile=c->scan->tile;image=*c->currentImage;
         }
         if((c->terrain[tile]&TerrainMaskNotClear)==0){
-            index=c->scan->row*231u+c->scan->column;
-            if(alternate){first=c->neighborCells[index];second=c->neighborCells[index+1];}
-            else{first=c->neighborCells[index+1];second=c->neighborCells[index+2];}
+            index=c->scan->row*CityCellsPerRow+c->scan->column-CityCellAboveLeft;
+            if(alternate){first=c->cells[index];second=c->cells[index+1];}
+            else{first=c->cells[index+1];second=c->cells[index+2];}
             if(NeighborOccludes(c,first)||NeighborOccludes(c,second))c->operations->drawTop(c->operations->topUserData!=NULL?c->operations->topUserData:c->operations->userData,image,x,y);
         }
     }else if(FootprintPosition(c,foot,x,y,&px,&py))DrawImage(c,image,px,py);
@@ -136,7 +136,7 @@ void CityDrawGround(CityGroundContext *c)
         if(((int32_t)(widthBound))>=0){
             do{
                 if(((int32_t)(column))>=0&&((int32_t)(column))<231&&((int32_t)(row))>=0&&((int32_t)(row))<457){
-                    tile=c->cells[row*231u+column];c->scan->tile=tile;
+                    tile=c->cells[row*CityCellsPerRow+column];c->scan->tile=tile;
                     boundary=(uint8_t)MapSweepHasPassed(*c->sweepCountdown,*c->sweepStart,(int32_t)column);
                     tile=c->scan->tile;
                     if(tile==*c->markedTile){*c->markedX=x;*c->markedY=y;}
@@ -167,8 +167,8 @@ static void DrawOverlayTile(CityGroundContext *c,uint32_t tile,uint32_t x,uint32
     int special,prefix=1;
     special=SpecialBuilding(c->buildings[Building].buildingType);mode=*c->overlay;
     switch(mode){
-    case OverlayDesirability:if(!special){c->operations->drawOverlay27(c->operations->userData,x,y,0);return;}break;
-    case OverlayFertility:if(!special){c->operations->drawOverlay28(c->operations->userData,x,y);return;}break;
+    case OverlayDesirability:if(!special){c->operations->drawDesirabilityOverlay(c->operations->userData,x,y,0);return;}break;
+    case OverlayFertility:if(!special){c->operations->drawFertilityOverlay(c->operations->userData,x,y);return;}break;
     case OverlayGrain:a=1;b=0;break;
     case OverlayChickpeas:a=3;b=2;break;
     case OverlayPomegranates:a=6;b=5;break;
@@ -189,21 +189,21 @@ static void DrawOverlayTile(CityGroundContext *c,uint32_t tile,uint32_t x,uint32
         return;
     }
     mode=*c->overlay;
-    if(mode==OverlayWater){c->operations->drawOverlay45(c->operations->userData,x,y);return;}
+    if(mode==OverlayWater){c->operations->drawWaterOverlay(c->operations->userData,x,y);return;}
     if(mode==OverlayNative){ActorWalkingNoOperation();return;}
-    if(mode==OverlayHideCliffs||*c->alternateOverlay!=0){c->operations->drawOverlay51(c->operations->userData,x,y);return;}
+    if(mode==OverlayHideCliffs||*c->alternateOverlay!=0){c->operations->drawIrrigationOverlay(c->operations->userData,x,y);return;}
     foot=c->footprints[tile]&15u;flags=c->terrain[tile];
-    if(flags&0x100u){
+    if(flags&TerrainFlagCanal){
         *c->currentImage=c->images[tile];
         if(foot!=0)return;
-    }else if((flags&0x40u)!=0&&(flags&8u)==0){
+    }else if((flags&TerrainFlagRoad)!=0&&(flags&TerrainFlagBuilding)==0){
         *c->currentImage=c->images[tile];
         if(foot>1)return;
     }else{
-        if(flags&0x40000000u){c->operations->drawBuildingOverlay(c->operations->userData,Building,x,y,0);return;}
-        if(mode!=49&&(flags&0xc04000u)!=0){*c->currentImage=*c->clearedImage;foot=0;}
+        if(flags&TerrainFlagMonumentFloor){c->operations->drawBuildingOverlay(c->operations->userData,Building,x,y,0);return;}
+        if(mode!=49&&(flags&TerrainMaskAnyWall)!=0){*c->currentImage=*c->clearedImage;foot=0;}
         else{
-            if(flags&8u){c->operations->drawBuildingOverlay(c->operations->userData,Building,x,y,0);return;}
+            if(flags&TerrainFlagBuilding){c->operations->drawBuildingOverlay(c->operations->userData,Building,x,y,0);return;}
             *c->currentImage=c->images[tile];
         }
     }
@@ -224,7 +224,7 @@ void CityDrawOverlayGround(CityGroundContext *c)
             do{
                 column=c->scan->column;
                 if(((int32_t)(column))>=0&&((int32_t)(column))<231&&((int32_t)(c->scan->row))>=0&&((int32_t)(c->scan->row))<457){
-                    tile=c->cells[c->scan->row*231u+column];c->scan->tile=tile;
+                    tile=c->cells[c->scan->row*CityCellsPerRow+column];c->scan->tile=tile;
                     if(tile==*c->markedTile){*c->markedX=x;*c->markedY=y;}
                     if(((int32_t)(tile))>=0x0fff0000){*c->currentImage=tile-0x0fff0000u;DrawImage(c,*c->currentImage,x,y);}
                     else DrawOverlayTile(c,tile,x,y);

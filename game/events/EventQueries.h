@@ -42,6 +42,15 @@ enum EventKind {
     EventTypeCount = 30
 };
 
+/* ScenarioEvent.flags; an event without any happens once, in its own year. */
+enum ScenarioEventFlags {
+    EventFlagChainOnly = 1,  /* happens only when another event leads to it */
+    EventFlagRecurring = 2,  /* happens every year */
+    EventFlagFired = 4,
+    EventFlagFollowUp = 8,   /* a copy made by another event, reusable when over */
+    EventFlagByFavour = 0x10 /* happens when the kingdom rating is low */
+};
+
 enum {
     ResourceMinFood = 1,
     ResourceMaxFood = 9
@@ -160,10 +169,12 @@ typedef struct ScenarioEvent {
     uint8_t reserved[13];
 } ScenarioEvent;
 
+enum { ScenarioEventCapacity = 150 };
+
 /* The native event object 0x00785D70: the count, then 150 records. */
 typedef struct ScenarioEventManager {
     int32_t count;                      /* 0x00785D70 */
-    ScenarioEvent events[150];   /* 0x00785D74 */
+    ScenarioEvent events[ScenarioEventCapacity];  /* 0x00785D74 */
 } ScenarioEventManager;
 
 /* The whole native event object: the records, then the editor's list state
@@ -300,8 +311,7 @@ int32_t EventMonthsRemaining(const ScenarioEvent *event,
     const EventCalendarView *calendar);
 int32_t ScenarioValueChoiceCount(
     const ScenarioValue *value);
-uint8_t EventRecordIsPendingRequest(
-    const uint8_t *record);
+uint8_t EventRecordIsPendingRequest(const ScenarioEvent *event);
 const ScenarioEvent *ScenarioEventById(
     const ScenarioEvent *events, size_t count, int32_t id);
 uint32_t EventLinkDistinctResult(

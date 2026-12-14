@@ -1,4 +1,5 @@
 /* Predator walker actions. */
+#include "map/TerrainFlags.h"
 #include "walker/PredatorLive.h"
 #include "walker/WalkerActionIds.h"
 
@@ -37,7 +38,7 @@ static int SurroundedByWater(const PredatorLive *c, int32_t tile)
     static const int32_t around[9] = {0, -MapWidth, 1, MapWidth, -1, 1 - MapWidth,
         -1 - MapWidth, 1 + MapWidth, MapWidth - 1};
     for (int i = 0; i < 9; i++)
-        if ((c->terrain[tile + around[i]] & 4u) == 0) return 0;
+        if ((c->terrain[tile + around[i]] & TerrainFlagWater) == 0) return 0;
     return 1;
 }
 
@@ -139,7 +140,7 @@ void WalkerCrocodileActionLive(const PredatorLive *c) /* 0x0049D0F0 */
 {
     int32_t id = *c->currentWalker;
     WalkerRecord *w = Current(c);
-    int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    int32_t speed = c->walkerTypes[w->type].speed;
     int16_t *animals = &(c->players + *c->currentPlayer)->animalCount;
     const uint16_t count = (uint16_t)((uint16_t)*animals + 1u);
     int completed = 0, surrounded;
@@ -401,7 +402,7 @@ static void StalkerAction(const PredatorLive *c, const StalkerProfile *p)
 {
     int32_t id = *c->currentWalker;
     WalkerRecord *w = Current(c);
-    const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    const int32_t speed = c->walkerTypes[w->type].speed;
     int16_t *animals = &(c->players + *c->currentPlayer)->animalCount;
     const uint16_t count = (uint16_t)((uint16_t)*animals + 1u);
     int completed = 0;
@@ -616,7 +617,7 @@ void WalkerHippoActionLive(const PredatorLive *c) /* 0x0049E8B0 */
 {
     int32_t id = *c->currentWalker;
     WalkerRecord *w = Current(c);
-    int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    int32_t speed = c->walkerTypes[w->type].speed;
     int16_t *animals = &(c->players + *c->currentPlayer)->animalCount;
     uint16_t count;
     int completed = 0, surrounded;

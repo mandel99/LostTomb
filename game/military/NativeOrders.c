@@ -220,7 +220,7 @@ static int OrderEligible(const NativeLegionOrderContext *c,
     const uint8_t action=c->walkers[id].actionState;
     if(action==WalkerActionDying || (skipFighting && action==WalkerActionFighting) ||
         f->monthsVeryLowMorale!=0 || f->monthsLowMorale>1)return 0;
-    return (uint8_t)WalkerActionIs6_7_22Or23(c->walkers,id)==0;
+    return (uint8_t)WalkerIgnoresOrders(c->walkers,id)==0;
 }
 
 static void OrderRouteFromFormation(const NativeLegionOrderContext *c,

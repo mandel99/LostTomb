@@ -1,12 +1,9 @@
 #pragma once
 
+#include "building/ModelTypes.h"
 #include "building/TypeQueries.h"
 #include "core/PercentageScale.h"
 
-typedef struct HouseTaxMetric {
-    uint32_t metric;
-    uint8_t opaque04[84];
-} HouseTaxMetric;
 typedef struct TaxWeightedBand {
     uint32_t collected,uncollected;
 } TaxWeightedBand;
@@ -14,7 +11,7 @@ typedef struct TaxWeightedBand {
 typedef struct CityTaxContext {
     BuildingRecord *buildings;
     const int32_t *highestBuildingId; /* 0x0078D790 */
-    const HouseTaxMetric *metrics; /* 0x0070CE18, strided field, 88 bytes */
+    const HouseModel *houseModels; /* 0x0070CDCC */
     const int32_t *taxRate; /* player + 0x0008 */
     const uint32_t *difficulty; /* 0x00E39080, full DWORD */
     const uint32_t *month;      /* 0x0078D7C0, full DWORD */

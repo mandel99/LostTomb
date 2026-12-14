@@ -78,7 +78,7 @@ void WalkerTransportShipActionLive(const TransportShipLive *c)
     c->floodMoveToDry(c->userData, c->floodWorld, *c->currentWalker);
     id = *c->currentWalker;
     w = &c->walkers[id];
-    speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    speed = c->walkerTypes[w->type].speed;
     dock = w->buildingId;
     if (dock) {
         MarkDock(c, dock);
@@ -188,7 +188,7 @@ void WalkerWarshipActionLive(const WarshipLive *c)
             w->actionState = WarshipActionLeaving;
         }
     }
-    speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    speed = c->walkerTypes[w->type].speed;
     player = c->players + *c->currentPlayer;
     player->soldiers += 1;
     dock = w->buildingId;
@@ -376,7 +376,7 @@ void WalkerFerryActionLive(const FerryLive *c)
     leader = far->walkerId;
     farQueue = far->ferryQueueId;
     waitLimit = (100 - c->scaleToPercent(c->userData, home->numWorkers,
-        c->laborModels[home->buildingType * 10])) / 10;
+        c->buildingModels[home->buildingType].laborers)) / 10;
     w = Ferry(c);
     path = w->ferryPathId;
     if (++w->animationFrame >= ShipFrames) w->animationFrame = 0;

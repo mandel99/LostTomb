@@ -20,10 +20,10 @@ static int32_t GroundImage(const VenueGhostContext *c, int32_t kind, int32_t row
 {
     const int32_t o = OrientationIndex(*c->orientation);
     switch (kind) {
-    case Booth: return (o < 0 ? 0 : c->layout1f[o][col + row * 2]) + *c->base1f;
-    case Bandstand: return (o < 0 ? 0 : c->layout1e[o][row * 3 + col]) + *c->base1e;
-    case Pavilion: return (o < 0 ? 0 : c->layout21[o][col + row * 4]) + *c->base21;
-    case FestivalSquare: return (o < 0 ? 0 : c->layoutD1[o][row * 5 + col]) + *c->baseD1;
+    case Booth: return (o < 0 ? 0 : c->boothLayouts[o][col + row * 2]) + *c->boothImages;
+    case Bandstand: return (o < 0 ? 0 : c->bandstandLayouts[o][row * 3 + col]) + *c->bandstandImages;
+    case Pavilion: return (o < 0 ? 0 : c->pavilionLayouts[o][col + row * 4]) + *c->pavilionImages;
+    case FestivalSquare: return (o < 0 ? 0 : c->festivalSquareLayouts[o][row * 5 + col]) + *c->festivalSquareImages;
     default: return *c->plazaImage;
     }
 }

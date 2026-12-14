@@ -1012,7 +1012,7 @@ static int32_t MonumentMausoleumBuildingText(const InfoMonumentsLiveContext *c,c
         return MonumentTextMausoleumComplete;
     }
     if (report->material == 0) {
-        if (report->partsBelowStage2 == 0) {
+        if (report->unfinishedParts == 0) {
             return MonumentTextMausoleumWorking;
         }
         if (!MonumentBuilt(c,WorkCamp)) {

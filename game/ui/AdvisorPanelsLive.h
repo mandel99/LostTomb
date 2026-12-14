@@ -17,10 +17,10 @@ void AdvisorPopulationHistoryLive(const HistoryGraphLive *,int32_t,int32_t,int32
 typedef struct PoliticalPlayerView {
     const int32_t *title; /* 0x00EA5CBC, player 0 +0x444C */
     const int32_t *savings; /* 0x00EA5CC0, +0x4450 */
-    const int32_t *field4784; /* 0x00EA5FF4 */
-    const int32_t *field499c; /* 0x00EA620C */
-    const int32_t *field2c9c; /* 0x00EA450C */
-    const int32_t *field2c98; /* 0x00EA4508 */
+    const int32_t *festivalEventsCurrentYear; /* 0x00EA5FF4 */
+    const int32_t *mansionPlaced; /* 0x00EA620C */
+    const int32_t *rankClamped; /* 0x00EA450C */
+    const int32_t *salary; /* 0x00EA4508 */
 } PoliticalPlayerView;
 typedef struct PoliticalPanelLive {
     const int32_t *mode; /* 0x00F53F48 */

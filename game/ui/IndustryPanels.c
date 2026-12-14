@@ -48,14 +48,14 @@ static void ProducerState(IndustryPanelContext *c, int32_t group,
 
 static void WorkshopState(IndustryPanelContext *c, int32_t group,
     int32_t haltResource, int32_t noWorkers, int32_t noRaw,
-    int32_t noRaw2, int32_t fullStaff)
+    int32_t noSecondaryRaw, int32_t fullStaff)
 {
     int32_t text, y = c->panelY + WorkshopStateY;
     if (c->roadAccess < 1) { Emit(c, IndustryNoRoad, 0, 0, ResourceNone, 0, 0, y); return; }
     if (Halted(c, haltResource)) text = TextHalted;
     else if (c->building->numWorkers < 1) text = noWorkers;
     else if (noRaw >= 0 && c->building->loadsStored < 1) text = noRaw;
-    else if (noRaw2 >= 0 && c->building->secondInputStock < 1) text = noRaw2;
+    else if (noSecondaryRaw >= 0 && c->building->secondInputStock < 1) text = noSecondaryRaw;
     else text = c->workerPercentageText(c->userData, fullStaff);
     Emit(c, IndustryText, group, text, ResourceNone, 0, 0, y);
 }

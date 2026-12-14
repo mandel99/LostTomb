@@ -22,7 +22,7 @@ uint32_t RegionHasBlockingTile(OccupancyState *state,
     int32_t x, int32_t y, int32_t width, int32_t height, uint32_t mask);
 uint32_t RegionHasActiveOccupant(OccupancyState *state,
     int32_t x, int32_t y, int32_t width, int32_t height);
-uint32_t BuildingRegionHasTerrain4(
+uint32_t BuildingRegionHasWater(
     OccupancyState *state, int32_t building);
 uint32_t BuildingHasActiveOccupant(OccupancyState *state,
     int32_t building);

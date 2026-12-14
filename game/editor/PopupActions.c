@@ -1,22 +1,18 @@
 #include "editor/PopupActions.h"
 
 #include <stddef.h>
+#include "commerce/EmpireQueries.h"
 
-_Static_assert(sizeof(EditorEmpireCity) == 106 &&
-    offsetof(EditorEmpireCity, routeId) == 0 &&
-    offsetof(EditorEmpireCity, state) == 1 &&
-    offsetof(EditorEmpireCity, cost) == 0x4a,
-    "native editor empire-city layout");
 
 void EditorConfirmCityPayment(EditorPopupState *state)
 {
     if (state->familyExists != 1u) return;
     uint32_t selected = state->selectedCity;
-    const int32_t amount = state->cities[selected].cost;
+    const int32_t amount = state->cities[selected].costToOpen;
     state->applyFinance(state->userData, (int32_t)state->selectedPlayer,
         amount);
     selected = state->selectedCity;
-    state->cities[selected].state = 1;
+    state->cities[selected].isOpen = 1;
     state->refreshFinance(state->userData);
     state->refreshCity(state->userData);
     state->popupResult = 0x26;
@@ -25,16 +21,16 @@ void EditorConfirmCityPayment(EditorPopupState *state)
 
 void EditorRequestCityPayment(EditorPopupState *state)
 {
-    const EditorEmpireCity *city =
+    const EmpireCityRecord *city =
         &state->cities[state->selectedCity];
-    if (city->state >= 50u) return;
+    if (city->isOpen >= 50u) return;
     if (state->players[state->selectedPlayer].treasury <= -5000) {
         state->showDialog(state->userData, 0x77,
             EditorDialogAcknowledge, 0);
         return;
     }
     state->showDialog(state->userData,
-        state->routeKinds[(size_t)city->routeId * 0x144u] == 1u ? 2 : 4,
+        state->routes[city->routeId].kind == EmpireRouteLand ? 2 : 4,
         EditorDialogConfirmCityPayment, 2);
 }
 

@@ -1,5 +1,6 @@
 /* Army tick: invading formations and herds (0x004B7790, 0x004B8CF0,
  * 0x004B92E0). */
+#include "religion/GodIds.h"
 #include "military/ArmyUpdate.h"
 #include "walker/WalkerMotionIds.h"
 #include "military/FormationIds.h"
@@ -394,7 +395,7 @@ void FormationHerdUpdate(const ArmyUpdateContext *c)
         &c->variantRules[*c->herdVariant + (int32_t)difficulty * 2];
     const CityRecord *player = &c->players[*c->currentPlayer];
     const bool fastSpawn = player->templeComplexPlaced != 0 &&
-        BuildingGroupIndex(c->buildings, player->templeComplexBuildingId) == 0 &&
+        BuildingGroupIndex(c->buildings, player->templeComplexBuildingId) == Osiris &&
         TempleUpgradePresent(c->buildings, player->templeComplexBuildingId, 2);
 
     for (int32_t id = 1; id <= LastFormation; ++id) {

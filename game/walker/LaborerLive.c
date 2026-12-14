@@ -594,7 +594,7 @@ void WalkerLaborerActionLive(const LaborerLive *c)
     w->terrainUsage = RoamTerrainUsage;
     w->useCrossCountry = 0;
     w->maxRoamLength = MaxRoam;
-    speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    speed = c->walkerTypes[w->type].speed;
     if (++w->animationFrame >= LaborerFrames) w->animationFrame = 0;
     if (++w->laborerCycle >= CycleLength) w->laborerCycle = 0;
     home = &c->buildings[w->buildingId];

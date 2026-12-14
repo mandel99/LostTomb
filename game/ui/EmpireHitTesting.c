@@ -9,12 +9,6 @@
 
 enum { HitPadding = 8, NearbyDistance = 30, ObjectDistance = 10000 };
 
-_Static_assert(sizeof(EmpireHitObject) == 0x62 &&
-    offsetof(EmpireHitObject, inUse) == 1 &&
-    offsetof(EmpireHitObject, x) == 4 &&
-    offsetof(EmpireHitObject, width) == 8 &&
-    offsetof(EmpireHitObject, expandedX) == 20,
-    "native empire object hit-test layout");
 _Static_assert(sizeof(EmpireEventMarker) == 20 &&
     offsetof(EmpireEventMarker, x) == 4,
     "native empire event-marker layout");
@@ -44,7 +38,7 @@ static int32_t EmpireTooltipRowResource(
 {
     int32_t resource;
     *view->textWidth = 0;
-    for (resource = Grain; resource < 36; ++resource) {
+    for (resource = Grain; resource < ResourceStorableEnd; ++resource) {
         if (!EmpireTooltipTraded(view, object, resource, bought)) continue;
         if (MouseInsideRect(view->mouseX, view->mouseY,
             *view->textWidth + left, y, 19, 17)) return resource;
@@ -60,7 +54,7 @@ static int32_t EmpireTooltipColumnResource(
     int32_t resource;
     int32_t column = 0;
     int32_t count = 0;
-    for (resource = Grain; resource < 36; ++resource) {
+    for (resource = Grain; resource < ResourceStorableEnd; ++resource) {
         if (!EmpireTooltipTraded(view, object, resource, bought)) continue;
         if (MouseInsideRect(view->mouseX, view->mouseY,
             column * 135 + left, y, 26, 26)) return resource;
@@ -120,7 +114,7 @@ static int32_t TradePriceTooltipResource(
 {
     int32_t resource;
     int32_t row = 0;
-    for (resource = Grain; resource < 36; ++resource) {
+    for (resource = Grain; resource < ResourceStorableEnd; ++resource) {
         uint32_t trades = bought != 0 ?
             EmpireObjectCityBuysResource(
                 view->objects, object, (uint32_t)resource) :
@@ -197,26 +191,26 @@ static int32_t FindObject(const EmpireHitTestView *view,
     int32_t index;
     *objectId = 0;
     for (index = 0; index < EmpireObjectCount; ++index) {
-        const volatile EmpireHitObject *object = &view->objects[index];
+        const volatile EmpireObjectRecord *object = &view->objects[index];
         int32_t left;
         int32_t top;
         int32_t distance;
         if (object->inUse == 0u) break;
         if (*view->expandedLayout != 0) {
-            left = object->expandedX;
-            top = object->expandedY;
+            left = object->secondaryX;
+            top = object->secondaryY;
         } else {
             left = object->x;
             top = object->y;
         }
         if (x < SubtractCoordinate(left, HitPadding) ||
-            x >= AddCoordinate(AddCoordinate(left, object->width), HitPadding) ||
+            x >= AddCoordinate(AddCoordinate(left, object->imageWidth), HitPadding) ||
             y < SubtractCoordinate(top, HitPadding) ||
-            y >= AddCoordinate(AddCoordinate(top, object->height), HitPadding))
+            y >= AddCoordinate(AddCoordinate(top, object->imageHeight), HitPadding))
             continue;
         distance = RecordDistance(view, x, y,
-            AddCoordinate(left, object->width / 2),
-            AddCoordinate(top, object->height / 2));
+            AddCoordinate(left, object->imageWidth / 2),
+            AddCoordinate(top, object->imageHeight / 2));
         if (distance < bestDistance) {
             bestDistance = distance;
             *objectId = index + 1;
@@ -292,7 +286,7 @@ uint8_t EmpireObjectResourceSoldAndBought(
 
 /* 0x00442540: clear an in-use object and shift the following in-use objects of
    the 200-entry table (0x0077F748) down by one. */
-void EmpireHitObjectRemove(EmpireHitObject objects[200], int32_t index)
+void EmpireHitObjectRemove(EmpireObjectRecord objects[200], int32_t index)
 {
     if (objects[index].inUse == 0) {
         return;

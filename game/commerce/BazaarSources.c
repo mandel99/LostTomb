@@ -1,4 +1,5 @@
 /* Bazaar buyer source lists. */
+#include "commerce/StorageQueries.h"
 #include "commerce/BazaarSources.h"
 
 #include "building/TypeQueries.h"
@@ -19,11 +20,6 @@ static const int32_t luxuryResource[4] = {Pottery, LuxuryGoods, Linen, Beer};
 static BuildingRecord *Bld(const BazaarSourceContext *c, int32_t id)
 {
     return c->buildings + id;
-}
-
-static const StorageSourceSlot *StorageSlot(const BazaarSourceContext *c, int32_t slot)
-{
-    return (const StorageSourceSlot *)(const void *)c->storages + slot;
 }
 
 static int Nearby(const BazaarSourceContext *c, const BuildingRecord *source,
@@ -56,7 +52,7 @@ void BazaarFindSources(const BazaarSourceContext *c,
     const BazaarSourceOperations *o, int32_t walker, int32_t building)
 {
     BuildingRecord *target = Bld(c, building);
-    const StorageSourceSlot *profile = StorageSlot(c, target->storageId);
+    const BuildingStorageRecord *profile = &c->storages[target->storageId];
     BuildingRecord *home;
 
     memset(c->counts, 0, 27u * sizeof *c->counts);
@@ -64,7 +60,7 @@ void BazaarFindSources(const BazaarSourceContext *c,
     memset(c->sources, 0, 27u * sizeof *c->sources);
     memset(c->selected, 0, 27u * sizeof *c->selected);
     for (int32_t store = 1; store <= *c->storageCount; ++store) {
-        const StorageSourceSlot *s = StorageSlot(c, store);
+        const BuildingStorageRecord *s = &c->storages[store];
         const int32_t id = s->buildingId;
         const BuildingRecord *source;
         int16_t kind;

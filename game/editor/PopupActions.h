@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "scenario/ScenarioInitCustom.h"
+#include "commerce/EmpireQueries.h"
 
 /* The native dialog opener 0x004264D0 receives the accept callback itself;
  * the values are those native callback addresses. */
@@ -29,18 +30,8 @@ typedef struct SelectionPopupRequest {
     int32_t disableEdges;
 } SelectionPopupRequest;
 
-#pragma pack(push, 1)
-typedef struct EditorEmpireCity {
-    uint8_t routeId;
-    uint8_t state;
-    uint8_t reservedBeforeCost[72];
-    int16_t cost;
-    uint8_t reservedAfterCost[30];
-} EditorEmpireCity;
-#pragma pack(pop)
-
 typedef struct EditorPopupState {
-    EditorEmpireCity *cities; /* 0x0077DE04 */
+    EmpireCityRecord *cities; /* 0x0077DE00 */
     uint32_t selectedCity; /* 0x00784F18 */
     uint32_t selectedPlayer; /* 0x00EAAC28 */
     uint8_t familyExists; /* 0x00D3B439 */
@@ -54,7 +45,7 @@ typedef struct EditorPopupState {
     uint8_t currentWindow; /* 0x00E38DDA */
     uint8_t previousWindow; /* 0x00605958, low byte */
     const CityRecord *players; /* 0x00EA1870 */
-    const uint8_t *routeKinds;    /* 0x007770F0, BYTE per 0x144-byte route */
+    const EmpireRoute *routes;    /* 0x00776FB0 */
     void (*applyFinance)(void *userData, int32_t player, int32_t amount); /* 0x004E9680 */
     void (*refreshFinance)(void *userData); /* 0x00404350 */
     void (*refreshCity)(void *userData); /* 0x004051A0 */

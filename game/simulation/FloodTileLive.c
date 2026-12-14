@@ -73,7 +73,7 @@ static void MoveStranded(FloodTileLiveContext *c,int32_t offset)
         WalkerRecord *p=&w[id];
         if(StrandedType(p->type)) {
             *c->adjacentTile=(uint32_t)offset;
-            MapAdjacentTerrainAny(c->adjacentFlags,c->terrain,offset,4);
+            MapAdjacentTerrainAny(c->adjacentFlags,c->terrain,offset,TerrainFlagWater);
             int32_t d=DryDirection(c->adjacentFlags);
             WalkerDetachFromTile(c->chain,id);
             p->crossCountryX=Add16(p->crossCountryX,32*dx[d]);
@@ -96,7 +96,7 @@ void FloodTileUpdateLive(FloodTileLiveContext *c,
     if(flooded!=0) {
         terrain=c->terrain[offset];
         c->nativeTileByte[offset]=0;
-        terrain=(terrain&UINT32_C(0xffffefff))|4u;
+        terrain=(terrain&~(uint32_t)TerrainFlagRubble)|TerrainFlagWater;
         c->terrain[offset]=terrain;
         uint8_t fertility=0;
         if(t->isFloodplain!=0)
@@ -104,14 +104,14 @@ void FloodTileUpdateLive(FloodTileLiveContext *c,
                 0.03333333333333333,99.0); /* 0x0056F528, 0x0056F660 */
         id=c->buildingIds[offset];
         c->fertility[offset]=fertility;
-        uint32_t masked=terrain&UINT32_C(0xeefed77f);
-        if(masked&0x40u) c->terrain[offset]=(terrain&~UINT32_C(0x40))|UINT32_C(0x8000000);
+        uint32_t masked=terrain&TerrainMaskNotClear;
+        if(masked&TerrainFlagRoad) c->terrain[offset]=(terrain&~TerrainFlagRoad)|TerrainFlagSubmergedRoad;
         RefreshRoutes(c,t);
         MapRefreshFloodplain(c->surface,RECT(t,1));
         MapRefreshWater(c->surface,RECT(t,2),0);
         MapRefreshRoadRegion(c->surface,RECT(t,2));
         MapRefreshChannelRegion(c->surface,RECT(t,2),0);
-        if((masked&8u)!=0 && id!=0) {
+        if((masked&TerrainFlagBuilding)!=0 && id!=0) {
             BuildingRecord *b=&c->buildings[id];
             if(!ExemptBuilding(b->buildingType) && b->state!=BuildingStateDeletedByPlayer) {
                 if((uint8_t)BuildingIsFarm(c->buildings,id)==0) {
@@ -126,7 +126,7 @@ void FloodTileUpdateLive(FloodTileLiveContext *c,
                             for(int32_t x=0;x<3;++x) {
                                 int32_t i=start+228*y+x;
                                 uint32_t a=c->terrain[i];
-                                if(a&8u) { c->footprint[i]=0; c->terrain[i]=a&~UINT32_C(8); }
+                                if(a&TerrainFlagBuilding) { c->footprint[i]=0; c->terrain[i]=a&~TerrainFlagBuilding; }
                                 else full=0; /* finish current row; stop before next */
                             }
                         }
@@ -141,7 +141,7 @@ void FloodTileUpdateLive(FloodTileLiveContext *c,
         int32_t walker=c->chain->gridHeads[offset];
         WalkerRecord *w=c->chain->walkers;
         while(walker!=0 && w[walker].nextWalkerIdOnSameTile!=walker) {
-            if(w[walker].type!=0x0e && w[walker].type!=0x1c)
+            if(w[walker].type!=StandardBearer && w[walker].type!=Schoolchild)
                 WalkerSetStateDead(w,walker);
             walker=w[walker].nextWalkerIdOnSameTile;
         }
@@ -150,9 +150,9 @@ void FloodTileUpdateLive(FloodTileLiveContext *c,
     id=c->buildingIds[offset];
     terrain=c->terrain[offset];
     if(terrain&TerrainFlagWater) {
-        terrain &= UINT32_C(0xfbfffffb);
+        terrain &= ~(uint32_t)(TerrainFlagWater|TerrainFlagDeepWater);
         c->terrain[offset]=terrain;
-        if(terrain&UINT32_C(0x8000000)) c->terrain[offset]=(terrain&~UINT32_C(0x8000000))|0x40u;
+        if(terrain&TerrainFlagSubmergedRoad) c->terrain[offset]=(terrain&~TerrainFlagSubmergedRoad)|TerrainFlagRoad;
         MapUpdateChannelImages(c->surface,RECT(t,3));
         RefreshRoutes(c,t);
         MapRefreshFloodplain(c->surface,RECT(t,2));
@@ -167,12 +167,12 @@ void FloodTileUpdateLive(FloodTileLiveContext *c,
         MapRefreshChannelRegion(c->surface,RECT(t,2),0);
     }
     if((uint8_t)BuildingIsFarm(c->buildings,id)!=0 &&
-       (uint8_t)BuildingRegionHasTerrain4(c->occupancy,id)==0) {
+       (uint8_t)BuildingRegionHasWater(c->occupancy,id)==0) {
         int32_t start=FarmOrigin(c,&c->buildings[id]);
         for(int32_t y=0;y<3;++y) {
             int32_t i=start+y*228;
             c->footprint[i]=2; c->footprint[i+1]=2; c->footprint[i+2]=2;
-            for(int32_t x=0;x<3;++x) c->terrain[i+x]|=8u;
+            for(int32_t x=0;x<3;++x) c->terrain[i+x]|=TerrainFlagBuilding;
         }
         CityUndoPlaceFarm(c->farmDraw,id,0);
     }

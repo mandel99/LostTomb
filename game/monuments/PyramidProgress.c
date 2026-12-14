@@ -135,7 +135,7 @@ static void Pyramid54Preparation(PyramidSummaryContext *c,volatile PyramidProgre
         int32_t work=0;
         if (before>out->prepMaxStage) out->prepMaxStage=before;
         if (before<out->prepMinStage) out->prepMinStage=before;
-        if (id && Pyramid54Walker(c,id)->type==85 && PyramidWorkerClaimActive(c,root+index))
+        if (id && Pyramid54Walker(c,id)->type==Laborer && PyramidWorkerClaimActive(c,root+index))
             out->laborers=Pyramid54Add(out->laborers,1);
         /* prepMask is the four native quadrant bits; initialization and native
          * tile completion preserve0..15. No caller-stack bytes are invented. */

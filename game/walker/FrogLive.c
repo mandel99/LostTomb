@@ -79,7 +79,7 @@ void WalkerFrogActionLive(const FrogLive *c)
     BuildingRecord *home;
     w->terrainUsage = FrogTerrainUsage;
     w->cartImageId = 0;
-    speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    speed = c->walkerTypes[w->type].speed;
     home = &c->buildings[w->targetBuildingId];
     if (home->state != BuildingStateInUse || home->immigrantWalkerId != id || home->houseSize == 0) {
         w->state = WalkerStateDead;

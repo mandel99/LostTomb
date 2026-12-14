@@ -151,13 +151,13 @@ uint32_t CitySelectWarship(
     }
     headIndex = state->cursorX + state->cursorY * 228 +
         state->gridStart;
-    walkerId = WalkerFindLinkedType78(state->walkers,
+    walkerId = WalkerFindWarshipOnTile(state->walkers,
         state->walkerHeads, headIndex);
     if (walkerId > 0 && state->walkers[walkerId].requestEventId >= 0) {
         return SelectWarship(state, walkerId);
     }
     for (int32_t i = 0; i < 8; ++i) {
-        walkerId = WalkerFindLinkedType78(state->walkers,
+        walkerId = WalkerFindWarshipOnTile(state->walkers,
             state->walkerHeads, headIndex + state->directionDeltas[i]);
         if (walkerId > 0 &&
             state->walkers[walkerId].requestEventId < 0) {
@@ -191,11 +191,11 @@ uint32_t CitySelectTransport(
     }
     headIndex = state->cursorX + state->cursorY * 228 +
         state->gridStart;
-    walkerId = WalkerFindLinkedType77(state->walkers,
+    walkerId = WalkerFindTransportOnTile(state->walkers,
         state->walkerHeads, headIndex);
     if (walkerId > 0) return SelectTransport(state, walkerId);
     for (int32_t i = 0; i < 8; ++i) {
-        walkerId = WalkerFindLinkedType77(state->walkers,
+        walkerId = WalkerFindTransportOnTile(state->walkers,
             state->walkerHeads, headIndex + state->directionDeltas[i]);
         if (walkerId > 0) return SelectTransport(state, walkerId);
     }
@@ -373,8 +373,8 @@ void WindowSampleMapValue(
 void MenuBarClose(const MenuBarState *c)
 {
     *c->currentWindow=(uint8_t)*c->returnWindow;
-    *c->flagDe1=2;
-    *c->flagDe0=1;
+    *c->menuRedrawMode=2;
+    *c->menuRedraw=1;
     *c->hoveredItem=0;
     *c->selectedHeader=0;
     *c->activeHeader=NULL;

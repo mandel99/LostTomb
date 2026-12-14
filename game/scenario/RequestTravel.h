@@ -5,7 +5,7 @@
 typedef struct RequestTravelContext {
     const EmpireObjectRecord *objects; /* 0x0077F748, 200 x 98 bytes */
     const EmpireCityRecord *cities; /* 0x0077DE00, 61 x 106 bytes */
-    EmpireRouteRecord *routes; /* 0x00776FB0, 50 x 324 bytes */
+    EmpireRoute *routes; /* 0x00776FB0, 50 x 324 bytes */
 } RequestTravelContext;
 
 /* Complete0044C110. Native ECX event pointer becomes a typed argument.

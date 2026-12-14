@@ -315,39 +315,39 @@ int32_t BuildingInfoLiveHeightClass(const BuildingInfoLiveInitContext *c)
 static int32_t TerrainKind(const BuildingInfoLiveInitContext *c,int32_t grid)
 {
     const uint32_t t=c->terrain[grid];
-    if(c->buildingIds[grid]==0&&c->sprites[grid]!=0)return t&4u?TerrainInfoBridge:TerrainInfoEmptyLand;
+    if(c->buildingIds[grid]==0&&c->sprites[grid]!=0)return t&TerrainFlagWater?TerrainInfoBridge:TerrainInfoEmptyLand;
     if(c->bitfields[grid]&0x80u) {
-        if(t&0x02000000u)return TerrainInfoSandDunes;
-        if(t&2u)return TerrainInfoEarthquake;
-        if(t&0x40u)return TerrainInfoPlaza;
+        if(t&TerrainFlagDune)return TerrainInfoSandDunes;
+        if(t&TerrainFlagRock)return TerrainInfoEarthquake;
+        if(t&TerrainFlagRoad)return TerrainInfoPlaza;
         return -1;
     }
-    if(t&1u)return TerrainInfoWoodland;
-    if((t&2u)&&LocalInfoBuilding(c->ui)->buildingType!=Lighthouse) {
+    if(t&TerrainFlagTree)return TerrainInfoWoodland;
+    if((t&TerrainFlagRock)&&LocalInfoBuilding(c->ui)->buildingType!=Lighthouse) {
         if(grid==*c->entryFlag)return TerrainInfoToCapital;
         if(grid==*c->exitFlag)return TerrainInfoToKingdom;
-        const uint32_t rocks=t&0x20300002u;
-        if(rocks==0x00100002u)return TerrainInfoOreRock;
-        if(rocks==2u)return TerrainInfoNormalRock;
-        if(rocks==0x20000002u)return TerrainInfoCliffs;
+        const uint32_t rocks=t&TerrainMaskAnyRock;
+        if(rocks==TerrainMaskOreRock)return TerrainInfoOreRock;
+        if(rocks==TerrainFlagRock)return TerrainInfoNormalRock;
+        if(rocks==TerrainMaskMonumentRock)return TerrainInfoCliffs;
         return TerrainInfoRocks;
     }
-    const uint32_t walls=t&0x00c04000u;
-    const int building=(t&8u)!=0;
-    if((t&4u)&&!(t&0x10008u))return TerrainInfoWater;
-    if(t&0x10u)return TerrainInfoTrees;
-    if(t&0x20u)return TerrainInfoGardens;
-    if((t&0x40u)&&!building)return TerrainInfoRoad;
-    if(t&0x100u)return TerrainInfoIrrigationDitch;
-    if(t&0x1000u)return TerrainInfoRubble;
-    if(t&0x40000u)return TerrainInfoMarshland;
-    if(t&0x02000000u)return TerrainInfoSandDunes;
-    if(walls==0x4000u)return TerrainInfoMudWall;
-    if(walls==0x404000u)return TerrainInfoBrickWall;
-    if(walls==0x804000u)return TerrainInfoWall;
-    if((t&0x10004u)==0x10000u&&!building)return TerrainInfoFloodPlain;
-    if((t&0x800u)&&!building)return TerrainInfoMeadow;
-    if((t&0x10000u)&&!building)return TerrainInfoSubmergedFloodPlain;
+    const uint32_t walls=t&TerrainMaskAnyWall;
+    const int building=(t&TerrainFlagBuilding)!=0;
+    if((t&TerrainFlagWater)&&!(t&(TerrainFlagBuilding|TerrainFlagFloodplain)))return TerrainInfoWater;
+    if(t&TerrainFlagShrub)return TerrainInfoTrees;
+    if(t&TerrainFlagGarden)return TerrainInfoGardens;
+    if((t&TerrainFlagRoad)&&!building)return TerrainInfoRoad;
+    if(t&TerrainFlagCanal)return TerrainInfoIrrigationDitch;
+    if(t&TerrainFlagRubble)return TerrainInfoRubble;
+    if(t&TerrainFlagMarshland)return TerrainInfoMarshland;
+    if(t&TerrainFlagDune)return TerrainInfoSandDunes;
+    if(walls==TerrainFlagWall)return TerrainInfoMudWall;
+    if(walls==TerrainMaskBrickWall)return TerrainInfoBrickWall;
+    if(walls==TerrainMaskStoneWall)return TerrainInfoWall;
+    if((t&(TerrainFlagWater|TerrainFlagFloodplain))==TerrainFlagFloodplain&&!building)return TerrainInfoFloodPlain;
+    if((t&TerrainFlagMeadow)&&!building)return TerrainInfoMeadow;
+    if((t&TerrainFlagFloodplain)&&!building)return TerrainInfoSubmergedFloodPlain;
     return c->ui->window->buildingId==0?TerrainInfoEmptyLand:-2;
 }
 static void UseBuildingPosition(BuildingInfoLiveContext *c)
@@ -375,7 +375,7 @@ static int NeedsMain(int32_t type)
     }
 }
 static int TempleComplex(int32_t type)
-{ return (type>=65&&type<=TempleComplexBast)||(type>=156&&type<=TempleComplexGod9); }
+{ return (type>=TempleComplexOsiris&&type<=TempleComplexBast)||(type>=TempleComplexGod5&&type<=TempleComplexGod9); }
 static void BuildingDetails(const BuildingInfoLiveInitContext *c)
 {
     BuildingInfoLiveContext *ui=c->ui;
@@ -412,7 +412,7 @@ static void BuildingDetails(const BuildingInfoLiveInitContext *c)
         int32_t access;
         if(IsGranary(type))access=ops->granaryRoad(ops->userData,b->x,b->y);
         else if(type>=ShrineOsiris&&type<=ShrineGod9)access=ops->nearbyRoad(ops->userData,b->x,b->y);
-        else if(type>=65&&type<=TempleComplexBast) {
+        else if(type>=TempleComplexOsiris&&type<=TempleComplexBast) {
             /* Native byte at+AA is the temple-complex orientation overlay. */
             access=ops->templeRoad(ops->userData,b->x,b->y,((const uint8_t *)b)[0xaa]);
         } else access=ops->road(ops->userData,b->x,b->y,b->size);
@@ -610,7 +610,7 @@ static void WalkerListInput(BuildingInfoLiveContext *c)
 static void BuildingButtons(BuildingInfoLiveContext *c)
 {
     int32_t type=LocalInfoBuilding(c)->buildingType;
-    if(type>=10&&type<=HousePalatialEstate)
+    if(type>=HouseCrudeHut&&type<=HousePalatialEstate)
         if(GenericRow(c,InfoRowHouse,0,1,c->focusSecondary))return;
     if(IsGranary(LocalInfoBuilding(c)->buildingType)) {
         int32_t handled;
@@ -697,7 +697,7 @@ void BuildingInfoLiveDrawForeground(BuildingInfoLiveContext *c)
     if(c->window->mode==BuildingInfoModeLegion){ops->legionForeground(ops->userData,c->window->formationId);return;}
     if(c->window->mode!=BuildingInfoModeBuilding)return;
     const int32_t type=LocalInfoBuilding(c)->buildingType;
-    if(type>=10&&type<=HousePalatialEstate)return;
+    if(type>=HouseCrudeHut&&type<=HousePalatialEstate)return;
     if(IsGranary(type)||IsBazaar(type)||IsStorageYard(type)) {
         if(!c->window->ordersShown){OrdinaryOrderButton(c,type);return;}
         if(IsGranary(type))BuildingInfoLiveDrawGranaryOrdersForeground(c);
@@ -732,8 +732,8 @@ static void DrawBuilding(BuildingInfoLiveContext *c)
     const BuildingInfoLiveOperations *ops=c->operations;
     const int32_t type=LocalInfoBuilding(c)->buildingType;
     const int orders=c->window->ordersShown!=0;
-    if((type>=60&&type<=TempleComplexBast)||(type>=140&&type<=ShrineBast)) {
-        const int32_t index=type>=140?type-140:(type-60)%5;
+    if((type>=TempleOsiris&&type<=TempleComplexBast)||(type>=ShrineOsiris&&type<=ShrineBast)) {
+        const int32_t index=type>=ShrineOsiris?type-ShrineOsiris:(type-TempleOsiris)%5;
         ops->temple(ops->userData,index);return;
     }
     if(IsBazaar(type)) {
@@ -745,7 +745,7 @@ static void DrawBuilding(BuildingInfoLiveContext *c)
     } else if(type==LimestoneQuarry)ops->quarry(ops->userData,25);
     else if(type==GraniteQuarry)ops->quarry(ops->userData,26);
     else if(type==SandstoneQuarry)ops->quarry(ops->userData,30);
-    else if((uint32_t)type<237u&&buildingBackgroundDefined[type])
+    else if((uint32_t)type<BuildingTypeCount&&buildingBackgroundDefined[type])
         ops->buildingBackground[type](ops->userData);
 }
 /* Whole4F8E60 plus its previously unlisted native tail-jump case blocks.

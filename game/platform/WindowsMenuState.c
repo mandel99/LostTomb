@@ -1,3 +1,4 @@
+#include "core/NativeFunctionIds.h"
 #include "platform/WindowsMenuState.h"
 
 #include <stddef.h>
@@ -311,25 +312,25 @@ int32_t WindowsMenuStateInvokeOption(WindowsMenuState *state,
     state->host->buttonParameter = (int32_t)parameter;
     state->settings.buttonParameter = parameter;
     switch (token) {
-    case 0x00402c10u: SettingsPostFullscreen(&state->settings); break;
-    case 0x00402c40u:
+    case ActionSettingsFullscreen: SettingsPostFullscreen(&state->settings); break;
+    case ActionSettingsDisplayMode:
         SettingsPostDisplayMode(&state->settings); break;
-    case 0x00402cc0u: SettingsOptionToggle(&state->settings); break;
-    case 0x004ea760u: SettingsReturnToCity(&state->settings); break;
-    case 0x00403060u: SettingsSoundToggle(&state->settings); break;
-    case 0x00402f70u: SettingsSoundCancel(&state->settings); break;
-    case 0x004032f0u: SettingsSpeedCancel(&state->settings); break;
-    case 0x00403130u:
+    case ActionSettingsOptionToggle: SettingsOptionToggle(&state->settings); break;
+    case ActionSettingsReturnToCity: SettingsReturnToCity(&state->settings); break;
+    case ActionSettingsSoundToggle: SettingsSoundToggle(&state->settings); break;
+    case ActionSettingsSoundCancel: SettingsSoundCancel(&state->settings); break;
+    case ActionSettingsSpeedCancel: SettingsSpeedCancel(&state->settings); break;
+    case ActionSettingsMusicVolume:
         SettingsMusicVolumeAdjust(&state->settings); break;
-    case 0x004031a0u:
+    case ActionSettingsSpeechVolume:
         SettingsSpeechVolumeAdjust(&state->settings); break;
-    case 0x00403210u:
+    case ActionSettingsEffectsVolume:
         SettingsEffectsVolumeAdjust(&state->settings); break;
-    case 0x00403270u:
+    case ActionSettingsCityVolume:
         SettingsCityVolumeAdjust(&state->settings); break;
-    case 0x00403390u:
+    case ActionSettingsScrollSpeed:
         SettingsScrollSpeedAdjust(&state->settings); break;
-    case 0x00403320u:
+    case ActionSettingsGameSpeed:
         /* 0x00403320 takes the live cells, not the settings action state. */
         SettingsChangeGameSpeed(parameter, editorMode,
             &state->settings.settings->gameSpeed,

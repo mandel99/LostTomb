@@ -24,7 +24,7 @@
 
 typedef uint8_t (*ConstructionTerrainRule)(uint32_t terrain);
 typedef struct ConstructionRequirements {
-    uint32_t floodplainCount,road,wall,water40000,water10004,forest,terrain10800;
+    uint32_t floodplainCount,road,wall,marshland,floodplainOrWater,forest,floodplainOrMeadow;
 } ConstructionRequirements; /* Native6059B4..6059CF. */
 
 typedef struct ConstructionMonument {
@@ -48,7 +48,7 @@ typedef struct ConstructionCommitContext {
     uint32_t *size; /* 0x00BC96D0 */
     uint32_t *commitState; /* 0x00BC9720 */
     const uint32_t *editorMode,*selectedCell; /*0x00605A0C/BCA300. */
-    uint32_t *spent23,*spent26,*spent30; /*0x00BC9650/5C/6C. */
+    uint32_t *spentPapyrus,*spentGranite,*spentSandstone; /*0x00BC9650/5C/6C. */
     const int32_t *dockCount,*warshipWharfCount,*legionCount;
     uint32_t *recruiterCount;
     const uint8_t *ferryLandingOk,*ferryLinkAccepted;

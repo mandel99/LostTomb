@@ -1,3 +1,6 @@
+#include "religion/GodIds.h"
+#include "commerce/ResourceIds.h"
+#include "map/TerrainFlags.h"
 #include "ui/CityUndoLive.h"
 #include "building/BuildingTypeIds.h"
 #include "commerce/GranaryRepair.h"
@@ -85,7 +88,7 @@ int32_t CityUndoStorageDeliver(const CityUndoStorageContext *c,
         room->subtype = (int16_t)resource;
         room->storedAmount = (int16_t)(uint16_t)
             ((uint16_t)room->storedAmount + 1u);
-        const uint32_t image = resource < 31 ?
+        const uint32_t image = resource < Oil ?
             *c->stock->pileImageFirst + (uint32_t)resource * 4u - 4u :
             *c->stock->extendedPileImageFirst + (uint32_t)resource * 4u - 124u;
         c->stock->tileImages[room->gridOffset] = image +
@@ -114,7 +117,7 @@ int32_t CityUndoStoreAnywhere(const CityUndoStorageContext *c,
             b->distanceFromEntry <= 0 || b->numWorkers <= 0) continue;
         if (b->buildingType != StorageYard &&
             !((b->buildingType == Granary || b->buildingType == GranaryUp) &&
-                resource > 0 && resource < 9)) continue;
+                resource > ResourceNone && resource < ResourceFoodEnd)) continue;
         const BuildingStorageRecord *storage = &c->storages[b->storageId];
         const uint8_t policy = storage->resourceState[resource];
         if (policy != 0 && policy != 2) continue;
@@ -139,7 +142,7 @@ int32_t CityUndoStoreAnywhere(const CityUndoStorageContext *c,
                 (void)CityUndoStorageDeliver(c, *c->currentPlayer,
                     building, resource, available);
         } else if ((b->buildingType == Granary || b->buildingType == GranaryUp) &&
-            resource > 0 && resource < 9) {
+            resource > ResourceNone && resource < ResourceFoodEnd) {
             available = Sub(limit, b->granaryResourceStored[resource]);
             if (b->granaryResourceStored[0] <= available)
                 available = b->granaryResourceStored[0];
@@ -302,11 +305,11 @@ void CityUndoVenueRemove(const CityUndoLiveContext *c,
             surface->buildingIds[cell] = 0;
             tiles->wallValues[cell] = 0;
             surface->edgeFlags[cell] = (uint8_t)((marker & 0xc0u) | 0x40u);
-            const uint32_t flags = surface->map->terrain[cell] & UINT32_C(0x03052ec4);
+            const uint32_t flags = surface->map->terrain[cell] & (TerrainMaskKeptOnClear|TerrainFlagWater|TerrainFlagRoad);
             surface->imageIds[cell] = 0;
             surface->map->terrain[cell] = flags;
             tiles->rubbleTypes[cell] = (uint8_t)kind;
-            if ((flags & 64u) != 0) MapSetRoadTile(c->roads, x, y, 1);
+            if ((flags & TerrainFlagRoad) != 0) MapSetRoadTile(c->roads, x, y, 1);
             else if (*c->pavedRefreshPending != 0)
                 MapSetRubbleImage(surface, x, y);
             x = Add(x, 1);
@@ -425,12 +428,12 @@ void CityUndoTempleComplexCreate(const CityUndoLiveContext *c,
         /* initialize0 deliberately retains the root ID for all three
            rectangles. Native does not advance the linked part here. */
         MapPlaceSurfaceSquare(surface, (uint16_t)current, px, py,
-            3, 3, image, 8);
+            3, 3, image, TerrainFlagBuilding);
     }
     TempleComplexUpdateDecoration(c->load->templeImages,
         BuildingFollowLink(buildings, current));
     const uint32_t god = BuildingGroupIndex(buildings, current);
-    *c->playerExtras[*c->load->currentPlayer].templeGodBonus = god == 4 ? 10u : 0u;
+    *c->playerExtras[*c->load->currentPlayer].templeGodBonus = god == Bast ? 10u : 0u;
 }
 
 static void TempleCreateProvider(void *user, int32_t building,
@@ -462,10 +465,7 @@ void CityUndoRestoreBuilding(const CityUndoLiveContext *c,
     if (building <= 0) return;
     BuildingRecord *buildings = c->load->surface->buildings;
     BuildingRecord *b = &buildings[building];
-    int32_t size;
-    /* Native property base5D06DC, stride20: its first DWORD is the size.
-       imageGroup is a distinct field eight bytes farther into the row. */
-    memcpy(&size, c->load->properties[b->buildingType].native00, sizeof(size));
+    const int32_t size = c->load->properties[b->buildingType].size;
     if ((uint8_t)BuildingIsFarm(buildings, building) != 0)
         CityUndoPlaceFarm(c->farms, building, 0);
     else if (b->buildingType >= TempleComplexOsiris && b->buildingType <= TempleComplexBast)
@@ -775,7 +775,7 @@ void CityUndoPerform(const CityUndoLiveContext *c)
     city->treasury = Add(city->treasury, SignedBits(cost));
     *state->available = 0;
     city->constructionCurrentYear -= cost;
-    for (int32_t resource = ResourceNone; resource < 36; ++resource)
+    for (int32_t resource = ResourceNone; resource < ResourceStorableEnd; ++resource)
         if (state->resources[resource] != 0)
             (void)CityUndoStoreAnywhere(c->storage, resource,
                 SignedBits(state->resources[resource]), 0);

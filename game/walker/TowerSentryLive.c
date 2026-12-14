@@ -77,9 +77,9 @@ void WalkerTowerSentryActionLive(const TowerSentryLive *c)
             w->waitTicks = 0;
             if (player->nativesRestless != 0) {
                 w->actionState = IndigenousNativeActionGoingToAlert;
-                w->destinationX = c->alertPoint[0];
-                w->destinationY = c->alertPoint[1];
-                w->criminalTargetId = c->alertPoint[2];
+                w->destinationX = c->cityGuards->destinationX;
+                w->destinationY = c->cityGuards->destinationY;
+                w->criminalTargetId = c->cityGuards->destinationBuildingId;
             } else if (c->findFreeTile(c->userData, c->buildings[post].x,
                            c->buildings[post].y, c->buildings[post].size) != 0) {
                 w = &c->walkers[*c->currentWalker];

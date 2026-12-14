@@ -12,7 +12,9 @@ enum {
     ScrollButtonX = 576,
     ScrollUpY = 96,
     ScrollDownY = 424,
-    ScrollButtonSize = 34
+    ScrollButtonSize = 34,
+    CampaignMissionNamesAddress = 0x006FF60Cu,
+    CampaignMissionCountAddress = 0x00700994u
 };
 
 /* Native helpers 0x004CDE60/0x004CDE40 only receive bounded nonnegative
@@ -35,8 +37,8 @@ _Static_assert(sizeof(HighScoreRecord) * HighScoreCapacity ==
 _Static_assert(offsetof(Campaign, missionNames) == 0x1904 &&
     offsetof(Campaign, missionNameCount) == 0x2c8c,
     "native high-score mission catalog offsets");
-_Static_assert(0x006ff60c + offsetof(Campaign, missionNameCount) -
-    offsetof(Campaign, missionNames) == 0x00700994,
+_Static_assert(CampaignMissionNamesAddress + offsetof(Campaign, missionNameCount) -
+    offsetof(Campaign, missionNames) == CampaignMissionCountAddress,
     "native high-score mission count address");
 
 void HighScoresBindCampaign(HighScoresState *state,

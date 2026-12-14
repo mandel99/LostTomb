@@ -65,7 +65,7 @@ static void GoToVenue(const EntertainerLive *c)
 void WalkerEntertainerActionLive(const EntertainerLive *c)
 {
     WalkerRecord *w = Current(c);
-    const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    const int32_t speed = c->walkerTypes[w->type].speed;
     const BuildingRecord *home = &c->buildings[w->buildingId];
     int32_t direction, walk, death;
 

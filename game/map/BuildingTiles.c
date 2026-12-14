@@ -1,3 +1,4 @@
+#include "assets/ImageGroups.h"
 #include "map/BuildingTiles.h"
 #include "map/TerrainFlags.h"
 #include "building/BuildingTypeIds.h"
@@ -28,14 +29,14 @@ void MapClearBuildingTiles(MapBuildingTilesContext *c,
 {
     MapSurfaceContext *const s=c->surface;
     const BuildingRecord *const b=&s->buildings[building];
-    uint32_t origin,mask=0x03052e84u,rows,columns,row=0;
+    uint32_t origin,mask=TerrainMaskKeptOnClear|TerrainFlagWater,rows,columns,row=0;
     if (x<0 || y<0 || x>=s->map->width || y>=s->map->height) {
         *s->placementFailed=1;return;
     }
     if (b->buildingType==Pyramid) {
         origin=(uint32_t)b->gridOffset;*c->columns=2;*c->rows=2;
     } else origin=MapBuildingTilesTopLeft(c,x,y);
-    if (s->map->terrain[origin]==2u) return;
+    if (s->map->terrain[origin]==TerrainFlagRock) return;
     if ((uint8_t)BuildingIsFarm(s->buildings,building)) {
         *c->columns=3;*c->rows=3;
     } else if (b->buildingType==SunTemple) {
@@ -67,7 +68,7 @@ void MapClearBuildingTiles(MapBuildingTilesContext *c,
                                 (int32_t)((uint32_t)y+row),1);
                         } else {
                             const uint32_t variation=s->random[tile]&7u;
-                            const uint32_t base=s->groups[500].firstImage;
+                            const uint32_t base=s->groups[ImageGroupMonumentGround].firstImage;
                             s->imageIds[tile]=base+variation;
                             s->map->terrain[tile]=terrain&mask;
                         }
@@ -112,5 +113,5 @@ void HouseChangeTypeImage(MapSurfaceContext *s,
         if (variants) image+=s->random[b->gridOffset]&(variants-1u);
     }
     MapPlaceSurfaceSquare(s,(uint16_t)building,b->x,b->y,
-        b->size,b->size,image,8);
+        b->size,b->size,image,TerrainFlagBuilding);
 }

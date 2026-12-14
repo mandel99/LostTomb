@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include "building/BuildingRecord.h"
+#include "building/BuildingTypeProperties.h"
 
 typedef struct FerryGhostOperations {
     void *userData;
@@ -24,8 +25,7 @@ typedef struct FerryGhostContext {
     const int32_t *mapGridStart;        /* 0x00BCA2D8 */
     const int32_t *viewOrientation;      /* 0x00BCA2E0 */
     const int32_t (*imageGroups)[2];     /* 0x00F55BB0 */
-    const int32_t *ghostGroup;           /* 0x005D1184 */
-    const int32_t *ghostOffset;          /* 0x005D1188 */
+    const BuildingTypeProperties *landing; /* 0x005D117C, the ferry landing */
     const int32_t *arrowImage;           /* 0x00F56BE4 */
     const int32_t (*arrowOffsets)[2];    /* 0x005CFCF0, 4 pixel offsets */
     uint16_t *drawMask;                  /* 0x0070E120 */

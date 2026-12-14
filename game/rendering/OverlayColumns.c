@@ -22,12 +22,6 @@ static const BuildingRecord *Bld(const OverlayColumnContext *c, int32_t id)
     return c->buildings + (uint32_t)id;
 }
 
-/* HouseFoodTypes views the house model rows from their foodTypes field (0x0070CDF4). */
-static int32_t HouseFoodTypes(const OverlayColumnContext *c, int32_t level)
-{
-    return ((const HouseModel *)(const void *)(c->houseFoodTypes
-        - offsetof(HouseModel, foodTypes)) + (uint32_t)level)->foodTypes;
-}
  static void Column(const OverlayColumnContext *c, int32_t height, int32_t x, int32_t y,
     int32_t style)
 {
@@ -147,7 +141,7 @@ void OverlayDrawBazaarAccessColumn(const OverlayColumnContext *c,
     const BuildingRecord *b = Bld(c, building);
     if (b->houseSize == 0) return;
     const int32_t level = b->subtype;
-    int32_t population = HouseFoodTypes(c, level);
+    int32_t population = c->houseModels[level].foodTypes;
     if (population != 0) population = b->housePopulation;
     int32_t stock = 0;
     for (int32_t resource = Grain; resource <= GameMeat; ++resource) {

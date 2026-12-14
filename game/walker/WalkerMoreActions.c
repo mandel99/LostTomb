@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "walker/WalkerMoreActions.h"
 #include "walker/WalkerActionIds.h"
 #include "walker/WalkerMotionIds.h"
@@ -14,11 +15,11 @@ void WalkerChooseRoadTurn(const WalkerRoadTurnContext *c,int32_t id)
     int32_t forward=0,backward=4,stepsForward=0,stepsBackward=0;
     int32_t d=initial;
     for(;stepsForward<8;stepsForward++,d=(d+1)&7) {
-        if(!(d&1)&&(c->terrain[ADD(cell,c->directions[d])]&0x40)) { forward=d; break; }
+        if(!(d&1)&&(c->terrain[ADD(cell,c->directions[d])]&TerrainFlagRoad)) { forward=d; break; }
     }
     d=initial;
     for(;stepsBackward<8;stepsBackward++,d=(d+7)&7) {
-        if(!(d&1)&&(c->terrain[ADD(cell,c->directions[d])]&0x40)) { backward=d; break; }
+        if(!(d&1)&&(c->terrain[ADD(cell,c->directions[d])]&TerrainFlagRoad)) { backward=d; break; }
     }
     w->direction=(uint8_t)(stepsForward<=stepsBackward?forward:backward);
     w->roamTurnDirection=(uint8_t)(stepsForward<=stepsBackward?2:0xfe); /* 0x48 */

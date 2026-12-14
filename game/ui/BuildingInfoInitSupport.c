@@ -90,10 +90,10 @@ void InfoAdvisorButtons(const InfoAdvisorButtonsContext *c,
         Workers(c,out);i=0;out[type==Granary?7:6]=1;
         ScenarioEvent *event=ScenarioRequestNextActive(c->events,*c->eventCount,NULL);
         while(event!=NULL) {
-            if(EventRecordIsPendingRequest((const uint8_t *)(const void *)event)) {
+            if(EventRecordIsPendingRequest(event)) {
                 if(i>=5)break;
                 const int32_t resource=event->itemRuntimeValue;
-                if(type==Granary?(resource>0&&resource<=GameMeat):resource<36){out[4]=1;break;}
+                if(type==Granary?(resource>ResourceNone&&resource<=GameMeat):resource<ResourceStorableEnd){out[4]=1;break;}
                 ++i;
             }
             event=ScenarioRequestNextActive(c->events,*c->eventCount,event);
@@ -139,19 +139,19 @@ void InfoAdvisorButtons(const InfoAdvisorButtonsContext *c,
     default:break;
     }
     type=Selected(c)->buildingType;
-    if(type>=10&&type<=HousePalatialEstate) {
+    if(type>=HouseCrudeHut&&type<=HousePalatialEstate) {
         Supply(c,out);
         /* The high byte of houseEvolveWord is the house overlay at +85. */
         kind=((const uint8_t *)(const void *)Selected(c))[0x85];
-        if(kind<Bandstand)kind+=30;
-        kind=kind>=68?MudWall:BuildingAdvisorOptionCategory(kind);
-        if(kind!=BuildingNone)out[kind]=1;
+        if(kind<30)kind+=30;
+        kind=kind>=68?6:BuildingAdvisorOptionCategory(kind);
+        if(kind!=0)out[kind]=1;
         out[7]=1;
     }
     if((uint8_t)BuildingIsFarm(c->ui->buildings,c->ui->window->buildingId)) {
         out[7]=1;Workers(c,out);
     }
-    type=Selected(c)->buildingType;if(type>=140&&type<=ShrineGod9)out[11]=1;
+    type=Selected(c)->buildingType;if(type>=ShrineOsiris&&type<=ShrineGod9)out[11]=1;
     type=Selected(c)->buildingType;
     if((type>=TempleOsiris&&type<=TempleComplexBast)||type==FestivalSquare){out[11]=1;Workers(c,out);}
 }

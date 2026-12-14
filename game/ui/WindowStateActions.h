@@ -151,8 +151,8 @@ typedef struct MenuBarState {
     const uint8_t *leftPressed;      /* 0x00E38E03 */
     const int32_t *hoveredHeader;    /* 0x007056A8, not an item count */
     uint8_t *currentWindow;          /* 0x00E38DDA */
-    uint8_t *flagDe0;                /* 0x00E38DE0 */
-    uint8_t *flagDe1;                /* 0x00E38DE1 */
+    uint8_t *menuRedraw;                /* 0x00E38DE0 */
+    uint8_t *menuRedrawMode;                /* 0x00E38DE1 */
     uint8_t *redrawRequested;        /* 0x00E38DCA */
     uint32_t *returnWindow;          /* 0x00705728 */
     uint32_t *selectedHeader;        /* 0x00705730 */

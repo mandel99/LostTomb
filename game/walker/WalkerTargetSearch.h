@@ -15,5 +15,5 @@ typedef struct WalkerTargetSearchContext {
 /* Complete typed C translation of Pharaoh.exe 0x004BCD90: nearest active walker
    of type 0x5D (action other than 4) closer than `maxDistance` with a clear
    projectile path from (x, y); its tile goes to resultX/resultY. */
-int32_t WalkerFindNearestType5dInRange(const WalkerTargetSearchContext *c,
+int32_t WalkerFindNearestEnemyWarshipInRange(const WalkerTargetSearchContext *c,
     int32_t x, int32_t y, int32_t maxDistance);

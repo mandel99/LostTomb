@@ -373,7 +373,7 @@ int32_t BuildingIsMansion(
     const BuildingRecord *buildings, int32_t buildingId)
 {
     const int32_t type = buildings[buildingId].buildingType;
-    return type >= 0x4d && type <= DynastyMansion;
+    return type >= PersonalMansion && type <= DynastyMansion;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00459EF0. */
@@ -397,7 +397,7 @@ int32_t BuildingStoresTreasuryFunds(
 
 static int32_t WorkshopTypeAcceptsInput(int32_t type)
 {
-    if (type >= 0x6e && type <= Potter) return 1;
+    if (type >= Brewery && type <= Potter) return 1;
     switch (type) {
     case SenetHouse: case Mortuary: case ScribalSchool: case Library: case Shipwright: case Jeweler:
     case CarpentersGuild: case BricklayersGuild: case VillagePalaceUp: case TownPalaceUp: case CityPalace: case CattleRanch:
@@ -938,7 +938,7 @@ uint32_t BuildingResourceIsPermitted(
     const BuildingRecord *buildings, int32_t buildingId,
     const int16_t *resourcePermissions)
 {
-    /* Native signed-WORD condition(type<106 && type>114) cannot hold;
+    /* Native signed-WORD condition(type<StoneQuarry && type>Potter) cannot hold;
        BL is zero before the farm query. Both switch destinations then reach
        the same resource flag. Preserve the real child call and flag width. */
     (void)BuildingIsFarm(buildings, buildingId);
@@ -1019,7 +1019,7 @@ uint8_t BuildingIsNotMonument(
 }
 
 /* Complete C translation of Pharaoh.exe 0x0046F190. */
-int32_t BuildingCountActiveTypeB6(
+int32_t BuildingCountActiveWarshipWharves(
     const BuildingRecord *buildings, int32_t highestId)
 {
     int32_t id, count = 0;
@@ -1046,7 +1046,7 @@ void BuildingAdjustHouseSentiment(
 }
 
 /* Complete C translation of Pharaoh.exe 0x004EA280: occupied houses whose
-   level (type - 10) is at least the given level. Like the native loop it
+   level (type - HouseCrudeHut) is at least the given level. Like the native loop it
    also reads id 4000, the record-sized cells right after the pool
    (0x0089B5D8), so the pool must be followed by that native memory. */
 int32_t LevelMapGetHouseCountForLevel(
@@ -1070,8 +1070,8 @@ int32_t BuildingLiftHasWater(
     const BuildingRecord *b = &buildings[id];
     const uint8_t orientation = b->industryOrientation;
     const int32_t gridOffset = b->gridOffset;
-    return (terrain[gridOffset + firstOffsets[orientation]] & 4u) != 0 ||
-        (terrain[gridOffset + secondOffsets[orientation]] & 4u) != 0;
+    return (terrain[gridOffset + firstOffsets[orientation]] & TerrainFlagWater) != 0 ||
+        (terrain[gridOffset + secondOffsets[orientation]] & TerrainFlagWater) != 0;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00453AF0. */
@@ -1452,16 +1452,16 @@ uint32_t BuildingHouseCanExpand(
                 const int32_t tile = base + tileOffsets[index];
                 const uint32_t flags = terrain[tile];
                 if (pass == 0) {
-                    if ((flags & 8u) != 0 &&
+                    if ((flags & TerrainFlagBuilding) != 0 &&
                         HouseExpansionNeighbourMatches(buildings,
                             buildingIds[tile], buildingId)) ++count;
                 } else {
-                    const uint32_t blocked = flags & 0xeefed77fu;
+                    const uint32_t blocked = flags & TerrainMaskNotClear;
                     if (blocked == 0) ++count;
-                    if ((blocked & 8u) != 0) {
+                    if ((blocked & TerrainFlagBuilding) != 0) {
                         if (HouseExpansionNeighbourMatches(buildings,
                                 buildingIds[tile], buildingId)) ++count;
-                    } else if (pass == 2 && (blocked & 0x20u) != 0) {
+                    } else if (pass == 2 && (blocked & TerrainFlagGarden) != 0) {
                         ++count;
                     }
                 }

@@ -1,3 +1,5 @@
+#include "religion/GodIds.h"
+#include "map/TerrainFlags.h"
 #include "map/VegetationGrowthLive.h"
 #include "building/BuildingTypeIds.h"
 #include "core/PercentageAdjust.h"
@@ -33,14 +35,14 @@ static void Search(const VegetationGrowthLive*c,int32_t front,int32_t back){
 void MapVegetationGrowLive(const VegetationGrowthLive*c){
     const CityRecord*p=Player(c);int32_t front=0,back=3999,percent=100;
     *c->waterFound=0;*c->waterPresent=0;*c->landFound=0;*c->landPresent=0;
-    if(p->templeComplexPlaced!=0&&BuildingGroupIndex(c->buildings,p->templeComplexBuildingId)==0){
+    if(p->templeComplexPlaced!=0&&BuildingGroupIndex(c->buildings,p->templeComplexBuildingId)==Osiris){
         if(TempleUpgradePresent(c->buildings,Player(c)->templeComplexBuildingId,2))percent=125;
     }
     for(int32_t row=0;row<*c->rowCount;row++){
         int32_t tile=c->rowTile[row],n=c->rowEnd[row]-c->rowBegin[row];
         for(int32_t j=0;j<n;j++,tile++){
-            uint32_t t=c->terrain[tile];int water=(t&1)!=0;
-            if(water||(t&0x40000u)){
+            uint32_t t=c->terrain[tile];int water=(t&TerrainFlagTree)!=0;
+            if(water||(t&TerrainFlagMarshland)){
                 if(c->growth[tile]==255){if(water){if(!*c->waterFound)c->candidateTiles[front++]=tile;}
                     else if(!*c->landFound)c->candidateTiles[back--]=tile;
                 }else{

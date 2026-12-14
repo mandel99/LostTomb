@@ -1,19 +1,19 @@
 #include "ui/MenuModalButtons.h"
 #include "ui/WindowIds.h"
 
-void MenuModalOpen27(MenuModalState *state)
+void MenuModalOpenEventList(MenuModalState *state)
 {
     state->currentScreen = WindowEditorEventList;
     state->redrawRequested = 1;
 }
 
-void MenuModalOpen46(MenuModalState *state)
+void MenuModalOpenGods(MenuModalState *state)
 {
     state->currentScreen = WindowEditorGods;
     state->redrawRequested = 1;
 }
 
-void MenuModalOpen2d(MenuModalState *state)
+void MenuModalOpenDonate(MenuModalState *state)
 {
     state->currentScreen = WindowDonate;
     if (state->player->current > state->player->limit)
@@ -21,7 +21,7 @@ void MenuModalOpen2d(MenuModalState *state)
     state->redrawRequested = 1;
 }
 
-void MenuModalOpen2cOr4d(MenuModalState *state)
+void MenuModalOpenSalary(MenuModalState *state)
 {
     if (state->player->gate == 0u) return;
     if (state->buttonParameter == 0u) {
@@ -36,7 +36,7 @@ void MenuModalOpen2cOr4d(MenuModalState *state)
     state->redrawRequested = 1;
 }
 
-void MenuModalOpen2e(MenuModalState *state)
+void MenuModalOpenGift(MenuModalState *state)
 {
     state->currentScreen = WindowGift;
     if (state->player->priceMode == 2u &&

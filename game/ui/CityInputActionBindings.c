@@ -1,3 +1,4 @@
+#include "core/NativeFunctionIds.h"
 #include "ui/CityInputActionBindings.h"
 #include "runtime/PlatformMeasureSpeed.h"
 
@@ -10,17 +11,17 @@ static CityInputActionSupport Support(
         return CityInputActionMissingContext;
 #define NEED(x) return (x)?CityInputActionReady:CityInputActionMissingContext
     switch(token){
-    case 0x00403d70u:NEED(b->providers.build);
-    case 0x00406010u:NEED(b->providers.undo);
-    case 0x00406020u:case 0x00406030u:NEED(b->providers.pendingMessages);
-    case 0x00407320u:NEED(b->providers.messageHelp&&b->providers.pendingMessages);
-    case 0x00409d10u:case 0x00409d40u:NEED(b->providers.sidebar);
-    case 0x00409eb0u:NEED(b->providers.rotation);
-    case 0x00409ac0u:case 0x00409cf0u:NEED(b->providers.editorTools);
-    case 0x0040b520u:NEED(b->providers.advisor);
-    case 0x0040b590u:NEED(b->providers.editorRoute);
-    case 0x00418390u:NEED(b->providers.timer&&b->providers.timer->startTimer);
-    case 0x0051f780u:return CityInputActionReady;
+    case ActionBuildMenu:NEED(b->providers.build);
+    case ActionUndo:NEED(b->providers.undo);
+    case ActionMessages:case ActionGoToProblem:NEED(b->providers.pendingMessages);
+    case ActionMessageHelp:NEED(b->providers.messageHelp&&b->providers.pendingMessages);
+    case ActionCollapseSidebar:case ActionOverlayMenu:NEED(b->providers.sidebar);
+    case ActionRotateMap:NEED(b->providers.rotation);
+    case ActionEditorTool:case ActionEditorPreview:NEED(b->providers.editorTools);
+    case ActionShowLastAdvisor:NEED(b->providers.advisor);
+    case ActionEditorReturn:NEED(b->providers.editorRoute);
+    case ActionStartTimer:NEED(b->providers.timer&&b->providers.timer->startTimer);
+    case ActionNone:return CityInputActionReady;
     default:return CityInputActionUnknownToken;
     }
 #undef NEED
@@ -30,21 +31,21 @@ static void Run(CityInputActionBindings *b,uint32_t token)
 {
     CityInputActionProviders *p=&b->providers;
     switch(token){
-    case 0x00403d70u:CitySidebarBuildClick(p->build);break;
-    case 0x00406010u:CitySidebarUndo(p->undo);break;
-    case 0x00406020u:CitySidebarMessages(p->pendingMessages);break;
-    case 0x00406030u:CitySidebarProblem(p->pendingMessages);break;
-    case 0x00407320u:CityButtonMessageHelp(p->messageHelp,
+    case ActionBuildMenu:CitySidebarBuildClick(p->build);break;
+    case ActionUndo:CitySidebarUndo(p->undo);break;
+    case ActionMessages:CitySidebarMessages(p->pendingMessages);break;
+    case ActionGoToProblem:CitySidebarProblem(p->pendingMessages);break;
+    case ActionMessageHelp:CityButtonMessageHelp(p->messageHelp,
         p->buttonSecondaryParameter,p->pendingMessages->redraw);break;
-    case 0x00409d10u:CitySidebarCollapse(p->sidebar);break;
-    case 0x00409d40u:CityOverlayMenuOpen(p->sidebar);break;
-    case 0x00409eb0u:CityRotateCommand(p->rotation);break;
-    case 0x00409ac0u:EditorCityToolSelect(p->editorTools);break;
-    case 0x00409cf0u:EditorCityPreviewSelect(p->editorTools);break;
-    case 0x0040b520u:(void)AdvisorsShowLast(p->advisor);break;
-    case 0x0040b590u:EditorCityReturn(p->editorRoute);break;
-    case 0x00418390u:SmallButtonStartTimer(p->timer);break;
-    case 0x0051f780u:ActorWalkingNoOperation();break;
+    case ActionCollapseSidebar:CitySidebarCollapse(p->sidebar);break;
+    case ActionOverlayMenu:CityOverlayMenuOpen(p->sidebar);break;
+    case ActionRotateMap:CityRotateCommand(p->rotation);break;
+    case ActionEditorTool:EditorCityToolSelect(p->editorTools);break;
+    case ActionEditorPreview:EditorCityPreviewSelect(p->editorTools);break;
+    case ActionShowLastAdvisor:(void)AdvisorsShowLast(p->advisor);break;
+    case ActionEditorReturn:EditorCityReturn(p->editorRoute);break;
+    case ActionStartTimer:SmallButtonStartTimer(p->timer);break;
+    case ActionNone:ActorWalkingNoOperation();break;
     }
 }
 
@@ -69,13 +70,13 @@ static void Invoke(void *user,uint32_t token,InputSource source)
 }
 
 #define ACTION(name,token) static void name(void *b){Invoke(b,token,InputGeneric);}
-ACTION(BuildAction,0x00403d70u) ACTION(UndoAction,0x00406010u)
-ACTION(MessagesAction,0x00406020u) ACTION(ProblemAction,0x00406030u)
-ACTION(MessageHelpAction,0x00407320u) ACTION(CollapseAction,0x00409d10u)
-ACTION(OverlayMenuAction,0x00409d40u) ACTION(RotateAction,0x00409eb0u)
-ACTION(EditorToolAction,0x00409ac0u) ACTION(EditorPreviewAction,0x00409cf0u)
-ACTION(AdvisorAction,0x0040b520u) ACTION(EditorRouteAction,0x0040b590u)
-ACTION(StartTimerAction,0x00418390u) ACTION(NoOperationAction,0x0051f780u)
+ACTION(BuildAction,ActionBuildMenu) ACTION(UndoAction,ActionUndo)
+ACTION(MessagesAction,ActionMessages) ACTION(ProblemAction,ActionGoToProblem)
+ACTION(MessageHelpAction,ActionMessageHelp) ACTION(CollapseAction,ActionCollapseSidebar)
+ACTION(OverlayMenuAction,ActionOverlayMenu) ACTION(RotateAction,ActionRotateMap)
+ACTION(EditorToolAction,ActionEditorTool) ACTION(EditorPreviewAction,ActionEditorPreview)
+ACTION(AdvisorAction,ActionShowLastAdvisor) ACTION(EditorRouteAction,ActionEditorReturn)
+ACTION(StartTimerAction,ActionStartTimer) ACTION(NoOperationAction,ActionNone)
 #undef ACTION
 
 GenericButtonAction CityInputActionBindingsResolveCompiled(
@@ -84,13 +85,13 @@ GenericButtonAction CityInputActionBindingsResolveCompiled(
     (void)user;
     switch(token){
 #define RESOLVE(t,n) case t:return n
-    RESOLVE(0x00403d70u,BuildAction);RESOLVE(0x00406010u,UndoAction);
-    RESOLVE(0x00406020u,MessagesAction);RESOLVE(0x00406030u,ProblemAction);
-    RESOLVE(0x00407320u,MessageHelpAction);RESOLVE(0x00409d10u,CollapseAction);
-    RESOLVE(0x00409d40u,OverlayMenuAction);RESOLVE(0x00409eb0u,RotateAction);
-    RESOLVE(0x00409ac0u,EditorToolAction);RESOLVE(0x00409cf0u,EditorPreviewAction);
-    RESOLVE(0x0040b520u,AdvisorAction);RESOLVE(0x0040b590u,EditorRouteAction);
-    RESOLVE(0x00418390u,StartTimerAction);RESOLVE(0x0051f780u,NoOperationAction);
+    RESOLVE(ActionBuildMenu,BuildAction);RESOLVE(ActionUndo,UndoAction);
+    RESOLVE(ActionMessages,MessagesAction);RESOLVE(ActionGoToProblem,ProblemAction);
+    RESOLVE(ActionMessageHelp,MessageHelpAction);RESOLVE(ActionCollapseSidebar,CollapseAction);
+    RESOLVE(ActionOverlayMenu,OverlayMenuAction);RESOLVE(ActionRotateMap,RotateAction);
+    RESOLVE(ActionEditorTool,EditorToolAction);RESOLVE(ActionEditorPreview,EditorPreviewAction);
+    RESOLVE(ActionShowLastAdvisor,AdvisorAction);RESOLVE(ActionEditorReturn,EditorRouteAction);
+    RESOLVE(ActionStartTimer,StartTimerAction);RESOLVE(ActionNone,NoOperationAction);
 #undef RESOLVE
     default:return NULL;
     }

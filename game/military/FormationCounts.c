@@ -19,14 +19,13 @@ _Static_assert(WalkerRecordCount==2000 &&
     offsetof(WalkerRecord,direction)==17 &&
     offsetof(WalkerRecord,damage)==29 &&
     offsetof(WalkerRecord,actionState)==56 &&
-    offsetof(WalkerRecord,formationIndex)==96 &&
-    sizeof(FormationUnitModel)==56 && sizeof(ScenarioEvent)==124,
+    offsetof(WalkerRecord,formationIndex)==96 && sizeof(ScenarioEvent)==124,
     "native recount input strides");
 
 static int Eligible(const WalkerRecord *walker)
 {
     uint32_t kind=walker->type;
-    if((kind>=Archer && kind<=Charioteer)||(kind>=EnemyArcher && kind<=Enemy53)||kind==KingdomSoldier) return 1;
+    if((kind>=Archer && kind<=Charioteer)||(kind>=EnemyArcher && kind<=EnemyEliteInfantry)||kind==KingdomSoldier) return 1;
     if((uint8_t)WalkerTypeIsHerdAnimal((int32_t)kind)!=0) return 1;
     if((uint8_t)WalkerTypeIsDangerousAnimal(walker->type)!=0)
         return 1;
@@ -52,7 +51,7 @@ void FormationCalculateFigures(const FormationCountContext *c)
             &c->formations[walker->formationIndex];
         ++formation->memberCount;
         formation->hitPointsTotal=(uint16_t)(formation->hitPointsTotal+
-            c->models[walker->type].value);
+            c->models[walker->type].maximumDamage);
         formation->damageTotal=(uint16_t)(
             formation->damageTotal+walker->damage);
         if(((const uint8_t *)walker)[0x63]!=1)

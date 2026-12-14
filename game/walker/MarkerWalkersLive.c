@@ -1,3 +1,4 @@
+#include "assets/ImageGroups.h"
 #include "walker/MarkerWalkersLive.h"
 #include "walker/WalkerActionIds.h"
 #include "walker/WalkerMotionIds.h"
@@ -124,7 +125,7 @@ void WalkerWaterDriftActionLive(const WaterDriftLive *c)
         w = &c->walkers[*c->currentWalker];
         w->waitTicks = 1000;
     }
-    w->imageId = w->animationFrame + Group(c->imageGroups, 577); /* 0x00F56DBC */
+    w->imageId = w->animationFrame + Group(c->imageGroups, ImageGroupWaterDrift); /* 0x00F56DBC */
 }
 
 void WalkerFormationSentryActionLive(const FormationSentryLive *c)
@@ -152,12 +153,12 @@ void WalkerFormationSentryActionLive(const FormationSentryLive *c)
         d += 8;
         *c->imageDirection = d;
     }
-    base = Group(c->imageGroups, 257); /* 0x00F563BC, tower sentry */
+    base = Group(c->imageGroups, ImageGroupInfantryWalkAlternate); /* 0x00F563BC, tower sentry */
     if (w->direction == 11) w->imageId = base + (w->combatDelay - 12) / 2 * 8 + d;
     if (w->actionState == WalkerActionFighting) {
         w->imageId = w->combatDelay < 12 ? base + d : base + (w->combatDelay - 12) / 2 * 8 + d;
     } else if (w->actionState == SoldierActionDeployed) {
-        w->imageId = Group(c->imageGroups, 106) + d; /* 0x00F55F04 */
+        w->imageId = Group(c->imageGroups, ImageGroupChariotWalk) + d; /* 0x00F55F04 */
     } else if (w->actionState == WalkerActionDying) {
         w->imageId = c->corpseOffsets[w->waitTicks / 2] + base + 0x98;
     } else {
@@ -186,7 +187,7 @@ void WalkerRiverBoatActionLive(const RiverBoatLive *c)
 {
     WalkerRecord *w = &c->walkers[*c->currentWalker];
     const uint8_t *m = c->scenario;
-    const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    const int32_t speed = c->walkerTypes[w->type].speed;
 
     w->isBoat = 2;
     if (ScenarioWord(m, BoatExitPoint) == -1 || ScenarioWord(m, BoatExitPoint + 2) == -1) return;

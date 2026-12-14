@@ -1,5 +1,6 @@
 #pragma once
 
+#include "commerce/EmpireQueries.h"
 #include "scenario/ScenarioStateRead.h"
 #include "scenario/ScenarioInitCustom.h"
 #include "runtime/SettingsIni.h"
@@ -12,33 +13,33 @@ typedef void (*SavedGameStep)(void *userData);
 /* Ordered legacy calls in native 0x004D41E0. Slots own typed C adapters,
  * never native-address calls or a fallback to an IL interpreter. */
 enum SavedGameUpgrade {
-    SaveV76,       /* 004D17E0 */
-    SaveV78,       /* 004D1840 */
-    SaveV79,       /* 004D1860 */
-    SaveV7a,       /* 004D1880 */
-    SaveV7b,       /* 004D18B0 */
-    SaveV7cCities, /* 004D18F0 */
-    SaveV7cPlayers,  /* 004D1AD0 */
-    SaveV7cBuildings, /* 004D2FA0 */
-    SaveV7cStorages,  /* 004D3200 */
-    SaveV7f,       /* 004D32D0 */
-    SaveV81,       /* 004D32A0 */
-    SaveAlways32f0, /* 004D32F0 */
-    SaveV88,       /* 004D3C20 */
-    SaveV8b,       /* 004D3CC0 */
-    SaveV8f,       /* 004DE140 */
-    SaveV90,       /* 004D3D80 */
-    SaveV92Monuments, /* 004D3DA0 */
-    SaveV92Formations, /* 004D3F40 */
-    SaveV94,       /* 004D3D00 */
-    SaveV95,       /* 004D3F60 */
-    SaveV96,       /* 004D4040 */
-    SaveV98,       /* 004D40C0 */
-    SaveV99,       /* 004D19E0 */
-    SaveV9bBuildings, /* 004D4080 */
-    SaveV9bWords, /* 004D40A0 */
-    SaveV9c,       /* 004D1A70 */
-    SaveVa0,       /* 004D4180 */
+    SaveStepEmpireObjectStates,       /* 004D17E0 */
+    SaveStepFormationRequests,       /* 004D1840 */
+    SaveStepMessagePhrases,       /* 004D1860 */
+    SaveStepGranaryTotals,       /* 004D1880 */
+    SaveStepPlayerCounts,       /* 004D18B0 */
+    SaveStepEmpireCities, /* 004D18F0 */
+    SaveStepPlayers,  /* 004D1AD0 */
+    SaveStepBuildings, /* 004D2FA0 */
+    SaveStepStorages,  /* 004D3200 */
+    SaveStepWalkerFields,       /* 004D32D0 */
+    SaveStepMessageTexts,       /* 004D32A0 */
+    SaveStepWalkerNames, /* 004D32F0 */
+    SaveStepObeliskWorkSpots,       /* 004D3C20 */
+    SaveStepWarshipSources,       /* 004D3CC0 */
+    SaveStepSavedPairs,       /* 004DE140 */
+    SaveStepEventFields,       /* 004D3D80 */
+    SaveStepMonumentFields, /* 004D3DA0 */
+    SaveStepFormationTargets, /* 004D3F40 */
+    SaveStepShipWalkerIds,       /* 004D3D00 */
+    SaveStepBuildingFields,       /* 004D3F60 */
+    SaveStepKnownResources,       /* 004D4040 */
+    SaveStepEventResources,       /* 004D40C0 */
+    SaveStepEmpireObjectFlags,       /* 004D19E0 */
+    SaveStepZooAccess, /* 004D4080 */
+    SaveStepSquareShows, /* 004D40A0 */
+    SaveStepWorkshopTables,       /* 004D1A70 */
+    SaveStepBuildingOrientation,       /* 004D4180 */
     SaveUpgradeCount
 };
 
@@ -62,7 +63,7 @@ typedef struct SavedGameReadOperations {
 typedef struct SavedGameReadContext {
     ChunkIoContext *chunkIo;
     ChunkDescriptor *descriptors; /* 0x005E09A0 */
-    EditorRoute *routes; /* 0x00776FB0, 50 native records */
+    EmpireRoute *routes; /* 0x00776FB0, 50 native records */
     BuildingRecord *buildings; /* 0x007999D8, 4000 native records */
     MonumentSpotAnimation *workSpots[4]; /* 0x005E45B0 0x005E46A0 0x005C1140 0x005C1350: 10,18,22,13 records */
     SettingsFile *settings; /* 0x00E38E58 */

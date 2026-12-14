@@ -37,11 +37,11 @@ typedef struct GameStateInitState {
 } GameStateInitState;
 
 typedef struct GameStateInitTextBuffers {
-    char *field1Buffer;
+    char *playerNameBuffer;
     char *fileDialogName;
     char *scenarioMapName;
-    char *field5Buffer;
-    char *field6Buffer;
+    char *mapTitleBuffer;
+    char *mapDescriptionBuffer;
     char *cheatInputText;
 } GameStateInitTextBuffers;
 

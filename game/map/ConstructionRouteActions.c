@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "map/ConstructionRouteActions.h"
 #include "building/BuildingTypeIds.h"
 #include "building/ConstructionCommitSupport.h"
@@ -23,12 +24,12 @@ static uint32_t EndpointAllowed(const ConstructionRouteQueries *q,
     uint32_t tile,uint32_t allowBuilding)
 {
     const uint32_t flags=q->terrain[tile];
-    if(flags&8u){
+    if(flags&TerrainFlagBuilding){
         if(!allowBuilding) return 0;
         const int32_t id=q->buildingIds[tile];
         if(id==0 || q->buildings[id].buildingType!=Roadblock) return 0;
     }
-    return (flags&UINT32_C(0x26345237))==0;
+    return (flags&(TerrainMaskObstacle|TerrainFlagWall))==0;
 }
 
 static void NoncitizenRect(const SceneRouting *c,

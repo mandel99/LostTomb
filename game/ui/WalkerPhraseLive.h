@@ -5,13 +5,9 @@
 #include "building/OccupancyQuery.h"
 #include "commerce/StorageQueries.h"
 #include "scenario/PlayerRecord.h"
+#include "commerce/EmpireQueries.h"
 
 
-/* Actual77DE00 external-trader records and77AF00 resource-table overlay. */
-typedef struct WalkerPhraseTrader {
-    uint8_t reserved[4],route,reserved2;
-    uint8_t exports[36],imports[36],reserved3[28];
-} WalkerPhraseTrader;
 typedef struct WalkerPhraseResource {
     uint32_t firstTraderId,secondTraderId;
     uint8_t reserved[80];
@@ -34,7 +30,7 @@ typedef struct WalkerPhraseContext {
     const volatile uint32_t *currentPlayer; /* 0x00EAAC28 */
     const BuildingModelRecord *models; /* 0x00705EA4, 40-byte rows */
     const BuildingStorageRecord *storages; /* 0x007900B8, 196-byte rows */
-    const WalkerPhraseTrader *traders; /* 0x0077DE00, 106-byte rows */
+    const EmpireCityRecord *traders; /* 0x0077DE00, 106-byte rows */
     const WalkerPhraseResource *resources; /* 0x0077AF00, 88-byte rows */
     const int32_t *routeLimits,*routeTraded,*exportKeep; /* 0x0077646C, 0x0077592C, 0x00775810 */
     ScenarioEvent *events; /* 0x00785D74, 124-byte records */

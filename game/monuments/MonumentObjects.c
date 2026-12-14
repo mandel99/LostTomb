@@ -1,4 +1,5 @@
 #include "monuments/MonumentObjects.h"
+#include "monuments/MonumentVtableIds.h"
 #include "building/BuildingTypeIds.h"
 
 #include <stddef.h>
@@ -8,7 +9,9 @@ enum {
     GridStride = 0xe4,
     AbuSimbelPart = AbuSimbel,
     LibraryPart = AlexandriaLibrary,
-    CaesareumPart = Caesareum
+    CaesareumPart = Caesareum,
+    CaesareumNameFirstAddress = 0x005793DCu,
+    CaesareumNameStride = 12
 };
 
 typedef struct PartSeed {
@@ -40,13 +43,6 @@ static const PartSeed caesareumSeeds[9] = {
 
 /* Native vtable+0 per class and the "caesareumN" strings 0x005793DC..0x005792F8
    (twelve-byte steps downwards). */
-static const uint32_t caesareumNames[20] = {
-    0x005793dcu, 0x005793d0u, 0x005793c4u, 0x005793b8u, 0x005793acu,
-    0x005793a0u, 0x00579394u, 0x00579388u, 0x0057937cu, 0x00579370u,
-    0x00579364u, 0x00579358u, 0x0057934cu, 0x00579340u, 0x00579334u,
-    0x00579328u, 0x0057931cu, 0x00579310u, 0x00579304u, 0x005792f8u
-};
-
 /* The vector constructor 0x00561441 runs element constructor 0x004E50F0 (all
    thirteen words zero); each part is then copied from a CRect-style temporary
    (0x004E5120 sets words 0..3, 0x004E5140 copies). Words 4..12 of that
@@ -67,7 +63,7 @@ AbuSimbelObject *AbuSimbelObjectConstruct(
     const MonumentObjectOperations *ops, AbuSimbelObject *self)
 {
     ops->constructBase(ops->userData, &self->header);
-    self->header.vtable = 0x0056f438u;
+    self->header.vtable = AbuSimbelVtable;
     SeedParts(self->parts, abuSimbelSeeds, 16);
     self->header.mode = 0;
     return self;
@@ -77,7 +73,7 @@ LibraryObject *LibraryObjectConstruct(
     const MonumentObjectOperations *ops, LibraryObject *self)
 {
     ops->constructBase(ops->userData, &self->header);
-    self->header.vtable = 0x0056f48cu;
+    self->header.vtable = LibraryVtable;
     SeedParts(self->parts, librarySeeds, 25);
     self->header.mode = 2;
     return self;
@@ -87,8 +83,9 @@ CaesareumObject *CaesareumObjectConstruct(
     const MonumentObjectOperations *ops, CaesareumObject *self)
 {
     ops->constructBase(ops->userData, &self->header);
-    self->header.vtable = 0x0056f4dcu;
-    memcpy(self->partAssetNames, caesareumNames, sizeof caesareumNames);
+    self->header.vtable = CaesareumVtable;
+    for (uint32_t i = 0; i < 20u; ++i)
+        self->partAssetNames[i] = CaesareumNameFirstAddress - i * CaesareumNameStride;
     SeedParts(self->parts, caesareumSeeds, 9);
     self->header.mode = 2;
     return self;

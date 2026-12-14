@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "building/BuildingTypeProperties.h"
 #include "scenario/PlayerRecord.h"
 
 typedef struct RotatingGhostOperations {
@@ -16,7 +17,7 @@ typedef struct RotatingGhostContext {
     const int32_t *tile, *tileX, *tileY;      /* 0x00BCA300/0x00BCA304/0x00BCA308 */
     const int32_t *orientation;                 /* 0x00BCA2E0 */
     const int32_t *tool;                        /* 0x006059E8 */
-    const uint8_t *buildingProperties;         /* 0x005D06DC, stride 0x14: size +0, group +8 */
+    const BuildingTypeProperties *buildingProperties; /* 0x005D06DC */
     int32_t *rotation;                          /* 0x00BC9714, 0..15 */
     const int32_t (*imageGroups)[2];           /* 0x00F55BB0 */
     const int32_t *rotatedSize1, *rotatedSize2, *rotatedOther; /* 0x00F5730C/0x00F57304/0x00F572FC */

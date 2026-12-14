@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "commerce/MarketSelection.h"
 #include "commerce/ResourceIds.h"
 #include "building/BuildingStateIds.h"
@@ -49,11 +50,11 @@ uint8_t MarketUpdateImage(const MarketImageContext *c,
     if (b->state != BuildingStateInUse) return 0;
     if (c->desirability[b->gridOffset] > 30) {
         MapPlaceSurfaceSquare(c->surface, (uint16_t)buildingId,
-            b->x, b->y, b->size, b->size, (uint32_t)*c->fancyImage, 8);
+            b->x, b->y, b->size, b->size, (uint32_t)*c->fancyImage, TerrainFlagBuilding);
         return 1;
     }
     MapPlaceSurfaceSquare(c->surface, (uint16_t)buildingId,
-        b->x, b->y, b->size, b->size, (uint32_t)*c->normalImage, 8);
+        b->x, b->y, b->size, b->size, (uint32_t)*c->normalImage, TerrainFlagBuilding);
     return 0;
 }
 

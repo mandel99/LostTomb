@@ -12,26 +12,15 @@ _Static_assert(offsetof(EmpireObjectRecord, imageId) == 0x0c &&
     offsetof(EmpireObjectRecord, secondaryX) == 0x14 &&
     offsetof(EmpireObjectRecord, cityType) == 0x18 &&
     sizeof(EmpireCityRecord) == 0x6a &&
-    offsetof(EmpireRouteRecord, pathLength) == 0x134 &&
-    offsetof(EmpireRouteRecord, pointCount) == 0x141 &&
-    sizeof(EmpireRouteRecord) == 0x144,
+    offsetof(EmpireRoute, pathLength) == 0x134 &&
+    offsetof(EmpireRoute, pointCount) == 0x141 &&
+    sizeof(EmpireRoute) == 0x144,
     "empire editor records keep the native layout");
-
-/* The native addresses the sprite image records (0x010D69F8) through the
-   +8 cell of record 0: 0x010D6A0C/0x010D6A0E are the width and height. */
-static const SpriteImageRecordContext *ImageRecord(const uint8_t *imageRecords, int32_t record)
-{
-    return (const SpriteImageRecordContext *)(const void *)
-        (imageRecords - offsetof(SpriteImageRecordContext, isometricTopBytes)) + record;
-}
 
 void EmpireObjectPlace(const EmpireObjectPlaceContext *c,
     const EmpireObjectPlaceOperations *o, int32_t index, int32_t keepPrimary)
 {
-    EmpireObjectRecord *r = (EmpireObjectRecord *)(void *)c->objects + index;
-    /* routeInUse is the inUse byte of city 1 (0x0077DE00 + 0x6A) */
-    const EmpireCityRecord *cities =
-        (const EmpireCityRecord *)(const void *)c->routeInUse - 1;
+    EmpireObjectRecord *r = c->objects + index;
     int32_t x = *c->mouseX, y = *c->mouseY, w, h, image, record;
     int rebuild = 0;
 
@@ -50,7 +39,7 @@ void EmpireObjectPlace(const EmpireObjectPlaceContext *c,
         if (*c->placingKind == 1) {
             int32_t used = 1;
             for (int32_t i = 0; i < 60; ++i) {
-                if (cities[1 + i].inUse != 0) {
+                if (c->cities[1 + i].inUse != 0) {
                     ++used;
                 }
             }
@@ -72,8 +61,8 @@ void EmpireObjectPlace(const EmpireObjectPlaceContext *c,
     r->inUse = *c->mouseRight != 0 ? 2 : 1;
     image = r->imageId; /* native zero-extends the WORD */
     record = image < *c->imageCount ? image : 0;
-    w = ImageRecord(c->imageRecords, record)->width;
-    h = ImageRecord(c->imageRecords, record)->height;
+    w = c->imageRecords[record].width;
+    h = c->imageRecords[record].height;
     if (r->kind == EmpireRouteSea) {
         w = 90;
         h = 20;
@@ -91,8 +80,8 @@ void EmpireObjectPlace(const EmpireObjectPlaceContext *c,
         r->x = (int16_t)x;
         r->y = (int16_t)y;
     }
-    r->imageWidth = (uint16_t)w;
-    r->imageHeight = (uint16_t)h;
+    r->imageWidth = (int16_t)w;
+    r->imageHeight = (int16_t)h;
     if (rebuild) {
         r->cityType = EmpireCityEgyptianTrade;
         o->rebuildRoutes(o->userData);
@@ -108,7 +97,7 @@ enum {
 
 static EmpireObjectRecord *EditorObject(const EmpireEditorButtons *b, int32_t index)
 {
-    return (EmpireObjectRecord *)(void *)b->objects + index;
+    return b->objects + index;
 }
 
 /* Complete C translation of native 0x004075A0: button 1 selects the
@@ -155,8 +144,8 @@ void EmpireEditorTool(const EmpireEditorButtons *b)
     if (button == 14) {
         const int32_t slot = b->freeSlot(b->userData);
         *b->newObject = slot;
-        EmpireRouteRecord *placement =
-            (EmpireRouteRecord *)(void *)b->placements + slot;
+        EmpireRoute *placement =
+            b->routes + slot;
         placement->pointCount = 0;
         placement->pathLength = 0;
     } else if (button == 15) {

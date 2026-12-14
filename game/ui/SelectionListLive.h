@@ -2,6 +2,7 @@
 #include "ui/GenericButtonInput.h"
 #include "ui/EmpireHitTesting.h"
 #include "ui/ScenarioPanelsLive.h"
+#include "commerce/EmpireQueries.h"
 typedef struct SelectionListLive {
     ScenarioPanelDrawLive draw;
     const int32_t *count; /* 0x00605948 */
@@ -17,7 +18,7 @@ typedef struct SelectionListLive {
     const GenericButton *entryButtons; /* 0x00704DC8 */
     GenericButton *footerButton; /* 0x005C5E78 */
     GenericButtonAction footerOn,footerOff; /* native 409300/4092B0 */
-    const EmpireHitObject *empireObjects; /* 0x0077F748 */
+    const EmpireObjectRecord *empireObjects; /* 0x0077F748 */
     const int32_t (*specialEntries)[2]; /* 0x005D2A3C, stride 8 */
     int32_t (*focusButton)(void *,int32_t,int32_t,GenericButton *,int32_t,int32_t,int32_t); /* 0x00426450 */
     int32_t (*layoutButton)(void *,int32_t,int32_t,GenericButton *,int32_t,int32_t); /* 0x004D6740 */

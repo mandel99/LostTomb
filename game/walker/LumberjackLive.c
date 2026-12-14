@@ -28,7 +28,7 @@ void WalkerLumberjackActionLive(const LumberjackLive *c)
     int32_t id = *c->currentWalker, speed, home, direction;
     WalkerRecord *w = &c->walkers[id];
     BuildingRecord *b;
-    speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    speed = c->walkerTypes[w->type].speed;
     w->terrainUsage = TerrainUsagePreferRoads;
     w->isGhost = 0;
     home = w->buildingId;

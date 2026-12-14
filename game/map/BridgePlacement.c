@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "map/BridgePlacement.h"
 
 /* Only recognized native directions write a piece byte. In particular an
@@ -62,7 +63,7 @@ void MapPlaceBridge(const BridgePlacementContext *c,
     volatile uint8_t *const directions=c->tileDirection;
     for(uint32_t index=0;index<count;++index){
         /* Whole DWORD OR and conditional BYTE store, including step0. */
-        terrain[tile]|=0x40u;
+        terrain[tile]|=TerrainFlagRoad;
         BridgePiece(&directions[tile],direction,mode,index,count,middle);
         tile+=step;
     }

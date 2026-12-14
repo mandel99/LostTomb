@@ -9,6 +9,7 @@
 #include "ui/GenericButtonFocus.h"
 #include "ui/BitmapFont.h"
 #include "scenario/PlayerRecord.h"
+#include "commerce/EmpireQueries.h"
 
 struct WindowsStartupHost;
 struct WindowsCityUi;
@@ -341,7 +342,7 @@ typedef struct WindowsTooltipOwner {
     const int32_t *originX,*originY; /* 0x00E38DA8/E38DA4 */
     /* Window 0x14: the trade rows under the cursor (0x004C9340). */
     struct EmpireTradeTooltipView *trade;
-    const void *empireObjects; /* the saved empire objects, EmpireHitObject view */
+    const void *empireObjects; /* the saved empire objects, EmpireObjectRecord view */
     const int32_t *selectedObject; /* 0x00784F14 */
     /* Window 0x15: the editor's object 0x0077591C and its price rows
        (0x004C95D0): the city's sold rows 0x005C3EC0 and trade rows 0x005C4048. */

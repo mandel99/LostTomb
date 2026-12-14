@@ -30,7 +30,7 @@ typedef struct FamilyOptionsState {
     void *userData;
 } FamilyOptionsState;
 
-void FamilyActionCb800(FamilyOptionsState *state);
-void FamilyActionCb860(FamilyOptionsState *state);
-void FamilyActionCb910(FamilyOptionsState *state);
-void FamilyActionCb940(FamilyOptionsState *state);
+void FamilyResumeAction(FamilyOptionsState *state);
+void FamilyCustomMissionsAction(FamilyOptionsState *state);
+void FamilyEditorAction(FamilyOptionsState *state);
+void FamilyEditMapAction(FamilyOptionsState *state);

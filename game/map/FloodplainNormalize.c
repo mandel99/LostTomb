@@ -14,8 +14,8 @@ uint8_t MapExtendFloodplain(MapSurfaceContext *c,int32_t xIn,int32_t yIn)
             col=left;
             do{
                 flags=c->map->terrain[cell];
-                if(!(flags&0x10004u)&&!(uint8_t)MapTerrainMaskHasOpenCorner(c->map->terrain,cell,0x10004u,1)){
-                    flags=c->map->terrain[cell];c->map->terrain[cell]=(flags&0xd9cbf680u)|0x10000u;changed=1;
+                if(!(flags&(TerrainFlagWater|TerrainFlagFloodplain))&&!(uint8_t)MapTerrainMaskHasOpenCorner(c->map->terrain,cell,TerrainFlagWater|TerrainFlagFloodplain,1)){
+                    flags=c->map->terrain[cell];c->map->terrain[cell]=(flags&(~TerrainMaskSurfaceKinds|TerrainFlagFloodplain|TerrainFlagMonumentFloor))|TerrainFlagFloodplain;changed=1;
                     MapRefreshPaintedRegion(c,(int32_t)col,(int32_t)row,2);MapExtendFloodplain(c,(int32_t)col,(int32_t)row);
                 }
                 ++col;++cell;
@@ -38,9 +38,9 @@ uint8_t MapRemoveBlockedFloodplain(MapSurfaceContext *c,int32_t xIn,int32_t yIn)
             col=left;
             do{
                 flags=c->map->terrain[cell];
-                if(flags&0x10000u){
-                    c->map->terrain[cell]=flags&0xfffeffffu;changed=1;MapRefreshPaintedRegion(c,(int32_t)col,(int32_t)row,1);
-                    flags=c->map->terrain[cell];if(flags&0x22341a33u)MapRemoveBlockedFloodplain(c,(int32_t)col,(int32_t)row);
+                if(flags&TerrainFlagFloodplain){
+                    c->map->terrain[cell]=flags&~(uint32_t)TerrainFlagFloodplain;changed=1;MapRefreshPaintedRegion(c,(int32_t)col,(int32_t)row,1);
+                    flags=c->map->terrain[cell];if(flags&TerrainMaskFloodplainObstacle)MapRemoveBlockedFloodplain(c,(int32_t)col,(int32_t)row);
                 }
                 ++col;++cell;
             }while((int32_t)col<=(int32_t)right);
@@ -54,11 +54,11 @@ uint8_t MapTrimFloodplainSpurs(MapSurfaceContext *c,int32_t x,int32_t y)
 {
     uint32_t offset=(c->map->origin),cell=offset+(uint32_t)y*228u+(uint32_t)x,next,flags;int32_t Direction,relative,nx,ny;
     if(c->map->terrain[cell]&TerrainFlagFloodplain)return 0;
-    Direction=MapTerrainLeastConnectedNeighbor(c->map->terrain,cell,0x10000u);if(!Direction)return 0;
+    Direction=MapTerrainLeastConnectedNeighbor(c->map->terrain,cell,TerrainFlagFloodplain);if(!Direction)return 0;
     do{
         next=cell+(uint32_t)Direction;offset=(c->map->origin);flags=c->map->terrain[next];c->map->terrain[next]=(flags&~(uint32_t)TerrainFlagFloodplain)|TerrainFlagGroundwater;
         relative=(int32_t)(next-offset);nx=relative%228;ny=relative/228;
-        MapTrimFloodplainSpurs(c,nx,ny);MapRefreshPaintedRegion(c,nx,ny,1);Direction=MapTerrainLeastConnectedNeighbor(c->map->terrain,cell,0x10000u);
+        MapTrimFloodplainSpurs(c,nx,ny);MapRefreshPaintedRegion(c,nx,ny,1);Direction=MapTerrainLeastConnectedNeighbor(c->map->terrain,cell,TerrainFlagFloodplain);
     }while(Direction);
     return 1;
 }
@@ -74,9 +74,9 @@ void MapNormalizeFloodplainRegion(MapSurfaceContext *c,int32_t xmin,int32_t ymin
     for(row=top;((int32_t)(row))<=((int32_t)(bottom));++row){
         for(column=left;((int32_t)(column))<=((int32_t)(right));++column,++cell){
             flags=c->map->terrain[cell];
-            if(flags&4u)(void)NativeReturnZeroByte();
-            else if(flags&0x10000u)(void)MapExtendFloodplain(c,((int32_t)(column)),((int32_t)(row)));
-            else if(flags&0x22341a33u)(void)MapRemoveBlockedFloodplain(c,((int32_t)(column)),((int32_t)(row)));
+            if(flags&TerrainFlagWater)(void)NativeReturnZeroByte();
+            else if(flags&TerrainFlagFloodplain)(void)MapExtendFloodplain(c,((int32_t)(column)),((int32_t)(row)));
+            else if(flags&TerrainMaskFloodplainObstacle)(void)MapRemoveBlockedFloodplain(c,((int32_t)(column)),((int32_t)(row)));
             else (void)MapTrimFloodplainSpurs(c,((int32_t)(column)),((int32_t)(row)));
         }
         cell+=(*c->borderSize)+step;

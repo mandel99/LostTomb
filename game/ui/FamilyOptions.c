@@ -1,7 +1,7 @@
 #include "ui/FamilyOptions.h"
 #include "ui/WindowIds.h"
 
-void FamilyActionCb800(FamilyOptionsState *state)
+void FamilyResumeAction(FamilyOptionsState *state)
 {
     state->stopMenuSound(state->userData);
     if (state->savedGameAvailable != 0u) {
@@ -18,7 +18,7 @@ void FamilyActionCb800(FamilyOptionsState *state)
     state->redrawRequested = 1;
 }
 
-void FamilyActionCb860(FamilyOptionsState *state)
+void FamilyCustomMissionsAction(FamilyOptionsState *state)
 {
     if (state->campaignAvailable == 0u) return;
     if (state->campaignHasEntries(state->userData) == 0u) {
@@ -40,7 +40,7 @@ void FamilyActionCb860(FamilyOptionsState *state)
     state->redrawRequested = 1;
 }
 
-void FamilyActionCb910(FamilyOptionsState *state)
+void FamilyEditorAction(FamilyOptionsState *state)
 {
     if (state->editorAvailable == 0u) return;
     state->selectedFamily = 0;
@@ -49,7 +49,7 @@ void FamilyActionCb910(FamilyOptionsState *state)
     state->editorNextWindow = WindowMainMenu;
 }
 
-void FamilyActionCb940(FamilyOptionsState *state)
+void FamilyEditMapAction(FamilyOptionsState *state)
 {
     state->editorMode = 2;
     state->selectedFamily = 0;

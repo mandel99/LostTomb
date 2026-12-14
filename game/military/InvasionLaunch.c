@@ -5,6 +5,7 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "walker/ModelTypes.h"
 
 #include "core/PercentageAdjust.h"
 #include "events/EventQueries.h"
@@ -183,7 +184,7 @@ int32_t InvasionLaunch(const InvasionLaunchContext *c,
     uint32_t terrain;
 
     if (event >= 0 && event < *c->eventCount) {
-        e = (ScenarioEvent *)(void *)c->events + event;
+        e = &c->events[event];
         e->isActive = 1;
     }
     if (point >= 9 && point <= 0x10 && kind != InvasionNationBedouin) {
@@ -195,23 +196,23 @@ int32_t InvasionLaunch(const InvasionLaunchContext *c,
     }
     NextCounter(c);
     if (kind == InvasionNationEgyptian) {
-        (void)AdjustByPercentage(total, *c->kingdomPercentA);
-        b = AdjustByPercentage(total, *c->kingdomPercentB);
-        a = AdjustByPercentage(total, *c->kingdomPercentC);
+        (void)AdjustByPercentage(total, c->walkerTypes[KingdomInfantryModel].invasionPercentage);
+        b = AdjustByPercentage(total, c->walkerTypes[KingdomArcherModel].invasionPercentage);
+        a = AdjustByPercentage(total, c->walkerTypes[KingdomChariotModel].invasionPercentage);
     } else if (kind == InvasionNationBedouin) {
-        (void)AdjustByPercentage(total, *c->percent);
+        (void)AdjustByPercentage(total, c->walkerTypes[BedouinModel].invasionPercentage);
         b = AdjustByPercentage(total, 0);
         a = AdjustByPercentage(total, 0);
     } else {
-        (void)AdjustByPercentage(total, *c->enemyPercentA);
-        b = AdjustByPercentage(total, *c->enemyPercentB);
-        a = AdjustByPercentage(total, *c->enemyPercentC);
+        (void)AdjustByPercentage(total, c->walkerTypes[EnemyInfantryModel].invasionPercentage);
+        b = AdjustByPercentage(total, c->walkerTypes[EnemyArcherModel].invasionPercentage);
+        a = AdjustByPercentage(total, c->walkerTypes[EnemyChariotModel].invasionPercentage);
     }
     memset(sizes, 0, sizeof sizes);
     groups[0] = Split(total - a - b, sizes[0]);
     groups[1] = Split(b, sizes[1]);
     groups[2] = Split(a, sizes[2]);
-    if (kind == 0x0b) {
+    if (kind == Archer) {
         x = *c->exitX;
         y = *c->exitY;
         if (x == -1 || y == -1) {
@@ -241,7 +242,7 @@ int32_t InvasionLaunch(const InvasionLaunchContext *c,
     direction = EntryDirection(c, x, y);
     tile = *c->mapGridStart + y * 0xe4 + x;
     terrain = c->terrain[tile];
-    if ((terrain & 0x203u) != 0) {
+    if ((terrain & (TerrainFlagTree|TerrainFlagRock|TerrainFlagElevation)) != 0) {
         return -1;
     }
     if ((terrain & TerrainFlagWater) != 0) {

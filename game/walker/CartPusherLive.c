@@ -137,7 +137,7 @@ static void WaitForDestination(const CartPusherLive *c, int32_t grid, int32_t ne
 void WalkerCartPusherActionLive(const CartPusherLive *c)
 {
     WalkerRecord *w = Current(c);
-    const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    const int32_t speed = c->walkerTypes[w->type].speed;
     const int32_t grid = w->gridOffset;
     int32_t network, direction, amount;
 

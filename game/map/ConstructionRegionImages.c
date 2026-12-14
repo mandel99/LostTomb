@@ -1,3 +1,5 @@
+#include "assets/ImageGroups.h"
+#include "map/TerrainFlags.h"
 #include "map/ConstructionRegionImages.h"
 #include "SurfaceRefreshInternal.h"
 
@@ -17,10 +19,10 @@ static Region Clip(const MapSurfaceContext *c,int32_t x,int32_t y,int32_t size)
 static uint32_t WallCell(MapSurfaceContext *c)
 {
     MapAdjacentTerrainAny(c->adjacent,c->map->terrain,
-        (int32_t)*c->currentTile,0x4000u);
+        (int32_t)*c->currentTile,TerrainFlagWall);
     MapAdjacentFlagsInvert(c->adjacent);
     (void)SurfaceMatch(c,c->wallContext,48,-1,0);
-    uint32_t sprite=c->selection->orientationOffset+c->groups[0x197].firstImage+
+    uint32_t sprite=c->selection->orientationOffset+c->groups[ImageGroupIrrigationDitch].firstImage+
         c->selection->frame;
     uint32_t tile=*c->currentTile;
     const uint8_t edge=c->edgeFlags[tile];
@@ -35,7 +37,7 @@ static uint32_t WallCell(MapSurfaceContext *c)
         MapAdjacentAddCanalFlags(c->adjacent,c->map->terrain,
             (int32_t)*c->currentTile);
         if(SurfaceMatch(c,c->wallGatehouseContext,15,-1,0)){
-            sprite=c->selection->orientationOffset+c->groups[0x197].firstImage+
+            sprite=c->selection->orientationOffset+c->groups[ImageGroupIrrigationDitch].firstImage+
                 c->selection->frame;
             tile=*c->currentTile;c->imageIds[tile]=sprite;
         }else ActorWalkingNoOperation();
@@ -58,7 +60,7 @@ void MapRefreshWallRegion(MapSurfaceContext *c,
         *c->scanX=r.left;
         if(r.left<right)do{
             const uint32_t flags=c->map->terrain[tile];
-            if((flags&0x4000u) && !(flags&8u))tile=WallCell(c);
+            if((flags&TerrainFlagWall) && !(flags&TerrainFlagBuilding))tile=WallCell(c);
             column=Add(*c->scanX,1);++tile;
             *c->scanX=column;*c->currentTile=tile;
         }while(column<right);
@@ -80,9 +82,9 @@ void MapRefreshRoadSquare(MapSurfaceContext *c,
         *c->scanX=r.left;
         if(r.left<right)do{
             const uint32_t flags=c->map->terrain[tile];
-            if((flags&0x40u) && !(flags&12u)){
+            if((flags&TerrainFlagRoad) && !(flags&(TerrainFlagWater|TerrainFlagBuilding))){
                 MapAdjacentTerrainAny(c->adjacent,c->map->terrain,
-                    (int32_t)*c->currentTile,0x8000040u);
+                    (int32_t)*c->currentTile,TerrainFlagRoad|TerrainFlagSubmergedRoad);
                 MapAdjacentAddGatehouseFlags(c);
                 MapSetRoadImage(c);tile=*c->currentTile;
             }

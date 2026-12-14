@@ -33,7 +33,7 @@ void MapSetVegetationImage(MapSurfaceContext *c,uint32_t tile)
 {
     const uint32_t flags=c->map->terrain[tile];
     uint32_t group,variant,band;
-    if((flags&1u) && !(flags&0x80000u)){
+    if((flags&TerrainFlagTree) && !(flags&TerrainFlagOutsideMap)){
         uint32_t fertility=c->fertility[tile];
         if(fertility>100u)fertility=100u;
         band=fertility/34u;
@@ -49,8 +49,8 @@ void MapSetVegetationImage(MapSurfaceContext *c,uint32_t tile)
         c->imageIds[tile]=GroupImage(c,0x1f5u)+(c->random[tile]&7u)+(uint32_t)ring*8u+band;
         return;
     }
-    if(!(flags&0x40000u) || (flags&0x80000u) ||
-        MapTerrainCountNeighboursWith(c->map->terrain,0x40000u,(int32_t)tile)!=8u)return;
+    if(!(flags&TerrainFlagMarshland) || (flags&TerrainFlagOutsideMap) ||
+        MapTerrainCountNeighboursWith(c->map->terrain,TerrainFlagMarshland,(int32_t)tile)!=8u)return;
     const int32_t relative=(int32_t)(tile-(uint32_t)c->map->origin);
     const uint8_t bound=MapSweepHasPassed(*c->sweepCountdown,*c->sweepStart,relative%228);
     if(c->variationTag[tile]==255u)group=bound?0x2d2u:0x211u;
@@ -88,7 +88,7 @@ void MapSetTreeImage(MapSurfaceContext *c,int32_t x,int32_t y,int32_t set)
         *c->scanX=left;
         if(left<endcol)do{
             const uint32_t flags=c->map->terrain[tile];
-            if((flags&1u) && !(flags&0x600u)){
+            if((flags&TerrainFlagTree) && !(flags&TerrainMaskElevated)){
                 MapSetVegetationImage(c,tile);tile=*c->currentTile;
                 c->propertyFlags[tile]&=0xf0u;c->edgeFlags[tile]|=0x40u;c->canalWater[tile]=0;
             }
@@ -116,8 +116,8 @@ void MapSetMeadowImage(MapSurfaceContext *c,int32_t x,int32_t y,int32_t set)
             *c->scanX=endcol;
             for(int32_t col=left;col<endcol;++col,++tile){
                 const uint32_t flags=c->map->terrain[tile];
-                if(!(flags&0x800u) || (flags&0x700u) || (flags&0x40u) ||
-                    ((flags&8u) && !(flags&0x10000000u)) || (flags&0x20u) || (flags&0x1000u))continue;
+                if(!(flags&TerrainFlagMeadow) || (flags&(TerrainFlagCanal|TerrainFlagElevation|TerrainFlagAccessRamp)) || (flags&TerrainFlagRoad) ||
+                    ((flags&TerrainFlagBuilding) && !(flags&TerrainFlagMonumentSite)) || (flags&TerrainFlagGarden) || (flags&TerrainFlagRubble))continue;
                 uint32_t first=(uint32_t)X87I32MultiplyPair((int32_t)c->meadowValue[tile]-1,
                     &meadowFirstScale,&meadowSecondScale);
                 uint32_t fertility=c->fertility[tile];if(fertility>100u)fertility=100u;
@@ -146,7 +146,7 @@ void MapRefreshTrees(MapSurfaceContext *c,
     for(int32_t y=y0;y<=y1;++y){
         for(int32_t x=x0;x<=x1;++x,++tile){
             const uint32_t flags=c->map->terrain[tile];
-            if((flags&1u) && !(flags&0x600u))MapSetTreeImage(c,x,y,1);
+            if((flags&TerrainFlagTree) && !(flags&TerrainMaskElevated))MapSetTreeImage(c,x,y,1);
         }
         tile+=(uint32_t)*c->borderSize+step;
     }
@@ -162,8 +162,8 @@ void MapRefreshMeadow(MapSurfaceContext *c,
     for(int32_t y=y0;y<=y1;++y){
         for(int32_t x=x0;x<=x1;++x,++tile){
             const uint32_t flags=c->map->terrain[tile];
-            if((flags&0x800u) && !(flags&0x1700u) && !(flags&0x40u) &&
-                (!(flags&8u) || (flags&0x10000000u)) && !(flags&0x20u))
+            if((flags&TerrainFlagMeadow) && !(flags&(TerrainFlagCanal|TerrainFlagElevation|TerrainFlagAccessRamp|TerrainFlagRubble)) && !(flags&TerrainFlagRoad) &&
+                (!(flags&TerrainFlagBuilding) || (flags&TerrainFlagMonumentSite)) && !(flags&TerrainFlagGarden))
                 MapSetMeadowImage(c,x,y,1);
         }
         tile+=(uint32_t)*c->borderSize+step;

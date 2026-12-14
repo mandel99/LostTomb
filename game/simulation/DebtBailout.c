@@ -57,10 +57,10 @@ void CityDebtBailoutTick(const DebtBailoutState *s,
             false, s->invasionSearchFlag, s->currentEventIndex);
             e != NULL; e = ScenarioInvasionNext(s->events, *s->eventCount, e, false,
                 s->invasionSearchFlag, s->currentEventIndex)) {
-        if ((e->flags & 0x10u) == 0) {
+        if ((e->flags & EventFlagByFavour) == 0) {
             continue;
         }
-        if ((e->flags & 4u) == 0) {
+        if ((e->flags & EventFlagFired) == 0) {
             const int16_t kind = e->itemRuntimeValue;
             e->yearValue = 0;
             e->yearMin = -1;

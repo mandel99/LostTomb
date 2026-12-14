@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "monuments/TileRemoval.h"
 #include "building/BuildingRecord.h"
 
@@ -25,7 +26,7 @@ void PyramidStampFootprint(
         for (column = 0; column < size; ++column) {
             const int32_t tile = base +
                 farmDisplayTileOffsets[row * 12u + column * 2u];
-            terrain[tile] |= UINT32_C(0x10000008);
+            terrain[tile] |= (TerrainFlagBuilding|TerrainFlagMonumentSite);
             buildingIds[tile] = (int16_t)buildingId;
         }
     }
@@ -33,8 +34,7 @@ void PyramidStampFootprint(
 
 enum {
     MapStride = 228, AbuSimbelOpenGround = 9, LighthouseTower = 0,
-    TerrainMonumentRock = 0x20000002, TerrainRock = 2,
-    TerrainGroundwater = 0x80, FootprintKeep = 0xe0, EdgeKeep = 0xc0,
+    FootprintKeep = 0xe0, EdgeKeep = 0xc0,
     EdgeDrawTile = 0x40
 };
 
@@ -53,7 +53,7 @@ void AbuSimbelRemoveTiles(MonumentTileContext *c,
         *c->tileColumns = 1; *c->tileRows = 1;
         c->removeTile(c->userData, building, x, y);
         if (part->kind != AbuSimbelOpenGround)
-            c->setTerrain(c->userData, x, y, TerrainMonumentRock);
+            c->setTerrain(c->userData, x, y, TerrainMaskMonumentRock);
     }
 }
 
@@ -67,7 +67,7 @@ void LighthouseRemoveTiles(MonumentTileContext *c,
         int32_t x = b->x + i, y = b->y + j;
         c->removeTile(c->userData, building, x, y);
         if (part->kind == LighthouseTower)
-            c->setTerrain(c->userData, x, y, TerrainRock);
+            c->setTerrain(c->userData, x, y, TerrainFlagRock);
     }
 }
 
@@ -105,8 +105,8 @@ void RoyalTombClearTiles(MonumentTileContext *c,
     const BuildingRecord *b = &c->buildings[building];
     int32_t part = b->subtype, i, j;
     const int32_t *size = &descs[part].size;
-    uint32_t terrain = part != lastPart ? TerrainMonumentRock :
-        TerrainGroundwater;
+    uint32_t terrain = part != lastPart ? TerrainMaskMonumentRock :
+        (uint32_t)TerrainFlagGroundwater;
     for (i = 0; i < *size; ++i) for (j = 0; j < *size; ++j) {
         int32_t offset = *c->mapGridStart + (b->y + j) * MapStride + b->x + i;
         c->buildingIds[offset] = 0; c->terrain[offset] = 0;

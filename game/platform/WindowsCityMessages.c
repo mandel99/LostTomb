@@ -6,7 +6,6 @@
 #include "platform/WindowsGameInput.h"
 #include "runtime/CityWarningClear.h"
 #include "runtime/DigitalSoundDevice.h"
-#include "scenario/SavedSceneNative.h"
 
 /* Same synchronous player as the game-input effect requests. */
 static void PlayEffect(void *data, const SoundEffectPlayRequest *request)
@@ -25,8 +24,7 @@ int32_t WindowsCityMessagesBind(WindowsCityMessages *m,
 {
     const CityMessageScenarioReset *saved = MissionSceneMessages(scene);
     MapSurfaceContext *surface = MissionSceneSurface(scene);
-    int32_t *newest = SavedSceneNativeSymbol(
-        MissionSceneStorage(scene), SceneNativeMessageNewest, 4);
+    int32_t *newest = MissionSceneStorage(scene)->destinations[ChunkNewestMessage];
     DigitalSoundDeviceContext player;
 
     if (m == NULL || host == NULL || saved == NULL || saved->messages == NULL
@@ -45,8 +43,8 @@ int32_t WindowsCityMessagesBind(WindowsCityMessages *m,
         .hasPhrases = &m->hasPhrases, .phraseCount = &m->phraseCount,
         .dialogWordsA = m->wordsA, .dialogWordsB = m->wordsB,
         .messageId = &m->dialogMessage, .messageParameter = &m->dialogParameter,
-        .dialogStateAae0 = &m->dialogAae0, .dialogStateB130 = &m->dialogB130,
-        .dialogStateB138 = &m->dialogB138, .dialogStateB12c = &m->dialogB12c,
+        .dialogHistoryCount = &m->dialogHistoryCount, .dialogScroll = &m->dialogScroll,
+        .dialogLineCount = &m->dialogLineCount, .dialogLinkState = &m->dialogLinkState,
         .dialogVisible = &m->dialogVisible, .previousWindowId = &m->previousWindow,
         .layouts = (const CityMessageMediaLayout *)(const void *)
             (host->textCatalog.mediaIndex + 0x20),

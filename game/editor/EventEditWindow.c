@@ -50,7 +50,7 @@ static void Year(const Frame *f, int16_t value, int32_t index, int32_t labelDy, 
     f->o->drawCatalogCentered(f->o->userData, 0x2c, entry, f->x0 + 0x28, f->y0 + labelDy, 100, f->font, 0);
     Border(f, 0, index);
     f->o->buttonNumber(f->o->userData, value, 0x2b, f->c->numberSuffix, Button(f, index), f->font, 0, 4, 7);
-    if ((f->e->flags & 1u) == 0) {
+    if ((f->e->flags & EventFlagChainOnly) == 0) {
         f->o->buttonYear(f->o->userData, 1, *f->c->startYear + value, Button(f, index), f->font, 0, 4, 0x18);
     } else {
         f->o->buttonText(f->o->userData, 0x2c, 0x96, Button(f, index), f->font, 0, 4, 0x18);
@@ -114,14 +114,14 @@ void EventEditWindowDraw(const EventEditContext *c,
         o->buttonText(o->userData, 0x2c, 0xa2 - (e->senderFaction != 0), Button(&f, 0x14), f.font, 0, 4, 7);
     }
     Border(&f, 1, 0x11);
-    entry = (e->flags & 1u) != 0 ? 0x9f : (e->flags & 2u) != 0 ? 0x9e : (e->flags & 0x10u) != 0 ? 0xa0 : 0x9d;
+    entry = (e->flags & EventFlagChainOnly) != 0 ? 0x9f : (e->flags & EventFlagRecurring) != 0 ? 0x9e : (e->flags & EventFlagByFavour) != 0 ? 0xa0 : 0x9d;
     o->buttonText(o->userData, 0x2c, entry, Button(&f, 0x11), f.font, 0, 4, 7);
     if (o->hasSubtypes(o->userData, e) != 0) {
         Border(&f, 1, 0x18);
         o->buttonText(o->userData, o->subtypeGroup(o->userData, e), e->subtype, Button(&f, 0x18), f.font, 0, 4, 7);
     }
-    if ((e->flags & 0x10u) == 0) {
-        if ((e->flags & 1u) == 0) {
+    if ((e->flags & EventFlagByFavour) == 0) {
+        if ((e->flags & EventFlagChainOnly) == 0) {
             Border(&f, 0, 1);
             if (e->month < 0x0c) {
                 o->buttonText(o->userData, 0x19, e->month, Button(&f, 1), f.font, 0, 4, 7);

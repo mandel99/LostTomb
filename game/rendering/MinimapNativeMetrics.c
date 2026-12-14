@@ -53,7 +53,7 @@ int32_t MinimapTaxIncomeHeight(
     for (int32_t index = 0; index < 3; ++index)
         total += (uint32_t)context->activeTaxBuildingCounts[index];
     for (int32_t index = 0; index < 2; ++index)
-        total += (uint32_t)context->activeTaxBuildingCounts2[index];
+        total += (uint32_t)context->activeUpgradedTaxBuildingCounts[index];
     if (total == 0) return 0;
     return BuildingHouseTaxIncome(context->buildings, buildingId) / 25;
 }
@@ -77,7 +77,7 @@ static bool TypeUsesIdleDeliveryRule(int32_t type)
     case PaintMaker:
         return true;
     default:
-        return type >= 0x6e && type <= Potter;
+        return type >= Brewery && type <= Potter;
     }
 }
 
@@ -113,23 +113,20 @@ static int32_t ResourceHeightFromAmount(int32_t amount)
     return level < 10 ? level : 9;
 }
 
-/* Complete C translation of Pharaoh.exe 0x00433AE0. The two raw stock views
- * retain the native index expression (building*0x84 + selector):
- * 0x84 int16 values are one 264-byte building record. */
+/* Complete C translation of Pharaoh.exe 0x00433AE0. */
 int32_t MinimapResourceHeight(
     const MinimapNativeMetrics *context, int32_t buildingId,
     int32_t resource, int32_t slot)
 {
     const BuildingRecord *building = &context->buildings[buildingId];
-    const uint32_t base = (uint32_t)buildingId * 0x84u;
     int32_t amount;
 
     switch (building->buildingType) {
     case Bazaar: case BazaarUp:
-        amount = context->stockValues[base + (uint32_t)slot];
+        amount = building->resourceStock[slot];
         break;
     case Granary: case GranaryUp:
-        amount = context->stockValues[base + (uint32_t)resource];
+        amount = building->resourceStock[resource];
         break;
     case StorageYard: case StorageYardUp:
         amount = StorageyardResourceAmount(
@@ -141,8 +138,7 @@ int32_t MinimapResourceHeight(
         break;
     default:
         if (building->houseSize == 0) return 0;
-        amount = context->houseStockValues[
-            base + (uint32_t)slot] * 4;
+        amount = building->houseInventory[slot] * 4;
         break;
     }
     return ResourceHeightFromAmount(amount);

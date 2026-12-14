@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "map/ConstructionFootprint.h"
 #include "map/OrientationIds.h"
 
@@ -53,9 +54,9 @@ void ConstructionMarkFootprint(ConstructionFootprintContext *c,
     if(sizeIn>0)for(i=0;i<size;++i)for(j=0;j<size;++j){
         tile=c->surface->footprints[i][j].gridOffset+base;
         flags=c->surface->map->terrain[tile];
-        if(flags&0x10000u){if(!allow||seenEmpty)return;seenExisting=1;}
+        if(flags&TerrainFlagFloodplain){if(!allow||seenEmpty)return;seenExisting=1;}
         else{if(seenExisting)return;seenEmpty=1;}
-        if(flags&mask&0xeefed77fu)return;
+        if(flags&mask&TerrainMaskNotClear)return;
         if(c->blockingObjects[tile])return;
     }
     ConstructionMarkCurrentFootprint(c);
@@ -81,8 +82,8 @@ int32_t ConstructionFootprintIsFree(ConstructionFootprintContext *c,
             if(MapGridSizeReachesOutside(c->surface->geometry,
                 (int32_t)tile%228,(int32_t)tile/228,3))return 0;
             flood=c->surface->floodTiles[tile];flags=c->surface->map->terrain[tile]&mask;
-            if((flags&0x10000u)&&!allow)return 0;
-            if(flags&0xeefed77fu)return 0;
+            if((flags&TerrainFlagFloodplain)&&!allow)return 0;
+            if(flags&TerrainMaskNotClear)return 0;
             if(flood&&flood->isFloodplain==0u)return 0;
             columns=*c->columns;++col;
         }while((int32_t)col<(int32_t)columns);
@@ -112,14 +113,14 @@ int32_t MapWaterDetermineOrientationSize2(ConstructionFootprintContext *c,
             if(required){
                 flood=c->surface->floodTiles[tile];retain=0;
                 if(flood&&flood->isFloodplain==0u&&state!=2u){state=1;if(allow)retain=1;}
-                if((flags&4u)&&state!=1u)state=2;else if(!retain)break;
-                ++matched;if(flags&64u)++cost;if(flags&1u)++cost;
+                if((flags&TerrainFlagWater)&&state!=1u)state=2;else if(!retain)break;
+                ++matched;if(flags&TerrainFlagRoad)++cost;if(flags&TerrainFlagTree)++cost;
             }else{
-                if(flags&0x10004u){
+                if(flags&(TerrainFlagWater|TerrainFlagFloodplain)){
                     if(!allow)break;flood=c->surface->floodTiles[tile];
                     if(!flood||flood->isFloodplain)break;
                 }
-                ++matched;if((flags&64u)||(flags&0x26341237u)||(flags&8u))++cost;
+                ++matched;if((flags&TerrainFlagRoad)||(flags&TerrainMaskObstacle)||(flags&TerrainFlagBuilding))++cost;
             }
         }
         latched=(uint32_t)*c->adjustedOrientation;
@@ -162,6 +163,6 @@ void GatehouseMarkConstruction(ConstructionFootprintContext *c,
             else y+=size-1u;
         }
         size=(uint32_t)record->size;
-        ConstructionMarkFootprint(c,(int32_t)size,(int32_t)x,(int32_t)y,0xffffffbfu,0,0);
+        ConstructionMarkFootprint(c,(int32_t)size,(int32_t)x,(int32_t)y,~(uint32_t)TerrainFlagRoad,0,0);
     }
 }

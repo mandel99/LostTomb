@@ -6,15 +6,11 @@
 #include "ui/EventTextFormat.h"
 
 #include <stddef.h>
+#include "ui/CityMessageRecord.h"
 
 _Static_assert(sizeof(MessageListLayout) == 0x20 &&
     offsetof(MessageListLayout, innerX) == 0x0c &&
     offsetof(MessageListLayout, x) == 0x1c, "native message list layout block");
-_Static_assert(sizeof(MessageListRecord) == 0x30 &&
-    offsetof(MessageListRecord, type) == 0x0a &&
-    offsetof(MessageListRecord, isRead) == 0x0e &&
-    offsetof(MessageListRecord, phrases) == 0x10,
-    "native city message record");
 _Static_assert(sizeof(MessageLanguageRecord) == 0x50 &&
     offsetof(MessageLanguageRecord, messageType) == 2 &&
     offsetof(MessageLanguageRecord, titleText) == 0x44,
@@ -78,7 +74,7 @@ void MessageListDrawMessages(MessageListForegroundState *s)
     int32_t messageIndex = *s->scroll;
     for (int32_t row = 0; row < shown; ++row, ++messageIndex) {
         char eventTitle[200];
-        const MessageListRecord *const message = &s->messages[messageIndex];
+        const CityMessageRecord *const message = &s->messages[messageIndex];
         *s->shownType = message->type;
         const MessageLanguageRecord *const language =
             &s->languageMessages[*s->shownType];

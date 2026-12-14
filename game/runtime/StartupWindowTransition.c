@@ -24,10 +24,10 @@ static void InitializeDispatcherEntry(
     const StartupWindowDispatcherEntryState *const entry =
         context->entryState;
 
-    *entry->entryResultSlot0 = 0;
-    *entry->entryResultSlot1 = 0;
-    *entry->entryResultSlot2 = 0;
-    *entry->entryResultSlot3 = 0;
+    *entry->firstEntryResult = 0;
+    *entry->secondEntryResult = 0;
+    *entry->thirdEntryResult = 0;
+    *entry->fourthEntryResult = 0;
     *input->mouseXUi = input->mouseX;
     *input->mouseYUi = input->mouseY;
 

@@ -41,7 +41,7 @@ typedef struct CarpenterLive {
     const int32_t *deathImage; /* 0x00F5617C */
     const int32_t *workImage; /* 0x00F56184 */
     const uint8_t *corpseOffsets; /* 0x005D048C */
-    const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     RandomGeneratorContext random; /* values 0x00D3B364, pool 0x00D3B1C8, index 0x00D3B1C4 */
     BuildingRecord *buildings; /* 0x007999D8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
@@ -82,7 +82,7 @@ typedef struct BricklayerLive {
     const int32_t *carryImage; /* 0x00F5606C */
     const int32_t *buildDelay; /* 0x005E4EE8 */
     const uint8_t *corpseOffsets; /* 0x005D048C */
-    const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     RandomGeneratorContext random; /* values 0x00D3B364, pool 0x00D3B1C8, index 0x00D3B1C4 */
     BuildingRecord *buildings; /* 0x007999D8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
@@ -144,7 +144,7 @@ typedef struct StonemasonLive {
     const int32_t *carryImage; /* 0x00F561C4 */
     const int32_t *buildDelay; /* 0x005E4EE8 */
     const uint8_t *corpseOffsets; /* 0x005D048C */
-    const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     RandomGeneratorContext random; /* values 0x00D3B364, pool 0x00D3B1C8, index 0x00D3B1C4 */
     BuildingRecord *buildings; /* 0x007999D8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */

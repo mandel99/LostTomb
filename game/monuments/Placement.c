@@ -28,13 +28,13 @@ uint8_t AbuSimbelTileIsFree(const MonumentPlacementObject *self,
     uint32_t terrain,int32_t part)
 {
     uint32_t bits=terrain&TerrainMaskPlacementBlocked;
-    return self->parts[part].kind==9?bits==0:bits==0x20000002u;
+    return self->parts[part].kind==9?bits==0:bits==TerrainMaskMonumentRock;
 }
 uint8_t RoyalTombTerrainAllowed(const MonumentPlacementObject *self,
     uint32_t terrain,int32_t part)
 {
     uint32_t bits=terrain&TerrainMaskPlacementBlocked;
-    return (uint32_t)part==*self->specialPart?bits==0:bits==0x20000002u;
+    return (uint32_t)part==*self->specialPart?bits==0:bits==TerrainMaskMonumentRock;
 }
 uint8_t LighthouseTileIsFree(const MonumentPlacementObject *self,
     uint32_t terrain,int32_t part)

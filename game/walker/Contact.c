@@ -1,3 +1,4 @@
+#include "religion/GodIds.h"
 #include "walker/Contact.h"
 #include "walker/WalkerActionIds.h"
 #include "walker/WalkerMotionIds.h"
@@ -116,7 +117,7 @@ static void BeginPair(int32_t id,int32_t targetId,
     direction=(uint8_t)MapGeneralDirection(x,y,tx,ty);a->direction=direction;
     if((int8_t)direction>=8)a->direction=WalkerDirectionTop;
     state=t->actionState;
-    if(state!=5){
+    if(state!=WalkerActionFighting){
         t->actionStateBeforeWait=state;t->actionState=WalkerActionFighting;t->combatDelay=0;
         direction=(uint8_t)(a->direction+4u);t->direction=direction;
         if((int8_t)direction>=8)t->direction=(uint8_t)(direction-8u);
@@ -132,7 +133,7 @@ void WalkerContactChain(const WalkerContactContext *c,int32_t id,int32_t candida
     const int32_t ownClass=c->properties[a->type].category;
     uint32_t steps=1;
     int eligible=0;
-    if(ownClass<=0||ownClass>=8)return;
+    if(ownClass<=WalkerCategoryNone||ownClass>=8)return;
     const uint8_t ownState=a->actionState;
     if(ownState==SoldierActionCharging){WalkerContactDamage(c,id,candidate);return;}
     t=&c->walkers[candidate];
@@ -145,11 +146,11 @@ void WalkerContactChain(const WalkerContactContext *c,int32_t id,int32_t candida
                 const int32_t targetClass=c->properties[t->type].category;
                 if(t->state!=WalkerStateAlive||t->actionState==WalkerActionDying)eligible=0;
                 else switch(ownClass){
-                case 2:if(targetClass==5){if(t->actionState==11)eligible=1;}else if(targetClass==4||targetClass==3||targetClass==7)eligible=1;break;
-                case 3:if(targetClass==1||targetClass==2||targetClass==4||targetClass==7)eligible=1;break;
-                case 4:if(targetClass==2||targetClass==3||targetClass==7)eligible=1;break;
-                case 1:case 6:if(targetClass==7)eligible=1;break;
-                case 7:if(targetClass==1||targetClass==2||targetClass==3||targetClass==4||targetClass==6)eligible=1;break;
+                case WalkerCategoryArmed:if(targetClass==WalkerCategoryNative){if(t->actionState==IndigenousNativeActionGoingToAlert)eligible=1;}else if(targetClass==WalkerCategoryCriminal||targetClass==WalkerCategoryEnemy||targetClass==WalkerCategoryPredator)eligible=1;break;
+                case WalkerCategoryEnemy:if(targetClass==WalkerCategoryCitizen||targetClass==WalkerCategoryArmed||targetClass==WalkerCategoryCriminal||targetClass==WalkerCategoryPredator)eligible=1;break;
+                case WalkerCategoryCriminal:if(targetClass==WalkerCategoryArmed||targetClass==WalkerCategoryEnemy||targetClass==WalkerCategoryPredator)eligible=1;break;
+                case WalkerCategoryCitizen:case WalkerCategoryPrey:if(targetClass==WalkerCategoryPredator)eligible=1;break;
+                case WalkerCategoryPredator:if(targetClass==WalkerCategoryCitizen||targetClass==WalkerCategoryArmed||targetClass==WalkerCategoryEnemy||targetClass==WalkerCategoryCriminal||targetClass==WalkerCategoryPrey)eligible=1;break;
                 default:break;
                 }
                 const uint8_t ownKind=a->type;
@@ -163,11 +164,11 @@ void WalkerContactChain(const WalkerContactContext *c,int32_t id,int32_t candida
                 if(ownKind==PlaguedCitizen&&t->type==Herbalist){a->state=WalkerStateDead;return;}
                 CityRecord *p=&c->players[*c->currentPlayer];
                 if(p->templeComplexPlaced!=0){
-                    if(BuildingGroupIndex(c->buildings,p->templeComplexBuildingId)==4){
+                    if(BuildingGroupIndex(c->buildings,p->templeComplexBuildingId)==Bast){
                         p=&c->players[*c->currentPlayer];
                         if(TempleUpgradePresent(c->buildings,p->templeComplexBuildingId,1)){
-                            if(a->type==Priest&&BuildingGroupIndex(c->buildings,a->buildingId)==4){if(t->type==PlaguedCitizen){t->state=2;return;}}
-                            if(a->type==PlaguedCitizen&&t->type==Priest){if(BuildingGroupIndex(c->buildings,t->buildingId)==4){a->state=WalkerStateDead;return;}}
+                            if(a->type==Priest&&BuildingGroupIndex(c->buildings,a->buildingId)==Bast){if(t->type==PlaguedCitizen){t->state=2;return;}}
+                            if(a->type==PlaguedCitizen&&t->type==Priest){if(BuildingGroupIndex(c->buildings,t->buildingId)==Bast){a->state=WalkerStateDead;return;}}
                         }
                     }
                 }

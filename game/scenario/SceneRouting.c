@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "scenario/SceneRouting.h"
 #include "building/BuildingTypeIds.h"
 #include "building/BuildingStateIds.h"
@@ -32,14 +33,14 @@ void MapRoutingUpdateWaterRect(const SceneRouting *c,
         for (int32_t x = x1; x <= x2; ++x, ++tile) {
             uint8_t value;
             const uint32_t flags = terrain[tile];
-            if ((flags & 4u) == 0) {
+            if ((flags & TerrainFlagWater) == 0) {
                 value = 0xfcu;
-            } else if ((flags & 0x80000u) != 0) {
+            } else if ((flags & TerrainFlagOutsideMap) != 0) {
                 value = 0xffu;
             } else {
                 int32_t neighbor;
                 for (neighbor = 0; neighbor < 8; ++neighbor)
-                    if ((terrain[tile + neighbors[neighbor]] & 4u) == 0)
+                    if ((terrain[tile + neighbors[neighbor]] & TerrainFlagWater) == 0)
                         break;
                 if (neighbor < 8) value = 0xffu;
                 else if (y < 1 || x < 1 || y > mapHeight - 2 ||
@@ -127,20 +128,20 @@ void MapRoutingUpdateCitizenRect(SceneRouting *c,
         for (int32_t x = x1; x <= x2; ++x, ++tile) {
             uint32_t flags = c->terrain[tile];
             uint8_t cost;
-            if (updateLinks != 0 && (flags & 0x10044u) == 0x44u &&
+            if (updateLinks != 0 && (flags & (TerrainFlagWater|TerrainFlagRoad|TerrainFlagFloodplain)) == (TerrainFlagWater|TerrainFlagRoad) &&
                 c->tileDirection[tile] == 0) {
-                flags &= ~0x40u;
+                flags &= ~TerrainFlagRoad;
                 c->terrain[tile] = flags;
             }
-            if ((flags & 0x80000u) != 0 ||
-                (flags & 0x10004u) == 0x10004u) cost = 0xff;
-            else if ((flags & 0x40000040u) != 0) cost = 0;
-            else if ((flags & 0x400u) != 0) cost = 2;
-            else if ((flags & 0x10000000u) != 0) cost = 5;
-            else if ((flags & 0x8008u) != 0) {
+            if ((flags & TerrainFlagOutsideMap) != 0 ||
+                (flags & (TerrainFlagWater|TerrainFlagFloodplain)) == (TerrainFlagWater|TerrainFlagFloodplain)) cost = 0xff;
+            else if ((flags & (TerrainFlagRoad|TerrainFlagMonumentFloor)) != 0) cost = 0;
+            else if ((flags & TerrainFlagAccessRamp) != 0) cost = 2;
+            else if ((flags & TerrainFlagMonumentSite) != 0) cost = 5;
+            else if ((flags & (TerrainFlagBuilding|TerrainFlagGatehouse)) != 0) {
                 const int32_t id = c->buildingIds[tile];
                 if (id == 0) {
-                    c->terrain[tile] = flags & ~8u;
+                    c->terrain[tile] = flags & ~TerrainFlagBuilding;
                     c->noncitizen[tile] = 4;
                     c->images[tile] = (c->random[tile] & 7u) +
                         *c->clearedBuildingImage;
@@ -161,7 +162,7 @@ void MapRoutingUpdateCitizenRect(SceneRouting *c,
                     break;
                 default: cost = 0xff; break;
                 }
-            } else if ((flags & 0x100u) != 0) cost = 4;
+            } else if ((flags & TerrainFlagCanal) != 0) cost = 4;
             else if (c->floodTiles[tile] != NULL &&
                      c->floodTiles[tile]->isFloodplain == 0) {
                 const uint32_t image = c->images[tile] - *c->floodImageBase;
@@ -169,9 +170,9 @@ void MapRoutingUpdateCitizenRect(SceneRouting *c,
                 else if (image == 52 || image == 48 || image == 54 || image == 50)
                     cost = 0xfb;
                 else cost = 0xff;
-            } else if ((flags & 0x2050011u) != 0) cost = 4;
-            else if ((flags & 0x1000u) != 0) cost = 2;
-            else cost = (flags & 0xeeffd77fu) != 0 ? 0xff : 4;
+            } else if ((flags & (TerrainFlagTree|TerrainFlagShrub|TerrainFlagFloodplain|TerrainFlagMarshland|TerrainFlagDune)) != 0) cost = 4;
+            else if ((flags & TerrainFlagRubble) != 0) cost = 2;
+            else cost = (flags & TerrainMaskNotClearOrFloodplain) != 0 ? 0xff : 4;
             c->citizen[tile] = cost;
         }
     }
@@ -228,7 +229,7 @@ void MapRoutingInitializeWalls(SceneRouting *c)
         for (int32_t x = 0; x < g->width; ++x, ++tile) {
             const uint32_t flags = c->terrain[tile];
             uint8_t value = 0xff;
-            if ((flags & 0x4000u) != 0) {
+            if ((flags & TerrainFlagWall) != 0) {
                 if (orientation == OrientationTop || orientation == OrientationRight ||
                     orientation == OrientationBottom || orientation == OrientationLeft) {
                     int32_t count = 0;
@@ -237,7 +238,7 @@ void MapRoutingInitializeWalls(SceneRouting *c)
                             0xc000u) != 0;
                     if (count == 3) value = 0;
                 }
-            } else if ((flags & 0x8000u) != 0) value = 0;
+            } else if ((flags & TerrainFlagGatehouse) != 0) value = 0;
             c->walls[tile] = value;
         }
         tile += g->gridBorder;

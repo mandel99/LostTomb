@@ -2,6 +2,10 @@
 
 #include <stdint.h>
 
+#include "scenario/PlayerRecord.h"
+#include "commerce/StorageQueries.h"
+#include "building/BuildingRecord.h"
+
 typedef struct SelectionButtonState {
     uint32_t toggle; /* 0x00EADD44 */
     uint32_t selectionMode; /* 0x00EADCC0 */
@@ -11,12 +15,9 @@ typedef struct SelectionButtonState {
     int32_t primaryCount; /* 0x00F53DD8 */
     int32_t secondaryCount; /* 0x00F53E6C */
     const uint32_t *offsets; /* 0x00F53E70 */
-    /* Storage id BYTE of building record 0, stride 0x108 bytes. */
-    const uint8_t *buildingStorageIds; /* 0x00799A99 */
-    /* Resource mode bytes of storage record 0, stride 196 bytes. */
-    uint8_t *storageRecords; /* 0x007900C2 */
-    /* Selected building DWORD of player record 0, stride 0x49D8 bytes. */
-    uint32_t *playerSelectedBuilding; /* 0x00EA5EE4 */
+    const BuildingRecord *buildings; /* 0x007999D8 */
+    BuildingStorageRecord *storages; /* 0x007900B8 */
+    CityRecord *players; /* 0x00EA1870 */
     uint8_t redrawRequested; /* 0x00E38DCA */
 } SelectionButtonState;
 

@@ -30,7 +30,7 @@ uint8_t EarthquakeStep(const EarthquakeStepState *s,
             return 0;
         }
         event->isActive = 1;
-        event->flags |= 4u;
+        event->flags |= EventFlagFired;
         event->state = 1;
         q->duration = 0;
         q->ticks = 0;

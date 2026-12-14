@@ -71,8 +71,8 @@ typedef struct ScenarioNewGameSetupContext {
     uint32_t *editorConstructionTool;
     ScenarioPlayerInitContext *playerInit;
     int32_t *currentPlayer;
-    uint8_t *playerFlag2;
-    uint8_t *playerFlag3;
+    uint8_t *playerActive;
+    uint8_t *unusedOwnerFlag;
     ScenarioSetupStep resetStepsBeforeInvasion[12];
     ScenarioInvasionResetContext *invasionReset;
     ScenarioWalkerNameInitContext *walkerNameInit;

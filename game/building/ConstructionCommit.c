@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "building/ConstructionCommit.h"
 #include "core/MemoryStrings.h"
 #include "rendering/SpriteRawBlit.h"
@@ -146,7 +147,7 @@ PercentageScaleStatus ConstructionCommit(
         CityWarningPost(c->basic->warnings,WarningOutCredit);
         return PercentageScaleValue;
     }
-    if(tool!=9&&WalkerEnemyNearBuildingSite(c->walkers,firstX,firstY,lastX,lastY)!=0) {
+    if(tool!=ClearLand&&WalkerEnemyNearBuildingSite(c->walkers,firstX,firstY,lastX,lastY)!=0) {
         switch(tool) {
         case MudWall:case BrickWall:case Wall:case Road:case IrrigationDitch:
         case Plaza:case Gardens:
@@ -181,7 +182,7 @@ PercentageScaleStatus ConstructionCommit(
         goto multiplyCount;
     case MudWall:case BrickWall:case Wall:
         if((uint8_t)ConstructionAreaHasEntryPoint(c->entryPoints,firstX,firstY,lastX,lastY))goto protectedRegion;
-        terrainMask=tool==6?0x4000u:tool==0xa8?0x404000u:0x804000u;
+        terrainMask=tool==MudWall?(uint32_t)TerrainFlagWall:tool==BrickWall?TerrainMaskBrickWall:TerrainMaskStoneWall;
         ConstructionPlaceWallStrip(c->walls,0,firstX,firstY,lastX,lastY,terrainMask);
         goto multiplyCount;
     case Road:
@@ -192,11 +193,11 @@ PercentageScaleStatus ConstructionCommit(
         ConstructionPaintPavedRoads(c->paint,firstX,firstY,lastX,lastY);
         goto multiplyCount;
     case Booth:case Bandstand:case Pavilion:case FestivalSquare:
-        if(tool==0xd1&&c->cities[cityAtDispatch].festivalSquarePlaced!=0) {
+        if(tool==FestivalSquare&&c->cities[cityAtDispatch].festivalSquarePlaced!=0) {
             CityWarningPost(c->basic->warnings,WarningOnlyOneBuildingType);
             return PercentageScaleValue;
         }
-        footprint=tool==0x1f?1:tool==0x1e?2:tool==0x21?3:4;
+        footprint=tool==Booth?1:tool==Bandstand?2:tool==Pavilion?3:4;
         if((uint8_t)ConstructionAreaHasEntryPoint(c->entryPoints,firstX,firstY,CommitAdd(firstX,footprint),CommitAdd(firstY,footprint)))goto protectedRegion;
         if(tool==Booth)queryResult=EntertainmentBuildBooth(c->entertainment,0,lastX,lastY);
         else if(tool==Bandstand)queryResult=EntertainmentBuildBandstand(c->entertainment,0,lastX,lastY);
@@ -204,7 +205,7 @@ PercentageScaleStatus ConstructionCommit(
         else queryResult=EntertainmentBuildFestivalSquare(c->entertainment,0,lastX,lastY);
         if(queryResult==0) {
             if(tool==Booth)ClearPreview(c);
-            CityWarningPost(c->basic->warnings,tool==0xd1?WarningBuildFestivalSquareOverRoadIntersection:WarningMustPlaceEntertainmentVenueOverIntersection);
+            CityWarningPost(c->basic->warnings,tool==FestivalSquare?WarningBuildFestivalSquareOverRoadIntersection:WarningMustPlaceEntertainmentVenueOverIntersection);
             return PercentageScaleValue;
         }
         if(tool!=FestivalSquare)ConstructionWarningVenueSchools(c->resources,tool);
@@ -246,7 +247,7 @@ PercentageScaleStatus ConstructionCommit(
     default:break;
     }
     if((uint8_t)ConstructionAreaHasEntryPoint(c->entryPoints,firstX,firstY,CommitAdd(firstX,CommitAdd(footprint,-1)),CommitAdd(firstY,CommitAdd(footprint,-1))))goto protectedRegion;
-    if(tool!=0xab&&tool!=GatehouseUp) {
+    if(tool!=Gatehouse&&tool!=GatehouseUp) {
         if(orientation==OrientationLeft)lastY=CommitAdd(lastY,CommitSub(1,(uint32_t)footprint));
         else if(orientation==OrientationBottom) {
             lastX=CommitAdd(lastX,CommitSub(1,(uint32_t)footprint));
@@ -339,12 +340,12 @@ PercentageScaleStatus ConstructionCommit(
     if(tool==Library||tool==SmallObelisk||tool==LargeObelisk) {
         if((*c->editorMode)!=EditorModeMapEditor) {
             uint32_t city=(*c->allocation->currentPlayer);
-            amount=tool==0x35?500u:tool==0xcf?10000u:20000u;
-            resource=tool==0x35?Papyrus:Granite;
-            spent=tool==0x35?c->spent23:c->spent26;
+            amount=tool==Library?500u:tool==SmallObelisk?10000u:20000u;
+            resource=tool==Library?Papyrus:Granite;
+            spent=tool==Library?c->spentPapyrus:c->spentGranite;
 
             if((int32_t)c->cities[city].resourcesStored[resource]<(int32_t)amount) {
-                Reject(c,tool==0x35?WarningNeed500PapyrusBuildLibrary:tool==0xcf?WarningNeed100BlocksGraniteSmallObelisk:WarningNeed200BlocksGraniteLargeObelisk);return PercentageScaleValue;
+                Reject(c,tool==Library?WarningNeed500PapyrusBuildLibrary:tool==SmallObelisk?WarningNeed100BlocksGraniteSmallObelisk:WarningNeed200BlocksGraniteLargeObelisk);return PercentageScaleValue;
             }
             (void)WithdrawCity(c,(int32_t)city,(int32_t)resource,(int32_t)amount);
             (*spent)=(*spent)+amount;
@@ -361,26 +362,26 @@ PercentageScaleStatus ConstructionCommit(
     }
     /* Exactly one requirement branch runs; the order is the native priority. */
     warning=0;
-    if(c->requirements->terrain10800) {
-        if(!AreaExists(c,lastX,lastY,3,1,0x10800u))warning=WarningBuildFarmsOnMeadow;
+    if(c->requirements->floodplainOrMeadow) {
+        if(!AreaExists(c,lastX,lastY,3,1,TerrainFlagMeadow|TerrainFlagFloodplain))warning=WarningBuildFarmsOnMeadow;
     } else if((rule=(*c->terrainRule))!=0) {
         if(!RegionRule(c,lastX,lastY,2,1,rule))warning=WarningBuildNextRockyAreas;
     } else if(c->requirements->forest) {
-        if(!AreaExists(c,lastX,lastY,2,1,1))warning=WarningBuildWoodCuttersNextTrees;
-    } else if(c->requirements->water40000) {
-        if(!AreaExists(c,lastX,lastY,2,1,0x40000u))warning=WarningBuildReedGatherersNearMarshland;
-    } else if(c->requirements->water10004) {
-        if(!AreaExists(c,lastX,lastY,2,3,0x10004u))warning=WarningBuildClayPitsCloseWater;
+        if(!AreaExists(c,lastX,lastY,2,1,TerrainFlagTree))warning=WarningBuildWoodCuttersNextTrees;
+    } else if(c->requirements->marshland) {
+        if(!AreaExists(c,lastX,lastY,2,1,TerrainFlagMarshland))warning=WarningBuildReedGatherersNearMarshland;
+    } else if(c->requirements->floodplainOrWater) {
+        if(!AreaExists(c,lastX,lastY,2,3,TerrainFlagWater|TerrainFlagFloodplain))warning=WarningBuildClayPitsCloseWater;
     } else if(c->requirements->wall) {
-        if(!AreaAll(c,lastX,lastY,2,0,0x4000u))warning=WarningOnlyBuildTowersOnThickWalls;
+        if(!AreaAll(c,lastX,lastY,2,0,TerrainFlagWall))warning=WarningOnlyBuildTowersOnThickWalls;
     } else if(c->requirements->road) {
         /* Cache the cell before the callback, as EBX does in the original. */
         cell=c->allocation->surface->map->origin+(uint32_t)lastY*228u+(uint32_t)lastX;
-        if(!AreaAll(c,lastX,lastY,1,0,0x40u))warning=WarningOnlyBuildRoadblocksOnRoads;
+        if(!AreaAll(c,lastX,lastY,1,0,TerrainFlagRoad))warning=WarningOnlyBuildRoadblocksOnRoads;
         else if(c->bridge->tileDirection[cell])warning=WarningMustBuildOnClearedLand;
     } else if((required=c->requirements->floodplainCount)!=0) {
         int32_t size=(int32_t)(uint32_t)c->allocation->definitions[tool].size;
-        if(!MapRegionTerrainCountReached(c->allocation->surface->map,lastX,lastY,size,0,0x80u,(int32_t)required,c->allocation->surface->areaX,c->allocation->surface->areaY))warning=WarningStructureNeedsGroundwater;
+        if(!MapRegionTerrainCountReached(c->allocation->surface->map,lastX,lastY,size,0,TerrainFlagGroundwater,(int32_t)required,c->allocation->surface->areaX,c->allocation->surface->areaY))warning=WarningStructureNeedsGroundwater;
     }
     if(warning) {CityWarningPost(c->basic->warnings,warning);return PercentageScaleValue;}
 
@@ -432,7 +433,7 @@ extraChecks:
         goto specialResource;
     default:break;
     }
-    if(tool>=0x41&&tool<=TempleComplexBast) {
+    if(tool>=TempleComplexOsiris&&tool<=TempleComplexBast) {
         if(c->cities[(*c->allocation->currentPlayer)].templeComplexPlaced)goto existingUnique;
         query=TempleComplexCanPlace(c->templeSite,lastX,lastY);
         if(query==-1) {Reject(c,WarningMustBuildOnClearedLand);return PercentageScaleValue;}
@@ -445,7 +446,7 @@ extraChecks:
         kind=c->allocation->surface->buildings[query].buildingType;
         if(kind<TempleComplexOsiris||kind>TempleComplexBast) {Reject(c,WarningMustPlaceOraclesAltarsOnTempleComplex);return PercentageScaleValue;}
         if(c->cities[cityIndex].templeComplexUpgrades<2) {Reject(c,WarningMustHaveCompletedTempleFirst);return PercentageScaleValue;}
-        if(TempleUpgradePresent(c->allocation->surface->buildings,(int32_t)c->cities[cityIndex].templeComplexBuildingId,tool==0xd3?1u:2u)) {
+        if(TempleUpgradePresent(c->allocation->surface->buildings,(int32_t)c->cities[cityIndex].templeComplexBuildingId,tool==TempleComplexAltar?1u:2u)) {
             Reject(c,WarningTempleComplexOnlyOneOracleAndAltar);return PercentageScaleValue;
         }
         goto allocate;
@@ -476,7 +477,7 @@ specialResource:
             CityWarningPost(c->basic->warnings,warning);return PercentageScaleValue;
         }
         (void)WithdrawCity(c,(int32_t)city,Sandstone,(int32_t)amount);
-        (*c->spent30)=(*c->spent30)+amount;
+        (*c->spentSandstone)=(*c->spentSandstone)+amount;
     }
     goto allocate;
 
@@ -536,11 +537,11 @@ finish:
     MapRoutingInitializeNoncitizen(c->routing);
     MapRoutingInitializeWalls(c->routing);
     ConstructionAlertFormations(c->alert,lastX,lastY);
-    queryResult=tool==0x88&&(*c->allocation->ferryState)==0?0:(*c->cost);
+    queryResult=tool==FerryLanding&&(*c->allocation->ferryState)==0?0:(*c->cost);
     queryResult-=(*c->credit);
     (*c->cost)=queryResult;
     ChargeCity(c,(int32_t)player,(int32_t)queryResult);
-    if(tool!=0x38&&tool!=ClearLand)GameUndoFinishBuild((*c->cost),c->undoCursor,c->undoTicks,c->undoReady,c->redraw);
+    if(tool!=TriumphalArch&&tool!=ClearLand)GameUndoFinishBuild((*c->cost),c->undoCursor,c->undoTicks,c->undoReady,c->redraw);
     MonumentRebuildPlayerSlots(c->slots);
     return PercentageScaleValue;
 }

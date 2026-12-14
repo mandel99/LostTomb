@@ -11,7 +11,6 @@
 #include "runtime/LocaleCaseLive.h"
 #include "runtime/LowioReadLive.h"
 #include "scenario/PlayerRecord.h"
-#include "scenario/SavedSceneNative.h"
 #include "scenario/SavedSceneStorage.h"
 #include "ui/CityMessageText.h"
 #include "ui/EventTextFormat.h"
@@ -129,31 +128,27 @@ static void FormatNested(void *user, int32_t id, char *out, size_t capacity,
         &t->operations, id, out, (int32_t)capacity);
 }
 
-static const void *NativeCell(const WindowsEventText *t, uint32_t address,
-    uint32_t bytes)
-{
-    return SavedSceneNativeAddress(t->saved, address, bytes);
-}
-
 /* Refreshes the cells every token reads before it runs. Returns 0 when a
    cell is unbound; the token then expands to nothing. */
 static int Refresh(WindowsEventText *t)
 {
-    const int32_t *const title = NativeCell(t, 0x00784f0cu, 4);
-    const int32_t *const name = NativeCell(t, 0x00784f08u, 4);
-    const int16_t *const enemy = NativeCell(t, 0x007848fcu, 2);
-    const int32_t *const rank = NativeCell(t, 0x00ea5cbcu, 4);
-    const void *const cities = NativeCell(t, 0x0077de00u, 4);
+    const ScenarioMetadata *const metadata = t->saved->view.metadata;
+    const int32_t *const title = metadata != NULL ? &metadata->playerTitle : NULL;
+    const int32_t *const name = metadata != NULL ? &metadata->currentPharaoh : NULL;
+    const int16_t *const enemy = metadata != NULL ? &metadata->enemyKind : NULL;
+    const int32_t *const rank = t->saved->view.players != NULL &&
+        t->saved->view.currentPlayer != NULL ?
+        &t->saved->view.players[*t->saved->view.currentPlayer].initialRank : NULL;
+    const void *const cities = t->saved->destinations[ChunkEmpireCities];
     MessageTokenContext *const c = &t->message;
     if (title == NULL || name == NULL || enemy == NULL || rank == NULL ||
             cities == NULL || t->records == NULL || t->records->messages == NULL ||
             t->records->shownIndex == NULL) {
         Report(t, 1u, "LostTomb: event message token cells unbound "
-            "(784F0C/784F08/7848FC/EA5CBC/77DE00 or shown message)\n");
+            "(784F0C/784F08/7848FC/current player/77DE00 or shown message)\n");
         return 0;
     }
-    c->message = (const MessageRecord *)(const void *)
-        ((const uint8_t *)(const void *)&t->records->messages[*t->records->shownIndex] + 16);
+    c->message = &t->records->messages[*t->records->shownIndex];
     c->cities = cities;
     c->playerName = t->host->settings.playerName; /* E38E74 */
     c->playerRank = *rank;

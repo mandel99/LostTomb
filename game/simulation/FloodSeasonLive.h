@@ -11,7 +11,7 @@ typedef struct FloodSeasonNumeric {
     Float80 (*multiply)(void *,Float80,Float80);
     Float80 (*divide)(void *,Float80,Float80);
     Float80 (*subtract)(void *,Float80,Float80);
-    uint8_t (*compareC0)(void *,Float80,Float80);
+    uint8_t (*isLess)(void *,Float80,Float80);
     int32_t (*truncate)(void *,Float80);
 } FloodSeasonNumeric;
 typedef struct FloodSeasonLive {

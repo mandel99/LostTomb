@@ -53,8 +53,8 @@ void CityUpdateServiceCoverage(SceneUi *c)
     out->school = Percentage(active[51] * 300u, p->schoolAgePopulation);
     out->academy = Percentage(active[53] * 800u, p->population);
     CityCultureUpdateHealthCoverage(c->healthBuildings,
-        BuildingRecordCount, &out->health76, &out->health78,
-        &out->health6e, &out->health75);
+        BuildingRecordCount, &out->apothecaryCoverage, &out->mortuaryCoverage,
+        &out->physicianCoverage, &out->dentistCoverage);
 }
 
 static void Coverage(void *p) {CityUpdateServiceCoverage(p);}

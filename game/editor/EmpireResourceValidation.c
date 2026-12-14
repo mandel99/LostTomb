@@ -1,16 +1,10 @@
 /* Empire editor resource list validation. */
+#include "scenario/AllowedBuildings.h"
 #include "editor/EmpireResourceValidation.h"
 
 #include <stddef.h>
 #include "commerce/EmpireQueries.h"
 #include "commerce/ResourceIds.h"
-
-/* WORD permission slots relative to 0x00784CFC. */
-enum {
-    AllowCfc = 0x00, AllowD00 = 0x02, AllowD02 = 0x03, AllowD0c = 0x08,
-    AllowD28 = 0x16, AllowD2a = 0x17, AllowD2c = 0x18, AllowD2e = 0x19,
-    AllowD30 = 0x1a, AllowD32 = 0x1b, AllowD34 = 0x1c, AllowD3a = 0x1f
-};
 
 static void SortUnique(uint8_t *list, int32_t count)
 {
@@ -55,21 +49,21 @@ static int Unavailable(const EmpireValidationOperations *o, int32_t resource)
 void EmpireValidateResources(const EmpireValidationContext *c,
     const EmpireValidationOperations *o, int32_t index)
 {
-    uint8_t *object = c->objects + (size_t)index * 0x62u;
+    EmpireObjectRecord *const object = &c->objects[index];
     int cleared = 0;
 
-    if (object[0x18] == 0 && o->objectIs(o->userData, index, EmpireObjectLabel) != 0 && Unavailable(o, Straw)) {
-        for (int32_t i = 0; i < 0x0e; ++i) {
-            if (object[0x1e + i] == 2) {
-                object[0x1e + i] = 0;
+    if (object->cityType == 0 && o->objectIs(o->userData, index, EmpireObjectLabel) != 0 && Unavailable(o, Straw)) {
+        for (int32_t i = 0; i < EmpireCitySoldResourceSlots; ++i) {
+            if (object->soldResources[i] == 2) {
+                object->soldResources[i] = 0;
                 *c->lastWarning = 'G';
                 o->warning(o->userData, 0x47);
                 break;
             }
         }
     }
-    SortUnique(object + 0x1e, 0x0e);
-    SortUnique(object + 0x34, 8);
+    SortUnique(object->soldResources, EmpireCitySoldResourceSlots);
+    SortUnique(object->boughtResources, EmpireCityResourceSlots);
     for (int32_t i = 0; i < 3; ++i) {
         if (o->requirementsMet(o->userData, c->requirements[i]) == 0) {
             c->requirements[i] = 0;
@@ -80,52 +74,52 @@ void EmpireValidateResources(const EmpireValidationContext *c,
         *c->lastWarning = 'G';
         o->warning(o->userData, 0x57);
     }
-    if (Pending(c, AllowD0c) && Unavailable(o, Linen)) {
-        Withdraw(c, o, AllowD0c, 0xb2, 1);
+    if (Pending(c, AllowedMortuary) && Unavailable(o, Linen)) {
+        Withdraw(c, o, AllowedMortuary, 0xb2, 1);
     }
-    if (Pending(c, AllowCfc) && Unavailable(o, Beer)) {
-        Withdraw(c, o, AllowCfc, 0xb3, 1);
+    if (Pending(c, AllowedSenetHouse) && Unavailable(o, Beer)) {
+        Withdraw(c, o, AllowedSenetHouse, 0xb3, 1);
     }
-    if (Pending(c, AllowD3a)) {
+    if (Pending(c, AllowedZoo)) {
         if (Unavailable(o, GameMeat)) {
-            Withdraw(c, o, AllowD3a, 0xec, 1);
+            Withdraw(c, o, AllowedZoo, 0xec, 1);
         }
         if (Unavailable(o, Straw)) {
-            Withdraw(c, o, AllowD3a, 0xec, 1);
+            Withdraw(c, o, AllowedZoo, 0xec, 1);
         }
     }
-    if (Pending(c, AllowD00) && Unavailable(o, Papyrus)) {
-        Withdraw(c, o, AllowD00, 0xb4, 1);
+    if (Pending(c, AllowedScribalSchool) && Unavailable(o, Papyrus)) {
+        Withdraw(c, o, AllowedScribalSchool, 0xb4, 1);
     }
-    if (Pending(c, AllowD02) && Unavailable(o, Papyrus)) {
-        Withdraw(c, o, AllowD02, 0xb5, 1);
+    if (Pending(c, AllowedLibrary) && Unavailable(o, Papyrus)) {
+        Withdraw(c, o, AllowedLibrary, 0xb5, 1);
     }
-    if (Pending(c, AllowD32) && Unavailable(o, Copper)) {
-        Withdraw(c, o, AllowD32, 0xb6, 1);
+    if (Pending(c, AllowedWeaponsmith) && Unavailable(o, Copper)) {
+        Withdraw(c, o, AllowedWeaponsmith, 0xb6, 1);
     }
-    if (Pending(c, AllowD34) && Unavailable(o, Wood)) {
-        Withdraw(c, o, AllowD34, 0xb7, 1);
+    if (Pending(c, AllowedChariotMaker) && Unavailable(o, Wood)) {
+        Withdraw(c, o, AllowedChariotMaker, 0xb7, 1);
     }
-    if (Pending(c, AllowD2a)) {
-        if (c->allowed[AllowD28] == 0) {
-            Withdraw(c, o, AllowD2a, 0xb8, 1);
+    if (Pending(c, AllowedInfantryFort)) {
+        if (c->allowed[AllowedRecruiter] == 0) {
+            Withdraw(c, o, AllowedInfantryFort, 0xb8, 1);
         }
-        if (c->allowed[AllowD32] == 0 && Unavailable(o, Weapons)) {
-            Withdraw(c, o, AllowD2a, 0xbc, 1);
-        }
-    }
-    if (Pending(c, AllowD2c) && c->allowed[AllowD28] == 0) {
-        Withdraw(c, o, AllowD2c, 0xb9, 1);
-    }
-    if (Pending(c, AllowD2e)) {
-        if (c->allowed[AllowD28] == 0) {
-            Withdraw(c, o, AllowD2e, 0xba, 1);
-        }
-        if (c->allowed[AllowD34] == 0 && Unavailable(o, Chariots)) {
-            Withdraw(c, o, AllowD2e, 0xbd, 0);
+        if (c->allowed[AllowedWeaponsmith] == 0 && Unavailable(o, Weapons)) {
+            Withdraw(c, o, AllowedInfantryFort, 0xbc, 1);
         }
     }
-    if (Pending(c, AllowD30) && c->allowed[AllowD28] == 0) {
-        Withdraw(c, o, AllowD30, 0xbb, 1);
+    if (Pending(c, AllowedArchersFort) && c->allowed[AllowedRecruiter] == 0) {
+        Withdraw(c, o, AllowedArchersFort, 0xb9, 1);
+    }
+    if (Pending(c, AllowedCharioteersFort)) {
+        if (c->allowed[AllowedRecruiter] == 0) {
+            Withdraw(c, o, AllowedCharioteersFort, 0xba, 1);
+        }
+        if (c->allowed[AllowedChariotMaker] == 0 && Unavailable(o, Chariots)) {
+            Withdraw(c, o, AllowedCharioteersFort, 0xbd, 0);
+        }
+    }
+    if (Pending(c, AllowedMilitaryAcademy) && c->allowed[AllowedRecruiter] == 0) {
+        Withdraw(c, o, AllowedMilitaryAcademy, 0xbb, 1);
     }
 }

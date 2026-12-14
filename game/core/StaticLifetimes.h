@@ -15,7 +15,7 @@ FileList *FileListDeleteThunk(CrtHeapAllocContext *heap,
     FileList *list, uint8_t flags);                                    /* 0x0041E0C0 */
 
 /* Empire route pool 0x00776FB0 (50 routes, 0x144 bytes). */
-void EmpireRoutesStaticInit(EmpireRoute routes[EmpireRoutePoints]); /* 0x004424B0 */
+void EmpireRoutesStaticInit(EmpireRoute routes[EmpireRouteCount]); /* 0x004424B0 */
 void EmpireRouteDestroy(CrtHeapAllocContext *heap, EmpireRoute *route); /* 0x004454A0 */
 
 /* Host-bound constructors owned by other groups. */

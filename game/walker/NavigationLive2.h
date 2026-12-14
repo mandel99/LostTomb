@@ -2,6 +2,7 @@
 #include "building/TypeQueries.h"
 #include "military/FormationRecord.h"
 #include "walker/ModelTypes.h"
+#include "walker/WalkerTypeProperties.h"
 typedef struct WalkerNavigationLive2 {
     WalkerRecord *walkers; /* 0x00BCD5F8 */
     BuildingRecord *buildings; /* 0x007999D8 */
@@ -10,7 +11,7 @@ typedef struct WalkerNavigationLive2 {
     int32_t *resultTile,*resultX,*resultY; /* 0x00BC9768 0x00D3B4E4 0x00D3B4E0 */
     const FormationRecord *formations; /* 0x00BCB9C8 */
     int32_t *bestDistance,*distanceX,*distanceY; /* 0x00BCD5EC 0x00D3B4FC 0x00D3B4F8 */
-    const FigureModelRecord *models; /* 0x007090CC */
+    const WalkerTypeProperties *models; /* 0x007090CC */
     void *userData;
     void (*move)(void *,int32_t,int32_t); /* 0x004A5DA0 */
 } WalkerNavigationLive2;

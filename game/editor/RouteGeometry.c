@@ -2,44 +2,44 @@
 #include "commerce/EmpireQueries.h"
 
 /* Complete C translation of Pharaoh.exe 0x004DD8D0. */
-int32_t EditorRouteLastPoint(const EditorRoute *route)
+int32_t EditorRouteLastPoint(const EmpireRoute *route)
 {
     return (int32_t)route->pointCount - 1;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004DD8E0. */
-bool EditorRouteClear(EditorRoute *route)
+bool EditorRouteClear(EmpireRoute *route)
 {
     route->pointCount = 0;
-    route->sampleCount = 0;
+    route->pathLength = 0;
     return true;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004DD900. */
-void EditorRouteSetInUse(EditorRoute *route, uint8_t value)
+void EditorRouteSetInUse(EmpireRoute *route, uint8_t value)
 {
-    route->enabled = value;
+    route->inUse = value;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004DD910. */
-int32_t EditorRouteStartObject(const EditorRoute *route)
+int32_t EditorRouteStartObject(const EmpireRoute *route)
 {
-    return route->firstCity;
+    return route->firstObject;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004DD920. */
-int32_t EditorRouteEndObject(const EditorRoute *route)
+int32_t EditorRouteEndObject(const EmpireRoute *route)
 {
-    return route->lastCity;
+    return route->lastObject;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00407F90. */
-bool EditorRouteBindCities(EditorRoute *route,
+bool EditorRouteBindCities(EmpireRoute *route,
     const EmpireObjectRecord *objects,
     const SpriteImageRecordContext *images, int32_t imageCount)
 {
-    route->lastCity = -1;
-    route->firstCity = -1;
+    route->lastObject = -1;
+    route->firstObject = -1;
     if (route->pointCount == 0u) {
         return false;
     }
@@ -52,23 +52,23 @@ bool EditorRouteBindCities(EditorRoute *route,
             SpriteImageRecord(images, imageCount, city->imageId);
         const int32_t right = (int32_t)city->x + image->width;
         const int32_t bottom = (int32_t)city->y + image->height;
-        const EditorRoutePoint *first = &route->points[0];
-        const EditorRoutePoint *last =
+        const EmpireRoutePoint *first = &route->points[0];
+        const EmpireRoutePoint *last =
             &route->points[route->pointCount - 1u];
         if (first->x >= city->x && first->x <= right &&
             first->y >= city->y && first->y <= bottom) {
-            route->firstCity = (int16_t)i;
+            route->firstObject = (int16_t)i;
         }
         if (last->x >= city->x && last->x <= right &&
             last->y >= city->y && last->y <= bottom) {
-            route->lastCity = (int16_t)i;
+            route->lastObject = (int16_t)i;
         }
     }
     return true;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004DDBD0. */
-int32_t EditorRoutePointAt(const EditorRoute *route,
+int32_t EditorRoutePointAt(const EmpireRoute *route,
     int32_t x, int32_t y, uint8_t *onPoint)
 {
     const int32_t left = x - 8;
@@ -76,7 +76,7 @@ int32_t EditorRoutePointAt(const EditorRoute *route,
     const int32_t top = y - 8;
     const int32_t bottom = y + 8;
     for (uint32_t i = 0; i < route->pointCount; ++i) {
-        const EditorRoutePoint *point = &route->points[i];
+        const EmpireRoutePoint *point = &route->points[i];
         if (point->x >= left && point->x <= right &&
             point->y >= top && point->y <= bottom) {
             *onPoint = 1;
@@ -84,11 +84,11 @@ int32_t EditorRoutePointAt(const EditorRoute *route,
         }
     }
     *onPoint = 0;
-    if (route->sampleCount < 1) {
+    if (route->pathLength < 1) {
         return -1;
     }
-    for (int32_t i = 0; i < route->sampleCount; ++i) {
-        const EditorRoutePoint *point = &route->samples[i];
+    for (int32_t i = 0; i < route->pathLength; ++i) {
+        const EmpireRoutePoint *point = &route->path[i];
         if (point->x >= left && point->x <= right &&
             point->y >= top && point->y <= bottom) {
             return point->segment;

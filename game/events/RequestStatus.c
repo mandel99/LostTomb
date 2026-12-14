@@ -15,13 +15,6 @@ static const CityRecord *Player(const RequestStatusContext *c)
     return c->players + *c->currentPlayer;
 }
 
-/* routeKinds views the empire route records from their kind field. */
-static uint8_t RouteKind(const RequestStatusContext *c, int32_t route)
-{
-    return ((const EmpireRouteRecord *)(const void *)(c->routeKinds
-        - offsetof(EmpireRouteRecord, kind)) + route)->kind;
-}
-
 int32_t RequestDispatchStatus(const RequestStatusContext *c, int32_t index,
     int32_t *requestId)
 {
@@ -30,7 +23,7 @@ int32_t RequestDispatchStatus(const RequestStatusContext *c, int32_t index,
     for (ScenarioEvent *e = ScenarioRequestNextActive(c->events, *c->eventCount,
             NULL); e != NULL; e = ScenarioRequestNextActive(c->events, *c->eventCount, e)) {
         const CityRecord *p;
-        if (EventRecordIsPendingRequest((const uint8_t *)e) == 0) {
+        if (EventRecordIsPendingRequest(e) == 0) {
             continue;
         }
         if (n != index) {
@@ -45,7 +38,7 @@ int32_t RequestDispatchStatus(const RequestStatusContext *c, int32_t index,
             }
         } else if (e->itemRuntimeValue == RequestResourceTroops) {
             const int32_t route = e->routeRuntimeValue;
-            if (route < 0 || route > 0x31 || RouteKind(c, route) != 2) {
+            if (route < 0 || route > 0x31 || c->routes[route].kind != EmpireRouteSea) {
                 if (p->militaryCounts[PlayerCountLegionsOnLand] == 0) return -4;
                 if (p->militaryCounts[PlayerCountLegionsReadyOnLand] == 0) return -3;
             } else {
@@ -100,7 +93,7 @@ uint8_t RequestTroopProgress(const RequestStatusContext *c,
     if (oursFirst != 0) {
         *percent = 100 - *percent;
     }
-    *routeOurs = RouteKind(c, *city) == 1;
+    *routeOurs = c->routes[*city].kind == EmpireRouteLand;
     *extra = 0;
     return 1;
 }

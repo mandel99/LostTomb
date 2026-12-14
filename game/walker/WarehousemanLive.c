@@ -71,7 +71,7 @@ int32_t GranaryGettingDestinationLive(const WarehousemanLive *c, int32_t walker,
 {
     int32_t index, id;
 
-    if (*c->editorActive != 0 || resource <= 0 || resource > 8 || PlayerStop(c, resource) != 0) return 0;
+    if (*c->editorActive != 0 || resource <= ResourceNone || resource > GameMeat || PlayerStop(c, resource) != 0) return 0;
     *c->candidateCount = 0;
     for (id = 1; id <= *c->highestBuilding; ++id) {
         const BuildingRecord *b = Bld(c, id);
@@ -79,7 +79,7 @@ int32_t GranaryGettingDestinationLive(const WarehousemanLive *c, int32_t walker,
         int16_t limit;
         if (b->state != BuildingStateInUse || (type != Granary && type != GranaryUpgraded) || b->hasRoadAccess == 0 ||
                 b->distanceFromEntry <= 0 || (int32_t)b->roadNetworkId != network) continue;
-        if (ScaleValueToPercent(b->numWorkers, c->modelWorkers[type * 10]).value < 100) continue;
+        if (ScaleValueToPercent(b->numWorkers, c->buildingModels[type].laborers).value < 100) continue;
         if (Policies(c, b)[resource] != 2) continue;
         limit = c->slots[b->storageId].getAmount[resource];
         if (limit <= b->granaryResourceStored[resource] || b->granaryResourceStored[0] <= 100) continue;
@@ -142,8 +142,8 @@ int32_t BuildingRequestDestinationLive(const WarehousemanLive *c, int32_t walker
         WorkshopInputChariots, WorkshopInputCopper, WorkshopInputSandstone, WorkshopInputOil, WorkshopInputHenna, WorkshopInputPaint, WorkshopInputLamps };
     int32_t kind, count = 0, index, id;
 
-    if (PlayerStop(c, resource) != 0 || (uint32_t)(resource - 2) > 32u) return 0;
-    kind = kinds[resource - 2];
+    if (PlayerStop(c, resource) != 0 || (uint32_t)(resource - Meat) > 32u) return 0;
+    kind = kinds[resource - Meat];
     if (kind == 0) return 0;
     *c->candidateCount = 0;
     for (id = 1; id <= *c->highestBuilding; ++id) {
@@ -456,7 +456,7 @@ void WalkerWarehousemanActionLive(const WarehousemanLive *c)
 {
     const int32_t id = *c->currentWalker;
     WalkerRecord *w = &c->walkers[id];
-    const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    const int32_t speed = c->walkerTypes[w->type].speed;
     int32_t network, home, amount;
 
     w->terrainUsage = TerrainUsageRoads;

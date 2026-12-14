@@ -15,7 +15,7 @@ static void PriestImageGroup(const FestivalPriestLive *c, int32_t home, int32_t 
 {
     int32_t type = c->buildings[home].buildingType;
     *group = 0xee; *appearance = 0x28;
-    if (type >= 24 && type <= HousePalatialEstate) return;
+    if (type >= HouseCommonManor && type <= HousePalatialEstate) return;
     switch (type) {
     case Bandstand: case Conservatory: *group = 0xe6; *appearance = 0x10; return;
     case Booth: case SenetHouse: case JugglerSchool: *group = 0xa9; *appearance = 0x0f; return;
@@ -41,7 +41,7 @@ void WalkerFestivalPriestActionLive(const FestivalPriestLive *c)
     int32_t id = *c->currentWalker, home, speed, group, direction;
     uint8_t appearance;
     WalkerRecord *w = &c->walkers[id];
-    speed = c->walkerTypeSpeeds[w->type * 14];
+    speed = c->walkerTypes[w->type].speed;
     w->useCrossCountry = 0;
     w->maxRoamLength = 0x180;
     home = w->buildingId;

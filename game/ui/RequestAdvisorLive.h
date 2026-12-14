@@ -9,7 +9,7 @@ typedef struct RequestAdvisorLive {
     const WindowDrawOperations *draw;
     const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    const uint8_t *routeRecords; /* 0x007770F0, byte at stride 144h */
+    const EmpireRoute *routes; /* 0x00776FB0 */
     const EmpireCityRecord *cities; /* 0x0077DE00 */
     const uint8_t *alternateCityNames; /* 0x00E39088 */
     const int32_t *advisorImageBase, *routeImageBase, *resourceImageBase; /* 0x00F5681C, 0x00F56B04, 0x00F571FC */

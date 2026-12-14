@@ -13,12 +13,12 @@ typedef struct ClosestRouteContext {
     const WaterRoutingContext *water;
     void *userData;
     FindRouteTarget findRoad; /* 0x00519E30 */
-    FindRouteTarget findMode4; /* 0x0051A220 */
-    FindRouteTarget findFallback3; /* 0x005190A0 */
-    FindRouteTarget findFallback2; /* 0x0051B220 */
-    FindRouteTarget findMode9; /* 0x00518DD0 */
-    FindRouteTarget findMode10; /* 0x0051D6D0 */
-    int32_t (*findMode2)(void *,int32_t,int32_t,const int32_t *,int32_t,int32_t,int32_t); /* 0x0051A9D0 */
+    FindRouteTarget findWallTarget; /* 0x0051A220 */
+    FindRouteTarget findLandFallback; /* 0x005190A0 */
+    FindRouteTarget findCitizenFallback; /* 0x0051B220 */
+    FindRouteTarget findLegionTarget; /* 0x00518DD0 */
+    FindRouteTarget findSoldierTarget; /* 0x0051D6D0 */
+    int32_t (*findAttackTarget)(void *,int32_t,int32_t,const int32_t *,int32_t,int32_t,int32_t); /* 0x0051A9D0 */
     int32_t (*buildLand)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t); /* 0x0051B400 */
     void (*buildWaterDistances)(void *,int32_t,int32_t); /* 0x0051D160 */
     int32_t (*buildWater)(void *,int32_t,int32_t,int32_t,int32_t,int32_t,int32_t); /* 0x0051DC10 */

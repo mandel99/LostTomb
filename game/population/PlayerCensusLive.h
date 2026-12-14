@@ -17,4 +17,4 @@ void PopulationAddDisplacedToCensus(const PlayerCensusLive *c,int32_t player,int
 /* 0x004E8EC0; provisional name, thresholds are native */
 int32_t PopulationRatioPenalty(const PlayerCensusLive *c);
 /* 0x004E8DB0 */
-void PopulationUpdateHouseNativeE4(const PlayerCensusLive *c);
+void PopulationUpdateHouseCrimeRisk(const PlayerCensusLive *c);

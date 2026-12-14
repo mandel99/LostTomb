@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 
+#include "building/ModelTypes.h"
 #include "map/DesirabilityRings.h"
 #include "building/BuildingRecord.h"
 
@@ -9,7 +10,7 @@ typedef struct DesirabilityRebuildContext {
     const DesirabilityRingContext *rings;
     const BuildingRecord *buildings;        /* 0x007999D8, stride 0x108 */
     const int32_t *highestBuilding; /* 0x0078D790 */
-    const uint8_t *models;           /* 0x00705EA4, stride 40 */
+    const BuildingModelRecord *models; /* 0x00705EA4 */
     const uint32_t *terrain;         /* 0x00AF598C */
     uint8_t *footprint;              /* 0x00B285CC */
     const int32_t *gridRowSkip;    /* 0x00BCA2DC */
@@ -31,5 +32,5 @@ void MapDesirabilityAddTerrain(const DesirabilityRebuildContext *c);
 int32_t MapRingTerrainScore(const DesirabilityRingContext *c,
     const uint32_t *terrain, int32_t x, int32_t y, int32_t rings, uint32_t mask);
 /* 0x00481690: MapRingTerrainScore with mask 0x800. */
-int32_t MapRingTerrainScore800(const DesirabilityRingContext *c,
+int32_t MapRingMeadowScore(const DesirabilityRingContext *c,
     const uint32_t *terrain, int32_t x, int32_t y, int32_t rings);

@@ -1,8 +1,8 @@
 #include "ui/EmpireEditorInfoLive.h"
 #include <stddef.h>
 _Static_assert(sizeof(EmpireObjectRecord)==98,"object stride");
-_Static_assert(sizeof(EmpireRouteRecord)==324,"route stride");
-_Static_assert(offsetof(EmpireRouteRecord,pathLength)==0x134,"route multiplier");
+_Static_assert(sizeof(EmpireRoute)==324,"route stride");
+_Static_assert(offsetof(EmpireRoute,pathLength)==0x134,"route multiplier");
 _Static_assert(offsetof(EmpireObjectRecord,textAlign)==0x13,"label side");
 _Static_assert(offsetof(EmpireObjectRecord,cityType)==0x18,"city type");
 _Static_assert(offsetof(EmpireObjectRecord,nameId)==0x19,"city name");
@@ -10,9 +10,9 @@ _Static_assert(offsetof(EmpireObjectRecord,routeId)==0x1a,"city route");
 _Static_assert(offsetof(EmpireObjectRecord,costToOpen)==0x1c,"city cost");
 _Static_assert(offsetof(EmpireObjectRecord,invasionPathId)==0x3c,"invasion path");
 _Static_assert(offsetof(EmpireObjectRecord,invasionYears)==0x3d,"invasion years");
-_Static_assert(offsetof(EmpireRouteRecord,firstObject)==0x13c,"first object");
-_Static_assert(offsetof(EmpireRouteRecord,lastObject)==0x13e,"last object");
-_Static_assert(offsetof(EmpireRouteRecord,kind)==0x140,"route kind");
+_Static_assert(offsetof(EmpireRoute,firstObject)==0x13c,"first object");
+_Static_assert(offsetof(EmpireRoute,lastObject)==0x13e,"last object");
+_Static_assert(offsetof(EmpireRoute,kind)==0x140,"route kind");
 _Static_assert(offsetof(SpriteImageRecordContext,spriteOffsetX)==0x22,"image x offset");
 _Static_assert(offsetof(SpriteImageRecordContext,spriteOffsetY)==0x24,"image y offset");
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
@@ -120,7 +120,7 @@ static void EditRoute(const EmpireEditorInfoLive *c){
     if(id!=-1)CityName(c,&c->objects[id],Add(H(c),-0x58));
     Fill(c,0x251,Add(H(c),-0x44),0xb4,0x14,0xf73b);*c->g.textWidth=0;
     Multiline(c,0xad,0x251,Add(H(c),-0x44),0xb4,0);
-    const EmpireRouteRecord *r=&c->routes[*c->selectedRoute];
+    const EmpireRoute *r=&c->routes[*c->selectedRoute];
     RouteNumber(c,(int32_t)((uint32_t)r->pathLength*r->step),Add(*c->g.textWidth,0x251),Add(H(c),-0x44),0);
 }
 void EmpireEditorInfoDrawLive(const EmpireEditorInfoLive *c){

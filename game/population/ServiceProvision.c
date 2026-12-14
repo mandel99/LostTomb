@@ -4,8 +4,6 @@
 #include <stddef.h>
 #include "building/BuildingRecord.h"
 
-_Static_assert(sizeof(HouseServiceModel)==88,"model stride");
-
 enum ServiceEffect { Stamp,Health,Bast,Crime,MissionaryVisit,Tax,Market };
 
 /* Whole effects reused from ActorServices/HouseServices/BuildingServiceEffects
@@ -20,7 +18,7 @@ static uint32_t ServiceCellEffect(const HouseServiceContext *c,int32_t id,
         h=&c->buildings[id];
         if(!h->houseSize||h->housePopulation<=0)return 0;
         if(effect==Tax){
-            const int32_t metric=c->models[h->subtype].taxMetric;
+            const int32_t metric=c->models[h->subtype].taxMultiplier;
             if(metric>*c->maximumTaxMetric)*c->maximumTaxMetric=metric;
             h->taxCollectorService=50;
         }else if(field!=UINT32_MAX){*((volatile uint8_t *)h+field)=96;}
@@ -36,12 +34,12 @@ static uint32_t ServiceCellEffect(const HouseServiceContext *c,int32_t id,
         uint32_t value=(uint32_t)h->houseCrimeRisk;
         if((int32_t)value>*c->maximumCrime)*c->maximumCrime=(int32_t)value;
         value-=amount;h->houseCrimeRisk=(int32_t)value;
-        const int32_t minimum=c->models[h->subtype].minimumCrime;
+        const int32_t minimum=c->models[h->subtype].crimeBase;
         if((int32_t)value<minimum)h->houseCrimeRisk=minimum;
         if(h->houseCrimeRisk>1000)h->houseCrimeRisk=1000;
         return 0;
     }
-    if(h->buildingType>=10&&h->buildingType<=29&&h->state){
+    if(h->buildingType>=HouseCrudeHut&&h->buildingType<=HousePalatialEstate&&h->state){
         if(effect==Bast)h->houseDiseaseState=0;
         else{
             volatile int32_t *health=(volatile int32_t *)((volatile uint8_t *)h+field);

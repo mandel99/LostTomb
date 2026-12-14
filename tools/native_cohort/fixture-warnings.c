@@ -73,7 +73,7 @@ __declspec(dllexport) uint32_t __cdecl fixture_run(const FixtureCase *f)
  case 22:ConstructionFerryLandingPlaced(PTR(uint32_t,0xbca310),PTR(const int32_t,0xbc9800),&w,&undo);break;
  case 23:answer=EmpireOurCitySellsResource(c.objects,(uint32_t)f->tool);break;
  case 24:answer=EmpireObjectCitySellsResource(c.objects,f->x,(uint32_t)f->tool);break;
- case 25:answer=(uint32_t)MapPatternHasMask4000(map.terrain,map.origin,f->x,f->y,a.patterns,f->size);break;
+ case 25:answer=(uint32_t)MapPatternHasWall(map.terrain,map.origin,f->x,f->y,a.patterns,f->size);break;
  default:__debugbreak();break;
  }
  *PTR(int32_t,0xd3b4e4)=road.result_x;*PTR(int32_t,0xd3b4e0)=road.result_y;

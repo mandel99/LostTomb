@@ -14,7 +14,7 @@ typedef struct Minimap {
     const int32_t *screenWidth,*screenHeight; /* 0x00E38DB0, 0x00E38DAC */
     /* Group first-image DWORDs of the sprite tags. */
     const int32_t *land,*rock,*trees,*water,*road,*building,*overlayImage,*garden,*black,*special; /* 0x00F56884, 0x00F5688C, 0x00F56894, 0x00F568A4, 0x00F568AC, 0x00F568B4, 0x00F568C4, 0x00F568D4, 0x00F568DC, 0x00F56B14 */
-    const int32_t *terrain02000000Image; /*0x00F56AB4, distinct from roadF568AC*/
+    const int32_t *duneImage; /*0x00F56AB4, distinct from roadF568AC*/
     int32_t originX; /* native 0x0070E3DC */
     int32_t originY; /* native 0x0070E3D8 */
     int32_t scanX;   /* native 0x0070E480 */

@@ -269,7 +269,7 @@ void ObeliskCountAssignedWalkers(int32_t walkerType,
 }
 
 /* Complete C translation of Pharaoh.exe 0x00401AF0. */
-uint8_t MonumentEntranceOffset6Minus8(
+uint8_t AbuSimbelEntranceTile(
     const BuildingRecord *buildings, int32_t buildingId,
     int32_t *x, int32_t *y)
 {

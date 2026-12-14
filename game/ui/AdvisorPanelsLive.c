@@ -51,13 +51,13 @@ void AdvisorPoliticalControlsLive(const PoliticalPanelLive *c){
     LANG(32,*c->playerViews[P].title,72,338,*c->titleFont);
     *c->textWidth=0;LANG(52,1,72,372,*c->bodyFont);
     NUM(*c->playerViews[P].savings,c->savingsSuffix,Add(80,*c->textWidth),372);
-    *c->textWidth=0;NUM(*c->playerViews[P].field4784,c->emptySuffix,250,372);
+    *c->textWidth=0;NUM(*c->playerViews[P].festivalEventsCurrentYear,c->emptySuffix,250,372);
     LANG(52,79,Add(250,*c->textWidth),372,*c->bodyFont);
     BORDER(320,352,250,20,*c->focus==1);CENTER(2,320,357,250);
-    if(!*c->playerViews[P].field499c){LANG(52,78,100,398,*c->bodyFont);}else{
+    if(!*c->playerViews[P].mansionPlaced){LANG(52,78,100,398,*c->bodyFont);}else{
         BORDER(70,393,500,20,*c->focus==2);*c->textWidth=0;
-        LANG(52,Add(*c->playerViews[P].field2c9c,4),120,398,*c->bodyFont);
-        NUM(*c->playerViews[P].field2c98,c->emptySuffix,Add(120,*c->textWidth),398);
+        LANG(52,Add(*c->playerViews[P].rankClamped,4),120,398,*c->bodyFont);
+        NUM(*c->playerViews[P].salary,c->emptySuffix,Add(120,*c->textWidth),398);
         LANG(52,3,Add(120,*c->textWidth),398,*c->bodyFont);
     }
     BORDER(320,330,250,20,*c->focus==3);CENTER(49,320,335,250);

@@ -69,7 +69,7 @@ typedef struct GodEffectContext {
     const int32_t *industryActiveCount; /* 0x0078D64C */
     const CityUndoStorageContext *storageDeliver;
     /* Stride 0xC4; the WORD capacity is at +0x2C + 2 * resource. */
-    const uint8_t *storageSlots; /* 0x007900C0 */
+    const BuildingStorageRecord *storages; /* 0x007900B8 */
     DigitalSoundDeviceState *soundDevice;
     const DigitalSoundStreamCloseOperations *soundStreamOperations;
     int32_t *ambientOverride; /* 0x00F55B94 */

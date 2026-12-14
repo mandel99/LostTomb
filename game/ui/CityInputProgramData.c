@@ -1,3 +1,4 @@
+#include "core/NativeFunctionIds.h"
 #include "ui/CityInputProgramData.h"
 #include <stddef.h>
 #include <string.h>
@@ -99,20 +100,20 @@ static void InstallParameters(CityInputProgramData *d)
 static void InstallExactTokens(CityInputProgramData *d)
 {
 #define TOKEN(row,left,right) do{uint32_t l=(left),r=(right);memcpy((row).leftAction,&l,4);memcpy((row).rightAction,&r,4);}while(0)
-    TOKEN(d->compass[0],0x00409eb0u,0x0051f780u);
-    TOKEN(d->expandedExtra[0],0x00409d10u,0x0051f780u);
-    TOKEN(d->expandedExtra[1],0x00409d40u,0x00407320u);
-    TOKEN(d->collapsedExpand[0],0x00409d10u,0x0051f780u);
-    for(int32_t i=0;i<12;++i){TOKEN(d->expandedBuild[i],0x00403d70u,0x00407320u);TOKEN(d->collapsedBuild[i],0x00403d70u,0x00407320u);}
-    TOKEN(d->expandedBuild[12],0x00406010u,0x0051f780u);
-    TOKEN(d->expandedBuild[13],0x00406020u,0x00407320u);
-    TOKEN(d->expandedBuild[14],0x00406030u,0x0051f780u);
-    TOKEN(d->expandedBuild[15],0x00418390u,0x0051f780u);
-    TOKEN(d->expandedTop[0],0x0040b520u,0x00407320u);
-    TOKEN(d->expandedTop[1],0x0040b590u,0x00407320u);
-    TOKEN(d->editorFull[0],0x0040b590u,0x0051f780u);
-    TOKEN(d->editorFull[1],0x00409cf0u,0x0051f780u);
-    for(int32_t i=2;i<14;++i)TOKEN(d->editorFull[i],0x00409ac0u,0x0051f780u);
+    TOKEN(d->compass[0],ActionRotateMap,ActionNone);
+    TOKEN(d->expandedExtra[0],ActionCollapseSidebar,ActionNone);
+    TOKEN(d->expandedExtra[1],ActionOverlayMenu,ActionMessageHelp);
+    TOKEN(d->collapsedExpand[0],ActionCollapseSidebar,ActionNone);
+    for(int32_t i=0;i<12;++i){TOKEN(d->expandedBuild[i],ActionBuildMenu,ActionMessageHelp);TOKEN(d->collapsedBuild[i],ActionBuildMenu,ActionMessageHelp);}
+    TOKEN(d->expandedBuild[12],ActionUndo,ActionNone);
+    TOKEN(d->expandedBuild[13],ActionMessages,ActionMessageHelp);
+    TOKEN(d->expandedBuild[14],ActionGoToProblem,ActionNone);
+    TOKEN(d->expandedBuild[15],ActionStartTimer,ActionNone);
+    TOKEN(d->expandedTop[0],ActionShowLastAdvisor,ActionMessageHelp);
+    TOKEN(d->expandedTop[1],ActionEditorReturn,ActionMessageHelp);
+    TOKEN(d->editorFull[0],ActionEditorReturn,ActionNone);
+    TOKEN(d->editorFull[1],ActionEditorPreview,ActionNone);
+    for(int32_t i=2;i<14;++i)TOKEN(d->editorFull[i],ActionEditorTool,ActionNone);
 #undef TOKEN
 }
 
@@ -120,8 +121,8 @@ CityInputProgramStatus CityInputProgramDataInitializeOnce(
     CityInputProgramData *d,CityInputActionResolver resolve,void *user)
 {
     if(d->initialized)return CityInputProgramReady;
-    GenericButtonAction left=resolve?resolve(user,0x00406030u):NULL;
-    GenericButtonAction right=resolve?resolve(user,0x0051f780u):NULL;
+    GenericButtonAction left=resolve?resolve(user,ActionGoToProblem):NULL;
+    GenericButtonAction right=resolve?resolve(user,ActionNone):NULL;
     if(!left||!right)return CityInputProgramMissingAction;
     memcpy(d->compass,initialCompass,sizeof(d->compass));
     memcpy(d->expandedExtra,initialExpandedExtra,sizeof(d->expandedExtra));

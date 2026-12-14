@@ -63,7 +63,7 @@ typedef struct RiverBoatLive {
     CityRecord *players; /* 0x00EA1870 */
     const uint32_t *editorActive; /* 0x00605A3C */
     const uint8_t *scenario; /* 0x007848D8, scenario metadata chunk */
-    const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     const int32_t *gridOrigin; /* 0x00BCA2D8 */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
     const int32_t *sailFrames; /* 0x005DC7EC, 12 entries */

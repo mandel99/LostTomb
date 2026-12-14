@@ -60,42 +60,42 @@ void MissionRecordsStore(MissionRecordState *state,
             if (building->state != 1) continue;
             switch ((uint16_t)building->buildingType) {
             case Mausoleum:
-                state->specialPositions->typeDeFirst =
+                state->specialPositions->mausoleumY =
                     (uint16_t)building->originY;
-                state->specialPositions->typeDePacked =
+                state->specialPositions->mausoleumXAndOrientation =
                     (uint16_t)((uint16_t)building->originX |
                         (uint16_t)((uint32_t)(uint16_t)building->mausoleumOrientation << 13));
                 break;
             case AlexandriaLibrary:
-                state->specialPositions->typeE1X =
+                state->specialPositions->sunTempleX =
                     (uint16_t)(building->x - 4u);
-                state->specialPositions->typeE1Y =
+                state->specialPositions->sunTempleY =
                     (uint16_t)(building->y + 2u);
                 break;
             case Lighthouse: {
                 const int32_t parent = index - building->subtype;
-                state->specialPositions->typeE4X =
+                state->specialPositions->lighthouseX =
                     state->buildings[parent].x;
-                state->specialPositions->typeE4Y =
+                state->specialPositions->lighthouseY =
                     state->buildings[parent].y;
                 break;
             }
             case SmallRoyalTomb:
-                state->specialPositions->typeE5X =
+                state->specialPositions->smallRoyalTombX =
                     (uint16_t)(building->x - 5u);
-                state->specialPositions->typeE5Y =
+                state->specialPositions->smallRoyalTombY =
                     (uint16_t)(building->y + 6u);
                 break;
             case MediumRoyalTomb:
-                state->specialPositions->typeEaX =
+                state->specialPositions->mediumRoyalTombX =
                     (uint16_t)(building->x - 6u);
-                state->specialPositions->typeEaY =
+                state->specialPositions->mediumRoyalTombY =
                     (uint16_t)(building->y + 8u);
                 break;
             case LargeRoyalTomb:
-                state->specialPositions->typeEbX =
+                state->specialPositions->largeRoyalTombX =
                     (uint16_t)(building->x + 1u);
-                state->specialPositions->typeEbY =
+                state->specialPositions->largeRoyalTombY =
                     (uint16_t)(building->y + 17u);
                 break;
             default:
@@ -136,49 +136,49 @@ void MissionRecordsApply(MissionRecordApplyState *state,
     const MissionSpecialPositions *const positions =
         state->specialPositions;
     if (options[4] == 'A') {
-        if ((int16_t)positions->typeDePacked != 0 &&
-            positions->typeDeFirst != 0) {
+        if ((int16_t)positions->mausoleumXAndOrientation != 0 &&
+            positions->mausoleumY != 0) {
             const int32_t buildingId = RecreateMonument(state, operations,
                 Mausoleum,
-                positions->typeDePacked & 0x1fff,
-                (int16_t)positions->typeDeFirst);
+                positions->mausoleumXAndOrientation & 0x1fff,
+                (int16_t)positions->mausoleumY);
             operations->completeMausoleum(operations->cityUserData, buildingId);
         }
-        if (positions->typeE1X != 0 && positions->typeE1Y != 0 &&
+        if (positions->sunTempleX != 0 && positions->sunTempleY != 0 &&
             state->settings->missionId == 51) {
             const int32_t buildingId = RecreateMonument(state, operations,
                 AlexandriaLibrary,
-                (int16_t)positions->typeE1X, (int16_t)positions->typeE1Y);
+                (int16_t)positions->sunTempleX, (int16_t)positions->sunTempleY);
             operations->completeLibrary(state->library, buildingId);
         }
-        if (positions->typeE4X != 0 && positions->typeE4Y != 0 &&
+        if (positions->lighthouseX != 0 && positions->lighthouseY != 0 &&
             state->settings->missionId == 51) {
             const int32_t buildingId = RecreateMonument(state, operations,
                 Lighthouse,
-                (int16_t)positions->typeE4X, (int16_t)positions->typeE4Y);
+                (int16_t)positions->lighthouseX, (int16_t)positions->lighthouseY);
             operations->completeLighthouse(state->lighthouse, buildingId);
         }
     } else if (options[4] == 'V') {
-        if (positions->typeE5X != 0 && positions->typeE5Y != 0) {
+        if (positions->smallRoyalTombX != 0 && positions->smallRoyalTombY != 0) {
             const int32_t buildingId = RecreateMonument(state, operations,
                 SmallRoyalTomb,
-                (int16_t)positions->typeE5X, (int16_t)positions->typeE5Y);
+                (int16_t)positions->smallRoyalTombX, (int16_t)positions->smallRoyalTombY);
             operations->completeRoyalTomb(state->smallRoyalTomb,
                 buildingId);
         }
-        if (positions->typeEaX != 0 && positions->typeEaY != 0 &&
+        if (positions->mediumRoyalTombX != 0 && positions->mediumRoyalTombY != 0 &&
             state->settings->missionId >= 40) {
             const int32_t buildingId = RecreateMonument(state, operations,
                 MediumRoyalTomb,
-                (int16_t)positions->typeEaX, (int16_t)positions->typeEaY);
+                (int16_t)positions->mediumRoyalTombX, (int16_t)positions->mediumRoyalTombY);
             operations->completeRoyalTomb(state->mediumRoyalTomb,
                 buildingId);
         }
-        if (positions->typeEbX != 0 && positions->typeEbY != 0 &&
+        if (positions->largeRoyalTombX != 0 && positions->largeRoyalTombY != 0 &&
             state->settings->missionId >= 41) {
             const int32_t buildingId = RecreateMonument(state, operations,
                 LargeRoyalTomb,
-                (int16_t)positions->typeEbX, (int16_t)positions->typeEbY);
+                (int16_t)positions->largeRoyalTombX, (int16_t)positions->largeRoyalTombY);
             operations->completeRoyalTomb(state->largeRoyalTomb,
                 buildingId);
         }

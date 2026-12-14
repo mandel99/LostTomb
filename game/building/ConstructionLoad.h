@@ -70,7 +70,7 @@ typedef struct ConstructionLoadContext {
     MapSurfaceContext *surface;
     CityRecord *cities; /* 0x00EA1870, player records */
     FormationRecord *formations;
-    const BuildingImageProperty *properties; /* 0x005D06DC, stride 0x14 */
+    const BuildingTypeProperties *properties; /* 0x005D06DC, stride 0x14 */
     const uint32_t *currentPlayer;
     const uint32_t *waterOrientation,*waterImageOffset;
     uint32_t *dockCount,*warshipWharfCount;

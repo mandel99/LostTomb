@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "building/ModelTypes.h"
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
 #include "walker/WalkerRecord.h"
@@ -10,7 +11,7 @@ typedef struct CriminalContext {
     BuildingRecord *buildings;              /* 0x007999D8, stride 0x108 */
     WalkerRecord *walkers;                /* 0x00BCD5F8, stride 0x184 */
     const int32_t *highestBuilding; /* 0x0078D790 */
-    const uint8_t *houseModels;     /* 0x0070CDF8, stride 88, crime base DWORD +0x14 */
+    const HouseModel *houseModels;  /* 0x0070CDCC */
     const CityRecord *players;          /* 0x00EA1870 */
     const uint32_t *currentPlayer;  /* 0x00EAAC28 */
     int32_t *tick;                   /* 0x00978D80 */

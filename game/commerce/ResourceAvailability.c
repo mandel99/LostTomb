@@ -46,10 +46,10 @@ uint8_t ResourceAvailable(const ResourceAvailableContext *c, int32_t resource)
         return 1;
     }
     if (resource == Weapons) {
-        return ProducedWith(c, raw, c->allowResource0a);
+        return ProducedWith(c, raw, c->allowWeaponsmith);
     }
     if (resource == Chariots) {
-        return ProducedWith(c, raw, c->allowResource1c);
+        return ProducedWith(c, raw, c->allowChariotMaker);
     }
     if (resource != Lamps) {
         if (resource != Straw && c->sells(c->userData, raw) != 0) {

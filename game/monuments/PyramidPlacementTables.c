@@ -1,4 +1,10 @@
 #include "monuments/PyramidPlacementTables.h"
+
+enum PyramidPlacementDataAddress {
+    PyramidWorkWordsAddress = 0x005F5898u,
+    PyramidToolRadiusAddress = 0x005F5D1Cu,
+    NativeDwordBytes = 4
+};
 #include "monuments/ScenarioSlots.h"
 #include "monuments/PyramidWorkTables.h"
 
@@ -647,5 +653,6 @@ void PyramidPreviewBindTables(PyramidPreviewContext *p)
     p->styleFiveStripCounts = (const uint32_t *)(const void *)&w[PyramidPlacementMastabaStripCounts];
     p->stripOffsets = &w[PyramidPlacementStripOffsets];
     p->styleFiveStripOffsets = &w[PyramidPlacementMastabaStripOffsets];
-    p->radiusByTool = &pyramidWorkWords[(0x005F5D1Cu - 0x005F5898u) / 4u];
+    p->radiusByTool = &pyramidWorkWords[
+        (PyramidToolRadiusAddress - PyramidWorkWordsAddress) / NativeDwordBytes];
 }

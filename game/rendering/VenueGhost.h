@@ -24,13 +24,13 @@ typedef struct VenueGhostContext {
     const int32_t *stageImage;              /* 0x00F567AC, 0x1F slot */
     const int32_t *pavilionImage;           /* 0x00F5659C, 0x21 slot */
     const int32_t *plazaImage;              /* 0x00F56774, other kinds */
-    const int32_t *base1f, *base1e, *base21, *baseD1; /* 0x00F5679C/0x00F565EC/0x00F565AC/0x00F565A4 */
+    const int32_t *boothImages, *bandstandImages, *pavilionImages, *festivalSquareImages; /* 0x00F5679C/0x00F565EC/0x00F565AC/0x00F565A4 */
     /* Per-orientation (0, 2, 4, 6) cell offsets: 0x005D2078 (2x2), 0x005D20B8 (3x3),
        0x005D2148 (4x4), 0x005D2248 (5x5) and the following tables. */
-    const int32_t *layout1f[4]; /* 0x005D2078/88/98/A8 */
-    const int32_t *layout1e[4]; /* 0x005D20B8/DC/2100/2124 */
-    const int32_t *layout21[4]; /* 0x005D2148/88/C8/2208 */
-    const int32_t *layoutD1[4]; /* 0x005D2248/AC/2310/2374 */
+    const int32_t *boothLayouts[4]; /* 0x005D2078/88/98/A8 */
+    const int32_t *bandstandLayouts[4]; /* 0x005D20B8/DC/2100/2124 */
+    const int32_t *pavilionLayouts[4]; /* 0x005D2148/88/C8/2208 */
+    const int32_t *festivalSquareLayouts[4]; /* 0x005D2248/AC/2310/2374 */
 } VenueGhostContext;
 
 /* Complete typed C translation of Pharaoh.exe 0x0043F5B0: ghost of an

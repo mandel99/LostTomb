@@ -1,3 +1,5 @@
+#include "assets/ImageGroups.h"
+#include "map/TerrainFlags.h"
 #include "map/SurfaceTiles.h"
 #include "building/BuildingTypeIds.h"
 #include "core/MemoryStrings.h"
@@ -91,7 +93,7 @@ uint8_t PyramidSetConstructionTileImage(MapSurfaceContext *c,
     const int32_t *table;uint32_t base,variants=1,mask=255,bits=0;
     (void)building;
     switch((uint32_t)stage-3u){
-    case 0:base=c->groups[0x2f7].firstImage;table=(const int32_t *)c->pyramidStage3Offset;mask=0;break;
+    case 0:base=c->groups[ImageGroupMonumentFloor].firstImage;table=(const int32_t *)c->pyramidStage3Offset;mask=0;break;
     case 1:
         if(action){
             c->imageIds[tile]=0;
@@ -101,11 +103,11 @@ uint8_t PyramidSetConstructionTileImage(MapSurfaceContext *c,
             MapRefreshMeadow(c,x,y,x,y);
         }
         return action;
-    case 2:base=c->groups[0x2f1].firstImage;table=stage5Offsets;variants=8;break;
-    case 3:case 5:base=c->groups[0x2f2].firstImage;table=casingOffsets;mask=85;break;
-    case 4:base=c->groups[0x2f3].firstImage;table=casingOffsets;mask=85;break;
-    case 6:base=c->groups[0x2f4].firstImage;table=casingOffsets;mask=85;break;
-    case 7:base=c->groups[0x2f5].firstImage;table=casingOffsets;mask=85;break;
+    case 2:base=c->groups[ImageGroupPyramidLayer].firstImage;table=stage5Offsets;variants=8;break;
+    case 3:case 5:base=c->groups[ImageGroupPyramidCasing].firstImage;table=casingOffsets;mask=85;break;
+    case 4:base=c->groups[ImageGroupPyramidCasingSecond].firstImage;table=casingOffsets;mask=85;break;
+    case 6:base=c->groups[ImageGroupPyramidCasingThird].firstImage;table=casingOffsets;mask=85;break;
+    case 7:base=c->groups[ImageGroupPyramidCasingFourth].firstImage;table=casingOffsets;mask=85;break;
     default:return 0;
     }
     for(uint32_t i=0;i<8;++i){
@@ -132,22 +134,22 @@ static void Draw(MapSurfaceContext *c,uint32_t x,uint32_t y,uint32_t samples,uin
     c->render->projectTile(c->render->userData,(int32_t)x,(int32_t)y,&sx,&sy);
     for(i=0;(int32_t)i<(int32_t)samples;++i){
         uint32_t yy=(c->previewOffsets[i][1])+(uint32_t)sy,xx=(c->previewOffsets[i][0])+(uint32_t)sx;
-        c->render->drawMaskedSprite(c->render->userData,(int32_t)(c->groups[0x206].firstImage),(int32_t)xx,(int32_t)yy,mask);
+        c->render->drawMaskedSprite(c->render->userData,(int32_t)(c->groups[ImageGroupPlacementMask].firstImage),(int32_t)xx,(int32_t)yy,mask);
     }
 }
 static void TerrainOr(MapSurfaceContext *c,uint32_t cell)
 {
-    (c->map->terrain[cell] = Flags(c,cell)|0x10000000u);
-    (c->map->terrain[cell+1u] = (c->map->terrain[cell+1u])|0x10000000u);
-    (c->map->terrain[cell+228u] = (c->map->terrain[cell+228u])|0x10000000u);
-    (c->map->terrain[cell+229u] = (c->map->terrain[cell+229u])|0x10000000u);
+    (c->map->terrain[cell] = Flags(c,cell)|TerrainFlagMonumentSite);
+    (c->map->terrain[cell+1u] = (c->map->terrain[cell+1u])|TerrainFlagMonumentSite);
+    (c->map->terrain[cell+228u] = (c->map->terrain[cell+228u])|TerrainFlagMonumentSite);
+    (c->map->terrain[cell+229u] = (c->map->terrain[cell+229u])|TerrainFlagMonumentSite);
 }
 static void TerrainAnd(MapSurfaceContext *c,uint32_t cell)
 {
-    (c->map->terrain[cell] = Flags(c,cell)&0x03052e84u);
-    (c->map->terrain[cell+1u] = (c->map->terrain[cell+1u])&0x03052e84u);
-    (c->map->terrain[cell+228u] = (c->map->terrain[cell+228u])&0x03052e84u);
-    (c->map->terrain[cell+229u] = (c->map->terrain[cell+229u])&0x03052e84u);
+    (c->map->terrain[cell] = Flags(c,cell)&(TerrainMaskKeptOnClear|TerrainFlagWater));
+    (c->map->terrain[cell+1u] = (c->map->terrain[cell+1u])&(TerrainMaskKeptOnClear|TerrainFlagWater));
+    (c->map->terrain[cell+228u] = (c->map->terrain[cell+228u])&(TerrainMaskKeptOnClear|TerrainFlagWater));
+    (c->map->terrain[cell+229u] = (c->map->terrain[cell+229u])&(TerrainMaskKeptOnClear|TerrainFlagWater));
 }
 static int Missing(MapSurfaceContext *c,uint32_t cell,uint32_t Code)
 {
@@ -172,16 +174,16 @@ void PyramidMapSegmentUpdate(MapSurfaceContext *c,int32_t inputX,int32_t inputY,
     samples=(*c->previewCount);
     if(mode==1)Draw(c,x,y,samples,mask);
     else if(mode==2){
-        TerrainOr(c,cell);value=(c->groups[0x2f7].firstImage);
+        TerrainOr(c,cell);value=(c->groups[ImageGroupMonumentFloor].firstImage);
         (c->imageIds[cell] = value);(c->imageIds[cell+1u] = value);
         (c->imageIds[cell+228u] = value);(c->imageIds[cell+229u] = value);
     }else if(mode==3){if(Missing(c,cell,0xda))return;}
     else if(mode==4){
         if(!(c->buildingIds[cell])){
-            (c->map->terrain[cell] = Flags(c,cell)|0x10000000u);
-            (c->map->terrain[cell+1u] = (c->map->terrain[cell+1u])|0x10000000u);
-            (c->map->terrain[cell+228u] = (c->map->terrain[cell+228u])|0x10000000u);
-            record=(c->map->terrain[cell+229u])|0x10000000u;value=(c->groups[0x2f7].firstImage);
+            (c->map->terrain[cell] = Flags(c,cell)|TerrainFlagMonumentSite);
+            (c->map->terrain[cell+1u] = (c->map->terrain[cell+1u])|TerrainFlagMonumentSite);
+            (c->map->terrain[cell+228u] = (c->map->terrain[cell+228u])|TerrainFlagMonumentSite);
+            record=(c->map->terrain[cell+229u])|TerrainFlagMonumentSite;value=(c->groups[ImageGroupMonumentFloor].firstImage);
             (c->imageIds[cell] = value);(c->imageIds[cell+1u] = value);(c->imageIds[cell+228u] = value);
             (c->map->terrain[cell+229u] = record);(c->imageIds[cell+229u] = value);
         }
@@ -214,15 +216,15 @@ void PyramidMapSegmentUpdate(MapSurfaceContext *c,int32_t inputX,int32_t inputY,
     value=(c->map->terrain[cell+1u]);
     if((value&terminal)||((c->map->terrain[cell+228u])&reject))return;
     record=(c->map->terrain[cell+229u]);
-    if((record&terminal)||!(value&4u)||!(record&4u))return;
+    if((record&terminal)||!(value&TerrainFlagWater)||!(record&TerrainFlagWater))return;
     if(Outside(c,x,y,0)||Outside(c,x,y,1))return;
     if(mode==1){samples=(*c->previewCount);Draw(c,x,(uint32_t)inputY,samples,mask);(c->pyramidPlacement->terminalTile = cell);return;}
     if(mode==2||(mode==4&&!(c->buildingIds[cell]))){
-        value=Flags(c,cell);(c->pyramidPlacement->terminalTile = cell);(c->map->terrain[cell] = value|0x10000000u);
-        (c->map->terrain[cell+1u] = (c->map->terrain[cell+1u])|0x10000000u);
-        (c->map->terrain[cell+228u] = (c->map->terrain[cell+228u])|0x10000000u);
-        (c->map->terrain[cell+229u] = (c->map->terrain[cell+229u])|0x10000000u);
-        value=(c->groups[0x2f7].firstImage);(c->imageIds[cell] = value);(c->imageIds[cell+228u] = value);return;
+        value=Flags(c,cell);(c->pyramidPlacement->terminalTile = cell);(c->map->terrain[cell] = value|TerrainFlagMonumentSite);
+        (c->map->terrain[cell+1u] = (c->map->terrain[cell+1u])|TerrainFlagMonumentSite);
+        (c->map->terrain[cell+228u] = (c->map->terrain[cell+228u])|TerrainFlagMonumentSite);
+        (c->map->terrain[cell+229u] = (c->map->terrain[cell+229u])|TerrainFlagMonumentSite);
+        value=(c->groups[ImageGroupMonumentFloor].firstImage);(c->imageIds[cell] = value);(c->imageIds[cell+228u] = value);return;
     }
     if(mode==3){if(Missing(c,cell,0xdc))return;}
     else if(mode==5){
@@ -231,10 +233,10 @@ void PyramidMapSegmentUpdate(MapSurfaceContext *c,int32_t inputX,int32_t inputY,
             MapBuildingUndoCapture(c->undo,(int32_t)record);value=(*c->snapshotCalls)+1u;
             (c->pyramidPlacement->terminalTile = cell);(*c->snapshotCalls = value);(c->buildings[record].state = BuildingStateDeletedByPlayer);return;
         }
-        value=Flags(c,cell)&0x03052e84u;(c->pyramidPlacement->terminalTile = cell);(c->map->terrain[cell] = value);
-        (c->map->terrain[cell+1u] = (c->map->terrain[cell+1u])&0x03052e84u);
-        (c->map->terrain[cell+228u] = (c->map->terrain[cell+228u])&0x03052e84u);
-        (c->map->terrain[cell+229u] = (c->map->terrain[cell+229u])&0x03052e84u);return;
+        value=Flags(c,cell)&(TerrainMaskKeptOnClear|TerrainFlagWater);(c->pyramidPlacement->terminalTile = cell);(c->map->terrain[cell] = value);
+        (c->map->terrain[cell+1u] = (c->map->terrain[cell+1u])&(TerrainMaskKeptOnClear|TerrainFlagWater));
+        (c->map->terrain[cell+228u] = (c->map->terrain[cell+228u])&(TerrainMaskKeptOnClear|TerrainFlagWater));
+        (c->map->terrain[cell+229u] = (c->map->terrain[cell+229u])&(TerrainMaskKeptOnClear|TerrainFlagWater));return;
     }else if(mode==6){if(Matches(c,cell))return;}
     (c->pyramidPlacement->terminalTile = cell);
 }

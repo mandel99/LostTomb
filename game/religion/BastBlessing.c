@@ -8,11 +8,6 @@
 #include "building/BuildingTypeIds.h"
 #include "building/BuildingRecord.h"
 
-_Static_assert(sizeof(BastHouseModel) == BastHouseModelBytes,
-               "native house model stride");
-_Static_assert(offsetof(BastHouseModel, pottery) == 0x2c,
-               "native pottery requirement offset");
-
 static int32_t BazaarSlot(int32_t resource)
 {
     switch (resource) {
@@ -32,7 +27,7 @@ static int32_t BazaarSlot(int32_t resource)
     }
 }
 
-static int32_t HouseGoodRequirement(const BastHouseModel *model,
+static int32_t HouseGoodRequirement(const HouseModel *model,
                                       int32_t slot)
 {
     switch (slot) {
@@ -54,11 +49,11 @@ void BastMajorBlessing(BastBlessingState *state)
         int32_t type = building->buildingType;
 
         if (building->state != BuildingStateInUse ||
-            !((type >= 10 && type <= HousePalatialEstate) || type == Bazaar)) {
+            !((type >= HouseCrudeHut && type <= HousePalatialEstate) || type == Bazaar)) {
             continue;
         }
 
-        if (type >= 10 && type <= HousePalatialEstate) {
+        if (type >= HouseCrudeHut && type <= HousePalatialEstate) {
             int32_t slot;
             for (slot = 0; slot < 12; ++slot) {
                 int32_t requirement;

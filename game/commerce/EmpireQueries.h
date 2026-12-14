@@ -43,7 +43,7 @@ typedef enum EmpireCityType {
     EmpireCityForeign = 6
 } EmpireCityType;
 
-/* EmpireRouteRecord.kind: the map moves a ship sprite along a sea
+/* EmpireRoute.kind: the map moves a ship sprite along a sea
    route (2) and a land sprite along any other. */
 typedef enum EmpireRouteKind {
     EmpireRouteLand = 1,
@@ -53,11 +53,12 @@ typedef enum EmpireRouteKind {
 typedef struct EmpireObjectRecord {
     uint8_t kind;
     uint8_t inUse;
-    uint8_t reserved[2];
+    uint8_t animationFrame;
+    uint8_t reserved;
     int16_t x;
     int16_t y;
-    uint16_t imageWidth;
-    uint16_t imageHeight;
+    int16_t imageWidth;
+    int16_t imageHeight;
     uint16_t imageId;
     uint16_t imageOffset;
     uint8_t reserved2[3];
@@ -103,11 +104,19 @@ typedef struct EmpireTradeAmounts {
     int32_t resource[EmpireResourceCount];
 } EmpireTradeAmounts;
 
-typedef struct EmpireRouteRecord {
-    uint8_t step;
+typedef struct EmpireRoutePoint {
+    int16_t x;
+    int16_t y;
+    uint8_t segment; /* of a path sample: the route point it follows */
+    uint8_t reserved;
+} EmpireRoutePoint;
+
+/* One trade or army route of the native array 0x00776FB0. */
+typedef struct EmpireRoute {
+    uint8_t step;             /* pixels between two path samples */
     uint8_t reserved[3];
-    uint32_t path;
-    uint8_t points[EmpireRoutePointCount * 6];
+    EmpireRoutePoint *path;   /* heap samples along the points */
+    EmpireRoutePoint points[EmpireRoutePointCount];
     int32_t pathLength;
     int32_t pathCapacity;
     int16_t firstObject;
@@ -116,7 +125,7 @@ typedef struct EmpireRouteRecord {
     uint8_t pointCount;
     uint8_t inUse;
     uint8_t reserved2;
-} EmpireRouteRecord;
+} EmpireRoute;
 
 typedef struct EmpireScrollBounds {
     int32_t x;
@@ -202,12 +211,12 @@ bool EmpireEditorFoodKindsValid(
 int32_t EmpireRouteFindForCity(
     const EmpireObjectRecord *objects,
     const EmpireCityRecord *cities,
-    EmpireRouteRecord *routes, int32_t cityId,
+    EmpireRoute *routes, int32_t cityId,
     uint8_t *oursFirst);
 uint32_t EmpireRouteIsSea(
-    const EmpireRouteRecord *routes, int32_t routeKind);
+    const EmpireRoute *routes, int32_t routeKind);
 int32_t EmpireRouteTravelMonths(
-    const EmpireRouteRecord *route);
+    const EmpireRoute *route);
 uint8_t EmpireObjectTradeAmount(
     const EmpireObjectRecord *objects, int32_t objectIndex,
     int32_t resourceKind);

@@ -23,13 +23,13 @@ typedef struct TooltipHoverLive {
     const int32_t *imageFocus; /* 0x007056B8 */
     const int32_t *arrowFocus; /* 0x007056B0 */
     const int32_t *submenuFocus; /* 0x00705698 */
-    const int32_t *focusA0; /* 0x007056A0 */
-    const int32_t *focusA8; /* 0x007056A8 */
-    const int32_t *focus9c; /* 0x0070569C */
+    const int32_t *navigationHover; /* 0x007056A0 */
+    const int32_t *menuFocus; /* 0x007056A8 */
+    const int32_t *topInfoFocus; /* 0x0070569C */
     const int32_t *floodSuppressed; /* 0x00605A3C */
     const int32_t *floodFocusAvailable; /* 0x00605A38 */
     const int32_t *cityPanelMode; /* 0x00F53F78 */
-    const int32_t *suppressImage45; /* 0x00E38EBC */
+    const int32_t *scenarioMode; /* 0x00E38EBC */
     const int32_t *hoverTile; /* 0x00BCA2C4 */
     const int32_t *overlay; /* 0x00E94E0C */
     const int16_t *walkerGrid; /* 0x00B350DC */

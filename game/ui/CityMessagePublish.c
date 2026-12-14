@@ -5,16 +5,9 @@
 #include <stddef.h>
 #include <string.h>
 #include "ui/MessageIds.h"
+#include "ui/CityMessageRecord.h"
 
-_Static_assert(sizeof(MenuMessageRecord)==48 &&
-    offsetof(MenuMessageRecord,kind)==8 &&
-    offsetof(MenuMessageRecord,message)==10 &&
-    offsetof(MenuMessageRecord,sequence)==12 &&
-    offsetof(MenuMessageRecord,read)==14 &&
-    offsetof(MenuMessageRecord,source)==15 &&
-    offsetof(MenuMessageRecord,templateId)==16 &&
-    offsetof(MenuMessageRecord,native26)==38 &&
-    sizeof(CityMessageMediaLayout)==80 &&
+_Static_assert(sizeof(CityMessageMediaLayout)==80 &&
     offsetof(CityMessageMediaLayout,subtype)==2 &&
     offsetof(CityMessageMediaLayout,mediaOffset)==60,
     "native message publication layouts");
@@ -33,28 +26,28 @@ void CityMessagePost(const CityMessagePublishContext *c,
     if(index==-1) return;
     SoundEffectRequest(c->sound,c->soundOperations,9);
     if(*q->popup==0) *c->messageButtonAlert=1;
-    MenuMessageRecord *event=&q->messages[index];
+    CityMessageRecord *event=&q->messages[index];
     int16_t year;
     memcpy(&year,c->currentYear,sizeof(year));
     const uint32_t used=*c->messagesUsed;
-    event->message=(int16_t)message;
-    event->read=0;
-    event->kind=year;
-    event->source=*(const uint8_t *)c->currentMonth;
-    event->first=argument0;
-    event->second=argument1;
+    event->type=(int16_t)message;
+    event->isRead=0;
+    event->year=year;
+    event->month=*(const uint8_t *)c->currentMonth;
+    event->parameter1=argument0;
+    event->parameter2=argument1;
     const uint32_t sequence=*c->nextSequence;
     event->sequence=(int16_t)sequence;
     *c->messagesUsed=used+1;
     *c->newestIndex=index;
     *c->nextSequence=sequence+1;
     uint8_t templated=0;
-    uint8_t *const packet=(uint8_t *)event+16;
+    uint8_t *const packet=(uint8_t *)event->phrases;
     if(parameters==NULL){
         const int16_t missing=-1;
-        event->templateId=missing;
-        memcpy(packet+2,&missing,2);
-        memcpy(packet+4,&missing,2);
+        event->phrases[MessagePhraseBody]=missing;
+        event->phrases[MessagePhraseTitle]=missing;
+        event->phrases[MessagePhraseSubtitle]=missing;
     }else{
         const uint8_t *const source=(const uint8_t *)parameters;
         /* Native forward REP MOVSD(7), MOVSW; overlap order is observable. */
@@ -82,12 +75,12 @@ void CityMessagePost(const CityMessagePublishContext *c,
             event=&q->messages[index];
             *q->shownIndex=index;
             *q->delay=5;
-            event->read=1;
-            const uint32_t month=event->source;
-            *q->year=event->kind;
-            const uint32_t first=event->first;
+            event->isRead=1;
+            const uint32_t month=event->month;
+            *q->year=event->year;
+            const uint32_t first=event->parameter1;
             *q->month=month;
-            const uint32_t second=event->second;
+            const uint32_t second=event->parameter2;
             *q->modalReset=0;
             *q->first=first;
             *q->second=second;

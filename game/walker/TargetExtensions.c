@@ -1,3 +1,4 @@
+#include "walker/WalkerMotionIds.h"
 #include "walker/TargetExtensions.h"
 #include "walker/WalkerActionIds.h"
 #include "walker/WalkerTypeIds.h"
@@ -56,7 +57,7 @@ void CityHealthSweep(const CityHealthSweepLive *c,int32_t rate)
 void WalkerChooseRandomAction(const WalkerRandomActionLive *c,int32_t walker)
 {
     uint8_t action=c->walkers[walker].actionState;
-    uint32_t threshold=action==8?50u:action==19?90u:25u;
+    uint32_t threshold=action==AnimalActionIdle?50u:action==HerdAnimalActionGrazingAlt?90u:25u;
     const RandomGeneratorContext *r=c->random;
     RandomGeneratorValues *v=r->values;
     r->pool[*r->poolIndex]=v->random1_7Bit;

@@ -7,8 +7,8 @@
 #include "building/BuildingTypeIds.h"
 #include "walker/WalkerMotionIds.h"
 _Static_assert(sizeof(BuildingRecord)==264 && offsetof(BuildingRecord,gridOffset)==12,"building layout");
-static int16_t Read46(const BuildingRecord *b){return b->damageRisk;}
-static void Write46(BuildingRecord *b,int16_t v){b->damageRisk=v;}
+static int16_t DamageRiskOf(const BuildingRecord *b){return b->damageRisk;}
+static void SetDamageRisk(BuildingRecord *b,int16_t v){b->damageRisk=v;}
 int32_t MapReduceWallAndBuildingValues(WallServiceLive *c,int32_t x,int32_t y){
     int32_t x0=x-2,y0=y-2,x1=x+2,y1=y+2,n=0,maximum=1000;
     *c->maximum=1000;
@@ -27,10 +27,10 @@ int32_t MapReduceWallAndBuildingValues(WallServiceLive *c,int32_t x,int32_t y){
             if(id>0){
                 id=BuildingFollowLink(c->buildings,id);
                 BuildingRecord *b=&c->buildings[id];
-                maximum=*c->maximum;int16_t v=Read46(b);
+                maximum=*c->maximum;int16_t v=DamageRiskOf(b);
                 if(v>maximum){maximum=v;*c->maximum=v;}
                 reduction=c->models[0x51].serviceReduction;
-                v=(int16_t)((uint16_t)v-(uint16_t)reduction);Write46(b,v);if(v<0)Write46(b,0);
+                v=(int16_t)((uint16_t)v-(uint16_t)reduction);SetDamageRisk(b,v);if(v<0)SetDamageRisk(b,0);
                 if(b->houseSize&&b->housePopulation>0)n++;
             }else if(c->terrain[t]&TerrainFlagWall){
                 int16_t v=c->wallValues[t];if(v>maximum){maximum=v;*c->maximum=v;}
@@ -61,7 +61,7 @@ void MapUpdateUndoTimer(UndoTickLive *c){
 void MapFindShortWaterSpan(BridgeSpanLive *c,int32_t x,int32_t y){
     *c->end=0;*c->length=0;*c->step=0;*c->direction=WalkerDirectionTop;
     int32_t t=*c->origin+y*228+x;*c->start=t;
-    if(!(c->terrain[t]&TerrainFlagWater)||(c->terrain[t]&TerrainMaskBuildingRoad)||MapCardinalNeighborCount(c->terrain,t,4)!=3||MapCardinalNeighborCount(c->terrain,t,0x10000)!=0)return;
+    if(!(c->terrain[t]&TerrainFlagWater)||(c->terrain[t]&TerrainMaskBuildingRoad)||MapCardinalNeighborCount(c->terrain,t,TerrainFlagWater)!=3||MapCardinalNeighborCount(c->terrain,t,TerrainFlagFloodplain)!=0)return;
     int32_t step,dir;
     if(!(c->terrain[t-228]&TerrainFlagWater)){dir=WalkerDirectionBottom;step=228;}
     else if(!(c->terrain[t+1]&TerrainFlagWater)){dir=WalkerDirectionLeft;step=-1;}
@@ -71,14 +71,14 @@ void MapFindShortWaterSpan(BridgeSpanLive *c,int32_t x,int32_t y){
     *c->direction=dir;*c->step=step;*c->length=1;
     for(int i=0;i<4;i++){
         t+=*c->step;++*c->length;uint32_t next=c->terrain[t+*c->step];
-        if(next&1u)return;
+        if(next&TerrainFlagTree)return;
         if((c->terrain[t]&TerrainMaskRoadDeepWater)==TerrainMaskRoadDeepWater)return;
         for(int j=0;j<8;j++){uint8_t v=c->marks[t+c->neighborOffsets[j]];if(v==1||v==3)return;}
-        if(!(next&4u)){
+        if(!(next&TerrainFlagWater)){
             *c->end=t;
-            if(MapCardinalNeighborCount(c->terrain,t,4)!=3||MapCardinalNeighborCount(c->terrain,t,0x10000)!=0)*c->end=0;
+            if(MapCardinalNeighborCount(c->terrain,t,TerrainFlagWater)!=3||MapCardinalNeighborCount(c->terrain,t,TerrainFlagFloodplain)!=0)*c->end=0;
             return;
         }
-        if((next&0x48u)||MapDiagonalNeighborCount(c->terrain,t,4)!=4)return;
+        if((next&(TerrainFlagBuilding|TerrainFlagRoad))||MapDiagonalNeighborCount(c->terrain,t,TerrainFlagWater)!=4)return;
     }
 }

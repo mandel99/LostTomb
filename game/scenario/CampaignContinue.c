@@ -1,3 +1,4 @@
+#include "core/NativeFunctionIds.h"
 #include "scenario/CampaignContinue.h"
 #include "ui/MenuModeIds.h"
 #include "ui/WindowIds.h"
@@ -59,7 +60,7 @@ void CampaignContinue(CampaignContinueState *state,
             const int32_t selected = state->settings->campaignLink;
             if (selected < 0 || selected >= state->index->count) {
                 operations->selectionFailure(operations->userData,
-                    UINT32_C(0x00418220));
+                    ActionCampaignContinue);
                 return;
             }
             state->settings->missionId = (int8_t)
@@ -197,9 +198,9 @@ void MissionAdvance(MissionAdvanceState *state,
                 const BuildingRecord *const building =
                     &state->buildings[index];
                 if (building->buildingType == LargeRoyalTomb) {
-                    state->specialPositions->typeEbX =
+                    state->specialPositions->largeRoyalTombX =
                         (uint16_t)(building->x + 1u);
-                    state->specialPositions->typeEbY =
+                    state->specialPositions->largeRoyalTombY =
                         (uint16_t)(building->y + 17u);
                 }
             }

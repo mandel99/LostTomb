@@ -35,7 +35,7 @@ void MapDesirabilityAddBuilding(const DesirabilityRingContext *c,
 static void AddModel(const DesirabilityRebuildContext *c, int32_t x, int32_t y,
     int32_t size, int32_t type)
 {
-    const BuildingModelRecord *m = (const BuildingModelRecord *)(const void *)c->models + type;
+    const BuildingModelRecord *m = &c->models[type];
     MapDesirabilityAddBuilding(c->rings, x, y, size, m->desirabilityValue,
         m->desirabilityStep, m->desirabilityStepSize, m->desirabilityRange);
 }
@@ -65,7 +65,7 @@ void MapDesirabilityAddTerrain(const DesirabilityRebuildContext *c)
                     AddModel(c, x, y, 1, HouseCrudeHut);
                 else
                     c->footprint[offset] &= 0x7f;
-            } else if (terrain & 0x20) {
+            } else if (terrain & TerrainFlagGarden) {
                 AddModel(c, x, y, 1, Gardens);
             } else if (terrain & TerrainFlagRubble) {
                 MapDesirabilityAddBuilding(c->rings, x, y, 1, -2, 1, 1, 2);
@@ -116,8 +116,8 @@ int32_t MapRingTerrainScore(const DesirabilityRingContext *c,
     return TruncateFtol(score / total * 100.0);
 }
 
-int32_t MapRingTerrainScore800(const DesirabilityRingContext *c,
+int32_t MapRingMeadowScore(const DesirabilityRingContext *c,
     const uint32_t *terrain, int32_t x, int32_t y, int32_t rings)
 {
-    return MapRingTerrainScore(c, terrain, x, y, rings, 0x800);
+    return MapRingTerrainScore(c, terrain, x, y, rings, TerrainFlagMeadow);
 }

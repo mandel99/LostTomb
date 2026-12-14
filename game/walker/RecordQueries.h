@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "walker/WalkerTypeProperties.h"
 #include "walker/WalkerRecord.h"
 #include "core/RingQueue.h"
 #include "military/FormationRecord.h"
@@ -21,10 +22,10 @@ enum {
 void WalkerMovementAdvanceTick(
     WalkerRecord walkers[WalkerRecordCount],
     int32_t walkerId);
-void WalkerStepField4aToward4e(
+void WalkerStepTowardMonumentBuilding(
     WalkerRecord walkers[WalkerRecordCount],
     int32_t walkerId);
-void WalkerStepField4cToward50(
+void WalkerStepTowardMonumentPosition(
     WalkerRecord walkers[WalkerRecordCount],
     int32_t walkerId);
 void TowerSentryMovementTicks(
@@ -75,32 +76,6 @@ _Static_assert(offsetof(WalkerRecord, requestEventId) == 0x132,
     "request_event_id must match the native walker field");
 _Static_assert(offsetof(WalkerRecord, shipOrder) == 0x15c,
     "transport_order_15c must match the native walker field");
-
-typedef struct WalkerTypeProperties {
-    int32_t category;
-    int32_t maximumDamage;
-    int32_t attack;
-    int32_t defense;
-    int32_t missileDefense;
-    int32_t missileAttack;
-    int32_t missileRange;
-    int32_t missileDelay;
-    int32_t speed;
-    int32_t invasionPercentage;
-    int32_t fastRunTileLimit;
-    int32_t activeMoveCallLimit;
-    int32_t modelColumnM;
-    int32_t modelColumnN;
-} WalkerTypeProperties;
-
-/* The walker type rows viewed from their maximumDamage field (0x007090D0),
-   the 56-byte rows the walker contexts bind as walkerTypeStats. */
-static inline const WalkerTypeProperties *WalkerTypeStatsRow(
-    const int32_t *walkerTypeStats, int32_t type)
-{
-    return (const WalkerTypeProperties *)(const void *)((const uint8_t *)(const void *)
-        walkerTypeStats - offsetof(WalkerTypeProperties, maximumDamage)) + type;
-}
 
 typedef struct ServiceRoamingOperations {
     void *userData;
@@ -153,7 +128,7 @@ uint8_t WalkerRouteGetFirstAvailable(
 void FormationCalculateLegionTotals(
     FormationRecord formations[50],
     const WalkerRecord *walkers, int32_t *legionCount,
-    int32_t *lastLegionId, int32_t *kind13Count);
+    int32_t *lastLegionId, int32_t *charioteerFormationCount);
 int32_t FormationAllocateGroup(
     FormationRecord formations[50], uint16_t kind,
     int32_t mode, int32_t orientation, uint16_t x, uint16_t y);
@@ -190,7 +165,7 @@ int32_t WalkerRouteFindFerryOnPath(
     const int16_t *buildingIdGrid, const uint8_t *routePaths,
     const int32_t *directionDeltas, int32_t walkerId,
     int32_t ferryBuildingId);
-int32_t WalkerActionIs6_7_22Or23(
+int32_t WalkerIgnoresOrders(
     const WalkerRecord *walkers, int32_t walkerId);
 int32_t WarshipStrength(
     const WalkerRecord *walkers, int32_t walkerId);
@@ -241,10 +216,10 @@ uint8_t ObeliskWalkerIsWorkingOn(
     const int16_t *buildingTypes, uint32_t walkerType,
     int32_t buildingId);
 int32_t DirectionIsSameOrAdjacent(int32_t first, int32_t second);
-int32_t WalkerFindLinkedType77(
+int32_t WalkerFindTransportOnTile(
     const WalkerRecord *walkers, const int16_t *heads,
     int32_t headIndex);
-int32_t WalkerFindLinkedType78(
+int32_t WalkerFindWarshipOnTile(
     const WalkerRecord *walkers, const int16_t *heads,
     int32_t headIndex);
 uint8_t WalkerHasAnyValueBc(
@@ -278,22 +253,22 @@ void WalkerWaitTick(
 void ProtestorAction(WalkerRecord *walkers,
     int32_t walkerId, const uint8_t *corpseFrameOffsets,
     int32_t corpseImageBase, int32_t protestorImageBase);
-int32_t WalkerFindChainType55(
+int32_t WalkerFindLaborerInChain(
     const WalkerRecord *walkers, int32_t walkerId,
     int32_t *depth);
 int32_t WalkerChainCount(
     const WalkerRecord *walkers, const int16_t *walkerIds,
     int32_t gridOffset);
-int32_t WalkerNthActivePlayerType78(
+int32_t WalkerNthActivePlayerWarship(
     const WalkerRecord *walkers, int32_t ordinal,
     uint8_t currentPlayer);
 void WalkerCountActiveTransportTypes(
     const WalkerRecord *walkers, int32_t *count);
 void WalkerRecountPlayerNavalTypes(
     const WalkerRecord *walkers, uint32_t currentPlayer,
-    uint8_t *type77Count, uint8_t *type78Count,
-    uint8_t *flaggedType78Count);
-void WalkerSaveType78Sources(
+    uint8_t *transportShipCount, uint8_t *warshipCount,
+    uint8_t *readyWarshipCount);
+void WalkerSaveWarshipSources(
     WalkerRecord *walkers);
 uint8_t AnimalIsAmphibiousClimate(
     uint8_t isPrey, uint8_t climate, int16_t predatorKind,

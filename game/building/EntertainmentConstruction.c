@@ -1,3 +1,4 @@
+#include "assets/ImageGroups.h"
 #include "building/EntertainmentConstruction.h"
 #include "map/TerrainFlags.h"
 
@@ -195,10 +196,10 @@ uint32_t EntertainmentBuildBooth(
     *c->placedCount = 1;
     id = (uint32_t)BuildingAllocate(c->allocation, owner, Booth,
         bx, by, 0, 0);
-    image = s->groups[383].firstImage;
+    image = s->groups[ImageGroupBooth].firstImage;
     s->buildings[id].venueHasPlaza = 1;
     s->buildings[id].venueGridOffset = tile;
-    MapPlaceSurfaceSquare(s, (uint16_t)id, bx, by, 1, 1, image, 8);
+    MapPlaceSurfaceSquare(s, (uint16_t)id, bx, by, 1, 1, image, TerrainFlagBuilding);
     (void)MapBuildingUndoCapture(s->undo, (int32_t)id);
     PublishPlaza(c, tile, EntertainmentBooth, (uint16_t)id);
     return 1;
@@ -227,7 +228,7 @@ uint32_t EntertainmentBuildBandstand(
     RestorePreview(c);
     *c->placedCount = 1;
     /* Native valid callers use even view orientations 0..6 and rotation0/1. */
-    VenueOrientationImages(*s->orientation, &s->groups[361].firstImage,
+    VenueOrientationImages(*s->orientation, &s->groups[ImageGroupVenueRoad].firstImage,
         (int32_t)rotation, &firstImage, &secondImage);
     first = (uint32_t)BuildingAllocate(c->allocation,
         *c->allocation->currentPlayer, Bandstand, bx, by, 0, 0);
@@ -235,24 +236,24 @@ uint32_t EntertainmentBuildBandstand(
     s->buildings[first].venueOrientation = (int32_t)rotation;
     s->buildings[first].venueGridOffset = tile;
     MapPlaceSurfaceSquare(s, (uint16_t)first, bx, by,
-        1, 1, (uint32_t)firstImage, 8);
+        1, 1, (uint32_t)firstImage, TerrainFlagBuilding);
     (void)MapBuildingUndoCapture(s->undo, (int32_t)first);
     sx = Add32(bx, rotation != 0 ? 1u : 0u);
     sy = Add32(by, rotation != 0 ? 0u : 1u);
     second = (uint32_t)BuildingAllocate(c->allocation,
         *c->allocation->currentPlayer, Bandstand, sx, sy, 0, 0);
     MapPlaceSurfaceSquare(s, (uint16_t)second, sx, sy,
-        1, 1, (uint32_t)secondImage, 8);
+        1, 1, (uint32_t)secondImage, TerrainFlagBuilding);
     s->buildings[second].venueGridOffset = tile;
     s->buildings[first].venueOrientation = (int32_t)rotation;
     s->buildings[second].venueHasPlaza = 0;
     (void)MapBuildingUndoCapture(s->undo, (int32_t)second);
     booth = (uint32_t)BuildingAllocate(c->allocation,
         *c->allocation->currentPlayer, Booth, cx, cy, 0, 0);
-    image = s->groups[383].firstImage;
+    image = s->groups[ImageGroupBooth].firstImage;
     s->buildings[booth].venueHasPlaza = 0;
     s->buildings[booth].venueGridOffset = tile;
-    MapPlaceSurfaceSquare(s, (uint16_t)booth, cx, cy, 1, 1, image, 8);
+    MapPlaceSurfaceSquare(s, (uint16_t)booth, cx, cy, 1, 1, image, TerrainFlagBuilding);
     (void)MapBuildingUndoCapture(s->undo, (int32_t)booth);
     s->buildings[first].nextPartBuildingId = (int16_t)second;
     s->buildings[second].prevPartBuildingId = (int16_t)first;
@@ -293,19 +294,19 @@ uint32_t EntertainmentBuildPavilion(
     *c->placedCount = 1;
     pavilion = (uint32_t)BuildingAllocate(c->allocation, owner, Pavilion,
         px, py, 0, 0);
-    image = s->groups[317].firstImage;
+    image = s->groups[ImageGroupPavilion].firstImage;
     s->buildings[pavilion].venueHasPlaza = 1;
     s->buildings[pavilion].venueGridOffset = tile;
-    MapPlaceSurfaceSquare(s, (uint16_t)pavilion, px, py, 2, 2, image, 8);
+    MapPlaceSurfaceSquare(s, (uint16_t)pavilion, px, py, 2, 2, image, TerrainFlagBuilding);
     (void)MapBuildingUndoCapture(s->undo, (int32_t)pavilion);
     booth = (uint32_t)BuildingAllocate(c->allocation,
         *c->allocation->currentPlayer, Booth, cx, cy, 0, 0);
-    image = s->groups[383].firstImage;
+    image = s->groups[ImageGroupBooth].firstImage;
     s->buildings[booth].venueHasPlaza = 0;
     s->buildings[booth].venueGridOffset = tile;
-    MapPlaceSurfaceSquare(s, (uint16_t)booth, cx, cy, 1, 1, image, 8);
+    MapPlaceSurfaceSquare(s, (uint16_t)booth, cx, cy, 1, 1, image, TerrainFlagBuilding);
     (void)MapBuildingUndoCapture(s->undo, (int32_t)booth);
-    VenueOrientationImages(*s->orientation, &s->groups[361].firstImage,
+    VenueOrientationImages(*s->orientation, &s->groups[ImageGroupVenueRoad].firstImage,
         (int32_t)rotation, &firstImage, &secondImage);
     first = (uint32_t)BuildingAllocate(c->allocation,
         *c->allocation->currentPlayer, Bandstand, bx, by, 0, 0);
@@ -313,14 +314,14 @@ uint32_t EntertainmentBuildPavilion(
     s->buildings[first].venueOrientation = (int32_t)rotation;
     s->buildings[first].venueGridOffset = tile;
     MapPlaceSurfaceSquare(s, (uint16_t)first, bx, by,
-        1, 1, (uint32_t)firstImage, 8);
+        1, 1, (uint32_t)firstImage, TerrainFlagBuilding);
     (void)MapBuildingUndoCapture(s->undo, (int32_t)first);
     sx = Add32(bx, rotation != 0 ? 1u : 0u);
     sy = Add32(by, rotation != 0 ? 0u : 1u);
     second = (uint32_t)BuildingAllocate(c->allocation,
         *c->allocation->currentPlayer, Bandstand, sx, sy, 0, 0);
     MapPlaceSurfaceSquare(s, (uint16_t)second, sx, sy,
-        1, 1, (uint32_t)secondImage, 8);
+        1, 1, (uint32_t)secondImage, TerrainFlagBuilding);
     s->buildings[second].venueHasPlaza = 0;
     s->buildings[second].venueGridOffset = tile;
     s->buildings[first].venueOrientation = (int32_t)rotation;

@@ -58,8 +58,8 @@ const char *EventSummaryText(const EventSummaryContext *c,
         }
     }
     *c->currentText = saved;
-    if ((e->flags & 1u) == 0) {
-        if ((e->flags & 0x10u) == 0) {
+    if ((e->flags & EventFlagChainOnly) == 0) {
+        if ((e->flags & EventFlagByFavour) == 0) {
             snprintf(head, sizeof head, "%s ", month);
         } else {
             snprintf(head, sizeof head, "** ");

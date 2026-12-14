@@ -1,6 +1,7 @@
 #include "runtime/PlacementDestructors.h"
 
 #include "monuments/MonumentObjects.h"
+#include "monuments/MonumentVtableIds.h"
 #include "runtime/PlatformMeasureSpeed.h"
 
 #include <stddef.h>
@@ -30,21 +31,21 @@ static void DestroyEmptyElements(void *base, int32_t count)
 /* Complete typed C translation of Pharaoh.exe 0x004E5290. */
 void PlacementBaseDestroy(void *object)
 {
-    SetVtable(object, 0x0056F698u);
+    SetVtable(object, MonumentBaseVtable);
     DestroyEmptyElements(&((MonumentObjectHeader *) object)->basePart, 1);
 }
 
 /* Complete typed C translation of Pharaoh.exe 0x00545FA0. */
 void PlacementExtendedBaseDestroy(void *object)
 {
-    SetVtable(object, 0x005701A0u);
+    SetVtable(object, RoyalTombBaseVtable);
     PlacementBaseDestroy(object);
 }
 
 /* Complete typed C translation of Pharaoh.exe 0x00401390. */
 void PlacementDestroyAbuSimbel(void *object)
 {
-    SetVtable(object, 0x0056F438u);
+    SetVtable(object, AbuSimbelVtable);
     DestroyEmptyElements(((AbuSimbelObject *) object)->parts, 16);
     PlacementBaseDestroy(object);
 }
@@ -52,7 +53,7 @@ void PlacementDestroyAbuSimbel(void *object)
 /* Complete typed C translation of Pharaoh.exe 0x0040D780. */
 void PlacementDestroyLibrary(void *object)
 {
-    SetVtable(object, 0x0056F48Cu);
+    SetVtable(object, LibraryVtable);
     DestroyEmptyElements(((LibraryObject *) object)->parts, 25);
     PlacementBaseDestroy(object);
 }
@@ -60,7 +61,7 @@ void PlacementDestroyLibrary(void *object)
 /* Complete typed C translation of Pharaoh.exe 0x00416F00. */
 void PlacementDestroyCaesareum(void *object)
 {
-    SetVtable(object, 0x0056F4DCu);
+    SetVtable(object, CaesareumVtable);
     DestroyEmptyElements(((CaesareumObject *) object)->parts, 9);
     PlacementBaseDestroy(object);
 }
@@ -68,7 +69,7 @@ void PlacementDestroyCaesareum(void *object)
 /* Complete typed C translation of Pharaoh.exe 0x004E6530. */
 void PlacementDestroyLighthouse(void *object)
 {
-    SetVtable(object, 0x0056F6E8u);
+    SetVtable(object, LighthouseVtable);
     DestroyEmptyElements(((LighthouseObject *) object)->parts, 2);
     PlacementBaseDestroy(object);
 }
@@ -76,7 +77,7 @@ void PlacementDestroyLighthouse(void *object)
 /* Complete typed C translation of Pharaoh.exe 0x00545630. */
 void PlacementDestroySmallRoyalTomb(void *object)
 {
-    SetVtable(object, 0x00570160u);
+    SetVtable(object, SmallRoyalTombVtable);
     DestroyEmptyElements(((SmallRoyalTombObject *) object)->parts, 167);
     PlacementExtendedBaseDestroy(object);
 }
@@ -84,7 +85,7 @@ void PlacementDestroySmallRoyalTomb(void *object)
 /* Complete typed C translation of Pharaoh.exe 0x0054F360. */
 void PlacementDestroyGrandRoyalTomb(void *object)
 {
-    SetVtable(object, 0x005701E8u);
+    SetVtable(object, GrandRoyalTombVtable);
     DestroyEmptyElements(((GrandRoyalTombObject *) object)->parts, 513);
     PlacementExtendedBaseDestroy(object);
 }
@@ -92,7 +93,7 @@ void PlacementDestroyGrandRoyalTomb(void *object)
 /* Complete typed C translation of Pharaoh.exe 0x00555D70. */
 void PlacementDestroyLargeRoyalTomb(void *object)
 {
-    SetVtable(object, 0x00570228u);
+    SetVtable(object, LargeRoyalTombVtable);
     DestroyEmptyElements(((LargeRoyalTombObject *) object)->parts, 437);
     PlacementExtendedBaseDestroy(object);
 }
@@ -100,7 +101,7 @@ void PlacementDestroyLargeRoyalTomb(void *object)
 /* Complete typed C translation of Pharaoh.exe 0x00558AD0. */
 void PlacementDestroyMediumRoyalTomb(void *object)
 {
-    SetVtable(object, 0x00570268u);
+    SetVtable(object, MediumRoyalTombVtable);
     DestroyEmptyElements(((MediumRoyalTombObject *) object)->parts, 158);
     PlacementExtendedBaseDestroy(object);
 }

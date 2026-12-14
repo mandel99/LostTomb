@@ -67,7 +67,7 @@ typedef struct OverlayColumnContext {
     int32_t *activeImage;               /* 0x00D3B5C0 */
     const int32_t *orientation;          /* 0x00BCA2E0 */
     const int32_t (*partOffsets)[2];    /* 0x005D1FF8 */
-    const uint8_t *houseFoodTypes;     /* 0x0070CDF4 DWORD, stride 0x58 by house level */
+    const HouseModel *houseModels; /* 0x0070CDCC */
     const int32_t *coinImageBase;      /* 0x00F56A34 */
     void *userData;
     uint8_t (*isFarm)(void *userData, int32_t building);              /* 0x00488030 AL */

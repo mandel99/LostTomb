@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "rendering/TempleComplexPreviewLive.h"
 #include "building/TypeQueries.h"
 
@@ -94,14 +95,14 @@ void TempleComplexPreviewLive(const TempleComplexPreviewLiveState *c,int32_t typ
     int blocked=0;
     for(int row=0;row<7;++row)for(int col=0;col<13;++col){
         int32_t x,y;Footprint(c,bx,by,doubled,row,col,&x,&y);
-        if(c->terrain[Grid(c,x,y)]&UINT32_C(0xeeffd77f))blocked=1;
+        if(c->terrain[Grid(c,x,y)]&TerrainMaskNotClearOrFloodplain)blocked=1;
     }
     int force=Locked(c);
     if(force||blocked){
         for(int row=0;row<7;++row)for(int col=0;col<13;++col){
             int32_t x,y,tx,ty;Footprint(c,bx,by,Mul(*c->rotation,2),row,col,&x,&y);
             int32_t i=Grid(c,x,y);Project(c,x,y,&tx,&ty);
-            uint32_t mask=force||(c->terrain[i]&UINT32_C(0xeeffd77f))?UINT32_C(0xfffff863):UINT32_C(0x1fe3);
+            uint32_t mask=force||(c->terrain[i]&TerrainMaskNotClearOrFloodplain)?UINT32_C(0xfffff863):UINT32_C(0x1fe3);
             (void)ImageDrawMasked(c->images,*c->ghostImage,tx,ty,mask);
         }
         return;

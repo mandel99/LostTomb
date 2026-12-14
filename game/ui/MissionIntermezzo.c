@@ -1,3 +1,4 @@
+#include "core/NativeFunctionIds.h"
 #include "ui/MissionIntermezzo.h"
 
 enum {
@@ -15,7 +16,7 @@ void MissionChoiceHandleInput(
     const int32_t selected = state->settings->campaignLink;
     if (selected < 0 || selected >= state->index->count) {
         operations->selectionFailure(operations->userData,
-            UINT32_C(0x00419090));
+            FunctionIconRowPick);
         return;
     }
 

@@ -2,6 +2,8 @@
 
 #include <stdint.h>
 
+#include "walker/WalkerTypeProperties.h"
+#include "events/EventQueries.h"
 #include "runtime/RandomGenerator.h"
 #include "military/FormationRecord.h"
 #include "walker/WalkerRecord.h"
@@ -22,7 +24,7 @@ typedef struct InvasionLaunchOperations {
 } InvasionLaunchOperations;
 
 typedef struct InvasionLaunchContext {
-    uint8_t *events;                     /* 0x00785D74, stride 0x7C */
+    ScenarioEvent *events;               /* 0x00785D74 */
     const int32_t *eventCount;          /* 0x00785D70 */
     int16_t *invasionCounter;           /* 0x00775900, 1..32000 */
     const int16_t *pointX, *pointY;    /* 0x00784BC0/0x00784BE0, [16]: land 0..7, sea 8..15 */
@@ -34,9 +36,7 @@ typedef struct InvasionLaunchContext {
     const uint32_t *terrain;             /* 0x00AF598C */
     const int32_t *difficulty;           /* 0x00E39080 */
     const int32_t *difficultyPercent;   /* 0x005D19B0 */
-    const int32_t *enemyPercentA, *enemyPercentB, *enemyPercentC; /* 0x00709A90/0x00709A58/0x00709AC8 */
-    const int32_t *kingdomPercentA, *kingdomPercentB, *kingdomPercentC; /* 0x00709CC0/0x00709CF8/0x00709D30 */
-    const int32_t *percent;      /* 0x0070A698 */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     WalkerRecord *walkers;                    /* 0x00BCD5F8, stride 0x184 */
     FormationRecord *formations;           /* 0x00BCB9C8 */
     const int32_t *month;                /* 0x0078D7C0 */

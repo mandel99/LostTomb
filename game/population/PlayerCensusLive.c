@@ -1,3 +1,4 @@
+#include "religion/GodIds.h"
 #include "population/PlayerCensusLive.h"
 #include "core/PercentageScale.h"
 #include <stddef.h>
@@ -43,11 +44,11 @@ int32_t PopulationRatioPenalty(const PlayerCensusLive *c)
     return (pct>=10)-3;
 }
 /* 0x004E8DB0 */
-void PopulationUpdateHouseNativeE4(const PlayerCensusLive *c)
+void PopulationUpdateHouseCrimeRisk(const PlayerCensusLive *c)
 {
     const CityRecord *p=&c->players[*c->currentPlayer];
     int32_t adjustment=Sub(80,p->happiness)/5, extra=0;
-    if(p->templeComplexPlaced!=0 && BuildingGroupIndex(c->buildings,p->templeComplexBuildingId)==1) {
+    if(p->templeComplexPlaced!=0 && BuildingGroupIndex(c->buildings,p->templeComplexBuildingId)==Ra) {
         p=&c->players[*c->currentPlayer];
         if(TempleUpgradePresent(c->buildings,p->templeComplexBuildingId,1)) extra=-2;
     }

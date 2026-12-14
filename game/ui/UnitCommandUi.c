@@ -32,8 +32,8 @@ static uint8_t TerrainByte(const NativeOrderLineContext *c,uint32_t tile)
 static int LandClear(const NativeOrderLineContext *c,uint32_t tile)
 {
     const uint32_t flags=c->terrain[tile];
-    if((flags&0x40u)!=0)return 1;
-    if((flags&4u)!=0)return 0;
+    if((flags&TerrainFlagRoad)!=0)return 1;
+    if((flags&TerrainFlagWater)!=0)return 0;
     static const int32_t delta[8]={-228,228,1,-1,-227,-229,229,227};
     for(uint32_t i=0;i<8;++i)
         if((TerrainByte(c,tile+(uint32_t)delta[i])&4u)!=0)return 0;

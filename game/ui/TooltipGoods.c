@@ -1,3 +1,4 @@
+#include "commerce/ResourceIds.h"
 #include "ui/TooltipGoods.h"
 
 #include <stdint.h>
@@ -66,17 +67,17 @@ static void DrawSmallBox(const TooltipGoodsDrawing *drawing,
 static int32_t WalkerGoodsText(uint8_t goods, int32_t *group)
 {
     *group = TooltipWalkerTextGroup;
-    if (goods == 1) {
+    if (goods == Grain) {
         *group = TooltipWalkerGrainTextGroup;
         return 3;
     }
-    if (goods == 2) return 5;
-    if (goods == 3) return 6;
-    if (goods == 12) return 18;
-    if (goods == 13) return 19;
-    if (goods >= 14 && goods <= 25) return (int32_t)goods + 9;
-    if (goods >= 26 && goods <= 29) return (int32_t)goods + 13;
-    if (goods >= 30 && goods <= 34) return (int32_t)goods + 26;
+    if (goods == Meat) return 5;
+    if (goods == Lettuce) return 6;
+    if (goods == Bricks) return 18;
+    if (goods == Pottery) return 19;
+    if (goods >= Barley && goods <= Limestone) return (int32_t)goods + 9;
+    if (goods >= Granite && goods <= Copper) return (int32_t)goods + 13;
+    if (goods >= Sandstone && goods <= Lamps) return (int32_t)goods + 26;
     if ((int32_t)goods - 50 < 8) return (int32_t)goods - 40;
     return (int32_t)goods - 10;
 }

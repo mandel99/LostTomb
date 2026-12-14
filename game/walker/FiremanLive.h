@@ -26,7 +26,7 @@ typedef struct FiremanLive {
     const int32_t *resultY; /* 0x00D3B4E0 */
     int32_t *distanceX; /* 0x00D3B4FC */
     int32_t *distanceY; /* 0x00D3B4F8 */
-    const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     const int16_t *buildingIds; /* 0x00B4E6FC */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
     const uint8_t *corpseOffsets; /* 0x005D048C */

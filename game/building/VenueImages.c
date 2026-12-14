@@ -1,3 +1,5 @@
+#include "assets/ImageGroups.h"
+#include "map/TerrainFlags.h"
 #include "building/VenueImages.h"
 #include "map/RotatedBuildings.h"
 #include <stddef.h>
@@ -36,12 +38,12 @@ void MapPublishVenueAdjacentImages(MapSurfaceContext *s,
     const int32_t direction=s->buildings[id].venueOrientation;
     const int32_t linked=s->buildings[id].nextPartBuildingId;
     int32_t first=id,second;
-    VenueOrientationImages(*s->orientation,&s->groups[361].firstImage,
+    VenueOrientationImages(*s->orientation,&s->groups[ImageGroupVenueRoad].firstImage,
         direction,&first,&second);
     const int32_t nextX=direction==0?x:(int32_t)((uint32_t)x+1u);
     const int32_t nextY=direction==0?(int32_t)((uint32_t)y+1u):y;
-    MapPlaceSurfaceSquare(s,(uint16_t)id,x,y,1,1,(uint32_t)first,8);
-    MapPlaceSurfaceSquare(s,(uint16_t)linked,nextX,nextY,1,1,(uint32_t)second,8);
+    MapPlaceSurfaceSquare(s,(uint16_t)id,x,y,1,1,(uint32_t)first,TerrainFlagBuilding);
+    MapPlaceSurfaceSquare(s,(uint16_t)linked,nextX,nextY,1,1,(uint32_t)second,TerrainFlagBuilding);
 }
 
 static void PublishAdjacent(void *data,int32_t id,int32_t x,int32_t y)

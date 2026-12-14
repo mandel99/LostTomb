@@ -46,7 +46,7 @@ uint8_t FerryGhostScan(const FerryGhostContext *c,
                 int32_t image;
                 o->tileToPixel(o->userData, tx, ty, &gx, &gy);
                 *c->drawMask = 0x1fe3;
-                image = c->imageGroups[*c->ghostGroup][1] + *c->ghostOffset
+                image = c->imageGroups[c->landing->imageGroup][1] + c->landing->imageOffset
                     + CityViewRelativeDirection(facing, *c->viewOrientation);
                 o->drawImage(o->userData, image, gx, gy);
                 o->drawTop(o->userData, image, gx, gy);
@@ -73,7 +73,7 @@ uint8_t FerryGhostScan(const FerryGhostContext *c,
 
 static int32_t GhostImage(const FerryGhostContext *c, int32_t direction)
 {
-    return c->imageGroups[*c->ghostGroup][1] + *c->ghostOffset
+    return c->imageGroups[c->landing->imageGroup][1] + c->landing->imageOffset
         + CityViewRelativeDirection(direction, *c->viewOrientation);
 }
 

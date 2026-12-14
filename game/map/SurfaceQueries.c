@@ -67,11 +67,11 @@ bool MapPlazaSquareFits(const uint32_t *terrain,
     for (index = 0; index < 3; ++index) {
         const int32_t neighbour = tile + delta[index];
         const uint32_t flags = terrain[neighbour];
-        if ((flags & 0x40u) != 0) ++score;
+        if ((flags & TerrainFlagRoad) != 0) ++score;
         if ((propertyFlags[neighbour] & 0x80u) == 0) --score;
-        if ((flags & 4u) != 0) --score;
-        if ((flags & 8u) != 0) --score;
-        if ((flags & 0x100u) != 0) --score;
+        if ((flags & TerrainFlagWater) != 0) --score;
+        if ((flags & TerrainFlagBuilding) != 0) --score;
+        if ((flags & TerrainFlagCanal) != 0) --score;
         if (imageIds[neighbour] != 0) --score;
     }
     return score == 3u;

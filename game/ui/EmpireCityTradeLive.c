@@ -11,8 +11,8 @@ _Static_assert(sizeof(EmpireCityRecord)==0x6a &&
     offsetof(EmpireCityRecord,isOpen)==5 &&
     offsetof(EmpireCityRecord,costToOpen)==0x4e,"native empire city");
 _Static_assert(sizeof(EmpireTradeAmounts)==0x90 &&
-    sizeof(EmpireRouteRecord)==0x144 &&
-    offsetof(EmpireRouteRecord,kind)==0x140,"native trade tables");
+    sizeof(EmpireRoute)==0x144 &&
+    offsetof(EmpireRoute,kind)==0x140,"native trade tables");
 
 static int32_t Add(int32_t a,int32_t b) { return (int32_t)((uint32_t)a+(uint32_t)b); }
 static int32_t Mul100(int32_t a) { return (int32_t)((uint32_t)a*100u); }

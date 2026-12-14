@@ -66,7 +66,7 @@ void ConstructionPaintPavedRoads(const SurfacePaintContext *c,
                     /* Native47B8E0 writes full EAX0/1 on every path;
                      * widening its logical-byte C result is therefore exact
                      * at this native TEST EAX consumer. */
-                    if ((flags & 0x40u) != 0 && (flags & 0xcu) == 0 &&
+                    if ((flags & TerrainFlagRoad) != 0 && (flags & (TerrainFlagWater|TerrainFlagBuilding)) == 0 &&
                         s->buildingIds[cell] == 0 &&
                         MapTileIsBuildableForEditorAt(
                             s->map->terrain, s->heightValues, (int32_t)cell) != 0) {
@@ -108,7 +108,7 @@ void ConstructionPaintGardens(const SurfacePaintContext *c,
                     c->entryPoints, (int32_t)x, (int32_t)y,
                     (int32_t)x, (int32_t)y) == 0) {
                 ++*c->placedCount;
-                s->map->terrain[cell] |= 0x20u;
+                s->map->terrain[cell] |= TerrainFlagGarden;
             }
             ++cell;
         }

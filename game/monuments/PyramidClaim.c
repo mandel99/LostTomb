@@ -1,3 +1,5 @@
+#include "walker/WalkerMotionIds.h"
+#include "walker/WalkerActionIds.h"
 #include "monuments/ProgressReports.h"
 #include "walker/WalkerTypeIds.h"
 
@@ -14,26 +16,26 @@ uint8_t PyramidWorkerClaimActive(PyramidSummaryContext *c,
     w = &c->walkers[worker];
     if (!w->state) goto clear;
     state = w->actionState;
-    if (state == 6 || state == 7) state = w->actionStateBeforeWait;
+    if (state == WalkerActionOnFerry || state == WalkerActionWaitingForFerry) state = w->actionStateBeforeWait;
     switch (w->type) {
-    case Carpenter: return state == 9 || state == 12 || state == 10;
-    case Bricklayer: return state == 10 || state == 13 || state == 15 ||
-        state == 12 || state == 14 || state == 11;
+    case Carpenter: return state == CarpenterActionGoingToSite || state == CarpenterActionOnRamp || state == CarpenterActionWorking;
+    case Bricklayer: return state == BricklayerActionGoingToSite || state == BricklayerActionOnRamp || state == BricklayerActionTravelling ||
+        state == BricklayerActionWorking || state == BricklayerActionSelectingPiece || state == BricklayerActionWaiting;
     case StoneMason:
         if (PyramidAvailableWorkerSlot(c->buildings, building,
             (uint32_t)*c->style, c->descriptorCounts, c->descriptors))
             goto clear;
-        if (state == 9 || state == 13 || state == 15 || state == 11 ||
-            state == 14 || state == 16) return 1;
-        if (state == 10) {
+        if (state == StonemasonActionGoingToSite || state == StonemasonActionOnRamp || state == StonemasonActionTravelling || state == StonemasonActionWorking ||
+            state == StonemasonActionSelectingPiece || state == StonemasonActionArrivingAtPiece) return 1;
+        if (state == StonemasonActionWaiting) {
             if (c->tileBuildingIds[w->destinationGridOffset] == building)
                 return 1;
             goto clear;
         }
         return 0;
-    case Laborer: return state == 15 || state == 16 || state == 17 ||
-        state == 30 || state == 18 || state == 19 || state == 20 ||
-        state == 21 || state == 29 || state == 22;
+    case Laborer: return state == LaborerActionGoingToStorage || state == LaborerActionAtStorage || state == LaborerActionHaulingToPyramid ||
+        state == LaborerActionWaitingForTeam || state == LaborerActionWaitingForMason || state == LaborerActionOnPyramidRamp || state == LaborerActionTravellingOnPyramid ||
+        state == LaborerActionCrossingToLevel || state == LaborerActionResting || state == LaborerActionWaitingOnLevel;
     default: return 0;
     }
 clear:

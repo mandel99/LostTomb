@@ -1,3 +1,4 @@
+#include "walker/WalkerMotionIds.h"
 #include "ui/WalkerPhraseLive.h"
 #include "walker/WalkerActionIds.h"
 #include "commerce/ResourceIds.h"
@@ -11,9 +12,6 @@
 #include "commerce/TradeIds.h"
 #include "scenario/PlayerRecord.h"
 
-_Static_assert(sizeof(WalkerPhraseTrader)==106 &&
-    offsetof(WalkerPhraseTrader,route)==4 &&
-    offsetof(WalkerPhraseTrader,imports)==42,"native external trader view");
 _Static_assert(sizeof(WalkerPhraseResource)==88,"native resource stride");
 _Static_assert(sizeof(WalkerRecord)==388 &&
     offsetof(WalkerRecord,phraseCounter)==0x7c &&
@@ -200,18 +198,18 @@ uint32_t WalkerPhraseTradeCanExport(const WalkerPhraseContext *c,
     uint32_t owner,int32_t trader,int32_t resource)
 {
     const volatile CityRecord *const p=&c->players[owner];
-    if(TradeState(p,resource)!=2 && TradeState(p,resource)!=TradeStatusExportSurplus)return 0;
-    if(resource==Unused27 || resource<0 || resource>=36)return 0;
-    const uint32_t table=(uint32_t)resource+(uint32_t)c->traders[trader].route*36u;
+    if(TradeState(p,resource)!=TradeStatusExport && TradeState(p,resource)!=TradeStatusExportSurplus)return 0;
+    if(resource==UnusedResource || resource<ResourceNone || resource>=ResourceStorableEnd)return 0;
+    const uint32_t table=(uint32_t)resource+(uint32_t)c->traders[trader].routeId*36u;
     const int32_t quota=AdjustedQuota(c,c->routeLimits[table]);
     if(trader!=0){
-        const uint32_t fresh=(uint32_t)resource+(uint32_t)c->traders[trader].route*36u;
+        const uint32_t fresh=(uint32_t)resource+(uint32_t)c->traders[trader].routeId*36u;
         if(c->routeTraded[fresh]>=quota)return 0;
     }
     const int32_t stock=p->resourcesStored[resource];
     if(TradeState(p,resource)==TradeStatusExport){if(stock<=(int32_t)p->tradeAmountHundreds[resource]*100)return 0;}
     else if(stock<=c->exportKeep[resource])return 0;
-    if(trader!=0 && c->traders[trader].exports[resource]==0)return 0;
+    if(trader!=0 && c->traders[trader].buys[resource]==0)return 0;
     return 1;
 }
 uint32_t WalkerPhraseTradeCanImport(const WalkerPhraseContext *c,
@@ -219,12 +217,12 @@ uint32_t WalkerPhraseTradeCanImport(const WalkerPhraseContext *c,
 {
     if(Player(c)->treasury<=-5000)return 0;
     const volatile CityRecord *const p=&c->players[owner];
-    if(TradeState(p,resource)!=1 && TradeState(p,resource)!=TradeStatusImportAsNeeded)return 0;
-    if(resource==Unused27 || resource<0 || resource>=36)return 0;
-    if(c->traders[trader].imports[resource]==0)return 0;
-    const uint32_t table=(uint32_t)resource+(uint32_t)c->traders[trader].route*36u;
+    if(TradeState(p,resource)!=TradeStatusImport && TradeState(p,resource)!=TradeStatusImportAsNeeded)return 0;
+    if(resource==UnusedResource || resource<ResourceNone || resource>=ResourceStorableEnd)return 0;
+    if(c->traders[trader].sells[resource]==0)return 0;
+    const uint32_t table=(uint32_t)resource+(uint32_t)c->traders[trader].routeId*36u;
     const int32_t quota=AdjustedQuota(c,c->routeLimits[table]);
-    const uint32_t fresh=(uint32_t)resource+(uint32_t)c->traders[trader].route*36u;
+    const uint32_t fresh=(uint32_t)resource+(uint32_t)c->traders[trader].routeId*36u;
     if(c->routeTraded[fresh]>=quota)return 0;
     const int32_t stock=p->resourcesStored[resource];
     if(resource<Grain)return 0;
@@ -263,7 +261,7 @@ uint32_t WalkerPhraseStorageCanImport(const WalkerPhraseContext *c,
     if((int16_t)c->walkers[walker].carriedAmount>=8)return 0;
     const uint32_t slot=c->buildings[node].storageId;
     int32_t eligible=0;
-    for(int32_t resource=Grain;resource<36;++resource){
+    for(int32_t resource=Grain;resource<ResourceStorableEnd;++resource){
         const uint8_t policy=c->storages[slot].resourceState[resource];
         if(policy!=1 && policy!=3 &&
             CityUndoStorageLimitExceeded(c->buildings,c->storages,building,0,resource)==0 &&
@@ -365,9 +363,9 @@ WalkerPhraseStatus WalkerPhraseUpdate(const WalkerPhraseContext *c,int32_t id)
     case Hunter:return Commit(c,w,w->actionState==HunterActionReturning);
     case FishingBoat:
         state=w->actionState;
-        if(state==8 || state==12)return Commit(c,w,2);
-        if(state==9 || state==10)return Commit(c,w,0);
-        if(state==11 || state==13)return Commit(c,w,1);
+        if(state==FishingBoatActionWaiting || state==FishingBoatActionUnloading)return Commit(c,w,2);
+        if(state==FishingBoatActionSailing || state==FishingBoatActionFishing)return Commit(c,w,0);
+        if(state==FishingBoatActionToWharf || state==FishingBoatActionReturning)return Commit(c,w,1);
         goto existing;
     case Laborer:
         state=w->actionState;

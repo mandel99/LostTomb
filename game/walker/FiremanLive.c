@@ -72,7 +72,7 @@ void WalkerFiremanActionLive(const FiremanLive *c)
 {
     WalkerRecord *w = Current(c);
     const int32_t homeId = w->buildingId;
-    const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    const int32_t speed = c->walkerTypes[w->type].speed;
     const BuildingRecord *home = &c->buildings[homeId];
     int32_t direction, group;
 

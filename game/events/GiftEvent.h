@@ -11,6 +11,10 @@
    links onTooLate; each then sets 9, after which it does nothing. The
    notice stages 1 to 5 stay numeric. */
 typedef enum GiftState {
+    /* A notice with the alternative phrase counts one state lower. */
+    GiftStateOffered = 2,
+    GiftStateReminded = 4,
+    GiftStateLastNoticeAlternative = 5,
     GiftStateAccepted = 6,
     GiftStateRefused = 7,
     GiftStateTooLate = 8,

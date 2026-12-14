@@ -1,3 +1,4 @@
+#include "core/NativeFunctionIds.h"
 #include "ui/BuildingInfoActionBindings.h"
 #include "ui/WindowStateActions.h"
 #include "ui/SmallButtonCallbacks.h"
@@ -26,7 +27,7 @@ static int32_t SignedBits(uint32_t value)
 
 static _Noreturn void DivideFault(const BuildingInfoActionProviders *p)
 {
-    p->divideFault(p->divideFaultUserData,0x004cde60u,
+    p->divideFault(p->divideFaultUserData,FunctionScaleValueToPercent,
         InfoInitSignedDivideOverflow);
     abort(); /* A returning platform endpoint violated its required contract. */
 }
@@ -64,9 +65,9 @@ static void SelectionAction(const BuildingInfoActionProviders *p,uint32_t token)
     s.secondaryCount=u->resourceCount;
     s.offsets=(const uint32_t *)(const void *)u->resources;
     s.redrawRequested=u->redrawRequested;
-    if(token==0x004062d0u){SelectionToggleBorrowed(&s);return;}
+    if(token==ActionToggleSelection){SelectionToggleBorrowed(&s);return;}
     const uint8_t owner=u->buildings[u->window->buildingId].storageId;
-    if(token==0x00406620u) {
+    if(token==ActionMarkSelection) {
         if(*s.primaryCount>0)s.resourceStates=u->storage[owner].resourceState;
         SelectionMarkPrimaryBorrowed(&s);return;
     }
@@ -173,29 +174,29 @@ static void SelectedMessage(const BuildingInfoActionProviders *p)
 static void RunAction(const BuildingInfoActionProviders *p,uint32_t token)
 {
     switch(token) {
-    case 0x004062d0u:case 0x00406620u:case 0x00406680u:SelectionAction(p,token);break;
-    case 0x004062f0u:BuildingInfoShowOrders(&p->ui->window->ordersShown,p->ui->redrawRequested);break;
-    case 0x00406300u:BuildingInfoLiveToggleResource(p->ui);break;
-    case 0x00406460u:StorageLimit(p);break;
-    case 0x00406700u:BuildingInfoActionsSelectWalker(p->actions);break;
-    case 0x00406720u:UnitLegionOrderButton(p->units);break;
-    case 0x00406b40u:TransportAction(p,0);break;
-    case 0x00406c90u:PercentageStatus(p,UnitWarshipButton(p->units));break;
-    case 0x00406de0u:PercentageStatus(p,UnitWarshipReturnButton(p->units));break;
-    case 0x00406e80u:TransportAction(p,1);break;
-    case 0x00406fb0u:LegionReturnButtonNative(p->units->orders);break;
-    case 0x00407110u:LegionToggle(p);break;
-    case 0x004071c0u:UnitLegionExit(p->units);break;
-    case 0x0040a0e0u:PercentageStatus(p,AdvisorsShowChecked(p->advisors));break;
-    case 0x0040aa50u:BuildingInfoActionsHoldFestival(p->actions);break;
-    case 0x0040ad30u:BuildingInfoActionsOpenSalary(p->actions);break;
-    case 0x0040c6b0u:StorageOrdersScroll((uint32_t)*p->live->buttonParameter,
+    case ActionToggleSelection:case ActionMarkSelection:case ActionApplySelection:SelectionAction(p,token);break;
+    case ActionShowOrders:BuildingInfoShowOrders(&p->ui->window->ordersShown,p->ui->redrawRequested);break;
+    case ActionToggleResource:BuildingInfoLiveToggleResource(p->ui);break;
+    case ActionStorageLimit:StorageLimit(p);break;
+    case ActionSelectWalker:BuildingInfoActionsSelectWalker(p->actions);break;
+    case ActionLegionOrder:UnitLegionOrderButton(p->units);break;
+    case ActionTransportOrder:TransportAction(p,0);break;
+    case ActionWarshipOrder:PercentageStatus(p,UnitWarshipButton(p->units));break;
+    case ActionWarshipReturn:PercentageStatus(p,UnitWarshipReturnButton(p->units));break;
+    case ActionTransportReturn:TransportAction(p,1);break;
+    case ActionLegionReturn:LegionReturnButtonNative(p->units->orders);break;
+    case ActionLegionToggle:LegionToggle(p);break;
+    case ActionLegionExit:UnitLegionExit(p->units);break;
+    case ActionShowAdvisor:PercentageStatus(p,AdvisorsShowChecked(p->advisors));break;
+    case ActionHoldFestival:BuildingInfoActionsHoldFestival(p->actions);break;
+    case ActionOpenSalary:BuildingInfoActionsOpenSalary(p->actions);break;
+    case ActionScrollOrders:StorageOrdersScroll((uint32_t)*p->live->buttonParameter,
         *p->live->displayMode,*p->ui->resourceCount,
         &p->ui->buildings[p->ui->window->buildingId].firstResourceRow,p->ui->redrawRequested);break;
-    case 0x004e2360u:BuildingInfoActionsShowMessageHelp(p->actions);break;
-    case 0x00511c50u:SelectedMessage(p);break;
-    case 0x0051f780u:ActorWalkingNoOperation();break;
-    case 0x0053d730u:BuildingInfoActionsNextPhrase(p->actions);break;
+    case ActionBuildingHelp:BuildingInfoActionsShowMessageHelp(p->actions);break;
+    case ActionShowSelectedMessage:SelectedMessage(p);break;
+    case ActionNone:ActorWalkingNoOperation();break;
+    case ActionNextPhrase:BuildingInfoActionsNextPhrase(p->actions);break;
     }
 }
 
@@ -248,8 +249,8 @@ static BuildingInfoActionResult MessageSupport(
     NEED(m->layouts);NEED(m->dialog);
     const MessageDialogOpenState *d=m->dialog;
     NEED(d->hasPhrases);NEED(d->phraseCount);NEED(d->dialogWordsA);NEED(d->dialogWordsB);
-    NEED(d->messageId);NEED(d->messageParameter);NEED(d->dialogStateAae0);
-    NEED(d->dialogStateB130);NEED(d->dialogStateB138);NEED(d->dialogStateB12c);
+    NEED(d->messageId);NEED(d->messageParameter);NEED(d->dialogHistoryCount);
+    NEED(d->dialogScroll);NEED(d->dialogLineCount);NEED(d->dialogLinkState);
     NEED(d->dialogVisible);NEED(d->previousWindowId);NEED(d->event54Popup);
     NEED(d->currentWindowId);NEED(d->redrawRequested);NEED(d->richText);
     ALIAS(d->currentWindowId,p->ui->currentWindow);ALIAS(d->redrawRequested,p->ui->redrawRequested);
@@ -309,7 +310,7 @@ static BuildingInfoActionResult UnitsSupport(
 {
     CONTEXT(p->units);CONTEXT(p->units->orders);
     /*4071C0 has a real short close path with no formation/order children. */
-    if(token==0x004071c0u) {
+    if(token==ActionLegionExit) {
         const UnitCommandUiContext *c=p->units;
         NEED(c->ordersOpen);NEED(c->panelMode);NEED(c->orders->redrawCity);NEED(c->orders->redrawUnits);
         ALIAS(c->ordersOpen,&p->ui->window->ordersShown);ALIAS(c->panelMode,&p->ui->window->mode);
@@ -348,9 +349,9 @@ BuildingInfoActionResult BuildingInfoActionBindingsSupport(
     if(r.support!=InfoActionReady)return r;
     const BuildingInfoActionProviders *p=&b->providers;
     switch(token) {
-    case 0x004062d0u:case 0x004062f0u:case 0x00406300u:case 0x00406460u:
-    case 0x00406620u:case 0x0040c6b0u:case 0x0051f780u:break;
-    case 0x00406680u:
+    case ActionToggleSelection:case ActionShowOrders:case ActionToggleResource:case ActionStorageLimit:
+    case ActionMarkSelection:case ActionScrollOrders:case ActionNone:break;
+    case ActionApplySelection:
         NEED(p->players);NEED(p->currentPlayer);
         if(p->actions) {
             NEED(p->actions->players);
@@ -358,10 +359,10 @@ BuildingInfoActionResult BuildingInfoActionBindingsSupport(
             ALIAS(p->players,p->actions->players);
         }
         break;
-    case 0x00406720u:case 0x00406b40u:case 0x00406c90u:case 0x00406de0u:
-    case 0x00406e80u:case 0x00406fb0u:case 0x00407110u:case 0x004071c0u:
+    case ActionLegionOrder:case ActionTransportOrder:case ActionWarshipOrder:case ActionWarshipReturn:
+    case ActionTransportReturn:case ActionLegionReturn:case ActionLegionToggle:case ActionLegionExit:
         return UnitsSupport(p,token);
-    case 0x00406700u:case 0x0040aa50u:case 0x0040ad30u:case 0x004e2360u:case 0x0053d730u: {
+    case ActionSelectWalker:case ActionHoldFestival:case ActionOpenSalary:case ActionBuildingHelp:case ActionNextPhrase: {
         CONTEXT(p->actions);
         const BuildingInfoActionsLiveContext *a=p->actions;
         NEED(a->window);NEED(a->walkers);NEED(a->players);NEED(a->currentPlayer);
@@ -370,14 +371,14 @@ BuildingInfoActionResult BuildingInfoActionBindingsSupport(
         ALIAS(a->buttonParameter,p->live->buttonParameter);
         ALIAS(a->currentWindow,p->ui->currentWindow);ALIAS(a->redraw,p->ui->redrawRequested);
         if(p->currentPlayer)ALIAS(a->currentPlayer,p->currentPlayer);
-        if(token==0x00406700u)return VoiceSupport(p,token);
-        if(token==0x0040aa50u||token==0x0040ad30u) {
+        if(token==ActionSelectWalker)return VoiceSupport(p,token);
+        if(token==ActionHoldFestival||token==ActionOpenSalary) {
             NEED(a->popup);NEED(a->originX);NEED(a->originY);
-            if(token==0x0040ad30u) {
+            if(token==ActionOpenSalary) {
                 NEED(a->uiOriginX);NEED(a->uiOriginY);NEED(a->panelX);
                 NEED(a->panelY);NEED(a->inputTransient);
             }
-        } else if(token==0x004e2360u) {
+        } else if(token==ActionBuildingHelp) {
             r=MessageSupport(p,token);if(r.support!=InfoActionReady)return r;
             return CloseSupport(p,token);
         } else {
@@ -387,8 +388,8 @@ BuildingInfoActionResult BuildingInfoActionBindingsSupport(
         }
         break;
     }
-    case 0x00511c50u:return MessageSupport(p,token);
-    case 0x0040a0e0u: {
+    case ActionShowSelectedMessage:return MessageSupport(p,token);
+    case ActionShowAdvisor: {
         CONTEXT(p->advisors);
         const AdvisorOpenContext *a=p->advisors;
         NEED(a->tutorialOverride);NEED(a->requestedAdvisor);NEED(a->tutorialAdvisors);
@@ -398,8 +399,8 @@ BuildingInfoActionResult BuildingInfoActionBindingsSupport(
         NEED(a->initialize->labor);NEED(a->initialize->ferry);NEED(a->initialize->taxes);
         NEED(a->initialize->finance);NEED(a->initialize->reasons);NEED(a->initialize->coverage);
         NEED(a->initialize->food);NEED(a->initialize->formations);NEED(a->initialize->walkers);
-        NEED(a->initialize->currentPlayer);NEED(a->initialize->naval77);
-        NEED(a->initialize->naval78);NEED(a->initialize->navalFlagged78);
+        NEED(a->initialize->currentPlayer);NEED(a->initialize->transportShipCount);
+        NEED(a->initialize->warshipCount);NEED(a->initialize->readyWarshipCount);
         NEED(a->initialize->culture);NEED(a->initialize->prosperity);NEED(a->initialize->kingdom);
         NEED(a->initialize->buildings);NEED(a->initialize->winHouseThreshold);NEED(a->initialize->winHouseCount);
         ALIAS(a->requestedAdvisor,p->live->buttonParameter);
@@ -455,18 +456,18 @@ void BuildingInfoActionBindingsRunKeyed(BuildingInfoActionBindings *b,
 }
 
 #define ACTION(name,token) static void name(void *b){Invoke(b,token,InputGeneric);}
-ACTION(DetailsToggleAction,0x004062d0u) ACTION(ShowOrdersAction,0x004062f0u)
-ACTION(ToggleResourceAction,0x00406300u) ACTION(StorageLimitAction,0x00406460u)
-ACTION(ResourceOrderAction,0x00406620u) ACTION(DetailsChoiceAction,0x00406680u)
-ACTION(SelectWalkerAction,0x00406700u) ACTION(LegionOrderAction,0x00406720u)
-ACTION(TransportSailAction,0x00406b40u) ACTION(WarshipOrderAction,0x00406c90u)
-ACTION(WarshipReturnAction,0x00406de0u) ACTION(TransportReturnAction,0x00406e80u)
-ACTION(LegionReturnAction,0x00406fb0u) ACTION(LegionToggleAction,0x00407110u)
-ACTION(LegionExitAction,0x004071c0u) ACTION(ShowAdvisorAction,0x0040a0e0u)
-ACTION(FestivalAction,0x0040aa50u) ACTION(SalaryAction,0x0040ad30u)
-ACTION(OrdersScrollAction,0x0040c6b0u) ACTION(MessageHelpAction,0x004e2360u)
-ACTION(SelectedMessageAction,0x00511c50u) ACTION(NoOperationAction,0x0051f780u)
-ACTION(NextPhraseAction,0x0053d730u)
+ACTION(DetailsToggleAction,ActionToggleSelection) ACTION(ShowOrdersAction,ActionShowOrders)
+ACTION(ToggleResourceAction,ActionToggleResource) ACTION(StorageLimitAction,ActionStorageLimit)
+ACTION(ResourceOrderAction,ActionMarkSelection) ACTION(DetailsChoiceAction,ActionApplySelection)
+ACTION(SelectWalkerAction,ActionSelectWalker) ACTION(LegionOrderAction,ActionLegionOrder)
+ACTION(TransportSailAction,ActionTransportOrder) ACTION(WarshipOrderAction,ActionWarshipOrder)
+ACTION(WarshipReturnAction,ActionWarshipReturn) ACTION(TransportReturnAction,ActionTransportReturn)
+ACTION(LegionReturnAction,ActionLegionReturn) ACTION(LegionToggleAction,ActionLegionToggle)
+ACTION(LegionExitAction,ActionLegionExit) ACTION(ShowAdvisorAction,ActionShowAdvisor)
+ACTION(FestivalAction,ActionHoldFestival) ACTION(SalaryAction,ActionOpenSalary)
+ACTION(OrdersScrollAction,ActionScrollOrders) ACTION(MessageHelpAction,ActionBuildingHelp)
+ACTION(SelectedMessageAction,ActionShowSelectedMessage) ACTION(NoOperationAction,ActionNone)
+ACTION(NextPhraseAction,ActionNextPhrase)
 #undef ACTION
 
 GenericButtonAction BuildingInfoActionBindingsResolveCompiled(void *user,uint32_t token)
@@ -474,18 +475,18 @@ GenericButtonAction BuildingInfoActionBindingsResolveCompiled(void *user,uint32_
     (void)user; /*code lookup only; every adapter still checks runtime support*/
     switch(token) {
 #define RESOLVE(token,name) case token:return name;
-    RESOLVE(0x004062d0u,DetailsToggleAction) RESOLVE(0x004062f0u,ShowOrdersAction)
-    RESOLVE(0x00406300u,ToggleResourceAction) RESOLVE(0x00406460u,StorageLimitAction)
-    RESOLVE(0x00406620u,ResourceOrderAction) RESOLVE(0x00406680u,DetailsChoiceAction)
-    RESOLVE(0x00406700u,SelectWalkerAction) RESOLVE(0x00406720u,LegionOrderAction)
-    RESOLVE(0x00406b40u,TransportSailAction) RESOLVE(0x00406c90u,WarshipOrderAction)
-    RESOLVE(0x00406de0u,WarshipReturnAction) RESOLVE(0x00406e80u,TransportReturnAction)
-    RESOLVE(0x00406fb0u,LegionReturnAction) RESOLVE(0x00407110u,LegionToggleAction)
-    RESOLVE(0x004071c0u,LegionExitAction) RESOLVE(0x0040a0e0u,ShowAdvisorAction)
-    RESOLVE(0x0040aa50u,FestivalAction) RESOLVE(0x0040ad30u,SalaryAction)
-    RESOLVE(0x0040c6b0u,OrdersScrollAction) RESOLVE(0x004e2360u,MessageHelpAction)
-    RESOLVE(0x00511c50u,SelectedMessageAction) RESOLVE(0x0051f780u,NoOperationAction)
-    RESOLVE(0x0053d730u,NextPhraseAction)
+    RESOLVE(ActionToggleSelection,DetailsToggleAction) RESOLVE(ActionShowOrders,ShowOrdersAction)
+    RESOLVE(ActionToggleResource,ToggleResourceAction) RESOLVE(ActionStorageLimit,StorageLimitAction)
+    RESOLVE(ActionMarkSelection,ResourceOrderAction) RESOLVE(ActionApplySelection,DetailsChoiceAction)
+    RESOLVE(ActionSelectWalker,SelectWalkerAction) RESOLVE(ActionLegionOrder,LegionOrderAction)
+    RESOLVE(ActionTransportOrder,TransportSailAction) RESOLVE(ActionWarshipOrder,WarshipOrderAction)
+    RESOLVE(ActionWarshipReturn,WarshipReturnAction) RESOLVE(ActionTransportReturn,TransportReturnAction)
+    RESOLVE(ActionLegionReturn,LegionReturnAction) RESOLVE(ActionLegionToggle,LegionToggleAction)
+    RESOLVE(ActionLegionExit,LegionExitAction) RESOLVE(ActionShowAdvisor,ShowAdvisorAction)
+    RESOLVE(ActionHoldFestival,FestivalAction) RESOLVE(ActionOpenSalary,SalaryAction)
+    RESOLVE(ActionScrollOrders,OrdersScrollAction) RESOLVE(ActionBuildingHelp,MessageHelpAction)
+    RESOLVE(ActionShowSelectedMessage,SelectedMessageAction) RESOLVE(ActionNone,NoOperationAction)
+    RESOLVE(ActionNextPhrase,NextPhraseAction)
 #undef RESOLVE
     default:return NULL;
     }

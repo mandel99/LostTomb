@@ -1,3 +1,4 @@
+#include "core/NativeFunctionIds.h"
 #include "ui/BuildingInfoInitBindings.h"
 #include "building/BuildingTypeIds.h"
 #include "core/PercentageScale.h"
@@ -41,7 +42,7 @@ static int32_t Percentage(void *v,int32_t value,int32_t denominator)
 {
     const PercentageScaleResult r=ScaleValueToPercent(value,denominator);
     if(r.status!=PercentageScaleValue)
-        DivideFault(Providers(v),0x004cde60u,InfoInitSignedDivideOverflow);
+        DivideFault(Providers(v),FunctionScaleValueToPercent,InfoInitSignedDivideOverflow);
     return r.value;
 }
 static int32_t AnyLegionWithSoldiers(void *v)
@@ -91,7 +92,7 @@ static void WalkerMessage(void *v,int32_t walker)
     const BuildingInfoInitProviders *p=Providers(v);
     const WalkerPhraseStatus s=WalkerPhraseUpdate(p->phrase,walker);
     if(s!=WalkerPhraseValue)
-        DivideFault(p,0x0053c100u,s==WalkerPhraseDivideByZero?
+        DivideFault(p,FunctionWalkerPhraseUpdate,s==WalkerPhraseDivideByZero?
             InfoInitDivideByZero:InfoInitSignedDivideOverflow);
 }
 static void AdvisorButtons(void *v,uint32_t output[15])
@@ -172,33 +173,33 @@ static int Same(const volatile void *a,const volatile void *b)
 static BuildingInfoInitResult PyramidReady(const PyramidSummaryContext *c,
     const BuildingInfoLiveContext *ui)
 {
-    CONTEXT(c,0x004f1310u);
-    NEED(c->buildings,0x004f1310u);NEED(c->walkers,0x004f1310u);
-    NEED(c->style,0x004f1310u);NEED(c->frontierCount,0x004f1310u);
-    NEED(c->frontierParts,0x004f1310u);NEED(c->partCounts,0x004f1310u);
-    NEED(c->mastabaPartCounts,0x004f1310u);NEED(c->layerCounts,0x004f1310u);
-    NEED(c->bentLayerCounts,0x004f1310u);NEED(c->mastabaLayerCounts,0x004f1310u);
-    NEED(c->bentCasingTotals,0x004f1310u);NEED(c->blockTotals,0x004f1310u);
-    NEED(c->steppedBlockTotals,0x004f1310u);NEED(c->bentBlockTotals,0x004f1310u);
-    NEED(c->mastabaBlockTotals,0x004f1310u);NEED(c->prepTotals,0x004f1310u);
-    NEED(c->mastabaPrepTotals,0x004f1310u);NEED(c->pyramidLayout,0x004f1310u);
-    NEED(c->mastabaLayout,0x004f1310u);NEED(c->bentHalfLayerBytes,0x004f1310u);
-    ALIAS(c->buildings,ui->buildings,0x004f1310u);ALIAS(c->walkers,ui->walkers,0x004f1310u);
+    CONTEXT(c,FunctionPyramidBuildProgressReport);
+    NEED(c->buildings,FunctionPyramidBuildProgressReport);NEED(c->walkers,FunctionPyramidBuildProgressReport);
+    NEED(c->style,FunctionPyramidBuildProgressReport);NEED(c->frontierCount,FunctionPyramidBuildProgressReport);
+    NEED(c->frontierParts,FunctionPyramidBuildProgressReport);NEED(c->partCounts,FunctionPyramidBuildProgressReport);
+    NEED(c->mastabaPartCounts,FunctionPyramidBuildProgressReport);NEED(c->layerCounts,FunctionPyramidBuildProgressReport);
+    NEED(c->bentLayerCounts,FunctionPyramidBuildProgressReport);NEED(c->mastabaLayerCounts,FunctionPyramidBuildProgressReport);
+    NEED(c->bentCasingTotals,FunctionPyramidBuildProgressReport);NEED(c->blockTotals,FunctionPyramidBuildProgressReport);
+    NEED(c->steppedBlockTotals,FunctionPyramidBuildProgressReport);NEED(c->bentBlockTotals,FunctionPyramidBuildProgressReport);
+    NEED(c->mastabaBlockTotals,FunctionPyramidBuildProgressReport);NEED(c->prepTotals,FunctionPyramidBuildProgressReport);
+    NEED(c->mastabaPrepTotals,FunctionPyramidBuildProgressReport);NEED(c->pyramidLayout,FunctionPyramidBuildProgressReport);
+    NEED(c->mastabaLayout,FunctionPyramidBuildProgressReport);NEED(c->bentHalfLayerBytes,FunctionPyramidBuildProgressReport);
+    ALIAS(c->buildings,ui->buildings,FunctionPyramidBuildProgressReport);ALIAS(c->walkers,ui->walkers,FunctionPyramidBuildProgressReport);
     return Result(InfoInitReady,0,NULL);
 }
 static BuildingInfoInitResult ComplexReady(const ComplexProgressContext *c,
     const BuildingInfoLiveContext *ui)
 {
-    CONTEXT(c,0x004df040u);NEED(c->buildings,0x004df040u);NEED(c->walkers,0x004df040u);
-    NEED(c->mausoleumParts,0x004df040u);NEED(c->sunTempleParts,0x00542ad0u);
-    NEED(c->referenceIds,0x00542ad0u);
+    CONTEXT(c,FunctionMausoleumProgress);NEED(c->buildings,FunctionMausoleumProgress);NEED(c->walkers,FunctionMausoleumProgress);
+    NEED(c->mausoleumParts,FunctionMausoleumProgress);NEED(c->sunTempleParts,FunctionSunTempleProgress);
+    NEED(c->referenceIds,FunctionSunTempleProgress);
     if(c->referenceWalkerIds!=NULL) {
-        for(int32_t i=0;i<13;++i)NEED(c->referenceWalkerIds[i],0x00542ad0u);
+        for(int32_t i=0;i<13;++i)NEED(c->referenceWalkerIds[i],FunctionSunTempleProgress);
     } else {
-        NEED(c->referenceTargets,0x00542ad0u);
-        for(int32_t i=0;i<13;++i)NEED(c->referenceTargets[i],0x00542ad0u);
+        NEED(c->referenceTargets,FunctionSunTempleProgress);
+        for(int32_t i=0;i<13;++i)NEED(c->referenceTargets[i],FunctionSunTempleProgress);
     }
-    ALIAS(c->buildings,ui->buildings,0x004df040u);ALIAS(c->walkers,ui->walkers,0x004df040u);
+    ALIAS(c->buildings,ui->buildings,FunctionMausoleumProgress);ALIAS(c->walkers,ui->walkers,FunctionMausoleumProgress);
     return Result(InfoInitReady,0,NULL);
 }
 static BuildingInfoInitResult BaseReady(const BaseMonumentProgress *c,
@@ -212,175 +213,175 @@ static BuildingInfoInitResult BaseReady(const BaseMonumentProgress *c,
 static BuildingInfoInitResult ResourcesReady(
     const BuildingInfoInitProviders *p,const BuildingInfoLiveContext *ui)
 {
-    CONTEXT(p->resources,0x005596d0u);
+    CONTEXT(p->resources,FunctionCityResourceDetermineAvailable);
     const ResourceAvailabilityContext *r=p->resources;
-    CONTEXT(r->supply,0x005596d0u);NEED(r->supply->cities,0x005596d0u);
-    NEED(r->supply->routeLimits,0x005596d0u);NEED(r->supply->allowedBuildings,0x005596d0u);
-    NEED(r->supply->players,0x005596d0u);NEED(r->supply->currentPlayer,0x005596d0u);
-    NEED(r->events,0x005596d0u);NEED(r->eventCount,0x005596d0u);
-    NEED(r->resourceCount,0x005596d0u);NEED(r->resources,0x005596d0u);
-    NEED(r->foodCount,0x005596d0u);NEED(r->foods,0x005596d0u);
-    ALIAS(r->resourceCount,ui->resourceCount,0x005596d0u);
-    ALIAS(r->resources,ui->resources,0x005596d0u);
-    ALIAS(r->foodCount,ui->foodCount,0x005596d0u);ALIAS(r->foods,ui->foods,0x005596d0u);
+    CONTEXT(r->supply,FunctionCityResourceDetermineAvailable);NEED(r->supply->cities,FunctionCityResourceDetermineAvailable);
+    NEED(r->supply->routeLimits,FunctionCityResourceDetermineAvailable);NEED(r->supply->allowedBuildings,FunctionCityResourceDetermineAvailable);
+    NEED(r->supply->players,FunctionCityResourceDetermineAvailable);NEED(r->supply->currentPlayer,FunctionCityResourceDetermineAvailable);
+    NEED(r->events,FunctionCityResourceDetermineAvailable);NEED(r->eventCount,FunctionCityResourceDetermineAvailable);
+    NEED(r->resourceCount,FunctionCityResourceDetermineAvailable);NEED(r->resources,FunctionCityResourceDetermineAvailable);
+    NEED(r->foodCount,FunctionCityResourceDetermineAvailable);NEED(r->foods,FunctionCityResourceDetermineAvailable);
+    ALIAS(r->resourceCount,ui->resourceCount,FunctionCityResourceDetermineAvailable);
+    ALIAS(r->resources,ui->resources,FunctionCityResourceDetermineAvailable);
+    ALIAS(r->foodCount,ui->foodCount,FunctionCityResourceDetermineAvailable);ALIAS(r->foods,ui->foods,FunctionCityResourceDetermineAvailable);
     return Result(InfoInitReady,0,NULL);
 }
 
 BuildingInfoInitResult BuildingInfoInitBindingsSupport(
     const BuildingInfoInitBindings *b)
 {
-    CONTEXT(b,0x004f7e50u);
+    CONTEXT(b,FunctionBuildingInfoLiveInitialize);
     const BuildingInfoInitProviders *p=&b->providers;
     BuildingInfoLiveInitContext *c=p->initializer;
-    CONTEXT(c,0x004f7e50u);CONTEXT(c->ui,0x004f7e50u);
+    CONTEXT(c,FunctionBuildingInfoLiveInitialize);CONTEXT(c->ui,FunctionBuildingInfoLiveInitialize);
     BuildingInfoLiveContext *ui=c->ui;
-    NEED(ui->window,0x004f7e50u);NEED(ui->buildings,0x004f7e50u);
-    NEED(ui->walkers,0x004f7e50u);NEED(ui->formations,0x004f7e50u);
-    NEED(ui->foodCount,0x004f7e50u);NEED(ui->foods,0x004f7e50u);
-    NEED(ui->resourceCount,0x004f7e50u);NEED(ui->resources,0x004f7e50u);
-    NEED(ui->displayMode,0x004f7e50u);NEED(ui->focusPrimary,0x004f7e50u);
-    NEED(ui->focusSecondary,0x004f7e50u);NEED(ui->focusBuilding,0x004f7e50u);
-    NEED(ui->currentWindow,0x004f7e50u);NEED(ui->redrawRequested,0x004f7e50u);
-    NEED(c->models,0x004f7e50u);NEED(c->editorActive,0x004f7e50u);
-    NEED(c->pendingWarningCount,0x004f7e50u);NEED(c->cursorTileX,0x004f7e50u);
-    NEED(c->cursorTileY,0x004f7e50u);NEED(c->gridStart,0x004f7e50u);
-    NEED(c->buildingIds,0x004f7e50u);NEED(c->walkerIds,0x004f7e50u);
-    NEED(c->rubbleTypes,0x004f7e50u);NEED(c->canals,0x004f7e50u);
-    NEED(c->bitfields,0x004f7e50u);NEED(c->sprites,0x004f7e50u);
-    NEED(c->terrain,0x004f7e50u);NEED(c->entryFlag,0x004f7e50u);
-    NEED(c->exitFlag,0x004f7e50u);NEED(c->neighbours,0x004f7e50u);
-    NEED(c->sentryRequest,0x004f7e50u);NEED(c->displayHeight,0x004f7e50u);
-    NEED(c->mouseY,0x004f7e50u);NEED(c->panelPositionMode,0x004f7e50u);
-    ALIAS(c->operations,&b->operations,0x004f7e50u);
-    ALIAS(b->operations.userData,b,0x004f7e50u);
+    NEED(ui->window,FunctionBuildingInfoLiveInitialize);NEED(ui->buildings,FunctionBuildingInfoLiveInitialize);
+    NEED(ui->walkers,FunctionBuildingInfoLiveInitialize);NEED(ui->formations,FunctionBuildingInfoLiveInitialize);
+    NEED(ui->foodCount,FunctionBuildingInfoLiveInitialize);NEED(ui->foods,FunctionBuildingInfoLiveInitialize);
+    NEED(ui->resourceCount,FunctionBuildingInfoLiveInitialize);NEED(ui->resources,FunctionBuildingInfoLiveInitialize);
+    NEED(ui->displayMode,FunctionBuildingInfoLiveInitialize);NEED(ui->focusPrimary,FunctionBuildingInfoLiveInitialize);
+    NEED(ui->focusSecondary,FunctionBuildingInfoLiveInitialize);NEED(ui->focusBuilding,FunctionBuildingInfoLiveInitialize);
+    NEED(ui->currentWindow,FunctionBuildingInfoLiveInitialize);NEED(ui->redrawRequested,FunctionBuildingInfoLiveInitialize);
+    NEED(c->models,FunctionBuildingInfoLiveInitialize);NEED(c->editorActive,FunctionBuildingInfoLiveInitialize);
+    NEED(c->pendingWarningCount,FunctionBuildingInfoLiveInitialize);NEED(c->cursorTileX,FunctionBuildingInfoLiveInitialize);
+    NEED(c->cursorTileY,FunctionBuildingInfoLiveInitialize);NEED(c->gridStart,FunctionBuildingInfoLiveInitialize);
+    NEED(c->buildingIds,FunctionBuildingInfoLiveInitialize);NEED(c->walkerIds,FunctionBuildingInfoLiveInitialize);
+    NEED(c->rubbleTypes,FunctionBuildingInfoLiveInitialize);NEED(c->canals,FunctionBuildingInfoLiveInitialize);
+    NEED(c->bitfields,FunctionBuildingInfoLiveInitialize);NEED(c->sprites,FunctionBuildingInfoLiveInitialize);
+    NEED(c->terrain,FunctionBuildingInfoLiveInitialize);NEED(c->entryFlag,FunctionBuildingInfoLiveInitialize);
+    NEED(c->exitFlag,FunctionBuildingInfoLiveInitialize);NEED(c->neighbours,FunctionBuildingInfoLiveInitialize);
+    NEED(c->sentryRequest,FunctionBuildingInfoLiveInitialize);NEED(c->displayHeight,FunctionBuildingInfoLiveInitialize);
+    NEED(c->mouseY,FunctionBuildingInfoLiveInitialize);NEED(c->panelPositionMode,FunctionBuildingInfoLiveInitialize);
+    ALIAS(c->operations,&b->operations,FunctionBuildingInfoLiveInitialize);
+    ALIAS(b->operations.userData,b,FunctionBuildingInfoLiveInitialize);
     if(!p->divideFault)return Result(InfoInitMissingFaultEndpoint,
-        0x004cde60u,"providers.divide_fault (synchronous non-returning)");
+        FunctionScaleValueToPercent,"providers.divide_fault (synchronous non-returning)");
 
-    CONTEXT(p->warnings,0x004e2ab0u);NEED(p->warnings->warningState,0x004e2ab0u);
-    NEED(p->warnings->warningPositions,0x004e2ab0u);NEED(p->warnings->warnings,0x004e2ab0u);
+    CONTEXT(p->warnings,FunctionCityWarningClearAll);NEED(p->warnings->warningState,FunctionCityWarningClearAll);
+    NEED(p->warnings->warningPositions,FunctionCityWarningClearAll);NEED(p->warnings->warnings,FunctionCityWarningClearAll);
     const BuildingInfoInitResult resourceStatus=ResourcesReady(p,ui);
     if(resourceStatus.support!=InfoInitReady)return resourceStatus;
     const ResourceAvailabilityContext *r=p->resources;
 
-    CONTEXT(p->pyramidSelection,0x004f5d90u);
+    CONTEXT(p->pyramidSelection,FunctionInfoPyramidFromComplex);
     const InfoPyramidSelectionContext *selection=p->pyramidSelection;
-    CONTEXT(selection->surface,0x004f5d90u);
+    CONTEXT(selection->surface,FunctionInfoPyramidFromComplex);
     const MapSurfaceContext *s=selection->surface;
-    NEED(selection->partCounts,0x004f5d90u);NEED(selection->mastabaPartCounts,0x004f5d90u);
-    NEED(s->map,0x004f5d90u);NEED(s->map->terrain,0x004f5d90u);
-    NEED(s->geometry,0x004f5d90u);NEED(s->pyramidPlacement,0x004f5d90u);
-    NEED(s->pyramidStyle,0x004f5d90u);NEED(s->pyramidComplexOffsets,0x004f5d90u);
-    NEED(s->buildings,0x004f5d90u);NEED(s->buildingIds,0x004f5d90u);
-    NEED(s->previewCount,0x004f5d90u); /* Whole ED360 loads it even in mode6. */
-    ALIAS(s->buildings,ui->buildings,0x004f5d90u);ALIAS(s->buildingIds,c->buildingIds,0x004f5d90u);
-    ALIAS(s->map->terrain,c->terrain,0x004f5d90u);
+    NEED(selection->partCounts,FunctionInfoPyramidFromComplex);NEED(selection->mastabaPartCounts,FunctionInfoPyramidFromComplex);
+    NEED(s->map,FunctionInfoPyramidFromComplex);NEED(s->map->terrain,FunctionInfoPyramidFromComplex);
+    NEED(s->geometry,FunctionInfoPyramidFromComplex);NEED(s->pyramidPlacement,FunctionInfoPyramidFromComplex);
+    NEED(s->pyramidStyle,FunctionInfoPyramidFromComplex);NEED(s->pyramidComplexOffsets,FunctionInfoPyramidFromComplex);
+    NEED(s->buildings,FunctionInfoPyramidFromComplex);NEED(s->buildingIds,FunctionInfoPyramidFromComplex);
+    NEED(s->previewCount,FunctionInfoPyramidFromComplex); /* Whole ED360 loads it even in mode6. */
+    ALIAS(s->buildings,ui->buildings,FunctionInfoPyramidFromComplex);ALIAS(s->buildingIds,c->buildingIds,FunctionInfoPyramidFromComplex);
+    ALIAS(s->map->terrain,c->terrain,FunctionInfoPyramidFromComplex);
     if(s->map->origin!=*c->gridStart)return Result(InfoInitStateMismatch,
-        0x004f5d90u,"pyramid surface map origin == initializer grid_start");
+        FunctionInfoPyramidFromComplex,"pyramid surface map origin == initializer grid_start");
 
-    CONTEXT(p->road,0x00480180u);NEED(p->road->terrain,0x00480180u);
-    NEED(p->road->buildingIds,0x00480180u);NEED(p->road->buildings,0x00480180u);
-    NEED(p->road->regions,0x00480180u);NEED(p->road->players,0x00480180u);
-    NEED(p->road->ringOffsets,0x00480180u);NEED(p->road->ringXy,0x00480180u);
-    NEED(p->roadResultX,0x00480180u);NEED(p->roadResultY,0x00480180u);
-    ALIAS(p->road->terrain,c->terrain,0x00480180u);
-    ALIAS(p->road->buildingIds,c->buildingIds,0x00480180u);
-    ALIAS(p->road->buildings,ui->buildings,0x00480180u);
+    CONTEXT(p->road,FunctionMapHasRoadAccess);NEED(p->road->terrain,FunctionMapHasRoadAccess);
+    NEED(p->road->buildingIds,FunctionMapHasRoadAccess);NEED(p->road->buildings,FunctionMapHasRoadAccess);
+    NEED(p->road->regions,FunctionMapHasRoadAccess);NEED(p->road->players,FunctionMapHasRoadAccess);
+    NEED(p->road->ringOffsets,FunctionMapHasRoadAccess);NEED(p->road->ringXy,FunctionMapHasRoadAccess);
+    NEED(p->roadResultX,FunctionMapHasRoadAccess);NEED(p->roadResultY,FunctionMapHasRoadAccess);
+    ALIAS(p->road->terrain,c->terrain,FunctionMapHasRoadAccess);
+    ALIAS(p->road->buildingIds,c->buildingIds,FunctionMapHasRoadAccess);
+    ALIAS(p->road->buildings,ui->buildings,FunctionMapHasRoadAccess);
     if(p->road->gridStart!=*c->gridStart)return Result(InfoInitStateMismatch,
-        0x00480180u,"road grid_start == initializer grid_start");
+        FunctionMapHasRoadAccess,"road grid_start == initializer grid_start");
 
-    CONTEXT(p->houseWorst,0x0050f0f0u);
+    CONTEXT(p->houseWorst,FunctionInfoHouseFindWorstDesirability);
     const InfoWorstDesirabilityContext *w=p->houseWorst;
-    NEED(w->models,0x0050f0f0u);NEED(w->buildingIds,0x0050f0f0u);
-    NEED(w->mapWidth,0x0050f0f0u);NEED(w->mapHeight,0x0050f0f0u);
-    NEED(w->gridOrigin,0x0050f0f0u);NEED(w->distanceX,0x0050f0f0u);
-    NEED(w->distanceY,0x0050f0f0u);
-    ALIAS(w->ui,ui,0x0050f0f0u);ALIAS(w->models,c->models,0x0050f0f0u);
-    ALIAS(w->buildingIds,c->buildingIds,0x0050f0f0u);ALIAS(w->gridOrigin,c->gridStart,0x0050f0f0u);
-    ALIAS(w->worstDesirabilityBuilding,&ui->window->worstDesirabilityBuilding,0x0050f0f0u);
-    ALIAS(w->worstDesirabilityScore,&ui->window->worstDesirabilityScore,0x0050f0f0u);
-    CONTEXT(p->houseEconomy,0x00454190u);
+    NEED(w->models,FunctionInfoHouseFindWorstDesirability);NEED(w->buildingIds,FunctionInfoHouseFindWorstDesirability);
+    NEED(w->mapWidth,FunctionInfoHouseFindWorstDesirability);NEED(w->mapHeight,FunctionInfoHouseFindWorstDesirability);
+    NEED(w->gridOrigin,FunctionInfoHouseFindWorstDesirability);NEED(w->distanceX,FunctionInfoHouseFindWorstDesirability);
+    NEED(w->distanceY,FunctionInfoHouseFindWorstDesirability);
+    ALIAS(w->ui,ui,FunctionInfoHouseFindWorstDesirability);ALIAS(w->models,c->models,FunctionInfoHouseFindWorstDesirability);
+    ALIAS(w->buildingIds,c->buildingIds,FunctionInfoHouseFindWorstDesirability);ALIAS(w->gridOrigin,c->gridStart,FunctionInfoHouseFindWorstDesirability);
+    ALIAS(w->worstDesirabilityBuilding,&ui->window->worstDesirabilityBuilding,FunctionInfoHouseFindWorstDesirability);
+    ALIAS(w->worstDesirabilityScore,&ui->window->worstDesirabilityScore,FunctionInfoHouseFindWorstDesirability);
+    CONTEXT(p->houseEconomy,FunctionHouseUpdateEvolveText);
     const HouseEconomyContext *h=p->houseEconomy;
-    NEED(h->buildings,0x00454190u);NEED(h->models,0x00454190u);
-    NEED(h->players,0x00454190u);NEED(h->currentPlayer,0x00454190u);
-    NEED(h->foodCount,0x00454190u);NEED(h->foods,0x00454190u);
-    ALIAS(h->buildings,ui->buildings,0x00454190u);
-    ALIAS(h->foodCount,ui->foodCount,0x00454190u);ALIAS(h->foods,ui->foods,0x00454190u);
-    ALIAS(h->negativeInfluence,&ui->window->worstDesirabilityBuilding,0x00454190u);
-    ALIAS(h->currentPlayer,r->supply->currentPlayer,0x00454190u);
+    NEED(h->buildings,FunctionHouseUpdateEvolveText);NEED(h->models,FunctionHouseUpdateEvolveText);
+    NEED(h->players,FunctionHouseUpdateEvolveText);NEED(h->currentPlayer,FunctionHouseUpdateEvolveText);
+    NEED(h->foodCount,FunctionHouseUpdateEvolveText);NEED(h->foods,FunctionHouseUpdateEvolveText);
+    ALIAS(h->buildings,ui->buildings,FunctionHouseUpdateEvolveText);
+    ALIAS(h->foodCount,ui->foodCount,FunctionHouseUpdateEvolveText);ALIAS(h->foods,ui->foods,FunctionHouseUpdateEvolveText);
+    ALIAS(h->negativeInfluence,&ui->window->worstDesirabilityBuilding,FunctionHouseUpdateEvolveText);
+    ALIAS(h->currentPlayer,r->supply->currentPlayer,FunctionHouseUpdateEvolveText);
 
-    CONTEXT(p->phrase,0x0053c100u);
+    CONTEXT(p->phrase,FunctionWalkerPhraseUpdate);
     const WalkerPhraseContext *f=p->phrase;
-    NEED(f->walkers,0x0053c100u);NEED(f->buildings,0x0053c100u);
-    NEED(f->players,0x0053c100u);NEED(f->currentPlayer,0x0053c100u);
-    NEED(f->models,0x0053c100u);NEED(f->storages,0x0053c100u);
-    NEED(f->traders,0x0053c100u);NEED(f->resources,0x0053c100u);
-    NEED(f->routeLimits,0x0053c100u);NEED(f->routeTraded,0x0053c100u);
-    NEED(f->exportKeep,0x0053c100u);NEED(f->events,0x0053c100u);
-    NEED(f->eventCount,0x0053c100u);NEED(f->invasionSearchFlag,0x0053c100u);
-    NEED(f->currentEventIndex,0x0053c100u);NEED(f->calendar,0x0053c100u);
-    NEED(f->calendar->scenarioStartYear,0x0053c100u);
-    NEED(f->calendar->currentYear,0x0053c100u);NEED(f->calendar->currentMonth,0x0053c100u);
-    NEED(f->occupancy,0x0053c100u);NEED(f->occupancy->offsets,0x0053c100u);
-    NEED(f->occupancy->terrain,0x0053c100u);NEED(f->occupancy->objects,0x0053c100u);
-    NEED(f->processingMode,0x0053c100u);NEED(f->legionCount,0x0053c100u);
-    NEED(f->randomSecond7,0x0053c100u);NEED(f->floodQuality,0x0053c100u);
-    NEED(f->hasFloodplain,0x0053c100u);NEED(f->weights,0x0053c100u);
-    ALIAS(f->walkers,ui->walkers,0x0053c100u);ALIAS(f->buildings,ui->buildings,0x0053c100u);
-    ALIAS(f->models,c->models,0x0053c100u);ALIAS(f->storages,ui->storage,0x0053c100u);
-    ALIAS(f->currentPlayer,h->currentPlayer,0x0053c100u);
-    ALIAS(f->events,r->events,0x0053c100u);ALIAS(f->eventCount,r->eventCount,0x0053c100u);
-    ALIAS(f->sharedResult,&ui->window->walkerPhrase,0x0053c100u);
-    ALIAS(f->distanceX,w->distanceX,0x0053c100u);ALIAS(f->distanceY,w->distanceY,0x0053c100u);
-    DISTINCT(w->distanceX,w->distanceY,0x0050f0f0u);
-    DISTINCT(p->roadResultX,p->roadResultY,0x00480180u);
-    DISTINCT(p->roadResultX,w->distanceX,0x00480180u);
-    DISTINCT(p->roadResultX,w->distanceY,0x00480180u);
-    DISTINCT(p->roadResultY,w->distanceX,0x00480180u);
-    DISTINCT(p->roadResultY,w->distanceY,0x00480180u);
-    ALIAS(f->occupancy->terrain,c->terrain,0x0053c100u);
+    NEED(f->walkers,FunctionWalkerPhraseUpdate);NEED(f->buildings,FunctionWalkerPhraseUpdate);
+    NEED(f->players,FunctionWalkerPhraseUpdate);NEED(f->currentPlayer,FunctionWalkerPhraseUpdate);
+    NEED(f->models,FunctionWalkerPhraseUpdate);NEED(f->storages,FunctionWalkerPhraseUpdate);
+    NEED(f->traders,FunctionWalkerPhraseUpdate);NEED(f->resources,FunctionWalkerPhraseUpdate);
+    NEED(f->routeLimits,FunctionWalkerPhraseUpdate);NEED(f->routeTraded,FunctionWalkerPhraseUpdate);
+    NEED(f->exportKeep,FunctionWalkerPhraseUpdate);NEED(f->events,FunctionWalkerPhraseUpdate);
+    NEED(f->eventCount,FunctionWalkerPhraseUpdate);NEED(f->invasionSearchFlag,FunctionWalkerPhraseUpdate);
+    NEED(f->currentEventIndex,FunctionWalkerPhraseUpdate);NEED(f->calendar,FunctionWalkerPhraseUpdate);
+    NEED(f->calendar->scenarioStartYear,FunctionWalkerPhraseUpdate);
+    NEED(f->calendar->currentYear,FunctionWalkerPhraseUpdate);NEED(f->calendar->currentMonth,FunctionWalkerPhraseUpdate);
+    NEED(f->occupancy,FunctionWalkerPhraseUpdate);NEED(f->occupancy->offsets,FunctionWalkerPhraseUpdate);
+    NEED(f->occupancy->terrain,FunctionWalkerPhraseUpdate);NEED(f->occupancy->objects,FunctionWalkerPhraseUpdate);
+    NEED(f->processingMode,FunctionWalkerPhraseUpdate);NEED(f->legionCount,FunctionWalkerPhraseUpdate);
+    NEED(f->randomSecond7,FunctionWalkerPhraseUpdate);NEED(f->floodQuality,FunctionWalkerPhraseUpdate);
+    NEED(f->hasFloodplain,FunctionWalkerPhraseUpdate);NEED(f->weights,FunctionWalkerPhraseUpdate);
+    ALIAS(f->walkers,ui->walkers,FunctionWalkerPhraseUpdate);ALIAS(f->buildings,ui->buildings,FunctionWalkerPhraseUpdate);
+    ALIAS(f->models,c->models,FunctionWalkerPhraseUpdate);ALIAS(f->storages,ui->storage,FunctionWalkerPhraseUpdate);
+    ALIAS(f->currentPlayer,h->currentPlayer,FunctionWalkerPhraseUpdate);
+    ALIAS(f->events,r->events,FunctionWalkerPhraseUpdate);ALIAS(f->eventCount,r->eventCount,FunctionWalkerPhraseUpdate);
+    ALIAS(f->sharedResult,&ui->window->walkerPhrase,FunctionWalkerPhraseUpdate);
+    ALIAS(f->distanceX,w->distanceX,FunctionWalkerPhraseUpdate);ALIAS(f->distanceY,w->distanceY,FunctionWalkerPhraseUpdate);
+    DISTINCT(w->distanceX,w->distanceY,FunctionInfoHouseFindWorstDesirability);
+    DISTINCT(p->roadResultX,p->roadResultY,FunctionMapHasRoadAccess);
+    DISTINCT(p->roadResultX,w->distanceX,FunctionMapHasRoadAccess);
+    DISTINCT(p->roadResultX,w->distanceY,FunctionMapHasRoadAccess);
+    DISTINCT(p->roadResultY,w->distanceX,FunctionMapHasRoadAccess);
+    DISTINCT(p->roadResultY,w->distanceY,FunctionMapHasRoadAccess);
+    ALIAS(f->occupancy->terrain,c->terrain,FunctionWalkerPhraseUpdate);
     if(f->occupancy->gridOrigin!=(uint32_t)*c->gridStart)
-        return Result(InfoInitStateMismatch,0x0053c100u,
+        return Result(InfoInitStateMismatch,FunctionWalkerPhraseUpdate,
             "phrase occupancy grid_origin == initializer grid_start");
 
-    CONTEXT(p->reports,0x004f1310u);
+    CONTEXT(p->reports,FunctionPyramidBuildProgressReport);
     BuildingInfoInitResult status=PyramidReady(p->pyramidProgress,ui);
     if(status.support!=InfoInitReady)return status;
     status=ComplexReady(p->complexProgress,ui);
     if(status.support!=InfoInitReady)return status;
-    status=BaseReady(p->library,ui,0x0040d940u);if(status.support!=InfoInitReady)return status;
-    status=BaseReady(p->caesareum,ui,0x00417050u);if(status.support!=InfoInitReady)return status;
-    status=BaseReady(p->lighthouse,ui,0x004e6710u);if(status.support!=InfoInitReady)return status;
-    const uint32_t tombEntries[4]={0x00545740u,0x00558be0u,0x00555e80u,0x0054f470u};
+    status=BaseReady(p->library,ui,FunctionLibraryProgress);if(status.support!=InfoInitReady)return status;
+    status=BaseReady(p->caesareum,ui,FunctionCaesareumProgress);if(status.support!=InfoInitReady)return status;
+    status=BaseReady(p->lighthouse,ui,FunctionLighthouseProgress);if(status.support!=InfoInitReady)return status;
+    const uint32_t tombEntries[4]={FunctionSmallRoyalTombProgress,FunctionMediumRoyalTombProgress,FunctionLargeRoyalTombProgress,FunctionGrandRoyalTombProgress};
     for(int32_t i=0;i<4;++i) {
         status=BaseReady(p->royalTombs[i],ui,tombEntries[i]);
         if(status.support!=InfoInitReady)return status;
     }
-    ALIAS(p->pyramidProgress->style,s->pyramidStyle,0x004f1310u);
-    ALIAS(p->pyramidProgress->partCounts,selection->partCounts,0x004f1310u);
-    ALIAS(p->pyramidProgress->mastabaPartCounts,selection->mastabaPartCounts,0x004f1310u);
+    ALIAS(p->pyramidProgress->style,s->pyramidStyle,FunctionPyramidBuildProgressReport);
+    ALIAS(p->pyramidProgress->partCounts,selection->partCounts,FunctionPyramidBuildProgressReport);
+    ALIAS(p->pyramidProgress->mastabaPartCounts,selection->mastabaPartCounts,FunctionPyramidBuildProgressReport);
 
-    CONTEXT(p->advisors,0x00515130u);
+    CONTEXT(p->advisors,FunctionInfoAdvisorButtons);
     const InfoAdvisorButtonsContext *a=p->advisors;
-    NEED(a->models,0x00515130u);NEED(a->events,0x00515130u);
-    NEED(a->eventCount,0x00515130u);NEED(a->resourceAdvisors,0x00515130u);
-    CONTEXT(a->requirements,0x00515130u);
+    NEED(a->models,FunctionInfoAdvisorButtons);NEED(a->events,FunctionInfoAdvisorButtons);
+    NEED(a->eventCount,FunctionInfoAdvisorButtons);NEED(a->resourceAdvisors,FunctionInfoAdvisorButtons);
+    CONTEXT(a->requirements,FunctionInfoAdvisorButtons);
     MonumentBuildRequirements *q=a->requirements;
-    NEED(q->definitions,0x00515130u);CONTEXT(q->demand,0x00515130u);
-    NEED(q->demand->players,0x00515130u);NEED(q->demand->currentPlayer,0x00515130u);
-    NEED(q->demand->plannedKinds,0x00515130u);
-    ALIAS(a->ui,ui,0x00515130u);ALIAS(a->models,c->models,0x00515130u);
-    ALIAS(a->events,r->events,0x00515130u);ALIAS(a->eventCount,r->eventCount,0x00515130u);
-    ALIAS(q->demand->complex,p->complexProgress,0x00515130u);
-    ALIAS(q->demand->pyramid,p->pyramidProgress,0x00515130u);
-    ALIAS(q->demand->players,r->supply->players,0x00515130u);
-    ALIAS(q->demand->currentPlayer,h->currentPlayer,0x00515130u);
-    ALIAS(q->library,p->library,0x00515130u);
-    ALIAS(q->caesareum,p->caesareum,0x00515130u);
-    ALIAS(q->lighthouse,p->lighthouse,0x00515130u);
-    status=BaseReady(q->library,ui,0x00515130u);if(status.support!=InfoInitReady)return status;
-    status=BaseReady(q->caesareum,ui,0x00515130u);if(status.support!=InfoInitReady)return status;
-    status=BaseReady(q->lighthouse,ui,0x00515130u);if(status.support!=InfoInitReady)return status;
-    status=BaseReady(q->royalTombs,ui,0x00515130u);if(status.support!=InfoInitReady)return status;
+    NEED(q->definitions,FunctionInfoAdvisorButtons);CONTEXT(q->demand,FunctionInfoAdvisorButtons);
+    NEED(q->demand->players,FunctionInfoAdvisorButtons);NEED(q->demand->currentPlayer,FunctionInfoAdvisorButtons);
+    NEED(q->demand->plannedKinds,FunctionInfoAdvisorButtons);
+    ALIAS(a->ui,ui,FunctionInfoAdvisorButtons);ALIAS(a->models,c->models,FunctionInfoAdvisorButtons);
+    ALIAS(a->events,r->events,FunctionInfoAdvisorButtons);ALIAS(a->eventCount,r->eventCount,FunctionInfoAdvisorButtons);
+    ALIAS(q->demand->complex,p->complexProgress,FunctionInfoAdvisorButtons);
+    ALIAS(q->demand->pyramid,p->pyramidProgress,FunctionInfoAdvisorButtons);
+    ALIAS(q->demand->players,r->supply->players,FunctionInfoAdvisorButtons);
+    ALIAS(q->demand->currentPlayer,h->currentPlayer,FunctionInfoAdvisorButtons);
+    ALIAS(q->library,p->library,FunctionInfoAdvisorButtons);
+    ALIAS(q->caesareum,p->caesareum,FunctionInfoAdvisorButtons);
+    ALIAS(q->lighthouse,p->lighthouse,FunctionInfoAdvisorButtons);
+    status=BaseReady(q->library,ui,FunctionInfoAdvisorButtons);if(status.support!=InfoInitReady)return status;
+    status=BaseReady(q->caesareum,ui,FunctionInfoAdvisorButtons);if(status.support!=InfoInitReady)return status;
+    status=BaseReady(q->lighthouse,ui,FunctionInfoAdvisorButtons);if(status.support!=InfoInitReady)return status;
+    status=BaseReady(q->royalTombs,ui,FunctionInfoAdvisorButtons);if(status.support!=InfoInitReady)return status;
     return Result(InfoInitReady,0,NULL);
 }
 
@@ -396,39 +397,39 @@ BuildingInfoInitResult BuildingInfoInitBindingsInitialize(
 BuildingInfoInitResult BuildingInfoInitBindingsEmptyTerrainSupport(
     const BuildingInfoInitBindings *b,const BuildingInfoEmptyTerrainInitDomain *domain)
 {
-    CONTEXT(b,0x004f7e50u);
+    CONTEXT(b,FunctionBuildingInfoLiveInitialize);
     const BuildingInfoInitProviders *p=&b->providers;
     const BuildingInfoLiveInitContext *c=p->initializer;
-    CONTEXT(c,0x004f7e50u);CONTEXT(c->ui,0x004f7e50u);
-    NEED(c->editorActive,0x004f7e50u);NEED(c->pendingWarningCount,0x004f7e50u);
+    CONTEXT(c,FunctionBuildingInfoLiveInitialize);CONTEXT(c->ui,FunctionBuildingInfoLiveInitialize);
+    NEED(c->editorActive,FunctionBuildingInfoLiveInitialize);NEED(c->pendingWarningCount,FunctionBuildingInfoLiveInitialize);
     if(*c->editorActive==1)
-        return Result(InfoInitOutsideEmptyTerrainDomain,0x004f7e50u,"empty terrain: editor arm");
+        return Result(InfoInitOutsideEmptyTerrainDomain,FunctionBuildingInfoLiveInitialize,"empty terrain: editor arm");
     if(*c->pendingWarningCount>0)
-        return Result(InfoInitOutsideEmptyTerrainDomain,0x004f7e50u,"empty terrain: warning/reset arm");
+        return Result(InfoInitOutsideEmptyTerrainDomain,FunctionBuildingInfoLiveInitialize,"empty terrain: warning/reset arm");
     const BuildingInfoLiveContext *ui=c->ui;
-    NEED(ui->window,0x004f7e50u);NEED(ui->buildings,0x004f7e50u);
-    NEED(ui->focusPrimary,0x004f7e50u);NEED(ui->focusSecondary,0x004f7e50u);
-    NEED(ui->focusBuilding,0x004f7e50u);NEED(ui->currentWindow,0x004f7e50u);
-    NEED(ui->redrawRequested,0x004f7e50u);
-    NEED(c->cursorTileX,0x004f7e50u);NEED(c->cursorTileY,0x004f7e50u);
-    NEED(c->gridStart,0x004f7e50u);NEED(c->buildingIds,0x004f7e50u);
-    NEED(c->walkerIds,0x004f7e50u);NEED(c->neighbours,0x004f7e50u);
-    NEED(c->rubbleTypes,0x004f7e50u);NEED(c->canals,0x004f7e50u);
-    NEED(c->terrain,0x004f7e50u);NEED(c->sprites,0x004f7e50u);
-    NEED(c->bitfields,0x004f7e50u);NEED(c->entryFlag,0x004f7e50u);NEED(c->exitFlag,0x004f7e50u);
-    NEED(c->displayHeight,0x004f7e50u);NEED(c->mouseY,0x004f7e50u);
-    NEED(c->panelPositionMode,0x004f7e50u);
-    ALIAS(c->operations,&b->operations,0x004f7e50u);ALIAS(b->operations.userData,b,0x004f7e50u);
+    NEED(ui->window,FunctionBuildingInfoLiveInitialize);NEED(ui->buildings,FunctionBuildingInfoLiveInitialize);
+    NEED(ui->focusPrimary,FunctionBuildingInfoLiveInitialize);NEED(ui->focusSecondary,FunctionBuildingInfoLiveInitialize);
+    NEED(ui->focusBuilding,FunctionBuildingInfoLiveInitialize);NEED(ui->currentWindow,FunctionBuildingInfoLiveInitialize);
+    NEED(ui->redrawRequested,FunctionBuildingInfoLiveInitialize);
+    NEED(c->cursorTileX,FunctionBuildingInfoLiveInitialize);NEED(c->cursorTileY,FunctionBuildingInfoLiveInitialize);
+    NEED(c->gridStart,FunctionBuildingInfoLiveInitialize);NEED(c->buildingIds,FunctionBuildingInfoLiveInitialize);
+    NEED(c->walkerIds,FunctionBuildingInfoLiveInitialize);NEED(c->neighbours,FunctionBuildingInfoLiveInitialize);
+    NEED(c->rubbleTypes,FunctionBuildingInfoLiveInitialize);NEED(c->canals,FunctionBuildingInfoLiveInitialize);
+    NEED(c->terrain,FunctionBuildingInfoLiveInitialize);NEED(c->sprites,FunctionBuildingInfoLiveInitialize);
+    NEED(c->bitfields,FunctionBuildingInfoLiveInitialize);NEED(c->entryFlag,FunctionBuildingInfoLiveInitialize);NEED(c->exitFlag,FunctionBuildingInfoLiveInitialize);
+    NEED(c->displayHeight,FunctionBuildingInfoLiveInitialize);NEED(c->mouseY,FunctionBuildingInfoLiveInitialize);
+    NEED(c->panelPositionMode,FunctionBuildingInfoLiveInitialize);
+    ALIAS(c->operations,&b->operations,FunctionBuildingInfoLiveInitialize);ALIAS(b->operations.userData,b,FunctionBuildingInfoLiveInitialize);
     if(b->operations.rebuildResources!=RebuildResources)
-        return Result(InfoInitStateMismatch,0x005596d0u,"genuine resources adapter");
+        return Result(InfoInitStateMismatch,FunctionCityResourceDetermineAvailable,"genuine resources adapter");
 
-    CONTEXT(domain,0x004f7e50u);CONTEXT(domain->map,0x004f7e50u);
-    CONTEXT(domain->geometry,0x004f7e50u);
+    CONTEXT(domain,FunctionBuildingInfoLiveInitialize);CONTEXT(domain->map,FunctionBuildingInfoLiveInitialize);
+    CONTEXT(domain->geometry,FunctionBuildingInfoLiveInitialize);
     const MapTerrainView *map=domain->map;
     const MapGridGeometry *g=domain->geometry;
-    ALIAS(map->terrain,c->terrain,0x004f7e50u);
+    ALIAS(map->terrain,c->terrain,FunctionBuildingInfoLiveInitialize);
     if(map->origin!=*c->gridStart || map->width!=g->width || map->height!=g->height)
-        return Result(InfoInitStateMismatch,0x004f7e50u,"empty terrain: actual map origin/dimensions");
+        return Result(InfoInitStateMismatch,FunctionBuildingInfoLiveInitialize,"empty terrain: actual map origin/dimensions");
     if(map->width<=0||map->width>MapGridWidth ||
         map->height<=0||map->height>MapGridWidth ||
         g->diamondXMin<0||g->diamondYMin<0 ||
@@ -436,26 +437,26 @@ BuildingInfoInitResult BuildingInfoInitBindingsEmptyTerrainSupport(
         g->diamondXMin>g->diamondXMax||g->diamondYMin>g->diamondYMax ||
         g->diamondXCenter<0||g->diamondXCenter>=MapGridWidth ||
         g->diamondYCenter<0||g->diamondYCenter>=MapGridWidth)
-        return Result(InfoInitOutsideEmptyTerrainDomain,0x004f7e50u,"empty terrain: allocated map geometry");
+        return Result(InfoInitOutsideEmptyTerrainDomain,FunctionBuildingInfoLiveInitialize,"empty terrain: allocated map geometry");
     const int32_t x=*c->cursorTileX,y=*c->cursorTileY;
     if(x<0||y<0||x>=map->width||y>=map->height)
-        return Result(InfoInitOutsideEmptyTerrainDomain,0x004f7e50u,"empty terrain: actual cursor rectangle");
+        return Result(InfoInitOutsideEmptyTerrainDomain,FunctionBuildingInfoLiveInitialize,"empty terrain: actual cursor rectangle");
     /* Accepted arithmetic cannot wrap32: every resulting index lies in the
      * real51984-cell backing. Bounds use actual physical grid coordinates. */
     const int64_t grid=(int64_t)*c->gridStart+x+(int64_t)y*MapGridWidth;
     if(grid<0||grid>=MapGridWidth*MapGridWidth)
-        return Result(InfoInitOutsideEmptyTerrainDomain,0x004f7e50u,"empty terrain: actual cursor grid index");
+        return Result(InfoInitOutsideEmptyTerrainDomain,FunctionBuildingInfoLiveInitialize,"empty terrain: actual cursor grid index");
     const int32_t index=(int32_t)grid;
     if(!MapGridIsInside(g,index%MapGridWidth,index/MapGridWidth))
-        return Result(InfoInitOutsideEmptyTerrainDomain,0x004f7e50u,"empty terrain: actual cursor diamond");
+        return Result(InfoInitOutsideEmptyTerrainDomain,FunctionBuildingInfoLiveInitialize,"empty terrain: actual cursor diamond");
     if(c->buildingIds[index]!=0 || ui->buildings[0].buildingType!=BuildingNone)
-        return Result(InfoInitOutsideEmptyTerrainDomain,0x004f7e50u,"empty terrain: grid building0 / record0 sentinel");
+        return Result(InfoInitOutsideEmptyTerrainDomain,FunctionBuildingInfoLiveInitialize,"empty terrain: grid building0 / record0 sentinel");
     for(int32_t i=0;i<9;++i) {
         const int64_t neighbour=grid+c->neighbours[i];
         if(neighbour<0||neighbour>=MapGridWidth*MapGridWidth)
-            return Result(InfoInitOutsideEmptyTerrainDomain,0x004f7e50u,"empty terrain: neighbour allocation index");
+            return Result(InfoInitOutsideEmptyTerrainDomain,FunctionBuildingInfoLiveInitialize,"empty terrain: neighbour allocation index");
         if(c->walkerIds[(int32_t)neighbour]>0)
-            return Result(InfoInitOutsideEmptyTerrainDomain,0x004f7e50u,"empty terrain: positive neighbour walker head");
+            return Result(InfoInitOutsideEmptyTerrainDomain,FunctionBuildingInfoLiveInitialize,"empty terrain: positive neighbour walker head");
     }
     /* With buildingID0 every terrainKind return is a terrain value or-1,
      * never the-2 building arm. The whole native classifier remains single.

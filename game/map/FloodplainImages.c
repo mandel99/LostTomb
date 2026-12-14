@@ -1,3 +1,5 @@
+#include "assets/ImageGroups.h"
+#include "map/TerrainFlags.h"
 #include "SurfaceRefreshInternal.h"
 #include "core/X87Numeric.h"
 static const double bankFirstScale=0.01,bankSecondScale=8.0;
@@ -10,7 +12,7 @@ void MapSetFloodplainImage(MapSurfaceContext *c,int32_t x,int32_t y,int32_t set)
     int32_t worldx=(int32_t)(gx+(uint32_t)x),worldy=(int32_t)(gy+(uint32_t)y);
     test=MapGridIsInside(c->geometry,worldx,worldy);if((uint8_t)test==0)return;
     index=(uint32_t)(c->map->origin)+(uint32_t)y*228u+(uint32_t)x;((*c->currentTile) = (index));
-    flags=(uint32_t)c->map->terrain[index];if(set==1)flags|=0x10000u;else flags&=~0x10000u;
+    flags=(uint32_t)c->map->terrain[index];if(set==1)flags|=TerrainFlagFloodplain;else flags&=~TerrainFlagFloodplain;
     left=(int32_t)((uint32_t)x-1u);top=(int32_t)((uint32_t)y-1u);(c->map->terrain[index] = (flags));
     if(left<0){cols=(uint32_t)left+3u;left=0;}else{limit=(int32_t)(c->map->width);if((int32_t)((uint32_t)left+3u)>limit)cols=(uint32_t)limit-(uint32_t)left;}
     if(top<0){rows=(uint32_t)top+3u;top=0;}else{limit=(int32_t)(c->map->height);if((int32_t)((uint32_t)top+3u)>limit)rows=(uint32_t)limit-(uint32_t)top;}
@@ -22,25 +24,25 @@ void MapSetFloodplainImage(MapSurfaceContext *c,int32_t x,int32_t y,int32_t set)
         if(left<endx){
             do{
                 flags=(uint32_t)c->map->terrain[index];
-                if((flags&0x10000u)&&!(flags&0x148u)){
-                    MapAdjacentTerrainAny(c->adjacent,c->map->terrain,(int32_t)*c->currentTile,0x10000u);MapAdjacentFlagsInvert(c->adjacent);
+                if((flags&TerrainFlagFloodplain)&&!(flags&(TerrainFlagBuilding|TerrainFlagRoad|TerrainFlagCanal))){
+                    MapAdjacentTerrainAny(c->adjacent,c->map->terrain,(int32_t)*c->currentTile,TerrainFlagFloodplain);MapAdjacentFlagsInvert(c->adjacent);
                     index=(uint32_t)(*c->currentTile);instance=c->floodTiles[index];
                     if(instance&&(uint8_t)instance->isFloodplain==0){SurfaceMatch(c,c->bankContext,24,0,1);}
                     else{
-                        MapAdjacentTerrainAddBits(c->adjacent,c->map->terrain,(int32_t)*c->currentTile,4,1);
+                        MapAdjacentTerrainAddBits(c->adjacent,c->map->terrain,(int32_t)*c->currentTile,TerrainFlagWater,1);
                         ((c->adjacent[7]) = (0));((c->adjacent[5]) = (0));((c->adjacent[3]) = (0));((c->adjacent[1]) = (0));
                         /* Complete484D70 consumes only the first two of the
                            native caller's three pushed arguments(base,24,2). */
                         SurfaceGroupedMatch(c,c->bankContext,24);
                     }
-                    sprite=(uint32_t)c->groups[0x210].firstImage;variant=(uint32_t)(c->selection->frame);((c->selection->orientationOffset) = (0));index=(uint32_t)(*c->currentTile);sprite+=variant;
+                    sprite=(uint32_t)c->groups[ImageGroupFloodplainEdge].firstImage;variant=(uint32_t)(c->selection->frame);((c->selection->orientationOffset) = (0));index=(uint32_t)(*c->currentTile);sprite+=variant;
                     instance=c->floodTiles[index];
                     if(instance){
                         anchor=(uint32_t)instance->gridOffset;height=(uint32_t)c->meadowValue[anchor];variant=(uint32_t)X87I32MultiplyPair((int32_t)height,&bankFirstScale,&bankSecondScale);
                         parity=(uint32_t)c->random[anchor]&1u;variant=(variant&~1u)|parity;
                         definition=instance->list;sprite+=(uint32_t)definition->native04+variant*6u;
                     }
-                    if(water){base=(uint32_t)c->groups[0x210].firstImage;variant=sprite-base;if((int32_t)variant>=60&&(int32_t)variant<=83)sprite+=(uint32_t)c->groups[0x2d0].firstImage-base-60u;}
+                    if(water){base=(uint32_t)c->groups[ImageGroupFloodplainEdge].firstImage;variant=sprite-base;if((int32_t)variant>=60&&(int32_t)variant<=83)sprite+=(uint32_t)c->groups[ImageGroupFloodplainEdgeBlood].firstImage-base-60u;}
                     byteSecondary=(uint32_t)c->propertyFlags[index];byteMark=(uint32_t)c->edgeFlags[index];
                     (c->propertyFlags[index] = (uint8_t)(byteSecondary&0xf0u));(c->imageIds[index] = (sprite));(c->edgeFlags[index] = (uint8_t)(byteMark|0x40u));(c->canalWater[index] = (uint8_t)(0));
                 }
@@ -62,7 +64,7 @@ void MapRefreshFloodplain(MapSurfaceContext *c,int32_t xmin,int32_t ymin,int32_t
     for(y=ymin;y<=ymax;++y){
         if(xmin<=xmax){
             tile=index;next=index+(uint32_t)xmax-(uint32_t)xmin+1u;
-            for(x=xmin;x<=xmax;++x,++tile){flags=(uint32_t)c->map->terrain[tile];if((flags&0x10000u)&&!(flags&8u))MapSetFloodplainImage(c,x,y,1);}
+            for(x=xmin;x<=xmax;++x,++tile){flags=(uint32_t)c->map->terrain[tile];if((flags&TerrainFlagFloodplain)&&!(flags&TerrainFlagBuilding))MapSetFloodplainImage(c,x,y,1);}
             index=next;
         }
         index+=(uint32_t)(*c->borderSize)+step;
@@ -75,7 +77,7 @@ void MapSetMarshlandImage(MapSurfaceContext *c,int32_t xIn,int32_t yIn,int32_t m
     uint32_t left,top,columns=3,rows=3,width,height,endrow,endcol,col,row,bound,frame,image,variant,variation;
     if(!(uint8_t)MapGridIsInside(c->geometry,(int32_t)(dx+x),(int32_t)(dy+y)))return;
     cell=(c->map->origin)+y*228u+x;(*c->currentTile)=cell;flags=c->map->terrain[cell];
-    c->map->terrain[cell]=mode==1?flags|0x40000u:flags&0xfffbffffu;
+    c->map->terrain[cell]=mode==1?flags|TerrainFlagMarshland:flags&~(uint32_t)TerrainFlagMarshland;
     left=x-1u;top=y-1u;
     if((int32_t)left<0){columns=left+3u;left=0;}
     else{width=(c->map->width);if((int32_t)(left+3u)>(int32_t)width)columns=width-left;}
@@ -90,10 +92,10 @@ void MapSetMarshlandImage(MapSurfaceContext *c,int32_t xIn,int32_t yIn,int32_t m
         col=left;(*c->scanX)=col;
         if((int32_t)col<(int32_t)endcol)do{
             flags=c->map->terrain[cell];
-            if((flags&0x40000u)&&!(flags&8u)){
-                MapAdjacentTerrainAny(c->adjacent,c->map->terrain,(int32_t)*c->currentTile,0x40000u);MapAdjacentFlagsInvert(c->adjacent);cell=(*c->currentTile);variation=c->random[cell];
+            if((flags&TerrainFlagMarshland)&&!(flags&TerrainFlagBuilding)){
+                MapAdjacentTerrainAny(c->adjacent,c->map->terrain,(int32_t)*c->currentTile,TerrainFlagMarshland);MapAdjacentFlagsInvert(c->adjacent);cell=(*c->currentTile);variation=c->random[cell];
                 SurfaceMatch(c,c->waterContext,48,(int32_t)variation,0);
-                frame=(c->selection->frame);image=(bound?c->groups[0x2d1].firstImage:c->groups[0x1fc].firstImage);variant=(c->selection->orientationOffset);image+=frame+variant;cell=(*c->currentTile);
+                frame=(c->selection->frame);image=(bound?c->groups[ImageGroupFloodplainBlood].firstImage:c->groups[ImageGroupFloodplain].firstImage);variant=(c->selection->orientationOffset);image+=frame+variant;cell=(*c->currentTile);
                 c->imageIds[cell]=image;Access=c->propertyFlags[cell];sprite=c->edgeFlags[cell];
                 c->propertyFlags[cell]=(uint8_t)(Access&0xf0u);c->edgeFlags[cell]=(uint8_t)(sprite|64u);
                 MapSetVegetationImage(c,cell);cell=(*c->currentTile);
@@ -115,7 +117,7 @@ void MapRefreshMarshland(MapSurfaceContext *c,int32_t leftIn,int32_t topIn,int32
     do{
         if((int32_t)left<=(int32_t)right){
             col=left;
-            do{flags=c->map->terrain[cell];if((flags&0x40000u)&&!(flags&8u))MapSetMarshlandImage(c,(int32_t)col,(int32_t)row,1);++cell;++col;}while((int32_t)col<=(int32_t)right);
+            do{flags=c->map->terrain[cell];if((flags&TerrainFlagMarshland)&&!(flags&TerrainFlagBuilding))MapSetMarshlandImage(c,(int32_t)col,(int32_t)row,1);++cell;++col;}while((int32_t)col<=(int32_t)right);
         }
         cell+=(*c->borderSize)+stride;++row;
     }while((int32_t)row<=(int32_t)bottom);

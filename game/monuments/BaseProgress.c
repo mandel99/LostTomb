@@ -1,3 +1,4 @@
+#include "walker/WalkerMotionIds.h"
 #include "monuments/BaseProgress.h"
 #include "walker/WalkerTypeIds.h"
 #include "walker/WalkerActionIds.h"
@@ -26,7 +27,7 @@ static uint8_t MonumentWorkerActive(BuildingRecord *buildings,
         return 0;
     }
     action = walkers[walkerId].actionState;
-    if (action == 6u || action == 7u)
+    if (action == WalkerActionOnFerry || action == WalkerActionWaitingForFerry)
         action = walkers[walkerId].actionStateBeforeWait;
     type = walkers[walkerId].type;
     if (type == Carpenter) return action == CarpenterActionGoingToSite || action == CarpenterActionWorking;
@@ -82,11 +83,11 @@ uint8_t AbuSimbelMonumentWorkerActive(
         return 0;
     }
     uint8_t action = walkers[walkerId].actionState;
-    if (action == 6u || action == 7u)
+    if (action == WalkerActionOnFerry || action == WalkerActionWaitingForFerry)
         action = walkers[walkerId].actionStateBeforeWait;
     const uint8_t type = walkers[walkerId].type;
-    if (type == Carpenter) return action == 9u || action == 10u;
-    if (type == StoneMason) return action == 9u || action == 11u;
+    if (type == Carpenter) return action == CarpenterActionGoingToSite || action == CarpenterActionWorking;
+    if (type == StoneMason) return action == StonemasonActionGoingToSite || action == StonemasonActionWorking;
     buildings[buildingId].monumentWorkerId = 0;
     return 0;
 }
@@ -195,9 +196,9 @@ uint8_t RoyalTombWorkerActive(BuildingRecord *buildings,
     w=&walkers[b->monumentWorkerId];
     if (!w->state) {b->monumentWorkerId=0;return 0;}
     state=w->actionState;
-    if (state==6 || state==7) state=w->actionStateBeforeWait;
-    if (w->type==StoneMason) return state==9 || state==11;
-    if (w->type==TombArtisan) return state==9 || state==12;
+    if (state==WalkerActionOnFerry || state==WalkerActionWaitingForFerry) state=w->actionStateBeforeWait;
+    if (w->type==StoneMason) return state==StonemasonActionGoingToSite || state==StonemasonActionWorking;
+    if (w->type==TombArtisan) return state==TombArtisanActionGoingToTomb || state==TombArtisanActionWorking;
     b->monumentWorkerId=0;
     return 0;
 }

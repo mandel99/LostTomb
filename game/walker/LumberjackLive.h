@@ -24,7 +24,7 @@ typedef struct LumberjackLive {
     const int32_t *workImage; /* 0x00F55F44 */
     const int32_t *carryImage; /* 0x00F55F4C */
     const uint8_t *corpseOffsets; /* 0x005D048C */
-    const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     BuildingRecord *buildings; /* 0x007999D8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
 } LumberjackLive;

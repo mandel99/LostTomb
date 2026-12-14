@@ -12,7 +12,6 @@
 #include "platform/WindowsCityConstruction.h"
 #include "platform/WindowsCityMessages.h"
 #include "scenario/MissionScene.h"
-#include "scenario/SavedSceneNative.h"
 #include "simulation/FloodBuild.h"
 #include "monuments/BuildRequirements.h"
 #include "ui/BuildingInfoInitSupport.h"
@@ -22,6 +21,7 @@
 #include "ui/MonumentNames.h"
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
+#include "commerce/EmpireQueries.h"
 
 struct WindowsBuildingInfoWorld {
     CityWarningClearContext warnings;
@@ -121,20 +121,17 @@ int32_t WindowsBuildingInfoWorldBind(WindowsBuildingInfoWorld *w,
         .players=v->players,
         .currentPlayer=w->houseEconomy.currentPlayer,.models=init->models,
         .storages=ui->storage,
-        .traders=(const WalkerPhraseTrader *)(const void *)v->empireCities, /* 77DE00 */
-        .resources=SavedSceneNativeAddress(saved,0x0077af00u,0x2260u),
-        .routeLimits=SavedSceneNativeAddress(saved,0x0077646cu,
-            20u*sizeof(EmpireTradeAmounts)),
-        .routeTraded=SavedSceneNativeAddress(saved,0x0077592cu,
-            20u*sizeof(EmpireTradeAmounts)),
+        .traders=v->empireCities, /* 77DE00 */
+        .resources=saved->destinations[ChunkTradeBoats],
+        .routeLimits=saved->destinations[ChunkTradeLimits],
+        .routeTraded=saved->destinations[ChunkTradeAmounts],
         .exportKeep=MissionSceneExportKeep(scene),             /* 775810 */
         .events=(ScenarioEvent *)(uintptr_t)p->resources->events,.eventCount=(const int32_t *)(const void *)p->resources->eventCount,
         .invasionSearchFlag=w->shared.invasionSearchFlag,           /* 78A634 */
         .currentEventIndex=w->shared.currentEventIndex,             /* 5D9A40 */
         .calendar=&w->calendar,.occupancy=MissionSceneOccupancy(scene),
         .processingMode=(const uint32_t *)(const void *)&flood->state, /* D386D4 */
-        .legionCount=SavedSceneNativeSymbol(saved,
-            SceneNativeLegionCount,4),
+        .legionCount=saved->destinations[ChunkLegionCount],
         .randomSecond7=&h->gameRandomGenerator.values->random1_7Bit, /* D3B374 */
         /* D38374 and D386DC: the current flood quality and the floodplain flag. */
         .floodQuality=&flood->settings.quality,
@@ -144,8 +141,8 @@ int32_t WindowsBuildingInfoWorldBind(WindowsBuildingInfoWorld *w,
         .distanceX=distanceX,.distanceY=distanceY};
     w->advisors=(InfoAdvisorButtonsContext){.ui=ui,.models=init->models,
         .requirements=req,.events=(ScenarioEvent *)(uintptr_t)p->resources->events,.eventCount=(const int32_t *)(const void *)p->resources->eventCount,
-        .resourceAdvisors=SavedSceneNativeSymbol(saved,
-            SceneNativeMonumentRequired,36u*4u)};                 /* 784DE8 */
+        .resourceAdvisors=(const uint32_t *)(const void *)
+            saved->view.metadata->monumentRequiredAmounts};                 /* 784DE8 */
 
     p->warnings=&w->warnings;
     p->pyramidSelection=&w->pyramidSelection;
@@ -253,16 +250,13 @@ const InfoMonumentsLiveContext *WindowsBuildingInfoWorldMonuments(
     if(menu!=NULL&&menu->monuments!=NULL) w->monuments.libraryProgress=menu->monuments->library;
     /* 0x004EA930 compares the provisions delivered 0x00784E78 with the
        provisions required 0x00784DE8 (36 resources each). */
-    w->monuments.victoryStored=SavedSceneNativeSymbol(saved,
-        SceneNativeMonumentDelivered,36u*4u);
-    w->monuments.victoryRequired=SavedSceneNativeSymbol(saved,
-        SceneNativeMonumentRequired,36u*4u);
+    w->monuments.victoryStored=saved->view.metadata->monumentStoredAmounts;
+    w->monuments.victoryRequired=saved->view.metadata->monumentRequiredAmounts;
     const SceneRouting *const routing=MissionSceneRouting(scene);
     if(routing!=NULL&&routing->citizen!=NULL&&routing->geometry!=NULL)
         w->monuments.landCitizen=(const int8_t *)(const void *)
             (routing->citizen+routing->geometry->gridStart);
-    const int16_t *const goals=SavedSceneNativeSymbol(saved,
-        SceneNativeGoalDefinitions,6);                          /* 784DE0 */
+    const int16_t *const goals=saved->view.metadata->goalDefinitionIds;                          /* 784DE0 */
     WindowsEventText *const text=w->host!=NULL&&w->window!=NULL&&surface!=NULL&&
         goals!=NULL?WindowsEventTextBind(w->host,saved,
         MissionSceneMessages(scene)):NULL;

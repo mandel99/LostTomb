@@ -1,18 +1,12 @@
 #pragma once
 
+#include "building/BuildingTypeProperties.h"
+#include "building/ModelTypes.h"
 #include "building/TypeQueries.h"
 #include "city/LaborTypes.h"
 #include "core/PercentageScale.h"
 #include "simulation/IndustryQueries.h"
 
-typedef struct LaborTypeCategory {
-    int32_t category;
-    uint8_t opaque04[16];
-} LaborTypeCategory;
-typedef struct LaborBuildingModel {
-    int32_t workers;
-    uint8_t opaque04[36];
-} LaborBuildingModel;
 typedef struct LaborWeight {
     int32_t category,weight;
 } LaborWeight;
@@ -29,8 +23,8 @@ typedef struct CityLaborContext {
     int32_t *unemploymentRate; /* 0x00EA446C */
     int32_t *unfilled; /* 0x00EA4474 */
     const LaborWeight *weights; /* 0x005DA44C, nine pairs, stride 8 */
-    const LaborTypeCategory *typeCategories; /* 0x005D06EC, stride 20 */
-    const LaborBuildingModel *models; /* 0x00705EB8, stride 40 */
+    const BuildingTypeProperties *properties; /* 0x005D06DC */
+    const BuildingModelRecord *models; /* 0x00705EA4 */
     BuildingRecord *buildings; /* 0x007999D8 */
     const int32_t *highestBuildingId; /* 0x0078D790 */
     const int16_t *resourceFlags; /* 0x00EA4126, player record of 0x24EC WORDs */

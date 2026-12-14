@@ -43,12 +43,12 @@ void ScenarioGoalsDrawLive(const ScenarioGoalsLive*c){
     Border(c,left,Add(y,0x104),80,7);Center(c,18,*c->scenarioMode?0:c->goalFlags[3],left,Add(y,0x10d),80);
     Border(c,right,Add(y,0x104),180,8);Num(c,*c->goalRating,right,Add(y,0x10d),180);
     Label(c,54,lx,Add(y,0x135),*c->normalFont);
-    Border(c,left,Add(y,0x12c),80,9);Center(c,18,*c->scenarioMode?0:*c->dateGoal1Enabled,left,Add(y,0x135),80);
-    Border(c,right,Add(y,0x12c),180,10);Date(c,c->dateGoal1,x,Add(y,0x135));
+    Border(c,left,Add(y,0x12c),80,9);Center(c,18,*c->scenarioMode?0:*c->survivalGoalEnabled,left,Add(y,0x135),80);
+    Border(c,right,Add(y,0x12c),180,10);Date(c,c->survivalYears,x,Add(y,0x135));
     Label(c,55,lx,Add(y,0x15d),*c->normalFont);
-    Border(c,left,Add(y,0x154),80,11);Center(c,18,*c->scenarioMode?0:*c->dateGoal2Enabled,left,Add(y,0x15d),80);
-    Border(c,right,Add(y,0x154),180,12);Date(c,c->dateGoal2,x,Add(y,0x15d));
+    Border(c,left,Add(y,0x154),80,11);Center(c,18,*c->scenarioMode?0:*c->deadlineGoalEnabled,left,Add(y,0x15d),80);
+    Border(c,right,Add(y,0x154),180,12);Date(c,c->deadlineYears,x,Add(y,0x15d));
     Label(c,56,lx,Add(y,0x185),*c->normalFont);
-    Border(c,left,Add(y,0x17c),80,13);Center(c,18,*c->scenarioMode?0:*c->finalGoalEnabled,left,Add(y,0x185),80);
-    Border(c,right,Add(y,0x17c),180,14);Num(c,*c->finalGoal,right,Add(y,0x185),180);
+    Border(c,left,Add(y,0x17c),80,13);Center(c,18,*c->scenarioMode?0:*c->populationGoalEnabled,left,Add(y,0x185),80);
+    Border(c,right,Add(y,0x17c),180,14);Num(c,*c->populationGoal,right,Add(y,0x185),180);
 }

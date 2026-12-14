@@ -1,38 +1,47 @@
 #include "scenario/SavedGameUpgrades.h"
 #include "ui/CityMessageText.h"
+#include "ui/CityMessageRecord.h"
 
 /* These adapters carry context only; the native algorithms have one owner. */
 #define STEP(name, expression) static void name(void *data) { \
     SavedGameUpgradeBindings *c = data; expression; }
-STEP(v76, GameFileUpgradeEmpireObjectStates(c->empireObjects))
-STEP(v78, FormationsClearRequestEvents(c->formations + 1))
-STEP(v79, NativeMessageWordsReset(c->messages, 0x12))
-STEP(v7a, NativePlayerGranaryTotalsMove(c->read->players, 2))
-STEP(v7b, GameFileUpgradeWidenPlayerCounts((UpgradePlayerRecord *)(void *)c->read->players))
-STEP(v7cCities, GameFileRelayoutEmpireCities(c->empireCities))
-STEP(v7cPlayers, GameFileRelayoutPlayers((UpgradePlayerRecord *)(void *)c->read->players))
-STEP(v7cBuildings, BuildingsMigrateRecordLayout(c->read->buildings))
-STEP(v7cStorages, GameFileRelayoutStorages(c->storages))
-STEP(v7f, GameFileUpgradeClearWalkerFields((UpgradeWalkerRecord *)(void *)((uint8_t *)(c->walkers + 1) + 2)))
-STEP(v81, GameFileUpgradeMessageTextIds((MenuMessageRecord *)(void *)c->messages))
-STEP(names, SavedWalkerNamesRepair(c->walkers, c->read->buildings, c->formations, c->nameCounters))
-STEP(v8b, WalkerSaveType78Sources(c->walkers))
-STEP(v8f, NativeSavedPairsReset(c->savedPairs))
-STEP(v90, GameFileUpgradeEventFields((UpgradeEventRecord *)(void *)c->events->reason))
-STEP(v92Monuments, MonumentsResetRuntimeFields(c->read->buildings,
+STEP(stepEmpireObjectStates, GameFileUpgradeEmpireObjectStates(c->empireObjects))
+STEP(stepFormationRequests, FormationsClearRequestEvents(c->formations + 1))
+STEP(stepMessagePhrases, CityMessagesClearPhrases(c->messages))
+STEP(stepGranaryTotals, NativePlayerGranaryTotalsMove(c->read->players, 2))
+STEP(stepPlayerCounts, GameFileUpgradeWidenPlayerCounts((UpgradePlayerRecord *)(void *)c->read->players))
+STEP(stepEmpireCities, GameFileRelayoutEmpireCities(c->empireCities))
+STEP(stepPlayers, GameFileRelayoutPlayers((UpgradePlayerRecord *)(void *)c->read->players))
+STEP(stepBuildings, BuildingsMigrateRecordLayout(c->read->buildings))
+STEP(stepStorages, GameFileRelayoutStorages(c->storages))
+STEP(stepWalkerFields, GameFileUpgradeClearWalkerFields((UpgradeWalkerRecord *)(void *)((uint8_t *)(c->walkers + 1) + 2)))
+STEP(stepMessageTexts, GameFileUpgradeMessageTextIds(c->messages))
+static void stepWalkerNames(void *data)
+{
+    SavedGameUpgradeBindings *c = data;
+    WalkerNameCounters counters;
+    for (int32_t i = 0; i < WalkerNameCounterCount; ++i)
+        counters.bySlot[i] = *c->nameCounters[i];
+    SavedWalkerNamesRepair(c->walkers, c->read->buildings, c->formations, &counters);
+    for (int32_t i = 0; i < WalkerNameCounterCount; ++i)
+        *c->nameCounters[i] = counters.bySlot[i];
+}
+STEP(stepWarshipSources, WalkerSaveWarshipSources(c->walkers))
+STEP(stepSavedPairs, NativeSavedPairsReset(c->savedPairs))
+STEP(stepEventFields, GameFileUpgradeEventFields((UpgradeEventRecord *)(void *)c->events->reason))
+STEP(stepMonumentFields, MonumentsResetRuntimeFields(c->read->buildings,
     *c->pyramidStyle, c->pyramidParts, c->mastabaParts, c->sphinxCompleted))
-STEP(v92Formations, FormationsClearTicksWithoutTarget(c->formations + 1))
-STEP(v94, GameFileRebuildShipWalkerIds(c->formations, c->walkers))
-STEP(v95, BuildingsResetRuntimeFields(c->read->buildings))
-STEP(v96, NativePlayerKnownResourcesClear(&c->read->players[*c->read->currentPlayer]))
-STEP(v98, SavedEventsUpgradeResources(c->eventCount, c->events,
+STEP(stepFormationTargets, FormationsClearTicksWithoutTarget(c->formations + 1))
+STEP(stepShipWalkerIds, GameFileRebuildShipWalkerIds(c->formations, c->walkers))
+STEP(stepBuildingFields, BuildingsResetRuntimeFields(c->read->buildings))
+STEP(stepKnownResources, NativePlayerKnownResourcesClear(&c->read->players[*c->read->currentPlayer]))
+STEP(stepEventResources, SavedEventsUpgradeResources(c->eventCount, c->events,
     c->resourcePrices, c->defaultResourcePrices))
-STEP(v99, GameFileUpgradeEmpireObjectFlags(c->empireObjects))
-STEP(v9bBuildings, NativeBuildingFieldClear(
-    (uint8_t *)c->read->buildings, 4000, 264, 0x86))
-STEP(v9bWords, NativePlayerSquareShowsClear(c->read->players))
-STEP(v9c, NativePlayerWorkshopTablesWiden(c->read->players))
-STEP(va0, GameFileUpgradeBuildingOrientation((UpgradeBuildingRecord *)(void *)c->read->buildings))
+STEP(stepEmpireObjectFlags, GameFileUpgradeEmpireObjectFlags(c->empireObjects))
+STEP(stepZooAccess, BuildingsClearZooAccess(c->read->buildings))
+STEP(stepSquareShows, NativePlayerSquareShowsClear(c->read->players))
+STEP(stepWorkshopTables, NativePlayerWorkshopTablesWiden(c->read->players))
+STEP(stepBuildingOrientation, GameFileUpgradeBuildingOrientation((UpgradeBuildingRecord *)(void *)c->read->buildings))
 #undef STEP
 
 /* Native004D3C20; complete children004E59C0 and004E5B90 execute here. */
@@ -47,7 +56,7 @@ void GameFileUpgradeObeliskWorkSpots(SavedGameUpgradeBindings *c)
             c->crtRandom);
 }
 
-static void V88(void *data)
+static void stepObeliskWorkSpots(void *data)
 {
     GameFileUpgradeObeliskWorkSpots(data);
 }
@@ -70,18 +79,18 @@ void SavedGameBindUpgradeSteps(SavedGameReadOperations *ops,
 {
     static const struct { enum SavedGameUpgrade step;
         SavedGameStep apply; } steps[] = {
-        {SaveV76,v76},{SaveV78,v78},{SaveV79,v79},
-        {SaveV7a,v7a},{SaveV7b,v7b},
-        {SaveV7cCities,v7cCities},{SaveV7cBuildings,v7cBuildings},
-        {SaveV7cPlayers,v7cPlayers},{SaveV88,V88},
-        {SaveV7cStorages,v7cStorages},{SaveV7f,v7f},
-        {SaveV81,v81},{SaveAlways32f0,names},
-        {SaveV8b,v8b},{SaveV8f,v8f},{SaveV90,v90},
-        {SaveV92Monuments,v92Monuments},{SaveV92Formations,v92Formations},
-        {SaveV94,v94},{SaveV95,v95},{SaveV96,v96},
-        {SaveV98,v98},{SaveV99,v99},
-        {SaveV9bBuildings,v9bBuildings},{SaveV9bWords,v9bWords},
-        {SaveV9c,v9c},{SaveVa0,va0}
+        {SaveStepEmpireObjectStates,stepEmpireObjectStates},{SaveStepFormationRequests,stepFormationRequests},{SaveStepMessagePhrases,stepMessagePhrases},
+        {SaveStepGranaryTotals,stepGranaryTotals},{SaveStepPlayerCounts,stepPlayerCounts},
+        {SaveStepEmpireCities,stepEmpireCities},{SaveStepBuildings,stepBuildings},
+        {SaveStepPlayers,stepPlayers},{SaveStepObeliskWorkSpots,stepObeliskWorkSpots},
+        {SaveStepStorages,stepStorages},{SaveStepWalkerFields,stepWalkerFields},
+        {SaveStepMessageTexts,stepMessageTexts},{SaveStepWalkerNames,stepWalkerNames},
+        {SaveStepWarshipSources,stepWarshipSources},{SaveStepSavedPairs,stepSavedPairs},{SaveStepEventFields,stepEventFields},
+        {SaveStepMonumentFields,stepMonumentFields},{SaveStepFormationTargets,stepFormationTargets},
+        {SaveStepShipWalkerIds,stepShipWalkerIds},{SaveStepBuildingFields,stepBuildingFields},{SaveStepKnownResources,stepKnownResources},
+        {SaveStepEventResources,stepEventResources},{SaveStepEmpireObjectFlags,stepEmpireObjectFlags},
+        {SaveStepZooAccess,stepZooAccess},{SaveStepSquareShows,stepSquareShows},
+        {SaveStepWorkshopTables,stepWorkshopTables},{SaveStepBuildingOrientation,stepBuildingOrientation}
     };
     for (uint32_t i = 0; i < sizeof(steps)/sizeof(steps[0]); ++i) {
         ops->upgrade[steps[i].step] = steps[i].apply;

@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "ui/TooltipHoverLive.h"
 #include "rendering/OverlayIds.h"
 #include "walker/WalkerTypeIds.h"
@@ -62,19 +63,19 @@ int32_t TooltipHandleHoverLive(TooltipHoverLive *c) {
         }
         if (Between(image,10,29)) { *c->textId=v==0?image:12; break; }
         if (Between(image,30,49)) {
-            if (v!=0 || image!=45 || *c->suppressImage45==0) *c->textId=Sub32(image,10);
+            if (v!=0 || image!=45 || *c->scenarioMode==0) *c->textId=Sub32(image,10);
             break;
         }
         if (v==0 && Between(image,50,69)) { *c->textId=Sub32(image,9); break; }
-        if (v==0 && *c->focusA0) { *c->textId=0x24; break; }
-        if (*c->focusA8) { *c->textId=Add32(*c->focusA8,0x32); break; }
-        if (*c->focus9c) { *c->textId=Add32(*c->focus9c,0x3c); break; }
+        if (v==0 && *c->navigationHover) { *c->textId=0x24; break; }
+        if (*c->menuFocus) { *c->textId=Add32(*c->menuFocus,0x32); break; }
+        if (*c->topInfoFocus) { *c->textId=Add32(*c->topInfoFocus,0x3c); break; }
         {
             int32_t tile=*c->hoverTile, id;
             int16_t type;
             if (!tile || (*c->overlay!=OverlayNone && *c->overlay!=OverlayHideCliffs)) goto reset;
             id=c->buildingGrid[tile];
-            if (c->terrainGrid[tile]&0x40u) goto reset;
+            if (c->terrainGrid[tile]&TerrainFlagRoad) goto reset;
             /* Native reads the type before testing the ID. */
             type=c->buildings[id].buildingType;
             if (type==FestivalSquare || id<=0 || (type!=TownPalace && type!=VillagePalaceUp && type!=TownPalaceUp && type!=CityPalace)) goto reset;

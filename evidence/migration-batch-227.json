@@ -1,0 +1,25 @@
+{
+  "batch": 227,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Step 5 saved-scene address and numeric identifier naming; no function migrated",
+  "method": "Replaced the SceneNative registry and raw saved-scene addresses with SavedChunk destinations and typed record fields; named remaining data and vtable constants; corrected current-player event rank and live mission overlay owners.",
+  "named": 0,
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "2400553a4bed1cefd40b9dcae2b0a842944292303769def2b0f7d31422bc4c05",
+    "library_sha256": "81fb57c6632b992ce95360841ae930cc083d3abf73382bb818cd95bf5689058e",
+    "executable_sha256": "c10948a3009d2d912fbca12e5b97b7f8b44e378c3ed7ad80b0340d3f66d8e7e2",
+    "cmake_sha256": "fca0839019fbce05d62a61eee82b469dff32f090a5886325f43de78191438fb3",
+    "migration_workflow_sha256": "16054ee82f7de43deddae845ca4a5132e36b0fde248207410f1cb0e607321cd9"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX",
+    "result": "0 warnings"
+  },
+  "object_comparison": {
+    "method": "Every section and relocation target of every object file before and after, with the renamed symbols mapped",
+    "result": "995 of 1011 objects are identical to v11; the 16 changed objects were reviewed against the address table and contain the handed-over SceneNative-to-chunk refactor, the confirmed owner fixes, named constants, and registry removal."
+  }
+}

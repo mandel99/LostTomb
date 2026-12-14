@@ -25,7 +25,7 @@ typedef struct FrogLive {
     const int32_t *walkImage; /* 0x00F570FC */
     const int32_t *deathImage; /* 0x00F57114 */
     const uint8_t *corpseOffsets; /* 0x005D048C */
-    const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     RandomGeneratorContext random; /* values 0x00D3B364, pool 0x00D3B1C8, index 0x00D3B1C4 */
     BuildingRecord *buildings; /* 0x007999D8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */

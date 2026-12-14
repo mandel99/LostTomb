@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "walker/FollowAndAttackLive.h"
 #include "walker/WalkerActionIds.h"
 #include "walker/WalkerMotionIds.h"
@@ -31,8 +32,8 @@ void WalkerFollowCloselyLive(const FollowerLive *c,int32_t id,int32_t leader,int
         if(w->x!=ox||w->y!=oy){w->previousX=ox;w->previousY=oy;}
         WalkerAttachToTile(c->chain,id);
         uint32_t t=c->terrain[w->gridOffset];
-        if(!(t&0x40000040u))w->isOnRoad=0;
-        else{w->isOnRoad=1;if(t&4u){uint8_t bridge=c->bridge[w->gridOffset];w->heightAdjustedTicks=0x12;
+        if(!(t&(TerrainFlagRoad|TerrainFlagMonumentFloor)))w->isOnRoad=0;
+        else{w->isOnRoad=1;if(t&TerrainFlagWater){uint8_t bridge=c->bridge[w->gridOffset];w->heightAdjustedTicks=0x12;
             /* 004B27BC: 1,4=>15;2=>27;3,6=>14;5=>30. */
             switch(bridge){case 0:w->targetHeight=0;break;case 1:case 4:w->targetHeight=15;break;case 2:w->targetHeight=27;break;
             case 3:case 6:case 7:case 8:case 9:case 10:w->targetHeight=14;break;case 5:case 13:w->targetHeight=30;break;default:w->targetHeight=36;break;}

@@ -5,21 +5,7 @@
 #include <stdint.h>
 
 #include "commerce/EmpireQueries.h"
-
-enum MessagePhraseSlot {
-    MessagePhraseCity = 3,
-    MessagePhraseAmount = 4,
-    MessagePhraseItem = 5,
-    MessagePhraseMonthsToComply = 6,
-    MessagePhraseMonthsLeft = 7,
-    MessagePhraseText = 8,
-    MessagePhraseReasonCity = 9,
-    MessagePhraseDeliveredAmount = 10,
-    MessagePhraseReasonAmount = 12,
-    MessagePhraseReasonItem = 13,
-    MessagePhraseVariants = 14,
-    MessagePhraseCount = 15
-};
+#include "ui/CityMessageRecord.h"
 
 enum TextGroup {
     TextGroupAmounts = 8,
@@ -49,10 +35,6 @@ typedef struct TextBuffer {
     size_t capacity;
 } TextBuffer;
 
-typedef struct MessageRecord {
-    int16_t phrases[MessagePhraseCount];
-} MessageRecord;
-
 typedef const char *(*TextLookupFunction)(
     void *userData, int32_t group, int32_t entry);
 typedef void (*EventTextFormatFunction)(
@@ -74,7 +56,7 @@ typedef bool (*EventRunningFunction)(
  * travel time 0x785404, time until attack 0x7853FC (8 bytes each) and
  * reason phrase 0x785334 (200 bytes). */
 typedef struct MessageTokenContext {
-    const MessageRecord *message;
+    const CityMessageRecord *message;
     TextLookupFunction lookupText;             /* 0x004CC110 */
     EventTextFormatFunction formatEventText;  /* 0x00448330 */
     NextInvasionFunction nextInvasion;         /* 0x0044BB90 */

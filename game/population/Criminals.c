@@ -28,16 +28,9 @@ static WalkerRecord *Walker(CriminalContext *c, int32_t id)
     return c->walkers + id;
 }
 
-/* houseModels views the house model rows from their pottery field (0x0070CDF8). */
-static const HouseModel *LocalHouseModel(const CriminalContext *c, int32_t level)
-{
-    return (const HouseModel *)(const void *)(c->houseModels
-        - offsetof(HouseModel, pottery)) + level;
-}
-
 static void ResetCrime(CriminalContext *c, BuildingRecord *b)
 {
-    b->houseCrimeRisk = LocalHouseModel(c, b->subtype)->crimeBase;
+    b->houseCrimeRisk = c->houseModels[b->subtype].crimeBase;
 }
 
 static int IsInhabitedHouse(const BuildingRecord *b)

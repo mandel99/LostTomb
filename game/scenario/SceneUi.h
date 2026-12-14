@@ -8,7 +8,7 @@
 typedef struct CityServiceCoverage {
     int32_t entertainment[5];
     int32_t school, academy, religion;
-    int32_t health75, health76, health6e, health78;
+    int32_t dentistCoverage, apothecaryCoverage, physicianCoverage, mortuaryCoverage;
     int32_t gods[5];
 } CityServiceCoverage;
 

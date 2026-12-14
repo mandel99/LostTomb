@@ -3,12 +3,11 @@
 static int32_t Add(int32_t a,int32_t b){return (int32_t)((uint32_t)a+(uint32_t)b);}
 static int32_t Sub(int32_t a,int32_t b){return (int32_t)((uint32_t)a-(uint32_t)b);}
 static int32_t Mul(int32_t a,int32_t b){return (int32_t)((uint32_t)a*(uint32_t)b);}
-_Static_assert(sizeof(EmpireHitObject)==0x62,"native empire stride");
 static int32_t Label(const SelectionListLive *c,int32_t index,int32_t empire,int32_t special){
     int32_t entry=c->entries[index];
     if(special&&*c->specialMode==1&&*c->group==23&&entry==19){
         /* Native byte +0x19, not the low byte of expandedX. */
-        return c->specialEntries[c->empireObjects[empire].textId][0];
+        return c->specialEntries[c->empireObjects[empire].nameId][0];
     }
     return Add(*c->baseEntry,entry);
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "building/ModelTypes.h"
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
 
@@ -15,7 +16,7 @@ typedef struct HouseFoodContext {
     const int32_t *highestBuilding;     /* 0x0078D790 */
     CityRecord *players;                    /* 0x00EA1870 */
     const uint32_t *currentPlayer;      /* 0x00EAAC28 */
-    const uint8_t *houseFoodTypes;     /* 0x0070CDF4, DWORD per house model, stride 0x58 */
+    const HouseModel *houseModels; /* 0x0070CDCC */
     const uint32_t *editorActive;       /* 0x00784BBC */
     const int32_t *foodCount;           /* 0x00F53DD8 */
     const int32_t *foodResources;       /* 0x00F53DDC */

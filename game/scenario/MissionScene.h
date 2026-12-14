@@ -20,6 +20,7 @@
 #include "map/NativeLeafQueries.h"
 #include "map/RotatedBuildings.h"
 #include "simulation/IndustryQueries.h"
+#include "ui/CityMessageRecord.h"
 
 /* Borrowed program/asset catalogues, not live scene storage. Only the table
  * fields named below are used; transient pointers in these templates are
@@ -32,7 +33,7 @@ typedef struct MissionSceneProgramContext {
     const PyramidSummaryContext *pyramidTables; /*constant data; scene supplies live pools/work fields*/
     const BuildMenuContext *menuTables; /*types/tutorialRules/sidebar initial rows/final mission*/
     const EmpireCityImageCatalog *empireImages;
-    const BuildingImageProperty *buildingProperties; /*237 five-DWORD rows*/
+    const BuildingTypeProperties *buildingProperties; /*237 five-DWORD rows*/
     const int32_t (*defaultResourcePrices)[2]; /*native005D2E60, five pairs*/
     const uint32_t *exportCategories; /*six values*/
     const uint32_t (*exportLimits)[6]; /*four population rows*/
@@ -178,6 +179,10 @@ int32_t *MissionSceneMapOrientation(MissionScene *scene); /* 0x00BCA2E0 */
 const EmpireImagesContext *MissionSceneEmpireImages(
     const MissionScene *scene);
 int32_t *MissionSceneCurrentOverlay(MissionScene *scene);
+/* The walker whose action runs, 0x00D056F8. */
+int32_t *MissionSceneCurrentWalker(MissionScene *scene);
+/* The mummy event was called by the cheat, 0x00EA137C. */
+uint8_t *MissionSceneMummyRevenge(MissionScene *scene);
 int32_t *MissionScenePreviousOverlay(MissionScene *scene);
 /* 0x00605A0C, the every-building-allowed cell the build menu reads. */
 int32_t *MissionSceneCheatAllowAll(MissionScene *scene);
@@ -236,7 +241,7 @@ const int32_t *MissionSceneVenueCoverage(const MissionScene *scene);
 /* Road-access map 0x0047FE60 family; results land in its resultX/resultY. */
 struct RoadAccessMap;
 const struct RoadAccessMap *MissionSceneAccessMap(const MissionScene *scene);
-const BuildingImageProperty *MissionSceneBuildingProperties(
+const BuildingTypeProperties *MissionSceneBuildingProperties(
     const MissionScene *scene);
 CrtRandom *MissionSceneRandom(MissionScene *scene);
 int32_t MissionSceneFloodState(const MissionScene *scene);
@@ -257,7 +262,7 @@ const CityMessageScenarioReset *MissionSceneMessages(const MissionScene *scene);
 /* 0x00E950D8, the count of active city warnings. */
 int32_t *MissionSceneWarningCount(MissionScene *scene);
 /* Runtime scratch used by native 4E1640 while sorting the saved message bank. */
-MenuMessageRecord *MissionSceneMessageSwap(MissionScene *scene);
+CityMessageRecord *MissionSceneMessageSwap(MissionScene *scene);
 void MissionSceneSortMessages(MissionScene *scene);
 /* Actual initialized702900 record bank; camera uses its702984 view. */
 struct CameraScrollContext;

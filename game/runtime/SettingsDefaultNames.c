@@ -21,16 +21,16 @@ void SettingsLoadDefaultNames(
 {
     TextSelect(selection, DefaultNameTextGroup,
         DefaultNameFirstEntry);
-    CopySelectedText(destinations->group9Entry5, selection->current);
+    CopySelectedText(destinations->playerName, selection->current);
 
     TextSelect(selection, DefaultNameTextGroup,
         DefaultNameSharedEntry);
-    CopySelectedText(destinations->group9Entry6FirstCopy,
+    CopySelectedText(destinations->firstFileName,
         selection->current);
-    CopySelectedText(destinations->group9Entry6SecondCopy,
+    CopySelectedText(destinations->secondFileName,
         selection->current);
 
     TextSelect(selection, DefaultNameTextGroup,
         DefaultNameLastEntry);
-    CopySelectedText(destinations->group9Entry7, selection->current);
+    CopySelectedText(destinations->mapName, selection->current);
 }

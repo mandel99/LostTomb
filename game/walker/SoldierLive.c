@@ -2,6 +2,7 @@
    Mechanical translation of the native control flow through the named walker,
    formation, player and figure model fields, so that every branch keeps the
    original order of loads, stores and calls. */
+#include "assets/ImageGroups.h"
 #include "walker/SoldierLive.h"
 #include "walker/WalkerMotionIds.h"
 
@@ -1364,18 +1365,18 @@ StoreImageDirection:
 ArcherAttackImage:
         if ((*c->alternateImages) == '\0') {
 ArcherOwnAttackImage:
-          iVar21 = GROUP(102) + (uint)bVar17 * 8 + iVar21;
+          iVar21 = GROUP(ImageGroupArcherAttack) + (uint)bVar17 * 8 + iVar21;
         }
         else {
-          iVar21 = GROUP(255) + (uint)bVar17 * 8 + iVar21;
+          iVar21 = GROUP(ImageGroupArcherAttackAlternate) + (uint)bVar17 * 8 + iVar21;
         }
       }
       else {
         if ((*c->alternateImages) != '\0') {
-          w->imageId = GROUP(255) + iVar21;
+          w->imageId = GROUP(ImageGroupArcherAttackAlternate) + iVar21;
           goto ImageReady;
         }
-        iVar21 = GROUP(102) + iVar21;
+        iVar21 = GROUP(ImageGroupArcherAttack) + iVar21;
       }
     }
     else {
@@ -1391,32 +1392,32 @@ ArcherOwnAttackImage:
           if ((*c->alternateImages) == '\0') {
             w->imageId =
                  (uint)frames[SoldierCorpseFrames][(int)w->waitTicks / 2] +
-                 GROUP(101);
+                 GROUP(ImageGroupArcherCorpse);
           }
           else {
             w->imageId =
                  (uint)frames[SoldierCorpseFrames][(int)w->waitTicks / 2] +
-                 GROUP(254);
+                 GROUP(ImageGroupArcherCorpseAlternate);
           }
           goto ImageReady;
         }
         if ((*c->alternateImages) != '\0') {
           w->imageId =
-               GROUP(253) + (uint)(byte)w->animationFrame * 8 + iVar18;
+               GROUP(ImageGroupArcherWalkAlternate) + (uint)(byte)w->animationFrame * 8 + iVar18;
           goto ImageReady;
         }
         uVar14 = (uint)(byte)w->animationFrame;
-        iVar21 = GROUP(100);
+        iVar21 = GROUP(ImageGroupArcherWalk);
         goto AddFrameImage;
       }
       if (w->targetWalkerId == 0) {
         if ((*c->alternateImages) == '\0') {
           bVar17 = w->animationFrame;
-          iVar22 = GROUP(100);
+          iVar22 = GROUP(ImageGroupArcherWalk);
         }
         else {
           bVar17 = w->animationFrame;
-          iVar22 = GROUP(253);
+          iVar22 = GROUP(ImageGroupArcherWalkAlternate);
         }
         w->imageId = iVar22 + (uint)bVar17 * 8 + iVar18;
       }
@@ -1424,15 +1425,15 @@ ArcherOwnAttackImage:
       if ((bVar17 == WalkerNone) || (0xb < bVar17)) {
 ArcherAttackCheck:
         if (cVar7 == '\0') {
-          w->imageId = GROUP(102) + 0x58 + iVar21;
+          w->imageId = GROUP(ImageGroupArcherAttack) + 0x58 + iVar21;
         }
         else {
-          w->imageId = GROUP(255) + 0x58 + iVar21;
+          w->imageId = GROUP(ImageGroupArcherAttackAlternate) + 0x58 + iVar21;
         }
         goto ImageReady;
       }
       if (cVar7 == '\0') goto ArcherOwnAttackImage;
-      iVar21 = GROUP(255) + (uint)bVar17 * 8 + iVar21;
+      iVar21 = GROUP(ImageGroupArcherAttackAlternate) + (uint)bVar17 * 8 + iVar21;
     }
   }
   else {
@@ -1441,20 +1442,20 @@ ArcherAttackCheck:
       if (w->actionState == WalkerActionFighting) {
         bVar17 = w->attackImageOffset;
         if (bVar17 < Infantry) {
-          iVar21 = GROUP(259);
+          iVar21 = GROUP(ImageGroupInfantryAttackAlternate);
           if ((*c->alternateImages) == '\0') {
-            w->imageId = GROUP(105) + iVar18;
+            w->imageId = GROUP(ImageGroupInfantryAttack) + iVar18;
             goto ImageReady;
           }
           goto AddDirectionImage;
         }
         if ((*c->alternateImages) == '\0') {
           uVar14 = (int)(bVar17 - 0xc) / 2;
-          iVar21 = GROUP(105);
+          iVar21 = GROUP(ImageGroupInfantryAttack);
         }
         else {
           uVar14 = (int)(bVar17 - 0xc) / 2;
-          iVar21 = GROUP(259);
+          iVar21 = GROUP(ImageGroupInfantryAttackAlternate);
         }
       }
       else {
@@ -1462,29 +1463,29 @@ ArcherAttackCheck:
           if ((*c->alternateImages) == '\0') {
             w->imageId =
                  (uint)frames[SoldierCorpseFrames][(int)w->waitTicks / 2] +
-                 GROUP(104);
+                 GROUP(ImageGroupInfantryCorpse);
           }
           else {
             w->imageId =
                  (uint)frames[SoldierCorpseFrames][(int)w->waitTicks / 2] +
-                 GROUP(258);
+                 GROUP(ImageGroupInfantryCorpseAlternate);
           }
           goto ImageReady;
         }
         if ((*c->alternateImages) == '\0') {
           w->imageId =
-               GROUP(103) + (uint)(byte)w->animationFrame * 8 + iVar18;
+               GROUP(ImageGroupInfantryWalk) + (uint)(byte)w->animationFrame * 8 + iVar18;
           goto ImageReady;
         }
         uVar14 = (uint)(byte)w->animationFrame;
-        iVar21 = GROUP(257);
+        iVar21 = GROUP(ImageGroupInfantryWalkAlternate);
       }
       goto AddFrameImage;
     }
     if (cVar9 != '\r') goto ImageReady;
     uVar8 = (undefined1)chariotCartOffsets[(*c->imageDirection)][0];
     w->cartImageId =
-         GROUP(152) + (uint)(byte)w->animationFrame * 8 + (*c->imageDirection);
+         GROUP(ImageGroupInfantryFormation) + (uint)(byte)w->animationFrame * 8 + (*c->imageDirection);
     uVar2 = (undefined1)chariotCartOffsets[iVar18][1];
     w->cartOffsetX = uVar8;
     w->cartOffsetY = uVar2;
@@ -1492,20 +1493,20 @@ ArcherAttackCheck:
     if (cVar9 == WalkerActionFighting) {
       bVar17 = w->attackImageOffset;
       if (bVar17 < Infantry) {
-        iVar21 = GROUP(268);
+        iVar21 = GROUP(ImageGroupChariotAttackAlternate);
         if ((*c->alternateImages) == '\0') {
-          w->imageId = GROUP(108) + iVar18;
+          w->imageId = GROUP(ImageGroupChariotAttack) + iVar18;
           goto ImageReady;
         }
       }
       else {
         if ((*c->alternateImages) == '\0') {
           uVar14 = (int)(bVar17 - 0xc) / 2;
-          iVar21 = GROUP(108);
+          iVar21 = GROUP(ImageGroupChariotAttack);
         }
         else {
           uVar14 = (int)(bVar17 - 0xc) / 2;
-          iVar21 = GROUP(268);
+          iVar21 = GROUP(ImageGroupChariotAttackAlternate);
         }
 AddFrameImage:
         iVar21 = iVar21 + uVar14 * 8;
@@ -1518,11 +1519,11 @@ AddFrameImage:
           if (bVar17 != WalkerNone) {
             if ((*c->alternateImages) == '\0') {
               w->imageId =
-                   GROUP(108) + (uint)frames[SoldierChariotChargeFrames][bVar17 >> 1] * 8 + iVar18;
+                   GROUP(ImageGroupChariotAttack) + (uint)frames[SoldierChariotChargeFrames][bVar17 >> 1] * 8 + iVar18;
             }
             else {
               w->imageId =
-                   GROUP(268) + (uint)frames[SoldierChariotChargeFrames][bVar17 >> 1] * 8 + iVar18;
+                   GROUP(ImageGroupChariotAttackAlternate) + (uint)frames[SoldierChariotChargeFrames][bVar17 >> 1] * 8 + iVar18;
             }
             goto ImageReady;
           }
@@ -1531,27 +1532,27 @@ AddFrameImage:
           if ((*c->alternateImages) == '\0') {
             w->imageId =
                  (uint)frames[SoldierCorpseFrames][(int)w->waitTicks / 2] +
-                 GROUP(107);
+                 GROUP(ImageGroupChariotCorpse);
           }
           else {
             w->imageId =
                  (uint)frames[SoldierCorpseFrames][(int)w->waitTicks / 2] +
-                 GROUP(267);
+                 GROUP(ImageGroupChariotCorpseAlternate);
           }
           goto ImageReady;
         }
         if ((*c->alternateImages) == '\0') {
           w->imageId =
-               GROUP(106) + (uint)(byte)w->animationFrame * 8 + iVar18;
+               GROUP(ImageGroupChariotWalk) + (uint)(byte)w->animationFrame * 8 + iVar18;
           goto ImageReady;
         }
         uVar14 = (uint)(byte)w->animationFrame;
-        iVar21 = GROUP(266);
+        iVar21 = GROUP(ImageGroupChariotWalkAlternate);
         goto AddFrameImage;
       }
-      iVar21 = GROUP(106);
+      iVar21 = GROUP(ImageGroupChariotWalk);
       if ((*c->alternateImages) != '\0') {
-        w->imageId = GROUP(266) + iVar18;
+        w->imageId = GROUP(ImageGroupChariotWalkAlternate) + iVar18;
         goto ImageReady;
       }
     }

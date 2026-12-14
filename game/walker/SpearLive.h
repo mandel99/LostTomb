@@ -15,7 +15,7 @@ typedef struct SpearLive {
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t *orientation; /* 0x00BCA2E0 */
     int32_t *imageDirection; /* 0x00E94E00 */
-    const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     const int32_t *enemySpearImage; /* 0x00F56F1C */
     const int32_t *enemySpearShadow; /* 0x00F56F14 */
     const int32_t *spearImage; /* 0x00F55CEC */

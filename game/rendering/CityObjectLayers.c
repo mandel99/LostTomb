@@ -19,7 +19,7 @@ void CityDrawHighWalkers(CityObjectLayerContext *c,uint32_t selection)
             if(SignedBits(width)>=0){
                 do{
                     if(SignedBits(column)>=0&&SignedBits(column)<231){
-                        tile=g->cells[row*231u+column];(g->scan->tile)=tile;
+                        tile=g->cells[row*CityCellsPerRow+column];(g->scan->tile)=tile;
                         if(SignedBits(tile)<0x0fff0000){
                             actor=g->walkerIds[tile];
                             while(actor>0){
@@ -42,7 +42,7 @@ void CityDrawHighWalkers(CityObjectLayerContext *c,uint32_t selection)
                     if(SignedBits(column)>=0&&SignedBits(column)<231){
                         counter=(*g->overlay);
                         if(counter==0||counter==51||(*g->alternateOverlay)!=0)
-                            (g->scan->tile)=g->cells[row*231u+column];
+                            (g->scan->tile)=g->cells[row*CityCellsPerRow+column];
                     }
                     ++column;--remaining;x+=(g->scan->tileX[2])+2u;
                 }while(remaining!=0);
@@ -66,7 +66,7 @@ void CityDrawGridValues(CityObjectLayerContext *c)
         alternate=!alternate;count=0;(g->scan->column)=(g->scan->cameraColumn);
         if(SignedBits(width)>=0)do{
             column=(g->scan->column);
-            tile=g->cells[row*231u+column];(g->scan->tile)=tile;
+            tile=g->cells[row*CityCellsPerRow+column];(g->scan->tile)=tile;
             if(SignedBits(tile)<0x0fff0000){
                 c->operations->drawGridValue(c->operations->userData,SignedBits(x),SignedBits(y));row=(g->scan->row);width=(g->scan->visibleColumns);
             }

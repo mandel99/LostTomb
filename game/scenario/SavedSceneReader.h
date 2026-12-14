@@ -7,7 +7,7 @@ typedef struct SavedSceneReaderInputs {
     ChunkIoContext io;
     CompressedChunkState compressed;
     /* Live graphics/style providers, established before scene initialization. */
-    const RouteImage *routeImages;
+    const SpriteImageRecordContext *routeImages;
     int32_t routeImageCount;
     const int32_t *pyramidStyle, *pyramidParts, *mastabaParts;
     const int32_t (*defaultResourcePrices)[2]; /* five pairs */

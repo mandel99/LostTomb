@@ -1,13 +1,13 @@
 /* Animal/noncitizen reachability searches used by the herd and enemy army
  * updates (0x005181C0, 0x0051A420, 0x004EB4C0). */
+#include "map/TerrainFlags.h"
 #include "map/AnimalRouting.h"
 
 #include "core/MemoryFill.h"
 
 enum {
     ROW = 0xe4,
-    QueueLast = AnimalRoutingQueueLength - 1,
-    TerrainExcluded = 0x80000
+    QueueLast = AnimalRoutingQueueLength - 1
 };
 
 static int32_t StartSearch(const AnimalRoutingContext *c,
@@ -166,7 +166,7 @@ static int RingCandidate(const AnimalRoutingContext *c, int32_t x,
 {
     const int32_t tile = *c->cursor;
     return *tx >= 0 && *ty >= 0 && *tx < *c->mapWidth && *ty < *c->mapHeight &&
-        c->blocked[tile] == 0 && (c->terrain[tile] & TerrainExcluded) == 0 &&
+        c->blocked[tile] == 0 && (c->terrain[tile] & TerrainFlagOutsideMap) == 0 &&
         (uint8_t)EditorTerrainKindResult(c->terrainKind,
             c->terrain[tile], mode) != 0 &&
         MapRoutingAnimalCanTravel(c, x, y, *tx, *ty) != 0;

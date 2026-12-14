@@ -1,6 +1,7 @@
 #include "scenario/ScenarioStateRead.h"
 
 #include <string.h>
+#include "commerce/EmpireQueries.h"
 
 enum {
     ScenarioChunkFirst = 1,
@@ -19,42 +20,42 @@ static void ReadDescriptorZero(ScenarioStateReadContext *context,
             (uint32_t)descriptor->elementSize);
 }
 
-void ScenarioRouteSamplesFree(EditorRoute *routes,
+void ScenarioRouteSamplesFree(EmpireRoute *routes,
     uint32_t count, void *userData, ScenarioRouteFree release)
 {
     uint32_t index;
 
     for (index = 0; index < count; ++index) {
-        EditorRoute *route = &routes[index];
-        if (route->samples != NULL) {
-            release(userData, route->samples);
-            route->samples = NULL;
-            route->capacity = 0;
+        EmpireRoute *route = &routes[index];
+        if (route->path != NULL) {
+            release(userData, route->path);
+            route->path = NULL;
+            route->pathCapacity = 0;
         }
     }
 }
 
-void ScenarioRoutesRebuild(EditorRoute *routes,
+void ScenarioRoutesRebuild(EmpireRoute *routes,
     uint32_t count, void *userData, ScenarioRouteRebuild rebuild)
 {
     uint32_t index;
-    EditorRoute *route;
+    EmpireRoute *route;
 
     for (index = 0; index < count; ++index) {
         route = &routes[index];
-        if (route->samples == NULL && route->capacity == 0 &&
+        if (route->path == NULL && route->pathCapacity == 0 &&
             route->pointCount < 0x33 && route->kind < 3 &&
-            route->spacing != 0 && route->spacing < 0x33) {
+            route->step != 0 && route->step < 0x33) {
             rebuild(userData, route);
         } else {
-            route->sampleCount = 0;
-            route->samples = NULL;
+            route->pathLength = 0;
+            route->path = NULL;
             route->pointCount = 0;
-            route->capacity = 0;
-            route->spacing = 5;
-            route->enabled = 0;
-            route->firstCity = -1;
-            route->lastCity = -1;
+            route->pathCapacity = 0;
+            route->step = 5;
+            route->inUse = 0;
+            route->firstObject = -1;
+            route->lastObject = -1;
             route->kind = 1;
         }
     }
@@ -91,41 +92,41 @@ void ScenarioStateRead(ScenarioStateReadContext *context,
             return;
     }
 
-    *context->routeStateFlag = 0;
-    *context->routeStateWord = 0;
+    context->routes[0].pointCount = 0;
+    context->routes[0].pathLength = 0;
     ScenarioRoutesRebuild(context->routes,
         context->routeCount, context->userData, context->rebuildRoute);
     version = context->chunkIo->fileVersion;
 
     if (version < 0x75) {
         uint32_t word;
-        for (word = 0; word < context->version75WordCount; ++word)
-            context->version75Words[word] =
-                (uint16_t)(word < context->version75OneCount);
+        for (word = 0; word < context->allowedBuildingCount; ++word)
+            context->allowedBuildings[word] =
+                (uint16_t)(word < context->allowedByDefaultCount);
     }
-    if (version < 0x97) *context->version97Word = 0;
-    if (version < 0x76) context->upgrade76(context->userData);
-    if (version < 0x7d) context->upgrade7d(context->userData);
-    if (version < 0x7f) context->upgrade7f(context->userData);
-    if (version < 0x90) context->upgrade90(context->userData);
-    if (version < 0x98) context->upgrade98(context->userData);
-    if (version < 0x99) context->upgrade99(context->userData);
+    if (version < 0x97) *context->predatorVariant = 0;
+    if (version < 0x76) context->upgradeEmpireObjectStates(context->userData);
+    if (version < 0x7d) context->resetFloodplainSettings(context->userData);
+    if (version < 0x7f) context->upgradeWalkerFields(context->userData);
+    if (version < 0x90) context->upgradeEventFields(context->userData);
+    if (version < 0x98) context->upgradeEventResources(context->userData);
+    if (version < 0x99) context->upgradeEmpireObjectFlags(context->userData);
     if (version < 0x9b) {
-        context->upgrade9bFirst(context->userData);
-        context->upgrade9bSecond(context->userData);
-        memset(context->version9bBytes, 0, context->version9bByteCount);
+        context->upgradeZooAccess(context->userData);
+        context->upgradeSquareShows(context->userData);
+        memset(context->allowedBuildingsTail, 0, context->allowedBuildingsTailBytes);
     }
-    if (version < 0x9c) context->upgrade9c(context->userData);
+    if (version < 0x9c) context->upgradeWorkshopTables(context->userData);
     if (version < 0x9d) {
-        *context->lateValueD7b0 = 0;
-        *context->lateValueD7a8 = 0;
-        *context->lateValueD7a4 = 0;
-        context->lateFlags[0] = 1;
+        *context->mapSweepCountdown = 0;
+        *context->frogsCountdown = 0;
+        *context->pyramidSpeedupCountdown = 0;
+        context->animationSetBytes[0] = 1;
     }
     if (version < 0x9e) {
-        *context->lateValueD7ac = 0;
-        context->lateFlags[1] = 0;
-        *context->lateValueD798 = 10;
-        *context->lateValueD7a0 = 0;
+        *context->mapSweepTotal = 0;
+        context->animationSetBytes[1] = 0;
+        *context->mummiesMax = 10;
+        *context->hailstormCountdown = 0;
     }
 }

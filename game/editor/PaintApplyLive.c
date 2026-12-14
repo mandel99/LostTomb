@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "editor/PaintApplyLive.h"
 #include "building/BuildingTypeIds.h"
 #include "editor/EditorToolIds.h"
@@ -14,11 +15,11 @@ static void PaintTile(const PaintApplyLive *c,int32_t tool,int32_t x,int32_t y)
     case EditorToolClear:o->clearTile(u,x,y);break;
     case EditorToolTrees:o->setTrees(u,x,y);break;
     case EditorToolWater:o->setWater(u,x,y);break;
-    case EditorToolRock:o->setRock(u,x,y,2);break;
-    case EditorToolMonumentRock:o->setRock(u,x,y,0x20000002);break;
-    case EditorToolOreRock:o->setRock(u,x,y,0x100002);break;
-    case EditorToolRockKind2:o->setRock(u,x,y,0x200002);break;
-    case EditorToolRockKind3:o->setRock(u,x,y,0x300002);break;
+    case EditorToolRock:o->setRock(u,x,y,TerrainFlagRock);break;
+    case EditorToolMonumentRock:o->setRock(u,x,y,TerrainMaskMonumentRock);break;
+    case EditorToolOreRock:o->setRock(u,x,y,TerrainMaskOreRock);break;
+    case EditorToolSecondOreRock:o->setRock(u,x,y,TerrainMaskSecondOreRock);break;
+    case EditorToolThirdOreRock:o->setRock(u,x,y,TerrainMaskThirdOreRock);break;
     case EditorToolDune:o->setDune(u,x,y);break;
     case EditorToolMeadow:o->setMeadow(u,x,y);break;
     case EditorToolMarsh:o->setMarsh(u,x,y);break;
@@ -40,7 +41,7 @@ static void RefreshTiles(const PaintApplyLive *c,int32_t tool,int32_t x,int32_t 
     case EditorToolTrees:EditorRefreshTrees(p,x0,y0,x1,y1);break;
     case EditorToolWater:EditorRefreshWater(p,x0,y0,x1,y1);break;
     case EditorToolShrub:EditorRefreshShrub(p,x0,y0,x1,y1);break;
-    case EditorToolRock:case EditorToolOreRock:case EditorToolRockKind2:case EditorToolRockKind3:case EditorToolMonumentRock:
+    case EditorToolRock:case EditorToolOreRock:case EditorToolSecondOreRock:case EditorToolThirdOreRock:case EditorToolMonumentRock:
         EditorRefreshRockKind(p,x0,y0,x1,y1);break;
     case EditorToolDune:EditorRefreshDune(p,x0,y0,x1,y1);break;
     case EditorToolMarsh:EditorRefreshMarsh(p,x0,y0,x1,y1);break;
@@ -59,22 +60,22 @@ void EditorPaintApplyLive(const PaintApplyLive *c,int32_t x,int32_t y)
 {
     const PaintOperations *o=c->ops; void *u=o->userData;
     *c->selectedTile=*c->gridOrigin+y*228+x;
-    uint32_t masked=c->terrain[*c->selectedTile]&0xeefed73fu;
+    uint32_t masked=c->terrain[*c->selectedTile]&(TerrainMaskNotClear&~(uint32_t)TerrainFlagRoad);
     int32_t tool=*c->tool,idx;
     switch(tool) {
     case EditorToolEarthquakePoint:
         if (!masked) { c->earthquakeXy[1]=(int16_t)y;c->earthquakeXy[0]=(int16_t)x; } return;
     case EditorToolEntryPoint:case EditorToolExitPoint:
         if (!masked && SizeCheck(c,x,y)) {
-            int16_t *p=tool==0x7f?c->entryXy:c->exitXy;
+            int16_t *p=tool==EditorToolEntryPoint?c->entryXy:c->exitXy;
             p[1]=(int16_t)y;p[0]=(int16_t)x;
         } return;
     case EditorToolInvasionPoint:
-        if ((*c->invasionIndex<=8?masked==0:(masked&4)!=0) && SizeCheck(c,x,y)) {
+        if ((*c->invasionIndex<=8?masked==0:(masked&TerrainFlagWater)!=0) && SizeCheck(c,x,y)) {
             idx=*c->invasionIndex;c->invasionX[idx]=(int16_t)x;c->invasionY[idx]=(int16_t)y;
         } return;
     case EditorToolFishingPoint:
-        if (masked&4) { idx=*c->fishingIndex;c->fishingX[idx]=(int16_t)x;c->fishingY[idx]=(int16_t)y; } return;
+        if (masked&TerrainFlagWater) { idx=*c->fishingIndex;c->fishingX[idx]=(int16_t)x;c->fishingY[idx]=(int16_t)y; } return;
     case EditorToolHerdPoint:case EditorToolPredatorPoint:
         if ((uint8_t)o->terrainAllowed(u,c->terrain[*c->herdTile],(int8_t)(tool==EditorToolPredatorPoint))) {
             idx=*c->herdIndex;
@@ -82,7 +83,7 @@ void EditorPaintApplyLive(const PaintApplyLive *c,int32_t x,int32_t y)
             else {c->wideHerdX[idx]=x;c->wideHerdY[idx]=y;}
         } return;
     case EditorToolLandingPoint:
-        if ((masked&4) && o->waterEdge(u,x,y)) {
+        if ((masked&TerrainFlagWater) && o->waterEdge(u,x,y)) {
             idx=*c->landingIndex;c->landingX[idx]=x;c->landingY[idx]=y;
         } return;
     case EditorToolRiverEntry:case EditorToolRiverExit:
@@ -110,11 +111,11 @@ void EditorPaintApplyLive(const PaintApplyLive *c,int32_t x,int32_t y)
         uint32_t old=c->terrain[tile];
         PaintTile(c,tool,px,py);
         uint32_t next=c->terrain[tile];
-        if(next&0x10000) changed|=o->extendFloodplain(u,px,py);
-        else if(next&0x22341a33) changed|=o->removeBlocked(u,px,py);
-        else if(!(next&4)) changed|=o->trimSpurs(u,px,py);
+        if(next&TerrainFlagFloodplain) changed|=o->extendFloodplain(u,px,py);
+        else if(next&TerrainMaskFloodplainObstacle) changed|=o->removeBlocked(u,px,py);
+        else if(!(next&TerrainFlagWater)) changed|=o->trimSpurs(u,px,py);
         /* Water branch calls 00477F60, which returns AL=0. */
-        if ((old^c->terrain[tile])&0x50004) changed|=1;
+        if ((old^c->terrain[tile])&(TerrainFlagWater|TerrainFlagFloodplain|TerrainFlagMarshland)) changed|=1;
         tool=*c->tool;brush=*c->brushSize;
     }
     if (changed) {

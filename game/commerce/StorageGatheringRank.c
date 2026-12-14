@@ -16,9 +16,7 @@ void StorageGatheringRank(const StorageGatheringContext *c,
     int32_t *firstSource, int32_t *secondSource)
 {
     const BuildingRecord *b = c->buildings + building;
-    /* storagePolicies is the first storage's resourceState. */
-    const BuildingStorageRecord *storage = (const BuildingStorageRecord *)(const void *)
-        (c->storagePolicies - offsetof(BuildingStorageRecord, resourceState)) + b->storageId;
+    const BuildingStorageRecord *storage = &c->storages[b->storageId];
     const int32_t savedX = *c->roadX, savedY = *c->roadY;
     const int16_t type = b->buildingType;
     const int granary = type == Granary || type == GranaryUp;

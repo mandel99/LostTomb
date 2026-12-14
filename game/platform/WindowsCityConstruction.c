@@ -1,3 +1,7 @@
+#include "assets/ImageGroups.h"
+#include "core/NativeFunctionIds.h"
+#include "military/FormationRecord.h"
+#include "walker/WalkerRecord.h"
 #include "scenario/PlayerRecord.h"
 /* Host owner of the city-map construction path. */
 #include "platform/WindowsCityConstruction.h"
@@ -62,7 +66,6 @@
 #include "platform/WindowsGameInput.h"
 #include "scenario/ScenarioMetadata.h"
 #include "platform/WindowsEditor.h"
-#include "scenario/SavedSceneNative.h"
 #include "scenario/SceneRouting.h"
 #include "walker/WalkerStateIds.h"
 #include "building/BuildingStateIds.h"
@@ -167,8 +170,6 @@ struct WindowsCityConstruction {
     RotatingGhostContext ghostRotating; /* statues 0x00441F80 */
     RotatingGhostOperations ghostRotatingOperations;
     TempleComplexPreviewLiveState ghostTemple; /* temple complexes 0x004C0F30 */
-#include "walker/WalkerRecord.h"
-#include "military/FormationRecord.h"
     PyramidPreviewContext pyramidPreview;  /* 0x004ECEC0 tables */
     PyramidDrawPreviewLiveState ghostPyramid;   /* 0x004EDBB0 */
     TempleUpgradePreviewLive ghostTempleUpgrade; /* altar and oracle 0x004C2F50 */
@@ -365,12 +366,10 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
     ConstructionLoadContext *const load=MissionSceneConstruction(scene);
     SceneMonumentImages *const monuments=MissionSceneMonumentImages(scene);
     const uint32_t *const currentPlayer=(const uint32_t *)(const void *)v->currentPlayer;
-    void *const formations=SavedSceneNativeSymbol(saved,
-        SceneNativeFormations,
-        ArmyFormationCount*sizeof(FormationRecord));
+    void *const formations=saved->destinations[ChunkFormations];
     /* Scenario construction restrictions loaded with the mission. */
     const ScenarioMetadata *const scenario=
-        (const ScenarioMetadata *)(const void *)v->metadata;
+        v->metadata;
 
     WindowsSimulationConstruction *const shared=&m->shared;
     WindowsSimulationBindConstruction(simulation,shared);
@@ -383,7 +382,7 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .flagsByTile=v->terrain,.tileOrigin=(uint32_t)geometry->gridStart};
     m->health=(HouseHealthContext){.buildings=v->buildings,.houseModels=h->houseModels,
         .players=v->players,.currentPlayer=currentPlayer,
-        .difficulty=SavedSceneNativeSymbol(saved,SceneNativeSavedDifficulty,1),
+        .difficulty=&saved->view.metadata->difficultyLevel,
         .random=h->gameRandomGenerator,
         .search={v->terrain,v->walkerIds,v->walkers,&m->searchTile,
             geometry->gridStart,geometry->width,geometry->height}};
@@ -391,14 +390,14 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .houseModels=h->houseModels,.definitions=buildingAllocationDefinitions,
         .waterPatterns=MissionSceneAccessMap(scene)->perimeterOffsets,
         .currentPlayer=currentPlayer,.rotation=shared->rotation,
-        .nextSerial=SavedSceneNativeSymbol(saved,SceneNativeNextBuildingSerial,4),
-        .highestId=SavedSceneNativeSymbol(saved,SceneNativeHighestBuilding,4),
+        .nextSerial=saved->destinations[ChunkNextBuildingSerial],
+        .highestId=saved->destinations[ChunkHighestBuilding],
         .ferryState=(uint32_t *)(void *)cells->ferryState,
         .firstFerry=(uint32_t *)(void *)cells->ferryFirstBuilding,
         .undo={shared->undoReady,
             (const int32_t *)(const void *)sceneUndo->available,
             (const int32_t *)(const void *)sceneUndo->count,sceneUndo->ids},
-        .repairQueue=SavedSceneNativeSymbol(saved,SceneNativeRepairQueue,4),
+        .repairQueue=WindowsSimulationBuildingAllocation(simulation)->repairQueue,
         .health=&m->health,.warnings=&messages->warnings,
         .occupancy=MissionSceneOccupancy(scene),
         .outputDebug=AllocationDebugOutput};
@@ -408,7 +407,7 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .undoCursor=shared->undoCursor,.undoTicks=(uint32_t *)(void *)shared->undoTicks,
         .undoReady=(uint32_t *)(void *)shared->undoReady,.liveImages=v->images,.liveTerrain=v->terrain,
         .savedImages=m->savedImages,.savedTerrain=m->savedTerrain,
-        .liveBytes={v->canalWater,v->properties,v->edges,saved->destinations[14]},
+        .liveBytes={v->canalWater,v->properties,v->edges,saved->destinations[ChunkBuildingDamage]},
         .savedBytes={m->savedBytes[0],m->savedBytes[1],m->savedBytes[2],m->savedBytes[3]}};
     m->entryPoints=(ConstructionEntryPoints){
         scenario->shortEntryX,scenario->shortEntryY,
@@ -426,11 +425,10 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .bandstandCount=(const int32_t *)(const void *)&counts->total[30],
         .pavilionCount=(const int32_t *)(const void *)&counts->total[33],
         .fortCount=(const int32_t *)(const void *)&counts->total[40],
-        .kingdomSuppliesGrain=SavedSceneNativeSymbol(saved,
-            SceneNativeFoodEditor,sizeof(uint32_t)),
+        .kingdomSuppliesGrain=&saved->view.metadata->kingdomSuppliesGrain,
         .foodSupply=&m->foodSupply};
     m->housingWarnings=(HousingWarningContext){.editorActive=(const uint32_t *)(const void *)cells->editorActive,
-        .scenarioMode=SavedSceneNativeSymbol(saved,SceneNativeScenarioMode,4),
+        .scenarioMode=saved->destinations[ChunkIsCustomScenario],
         .currentPlayer=currentPlayer,.missionId=&h->settings.missionId,
         .cities=v->players,
         .warnings=&messages->warnings};
@@ -451,12 +449,12 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
             .floodTiles=surface->floodTiles,.heightValues=surface->heightValues,
             .propertyFlags=v->properties,.distances=(const uint32_t *)(const void *)search->distance,
             .roadFlags=surface->adjacent,
-            .canalImage=(const int32_t *)(const void *)&groups[506].firstImage,
-            .floodplainImage=(const int32_t *)(const void *)&groups[528].firstImage,
-            .floodplainRoadImage=(const int32_t *)(const void *)&groups[548].firstImage,
-            .plazaRoadImage=(const int32_t *)(const void *)&groups[437].firstImage,
-            .pavedRoadImage=(const int32_t *)(const void *)&groups[530].firstImage,
-            .dirtRoadImage=(const int32_t *)(const void *)&groups[540].firstImage};
+            .canalImage=(const int32_t *)(const void *)&groups[ImageGroupCanal].firstImage,
+            .floodplainImage=(const int32_t *)(const void *)&groups[ImageGroupFloodplainEdge].firstImage,
+            .floodplainRoadImage=(const int32_t *)(const void *)&groups[ImageGroupFloodplainRoad].firstImage,
+            .plazaRoadImage=(const int32_t *)(const void *)&groups[ImageGroupPlazaTiles].firstImage,
+            .pavedRoadImage=(const int32_t *)(const void *)&groups[ImageGroupPavedRoad].firstImage,
+            .dirtRoadImage=(const int32_t *)(const void *)&groups[ImageGroupDirtRoad].firstImage};
         m->routeDistances=(ConstructionRouteContext){.queries=&m->routeQueries,
             .mapOrigin=(const int32_t *)(const void *)&geometry->gridStart,.routing=routing->citizen,
             .distances=(uint32_t *)(void *)search->distance,.queue=(uint32_t *)(void *)search->queueItems,
@@ -498,9 +496,8 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .bridge=&m->bridgeRemoval,.pyramid=&m->pyramidDemolition,.displaced=shared->displaced,
         .currentPlayer=currentPlayer,.warnings=&messages->warnings,.soundState=&m->sound,
         .soundDevice=&m->soundDevice,.routing=routing,
-        .storageSlots=(uint8_t (*)[196])(void *)v->storages,
-        .dockQueues=SavedSceneNativeSymbol(saved,
-            SceneNativeDockQueues,28),
+        .storages=v->storages,
+        .shipQueues=m->allocation.repairQueue,
         .ferryQueues=shared->ferryQueues};
     m->venue.citizenRouting=routing->citizen;
     m->entertainment=(EntertainmentConstructionContext){.allocation=&m->allocation,
@@ -525,14 +522,12 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .industryTotal=(const int32_t *)(const void *)counts->servicesTotal,
         .buildingTotals=(const int32_t *)(const void *)counts->total,
         .supply=MissionSceneBuildMenu(scene)->supply,
-        .objects=(const EmpireObjectRecord *)(const void *)v->empireObjects,
+        .objects=v->empireObjects,
         .warnings=&messages->warnings,.definitions=monumentDefinitions,
-        .goalDefinitionIds=SavedSceneNativeSymbol(saved,
-            SceneNativeGoalDefinitions,6)};
+        .goalDefinitionIds=saved->view.metadata->goalDefinitionIds};
     m->calendar=(EventCalendarView){shared->scenarioStartYear,shared->year,shared->month};
     m->militaryWarnings=(ConstructionMilitaryWarnings){.editorActive=(const uint32_t *)(const void *)cells->editorActive,
-        .invasionWarningShown=SavedSceneNativeSymbol(saved,
-            SceneNativeLegionCount,4), /* BCB9B4 */
+        .invasionWarningShown=saved->destinations[ChunkLegionCount], /* BCB9B4 */
         .events=(ScenarioEvent *)(void *)(shared->events+4),
         .eventCount=(const int32_t *)(const void *)shared->events,
         .currentPlayer=v->currentPlayer,.invasionSearchFlag=shared->invasionSearchFlag,
@@ -604,10 +599,10 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .cost=shared->placementCost,.credit=&m->credit,.count=shared->placedCount,.size=&m->size,
         .commitState=&m->commitState,.editorMode=&m->editorMode,
         .selectedCell=(const uint32_t *)(const void *)cells->anchorTile,
-        .spent23=&m->spent[0],.spent26=&m->spent[1],.spent30=&m->spent[2],
+        .spentPapyrus=&m->spent[0],.spentGranite=&m->spent[1],.spentSandstone=&m->spent[2],
         .dockCount=(const int32_t *)(const void *)&counts->total[75],
         .warshipWharfCount=shared->dockCount,
-        .legionCount=SavedSceneNativeSymbol(saved,SceneNativeLegionCount,4),
+        .legionCount=saved->destinations[ChunkLegionCount],
         .recruiterCount=(uint32_t *)(uintptr_t)&counts->total[95],.ferryLandingOk=&m->ferryLandingOk,
         .ferryLinkAccepted=&m->ferryLinkAccepted,.placementByte=cells->selectionLocked,
         .undoCursor=shared->undoCursor,.undoTicks=shared->undoTicks,
@@ -645,9 +640,9 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         const uint32_t *const groups=(const uint32_t *)(const void *)&h->spriteTags[0].imageIndex;
         m->storage=(StorageWithdrawContext){.buildings=v->buildings,
             .tileImages=surface->imageIds,
-            .pileImageFirst=groups+(0x00f566bcu-0x00f55bb4u)/4u,
-            .extendedPileImageFirst=groups+(0x00f57204u-0x00f55bb4u)/4u,
-            .emptyImage=groups+(0x00f566b4u-0x00f55bb4u)/4u};
+            .pileImageFirst=groups+ImageGroupStorageYardGoods*2,
+            .extendedPileImageFirst=groups+ImageGroupStorageYardGoodsLate*2,
+            .emptyImage=groups+ImageGroupStorageYardSpace*2};
     }
     m->connection=(ConstructionConnectionContext){.backup=&m->undo,.footprint=&m->footprint,
         .routes=&m->routeDistances,.walk=&m->routeWalk,
@@ -718,7 +713,7 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .buildingBackup=sceneUndo->backup};
     m->undoMaps=(CityUndoMaps){.terrain=v->terrain,.images=v->images,
         .canals=v->canalWater,.bitfields=v->properties,
-        .sprites=saved->destinations[14],.edges=v->edges,
+        .sprites=saved->destinations[ChunkBuildingDamage],.edges=v->edges,
         .savedTerrain=m->savedTerrain,.savedImages=m->savedImages,
         .savedCanals=m->savedBytes[0],.savedBitfields=m->savedBytes[1],
         .savedSprites=m->savedBytes[3],.savedEdges=m->savedBytes[2]};
@@ -806,8 +801,7 @@ void WindowsCityConstructionBindSelection(
     /* The editor's process cells 0x00605A1C..0x00605A34 and the scenario's
        animal choice 0x00784B94 (chunk 75). */
     WindowsEditorCellsContext *const editor=WindowsEditorCells();
-    ScenarioMetadata *const scenario=(ScenarioMetadata *)(void *)
-        MissionSceneStorage(m->scene)->view.metadata;
+    ScenarioMetadata *const scenario=MissionSceneStorage(m->scene)->view.metadata;
     s->editorEntryPoint=&editor->entryPoint;
     s->editorCategory=&editor->tool;
     s->editorBrushSize=&editor->brushSize;
@@ -939,25 +933,25 @@ static const int32_t ghostPairedExtra[4]={4,3,-4,-3};
 static void TripleDrawMasked(void *data,int32_t image,int32_t x,int32_t y,uint32_t mask)
 {(void)ImageDrawMasked(((WindowsCityConstruction *)data)->ghostImages,image,x,y,mask);}
 /* Venue ghost tile orders by view orientation, read from the pinned EXE. */
-static const int32_t ghostVenue1f[4][4]={ /* 0x005D2078 */
+static const int32_t boothGhostTiles[4][4]={ /* 0x005D2078 */
     {0,1,2,3},
     {2,0,3,1},
     {3,2,1,0},
     {1,3,0,2},
 };
-static const int32_t ghostVenue1e[4][9]={ /* 0x005D20B8 */
+static const int32_t bandstandGhostTiles[4][9]={ /* 0x005D20B8 */
     {0,1,2,3,4,5,6,7,8},
     {6,3,0,7,4,1,8,5,2},
     {8,7,6,5,4,3,2,1,0},
     {2,5,8,1,4,7,0,3,6},
 };
-static const int32_t ghostVenue21[4][16]={ /* 0x005D2148 */
+static const int32_t pavilionGhostTiles[4][16]={ /* 0x005D2148 */
     {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15},
     {12,8,4,0,13,9,5,1,14,10,6,2,15,11,7,3},
     {15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,0},
     {3,7,11,15,2,6,10,14,1,5,9,13,0,4,8,12},
 };
-static const int32_t ghostVenueD1[4][25]={ /* 0x005D2248 */
+static const int32_t festivalSquareGhostTiles[4][25]={ /* 0x005D2248 */
     {0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24},
     {20,15,10,5,0,21,16,11,6,1,22,17,12,7,2,23,18,13,8,3,24,19,14,9,4},
     {24,23,22,21,20,19,18,17,16,15,14,13,12,11,10,9,8,7,6,5,4,3,2,1,0},
@@ -992,7 +986,7 @@ static void VenueImages(void *data,int32_t direction,int32_t *first,int32_t *sec
     const SpriteGroupRecord *const groups=
         (const SpriteGroupRecord *)(const void *)m->host->spriteTags;
     VenueOrientationImages(*MissionSceneSurface(m->scene)->orientation,
-        &groups[361].firstImage,direction,first,second);
+        &groups[ImageGroupVenueRoad].firstImage,direction,first,second);
 }
 
 static void GhostVenue(void *data,int32_t kind) /* 0x0043F5B0 */
@@ -1140,7 +1134,7 @@ static void FerryMarkRoute(void *data,int32_t a,int32_t b) /* 0x0043DD70 */
 static void GhostFerry(void *data) /* 0x0043D300 */
 {
     const WindowsCityConstruction *const m=data;
-    if(m->ferryRoute.map==NULL||m->ghostFerry.ghostGroup==NULL) return;
+    if(m->ferryRoute.map==NULL||m->ghostFerry.landing==NULL) return;
     FerryGhostDraw(&m->ghostFerry,&m->ghostFerryOperations);
 }
 
@@ -1221,9 +1215,9 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
     const SpriteGroupRecord *const groups=
         (const SpriteGroupRecord *)(const void *)h->spriteTags;
     /* 605A48 holds the rule's native entry; the rule itself is the C body. */
-    m->terrainRuleToken=m->terrainRule==ConstructionTerrainRuleOre?0x00405b40u:
-        m->terrainRule==ConstructionTerrainRulePlainRock?0x00405b60u:
-        m->terrainRule==ConstructionTerrainRuleRock?0x00405b80u:0u;
+    m->terrainRuleToken=m->terrainRule==ConstructionTerrainRuleOre?FunctionConstructionTerrainRuleOre:
+        m->terrainRule==ConstructionTerrainRulePlainRock?FunctionConstructionTerrainRulePlainRock:
+        m->terrainRule==ConstructionTerrainRuleRock?FunctionConstructionTerrainRuleRock:0u;
     m->ghostOperations=(CityBuildingGhostOperations){
         .roadCanalImage={m,GhostRoadCanal},.keyState=GhostKeyState,
         .previewSunTemple={m,GhostSunTemple},.previewLibrary={m,GhostLibrary},
@@ -1238,7 +1232,7 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
         SceneMonumentImages *const o=MissionSceneMonumentImages(m->scene);
         const CityViewportGeometry *const vp=view->state->viewport;
         m->ghostParts=(GhostPartsContext){.view=view,.images=images,
-            .ghostImage=(const int32_t *)(const void *)&groups[518].firstImage, /* 0x00F56BE4 */
+            .ghostImage=(const int32_t *)(const void *)&groups[ImageGroupPlacementMask].firstImage, /* 0x00F56BE4 */
             .surface=s,.placement=&o->site,.sunParts=sunTempleParts,
             .cursorCell=(const uint32_t *)(const void *)m->cells.anchorTile,
             .cursorX=m->cells.anchorX,.cursorY=m->cells.anchorY,.viewOrientation=s->orientation,
@@ -1247,7 +1241,7 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
             .tileOffsets=(const int32_t (*)[2])(const void *)ghostScreenOffsets};
         /* Gatehouse parts 0x004BFE4D..0x004BFEA0: image groups 0x00F55BB4,
            the tint word 0x0070E120 and the upper sprite draw 0x0053F250. */
-        m->ghostParts.imageGroups=(const GhostImageGroup *)(const void *)&groups[0].firstImage;
+        m->ghostParts.imageGroups=(const GhostImageGroup *)(const void *)&groups[ImageGroupNone].firstImage;
         m->ghostParts.tint=(uint16_t *)(uintptr_t)images->tint;
         m->ghostParts.upper=&m->ghostUpper;
         m->ghostPreview=(PlacementPreviewLive){.view=view->state,.projection=view->projection,
@@ -1285,16 +1279,15 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
             .tilesA=ghostTripleZero,.tilesB=ghostTripleZero,
             .tileWidth2=&vp->tileWidth,.tileHeight2=&vp->tileHeight,
             .tileWidth3=&vp->tileHalfWidth,.tileHeight3=&vp->tileHalfHeight,
-            .imageA=(const int32_t *)(const void *)&groups[564].firstImage, /* 0x00F56D54 */
-            .imageB=(const int32_t *)(const void *)&groups[565].firstImage,
-            .imageC=(const int32_t *)(const void *)&groups[566].firstImage,
+            .imageA=(const int32_t *)(const void *)&groups[ImageGroupMonumentPartFirst].firstImage, /* 0x00F56D54 */
+            .imageB=(const int32_t *)(const void *)&groups[ImageGroupMonumentPartSecond].firstImage,
+            .imageC=(const int32_t *)(const void *)&groups[ImageGroupMonumentPartThird].firstImage,
             .arrowImage=m->ghostParts.ghostImage,.drawMask=(uint16_t *)(uintptr_t)images->tint};
         m->ghostPairedOperations=(PairedGhostOperations){m,TripleTileToPixel,
             TripleDrawImage,TripleDrawTop,TripleDrawMasked};
         m->ghostPaired=(PairedGhostContext){.tile=m->cells.anchorTile,
             .tileX=m->cells.anchorX,.tileY=m->cells.anchorY,.orientation=s->orientation,
-            .existingCount=(const int32_t *)SavedSceneNativeSymbol(
-                MissionSceneStorage(m->scene),SceneNativeLegionCount,4),
+            .existingCount=(const int32_t *)MissionSceneStorage(m->scene)->destinations[ChunkLegionCount],
             .players=v->players,
             .currentPlayer=(const uint32_t *)(const void *)v->currentPlayer,
             .terrain=s->map->terrain,
@@ -1308,21 +1301,19 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
             .secondStepA=ghostPairedStepA,.secondXExtra=ghostPairedExtra,
             .tileWidth2=&vp->tileWidth,.tileHeight2=&vp->tileHeight,
             .tileWidth3=&vp->tileHalfWidth,.tileHeight3=&vp->tileHalfHeight,
-            .baseImage=(const int32_t *)(const void *)&groups[0x14f].firstImage, /* 0x00F5662C */
+            .baseImage=(const int32_t *)(const void *)&groups[ImageGroupFort].firstImage, /* 0x00F5662C */
             .arrowImage=m->ghostParts.ghostImage,.tool=(const int32_t *)(const void *)m->cells.tool,
             .drawMask=(uint16_t *)(uintptr_t)images->tint};
         {
-            /* 0x005D06E4 is +8 into the 20-byte building properties 0x005D06DC;
-               0x00BC96D4 (the editor tool variant) has no host owner and stays 0. */
+            /* 0x00BC96D4 (the editor tool variant) has no host owner and stays 0. */
             static const int32_t noToolVariant=0;
             const struct ConstructionLoadContext *const load=
                 MissionSceneConstruction(m->scene);
             const int32_t *const treasury=&v->players[*v->currentPlayer].treasury;
             m->ghostTool=(EditorToolGhostContext){.view=view,.images=images,
                 .upper=&m->ghostUpper,
-                .imageGroups=(const GhostImageGroup *)(const void *)&groups[0].firstImage,
-                .tools=load!=NULL&&load->properties!=NULL?(const EditorToolImage *)
-                    (const void *)((const uint8_t *)(const void *)load->properties+8):NULL,
+                .imageGroups=(const GhostImageGroup *)(const void *)&groups[ImageGroupNone].firstImage,
+                .tools=load!=NULL&&load->properties!=NULL?load->properties:NULL,
                 .tool=(const int32_t *)(const void *)m->cells.tool,.variant=&noToolVariant,
                 .cursorX=m->cells.anchorX,.cursorY=m->cells.anchorY,
                 .tileHeight=&vp->tileHalfHeight,.blockedImage=m->ghostParts.ghostImage,
@@ -1331,7 +1322,7 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
             m->ghostLiftOperations=(WaterLiftGhostOperations){m,LiftOrientation,
                 LiftRegionBlocked,LiftImage};
             m->ghostLift=(WaterLiftGhostState){.tool=&m->ghostTool,.treasury=treasury,
-                .liftImageBase=(const int32_t *)(const void *)&groups[547].firstImage, /* 0x00F56CCC */
+                .liftImageBase=(const int32_t *)(const void *)&groups[ImageGroupWaterLift].firstImage, /* 0x00F56CCC */
                 .liftVariant=m->footprint.adjustedOrientation,
                 .regionBlocked=&m->waterLiftImages.usesVariant};
             m->ghostWater3=(WaterGhost3State){.tool=&m->ghostTool,.treasury=treasury,
@@ -1346,24 +1337,24 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
             .drawMask=(uint16_t *)(uintptr_t)images->tint,
             .placementOk=(uint32_t *)(void *)m->cells.placeOk,
             .arrowImage=m->ghostParts.ghostImage,
-            .stageImage=(const int32_t *)(const void *)&groups[383].firstImage,   /* 0x00F567AC */
-            .pavilionImage=(const int32_t *)(const void *)&groups[317].firstImage, /* 0x00F5659C */
-            .plazaImage=(const int32_t *)(const void *)&groups[376].firstImage,    /* 0x00F56774 */
-            .base1f=(const int32_t *)(const void *)&groups[381].firstImage,        /* 0x00F5679C */
-            .base1e=(const int32_t *)(const void *)&groups[327].firstImage,        /* 0x00F565EC */
-            .base21=(const int32_t *)(const void *)&groups[319].firstImage,        /* 0x00F565AC */
-            .baseD1=(const int32_t *)(const void *)&groups[318].firstImage,        /* 0x00F565A4 */
-            .layout1f={ghostVenue1f[0],ghostVenue1f[1],ghostVenue1f[2],ghostVenue1f[3]},
-            .layout1e={ghostVenue1e[0],ghostVenue1e[1],ghostVenue1e[2],ghostVenue1e[3]},
-            .layout21={ghostVenue21[0],ghostVenue21[1],ghostVenue21[2],ghostVenue21[3]},
-            .layoutD1={ghostVenueD1[0],ghostVenueD1[1],ghostVenueD1[2],ghostVenueD1[3]}};
+            .stageImage=(const int32_t *)(const void *)&groups[ImageGroupBooth].firstImage,   /* 0x00F567AC */
+            .pavilionImage=(const int32_t *)(const void *)&groups[ImageGroupPavilion].firstImage, /* 0x00F5659C */
+            .plazaImage=(const int32_t *)(const void *)&groups[ImageGroupPlaza].firstImage,    /* 0x00F56774 */
+            .boothImages=(const int32_t *)(const void *)&groups[ImageGroupBoothStages].firstImage,        /* 0x00F5679C */
+            .bandstandImages=(const int32_t *)(const void *)&groups[ImageGroupBandstand].firstImage,        /* 0x00F565EC */
+            .pavilionImages=(const int32_t *)(const void *)&groups[ImageGroupPavilionStages].firstImage,        /* 0x00F565AC */
+            .festivalSquareImages=(const int32_t *)(const void *)&groups[ImageGroupFestivalSquare].firstImage,        /* 0x00F565A4 */
+            .boothLayouts={boothGhostTiles[0],boothGhostTiles[1],boothGhostTiles[2],boothGhostTiles[3]},
+            .bandstandLayouts={bandstandGhostTiles[0],bandstandGhostTiles[1],bandstandGhostTiles[2],bandstandGhostTiles[3]},
+            .pavilionLayouts={pavilionGhostTiles[0],pavilionGhostTiles[1],pavilionGhostTiles[2],pavilionGhostTiles[3]},
+            .festivalSquareLayouts={festivalSquareGhostTiles[0],festivalSquareGhostTiles[1],festivalSquareGhostTiles[2],festivalSquareGhostTiles[3]}};
         /* Gatehouse preview 0x004BFCD0: tables 0x005DF768/0x005DF778/0x005DF78C/0x005DF810. */
         m->ghostParts.squares=templeImageTables.gateParts;
         m->ghostParts.partImageGroups=(const int32_t *)(const void *)templeImageTables.gateStyle;
         m->ghostParts.terrainImageGroups=(const int32_t *)(const void *)templeImageTables.gateGods;
         m->ghostParts.partOrders=(const int32_t (*)[4])(const void *)templeImageTables.gateOrder;
         m->ghostParts.godStatuses=(const int16_t *)(const void *)
-            ((const ScenarioMetadata *)(const void *)v->metadata)->godStatus;
+            v->metadata->godStatus;
         m->ghostParts.cursorOrientation=(int32_t *)(void *)m->shared.rotation; /* 0x00BC9714 */
         m->ghostParts.placementBlocked=m->cells.placeOk;
         m->ghostParts.asyncKeyState=GhostAsyncKey;
@@ -1375,12 +1366,12 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
             m->ghostRotating=(RotatingGhostContext){.tile=(const int32_t *)(const void *)
                     m->cells.anchorTile,.tileX=m->cells.anchorX,.tileY=m->cells.anchorY,
                 .orientation=s->orientation,.tool=(const int32_t *)(const void *)m->cells.tool,
-                .buildingProperties=load!=NULL?(const uint8_t *)(const void *)load->properties:NULL,
+                .buildingProperties=load!=NULL?load->properties:NULL,
                 .rotation=(int32_t *)(void *)m->shared.rotation, /* 0x00BC9714 */
                 .imageGroups=(const int32_t (*)[2])(const void *)groups, /* 0x00F55BB0 */
-                .rotatedSize1=(const int32_t *)(const void *)&groups[747].firstImage, /* 0x00F5730C */
-                .rotatedSize2=(const int32_t *)(const void *)&groups[746].firstImage, /* 0x00F57304 */
-                .rotatedOther=(const int32_t *)(const void *)&groups[745].firstImage, /* 0x00F572FC */
+                .rotatedSize1=(const int32_t *)(const void *)&groups[ImageGroupSmallStatueVariants].firstImage, /* 0x00F5730C */
+                .rotatedSize2=(const int32_t *)(const void *)&groups[ImageGroupMediumStatueVariants].firstImage, /* 0x00F57304 */
+                .rotatedOther=(const int32_t *)(const void *)&groups[ImageGroupLargeStatueVariants].firstImage, /* 0x00F572FC */
                 .editorActive=(const uint32_t *)(const void *)m->cells.editorActive,
                 .mapWidth=&geometry->width,.mapHeight=&geometry->height,
                 .terrain=s->map->terrain,
@@ -1410,9 +1401,9 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
                 .doubleWidth=&vp->tileWidth,.doubleHeight=&vp->tileHeight,
                 .tileWidth=&vp->tileHalfWidth,.tileHeight=&vp->tileHalfHeight,
                 .ghostImage=m->ghostParts.ghostImage,
-                .firstImage=(const int32_t *)(const void *)&groups[569].firstImage,  /* 0x00F56D7C */
-                .middleImage=(const int32_t *)(const void *)&groups[570].firstImage, /* 0x00F56D84 */
-                .lastImage=(const int32_t *)(const void *)&groups[571].firstImage,   /* 0x00F56D8C */
+                .firstImage=(const int32_t *)(const void *)&groups[ImageGroupTempleComplexFirst].firstImage,  /* 0x00F56D7C */
+                .middleImage=(const int32_t *)(const void *)&groups[ImageGroupTempleComplexMiddle].firstImage, /* 0x00F56D84 */
+                .lastImage=(const int32_t *)(const void *)&groups[ImageGroupTempleComplexLast].firstImage,   /* 0x00F56D8C */
                 .tint=(uint16_t *)(uintptr_t)images->tint,
                 .libraryNames=templeComplexLibraryNames,.view=view,.images=images,
                 .upper=&m->ghostUpper,.library=load!=NULL?load->libraries:NULL,
@@ -1443,10 +1434,8 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
                 .buildings=v->buildings,
                 .mapGridStart=&geometry->gridStart,.viewOrientation=s->orientation,
                 .imageGroups=(const int32_t (*)[2])(const void *)groups,
-                .ghostGroup=load!=NULL&&load->properties!=NULL?
-                    &load->properties[136].imageGroup:NULL,           /* 0x005D1184 */
-                .ghostOffset=load!=NULL&&load->properties!=NULL?(const int32_t *)(const void *)
-                    load->properties[136].native0c:NULL,             /* 0x005D1188 */
+                .landing=load!=NULL&&load->properties!=NULL?
+                    &load->properties[FerryLanding]:NULL,
                 .arrowImage=m->ghostParts.ghostImage,
                 .arrowOffsets=(const int32_t (*)[2])(const void *)ghostScreenOffsets,
                 .drawMask=(uint16_t *)(uintptr_t)images->tint,
@@ -1479,9 +1468,9 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
             .buildings=v->buildings,.buildingIds=(const int16_t *)(const void *)v->buildingIds,
             .walkerIds=(const int16_t *)(const void *)v->walkerIds,
             .imageIds=(const int32_t *)(const void *)s->imageIds,
-            .baseImageA=(const int32_t *)(const void *)&groups[571].firstImage, /* 0x00F56D8C */
-            .baseImageB=(const int32_t *)(const void *)&groups[570].firstImage, /* 0x00F56D84 */
-            .upgradeImage=(const int32_t *)(const void *)&groups[575].firstImage, /* 0x00F56DAC */
+            .baseImageA=(const int32_t *)(const void *)&groups[ImageGroupTempleComplexLast].firstImage, /* 0x00F56D8C */
+            .baseImageB=(const int32_t *)(const void *)&groups[ImageGroupTempleComplexMiddle].firstImage, /* 0x00F56D84 */
+            .upgradeImage=(const int32_t *)(const void *)&groups[ImageGroupTempleComplexUpgrade].firstImage, /* 0x00F56DAC */
             .sampleCount=&ghostFootprintCounts[3],.sampleOffsets=ghostFootprintOffsets[0],
             .tint=(uint16_t *)(uintptr_t)images->tint,.upper=&m->ghostUpper};
         m->ghostMonument=(MonumentObjectOperations){.userData=m,
@@ -1508,24 +1497,23 @@ int32_t WindowsCityConstructionBindGhost(WindowsCityConstruction *m,
     g->pyramidChoice=&m->pyramidChoice;
     g->recruiterCount=(const int32_t *)(const void *)m->commit.recruiterCount;
     g->variant=(int32_t *)(void *)m->shared.rotation;g->bridge=&m->bridgeState;
-    g->definitions=(const GhostDefinition *)(const void *)
-        MissionSceneBuildingProperties(m->scene);
+    g->definitions=MissionSceneBuildingProperties(m->scene);
     /* 0x00F55BB4 is the firstImage word of record 0, not the record. */
-    g->imageGroups=(const GhostImageGroup *)(const void *)&groups[0].firstImage;
+    g->imageGroups=(const GhostImageGroup *)(const void *)&groups[ImageGroupNone].firstImage;
     g->footprintCounts=ghostFootprintCounts;g->footprintOffsets=ghostFootprintOffsets;
     g->screenOffsets=ghostScreenOffsets;
     /* 70E448/44C/45C: tile height, half height and half width. */
     g->halfHeight=&view->state->viewport->tileHalfHeight;
     g->bridgeHeight=&view->state->viewport->tileHeight;
     g->halfWidth=&view->state->viewport->tileHalfWidth;
-    g->dirtRoadImage=GHOST_GROUP(540);g->floodplainImage=GHOST_GROUP(528);
-    g->canalImage=GHOST_GROUP(506);g->pavedRoadImage=GHOST_GROUP(530);
-    g->ghostMaskImage=GHOST_GROUP(518);g->bridgeImage=GHOST_GROUP(560);
-    g->reedGathererImage=GHOST_GROUP(293);g->cattleRanchImage=GHOST_GROUP(374);
-    g->floodplainFarmImage=GHOST_GROUP(306);g->meadowFarmImage=GHOST_GROUP(494);
-    g->smallObeliskImage=GHOST_GROUP(564);g->mediumObeliskImage=GHOST_GROUP(565);
-    g->largeObeliskImage=GHOST_GROUP(566);g->storageYardTopImage=GHOST_GROUP(351);
-    g->storageEmptyImage=GHOST_GROUP(352);g->vacantLotImage=GHOST_GROUP(305);
+    g->dirtRoadImage=GHOST_GROUP(ImageGroupDirtRoad);g->floodplainImage=GHOST_GROUP(ImageGroupFloodplainEdge);
+    g->canalImage=GHOST_GROUP(ImageGroupCanal);g->pavedRoadImage=GHOST_GROUP(ImageGroupPavedRoad);
+    g->ghostMaskImage=GHOST_GROUP(ImageGroupPlacementMask);g->bridgeImage=GHOST_GROUP(ImageGroupBridge);
+    g->reedGathererImage=GHOST_GROUP(ImageGroupReedGatherer);g->cattleRanchImage=GHOST_GROUP(ImageGroupCattleRanch);
+    g->floodplainFarmImage=GHOST_GROUP(ImageGroupFloodplainFarm);g->meadowFarmImage=GHOST_GROUP(ImageGroupMeadowFarm);
+    g->smallObeliskImage=GHOST_GROUP(ImageGroupMonumentPartFirst);g->mediumObeliskImage=GHOST_GROUP(ImageGroupMonumentPartSecond);
+    g->largeObeliskImage=GHOST_GROUP(ImageGroupMonumentPartThird);g->storageYardTopImage=GHOST_GROUP(ImageGroupStorageYard);
+    g->storageEmptyImage=GHOST_GROUP(ImageGroupStorageYardSpace);g->vacantLotImage=GHOST_GROUP(ImageGroupVacantLot);
 #undef GHOST_GROUP
     g->tint=(uint16_t *)(uintptr_t)images->tint;g->images=images;g->upper=&m->ghostUpper;g->view=view;
     g->routes=&m->routeQueries;g->surface=s;g->imageMatch=&m->ghostMatch;
@@ -1622,7 +1610,7 @@ void WindowsCityConstructionReport(WindowsCityConstruction *m)
                     const uint8_t type=(uint8_t)saved->view.buildings[i].buildingType;
                     ++counts[type];
                     /* House types 10..29 keep their occupants in housePopulation. */
-                    if(type>=10&&type<=HousePalatialEstate) {
+                    if(type>=HouseCrudeHut&&type<=HousePalatialEstate) {
                         const int16_t occupants=saved->view.buildings[i].housePopulation;
                         people+=occupants;if(occupants>0)++homes;
                     }
@@ -1631,7 +1619,7 @@ void WindowsCityConstructionReport(WindowsCityConstruction *m)
                 const WalkerRecord *const w=&saved->view.walkers[i];
                 if(w->state==WalkerStateUnused)continue;
                 ++walkers;
-                if(w->type>=Carpenter&&w->type<=StoneMason)++builders[w->type-79];
+                if(w->type>=Carpenter&&w->type<=StoneMason)++builders[w->type-Carpenter];
             }
             used=snprintf(census,sizeof census,"LostTomb: census walkers %d builders %d %d %d housed %d in %d buildings",
                 walkers,builders[0],builders[1],builders[2],people,homes);

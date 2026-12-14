@@ -4,7 +4,7 @@
 static void ResetPairs(void *data)
 {
     const ScenarioStartBindings *const b = data;
-    NativeSavedPairsReset(b->scene->destinations[130]);
+    NativeSavedPairsReset(b->scene->destinations[ChunkCityBookmarks]);
 }
 static void BuildMenu(void *data)
 {
@@ -48,11 +48,11 @@ void ScenarioBindStartSteps(ScenarioStartMissionContext *start,
     b->records->started = &b->scene->missionRecords.started;
     b->records->tutorialLegionsMessagePosted =
         start->tutorialLegionsMessagePosted;
-    b->messages->messages = b->scene->destinations[77];
-    b->messages->queueDelay = b->scene->destinations[78];
-    b->messages->nextSequence = b->scene->destinations[79];
-    b->messages->currentId = b->scene->destinations[80];
-    b->messages->populationShown = b->scene->destinations[81];
-    b->messages->counts = b->scene->destinations[82];
-    b->messages->delays = b->scene->destinations[83];
+    b->messages->messages = b->scene->destinations[ChunkMessages];
+    b->messages->nextSequence = b->scene->destinations[ChunkNextMessageSequence];
+
+    b->messages->currentId = b->scene->destinations[ChunkNewestMessage];
+    b->messages->populationShown = b->scene->destinations[ChunkPopulationMilestones];
+    b->messages->counts = b->scene->destinations[ChunkMessageCounts];
+    b->messages->delays = b->scene->destinations[ChunkMessageDelays];
 }

@@ -32,7 +32,7 @@ typedef struct PredatorLive {
     const int32_t (*spotOffsets)[2];  /* 0x005CD978, 16 pairs */
     const int32_t (*farOffsets)[2];   /* 0x005CDB78, 16 pairs */
     const uint8_t *sideShow;          /* 0x007027E1 */
-    const int32_t *walkerTypeStats;  /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
 } PredatorLive;
 

@@ -78,7 +78,7 @@ static void Sail(const FishingBoatLive *c, int32_t speed)
 static void Unload(const FishingBoatLive *c, WalkerRecord *w, const BuildingRecord *wharf)
 {
     int32_t percent = c->scaleToPercent(c->userData, wharf->numWorkers,
-        c->laborModels[wharf->buildingType * 10]);
+        c->buildingModels[wharf->buildingType].laborers);
     int32_t limit = (102 - percent) * 5;
 
     if (Catches(wharf) > 0) percent = 0;
@@ -130,7 +130,7 @@ void WalkerFishingBoatActionLive(const FishingBoatLive *c)
     WalkerRecord *w = &c->walkers[id];
     BuildingRecord *wharf;
 
-    speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    speed = c->walkerTypes[w->type].speed;
     wharfId = w->buildingId;
     wharf = &c->buildings[wharfId];
     if (wharf->state != BuildingStateInUse) Sink(w);

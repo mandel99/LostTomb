@@ -346,7 +346,7 @@ void InfoServicesDrawTemple(const InfoServicesLiveContext *c,int32_t god)
 {
     BuildingInfoLiveState *w=Ui(c)->window;
     const int32_t type=Building(c)->buildingType;
-    const int shrine=type>=140&&type<=ShrineGod9;
+    const int shrine=type>=ShrineOsiris&&type<=ShrineGod9;
     const int32_t group=shrine?161:92+((uint32_t)god<=3?(int32_t)god:4);
     if(w->firstDraw){(void)NativeReturnZero();w->firstDraw=0;}
     w->helpId=67;

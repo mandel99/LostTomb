@@ -1,3 +1,5 @@
+#include "events/EventActions.h"
+#include "map/TerrainFlags.h"
 #include "events/EventQueries.h"
 
 #include <stdlib.h>
@@ -80,7 +82,7 @@ uint32_t ScenarioEventReset(ScenarioEvent *event,
     int16_t civicEntryY)
 {
     int32_t front;
-    event->flags &= ~UINT32_C(4);
+    event->flags &= ~(uint32_t)EventFlagFired;
     (void)ScenarioValueChoose(&event->item, 0, random);
     (void)ScenarioValueChoose(&event->amount, 0, random);
     (void)ScenarioValueChoose(&event->year, 0, random);
@@ -111,7 +113,6 @@ uint32_t ScenarioEventReset(ScenarioEvent *event,
 }
 
 enum {
-    EventFlagByFavour = 0x10,
     EventInvaderEnemy = 1,
     EventInvaderEgypt = 2,
     EventInvaderPharaoh = 3,
@@ -297,7 +298,7 @@ uint32_t EventLinkDistinctResult(
     const ScenarioEvent *linked =
         ScenarioEventById(events, count, linkedId);
     if (linked == NULL) return 0;
-    if ((linked->flags & 1u) == 0u)
+    if ((linked->flags & EventFlagChainOnly) == 0u)
         return (uint32_t)(uintptr_t)linked & UINT32_C(0xffffff00);
     return ((uint32_t)(int32_t)event->id & UINT32_C(0xffffff00)) |
         (uint32_t)(linkedId != event->id);
@@ -342,7 +343,7 @@ int32_t ScenarioEventMonthsLeft(
 bool ScenarioEarthquakeTileFree(const uint32_t *terrain,
     int32_t mapGridStart, int32_t x, int32_t y)
 {
-    return (terrain[mapGridStart + y * 228 + x] & 0x206u) == 0u;
+    return (terrain[mapGridStart + y * 228 + x] & (TerrainFlagRock|TerrainFlagWater|TerrainFlagElevation)) == 0u;
 }
 
 /* Complete C translation of Pharaoh.exe 0x0044BB40. The native event store
@@ -385,10 +386,10 @@ int32_t EventReasonGroup(const ScenarioEvent *event,
     int32_t action)
 {
     switch ((uint32_t)action) {
-        case 0: return EventReasonGroupCompleted(event);
-        case 1: return EventReasonGroupRefused(event);
-        case 2: return EventReasonGroupTooLate(event);
-        case 3: return EventReasonGroupDefeat(event);
+        case EventOutcomeCompleted: return EventReasonGroupCompleted(event);
+        case EventOutcomeRefused: return EventReasonGroupRefused(event);
+        case EventOutcomeTooLate: return EventReasonGroupTooLate(event);
+        case EventOutcomeDefeat: return EventReasonGroupDefeat(event);
         default: return -1;
     }
 }
@@ -577,10 +578,10 @@ int32_t EventReasonPhrase(const EventQueryContext *context,
     const ScenarioEvent *next;
 
     switch ((uint32_t)action) {
-        case 0: id = event->onCompleted; variant = event->reason[0]; break;
-        case 1: id = event->onRefusal; variant = event->reason[1]; break;
-        case 2: id = event->onTooLate; variant = event->reason[2]; break;
-        case 3: id = event->onDefeat; variant = event->reason[3]; break;
+        case EventOutcomeCompleted: id = event->onCompleted; variant = event->reason[0]; break;
+        case EventOutcomeRefused: id = event->onRefusal; variant = event->reason[1]; break;
+        case EventOutcomeTooLate: id = event->onTooLate; variant = event->reason[2]; break;
+        case EventOutcomeDefeat: id = event->onDefeat; variant = event->reason[3]; break;
         default: return -1;
     }
     next = EventById(context, id);
@@ -603,13 +604,13 @@ int32_t EventReasonPhrase(const EventQueryContext *context,
     }
     if (variant >= 6u) return -1;
     switch (action) {
-        case 0:
+        case EventOutcomeCompleted:
             return EventReasonTextVariant(
                 EventMessageTextCompleted(event), (int32_t)variant);
-        case 1:
+        case EventOutcomeRefused:
             return EventReasonTextVariant(
                 EventMessageTextRefused(event), (int32_t)variant);
-        case 2:
+        case EventOutcomeTooLate:
             return EventReasonTextVariant(
                 EventMessageTextTooLate(event), (int32_t)variant);
         default:
@@ -643,18 +644,18 @@ bool EventRequestResourceAllowed(
     const ScenarioEvent *event, int32_t resource)
 {
     switch (event->subtype) {
-        case 0:
-        case 6:
+        case RequestGeneric:
+        case RequestCityInTrouble:
             return resource != Troops &&
-                resource != Gold && resource != Unused27;
-        case 1:
+                resource != Gold && resource != UnusedResource;
+        case RequestTroops:
         case 2:
             return resource == Troops;
-        case 3:
+        case RequestFestival:
             return IsFestivalSupply(resource);
-        case 4:
+        case RequestConstruction:
             return IsBuildingMaterial(resource);
-        case 5:
+        case RequestFamine:
             return resource >= ResourceMinFood &&
                 resource < ResourceMaxFood;
         default:
@@ -679,7 +680,7 @@ bool EventResourceInRange(const ScenarioEvent *event,
         case EventDemandDecrease:
         case EventPriceIncrease:
         case EventPriceDecrease:
-            return resource != Unused27 &&
+            return resource != UnusedResource &&
                 resource != Gold;
         default:
             return true;
@@ -710,7 +711,7 @@ bool EventHasMonths(const ScenarioEvent *event)
 bool EventGiftResourceAllowed(int32_t resource)
 {
     return resource != Troops &&
-        resource != Unused27;
+        resource != UnusedResource;
 }
 
 /* Complete C translation of Pharaoh.exe 0x00449600. */
@@ -861,7 +862,7 @@ uint8_t EventIsRunning(const ScenarioEvent *event,
     const EventCalendarView *calendar)
 {
     uint32_t elapsed;
-    if ((event->flags & UINT32_C(0x11)) != 0u) return 0;
+    if ((event->flags & (EventFlagChainOnly | EventFlagByFavour)) != 0u) return 0;
     if ((uint8_t)EventIsFutureResult(event, calendar) != 0u)
         return 0;
     elapsed = (uint32_t)*calendar->currentYear -

@@ -66,12 +66,6 @@ typedef struct SpriteTagRecord {
 
 /* Sprite tags (rows of the tag table 0x00F55BB4) whose first image the
    storage yard and its cart pushers draw. */
-enum StorageSpriteTag {
-    StorageEmptyTag = 352,        /* 0x00F566B4 */
-    StoragePileTag = 353,         /* 0x00F566BC */
-    StorageExtendedPileTag = 714  /* 0x00F57204 */
-};
-
 typedef struct SpriteGroupRecord {
     uint32_t imageCount;
     uint32_t firstImage;

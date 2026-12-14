@@ -463,7 +463,7 @@ static void BuildingDrawbuildingstock(const DebugBuildingContext *s, const Build
 
 static int32_t BuildingShowsrawmaterials(int32_t type)
 {
-    if (type >= 110 && type <= Potter) {
+    if (type >= Brewery && type <= Potter) {
         return 1;
     }
     switch (type) {

@@ -2,8 +2,8 @@
 #include "map/ImageContext.h"
 typedef struct SurfaceImageTables {
     MapImageContextRecord fault[17];
-    MapImageContextRecord terrain4000[48];
-    MapImageContextRecord terrain4000Flood[15];
+    MapImageContextRecord wallImages[48];
+    MapImageContextRecord wallFloodImages[15];
     MapImageContextRecord floodplain[26];
     MapImageContextRecord channel[16];
     MapImageContextRecord water[48];

@@ -61,15 +61,15 @@ static void ConstructParts(LargeConstructionContext *c,const RoyalTombArrays *a,
     MapRefreshAllTiles(c->surface);
 }
 /* One entry per royal tomb size; the part count comes from the object layout. */
-void MonumentConstructE5(LargeConstructionContext *c,void *r,int32_t x,int32_t y,int32_t id,uint8_t skip){
+void MonumentConstructSmallRoyalTomb(LargeConstructionContext *c,void *r,int32_t x,int32_t y,int32_t id,uint8_t skip){
     const RoyalTombArrays a=ROYAL_TOMB_ARRAYS((SmallRoyalTombObject *)r);ConstructParts(c,&a,x,y,id,skip,SmallRoyalTomb);
 }
-void MonumentConstructEc(LargeConstructionContext *c,void *r,int32_t x,int32_t y,int32_t id,uint8_t skip){
+void MonumentConstructGrandRoyalTomb(LargeConstructionContext *c,void *r,int32_t x,int32_t y,int32_t id,uint8_t skip){
     const RoyalTombArrays a=ROYAL_TOMB_ARRAYS((GrandRoyalTombObject *)r);ConstructParts(c,&a,x,y,id,skip,GrandRoyalTomb);
 }
-void MonumentConstructEb(LargeConstructionContext *c,void *r,int32_t x,int32_t y,int32_t id,uint8_t skip){
+void MonumentConstructLargeRoyalTomb(LargeConstructionContext *c,void *r,int32_t x,int32_t y,int32_t id,uint8_t skip){
     const RoyalTombArrays a=ROYAL_TOMB_ARRAYS((LargeRoyalTombObject *)r);ConstructParts(c,&a,x,y,id,skip,LargeRoyalTomb);
 }
-void MonumentConstructEa(LargeConstructionContext *c,void *r,int32_t x,int32_t y,int32_t id,uint8_t skip){
+void MonumentConstructMediumRoyalTomb(LargeConstructionContext *c,void *r,int32_t x,int32_t y,int32_t id,uint8_t skip){
     const RoyalTombArrays a=ROYAL_TOMB_ARRAYS((MediumRoyalTombObject *)r);ConstructParts(c,&a,x,y,id,skip,MediumRoyalTomb);
 }

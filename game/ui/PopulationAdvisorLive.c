@@ -64,14 +64,14 @@ void PopulationAdvisorDrawLive(const PopulationAdvisorLive *c){
         if(denominator==0||(numerator==INT32_MIN&&denominator==-1)){c->divideFault(c->user);return;}
         ratio=numerator/denominator;
     }
-    int32_t supply=c->foodSupply(c->user),font=g->fonts[FontF94],entry;
+    int32_t supply=c->foodSupply(c->user),font=g->fonts[FontAlternate],entry;
     if(ratio>150)entry=0x33;else if(ratio>110)entry=0x30;else if(ratio>95)entry=0x2d;
     else if(ratio>85)entry=0x2a;else if(ratio>70){entry=0x27;font=g->fonts[FontHeading];}
     else{entry=0x24;font=g->fonts[FontHighlight];}
     int32_t delta=Player(c)->migrationPercentage;if(delta<0)entry++;else if(delta>0)entry+=2;
-    *g->textWidth=0;Text(c,0x37,0x22,75,0x134,g->fonts[FontF94]);
-    Number(c,supply,Add(75,*g->textWidth),0x134,g->fonts[FontF94]);
-    Text(c,0x37,0x23,Add(75,*g->textWidth),0x134,g->fonts[FontF94]);
+    *g->textWidth=0;Text(c,0x37,0x22,75,0x134,g->fonts[FontAlternate]);
+    Number(c,supply,Add(75,*g->textWidth),0x134,g->fonts[FontAlternate]);
+    Text(c,0x37,0x23,Add(75,*g->textWidth),0x134,g->fonts[FontAlternate]);
     Text(c,0x37,entry,75,0x144,font);
     if(*c->scenarioNoFood!=0)Text(c,0x37,0xb,75,0x156,g->fonts[FontHeading]);
     else{

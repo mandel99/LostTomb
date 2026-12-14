@@ -16,7 +16,7 @@ typedef struct WorkCampContext {
     RoadAccessContext *roadAccess;     /* resultX/resultY = 0x00D3B4E4/0x00D3B4E0 */
     const IndustryQueryContext *industry;
     GodEffectContext *patrol;           /* 0x004B1DF0 */
-    const LaborBuildingModel *models;   /* 0x00705EB8, stride 40 */
+    const BuildingModelRecord *models;  /* 0x00705EA4 */
     const CityRecord *players;         /* 0x00EA1870 */
     const uint32_t *currentPlayer;
 } WorkCampContext;

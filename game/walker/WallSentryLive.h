@@ -28,7 +28,7 @@ typedef struct WallSentryLive {
     const uint32_t *terrain; /* 0x00AF598C */
     const int32_t *orientation; /* 0x00BCA2E0 */
     int32_t *imageDirection; /* 0x00E94E00 */
-    const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     const uint8_t *corpseOffsets; /* 0x005D048C */
     const uint8_t *shotOffsets; /* 0x005D050C, 128 bytes */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */

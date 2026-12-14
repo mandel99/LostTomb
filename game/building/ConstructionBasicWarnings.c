@@ -82,8 +82,8 @@ PercentageScaleStatus ConstructionWarningFoodSupply(
 /* Reuse actual complete Rule bodies from PlacementPreviewPredicates.
  * Full native EAX contains masked terrain; only the logical AL is exposed. */
 uint8_t ConstructionTerrainRuleOre(uint32_t terrain)
-{return (terrain&UINT32_C(0x20300002))==UINT32_C(0x00100002);}
+{return (terrain&TerrainMaskAnyRock)==TerrainMaskOreRock;}
 uint8_t ConstructionTerrainRulePlainRock(uint32_t terrain)
-{return (terrain&UINT32_C(0x20300002))==2;}
+{return (terrain&TerrainMaskAnyRock)==TerrainFlagRock;}
 uint8_t ConstructionTerrainRuleRock(uint32_t terrain)
 {return (terrain&TerrainFlagRock)==TerrainFlagRock;}

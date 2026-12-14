@@ -20,7 +20,7 @@ typedef struct AdvisorInitializeContext {
     const FormationCountContext *formations;
     const WalkerRecord *walkers;
     const uint32_t *currentPlayer; /* 0x00EAAC28, full DWORD */
-    uint8_t *naval77,*naval78,*navalFlagged78; /* 0x00EA5ED4/D8/D9 */
+    uint8_t *transportShipCount,*warshipCount,*readyWarshipCount; /* 0x00EA5ED4/D8/D9 */
     const CultureRatingContext *culture;
     const ProsperityExplanationContext *prosperity;
     const KingdomExplanationContext *kingdom;

@@ -20,7 +20,7 @@ typedef struct ArrowLive {
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t *orientation; /* 0x00BCA2E0 */
     int32_t *imageDirection; /* 0x00E94E00 */
-    const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
     FormationRecord *formations; /* 0x00BCB9C8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
@@ -43,7 +43,7 @@ typedef struct JavelinLive {
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t *orientation; /* 0x00BCA2E0 */
     int32_t *imageDirection; /* 0x00E94E00 */
-    const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
     FormationRecord *formations; /* 0x00BCB9C8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
@@ -66,7 +66,7 @@ typedef struct BallistaLive {
     const int32_t *gridOrigin; /* 0x00BCA2D8 */
     const int32_t *resultX; /* 0x00D3B4E4 */
     const int32_t *resultY; /* 0x00D3B4E0 */
-    const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
     const BuildingRecord *buildings; /* 0x007999D8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */

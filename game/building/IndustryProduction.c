@@ -10,15 +10,7 @@
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 
-/* modelWorkers views the laborers of the building model rows; the native reads the low WORD. */
-static int16_t ModelLaborers(const IndustryProductionContext *c, int32_t type)
-{
-    const BuildingModelRecord *rows = (const BuildingModelRecord *)(const void *)
-        (c->modelWorkers - offsetof(BuildingModelRecord, laborers));
-    return (int16_t)rows[type].laborers;
-}
-
-static int FestivalGroup2(const IndustryProductionContext *c,
+static int TempleComplexSpeedsIndustry(const IndustryProductionContext *c,
     const IndustryProductionOperations *o, int32_t *god)
 {
     const CityRecord *p = c->players
@@ -49,7 +41,7 @@ void IndustryProductionUpdate(const IndustryProductionContext *c,
         }
         if (o->isFloodplainFarm(o->userData, id) != 0) {
             if (b->assignedWalkerCount != 0 && o->resourceBlocked(o->userData, id) == 0) {
-                b->numWorkers = ModelLaborers(c, type);
+                b->numWorkers = (int16_t)c->buildingModels[type].laborers;
             } else {
                 b->numWorkers = 0;
             }
@@ -75,13 +67,13 @@ void IndustryProductionUpdate(const IndustryProductionContext *c,
         }
         switch (type) {
         case Shipwright: case ClayPit: case Weaver: case Jeweler: case GoldMine: case GemstoneMine: case CopperMine:
-            if (FestivalGroup2(c, o, &god)) {
+            if (TempleComplexSpeedsIndustry(c, o, &god)) {
                 b->industryProgress = (int16_t)(b->industryProgress + b->numWorkers / 2);
             }
             break;
         case StoneQuarry: case LimestoneQuarry: case CarpentersGuild: case BricklayersGuild: case StonemasonsGuild: case Brickworks: case GraniteQuarry: case SandstoneQuarry:
         case ArtisansGuild:
-            if (FestivalGroup2(c, o, &god) && o->templeUpgradePresent(o->userData, god, 1) != 0) {
+            if (TempleComplexSpeedsIndustry(c, o, &god) && o->templeUpgradePresent(o->userData, god, 1) != 0) {
                 b->industryProgress = (int16_t)(b->industryProgress + b->numWorkers / 2);
             }
             break;

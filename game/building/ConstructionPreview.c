@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "building/ConstructionPreview.h"
 #include "building/FerryLinkIds.h"
 #include "rendering/SpriteRawBlit.h"
@@ -20,7 +21,7 @@ static uint32_t FloodplainCount(const ConstructionPreviewContext *c,
     int32_t x,int32_t y,int32_t size,uint32_t required)
 {
     MapSurfaceContext *s=c->commit->allocation->surface;
-    return MapRegionTerrainCountReached(s->map,x,y,size,0,0x80,
+    return MapRegionTerrainCountReached(s->map,x,y,size,0,TerrainFlagGroundwater,
         (int32_t)required,s->areaX,s->areaY);
 }
 
@@ -44,7 +45,7 @@ PercentageScaleStatus ConstructionPreview(
     *cost=baseCost;*p->size=size;width=size;
     switch(tool) {
     case Road:ConstructionPlaceRoadRoute(p->routes,1,x1,y1,x2,y2);goto scale;
-    case MudWall:ConstructionPlaceWallStrip(p->walls,1,x1,y1,x2,y2,0x4000);goto scale;
+    case MudWall:ConstructionPlaceWallStrip(p->walls,1,x1,y1,x2,y2,TerrainFlagWall);goto scale;
     case WaterLiftTool:
         (void)ConstructionPlanConnection(c->connection,1,x1,y1,x2,y2);
         *s->channelsRefreshPending=1;
@@ -139,8 +140,8 @@ PercentageScaleStatus ConstructionPreview(
             }
         }
         break;
-    case BrickWall:ConstructionPlaceWallStrip(p->walls,1,x1,y1,x2,y2,0x404000);goto scale;
-    case Wall:ConstructionPlaceWallStrip(p->walls,1,x1,y1,x2,y2,0x804000);goto scale;
+    case BrickWall:ConstructionPlaceWallStrip(p->walls,1,x1,y1,x2,y2,TerrainMaskBrickWall);goto scale;
+    case Wall:ConstructionPlaceWallStrip(p->walls,1,x1,y1,x2,y2,TerrainMaskStoneWall);goto scale;
     case Gatehouse:case GatehouseUp:GatehouseMarkConstruction(p->footprint,x2,y2,*allocation->rotation);break;
     case SmallObelisk:width=3;mask=0xffffffbf;goto draw;
     case LargeObelisk:width=5;mask=0xffffffbf;goto draw;
@@ -149,10 +150,10 @@ PercentageScaleStatus ConstructionPreview(
     case SunTemple:case Mausoleum:case AlexandriaLibrary:case Caesareum:case Lighthouse:case SmallRoyalTomb:case AbuSimbel:case MediumRoyalTomb:case LargeRoyalTomb:case GrandRoyalTomb:break;
     default: {
         allow=(uint8_t)BuildingTypeAllowedOnFloodplain((uint32_t)tool);
-        if(!allow && AreaQuery(c,x2,y2,(int32_t)*p->size,0,0x10000,1))
+        if(!allow && AreaQuery(c,x2,y2,(int32_t)*p->size,0,TerrainFlagFloodplain,1))
             return PercentageScaleValue;
-        if(p->requirements->terrain10800) {
-            if(!AreaQuery(c,x2,y2,3,1,0x10800,0))return PercentageScaleValue;
+        if(p->requirements->floodplainOrMeadow) {
+            if(!AreaQuery(c,x2,y2,3,1,TerrainFlagMeadow|TerrainFlagFloodplain,0))return PercentageScaleValue;
             break;
         }
         const ConstructionTerrainRule rule=*p->terrainRule;
@@ -162,16 +163,16 @@ PercentageScaleStatus ConstructionPreview(
             break;
         }
         if(p->requirements->forest) {
-            if(!AreaQuery(c,x2,y2,2,1,1,0))return PercentageScaleValue;break;
+            if(!AreaQuery(c,x2,y2,2,1,TerrainFlagTree,0))return PercentageScaleValue;break;
         }
-        if(p->requirements->water10004) {
-            if(!AreaQuery(c,x2,y2,2,3,4,0))return PercentageScaleValue;break;
+        if(p->requirements->floodplainOrWater) {
+            if(!AreaQuery(c,x2,y2,2,3,TerrainFlagWater,0))return PercentageScaleValue;break;
         }
         if(p->requirements->wall) {
-            if(!AreaQuery(c,x2,y2,2,0,0x4000,1))return PercentageScaleValue;break;
+            if(!AreaQuery(c,x2,y2,2,0,TerrainFlagWall,1))return PercentageScaleValue;break;
         }
         if(p->requirements->road) {
-            if(!AreaQuery(c,x2,y2,1,0,0x40,1))return PercentageScaleValue;
+            if(!AreaQuery(c,x2,y2,1,0,TerrainFlagRoad,1))return PercentageScaleValue;
             allow=0;mask=0xffffffbf;width=*p->size;goto draw;
         }
         if(p->requirements->floodplainCount) {
@@ -179,8 +180,8 @@ PercentageScaleStatus ConstructionPreview(
                 return PercentageScaleValue;
             break;
         }
-        if(p->requirements->water40000) {
-            if(!AreaQuery(c,x2,y2,2,1,0x40000,0))return PercentageScaleValue;break;
+        if(p->requirements->marshland) {
+            if(!AreaQuery(c,x2,y2,2,1,TerrainFlagMarshland,0))return PercentageScaleValue;break;
         }
         if(tool==Pyramid)break;
         width=*p->size;goto draw;

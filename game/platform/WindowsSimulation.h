@@ -207,7 +207,7 @@ typedef struct WindowsSimulationNewGameCellsContext {
     int32_t *currentEventIndex;  /* 0x005D9A40 */
     /* 0x0078D5C8, 0x0078D5CC, 0x0078D5DC and 0x0078D5E0: the four of the
        ten DWORDs 0x0046A080 clears that the tick-47 counters own. */
-    uint32_t *tick47[4];
+    uint32_t *maintenanceCounters[4];
 } WindowsSimulationNewGameCellsContext;
 void WindowsSimulationNewGameCells(WindowsSimulation *simulation,
     WindowsSimulationNewGameCellsContext *out);

@@ -18,10 +18,10 @@ void ConstructionWarningRoadAccess(const ConstructionAccessWarnings *c,
     }
     if(MapHasRoadAccess(c->roads,x,y,size))return;
     if((tool==StorageYard||tool==StorageYardUp)&&MapHasRoadAccess(c->roads,x,y,3))return;
-    if(tool>=65&&tool<=TempleComplexBast)return;
-    if(tool>=140&&tool<=149&&MapHasRoadAccessNearby(c->roads,x,y))return;
+    if(tool>=TempleComplexOsiris&&tool<=TempleComplexBast)return;
+    if(tool>=ShrineOsiris&&tool<=ShrineGod9&&MapHasRoadAccessNearby(c->roads,x,y))return;
     if(*c->problemMessages>=3)return;
-    CityWarningPost(c->warnings,tool>=140&&tool<=149?WarningShrinesMustWithinTwoSpacesRoadAffect:WarningBuildingNeedsRoadAccess);
+    CityWarningPost(c->warnings,tool>=ShrineOsiris&&tool<=ShrineGod9?WarningShrinesMustWithinTwoSpacesRoadAffect:WarningBuildingNeedsRoadAccess);
 }
 
 /* Complete MapCommitWarnings C reuse, native004E3280. */
@@ -31,7 +31,7 @@ void ConstructionWarningTower(const ConstructionAccessWarnings *c,
     if(*c->editorActive==1)return;
     if(*c->warningShown)return;
     if((tool==MudTower||tool==BrickTower||tool==Tower)&&
-        !MapPatternHasMask4000(c->map->terrain,c->map->origin,x,y,c->patterns,layout))
+        !MapPatternHasWall(c->map->terrain,c->map->origin,x,y,c->patterns,layout))
         CityWarningPost(c->warnings,WarningMustNextWallSendOutPatrol);
 }
 

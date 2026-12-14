@@ -1,11 +1,12 @@
 /* Water building construction preview. */
+#include "map/TerrainFlags.h"
 #include "rendering/WaterLiftGhost.h"
 
 void WaterLiftGhostDraw(const WaterLiftGhostState *s,
     const WaterLiftGhostOperations *o, int32_t unused, int32_t mode)
 {
     const EditorToolGhostContext *c = s->tool;
-    const EditorToolImage *t = &c->tools[*c->tool];
+    const BuildingTypeProperties *t = &c->tools[*c->tool];
     int32_t px, py, image, result;
     uint32_t mask;
 
@@ -24,7 +25,7 @@ void WaterLiftGhostDraw(const WaterLiftGhostState *s,
             image += *s->liftVariant;
         } else {
             *s->regionBlocked = o->regionBlocked(o->userData, *c->cursorX, *c->cursorY, 2, 2,
-                0x10000u);
+                TerrainFlagFloodplain);
             image = o->liftImage(o->userData, *s->liftVariant, 0);
         }
         *c->tint = 0x1fe3;

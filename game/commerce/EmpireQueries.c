@@ -17,7 +17,7 @@ _Static_assert(offsetof(EmpireObjectRecord, boughtResources) == 52,
     "empire object resource list offset");
 _Static_assert(offsetof(EmpireObjectRecord, tradeAmounts) == 62,
     "empire object trade amount offset");
-_Static_assert(sizeof(EmpireRouteRecord) == EmpireRouteSize,
+_Static_assert(sizeof(EmpireRoute) == EmpireRouteSize,
     "empire route record size");
 _Static_assert(sizeof(EmpireCityRecord) == 0x6a &&
     offsetof(EmpireCityRecord, routeId) == 4 &&
@@ -26,9 +26,9 @@ _Static_assert(sizeof(EmpireCityRecord) == 0x6a &&
     "empire city record layout");
 _Static_assert(sizeof(EmpireTradeAmounts) == 0x90,
     "empire trade amount row size");
-_Static_assert(offsetof(EmpireRouteRecord, firstObject) == 0x13c &&
-    offsetof(EmpireRouteRecord, kind) == 0x140 &&
-    offsetof(EmpireRouteRecord, inUse) == 0x142,
+_Static_assert(offsetof(EmpireRoute, firstObject) == 0x13c &&
+    offsetof(EmpireRoute, kind) == 0x140 &&
+    offsetof(EmpireRoute, inUse) == 0x142,
     "empire route record field layout");
 
 bool EmpireCityHasTradeLimit(
@@ -333,7 +333,7 @@ int32_t EmpireCountFoodKinds(
         }
         for (int32_t slot = 0; slot < slots; ++slot) {
             const uint8_t resource = object->soldResources[slot];
-            if (resource > 0 && resource < 9) ++counts[resource];
+            if (resource > ResourceNone && resource < ResourceFoodEnd) ++counts[resource];
         }
     }
     int32_t kinds = 0;
@@ -355,7 +355,7 @@ bool EmpireEditorFoodKindsValid(
 int32_t EmpireRouteFindForCity(
     const EmpireObjectRecord *objects,
     const EmpireCityRecord *cities,
-    EmpireRouteRecord *routes, int32_t cityId,
+    EmpireRoute *routes, int32_t cityId,
     uint8_t *oursFirst)
 {
     int32_t ours = 0;
@@ -368,7 +368,7 @@ int32_t EmpireRouteFindForCity(
 
     const int32_t theirs = cities[cityId].mapObject;
     for (int32_t i = 0; i < EmpireRouteCount; ++i) {
-        EmpireRouteRecord *const route = &routes[i];
+        EmpireRoute *const route = &routes[i];
         if (route->pointCount < 2) route->inUse = 0;
         if (route->inUse != 0 &&
             (route->firstObject == theirs || route->lastObject == theirs) &&
@@ -381,7 +381,7 @@ int32_t EmpireRouteFindForCity(
 }
 
 uint32_t EmpireRouteIsSea(
-    const EmpireRouteRecord *routes, int32_t routeKind)
+    const EmpireRoute *routes, int32_t routeKind)
 {
     if (routeKind >= 0 && routeKind < 50)
         return routes[routeKind].kind == EmpireRouteSea;
@@ -390,7 +390,7 @@ uint32_t EmpireRouteIsSea(
 
 /* Complete C translation of Pharaoh.exe 0x004477D0. */
 int32_t EmpireRouteTravelMonths(
-    const EmpireRouteRecord *route)
+    const EmpireRoute *route)
 {
     const int32_t distance = (int32_t)((uint32_t)route->pathLength *
         (uint32_t)route->step);

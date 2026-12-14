@@ -4,21 +4,6 @@
 #include "commerce/EmpireQueries.h"
 #include "ui/GenericButtonInput.h"
 
-typedef struct EmpireHitObject {
-    uint8_t type;
-    uint8_t inUse;
-    uint8_t animationFrame;
-    uint8_t reserved;
-    int16_t x;
-    int16_t y;
-    int16_t width;
-    int16_t height;
-    uint8_t reserved2[8];
-    int16_t expandedX;
-    int16_t expandedY;
-    uint8_t reserved3, textId, reserved4, cityStateByte;
-    uint8_t reserved5[0x62 - 0x1c];
-} EmpireHitObject;
 
 typedef struct EmpireEventMarker {
     int32_t eventId;
@@ -40,7 +25,7 @@ typedef struct EmpireHitTestView {
     const volatile int32_t *scrollX;
     const volatile int32_t *scrollY;
     const volatile int32_t *expandedLayout;
-    const volatile EmpireHitObject *objects;
+    const volatile EmpireObjectRecord *objects;
     const volatile EmpireEventMarker *markers;
     const volatile int32_t *markerCount;
     volatile int32_t *distanceX;
@@ -80,5 +65,5 @@ int32_t EditorTradePricesTooltipResource(
 /* Complete typed C translations of Pharaoh.exe entries. */
 uint8_t EmpireObjectResourceSoldAndBought(
     const EmpireTradeTooltipView *view, int32_t object, int32_t resource); /* 0x0052DAC0 */
-void EmpireHitObjectRemove(EmpireHitObject objects[200],
+void EmpireHitObjectRemove(EmpireObjectRecord objects[200],
     int32_t index);                                                              /* 0x00442540 */

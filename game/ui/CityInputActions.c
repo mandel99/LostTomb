@@ -125,10 +125,10 @@ uint32_t CitySelectWarshipLive(const CitySelectionContext *c)
 {
     if(SelectionBlocked(c)) return 0;
     const int32_t tile=SelectedTile(c);
-    int32_t id=WalkerFindLinkedType78(c->walkers,c->walkerHeads,tile);
+    int32_t id=WalkerFindWarshipOnTile(c->walkers,c->walkerHeads,tile);
     if(id>0 && c->walkers[id].requestEventId>=0) return SelectShip(c,id,1);
     for(int32_t i=0;i<8;++i){
-        id=WalkerFindLinkedType78(c->walkers,c->walkerHeads,
+        id=WalkerFindWarshipOnTile(c->walkers,c->walkerHeads,
             Add(tile,c->directionDeltas[i]));
         if(id>0 && c->walkers[id].requestEventId<0) return SelectShip(c,id,1);
     }
@@ -139,10 +139,10 @@ uint32_t CitySelectTransportLive(const CitySelectionContext *c)
 {
     if(SelectionBlocked(c)) return 0;
     const int32_t tile=SelectedTile(c);
-    int32_t id=WalkerFindLinkedType77(c->walkers,c->walkerHeads,tile);
+    int32_t id=WalkerFindTransportOnTile(c->walkers,c->walkerHeads,tile);
     if(id>0) return SelectShip(c,id,0);
     for(int32_t i=0;i<8;++i){
-        id=WalkerFindLinkedType77(c->walkers,c->walkerHeads,
+        id=WalkerFindTransportOnTile(c->walkers,c->walkerHeads,
             Add(tile,c->directionDeltas[i]));
         if(id>0) return SelectShip(c,id,0);
     }

@@ -14,7 +14,7 @@ enum { SpearMaxTicks = 120,   MaxDefense = 20,
 static int32_t SpearIsBoat(int32_t type) { return type == Warship || type == Transport || type == FishingBoat; }
 static const WalkerTypeProperties *TypeStats(const SpearLive *c, int32_t type)
 {
-    return WalkerTypeStatsRow(c->walkerTypeStats, type);
+    return &c->walkerTypes[type];
 }
 
 static void SpearHit(const SpearLive *c, WalkerRecord *w, int32_t target, int32_t shooter, int32_t shooterFormation)
@@ -24,7 +24,7 @@ static void SpearHit(const SpearLive *c, WalkerRecord *w, int32_t target, int32_
     int32_t fromStats = 1; /* the native slot is always written before use */
     FormationRecord *f;
     if (t->owner == (uint32_t)*c->currentPlayer) {
-        if (type >= 11 && type <= Charioteer) {
+        if (type >= Archer && type <= Charioteer) {
             bonus = (c->formations[targetFormation].strength + 10) / 20;
         } else if (type == Warship) {
             maxDamage = t->maximumHitPoints;

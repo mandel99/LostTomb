@@ -36,7 +36,7 @@ typedef struct TraderWalkerLive {
     const int32_t (*imageGroups)[2];  /* 0x00F55BB4, stride 8 */
     const uint8_t *corpseOffsets;     /* 0x005D048C */
     const int8_t (*cartOffsets)[2];   /* 0x005DC23C, 8 pairs */
-    const int32_t *walkerTypeStats;  /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     BuildingRecord *buildings; /* 0x007999D8 */
     WalkerRecord *walkers;    /* 0x00BCD5F8 */
 } TraderWalkerLive;
@@ -68,7 +68,7 @@ typedef struct TradeShipLive {
     const int32_t *orientation;        /* 0x00BCA2E0 */
     int32_t *imageDirection;          /* 0x00E94E00 */
     const int32_t (*imageGroups)[2];  /* 0x00F55BB4, stride 8 */
-    const int32_t *walkerTypeStats;  /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     BuildingRecord *buildings; /* 0x007999D8 */
     WalkerRecord *walkers;    /* 0x00BCD5F8 */
 } TradeShipLive;
@@ -97,7 +97,7 @@ typedef struct DockPusherLive {
     const int32_t (*imageGroups)[2];  /* 0x00F55BB4, stride 8 */
     const uint8_t *corpseOffsets;     /* 0x005D048C */
     const int8_t (*cartOffsets)[2];   /* 0x005DC23C, 8 pairs */
-    const int32_t *walkerTypeStats;  /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     BuildingRecord *buildings; /* 0x007999D8 */
     WalkerRecord *walkers;    /* 0x00BCD5F8 */
 } DockPusherLive;

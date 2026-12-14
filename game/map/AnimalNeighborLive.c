@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "map/AnimalNeighborLive.h"
 #include "ui/UnitCommandUi.h"
 uint8_t MapAnimalNeighborLive(const AnimalNeighborLive *c,int32_t x,int32_t y,int32_t fromX,int32_t fromY,int32_t *outX,int32_t *outY){
@@ -12,7 +13,7 @@ uint8_t MapAnimalNeighborLive(const AnimalNeighborLive *c,int32_t x,int32_t y,in
     while(dir!=end){
         int32_t cell=(int32_t)((uint32_t)base+(uint32_t)offset[dir]);
         if(!r->blocked[cell]){uint32_t terrain=r->terrain[cell];
-            if(!(terrain&0x80000)&& (uint8_t)EditorTerrainKindResult(r->terrainKind,terrain,1)){
+            if(!(terrain&TerrainFlagOutsideMap)&& (uint8_t)EditorTerrainKindResult(r->terrainKind,terrain,1)){
                 *outX=(int32_t)((uint32_t)x+(uint32_t)dx[dir]);
                 *outY=(int32_t)((uint32_t)y+(uint32_t)dy[dir]);
                 if(MapRoutingAnimalCanTravel(r,x,y,*outX,*outY))return 1;

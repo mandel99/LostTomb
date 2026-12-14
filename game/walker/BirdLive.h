@@ -22,7 +22,7 @@ typedef struct BirdLive {
     CityRecord *players; /* 0x00EA1870 */
     const int32_t *orientation; /* 0x00BCA2E0 */
     int32_t *imageDirection; /* 0x00E94E00 */
-    const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
     const int32_t (*spotOffsets)[2]; /* 0x005CDB78, 16 pairs */
     RandomGeneratorContext random; /* 0x00D3B364, pool 0x00D3B1C8, index 0x00D3B1C4 */

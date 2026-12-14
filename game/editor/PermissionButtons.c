@@ -1,3 +1,5 @@
+#include "commerce/ResourceIds.h"
+#include "scenario/AllowedBuildings.h"
 #include "editor/PermissionButtons.h"
 
 #include <stddef.h>
@@ -180,51 +182,51 @@ void EditorToggleBuildingPermission(
 {
     const int32_t kind =
         state->buildingKindByButton[state->buttonParameter];
-    if (kind == 22) {
-        if ((uint8_t)operations->requirementAvailable(operations->userData, 17) ==
+    if (kind == AllowedMortuary) {
+        if ((uint8_t)operations->requirementAvailable(operations->userData, Linen) ==
             0) {
-            RejectPermission(state, operations, 22, 48);
+            RejectPermission(state, operations, AllowedMortuary, 48);
             return;
         }
-    } else if (kind == 14) {
-        if ((uint8_t)operations->requirementAvailable(operations->userData, 15) ==
+    } else if (kind == AllowedSenetHouse) {
+        if ((uint8_t)operations->requirementAvailable(operations->userData, Beer) ==
             0) {
-            RejectPermission(state, operations, 14, 50);
+            RejectPermission(state, operations, AllowedSenetHouse, 50);
             return;
         }
-    } else if (kind == 16 || kind == 17) {
-        if ((uint8_t)operations->requirementAvailable(operations->userData, 23) ==
+    } else if (kind == AllowedScribalSchool || kind == AllowedLibrary) {
+        if ((uint8_t)operations->requirementAvailable(operations->userData, Papyrus) ==
             0) {
             RejectPermission(state, operations, kind, 52);
             return;
         }
-    } else if (kind == 41) {
-        if ((uint8_t)operations->requirementAvailable(operations->userData, 29) ==
+    } else if (kind == AllowedWeaponsmith) {
+        if ((uint8_t)operations->requirementAvailable(operations->userData, Copper) ==
             0) {
-            RejectPermission(state, operations, 41, 62);
+            RejectPermission(state, operations, AllowedWeaponsmith, 62);
             return;
         }
-    } else if (kind == 42) {
-        if ((uint8_t)operations->requirementAvailable(operations->userData, 20) ==
+    } else if (kind == AllowedChariotMaker) {
+        if ((uint8_t)operations->requirementAvailable(operations->userData, Wood) ==
             0) {
-            RejectPermission(state, operations, 42, 66);
+            RejectPermission(state, operations, AllowedChariotMaker, 66);
             return;
         }
-    } else if (kind >= 37 && kind <= 40) {
-        if (state->allowedBuildings[36] == 0) {
+    } else if (kind >= AllowedInfantryFort && kind <= AllowedMilitaryAcademy) {
+        if (state->allowedBuildings[AllowedRecruiter] == 0) {
             RejectPermission(state, operations, kind, 70);
             return;
         }
-        if (kind == 37 && state->allowedBuildings[41] == 0 &&
-            (uint8_t)operations->requirementAvailable(operations->userData, 10) ==
+        if (kind == AllowedInfantryFort && state->allowedBuildings[AllowedWeaponsmith] == 0 &&
+            (uint8_t)operations->requirementAvailable(operations->userData, Weapons) ==
                 0) {
-            RejectPermission(state, operations, 37, 84);
+            RejectPermission(state, operations, AllowedInfantryFort, 84);
             return;
         }
-        if (kind == 39 && state->allowedBuildings[42] == 0 &&
-            (uint8_t)operations->requirementAvailable(operations->userData, 28) ==
+        if (kind == AllowedCharioteersFort && state->allowedBuildings[AllowedChariotMaker] == 0 &&
+            (uint8_t)operations->requirementAvailable(operations->userData, Chariots) ==
                 0) {
-            RejectPermission(state, operations, 39, 86);
+            RejectPermission(state, operations, AllowedCharioteersFort, 86);
             return;
         }
     }

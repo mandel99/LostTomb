@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "map/FarmTiles.h"
 #include "building/BuildingTypeIds.h"
 #include "simulation/FloodStateIds.h"
@@ -20,7 +21,7 @@ void MapFarmTilesMeadow(const FarmTileDrawContext *c,
     if (extra == 0) {
         int32_t dry = c->hasWaterAccess(c->userData, buildingId) == 0;
         MapPlaceSurfaceSquare(c->surface, (uint16_t)buildingId,
-            x, y, 3, 3, (uint32_t)(c->meadowFarmImageFirst + dry), 8);
+            x, y, 3, 3, (uint32_t)(c->meadowFarmImageFirst + dry), TerrainFlagBuilding);
         return;
     }
     step = parts / 10;
@@ -90,7 +91,7 @@ void MapFarmTilesFloodplain(const FarmTileDrawContext *c,
         const int32_t fertility = FarmFertilityAverage(c, x, y);
         MapPlaceSurfaceSquare(c->surface, (uint16_t)buildingId,
             x, y, 3, 3,
-            (uint32_t)(fertility / 14 + c->floodplainFarmImageFirst), 8);
+            (uint32_t)(fertility / 14 + c->floodplainFarmImageFirst), TerrainFlagBuilding);
         return;
     }
     tile = FloodFarmTile(c, building);
@@ -172,12 +173,12 @@ void MapDrawFarm(const FarmTileDrawContext *c,
 
     if (type == ReedGatherer) {
         MapPlaceSurfaceSquare(c->surface, (uint16_t)buildingId,
-            x, y, 2, 2, (uint32_t)c->reedGathererImageFirst, 8);
+            x, y, 2, 2, (uint32_t)c->reedGathererImageFirst, TerrainFlagBuilding);
         return;
     }
     if (type == CattleRanch) {
         MapPlaceSurfaceSquare(c->surface, (uint16_t)buildingId,
-            x, y, 3, 3, (uint32_t)c->cattleRanchImageFirst, 8);
+            x, y, 3, 3, (uint32_t)c->cattleRanchImageFirst, TerrainFlagBuilding);
         return;
     }
     crop = FarmCropIndex(type);

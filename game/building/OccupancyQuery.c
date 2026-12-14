@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "building/OccupancyQuery.h"
 
 uint32_t RegionHasBlockingTile(OccupancyState *state,
@@ -30,16 +31,16 @@ uint32_t RegionHasActiveOccupant(OccupancyState *state,
     int32_t x, int32_t y, int32_t width, int32_t height)
 {
     return RegionHasBlockingTile(state, x, y, width, height,
-        0x10000u);
+        TerrainFlagFloodplain);
 }
 
 /* Complete full-EAX translation of Pharaoh.exe 0x004894D0. */
-uint32_t BuildingRegionHasTerrain4(
+uint32_t BuildingRegionHasWater(
     OccupancyState *state, int32_t building)
 {
     const BuildingRecord *record = &state->buildings[building];
     return RegionHasBlockingTile(state,
-        record->x, record->y, 3, 3, 4u);
+        record->x, record->y, 3, 3, TerrainFlagWater);
 }
 
 /* Complete typed translation of Pharaoh.exe 0x004894A0. */

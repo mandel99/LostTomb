@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "commerce/StorageQueries.h"
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
 
@@ -12,7 +13,7 @@ typedef struct StorageGatheringOperations {
 
 typedef struct StorageGatheringContext {
     const BuildingRecord *buildings;               /* 0x007999D8, stride 0x108 */
-    const uint8_t *storagePolicies;        /* 0x007900C2, 0xC4 per slot BYTE +0xC1 */
+    const BuildingStorageRecord *storages; /* 0x007900B8 */
     const CityRecord *players;                 /* 0x00EA1870 */
     const uint32_t *currentPlayer;         /* 0x00EAAC28 */
     int32_t *roadX, *roadY;               /* 0x00D3B4E4/0x00D3B4E0, preserved */

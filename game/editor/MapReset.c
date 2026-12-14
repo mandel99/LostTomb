@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "editor/MapReset.h"
 
 #include <string.h>
@@ -33,10 +34,10 @@ void EditorApplyRegionMask(
         int32_t column;
         for (column = 0; column < width; ++column, ++tile) {
             switch (source[column]) {
-            case 16: state->terrain[tile] = 2u; break;
-            case 11: state->terrain[tile] = 1u; break;
-            case 4: state->terrain[tile] = 4u; break;
-            case 8: state->terrain[tile] = 0x40u; break;
+            case 16: state->terrain[tile] = TerrainFlagRock; break;
+            case 11: state->terrain[tile] = TerrainFlagTree; break;
+            case 4: state->terrain[tile] = TerrainFlagWater; break;
+            case 8: state->terrain[tile] = TerrainFlagRoad; break;
             case 3: state->buildingFootprints[tile] |= 0x20u; break;
             default: break;
             }

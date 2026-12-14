@@ -17,21 +17,13 @@ static const BuildingRecord *Bld(const StorageDestinationContext *c, int32_t id)
     return c->buildings + id;
 }
 
-/* The storage record of a yard or granary; storagePolicies views its resource states. */
-static const BuildingStorageRecord *Storage(const StorageDestinationContext *c,
-    const BuildingRecord *b)
-{
-    return (const BuildingStorageRecord *)(const void *)(c->storagePolicies
-        - offsetof(BuildingStorageRecord, resourceState)) + b->storageId;
-}
-
 static int Accepts(const StorageDestinationContext *c,
     const StorageDestinationOperations *o, int32_t source, int32_t id, int32_t resource)
 {
     const BuildingRecord *b = Bld(c, id);
     const int32_t root = o->followLink(o->userData, id);
     const BuildingRecord *r = Bld(c, root);
-    const BuildingStorageRecord *slot = Storage(c, r);
+    const BuildingStorageRecord *slot = &c->storages[r->storageId];
     const uint8_t policy = slot->resourceState[resource];
     int16_t limit;
 
@@ -46,7 +38,7 @@ static int Accepts(const StorageDestinationContext *c,
         return 0;
     }
     if (ScaleValueToPercent(r->numWorkers,
-            c->modelWorkers[(size_t)r->buildingType * 10u]).value < 100) {
+            c->buildingModels[r->buildingType].laborers).value < 100) {
         ++*c->understaffed;
         return 0;
     }
@@ -108,7 +100,7 @@ int32_t StorageDeliveryDestination(const StorageDestinationContext *c,
 static int GranaryAccepts(const StorageDestinationContext *c,
     const BuildingRecord *b, int32_t resource)
 {
-    const BuildingStorageRecord *slot = Storage(c, b);
+    const BuildingStorageRecord *slot = &c->storages[b->storageId];
     const uint8_t policy = slot->resourceState[resource];
     const int16_t stock = b->granaryResourceStored[resource];
     int16_t limit;
@@ -150,7 +142,7 @@ int32_t FoodDeliveryDestination(const FoodDestinationContext *c,
                 || g->roadNetworkId != network) {
             continue;
         }
-        if (ScaleValueToPercent(g->numWorkers, s->modelWorkers[(size_t)type * 10u]).value
+        if (ScaleValueToPercent(g->numWorkers, s->buildingModels[type].laborers).value
                 < 100) {
             ++*s->understaffed;
             continue;

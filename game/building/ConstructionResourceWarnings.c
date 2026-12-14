@@ -679,8 +679,8 @@ void ConstructionWarningVenueSchools(
     const ConstructionResourceWarnings *c,int32_t tool)
 {
     if(*c->editorActive==1)return;
-    if(tool!=31&&tool!=30&&tool!=Pavilion)return;
+    if(tool!=Booth&&tool!=Bandstand&&tool!=Pavilion)return;
     if(c->buildingTotals[36]<1)CityWarningPost(c->warnings,WarningBuildJugglerSchoolProvidePerformersVenue);
-    if(tool!=31&&c->buildingTotals[34]<1)CityWarningPost(c->warnings,WarningBuildConservatorySupplyMusiciansVenue);
-    if(tool==33&&c->buildingTotals[35]<1)CityWarningPost(c->warnings,WarningBuildDanceSchoolTrainDancersVenue);
+    if(tool!=Booth&&c->buildingTotals[34]<1)CityWarningPost(c->warnings,WarningBuildConservatorySupplyMusiciansVenue);
+    if(tool==Pavilion&&c->buildingTotals[35]<1)CityWarningPost(c->warnings,WarningBuildDanceSchoolTrainDancersVenue);
 }

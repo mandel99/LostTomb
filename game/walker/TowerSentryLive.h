@@ -20,7 +20,7 @@ typedef struct TowerSentryLive {
     const uint32_t *terrain; /* 0x00AF598C */
     const int32_t *freeTileX; /* 0x00D3B4E4, written by findFreeTile */
     const int32_t *freeTileY; /* 0x00D3B4E0 */
-    const int16_t *alertPoint; /* 0x00BCBA02: x, y and target of formation 0 */
+    const FormationRecord *cityGuards; /* 0x00BCB9C8 */
     CityRecord *players; /* 0x00EA1870 */
     const WalkerTypeProperties *properties; /* 0x007090CC */
     const BuildingRecord *buildings; /* 0x007999D8 */

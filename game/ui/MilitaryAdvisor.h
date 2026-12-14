@@ -1,5 +1,7 @@
 #pragma once
 
+#include "commerce/EmpireQueries.h"
+#include "events/EventQueries.h"
 #include "ui/WindowDrawOperations.h"
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
@@ -7,28 +9,27 @@
 #include "military/FormationRecord.h"
 
 
-/* Scenario request list 0x00785D70 walked through 0x0044BAF0 (thiscall);
-   request WORD +0 id, +4 type, +0x1C city, +0x30 state. */
+/* Scenario request list 0x00785D70 walked through 0x0044BAF0 (thiscall). */
 typedef struct RequestListOperations {
     void *userData;
-    const uint8_t *(*next)(void *, const uint8_t *previous);   /* 0x0044BAF0 */
-    uint8_t (*isEnabled)(void *, const uint8_t *request);      /* 0x0044D4C0 */
+    const ScenarioEvent *(*next)(void *, const ScenarioEvent *previous);   /* 0x0044BAF0 */
+    uint8_t (*isEnabled)(void *, const ScenarioEvent *request);      /* 0x0044D4C0 */
 } RequestListOperations;
 
-/* Native 0x00521AA0: first id and count of enabled type-0x25 requests whose
-   city (0..49, records 0x007770F0 stride 0x144, BYTE +0) is or is not of kind 2. */
+/* Native 0x00521AA0: first id and count of enabled troop requests that
+   travel by sea (routes 0..49 of kind EmpireRouteSea) or by land. */
 void MilitaryRequestsScan(const RequestListOperations *requests,
-    const uint8_t *cities, int32_t *firstOther, int32_t *firstKind2,
-    int32_t *countOther, int32_t *countKind2);
+    const EmpireRoute *routes, int32_t *firstByLand, int32_t *firstBySea,
+    int32_t *countByLand, int32_t *countBySea);
 /* Native 0x00521A60: report whether any of each kind exist. */
 void MilitaryRequestsPresent(const RequestListOperations *requests,
-    const uint8_t *cities, uint8_t *anyOther, uint8_t *anyKind2);
+    const EmpireRoute *routes, uint8_t *anyByLand, uint8_t *anyBySea);
 
 typedef struct MilitaryAdvisorContext {
     const WindowGlobals *g;
     const WindowDrawOperations *o;
     const RequestListOperations *requests;
-    const uint8_t *cities;            /* 0x007770F0 */
+    const EmpireRoute *routes;        /* 0x00776FB0 */
     const CityRecord *players;           /* 0x00EA1870 */
     const uint32_t *currentPlayer;   /* 0x00EAAC28 */
     FormationRecord *formations;              /* 0x00BCB9C8, stride 0x90 */

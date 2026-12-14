@@ -24,9 +24,9 @@ typedef struct MenuModalState {
     void *userData;
 } MenuModalState;
 
-void MenuModalOpen27(MenuModalState *state);
-void MenuModalOpen46(MenuModalState *state);
-void MenuModalOpen2d(MenuModalState *state);
-void MenuModalOpen2cOr4d(MenuModalState *state);
-void MenuModalOpen2e(MenuModalState *state);
+void MenuModalOpenEventList(MenuModalState *state);
+void MenuModalOpenGods(MenuModalState *state);
+void MenuModalOpenDonate(MenuModalState *state);
+void MenuModalOpenSalary(MenuModalState *state);
+void MenuModalOpenGift(MenuModalState *state);
 void MenuModalCloseTrade(MenuModalState *state);

@@ -377,7 +377,7 @@ typedef struct CityRecord {
     uint8_t sentimentHousingDue; /* housing mood runs every other pass */
     uint8_t reserved43[8];
     int32_t rescuedCount;
-    int32_t kind13Formations;
+    int32_t charioteerFormations;
     int32_t highestPopulation; /* the largest census total so far */
     uint32_t wagesForecast;
     int32_t luxuryKindsAvailable; /* recounted by the trader spawn update */
@@ -671,7 +671,7 @@ _Static_assert(
     offsetof(CityRecord, transportShips) == 0x4664 &&
     offsetof(CityRecord, militaryCounts) == 0x4665 &&
     offsetof(CityRecord, accessAnchorBuildingId) == 0x4674 &&
-    offsetof(CityRecord, kind13Formations) == 0x4698 &&
+    offsetof(CityRecord, charioteerFormations) == 0x4698 &&
     offsetof(CityRecord, wagesForecast) == 0x46a0 &&
     offsetof(CityRecord, prosperityCap) == 0x46a8 &&
     offsetof(CityRecord, largestRoadNetworks) == 0x46ac &&

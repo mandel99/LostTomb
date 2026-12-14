@@ -1,5 +1,8 @@
+#include "assets/ImageGroups.h"
+#include "core/NativeFunctionIds.h"
 #include "runtime/FileExistsMediaFallback.h"
 #include "scenario/ScenarioMetadata.h"
+#include "ui/BuildingInfoLive.h"
 #include "ui/WindowIds.h"
 #include "runtime/FileExtensionOperations.h"
 #include "platform/WindowsMissionRuntime.h"
@@ -114,12 +117,12 @@ struct WindowsMissionRuntime {
     /* Buffers of the autosave 0x004D5C30: the player directory and profile
        path it builds, and 0x00700998 when no startup dispatch owns it. */
     char autosaveDirectory[MAX_PATH],autosaveProfile[MAX_PATH],autosaveReplayPath[260];
-    RouteImage *routeImages;
+    SpriteImageRecordContext *routeImages;
     int32_t imageCount;
     /* Saved-game write 0x004D4E20: the 181 live chunk records of the native
        table 0x005E09A0, the encoder state behind 0x0055BC50, the format
        name 0x005E17C4 and the stored scenario name 0x00EA184C. */
-    ScenarioWriteChunkLive saveChunks[181];
+    ScenarioWriteChunkLive saveChunks[SavedSceneChunks];
     CompressedChunkState saveCompression;
     uint32_t saveCompressionMode;       /* 0x0126519C */
     uint32_t saveCompressionDictionary; /* 0x00603650 */
@@ -319,14 +322,16 @@ static void OverlayEvolveText(void *data,int32_t building) /* 0x00454190 */
     WindowsMissionRuntime *const r=data;
     const SavedSceneStorage *const saved=MissionSceneStorage(r->scene);
     static const uint32_t noInfluence=0;
-    const uint32_t *const influence=(const uint32_t *)
-        SavedSceneNativeAddress(saved,0x00EADCD4u,4);
+    const BuildingInfoLiveState *const info=WindowsCityUiInfoState(r->host);
+    const uint32_t *const influence=info!=NULL?
+        (const uint32_t *)(const void *)&info->worstDesirabilityBuilding:
+        &noInfluence;
     const HouseEconomyContext economy={
         saved->view.buildings,r->host->houseModels,
         saved->view.players,
         (const uint32_t *)(const void *)saved->view.currentPlayer,
         MissionSceneFoodCount(r->scene),MissionSceneFoodIds(r->scene),
-        influence!=NULL?influence:&noInfluence};
+        influence};
     HouseUpdateEvolveText(&economy,building);
 }
 static uint8_t OverlayBoatNeeded(void *data,int32_t *building) /* 0x00460FB0 */
@@ -413,7 +418,7 @@ static int32_t FarmIsOnFloodplain(void *data,int32_t building)
 static int32_t TopFarmNearWater(void *data,int32_t building)
 {
     WindowsMissionRuntime *const r=data;
-    return (int32_t)BuildingRegionHasTerrain4(
+    return (int32_t)BuildingRegionHasWater(
         MissionSceneOccupancy(r->scene),building);
 }
 static int32_t TopFarmHasWaterAccess(void *data,int32_t building)
@@ -488,8 +493,7 @@ static int32_t TopGodWithStatus(void *data,int32_t status)
     WindowsMissionRuntime *const r=data;
     const SavedSceneStorage *const saved=MissionSceneStorage(r->scene);
     return CityGodWithStatus(
-        (const int16_t *)(const void *)((const ScenarioMetadata *)(const void *)
-            saved->view.metadata)->godStatus,status);
+        (const int16_t *)(const void *)(saved->view.metadata)->godStatus,status);
 }
 static void TopProjectTile(void *data,int32_t x,int32_t y,
     int32_t *pixelX,int32_t *pixelY)
@@ -656,7 +660,7 @@ static void Button(ImageButtonRecord *b,int16_t x,int16_t width,int16_t height,
 {
     memset(b,0,sizeof(*b));b->x=x;b->width=width;b->height=height;
     b->trigger=trigger;b->imageGroup=group;b->imageOffset=offset;b->enabled=1;
-    const uint32_t right=UINT32_C(0x0051f780),zero=0;
+    const uint32_t right=ActionNone,zero=0;
     memcpy((uint8_t *)b+16,&action,4);memcpy((uint8_t *)b+20,&right,4);
     memcpy((uint8_t *)b+28,&parameter,4);memcpy((uint8_t *)b+32,&zero,4);
 }
@@ -711,7 +715,7 @@ static void DifficultyImages(void *data)
     const DifficultyTarget *t=data;
     const SavedSceneStorage *s=MissionSceneStorage(t->scene);
     SceneEnemyAssets assets={&t->host->spriteLibraries,
-        &((ScenarioMetadata *)(void *)s->view.metadata)->predatorVariant,
+        &s->view.metadata->predatorVariant,
         &t->host->enemyModels,&t->host->figureModels};
     SceneInitializeEnemyProperties(&assets);
 }
@@ -723,7 +727,7 @@ void WindowsAdjustDifficulty(WindowsStartupHost *host,
     DifficultyTarget t={host,scene};
     const SavedSceneStorage *s=MissionSceneStorage(scene);
     CityRecord *p=&s->view.players[*s->view.currentPlayer];
-    int32_t value=((const ScenarioMetadata *)(const void *)s->view.metadata)->initialFunds;
+    int32_t value=s->view.metadata->initialFunds;
     const MapSelectionOperations ops={.userData=&t,
         .refreshDifficultyA=DifficultyBuildings,.refreshDifficultyB=DifficultyFigures,
         .refreshDifficultyC=DifficultyTaxes,.reloadMapAssets=DifficultyImages,.adjustValue=Adjust};
@@ -759,19 +763,19 @@ static void DispatchButton(void *data,uint32_t action)
 {
     WindowsMissionRuntime *r=data;
     const uint32_t parameter=r->input.primaryParameter;
-    if(action==UINT32_C(0x00418220)) {
+    if(action==ActionCampaignContinue) {
         CampaignContinueState state=ContinueState(r);
         const CampaignContinueOperations ops={.userData=r,
             .storeMissionRecords=ContinueStoreRecords,
             .beginBriefing=ContinueBeginBriefing,.fadeMusic=FadeSpeech,
             .selectionFailure=CampaignSelectionFailure};
         CampaignContinue(&state,&ops);
-    } else if(action==UINT32_C(0x00418350)) {
+    } else if(action==ActionCampaignBriefingBack) {
         CampaignContinueState state=ContinueState(r);
         CampaignBriefingBack(&state);
-    } else if(action==UINT32_C(0x00402e50)) {
+    } else if(action==ActionAdjustDifficulty) {
         WindowsAdjustDifficulty(r->host,r->scene,*r->window,parameter);
-    } else if(action==UINT32_C(0x004c7e90)) {
+    } else if(action==ActionMessageScroll) {
         if(parameter==0 && r->briefing->scrollPosition>0) --r->briefing->scrollPosition;
         else if(parameter==1 && r->briefing->scrollPosition<r->briefing->scrollMaximum) ++r->briefing->scrollPosition;
         RichTextResetLinks(&r->renderer.text);r->briefing->scrollDrag=0;
@@ -902,12 +906,12 @@ WindowsMissionRuntime *WindowsMissionRuntimeCreate(
     WindowsStartupHostBindBriefingRenderer(&r->renderer,host,briefing,
         (const uint32_t *)(const void *)&host->settings.isCustomScenario,&r->hint,
         (const uint8_t *)host->mediaRootPath,&r->draw);
-    Button(r->accept,0,27,27,4,461,0,UINT32_C(0x00418220),1);
-    Button(&r->difficulty[0],0,17,17,4,481,0,UINT32_C(0x00402e50),0);
-    Button(&r->difficulty[1],17,17,17,4,285,0,UINT32_C(0x00402e50),1);
-    Button(r->back,0,31,20,4,359,8,UINT32_C(0x00418350),0);
-    Button(r->up,0,39,26,6,365,8,UINT32_C(0x004c7e90),0);
-    Button(r->down,0,39,26,6,365,12,UINT32_C(0x004c7e90),1);
+    Button(r->accept,0,27,27,4,461,0,ActionCampaignContinue,1);
+    Button(&r->difficulty[0],0,17,17,4,481,0,ActionAdjustDifficulty,0);
+    Button(&r->difficulty[1],17,17,17,4,285,0,ActionAdjustDifficulty,1);
+    Button(r->back,0,31,20,4,359,8,ActionCampaignBriefingBack,0);
+    Button(r->up,0,39,26,6,365,8,ActionMessageScroll,0);
+    Button(r->down,0,39,26,6,365,12,ActionMessageScroll,1);
     r->input.userData=r;r->input.dispatch=DispatchButton;
     return r;
 }
@@ -977,8 +981,7 @@ void WindowsMissionRuntimeBriefing(WindowsMissionRuntime *r,
         }
         return;
     }
-    const ScenarioMetadata *m=(const ScenarioMetadata *)(const void *)
-        MissionSceneStorage(r->scene)->view.metadata;
+    const ScenarioMetadata *m=MissionSceneStorage(r->scene)->view.metadata;
     BriefingScenario goals;
     goals.populationEnabled=m->populationGoalEnabled;goals.population=m->populationGoal;
     goals.houses=m->houseGoal;goals.housesLevel=m->houseLevel;
@@ -1167,23 +1170,23 @@ static void BindFarmTiles(WindowsMissionRuntime *r)
      * Their simulation-tick owner is not connected in this runtime yet. */
     r->farmTiles=(FarmTileDrawContext){
         .surface=MissionSceneSurface(r->scene),.draw=&r->imageDraw,
-        .meadowFarmImageFirst=(int32_t)groups[494].firstImage,
+        .meadowFarmImageFirst=(int32_t)groups[ImageGroupMeadowFarm].firstImage,
         .tileHalfWidth=view->state->viewport->tileHalfWidth,
         .tileHalfHeight=view->state->viewport->tileHalfHeight,
         .tileHeight=view->state->viewport->tileHeight,.userData=r,
         .hasWaterAccess=TopFarmHasWaterAccess,
-        .sprites=saved->destinations[14],
-        .floodplainFarmImageFirst=(int32_t)groups[306].firstImage,
-        .laborerWorkImageFirst=(int32_t)groups[157].firstImage,
-        .laborerGrownImageFirst=(int32_t)groups[158].firstImage,
-        .laborerHarvestImageFirst=(int32_t)groups[159].firstImage,
+        .sprites=saved->destinations[ChunkBuildingDamage],
+        .floodplainFarmImageFirst=(int32_t)groups[ImageGroupFloodplainFarm].firstImage,
+        .laborerWorkImageFirst=(int32_t)groups[ImageGroupLaborerSow].firstImage,
+        .laborerGrownImageFirst=(int32_t)groups[ImageGroupLaborerTend].firstImage,
+        .laborerHarvestImageFirst=(int32_t)groups[ImageGroupLaborerHarvest].firstImage,
         .farmMaxProgress=2000,
         .floodState=(int32_t)MissionSceneFloodState(r->scene),
         .gameDay=(int32_t)r->farmGameDay,.gameTick=r->farmGameTick,
-        .locustsCountdown=saved->destinations[40]!=NULL?
-            *(const int32_t *)saved->destinations[40]:0,
-        .reedGathererImageFirst=(int32_t)groups[293].firstImage,
-        .cattleRanchImageFirst=(int32_t)groups[374].firstImage,
+        .locustsCountdown=saved->destinations[ChunkLocustCountdown]!=NULL?
+            *(const int32_t *)saved->destinations[ChunkLocustCountdown]:0,
+        .reedGathererImageFirst=(int32_t)groups[ImageGroupReedGatherer].firstImage,
+        .cattleRanchImageFirst=(int32_t)groups[ImageGroupCattleRanch].firstImage,
         .groups=groups,
         .isOnFloodplain=FarmIsOnFloodplain,
         .isNearWater=TopFarmNearWater};
@@ -1565,7 +1568,7 @@ int32_t WindowsMissionRuntimeGameFrame(
         .solidColor=h->textInput.drawing.color,.screenWidth=&h->graphics.renderWidth,
         .screenHeight=&h->graphics.renderHeight,
         .specialImage=(const int32_t *)(const void *)&h->spriteTags[0].imageIndex+
-            (0x00f56db4u-0x00f55bb4u)/4u, /* the world map background 0x00F56DB4 */
+            ImageGroupEmpireMap*2, /* the world map background 0x00F56DB4 */
         .pixelMode=&h->spritePixels.pixelMode,.windowId=r->window,
         .files=&r->files,.pixelMemory=&h->spritePixels,
         .externalPixels=&r->externalPixels,.bitmapNameScratch=r->bitmapName};
@@ -1613,10 +1616,10 @@ int32_t WindowsMissionRuntimeGameFrame(
         /* File row 0 (0x004023A0) clears these scene cells and reads 0x007027B4. */
         WindowsMenuRestartCells *const cells=WindowsCityUiRestartCells(h);
         if(cells!=NULL) {
-            cells->sweepCountdown=SavedSceneNativeSymbol(saved,SceneNativeSweepCountdown,4);
-            cells->frogPlagueCountdown=SavedSceneNativeSymbol(saved,SceneNativeSoundCountdownSecond,4);
-            cells->pyramidCountdown=SavedSceneNativeSymbol(saved,SceneNativePyramidCountdown,4);
-            cells->hailCountdown=SavedSceneNativeSymbol(saved,SceneNativeSoundCountdownThird,4);
+            cells->sweepCountdown=saved->destinations[ChunkSweepCountdown];
+            cells->frogPlagueCountdown=saved->destinations[ChunkFrogsCountdown];
+            cells->pyramidCountdown=saved->destinations[ChunkPyramidSpeedupCountdown];
+            cells->hailCountdown=saved->destinations[ChunkHailstormCountdown];
             cells->constructionTool=&r->constructionTool;
             cells->cityOverlay=MissionSceneCurrentOverlay(r->scene);
             cells->previousCityOverlay=MissionScenePreviousOverlay(r->scene);
@@ -1817,11 +1820,11 @@ int32_t WindowsMissionRuntimeGameFrame(
     CityGroundBindSpriteDraw(&r->groundOperations,&r->imageDraw);
     /* The overlay ground cases of 0x004316F0 over the overlay tile context. */
     r->groundOperations.userData=r;
-    r->groundOperations.drawOverlay27=OverlayGroundDesirability;
-    r->groundOperations.drawOverlay28=OverlayGroundFertility;
+    r->groundOperations.drawDesirabilityOverlay=OverlayGroundDesirability;
+    r->groundOperations.drawFertilityOverlay=OverlayGroundFertility;
     r->groundOperations.drawResourceOverlay=OverlayGroundGoods;
-    r->groundOperations.drawOverlay45=OverlayGroundWater;
-    r->groundOperations.drawOverlay51=OverlayGroundIrrigation;
+    r->groundOperations.drawWaterOverlay=OverlayGroundWater;
+    r->groundOperations.drawIrrigationOverlay=OverlayGroundIrrigation;
     r->groundOperations.drawBuildingOverlay=OverlayGroundProblems;
     /* Native globals F56BD4/F56BDC/F56D24/F57224/F572EC are the live
      * first-image members of groups 516/517/558/718/743 (image-field base
@@ -1831,7 +1834,6 @@ int32_t WindowsMissionRuntimeGameFrame(
     r->markedTile=UINT32_C(0xffffffff);
     r->ground=(CityGroundContext){
         .scan=&r->groundScan,.cells=(const uint32_t *)(const void *)view->projection->cells,
-        .neighborCells=(const uint32_t *)(const void *)view->projection->cells,
         .buildingIds=saved->view.buildingIds,.walkerIds=saved->view.walkerIds,
         .images=saved->view.images,.terrain=saved->view.terrain,
         .footprints=saved->view.properties,.propertyFlags=saved->view.edges,
@@ -1842,10 +1844,10 @@ int32_t WindowsMissionRuntimeGameFrame(
         .overlay=(const uint32_t *)(const void *)MissionSceneCurrentOverlay(r->scene),
         .markedX=&r->markedX,.markedY=&r->markedY,
         .alternateOverlay=&r->alternateOverlay,
-        .waterImage=&groups[516].firstImage,.waterVariantA=&groups[558].firstImage,
-        .waterVariantB=&groups[718].firstImage,.clearedImage=&groups[517].firstImage,
-        .royalTombImage=&groups[743].firstImage,
-        .sweepCountdown=saved->destinations[131],.sweepStart=saved->destinations[107],
+        .waterImage=&groups[ImageGroupRiverbank].firstImage,.waterVariantA=&groups[ImageGroupDeepWater].firstImage,
+        .waterVariantB=&groups[ImageGroupDeepWaterBlood].firstImage,.clearedImage=&groups[ImageGroupClearedLand].firstImage,
+        .royalTombImage=&groups[ImageGroupMonumentRock].firstImage,
+        .sweepCountdown=saved->destinations[ChunkSweepCountdown],.sweepStart=saved->destinations[ChunkSweepTotal],
         .buildingSoundIds=r->buildingSoundIds,.soundSuppressed=&r->soundSuppressed,
         /* The ground draw marks the same records 0x00702900 the mission set up. */
         .soundViews=(CitySoundViewRecord *)(void *)missionSceneSoundRecords(r->scene),
@@ -1872,23 +1874,23 @@ int32_t WindowsMissionRuntimeGameFrame(
             .operations=&r->monumentSpotOperations,
             .libraryPositionVariant=(int32_t *)(void *)&saved->monumentData.libraryPositionVariant};
         r->sunTemple=(SunTempleDrawContext){saved->view.buildings,
-            (int32_t)groups[568].firstImage,r,TopDrawImage};
+            (int32_t)groups[ImageGroupMonumentFoundation].firstImage,r,TopDrawImage};
         r->obelisk=(ObeliskDrawContext){
             .buildings=saved->view.buildings,.spotDraw=&r->monumentSpotDraw,
             .smallSpots=saved->monumentData.smallObelisk,
             .largeSpots=saved->monumentData.largeObelisk,
             .operations=&r->monumentSpotOperations,
-            .groundImageFirst=(int32_t)groups[568].firstImage};
+            .groundImageFirst=(int32_t)groups[ImageGroupMonumentFoundation].firstImage};
         r->abuSimbel=(AbuSimbelDrawContext){
             .buildings=saved->view.buildings,.mapOrientation=*saved->view.cityOrientation,
-            .partAImageFirst=(int32_t)groups[826].firstImage,
-            .partBImageFirst=(int32_t)groups[827].firstImage,
+            .partAImageFirst=(int32_t)groups[ImageGroupAbuSimbelStatueTopFirst].firstImage,
+            .partBImageFirst=(int32_t)groups[ImageGroupAbuSimbelStatueTopSecond].firstImage,
             .userData=r,.drawImage=TopDrawImage};
         r->granaryDraw=(GranaryDrawContext){
             .buildings=saved->view.buildings,.edgeFlags=saved->view.edges, /* 0x00B67D1C */
             .foodCount=MissionSceneFoodCount(r->scene),
             .foodList=MissionSceneFoodIds(r->scene),
-            .foodPileImage=(const int32_t *)(const void *)&groups[283].firstImage,
+            .foodPileImage=(const int32_t *)(const void *)&groups[ImageGroupGranaryFood].firstImage,
             .userData=r,.determineAvailableFoods=TopDetermineFoods,
             .drawImage=TopDrawImage};
         r->templeAnnex=(TempleAnnexDrawContext){
@@ -1901,7 +1903,7 @@ int32_t WindowsMissionRuntimeGameFrame(
                 templeImageTables.gateGods,
             .groups=groups,.draw=&r->imageDraw,
             .mapOrientation=*saved->view.cityOrientation,
-            .statueImageFirst=(int32_t)groups[489].firstImage,
+            .statueImageFirst=(int32_t)groups[ImageGroupStatueAnimation].firstImage,
             .tint=&r->tint,.userData=r,
             .godWithStatus=TopGodWithStatus,.projectTile=TopProjectTile};
         PyramidCoordinateTablesInit(&r->pyramidCoordinateStorage,
@@ -1923,7 +1925,7 @@ int32_t WindowsMissionRuntimeGameFrame(
             .drawNumber=TopWalkerNumber};
         r->walkerDraw=(WalkerDrawContext){
             .walkers=saved->view.walkers,
-            .formations=saved->destinations[24],
+            .formations=saved->destinations[ChunkFormations],
             .groups=groups,.draw=&r->imageDraw,.overlay=&r->walkerOverlay,
             .orientation=(const uint32_t *)(const void *)saved->view.cityOrientation,
             .tileHalfWidth=&view->state->viewport->tileHalfWidth,
@@ -1943,7 +1945,7 @@ int32_t WindowsMissionRuntimeGameFrame(
             .tileHalfWidth=&view->state->viewport->tileHalfWidth,
             .tileHalfHeight=&view->state->viewport->tileHalfHeight};
         r->animationOffset=(BuildingAnimationOffsetContext){
-            .buildingIds=saved->view.buildingIds,.sprites=saved->destinations[14],
+            .buildingIds=saved->view.buildingIds,.sprites=saved->destinations[ChunkBuildingDamage],
             .buildings=saved->view.buildings,.models=h->buildingModels,
             .images=h->spriteImages,.imageCount=r->imagePixelCount,
             .animationShouldAdvance=r->animationFrames.updateDue,.cheatAllowAll=0,
@@ -1973,7 +1975,7 @@ int32_t WindowsMissionRuntimeGameFrame(
         r->topOperations.isFloodplainFarm=TopIsFloodplainFarm;
         r->topOperations.drawBuildingDetails=TopBuildingStock;
         r->top=(CityTopContext){.ground=&r->ground,.draw=&r->imageDraw,
-            .animations=&r->buildingAnimations,.sprites=saved->destinations[14],
+            .animations=&r->buildingAnimations,.sprites=saved->destinations[ChunkBuildingDamage],
             .orientation=(const uint32_t *)(const void *)saved->view.cityOrientation,
             .passSequence=&r->topPassSequence,.operations=&r->topOperations};
         r->highWalkerOperations=(CityObjectLayerOperations){
@@ -2041,10 +2043,10 @@ int32_t WindowsMissionRuntimeGameFrame(
             .terrain=saved->view.terrain,.images=saved->view.images,
             .footprints=saved->view.properties,.buildingIds=saved->view.buildingIds,
             .edges=saved->view.edges,.random=saved->view.random,
-            .desirability=(const int8_t *)SavedSceneNativeAddress(saved,0x00AC2D4Cu,1),
+            .desirability=(const int8_t *)saved->destinations[ChunkDesirability],
             .buildings=saved->view.buildings,
             .walkers=saved->view.walkers,
-            .modelWorkers=(const uint8_t *)(const void *)&h->buildingModels[0].laborers,
+            .buildingModels=h->buildingModels,
             .imageGroups=(const int32_t (*)[2])(const void *)h->spriteTags, /* 0x00F55BB0 */
             .sizeOffsets={overlayTileOffsets,overlayTileOffsets+4,
                 overlayTileOffsets+13,overlayTileOffsets+29,
@@ -2053,7 +2055,7 @@ int32_t WindowsMissionRuntimeGameFrame(
             .viewOrientation=(const int32_t *)(const void *)saved->view.cityOrientation,
             .overlay=(const uint32_t *)(const void *)MissionSceneCurrentOverlay(r->scene),
             .activeImage=&h->bitmapCurrentGlyph,
-            .fertility=(const uint8_t *)SavedSceneNativeAddress(saved,0x00A5D4CCu,1),
+            .fertility=(const uint8_t *)saved->destinations[ChunkMeadow],
             .ops=&r->overlayTileOperations};
         r->overlayTopOperations=(OverlayTopOperations){.userData=r,
             .showsBuilding=OverlayShowsBuilding,.drawWaterTop=OverlayTopWater,
@@ -2064,7 +2066,7 @@ int32_t WindowsMissionRuntimeGameFrame(
         r->overlayColumnDraw=(OverlayColumnDrawContext){.images=&r->imageDraw,
             .columnImageBase=(const int32_t *)(const void *)&h->spriteTags[372].imageIndex, /* 0x00F56754 */
             .imageCount=&r->imagePixelCount,
-            .imageRecords=(const uint8_t *)(const void *)h->spriteImages,
+            .imageRecords=h->spriteImages,
             .activeImage=(int32_t *)(void *)&h->bitmapCurrentGlyph,
             .buildings=saved->view.buildings};
         r->overlayColumns=(OverlayColumnContext){.column=&r->overlayColumnDraw,
@@ -2074,7 +2076,7 @@ int32_t WindowsMissionRuntimeGameFrame(
             .orientation=(const int32_t *)(const void *)saved->view.cityOrientation,
             .partOffsets=overlayPartOffsets,
             /* 0x0070CDF4: the food types of the house model table 0x0070CDCC. */
-            .houseFoodTypes=(const uint8_t *)(const void *)&h->houseModels[0].foodTypes,
+            .houseModels=h->houseModels,
             .coinImageBase=(const int32_t *)(const void *)&h->spriteTags[464].imageIndex, /* 0x00F56A34 */
             .userData=r,.isFarm=TopIsFarm,.tileToPixel=TopProjectTile,
             .canProduce=OverlayCanProduce,.canImportPotentially=OverlayCanImport,
@@ -2151,7 +2153,7 @@ int32_t WindowsMissionRuntimeGameFrame(
     }
     /* 0x004D75D0 window 1: the debug panels after the sidebar (-debug only). */
     if(*r->window==WindowCity)
-        WindowsDebugPanelsDraw(h,saved,view,
+        WindowsDebugPanelsDraw(h,r->scene,saved,view,
             (int32_t *)(void *)MissionSceneSurface(r->scene)->currentTile);
     /* 0x004D75D0 window 1 (editor off): 0x004E1320 opens the next queued
        message. Its dialog writes the host copy of E38DDA; take that back. */
@@ -2183,8 +2185,8 @@ int32_t WindowsMissionRuntimeGameFrame(
             .walkerGrid=saved->view.walkerIds,.buildingGrid=saved->view.buildingIds,
             .terrainGrid=saved->view.terrain,.walkers=saved->view.walkers,
             .buildings=saved->view.buildings,
-            .fertility=SavedSceneNativeAddress(saved,0x00A5D4CCu,1),
-            .desirability=SavedSceneNativeAddress(saved,0x00AC2D4Cu,1),
+            .fertility=saved->destinations[ChunkMeadow],
+            .desirability=saved->destinations[ChunkDesirability],
             .supply=MissionSceneResourceAvailability(r->scene)!=NULL?
                 MissionSceneResourceAvailability(r->scene)->supply:NULL};
         WindowsCityUiTooltipFrame(h,&owner);
@@ -2210,7 +2212,7 @@ int32_t WindowsMissionRuntimeDiagnosticBeginGame(WindowsMissionRuntime *r)
         r->draw.loadSelectedMission(r->draw.loadUserData);
     }
     if(r->ioFailed||MissionSceneStatus(r->scene)<0)return 0;
-    DispatchButton(r,UINT32_C(0x00418220));
+    DispatchButton(r,ActionCampaignContinue);
     return *r->window==WindowCity;
 }
 
@@ -2242,11 +2244,11 @@ int32_t WindowsMissionRuntimeDiagnosticFrameStatus(const WindowsMissionRuntime *
 static WindowsMissionRuntime *saveRouteRuntime;
 static void BindCustomScenario(WindowsMissionRuntime *r);
 
-static void SaveBindRoute(EmpireRouteRecord *route)
+static void SaveBindRoute(EmpireRoute *route)
 {
     WindowsMissionRuntime *const r = saveRouteRuntime;
     if (r == NULL) return;
-    SavedRouteBindCities((EditorRoute *)(void *)route,
+    SavedRouteBindCities(route,
         &MissionSceneReader(r->scene)->routes);
 }
 
@@ -2283,15 +2285,15 @@ static void SaveLiveFill(WindowsMissionRuntime *r, ScenarioSaveLive *live)
         .compressionDictionary = &r->saveCompressionDictionary };
     r->saveRowCount = MissionSceneRowCount(r->scene);
     memset(live, 0, sizeof *live);
-    live->version = storage->destinations[4];
-    live->chunkCount = storage->destinations[5];
+    live->version = storage->destinations[ChunkFileVersion];
+    live->chunkCount = storage->destinations[ChunkSchemaPresent];
     live->formatName = r->saveFormatName;
     live->formatSource = (const uint8_t *)"MAPS";
     live->currentFilename = (const uint8_t *)r->host->settings.playerName;
     live->savedFilename = r->saveFilename;
-    live->routes = (EmpireRouteRecord *)(void *)storage->view.routes;
+    live->routes = storage->view.routes;
     live->fullChunks = r->saveChunks;
-    live->workingChunks = storage->destinations[6];
+    live->workingChunks = storage->destinations[ChunkSchema];
     live->histories = reader->histories;
     live->snapshots = (SavedHistory *)(void *)
         storage->view.historySnapshots;
@@ -2354,7 +2356,7 @@ int32_t WindowsMissionRuntimeSaveMap(
         return 1;
     }
     SaveLiveFill(r, &live);
-    m = (ScenarioMetadata *)(void *)storage->view.metadata; /* 0x007848D8 */
+    m = storage->view.metadata; /* 0x007848D8 */
     live.formatName = formatName;                 /* 0x005E17C4 */
     live.formatSource = formatSource;             /* 0x005E17CC */
     live.shortChunks = chunks;                     /* 0x005E17D8 */
@@ -2362,12 +2364,11 @@ int32_t WindowsMissionRuntimeSaveMap(
         &r->host->spriteTags[MapSaveNativeImageTag].imageIndex;
     live.imageB = (const uint32_t *)(const void *)
         &r->host->spriteTags[MapSaveCropsImageTag].imageIndex;
-    live.imageCopyA = (uint32_t *)(void *)&m->hutImage;
-    live.imageCopyA2 = (uint32_t *)(void *)&m->meetingImage;
-    live.imageCopyB = (uint32_t *)(void *)&m->cropsImage;
+    live.hutImageCopy = (uint32_t *)(void *)&m->hutImage;
+    live.meetingImageCopy = (uint32_t *)(void *)&m->meetingImage;
+    live.cropsImageCopy = (uint32_t *)(void *)&m->cropsImage;
     live.mapFlag = &m->scenarioFlag;
-    live.mapCounter = SavedSceneNativeSymbol(storage,
-        SceneNativeFoodEditor, sizeof(uint32_t));
+    live.mapCounter = &storage->view.metadata->kingdomSuppliesGrain;
     live.surface = MissionSceneSurface(r->scene);
     live.fertility = &fertility.all;
     if (live.mapCounter == NULL || live.surface == NULL) return 1;
@@ -2391,7 +2392,7 @@ int32_t WindowsMissionRuntimeBindMapValidation(WindowsMissionRuntime *r,
     map->kinds = WindowsSimulationEditorTerrainKinds(r->simulation);
     if (storage == NULL || geometry == NULL || surface == NULL || surface->map == NULL ||
             map->kinds == NULL) return 0;
-    m = (ScenarioMetadata *)(void *)storage->view.metadata; /* 0x007848D8 */
+    m = storage->view.metadata; /* 0x007848D8 */
     map->terrain = surface->map->terrain;                /* 0x00AF598C */
     map->gridBase = &geometry->gridStart;              /* 0x00BCA2D8 */
     map->kindPoints = m->shortEntryX;                 /* 0x00784B64 */
@@ -2519,8 +2520,8 @@ static void PrepareLoadGrids(WindowsMissionRuntime *r)
     r->loadGrids.imageTables[0] = tables->water;
     r->loadGrids.imageTables[1] = tables->waterAuxiliary;
     r->loadGrids.imageTables[2] = tables->bank;
-    r->loadGrids.imageTables[3] = tables->terrain4000;
-    r->loadGrids.imageTables[4] = tables->terrain4000Flood;
+    r->loadGrids.imageTables[3] = tables->wallImages;
+    r->loadGrids.imageTables[4] = tables->wallFloodImages;
     r->loadGrids.imageTables[5] = tables->elevationAuxiliary;
     r->loadGrids.imageTables[6] = tables->fault;
     r->loadGrids.imageTables[7] = tables->floodplain;
@@ -2650,8 +2651,7 @@ static void BindCustomScenario(WindowsMissionRuntime *r)
 char *WindowsMissionRuntimeMapNameCell(WindowsMissionRuntime *r)
 {
     if (r == NULL || r->scene == NULL) return NULL;
-    return SavedSceneNativeAddress(
-        MissionSceneStorage(r->scene), 0x00E37078u, 64u);
+    return MissionSceneStorage(r->scene)->destinations[ChunkMapName];
 }
 
 void WindowsMissionRuntimeStartCustomMap(
@@ -2715,15 +2715,15 @@ static void DiagnosticCustomMap(WindowsMissionRuntime *r)
     storage=MissionSceneStorage(r->scene);
     init=MissionSceneInitialize(r->scene);
     treasury=storage->view.players[1].treasury;
-    memcpy(&year,SavedSceneNativeAddress(storage,0x0078D7BCu,4u),4);
-    memcpy(&funds,SavedSceneNativeAddress(storage,0x007848F8u,4u),4);
+    memcpy(&year,storage->destinations[ChunkYear],4);
+    memcpy(&funds,&storage->view.metadata->initialFunds,4);
     snprintf(line,sizeof line,
         "LostTomb: custom map %s: bound %d map %dx%d start %d border %d climate %d "
         "funds %d treasury %d year %d title \"%.40s\" window %u\n",
         cell,WindowsCustomScenarioBound(r->custom),
         init->geometry->width,init->geometry->height,init->geometry->gridStart,
         init->geometry->gridBorder,*init->currentClimate,funds,treasury,year,
-        (const char *)SavedSceneNativeAddress(storage,0x00784914u,64u),
+        storage->view.metadata->title,
         (unsigned)*r->window);
     WindowsDiagnosticLog(line);
 }

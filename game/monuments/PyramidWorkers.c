@@ -1,4 +1,5 @@
 /* Pyramid walker work ticks. */
+#include "walker/WalkerMotionIds.h"
 #include "monuments/PyramidWorkers.h"
 #include "walker/WalkerActionIds.h"
 #include "walker/WalkerTypeIds.h"
@@ -268,7 +269,7 @@ static uint8_t PyramidWaitingMason(const WalkerRecord *walker)
 static uint8_t PyramidLaborerOnWay(const WalkerRecord *walker)
 {
     uint8_t state = walker->actionState;
-    if (state == 6u || state == WalkerActionWaitingForFerry) state = walker->actionStateBeforeWait;
+    if (state == WalkerActionOnFerry || state == WalkerActionWaitingForFerry) state = walker->actionStateBeforeWait;
     return (uint8_t)(state == LaborerActionWaitingForMason || state == LaborerActionOnPyramidRamp ||
         state == LaborerActionTravellingOnPyramid || state == LaborerActionResting ||
         state == LaborerActionHaulingToPyramid || state == LaborerActionWaitingForTeam);

@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "building/ConstructionSiteChecks.h"
 #include "building/BuildingTypeIds.h"
 #include <stddef.h>
@@ -28,7 +29,7 @@ uint8_t GatehouseSiteFits(MapSurfaceContext *surface,
                 int32_t px=(int32_t)(tileX+(uint32_t)column);
                 int32_t py=(int32_t)(tileY+(uint32_t)row);
                 if((!part->onRoad||
-                    MapEmptyRectangleFits(surface,px,py,1,1,0x40,0,0))&&
+                    MapEmptyRectangleFits(surface,px,py,1,1,TerrainFlagRoad,0,0))&&
                     !MapEmptyRectangleFits(surface,px,py,1,1,-1,0,0))return 0;
             }
         }
@@ -65,7 +66,7 @@ int32_t TempleComplexCanPlace(const TempleComplexSiteContext *c,
             if(c->walkerIds[tile])return -1;
             if(ConstructionAreaHasEntryPoint(c->entryPoints,
                 (int32_t)px,(int32_t)py,(int32_t)px,(int32_t)py))return -2;
-            if(terrain&UINT32_C(0xeeffd77f))return -1;
+            if(terrain&TerrainMaskNotClearOrFloodplain)return -1;
         }
     }
     return 1;
@@ -83,7 +84,7 @@ static uint8_t SiteArea(const MonumentPlacementContext *c,
                 (int32_t)((uint32_t)*c->worldX+(uint32_t)column+x),
                 (int32_t)((uint32_t)*c->worldY+(uint32_t)row+y),3))return 0;
             uint32_t tile=*c->currentTile+c->footprints[row][column].gridOffset;
-            if(c->terrain[tile]&UINT32_C(0xfeffd76e))return 0;
+            if(c->terrain[tile]&TerrainMaskMonumentBlocked)return 0;
         }
     }
     return 1;
@@ -141,7 +142,7 @@ void ConstructionWarningMilitary(const ConstructionMilitaryWarnings *c,
 {
     ScenarioEvent *event;
     if(*c->editorActive==1)return;
-    if(!((tool>=65&&tool<=TempleComplexBast)||(tool>=60&&tool<=TempleBast)||(tool>=140&&tool<=ShrineGod9))){
+    if(!((tool>=TempleComplexOsiris&&tool<=TempleComplexBast)||(tool>=TempleOsiris&&tool<=TempleBast)||(tool>=ShrineOsiris&&tool<=ShrineGod9))){
         switch(tool){
         case Bandstand:case Booth:case SenetHouse:case Pavilion:case Conservatory:case DanceSchool:case JugglerSchool:case PoliceStation:
         case PersonalMansion:case FamilyMansion:case DynastyMansion:case ArchitectPost:case TaxCollector:case Roadblock:case Firehouse:

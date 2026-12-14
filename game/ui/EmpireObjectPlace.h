@@ -2,6 +2,9 @@
 
 #include <stdint.h>
 
+#include "assets/SpriteLibraries.h"
+#include "commerce/EmpireQueries.h"
+
 typedef struct EmpireObjectPlaceOperations {
     void *userData;
     void (*showWarning)(void *, int32_t text, int32_t flags);   /* 0x004264D0 (0x22, empty 0x0051F780, 1) */
@@ -14,15 +17,15 @@ typedef struct EmpireObjectPlaceContext {
     const int32_t *mouseX, *mouseY;          /* 0x00E38E34/0x00E38E30 */
     const int32_t *insetX, *insetTop, *insetBottom; /* 0x005D2A18/0x005D2A1C/0x005D2A20 */
     const int32_t *windowWidth, *windowHeight; /* 0x00E38D9C/0x00E38D98 */
-    uint8_t *objects;                          /* 0x0077F748, stride 0x62 */
-    const uint8_t *routeInUse;               /* 0x0077DE6A, 60 entries, stride 0x6A */
+    EmpireObjectRecord *objects;                          /* 0x0077F748 */
+    const EmpireCityRecord *cities;           /* 0x0077DE00, cities 1..60 */
     const int32_t *placingKind;               /* 0x00775920 */
     const int32_t *placingImage;              /* 0x00775924 */
     int32_t *warningKind;                     /* 0x00775928 */
     const int32_t *ornamentBase, *ornamentMax; /* 0x00F56A0C/0x00F56A14 */
     int32_t *selectedObject;                  /* 0x0077591C */
     const int32_t *imageCount;                /* 0x0126517C */
-    const uint8_t *imageRecords;              /* 0x010D6A00, 0x40 bytes: WORD +0x0C width, +0x0E height */
+    const SpriteImageRecordContext *imageRecords; /* 0x010D69F8 */
     const int32_t *editingSecondary;          /* 0x00784CB4 */
     const int32_t *scrollX, *scrollY;        /* 0x00775910/0x0077590C */
     int32_t *dragState;                       /* 0x005D2A2C */
@@ -47,8 +50,8 @@ typedef struct EmpireEditorButtons {
     int32_t *selectedImage;            /* 0x00775924 */
     int32_t *tool;                      /* 0x00775928 */
     int32_t *newObject;                /* 0x005D2A30 */
-    uint8_t *objects;                   /* 0x0077F748, 0x62 bytes each */
-    uint8_t *placements;                /* 0x00776FB0, 0x144 bytes each */
+    EmpireObjectRecord *objects;                   /* 0x0077F748 */
+    EmpireRoute *routes;                /* 0x00776FB0 */
     const int32_t *imageBase;          /* 0x00F56A0C */
     const int32_t *imageLimit;         /* 0x00F56A14 */
     const uint8_t *currentWindow;      /* 0x00E38DDA */

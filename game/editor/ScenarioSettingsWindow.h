@@ -28,7 +28,7 @@ typedef struct ScenarioSettingsState {
     const uint8_t *openPlay;                /* 0x00784CBD */
     const int16_t *startYearEntry;         /* 0x007848FC */
     const int16_t *briefImage;              /* 0x00784B5E */
-    const int32_t *briefImages, *briefImages19; /* 0x00F55C94/0x00F57314 */
+    const int32_t *briefImages, *laterBriefImages; /* 0x00F55C94/0x00F57314 */
     const int32_t *fontNormal, *fontInput; /* 0x00F56F8C/0x00F56F9C */
 } ScenarioSettingsState;
 

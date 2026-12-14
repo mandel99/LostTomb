@@ -8,20 +8,20 @@ static void Draw(const FullscreenImageState *s, const FullscreenImageOperations 
     o->image(o->userData, image, *s->originX, *s->originY);
 }
 
-void FullscreenImageE4Draw(const FullscreenImageState *s,
+void FirstEndPictureDraw(const FullscreenImageState *s,
     const FullscreenImageOperations *o)
 {
-    Draw(s, o, *s->imageE4);
+    Draw(s, o, *s->firstEndPicture);
 }
 
-void FullscreenImageDcDraw(const FullscreenImageState *s,
+void SecondEndPictureDraw(const FullscreenImageState *s,
     const FullscreenImageOperations *o)
 {
-    Draw(s, o, *s->imageDc);
+    Draw(s, o, *s->secondEndPicture);
 }
 
-void FullscreenImageD4Draw(const FullscreenImageState *s,
+void ThirdEndPictureDraw(const FullscreenImageState *s,
     const FullscreenImageOperations *o)
 {
-    Draw(s, o, *s->imageD4);
+    Draw(s, o, *s->thirdEndPicture);
 }

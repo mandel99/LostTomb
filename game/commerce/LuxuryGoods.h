@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include "scenario/PlayerRecord.h"
+#include "commerce/EmpireQueries.h"
 
 enum {
     LuxuryKindCount = 16,
@@ -10,19 +11,9 @@ enum {
     LuxuryCityLimit = 61
 };
 
-typedef struct LuxuryTradeCity {
-    uint8_t inUse;
-    uint8_t reserved[2];
-    uint8_t cultureId;
-    uint8_t reserved2;
-    uint8_t trading;
-    uint8_t reserved3[55];
-    uint8_t sellsLuxuryGoods;
-    uint8_t reserved4[44];
-} LuxuryTradeCity;
 
 typedef struct LuxuryGoodsContext {
-    const LuxuryTradeCity *cities;  /* 0x0077DE00, cities 1..60 */
+    const EmpireCityRecord *cities;  /* 0x0077DE00, cities 1..60 */
     /* The trade mode is the current player's WORD +0x284C. */
     const CityRecord *players;                /* 0x00EA1870 */
     const uint32_t *currentPlayer;        /* 0x00EAAC28 */

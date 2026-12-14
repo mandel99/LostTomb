@@ -4,7 +4,7 @@
 #include "ui/MessageIds.h"
 #include "events/EventActions.h"
 #include "city/MoodCauseIds.h"
-_Static_assert(sizeof(MenuMessageRecord)==48,"message stride");
+#include "ui/CityMessageRecord.h"
 _Static_assert(sizeof(ScenarioEvent)==124,"event stride");
 _Static_assert(sizeof(EmpireCityRecord)==106,"city stride");
 _Static_assert(offsetof(ScenarioEvent,state)==0x30,"event state");
@@ -12,7 +12,7 @@ static int32_t A(int32_t x,int32_t y){return (int32_t)((uint32_t)x+(uint32_t)y);
 static int32_t S(int32_t x,int32_t y){return (int32_t)((uint32_t)x-(uint32_t)y);}
 static int32_t M(int32_t x,int32_t y){return (int32_t)((uint32_t)x*(uint32_t)y);}
 static DialogLayoutRecord *Layout(const MessageDialogDrawLiveState *c){return &c->layouts[*c->layoutId];}
-static const MenuMessageRecord *Message(const MessageDialogDrawLiveState *c){return &c->messages[*c->selectedMessage];}
+static const CityMessageRecord *Message(const MessageDialogDrawLiveState *c){return &c->messages[*c->selectedMessage];}
 static void Rich(const MessageDialogDrawLiveState *c,const uint8_t *body,int dy,int calculate){const MessageDialogDrawOperations *o=c->ops;o->rich(o->user,body,A(*c->bodyX,8),A(*c->bodyY,dy),S(M(*c->bodyWidth,16),16),calculate,0);}
 static void Text(const MessageDialogDrawLiveState *c,int group,int entry,int x,int y){c->ops->text(c->ops->user,group,entry,x,y,*c->fontB,0);}
 static void Number(const MessageDialogDrawLiveState *c,int value,const char *suffix,int x,int y){c->ops->number(c->ops->user,value,'@',suffix,x,y,*c->fontB,0);}
@@ -25,8 +25,8 @@ static void RequestDetail(const MessageDialogDrawLiveState *c){
     int32_t id=*c->parameter;
     if(Layout(c)->subtype!=MessageSubtypeRequest||id<0||id>=*c->eventCount)return;
     const ScenarioEvent *event=&c->events[id];
-    const MenuMessageRecord *msg=Message(c);
-    int32_t quantity=msg->requestAmount,r=msg->requestResource,reward=msg->requestReward;
+    const CityMessageRecord *msg=Message(c);
+    int32_t quantity=msg->phrases[MessagePhraseAmount],r=msg->phrases[MessagePhraseItem],reward=msg->phrases[MessagePhraseMonthsToComply];
     if(r==37)return;
     *c->textWidth=0;
     if(!Special(r)&&r!=28&&r!=10&&r!=36)quantity=M(quantity,100);
@@ -47,11 +47,11 @@ void MessageDialogDrawLive(const MessageDialogDrawLiveState *c){
     const uint8_t *body=c->languageData+l->bodyOffset,*title=c->languageData+l->titleOffset,*subtitle=c->languageData+l->subtitleOffset;
     char bodybuf[1000],titlebuf[200],subbuf[200];
     if(*c->hasPhrases){
-        int32_t id=Message(c)->templateId;
+        int32_t id=Message(c)->phrases[MessagePhraseBody];
         if(id>=0){o->format(u,id,bodybuf,1000);body=(const uint8_t *)bodybuf;}
-        id=Message(c)->titlePhrase;
+        id=Message(c)->phrases[MessagePhraseTitle];
         if(id>=0){o->format(u,id,titlebuf,200);title=(const uint8_t *)titlebuf;}
-        id=Message(c)->subtitlePhrase;
+        id=Message(c)->phrases[MessagePhraseSubtitle];
         if(id>=0){o->format(u,id,subbuf,200);subtitle=(const uint8_t *)subbuf;}
     }
     *c->activeFontA=*c->fontA;*c->activeFontB=*c->fontB;
@@ -73,7 +73,7 @@ void MessageDialogDrawLive(const MessageDialogDrawLiveState *c){
         ExtendImage(c,Layout(c)->imageY);
     }
     l=Layout(c);
-    if(l->image2){o->image(u,A(*c->imageBase,l->image2-1),A(*c->x,l->image2X),A(*c->y,l->image2Y));ExtendImage(c,Layout(c)->image2Y);}
+    if(l->secondImage){o->image(u,A(*c->imageBase,l->secondImage-1),A(*c->x,l->secondImageX),A(*c->y,l->secondImageY));ExtendImage(c,Layout(c)->secondImageY);}
     l=Layout(c);
     if(l->subtitleX){
         *c->textHeight=0;*c->subtitleWidth=S(S(M(l->width,16),l->subtitleX),16);

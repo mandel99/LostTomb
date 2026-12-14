@@ -3,16 +3,10 @@
 #include "commerce/StorageQueries.h"
 #include "scenario/PlayerRecord.h"
 
-enum {
-    StorageRecordSize = sizeof(BuildingStorageRecord),
-    PlayerRecordSize = sizeof(CityRecord)
-};
-
 /* The selected building's storage id, read before the parameter test. */
 static uint32_t SelectedStorageId(const SelectionButtonState *state)
 {
-    return state->buildingStorageIds[
-        state->selectedBuilding * BuildingRecordSize];
+    return state->buildings[state->selectedBuilding].storageId;
 }
 
 static void MarkOffsets(const SelectionButtonBorrowedState *state,
@@ -74,7 +68,7 @@ void SelectionMarkPrimary(SelectionButtonState *state)
     const uint32_t owner=SelectedStorageId(state);
     SelectionButtonBorrowedState borrowed={0};
     borrowed.primaryCount=&state->primaryCount;borrowed.offsets=state->offsets;
-    if(state->primaryCount>0)borrowed.resourceStates=state->storageRecords+owner*StorageRecordSize;
+    if(state->primaryCount>0)borrowed.resourceStates=state->storages[owner].resourceState;
     borrowed.redrawRequested=&state->redrawRequested;
     SelectionMarkPrimaryBorrowed(&borrowed);
 }
@@ -87,11 +81,10 @@ void SelectionApply(SelectionButtonState *state)
     borrowed.buttonParameter=&state->buttonParameter;
     borrowed.secondaryCount=&state->secondaryCount;borrowed.offsets=state->offsets;
     if(state->buttonParameter==1u)
-        borrowed.playerSelectedBuilding=(uint32_t *)((uint8_t *)
-            state->playerSelectedBuilding+
-            state->currentPlayer*PlayerRecordSize);
+        borrowed.playerSelectedBuilding=(uint32_t *)(void *)
+            &state->players[state->currentPlayer].accessAnchorBuildingId;
     else if(state->buttonParameter==2u&&state->secondaryCount>0)
-        borrowed.resourceStates=state->storageRecords+owner*StorageRecordSize;
+        borrowed.resourceStates=state->storages[owner].resourceState;
     borrowed.redrawRequested=&state->redrawRequested;
     SelectionApplyBorrowed(&borrowed);
 }

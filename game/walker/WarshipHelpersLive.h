@@ -19,7 +19,7 @@ typedef struct WarshipHelpersLive {
     uint8_t (*generalDirection)(void *,int32_t,int32_t,int32_t,int32_t); /* 0x0051CBA0 */
     int32_t *resultX; /* 0x00D3B4E4 */
     int32_t *resultY; /* 0x00D3B4E0 */
-    const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     const uint8_t *routeBytes; /* 0x00C8AD38, 500 bytes per slot */
     BuildingRecord *buildings; /* 0x007999D8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */

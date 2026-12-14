@@ -1,4 +1,5 @@
 /* Nearest storage source for monument and building supply. */
+#include "commerce/StorageQueries.h"
 #include "commerce/StorageSource.h"
 #include "building/BuildingTypeIds.h"
 
@@ -61,7 +62,7 @@ int32_t StorageFindSource(StorageSourceContext *c, int32_t buildingId,
         break;
     }
     for (int32_t slot = 1; slot <= *c->slotCount; ++slot) {
-        const StorageSourceSlot *s = &c->slots[slot];
+        const BuildingStorageRecord *s = &c->slots[slot];
         const int32_t id = s->buildingId;
         const BuildingRecord *source;
         const uint8_t state = s->resourceState[resource];

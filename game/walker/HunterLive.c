@@ -108,7 +108,7 @@ void WalkerHunterActionLive(const HunterLive *c)
     w->terrainUsage = HunterTerrainUsage;
     w->useCrossCountry = 0;
     w->isGhost = 0;
-    speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    speed = c->walkerTypes[w->type].speed;
     if (c->buildings[w->buildingId].state != BuildingStateInUse) {
         w->state = WalkerStateDead;
         return;

@@ -1,11 +1,12 @@
 #pragma once
+#include "scenario/SavedChunks.h"
 #include "runtime/ChunkIo.h"
 
 /* Exact 181 native chunk shapes. Version/count destinations must bind the
  * corresponding ChunkIoContext members; chunk6 is 300 stored records.
  * Caller supplies both real migration tables, terminated by version zero. */
-void SavedGameSchemaBind(ChunkDescriptor descriptors[181],
-    void *const destinations[181],
+void SavedGameSchemaBind(ChunkDescriptor descriptors[SavedSceneChunks],
+    void *const destinations[SavedSceneChunks],
     const ChunkMigrationRecord *messageMigrations,
     const ChunkMigrationRecord *eventMigrations);
 
@@ -16,4 +17,4 @@ void SavedGameSchemaBind(ChunkDescriptor descriptors[181],
 struct ScenarioWriteChunkLive;
 void SavedGameSchemaBindWrite(
     struct ScenarioWriteChunkLive *chunks,
-    void *const destinations[181]);
+    void *const destinations[SavedSceneChunks]);

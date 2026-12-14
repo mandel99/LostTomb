@@ -119,8 +119,8 @@ static void DrawOverlayColumn(OverlayTopContext *c,int32_t building,int32_t x,in
 
 static int32_t TopShownWithoutBuilding(OverlayTopContext *c,uint32_t terrain)
 {
-    return (terrain & 0x40000000u) == 0 && ((terrain & TerrainFlagGroundwater) == 0 || (*c->top->ground->overlay) != OverlayWater) &&
-        ((terrain & 0xc04000u) == 0 || (*c->top->ground->overlay) == OverlayCityDefenses);
+    return (terrain & TerrainFlagMonumentFloor) == 0 && ((terrain & TerrainFlagGroundwater) == 0 || (*c->top->ground->overlay) != OverlayWater) &&
+        ((terrain & TerrainMaskAnyWall) == 0 || (*c->top->ground->overlay) == OverlayCityDefenses);
 }
 
 static void DrawBuildingTop(OverlayTopContext *c,int32_t tomb, int32_t x, int32_t y)
@@ -194,7 +194,7 @@ static void DrawTops(OverlayTopContext *c,int32_t oddRow, int32_t y)
             continue;
         }
         int32_t tomb = IsTomb(c,(&c->top->ground->buildings[c->top->ground->buildingIds[c->top->ground->scan->tile]])->buildingType);
-        if ((c->top->ground->terrain[c->top->ground->scan->tile] & (0x4u | 0x40u)) == (0x4u | 0x40u) && c->top->sprites[c->top->ground->scan->tile] != 0) {
+        if ((c->top->ground->terrain[c->top->ground->scan->tile] & (TerrainFlagWater | TerrainFlagRoad)) == (TerrainFlagWater | TerrainFlagRoad) && c->top->sprites[c->top->ground->scan->tile] != 0) {
             ImageDraw(c->top->draw,(c->top->sprites[c->top->ground->scan->tile] - 1) + SpriteGroupFirstImage(c->top->animations->groups,560), x, (int32_t)((uint32_t)y-c->top->ground->scan->tileY[2]));
             continue;
         }

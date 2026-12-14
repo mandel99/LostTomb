@@ -24,7 +24,7 @@ PercentageScaleStatus AdvisorsInitialize(
     CityUpdateFood(c->food);
     FormationCalculateFigures(c->formations);
     WalkerRecountPlayerNavalTypes(c->walkers,*c->currentPlayer,
-        c->naval77,c->naval78,c->navalFlagged78);
+        c->transportShipCount,c->warshipCount,c->readyWarshipCount);
     CityRatingsUpdateCultureAdvisor(c->culture);
     status=CityRatingsProsperityExplanation(c->prosperity);
     if(status!=PercentageScaleValue) return status;

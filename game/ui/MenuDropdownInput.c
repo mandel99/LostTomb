@@ -31,8 +31,8 @@ int32_t MenuDropdownHandleInput(
         }
         const uint8_t returnWindow = (uint8_t)*menu->returnWindow;
         const MenuBarFocusRecord *const header = *menu->activeHeader;
-        *menu->flagDe1 = 1;
-        *menu->flagDe0 = 1;
+        *menu->menuRedrawMode = 1;
+        *menu->menuRedraw = 1;
         *menu->currentWindow = returnWindow;
         const MenuDropdownHeaderData *const data =
             context->headerData + (header - context->headerStorage);
@@ -59,8 +59,8 @@ int32_t MenuDropdownHandleInput(
         *context->focus->cursorX, *context->focus->cursorY);
     if ((uint32_t)hit != *menu->selectedHeader && hit != 0) {
         *menu->selectedHeader = (uint32_t)hit;
-        *menu->flagDe1 = 1;
-        *menu->flagDe0 = 1;
+        *menu->menuRedrawMode = 1;
+        *menu->menuRedraw = 1;
         const MenuBarFocusRecord *const header =
             headers + NativeItemOffset((uint32_t)hit);
         *menu->hoveredItem = 0;

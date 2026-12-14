@@ -52,7 +52,7 @@ void SavedGameStateRead(SavedGameReadContext *c,
                 c->descriptors, file) == 0) return;
     }
     c->routes[0].pointCount = 0;
-    c->routes[0].sampleCount = 0;
+    c->routes[0].pathLength = 0;
     ScenarioRoutesRebuild(c->routes, 50, routeData,
         ops->rebuildRoute);
     int32_t version = c->chunkIo->fileVersion;
@@ -65,16 +65,16 @@ void SavedGameStateRead(SavedGameReadContext *c,
     if (version < (limit)) { \
         Upgrade(c, (step)); version = c->chunkIo->fileVersion; \
     }
-    UPGRADE_BEFORE(0x76, SaveV76)
-    UPGRADE_BEFORE(0x78, SaveV78)
-    UPGRADE_BEFORE(0x79, SaveV79)
-    UPGRADE_BEFORE(0x7a, SaveV7a)
-    UPGRADE_BEFORE(0x7b, SaveV7b)
+    UPGRADE_BEFORE(0x76, SaveStepEmpireObjectStates)
+    UPGRADE_BEFORE(0x78, SaveStepFormationRequests)
+    UPGRADE_BEFORE(0x79, SaveStepMessagePhrases)
+    UPGRADE_BEFORE(0x7a, SaveStepGranaryTotals)
+    UPGRADE_BEFORE(0x7b, SaveStepPlayerCounts)
     if (version < 0x7c) {
-        Upgrade(c, SaveV7cCities);
-        Upgrade(c, SaveV7cPlayers);
-        Upgrade(c, SaveV7cBuildings);
-        Upgrade(c, SaveV7cStorages);
+        Upgrade(c, SaveStepEmpireCities);
+        Upgrade(c, SaveStepPlayers);
+        Upgrade(c, SaveStepBuildings);
+        Upgrade(c, SaveStepStorages);
         version = c->chunkIo->fileVersion;
     }
     if (version < 0x7d) {
@@ -85,39 +85,39 @@ void SavedGameStateRead(SavedGameReadContext *c,
         FloodplainSettingsResetNextQuality(c->floodplainSettings);
     ops->applyLoadedSettings(ops->settingsUserData != NULL ?
         ops->settingsUserData : ops->userData, 1);
-    if (c->chunkIo->fileVersion < 0x7f) Upgrade(c, SaveV7f);
+    if (c->chunkIo->fileVersion < 0x7f) Upgrade(c, SaveStepWalkerFields);
     version = c->chunkIo->fileVersion;
     if (c->chunkIo->fileVersion < 0x80)
         memset(c->serviceVisitGrid, 0, 0x32c40);
-    if (version < 0x81) Upgrade(c, SaveV81);
-    Upgrade(c, SaveAlways32f0);
+    if (version < 0x81) Upgrade(c, SaveStepMessageTexts);
+    Upgrade(c, SaveStepWalkerNames);
     version = c->chunkIo->fileVersion;
     if (c->chunkIo->fileVersion < 0x85) *c->gameIsReplay = 0;
     if (c->chunkIo->fileVersion < 0x86)
         c->players[*c->currentPlayer].difficulty = c->settings->difficulty;
-    UPGRADE_BEFORE(0x88, SaveV88)
-    UPGRADE_BEFORE(0x8b, SaveV8b)
-    UPGRADE_BEFORE(0x8f, SaveV8f)
-    UPGRADE_BEFORE(0x90, SaveV90)
+    UPGRADE_BEFORE(0x88, SaveStepObeliskWorkSpots)
+    UPGRADE_BEFORE(0x8b, SaveStepWarshipSources)
+    UPGRADE_BEFORE(0x8f, SaveStepSavedPairs)
+    UPGRADE_BEFORE(0x90, SaveStepEventFields)
     if (version < 0x92) {
-        Upgrade(c, SaveV92Monuments);
-        Upgrade(c, SaveV92Formations);
+        Upgrade(c, SaveStepMonumentFields);
+        Upgrade(c, SaveStepFormationTargets);
         version = c->chunkIo->fileVersion;
     }
     if (version < 0x93)
         c->floodplainSettings->lastQuality = c->floodplainSettings->quality;
-    UPGRADE_BEFORE(0x94, SaveV94)
-    UPGRADE_BEFORE(0x95, SaveV95)
-    UPGRADE_BEFORE(0x96, SaveV96)
-    UPGRADE_BEFORE(0x98, SaveV98)
-    UPGRADE_BEFORE(0x99, SaveV99)
+    UPGRADE_BEFORE(0x94, SaveStepShipWalkerIds)
+    UPGRADE_BEFORE(0x95, SaveStepBuildingFields)
+    UPGRADE_BEFORE(0x96, SaveStepKnownResources)
+    UPGRADE_BEFORE(0x98, SaveStepEventResources)
+    UPGRADE_BEFORE(0x99, SaveStepEmpireObjectFlags)
     if (version < 0x9b) {
-        Upgrade(c, SaveV9bBuildings);
-        Upgrade(c, SaveV9bWords);
+        Upgrade(c, SaveStepZooAccess);
+        Upgrade(c, SaveStepSquareShows);
         memset(c->allowedBuildingsTail, 0, 110);
         version = c->chunkIo->fileVersion;
     }
-    UPGRADE_BEFORE(0x9c, SaveV9c)
+    UPGRADE_BEFORE(0x9c, SaveStepWorkshopTables)
 #undef UPGRADE_BEFORE
     if (version < 0x9d) {
         *c->mapSweepCountdown = 0;
@@ -129,7 +129,7 @@ void SavedGameStateRead(SavedGameReadContext *c,
     if (version < 0x9f) c->animationSetBytes[1] = 0;
     if (version < 0xa0) {
         *c->locustsCountdown = 0;
-        Upgrade(c, SaveVa0);
+        Upgrade(c, SaveStepBuildingOrientation);
         *c->mummiesMax = 10;
         *c->hailstormCountdown = 0;
     }

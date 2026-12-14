@@ -1,3 +1,5 @@
+#include "assets/ImageGroups.h"
+#include "building/BuildingTypeIds.h"
 #include "rendering/PyramidDraw.h"
 #include "rendering/UpperSpriteDraw.h"
 #include <stddef.h>
@@ -45,8 +47,8 @@ static void Ramps(PyramidDrawContext *c,
 {
     if(!b->rampImageId)return;int32_t first=0,second=0;
     if(*c->style==3){if(Shape(c,b,size)<4){first=RampVariant(b->ramp1Height);second=RampVariant(b->ramp2Height);}else{first=((int32_t)b->ramp1Height-1)%3;second=((int32_t)b->ramp2Height-1)%3;}}
-    if(b->ramp1Height){int32_t image=(int32_t)b->rampImageId+first,dx=0,dy=0;if(*c->style==3){int32_t i=image-(int32_t)c->groups[752].firstImage-109;dx=rampShift[i].x;dy=rampShift[i].y;}Draw(c,image,b->rampX1+dx+x,b->rampY1+dy+y);}
-    if(b->ramp2Height){int32_t image=(int32_t)b->rampImageId+second,dx=0,dy=0;if(*c->style==3){int32_t i=image-(int32_t)c->groups[752].firstImage-109;dx=rampShift[i].x;dy=rampShift[i].y;}Draw(c,image,b->rampX2+dx+x,b->rampY2+dy+y);}
+    if(b->ramp1Height){int32_t image=(int32_t)b->rampImageId+first,dx=0,dy=0;if(*c->style==3){int32_t i=image-(int32_t)c->groups[ImageGroupPyramidBricks].firstImage-109;dx=rampShift[i].x;dy=rampShift[i].y;}Draw(c,image,b->rampX1+dx+x,b->rampY1+dy+y);}
+    if(b->ramp2Height){int32_t image=(int32_t)b->rampImageId+second,dx=0,dy=0;if(*c->style==3){int32_t i=image-(int32_t)c->groups[ImageGroupPyramidBricks].firstImage-109;dx=rampShift[i].x;dy=rampShift[i].y;}Draw(c,image,b->rampX2+dx+x,b->rampY2+dy+y);}
 }
 static void Walkers(PyramidDrawContext *c,
     const PyramidDrawBuilding *b,int32_t x,int32_t y,int32_t mode,
@@ -70,12 +72,12 @@ void PyramidDrawPart(PyramidDrawContext *c,int32_t image,
         if(kind<4){view=kind+turn;if(view>3)view-=4;}else if(kind<8){view=kind+turn;if(view>7)view-=4;}
         if((*c->style==3&&view!=0&&view!=4&&view!=7)||(*c->style!=3&&(view==5||view==6))){
             int32_t neighbour=c->buildingIds[b->gridOffset+neighbours[turn][view==2?0:1]];
-            if(neighbour && Building(c,neighbour)->type==183){PyramidDrawBuilding *n=Building(c,neighbour);n->rampLinkBuildingId=(uint32_t)id;n->rampLinkDrawX=px;n->rampLinkDrawY=py;n->rampLinkX=x;n->rampLinkY=y;deferred=1;}
+            if(neighbour && Building(c,neighbour)->type==Pyramid){PyramidDrawBuilding *n=Building(c,neighbour);n->rampLinkBuildingId=(uint32_t)id;n->rampLinkDrawX=px;n->rampLinkDrawY=py;n->rampLinkX=x;n->rampLinkY=y;deferred=1;}
         }
     }
     int32_t linked=(int32_t)b->rampLinkBuildingId;
     if(!deferred&&!b->rampImageId&&!linked){Walkers(c,b,x,y,0,&lastTile);walkersDrawn=1;}
-    if(height){if(*c->style==5&&size>1&&mastabaDecor[b->subtype]&&b->layer){int32_t decor=(int32_t)c->groups[752].firstImage+101+(c->random[lastTile]&1u)*6;Draw(c,decor,px,py+height);Upper(c,decor,px,py+height);}Draw(c,image,px,py);}
+    if(height){if(*c->style==5&&size>1&&mastabaDecor[b->subtype]&&b->layer){int32_t decor=(int32_t)c->groups[ImageGroupPyramidBricks].firstImage+101+(c->random[lastTile]&1u)*6;Draw(c,decor,px,py+height);Upper(c,decor,px,py+height);}Draw(c,image,px,py);}
     Upper(c,image,px,py);
     if(linked){PyramidDrawBuilding *other=Building(c,linked);Ramps(c,other,size,b->rampLinkDrawX,b->rampLinkDrawY);Walkers(c,other,b->rampLinkX,b->rampLinkY,1,0);}
     if(deferred)return;Ramps(c,b,size,px,py);if(!walkersDrawn)Walkers(c,b,x,y,0,0);Walkers(c,b,x,y,2,0);

@@ -10,15 +10,15 @@
 void RotatingBuildingGhostDraw(const RotatingGhostContext *c,
     const RotatingGhostOperations *o)
 {
-    const uint8_t *props = c->buildingProperties + (size_t)*c->tool * 0x14u;
+    const BuildingTypeProperties *const properties = &c->buildingProperties[*c->tool];
     const int32_t o2 = *c->orientation / 2;
     const int32_t x = *c->tileX, y = *c->tileY, tile = *c->tile;
     int32_t px = 0, py = 0, size, group, variant, frame, image, count, treasury;
     int red = 0, blocked = 0;
 
     o->tileToPixel(o->userData, x, y, &px, &py);
-    memcpy(&size, props, 4);
-    memcpy(&group, props + 8, 4);
+    size = properties->size;
+    group = properties->imageGroup;
     if (o->keyState(o->userData, 0x52) == -0x7fff) {
         ++*c->rotation;
     }

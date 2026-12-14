@@ -5,8 +5,7 @@
 #include <string.h>
 #include "building/BuildingStateIds.h"
 
-_Static_assert(sizeof(HouseTaxMetric)==88 &&
-    sizeof(TaxWeightedBand)==8,"native tax field strides");
+_Static_assert(sizeof(TaxWeightedBand)==8,"native tax field strides");
 _Static_assert(sizeof(BuildingRecord)==264 &&
     offsetof(BuildingRecord,houseSize)==5 &&
     offsetof(BuildingRecord,subtype)==0x12 &&
@@ -51,7 +50,7 @@ PercentageScaleStatus CityTaxesCollectMonth(
         if(house->state!=BuildingStateInUse || house->houseSize==0) continue;
         const int32_t tier=house->subtype;
         const int32_t band=tier>=14;
-        uint32_t metric=c->metrics[tier].metric;
+        uint32_t metric=(uint32_t)c->houseModels[tier].taxMultiplier;
         if(BonusPresent(house)) metric=(uint32_t)AdjustByPercentage(
             SignedDword(metric),110);
         const int32_t reloadedTier=house->subtype;
@@ -113,7 +112,7 @@ void CityTaxesEstimate(const CityTaxContext *c)
         const BuildingRecord *const house=&c->buildings[index+1];
         if(house->state!=BuildingStateInUse || house->houseSize==0) continue;
         const int32_t tier=house->subtype;
-        const uint32_t metric=c->metrics[tier].metric;
+        const uint32_t metric=(uint32_t)c->houseModels[tier].taxMultiplier;
         if(house->taxCollectorService!=0)
             c->weighted[tier>=14].collected+=
                 (uint32_t)(int32_t)house->housePopulation*metric;

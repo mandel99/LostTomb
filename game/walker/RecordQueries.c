@@ -1,3 +1,4 @@
+#include "walker/WalkerMotionIds.h"
 #include "walker/RecordQueries.h"
 #include "walker/WalkerActionIds.h"
 #include "walker/WalkerTypeIds.h"
@@ -310,7 +311,7 @@ _Static_assert(sizeof(WalkerTypeProperties) == 0x38 &&
 
 /* Complete zero-callee C translation of Pharaoh.exe 0x004B43A0. Native
  * field semantics remain unresolved, so the verified offsets are retained. */
-void WalkerStepField4cToward50(
+void WalkerStepTowardMonumentPosition(
     WalkerRecord walkers[WalkerRecordCount],
     int32_t walkerId)
 {
@@ -322,7 +323,7 @@ void WalkerStepField4cToward50(
 }
 
 /* Complete zero-callee C translation of Pharaoh.exe 0x004B43E0. */
-void WalkerStepField4aToward4e(
+void WalkerStepTowardMonumentBuilding(
     WalkerRecord walkers[WalkerRecordCount],
     int32_t walkerId)
 {
@@ -453,12 +454,12 @@ uint8_t WalkerRouteGetFirstAvailable(
 void FormationCalculateLegionTotals(
     FormationRecord formations[50],
     const WalkerRecord *walkers, int32_t *legionCount,
-    int32_t *lastLegionId, int32_t *kind13Count)
+    int32_t *lastLegionId, int32_t *charioteerFormationCount)
 {
     int32_t formationId;
     *legionCount = 0;
     *lastLegionId = 0;
-    *kind13Count = 0;
+    *charioteerFormationCount = 0;
     for (formationId = 1; formationId < 50; ++formationId) {
         FormationRecord *formation = &formations[formationId];
         int32_t member;
@@ -466,7 +467,7 @@ void FormationCalculateLegionTotals(
             continue;
         ++*legionCount;
         *lastLegionId = formationId;
-        if (formation->walkerType == Charioteer) ++*kind13Count;
+        if (formation->walkerType == Charioteer) ++*charioteerFormationCount;
         if (formation->missileAttackTimeout > 0) continue;
         for (member = 0; member < 16; ++member) {
             const int32_t walkerId = formation->memberIds[member];
@@ -788,11 +789,11 @@ int32_t WalkerRouteFindFerryOnPath(
 }
 
 /* Complete C translation of Pharaoh.exe 0x004B63D0. */
-int32_t WalkerActionIs6_7_22Or23(
+int32_t WalkerIgnoresOrders(
     const WalkerRecord *walkers, int32_t walkerId)
 {
     uint32_t action = walkers[walkerId].actionState;
-    return action == 6u || action == 7u || action == 22u || action == 23u;
+    return action == WalkerActionOnFerry || action == WalkerActionWaitingForFerry || action == SoldierActionJoiningLegion || action == SoldierActionJoiningFromAcademy;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004B8330. */
@@ -1142,7 +1143,7 @@ int32_t DirectionIsSameOrAdjacent(int32_t first, int32_t second)
 }
 
 /* Complete C translations of Pharaoh.exe 0x004B5570 and 0x004B55B0. */
-int32_t WalkerFindLinkedType77(
+int32_t WalkerFindTransportOnTile(
     const WalkerRecord *walkers, const int16_t *heads,
     int32_t headIndex)
 {
@@ -1154,7 +1155,7 @@ int32_t WalkerFindLinkedType77(
     return 0;
 }
 
-int32_t WalkerFindLinkedType78(
+int32_t WalkerFindWarshipOnTile(
     const WalkerRecord *walkers, const int16_t *heads,
     int32_t headIndex)
 {
@@ -1324,7 +1325,7 @@ void ProtestorAction(WalkerRecord *walkers,
 }
 
 /* Complete C translation of Pharaoh.exe 0x004A34F0. */
-int32_t WalkerFindChainType55(
+int32_t WalkerFindLaborerInChain(
     const WalkerRecord *walkers, int32_t walkerId,
     int32_t *depth)
 {
@@ -1355,7 +1356,7 @@ int32_t WalkerChainCount(
 }
 
 /* Complete C translation of Pharaoh.exe 0x004BC620. */
-int32_t WalkerNthActivePlayerType78(
+int32_t WalkerNthActivePlayerWarship(
     const WalkerRecord *walkers, int32_t ordinal,
     uint8_t currentPlayer)
 {
@@ -1376,28 +1377,28 @@ int32_t WalkerNthActivePlayerType78(
 /* Complete C translation of Pharaoh.exe 0x004B8AA0. */
 void WalkerRecountPlayerNavalTypes(
     const WalkerRecord *walkers, uint32_t currentPlayer,
-    uint8_t *type77Count, uint8_t *type78Count,
-    uint8_t *flaggedType78Count)
+    uint8_t *transportShipCount, uint8_t *warshipCount,
+    uint8_t *readyWarshipCount)
 {
     int32_t walkerId;
-    *flaggedType78Count = 0;
-    *type78Count = 0;
-    *type77Count = 0;
+    *readyWarshipCount = 0;
+    *warshipCount = 0;
+    *transportShipCount = 0;
     for (walkerId = 1; walkerId < WalkerRecordCount;
          ++walkerId) {
         const WalkerRecord *walker = &walkers[walkerId];
         if (walker->state == WalkerStateUnused || walker->owner != currentPlayer) continue;
         if (walker->type == Warship) {
-            ++*type78Count;
-            if (((const uint8_t *)walker)[2] != 0) ++*flaggedType78Count;
+            ++*warshipCount;
+            if (((const uint8_t *)walker)[2] != 0) ++*readyWarshipCount;
         } else if (walker->type == Transport) {
-            ++*type77Count;
+            ++*transportShipCount;
         }
     }
 }
 
 /* Complete C translation of Pharaoh.exe 0x004D3CC0. */
-void WalkerSaveType78Sources(WalkerRecord *walkers)
+void WalkerSaveWarshipSources(WalkerRecord *walkers)
 {
     int32_t id;
     for (id = 1; id < WalkerRecordCount; ++id) {
@@ -1761,7 +1762,7 @@ void EnemyShipSink(
 int32_t WalkerTrainLeader(
     const WalkerRecord *walkers, int32_t walkerId)
 {
-    return WalkerFindChainType55(walkers, walkerId, &walkerId);
+    return WalkerFindLaborerInChain(walkers, walkerId, &walkerId);
 }
 
 /* Complete one-callee C translation of Pharaoh.exe 0x00495D30. */

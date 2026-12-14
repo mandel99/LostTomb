@@ -2,20 +2,13 @@
 
 #include <stdint.h>
 #include "building/BuildingRecord.h"
+#include "building/ModelTypes.h"
 
-
-/* View beginning70CE0C, advancing by the actual88-byte model stride. */
-typedef struct HouseServiceModel {
-    int32_t minimumCrime;
-    uint8_t reserved[8];
-    int32_t taxMetric;
-    uint8_t reserved2[88-16];
-} HouseServiceModel;
 
 typedef struct HouseServiceContext {
     volatile BuildingRecord *buildings;   /* 0x007999D8 */
     const volatile int16_t *buildingGrid;                 /* 0x00B4E6FC */
-    const volatile HouseServiceModel *models;       /* 0x0070CE0C */
+    const volatile HouseModel *models;             /* 0x0070CDCC */
     const volatile int32_t *mapWidth,*mapHeight;         /* 0x00BCA2D0/D4 */
     const volatile uint32_t *gridBase;                    /* 0x00BCA2D8 */
     volatile uint32_t *row,*column,*cursor;                /* 0x00D3B4E0/E4, 0x00BC9768 */

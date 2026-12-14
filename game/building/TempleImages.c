@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "building/TempleImages.h"
 #include "map/ConstructionRegionImages.h"
 #include "religion/BuildingTypes.h"
@@ -60,7 +61,7 @@ void TempleComplexSetTile(TempleImageContext *c,
     s->imageIds[tile]=sprite;s->edgeFlags[tile]=(uint8_t)(edge|0x40u);
     const int32_t building=Player(c)->templeComplexBuildingId;
     s->canalWater[tile]=0;s->propertyFlags[tile]=(uint8_t)(properties&0xf0u);
-    s->buildingIds[tile]=(int16_t)building;s->map->terrain[tile]|=8u;
+    s->buildingIds[tile]=(int16_t)building;s->map->terrain[tile]|=TerrainFlagBuilding;
 }
 
 void TempleComplexUpdateDecoration(TempleImageContext *c,int32_t id)
@@ -106,7 +107,7 @@ void TempleComplexUpdateMap(TempleImageContext *c,
                 Player(c)->templeComplexBuildingId,2))sprite=Image(c,575)+(bias?1u:0u);
         else sprite=Image(c,group)+bias+imageOffset;
         b=&s->buildings[current];
-        MapPlaceSurfaceSquare(s,(uint16_t)current,b->x,b->y,3,3,sprite,8);
+        MapPlaceSurfaceSquare(s,(uint16_t)current,b->x,b->y,3,3,sprite,TerrainFlagBuilding);
         current=b->nextPartBuildingId;++index;
     }
     TempleComplexUpdateDecoration(c,id);

@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "map/SceneGrid.h"
 
 /* Complete C translation of Pharaoh.exe 0x0046F7B0. */
@@ -56,7 +57,7 @@ void MapTerrainMarkGardens(const MapGardenMarkContext *c)
         do {
             const int32_t image = (int32_t)c->imageIds[tile];
             if (image >= first && image <= (int32_t)((uint32_t)first + 7u)) {
-                c->terrain[tile] |= 0x20u;
+                c->terrain[tile] |= TerrainFlagGarden;
                 c->propertyFlags[tile] &= 0x7fu;
                 c->overlayValues[tile] = 0;
             }

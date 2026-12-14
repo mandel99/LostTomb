@@ -22,11 +22,11 @@ typedef struct ScenarioSaveLive {
     const uint8_t *formatSource; /* 0x005E17CC */
     const uint8_t *currentFilename; /* 0x00E38E74 */
     uint8_t *savedFilename; /* 0x00EA184C */
-    EmpireRouteRecord *routes; /* 0x00776FB0,50 */
+    EmpireRoute *routes; /* 0x00776FB0,50 */
     const ScenarioWriteChunkLive *fullChunks,*shortChunks; /* 0x005E09A0,0x005E17D8 */
     ScenarioWriteChunkLive *workingChunks; /* 0x00E92E50,300 */
     const uint32_t *imageA,*imageB; /* 0x00F569D4,0x00F565DC */
-    uint32_t *imageCopyA,*imageCopyA2,*imageCopyB; /* 0x00784CA4,0x00784CA8,0x00784CAC */
+    uint32_t *hutImageCopy,*meetingImageCopy,*cropsImageCopy; /* 0x00784CA4,0x00784CA8,0x00784CAC */
     uint8_t *mapFlag; /* 0x00784CB1 */
     uint32_t *mapCounter; /* 0x00784BBC */
     DynamicQueueSlot *histories;
@@ -44,7 +44,7 @@ typedef struct ScenarioSaveLive {
     CityWarningContext *warning;
     uint32_t (*openShared)(const char *,uint32_t,uint32_t,uint32_t); /* native 568EC2 adapter */
     /* Existing editor-route owner uses a distinct struct; bind through the live record adapter. */
-    void (*bindRoute)(EmpireRouteRecord *); /* 407F90 */
+    void (*bindRoute)(EmpireRoute *); /* 407F90 */
 } ScenarioSaveLive;
 int32_t ScenarioSaveFullLive(const ScenarioSaveLive *,const char *); /* 004D4E20 */
 int32_t ScenarioSaveShortLive(const ScenarioSaveLive *,const char *); /* 004D5520 */

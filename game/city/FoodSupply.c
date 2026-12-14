@@ -25,7 +25,7 @@ static int32_t SignedTotal(uint32_t value)
 
 void CityRebuildFood(const CityFoodContext *c)
 {
-    uint32_t houseFood[9]={0},stored62=0,stored66=0;
+    uint32_t houseFood[9]={0},storedFigs=0,storedGame=0;
     for(int32_t i=0;i<9;++i) c->stocks[i]=0;
     const int32_t initialCount=*c->buildingCount;
     *c->totalStored=0;*c->availableTypes=0;
@@ -50,8 +50,8 @@ void CityRebuildFood(const CityFoodContext *c)
                         ++*c->under50;
                         if(SignedTotal(total)>0) ++*c->under50WithFood;
                     }else{
-                        stored62+=(uint32_t)(int32_t)b->granaryFood[6];
-                        stored66+=(uint32_t)(int32_t)b->granaryFood[8];
+                        storedFigs+=(uint32_t)(int32_t)b->granaryFood[6];
+                        storedGame+=(uint32_t)(int32_t)b->granaryFood[8];
                         for(int32_t i=0;i<9;++i)
                             c->stocks[i]+=(uint32_t)(int32_t)b->granaryFood[i];
                         ++*c->staffedGranaries;
@@ -59,12 +59,12 @@ void CityRebuildFood(const CityFoodContext *c)
                         if(*t->advisorOverride==0){
                             if(*t->missionId==t->rules[2].missionThreshold &&
                                 t->flags[2]==0 && t->flags[1]!=0 &&
-                                SignedTotal(stored66)>=400){
+                                SignedTotal(storedGame)>=400){
                                 TutorialSetFlag(t,2);
                                 if(*t->advisorOverride!=0) goto nextFood;
                             }
                             if(*t->missionId==t->rules[7].missionThreshold &&
-                                t->flags[7]==0 && SignedTotal(stored62)>=800)
+                                t->flags[7]==0 && SignedTotal(storedFigs)>=800)
                                 TutorialSetFlag(t,7);
                         }
                     }

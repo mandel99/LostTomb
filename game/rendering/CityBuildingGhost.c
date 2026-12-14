@@ -1,3 +1,4 @@
+#include "core/NativeFunctionIds.h"
 #include "rendering/CityBuildingGhost.h"
 #include "map/TerrainFlags.h"
 #include "building/BuildingTypeIds.h"
@@ -7,8 +8,6 @@
 #include "map/OrientationIds.h"
 #include "scenario/PlayerRecord.h"
 
-_Static_assert(sizeof(GhostDefinition)==20&&offsetof(GhostDefinition,imageGroup)==8,
-    "native construction definition DWORD fields");
 _Static_assert(sizeof(GhostImageGroup)==8&&sizeof(GhostDrawQueueEntry)==16&&
     sizeof(GhostScreenOffset)==8&&offsetof(GhostMapObject,state)==24,
     "native image groups, deferred draw records, offsets and object BYTE");
@@ -80,7 +79,7 @@ static void DrawRoad(const CityBuildingGhostContext *c)
     } else if(bits)invalid=1;
     else {
         image=(c->propertyFlags[tile]&0x80)?*c->pavedRoadImage:*c->dirtRoadImage;
-        if(!MapTerrainHasAdjacentY(c->map->terrain,*c->selectedTile,0x40)&&MapTerrainHasAdjacentX(c->map->terrain,*c->selectedTile,0x40))image=PvAdd(image,1);
+        if(!MapTerrainHasAdjacentY(c->map->terrain,*c->selectedTile,TerrainFlagRoad)&&MapTerrainHasAdjacentX(c->map->terrain,*c->selectedTile,TerrainFlagRoad))image=PvAdd(image,1);
     }
     if(Treasury(c)<=-5000)invalid=1;
     if(MapGridSizeReachesOutside(c->geometry,PvAdd(*c->viewOriginX,*c->tileX),PvAdd(*c->viewOriginY,*c->tileY),3))invalid=1;
@@ -121,9 +120,9 @@ static void Step(const CityBuildingGhostContext *c,int32_t Direction,int32_t *x,
 static void Bridge(const CityBuildingGhostContext *c)
 {
     int32_t x,y,Direction,length,index,image,peak=5;uint8_t invalid;
-    Project(c,*c->tileX,*c->tileY,&x,&y);y=PvAdd(y,*c->halfHeight);c->operations->bridgeProbe.draw(c->operations->bridgeProbe.context,*c->tileX,*c->tileY,*c->tool==0x52?0:1);
+    Project(c,*c->tileX,*c->tileY,&x,&y);y=PvAdd(y,*c->halfHeight);c->operations->bridgeProbe.draw(c->operations->bridgeProbe.context,*c->tileX,*c->tileY,*c->tool==SmallBridge?0:1);
     Direction=PvSub(SignedBits(c->bridge->direction),*c->orientation);if(Direction<0)Direction=PvAdd(Direction,8);
-    length=c->bridge->length;invalid=(*c->tool==0x53&&length<5)||!c->bridge->available;
+    length=c->bridge->length;invalid=(*c->tool==LargeBridge&&length<5)||!c->bridge->available;
     if(Treasury(c)<=-5000||invalid) {
         int32_t remaining;y=PvSub(y,*c->halfHeight);DrawMask(c,*c->ghostMaskImage,x,y,length<1?0xfffff863u:0x1fe3u);
         if(c->bridge->length<2)return;
@@ -212,7 +211,7 @@ static void Building(const CityBuildingGhostContext *c)
 {
     int32_t mode,size,originX,originY,tile,image,count,orientation,x,y,baseY,n;
     uint8_t allInvalid=0,anyInvalid=0,skipScenario=0,seenRaised=0,seenGround=0,canRaise;
-    const int32_t *offsetBase;const GhostDefinition *definition;
+    const int32_t *offsetBase;const BuildingTypeProperties *definition;
     if(*c->variant>0&&c->operations->keyState(c->operations->keyboardContext,0x52)==-32767)*c->variant=2-(*c->variant!=1);
     tile=*c->selectedTile;mode=*c->tool;definition=&c->definitions[mode];
     size=definition->size;image=PvAdd(c->imageGroups[definition->imageGroup].firstImage,definition->imageOffset);if(mode==StorageYard)size=3;
@@ -220,15 +219,15 @@ static void Building(const CityBuildingGhostContext *c)
     if(*c->orientation==OrientationRight)originX=PvAdd(PvSub(originX,size),1);
     else if(*c->orientation!=OrientationTop){if(*c->orientation==OrientationBottom)originX=PvAdd(PvSub(originX,size),1);originY=PvAdd(PvSub(originY,size),1);}
     if(!*c->editor&&(*c->tileX<3||PvAdd(PvSub(*c->tileX,1),size)>=PvSub(c->geometry->width,3)||*c->tileY<3||PvAdd(PvSub(*c->tileY,1),size)>=PvSub(c->geometry->height,3)))allInvalid=anyInvalid=1;
-    if(RegionExists(c,originX,originY,size,1,0x80000))allInvalid=anyInvalid=1;
-    if(c->requirements->terrain10800){if(!RegionExists(c,originX,originY,3,1,0x10800))allInvalid=anyInvalid=1;}
+    if(RegionExists(c,originX,originY,size,1,TerrainFlagOutsideMap))allInvalid=anyInvalid=1;
+    if(c->requirements->floodplainOrMeadow){if(!RegionExists(c,originX,originY,3,1,TerrainFlagMeadow|TerrainFlagFloodplain))allInvalid=anyInvalid=1;}
     else if(*c->terrainRuleToken){if(!RegionPredicate(c,originX,originY,2,1,c->terrainPredicate))allInvalid=anyInvalid=1;}
-    else if(c->requirements->forest){if(!RegionExists(c,originX,originY,2,1,1))allInvalid=anyInvalid=1;}
-    else if(c->requirements->water10004){if(!RegionExists(c,originX,originY,2,3,0x10004))allInvalid=anyInvalid=1;}
-    else if(c->requirements->water40000){if(!RegionExists(c,originX,originY,2,1,0x40000))allInvalid=anyInvalid=1;}
-    else if(c->requirements->wall){if(!RegionAll(c,originX,originY,2,0,0x4000))allInvalid=anyInvalid=1;}
-    else if(c->requirements->road){if(!RegionAll(c,originX,originY,1,0,0x40))allInvalid=anyInvalid=1;}
-    else if(c->requirements->floodplainCount){if(!RegionCount(c,originX,originY,size,0,0x80,c->requirements->floodplainCount))allInvalid=anyInvalid=1;}
+    else if(c->requirements->forest){if(!RegionExists(c,originX,originY,2,1,TerrainFlagTree))allInvalid=anyInvalid=1;}
+    else if(c->requirements->floodplainOrWater){if(!RegionExists(c,originX,originY,2,3,TerrainFlagWater|TerrainFlagFloodplain))allInvalid=anyInvalid=1;}
+    else if(c->requirements->marshland){if(!RegionExists(c,originX,originY,2,1,TerrainFlagMarshland))allInvalid=anyInvalid=1;}
+    else if(c->requirements->wall){if(!RegionAll(c,originX,originY,2,0,TerrainFlagWall))allInvalid=anyInvalid=1;}
+    else if(c->requirements->road){if(!RegionAll(c,originX,originY,1,0,TerrainFlagRoad))allInvalid=anyInvalid=1;}
+    else if(c->requirements->floodplainCount){if(!RegionCount(c,originX,originY,size,0,TerrainFlagGroundwater,c->requirements->floodplainCount))allInvalid=anyInvalid=1;}
     else {
         mode=*c->tool;
         if(mode==EditorToolInvasionPoint||mode==EditorToolEntryPoint||mode==EditorToolExitPoint||mode==EditorToolRiverEntry||mode==EditorToolRiverExit) {
@@ -264,7 +263,7 @@ static void Building(const CityBuildingGhostContext *c)
     }
     mode=*c->tool;
     if(mode==Plaza) {
-        if(!(Terrain(c,PvAdd(offsetBase[0],tile))&0x40))anyInvalid=1;*c->surface->currentTile=tile;if(!MapLastTileIsBuildableForEditor(c->map->terrain,c->surface->heightValues,(int32_t)*c->surface->currentTile))anyInvalid=1;
+        if(!(Terrain(c,PvAdd(offsetBase[0],tile))&TerrainFlagRoad))anyInvalid=1;*c->surface->currentTile=tile;if(!MapLastTileIsBuildableForEditor(c->map->terrain,c->surface->heightValues,(int32_t)*c->surface->currentTile))anyInvalid=1;
     }
     if(*c->tool==Roadblock){uint32_t bits=Terrain(c,PvAdd(offsetBase[0],tile));if(!(bits&0x40)||(bits&0x10000)||c->tileDirection[tile])anyInvalid=1;}
     if(Treasury(c)<=-5000)allInvalid=1;
@@ -330,37 +329,37 @@ CityBuildingGhostResult CityBuildingGhostSupport(const CityBuildingGhostContext 
         }
     }
     switch(mode) {
-    case WaterLiftTool:case WaterLift:case FishingWharf:case TransportWharf:return Availability(o&&o->previewWaterLift.draw,0x0043dd70);
-    case Road:return Availability(o&&o->roadCanalImage.query,0x0051c460);
+    case WaterLiftTool:case WaterLift:case FishingWharf:case TransportWharf:return Availability(o&&o->previewWaterLift.draw,FunctionWaterLiftGhostDraw);
+    case Road:return Availability(o&&o->roadCanalImage.query,FunctionMapCanalWithRoadImage);
     case IrrigationDitch:return Availability(1,0);
-    case SmallBridge:case LargeBridge:return Availability(o&&o->bridgeProbe.draw,0x0047f200);
-    case FortCharioteers:case FortArchers:case FortInfantry:return Availability(o&&o->previewFort.draw,0x0043d720);
-    case Sphinx:return Availability(o&&o->previewSphinx.draw,0x00441490);
-    case SunTemple:return Availability(o&&o->previewSunTemple.draw,0x00541c00);
-    case AlexandriaLibrary:return Availability(o&&o->previewLibrary.draw,0x0040d870);
-    case AbuSimbel:return Availability(o&&o->previewAbuSimbel.draw,0x00401420);
-    case Caesareum:return Availability(o&&o->previewCaesareum.draw,0x00416f90);
-    case SmallRoyalTomb:return Availability(o&&o->previewSmallTomb.draw,0x005456e0);
-    case MediumRoyalTomb:return Availability(o&&o->previewMediumTomb.draw,0x00558b80);
-    case LargeRoyalTomb:return Availability(o&&o->previewLargeTomb.draw,0x00555e20);
-    case GrandRoyalTomb:return Availability(o&&o->previewGrandTomb.draw,0x0054f410);
-    case Lighthouse:return Availability(o&&o->previewLighthouse.draw,0x004e6610);
-    case Mausoleum:return Availability(o&&o->previewMausoleum.draw,0x004debe0);
-    case Shipwright:case WarshipWharf:case Dock:case DockUp:return Availability(o&&o->previewWaterside.draw,0x0043df10);
-    case Pyramid:return Availability(o&&o->previewPyramid.draw,0x004edbb0);
-    case EditorToolAccessRamp:return Availability(o&&o->previewEditorTool.draw,0x0043e090);
-    case TempleComplexOsiris:case TempleComplexRa:case TempleComplexPtah:case TempleComplexSeth:case TempleComplexBast:return Availability(o&&o->previewTempleComplex.draw,0x004c0f30);
-    case TempleComplexAltar:case TempleComplexOracle:return Availability(o&&o->previewTempleUpgrade.draw,0x004c2f50);
-    case Gatehouse:case GatehouseUp:return Availability(o&&o->previewGatehouse.draw,0x004bfcd0);
-    case SmallStatue:case MediumStatue:case LargeStatue:return Availability(o&&o->previewRotating.draw,0x00441f80);
-    case FerryLanding:return Availability(o&&o->previewFerry.draw,0x0043d300);
-    case Booth:case Pavilion:case Bandstand:case FestivalSquare:return Availability(o&&o->previewVenue.draw,0x0043f5b0);
+    case SmallBridge:case LargeBridge:return Availability(o&&o->bridgeProbe.draw,FunctionMapFindShortWaterSpan);
+    case FortCharioteers:case FortArchers:case FortInfantry:return Availability(o&&o->previewFort.draw,FunctionPairedBuildingGhostDraw);
+    case Sphinx:return Availability(o&&o->previewSphinx.draw,FunctionTripleBuildingGhostDraw);
+    case SunTemple:return Availability(o&&o->previewSunTemple.draw,FunctionGhostDrawSunTemple);
+    case AlexandriaLibrary:return Availability(o&&o->previewLibrary.draw,FunctionLibraryUpdatePartViews);
+    case AbuSimbel:return Availability(o&&o->previewAbuSimbel.draw,FunctionAbuSimbelUpdatePartViews);
+    case Caesareum:return Availability(o&&o->previewCaesareum.draw,FunctionCaesareumUpdatePartViews);
+    case SmallRoyalTomb:return Availability(o&&o->previewSmallTomb.draw,FunctionPreviewDrawTilesA7);
+    case MediumRoyalTomb:return Availability(o&&o->previewMediumTomb.draw,FunctionPreviewDrawTiles9e);
+    case LargeRoyalTomb:return Availability(o&&o->previewLargeTomb.draw,FunctionPreviewDrawTiles1b5);
+    case GrandRoyalTomb:return Availability(o&&o->previewGrandTomb.draw,FunctionPreviewDrawTiles201);
+    case Lighthouse:return Availability(o&&o->previewLighthouse.draw,FunctionProjectionUpdateSecond);
+    case Mausoleum:return Availability(o&&o->previewMausoleum.draw,FunctionMausoleumPreviewDrawLive);
+    case Shipwright:case WarshipWharf:case Dock:case DockUp:return Availability(o&&o->previewWaterside.draw,FunctionWaterBuildingGhost3Draw);
+    case Pyramid:return Availability(o&&o->previewPyramid.draw,FunctionPyramidDrawPreviewLive);
+    case EditorToolAccessRamp:return Availability(o&&o->previewEditorTool.draw,FunctionEditorToolGhostDraw);
+    case TempleComplexOsiris:case TempleComplexRa:case TempleComplexPtah:case TempleComplexSeth:case TempleComplexBast:return Availability(o&&o->previewTempleComplex.draw,FunctionTempleComplexPreviewLive);
+    case TempleComplexAltar:case TempleComplexOracle:return Availability(o&&o->previewTempleUpgrade.draw,FunctionTempleUpgradeDrawPreviewLive);
+    case Gatehouse:case GatehouseUp:return Availability(o&&o->previewGatehouse.draw,FunctionGhostDrawGatehouse);
+    case SmallStatue:case MediumStatue:case LargeStatue:return Availability(o&&o->previewRotating.draw,FunctionRotatingBuildingGhostDraw);
+    case FerryLanding:return Availability(o&&o->previewFerry.draw,FunctionFerryGhostDraw);
+    case Booth:case Pavilion:case Bandstand:case FestivalSquare:return Availability(o&&o->previewVenue.draw,FunctionVenueGhostDraw);
     default:break;
     }
     if(*c->variant>0&&(!o||!o->keyState))return Availability(0,0x0056f1e4);
-    if(!c->requirements->terrain10800&&*c->terrainRuleToken) {
+    if(!c->requirements->floodplainOrMeadow&&*c->terrainRuleToken) {
         const uint32_t token=*c->terrainRuleToken;
-        if(token!=0x00405b40&&token!=0x00405b60&&token!=0x00405b80) {
+        if(token!=FunctionConstructionTerrainRuleOre&&token!=FunctionConstructionTerrainRulePlainRock&&token!=FunctionConstructionTerrainRuleRock) {
             const CityBuildingGhostResult r={BuildingGhostUnknownTerrainRule,token};return r;
         }
         return Availability(c->terrainPredicate!=NULL,token);

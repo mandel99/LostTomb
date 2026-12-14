@@ -80,7 +80,7 @@ int32_t MarketFindStorageDestination(MarketStorageSearchContext *c,
     int32_t bazaarId, uint8_t goods, int32_t items[4], uint8_t *routesReady)
 {
     BuildingRecord *bazaar = &c->buildings[bazaarId];
-    const StorageSourceSlot *own = &c->slots[bazaar->storageId];
+    const BuildingStorageRecord *own = &c->slots[bazaar->storageId];
     MarketSelectionContext selection;
     int32_t result;
 
@@ -89,7 +89,7 @@ int32_t MarketFindStorageDestination(MarketStorageSearchContext *c,
     memset(c->storages, 0, Slots * SlotSize * sizeof *c->storages);
     memset(c->nearest, 0, Slots * sizeof *c->nearest);
     for (int32_t k = 1; k <= *c->slotCount; ++k) {
-        const StorageSourceSlot *s = &c->slots[k];
+        const BuildingStorageRecord *s = &c->slots[k];
         const int32_t id = s->buildingId;
         const BuildingRecord *source;
 

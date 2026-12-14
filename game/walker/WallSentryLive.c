@@ -60,14 +60,14 @@ static void Climb(const WallSentryLive *c, const BuildingRecord *tower, int32_t 
 static void Shoot(const WallSentryLive *c)
 {
     WalkerRecord *w;
-    const int32_t *stats;
+    const WalkerTypeProperties *stats;
 
     c->advanceTicks(c->userData, *c->currentWalker, 1);
     w = Current(c);
     ++w->attackTimer;
-    stats = c->walkerTypeStats + w->type * 14;
-    if ((int32_t)w->attackTimer <= stats[6]) return;
-    if (c->findTarget(c->userData, *c->currentWalker, stats[5]) == 0) {
+    stats = &c->walkerTypes[w->type];
+    if ((int32_t)w->attackTimer <= stats->missileDelay) return;
+    if (c->findTarget(c->userData, *c->currentWalker, stats->missileRange) == 0) {
         ReturnHome(c);
         return;
     }
@@ -104,7 +104,7 @@ void WalkerWallSentryActionLive(const WallSentryLive *c)
     w->isGhost = 1;
     w->heightAdjustedTicks = 10;
     w->maxRoamLength = 800;
-    speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    speed = c->walkerTypes[w->type].speed;
     tower = &c->buildings[w->buildingId];
     if (tower->state != BuildingStateInUse || tower->walkerId != id) w->state = WalkerStateDead;
     if (++w->animationFrame >= 12) w->animationFrame = 0;

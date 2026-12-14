@@ -1,3 +1,5 @@
+#include "assets/ImageGroups.h"
+#include "map/TerrainFlags.h"
 #include "monuments/PyramidImages.h"
 #include <stddef.h>
 #include <string.h>
@@ -96,7 +98,7 @@ void PyramidUpdatePieceImage(PyramidImageContext *c,
     if((int32_t)shape<4){shape+=(uint32_t)rotation;if((int32_t)shape>=4)shape-=4;}
     else if((int32_t)shape<8){shape+=(uint32_t)rotation;if((int32_t)shape>=8)shape-=4;}
     else if(shape==9)shape=9u+(uint32_t)rotation;
-    const uint32_t base=s->groups[752].firstImage;
+    const uint32_t base=s->groups[ImageGroupPyramidBricks].firstImage;
     const uint32_t workShape=mode==5?0:shape;
     uint32_t workImage=0,image=0;
     int groundOnly=0;
@@ -113,7 +115,7 @@ void PyramidUpdatePieceImage(PyramidImageContext *c,
     if(b->pyramidWorkPhase==0 || mode==5){
         if(step==0){
             if(piece<4 && mode!=5)
-                image=s->groups[758].firstImage+c->data->corners[rotation][piece];
+                image=s->groups[ImageGroupPyramidCorner].firstImage+c->data->corners[rotation][piece];
             else groundOnly=1;
         }else if(layer<b->pyramidTargetLayers || shape==8)
             image=base+step+95u+(s->random[b->gridOffset]&1u)*6u;
@@ -123,7 +125,7 @@ void PyramidUpdatePieceImage(PyramidImageContext *c,
         else if((int32_t)shape<8)image=base+step*8u-8u+shape;
         else image=base+109u+(shape&1u);
     }else if(mode==1 && c->data->roofLayers[(uint32_t)kind*6u+layer])
-        image=s->groups[763].firstImage+(5u-step)*8u+shape;
+        image=s->groups[ImageGroupPyramidRoof].firstImage+(5u-step)*8u+shape;
     else image=base+(11u-step)*8u+shape;
     if((b->pyramidRamp1Height==0 && b->pyramidRamp2Height==0) || workImage==0)
         b->pyramidWorkerImage=0;
@@ -137,13 +139,13 @@ void PyramidUpdatePieceImage(PyramidImageContext *c,
         b->pyramidWorkerImage=workImage;
     }
     if(!groundOnly){
-        MapPlaceSurfaceSquare(s,(uint16_t)id,b->x,b->y,b->size,b->size,image,8);
+        MapPlaceSurfaceSquare(s,(uint16_t)id,b->x,b->y,b->size,b->size,image,TerrainFlagBuilding);
         return;
     }
     for(uint32_t i=0;i<4;++i){
         const uint32_t tile=(uint32_t)b->gridOffset+c->data->quad[i];
         s->buildingIds[tile]=(int16_t)id;
-        s->map->terrain[tile]=(s->map->terrain[tile]&0xefffffffu)|8u;
+        s->map->terrain[tile]=(s->map->terrain[tile]&~(uint32_t)TerrainFlagMonumentSite)|TerrainFlagBuilding;
         (void)PyramidSetConstructionTileImage(s,id,tile,
             *s->pyramidStyle==5?5:10,1);
     }
@@ -162,14 +164,14 @@ void PyramidUpdateFinishedPiece(PyramidImageContext *c,
     if(phase==3){
         for(int32_t i=0;i<table->count;++i)if(table->entries[i].part==b->subtype){
             const uint32_t tile=(uint32_t)b->gridOffset+(uint32_t)table->entries[i].tileOffset;
-            s->imageIds[tile]=s->groups[759].firstImage;
+            s->imageIds[tile]=s->groups[ImageGroupMonumentFloor].firstImage;
             if(s->random[tile]&1u)s->propertyFlags[tile]|=0x20u;
             return;
         }
     }else if(phase==4){
         const uint32_t tile=(uint32_t)b->gridOffset,mask=b->pyramidPrepMask;
         for(uint32_t i=0;i<4;++i)if(mask&(1u<<i))
-            s->map->terrain[tile+c->data->quad[i]]&=0xffffff6eu;
+            s->map->terrain[tile+c->data->quad[i]]&=~(uint32_t)(TerrainFlagTree|TerrainFlagShrub|TerrainFlagGroundwater);
     }else if(phase>=5 && phase<=10){
         for(uint32_t i=0;i<4;++i){
             const uint32_t tile=(uint32_t)b->gridOffset+c->data->quad[i];
@@ -179,8 +181,8 @@ void PyramidUpdateFinishedPiece(PyramidImageContext *c,
         }
     }else if(phase==11){
         const int32_t view=*s->orientation/2;
-        const uint32_t image=s->groups[758].firstImage+c->data->corners[view][b->subtype];
-        MapPlaceSurfaceSquare(s,(uint16_t)id,b->x,b->y,b->size,b->size,image,8);
+        const uint32_t image=s->groups[ImageGroupPyramidCorner].firstImage+c->data->corners[view][b->subtype];
+        MapPlaceSurfaceSquare(s,(uint16_t)id,b->x,b->y,b->size,b->size,image,TerrainFlagBuilding);
     }
 }
 

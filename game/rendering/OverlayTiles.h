@@ -42,7 +42,7 @@ typedef struct OverlayTileContext {
     const int8_t *desirability;          /* 0x00AC2D4C */
     BuildingRecord *buildings;                  /* 0x007999D8, stride 0x108 */
     const WalkerRecord *walkers;              /* 0x00BCD5F8 */
-    const uint8_t *modelWorkers;        /* 0x00705EB8 DWORD, stride 0x28 by type */
+    const BuildingModelRecord *buildingModels; /* 0x00705EA4 */
     const int32_t (*imageGroups)[2];    /* 0x00F55BB0, base at [group][1] */
     const TileOffset *sizeOffsets[5]; /* 0x005D0050/70/B8/138/200, sizes 2..6 */
     const int32_t *edgeKinds;           /* 0x005D267C, 4+9+16+25+36 entries */

@@ -23,10 +23,10 @@ typedef struct StartupWindowInputState {
 typedef struct StartupWindowDispatcherEntryState {
     /* The native entry clears four independent DWORDs; their individual
        gameplay meanings have not been established. */
-    int32_t *entryResultSlot0;
-    int32_t *entryResultSlot1;
-    int32_t *entryResultSlot2;
-    int32_t *entryResultSlot3;
+    int32_t *firstEntryResult;
+    int32_t *secondEntryResult;
+    int32_t *thirdEntryResult;
+    int32_t *fourthEntryResult;
     int32_t *inputMode;
     uint8_t *redrawRequested;
 } StartupWindowDispatcherEntryState;

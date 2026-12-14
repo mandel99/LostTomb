@@ -1,4 +1,5 @@
 #pragma once
+#include "commerce/StorageQueries.h"
 #include "walker/RecordQueries.h"
 #include "building/TypeQueries.h"
 #include "commerce/StorageSource.h"
@@ -44,7 +45,7 @@ typedef struct WarehousemanLive {
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
     const uint32_t *editorActive; /* 0x00784BBC */
     const int32_t *highestBuilding; /* 0x0078D790 */
-    const int32_t *modelWorkers; /* 0x00705EB8, 40-byte entries */
+    const BuildingModelRecord *buildingModels; /* 0x00705EA4 */
     const int32_t *gridOrigin; /* 0x00BCA2D8 */
     int32_t *candidateCount; /* 0x0096E6B0 */
     int32_t *candidateTiles; /* 0x0096E6B4 */
@@ -52,13 +53,13 @@ typedef struct WarehousemanLive {
     const int16_t *granaryList; /* 0x0078D8D4 */
     const int32_t *granaryCount; /* 0x0078D9A0 */
     uint32_t *pickedFood; /* 0x0078D99C */
-    const StorageSourceSlot *slots; /* 0x007900BC */
+    const BuildingStorageRecord *slots; /* 0x007900B8 */
     const int32_t *orientation; /* 0x00BCA2E0 */
     int32_t *imageDirection; /* 0x00E94E00 */
     const int32_t (*imageGroups)[2]; /* 0x00F55BB4, stride 8 */
     const uint8_t *corpseOffsets; /* 0x005D048C */
     const int8_t (*cartOffsets)[2]; /* 0x005DC23C, 8 pairs */
-    const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     BuildingRecord *buildings; /* 0x007999D8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
 } WarehousemanLive;

@@ -16,12 +16,6 @@ static CityRecord *Player(const HouseFoodContext *c)
     return c->players + *c->currentPlayer;
 }
 
-/* HouseFoodTypes views the house model rows from their foodTypes field (0x0070CDF4). */
-static int32_t HouseFoodTypes(const HouseFoodContext *c, int32_t level)
-{
-    return ((const HouseModel *)(const void *)(c->houseFoodTypes
-        - offsetof(HouseModel, foodTypes)) + level)->foodTypes;
-}
 
 /* Index -1 addresses the WORD before the inventory, as the native table lookup does. */
 static int16_t *HouseStock(BuildingRecord *b, int32_t index)
@@ -62,7 +56,7 @@ void HouseFoodConsumption(const HouseFoodContext *c,
         if (b->state != BuildingStateInUse || b->houseSize == 0) {
             continue;
         }
-        types = HouseFoodTypes(c, b->subtype);
+        types = c->houseModels[b->subtype].foodTypes;
         amount = AdjustByPercentage(b->housePopulation, rate);
         if (types > 1) {
             amount /= types;

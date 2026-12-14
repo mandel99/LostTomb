@@ -11,10 +11,7 @@ typedef struct WalkerServiceDispatch {
     BuildingRecord *buildings; /* 0x007999D8 */
     const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
-    const int32_t *physicianAmount; /* 0x00707EF8 */
-    const int32_t *apothecaryAmount; /* 0x007065F8 */
-    const int32_t *templeCrime1,*templeCrime3; /* 0x00706918,0x00706968 */
-    const int32_t *crime58,*crime59; /* 0x00706760,0x00707B88 */
+    const BuildingModelRecord *buildingModels; /* 0x00705EA4 */
     const int32_t *wallMax,*taxMetric; /* 0x009AB9E0,0x009AB9E8 */
     const uint8_t *crimeMetric; /* 0x009AB9DC */
     const int32_t *serviceChannels; /* 0x005DBF70 */

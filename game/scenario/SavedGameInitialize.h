@@ -43,7 +43,7 @@ enum SavedGameInitializeStep {
     InitEmpireImages,  /* 00442660 */
     InitEmpireCityImages, /* 004426C0 */
     InitRepairGranaries, /* 004D5AD0 */
-    InitFindD1Anchor,  /* 004D5BC0 */
+    InitFindFestivalSquareAnchor,  /* 004D5BC0 */
     InitExportKeep,    /* 00443330 */
     InitResources,      /* 005596D0 */
     InitHighestBuilding, /* 0045AA30 */

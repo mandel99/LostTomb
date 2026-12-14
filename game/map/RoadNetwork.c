@@ -21,7 +21,7 @@ void MapColorRoadRegion(RoadNetworkContext *c,
             const int32_t classification = c->citizenRouting[neighbor];
             if (classification < 0 || classification > 2 ||
                 (classification == 2 &&
-                    (c->terrain[neighbor] & 0x400u) == 0) ||
+                    (c->terrain[neighbor] & TerrainFlagAccessRamp) == 0) ||
                 c->regions[neighbor] != 0) continue;
             c->shades[neighbor] = (uint8_t)c->shade;
             c->regions[neighbor] = region;

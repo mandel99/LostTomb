@@ -23,7 +23,7 @@ static const ArrowKind EnemyArrow = {11, 0, 16, 1};
 
 static const WalkerTypeProperties *TypeStats(const ArrowLive *c, int32_t type)
 {
-    return WalkerTypeStatsRow(c->walkerTypeStats, type);
+    return &c->walkerTypes[type];
 }
 
 static void ArrowHit(const ArrowLive *c, const ArrowKind *k, int32_t target)
@@ -130,9 +130,9 @@ static void JavelinHit(const JavelinLive *c, int32_t target,
     const int32_t type = t->type;
     const int32_t attacker = shooter->type == Ballista ? Ballista
         : shooter->type == Warship ? Warship : c->formations[shooterFormation].walkerType;
-    const int32_t maxDamage = HasHitPoints(type) ? t->maximumHitPoints : WalkerTypeStatsRow(c->walkerTypeStats, type)->maximumDamage;
-    const int32_t attack = WalkerTypeStatsRow(c->walkerTypeStats, attacker)->missileAttack;
-    int32_t defense = WalkerTypeStatsRow(c->walkerTypeStats, type)->missileDefense, damage = 0;
+    const int32_t maxDamage = HasHitPoints(type) ? t->maximumHitPoints : c->walkerTypes[type].maximumDamage;
+    const int32_t attack = c->walkerTypes[attacker].missileAttack;
+    int32_t defense = c->walkerTypes[type].missileDefense, damage = 0;
 
     if (defense >= MaxDefense) defense = MaxDefense;
     if (attack > 0) {
@@ -242,7 +242,7 @@ void WalkerBallistaActionLive(const BallistaLive *c)
     w->gridOffset = *c->gridOrigin + w->x + w->y * 228;
     c->attachToTile(c->userData, *c->currentWalker);
     w = &c->walkers[*c->currentWalker];
-    stats = WalkerTypeStatsRow(c->walkerTypeStats, w->type);
+    stats = &c->walkerTypes[w->type];
     if (w->actionState == WalkerActionDying) {
         w->state = WalkerStateDead;
     } else if (w->actionState == BallistaIdle) {

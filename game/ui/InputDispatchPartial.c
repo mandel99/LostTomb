@@ -52,14 +52,14 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
  const InputDispatchOps *o=c->ops;void *u=o->user;
  /* 004D8310..004D8364: read these three inputs before clearing scratch. */
  int32_t pending=*c->pendingMode,x=*c->mouseX,y=*c->mouseY;
- *c->scratch20990=0;*c->hoverLast=0;*c->hoverMiddle=0;*c->hoverHeader=0;
+ *c->inputScratch=0;*c->hoverLast=0;*c->hoverMiddle=0;*c->hoverHeader=0;
  *c->hitX=x;*c->hitY=y;
  if(pending==2){*c->pendingMode=0;*c->redraw=1;}
  const GenericBranch *b=FindSimple(w);
- if(b){if((b->rightFlag==7&&*c->rightF7)||(b->rightFlag==8&&*c->rightF8))Go(c,b->back);else (void)Generic(c,c->generic[w],b->count,0,b->panel?c->panelX:c->originX,b->panel?c->panelY:c->originY,b->dx,b->dy);return true;}
+ if(b){if((b->rightFlag==7&&*c->rightButtonPressed)||(b->rightFlag==8&&*c->rightButtonReleased))Go(c,b->back);else (void)Generic(c,c->generic[w],b->count,0,b->panel?c->panelX:c->originX,b->panel?c->panelY:c->originY,b->dx,b->dy);return true;}
  switch(w){
  case WindowCampaignMenu:{int32_t n=o->campaignCount(u);if(n>0&&o->imageButtons(u,*c->originX,*c->originY,c->campaignImages,n))break;
-  if(!Generic(c,c->generic[w],11,0,c->originX,c->originY,0,0)&&*c->rightF8&&(*c->campaignGateA==1||!*c->campaignGateB))o->showMainMenu(u);break;}
+  if(!Generic(c,c->generic[w],11,0,c->originX,c->originY,0,0)&&*c->rightButtonReleased&&(*c->campaignGateA==1||!*c->campaignGateB))o->showMainMenu(u);break;}
  case WindowTimedTransition:TimedWindowTransitionDispatch(c->timed);break;
  case WindowPopup:PopupMessageHandleInput(c->popup,c->popupOps);break;
  case WindowIntroVideo:case WindowCreditsVideo:case WindowLogoVideo:{*c->videoSystemState=2;o->clearVideoBuffer(u);
@@ -70,64 +70,64 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
   (void)Generic(c,c->generic[w],n,0,c->campaignX,c->campaignY,0,0);break;}
  case WindowCityAlternate:if(*c->editorMode!=EditorModeMapEditor&&!*c->sidebarMode)(void)o->buttons(u,*c->sidebarX,24,c->sidebarButton,1);break;
  case WindowCityBuildMenu:
-  if(*c->rightF8){Go(c,1);break;}if(CityBuildMenuHandleInput(c->buildMenu))break;
+  if(*c->rightButtonReleased){Go(c,1);break;}if(CityBuildMenuHandleInput(c->buildMenu))break;
   if(*c->editorMode==EditorModeMapEditor&&o->imageButtons(u,*c->sidebarX,30,c->editorImages,*c->editorVariant?2:15)){*c->mouseHandled=1;break;}
   if(!*c->sidebarMode){if(o->buttons(u,*c->sidebarX,30,c->sidebarButton,1))break;if(o->imageButtons(u,*c->sidebarX,30,c->sidebarImages,16))*c->mouseHandled=1;}
   else if(*c->sidebarMode==1&&o->imageButtons(u,*c->collapsedX,24,c->collapsedImages,12))*c->mouseHandled=1;
   break;
  case WindowMessageDialog:o->messageInput(u);break;
- case WindowVideo:if(*c->videoMessageActive)o->messageInput(u);else{if(*c->rightF8)SmackerWindowVideoStop(c->smacker,c->smackerStop);if(*c->left04)SmackerWindowVideoStop(c->smacker,c->smackerStop);}break;
- case WindowVideoPlayer:if(*c->videoMessageActive)o->messageInput(u);else if(*c->binkActive&&(*c->rightF8||*c->left04))o->binkEnd(u);break;
+ case WindowVideo:if(*c->videoMessageActive)o->messageInput(u);else{if(*c->rightButtonReleased)SmackerWindowVideoStop(c->smacker,c->smackerStop);if(*c->leftButtonReleased)SmackerWindowVideoStop(c->smacker,c->smackerStop);}break;
+ case WindowVideoPlayer:if(*c->videoMessageActive)o->messageInput(u);else if(*c->binkActive&&(*c->rightButtonReleased||*c->leftButtonReleased))o->binkEnd(u);break;
  case WindowBuildingInfo:o->buildingInfo(u);break;
- case WindowCityTopMenu:if(!o->menuBar(u,*c->editorMode==EditorModeMapEditor?c->menuEditor:c->menuNormal,4)&&*c->rightF8)o->menuBarClose(u);break;
+ case WindowCityTopMenu:if(!o->menuBar(u,*c->editorMode==EditorModeMapEditor?c->menuEditor:c->menuNormal,4)&&*c->rightButtonReleased)o->menuBarClose(u);break;
  case WindowMessageList:o->specialInput(u);break;
  case WindowCitySidebarSlide:CameraScrollApply(c->camera,CameraScrollDirection(c->cameraInput));break;
- case WindowDifficultyOptions:if(*c->rightF8){
+ case WindowDifficultyOptions:if(*c->rightButtonReleased){
    CityRecord *p=Player(c);int32_t limit=*c->playerLimit;Go(c,1);
    if(p->difficulty>limit)p->difficulty=limit;
-  }else (void)o->squareButtons(u,Add(*c->originX,0x120),Add(*c->originY,0x70),c->square45,2);break;
- case WindowSoundOptions:case WindowSpeedOptions:if(*c->rightF8){Go(c,1);break;}if(!Generic(c,c->generic[w],w==0x0b?6:2,0,c->originX,c->originY,0,0)){
-  (void)o->squareButtons(u,Add(*c->originX,w==0x0b?208:128),Add(*c->originY,w==0x0b?60:40),w==0x0b?c->square0b:c->square0c,w==0x0b?8:4);}break;
- case WindowEditorEvent:if(*c->rightF7)o->eventEditorBack(u);else (void)Generic(c,c->generic[w],30,0,c->originX,c->originY,0,0);break;
- case WindowEditorEmpireWarning:if(*c->rightF7)Go(c,0x15);break;
- case WindowEndPicture1:if(*c->rightF8||*c->left03)Go(c,0x38);break;
- case WindowEndPicture2:case WindowEndPicture3:if(*c->rightF8||*c->left03){*c->videoExit=1;*c->redraw=1;}break;
- case WindowEndNotice:if(*c->rightF8||*c->left03)Go(c,0);break;
- case WindowLogoScreen:if(*c->rightF8||*c->left04)Go(c,0);break;
- case WindowNameList:if(*c->rightF8){*c->input20998=0;Go(c,0x36);}break;
- case WindowGodHelp:if(*c->rightF8)Go(c,7);break;
- case WindowHighScores:if(*c->rightF8)Go(c,0);else if(!o->highScoresDrag(u))(void)o->imageButtons(u,*c->originX,*c->originY,c->scoresImages,2);break;
+  }else (void)o->squareButtons(u,Add(*c->originX,0x120),Add(*c->originY,0x70),c->difficultyArrows,2);break;
+ case WindowSoundOptions:case WindowSpeedOptions:if(*c->rightButtonReleased){Go(c,1);break;}if(!Generic(c,c->generic[w],w==0x0b?6:2,0,c->originX,c->originY,0,0)){
+  (void)o->squareButtons(u,Add(*c->originX,w==0x0b?208:128),Add(*c->originY,w==0x0b?60:40),w==0x0b?c->soundArrows:c->speedArrows,w==0x0b?8:4);}break;
+ case WindowEditorEvent:if(*c->rightButtonPressed)o->eventEditorBack(u);else (void)Generic(c,c->generic[w],30,0,c->originX,c->originY,0,0);break;
+ case WindowEditorEmpireWarning:if(*c->rightButtonPressed)Go(c,0x15);break;
+ case WindowEndPicture1:if(*c->rightButtonReleased||*c->leftButtonPressed)Go(c,0x38);break;
+ case WindowEndPicture2:case WindowEndPicture3:if(*c->rightButtonReleased||*c->leftButtonPressed){*c->videoExit=1;*c->redraw=1;}break;
+ case WindowEndNotice:if(*c->rightButtonReleased||*c->leftButtonPressed)Go(c,0);break;
+ case WindowLogoScreen:if(*c->rightButtonReleased||*c->leftButtonReleased)Go(c,0);break;
+ case WindowNameList:if(*c->rightButtonReleased){*c->enterPressed=0;Go(c,0x36);}break;
+ case WindowGodHelp:if(*c->rightButtonReleased)Go(c,7);break;
+ case WindowHighScores:if(*c->rightButtonReleased)Go(c,0);else if(!o->highScoresDrag(u))(void)o->imageButtons(u,*c->originX,*c->originY,c->scoresImages,2);break;
  case WindowModalMessageBox:(void)Generic(c,c->generic[w],0,c->dynamicCount,0,0,0,0);break;
  case WindowCheatInput:o->finalWindowInput(u);break;
  case WindowFileDialog:case WindowMapFileDialog:{
   o->textInput(u,w==0x0d?2:4);
-  if(*c->input20998){*c->input20998=0;*c->buttonParameter=1;if(w==WindowFileDialog)o->saveAccept(u);else o->settingsAccept(u);}
-  if(w==0x0d&&*c->rightF8){uint8_t next=*c->returnWindow;*c->rightF8=0;Go(c,next);break;}
-  if(w==0x10&&*c->rightF7){Go(c,1);break;}
+  if(*c->enterPressed){*c->enterPressed=0;*c->buttonParameter=1;if(w==WindowFileDialog)o->saveAccept(u);else o->settingsAccept(u);}
+  if(w==0x0d&&*c->rightButtonReleased){uint8_t next=*c->returnWindow;*c->rightButtonReleased=0;Go(c,next);break;}
+  if(w==0x10&&*c->rightButtonPressed){Go(c,1);break;}
   if(Generic(c,c->generic[w],12,0,c->originX,c->originY,0,0))break;
-  ImageButtonRecord *t=w==0x0d?c->images0d:c->images10;
+  ImageButtonRecord *t=w==0x0d?c->fileDialogImages:c->mapFileDialogImages;
   o->imageTip(u,*c->originX,*c->originY,t,4,10);
   if(!o->imageButtons(u,*c->originX,*c->originY,t,4))o->saveScroll(u);
   break;}
  case WindowEditorEventList:
-  if(*c->rightF7){Go(c,1);break;}
+  if(*c->rightButtonPressed){Go(c,1);break;}
   if(Generic(c,c->generic[w],14,0,c->originX,c->originY,0,0))break;
-  o->imageTip(u,*c->originX,*c->originY,c->images27,2,10);
-  if(!o->imageButtons(u,*c->originX,*c->originY,c->images27,2))o->eventScroll(u);
+  o->imageTip(u,*c->originX,*c->originY,c->eventListImages,2,10);
+  if(!o->imageButtons(u,*c->originX,*c->originY,c->eventListImages,2))o->eventScroll(u);
   break;
- case WindowLaborPriority:if(*c->rightF8)Go(c,7);else (void)Generic(c,c->generic[w],1,c->listCount,c->panelX,c->panelY,0,0);break;
+ case WindowLaborPriority:if(*c->rightButtonReleased)Go(c,7);else (void)Generic(c,c->generic[w],1,c->listCount,c->panelX,c->panelY,0,0);break;
  case WindowFestival:case WindowHoldFestival:{
-  if(*c->rightF8){Go(c,w==0x2b?7:9);break;}
+  if(*c->rightButtonReleased){Go(c,w==0x2b?7:9);break;}
   const int32_t *px=w==0x2b?c->panelX:0,*py=w==0x2b?c->panelY:0;int d=w==0x2b?0:30;
-  ImageButtonRecord *t=w==0x2b?c->images2b:c->images52;
+  ImageButtonRecord *t=w==0x2b?c->festivalImages:c->holdFestivalImages;
   o->imageTip(u,Coord(px,d),Coord(py,d),t,4,10);
   if(!o->imageButtons(u,Coord(px,d),Coord(py,d),t,4))(void)Generic(c,c->generic[w],8,0,px,py,d,d);
   break;}
  case WindowDonate:case WindowBurialProvisions:{
-  if(*c->rightF8){Go(c,7);break;}
+  if(*c->rightButtonReleased){Go(c,7);break;}
   if(Generic(c,c->generic[w],w==0x2d?7:3,0,c->panelX,c->panelY,0,0))break;
   int dx=w==0x2d?0:304,dy=w==0x2d?0:233;
-  SquareButtonRecord *t=w==0x2d?c->square2d:c->square4c;
+  SquareButtonRecord *t=w==0x2d?c->donateArrows:c->burialArrows;
   o->squareTip(u,Add(*c->panelX,dx),Add(*c->panelY,dy),t,2,10);
   (void)o->squareButtons(u,Add(*c->panelX,dx),Add(*c->panelY,dy),t,2);
   if(w==WindowBurialProvisions)o->squareDraw(u,Add(*c->panelX,dx),Add(*c->panelY,dy),t,2);
@@ -135,13 +135,13 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
  case WindowPlayerSelection:{
   if(o->playerDrag(u))break;
   int n=o->playerCount(u);
-  if(o->imageButtons(u,*c->originX,*c->originY,c->images2f,n))break;
-  if(!Generic(c,c->generic[w],16,0,c->originX,c->originY,0,0)&&*c->rightF8)o->playerBack(u);
+  if(o->imageButtons(u,*c->originX,*c->originY,c->playerSelectionImages,n))break;
+  if(!Generic(c,c->generic[w],16,0,c->originX,c->originY,0,0)&&*c->rightButtonReleased)o->playerBack(u);
   break;}
- case WindowMainMenu:if(!Generic(c,c->generic[w],5,0,c->originX,c->originY,0,0)&&*c->rightF8)o->playerMenu(u);break;
+ case WindowMainMenu:if(!Generic(c,c->generic[w],5,0,c->originX,c->originY,0,0)&&*c->rightButtonReleased)o->playerMenu(u);break;
  case WindowDisplayConfirm:if(!Generic(c,c->generic[w],1,0,c->originX,c->originY,80,64)){
   int32_t tick=(int32_t)o->clockMs(u);if(tick>Add(*c->displayStarted,10000))o->displayTimeout(u);}break;
- case WindowNameInput:o->textInput(u,1);if(!o->imageButtons(u,Add(*c->originX,464),Add(*c->originY,249),c->campaignBack,1)&&*c->input20998)o->briefingAccept(u);break;
+ case WindowNameInput:o->textInput(u,1);if(!o->imageButtons(u,Add(*c->originX,464),Add(*c->originY,249),c->campaignBack,1)&&*c->enterPressed)o->briefingAccept(u);break;
  case WindowMissionChoice:if(!*c->missionExtra||!o->imageButtons(u,Add(*c->campaignPanelX,580),Add(*c->campaignPanelY,410),c->campaignBack,1))o->missionInput(u);break;
  case WindowMissionBriefing:case WindowMissionBriefingAlt:
   if(o->imageButtons(u,Add(*c->campaignPanelX,564),Add(*c->campaignPanelY,410),c->campaignBack,1))break;
@@ -152,8 +152,8 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
   o->cityCursor(u);
   if(!*c->sidebarMode){o->citySidebarHover(u);if(o->citySidebarInput(u,1))break;}
   CameraScrollApply(c->camera,CameraScrollDirection(c->cameraInput));
-  if(*c->rightF8){*c->window=WindowCity;if(w==WindowTransportCommand)*c->selectedShip=0;if(w==WindowWarshipCommand)*c->selectedTransport=0;o->cityClearOverlay(u);*c->redraw=1;break;}
-  o->cityCursor(u);if(*c->left03){if(w==WindowLegionCommand)o->cityOrder1e(u);else if(w==WindowFortLegionCommand)o->cityOrder49(u);else if(w==WindowTransportCommand)o->cityOrder1f(u);else o->cityOrder20(u);}break;
+  if(*c->rightButtonReleased){*c->window=WindowCity;if(w==WindowTransportCommand)*c->selectedShip=0;if(w==WindowWarshipCommand)*c->selectedTransport=0;o->cityClearOverlay(u);*c->redraw=1;break;}
+  o->cityCursor(u);if(*c->leftButtonPressed){if(w==WindowLegionCommand)o->legionOrder(u);else if(w==WindowFortLegionCommand)o->fortLegionOrder(u);else if(w==WindowTransportCommand)o->transportOrder(u);else o->warshipOrder(u);}break;
  case WindowCity:{
   *c->cityInputReset=0;
   const MenuBarFocusRecord *menu=*c->editorMode==EditorModeMapEditor?c->menuEditor:c->menuNormal;
@@ -169,7 +169,7 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
    o->citySidebarHover(u);if(o->citySidebarInput(u,0)||o->rotateInput(u))break;
    int n=15;
    if(*c->editorVariant){
-    if(*c->rightF7){*c->editorVariant=0;*c->redraw=1;break;}
+    if(*c->rightButtonPressed){*c->editorVariant=0;*c->redraw=1;break;}
     o->textInput(u,5);n=2;
     if(Generic(c,c->editorDialog,10,0,c->originX,c->originY,12,40))break;
     if(o->squareButtons(u,Add(*c->originX,12),Add(*c->originY,40),c->editorDialogSquare,2))break;
@@ -178,22 +178,22 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
    if(*c->editorVariant==1)break;
   }else if(!*c->sidebarMode){
    o->citySidebarHover(u);if(o->citySidebarInput(u,0)||o->rotateInput(u))break;
-   o->topMenuHover(u);if(*c->topMenuHoverIndex&&*c->rightF8){o->topMenuHelp(u);break;}
+   o->topMenuHover(u);if(*c->topMenuHoverIndex&&*c->rightButtonReleased){o->topMenuHelp(u);break;}
    if(ImageTipInput(c,c->cityTopImages,2,10,c->sidebarX,0,0,30)){*c->mouseHandled=1;break;}
    o->imageTip(u,*c->sidebarX,30,c->sidebarImages,16,30);
    if(o->buttons(u,*c->sidebarX,30,c->sidebarButton,1))break;
    if(o->imageButtons(u,*c->sidebarX,30,c->sidebarImages,16)||ImageTipInput(c,c->cityBottomImages,2,50,c->sidebarX,0,0,30)){*c->mouseHandled=1;break;}
   }else if(*c->sidebarMode==1){
    if(o->rotateInput(u))break;
-   o->topMenuHover(u);if(*c->topMenuHoverIndex&&*c->rightF8){o->topMenuHelp(u);break;}
+   o->topMenuHover(u);if(*c->topMenuHoverIndex&&*c->rightButtonReleased){o->topMenuHelp(u);break;}
    if(ImageTipInput(c,c->collapsedTopImages,1,10,c->collapsedX,0,0,24)||ImageTipInput(c,c->collapsedImages,12,30,c->collapsedX,0,0,24)){*c->mouseHandled=1;break;}
   }
   o->cityCursor(u);*c->citySelectionReset=0;
   if(!*c->cityTileSelected)break;
-  if(*c->left03){if(!o->selectLegion(u)&&!o->selectTransport(u)&&!o->selectWarship(u))o->constructionBegin(u);}
-  else if(*c->left00)o->constructionDrag(u);
-  else if(*c->left04)o->constructionFinish(u);
-  else if(*c->rightF8&&!o->constructionCancel(u))o->buildingInfoOpen(u);
+  if(*c->leftButtonPressed){if(!o->selectLegion(u)&&!o->selectTransport(u)&&!o->selectWarship(u))o->constructionBegin(u);}
+  else if(*c->leftButtonDown)o->constructionDrag(u);
+  else if(*c->leftButtonReleased)o->constructionFinish(u);
+  else if(*c->rightButtonReleased&&!o->constructionCancel(u))o->buildingInfoOpen(u);
   break;}
  case WindowAdvisors:{
   int32_t tabX=*c->originX,tabY=Add(*c->panelY,432);
@@ -201,7 +201,7 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
   if(o->imageButtons(u,tabX,tabY,c->advisorTabs,14))break;
   o->imageTip(u,*c->panelX,Add(*c->panelY,Mul(Add(*c->panelHeightBlocks,-2),16)),c->advisorClose,1,25);
   if(o->imageButtons(u,*c->panelX,Add(*c->panelY,Mul(Add(*c->panelHeightBlocks,-2),16)),c->advisorClose,1))break;
-  if(*c->rightF8){CityRecord *p=Player(c);Go(c,1);p->resourceListFilter=0;break;}
+  if(*c->rightButtonReleased){CityRecord *p=Player(c);Go(c,1);p->resourceListFilter=0;break;}
   int32_t advisor=*c->advisorKind;
   static const uint8_t counts[15]={0,9,20,20,8,4,0,2,0,0,0,1,0,12,8};
   if(advisor==AdvisorTrade){
@@ -214,11 +214,11 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
   }else if(advisor>=0&&advisor<15){
    if(counts[advisor]&&Generic(c,c->advisorButtons[advisor],counts[advisor],0,c->panelX,c->panelY,0,0))break;
    if(advisor==AdvisorReligion)(void)Generic(c,c->advisorExtra,5,0,c->panelX,c->panelY,0,0);
-   if(advisor==AdvisorLabor||advisor==AdvisorFinance){SquareButtonRecord *t=advisor==1?c->advisorSquare1:c->advisorSquare12;
+   if(advisor==AdvisorLabor||advisor==AdvisorFinance){SquareButtonRecord *t=advisor==1?c->laborSquareButtons:c->financeSquareButtons;
     o->squareTip(u,*c->panelX,*c->panelY,t,2,10);(void)o->squareButtons(u,*c->panelX,*c->panelY,t,2);}
   }break;}
  case WindowCityOverlayMenu:
-  if(*c->rightF7){Go(c,1);break;}
+  if(*c->rightButtonPressed){Go(c,1);break;}
   if(Generic(c,c->generic[w],10,0,c->sidebarX,c->overlayY,-170,32))break;
   o->overlaySubmenu(u);
   if(*c->overlayOpen){
@@ -227,13 +227,13 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
    (void)o->buttons(u,Add(*c->sidebarX,-348),Add(Add(*c->overlayY,Mul(*c->overlayRow,24)),32),c->overlaySubButtons,*c->overlayCount);
   }break;
  case WindowNumericInput:
-  if(*c->rightF7)Go(c,*c->modalReturn);else (void)Generic(c,c->generic[w],12,0,c->modalX,c->modalY,0,0);break;
+  if(*c->rightButtonPressed)Go(c,*c->modalReturn);else (void)Generic(c,c->generic[w],12,0,c->modalX,c->modalY,0,0);break;
  case WindowSelectList:case WindowSelectListAlt:
-  if(*c->rightF7){uint8_t next=*c->dialogReturn;*c->dialogReset=0;Go(c,next);}
+  if(*c->rightButtonPressed){uint8_t next=*c->dialogReturn;*c->dialogReset=0;Go(c,next);}
   else (void)Generic(c,c->generic[w],0,c->dialogCount,c->dialogX,c->dialogY,0,0);break;
- case WindowTradeRouteOpened:(void)ImageTipInput(c,c->images26,2,10,c->originX,c->originY,0,0);break;
+ case WindowTradeRouteOpened:(void)ImageTipInput(c,c->tradeRouteImages,2,10,c->originX,c->originY,0,0);break;
  case WindowSummaryAdvice:{
-  if(*c->rightF8){Go(c,7);break;}
+  if(*c->rightButtonReleased){Go(c,7);break;}
   int32_t i=Player(c)->adviceAdvisor;
   if(c->playerOptionEnabled[i]){
    o->imageTip(u,Add(*c->panelX,32),Add(*c->panelY,272),c->playerOptionButtons[i],1,Add(i,40));
@@ -241,7 +241,7 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
    (void)o->imageButtons(u,Add(*c->panelX,32),Add(*c->panelY,272),c->playerOptionButtons[i],1);
   }break;}
  case WindowMissionEnd:{
-  if(*c->victoryState==1){if(*c->rightF8){o->walkingNoop(u,0);o->walkingNoop(u,1);o->missionAdvance(u);}break;}
+  if(*c->victoryState==1){if(*c->rightButtonReleased){o->walkingNoop(u,0);o->walkingNoop(u,1);o->missionAdvance(u);}break;}
   int32_t ox=*c->originX,oy=*c->originY,n=o->defeatCount(u);
   GenericButton *t=o->defeatButtons(u);
   int32_t hit=o->focus(u,*c->campaignX,Add(*c->campaignY,-112),t,n,ox,oy);
@@ -264,11 +264,11 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
   int32_t hit=o->focus(u,*c->originX,*c->originY,gt,n,ox,oy);
   n=o->mapGenericCount(u);gt=o->mapGenericButtons(u);*c->focusId=o->layout(u,*c->originX,*c->originY,gt,n,hit);
   n=o->mapGenericCount(u);gt=o->mapGenericButtons(u);
-  if(!o->buttons(u,*c->originX,*c->originY,gt,n)&&*c->rightF8)o->mapBack(u);
+  if(!o->buttons(u,*c->originX,*c->originY,gt,n)&&*c->rightButtonReleased)o->mapBack(u);
   break;}
  case WindowResourceSettings:{
   *c->focusId=0;*c->focusSecondary=0;*c->focusThird=0;
-  if(*c->rightF8){Go(c,7);break;}
+  if(*c->rightButtonReleased){Go(c,7);break;}
   if(ImageTipInput(c,c->tradeImages,2,10,c->panelX,c->panelY,0,0))break;
   uint16_t v=(uint16_t)Player(c)->tradeStatus[*c->tradeResource];
   if(v==1||v==2){SquareButtonRecord *t=c->tradeSquares[v-1];o->squareTip(u,*c->panelX,*c->panelY,t,2,10);if(o->squareButtons(u,*c->panelX,*c->panelY,t,2))break;}
@@ -282,10 +282,10 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
   if(ImageTipInput(c,c->empireImages[0],1,10,0,c->height,20,-44))break;
   if(ImageTipInput(c,c->empireImages[1],1,11,c->width,c->height,-44,-44))break;
   if(ImageTipInput(c,c->empireImages[2],1,12,0,c->height,24,-110))break;
-  if(*c->left03&&*c->mouseX>=*c->empireInsetX&&*c->mouseX<Sub(*c->empireWidth,Mul(*c->empireInsetX,2))&&*c->mouseY>=*c->empireInsetY&&*c->mouseY<Sub(Sub(*c->empireHeight,*c->empireBottomInset),*c->empireInsetY)){
+  if(*c->leftButtonPressed&&*c->mouseX>=*c->empireInsetX&&*c->mouseX<Sub(*c->empireWidth,Mul(*c->empireInsetX,2))&&*c->mouseY>=*c->empireInsetY&&*c->mouseY<Sub(Sub(*c->empireHeight,*c->empireBottomInset),*c->empireInsetY)){
    o->empirePick(u,c->empireObject,c->empireMarker);*c->redraw=1;
   }
-  if(*c->rightF7){*c->empireObject=0;*c->empireMarker=-1;*c->redraw=1;}
+  if(*c->rightButtonPressed){*c->empireObject=0;*c->empireMarker=-1;*c->redraw=1;}
   else if(*c->empireObject!=0){
    int32_t i=Add(*c->empireObject,-1);
    if(c->empireObjects[i].kind==EmpireObjectCity){
@@ -299,7 +299,7 @@ bool InputDispatchPartial(const InputDispatchPartialContext *c){
     }
    }
   }
-  if(*c->rightF8)o->empireBack(u);break;}
+  if(*c->rightButtonReleased)o->empireBack(u);break;}
  default:break;
  }
  return true;

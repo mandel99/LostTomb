@@ -3,8 +3,8 @@
 #include "walker/RecordQueries.h"
 #include "map/RouteTargetsAndPaths.h"
 typedef struct TerrainTargetSearch {
-    uint8_t *available40000; /* 0x00978D9A */
-    uint8_t *availableOther; /* 0x00978D98 */
+    uint8_t *reedsFound; /* 0x00978D9A */
+    uint8_t *treesFound; /* 0x00978D98 */
     const int32_t *rowLeft; /* 0x00BC9F24 */
     const int32_t *rowRight; /* 0x00BC9B94 */
     const uint32_t *rowStart; /* 0x00BC9804 */

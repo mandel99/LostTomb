@@ -1,13 +1,13 @@
 #pragma once
+#include "ui/CityMessageRecord.h"
 #include "ui/WindowDrawOperations.h"
 typedef struct MessageDefinitionLive { int16_t category,subtype; uint8_t reserved[6]; int16_t width,height; uint8_t reserved2[46]; uint32_t media; uint8_t reserved3[4]; uint32_t subtitle; uint8_t reserved4[4]; uint32_t body; } MessageDefinitionLive;
-typedef struct MessageEventLive { int16_t body,subtitle,extra; uint8_t reserved[2]; int16_t amount,resource,duration; uint8_t reserved2[34]; } MessageEventLive;
 typedef struct MessageRequestLive { uint8_t reserved[48]; int16_t status; uint8_t reserved2[74]; } MessageRequestLive;
 typedef struct MessageWindowLive {
     const WindowDrawOperations *draw;
     const MessageDefinitionLive *definitions; /* 0x00E209B8 */
     const uint8_t *const volatile *blob; /* 0x00E36C74 */
-    const MessageEventLive *events; /* 0x00E95238 */
+    const CityMessageRecord *messages; /* 0x00E95228 */
     const MessageRequestLive *requests; /* 0x00785D74; native request ID must be valid */
     const volatile int32_t *requestCount; /* 0x00785D70 */
     const volatile int32_t *id,*eventIndex,*originX,*originY,*normalFont,*headingFont,*highlightFont,*imageBase,*resourceBase; /* 0x00D3B124 0x00E951E4 0x00E38DA8 0x00E38DA4 0x00F56F8C 0x00F56F9C 0x00F56FA4 0x00F55C34 0x00F571FC */

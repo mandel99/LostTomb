@@ -46,12 +46,12 @@ void RepairGranaryRecords(
         BuildingRecord *b = &buildings[id];
         if (b->state != BuildingStateInUse || b->buildingType != Granary) continue;
         int32_t sum = 0;
-        for (int32_t resource = Grain; resource < 36; ++resource)
+        for (int32_t resource = Grain; resource < ResourceStorableEnd; ++resource)
             sum += b->granaryResourceStored[resource];
         const int32_t unused = 3200 - sum;
         b->granaryResourceStored[0] = (int16_t)(uint16_t)(unused < 0 ? 0 : unused);
         BuildingStorageRecord *s = &storages[b->storageId];
-        for (int32_t resource = Grain; resource < 36; ++resource) {
+        for (int32_t resource = Grain; resource < ResourceStorableEnd; ++resource) {
             RoundStorageAmount(&s->acceptAmount[resource]);
             RoundStorageAmount(&s->getAmount[resource]);
         }

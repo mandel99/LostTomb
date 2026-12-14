@@ -165,8 +165,8 @@ void ScenarioNewGameSetup(
     NativeFlagZero(context->playerInit->derivedFlag);
 
     *context->currentPlayer = 1;
-    *context->playerFlag3 = 1;
-    *context->playerFlag2 = 1;
+    *context->unusedOwnerFlag = 1;
+    *context->playerActive = 1;
     for (index = 0; index < 12; ++index)
         context->resetStepsBeforeInvasion[index](context->userData);
     ScenarioInvasionAmountsClear(context->invasionReset);
@@ -187,7 +187,7 @@ void ScenarioNewGameSetup(
     context->initializeCustomScenario(context->userData);
     *context->currentPlayer = 1;
     nameSize = TerminatedSize(context->currentPlayerName);
-    *context->playerFlag3 = 1;
+    *context->unusedOwnerFlag = 1;
     nameOffset = 0;
     while (nameSize - nameOffset >= 4) {
         const uint8_t *source = (const uint8_t *)(const void *)(
@@ -199,7 +199,7 @@ void ScenarioNewGameSetup(
         nameOffset += 4;
     }
     treasury = *context->playerTreasury;
-    *context->playerFlag2 = 1;
+    *context->playerActive = 1;
     while (nameOffset < nameSize) {
         context->playerName[nameOffset] =
             context->currentPlayerName[nameOffset];

@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "map/AccessRouting.h"
 #include "core/MemoryFill.h"
 
@@ -77,9 +78,9 @@ uint32_t MapRoutingClearFirstBlocker(AccessRepairMap *m,
             if (s->landCitizen[next] >= 0) {
                 Enqueue(s, next, distance);
                 tail = Advance(&s->queueTail);
-            } else if ((m->terrain[next] & 0x4120u) != 0) {
+            } else if ((m->terrain[next] & (TerrainFlagGarden|TerrainFlagCanal|TerrainFlagWall)) != 0) {
                 m->edges[next] |= 0x40;
-                m->terrain[next] &= 0x03052e80u;
+                m->terrain[next] &= TerrainMaskKeptOnClear;
                 m->footprints[next] &= 0xf0;
                 return 0;
             }

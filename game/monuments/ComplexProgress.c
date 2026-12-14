@@ -1,3 +1,4 @@
+#include "walker/WalkerMotionIds.h"
 #include "monuments/ProgressReports.h"
 #include "walker/WalkerActionIds.h"
 #include "walker/WalkerTypeIds.h"
@@ -38,12 +39,12 @@ static uint8_t ComplexWorker(BuildingRecord *buildings,
     w = &walkers[b->monumentWorkerId];
     if (!w->state) goto clear;
     state = w->actionState;
-    if (state == 6 || state == 7) state = w->actionStateBeforeWait;
-    if (w->type == Carpenter && (state == 9 || state == 10)) return 1;
-    if (w->type == StoneMason && (state == 9 || state == 10 || state == 11)) return 1;
-    if (w->type == Laborer && (state == 15 || state == 16 ||
-        (mausoleum ? (state >= 26 && state <= 28) :
-                     (state >= 23 && state <= 25)))) return 1;
+    if (state == WalkerActionOnFerry || state == WalkerActionWaitingForFerry) state = w->actionStateBeforeWait;
+    if (w->type == Carpenter && (state == CarpenterActionGoingToSite || state == CarpenterActionWorking)) return 1;
+    if (w->type == StoneMason && (state == StonemasonActionGoingToSite || state == StonemasonActionWaiting || state == StonemasonActionWorking)) return 1;
+    if (w->type == Laborer && (state == LaborerActionGoingToStorage || state == LaborerActionAtStorage ||
+        (mausoleum ? (state >= LaborerActionHaulingToMausoleum && state <= LaborerActionWorkingMausoleum) :
+                     (state >= LaborerActionHaulingToSunTemple && state <= LaborerActionWorkingSunTemple)))) return 1;
 clear:
     b->monumentWorkerId = 0;
     return 0;
@@ -127,7 +128,7 @@ int32_t SunTempleProgress(ComplexProgressContext *c,
 {
     const int32_t root = building - c->buildings[building].subtype;
     const uint32_t flag = (c->buildings[root].complexProgressFlags >> 1) & 1u;
-    uint32_t phase=1,missing=0,stages=0,kind1=0,kind47=0,kind8=0,special=0;
+    uint32_t phase=1,missing=0,stages=0,cornerstones=0,wallParts=0,columnParts=0,special=0;
     uint32_t cost=0,q=0,q10=0,u=0,o=0;
     int32_t globalO=0,globalQ=0,percent;
     for (int32_t i=0;i<100;++i) {
@@ -146,13 +147,13 @@ int32_t SunTempleProgress(ComplexProgressContext *c,
             else if (stage==13) phase=4;
             break;
         case 1:
-            if (!stage) {++missing;++kind1;cost+=400u;}
-            else if (stage==1) {++kind1;cost+=400u;} break;
+            if (!stage) {++missing;++cornerstones;cost+=400u;}
+            else if (stage==1) {++cornerstones;cost+=400u;} break;
         case 2:case 3:case 4:case 5:case 6:case 7:
-            if (!stage) {++missing;++kind47;cost+=400u;}
-            else if (stage==1) {++kind47;cost+=400u;} break;
+            if (!stage) {++missing;++wallParts;cost+=400u;}
+            else if (stage==1) {++wallParts;cost+=400u;} break;
         case 8:case 9:case 10:case 11:
-            if (!stage) {++missing;++kind8;} else if (stage==1) ++kind8; break;
+            if (!stage) {++missing;++columnParts;} else if (stage==1) ++columnParts; break;
         case 12:
             if (stage<=3) {
                 const uint32_t amount=stage<=1?3u:4u-stage;
@@ -163,11 +164,11 @@ int32_t SunTempleProgress(ComplexProgressContext *c,
     }
     SunTempleCountSpotWalkers(c,Carpenter,&globalO);
     SunTempleCountSpotWalkers(c,StoneMason,&globalQ);
-    percent=(int32_t)((213u-special-kind8-kind47-stages-missing)*100u)/213;
+    percent=(int32_t)((213u-special-columnParts-wallParts-stages-missing)*100u)/213;
     if (output) {
         uint32_t *out=(uint32_t *)output;
-        out[0]=phase;out[1]=missing;out[2]=stages;out[3]=kind1;out[4]=kind47;
-        out[5]=kind8;out[6]=special;out[7]=(uint32_t)globalQ+q;out[8]=q10;
+        out[0]=phase;out[1]=missing;out[2]=stages;out[3]=cornerstones;out[4]=wallParts;
+        out[5]=columnParts;out[6]=special;out[7]=(uint32_t)globalQ+q;out[8]=q10;
         out[9]=u;out[10]=(uint32_t)globalO+o;out[11]=cost;
         out[12]=(uint32_t)percent;out[13]=38000;
     }

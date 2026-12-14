@@ -1,3 +1,4 @@
+#include "religion/GodIds.h"
 #include "building/RecordLeafQueries.h"
 #include "walker/WalkerActionIds.h"
 #include <string.h>
@@ -10,7 +11,7 @@ void BuildingUpdateKingdomGroup(const BuildingKingdomBindings *c)
     const CityRecord *player = &c->players[*c->currentPlayer];
     if (player->templeComplexPlaced == 0) return;
     if (BuildingGroupIndex(c->types,
-        player->templeComplexBuildingId)==1)
+        player->templeComplexBuildingId)==Ra)
         CityRatingsChangeKingdom(c->kingdomRating,1);
 }
 

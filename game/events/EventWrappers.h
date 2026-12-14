@@ -8,7 +8,7 @@
 typedef struct EventScanContext {
     ScenarioEvent *events;           /* 0x00785D74 */
     const int32_t *eventCount;             /* 0x00785D70 */
-    uint8_t *manager;                       /* 0x00785D70 */
+    ScenarioEventObject *manager;                       /* 0x00785D70 */
     const uint32_t *editorActive;          /* 0x00605A3C */
     const int16_t *entryPointX, *entryPointY; /* 0x00784C60/0x00784C62 */
     uint8_t *invasionSearchFlag;          /* 0x0078A634 */

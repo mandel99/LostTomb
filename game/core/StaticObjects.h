@@ -1,34 +1,13 @@
 #pragma once
+#include "building/BuildingRecord.h"
+#include "commerce/EmpireQueries.h"
 #include "military/FormationRecord.h"
+#include "ui/CityMessageRecord.h"
 #include "scenario/PlayerRecord.h"
 
 #include <stdint.h>
 
 typedef struct CityRecord CityRecord;
-
-enum { EmpireRoutePoints = 50 };
-
-typedef struct EmpireRoutePoint {
-    int16_t x;
-    int16_t y;
-    uint8_t segment;
-    uint8_t pad;
-} EmpireRoutePoint;
-
-typedef struct EmpireRoute {
-    uint8_t step;
-    uint8_t reserved1[3];
-    EmpireRoutePoint *path;
-    EmpireRoutePoint points[EmpireRoutePoints];
-    int32_t pathLength;
-    int32_t pathCapacity;
-    int16_t firstObject;
-    int16_t lastObject;
-    uint8_t kind;
-    uint8_t pointCount;
-    uint8_t inUse;
-    uint8_t reserved2;
-} EmpireRoute;
 
 /* The graphics surface context 0x006DE518. One object serves three native
    roles: the screen fade (0x004D05F0 writes steps, level, jitter and mode),
@@ -64,10 +43,6 @@ typedef struct ScreenFade {
     uint8_t reserved2[4];
 } ScreenFade;
 
-typedef struct NativeRecord30 {
-    uint8_t bytes[0x30];
-} NativeRecord30;
-
 typedef struct ShipPlayerResetRecord {
     uint8_t enabled;
     uint8_t reserved[23];
@@ -91,10 +66,8 @@ void NativeFlagFromByte(
 void NativeFillOnes(uint32_t values[1140]);
 void FormationsClearTicksWithoutTarget(FormationRecord formations[49]);
 void FormationsClearRequestEvents(FormationRecord formations[49]);
-void NativeMessageWordsReset(
-    NativeRecord30 records[1000], int32_t wordOffset);
-void NativeBuildingFieldClear(
-    uint8_t *records, int32_t count, int32_t stride, int32_t byteOffset);
+void CityMessagesClearPhrases(CityMessageRecord messages[1000]);
+void BuildingsClearZooAccess(BuildingRecord buildings[BuildingRecordCount]);
 void NativePlayerSquareShowsClear(CityRecord *players);
 void NativePositiveCountersDecrement(
     int32_t counters[20]);
@@ -136,7 +109,7 @@ void NativeTenDwordsClear(uint32_t values[10]);
 int32_t NativeUndoContains(
     int32_t id, int32_t undoReady, int32_t mode,
     int32_t count, const int16_t values[525]);
-int32_t NativeEmpireFreeSlot(uint8_t *records);
+int32_t EmpireRouteFreeSlot(EmpireRoute routes[EmpireRouteCount]);
 void NativeEmpireHitIndexUpdate(
     const uint8_t *inUse, int32_t stride, int32_t *index);
 int32_t NativeMenuWidthSelect(

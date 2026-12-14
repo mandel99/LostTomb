@@ -1,6 +1,8 @@
 #pragma once
 
 #include <stdint.h>
+#include "commerce/StorageQueries.h"
+#include "building/ModelTypes.h"
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
 #include "walker/WalkerRecord.h"
@@ -17,8 +19,8 @@ typedef struct StorageDestinationOperations {
 typedef struct StorageDestinationContext {
     const BuildingRecord *buildings;            /* 0x007999D8, stride 0x108 */
     const int32_t *highestBuilding;     /* 0x0078D790 */
-    const uint8_t *storagePolicies;     /* 0x007900C2, 0xC4 per storage slot BYTE +0xC1 */
-    const int32_t *modelWorkers;        /* 0x00705EB8 DWORD, stride 0x28 by type */
+    const BuildingStorageRecord *storages; /* 0x007900B8 */
+    const BuildingModelRecord *buildingModels; /* 0x00705EA4 */
     int32_t *understaffed;               /* 0x00D05628 */
     int32_t *roadX, *roadY;            /* 0x00D3B4E4/0x00D3B4E0 */
     const int32_t *mapGridStart;       /* 0x00BCA2D8 */

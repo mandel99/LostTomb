@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "rendering/OpenTombOverlay.h"
 
 static int32_t WrapAdd(int32_t left, int32_t right)
@@ -17,7 +18,7 @@ void MapDrawOpenTombOverlayTop(
     int32_t image;
     const int32_t tile = *context->currentTile;
 
-    if ((context->terrain[tile] & UINT32_C(0x20000002)) ==
+    if ((context->terrain[tile] & TerrainMaskMonumentRock) ==
         UINT32_C(0x20000002)) {
         image = *context->waterTileImage;
         *context->activeImage = image;

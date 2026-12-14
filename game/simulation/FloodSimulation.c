@@ -1,3 +1,4 @@
+#include "religion/GodIds.h"
 #include "simulation/FloodSimulation.h"
 
 #include "building/TypeQueries.h"
@@ -76,7 +77,7 @@ int32_t FloodManagerGetFloodQuality(
     int32_t quality = settings->quality;
     if (osirisComplexCount != 0 &&
         BuildingGroupIndex(
-            buildings, osirisComplexBuildingId) == 0) {
+            buildings, osirisComplexBuildingId) == Osiris) {
         quality = (int32_t)((uint32_t)quality + 10u);
     }
     return quality > 100 ? 100 : quality;

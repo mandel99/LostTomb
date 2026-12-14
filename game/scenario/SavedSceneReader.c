@@ -7,47 +7,45 @@
 
 #include <stddef.h>
 #include <string.h>
+#include "ui/CityMessageRecord.h"
+#include "commerce/EmpireQueries.h"
 
 /* Complete C translation of Pharaoh.exe 0x004D0D40: a 44-byte city message
    of a file before version 0x88 becomes the 48-byte record. The native
    builds it on the stack, whose last two bytes it never writes; they are
    zero here. A record past the stored count is cleared. */
-typedef struct LegacyMenuMessageRecord {
-    uint32_t first;
-    int16_t kind;
-    uint16_t second;          /* widened to a DWORD */
-    int16_t message;
+typedef struct LegacyCityMessageRecord {
+    uint32_t parameter1;
+    int16_t year;
+    uint16_t parameter2;      /* widened to a DWORD */
+    int16_t type;
     int16_t sequence;
-    uint8_t read;
-    uint8_t source;
-    int16_t templateId;
-    uint8_t payload[28];      /* the first 28 payload bytes of today's record */
-} LegacyMenuMessageRecord;
+    uint8_t isRead;
+    uint8_t month;
+    int16_t phrases[MessagePhraseCount];
+} LegacyCityMessageRecord;
 
-_Static_assert(sizeof(LegacyMenuMessageRecord) == 44 &&
-    sizeof(MenuMessageRecord) == 48 &&
-    offsetof(MenuMessageRecord, templateId) == 0x10,
+_Static_assert(sizeof(LegacyCityMessageRecord) == 44,
     "city message records keep the native layouts");
 
 void CityMessageUpgradeRecord(void *record, int32_t existed)
 {
     if ((uint8_t)existed == 0) {
-        memset(record, 0, sizeof(MenuMessageRecord));
+        memset(record, 0, sizeof(CityMessageRecord));
         return;
     }
-    LegacyMenuMessageRecord old;
-    MenuMessageRecord message;
+    LegacyCityMessageRecord old;
+    CityMessageRecord message;
     memcpy(&old, record, sizeof old);
     memset(&message, 0, sizeof message);
-    message.first = old.first;
-    message.second = old.second; /* zero-extended */
-    message.kind = old.kind;
-    message.message = old.message;
+    message.parameter1 = old.parameter1;
+    message.parameter2 = old.parameter2; /* zero-extended */
+    message.year = old.year;
+    message.type = old.type;
     message.sequence = old.sequence;
-    message.read = old.read;
-    message.source = old.source;
-    message.templateId = old.templateId;
-    memcpy(message.reserved, old.payload, sizeof old.payload);
+    message.isRead = old.isRead;
+    message.month = old.month;
+    memcpy(message.phrases, old.phrases, sizeof message.phrases);
     memcpy(record, &message, sizeof message);
 }
 
@@ -163,8 +161,8 @@ void SavedSceneReaderBind(SavedSceneReader *r,
     };
     SavedSceneBindUpgrades(s, &r->upgrades);
     SavedGameBindUpgradeSteps(&r->operations, &r->upgrades);
-    r->operations.upgrade[SaveV92Monuments] = ResetMonuments;
-    r->operations.upgradeUserData[SaveV92Monuments] = r;
+    r->operations.upgrade[SaveStepMonumentFields] = ResetMonuments;
+    r->operations.upgradeUserData[SaveStepMonumentFields] = r;
     r->spots.random = in->random;
     SavedSceneBindWorkSpots(s, &r->spots);
     SavedGameBindWorkSpotSteps(&r->operations, &r->spots);
@@ -173,7 +171,7 @@ void SavedSceneReaderBind(SavedSceneReader *r,
         routeHeap ? in->routeUserData : in->io.userData,
         routeHeap ? in->routeAllocate : in->io.allocate,
         routeHeap ? in->routeFree : in->io.free,
-        (const RouteMapObject *)(const void *)s->view.empireObjects,
+        s->view.empireObjects,
         in->routeImages, in->routeImageCount};
     SavedGameBindRouteSamples(&r->operations, &r->routes);
     CompressedChunkState codec = in->compressed;
@@ -187,13 +185,13 @@ void SavedSceneReaderClose(SavedSceneReader *r)
 {
     if (r->scene == NULL) return;
     for (uint32_t i=0; i<50; ++i) {
-        EditorRoute *const route = &r->scene->view.routes[i];
-        if (route->samples != NULL) {
-            r->routes.release(r->routes.userData, route->samples);
-            route->samples = NULL;
+        EmpireRoute *const route = &r->scene->view.routes[i];
+        if (route->path != NULL) {
+            r->routes.release(r->routes.userData, route->path);
+            route->path = NULL;
         }
-        route->capacity = 0;
-        route->sampleCount = 0;
+        route->pathCapacity = 0;
+        route->pathLength = 0;
     }
     for (uint32_t i=0; i<10; ++i)
         HistoryRelease(&r->histories[i].queue, &r->historyMemory);

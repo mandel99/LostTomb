@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "building/HousingConstruction.h"
 #include "building/ConstructionCommitSupport.h"
 #include "map/SurfaceQueries.h"
@@ -9,10 +10,10 @@ static int HousingCellAllowed(const HousingConstructionContext *c,
 {
     const MapSurfaceContext *s=c->allocation->surface;
     const uint32_t flags=s->map->terrain[cell];
-    if ((flags&0x10000u)!=0) return 0;
+    if ((flags&TerrainFlagFloodplain)!=0) return 0;
     if (s->floodTiles[cell]!=NULL && s->floodTiles[cell]->isFloodplain==0)
         return 0;
-    if ((flags&0xeefed77fu)!=0) return 0;
+    if ((flags&TerrainMaskNotClear)!=0) return 0;
     if (s->blockedGrid[cell]!=0) return 0;
     return 1;
 }
@@ -21,7 +22,7 @@ static int NearbyRoad(MapSurfaceContext *s, int32_t x, int32_t y)
 {
     MapAreaCursor cursor={s->areaX,s->areaY,s->areaOffset};
     const int32_t result=MapTerrainExistsInAreaWith(
-        s->map,x,y,1,2,0x40,&cursor);
+        s->map,x,y,1,2,TerrainFlagRoad,&cursor);
     return result!=0;
 }
 
@@ -66,7 +67,7 @@ PercentageScaleStatus ConstructionBuildHousingRectangle(
                                 const int32_t x=*s->scanX;
                                 *c->placedCount=next;
                                 MapPlaceSurfaceSquare(s,(uint16_t)building,
-                                    x,*s->scanY,1,1,image,8);
+                                    x,*s->scanY,1,1,image,TerrainFlagBuilding);
                                 if (!NearbyRoad(s,*s->scanX,*s->scanY))
                                     failed=1;
                             }

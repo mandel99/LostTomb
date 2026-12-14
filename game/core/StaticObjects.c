@@ -131,25 +131,22 @@ void FormationsClearRequestEvents(FormationRecord formations[49])
 }
 
 /* Complete C translation of Pharaoh.exe 0x004D1860. */
-void NativeMessageWordsReset(
-    NativeRecord30 records[1000], int32_t wordOffset)
+void CityMessagesClearPhrases(CityMessageRecord messages[1000])
 {
     int32_t index;
     for (index = 0; index < 1000; ++index) {
-        int16_t *words = (int16_t *)(records[index].bytes + wordOffset);
-        words[-1] = -1;
-        words[0] = -1;
-        words[1] = -1;
+        messages[index].phrases[MessagePhraseBody] = -1;
+        messages[index].phrases[MessagePhraseTitle] = -1;
+        messages[index].phrases[MessagePhraseSubtitle] = -1;
     }
 }
 
 /* Complete C translation of Pharaoh.exe 0x004D4080. */
-void NativeBuildingFieldClear(
-    uint8_t *records, int32_t count, int32_t stride, int32_t byteOffset)
+void BuildingsClearZooAccess(BuildingRecord buildings[BuildingRecordCount])
 {
     int32_t index;
-    for (index = 0; index < count; ++index)
-        records[index * stride + byteOffset] = 0;
+    for (index = 0; index < BuildingRecordCount; ++index)
+        buildings[index].houseZooAccess = 0;
 }
 
 /* Complete C translation of Pharaoh.exe 0x004D40A0. */
@@ -460,12 +457,12 @@ int32_t NativeUndoContains(
 }
 
 /* Complete C translation of Pharaoh.exe 0x00407340. */
-int32_t NativeEmpireFreeSlot(uint8_t *records)
+int32_t EmpireRouteFreeSlot(EmpireRoute routes[EmpireRouteCount])
 {
     int32_t index;
-    for (index = 1; index <= 19; ++index, records += 0x144) {
-        if (records[0] < 2) records[1] = 0;
-        if (records[1] == 0) return index;
+    for (index = 1; index <= 19; ++index) {
+        if (routes[index].pointCount < 2) routes[index].inUse = 0;
+        if (routes[index].inUse == 0) return index;
     }
     return -1;
 }

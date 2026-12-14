@@ -101,7 +101,7 @@ static void TransportCounts(void *userData)
 static void Anchor(void *userData)
 {
     SceneRecords *c = userData;
-    CityFindTypeD1Anchor(c->buildings, c->anchorX, c->anchorY);
+    CityFindFestivalSquareAnchor(c->buildings, c->anchorX, c->anchorY);
 }
 
 static void HighestBuilding(void *userData)
@@ -138,7 +138,7 @@ void SavedGameBindRecordSteps(
         InitFlag, InitRouteReset, InitCleanRoutes,
         InitStatePair, InitMessageAreas,
         InitBuildingTiles, InitDestinations,
-        InitTransportCounts, InitFindD1Anchor,
+        InitTransportCounts, InitFindFestivalSquareAnchor,
         InitHighestBuilding, InitFerryPassengers,
         InitMapBounds, InitCameraBounds
     };

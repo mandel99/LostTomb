@@ -1,3 +1,4 @@
+#include "commerce/ResourceIds.h"
 #include "rendering/WalkerOverlay.h"
 #include "walker/WalkerActionIds.h"
 #include "building/BuildingTypeIds.h"
@@ -68,7 +69,7 @@ int32_t WalkerMatchesOverlay(const WalkerOverlayContext *c,int32_t id)
     case OverlayBazaarAccess:
         if(type==BazaarTrader || type==BazaarBuyer || type==DeliveryBoy || type==FishingBoat) return 1;
         if(type!=DeliveryMan) return 0;
-        return w->resourceId>=1 && w->resourceId<=8;
+        return w->resourceId>=Grain && w->resourceId<=GameMeat;
     case OverlayLabor:return type==Citizen;
     case OverlayNative:return type==IndigenousNative || type==Missionary;
     case OverlayProblems:

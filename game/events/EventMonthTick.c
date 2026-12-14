@@ -5,7 +5,7 @@
 
 void EventsMonthTick(EventMonthTickContext *c)
 {
-    ScenarioEventObject *const object = (ScenarioEventObject *)(void *)c->manager;
+    ScenarioEventObject *const object = c->manager;
     int32_t count;
 
     object->monthFlag = 0;
@@ -18,7 +18,7 @@ void EventsMonthTick(EventMonthTickContext *c)
             break;
         }
         e = &object->table.events[i];
-        if ((e->flags & 1u) == 0) {
+        if ((e->flags & EventFlagChainOnly) == 0) {
             *c->currentEventIndex = i;
             EventProcess(c->actions, e);
         }

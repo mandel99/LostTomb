@@ -13,7 +13,7 @@ typedef struct CityChromeDrawContext {
     const int32_t *spriteGroupBases; /* 0x00F55BB4, 8-byte group records */
     MenuBarFocusRecord *gameMenu, *editorMenu;
     const uint32_t *selectedMenu;
-    uint8_t *menuFlagDe0, *menuFlagDe1;
+    uint8_t *menuRedraw, *menuRedrawMode;
     uint8_t *forceRefresh;            /* 0x00E38DC8 */
     ImageButtonRecord *menuButton; /* 0x005C79C8 */
     int32_t *drawX;                   /* 0x00D3B5E0 */

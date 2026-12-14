@@ -3,13 +3,14 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "commerce/StorageQueries.h"
 #include "commerce/MarketSelection.h"
 #include "commerce/StorageSource.h"
 #include "scenario/PlayerRecord.h"
 
 typedef struct MarketStorageSearchContext {
     BuildingRecord *buildings;
-    const StorageSourceSlot *slots;   /* 0x007900BC */
+    const BuildingStorageRecord *slots; /* 0x007900B8 */
     const int32_t *slotCount;               /* 0x0078D788 */
     const CityRecord *players;                  /* 0x00EA1870 */
     const uint32_t *currentPlayer;          /* 0x00EAAC28 */

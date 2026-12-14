@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "rendering/CityTop.h"
 #include "walker/WalkerActionIds.h"
 #include "walker/WalkerMotionIds.h"
@@ -30,7 +31,7 @@ static int NeighborOccludes(CityTopContext *c,uint32_t tile)
 
         if(c->ground->walkers[id].isGhost==0){
             switch(c->ground->walkers[id].type){
-            case Charioteer:case EnemyChariot:case EnemyChariot50:case EgyptianChariot:case KingdomSoldier:return 1;
+            case Charioteer:case EnemyChariot:case BarbarianChariot:case EgyptianChariot:case KingdomSoldier:return 1;
             default:break;
             }
         }
@@ -40,9 +41,8 @@ static int NeighborOccludes(CityTopContext *c,uint32_t tile)
 }
 static int UpperIsOccluded(CityTopContext *c,uint32_t gridIndex,uint32_t alternate)
 {
-    uint32_t first,second;
-    if(alternate){first=(c->ground->neighborCells[gridIndex]);second=(c->ground->neighborCells[gridIndex+1u]);}
-    else{first=(c->ground->neighborCells[gridIndex+1u]);second=(c->ground->neighborCells[gridIndex+2u]);}
+    const uint32_t *const above=&c->ground->cells[gridIndex-CityCellAboveLeft];
+    const uint32_t first=alternate?above[0]:above[1],second=alternate?above[1]:above[2];
     if(NeighborOccludes(c,first))return 1;
     return NeighborOccludes(c,second);
 }
@@ -92,7 +92,7 @@ static void DrawBase(CityTopContext *c,uint32_t tile,uint32_t index,uint32_t alt
     if(type==Pyramid){*extra=32;c->operations->drawPyramid(c->operations->userData,image,x,y,building);}
     else if(type==AbuSimbel){
         *extra=80;
-        if((footprint!=0||((c->ground->terrain[tile])&0xeefed77fu)!=0||!UpperIsOccluded(c,index,alternate))&&
+        if((footprint!=0||((c->ground->terrain[tile])&TerrainMaskNotClear)!=0||!UpperIsOccluded(c,index,alternate))&&
            FootprintPosition(c,footprint,x,y,&px,&py))DrawTop(c,image,px,py);
         direction=(*c->orientation);
         if(((direction==WalkerDirectionTop||direction==WalkerDirectionBottom)&&((uint16_t)c->ground->buildings[building].subtype)==0)||
@@ -103,7 +103,7 @@ static void DrawBase(CityTopContext *c,uint32_t tile,uint32_t index,uint32_t alt
         if(S(image)>=S(SpriteGroupFirstImage(c->animations->groups,743)+48u)&&S(image)<S(SpriteGroupFirstImage(c->animations->groups,743)+72u)){
             ImageDraw(c->draw,image,x,y-150u);DrawTop(c,(*c->ground->currentImage),x,y-150u);
         }else{
-            if((footprint!=0||((c->ground->terrain[tile])&0xeefed77fu)!=0||!UpperIsOccluded(c,index,alternate))&&
+            if((footprint!=0||((c->ground->terrain[tile])&TerrainMaskNotClear)!=0||!UpperIsOccluded(c,index,alternate))&&
                FootprintPosition(c,footprint,x,y,&px,&py)){
                 DrawTop(c,image,px,py);
                 if(footprint==2&&(uint8_t)c->operations->isFarm(c->operations->userData,building)!=0){
@@ -181,7 +181,7 @@ static void DrawDetail(CityTopContext *c,uint32_t tile,uint32_t x,uint32_t y)
     int32_t building;
     uint16_t type,state;
     uint8_t edge;
-    if(((c->ground->terrain[tile])&0x44u)==0x44u&&(c->sprites[tile])!=0){
+    if(((c->ground->terrain[tile])&(TerrainFlagWater|TerrainFlagRoad))==(TerrainFlagWater|TerrainFlagRoad)&&(c->sprites[tile])!=0){
         ImageDraw(c->draw,(uint32_t)(c->sprites[tile])-1u+SpriteGroupFirstImage(c->animations->groups,560),x,y-(c->ground->scan->tileY[2]));return;
     }
     image=(c->ground->images[tile]);index=S(image)<S((*c->draw->imageCount))?image:0;
@@ -236,9 +236,9 @@ void CityDrawTop(CityTopContext *c,uint32_t actorParameter)
             if(S((c->ground->scan->visibleColumns)+6u)>=0)do{
                 column=(c->ground->scan->column);
                 if(S(column)>=0&&S(column)<231){
-                    index=row*231u+column;tile=(c->ground->cells[index]);(c->ground->scan->tile)=tile;
+                    index=row*CityCellsPerRow+column;tile=(c->ground->cells[index]);(c->ground->scan->tile)=tile;
                     if(S(tile)<0x0fff0000&&(((*c->ground->overlay)!=OverlayHideCliffs&&(*c->ground->alternateOverlay)==0)||
-                       ((c->ground->terrain[tile])&0x20000002u)!=0x20000002u)&&((c->ground->propertyFlags[tile])&0x40)){
+                       ((c->ground->terrain[tile])&TerrainMaskMonumentRock)!=TerrainMaskMonumentRock)&&((c->ground->propertyFlags[tile])&0x40)){
                         DrawBase(c,tile,index,alternate,x,y,&extra);row=(c->ground->scan->row);step=(c->ground->scan->tileX[2]);
                     }
                 }
@@ -250,8 +250,8 @@ void CityDrawTop(CityTopContext *c,uint32_t actorParameter)
             x+=(0xfffffffeu-step)*4u;column=(c->ground->scan->cameraColumn)-4u;(c->ground->scan->column)=column;iteration=0;
             if(S((c->ground->scan->visibleColumns)+6u)>=0)do{
                 if(S(column)>=0&&S(column)<231){
-                    tile=(c->ground->cells[row*231u+column]);(c->ground->scan->tile)=tile;
-                    if(S(tile)<0x0fff0000&&((c->ground->terrain[tile])&0xeefed77fu)!=0){
+                    tile=(c->ground->cells[row*CityCellsPerRow+column]);(c->ground->scan->tile)=tile;
+                    if(S(tile)<0x0fff0000&&((c->ground->terrain[tile])&TerrainMaskNotClear)!=0){
                         id=(int16_t)((uint16_t)c->ground->walkerIds[tile]);
                         while(id>0){
 
@@ -271,7 +271,7 @@ void CityDrawTop(CityTopContext *c,uint32_t actorParameter)
             if(S((c->ground->scan->visibleColumns)+6u)>=0)do{
                 column=(c->ground->scan->column);
                 if(S(column)>=0&&S(column)<231){
-                    tile=(c->ground->cells[c->ground->scan->row*231u+column]);(c->ground->scan->tile)=tile;
+                    tile=(c->ground->cells[c->ground->scan->row*CityCellsPerRow+column]);(c->ground->scan->tile)=tile;
                     if(S(tile)<0x0fff0000)DrawDetail(c,tile,x,y);
                 }
                 ++iteration;(c->ground->scan->column)=(c->ground->scan->column)+1u;x+=(c->ground->scan->tileX[2])+2u;
@@ -282,8 +282,8 @@ void CityDrawTop(CityTopContext *c,uint32_t actorParameter)
             x+=(0xfffffffeu-(c->ground->scan->tileX[2]))*4u;column=(c->ground->scan->cameraColumn)-4u;row=(c->ground->scan->row);(c->ground->scan->column)=column;iteration=0;
             if(S((c->ground->scan->visibleColumns)+6u)>=0)do{
                 if(S(column)>=0&&S(column)<231){
-                    tile=(c->ground->cells[row*231u+column]);(c->ground->scan->tile)=tile;
-                    if(S(tile)<0x0fff0000&&((c->ground->terrain[tile])&0xeefed77fu)==0){
+                    tile=(c->ground->cells[row*CityCellsPerRow+column]);(c->ground->scan->tile)=tile;
+                    if(S(tile)<0x0fff0000&&((c->ground->terrain[tile])&TerrainMaskNotClear)==0){
                         id=(int16_t)((uint16_t)c->ground->walkerIds[tile]);
                         while(id>0){
 

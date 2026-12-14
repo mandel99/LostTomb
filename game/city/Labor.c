@@ -8,8 +8,7 @@
 #include "building/BuildingStateIds.h"
 
 _Static_assert(sizeof(LaborCategory)==20 &&
-    sizeof(LaborTypeCategory)==20 &&
-    sizeof(LaborBuildingModel)==40 && sizeof(LaborWeight)==8,
+    sizeof(LaborWeight)==8,
     "native labor strides");
 _Static_assert(sizeof(BuildingRecord)==264 &&
     offsetof(BuildingRecord,buildingType)==0x10 &&
@@ -47,7 +46,7 @@ void CityLaborRebuildDemand(const CityLaborContext *c)
     for(uint32_t id=1;SignedDword(id)<=*c->highestBuildingId;++id){
         BuildingRecord *const building=&c->buildings[id];
         if(building->state!=BuildingStateInUse) continue;
-        int32_t group=c->typeCategories[building->buildingType].category;
+        int32_t group=c->properties[building->buildingType].laborCategory;
         if(group==0 && (uint8_t)BuildingIsFloodplainFarm(
                 c->industry,(int32_t)id)!=0) group=-1;
         ((uint8_t *)building)[0x42]=(uint8_t)(uint32_t)group;
@@ -59,7 +58,7 @@ void CityLaborRebuildDemand(const CityLaborContext *c)
         if(covered<=0) continue;
         LaborCategory *const category=&c->categories[group];
         category->demand=AddDword(category->demand,
-            c->models[building->buildingType].workers);
+            c->models[building->buildingType].laborers);
         category->covered=AddDword(category->covered,covered);
         category->buildingCount=AddDword(category->buildingCount,1);
     }
@@ -132,7 +131,7 @@ void CityLaborRebuildBuildingShares(const CityLaborContext *c)
         BuildingRecord *const building=&c->buildings[id];
         if(building->state!=BuildingStateInUse) continue;
         const int32_t group=
-            c->typeCategories[building->buildingType].category;
+            c->properties[building->buildingType].laborCategory;
         if(group==0){
             if((uint8_t)BuildingIsFloodplainFarm(c->industry,
                     (int32_t)id)!=0) continue;
@@ -168,7 +167,7 @@ void CityLaborAssignBuildings(const CityLaborContext *c,
     if(bound>=1) for(int32_t id=1;;++id){
         BuildingRecord *const b=&c->buildings[id];
         if(b->state!=BuildingStateInUse) goto nextFirst;
-        const int32_t group=c->typeCategories[b->buildingType].category;
+        const int32_t group=c->properties[b->buildingType].laborCategory;
         if((group==0 || group==1) && (uint8_t)BuildingIsFloodplainFarm(c->industry,id)!=0)
             goto nextFirst;
         if(group<0 || (group==3 && BuildingFlag38(b)!=0)) goto nextFirst;
@@ -186,10 +185,10 @@ void CityLaborAssignBuildings(const CityLaborContext *c,
         int16_t share=b->laborShare;
         if(share<=0) goto nextFirst;
         const int32_t cached=left[group];
-        if(cached==0) StoreWorkers(b,c->models[b->buildingType].workers);
+        if(cached==0) StoreWorkers(b,c->models[b->buildingType].laborers);
         else{
             int32_t amount=AdjustByPercentage(c->categories[group].allocated,share)/100;
-            const int32_t maximum=c->models[b->buildingType].workers;
+            const int32_t maximum=c->models[b->buildingType].laborers;
             if(amount>=maximum) amount=maximum;
             StoreWorkers(b,amount);
             left[group]=AddDword(cached,amount);
@@ -205,7 +204,7 @@ nextFirst:
     if(bound>=1) for(int32_t id=1;;++id){
         BuildingRecord *const b=&c->buildings[id];
         if(b->state!=BuildingStateInUse) goto nextSecond;
-        const int32_t group=c->typeCategories[b->buildingType].category;
+        const int32_t group=c->properties[b->buildingType].laborCategory;
         if(group==0){
             if((uint8_t)BuildingIsFloodplainFarm(c->industry,id)!=0) goto nextSecond;
         }else if(group<0 || group==8) goto nextSecond;
@@ -214,7 +213,7 @@ nextFirst:
             goto nextSecond;
         int16_t share=b->laborShare;
         if(share<=0 || left[group]==0) goto nextSecond;
-        const int32_t workers=b->numWorkers,maximum=c->models[b->buildingType].workers;
+        const int32_t workers=b->numWorkers,maximum=c->models[b->buildingType].laborers;
         if(workers>=maximum) goto nextSecond;
         const int32_t needed=SubtractDword(maximum,workers);
         if(needed>left[group]){

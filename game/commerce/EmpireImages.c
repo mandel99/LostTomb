@@ -42,7 +42,7 @@ void EmpireRefreshCityImageDimensions(const EmpireImagesContext *c)
         object->imageId = (uint16_t)image;
         const uint32_t index = (uint16_t)image;
         const uint32_t selected = (int32_t)index < count ? index : 0;
-        object->imageWidth = (uint16_t)c->images[selected].width;
-        object->imageHeight = (uint16_t)c->images[selected].height;
+        object->imageWidth = (int16_t)c->images[selected].width;
+        object->imageHeight = (int16_t)c->images[selected].height;
     }
 }

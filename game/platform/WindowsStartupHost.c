@@ -1,3 +1,4 @@
+#include "assets/ImageGroups.h"
 #include "platform/WindowsStartupHost.h"
 #include "ui/MenuModeIds.h"
 #include "ui/WindowIds.h"
@@ -37,11 +38,6 @@
 #include "assets/ImageDrawTypeIds.h"
 
 enum {
-    ImageGroupPanelButton = 284,
-    ImageGroupPlayerBackground = 29,
-    ImageGroupOuterPanel = 401,
-    ImageGroupInnerPanel = 402,
-    ImageGroupButtonBorder = 443,
     GeneralLibraryIndex = 3,
     GeneralSystemImageCount = 200,
     /* Pharaoh_General.sg3 group 401 / 402 after its 200 system images. */
@@ -1304,9 +1300,9 @@ void WindowsStartupHostDrawEndPicture(
         const FullscreenImageOperations operations = {
             host, EndPictureClear, DrawMenuImage
         };
-        if (windowId == WindowEndPicture1) FullscreenImageE4Draw(&state, &operations);
-        else if (windowId == WindowEndPicture2) FullscreenImageDcDraw(&state, &operations);
-        else FullscreenImageD4Draw(&state, &operations);
+        if (windowId == WindowEndPicture1) FirstEndPictureDraw(&state, &operations);
+        else if (windowId == WindowEndPicture2) SecondEndPictureDraw(&state, &operations);
+        else ThirdEndPictureDraw(&state, &operations);
     }
     host->graphics.redrawRequested = 0;
 }
@@ -1452,7 +1448,7 @@ void WindowsStartupHostDrawCustomMapList(
             if (eventCount < 0) eventCount = 0;
             if (eventCount > 150) eventCount = 150;
             ratingInput.events =
-                (const MapSelectionRatingEvent *)(const void *)
+                (const ScenarioEvent *)(const void *)
                     (selection->preview.events + sizeof(int32_t));
             ratingInput.eventCount = eventCount;
             ratingInput.godSettings =
@@ -2567,10 +2563,10 @@ ApplicationConfigurationResult WindowsStartupHostLoad(
     host->textCatalog.mediaText = &host->textStorage.mediaText;
     host->textContext.catalog = &host->textCatalog;
     host->textSelection.catalog = &host->textCatalog;
-    host->defaultNames.group9Entry5 = host->defaultName1;
-    host->defaultNames.group9Entry6FirstCopy = host->defaultName2;
-    host->defaultNames.group9Entry6SecondCopy = host->defaultName3;
-    host->defaultNames.group9Entry7 = host->defaultName4;
+    host->defaultNames.playerName = host->defaultName1;
+    host->defaultNames.firstFileName = host->defaultName2;
+    host->defaultNames.secondFileName = host->defaultName3;
+    host->defaultNames.mapName = host->defaultName4;
 
     host->configuration.settings = &host->settingsContext;
     host->configuration.texts = &host->textContext;

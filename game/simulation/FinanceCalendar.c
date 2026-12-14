@@ -1,3 +1,4 @@
+#include "religion/GodIds.h"
 #include "simulation/FinanceCalendar.h"
 
 #include <stddef.h>
@@ -59,7 +60,7 @@ void FinancePayMonthlyInterest(FinanceLedger *ledger,
     uint32_t monthly;
 
     if (specialBuildingCount != 0u &&
-        BuildingGroupIndex(buildings, specialBuildingId) == 1) {
+        BuildingGroupIndex(buildings, specialBuildingId) == Ra) {
         rate -= 5u;
         if ((int32_t)rate < 0) rate = 0;
     }

@@ -6,8 +6,8 @@ typedef struct ResourceAvailableContext {
     void *userData;
     uint32_t (*sells)(void *, int32_t resource);        /* 0x00443A80 any city sells */
     uint32_t (*canGet)(void *, int32_t resource);      /* 0x00443820 our city can get */
-    const int16_t *allowResource0a;                   /* 0x00784D32 */
-    const int16_t *allowResource1c;                   /* 0x00784D34 */
+    const int16_t *allowWeaponsmith;                   /* 0x00784D32 */
+    const int16_t *allowChariotMaker;                   /* 0x00784D34 */
 } ResourceAvailableContext;
 
 /* Complete typed C translation of Pharaoh.exe 0x00442870: whether

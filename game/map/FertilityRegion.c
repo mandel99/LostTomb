@@ -23,7 +23,7 @@ void MapFertilityRefreshRegion(const FertilityRegionContext *c,int32_t x0,int32_
             if(f) {
                 if(f->isFloodplain) value=X87I32MultiplyPair(f->list->depth,c->floodScale,c->finalScale);
             } else if(c->terrain[tile]&TerrainFlagMeadow) {
-                int32_t score=MapRingTerrainScore800(c->rings,c->terrain,x,y,4);
+                int32_t score=MapRingMeadowScore(c->rings,c->terrain,x,y,4);
                 int32_t image=X87I32MultiplyPair(score,c->scoreScale,&one);
                 c->images[tile]=*c->imageBase+(uint32_t)image;
                 value=X87I32MultiplyPair((int32_t)((uint32_t)image+1u),c->imageScale,c->finalScale);

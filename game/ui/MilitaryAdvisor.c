@@ -1,4 +1,5 @@
 /* Military advisor page and its scenario request scan. */
+#include "events/EventActions.h"
 #include "ui/MilitaryAdvisor.h"
 
 #include <stddef.h>
@@ -14,59 +15,44 @@
 
 enum { RequestMilitary = 0x25 };
 
-/* Route records 0x007770F0: the advisors read only the kind BYTE. */
-typedef struct MilitaryRouteRecord {
-    uint8_t kind;
-    uint8_t reserved[0x143];
-} MilitaryRouteRecord;
-
-_Static_assert(sizeof(MilitaryRouteRecord) == 0x144, "route record stride");
-
-static const ScenarioEvent *RequestRecord(const uint8_t *q)
+static int RequestGoesBySea(const EmpireRoute *routes, int32_t route)
 {
-    return (const ScenarioEvent *)(const void *)q;
-}
-
-
-static int CityIsKind2(const uint8_t *cities, int32_t city)
-{
-    return city >= 0 && city < 0x32 &&
-        ((const MilitaryRouteRecord *)(const void *)cities)[city].kind == 2;
+    return route >= 0 && route < 0x32 && routes[route].kind == EmpireRouteSea;
 }
 
 /* A separate native procedure that 0x00521A60 calls. */
 __declspec(noinline) void MilitaryRequestsScan(const RequestListOperations *r,
-    const uint8_t *cities, int32_t *firstOther, int32_t *firstKind2,
-    int32_t *countOther, int32_t *countKind2)
+    const EmpireRoute *routes, int32_t *firstByLand, int32_t *firstBySea,
+    int32_t *countByLand, int32_t *countBySea)
 {
-    *firstOther = -1;
-    *firstKind2 = -1;
-    *countOther = 0;
-    *countKind2 = 0;
-    for (const uint8_t *q = r->next(r->userData, 0); q != 0; q = r->next(r->userData, q)) {
-        int32_t city;
+    *firstByLand = -1;
+    *firstBySea = -1;
+    *countByLand = 0;
+    *countBySea = 0;
+    for (const ScenarioEvent *q = r->next(r->userData, 0); q != 0; q = r->next(r->userData, q)) {
+        int32_t route;
         if (r->isEnabled(r->userData, q) == 0 ||
-            RequestRecord(q)->itemRuntimeValue != RequestMilitary) continue;
-        city = RequestRecord(q)->routeRuntimeValue;
-        if (city < 0 || city >= 0x32) continue;
-        if (((const MilitaryRouteRecord *)(const void *)cities)[city].kind == 2) {
-            if (*firstKind2 < 0) *firstKind2 = RequestRecord(q)->id;
-            ++*countKind2;
+            q->itemRuntimeValue != RequestMilitary) continue;
+        route = q->routeRuntimeValue;
+        if (route < 0 || route >= 0x32) continue;
+        if (routes[route].kind == EmpireRouteSea) {
+            if (*firstBySea < 0) *firstBySea = q->id;
+            ++*countBySea;
         } else {
-            if (*firstOther < 0) *firstOther = RequestRecord(q)->id;
-            ++*countOther;
+            if (*firstByLand < 0) *firstByLand = q->id;
+            ++*countByLand;
         }
     }
 }
 
 __declspec(noinline) void MilitaryRequestsPresent(const RequestListOperations *r,
-    const uint8_t *cities, uint8_t *anyOther, uint8_t *anyKind2)
+    const EmpireRoute *routes, uint8_t *anyByLand, uint8_t *anyBySea)
 {
-    int32_t firstOther, firstKind2, countOther, countKind2;
-    MilitaryRequestsScan(r, cities, &firstOther, &firstKind2, &countOther,
-        &countKind2);
-    *anyOther = countOther > 0;
-    *anyKind2 = countKind2 > 0;
+    int32_t firstByLand, firstBySea, countByLand, countBySea;
+    MilitaryRequestsScan(r, routes, &firstByLand, &firstBySea, &countByLand,
+        &countBySea);
+    *anyByLand = countByLand > 0;
+    *anyBySea = countBySea > 0;
 }
 
 #define OX (*g->originX)
@@ -96,61 +82,61 @@ static void Border(const MilitaryAdvisorContext *c, int32_t x, int32_t y)
 }
 
 typedef struct MilitaryBattleFlags {
-    uint8_t fightOther, fightKind2, siegeOther, siegeKind2;
+    uint8_t fightByLand, fightBySea, siegeByLand, siegeBySea;
 } MilitaryBattleFlags;
 
 /* Unfiltered request scan right after 0x00521A60: state 5 = battle, 6/7 =
    siege, split by city kind. */
 static MilitaryBattleFlags ScanBattles(const MilitaryAdvisorContext *c)
 {
-    uint8_t fightOther = 0, fightKind2 = 0, siegeOther = 0, siegeKind2 = 0;
+    uint8_t fightByLand = 0, fightBySea = 0, siegeByLand = 0, siegeBySea = 0;
     MilitaryBattleFlags flags;
-    for (const uint8_t *q = c->requests->next(c->requests->userData, 0); q != 0;
+    for (const ScenarioEvent *q = c->requests->next(c->requests->userData, 0); q != 0;
          q = c->requests->next(c->requests->userData, q)) {
-        int kind2;
+        int bySea;
         int16_t state;
-        if (RequestRecord(q)->itemRuntimeValue != RequestMilitary) continue;
-        kind2 = CityIsKind2(c->cities, RequestRecord(q)->routeRuntimeValue);
-        state = RequestRecord(q)->state;
-        if (state == 5) {
-            if (kind2) fightKind2 = 1; else fightOther = 1;
+        if (q->itemRuntimeValue != RequestMilitary) continue;
+        bySea = RequestGoesBySea(c->routes, q->routeRuntimeValue);
+        state = q->state;
+        if (state == RequestReceived) {
+            if (bySea) fightBySea = 1; else fightByLand = 1;
         }
-        if (state == 6 || state == 7) {
-            if (kind2) siegeKind2 = 1; else siegeOther = 1;
+        if (state == RequestTroopsReturn || state == RequestTroopsReturnTooLate) {
+            if (bySea) siegeBySea = 1; else siegeByLand = 1;
         }
     }
-    flags.fightOther = fightOther;
-    flags.fightKind2 = fightKind2;
-    flags.siegeOther = siegeOther;
-    flags.siegeKind2 = siegeKind2;
+    flags.fightByLand = fightByLand;
+    flags.fightBySea = fightBySea;
+    flags.siegeByLand = siegeByLand;
+    flags.siegeBySea = siegeBySea;
     return flags;
 }
 
 /* The battle line at y+0x184. */
 static void DrawBattleLine(const MilitaryAdvisorContext *c,
-    MilitaryBattleFlags f, uint8_t anyOther, uint8_t anyKind2)
+    MilitaryBattleFlags f, uint8_t anyByLand, uint8_t anyBySea)
 {
     const WindowGlobals *g = c->g;
     const WindowDrawOperations *o = c->o;
-    const uint8_t fightOther = f.fightOther, fightKind2 = f.fightKind2;
-    const uint8_t siegeOther = f.siegeOther, siegeKind2 = f.siegeKind2;
+    const uint8_t fightByLand = f.fightByLand, fightBySea = f.fightBySea;
+    const uint8_t siegeByLand = f.siegeByLand, siegeBySea = f.siegeBySea;
     int32_t entry;
     o->sprite(o->userData, *c->bulletImage, PX + 0x32, PY + 0x185);
-    entry = siegeOther ? 0x0f : siegeKind2 ? 0x1c : fightOther ? 0x0e : fightKind2 ? 0x1b :
-        anyOther ? 0x0d : anyKind2 ? 0x1a : 0x0c;
+    entry = siegeByLand ? 0x0f : siegeBySea ? 0x1c : fightByLand ? 0x0e : fightBySea ? 0x1b :
+        anyByLand ? 0x0d : anyBySea ? 0x1a : 0x0c;
     o->text(o->userData, 0x33, entry, PX + 0x46, PY + 0x184, g->fonts[FontNormal], 0,
         OX, OY);
 }
 
 static void DrawFormationRow(const MilitaryAdvisorContext *c, int32_t formation,
-    int32_t row, uint8_t anyOther, uint8_t anyKind2)
+    int32_t row, uint8_t anyByLand, uint8_t anyBySea)
 {
     const WindowGlobals *g = c->g;
     const WindowDrawOperations *o = c->o;
     void *u = o->userData;
     FormationRecord *const f = c->formations + formation;
     const int32_t onShip = c->formationOnShip(c->userData, formation);
-    const int32_t small = g->fonts[FontF94];
+    const int32_t small = g->fonts[FontAlternate];
     const int16_t type = f->walkerType;
     int32_t entry;
     o->sprite(u, f->legionId + (onShip == 0 ? *c->standardImage : *c->shipStandardImage), PX + 0x30,
@@ -168,7 +154,7 @@ static void DrawFormationRow(const MilitaryAdvisorContext *c, int32_t formation,
         Border(c, PX + 500, row + 0x53 + PY);
         o->sprite(u, *c->buttonImage + (f->isAtFort == 0 ? 1 : 2), PX + 0x1f7, row + 0x56 + PY);
         Border(c, PX + 0x230, row + 0x53 + PY);
-        if ((onShip != 0 ? anyKind2 : anyOther) == 0) {
+        if ((onShip != 0 ? anyBySea : anyByLand) == 0) {
             f->empireService = 0;
             o->sprite(u, *c->buttonImage + 5, PX + 0x233, row + 0x56 + PY);
         } else {
@@ -188,7 +174,7 @@ void MilitaryAdvisorDraw(const MilitaryAdvisorContext *c)
     void *u = o->userData;
     const int32_t normal = g->fonts[FontNormal];
     const int32_t step = 5 - *g->openTicks;
-    uint8_t anyOther, anyKind2;
+    uint8_t anyByLand, anyBySea;
     MilitaryBattleFlags battles;
     int32_t line;
     PX = OX;
@@ -212,7 +198,7 @@ void MilitaryAdvisorDraw(const MilitaryAdvisorContext *c)
     o->text(u, 0x33, 0x12, PX + 0x14a, PY + 0x3a, normal, 0, OX, OY);
     o->text(u, 0x8a, 0x24, PX + 0xfa, PY + 0x3a, normal, 0, OX, OY);
     *c->formationCount = c->activeFormationCount(c->userData);
-    MilitaryRequestsPresent(c->requests, c->cities, &anyOther, &anyKind2);
+    MilitaryRequestsPresent(c->requests, c->routes, &anyByLand, &anyBySea);
     battles = ScanBattles(c);
     if (*c->formationCount < 1) {
         o->sprite(u, *c->bulletImage, PX + 0x32, PY + 0x167);
@@ -228,16 +214,16 @@ void MilitaryAdvisorDraw(const MilitaryAdvisorContext *c)
         o->sprite(u, *c->bulletImage, PX + 0x32, PY + 0x171);
         o->text(u, 0x33, ThreatEntry(c), PX + 0x46, PY + 0x170, normal, 0, OX, OY);
     }
-    DrawBattleLine(c, battles, anyOther, anyKind2);
+    DrawBattleLine(c, battles, anyByLand, anyBySea);
     o->innerPanel(u, PX + 0x20, PY + 0x46, 0x24, 0x11, OX, OY);
     if (*c->formationCount < 1) {
         c->multiline(c->userData, 0x33, 0x10, PX + 0x40, PY + 200, 0x1f0,
-            g->fonts[FontF94], 0, OX, OY);
+            g->fonts[FontAlternate], 0, OX, OY);
     } else {
         line = 0;
         for (int32_t i = 0; i < *c->formationCount; line += 0x2c)
-            DrawFormationRow(c, c->nthActiveFormation(c->userData, ++i), line, anyOther,
-                anyKind2);
+            DrawFormationRow(c, c->nthActiveFormation(c->userData, ++i), line, anyByLand,
+                anyBySea);
     }
     o->sprite(u, *c->footerImage + 1, PX + 0x214, PY + 0x15b);
 }
@@ -248,14 +234,14 @@ void MilitaryAdvisorDrawForeground(const MilitaryAdvisorContext *c)
     const WindowDrawOperations *o = c->o;
     void *u = o->userData;
     const int32_t normal = g->fonts[FontNormal];
-    uint8_t anyOther, anyKind2, recall = 0;
+    uint8_t anyByLand, anyBySea, recall = 0;
     if (5 - *g->openTicks > 0) return;
     PX = OX;
     PY = OY;
     *g->panelWidth = 0x28;
     *g->panelHeight = 0x1a;
     *c->formationCount = c->activeFormationCount(c->userData);
-    MilitaryRequestsPresent(c->requests, c->cities, &anyOther, &anyKind2);
+    MilitaryRequestsPresent(c->requests, c->routes, &anyByLand, &anyBySea);
     for (int32_t i = 0, focus = 2, row = 0; i < *c->formationCount; focus += 3, row += 0x2c) {
         const int32_t formation = c->nthActiveFormation(c->userData, ++i);
         const FormationRecord *f = c->formations +
@@ -266,7 +252,7 @@ void MilitaryAdvisorDrawForeground(const MilitaryAdvisorContext *c)
         o->border(u, 0, PX + 500, row + 0x53 + PY, 0x1e, 0x1e, *g->focus == focus, OX, OY);
         onShip = c->formationOnShip(c->userData, formation);
         o->border(u, 0, PX + 0x230, row + 0x53 + PY, 0x1e, 0x1e,
-            (onShip != 0 ? anyKind2 : anyOther) != 0 && *g->focus == focus + 1, OX, OY);
+            (onShip != 0 ? anyBySea : anyByLand) != 0 && *g->focus == focus + 1, OX, OY);
         if (f->empireService != 0) recall = 1;
     }
     o->borderRect(u, 0, c->returnRect, *g->focus == 0x13, 0, 0);
@@ -299,13 +285,13 @@ uint8_t NavyAdvisorShipIsDocked(const MilitaryAdvisorContext *c,
 }
 
 static void DrawShipRow(const MilitaryAdvisorContext *c, int32_t walker, int32_t row,
-    uint8_t anyKind2)
+    uint8_t anyBySea)
 {
     const WindowGlobals *g = c->g;
     const WindowDrawOperations *o = c->o;
     void *u = o->userData;
     WalkerRecord *const w = c->walkers + walker;
-    const int32_t small = g->fonts[FontF94];
+    const int32_t small = g->fonts[FontAlternate];
     o->sprite(u, *c->shipImage, PX + 0x30, row + 0x52 + PY);
     o->text(u, 0x33, 0x14, PX + 100, row + 0x53 + PY, g->fonts[FontHeading], 0, OX, OY);
     o->centered(u, 0xb8, c->crewText(c->userData, walker), PX + 0x8c, row + 0x5b + PY, 0x96,
@@ -318,7 +304,7 @@ static void DrawShipRow(const MilitaryAdvisorContext *c, int32_t walker, int32_t
             (NavyAdvisorShipIsDocked(c, walker) == 0 ? 1 : 2),
             PX + 0x1f7, row + 0x56 + PY);
         Border(c, PX + 0x230, row + 0x53 + PY);
-        if (anyKind2 == 0) {
+        if (anyBySea == 0) {
             w->kingdomService = 0;
             o->sprite(u, *c->buttonImage + 5, PX + 0x233, row + 0x56 + PY);
         } else {
@@ -338,7 +324,7 @@ void NavyAdvisorDraw(const MilitaryAdvisorContext *c)
     void *u = o->userData;
     const int32_t normal = g->fonts[FontNormal];
     const int32_t step = 5 - *g->openTicks;
-    uint8_t anyOther, anyKind2;
+    uint8_t anyByLand, anyBySea;
     MilitaryBattleFlags battles;
     PX = OX;
     PY = OY;
@@ -361,7 +347,7 @@ void NavyAdvisorDraw(const MilitaryAdvisorContext *c)
     o->text(u, 0x33, 0x17, PX + 300, PY + 0x3a, normal, 0, OX, OY);
     o->text(u, 0x33, 0x18, PX + 0xaa, PY + 0x3a, normal, 0, OX, OY);
     *c->shipCount = Player(c)->militaryCounts[PlayerCountWarships];
-    MilitaryRequestsPresent(c->requests, c->cities, &anyOther, &anyKind2);
+    MilitaryRequestsPresent(c->requests, c->routes, &anyByLand, &anyBySea);
     battles = ScanBattles(c);
     if (*c->shipCount < 1) {
         o->sprite(u, *c->bulletImage, PX + 0x32, PY + 0x167);
@@ -379,14 +365,14 @@ void NavyAdvisorDraw(const MilitaryAdvisorContext *c)
         o->sprite(u, *c->bulletImage, PX + 0x32, PY + 0x171);
         o->text(u, 0x33, ThreatEntry(c), PX + 0x46, PY + 0x170, normal, 0, OX, OY);
     }
-    DrawBattleLine(c, battles, anyOther, anyKind2);
+    DrawBattleLine(c, battles, anyByLand, anyBySea);
     o->innerPanel(u, PX + 0x20, PY + 0x46, 0x24, 0x11, OX, OY);
     if (*c->shipCount < 1) {
         c->multiline(c->userData, 0x33, 0x19, PX + 0x40, PY + 200, 0x1f0,
-            g->fonts[FontF94], 0, OX, OY);
+            g->fonts[FontAlternate], 0, OX, OY);
     } else {
         for (int32_t i = 0, row = 0; i < *c->shipCount; row += 0x2c)
-            DrawShipRow(c, c->nthShip(c->userData, ++i), row, anyKind2);
+            DrawShipRow(c, c->nthShip(c->userData, ++i), row, anyBySea);
     }
     o->sprite(u, *c->footerImage, PX + 0x214, PY + 0x15b);
 }
@@ -397,14 +383,14 @@ void NavyAdvisorDrawForeground(const MilitaryAdvisorContext *c)
     const WindowDrawOperations *o = c->o;
     void *u = o->userData;
     const int32_t normal = g->fonts[FontNormal];
-    uint8_t anyOther, anyKind2, recall = 0;
+    uint8_t anyByLand, anyBySea, recall = 0;
     if (5 - *g->openTicks > 0) return;
     PX = OX;
     PY = OY;
     *c->shipCount = Player(c)->militaryCounts[PlayerCountWarships];
     *g->panelWidth = 0x28;
     *g->panelHeight = 0x1a;
-    MilitaryRequestsPresent(c->requests, c->cities, &anyOther, &anyKind2);
+    MilitaryRequestsPresent(c->requests, c->routes, &anyByLand, &anyBySea);
     for (int32_t i = 0, focus = 2, row = 0; i < *c->shipCount; focus += 3, row += 0x2c) {
         const int32_t walker = c->nthShip(c->userData, ++i);
         const WalkerRecord *w = c->walkers +
@@ -414,7 +400,7 @@ void NavyAdvisorDrawForeground(const MilitaryAdvisorContext *c)
         if (w->kingdomService != 0) recall = 1;
         o->border(u, 0, PX + 500, row + 0x53 + PY, 0x1e, 0x1e, *g->focus == focus, OX, OY);
         o->border(u, 0, PX + 0x230, row + 0x53 + PY, 0x1e, 0x1e,
-            anyKind2 != 0 && *g->focus == focus + 1, OX, OY);
+            anyBySea != 0 && *g->focus == focus + 1, OX, OY);
     }
     o->borderRect(u, 0, c->navyReturnRect, *g->focus == 0x13, 0, 0);
     if (recall) {

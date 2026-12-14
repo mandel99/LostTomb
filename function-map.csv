@@ -11,7 +11,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004015A0,AbuSimbelPlace,game/monuments/MonumentObjects.c,game/monuments/MonumentObjects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,scratch-unbound 64
 0x004017A0,MonumentUpdateImageParts,game/monuments/ImageUpdates.c,game/monuments/ImageUpdates.h,translated,,equal,33/33 (7 both fault),2026-12-07,
 0x00401800,AbuSimbelQueryImage,game/monuments/ImageQueries.c,game/monuments/ImageQueries.h,translated,,equal,200/200,2026-12-12,scratch-unbound 61
-0x00401AF0,MonumentEntranceOffset6Minus8,game/monuments/Stages.c,game/monuments/Stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
+0x00401AF0,AbuSimbelEntranceTile,game/monuments/Stages.c,game/monuments/Stages.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
 0x00401B40,AbuSimbelMonumentWorkerActive,game/monuments/BaseProgress.c,game/building/TypeQueries.h,translated,,equal,80/80,2026-12-09,
 0x00401BE0,AbuSimbelAdvanceStage,game/monuments/Stages.c,game/monuments/Stages.h,translated,,equal,40/40,2026-12-08,
 0x00401D30,NativeMonumentStageNoop,game/core/StaticObjects.c,game/core/StaticObjects.h,translated,,equal,60/60,2026-12-06,
@@ -130,7 +130,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00407290,SmallButtonAdvisorHelp,game/ui/SmallButtonCallbacks.c,game/ui/SmallButtonCallbacks.h,translated,,equal,50/50,2026-12-09,
 0x004072C0,CityTopMenuHelp,game/ui/CityInputActions.c,game/ui/CityInputActions.h,translated,,equal,60/60,2026-12-08,scratch-unbound 10
 0x00407320,CityButtonMessageHelp,game/ui/CityIngameDispatch.c,game/ui/CityIngameDispatch.h,complete-C-algorithm,,equal,30/30,2026-12-08,scratch-unbound 28
-0x00407340,NativeEmpireFreeSlot,game/core/StaticObjects.c,game/core/StaticObjects.h,complete-C,,equal,40/40,2026-12-05,
+0x00407340,EmpireRouteFreeSlot,game/core/StaticObjects.c,game/core/StaticObjects.h,complete-C,,equal,40/40,2026-12-05,
 0x00407370,EmpireEditorTool,game/ui/EmpireObjectPlace.c,game/ui/EmpireObjectPlace.h,translated,,equal,200/200,2026-12-12,
 0x004074C0,EmpireEditorLoad,game/ui/EmpireObjectPlace.c,game/ui/EmpireObjectPlace.h,translated,,equal,80/80,2026-12-09,
 0x004074E0,EmpireEditorStepImage,game/ui/EmpireObjectPlace.c,game/ui/EmpireObjectPlace.h,translated,,equal,200/200,2026-12-12,
@@ -439,9 +439,9 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00417B40,TutorialUpdateMissionMessages,game/scenario/TutorialMessages.c,game/scenario/TutorialMessages.h,translated,,equal,60/60,2026-12-08,scratch-unbound 14
 0x00417DD0,SettingsStartCampaign,game/scenario/CampaignStart.c,game/scenario/CampaignStart.h,translated,,equal,181/181 (19 both fault),2026-12-12,
 0x00417E70,MissionBriefingSetStarted,game/ui/Briefing.c,game/ui/Briefing.h,translated,,equal,60/60,2026-12-08,
-0x00417E80,FullscreenImageE4Draw,game/ui/FullscreenImages.c,game/ui/FullscreenImages.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
-0x00417EB0,FullscreenImageDcDraw,game/ui/FullscreenImages.c,game/ui/FullscreenImages.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
-0x00417EE0,FullscreenImageD4Draw,game/ui/FullscreenImages.c,game/ui/FullscreenImages.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
+0x00417E80,FirstEndPictureDraw,game/ui/FullscreenImages.c,game/ui/FullscreenImages.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
+0x00417EB0,SecondEndPictureDraw,game/ui/FullscreenImages.c,game/ui/FullscreenImages.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
+0x00417EE0,ThirdEndPictureDraw,game/ui/FullscreenImages.c,game/ui/FullscreenImages.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x00417F10,NoticeScreenDraw,game/ui/NoticeScreen.c,game/ui/NoticeScreen.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,40/40,2026-12-05,
 0x00417FF0,FrontMenuDispatchAction,game/ui/FrontMenuAction.c,game/ui/FrontMenuAction.h,translated,,equal,40/40,2026-12-10,"actions 0, 2, 3 and out-of-range values are equal; actions 1 and 4 call the Win32 imports directly (0x00418026 ShowWindow(SW_MINIMIZE) + ShellExecuteA(""open"", ""www.gog.com"", SW_SHOW); 0x00418092 PostMessageA(WM_KEYDOWN, VK_ESCAPE)), which the C reaches through the host callbacks front_menu_show_support and front_menu_request_exit with the same arguments"
 0x004180C0,FrontMenuDraw,game/ui/MainMenu.c,game/ui/MainMenu.h,translated,,equal,60/60,2026-12-12,scratch-unbound 1
@@ -1291,8 +1291,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00460FB0,ShipwrightBoatNeeded,game/military/ShipwrightDemand.c,game/military/ShipwrightDemand.h,complete-C-algorithm,,equal,60/60,2026-12-05,
 0x004611D0,StorageChooseWanted,game/commerce/StorageQueries.c,game/commerce/StorageQueries.h,translated,,equal,60/60,2026-12-06,
 0x004612C0,GuildSpawnMonumentWorker,game/monuments/GuildSpawners.c,game/monuments/GuildSpawners.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,
-0x00461490,GuildSpawnWalker51,game/monuments/GuildSpawners.c,game/monuments/GuildSpawners.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,
-0x004615D0,GuildSpawnWalker50,game/monuments/GuildSpawners.c,game/monuments/GuildSpawners.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,
+0x00461490,GuildSpawnStonemason,game/monuments/GuildSpawners.c,game/monuments/GuildSpawners.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,
+0x004615D0,GuildSpawnBricklayer,game/monuments/GuildSpawners.c,game/monuments/GuildSpawners.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,
 0x00461720,GuildSpawnArtisan,game/monuments/GuildSpawners.c,game/monuments/GuildSpawners.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,
 0x00461950,UniqueBuildingSpawnCelebrants,game/religion/GodDispatch.c,game/religion/GodEffects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,22/22 (8 both fault),2026-12-08,scratch-unbound 778
 0x00461B20,UniqueBuildingSpawnCelebrant,game/religion/GodDispatch.c,game/religion/GodEffects.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-08,scratch-unbound 778
@@ -1325,7 +1325,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00469D50,CriminalsRobbersHaveTarget,game/population/Criminals.c,game/population/Criminals.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,21/21 (179 both fault),2026-12-11,
 0x00469E40,CriminalsSpawn,game/population/Criminals.c,game/population/Criminals.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,
 0x00469F80,CityDestroyFirstOfType,game/city/CellCollapse.c,game/city/CellCollapse.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,151/151 (49 both fault),2026-12-12,
-0x0046A060,BuildingResetTick47Counters,game/building/TickCounters.c,game/building/TickCounters.h,translated,,equal,60/60,2026-12-07,
+0x0046A060,BuildingResetMaintenanceCounters,game/building/TickCounters.c,game/building/TickCounters.h,translated,,equal,60/60,2026-12-07,
 0x0046A080,NativeTenDwordsClear,game/core/StaticObjects.c,game/core/StaticObjects.h,translated,,equal,60/60,2026-12-07,
 0x0046A0C0,MapDesirabilityRebuildBuildings,game/map/DesirabilityRebuild.c,game/map/DesirabilityRebuild.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,
 0x0046A140,MapDesirabilityAddTerrain,game/map/DesirabilityRebuild.c,game/map/DesirabilityRebuild.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,
@@ -1378,7 +1378,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0046F030,CityUndoFerryResetLinks,game/ui/CityUndoLive.c,game/ui/CityUndoLive.h,complete-C-algorithm,,equal,29/29 (31 both fault),2026-12-06,
 0x0046F120,FerryPathsClearAll,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,,equal,60/60,2026-12-07,
 0x0046F140,FerryPathAllocate,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,,equal,60/60,2026-12-07,
-0x0046F190,BuildingCountActiveTypeB6,game/building/TypeQueries.c,game/building/TypeQueries.h,translated,,equal,35/35 (25 both fault),2026-12-07,
+0x0046F190,BuildingCountActiveWarshipWharves,game/building/TypeQueries.c,game/building/TypeQueries.h,translated,,equal,35/35 (25 both fault),2026-12-07,
 0x0046F1C0,BuildingHouseTaxIncome,game/building/TypeQueries.c,game/building/TypeQueries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,200/200,2026-12-12,
 0x0046F200,MonumentCheckCompletionLive,game/monuments/CompletionLive.c,game/monuments/CompletionLive.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,scratch-unbound 21
 0x0046F7B0,MapGridInitialize,game/map/SceneGrid.c,game/map/SceneGrid.h,translated,,equal,40/40,2026-12-07,
@@ -1550,7 +1550,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00480460,MapHasRoadAccessTempleComplex,game/map/RoadAccess.c,game/map/RoadAccess.h,translated,,equal,200/200,2026-12-12,
 0x004806A0,MapHasRoadAccessGranary,game/map/TerrainQueries.c,game/map/TerrainQueries.h,translated,,equal,60/60,2026-12-06,
 0x004806C0,MapWaterTileNextTo,game/map/FerryRouting.c,game/map/FerryRouting.h,translated,,equal,60/60,2026-12-06,
-0x00480770,MapPatternHasMask4000,game/map/TerrainQueries.c,game/map/TerrainQueries.h,translated,finite_Ghidra_pcode_native_C_compared,equal,34/34 (26 both fault),2026-12-05,
+0x00480770,MapPatternHasWall,game/map/TerrainQueries.c,game/map/TerrainQueries.h,translated,finite_Ghidra_pcode_native_C_compared,equal,34/34 (26 both fault),2026-12-05,
 0x004807D0,MapFindPermittedNeighbor,game/map/WaterTargets.c,game/map/NativeLeafQueries.h,complete-C,"1135 pinned Ghidra instructions across15 leaves; live signatures/pseudocode, actual wid...",equal,60/60,2026-12-06,
 0x00480860,DockRegistryIndex,game/building/TypeQueries.c,game/building/TypeQueries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,29/29 (31 both fault),2026-12-05,
 0x004808A0,DockClaimPosition,game/map/WaterTargets.c,game/map/NativeLeafQueries.h,complete-C,"1135 pinned Ghidra instructions across15 leaves; live signatures/pseudocode, actual wid...",equal,60/60,2026-12-06,
@@ -1565,7 +1565,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00481420,BuildingHasAccessNeighbor,game/map/BuildingAccessQueries.c,game/map/BuildingAccessQueries.h,translated,,equal,37/37 (23 both fault),2026-12-07,
 0x00481490,MapRingIsWooded,game/map/VegetationTiles.c,game/map/SurfaceTiles.h,translated,,equal,48/48 (12 both fault),2026-12-06,
 0x00481540,MapRingTerrainScore,game/map/DesirabilityRebuild.c,game/map/DesirabilityRebuild.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
-0x00481690,MapRingTerrainScore800,game/map/DesirabilityRebuild.c,game/map/DesirabilityRebuild.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
+0x00481690,MapRingMeadowScore,game/map/DesirabilityRebuild.c,game/map/DesirabilityRebuild.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004816B0,MapTerrainAnyTileInSquareWith,game/map/SurfaceQueries.c,game/map/SurfaceQueries.h,translated,,equal,49/49 (11 both fault),2026-12-06,
 0x00481770,MapTerrainAnyTileInSquareWithout,game/map/SurfaceQueries.c,game/map/SurfaceQueries.h,translated,,equal,48/48 (12 both fault),2026-12-06,
 0x00481830,MapDesirabilityAddBuilding,game/map/DesirabilityRebuild.c,game/map/DesirabilityRebuild.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,
@@ -1677,7 +1677,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004893C0,RegionHasBlockingTile,game/building/OccupancyQuery.c,game/building/OccupancyQuery.h,translated,,equal,30/30,2026-12-07,
 0x00489470,RegionHasActiveOccupant,game/building/OccupancyQuery.c,game/building/OccupancyQuery.h,translated,,equal,30/30,2026-12-07,
 0x004894A0,BuildingHasActiveOccupant,game/building/OccupancyQuery.c,game/building/OccupancyQuery.h,translated,,equal,20/20 (10 both fault),2026-12-07,
-0x004894D0,BuildingRegionHasTerrain4,game/building/OccupancyQuery.c,game/building/OccupancyQuery.h,translated,,equal,30/30,2026-12-07,
+0x004894D0,BuildingRegionHasWater,game/building/OccupancyQuery.c,game/building/OccupancyQuery.h,translated,,equal,30/30,2026-12-07,
 0x00489500,NativeFloodplainFarmNoop,game/core/StaticObjects.c,game/core/StaticObjects.h,translated,,equal,60/60,2026-12-06,
 0x00489510,FarmWarnFoodStorage,game/building/FarmHarvest.c,game/building/FarmHarvest.h,translated,,equal,300/300,2026-12-11,
 0x00489840,GameFileUpgradeFarmProgress,game/scenario/SceneIndustry.c,game/scenario/SceneIndustry.h,translated,,equal,60/60,2026-12-06,
@@ -1773,14 +1773,14 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00498C60,WalkerKingdomArcherActionLive,game/walker/EnemySoldierLive.c,game/walker/EnemySoldierLive.h,complete-C,,equal,200/200,2026-12-08,
 0x00498DF0,WalkerKingdomChariotActionLive,game/walker/EnemySoldierLive.c,game/walker/EnemySoldierLive.h,complete-C,,equal,200/200,2026-12-08,
 0x00499010,WalkerFormationSentryActionLive,game/walker/MarkerWalkersLive.c,game/walker/MarkerWalkersLive.h,complete-C,,equal,200/200,2026-12-08,
-0x00498370,WalkerEnemy46ActionLive,game/walker/EnemySoldierLive.c,game/walker/EnemySoldierLive.h,complete-C,,equal,200/200,2026-12-08,
-0x004984A0,WalkerEnemy47ActionLive,game/walker/EnemySoldierLive.c,game/walker/EnemySoldierLive.h,complete-C,,equal,200/200,2026-12-08,
-0x00498590,WalkerEnemy48ActionLive,game/walker/EnemySoldierLive.c,game/walker/EnemySoldierLive.h,complete-C,,equal,200/200,2026-12-08,
-0x004986B0,WalkerEnemy49ActionLive,game/walker/EnemySoldierLive.c,game/walker/EnemySoldierLive.h,complete-C,,equal,200/200,2026-12-08,
-0x00498750,WalkerEnemy50ActionLive,game/walker/EnemySoldierLive.c,game/walker/EnemySoldierLive.h,complete-C,,equal,200/200,2026-12-08,
-0x004987F0,WalkerEnemy51ActionLive,game/walker/EnemySoldierLive.c,game/walker/EnemySoldierLive.h,complete-C,,equal,200/200,2026-12-08,
-0x004988B0,WalkerEnemy52ActionLive,game/walker/EnemySoldierLive.c,game/walker/EnemySoldierLive.h,complete-C,,equal,200/200,2026-12-08,
-0x00498A10,WalkerEnemy53ActionLive,game/walker/EnemySoldierLive.c,game/walker/EnemySoldierLive.h,complete-C,,equal,200/200,2026-12-08,
+0x00498370,WalkerEnemySkirmisherActionLive,game/walker/EnemySoldierLive.c,game/walker/EnemySoldierLive.h,complete-C,,equal,200/200,2026-12-08,
+0x004984A0,WalkerEnemyHeavyArcherActionLive,game/walker/EnemySoldierLive.c,game/walker/EnemySoldierLive.h,complete-C,,equal,200/200,2026-12-08,
+0x00498590,WalkerEnemyHeavyInfantryActionLive,game/walker/EnemySoldierLive.c,game/walker/EnemySoldierLive.h,complete-C,,equal,200/200,2026-12-08,
+0x004986B0,WalkerBarbarianInfantryActionLive,game/walker/EnemySoldierLive.c,game/walker/EnemySoldierLive.h,complete-C,,equal,200/200,2026-12-08,
+0x00498750,WalkerBarbarianChariotActionLive,game/walker/EnemySoldierLive.c,game/walker/EnemySoldierLive.h,complete-C,,equal,200/200,2026-12-08,
+0x004987F0,WalkerBarbarianArcherActionLive,game/walker/EnemySoldierLive.c,game/walker/EnemySoldierLive.h,complete-C,,equal,200/200,2026-12-08,
+0x004988B0,WalkerBarbarianHeavyArcherActionLive,game/walker/EnemySoldierLive.c,game/walker/EnemySoldierLive.h,complete-C,,equal,200/200,2026-12-08,
+0x00498A10,WalkerEnemyEliteInfantryActionLive,game/walker/EnemySoldierLive.c,game/walker/EnemySoldierLive.h,complete-C,,equal,200/200,2026-12-08,
 0x004991A0,SoldierTickLive,game/walker/SoldierTickLive.c,game/walker/SoldierTickLive.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,5/5 (25 both fault),2026-12-07,scratch-unbound 157
 0x004998F0,WalkerFindNearestUnassignedSoldier,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,,equal,60/60,2026-12-07,
 0x004999E0,WalkerFindNearestEnemyCandidate,game/walker/NavigationLive2.c,game/walker/NavigationLive2.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
@@ -1811,7 +1811,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004A2E90,WalkerHunterSpearTick,game/walker/ChainCallbacks.c,game/walker/ChainCallbacks.h,complete-C,918 pinned instructions; live Ghidra types/pseudocode; compiled definitions and archive...,equal,10/10 (20 both fault),2026-12-08,scratch-unbound 2
 0x004A3070,WalkerLumberjackActionLive,game/walker/LumberjackLive.c,game/walker/LumberjackLive.h,complete-C,,equal,200/200,2026-12-12,
 0x004A34B0,WalkerFormationPositiveCount,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,,equal,17/17 (23 both fault),2026-12-08,
-0x004A34F0,WalkerFindChainType55,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,,equal,60/60,2026-12-06,
+0x004A34F0,WalkerFindLaborerInChain,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,,equal,60/60,2026-12-06,
 0x004A3540,WalkerTrainLeader,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,,equal,60/60,2026-12-06,
 0x004A3560,FerryCheckPassengers,game/scenario/SceneRecordRebuild.c,game/walker/RecordQueries.h,translated,,equal,60/60,2026-12-06,
 0x004A35E0,WalkerIsQueuedForFerry,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,,equal,60/60,2026-12-06,
@@ -1943,8 +1943,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004B5420,WalkerDetachFromTile,game/walker/TileChain.c,game/walker/TileChain.h,translated,,equal,31/31 (9 both fault),2026-12-07,
 0x004B54F0,WalkerChainCount,game/walker/RecordQueries.c,game/walker/RecordQueries.h,complete-C-algorithm,,equal,55/55 (5 both fault),2026-12-06,
 0x004B5520,FormationLegionAtGridOffset,game/ui/TransportCursor.c,game/ui/TransportCursor.h,translated,,equal,57/57 (3 both fault),2026-12-07,
-0x004B5570,WalkerFindLinkedType77,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,,equal,57/57 (3 both fault),2026-12-06,
-0x004B55B0,WalkerFindLinkedType78,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,,equal,58/58 (2 both fault),2026-12-06,
+0x004B5570,WalkerFindTransportOnTile,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,,equal,57/57 (3 both fault),2026-12-06,
+0x004B55B0,WalkerFindWarshipOnTile,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,,equal,58/58 (2 both fault),2026-12-06,
 0x004B55F0,FormationLegionAtBuilding,game/building/TypeQueries.c,game/building/TypeQueries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,200/200,2026-12-12,
 0x004B5640,FighterAtGridOffset,game/ui/TransportCursor.c,game/ui/TransportCursor.h,translated,,equal,59/59 (1 both fault),2026-12-06,
 0x004B56D0,WalkerFindCombatTargetOnTile,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,,equal,45/45 (15 both fault),2026-12-07,
@@ -1953,7 +1953,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004B5830,WalkerEnemyNearBuildingSite,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,finite_Ghidra_pcode_native_C_compared,equal,60/60,2026-12-06,
 0x004B58D0,ScenarioWalkerNameInit,game/scenario/ScenarioNewGameSetup.c,game/scenario/ScenarioNewGameSetup.h,translated,,equal,30/30,2026-12-07,
 0x004B5AF0,WalkerNameSet,game/walker/RecordQueries.c,game/walker/RecordQueries.h,complete-C,pinned-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,60/60,2026-12-06,
-0x004B63D0,WalkerActionIs6_7_22Or23,game/walker/RecordQueries.c,game/walker/RecordQueries.h,complete-C,"2300 pinned Native instructions, saved author source/provenance/data/caller proofs, liv...",equal,60/60,2026-12-06,
+0x004B63D0,WalkerIgnoresOrders,game/walker/RecordQueries.c,game/walker/RecordQueries.h,complete-C,"2300 pinned Native instructions, saved author source/provenance/data/caller proofs, liv...",equal,60/60,2026-12-06,
 0x004B6400,FormationLegionMoveToNative,game/military/NativeOrders.c,game/military/NativeOrders.h,complete-C,"2300 pinned Native instructions, saved author source/provenance/data/caller proofs, liv...",equal,35/35 (5 both fault),2026-12-08,"the C routes through the shared routing search state (RoutingSearchState: tile query callbacks such as no_fighting_friendly and the land tables) that has no native addresses; binding it belongs to the routing code in game/map, not to the military pass"
 0x004B66E0,FormationLegionAttackNearNative,game/military/NativeOrders.c,game/military/NativeOrders.h,complete-C,"2300 pinned Native instructions, saved author source/provenance/data/caller proofs, liv...",equal,31/31 (9 both fault),2026-12-08,"the C routes through the shared routing search state (RoutingSearchState: tile query callbacks such as no_fighting_friendly and the land tables) that has no native addresses; binding it belongs to the routing code in game/map, not to the military pass"
 0x004B6A40,FormationLegionReturnToFortNative,game/military/NativeOrders.c,game/military/NativeOrders.h,complete-C,"2300 pinned Native instructions, saved author source/provenance/data/caller proofs, liv...",equal,28/28 (12 both fault),2026-12-08,"the C routes through the shared routing search state (RoutingSearchState: tile query callbacks such as no_fighting_friendly and the land tables) that has no native addresses; binding it belongs to the routing code in game/map, not to the military pass"
@@ -2014,15 +2014,15 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004BC3B0,TombArtisanFindLampTask,game/monuments/MonumentLaborerChecks.c,game/monuments/MonumentLaborerChecks.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,194/194 (6 both fault),2026-12-12,scratch-unbound 64
 0x004BC480,PyramidDispatchWorkerMode0,game/monuments/PyramidWorkerDispatch.c,game/monuments/PyramidWorkerDispatch.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004BC4A0,WalkerContactDamage,game/walker/Contact.c,game/walker/Contact.h,complete-C,963 pinned instructions across8 owners; live Ghidra types/selectors and compiled ABI; s...,equal,40/40,2026-12-07,
-0x004BC620,WalkerNthActivePlayerType78,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,,equal,60/60,2026-12-06,
+0x004BC620,WalkerNthActivePlayerWarship,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,,equal,60/60,2026-12-06,
 0x004BC670,UnitWarshipReturnToDock,game/ui/UnitCommandUi.c,game/ui/UnitCommandUi.h,complete-C-algorithm,,equal,24/24 (36 both fault),2026-12-06,
 0x004BC720,SceneInitializeEnemyProperties,game/scenario/SceneAssets.c,game/scenario/SceneAssets.h,translated,,equal,40/40,2026-12-07,
 0x004BC7A0,BuildingDestinationCountersRebuild,game/scenario/SceneRecordRebuild.c,game/building/TypeQueries.h,translated,,equal,60/60,2026-12-06,
 0x004BCA90,WalkerCountActiveTransportTypes,game/scenario/SceneRecordRebuild.c,game/walker/RecordQueries.h,translated,,equal,60/60,2026-12-07,
 0x004BCAE0,WarshipFindEnemy,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,,equal,60/60,2026-12-07,
 0x004BCB10,WarshipFindEnemyAt,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,,equal,60/60,2026-12-07,
-0x004BCD60,WalkerFindNearestType5dFromWalker,game/walker/TargetFromWalker.c,game/walker/TargetFromWalker.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
-0x004BCD90,WalkerFindNearestType5dInRange,game/walker/WalkerTargetSearch.c,game/walker/WalkerTargetSearch.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
+0x004BCD60,WalkerFindNearestEnemyWarshipFromWalker,game/walker/TargetFromWalker.c,game/walker/TargetFromWalker.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
+0x004BCD90,WalkerFindNearestEnemyWarshipInRange,game/walker/WalkerTargetSearch.c,game/walker/WalkerTargetSearch.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004BCE90,WalkerGroupStatusNonnegative,game/runtime/NativeLeafQueries.c,game/runtime/NativeLeafQueries.h,complete-C,"263 complete pinned instructions, live Ghidra signatures/comments/remap and real consum...",equal,60/60,2026-12-06,
 0x004BCF40,WalkerCombatTargetFromWalker,game/walker/CombatTargetScanLive.c,game/walker/CombatTargetScanLive.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
 0x004BCF70,WalkerCombatTargetAt,game/walker/CombatTargetScanLive.c,game/walker/CombatTargetScanLive.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,60/60,2026-12-06,
@@ -2306,7 +2306,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004D1350,SavedGameSchemaFinish,game/scenario/MissionSchema.c,game/scenario/MissionSchema.h,translated,,equal,20/20,2026-12-07,
 0x004D17E0,GameFileUpgradeEmpireObjectStates,game/runtime/GameFileUpgrade.c,game/runtime/GameFileUpgrade.h,translated,,equal,200/200,2026-12-12,
 0x004D1840,FormationsClearRequestEvents,game/core/StaticObjects.c,game/core/StaticObjects.h,translated,,equal,60/60,2026-12-07,
-0x004D1860,NativeMessageWordsReset,game/core/StaticObjects.c,game/core/StaticObjects.h,translated,,equal,60/60,2026-12-07,
+0x004D1860,CityMessagesClearPhrases,game/core/StaticObjects.c,game/core/StaticObjects.h,translated,,equal,60/60,2026-12-07,
 0x004D1880,NativePlayerGranaryTotalsMove,game/core/StaticObjects.c,game/core/StaticObjects.h,translated,,equal,200/200,2026-12-12,
 0x004D18B0,GameFileUpgradeWidenPlayerCounts,game/runtime/GameFileUpgrade.c,game/runtime/GameFileUpgrade.h,translated,,equal,200/200,2026-12-12,
 0x004D18F0,GameFileRelayoutEmpireCities,game/runtime/GameFileUpgrade.c,game/runtime/GameFileUpgrade.h,translated,,equal,200/200,2026-12-12,
@@ -2320,14 +2320,14 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004D32F0,SavedWalkerNamesRepair,game/scenario/SavedWalkerNames.c,game/scenario/SavedWalkerNames.h,translated,,equal,40/40,2026-12-07,
 0x004D3C20,GameFileUpgradeObeliskWorkSpots,game/scenario/SavedGameUpgrades.c,game/scenario/SavedGameUpgrades.h,translated,,equal,30/30,2026-12-08,scratch-unbound 65
 0x004D3C40,MissionRecordsReset,game/scenario/MissionRecords.c,game/scenario/MissionRecords.h,translated,,equal,40/40,2026-12-07,
-0x004D3CC0,WalkerSaveType78Sources,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,,equal,200/200,2026-12-12,
+0x004D3CC0,WalkerSaveWarshipSources,game/walker/RecordQueries.c,game/walker/RecordQueries.h,translated,,equal,200/200,2026-12-12,
 0x004D3D00,GameFileRebuildShipWalkerIds,game/runtime/GameFileUpgrade.c,game/runtime/GameFileUpgrade.h,translated,,equal,200/200,2026-12-12,
 0x004D3D80,GameFileUpgradeEventFields,game/runtime/GameFileUpgrade.c,game/runtime/GameFileUpgrade.h,translated,,equal,30/30,2026-12-07,
 0x004D3DA0,MonumentsResetRuntimeFields,game/building/TypeQueries.c,game/building/TypeQueries.h,translated,,equal,200/200,2026-12-12,
 0x004D3F40,FormationsClearTicksWithoutTarget,game/core/StaticObjects.c,game/core/StaticObjects.h,translated,,equal,60/60,2026-12-07,
 0x004D3F60,BuildingsResetRuntimeFields,game/building/TypeQueries.c,game/building/TypeQueries.h,translated,,equal,200/200,2026-12-12,
 0x004D4040,NativePlayerKnownResourcesClear,game/core/StaticObjects.c,game/core/StaticObjects.h,translated,,equal,63/63 (137 both fault),2026-12-12,
-0x004D4080,NativeBuildingFieldClear,game/core/StaticObjects.c,game/core/StaticObjects.h,translated,,equal,60/60,2026-12-07,
+0x004D4080,BuildingsClearZooAccess,game/core/StaticObjects.c,game/core/StaticObjects.h,translated,,equal,60/60,2026-12-07,
 0x004D40A0,NativePlayerSquareShowsClear,game/core/StaticObjects.c,game/core/StaticObjects.h,translated,,equal,200/200,2026-12-12,
 0x004D40C0,SavedEventsUpgradeResources,game/scenario/SavedEventUpgrade.c,game/scenario/SavedEventUpgrade.h,translated,,equal,60/60,2026-12-07,
 0x004D4180,GameFileUpgradeBuildingOrientation,game/runtime/GameFileUpgrade.c,game/runtime/GameFileUpgrade.h,translated,,equal,200/200,2026-12-12,
@@ -2346,7 +2346,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004D58B0,CampaignMissionLoad,game/scenario/CampaignMissionLoad.c,game/scenario/CampaignMissionLoad.h,translated,,equal,60/60,2026-12-12,scratch-unbound 5
 0x004D5980,MapLoadResetLive,game/scenario/MapLoadResetLive.c,game/scenario/MapLoadResetLive.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,scratch-unbound 6
 0x004D5AD0,RepairGranaryRecords,game/commerce/GranaryRepair.c,game/commerce/GranaryRepair.h,translated,,equal,60/60,2026-12-06,
-0x004D5BC0,CityFindTypeD1Anchor,game/scenario/SceneRecordRebuild.c,game/building/TypeQueries.h,translated,,equal,40/40,2026-12-07,
+0x004D5BC0,CityFindFestivalSquareAnchor,game/scenario/SceneRecordRebuild.c,game/building/TypeQueries.h,translated,,equal,40/40,2026-12-07,
 0x004D5C30,AutosaveDispatch,game/runtime/AutosaveDispatch.c,game/runtime/AutosaveDispatch.h,translated,,equal,89/89 (11 both fault),2026-12-12,
 0x004D5D70,UiLayoutWindowKey,game/ui/WindowLayoutKey.c,game/ui/WindowLayoutKey.h,translated,,equal,60/60,2026-12-06,
 0x004D5D90,UiLayoutInitialize,game/ui/WindowLayout.c,game/ui/WindowLayout.h,translated,,equal,30/30,2026-12-12,
@@ -2562,7 +2562,7 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x004E8720,PopulationManagerPopulationBirths,game/population/Migration.c,game/population/Migration.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,20/20 (40 both fault),2026-12-06,
 0x004E87A0,PopulationRebuildYearlyTotals,game/population/CultureMetrics.c,game/population/CultureMetrics.h,translated,,equal,30/30,2026-12-08,
 0x004E8840,CitySentimentUpdateLive,game/city/SentimentUpdateLive.c,game/city/SentimentUpdateLive.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,17/17 (183 both fault),2026-12-11,
-0x004E8DB0,PopulationUpdateHouseNativeE4,game/population/PlayerCensusLive.c,game/population/PlayerCensusLive.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,
+0x004E8DB0,PopulationUpdateHouseCrimeRisk,game/population/PlayerCensusLive.c,game/population/PlayerCensusLive.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,
 0x004E8E80,BuildingAdjustHouseSentiment,game/building/TypeQueries.c,game/building/TypeQueries.h,complete-C,pinned-REA-Ghidra-static-and-Release; dynamic comparison deferred at user request,equal,200/200,2026-12-11,
 0x004E8EC0,PopulationRatioPenalty,game/population/PlayerCensusLive.c,game/population/PlayerCensusLive.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,
 0x004E8F80,PopulationManagerUpdateMigration,game/population/Migration.c,game/population/Migration.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,18/18 (42 both fault),2026-12-06,
@@ -3224,8 +3224,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00545760,SmallRoyalTombQueryImage,game/monuments/RoyalTombImages.c,game/monuments/RoyalTombImages.h,translated,,equal,200/200,2026-12-12,
 0x00545A30,SmallRoyalTombGetAccessTile,game/monuments/RoyalTombQueries.c,game/monuments/RoyalTombQueries.h,translated,,equal,60/60,2026-12-06,
 0x00545BC0,SmallRoyalTombPartAdvance,game/monuments/Stages.c,game/monuments/Stages.h,translated,,equal,40/40,2026-12-08,
-0x00545BE0,TombFindWorkE5,game/monuments/TombWorkSearch.c,game/monuments/TombWorkSearch.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-11,scratch-unbound 37
-0x00545C30,MonumentConstructE5,game/monuments/LargeConstructionLive.c,game/monuments/LargeConstructionLive.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,scratch-unbound 65
+0x00545BE0,TombFindWorkSmall,game/monuments/TombWorkSearch.c,game/monuments/TombWorkSearch.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-11,scratch-unbound 37
+0x00545C30,MonumentConstructSmallRoyalTomb,game/monuments/LargeConstructionLive.c,game/monuments/LargeConstructionLive.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,scratch-unbound 65
 0x00545F60,SmallRoyalTombChamberCount,game/monuments/RoyalTombImages.c,game/monuments/RoyalTombImages.h,translated,,equal,60/60,2026-12-06,
 0x00545F70,SmallRoyalTombPartCount,game/monuments/RoyalTombImages.c,game/monuments/RoyalTombImages.h,translated,,equal,50/50,2026-12-09,
 0x00545F80,PreviewConstruct,game/rendering/PreviewWrappers.c,game/rendering/PreviewWrappers.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,30/30,2026-12-07,
@@ -3256,8 +3256,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x0054F490,GrandRoyalTombQueryImage,game/monuments/RoyalTombImages.c,game/monuments/RoyalTombImages.h,translated,,equal,200/200,2026-12-12,
 0x0054F8A0,GrandRoyalTombGetAccessTile,game/monuments/RoyalTombQueries.c,game/monuments/RoyalTombQueries.h,translated,,equal,60/60,2026-12-06,
 0x0054FB20,GrandRoyalTombPartAdvance,game/monuments/Stages.c,game/monuments/Stages.h,translated,,equal,200/200,2026-12-12,
-0x0054FB40,TombFindWorkEc,game/monuments/TombWorkSearch.c,game/monuments/TombWorkSearch.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-11,scratch-unbound 37
-0x0054FBA0,MonumentConstructEc,game/monuments/LargeConstructionLive.c,game/monuments/LargeConstructionLive.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,scratch-unbound 65
+0x0054FB40,TombFindWorkGrand,game/monuments/TombWorkSearch.c,game/monuments/TombWorkSearch.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-11,scratch-unbound 37
+0x0054FBA0,MonumentConstructGrandRoyalTomb,game/monuments/LargeConstructionLive.c,game/monuments/LargeConstructionLive.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,scratch-unbound 65
 0x0054FED0,GrandRoyalTombChamberCount,game/monuments/RoyalTombImages.c,game/monuments/RoyalTombImages.h,translated,,equal,60/60,2026-12-06,
 0x0054FEE0,GrandRoyalTombPartCount,game/monuments/RoyalTombImages.c,game/monuments/RoyalTombImages.h,translated,,equal,50/50,2026-12-09,
 0x0054FEF0,PreviewConstruct1b5Live,game/rendering/PreviewConstructLive.c,game/rendering/PreviewConstructLive.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,scratch-unbound 3
@@ -3271,8 +3271,8 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00555EA0,LargeRoyalTombQueryImage,game/monuments/RoyalTombImages.c,game/monuments/RoyalTombImages.h,translated,,equal,200/200,2026-12-12,
 0x00556230,LargeRoyalTombGetAccessTile,game/monuments/RoyalTombQueries.c,game/monuments/RoyalTombQueries.h,translated,,equal,60/60,2026-12-06,
 0x00556410,LargeRoyalTombPartAdvance,game/monuments/Stages.c,game/monuments/Stages.h,translated,,equal,40/40,2026-12-08,
-0x00556430,TombFindWorkEb,game/monuments/TombWorkSearch.c,game/monuments/TombWorkSearch.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-11,scratch-unbound 37
-0x00556480,MonumentConstructEb,game/monuments/LargeConstructionLive.c,game/monuments/LargeConstructionLive.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,scratch-unbound 65
+0x00556430,TombFindWorkLarge,game/monuments/TombWorkSearch.c,game/monuments/TombWorkSearch.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-11,scratch-unbound 37
+0x00556480,MonumentConstructLargeRoyalTomb,game/monuments/LargeConstructionLive.c,game/monuments/LargeConstructionLive.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,scratch-unbound 65
 0x005567B0,LargeRoyalTombChamberCount,game/monuments/RoyalTombImages.c,game/monuments/RoyalTombImages.h,translated,,equal,60/60,2026-12-06,
 0x005567C0,LargeRoyalTombPartCount,game/monuments/RoyalTombImages.c,game/monuments/RoyalTombImages.h,translated,,equal,50/50,2026-12-09,
 0x005567D0,PreviewConstruct9eLive,game/rendering/PreviewConstructLive.c,game/rendering/PreviewConstructLive.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,scratch-unbound 3
@@ -3286,9 +3286,9 @@ Address,Name,Source,Header,Translation,Verification,Unicorn,UnicornCases,Unicorn
 0x00558C00,MediumRoyalTombQueryImage,game/monuments/RoyalTombImages.c,game/monuments/RoyalTombImages.h,translated,,equal,200/200,2026-12-12,
 0x00558F00,MediumRoyalTombGetAccessTile,game/monuments/RoyalTombQueries.c,game/monuments/RoyalTombQueries.h,translated,,equal,60/60,2026-12-06,
 0x005590A0,MediumRoyalTombPartAdvance,game/monuments/Stages.c,game/monuments/Stages.h,translated,,equal,40/40,2026-12-08,
-0x005590C0,TombFindWorkEa,game/monuments/TombWorkSearch.c,game/monuments/TombWorkSearch.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-11,scratch-unbound 37
+0x005590C0,TombFindWorkMedium,game/monuments/TombWorkSearch.c,game/monuments/TombWorkSearch.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-11,scratch-unbound 37
 0x00559110,RoyalTombCheckWork,game/monuments/MonumentLaborerChecks.c,game/monuments/MonumentLaborerChecks.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,scratch-unbound 65
-0x00559130,MonumentConstructEa,game/monuments/LargeConstructionLive.c,game/monuments/LargeConstructionLive.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,scratch-unbound 65
+0x00559130,MonumentConstructMediumRoyalTomb,game/monuments/LargeConstructionLive.c,game/monuments/LargeConstructionLive.h,complete-C,strict Release compilation with layout static_asserts; checked against REA/Ghidra decom...,equal,200/200,2026-12-12,scratch-unbound 65
 0x00559460,MediumRoyalTombChamberCount,game/monuments/RoyalTombImages.c,game/monuments/RoyalTombImages.h,translated,,equal,60/60,2026-12-06,
 0x00559470,MediumRoyalTombPartCount,game/monuments/RoyalTombImages.c,game/monuments/RoyalTombImages.h,translated,,equal,50/50,2026-12-09,
 0x00559480,CityResourceAvailableFromEvents,game/commerce/ResourceSupply.c,game/commerce/ResourceSupply.h,translated,,equal,17/17 (13 both fault),2026-12-07,scratch-unbound 4

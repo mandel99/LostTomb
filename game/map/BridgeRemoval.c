@@ -41,7 +41,7 @@ void MapBridgeMarkOrRemove(
         else {
             const uint32_t flags=c->terrain[cell];
             c->pieces[cell]=0;
-            c->terrain[cell]=flags&0xffffffbfu;
+            c->terrain[cell]=flags&~(uint32_t)TerrainFlagRoad;
         }
         const uint32_t next=cell+step;
         if (!BridgeCell(c,next)) break;

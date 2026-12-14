@@ -43,7 +43,7 @@ static void LocalLawWalkerAction(const ConstableLive *c, const int32_t *walkImag
     w->useCrossCountry = 0;
     w->maxRoamLength = MaxRoam;
     home = w->buildingId;
-    speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    speed = c->walkerTypes[w->type].speed;
     b = &c->buildings[home];
     if (b->state != BuildingStateInUse || b->walkerId != id) w->state = WalkerStateDead;
     if (++w->animationFrame >= LawFrames) {

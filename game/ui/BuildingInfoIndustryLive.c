@@ -96,7 +96,7 @@ static void ProducerState(const InfoIndustryLiveContext *c,int32_t group,int32_t
     Multiline(c,group,entry,y);
 }
 static void WorkshopState(const InfoIndustryLiveContext *c,int32_t group,int32_t haltResource,
-    int32_t noWorkers,int32_t noRaw,int32_t noRaw2,int32_t fullStaff)
+    int32_t noWorkers,int32_t noRaw,int32_t noSecondaryRaw,int32_t fullStaff)
 {
     const int32_t y=Ui(c)->window->y+86;
     if(Ui(c)->window->details.roadAccess<1){NoRoad(c,y);return;}
@@ -104,7 +104,7 @@ static void WorkshopState(const InfoIndustryLiveContext *c,int32_t group,int32_t
     if(haltResource!=0&&Halted(c,haltResource))entry=4;
     else if(Building(c)->numWorkers<1)entry=noWorkers;
     else if(noRaw>=0&&Building(c)->storedAmount<1)entry=noRaw;
-    else if(noRaw2>=0&&Building(c)->secondaryInputStock<1)entry=noRaw2;
+    else if(noSecondaryRaw>=0&&Building(c)->secondaryInputStock<1)entry=noSecondaryRaw;
     else entry=Staffing(c,fullStaff);
     Multiline(c,group,entry,y);
 }
@@ -178,12 +178,12 @@ void InfoIndustryDrawRawProducer(const InfoIndustryLiveContext *c,
     ProducerState(c,group,resource,0,Ui(c)->window->y+70);Workers(c);Description(c,group);
 }
 void InfoIndustryDrawWorkshop(const InfoIndustryLiveContext *c,int32_t help,int32_t product,
-    int32_t group,int32_t raw,int32_t raw2,int32_t haltResource)
+    int32_t group,int32_t raw,int32_t secondaryRaw,int32_t haltResource)
 {
     Title(c,help,group,product);Production(c,group,Progress(c,400),40);
-    Stock(c,raw,group,raw2!=0?13:12,32,60,60,Building(c)->storedAmount);
-    if(raw2!=0)Stock(c,raw2,group,14,230,260,60,Building(c)->secondaryInputStock);
-    WorkshopState(c,group,haltResource,5,11,raw2!=0?12:-1,6);Workers(c);
+    Stock(c,raw,group,secondaryRaw!=0?13:12,32,60,60,Building(c)->storedAmount);
+    if(secondaryRaw!=0)Stock(c,secondaryRaw,group,14,230,260,60,Building(c)->secondaryInputStock);
+    WorkshopState(c,group,haltResource,5,11,secondaryRaw!=0?12:-1,6);Workers(c);
 }
 static void Guild(const InfoIndustryLiveContext *c,int32_t group,int32_t resource,int32_t noRaw)
 { Title(c,363,group,resource);WorkshopState(c,group,ResourceNone,5,noRaw,-1,6);Workers(c); }

@@ -9,7 +9,7 @@
 
 static int WorkshopTypeUsesResourceModel(int32_t type)
 {
-    if (type >= 110 && type <= Potter) return 1;
+    if (type >= Brewery && type <= Potter) return 1;
     switch (type) {
     case SenetHouse: case Mortuary: case ScribalSchool: case Library: case Shipwright: case CarpentersGuild: case BricklayersGuild:
     case VillagePalaceUp: case TownPalaceUp: case CityPalace: case CattleRanch: case PapyrusMaker: case Brickworks: case ChariotMaker:
@@ -28,8 +28,8 @@ int32_t BuildingCountWorkshopsUsingResource(
         WorkshopInputMeat, -1, -1, -1, -1, -1, WorkshopInputGameMeat, WorkshopInputStraw, WorkshopInputWeapons, WorkshopInputClay, WorkshopInputBricks, WorkshopInputPottery, WorkshopInputBarley, WorkshopInputBeer, WorkshopInputFlax, WorkshopInputLinen,
         WorkshopInputGems, -1, WorkshopInputWood, WorkshopInputGold, WorkshopInputReeds, WorkshopInputPapyrus, WorkshopInputPlainStone, WorkshopInputLimestone, -1, -1, WorkshopInputChariots, WorkshopInputCopper, WorkshopInputSandstone, WorkshopInputOil, WorkshopInputHenna, WorkshopInputPaint, WorkshopInputLamps
     };
-    const int16_t model = resource - 2u < 33u ?
-        resourceModels[resource - 2u] : -1;
+    const int16_t model = resource - Meat < 33u ?
+        resourceModels[resource - Meat] : -1;
     int32_t total = 0;
 
     for (int32_t id = 1; id <= highestId; ++id) {
@@ -79,9 +79,8 @@ ScenarioEvent *ScenarioRequestNextActive(
     return NULL;
 }
 
-uint8_t EventRecordIsPendingRequest(const uint8_t *record)
+uint8_t EventRecordIsPendingRequest(const ScenarioEvent *event)
 {
-    const ScenarioEvent *const event = (const ScenarioEvent *)(const void *)record;
     const int16_t state = event->state;
     return event->type == EventRequest && event->isActive != 0 &&
         (state == 0 || state == 1);
@@ -173,14 +172,14 @@ void EmpireUpdateExportKeep(ExportKeepContext *c)
     ScenarioEvent *event=ScenarioRequestNextActive(
         c->events,*c->eventCount,NULL);
     while (event) {
-        if (EventRecordIsPendingRequest((const uint8_t *)event)) {
+        if (EventRecordIsPendingRequest(event)) {
             const int32_t kind=event->item.value;
             if (kind>0 && kind<36)
                 costs[kind]+=(uint32_t)(int32_t)event->amount.value*100u;
         }
         event=ScenarioRequestNextActive(c->events,*c->eventCount,event);
     }
-    for (uint32_t resource=Grain;resource<36;++resource) {
+    for (uint32_t resource=Grain;resource<ResourceStorableEnd;++resource) {
         uint32_t base=1000,j;
         costs[resource]+=(c->produced[resource]-c->consumed[resource])*100u;
         for (j=0;j<6;++j) {

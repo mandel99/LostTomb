@@ -3,7 +3,6 @@
 #include "runtime/SettingsIni.h"
 #include "ui/MessageIds.h"
 _Static_assert(sizeof(MessageDefinitionLive)==80,"message stride");
-_Static_assert(sizeof(MessageEventLive)==48,"event stride");
 _Static_assert(sizeof(MessageRequestLive)==124,"request stride");
 static int RawSpecial(int32_t r){return r==24||r==25||r==26||r==30||r==35;}
 void MessageWindowDrawLive(const MessageWindowLive *c){
@@ -12,9 +11,9 @@ void MessageWindowDrawLive(const MessageWindowLive *c){
     const uint8_t *blob=*c->blob,*body=blob+m->body,*sub=blob+m->subtitle;
     int movie=blob[m->media]!='@';char bodyBuf[1000],subBuf[200],extraBuf[200];
     if(*c->eventMode){
-        int32_t t=c->events[*c->eventIndex].body;if(t>=0){c->format(u,t,bodyBuf,1000);body=(const uint8_t *)bodyBuf;}
-        t=c->events[*c->eventIndex].subtitle;if(t>=0){c->format(u,t,subBuf,200);sub=(const uint8_t *)subBuf;}
-        t=c->events[*c->eventIndex].extra;if(t>=0)c->format(u,t,extraBuf,200);
+        int32_t t=c->messages[*c->eventIndex].phrases[MessagePhraseBody];if(t>=0){c->format(u,t,bodyBuf,1000);body=(const uint8_t *)bodyBuf;}
+        t=c->messages[*c->eventIndex].phrases[MessagePhraseTitle];if(t>=0){c->format(u,t,subBuf,200);sub=(const uint8_t *)subBuf;}
+        t=c->messages[*c->eventIndex].phrases[MessagePhraseSubtitle];if(t>=0)c->format(u,t,extraBuf,200);
     }
     *c->heading=*c->headingFont;*c->highlight=*c->highlightFont;*c->y=*c->originY+28;*c->x=*c->originX;
     if(!*c->backgroundMode){c->city(u);if(*c->redraw==1)c->sidebar(u);}
@@ -32,7 +31,7 @@ void MessageWindowDrawLive(const MessageWindowLive *c){
     c->rich(u,body,*c->x+16,*c->y+277,480,0,0);
     m=&c->definitions[*c->id];if(m->category==MessageTypeMessage&&m->subtype==MessageSubtypeRequest){
         int32_t request=*c->argument;const MessageRequestLive *r=request>=0&&request<*c->requestCount?&c->requests[request]:0;
-        const MessageEventLive *e=&c->events[*c->eventIndex];int32_t resource=e->resource,amount=e->amount,duration=e->duration;
+        const int16_t *phrases=c->messages[*c->eventIndex].phrases;int32_t resource=phrases[MessagePhraseItem],amount=phrases[MessagePhraseAmount],duration=phrases[MessagePhraseMonthsToComply];
         if(!RawSpecial(resource)&&resource!=Chariots&&resource!=Weapons&&resource!=Deben)amount*=100;
         c->number(u,amount,'@',c->suffix,*c->x+8,*c->y+384,*c->headingFont,0);
         d->sprite(d->userData,*c->resourceBase+(resource==Deben?21:resource),*c->x+70,*c->y+379);

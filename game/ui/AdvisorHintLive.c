@@ -37,10 +37,10 @@ void AdvisorHintDrawLive(const AdvisorHintLive*c){
     case 7:{button=AdvisorFinance;int32_t n=Add((int32_t)p->taxesUncollected[1],(int32_t)p->taxesUncollected[0]);if(n&&Add((int32_t)p->taxesCollected[1],(int32_t)p->taxesCollected[0])/n<1)entry=0x9b;
         else entry=p->treasury>p->treasuryCopy?0x9c:0x9d+(p->treasury<p->treasuryCopy);break;}
     case 8:{button=AdvisorFinance;int32_t v=p->crimeLevel;entry=v>=10?0xa5:v==0?0xa9:v<2?0xa8:0xa6+(v<5);break;}
-    case 9:{int enabled=0,status5=0,status67=0;for(const uint8_t*r=c->nextRequest(c->user,0);r;r=c->nextRequest(c->user,r)){
-        const ScenarioEvent*e=(const ScenarioEvent*)(const void*)r;if((uint16_t)e->itemRuntimeValue!=Troops)continue;if(c->requestEnabled(c->user,r))enabled=1;uint16_t s=(uint16_t)e->state;if(s==5)status5=1;if(s==6||s==7)status67=1;}
+    case 9:{int enabled=0,inProgressRequest=0,overdueRequest=0;for(const uint8_t*r=c->nextRequest(c->user,0);r;r=c->nextRequest(c->user,r)){
+        const ScenarioEvent*e=(const ScenarioEvent*)(const void*)r;if((uint16_t)e->itemRuntimeValue!=Troops)continue;if(c->requestEnabled(c->user,r))enabled=1;uint16_t s=(uint16_t)e->state;if(s==5)inProgressRequest=1;if(s==6||s==7)overdueRequest=1;}
         p=Player(c);button=AdvisorMilitary;if(p->kingdomSoldiersPresent!=0)entry=0xb5;else if(p->enemiesInCity!=0)entry=0xb4;
-        else if(c->invasionRunning(c->user))entry=0xb3;else if(status67||status5)entry=0xb7;else if(enabled)entry=0xb6;else{p=Player(c);entry=0xb1+(p->soldiers>=0);}break;}
+        else if(c->invasionRunning(c->user))entry=0xb3;else if(overdueRequest||inProgressRequest)entry=0xb7;else if(enabled)entry=0xb6;else{p=Player(c);entry=0xb1+(p->soldiers>=0);}break;}
     case 10:{int count=0;for(const uint8_t*r=c->nextRequest(c->user,0);r;r=c->nextRequest(c->user,r)){
         if(c->requestEnabled(c->user,r)){if(count>=5)break;if(((const ScenarioEvent*)(const void*)r)->itemRuntimeValue)++count;}}
         button=AdvisorPolitical;entry=count==0?0xbf:count<3?0xbe:0xbc+(count<5);break;}

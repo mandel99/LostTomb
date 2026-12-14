@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "building/HouseHealth.h"
 #include "core/X87Numeric.h"
 
@@ -23,9 +24,9 @@ void HouseUpdateHealth(HouseHealthContext *c,
     if ((uint8_t)recalculate) {
         int32_t x,y,radius=c->search.width;
         if (c->search.height>radius) radius=c->search.height;
-        water=MapRingActorSearch(&c->search,b->x,b->y,0,0,0x40000,
+        water=MapRingActorSearch(&c->search,b->x,b->y,0,0,TerrainFlagMarshland,
             &x,&y,radius,0)?DistanceTo(b,x,y):(uint32_t)radius;
-        road=MapRingActorSearch(&c->search,b->x,b->y,0,0,4,
+        road=MapRingActorSearch(&c->search,b->x,b->y,0,0,TerrainFlagWater,
             &x,&y,radius,0)?DistanceTo(b,x,y):(uint32_t)radius;
         player=*c->currentPlayer;
         b->waterDistance=(int32_t)road;b->marshDistance=(int32_t)water;

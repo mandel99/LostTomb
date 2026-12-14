@@ -186,10 +186,10 @@ void CityBuildMenuSetType(const CityBuildSelectionContext *c)
     r->floodplainCount = 0;
     r->road = 0;
     r->wall = 0;
-    r->water10004 = 0;
+    r->floodplainOrWater = 0;
     r->forest = 0;
-    r->terrain10800 = 0;
-    r->water40000 = 0;
+    r->floodplainOrMeadow = 0;
+    r->marshland = 0;
     *c->terrainRule = NULL;
     *c->selectionTick = (uint32_t)*c->currentTick;
     *c->variation = 0;
@@ -273,7 +273,7 @@ void CityBuildMenuSetType(const CityBuildSelectionContext *c)
             *input->currentWindow = WindowCity;
             tool = c->menu->types[(uint32_t)selection - 1u];
             *input->tool = tool;
-            *c->editorCategory = tool == 0xc6 ? EditorActionDune : tool == 0xdf ? EditorActionMonumentRock : EditorActionRock;
+            *c->editorCategory = tool == EditorToolDune ? EditorActionDune : tool == EditorToolMonumentRock ? EditorActionMonumentRock : EditorActionRock;
             ResetDrag(c);
             return;
         case MenuMonuments: {
@@ -363,10 +363,10 @@ classify:
     switch (tool) {
         case GrainFarm: case BarleyFarm: case LettuceFarm: case PomegranatesFarm: case FlaxFarm:
         case HennaFarm: case ChickpeasFarm: case FigFarm:
-            r->terrain10800 = 1;
+            r->floodplainOrMeadow = 1;
             goto selected;
         case CattleRanch:
-            r->terrain10800 = 0;
+            r->floodplainOrMeadow = 0;
             goto selected;
         case StoneQuarry:
             *c->terrainRule = ConstructionTerrainRuleRock;
@@ -378,7 +378,7 @@ classify:
             *c->terrainRule = ConstructionTerrainRuleOre;
             goto selected;
         case ClayPit:
-            r->water10004 = 1;
+            r->floodplainOrWater = 1;
             goto selected;
         case MudGatehouse: case BrickGatehouse: case Gatehouse: case MudGatehouseUp: case BrickGatehouseUp: case GatehouseUp:
             *c->variation = 1;
@@ -386,7 +386,7 @@ classify:
     }
 
 ordinaryFlags:
-    if (tool >= 0x8c && tool <= ShrineGod9) *c->variation = 1;
+    if (tool >= ShrineOsiris && tool <= ShrineGod9) *c->variation = 1;
     else switch (tool) {
         case TriumphalArch: *c->variation = 1; break;
         case MudTower: case BrickTower: case Tower: r->wall = 1; break;
@@ -396,9 +396,9 @@ ordinaryFlags:
             r->floodplainCount = 1;
             break;
         default:
-            if (tool >= 0x41 && tool <= TempleComplexBast)
+            if (tool >= TempleComplexOsiris && tool <= TempleComplexBast)
                 *c->variation = (uint32_t)*c->orientation;
-            else if (tool >= 0x29 && tool <= LargeStatue) *c->variation = 0;
+            else if (tool >= SmallStatue && tool <= LargeStatue) *c->variation = 0;
             break;
     }
 selected:
@@ -621,7 +621,7 @@ CityIngameResult CityConstructionDrag(
         y = *input->startY;
     }
     const int32_t tool = *input->tool;
-    if (*c->editorActive != 0 && tool != 5 && tool != 88 && tool != 89 &&
+    if (*c->editorActive != 0 && tool != Road && tool != NativeHut && tool != NativeMeeting &&
         tool != NativeCrops) return InputResult(CityInputEditorPaintRequired);
     return ArithmeticResult(ConstructionPreview(c->preview,
         *input->endX, *input->endY, x, y, tool));

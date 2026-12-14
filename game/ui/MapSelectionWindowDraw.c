@@ -75,11 +75,11 @@ static void DrawScenarioFacts(const MapSelectionDrawContext *c,
             Goal(c, o, *c->goalHouses, 0x1d, *c->goalHouseLevel + (*c->goalHouses > 1 ? 0x14 : 0),
                 y0 + 0x135);
         }
-        if (*c->goalC50 != 0) {
-            Goal(c, o, *c->goalC54, 0x2c, 0x87, y0 + 0x145);
+        if (*c->deadlineGoalEnabled != 0) {
+            Goal(c, o, *c->deadlineYears, 0x2c, 0x87, y0 + 0x145);
         }
-        if (*c->goalC48 != 0) {
-            Goal(c, o, *c->goalC4c, 0x2c, 0x86, y0 + 0x145);
+        if (*c->survivalGoalEnabled != 0) {
+            Goal(c, o, *c->survivalYears, 0x2c, 0x86, y0 + 0x145);
         }
         for (int32_t i = 0; i < 3; ++i) {
             *c->textWidth = 0;
@@ -144,8 +144,8 @@ void MapSelectionWindowDraw(const MapSelectionDrawContext *c,
     *c->viewX = (0x400 - *c->screenWidth) / 2;
     *c->viewY = (0x300 - *c->screenHeight) / 2;
     *c->viewWidth = *c->screenWidth;
-    *c->flagDf8 = 0;
-    *c->flagE04 = 0;
+    *c->rightButtonReleased = 0;
+    *c->leftButtonReleased = 0;
     *c->viewHeight = *c->screenHeight;
     if (*c->redraw == 1) {
         if (*c->editorActive == 1) {
@@ -155,7 +155,7 @@ void MapSelectionWindowDraw(const MapSelectionDrawContext *c,
                 : *c->campaignBackground, *c->originX - 0xc0, *c->originY - 0x90);
         }
     }
-    *c->flagDc9 = 1;
+    *c->uiRedraw = 1;
     o->innerPanel(o->userData, *c->originX + 0x11e, *c->originY + (campaign ? 0xfc : 0xdc) + 0x16, 2,
         (campaign ? 0x0d : 0x0f) - 3);
     o->drawList(o->userData);

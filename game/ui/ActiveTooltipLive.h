@@ -2,6 +2,7 @@
 #include "ui/TooltipTextPanels.h"
 #include "ui/EmpireHitTesting.h"
 #include "ui/Briefing.h"
+#include "commerce/EmpireQueries.h"
 typedef struct TooltipResourcePairLive { int32_t text,other; } TooltipResourcePairLive;
 /* 0x005D2A3C: per empire object byte +0x19, the text (group 23) of the luxury
    goods resource 0x13 it sells. 65 whole records end at the next referenced
@@ -18,7 +19,7 @@ typedef struct ActiveTooltipLive {
     const EmpireTradeTooltipView *trade;
     const GenericButton *soldRows,*tradeRows; /* 0x005C3EC0, 0x005C4048 */
     const BriefingTradeGoods *briefing;
-    const EmpireHitObject *hitObjects; /* 0x0077F748 */
+    const EmpireObjectRecord *hitObjects; /* 0x0077F748 */
     const TooltipResourcePairLive *resourceText; /* 0x005D2A3C */
     const int32_t *kind; /* 0x00D3A6C0 */
     const int32_t *textId; /* 0x00D3A6E4 */

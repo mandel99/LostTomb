@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "commerce/EmpireQueries.h"
 #include "scenario/PlayerRecord.h"
 #include "walker/WalkerRecord.h"
 
@@ -16,7 +17,7 @@ typedef struct TraderSpawnContext {
     CityRecord *players;                    /* 0x00EA1870 */
     const uint32_t *currentPlayer;      /* 0x00EAAC28 */
     const int32_t *populationMarker;    /* 0x0078D728 */
-    uint8_t *cities;                     /* 0x0077DE00, stride 0x6A, entries 1..60 */
+    EmpireCityRecord *cities;            /* 0x0077DE00, entries 1..60 */
     const int32_t *tradeFees;           /* 0x0077646C, [route * 36 + resource] */
     const int32_t *dockCount;           /* 0x00705C1C */
     int32_t *dockWarningTimer;         /* 0x00E9519C */

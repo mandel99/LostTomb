@@ -9,7 +9,7 @@ typedef struct OverlayColumnDrawContext {
     ImageDrawContext *images;      /* 0x0053E590, receiver 0x00F55BB0 */
     const int32_t *columnImageBase;     /* 0x00F56754 */
     const int32_t *imageCount;           /* 0x0126517C */
-    const uint8_t *imageRecords;         /* 0x010D6A00, 0x40 bytes, WORD height +0x0E */
+    const SpriteImageRecordContext *imageRecords; /* 0x010D69F8 */
     int32_t *activeImage;                /* 0x00D3B5C0 */
     const BuildingRecord *buildings;
 } OverlayColumnDrawContext;

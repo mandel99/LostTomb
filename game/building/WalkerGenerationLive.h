@@ -42,12 +42,12 @@ typedef struct WalkerGenerationLiveState {
     const uint8_t *tutorialBlocked; /* 0x007027C4 */
     const uint8_t *tutorialReady; /* 0x007027C3 */
     int32_t *tutorialCounter; /* 0x0078D828 */
-    const uint8_t *gathererEnabled4b; /* 0x00978D98 */
-    const uint8_t *gathererEnabled5a; /* 0x00978D9A */
+    const uint8_t *treesFound; /* 0x00978D98 */
+    const uint8_t *reedsFound; /* 0x00978D9A */
     RandomGeneratorContext *random; /* 00D3B364,00D3B1C8,00D3B1C4 */
     /* Shipwright and ferry owners: adapters share the live road result. */
     const int32_t *freeBoats; /* 0x00605A0C */
-    const int32_t *fishingBoatWork; /* 0x00709648 */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     int32_t *ferryPathWords; /* 0x009784DC, 11 DWORD stride */
     int32_t (*boatDestination)(void *,uint32_t); /* 0x00460EA0 */
     uint8_t (*boatNeeded)(void *,int32_t *); /* 0x00460FB0 */
@@ -56,7 +56,7 @@ typedef struct WalkerGenerationLiveState {
     void (*boatInitTransport)(void *,int32_t); /* 0x004620C0 */
     void (*boatInitCombat)(void *,int32_t); /* 0x00461F90 */
     int32_t (*ferryAllocate)(void *); /* 0x0046F140 */
-    int32_t *priestNameCounters; /* 0x00D056A0, through 00D056B0 in reverse group order */
+    int32_t *priestNameCounters[5]; /* 0x00D056A0 to 0x00D056B0 by god; native order is reversed */
     int32_t (*templeRoad)(void *,int32_t,int32_t,int32_t); /* 0x00480460 */
     const int32_t *marketFoodCount; /* 0x00F53DD8 */
     const int32_t *marketFoods; /* 0x00F53DDC */
@@ -64,7 +64,7 @@ typedef struct WalkerGenerationLiveState {
     uint8_t (*marketImage)(void *,int32_t); /* 0x004673C0 */
     void (*marketSupply)(void *,int32_t,int32_t); /* 0x00455CC0 */
     int32_t (*marketDestination)(void *,int32_t,uint8_t,int32_t *,uint8_t *); /* 0x00456FC0 */
-    const uint8_t *storageResourceStates; /* 0x007900C2, stride 0xC4 */
+    const BuildingStorageRecord *storages; /* 0x007900B8 */
     int32_t (*granaryRoad)(void *,int32_t,int32_t); /* 0x004806A0 */
     /* 0045B880 lies outside the 439-function pack: explicit native owner
        adapter, with six independent DWORD output cells in native order. */

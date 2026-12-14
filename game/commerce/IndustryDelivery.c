@@ -202,14 +202,6 @@ static const CityRecord *YardPlayer(const YardDispatchContext *c)
     return c->players + *c->currentPlayer;
 }
 
-/* The yard's storage record; storagePolicies views its resource states. */
-static const BuildingStorageRecord *YardStorage(const YardDispatchContext *c,
-    const BuildingRecord *yard)
-{
-    return (const BuildingStorageRecord *)(const void *)(c->storagePolicies
-        - offsetof(BuildingStorageRecord, resourceState)) + yard->storageId;
-}
-
 static int32_t YardStop(const YardDispatchContext *c, int32_t resource)
 {
     return YardPlayer(c)->resourceStockpiled[resource];
@@ -235,12 +227,12 @@ int32_t StorageYardDispatch(const YardDispatchContext *c,
     const YardDispatchOperations *o, int32_t yard, int32_t gather)
 {
     const BuildingRecord *y = YardBld(c, yard);
-    const BuildingStorageRecord *storage = YardStorage(c, y);
+    const BuildingStorageRecord *storage = &c->storages[y->storageId];
     const uint8_t network = c->roadNetworks[y->roadAccessY * 0xe4 + *c->mapGridStart + y->roadAccessX];
     int32_t part;
 
     if (ScaleValueToPercent(y->numWorkers,
-            c->modelWorkers[(size_t)y->buildingType * 10u]).value < 0x32) {
+            c->buildingModels[y->buildingType].laborers).value < 0x32) {
         return -1;
     }
     if (gather != 0) {

@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "building/BuildingTypeProperties.h"
 #include "building/BuildingRecord.h"
 #include "walker/RecordQueries.h"
 #include "building/ModelTypes.h"
@@ -44,7 +45,7 @@ typedef struct WorkshopInputState {
 /* Complete typed translation of native 0x004D5BC0. The native scans the
  * records at 0x007999D8 and stores the anchor
  * at 0x00EA6010/14 of the current player. */
-void CityFindTypeD1Anchor(
+void CityFindFestivalSquareAnchor(
     const BuildingRecord buildings[BuildingRecordCount],
     int32_t *anchorX, int32_t *anchorY);
 void BuildingsResetRuntimeFields(
@@ -64,7 +65,7 @@ typedef void (*BuildingConstructionAddToMapContext)(void *userData,
 void CityRebuildBuildingTilesAndWalkerChains(
     const BuildingRecord buildings[BuildingRecordCount],
     WalkerRecord walkers[WalkerRecordCount],
-    const int32_t *buildingProperties, const int32_t *currentPlayer,
+    const BuildingTypeProperties *buildingProperties, const int32_t *currentPlayer,
     int32_t *constructionSize,
     BuildingConstructionAddToMapContext addToMap, void *userData);
 
@@ -293,7 +294,7 @@ int32_t BuildingServiceNeedPavilion(
     int32_t firstEnabled, int32_t secondEnabled, int32_t thirdEnabled);
 uint8_t BuildingIsNotMonument(
     const BuildingRecord *buildings, int32_t id);
-int32_t BuildingCountActiveTypeB6(
+int32_t BuildingCountActiveWarshipWharves(
     const BuildingRecord *buildings, int32_t highestId);
 /* Native 0x00443080 scans records 1..highest id 0x0078D790 at 0x007999D8. */
 int32_t BuildingCountWorkshopsUsingResource(

@@ -8,6 +8,7 @@
 #include "ui/ButtonBorder.h"
 #include "ui/GenericButtonFocus.h"
 #include "ui/TokenExpansion.h"
+#include "ui/CityMessageRecord.h"
 
 /* Bind these to the canonical drawing owners named in the comments. */
 typedef struct MessageListOperations {
@@ -44,13 +45,6 @@ typedef struct MessageListState {
     const int32_t *fontTitle, *fontNormal, *fontEmpty; /* 0x00F56FB4/F8C/F94 */
 } MessageListState;
 
-typedef struct MessageListRecord {
-    int32_t parameter1, parameter2;
-    int16_t year, type, sequence;
-    uint8_t isRead, month;
-    int16_t phrases[15];
-    uint8_t reserved[2];
-} MessageListRecord;
 
 typedef struct MessageLanguageRecord {
     int16_t type, messageType;
@@ -61,7 +55,7 @@ typedef struct MessageLanguageRecord {
 
 typedef struct MessageListForegroundState {
     const MessageListLayout *layout;         /* 0x00E950F4 */
-    MessageListRecord *messages;             /* 0x00E95228 */
+    CityMessageRecord *messages;             /* 0x00E95228 */
     const MessageLanguageRecord *languageMessages; /* 0x00E209B8 */
     const uint8_t *languageMessageData;           /* value of 0x00E36C74 */
     int32_t *messageCount;                         /* 0x00E951EC */

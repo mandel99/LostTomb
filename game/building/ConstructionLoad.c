@@ -1,3 +1,5 @@
+#include "assets/ImageGroups.h"
+#include "map/TerrainFlags.h"
 #include "building/ConstructionLoad.h"
 #include "commerce/ResourceIds.h"
 #include "walker/WalkerTypeIds.h"
@@ -31,106 +33,6 @@ static BuildingRecord *ConstructionBuilding(ConstructionLoadContext *c,int32_t i
 {return &c->surface->buildings[id];}
 static uint32_t ConstructionImage(ConstructionLoadContext *c,int32_t group)
 {return c->surface->groups[group].firstImage;}
-
-enum ConstructionNativeKind {
-    ImageGroupApothecary = 337,
-    ImageGroupArchitectPost = 350,
-    ImageGroupArtisansGuild = 741,
-    ImageGroupBazaar = 291,
-    ImageGroupBooth = 383,
-    ImageGroupBrewery = 385,
-    ImageGroupBricklayersGuild = 326,
-    ImageGroupBrickworks = 393,
-    ImageGroupCarpentersGuild = 360,
-    ImageGroupCauseway = 761,
-    ImageGroupChariotMaker = 389,
-    ImageGroupCityPalace = 287,
-    ImageGroupClayPit = 309,
-    ImageGroupConservatory = 320,
-    ImageGroupCopperMine = 465,
-    ImageGroupCourthouse = 331,
-    ImageGroupDanceSchool = 321,
-    ImageGroupDentist = 336,
-    ImageGroupDock = 546,
-    ImageGroupDockBlood = 729,
-    ImageGroupDynastyMansion = 356,
-    ImageGroupFamilyMansion = 355,
-    ImageGroupFerryLanding = 520,
-    ImageGroupFerryLandingBlood = 728,
-    ImageGroupFirehouse = 347,
-    ImageGroupFishingWharf = 515,
-    ImageGroupFishingWharfBlood = 727,
-    ImageGroupFort = 335,
-    ImageGroupGemstoneMine = 457,
-    ImageGroupGoldMine = 454,
-    ImageGroupGrainCrops = 325,
-    ImageGroupGranary = 368,
-    ImageGroupHuntingLodge = 445,
-    ImageGroupJeweler = 388,
-    ImageGroupJugglerSchool = 315,
-    ImageGroupLampMaker = 736,
-    ImageGroupLargeStatueVariants = 745,
-    ImageGroupLibrary = 312,
-    ImageGroupMediumStatueVariants = 746,
-    ImageGroupMilitaryAcademy = 442,
-    ImageGroupMissionPost = 453,
-    ImageGroupMortuary = 444,
-    ImageGroupMortuaryTemple = 760,
-    ImageGroupNativeHut = 452,
-    ImageGroupPaintMaker = 737,
-    ImageGroupPapyrusMaker = 313,
-    ImageGroupPavilion = 317,
-    ImageGroupPersonalMansion = 354,
-    ImageGroupPhysician = 339,
-    ImageGroupPoliceStation = 333,
-    ImageGroupPotter = 394,
-    ImageGroupPyramidEntryTile = 497,
-    ImageGroupRecruiter = 435,
-    ImageGroupRoadblock = 367,
-    ImageGroupRuinSmallHouse = 532,
-    ImageGroupRuins = 533,
-    ImageGroupSandstoneQuarry = 466,
-    ImageGroupScribalSchool = 311,
-    ImageGroupSenetHouse = 286,
-    ImageGroupShipwright = 523,
-    ImageGroupShipwrightBlood = 723,
-    ImageGroupSmallStatueVariants = 747,
-    ImageGroupSphinxEndA = 564,
-    ImageGroupSphinxEndB = 566,
-    ImageGroupSphinxMiddle = 565,
-    ImageGroupStoneQuarry = 456,
-    ImageGroupStonemasonsGuild = 357,
-    ImageGroupStorageYard = 351,
-    ImageGroupStorageYardGoods = 353,
-    ImageGroupStorageYardGoodsLate = 714,
-    ImageGroupStorageYardSpace = 352,
-    ImageGroupTaxCollector = 332,
-    ImageGroupTempleBast = 345,
-    ImageGroupTempleOsiris = 294,
-    ImageGroupTemplePtah = 289,
-    ImageGroupTempleRa = 288,
-    ImageGroupTempleSeth = 290,
-    ImageGroupTower = 404,
-    ImageGroupTownPalace = 308,
-    ImageGroupTransportWharf = 514,
-    ImageGroupTransportWharfBlood = 725,
-    ImageGroupValleyTemple = 762,
-    ImageGroupVillagePalace = 316,
-    ImageGroupWarshipWharf = 525,
-    ImageGroupWarshipWharfBlood = 724,
-    ImageGroupWaterSupply = 338,
-    ImageGroupWeaponsmith = 392,
-    ImageGroupWeaver = 391,
-    ImageGroupWell = 292,
-    ImageGroupWoodCutter = 334,
-    ImageGroupWorkCamp = 346,
-    ImageGroupZoo = 716,
-    TerrainBuilding = 8,
-    TerrainCanal = 256,
-    TerrainGatehouse = 32768,
-    TerrainRoad = 64,
-    TerrainWallKinds = 12599296,
-};
 
 enum ConstructionRule {
     ConstructionGridStride = 228,
@@ -282,7 +184,7 @@ static int ConstructionBaseImage(ConstructionLoadContext *c,int32_t kind,uint32_
 static void ConstructionPlaceFort(ConstructionLoadContext *c,uint32_t owner,int32_t kind,int32_t id,int32_t x,int32_t y,
     int32_t size,uint32_t creating)
 {
-    ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupFort),TerrainBuilding);
+    ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupFort),TerrainFlagBuilding);
     int32_t ground;
     if (!creating) ground=ConstructionBuilding(c,id)->nextPartBuildingId;
     else {
@@ -318,7 +220,7 @@ static void ConstructionPlaceFort(ConstructionLoadContext *c,uint32_t owner,int3
         created->nextPartBuildingId=0;
     }
     ConstructionPublish(c,ground,ConstructionAdd(x,3),ConstructionAdd(y,-1),4,
-        ConstructionImage(c,ImageGroupFort)+1,TerrainBuilding);
+        ConstructionImage(c,ImageGroupFort)+1,TerrainFlagBuilding);
 }
 static void ConstructionPlaceStorageYard(ConstructionLoadContext *c,uint32_t owner,int32_t id,int32_t x,int32_t y,
     int32_t size,uint32_t creating)
@@ -352,7 +254,7 @@ static void ConstructionPlaceStorageYard(ConstructionLoadContext *c,uint32_t own
             }
         }
         ConstructionPublish(c,id,ConstructionAdd(x,cells[index].dx),ConstructionAdd(y,cells[index].dy),
-            size,image,TerrainBuilding);
+            size,image,TerrainFlagBuilding);
         if (index<ConstructionYardCells-1) {
             if (!creating) id=ConstructionBuilding(c,id)->nextPartBuildingId;
             else {
@@ -405,29 +307,29 @@ static void ConstructionPlaceSphinx(ConstructionLoadContext *c,uint32_t owner,in
     }
     if (BuildingFollowLink(c->surface->buildings,id)==id) {
         uint32_t image;
-        if ((*c->surface->orientation)==OrientationTop) image=ConstructionImage(c,ImageGroupSphinxEndA)+1;
-        else if ((*c->surface->orientation)==OrientationBottom) image=ConstructionImage(c,ImageGroupSphinxEndB)+1;
+        if ((*c->surface->orientation)==OrientationTop) image=ConstructionImage(c,ImageGroupMonumentPartFirst)+1;
+        else if ((*c->surface->orientation)==OrientationBottom) image=ConstructionImage(c,ImageGroupMonumentPartThird)+1;
         else {
-            image=ConstructionImage(c,ImageGroupSphinxEndB);
-            if ((*c->surface->orientation)!=OrientationRight) image=ConstructionImage(c,ImageGroupSphinxEndA);
+            image=ConstructionImage(c,ImageGroupMonumentPartThird);
+            if ((*c->surface->orientation)!=OrientationRight) image=ConstructionImage(c,ImageGroupMonumentPartFirst);
         }
-        ConstructionPublish(c,id,x,y,size,image,TerrainBuilding);
+        ConstructionPublish(c,id,x,y,size,image,TerrainFlagBuilding);
         int32_t middle=ConstructionBuilding(c,id)->nextPartBuildingId;
-        if ((*c->surface->orientation)==OrientationTop) image=ConstructionImage(c,ImageGroupSphinxMiddle)+1;
-        else if ((*c->surface->orientation)==OrientationBottom) image=ConstructionImage(c,ImageGroupSphinxMiddle)+1;
-        else if ((*c->surface->orientation)==OrientationRight||(*c->surface->orientation)==OrientationLeft) image=ConstructionImage(c,ImageGroupSphinxMiddle);
-        ConstructionPublish(c,middle,ConstructionAdd(x,6),y,size,image,TerrainBuilding);
+        if ((*c->surface->orientation)==OrientationTop) image=ConstructionImage(c,ImageGroupMonumentPartSecond)+1;
+        else if ((*c->surface->orientation)==OrientationBottom) image=ConstructionImage(c,ImageGroupMonumentPartSecond)+1;
+        else if ((*c->surface->orientation)==OrientationRight||(*c->surface->orientation)==OrientationLeft) image=ConstructionImage(c,ImageGroupMonumentPartSecond);
+        ConstructionPublish(c,middle,ConstructionAdd(x,6),y,size,image,TerrainFlagBuilding);
         uint32_t endImage;
-        if ((*c->surface->orientation)==OrientationTop) endImage=ConstructionImage(c,ImageGroupSphinxEndB)+1;
-        else if ((*c->surface->orientation)==OrientationBottom) endImage=ConstructionImage(c,ImageGroupSphinxEndA)+1;
+        if ((*c->surface->orientation)==OrientationTop) endImage=ConstructionImage(c,ImageGroupMonumentPartThird)+1;
+        else if ((*c->surface->orientation)==OrientationBottom) endImage=ConstructionImage(c,ImageGroupMonumentPartFirst)+1;
         else {
-            endImage=ConstructionImage(c,ImageGroupSphinxEndA);
+            endImage=ConstructionImage(c,ImageGroupMonumentPartFirst);
             if ((*c->surface->orientation)!=OrientationRight) {
                 endImage=image;
-                if ((*c->surface->orientation)==OrientationLeft) endImage=ConstructionImage(c,ImageGroupSphinxEndB);
+                if ((*c->surface->orientation)==OrientationLeft) endImage=ConstructionImage(c,ImageGroupMonumentPartThird);
             }
         }
-        ConstructionPublish(c,ConstructionBuilding(c,middle)->nextPartBuildingId,ConstructionAdd(x,12),y,size,endImage,TerrainBuilding);
+        ConstructionPublish(c,ConstructionBuilding(c,middle)->nextPartBuildingId,ConstructionAdd(x,12),y,size,endImage,TerrainFlagBuilding);
     }
     SphinxLoadStageLibraries(c->libraries,c->cities[*c->currentPlayer].sphinxStage,c->sphinxStageNames,c->sphinxFixedLibrary);
 }
@@ -471,7 +373,7 @@ void BuildingConstructionAddToMap(ConstructionLoadContext *c,uint32_t owner,int3
             subtype==Archer?FortArchers:FortInfantry;
     }
     uint32_t image;
-    if (ConstructionBaseImage(c,kind,&image)) {ConstructionPublish(c,id,x,y,size,image,TerrainBuilding);return;}
+    if (ConstructionBaseImage(c,kind,&image)) {ConstructionPublish(c,id,x,y,size,image,TerrainFlagBuilding);return;}
     switch(kind) {
     case HouseCrudeHut:case HouseSturdyHut:case HouseMeagerShanty:
     case HouseCommonShanty:case HouseRoughCottage:case HouseOrdinaryCottage:
@@ -492,17 +394,17 @@ void BuildingConstructionAddToMap(ConstructionLoadContext *c,uint32_t owner,int3
         return;
     case Booth:case Pavilion:
         ConstructionPublish(c,id,x,y,kind==Pavilion?2:size,
-            ConstructionImage(c,kind==Pavilion?ImageGroupPavilion:ImageGroupBooth),TerrainBuilding);
+            ConstructionImage(c,kind==Pavilion?ImageGroupPavilion:ImageGroupBooth),TerrainFlagBuilding);
         if (BuildingFollowLink(c->surface->buildings,id)!=id||!ConstructionBuilding(c,id)->venueHasPlaza) return;
         MapAddVenuePlazaTiles(c->venueTiles,(uint32_t)ConstructionBuilding(c,id)->venueGridOffset,kind,(uint16_t)id);
         return;
     case FortCharioteers:case FortArchers:case FortInfantry:
         ConstructionPlaceFort(c,owner,kind,id,x,y,size,creating);return;
     case SmallStatue:case MediumStatue:case LargeStatue:
-        ConstructionPublish(c,id,x,y,size,ConstructionStatueImage(c,kind,id),TerrainBuilding);return;
+        ConstructionPublish(c,id,x,y,size,ConstructionStatueImage(c,kind,id),TerrainFlagBuilding);return;
     case DistributionCenter: {
         c->cities[(*c->currentPlayer)].distributionCenterPlaced=1;
-        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupRecruiter),TerrainBuilding);
+        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupRecruiter),TerrainFlagBuilding);
         CityRecord *city=&c->cities[(*c->currentPlayer)];
         if (city->distributionCenterGridOffset) return;
         city->distributionCenterBuildingId=id;
@@ -522,7 +424,7 @@ void BuildingConstructionAddToMap(ConstructionLoadContext *c,uint32_t owner,int3
             ConstructionBuilding(c,id)->storageId=(uint8_t)c->operations->storageAllocate(SupportData(c->operations),id);
         }
         image=ConstructionImage(c,(kind==Bazaar||kind==BazaarUp)?ImageGroupBazaar:ImageGroupGranary);
-        ConstructionPublish(c,id,x,y,size,image,TerrainBuilding);return;
+        ConstructionPublish(c,id,x,y,size,image,TerrainFlagBuilding);return;
     case StorageYard:case StorageYardUp:
         ConstructionPlaceStorageYard(c,owner,id,x,y,size,creating);return;
     case Shipwright:case Dock:case DockUp:case FishingWharf:
@@ -539,25 +441,25 @@ void BuildingConstructionAddToMap(ConstructionLoadContext *c,uint32_t owner,int3
         return;
     case PersonalMansion:
         c->cities[(*c->currentPlayer)].mansionPlaced=1;
-        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupPersonalMansion),TerrainBuilding);return;
+        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupPersonalMansion),TerrainFlagBuilding);return;
     case FamilyMansion:
         c->cities[(*c->currentPlayer)].mansionPlaced=1;
-        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupFamilyMansion),TerrainBuilding);return;
+        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupFamilyMansion),TerrainFlagBuilding);return;
     case DynastyMansion:
         c->cities[(*c->currentPlayer)].mansionPlaced=1;
-        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupDynastyMansion),TerrainBuilding);return;
+        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupDynastyMansion),TerrainFlagBuilding);return;
     case VillagePalace:case TownPalace:case VillagePalaceUp:
     case TownPalaceUp:case CityPalace:
         c->cities[(*c->currentPlayer)].palacePlaced=1;
         image=ConstructionImage(c,kind==CityPalace?ImageGroupCityPalace:
             kind==TownPalaceUp?ImageGroupTownPalace:ImageGroupVillagePalace);
-        ConstructionPublish(c,id,x,y,size,image,TerrainBuilding);ConstructionStorePalace(c,id,x,y);return;
+        ConstructionPublish(c,id,x,y,size,image,TerrainFlagBuilding);ConstructionStorePalace(c,id,x,y);return;
     case NativeHut:
         image=ConstructionImage(c,ImageGroupNativeHut);
         image+=CrtRandomNext(c->random)&ConstructionNativeHutVariantMask;
-        ConstructionPublish(c,id,x,y,size,image,TerrainBuilding);return;
+        ConstructionPublish(c,id,x,y,size,image,TerrainFlagBuilding);return;
     case NativeMeeting:
-        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupNativeHut)+2,TerrainBuilding);return;
+        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupNativeHut)+2,TerrainFlagBuilding);return;
     case WaterLift:
         if (creating) {
             c->operations->waterDetermineOrientationSize2(c->operations->userData,x,y,0,1);
@@ -566,9 +468,9 @@ void BuildingConstructionAddToMap(ConstructionLoadContext *c,uint32_t owner,int3
         MapUpdateWaterLiftImage(c->surface,c->waterFootprint,c->waterLiftImages,id);return;
     case MilitaryAcademy:
         c->cities[(*c->currentPlayer)].militaryAcademyPlaced=1;
-        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupMilitaryAcademy),TerrainBuilding);return;
+        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupMilitaryAcademy),TerrainFlagBuilding);return;
     case Recruiter: {
-        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupRecruiter),TerrainBuilding);
+        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupRecruiter),TerrainFlagBuilding);
         CityRecord *city=&c->cities[(*c->currentPlayer)];
         if (city->recruiterGridOffset) return;
         city->recruiterBuildingId=id;city->recruiterX=(int16_t)x;city->recruiterY=(int16_t)y;
@@ -582,7 +484,7 @@ void BuildingConstructionAddToMap(ConstructionLoadContext *c,uint32_t owner,int3
         uint32_t random=c->surface->random[(uint32_t)building->gridOffset]&ConstructionRuinRandomMask;
         if (building->houseSize&&building->subtype<=1) image=ConstructionImage(c,ImageGroupRuinSmallHouse);
         else image=ConstructionImage(c,ImageGroupRuins)+random*ConstructionRuinImages;
-        ConstructionPublish(c,id,building->x,building->y,1,image,TerrainBuilding);return;
+        ConstructionPublish(c,id,building->x,building->y,1,image,TerrainFlagBuilding);return;
     }
     case BarleyFarm:case FlaxFarm:case GrainFarm:case LettuceFarm:
     case PomegranatesFarm:case ChickpeasFarm:case CattleRanch:
@@ -590,7 +492,7 @@ void BuildingConstructionAddToMap(ConstructionLoadContext *c,uint32_t owner,int3
         c->operations->farmUpdateImage(c->operations->userData,id,0);return;
     case LimestoneQuarry:case GraniteQuarry:
         image=ConstructionImage(c,(int32_t)QuarryImageGroup(kind==LimestoneQuarry?Limestone:Granite));
-        ConstructionPublish(c,id,x,y,size,image,TerrainBuilding);return;
+        ConstructionPublish(c,id,x,y,size,image,TerrainFlagBuilding);return;
     case FerryLanding:
         if (creating) {
             ConstructionBuilding(c,id)->ferryQueueId=(uint8_t)c->operations->ferryQueueAllocate(SupportData(c->operations),(uint32_t)id);
@@ -603,16 +505,16 @@ void BuildingConstructionAddToMap(ConstructionLoadContext *c,uint32_t owner,int3
         return;
     case Roadblock:
         ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupRoadblock),
-            (c->surface->map->terrain[ConstructionGridOffset(c,x,y)]&TerrainCanal)|TerrainBuilding|TerrainRoad);return;
+            (c->surface->map->terrain[ConstructionGridOffset(c,x,y)]&TerrainFlagCanal)|TerrainFlagBuilding|TerrainFlagRoad);return;
     case ShrineOsiris:case ShrineRa:case ShrinePtah:case ShrineSeth:
     case ShrineBast:case ShrineGod5:case ShrineGod6:case ShrineGod7:
     case ShrineGod8:case ShrineGod9:
-        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,c->properties[kind].imageGroup),TerrainBuilding);return;
+        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,c->properties[kind].imageGroup),TerrainFlagBuilding);return;
     case Gatehouse:case GatehouseUp:
         GatehouseUpdateMap(c->templeImages,id);return;
     case Tower:
-        MapTerrainAndArea(c->surface->map,x,y,2,0,~(uint32_t)TerrainWallKinds,c->terrainCursor);
-        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupTower),TerrainBuilding|TerrainGatehouse);
+        MapTerrainAndArea(c->surface->map,x,y,2,0,~TerrainMaskAnyWall,c->terrainCursor);
+        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupTower),TerrainFlagBuilding|TerrainFlagGatehouse);
         MapRefreshWallRegion(c->surface,x,y,ConstructionTowerWallRadius);return;
     case Pyramid:
         if (creating) c->operations->pyramidCreateParts(c->operations->userData,owner,x,y,(uint32_t)size,id);
@@ -637,11 +539,11 @@ void BuildingConstructionAddToMap(ConstructionLoadContext *c,uint32_t owner,int3
         if (!creating) {SunTempleUpdateMap(c->sunTempleImages,(uint32_t)id);return;}
         c->operations->sunTempleCreate(c->operations->userData,x,y,(uint32_t)id);SunTempleResetWorkSpots(c->animations->sunTemple,c->animationScripts,c->animationScriptCount,c->random);ConstructionClearSelections(c);return;
     case PyramidEntryTile:
-        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupPyramidEntryTile),TerrainBuilding|TerrainRoad);return;
+        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupPyramidEntryTile),TerrainFlagBuilding|TerrainFlagRoad);return;
     case MortuaryTemple:
-        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupMortuaryTemple)+((uint32_t)((*c->surface->orientation)/2)&ConstructionHalfTurnVariantMask),TerrainBuilding);return;
+        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupMortuaryTemple)+((uint32_t)((*c->surface->orientation)/2)&ConstructionHalfTurnVariantMask),TerrainFlagBuilding);return;
     case Causeway:
-        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupCauseway)+((uint32_t)((*c->surface->orientation)/2)&ConstructionHalfTurnVariantMask),TerrainBuilding);return;
+        ConstructionPublish(c,id,x,y,size,ConstructionImage(c,ImageGroupCauseway)+((uint32_t)((*c->surface->orientation)/2)&ConstructionHalfTurnVariantMask),TerrainFlagBuilding);return;
     case ValleyTemple:
         MapBuildingTilesAddWaterSize2(ConstructionWaterFootprint(c),(int16_t)id,x,y,ConstructionImage(c,ImageGroupValleyTemple)+(uint32_t)((*c->surface->orientation)/2));return;
     case Mausoleum:

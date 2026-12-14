@@ -3,14 +3,14 @@
 #include <stdint.h>
 #include "core/CrtRandom.h"
 
-typedef struct BuildingTick47Counters {
-    uint32_t counterC8;
-    uint32_t counterCc;
-    uint32_t counterDc;
-    uint32_t counterE0;
-} BuildingTick47Counters;
+typedef struct BuildingMaintenanceCounters {
+    uint32_t first;
+    uint32_t second;
+    uint32_t third;
+    uint32_t fourth;
+} BuildingMaintenanceCounters;
 
-void BuildingResetTick47Counters(
-    BuildingTick47Counters *counters);
+void BuildingResetMaintenanceCounters(
+    BuildingMaintenanceCounters *counters);
 void BuildingMaintenanceUpdateFireDirection(
     CrtRandom *random, uint32_t *fireSpreadDirection);

@@ -36,7 +36,7 @@ void FloodSeasonUpdateLive(const FloodSeasonLive*c){
     int32_t current=Tr(n,Div80(n,F64(n,time64),F64(n,25.0)));
     Float80 diff=I32(n,Sub(begin,current));
     Float80 half=Prod(n,F64(n,*c->yearScale),F64(n,0.5));
-    if(n->compareC0(n->user,half,diff)&1u){int32_t period=Tr(n,F64(n,*c->yearScale));begin=Sub(begin,period);end=Sub(end,period);}
+    if(n->isLess(n->user,half,diff)&1u){int32_t period=Tr(n,F64(n,*c->yearScale));begin=Sub(begin,period);end=Sub(end,period);}
     w->seasonMonth=season/30;
     int32_t before=Sub(begin,current),after=Sub(current,end),r;
     if(current<begin||current>=end){w->currentList=30;w->state=before>=0&&before<28?FloodStateImminent:after>=0&&after<28?FloodStateEnded:FloodStateNone;}

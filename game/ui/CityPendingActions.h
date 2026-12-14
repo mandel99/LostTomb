@@ -7,11 +7,12 @@
 #include "ui/UiTextLayout.h"
 #include "rendering/CityRender.h"
 #include "military/FormationRecord.h"
+#include "ui/CityMessageRecord.h"
 
 
 typedef struct CityPendingMessageContext {
-    MenuMessageRecord *messages; /* 0x00E95228, 1000 records */
-    MenuMessageRecord *swap; /* 0x00E951F8 */
+    CityMessageRecord *messages; /* 0x00E95228, 1000 records */
+    CityMessageRecord *swap; /* 0x00E951F8 */
     int32_t *selectedMessage; /* 0x00E951E4 */
     int32_t *messageCount; /* 0x00E951EC */
     int32_t *scrollLimit; /* 0x00E9511C */

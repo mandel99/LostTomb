@@ -3,11 +3,10 @@
 #include "core/StaticObjects.h"
 #include "ui/WindowStateActions.h"
 #include <stddef.h>
+#include "ui/CityMessageRecord.h"
 
 _Static_assert(sizeof(CityMessageMediaLayout) == 80 &&
-    offsetof(CityMessageMediaLayout, mediaOffset) == 60 &&
-    sizeof(MenuMessageRecord) == 48 &&
-    offsetof(MenuMessageRecord, sequence) == 12,
+    offsetof(CityMessageMediaLayout, mediaOffset) == 60 ,
     "native queued message layouts");
 
 /* The 0x004C5BF0 dialog reads its layout row and the shown message itself. */
@@ -30,19 +29,19 @@ void CityMessageQueueProcess(const CityMessageQueueContext *c)
     uint32_t index = 0;
     /* Native exclusive end scans only the first999 records. */
     for (; index < 999; ++index) {
-        if (c->messages[index].message == 0) return;
+        if (c->messages[index].type == 0) return;
         if (c->messages[index].sequence == sequence) break;
     }
     if (index == 999) return;
-    MenuMessageRecord *const event = &c->messages[index];
+    CityMessageRecord *const event = &c->messages[index];
     *c->delay = 5;
-    const int32_t message = event->message;
+    const int32_t message = event->type;
     CityMessageSetCategory((uint32_t)message, c->category);
-    event->read = 1;
-    const uint32_t first = event->first;
-    *c->year = event->kind;
-    const uint32_t month = event->source;
-    const uint32_t second = event->second;
+    event->isRead = 1;
+    const uint32_t first = event->parameter1;
+    *c->year = event->year;
+    const uint32_t month = event->month;
+    const uint32_t second = event->parameter2;
     *c->modalReset = 0;
     *c->shownIndex = (int32_t)index;
     *c->month = month;
@@ -58,7 +57,7 @@ void CityMessageQueueProcess(const CityMessageQueueContext *c)
     else *c->showVideo = 1;
     *c->popup = 1;
     CityMessageDialogShow(c, *c->currentMessage,
-        event->templateId >= 0);
+        event->phrases[MessagePhraseBody] >= 0);
     *c->popup = 0;
     *c->redraw = 1;
 }

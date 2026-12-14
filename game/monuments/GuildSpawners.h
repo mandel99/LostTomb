@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include "building/ModelTypes.h"
 #include "building/BuildingRecord.h"
 #include "walker/WalkerRecord.h"
 
@@ -10,7 +11,7 @@
 typedef struct GuildSpawnContext {
     BuildingRecord *buildings;            /* 0x007999D8, stride 0x108 */
     WalkerRecord *walkers;              /* 0x00BCD5F8, stride 0x184 */
-    const uint8_t *models;         /* 0x00705EA4, stride 40 */
+    const BuildingModelRecord *models; /* 0x00705EA4 */
     const int32_t *roadX;         /* 0x00D3B4E4 */
     const int32_t *roadY;         /* 0x00D3B4E0 */
     const int32_t *currentWalker; /* 0x00D056F8 */
@@ -29,8 +30,8 @@ typedef struct GuildSpawnContext {
 /* 0x004612C0: walker type 0x4F, needs 400 stock at +0x54 and a monument job. */
 void GuildSpawnMonumentWorker(GuildSpawnContext *c, int32_t buildingId);
 /* 0x00461490: walker type 0x51. */
-void GuildSpawnWalker51(GuildSpawnContext *c, int32_t buildingId);
+void GuildSpawnStonemason(GuildSpawnContext *c, int32_t buildingId);
 /* 0x004615D0: walker type 0x50, also clears the stored loads. */
-void GuildSpawnWalker50(GuildSpawnContext *c, int32_t buildingId);
+void GuildSpawnBricklayer(GuildSpawnContext *c, int32_t buildingId);
 /* 0x00461720: artisan walker type 0x6C with paint/lamp tasks. */
 void GuildSpawnArtisan(GuildSpawnContext *c, int32_t buildingId);

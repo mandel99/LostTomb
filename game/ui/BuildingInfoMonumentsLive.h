@@ -30,7 +30,7 @@ typedef struct InfoLibraryReport {
 } InfoLibraryReport;
 typedef struct InfoAbuSimbelReport { int32_t stage,reserved[2],percent; } InfoAbuSimbelReport;
 typedef struct InfoMausoleumReport {
-    int32_t status,partsAtStage0,missingSubtiles,partsBelowStage2,stonemasons;
+    int32_t status,unstartedParts,missingSubtiles,unfinishedParts,stonemasons;
     int32_t stonemasonsWaiting,laborers,material,percent,materialTotal,carpenters,blocksLeft;
 } InfoMausoleumReport;
 

@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "building/WalkerGenerationLive.h"
 #include "walker/WalkerActionIds.h"
 #include "walker/WalkerMotionIds.h"
@@ -184,7 +185,7 @@ static void WaterService(WalkerGenerationLiveState *c,int32_t id,int type){
         c->imageGrid[b->gridOffset]=(uint32_t)*c->waterImageBase+(c->waterImageFlags[b->gridOffset]&1u);
         if(ValidSlot(c,id,IndigenousNative)||b->subtype<=0)return;
     }else{
-        MapPlaceSurfaceSquare(c->surface,(uint16_t)id,b->x,b->y,2,2,(uint32_t)*c->waterImageBase+2u,8);
+        MapPlaceSurfaceSquare(c->surface,(uint16_t)id,b->x,b->y,2,2,(uint32_t)*c->waterImageBase+2u,TerrainFlagBuilding);
         if(Player(c)->walkerGenerationSpawnGate<=0||ValidSlot(c,id,NativeTrader))return;
     }
     if(!MapFindPermittedNeighbor(c->water,b->x,b->y,b->size))return;
@@ -228,8 +229,8 @@ static void Gatherers(WalkerGenerationLiveState *c,int32_t id,int t){
     if(want*cost>space)want=space/cost;
     uint8_t type=first?0x4b:0x5a;
     if(b->assignedWalkerCount>5)b->assignedWalkerCount=(uint8_t)WalkerCountAssignedToBuilding(c->walkers,id,type);
-    if(first){if(b->assignedWalkerCount>=want||!*c->gathererEnabled4b)return;b->walkerSpawnDelay=0;}
-    else{uint8_t enabled=*c->gathererEnabled5a;b->walkerSpawnDelay=0;if(!enabled)return;}
+    if(first){if(b->assignedWalkerCount>=want||!*c->treesFound)return;b->walkerSpawnDelay=0;}
+    else{uint8_t enabled=*c->reedsFound;b->walkerSpawnDelay=0;if(!enabled)return;}
     while(b->assignedWalkerCount<want){
         int32_t w=Spawn(c,b,type,0,false);c->walkers[w].actionState=LumberjackActionLookingForTree;c->walkers[w].buildingId=(int16_t)id;
         int16_t wait=GathererWait(c->random);++b->assignedWalkerCount;c->walkers[w].waitTicks=wait;
@@ -263,7 +264,7 @@ static void SpawnFromShipwright(WalkerGenerationLiveState *c,int32_t id){
         if(!c->waterNext(c->user,b->x,b->y,b->size))return;
         int32_t w=Spawn(c,b,type,0,false);
         WalkerRecord *v=&c->walkers[w];v->actionState=8;
-        if(type==FishingBoat){v->unusedCombatCell=0;v->hitPoints=*c->fishingBoatWork;v->maximumHitPoints=*c->fishingBoatWork;}
+        if(type==FishingBoat){v->unusedCombatCell=0;v->hitPoints=c->walkerTypes[FishingBoat].maximumDamage;v->maximumHitPoints=c->walkerTypes[FishingBoat].maximumDamage;}
         else {b->storedAmount=(int16_t)((uint16_t)b->storedAmount-100u);if(type==Transport)c->boatInitTransport(c->user,w);else c->boatInitCombat(c->user,w);}
         v->buildingId=(int16_t)dest;c->buildings[dest].shipwrightBoatId=(int16_t)w;b->boatOrder=0;
     }else{
@@ -332,7 +333,7 @@ static void SpawnPriest(WalkerGenerationLiveState *c,int32_t id){
     int32_t w=Spawn(c,b,Priest,0,false);b->walkerId=(int16_t)w;Home(c,w,id,1,false);
     int32_t group=BuildingGroupIndex(c->buildings,(int16_t)id);
     if(group>=0&&group<5){
-        int32_t *n=&c->priestNameCounters[4-group];
+        int32_t *const n=c->priestNameCounters[group];
         c->walkers[w].nameId=(int16_t)*n;*n=(int32_t)((uint32_t)*n+1u);
         c->walkers[w].nameGroup=0x10a+group;if(*n>=16)*n=0;
     }
@@ -419,7 +420,7 @@ static void StorageDispatch(WalkerGenerationLiveState *c,int32_t id,bool granary
         if(first)return;
         int32_t w=StorageCart(c,b);WalkerRecord *v=&c->walkers[w];
         int32_t limit=100;
-        if(c->storageResourceStates[(size_t)b->storageId*0xc4u+(unsigned)r]==3){
+        if(c->storages[b->storageId].resourceState[r]==3){
             static const uint8_t special[12]={0,0,0,1,1,1,0,1,1,1,1,0};
             if((r<24||r>35||special[r-24])&&r!=12&&r!=28&&r!=10)limit=400;
         }
@@ -482,8 +483,8 @@ static void Pass(WalkerGenerationLiveState *c,int32_t id,bool *farmSeen,int32_t 
     case Apothecary:GenericService(c,id,Herbalist,50,fast,true,1,true);break;
     case MudTower:case BrickTower:case Tower:SpawnTowerSentry(c,id);break;
     case CarpentersGuild:GuildSpawnMonumentWorker(c->guild,id);break;
-    case BricklayersGuild:GuildSpawnWalker50(c->guild,id);break;
-    case StonemasonsGuild:GuildSpawnWalker51(c->guild,id);break;
+    case BricklayersGuild:GuildSpawnBricklayer(c->guild,id);break;
+    case StonemasonsGuild:GuildSpawnStonemason(c->guild,id);break;
     case ArtisansGuild:GuildSpawnArtisan(c->guild,id);break;
     case WorkCamp:WorkCampSpawnLaborers(c->camp,id);break;
     case BarleyFarm:case FlaxFarm:case GrainFarm:case LettuceFarm:case PomegranatesFarm:case ChickpeasFarm:case StoneQuarry:case LimestoneQuarry:case ClayPit:case Brewery:case Weaver:case Weaponsmith:case Jeweler:case Potter:case GoldMine:case GemstoneMine:case CattleRanch:case FigFarm:case PapyrusMaker:case Brickworks:case ChariotMaker:case GraniteQuarry:case CopperMine:case SandstoneQuarry:case HennaFarm:case LampMaker:case PaintMaker:Industry(c,id,farmSeen);break;

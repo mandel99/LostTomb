@@ -34,7 +34,7 @@ typedef struct MapSelectionDrawContext {
     int32_t *viewX, *viewY, *viewWidth, *viewHeight; /* 0x00D3B56C/0x00D3B568/0x00D3B574/0x00D3B570 */
     const int32_t *originX, *originY;                /* 0x00E38DA8/0x00E38DA4 */
     uint8_t *redraw;                                   /* 0x00E38DCA */
-    uint8_t *flagDf8, *flagE04, *flagDc9;           /* 0x00E38DF8/0x00E38E04/0x00E38DC9 */
+    uint8_t *rightButtonReleased, *leftButtonReleased, *uiRedraw;           /* 0x00E38DF8/0x00E38E04/0x00E38DC9 */
     const uint32_t *editorActive;                     /* 0x00605A3C */
     const int32_t *mapList;                           /* 0x00704DB0 */
     const int32_t *mapInfo;                           /* 0x00704DAC, MapSelectionInfo */
@@ -54,7 +54,7 @@ typedef struct MapSelectionDrawContext {
     const int32_t *goalCultureValue, *goalProsperityValue, *goalKingdomValue; /* 0x00784C24/0x00784C28/0x00784C30 */
     const int32_t *goalPopulation, *goalPopulationValue; /* 0x00784C58/0x00784C5C */
     const int32_t *goalHouses, *goalHouseLevel;     /* 0x00784C34/0x00784C38 */
-    const int32_t *goalC50, *goalC54, *goalC48, *goalC4c; /* 0x00784C50/54/48/4C */
+    const int32_t *deadlineGoalEnabled, *deadlineYears, *survivalGoalEnabled, *survivalYears; /* 0x00784C50/54/48/4C */
     const int16_t *requirements;                       /* 0x00784DE0, 3 */
     const char *numberSuffix;                         /* 0x0057C048 */
     const char *emptyText;                            /* 0x007027D4 */

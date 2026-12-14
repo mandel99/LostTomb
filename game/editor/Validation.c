@@ -1,8 +1,15 @@
+#include "map/TerrainFlags.h"
 #include "editor/Validation.h"
+
+/* Tiles no entry, exit or flotsam point may stand on, and the bits checked
+   against what the point allows. */
+#define ValidationForbidden (TerrainMaskAnyRock|(uint32_t)(TerrainFlagGarden| \
+    TerrainFlagRubble|TerrainFlagWall|TerrainFlagGatehouse|TerrainFlagOutsideMap| \
+    TerrainFlagMonumentSite))
+#define ValidationChecked (TerrainMaskObstacle|(uint32_t)(TerrainFlagRoad|TerrainFlagFloodplain))
 
 enum {
     MapRowStride = 228,
-    TerrainRoad = 4,
     WindowEditorValid = 16
 };
 
@@ -14,10 +21,10 @@ static uint32_t TerrainAt(const EditorValidationMap *map,
 
 bool EditorTerrainAllowed(uint32_t terrain)
 {
-    if ((terrain & 0x3038d022u) != 0u) return false;
-    const uint32_t masked = terrain & 0x26351277u;
+    if ((terrain & ValidationForbidden) != 0u) return false;
+    const uint32_t masked = terrain & ValidationChecked;
     if (masked == 0u) return true;
-    if ((masked & TerrainRoad) != 0u) return false;
+    if ((masked & TerrainFlagWater) != 0u) return false;
     return ((~(masked >> 18)) & 1u) != 0u;
 }
 
@@ -33,14 +40,14 @@ uint32_t EditorTerrainKindResult(
         context->modeAllowed[index * 12u] :
         context->defaultAllowed[index * 12u];
     uint32_t masked;
-    if ((terrain & 0x3038d022u) != 0u) return terrain & 0xffffff00u;
-    masked = terrain & 0x26351277u;
+    if ((terrain & ValidationForbidden) != 0u) return terrain & 0xffffff00u;
+    masked = terrain & ValidationChecked;
     if (allowed != 0u || masked != 0u) {
         if (*context->ruleMode == 1u)
             return (masked & 0xffffff00u) | ((masked & allowed) != 0u);
         if ((masked & 4u) != 0u && (allowed & 4u) == 0u)
             return masked & 0xffffff00u;
-        if ((masked & 0x40000u) != 0u && (allowed & 0x40000u) == 0u)
+        if ((masked & TerrainFlagMarshland) != 0u && (allowed & TerrainFlagMarshland) == 0u)
             return masked & 0xffffff00u;
     }
     return (masked & 0xffffff00u) | 1u;
@@ -72,7 +79,7 @@ static bool RoadsPresent(const EditorValidationMap *map,
         const int16_t x = xValues[i];
         const int16_t y = xValues[i + stride];
         if (x >= 0 && y >= 0 &&
-            (TerrainAt(map, x, y) & TerrainRoad) == 0u) return false;
+            (TerrainAt(map, x, y) & TerrainFlagWater) == 0u) return false;
     }
     return true;
 }
@@ -103,7 +110,7 @@ bool EditorValidateRoadPair(
         const int16_t x = map->roadPair[i * 2];
         const int16_t y = map->roadPair[i * 2 + 1];
         if ((x > 0 || y > 0) &&
-            (TerrainAt(map, x, y) & TerrainRoad) == 0u) return false;
+            (TerrainAt(map, x, y) & TerrainFlagWater) == 0u) return false;
     }
     return true;
 }

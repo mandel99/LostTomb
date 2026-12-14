@@ -40,7 +40,7 @@ static void CheckWarning(ConstructionWarningState *state,
 void WarningWorkers(
     ConstructionWarningState *state, int32_t tool)
 {
-    if (state->editorActive != 1u && tool != 0x5c &&
+    if (state->editorActive != 1u && tool != Well &&
         state->warningShown == 0 &&
         state->buildingRequiredWorkers[tool] > 0 &&
         state->workersUnemployed > 9) {
@@ -124,7 +124,7 @@ void WarningWell(ConstructionWarningState *state,
 {
     const int32_t tile = state->mapOrigin + y * 228 + x;
     if (state->editorActive != 1u && state->warningShown == 0 &&
-        tool == 0x5c && (state->terrain[tile] & TerrainFlagGroundwater) == 0) {
+        tool == Well && (state->terrain[tile] & TerrainFlagGroundwater) == 0) {
         state->showWarning(state->userData, WarningNeedsAccessFullWaterLiftOperate, 0, 0);
     }
 }
@@ -134,7 +134,7 @@ void WarningSandstone(ConstructionWarningState *state,
     int32_t tool)
 {
     if (state->editorActive == 1u ||
-        (tool != 0xd5 && tool != Mausoleum) ||
+        (tool != SunTemple && tool != Mausoleum) ||
         state->industryActive[30] > 0 || state->stored[30] > 0) return;
     state->showWarning(state->userData, WarningMonumentNeedsSandstone, 0, 0);
     if (state->canProduce(state->userData, Sandstone) != 0) {
@@ -152,7 +152,7 @@ void WarningPtolemaic(ConstructionWarningState *state,
     int32_t tool)
 {
     if (state->editorActive == 1u ||
-        (tool != 0xe4 && tool != 0xe3 && tool != AlexandriaLibrary)) return;
+        (tool != Lighthouse && tool != Caesareum && tool != AlexandriaLibrary)) return;
     if (state->stored[35] == 0) {
         state->showWarning(state->userData, WarningMonumentNeedsMarble, 0, 0);
         if (state->canImport(state->userData, Marble) == 0) {

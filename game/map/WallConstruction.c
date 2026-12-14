@@ -1,3 +1,5 @@
+#include "assets/ImageGroups.h"
+#include "map/TerrainFlags.h"
 #include "map/WallConstruction.h"
 #include "building/ConstructionCommitSupport.h"
 #include "core/MemoryStrings.h"
@@ -29,17 +31,17 @@ void MapSetConstructionWallTile(
     const uint32_t origin=(uint32_t)s->map->origin;
     uint32_t cell=origin+(uint32_t)y*228u+(uint32_t)x;
     if (place==1) {
-        const uint32_t flags=s->map->terrain[cell],old=flags&0xc04000u;
+        const uint32_t flags=s->map->terrain[cell],old=flags&TerrainMaskAnyWall;
         if (old!=mask) {
             uint32_t credit=0;
-            if (old==0x4000u) credit=(uint32_t)(*c->basePrice/2);
-            else if (old==0x404000u && mask==0x804000u)
+            if (old==TerrainFlagWall) credit=(uint32_t)(*c->basePrice/2);
+            else if (old==TerrainMaskBrickWall && mask==TerrainMaskStoneWall)
                 credit=(uint32_t)(*c->firstUpgradePrice/2);
             ++*c->placedCount;
             *c->upgradeCredit+=credit;
         }
-        s->map->terrain[cell]=(flags&0xff3fbfffu)|mask;
-    } else s->map->terrain[cell]&=0xff3fbfffu;
+        s->map->terrain[cell]=(flags&~TerrainMaskAnyWall)|mask;
+    } else s->map->terrain[cell]&=~TerrainMaskAnyWall;
     s->propertyFlags[cell]&=0xefu;
     int32_t left=WallAdd(x,-1),top=WallAdd(y,-1),columns=3,rows=3;
     if (left<0) {columns=WallAdd(left,3);left=0;}
@@ -59,12 +61,12 @@ void MapSetConstructionWallTile(
         int32_t column=left;
         if (left<right) do {
             const uint32_t flags=s->map->terrain[cell];
-            if ((flags&0x4000u)!=0 && (flags&8u)==0) {
+            if ((flags&TerrainFlagWall)!=0 && (flags&TerrainFlagBuilding)==0) {
                 MapAdjacentTerrainAny(s->adjacent,s->map->terrain,
-                    (int32_t)*s->currentTile,0x4000);
+                    (int32_t)*s->currentTile,TerrainFlagWall);
                 MapAdjacentFlagsInvert(s->adjacent);
                 (void)SurfaceMatch(s,s->wallContext,48,-1,0);
-                uint32_t image=s->selection->frame+s->groups[0x197].firstImage+
+                uint32_t image=s->selection->frame+s->groups[ImageGroupIrrigationDitch].firstImage+
                     s->selection->orientationOffset;
                 cell=*s->currentTile;
                 const uint8_t edge=s->edgeFlags[cell];
@@ -77,7 +79,7 @@ void MapSetConstructionWallTile(
                     MapAdjacentAddCanalFlags(s->adjacent,
                         s->map->terrain,(int32_t)*s->currentTile);
                     if (SurfaceMatch(s,s->wallGatehouseContext,15,-1,0)!=0) {
-                        image=s->selection->frame+s->groups[0x197].firstImage+
+                        image=s->selection->frame+s->groups[ImageGroupIrrigationDitch].firstImage+
                             s->selection->orientationOffset;
                         cell=*s->currentTile;s->imageIds[cell]=image;
                     } else ActorWalkingNoOperation();
@@ -122,7 +124,7 @@ void ConstructionPlaceWallStrip(
     uint32_t cell=(uint32_t)s->map->origin+(uint32_t)y1*228u+(uint32_t)x1;
     for(int32_t y=y1;y<=y2;y=WallAdd(y,1)) {
         for(int32_t x=x1;x<=x2;x=WallAdd(x,1)) {
-            if((s->map->terrain[cell]&0x2635177fu)==0 &&
+            if((s->map->terrain[cell]&(TerrainMaskObstacle|TerrainFlagBuilding|TerrainFlagRoad|TerrainFlagCanal|TerrainFlagAccessRamp|TerrainFlagFloodplain))==0 &&
                 (s->floodTiles[cell]==NULL ||
                     s->floodTiles[cell]->isFloodplain!=0)) {
                 const int32_t wx=WallAdd(s->geometry->diamondXMin,x);

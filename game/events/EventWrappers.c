@@ -37,7 +37,7 @@ void EventsProcessInvasions(EventScanContext *c)
    editor, the first due earthquake event (type 3) sets the earthquake flag. */
 void EventsCheckEarthquakes(EventScanContext *c)
 {
-    ScenarioEventObject *const object = (ScenarioEventObject *)(void *)c->manager;
+    ScenarioEventObject *const object = c->manager;
     int32_t count;
 
     if (*c->editorActive == 1 || *c->entryPointX == -1 || *c->entryPointY == -1) {

@@ -1,4 +1,5 @@
 /* Canal filling from the flood lists and the flood prediction message. */
+#include "map/TerrainFlags.h"
 #include "simulation/FloodCanals.h"
 #include "building/BuildingTypeIds.h"
 
@@ -9,9 +10,6 @@
 #include "scenario/PlayerRecord.h"
 
 enum {
-    TerrainWaterBlock = 0x4,
-    TerrainCanal = 0x100,
-    TerrainMarkByte3 = 0x01000000,
     
     CanalBuilding = 0x8a,
     QueueSize = 1000,
@@ -22,7 +20,7 @@ enum {
 
 static int CanalUnvisited(const FloodCanalContext *c, int32_t tile)
 {
-    return (c->terrain[tile] & TerrainCanal) != 0 && c->visited[tile] == 0;
+    return (c->terrain[tile] & TerrainFlagCanal) != 0 && c->visited[tile] == 0;
 }
 
 /* Mark the 5x5 area centred on `tile` (terrain byte 3 bit 0). */
@@ -31,7 +29,7 @@ static void MarkArea(FloodCanalContext *c, int32_t tile)
     *c->markCursor = tile - (2 * Grid + 2);
     for (int32_t row = 0; row < 5; ++row) {
         for (int32_t col = 0; col < 5; ++col) {
-            c->terrain[*c->markCursor + col] |= TerrainMarkByte3;
+            c->terrain[*c->markCursor + col] |= TerrainFlagIrrigated;
         }
         *c->markCursor += Grid;
     }
@@ -45,7 +43,7 @@ void CanalFloodFill(FloodCanalContext *c, int32_t tile)
     int32_t step = 1;
     int more;
 
-    if ((c->terrain[tile] & TerrainCanal) == 0) {
+    if ((c->terrain[tile] & TerrainFlagCanal) == 0) {
         return;
     }
     threshold = *c->canalImageBase + 0x30;
@@ -53,7 +51,7 @@ void CanalFloodFill(FloodCanalContext *c, int32_t tile)
     *c->queueHead = 0;
     *c->queueTail = 0;
     do {
-        if ((c->terrain[tile] & TerrainWaterBlock) == 0) {
+        if ((c->terrain[tile] & TerrainFlagWater) == 0) {
             const int32_t id = c->buildingIds[tile];
             int32_t next = -1;
 

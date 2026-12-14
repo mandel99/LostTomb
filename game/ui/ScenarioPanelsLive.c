@@ -1,3 +1,5 @@
+#include "commerce/ResourceIds.h"
+#include "scenario/AllowedBuildings.h"
 #include "ui/ScenarioPanelsLive.h"
 #include "ui/WindowIds.h"
 #include "runtime/PlatformMeasureSpeed.h"
@@ -12,20 +14,21 @@ static void Reject(const ScenarioPermissionPanelLiveState *c,int32_t id,uint32_t
 void ScenarioPermissionPanelLive(const ScenarioPermissionPanelLiveState *c){
     const ScenarioPanelDrawLive *d=&c->draw;
     int32_t ox=*d->originX,oy=*d->originY,x=Add(ox,16),y=Add(oy,32);
-    static const int32_t flags[]={22,14,45,16,17,41,42}; /* verified offsets from 784CE0 */
-    static const int32_t req[]={17,15,8,23,23,29,28};
+    static const int32_t flags[]={AllowedMortuary,AllowedSenetHouse,AllowedZoo,AllowedScribalSchool,
+        AllowedLibrary,AllowedWeaponsmith,AllowedChariotMaker};
+    static const int32_t req[]={Linen,Beer,GameMeat,Papyrus,Papyrus,Copper,Chariots};
     static const uint32_t keys[]={0x36,0x38,0x8b,0x3a,0x3c,0x40,0x44};
-    for(int32_t i=0;i<7;++i){if(ACTIVE(flags[i])&&(!CHECK(req[i])||(i==2&&!CHECK(9))))Reject(c,flags[i],keys[i]);}
-    if(ACTIVE(37)){
-        if(!c->allowed[36]){Reject(c,37,0x48);return;}
-        if(!c->allowed[41]&&!CHECK(10)){Reject(c,37,0x54);*c->redraw=1;return;}
+    for(int32_t i=0;i<7;++i){if(ACTIVE(flags[i])&&(!CHECK(req[i])||(i==2&&!CHECK(Straw))))Reject(c,flags[i],keys[i]);}
+    if(ACTIVE(AllowedInfantryFort)){
+        if(!c->allowed[AllowedRecruiter]){Reject(c,AllowedInfantryFort,0x48);return;}
+        if(!c->allowed[AllowedWeaponsmith]&&!CHECK(Weapons)){Reject(c,AllowedInfantryFort,0x54);*c->redraw=1;return;}
     }
-    if(ACTIVE(38)&&!c->allowed[36]){Reject(c,38,0x4a);return;}
-    if(ACTIVE(39)){
-        if(!c->allowed[36]){Reject(c,39,0x4c);return;}
-        if(!c->allowed[42]&&!CHECK(28)){Reject(c,39,0x56);*c->redraw=1;return;}
+    if(ACTIVE(AllowedArchersFort)&&!c->allowed[AllowedRecruiter]){Reject(c,AllowedArchersFort,0x4a);return;}
+    if(ACTIVE(AllowedCharioteersFort)){
+        if(!c->allowed[AllowedRecruiter]){Reject(c,AllowedCharioteersFort,0x4c);return;}
+        if(!c->allowed[AllowedChariotMaker]&&!CHECK(Chariots)){Reject(c,AllowedCharioteersFort,0x56);*c->redraw=1;return;}
     }
-    if(ACTIVE(40)&&!c->allowed[36])Reject(c,40,0x4e);
+    if(ACTIVE(AllowedMilitaryAcademy)&&!c->allowed[AllowedRecruiter])Reject(c,AllowedMilitaryAcademy,0x4e);
     d->panel(d->user,x,y,38,26);
     d->language(d->user,44,47,Add(ox,26),Add(oy,42),*d->titleFont,0,O);
     d->centered(d->user,13,3,x,Add(oy,424),608,*d->normalFont,0,O);

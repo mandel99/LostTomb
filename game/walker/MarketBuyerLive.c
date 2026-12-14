@@ -24,7 +24,7 @@ void WalkerMarketBuyerActionLive(const MarketBuyerLive *c) /* 0x00496140 */
 {
     int32_t id = *c->currentWalker;
     WalkerRecord *w = Buyer(c);
-    const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    const int32_t speed = c->walkerTypes[w->type].speed;
     const int32_t bazaarId = w->buildingId;
     const BuildingRecord *bazaar = &c->buildings[bazaarId];
     int32_t dir;

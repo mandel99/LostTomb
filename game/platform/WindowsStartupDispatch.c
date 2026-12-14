@@ -1,3 +1,4 @@
+#include "core/NativeFunctionIds.h"
 #include "platform/WindowsStartupDispatch.h"
 #include "ui/MenuModeIds.h"
 #include "platform/WindowsClock.h"
@@ -9,7 +10,6 @@
 #include "ui/MapSelectionInvasions.h"
 #include "ui/LoadSaveDialog.h"
 #include "scenario/CampaignContinue.h"
-#include "scenario/SavedSceneNative.h"
 #include "ui/PlayerSelection.h"
 #include "platform/WindowsMissionRuntime.h"
 #include "platform/WindowsCityKeys.h"
@@ -142,8 +142,7 @@ static void SyncHailstormCountdown(WindowsStartupDispatch *dispatch)
     const SavedSceneStorage *const saved =
         scene != NULL ? MissionSceneStorage(scene) : NULL;
     const int32_t *const countdown = saved != NULL ?
-        SavedSceneNativeSymbol(saved,
-            SceneNativeSoundCountdownThird, sizeof(int32_t)) : NULL;
+        saved->destinations[ChunkHailstormCountdown] : NULL;
     if (countdown != NULL) dispatch->refresh.hailstormCountdown = *countdown;
 }
 
@@ -270,7 +269,7 @@ static int32_t MapSelectionLoadCustomPreview(void *userData,
     if (result == 0) {
         dispatch->customMapSelection.previewInvasionCount =
             MapSelectionCountInvasions(
-                (MapSelectionEventList *)(void *)
+                (ScenarioEventManager *)(void *)
                     dispatch->customMapSelection.preview.events,
                 &dispatch->customMapSelection.previewCurrentEvent,
                 &dispatch->customMapSelection.previewInvasionSearch);
@@ -295,7 +294,7 @@ static int32_t MapSelectionLoadCampaignPreview(void *userData,
     if (result != 0) {
         dispatch->customMapSelection.previewInvasionCount =
             MapSelectionCountInvasions(
-                (MapSelectionEventList *)(void *)
+                (ScenarioEventManager *)(void *)
                     dispatch->customMapSelection.preview.events,
                 &dispatch->customMapSelection.previewCurrentEvent,
                 &dispatch->customMapSelection.previewInvasionSearch);
@@ -1094,10 +1093,10 @@ static void ReplayLoadCustomMap(void *userData, const char *filename,
    0x004D8310 does with the shared 0x00E20998 cell. */
 /* Pharaoh.exe 0x005C79F0, the four 0x24-byte records of window 13. */
 static const uint32_t nativeFileDialogButtons[36] = {
-    0x014f0158,0x00220022,0x016d0004,0x00000004,0x00402720,0x0051f780,0x00000001,0x00000000,0x00000000,
-    0x014f0188,0x00220022,0x016d0004,0x00000000,0x00402720,0x0051f780,0x00000001,0x00000001,0x00000000,
-    0x007801d0,0x00220022,0x016d0004,0x00000008,0x00402980,0x0051f780,0x00000001,0x00000000,0x00000000,
-    0x012c01d0,0x00220022,0x016d0004,0x0000000c,0x00402980,0x0051f780,0x00000001,0x00000001,0x00000000,
+    0x014f0158,0x00220022,0x016d0004,0x00000004,ActionFileDialogConfirm,ActionNone,0x00000001,0x00000000,0x00000000,
+    0x014f0188,0x00220022,0x016d0004,0x00000000,ActionFileDialogConfirm,ActionNone,0x00000001,0x00000001,0x00000000,
+    0x007801d0,0x00220022,0x016d0004,0x00000008,ActionLoadDialogScroll,ActionNone,0x00000001,0x00000000,0x00000000,
+    0x012c01d0,0x00220022,0x016d0004,0x0000000c,ActionLoadDialogScroll,ActionNone,0x00000001,0x00000001,0x00000000,
 };
 
 static void HostFileDialogConfirm(WindowsStartupDispatch *dispatch,
@@ -1111,9 +1110,9 @@ static void FileDialogButtonAction(void *userData, uint32_t action)
     const int32_t parameter =
         (int32_t)dispatch->fileDialogButtonInput.primaryParameter;
     dispatch->host->buttonParameter = parameter;
-    if (action == UINT32_C(0x00402720)) {
+    if (action == ActionFileDialogConfirm) {
         HostFileDialogConfirm(dispatch, parameter);
-    } else if (action == UINT32_C(0x00402980)) {
+    } else if (action == ActionLoadDialogScroll) {
         WindowsStartupDispatchScrollFileList(dispatch, parameter);
     }
 }
@@ -1233,10 +1232,10 @@ static int32_t ConfirmMessageBox(void *userData, const char *title,
    (parameter 1) and cancel (0) on 0x004099B0, then the scroll arrows. */
 enum { MapDialogActionCallback = 0x004099B0, FileListScrollCallback = 0x00402980 };
 static const uint32_t nativeMapDialogButtons[36] = {
-    0x014f0158,0x00220022,0x016d0004,0x00000000,MapDialogActionCallback,0x0051f780,0x00000001,0x00000001,0x00000000,
-    0x014f0188,0x00220022,0x016d0004,0x00000004,MapDialogActionCallback,0x0051f780,0x00000001,0x00000000,0x00000000,
-    0x007801d0,0x00220022,0x016d0004,0x00000008,FileListScrollCallback,0x0051f780,0x00000001,0x00000000,0x00000000,
-    0x012c01d0,0x00220022,0x016d0004,0x0000000c,FileListScrollCallback,0x0051f780,0x00000001,0x00000001,0x00000000,
+    0x014f0158,0x00220022,0x016d0004,0x00000000,MapDialogActionCallback,ActionNone,0x00000001,0x00000001,0x00000000,
+    0x014f0188,0x00220022,0x016d0004,0x00000004,MapDialogActionCallback,ActionNone,0x00000001,0x00000000,0x00000000,
+    0x007801d0,0x00220022,0x016d0004,0x00000008,FileListScrollCallback,ActionNone,0x00000001,0x00000000,0x00000000,
+    0x012c01d0,0x00220022,0x016d0004,0x0000000c,FileListScrollCallback,ActionNone,0x00000001,0x00000001,0x00000000,
 };
 
 /* The map name 0x00E37078 is the loaded scene's cell: text field 4, which
@@ -1297,7 +1296,7 @@ static bool MapDialogFoodKindsValid(void *userData) /* 0x00409820 */
     const SavedSceneStorage *const saved =
         scene != NULL ? MissionSceneStorage(scene) : NULL;
     return saved != NULL && EmpireEditorFoodKindsValid(
-        (const EmpireObjectRecord *)(const void *)saved->view.empireObjects);
+        saved->view.empireObjects);
 }
 
 /* 0x00409830: the first failed rule shows its message; a valid map opens
@@ -1610,7 +1609,7 @@ static void AdvanceStoreRecords(void *userData) /* 0x004188F0 */
     const CityRecord *const player =
         &saved->view.players[*saved->view.currentPlayer];
     const MissionMonumentRecord *const formations =
-        SavedSceneNativeAddress(saved, 0x00bcb9c8u, 50u * 0x90u);
+        saved->destinations[ChunkFormations];
     MissionRecordState state = {
         .settings = &host->settings,
         .storedPersonalSavings = (uint32_t *)(void *)&records->finished.savings,
@@ -1652,7 +1651,7 @@ static void MissionAdvanceHook(void *userData)
 {
     WindowsStartupDispatch *const dispatch = userData;
     WindowsStartupHost *const host = dispatch->host;
-    const MissionScene *const scene =
+    MissionScene *const scene = (MissionScene *)(void *)
         WindowsMissionRuntimeScene(dispatch->missionRuntime);
     uint8_t *const replay =
         WindowsMissionRuntimeReplayCell(dispatch->missionRuntime);
@@ -1664,7 +1663,7 @@ static void MissionAdvanceHook(void *userData)
     CityRecord *const player =
         &saved->view.players[*saved->view.currentPlayer];
     uint32_t *const undo = MissionSceneUndo(scene)->available; /* 0x00BC9694 */
-    uint32_t *const overlay = SavedSceneNativeAddress(saved, 0x00e94e0cu, 4);
+    uint32_t *const overlay = (uint32_t *)(void *)MissionSceneCurrentOverlay(scene);
     uint32_t unusedA = 0, unusedB = 0;
     const uint32_t kingdom = (uint32_t)player->kingdomRating; /* 0x00EA5B48 */
     const uint32_t savings = (uint32_t)player->personalSavings; /* 0x00EA5CC0 */
@@ -2041,10 +2040,10 @@ int32_t WindowsStartupDispatchBind(
         &dispatch->platformMeasurementOperations);
     host->platformCombinedElapsedMs =
         &dispatch->platformMeasurement.combinedElapsedMs;
-    dispatch->entry.entryResultSlot0 = &dispatch->entryResults[0];
-    dispatch->entry.entryResultSlot1 = &dispatch->entryResults[1];
-    dispatch->entry.entryResultSlot2 = &dispatch->entryResults[2];
-    dispatch->entry.entryResultSlot3 = &dispatch->entryResults[3];
+    dispatch->entry.firstEntryResult = &dispatch->entryResults[0];
+    dispatch->entry.secondEntryResult = &dispatch->entryResults[1];
+    dispatch->entry.thirdEntryResult = &dispatch->entryResults[2];
+    dispatch->entry.fourthEntryResult = &dispatch->entryResults[3];
     dispatch->entry.inputMode = &dispatch->inputMode;
     dispatch->entry.redrawRequested = &host->graphics.redrawRequested;
     dispatch->input.mouseXUi = &dispatch->mouseXUi;

@@ -2,12 +2,13 @@
 
 #include "ui/CityMessageText.h"
 #include "runtime/FileExistsMediaFallback.h"
+#include "ui/CityMessageRecord.h"
 
 typedef struct CityMessageQueueContext {
     const uint8_t *windowId;              /* 0x00E38DDA */
     int32_t *delay;                        /* 0x00EA0DA8 */
     int32_t *queue;                        /* 0x00E95080, twenty DWORD slots */
-    MenuMessageRecord *messages;    /* 0x00E95228, one thousand records */
+    CityMessageRecord *messages;    /* 0x00E95228, one thousand records */
     uint32_t *category;                    /* 0x00D3A6E8 */
     uint32_t *first;                       /* 0x00D3B170 */
     uint32_t *second;                      /* 0x00D3B16C */

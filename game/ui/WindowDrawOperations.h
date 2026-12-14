@@ -71,7 +71,7 @@ typedef struct WindowGlobals {
 
 enum {
     FontNormal = 0,      /* 0x00F56F8C */
-    FontF94 = 2,         /* 0x00F56F94 */
+    FontAlternate = 2,         /* 0x00F56F94 */
     FontHeading = 4,     /* 0x00F56F9C */
     FontHighlight = 6,   /* 0x00F56FA4 */
     FontFac = 8,         /* 0x00F56FAC */

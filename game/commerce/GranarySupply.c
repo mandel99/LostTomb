@@ -31,7 +31,7 @@ void GranarySupplyCalculate(const GranarySupplyContext *c)
             b->hasRoadAccess == 0 || b->distanceFromEntry <= 0) continue;
         const BuildingStorageRecord *s = &c->storages[b->storageId];
         uint32_t total = 0;
-        for (int32_t resource = Grain; resource < 9; ++resource) {
+        for (int32_t resource = Grain; resource < ResourceFoodEnd; ++resource) {
             if (s->resourceState[resource] == StorageOrderGet) continue;
             const uint32_t amount = (uint32_t)(int32_t)b->granaryResourceStored[resource];
             total += amount;

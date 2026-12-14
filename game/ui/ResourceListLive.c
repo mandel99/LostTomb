@@ -57,7 +57,7 @@ static void Availability(const ResourceListLive *c,int32_t r,int32_t dy,int32_t 
         else if(Query(c,r,2))entry=0x22;
         else if(Query(c,r,3))entry=0x23;
         else return;
-        f=c->g->fonts[FontF94];
+        f=c->g->fonts[FontAlternate];
     }
     Text(c,0x36,entry,0x144,dy,f);
 }

@@ -39,7 +39,7 @@ void TraderSpawnUpdate(const TraderSpawnContext *c,
     Cooldown(&p->seaTraderCooldown);
     Cooldown(&p->landTraderCooldown);
     for (int32_t city = 1; city <= 60; ++city) {
-        EmpireCityRecord *e = (EmpireCityRecord *)(void *)c->cities + city;
+        EmpireCityRecord *e = &c->cities[city];
         const int ship = e->isSeaTrade == 1;
         int32_t candidates = 0, weight = 0, slot, actor;
 

@@ -42,7 +42,7 @@ static void error(void *data,const char *title,const char *body,int32_t argument
     io->external.showError(io->external.userData,title,body,argument);
 }
 void SavedGameIoBind(SavedGameIo *io,
-    SavedGameReadContext *read,void *const destinations[181],
+    SavedGameReadContext *read,void *const destinations[SavedSceneChunks],
     const ChunkMigrationRecord *messages,
     const ChunkMigrationRecord *events,
     const ChunkIoContext *external,
@@ -64,9 +64,9 @@ void SavedGameIoBind(SavedGameIo *io,
     io->compressed.read=LocalCodecRead;
     io->compressed.readUserData=io;
     SavedGameSchemaBind(io->schema,destinations,messages,events);
-    io->schema[4].destination=&io->chunks.fileVersion;
-    io->schema[5].destination=&io->chunks.storedSchemaPresent;
-    io->schema[6].destination=io->stored;
+    io->schema[ChunkFileVersion].destination=&io->chunks.fileVersion;
+    io->schema[ChunkSchemaPresent].destination=&io->chunks.storedSchemaPresent;
+    io->schema[ChunkSchema].destination=io->stored;
     read->chunkIo=&io->chunks;
     read->descriptors=io->schema;
 }

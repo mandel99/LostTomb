@@ -1,3 +1,4 @@
+#include "assets/ImageGroups.h"
 #include "monuments/ImageQueries.h"
 #include "monuments/MonumentObjects.h"
 
@@ -18,18 +19,18 @@ uint32_t AbuSimbelQueryImage(MonumentQueryContext *c,
     Load(c,"AbuSimbel",26);
     if (kind>=AbuSimbelCliffFirst && kind<=AbuSimbelCliffLast) {
         static const uint16_t groups[7][4]={
-            {822,824,825,823},{824,825,823,822},{823,822,824,825},
-            {819,818,821,820},{820,819,818,821},{818,821,820,819},{821,820,819,818}
+            {ImageGroupAbuSimbelCliffCornerFirst,ImageGroupAbuSimbelCliffCornerThird,ImageGroupAbuSimbelCliffCornerFourth,ImageGroupAbuSimbelCliffCornerSecond},{ImageGroupAbuSimbelCliffCornerThird,ImageGroupAbuSimbelCliffCornerFourth,ImageGroupAbuSimbelCliffCornerSecond,ImageGroupAbuSimbelCliffCornerFirst},{ImageGroupAbuSimbelCliffCornerSecond,ImageGroupAbuSimbelCliffCornerFirst,ImageGroupAbuSimbelCliffCornerThird,ImageGroupAbuSimbelCliffCornerFourth},
+            {ImageGroupAbuSimbelCliffEdgeSecond,ImageGroupAbuSimbelCliffEdgeFirst,ImageGroupAbuSimbelCliffEdgeFourth,ImageGroupAbuSimbelCliffEdgeThird},{ImageGroupAbuSimbelCliffEdgeThird,ImageGroupAbuSimbelCliffEdgeSecond,ImageGroupAbuSimbelCliffEdgeFirst,ImageGroupAbuSimbelCliffEdgeFourth},{ImageGroupAbuSimbelCliffEdgeFirst,ImageGroupAbuSimbelCliffEdgeFourth,ImageGroupAbuSimbelCliffEdgeThird,ImageGroupAbuSimbelCliffEdgeSecond},{ImageGroupAbuSimbelCliffEdgeFourth,ImageGroupAbuSimbelCliffEdgeThird,ImageGroupAbuSimbelCliffEdgeSecond,ImageGroupAbuSimbelCliffEdgeFirst}
         };
         return view<4?Group(c,groups[kind][view]):0;
     }
     switch (kind) {
-    case AbuSimbelMidcutBack:return side?Group(c,815)+(view&1)+(uint32_t)b->monumentStage*2u:
-        Group(c,814)+((~view)&1);
-    case AbuSimbelMidcutFront:return Group(c,816)+(view&1)+(side?(uint32_t)b->monumentStage*2u:14u);
-    case AbuSimbelStairs:return Group(c,817)+(view&1)+(b->monumentStage>0?(uint32_t)b->monumentStage*2u:0u);
-    case AbuSimbelStatuesFirst:case AbuSimbelStatuesSecond:return side?Group(c,813)+(view&1)+(uint32_t)b->monumentStage*2u:
-        Group(c,812)+((~view)&1);
+    case AbuSimbelMidcutBack:return side?Group(c,ImageGroupAbuSimbelMidcutBack)+(view&1)+(uint32_t)b->monumentStage*2u:
+        Group(c,ImageGroupAbuSimbelMidcutBackRear)+((~view)&1);
+    case AbuSimbelMidcutFront:return Group(c,ImageGroupAbuSimbelMidcutFront)+(view&1)+(side?(uint32_t)b->monumentStage*2u:14u);
+    case AbuSimbelStairs:return Group(c,ImageGroupAbuSimbelStairs)+(view&1)+(b->monumentStage>0?(uint32_t)b->monumentStage*2u:0u);
+    case AbuSimbelStatuesFirst:case AbuSimbelStatuesSecond:return side?Group(c,ImageGroupAbuSimbelStatues)+(view&1)+(uint32_t)b->monumentStage*2u:
+        Group(c,ImageGroupAbuSimbelStatuesRear)+((~view)&1);
     default:return 0;
     }
 }
@@ -75,7 +76,7 @@ uint32_t LibraryQueryImage(MonumentQueryContext *c,
         script = "LibMainb5";
       }
       Load(c,script,0x15);
-      return (view & 1) + (int32_t)Group(c,767);
+      return (view & 1) + (int32_t)Group(c,ImageGroupLibraryHall);
     }
     break;
   case 1:
@@ -117,7 +118,7 @@ LoadMainA5:
                   script = "LibMaina5";
 LoadMainA:
                   Load(c,script,0x14);
-                  return (view & 1) + (int32_t)Group(c,766);
+                  return (view & 1) + (int32_t)Group(c,ImageGroupLibraryFront);
                 }
                 if ((int)view < 2) goto LoadMainA4;
 LoadMainC4:
@@ -151,7 +152,7 @@ LoadMainC1:
     script = "LibMainc1";
 LoadMainC:
     Load(c,script,0x16);
-    return (view & 1) + (int32_t)Group(c,768);
+    return (view & 1) + (int32_t)Group(c,ImageGroupLibraryFrontPlain);
   case 2:
     if (stage < 2) {
       *flags = 1;
@@ -160,7 +161,7 @@ LoadMainC:
     if (stage < 4) break;
     if (stage < 6) {
       if ((int)view < 2) {
-        stage = (int32_t)Group(c,500);
+        stage = (int32_t)Group(c,ImageGroupMonumentGround);
         *flags = 1;
         return stage;
       }
@@ -228,7 +229,7 @@ LoadMainA1:
     goto LoadMainA;
   case 3:
     if (stage < 2) {
-      stage = (int32_t)Group(c,769);
+      stage = (int32_t)Group(c,ImageGroupLibraryGroundDug);
       *flags = 7;
       return stage;
     }
@@ -241,22 +242,22 @@ LoadMainA1:
       if (0x14 < stage) {
         Load(c,"LibExtra2",0x17);
         if ((int)view < 2) {
-          return (int32_t)Group(c,770);
+          return (int32_t)Group(c,ImageGroupLibraryGroundLarge);
         }
         goto ExtraThirdPart;
       }
     }
     Load(c,script,0x17);
     if ((int)view < 2) {
-      stage = (int32_t)Group(c,500);
+      stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
       return stage;
     }
 ExtraThirdPart:
-    return (view & 1) + (int32_t)Group(c,783);
+    return (view & 1) + (int32_t)Group(c,ImageGroupLibraryCornerSecond);
   case 4:
     if (stage < 2) {
-      stage = (int32_t)Group(c,769);
+      stage = (int32_t)Group(c,ImageGroupLibraryGroundDug);
       *flags = 7;
       return stage;
     }
@@ -269,26 +270,26 @@ ExtraThirdPart:
       if (0x14 < stage) {
         Load(c,"LibExtra2",0x17);
         if ((int)view < 2) {
-          return (int32_t)Group(c,770);
+          return (int32_t)Group(c,ImageGroupLibraryGroundLarge);
         }
         goto ExtraFourthPart;
       }
     }
     Load(c,script,0x17);
     if ((int)view < 2) {
-      stage = (int32_t)Group(c,500);
+      stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
       return stage;
     }
 ExtraFourthPart:
-    return (view & 1) + (int32_t)Group(c,782);
+    return (view & 1) + (int32_t)Group(c,ImageGroupLibraryCornerFirst);
   case 5:
     if (stage < 2) {
       *flags = 1;
       return 0;
     }
     if (stage < 0x10) {
-      stage = (int32_t)Group(c,500);
+      stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
       return stage;
     }
@@ -300,7 +301,7 @@ ExtraFourthPart:
       if (0x14 < stage) {
         Load(c,"LibExtra2",0x17);
         if ((int)view < 2) {
-          return (int32_t)Group(c,771);
+          return (int32_t)Group(c,ImageGroupLibraryGroundMedium);
         }
         goto ExtraFifthPart;
       }
@@ -308,7 +309,7 @@ ExtraFourthPart:
     Load(c,script,0x17);
     if (1 < (int)view) {
 ExtraFifthPart:
-      return (view & 1) + (int32_t)Group(c,779);
+      return (view & 1) + (int32_t)Group(c,ImageGroupLibrarySideFourth);
     }
     break;
   case 6:
@@ -320,7 +321,7 @@ ExtraFifthPart:
       if (stage < 0x14) {
         Load(c,"LibExtra",0x17);
         if ((int)view < 2) {
-          stage = (int32_t)Group(c,500);
+          stage = (int32_t)Group(c,ImageGroupMonumentGround);
           *flags = 1;
           return stage;
         }
@@ -328,7 +329,7 @@ ExtraFifthPart:
       else if (stage < 0x15) {
         Load(c,"LibExtra2",0x17);
         if ((int)view < 2) {
-          stage = (int32_t)Group(c,500);
+          stage = (int32_t)Group(c,ImageGroupMonumentGround);
           *flags = 1;
           return stage;
         }
@@ -336,11 +337,11 @@ ExtraFifthPart:
       else {
         Load(c,"LibExtra2",0x17);
         if ((int)view < 2) {
-          return (int32_t)Group(c,771);
+          return (int32_t)Group(c,ImageGroupLibraryGroundMedium);
         }
       }
 ExtraSixthPart:
-      return (view & 1) + (int32_t)Group(c,778);
+      return (view & 1) + (int32_t)Group(c,ImageGroupLibrarySideThird);
     }
     break;
   case 7:
@@ -349,57 +350,57 @@ ExtraSixthPart:
       return 0;
     }
     if (stage < 0x10) {
-      stage = (int32_t)Group(c,500);
+      stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
       return stage;
     }
     if (0x13 < stage) {
       Load(c,"LibExtra2",0x17);
       if ((int)view < 2) {
-        return (int32_t)Group(c,773);
+        return (int32_t)Group(c,ImageGroupLibraryGroundSmall);
       }
-      return (view & 1) + (int32_t)Group(c,785);
+      return (view & 1) + (int32_t)Group(c,ImageGroupLibraryGateSecond);
     }
     Load(c,"LibExtra",0x17);
     if ((int)view < 2) {
-      stage = (int32_t)Group(c,500);
+      stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
       return stage;
     }
 ExtraSeventhPart:
-    return (view & 1) + (int32_t)Group(c,785);
+    return (view & 1) + (int32_t)Group(c,ImageGroupLibraryGateSecond);
   case 8:
     if (stage < 2) {
       *flags = 1;
       return 0;
     }
     if (stage < 0x10) {
-      stage = (int32_t)Group(c,500);
+      stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
       return stage;
     }
     if (0x13 < stage) {
       Load(c,"LibExtra2",0x17);
       if ((int)view < 2) {
-        return (int32_t)Group(c,773);
+        return (int32_t)Group(c,ImageGroupLibraryGroundSmall);
       }
-      return (view & 1) + (int32_t)Group(c,784);
+      return (view & 1) + (int32_t)Group(c,ImageGroupLibraryGateFirst);
     }
     Load(c,"LibExtra",0x17);
     if ((int)view < 2) {
-      stage = (int32_t)Group(c,500);
+      stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
       return stage;
     }
 ExtraEighthPart:
-    return (view & 1) + (int32_t)Group(c,784);
+    return (view & 1) + (int32_t)Group(c,ImageGroupLibraryGateFirst);
   case 9:
     if (stage < 2) {
       *flags = 1;
       return 0;
     }
     if (stage < 0x10) {
-      stage = (int32_t)Group(c,500);
+      stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
       return stage;
     }
@@ -411,26 +412,26 @@ ExtraEighthPart:
       if (0x14 < stage) {
         Load(c,"LibExtra2",0x17);
         if ((int)view < 2) {
-          return (int32_t)Group(c,774);
+          return (int32_t)Group(c,ImageGroupLibraryGroundTiny);
         }
         goto ExtraNinthPart;
       }
     }
     Load(c,script,0x17);
     if ((int)view < 2) {
-      stage = (int32_t)Group(c,500);
+      stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
       return stage;
     }
 ExtraNinthPart:
-    return (view & 1) + (int32_t)Group(c,777);
+    return (view & 1) + (int32_t)Group(c,ImageGroupLibrarySideSecond);
   case 10:
     if (stage < 2) {
       *flags = 1;
       return 0;
     }
     if (stage < 0x15) {
-      stage = (int32_t)Group(c,500);
+      stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
       return stage;
     }
@@ -441,22 +442,22 @@ ExtraNinthPart:
       return 0;
     }
     if (stage < 0x15) {
-      stage = (int32_t)Group(c,500);
+      stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
       return stage;
     }
 ExtraTenthPart:
     if (1 < (int)view) {
-      return (int32_t)Group(c,773);
+      return (int32_t)Group(c,ImageGroupLibraryGroundSmall);
     }
-    return (int32_t)Group(c,775);
+    return (int32_t)Group(c,ImageGroupLibraryGroundPaved);
   case 0xc:
     if (stage < 2) {
       *flags = 1;
       return 0;
     }
     if (stage < 0x10) {
-      stage = (int32_t)Group(c,500);
+      stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
       return stage;
     }
@@ -468,19 +469,19 @@ ExtraTenthPart:
       if (0x14 < stage) {
         Load(c,"LibExtra2",0x17);
         if ((int)view < 2) {
-          return (int32_t)Group(c,774);
+          return (int32_t)Group(c,ImageGroupLibraryGroundTiny);
         }
         goto ExtraTwelfthPart;
       }
     }
     Load(c,script,0x17);
     if ((int)view < 2) {
-      stage = (int32_t)Group(c,500);
+      stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
       return stage;
     }
 ExtraTwelfthPart:
-    return (view & 1) + (int32_t)Group(c,776);
+    return (view & 1) + (int32_t)Group(c,ImageGroupLibrarySideFirst);
   case 0xd:
     if (stage < 2) {
       *flags = 1;
@@ -496,10 +497,10 @@ ExtraTwelfthPart:
       Load(c,script,0x17);
       if (1 < (int)view) {
 ExtraThirteenthPartBack:
-        return (view & 1) + (int32_t)Group(c,781);
+        return (view & 1) + (int32_t)Group(c,ImageGroupLibrarySideFifthLate);
       }
 ExtraThirteenthPartFront:
-      return (view & 1) + (int32_t)Group(c,780);
+      return (view & 1) + (int32_t)Group(c,ImageGroupLibrarySideFifth);
     }
     break;
   case 0xe:
@@ -533,14 +534,14 @@ ExtraThirteenthPartFront:
         if (0x14 < stage) {
           Load(c,"LibExtra2",0x17);
           if (1 < (int)view) {
-            return (int32_t)Group(c,774);
+            return (int32_t)Group(c,ImageGroupLibraryGroundTiny);
           }
           goto ExtraTwelfthPart;
         }
       }
       Load(c,script,0x17);
       if ((int)view < 2) {
-        return (view & 1) + (int32_t)Group(c,776);
+        return (view & 1) + (int32_t)Group(c,ImageGroupLibrarySideFirst);
       }
       goto EmptyLot;
     }
@@ -559,9 +560,9 @@ ExtraThirteenthPartFront:
         if (0x14 < stage) {
           Load(c,"LibExtra2",0x17);
           if (1 < (int)view) {
-            return (int32_t)Group(c,774);
+            return (int32_t)Group(c,ImageGroupLibraryGroundTiny);
           }
-          return (view & 1) + (int32_t)Group(c,777);
+          return (view & 1) + (int32_t)Group(c,ImageGroupLibrarySideSecond);
         }
       }
       Load(c,script,0x17);
@@ -575,7 +576,7 @@ ExtraThirteenthPartFront:
       return 0;
     }
     if (stage < 0x15) {
-      stage = (int32_t)Group(c,500);
+      stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
       return stage;
     }
@@ -586,15 +587,15 @@ ExtraThirteenthPartFront:
       return 0;
     }
     if (stage < 0x15) {
-      stage = (int32_t)Group(c,500);
+      stage = (int32_t)Group(c,ImageGroupMonumentGround);
       *flags = 1;
       return stage;
     }
 ExtraEighteenthPart:
     if ((int)view < 2) {
-      return (int32_t)Group(c,773);
+      return (int32_t)Group(c,ImageGroupLibraryGroundSmall);
     }
-    return (int32_t)Group(c,775);
+    return (int32_t)Group(c,ImageGroupLibraryGroundPaved);
   case 0x13:
     if (stage < 2) {
       *flags = 1;
@@ -609,14 +610,14 @@ ExtraEighteenthPart:
         if (0x14 < stage) {
           Load(c,"LibExtra2",0x17);
           if (1 < (int)view) {
-            return (int32_t)Group(c,771);
+            return (int32_t)Group(c,ImageGroupLibraryGroundMedium);
           }
           goto ExtraSixthPart;
         }
       }
       Load(c,script,0x17);
       if ((int)view < 2) {
-        return (view & 1) + (int32_t)Group(c,778);
+        return (view & 1) + (int32_t)Group(c,ImageGroupLibrarySideThird);
       }
       goto EmptyLot;
     }
@@ -635,21 +636,21 @@ ExtraEighteenthPart:
         if (0x14 < stage) {
           Load(c,"LibExtra2",0x17);
           if (1 < (int)view) {
-            return (int32_t)Group(c,771);
+            return (int32_t)Group(c,ImageGroupLibraryGroundMedium);
           }
           goto ExtraFifthPart;
         }
       }
       Load(c,script,0x17);
       if ((int)view < 2) {
-        return (view & 1) + (int32_t)Group(c,779);
+        return (view & 1) + (int32_t)Group(c,ImageGroupLibrarySideFourth);
       }
       goto EmptyLot;
     }
     break;
   case 0x15:
     if (stage < 2) {
-      stage = (int32_t)Group(c,769);
+      stage = (int32_t)Group(c,ImageGroupLibraryGroundDug);
       *flags = 7;
       return stage;
     }
@@ -662,21 +663,21 @@ ExtraEighteenthPart:
         if (0x14 < stage) {
           Load(c,"LibExtra2",0x17);
           if (1 < (int)view) {
-            return (int32_t)Group(c,770);
+            return (int32_t)Group(c,ImageGroupLibraryGroundLarge);
           }
           goto ExtraFourthPart;
         }
       }
       Load(c,script,0x17);
       if ((int)view < 2) {
-        return (view & 1) + (int32_t)Group(c,782);
+        return (view & 1) + (int32_t)Group(c,ImageGroupLibraryCornerFirst);
       }
       goto EmptyLot;
     }
     break;
   case 0x16:
     if (stage < 2) {
-      stage = (int32_t)Group(c,769);
+      stage = (int32_t)Group(c,ImageGroupLibraryGroundDug);
       *flags = 7;
       return stage;
     }
@@ -689,14 +690,14 @@ ExtraEighteenthPart:
         if (0x14 < stage) {
           Load(c,"LibExtra2",0x17);
           if (1 < (int)view) {
-            return (int32_t)Group(c,770);
+            return (int32_t)Group(c,ImageGroupLibraryGroundLarge);
           }
           goto ExtraThirdPart;
         }
       }
       Load(c,script,0x17);
       if ((int)view < 2) {
-        return (view & 1) + (int32_t)Group(c,783);
+        return (view & 1) + (int32_t)Group(c,ImageGroupLibraryCornerSecond);
       }
       goto EmptyLot;
     }
@@ -710,15 +711,15 @@ ExtraEighteenthPart:
       if (0x13 < stage) {
         Load(c,"LibExtra2",0x17);
         if (1 < (int)view) {
-          return (int32_t)Group(c,773);
+          return (int32_t)Group(c,ImageGroupLibraryGroundSmall);
         }
-        return (view & 1) + (int32_t)Group(c,784);
+        return (view & 1) + (int32_t)Group(c,ImageGroupLibraryGateFirst);
       }
       Load(c,"LibExtra",0x17);
       if ((int)view < 2) goto ExtraEighthPart;
     }
 EmptyLot:
-    stage = (int32_t)Group(c,500);
+    stage = (int32_t)Group(c,ImageGroupMonumentGround);
     *flags = 1;
     return stage;
   case 0x18:
@@ -730,9 +731,9 @@ EmptyLot:
       if (0x13 < stage) {
         Load(c,"LibExtra2",0x17);
         if (1 < (int)view) {
-          return (int32_t)Group(c,773);
+          return (int32_t)Group(c,ImageGroupLibraryGroundSmall);
         }
-        return (view & 1) + (int32_t)Group(c,785);
+        return (view & 1) + (int32_t)Group(c,ImageGroupLibraryGateSecond);
       }
       Load(c,"LibExtra",0x17);
       if (1 < (int)view) goto EmptyLot;
@@ -742,7 +743,7 @@ EmptyLot:
   default:
     return 0;
   }
-  stage = (int32_t)Group(c,500);
+  stage = (int32_t)Group(c,ImageGroupMonumentGround);
   *flags = 1;
   return stage;
 }
@@ -757,20 +758,20 @@ uint32_t CaesareumQueryImage(MonumentQueryContext *c,
     const uint32_t offset=offsets[(*c->surface->orientation/2)*9+part];
     *flags=0;
     Load(c,c->stageScripts[c->surface->buildings[id-part].monumentStage],18);
-    return Group(c,764)+offset;
+    return Group(c,ImageGroupCaesareum)+offset;
 }
 
-/* 004E6A70: kind1 and unsupported kinds leave the caller's flags untouched. */
+/* 004E6A70: cornerstones and unsupported kinds leave the caller's flags untouched. */
 uint32_t LighthouseQueryImage(MonumentQueryContext *c,
     int32_t id,uint32_t *flags)
 {
     const BuildingRecord *const b=&c->surface->buildings[id];
     const int32_t kind=c->parts[b->subtype].kind;
-    if (kind==1) return Group(c,0);
+    if (kind==1) return Group(c,ImageGroupNone);
     if (kind!=0) return 0;
     *flags=0;
     Load(c,c->stageScripts[b->monumentStage],19);
-    return Group(c,765);
+    return Group(c,ImageGroupLighthouse);
 }
 
 /* 005414B0; orientation and groups after SG3 load remain live. */
@@ -793,96 +794,96 @@ uint32_t SunTempleQueryImage(MonumentQueryContext *c,
     if (variant != 0) {
       if (variant == 1) {
         Load(c,c->stageScripts[stage],6);
-        return (*c->surface->orientation / 2 & 1U) + Group(c,565);
+        return (*c->surface->orientation / 2 & 1U) + Group(c,ImageGroupMonumentPartSecond);
       }
       if (variant == 2) {
         Load(c,c->stageScripts[stage],7);
-        return (*c->surface->orientation / 2 & 1U) + Group(c,566);
+        return (*c->surface->orientation / 2 & 1U) + Group(c,ImageGroupMonumentPartThird);
       }
     }
     Load(c,c->stageScripts[stage],5);
-    return (*c->surface->orientation / 2 & 1U) + Group(c,564);
+    return (*c->surface->orientation / 2 & 1U) + Group(c,ImageGroupMonumentPartFirst);
   case 1:
     if (c->surface->buildings[id].monumentStage == 2) {
-      return (*c->surface->orientation / 2 & 1U) + Group(c,568);
+      return (*c->surface->orientation / 2 & 1U) + Group(c,ImageGroupMonumentFoundation);
     }
     break;
   case 2:
     if (c->surface->buildings[id].monumentStage == 2) {
-      return ((8 - *c->surface->orientation) / 2 & 3U) + 2 + Group(c,568);
+      return ((8 - *c->surface->orientation) / 2 & 3U) + 2 + Group(c,ImageGroupMonumentFoundation);
     }
     break;
   case 3:
     if (c->surface->buildings[id].monumentStage == 2) {
-      return ((8 - *c->surface->orientation) / 2 + 1U & 3) + 2 + Group(c,568);
+      return ((8 - *c->surface->orientation) / 2 + 1U & 3) + 2 + Group(c,ImageGroupMonumentFoundation);
     }
     break;
   case 4:
     if (c->surface->buildings[id].monumentStage == 2) {
-      return ((8 - *c->surface->orientation) / 2 - 2U & 3) + 2 + Group(c,568);
+      return ((8 - *c->surface->orientation) / 2 - 2U & 3) + 2 + Group(c,ImageGroupMonumentFoundation);
     }
     break;
   case 5:
     if (c->surface->buildings[id].monumentStage == 2) {
-      return ((8 - *c->surface->orientation) / 2 - 1U & 3) + 2 + Group(c,568);
+      return ((8 - *c->surface->orientation) / 2 - 1U & 3) + 2 + Group(c,ImageGroupMonumentFoundation);
     }
     break;
   case 6:
     if (c->surface->buildings[id].monumentStage == 2) {
-      return (*c->surface->orientation / 2 & 1U) + 6 + Group(c,568);
+      return (*c->surface->orientation / 2 & 1U) + 6 + Group(c,ImageGroupMonumentFoundation);
     }
     goto StageSite;
   case 7:
     if (c->surface->buildings[id].monumentStage == 2) {
-      return (*c->surface->orientation / 2 - 1U & 1) + 6 + Group(c,568);
+      return (*c->surface->orientation / 2 - 1U & 1) + 6 + Group(c,ImageGroupMonumentFoundation);
     }
     goto StageSite;
   case 8:
     *flags = 5;
     stage = c->surface->buildings[id].monumentStage;
     if (stage == 2) {
-      return Group(c,568) + 8;
+      return Group(c,ImageGroupMonumentFoundation) + 8;
     }
     goto StageSiteImage;
   case 9:
     *flags = 5;
     stage = c->surface->buildings[id].monumentStage;
     if (stage == 2) {
-      return Group(c,568) + 9;
+      return Group(c,ImageGroupMonumentFoundation) + 9;
     }
     goto StageSiteImage;
   case 10:
     if (c->surface->buildings[id].monumentStage == 2) {
-      return Group(c,568) + 10;
+      return Group(c,ImageGroupMonumentFoundation) + 10;
     }
     goto StageSite;
   case 0xb:
     if (c->surface->buildings[id].monumentStage == 2) {
-      return Group(c,568) + 0xb;
+      return Group(c,ImageGroupMonumentFoundation) + 0xb;
     }
 StageSite:
     *flags = 5;
     stage = c->surface->buildings[id].monumentStage;
 StageSiteImage:
-    return (stage==1?Group(c,500):0u);
+    return (stage==1?Group(c,ImageGroupMonumentGround):0u);
   case 0xc:
     if (c->surface->buildings[id].monumentStage == 4) {
-      return Group(c,568) + 0xc;
+      return Group(c,ImageGroupMonumentFoundation) + 0xc;
     }
     *flags = 5;
     if (c->surface->buildings[id].monumentStage < 1) {
       *flags = 7;
-      return Group(c,759);
+      return Group(c,ImageGroupMonumentFloor);
     }
-    return Group(c,500);
+    return Group(c,ImageGroupMonumentGround);
   default:
     return 0;
   }
   *flags = 5;
   if (c->surface->buildings[id].monumentStage != 1) {
-    return Group(c,759);
+    return Group(c,ImageGroupMonumentFloor);
   }
-  return Group(c,500);
+  return Group(c,ImageGroupMonumentGround);
 }
 
 static uint32_t Abu(void *c,int32_t id,uint32_t *f){return AbuSimbelQueryImage(c,id,f);}

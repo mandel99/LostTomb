@@ -41,7 +41,7 @@ typedef struct TransportShipLive {
     const int32_t *sweptSailImage; /* 0x00F571A4 */
     const int32_t *sweptSinkImage; /* 0x00F571AC */
     const int32_t *sweptIdleImage; /* 0x00F571B4 */
-    const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     BuildingRecord *buildings; /* 0x007999D8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
 } TransportShipLive;
@@ -83,7 +83,7 @@ typedef struct WarshipLive {
     const int32_t *idleImage; /* 0x00F56164 */
     const int32_t *wreckImage; /* 0x00F56E14 */
     const int32_t *markerImage; /* 0x00F56B2C */
-    const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     BuildingRecord *buildings; /* 0x007999D8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
 } WarshipLive;
@@ -107,7 +107,7 @@ typedef struct FerryLive {
     const int32_t *resultY; /* 0x00D3B4E0 */
     const int32_t *orientation; /* 0x00BCA2E0 */
     int32_t *imageDirection; /* 0x00E94E00 */
-    const int32_t *laborModels; /* 0x00705EB8, 40-byte entries, laborers first */
+    const BuildingModelRecord *buildingModels; /* 0x00705EA4 */
     FerryQueueRecord *ferryQueues; /* 0x00EAAF68 */
     FerryPathRecord *paths; /* 0x009784D8, index walker +0x11C */
     const int32_t *sailImage; /* 0x00F5613C */

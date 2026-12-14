@@ -1,4 +1,5 @@
 #include "scenario/SceneMonumentImages.h"
+#include "monuments/MonumentVtableIds.h"
 #include "monuments/ComplexMonumentTables.h"
 #include "monuments/MausoleumParts.h"
 #include "monuments/RoyalTombQueries.h"
@@ -30,7 +31,7 @@ static void RoadAccess(void *data, void *object, int32_t building, int32_t *x, i
             (const LibraryEntranceDefinition *)(const void *)
             &m->libraryObject.parts[0].preservedWord2, building, x, y); /* 0x006FD62C */
     else if (object == &m->abuSimbelObject)
-        (void)MonumentEntranceOffset6Minus8(m->place.buildings, building, x, y);
+        (void)AbuSimbelEntranceTile(m->place.buildings, building, x, y);
 }
 
 /* vtable +0x18: library 0x0040DCA0, caesareum and Abu Simbel 0x004017A0. */
@@ -109,8 +110,8 @@ void SceneRoyalTombPlace(SceneMonumentImages *m, int32_t kind, int32_t x,
     int32_t y, int32_t building, uint8_t skip)
 {
     void (*const place[4])(LargeConstructionContext *, void *, int32_t, int32_t, int32_t,
-        uint8_t) = {MonumentConstructE5, MonumentConstructEa,
-        MonumentConstructEb, MonumentConstructEc};
+        uint8_t) = {MonumentConstructSmallRoyalTomb, MonumentConstructMediumRoyalTomb,
+        MonumentConstructLargeRoyalTomb, MonumentConstructGrandRoyalTomb};
     place[kind](&m->tombConstruction, m->tombObject[kind], x, y, building, skip);
 }
 
@@ -136,10 +137,11 @@ static void TombDestroyBase(void *object)
 static void ConstructRoyalTombs(SceneMonumentImages *m,
     const ProjectionSettings *settings)
 {
-    static const PreviewBindings base = {NULL, TombConstructBase, 0x005701A0u};
+    static const PreviewBindings base = {NULL, TombConstructBase, RoyalTombBaseVtable};
     static const CrtEhVectorHost vector = {NULL, TombUnwindFilter};
     static const LifecycleGuardLive guard = {NULL, LifecycleGuardRunDirect};
-    static const uint32_t vtables[4] = {0x00570160u, 0x00570268u, 0x00570228u, 0x005701E8u};
+    static const uint32_t vtables[4] = {SmallRoyalTombVtable, MediumRoyalTombVtable,
+        LargeRoyalTombVtable, GrandRoyalTombVtable};
     static const uint32_t partsOffset[4] = {offsetof(SmallRoyalTombObject, parts),
         offsetof(MediumRoyalTombObject, parts), offsetof(LargeRoyalTombObject, parts),
         offsetof(GrandRoyalTombObject, parts)};

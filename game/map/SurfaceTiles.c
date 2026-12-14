@@ -47,9 +47,9 @@ int32_t MapEmptyRectangleFits(MapSurfaceContext *c,
     for(int32_t row=0;row<height;++row)for(int32_t col=0;col<width;++col){
         const uint32_t tile=*c->currentTile+c->footprints[row][col].gridOffset;
         if(MapGridSizeReachesOutside(c->geometry,(int32_t)tile%228,(int32_t)tile/228,3))return 0;
-        uint32_t flags=c->map->terrain[tile]&((uint32_t)mask|0x10010000u);
+        uint32_t flags=c->map->terrain[tile]&((uint32_t)mask|TerrainFlagFloodplain|TerrainFlagMonumentSite);
         if(c->floodTiles[tile] && !c->floodTiles[tile]->isFloodplain)return 0;
-        if(flags&0x10000u){if(seenDry)return 0;seenFlood=1;}
+        if(flags&TerrainFlagFloodplain){if(seenDry)return 0;seenFlood=1;}
         else{if(seenFlood)return 0;seenDry=1;}
         flags&=allowFloodplain ? 0xfefed77fu : 0xfeffd77fu;
         if(flags || c->blockedGrid[tile])return 0;
@@ -61,7 +61,7 @@ int32_t MapEmptyRectangleFits(MapSurfaceContext *c,
 static int NeighborsBlocked(const MapSurfaceContext *c,int32_t tile)
 {
     for(int32_t i=0;i<8;++i)
-        if(c->map->terrain[tile+neighbors[i]]&0xeeffd77fu)return 1;
+        if(c->map->terrain[tile+neighbors[i]]&TerrainMaskNotClearOrFloodplain)return 1;
     return 0;
 }
 
@@ -92,7 +92,7 @@ static int RetainBuilding(MapSurfaceContext *c,int32_t tile)
     int32_t previous=(int32_t)((uint32_t)tile-20u),found=0;
     while(previous>c->map->origin){
         found=c->buildingIds[previous];
-        if(found || !(c->map->terrain[previous]&0x10000000u))break;
+        if(found || !(c->map->terrain[previous]&TerrainFlagMonumentSite))break;
         previous-=20;
     }
     if(found && c->buildings[found].buildingType==Pyramid)
@@ -104,7 +104,7 @@ static void RedrawFloodplain(MapSurfaceContext *c,int32_t tile)
 {
     uint32_t group,variant;const uint32_t saved=*c->currentTile;
     *c->currentTile=(uint32_t)tile;
-    MapAdjacentTerrainAny(c->adjacent,c->map->terrain,tile,0x10000u);
+    MapAdjacentTerrainAny(c->adjacent,c->map->terrain,tile,TerrainFlagFloodplain);
     *c->currentTile=saved;
     if(MapAdjacentFlagsCount(c->adjacent)){
         const MapImageContext image={c->adjacent,*c->orientation,c->selection};
@@ -121,7 +121,7 @@ static void RedrawFloodplain(MapSurfaceContext *c,int32_t tile)
         const uint32_t random=c->random[tile];
         if((int32_t)variant<11){group=0x21f;variant+=(random%3u)*12u;}
         else if((int32_t)variant>=0x80){group=0x231;variant&=0x7fu;}
-        else if(!(c->map->terrain[tile]&0x10000000u) && NeighborsBlocked(c,tile)){
+        else if(!(c->map->terrain[tile]&TerrainFlagMonumentSite) && NeighborsBlocked(c,tile)){
             group=0x225;variant=random%12u;
         }else{
             group=0x226;variant=random%12u;
@@ -131,7 +131,7 @@ static void RedrawFloodplain(MapSurfaceContext *c,int32_t tile)
                 if(fertilityN>100u)fertilityN=100u;
                 if(X87IntegerRatio((int32_t)fertilityN,8)!=11){group=0x229;break;}
                 const uint32_t flags=c->map->terrain[at];
-                if((flags&0x10801u) || (!(flags&0x10000000u) && NeighborsBlocked(c,at))){group=0x229;break;}
+                if((flags&(TerrainFlagTree|TerrainFlagMeadow|TerrainFlagFloodplain)) || (!(flags&TerrainFlagMonumentSite) && NeighborsBlocked(c,at))){group=0x229;break;}
             }
         }
     }
@@ -156,10 +156,10 @@ void MapRefreshEmptyRegion(MapSurfaceContext *c,
     for(int32_t y=y0;y<=y1;++y){
         for(int32_t x=x0;x<=x1;++x,++tile){
             uint32_t flags=c->map->terrain[tile];
-            if(flags&0x10000000u){flags&=0xeffffff7u;if(RetainBuilding(c,(int32_t)tile))continue;}
-            if(c->floodTiles[tile] && !c->floodTiles[tile]->isFloodplain){if(flags&8u)continue;}
-            else if(flags&0xeeffd77fu)continue;
-            if(flags&0x80u){if(!(flags&0x22310803u))RedrawFloodplain(c,(int32_t)tile);}
+            if(flags&TerrainFlagMonumentSite){flags&=~(uint32_t)(TerrainFlagBuilding|TerrainFlagMonumentSite);if(RetainBuilding(c,(int32_t)tile))continue;}
+            if(c->floodTiles[tile] && !c->floodTiles[tile]->isFloodplain){if(flags&TerrainFlagBuilding)continue;}
+            else if(flags&TerrainMaskNotClearOrFloodplain)continue;
+            if(flags&TerrainFlagGroundwater){if(!(flags&(TerrainMaskAnyRock|TerrainFlagTree|TerrainFlagMeadow|TerrainFlagFloodplain|TerrainFlagDune)))RedrawFloodplain(c,(int32_t)tile);}
             else if(!preserveClear){
                 const uint8_t properties=c->propertyFlags[tile],edge=c->edgeFlags[tile];
                 c->imageIds[tile]=0;c->propertyFlags[tile]=(uint8_t)(properties&0xf0u);
@@ -174,8 +174,8 @@ void MapRefreshEmptyRegion(MapSurfaceContext *c,
             for(int32_t x=x0;x<=x1;++x,++tile){
                 uint32_t flags=c->map->terrain[tile],objectFlags=0,image;
                 int32_t building=0,size=1;
-                if(flags&0x10000000u){flags&=0xeffffff7u;building=c->buildingIds[tile];objectFlags=0x10000008u;}
-                if((flags&0xeefed77fu) || c->imageIds[tile])continue;
+                if(flags&TerrainFlagMonumentSite){flags&=~(uint32_t)(TerrainFlagBuilding|TerrainFlagMonumentSite);building=c->buildingIds[tile];objectFlags=0x10000008u;}
+                if((flags&TerrainMaskNotClear) || c->imageIds[tile])continue;
                 if(!phase){
                     const uint32_t random=c->random[tile];if(random&0xf0u)continue;
                     image=ImageGroup(c,(c->propertyFlags[tile]&0x20u)?0x1f8u:0x1fbu)+(random&7u);

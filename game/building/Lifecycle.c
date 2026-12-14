@@ -1,3 +1,4 @@
+#include "commerce/ResourceIds.h"
 #include "building/Lifecycle.h"
 #include "map/TerrainFlags.h"
 
@@ -17,6 +18,7 @@
 #include "building/BuildingRecord.h"
 #include "walker/WalkerRecord.h"
 #include "military/FormationRecord.h"
+#include "commerce/EmpireQueries.h"
 
 enum {
     ToolUndoBuild = 9
@@ -69,7 +71,7 @@ __declspec(noinline) uint8_t WalkerLeaveDockQueue(LifecycleContext *c, int32_t w
     if (queueId == 0 || queueId >= 10) {
         return 0;
     }
-    (void)DynamicQueueRemoveValue(&c->dockQueues[queueId].queue, walkerId);
+    (void)DynamicQueueRemoveValue(&c->shipQueues[queueId - 1].queue, walkerId);
     return 1;
 }
 
@@ -216,8 +218,8 @@ __declspec(noinline) void WalkerDelete(LifecycleContext *c, int32_t walkerId)
 
     ReleaseWalkerLinks(c, walkerId);
     if (w->tradeCityId != 0) {
-        LifecycleRoute *route = &c->routes[w->tradeCityId];
-        route->traderActive = 0;
+        EmpireCityRecord *route = &c->routes[w->tradeCityId];
+        route->traderBlocked = 0;
         for (int32_t slot = 0; slot < 3; ++slot) {
             if (route->traderWalkers[slot] == walkerId) {
                 route->traderWalkers[slot] = 0;
@@ -283,7 +285,7 @@ __declspec(noinline) void FormationClear(LifecycleContext *c, int32_t formationI
     MemoryFillBytes((uint32_t *)(void *)formation, sizeof(*formation), 0);
     FormationCalculateLegionTotals(c->formations,
         c->walkers, c->legionCount,
-        c->lastLegionId, c->kind13Count);
+        c->lastLegionId, c->charioteerFormationCount);
 }
 
 /* 0x004C0920: clear a 13x13 oriented monument footprint and refresh the area. */
@@ -376,7 +378,7 @@ __declspec(noinline) void BuildingReleaseLinks(LifecycleContext *c, int32_t buil
     if (b->storageId != 0) {
         const uint8_t slot = b->storageId;
         b->storageId = 0;
-        c->storageSlots[slot].active = 0;
+        c->storages[slot].inUse = 0;
     }
     if (b->ferryQueueId != 0) {
         const uint8_t slot = b->ferryQueueId;
@@ -629,7 +631,7 @@ __declspec(noinline) void HouseTickEvolve(LifecycleContext *c)
 /* 0x00455430: wells, farm irrigation and fountain water access. */
 __declspec(noinline) void CityUpdateWaterAccess(LifecycleContext *c)
 {
-    enum {  MaxWells = 499, WellRadius = 2, TerrainIrrigation = 0x1000000 };
+    enum {  MaxWells = 499, WellRadius = 2 };
 
     *c->wellCount = 0;
     if (*c->highestBuildingId <= 0) {
@@ -649,7 +651,7 @@ __declspec(noinline) void CityUpdateWaterAccess(LifecycleContext *c)
             if ((uint8_t)BuildingIsFarm(
                     c->buildings, id) != 0) {
                 if (MapTerrainAnyTileInSquareWith(c->terrain, b->x, b->y, b->size,
-                        TerrainIrrigation) != 0) {
+                        TerrainFlagIrrigated) != 0) {
                     b->waterAccessState = 1;
                 } else {
                     b->waterAccessState = 0;
@@ -688,7 +690,7 @@ __declspec(noinline) void CityWorkshopStockRebuild(LifecycleContext *c, int32_t 
 {
     CityRecord *city = &c->cities[player];
 
-    for (int32_t resource = 0; resource < 27; ++resource) {
+    for (int32_t resource = 0; resource < UnusedResource; ++resource) {
         city->workshopStock[resource] = 0;
         city->workshopSpace[resource] = 0;
     }

@@ -1,4 +1,5 @@
 /* God curses and plagues under the god effect dispatcher 0x004C47A0. */
+#include "building/BuildingTypeIds.h"
 #include "religion/GodEffects.h"
 #include "walker/WalkerMotionIds.h"
 #include "commerce/ResourceIds.h"
@@ -81,10 +82,7 @@ uint8_t CityStartPlague(GodEffectContext *c, uint8_t force)
 
 static int32_t SlotCapacity(const GodEffectContext *c, int32_t buildingId, int32_t resource)
 {
-    const BuildingStorageRecord *storage = (const BuildingStorageRecord *)(const void *)
-        (c->storageSlots - offsetof(BuildingStorageRecord, inUse)) +
-        c->buildings[buildingId].storageId;
-    return storage->acceptAmount[resource];
+    return c->storages[c->buildings[buildingId].storageId].acceptAmount[resource];
 }
 
 /* 0x004C3950: refill the least-stocked luxury of the poorest stocked yard. */
@@ -165,7 +163,7 @@ static int CompareHouseLevel(const void *left, const void *right)
 
 static int IsHouse(const BuildingRecord *b)
 {
-    return b->buildingType > 9 && b->buildingType < Bandstand;
+    return b->buildingType > ClearLand && b->buildingType < Bandstand;
 }
 
 /* 0x004C45E0: destroy twenty houses chosen by house level (native list logic). */
@@ -352,7 +350,7 @@ void PtahMinorCurse(GodEffectContext *c, int32_t destroy)
         if (b->state != BuildingStateInUse || !IsYard(b)) {
             continue;
         }
-        for (int32_t resource = Grain; resource < 0x24; ++resource) {
+        for (int32_t resource = Grain; resource < ResourceStorableEnd; ++resource) {
             total += StorageyardResourceAmount(LocalRecords(c), id, resource);
         }
         if (most <= total) {
@@ -409,7 +407,7 @@ void StorageRemoveLoads(GodEffectContext *c, int32_t buildingId, int32_t loads)
         }
         image = *c->emptyPileImage;
         if (r->loadsStored > 0) {
-            image = resource < 0x1f ? *c->pileImageFirst - 4 + (uint32_t)resource * 4
+            image = resource < Oil ? *c->pileImageFirst - 4 + (uint32_t)resource * 4
                                     : *c->extendedPileImageFirst - 0x7c + (uint32_t)resource * 4;
             image += NativeReturnZero();
             image += (uint32_t)StorageImageLevel(r->loadsStored);

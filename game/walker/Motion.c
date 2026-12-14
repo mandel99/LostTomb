@@ -83,7 +83,7 @@ void WalkerMoveToNextTile(const WalkerMotionContext *c,int32_t id)
     a->gridOffset=(int32_t)((uint32_t)a->gridOffset+(uint32_t)delta[direction]);
     WalkerAttachToTile(c->tileChain,id);
     tile=(uint32_t)a->gridOffset;terrain=c->terrain[tile];
-    if((terrain&0x40000040u)==0)a->isOnRoad=0;
+    if((terrain&(TerrainFlagRoad|TerrainFlagMonumentFloor))==0)a->isOnRoad=0;
     else{
         a->isOnRoad=1;
         if((terrain&TerrainFlagWater)!=0&&(sprite=c->bridgeSprites[tile])!=0){

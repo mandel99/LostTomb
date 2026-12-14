@@ -1,3 +1,4 @@
+#include "assets/ImageGroups.h"
 #include "SurfaceRefreshInternal.h"
 #include "map/TerrainFlags.h"
 #include "building/BuildingTypeIds.h"
@@ -44,9 +45,9 @@ void MapRefreshPavedRegion(MapSurfaceContext *c,int32_t leftIn,int32_t topIn,int
   if(((int32_t)(x))<=((int32_t)(right)))do{
    if(((uint8_t)c->map->terrain[cell]&TerrainFlagRoad)&&!c->imageIds[cell]&&(c->propertyFlags[cell]&128u)){
     variation=c->random[cell]&1u;
-    if(MapPlazaSquareFits(c->map->terrain,c->propertyFlags,c->imageIds,(int32_t)cell)){image=c->groups[0x1b5].firstImage+6u+variation;MapPlaceSurfaceSquare(c,0,((int32_t)(x)),((int32_t)(y)),2,2,image,64);}
+    if(MapPlazaSquareFits(c->map->terrain,c->propertyFlags,c->imageIds,(int32_t)cell)){image=c->groups[ImageGroupPlazaTiles].firstImage+6u+variation;MapPlaceSurfaceSquare(c,0,((int32_t)(x)),((int32_t)(y)),2,2,image,TerrainFlagRoad);}
     else{
-     image=c->groups[0x1b5].firstImage;if((x&1u)&&(y&1u))++image;else if((x&1u)!=(y&1u))image+=2u;
+     image=c->groups[ImageGroupPlazaTiles].firstImage;if((x&1u)&&(y&1u))++image;else if((x&1u)!=(y&1u))image+=2u;
      c->imageIds[cell]=image;c->edgeFlags[cell]=(uint8_t)(c->edgeFlags[cell]|64u);
     }
    }
@@ -62,8 +63,8 @@ void MapSetFaultImage(MapSurfaceContext *c,int32_t xIn,int32_t yIn,int32_t mode)
     uint32_t left,top,columns=3,rows=3,width,height,endrow,endcol,col,row,frame,image,variant;
     if(!(uint8_t)MapGridIsInside(c->geometry,(int32_t)(dx+x),(int32_t)(dy+y)))return;
     offset=(c->map->origin);cell=offset+y*228u+x;flags=c->map->terrain[cell];Access=c->propertyFlags[cell];
-    if(mode==1){c->map->terrain[cell]=flags|2u;Access|=128u;}
-    else{c->map->terrain[cell]=flags&0xdfcffffdu;Access&=127u;}
+    if(mode==1){c->map->terrain[cell]=flags|TerrainFlagRock;Access|=128u;}
+    else{c->map->terrain[cell]=flags&~TerrainMaskAnyRock;Access&=127u;}
     c->propertyFlags[cell]=(uint8_t)Access;
     left=x-1u;top=y-1u;
     if((int32_t)left<0){columns=left+3u;left=0;}
@@ -79,8 +80,8 @@ void MapSetFaultImage(MapSurfaceContext *c,int32_t xIn,int32_t yIn,int32_t mode)
             if(((uint8_t)c->map->terrain[cell]&TerrainFlagRock)&&(c->propertyFlags[cell]&128u)){
                 MapAdjacentRoadFlags(c->adjacent,c->map->terrain,c->propertyFlags,(int32_t)*c->currentTile);MapAdjacentFlagsNormalize(c->adjacent);
                 if(SurfaceMatch(c,c->faultContext,17,-1,0)){
-                    frame=(c->selection->frame);image=c->groups[0x1f7].firstImage;variant=(c->selection->orientationOffset);image+=frame+variant;cell=(*c->currentTile);
-                }else{cell=(*c->currentTile);image=c->groups[0x1f7].firstImage;}
+                    frame=(c->selection->frame);image=c->groups[ImageGroupEarthquakeFault].firstImage;variant=(c->selection->orientationOffset);image+=frame+variant;cell=(*c->currentTile);
+                }else{cell=(*c->currentTile);image=c->groups[ImageGroupEarthquakeFault].firstImage;}
                 c->imageIds[cell]=image;Access=c->propertyFlags[cell];sprite=c->edgeFlags[cell];
                 c->propertyFlags[cell]=(uint8_t)(Access&0xf0u);c->edgeFlags[cell]=(uint8_t)(sprite|64u);
             }
@@ -111,10 +112,10 @@ void MapSetRubbleImage(MapSurfaceContext *c,int32_t xIn,int32_t yIn)
 {
     uint32_t dy=(c->geometry->diamondYMin),dx=(c->geometry->diamondXMin),x=(uint32_t)xIn,y=(uint32_t)yIn,cell,base,Access,variation,flags,sprite;
     if(!(uint8_t)MapGridIsInside(c->geometry,(int32_t)(dx+x),(int32_t)(dy+y)))return;
-    cell=(c->map->origin)+y*228u+x;base=c->groups[0x213].firstImage;Access=c->propertyFlags[cell];
+    cell=(c->map->origin)+y*228u+x;base=c->groups[ImageGroupRubble].firstImage;Access=c->propertyFlags[cell];
     (*c->currentTile)=cell;variation=c->random[cell];c->propertyFlags[cell]=(uint8_t)(Access&0xf0u);
     flags=c->map->terrain[cell];c->canalWater[cell]=0;c->imageIds[cell]=base+(variation&7u);
-    sprite=c->edgeFlags[cell];c->edgeFlags[cell]=(uint8_t)(sprite|64u);c->map->terrain[cell]=flags|0x1000u;
+    sprite=c->edgeFlags[cell];c->edgeFlags[cell]=(uint8_t)(sprite|64u);c->map->terrain[cell]=flags|TerrainFlagRubble;
 }
 
 void MapRefreshRubble(MapSurfaceContext *c,int32_t leftIn,int32_t topIn,int32_t rightIn,int32_t bottomIn)
@@ -131,7 +132,7 @@ void MapRefreshRubble(MapSurfaceContext *c,int32_t leftIn,int32_t topIn,int32_t 
             col=left;
             do{
                 flags=c->map->terrain[cell];
-                if((flags&0x1000u)&&!(flags&0x700u)&&!(flags&0x68u))MapSetRubbleImage(c,(int32_t)col,(int32_t)row);
+                if((flags&TerrainFlagRubble)&&!(flags&(TerrainFlagCanal|TerrainFlagElevation|TerrainFlagAccessRamp))&&!(flags&(TerrainFlagBuilding|TerrainFlagGarden|TerrainFlagRoad)))MapSetRubbleImage(c,(int32_t)col,(int32_t)row);
                 ++col;++cell;
             }while((int32_t)col<=(int32_t)right);
         }

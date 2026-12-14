@@ -2,6 +2,8 @@
 
 #include <stdint.h>
 
+#include "commerce/EmpireQueries.h"
+
 typedef struct EmpireValidationOperations {
     void *userData;
     int32_t (*objectIs)(void *, int32_t object, int32_t kind);       /* 0x00443000 */
@@ -11,8 +13,8 @@ typedef struct EmpireValidationOperations {
 } EmpireValidationOperations;
 
 typedef struct EmpireValidationContext {
-    uint8_t *objects;              /* 0x0077F748, stride 0x62: sells +0x1E[14], buys +0x34[8] */
-    int16_t *allowed;              /* 0x00784CFC, scenario building permissions (WORD) */
+    EmpireObjectRecord *objects;   /* 0x0077F748 */
+    int16_t *allowed;              /* 0x00784CE0, the scenario building permissions */
     int16_t *requirements;         /* 0x00784DE0, 3 rows */
     uint8_t *lastWarning;         /* 0x00E38DDA, 'G' once warned */
     uint8_t *redraw;               /* 0x00E38DCA */

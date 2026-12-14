@@ -6,9 +6,9 @@
 _Static_assert(sizeof(ScenarioEvent)==124 &&
     offsetof(ScenarioEvent,type)==2 &&
     offsetof(ScenarioEvent,routeRuntimeValue)==28 &&
-    sizeof(EmpireRouteRecord)==324 &&
-    offsetof(EmpireRouteRecord,pointCount)==321 &&
-    offsetof(EmpireRouteRecord,inUse)==322,
+    sizeof(EmpireRoute)==324 &&
+    offsetof(EmpireRoute,pointCount)==321 &&
+    offsetof(EmpireRoute,inUse)==322,
     "native request travel fields");
 
 int32_t RequestTravelMonths(const RequestTravelContext *c,
@@ -18,7 +18,7 @@ int32_t RequestTravelMonths(const RequestTravelContext *c,
     if(event->type==EventInvasion){
         index=event->requestRoute.value;
         if(index<0 || index>=50) return 0;
-        EmpireRouteRecord *const route=&c->routes[index];
+        EmpireRoute *const route=&c->routes[index];
         if(route->pointCount<=1) route->inUse=0;
         if(route->inUse==0) return 0;
     }else{

@@ -1,3 +1,4 @@
+#include "assets/ImageGroups.h"
 #include "SurfaceRefreshInternal.h"
 #include "map/TerrainFlags.h"
 #include "building/BuildingTypeIds.h"
@@ -21,10 +22,10 @@ static void PlaceMarker(MapSurfaceContext *c,int32_t x,int32_t y,int32_t facing,
     }
     *flagX=*c->areaX;*flagY=*c->areaY;
     const uint32_t tile=(uint32_t)c->map->origin+(uint32_t)*flagY*228u+(uint32_t)*flagX;
-    *flagTile=(int32_t)tile;c->map->terrain[tile]|=2u;
+    *flagTile=(int32_t)tile;c->map->terrain[tile]|=TerrainFlagRock;
     int32_t direction=(int32_t)(*c->buildingOrientation+(uint32_t)facing);
     if(direction>7)direction-=8;
-    c->imageIds[tile]=c->groups[0x209].firstImage+imageOffset+(uint32_t)(direction/2);
+    c->imageIds[tile]=c->groups[ImageGroupEntryExitFlags].firstImage+imageOffset+(uint32_t)(direction/2);
 }
 
 /* Native0047D870: removal clears the full native mask, not just rock bit2.
@@ -34,9 +35,9 @@ void MapUpdateEntryExitFlags(MapSurfaceContext *c,int32_t remove)
     if(remove){
         const uint32_t origin=(uint32_t)c->map->origin;
         const uint32_t entry=origin+(uint32_t)*c->entryY*228u+(uint32_t)*c->entryX;
-        c->map->terrain[entry]&=0xdfcffffdu;
+        c->map->terrain[entry]&=~TerrainMaskAnyRock;
         const uint32_t exit=origin+(uint32_t)*c->exitY*228u+(uint32_t)*c->exitX;
-        c->map->terrain[exit]&=0xdfcffffdu;return;
+        c->map->terrain[exit]&=~TerrainMaskAnyRock;return;
     }
     const int32_t entryFacing=MarkerFacing(c,*c->scenarioEntryX,*c->scenarioEntryY);
     const int32_t exitFacing=MarkerFacing(c,*c->scenarioExitX,*c->scenarioExitY);

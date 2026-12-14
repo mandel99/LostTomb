@@ -1,3 +1,4 @@
+#include "scenario/AllowedBuildings.h"
 #include "ui/BuildMenu.h"
 #include "commerce/ResourceIds.h"
 #include "building/BuildingTypeIds.h"
@@ -21,56 +22,7 @@ static uint32_t CanImport(const BuildMenuContext *c, int32_t resource)
         p->raTradePenaltyMonths, p->raTradeMinorPenaltyMonths);
 }
 
-enum {
-    
-    
-    ScenarioAllowedBuildingApothecary = 20,
-    ScenarioAllowedBuildingArchersFort = 38,
-    ScenarioAllowedBuildingBandstandAndConservatory = 12,
-    ScenarioAllowedBuildingBazaar = 8,
-    ScenarioAllowedBuildingBoothAndJugglerSchool = 11,
-    ScenarioAllowedBuildingChariotMaker = 42,
-    ScenarioAllowedBuildingCharioteersFort = 39,
-    ScenarioAllowedBuildingCourthouse = 24,
-    ScenarioAllowedBuildingDentist = 19,
-    ScenarioAllowedBuildingDock = 10,
-    ScenarioAllowedBuildingFerryLanding = 29,
-    ScenarioAllowedBuildingFestivalSquare = 15,
-    ScenarioAllowedBuildingGardens = 30,
-    ScenarioAllowedBuildingGatehouses = 35,
-    ScenarioAllowedBuildingGoldMine = 2,
-    ScenarioAllowedBuildingGranary = 7,
-    ScenarioAllowedBuildingInfantryFort = 37,
-    ScenarioAllowedBuildingIrrigationDitch = 4,
-    ScenarioAllowedBuildingLibrary = 17,
-    ScenarioAllowedBuildingSmallBridge = 28,
-    ScenarioAllowedBuildingMansions = 26,
-    ScenarioAllowedBuildingMilitaryAcademy = 40,
-    ScenarioAllowedBuildingMortuary = 22,
-    ScenarioAllowedBuildingPalaces = 25,
-    ScenarioAllowedBuildingPavilionAndDanceSchool = 13,
-    ScenarioAllowedBuildingPhysician = 21,
-    ScenarioAllowedBuildingPlaza = 31,
-    ScenarioAllowedBuildingRecruiter = 36,
-    ScenarioAllowedBuildingRoadblock = 27,
-    ScenarioAllowedBuildingScribalSchool = 16,
-    ScenarioAllowedBuildingSenetHouse = 14,
-    ScenarioAllowedBuildingShipyardIndustry = 5,
-    ScenarioAllowedBuildingStatues = 32,
-    ScenarioAllowedBuildingStorageYard = 9,
-    ScenarioAllowedBuildingTaxCollector = 23,
-    ScenarioAllowedBuildingTowers = 34,
-    ScenarioAllowedBuildingTransportWharf = 44,
-    ScenarioAllowedBuildingWalls = 33,
-    ScenarioAllowedBuildingWarshipWharf = 43,
-    ScenarioAllowedBuildingWaterLift = 3,
-    ScenarioAllowedBuildingWaterSupply = 18,
-    ScenarioAllowedBuildingWeaponsmith = 41,
-    ScenarioAllowedBuildingWorkCamp = 6,
-    ScenarioAllowedBuildingZoo = 45,
-    TutorialCount = 26,
-    
-};
+enum { TutorialCount = 26 };
 
 enum BuildingMenuPlayerRankLimit {
     BuildingMenuLowerRankMinimum = 0,
@@ -120,32 +72,32 @@ static bool BuildingMenuBasicAvailability(BuildMenuContext *c, int32_t type)
     case SubmenuReserved137:
         return true;
     case WaterSupply:
-        return ScenarioAllows(c, ScenarioAllowedBuildingWaterSupply);
+        return ScenarioAllows(c, AllowedWaterSupply);
     case HuntingLodge:
         return EmpireCanProduceResource(c->supply, GameMeat) != 0;
     case Granary:
-        return ScenarioAllows(c, ScenarioAllowedBuildingGranary);
+        return ScenarioAllows(c, AllowedGranary);
     case ScribalSchool:
-        return ScenarioAllows(c, ScenarioAllowedBuildingScribalSchool);
+        return ScenarioAllows(c, AllowedScribalSchool);
     case Library:
-        return ScenarioAllows(c, ScenarioAllowedBuildingLibrary);
+        return ScenarioAllows(c, AllowedLibrary);
     case Physician:
-        return ScenarioAllows(c, ScenarioAllowedBuildingPhysician);
+        return ScenarioAllows(c, AllowedPhysician);
     case Apothecary:
-        return ScenarioAllows(c, ScenarioAllowedBuildingApothecary);
+        return ScenarioAllows(c, AllowedApothecary);
     case Mortuary:
-        return ScenarioAllows(c, ScenarioAllowedBuildingMortuary);
+        return ScenarioAllows(c, AllowedMortuary);
     case Courthouse:
-        return ScenarioAllows(c, ScenarioAllowedBuildingCourthouse);
+        return ScenarioAllows(c, AllowedCourthouse);
     case FerryLanding:
-        return ScenarioAllows(c, ScenarioAllowedBuildingFerryLanding);
+        return ScenarioAllows(c, AllowedFerryLanding);
     case GoldMine:
-        return ScenarioAllows(c, ScenarioAllowedBuildingGoldMine);
+        return ScenarioAllows(c, AllowedGoldMine);
     case Booth:
     case JugglerSchool:
-        return ScenarioAllows(c, ScenarioAllowedBuildingBoothAndJugglerSchool);
+        return ScenarioAllows(c, AllowedBoothAndJugglerSchool);
     case FestivalSquare:
-        return ScenarioAllows(c, ScenarioAllowedBuildingFestivalSquare);
+        return ScenarioAllows(c, AllowedFestivalSquare);
     case FigFarm:
         return EmpireCanProduceResource(c->supply, Figs) != 0;
     case FlaxFarm:
@@ -159,15 +111,15 @@ static bool BuildingMenuBasicAvailability(BuildMenuContext *c, int32_t type)
     case Potter:
         return EmpireCanProduceResourcePotentially(c->supply, Clay) != 0;
     case Gardens:
-        return ScenarioAllows(c, ScenarioAllowedBuildingGardens);
+        return ScenarioAllows(c, AllowedGardens);
     case Brewery:
         return EmpireCanProduceResourcePotentially(c->supply, Beer) != 0;
     case Roadblock:
-        return ScenarioAllows(c, ScenarioAllowedBuildingRoadblock);
+        return ScenarioAllows(c, AllowedRoadblock);
     case SmallBridge:
-        return ScenarioAllows(c, ScenarioAllowedBuildingSmallBridge);
+        return ScenarioAllows(c, AllowedSmallBridge);
     case TaxCollector:
-        return ScenarioAllows(c, ScenarioAllowedBuildingTaxCollector);
+        return ScenarioAllows(c, AllowedTaxCollector);
     case PapyrusMaker:
         return EmpireCanProduceResourcePotentially(c->supply, Reeds) != 0;
     case LampMaker:
@@ -178,11 +130,11 @@ static bool BuildingMenuBasicAvailability(BuildMenuContext *c, int32_t type)
     case ReedGatherer:
         return EmpireCanProduceResource(c->supply, Reeds) != 0;
     case Bazaar:
-        return ScenarioAllows(c, ScenarioAllowedBuildingBazaar);
+        return ScenarioAllows(c, AllowedBazaar);
     case StorageYard:
-        return ScenarioAllows(c, ScenarioAllowedBuildingStorageYard);
+        return ScenarioAllows(c, AllowedStorageYard);
     case WorkCamp:
-        return ScenarioAllows(c, ScenarioAllowedBuildingWorkCamp);
+        return ScenarioAllows(c, AllowedWorkCamp);
     case Weaver:
         return EmpireCanProduceResourcePotentially(c->supply, Flax) != 0;
     case TempleOsiris:
@@ -197,13 +149,13 @@ static bool BuildingMenuBasicAvailability(BuildMenuContext *c, int32_t type)
         return EmpireCanProduceResource(c->supply, Bricks) != 0 ||
                EmpireCanProduceResourcePotentially(c->supply, Bricks) != 0;
     case Shipwright:
-        return ScenarioAllows(c, ScenarioAllowedBuildingShipyardIndustry) ||
-               ScenarioAllows(c, ScenarioAllowedBuildingWarshipWharf) ||
-               ScenarioAllows(c, ScenarioAllowedBuildingTransportWharf);
+        return ScenarioAllows(c, AllowedShipyardIndustry) ||
+               ScenarioAllows(c, AllowedWarshipWharf) ||
+               ScenarioAllows(c, AllowedTransportWharf);
     case Dentist:
-        return ScenarioAllows(c, ScenarioAllowedBuildingDentist);
+        return ScenarioAllows(c, AllowedDentist);
     case VillagePalaceUp:
-        return ScenarioAllows(c, ScenarioAllowedBuildingPalaces) &&
+        return ScenarioAllows(c, AllowedPalaces) &&
                PlayerRankIsBetween(c, BuildingMenuLowerRankMinimum, BuildingMenuLowerRankMaximum);
     default:
         return false;
@@ -233,7 +185,7 @@ static bool BuildingMenuAggregateAvailability(BuildMenuContext *c, int32_t type,
     case SubmenuRawMaterials:
         return EmpireCanProduceAny(c, rawMaterialResources,
                                    (int32_t)(sizeof(rawMaterialResources) / sizeof(rawMaterialResources[0]))) ||
-               ScenarioAllows(c, ScenarioAllowedBuildingGoldMine);
+               ScenarioAllows(c, AllowedGoldMine);
     case TempleComplexOsiris:
     case TempleComplexRa:
     case TempleComplexPtah:
@@ -262,16 +214,16 @@ static bool BuildingMenuAggregateAvailability(BuildMenuContext *c, int32_t type,
     case SmallStatue:
     case MediumStatue:
     case LargeStatue:
-        return ScenarioAllows(c, ScenarioAllowedBuildingStatues);
+        return ScenarioAllows(c, AllowedStatues);
     case SubmenuBeautification:
-        return ScenarioAllows(c, ScenarioAllowedBuildingGardens) ||
-               ScenarioAllows(c, ScenarioAllowedBuildingPlaza) ||
-               ScenarioAllows(c, ScenarioAllowedBuildingStatues);
+        return ScenarioAllows(c, AllowedGardens) ||
+               ScenarioAllows(c, AllowedPlaza) ||
+               ScenarioAllows(c, AllowedStatues);
     case Plaza:
-        return ScenarioAllows(c, ScenarioAllowedBuildingPlaza);
+        return ScenarioAllows(c, AllowedPlaza);
     case WaterCrossings:
-        return ScenarioAllows(c, ScenarioAllowedBuildingSmallBridge) ||
-               ScenarioAllows(c, ScenarioAllowedBuildingFerryLanding);
+        return ScenarioAllows(c, AllowedSmallBridge) ||
+               ScenarioAllows(c, AllowedFerryLanding);
     default:
         return false;
     }
@@ -303,74 +255,74 @@ static bool BuildingMenuSpecificAvailability(BuildMenuContext *c, int32_t type, 
     case CattleRanch:
         return EmpireCanProduceResource(c->supply, Meat) != 0;
     case IrrigationDitch:
-        return ScenarioAllows(c, ScenarioAllowedBuildingIrrigationDitch);
+        return ScenarioAllows(c, AllowedIrrigationDitch);
     case TownPalaceUp:
-        return ScenarioAllows(c, ScenarioAllowedBuildingPalaces) &&
+        return ScenarioAllows(c, AllowedPalaces) &&
                PlayerRankIsBetween(c, BuildingMenuMiddleRankMinimum, BuildingMenuMiddleRankMaximum);
     case CityPalace:
-        return ScenarioAllows(c, ScenarioAllowedBuildingPalaces) &&
+        return ScenarioAllows(c, AllowedPalaces) &&
                PlayerRankIsBetween(c, BuildingMenuUpperRankMinimum, BuildingMenuUpperRankMaximum);
     case PersonalMansion:
-        return ScenarioAllows(c, ScenarioAllowedBuildingMansions) &&
+        return ScenarioAllows(c, AllowedMansions) &&
                PlayerRankIsBetween(c, BuildingMenuLowerRankMinimum, BuildingMenuLowerRankMaximum);
     case FamilyMansion:
-        return ScenarioAllows(c, ScenarioAllowedBuildingMansions) &&
+        return ScenarioAllows(c, AllowedMansions) &&
                PlayerRankIsBetween(c, BuildingMenuMiddleRankMinimum, BuildingMenuMiddleRankMaximum);
     case DynastyMansion:
-        return ScenarioAllows(c, ScenarioAllowedBuildingMansions) &&
+        return ScenarioAllows(c, AllowedMansions) &&
                PlayerRankIsBetween(c, BuildingMenuUpperRankMinimum, BuildingMenuUpperRankMaximum);
     case WaterLiftTool:
-        return ScenarioAllows(c, ScenarioAllowedBuildingWaterLift);
+        return ScenarioAllows(c, AllowedWaterLift);
     case Bandstand:
     case Conservatory:
-        return ScenarioAllows(c, ScenarioAllowedBuildingBandstandAndConservatory);
+        return ScenarioAllows(c, AllowedBandstandAndConservatory);
     case Pavilion:
     case DanceSchool:
-        return ScenarioAllows(c, ScenarioAllowedBuildingPavilionAndDanceSchool);
+        return ScenarioAllows(c, AllowedPavilionAndDanceSchool);
     case SenetHouse:
-        return ScenarioAllows(c, ScenarioAllowedBuildingSenetHouse);
+        return ScenarioAllows(c, AllowedSenetHouse);
     case Zoo:
-        return ScenarioAllows(c, ScenarioAllowedBuildingZoo);
+        return ScenarioAllows(c, AllowedZoo);
     case Dock:
     case DockUp:
-        return ScenarioAllows(c, ScenarioAllowedBuildingDock);
+        return ScenarioAllows(c, AllowedDock);
     case FishingWharf:
         return EmpireCanProduceResource(c->supply, Fish) != 0 &&
-               ScenarioAllows(c, ScenarioAllowedBuildingShipyardIndustry);
+               ScenarioAllows(c, AllowedShipyardIndustry);
     case TransportWharf:
-        return ScenarioAllows(c, ScenarioAllowedBuildingTransportWharf);
+        return ScenarioAllows(c, AllowedTransportWharf);
     case WarshipWharf:
-        return ScenarioAllows(c, ScenarioAllowedBuildingWarshipWharf);
+        return ScenarioAllows(c, AllowedWarshipWharf);
     case Wall:
-        return ScenarioAllows(c, ScenarioAllowedBuildingWalls);
+        return ScenarioAllows(c, AllowedWalls);
     case Tower:
-        return ScenarioAllows(c, ScenarioAllowedBuildingTowers);
+        return ScenarioAllows(c, AllowedTowers);
     case GatehouseUp:
-        return ScenarioAllows(c, ScenarioAllowedBuildingGatehouses);
+        return ScenarioAllows(c, AllowedGatehouses);
     case Fort:
-        return ScenarioAllows(c, ScenarioAllowedBuildingInfantryFort) ||
-               ScenarioAllows(c, ScenarioAllowedBuildingArchersFort) ||
-               ScenarioAllows(c, ScenarioAllowedBuildingCharioteersFort);
+        return ScenarioAllows(c, AllowedInfantryFort) ||
+               ScenarioAllows(c, AllowedArchersFort) ||
+               ScenarioAllows(c, AllowedCharioteersFort);
     case MilitaryAcademy:
-        return ScenarioAllows(c, ScenarioAllowedBuildingMilitaryAcademy);
+        return ScenarioAllows(c, AllowedMilitaryAcademy);
     case FortCharioteers:
-        return ScenarioAllows(c, ScenarioAllowedBuildingCharioteersFort);
+        return ScenarioAllows(c, AllowedCharioteersFort);
     case FortArchers:
-        return ScenarioAllows(c, ScenarioAllowedBuildingArchersFort);
+        return ScenarioAllows(c, AllowedArchersFort);
     case FortInfantry:
-        return ScenarioAllows(c, ScenarioAllowedBuildingInfantryFort);
+        return ScenarioAllows(c, AllowedInfantryFort);
     case Recruiter:
-        return ScenarioAllows(c, ScenarioAllowedBuildingRecruiter);
+        return ScenarioAllows(c, AllowedRecruiter);
     case BazaarUp:
-        return ScenarioAllows(c, ScenarioAllowedBuildingBazaar);
+        return ScenarioAllows(c, AllowedBazaar);
     case GranaryUp:
-        return ScenarioAllows(c, ScenarioAllowedBuildingGranary);
+        return ScenarioAllows(c, AllowedGranary);
     case StorageYardUp:
-        return ScenarioAllows(c, ScenarioAllowedBuildingStorageYard);
+        return ScenarioAllows(c, AllowedStorageYard);
     case SubmenuStoneDefenses:
-        return ScenarioAllows(c, ScenarioAllowedBuildingWalls) ||
-               ScenarioAllows(c, ScenarioAllowedBuildingTowers) ||
-               ScenarioAllows(c, ScenarioAllowedBuildingGatehouses);
+        return ScenarioAllows(c, AllowedWalls) ||
+               ScenarioAllows(c, AllowedTowers) ||
+               ScenarioAllows(c, AllowedGatehouses);
     case LettuceFarm:
         return EmpireCanProduceResource(c->supply, Lettuce) != 0;
     case ChickpeasFarm:
@@ -378,7 +330,7 @@ static bool BuildingMenuSpecificAvailability(BuildMenuContext *c, int32_t type, 
     case PomegranatesFarm:
         return EmpireCanProduceResource(c->supply, Pomegranates) != 0;
     case Weaponsmith:
-        return ScenarioAllows(c, ScenarioAllowedBuildingWeaponsmith);
+        return ScenarioAllows(c, AllowedWeaponsmith);
     case GemstoneMine:
         return EmpireCanProduceResource(c->supply, Gems) != 0;
     case CopperMine:
@@ -396,7 +348,7 @@ static bool BuildingMenuSpecificAvailability(BuildMenuContext *c, int32_t type, 
     case StonemasonsGuild:
         return EmpireCanProduceResource(c->supply, PlainStone) != 0;
     case ChariotMaker:
-        return ScenarioAllows(c, ScenarioAllowedBuildingChariotMaker);
+        return ScenarioAllows(c, AllowedChariotMaker);
     case Brickworks:
         return BuildingMenuBrickworksAvailable(c);
     case TempleGod5:
@@ -504,7 +456,7 @@ int32_t BuildMenuCountItems(BuildMenuContext *c)
                     if (have < ScenarioGoalTextCount(c->goalTextIds))
                         enabled = 1;
                 }
-            } else if (kind == 0x61 && p->templeComplexPlaced != 0) {
+            } else if (kind == SubmenuTempleComplexes && p->templeComplexPlaced != 0) {
                 const BuildingRecord *buildings = c->monuments->demand->complex->buildings;
                 if (!TempleUpgradePresent(buildings,
                         p->templeComplexBuildingId, 1)) enabled = 1;

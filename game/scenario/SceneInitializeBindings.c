@@ -26,7 +26,7 @@ static void Lookup(void *userData, int32_t orientation, int32_t force)
 static int32_t Warships(void *userData)
 {
     const SceneInitializeBindings *const c = userData;
-    return BuildingCountActiveTypeB6(c->records->buildings,
+    return BuildingCountActiveWarshipWharves(c->records->buildings,
         *c->records->highestBuilding);
 }
 
@@ -91,7 +91,7 @@ void SavedGameBindSceneStorage(
     SavedGameInitializeContext *const init = c->initialize;
     MapSurfaceContext *const surface = c->surface;
     ScenarioMetadata *const metadata =
-        (ScenarioMetadata *)(void *)v->metadata;
+        v->metadata;
 
     /* 004D52A0: source7848D8, climate7848DC, geometry784904,
      * invasion pairs784BC0/784BE0. These are byte offsets in chunk75;
@@ -111,7 +111,7 @@ void SavedGameBindSceneStorage(
     c->records->propertyFlags = v->properties;
     c->records->buildings = v->buildings;
     c->records->walkers = v->walkers;
-    c->records->routeWalkerIds = scene->destinations[22];
+    c->records->routeWalkerIds = scene->destinations[ChunkRouteWalkerIds];
 
     c->routing->geometry = init->geometry;
     c->routing->terrain = v->terrain;
@@ -130,7 +130,7 @@ void SavedGameBindSceneStorage(
     c->counts->access->buildingIds = v->buildingIds;
 
     c->storage->buildings = v->buildings;
-    c->storage->storages = (BuildingStorageRecord *)(void *)v->storages;
+    c->storage->storages = v->storages;
     c->kingdom->buildings = v->buildings;
     c->kingdom->players = v->players;
     c->kingdom->currentPlayer = v->currentPlayer;
@@ -138,8 +138,8 @@ void SavedGameBindSceneStorage(
     c->kingdom->surface = surface;
     c->kingdom->view = c->records->view;
     c->exportKeep->events =
-        (ScenarioEvent *)(void *)((uint8_t *)scene->destinations[136] + 4);
-    c->exportKeep->eventCount = scene->destinations[136];
+        (ScenarioEvent *)(void *)((uint8_t *)scene->destinations[ChunkEvents] + 4);
+    c->exportKeep->eventCount = scene->destinations[ChunkEvents];
     c->exportKeep->monuments->players = v->players;
     c->exportKeep->monuments->currentPlayer = v->currentPlayer;
 

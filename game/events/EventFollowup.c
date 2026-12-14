@@ -40,7 +40,7 @@ void EventScheduleFollowup(const EventFollowupContext *c,
     memcpy(e, templateEvent, 0x7c);
     e->id = id;
     o->reset(o->userData, e);
-    e->flags = 8;
+    e->flags = EventFlagFollowUp;
     if (EventUsesTradeCity(e) == EventUsesTradeCity(parent)) {
         FixedRange(&e->route, e->routeValue, e->routeMin, e->routeMax, &low, &high);
         if (low <= parent->routeRuntimeValue && parent->routeRuntimeValue <= high) {

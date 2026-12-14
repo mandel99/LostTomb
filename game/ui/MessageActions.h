@@ -3,22 +3,8 @@
 #include "ui/RichText.h"
 #include <stdint.h>
 
-typedef struct MenuMessageRecord {
-    uint32_t first;
-    uint32_t second;
-    int16_t kind;
-    int16_t message;
-    union { uint8_t reserved[2]; int16_t sequence; };
-    uint8_t read;
-    uint8_t source;
-    int16_t templateId;                 /* body phrase when phrases are enabled */
-    union { uint8_t reserved2[30];
-        struct { uint8_t native12[20]; uint16_t native26;
-            uint8_t native28[8]; };
-        /* Phrase ids and request terms the dialog 0x004C5E60 reads. */
-        struct { int16_t titlePhrase, subtitlePhrase; uint8_t reserved3[2];
-            int16_t requestAmount, requestResource, requestReward; }; };
-} MenuMessageRecord;
+#include "ui/CityMessageRecord.h"
+
 
 typedef struct MenuMessageState {
     uint32_t buttonParameter;
@@ -40,7 +26,7 @@ typedef struct MenuMessageState {
     const uint32_t *overlayValues;
     uint8_t currentScreen;
     uint8_t redrawRequested;
-    MenuMessageRecord *messages;
+    CityMessageRecord *messages;
     uint16_t (*messageCategory)(void *userData, int32_t message);
     void (*closeMessagePanel)(void *userData);
     void (*showMessage)(void *userData, int32_t message, int32_t value,
@@ -77,16 +63,16 @@ typedef struct MessageDialogOpenState {
     uint32_t *dialogWordsB;     /* 0x00D3AAE4, 200 dwords */
     int32_t *messageId;          /* 0x00D3B124 */
     uint32_t *messageParameter;  /* 0x00D3B140 */
-    uint32_t *dialogStateAae0;  /* 0x00D3AAE0 */
-    uint32_t *dialogStateB130;  /* 0x00D3B130 */
-    uint32_t *dialogStateB138;  /* 0x00D3B138 */
-    uint32_t *dialogStateB12c;  /* 0x00D3B12C */
+    uint32_t *dialogHistoryCount;  /* 0x00D3AAE0 */
+    uint32_t *dialogScroll;  /* 0x00D3B130 */
+    uint32_t *dialogLineCount;  /* 0x00D3B138 */
+    uint32_t *dialogLinkState;  /* 0x00D3B12C */
     uint32_t *dialogVisible;     /* 0x00D3B180 */
     uint32_t *previousWindowId; /* 0x00D3B17C */
     /* The dialog reads the shown message's phrase count and the media
        offset of its own layout row. */
     const CityMessageMediaLayout *layouts; /* 0x00E209B8, 0x50-byte rows */
-    const MenuMessageRecord *messages;     /* 0x00E95228 */
+    const CityMessageRecord *messages;     /* 0x00E95228 */
     const int32_t *shownIndex;                   /* 0x00E951E4 */
     const uint32_t *event54Popup; /* 0x00E950DC */
     uint8_t *redrawRequested;     /* 0x00E38DCA */

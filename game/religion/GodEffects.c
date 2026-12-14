@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "religion/GodEffects.h"
 
 #include <math.h>
@@ -13,9 +14,7 @@
 enum {
     ActionCreated = 8,
     TutorialPlague = 6,
-    PyramidBuilding = 0xb7,
-    TerrainWaterA = 0x40000,
-    TerrainWaterB = 4
+    PyramidBuilding = 0xb7
 };
 
 
@@ -138,11 +137,11 @@ int32_t FrogFindWater(GodEffectContext *c, int32_t buildingId,
     int32_t ax, ay, bx, by;
     int32_t first = limit, second = limit;
 
-    if (MapRingActorSearch(c->ringSearch, b->x, b->y, 0, NULL, TerrainWaterA,
+    if (MapRingActorSearch(c->ringSearch, b->x, b->y, 0, NULL, TerrainFlagMarshland,
             &ax, &ay, limit, 0) != 0) {
         first = DistanceTo(b, ax, ay);
     }
-    if (MapRingActorSearch(c->ringSearch, b->x, b->y, 0, NULL, TerrainWaterB,
+    if (MapRingActorSearch(c->ringSearch, b->x, b->y, 0, NULL, TerrainFlagWater,
             &bx, &by, limit, 0) != 0) {
         second = DistanceTo(b, bx, by);
     }

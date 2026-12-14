@@ -1,3 +1,4 @@
+#include "religion/GodIds.h"
 #include "city/HealthRatingLive.h"
 #include "core/PercentageScale.h"
 #include "core/PercentageAdjust.h"
@@ -35,7 +36,7 @@ void CityHealthUpdateRatingLive(HealthRatingLive *c) {
         int32_t bonus=0;
         for(int i=0;i<10;++i) if(p->population<c->populationBonus[i][0]) {bonus=c->populationBonus[i][1];break;}
         p->targetHealth=Add32(percent.value,bonus);
-        if(p->templeComplexPlaced && BuildingGroupIndex(c->buildings,p->templeComplexBuildingId)==4 && TempleUpgradePresent(c->buildings,Player(c)->templeComplexBuildingId,1)) {
+        if(p->templeComplexPlaced && BuildingGroupIndex(c->buildings,p->templeComplexBuildingId)==Bast && TempleUpgradePresent(c->buildings,Player(c)->templeComplexBuildingId,1)) {
             int32_t value=AdjustByPercentage(Player(c)->targetHealth,105);
             Player(c)->targetHealth=value;
         }

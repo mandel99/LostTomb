@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "military/NavalBehavior.h"
 #include "scenario/PlayerRecord.h"
 #include "walker/WalkerActionIds.h"
@@ -22,9 +23,7 @@ enum {
     AnimationFrames = 12, SinkingFrames = 0x21, SinkingImageLast = 0x16,
     MonthsPerYear = 12, WarshipStayMonths = 4,
     InvasionSequenceMaximum = 32000,
-    InvasionFormationSoldiers = 16, InvasionSoldierWaitSlots = 20, InvasionSoldierWaitStep = 10,
-    TerrainTreeRockElevation = 0x203, TerrainWater = 0x04, TerrainRoad = 0x40,
-    TerrainBuildingCanalWallGatehouse = 0xC108
+    InvasionFormationSoldiers = 16, InvasionSoldierWaitSlots = 20, InvasionSoldierWaitStep = 10
 };
 
 /* Invader walker types by formation group (0x004AD4C0). */
@@ -159,14 +158,14 @@ __declspec(noinline) void EnemyTransportGoToLanding(const NavalContext *c,
         c->nearestFreeLand(c->userData, &x, &y);
         grid = *c->gridOrigin + y * ShipGridStride + x;
         terrain = c->terrain[grid];
-        if (terrain & TerrainTreeRockElevation) {
+        if (terrain & (TerrainFlagTree|TerrainFlagRock|TerrainFlagElevation)) {
             s->waitTicks = LandingBlockedWait; s->hasLegionAboard = 0; s->actionState = InvaderTransportActionWaiting;
         }
-        if (terrain & TerrainWater) {
-            if (!(terrain & TerrainRoad)) {
+        if (terrain & TerrainFlagWater) {
+            if (!(terrain & TerrainFlagRoad)) {
                 s->waitTicks = LandingBlockedWait; s->hasLegionAboard = 0; s->actionState = InvaderTransportActionWaiting;
             }
-        } else if (terrain & TerrainBuildingCanalWallGatehouse) {
+        } else if (terrain & TerrainMaskBuildingCanalWallGatehouse) {
             c->collapseCell(c->userData, x, y, grid);
         }
         EnemyTransportUnload(c, walkerId, x, y);

@@ -7,14 +7,6 @@
 #include "assets/SpriteLibraries.h"
 #include <stddef.h>
 
-/* The native addresses the sprite image records (0x010D69F8) through the
-   +8 cell of record 0: 0x010D6A0C/0x010D6A0E are the width and height. */
-static const SpriteImageRecordContext *ImageRecord(const uint8_t *imageRecords, int32_t record)
-{
-    return (const SpriteImageRecordContext *)(const void *)
-        (imageRecords - offsetof(SpriteImageRecordContext, isometricTopBytes)) + record;
-}
-
 static void Draw(const OverlayColumnDrawContext *c, int32_t image, int32_t x, int32_t y)
 {
     (void)ImageDraw(c->images, image, x, y);
@@ -36,7 +28,7 @@ void OverlayColumnDraw(const OverlayColumnDrawContext *c, int32_t height,
     }
     image = *c->columnImageBase + offset;
     record = image < *c->imageCount ? image : 0;
-    topHeight = ImageRecord(c->imageRecords, record)->height;
+    topHeight = c->imageRecords[record].height;
     if (h == 0) {
         *c->activeImage = image + 2;
         Draw(c, image + 2, x + 9, y - 8);

@@ -48,7 +48,7 @@ int32_t WalkerCombatTargetAt(const CombatTargetScanContext *c,
         dy = AxisDistance(y,ty);
         *c->distanceY = dy;
         distance = dx >= dy ? dx : dy;
-        if (type >= 0x0b && type <= 0x0d &&
+        if (type >= Archer && type <= Charioteer &&
             distance > c->properties[c->walkers[*c->currentWalkerId].type].missileRange) continue;
         if (WrappedSub(priority,distance) > WrappedSub(bestPriority,*c->bestDistance) &&
             WalkerProjectilePathClear(c->projectile,x,y,tx,ty) != 0) {

@@ -13,10 +13,6 @@ _Static_assert(sizeof(BuildingRecord) == 264 &&
     sizeof(SavedHistory) == 820 &&
     sizeof(FloodplainSettings) == 36,
     "saved scene record shapes changed");
-_Static_assert(sizeof(void *) != 4 ||
-    (sizeof(EditorRoute) == 324 &&
-     sizeof(MonumentSpotAnimation) == 24),
-    "saved scene pointer record shapes changed");
 
 static void *Allocate(void *userData, uint32_t bytes)
 { (void)userData; return malloc(bytes); }
@@ -31,20 +27,19 @@ static uint32_t AlignPayload(uint32_t offset)
 }
 
 /* 0x00E38EBC lies in the settings block, yet every saved game carries it. */
-enum { SavedChunkCustomScenario = 91 };
 static int ArenaChunk(uint32_t index)
-{ return index > 6 && index != SavedChunkCustomScenario && index != 174 && index != 175; }
+{ return index > ChunkSchema && index != ChunkIsCustomScenario &&
+    index != ChunkDifficulty && index != ChunkMissionRecords; }
 
 /* Native keeps the building-id grid 0x00B4E6FC directly after the walker
    grid 0x00B350DC. The editor's map flags of unset points (bytes 255, 255)
    index past the walker grid (0x00494800), so the arena keeps that
    neighbour: the building ids follow the walker ids, not the chunk order. */
-enum { SavedChunkBuildingIds = 9, SavedChunkWalkerIds = 12 };
 static uint32_t ArenaOrder(uint32_t position)
 {
-    if (position >= SavedChunkBuildingIds && position < SavedChunkWalkerIds)
+    if (position >= ChunkBuildingIds && position < ChunkWalkerIds)
         return position + 1u;
-    return position == SavedChunkWalkerIds ? SavedChunkBuildingIds : position;
+    return position == ChunkWalkerIds ? ChunkBuildingIds : position;
 }
 
 /* The empire file read 0x00443EA0 fills the routes 0x00776FB0 with 0x4C90
@@ -52,18 +47,16 @@ static uint32_t ArenaOrder(uint32_t position)
    DWORD, the chunk 0x0077AEFC and the chunk 0x0077AF00, which take that
    tail. The arena keeps those two chunks at their native distance after
    the routes, inside the routes' span. */
-enum { SavedChunkEmpireRoutes = 143, SavedChunkRouteTailFirst = 95,
-    SavedChunkRouteTailSecond = 94 };
 static int RouteTailChunk(uint32_t index)
-{ return index == SavedChunkRouteTailFirst || index == SavedChunkRouteTailSecond; }
+{ return index == ChunkNextTradeBoat || index == ChunkTradeBoats; }
 static uint32_t NativeDistance(uint32_t index, uint32_t base)
 { return savedSceneNativeAddresses[index] - savedSceneNativeAddresses[base]; }
 static uint32_t ArenaBytes(const ChunkDescriptor *shape, uint32_t index)
 {
-    if (index == SavedChunkEmpireRoutes)
-        return NativeDistance(SavedChunkRouteTailSecond, SavedChunkEmpireRoutes) +
-            (uint32_t)shape[SavedChunkRouteTailSecond].elementSize *
-            (uint32_t)shape[SavedChunkRouteTailSecond].elementCount;
+    if (index == ChunkEmpireRoutes)
+        return NativeDistance(ChunkTradeBoats, ChunkEmpireRoutes) +
+            (uint32_t)shape[ChunkTradeBoats].elementSize *
+            (uint32_t)shape[ChunkTradeBoats].elementCount;
     return (uint32_t)shape[index].elementSize * (uint32_t)shape[index].elementCount;
 }
 
@@ -71,21 +64,29 @@ static void BindViews(SavedSceneStorage *s)
 {
     void **const d = s->destinations;
     s->view = (SavedSceneViews){
-        .images=d[7], .edges=d[8], .buildingIds=d[9], .terrain=d[10],
-        .buildingDamageGrid=d[SavedSceneBuildingDamageGridChunk],
-        .elevationGrid=d[SavedSceneElevationGridChunk],
-        .heatGrid=d[SavedSceneHeatGridChunk],
-        .canalWater=d[11], .walkerIds=d[12], .properties=d[13],
-        .buildingTypeGrid=d[SavedSceneBuildingTypeGridChunk],
-        .random=d[15], .heightValues=d[16], .walkers=d[21],
-        .players=d[28], .currentPlayer=d[31], .buildings=d[32],
-        .cityOrientation=d[33], .cameraX=d[43], .cameraY=d[44], .empireCities=d[50], .metadata=d[75],
-        .storages=d[113], .historySnapshots=d[140], .empireObjects=d[142],
-        .routes=d[143], .meadowValue=d[135], .variationTag=d[144],
-        .floodplainSettings=d[147], .serviceVisits=d[148],
-        .gameIsReplay=d[169], .fertility=d[170],
-        .workSpots={d[171],d[172],d[146],d[149]}
+        .images=d[ChunkImages], .edges=d[ChunkEdges], .buildingIds=d[ChunkBuildingIds], .terrain=d[ChunkTerrain],
+        .buildingDamageGrid=d[ChunkBuildingDamage],
+        .elevationGrid=d[ChunkElevation],
+        .heatGrid=d[ChunkHeat],
+        .canalWater=d[ChunkCanalWater], .walkerIds=d[ChunkWalkerIds], .properties=d[ChunkFootprints],
+        .buildingTypeGrid=d[ChunkBuildingTypes],
+        .random=d[ChunkRandom], .heightValues=d[ChunkDesirability], .walkers=d[ChunkWalkers],
+        .players=d[ChunkCities], .currentPlayer=d[ChunkCurrentCity], .buildings=d[ChunkBuildings],
+        .cityOrientation=d[ChunkCityOrientation], .cameraX=d[ChunkCameraX], .cameraY=d[ChunkCameraY], .empireCities=d[ChunkEmpireCities], .metadata=d[ChunkScenario],
+        .storages=d[ChunkStorages], .historySnapshots=d[ChunkHistory], .empireObjects=d[ChunkEmpireObjects],
+        .routes=d[ChunkEmpireRoutes], .meadowValue=d[ChunkMeadow], .variationTag=d[ChunkVariation],
+        .floodplainSettings=d[ChunkFloodplain], .serviceVisits=d[ChunkServiceVisits],
+        .gameIsReplay=d[ChunkGameIsReplay], .fertility=d[ChunkFertility],
+        .workSpots={d[ChunkSmallObeliskSpots],d[ChunkLargeObeliskSpots],d[ChunkSphinxSpots],d[ChunkSunTempleSpots]}
     };
+}
+
+int32_t *SavedSceneNameCounter(const SavedSceneStorage *s, uint32_t slot)
+{
+    const uint32_t chunk = slot >= 20u ? ChunkCitizenNames + (40u - slot) :
+        slot >= 4u ? ChunkArchitectNames + (19u - slot) :
+        ChunkFirstEnemyExtraNames + (3u - slot);
+    return s->destinations[chunk];
 }
 
 int32_t SavedSceneStorageOpen(SavedSceneStorage *s,
@@ -118,24 +119,24 @@ int32_t SavedSceneStorageOpen(SavedSceneStorage *s,
             bytes += ArenaBytes(shape, i);
         }
     }
-    s->destinations[SavedChunkRouteTailFirst] =
-        (uint8_t *)s->destinations[SavedChunkEmpireRoutes] +
-        NativeDistance(SavedChunkRouteTailFirst, SavedChunkEmpireRoutes);
-    s->destinations[SavedChunkRouteTailSecond] =
-        (uint8_t *)s->destinations[SavedChunkEmpireRoutes] +
-        NativeDistance(SavedChunkRouteTailSecond, SavedChunkEmpireRoutes);
-    s->destinations[0] = &settings->missionId;
-    s->destinations[1] = &settings->campaign;
-    s->destinations[2] = &settings->previousCampaignLink;
-    s->destinations[3] = &settings->campaignLink;
-    s->destinations[SavedChunkCustomScenario] = &settings->isCustomScenario;
-    s->destinations[174] = &settings->difficulty;
-    s->destinations[175] = &s->missionRecords.started;
+    s->destinations[ChunkNextTradeBoat] =
+        (uint8_t *)s->destinations[ChunkEmpireRoutes] +
+        NativeDistance(ChunkNextTradeBoat, ChunkEmpireRoutes);
+    s->destinations[ChunkTradeBoats] =
+        (uint8_t *)s->destinations[ChunkEmpireRoutes] +
+        NativeDistance(ChunkTradeBoats, ChunkEmpireRoutes);
+    s->destinations[ChunkMissionId] = &settings->missionId;
+    s->destinations[ChunkCampaign] = &settings->campaign;
+    s->destinations[ChunkPreviousCampaignLink] = &settings->previousCampaignLink;
+    s->destinations[ChunkCampaignLink] = &settings->campaignLink;
+    s->destinations[ChunkIsCustomScenario] = &settings->isCustomScenario;
+    s->destinations[ChunkDifficulty] = &settings->difficulty;
+    s->destinations[ChunkMissionRecords] = &s->missionRecords.started;
     BindViews(s);
     MonumentSpotAnimation *const spots[9] = {
-        s->destinations[171], s->destinations[172], s->destinations[146],
-        s->destinations[149], s->destinations[176], s->destinations[179],
-        s->destinations[177], s->destinations[178], s->destinations[180]
+        s->destinations[ChunkSmallObeliskSpots], s->destinations[ChunkLargeObeliskSpots], s->destinations[ChunkSphinxSpots],
+        s->destinations[ChunkSunTempleSpots], s->destinations[ChunkLibrarySpots], s->destinations[ChunkAbuSimbelSpots],
+        s->destinations[ChunkCaesareumSpots], s->destinations[ChunkLighthouseSpots], s->destinations[ChunkRoyalTombSpots]
     };
     MonumentSceneDataInitialize(&s->monumentData, spots);
     return 1;
@@ -157,9 +158,9 @@ void SavedSceneBindReader(SavedSceneStorage *s,
 {
     SavedGameIoBind(io, read, s->destinations,
         messages, events, external, compressed);
-    s->destinations[4] = &io->chunks.fileVersion;
-    s->destinations[5] = &io->chunks.storedSchemaPresent;
-    s->destinations[6] = io->stored;
+    s->destinations[ChunkFileVersion] = &io->chunks.fileVersion;
+    s->destinations[ChunkSchemaPresent] = &io->chunks.storedSchemaPresent;
+    s->destinations[ChunkSchema] = io->stored;
     read->settings = s->settings;
     read->buildings = s->view.buildings;
     read->players = s->view.players;
@@ -167,7 +168,7 @@ void SavedSceneBindReader(SavedSceneStorage *s,
     read->routes = s->view.routes;
     for (uint32_t i=0; i<4; ++i) read->workSpots[i] = s->view.workSpots[i];
     ScenarioMetadata *const metadata =
-        (ScenarioMetadata *)(void *)s->view.metadata;
+        s->view.metadata;
     read->allowedBuildings = metadata->allowedBuildings;
     read->predatorVariant = (uint16_t *)(void *)&metadata->predatorVariant;
     /* 0x00784D3A: entries 45..99 of the allowed buildings. */
@@ -176,13 +177,13 @@ void SavedSceneBindReader(SavedSceneStorage *s,
     read->floodplainSettings = s->view.floodplainSettings;
     read->serviceVisitGrid = s->view.serviceVisits;
     read->gameIsReplay = s->view.gameIsReplay;
-    read->frogsCountdown = s->destinations[105];
-    read->pyramidSpeedupCountdown = s->destinations[106];
-    read->mapSweepTotal = s->destinations[107];
-    read->locustsCountdown = s->destinations[40];
-    read->mummiesMax = s->destinations[173];
-    read->hailstormCountdown = s->destinations[46];
-    read->mapSweepCountdown = s->destinations[131];
+    read->frogsCountdown = s->destinations[ChunkFrogsCountdown];
+    read->pyramidSpeedupCountdown = s->destinations[ChunkPyramidSpeedupCountdown];
+    read->mapSweepTotal = s->destinations[ChunkSweepTotal];
+    read->locustsCountdown = s->destinations[ChunkLocustCountdown];
+    read->mummiesMax = s->destinations[ChunkMummyLimit];
+    read->hailstormCountdown = s->destinations[ChunkHailstormCountdown];
+    read->mapSweepCountdown = s->destinations[ChunkSweepCountdown];
     read->pyramidSpeedupActive = &s->pyramidSpeedupActive;
 }
 
@@ -190,16 +191,17 @@ void SavedSceneBindUpgrades(SavedSceneStorage *s,
     SavedGameUpgradeBindings *b)
 {
     b->walkers = s->view.walkers;
-    b->formations = s->destinations[24];
-    b->nameCounters = s->destinations[104];
-    b->empireCities = s->view.empireCities;
-    b->empireObjects = s->view.empireObjects;
-    b->storages = s->view.storages;
-    b->messages = s->destinations[77];
-    b->eventCount = s->destinations[136];
-    b->events = (void *)((uint8_t *)s->destinations[136] + 4);
-    b->resourcePrices = (int32_t (*)[2])s->destinations[53] + 31;
-    b->savedPairs = s->destinations[130];
+    b->formations = s->destinations[ChunkFormations];
+    for (uint32_t i = 0; i < WalkerNameCounterCount; ++i)
+        b->nameCounters[i] = SavedSceneNameCounter(s, i);
+    b->empireCities = (UpgradeEmpireCityRecord *)(void *)s->view.empireCities;
+    b->empireObjects = (UpgradeEmpireObjectRecord *)(void *)s->view.empireObjects;
+    b->storages = (UpgradeStorageRecord *)(void *)s->view.storages;
+    b->messages = s->destinations[ChunkMessages];
+    b->eventCount = s->destinations[ChunkEvents];
+    b->events = (void *)((uint8_t *)s->destinations[ChunkEvents] + 4);
+    b->resourcePrices = (int32_t (*)[2])s->destinations[ChunkResourcePrices] + 31;
+    b->savedPairs = s->destinations[ChunkCityBookmarks];
     b->historySnapshots = s->view.historySnapshots;
     b->missionRecords = &s->missionRecords;
     b->smallObeliskSpots = s->monumentData.smallObelisk;

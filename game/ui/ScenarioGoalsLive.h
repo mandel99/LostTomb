@@ -8,7 +8,7 @@ typedef struct ScenarioGoalsLive {
     const volatile int32_t *goalCount,*goalType; /* 0x00784C34, 0x00784C38 */
     const volatile uint8_t *goalFlags; /* 0x00784C3C, four bytes */
     const volatile int32_t *goalPopulation,*goalProsperity,*goalRating; /* 0x00784C24, 0x00784C28, 0x00784C30 */
-    const volatile int32_t *dateGoal1Enabled,*dateGoal1,*dateGoal2Enabled,*dateGoal2,*finalGoalEnabled,*finalGoal; /* 0x00784C48, 0x00784C4C, 0x00784C50, 0x00784C54, 0x00784C58, 0x00784C5C */
+    const volatile int32_t *survivalGoalEnabled,*survivalYears,*deadlineGoalEnabled,*deadlineYears,*populationGoalEnabled,*populationGoal; /* 0x00784C48, 0x00784C4C, 0x00784C50, 0x00784C54, 0x00784C58, 0x00784C5C */
     const volatile int16_t *startYear; /* 0x007848D8 */
     volatile int32_t *textWidth; /* 0x00E20778 */
     const char *suffix; /* 0x0057C048 */

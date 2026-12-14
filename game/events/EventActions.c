@@ -3,7 +3,6 @@
 #include "ui/MessageIds.h"
 
 enum {
-    FlagChainOnly = 1, FlagFired = 4, FlagByFavour = 0x10,
       
     TradeProblemMonths = 48, TradeLow = 15, TradeMedium = 25,
     TradeHigh = 40, WagesMax = 45, WagesMin = 5,
@@ -101,7 +100,7 @@ static int32_t RequestPhrase(const ScenarioEvent *e, int32_t base,
 static bool StartsNow(const EventActionContext *c,
     const ScenarioEvent *e)
 {
-    return (e->flags & (FlagChainOnly | FlagByFavour)) == 0u &&
+    return (e->flags & (EventFlagChainOnly | EventFlagByFavour)) == 0u &&
         *c->currentYear == e->yearRuntimeValue + *c->scenarioStartYear &&
         *c->currentMonth == e->month;
 }
@@ -172,7 +171,7 @@ static void LocalRequestDispatched(EventActionContext *c,
     else Chain(c, e, e->onTooLate, 2);
     e->state = RequestFinished;
     e->isActive = 0;
-    e->flags |= FlagFired;
+    e->flags |= EventFlagFired;
 }
 
 static void RequestStart(EventActionContext *c, ScenarioEvent *e,
@@ -261,7 +260,7 @@ static void Plague(EventActionContext *c, ScenarioEvent *e,
     int32_t message, bool effectAfterMessage)
 {
     if (!Due(c, e)) return;
-    e->flags |= FlagFired;
+    e->flags |= EventFlagFired;
     if (!effectAfterMessage) {
         if (effect != NULL) effect(c->userData);
         else amountEffect(c->userData, e->amountRuntimeValue);
@@ -284,7 +283,7 @@ void EventProcessReputationIncrease(EventActionContext *c,
     if (parent != NULL) parameter = parent->id;
     Popup(c, MessageTextTemplate, parameter, 0, p);
     c->changeKingdom(c->userData, e->amountRuntimeValue);
-    e->flags |= FlagFired; e->isActive = 0;
+    e->flags |= EventFlagFired; e->isActive = 0;
     ChainDone(c, e);
 }
 
@@ -298,7 +297,7 @@ void EventProcessReputationDecrease(EventActionContext *c,
     c->changeKingdom(c->userData, -e->amountRuntimeValue);
     Player(c)->ignoredRequestPenalty =
         e->amountRuntimeValue;
-    e->flags |= FlagFired; e->isActive = 0;
+    e->flags |= EventFlagFired; e->isActive = 0;
     ChainDone(c, e);
 }
 
@@ -378,7 +377,7 @@ void EventProcessDemandIncrease(EventActionContext *c,
 {
     int32_t *limit;
     if (!Due(c, e)) return;
-    e->flags |= FlagFired;
+    e->flags |= EventFlagFired;
     limit = RouteLimit(c, e);
     if (*limit < TradeHigh) {
         *limit = RaisedLimit(*limit);
@@ -392,7 +391,7 @@ void EventProcessDemandDecrease(EventActionContext *c,
 {
     int32_t *limit;
     if (!Due(c, e)) return;
-    e->flags |= FlagFired;
+    e->flags |= EventFlagFired;
     limit = RouteLimit(c, e);
     if (*limit > 0) {
         *limit = LoweredLimit(*limit);
@@ -408,7 +407,7 @@ void EventProcessPriceIncrease(EventActionContext *c,
     int32_t *row;
     int16_t p[16];
     if (!Due(c, e)) return;
-    e->flags |= FlagFired;
+    e->flags |= EventFlagFired;
     row = &c->tradePrices[e->itemRuntimeValue * 2];
     row[0] += e->amountRuntimeValue;
     row[1] += e->amountRuntimeValue;
@@ -424,7 +423,7 @@ void EventProcessPriceDecrease(EventActionContext *c,
     int32_t *row;
     int16_t p[16];
     if (!Due(c, e)) return;
-    e->flags |= FlagFired;
+    e->flags |= EventFlagFired;
     row = &c->tradePrices[e->itemRuntimeValue * 2];
     if (row[1] <= 0) return;
     if (row[1] > e->amountRuntimeValue) {
@@ -443,7 +442,7 @@ static void TradeProblem(EventActionContext *c, ScenarioEvent *e,
     int32_t phrase;
     CityRecord *const player = Player(c);
     if (!Due(c, e)) return;
-    e->flags |= FlagFired;
+    e->flags |= EventFlagFired;
     if ((sea ? player->seaTradeCities : player->landTradeCities) > 0) {
         *(sea ? &player->seaTraderCooldown : &player->landTraderCooldown) =
             TradeProblemMonths;
@@ -470,7 +469,7 @@ static void WageChange(EventActionContext *c, ScenarioEvent *e,
     int32_t bonus, wages;
     int16_t p[16];
     if (!Due(c, e)) return;
-    e->flags |= FlagFired;
+    e->flags |= EventFlagFired;
     bonus = c->templeWageBonus(c->userData);
     wagesCell = &Player(c)->wageRateKingdom;
     wages = *wagesCell +
@@ -495,7 +494,7 @@ void EventProcessContaminatedWater(EventActionContext *c,
     int32_t health;
     int16_t p[16];
     if (!Due(c, e)) return;
-    e->flags |= FlagFired;
+    e->flags |= EventFlagFired;
     health = Player(c)->healthRating;
     c->changeHealth(c->userData, health > 80 ? -50 : (health > 60 ? -40 : -25));
     Announce(c, e, p, PhraseContaminatedWater);
@@ -509,7 +508,7 @@ void EventProcessGoldMineCollapse(EventActionContext *c,
     int32_t grid;
     int16_t p[16];
     if (!Due(c, e)) return;
-    e->flags |= FlagFired;
+    e->flags |= EventFlagFired;
     grid = c->destroyFirstBuilding(c->userData, GoldMine);
     if (grid != 0) {
         Announce(c, e, p, PhraseGoldMineCollapse);
@@ -523,7 +522,7 @@ void EventProcessClayPitFlood(EventActionContext *c,
 {
     int32_t grid;
     if (!Due(c, e)) return;
-    e->flags |= FlagFired;
+    e->flags |= EventFlagFired;
     grid = c->destroyFirstBuilding(c->userData, ClayPit);
     if (grid != 0) Popup(c, MessageFloodedClayPit, 0, grid, NULL);
     ChainDone(c, e);
@@ -612,7 +611,7 @@ void EventProcessCityStatusChange(EventActionContext *c,
     int32_t cityId, objectId, type;
     int16_t p[16];
     if (!Due(c, e)) return;
-    e->flags |= FlagFired;
+    e->flags |= EventFlagFired;
     cityId = c->cityForTradeRoute(c->userData, e->routeRuntimeValue);
     if (cityId != 0) {
         objectId = c->cities[cityId].mapObject;
@@ -642,7 +641,7 @@ void EventProcessMessage(EventActionContext *c,
 {
     int16_t p[16];
     if (!Due(c, e)) return;
-    e->flags |= FlagFired;
+    e->flags |= EventFlagFired;
     *c->eventPopup = 1;
     if (e->subtype < MessageSubtypes) {
         p[PFirst] = (int16_t)(146 + 4 * e->subtype);
@@ -657,7 +656,7 @@ void EventProcessMessage(EventActionContext *c,
 void EventInvasionCalledOff(ScenarioEvent *e)
 {
     e->isActive = 0;
-    e->flags |= FlagFired;
+    e->flags |= EventFlagFired;
 }
 
 void EventProcess(EventActionContext *c, ScenarioEvent *e)

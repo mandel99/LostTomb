@@ -36,13 +36,13 @@ int32_t WalkerDispatchServiceLive(const WalkerServiceDispatch *c,int32_t id)
     case WaterCarrier: count=HouseServiceWater(c->house,w->x,w->y); break;
     case PhysicianWalker:
         count=HouseServicePhysician(c->house,w->x,w->y);
-        HouseServicePhysicianHealth(c->house,w->x,w->y,*c->physicianAmount); break;
+        HouseServicePhysicianHealth(c->house,w->x,w->y,c->buildingModels[Physician].serviceReduction); break;
     case Teacher: count=HouseServiceSchool(c->house,w->x,w->y); break;
     case Librarian: count=HouseServiceLibrary(c->house,w->x,w->y); break;
     case DentistWalker: count=HouseServiceDentist(c->house,w->x,w->y); break;
     case Herbalist:
         count=HouseServiceApothecary(c->house,w->x,w->y);
-        DecayOrRaise(w,(int32_t)HouseServiceApothecaryHealth(c->house,w->x,w->y,*c->apothecaryAmount)); break;
+        DecayOrRaise(w,(int32_t)HouseServiceApothecaryHealth(c->house,w->x,w->y,c->buildingModels[Apothecary].serviceReduction)); break;
     case PlaguedCitizen: CityHealthPlagueSpread(c->disease,w->x,w->y); break;
     case Embalmer: count=HouseServiceMortuary(c->house,w->x,w->y); break;
     case Missionary: count=(int32_t)HouseServiceMissionary(c->house,w->x,w->y); break;
@@ -50,8 +50,8 @@ int32_t WalkerDispatchServiceLive(const WalkerServiceDispatch *c,int32_t id)
         home=w->buildingId;
         complexId=c->players[*c->currentPlayer].templeComplexBuildingId;
         kind=c->buildings[home].buildingType;
-        if(kind>=0x3c && kind<=TempleComplexBast)
-            count=HouseServiceReligion(c->house,w->x,w->y,(kind-0x3c)%5);
+        if(kind>=TempleOsiris && kind<=TempleComplexBast)
+            count=HouseServiceReligion(c->house,w->x,w->y,(kind-TempleOsiris)%5);
         if(c->players[*c->currentPlayer].templeComplexPlaced==0) break;
         group=BuildingGroupIndex(c->buildings,complexId);
         homeGroup=BuildingGroupIndex(c->buildings,home);
@@ -59,10 +59,10 @@ int32_t WalkerDispatchServiceLive(const WalkerServiceDispatch *c,int32_t id)
         group=BuildingGroupIndex(c->buildings,complexId);
         if(group==1) {
             if(TempleUpgradePresent(c->buildings,c->players[*c->currentPlayer].templeComplexBuildingId,1))
-                CrimeService(c,w,*c->templeCrime1);
+                CrimeService(c,w,c->buildingModels[TempleComplexRa].serviceReduction);
         } else if(group==3) {
             if(TempleUpgradePresent(c->buildings,c->players[*c->currentPlayer].templeComplexBuildingId,2))
-                CrimeService(c,w,*c->templeCrime3);
+                CrimeService(c,w,c->buildingModels[TempleComplexSeth].serviceReduction);
         } else if(group==4) {
             if(TempleUpgradePresent(c->buildings,c->players[*c->currentPlayer].templeComplexBuildingId,10))
                 (void)HouseServiceBast(c->house,w->x,w->y);
@@ -74,9 +74,9 @@ int32_t WalkerDispatchServiceLive(const WalkerServiceDispatch *c,int32_t id)
     case Fireman:
         count=BuildingReduceNearbyServiceValue(c->nearby,w->x,w->y);
         w->serviceMetric=(uint8_t)count; break;
-    case Constable: CrimeService(c,w,*c->crime58); break;
+    case Constable: CrimeService(c,w,c->buildingModels[PoliceStation].serviceReduction); break;
     case Magistrate:
-        HouseServiceCrime(c->house,w->x,w->y,*c->crime59);
+        HouseServiceCrime(c->house,w->x,w->y,c->buildingModels[Courthouse].serviceReduction);
         HouseServiceMagistrate(c->house,w->x,w->y);
         w->serviceMetric=*c->crimeMetric; break;
     case Juggler: count=HouseServiceJuggler(c->house,w->x,w->y); break;

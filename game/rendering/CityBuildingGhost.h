@@ -6,15 +6,10 @@
 #include "editor/Validation.h"
 #include "rendering/ImageDraw.h"
 #include "rendering/UpperSpriteDraw.h"
+#include "building/BuildingTypeProperties.h"
 #include "runtime/CityView.h"
 #include "scenario/PlayerRecord.h"
 
-typedef struct GhostDefinition {
-    int32_t size;
-    uint32_t reserved,imageGroup;
-    int32_t imageOffset;
-    uint32_t reserved2;
-} GhostDefinition; /* Actual5D06DC,20-byte rows. */
 typedef struct GhostImageGroup { int32_t firstImage; uint32_t reserved; }
     GhostImageGroup; /* ActualF55BB4,8-byte rows. */
 typedef struct GhostMapObject { uint8_t reserved[24],state; }
@@ -73,7 +68,7 @@ typedef struct CityBuildingGhostContext {
     const int32_t *dragStarted,*previewCost,*invasionPoint,*pyramidChoice,*recruiterCount;
     int32_t *variant; /* 0x00BC9714, native R-key toggle stores a DWORD*/
     BridgePlacementState *bridge; /* 0x00BC96F4 */
-    const GhostDefinition *definitions;
+    const BuildingTypeProperties *definitions;
     const GhostImageGroup *imageGroups;
     const int32_t *footprintCounts; /* 0x005CFCD4, DWORD counts indexed by size*/
     const int32_t (*footprintOffsets)[36]; /* 0x005CFE10, 4x144 bytes */

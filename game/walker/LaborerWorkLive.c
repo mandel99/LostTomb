@@ -29,10 +29,10 @@ static LaborerWorkCheck WorkCheck(const LaborerWorkOperations *o,int16_t type)
     case Lighthouse:return o->lighthouse;
     case AlexandriaLibrary:return o->library;
     case Mausoleum:return o->mausoleum;
-    case SmallRoyalTomb:return o->tombE5;
-    case MediumRoyalTomb:return o->tombEa;
-    case LargeRoyalTomb:return o->tombEb;
-    case GrandRoyalTomb:return o->tombEc;
+    case SmallRoyalTomb:return o->smallRoyalTomb;
+    case MediumRoyalTomb:return o->mediumRoyalTomb;
+    case LargeRoyalTomb:return o->largeRoyalTomb;
+    case GrandRoyalTomb:return o->grandRoyalTomb;
     default:return 0;
     }
 }

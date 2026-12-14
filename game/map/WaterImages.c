@@ -1,3 +1,4 @@
+#include "assets/ImageGroups.h"
 #include "SurfaceRefreshInternal.h"
 #include "map/TerrainFlags.h"
 
@@ -19,16 +20,16 @@ void MapSetWaterImage(MapSurfaceContext *c,int32_t x,int32_t y,int32_t set)
     for(row=top;row<endy;row=(int32_t)((uint32_t)row+1u)){
         endx=(int32_t)((uint32_t)left+(uint32_t)cols);
         for(col=left;col<endx;col=(int32_t)((uint32_t)col+1u),++tile){
-            flags=c->map->terrain[tile];if(!(flags&4u)||(flags&8u))continue;
-            ((*c->currentTile) = (tile));MapAdjacentTerrainAny(c->adjacent,c->map->terrain,(int32_t)*c->currentTile,4);MapAdjacentFlagsInvert(c->adjacent);
+            flags=c->map->terrain[tile];if(!(flags&TerrainFlagWater)||(flags&TerrainFlagBuilding))continue;
+            ((*c->currentTile) = (tile));MapAdjacentTerrainAny(c->adjacent,c->map->terrain,(int32_t)*c->currentTile,TerrainFlagWater);MapAdjacentFlagsInvert(c->adjacent);
             SurfaceMatch(c,c->waterContext,48,(int32_t)c->random[tile],0);
             flags=c->map->terrain[tile];
-            if(flags&0x10000u){
+            if(flags&TerrainFlagFloodplain){
                 variant=(c->selection->orientationOffset);if((int32_t)variant<8)goto fallback;
-                if(water){base=c->groups[0x2cf].firstImage;frame=(c->selection->frame);}else{frame=(c->selection->frame);base=c->groups[0x204].firstImage;}
+                if(water){base=c->groups[ImageGroupRiverbankBlood].firstImage;frame=(c->selection->frame);}else{frame=(c->selection->frame);base=c->groups[ImageGroupRiverbank].firstImage;}
                 sprite=base+frame+variant;goto signcheck;
             }
-            ((*c->currentTile) = (tile));MapAdjacentTerrainAny(c->adjacent,c->map->terrain,(int32_t)*c->currentTile,0x10000);count=MapAdjacentFlagsCount(c->adjacent);
+            ((*c->currentTile) = (tile));MapAdjacentTerrainAny(c->adjacent,c->map->terrain,(int32_t)*c->currentTile,TerrainFlagFloodplain);count=MapAdjacentFlagsCount(c->adjacent);
             if(!count){variant=(c->selection->orientationOffset);goto fallback;}
             other=(*c->currentTile);
             for(i=0;i<8;++i){ptr=c->floodTiles[(other+(uint32_t)around[i])];inactive[i]=(uint8_t)(ptr!=0&&ptr->isFloodplain==0);}
@@ -46,13 +47,13 @@ void MapSetWaterImage(MapSurfaceContext *c,int32_t x,int32_t y,int32_t set)
                 if(level==2){other=(c->adjacent[6]);other|=(c->adjacent[4]);other|=(c->adjacent[2]);other|=(c->adjacent[0]);if(other)level=4;}break;
             default:goto defaultRoad;
             }
-            base=c->groups[0x210].firstImage;sprite=base+3u*(((uint32_t)Code-4u)&7u)+60u+level;
+            base=c->groups[ImageGroupFloodplainEdge].firstImage;sprite=base+3u*(((uint32_t)Code-4u)&7u)+60u+level;
             if(c->adjacent[(rot+(uint32_t)Code+1u)&7u])++sprite;else if(c->adjacent[(rot+(uint32_t)Code+2u)&7u])++sprite;
-            if(water){other=sprite-base;if((int32_t)other>=60&&(int32_t)other<=83)sprite+=c->groups[0x2d0].firstImage-base-60u;}
+            if(water){other=sprite-base;if((int32_t)other>=60&&(int32_t)other<=83)sprite+=c->groups[ImageGroupFloodplainEdgeBlood].firstImage-base-60u;}
             if((int32_t)sprite>=0)goto publish;
 defaultRoad:
-            frame=(c->selection->frame);base=(water?c->groups[0x2cf].firstImage:c->groups[0x204].firstImage);sprite=base+frame+variant;
-            ((*c->currentTile) = (tile));MapAdjacentTerrainIncludeExclude(c->adjacent,c->map->terrain,(int32_t)*c->currentTile,0x100,4);
+            frame=(c->selection->frame);base=(water?c->groups[ImageGroupRiverbankBlood].firstImage:c->groups[ImageGroupRiverbank].firstImage);sprite=base+frame+variant;
+            ((*c->currentTile) = (tile));MapAdjacentTerrainIncludeExclude(c->adjacent,c->map->terrain,(int32_t)*c->currentTile,TerrainFlagCanal,TerrainFlagWater);
             ((c->adjacent[7]) = (0));((c->adjacent[5]) = (0));((c->adjacent[3]) = (0));((c->adjacent[1]) = (0));
             count=MapAdjacentFlagsCount(c->adjacent);variant=(c->selection->orientationOffset);if(!count)goto signcheck;Code=-1;
             switch(variant){
@@ -70,18 +71,18 @@ defaultRoad:
                 else if(variant==36){if(c->adjacent[(rot+2u)&7u])Code=9;else if(c->adjacent[(rot-4u)&7u])Code=14;}
                 if(Code<0)goto signcheck;break;
             }
-            sprite=(water?c->groups[0x2d6].firstImage:c->groups[0x21d].firstImage)+(uint32_t)Code;
+            sprite=(water?c->groups[ImageGroupRiverbankCanalBlood].firstImage:c->groups[ImageGroupRiverbankCanal].firstImage)+(uint32_t)Code;
 signcheck:
             if((int32_t)sprite>=0)goto publish;
 fallback:
             if(c->map->terrain[tile]&TerrainFlagDeepWater){
-                MapImageContextReset(c->floodplainEdges,26);((*c->currentTile) = (tile));MapAdjacentTerrainAny(c->adjacent,c->map->terrain,(int32_t)*c->currentTile,0x4000000);MapAdjacentFlagsInvert(c->adjacent);
+                MapImageContextReset(c->floodplainEdges,26);((*c->currentTile) = (tile));MapAdjacentTerrainAny(c->adjacent,c->map->terrain,(int32_t)*c->currentTile,TerrainFlagDeepWater);MapAdjacentFlagsInvert(c->adjacent);
                 other=(*c->currentTile);SurfaceMatch(c,c->floodplainEdges,26,(int32_t)c->random[other],1);
-                if(water){frame=(c->selection->frame);base=c->groups[0x2ce].firstImage;variant=(c->selection->orientationOffset);sprite=base+frame*15u+variant;}
-                else if((uint8_t)MapSweepMatchesTile(*c->sweepCountdown,*c->sweepStart,left)){other=(*c->currentTile);frame=c->random[other]&3u;rot=(*c->orientation);base=c->groups[0x2ee].firstImage;sprite=base+frame+(uint32_t)((int32_t)rot/2)*4u;}
-                else{frame=(c->selection->frame);base=c->groups[0x22e].firstImage;variant=(c->selection->orientationOffset);sprite=base+frame*15u+variant;}
+                if(water){frame=(c->selection->frame);base=c->groups[ImageGroupDeepWaterBlood].firstImage;variant=(c->selection->orientationOffset);sprite=base+frame*15u+variant;}
+                else if((uint8_t)MapSweepMatchesTile(*c->sweepCountdown,*c->sweepStart,left)){other=(*c->currentTile);frame=c->random[other]&3u;rot=(*c->orientation);base=c->groups[ImageGroupDeepWaterSweep].firstImage;sprite=base+frame+(uint32_t)((int32_t)rot/2)*4u;}
+                else{frame=(c->selection->frame);base=c->groups[ImageGroupDeepWater].firstImage;variant=(c->selection->orientationOffset);sprite=base+frame*15u+variant;}
             }else{
-                base=(variant?(water?c->groups[0x2cd].firstImage:c->groups[0x1f6].firstImage):(water?c->groups[0x2cf].firstImage:c->groups[0x204].firstImage));frame=(c->selection->frame);sprite=base+frame+variant;
+                base=(variant?(water?c->groups[ImageGroupWaterBlood].firstImage:c->groups[ImageGroupWater].firstImage):(water?c->groups[ImageGroupRiverbankBlood].firstImage:c->groups[ImageGroupRiverbank].firstImage));frame=(c->selection->frame);sprite=base+frame+variant;
             }
 publish:
             other=c->propertyFlags[tile];mark=c->edgeFlags[tile];

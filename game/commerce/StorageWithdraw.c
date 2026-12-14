@@ -1,3 +1,4 @@
+#include "commerce/ResourceIds.h"
 #include "commerce/StorageWithdraw.h"
 #include "building/BuildingTypeIds.h"
 #include <stddef.h>
@@ -51,7 +52,7 @@ int32_t StorageWithdraw(StorageWithdrawContext *c,
         }
         uint32_t image;
         if(b->storedAmount>0){
-            image=resource<31?*c->pileImageFirst+(uint32_t)resource*4-4:
+            image=resource<Oil?*c->pileImageFirst+(uint32_t)resource*4-4:
                 *c->extendedPileImageFirst+(uint32_t)resource*4-124;
             image+=(uint32_t)StorageImageLevel(b->storedAmount);
         }else image=*c->emptyImage;

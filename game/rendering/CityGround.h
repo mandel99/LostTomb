@@ -14,20 +14,22 @@ typedef struct CityGroundOperations {
     void *userData;
     void (*drawImage)(void *,int32_t image,int32_t x,int32_t y); /*0053E590 */
     void (*drawTop)(void *,int32_t image,int32_t x,int32_t y); /*0053F250 */
-    void (*drawOverlay27)(void *,int32_t x,int32_t y,uint32_t mode); /*00433760 */
-    void (*drawOverlay28)(void *,int32_t x,int32_t y); /*00434E10 */
+    void (*drawDesirabilityOverlay)(void *,int32_t x,int32_t y,uint32_t mode); /*00433760 */
+    void (*drawFertilityOverlay)(void *,int32_t x,int32_t y); /*00434E10 */
     void (*drawResourceOverlay)(void *,int32_t x,int32_t y,uint32_t a,uint32_t b); /*00434AA0 */
-    void (*drawOverlay45)(void *,int32_t x,int32_t y); /*00431CE0 */
-    void (*drawOverlay51)(void *,int32_t x,int32_t y); /*00432620 */
+    void (*drawWaterOverlay)(void *,int32_t x,int32_t y); /*00431CE0 */
+    void (*drawIrrigationOverlay)(void *,int32_t x,int32_t y); /*00432620 */
     void (*drawBuildingOverlay)(void *,int32_t building,int32_t x,int32_t y,uint32_t mode); /*00432D30 */
     void *imageUserData; /* NULL uses userData for the image callback. */
     void *topUserData; /* NULL uses userData for the top callback. */
 } CityGroundOperations;
 
+/* The projected cells of one row, and the way back to the row above. */
+enum { CityCellsPerRow = 231, CityCellAboveLeft = CityCellsPerRow + 1 };
+
 typedef struct CityGroundContext {
     CityGroundScan *scan; /* 0x0070E440 */
     const uint32_t *cells; /* 0x0070E494, 457*231 entries */
-    const uint32_t *neighborCells; /* 0x0070E0F4, the same cells one row and column earlier */
     const int16_t *buildingIds; /* 0x00B4E6FC */
     const int16_t *walkerIds; /* 0x00B350DC */
     uint32_t *images; /* 0x00B7482C */

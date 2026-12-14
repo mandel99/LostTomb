@@ -1,9 +1,6 @@
 #include "editor/EventButtons.h"
 
 enum {
-    FlagChainOnly = 1,
-    FlagRecurring = 2,
-    FlagByFavour = 0x10,
     FestivalGods = 5,
     EventReasons = 7,
     AttackTargets = 5,
@@ -137,7 +134,7 @@ void EditorEventMonthChosen(EventEditorContext *c)
 void EditorEventMonthButton(EventEditorContext *c)
 {
     ScenarioEvent *e = c->selectedEvent;
-    if (e == NULL || (e->flags & FlagByFavour) != 0u) return;
+    if (e == NULL || (e->flags & EventFlagByFavour) != 0u) return;
     OpenList(c, DialogX, DialogY, MonthsPerYear, GroupMonthsShort,
         false, EditorChooseMonth, RowsAuto);
     c->redrawRequested = true;
@@ -154,7 +151,7 @@ static void RangeButton(EventEditorContext *c, bool isYear,
     enum EditorNumericHandler handler)
 {
     ScenarioEvent *e = c->selectedEvent;
-    if (e == NULL || (isYear && (e->flags & FlagByFavour) != 0u)) {
+    if (e == NULL || (isYear && (e->flags & EventFlagByFavour) != 0u)) {
         return;
     }
     c->editorField = (int16_t)c->buttonParameter;
@@ -200,10 +197,10 @@ void EditorEventTriggerButton(EventEditorContext *c)
 {
     ScenarioEvent *e = c->selectedEvent;
     if (e == NULL) return;
-    if (e->flags == 0u) e->flags = FlagRecurring;
-    else if ((e->flags & FlagRecurring) != 0u) e->flags = FlagChainOnly;
-    else if ((e->flags & FlagChainOnly) != 0u)
-        e->flags = e->type == EventInvasion ? FlagByFavour : 0u;
+    if (e->flags == 0u) e->flags = EventFlagRecurring;
+    else if ((e->flags & EventFlagRecurring) != 0u) e->flags = EventFlagChainOnly;
+    else if ((e->flags & EventFlagChainOnly) != 0u)
+        e->flags = e->type == EventInvasion ? EventFlagByFavour : 0u;
     else e->flags = 0u;
     c->redrawRequested = true;
 }

@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "monuments/PyramidPreview.h"
 #include <stddef.h>
 
@@ -35,7 +36,7 @@ uint8_t PyramidPreviewIsAllowed(const PyramidPreviewContext *c,
                 linear%228,linear/228,3)) return 0;
             const uint32_t index=(uint32_t)n+(uint32_t)half*36u;
             const uint32_t tile=cell+(uint32_t)c->sampleOffsets[index];
-            if(surface->map->terrain[tile]&UINT32_C(0xfeffd76e)){
+            if(surface->map->terrain[tile]&TerrainMaskMonumentBlocked){
                 valid=0;*failureFlags|=1u;
             }
         }
@@ -57,7 +58,7 @@ uint8_t PyramidPreviewIsAllowed(const PyramidPreviewContext *c,
     uint32_t tile=center+(uint32_t)(style==5?
         c->styleFiveStripOffsets[tool]:c->stripOffsets[tool]);
     for(int32_t n=0;n<count;++n,++tile){
-        if(surface->map->terrain[tile]&UINT32_C(0xfeffd72e)){
+        if(surface->map->terrain[tile]&(TerrainMaskMonumentBlocked&~(uint32_t)TerrainFlagRoad)){
             valid=0;*failureFlags|=4u;
         }
     }

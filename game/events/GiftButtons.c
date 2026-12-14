@@ -13,8 +13,7 @@ enum {
     GiftStateOfferLast = 4,
     GiftStateAccepted = 6,
     GiftStateRefused = 7,
-    GiftStateTooLate = 8,
-    MessageRecordSize = 0x30
+    GiftStateTooLate = 8
 };
 
 _Static_assert(sizeof(ScenarioEventManager) == 0x48ac,
@@ -42,7 +41,7 @@ ScenarioEvent *GiftForMessage(
 static ScenarioEvent *ShownGift(const GiftButtonContext *c)
 {
     EventMessagePayload *payload = (EventMessagePayload *)(void *)
-        (c->messagePayloads + MessageRecordSize * *c->shownMessage);
+        c->messages[*c->shownMessage].phrases;
     payload->unusedPhraseB = 0;
     return GiftForMessage(c->manager, payload);
 }

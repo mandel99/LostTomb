@@ -21,10 +21,10 @@ typedef struct LaborerWorkOperations {
     LaborerWorkCheck lighthouse; /* 0x004E6C10, this=006DE548 */
     LaborerWorkCheck library; /* 0x0040ED70, this=006FD5D8 */
     LaborerWorkCheck mausoleum; /* 0x004E05F0 */
-    LaborerWorkCheck tombE5; /* 0x00559110, this=006F9320 */
-    LaborerWorkCheck tombEa; /* 0x00559110, this=006F5648 */
-    LaborerWorkCheck tombEb; /* 0x00559110, this=006DE9E0 */
-    LaborerWorkCheck tombEc; /* 0x00559110, this=006E9188 */
+    LaborerWorkCheck smallRoyalTomb; /* 0x00559110, this=006F9320 */
+    LaborerWorkCheck mediumRoyalTomb; /* 0x00559110, this=006F5648 */
+    LaborerWorkCheck largeRoyalTomb; /* 0x00559110, this=006DE9E0 */
+    LaborerWorkCheck grandRoyalTomb; /* 0x00559110, this=006E9188 */
 } LaborerWorkOperations;
 typedef struct LaborerWorkLive {
     const int32_t *floodState; /* 0x00D386D4 */ /* native this 0x00D05720 + 0x32FB4 */

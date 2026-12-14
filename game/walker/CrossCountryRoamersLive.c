@@ -31,7 +31,7 @@ static void HeadFor(const CrossCountryRoamerLive *c, int16_t x, int16_t y)
 static void CrossCountryRoamer(const CrossCountryRoamerLive *c, const RoamerKind *k)
 {
     WalkerRecord *w = Current(c);
-    const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    const int32_t speed = c->walkerTypes[w->type].speed;
     const int32_t homeId = w->buildingId;
     const BuildingRecord *home = &c->buildings[homeId];
     int32_t direction;

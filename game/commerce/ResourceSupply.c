@@ -1,3 +1,4 @@
+#include "scenario/AllowedBuildings.h"
 #include "commerce/ResourceSupply.h"
 #include "commerce/ResourceIds.h"
 
@@ -41,13 +42,13 @@ uint8_t CityResourceAvailableFromEvents(
         return CanImportPotentially(s, Oil) != 0;
     }
     switch (resource) {
-    case Weapons: if (s->allowedBuildings[41] == 0) return 0; resource = Copper; break;
+    case Weapons: if (s->allowedBuildings[AllowedWeaponsmith] == 0) return 0; resource = Copper; break;
     case Pottery: resource = Clay; break;
     case Beer: resource = Barley; break;
     case Linen: resource = Flax; break;
     case LuxuryGoods: resource = Gems; break;
     case Papyrus: resource = Reeds; break;
-    case Chariots: if (s->allowedBuildings[42] == 0) return 0; resource = Wood; break;
+    case Chariots: if (s->allowedBuildings[AllowedChariotMaker] == 0) return 0; resource = Wood; break;
     case Paint: resource = Henna; break;
     default: return 0;
     }
@@ -64,7 +65,7 @@ void CityResourceDetermineAvailable(
     memset(c->resources, 0, 36 * sizeof(*c->resources));
     memset(c->foods, 0, 36 * sizeof(*c->foods));
     *c->foodCount = 0;
-    for (int32_t resource = Grain; resource < 36; ++resource) {
+    for (int32_t resource = Grain; resource < ResourceStorableEnd; ++resource) {
         if (EmpireCanProduceResource(s, resource) ||
             CanImportPotentially(s, resource) ||
             CityResourceAvailableFromEvents(c, resource) ||
@@ -73,7 +74,7 @@ void CityResourceDetermineAvailable(
             ++*c->resourceCount;
         }
     }
-    for (int32_t resource = Grain; resource < 9; ++resource) {
+    for (int32_t resource = Grain; resource < ResourceFoodEnd; ++resource) {
         if (EmpireCanProduceResource(s, resource) ||
             CanImportPotentially(s, resource) ||
             CityResourceAvailableFromEvents(c, resource) ||
@@ -126,11 +127,11 @@ uint32_t EmpireCanProduceResource(const EmpireSupplyContext *c, int32_t resource
     else if(resource==LuxuryGoods){resource=Gems;if(CanImportPotentially(c, Gems))return 1;}
     else if(resource==Pottery){resource=Clay;if(CanImportPotentially(c, Clay))return 1;}
     else if(resource==Weapons){
-        resource=Copper;if(!c->allowedBuildings[41])return 0;
+        resource=Copper;if(!c->allowedBuildings[AllowedWeaponsmith])return 0;
         if(CanImportPotentially(c, Copper))return 1;
     }
     else if(resource==Chariots){
-        resource=Wood;if(!c->allowedBuildings[42])return 0;
+        resource=Wood;if(!c->allowedBuildings[AllowedChariotMaker])return 0;
         if(CanImportPotentially(c, Wood))return 1;
     }
     else if(resource==Bricks){

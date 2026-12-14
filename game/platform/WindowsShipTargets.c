@@ -9,5 +9,5 @@ int32_t WindowsShipNearestEnemy(const WalkerRecord *walkers,
     const WalkerTargetSearchContext c = {.walkers = walkers, .path = path,
         .nearestDistance = nearestDistance, .distanceX = distanceX,
         .distanceY = distanceY, .resultX = resultX, .resultY = resultY};
-    return WalkerFindNearestType5dFromWalker(&c, walker, maxDistance); /* 0x004BCD60 */
+    return WalkerFindNearestEnemyWarshipFromWalker(&c, walker, maxDistance); /* 0x004BCD60 */
 }

@@ -17,8 +17,8 @@ void CityMenuBarDraw(CityChromeDrawContext *c,
 {
     BitmapTextDrawState *const state=c->text->drawing;
     TextSelection *const selection=c->text->selection;
-    *c->menuFlagDe1=1;
-    *c->menuFlagDe0=1;
+    *c->menuRedrawMode=1;
+    *c->menuRedraw=1;
     *state->cursorX=record->left;
     if(count<1) return;
     uint32_t index=1;

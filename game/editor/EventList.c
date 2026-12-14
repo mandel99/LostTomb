@@ -9,9 +9,6 @@
 #include "military/FormationRecord.h"
 
 enum {
-    EventFlagChainOnly = 1,
-    EventFlagFired = 4,
-    EventFlagReusable = 8,
     EventDetailWindow = 0x18,
     EventLimitedCapacity = 120,
     EventTypeTextGroup = 156,
@@ -157,7 +154,7 @@ ScenarioEvent *EditorEventAppend(
     if (limited && list->count > EventLimitedCapacity - 1) return NULL;
     for (int32_t index = 0; index < list->count; ++index) {
         ScenarioEvent *event = &list->events[index];
-        if ((event->flags & EventFlagReusable) != 0u &&
+        if ((event->flags & EventFlagFollowUp) != 0u &&
             (event->flags & EventFlagFired) != 0u &&
             event->isActive == 0u &&
             !EditorEventDue(list, event, true) &&

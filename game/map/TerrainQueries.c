@@ -269,7 +269,7 @@ static int32_t RingSearchTile(const MapRingActorSearchContext *state,
             actor = state->walkers[actor].nextWalkerIdOnSameTile;
         }
     }
-    if ((state->tileFlags[tile] & 0x80000u) == 0u &&
+    if ((state->tileFlags[tile] & TerrainFlagOutsideMap) == 0u &&
         (state->tileFlags[tile] & flagMask) != 0u) {
         *result = kindCount + 1;
         return 1;
@@ -341,7 +341,7 @@ static int32_t SpiralCallbackTile(
 {
     const uint32_t tile = *state->searchTile;
     if (x < 0 || y < 0 || x >= state->width || y >= state->height) return 0;
-    if ((state->tileFlags[tile] & 0x80000u) != 0u) return 0;
+    if ((state->tileFlags[tile] & TerrainFlagOutsideMap) != 0u) return 0;
     return callback(tile, callbackContext);
 }
 
@@ -431,7 +431,7 @@ static int32_t RingSearchActorStateTile(
         }
     }
     if (checkTerrain != 0 &&
-        (state->tileFlags[tile] & 0x80000u) == 0u &&
+        (state->tileFlags[tile] & TerrainFlagOutsideMap) == 0u &&
         (state->tileFlags[tile] & flagMask) != 0u) {
         *result = (int32_t)((uint32_t)kindCount + 1u);
         return 1;
@@ -735,7 +735,7 @@ void EditorTileSetFloodplain(uint32_t *terrain,
     *lastTile = (int32_t)tile;
     if (blockedTiles[tile] == 0) {
         *terrainChanged = 1;
-        terrain[tile] = (terrain[tile] & 0x99cbf680u) | 0x10000u;
+        terrain[tile] = (terrain[tile] & (~TerrainMaskSurfaceKinds|TerrainFlagFloodplain)) | TerrainFlagFloodplain;
     }
 }
 
@@ -847,14 +847,14 @@ int32_t MapPatternHasWater(
     const uint32_t *terrain, int32_t mapOrigin, int32_t x, int32_t y,
     const int32_t patternOffsets[][24], int32_t pattern)
 {
-    return PatternHasMask(terrain, mapOrigin, x, y, patternOffsets, pattern, 4u);
+    return PatternHasMask(terrain, mapOrigin, x, y, patternOffsets, pattern, TerrainFlagWater);
 }
 
-int32_t MapPatternHasMask4000(
+int32_t MapPatternHasWall(
     const uint32_t *terrain, int32_t mapOrigin, int32_t x, int32_t y,
     const int32_t patternOffsets[][24], int32_t pattern)
 {
-    return PatternHasMask(terrain, mapOrigin, x, y, patternOffsets, pattern, 0x4000u);
+    return PatternHasMask(terrain, mapOrigin, x, y, patternOffsets, pattern, TerrainFlagWall);
 }
 
 /* Complete logical-byte translation of Pharaoh.exe 0x0043F3A0. */
@@ -945,7 +945,7 @@ void MapTerrainInitializeOutside(
     for (int32_t y = 0; y < MapGridWidth; ++y) {
         for (int32_t x = 0; x < MapGridWidth; ++x) {
             if (MapGridIsInside(geometry, x, y) == 0u) {
-                terrain[y * MapGridWidth + x] = UINT32_C(0x80005);
+                terrain[y * MapGridWidth + x] = (TerrainFlagTree|TerrainFlagWater|TerrainFlagOutsideMap);
             }
         }
     }
@@ -975,7 +975,7 @@ void MapWaterSupplyClearCanals(
         for (x = 0; x < gridWidth; ++x, ++tile) {
             const uint32_t flags = terrain[tile];
             int32_t buildingId;
-            if ((flags & 4u) != 0 || (flags & 0x100u) == 0) continue;
+            if ((flags & TerrainFlagWater) != 0 || (flags & TerrainFlagCanal) == 0) continue;
             buildingId = buildingIds[tile];
             if (buildingId == 0 ||
                 buildings[buildingId].buildingType == Roadblock) {
@@ -1033,7 +1033,7 @@ void EditorTileClear(uint32_t *terrain,
         return;
     }
     overlayValues[tile] = 0;
-    terrain[tile] = flags & 0x99caf680u;
+    terrain[tile] = flags & ~TerrainMaskSurfaceKinds;
     value = propertyFlags[tile];
     buildingIds[tile] = 0;
     propertyFlags[tile] = value & 0xe0u;
@@ -1056,7 +1056,7 @@ uint32_t EditorTileDeepWaterEdge(
     if ((terrain[tile] & TerrainFlagWater) == 0 ||
         (terrain[tile] & TerrainFlagDeepWater) == 0) return 0;
     for (direction = WalkerDirectionTop; direction < 8; ++direction)
-        if ((terrain[tile + delta[direction]] & 0x4000000u) == 0) return 1;
+        if ((terrain[tile + delta[direction]] & TerrainFlagDeepWater) == 0) return 1;
     return 0;
 }
 
@@ -1177,23 +1177,23 @@ int32_t MapWaterDetermineOrientationSize3(
             const int32_t tile = base + map->footprintOffsets[index];
             const uint32_t flags = map->terrain[tile];
             if (map->orientationMasks[candidate][index] == 0) {
-                if ((flags & 0x10004u) != 0) break;
+                if ((flags & (TerrainFlagWater|TerrainFlagFloodplain)) != 0) break;
                 const struct FloodTile *const flood = map->floodTiles[tile];
                 if (flood != NULL && flood->isFloodplain == 0u) break;
-                if ((flags & 0x40u) == 0 && (flags & 0x26341237u) == 0) {
-                    if ((flags & 8u) != 0) ++markedCells;
+                if ((flags & TerrainFlagRoad) == 0 && (flags & TerrainMaskObstacle) == 0) {
+                    if ((flags & TerrainFlagBuilding) != 0) ++markedCells;
                 } else {
                     ++markedCells;
                 }
             } else {
-                if ((flags & 4u) == 0) break;
-                if ((flags & 0x40u) != 0) ++markedCells;
-                if ((flags & 1u) != 0) ++markedCells;
+                if ((flags & TerrainFlagWater) == 0) break;
+                if ((flags & TerrainFlagRoad) != 0) ++markedCells;
+                if ((flags & TerrainFlagTree) != 0) ++markedCells;
             }
             ++validCells;
         }
-        if ((map->terrain[base + map->accessOffsets[candidate][0]] & 4u) == 0 ||
-            (map->terrain[base + map->accessOffsets[candidate][1]] & 4u) == 0)
+        if ((map->terrain[base + map->accessOffsets[candidate][0]] & TerrainFlagWater) == 0 ||
+            (map->terrain[base + map->accessOffsets[candidate][1]] & TerrainFlagWater) == 0)
             validCells = 0;
         if (validCells == 9) {
             int32_t adjusted = candidate - *map->viewOrientation / 2;

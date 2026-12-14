@@ -31,7 +31,7 @@ int32_t MapFindPermittedNeighbor(const WaterTargetContext *c,int32_t x,int32_t y
         const uint32_t delta=(uint32_t)c->perimeterOffsets[row][i];
         if(delta==0)return 0;
         const uint32_t flags=c->terrain[base+delta]&TerrainMaskNotClear;
-        if((flags&0x40u)!=0||flags==0){
+        if((flags&TerrainFlagRoad)!=0||flags==0){
             const uint32_t px=(uint32_t)c->coordinateOffsets[row][i][0]+(uint32_t)x;
             const uint32_t py=(uint32_t)c->coordinateOffsets[row][i][1]+(uint32_t)y;
             *c->resultX=px;*c->resultY=py;return 1;

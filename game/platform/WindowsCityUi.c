@@ -1,3 +1,6 @@
+#include "assets/ImageGroups.h"
+#include "core/NativeFunctionIds.h"
+#include "scenario/AllowedBuildings.h"
 #include "platform/WindowsCityUi.h"
 #include "building/BuildingTypeIds.h"
 #include "platform/WindowsClock.h"
@@ -15,7 +18,6 @@
 #include "scenario/MissionScene.h"
 #include "scenario/SceneCounts.h"
 #include "rendering/MinimapMetricBindings.h"
-#include "scenario/SavedSceneNative.h"
 #include "ui/WalkerVoiceNames.h"
 #include "ui/BuildingInfoLive.h"
 #include "ui/BuildingInfoIndustryLive.h"
@@ -58,6 +60,7 @@
 #include "ui/BuildingWarningLive.h"
 #include "building/RecordLeafQueries.h"
 #include "building/PercentageCaption.h"
+#include "ui/CityMessageRecord.h"
 #include "military/FormationRecord.h"
 #include "ui/ActiveTooltipLive.h"
 #include "runtime/PendingUiState.h"
@@ -464,7 +467,7 @@ struct WindowsCityUi {
     MinimapClickContext minimapClick; /* minimap owner for the dispatcher */
     uint32_t modalActive,modalReturnWindow;
     uint8_t *currentWindow;
-    uint8_t menuFlagDe0,menuFlagDe1;
+    uint8_t menuRedraw,menuRedrawMode;
     /* The Kingdom button 0x0040B590's cells, from the advisors' world map. */
     const EditorCityRouteLiveContext *editorRoute;
     /* 0x004264D0 for the editor windows' messages, from the advisors. */
@@ -506,8 +509,8 @@ static struct WindowsCityUi *OpenUi(WindowsStartupHost *h)
     memcpy(u->editorMenu,nativeEditorMenu,sizeof(u->editorMenu));
     /* Pinned5C8D38 two mutable tax-arrow rows (also finance page 12); tokens are never executed
      * as process addresses. */
-    const SquareButtonRecord tax[2]={{180,70,18,24,0x0040a260,0,0,0,4,1,0},
-        {204,70,16,24,0x0040a260,0,0,0,4,0,0}};
+    const SquareButtonRecord tax[2]={{180,70,18,24,ActionChangeTax,0,0,0,4,1,0},
+        {204,70,16,24,ActionChangeTax,0,0,0,4,0,0}};
     memcpy(u->infoTaxArrows,tax,sizeof(tax));
     OptionsTablesInitialize(u);
     if(CityInputProgramDataInitializeOnce(&u->inputProgram,
@@ -548,7 +551,7 @@ static struct WindowsCityUi *BindFrame(WindowsStartupHost *h,
     struct WindowsCityUi *const u=OpenUi(h);
     if(u==NULL || scene->textMetrics==NULL) return NULL;
     WindowsMenuStateBindMapPoints(&u->menuState,saved!=NULL?
-        (ScenarioMetadata *)(void *)saved->view.metadata:NULL);
+        saved->view.metadata:NULL);
     for(int32_t i=0;i<8;++i) {
         const BitmapFont *const f=WindowsStartupHostNativeFont(h,634+i);
         if(f==NULL || f->firstImage==0) return NULL;
@@ -561,7 +564,7 @@ static struct WindowsCityUi *BindFrame(WindowsStartupHost *h,
     u->layoutContext=(UiLayoutContext){&u->layout,&u->layoutText,
         u->labelButtons,&u->io};
     UiLayoutBindHighlight(&u->highlight,&u->highlightDrawing,images,
-        &groups[401],&groups[443],&h->bitmapCurrentGlyph,
+        &groups[ImageGroupOuterPanel],&groups[ImageGroupButtonBorder],&h->bitmapCurrentGlyph,
         &images->clip->drawX,&images->clip->drawY);
     u->text=(UiTextLayoutContext){&u->layoutContext,&u->highlight,
         window,&u->windowSevenKey,&h->textSelection,&h->textInput.drawing,
@@ -569,21 +572,21 @@ static struct WindowsCityUi *BindFrame(WindowsStartupHost *h,
         &h->bitmapCenterOffset,h->textInput.drawing.resetFlag,h->bitmapTextBuffers};
     u->chrome=(CityChromeDrawContext){
         .images=images,.text=&u->text,.fonts=u->fonts,.fontCount=8,
-        .screenWidth=&h->graphics.renderWidth,.headerImageBase=&groups[390],
+        .screenWidth=&h->graphics.renderWidth,.headerImageBase=&groups[ImageGroupSidebar],
         .spriteGroupBases=(const int32_t *)(const void *)&h->spriteTags[0].imageIndex,
         .gameMenu=u->gameMenu,.editorMenu=u->editorMenu,
-        .selectedMenu=&u->selectedMenu,.menuFlagDe0=&u->menuFlagDe0,
-        .menuFlagDe1=&u->menuFlagDe1,.forceRefresh=h->nativeForceRefresh,
+        .selectedMenu=&u->selectedMenu,.menuRedraw=&u->menuRedraw,
+        .menuRedrawMode=&u->menuRedrawMode,.forceRefresh=h->nativeForceRefresh,
         .menuButton=u->inputProgram.compass,.drawX=&images->clip->drawX,
         .drawY=&images->clip->drawY,.activeImage=&h->bitmapCurrentGlyph};
     u->topbar=(CityTopbar){
         .windowId=window,.editorActive=editorActive,.screenWidth=&h->graphics.renderWidth,
         .currentPlayer=saved->view.currentPlayer,.players=saved->view.players,
-        .month=saved->destinations[36],.year=saved->destinations[37],
+        .month=saved->destinations[ChunkMonth],.year=saved->destinations[ChunkYear],
         .bodyFont=(const int32_t *)(const void *)&h->spriteTags[635].imageIndex,
         .negativeFont=(const int32_t *)(const void *)&h->spriteTags[638].imageIndex,
         .headingFont=(const int32_t *)(const void *)&h->spriteTags[637].imageIndex,
-        .originX=&h->graphics.uiOriginX,.originY=&h->graphics.uiOriginY,.scenarioName=saved->destinations[129],
+        .originX=&h->graphics.uiOriginX,.originY=&h->graphics.uiOriginY,.scenarioName=saved->destinations[ChunkMapName],
         .previousPopulation=&u->previousPopulation,.previousTreasury=&u->previousTreasury,
         .previousMonth=&u->previousMonth,.redrawMode=&u->redrawMode,
         /* F53DC4, F53DC0 and F53DBC: the same cells the top-info hover reads. */
@@ -649,8 +652,7 @@ static int32_t StatusEarthquakes(void *p)
 {
     struct WindowsCityUi *const u=p;
     const ScenarioEventObject *const events=u->scene!=NULL?
-        SavedSceneNativeSymbol(MissionSceneStorage(u->scene),
-            SceneNativeEventManager,sizeof(ScenarioEventManager)):NULL;
+        MissionSceneStorage(u->scene)->destinations[ChunkEvents]:NULL;
     if(events==NULL||events->table.count<0) return 0;
     return ScenarioCountEarthquakeEvents(events->table.events,
         (size_t)events->table.count);
@@ -667,7 +669,7 @@ static void SidebarEditorStatus(void *p)
     WindowsStartupHost *const h=u->host;
     const SavedSceneStorage *const saved=u->scene!=NULL?MissionSceneStorage(u->scene):NULL;
     const ScenarioMetadata *const m=saved!=NULL?
-        (const ScenarioMetadata *)(const void *)saved->view.metadata:NULL;
+        saved->view.metadata:NULL;
     const WindowsEditorCellsContext *const e=WindowsEditorCells();
     if(m==NULL) return;
     const EditorStatusDrawContext c={.panelX=u->content.sidebarX,
@@ -760,9 +762,9 @@ static void BindInfoDrawing(struct WindowsCityUi *u,
     info->focusSecondary=&u->infoFocusSecondary;
     info->focusBuilding=&u->infoFocusBuilding;
     /* Native tag baseF55BB4,stride8. These are loaded SG3 values. */
-    info->resourceImages=&groups[713];info->panelButtonImages=&groups[284];
-    info->fontBlack=&groups[635];info->fontGreen=&groups[636];
-    info->fontWhite=&groups[637];info->fontRed=&groups[638];info->fontTitle=&groups[640];
+    info->resourceImages=&groups[ImageGroupResources];info->panelButtonImages=&groups[ImageGroupPanelButton];
+    info->fontBlack=&groups[ImageGroupFontBlack];info->fontGreen=&groups[ImageGroupFontGreen];
+    info->fontWhite=&groups[ImageGroupFontWhite];info->fontRed=&groups[ImageGroupFontRed];info->fontTitle=&groups[ImageGroupFontTitle];
     if(h->gameInput!=NULL) {
         info->rightReleased=&h->gameInput->mouse.rightButtonReleased;
         if(h->gameInput->filesInitialized)
@@ -770,8 +772,8 @@ static void BindInfoDrawing(struct WindowsCityUi *u,
     }
     info->soundEnabled=&h->settings.soundEffectsEnabled;
     info->soundVolume=&h->settings.soundEffectsVolume;
-    u->infoInner=(PanelFrameNativeContext){im,&groups[402],&h->bitmapCurrentGlyph,&im->clip->drawX,&im->clip->drawY};
-    u->infoOuter=(PanelFrameNativeContext){im,&groups[401],&h->bitmapCurrentGlyph,&im->clip->drawX,&im->clip->drawY};
+    u->infoInner=(PanelFrameNativeContext){im,&groups[ImageGroupInnerPanel],&h->bitmapCurrentGlyph,&im->clip->drawX,&im->clip->drawY};
+    u->infoOuter=(PanelFrameNativeContext){im,&groups[ImageGroupOuterPanel],&h->bitmapCurrentGlyph,&im->clip->drawX,&im->clip->drawY};
     u->infoLayout=(InfoLayoutDrawContext){&u->layoutContext,u->text.windowId,
         &u->windowSevenKey,&u->highlight,&u->highlightDrawing.border,&u->infoInner,&u->infoOuter};
     /* These are actual SG3 globals, also required when a diagnostic or a
@@ -779,7 +781,7 @@ static void BindInfoDrawing(struct WindowsCityUi *u,
     u->textMetrics=scene->textMetrics;
     scene->textMetrics->images=h->spriteImages;
     scene->textMetrics->imageCount=h->loadedLibraries->nextImage;
-    scene->textMetrics->largeFont=(uint32_t)groups[634]; /* nativeF56F84 */
+    scene->textMetrics->largeFont=(uint32_t)groups[ImageGroupFontSmall]; /* nativeF56F84 */
     scene->textMetrics->borrowedLineBuffer=(uint8_t *)(void *)(h->bitmapTextBuffers+356);
     u->infoWrapped=(BitmapWrappedNativeContext){&u->fonts[1],&h->textInput.drawing,
         scene->textMetrics,(uint8_t *)(void *)(h->bitmapTextBuffers+356),
@@ -793,7 +795,7 @@ static void BindInfoDrawing(struct WindowsCityUi *u,
         .fontGreen=&u->fonts[2],.fontWhite=&u->fonts[3],.fontRed=&u->fonts[4],.fontTitle=&u->fonts[6],
         .models=u->infoInitialize.models,.labor=player->laborCategories,
         .cityPopulation=&player->population,
-        .kingdomSuppliesGrain=u->infoInitialize.editorActive,.contextIcons=&groups[403],
+        .kingdomSuppliesGrain=u->infoInitialize.editorActive,.contextIcons=&groups[ImageGroupContextIcons],
         .numberSuffix="",.employeeSuffix=" "}; /* pinned7027D4/57C048 */
     u->infoPreviews.ui=info;
     u->infoContent=(InfoContentDrawContext){&u->infoDrawing,
@@ -807,7 +809,7 @@ static void BindInfoDrawing(struct WindowsCityUi *u,
         u->infoPreviews.projectedX=&u->infoProjectedX;u->infoPreviews.projectedY=&u->infoProjectedY;
         u->infoPreviews.images=h->spriteImages;
         u->infoPreviews.imageCount=(const int32_t *)(const void *)&h->loadedLibraries->nextImage;
-        u->infoPreviews.menuBarImages=&groups[390]; /* 0x00F567E4 */
+        u->infoPreviews.menuBarImages=&groups[ImageGroupSidebar]; /* 0x00F567E4 */
         u->infoPreviews.captureX=scene->selectedWalkerX;u->infoPreviews.captureY=scene->selectedWalkerY;
         u->infoPreviews.drawX=&u->infoPictureX;u->infoPreviews.drawY=&u->infoPictureY;
         u->infoPreviews.drawWidth=&u->infoPictureWidth;u->infoPreviews.drawHeight=&u->infoPictureHeight;
@@ -816,18 +818,16 @@ static void BindInfoDrawing(struct WindowsCityUi *u,
         u->infoPortraitCodes=(InfoWalkerPortraitCodeContext){.walkers=info->walkers,
             .buildings=info->buildings,.portraitCodes=infoPortraitCodes,
             .scripts=(const InfoPortraitScript *)(const void *)infoPortraitScripts,
-            .selectedScenario=(const uint32_t *)SavedSceneNativeSymbol(scene->saved,
-                SceneNativeSavedDifficulty,4)}; /* 0x00784CB0 */
+            .selectedScenario=(const uint32_t *)&scene->saved->view.metadata->savedDifficulty}; /* 0x00784CB0 */
         /* 0x00F55C7C/84/8C and 0x00F571EC. */
-        u->infoPortraitImages=(WalkerPortraitImages){groups[25],groups[26],groups[27],groups[711]};
+        u->infoPortraitImages=(WalkerPortraitImages){groups[ImageGroupWalkerPortraits],groups[ImageGroupWalkerPortraitsSecond],groups[ImageGroupWalkerPortraitsThird],groups[ImageGroupWalkerPortraitsFourth]};
         u->infoWalkers=(InfoWalkerContentContext){.content=&u->infoContent,
             .portraitCodes=&u->infoPortraitCodes,
             .portraitScripts=(const ClimatePreyRecord *)(const void *)infoPortraitScripts,
             .portraitImages=&u->infoPortraitImages,.fontName=&u->fonts[7],
-            .fontNameId=&groups[641], /* 0x00F56FBC */
+            .fontNameId=&groups[ImageGroupFontHeading], /* 0x00F56FBC */
             .supply=MissionSceneResourceAvailability(s)->supply,
-            .traders=(const TraderRecord *)SavedSceneNativeSymbol(scene->saved,
-                SceneNativeTraders,(uint32_t)sizeof(TraderRecord)),
+            .traders=(const TraderRecord *)scene->saved->destinations[ChunkTradeBoats],
             .classicalNames=&h->settings.classicalNames, /* 0x00E39088 */
             .imageButtons=&u->buttonDraw};
         /* 0x0053D0B0: the selected walker's sound and speech. */
@@ -849,7 +849,7 @@ static void BindInfoDrawing(struct WindowsCityUi *u,
     u->services=(InfoServicesLiveContext){.drawing=&u->infoDrawing,
         .players=scene->saved->view.players,
         .currentPlayer=(const uint32_t *)(const void *)scene->saved->view.currentPlayer,
-        .month=scene->saved->destinations[36],.squareButtons=&u->infoSquareDrawing,
+        .month=scene->saved->destinations[ChunkMonth],.squareButtons=&u->infoSquareDrawing,
         .taxArrows=u->infoTaxArrows,.spaceSuffix=" ",.percentSuffix="%"};
     u->infoButtonLayout.actualEntriesByKey=u->layout.entries;
     u->infoButtonLayout.windowKey=*info->currentWindow;
@@ -871,12 +871,10 @@ static void BindInfoDrawing(struct WindowsCityUi *u,
 
 /* The sidebar build button 0x00403D70 reads the houses-frozen cell
    0x00978D70, not the custom-scenario flag 0x00E38EBC. */
-static const int32_t *HousesFrozenCell(const WindowsCityUiScene *scene)
+static const int32_t *HousesFrozenCell(void)
 {
     static const int32_t thawed = 0;
-    const int32_t *const cell = (const int32_t *)SavedSceneNativeSymbol(
-        scene->saved, SceneNativeHousesFrozen, 4);
-    return cell != NULL ? cell : &thawed;
+    return &thawed;
 }
 
 /* The original raises the IDIV fault of 0x004CDE60 here. */
@@ -982,19 +980,16 @@ static void BindMinimapMetrics(struct WindowsCityUi *u,WindowsStartupHost *h,
         .currentMapCell=(const int32_t *)(const void *)&u->minimap.tile,
         .viewOrientation=saved->view.cityOrientation,
         .activeTaxBuildingCounts=&active[187],   /* 0x00705A28 */
-        .activeTaxBuildingCounts2=&active[86],  /* 0x00705894 */
-        .stockValues=&saved->view.buildings[0].granaryFood[0],
-        .houseStockValues=&saved->view.buildings[0].houseFood[0]};
+        .activeUpgradedTaxBuildingCounts=&active[86]};  /* 0x00705894 */
     u->minimapTiles=(OverlayMetricContext){.soilFertility=saved->view.fertility,
-        .desirability=(const int8_t *)SavedSceneNativeSymbol(saved,
-            SceneNativeDesirabilityGrid,228u*228u),
+        .desirability=(const int8_t *)saved->destinations[ChunkDesirability],
         .terrain=saved->view.terrain,.terrainBuildingFlag=8u,.oracleTotal=0,
         .activeBuildingCounts=active};
     memset(&u->minimapMetrics,0,sizeof u->minimapMetrics);
     u->minimapMetrics.native=&u->minimapNative;
     u->minimapMetrics.tileMetrics=&u->minimapTiles;
     u->minimapMetrics.damageTerrain=(const int16_t *)(const void *)saved->view.heatGrid;
-    u->minimapMetrics.houseModels=(const HouseModel *)(const void *)h->houseModels;
+    u->minimapMetrics.houseModels=h->houseModels;
     u->minimapMetrics.foodSupplyAvailable=&active[70]; /* 0x00705854 */
     u->minimapMetrics.activeCounts=counts->active;
     u->minimapMetrics.overlayTypeList=minimapListedTypes;
@@ -1079,7 +1074,7 @@ int32_t WindowsCityUiBeginFrame(WindowsStartupHost *h,
     u->content=(SidebarContent){
         .collapsed=&u->collapsed,.sidebarX=(const int32_t *)(const void *)&u->sidebarPositions.selectorOtherRightEdge,
         .collapsedX=(const int32_t *)(const void *)&u->sidebarPositions.selectorOneRightEdge,
-        .category=scene->buildMenu->selectedCategory,.categoryImageBase=&groups[386],
+        .category=scene->buildMenu->selectedCategory,.categoryImageBase=&groups[ImageGroupBuildMenuCategories],
         /* 0x0051ED30 captions the current overlay E94E0C (0 is "Overlays"). */
         .caption=scene->overlay,.bodyFont=u->topbar.bodyFont,.originX=u->topbar.originX,.originY=u->topbar.originY,
         .previousCaption=&u->previousCaption,.uiRedraw=&u->uiRedraw,
@@ -1099,15 +1094,14 @@ int32_t WindowsCityUiBeginFrame(WindowsStartupHost *h,
     const Minimap previousMinimap=u->minimap;
     u->minimap=(Minimap){.view=scene->view->state,.projection=scene->view->projection,.clip=images->clip,
         .terrain=saved->view.terrain,.buildings=saved->view.buildingIds,.walkers=saved->view.walkerIds,
-        .edges=saved->view.edges,.random=saved->view.random,.extra=saved->destinations[14],
+        .edges=saved->view.edges,.random=saved->view.random,.extra=saved->destinations[ChunkBuildingDamage],
         .pixelMode=images->pixelMode,.overlay=scene->overlay,.editorActive=editor,
         .editorView=MissionSceneExtraCameraBounds(scene->scene), /* 6FDC50 */
-        .colorVariant=SavedSceneNativeSymbol(saved,
-            SceneNativeSavedDifficulty,1),.showAll=&u->showAll,
+        .colorVariant=&saved->view.metadata->difficultyLevel,.showAll=&u->showAll,
         .screenWidth=images->screenWidth,.screenHeight=images->screenHeight,
-        .land=&groups[410],.rock=&groups[411],.trees=&groups[412],.water=&groups[414],.road=&groups[415],
-        .building=&groups[416],.overlayImage=&groups[418],.garden=&groups[420],.black=&groups[421],
-        .special=&groups[492],.terrain02000000Image=&groups[480],.userData=u,.drawViewRect=ViewRect};
+        .land=&groups[ImageGroupMinimapLand],.rock=&groups[ImageGroupMinimapRock],.trees=&groups[ImageGroupMinimapTrees],.water=&groups[ImageGroupMinimapWater],.road=&groups[ImageGroupMinimapRoad],
+        .building=&groups[ImageGroupMinimapBuilding],.overlayImage=&groups[ImageGroupMinimapOverlay],.garden=&groups[ImageGroupMinimapGarden],.black=&groups[ImageGroupMinimapBlack],
+        .special=&groups[ImageGroupMinimapSpecial],.duneImage=&groups[ImageGroupMinimapDune],.userData=u,.drawViewRect=ViewRect};
     /* 43EF10 and406190 borrow the persistent draw scratch, just as native. */
     u->minimap.originX=previousMinimap.originX;u->minimap.originY=previousMinimap.originY;
     u->minimap.scanX=previousMinimap.scanX;u->minimap.scanY=previousMinimap.scanY;
@@ -1118,13 +1112,11 @@ int32_t WindowsCityUiBeginFrame(WindowsStartupHost *h,
         &images->state->source.pixels,&images->clip->drawX,&images->clip->drawY,&u->graphics};
     u->minimapBuildings=(MinimapBuilding){.buildings=saved->view.buildings,
         .footprints=saved->view.properties,.typeImageIds=nativeMinimapTypeImages,
-        .houseImage=&groups[417],.overlayImage=&groups[418],.gardenImage=&groups[420],
-        .specialImage=&groups[492],.buildingImage=&groups[416],.tint=scene->tint,
+        .houseImage=&groups[ImageGroupMinimapHouse],.overlayImage=&groups[ImageGroupMinimapOverlay],.gardenImage=&groups[ImageGroupMinimapGarden],
+        .specialImage=&groups[ImageGroupMinimapSpecial],.buildingImage=&groups[ImageGroupMinimapBuilding],.tint=scene->tint,
         .userData=u,.drawSprite=Sprite};
     u->minimapWalkers=(MinimapWalkers){.walkers=saved->view.walkers,
-        .formations=SavedSceneNativeSymbol(saved,
-            SceneNativeFormations,
-            ArmyFormationCount*sizeof(FormationRecord)),
+        .formations=saved->destinations[ChunkFormations],
         .overlay=scene->overlay};
     u->walkerOverlay=(WalkerOverlayContext){scene->overlay,saved->view.currentPlayer,
         saved->view.walkers,saved->view.buildings,saved->view.players};
@@ -1137,7 +1129,7 @@ int32_t WindowsCityUiBeginFrame(WindowsStartupHost *h,
     SidebarBindMinimap(&u->content,&u->minimap);
     u->sidebar=(SidebarBackgroundState){.screenWidth=images->screenWidth,.screenHeight=images->screenHeight,
         .hitHeight=&h->graphics.hitHeight,.sidebarX=u->content.sidebarX,.collapsedX=u->content.collapsedX,
-        .collapsed=&u->collapsed,.editorActive=editor,.gameImageBase=&groups[390],.editorImageBase=&groups[22],
+        .collapsed=&u->collapsed,.editorActive=editor,.gameImageBase=&groups[ImageGroupSidebar],.editorImageBase=&groups[ImageGroupEditorSidebar],
         .bodyFont=u->topbar.bodyFont,.originX=u->topbar.originX,.originY=u->topbar.originY,.uiRedraw=&u->uiRedraw};
     /* The editor arm draws 0x00533E70 and the editor tool buttons 0x005C7760. */
     u->sidebarOps=(SidebarBackgroundOperations){.userData=u,.drawSprite=Sprite,
@@ -1185,10 +1177,8 @@ int32_t WindowsCityUiBeginFrame(WindowsStartupHost *h,
             .windowId=window,.windowSevenLayoutBase=&u->windowSevenKey,
             .menuAnimation=&u->labelAnimations[8], /* F53F30 */
             /* Saved difficulty byte (784CB0, read as DWORD by native) and goal ids (784DE0). */
-            .climate=(const int32_t *)SavedSceneNativeSymbol(saved,
-                SceneNativeSavedDifficulty,4),
-            .goalDefinitionIds=(const int16_t *)SavedSceneNativeSymbol(saved,
-                SceneNativeGoalDefinitions,6),
+            .climate=(const int32_t *)&saved->view.metadata->savedDifficulty,
+            .goalDefinitionIds=(const int16_t *)saved->view.metadata->goalDefinitionIds,
             .models=h->buildingModels,.labels=&u->buildLabels,
             .moneyPostfix=buildPopupMoneyPostfix,
             .skipReasons=&u->buildSkipReasons};
@@ -1207,7 +1197,7 @@ int32_t WindowsCityUiBeginFrame(WindowsStartupHost *h,
             .buttonParameter=(uint32_t *)(void *)&h->buttonParameter,
             .popupSizes=buildPopupSizes,.popupCount=&u->buildPopupCount,
             .popupYOffset=&u->buildPopupYOffset,.popupWidth=&u->buildPopupWidth,
-            .housesFrozen=HousesFrozenCell(scene)};
+            .housesFrozen=HousesFrozenCell()};
         const CityInputActionProviders providers={.sidebar=&u->sidebarAction,
             .build=&u->buildSelection,
             .buttonParameter=(uint32_t *)(void *)&h->buttonParameter,
@@ -1281,7 +1271,7 @@ static void DrawMissionStatus(struct WindowsCityUi *u)
     const SavedSceneStorage *const saved=u->scene!=NULL?
         MissionSceneStorage(u->scene):NULL;
     const ScenarioMetadata *const scenario=saved!=NULL?
-        (const ScenarioMetadata *)(const void *)saved->view.metadata:NULL;
+        saved->view.metadata:NULL;
     const int32_t *const smallId=(const int32_t *)(const void *)&h->spriteTags[634].imageIndex; /* F56F84 */
     const int32_t *const normalId=(const int32_t *)(const void *)&h->spriteTags[635].imageIndex; /* F56F8C */
     const WindowsCheatDebugCells debug=WindowsCheatsDebugCells();
@@ -1297,12 +1287,9 @@ static void DrawMissionStatus(struct WindowsCityUi *u)
         .pixelMode=u->images!=NULL?u->images->pixelMode:NULL,
         .timeLimit=scenario!=NULL?&scenario->survivalMode:NULL,
         .survivalLimit=scenario!=NULL?&scenario->deadlineMode:NULL,
-        .deadlineYear=saved!=NULL?SavedSceneNativeSymbol(saved,
-            SceneNativeDeadlineYear,4):NULL,
-        .currentYear=saved!=NULL?SavedSceneNativeSymbol(saved,
-            SceneNativeCurrentYear,4):NULL,
-        .currentMonth=saved!=NULL?SavedSceneNativeSymbol(saved,
-            SceneNativeCurrentMonth,4):NULL,
+        .deadlineYear=saved!=NULL?saved->destinations[ChunkDeadlineYear]:NULL,
+        .currentYear=saved!=NULL?saved->destinations[ChunkYear]:NULL,
+        .currentMonth=saved!=NULL?saved->destinations[ChunkMonth]:NULL,
         .allowAll=u->scene!=NULL?MissionSceneCheatAllowAll(u->scene):NULL,
         .debugStats=&u->missionDebugStats,.debugEffect=debug.effect,
         .debugArgument=debug.argument,.debugGod=debug.god};
@@ -1578,7 +1565,7 @@ int32_t WindowsCityUiIngameDispatch(WindowsStartupHost *h,
         &mouse->rightButtonReleased};
     u->menuBarState=(MenuBarState){.leftPressed=&mouse->leftButtonPressed,
         .hoveredHeader=&u->menuFocus,.currentWindow=u->currentWindow,
-        .flagDe0=&u->menuFlagDe0,.flagDe1=&u->menuFlagDe1,
+        .menuRedraw=&u->menuRedraw,.menuRedrawMode=&u->menuRedrawMode,
         .redrawRequested=&h->graphics.redrawRequested,
         .returnWindow=&u->menuReturnWindow,.selectedHeader=&u->selectedMenu,
         .hoveredItem=&u->menuHoveredItem,.activeHeader=&u->menuActiveHeader,
@@ -1627,14 +1614,14 @@ int32_t WindowsCityUiIngameDispatch(WindowsStartupHost *h,
             MissionSceneStorage(u->scene):NULL;
         const SavedGameGeometry *const geometry=u->scene!=NULL?
             MissionSceneGeometry(u->scene):NULL;
-        MenuMessageRecord *const messageSwap=u->scene!=NULL?
+        CityMessageRecord *const messageSwap=u->scene!=NULL?
             MissionSceneMessageSwap(u->scene):NULL;
         const int32_t *const year=WindowsSimulationCurrentYear(simulation);
         const int complete=queue!=NULL&&messageUi!=NULL&&messageState!=NULL&&
             saved!=NULL&&geometry!=NULL&&year!=NULL&&messageState->messages!=NULL&&
             messageState->currentId!=NULL&&messageState->shownIndex!=NULL&&
             messageState->messagesUsed!=NULL&&
-            messageSwap!=NULL&&queue->layouts!=NULL&&saved->destinations[24]!=NULL;
+            messageSwap!=NULL&&queue->layouts!=NULL&&saved->destinations[ChunkFormations]!=NULL;
         WindowsMenuStateBindMessages(&u->menuState, queue);
         if(complete) {
             u->pendingClock=(GameTickGateOperations){NULL,PendingProblemClock};
@@ -1644,7 +1631,7 @@ int32_t WindowsCityUiIngameDispatch(WindowsStartupHost *h,
                 .messageCount=messageState->messagesUsed,
                 .scrollLimit=messageState->scrollPosition,
                 .scrollIndex=messageState->listScroll,.layouts=queue->layouts,
-                .formations=saved->destinations[24],
+                .formations=saved->destinations[ChunkFormations],
                 .gridOrigin=&geometry->gridStart,.currentYear=year,
                 .problemIndex=&messageUi->problemIndex,
                 .problemCount=&messageUi->specialPresent,
@@ -1772,7 +1759,7 @@ int32_t WindowsCityUiIngameDispatch(WindowsStartupHost *h,
     if(windowBefore!=4&&h->currentWindowId==4&&c->messages!=NULL) {
         /* 0x00418390 clears 0x00D3B130/0x00D3B138 (message dialog cells) and the
            tooltip 0x00D3A6E4; 0x00D3B128 has no host owner yet. */
-        *c->messages->dialog->dialogStateB130=0;*c->messages->dialog->dialogStateB138=0;
+        *c->messages->dialog->dialogScroll=0;*c->messages->dialog->dialogLineCount=0;
         *c->messages->tooltipId=0;
     }
     if(window==WindowCityBuildMenu) {
@@ -2487,8 +2474,8 @@ void WindowsCityUiDrawTradeRouteOpened(WindowsStartupHost *h,
     struct WindowsCityUi *const u=h!=NULL?h->cityUi:NULL;
     if(u==NULL||cities==NULL||cityIndex==NULL) return;
     const int32_t *const groups=(const int32_t *)(const void *)&h->spriteTags[0].imageIndex;
-    const int32_t *const normal=groups+(0x00f56f8cu-0x00f55bb4u)/4u;
-    const int32_t *const title=groups+(0x00f56fb4u-0x00f55bb4u)/4u;
+    const int32_t *const normal=groups+ImageGroupFontBlack*2;
+    const int32_t *const title=groups+ImageGroupFontTitle*2;
     const BitmapFont *const normalView=Font(u,*normal),*const titleView=Font(u,*title);
     if(normalView==NULL||titleView==NULL) return;
     const LiveMenuPanels c={&h->graphics.uiOriginX,&h->graphics.uiOriginY,
@@ -2694,7 +2681,7 @@ static void ResourceSquareDispatch(void *data,uint32_t token)
     WindowsStartupHost *const h=u->host;
     const SquareButtonInputState *const s=&u->resourceSquareInput;
     h->buttonParameter=(int32_t)s->primaryParameter; /* D3B198 */
-    if(token!=0x0040c760u) {
+    if(token!=ActionTradeAdvisorScroll) {
         if(u->squareAction!=NULL) u->squareAction(u->squareActionData,token);
         return;
     }
@@ -2868,11 +2855,11 @@ void WindowsCityUiTooltipFrame(WindowsStartupHost *h,
         .imageFocus=info?u->info.focusBuilding:&u->cityTooltip.focusedId,
         .arrowFocus=&u->squareFocus,
         .submenuFocus=(const int32_t *)(const void *)&u->rotateSelectedMode, /* 705698 */
-        .focusA0=&u->navigationHover,.focusA8=&u->menuFocus,.focus9c=&u->topInfoFocus,
+        .navigationHover=&u->navigationHover,.menuFocus=&u->menuFocus,.topInfoFocus=&u->topInfoFocus,
         .floodSuppressed=o->editorActive!=NULL?o->editorActive:zero,
         .floodFocusAvailable=o->editorPreview!=NULL?o->editorPreview:zero,
         .cityPanelMode=&u->collapsed, /* F53F78 */
-        .suppressImage45=o->scenarioMode!=NULL?o->scenarioMode:zero,
+        .scenarioMode=o->scenarioMode!=NULL?o->scenarioMode:zero,
         .hoverTile=o->hoverTile!=NULL?o->hoverTile:zero,
         .overlay=o->overlay!=NULL?o->overlay:zero,.walkerGrid=o->walkerGrid,
         .buildingGrid=o->buildingGrid,.terrainGrid=o->terrainGrid,.walkers=o->walkers,
@@ -2929,7 +2916,7 @@ void WindowsCityUiTooltipFrame(WindowsStartupHost *h,
         ActiveTooltipLive active={.drawing=&drawing,.rich=u->textMetrics,
             .composed=&composed,
             .richOps=&richOps,.trade=o->trade,
-            .hitObjects=(const EmpireHitObject *)o->empireObjects,
+            .hitObjects=(const EmpireObjectRecord *)o->empireObjects,
             .resourceText=empireLuxuryGoodsText,.kind=&u->tipKind,
             .textId=&u->tipText,.selectedObject=o->selectedObject!=NULL?o->selectedObject:zero,
             .editorObject=o->editorObject!=NULL?o->editorObject:zero,
@@ -2987,24 +2974,24 @@ static void OptionsRowInvoke(void *data,uint32_t token)
     OptionsInvoke(u,token,(uint32_t)u->optionsInput.selectedPrimaryParameter);
 }
 static void OptionsRowOptionToggle(void *data) /* 0x00402CC0 */
-{OptionsRowInvoke(data,0x00402cc0u);}
+{OptionsRowInvoke(data,ActionSettingsOptionToggle);}
 static void OptionsRowAccept(void *data) /* 0x004EA760 */
-{OptionsRowInvoke(data,0x004ea760u);}
+{OptionsRowInvoke(data,ActionSettingsReturnToCity);}
 static void OptionsRowSoundToggle(void *data) /* 0x00403060 */
-{OptionsRowInvoke(data,0x00403060u);}
+{OptionsRowInvoke(data,ActionSettingsSoundToggle);}
 static void OptionsRowSoundCancel(void *data) /* 0x00402F70 */
-{OptionsRowInvoke(data,0x00402f70u);}
+{OptionsRowInvoke(data,ActionSettingsSoundCancel);}
 static void OptionsRowSpeedCancel(void *data) /* 0x004032F0 */
-{OptionsRowInvoke(data,0x004032f0u);}
+{OptionsRowInvoke(data,ActionSettingsSpeedCancel);}
 static void OptionsRowFullscreen(void *data) /* 0x00402C10 */
-{OptionsRowInvoke(data,0x00402c10u);}
+{OptionsRowInvoke(data,ActionSettingsFullscreen);}
 static void OptionsRowDisplayMode(void *data) /* 0x00402C40 */
-{OptionsRowInvoke(data,0x00402c40u);}
+{OptionsRowInvoke(data,ActionSettingsDisplayMode);}
 /* The Difficulty window's arrows run 0x00402E50 on the city scene. */
 static void OptionsDifficultyAction(void *data,uint32_t token)
 {
     struct WindowsCityUi *const u=data;
-    if(token!=0x00402e50u||u->scene==NULL) return;
+    if(token!=ActionAdjustDifficulty||u->scene==NULL) return;
     WindowsAdjustDifficulty(u->host,u->scene,*u->currentWindow,
         (uint32_t)u->host->buttonParameter);
 }
@@ -3050,8 +3037,8 @@ static void OptionsTablesInitialize(struct WindowsCityUi *u)
     OptionsRow(&u->optionsDisplayButtons[4],144,232,336,252,OptionsRowAccept,1);
     /* 0x005C8DF8: per value the down arrow (image 18, parameter 1) at x 112
        and the up arrow (image 16, parameter 0) at x 136. */
-    static const uint32_t soundTokens[4]={0x00403130u,0x004031a0u,0x00403210u,
-        0x00403270u};
+    static const uint32_t soundTokens[4]={ActionSettingsMusicVolume,ActionSettingsSpeechVolume,ActionSettingsEffectsVolume,
+        ActionSettingsCityVolume};
     for(int32_t i=0;i<4;++i) {
         const int16_t y=(int16_t)(100+i*30);
         const SquareButtonRecord down={112,y,18,24,soundTokens[i],0,0,0,4,1,0};
@@ -3061,16 +3048,16 @@ static void OptionsTablesInitialize(struct WindowsCityUi *u)
     }
     /* 0x005C8D98 */
     const SquareButtonRecord speed[4]={
-        {112,100,18,24,0x00403320u,0,0,0,4,1,0},
-        {136,100,16,24,0x00403320u,0,0,0,4,0,0},
-        {112,136,18,24,0x00403390u,0,0,0,4,1,0},
-        {136,136,16,24,0x00403390u,0,0,0,4,0,0}};
+        {112,100,18,24,ActionSettingsGameSpeed,0,0,0,4,1,0},
+        {136,100,16,24,ActionSettingsGameSpeed,0,0,0,4,0,0},
+        {112,136,18,24,ActionSettingsScrollSpeed,0,0,0,4,1,0},
+        {136,136,16,24,ActionSettingsScrollSpeed,0,0,0,4,0,0}};
     memcpy(u->optionsSpeedArrows,speed,sizeof(speed));
     /* 0x005C8EE8, drawn by 0x00531BE0 and read by the window's input at
        origin + (0x120, 0x70). */
     const SquareButtonRecord difficulty[2]={
-        {0,54,16,24,0x00402e50u,0,0,0,4,0,0},
-        {24,54,18,24,0x00402e50u,0,0,0,4,1,0}};
+        {0,54,16,24,ActionAdjustDifficulty,0,0,0,4,0,0},
+        {24,54,18,24,ActionAdjustDifficulty,0,0,0,4,1,0}};
     memcpy(u->optionsDifficultyArrows,difficulty,sizeof(difficulty));
 }
 int32_t WindowsCityUiOwnsOptionWindow(uint8_t w)
@@ -3148,8 +3135,7 @@ int32_t WindowsCityUiOptionsInput(WindowsStartupHost *h,
 static ScenarioMetadata *EditorMetadata(struct WindowsCityUi *u)
 {
     /* view.metadata is chunk 75's bytes, the 0x007848D8 metadata. */
-    return u->scene!=NULL?(ScenarioMetadata *)(void *)
-        MissionSceneStorage(u->scene)->view.metadata:NULL;
+    return u->scene!=NULL?MissionSceneStorage(u->scene)->view.metadata:NULL;
 }
 /* 0x004261D0 stores the row's parameters in D3B198/D3B194 before its action. */
 static void EditorDialogSelect(struct WindowsCityUi *u)
@@ -3288,8 +3274,8 @@ static void EditorDialogTablesInitialize(struct WindowsCityUi *u)
     u->editorDialogButtons[9]=(GenericButton){.bounds={0,0,26704,29281},
         .leftAction=OptionsNoop,.rightAction=OptionsNoop,.trigger=0};
     /* 0x005C8EB8: images 19 and 21 at 8,344 and 32,344, size 24, trigger 4. */
-    u->editorDialogArrows[0]=(SquareButtonRecord){8,344,19,24,0x00409430u,0,0,0,4,1u,0u};
-    u->editorDialogArrows[1]=(SquareButtonRecord){32,344,21,24,0x00409430u,0,0,0,4,0u,0u};
+    u->editorDialogArrows[0]=(SquareButtonRecord){8,344,19,24,ActionEditorBriefImage,0,0,0,4,1u,0u};
+    u->editorDialogArrows[1]=(SquareButtonRecord){32,344,21,24,ActionEditorBriefImage,0,0,0,4,0u,0u};
     u->editorDialogReady=1;
 }
 /* 0x00426450 and 0x004D6740 over the rows at E38DA8 + 12, E38DA4 + 40;
@@ -3401,7 +3387,7 @@ static int32_t EditorSelectFoodKinds(void *data) /* 0x00443710 */
     struct WindowsCityUi *const u=data;
     const SavedSceneStorage *const saved=MissionSceneStorage(u->scene);
     return EmpireCountFoodKinds(
-        (const EmpireObjectRecord *)(const void *)saved->view.empireObjects);
+        saved->view.empireObjects);
 }
 /* 0x004DE430 with, for the editor flag 1, 0x00444B10 and 0x004BB090: the
    custom-scenario host runs the three in that order. */
@@ -3435,7 +3421,7 @@ static void EditorSelectChoose(void *data)
         .buttonParameter=&h->buttonParameter,.rows=&l->rows,.hasFooter=&l->hasFooter,
         .targetKind=&l->targetKind,.currentWindow=u->currentWindow,
         .selectedObject=&WindowsEditorCells()->empireObject,
-        .objects=(EmpireObjectRecord *)(void *)saved->view.empireObjects,
+        .objects=saved->view.empireObjects,
         .items=l->items,.target8=&l->target8,.target16=&l->target16,.target32=&l->target32,
         .textBase=&l->textBase,.use=&l->use,.newMapSize=&l->newMapSize,
         .editorFlag=(const int32_t *)(const void *)&h->editorActive,
@@ -3509,7 +3495,7 @@ static void DrawEditorSelectList(struct WindowsCityUi *u)
         .empireIndex=&WindowsEditorCells()->empireObject,
         .suppressHighlight=&l->heading,.entries=l->items,
         .entryButtons=l->buttons.generic,.footerButton=&u->editorSelectFooter,
-        .empireObjects=(const EmpireHitObject *)(const void *)saved->view.empireObjects,
+        .empireObjects=saved->view.empireObjects,
         .specialEntries=(const int32_t (*)[2])(const void *)empireLuxuryGoodsText,
         .focusButton=EditorSelectFocusButton,.layoutButton=EditorSelectLayoutButton,
         .handleButton=EditorSelectHandleButton,.border=WindowBorder,
@@ -4057,11 +4043,10 @@ static SavedSceneStorage *EditorStorage(struct WindowsCityUi *u)
     return u->scene!=NULL?(SavedSceneStorage *)(void *)
         MissionSceneStorage(u->scene):NULL;
 }
-static void *EditorNative(struct WindowsCityUi *u,SavedSceneNativeSymbolContext symbol,
-    uint32_t bytes)
+static void *EditorChunk(struct WindowsCityUi *u,enum SavedChunk chunk)
 {
     SavedSceneStorage *const s=EditorStorage(u);
-    return s!=NULL?SavedSceneNativeSymbol(s,symbol,bytes):NULL;
+    return s!=NULL?s->destinations[chunk]:NULL;
 }
 static void EditorPanelLog(struct WindowsCityUi *u,const char *what)
 {
@@ -4094,13 +4079,13 @@ static uint32_t EditorSells(void *data,int32_t resource) /* 0x00443A80 */
 {
     SavedSceneStorage *const s=EditorStorage(data);
     return EmpireAnyCitySellsResource(
-        (const EmpireObjectRecord *)(const void *)s->view.empireObjects,(uint32_t)resource);
+        s->view.empireObjects,(uint32_t)resource);
 }
 static uint32_t EditorCanGet(void *data,int32_t resource) /* 0x00443820 */
 {
     SavedSceneStorage *const s=EditorStorage(data);
     return EmpireOurCityCanGetResource(
-        (const EmpireObjectRecord *)(const void *)s->view.empireObjects,(uint32_t)resource);
+        s->view.empireObjects,(uint32_t)resource);
 }
 static uint8_t EditorResourceAvailable(void *data,int32_t resource)
 {
@@ -4109,8 +4094,8 @@ static uint8_t EditorResourceAvailable(void *data,int32_t resource)
     if(m==NULL||EditorStorage(u)==NULL) return 0;
     const ResourceAvailableContext c={.userData=u,.sells=EditorSells,
         .canGet=EditorCanGet,
-        .allowResource0a=(const int16_t *)(const void *)&m->allowedBuildings[41],
-        .allowResource1c=(const int16_t *)(const void *)&m->allowedBuildings[42]};
+        .allowWeaponsmith=(const int16_t *)(const void *)&m->allowedBuildings[AllowedWeaponsmith],
+        .allowChariotMaker=(const int16_t *)(const void *)&m->allowedBuildings[AllowedChariotMaker]};
     return ResourceAvailable(&c,resource);
 }
 static int32_t EditorResourceAvailableInt(void *data,int32_t resource)
@@ -4419,10 +4404,6 @@ static void EditorPanelPermission(struct WindowsCityUi *u) /* 0x00408CE0 */
     EditorToggleBuildingPermission(&s,&o);
 }
 /* ---- The empire editor's resource rows (window 0x15) ------------------- */
-enum {
-    /* 0x00784CFC, where 0x00442A40's permission slots begin. */
-    EditorValidationFirstPermission=14
-};
 static int32_t EditorObjectSells(void *data,int32_t object,int32_t resource) /* 0x00443000 */
 {
     SavedSceneStorage *const s=EditorStorage(data);
@@ -4448,8 +4429,8 @@ void WindowsCityUiEditorValidateResources(WindowsStartupHost *h,int32_t index)
     ScenarioMetadata *const m=u!=NULL?EditorMetadata(u):NULL;
     SavedSceneStorage *const s=u!=NULL?EditorStorage(u):NULL;
     if(m==NULL||s==NULL) return;
-    const EmpireValidationContext c={.objects=(uint8_t *)(void *)s->view.empireObjects,
-        .allowed=(int16_t *)(void *)&m->allowedBuildings[EditorValidationFirstPermission],
+    const EmpireValidationContext c={.objects=s->view.empireObjects,
+        .allowed=(int16_t *)(void *)m->allowedBuildings,
         .requirements=m->goalDefinitionIds,.lastWarning=u->currentWindow,
         .redraw=&h->graphics.redrawRequested};
     const EmpireValidationOperations o={.userData=u,.objectIs=EditorObjectSells,
@@ -4552,12 +4533,10 @@ static void EditorPanelEvents(struct WindowsCityUi *u,int32_t action)
     static EditorEventList list;
     ScenarioMetadata *const m=EditorPanelSelect(u);
     SavedSceneStorage *const s=EditorStorage(u);
-    ScenarioEventObject *const o=EditorNative(u,SceneNativeEventManager,
-        sizeof(ScenarioEventObject));
-    const int32_t *const year=EditorNative(u,SceneNativeCurrentYear,4);
-    const int32_t *const month=EditorNative(u,SceneNativeCurrentMonth,4);
-    const FormationRecord *const formations=EditorNative(u,
-        SceneNativeFormations,50u*sizeof(FormationRecord));
+    ScenarioEventObject *const o=EditorChunk(u, ChunkEvents);
+    const int32_t *const year=EditorChunk(u, ChunkYear);
+    const int32_t *const month=EditorChunk(u, ChunkMonth);
+    const FormationRecord *const formations=EditorChunk(u, ChunkFormations);
     if(m==NULL||s==NULL||o==NULL||year==NULL||month==NULL||formations==NULL) return;
     memcpy(&list,o,offsetof(EditorEventList,currentYear));
     list.currentYear=*year;list.scenarioStartYear=m->startYear;list.currentMonth=*month;
@@ -4613,7 +4592,7 @@ static const TradePricePair editorDefaultPrices[36]={{0,0},{28,21},
 static EmpireObjectRecord *EditorEmpireObjects(struct WindowsCityUi *u)
 {
     SavedSceneStorage *const s=EditorStorage(u);
-    return s!=NULL?(EmpireObjectRecord *)(void *)s->view.empireObjects:NULL;
+    return s!=NULL?s->view.empireObjects:NULL;
 }
 static int32_t EditorTradeAmount(void *data,int32_t city,int32_t resource) /* 0x00444A00 */
 {return EmpireObjectTradeAmount(EditorEmpireObjects(data),city,resource);}
@@ -4649,8 +4628,7 @@ static void EditorPriceNumber(void *data,int32_t x,int32_t y,int32_t width,uint8
 static void EditorTradePriceRun(struct WindowsCityUi *u,int32_t action)
 {
     WindowsStartupHost *const h=u->host;
-    int32_t *const prices=EditorNative(u,SceneNativeResourcePrices,
-        36u*sizeof(TradePricePair));
+    int32_t *const prices=EditorChunk(u, ChunkResourcePrices);
     if(prices==NULL||EditorEmpireObjects(u)==NULL) return;
     /* 0x0040CEF0 walks all 36 entries: the entry -1 copies the DWORD pair
        before the defaults (the prices' last pair, already reset) to the
@@ -4678,7 +4656,7 @@ static void EditorTradePriceRun(struct WindowsCityUi *u,int32_t action)
    globals). */
 static struct WindowsCityUi *editorEventOwner;
 static ScenarioEventObject *EditorEventObject(struct WindowsCityUi *u)
-{return EditorNative(u,SceneNativeEventManager,sizeof(ScenarioEventObject));}
+{return EditorChunk(u, ChunkEvents);}
 /* The queries the buttons pass the selected event to. The native passes an
    invalid selection's record on; this host has none and answers 0. */
 #define EDITOR_EVENT_QUERY(name,query) \
@@ -4783,12 +4761,11 @@ static EventEditorContext *EditorEventContext(struct WindowsCityUi *u)
 {
     EventEditorContext *const c=&u->editorEventEdit;
     ScenarioEventObject *const o=EditorEventObject(u);
-    const uint8_t *const revenge=EditorNative(u,SceneNativeCheatRevenge,1);
     c->selectedEvent=o!=NULL&&o->selectedEvent>=0&&o->selectedEvent<o->table.count?
         &o->table.events[o->selectedEvent]:NULL;
     c->displayMode=u->host->settings.displayMode;
     c->buttonParameter=u->host->buttonParameter;
-    c->mummyAllowed=revenge!=NULL?*revenge:0;   /* 0x00EA137C */
+    c->mummyAllowed=u->scene!=NULL?*MissionSceneMummyRevenge(u->scene):0;
     c->selectItems=WindowsEditorSelectList()->items;
     c->openList=HostEditorEventList;c->setType=HostEditorEventSetType;
     c->subtypeCount=editorEventSubtypeCount;c->subtypeGroup=editorEventSubtypeGroup;
@@ -5010,8 +4987,7 @@ static int32_t EditorPanelInput(struct WindowsCityUi *u,const EditorPanelWindow 
         .leftDown=m->leftButtonDown,.userData=u,.dispatch=EditorEventArrowDispatch};
     if(ImageButtonsHandleMouse(h->graphics.uiOriginX,h->graphics.uiOriginY,
            u->editorEventArrows,EditorPanelEventArrows,0,a)!=0) return 1;
-    ScenarioEventObject *const o=EditorNative(u,SceneNativeEventManager,
-        sizeof(ScenarioEventObject));
+    ScenarioEventObject *const o=EditorChunk(u, ChunkEvents);
     if(o==NULL) return 1;
     EventListScrollContext c=EditorEventScroll(u,o);
     (void)EventListDragScrollbar(&c);
@@ -5102,10 +5078,10 @@ static void DrawEditorGoalsPanel(struct WindowsCityUi *u) /* 0x00533470 */
         .scenarioMode=&m->kingdomFixed,.goalPhase=&m->openPlayScenarioId,
         .goalCount=&m->houseGoal,.goalType=&m->houseLevel,.goalFlags=m->ratingGoalEnabled,
         .goalPopulation=&m->ratingGoals[0],.goalProsperity=&m->ratingGoals[1],
-        .goalRating=&m->ratingGoals[3],.dateGoal1Enabled=&m->survivalMode,
-        .dateGoal1=&m->survivalYears,.dateGoal2Enabled=&m->deadlineMode,
-        .dateGoal2=&m->deadlineYears,.finalGoalEnabled=&m->populationGoalEnabled,
-        .finalGoal=&m->populationGoal,.startYear=&m->startYear,
+        .goalRating=&m->ratingGoals[3],.survivalGoalEnabled=&m->survivalMode,
+        .survivalYears=&m->survivalYears,.deadlineGoalEnabled=&m->deadlineMode,
+        .deadlineYears=&m->deadlineYears,.populationGoalEnabled=&m->populationGoalEnabled,
+        .populationGoal=&m->populationGoal,.startYear=&m->startYear,
         .textWidth=h->textInput.drawing.cursorX,.suffix=" ",.user=u,
         .numberCentered=ResourceNumberCentered,.year=EditorDrawYear,
         .goalTextCount=EditorGoalTextCount};
@@ -5229,8 +5205,7 @@ static uint8_t EditorEventResourceEnabled(void *p,const ScenarioEvent *e)
 static const char *EditorEventSummary(void *p,const ScenarioEvent *e) /* 0x00448F60 */
 {
     struct WindowsCityUi *const u=p;
-    const ScenarioEventObject *const o=EditorNative(u,SceneNativeEventManager,
-        sizeof(ScenarioEventObject));
+    const ScenarioEventObject *const o=EditorChunk(u, ChunkEvents);
     const EventSummaryContext c={.events=o->table.events,.eventCount=&o->table.count,
         .currentText=&u->host->textSelection.current,.emptyText="",
         .summary=u->editorEventSummary};
@@ -5252,16 +5227,14 @@ static void EditorEventArrows(void *p,int32_t x,int32_t y,int32_t count) /* 0x00
 static void EditorEventDot(void *p) /* 0x004484B0 */
 {
     struct WindowsCityUi *const u=p;
-    const ScenarioEventObject *const o=EditorNative(u,SceneNativeEventManager,
-        sizeof(ScenarioEventObject));
+    const ScenarioEventObject *const o=EditorChunk(u, ChunkEvents);
     const EventListScrollContext c=EditorEventScroll(u,o);
     EventListDrawScrollDot(&c);
 }
 static void DrawEditorEventList(struct WindowsCityUi *u) /* 0x00448640 */
 {
     WindowsStartupHost *const h=u->host;
-    const ScenarioEventObject *const o=EditorNative(u,SceneNativeEventManager,
-        sizeof(ScenarioEventObject));
+    const ScenarioEventObject *const o=EditorChunk(u, ChunkEvents);
     if(o==NULL) return;
     const EditorButtonRect *const b=(const EditorButtonRect *)(const void *)
         &u->editorPanelButtons[91];
@@ -5316,8 +5289,7 @@ static void EditorPriceBorder(void *p,int32_t style,int32_t x,int32_t y,int32_t 
 static void DrawEditorTradePrices(struct WindowsCityUi *u) /* 0x00537CF0 */
 {
     WindowsStartupHost *const h=u->host;
-    const TradePricePair *const prices=EditorNative(u,SceneNativeResourcePrices,
-        36u*sizeof(TradePricePair));
+    const TradePricePair *const prices=EditorChunk(u, ChunkResourcePrices);
     if(prices==NULL||EditorEmpireObjects(u)==NULL) return;
     /* The defaults button's rectangle 0x005C3D80 is that table row. */
     const EditorPanelRow *const finish=&editorPanelRows[227];

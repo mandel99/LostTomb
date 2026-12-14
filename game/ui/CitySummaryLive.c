@@ -1,3 +1,4 @@
+#include "walker/WalkerTypeIds.h"
 #include "ui/CitySummaryLive.h"
 #include "events/EventQueries.h"
 #include "scenario/PlayerRecord.h"
@@ -16,7 +17,7 @@ static int32_t Mul(int32_t a,int32_t b){return (int32_t)((uint32_t)a*(uint32_t)b
 static const CityRecord *Player(const CitySummaryLive *c)
 {return c->players+(size_t)*c->currentPlayer;}
 static int32_t Font(const CitySummaryLive*c,int i){return c->g->fonts[i];}
-#define Good FontF94
+#define Good FontAlternate
 #define Normal FontHeading
 #define BAD FontHighlight
 static int32_t Dx(const CitySummaryLive*c){return Add(*c->g->textWidth,140);}
@@ -84,13 +85,13 @@ void CitySummaryDrawLive(const CitySummaryLive*c){
     Msg(c,9,e,f);if(v!=-1){Num(c,9,v,c->numberSuffix,f);Label(c,9,0x3d,0xa4,f,Dx(c));}
     int active=0,waiting=0,arrived=0;
     for(ScenarioEvent*t=ScenarioRequestNextActive(c->events,*c->eventCount,0);t;t=ScenarioRequestNextActive(c->events,*c->eventCount,t)){
-        if(t->itemRuntimeValue==0x25){if(EventRecordIsPendingRequest((const uint8_t*)t))active=1;if(t->state==RequestReceived)waiting=1;if(t->state==RequestTroopsReturn||t->state==RequestTroopsReturnTooLate)arrived=1;}}
+        if(t->itemRuntimeValue==0x25){if(EventRecordIsPendingRequest(t))active=1;if(t->state==RequestReceived)waiting=1;if(t->state==RequestTroopsReturn||t->state==RequestTroopsReturnTooLate)arrived=1;}}
     Heading(c,10);f=Font(c,Good);
     if(Player(c)->kingdomSoldiersPresent){e=0xae;f=Font(c,BAD);}else if(Player(c)->enemiesInCity){e=0xad;f=Font(c,BAD);}else if(MessageInvasionRunning(c->messages)){e=0xac;f=Font(c,BAD);}else if(arrived||waiting)e=0xb0;else if(active)e=0xaf;else e=Player(c)->soldiers>=0?0xab:0xaa;
     Label(c,10,0x3d,e,f,Dx(c));
     a=0;
     for(ScenarioEvent*t=ScenarioRequestNextActive(c->events,*c->eventCount,0);t;t=ScenarioRequestNextActive(c->events,*c->eventCount,t)){
-        if(EventRecordIsPendingRequest((const uint8_t*)t)){if(a>=5)break;if(t->itemRuntimeValue!=0)a++;}}
+        if(EventRecordIsPendingRequest(t)){if(a>=5)break;if(t->itemRuntimeValue!=0)a++;}}
     f=Font(c,Good);Heading(c,11);Msg(c,11,a==0?0xbb:a<=2?0xba:a<=4?0xb9:0xb8,f);
     Heading(c,12);v=Add(FloodManagerGetFloodQuality(c->flood,c->buildings,*c->osirisComplexId,*c->osirisComplexCount),19)/20;
     Msg(c,12,Add(v,0xc0),Font(c,v==0?BAD:v==1?Normal:Good));
@@ -182,16 +183,15 @@ int32_t CitySummaryAdviceLive(const CitySummaryLive *c,
         break;
     case 9:{
         uint8_t war=0,threat=0,enabled=0;
-        for(const uint8_t *q=requests->next(requests->userData,NULL);q!=NULL;
-            q=requests->next(requests->userData,q)){
-            const ScenarioEvent *const request=(const ScenarioEvent *)(const void *)q;
+        for(const ScenarioEvent *request=requests->next(requests->userData,NULL);request!=NULL;
+            request=requests->next(requests->userData,request)){
             const int16_t type=request->itemRuntimeValue;
             int16_t state;
-            if(type!=0x25) continue;
-            if(requests->isEnabled(requests->userData,q)) enabled=1;
+            if(type!=Flotsam) continue;
+            if(requests->isEnabled(requests->userData,request)) enabled=1;
             state=request->state;
-            if(state==5) threat=1;
-            if(state==6||state==7) war=1;
+            if(state==RequestReceived) threat=1;
+            if(state==RequestTroopsReturn||state==RequestTroopsReturnTooLate) war=1;
         }
         adv=AdvisorMilitary;
         if(Player(c)->kingdomSoldiersPresent!=0) e=0xb5;
@@ -203,11 +203,11 @@ int32_t CitySummaryAdviceLive(const CitySummaryLive *c,
         break;}
     case 10:{
         int32_t n=0;
-        for(const uint8_t *q=requests->next(requests->userData,NULL);q!=NULL;
-            q=requests->next(requests->userData,q)){
-            if(!requests->isEnabled(requests->userData,q)) continue;
+        for(const ScenarioEvent *request=requests->next(requests->userData,NULL);request!=NULL;
+            request=requests->next(requests->userData,request)){
+            if(!requests->isEnabled(requests->userData,request)) continue;
             if(n>=5) break;
-            const int16_t type=((const ScenarioEvent *)(const void *)q)->itemRuntimeValue;
+            const int16_t type=request->itemRuntimeValue;
             if(type!=0) ++n;
         }
         adv=AdvisorPolitical;

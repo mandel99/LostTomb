@@ -1,19 +1,14 @@
 #pragma once
 
+#include "scenario/SavedChunks.h"
 #include "scenario/SavedGameIo.h"
 #include "scenario/SavedHistory.h"
+#include "scenario/ScenarioMetadata.h"
 #include "scenario/MissionRecords.h"
 #include "scenario/SavedGameUpgrades.h"
 #include "runtime/GameFileUpgrade.h"
 #include "rendering/MonumentSceneData.h"
-
-enum { SavedSceneChunks = 181 };
-enum {
-    SavedSceneBuildingDamageGridChunk = 14,
-    SavedSceneElevationGridChunk = 17,
-    SavedSceneHeatGridChunk = 18,
-    SavedSceneBuildingTypeGridChunk = 168
-};
+#include "commerce/EmpireQueries.h"
 
 typedef struct SavedSceneMemory {
     void *userData;
@@ -36,14 +31,15 @@ typedef struct SavedSceneViews {
     CityRecord *players;
     int32_t *currentPlayer, *cityOrientation;
     int32_t *cameraX, *cameraY; /* 0x00BCA2BC/0x00BCA2C0, the city view's camera tile */
-    EditorRoute *routes;
-    UpgradeStorageRecord *storages;
-    UpgradeEmpireCityRecord *empireCities;
-    UpgradeEmpireObjectRecord *empireObjects;
+    EmpireRoute *routes;
+    BuildingStorageRecord *storages;
+    EmpireCityRecord *empireCities;
+    EmpireObjectRecord *empireObjects;
     SavedHistory *historySnapshots;
     FloodplainSettings *floodplainSettings;
     MonumentSpotAnimation *workSpots[4];
-    uint8_t *metadata, *gameIsReplay;
+    ScenarioMetadata *metadata;
+    uint8_t *gameIsReplay;
 } SavedSceneViews;
 
 typedef struct SavedSceneStorage {
@@ -53,7 +49,7 @@ typedef struct SavedSceneStorage {
     void *destinations[SavedSceneChunks];
     SettingsFile *settings;
     SavedSceneViews view;
-    /* Chunk 175 is the first 12 bytes of started, inside this live owner. */
+    /* ChunkMissionRecords is the first 12 bytes of started, inside this live owner. */
     MissionRecordsState missionRecords;
     /* Derived native global not serialized in the 181 payload slots. */
     uint8_t pyramidSpeedupActive;
@@ -65,6 +61,10 @@ typedef struct SavedSceneStorage {
  * CRT heap. The allocator must provide normal C allocation alignment.
  * Chunks 0..3 and 174 alias live settings. Headers 4..6 belong to the IO context
  * and are NULL until bind_reader. No serialized process pointer is followed. */
+/* The counter of the next name of a walker kind; slots count down from the
+   Egyptians (40) to the Bedouins (4) and the extra enemies (3 to 0). */
+int32_t *SavedSceneNameCounter(const SavedSceneStorage *s, uint32_t slot);
+
 int32_t SavedSceneStorageOpen(SavedSceneStorage *storage,
     SettingsFile *settings, const SavedSceneMemory *memory);
 

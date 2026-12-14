@@ -13,7 +13,7 @@ void WalkerReedGathererActionLive(const ReedGathererLive *c)
     WalkerRecord *w = &c->walkers[id];
     w->terrainUsage = TerrainUsagePreferRoads;
     w->isGhost = 0;
-    speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    speed = c->walkerTypes[w->type].speed;
     home = w->buildingId;
     if (home && c->buildings[home].state != WalkerStateAlive) {
         w->state = WalkerStateDead;

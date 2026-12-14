@@ -1,3 +1,5 @@
+#include "walker/WalkerActionIds.h"
+#include "map/TerrainFlags.h"
 #include "military/LegionOrders.h"
 #include "walker/WalkerMotionIds.h"
 #include "scenario/PlayerRecord.h"
@@ -20,8 +22,7 @@ _Static_assert(offsetof(WalkerRecord, actionState) == 0x38 &&
 enum {
     LegionGridStride = 228, 
     RouteAnyTile = -2, RouteLandAnyTile = -1, RouteLandTileLimit = 600,
-    EnemyStartDistance = 10000, EnemyMoveRings = 10,
-    TerrainBlockedLow = 0x4, TerrainBlockedHigh = 0x1200
+    EnemyStartDistance = 10000, EnemyMoveRings = 10
 };
 
 /* Buildings an invading army never chooses as its destination. */
@@ -92,7 +93,7 @@ int32_t FormationEnemyMoveTo(const LegionNativeContext *c,
                     const int32_t grid = row + xx + c->moveOffsets[k];
                     const uint32_t terrain = c->terrain[grid];
                     const int32_t walker = c->walkerGrid[grid];
-                    if ((terrain & TerrainBlockedLow) || (terrain & TerrainBlockedHigh) ||
+                    if ((terrain & TerrainFlagWater) || (terrain & (TerrainFlagElevation|TerrainFlagRubble)) ||
                         c->routingDistance[grid] <= 0)
                         break;
                     if (walker != 0 && c->walkers[walker].formationIndex != formationId)
@@ -302,12 +303,12 @@ void LegionOrderButtonBorrowed(const LegionOrderBorrowedState *s)
     int16_t order;
     if(mode==3){order=*f->order;if(order!=FormationLayoutMopUp)*f->previousOrder=order;}
     if(*f->kind==Charioteer &&
-        *OrderWalkerField(w,(uint32_t)(int32_t)f->walkers[0],w->actionState)==19 && mode!=1){
+        *OrderWalkerField(w,(uint32_t)(int32_t)f->walkers[0],w->actionState)==SoldierActionCharging && mode!=1){
         uint32_t selected=*s->currentWalkerId;
         for(uint32_t i=0;i<LegionWalkerCount;++i){
             const int32_t id=f->walkers[i];if(id==0)break;
             const uint32_t index=(uint32_t)id;
-            if(*OrderWalkerField(w,index,w->actionState)==4 ||
+            if(*OrderWalkerField(w,index,w->actionState)==WalkerActionDying ||
                 *f->disabled!=0 || *f->orderMode>1)continue;
             if(*f->orderMode==1){
                 if(s->formationId!=0)

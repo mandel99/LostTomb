@@ -3,11 +3,9 @@
 
 #include "core/StaticObjects.h"
 
-_Static_assert(sizeof(EditorToolImage) == 0x14, "native editor tool stride");
-
 void EditorToolGhostDraw(const EditorToolGhostContext *c)
 {
-    const EditorToolImage *t = &c->tools[*c->tool];
+    const BuildingTypeProperties *t = &c->tools[*c->tool];
     int32_t px, py;
 
     CityViewTileToPixel(c->view->state, c->view->projection, c->view->mapBounds,

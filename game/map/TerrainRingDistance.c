@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "map/Moisture.h"
 
 /* Native00486D30, clockwise rings. The logical upper bounds are inclusive,
@@ -22,7 +23,7 @@ int32_t MapNearestTerrainRing(MapSurfaceContext *c,
             }
             if(cx>=0 && cx<=c->map->width && cy>=0 && cy<=c->map->height){
                 const uint32_t flags=c->map->terrain[(uint32_t)offset+(uint32_t)cx];
-                if((flags&mask) && !(flags&0x80000u)){result=radius;break;}
+                if((flags&mask) && !(flags&TerrainFlagOutsideMap)){result=radius;break;}
             }
         }
         row=(int32_t)((uint32_t)row-228u);top=(int32_t)((uint32_t)top-1u);

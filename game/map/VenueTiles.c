@@ -1,3 +1,5 @@
+#include "assets/ImageGroups.h"
+#include "map/TerrainFlags.h"
 #include "map/VenueTiles.h"
 #include "building/BuildingTypeIds.h"
 
@@ -36,15 +38,15 @@ void MapBindVenueTiles(VenueTileContext *c,
     c->random=s->random;
     c->edges=s->edgeFlags;
     c->orientation=(uint32_t)*s->orientation;
-    c->skipImageA=s->groups[383].firstImage;
-    c->plazaImageBase=s->groups[361].firstImage;
-    c->skipImageB=s->groups[317].firstImage;
-    c->randomPlazaBase=s->groups[328].firstImage;
-    c->defaultVenueImage=s->groups[437].firstImage;
-    c->venueImageBase2x2=s->groups[381].firstImage;
-    c->venueImageBase3x3=s->groups[327].firstImage;
-    c->venueImageBase4x4=s->groups[319].firstImage;
-    c->venueImageBase5x5=s->groups[318].firstImage;
+    c->skipImageA=s->groups[ImageGroupBooth].firstImage;
+    c->plazaImageBase=s->groups[ImageGroupVenueRoad].firstImage;
+    c->skipImageB=s->groups[ImageGroupPavilion].firstImage;
+    c->randomPlazaBase=s->groups[ImageGroupGarden].firstImage;
+    c->defaultVenueImage=s->groups[ImageGroupPlazaTiles].firstImage;
+    c->venueImageBase2x2=s->groups[ImageGroupBoothStages].firstImage;
+    c->venueImageBase3x3=s->groups[ImageGroupBandstand].firstImage;
+    c->venueImageBase4x4=s->groups[ImageGroupPavilionStages].firstImage;
+    c->venueImageBase5x5=s->groups[ImageGroupFestivalSquare].firstImage;
     c->venueOffsets=venueOffsets;
 }
 
@@ -98,14 +100,14 @@ void MapAddVenuePlazaTiles(VenueTileContext *context,
                  oldImage == context->skipImageB)) continue;
 
             oldTerrain = context->terrain[offset];
-            terrain = (oldTerrain & 0x03052ec0u) | 8u;
+            terrain = (oldTerrain & (TerrainMaskKeptOnClear|TerrainFlagRoad)) | TerrainFlagBuilding;
             context->buildingIds[offset] = buildingId;
             context->terrain[offset] = terrain;
             context->buildingFootprints[offset] &= 0x60u;
 
-            if ((oldTerrain & 0x40u) == 0u &&
+            if ((oldTerrain & TerrainFlagRoad) == 0u &&
                 buildingType != FestivalSquare) {
-                context->terrain[offset] = terrain | 0x20u;
+                context->terrain[offset] = terrain | TerrainFlagGarden;
                 context->images[offset] = context->randomPlazaBase +
                     (context->random[offset] & 3u);
             } else {

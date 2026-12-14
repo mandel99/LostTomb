@@ -41,7 +41,7 @@ typedef struct EmpireMapLive {
     const int32_t *selectedRoute; /* 0x005D2A30 */
     const int32_t *empireTool; /* 0x00775928, EmpireEditorToolContext */
     EmpireObjectRecord *objects; /* 0x0077F748, 200 */
-    EmpireRouteRecord *routes; /* 0x00776FB0, 50 */
+    EmpireRoute *routes; /* 0x00776FB0, 50 */
     const EmpireCityRecord *cities; /* 0x0077DE00 */
     const SpriteImageRecordContext *images; /* 0x010D69F8 */
     EmpireEventMarker *markers; /* 0x00F535D0, 100 */

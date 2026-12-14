@@ -1,3 +1,4 @@
+#include "core/NativeFunctionIds.h"
 #include "platform/WindowsCityKeys.h"
 
 #define WIN32_LEAN_AND_MEAN
@@ -21,7 +22,6 @@
 #include "runtime/TextInputState.h"
 #include "scenario/MissionScene.h"
 #include "scenario/SavedGameInitialize.h"
-#include "scenario/SavedSceneNative.h"
 #include "building/TypeQueries.h"
 #include "map/ConstructionFootprint.h"
 #include "map/FertilityRefreshAll.h"
@@ -151,8 +151,7 @@ static void FocusNextLegion(void *data) /* 0x00416A20 */
     LegionFocusCycleContext c = {
         .currentWindow = keys.city.currentWindow,
         .focusedLegion = &keys.focusedLegion,
-        .legions = SavedSceneNativeSymbol(saved, SceneNativeFormations,
-            (uint32_t)(LegionRecordCount * sizeof(FormationRecord))),
+        .legions = saved->destinations[ChunkFormations],
         .gridStart = &geometry->gridStart, .view = &view,
         .focusX = &focusX, .focusY = &focusY,
         .redrawRequested = &h->graphics.redrawRequested};
@@ -327,7 +326,7 @@ void WindowsCityKeysBindLists(WindowsStartupDispatch *dispatch)
 
 static void HostStorageOrdersScroll(void *data) /* 0x0040C6B0 */
 {
-    WindowsCityUiRunInfoAction(data, 0x0040C6B0u);
+    WindowsCityUiRunInfoAction(data, ActionScrollOrders);
 }
 
 static void ToggleOrdersView(void *data) /* 0x0040C630 */
@@ -348,17 +347,17 @@ static int32_t HostStorageOrdersVisibleRows(void *data) /* 0x00502780 */
 
 static void TransportButton(void *data) /* 0x00406B40 */
 {
-    WindowsCityUiRunInfoAction(data, 0x00406B40u);
+    WindowsCityUiRunInfoAction(data, ActionTransportOrder);
 }
 
 static void TransportReturn(void *data) /* 0x00406E80 */
 {
-    WindowsCityUiRunInfoAction(data, 0x00406E80u);
+    WindowsCityUiRunInfoAction(data, ActionTransportReturn);
 }
 
 static void HostLegionOrderToggle(void *data) /* 0x00407110 */
 {
-    WindowsCityUiRunInfoAction(data, 0x00407110u);
+    WindowsCityUiRunInfoAction(data, ActionLegionToggle);
 }
 
 static void WarshipButton(void *data) /* 0x00406C90 */
@@ -446,11 +445,11 @@ void WindowsCityKeysUnitTarget(WindowsStartupHost *host, uint8_t window,
     else if (window == WindowWarshipCommand) UnitWarshipTargetInput(&u.units); /* 0x0040B830 */
 }
 
+enum { CityBookmarkBytes = 4 * 2 * sizeof(int32_t) }; /* four bookmarks of two DWORDs */
 static int32_t *CityBookmarks(void)
 {
     const SavedSceneStorage *const saved = MissionSceneStorage(keys.city.scene);
-    return saved != NULL ? SavedSceneNativeSymbol(saved,
-        SceneNativeCityBookmarks, 10u * sizeof(int32_t)) : NULL;
+    return saved != NULL ? saved->destinations[ChunkCityBookmarks] : NULL;
 }
 
 /* Ctrl+F1..F4: store the projected tile at the middle of the view. */
@@ -467,10 +466,10 @@ static void SetBookmark(void *data, int32_t bookmark) /* 0x00416B10 */
         .mapBaseX = *view->state->cameraX,          /* 0x00BCA2BC */
         .mapBaseY = *view->state->cameraY,          /* 0x00BCA2C0 */
         .mapValues = view->projection->cells};        /* 0x0070E494 */
-    memcpy(sample.sampledValues, bookmarks, sizeof sample.sampledValues);
+    memcpy(sample.sampledValues, bookmarks, CityBookmarkBytes);
     WindowSampleMapValue(&sample, bookmark);
     *keys.city.currentWindow = sample.currentWindow;
-    memcpy(bookmarks, sample.sampledValues, sizeof sample.sampledValues);
+    memcpy(bookmarks, sample.sampledValues, CityBookmarkBytes);
 }
 
 /* F1..F4: centre the view on a stored bookmark. */
@@ -632,8 +631,7 @@ void WindowsCityKeysBind(WindowsStartupHost *host,
     int32_t *const previous = MissionScenePreviousOverlay(city->scene);
     const SavedSceneStorage *const saved = MissionSceneStorage(city->scene);
     FormationRecord *const legions = saved != NULL ?
-        SavedSceneNativeSymbol(saved, SceneNativeFormations,
-            (uint32_t)(LegionRecordCount * sizeof(FormationRecord))) : NULL;
+        saved->destinations[ChunkFormations] : NULL;
     /* The map click's selected units and the building-info window cells;
        the key owner falls back to its own cells before they exist. */
     const WindowsUnitSelectionCells units =

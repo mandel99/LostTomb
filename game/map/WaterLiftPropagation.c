@@ -68,7 +68,7 @@ void WaterLiftPropagationRebuild(const WaterLiftContext *c,
         *c->workCursor = index + 1;
         b = Bld(c, c->workList[index]);
         if (b->numWorkers > 0 && b->waterAccessState != 0) {
-            o->markTerrain(o->userData, b->x, b->y, 2, 2, 0x1000000u);
+            o->markTerrain(o->userData, b->x, b->y, 2, 2, TerrainFlagIrrigated);
             limit = *c->workCount;
         }
     }
@@ -84,10 +84,10 @@ void WaterLiftPropagationRebuild(const WaterLiftContext *c,
             image += 2;
         }
         if (type == Well) {
-            o->setBuildingImage(o->userData, (uint16_t)id, b->x, b->y, 1, 1, image, 8);
+            o->setBuildingImage(o->userData, (uint16_t)id, b->x, b->y, 1, 1, image, TerrainFlagBuilding);
             o->markTerrain(o->userData, b->x, b->y, 1, 2, TerrainFlagWellAccess);
         } else {
-            o->setBuildingImage(o->userData, (uint16_t)id, b->x, b->y, 2, 2, image, 8);
+            o->setBuildingImage(o->userData, (uint16_t)id, b->x, b->y, 2, 2, image, TerrainFlagBuilding);
         }
         b->waterAccessState = 1;
     }

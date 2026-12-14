@@ -1,3 +1,4 @@
+#include "religion/GodIds.h"
 #include "ui/BuildingInfoContentLive.h"
 #include "commerce/ResourceIds.h"
 #include "walker/WalkerTypeIds.h"
@@ -486,7 +487,7 @@ __declspec(noinline) void InfoDrawWalker(const InfoWalkerContentContext *c,int32
         (w->widthBlocks-3)*16,122,0,w->x,w->y);
     const int32_t ownType=f->type;
     if(type==TradeCaravan||type==TradeShip||type==CaravanDonkey)f=TraderInfo(c,f,type);
-    else if((type>=EnemyArcher&&type<=Enemy53)||type==BedouinInfantry) {
+    else if((type>=EnemyArcher&&type<=EnemyEliteInfantry)||type==BedouinInfantry) {
         *u->textWidth=0;WalkerName(c,f,w->x+28);*u->textWidth=0;
         WalkerText(c,37,u->formations[f->formationIndex].enemyType+14,w->x+28,w->y+149,0);
     } else if(ownType==EnemyTransport||ownType==EnemyWarship||ownType==EgyptianWarship||ownType==EgyptianTransport) {
@@ -524,7 +525,7 @@ __declspec(noinline) void InfoDrawWalker(const InfoWalkerContentContext *c,int32
         WalkerPortrait(c,image);*u->textWidth=0;
         if(f->nameGroup>=0)WalkerText(c,f->nameGroup,f->nameId,w->x+90,w->y+108,1);
         *u->textWidth=0;
-        if(type==Priest&&BuildingGroupIndex(u->buildings,f->buildingId)==4)
+        if(type==Priest&&BuildingGroupIndex(u->buildings,f->buildingId)==Bast)
             WalkerText(c,59,38,w->x+92+*u->textWidth,w->y+139,0);
         else WalkerText(c,64,type,w->x+92+*u->textWidth,w->y+139,0);
         WalkerPhrase(c,f,phrase,160);

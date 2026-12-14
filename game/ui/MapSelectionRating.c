@@ -32,7 +32,7 @@ int32_t MapSelectionRating(
     /* The native reverse scan counts event records 1..count-1, not record 0. */
     if (input->eventCount > 0) {
         for (int32_t index = input->eventCount - 1; index > 0; --index) {
-            if (input->events[index].kind == 1) ++markedEventCount;
+            if (input->events[index].type == EventRequest) ++markedEventCount;
         }
     }
     if (markedEventCount > 5) {

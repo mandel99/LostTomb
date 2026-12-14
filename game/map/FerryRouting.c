@@ -40,10 +40,10 @@ uint32_t MapWaterTileNextTo(FerryMapContext *c,int32_t x,int32_t y,uint32_t size
         if(delta==0) return 0;
         const uint32_t at=tile+(uint32_t)delta;
         const uint32_t flags=c->terrain[at];
-        if((flags&4)!=0 && (flags&8)==0){
+        if((flags&TerrainFlagWater)!=0 && (flags&TerrainFlagBuilding)==0){
             *c->currentTile=at;
             MapAdjacentTerrainAny(c->adjacentFlags,c->terrain,
-                SignedBits(at),4);
+                SignedBits(at),TerrainFlagWater);
             if(MapAdjacentFlagsCount(c->adjacentFlags)>=8){
                 *c->resultX=SignedBits((uint32_t)c->ringXy[size*24+i][0]+(uint32_t)x);
                 *c->resultY=SignedBits((uint32_t)c->ringXy[size*24+i][1]+(uint32_t)y);
@@ -75,14 +75,14 @@ uint32_t MapFerryWaterDistances(FerryMapContext *c,int32_t x,int32_t y,int32_t e
             if(destination!=*c->activeTile && destination!=end){
                 if(c->waterCost[destination]==255) continue;
                 const uint32_t flags=c->terrain[destination];
-                if((flags&0x10000)!=0 || (flags&0x40)!=0) continue;
+                if((flags&TerrainFlagFloodplain)!=0 || (flags&TerrainFlagRoad)!=0) continue;
                 uint32_t j;
                 for(j=0;j<8;++j){
                     const uint32_t around=destination+(uint32_t)nearby[j];
                     const uint32_t adjacent=c->terrain[around];
-                    if((adjacent&0x40)!=0) break;
+                    if((adjacent&TerrainFlagRoad)!=0) break;
                     if(around==*c->activeTile || around==end) goto accept;
-                    if(c->waterCost[around]==255 || (adjacent&0x10000)!=0) break;
+                    if(c->waterCost[around]==255 || (adjacent&TerrainFlagFloodplain)!=0) break;
                 }
                 if(j<8) continue;
             }
@@ -159,15 +159,15 @@ void FerryUpdateTiles(FerryContext *f,int32_t building,uint8_t enabled,int32_t m
     uint32_t row=*c->origin+(uint32_t)startY*228,column=(uint32_t)startX;
     const uint8_t cost=enabled!=0?(marker==1?1:3):255;
     uint32_t tile=row+column,flags=c->terrain[tile];
-    if(enabled!=0){c->terrain[tile]=flags|0x40;c->landRouting[tile]=cost;}
-    else{c->landRouting[tile]=255;c->terrain[tile]=flags&~UINT32_C(0x40);}
+    if(enabled!=0){c->terrain[tile]=flags|TerrainFlagRoad;c->landRouting[tile]=cost;}
+    else{c->landRouting[tile]=255;c->terrain[tile]=flags&~TerrainFlagRoad;}
     for(int32_t i=0;i<count;++i){
         if(route[i]==0) row-=228;
         else if(route[i]==2) ++column;
         else if(route[i]==4) row+=228;
         else --column;
         tile=row+column;flags=c->terrain[tile];
-        c->terrain[tile]=enabled!=0?flags|0x40:flags&~UINT32_C(0x40);
+        c->terrain[tile]=enabled!=0?flags|TerrainFlagRoad:flags&~TerrainFlagRoad;
         c->landRouting[tile]=cost;
     }
 }

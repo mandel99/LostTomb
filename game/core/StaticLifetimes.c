@@ -2,6 +2,11 @@
 
 #include <string.h>
 
+enum StaticQuotedSettingsDataAddress {
+    QuotedSettingsRowsAddress = 0x005D9A2Cu,
+    QuotedSettingsTextAddress = 0x005D3010u
+};
+
 FileList *FileListDelete(CrtHeapAllocContext *heap,
     FileList *list, uint8_t flags)
 {
@@ -27,9 +32,9 @@ FileList *FileListDeleteThunk(CrtHeapAllocContext *heap,
 
 /* The eh vector constructor 0x00561441 runs 0x00445460 on every element; the
    registered destructor is only used on unwinding. */
-void EmpireRoutesStaticInit(EmpireRoute routes[EmpireRoutePoints])
+void EmpireRoutesStaticInit(EmpireRoute routes[EmpireRouteCount])
 {
-    for (int32_t i = 0; i < EmpireRoutePoints; ++i)
+    for (int32_t i = 0; i < EmpireRouteCount; ++i)
         EmpireRouteConstruct(&routes[i]);
 }
 
@@ -44,7 +49,8 @@ void EmpireRouteDestroy(CrtHeapAllocContext *heap, EmpireRoute *route)
 
 void StaticInitQuotedSettings(const StaticPoolOperations *ops, void *object)
 {
-    ops->constructQuotedSettings(ops->userData, object, 0x005d9a2cu, 0x005d3010u);
+    ops->constructQuotedSettings(ops->userData, object,
+        QuotedSettingsRowsAddress, QuotedSettingsTextAddress);
 }
 
 void StaticInitRepairQueues(const StaticPoolOperations *ops,

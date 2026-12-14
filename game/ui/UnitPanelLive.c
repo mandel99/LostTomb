@@ -1,3 +1,5 @@
+#include "walker/WalkerMotionIds.h"
+#include "walker/WalkerActionIds.h"
 #include "ui/UnitPanelLive.h"
 #include "military/ShipStatus.h"
 #include "walker/WalkerTypeIds.h"
@@ -127,12 +129,12 @@ void UnitPanelGreyRect(const UnitPanelLiveContext *c,
 }
 
 static int RepairAction(uint8_t action,int warship)
-{return action==(warship?13:11) || action==15;}
+{return action==(warship?WarshipActionReturningToDock:TransportShipActionSailingToDock) || action==WarshipActionDocked;}
 static int FallbackOrder(uint8_t action,int warship)
 {
-    if(action==20)return 0;
-    if(warship){if(action==23)return 1;if(action==10)return 2;if(action==13)return 3;}
-    else{if(action==10)return 1;if(action==12 || action==13)return 2;if(action==11)return 3;}
+    if(action==WarshipActionHoldingPosition)return 0;
+    if(warship){if(action==WarshipActionPatrolling)return 1;if(action==WarshipActionHunting)return 2;if(action==WarshipActionReturningToDock)return 3;}
+    else{if(action==TransportShipActionEvading)return 1;if(action==TransportShipActionSailingToLegion || action==TransportShipActionSailingToLanding)return 2;if(action==TransportShipActionSailingToDock)return 3;}
     return 4;
 }
 
@@ -175,8 +177,8 @@ static PercentageScaleStatus ShipOrders(const UnitPanelLiveContext *c,int32_t id
     const int32_t focus=*c->focusPrimary;
     if(focus==0){
         const uint8_t action=w->actionState;
-        if(warship)title=action==10?13:action==13?15:action==20?9:action==23?11:17;
-        else title=action==10?21:action==11?15:action==12?23:action==13?25:action==20?19:17;
+        if(warship)title=action==WarshipActionHunting?13:action==WarshipActionReturningToDock?15:action==WarshipActionHoldingPosition?9:action==WarshipActionPatrolling?11:17;
+        else title=action==TransportShipActionEvading?21:action==TransportShipActionSailingToDock?15:action==TransportShipActionSailingToLegion?23:action==TransportShipActionSailingToLanding?25:action==TransportShipActionHoldingPosition?19:17;
     }else if(warship)title=focus==1?9:focus==2?11:focus==3?13:focus==4?15:17;
     else title=focus==1?19:focus==2?21:focus==3?(w->hasLegionAboard!=0?25:23):focus==4?15:17;
     Label(c,&c->heading,184,title,Px(c,24),Py(c,236));

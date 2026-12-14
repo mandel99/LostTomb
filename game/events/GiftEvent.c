@@ -1,4 +1,5 @@
 /* Gift scenario events. */
+#include "commerce/ResourceIds.h"
 #include "events/GiftEvent.h"
 #include "scenario/PlayerRecord.h"
 
@@ -23,14 +24,14 @@ static void RoomPhrase(const ScenarioEvent *e, EventMessagePayload *p,
         }
     } else {
         p->unusedPhraseB = 5;
-        p->callerPhrases[0] = (uint16_t)((e->itemRuntimeValue == 0x24 ? 0x10d : 0x10b) - faction);
+        p->callerPhrases[0] = (uint16_t)((e->itemRuntimeValue == Deben ? 0x10d : 0x10b) - faction);
     }
 }
 
 static int32_t RoomFor(const GiftEventState *s, const GiftEventOperations *o,
     const ScenarioEvent *e)
 {
-    if (e->itemRuntimeValue == 0x24) {
+    if (e->itemRuntimeValue == Deben) {
         return e->amountRuntimeValue;
     }
     return o->storeCapacity(o->userData, *s->currentPlayer, e->itemRuntimeValue) / 100;
@@ -55,7 +56,7 @@ void GiftEventProcess(const GiftEventState *s,
         const int32_t amount = e->amountRuntimeValue;
         int32_t room;
         if (e->isActive == 0) {
-            if ((e->flags & 0x11u) != 0 || *s->year != e->yearRuntimeValue + *s->startYear
+            if ((e->flags & (EventFlagChainOnly | EventFlagByFavour)) != 0 || *s->year != e->yearRuntimeValue + *s->startYear
                     || *s->month != e->month) {
                 return;
             }
@@ -67,30 +68,30 @@ void GiftEventProcess(const GiftEventState *s,
             RoomPhrase(e, &payload, room, amount, 0x111, 0x10f);
             *s->eventPopup = 1;
             o->post(o->userData, MessageGift, e->id, &payload);
-            e->state = (int16_t)(2 - (payload.unusedPhraseB != 0));
+            e->state = (int16_t)(GiftStateOffered - (payload.unusedPhraseB != 0));
             return;
         }
         if (--e->monthsLeft > 0) {
             return;
         }
         room = RoomFor(s, o, e);
-        if (e->state == 2) {
+        if (e->state == GiftStateOffered) {
             RoomPhrase(e, &payload, room, amount, 0x111, 0x10f);
             *s->eventPopup = 1;
             o->post(o->userData, MessageGift, e->id, &payload);
-            e->state = (int16_t)(4 - (payload.unusedPhraseB != 0));
-        } else if (e->state == 4) {
+            e->state = (int16_t)(GiftStateReminded - (payload.unusedPhraseB != 0));
+        } else if (e->state == GiftStateReminded) {
             RoomPhrase(e, &payload, room, amount, 0x115, 0x113);
             *s->eventPopup = 1;
             o->post(o->userData, MessageGift, e->id, &payload);
-            e->state = payload.unusedPhraseB != 0 ? 5 : GiftStateTooLate;
+            e->state = payload.unusedPhraseB != 0 ? GiftStateLastNoticeAlternative : GiftStateTooLate;
         }
         return;
     }
     *s->eventPopup = 1;
     if (e->state == GiftStateAccepted) {
         payload.unusedPhraseA = (uint16_t)e->amountRuntimeValue;
-        if (e->itemRuntimeValue == 0x24) {
+        if (e->itemRuntimeValue == Deben) {
             CityRecord *p =
                 s->players + *s->currentPlayer;
             p->treasury = (int32_t)((uint32_t)p->treasury + (uint32_t)e->amountRuntimeValue);
@@ -119,5 +120,5 @@ void GiftEventProcess(const GiftEventState *s,
     }
     e->state = GiftStateFinished;
     e->isActive = 0;
-    e->flags |= 4u;
+    e->flags |= EventFlagFired;
 }

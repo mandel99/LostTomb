@@ -46,7 +46,7 @@ static int32_t AddRubbleTile(LifecycleContext *c, int32_t x, int32_t y, uint32_t
     const int32_t id = BuildingAllocate(c->allocation, *c->currentPlayer, BurningRuin, x, y, 0, 0);
     const BuildingRecord *b = &c->buildings[id];
     MapPlaceSurfaceSquare(c->surface, (uint16_t)id, b->x, b->y, 1, 1,
-        image ? image : RubbleImage(c, id), 8);
+        image ? image : RubbleImage(c, id), TerrainFlagBuilding);
     return id;
 }
 
@@ -207,7 +207,7 @@ __declspec(noinline) void BuildingDestroyByFire(LifecycleContext *c, int32_t bui
         b->size = 1;
         b->ruinHasPlague = origin;
         MapPlaceSurfaceSquare(c->surface, (uint16_t)buildingId, b->x, b->y, 1, 1,
-            smallHouse ? *c->houseRubbleImageBase : RubbleImage(c, buildingId), 8);
+            smallHouse ? *c->houseRubbleImageBase : RubbleImage(c, buildingId), TerrainFlagBuilding);
     } else {
         b->state = BuildingStateDeletedByGame;
     }

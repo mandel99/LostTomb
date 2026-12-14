@@ -11,7 +11,7 @@ typedef struct EmpireEditorInfoLive {
     const int32_t *imageCount; /* 126517C */
     SpriteImageRecordContext *images; /* 10D69F8 */
     const EmpireObjectRecord *objects; /* 0x0077F748 */
-    const EmpireRouteRecord *routes; /* 0x00776FB0 */
+    const EmpireRoute *routes; /* 0x00776FB0 */
     const uint8_t *alternateNames; /* 0x00E39088 */
     const int32_t *resourceImageBase; /* 0x00F571FC */
     int32_t *clipLeft, *clipRight, *clipTop, *clipBottom; /* 0x00D3B55C, 0x00D3B554, 0x00D3B558, 0x00D3B550 */

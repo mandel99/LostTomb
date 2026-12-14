@@ -1,3 +1,5 @@
+#include "walker/WalkerMotionIds.h"
+#include "walker/WalkerActionIds.h"
 #include "monuments/ProgressReports.h"
 #include "walker/WalkerTypeIds.h"
 #include "walker/WalkerStateIds.h"
@@ -117,10 +119,10 @@ uint8_t PyramidLinkedWorkerActive(
     uint32_t state;
     if (walker->state == WalkerStateUnused || walker->type != Laborer) return 0;
     state = walker->actionState;
-    if (state == 6 || state == 7) state = walker->actionStateBeforeWait;
+    if (state == WalkerActionOnFerry || state == WalkerActionWaitingForFerry) state = walker->actionStateBeforeWait;
     switch (state) {
-    case 15: case 16: case 17: case 30:
-    case 18: case 19: case 29: case 20:
+    case LaborerActionGoingToStorage: case LaborerActionAtStorage: case LaborerActionHaulingToPyramid: case LaborerActionWaitingForTeam:
+    case LaborerActionWaitingForMason: case LaborerActionOnPyramidRamp: case LaborerActionResting: case LaborerActionTravellingOnPyramid:
         return walker->leadingWalkerId == ownerId;
     default:
         return 0;

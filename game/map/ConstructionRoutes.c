@@ -42,7 +42,7 @@ uint32_t MapAdjacentRoadCount(const ConstructionRouteQueries *c,
 uint8_t MapRoadHasCrossing(const uint32_t *terrain,int32_t tile)
 {
     return (uint8_t)MapDiagonalPairHasMask(terrain,tile,
-        UINT32_C(0x08000040));
+        TerrainFlagRoad|TerrainFlagSubmergedRoad);
 }
 
 uint32_t MapCanPlaceRoadOnCanalObject(
@@ -77,7 +77,7 @@ uint32_t MapCanPlaceCanalOnRoad(
     const uint32_t flags=c->terrain[tile];
     uint32_t image;
     volatile int32_t base;
-    if(flags&0x10000u){image=(uint32_t)c->imageIds[tile];base=*c->floodplainRoadImage;}
+    if(flags&TerrainFlagFloodplain){image=(uint32_t)c->imageIds[tile];base=*c->floodplainRoadImage;}
     else if(c->propertyFlags[tile]&128u){
         image=(uint32_t)c->imageIds[tile];base=*c->plazaRoadImage;
         if(SignedBits(image-(uint32_t)base)>=3) return 0;
@@ -128,22 +128,22 @@ uint32_t MapConstructionDistances(const ConstructionRouteContext *c,
     uint32_t tile=(uint32_t)*c->mapOrigin+(uint32_t)y*228u+(uint32_t)x;
     *c->start=tile;
     uint32_t flags=q->terrain[tile];
-    uint32_t rejected=(flags&UINT32_C(0x12040011))!=0;
+    uint32_t rejected=(flags&TerrainMaskLandRouteBlocked)!=0;
     if(!rejected) rejected=c->routing[tile]==255;
-    if(!rejected && (flags&256u)){
+    if(!rejected && (flags&TerrainFlagCanal)){
         rejected=RoadUnder(q,tile)==0;tile=*c->start;
     }
     if(rejected){
         if(mode==0) return 0;
-        if(!(flags&256u)){
-            if(!(flags&8u)) return 0;
+        if(!(flags&TerrainFlagCanal)){
+            if(!(flags&TerrainFlagBuilding)) return 0;
             const int32_t id=q->buildingIds[tile];
             const int16_t type=q->buildings[id].buildingType;
             if(type!=WaterLift && type!=Roadblock) return 0;
         }
     }
     if(c->routing[tile]==2) return 0;
-    if((flags&256u) && mode==0){
+    if((flags&TerrainFlagCanal) && mode==0){
         if(RoadUnder(q,tile)==0) return 0;
         tile=*c->start;
     }
@@ -151,7 +151,7 @@ uint32_t MapConstructionDistances(const ConstructionRouteContext *c,
         if(mode!=0 || MapCanPlaceRoadOnCanalObject(q,tile)==0) return 0;
         tile=*c->start;
     }
-    if((flags&64u) && mode!=0 && MapCanPlaceCanalOnRoad(q,tile)==0) return 0;
+    if((flags&TerrainFlagRoad) && mode!=0 && MapCanPlaceCanalOnRoad(q,tile)==0) return 0;
     *c->calls+=1u;
     MemoryFillBytes((uint32_t *)(void *)c->marks,0xcb10,0);
     c->distances[*c->start]=1;c->queue[0]=*c->start;*c->head=0;*c->tail=1;
@@ -164,7 +164,7 @@ uint32_t MapConstructionDistances(const ConstructionRouteContext *c,
             if(c->distances[next]!=0) continue;
             flags=q->terrain[next];
             uint32_t blocked=0;
-            if((flags&256u) && RoadUnder(q,next)){
+            if((flags&TerrainFlagCanal) && RoadUnder(q,next)){
                 if(mode==0 && RoadUnder(q,next)==0){
                     c->distances[next]=UINT32_MAX;blocked=1;
                 }
@@ -178,8 +178,8 @@ uint32_t MapConstructionDistances(const ConstructionRouteContext *c,
                 }else if(cost==2 || cost==255) blocked=1;
                 else {
                     flags=q->terrain[next];
-                    if(flags&UINT32_C(0x12040011)) blocked=1;
-                    else if((flags&8u) && (cost!=(d==0?250:252) || mode!=1)) blocked=1;
+                    if(flags&TerrainMaskLandRouteBlocked) blocked=1;
+                    else if((flags&TerrainFlagBuilding) && (cost!=(d==0?250:252) || mode!=1)) blocked=1;
                 }
             }
             if((q->terrain[next]&TerrainFlagRoad) && mode!=0 && MapCanPlaceCanalOnRoad(q,next)==0){

@@ -74,7 +74,7 @@ void SavedGameInitialize(SavedGameInitializeContext *c)
     *c->healthRecomputeDistances = 1;
     RunRange(c, InitEmpireImages, InitEmpireCityImages);
     *c->warshipWharfCount = ops->countWarshipWharves(ops->userData);
-    RunRange(c, InitRepairGranaries, InitFindD1Anchor);
+    RunRange(c, InitRepairGranaries, InitFindFestivalSquareAnchor);
     if (*c->scenarioMode != 0) *c->tutorialCounter = 0;
     *c->fileVersion = 0xa0;
     RunRange(c, InitExportKeep, InitFerryPassengers);

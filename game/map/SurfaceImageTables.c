@@ -20,7 +20,7 @@ const SurfaceImageTables surfaceImageInitialTables={
         {{0,2,0,2,0,2,0,2},{24,24,24,24},0,1,{0},0},
         {{2,2,2,2,2,2,2,2},{24,24,24,24},0,1,{0},0},
     },
-    .terrain4000={
+    .wallImages={
         {{1,2,1,2,1,2,1,2},{26,26,26,26},0,1,{0},0},
         {{1,2,1,2,1,2,0,2},{15,10,5,16},0,1,{0},0},
         {{0,2,1,2,1,2,1,2},{16,15,10,5},0,1,{0},0},
@@ -70,7 +70,7 @@ const SurfaceImageTables surfaceImageInitialTables={
         {{0,0,0,0,0,0,0,0},{0,0,0,0},0,1,{0},0},
         {{0,0,0,0,0,0,0,0},{0,0,0,0},0,0,{0},0},
     },
-    .terrain4000Flood={
+    .wallFloodImages={
         {{1,2,0,2,0,2,0,2},{16,15,10,5},0,1,{0},0},
         {{0,2,1,2,0,2,0,2},{5,16,15,10},0,1,{0},0},
         {{0,2,0,2,1,2,0,2},{10,5,16,15},0,1,{0},0},
@@ -520,8 +520,8 @@ void MapSurfaceBindImageTables(MapSurfaceContext *context,
     SurfaceImageTables *tables)
 {
     context->faultContext=tables->fault;
-    context->canalContext=tables->terrain4000;
-    context->floodCanalContext=tables->terrain4000Flood;
+    context->canalContext=tables->wallImages;
+    context->floodCanalContext=tables->wallFloodImages;
     context->floodplainEdges=tables->floodplain;
     context->channelContext=tables->channel;
     context->waterContext=tables->water;

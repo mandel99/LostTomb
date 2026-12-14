@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "rendering/Minimap.h"
 #include "assets/SpritePixelConversion.h"
 #include "rendering/OverlayIds.h"
@@ -13,7 +14,7 @@ static int32_t TerrainImage(const Minimap *c,uint32_t f,uint8_t r,uint8_t extra)
     if(f&4u) return Add(*c->rock,r&3);
     if(f&0x11u) return Add(*c->trees,r&3);
     if(f&2u) return Add(*c->water,r&3);
-    if(f&0x2000000u) return Add(*c->terrain02000000Image,r&3);
+    if(f&0x2000000u) return Add(*c->duneImage,r&3);
     if(f&0x200u) return Add(*c->water,r&3);
     if(f&0x40000040u) return *c->building;
     if(f&0x100u) return *c->garden;
@@ -55,7 +56,7 @@ void MinimapDraw(Minimap *c,int32_t x,int32_t y,int32_t width,int32_t height)
             c->tile=(uint32_t)c->projection->cells[c->scanY*231+c->scanX];
             if((int32_t)c->tile>=0x0fff0000) goto black;
             const uint32_t flags=c->terrain[c->tile];
-            if(flags&0x80000u) goto black;
+            if(flags&TerrainFlagOutsideMap) goto black;
             if(!*c->showAll && (c->scanX<*c->view->visibleMinimumX || c->scanY<*c->view->visibleMinimumY ||
                 c->scanX>*c->view->visibleMaximumX || c->scanY>(int32_t)(((uint32_t)*c->view->visibleMaximumY-1u)&0xfffeu))) goto black;
             const int32_t building=c->buildings[c->tile],walker=c->walkers[c->tile];
@@ -72,11 +73,11 @@ void MinimapDraw(Minimap *c,int32_t x,int32_t y,int32_t width,int32_t height)
                 continue;
             }
             int32_t image;
-            if((flags&8u)!=0 && building!=0) {
+            if((flags&TerrainFlagBuilding)!=0 && building!=0) {
                 if((c->edges[c->tile]&0x40u)==0 || outside) continue;
                 if(c->drawBuilding(c->buildingUserData!=0?c->buildingUserData:c->userData,building,sx,sy)) continue;
-                image=Add(*c->special,(flags&0x10000000u)?55:60);
-            } else if((flags&0xc04000u)!=0 && *c->overlay==OverlayCityDefenses) image=Add(*c->overlayImage,5);
+                image=Add(*c->special,(flags&TerrainFlagMonumentSite)?55:60);
+            } else if((flags&TerrainMaskAnyWall)!=0 && *c->overlay==OverlayCityDefenses) image=Add(*c->overlayImage,5);
             else {
                 if(outside) continue;
                 image=TerrainImage(c,flags,c->random[c->tile],c->extra[c->tile]);

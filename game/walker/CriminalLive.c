@@ -79,7 +79,7 @@ void WalkerThiefActionLive(const ThiefLive *c)
     CityRecord *p;
     w->terrainUsage = TerrainUsageRoads;
     w->cartImageId = 0;
-    speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    speed = c->walkerTypes[w->type].speed;
     if (++w->animationFrame >= ThiefFrames) w->animationFrame = 0;
     switch (w->actionState) {
     case WalkerActionDying: c->corpseTick(c->userData, id); break;
@@ -188,7 +188,7 @@ void WalkerTombRobberActionLive(const TombRobberLive *c)
     WalkerRecord *w = &c->walkers[id];
     w->terrainUsage = RobberTerrainUsage;
     w->cartImageId = 0;
-    speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    speed = c->walkerTypes[w->type].speed;
     if (++w->animationFrame >= ThiefFrames) w->animationFrame = 0;
     switch (w->actionState) {
     case WalkerActionDying:

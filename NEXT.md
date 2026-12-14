@@ -1180,7 +1180,7 @@ so a dropdown that was on screen when the dialog opened stays behind it.
 
 ## Navy advisor page (3), blocked
 
-Page 3 has no advisor tab. Its body needs `water_tile_next_to` 0x004806C0, which takes the ferry map context the host does not expose; crew/hull text (0x0050FC10/0x0050FC70) need only the walker pool, and the nth ship is `WalkerNthActivePlayerType78`. Pinned rects 5C50F8/5C5114, ship image F56694, water cells D3B4E4/E0.
+Page 3 has no advisor tab. Its body needs `water_tile_next_to` 0x004806C0, which takes the ferry map context the host does not expose; crew/hull text (0x0050FC10/0x0050FC70) need only the walker pool, and the nth ship is `WalkerNthActivePlayerWarship`. Pinned rects 5C50F8/5C5114, ship image F56694, water cells D3B4E4/E0.
 
 ## Plan: everything still missing behind the advisor window (2026-12-03)
 

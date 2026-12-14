@@ -52,11 +52,11 @@ next:
  b->buildingType=(uint16_t)kind;b->size=(c->definitions[kind].size);
  serial=(*c->nextSerial);b->serialNumber=(uint16_t)serial;b->houseSentiment=50;b->distanceFromEntry=0;(*c->nextSerial)=serial+1u;
  b->houseSize=0;type=b->buildingType;
- if(type>=10&&type<=HouseSpaciousApartment)b->houseSize=1;
- else if(type>=20&&type<=HouseFancyResidence)b->houseSize=2;
- else if(type>=24&&type<=HouseStatelyManor)b->houseSize=3;
- else if(type>=28&&type<=HousePalatialEstate)b->houseSize=4;
- type=b->buildingType;b->subtype=(type>=10&&type<=HousePalatialEstate)?(uint16_t)(kind-10u):WorkshopInputNone;
+ if(type>=HouseCrudeHut&&type<=HouseSpaciousApartment)b->houseSize=1;
+ else if(type>=HouseCommonResidence&&type<=HouseFancyResidence)b->houseSize=2;
+ else if(type>=HouseCommonManor&&type<=HouseStatelyManor)b->houseSize=3;
+ else if(type>=HouseModestEstate&&type<=HousePalatialEstate)b->houseSize=4;
+ type=b->buildingType;b->subtype=(type>=HouseCrudeHut&&type<=HousePalatialEstate)?(uint16_t)(kind-HouseCrudeHut):WorkshopInputNone;
  b->secondaryResourceModel=WorkshopInputNone;
  if(b->houseSize){
   b->houseCrimeRisk=(c->houseModels[b->subtype].crimeBase);
@@ -64,7 +64,7 @@ next:
  }else b->houseCrimeRisk=0;
  type=b->buildingType;
  if((type>=ShrineOsiris&&type<=ShrineGod9)||type==GatehouseUp)b->orientation=(uint8_t)(*c->rotation);
- else if(type>=41&&type<=LargeStatue){
+ else if(type>=SmallStatue&&type<=LargeStatue){
   value=(*c->rotation);Angle=(uint32_t)((int32_t)value%4);quarter=(uint32_t)((int32_t)(value+4u)/4);
   if((int32_t)quarter>=4)quarter=0;
   value=(uint32_t)((int32_t)(*c->surface->orientation)/2)+quarter+1u;if((int32_t)value>=4)value-=4u;

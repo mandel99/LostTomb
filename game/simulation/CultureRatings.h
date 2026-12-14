@@ -23,7 +23,7 @@ void CityRatingsCultureBonus(
 void CityRatingsReduceProsperityAfterBailout(
     int32_t *prosperity, int32_t *explanation);
 void CityRatingsPeaceExplanation(
-    int32_t condition8, int32_t condition7, int32_t condition6,
+    int32_t enemiesInCity, int32_t kingdomSoldiersPresent, int32_t rioters,
     int32_t peaceRating, int32_t *explanation);
 void CityRatingsKingdomClearYearly(
     int32_t *value0, int32_t *value1, int32_t *value2,
@@ -63,9 +63,9 @@ typedef struct KingdomExplanationContext {
     const int32_t *milestonePenalty;       /* 0x00EA5DF4 */
     const int32_t *kingdomChange;          /* 0x00EA5E00 */
     int32_t *kingdomExplanation;           /* 0x00EA5CB0 */
-    const int32_t *peaceCondition8;       /* 0x00EA5EA4 */
-    const int32_t *peaceCondition7;       /* 0x00EA5EB4 */
-    const int32_t *peaceCondition6;       /* 0x00EA5C9C */
+    const int32_t *enemiesInCity;       /* 0x00EA5EA4 */
+    const int32_t *kingdomSoldiersPresent;       /* 0x00EA5EB4 */
+    const int32_t *rioters;       /* 0x00EA5C9C */
     const int32_t *peaceRating;            /* 0x00EA5B4C */
     int32_t *peaceExplanation;             /* 0x00EA5CB4 */
 } KingdomExplanationContext;

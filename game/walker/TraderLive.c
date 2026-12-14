@@ -32,7 +32,7 @@ static WalkerRecord *Current(const TraderWalkerLive *c)
 
 static int32_t WalkSpeed(const TraderWalkerLive *c, const WalkerRecord *w)
 {
-    return WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    return c->walkerTypes[w->type].speed;
 }
 
 static void LeaveCity(const TraderWalkerLive *c, WalkerRecord *w)
@@ -526,7 +526,7 @@ void WalkerTradeShipActionLive(const TradeShipLive *c) /* 0x00491A90 */
 {
     const int32_t id = *c->currentWalker;
     WalkerRecord *w = Ship(c);
-    const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    const int32_t speed = c->walkerTypes[w->type].speed;
     const int32_t dock = w->entertainmentBuildingId;
     int moving = 1, swept;
     int32_t dir;
@@ -769,7 +769,7 @@ void WalkerDockPusherActionLive(const DockPusherLive *c) /* 0x00494F70 */
 {
     const int32_t id = *c->currentWalker;
     WalkerRecord *w = Pusher(c);
-    const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    const int32_t speed = c->walkerTypes[w->type].speed;
     const int32_t dockId = w->buildingId;
     BuildingRecord *dock = &c->buildings[dockId];
     int32_t dir;

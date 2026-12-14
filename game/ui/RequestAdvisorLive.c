@@ -25,7 +25,7 @@ static void DrawRoute(const RequestAdvisorLive*c,const ScenarioEvent*e,int32_t r
     int32_t months=c->monthsUntilDue(c->user,e);
     RequestBorder(c,row);
     int32_t route=e->routeRuntimeValue;
-    int sea=route>=0&&route<50&&c->routeRecords[route*0x144]==2;
+    int sea=route>=0&&route<50&&c->routes[route].kind==EmpireRouteSea;
     c->draw->sprite(c->draw->userData,Add(*c->routeImageBase,sea),X(c,0x32),Y(c,row+0x6a));
     *c->g.textWidth=0;
     Text(c,0x34,sea?0x50:0x48,X(c,0x50),Y(c,row+0x66),FontHeading);

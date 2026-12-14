@@ -1,4 +1,5 @@
 /* Tile-mask previews: four checked squares and the sun temple footprint. */
+#include "map/TerrainFlags.h"
 #include "rendering/ConstructionGhostParts.h"
 #include "map/OrientationIds.h"
 
@@ -38,7 +39,7 @@ void GhostDrawSquares(const GhostPartsContext *c, int32_t x, int32_t y,
                 uint32_t mask = MaskFree;
                 Project(c, tx, ty, &px, &py);
                 if (((uint8_t)q->onRoad == 0 ||
-                        MapEmptyRectangleFits(c->surface, tx, ty, 1, 1, 0x40, 0, 0) != 0) &&
+                        MapEmptyRectangleFits(c->surface, tx, ty, 1, 1, TerrainFlagRoad, 0, 0) != 0) &&
                         MapEmptyRectangleFits(c->surface, tx, ty, 1, 1, -1, 0, 0) == 0) {
                     mask = 0xfffff863u;
                 }

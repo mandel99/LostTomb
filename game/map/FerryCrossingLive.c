@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "map/FerryCrossingLive.h"
 #include "walker/WalkerMotionIds.h"
 void FerryScanCrossing(const FerryCrossingContext *c, int32_t x, int32_t y)
@@ -27,14 +28,14 @@ void FerryScanCrossing(const FerryCrossingContext *c, int32_t x, int32_t y)
         /* Native probes one tile beyond the retained endpoint. */
         uint32_t probe = cell + (uint32_t)step;
         uint32_t flags = c->terrain[probe];
-        if ((flags & 1u) || c->obstruction[probe]) break;
-        if (!(flags & 4u)) {
+        if ((flags & TerrainFlagTree) || c->obstruction[probe]) break;
+        if (!(flags & TerrainFlagWater)) {
             *c->length = distance;
             *c->endpoint = cell;
             *c->length = 40;
             return;
         }
-        if (*c->restrictWater && (flags & 0x48u)) break;
+        if (*c->restrictWater && (flags & (TerrainFlagBuilding|TerrainFlagRoad))) break;
     }
     *c->length = distance;
 }

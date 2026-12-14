@@ -45,5 +45,5 @@ void ScenarioSettingsDraw(const ScenarioSettingsState *s,
         o->image(o->userData, *s->briefImage + *s->briefImages, x + 0x14, y + 0xf0);
         return;
     }
-    o->image(o->userData, *s->briefImage - 0x13 + *s->briefImages19, x + 0x14, y + 0xf0);
+    o->image(o->userData, *s->briefImage - 0x13 + *s->laterBriefImages, x + 0x14, y + 0xf0);
 }

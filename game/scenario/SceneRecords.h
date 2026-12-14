@@ -1,5 +1,6 @@
 #pragma once
 
+#include "building/BuildingTypeProperties.h"
 #include "scenario/SavedGameInitialize.h"
 #include "map/SceneGrid.h"
 #include "map/TileAdjacency.h"
@@ -23,7 +24,7 @@ typedef struct SceneRecords {
     const FerryPathRecord *ferryPaths; /* 50 records */
     int32_t *highestBuilding, *highestBuildingEver, *highestStorage;
     int32_t *anchorX, *anchorY, *activeTransportCount;
-    const int32_t *buildingProperties;
+    const BuildingTypeProperties *buildingProperties;
     int32_t *constructionSize;
     BuildingConstructionAddToMapContext addBuildingToMap;
     void *constructionUserData;

@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "simulation/FloodBuild.h"
 #include "map/TileAdjacency.h"
 #include "core/MemoryFill.h"
@@ -41,18 +42,18 @@ void FloodsBuild(FloodBuildContext *c,
                 if (visited[tile] != 0) continue;
                 const uint8_t water = (uint8_t)((c->map->terrain[tile] >> 16) & 1u);
                 const int32_t neighbors = MapTerrainCountNeighboursWith(
-                    c->map->terrain, UINT32_C(0x10000), tile);
+                    c->map->terrain, TerrainFlagFloodplain, tile);
                 if (water == 0 && neighbors == 0) continue;
                 const int32_t adjacent = MapTerrainCountNeighboursMatching(
-                    c->map->terrain, 4, UINT32_C(0x90000), tile);
+                    c->map->terrain, TerrainFlagWater, TerrainFlagFloodplain|TerrainFlagOutsideMap, tile);
                 if (adjacent + neighbors == 8 &&
-                    (c->map->terrain[tile] & UINT32_C(0x10004)) == 4) continue;
+                    (c->map->terrain[tile] & (TerrainFlagWater|TerrainFlagFloodplain)) == TerrainFlagWater) continue;
                 int32_t group = 30;
                 if (adjacent == 0) {
                     group = 0;
                     for (int32_t k = 0; k < 8; ++k) {
                         const int32_t neighbor = Add(tile, offsets[k]);
-                        if ((c->map->terrain[neighbor] & UINT32_C(0x10000)) == 0)
+                        if ((c->map->terrain[neighbor] & TerrainFlagFloodplain) == 0)
                             continue;
                         const int32_t label = visited[neighbor];
                         if (label > group && (label == 1 || label != pass)) {
@@ -63,7 +64,7 @@ void FloodsBuild(FloodBuildContext *c,
                     if (group == 0) continue;
                 }
                 c->map->terrain[tile] =
-                    (c->map->terrain[tile] & UINT32_C(0xfdfbf7ff)) | UINT32_C(0x80);
+                    (c->map->terrain[tile] & ~(uint32_t)(TerrainFlagMeadow|TerrainFlagMarshland|TerrainFlagDune)) | TerrainFlagGroundwater;
                 MapRefreshSurroundingEmpty(c->surface, x, y, 1);
                 visited[tile] = (uint8_t)group;
                 c->tiles[tile] = ops->insert(ops->userData, &c->lists[group - 1],

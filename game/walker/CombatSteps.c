@@ -60,7 +60,7 @@ void WalkerMeleeTick(const WalkerMeleeContext *context,int32_t id)
     tick=(uint8_t)(a->combatDelay+1u);a->combatDelay=tick;
     if(tick<24)return;
     target=a->opponentId;t=&c->walkers[target];targetFormation=t->formationIndex;
-    kind=c->properties[t->type].category;a->combatDelay=(uint8_t)(kind==Immigrant||kind==4?12:0);
+    kind=c->properties[t->type].category;a->combatDelay=(uint8_t)(kind==WalkerCategoryCitizen||kind==WalkerCategoryCriminal?12:0);
     FormationRecord *af=&c->formations[formation],*tf;
     bonus=(uint32_t)t->owner==(uint32_t)*c->currentPlayer?((int32_t)af->strength+10)/20:0;
     attack=c->properties[a->type].attack;

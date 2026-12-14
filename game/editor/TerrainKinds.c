@@ -12,14 +12,18 @@ void EditorTerrainSetRockKind(
         (uint32_t)y * EditorGridWidth + (uint32_t)x;
     const uint32_t terrain = state->terrain[offset];
     *state->currentGridOffset = offset;
-    if ((terrain & UINT32_C(0x20300002)) == kind) {
+    if ((terrain & TerrainMaskAnyRock) == kind) {
         *state->sameKind = 1;
         return;
     }
     *state->changedKind = 1;
     state->terrain[offset] =
-        ((terrain & UINT32_C(0xdfcffffd)) | kind) & UINT32_C(0xb9faf682);
+        ((terrain & ~TerrainMaskAnyRock) | kind) & (~TerrainMaskSurfaceKinds|TerrainMaskAnyRock);
 }
+
+/* What a road or an irrigation ditch leaves of the tile under it. */
+#define EditorMaskKeptUnderRoad (~TerrainMaskSurfaceKinds|(uint32_t)(TerrainFlagRoad| \
+    TerrainFlagCanal|TerrainFlagFloodplain|TerrainFlagMonumentFloor))
 
 #define DEFINE_TERRAIN_SETTER(name, bit, clearMask) \
 void name(EditorTerrainKindState *state, int32_t x, int32_t y) \
@@ -35,17 +39,18 @@ void name(EditorTerrainKindState *state, int32_t x, int32_t y) \
 /* Complete C translations of Pharaoh.exe 0x004779F0, 0x00477AB0,
  * 0x00477B10, 0x00477B70, 0x00477C80 and 0x00477CE0. */
 DEFINE_TERRAIN_SETTER(EditorTerrainSetTree,
-    UINT32_C(1), UINT32_C(0x99caf681))
+    TerrainFlagTree, ~TerrainMaskSurfaceKinds|TerrainFlagTree)
 DEFINE_TERRAIN_SETTER(EditorTerrainSetDune,
-    UINT32_C(0x2000000), UINT32_C(0x9bcbf680))
+    TerrainFlagDune,
+    ~TerrainMaskSurfaceKinds|TerrainFlagFloodplain|TerrainFlagDune)
 DEFINE_TERRAIN_SETTER(EditorTerrainSetMeadow,
-    UINT32_C(0x800), UINT32_C(0x99cafe80))
+    TerrainFlagMeadow, ~TerrainMaskSurfaceKinds|TerrainFlagMeadow)
 DEFINE_TERRAIN_SETTER(EditorTerrainSetMarshland,
-    UINT32_C(0x40000), UINT32_C(0x99cef680))
+    TerrainFlagMarshland, ~TerrainMaskSurfaceKinds|TerrainFlagMarshland)
 DEFINE_TERRAIN_SETTER(EditorTerrainSetRoad,
-    UINT32_C(0x40), UINT32_C(0xd9cbf7c0))
+    TerrainFlagRoad, EditorMaskKeptUnderRoad)
 DEFINE_TERRAIN_SETTER(EditorTerrainSetCanal,
-    UINT32_C(0x100), UINT32_C(0xd9cbf7c0))
+    TerrainFlagCanal, EditorMaskKeptUnderRoad)
 
 /* Complete C translation of Pharaoh.exe 0x00477C20. */
 void EditorTerrainSetWater(
@@ -61,5 +66,5 @@ void EditorTerrainSetWater(
         return;
     }
     *state->changedKind = 1;
-    state->terrain[offset] = (state->terrain[offset] & UINT32_C(0x9dcaf784)) | 4u;
+    state->terrain[offset] = (state->terrain[offset] & (~TerrainMaskSurfaceKinds|TerrainFlagWater|TerrainFlagCanal|TerrainFlagDeepWater)) | TerrainFlagWater;
 }

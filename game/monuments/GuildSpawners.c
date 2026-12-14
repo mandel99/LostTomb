@@ -31,7 +31,7 @@ static int32_t AllowedWalkers(GuildSpawnContext *c, BuildingRecord *b, int32_t i
     if (b->housesCovered <= 0x32)
         c->spawnFloodplainWalker(c->user, id);
     pct = ScaleValueToPercent(b->numWorkers,
-        ((const BuildingModelRecord *)(const void *)c->models)[b->buildingType].laborers).value;
+        c->models[b->buildingType].laborers).value;
     if (pct >= 100) return 4;
     if (pct >= 0x4b) return 3;
     if (pct >= 0x32) return 2;
@@ -113,12 +113,12 @@ static void SpawnSimple(GuildSpawnContext *c, int32_t buildingId, int32_t type,
         b->storedAmount = 0;
 }
 
-void GuildSpawnWalker51(GuildSpawnContext *c, int32_t buildingId)
+void GuildSpawnStonemason(GuildSpawnContext *c, int32_t buildingId)
 {
     SpawnSimple(c, buildingId, StoneMason, 0);
 }
 
-void GuildSpawnWalker50(GuildSpawnContext *c, int32_t buildingId)
+void GuildSpawnBricklayer(GuildSpawnContext *c, int32_t buildingId)
 {
     SpawnSimple(c, buildingId, Bricklayer, 1);
 }

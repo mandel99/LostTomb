@@ -1,3 +1,4 @@
+#include "assets/ImageGroups.h"
 #include "scenario/MissionScene.h"
 #include "scenario/ScenarioMetadata.h"
 #include "monuments/ObeliskQueries.h"
@@ -18,7 +19,6 @@
 #include "events/EventManagerInit.h"
 #include "events/EventQueries.h"
 #include "map/RoutingSearch.h"
-#include "scenario/SavedSceneNative.h"
 #include "scenario/SceneMonumentImages.h"
 #include "rendering/MonumentSceneData.h"
 #include "scenario/MapLoadResetLive.h"
@@ -30,6 +30,8 @@
 #include <string.h>
 #include "scenario/PlayerRecord.h"
 #include "building/BuildingRecord.h"
+#include "ui/CityMessageRecord.h"
+#include "commerce/EmpireQueries.h"
 
 enum { SceneTiles=51984, SceneRows=228, CodecScratch=1200000 };
 typedef union SceneDword { int32_t signedValue; uint32_t value;
@@ -72,8 +74,8 @@ struct MissionScene {
     int16_t scenarioRank;
     SceneDword removalUndo;
     uint32_t editorActive,forcePaved,eventPopup;
-    uint8_t healthPending,waterRevalidation,uiFlag;
-    int32_t overlay,previousOverlay,customValue,warshipWharves;
+    uint8_t healthPending,waterRevalidation,uiFlag,mummyRevenge;
+    int32_t overlay,previousOverlay,customValue,warshipWharves,currentWalkerId;
     uint32_t pyramidQueueCount,pyramidQueue[4],pyramidStage3;
     CityViewState viewState;
     int32_t viewVisibleMinimumX,viewVisibleMinimumY,viewVisibleMaximumX,viewVisibleMaximumY;
@@ -163,8 +165,8 @@ struct MissionScene {
     MonumentAnimationRegistry animations;
     TextSelection text;
     CityMessageScenarioReset messages;
-    MenuMessageRecord messageSwap;
-    int32_t messageQueue[20],messageShown,messageScroll,messageListScroll;
+    CityMessageRecord messageSwap;
+    int32_t messageQueue[20],messageQueueDelay,messageShown,messageScroll,messageListScroll;
     int32_t messagePosted,messageFire,messageCollapse,messageReserved[4],messageProblemCount;
     MissionRecordApplyState recordApply;
     MissionRecordApplyOperations recordOperations;
@@ -227,10 +229,9 @@ static void BindLive(MissionScene *r)
 {
     SavedSceneViews *v=&r->saved.view;
     const MissionSceneProgramContext *p=r->inputs.program;
-    uint8_t *metadata=v->metadata;
-    ScenarioMetadata *meta=(ScenarioMetadata *)(void *)metadata;
+    ScenarioMetadata *const meta=v->metadata;
     const int32_t player=*v->currentPlayer;
-    r->scenarioMode=*(const int32_t *)(const void *)metadata;
+    r->scenarioMode=*(const int32_t *)(const void *)meta;
     r->map.terrain=v->terrain;
     r->surface.imageIds=v->images;r->surface.propertyFlags=v->properties;
     r->surface.edgeFlags=v->edges;r->surface.canalWater=v->canalWater;
@@ -239,25 +240,25 @@ static void BindLive(MissionScene *r)
     r->surface.random=v->random;r->surface.buildings=v->buildings;
     r->surface.buildingIds=v->buildingIds;
     r->surface.blockedGrid=v->walkerIds;
-    r->surface.entryX=r->saved.destinations[122];
-    r->surface.entryY=r->saved.destinations[123];
-    r->surface.exitX=r->saved.destinations[124];
-    r->surface.exitY=r->saved.destinations[125];
-    r->surface.entryTile=r->saved.destinations[132];
-    r->surface.exitTile=r->saved.destinations[133];
+    r->surface.entryX=r->saved.destinations[ChunkEntryX];
+    r->surface.entryY=r->saved.destinations[ChunkEntryY];
+    r->surface.exitX=r->saved.destinations[ChunkExitX];
+    r->surface.exitY=r->saved.destinations[ChunkExitY];
+    r->surface.entryTile=r->saved.destinations[ChunkEntryTile];
+    r->surface.exitTile=r->saved.destinations[ChunkExitTile];
     r->surface.buildingOrientation=(const uint32_t *)(const void *)v->cityOrientation;
     r->surface.scenarioEntryX=&meta->landEntryX;
     r->surface.scenarioEntryY=&meta->landEntryY;
     r->surface.scenarioExitX=&meta->landExitX;
     r->surface.scenarioExitY=&meta->landExitY;
-    r->surface.sweepStart=r->saved.destinations[107];
-    r->surface.sweepCountdown=r->saved.destinations[131];
+    r->surface.sweepStart=r->saved.destinations[ChunkSweepTotal];
+    r->surface.sweepCountdown=r->saved.destinations[ChunkSweepCountdown];
     r->records.terrain=v->terrain;r->records.propertyFlags=v->properties;
     r->records.overlayValues=v->canalWater;
-    r->records.storages=(const BuildingStorageRecord *)(const void *)v->storages;
-    r->records.ferryPaths=r->saved.destinations[138];
-    r->records.highestBuilding=r->saved.destinations[93];
-    r->records.highestBuildingEver=r->saved.destinations[39];
+    r->records.storages=v->storages;
+    r->records.ferryPaths=r->saved.destinations[ChunkFerryPaths];
+    r->records.highestBuilding=r->saved.destinations[ChunkHighestBuilding];
+    r->records.highestBuildingEver=r->saved.destinations[ChunkHighestBuildingEver];
     r->roads.terrain=v->terrain;r->roads.players=v->players;
     r->roads.currentPlayer=v->currentPlayer;
     r->roadAccess.buildingIds=v->buildingIds;
@@ -270,7 +271,7 @@ static void BindLive(MissionScene *r)
     r->repair.terrain=v->terrain;r->repair.edges=v->edges;r->repair.footprints=v->properties;
     r->occupancy.terrain=v->terrain;
     r->occupancy.buildings=v->buildings;
-    r->routing.tileDirection=r->saved.destinations[14];
+    r->routing.tileDirection=r->saved.destinations[ChunkBuildingDamage];
     r->routing.footprints=v->properties;
     r->routing.floodTiles=r->floodWorld.tiles;
     r->routing.mapOrientation=&r->mapOrientation;
@@ -281,12 +282,12 @@ static void BindLive(MissionScene *r)
     r->ui.peopleAtAge=v->players[player].peopleAtAge;
     r->ui.healthBuildings=v->buildings;
     r->ui.godStatus=(const int16_t *)(const void *)meta->godStatus;
-    r->supply.cities=(const EmpireCityRecord *)(const void *)v->empireCities;
-    r->supply.routeLimits=r->saved.destinations[114];
+    r->supply.cities=v->empireCities;
+    r->supply.routeLimits=r->saved.destinations[ChunkTradeLimits];
     r->supply.players=v->players;r->supply.currentPlayer=v->currentPlayer;
     r->supply.allowedBuildings=(const int16_t *)(const void *)meta->allowedBuildings;
     r->resources.events=(const ScenarioEvent *)Chunk(r,136,4);
-    r->resources.eventCount=r->saved.destinations[136];
+    r->resources.eventCount=r->saved.destinations[ChunkEvents];
     r->monumentAssets.goalDefinitionIds=meta->goalDefinitionIds;
     r->monumentAssets.animationSet=&meta->monumentEra;
     /* Sun temple, mausoleum, royal tomb, caesareum, lighthouse, library and
@@ -294,14 +295,14 @@ static void BindLive(MissionScene *r)
      * 0x0046D840 of the city that was just read. */
     SceneBindMonumentImages(&r->monumentImages,&(SceneMonumentImageInputs){
         .surface=&r->surface,.assets=&r->monumentAssets,.walkers=v->walkers,.walkerGrid=v->walkerIds,
-        .slotWalkers=SavedSceneNativeSymbol(&r->saved,SceneNativeSlotWalkers,2),
-        .currentWalker=SavedSceneNativeSymbol(&r->saved,SceneNativeCurrentWalker,4),
+        .slotWalkers=r->saved.destinations[ChunkRouteWalkerIds],
+        .currentWalker=&r->currentWalkerId,
         .overlay=&r->overlay,
-        .tombsDelivered=SavedSceneNativeSymbol(&r->saved,SceneNativeMonumentDelivered,36u*4u),
-        .tombsRequired=SavedSceneNativeSymbol(&r->saved,SceneNativeMonumentRequired,36u*4u),
+        .tombsDelivered=r->saved.view.metadata->monumentStoredAmounts,
+        .tombsRequired=r->saved.view.metadata->monumentRequiredAmounts,
         .currentPlayer=(const uint32_t *)(const void *)v->currentPlayer,
         .viewport=r->viewState.viewport,
-        .mausoleumRotation=(const uint32_t *)(const void *)&r->specialPositions.typeDePacked},
+        .mausoleumRotation=(const uint32_t *)(const void *)&r->specialPositions.mausoleumXAndOrientation},
         &r->construction,&r->rotatedOperations);
     /* Work spot rows the loader resets when a monument is placed (0x00470990). */
     r->animations=(MonumentAnimationRegistry){.sphinx=r->saved.monumentData.sphinx,
@@ -336,26 +337,26 @@ static void BindLive(MissionScene *r)
        royal-tomb progress never reads it. */
     r->baseProgress[0].parts=2;r->baseProgress[1].parts=2;r->baseProgress[2].parts=3;
     r->granary.buildings=v->buildings;
-    r->granary.storages=(const BuildingStorageRecord *)(const void *)v->storages;
+    r->granary.storages=v->storages;
     r->granary.highestBuilding=r->records.highestBuilding;
-    r->empireImages.objects=(EmpireObjectRecord *)(void *)v->empireObjects;
+    r->empireImages.objects=v->empireObjects;
     memcpy(&r->scenarioRank,&meta->initialRank,sizeof r->scenarioRank);
     r->empireImages.scenarioRank=&r->scenarioRank;
     r->exportKeep.highestBuilding=r->records.highestBuilding;
     r->exportKeep.produced=(const uint32_t *)(const void *)meta->monumentRequiredAmounts;
     r->exportKeep.consumed=(const uint32_t *)(const void *)meta->monumentStoredAmounts;
-    r->storage.storages=(BuildingStorageRecord *)(void *)v->storages;
+    r->storage.storages=v->storages;
     r->kingdom.highestId=r->records.highestBuilding;
     r->construction.surface=&r->surface;
     r->construction.cities=v->players;
     r->construction.currentPlayer=(const uint32_t *)(const void *)v->currentPlayer;
     r->construction.properties=p->buildingProperties;
-    r->construction.formations=r->saved.destinations[24];
-    r->construction.ferryQueues=r->saved.destinations[137];
+    r->construction.formations=r->saved.destinations[ChunkFormations];
+    r->construction.ferryQueues=r->saved.destinations[ChunkFerryQueues];
     r->construction.savedLegions=(ConstructionSavedLegion *)(void *)r->saved.missionRecords.started.legions;
     r->constructionSupport.surface=&r->surface;
-    r->constructionSupport.storages=(BuildingStorageRecord *)(void *)v->storages;
-    r->constructionSupport.ferryQueues=r->saved.destinations[137];
+    r->constructionSupport.storages=v->storages;
+    r->constructionSupport.ferryQueues=r->saved.destinations[ChunkFerryQueues];
     r->constructionSupport.resources=&r->resources;
     r->constructionSupport.highestStorage=&r->highestStorage;
     r->constructionSupport.monuments=&r->monumentSlots;
@@ -471,14 +472,12 @@ static void InitializeState(void *data)
  * simulation must share those cells. The arrays back a missing chunk. */
 static uint8_t *TutorialFlags(MissionScene *r)
 {
-    uint8_t *live=SavedSceneNativeSymbol(&r->saved,
-        SceneNativeTutorialFlags,(uint32_t)sizeof(r->tutorialA));
+    uint8_t *live=r->saved.destinations[ChunkTutorialFlags];
     return live!=NULL?live:r->tutorialA;
 }
 static uint8_t *MenuFlags(MissionScene *r)
 {
-    uint8_t *live=SavedSceneNativeSymbol(&r->saved,
-        SceneNativeMenuFlags,(uint32_t)sizeof(r->tutorialB));
+    uint8_t *live=r->saved.destinations[ChunkMenuFlags];
     return live!=NULL?live:r->tutorialB;
 }
 
@@ -493,16 +492,16 @@ static void Configure(MissionScene *r)
         .map=&r->map,.geometry=&r->grid,.borderSize=&r->geometry.gridBorder,
         .orientation=&r->mapOrientation,.editorActive=&r->editorActive,
         .forcePavedRoads=&r->forcePaved,
-        .entryX=r->saved.destinations[122],.entryY=r->saved.destinations[123],
-        .exitX=r->saved.destinations[124],.exitY=r->saved.destinations[125],
-        .entryTile=r->saved.destinations[132],.exitTile=r->saved.destinations[133],
+        .entryX=r->saved.destinations[ChunkEntryX],.entryY=r->saved.destinations[ChunkEntryY],
+        .exitX=r->saved.destinations[ChunkExitX],.exitY=r->saved.destinations[ChunkExitY],
+        .entryTile=r->saved.destinations[ChunkEntryTile],.exitTile=r->saved.destinations[ChunkExitTile],
         .rowXStart=r->rowXStart,.rowXEnd=r->rowXEnd,.rowStartOffset=r->rowStart,
         .areaX=&r->areaX,.areaY=&r->areaY,.areaOffset=&r->areaOffset,.channelsRefreshPending=&r->channelsPending,
         .currentTile=&r->currentTile,.adjacent=r->adjacent,.scanX=&r->scanX,.scanY=&r->scanY,
         /* 0x00487450 reads the metadata's climate byte 0x00784CB0, not the
            scene's current climate: an editor map load keeps the latter. */
         .climate=(const int16_t *)(const void *)
-            &((const ScenarioMetadata *)(const void *)v->metadata)->savedDifficulty,
+            &v->metadata->savedDifficulty,
         .waterRevalidationPending=&r->waterRevalidation,.blockedGrid=v->walkerIds,
         .floodTiles=r->floodWorld.tiles,.groups=in->groups,.footprints=tables->footprints,
         .placementFailed=&r->placementFailed,.selection=&r->imageSelection,
@@ -542,16 +541,16 @@ static void Configure(MissionScene *r)
     r->sound=(CitySoundInitializeContext){r->soundRecords,&r->soundTick,in->clockUserData,in->getTime};
     r->assets=(SceneAssetBindings){in->settings,in->buildingModels,in->figureModels,in->taxModel,&r->monumentAssets,&r->enemyAssets,&r->sound};
     r->records=(SceneRecords){.grid=&r->grid,.rowXStart=r->rowXStart,.rowXEnd=r->rowXEnd,.rowStartOffset=r->rowStart,
-        .firstGardenImage=(const int32_t *)(const void *)&in->groups[328].firstImage,.derivedFlag=&r->derivedFlag,
+        .firstGardenImage=(const int32_t *)(const void *)&in->groups[ImageGroupGarden].firstImage,.derivedFlag=&r->derivedFlag,
         .statePairFirst=&r->statePair[0],.statePairSecond=&r->statePair[1],.routeResetValues=r->routeReset,
         .highestStorage=&r->highestStorage,.anchorX=&r->anchorX,.anchorY=&r->anchorY,.activeTransportCount=&r->transportCount,
-        .buildingProperties=(const int32_t *)(const void *)p->buildingProperties,.constructionSize=&r->constructionSize,
+        .buildingProperties=p->buildingProperties,.constructionSize=&r->constructionSize,
         .addBuildingToMap=Construction,.constructionUserData=r,.messageProblems=&r->messageProblem,
         .getTick=in->getTime,.clockUserData=in->clockUserData,.view=&r->view,
         .extraCameraBoundsEnabled=&r->extraCameraBounds};
     r->routing=(SceneRouting){.geometry=&r->geometry,.citizen=r->routingCells[0],.noncitizen=r->routingCells[1],
-        .water=r->routingCells[2],.walls=r->routingCells[3],.clearedBuildingImage=&in->groups[0].firstImage,
-        .floodImageBase=&in->groups[528].firstImage,.buildingsWithoutIdCleared=&r->buildingsWithoutId};
+        .water=r->routingCells[2],.walls=r->routingCells[3],.clearedBuildingImage=&in->groups[ImageGroupNone].firstImage,
+        .floodImageBase=&in->groups[ImageGroupFloodplainEdge].firstImage,.buildingsWithoutIdCleared=&r->buildingsWithoutId};
     r->roads=(RoadNetworkContext){.geometry=&r->geometry,.citizenRouting=(const int8_t *)r->routingCells[0],.regions=r->regions,.shades=r->shades,.queue=r->roadQueue};
     r->roadAccess=(RoadAccessContext){.ringOffsets=p->roadTables!=NULL?p->roadTables->ringOffsets:NULL,.ringXy=p->roadTables!=NULL?p->roadTables->ringXy:NULL};
     r->access=(RoadAccessMap){.routingDistance=r->routeDistance,.regionColor=r->regions,
@@ -576,17 +575,17 @@ static void Configure(MissionScene *r)
         .occupancy=&r->occupancy};
     r->ui=(SceneUi){.buildMenu=&r->menu,.activeBuildings=r->counts.active,.coverage=&r->coverage};
     r->supply.allowedBuildings=(const int16_t *)(const void *)
-        ((const ScenarioMetadata *)(const void *)v->metadata)->allowedBuildings;
+        v->metadata->allowedBuildings;
     r->resources=(ResourceAvailabilityContext){.supply=&r->supply,.resourceCount=&r->resourceCount,.resources=r->resourceIds,.foodCount=&r->foodCount,.foods=r->foodIds};
     r->empireCatalog=*p->empireImages;
     /*004425C0 reloads these live SG3 group first-image values.*/
-    r->empireCatalog.defaultCityGroup=(int32_t)in->groups[274].firstImage;
-    r->empireCatalog.rankTenCityGroup=(int32_t)in->groups[436].firstImage;
-    r->empireCatalog.typeTwoCityGroup=(int32_t)in->groups[433].firstImage;
-    r->empireCatalog.typeFourCityGroup=(int32_t)in->groups[438].firstImage;
+    r->empireCatalog.defaultCityGroup=(int32_t)in->groups[ImageGroupEmpireCityDefault].firstImage;
+    r->empireCatalog.rankTenCityGroup=(int32_t)in->groups[ImageGroupEmpireCityPharaoh].firstImage;
+    r->empireCatalog.typeTwoCityGroup=(int32_t)in->groups[ImageGroupEmpireCityEgyptian].firstImage;
+    r->empireCatalog.typeFourCityGroup=(int32_t)in->groups[ImageGroupEmpireCityForeign].firstImage;
     r->empireImages=(EmpireImagesContext){.catalog=&r->empireCatalog,
-        .defaultImageBase=(const int32_t *)(const void *)&in->groups[459].firstImage,
-        .defaultImageLimit=(const int32_t *)(const void *)&in->groups[460].firstImage,.images=in->images,.imageCount=in->imageCount};
+        .defaultImageBase=(const int32_t *)(const void *)&in->groups[ImageGroupEmpireOrnamentFirst].firstImage,
+        .defaultImageLimit=(const int32_t *)(const void *)&in->groups[ImageGroupEmpireOrnamentLast].firstImage,.images=in->images,.imageCount=in->imageCount};
     r->economy=(SceneEconomy){&r->resources,&r->empireImages};
     r->complex=p->complexTables!=NULL?*p->complexTables:(ComplexProgressContext){0};
     r->pyramid=p->pyramidTables!=NULL?*p->pyramidTables:(PyramidSummaryContext){0};
@@ -631,7 +630,7 @@ static void Configure(MissionScene *r)
         .surface=&r->surface,.kingdom=&r->kingdom,.rotated=&r->rotated,.exportKeep=&r->exportKeep,
         .floods=&r->floodBuild,.floodLists=&r->floodLists,.floodOperations=&r->floodOperations};
     r->text.catalog=in->text;
-    r->messages=(CityMessageScenarioReset){.queue=r->messageQueue,.messagesUsed=r->saved.destinations[79],
+    r->messages=(CityMessageScenarioReset){.queue=r->messageQueue,.queueDelay=&r->messageQueueDelay,.messagesUsed=r->saved.destinations[ChunkMessageCount],
         .shownIndex=&r->messageShown,.scrollPosition=&r->messageScroll,.listScroll=&r->messageListScroll,
         .postedOnce=&r->messagePosted,.fireLastTime=&r->messageFire,.collapseLastTime=&r->messageCollapse,
         .reserved1=&r->messageReserved[0],.reserved2=&r->messageReserved[1],.countProblem=&r->messageProblemCount,
@@ -695,15 +694,14 @@ MissionScene *MissionSceneCreate(const MissionSceneInputs *in)
         static const CrtEhVectorHost ehHost={NULL,NULL};
         const EventManagerInitContext events={&ehHost,ConstructSceneEvent,
             DestroySceneEvent,NULL};
-        uint8_t *const manager=SavedSceneNativeSymbol(&r->saved,
-            SceneNativeEventManager,sizeof(ScenarioEventObject));
+        uint8_t *const manager=r->saved.destinations[ChunkEvents];
         if(manager!=NULL) (void)EventManagerStaticInit(&events,manager);
     }
     /* Native51/52 destinations ARE these mutable service counters. */
-    r->saved.destinations[51]=r->counts.servicesTotal;
-    r->saved.destinations[52]=r->counts.servicesActive;
+    r->saved.destinations[ChunkIndustryTotal]=r->counts.servicesTotal;
+    r->saved.destinations[ChunkIndustryActive]=r->counts.servicesActive;
     /* Saved chunk 147 (0x00D38360) is Floods +0x32C40, not a second copy. */
-    r->saved.destinations[147]=&r->floodWorld.settings;
+    r->saved.destinations[ChunkFloodplain]=&r->floodWorld.settings;
     r->saved.view.floodplainSettings=
         &r->floodWorld.settings;
     SavedSceneReaderInputs reader=in->reader;
@@ -757,8 +755,8 @@ void MissionSceneBindBuildingInfoWorld(MissionScene *r,
     static const int32_t neighbours[9]={0,-228,228,1,-1,-229,-227,227,229};
     SavedSceneViews *v=&r->saved.view;
     ui->buildings=v->buildings;ui->walkers=v->walkers;
-    ui->formations=r->saved.destinations[24];
-    ui->storage=(BuildingStorageRecord *)(void *)v->storages;
+    ui->formations=r->saved.destinations[ChunkFormations];
+    ui->storage=v->storages;
     ui->foodCount=&r->foodCount;ui->foods=r->foodIds;
     ui->resourceCount=&r->resourceCount;ui->resources=r->resourceIds;
     ui->phraseCounts=r->phraseBank.weights;ui->tutorialFlags=MenuFlags(r);
@@ -768,11 +766,11 @@ void MissionSceneBindBuildingInfoWorld(MissionScene *r,
     init->pendingWarningCount=&r->infoWarningState;
     init->gridStart=&r->geometry.gridStart;
     init->buildingIds=v->buildingIds;init->walkerIds=v->walkerIds;
-    init->rubbleTypes=r->saved.destinations[168];init->canals=v->canalWater;
-    init->bitfields=v->properties;init->sprites=r->saved.destinations[18];
+    init->rubbleTypes=r->saved.destinations[ChunkBuildingTypes];init->canals=v->canalWater;
+    init->bitfields=v->properties;init->sprites=r->saved.destinations[ChunkBuildingDamage];
     init->terrain=v->terrain;
-    init->entryFlag=r->saved.destinations[132];init->exitFlag=r->saved.destinations[133];
-    init->neighbours=neighbours;init->sentryRequest=r->saved.destinations[116];
+    init->entryFlag=r->saved.destinations[ChunkEntryTile];init->exitFlag=r->saved.destinations[ChunkExitTile];
+    init->neighbours=neighbours;init->sentryRequest=r->saved.destinations[ChunkSoldiersAvailable];
 }
 
 /* Actual saved and routing owners; the A835FC combat-strength grid is this
@@ -783,14 +781,14 @@ void MissionSceneBindDebugGridValues(MissionScene *r,
     const SavedSceneViews *const v=&r->saved.view;
     *g=(CityDebugGridValues){
         .buildingIds=v->buildingIds,.walkerIds=v->walkerIds,
-        .buildingDamage=r->saved.destinations[18],.terrain=v->terrain,
+        .buildingDamage=r->saved.destinations[ChunkHeat],.terrain=v->terrain,
         .images=v->images,.serviceVisits=v->serviceVisits,
         .routingDistance=(const uint32_t *)(const void *)r->routeDistance,
         .bitfields=v->properties,.edges=v->edges,.canals=v->canalWater,
-        .random=v->random,.sprites=r->saved.destinations[14],
-        .elevation=r->saved.destinations[17],.desirability=r->saved.destinations[16],
+        .random=v->random,.sprites=r->saved.destinations[ChunkBuildingDamage],
+        .elevation=r->saved.destinations[ChunkElevation],.desirability=r->saved.destinations[ChunkDesirability],
         .soldierStrength=r->soldierStrength,
-        .oldTypes=r->saved.destinations[168],
+        .oldTypes=r->saved.destinations[ChunkBuildingTypes],
         .landCitizen=(const int8_t *)(const void *)r->routingCells[0],
         .landNoncitizen=(const int8_t *)(const void *)r->routingCells[1],
         .water=(const int8_t *)(const void *)r->routingCells[2],
@@ -809,12 +807,12 @@ void MissionSceneBindInfoIndustryWorld(MissionScene *r,
         .buildings=v->buildings,.models=r->inputs.buildingModels->buildingModels,
         .players=v->players,
         .currentPlayer=(const uint32_t *)(const void *)v->currentPlayer,
-        .firstRatioPrice=(const uint32_t *)r->saved.destinations[52]+8,
-        .secondRatioPrice=(const uint32_t *)r->saved.destinations[52]+7,
-        .cities=(const EmpireCityRecord *)r->saved.destinations[50],
-        .tradeAmounts=(const EmpireTradeAmounts *)r->saved.destinations[114],
+        .firstRatioPrice=(const uint32_t *)r->saved.destinations[ChunkIndustryActive]+8,
+        .secondRatioPrice=(const uint32_t *)r->saved.destinations[ChunkIndustryActive]+7,
+        .cities=(const EmpireCityRecord *)r->saved.destinations[ChunkEmpireCities],
+        .tradeAmounts=(const EmpireTradeAmounts *)r->saved.destinations[ChunkTradeLimits],
         .mapOrigin=&r->geometry.gridStart,.currentTile=&r->currentTile,
-        .soilValues=r->saved.destinations[135],.footprints=r->surface.footprints,
+        .soilValues=r->saved.destinations[ChunkMeadow],.footprints=r->surface.footprints,
         .occupancy=&r->occupancy};
     *water=(MapHouseWaterContext){
         .buildings=v->buildings,.buildingIds=v->buildingIds,
@@ -824,7 +822,7 @@ void MissionSceneBindInfoIndustryWorld(MissionScene *r,
     industry->players=v->players;
     industry->currentPlayer=(const uint32_t *)(const void *)v->currentPlayer;
     industry->farmProgressMax=r->inputs.program->farmProgressMax;
-    industry->month=r->saved.destinations[36];
+    industry->month=r->saved.destinations[ChunkMonth];
     industry->floodSeasonMonth=&r->floodWorld.seasonMonth;
     industry->harvestMonths=r->inputs.program->farmHarvestMonths;
 }
@@ -911,11 +909,11 @@ int32_t MissionSceneMapLoadReset(MissionScene *r,
 {
     static const int32_t rows=SceneRows;
     const SavedSceneViews *v;
-    uint8_t *manager;
+    ScenarioEventManager *manager;
     MapLoadResetContext c;
     if(r==NULL||eventRandom==NULL||updateMap==NULL) return 0;
     v=&r->saved.view;
-    manager=SavedSceneNativeAddress(&r->saved,0x00785D70u,4u+150u*0x7cu);
+    manager=r->saved.destinations[ChunkEvents];
     memset(&c,0,sizeof c);
     c.images=v->images;c.terrain=v->terrain;
     c.scratch=(uint32_t *)(void *)v->variationTag; /* 0x00A43EAC */
@@ -925,26 +923,23 @@ int32_t MissionSceneMapLoadReset(MissionScene *r,
     c.pending=r->initialize.floodRevalidationPending;
     c.surface=&r->surface;c.width=&r->geometry.width;c.height=&r->geometry.height;
     c.floodBuild=&r->floodBuild;
-    c.eventCount=(const int32_t *)(const void *)manager;
-    c.events=manager!=NULL?(ScenarioEvent *)(void *)(manager+4):NULL;
+    c.eventCount=&manager->count;
+    c.events=manager!=NULL?manager->events:NULL;
     c.eventRandom=eventRandom;
-    c.entryX=SavedSceneNativeAddress(&r->saved,0x00784C60u,2u);
-    c.entryY=SavedSceneNativeAddress(&r->saved,0x00784C62u,2u);
+    c.entryX=&r->saved.view.metadata->earthquakeX;
+    c.entryY=&r->saved.view.metadata->earthquakeY;
     c.assets=&r->monumentAssets;c.players=v->players;
     c.player=v->currentPlayer;c.empire=&r->empireImages;
-    c.hitObjects=(EmpireHitObject *)(void *)v->empireObjects;
-    /* 0x004D5980 clears byte 0x0077DE6F + 0x6A * i for i < 60: the last
-       store is 0x0077F6DD, inside the 61-record city chunk at 0x0077DE00
-       that ends at 0x0077F73A, so the cell spans 59 strides plus a byte. */
-    c.routeViews=SavedSceneNativeAddress(&r->saved,0x0077DE6Fu,59u*0x6au+1u);
+    c.hitObjects=v->empireObjects;
+    c.cities=v->empireCities;
     c.view=&r->view;c.buildings=v->buildings;c.highestId=r->records.highestBuilding;
-    c.typeB6Count=r->initialize.warshipWharfCount;
+    c.warshipWharfCount=r->initialize.warshipWharfCount;
     c.user=user;c.updateMap=updateMap;
     if(c.images==NULL||c.terrain==NULL||c.scratch==NULL||c.floodSettings==NULL||
        c.version==NULL||c.pending==NULL||manager==NULL||c.entryX==NULL||
        c.entryY==NULL||c.players==NULL||c.player==NULL||c.hitObjects==NULL||
-       c.routeViews==NULL||c.buildings==NULL||c.highestId==NULL||
-       c.typeB6Count==NULL) return 0;
+       c.cities==NULL||c.buildings==NULL||c.highestId==NULL||
+       c.warshipWharfCount==NULL) return 0;
     MapLoadResetLive(&c);
     return 1;
 }
@@ -1073,7 +1068,7 @@ const int32_t *MissionSceneVenueCoverage(const MissionScene *r)
 {return r->coverage.entertainment;}
 const RoadAccessMap *MissionSceneAccessMap(const MissionScene *r)
 {return &r->access;}
-const BuildingImageProperty *MissionSceneBuildingProperties(
+const BuildingTypeProperties *MissionSceneBuildingProperties(
     const MissionScene *r)
 {return r->inputs.program->buildingProperties;}
 int32_t MissionSceneFloodState(const MissionScene *r)
@@ -1108,7 +1103,7 @@ void MissionSceneBindBriefingHint(MissionScene *r,
         .tutorialFlags=TutorialFlags(r),
         .activeBuildings=(const int32_t *)(const void *)r->counts.active,
         .players=r->saved.view.players,
-        .monumentGoal=&((const ScenarioMetadata *)(const void *)r->saved.view.metadata)->ratingGoals[2],
+        .monumentGoal=&r->saved.view.metadata->ratingGoals[2],
         .selection=selection};
 }
 
@@ -1117,7 +1112,7 @@ const CityMessageScenarioReset *MissionSceneMessages(const MissionScene *r)
 int32_t *MissionSceneWarningCount(MissionScene *r)
 {return r!=NULL?&r->infoWarningState:NULL;}
 
-MenuMessageRecord *MissionSceneMessageSwap(MissionScene *r)
+CityMessageRecord *MissionSceneMessageSwap(MissionScene *r)
 {return r!=NULL?&r->messageSwap:NULL;}
 
 void MissionSceneSortMessages(MissionScene *r)
@@ -1140,5 +1135,9 @@ void MissionSceneBindCamera(MissionScene *r,CameraScrollContext *camera)
 
 int32_t *MissionSceneCurrentOverlay(MissionScene *scene)
 { return &scene->overlay; }
+uint8_t *MissionSceneMummyRevenge(MissionScene *scene)
+{ return &scene->mummyRevenge; }
+int32_t *MissionSceneCurrentWalker(MissionScene *scene)
+{ return &scene->currentWalkerId; }
 int32_t *MissionScenePreviousOverlay(MissionScene *scene)
 { return &scene->previousOverlay; }

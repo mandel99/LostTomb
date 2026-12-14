@@ -28,11 +28,11 @@ void MapRebuildFertility(MapSurfaceContext *c,int32_t leftIn,int32_t topIn,int32
             col=left;
             do{
                 flags=c->map->terrain[cell];
-                if(flags&0x50004u){c->fertility[cell]=0;c->map->terrain[cell]=flags&0xffffff7fu;}
+                if(flags&(TerrainFlagWater|TerrainFlagFloodplain|TerrainFlagMarshland)){c->fertility[cell]=0;c->map->terrain[cell]=flags&~(uint32_t)TerrainFlagGroundwater;}
                 else{
-                    water=MapNearestTerrainRing(c,(int32_t)col,(int32_t)row,4,(int32_t)limit);
-                    high=MapNearestTerrainRing(c,(int32_t)col,(int32_t)row,0x50000u,8);
-                    if(water<0&&high<0){flags=c->map->terrain[cell];c->map->terrain[cell]=flags&0xffffff7fu;c->fertility[cell]=0;}
+                    water=MapNearestTerrainRing(c,(int32_t)col,(int32_t)row,TerrainFlagWater,(int32_t)limit);
+                    high=MapNearestTerrainRing(c,(int32_t)col,(int32_t)row,TerrainFlagFloodplain|TerrainFlagMarshland,8);
+                    if(water<0&&high<0){flags=c->map->terrain[cell];c->map->terrain[cell]=flags&~(uint32_t)TerrainFlagGroundwater;c->fertility[cell]=0;}
                     else{
                         a=0;
                         if(water>=0){
@@ -59,7 +59,7 @@ void MapRebuildFertility(MapSurfaceContext *c,int32_t leftIn,int32_t topIn,int32
             do{
                 if(((uint8_t)c->map->terrain[cell]&TerrainFlagGroundwater)&&MapAdjustMoistureNeighbors(c,cell)){
                     flags=c->map->terrain[cell];orientation=(*c->orientation);
-                    c->map->terrain[cell]=flags&0xfffff7ffu;(*c->orientation)=OrientationTop;
+                    c->map->terrain[cell]=flags&~(uint32_t)TerrainFlagMeadow;(*c->orientation)=OrientationTop;
                     SurfaceMatch(c,c->floodplainEdges,26,-1,0);variant=(c->selection->orientationOffset);
                     c->fertility[cell]=variant==14u?100u:(uint8_t)(variant|128u);(*c->orientation)=orientation;
                 }
@@ -76,14 +76,14 @@ uint32_t MapAdjustMoistureNeighbors(MapSurfaceContext *c,uint32_t cell)
     static const uint32_t delta[8]={0xffffff1c,0xffffff1d,1,229,228,227,0xffffffff,0xffffff1b};
     uint32_t n=cell-228u,flags,level,i,value;
     flags=(uint8_t)c->map->terrain[n];
-    if((flags&4u)&&((uint8_t)c->map->terrain[(cell)+228u]&TerrainFlagWater)){c->fertility[cell]=100;return 0;}
+    if((flags&TerrainFlagWater)&&((uint8_t)c->map->terrain[(cell)+228u]&TerrainFlagWater)){c->fertility[cell]=100;return 0;}
     if(((uint8_t)c->map->terrain[(cell)-1u]&TerrainFlagWater)&&((uint8_t)c->map->terrain[(cell)+1u]&TerrainFlagWater)){c->fertility[cell]=100;return 0;}
     if(MapMoistureFloodObjectsAround(c->floodTiles,(int32_t)cell)){c->fertility[cell]=100;return 0;}
     level=c->fertility[cell];
     if(level>90u||level<=40u){if(level==100u)c->fertility[cell]=100;return 0;}
     for(i=0;i<4u;++i){
         n=cell+delta[i];
-        if((uint8_t)MapOppositePairHasMask(c->map->terrain,(int32_t)n,4u)||MapMoistureFloodObjectsAround(c->floodTiles,(int32_t)n))value=100;
+        if((uint8_t)MapOppositePairHasMask(c->map->terrain,(int32_t)n,TerrainFlagWater)||MapMoistureFloodObjectsAround(c->floodTiles,(int32_t)n))value=100;
         else value=c->fertility[n];
         value=BoundedGrowth(c,n,value);c->adjacent[i]=value==100u;
     }

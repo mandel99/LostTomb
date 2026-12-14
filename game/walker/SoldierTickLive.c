@@ -12,7 +12,6 @@
 FIELD(CityRecord,enemiesInCity,0x4634);
 FIELD(CityRecord,soundTimerA,0x467f);
 FIELD(CityRecord,soundTimerB,0x4680);
-_Static_assert(sizeof(SoldierTickProperty)==0x38,"property stride");
 _Static_assert(sizeof(SoldierLayoutSpot)==8,"layout stride");
 FIELD(SoldierLayoutSpot,y,4);
 FIELD(FormationRecord,layout,0x2a);
@@ -57,13 +56,13 @@ static void FormationDestination(WalkerRecord *w,const FormationRecord *f) {
 static void RangedTick(SoldierTickContext *c,FormationRecord *f,int32_t id) {
     WalkerRecord *w=&c->walkers[id];
     switch(w->type) {
-        case EnemyArcher: case EnemyArcher46: case EnemyArcher51: case EnemyArcher52: case EgyptianArcher: break;
+        case EnemyArcher: case EnemySkirmisher: case BarbarianArcher: case BarbarianHeavyArcher: case EgyptianArcher: break;
         default: return;
     }
     ++w->attackTimer;
-    if ((int32_t)w->attackTimer > c->properties[w->type].searchInterval) {
+    if ((int32_t)w->attackTimer > c->properties[w->type].missileDelay) {
         w->attackTimer=0;
-        int32_t found=c->findRangedTarget(c->user,id,c->properties[w->type].searchRadius);
+        int32_t found=c->findRangedTarget(c->user,id,c->properties[w->type].missileRange);
         id=*c->currentWalker;
         w=&c->walkers[id];
         if (found) {
@@ -162,8 +161,8 @@ void SoldierTickLive(SoldierTickContext *c) {
         return;
     case EnemyActionAttacking: {
         if(!f->recentFight) w->actionState=EnemyActionRegrouping;
-        if(w->type!=EnemyArcher46 && w->type!=Enemy47) {
-            uint8_t *timer=(w->type==EnemyArcher52 || w->type==Enemy48) ? &player->soundTimerB : &player->soundTimerA;
+        if(w->type!=EnemySkirmisher && w->type!=EnemyHeavyArcher) {
+            uint8_t *timer=(w->type==BarbarianHeavyArcher || w->type==EnemyHeavyInfantry) ? &player->soundTimerB : &player->soundTimerA;
             --*timer;
             if(*timer==0 || *timer>=128) {
                 *timer=200;

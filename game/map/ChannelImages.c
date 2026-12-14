@@ -1,3 +1,4 @@
+#include "assets/ImageGroups.h"
 #include "SurfaceRefreshInternal.h"
 #include "map/TerrainFlags.h"
 #include "building/BuildingTypeIds.h"
@@ -13,14 +14,14 @@ void MapAdjacentAddChannelSide(MapSurfaceContext *c,
     const int32_t *side=offsets[direction/2];const uint32_t tile=*c->currentTile;
     const uint32_t current=c->map->terrain[tile],neighbor=c->map->terrain[tile+(uint32_t)side[0]];
     uint32_t connected;
-    if(!(neighbor&0x100u))return;
-    if(current&0x40u){
-        if(neighbor&0x8000040u)return;
-        connected=(c->map->terrain[tile+(uint32_t)side[1]]&0x8000040u) ||
-            (c->map->terrain[tile+(uint32_t)side[2]]&0x8000040u);
-    }else connected=!(neighbor&0x8000040u) ||
-        (c->map->terrain[tile+(uint32_t)side[3]]&0x8000040u) ||
-        (c->map->terrain[tile+(uint32_t)side[4]]&0x8000040u);
+    if(!(neighbor&TerrainFlagCanal))return;
+    if(current&TerrainFlagRoad){
+        if(neighbor&(TerrainFlagRoad|TerrainFlagSubmergedRoad))return;
+        connected=(c->map->terrain[tile+(uint32_t)side[1]]&(TerrainFlagRoad|TerrainFlagSubmergedRoad)) ||
+            (c->map->terrain[tile+(uint32_t)side[2]]&(TerrainFlagRoad|TerrainFlagSubmergedRoad));
+    }else connected=!(neighbor&(TerrainFlagRoad|TerrainFlagSubmergedRoad)) ||
+        (c->map->terrain[tile+(uint32_t)side[3]]&(TerrainFlagRoad|TerrainFlagSubmergedRoad)) ||
+        (c->map->terrain[tile+(uint32_t)side[4]]&(TerrainFlagRoad|TerrainFlagSubmergedRoad));
     if(connected){c->adjacent[direction]=1;++*count;}
 }
 
@@ -30,15 +31,15 @@ void MapAdjacentChannelFlags(MapSurfaceContext *c)
     static const int32_t delta[4]={-228,1,228,-1},opposite[4]={228,-1,-228,1};
     const uint32_t tile=*c->currentTile,current=c->map->terrain[tile];uint32_t count=0;
     for(int32_t i=7;i>=0;--i)c->adjacent[i]=0;
-    if(current&0x10000u)for(int32_t i=0;i<4;++i)
-        if(c->map->terrain[tile+(uint32_t)delta[i]]&4u)c->adjacent[i*2]=1;
+    if(current&TerrainFlagFloodplain)for(int32_t i=0;i<4;++i)
+        if(c->map->terrain[tile+(uint32_t)delta[i]]&TerrainFlagWater)c->adjacent[i*2]=1;
     for(int32_t i=0;i<4;++i)MapAdjacentAddChannelSide(c,i*2,&count);
     for(int32_t i=0;i<4;++i){
         const uint32_t neighbor=tile+(uint32_t)delta[i];
         if(!(c->map->terrain[neighbor]&TerrainFlagBuilding))continue;
         const BuildingRecord *b=&c->buildings[c->buildingIds[neighbor]];
         if(b->buildingType!=WaterLift ||
-            (c->map->terrain[tile+(uint32_t)opposite[i]]&current&0x40u))continue;
+            (c->map->terrain[tile+(uint32_t)opposite[i]]&current&TerrainFlagRoad))continue;
         const uint8_t axis=b->orientation&1u;
         if((i&1)?axis!=0:axis==0)c->adjacent[i*2]=1;
     }
@@ -51,7 +52,7 @@ void MapSetChannelImage(MapSurfaceContext *c,int32_t full)
     if(c->buildingIds[tile])return;
     uint32_t water=0;
     const volatile uint32_t *image=&c->imageIds[tile];
-    const uint32_t base=c->groups[0x1fa].firstImage;
+    const uint32_t base=c->groups[ImageGroupCanal].firstImage;
     /* Possible original bug: both signed comparisons cannot be true for
      * an unchanged image. Preserve the two native reads, do not change AND. */
     if((int32_t)(*image-base)<0 && (int32_t)(*image-base)>=48)water=48;
@@ -62,13 +63,13 @@ void MapSetChannelImage(MapSurfaceContext *c,int32_t full)
     if(c->map->terrain[tile]&TerrainFlagRoad){
         c->propertyFlags[tile]&=0x7fu;
         if(!c->selection->recordValue)
-            c->selection->orientationOffset=(c->map->terrain[tile-228u]&0x8000040u)==0;
+            c->selection->orientationOffset=(c->map->terrain[tile-228u]&(TerrainFlagRoad|TerrainFlagSubmergedRoad))==0;
         const uint8_t paved=MapLastTileIsBuildableForEditor(c->map->terrain,
             c->heightValues,(int32_t)*c->currentTile);
         c->selection->orientationOffset+=paved?42u:15u;
     }
     tile=*c->currentTile;
-    uint32_t result=c->groups[0x1fa].firstImage+c->selection->frame+
+    uint32_t result=c->groups[ImageGroupCanal].firstImage+c->selection->frame+
         c->selection->orientationOffset+water;
     if(c->map->terrain[tile]&TerrainFlagFloodplain)
         result=(uint32_t)MapRoadCanalFloodplainImage((int32_t)result);
@@ -90,7 +91,7 @@ void MapUpdateChannelImages(MapSurfaceContext *c,
         *c->scanX=x0;
         if(x0<=x1)do{
             const uint32_t flags=c->map->terrain[tile];
-            if((flags&0x100u) && !(flags&12u) && !(c->propertyFlags[tile]&0x80u)){
+            if((flags&TerrainFlagCanal) && !(flags&(TerrainFlagWater|TerrainFlagBuilding)) && !(c->propertyFlags[tile]&0x80u)){
                 MapAdjacentChannelFlags(c);MapSetChannelImage(c,0);
                 tile=*c->currentTile;
             }
@@ -111,15 +112,15 @@ void MapRefreshCanals(MapSurfaceContext *c)
   (*c->scanX)=0;
   if(((int32_t)(width))>0)do{
    flags=c->map->terrain[cell];
-   if((flags&0x4000u)&&!(flags&8u)){
-    MapAdjacentTerrainAny(c->adjacent,c->map->terrain,(int32_t)*c->currentTile,0x4000);MapAdjacentFlagsInvert(c->adjacent);(void)SurfaceMatch(c,c->canalContext,48,-1,0);
+   if((flags&TerrainFlagWall)&&!(flags&TerrainFlagBuilding)){
+    MapAdjacentTerrainAny(c->adjacent,c->map->terrain,(int32_t)*c->currentTile,TerrainFlagWall);MapAdjacentFlagsInvert(c->adjacent);(void)SurfaceMatch(c,c->canalContext,48,-1,0);
     cell=(*c->currentTile);Access=c->propertyFlags[cell];sprite=c->edgeFlags[cell];
     c->propertyFlags[cell]=(uint8_t)(Access&0xf0u);offset=(c->selection->frame);c->edgeFlags[cell]=(uint8_t)(sprite|64u);
-    image=c->groups[0x197].firstImage+offset;image+=(c->selection->orientationOffset);c->imageIds[cell]=image;
+    image=c->groups[ImageGroupIrrigationDitch].firstImage+offset;image+=(c->selection->orientationOffset);c->imageIds[cell]=image;
     if(MapAdjacentFloodplainCardinals(c->adjacent,c->map->terrain,(int32_t)*c->currentTile)){
      MapAdjacentAddCanalFlags(c->adjacent,c->map->terrain,(int32_t)*c->currentTile);
      if(SurfaceMatch(c,c->floodCanalContext,15,-1,0)){
-      offset=(c->selection->frame);image=c->groups[0x197].firstImage;cell=(*c->currentTile);image+=offset;image+=(c->selection->orientationOffset);c->imageIds[cell]=image;
+      offset=(c->selection->frame);image=c->groups[ImageGroupIrrigationDitch].firstImage;cell=(*c->currentTile);image+=offset;image+=(c->selection->orientationOffset);c->imageIds[cell]=image;
      }else ActorWalkingNoOperation();
     }
     ActorWalkingNoOperation();width=(c->map->width);
@@ -146,16 +147,16 @@ void MapRefreshChannelRegion(MapSurfaceContext *c,int32_t leftIn,int32_t topIn,i
   (*c->scanX)=left;
   if(((int32_t)(left))<=((int32_t)(right)))do{
    flags=c->map->terrain[cell];
-   if((flags&0x100u)&&!(flags&12u)&&c->canalWater[cell]<=15u){
-    difference=c->imageIds[cell];difference-=c->groups[0x1fa].firstImage;alternate=(((int32_t)(difference))<0||((int32_t)(difference))>=48)?48u:0u;if(refresh)alternate=48;
+   if((flags&TerrainFlagCanal)&&!(flags&(TerrainFlagWater|TerrainFlagBuilding))&&c->canalWater[cell]<=15u){
+    difference=c->imageIds[cell];difference-=c->groups[ImageGroupCanal].firstImage;alternate=(((int32_t)(difference))<0||((int32_t)(difference))>=48)?48u:0u;if(refresh)alternate=48;
     MapAdjacentChannelFlags(c);(void)SurfaceMatch(c,c->channelContext,16,-1,0);cell=(*c->currentTile);
     if((uint8_t)c->map->terrain[cell]&TerrainFlagRoad){
      Access=c->propertyFlags[cell];pattern=(c->selection->recordValue);c->propertyFlags[cell]=(uint8_t)(Access&127u);
-     if(!pattern){flags=c->map->terrain[(cell-228u)];(c->selection->orientationOffset)=(flags&64u)==0;}
+     if(!pattern){flags=c->map->terrain[(cell-228u)];(c->selection->orientationOffset)=(flags&TerrainFlagRoad)==0;}
      result=MapLastTileIsBuildableForEditor(c->map->terrain,c->heightValues,(int32_t)*c->currentTile);offset=(c->selection->orientationOffset)+(result?42u:15u);cell=(*c->currentTile);(c->selection->orientationOffset)=offset;
     }
-    offset=(c->selection->frame);image=c->groups[0x1fa].firstImage+offset;image+=(c->selection->orientationOffset);flags=c->map->terrain[cell];image+=alternate;
-    if(flags&0x10000u){image=(uint32_t)MapRoadCanalFloodplainImage(((int32_t)(image)));cell=(*c->currentTile);}
+    offset=(c->selection->frame);image=c->groups[ImageGroupCanal].firstImage+offset;image+=(c->selection->orientationOffset);flags=c->map->terrain[cell];image+=alternate;
+    if(flags&TerrainFlagFloodplain){image=(uint32_t)MapRoadCanalFloodplainImage(((int32_t)(image)));cell=(*c->currentTile);}
     Access=c->propertyFlags[cell];c->imageIds[cell]=image;sprite=c->edgeFlags[cell];c->propertyFlags[cell]=(uint8_t)(Access&0xf0u);
     animation=(uint8_t)(c->selection->recordValue);c->edgeFlags[cell]=(uint8_t)(sprite|64u);c->canalWater[cell]=animation;
    }

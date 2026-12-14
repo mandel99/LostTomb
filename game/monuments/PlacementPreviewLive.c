@@ -95,7 +95,7 @@ void PyramidDrawPreviewLive(const PyramidDrawPreviewLiveState *s){
         if(samples>0){
             for(int32_t j=0;j<samples;++j){
                 int32_t sx=Add(c->pixelOffsets[j][0],x),sy=Add(c->pixelOffsets[j][1],y);
-                uint32_t terrain=c->terrain[Add(p->sampleOffsets[orientation*36+j],cell)]&0xfeffd76eu;
+                uint32_t terrain=c->terrain[Add(p->sampleOffsets[orientation*36+j],cell)]&TerrainMaskMonumentBlocked;
                 bool bad=Outside(c,cell%228,cell/228);
                 DrawMask(c,sx,sy,(bad||terrain||poor)?0xfffff863u:0x1fe3u);
             }
@@ -111,7 +111,7 @@ void PyramidDrawPreviewLive(const PyramidDrawPreviewLiveState *s){
     int32_t offset=mastaba?p->styleFiveStripOffsets[tool]:p->stripOffsets[tool];
     for(int32_t i=0;i<count;++i){
         int32_t cell=Add(Add(*c->anchor,offset),i);
-        if(c->terrain[cell]&0xfeffd72eu){
+        if(c->terrain[cell]&(TerrainMaskMonumentBlocked&~(uint32_t)TerrainFlagRoad)){
             int32_t x,y;Project(c,Sub(cell%228,*c->mapX),Sub(cell/228,*c->mapY),&x,&y);
             DrawMask(c,x,y,0xfffff863u);
         }
@@ -130,7 +130,7 @@ void TempleUpgradeDrawPreviewLive(const TempleUpgradePreviewLive *s,int32_t tool
     int32_t type=s->buildings[id].buildingType;
     if(type<TempleComplexOsiris||type>TempleComplexBast)bad=true;
     if(TemplePlayer(s)->templeComplexUpgrades<2)bad=true;
-    if(TempleUpgradePresent(s->buildings,TemplePlayer(s)->templeComplexBuildingId,tool==0xd3?1u:2u))bad=true;
+    if(TempleUpgradePresent(s->buildings,TemplePlayer(s)->templeComplexBuildingId,tool==TempleComplexAltar?1u:2u))bad=true;
     if(TemplePlayer(s)->treasury<=-5000)bad=true;
     if(bad){
         for(int32_t i=0;i<n;++i){
@@ -145,8 +145,8 @@ void TempleUpgradeDrawPreviewLive(const TempleUpgradePreviewLive *s,int32_t tool
     int32_t xoff=0,yoff=0;
     switch(*c->orientation){case OrientationRight:xoff=2;break;case OrientationBottom:xoff=yoff=2;break;case OrientationLeft:yoff=2;break;default:break;}
     *s->tint=0x1fe3;
-    int32_t base=tool==0xd3?*s->baseImageA:*s->baseImageB,origin=*c->origin;
-    int32_t spriteOffset=tool==0xd3?2:0;
+    int32_t base=tool==TempleComplexAltar?*s->baseImageA:*s->baseImageB,origin=*c->origin;
+    int32_t spriteOffset=tool==TempleComplexAltar?2:0;
     while(id){
         const BuildingRecord *b=&s->buildings[id];
         int32_t image=s->imageIds[Add(Add(origin,b->x),Mul(b->y,228))];

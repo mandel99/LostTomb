@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "map/WaterBuildingImages.h"
 #include "map/SurfaceQueries.h"
 #include <stddef.h>
@@ -39,9 +40,9 @@ static void MapBuildingTilesAddWater(BuildingFootprintMap *map,
             const MapSquareCell *cell = &map->squareCells[row][column];
             const int32_t tile = *map->cursorOffset + cell->gridOffset;
             const uint32_t oldTerrain = map->terrain[tile];
-            map->terrain[tile] = oldTerrain | 8u;
-            if ((oldTerrain & 4u) == 0)
-                map->terrain[tile] = (oldTerrain & 0x03052e80u) | 8u;
+            map->terrain[tile] = oldTerrain | TerrainFlagBuilding;
+            if ((oldTerrain & TerrainFlagWater) == 0)
+                map->terrain[tile] = (oldTerrain & TerrainMaskKeptOnClear) | TerrainFlagBuilding;
             map->buildingIds[tile] = buildingId;
             if (size == 2)
                 map->propertyFlags[tile] =
@@ -138,8 +139,8 @@ uint32_t MapWaterLiftHasIntake(const uint32_t *terrain,
     const BuildingRecord *const b=&buildings[building];
     const uint32_t orientation=b->orientation;
     const uint32_t tile=(uint32_t)b->gridOffset;
-    if ((terrain[tile+(uint32_t)offsets[orientation]]&4u)!=0) return 1;
-    return (terrain[tile+(uint32_t)offsets[orientation+4u]]&4u)!=0;
+    if ((terrain[tile+(uint32_t)offsets[orientation]]&TerrainFlagWater)!=0) return 1;
+    return (terrain[tile+(uint32_t)offsets[orientation+4u]]&TerrainFlagWater)!=0;
 }
 
 /* 0x00467310: a water supply has access when ground water (0x80) lies within
@@ -153,12 +154,12 @@ void WaterSupplyUpdateImage(WaterSupplyImageContext *c, int32_t buildingId)
         return;
     }
     b->farmWaterAccess = (uint8_t)(MapTerrainAnyTileInSquareWith(c->map, b->x,
-        b->y, 2, 0x80) != 0);
+        b->y, 2, TerrainFlagGroundwater) != 0);
     if (b->numWorkers != 0 && b->farmWaterAccess != 0) {
         const uint32_t image = (uint32_t)*c->imageBase +
             (c->desirability[b->gridOffset] < 0x1e ? 0u : 2u);
         MapPlaceSurfaceSquare(c->surface, (uint16_t)buildingId, b->x, b->y, 2, 2,
-            image, 8);
+            image, TerrainFlagBuilding);
     }
 }
 

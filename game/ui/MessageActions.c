@@ -4,13 +4,8 @@
 #include "ui/RichText.h"
 
 #include <stddef.h>
+#include "ui/CityMessageRecord.h"
 
-_Static_assert(sizeof(MenuMessageRecord) == 48,
-    "native menu message record size");
-_Static_assert(offsetof(MenuMessageRecord, message) == 10 &&
-    offsetof(MenuMessageRecord, read) == 14 &&
-    offsetof(MenuMessageRecord, templateId) == 16,
-    "native menu message record fields");
 _Static_assert(sizeof(MessageInputRow) == 20,
     "native message input row size");
 
@@ -21,19 +16,19 @@ void MessageDialogShow(MessageDialogOpenState *state,
     if (hasPhrases == 0) {
         *state->phraseCount = 0;
     } else {
-        *state->phraseCount = state->messages[*state->shownIndex].native26;
+        *state->phraseCount = state->messages[*state->shownIndex].phrases[MessagePhraseDialogFlags];
     }
 
     MemoryFillBytes(state->dialogWordsA, 200u * 4u, 0);
     MemoryFillBytes(state->dialogWordsB, 200u * 4u, 0);
     *state->messageId = messageId;
     *state->messageParameter = parameter;
-    *state->dialogStateAae0 = 0;
-    *state->dialogStateB130 = 0;
-    *state->dialogStateB138 = 0;
+    *state->dialogHistoryCount = 0;
+    *state->dialogScroll = 0;
+    *state->dialogLineCount = 0;
     *state->dialogVisible = state->layouts[messageId].mediaOffset != 0u;
     if (*state->event54Popup != 1u) *state->dialogVisible = 0;
-    *state->dialogStateB12c = 0;
+    *state->dialogLinkState = 0;
 
     RichTextResetLinks(state->richText);
     *state->redrawRequested = 1;
@@ -83,13 +78,13 @@ void MenuMessageTen(MenuMessageState *state)
 
 void MenuMessageGoTo(MenuMessageState *state)
 {
-    MenuMessageRecord *event = &state->messages[state->selectedDetail];
+    CityMessageRecord *event = &state->messages[state->selectedDetail];
     const uint16_t category = state->messageCategory(state->userData,
         state->activeMessageId);
-    uint32_t tile = event->second;
+    uint32_t tile = event->parameter2;
     if (category == 7u) {
         const uint32_t located = state->groupTile(state->userData,
-            (int32_t)event->first);
+            (int32_t)event->parameter1);
         if ((int32_t)located > 0) tile = located;
     }
     if ((int32_t)tile > 0 && (int32_t)tile < 0xcb10)
@@ -120,21 +115,21 @@ void MenuMessageOpen(MenuMessageState *state)
 {
     int32_t selected = (int32_t)((uint32_t)state->scrollIndex +
         state->buttonParameter);
-    MenuMessageRecord *event;
+    CityMessageRecord *event;
     uint8_t templated;
     state->selectedMessage = selected;
     state->selectedDetail = selected;
     if (selected >= state->messageCount) return;
     event = &state->messages[selected];
-    event->read = 1;
-    state->messageKind = (uint32_t)(int32_t)event->kind;
-    state->messageSource = event->source;
-    state->messageFirst = event->first;
-    state->messageSecond = event->second;
-    state->currentMessage = event->message;
+    event->isRead = 1;
+    state->messageKind = (uint32_t)(int32_t)event->year;
+    state->messageSource = event->month;
+    state->messageFirst = event->parameter1;
+    state->messageSecond = event->parameter2;
+    state->currentMessage = event->type;
     state->prepareMessage(state->userData, state->currentMessage);
     selected = state->selectedMessage;
-    templated = state->messages[selected].templateId >= 0;
+    templated = state->messages[selected].phrases[MessagePhraseBody] >= 0;
     state->showMessage(state->userData, state->currentMessage, 0,
         templated);
 }
@@ -145,7 +140,7 @@ void MenuMessageDelete(MenuMessageState *state)
         state->buttonParameter);
     state->selectedMessage = selected;
     if (selected >= state->messageCount) return;
-    state->messages[selected].message = 0;
+    state->messages[selected].type = 0;
     state->sortMessages(state->userData);
     if (state->scrollIndex >= state->visibleCount) --state->scrollIndex;
     if (state->scrollIndex < 0) state->scrollIndex = 0;
@@ -156,11 +151,11 @@ void MenuMessageDeleteRead(MenuMessageState *state)
 {
     int32_t index;
     for (index = 0; index < 999; ++index) {
-        MenuMessageRecord *event = &state->messages[index];
-        const int16_t message = event->message;
-        if (message != 0 && event->read != 0 &&
+        CityMessageRecord *event = &state->messages[index];
+        const int16_t message = event->type;
+        if (message != 0 && event->isRead != 0 &&
             state->messageCategory(state->userData, message) != 4u) {
-            event->message = 0;
+            event->type = 0;
         }
     }
     state->sortMessages(state->userData);

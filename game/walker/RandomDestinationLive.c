@@ -1,3 +1,4 @@
+#include "walker/WalkerMotionIds.h"
 #include "walker/RandomDestinationLive.h"
 #include "walker/WalkerActionIds.h"
 #include "map/TerrainFlags.h"
@@ -24,11 +25,11 @@ uint32_t WalkerRandomDestinationLive(const RandomDestinationContext *c,int32_t i
     WalkerRecord *w=&c->walkers[id];
     RandomGeneratorValues *r=c->random.values;
     w->actionState=(uint8_t)action;
-    if(action==19) Store32(w->paceBytes+4,11);
+    if(action==HerdAnimalActionGrazingAlt) Store32(w->paceBytes+4,11);
     AdvanceRandomPair(&c->random);
     uint32_t a=r->seed1;
     uint32_t result = 0; /* every path assigns it; silences C4701 */
-    if(action!=19) {
+    if(action!=HerdAnimalActionGrazingAlt) {
         result=r->random1_15Bit/100;
         w->waitTicks=(int16_t)(r->random1_15Bit%100+250);
         Store32(w->paceBytes+4,12);
@@ -39,14 +40,14 @@ uint32_t WalkerRandomDestinationLive(const RandomDestinationContext *c,int32_t i
         unsigned dir=a&7,i;
         for(i=0;i<8;i++,dir=(dir+1)&7) {
             uint32_t terrain=c->terrain[w->gridOffset+offsets[dir]];
-            if((terrain&TerrainFlagWater)&&!(terrain&0x80000u)) {
+            if((terrain&TerrainFlagWater)&&!(terrain&TerrainFlagOutsideMap)) {
                 w->destinationX=(int16_t)(w->x+dx[dir]);w->destinationY=(int16_t)(w->y+dy[dir]);
                 result=(uint16_t)w->destinationY;break;
             }
         }
         if(i==8) {
             int32_t x=id,y=(int32_t)action;
-            int32_t found=MapRingActorSearch(c->search,w->x,w->y,0,0,4,&x,&y,5,id);
+            int32_t found=MapRingActorSearch(c->search,w->x,w->y,0,0,TerrainFlagWater,&x,&y,5,id);
             if(!found) {w->destinationX=w->x;w->destinationY=w->y;result=(uint16_t)w->x;}
             else {w->destinationX=(int16_t)x;w->destinationY=(int16_t)y;result=((uint32_t)found&0xffff0000u)|(uint16_t)y;}
         }

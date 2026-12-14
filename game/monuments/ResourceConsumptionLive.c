@@ -29,10 +29,10 @@ void MonumentConsumeMostValuableResource(const MonumentResourceConsumeContext *c
         return;
     for (int32_t id = 1; id < *c->highestBuildingId; ++id) {
         switch (c->buildings[id].buildingType) {
-        case SmallRoyalTomb: RoyalTombUpdateMap(c->tombE5,id); break;
-        case MediumRoyalTomb: RoyalTombUpdateMap(c->tombEa,id); break;
-        case LargeRoyalTomb: RoyalTombUpdateMap(c->tombEb,id); break;
-        case GrandRoyalTomb: RoyalTombUpdateMap(c->tombEc,id); break;
+        case SmallRoyalTomb: RoyalTombUpdateMap(c->smallRoyalTomb,id); break;
+        case MediumRoyalTomb: RoyalTombUpdateMap(c->mediumRoyalTomb,id); break;
+        case LargeRoyalTomb: RoyalTombUpdateMap(c->largeRoyalTomb,id); break;
+        case GrandRoyalTomb: RoyalTombUpdateMap(c->grandRoyalTomb,id); break;
         default: break;
         }
     }

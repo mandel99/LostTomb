@@ -188,7 +188,7 @@ void WalkerCarpenterActionLive(const CarpenterLive *c)
     w->terrainUsage = RoamTerrainUsage;
     w->useCrossCountry = 0;
     w->maxRoamLength = MaxRoam;
-    speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    speed = c->walkerTypes[w->type].speed;
     home = &c->buildings[w->buildingId];
     if (home->state != BuildingStateInUse || home->buildingType != GuildType) {
         w->state = WalkerStateDead;
@@ -390,7 +390,7 @@ void WalkerBricklayerActionLive(const BricklayerLive *c)
     const int32_t id = *c->currentWalker;
     WalkerRecord *w = &c->walkers[id];
     int32_t started = 0, direction;
-    const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    const int32_t speed = c->walkerTypes[w->type].speed;
     if (w->waitTicks < 0) w->waitTicks = 0;
     if (++w->animationFrame >= BrickFrames) w->animationFrame = 0;
     w->terrainUsage = RoamTerrainUsage;
@@ -727,7 +727,7 @@ void WalkerStonemasonActionLive(const StonemasonLive *c)
     w->useCrossCountry = 0;
     w->isGhost = 0;
     w->maxRoamLength = MaxRoam;
-    const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    const int32_t speed = c->walkerTypes[w->type].speed;
     BuildingRecord *const home = &c->buildings[w->buildingId];
     if (home->state != BuildingStateInUse || home->buildingType != StoneGuildType) {
         w->state = WalkerStateDead;

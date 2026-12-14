@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "ui/MessageIds.h"
+#include "ui/CityMessageRecord.h"
 
 /* Complete C translation of Pharaoh.exe 0x004E1600. */
 int32_t CityMessageTextId(int32_t messageId)
@@ -40,23 +41,23 @@ void CityMessageSetCategory(uint32_t message, uint32_t *category)
 
 /* Complete C translation of Pharaoh.exe 0x004E1750. */
 int32_t CityMessageNewId(
-    const MenuMessageRecord messages[CityMessageRecordCapacity])
+    const CityMessageRecord messages[CityMessageRecordCapacity])
 {
     int32_t index;
     for (index = 0; index < CityMessageRecordCapacity; ++index) {
-        if (messages[index].message == 0) return index;
+        if (messages[index].type == 0) return index;
     }
     return -1;
 }
 
 void GameFileUpgradeMessageTextIds(
-    MenuMessageRecord messages[CityMessageRecordCapacity])
+    CityMessageRecord messages[CityMessageRecordCapacity])
 {
     int32_t index;
     for (index = 0; index < CityMessageRecordCapacity; ++index) {
-        const int16_t message = messages[index].message;
+        const int16_t message = messages[index].type;
         if (message == 0) return;
-        messages[index].message =
+        messages[index].type =
             (int16_t)CityMessageTextId((int32_t)message);
     }
 }
@@ -71,10 +72,6 @@ void CityMessageInitializeProblemAreas(
     state->lastUpdateTime = getTime(userData) - 10000u;
 }
 
-_Static_assert(sizeof(MenuMessageRecord) == 48 &&
-    offsetof(MenuMessageRecord, message) == 0x0a &&
-    offsetof(MenuMessageRecord, templateId) == 0x10,
-    "native city-message reset fields");
 
 /* Complete typed reuse of MissionRecordActions.c, qualified against the
  * native stores at004E1770. The child clock call occurs before the final
@@ -83,8 +80,8 @@ void CityMessageInitializeScenario(
     const CityMessageScenarioReset *s)
 {
     for (int32_t i = 0; i < CityMessageRecordCapacity; ++i) {
-        s->messages[i].message = 0;
-        s->messages[i].templateId = -1;
+        s->messages[i].type = 0;
+        s->messages[i].phrases[MessagePhraseBody] = -1;
     }
     memset(s->populationShown, 0, 8);
     *s->messagesUsed = 0;

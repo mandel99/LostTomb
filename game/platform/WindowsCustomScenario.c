@@ -1,3 +1,4 @@
+#include "core/NativeFunctionIds.h"
 #include "platform/WindowsCustomScenario.h"
 #include "ui/MenuModeIds.h"
 
@@ -14,7 +15,6 @@
 #include "runtime/LowioReadLive.h"
 #include "scenario/MapFileLoad.h"
 #include "scenario/SavedGameInitialize.h"
-#include "scenario/SavedSceneNative.h"
 #include "scenario/SavedSceneReader.h"
 #include "scenario/ScenarioStateRead.h"
 #include "simulation/FloodSettings.h"
@@ -79,30 +79,30 @@ static const struct MapChunk {
     uint32_t elementSize;
     uint32_t elementCount;
 } mapChunks[MapDescriptors] = {
-    {0, 0, 4, 1},            /* 0x005E17C4 */
-    {4, 0, 4, 1},            /* 0x00E945C0 file version */
-    {5, 0, 4, 1},            /* 0x00E945C4 stored schema present */
-    {6, 0, 20, 300},         /* 0x00E92E50 stored descriptors */
-    {7, 0, 4, 51984},        /* 0x00B7482C */
-    {8, 0, 1, 51984},        /* 0x00B67D1C */
-    {10, 0, 4, 51984},       /* 0x00AF598C */
-    {13, 0, 1, 51984},       /* 0x00B285CC */
-    {15, 0, 1, 51984},       /* 0x00ACF85C */
-    {17, 0, 1, 51984},       /* 0x00AB623C */
-    {41, 0, 4, 1},           /* 0x00D3B384 */
-    {42, 0, 4, 1},           /* 0x00D3B380 */
-    {43, 0, 4, 1},           /* 0x00BCA2BC */
-    {44, 0, 4, 1},           /* 0x00BCA2C0 */
-    {75, 0, 1592, 1},        /* 0x007848D8 scenario record */
-    {135, 0, 1, 51984},      /* 0x00A5D4CC */
-    {136, 0, 18628, 1},      /* 0x00785D70 events */
-    {141, 1, 32, 40},        /* 0x007843D8 */
-    {142, 1, 98, 200},       /* 0x0077F748 */
-    {143, 1, 324, 50},       /* 0x00776FB0 empire routes */
-    {144, 0, 1, 51984},      /* 0x00A43EAC */
-    {147, 1, 36, 1},         /* floodplain settings */
-    {53, 0, 8, 36},          /* resource prices */
-    {170, 1, 1, 51984}       /* grass humidity grid */
+    {ChunkMissionId, 0, 4, 1},
+    {ChunkFileVersion, 0, 4, 1},
+    {ChunkSchemaPresent, 0, 4, 1},
+    {ChunkSchema, 0, 20, 300},
+    {ChunkImages, 0, 4, 51984},
+    {ChunkEdges, 0, 1, 51984},
+    {ChunkTerrain, 0, 4, 51984},
+    {ChunkFootprints, 0, 1, 51984},
+    {ChunkRandom, 0, 1, 51984},
+    {ChunkElevation, 0, 1, 51984},
+    {ChunkRandomFirst, 0, 4, 1},
+    {ChunkRandomSecond, 0, 4, 1},
+    {ChunkCameraX, 0, 4, 1},
+    {ChunkCameraY, 0, 4, 1},
+    {ChunkScenario, 0, 1592, 1},
+    {ChunkMeadow, 0, 1, 51984},
+    {ChunkEvents, 0, 18628, 1},
+    {ChunkEmpireCitySlots, 1, 32, 40},
+    {ChunkEmpireObjects, 1, 98, 200},
+    {ChunkEmpireRoutes, 1, 324, 50},
+    {ChunkVariation, 0, 1, 51984},
+    {ChunkFloodplain, 1, 36, 1},
+    {ChunkResourcePrices, 0, 8, 36},
+    {ChunkFertility, 1, 1, 51984}
 };
 
 struct WindowsCustomScenario {
@@ -177,26 +177,14 @@ struct WindowsCustomScenario {
     CityWarningPositions warningPositions;
 };
 
-static void *Cell(const WindowsCustomScenario *c, uint32_t address,
-    uint32_t bytes)
+static void *Saved(const WindowsCustomScenario *c, enum SavedChunk chunk)
 {
-    void *const p = SavedSceneNativeAddress(c->storage, address,
-        bytes);
-    if (p == NULL) {
-        char text[80];
-        snprintf(text, sizeof text,
-            "LostTomb: custom-scenario cell 0x%08X (%u bytes) unresolved\n",
-            (unsigned)address, (unsigned)bytes);
-        WindowsDiagnosticLog(text);
-    }
-    return p;
+    return c->storage->destinations[chunk];
 }
 
-/* A cell the host may not own: the reset skips NULL, so a miss is silent. */
-static void *OptionalCell(const WindowsCustomScenario *c,
-    uint32_t address, uint32_t bytes)
+static ScenarioMetadata *Scenario(const WindowsCustomScenario *c)
 {
-    return SavedSceneNativeAddress(c->storage, address, bytes);
+    return c->storage->view.metadata;
 }
 
 /* ---- 0x004D4AE0 -------------------------------------------------------- */
@@ -217,7 +205,7 @@ static void FreeRouteSamples(void *userData, void *samples)
         ops->routeUserData : ops->userData, samples);
 }
 
-static void RebuildRoute(void *userData, EditorRoute *route)
+static void RebuildRoute(void *userData, EmpireRoute *route)
 {
     WindowsCustomScenario *const c = userData;
     const SavedGameReadOperations *const ops = &c->reader->operations;
@@ -235,19 +223,19 @@ static void RunUpgrade(WindowsCustomScenario *c,
         ops->upgradeUserData[step] : ops->userData);
 }
 
-static void Upgrade76(void *u) { RunUpgrade(u, SaveV76); }
-static void Upgrade7f(void *u) { RunUpgrade(u, SaveV7f); }
-static void Upgrade90(void *u) { RunUpgrade(u, SaveV90); }
-static void Upgrade98(void *u) { RunUpgrade(u, SaveV98); }
-static void Upgrade99(void *u) { RunUpgrade(u, SaveV99); }
-static void Upgrade9bFirst(void *u)
-{ RunUpgrade(u, SaveV9bBuildings); }
-static void Upgrade9bSecond(void *u)
-{ RunUpgrade(u, SaveV9bWords); }
-static void Upgrade9c(void *u) { RunUpgrade(u, SaveV9c); }
+static void UpgradeEmpireObjectStates(void *u) { RunUpgrade(u, SaveStepEmpireObjectStates); }
+static void UpgradeWalkerFields(void *u) { RunUpgrade(u, SaveStepWalkerFields); }
+static void UpgradeEventFields(void *u) { RunUpgrade(u, SaveStepEventFields); }
+static void UpgradeEventResources(void *u) { RunUpgrade(u, SaveStepEventResources); }
+static void UpgradeEmpireObjectFlags(void *u) { RunUpgrade(u, SaveStepEmpireObjectFlags); }
+static void UpgradeZooAccess(void *u)
+{ RunUpgrade(u, SaveStepZooAccess); }
+static void UpgradeSquareShows(void *u)
+{ RunUpgrade(u, SaveStepSquareShows); }
+static void UpgradeWorkshopTables(void *u) { RunUpgrade(u, SaveStepWorkshopTables); }
 
 /* 0x004BD330 with ECX = 0x00D38360, the floodplain settings. */
-static void Upgrade7d(void *userData)
+static void ResetFloodplainSettings(void *userData)
 {
     WindowsCustomScenario *const c = userData;
     FloodplainSettingsSetDefaults(c->storage->view.floodplainSettings);
@@ -266,7 +254,7 @@ static int32_t BindDescriptors(WindowsCustomScenario *c)
         d->codec = m->codec;
         d->elementSize = (int32_t)m->elementSize;
         d->elementCount = (int32_t)m->elementCount;
-        if (m->savedChunk == 0) continue;
+        if (m->savedChunk == ChunkMissionId) continue;
         {
             const ChunkDescriptor *const s = &schema[m->savedChunk];
             if (s->destination == NULL || (uint32_t)s->elementSize *
@@ -274,7 +262,7 @@ static int32_t BindDescriptors(WindowsCustomScenario *c)
                     m->elementSize * m->elementCount)
                 return 0;
             d->destination = s->destination;
-            d->migrations = m->savedChunk == 136 ? s->migrations : NULL;
+            d->migrations = m->savedChunk == ChunkEvents ? s->migrations : NULL;
         }
     }
     return 1;
@@ -322,7 +310,7 @@ static void RestoreDirectory(void *userData)
 
 static void LoadScenarioSettings(void *userData)
 {
-    Upgrade7d(userData);
+    ResetFloodplainSettings(userData);
 }
 
 static void ParseMapFile(void *userData, int32_t file)
@@ -404,7 +392,7 @@ static int32_t CitySells(void *userData, int32_t city, int32_t resource)
 {
     const WindowsCustomScenario *const c = userData;
     return (int32_t)EmpireObjectCitySellsResource(
-        (const EmpireObjectRecord *)(const void *)c->storage->view.empireObjects,
+        c->storage->view.empireObjects,
         city, (uint32_t)resource);
 }
 
@@ -412,7 +400,7 @@ static int32_t CityBuys(void *userData, int32_t city, int32_t resource)
 {
     const WindowsCustomScenario *const c = userData;
     return (int32_t)EmpireObjectCityBuysResource(
-        (const EmpireObjectRecord *)(const void *)c->storage->view.empireObjects,
+        c->storage->view.empireObjects,
         city, (uint32_t)resource);
 }
 
@@ -525,29 +513,29 @@ static void SceneStep(WindowsCustomScenario *c, int32_t slot,
 static void UpdateMap(void *userData)
 {
     WindowsCustomScenario *const c = userData;
-    SimulationStep(c, 2, 0x004860D0u);
+    SimulationStep(c, 2, FunctionMapVegetationGrowLive);
 }
 
-static void FloodWalkers(void *u) { SimulationStep(u, 0, 0x004BBC10u); }
-static void Herds(void *u) { SimulationStep(u, 1, 0x004BB3F0u); }
+static void FloodWalkers(void *u) { SimulationStep(u, 0, FunctionFloodSpawnWalkers); }
+static void Herds(void *u) { SimulationStep(u, 1, FunctionHerdsInitializeLive); }
 static void MapLoadReset(void *userData)
 {
     WindowsCustomScenario *const c = userData;
     if (!MissionSceneMapLoadReset(c->inputs.scene,
             &c->inputs.host->gameRandomGenerator, c, UpdateMap)) {
-        ReportStep(c, 3, 0x004D5980u);
+        ReportStep(c, 3, FunctionMapLoadResetLive);
     }
 }
-static void MapTiles(void *u) { SceneStep(u, 4, InitMapTiles, 0x004DEA50u); }
-static void NativeSettlements(void *u) { SimulationStep(u, 5, 0x0046D480u); }
-static void MapBounds(void *u) { SceneStep(u, 6, InitMapBounds, 0x004DDF90u); }
-static void CameraBounds(void *u) { SceneStep(u, 7, InitCameraBounds, 0x004DE080u); }
-static void RouteReset(void *u) { SceneStep(u, 8, InitRouteReset, 0x00517A20u); }
-static void WaterRoutes(void *u) { SceneStep(u, 9, InitWaterRoutes, 0x005178B0u); }
-static void CitizenRoutes(void *u) { SceneStep(u, 10, InitCitizenRoutes, 0x00517370u); }
+static void MapTiles(void *u) { SceneStep(u, 4, InitMapTiles, FunctionMapRefreshAllTiles); }
+static void NativeSettlements(void *u) { SimulationStep(u, 5, FunctionNativeSettlementsBuild); }
+static void MapBounds(void *u) { SceneStep(u, 6, InitMapBounds, FunctionCityViewCalculateMapBounds); }
+static void CameraBounds(void *u) { SceneStep(u, 7, InitCameraBounds, FunctionCityViewCheckCameraBoundaries); }
+static void RouteReset(void *u) { SceneStep(u, 8, InitRouteReset, FunctionNativeRouteDestinationsReset); }
+static void WaterRoutes(void *u) { SceneStep(u, 9, InitWaterRoutes, FunctionMapRoutingInitializeWater); }
+static void CitizenRoutes(void *u) { SceneStep(u, 10, InitCitizenRoutes, FunctionMapRoutingInitializeCitizen); }
 static void NoncitizenRoutes(void *u)
-{ SceneStep(u, 11, InitNoncitizenRoutes, 0x00517660u); }
-static void WallRoutes(void *u) { SceneStep(u, 12, InitWallRoutes, 0x005178E0u); }
+{ SceneStep(u, 11, InitNoncitizenRoutes, FunctionMapRoutingInitializeNoncitizen); }
+static void WallRoutes(void *u) { SceneStep(u, 12, InitWallRoutes, FunctionMapRoutingInitializeWalls); }
 
 static int32_t BindLoadMap(WindowsCustomScenario *c)
 {
@@ -582,7 +570,7 @@ static int32_t BindLoadMap(WindowsCustomScenario *c)
         .directoryRestore = AppendExtension,
         .pathPrefix = "maps\\",                   /* 0x0057626C */
         .filenameSource = "map",                  /* 0x00576274 */
-        .directoryBuffer = Cell(c, 0x00e37078u, 64),
+        .directoryBuffer = Saved(c, ChunkMapName),
         .selectedFilename = host->filePath.extension, /* 0x00E38AEC */
         .loadMapFile = LoadFile,                /* 0x004D5820 */
         .afterFileLoad = NormalizePermissions,  /* 0x00444A80 */
@@ -596,14 +584,14 @@ static int32_t BindLoadMap(WindowsCustomScenario *c)
         .mapOriginY = init->diamondYMin,       /* 0x00BCA2EC */
         .validMapPoint = MapInside,
         .drawText = InitializeTextField,
-        .title = Cell(c, 0x00784914u, 64),
-        .description = Cell(c, 0x00784954u, 512),
+        .title = Scenario(c)->title,
+        .description = Scenario(c)->description,
         .textColor = &host->spriteTags[634].imageIndex, /* 0x00F56F84 */
         .calculateLookup = CalculateLookup,
         .orientation = (const uint32_t *)(const void *)init->cityViewOrientation, /* 0x00E94E04 */
         .editorMode = c->inputs.editorMode,
         .editorPrepare = EditorPrepare,
-        .editorBounds = Cell(c, 0x00784c8cu, 8),
+        .editorBounds = &Scenario(c)->riverEntryX,
         .editorCenter = EditorCenter,
         .finalSteps = {FloodWalkers, Herds, MapLoadReset, MapTiles,
             NativeSettlements, MapBounds, CameraBounds, RouteReset,
@@ -640,8 +628,8 @@ static void SetRiverEntry(void *userData, int16_t x, int16_t y, int32_t enabled)
 static void ResetScenarioRecords(void *userData)
 {
     WindowsCustomScenario *const c = userData;
-    EditorRecordPoolClear(Cell(c, 0x0077af00u, 0x2260), /* 0x00444B10 */
-        Cell(c, 0x0077aefcu, 4));
+    EditorRecordPoolClear(Saved(c, ChunkTradeBoats), /* 0x00444B10 */
+        Saved(c, ChunkNextTradeBoat));
 }
 
 static void HostEmpireScrollBounds(void *userData)
@@ -650,8 +638,8 @@ static void HostEmpireScrollBounds(void *userData)
     EmpireCheckScrollBoundariesBorrowed(&c->scrollBounds); /* 0x00442800 */
 }
 
-static void BuildingMenu(void *u) { SceneStep(u, 13, InitBuildingMenu, 0x00404350u); }
-static void Sidebar(void *u) { SceneStep(u, 14, InitSidebar, 0x004051A0u); }
+static void BuildingMenu(void *u) { SceneStep(u, 13, InitBuildingMenu, FunctionBuildMenuUpdate); }
+static void Sidebar(void *u) { SceneStep(u, 14, InitSidebar, FunctionSidebarUpdateBuildButtons); }
 
 /* 0x005D2A10..0x005D2A20: the empire map's content size and insets. */
 static const int32_t empireBounds[5] = {1200, 1600, 16, 16, 130};
@@ -671,13 +659,13 @@ static int32_t BindInitCustom(WindowsCustomScenario *c)
         v->empireCities == NULL || v->routes == NULL)
         return 0;
     c->cityInit = (EmpireCityInitContext){
-        .objects = (EmpireObjectRecord *)(void *)v->empireObjects,
-        .cities = (EmpireCityRecord *)(void *)v->empireCities, /* 0x0077DE00 */
-        .routes = (const EmpireRouteRecord *)(const void *)v->routes, /* 0x00776FB0 */
-        .tradeAmounts = Cell(c, 0x0077592cu, 20 * sizeof(EmpireTradeAmounts)),
-        .tradeAmountDefaults = Cell(c, 0x0077646cu, 20 * sizeof(EmpireTradeAmounts))};
+        .objects = v->empireObjects,
+        .cities = v->empireCities, /* 0x0077DE00 */
+        .routes = v->routes, /* 0x00776FB0 */
+        .tradeAmounts = Saved(c, ChunkTradeAmounts),
+        .tradeAmountDefaults = Saved(c, ChunkTradeLimits)};
     c->scrollBounds = (EmpireScrollBorrowedBounds){
-        .x = Cell(c, 0x00775910u, 4), .y = Cell(c, 0x0077590cu, 4),
+        .x = Saved(c, ChunkEmpireScrollX), .y = Saved(c, ChunkEmpireScrollY),
         .contentWidth = &empireBounds[0], .contentHeight = &empireBounds[1],
         .horizontalInset = &empireBounds[2], .topInset = &empireBounds[3],
         .bottomInset = &empireBounds[4],
@@ -688,14 +676,14 @@ static int32_t BindInitCustom(WindowsCustomScenario *c)
         .currentPlayer = v->currentPlayer,         /* 0x00EAAC28 */
         .loadMap = LoadMapStep,
         .normalizeScenarioData = CopyScenarioData,
-        .scenarioData = Cell(c, 0x007848d8u, 0x638),
+        .scenarioData = Scenario(c),
         .editorMode = c->inputs.editorMode,
-        .riverEntryExit = Cell(c, 0x00784c8cu, 8),
+        .riverEntryExit = &Scenario(c)->riverEntryX,
         .setRiverEntry = SetRiverEntry,          /* 0x004BBD40 */
         .postLoadSteps = {WaterRoutes, CitizenRoutes, NoncitizenRoutes,
             WallRoutes},
-        .exitCoordinates = Cell(c, 0x00784c64u, 4),
-        .quakeCoordinates = Cell(c, 0x00784c68u, 4),
+        .exitCoordinates = (uint16_t *)&Scenario(c)->landEntryX,
+        .quakeCoordinates = (uint16_t *)&Scenario(c)->landExitX,
         .mapWidth = (const uint32_t *)(const void *)&init->geometry->width,
         .mapHeight = (const uint32_t *)(const void *)&init->geometry->height,
         .mapGridStart = (const uint32_t *)(const void *)&init->geometry->gridStart,
@@ -706,18 +694,18 @@ static int32_t BindInitCustom(WindowsCustomScenario *c)
            same address is the loaded game's copy. */
         .difficultyIndex = (const uint32_t *)(const void *)&host->settings.difficulty,
         .difficultyPercentages = entry->start->difficultyPercentages, /* 0x005D1960 */
-        .initialFunds = Cell(c, 0x007848f8u, 4),
-        .scenarioStartYear = Cell(c, 0x007848d8u, 2),
-        .scenarioClimate = Cell(c, 0x007848dcu, 2),
-        .housingGoalEnabled = Cell(c, 0x00784c48u, 4),
-        .housingGoalYears = Cell(c, 0x00784c4cu, 4),
-        .monumentGoalEnabled = Cell(c, 0x00784c50u, 4),
-        .monumentGoalYears = Cell(c, 0x00784c54u, 4),
-        .currentYear = Cell(c, 0x0078d7bcu, 4),
-        .maximumYear = Cell(c, 0x0078d7b8u, 4),
+        .initialFunds = &Scenario(c)->initialFunds,
+        .scenarioStartYear = &Scenario(c)->startYear,
+        .scenarioClimate = &Scenario(c)->environment,
+        .housingGoalEnabled = (const uint32_t *)&Scenario(c)->survivalMode,
+        .housingGoalYears = &Scenario(c)->survivalYears,
+        .monumentGoalEnabled = (const uint32_t *)&Scenario(c)->deadlineMode,
+        .monumentGoalYears = &Scenario(c)->deadlineYears,
+        .currentYear = Saved(c, ChunkYear),
+        .maximumYear = Saved(c, ChunkDeadlineYear),
         .currentClimate = init->currentClimate,     /* 0x00784F10 */
         .resetScenarioRecords = ResetScenarioRecords,
-        .scrollByClimate = Cell(c, 0x007843d8u, 3 * 32),
+        .scrollByClimate = Saved(c, ChunkEmpireCitySlots),
         .scrollClimateStride = 32,
         .scrollX = c->scrollBounds.x, .scrollY = c->scrollBounds.y,
         .finalSteps = {HostEmpireScrollBounds, BuildingMenu, Sidebar}};
@@ -730,8 +718,7 @@ static int32_t BindInitCustom(WindowsCustomScenario *c)
         m->scenarioClimate != NULL && m->housingGoalEnabled != NULL &&
         m->housingGoalYears != NULL && m->monumentGoalEnabled != NULL &&
         m->monumentGoalYears != NULL && m->currentYear != NULL &&
-        m->maximumYear != NULL && m->scrollByClimate != NULL &&
-        Cell(c, 0x0077af00u, 0x2260) != NULL && Cell(c, 0x0077aefcu, 4) != NULL;
+        m->maximumYear != NULL && m->scrollByClimate != NULL;
 }
 
 /* ---- 0x00540A10 ---- */
@@ -758,32 +745,29 @@ static void TablesClear(void *u)
 {
     NativeAnimationTimersClear(Self(u)->animationLastTick, Self(u)->animationDue);
 }
-static void CitySound(void *u) { SceneStep(u, 15, InitCitySound, 0x0041D730u); }
-static void StatePair(void *u) { SceneStep(u, 16, InitStatePair, 0x0041DF60u); }
+static void CitySound(void *u) { SceneStep(u, 15, InitCitySound, FunctionSoundCityInitialize); }
+static void StatePair(void *u) { SceneStep(u, 16, InitStatePair, FunctionNativeStatePairReset); }
 static void FillOnes(void *u) { NativeFillOnes(Self(u)->empireEnabled); }
 static void BuildingsClear(void *u)
 {
     WindowsCustomScenario *const c = u;
     BuildingClearAll(c->storage->view.buildings, /* 0x0046A230 */
-        Cell(c, 0x0078d78cu, 4), Cell(c, 0x0078d7b4u, 4));
+        Saved(c, ChunkHighestBuildingEver), Saved(c, ChunkNextBuildingSerial));
 }
 static void StoragesClear(void *u)
 {
     WindowsCustomScenario *const c = u;
-    BuildingStorageClearAll(Cell(c, 0x007900b8u, /* 0x0046B0E0 */
-        BuildingStorageCount * sizeof(BuildingStorageRecord)));
+    BuildingStorageClearAll(Saved(c, ChunkStorages));
 }
 static void FerryQueuesClear(void *u)
 {
     WindowsCustomScenario *const c = u;
-    FerryQueuesClearAll(Cell(c, 0x00eaaf68u, /* 0x0046EFB0 */
-        FerryQueueCount * sizeof(FerryQueueRecord)));
+    FerryQueuesClearAll(Saved(c, ChunkFerryQueues));
 }
 static void FerryPathsClear(void *u)
 {
     WindowsCustomScenario *const c = u;
-    FerryPathsClearAll(Cell(c, 0x009784d8u, /* 0x0046F120 */
-        FerryQueueCount * sizeof(FerryPathRecord)));
+    FerryPathsClearAll(Saved(c, ChunkFerryPaths));
 }
 static void ShipsReset(void *u) { NativeShipRecordsReset(Self(u)->ships); }
 static void WalkersClear(void *u)
@@ -797,15 +781,14 @@ static void WalkersClear(void *u)
 static void FormationsClear(void *u)
 {
     WindowsCustomScenario *const c = u;
-    FormationClearAll(Cell(c, 0x00bcb9c8u, /* 0x004B8290 */
-        50 * sizeof(FormationRecord)), Cell(c, 0x00bcb9bcu, 4),
-        Cell(c, 0x00bcb9b8u, 4), Cell(c, 0x00bcb9b4u, 4));
+    FormationClearAll(Saved(c, ChunkFormations), Saved(c, ChunkHighestFormationId),
+        Saved(c, ChunkLastLegionId), Saved(c, ChunkLegionCount));
 }
 static void LargeTablesClear(void *u)
 {
     WindowsCustomScenario *const c = u;
     NativeLargeTablesClear( /* 0x004B32A0 */
-        Cell(c, 0x00c8ad38u, 125000u * 4u), Cell(c, 0x00d04e58u, 500u * 4u));
+        Saved(c, ChunkRouteSteps), Saved(c, ChunkRouteWalkerIds));
 }
 static void InitializeCustom(void *u) { WindowsCustomScenarioInit(u); }
 
@@ -845,14 +828,13 @@ static void EditorMapResetSize(WindowsCustomScenario *c, int32_t size)
     EditorMapResetState *const s = &c->mapReset;
     *s = (EditorMapResetState){
         .sizes = editorMapSizes,
-        .metadata = (ScenarioMetadata *)(void *)c->storage->view.metadata,
+        .metadata = c->storage->view.metadata,
         .geometry = init->geometry,
         .grid = {.height = &init->geometry->height,
             .rowLeft = MissionSceneRowXStart(c->inputs.scene),
             .rowRight = MissionSceneRowXEnd(c->inputs.scene),
             .rowOffsets = MissionSceneRowStartOffset(c->inputs.scene),
-            .images = SavedSceneNativeSymbol(c->storage,
-                SceneNativeImageGrid, 228u * 228u * 4u)},
+            .images = c->storage->destinations[ChunkImages]},
         .orientation = init->cityViewOrientation,
         .cameraX = view->state->cameraX, .cameraY = view->state->cameraY,
         .mapViewOrientation = init->mapViewOrientation,
@@ -863,7 +845,7 @@ static void EditorMapResetSize(WindowsCustomScenario *c, int32_t size)
         .refreshEdges = NoncitizenRoutes, .refreshFinal = WallRoutes,
         .userData = c};
     if (s->grid.images == NULL || c->storage->view.metadata == NULL) {
-        ReportStep(c, 13, 0x004DE430u);
+        ReportStep(c, 13, FunctionEditorMapReset);
         return;
     }
     EditorMapReset(s, size);
@@ -938,7 +920,8 @@ static void EmpireWritePart(void *u, const char *file, const void *buffer,
 static void EmpireUpgradeFlags(void *u) /* 0x004D19E0 */
 {
     WindowsCustomScenario *const c = u;
-    GameFileUpgradeEmpireObjectFlags(c->storage->view.empireObjects);
+    GameFileUpgradeEmpireObjectFlags(
+        (UpgradeEmpireObjectRecord *)(void *)c->storage->view.empireObjects);
 }
 static void EmpireFree(void *u, void *block) /* 0x00561A2B */
 {
@@ -950,17 +933,17 @@ static void *EmpireAllocate(void *u, uint32_t size) /* 0x00561A1D */
     WindowsCustomScenario *const c = u;
     return CrtOperatorNew(&c->inputs.host->crt.heap, size);
 }
-static int32_t EmpireSamples(void *u, uint8_t *route, int32_t from,
+static int32_t EmpireSamples(void *u, EmpireRoute *route, int32_t from,
     int32_t to, int32_t written) /* 0x00445D10 */
 {
     (void)u;
     return EmpireRouteSegmentGenerateSamples(
-        (EmpireRouteRecord *)(void *)route, from, to, (uint32_t)written);
+        route, from, to, (uint32_t)written);
 }
-static void EmpireBindCities(void *u, uint8_t *route) /* 0x00407F90 */
+static void EmpireBindCities(void *u, EmpireRoute *route) /* 0x00407F90 */
 {
     WindowsCustomScenario *const c = u;
-    SavedRouteBindCities((EditorRoute *)(void *)route,
+    SavedRouteBindCities(route,
         &MissionSceneReader(c->inputs.scene)->routes);
 }
 static void EmpireObjectImages(void *u) /* 0x00442660 */
@@ -1022,11 +1005,10 @@ static int32_t BindEmpireFile(WindowsCustomScenario *c)
         .close = EmpireClose, .append = EmpireAppend};
     c->empireFile = (EmpireFileContext){.fileName = &empireFileSecond,
         .firstFileName = &empireFileFirst,
-        .slotHeaders = SavedSceneNativeSymbol(c->storage,
-            SceneNativeEmpireSlotViews, 40u * 0x20u),
+        .slotHeaders = c->storage->destinations[ChunkEmpireCitySlots],
         .currentSlot = init->currentClimate,
-        .objects = (uint8_t *)(void *)c->storage->view.empireObjects,
-        .routes = (uint8_t *)(void *)c->storage->view.routes,
+        .objects = c->storage->view.empireObjects,
+        .routes = c->storage->view.routes,
         .readMode = empireFileMode};
     return c->empireFile.slotHeaders != NULL && c->empireFile.currentSlot != NULL &&
         c->empireFile.objects != NULL && c->empireFile.routes != NULL &&
@@ -1057,6 +1039,16 @@ void WindowsCustomScenarioEmpireLoadSlot(void *custom, int32_t slot)
     EmpireFileLoadSlot(&c->empireFile, &c->empireFileOperations, slot);
 }
 
+/* The clock cells 0x0078D7A0 and up; the last five are not saved. */
+static const uint8_t clockChunks[] = {
+    ChunkHailstormCountdown, ChunkPyramidSpeedupCountdown, ChunkFrogsCountdown,
+    ChunkSweepTotal, ChunkSweepCountdown, ChunkNextBuildingSerial,
+    ChunkDeadlineYear, ChunkYear, ChunkMonth, ChunkDay, ChunkTotalDays,
+    ChunkTickCounter};
+static const uint8_t invasionChunks[5] = {
+    ChunkSoldierStrengthTicks, ChunkFormationTotal0, ChunkFormationTotal1,
+    ChunkFormationTotal2, ChunkFormationTotal3};
+
 static int32_t BindSetup(WindowsCustomScenario *c)
 {
     SavedGameInitializeContext *const init =
@@ -1084,40 +1076,30 @@ static int32_t BindSetup(WindowsCustomScenario *c)
     }
     c->playerInit = (ScenarioPlayerInitContext){
         .players = v->players,     /* 0x00EA1870 */
-        .playerBankHeader = Cell(c, 0x00ea186cu, 2),
+        .playerBankHeader = Saved(c, ChunkCityHeader),
         .derivedFlag = MissionSceneDerivedFlag(c->inputs.scene)};
     c->invasionReset = (ScenarioInvasionResetContext){
-        .eventCount = Cell(c, 0x00785d70u, 4),
+        .eventCount = Saved(c, ChunkEvents),
         .invasionSearchFlag = sim.invasionSearchFlag,
         .currentEventIndex = sim.currentEventIndex};
     c->invasionReset.events = c->invasionReset.eventCount != NULL ?
         (ScenarioEvent *)(void *)((uint8_t *)(void *)
             c->invasionReset.eventCount + 4) : NULL;
     for (i = 0; i < 5; ++i)
-        c->invasionReset.invasionAmounts[i] = Cell(c, 0x00d0562cu + 4u * i, 4);
+        c->invasionReset.invasionAmounts[i] = Saved(c, invasionChunks[i]);
     for (i = 0; i < 41; ++i)
-        c->walkerNames.nameIds[i] = Cell(c, 0x00d05640u + 4u * i, 4);
+        c->walkerNames.nameIds[i] = (uint32_t *)(void *)SavedSceneNameCounter(c->storage, i);
     c->walkerNames.random = MissionSceneRandom(c->inputs.scene); /* 0x00604950 */
-    for (i = 0; i < 17; ++i)
-        c->runtimeReset.clockCells[i] =
-            OptionalCell(c, 0x0078d7a0u + 4u * i, 4);
-    for (i = 0; i < 12; ++i)
-        c->runtimeReset.tickCounters[i] =
-            OptionalCell(c, 0x0078d5c0u + 4u * i, 4);
+    for (i = 0; i < sizeof(clockChunks) / sizeof(clockChunks[0]); ++i)
+        c->runtimeReset.clockCells[i] = Saved(c, clockChunks[i]);
+    c->runtimeReset.tickCounters[0] = Saved(c, ChunkRepairFailures);
+    c->runtimeReset.tickCounters[1] = Saved(c, ChunkRepairAttempts);
     /* 0x0078D5C8/5CC/5DC/5E0 are the simulation's tick-47 counters. */
-    c->runtimeReset.tickCounters[2] = sim.tick47[0];
-    c->runtimeReset.tickCounters[3] = sim.tick47[1];
-    c->runtimeReset.tickCounters[7] = sim.tick47[2];
-    c->runtimeReset.tickCounters[8] = sim.tick47[3];
-    c->runtimeReset.buildingsEver = Cell(c, 0x0078d78cu, 4);
-    /* 0x0078D3EC and 0x0078D4B8 have no cell in this host; the reset skips
-       a NULL cell. */
-    for (i = 0; i < 51; ++i) {
-        c->runtimeReset.unusedTimers[i] =
-            OptionalCell(c, 0x0078d3ecu + 4u * i, 4);
-        c->runtimeReset.unusedTimerFlags[i] =
-            OptionalCell(c, 0x0078d4b8u + 4u * i, 4);
-    }
+    c->runtimeReset.tickCounters[2] = sim.maintenanceCounters[0];
+    c->runtimeReset.tickCounters[3] = sim.maintenanceCounters[1];
+    c->runtimeReset.tickCounters[7] = sim.maintenanceCounters[2];
+    c->runtimeReset.tickCounters[8] = sim.maintenanceCounters[3];
+    c->runtimeReset.buildingsEver = Saved(c, ChunkHighestBuildingEver);
     c->gameStateCells = (GameStateInitState){
         .victoryState = sim.outcome,
         .debugEvolution = (int32_t *)(void *)c->inputs.debugEvolution,
@@ -1128,13 +1110,13 @@ static int32_t BindSetup(WindowsCustomScenario *c)
     c->textBuffers = (GameStateInitTextBuffers){
         /* 0x00E38E74, the settings record's player name: the cell field 1
            edits once the dispatch binds it. */
-        .field1Buffer = host->settings.playerName,
+        .playerNameBuffer = host->settings.playerName,
         /* 0x00E37100 belongs to the dispatch, which binds field 2 to it
            after this unit is made; setup reads it then. */
         .fileDialogName = NULL,
         .scenarioMapName = c->loadMap.directoryBuffer,          /* 0x00E37078 */
-        .field5Buffer = (char *)(uintptr_t)c->loadMap.title,     /* 0x00784914 */
-        .field6Buffer = (char *)(uintptr_t)c->loadMap.description, /* 0x00784954 */
+        .mapTitleBuffer = (char *)(uintptr_t)c->loadMap.title,     /* 0x00784914 */
+        .mapDescriptionBuffer = (char *)(uintptr_t)c->loadMap.description, /* 0x00784954 */
         .cheatInputText = c->cheatText};
     c->warningClear = (CityWarningClearContext){
         .screenWidth = host->graphics.screenWidth,       /* 0x00E38DB0 */
@@ -1159,8 +1141,8 @@ static int32_t BindSetup(WindowsCustomScenario *c)
         .editorConstructionTool = (uint32_t *)(void *)c->inputs.constructionTool,
         .playerInit = &c->playerInit,
         .currentPlayer = v->currentPlayer,
-        .playerFlag2 = &playerOne->playerActive,        /* 0x00EA624A */
-        .playerFlag3 = &playerOne->unusedOwnerFlag,    /* 0x00EA624B */
+        .playerActive = &playerOne->playerActive,        /* 0x00EA624A */
+        .unusedOwnerFlag = &playerOne->unusedOwnerFlag,    /* 0x00EA624B */
         .resetStepsBeforeInvasion = {MessageReset, GameStateInit,
             TablesClear, CitySound, StatePair, FillOnes, BuildingsClear,
             StoragesClear, FerryQueuesClear, FerryPathsClear, ShipsReset,
@@ -1178,23 +1160,12 @@ static int32_t BindSetup(WindowsCustomScenario *c)
         .initializeCustomScenario = InitializeCustom,    /* 0x004DE820 */
         .currentPlayerName = host->settings.playerName,  /* 0x00E38E74 */
         .playerName = entry->start->playerNameDestination, /* 0x00EA184C */
-        .playerNameInitialized = Cell(c, 0x00ea186du, 1),
+        .playerNameInitialized = (uint8_t *)Saved(c, ChunkCityHeader) + 1,
         .difficultyIndex = (const uint32_t *)(const void *)&host->settings.difficulty,
         .difficultyPercentages = entry->start->difficultyPercentages,
         .playerTreasury = &playerOne->treasury}; /* 0x00EA6254 */
     if (c->playerInit.playerBankHeader == NULL || c->invasionReset.eventCount == NULL ||
-        c->walkerNames.random == NULL || c->setup.playerNameInitialized == NULL ||
-        Cell(c, 0x0078d78cu, 4) == NULL || Cell(c, 0x0078d7b4u, 4) == NULL ||
-        Cell(c, 0x007900b8u, BuildingStorageCount *
-            sizeof(BuildingStorageRecord)) == NULL ||
-        Cell(c, 0x00eaaf68u, FerryQueueCount *
-            sizeof(FerryQueueRecord)) == NULL ||
-        Cell(c, 0x009784d8u, FerryQueueCount *
-            sizeof(FerryPathRecord)) == NULL ||
-        Cell(c, 0x00bcb9c8u, 50 * sizeof(FormationRecord)) == NULL ||
-        Cell(c, 0x00bcb9bcu, 4) == NULL || Cell(c, 0x00bcb9b8u, 4) == NULL ||
-        Cell(c, 0x00bcb9b4u, 4) == NULL || Cell(c, 0x00c8ad38u, 125000u * 4u) == NULL ||
-        Cell(c, 0x00d04e58u, 500u * 4u) == NULL)
+        c->walkerNames.random == NULL || c->setup.playerNameInitialized == NULL)
         return 0;
     return 1;
 }
@@ -1225,45 +1196,42 @@ static int32_t Bind(WindowsCustomScenario *c)
         .validateHeader = ValidateMapHeader,
         .routes = st->view.routes,
         .routeCount = 50,
-        .routeStateWord = Cell(c, 0x007770e4u, 4),
-        .routeStateFlag = Cell(c, 0x007770f1u, 1),
         .freeRouteSamples = FreeRouteSamples,
         .rebuildRoute = RebuildRoute,
-        .version75Words = Cell(c, 0x00784ce0u, Version75Words * 2),
-        .version75WordCount = Version75Words,
-        .version75OneCount = Version75Ones,
-        .version97Word = Cell(c, 0x00784b94u, 2),
-        .upgrade76 = Upgrade76, .upgrade7d = Upgrade7d,
-        .upgrade7f = Upgrade7f, .upgrade90 = Upgrade90,
-        .upgrade98 = Upgrade98, .upgrade99 = Upgrade99,
-        .upgrade9bFirst = Upgrade9bFirst,
-        .upgrade9bSecond = Upgrade9bSecond,
-        .version9bBytes = Cell(c, 0x00784d3au, Version9bBytes),
-        .version9bByteCount = Version9bBytes,
-        .upgrade9c = Upgrade9c,
-        .lateValueD7b0 = Cell(c, 0x0078d7b0u, 4),
-        .lateValueD7a8 = Cell(c, 0x0078d7a8u, 4),
-        .lateValueD7a4 = Cell(c, 0x0078d7a4u, 4),
-        .lateFlags = Cell(c, 0x00784cbcu, 2),
-        .lateValueD7ac = Cell(c, 0x0078d7acu, 4),
-        .lateValueD798 = Cell(c, 0x0078d798u, 4),
-        .lateValueD7a0 = Cell(c, 0x0078d7a0u, 4),
+        .allowedBuildings = Scenario(c)->allowedBuildings,
+        .allowedBuildingCount = Version75Words,
+        .allowedByDefaultCount = Version75Ones,
+        .predatorVariant = (uint16_t *)&Scenario(c)->predatorVariant,
+        .upgradeEmpireObjectStates = UpgradeEmpireObjectStates, .resetFloodplainSettings = ResetFloodplainSettings,
+        .upgradeWalkerFields = UpgradeWalkerFields, .upgradeEventFields = UpgradeEventFields,
+        .upgradeEventResources = UpgradeEventResources, .upgradeEmpireObjectFlags = UpgradeEmpireObjectFlags,
+        .upgradeZooAccess = UpgradeZooAccess,
+        .upgradeSquareShows = UpgradeSquareShows,
+        .allowedBuildingsTail = &Scenario(c)->allowedBuildings[45],
+        .allowedBuildingsTailBytes = Version9bBytes,
+        .upgradeWorkshopTables = UpgradeWorkshopTables,
+        .mapSweepCountdown = Saved(c, ChunkSweepCountdown),
+        .frogsCountdown = Saved(c, ChunkFrogsCountdown),
+        .pyramidSpeedupCountdown = Saved(c, ChunkPyramidSpeedupCountdown),
+        .animationSetBytes = &Scenario(c)->monumentEra,
+        .mapSweepTotal = Saved(c, ChunkSweepTotal),
+        .mummiesMax = Saved(c, ChunkMummyLimit),
+        .hailstormCountdown = Saved(c, ChunkHailstormCountdown),
         .userData = c
     };
-    if (s->routes == NULL || s->routeStateWord == NULL ||
-        s->routeStateFlag == NULL || s->version75Words == NULL ||
-        s->version97Word == NULL || s->version9bBytes == NULL ||
-        s->lateValueD7b0 == NULL || s->lateValueD7a8 == NULL ||
-        s->lateValueD7a4 == NULL || s->lateFlags == NULL ||
-        s->lateValueD7ac == NULL || s->lateValueD798 == NULL ||
-        s->lateValueD7a0 == NULL || c->reader->operations.rebuildRoute == NULL ||
+    if (s->routes == NULL || s->allowedBuildings == NULL ||
+        s->predatorVariant == NULL || s->allowedBuildingsTail == NULL ||
+        s->mapSweepCountdown == NULL || s->frogsCountdown == NULL ||
+        s->pyramidSpeedupCountdown == NULL || s->animationSetBytes == NULL ||
+        s->mapSweepTotal == NULL || s->mummiesMax == NULL ||
+        s->hailstormCountdown == NULL || c->reader->operations.rebuildRoute == NULL ||
         c->reader->operations.freeRouteSamples == NULL)
         return 0;
     {
         static const enum SavedGameUpgrade used[] = {
-            SaveV76, SaveV7f, SaveV90,
-            SaveV98, SaveV99, SaveV9bBuildings,
-            SaveV9bWords, SaveV9c};
+            SaveStepEmpireObjectStates, SaveStepWalkerFields, SaveStepEventFields,
+            SaveStepEventResources, SaveStepEmpireObjectFlags, SaveStepZooAccess,
+            SaveStepSquareShows, SaveStepWorkshopTables};
         uint32_t i;
         for (i = 0; i < sizeof(used) / sizeof(used[0]); ++i)
             if (c->reader->operations.upgrade[used[i]] == NULL) return 0;
@@ -1280,9 +1248,9 @@ static int32_t Bind(WindowsCustomScenario *c)
         /* 0x00784F10, the scene's current climate. */
         .currentMapEnvironment = MissionSceneInitialize(
             c->inputs.scene)->currentClimate,
-        .selectedEnvironment = Cell(c, 0x007848dcu, 2),
+        .selectedEnvironment = &Scenario(c)->environment,
         .ratingUpdateEnabled = c->inputs.editorMode,
-        .storedMonumentRating = Cell(c, 0x00784c2cu, 4)
+        .storedMonumentRating = &Scenario(c)->ratingGoals[2]
     };
     return c->mapFile.selectedEnvironment != NULL &&
         c->mapFile.currentMapEnvironment != NULL &&

@@ -76,25 +76,25 @@ void ConstructionDemolish(const DemolitionContext *c,
     if(top<=bottom)do {
         *s->scanX=left;
         if(left<=right)do {
-            const uint32_t flags=s->map->terrain[cell],masked=flags&0xeefed77fu;
+            const uint32_t flags=s->map->terrain[cell],masked=flags&TerrainMaskNotClear;
             int32_t id;
-            if(masked&0x02040202u)goto nextCell;
+            if(masked&(TerrainFlagRock|TerrainFlagElevation|TerrainFlagMarshland|TerrainFlagDune))goto nextCell;
             id=s->buildingIds[cell];
-            if((masked&8u)||(masked&0x40000000u))goto building;
-            if(id&&(flags&0x10000000u)) {
+            if((masked&TerrainFlagBuilding)||(masked&TerrainFlagMonumentFloor))goto building;
+            if(id&&(flags&TerrainFlagMonumentSite)) {
                 kind=s->buildings[id].buildingType;
                 if(kind==AlexandriaLibrary||kind==SunTemple)goto building;
             }
-            if(masked&0x100u) {
+            if(masked&TerrainFlagCanal) {
                 const uint32_t count=*c->placedCount;
-                s->map->terrain[cell]=flags&0x03052e80u;c->cleared[cell]=0;
+                s->map->terrain[cell]=flags&TerrainMaskKeptOnClear;c->cleared[cell]=0;
                 const uint8_t north=c->cleared[cell-228u];
                 *c->placedCount=count+1u;
                 if(north==5)c->cleared[cell-228u]=1;
                 if(c->cleared[cell+1u]==6)c->cleared[cell+1u]=2;
                 if(c->cleared[cell+228u]==5)c->cleared[cell+228u]=3;
                 if(c->cleared[cell-1u]==6)c->cleared[cell-1u]=4;
-            } else if(masked&4u) {
+            } else if(masked&TerrainFlagWater) {
                 if(!preview) {
                     if((int32_t)MapBridgeCountOccupants(c->bridge,cell)>=1) {
                         CityWarningPost(c->warnings,WarningCannotDemolishBridgeWithPeopleOn);goto reloadNext;
@@ -107,7 +107,7 @@ void ConstructionDemolish(const DemolitionContext *c,
                 }
             } else if(masked) {
                 uint8_t edge=s->edgeFlags[cell];
-                s->map->terrain[cell]=flags&0x03052e80u;
+                s->map->terrain[cell]=flags&TerrainMaskKeptOnClear;
                 const uint8_t properties=s->propertyFlags[cell]&0xf0u;
                 edge|=0x40u;s->propertyFlags[cell]=properties;s->edgeFlags[cell]=edge;
                 if(!preview) {s->propertyFlags[cell]=properties&0x70u;s->edgeFlags[cell]=edge|0x40u;}
@@ -129,9 +129,9 @@ building:
                 PyramidUpdateAuxiliaryReservation(c->pyramid,id,1);
             }
             uint32_t value=s->buildings[id].storageId;
-            if(value)c->storageSlots[value][0]=0;
+            if(value)c->storages[value].inUse=0;
             value=s->buildings[id].repairQueueId;
-            if(value)c->dockQueues[value][0]=0;
+            if(value)c->shipQueues[value-1].active=0;
             value=s->buildings[id].ferryQueueId;
             if(value)c->ferryQueues[value].queue.state=0;
             if(s->buildings[id].houseSize&&s->buildings[id].housePopulation&&!preview) {
@@ -150,7 +150,7 @@ building:
             s->buildings[id].demolitionMarked=1;
             MarkChain(c,id,0);MarkChain(c,id,1);cell=*s->currentTile;
 processed:
-            if(!preview&&(masked&0x148u))radius=5;
+            if(!preview&&(masked&(TerrainFlagBuilding|TerrainFlagRoad|TerrainFlagCanal)))radius=5;
             goto nextCell;
 reloadNext:
             cell=*s->currentTile;

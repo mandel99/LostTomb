@@ -3,6 +3,7 @@
 #include "walker/ModelTypes.h"
 #include "walker/RecordQueries.h"
 #include "military/FormationRecord.h"
+#include "walker/WalkerTypeProperties.h"
 
 typedef struct CityRecord CityRecord;
 
@@ -40,7 +41,7 @@ typedef struct SoldierLive {
     const uint8_t *turnOffsets;       /* 0x005CA500 */
     const uint8_t *formationSpots;    /* 0x005CD6F8 */
     const uint8_t *frameTables;       /* 0x005D048C */
-    const FigureModelRecord *figureModels; /* 0x007090CC */
+    const WalkerTypeProperties *figureModels; /* 0x007090CC */
     FormationRecord *formations;  /* 0x00BCB9C8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
 } SoldierLive;

@@ -67,7 +67,7 @@ int32_t TooltipHandleOverlayLive(const TooltipOverlayLive *c){
     switch(overlay){
     case OverlayWater:
         if(id&&b->houseSize){v=b->houseWaterService;entry=v>=80?9:v>16?10:v>0?11:((c->terrain[tile]&TerrainFlagWellAccess)||b->hasWellAccess)?3:2;}
-        else{uint32_t t=c->terrain[tile];if(t&0x2000u)entry=3;else if(t&0x80u)entry=1;else return 0;}break;
+        else{uint32_t t=c->terrain[tile];if(t&TerrainFlagWellAccess)entry=3;else if(t&TerrainFlagGroundwater)entry=1;else return 0;}break;
     case OverlayReligion:v=b->houseGodCount;entry=12+(v<0?0:v>6?6:v);break;
     case OverlayFire:entry=Bands(b->fireRisk,0x2e);break;
     case OverlayDamage:entry=Bands(b->damageRisk,0x34);break;

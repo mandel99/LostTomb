@@ -11,7 +11,7 @@ void FloodManagerOverrideNextFloodQuality(const FloodChangeState *s,
     if (*s->editorActive == 1 || o->due(o->userData, 0) == 0) {
         return;
     }
-    event->flags |= 4u;
+    event->flags |= EventFlagFired;
     if (increase == 0) {
         o->reduceFlood(o->userData);
         payload.callerPhrases[1] = 0xf7;

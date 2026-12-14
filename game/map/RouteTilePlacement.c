@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "map/RouteTilePlacement.h"
 
 static int32_t SignedBits(uint32_t bits)
@@ -36,10 +37,10 @@ static void SetTile(const RouteTilePlacementContext *c,
         if(SignedBits(left)<SignedBits(endX)) do {
             const uint32_t current=*s->currentTile;
             const uint32_t currentFlags=s->map->terrain[current];
-            if((currentFlags&mask)!=0 && (currentFlags&12u)==0){
+            if((currentFlags&mask)!=0 && (currentFlags&(TerrainFlagWater|TerrainFlagBuilding))==0){
                 if(mask==64u){
                     MapAdjacentTerrainAny(s->adjacent,
-                        s->map->terrain,current,UINT32_C(0x08000040));
+                        s->map->terrain,current,TerrainFlagRoad|TerrainFlagSubmergedRoad);
                     MapAdjacentAddGatehouseFlags(s);
                     MapSetRoadImage(s);
                 }else if((s->propertyFlags[current]&128u)==0){
@@ -60,11 +61,11 @@ static void SetTile(const RouteTilePlacementContext *c,
 void MapSetRoadTile(const RouteTilePlacementContext *c,
     int32_t x,int32_t y,int32_t set)
 {
-    SetTile(c,x,y,0,set,64u);
+    SetTile(c,x,y,0,set,TerrainFlagRoad);
 }
 
 void MapSetCanalTile(const RouteTilePlacementContext *c,
     int32_t x,int32_t y,int32_t alternate,int32_t set)
 {
-    SetTile(c,x,y,alternate,set,256u);
+    SetTile(c,x,y,alternate,set,TerrainFlagCanal);
 }

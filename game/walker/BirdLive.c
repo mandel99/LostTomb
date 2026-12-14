@@ -75,7 +75,7 @@ static void Flee(const BirdLive *c, int32_t speed)
 void WalkerBirdActionLive(const BirdLive *c)
 {
     WalkerRecord *w = Current(c);
-    const int32_t speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    const int32_t speed = c->walkerTypes[w->type].speed;
     const BuildingRecord *lodge;
     int16_t *animals;
     uint16_t count;

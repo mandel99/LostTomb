@@ -32,18 +32,18 @@ typedef struct MissionWinner {
 } MissionWinner;
 
 typedef struct MissionSpecialPositions {
-    uint16_t typeE5X;
-    uint16_t typeE5Y;
-    uint16_t typeEaX;
-    uint16_t typeEaY;
-    uint16_t typeEbX;
-    uint16_t typeEbY;
-    uint16_t typeDePacked;
-    uint16_t typeDeFirst;
-    uint16_t typeE1X;
-    uint16_t typeE1Y;
-    uint16_t typeE4X;
-    uint16_t typeE4Y;
+    uint16_t smallRoyalTombX;
+    uint16_t smallRoyalTombY;
+    uint16_t mediumRoyalTombX;
+    uint16_t mediumRoyalTombY;
+    uint16_t largeRoyalTombX;
+    uint16_t largeRoyalTombY;
+    uint16_t mausoleumXAndOrientation;
+    uint16_t mausoleumY;
+    uint16_t sunTempleX;
+    uint16_t sunTempleY;
+    uint16_t lighthouseX;
+    uint16_t lighthouseY;
 } MissionSpecialPositions;
 
 typedef struct MissionRecordState {

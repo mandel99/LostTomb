@@ -62,9 +62,9 @@ void WarshipFireAtEnemyLive(const WarshipHelpersLive *c, int32_t walkerId)
 {
     WalkerRecord *w = &c->walkers[walkerId];
     uint8_t timer = ++w->attackTimer;
-    if (timer > WalkerTypeStatsRow(c->walkerTypeStats, w->type)->missileDelay) {
+    if (timer > c->walkerTypes[w->type].missileDelay) {
         w->attackTimer = 0;
-        w->combatDelay = c->findEnemy(c->userData, walkerId, WalkerTypeStatsRow(c->walkerTypeStats, w->type)->missileRange) ? 1 : 0;
+        w->combatDelay = c->findEnemy(c->userData, walkerId, c->walkerTypes[w->type].missileRange) ? 1 : 0;
     }
     if (w->combatDelay == 0) return;
     if (w->combatDelay == 1)

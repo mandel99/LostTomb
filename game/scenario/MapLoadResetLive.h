@@ -10,7 +10,7 @@
 #include "runtime/CityView.h"
 #include "building/TypeQueries.h"
 #include "scenario/PlayerRecord.h"
-typedef struct RouteResetRecord {uint8_t bytes[106];} RouteResetRecord;
+#include "commerce/EmpireQueries.h"
 typedef struct MapLoadResetContext {
     uint32_t *images;  /* 0x00B7482C */
     uint32_t *terrain; /* terrain owner */
@@ -31,12 +31,12 @@ typedef struct MapLoadResetContext {
     CityRecord *players; /* 0x00EA1870 */
     const int32_t *player; /* 0x00EAAC28 */
     const EmpireImagesContext *empire;
-    EmpireHitObject *hitObjects; /* 0x0077F748 */
-    RouteResetRecord *routeViews; /* 0x0077DE6F, the reset byte */
+    EmpireObjectRecord *hitObjects; /* 0x0077F748 */
+    EmpireCityRecord *cities; /* 0x0077DE00 */
     CityViewContext *view;
     const BuildingRecord *buildings;
     const int32_t *highestId;
-    int32_t *typeB6Count; /* 0x00BCB9B0 */
+    int32_t *warshipWharfCount; /* 0x00BCB9B0 */
     void *user;
     void (*updateMap)(void *); /* 0x004860D0 */
 } MapLoadResetContext;

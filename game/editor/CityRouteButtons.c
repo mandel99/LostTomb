@@ -22,15 +22,15 @@ void EditorRouteOpenSpacing(EditorCityRouteState *state)
 {
     state->openUint8(state->userData, RouteInputX,
         (int32_t)((uint32_t)state->cursorY - RouteInputYOffset),
-        &state->routes[state->selectedRoute].spacing,
+        &state->routes[state->selectedRoute].step,
         EditorRouteRebuild);
 }
 
 void EditorRouteRemove(EditorCityRouteState *state)
 {
-    EditorRoute *route = &state->routes[state->selectedRoute];
+    EmpireRoute *route = &state->routes[state->selectedRoute];
     route->pointCount = 0;
-    route->sampleCount = 0;
+    route->pathLength = 0;
     if (state->selectedRoute > RouteFirstEditable) {
         --state->selectedRoute;
     }
@@ -39,7 +39,7 @@ void EditorRouteRemove(EditorCityRouteState *state)
 
 void EditorRouteToggleKind(EditorCityRouteState *state)
 {
-    EditorRoute *route = &state->routes[state->selectedRoute];
+    EmpireRoute *route = &state->routes[state->selectedRoute];
     route->kind = (uint8_t)(1u + (route->kind == EmpireRouteLand));
     state->routeEditActive = 0;
     state->redrawRequested = 1;
@@ -53,13 +53,13 @@ void EditorRouteSelectionCompleted(
         state->selectedRoute = RouteFirstEditable;
         return;
     }
-    EditorRoute *route = &state->routes[state->selectedRoute];
+    EmpireRoute *route = &state->routes[state->selectedRoute];
     if (route->pointCount <= 1u) {
-        route->enabled = 0;
+        route->inUse = 0;
     }
-    if (route->enabled == 0u) {
+    if (route->inUse == 0u) {
         route->pointCount = 0;
-        route->sampleCount = 0;
+        route->pathLength = 0;
         state->empireTool = EmpireEditorToolNewRoute;
     }
 }

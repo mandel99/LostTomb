@@ -49,7 +49,7 @@ typedef struct WindowsCityMessages {
     uint16_t phraseCount;
     uint32_t wordsA[200], wordsB[200];
     int32_t dialogMessage;
-    uint32_t dialogParameter, dialogAae0, dialogB130, dialogB138, dialogB12c;
+    uint32_t dialogParameter, dialogHistoryCount, dialogScroll, dialogLineCount, dialogLinkState;
     uint32_t dialogVisible, previousWindow;
 } WindowsCityMessages;
 

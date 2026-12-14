@@ -241,7 +241,7 @@ int32_t WindowsEditorPaint(const WindowsEditorPaintInputs *in,
         EditorTerrainBindImageTables(in->terrainRefresh, tables);
     }
     /* Chunk 75's bytes are the 0x007848D8 metadata. */
-    ScenarioMetadata *const m = (ScenarioMetadata *)(void *)p.saved->view.metadata;
+    ScenarioMetadata *const m = p.saved->view.metadata;
     p.kinds = (EditorTerrainKindState){.terrain = Terrain(&p),
         .gridOrigin = (const uint32_t *)(const void *)&p.geometry->gridStart,
         .currentGridOffset = p.surface->currentTile, .sameKind = &e->paintBlocked,

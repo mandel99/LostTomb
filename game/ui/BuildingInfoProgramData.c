@@ -1,3 +1,4 @@
+#include "core/NativeFunctionIds.h"
 #include "ui/BuildingInfoProgramData.h"
 #include <stddef.h>
 #include <string.h>
@@ -21,52 +22,77 @@ _Static_assert(sizeof(MenuRect)==8 && sizeof(ImageButtonRecord)==36 &&
     "native image36/square24 fields");
 _Static_assert(InfoRowCount==15,"native info generic row catalogue");
 
+enum InfoProgramDataAddress {
+    InfoHouseButtonsAddress = 0x005C5A78u,
+    InfoGranaryButtonsAddress = 0x005C5A98u,
+    InfoBazaarButtonsAddress = 0x005C5AB8u,
+    InfoStorageButtonsAddress = 0x005C5AD8u,
+    InfoBackButtonAddress = 0x005C5BA8u,
+    InfoStorageBackButtonAddress = 0x005C5BC8u,
+    InfoPolicyButtonsAddress = 0x005C68C8u,
+    InfoWalkerButtonsAddress = 0x005C5BE8u,
+    InfoPhraseButtonAddress = 0x005C5CB0u,
+    InfoLegionButtonsAddress = 0x005C66D8u,
+    InfoLegionReturnButtonAddress = 0x005C6768u,
+    InfoTransportButtonsAddress = 0x005C6788u,
+    InfoWarshipButtonsAddress = 0x005C6818u,
+    InfoFestivalButtonAddress = 0x005C5448u,
+    InfoSalaryButtonAddress = 0x005C5188u,
+    InfoHelpCloseButtonsAddress = 0x005C7B10u,
+    InfoLimitButtonsAddress = 0x005C81F8u,
+    InfoTutorialFirstButtonAddress = 0x005C7E48u,
+    InfoTutorialSecondButtonAddress = 0x005C7EC0u,
+    InfoTutorialButtonStride = 0x28u,
+    InfoOrdersScrollLeftAddress = 0x005C5B48u,
+    InfoOrdersScrollRightAddress = 0x005C5B60u
+};
+
 /* Pinned PE bytes supplied by losttomb-info-ui-tables/native-data.json.
  * These are initial program records; runtime values with producers are borrowed. */
 const InfoNativeGenericButton infoProgramNativeGeneric[68]={
     /* HOUSE 0x005C5A78 */
-    {{0,0,240,20},0x004062d0u,0x0051f780u,0,0,0,1,0,0},
+    {{0,0,240,20},ActionToggleSelection,ActionNone,0,0,0,1,0,0},
     /* GRANARY 0x005C5A98 */
-    {{0,0,272,20},0x004062f0u,0x0051f780u,0,0,0,1,0,0},
+    {{0,0,272,20},ActionShowOrders,ActionNone,0,0,0,1,0,0},
     /* BAZAAR 0x005C5AB8 */
-    {{0,0,272,20},0x004062f0u,0x0051f780u,0,0,0,1,0,0},
+    {{0,0,272,20},ActionShowOrders,ActionNone,0,0,0,1,0,0},
     /* STORAGE 0x005C5AD8 */
-    {{0,0,272,20},0x004062f0u,0x0051f780u,0,0,0,1,0,0},
+    {{0,0,272,20},ActionShowOrders,ActionNone,0,0,0,1,0,0},
     /* BACK 0x005C5BA8 */
-    {{0,0,304,20},0x00406620u,0x0051f780u,0,0,0,1,0,0},
+    {{0,0,304,20},ActionMarkSelection,ActionNone,0,0,0,1,0,0},
     /* STORAGE_BACK 0x005C5BC8 */
-    {{0,20,304,40},0x00406680u,0x0051f780u,0,0,0,1,2,0},
+    {{0,20,304,40},ActionApplySelection,ActionNone,0,0,0,1,2,0},
     /* POLICIES 0x005C68C8 */
-    {{0,0,165,20},0x00406300u,0x0051f780u,0,0,0,1,1,0},
-    {{0,20,165,40},0x00406300u,0x0051f780u,0,0,0,1,2,0},
-    {{0,40,165,60},0x00406300u,0x0051f780u,0,0,0,1,3,0},
-    {{0,60,165,80},0x00406300u,0x0051f780u,0,0,0,1,4,0},
-    {{0,80,165,100},0x00406300u,0x0051f780u,0,0,0,1,5,0},
-    {{0,100,165,120},0x00406300u,0x0051f780u,0,0,0,1,6,0},
-    {{0,120,165,140},0x00406300u,0x0051f780u,0,0,0,1,7,0},
-    {{0,140,165,160},0x00406300u,0x0051f780u,0,0,0,1,8,0},
-    {{0,160,165,180},0x00406300u,0x0051f780u,0,0,0,1,9,0},
-    {{0,180,165,200},0x00406300u,0x0051f780u,0,0,0,1,10,0},
-    {{0,200,165,220},0x00406300u,0x0051f780u,0,0,0,1,11,0},
-    {{0,220,165,240},0x00406300u,0x0051f780u,0,0,0,1,12,0},
-    {{0,240,165,260},0x00406300u,0x0051f780u,0,0,0,1,13,0},
-    {{0,260,165,280},0x00406300u,0x0051f780u,0,0,0,1,14,0},
-    {{0,280,165,300},0x00406300u,0x0051f780u,0,0,0,1,15,0},
-    {{0,300,165,320},0x00406300u,0x0051f780u,0,0,0,1,16,0},
-    {{0,320,165,340},0x00406300u,0x0051f780u,0,0,0,1,17,0},
-    {{0,340,165,360},0x00406300u,0x0051f780u,0,0,0,1,18,0},
-    {{0,360,165,380},0x00406300u,0x0051f780u,0,0,0,1,19,0},
-    {{0,380,165,400},0x00406300u,0x0051f780u,0,0,0,1,20,0},
-    {{0,400,165,420},0x00406300u,0x0051f780u,0,0,0,1,21,0},
-    {{0,420,165,440},0x00406300u,0x0051f780u,0,0,0,1,22,0},
-    {{0,440,165,460},0x00406300u,0x0051f780u,0,0,0,1,23,0},
-    {{0,460,165,480},0x00406300u,0x0051f780u,0,0,0,1,24,0},
-    {{0,480,165,500},0x00406300u,0x0051f780u,0,0,0,1,25,0},
-    {{0,500,165,520},0x00406300u,0x0051f780u,0,0,0,1,26,0},
-    {{0,520,165,540},0x00406300u,0x0051f780u,0,0,0,1,27,0},
-    {{0,540,165,560},0x00406300u,0x0051f780u,0,0,0,1,28,0},
-    {{0,560,165,580},0x00406300u,0x0051f780u,0,0,0,1,29,0},
-    {{0,580,165,600},0x00406300u,0x0051f780u,0,0,0,1,30,0},
+    {{0,0,165,20},ActionToggleResource,ActionNone,0,0,0,1,1,0},
+    {{0,20,165,40},ActionToggleResource,ActionNone,0,0,0,1,2,0},
+    {{0,40,165,60},ActionToggleResource,ActionNone,0,0,0,1,3,0},
+    {{0,60,165,80},ActionToggleResource,ActionNone,0,0,0,1,4,0},
+    {{0,80,165,100},ActionToggleResource,ActionNone,0,0,0,1,5,0},
+    {{0,100,165,120},ActionToggleResource,ActionNone,0,0,0,1,6,0},
+    {{0,120,165,140},ActionToggleResource,ActionNone,0,0,0,1,7,0},
+    {{0,140,165,160},ActionToggleResource,ActionNone,0,0,0,1,8,0},
+    {{0,160,165,180},ActionToggleResource,ActionNone,0,0,0,1,9,0},
+    {{0,180,165,200},ActionToggleResource,ActionNone,0,0,0,1,10,0},
+    {{0,200,165,220},ActionToggleResource,ActionNone,0,0,0,1,11,0},
+    {{0,220,165,240},ActionToggleResource,ActionNone,0,0,0,1,12,0},
+    {{0,240,165,260},ActionToggleResource,ActionNone,0,0,0,1,13,0},
+    {{0,260,165,280},ActionToggleResource,ActionNone,0,0,0,1,14,0},
+    {{0,280,165,300},ActionToggleResource,ActionNone,0,0,0,1,15,0},
+    {{0,300,165,320},ActionToggleResource,ActionNone,0,0,0,1,16,0},
+    {{0,320,165,340},ActionToggleResource,ActionNone,0,0,0,1,17,0},
+    {{0,340,165,360},ActionToggleResource,ActionNone,0,0,0,1,18,0},
+    {{0,360,165,380},ActionToggleResource,ActionNone,0,0,0,1,19,0},
+    {{0,380,165,400},ActionToggleResource,ActionNone,0,0,0,1,20,0},
+    {{0,400,165,420},ActionToggleResource,ActionNone,0,0,0,1,21,0},
+    {{0,420,165,440},ActionToggleResource,ActionNone,0,0,0,1,22,0},
+    {{0,440,165,460},ActionToggleResource,ActionNone,0,0,0,1,23,0},
+    {{0,460,165,480},ActionToggleResource,ActionNone,0,0,0,1,24,0},
+    {{0,480,165,500},ActionToggleResource,ActionNone,0,0,0,1,25,0},
+    {{0,500,165,520},ActionToggleResource,ActionNone,0,0,0,1,26,0},
+    {{0,520,165,540},ActionToggleResource,ActionNone,0,0,0,1,27,0},
+    {{0,540,165,560},ActionToggleResource,ActionNone,0,0,0,1,28,0},
+    {{0,560,165,580},ActionToggleResource,ActionNone,0,0,0,1,29,0},
+    {{0,580,165,600},ActionToggleResource,ActionNone,0,0,0,1,30,0},
     {{0,0,0,0},0x00000000u,0x00000000u,0,0,0,0,0,0},
     {{0,0,0,0},0x00000000u,0x00000000u,0,0,0,0,0,0},
     {{0,0,0,0},0x00000000u,0x00000000u,0,0,0,0,0,0},
@@ -74,39 +100,39 @@ const InfoNativeGenericButton infoProgramNativeGeneric[68]={
     {{0,0,0,0},0x00000000u,0x00000000u,0,0,0,0,0,0},
     {{0,0,0,0},0x00000000u,0x00000000u,0,0,0,0,0,0},
     /* WALKERS 0x005C5BE8 */
-    {{26,46,76,96},0x00406700u,0x0051f780u,0,0,0,1,0,0},
-    {{86,46,136,96},0x00406700u,0x0051f780u,0,0,0,1,1,0},
-    {{146,46,196,96},0x00406700u,0x0051f780u,0,0,0,1,2,0},
-    {{206,46,256,96},0x00406700u,0x0051f780u,0,0,0,1,3,0},
-    {{266,46,316,96},0x00406700u,0x0051f780u,0,0,0,1,4,0},
-    {{326,46,376,96},0x00406700u,0x0051f780u,0,0,0,1,5,0},
-    {{386,46,436,96},0x00406700u,0x0051f780u,0,0,0,1,6,0},
+    {{26,46,76,96},ActionSelectWalker,ActionNone,0,0,0,1,0,0},
+    {{86,46,136,96},ActionSelectWalker,ActionNone,0,0,0,1,1,0},
+    {{146,46,196,96},ActionSelectWalker,ActionNone,0,0,0,1,2,0},
+    {{206,46,256,96},ActionSelectWalker,ActionNone,0,0,0,1,3,0},
+    {{266,46,316,96},ActionSelectWalker,ActionNone,0,0,0,1,4,0},
+    {{326,46,376,96},ActionSelectWalker,ActionNone,0,0,0,1,5,0},
+    {{386,46,436,96},ActionSelectWalker,ActionNone,0,0,0,1,6,0},
     /* PHRASE 0x005C5CB0 */
-    {{0,0,150,25},0x0053d730u,0x0051f780u,0,0,0,1,0,0},
+    {{0,0,150,25},ActionNextPhrase,ActionNone,0,0,0,1,0,0},
     /* LEGION 0x005C66D8 */
-    {{19,139,103,223},0x00406720u,0x0051f780u,0,0,0,1,0,0},
-    {{104,139,188,223},0x00406720u,0x0051f780u,0,0,0,1,1,0},
-    {{189,139,273,223},0x00406720u,0x0051f780u,0,0,0,1,2,0},
-    {{274,139,358,223},0x00406720u,0x0051f780u,0,0,0,1,3,0},
-    {{359,139,443,223},0x00406fb0u,0x0051f780u,0,0,0,1,4,0},
+    {{19,139,103,223},ActionLegionOrder,ActionNone,0,0,0,1,0,0},
+    {{104,139,188,223},ActionLegionOrder,ActionNone,0,0,0,1,1,0},
+    {{189,139,273,223},ActionLegionOrder,ActionNone,0,0,0,1,2,0},
+    {{274,139,358,223},ActionLegionOrder,ActionNone,0,0,0,1,3,0},
+    {{359,139,443,223},ActionLegionReturn,ActionNone,0,0,0,1,4,0},
     /* LEGION_RETURN 0x005C6768 */
-    {{0,0,320,30},0x00407110u,0x0051f780u,0,0,0,1,0,0},
+    {{0,0,320,30},ActionLegionToggle,ActionNone,0,0,0,1,0,0},
     /* TRANSPORT 0x005C6788 */
-    {{19,139,103,223},0x00406b40u,0x0051f780u,0,0,0,1,0,0},
-    {{104,139,188,223},0x00406b40u,0x0051f780u,0,0,0,1,1,0},
-    {{189,139,273,223},0x00406b40u,0x0051f780u,0,0,0,1,2,0},
-    {{274,139,358,223},0x00406b40u,0x0051f780u,0,0,0,1,3,0},
-    {{359,139,443,223},0x00406e80u,0x0051f780u,0,0,0,1,4,0},
+    {{19,139,103,223},ActionTransportOrder,ActionNone,0,0,0,1,0,0},
+    {{104,139,188,223},ActionTransportOrder,ActionNone,0,0,0,1,1,0},
+    {{189,139,273,223},ActionTransportOrder,ActionNone,0,0,0,1,2,0},
+    {{274,139,358,223},ActionTransportOrder,ActionNone,0,0,0,1,3,0},
+    {{359,139,443,223},ActionTransportReturn,ActionNone,0,0,0,1,4,0},
     /* WARSHIP 0x005C6818 */
-    {{19,139,103,223},0x00406c90u,0x0051f780u,0,0,0,1,0,0},
-    {{104,139,188,223},0x00406c90u,0x0051f780u,0,0,0,1,1,0},
-    {{189,139,273,223},0x00406c90u,0x0051f780u,0,0,0,1,2,0},
-    {{274,139,358,223},0x00406c90u,0x0051f780u,0,0,0,1,3,0},
-    {{359,139,443,223},0x00406de0u,0x0051f780u,0,0,0,1,4,0},
+    {{19,139,103,223},ActionWarshipOrder,ActionNone,0,0,0,1,0,0},
+    {{104,139,188,223},ActionWarshipOrder,ActionNone,0,0,0,1,1,0},
+    {{189,139,273,223},ActionWarshipOrder,ActionNone,0,0,0,1,2,0},
+    {{274,139,358,223},ActionWarshipOrder,ActionNone,0,0,0,1,3,0},
+    {{359,139,443,223},ActionWarshipReturn,ActionNone,0,0,0,1,4,0},
     /* FESTIVAL 0x005C5448 */
-    {{40,61,365,86},0x0040ad30u,0x0051f780u,0,0,0,1,1,0},
+    {{40,61,365,86},ActionOpenSalary,ActionNone,0,0,0,1,1,0},
     /* SALARY 0x005C5188 */
-    {{82,154,382,174},0x0040aa50u,0x0051f780u,0,0,0,1,1,0},
+    {{82,154,382,174},ActionHoldFestival,ActionNone,0,0,0,1,1,0},
 };
 
 const MenuRect infoProgramRectangles[68]={
@@ -181,21 +207,21 @@ const MenuRect infoProgramRectangles[68]={
 };
 
 const InfoProgramGenericRow infoProgramGenericRows[15]={
-    {0x005c5a78u,1,0,&infoProgramNativeGeneric[0],&infoProgramRectangles[0]},
-    {0x005c5a98u,1,1,&infoProgramNativeGeneric[1],&infoProgramRectangles[1]},
-    {0x005c5ab8u,1,2,&infoProgramNativeGeneric[2],&infoProgramRectangles[2]},
-    {0x005c5ad8u,1,3,&infoProgramNativeGeneric[3],&infoProgramRectangles[3]},
-    {0x005c5ba8u,1,4,&infoProgramNativeGeneric[4],&infoProgramRectangles[4]},
-    {0x005c5bc8u,1,5,&infoProgramNativeGeneric[5],&infoProgramRectangles[5]},
-    {0x005c68c8u,36,6,&infoProgramNativeGeneric[6],&infoProgramRectangles[6]},
-    {0x005c5be8u,7,42,&infoProgramNativeGeneric[42],&infoProgramRectangles[42]},
-    {0x005c5cb0u,1,49,&infoProgramNativeGeneric[49],&infoProgramRectangles[49]},
-    {0x005c66d8u,5,50,&infoProgramNativeGeneric[50],&infoProgramRectangles[50]},
-    {0x005c6768u,1,55,&infoProgramNativeGeneric[55],&infoProgramRectangles[55]},
-    {0x005c6788u,5,56,&infoProgramNativeGeneric[56],&infoProgramRectangles[56]},
-    {0x005c6818u,5,61,&infoProgramNativeGeneric[61],&infoProgramRectangles[61]},
-    {0x005c5448u,1,66,&infoProgramNativeGeneric[66],&infoProgramRectangles[66]},
-    {0x005c5188u,1,67,&infoProgramNativeGeneric[67],&infoProgramRectangles[67]},
+    {InfoHouseButtonsAddress,1,0,&infoProgramNativeGeneric[0],&infoProgramRectangles[0]},
+    {InfoGranaryButtonsAddress,1,1,&infoProgramNativeGeneric[1],&infoProgramRectangles[1]},
+    {InfoBazaarButtonsAddress,1,2,&infoProgramNativeGeneric[2],&infoProgramRectangles[2]},
+    {InfoStorageButtonsAddress,1,3,&infoProgramNativeGeneric[3],&infoProgramRectangles[3]},
+    {InfoBackButtonAddress,1,4,&infoProgramNativeGeneric[4],&infoProgramRectangles[4]},
+    {InfoStorageBackButtonAddress,1,5,&infoProgramNativeGeneric[5],&infoProgramRectangles[5]},
+    {InfoPolicyButtonsAddress,36,6,&infoProgramNativeGeneric[6],&infoProgramRectangles[6]},
+    {InfoWalkerButtonsAddress,7,42,&infoProgramNativeGeneric[42],&infoProgramRectangles[42]},
+    {InfoPhraseButtonAddress,1,49,&infoProgramNativeGeneric[49],&infoProgramRectangles[49]},
+    {InfoLegionButtonsAddress,5,50,&infoProgramNativeGeneric[50],&infoProgramRectangles[50]},
+    {InfoLegionReturnButtonAddress,1,55,&infoProgramNativeGeneric[55],&infoProgramRectangles[55]},
+    {InfoTransportButtonsAddress,5,56,&infoProgramNativeGeneric[56],&infoProgramRectangles[56]},
+    {InfoWarshipButtonsAddress,5,61,&infoProgramNativeGeneric[61],&infoProgramRectangles[61]},
+    {InfoFestivalButtonAddress,1,66,&infoProgramNativeGeneric[66],&infoProgramRectangles[66]},
+    {InfoSalaryButtonAddress,1,67,&infoProgramNativeGeneric[67],&infoProgramRectangles[67]},
 };
 
 static const ImageButtonRecord initialHelpClose[2]={
@@ -285,36 +311,49 @@ static const ImageButtonRecord initialTutorials[15]={
 };
 
 const InfoProgramImageSeed infoProgramImageSeeds[17]={
-    {0x005c7b10u,2,4,initialHelpClose},
-    {0x005c81f8u,60,0,initialLimitButtons},
-    {0x005c7e48u,1,27,&initialTutorials[0]},
-    {0x005c7ec0u,1,27,&initialTutorials[1]},
-    {0x005c7ee8u,1,27,&initialTutorials[2]},
-    {0x005c7f10u,1,27,&initialTutorials[3]},
-    {0x005c7f38u,1,27,&initialTutorials[4]},
-    {0x005c7f60u,1,27,&initialTutorials[5]},
-    {0x005c7f88u,1,27,&initialTutorials[6]},
-    {0x005c7fb0u,1,27,&initialTutorials[7]},
-    {0x005c7fd8u,1,27,&initialTutorials[8]},
-    {0x005c8000u,1,27,&initialTutorials[9]},
-    {0x005c8028u,1,27,&initialTutorials[10]},
-    {0x005c8050u,1,27,&initialTutorials[11]},
-    {0x005c8078u,1,27,&initialTutorials[12]},
-    {0x005c80a0u,1,27,&initialTutorials[13]},
-    {0x005c80c8u,1,24,&initialTutorials[14]},
+    {InfoHelpCloseButtonsAddress,2,4,initialHelpClose},
+    {InfoLimitButtonsAddress,60,0,initialLimitButtons},
+    {InfoTutorialFirstButtonAddress,1,27,&initialTutorials[0]},
+    {InfoTutorialSecondButtonAddress,1,27,&initialTutorials[1]},
+    {InfoTutorialSecondButtonAddress+InfoTutorialButtonStride,1,27,&initialTutorials[2]},
+    {InfoTutorialSecondButtonAddress+2*InfoTutorialButtonStride,1,27,&initialTutorials[3]},
+    {InfoTutorialSecondButtonAddress+3*InfoTutorialButtonStride,1,27,&initialTutorials[4]},
+    {InfoTutorialSecondButtonAddress+4*InfoTutorialButtonStride,1,27,&initialTutorials[5]},
+    {InfoTutorialSecondButtonAddress+5*InfoTutorialButtonStride,1,27,&initialTutorials[6]},
+    {InfoTutorialSecondButtonAddress+6*InfoTutorialButtonStride,1,27,&initialTutorials[7]},
+    {InfoTutorialSecondButtonAddress+7*InfoTutorialButtonStride,1,27,&initialTutorials[8]},
+    {InfoTutorialSecondButtonAddress+8*InfoTutorialButtonStride,1,27,&initialTutorials[9]},
+    {InfoTutorialSecondButtonAddress+9*InfoTutorialButtonStride,1,27,&initialTutorials[10]},
+    {InfoTutorialSecondButtonAddress+10*InfoTutorialButtonStride,1,27,&initialTutorials[11]},
+    {InfoTutorialSecondButtonAddress+11*InfoTutorialButtonStride,1,27,&initialTutorials[12]},
+    {InfoTutorialSecondButtonAddress+12*InfoTutorialButtonStride,1,27,&initialTutorials[13]},
+    {InfoTutorialSecondButtonAddress+13*InfoTutorialButtonStride,1,24,&initialTutorials[14]},
 };
 
 const InfoProgramSquareSeed infoProgramSquareSeeds[2]={
-    {0x005c5b48u,{0,0,18,24,0x0040c6b0u,0,0,0,4,0x00000001u,0x00000001u}},
-    {0x005c5b60u,{24,0,16,24,0x0040c6b0u,0,0,0,4,0x00000000u,0x00000001u}},
+    {InfoOrdersScrollLeftAddress,{0,0,18,24,ActionScrollOrders,0,0,0,4,0x00000001u,0x00000001u}},
+    {InfoOrdersScrollRightAddress,{24,0,16,24,ActionScrollOrders,0,0,0,4,0x00000000u,0x00000001u}},
 };
 
 const uint32_t infoProgramTutorialAddresses[15]={
-    0x005c7e48u,0x005c7ec0u,0x005c7ee8u,0x005c7f10u,0x005c7f38u,0x005c7f60u,0x005c7f88u,0x005c7fb0u,0x005c7fd8u,0x005c8000u,0x005c8028u,0x005c8050u,0x005c8078u,0x005c80a0u,0x005c80c8u
+    InfoTutorialFirstButtonAddress,InfoTutorialSecondButtonAddress,
+    InfoTutorialSecondButtonAddress+InfoTutorialButtonStride,
+    InfoTutorialSecondButtonAddress+2*InfoTutorialButtonStride,
+    InfoTutorialSecondButtonAddress+3*InfoTutorialButtonStride,
+    InfoTutorialSecondButtonAddress+4*InfoTutorialButtonStride,
+    InfoTutorialSecondButtonAddress+5*InfoTutorialButtonStride,
+    InfoTutorialSecondButtonAddress+6*InfoTutorialButtonStride,
+    InfoTutorialSecondButtonAddress+7*InfoTutorialButtonStride,
+    InfoTutorialSecondButtonAddress+8*InfoTutorialButtonStride,
+    InfoTutorialSecondButtonAddress+9*InfoTutorialButtonStride,
+    InfoTutorialSecondButtonAddress+10*InfoTutorialButtonStride,
+    InfoTutorialSecondButtonAddress+11*InfoTutorialButtonStride,
+    InfoTutorialSecondButtonAddress+12*InfoTutorialButtonStride,
+    InfoTutorialSecondButtonAddress+13*InfoTutorialButtonStride
 };
 
 const uint32_t infoProgramActionTokens[23]={
-    0x004062d0u,0x004062f0u,0x00406300u,0x00406460u,0x00406620u,0x00406680u,0x00406700u,0x00406720u,0x00406b40u,0x00406c90u,0x00406de0u,0x00406e80u,0x00406fb0u,0x00407110u,0x004071c0u,0x0040a0e0u,0x0040aa50u,0x0040ad30u,0x0040c6b0u,0x004e2360u,0x00511c50u,0x0051f780u,0x0053d730u
+    ActionToggleSelection,ActionShowOrders,ActionToggleResource,ActionStorageLimit,ActionMarkSelection,ActionApplySelection,ActionSelectWalker,ActionLegionOrder,ActionTransportOrder,ActionWarshipOrder,ActionWarshipReturn,ActionTransportReturn,ActionLegionReturn,ActionLegionToggle,ActionLegionExit,ActionShowAdvisor,ActionHoldFestival,ActionOpenSalary,ActionScrollOrders,ActionBuildingHelp,ActionShowSelectedMessage,ActionNone,ActionNextPhrase
 };
 
 static const uint32_t PROGRAM_INITIALIZED=0x494e464fu;

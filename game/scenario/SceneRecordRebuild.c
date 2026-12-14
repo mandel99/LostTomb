@@ -1,3 +1,5 @@
+#include "commerce/ResourceIds.h"
+#include "building/BuildingTypeProperties.h"
 #include "building/TypeQueries.h"
 #include "walker/WalkerTypeIds.h"
 #include "building/BuildingTypeIds.h"
@@ -13,7 +15,7 @@
 void CityRebuildBuildingTilesAndWalkerChains(
     const BuildingRecord buildings[BuildingRecordCount],
     WalkerRecord walkers[WalkerRecordCount],
-    const int32_t *buildingProperties, const int32_t *currentPlayer,
+    const BuildingTypeProperties *buildingProperties, const int32_t *currentPlayer,
     int32_t *constructionSize,
     BuildingConstructionAddToMapContext addToMap, void *userData)
 {
@@ -26,7 +28,7 @@ void CityRebuildBuildingTilesAndWalkerChains(
             &buildings[buildingId];
         if (building->state != BuildingStateUnused) {
             const int32_t type = building->buildingType;
-            *constructionSize = buildingProperties[type * 5];
+            *constructionSize = buildingProperties[type].size;
             addToMap(userData, *currentPlayer, type, buildingId,
                 building->x, building->y, *constructionSize, 0, 0);
         }
@@ -69,7 +71,7 @@ void BuildingUpdateHighestIds(
 
 static int32_t BuildingDestinationKindCounted(int32_t kind)
 {
-    if (kind >= 110 && kind <= Potter) return 1;
+    if (kind >= Brewery && kind <= Potter) return 1;
     switch (kind) {
         case SenetHouse: case Mortuary: case ScribalSchool: case Library: case Shipwright: case Jeweler:
         case CarpentersGuild: case BricklayersGuild: case VillagePalaceUp: case TownPalaceUp: case CityPalace: case CattleRanch:
@@ -112,14 +114,14 @@ void BuildingDestinationCountersRebuild(
             /* Possible native bug/dead branch: the outer native whitelist
              * excludes0x5F, although the reset pass includes it. Retained. */
             if (kind == Recruiter) {
-                if (walker->resourceId == 0x1c)
+                if (walker->resourceId == Chariots)
                     ++destination->destinationPayloadTotal;
-                else if (walker->resourceId == 0x0a)
+                else if (walker->resourceId == Weapons)
                     ++destination->destinationWalkerCount;
             } else if (kind == Brickworks) {
-                if (walker->resourceId == 9u)
+                if (walker->resourceId == Straw)
                     ++destination->destinationPayloadTotal;
-                else if (walker->resourceId == 11u)
+                else if (walker->resourceId == Clay)
                     ++destination->destinationWalkerCount;
             } else {
                 ++destination->destinationWalkerCount;
@@ -134,7 +136,7 @@ void BuildingDestinationCountersRebuild(
 }
 
 /* Native0x004D5BC0; completed C owner reused with explicit state. */
-void CityFindTypeD1Anchor(
+void CityFindFestivalSquareAnchor(
     const BuildingRecord buildings[BuildingRecordCount],
     int32_t *anchorX, int32_t *anchorY)
 {

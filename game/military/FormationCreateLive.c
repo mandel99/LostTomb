@@ -6,10 +6,10 @@
 #include "walker/WalkerMotionIds.h"
 #include "military/FormationRecord.h"
 int32_t FormationCreateLegionLive(const FormationCreateLive *c,int32_t building){
-    FormationCalculateLegionTotals(c->formations,c->walkers,c->legionCount,c->lastLegionId,c->kind13Count);
+    FormationCalculateLegionTotals(c->formations,c->walkers,c->legionCount,c->lastLegionId,c->charioteerFormationCount);
     uint8_t used[8]={0};
-    const uint32_t *const reserved[3]={c->reservedLegionId0,c->reservedLegionId1,c->reservedLegionId2};
-    for(int32_t i=0;i<3;++i){uint8_t slot=(uint8_t)*reserved[i];if(slot<8)used[slot]=1;}
+    const uint8_t *const reserved[3]={c->reservedLegionId0,c->reservedLegionId1,c->reservedLegionId2};
+    for(int32_t i=0;i<3;++i){const uint8_t slot=*reserved[i];if(slot<8)used[slot]=1;}
     for(int32_t i=0;i<50;++i){const FormationRecord *f=c->formations+i;if(f->state&&f->isLegion==1)used[f->legionId]=1;}
     uint8_t slot=0;while(slot<8&&used[slot])++slot;if(slot==8)slot=0;
     for(int32_t i=1;i<50;++i){

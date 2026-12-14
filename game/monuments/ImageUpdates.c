@@ -1,3 +1,5 @@
+#include "assets/ImageGroups.h"
+#include "map/TerrainFlags.h"
 #include "monuments/ImageUpdates.h"
 #include "rendering/OverlayIds.h"
 #include <stddef.h>
@@ -32,7 +34,7 @@ void MonumentUpdateImageParts(MonumentImageContext *c,int32_t id)
     uint32_t flags;
     const uint32_t image=c->queryImage(c->queryUserData?c->queryUserData:c->userData,id,&flags);
     const BuildingRecord *const b=&c->surface->buildings[id];
-    Square(c,id,b,c->parts[b->subtype].size,image,8);
+    Square(c,id,b,c->parts[b->subtype].size,image,TerrainFlagBuilding);
 }
 
 /* Complete native004E69C0; reused MonumentMap C. */
@@ -43,10 +45,10 @@ void LighthouseUpdateMap(MonumentImageContext *c,int32_t id)
     MapSurfaceContext *const s=c->surface;
     const BuildingRecord *const b=&s->buildings[id];
     const MonumentImagePart *const part=&c->parts[b->subtype];
-    if (part->kind!=1) {Square(c,id,b,part->size,image,8);return;}
+    if (part->kind!=1) {Square(c,id,b,part->size,image,TerrainFlagBuilding);return;}
     const uint32_t tile=TileOrigin(c,b),terrain=s->map->terrain[tile];
     s->buildingIds[tile]=(int16_t)id;
-    s->map->terrain[tile]=terrain|0x10000000u;
+    s->map->terrain[tile]=terrain|TerrainFlagMonumentSite;
 }
 
 static int32_t LibraryCorner(int32_t part,uint32_t row,uint32_t column)
@@ -69,20 +71,20 @@ void LibraryUpdateMap(MonumentImageContext *c,int32_t id)
     const BuildingRecord *const b=&s->buildings[id];
     const int32_t index=b->subtype,root=(int32_t)((uint32_t)id-(uint32_t)index);
     const int32_t size=c->parts[index].size;
-    if ((flags&1u)==0) {Square(c,id,b,size,image,8);return;}
+    if ((flags&1u)==0) {Square(c,id,b,size,image,TerrainFlagBuilding);return;}
     *s->currentTile=TileOrigin(c,b);
     for (int32_t row=0;row<size;++row) {
         const int32_t stage=s->buildings[root].monumentStage;
         for (int32_t column=0;column<size;++column) {
             const uint32_t tile=*s->currentTile+TileDelta(c,(uint32_t)row,(uint32_t)column);
-            if (stage<3) s->map->terrain[tile]|=0x10000000u;
-            else s->map->terrain[tile]=8;
+            if (stage<3) s->map->terrain[tile]|=TerrainFlagMonumentSite;
+            else s->map->terrain[tile]=TerrainFlagBuilding;
             s->propertyFlags[tile]&=0xe0;
             s->edgeFlags[tile]|=0x40;
             s->buildingIds[tile]=(int16_t)id;
-            if ((flags&2u)!=0 && image==Group(c,769) &&
+            if ((flags&2u)!=0 && image==Group(c,ImageGroupLibraryGroundDug) &&
                 !LibraryCorner(index,(uint32_t)row,(uint32_t)column)) continue;
-            if (image!=0) s->imageIds[tile]=image==Group(c,500)?
+            if (image!=0) s->imageIds[tile]=image==Group(c,ImageGroupMonumentGround)?
                 image+(s->random[tile]&7u):image;
         }
     }
@@ -97,19 +99,19 @@ void SunTempleUpdateMap(MonumentImageContext *c,int32_t id)
     const BuildingRecord *const b=&s->buildings[id];
     const int32_t size=c->sunParts[b->subtype].size;
     if ((flags&1u)==0) {
-        Square(c,id,b,size,image,b->subtype==0?8u:0x10000008u);return;
+        Square(c,id,b,size,image,b->subtype==0?(uint32_t)TerrainFlagBuilding:(uint32_t)(TerrainFlagBuilding|TerrainFlagMonumentSite));return;
     }
     *s->currentTile=TileOrigin(c,b);
     for (int32_t row=0;row<size;++row) {
         for (int32_t column=0;column<size;++column) {
             const uint32_t tile=*s->currentTile+TileDelta(c,(uint32_t)row,(uint32_t)column);
-            s->map->terrain[tile]|=0x10000000u;
+            s->map->terrain[tile]|=TerrainFlagMonumentSite;
             s->buildingIds[tile]=(int16_t)id;
             s->propertyFlags[tile]&=0xe0;
             s->edgeFlags[tile]|=0x40;
             if (((flags&2u)==0 || ((column==0 || column==size-1) &&
                     (row==0 || row==size-1))) && image!=0)
-                s->imageIds[tile]=image==Group(c,500)?image+(s->random[tile]&7u):image;
+                s->imageIds[tile]=image==Group(c,ImageGroupMonumentGround)?image+(s->random[tile]&7u):image;
         }
     }
 }
@@ -142,7 +144,7 @@ void RoyalTombUpdateMap(MonumentImageContext *c,int32_t id)
         if (b->subtype==*c->lastPart) {
             const uint32_t tile=base+TileDelta(c,0,0);
             s->propertyFlags[tile]&=0xe0;
-            const uint32_t image=(s->random[tile]&7u)+Group(c,500);
+            const uint32_t image=(s->random[tile]&7u)+Group(c,ImageGroupMonumentGround);
             s->edgeFlags[tile]|=0x40;s->imageIds[tile]=image;return;
         }
         for (uint32_t row=0;row<size;++row) for (uint32_t column=0;column<size;++column) {
@@ -150,7 +152,7 @@ void RoyalTombUpdateMap(MonumentImageContext *c,int32_t id)
             c->rock->orientation=*s->orientation;
             const uint32_t image=(uint32_t)MapRoyalTombRockVariant(c->rock,tile);
             s->propertyFlags[tile]&=0xe0;
-            const uint32_t result=image+Group(c,743);
+            const uint32_t result=image+Group(c,ImageGroupMonumentRock);
             s->edgeFlags[tile]|=0x40;s->imageIds[tile]=result;
         }
         return;
@@ -161,16 +163,16 @@ void RoyalTombUpdateMap(MonumentImageContext *c,int32_t id)
         const uint32_t base=TileOrigin(c,b);
         for (uint32_t row=0;row<size;++row) for (uint32_t column=0;column<size;++column) {
             const uint32_t tile=base+TileDelta(c,row,column);
-            s->map->terrain[tile]=8;s->buildingIds[tile]=(int16_t)id;
+            s->map->terrain[tile]=TerrainFlagBuilding;s->buildingIds[tile]=(int16_t)id;
             s->propertyFlags[tile]&=0xe0;s->edgeFlags[tile]|=0x40;
-            if (image!=0) s->imageIds[tile]=image==Group(c,500)?image+(s->random[tile]&7u):image;
+            if (image!=0) s->imageIds[tile]=image==Group(c,ImageGroupMonumentGround)?image+(s->random[tile]&7u):image;
         }
         return;
     }
-    Square(c,id,b,(int32_t)size,image,0x40000000u);
+    Square(c,id,b,(int32_t)size,image,TerrainFlagMonumentFloor);
     const uint32_t base=TileOrigin(c,b);
     const int32_t shape=b->royalTombChamberKind;
-    if (shape==27 || shape==28) {s->map->terrain[base+TileDelta(c,0,0)]=8;return;}
+    if (shape==27 || shape==28) {s->map->terrain[base+TileDelta(c,0,0)]=TerrainFlagBuilding;return;}
     int32_t pattern;
     switch (shape) {
     case 1:case 29:pattern=0;break;
@@ -188,7 +190,7 @@ void RoyalTombUpdateMap(MonumentImageContext *c,int32_t id)
     const uint8_t *const row=tombShapes[pattern][view];
     for (uint32_t i=1;i<=row[0];++i) {
         const uint32_t index=row[i];
-        s->map->terrain[base+TileDelta(c,index/6,index%6)]=8;
+        s->map->terrain[base+TileDelta(c,index/6,index%6)]=TerrainFlagBuilding;
     }
 }
 

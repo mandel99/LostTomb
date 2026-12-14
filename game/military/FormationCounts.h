@@ -3,15 +3,12 @@
 #include "walker/RecordQueries.h"
 #include "events/EventQueries.h"
 #include "military/FormationRecord.h"
+#include "walker/WalkerTypeProperties.h"
 
-typedef struct FormationUnitModel {
-    uint16_t value;
-    uint8_t opaque02[54];
-} FormationUnitModel;
 typedef struct FormationCountContext {
     FormationRecord *formations; /* 0x00BCB9C8, 50 records, stride 144 */
     WalkerRecord *walkers; /* 0x00BCD5F8, 2000 records, stride 388 */
-    const FormationUnitModel *models; /* 0x007090D0, stride 56 */
+    const WalkerTypeProperties *models; /* 0x007090CC */
     uint32_t *totals[4]; /* 0x00D05630 0x00D05634 0x00D05638 0x00D0563C */
     int32_t *eventIds; /* 0x00BCA45C, capacity 49 */
     uint8_t *eventFlags; /* 0x00BCA428, capacity 49 */

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "building/ConstructionUndo.h"
+#include "commerce/StorageQueries.h"
 #include "core/RingQueue.h"
 #include "map/BridgeRemoval.h"
 #include "monuments/PyramidDemolition.h"
@@ -34,8 +35,8 @@ typedef struct DemolitionContext {
     const DigitalSoundDeviceContext *soundDevice;
     SceneRouting *routing;
     PopupWindowState *popup;
-    uint8_t (*storageSlots)[196]; /* 0x007900C0, only BYTE0 is written here. */
-    uint8_t (*dockQueues)[28]; /* 0x009783A4, only BYTE0 is written here. */
+    BuildingStorageRecord *storages; /* 0x007900B8, only inUse is written here. */
+    BuildingRepairQueueEntry *shipQueues; /* 0x009783C0, queue ids count from 1 */
     FerryQueueRecord *ferryQueues; /* 0x00EAAF68, state DWORD0, stride224. */
 } DemolitionContext;
 

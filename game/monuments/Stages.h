@@ -354,7 +354,7 @@ void ObeliskCountAssignedWalkers(int32_t walkerType,
     int32_t *count, int32_t buildingId, const BuildingRecord *buildings,
     const ObeliskWorkSpot *smallSpots,
     const ObeliskWorkSpot *largeSpots);
-uint8_t MonumentEntranceOffset6Minus8(
+uint8_t AbuSimbelEntranceTile(
     const BuildingRecord *buildings, int32_t buildingId,
     int32_t *x, int32_t *y);
 uint8_t LibraryWorkTile(

@@ -1,3 +1,4 @@
+#include "religion/GodIds.h"
 #include "military/AcademyQueries.h"
 
 #include "building/TypeQueries.h"
@@ -50,7 +51,7 @@ uint8_t CityMilitaryTrainingBonus(
 {
     const uint32_t academyBonus = academyActive != 0 ? 25u : 0u;
     if (specialEnabled != 0 &&
-        BuildingGroupIndex(buildings, specialBuildingId) == 3) {
+        BuildingGroupIndex(buildings, specialBuildingId) == Seth) {
         return (uint8_t)(academyBonus + 10u);
     }
     return (uint8_t)academyBonus;

@@ -1,3 +1,5 @@
+#include "assets/ImageGroups.h"
+#include "map/TerrainFlags.h"
 #include "monuments/MausoleumImages.h"
 #include "walker/WalkerActionIds.h"
 #include "walker/WalkerTypeIds.h"
@@ -101,14 +103,14 @@ uint32_t MausoleumQueryImage(MausoleumImageContext *c,
     if(kind>=4 && kind<8){
         if((uint16_t)b->serialNumber!=UINT16_MAX)*flags=5;
         if(b->monumentStage==2)
-            return c->surface->groups[568].firstImage+(uint32_t)(kind-4);
-        if(b->monumentStage==1)return c->surface->groups[500].firstImage;
+            return c->surface->groups[ImageGroupMonumentFoundation].firstImage+(uint32_t)(kind-4);
+        if(b->monumentStage==1)return c->surface->groups[ImageGroupMonumentGround].firstImage;
     }else if(kind>=8 && kind<14){
         if((uint16_t)b->serialNumber!=UINT16_MAX)*flags=1;
         if(b->monumentStage==2){
             const int32_t direction=directionImage[orientation/2]
                 [*c->surface->orientation/2];
-            const uint32_t image=c->surface->groups[568].firstImage;
+            const uint32_t image=c->surface->groups[ImageGroupMonumentFoundation].firstImage;
             switch(kind){
             case 8:return image+4u+(uint32_t)direction;
             case 9:return image+4u+(uint32_t)((direction-2)&3);
@@ -119,7 +121,7 @@ uint32_t MausoleumQueryImage(MausoleumImageContext *c,
             }
         }
         *flags|=4;
-        if(b->monumentStage==1)return c->surface->groups[500].firstImage;
+        if(b->monumentStage==1)return c->surface->groups[ImageGroupMonumentGround].firstImage;
     }else return 0;
     if((part.kind&0x10000)==0)return 0;
     return c->surface->groups[*c->animationSet==3?790:759].firstImage;
@@ -140,22 +142,22 @@ void MausoleumUpdateMap(MausoleumImageContext *c,int32_t id)
     const int32_t size=part.size;
     const int32_t x=s->buildings[id].x,y=s->buildings[id].y;
     if((mode&1u)==0){
-        MapPlaceSurfaceSquare(s,(uint16_t)id,x,y,size,size,image,8);
+        MapPlaceSurfaceSquare(s,(uint16_t)id,x,y,size,size,image,TerrainFlagBuilding);
         return;
     }
     const uint32_t base=(uint32_t)s->map->origin+(uint32_t)y*228u+(uint32_t)x;
     *s->currentTile=base;
     for(int32_t row=0;row<size;++row)for(int32_t column=0;column<size;++column){
         const uint32_t tile=base+(uint32_t)s->footprints[row][column].gridOffset;
-        const uint32_t flags=s->map->terrain[tile]|0x10000000u;
+        const uint32_t flags=s->map->terrain[tile]|TerrainFlagMonumentSite;
         s->buildingIds[tile]=(int16_t)id;s->propertyFlags[tile]&=0xe0u;
         s->edgeFlags[tile]|=0x40u;s->map->terrain[tile]=flags;
         if(image==0)s->imageIds[tile]=0;
         else{
-            s->imageIds[tile]=image+(image==s->groups[500].firstImage?
+            s->imageIds[tile]=image+(image==s->groups[ImageGroupMonumentGround].firstImage?
                 s->random[tile]&7u:0u);
-            s->map->terrain[tile]=flags&((image==s->groups[790].firstImage ||
-                image==s->groups[759].firstImage)?0xfefed7feu:0xfefed77eu);
+            s->map->terrain[tile]=flags&((image==s->groups[ImageGroupMausoleumFloor].firstImage ||
+                image==s->groups[ImageGroupMonumentFloor].firstImage)?0xfefed7feu:0xfefed77eu);
         }
     }
     if(image==0){

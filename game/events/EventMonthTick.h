@@ -6,7 +6,7 @@
 #include "events/EventRecurrence.h"
 
 typedef struct EventMonthTickContext {
-    uint8_t *manager;                      /* thiscall receiver 0x00785D70 */
+    ScenarioEventObject *manager;                      /* thiscall receiver 0x00785D70 */
     EventActionContext *actions;    /* 0x0044C660 */
     EventRecurrenceContext *recurrence; /* 0x0044BC20 */
     uint8_t *invasionSearchFlag;         /* 0x0078A634 */

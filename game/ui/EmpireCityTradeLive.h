@@ -41,7 +41,7 @@ typedef struct EmpireCityTradeLive {
     const EmpireCityRecord *cities; /* 0x0077DE00, stride 0x6A */
     const EmpireTradeAmounts *limits; /* 0x0077646C */
     const EmpireTradeAmounts *traded; /* 0x0077592C */
-    const EmpireRouteRecord *routes; /* 0x00776FB0, kind at +0x140 */
+    const EmpireRoute *routes; /* 0x00776FB0, kind at +0x140 */
     const CityRecord *players; /* 0x00EA1870 */
     const int32_t *currentPlayer; /* 0x00EAAC28 */
     const char *numberSuffix; /* 0x007027D4 */

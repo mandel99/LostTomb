@@ -243,7 +243,7 @@ void InfoDrawEmployment(const StorageInfoDrawContext *c,int32_t y)
 
 static int32_t InventoryIndex(int32_t resource)
 {
-    if(resource>=1&&resource<=GameMeat)return resource-1;
+    if(resource>=Grain&&resource<=GameMeat)return resource-Grain;
     switch(resource) {
     case Beer:return 8;case Pottery:return 9;case Linen:return 10;case LuxuryGoods:return 11;
     default:return -1;
@@ -306,7 +306,7 @@ static void GranaryStock(const StorageInfoDrawContext *c)
 {
     int32_t stored=0;
     const BuildingRecord *b=Building(c);
-    for(int32_t resource=Grain;resource<9;++resource)stored=Add32(stored,b->granaryResourceStored[resource]);
+    for(int32_t resource=Grain;resource<ResourceFoodEnd;++resource)stored=Add32(stored,b->granaryResourceStored[resource]);
     int32_t y=c->ui->window->y+40;
     *c->ui->textWidth=0;
     Text(c,c->fontBlack,*c->ui->fontBlack,98,2,c->ui->window->x+34,y);
@@ -408,7 +408,7 @@ void InfoDrawStorageYard(const StorageInfoDrawContext *c)
     else if(total==0)Description(c,99,22,c->ui->window->y+56);
     else {
         int32_t row=0;
-        for(int32_t resource=Grain;resource<36;++resource)
+        for(int32_t resource=Grain;resource<ResourceStorableEnd;++resource)
             if(amounts[resource]!=0)StorageGood(c,resource,row++,partsUsed);
     }
     Inner(c,183,5);InfoDrawEmployment(c,c->ui->window->y+188);CartWalker(c,228,231);

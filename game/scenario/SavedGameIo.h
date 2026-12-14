@@ -1,4 +1,5 @@
 #pragma once
+#include "scenario/SavedChunks.h"
 #include "scenario/SavedGameStateRead.h"
 #include "scenario/SavedGameSchema.h"
 #include "core/CompressionIo.h"
@@ -6,7 +7,7 @@
 typedef struct SavedGameIo {
     ChunkIoContext chunks;
     ChunkIoContext external;
-    ChunkDescriptor schema[181], stored[300];
+    ChunkDescriptor schema[SavedSceneChunks], stored[300];
     CompressedChunkState compressed;
 } SavedGameIo;
 
@@ -14,7 +15,7 @@ typedef struct SavedGameIo {
  * to the reader's own version, schema flag and stored descriptor table.
  * Serialized destination pointers are never used as scene buffer addresses. */
 void SavedGameIoBind(SavedGameIo *io,
-    SavedGameReadContext *read,void *const destinations[181],
+    SavedGameReadContext *read,void *const destinations[SavedSceneChunks],
     const ChunkMigrationRecord *messages,
     const ChunkMigrationRecord *events,
     const ChunkIoContext *external,

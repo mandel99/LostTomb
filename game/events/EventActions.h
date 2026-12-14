@@ -20,6 +20,15 @@ enum RequestState {
     RequestFinished = 8
 };
 
+/* The four ways an event ends: which follow-up event and which reason text
+   it uses. */
+enum EventOutcome {
+    EventOutcomeCompleted = 0,
+    EventOutcomeRefused = 1,
+    EventOutcomeTooLate = 2,
+    EventOutcomeDefeat = 3
+};
+
 enum RequestSubtype {
     RequestGeneric = 0,
     RequestTroops = 1,

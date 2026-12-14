@@ -388,9 +388,9 @@ void ObeliskAnimateWorkSpots(
     if (buildingId == 0) return;
     /* The native re-reads the type for the bound and the table each spot. */
     type = &registry->buildings[buildingId].buildingType;
-    for (index = 0; index < (*type == 207 ? 10 : 18); ++index) {
+    for (index = 0; index < (*type == SmallObelisk ? 10 : 18); ++index) {
         const MonumentWorkSpotBinding *spots =
-            *type == 207 ? registry->smallObelisk : registry->largeObelisk;
+            *type == SmallObelisk ? registry->smallObelisk : registry->largeObelisk;
         MonumentSpotAnimate(spots[index].spot, scripts,
             scriptCount, walkers, random);
     }

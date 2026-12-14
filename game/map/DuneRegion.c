@@ -1,3 +1,5 @@
+#include "assets/ImageGroups.h"
+#include "map/TerrainFlags.h"
 #include "SurfaceRefreshInternal.h"
 #include "map/Moisture.h"
 #include "core/StaticObjects.h"
@@ -8,8 +10,8 @@ void MapSetDuneImage(MapSurfaceContext *c,int32_t x,int32_t y,int32_t mode)
     if(!(uint8_t)MapGridIsInside(c->geometry,(int32_t)(dx+(uint32_t)x),(int32_t)(dy+(uint32_t)y)))return;
     cell=(c->map->origin)+(uint32_t)y*228u+(uint32_t)x;(*c->currentTile)=cell;flags=c->map->terrain[cell];
     /* Native non-1 mode retains only bit02000000; intention unresolved. */
-    if(mode!=1){c->map->terrain[cell]=flags&0x2000000u;return;}
-    v=c->random[cell];base=c->groups[0x1fe].firstImage;c->map->terrain[cell]=flags|0x2000000u;
+    if(mode!=1){c->map->terrain[cell]=flags&TerrainFlagDune;return;}
+    v=c->random[cell];base=c->groups[ImageGroupDune].firstImage;c->map->terrain[cell]=flags|TerrainFlagDune;
     sprite=c->edgeFlags[cell];c->imageIds[cell]=base+(v&7u);
     Access=c->propertyFlags[cell];c->propertyFlags[cell]=(uint8_t)(Access&0xf0u);c->edgeFlags[cell]=(uint8_t)(sprite|64u);
 }
@@ -28,7 +30,7 @@ void MapRefreshDuneRegion(MapSurfaceContext *c,int32_t leftIn,int32_t topIn,int3
             next=cell+right-left+1u;col=left;
             do{
                 flags=c->map->terrain[cell];
-                if((flags&0x2000000u)&&!(flags&0x600u))MapSetDuneImage(c,(int32_t)col,(int32_t)row,1);
+                if((flags&TerrainFlagDune)&&!(flags&TerrainMaskElevated))MapSetDuneImage(c,(int32_t)col,(int32_t)row,1);
                 ++cell;++col;
             }while((int32_t)col<=(int32_t)right);
             cell=next;

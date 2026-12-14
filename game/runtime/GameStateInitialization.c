@@ -2,14 +2,14 @@
 #include "map/OrientationIds.h"
 
 enum {
-    StartupField1MaxLength = 31,
-    StartupField1Width = 104,
+    StartupPlayerNameMaxLength = 31,
+    StartupPlayerNameWidth = 104,
     StartupDialogMaxLength = 32,
     StartupDialogWidth = 280,
-    StartupField5MaxLength = 24,
-    StartupField5Width = 280,
-    StartupField6MaxLength = 500,
-    StartupField6Width = 400,
+    StartupMapTitleMaxLength = 24,
+    StartupMapTitleWidth = 280,
+    StartupMapDescriptionMaxLength = 500,
+    StartupMapDescriptionWidth = 400,
     StartupCheatMaxLength = 256,
     StartupCheatWidth = 280
 };
@@ -52,9 +52,9 @@ void GameStateInitialize(const GameStateInitContext *c)
 
     TextInputFieldInitialize(c->textInputState,
         StartupTextFieldScenarioName,
-        c->textBuffers->field1Buffer,
-        StartupField1MaxLength,
-        StartupField1Width, 1,
+        c->textBuffers->playerNameBuffer,
+        StartupPlayerNameMaxLength,
+        StartupPlayerNameWidth, 1,
         c->textFormatPrimary);
     TextInputFieldInitialize(c->textInputState,
         StartupTextFieldFileDialogName,
@@ -66,14 +66,14 @@ void GameStateInitialize(const GameStateInitContext *c)
         StartupDialogWidth, 1, c->textFormatSecondary);
     TextInputFieldInitialize(c->textInputState,
         StartupTextFieldEntry5,
-        c->textBuffers->field5Buffer,
-        StartupField5MaxLength,
-        StartupField5Width, 0, c->textFormatPrimary);
+        c->textBuffers->mapTitleBuffer,
+        StartupMapTitleMaxLength,
+        StartupMapTitleWidth, 0, c->textFormatPrimary);
     TextInputFieldInitialize(c->textInputState,
         StartupTextFieldEntry6,
-        c->textBuffers->field6Buffer,
-        StartupField6MaxLength,
-        StartupField6Width, 0, c->textFormatPrimary);
+        c->textBuffers->mapDescriptionBuffer,
+        StartupMapDescriptionMaxLength,
+        StartupMapDescriptionWidth, 0, c->textFormatPrimary);
     TextInputFieldInitialize(c->textInputState,
         StartupTextFieldCheat,
         c->textBuffers->cheatInputText,

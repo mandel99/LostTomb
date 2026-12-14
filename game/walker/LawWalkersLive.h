@@ -26,7 +26,7 @@ typedef struct ConstableLive {
     const int32_t *deathImage; /* 0x00F55D94 */
     const int32_t *attackImage; /* 0x00F55D9C */
     const uint8_t *corpseOffsets; /* 0x005D048C */
-    const int32_t *walkerTypeStats; /* 0x007090D0, 56-byte entries */
+    const WalkerTypeProperties *walkerTypes; /* 0x007090CC */
     const BuildingRecord *buildings; /* 0x007999D8 */
     WalkerRecord *walkers; /* 0x00BCD5F8 */
 } ConstableLive;

@@ -18,7 +18,8 @@ typedef struct ScenarioMetadata {
     int32_t mapWidth, mapHeight;          /* 00784904, 00784908 */
     int32_t mapGridStart, mapGridBorder; /* 0078490C, 00784910 */
     char title[0x40];                       /* 00784914, text field 5 */
-    uint8_t reserved5[0x286 - 0x7c];
+    char description[0x200];                /* 00784954 */
+    uint8_t reserved5[0x286 - 0x27c];
     int16_t briefImage;                    /* 00784B5E, 0..26 */
     int16_t kingdomFixed;                  /* 00784B60 */
     int16_t initialRank;                   /* 00784B62, a text 32 rank */
@@ -27,7 +28,8 @@ typedef struct ScenarioMetadata {
     int16_t fishingPointX[8];             /* 00784B74 */
     int16_t fishingPointY[8];             /* 00784B84 */
     int16_t predatorVariant;               /* 00784B94 */
-    uint8_t reserved6[0x2e8 - 0x2be];
+    uint8_t reserved6[0x2e4 - 0x2be];
+    uint32_t kingdomSuppliesGrain;        /* 00784BBC */
     int32_t invasionPointX[8];            /* 00784BC0 */
     int32_t invasionPointY[8];            /* 00784BE0 */
     uint8_t reserved7[0x34c - 0x328];

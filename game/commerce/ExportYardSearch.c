@@ -22,14 +22,6 @@ static const BuildingRecord *Bld(const ExportYardContext *c, int32_t id)
     return Record(c->buildings, id);
 }
 
-/* The storage record of a yard; storagePolicies views its resource states. */
-static const BuildingStorageRecord *Storage(const uint8_t *policies,
-    const BuildingRecord *yard)
-{
-    return (const BuildingStorageRecord *)(const void *)(policies
-        - offsetof(BuildingStorageRecord, resourceState)) + yard->storageId;
-}
-
 static CityRecord *Player(CityRecord *players, int32_t index)
 {
     return players + index;
@@ -142,7 +134,7 @@ int32_t ImportYardSearch(const ImportYardContext *c,
                 || b->distanceFromEntry <= 0 || b->roadNetworkId != network || b->numWorkers <= 0) {
             continue;
         }
-        slot = Storage(c->storagePolicies, b);
+        slot = &c->storages[b->storageId];
         policy = slot->resourceState[r];
         if (policy != 0 && policy != 2) {
             continue;
@@ -229,7 +221,7 @@ int32_t TraderYardSearch(const TraderYardContext *c,
                 || b->distanceFromEntry <= 0 || b->numWorkers == 0) {
             continue;
         }
-        slot = Storage(c->storagePolicies, b);
+        slot = &c->storages[b->storageId];
         if (o->yardCanImport(o->userData, walker, w->owner, id, w->tradeCityId) == 0
                 && o->yardCanExport(o->userData, walker, w->owner, id, w->tradeCityId) == 0) {
             continue;

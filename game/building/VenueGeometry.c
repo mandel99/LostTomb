@@ -1,7 +1,8 @@
+#include "map/TerrainFlags.h"
 #include "building/VenueGeometry.h"
 #include "building/BuildingTypeIds.h"
 
-enum { MapWidth = 228, TerrainWater = 0x40 };
+enum { MapWidth = 228 };
 
 /* Complete logical-byte C translation of Pharaoh.exe 0x0043F250. */
 bool ConstructionVenueIsCrossing(const uint32_t *terrain,
@@ -17,7 +18,7 @@ bool ConstructionVenueIsCrossing(const uint32_t *terrain,
     int32_t nonzeroWaterSides = 0;
     int32_t lastNonWaterSide = 0;
     const int32_t gridOffset = mapGridStart + y * MapWidth + x;
-    if ((terrain[gridOffset] & TerrainWater) == 0u) return false;
+    if ((terrain[gridOffset] & TerrainFlagRoad) == 0u) return false;
 
     sideLengths[0] = y - originY;
     sideLengths[1] = size - 1 + originX - x;
@@ -25,15 +26,15 @@ bool ConstructionVenueIsCrossing(const uint32_t *terrain,
     sideLengths[3] = x - originX;
     for (side = 0; side < 4; ++side) {
         const int32_t step = directionOffsets[side];
-        uint32_t allWater = terrain[gridOffset + step] & TerrainWater;
+        uint32_t allRoad = terrain[gridOffset + step] & TerrainFlagRoad;
         int32_t remaining = sideLengths[side] - 1;
         int32_t scan = gridOffset + step * 2;
         while (remaining > 0) {
-            allWater &= terrain[scan] & TerrainWater;
+            allRoad &= terrain[scan] & TerrainFlagRoad;
             scan += step;
             --remaining;
         }
-        if (allWater != 0u) {
+        if (allRoad != 0u) {
             ++waterSides;
             if (sideLengths[side] != 0) ++nonzeroWaterSides;
         } else {
@@ -104,7 +105,7 @@ void ConstructionVenueFillRoadGrid(
         const int32_t gridRow = mapGridStart + (y + row) * MapWidth;
         for (int32_t column = 0; column < size; ++column) {
             occupancy[column * 5 + row] =
-                (terrain[gridRow + x + column] & TerrainWater) != 0u;
+                (terrain[gridRow + x + column] & TerrainFlagRoad) != 0u;
         }
     }
 }

@@ -140,7 +140,7 @@ void WalkerTombArtisanActionLive(const TombArtisanLive *c)
     w->terrainUsage = RoamTerrainUsage;
     w->useCrossCountry = 0;
     w->maxRoamLength = MaxRoam;
-    speed = WalkerTypeStatsRow(c->walkerTypeStats, w->type)->speed;
+    speed = c->walkerTypes[w->type].speed;
     home = &c->buildings[w->buildingId];
     if (home->state != BuildingStateInUse || home->buildingType != GuildType) {
         w->state = WalkerStateDead;

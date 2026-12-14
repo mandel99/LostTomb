@@ -1,3 +1,5 @@
+#include "walker/WalkerMotionIds.h"
+#include "walker/WalkerActionIds.h"
 #include "walker/CartImageLive.h"
 #include "commerce/ResourceIds.h"
 #include "walker/WalkerTypeIds.h"
@@ -15,7 +17,7 @@ void WalkerCartImageLive(const CartImageContext *c,int32_t walkerId)
     if(SpecialResource(resource) && offset!=-1)offset=0;
     if(w->type==Docker){
         const uint8_t state=w->actionState;
-        if(state==0x10 || state==0x0c || (state==7 && (w->actionStateBeforeWait==0x10 || w->actionStateBeforeWait==0x0c)))goto empty;
+        if(state==DockerActionLoadingAtYard || state==DockerActionToExportYard || (state==WalkerActionWaitingForFerry && (w->actionStateBeforeWait==DockerActionLoadingAtYard || w->actionStateBeforeWait==DockerActionToExportYard)))goto empty;
         offset=0;
     }else if(offset<0)goto empty;
     const int32_t group=CartResourceSpriteGroup(resource);

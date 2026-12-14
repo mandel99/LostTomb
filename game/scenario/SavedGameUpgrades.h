@@ -15,11 +15,11 @@ typedef struct SavedGameUpgradeBindings {
     SavedGameReadContext *read;
     WalkerRecord *walkers;
     FormationRecord *formations;
-    WalkerNameCounters *nameCounters;
+    int32_t *nameCounters[WalkerNameCounterCount]; /* each is a saved chunk of its own */
     UpgradeEmpireCityRecord *empireCities;
     UpgradeEmpireObjectRecord *empireObjects;
     UpgradeStorageRecord *storages;
-    NativeRecord30 *messages;
+    CityMessageRecord *messages;
     ScenarioEvent *events;
     const int16_t *eventCount;
     int32_t (*resourcePrices)[2]; /* resources31..35 */

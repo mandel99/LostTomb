@@ -1,14 +1,9 @@
 #pragma once
 
+#include "building/BuildingTypeProperties.h"
 #include "map/WaterBuildingImages.h"
 #include "map/VenueTiles.h"
 #include "scenario/SavedGameInitialize.h"
-
-typedef struct BuildingImageProperty {
-    uint8_t native00[8];
-    int32_t imageGroup;
-    uint8_t native0c[8];
-} BuildingImageProperty;
 
 typedef struct BuildingImageBinding {
     void *userData;
@@ -46,7 +41,7 @@ typedef struct RotatedBuildingContext {
     BuildingFootprintMap *waterFootprint;
     WaterLiftImageState *waterLift;
     VenueTileContext *venue;
-    const BuildingImageProperty *properties; /* 0x005D06DC */
+    const BuildingTypeProperties *properties; /* 0x005D06DC */
     const int32_t *highestId;      /* 0x0078D790 */
     const int32_t *pyramidStyle,*pyramidPartCounts,*mastabaPartCounts;
     const RotatedBuildingOperations *operations;

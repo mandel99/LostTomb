@@ -1,5 +1,7 @@
 #include "scenario/MissionSchema.h"
 
+#include "scenario/SavedChunks.h"
+
 #include <stddef.h>
 
 static void SetDescriptor(ChunkDescriptor *d, uint32_t codec,
@@ -21,12 +23,12 @@ void SavedGameSchemaFinish(const MissionSchemaContext *c)
         {0,24,10}, {0,24,18}, {0,4,1}, {0,4,1}, {0,12,1},
         {0,24,27}, {0,24,27}, {0,24,15}, {0,24,56}, {0,24,75}
     };
-    c->saved[147].destination = c->floodplainSettings;
-    c->saved[147].elementSize = 36;
-    c->saved[147].elementCount = 1;
-    c->saved[147].migrations = NULL;
-    SetDescriptor(&c->saved[148], 1, c->serviceVisitGrid, 4, 51984);
-    SetDescriptor(&c->saved[149], 0, c->sunTempleSpots, 24, 13);
+    c->saved[ChunkFloodplain].destination = c->floodplainSettings;
+    c->saved[ChunkFloodplain].elementSize = 36;
+    c->saved[ChunkFloodplain].elementCount = 1;
+    c->saved[ChunkFloodplain].migrations = NULL;
+    SetDescriptor(&c->saved[ChunkServiceVisits], 1, c->serviceVisitGrid, 4, 51984);
+    SetDescriptor(&c->saved[ChunkSunTempleSpots], 0, c->sunTempleSpots, 24, 13);
     for (uint32_t i = 0; i < 16; ++i)
         SetDescriptor(&c->saved[150 + i], 0, c->routingFields[i], 4, 1);
     for (uint32_t i = 0; i < 15; ++i)

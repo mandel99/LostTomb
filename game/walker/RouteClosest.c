@@ -30,19 +30,19 @@ int32_t WalkerRouteToClosest(const ClosestRouteContext *c,int32_t walker,const i
     } else {
         switch(w->terrainUsage) {
         case TerrainUsageAttack:
-            choice=c->findMode2(c->userData,w->x,w->y,targets,count,0,100000);
-            if(!choice) choice=c->findFallback2(c->userData,w->x,w->y,targets,count);
+            choice=c->findAttackTarget(c->userData,w->x,w->y,targets,count,0,100000);
+            if(!choice) choice=c->findCitizenFallback(c->userData,w->x,w->y,targets,count);
             break;
-        case TerrainUsageWalls: eight=0; choice=c->findMode4(c->userData,w->x,w->y,targets,count); break;
+        case TerrainUsageWalls: eight=0; choice=c->findWallTarget(c->userData,w->x,w->y,targets,count); break;
         case TerrainUsageAny: case TerrainUsageAnimal: choice=MapRoutingCitizenFindFirstOfAny(c->citizen,w->x,w->y,targets,count); break;
         case TerrainUsageRoads: case TerrainUsagePreferRoads: {
             uint8_t mode=w->terrainUsage;
             eight=0; choice=c->findRoad(c->userData,w->x,w->y,targets,count);
-            if(!choice && mode==TerrainUsagePreferRoads) { eight=1; choice=c->findFallback3(c->userData,w->x,w->y,targets,count); }
+            if(!choice && mode==TerrainUsagePreferRoads) { eight=1; choice=c->findLandFallback(c->userData,w->x,w->y,targets,count); }
             break;
         }
-        case TerrainUsageLegion: choice=c->findMode9(c->userData,w->x,w->y,targets,count); break;
-        case TerrainUsageSoldier: choice=c->findMode10(c->userData,w->x,w->y,targets,count); break;
+        case TerrainUsageLegion: choice=c->findLegionTarget(c->userData,w->x,w->y,targets,count); break;
+        case TerrainUsageSoldier: choice=c->findSoldierTarget(c->userData,w->x,w->y,targets,count); break;
         default: return 0;
         }
         if(!choice) return 0;

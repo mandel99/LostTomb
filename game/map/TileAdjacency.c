@@ -59,7 +59,7 @@ uint32_t MapAdjacentFloodplainCardinals(uint32_t out[8],
     uint32_t any=0;
     for (int32_t i=7; i>=1; i-=2) out[i]=0;
     for (int32_t i=0; i<8; i+=2) {
-        out[i]=terrain[tile+neighbor[i]] & 0x8000u;
+        out[i]=terrain[tile+neighbor[i]] & TerrainFlagGatehouse;
         any |= out[i];
     }
     return any!=0;
@@ -143,9 +143,9 @@ int32_t MapRoyalTombRockVariant(MapRockVariantContext *c,
     uint32_t *s=c->adjacent;
     for (int32_t i=0;i<16;++i) s[i]=0;
     *c->currentTile=tile;
-    MapAdjacentTerrainAll(s,c->terrain,(int32_t)tile,0x20000002u);
+    MapAdjacentTerrainAll(s,c->terrain,(int32_t)tile,TerrainMaskMonumentRock);
     for (int32_t i=0;i<8;++i) snapshot[i]=s[i];
-    MapAdjacentTerrainAll(s,c->terrain,(int32_t)tile,0x80000u);
+    MapAdjacentTerrainAll(s,c->terrain,(int32_t)tile,TerrainFlagOutsideMap);
     for (int32_t i=0;i<8;++i) s[i]=s[i] ? 0 : snapshot[i];
     for (int32_t i=0;i<8;++i) {
         const uint32_t at=tile+(uint32_t)delta[i];

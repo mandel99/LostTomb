@@ -19,9 +19,9 @@ uint32_t WalkerServiceChoicesLive(const ServiceChoicesContext *c,int32_t tile,ui
     q[7]=0; q[5]=0;
     terrain[2]=c->terrain[tile+228]; terrain[0]=c->terrain[tile-228];
     q[3]=0; q[1]=0;
-    terrain[1]=c->terrain[tile+1]; q[4]=terrain[2]&0x440u;
+    terrain[1]=c->terrain[tile+1]; q[4]=terrain[2]&(TerrainFlagRoad|TerrainFlagAccessRamp);
     terrain[3]=c->terrain[tile-1];
-    q[0]=terrain[0]&0x440u; q[2]=terrain[1]&0x440u; q[6]=terrain[3]&0x440u;
+    q[0]=terrain[0]&(TerrainFlagRoad|TerrainFlagAccessRamp); q[2]=terrain[1]&(TerrainFlagRoad|TerrainFlagAccessRamp); q[6]=terrain[3]&(TerrainFlagRoad|TerrainFlagAccessRamp);
     for(int i=0;i<4;i++) {
         if ((terrain[i]&TerrainFlagBuilding) && Blocked(c->buildings[c->buildingIds[tile+offsets[i]]].buildingType,type)) q[i*2]=0;
         count+=(q[i*2]!=0);

@@ -108,7 +108,7 @@ static void Expand(HouseMergeContext *c, int32_t id, int16_t people, int16_t typ
     image = (withParity ? Parity(c, b) : 0) + LevelImage(c, b);
     MoveToExpansion(c, id, b);
     c->placeSquare(c->user, id, b->x, b->y, size, size,
-        image, 8);
+        image, TerrainFlagBuilding);
 }
 
 void HouseExpandTo2x2(HouseMergeContext *c, int32_t buildingId, int16_t people)
@@ -138,7 +138,7 @@ void HouseMergeTo2x2(HouseMergeContext *c, int32_t buildingId, int16_t people)
     MoveToExpansion(c, buildingId, b);
     b->houseIsMerged = 1;
     c->placeSquare(c->user, buildingId, b->x, b->y, 2, 2,
-        image, 8);
+        image, TerrainFlagBuilding);
 }
 
 /* Shared split: the parent keeps remainder + quotient, every child gets the
@@ -168,7 +168,7 @@ static void Split(HouseMergeContext *c, int32_t id, int32_t n, int16_t newType)
     b->distanceFromEntry = 0;
     baseImage = LevelImage(c, b);
     c->placeSquare(c->user, id, b->x, b->y, 1, 1,
-        Parity(c, b) + baseImage, 8);
+        Parity(c, b) + baseImage, TerrainFlagBuilding);
     x = b->x;
     y = b->y;
     for (row = 0; row < n; ++row) {
@@ -181,7 +181,7 @@ static void Split(HouseMergeContext *c, int32_t id, int32_t n, int16_t newType)
                 k->houseInventory[i] = (int16_t)share[i];
             k->distanceFromEntry = 0;
             c->placeSquare(c->user, child, k->x, k->y, 1, 1,
-                Parity(c, k) + baseImage, 8);
+                Parity(c, k) + baseImage, TerrainFlagBuilding);
         }
     }
 }
@@ -224,13 +224,13 @@ static void Shrink(HouseMergeContext *c, int32_t id, int32_t n, int32_t parts,
         b->houseInventory[i] = (int16_t)((int16_t)rest[i] + (int16_t)share[i]);
     b->distanceFromEntry = 0;
     image = (withParity ? Parity(c, b) : 0) + LevelImage(c, b);
-    c->placeSquare(c->user, id, b->x, b->y, m, m, image, 8);
+    c->placeSquare(c->user, id, b->x, b->y, m, m, image, TerrainFlagBuilding);
     x = b->x;
     y = b->y;
     origin = *c->gridStart + y * GridWidth + x;
     for (i = 0; i < n; ++i) {
-        c->terrain[origin + m + i * GridWidth] |= 0x20;
-        c->terrain[origin + m * GridWidth + i] |= 0x20;
+        c->terrain[origin + m + i * GridWidth] |= TerrainFlagGarden;
+        c->terrain[origin + m * GridWidth + i] |= TerrainFlagGarden;
     }
     c->refreshGardens(c->user);
     c->routingUpdateCitizenRect(c->user, x, y, x + m, y + m, 1);

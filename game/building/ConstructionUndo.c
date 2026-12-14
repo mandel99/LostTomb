@@ -1,3 +1,4 @@
+#include "building/BuildingStateIds.h"
 #include "building/ConstructionUndo.h"
 #include "core/MemoryFill.h"
 #include "core/MemoryStrings.h"
@@ -12,8 +13,8 @@ uint32_t ConstructionBackupMap(const ConstructionUndoContext *c)
     MemoryFillBytes((uint32_t *)(void *)c->buildingUndo->ids,0x41a,0);
     for(int32_t id=1;id<4000;++id){
         const uint8_t state=c->buildingUndo->live[id].state;
-        if(state==2){*c->buildingUndo->available=0;return 0;}
-        if(state==6) *c->buildingUndo->available=0;
+        if(state==BuildingStateUndo){*c->buildingUndo->available=0;return 0;}
+        if(state==BuildingStateDeletedByPlayer) *c->buildingUndo->available=0;
     }
     MemoryCopyForwardWords64(c->liveImages,c->savedImages,0x32c40);
     MemoryCopyForwardWords64(c->liveTerrain,c->savedTerrain,0x32c40);

@@ -1,12 +1,11 @@
+#include "map/TerrainFlags.h"
 #include "map/RotatedBuildings.h"
 #include "building/BuildingTypeIds.h"
 #include "map/SurfaceQueries.h"
 #include <stddef.h>
 #include "building/BuildingStateIds.h"
 
-_Static_assert(sizeof(BuildingImageProperty)==20 &&
-    offsetof(BuildingImageProperty,imageGroup)==8 &&
-    offsetof(BuildingRecord,venueGridOffset)==0xd0 &&
+_Static_assert(offsetof(BuildingRecord,venueGridOffset)==0xd0 &&
     offsetof(BuildingRecord,venueOrientation)==0xd4 &&
     offsetof(BuildingRecord,venueHasPlaza)==0xd8,
     "native rotated building inputs");
@@ -56,7 +55,7 @@ static void Statue(RotatedBuildingContext *c,int32_t id,
     if (d<0) d=Add(d,4);
     if (variant<2) result=Add(Image(c,c->properties[kind].imageGroup),variant*4);
     else result=Add(Image(c,b->size==1?747:b->size==2?746:745),variant*4-8);
-    Square(c,id,b,Add(result,d),8);
+    Square(c,id,b,Add(result,d),TerrainFlagBuilding);
 }
 
 static void WaterBuilding(RotatedBuildingContext *c,int32_t id,
@@ -126,16 +125,16 @@ void MapRefreshRotatedBuildingImages(RotatedBuildingContext *c)
         BuildingRecord *const b=Building(c,id);
         if (b->state==BuildingStateUnused) continue;
         const int32_t kind=b->buildingType;
-        if (kind>=140 && kind<=ShrineGod9) {
-            Square(c,id,b,Image(c,c->properties[kind].imageGroup),8);continue;
+        if (kind>=ShrineOsiris && kind<=ShrineGod9) {
+            Square(c,id,b,Image(c,c->properties[kind].imageGroup),TerrainFlagBuilding);continue;
         }
-        if (kind>=41 && kind<=LargeStatue) {Statue(c,id,b,kind);continue;}
+        if (kind>=SmallStatue && kind<=LargeStatue) {Statue(c,id,b,kind);continue;}
         int32_t result,index=-1;
         switch (kind) {
         case MudGatehouse:case MudGatehouseUp:case BrickGatehouse:case BrickGatehouseUp:case TriumphalArch:break;
         case Gatehouse:case GatehouseUp:ops->gatehouse(ops->gatehouseUserData!=NULL?
             ops->gatehouseUserData:ops->userData,id);break;
-        case Sphinx:Square(c,id,b,SphinxImage(c,b->subtype),8);break;
+        case Sphinx:Square(c,id,b,SphinxImage(c,b->subtype),TerrainFlagBuilding);break;
         case Shipwright:case FishingWharf:case TransportWharf:case WarshipWharf:case Dock:case DockUp:case FerryLanding:
             WaterBuilding(c,id,b,kind);break;
         case WaterLift:
@@ -146,11 +145,11 @@ void MapRefreshRotatedBuildingImages(RotatedBuildingContext *c)
                 ops->templeComplexUserData:ops->userData,id,0);break;
         case SunTemple:ops->sunTemple(ops->sunTempleUserData!=NULL?
             ops->sunTempleUserData:ops->userData,id);break;
-        case PyramidEntryTile:Square(c,id,b,Image(c,497),0x48);break;
+        case PyramidEntryTile:Square(c,id,b,Image(c,497),TerrainFlagBuilding|TerrainFlagRoad);break;
         case MortuaryTemple:case Causeway:case ValleyTemple:
             result=Add(Image(c,kind==MortuaryTemple?760:kind==Causeway?761:762),
                 kind==ValleyTemple?*c->surface->orientation/2:(*c->surface->orientation/2)&1);
-            if (result!=0) Square(c,id,b,result,8);
+            if (result!=0) Square(c,id,b,result,TerrainFlagBuilding);
             break;
         case Mausoleum:ops->mausoleum(ops->mausoleumUserData!=NULL?
             ops->mausoleumUserData:ops->userData,id);break;

@@ -38,7 +38,7 @@ static int32_t WorkersThenAdvance(BuildingAnimationOffsetContext *c,
 
 static int32_t SpecialType(int32_t type)
 {
-    if(type>=110&&type<=Potter)return 1;
+    if(type>=Brewery&&type<=Potter)return 1;
     switch(type) {
     case SenetHouse:case Mortuary:case ScribalSchool:case Library:case Shipwright:case Jeweler:
     case CarpentersGuild:case BricklayersGuild:case VillagePalaceUp:case TownPalaceUp:case CityPalace:case CattleRanch:

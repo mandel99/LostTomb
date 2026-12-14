@@ -6,7 +6,6 @@
 #include <stddef.h>
 #include <string.h>
 
-_Static_assert(sizeof(EmpireCityNameView) == 0x6a, "native city route view stride");
 
 static void Image(const EmpireWindowOperations *o, int32_t id, int32_t x, int32_t y)
 {
@@ -59,7 +58,7 @@ void EmpireWindowDrawCityName(const EmpireWindowState *s,
 {
     const int32_t selected = *s->selectedObject;
 
-    if (*s->editorActive == 1 || selected <= 0 || s->objects[selected - 1].type != 1) {
+    if (*s->editorActive == 1 || selected <= 0 || s->objects[selected - 1].kind != 1) {
         return;
     }
     o->centered(o->userData, *s->editorNames != 0 ? 0x15 : 0xc3,
@@ -84,7 +83,7 @@ void EmpireWindowDrawInfoPanel(const EmpireWindowState *s,
             *s->fontNormal, 0, *s->originX, *s->originY);
         return;
     }
-    if (s->objects[selected - 1].type == 1) {
+    if (s->objects[selected - 1].kind == 1) {
         o->cityTrade(o->userData);
     }
 }
@@ -107,7 +106,7 @@ void EmpireWindowDrawRouteInfo(const EmpireWindowState *s,
     if (id < 0 || id >= *s->eventCount) {
         return;
     }
-    event = (const ScenarioEvent *)(const void *)s->events + id;
+    event = &s->events[id];
     kind = event->state;
     entry = event->type != EventRequest ? 0x0f : kind == 5 ? 0x10 : 0x11;
     o->multiline(o->userData, 0x2f, entry, (*s->screenWidth - 0xf0) / 2,

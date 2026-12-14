@@ -30,23 +30,14 @@
 #include "building/BuildingRecord.h"
 #include "walker/WalkerRecord.h"
 #include "military/FormationRecord.h"
+#include "commerce/EmpireQueries.h"
 
 
 
 
-typedef struct LifecycleRoute { /* 0x0077DE00, stride 0x6A */
-    uint8_t reserved[0x54];
-    int16_t traderActive;
-    uint8_t reserved2[4];
-    int16_t traderWalkers[3];
-    uint8_t reserved3[0x6a - 0x60];
-} LifecycleRoute;
-_Static_assert(sizeof(LifecycleRoute) == 0x6a &&
-    offsetof(LifecycleRoute, traderWalkers) == 0x5a, "native route layout");
 
 
 typedef struct LifecycleSlot2c { uint8_t active; uint8_t reserved[0x2b]; } LifecycleSlot2c;
-typedef struct LifecycleSlotC4 { uint8_t active; uint8_t reserved[0xc3]; } LifecycleSlotC4;
 typedef struct LifecycleSlotE0 { int32_t active; uint8_t reserved[0xdc]; } LifecycleSlotE0;
 
 /* One 13x13 footprint mask cell of the 0x005DF9B0 table (stride 20). */
@@ -93,11 +84,11 @@ typedef struct LifecycleContext {
     const uint32_t *currentPlayer;
     FormationRecord *formations; /* 0x00BCB9C8 */
     int32_t *legionCount, *lastLegionId; /* 0x00BCB9B4, 0x00BCB9B8 */
-    int32_t *kind13Count;                /* current player record + 4698h */
-    DynamicQueueSlot *dockQueues; /* 0x009783A4 */
-    LifecycleRoute *routes;         /* 0x0077DE00 */
+    int32_t *charioteerFormationCount;                /* current player record + 4698h */
+    DynamicQueueSlot *shipQueues; /* 0x009783C0, queue ids count from 1 */
+    EmpireCityRecord *routes;         /* 0x0077DE00 */
     LifecycleSlot2c *boatSlots;  /* 0x009784D8 */
-    LifecycleSlotC4 *storageSlots; /* 0x007900C0 */
+    BuildingStorageRecord *storages; /* 0x007900B8 */
     LifecycleSlotE0 *ferrySlots; /* 0x00EAAF68 */
     const IndustryQueryContext *industry;
     int16_t *slotWalkers;

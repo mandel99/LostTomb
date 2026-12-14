@@ -11,7 +11,7 @@ enum EditorRouteNumericHandler {
 };
 
 typedef struct EditorCityRouteState {
-    EditorRoute *routes; /* 0x00776FB0 */
+    EmpireRoute *routes; /* 0x00776FB0 */
     EmpireObjectRecord *cities; /* 0x0077F748 */
     int32_t selectedRoute; /* 0x005D2A30 */
     int32_t selectedCity; /* 0x0077591C */

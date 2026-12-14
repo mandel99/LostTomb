@@ -1,3 +1,4 @@
+#include "map/TerrainFlags.h"
 #include "editor/TerrainRefresh.h"
 #include "runtime/PlatformMeasureSpeed.h"
 
@@ -14,19 +15,19 @@ void EditorElevationRaiseTile(EditorTerrainContext *c,int32_t x,int32_t y)
     uint32_t tile=SelectTile(c,x,y),value=c->elevation[tile],flags,v;
     if(value>=5u)return;
     if(value!=*c->selectedElevation)return;
-    flags=c->surface->map->terrain[tile];if(flags&0x600u)return;
+    flags=c->surface->map->terrain[tile];if(flags&TerrainMaskElevated)return;
     v=c->surface->propertyFlags[tile];
     c->surface->propertyFlags[tile]=(uint8_t)(v&0xf0u);
-    c->surface->map->terrain[tile]=flags&0xfbffff93u;
+    c->surface->map->terrain[tile]=flags&~(uint32_t)(TerrainFlagWater|TerrainFlagBuilding|TerrainFlagGarden|TerrainFlagRoad|TerrainFlagDeepWater);
     c->elevation[tile]=(uint8_t)(value+1u);
 }
 
 void EditorElevationLowerTile(EditorTerrainContext *c,int32_t x,int32_t y)
 {
     uint32_t tile=SelectTile(c,x,y),flags=c->surface->map->terrain[tile],v,w,value;
-    if(flags&0x400u){
+    if(flags&TerrainFlagAccessRamp){
         v=c->surface->propertyFlags[tile];
-        c->surface->map->terrain[tile]=(flags&0xfffffbffu)|0x200u;
+        c->surface->map->terrain[tile]=(flags&~(uint32_t)TerrainFlagAccessRamp)|TerrainFlagElevation;
         w=c->surface->edgeFlags[tile];
         c->surface->propertyFlags[tile]=(uint8_t)(v&0xf0u);
         c->surface->edgeFlags[tile]=(uint8_t)(w|0x40u);
@@ -34,12 +35,12 @@ void EditorElevationLowerTile(EditorTerrainContext *c,int32_t x,int32_t y)
     value=c->elevation[tile];
     if(!value){
         flags=c->surface->map->terrain[tile];
-        c->surface->map->terrain[tile]=flags&0xfffffdffu;
+        c->surface->map->terrain[tile]=flags&~(uint32_t)TerrainFlagElevation;
         return;
     }
     if(value==*c->selectedElevation){
         flags=c->surface->map->terrain[tile];
-        c->surface->map->terrain[tile]=flags&0xfffff9ffu;
+        c->surface->map->terrain[tile]=flags&~TerrainMaskElevated;
         c->elevation[tile]=(uint8_t)(value-1u);
     }
 }

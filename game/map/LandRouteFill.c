@@ -24,16 +24,16 @@ uint32_t MapConstructionCheckedDistances(
     const uint8_t cost=r->routing[tile];
     *r->start=tile;
     const uint32_t flags=q->terrain[tile];
-    if(cost==255 || (flags&UINT32_C(0x12040011))!=0){
+    if(cost==255 || (flags&TerrainMaskLandRouteBlocked)!=0){
         if(mode==0) return 0;
-        if((flags&256u)==0){
-            if((flags&8u)==0) return 0;
+        if((flags&TerrainFlagCanal)==0){
+            if((flags&TerrainFlagBuilding)==0) return 0;
             const int16_t type=q->buildings[q->buildingIds[tile]].buildingType;
             if(type!=WaterLift && type!=Roadblock) return 0;
         }
     }
     if(cost==2) return 0;
-    if(flags&256u){
+    if(flags&TerrainFlagCanal){
         if(RoadUnder(q,tile)!=0 && mode==0 &&
             RoadUnder(q,*r->start)==0) return 0;
         tile=*r->start;
@@ -42,7 +42,7 @@ uint32_t MapConstructionCheckedDistances(
         if(mode!=0 || MapCanPlaceRoadOnCanalObject(q,tile)==0) return 0;
         tile=*r->start;
     }
-    if((flags&64u)!=0 && mode!=0 &&
+    if((flags&TerrainFlagRoad)!=0 && mode!=0 &&
         MapCanPlaceCanalOnRoad(q,tile)==0) return 0;
     if(MapGridSizeReachesOutside(c->geometry,
         SignedBits((uint32_t)*c->worldX+(uint32_t)x),
@@ -74,8 +74,8 @@ uint32_t MapConstructionCheckedDistances(
                 }else if(nextCost==2 || nextCost==255) blocked=1;
                 else {
                     const uint32_t nextFlags=q->terrain[next];
-                    if(nextFlags&UINT32_C(0x12040011)) blocked=1;
-                    else if(nextFlags&8u){
+                    if(nextFlags&TerrainMaskLandRouteBlocked) blocked=1;
+                    else if(nextFlags&TerrainFlagBuilding){
                         /* Native north alone requires mode1 for type138.
                          * East/south/west admit that type in every mode. */
                         uint32_t admitted=0;
