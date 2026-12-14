@@ -1035,6 +1035,9 @@ if(WIN32)
         game/platform/WindowsCustomScenario.c
         game/platform/WindowsEditor.c
         game/platform/WindowsSimulation.c
+        game/platform/WindowsSimulationAmbient.c
+        game/platform/WindowsSimulationKingdomAccess.c
+        game/platform/WindowsSimulationTombOverlay.c
         game/platform/WindowsShipTargets.c
         game/platform/WindowsCityMessages.c
         game/platform/WindowsTimedWindow.c

@@ -1,0 +1,25 @@
+{
+  "batch": 228,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "Step 6 first large-file split; no native function migrated",
+  "method": "Extracted city ambient audio, royal-tomb overlay refresh, and monument road-access adapters from WindowsSimulation into three focused C modules without changing their saved-scene owners.",
+  "named": 0,
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "2400553a4bed1cefd40b9dcae2b0a842944292303769def2b0f7d31422bc4c05",
+    "library_sha256": "81fb57c6632b992ce95360841ae930cc083d3abf73382bb818cd95bf5689058e",
+    "executable_sha256": "35c8203b1bb82fd547292d33380e0c1a36443ade18890fac0101327cbb144b8e",
+    "cmake_sha256": "337189a93e1fdce381f680ef55665ccd8c4c38a5f9b964040cf813214f3643ba",
+    "migration_workflow_sha256": "16054ee82f7de43deddae845ca4a5132e36b0fde248207410f1cb0e607321cd9"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX",
+    "result": "0 warnings"
+  },
+  "object_comparison": {
+    "method": "Every section and relocation target of every object file before and after, with the renamed symbols mapped",
+    "result": "Release build completed without warnings; 995 of 1011 v11 objects remain identical, WindowsSimulation contains the reviewed split, three focused objects are new, and Unicorn reported 557 equal, 30 skipped, and zero differences."
+  }
+}

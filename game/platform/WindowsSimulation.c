@@ -4,6 +4,9 @@
 #include "religion/GodIds.h"
 #include "platform/WindowsCityConstruction.h"
 #include "platform/WindowsSimulation.h"
+#include "platform/WindowsSimulationAmbient.h"
+#include "platform/WindowsSimulationKingdomAccess.h"
+#include "platform/WindowsSimulationTombOverlay.h"
 #include "walker/WalkerMotionIds.h"
 #include "building/BuildingTypeIds.h"
 #include "platform/WindowsTimedWindow.h"
@@ -271,9 +274,6 @@
 #include "monuments/PyramidBlockWorkLive.h"
 #include "monuments/PyramidConstruction.h"
 #include "monuments/UndoMausoleumParts.h"
-#include "runtime/AmbientSelectLive.h"
-#include "runtime/SoundVolumeStep.h"
-#include "runtime/SoundStreamFade.h"
 #include "monuments/MausoleumProjection.h"
 #include "building/KingdomAccess.h"
 #include "monuments/PyramidAssignWorker.h"
@@ -11177,75 +11177,23 @@ static void BindFireman(WindowsSimulation *s, const int32_t (*groups)[2])
 
 /* ---- kingdom road access 0x00457AF0 -------------------------------- */
 
-/* The monument access finders write the road tile of each monument kind. */
-static const BuildingRecord *AccessBuildings(void *data)
+BuildingRecord *WindowsSimulationKingdomBuildings(
+    WindowsSimulation *simulation)
 {
-    return ((WindowsSimulation *)data)->saved->view.buildings;
+    return simulation->saved->view.buildings;
 }
 
-static uint8_t AccessSunTemple(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x00542F40 */
+const SceneMonumentImages *WindowsSimulationKingdomMonumentImages(
+    const WindowsSimulation *simulation)
 {
-    /* The finder indexes the part rows 0x00601DD8 at their fourth DWORD 0x00601DE4. */
-    return SunTempleAccessTile(AccessBuildings(data), id,
-        (const SunTemplePartDefinition *)(const void *)&sunTempleParts[0].kind,
-        x, y);
+    return simulation->monumentImages;
 }
 
-static uint8_t AccessLibrary(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x0040EB90 */
+const int32_t *WindowsSimulationKingdomOrientation(
+    const WindowsSimulation *simulation)
 {
-    WindowsSimulation *s = data;
-    if (s->monumentImages == NULL) return 0;
-    return LibraryWorkTile(AccessBuildings(data),
-        (const LibraryEntranceDefinition *)(const void *)
-            &s->monumentImages->libraryObject.parts[0].preservedWord2, id, x, y);
-}
-
-static uint8_t AccessEntrance(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x00401AF0 */
-{
-    return AbuSimbelEntranceTile(AccessBuildings(data), id, x, y);
-}
-
-static uint8_t AccessCaesareum(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x00417490 */
-{
-    WindowsSimulation *s = data;
-    const MapSurfaceContext *surface = MissionSceneSurface(s->scene);
-    if (surface == NULL || surface->orientation == NULL) return 0;
-    return CaesareumWorkTile(AccessBuildings(data), *surface->orientation, id, x, y);
-}
-
-static uint8_t AccessLighthouse(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x004E6AE0 */
-{
-    return LighthouseWorkTile(AccessBuildings(data), id, x, y);
-}
-
-static uint8_t AccessMausoleum(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x004E0C50 */
-{
-    return MausoleumGetWorkTile(AccessBuildings(data), id, x, y);
-}
-
-static BuildingRecord *AccessTombBuildings(void *data)
-{
-    return ((WindowsSimulation *)data)->saved->view.buildings;
-}
-
-static uint8_t AccessSmallTomb(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x00545A30 */
-{
-    return (uint8_t)SmallRoyalTombGetAccessTile(AccessTombBuildings(data), id, x, y);
-}
-
-static uint8_t AccessMediumTomb(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x00558F00 */
-{
-    return (uint8_t)MediumRoyalTombGetAccessTile(AccessTombBuildings(data), id, x, y);
-}
-
-static uint8_t AccessLargeTomb(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x00556230 */
-{
-    return (uint8_t)LargeRoyalTombGetAccessTile(AccessTombBuildings(data), id, x, y);
-}
-
-static uint8_t AccessGrandTomb(void *data, int32_t id, int32_t *x, int32_t *y) /* 0x0054F8A0 */
-{
-    return (uint8_t)GrandRoyalTombGetAccessTile(AccessTombBuildings(data), id, x, y);
+    const MapSurfaceContext *surface = MissionSceneSurface(simulation->scene);
+    return surface != NULL ? surface->orientation : NULL;
 }
 
 static void AccessExplosion(void *data, int32_t x, int32_t y, int32_t size, int32_t mode) /* 0x0048C0E0 */
@@ -11260,86 +11208,38 @@ static void BindKingdomAccess(WindowsSimulation *s)
     BuildingAccessOperations *ops = MissionSceneKingdomOperations(s->scene);
     if (ops == NULL) return;
     *ops = (BuildingAccessOperations){.userData = s,
-        .sunTemplePosition = AccessSunTemple, .libraryPosition = AccessLibrary,
-        .entrancePosition = AccessEntrance, .caesareumPosition = AccessCaesareum,
-        .lighthousePosition = AccessLighthouse, .mausoleumPosition = AccessMausoleum,
-        .smallTombPosition = AccessSmallTomb, .mediumTombPosition = AccessMediumTomb,
-        .largeTombPosition = AccessLargeTomb, .grandTombPosition = AccessGrandTomb,
         .displaceHouse = MiscDisplaced, .postProblem = SentimentPostWarning,
         .postMessage = InvasionPostMessage, .removeSpecial = CollapseComplexParts,
         .removeFootprint = CollapseClearRect, .clearFarmTiles = CollapseUndoVenue,
         .explosionCloud = AccessExplosion, .clearParts = CollapseLinkedParts,
         .refreshWater = MergeCitizenRect, .refreshCitizen = MergeNoncitizenRect};
-}
-
-/* ---- city ambient stream of the game frame 0x004D6F9F ---------------- */
-
-_Static_assert(offsetof(SettingsFile, soundCityVolume) -
-    offsetof(SettingsFile, soundMusicVolume) == 2 * sizeof(int32_t),
-    "stream volumes 0x00E38EC8 are music, speech and city");
-
-/* 0x005F9058: the monument value the selector compares with 1000; no native
-   code writes it, so it keeps its initial 10000. */
-static const int32_t ambientMonumentValue = 10000;
-
-static void AmbientRaise(void *data, uint32_t channel) /* 0x0053B790 */
-{
-    WindowsSimulation *s = data;
-    WindowsStartupHost *h = s->host;
-    const SoundVolumeStepBindings step = {.enabled = &h->sound.ready,
-        .streamEnabled = h->sound.state.streamHandles,
-        .maxVolume = &h->settings.soundMusicVolume, .device = &h->sound.state,
-        .ops = &h->sound.streamOperations};
-    SoundStreamRaiseVolume(&step, channel);
+    WindowsSimulationBindKingdomAccessPositions(s, ops);
 }
 
 void WindowsSimulationAmbientStream(WindowsSimulation *s, uint8_t window,
     const uint32_t scores[12], const uint32_t *total)
 {
-    WindowsStartupHost *h;
-    const int32_t *locusts, *soundSecond, *soundThird;
+    WindowsSimulationAmbientContext context;
     if (s == NULL || scores == NULL || total == NULL) return;
-    h = s->host;
-    locusts = Saved(s, ChunkLocustCountdown);
-    soundThird = Saved(s, ChunkHailstormCountdown);
-    soundSecond = Saved(s, ChunkFrogsCountdown);
-    if (locusts == NULL || soundThird == NULL || soundSecond == NULL) return;
-    if (*locusts != 0 || *soundThird != 0 || *soundSecond != 0) return;
-    if (h->cityScrollRequested != 0) {
-        /* 0x0053B6F0 on channel 2 while the camera scrolls. */
-        int32_t unusedMusic = 0, unusedSpeech = 0;
-        const SoundStreamFadeContext fade = {&h->sound.state,
-            &h->sound.streamOperations, &h->sound.ready, &unusedMusic, &unusedSpeech};
-        SoundStreamFadeDown(&fade, 2);
-    } else if (window == WindowCity || window == WindowBuildingInfo ||
-            window == WindowMessageDialog) {
-        const CityRecord *player =
-            &s->saved->view.players[*s->saved->view.currentPlayer];
-        AmbientSelectContext c = {.enabled = &h->sound.ready,
-            .scores = (const int32_t *)(const void *)scores,
-            .total = (const int32_t *)(const void *)total,
-            .population = &player->population, .monumentValue = &ambientMonumentValue,
-            .active = &h->settings.soundCityEnabled, .current = &s->ambientStreamCurrent,
-            .sound = &h->sound.state, .ops = &h->sound.streamOperations,
-            .user = s, .fadeUp = AmbientRaise};
-        AmbientSelectLive(&c);
-    } else if (DigitalSoundStreamIsPlaying(&h->sound.state, 2,
-            &h->sound.streamOperations) != 0) {
-        DigitalSoundStreamClose(&h->sound.state, 2, &h->sound.streamOperations);
-    }
+    context = (WindowsSimulationAmbientContext){.host = s->host,
+        .locustCountdown = Saved(s, ChunkLocustCountdown),
+        .hailstormCountdown = Saved(s, ChunkHailstormCountdown),
+        .frogCountdown = Saved(s, ChunkFrogsCountdown),
+        .players = s->saved->view.players,
+        .currentPlayer = s->saved->view.currentPlayer,
+        .currentStream = &s->ambientStreamCurrent};
+    WindowsSimulationAmbientUpdate(&context, window, scores, total);
 }
 
 const CityOverlayRefreshContext *WindowsSimulationTombOverlay(
     WindowsSimulation *s)
 {
-    if (s == NULL || s->tombImages == NULL || s->lifecycle.highestBuildingId == NULL)
-        return NULL;
-    for (int32_t k = 0; k < 4; ++k)
-        if (!s->tombImages(s->tombImagesData, k, &s->tombOverlayImages[k])) return NULL;
-    s->tombOverlay = (CityOverlayRefreshContext){
-        .highestBuildingId = (const int32_t *)(const void *)s->lifecycle.highestBuildingId,
+    WindowsSimulationTombOverlayContext context;
+    if (s == NULL) return NULL;
+    context = (WindowsSimulationTombOverlayContext){.binder = s->tombImages,
+        .binderData = s->tombImagesData,
+        .highestBuildingId = s->lifecycle.highestBuildingId,
         .buildings = s->saved->view.buildings,
-        .tombs = {&s->tombOverlayImages[0].images, &s->tombOverlayImages[1].images,
-            &s->tombOverlayImages[2].images, &s->tombOverlayImages[3].images}};
-    return &s->tombOverlay;
+        .images = s->tombOverlayImages, .overlay = &s->tombOverlay};
+    return WindowsSimulationTombOverlayRefresh(&context);
 }
