@@ -629,7 +629,7 @@ static enum BuildingInfoDrawSupport ServicesReady(const BuildingInfoDrawBindings
 {
     const InfoServicesLiveContext *s=b->providers.services;
     const StorageInfoDrawContext *d=b->providers.storage;
-    if(!s||!s->drawing||!s->players||!s->currentPlayer||!s->month||!s->spaceSuffix||!s->percentSuffix||
+    if(!s||!s->drawing||!s->players||!s->currentPlayer||!s->month||!s->religionImages||!s->spaceSuffix||!s->percentSuffix||
        !s->squareButtons||!s->taxArrows||!d->labor||!d->cityPopulation||!d->models)
         return InfoDrawMissingContext;
     if(s->drawing!=d||s->squareButtons!=b->providers.squareButtons)

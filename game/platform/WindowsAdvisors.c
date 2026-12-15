@@ -3238,7 +3238,15 @@ static int32_t MessageDialogFrame(WindowsAdvisors *a,int32_t mouseX,
        the dialog repeats its draw on the frame after it opened. */
     if(fresh||a->dialogBound==1||h->graphics.redrawRequested!=0) {
         a->dialogBound=1;
-        if(fresh) a->dialogLineCount=0; /* native D3B138 measure pass */
+        if(fresh) {
+            /* 0x004C5BF0 clears both D3B130 and D3B138 before opening the
+               window. The host owns those cells separately from the message
+               channel, so copy both reset values into the live draw state. */
+            const WindowsCityMessages *const m=
+                WindowsSimulationCityMessages(a->simulation);
+            a->dialogScrollPosition=m!=NULL?(int32_t)m->dialogScroll:0;
+            a->dialogLineCount=m!=NULL?(int32_t)m->dialogLineCount:0;
+        }
         MessageDialogDrawLive(&a->dialog);
         h->graphics.redrawRequested=0;
     }

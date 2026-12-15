@@ -357,7 +357,7 @@ void InfoServicesDrawTemple(const InfoServicesLiveContext *c,int32_t god)
     const int32_t panelBlocks=shrine?0:4;
     if(panelBlocks){Inner(c,56,panelBlocks);InfoDrawEmployment(Draw(c),w->y+62);}
     if(w->details.roadAccess>0)
-        Image(c,Add32(Add32(*Ui(c)->panelButtonImages,21),shownGod),w->x+190,(w->heightBlocks+panelBlocks)*16+w->y-182);
+        Image(c,Add32(Add32(*c->religionImages,21),shownGod),w->x+190,(w->heightBlocks+panelBlocks)*16+w->y-182);
     else NoRoad(c,(w->heightBlocks-8)*16+w->y);
 }
 

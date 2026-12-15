@@ -849,7 +849,8 @@ static void BindInfoDrawing(struct WindowsCityUi *u,
     u->services=(InfoServicesLiveContext){.drawing=&u->infoDrawing,
         .players=scene->saved->view.players,
         .currentPlayer=(const uint32_t *)(const void *)scene->saved->view.currentPlayer,
-        .month=scene->saved->destinations[ChunkMonth],.squareButtons=&u->infoSquareDrawing,
+        .month=scene->saved->destinations[ChunkMonth],
+        .religionImages=&groups[ImageGroupFestivalGraph],.squareButtons=&u->infoSquareDrawing,
         .taxArrows=u->infoTaxArrows,.spaceSuffix=" ",.percentSuffix="%"};
     u->infoButtonLayout.actualEntriesByKey=u->layout.entries;
     u->infoButtonLayout.windowKey=*info->currentWindow;

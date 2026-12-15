@@ -9,6 +9,7 @@ typedef struct InfoServicesLiveContext {
     const CityRecord *players;
     const uint32_t *currentPlayer; /* actual 0x00EAAC28 */
     const int32_t *month;           /* 0x0078D7C0 */
+    const int32_t *religionImages;  /* 0x00F55C5C */
     const InfoSquareDrawContext *squareButtons;
     const SquareButtonRecord *taxArrows; /* 0x005C8D38, two 24-byte rows */
     const char *spaceSuffix;       /* 0x0057C048, bytes 20 00 */

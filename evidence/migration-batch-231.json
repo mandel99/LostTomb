@@ -1,0 +1,25 @@
+{
+  "batch": 231,
+  "function_count": 0,
+  "groups": [],
+  "checkpoint_kind": "UI window rendering fixes; no native function migrated",
+  "method": "Bound temple deity art to native image group 21 and synchronized fresh message-dialog scroll and line-count cells with the values cleared by the dialog opener.",
+  "named": 0,
+  "verification": {
+    "behavioral_tests_run": false,
+    "game_launched": false,
+    "function_map_sha256": "2400553a4bed1cefd40b9dcae2b0a842944292303769def2b0f7d31422bc4c05",
+    "library_sha256": "e174747691722a68cd80202ea3ce8d4cbf2a756c142639eede3b04c1d21518c4",
+    "executable_sha256": "87165de499f3fe6870d81e9125eaf1d02769c87c1059e4bbeaf092216a619ff3",
+    "cmake_sha256": "7298aeb1bf82247a25091c5ef0b3a0c60947e7cb426a159a956ffbb0a39619be",
+    "migration_workflow_sha256": "16054ee82f7de43deddae845ca4a5132e36b0fde248207410f1cb0e607321cd9"
+  },
+  "static_checks": {
+    "method": "build.ps1 Release /W4 /WX",
+    "result": "0 warnings"
+  },
+  "object_comparison": {
+    "method": "Every section and relocation target of every object file before and after, with the renamed symbols mapped",
+    "result": "Release build completed without warnings. InfoServicesDrawTemple matched the pinned EXE in 200 Unicorn cases. The debt dialog fix restores native fresh-open state; no game launch or screenshot replay was performed."
+  }
+}
