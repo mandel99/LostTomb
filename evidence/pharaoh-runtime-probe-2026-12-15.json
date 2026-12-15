@@ -1,0 +1,63 @@
+{
+  "format": 1,
+  "purpose": "Reversible live comparison of the pinned original Pharaoh executable",
+  "original": {
+    "path": "C:\\Program Files (x86)\\GOG.com\\Pharaoh\\Pharaoh.exe",
+    "sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+    "pid": 16096,
+    "architecture": "ia32",
+    "module_base": "0x400000",
+    "left_running": true,
+    "responding_after_tests": true
+  },
+  "tools": {
+    "agent": {
+      "path": "tools/pharaoh_runtime_agent.js",
+      "sha256": "ab69c22679a2279cd79430dbd0b9bdeccc5a435f5de9a1490fad6c0e6e62e6f2"
+    },
+    "controller": {
+      "path": "tools/pharaoh_runtime_probe.py",
+      "sha256": "20db143f98f322bcdee6575f9f4a2ee4bebedbf9523c0248cbcf24587de3df08"
+    }
+  },
+  "tests": [
+    {
+      "name": "attach-load-detach",
+      "result": "passed",
+      "duration_ms": 3000,
+      "messages": ["ready"],
+      "cleanup_error": null
+    },
+    {
+      "name": "named-read-same-value-write-restore",
+      "result": "passed",
+      "currentWindow": 74,
+      "cell": "dialogScrollPosition",
+      "before": 0,
+      "written": 0,
+      "restored": 0,
+      "unchanged": true,
+      "cleanup_error": null
+    }
+  ],
+  "safety": {
+    "executable_file_modified": false,
+    "save_file_access_performed_by_probe": false,
+    "process_terminated": false,
+    "ui_automation_used": false,
+    "persistent_memory_patch_installed": false
+  },
+  "verification": {
+    "javascript_syntax": "passed",
+    "python_compile": "passed",
+    "release_build": "passed with warnings as errors",
+    "migration_workflow_verify_ok": true,
+    "lost_tomb_exe_sha256": "87165de499f3fe6870d81e9125eaf1d02769c87c1059e4bbeaf092216a619ff3",
+    "game_library_sha256": "e174747691722a68cd80202ea3ce8d4cbf2a756c142639eede3b04c1d21518c4"
+  },
+  "limitations": [
+    "The game was idle during the first observation window, so only the ready event was emitted.",
+    "The standalone Python controller needs the same Windows integrity level as the game; the live tests used the REA Frida backend.",
+    "The probe itself does not access save files, but this run did not monitor unrelated file I/O performed by the game."
+  ]
+}
