@@ -1778,7 +1778,7 @@ static void DispatchMainMenuAction(
 {
     MainMenuActionState state = { 0 };
     const MainMenuActionOperations operations = {
-        dispatch, MainMenuStopSound, NULL,
+        dispatch, MainMenuStopSound, ReplayLoadSavedGame,
         MainMenuHasCampaignHistory, MainMenuConfirmCampaignRestart,
         MainMenuOpenMapSelection, MainMenuOpenSavedGameDialog,
         FrontMenuOpenPlayerSelection
@@ -1786,11 +1786,6 @@ static void DispatchMainMenuAction(
     const MainMenuActionContext context = {
         &state, &operations, dispatch->host->campaign.savedGamePath
     };
-
-    /* Loading an existing selected save requires the native save-state reader,
-       which has no typed owner in restore/clean yet. */
-    if (action == 0 &&
-        dispatch->mainMenuWindow.selectedSaveAvailable != 0) return;
 
     state.windowState = &dispatch->mainMenuWindow;
     state.currentWindowId = &dispatch->refresh.currentWindowId;
