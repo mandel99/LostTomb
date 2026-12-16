@@ -176,11 +176,11 @@
       "id": "building-info-help-tooltip-area",
       "window": "WindowBuildingInfo (9)",
       "status": "open",
-      "route": "build/ui-window-run/hit/h1.txt (hover grid x 196..300, y 330..370, step 8, house panel)",
-      "difference": "Hovering the bottom strip of the house panel: the original shows the advisor tooltip only over the advisor button (x 236..252) and no tooltip at x 196 and 260..300; LostTomb shows 'Display the relevant help page for this panel' at all those points (y 354..370 at x 196, y 346..370 at x 236..300). Clicking x 280 opens nothing in either game",
+      "route": "build/ui-window-run/hit/tt.txt (hover x 196..308 step 8, settle 60)",
+      "difference": "With mouse help on (mode 2) and one second plus 60 frames after each move along the house panel's bottom strip (y 354): both games show the help tooltip over the help button (x 196..228); the original then shows the advisor tooltip over the advisor button (x 236..252) and no tooltip from x 260; LostTomb keeps showing the help tooltip, following the cursor, up to x 308. Clicking x 280 opens nothing in either game",
       "evidence": [
         "build/ui-window-run/hit/h1/tt.png",
-        "build/ui-window-run/hit/h1.json"
+        "build/ui-window-run/hit/tt.json"
       ]
     },
     {
@@ -199,6 +199,17 @@
       "difference": "With a message dialog open the original leaves the bottom 9 rows of the city view black (y 759..767); LostTomb leaves 3 (y 765..767), as both do in the plain city view",
       "evidence": [
         "build/ui-window-run/msg/nilo/bottom.png"
+      ]
+    },
+    {
+      "id": "message-dialog-hover-highlights",
+      "window": "WindowMessageDialog (5)",
+      "status": "open",
+      "route": "build/ui-window-run/hit/msg2.txt (message 123 forced, mouse help off, hover x 200..660, y 250..550, step 20, crop 192,240,670,552)",
+      "difference": "The original highlights the 'Go to site of event' icon when the cursor is on it (points 260,330 and 280,330) and the close button 'v' (point 640,530); LostTomb draws neither highlight. Point 220,530 is the missing advisor button",
+      "evidence": [
+        "build/ui-window-run/hit/msg2/z.png",
+        "build/ui-window-run/hit/msg2.json"
       ]
     }
   ],
@@ -236,6 +247,18 @@
     {
       "window": "WindowBuildingInfo (9)",
       "note": "Gold mine, firehouse, water supply, village palace, police station and architect post panels match"
+    },
+    {
+      "window": "WindowCity sidebar",
+      "note": "Hover sweep x 846..1018, y 24..760, step 16 with mouse help off: every point highlights the same region in both games (build/ui-window-run/hit/side.json)"
+    },
+    {
+      "window": "WindowBuildingInfo (9)",
+      "note": "Hover sweeps of the house (x 196..644, y 40..380, step 16) and granary (y 200..330) panels with mouse help off: equal highlights except at the missing advisor button (x 228..244); the help button highlight extends to x 228 in both"
+    },
+    {
+      "window": "WindowCity top bar",
+      "note": "Hover sweep x 4..836 at y 8, step 12, mouse help off: equal"
     }
   ],
   "harness_notes": [
@@ -246,6 +269,7 @@
     "LostTomb's diagnostic key/char commands now post their messages (as the original receives them), and the control file is read with write sharing and from the exit-box modal loop.",
     "ui_dual_drive.py: 'message N A0 A1 POPUP' posts a city message in both games (original: cdecl call of 0x004E0CF0 on the window thread; LostTomb: diagnostic command). With zero arguments the original crashes on 131 (text template), 275 (festival request), 276 (construction request) and when closing 330 (famine); these need real parameters and are excluded.",
     "'flood' compares flood state, floodplain and FloodManagerGetFloodQuality; 'filter N' sets the message filter 0x00E38EF0; 'hover'/'press' sweep a grid and compare what changes from each game's own baseline.",
-    "Once LostTomb stopped running frames after a building panel closed (message loop in WaitMessage, control file unread); it did not recur on a rerun with the symbol build."
+    "LostTomb sometimes stopped acknowledging control commands during long runs: frames kept running, but the .ack write failed while the controller was reading it (fopen_s without sharing) and was never retried. The ack is now written with _fsopen _SH_DENYNO and retried each frame until written.",
+    "Tooltips appear after a real-time delay, so hover sweeps set mouse help off in both games ('tooltips 0', settings 0x00E38EAC) and compare only highlights; tooltip areas need a settle argument."
   ]
 }

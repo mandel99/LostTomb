@@ -165,7 +165,7 @@ static void SelectFrameCursor(const WindowsStartupDispatch *dispatch)
    After each command, path.ack holds the number of commands done. */
 static char controlPath[MAX_PATH];
 static long controlOffset;
-static uint32_t controlDone, controlWait;
+static uint32_t controlDone, controlWait, controlAcked;
 static int32_t controlLoaded;
 
 static void ControlAck(void)
@@ -173,8 +173,13 @@ static void ControlAck(void)
     char path[MAX_PATH + 8];
     FILE *out;
     (void)snprintf(path, sizeof(path), "%s.ack", controlPath);
-    if (fopen_s(&out, path, "wb") != 0) out = NULL;
-    if (out != NULL) { fprintf(out, "%u\n", (unsigned)controlDone); fclose(out); }
+    /* The controller may be reading the file: share it, and retry from the
+       next frame when it could not be written. */
+    out = _fsopen(path, "wb", _SH_DENYNO);
+    if (out != NULL) {
+        fprintf(out, "%u\n", (unsigned)controlDone);
+        if (fclose(out) == 0) controlAcked = controlDone;
+    }
 }
 
 static void ControlCommand(WindowsStartupDispatch *dispatch, char *line)
@@ -370,6 +375,7 @@ static void ControlFrame(WindowsStartupDispatch *dispatch)
         if (controlLoaded > 0) ControlAck();
     }
     if (controlLoaded < 0) return;
+    if (controlAcked != controlDone) ControlAck();
     if (controlWait > 0) { --controlWait; return; }
     /* Shared for writing: the controller appends while modal loops poll. */
     in = _fsopen(controlPath, "rb", _SH_DENYNO);
