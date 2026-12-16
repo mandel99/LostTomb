@@ -107,6 +107,29 @@ class Original:
             return result
         if kind == "set":
             return self.api.apply(words[1], int(words[2], 0))
+        if kind == "message":
+            # message N [A0 A1 POPUP]: CityMessagePost 0x004E0CF0 (cdecl:
+            # message, argument0, argument1, parameters NULL, forcePopup).
+            values = [int(word, 0) for word in words[1:]] + [0, 0, 0]
+            result = self.api.call(0x004E0CF0, [values[0], values[1], values[2], 0, values[3]])
+            self.api.frames(5)
+            return result
+        if kind == "tooltips":
+            # Mouse help mode 0x00E38EAC (settings record 0x00E38E58 + 0x54).
+            return self.api.poke(0x00E38EAC, int(words[1], 0))
+        if kind == "filter":
+            # Message filter 0x00E38EF0 (bit 1: flood predictions as warnings).
+            return self.api.poke(0x00E38EF0, int(words[1], 0))
+        if kind == "flood":
+            # Flood object 0x00D05720: state +0x32FB4, floodplain +0x32FBC;
+            # FloodManagerGetFloodQuality 0x004BD590 on its settings +0x32C40.
+            return {"state": self.api.peek(0x00D05720 + 0x32FB4, 4),
+                    "floodplain": self.api.peek(0x00D05720 + 0x32FBC, 1) & 0xFF,
+                    "quality": self.api.thiscall(0x004BD590, 0x00D05720 + 0x32C40)}
+        if kind == "call":
+            result = self.api.call(int(words[1], 0), [int(word, 0) for word in words[2:]])
+            self.api.frames(5)
+            return result
         raise ValueError(f"unsupported original step: {' '.join(words)}")
 
     def shot(self, path: Path) -> None:
@@ -152,6 +175,21 @@ class Restored:
             self.send(f"wait {int(words[1])}")
         elif kind == "skip":
             self.send("click 512 384", "wait 5")
+        elif kind == "tooltips":
+            self.send(f"tooltips {int(words[1], 0)}")
+        elif kind == "filter":
+            self.send(f"filter {int(words[1], 0)}")
+        elif kind == "flood":
+            self.send("flood")
+            log = os.path.join(self.directory, "game.log")
+            with open(log, encoding="latin-1") as source:
+                line = [text for text in source if text.startswith("LostTomb: flood ")][-1]
+            values = line.split()
+            return {"state": int(values[3]), "floodplain": int(values[5]),
+                    "quality": int(values[7])}
+        elif kind == "message":
+            values = [int(word, 0) for word in words[1:]] + [0, 0, 0]
+            self.send(f"message {values[0]} {values[1]} {values[2]} {values[3]}", "wait 5")
         else:
             raise ValueError(f"unsupported restored step: {' '.join(words)}")
 
@@ -160,6 +198,26 @@ class Restored:
         self.send("capture " + str(bitmap.resolve()))
         diagnostic_control.bmp_to_png(str(bitmap), str(path))
         bitmap.unlink()
+
+
+def changed_box(base: Path, image: Path, crop, threshold: int):
+    """Bounding box and pixel count of what changed from a game's own baseline."""
+    from PIL import Image, ImageChops
+    with Image.open(base) as left, Image.open(image) as right:
+        mask = ImageChops.difference(left.convert("RGB").crop(crop), right.convert("RGB").crop(crop))
+        mask = mask.convert("L").point(lambda value: 255 if value > threshold else 0)
+        box = mask.getbbox()
+        count = sum(1 for value in mask.get_flattened_data() if value) if box else 0
+    return {"box": list(box) if box else None, "pixels": count}
+
+
+def same_change(left: dict, right: dict, slack: int = 4) -> bool:
+    """Equal highlight behavior: both unchanged, or boxes within SLACK pixels."""
+    if (left["pixels"] < 20) != (right["pixels"] < 20):
+        return False
+    if left["pixels"] < 20:
+        return True
+    return all(abs(a - b) <= slack for a, b in zip(left["box"], right["box"]))
 
 
 def compare_images(original: Path, restored: Path, crop, threshold: int) -> dict:
@@ -215,9 +273,59 @@ def run(args) -> int:
                         comparison["different_fraction"] > args.tolerance):
                     report["findings"].append({"line": number, "kind": "pixels",
                                                "shot": name, **comparison})
+            elif words[0] in ("hover", "press"):
+                # hover|press X0 Y0 X1 Y1 STEP NAME [CROP]: move (hover) or
+                # click (press) over a grid. Each game is compared with its own
+                # baseline (cursor at the crop corner) and the changed regions
+                # (highlights, opened windows) are compared between the games,
+                # so static rendering differences do not flag every point.
+                x0, y0, x1, y1, step = (int(v) for v in words[1:6])
+                name = words[6]
+                crop = tuple(int(v) for v in words[7].split(",")) if len(words) > 7 else (0, 0, 1024, 768)
+                # Optional settle frames after each move (tooltips wait for real time).
+                settle = int(words[8]) if len(words) > 8 else 0
+                base = [images / f"{name}-base-original.png", images / f"{name}-base-restored.png"]
+                for side, path in zip((original, restored), base):
+                    side.step(["move", str(crop[0] + 2), str(crop[1] + 2)])
+                    side.shot(path)
+                mismatches = []
+                for y in range(y0, y1 + 1, step):
+                    for x in range(x0, x1 + 1, step):
+                        action = ["move", str(x), str(y)] if words[0] == "hover" else ["click", str(x), str(y), "3"]
+                        original.step(action)
+                        restored.step(action)
+                        if settle:
+                            time.sleep(settle / 60)
+                            original.step(["frames", str(settle)])
+                            restored.step(["frames", str(settle)])
+                        left, right = images / f"{name}-original.png", images / f"{name}-restored.png"
+                        original.shot(left)
+                        restored.shot(right)
+                        changed = [changed_box(base[0], left, crop, args.threshold),
+                                   changed_box(base[1], right, crop, args.threshold)]
+                        point_windows = [original.window(), restored.window()]
+                        if not same_change(changed[0], changed[1]) or point_windows[0] != point_windows[1]:
+                            kept = images / f"{name}-{x}-{y}"
+                            left.replace(kept.with_name(kept.name + "-original.png"))
+                            right.replace(kept.with_name(kept.name + "-restored.png"))
+                            mismatches.append({"x": x, "y": y, "windows": point_windows,
+                                               "changed": changed})
+                        if words[0] == "press" and point_windows[0] != point_windows[1]:
+                            raise RuntimeError(f"press {x},{y} left windows {point_windows}")
+                entry["mismatches"] = mismatches
+                if mismatches:
+                    report["findings"].append({"line": number, "kind": words[0], "name": name,
+                                               "points": mismatches})
+                print(f"   {words[0]} {name}: {len(mismatches)} mismatching points")
             elif words[0] != "expect":
                 entry["original"] = original.step(words)
                 entry["restored"] = restored.step(words)
+                if words[0] == "flood" and entry["original"] != entry["restored"]:
+                    report["findings"].append({"line": number, "kind": "values", "step": line,
+                                               "original": entry["original"],
+                                               "restored": entry["restored"]})
+                if words[0] == "flood":
+                    print(f"   original {entry['original']} restored {entry['restored']}")
             windows = [original.window(), restored.window()]
             entry["windows"] = windows
             if words[0] == "expect":

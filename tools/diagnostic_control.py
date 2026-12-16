@@ -27,7 +27,8 @@ import time
 import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-EXE = os.path.join(ROOT, 'build', 'bootstrap-vs2022-win32', 'Release', 'LostTomb.exe')
+EXE = os.environ.get('LOSTTOMB_EXE') or os.path.join(
+    ROOT, 'build', 'bootstrap-vs2022-win32', 'Release', 'LostTomb.exe')
 GAME = r'C:\Program Files (x86)\GOG.com\Pharaoh'
 
 

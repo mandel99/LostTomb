@@ -47,6 +47,12 @@ uint64_t WindowsSimulationUnboundDaySteps(const WindowsSimulation *simulation);
 uint32_t WindowsSimulationUnboundCallbacks(const WindowsSimulation *simulation);
 /* Saved tick, day, month and year (0x0078D7CC/C4/C0/BC). */
 void WindowsSimulationDate(const WindowsSimulation *simulation, int32_t out[4]);
+/* Diagnostics: post city message MESSAGE as CityMessagePost (0x004E0CF0).
+   Returns 0 without a simulation or a bound message channel. */
+/* Diagnostics: flood state, floodplain flag and FloodManagerGetFloodQuality (0x004BD590). */
+void WindowsSimulationDiagnosticFlood(const WindowsSimulation *simulation, int32_t out[3]);
+int32_t WindowsSimulationDiagnosticMessage(WindowsSimulation *simulation,
+    int32_t message, uint32_t argument0, uint32_t argument1, uint8_t forcePopup);
 
 /* Read-only owners shared with the city ingame dispatcher. NULL when there is no
    simulation; the message queue is NULL until WindowsSimulationBindMessages

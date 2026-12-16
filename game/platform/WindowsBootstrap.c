@@ -24,6 +24,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "walker/WalkerStateIds.h"
+#include "building/BuildingRecord.h"
+#include "building/BuildingStateIds.h"
 
 static WindowsStartupHost startupHost;
 static WindowsStartupDispatch startupDispatch;
@@ -255,6 +257,31 @@ static void ControlCommand(WindowsStartupDispatch *dispatch, char *line)
             WindowsCheatsOpen(&startupHost,
                 &dispatch->refresh.currentWindowId);
         }
+    } else if (strcmp(line, "tooltips") == 0) {
+        /* "tooltips N": the mouse help mode 0x00E38EAC (diagnostics only). */
+        startupHost.settings.tooltips = (int32_t)strtol(arg, NULL, 0);
+    } else if (strcmp(line, "filter") == 0) {
+        /* "filter N": the message filter 0x00E38EF0 (diagnostics only). */
+        startupHost.settings.messageFilter = (uint32_t)strtoul(arg, NULL, 0);
+    } else if (strcmp(line, "flood") == 0) {
+        /* "flood": log flood state, floodplain and quality 0x004BD590. */
+        int32_t flood[3];
+        WindowsMissionRuntimeDiagnosticFlood(dispatch->missionRuntime, flood);
+        (void)snprintf(logLine, sizeof(logLine), "LostTomb: flood state %d floodplain %d quality %d\n",
+            (int)flood[0], (int)flood[1], (int)flood[2]);
+        WindowsDiagnosticLog(logLine);
+    } else if (strcmp(line, "message") == 0) {
+        /* "message N [A0 A1 POPUP]": CityMessagePost 0x004E0CF0 (diagnostics). */
+        char *next = arg;
+        const int32_t message = (int32_t)strtol(next, &next, 0);
+        const uint32_t a0 = (uint32_t)strtoul(next, &next, 0);
+        const uint32_t a1 = (uint32_t)strtoul(next, &next, 0);
+        const uint8_t popup = (uint8_t)strtoul(next, NULL, 0);
+        (void)WindowsMissionRuntimeDiagnosticMessage(dispatch->missionRuntime,
+            message, a0, a1, popup);
+        /* As after the simulation ticks: the dialog wrote the host window. */
+        if (startupHost.currentWindowId != dispatch->refresh.currentWindowId)
+            dispatch->refresh.currentWindowId = startupHost.currentWindowId;
     } else if (strcmp(line, "window") == 0) {
         /* "window N": open window N with a redraw (diagnostics only; the
            end pictures 0x37..0x3A have no native entry). */
@@ -275,11 +302,12 @@ static void ControlCommand(WindowsStartupDispatch *dispatch, char *line)
                 WindowsMissionRuntimeScene(dispatch->missionRuntime) : NULL;
             const CityViewState *const view = scene != NULL ?
                 MissionSceneView(scene)->state : NULL;
-            fprintf(out, "{\"window\":%u,\"tool\":%d,\"camera_x\":%d,\"camera_y\":%d,\"city_frames\":%u,\"input_frames\":%u}\n",
+            fprintf(out, "{\"window\":%u,\"tool\":%d,\"camera_x\":%d,\"camera_y\":%d,\"city_frames\":%u,\"input_frames\":%u,\"host_window\":%u}\n",
                 (unsigned)dispatch->refresh.currentWindowId, tool != NULL ? (int)*tool : -1,
                 view != NULL ? (int)*view->cameraX : -1, view != NULL ? (int)*view->cameraY : -1,
                 (unsigned)diagnosticGameFrames,
-                (unsigned)WindowsGameInputDiagnosticMouseFrame());
+                (unsigned)WindowsGameInputDiagnosticMouseFrame(),
+                (unsigned)startupHost.currentWindowId);
             fclose(out);
         }
     } else if (strcmp(line, "walkers") == 0) {
@@ -297,6 +325,27 @@ static void ControlCommand(WindowsStartupDispatch *dispatch, char *line)
                     walkers[id].x, walkers[id].y, &px, &py);
                 fprintf(out, "%d %u %u %d %d %d %d\n", (int)id, (unsigned)walkers[id].type,
                     (unsigned)walkers[id].actionState, (int)walkers[id].x, (int)walkers[id].y,
+                    (int)px, (int)py);
+            }
+            fclose(out);
+        }
+    } else if (strcmp(line, "buildings") == 0) {
+        /* "buildings PATH": one line per building in use:
+           id type size x y screenX screenY (diagnostics only). */
+        FILE *out;
+        const MissionScene *const scene = dispatch->missionRuntime != NULL ?
+            WindowsMissionRuntimeScene(dispatch->missionRuntime) : NULL;
+        if (scene != NULL && fopen_s(&out, arg, "wb") == 0 && out != NULL) {
+            const BuildingRecord *const buildings =
+                MissionSceneStorage(scene)->view.buildings;
+            const CityViewContext *const view = MissionSceneView(scene);
+            for (int32_t id = 1; buildings != NULL && id < BuildingRecordCount; ++id) {
+                int32_t px = 0, py = 0;
+                if (buildings[id].state != BuildingStateInUse) continue;
+                CityViewTileToPixel(view->state, view->projection, view->mapBounds,
+                    buildings[id].x, buildings[id].y, &px, &py);
+                fprintf(out, "%d %d %u %d %d %d %d\n", (int)id, (int)buildings[id].buildingType,
+                    (unsigned)buildings[id].size, (int)buildings[id].x, (int)buildings[id].y,
                     (int)px, (int)py);
             }
             fclose(out);

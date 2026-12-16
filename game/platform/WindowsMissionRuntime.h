@@ -49,6 +49,10 @@ void WindowsMissionRuntimeStartCustomMap(
     struct WindowsMissionRuntime *runtime, const char *name, int32_t mode);
 int32_t *WindowsMissionRuntimeToolCell(
     struct WindowsMissionRuntime *runtime);
+void WindowsMissionRuntimeDiagnosticFlood(struct WindowsMissionRuntime *runtime, int32_t out[3]);
+/* Diagnostics: post a city message through the loaded simulation. */
+int32_t WindowsMissionRuntimeDiagnosticMessage(struct WindowsMissionRuntime *runtime,
+    int32_t message, uint32_t argument0, uint32_t argument1, uint8_t forcePopup);
 /* The hovered map cells 0x00BCA2C8/0x00BCA2CC; NULL without a runtime. */
 int32_t *WindowsMissionRuntimeMouseTile(
     struct WindowsMissionRuntime *runtime, int32_t row);

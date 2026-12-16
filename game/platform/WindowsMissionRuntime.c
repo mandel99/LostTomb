@@ -2218,6 +2218,11 @@ int32_t WindowsMissionRuntimeDiagnosticBeginGame(WindowsMissionRuntime *r)
 
 int32_t *WindowsMissionRuntimeToolCell(WindowsMissionRuntime *r)
 {return r!=NULL?&r->constructionTool:NULL;}
+void WindowsMissionRuntimeDiagnosticFlood(WindowsMissionRuntime *r,int32_t out[3])
+{if(r!=NULL)WindowsSimulationDiagnosticFlood(r->simulation,out);else out[0]=out[1]=out[2]=-1;}
+int32_t WindowsMissionRuntimeDiagnosticMessage(WindowsMissionRuntime *r,int32_t message,
+    uint32_t argument0,uint32_t argument1,uint8_t forcePopup)
+{return r!=NULL?WindowsSimulationDiagnosticMessage(r->simulation,message,argument0,argument1,forcePopup):0;}
 int32_t *WindowsMissionRuntimeMouseTile(WindowsMissionRuntime *r,int32_t row)
 {return r==NULL?NULL:row?&r->mouseTileY:&r->mouseTileX;}
 

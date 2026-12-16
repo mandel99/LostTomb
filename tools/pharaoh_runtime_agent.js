@@ -253,15 +253,19 @@ function virtualKey(name) {
  * JavaScript callback would hold the script lock, and a frame that enters a
  * nested message loop (a modal popup) would then deadlock the agent. */
 const inputStateOffsets = { mask: 0, down: 4, up: 8, frames: 12, vx: 16, vy: 20,
-    virt: 24, capture: 28, captured: 32, depth: 36, nested: 40 };
-const inputState = Memory.alloc(64);
-for (let offset = 0; offset < 64; offset += 4) inputState.add(offset).writeU32(0);
+    virt: 24, capture: 28, captured: 32, depth: 36, nested: 40, callFunction: 44,
+    callArg0: 48, callArg1: 52, callArg2: 56, callArg3: 60, callArg4: 64, calls: 68,
+    callResult: 72 };
+const inputState = Memory.alloc(128);
+for (let offset = 0; offset < 128; offset += 4) inputState.add(offset).writeU32(0);
 function inputCounter(name) { return inputState.add(inputStateOffsets[name]).readS32(); }
 function setInputCell(name, value) { inputState.add(inputStateOffsets[name]).writeS32(value); }
 const inputModule = new CModule(`
 #include <gum/guminterceptor.h>
 typedef struct { int mask, down, up, frames, vx, vy, virt; unsigned char *capture;
-    int captured, depth, nested; } InputState;
+    int captured, depth, nested;
+    int (*call_function) (int, int, int, int, int);
+    int call_args[5], calls, call_result; } InputState;
 extern InputState state;
 extern void dispatch_frame (void);
 extern unsigned char raw_bits;
@@ -300,6 +304,15 @@ void on_enter (GumInvocationContext *ic)
   if (state.virt && message == 0x200)
     gum_invocation_context_replace_nth_argument (ic, 3,
         GSIZE_TO_POINTER (((state.vy & 0xffff) << 16) | (state.vx & 0xffff)));
+  if (message == 0x83a3)
+  {
+    /* A native cdecl call on the window thread (diagnostics). */
+    if (state.call_function != 0)
+      state.call_result = state.call_function (state.call_args[0], state.call_args[1],
+          state.call_args[2], state.call_args[3], state.call_args[4]);
+    state.calls++;
+    return;
+  }
   if (message < 0x83a0 || message > 0x83a2) return;
   if (state.virt) { sample_x = (short) state.vx; sample_y = (short) state.vy; }
   if (state.depth != 0)
@@ -483,6 +496,30 @@ rpc.exports = {
             }, 500);
         });
     },
+    call(target, args) {
+        /* cdecl native call on the window thread; up to five int arguments. */
+        args = args || [];
+        const window = findGameWindow();
+        inputState.add(inputStateOffsets.callFunction).writePointer(address(Number(target)));
+        for (let i = 0; i < 5; i++)
+            setInputCell('callArg' + i, i < args.length ? Number(args[i]) | 0 : 0);
+        const start = inputCounter('calls');
+        const before = readCell('currentWindow');
+        if (!postMessage(window, 0x83a3, ptr(0), ptr(0))) throw new Error('Could not post the call');
+        return new Promise(function (resolve, reject) {
+            waitForCounter('calls', start + 1, 5000, function (reached) {
+                if (!reached) reject(new Error('The window thread did not run the call'));
+                else resolve({ result: inputCounter('callResult'), before: before,
+                    after: readCell('currentWindow') });
+            });
+        });
+    },
+    thiscall(target, self) {
+        /* A read-only native thiscall without stack arguments, run on the
+         * agent thread; the paused, inactive game runs no frames meanwhile. */
+        const fn = new NativeFunction(address(Number(target)), 'int', ['pointer'], 'thiscall');
+        return fn(ptr(Number(self)));
+    },
     releaseCursor() {
         virtualCursor = null;
         virtualClient = null;
@@ -625,6 +662,19 @@ rpc.exports = {
     restore(name) {
         return restoreCell(name);
     },
+    peek(va, size) {
+        /* Signed little-endian value of 1, 2 or 4 bytes at a native address. */
+        const cell = address(Number(va));
+        size = Number(size);
+        return size === 1 ? cell.readS8() : size === 2 ? cell.readS16() : cell.readS32();
+    },
+    poke(va, value) {
+        /* Diagnostics: write one native DWORD; returns the previous value. */
+        const cell = address(Number(va));
+        const previous = cell.readS32();
+        cell.writeS32(Number(value) | 0);
+        return previous;
+    },
     read(name) {
         return readCell(name);
     },
@@ -638,6 +688,7 @@ rpc.exports = {
             else if (kind === 'move') result = rpc.exports.move(step[1], step[2]);
             else if (kind === 'key') result = await rpc.exports.key(step[1]);
             else if (kind === 'frames') result = await rpc.exports.frames(step[1]);
+            else if (kind === 'call') result = await rpc.exports.call(step[1], step.slice(2));
             else if (kind === 'set') result = rpc.exports.apply(step[1], step[2]);
             else if (kind === 'wait') {
                 const ms = Number(step[1]);

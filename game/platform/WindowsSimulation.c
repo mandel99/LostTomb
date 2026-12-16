@@ -5742,6 +5742,27 @@ uint32_t WindowsSimulationUnboundCallbacks(const WindowsSimulation *simulation)
     return simulation != NULL ? simulation->unboundCallbacks : 0;
 }
 
+int32_t WindowsSimulationDiagnosticMessage(WindowsSimulation *simulation,
+    int32_t message, uint32_t argument0, uint32_t argument1, uint8_t forcePopup)
+{
+    if (simulation == NULL || !simulation->messagesBound) return 0;
+    CityMessagePost(&simulation->messages.publish, message, argument0, argument1,
+        NULL, forcePopup);
+    return 1;
+}
+
+void WindowsSimulationDiagnosticFlood(const WindowsSimulation *simulation, int32_t out[3])
+{
+    out[0] = out[1] = out[2] = -1;
+    if (simulation == NULL) return;
+    const FloodWorld *const w = MissionSceneFloodWorld(simulation->scene);
+    const CityRecord *const p = &simulation->saved->view.players[*simulation->tick.currentPlayer];
+    out[0] = w->state;
+    out[1] = w->hasFloodplain;
+    out[2] = FloodManagerGetFloodQuality(&w->settings, simulation->saved->view.buildings,
+        p->templeComplexBuildingId, p->templeComplexPlaced);
+}
+
 void WindowsSimulationDate(const WindowsSimulation *simulation, int32_t out[4])
 {
     out[0] = simulation != NULL ? *simulation->tick.tick : 0;
