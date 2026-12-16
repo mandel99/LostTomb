@@ -1,6 +1,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include "platform/WindowsMissionRuntime.h"
 #include "ui/WindowIds.h"
+#include <share.h>
 #include <stdio.h>
 #include <windows.h>
 #include "platform/WindowsStartupHost.h"
@@ -192,10 +193,10 @@ static void ControlCommand(WindowsStartupDispatch *dispatch, char *line)
         if (tool != NULL) *tool = (int32_t)strtol(arg, NULL, 0);
     } else if (strcmp(line, "key") == 0) {
         const WPARAM key = (WPARAM)strtoul(arg, NULL, 0);
-        (void)SendMessageA(window, WM_KEYDOWN, key, 0);
-        (void)SendMessageA(window, WM_KEYUP, key, 0);
+        (void)PostMessageA(window, WM_KEYDOWN, key, 0);
+        (void)PostMessageA(window, WM_KEYUP, key, 0);
     } else if (strcmp(line, "char") == 0) {
-        for (; *arg != '\0'; ++arg) (void)SendMessageA(window, WM_CHAR, (WPARAM)(uint8_t)*arg, 0);
+        for (; *arg != '\0'; ++arg) (void)PostMessageA(window, WM_CHAR, (WPARAM)(uint8_t)*arg, 0);
     } else if (strcmp(line, "poke") == 0) {
         /* "poke ADDRESS [VALUE]": one native DWORD of the loaded scene;
            without a value it only logs the current one. */
@@ -321,7 +322,8 @@ static void ControlFrame(WindowsStartupDispatch *dispatch)
     }
     if (controlLoaded < 0) return;
     if (controlWait > 0) { --controlWait; return; }
-    if (fopen_s(&in, controlPath, "rb") != 0) in = NULL;
+    /* Shared for writing: the controller appends while modal loops poll. */
+    in = _fsopen(controlPath, "rb", _SH_DENYNO);
     if (in == NULL) return;
     if (fseek(in, controlOffset, SEEK_SET) == 0) {
         length = fread(buffer, 1, sizeof(buffer) - 1, in);
@@ -730,6 +732,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine,
     frameGate.quitRequestedState = &startupHost.shutdownRequested;
     frameGate.dispatchUserData = &startupDispatch;
     frameGate.dispatchFrame = DispatchBootFrame;
+    startupDispatch.diagnosticModalFrame = ControlFrame;
     WindowsFrameGateBind(&frameGate, &gateState, &gateHooks);
     loop.window = &window;
     loop.nativeIdleFrameConditionFirst = &idleBlocked;

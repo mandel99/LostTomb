@@ -447,6 +447,8 @@ static void DiagnosticPumpModalInput(
     WindowsStartupDispatch *dispatch)
 {
     const MouseUpdateState *mouse;
+    if (dispatch->diagnosticModalFrame != NULL)
+        dispatch->diagnosticModalFrame(dispatch);
     if (WindowsGameInputDiagnosticMouseActive() == 0) return;
     if (WindowsGameInputUpdate(&dispatch->gameInput,
             dispatch->host) != MouseUpdateComplete) {

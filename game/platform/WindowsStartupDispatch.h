@@ -113,6 +113,8 @@ typedef struct WindowsStartupDispatch {
        is released at the top of the next dispatch frame. */
     uint8_t missionRuntimeReleasePending;
     uint8_t tracedWindow; /* diagnostic: last window written to the log */
+    /* Diagnostic: reads the control file from nested modal loops. */
+    void (*diagnosticModalFrame)(struct WindowsStartupDispatch *dispatch);
     uint32_t messageBoxDisplayUnavailable, messageBoxDisplayReady;
     /* The modal box 0x00538CD0 over the exit box's cells, for the owners
        that run it themselves while a game is up. */

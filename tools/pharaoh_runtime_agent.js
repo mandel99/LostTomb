@@ -73,19 +73,6 @@ function frameGeometry() {
     return { pixels: pixels, pitch: pitch, width: width, height: height };
 }
 
-/* Runs on the window thread right after a complete frame. */
-function copyFrame(target) {
-    const frame = frameGeometry();
-    const rowBytes = frame.width * 2;
-    if (frame.width !== target.width || frame.height !== target.height)
-        throw new Error('The frame size changed during capture');
-    if (frame.pitch === rowBytes)
-        Memory.copy(target.pixels, frame.pixels, rowBytes * frame.height);
-    else for (let row = 0; row < frame.height; ++row)
-        Memory.copy(target.pixels.add(row * rowBytes), frame.pixels.add(row * frame.pitch), rowBytes);
-    target.copied = true;
-}
-
 /* Write a copied frame as a 16-bit BI_BITFIELDS (5-6-5) top-down BMP. */
 function writeFrameBitmap(path, capture) {
     const rowBytes = capture.width * 2;
@@ -119,12 +106,15 @@ function captureWindow(path) {
     const frame = frameGeometry();
     const capture = { width: frame.width, height: frame.height, copied: false,
         pixels: Memory.alloc(frame.width * 2 * frame.height) };
-    const action = { kind: 'shot', window: findGameWindow(), capture: capture,
-        extraFrames: 0, error: null };
+    const action = { kind: 'shot', window: findGameWindow(), error: null };
+    const capturedBefore = inputCounter('captured');
     pendingInput = action;
+    inputState.add(inputStateOffsets.capture).writePointer(capture.pixels);
     return new Promise(function (resolve, reject) {
         postFrames(action, 1, function () {
             pendingInput = null;
+            capture.copied = inputCounter('captured') > capturedBefore;
+            inputState.add(inputStateOffsets.capture).writePointer(ptr(0));
             if (action.error === null && !capture.copied)
                 action.error = 'The window thread did not run the capture frame';
             if (action.error !== null) {
@@ -138,8 +128,6 @@ function captureWindow(path) {
     });
 }
 
-const dispatchInput = new NativeFunction(address(0x004d8310), 'void', []);
-const dispatchFrame = new NativeFunction(address(0x004d6b60), 'void', []);
 
 const diagnosticMessageDown = 0x83a0;
 const diagnosticMessageUp = 0x83a1;
@@ -156,7 +144,13 @@ const cursorSampleX = address(0x00e38e0a);   /* int16_t */
 const cursorSampleY = address(0x00e38e08);   /* int16_t */
 
 function applyVirtualSample() {
-    if (virtualClient === null) return;
+    if (virtualClient === null) {
+        setInputCell('virt', 0);
+        return;
+    }
+    setInputCell('vx', virtualClient.x);
+    setInputCell('vy', virtualClient.y);
+    setInputCell('virt', 1);
     cursorSampleX.writeS16(virtualClient.x);
     cursorSampleY.writeS16(virtualClient.y);
 }
@@ -218,6 +212,7 @@ function postFrames(action, count, done) {
         return;
     }
     let sent = 0;
+    action.frameTarget = inputCounter('frames') + count;
     const timer = setInterval(function () {
         if (!postMessage(action.window, diagnosticMessageFrame, ptr(0), ptr(0))) {
             clearInterval(timer);
@@ -228,7 +223,11 @@ function postFrames(action, count, done) {
         ++sent;
         if (sent === count) {
             clearInterval(timer);
-            setTimeout(done, 40);
+            waitForCounter('frames', action.frameTarget, 5000, function (reached) {
+                if (!reached && action.error === null)
+                    action.error = 'The window thread did not run every requested frame';
+                done();
+            });
         }
     }, 20);
 }
@@ -250,34 +249,106 @@ function virtualKey(name) {
     throw new Error('Unsupported key name: ' + name);
 }
 
-hook(0x00414cd0, {
-    onEnter(args) {
-        const message = args[1].toUInt32();
-        if (virtualClient !== null && message === 0x0200)
-            args[3] = ptr(((virtualClient.y & 0xffff) << 16 | (virtualClient.x & 0xffff)) >>> 0);
-        if (pendingInput === null) return;
-        applyVirtualSample();
-        const mask = pendingInput.mask || 0;
-        try {
-            if (message === diagnosticMessageDown && pendingInput.kind === 'click') {
-                rawButtonBits.writeU8(rawButtonBits.readU8() | mask);
-                dispatchFrame();
-                ++pendingInput.downFrames;
-            } else if (message === diagnosticMessageUp && pendingInput.kind === 'click') {
-                rawButtonBits.writeU8(rawButtonBits.readU8() & ~mask & 0xff);
-                dispatchFrame();
-                ++pendingInput.upFrames;
-            } else if (message === diagnosticMessageFrame) {
-                dispatchFrame();
-                ++pendingInput.extraFrames;
-                if (pendingInput.capture !== undefined) copyFrame(pendingInput.capture);
-            }
-        } catch (error) {
-            rawButtonBits.writeU8(rawButtonBits.readU8() & ~mask & 0xff);
-            pendingInput.error = String(error);
-        }
-    }
+/* Diagnostic messages are handled natively: dispatching a frame inside a
+ * JavaScript callback would hold the script lock, and a frame that enters a
+ * nested message loop (a modal popup) would then deadlock the agent. */
+const inputStateOffsets = { mask: 0, down: 4, up: 8, frames: 12, vx: 16, vy: 20,
+    virt: 24, capture: 28, captured: 32, depth: 36, nested: 40 };
+const inputState = Memory.alloc(64);
+for (let offset = 0; offset < 64; offset += 4) inputState.add(offset).writeU32(0);
+function inputCounter(name) { return inputState.add(inputStateOffsets[name]).readS32(); }
+function setInputCell(name, value) { inputState.add(inputStateOffsets[name]).writeS32(value); }
+const inputModule = new CModule(`
+#include <gum/guminterceptor.h>
+typedef struct { int mask, down, up, frames, vx, vy, virt; unsigned char *capture;
+    int captured, depth, nested; } InputState;
+extern InputState state;
+extern void dispatch_frame (void);
+extern unsigned char raw_bits;
+extern short sample_x;
+extern short sample_y;
+extern unsigned char *frame_pixels;
+extern int frame_pitch;
+extern int render_width;
+extern int render_height;
+extern unsigned char current_window;
+
+/* Video windows play inside their own loop; a forced frame there is unsafe. */
+static int video_window (void)
+{
+  unsigned char w = current_window;
+  return w == 0x13 || w == 0x40 || w == 0x41 || w == 0x44 || w == 0x4a;
+}
+
+static void copy_frame (void)
+{
+  int row, column, bytes = render_width * 2;
+  unsigned char *target = state.capture;
+  for (row = 0; row < render_height; row++)
+  {
+    unsigned char *source = frame_pixels + row * frame_pitch;
+    for (column = 0; column < bytes; column++) target[column] = source[column];
+    target += bytes;
+  }
+  state.capture = 0;
+  state.captured++;
+}
+
+void on_enter (GumInvocationContext *ic)
+{
+  unsigned int message = (unsigned int) (gsize) gum_invocation_context_get_nth_argument (ic, 1);
+  if (state.virt && message == 0x200)
+    gum_invocation_context_replace_nth_argument (ic, 3,
+        GSIZE_TO_POINTER (((state.vy & 0xffff) << 16) | (state.vx & 0xffff)));
+  if (message < 0x83a0 || message > 0x83a2) return;
+  if (state.virt) { sample_x = (short) state.vx; sample_y = (short) state.vy; }
+  if (state.depth != 0)
+  {
+    /* A nested loop of the running frame delivered this message: it keeps
+       running frames itself, so only the input state changes here. */
+    state.nested++;
+    if (message == 0x83a0) { raw_bits |= state.mask; state.down++; }
+    else if (message == 0x83a1) { raw_bits &= ~state.mask; state.up++; }
+    else { if (state.capture != 0) copy_frame (); state.frames++; }
+    return;
+  }
+  if (video_window ())
+  {
+    state.nested++;
+    if (message == 0x83a0) state.down++;
+    else if (message == 0x83a1) state.up++;
+    else state.frames++;
+    return;
+  }
+  state.depth = 1;
+  if (message == 0x83a0) { raw_bits |= state.mask; dispatch_frame (); state.down++; }
+  else if (message == 0x83a1) { raw_bits &= ~state.mask; dispatch_frame (); state.up++; }
+  else { dispatch_frame (); if (state.capture != 0) copy_frame (); state.frames++; }
+  state.depth = 0;
+}
+`, {
+    state: inputState,
+    dispatch_frame: address(0x004d6b60),
+    raw_bits: rawButtonBits,
+    sample_x: cursorSampleX,
+    sample_y: cursorSampleY,
+    frame_pixels: framePixels,
+    frame_pitch: framePitchBytes,
+    render_width: renderWidth,
+    render_height: renderHeight,
+    current_window: address(0x00e38dda)
 });
+Interceptor.attach(address(0x00414cd0), { onEnter: inputModule.on_enter });
+
+/* Poll a native counter until it reaches a target or the time runs out. */
+function waitForCounter(name, target, milliseconds, done) {
+    const deadline = Date.now() + milliseconds;
+    (function poll() {
+        if (inputCounter(name) >= target) done(true);
+        else if (Date.now() >= deadline) done(false);
+        else setTimeout(poll, 10);
+    })();
+}
 
 function bytesHex(bytes) {
     return Array.prototype.map.call(new Uint8Array(bytes), function (value) {
@@ -398,9 +469,24 @@ rpc.exports = {
     shot(path) {
         return captureWindow(path);
     },
+    skip() {
+        /* An ordinary posted click, handled by the game's own loop (videos,
+         * logo screens); no frame is forced. */
+        const window = findGameWindow();
+        const before = readCell('currentWindow');
+        const point = ptr(((384 << 16) | 512) >>> 0);
+        postMessage(window, 0x0201, ptr(1), point);
+        postMessage(window, 0x0202, ptr(0), point);
+        return new Promise(function (resolve) {
+            setTimeout(function () {
+                resolve({ before: before, after: readCell('currentWindow') });
+            }, 500);
+        });
+    },
     releaseCursor() {
         virtualCursor = null;
         virtualClient = null;
+        applyVirtualSample();
         return true;
     },
     click(x, y, frames, button) {
@@ -415,6 +501,10 @@ rpc.exports = {
         const window = findGameWindow();
         virtualCursor = clientPoint(window, x, y);
         virtualClient = { x: x, y: y };
+        applyVirtualSample();
+        setInputCell('mask', mask);
+        const start = { down: inputCounter('down'), up: inputCounter('up'),
+            frames: inputCounter('frames') };
         const action = {
             kind: 'click', window: window, x: x, y: y, mask: mask,
             before: readCell('currentWindow'),
@@ -424,6 +514,9 @@ rpc.exports = {
         return new Promise(function (resolve, reject) {
             function finish() {
                 rawButtonBits.writeU8(rawButtonBits.readU8() & ~mask & 0xff);
+                action.downFrames = inputCounter('down') - start.down;
+                action.upFrames = inputCounter('up') - start.up;
+                action.extraFrames = Math.max(0, inputCounter('frames') - start.frames - 1);
                 if (action.downFrames !== 1 || action.upFrames !== 1)
                     action.error = action.error || 'The window thread did not execute both click phases';
                 const result = {
@@ -456,8 +549,9 @@ rpc.exports = {
                         action.error = 'Could not post the click release';
                 }, 80);
                 setTimeout(function () {
-                    action.extraFrames = Math.max(0, action.extraFrames - 1);
-                    postFrames(action, frames, finish);
+                    waitForCounter('up', start.up + 1, 5000, function () {
+                        postFrames(action, frames, finish);
+                    });
                 }, 160);
             }, 40);
         });
@@ -497,15 +591,17 @@ rpc.exports = {
             before: readCell('currentWindow'), extraFrames: 0, error: null
         };
         pendingInput = action;
+        const start = inputCounter('frames');
         return new Promise(function (resolve, reject) {
             postFrames(action, count, function () {
+                action.extraFrames = inputCounter('frames') - start;
                 const result = {
                     requested: count, executed: action.extraFrames,
                     before: action.before, after: readCell('currentWindow')
                 };
                 const error = action.error;
                 pendingInput = null;
-                if (error !== null || action.extraFrames !== count)
+                if (error !== null || action.extraFrames < count)
                     reject(new Error(error || 'Not every requested frame executed'));
                 else resolve(result);
             });

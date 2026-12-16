@@ -19,6 +19,7 @@ Step lines (``#`` starts a comment):
     move X Y                move the cursor without a button
     key NAME                key press (escape, enter, f1, a, 1, ...)
     frames N                run N frames
+    skip                    ordinary click that ends videos (no forced frame)
     shot NAME [X0,Y0,X1,Y1] capture and compare both frames (optional crop)
     expect WINDOW           record a finding unless both show this window id
     note TEXT               copy TEXT into the report
@@ -96,8 +97,14 @@ class Original:
             result = self.api.key(words[1])
             self.api.frames(5)
             return result
+        if kind == "skip":
+            return self.api.skip()
         if kind == "frames":
-            return self.api.frames(int(words[1]))
+            remaining, result = int(words[1]), None
+            while remaining > 0:
+                result = self.api.frames(min(remaining, 120))
+                remaining -= 120
+            return result
         if kind == "set":
             return self.api.apply(words[1], int(words[2], 0))
         raise ValueError(f"unsupported original step: {' '.join(words)}")
@@ -143,6 +150,8 @@ class Restored:
             self.send(*commands, "wait 5")
         elif kind == "frames":
             self.send(f"wait {int(words[1])}")
+        elif kind == "skip":
+            self.send("click 512 384", "wait 5")
         else:
             raise ValueError(f"unsupported restored step: {' '.join(words)}")
 

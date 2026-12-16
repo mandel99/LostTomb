@@ -208,7 +208,9 @@ def observe(args) -> int:
             "Frida cannot access Pharaoh.exe; run this controller at the same "
             "Windows integrity level as the game, or use the REA Frida tools") from error
     messages = []
-    script = session.create_script(AGENT.read_text(encoding="utf-8"),
+    script = session.create_script(
+        ("" if args.trace else "globalThis.pharaohQuiet = true;\n")
+        + AGENT.read_text(encoding="utf-8"),
                                    name="LostTomb Pharaoh runtime probe")
 
     def on_message(message, data):
@@ -279,6 +281,8 @@ def main(argv: list[str]) -> int:
     observe_parser.add_argument("pid", type=int)
     observe_parser.add_argument("output", type=Path)
     observe_parser.add_argument("--seconds", type=float, default=10.0)
+    observe_parser.add_argument("--trace", action="store_true",
+                                help="report image and rich-text draw events")
     observe_parser.add_argument("--set", action="append", type=parse_write, default=[])
     observe_parser.add_argument("--action", action="append", type=parse_action,
                                 default=[])

@@ -13,7 +13,10 @@
       "id": "player-selection-scroll-track-over-arrow",
       "window": "WindowPlayerSelection",
       "status": "open",
-      "route": ["WindowLogoScreen click", "WindowFrontMenu click 512,256"],
+      "route": [
+        "WindowLogoScreen click",
+        "WindowFrontMenu click 512,256"
+      ],
       "difference": "LostTomb draws the scroll track inner panel (y 290..449) over the top 6 rows of the down-arrow button at y 444; pixels x 659..691, y 444..449",
       "native": "Background 0x00516630 ends with the track (0x00536A30 at x+467, y+146, 2x10 blocks) and the thumb (0x005165C0); the arrows are image buttons drawn later, over the track",
       "restored": "game/ui/PlayerSelection.c PlayerSelectionDraw draws both arrows before the track",
@@ -23,7 +26,11 @@
       "id": "saved-game-load-crash-venue-plaza",
       "window": "WindowFileDialog -> WindowCity",
       "status": "fixed",
-      "route": ["WindowMainMenu Load Saved Game", "My Egyptian City", "Proceed"],
+      "route": [
+        "WindowMainMenu Load Saved Game",
+        "My Egyptian City",
+        "Proceed"
+      ],
       "difference": "LostTomb crashed (c0000005 reading 0x0001D430) while rebuilding building tiles of a saved game with a Booth/Pavilion/Bandstand plaza",
       "cause": "ConstructionLoad.c passed the host VenueTileContext to MapAddVenuePlazaTiles before anything had bound it (images NULL); only placement, demolition and rotation bound it",
       "fix": "ConstructionAddVenuePlaza binds the context from the load surface before each of the three plaza calls"
@@ -31,19 +38,51 @@
     {
       "id": "top-bar-date-residue",
       "window": "WindowCity",
-      "status": "open, needs a controlled month change",
-      "difference": "After the month changes in LostTomb a short glyph remains right of 'BC' (x about 1000, y 4..16); the original shows none",
-      "evidence": ["build/ui-window-run/dual/r5/city-now-restored.png", "build/ui-window-run/dual/r-pause.png"]
+      "status": "open; confirmed by the user as a stale previous frame, not a glyph",
+      "difference": "After the month changes in LostTomb, stale pixels of an earlier frame (part of the letter C of a wider date string) remain right of 'BC' (x about 1000, y 4..16); the original redraws that area and shows none",
+      "cause_hint": "the top-bar date area is not cleared to its background before the narrower date text is drawn",
+      "evidence": [
+        "build/ui-window-run/dual/r5/city-now-restored.png",
+        "build/ui-window-run/dual/r-pause.png"
+      ]
+    },
+    {
+      "id": "info-window-walker-after-load",
+      "window": "WindowBuildingInfo",
+      "status": "not a UI difference",
+      "difference": "Right-click info at the same tile listed a bazaar trader in the original and 'No people in this locality' in LostTomb",
+      "cause": "walkers advance a different number of ticks between the load and the pause in the two games; compare walker panels only after both games ran the same frames"
     }
   ],
   "matching": [
-    {"window": "WindowFrontMenu", "note": "only hover state of the button under the cursor differs when the cursors differ"},
-    {"window": "WindowHighScores"},
-    {"window": "WindowMainMenu"},
-    {"window": "WindowFileDialog", "note": "the name caret blinks out of phase"}
+    {
+      "window": "WindowFrontMenu",
+      "note": "only hover state of the button under the cursor differs when the cursors differ"
+    },
+    {
+      "window": "WindowHighScores"
+    },
+    {
+      "window": "WindowMainMenu"
+    },
+    {
+      "window": "WindowFileDialog",
+      "note": "the name caret blinks out of phase"
+    },
+    {
+      "window": "WindowModalMessageBox",
+      "route": [
+        "WindowCity Escape",
+        "No"
+      ],
+      "note": "'Leave the Kingdom?' box and its No button return to WindowCity in both"
+    }
   ],
   "harness_notes": [
     "Posted key messages reach the original through TranslateMessage, so letters also produce WM_CHAR; the restored diagnostic key command does not. ui_dual_drive.py adds a char command for letters and digits (pause 'P' depends on it).",
-    "The restored game does not read the control file during the intro video; diagnostic_control.py start posts clicks to the game window until the control file is acknowledged."
+    "The restored game does not read the control file during the intro video; diagnostic_control.py start posts clicks to the game window until the control file is acknowledged.",
+    "Forcing a frame from a JavaScript hook deadlocks when the frame enters a nested modal loop; the agent handles its diagnostic messages in a CModule and JavaScript only polls counters.",
+    "The original's own loop does not run frames while its window is inactive, and a forced frame during an intro video crashes it; ui_dual_drive 'skip' posts an ordinary click for videos and the logo is left with a forced click.",
+    "LostTomb's diagnostic key/char commands now post their messages (as the original receives them), and the control file is read with write sharing and from the exit-box modal loop."
   ]
 }
