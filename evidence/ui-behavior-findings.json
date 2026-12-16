@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "purpose": "UI windows and behavior of the pinned original Pharaoh.exe compared with LostTomb, both driven by tools/ui_dual_drive.py with the same steps",
+  "original_sha256": "fde7cd6542ab00e3952d0366c0c5c52dde59a70160280f172e24d41406d33c8d",
+  "method": {
+    "original": "Frida agent tools/pharaoh_runtime_agent.js: virtual cursor written to cursorSampleX/Y (0x00E38E0A/0x00E38E08), button bits 0x00E38E07, frames dispatched on the window thread, RGB565 frame buffer *0x00E92E18 copied after a complete frame",
+    "restored": "LOSTTOMB_DIAGNOSTIC_CONTROL commands through tools/diagnostic_control.py",
+    "launch": "The installation's compatibility layer requests RUNASADMIN; the original is launched with __COMPAT_LAYER=RunAsInvoker so the controller can attach at the same integrity level",
+    "pixel_threshold": 24
+  },
+  "findings": [
+    {
+      "id": "player-selection-scroll-track-over-arrow",
+      "window": "WindowPlayerSelection",
+      "status": "open",
+      "route": ["WindowLogoScreen click", "WindowFrontMenu click 512,256"],
+      "difference": "LostTomb draws the scroll track inner panel (y 290..449) over the top 6 rows of the down-arrow button at y 444; pixels x 659..691, y 444..449",
+      "native": "Background 0x00516630 ends with the track (0x00536A30 at x+467, y+146, 2x10 blocks) and the thumb (0x005165C0); the arrows are image buttons drawn later, over the track",
+      "restored": "game/ui/PlayerSelection.c PlayerSelectionDraw draws both arrows before the track",
+      "fix_hint": "draw the two arrow sprites after the track and thumb"
+    },
+    {
+      "id": "saved-game-load-crash-venue-plaza",
+      "window": "WindowFileDialog -> WindowCity",
+      "status": "fixed",
+      "route": ["WindowMainMenu Load Saved Game", "My Egyptian City", "Proceed"],
+      "difference": "LostTomb crashed (c0000005 reading 0x0001D430) while rebuilding building tiles of a saved game with a Booth/Pavilion/Bandstand plaza",
+      "cause": "ConstructionLoad.c passed the host VenueTileContext to MapAddVenuePlazaTiles before anything had bound it (images NULL); only placement, demolition and rotation bound it",
+      "fix": "ConstructionAddVenuePlaza binds the context from the load surface before each of the three plaza calls"
+    },
+    {
+      "id": "top-bar-date-residue",
+      "window": "WindowCity",
+      "status": "open, needs a controlled month change",
+      "difference": "After the month changes in LostTomb a short glyph remains right of 'BC' (x about 1000, y 4..16); the original shows none",
+      "evidence": ["build/ui-window-run/dual/r5/city-now-restored.png", "build/ui-window-run/dual/r-pause.png"]
+    }
+  ],
+  "matching": [
+    {"window": "WindowFrontMenu", "note": "only hover state of the button under the cursor differs when the cursors differ"},
+    {"window": "WindowHighScores"},
+    {"window": "WindowMainMenu"},
+    {"window": "WindowFileDialog", "note": "the name caret blinks out of phase"}
+  ],
+  "harness_notes": [
+    "Posted key messages reach the original through TranslateMessage, so letters also produce WM_CHAR; the restored diagnostic key command does not. ui_dual_drive.py adds a char command for letters and digits (pause 'P' depends on it).",
+    "The restored game does not read the control file during the intro video; diagnostic_control.py start posts clicks to the game window until the control file is acknowledged."
+  ]
+}

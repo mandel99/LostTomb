@@ -36,6 +36,32 @@ def paths(directory):
     return directory, os.path.join(directory, 'control.txt')
 
 
+def post_skip_click(pid):
+    """Post a left click to the game's own windows to skip intro videos.
+
+    The video loop does not read the control file, so it is ended the way a
+    player would end it. Messages go to the process windows only; the real
+    pointer and keyboard are not used."""
+    import ctypes
+    from ctypes import wintypes
+    user32 = ctypes.WinDLL('user32')
+    windows = []
+    callback_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def collect(window, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(window, ctypes.byref(owner))
+        if owner.value == pid and user32.IsWindowVisible(window):
+            windows.append(window)
+        return True
+    user32.EnumWindows(callback_type(collect), 0)
+    user32.PostMessageW.argtypes = (wintypes.HWND, wintypes.UINT,
+                                    wintypes.WPARAM, wintypes.LPARAM)
+    for window in windows:
+        user32.PostMessageW(window, 0x0201, 1, 0)  # WM_LBUTTONDOWN
+        user32.PostMessageW(window, 0x0202, 0, 0)  # WM_LBUTTONUP
+
+
 def start(directory, pairs):
     directory, control = paths(directory)
     os.makedirs(directory, exist_ok=True)
@@ -54,9 +80,13 @@ def start(directory, pairs):
     with open(os.path.join(directory, 'pid'), 'w') as out:
         out.write(str(process.pid))
     deadline = time.time() + 60
+    next_skip = time.time() + 3
     while not os.path.exists(control + '.ack'):
         if process.poll() is not None or time.time() > deadline:
             sys.exit('game did not start (exit %s)' % process.poll())
+        if time.time() >= next_skip:
+            post_skip_click(process.pid)
+            next_skip = time.time() + 2
         time.sleep(0.2)
     print('started pid', process.pid)
 
@@ -82,13 +112,21 @@ def done_count(control):
 def send(directory, commands, timeout=120):
     directory, control = paths(directory)
     lines = [line for command in commands for line in expand(command)]
-    with open(control) as existing:
-        total = sum(1 for line in existing if line.strip() and not line.startswith('#'))
-    with open(control, 'a', newline='\n') as out:
-        for line in lines:
-            out.write(line + '\n')
-    target = total + len(lines)
     deadline = time.time() + timeout
+    while True:
+        try:
+            with open(control) as existing:
+                total = sum(1 for line in existing
+                            if line.strip() and not line.startswith('#'))
+            with open(control, 'a', newline='\n') as out:
+                for line in lines:
+                    out.write(line + '\n')
+            break
+        except PermissionError:
+            if time.time() > deadline:
+                sys.exit('timeout opening diagnostic control file')
+            time.sleep(0.01)
+    target = total + len(lines)
     while done_count(control) < target:
         if time.time() > deadline:
             sys.exit('timeout: %d of %d done' % (done_count(control), target))

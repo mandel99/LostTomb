@@ -58,6 +58,13 @@ static BuildingFootprintMap *ConstructionWaterFootprint(ConstructionLoadContext 
 }
 static void ConstructionPublish(ConstructionLoadContext *c,int32_t id,int32_t x,int32_t y,int32_t size,uint32_t image,uint32_t terrain)
 {MapPlaceSurfaceSquare(c->surface,(uint16_t)id,x,y,size,size,image,terrain);}
+/* The native plaza routine reads the map globals directly; the host view of
+   them is bound here, since a saved-game load can be its first use. */
+static void ConstructionAddVenuePlaza(ConstructionLoadContext *c,uint32_t gridOffset,int32_t kind,uint16_t id)
+{
+    MapBindVenueTiles(c->venueTiles,c->surface);
+    MapAddVenuePlazaTiles(c->venueTiles,gridOffset,kind,id);
+}
 static void ConstructionClearSelections(ConstructionLoadContext *c)
 {
     c->monumentSelections[5]=0;
@@ -390,13 +397,13 @@ void BuildingConstructionAddToMap(ConstructionLoadContext *c,uint32_t owner,int3
         if (ConstructionBuilding(c,ConstructionBuilding(c,id)->nextPartBuildingId)->buildingType==Bandstand)
             (void)MapPublishVenueAdjacentImages(c->surface,id,x,y);
         if (BuildingFollowLink(c->surface->buildings,id)!=id||!ConstructionBuilding(c,id)->venueHasPlaza) return;
-        MapAddVenuePlazaTiles(c->venueTiles,(uint32_t)ConstructionBuilding(c,id)->venueGridOffset,Bandstand,(uint16_t)id);
+        ConstructionAddVenuePlaza(c,(uint32_t)ConstructionBuilding(c,id)->venueGridOffset,Bandstand,(uint16_t)id);
         return;
     case Booth:case Pavilion:
         ConstructionPublish(c,id,x,y,kind==Pavilion?2:size,
             ConstructionImage(c,kind==Pavilion?ImageGroupPavilion:ImageGroupBooth),TerrainFlagBuilding);
         if (BuildingFollowLink(c->surface->buildings,id)!=id||!ConstructionBuilding(c,id)->venueHasPlaza) return;
-        MapAddVenuePlazaTiles(c->venueTiles,(uint32_t)ConstructionBuilding(c,id)->venueGridOffset,kind,(uint16_t)id);
+        ConstructionAddVenuePlaza(c,(uint32_t)ConstructionBuilding(c,id)->venueGridOffset,kind,(uint16_t)id);
         return;
     case FortCharioteers:case FortArchers:case FortInfantry:
         ConstructionPlaceFort(c,owner,kind,id,x,y,size,creating);return;
@@ -524,7 +531,7 @@ void BuildingConstructionAddToMap(ConstructionLoadContext *c,uint32_t owner,int3
         if (creating) c->operations->obeliskCreate(SupportData(c->operations),id);
         c->operations->obeliskUpdateImage(SupportData(c->operations),id,x,y);return;
     case FestivalSquare:
-        MapAddVenuePlazaTiles(c->venueTiles,(uint32_t)ConstructionBuilding(c,id)->venueGridOffset,FestivalSquare,(uint16_t)id);
+        ConstructionAddVenuePlaza(c,(uint32_t)ConstructionBuilding(c,id)->venueGridOffset,FestivalSquare,(uint16_t)id);
         c->cities[(*c->currentPlayer)].festivalSquarePlaced=1;return;
     case Sphinx:ConstructionPlaceSphinx(c,owner,id,x,y,size,creating);return;
     case TempleComplexAltar:case TempleComplexOracle: {
