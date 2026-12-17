@@ -1032,6 +1032,7 @@ if(WIN32)
         game/platform/WindowsStartupFiles.c
         game/platform/WindowsStartupHost.c
         game/platform/WindowsMissionRuntime.c
+        game/platform/WindowsNativeCells.c
         game/platform/WindowsCustomScenario.c
         game/platform/WindowsEditor.c
         game/platform/WindowsSimulation.c

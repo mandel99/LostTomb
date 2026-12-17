@@ -90,6 +90,7 @@
 #include "map/HouseWater.h"
 #include "map/FarmTiles.h"
 #include <stdio.h>
+#include "platform/WindowsNativeCells.h"
 #include <stdlib.h>
 #include <string.h>
 /* The year-start autosave of the day tick (0x004D4E20, "last.sav"). */
@@ -879,6 +880,10 @@ WindowsMissionRuntime *WindowsMissionRuntimeCreate(
     inputs.reader.routeImages=r->routeImages;inputs.reader.routeImageCount=r->imageCount;
     r->scene=MissionSceneCreate(&inputs);
     if(r->scene==NULL) {WindowsMissionRuntimeDestroy(r);return NULL;}
+    /* Diagnostics read the saved chunks and the pause byte by native address. */
+    WindowsNativeCellsBindStorage(MissionSceneStorage(r->scene));
+    WindowsNativeCellRegister(0x00E38E60u,&r->gamePaused,1,"runtime.gamePaused");
+    WindowsNativeCellRegister(0x00EA184Cu,r->saveFilename,32,"runtime.saveFilename");
     /* 0x00414BD0 resizes the city view and the external-image cell. */
     WindowsDisplayModeBindMission(MissionSceneCityView(r->scene),
         &r->externalPixels);

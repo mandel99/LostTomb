@@ -26,6 +26,7 @@
 #include "walker/WalkerStateIds.h"
 #include "building/BuildingRecord.h"
 #include "building/BuildingStateIds.h"
+#include "platform/WindowsNativeCells.h"
 
 static WindowsStartupHost startupHost;
 static WindowsStartupDispatch startupDispatch;
@@ -355,6 +356,24 @@ static void ControlCommand(WindowsStartupDispatch *dispatch, char *line)
             }
             fclose(out);
         }
+    } else if (strcmp(line, "cells") == 0) {
+        /* "cells IN|OUT": host bytes at the native ranges listed in IN. */
+        char *out = strchr(arg, '|');
+        if (out != NULL) {
+            *out++ = 0;
+            (void)snprintf(logLine, sizeof(logLine), "LostTomb: cells %d\n",
+                (int)WindowsNativeCellsDump(arg, out));
+            WindowsDiagnosticLog(logLine);
+            out[-1] = '|';
+        }
+    } else if (strcmp(line, "celllist") == 0) {
+        /* "celllist OUT": every native range the host can resolve. */
+        (void)WindowsNativeCellsList(arg);
+    } else if (strcmp(line, "cellcheck") == 0) {
+        /* "cellcheck OUT": registered cells and their conflicts. */
+        (void)snprintf(logLine, sizeof(logLine), "LostTomb: cellcheck conflicts %d\n",
+            (int)WindowsNativeCellsCheck(arg));
+        WindowsDiagnosticLog(logLine);
     } else if (strcmp(line, "quit") == 0) {
         (void)PostMessageA(window, WM_CLOSE, 0, 0);
     }
@@ -372,7 +391,18 @@ static void ControlFrame(WindowsStartupDispatch *dispatch)
         const DWORD n = GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_CONTROL",
             controlPath, sizeof(controlPath));
         controlLoaded = n > 0 && n < sizeof(controlPath) ? 1 : -1;
-        if (controlLoaded > 0) ControlAck();
+        if (controlLoaded > 0) {
+            ControlAck();
+            /* Host cells the state diff reads by native address. */
+            WindowsNativeCellRegister(0x00E38DDAu, &startupHost.currentWindowId, 1,
+                "host.currentWindowId");
+            WindowsNativeCellRegister(0x00E38DDAu, &dispatch->refresh.currentWindowId, 1,
+                "dispatch.currentWindowId");
+            WindowsNativeCellRegister(0x00E38EACu, &startupHost.settings.tooltips, 4,
+                "settings.tooltips");
+            WindowsNativeCellRegister(0x00E38EF0u, &startupHost.settings.messageFilter, 4,
+                "settings.messageFilter");
+        }
     }
     if (controlLoaded < 0) return;
     if (controlAcked != controlDone) ControlAck();

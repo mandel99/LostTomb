@@ -29,6 +29,7 @@
 #include "platform/WindowsStartupHost.h"
 #include "platform/WindowsSimulation.h"
 #include "platform/WindowsAdvisors.h"
+#include "platform/WindowsNativeCells.h"
 #include "platform/WindowsCityKeys.h"
 #include "scenario/PlayerRecord.h"
 #include "platform/WindowsCityConstruction.h"
@@ -1757,6 +1758,20 @@ int32_t WindowsCityUiIngameDispatch(WindowsStartupHost *h,
     const uint8_t windowBefore=*u->currentWindow;
     h->currentWindowId=windowBefore;
     const CityIngameResult result=CityIngameDispatch(c);
+    if(u->inputActions.lastSupport!=CityInputActionReady) {
+        /* An action whose providers are unbound does nothing; say which. */
+        static uint32_t reported[8];
+        const uint32_t token=u->inputActions.lastToken;
+        int32_t known=0;
+        for(int32_t i=0;i<8;++i) if(reported[i]==token) known=1;
+        if(!known) {
+            char line[96];
+            for(int32_t i=0;i<8;++i) if(reported[i]==0) {reported[i]=token;break;}
+            (void)snprintf(line,sizeof line,"LostTomb: city action 0x%08X unbound (support %d)\n",
+                (unsigned)token,(int)u->inputActions.lastSupport);
+            WindowsDiagnosticLog(line);
+        }
+    }
     int32_t editorHandled=0;
     if(result.disposition==CityInputEditorDispatchRequired)
         editorHandled=EditorCityInput(u,c,(WindowsSimulation *)simulation,construction);
@@ -1981,6 +1996,8 @@ int32_t WindowsCityUiDrawEmptyInfo(WindowsStartupHost *h,
         if(w->mode==2) /* 0x00515BF0 */ {
             ImageButtonRecord *buttons[15];
             for(int32_t i=0;i<15;++i) buttons[i]=u->info.tutorialButtons[i].buttons;
+            WindowsNativeCellRegister(0x006FDC88u,(void *)(uintptr_t)u->info.tutorialFlags,15,
+                "info.menuFlags");
             BuildingInfoDrawAdvisorButtons(w->x,w->y,w->heightBlocks,
                 (const int32_t *)(const void *)w->advisorButtons,u->info.tutorialFlags, /* 0x006FDC88 */
                 buttons,&u->buttonDraw);

@@ -25,6 +25,10 @@ Step lines (``#`` starts a comment):
     note TEXT               copy TEXT into the report
     orig ...                run the rest of the line on the original only
     restored ...            run the rest of the line on the restored game only
+    cells NAME [LIST]       compare the bytes of native ranges in both games:
+                            LIST lines "address bytes name elementSize";
+                            without LIST, every range LostTomb can resolve
+    cellcheck NAME          LostTomb's native cell registry conflicts
 Original-only extras: ``set CELL VALUE`` (writable agent cells only).
 """
 
@@ -220,6 +224,61 @@ def same_change(left: dict, right: dict, slack: int = 4) -> bool:
     return all(abs(a - b) <= slack for a, b in zip(left["box"], right["box"]))
 
 
+CHUNK_NAMES = None
+
+
+def chunk_names() -> dict:
+    """Native address -> saved chunk name, from SavedSceneNative.c."""
+    global CHUNK_NAMES
+    if CHUNK_NAMES is None:
+        import re
+        source = Path(__file__).resolve().parents[1] / "game" / "scenario" / "SavedSceneNative.c"
+        CHUNK_NAMES = {int(address, 16): name for name, address in re.findall(
+            r"\[(Chunk\w+)\]\s*=\s*0x([0-9A-Fa-f]+)u", source.read_text(encoding="utf-8"))}
+    return CHUNK_NAMES
+
+
+def compare_cells(original, listing: Path, data: Path, out: Path) -> dict:
+    """Compare LostTomb's dump of native ranges with the original's bytes."""
+    names, sizes = {}, {}
+    for line in listing.read_text(encoding="utf-8").splitlines():
+        words = line.split()
+        if len(words) >= 2:
+            key = (int(words[0], 0), int(words[1], 0))
+            names[key] = words[2] if len(words) > 2 else ""
+            sizes[key] = int(words[3], 0) if len(words) > 3 else 1
+    blob, position, ranges = data.read_bytes(), 0, []
+    saved = bytearray()  # the original's bytes in the same record format
+    while position + 12 <= len(blob):
+        address, size, found = (int.from_bytes(blob[position + i:position + i + 4], "little")
+                                for i in (0, 4, 8))
+        restored = blob[position + 12:position + 12 + size]
+        position += 12 + size
+        name = names.get((address, size), "")
+        name = chunk_names().get(address, name) if name.startswith("chunk") else name
+        native = original.api.peekbytes(address, size)
+        saved += address.to_bytes(4, "little") + size.to_bytes(4, "little")
+        saved += (native is not None).to_bytes(4, "little") + (native or bytes(size))
+        entry = {"address": f"0x{address:08X}", "bytes": size, "name": name}
+        if not found or native is None:
+            entry["missing"] = "restored" if not found else "original"
+            ranges.append(entry)
+            continue
+        element = max(1, sizes.get((address, size), 1))
+        differing = [i for i in range(size) if native[i] != restored[i]]
+        if differing:
+            elements = sorted({i // element for i in differing})
+            entry.update({"differing_bytes": len(differing), "element_size": element,
+                          "differing_elements": len(elements), "first_elements": elements[:20],
+                          "first_offsets": differing[:12]})
+        ranges.append(entry)
+    data.with_name(data.stem + "-original.bin").write_bytes(bytes(saved))
+    out.write_text(json.dumps({"ranges": ranges}, indent=1) + "\n", encoding="utf-8")
+    changed = [r for r in ranges if "differing_bytes" in r or "missing" in r]
+    return {"ranges": len(ranges), "differing": len(changed),
+            "names": [r["name"] for r in changed][:40], "report": str(out)}
+
+
 def compare_images(original: Path, restored: Path, crop, threshold: int) -> dict:
     from PIL import Image, ImageChops
     with Image.open(original) as left_image, Image.open(restored) as right_image:
@@ -273,6 +332,28 @@ def run(args) -> int:
                         comparison["different_fraction"] > args.tolerance):
                     report["findings"].append({"line": number, "kind": "pixels",
                                                "shot": name, **comparison})
+            elif words[0] == "cells":
+                name = words[1]
+                if len(words) > 2:
+                    listing = Path(words[2]).resolve()
+                else:
+                    listing = images / f"{name}-cells.txt"
+                    restored.send(f"celllist {listing}")
+                data = images / f"{name}-cells.bin"
+                restored.send(f"cells {listing}|{data}")
+                entry["cells"] = compare_cells(original, listing, data,
+                                               images / f"{name}-cells.json")
+                if entry["cells"]["differing"]:
+                    report["findings"].append({"line": number, "kind": "cells", **entry["cells"]})
+            elif words[0] == "cellcheck":
+                out = images / f"{words[1]}-cellcheck.txt"
+                restored.send(f"cellcheck {out}")
+                conflicts = [text for text in out.read_text(encoding="utf-8").splitlines()
+                             if text.startswith("conflict ")]
+                entry["cellcheck"] = conflicts
+                if conflicts:
+                    report["findings"].append({"line": number, "kind": "cellcheck",
+                                               "conflicts": conflicts})
             elif words[0] in ("hover", "press"):
                 # hover|press X0 Y0 X1 Y1 STEP NAME [CROP]: move (hover) or
                 # click (press) over a grid. Each game is compared with its own

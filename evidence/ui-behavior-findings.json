@@ -279,6 +279,27 @@
         "build/ui-window-run/adv/loadedcmp.png"
       ],
       "resolution": "SavedGameInitialize clears the pause byte 0x00E38E60 (instruction 0x004D54A7); the scene cleared its own copy. The scene now takes the runtime pause byte (MissionSceneInputs.gamePaused); after loading both games run unpaused (build/ui-window-run/fix/v1.txt)"
+    },
+    {
+      "id": "save-filename-private-copy",
+      "window": "saved chunk ChunkPlayerNames (0x00EA182C, 2 x 32 bytes)",
+      "status": "open",
+      "route": "build/ui-window-run/cells/c1.txt (state diff after loading the saved city) and c3.txt (cellcheck)",
+      "difference": "Element 1 of the player names chunk (0x00EA184C) holds 'Khensthoth' in the original and 'map editing' in LostTomb. LostTomb keeps the stored scenario name in its own WindowsMissionRuntime.saveFilename[260] (0x00EA184C) instead of the chunk storage, so the chunk keeps the value read from the file; cellcheck reports 'runtime.saveFilename is a private copy of the saved cell'",
+      "evidence": [
+        "build/ui-window-run/cells/s3-cells.json",
+        "build/ui-window-run/cells/c4-cellcheck.txt"
+      ]
+    },
+    {
+      "id": "window-id-two-copies",
+      "window": "current window 0x00E38DDA",
+      "status": "open; known synchronized copy",
+      "route": "build/ui-window-run/cells/c1.txt (cellcheck)",
+      "difference": "LostTomb has two host cells for the native window byte (WindowsStartupHost.currentWindowId and the dispatch refresh copy) and copies between them at several places; the earlier missing message popup was one desynchronization of this pair",
+      "evidence": [
+        "build/ui-window-run/cells/c1-cellcheck.txt"
+      ]
     }
   ],
   "matching": [
@@ -345,6 +366,10 @@
     "'flood' compares flood state, floodplain and FloodManagerGetFloodQuality; 'filter N' sets the message filter 0x00E38EF0; 'hover'/'press' sweep a grid and compare what changes from each game's own baseline.",
     "LostTomb sometimes stopped acknowledging control commands during long runs: frames kept running, but the .ack write failed while the controller was reading it (fopen_s without sharing) and was never retried. The ack is now written with _fsopen _SH_DENYNO and retried each frame until written.",
     "Tooltips appear after a real-time delay, so hover sweeps set mouse help off in both games ('tooltips 0', settings 0x00E38EAC) and compare only highlights; tooltip areas need a settle argument.",
-    "Buildings are placed only while the game runs: unpause both with 'key p', place with move+click, then pause again"
+    "Buildings are placed only while the game runs: unpause both with 'key p', place with move+click, then pause again",
+    "State diff: LostTomb's WindowsNativeCells registry resolves native addresses through the saved chunks (SavedSceneNativeAddress) and registered host cells. 'cells NAME' dumps every resolvable range in LostTomb (celllist/cells commands) and reads the same ranges from the original with the Frida peekbytes RPC; NAME-cells.json lists the ranges that differ with element indexes, NAME-cells.bin and NAME-cells-original.bin keep both byte sets",
+    "'cellcheck NAME' lists registered host cells and two kinds of conflict: two host pointers for one native range, and a registered cell inside a saved chunk that is not the chunk storage",
+    "Unbound city actions now log 'LostTomb: city action 0x... unbound' once per token instead of doing nothing silently",
+    "After loading the same save, differences in ChunkTickCounter, random seeds, walkers, city sounds, monument spot animation frames and building counters at byte 167 follow the different number of ticks each game ran; compare those only at matched tick counts"
   ]
 }

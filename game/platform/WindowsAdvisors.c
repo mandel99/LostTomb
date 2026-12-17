@@ -44,6 +44,7 @@
 #include "platform/WindowsSimulation.h"
 #include "ui/RequestAdvisorLive.h"
 #include "ui/PopulationAdvisorLive.h"
+#include "platform/WindowsNativeCells.h"
 #include "ui/AdvisorGraphsLive.h"
 #include "ui/AdvisorPanelsLive.h"
 #include "ui/RatingsAdvisorLive.h"
@@ -3183,6 +3184,8 @@ static int32_t BindMessageDialog(WindowsAdvisors *a)
     /* Fill the records once: they keep their hover and press counters
        between frames like the native tables. */
     if(!a->dialogTablesReady){ControlsTables(a);a->dialogTablesReady=1;}
+    WindowsNativeCellRegister(0x00D3A6E8u,&m->category,4,"messages.category");
+    WindowsNativeCellRegister(0x006FDC88u,(void *)(uintptr_t)a->open.tutorialAdvisors,15,"advisors.menuFlags");
     a->dialogInput.userData=a;a->dialogInput.dispatch=ControlsDispatch;
     a->dialogControls=(DialogControlsLive){
         /* D3A6E8: the cell the message queue and dialog write (m->category). */

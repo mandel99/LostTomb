@@ -668,6 +668,11 @@ rpc.exports = {
         size = Number(size);
         return size === 1 ? cell.readS8() : size === 2 ? cell.readS16() : cell.readS32();
     },
+    peekbytes(va, size) {
+        /* Diagnostics: `size` raw bytes at a native address, or null. */
+        try { return address(Number(va)).readByteArray(Number(size)); }
+        catch (e) { return null; }
+    },
     poke(va, value) {
         /* Diagnostics: write one native DWORD; returns the previous value. */
         const cell = address(Number(va));
