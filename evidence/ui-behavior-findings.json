@@ -143,8 +143,8 @@
       "id": "building-info-advisor-button",
       "window": "WindowBuildingInfo (9)",
       "status": "open",
-      "route": "build/ui-window-run/bld/b2.txt (right-click one building of each visible type)",
-      "difference": "The original draws a second button right of the help button (the advisor link, e.g. tooltip 'Visit your Overseer of the Granaries'); LostTomb draws only the help button",
+      "route": "build/ui-window-run/bld/b2.txt (right-click one building of each visible type); build/ui-window-run/adv/b8.txt + b9.txt (buildings placed unpaused in both games on the autosave map, then right-clicked)",
+      "difference": "The original draws a second button right of the help button (the advisor link, e.g. tooltip 'Visit your Overseer of the Granaries'); LostTomb draws only the help button. In the 1450 BC autosave map (more overseers available) the original also draws it for types 55 and 81, and the brewery (110) has three further industry buttons right of it; LostTomb draws only the help button for every type. The button therefore depends on the mission's available overseers, so the earlier matching types only lacked an overseer there",
       "building_types": [
         11,
         12,
@@ -153,14 +153,21 @@
         15,
         31,
         36,
+        46,
+        49,
+        55,
         64,
         70,
         71,
-        144
+        81,
+        92,
+        110,
+        114,
+        144,
+        199,
+        206
       ],
       "matching_types": [
-        55,
-        81,
         161,
         167,
         180,
@@ -169,7 +176,8 @@
       "evidence": [
         "build/ui-window-run/bld/b2/diffgrid.png",
         "build/ui-window-run/bld/b2/b14-panel.png",
-        "build/ui-window-run/bld/b2/b31z.png"
+        "build/ui-window-run/bld/b2/b31z.png",
+        "build/ui-window-run/adv/n110_92.png"
       ]
     },
     {
@@ -210,6 +218,59 @@
       "evidence": [
         "build/ui-window-run/hit/msg2/z.png",
         "build/ui-window-run/hit/msg2.json"
+      ]
+    },
+    {
+      "id": "sidebar-overseer-button",
+      "window": "WindowCity (1) -> WindowAdvisors (7)",
+      "status": "open",
+      "route": "build/ui-window-run/adv/a1.txt (left click on the sidebar overseer button 890,190 in the city)",
+      "difference": "The original opens the advisors window on the last overseer (Population - History); LostTomb only draws the button pressed and stays in the city. The Overseers menu opens the same window in both games",
+      "cause_hint": "ActionShowLastAdvisor (0x0040B520) in game/ui/CityInputActionBindings.c needs providers.advisor; no 'advisor window skipped' log appears, so the action is probably unresolved",
+      "evidence": [
+        "build/ui-window-run/adv/advcmp.png",
+        "build/ui-window-run/adv/rside.png"
+      ]
+    },
+    {
+      "id": "advisor-exit-stale-highlight",
+      "window": "WindowAdvisors (7)",
+      "status": "open",
+      "route": "build/ui-window-run/adv/a6.txt (advisors reopened from the Overseers menu after a sweep that ended on the exit arrow at 820,597)",
+      "difference": "LostTomb still draws the exit arrow highlighted on the first frame after reopening while the cursor is at 420,597; the original draws it normal. It clears after the next click",
+      "evidence": [
+        "build/ui-window-run/adv/arrow.png"
+      ]
+    },
+    {
+      "id": "population-society-hitbox",
+      "window": "WindowAdvisors (7), Population advisor",
+      "status": "open",
+      "route": "build/ui-window-run/adv/a7.txt (hover 196..824 x 146..586 step 24, mouse help off)",
+      "difference": "At 796,338 LostTomb highlights the Society graph button; the original does not. The LostTomb hitbox reaches at least one pixel further right. All other 566 points of the page, and the Temples and Diversions pages, match",
+      "evidence": [
+        "build/ui-window-run/adv/p796.png",
+        "build/ui-window-run/adv/a7.json"
+      ]
+    },
+    {
+      "id": "build-menu-costs",
+      "window": "WindowBuildMenu (6)",
+      "status": "open",
+      "route": "build/ui-window-run/adv/b4.txt (each sidebar build category opened on the autosave map)",
+      "difference": "The original shows the cost with the currency, e.g. 'Booth 500Db', 'Well 5Db', 'Granary 2500Db'; LostTomb shows 'Booth 50', 'Well 5', 'Granary 250': the 'Db' suffix is missing and every cost with two or more digits loses its last digit. Placing a well charged 5 Db in both games",
+      "evidence": [
+        "build/ui-window-run/adv/bms.png"
+      ]
+    },
+    {
+      "id": "load-keeps-pause",
+      "window": "WindowCity (1) after File > Load game",
+      "status": "open",
+      "route": "build/ui-window-run/adv/b3.txt (both games paused, File > Load game > autosave > proceed)",
+      "difference": "After loading, the original runs unpaused (no pause banner); LostTomb keeps the 'Game paused' banner and stays paused. The visible floodplain growth difference that follows is only elapsed time",
+      "evidence": [
+        "build/ui-window-run/adv/loadedcmp.png"
       ]
     }
   ],
@@ -259,7 +320,13 @@
     {
       "window": "WindowCity top bar",
       "note": "Hover sweep x 4..836 at y 8, step 12, mouse help off: equal"
-    }
+    },
+    "Overseers menu: all 13 rows and the resulting windows equal (build/ui-window-run/adv/a4.txt)",
+    "Advisors window: Diversions, Population and Temples pages equal; advisor selector row click sweep 0 mismatches; Temples and Diversions hover sweeps 0 mismatches",
+    "Temples 'Hold new festival' without a festival square: same warning dialog (63) and right-click close in both",
+    "File menu and Load game dialog equal",
+    "Build placement: refused in both while paused; unpaused the same 10 of 15 buildings were placed in both, with equal cost",
+    "Building panel texts equal for types 46, 49, 55, 70, 81, 92, 110, 114, 199, 206 (only the buttons differ)"
   ],
   "harness_notes": [
     "Posted key messages reach the original through TranslateMessage, so letters also produce WM_CHAR; the restored diagnostic key command does not. ui_dual_drive.py adds a char command for letters and digits (pause 'P' depends on it).",
@@ -270,6 +337,7 @@
     "ui_dual_drive.py: 'message N A0 A1 POPUP' posts a city message in both games (original: cdecl call of 0x004E0CF0 on the window thread; LostTomb: diagnostic command). With zero arguments the original crashes on 131 (text template), 275 (festival request), 276 (construction request) and when closing 330 (famine); these need real parameters and are excluded.",
     "'flood' compares flood state, floodplain and FloodManagerGetFloodQuality; 'filter N' sets the message filter 0x00E38EF0; 'hover'/'press' sweep a grid and compare what changes from each game's own baseline.",
     "LostTomb sometimes stopped acknowledging control commands during long runs: frames kept running, but the .ack write failed while the controller was reading it (fopen_s without sharing) and was never retried. The ack is now written with _fsopen _SH_DENYNO and retried each frame until written.",
-    "Tooltips appear after a real-time delay, so hover sweeps set mouse help off in both games ('tooltips 0', settings 0x00E38EAC) and compare only highlights; tooltip areas need a settle argument."
+    "Tooltips appear after a real-time delay, so hover sweeps set mouse help off in both games ('tooltips 0', settings 0x00E38EAC) and compare only highlights; tooltip areas need a settle argument.",
+    "Buildings are placed only while the game runs: unpause both with 'key p', place with move+click, then pause again"
   ]
 }
