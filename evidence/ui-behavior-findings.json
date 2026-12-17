@@ -419,7 +419,19 @@
     "Temples 'Hold new festival' without a festival square: same warning dialog (63) and right-click close in both",
     "File menu and Load game dialog equal",
     "Build placement: refused in both while paused; unpaused the same 10 of 15 buildings were placed in both, with equal cost",
-    "Building panel texts equal for types 46, 49, 55, 70, 81, 92, 110, 114, 199, 206 (only the buttons differ)"
+    "Building panel texts equal for types 46, 49, 55, 70, 81, 92, 110, 114, 199, 206 (only the buttons differ)",
+    {
+      "window": "WindowMessageDialog (5)",
+      "note": "2026-12-17, after the picture window fix: message types 100..496 opened with zero arguments (CityMessagePost through the diagnostic message command) match inside the dialog (x 205..660, y 245..530, threshold 24). The original itself crashes on 131, 275, 276 and 331 with zero arguments; 309 and 342 open no dialog in either game. The picture window body uses the active font cells D3B164/D3B168 (route build/ui-window-run/cells/ma.txt, mb.txt, msgloop.sh)"
+    },
+    {
+      "window": "WindowAdvisors (7)",
+      "note": "2026-12-17: with all 15 advisor flags 0x006FDC88 and all 100 allowed buildings 0x00784CE0 set in both games (harness steps poke and buildmenu), all 13 advisor pages are pixel-identical (build/ui-window-run/cells/uk.txt)"
+    },
+    {
+      "window": "WindowBuildMenu (6)",
+      "note": "2026-12-17, all buildings allowed: the 12 sidebar categories open the same windows and the same rows (for example the entertainment list with the zoo); the clicked sidebar button differs only in the press animation frame"
+    }
   ],
   "harness_notes": [
     "Posted key messages reach the original through TranslateMessage, so letters also produce WM_CHAR; the restored diagnostic key command does not. ui_dual_drive.py adds a char command for letters and digits (pause 'P' depends on it).",

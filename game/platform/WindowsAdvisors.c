@@ -3211,7 +3211,7 @@ static int32_t BindMessageDialog(WindowsAdvisors *a)
         .highlightFont=a->globals.fonts+6, /* F56F8C F56F9C F56FA4 */
         .imageBase=GROUP(ImageGroupMessagePictures),.resourceBase=GROUP(ImageGroupResources),
         .eventMode=&m->hasPhrases,.redraw=a->globals.redrawRequest,.state=a->currentWindow,
-        .x=&a->dialogX,.y=&a->dialogY,.heading=&a->dialogFontA,.highlight=&a->dialogFontB,
+        .x=&a->dialogX,.y=&a->dialogY,.heading=&a->dialogFontB,.highlight=&a->dialogFontA, /* D3B168 D3B164 */
         .backgroundMode=(int32_t *)(uintptr_t)a->dialog.suppressBackground,.cityId=&a->dialogMonth,
         .year=&a->dialogYearValue,.argument=(int32_t *)(void *)&m->dialogParameter,
         .textWidth=a->globals.textWidth,.textHeight=h->textInput.drawing.cursorY,

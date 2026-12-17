@@ -376,6 +376,27 @@ static void ControlCommand(WindowsStartupDispatch *dispatch, char *line)
             WindowsDiagnosticLog(logLine);
             out[-1] = '|';
         }
+    } else if (strcmp(line, "buildmenu") == 0) {
+        WindowsMissionRuntimeDiagnosticBuildMenu(dispatch->missionRuntime);
+        WindowsDiagnosticLog("LostTomb: buildmenu\n");
+    } else if (strcmp(line, "pokebytes") == 0) {
+        /* "pokebytes ADDR HEX": write bytes into the cell or saved chunk that
+           holds the native range (diagnostics only). */
+        char *hex = strchr(arg, ' ');
+        uint8_t bytes[512];
+        uint32_t count = 0;
+        if (hex != NULL) {
+            const uint32_t address = (uint32_t)strtoul(arg, NULL, 16);
+            for (++hex; hex[0] != 0 && hex[1] != 0 && count < sizeof bytes; hex += 2) {
+                const char pair[3] = {hex[0], hex[1], 0};
+                bytes[count++] = (uint8_t)strtoul(pair, NULL, 16);
+            }
+            void *const target = WindowsNativeCellResolve(address, count);
+            if (target != NULL && count != 0) memcpy(target, bytes, count);
+            (void)snprintf(logLine, sizeof(logLine), "LostTomb: pokebytes 0x%08X %u %s\n",
+                address, (unsigned)count, target != NULL ? "ok" : "unresolved");
+            WindowsDiagnosticLog(logLine);
+        }
     } else if (strcmp(line, "tick") == 0) {
         /* "tick N": N simulation ticks 0x004D7090 (diagnostics only). */
         const int32_t done = WindowsMissionRuntimeDiagnosticTicks(

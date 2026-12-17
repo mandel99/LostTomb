@@ -536,6 +536,20 @@ def run(args) -> int:
                         report["findings"].append({"line": number, "kind": "ticktrace",
                                                    **entry["ticktrace"]})
                         break
+            elif words[0] == "poke":
+                # poke ADDR HEX: the same bytes into both games by native address.
+                address, data = int(words[1], 16), words[2]
+                original.api.pokebytes(address, data)
+                for first in range(0, len(data), 160):
+                    restored.send(f"pokebytes 0x{address + first // 2:08X} {data[first:first + 160]}")
+                entry["poke"] = {"address": words[1], "bytes": len(data) // 2,
+                                 "restored": restored.cell(address, len(data) // 2, images) == bytes.fromhex(data)}
+                print(f"   poke {words[1]} {len(data) // 2} bytes {entry['poke']['restored']}")
+            elif words[0] == "buildmenu":
+                # Rebuild the build menu 0x00404350 and sidebar 0x004051A0 in both.
+                original.api.call(0x00404350, [])
+                original.api.call(0x004051A0, [])
+                restored.send("buildmenu")
             elif words[0] == "sync":
                 entry["sync"] = sync_ticks(original, restored, images)
                 if not entry["sync"]["synced"]:

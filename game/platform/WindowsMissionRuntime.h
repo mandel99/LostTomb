@@ -53,6 +53,8 @@ int32_t *WindowsMissionRuntimeToolCell(
 void WindowsMissionRuntimeDiagnosticFlood(struct WindowsMissionRuntime *runtime, int32_t out[3]);
 /* Diagnostics: run `count` simulation ticks now, ignoring pause and gate. */
 int32_t WindowsMissionRuntimeDiagnosticTicks(struct WindowsMissionRuntime *runtime, int32_t count);
+/* Diagnostics: rebuild the build menu 0x00404350 and sidebar 0x004051A0. */
+void WindowsMissionRuntimeDiagnosticBuildMenu(WindowsMissionRuntime *runtime);
 /* Diagnostics: post a city message through the loaded simulation. */
 int32_t WindowsMissionRuntimeDiagnosticMessage(struct WindowsMissionRuntime *runtime,
     int32_t message, uint32_t argument0, uint32_t argument1, uint8_t forcePopup);

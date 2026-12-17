@@ -1434,6 +1434,11 @@ static void CheatCityRefreshBuildMenu(void *data) /* 0x00404350, 0x004051A0 */
     SidebarUpdateBuildButtons(menu);
 }
 
+void WindowsMissionRuntimeDiagnosticBuildMenu(WindowsMissionRuntime *r)
+{
+    if(r!=NULL&&r->scene!=NULL) CheatCityRefreshBuildMenu(r);
+}
+
 static void MusicSetVolume(void *data,int32_t volume) /* 0x0055F38D */
 {
     WindowsStartupHost *const h=data;
