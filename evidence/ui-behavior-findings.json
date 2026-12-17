@@ -397,6 +397,18 @@
       "route": "build/ui-window-run/cells/pf.txt",
       "difference": "After choosing an overlay the original draws the caption button unpressed; LostTomb keeps its highlighted image (1470 px at 850..960 x 30..46) until the mouse moves, even after 33 frames",
       "note": "The drawn table is inputProgram.expandedExtra, the city input decays inputTables.expandedExtra; ImageButtonsHandleMouse decrements pressed on every call, so a missing per-frame update of the drawn record is the likely cause"
+    },
+    {
+      "id": "senet-house-no-animation",
+      "status": "fixed",
+      "window": "city view",
+      "note": "2026-12-17: a stocked senet house animated only in the original; the animation offset 0x0040F2C0 (also 0x0045B700, 0x0045FE20) reads loads at record +0x3C, the C record had loadsStored at +0x14. Fixed in BuildingRecord.h (1a350004)."
+    },
+    {
+      "id": "sidebar-undo-button-never-enabled",
+      "status": "fixed",
+      "window": "sidebar (build)",
+      "note": "2026-12-17: after construction the original lights the undo button (0x00BC968C and 0x00BC9694 both set); LostTomb tested two private UI cells. Fixed by binding the live cells (7270c3fa)."
     }
   ],
   "matching": [
@@ -479,6 +491,10 @@
     {
       "window": "WindowBuildingInfo (9), newly built types with workers and goods poked in",
       "note": "2026-12-17: both games build the same types on the same tiles (unpause, click, pause); numWorkers=40 and stored goods 400 poked into each new building. Panels match for senet house, juggler school, conservatory, dance school, zoo, dentist, apothecary, physician, mortuary, firehouse, architect, police, tax collector, courthouse, recruiter, academy, weaponsmith, chariot workshop, hunting lodge, work camp, granary, bazaar, storage yard; the same placements fail in both games (library, mansion, palace, festival square, booth/bandstand/pavilion, roadblock) with the same warnings (build/ui-window-run/cells/g1-g4.txt)"
+    },
+    {
+      "window": "construction constraints and venue panels",
+      "note": "2026-12-17: both games apply the same placement rules: groundwater (well, water supply, mansions, palaces; terrain flag 0x80 at 0x00AF598C+4*(origin 13282+y*228+x)), only one palace/festival square, library needs 500 papyrus in player stock (0x00EAAB94), venues over road crossings (booth on the crossing, bandstand one tile west, festival square two tiles NW), roadblock on a road. Panels match for mansion, well, water supply, library, booth, bandstand, festival square, roadblock. No pavilion placement around a plain crossing succeeded in either game. Papyrus totals differ briefly only because the stock rebuild (tick 0x10) ran earlier in one process."
     }
   ],
   "harness_notes": [
