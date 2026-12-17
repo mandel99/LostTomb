@@ -50,6 +50,7 @@ typedef struct MissionSceneInputs {
     uint32_t *scrollRequested; /* the host's 0x00E38DCC */
     BriefingState *briefing;
     uint8_t *windowId,*redrawRequested;
+    uint8_t *gamePaused; /* the host's 0x00E38E60 pause byte; NULL keeps a scene cell */
     const TextCatalog *text;
     const FileReadPartContext *packageFiles;
     SavedSceneReaderInputs reader;

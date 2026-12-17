@@ -854,7 +854,7 @@ WindowsMissionRuntime *WindowsMissionRuntimeCreate(
         host->mediaRootPath};
     MissionSceneInputs inputs={.program=MissionSceneProgramData(r->program),
         .settings=&host->settings,.editorFlag=(const int32_t *)(const void *)&host->editorActive,
-        .scrollRequested=&host->cityScrollRequested,.briefing=briefing,.windowId=window,
+        .scrollRequested=&host->cityScrollRequested,.briefing=briefing,.windowId=window,.gamePaused=&r->gamePaused,
         .redrawRequested=&host->graphics.redrawRequested,.text=&host->textCatalog,
         .packageFiles=&r->files,.buildingModels=&host->buildingModelContext,
         .figureModels=&host->figureModelContext,.taxModel=&host->taxModelContext,

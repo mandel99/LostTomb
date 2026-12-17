@@ -533,7 +533,8 @@ static void Configure(MissionScene *r)
         .mapViewOrientation=&r->mapOrientation,.floodRevalidationPending=&r->waterRevalidation,
         .removalUndo=&r->removalUndo.signedValue,.cityOverlay=&r->overlay,.previousCityOverlay=&r->previousOverlay,
         .briefing=in->briefing,.messageScrollPosition=&r->messageScroll,.messageListScroll=&r->messageListScroll,
-        .uiFlag=&r->uiFlag,.healthRecomputeDistances=&r->healthPending,.warshipWharfCount=&r->warshipWharves,
+        .uiFlag=in->gamePaused!=NULL?in->gamePaused:&r->uiFlag, /* 0x00E38E60, cleared by 0x004D54A7 */
+        .healthRecomputeDistances=&r->healthPending,.warshipWharfCount=&r->warshipWharves,
         .scenarioMode=&r->scenarioMode,.tutorialCounter=&r->customValue};
     r->monumentAssets=(SceneMonumentAssets){.libraries=in->libraries,.missionId=&in->settings->missionId,
         .scenarioName="Nubt",.pyramidStyle=&r->pyramidStyle,.extraScriptMonument=(int32_t *)(void *)&r->phraseBank.extraScriptMonument,.mausoleumSize=&r->mausoleumSize};

@@ -346,7 +346,6 @@ struct WindowsAdvisors {
     DialogControlsLive dialogControls;
     ImageButtonRecord dialogBack[1],dialogDismiss[1],dialogUp[1];
     ImageButtonRecord dialogDown[1],dialogExtra[1],dialogCategory[8][1];
-    int32_t dialogCategoryId;        /* D3A6E8 */
     /* 0x005E02C0 refuse, 0x005E02DC later and 0x005E02F8 accept. */
     GenericButton dialogRequest[3];
     int32_t dialogHistoryCount;      /* D3AAE0 */
@@ -3183,7 +3182,8 @@ static int32_t BindMessageDialog(WindowsAdvisors *a)
     ControlsTables(a);
     a->dialogInput.userData=a;a->dialogInput.dispatch=ControlsDispatch;
     a->dialogControls=(DialogControlsLive){
-        .category=&a->dialogCategoryId,.specialFlag=&m->phraseCount,
+        /* D3A6E8: the cell the message queue and dialog write (m->category). */
+        .category=(const int32_t *)(const void *)&m->category,.specialFlag=&m->phraseCount,
         .video=(const int32_t *)(const void *)&m->showVideo,
         .drawActive=WindowsCityUiRedrawCell(h),
         .forceRefresh=h->nativeForceRefresh,

@@ -126,7 +126,7 @@
     {
       "id": "message-dialog-advisor-button",
       "window": "WindowMessageDialog (5)",
-      "status": "open",
+      "status": "fixed",
       "difference": "Text messages with an advisor link (123 legion attacks, 130 request, 135 unemployment, 315 kingdom road obstructed) show the advisor image button at the bottom left in the original; LostTomb shows the help '?' button there",
       "messages": [
         123,
@@ -137,12 +137,13 @@
       "evidence": [
         "build/ui-window-run/msg/all/btn.png",
         "build/ui-window-run/msg/all/a123-side.png"
-      ]
+      ],
+      "resolution": "The dialog controls read a private category cell; the message queue writes D3A6E8 in WindowsCityMessages. The controls now read that cell (game/platform/WindowsAdvisors.c); message 123 shows the overseer button in both (build/ui-window-run/fix/v1.txt)"
     },
     {
       "id": "building-info-advisor-button",
       "window": "WindowBuildingInfo (9)",
-      "status": "open",
+      "status": "fixed",
       "route": "build/ui-window-run/bld/b2.txt (right-click one building of each visible type); build/ui-window-run/adv/b8.txt + b9.txt (buildings placed unpaused in both games on the autosave map, then right-clicked)",
       "difference": "The original draws a second button right of the help button (the advisor link, e.g. tooltip 'Visit your Overseer of the Granaries'); LostTomb draws only the help button. In the 1450 BC autosave map (more overseers available) the original also draws it for types 55 and 81, and the brewery (110) has three further industry buttons right of it; LostTomb draws only the help button for every type. The button therefore depends on the mission's available overseers, so the earlier matching types only lacked an overseer there",
       "building_types": [
@@ -178,7 +179,8 @@
         "build/ui-window-run/bld/b2/b14-panel.png",
         "build/ui-window-run/bld/b2/b31z.png",
         "build/ui-window-run/adv/n110_92.png"
-      ]
+      ],
+      "resolution": "Native 0x00515BF0 tests the menu flags at 0x006FDC88 (byte esi+0x6FDC88); LostTomb read them 40 bytes later. Fixed in game/platform/WindowsCityUi.c; the brewery panel (build/ui-window-run/fix/v2.txt) now matches with 0 differing pixels"
     },
     {
       "id": "building-info-help-tooltip-area",
@@ -223,14 +225,15 @@
     {
       "id": "sidebar-overseer-button",
       "window": "WindowCity (1) -> WindowAdvisors (7)",
-      "status": "open",
+      "status": "fixed",
       "route": "build/ui-window-run/adv/a1.txt (left click on the sidebar overseer button 890,190 in the city)",
       "difference": "The original opens the advisors window on the last overseer (Population - History); LostTomb only draws the button pressed and stays in the city. The Overseers menu opens the same window in both games",
       "cause_hint": "ActionShowLastAdvisor (0x0040B520) in game/ui/CityInputActionBindings.c needs providers.advisor; no 'advisor window skipped' log appears, so the action is probably unresolved",
       "evidence": [
         "build/ui-window-run/adv/advcmp.png",
         "build/ui-window-run/adv/rside.png"
-      ]
+      ],
+      "resolution": "The city input providers had no advisor context, so ActionShowLastAdvisor (0x0040B520) was unresolved. The providers now take the overseer hotkey context; build/ui-window-run/fix/v1.txt opens window 7 in both with diff 0"
     },
     {
       "id": "advisor-exit-stale-highlight",
@@ -256,22 +259,24 @@
     {
       "id": "build-menu-costs",
       "window": "WindowBuildMenu (6)",
-      "status": "open",
+      "status": "fixed",
       "route": "build/ui-window-run/adv/b4.txt (each sidebar build category opened on the autosave map)",
-      "difference": "The original shows the cost with the currency, e.g. 'Booth 500Db', 'Well 5Db', 'Granary 2500Db'; LostTomb shows 'Booth 50', 'Well 5', 'Granary 250': the 'Db' suffix is missing and every cost with two or more digits loses its last digit. Placing a well charged 5 Db in both games",
+      "difference": "The original shows the cost with the currency suffix, e.g. 'Booth 50Db'; LostTomb showed '50' without 'Db'. (The first record misread the small font as '500Db'.)",
       "evidence": [
         "build/ui-window-run/adv/bms.png"
-      ]
+      ],
+      "resolution": "The values are equal (a zoomed capture shows the original '50Db', '150Db'); only the suffix was missing. Native 0x00520000 pushes 0x005F89CC ('Db', instruction 0x0052088B); LostTomb passed one space. Fixed in game/platform/WindowsCityUi.c; build/ui-window-run/fix/v1.txt shows equal costs"
     },
     {
       "id": "load-keeps-pause",
       "window": "WindowCity (1) after File > Load game",
-      "status": "open",
+      "status": "fixed",
       "route": "build/ui-window-run/adv/b3.txt (both games paused, File > Load game > autosave > proceed)",
       "difference": "After loading, the original runs unpaused (no pause banner); LostTomb keeps the 'Game paused' banner and stays paused. The visible floodplain growth difference that follows is only elapsed time",
       "evidence": [
         "build/ui-window-run/adv/loadedcmp.png"
-      ]
+      ],
+      "resolution": "SavedGameInitialize clears the pause byte 0x00E38E60 (instruction 0x004D54A7); the scene cleared its own copy. The scene now takes the runtime pause byte (MissionSceneInputs.gamePaused); after loading both games run unpaused (build/ui-window-run/fix/v1.txt)"
     }
   ],
   "matching": [

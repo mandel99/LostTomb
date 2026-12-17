@@ -171,10 +171,10 @@ static const CityBuildPopupSize buildPopupSizes[BuildPopupSizeCount]={
     {-62,33},{-78,34},{-78,35},{-94,36},{-94,37},{-110,38},{-110,39},
     {162,19},{162,19},{162,19},{162,19},{162,19},{162,19}};
 
-/* Money suffix for the popup cost text: the native call passes the address
-   0x0057C048 itself (evidence pseudocode: the calls of BitmapTextDrawNumberNative
-   0x004CCE00). Its bytes are one space. */
-static const char buildPopupMoneyPostfix[]=" ";
+/* Money suffix for the popup cost text: native 0x00520000 pushes 0x005F89CC
+   (instruction 0x0052088B) for its BitmapTextDrawNumberNative call. Its bytes
+   are "Db", so the original shows e.g. "50Db". */
+static const char buildPopupMoneyPostfix[]="Db";
 
 /* Build popup item rectangles: Pharaoh.exe 0x005C28A8, 30 rows of 28 bytes (first four words). */
 static const MenuRect buildPopupRects[30]={
@@ -1653,7 +1653,12 @@ int32_t WindowsCityUiIngameDispatch(WindowsStartupHost *h,
             .rotation=WindowsSimulationCityRotation(
                 (WindowsSimulation *)simulation),
             /* Sidebar undo button 0x00406010. */
-            .undo=WindowsSimulationUndoLive((WindowsSimulation *)simulation)};
+            .undo=WindowsSimulationUndoLive((WindowsSimulation *)simulation),
+            /* Sidebar overseer button 0x0040B520 (last advisor); the context
+               binds the advisor owners like the overseer hotkeys. */
+            .advisor=complete&&(u->editorFlag==NULL||*u->editorFlag==0)&&
+                u->menuState.openAdvisorUser!=NULL?
+                WindowsAdvisorsHotkeyContext(u->menuState.openAdvisorUser):NULL};
         u->editorTools=(EditorCityToolsContext){
             .construction=u->buildSelection.construction,.menu=u->buildMenu,
             .buttonParameter=(uint32_t *)(void *)&h->buttonParameter,
@@ -1977,7 +1982,7 @@ int32_t WindowsCityUiDrawEmptyInfo(WindowsStartupHost *h,
             ImageButtonRecord *buttons[15];
             for(int32_t i=0;i<15;++i) buttons[i]=u->info.tutorialButtons[i].buttons;
             BuildingInfoDrawAdvisorButtons(w->x,w->y,w->heightBlocks,
-                (const int32_t *)(const void *)w->advisorButtons,u->info.tutorialFlags+40,
+                (const int32_t *)(const void *)w->advisorButtons,u->info.tutorialFlags, /* 0x006FDC88 */
                 buttons,&u->buttonDraw);
             u->infoAdvisorHover=0; /* 0x00E38DC8 */
         }
