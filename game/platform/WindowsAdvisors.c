@@ -346,6 +346,7 @@ struct WindowsAdvisors {
     DialogControlsLive dialogControls;
     ImageButtonRecord dialogBack[1],dialogDismiss[1],dialogUp[1];
     ImageButtonRecord dialogDown[1],dialogExtra[1],dialogCategory[8][1];
+    uint8_t dialogTablesReady; /* the 0x005C7DA8.. records are static data */
     /* 0x005E02C0 refuse, 0x005E02DC later and 0x005E02F8 accept. */
     GenericButton dialogRequest[3];
     int32_t dialogHistoryCount;      /* D3AAE0 */
@@ -3179,7 +3180,9 @@ static int32_t BindMessageDialog(WindowsAdvisors *a)
 #undef GROUP
     /* 0x004C7340 / 0x004C7770. The pages are the same 0x50 records the draw
        reads; D3B138 is the line count the draw writes and the link jump clears. */
-    ControlsTables(a);
+    /* Fill the records once: they keep their hover and press counters
+       between frames like the native tables. */
+    if(!a->dialogTablesReady){ControlsTables(a);a->dialogTablesReady=1;}
     a->dialogInput.userData=a;a->dialogInput.dispatch=ControlsDispatch;
     a->dialogControls=(DialogControlsLive){
         /* D3A6E8: the cell the message queue and dialog write (m->category). */

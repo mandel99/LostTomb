@@ -214,13 +214,14 @@
     {
       "id": "message-dialog-hover-highlights",
       "window": "WindowMessageDialog (5)",
-      "status": "open",
+      "status": "fixed",
       "route": "build/ui-window-run/hit/msg2.txt (message 123 forced, mouse help off, hover x 200..660, y 250..550, step 20, crop 192,240,670,552)",
       "difference": "The original highlights the 'Go to site of event' icon when the cursor is on it (points 260,330 and 280,330) and the close button 'v' (point 640,530); LostTomb draws neither highlight. Point 220,530 is the missing advisor button",
       "evidence": [
         "build/ui-window-run/hit/msg2/z.png",
         "build/ui-window-run/hit/msg2.json"
-      ]
+      ],
+      "resolution": "BindMessageDialog rebuilt the dialog button records (ControlsTables memset) every frame, clearing the hover counter before the next draw. The records are now filled once, like the native static tables 0x005C7DA8..; the hover sweep build/ui-window-run/fix/v8.txt (message 123, step 20) has 0 mismatching points"
     },
     {
       "id": "sidebar-overseer-button",
@@ -254,7 +255,8 @@
       "evidence": [
         "build/ui-window-run/adv/p796.png",
         "build/ui-window-run/adv/a7.json"
-      ]
+      ],
+      "note": "Single-pixel probes (build/ui-window-run/fix/v4-v6.txt) depend on the previous cursor point; at 794..798,338 LostTomb highlights and the original does not. The native rect 503,61,607,116 (0x005C... table) equals LostTomb's, so the difference is in the panel origin or the highlight timing; unresolved, low priority"
     },
     {
       "id": "build-menu-costs",
