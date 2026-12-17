@@ -545,6 +545,9 @@ def run(args) -> int:
                 entry["poke"] = {"address": words[1], "bytes": len(data) // 2,
                                  "restored": restored.cell(address, len(data) // 2, images) == bytes.fromhex(data)}
                 print(f"   poke {words[1]} {len(data) // 2} bytes {entry['poke']['restored']}")
+            elif words[0] == "buildings":
+                # buildings PATH: LostTomb lists id type size x y screenX screenY.
+                restored.send("buildings " + " ".join(words[1:]))
             elif words[0] == "buildmenu":
                 # Rebuild the build menu 0x00404350 and sidebar 0x004051A0 in both.
                 original.api.call(0x00404350, [])

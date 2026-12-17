@@ -389,6 +389,14 @@
       "route": "build/ui-window-run/cells/wm.txt",
       "difference": "In a mission the original opens the world map; LostTomb only showed the tooltip, because the route context of 0x0040B590 was bound only in the map editor",
       "resolution": "The context is bound in play mode too; the world map, a 100-pixel hover sweep over it and a click on it now match pixel for pixel"
+    },
+    {
+      "id": "overlay-button-stays-highlighted",
+      "window": "Sidebar overlay button after an overlay menu choice (window 8 -> 1)",
+      "status": "open",
+      "route": "build/ui-window-run/cells/pf.txt",
+      "difference": "After choosing an overlay the original draws the caption button unpressed; LostTomb keeps its highlighted image (1470 px at 850..960 x 30..46) until the mouse moves, even after 33 frames",
+      "note": "The drawn table is inputProgram.expandedExtra, the city input decays inputTables.expandedExtra; ImageButtonsHandleMouse decrements pressed on every call, so a missing per-frame update of the drawn record is the likely cause"
     }
   ],
   "matching": [
@@ -459,6 +467,14 @@
     {
       "window": "File/Options/Help dialogs",
       "note": "2026-12-17: Load, Save, Delete (13), Display (10), Sound (11), Speed (12), Popup messages (86), Difficulty (69), Help contents and About (5) open the same window ids, and their panels match after the percent fix; the city behind differs only by animation and the known bottom rows (build/ui-window-run/cells/mn.txt)"
+    },
+    {
+      "window": "WindowCityOverlayMenu (8) and overlays",
+      "note": "2026-12-17: the overlay menu, its six submenus (shown by hover) and the overlays Problems, Water, Fire, Damage, Crime, Entertainment, Education, Health, Administration and Religion items match; 8 of 12 sampled overlay views are pixel-identical, the rest differ only by walkers and the button above (build/ui-window-run/cells/ov.txt, sm.txt, oi.txt). The earlier view scroll of the original came from a hover sweep and is not a game difference"
+    },
+    {
+      "window": "WindowBuildingInfo (9), every building type on the Khensthoth autosave",
+      "note": "2026-12-17: one panel per type listed by the buildings step (16 types: houses 11-15, gold mine, Bast shrine, road, empty land, booth, water supply, village palace, walker panel): the panels match; the walker panel thumbnails differ only because walkers move (build/ui-window-run/cells/bi.txt)"
     }
   ],
   "harness_notes": [
