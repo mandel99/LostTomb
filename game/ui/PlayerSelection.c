@@ -350,6 +350,13 @@ void PlayerSelectionDraw(
             originX + PlayerSelectionScrollThumbX,
             originY + PlayerSelectionScrollThumbY + offset);
     }
+    /* The foreground 0x004D75D0 (window 0x2F) redraws the image buttons
+       0x005F7EE0 every frame after this background, so the arrows cover the
+       bottom of the scroll track. */
+    operations->drawSprite(operations->userData,
+        operations->arrowImageBase + 8, originX + 464, originY + 120);
+    operations->drawSprite(operations->userData,
+        operations->arrowImageBase + 12, originX + 464, originY + 300);
 }
 
 void PlayerNameChoicesOpen(uint8_t *currentWindowId,

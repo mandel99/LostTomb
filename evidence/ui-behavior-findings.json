@@ -12,7 +12,7 @@
     {
       "id": "player-selection-scroll-track-over-arrow",
       "window": "WindowPlayerSelection",
-      "status": "open",
+      "status": "fixed",
       "route": [
         "WindowLogoScreen click",
         "WindowFrontMenu click 512,256"
@@ -20,7 +20,8 @@
       "difference": "LostTomb draws the scroll track inner panel (y 290..449) over the top 6 rows of the down-arrow button at y 444; pixels x 659..691, y 444..449",
       "native": "Background 0x00516630 ends with the track (0x00536A30 at x+467, y+146, 2x10 blocks) and the thumb (0x005165C0); the arrows are image buttons drawn later, over the track",
       "restored": "game/ui/PlayerSelection.c PlayerSelectionDraw draws both arrows before the track",
-      "fix_hint": "draw the two arrow sprites after the track and thumb"
+      "fix_hint": "draw the two arrow sprites after the track and thumb",
+      "resolution": "The foreground 0x004D75D0 redraws the image buttons 0x005F7EE0 after the background, so the arrows cover the end of the scroll track; PlayerSelectionDraw now draws them last."
     },
     {
       "id": "saved-game-load-crash-venue-plaza",
@@ -38,13 +39,14 @@
     {
       "id": "top-bar-date-residue",
       "window": "WindowCity",
-      "status": "open; confirmed by the user as a stale previous frame, not a glyph",
+      "status": "not reproduced",
       "difference": "After the month changes in LostTomb, stale pixels of an earlier frame (part of the letter C of a wider date string) remain right of 'BC' (x about 1000, y 4..16); the original redraws that area and shows none",
       "cause_hint": "the top-bar date area is not cleared to its background before the narrower date text is drawn",
       "evidence": [
         "build/ui-window-run/dual/r5/city-now-restored.png",
         "build/ui-window-run/dual/r-pause.png"
-      ]
+      ],
+      "resolution": "Advancing 1000 and 2600 ticks after load gives identical date areas (840..1024 x 0..24). The native never writes the previous month 0x00F53DA4, so the bar redraws every month but January in both."
     },
     {
       "id": "info-window-walker-after-load",
@@ -56,7 +58,7 @@
     {
       "id": "message-dialog-illustration-missing",
       "window": "WindowMessageDialog (5)",
-      "status": "open",
+      "status": "fixed",
       "route": "build/ui-window-run/msg/all.txt, all2.txt, loop1.txt, loopf1.txt (CityMessagePost 0x004E0CF0 with zero arguments)",
       "difference": "Messages whose layout has an illustration open in the original as a taller dialog with the picture above the text and the advisor button at the bottom left; LostTomb opens the plain text dialog without the picture and with the help button",
       "messages": [
@@ -121,7 +123,8 @@
       "cause_hint": "the layout image branch of game/ui/MessageDialogDrawLive.c (l->image, imageBase/imageBaseAlt) and the dialog height derived from it",
       "evidence": [
         "build/ui-window-run/msg/all/a113-side.png"
-      ]
+      ],
+      "resolution": "The message layouts 0x00E209B8 were bound 8 bytes late (+0x20 instead of +0x18 into the MM index 0x00E209A0), so the media offset 0x00E209F4 and the picture flag D3B180 read the wrong field; the dialog controls, close and dispatch also read the video mode F54118 instead of D3B180. The picture window 0x004C6C70 (MessageWindowDrawLive) is now drawn while D3B180 is set; its movie start goes to 0x00538DC0. Message 113 matches in both games."
     },
     {
       "id": "message-dialog-advisor-button",
@@ -185,22 +188,24 @@
     {
       "id": "building-info-help-tooltip-area",
       "window": "WindowBuildingInfo (9)",
-      "status": "open",
+      "status": "fixed",
       "route": "build/ui-window-run/hit/tt.txt (hover x 196..308 step 8, settle 60)",
       "difference": "With mouse help on (mode 2) and one second plus 60 frames after each move along the house panel's bottom strip (y 354): both games show the help tooltip over the help button (x 196..228); the original then shows the advisor tooltip over the advisor button (x 236..252) and no tooltip from x 260; LostTomb keeps showing the help tooltip, following the cursor, up to x 308. Clicking x 280 opens nothing in either game",
       "evidence": [
         "build/ui-window-run/hit/h1/tt.png",
         "build/ui-window-run/hit/tt.json"
-      ]
+      ],
+      "resolution": "The building info image focus (native 0x007056B8) is cleared before every input like the 0x004D8310 prefix, and the advisor button tooltips read the tutorial flags 0x006FDC88[i] (native 0x006FDC60[40+i]) instead of 40 bytes past them. The sweep x 196..308 at y 354 matches."
     },
     {
       "id": "booth-show-days-after-load",
       "window": "WindowBuildingInfo (9)",
-      "status": "open; simulation state, not drawing",
+      "status": "not a UI difference",
       "difference": "Booth (type 31) after the same load and frames: original 'Current show runs for another 30 Days', LostTomb '28 Days'",
       "evidence": [
         "build/ui-window-run/bld/b2/b31y.png"
-      ]
+      ],
+      "resolution": "After the sync step both show 28 days; LostTomb only ran about two more days between load and pause."
     },
     {
       "id": "message-dialog-city-bottom-rows",
@@ -209,7 +214,8 @@
       "difference": "With a message dialog open the original leaves the bottom 9 rows of the city view black (y 759..767); LostTomb leaves 3 (y 765..767), as both do in the plain city view",
       "evidence": [
         "build/ui-window-run/msg/nilo/bottom.png"
-      ]
+      ],
+      "note": "0x004DDDC0 repaints only the city view 0x00430D30; LostTomb repaints through the full city frame render, which also fills the bottom rows."
     },
     {
       "id": "message-dialog-hover-highlights",
@@ -244,19 +250,21 @@
       "difference": "LostTomb still draws the exit arrow highlighted on the first frame after reopening while the cursor is at 420,597; the original draws it normal. It clears after the next click",
       "evidence": [
         "build/ui-window-run/adv/arrow.png"
-      ]
+      ],
+      "note": "Still reproduced 2026-12-17 (exit arrow 780..830,575..635 after reopen). The tab records 0x005F8320 are equal in both games at that point, so the difference is in when the tab strip is redrawn, not in the button state."
     },
     {
       "id": "population-society-hitbox",
       "window": "WindowAdvisors (7), Population advisor",
-      "status": "open",
+      "status": "not reproduced",
       "route": "build/ui-window-run/adv/a7.txt (hover 196..824 x 146..586 step 24, mouse help off)",
       "difference": "At 796,338 LostTomb highlights the Society graph button; the original does not. The LostTomb hitbox reaches at least one pixel further right. All other 566 points of the page, and the Temples and Diversions pages, match",
       "evidence": [
         "build/ui-window-run/adv/p796.png",
         "build/ui-window-run/adv/a7.json"
       ],
-      "note": "Single-pixel probes (build/ui-window-run/fix/v4-v6.txt) depend on the previous cursor point; at 794..798,338 LostTomb highlights and the original does not. The native rect 503,61,607,116 (0x005C... table) equals LostTomb's, so the difference is in the panel origin or the highlight timing; unresolved, low priority"
+      "note": "Single-pixel probes (build/ui-window-run/fix/v4-v6.txt) depend on the previous cursor point; at 794..798,338 LostTomb highlights and the original does not. The native rect 503,61,607,116 (0x005C... table) equals LostTomb's, so the difference is in the panel origin or the highlight timing; unresolved, low priority",
+      "resolution": "Button records 0x005C5130 match in both games and the hover at 772..796,338 gives identical pixels on 2026-12-17."
     },
     {
       "id": "build-menu-costs",
@@ -283,13 +291,14 @@
     {
       "id": "save-filename-private-copy",
       "window": "saved chunk ChunkPlayerNames (0x00EA182C, 2 x 32 bytes)",
-      "status": "open",
+      "status": "fixed",
       "route": "build/ui-window-run/cells/c1.txt (state diff after loading the saved city) and c3.txt (cellcheck)",
       "difference": "Element 1 of the player names chunk (0x00EA184C) holds 'Khensthoth' in the original and 'map editing' in LostTomb. LostTomb keeps the stored scenario name in its own WindowsMissionRuntime.saveFilename[260] (0x00EA184C) instead of the chunk storage, so the chunk keeps the value read from the file; cellcheck reports 'runtime.saveFilename is a private copy of the saved cell'",
       "evidence": [
         "build/ui-window-run/cells/s3-cells.json",
         "build/ui-window-run/cells/c4-cellcheck.txt"
-      ]
+      ],
+      "resolution": "The saved game name 0x00EA184C is element 1 of ChunkPlayerNames; the runtime no longer keeps a 260-byte copy. ChunkPlayerNames matches after load."
     },
     {
       "id": "window-id-two-copies",

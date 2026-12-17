@@ -5,7 +5,7 @@ void SidebarTooltipsLive(const SidebarTooltipsLiveState *c)
     int32_t dy=*c->rows*16-40,dx=0;
     *c->active=1;
     for(int32_t i=0;i<15;++i) {
-        if(!c->available[i]||!c->enabled[40+i]) continue;
+        if(!c->available[i]||!c->enabled[i]) continue;
         ImageButtonsSetTooltip(*c->x+40+dx,*c->y+dy,c->buttons[i],1,40+i,*c->cursorX,*c->cursorY,c->hit);
         ImageButtonRecord *button=c->buttons[i];
         if(ImageButtonsHandleMouse(*c->x+40+dx,*c->y+dy,button,1,*c->trailingTrigger(button),c->input)) return;

@@ -139,6 +139,8 @@
 #include "building/BuildingTypeIds.h"
 #include "commerce/EmpireImages.h"
 #include "ui/FestivalWindow.h"
+#include "ui/MessageWindowLive.h"
+#include "assets/SpriteLibraries.h"
 
 enum { AdvisorTabs = 14 };
 
@@ -326,6 +328,12 @@ struct WindowsAdvisors {
     /* The window video 0x00539170 stops when a video message closes. */
     SmackerWindowVideoState *dialogVideo;
     const SmackerWindowVideoStopOperations *dialogVideoStop;
+    /* 0x00538DC0 plays a message's movie inside the dialog. */
+    int32_t (*dialogVideoStart)(void *,const char *,int32_t,int32_t,int32_t,int32_t);
+    void *dialogVideoUser;
+    /* 0x004C5CC0 draws 0x004C6C70 instead of 0x004C5E60 while the message's
+       picture flag D3B180 is set. */
+    MessageWindowLive messageWindow;
     /* 0x00409FA0 selects text 5:124 into the secondary cell 0x00E20764. */
     TextSelection routeSecondaryText;
     int32_t dialogX,dialogY,dialogPadding,dialogBodyX,dialogBodyY;
@@ -1966,6 +1974,7 @@ WindowsAdvisors *WindowsAdvisorsCreate(WindowsStartupHost *h,
     const SavedSceneStorage *const saved=MissionSceneStorage(scene);
     a->host=h;a->scene=scene;a->simulation=simulation;a->currentWindow=currentWindow;
     memcpy(a->tabs,nativeTabs,sizeof a->tabs);
+    WindowsNativeCellRegister(0x005F8320u,a->tabs,(uint32_t)sizeof a->tabs,"advisors.tabs");
     memcpy(a->help,nativeHelp,sizeof a->help);
     memcpy(a->festivalButtons,nativeFestivalButtons,sizeof a->festivalButtons);
     memcpy(a->holdFestivalButtons,nativeHoldFestivalButtons,sizeof a->holdFestivalButtons);
@@ -2024,9 +2033,11 @@ static const int32_t *EditorRouteDisplayMode(WindowsAdvisors *a)
     return a->messageBox!=NULL?&a->host->settings.displayMode:&a->worldEditorZero;
 }
 void WindowsAdvisorsBindMessageVideo(WindowsAdvisors *a,
-    SmackerWindowVideoState *video,const SmackerWindowVideoStopOperations *stop)
+    SmackerWindowVideoState *video,const SmackerWindowVideoStopOperations *stop,
+    int32_t (*start)(void *,const char *,int32_t,int32_t,int32_t,int32_t),void *startUser)
 {
-    if(a!=NULL) {a->dialogVideo=video;a->dialogVideoStop=stop;}
+    if(a!=NULL) {a->dialogVideo=video;a->dialogVideoStop=stop;
+        a->dialogVideoStart=start;a->dialogVideoUser=startUser;}
 }
 void WindowsAdvisorsBindVictoryCheated(WindowsAdvisors *a,uint8_t *cheated)
 {
@@ -2870,6 +2881,24 @@ static void DialogRequestButtons(void *data)
         .rect3=&a->dialogRequest[2].bounds,.renderer=&renderer};
     UiActionButtonsDraw(&buttons);
 }
+/* 0x004C6C70 operations that the plain dialog draw does not share. */
+static void MessageWindowVideo(void *d,const char *path,int32_t x,int32_t y,
+    int32_t flags,int32_t returnWindow) /* 0x00538DC0 */
+{
+    WindowsAdvisors *const a=d;
+    if(a->dialogVideoStart!=NULL)
+        (void)a->dialogVideoStart(a->dialogVideoUser,path,x,y,flags,returnWindow);
+}
+static uint8_t MessageWindowImageSize(void *d,int32_t image,int32_t *w,int32_t *h) /* 0x0053E530 */
+{
+    WindowsAdvisors *const a=d;
+    return SpriteImageDimensions(a->host->spriteImages,SpriteManagerImageCount,image,w,h);
+}
+static const char *MessageWindowPlayerName(void *d)
+{return (const char *)RequestPlayerName(d);}
+/* The native draw ends with the controls 0x004C7340; the host frame runs them
+   after every draw, so the draw does not repeat them. */
+static void MessageWindowFinish(void *d) {(void)d;}
 /* 0x004C72B0 closes every dialog draw with the scroll thumb. It needs the live
    image draw of the frame, which only exists inside a mission frame. */
 static void DialogFinish(void *data)
@@ -3153,7 +3182,7 @@ static int32_t BindMessageDialog(WindowsAdvisors *a)
         .bodyHeight=&a->dialogBodyHeight,.bodyWidth=&a->dialogBodyWidth,
         .scroll=&a->dialogScroll,.scrollUpVisible=&a->dialogScrollUp,
         .scrollDownVisible=&a->dialogScrollDown,
-        .showVideo=(const int32_t *)(const void *)&m->showVideo,
+        .showVideo=(const int32_t *)(const void *)&m->dialogVisible,
         .clipLeft=spriteClip!=NULL?&spriteClip->clipXMin:&a->dialogClipLeft,
         .clipRight=spriteClip!=NULL?&spriteClip->clipXMax:&a->dialogClipRight,
         .clipTop=spriteClip!=NULL?&spriteClip->clipYMin:&a->dialogClipTop,
@@ -3170,6 +3199,31 @@ static int32_t BindMessageDialog(WindowsAdvisors *a)
         .events=EventManager(a)!=NULL?EventManager(a)->events:NULL,
         .suffixGeneral=suffixSpace,.suffixQuantity=percentText,
         .ops=&a->dialogOps};
+    a->messageWindow=(MessageWindowLive){.draw=&a->draw,
+        .definitions=(const MessageDefinitionLive *)(const void *)(h->textCatalog.mediaIndex+0x18),
+        .blob=(const uint8_t *const volatile *)(const void *)h->textCatalog.mediaText,
+        .messages=records->messages,
+        .requests=EventManager(a)!=NULL?(const MessageRequestLive *)(const void *)EventManager(a)->events:NULL,
+        .requestCount=&EventManager(a)->count,
+        .id=&m->dialogMessage,.eventIndex=records->shownIndex,
+        .originX=a->globals.originX,.originY=a->globals.originY,
+        .normalFont=a->globals.fonts,.headingFont=a->globals.fonts+FontHeading,
+        .highlightFont=a->globals.fonts+6, /* F56F8C F56F9C F56FA4 */
+        .imageBase=GROUP(ImageGroupMessagePictures),.resourceBase=GROUP(ImageGroupResources),
+        .eventMode=&m->hasPhrases,.redraw=a->globals.redrawRequest,.state=a->currentWindow,
+        .x=&a->dialogX,.y=&a->dialogY,.heading=&a->dialogFontA,.highlight=&a->dialogFontB,
+        .backgroundMode=(int32_t *)(uintptr_t)a->dialog.suppressBackground,.cityId=&a->dialogMonth,
+        .year=&a->dialogYearValue,.argument=(int32_t *)(void *)&m->dialogParameter,
+        .textWidth=a->globals.textWidth,.textHeight=h->textInput.drawing.cursorY,
+        .scrollY=&a->dialogPadding,.scrollOffset=&a->dialogBodyY,
+        .lines=&a->dialogBodyHeight,.linesMinusOne=&a->dialogVisibleLines,
+        .lineWidth=&a->dialogBodyWidth,.suffix=percentText,.user=a,
+        .format=DialogFormat,.city=DialogCity,.sidebar=DialogSidebar,
+        .resetLinks=DialogResetLinks,.video=MessageWindowVideo,
+        .dimensions=MessageWindowImageSize,.inner=DialogInner,
+        .centeredString=DialogCentered,.selection=DialogText,.drawYear=DialogYear,
+        .amount=DialogAmount,.number=DialogNumber,.playerName=MessageWindowPlayerName,
+        .rich=DialogRich,.finish=MessageWindowFinish};
     /* 0x004C72B0: maximum D3B134 and the body metrics are the dialog's own
        cells; the position and the drag override belong to the controls. */
     a->dialogThumb=(SliderDrawBindings){.drawing=h->gameImageDraw,
@@ -3190,7 +3244,7 @@ static int32_t BindMessageDialog(WindowsAdvisors *a)
     a->dialogControls=(DialogControlsLive){
         /* D3A6E8: the cell the message queue and dialog write (m->category). */
         .category=(const int32_t *)(const void *)&m->category,.specialFlag=&m->phraseCount,
-        .video=(const int32_t *)(const void *)&m->showVideo,
+        .video=(const int32_t *)(const void *)&m->dialogVisible,
         .drawActive=WindowsCityUiRedrawCell(h),
         .forceRefresh=h->nativeForceRefresh,
         .closeRequested=&h->gameInput->mouse.rightButtonReleased,
@@ -3223,7 +3277,7 @@ static int32_t BindMessageDialog(WindowsAdvisors *a)
     a->open.closeDialog=&a->dialogClose;
     a->dialogMonth=(int32_t)m->month;a->dialogYearValue=m->year;
     a->dialogClose=(MessageDialogLiveCloseContext){
-        .showVideo=(int32_t *)(void *)&m->showVideo,
+        .showVideo=(int32_t *)(void *)&m->dialogVisible,
         .previousWindow=(const uint8_t *)(const void *)&m->previousWindow,
         .currentWindow=a->currentWindow,
         .messageCategory=(int32_t *)(void *)&m->category,
@@ -3253,7 +3307,9 @@ static int32_t MessageDialogFrame(WindowsAdvisors *a,int32_t mouseX,
             a->dialogScrollPosition=m!=NULL?(int32_t)m->dialogScroll:0;
             a->dialogLineCount=m!=NULL?(int32_t)m->dialogLineCount:0;
         }
-        MessageDialogDrawLive(&a->dialog);
+        const WindowsCityMessages *const shown=WindowsSimulationCityMessages(a->simulation);
+        if(shown!=NULL&&shown->dialogVisible!=0) MessageWindowDrawLive(&a->messageWindow);
+        else MessageDialogDrawLive(&a->dialog);
         h->graphics.redrawRequested=0;
     }
     /* The foreground 0x004C7340 runs every frame and sets its own draw flag,

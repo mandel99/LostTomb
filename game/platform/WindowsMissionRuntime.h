@@ -18,7 +18,8 @@ void WindowsMissionRuntimeBindMessageBox(WindowsMissionRuntime *runtime,
     MessageBoxModalState *state,const MessageBoxModalOperations *operations);
 /* The window video and stop 0x00539170 for the message dialog close 0x004C7F30. */
 void WindowsMissionRuntimeBindMessageVideo(WindowsMissionRuntime *runtime,
-    SmackerWindowVideoState *video,const SmackerWindowVideoStopOperations *stop);
+    SmackerWindowVideoState *video,const SmackerWindowVideoStopOperations *stop,
+    int32_t (*start)(void *,const char *,int32_t,int32_t,int32_t,int32_t),void *startUser);
 /* The message dialog's video flag 0x00D3B180, or NULL without a city. */
 const int32_t *WindowsMissionRuntimeMessageVideo(
     WindowsMissionRuntime *runtime);

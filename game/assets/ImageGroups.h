@@ -7,6 +7,7 @@ typedef enum ImageGroup {
     ImageGroupAdvisorBackground = 2,
     ImageGroupTradePanel = 10,
     ImageGroupSettingsBackground = 11,
+    ImageGroupMessagePictures = 16, /* 0x00F55C34 */
     ImageGroupFestivalGraph = 21,
     ImageGroupEditorSidebar = 22,
     ImageGroupWalkerPortraits = 25,

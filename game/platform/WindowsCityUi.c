@@ -762,6 +762,7 @@ static void BindInfoDrawing(struct WindowsCityUi *u,
     info->focusPrimary=&u->infoFocusPrimary;
     info->focusSecondary=&u->infoFocusSecondary;
     info->focusBuilding=&u->infoFocusBuilding;
+    WindowsNativeCellRegister(0x007056B8u,&u->infoFocusBuilding,4,"info.focusBuilding");
     /* Native tag baseF55BB4,stride8. These are loaded SG3 values. */
     info->resourceImages=&groups[ImageGroupResources];info->panelButtonImages=&groups[ImageGroupPanelButton];
     info->fontBlack=&groups[ImageGroupFontBlack];info->fontGreen=&groups[ImageGroupFontGreen];
@@ -1872,7 +1873,9 @@ int32_t WindowsCityUiEmptyInfoInput(WindowsStartupHost *h)
     s->cursorX=m->logicalX;s->cursorY=m->logicalY;s->currentWindowId=*u->info.currentWindow;
     s->leftWentDown=m->leftButtonPressed;s->leftClicked=0; /* E38E02 double-click latch: no CS_DBLCLKS */s->leftDown=m->leftButtonDown;
     i->redrawRequested=0;
-    u->infoImageFocus.focusedId=u->infoFocusBuilding;
+    /* The 0x004D8310 prefix clears the tooltip focus 0x007056B8 before every
+       window's input, so a help tip ends once the cursor leaves its button. */
+    u->infoImageFocus.focusedId=0;
     u->infoButtonLayout.windowKey=*u->info.currentWindow;
     BuildingInfoLiveHandleInput(&u->info);
     if(i->redrawRequested)*u->info.redrawRequested=1;

@@ -420,6 +420,9 @@ static void ControlFrame(WindowsStartupDispatch *dispatch)
                 "settings.tooltips");
             WindowsNativeCellRegister(0x00E38EF0u, &startupHost.settings.messageFilter, 4,
                 "settings.messageFilter");
+            if (startupHost.textCatalog.mediaIndex != NULL)
+                WindowsNativeCellRegister(0x00E209A0u, startupHost.textCatalog.mediaIndex,
+                    0x13898u, "text.mediaIndex");
         }
     }
     if (controlLoaded < 0) return;

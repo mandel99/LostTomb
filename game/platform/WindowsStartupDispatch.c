@@ -1899,7 +1899,7 @@ static void BindModalBox(WindowsStartupDispatch *dispatch)
         &dispatch->modalBox, &dispatch->modalBoxOperations);
     /* The message dialog close 0x004C7F30 stops the window video 0x00539170. */
     WindowsMissionRuntimeBindMessageVideo(dispatch->missionRuntime,
-        &dispatch->video, &dispatch->movieStop);
+        &dispatch->video, &dispatch->movieStop, WindowVideoStart, dispatch);
 }
 
 static void BindRestartHooks(WindowsStartupDispatch *dispatch)

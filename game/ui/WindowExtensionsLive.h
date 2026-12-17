@@ -10,7 +10,7 @@ typedef struct SidebarTooltipsLiveState {
     const int32_t *x; /* 0x00EADD90 */
     const int32_t *y; /* 0x00EADD8C */
     const int32_t *available; /* 0x00EADCE8,15 DWORDs */
-    const uint8_t *enabled; /* 0x006FDC60 */
+    const uint8_t *enabled; /* 0x006FDC88: native reads 0x006FDC60[40+i] */
     ImageButtonRecord *const *buttons; /* 0x005F78F0 */
     /* Native trailing trigger immediately after each single-record list. */
     const int16_t *(*trailingTrigger)(const ImageButtonRecord *);

@@ -71,7 +71,9 @@ void WindowsAdvisorsBindMessageBox(WindowsAdvisors *advisors,
 /* The window video state and stop 0x00539170 the message dialog close
    0x004C7F30 uses when a video message closes. */
 void WindowsAdvisorsBindMessageVideo(WindowsAdvisors *advisors,
-    SmackerWindowVideoState *video, const SmackerWindowVideoStopOperations *stop);
+    SmackerWindowVideoState *video, const SmackerWindowVideoStopOperations *stop,
+    int32_t (*start)(void *, const char *, int32_t, int32_t, int32_t, int32_t),
+    void *startUser);
 /* The advisor panel origin 0x00F53F0C/0x00F53F08 (x, y); NULL without advisors. */
 void WindowsAdvisorsPanelCells(WindowsAdvisors *advisors,
     int32_t **x, int32_t **y);

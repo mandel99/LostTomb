@@ -128,7 +128,6 @@ struct WindowsMissionRuntime {
     uint32_t saveCompressionMode;       /* 0x0126519C */
     uint32_t saveCompressionDictionary; /* 0x00603650 */
     uint8_t saveFormatName[8];          /* 0x005E17C4 */
-    uint8_t saveFilename[260];           /* 0x00EA184C */
     int32_t saveRowCount;
     /* Saved-game load 0x004D5100: the grid reset 0x0046FA40 context and the
        undo link owners, plus the cells this host has no other owner for. */
@@ -253,6 +252,12 @@ struct WindowsMissionRuntime {
     uint32_t walkerLayerCycleCounter;
     int32_t citySoundId; /* 0x007028F8 */
 };
+/* 0x00EA184C is the second 32-byte name of the saved chunk ChunkPlayerNames
+   (0x00EA182C): the name a saved game is stored under. */
+static uint8_t *SavedGameName(WindowsMissionRuntime *r)
+{
+    return (uint8_t *)MissionSceneStorage(r->scene)->destinations[ChunkPlayerNames]+32;
+}
 
 /* ---- Overlay passes ---------------------------------------------------- */
 static void OverlayDrawImage(void *data,int32_t image,int32_t x,int32_t y) /* 0x0053E590 */
@@ -885,7 +890,6 @@ WindowsMissionRuntime *WindowsMissionRuntimeCreate(
     /* Diagnostics read the saved chunks and the pause byte by native address. */
     WindowsNativeCellsBindStorage(MissionSceneStorage(r->scene));
     WindowsNativeCellRegister(0x00E38E60u,&r->gamePaused,1,"runtime.gamePaused");
-    WindowsNativeCellRegister(0x00EA184Cu,r->saveFilename,32,"runtime.saveFilename");
     WindowsNativeCellRegister(0x00604950u,MissionSceneRandom(r->scene),4,"scene.crtRandom");
     /* 0x00414BD0 resizes the city view and the external-image cell. */
     WindowsDisplayModeBindMission(MissionSceneCityView(r->scene),
@@ -1504,15 +1508,16 @@ void WindowsMissionRuntimeBindMessageBox(WindowsMissionRuntime *r,
     if(r!=NULL) WindowsAdvisorsBindMessageBox(r->advisors,state,operations);
 }
 void WindowsMissionRuntimeBindMessageVideo(WindowsMissionRuntime *r,
-    SmackerWindowVideoState *video,const SmackerWindowVideoStopOperations *stop)
+    SmackerWindowVideoState *video,const SmackerWindowVideoStopOperations *stop,
+    int32_t (*start)(void *,const char *,int32_t,int32_t,int32_t,int32_t),void *startUser)
 {
-    if(r!=NULL) WindowsAdvisorsBindMessageVideo(r->advisors,video,stop);
+    if(r!=NULL) WindowsAdvisorsBindMessageVideo(r->advisors,video,stop,start,startUser);
 }
 const int32_t *WindowsMissionRuntimeMessageVideo(WindowsMissionRuntime *r)
 {
     WindowsCityMessages *const m=r!=NULL&&r->simulation!=NULL?
         WindowsSimulationCityMessages(r->simulation):NULL;
-    return m!=NULL?(const int32_t *)(const void *)&m->showVideo:NULL;
+    return m!=NULL?(const int32_t *)(const void *)&m->dialogVisible:NULL;
 }
 int32_t WindowsMissionRuntimeMessageVideoInput(WindowsMissionRuntime *r,
     int32_t mouseX,int32_t mouseY)
@@ -2336,7 +2341,7 @@ static void SaveLiveFill(WindowsMissionRuntime *r, ScenarioSaveLive *live)
     live->formatName = r->saveFormatName;
     live->formatSource = (const uint8_t *)"MAPS";
     live->currentFilename = (const uint8_t *)r->host->settings.playerName;
-    live->savedFilename = r->saveFilename;
+    live->savedFilename = SavedGameName(r);
     live->routes = storage->view.routes;
     live->fullChunks = r->saveChunks;
     live->workingChunks = storage->destinations[ChunkSchema];
@@ -2659,7 +2664,7 @@ int32_t WindowsMissionRuntimeLoadFile(
     live.initialize = MissionSceneInitialize(r->scene);
     live.maintenance = &r->loadMaintenance;
     live.inputName = r->host->settings.playerName;
-    live.savedName = (char *)r->saveFilename;
+    live.savedName = (char *)SavedGameName(r);
     /* The difficulty and treasury cells belong to the mission load
        0x004D51B0; the saved-game load 0x004D5100 never reads them. */
     {

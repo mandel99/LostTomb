@@ -1,5 +1,6 @@
 /* Host binding of the city message channel to the running mission. */
 #include "platform/WindowsCityMessages.h"
+#include "platform/WindowsNativeCells.h"
 
 #include <string.h>
 
@@ -34,6 +35,10 @@ int32_t WindowsCityMessagesBind(WindowsCityMessages *m,
     }
     memset(m, 0, sizeof *m);
     m->host = host;
+    /* Diagnostics compare the shown layout 0x00D3B124 by native address. */
+    WindowsNativeCellRegister(0x00D3B124u, &m->dialogMessage, 4, "messages.dialogLayout");
+    WindowsNativeCellRegister(0x00D3B180u, &m->dialogVisible, 4, "messages.dialogPicture");
+    WindowsNativeCellRegister(0x00E950DCu, &m->popup, 4, "messages.popup");
     m->editorActive = &host->editorActive;
     WindowsGameInputBindSound(host->gameInput, host, &m->sound, &player);
     m->sound.request = &m->soundRequest;
@@ -47,7 +52,7 @@ int32_t WindowsCityMessagesBind(WindowsCityMessages *m,
         .dialogLineCount = &m->dialogLineCount, .dialogLinkState = &m->dialogLinkState,
         .dialogVisible = &m->dialogVisible, .previousWindowId = &m->previousWindow,
         .layouts = (const CityMessageMediaLayout *)(const void *)
-            (host->textCatalog.mediaIndex + 0x20),
+            (host->textCatalog.mediaIndex + 0x18),
         .messages = saved->messages, .shownIndex = saved->shownIndex,
         .event54Popup = &m->popup, .redrawRequested = clock->redraw,
         .currentWindowId = &host->currentWindowId, .richText = richText};
@@ -60,9 +65,10 @@ int32_t WindowsCityMessagesBind(WindowsCityMessages *m,
         .redraw = clock->redraw, .popup = &m->popup, .showVideo = &m->showVideo,
         .currentTick = (const int32_t *)(const void *)&host->gameInput->mouse.currentTime,
         .tooltipId = &m->tooltipId, .tooltipTick = &m->tooltipTick,
-        /* Native MM index 0x00E209A0: 80-byte layouts start after 0x20 bytes. */
+        /* Native MM index 0x00E209A0: the 80-byte layouts start at 0x00E209B8;
+           the media offset 0x00E209F4 is 0x3C into a layout. */
         .layouts = (const CityMessageMediaLayout *)(const void *)
-            (host->textCatalog.mediaIndex + 0x20),
+            (host->textCatalog.mediaIndex + 0x18),
         .strings = (const char *const *)(const void *)host->textCatalog.mediaText,
         .files = &m->files, .dialog = &m->dialog};
     m->warnings = (CityWarningContext){
