@@ -51,6 +51,8 @@ void WindowsSimulationDate(const WindowsSimulation *simulation, int32_t out[4]);
    Returns 0 without a simulation or a bound message channel. */
 /* Diagnostics: flood state, floodplain flag and FloodManagerGetFloodQuality (0x004BD590). */
 void WindowsSimulationDiagnosticFlood(const WindowsSimulation *simulation, int32_t out[3]);
+/* Diagnostics: log each frame time the ticks give to srand (lockstep runs). */
+void WindowsSimulationDiagnosticClockLog(WindowsSimulation *simulation, uint8_t on);
 int32_t WindowsSimulationDiagnosticMessage(WindowsSimulation *simulation,
     int32_t message, uint32_t argument0, uint32_t argument1, uint8_t forcePopup);
 

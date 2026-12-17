@@ -366,6 +366,24 @@ static void ControlCommand(WindowsStartupDispatch *dispatch, char *line)
             WindowsDiagnosticLog(logLine);
             out[-1] = '|';
         }
+    } else if (strcmp(line, "cellhash") == 0) {
+        /* "cellhash IN|OUT": FNV-1a hashes of the native ranges in IN. */
+        char *out = strchr(arg, '|');
+        if (out != NULL) {
+            *out++ = 0;
+            (void)snprintf(logLine, sizeof(logLine), "LostTomb: cellhash %d\n",
+                (int)WindowsNativeCellsHash(arg, out));
+            WindowsDiagnosticLog(logLine);
+            out[-1] = '|';
+        }
+    } else if (strcmp(line, "tick") == 0) {
+        /* "tick N": N simulation ticks 0x004D7090 (diagnostics only). */
+        const int32_t done = WindowsMissionRuntimeDiagnosticTicks(
+            dispatch->missionRuntime, (int32_t)strtol(arg, NULL, 0));
+        (void)snprintf(logLine, sizeof(logLine), "LostTomb: ticks %d\n", (int)done);
+        WindowsDiagnosticLog(logLine);
+        if (startupHost.currentWindowId != dispatch->refresh.currentWindowId)
+            dispatch->refresh.currentWindowId = startupHost.currentWindowId;
     } else if (strcmp(line, "celllist") == 0) {
         /* "celllist OUT": every native range the host can resolve. */
         (void)WindowsNativeCellsList(arg);

@@ -86,6 +86,40 @@ int32_t WindowsNativeCellsDump(const char *listPath, const char *outPath)
     return records;
 }
 
+/* FNV-1a, also computed by the original's agent (pharaoh_runtime_agent.js). */
+static uint32_t Fnv(const uint8_t *data, uint32_t bytes)
+{
+    uint32_t hash = 2166136261u;
+    for (uint32_t i = 0; i < bytes; ++i) hash = (hash ^ data[i]) * 16777619u;
+    return hash;
+}
+
+int32_t WindowsNativeCellsHash(const char *listPath, const char *outPath)
+{
+    FILE *in = NULL, *out = NULL;
+    char line[128];
+    int32_t records = 0;
+    if (fopen_s(&in, listPath, "rb") != 0 || in == NULL) return -1;
+    if (fopen_s(&out, outPath, "wb") != 0 || out == NULL) {
+        fclose(in);
+        return -1;
+    }
+    while (fgets(line, sizeof line, in) != NULL) {
+        char *next = line;
+        const uint32_t address = (uint32_t)strtoul(next, &next, 0);
+        const uint32_t bytes = (uint32_t)strtoul(next, NULL, 0);
+        if (address == 0 || bytes == 0 || bytes > 0x400000u) continue;
+        const uint8_t *const data = WindowsNativeCellResolve(address, bytes);
+        const uint32_t record[4] = {address, bytes, data != NULL,
+            data != NULL ? Fnv(data, bytes) : 0u};
+        fwrite(record, sizeof record, 1, out);
+        ++records;
+    }
+    fclose(in);
+    fclose(out);
+    return records;
+}
+
 int32_t WindowsNativeCellsList(const char *outPath)
 {
     FILE *out = NULL;

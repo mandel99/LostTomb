@@ -23,6 +23,9 @@ int32_t WindowsNativeCellsDump(const char *listPath, const char *outPath);
 
 /* "celllist OUT": lines "address bytes name elementSize" for every saved
    chunk with storage (name "chunkN") and every registered cell. */
+/* "cellhash IN|OUT": like Dump, but each record is u32 address, bytes,
+   found and an FNV-1a hash of the bytes. */
+int32_t WindowsNativeCellsHash(const char *listPath, const char *outPath);
 int32_t WindowsNativeCellsList(const char *outPath);
 
 /* "cellcheck OUT": the registry and the conflicts it finds, as text: two

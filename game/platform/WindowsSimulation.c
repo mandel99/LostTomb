@@ -372,7 +372,6 @@ typedef struct SimulationRuntimeGlobals {
     int32_t undoReady;            /* 0x00BC968C */
     uint32_t eventPopup;          /* 0x00E950DC */
     int32_t serviceDecayCounter; /* 0x00BCA344 */
-    int32_t eventCounters[20];    /* 0x00E95124..0x00E95170 */
     uint8_t tombMaterialRequests[4]; /* 0x006F936C/6F5694/6DEA2C/6E91D4 */
     int32_t mapWidth, mapHeight; /* 0x00BCA2D0/0x00BCA2D4 */
     int32_t wellCount, wellIndex; /* 0x0078D7F0/0x0078D7F4 when not saved */
@@ -408,7 +407,6 @@ typedef struct SimulationRuntimeGlobals {
     uint32_t pavedRefreshPending; /* 0x0077567C */
     uint32_t roadsPlaced;          /* 0x00BC971C */
     uint8_t zeroByte;
-    uint8_t vegetationFound[4];    /* 0x00978D98..0x00978D9B */
     AnimationTickCounters animation; /* 0x00D3B40C..0x00D3B430 */
     uint32_t activeWalkers;        /* 0x00D056F4 */
     int32_t walkerMoveMode;       /* 0x00BCD5E8 */
@@ -427,7 +425,6 @@ typedef struct SimulationRuntimeGlobals {
     uint8_t populationFailure, forceWin; int8_t outcome; /* 0x00EA17FC/0x00E38DD8/0x00E38DD9 */
     uint8_t outcomeFlags[3];
     int32_t outcomeTool, outcomeVideo, victoryAlternate; /* 0x006059E8/0x00F54118/0x00E3907C */
-    int32_t dockWarningTimer;     /* 0x00E9519C, runtime only */
     uint8_t invasionSearchFlag;   /* 0x0078A634, outside the saved chunk */
     int32_t currentEventIndex;    /* 0x005D9A40, native initial -1 */
     int32_t cultureLowest, cultureLowestIndex, cultureBonus; /* 0x005C9348/0x00705738/0x00705734 */
@@ -452,9 +449,7 @@ typedef struct SimulationRuntimeGlobals {
     int32_t workshopGold[2];            /* gold delivered/total; Ptah never adds gold */
     int32_t rangedTargetX, rangedTargetY; /* 0x00D3B4E4/0x00D3B4E0 soldier scratch */
     int32_t rangedLimit;                /* 0x00BCD5EC */
-    int32_t weightedRouteCount;        /* 0x00EADFD8, weighted route searches */
     int32_t armyTotals[4];              /* copy of 0x00D05630..0x00D0563C for 0x004B8CF0 */
-    int32_t soldierStrengthTicks;      /* 0x00D0562C */
     int32_t legionMoveOffsets[16];     /* 0x00BCA360 */
     int32_t legionResultX, legionResultY; /* 0x00BCB9A8/0x00BCB9A4 */
     uint32_t walkerSoundEnabled;       /* closed gate while the walker catalog is not loaded */
@@ -495,7 +490,6 @@ struct WindowsSimulation {
     WalkerCreateContext walkerCreate;
     /* 0x00D05640 + 4 * slot: each counter is its own saved DWORD chunk. */
     int32_t *nameSlots[WalkerNameCounterCount];
-    WalkerNameCounters nameCounters;
     int namesOk;
     WindowsCityMessages messages;
     /* The city input's ship selection, NULL until it is bound. */
@@ -542,7 +536,6 @@ struct WindowsSimulation {
     const TradePrice *tradePrices;         /* 0x005D2C48 */
     TraderWalkerLive trader;                /* types 19 and 58 */
     WaterTargetContext shipWater;          /* 0x004808A0, 0x004809B0 */
-    int32_t shipBlockedMessages;                 /* 0x00E95184 */
     TradeShipLive tradeShip;               /* type 20 */
     ImportYardContext importYard;          /* 0x00445670 */
     ImportYardOperations importYardOps;
@@ -805,10 +798,11 @@ struct WindowsSimulation {
     const uint32_t *interestRate;
     CrtRandom *random;
     uint32_t *fireSpreadDirection;
-    int16_t houseIds[BuildingRecordCount];
     int32_t houseCount, houseIndex;
     uint64_t unboundTick, unboundDay;
     uint32_t unboundCallbacks;
+    uint8_t logClock; /* diagnostics: log each frame time given to srand */
+    int32_t routeMark; /* diagnostics: route count before the last building */
     /* Contexts of 0x0040A160, rebuilt by WindowsSimulationBindAdvisors. */
     CityTaxContext advisorTaxes;
     AdvisorFinanceContext advisorFinance;
@@ -823,6 +817,13 @@ struct WindowsSimulation {
 static void *Saved(const WindowsSimulation *s, enum SavedChunk chunk)
 {
     return s->saved->destinations[chunk];
+}
+
+/* 0x00978D98..0x00978D9B: the last four bytes of the saved vegetation rates
+   0x00978D88. */
+static uint8_t *VegetationFound(const WindowsSimulation *s, int32_t index)
+{
+    return (uint8_t *)Saved(s, ChunkVegetationRates) + 16 + index;
 }
 
 /* Native 0x005DA44C: nine (labor category, priority weight) pairs. */
@@ -1133,8 +1134,6 @@ static int TutorialReady(WindowsSimulation *s)
 
 /* ---- criminals 0x00469B90 ---- */
 
-static void NamesLoad(WindowsSimulation *s);
-static void NamesStore(WindowsSimulation *s);
 
 static void CriminalSelectText(void *data, int32_t group, int32_t entry)
 {
@@ -1168,24 +1167,8 @@ static int32_t CreateWalker(void *data, uint8_t owner, int32_t type, int32_t x, 
 {
     WindowsSimulation *s = data;
     int32_t id;
-    NamesLoad(s);
     id = WalkerCreate(&s->walkerCreate, owner, type, x, y, direction);
-    NamesStore(s);
     return id;
-}
-
-/* Gather the separately saved walker name counters before a step that may
-   create walkers, and scatter them back afterwards. */
-static void NamesLoad(WindowsSimulation *s)
-{
-    for (int32_t i = 0; i < WalkerNameCounterCount; ++i)
-        s->nameCounters.bySlot[i] = *s->nameSlots[i];
-}
-
-static void NamesStore(WindowsSimulation *s)
-{
-    for (int32_t i = 0; i < WalkerNameCounterCount; ++i)
-        *s->nameSlots[i] = s->nameCounters.bySlot[i];
 }
 
 static int32_t HighestBuilding(WindowsSimulation *s)
@@ -1381,7 +1364,7 @@ static void SentimentPostWarning(void *data,int32_t message,int32_t a,int32_t b)
 
 static int FestivalMonthStep(WindowsSimulation *s)
 {
-    int32_t counters[18],*counterSlots[18],activeCounts[237];
+    int32_t *counters,activeCounts[237];
     RoadAccessContext *road=s->lifecycle.roadAccess;
     if(!s->messagesBound||!s->namesOk||s->tick.currentPlayer==NULL||
        s->lifecycle.highestBuildingId==NULL||road==NULL||road->ringOffsets==NULL||
@@ -1392,11 +1375,9 @@ static int FestivalMonthStep(WindowsSimulation *s)
        s->walkerCreate.random==NULL||s->walkerCreate.tileChain==NULL||
        s->walkerCreate.createdSequence==NULL||s->walkerCreate.highestWalkerId==NULL)
         return 0;
-    for(int32_t i=0;i<18;i++){
-        counterSlots[i]=SavedSceneNameCounter(s->saved, 23u + (uint32_t)i);
-        if(counterSlots[i]==NULL)return 0;
-        counters[i]=*counterSlots[i];
-    }
+    /* Slots 23..40 of the one name counter array 0x00D05640. */
+    counters=SavedSceneNameCounter(s->saved, 23u);
+    if(counters==NULL)return 0;
     FestivalActiveCounts(s->saved->view.buildings,*s->lifecycle.highestBuildingId,
         activeCounts);
     GodEffectContext c={
@@ -1408,10 +1389,7 @@ static int FestivalMonthStep(WindowsSimulation *s)
         .roadAccess=road,.messages=&s->messages.publish,.event54Popup=&s->g.eventPopup,
         .activeBuildingCounts=activeCounts,.celebrantPercent=festivalPercent,
         .celebrantTypes=festivalTypes,.celebrantCounters=counters};
-    NamesLoad(s);
     ReligionManagerFestivalMonthlyUpdate(&c);
-    NamesStore(s);
-    for(int32_t i=0;i<18;i++)*counterSlots[i]=counters[i];
     return 1;
 }
 
@@ -1443,9 +1421,7 @@ static int LocustEventStep(WindowsSimulation *s)
         .tileChain=&s->tileChain,.sound=&s->host->sound.state,
         .soundOps=&s->host->sound.streamOperations,.userData=s,
         .previousFloodMonth=LocustPreviousFloodMonth};
-    NamesLoad(s);
     LocustEventStartLive(&c);
-    NamesStore(s);
     return 1;
 }
 
@@ -1936,7 +1912,7 @@ static int TradersStep(WindowsSimulation *s)
         .populationMarker = (const int32_t *)(const void *)
             &MissionSceneCounts(s->scene)->servicesTotal[19], /* 0x0078D728 */
         .cities = s->saved->view.empireCities, .tradeFees = limits,
-        .dockCount = docks, .dockWarningTimer = &s->g.dockWarningTimer,
+        .dockCount = docks, .dockWarningTimer = &((int32_t *)Saved(s, ChunkMessageCounts))[10], /* 0x00E9519C */
         .eventPopup = &s->g.eventPopup, .riverEntryX = river, .riverEntryY = river + 1,
         .walkers = s->saved->view.walkers};
     const TraderSpawnOperations o = {.userData = s, .countLuxuryKinds = TraderLuxury,
@@ -2028,7 +2004,7 @@ typedef struct GodEffectBinding {
     CityUndoStorageContext storage;
     WorkshopInputState workshop;
     BastBlessingState bast;
-    int32_t counters[18], *counterSlots[18], activeCounts[237];
+    int32_t activeCounts[237];
 } GodEffectBinding;
 
 static void GodDebugOutput(void *data, const char *text)
@@ -2051,11 +2027,7 @@ static int GodEffectsBind(WindowsSimulation *s, GodEffectBinding *b)
         resources == NULL || counts == NULL || s->random == NULL ||
         s->animalSearch.tileFlags == NULL || s->host->spriteTags == NULL)
         return 0;
-    for (int32_t i = 0; i < 18; i++) {
-        b->counterSlots[i] = SavedSceneNameCounter(s->saved, 23u + (uint32_t)i);
-        if (b->counterSlots[i] == NULL) return 0;
-        b->counters[i] = *b->counterSlots[i];
-    }
+    if (SavedSceneNameCounter(s->saved, 23u) == NULL) return 0;
     FestivalActiveCounts(s->saved->view.buildings, *s->lifecycle.highestBuildingId,
         b->activeCounts);
     memset(&score, 0, sizeof score);
@@ -2125,7 +2097,7 @@ static int GodEffectsBind(WindowsSimulation *s, GodEffectBinding *b)
         .workshopState = &b->workshop, .bast = &b->bast, .tileChain = &s->tileChain,
         .roadAccess = road, .activeBuildingCounts = b->activeCounts,
         .celebrantPercent = festivalPercent, .celebrantTypes = festivalTypes,
-        .celebrantCounters = b->counters,
+        .celebrantCounters = SavedSceneNameCounter(s->saved, 23u), /* slots 23..40 */
         .pyramidHurryFlag = (uint8_t *)&s->saved->pyramidSpeedupActive, /* 0x00EAAF5C */
         .pyramidHurryParts = Saved(s, ChunkPyramidSpeedupCountdown)};
     const GodEffectContext *c = &b->c;
@@ -2147,12 +2119,6 @@ static int GodEffectsBind(WindowsSimulation *s, GodEffectBinding *b)
     return 1;
 }
 
-static void GodEffectsStore(WindowsSimulation *s, GodEffectBinding *b)
-{
-    for (int32_t i = 0; i < 18; i++) *b->counterSlots[i] = b->counters[i];
-    (void)s;
-}
-
 static void InvasionPostMessage(void *data, int32_t message, int32_t a, int32_t b,
     int32_t parameters, int32_t force);
 
@@ -2163,10 +2129,7 @@ static void DiseaseInfect(void *data, int32_t building)
     GodEffectBinding b;
     if (s->activeGods != NULL) { HousePlagueClear(&s->activeGods->c, building); return; }
     if (!GodEffectsBind(s, &b)) { s->unboundCallbacks |= MissingGodEffect; return; }
-    NamesLoad(s);
     HousePlagueClear(&b.c, building);
-    NamesStore(s);
-    GodEffectsStore(s, &b);
 }
 
 static void DiseasePublish(void *data, int32_t message, int32_t buildingType,
@@ -2227,14 +2190,11 @@ static int HealthStep(WindowsSimulation *s)
         c.house = &s->health; c.disease = &s->disease; c.gods = &b.c;
         c.random = &s->host->gameRandomGenerator;
         c.postMessage = HealthPostMessage; c.divideFault = HealthDivideFault;
-        NamesLoad(s);
         s->activeGods = &b;
     }
     CityHealthUpdateRatingLive(&c);
     if (!fixed) {
         s->activeGods = NULL;
-        NamesStore(s);
-        GodEffectsStore(s, &b);
     }
     return 1;
 }
@@ -2248,10 +2208,7 @@ int WindowsSimulationGodEffect(WindowsSimulation *s, int32_t god,
         if (s != NULL) s->unboundCallbacks |= MissingGodEffect;
         return 0;
     }
-    NamesLoad(s);
     ReligionManagerCheckBlessingWrathTrigger(&b.c, god, forced);
-    NamesStore(s);
-    GodEffectsStore(s, &b);
     return 1;
 }
 
@@ -2286,10 +2243,7 @@ static void CheatFrogs(void *data, int32_t strength) /* 0x004E70B0 */
     WindowsSimulation *s = data;
     GodEffectBinding b;
     if (!GodEffectsBind(s, &b)) { s->unboundCallbacks |= MissingGodEffect; return; }
-    NamesLoad(s);
     FrogPlague(&b.c, strength);
-    NamesStore(s);
-    GodEffectsStore(s, &b);
 }
 
 static void CheatHailstorm(void *data) /* 0x004E6ED0 */
@@ -2297,10 +2251,7 @@ static void CheatHailstorm(void *data) /* 0x004E6ED0 */
     WindowsSimulation *s = data;
     GodEffectBinding b;
     if (!GodEffectsBind(s, &b)) { s->unboundCallbacks |= MissingGodEffect; return; }
-    NamesLoad(s);
     Hailstorm(&b.c);
-    NamesStore(s);
-    GodEffectsStore(s, &b);
 }
 
 static void CheatHealthSweep(void *data, int32_t rate) /* 0x004E7200 */
@@ -2325,9 +2276,7 @@ static void CheatCriminals(void *data, int32_t count) /* 0x00469C60 */
         s->unboundCallbacks |= MissingGodEffect;
         return;
     }
-    NamesLoad(s);
     CriminalsSpawnWorst(&s->criminals, count);
-    NamesStore(s);
 }
 
 static uint8_t CheatEffectEligible(void *data, int32_t building) /* 0x004E7C90 */
@@ -2353,10 +2302,7 @@ static void CheatSpawnEffect(void *data, int32_t effect) /* 0x004E7AC0 */
         .buildings = s->saved->view.buildings, .random = &s->host->gameRandomGenerator,
         .road = MissionSceneAccessMap(s->scene), .create = &s->walkerCreate,
         .god = &b.c, .user = s, .eligible = CheatEffectEligible};
-    NamesLoad(s);
     EffectSpawnLive(&c, effect);
-    NamesStore(s);
-    GodEffectsStore(s, &b);
 }
 
 /* Ancient Astronauts 0x0041CC80: two months of pyramid work when the most
@@ -2369,7 +2315,6 @@ int WindowsSimulationAncientAstronauts(WindowsSimulation *s)
         return 0;
     }
     if (PyramidProgressBand(&b.c) != 0) MonumentHurryWork(&b.c, 2);
-    GodEffectsStore(s, &b);
     return 1;
 }
 
@@ -2503,7 +2448,7 @@ static void DayStep(void *data, DayTickStep step)
         return;
     }
     case DayStepMessageDelays:
-        NativePositiveCountersDecrement(s->g.eventCounters);
+        NativePositiveCountersDecrement(Saved(s, ChunkMessageDelays)); /* 0x00E95124 */
         return;
     case DayStepSurvivalCountdown:
         ActiveCounterStep(s);
@@ -2741,7 +2686,7 @@ static int32_t VegetationRoute(void *data, int32_t x, int32_t y, const int32_t *
 static int LifecycleBoundOk(const WindowsSimulation *s);
 static int HouseBoundOk(const WindowsSimulation *s);
 
-static void HostTickStep(void *data, TickStep step)
+static void HostTickStepRun(void *data, TickStep step)
 {
     WindowsSimulation *s = data;
     BuildingRecord *buildings = s->saved->view.buildings;
@@ -2786,9 +2731,7 @@ static void HostTickStep(void *data, TickStep step)
     case TickStepOvercrowding:
         if (s->displaced.randomPool == NULL || s->displaced.randomPoolIndex == NULL
                 || s->displaced.mapOrigin == NULL || s->walkerCreate.walkers == NULL) break;
-        NamesLoad(s);
         PopulationManagerHandleHouseOverpopulation(&s->migration);
-        NamesStore(s);
         return;
     case TickStepMigration:
         if (!s->messagesBound || s->migration.populationMilestones == NULL
@@ -2798,9 +2741,7 @@ static void HostTickStep(void *data, TickStep step)
                 || s->migrationWarnings.editorActive == NULL
                 || s->migrationWarnings.scenarioMode == NULL
                 || s->migrationWarnings.warnings == NULL) break;
-        NamesLoad(s);
         PopulationManagerMonthlyUpdate(&s->migration);
-        NamesStore(s);
         return;
     case TickStepWaterAccess:
         CityUpdateWaterAccess(&s->lifecycle);
@@ -2846,21 +2787,15 @@ static void HostTickStep(void *data, TickStep step)
         return;
     case TickStepLifecycle:
         if (!TutorialReady(s) || !LifecycleBoundOk(s)) break;
-        NamesLoad(s);
         BuildingUpdateLifecycle(&s->lifecycle);
-        NamesStore(s);
         return;
     case TickStepFireDamage:
         if (!TutorialReady(s) || !LifecycleBoundOk(s)) break;
-        NamesLoad(s);
         BuildingUpdateRisks(&s->lifecycle);
-        NamesStore(s);
         return;
     case TickStepBurningRuins:
         if (!TutorialReady(s) || !LifecycleBoundOk(s)) break;
-        NamesLoad(s);
         FireManagerProcessBurningBuildings(&s->lifecycle);
-        NamesStore(s);
         return;
     case TickStepHouseEvolve:
         if (!TutorialReady(s) || !HouseBoundOk(s)) break;
@@ -2938,7 +2873,7 @@ static void HostTickStep(void *data, TickStep step)
     s->unboundTick |= 1ull << (uint32_t)step;
 }
 
-static void TickGods(void *data, int32_t flag)
+static void TickGodsRun(void *data, int32_t flag)
 {
     GodsMoodStep(data, flag);
 }
@@ -2946,7 +2881,7 @@ static void TickGods(void *data, int32_t flag)
 static int ArmyBind(WindowsSimulation *s);
 static void WalkerSoundRefresh(WindowsSimulation *s);
 
-static void TickArmies(void *data, int32_t second)
+static void TickArmiesRun(void *data, int32_t second)
 {
     WindowsSimulation *s = data;
     WalkerSoundRefresh(s);
@@ -2957,7 +2892,7 @@ static void TickArmies(void *data, int32_t second)
     ArmyUpdateAll(&s->army, second);
 }
 
-static int32_t TickGroup(void *data, int32_t value)
+static int32_t TickGroupRun(void *data, int32_t value)
 {
     return BuildingGroupIndex(
         ((WindowsSimulation *)data)->saved->view.buildings, value);
@@ -3123,7 +3058,7 @@ static void NativeCity(void *data)
     CityTickPhase(&s->tick, &s->tickOps);
 }
 
-static void NativeFloods(void *data)
+static void NativeFloodsRun(void *data)
 {
     WindowsSimulation *s = data;
     /* Flooded farms are redrawn through the mission renderer (first frame: unset). */
@@ -3132,12 +3067,55 @@ static void NativeFloods(void *data)
     FloodSeasonUpdateLive(&s->floodSeason);
 }
 
-static void NativeWalkers(void *data)
+static void NativeWalkersRun(void *data)
 {
     WindowsSimulation *s = data;
     if (!LifecycleBoundOk(s) || s->walkerCycle.profile->getTickCount == NULL) return;
     WalkerUpdateCycleLive(&s->walkerCycle);
 }
+
+/* Diagnostics (lockstep runs only): the route searches 0x00EADFD4 each tick
+   part ran, so a differing count points at its part. */
+static void RouteCountLog(const WindowsSimulation *s, const char *part, int32_t id,
+    int32_t before)
+{
+    const int32_t *count = Saved((WindowsSimulation *)(uintptr_t)s, ChunkRouteSearchCount);
+    char line[80];
+    if (!s->logClock || count == NULL || *count == before) return;
+    (void)snprintf(line, sizeof line, "LostTomb: routes %s %d +%d\n", part, (int)id,
+        (int)(*count - before));
+    WindowsDiagnosticLog(line);
+}
+static int32_t RouteCount(const WindowsSimulation *s)
+{
+    const int32_t *count = Saved((WindowsSimulation *)(uintptr_t)s, ChunkRouteSearchCount);
+    return count != NULL ? *count : 0;
+}
+static void GenRouteLog(void *data, int32_t id)
+{
+    WindowsSimulation *const s = data;
+    const int32_t now = RouteCount(s);
+    if (s->logClock && now != s->routeMark) {
+        char line[80];
+        (void)snprintf(line, sizeof line, "LostTomb: routes building %d type %d +%d\n",
+            (int)id, (int)s->saved->view.buildings[id].buildingType, (int)(now - s->routeMark));
+        WindowsDiagnosticLog(line);
+    }
+    s->routeMark = now;
+}
+static void HostTickStep(void *data, TickStep step)
+{ const int32_t b = RouteCount(data); ((WindowsSimulation *)data)->routeMark = b; HostTickStepRun(data, step); RouteCountLog(data, "step", (int32_t)step, b); }
+static void TickGods(void *data, int32_t flag)
+{ const int32_t b = RouteCount(data); TickGodsRun(data, flag); RouteCountLog(data, "gods", flag, b); }
+static void TickArmies(void *data, int32_t second)
+{ const int32_t b = RouteCount(data); TickArmiesRun(data, second); RouteCountLog(data, "armies", second, b); }
+static int32_t TickGroup(void *data, int32_t value)
+{ const int32_t b = RouteCount(data); const int32_t r = TickGroupRun(data, value); RouteCountLog(data, "group", value, b); return r; }
+static void NativeFloods(void *data)
+{ const int32_t b = RouteCount(data); NativeFloodsRun(data); RouteCountLog(data, "floods", 0, b); }
+static void NativeWalkers(void *data)
+{ const int32_t b = RouteCount(data); NativeWalkersRun(data); RouteCountLog(data, "walkers", 0, b); }
+
 
 /* 0x0041FF60: animate the workers' spots on every monument. The completion
    check 0x0046F200 is a separate step of the city tick phase. */
@@ -3519,8 +3497,16 @@ static void HerdReact(void *data, int32_t walker)
 static uint32_t HerdMilliseconds(void *data)
 {
     /* The host samples timeGetTime once per frame. */
-    return *(const uint32_t *)(const void *)
-        &((WindowsSimulation *)data)->host->gameInput->mouse.currentTime;
+    const WindowsSimulation *const s = data;
+    const uint32_t now = *(const uint32_t *)(const void *)
+        &s->host->gameInput->mouse.currentTime;
+    if (s->logClock) {
+        /* Its only users seed rand() 0x0056233E with it. */
+        char line[48];
+        (void)snprintf(line, sizeof line, "LostTomb: tick srand 0x%08X\n", (unsigned)now);
+        WindowsDiagnosticLog(line);
+    }
+    return now;
 }
 
 static uint8_t HerdMeetingTile(void *data, int32_t x, int32_t y, int32_t toX, int32_t toY,
@@ -4395,7 +4381,7 @@ static void BindGatherers(WindowsSimulation *s, const int32_t (*groups)[2])
     const int32_t *blocked = Saved(s, ChunkSweepCountdown); /* 0x0078D7B0 */
     if (s->walkerCreate.ferryQueues == NULL || blocked == NULL) return;
     s->terrainTargets = (TerrainTargetSearch){
-        .reedsFound = &s->g.vegetationFound[2], .treesFound = &s->g.vegetationFound[0],
+        .reedsFound = VegetationFound(s, 2), .treesFound = VegetationFound(s, 0),
         .rowLeft = surface->rowXStart, .rowRight = surface->rowXEnd,
         .rowStart = (const uint32_t *)(const void *)surface->rowStartOffset,
         .origin = &geometry->gridStart, .mapWidth = &s->g.mapWidth,
@@ -5056,7 +5042,7 @@ static void Bind(WindowsSimulation *s)
         .ferryQueues=(const FerryQueueRecord *)Saved(s, ChunkFerryQueues),
         .groupChildren=(const GroupChildrenRecord *)Saved(s, ChunkFerryPaths),
         .formations=Saved(s, ChunkFormations),
-        .nameCounters=&s->nameCounters,
+        .nameCounters=(WalkerNameCounters *)(void *)SavedSceneNameCounter(s->saved, 0),
         .random=s->random,.tileChain=&s->tileChain,
         .traderRecords=Saved(s, ChunkTradeBoats),
         .nextTraderRecord=Saved(s, ChunkNextTradeBoat),
@@ -5309,8 +5295,8 @@ static void Bind(WindowsSimulation *s)
             l->lastFireMessageTick=MissionSceneMessages(s->scene)->fireLastTime;
             l->lastCollapseMessageTick=MissionSceneMessages(s->scene)->collapseLastTime;
             l->messageFlag=MissionSceneMessages(s->scene)->postedOnce;
-            l->fireMessageCooldown=&s->g.eventCounters[1];     /* 0x00E95128 */
-            l->collapseMessageCooldown=&s->g.eventCounters[2]; /* 0x00E9512C */
+            l->fireMessageCooldown=&((int32_t *)Saved(s, ChunkMessageDelays))[1];     /* 0x00E95128 */
+            l->collapseMessageCooldown=&((int32_t *)Saved(s, ChunkMessageDelays))[2]; /* 0x00E9512C */
             l->fireCount=(int32_t *)Saved(s, ChunkMessageCounts) + 1;
             l->collapseCount=(int32_t *)Saved(s, ChunkMessageCounts) + 2;
         }
@@ -5371,14 +5357,17 @@ static void Bind(WindowsSimulation *s)
         .cities=v->players,.currentPlayer=currentPlayer,
         .labor=&s->labor,.scenarioStartYear=&s->saved->view.metadata->startYear,
         .currentYear=Saved(s, ChunkYear),
-        .workersMessageDelay=&s->g.eventCounters[8], /* 0x00E95144 */
+        .workersMessageDelay=&((int32_t *)Saved(s, ChunkMessageDelays))[8], /* 0x00E95144 */
         .messages=&s->messages.publish};
     s->migration.buildings=v->buildings;
     s->migration.highestBuildingId=s->lifecycle.highestBuildingId;
     s->migration.cities=v->players;
     s->migration.currentPlayer=currentPlayer;
     s->migration.houseModels=s->host->houseModels;
-    s->migration.houseIds=s->houseIds;
+    /* 0x0078E178: native's one 4000-entry list, shared by the house rebuild
+       0x004583F0, migration, the frog plague and the water lift rebuild
+       0x004555D0, and saved as ChunkWaterLiftList. */
+    s->migration.houseIds=Saved(s, ChunkWaterLiftList);
     s->migration.houseCount=&s->houseCount;
     s->migration.houseIndex=&s->houseIndex;
     s->migration.walkerCreate=&s->walkerCreate;
@@ -5432,7 +5421,7 @@ static void Bind(WindowsSimulation *s)
             .distance=search->distance,.queue=search->queueItems,
             .source=&s->g.routeSource,.queueTail=&s->g.routeTail,.queueHead=&s->g.routeHead,
             .searchCount=Saved(s, ChunkRouteSearchCount),
-            .weightedCount=&s->g.weightedRouteCount,
+            .weightedCount=Saved(s, ChunkWeightedRouteCount), /* 0x00EADFD8 */
             .landRoutes=(const int8_t *)(const void *)routing->citizen,        /* 0x00EE0C50 */
             .citizenRoutes=(const int8_t *)(const void *)routing->noncitizen,  /* 0x00EC7630 */
             .buildingGrid=v->buildingIds,.gridOrigin=&geometry->gridStart,
@@ -5476,8 +5465,8 @@ static void Bind(WindowsSimulation *s)
             .rowCount=&s->g.mapHeight,.rowTile=surface->rowStartOffset,
             .rowBegin=surface->rowXStart,.rowEnd=surface->rowXEnd,
             .terrain=v->terrain,.growth=v->variationTag /* 0x00A43EAC */,.candidateTiles=s->g.candidateTiles,
-            .waterFound=&s->g.vegetationFound[0],.waterPresent=&s->g.vegetationFound[1],
-            .landFound=&s->g.vegetationFound[2],.landPresent=&s->g.vegetationFound[3],
+            .waterFound=VegetationFound(s, 0),.waterPresent=VegetationFound(s, 1),
+            .landFound=VegetationFound(s, 2),.landPresent=VegetationFound(s, 3),
             .landBase=rates,.waterBase=rates!=NULL?rates+1:NULL,
             .landExtra=rates!=NULL?rates+2:NULL,.waterExtra=rates!=NULL?rates+3:NULL,
             .buildings=v->buildings,.highestBuilding=s->lifecycle.highestBuildingId,
@@ -5740,6 +5729,11 @@ uint64_t WindowsSimulationUnboundDaySteps(const WindowsSimulation *simulation)
 uint32_t WindowsSimulationUnboundCallbacks(const WindowsSimulation *simulation)
 {
     return simulation != NULL ? simulation->unboundCallbacks : 0;
+}
+
+void WindowsSimulationDiagnosticClockLog(WindowsSimulation *simulation, uint8_t on)
+{
+    if (simulation != NULL) simulation->logClock = on;
 }
 
 int32_t WindowsSimulationDiagnosticMessage(WindowsSimulation *simulation,
@@ -6364,7 +6358,7 @@ static int ArmyBind(WindowsSimulation *s)
         .invasionSearchFlag = &s->g.invasionSearchFlag,
         .currentEventIndex = &s->g.currentEventIndex,
         .players = v->players, .currentPlayer = current,
-        .formationTotals = s->g.armyTotals, .soldierStrengthTicks = &s->g.soldierStrengthTicks,
+        .formationTotals = s->g.armyTotals, .soldierStrengthTicks = Saved(s, ChunkSoldierStrengthTicks), /* 0x00D0562C */
         .mapResultX = ResultCellX(s), .mapResultY = ResultCellY(s),
         .moveResultX = &s->g.legionResultX, .moveResultY = &s->g.legionResultY,
         .regroupOffsets = armyRegroupOffsets, .routing = &s->landRouting,
@@ -6831,9 +6825,7 @@ int WindowsSimulationHippoStomp(WindowsSimulation *s,
         .userData = s, .allocate = HerdAllocate, .terrainAllowed = HerdTerrainAllowed,
         .create = HerdCreate, .searchTarget = AnimalSearchTarget};
     if (c.formations == NULL) return 0;
-    NamesLoad(s);
     CheatHippoStomp(&c);
-    NamesStore(s);
     return 1;
 }
 
@@ -6913,9 +6905,7 @@ int32_t WindowsSimulationMapLoadStep(WindowsSimulation *s,
             .create = &s->walkerCreate, .crtRandom = s->random, .walkers = v->walkers};
         if (!WalkerCreateReady(s) || c.spawnX == NULL || c.spawnY == NULL ||
             s->random == NULL) return 0;
-        NamesLoad(s);
         FloodSpawnWalkers(&c);
-        NamesStore(s);
         return 1;
     }
     case FunctionHerdsInitializeLive: {
@@ -6936,9 +6926,7 @@ int32_t WindowsSimulationMapLoadStep(WindowsSimulation *s,
             c.shortX == NULL || c.shortY == NULL || c.wideX == NULL ||
             c.wideY == NULL || c.formations == NULL ||
             s->animalTerrain.modeAllowed == NULL) return 0;
-        NamesLoad(s);
         HerdsInitializeLive(&c);
-        NamesStore(s);
         return 1;
     }
     case FunctionNativeSettlementsBuild: {
@@ -6998,9 +6986,7 @@ int32_t WindowsSimulationEditorDeleteBuilding(WindowsSimulation *s,
     int32_t building)
 {
     if (s == NULL || s->saved == NULL || !LifecycleBoundOk(s)) return 0;
-    NamesLoad(s);
     BuildingDelete(&s->lifecycle, building); /* 0x0046AC10 */
-    NamesStore(s);
     return 1;
 }
 
@@ -7040,9 +7026,7 @@ int32_t WindowsSimulationSetRiverEntry(WindowsSimulation *s,
         .create = &s->walkerCreate, .lifecycle = &s->lifecycle,
         .walkers = s->saved->view.walkers};
     if (c.scenarioFlag == NULL || c.spawnX == NULL || c.spawnY == NULL) return 0;
-    NamesLoad(s);
     FloodSpawnEffectsLive(&c, x, y, generate);
-    NamesStore(s);
     return 1;
 }
 
@@ -7171,7 +7155,7 @@ static void InvasionName(void *data, int32_t walker) /* 0x004B5AF0 */
 {
     WindowsSimulation *s = data;
     WalkerNameSet(s->saved->view.walkers,
-        Saved(s, ChunkFormations), &s->nameCounters, walker);
+        Saved(s, ChunkFormations), s->walkerCreate.nameCounters, walker);
 }
 static void InvasionCombat(void *data, int32_t walker) /* 0x00446650 */
 {
@@ -7247,9 +7231,7 @@ static int32_t HostInvasionLaunch(void *data, int32_t kind, int32_t size, int32_
         s->unboundCallbacks |= MissingInvasion;
         return 0;
     }
-    NamesLoad(s);
     tile = InvasionLaunch(&c, &o, kind, size, point, target, event);
-    NamesStore(s);
     {
         char line[96];
         (void)snprintf(line, sizeof line, "LostTomb: invasion kind %d size %d point %d -> tile %d\n",
@@ -7810,7 +7792,7 @@ static void BindTradeShip(WindowsSimulation *s, const int32_t (*groups)[2])
         .currentWalker = s->walkerCycle.currentWalker,
         .resultX = surface->areaX, .resultY = surface->areaY, .walkerHeads = v->walkerIds,
         .riverExitX = SCENARIO_CELL(s, riverExitX), .riverExitY = SCENARIO_CELL(s, riverExitY),
-        .eventPopup = &s->g.eventPopup, .blockedMessages = &s->shipBlockedMessages,
+        .eventPopup = &s->g.eventPopup, .blockedMessages = &((int32_t *)Saved(s, ChunkMessageCounts))[4], /* 0x00E95184 */
         .orientation = surface->orientation, .imageDirection = &s->g.walkerDirection,
         .imageGroups = groups,
         .walkerTypes = s->host->figureModels,
@@ -8814,8 +8796,8 @@ static void BindWalkerGeneration(WindowsSimulation *s, const int32_t (*groups)[2
         .missionId = &s->host->settings.missionId, .tutorialMission = &genTutorialMission,
         .tutorialBlocked = s->tutorial.flags + 12, .tutorialReady = s->tutorial.flags + 11,
         .tutorialCounter = Saved(s, ChunkTutorialCounter),
-        .treesFound = &s->g.vegetationFound[0], /* 0x00978D98 */
-        .reedsFound = &s->g.vegetationFound[2], /* 0x00978D9A */
+        .treesFound = VegetationFound(s, 0), /* 0x00978D98 */
+        .reedsFound = VegetationFound(s, 2), /* 0x00978D9A */
         .random = &s->host->gameRandomGenerator,
         .freeBoats = MissionSceneCheatAllowAll(s->scene), /* 0x00605A0C */
         .walkerTypes = s->host->figureModels, /* 0x00709648 */
@@ -8837,6 +8819,7 @@ static void BindWalkerGeneration(WindowsSimulation *s, const int32_t (*groups)[2
         .storageSend = GenStorageSend, .yardAmount = CartStorageAmount,
         .storageRemove = GenStorageRemove, .storageCount = GenStorageCount,
         .storageChoose = GenStorageChoose, .user = s, .timeGetTime = GenTime,
+        .afterBuilding = GenRouteLog,
         .produced = GenProduced, .startProduction = GenStartProduction,
         .nativeCrops = GenNativeCrops, .recruitType = GenRecruitType,
         .recruitSoldier = GenRecruitSoldier};
@@ -10833,7 +10816,6 @@ static int32_t EventsGiftCapacity(void *data, uint32_t player, int32_t resource)
     int32_t room;
     if (!GodEffectsBind(s, &b)) { s->unboundCallbacks |= MissingGodEffect; return 0; }
     room = CityUndoProbeStoreCapacity(&b.storage, (int32_t)player, resource);
-    GodEffectsStore(s, &b);
     return room;
 }
 static int32_t EventsGiftStore(void *data, int32_t resource, int32_t amount, int32_t flags) /* 0x0045AFE0 */
@@ -10843,7 +10825,6 @@ static int32_t EventsGiftStore(void *data, int32_t resource, int32_t amount, int
     int32_t stored;
     if (!GodEffectsBind(s, &b)) { s->unboundCallbacks |= MissingGodEffect; return 0; }
     stored = CityUndoStoreAnywhere(&b.storage, resource, amount, (uint8_t)flags);
-    GodEffectsStore(s, &b);
     return stored;
 }
 static void EventsGiftPost(void *data, int32_t message, int32_t id, EventMessagePayload *p)

@@ -51,6 +51,9 @@ typedef struct MissionSceneInputs {
     BriefingState *briefing;
     uint8_t *windowId,*redrawRequested;
     uint8_t *gamePaused; /* the host's 0x00E38E60 pause byte; NULL keeps a scene cell */
+    /* The live generator's seeds 0x00D3B384 and 0x00D3B380. Native saves and
+       loads them in place as ChunkRandomFirst/Second; NULL keeps chunk cells. */
+    uint32_t *randomSeed1, *randomSeed2;
     const TextCatalog *text;
     const FileReadPartContext *packageFiles;
     SavedSceneReaderInputs reader;

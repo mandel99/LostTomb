@@ -53,6 +53,9 @@ typedef struct SavedSceneStorage {
     MissionRecordsState missionRecords;
     /* Derived native global not serialized in the 181 payload slots. */
     uint8_t pyramidSpeedupActive;
+    /* 0x00D05640: the 41 walker name counters, slot i at +4 i, saved as 41
+       separate chunks that all point here. */
+    int32_t walkerNames[41];
     MonumentSceneData monumentData;
 } SavedSceneStorage;
 

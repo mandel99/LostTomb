@@ -76,6 +76,7 @@ typedef struct WalkerGenerationLiveState {
     void (*storageChoose)(void *,int32_t,int32_t,int32_t,uint8_t *,uint8_t *,uint32_t *); /* 0x004611D0 */
     void *user;
     uint32_t (*timeGetTime)(void *); /* IAT 0x0056F22C */
+    void (*afterBuilding)(void *, int32_t id); /* diagnostics only; may be NULL */
     /* Existing industry clean owner uses a separate compact view; integration
        adapters bind 00455BF0/00455C30 with native building IDs. */
     int32_t (*produced)(void *,int32_t); /* 0x00455BF0 */

@@ -25,6 +25,12 @@ Step lines (``#`` starts a comment):
     note TEXT               copy TEXT into the report
     orig ...                run the rest of the line on the original only
     restored ...            run the rest of the line on the restored game only
+    tick N                  N simulation ticks 0x004D7090 (pause stays on)
+    sync                    tick the game that is behind to the same tick
+    adopt NAME              write LostTomb's differing saved chunks of dump
+                            NAME into the original (same starting state)
+    ticktrace N NAME        tick both one at a time; stop at the first tick
+                            after which a saved chunk differs
     cells NAME [LIST]       compare the bytes of native ranges in both games:
                             LIST lines "address bytes name elementSize";
                             without LIST, every range LostTomb can resolve
@@ -130,6 +136,13 @@ class Original:
             return {"state": self.api.peek(0x00D05720 + 0x32FB4, 4),
                     "floodplain": self.api.peek(0x00D05720 + 0x32FBC, 1) & 0xFF,
                     "quality": self.api.thiscall(0x004BD590, 0x00D05720 + 0x32C40)}
+        if kind == "tick":
+            # tick N: SimulationTickRun 0x004D7090 N times on the window
+            # thread (the pause byte stays set, so the frame gate adds none).
+            result = None
+            for _ in range(int(words[1], 0)):
+                result = self.api.call(0x004D7090, [])
+            return result
         if kind == "call":
             result = self.api.call(int(words[1], 0), [int(word, 0) for word in words[2:]])
             self.api.frames(5)
@@ -191,11 +204,46 @@ class Restored:
             values = line.split()
             return {"state": int(values[3]), "floodplain": int(values[5]),
                     "quality": int(values[7])}
+        elif kind == "tick":
+            self.send(f"tick {int(words[1], 0)}")
         elif kind == "message":
             values = [int(word, 0) for word in words[1:]] + [0, 0, 0]
             self.send(f"message {values[0]} {values[1]} {values[2]} {values[3]}", "wait 5")
         else:
             raise ValueError(f"unsupported restored step: {' '.join(words)}")
+
+    def log_tail(self, size: int = 8192) -> list:
+        """The last lines of game.log (it grows by thousands of lines)."""
+        with open(Path(self.directory) / "game.log", "rb") as log:
+            log.seek(0, 2)
+            log.seek(max(0, log.tell() - size))
+            return log.read().decode("utf-8", errors="replace").splitlines()[1:]
+
+    def last_tick_seed(self, prefix: str = "tick seed ") -> int | None:
+        """The rand() seed LostTomb logged at the start (or end) of its last tick."""
+        for line in reversed(self.log_tail()):
+            if line.startswith("LostTomb: " + prefix):
+                return int(line.split()[-1], 16)
+        return None
+
+    def last_tick_srands(self) -> list:
+        """Frame times LostTomb's last tick gave to srand, in order."""
+        values = []
+        for line in reversed(self.log_tail()):
+            if line.startswith("LostTomb: tick seed "):
+                break
+            if line.startswith("LostTomb: tick srand "):
+                values.append(int(line.split()[-1], 16))
+        return values[::-1]
+
+    def cell(self, address: int, size: int, work: Path) -> bytes | None:
+        """Bytes LostTomb keeps for one native range (None if unresolved)."""
+        listing, data = work / "cell-query.txt", work / "cell-query.bin"
+        listing.write_text(f"0x{address:08X} {size}\n", encoding="utf-8")
+        self.send(f"cells {listing}|{data}")
+        blob = data.read_bytes()
+        found = int.from_bytes(blob[8:12], "little")
+        return blob[12:12 + size] if found else None
 
     def shot(self, path: Path) -> None:
         bitmap = path.with_suffix(".bmp")
@@ -225,6 +273,37 @@ def same_change(left: dict, right: dict, slack: int = 4) -> bool:
 
 
 CHUNK_NAMES = None
+# Saved chunks the original changes every frame, also while paused (tile
+# animation images and their frame cells), so a tick diff skips them.
+FRAME_CHUNKS = {"ChunkImages", "ChunkBuildingDamage"}
+TOTAL_DAYS, DAY_TICK, TICKS_PER_DAY = 0x0078D7C8, 0x0078D7CC, 51
+
+
+def absolute_tick(read) -> int:
+    """Total days 0x0078D7C8 and the day tick 0x0078D7CC (0..50); they are
+    separate saved chunks, so each is read on its own."""
+    days, tick = (int.from_bytes(bytes(read(address, 4)), "little")
+                  for address in (TOTAL_DAYS, DAY_TICK))
+    return days * TICKS_PER_DAY + tick
+
+
+def sync_ticks(original, restored, work: Path, limit: int = 100000) -> dict:
+    """Tick the game that is behind until both are at the same simulation tick."""
+    history = []
+    for _ in range(64):
+        left = absolute_tick(original.api.peekbytes)
+        right = absolute_tick(lambda address, size: restored.cell(address, size, work))
+        history.append([left, right])
+        if left == right or abs(left - right) > limit:
+            break
+        # Halve the gap: never overshoot when the estimate is off.
+        count = max(1, abs(left - right) // 2)
+        if left < right:
+            original.step(["tick", str(count)])
+        else:
+            restored.step(["tick", str(count)])
+    return {"original": history[-1][0], "restored": history[-1][1],
+            "synced": history[-1][0] == history[-1][1], "rounds": len(history)}
 
 
 def chunk_names() -> dict:
@@ -277,6 +356,49 @@ def compare_cells(original, listing: Path, data: Path, out: Path) -> dict:
     changed = [r for r in ranges if "differing_bytes" in r or "missing" in r]
     return {"ranges": len(ranges), "differing": len(changed),
             "names": [r["name"] for r in changed][:40], "report": str(out)}
+
+
+def read_records(path: Path) -> dict:
+    """address -> (found, bytes) from a cells dump."""
+    blob, position, records = path.read_bytes(), 0, {}
+    while position + 12 <= len(blob):
+        address, size, found = (int.from_bytes(blob[position + i:position + i + 4], "little")
+                                for i in (0, 4, 8))
+        records[address] = (found, blob[position + 12:position + 12 + size])
+        position += 12 + size
+    return records
+
+
+# Host cells outside the saved chunks that hold one native state and that a
+# lockstep run must start from: the CRT rand() seed 0x00604950.
+ADOPT_CELLS = {"scene.crtRandom"}
+
+
+def adopt_cells(original, images: Path, name: str, keep=("ChunkPlayerNames",)) -> dict:
+    """Write LostTomb's bytes of every differing saved chunk of dump NAME
+    into the original, so both continue from the same saved state."""
+    report = json.loads((images / f"{name}-cells.json").read_text(encoding="utf-8"))
+    records, written = read_records(images / f"{name}-cells.bin"), []
+    for entry in report["ranges"]:
+        if "differing_bytes" not in entry or entry["name"] in keep or not (
+                entry["name"].startswith("Chunk") or entry["name"] in ADOPT_CELLS):
+            continue
+        address = int(entry["address"], 16)
+        found, data = records[address]
+        native = bytes(original.api.peekbytes(address, len(data)))
+        # Write only the differing runs (gaps up to 16 bytes joined): a whole
+        # chunk is several MB.
+        differing = [i for i in range(len(data)) if data[i] != native[i]]
+        start = 0
+        while start < len(differing):
+            end = start
+            while end + 1 < len(differing) and differing[end + 1] - differing[end] <= 16:
+                end += 1
+            first, last = differing[start], differing[end] + 1
+            original.api.pokebytes(address + first, data[first:last].hex())
+            start = end + 1
+        written.append(entry["name"])
+    return {"adopted": written}
 
 
 def compare_images(original: Path, restored: Path, crop, threshold: int) -> dict:
@@ -345,6 +467,79 @@ def run(args) -> int:
                                                images / f"{name}-cells.json")
                 if entry["cells"]["differing"]:
                     report["findings"].append({"line": number, "kind": "cells", **entry["cells"]})
+            elif words[0] == "adopt":
+                entry["adopt"] = adopt_cells(original, images, words[1])
+            elif words[0] == "ticktrace":
+                # ticktrace N NAME: tick both games one at a time; after each
+                # tick compare FNV-1a hashes of every saved chunk (computed
+                # in each game) and dump the bytes only for the first tick
+                # after which a chunk differs.
+                limit, name = int(words[1], 0), words[2]
+                listing = images / f"{name}-cells.txt"
+                restored.send(f"celllist {listing}")
+                ranges = []
+                for text in listing.read_text(encoding="utf-8").splitlines():
+                    parts = text.split()
+                    if len(parts) > 2 and parts[2].startswith("chunk"):
+                        address, size = int(parts[0], 0), int(parts[1], 0)
+                        chunk = chunk_names().get(address, parts[2])
+                        if chunk not in FRAME_CHUNKS and chunk != "ChunkPlayerNames":
+                            ranges.append((address, size, chunk))
+                hash_list = images / f"{name}-hash.txt"
+                hash_list.write_text("".join(f"0x{a:08X} {s}\n" for a, s, _ in ranges),
+                                     encoding="utf-8")
+                hash_out = images / f"{name}-hash.bin"
+                entry["ticktrace"] = {"ticks": 0, "diverged": False, "ranges": len(ranges)}
+                started = time.time()
+                for tick in range(1, limit + 1):
+                    # LostTomb first: it logs its rand() seed at the tick's
+                    # start and the frame times its srand calls take, which
+                    # the original's tick then uses.
+                    restored.step(["tick", "1"])
+                    seed = restored.last_tick_seed()
+                    srands = restored.last_tick_srands()
+                    if seed is not None:
+                        original.api.tickseed(seed, srands)
+                    original.step(["tick", "1"])
+                    info = original.api.tickinfo()
+                    end = restored.last_tick_seed("tick end seed ")
+                    if seed is not None and end is not None:
+                        calls = []
+                        for value in (end, info["seed"] & 0xFFFFFFFF):
+                            x, n = seed, 0
+                            while x != value and n < 100000:
+                                x, n = (x * 214013 + 2531011) & 0xFFFFFFFF, n + 1
+                            calls.append(n)
+                        if calls[0] != calls[1] or info["srands"] != len(srands):
+                            entry["rand"] = {"tick": tick, "restored_calls": calls[0],
+                                             "original_calls": calls[1],
+                                             "restored_srands": len(srands),
+                                             "original_srands": info["srands"]}
+                            report["findings"].append({"line": number, "kind": "rand",
+                                                       **entry["rand"]})
+                            break
+                    restored.send(f"cellhash {hash_list}|{hash_out}")
+                    blob = hash_out.read_bytes()
+                    mine = [int.from_bytes(blob[16 * i + 12:16 * i + 16], "little")
+                            for i in range(len(blob) // 16)]
+                    theirs = original.api.hashranges([[a, s] for a, s, _ in ranges])
+                    names = [ranges[i][2] for i in range(min(len(mine), len(theirs)))
+                             if mine[i] != (theirs[i] & 0xFFFFFFFF)]
+                    entry["ticktrace"] = {"ticks": tick, "diverged": bool(names), "names": names,
+                                          "ranges": len(ranges),
+                                          "seconds": round(time.time() - started, 1)}
+                    if names:
+                        data = images / f"{name}-cells.bin"
+                        restored.send(f"cells {listing}|{data}")
+                        entry["ticktrace"]["detail"] = compare_cells(
+                            original, listing, data, images / f"{name}-cells.json")
+                        report["findings"].append({"line": number, "kind": "ticktrace",
+                                                   **entry["ticktrace"]})
+                        break
+            elif words[0] == "sync":
+                entry["sync"] = sync_ticks(original, restored, images)
+                if not entry["sync"]["synced"]:
+                    report["findings"].append({"line": number, "kind": "sync", **entry["sync"]})
             elif words[0] == "cellcheck":
                 out = images / f"{words[1]}-cellcheck.txt"
                 restored.send(f"cellcheck {out}")

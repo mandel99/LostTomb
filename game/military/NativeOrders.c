@@ -47,7 +47,7 @@ uint32_t LegionCitizenRouteNoFerry(
     MemoryFillBytes((uint32_t *)(void *)s->distance,207936u,0);
     const uint32_t start=(uint32_t)s->gridStart+(uint32_t)y*228u+(uint32_t)x;
     s->sourceOffset=(int32_t)start;
-    s->totalRoutesCalculated=(int32_t)((uint32_t)s->totalRoutesCalculated+1u);
+    *s->totalRoutesCalculated=(int32_t)((uint32_t)*s->totalRoutesCalculated+1u);
     s->distance[start]=1;
     s->queueItems[0]=s->sourceOffset;
     s->queueHead=0;s->queueTail=1;

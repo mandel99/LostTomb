@@ -260,8 +260,34 @@ const inputState = Memory.alloc(128);
 for (let offset = 0; offset < 128; offset += 4) inputState.add(offset).writeU32(0);
 function inputCounter(name) { return inputState.add(inputStateOffsets[name]).readS32(); }
 function setInputCell(name, value) { inputState.add(inputStateOffsets[name]).writeS32(value); }
+/* Lockstep words: armed, seed, end_seed, srand_len, srand_pos, srand_count,
+ * then the srand queue. */
+const lockstepState = Memory.alloc(4 * 40);
+for (let offset = 0; offset < 160; offset += 4) lockstepState.add(offset).writeU32(0);
+let srandPatched = false;
 const inputModule = new CModule(`
 #include <gum/guminterceptor.h>
+/* Lockstep ticks: the CRT rand() seed 0x00604950 at the tick start and the
+   values the tick's srand 0x0056233E calls take (the restored game's frame
+   times). Listener threads ignore nested hooks, so this is plain C. */
+typedef struct { unsigned armed, seed, end_seed, srand_len, srand_pos, srand_count,
+    srand_queue[32], unused; } Lockstep;
+extern Lockstep lockstep;
+extern unsigned crt_seed;
+/* FNV-1a over a native range, as LostTomb's cellhash command. */
+unsigned fnv_range (const unsigned char *data, unsigned bytes)
+{
+  unsigned hash = 2166136261u, i;
+  for (i = 0; i < bytes; i++) hash = (hash ^ data[i]) * 16777619u;
+  return hash;
+}
+void lockstep_srand (unsigned seed)
+{
+  if (lockstep.srand_pos < lockstep.srand_len)
+    seed = lockstep.srand_queue[lockstep.srand_pos++];
+  lockstep.srand_count++;
+  crt_seed = seed;
+}
 typedef struct { int mask, down, up, frames, vx, vy, virt; unsigned char *capture;
     int captured, depth, nested;
     int (*call_function) (int, int, int, int, int);
@@ -308,8 +334,15 @@ void on_enter (GumInvocationContext *ic)
   {
     /* A native cdecl call on the window thread (diagnostics). */
     if (state.call_function != 0)
+    {
+      if (lockstep.armed) { crt_seed = lockstep.seed; lockstep.armed = 0; }
       state.call_result = state.call_function (state.call_args[0], state.call_args[1],
           state.call_args[2], state.call_args[3], state.call_args[4]);
+      lockstep.end_seed = crt_seed;
+      /* Leftover values must not reach srand calls of later frames. */
+      lockstep.unused = lockstep.srand_len - lockstep.srand_pos;
+      lockstep.srand_len = lockstep.srand_pos = 0;
+    }
     state.calls++;
     return;
   }
@@ -349,7 +382,9 @@ void on_enter (GumInvocationContext *ic)
     frame_pitch: framePitchBytes,
     render_width: renderWidth,
     render_height: renderHeight,
-    current_window: address(0x00e38dda)
+    current_window: address(0x00e38dda),
+    lockstep: lockstepState,
+    crt_seed: address(0x00604950)
 });
 Interceptor.attach(address(0x00414cd0), { onEnter: inputModule.on_enter });
 
@@ -447,6 +482,7 @@ function restoreCell(name) {
     delete savedWrites[name];
     return true;
 }
+
 
 rpc.exports = {
     info() {
@@ -672,6 +708,47 @@ rpc.exports = {
         /* Diagnostics: `size` raw bytes at a native address, or null. */
         try { return address(Number(va)).readByteArray(Number(size)); }
         catch (e) { return null; }
+    },
+    tickseed(seed, srands) {
+        /* Diagnostics: the next native call (SimulationTickRun 0x004D7090)
+         * starts with this CRT rand() seed 0x00604950, and its srand calls
+         * take `srands` in order (empty: their own arguments). */
+        if (!srandPatched) {
+            /* srand 0x0056233E is 9 bytes before its ret; a jmp to the
+             * queue version behaves as the original with an empty queue. */
+            Memory.patchCode(address(0x0056233E), 5, function (code) {
+                const writer = new X86Writer(code, { pc: address(0x0056233E) });
+                writer.putJmpAddress(inputModule.lockstep_srand);
+                writer.flush();
+            });
+            srandPatched = true;
+        }
+        const values = (srands || []).slice(0, 32);
+        lockstepState.add(12).writeU32(values.length);
+        lockstepState.add(16).writeU32(0);
+        lockstepState.add(20).writeU32(0);
+        values.forEach(function (v, i) { lockstepState.add(24 + 4 * i).writeU32(Number(v) >>> 0); });
+        lockstepState.add(4).writeU32(Number(seed) >>> 0);
+        lockstepState.writeU32(1);
+        return true;
+    },
+    hashranges(ranges) {
+        /* Diagnostics: FNV-1a of each [address, bytes] range. */
+        const fnv = new NativeFunction(inputModule.fnv_range, 'uint', ['pointer', 'uint']);
+        return ranges.map(function (r) { return fnv(address(Number(r[0])), Number(r[1])); });
+    },
+    tickinfo() {
+        /* The CRT seed after the last native call and its srand count. */
+        return { seed: lockstepState.add(8).readU32(), callers: [],
+                 srands: lockstepState.add(20).readU32(),
+                 unusedSrands: lockstepState.add(152).readU32() };
+    },
+    pokebytes(va, hex) {
+        /* Diagnostics: write raw bytes (hex text) at a native address. */
+        const bytes = [];
+        for (let i = 0; i < hex.length; i += 2) bytes.push(parseInt(hex.substr(i, 2), 16));
+        address(Number(va)).writeByteArray(bytes);
+        return bytes.length;
     },
     poke(va, value) {
         /* Diagnostics: write one native DWORD; returns the previous value. */

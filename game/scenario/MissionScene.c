@@ -268,6 +268,8 @@ static void BindLive(MissionScene *r)
     r->access.preferredRegions=v->players[*v->currentPlayer].largestRoadNetworks;
     r->specialEntry.buildings=v->buildings;
     r->routeSearch.terrain=v->terrain;
+    /* One counter 0x00EADFD4 for every route search, saved in place. */
+    r->routeSearch.totalRoutesCalculated=r->saved.destinations[ChunkRouteSearchCount];
     r->repair.terrain=v->terrain;r->repair.edges=v->edges;r->repair.footprints=v->properties;
     r->occupancy.terrain=v->terrain;
     r->occupancy.buildings=v->buildings;
@@ -687,6 +689,9 @@ MissionScene *MissionSceneCreate(const MissionSceneInputs *in)
     if(!SavedSceneStorageOpen(&r->saved,in->settings,&r->memory)) {
         memory.release(memory.userData,r);return NULL;
     }
+    /* One generator: the saved seeds are the live ones, as in native. */
+    if(in->randomSeed1!=NULL) r->saved.destinations[ChunkRandomFirst]=in->randomSeed1;
+    if(in->randomSeed2!=NULL) r->saved.destinations[ChunkRandomSecond]=in->randomSeed2;
     {
         /* 0x004483A0, the static constructor of the event object 0x00785D70:
            each event's id is its index and the invasion record is reset. A

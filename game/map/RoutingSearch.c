@@ -35,7 +35,7 @@ int32_t MapRoutingCitizenFindFirstOfAny(
         RoutingGridCells * sizeof(*state->distance), 0);
     state->sourceOffset = state->gridStart +
         sourceY * RoutingGridWidth + sourceX;
-    ++state->totalRoutesCalculated;
+    ++*state->totalRoutesCalculated;
     state->distance[state->sourceOffset] = 1;
     state->queueItems[0] = state->sourceOffset;
     state->queueHead = 0;

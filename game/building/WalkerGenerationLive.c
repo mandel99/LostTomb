@@ -348,12 +348,12 @@ static int32_t StockWord(const BuildingRecord *b,int slot){
 static bool BuyerActive(WalkerGenerationLiveState *c,int32_t id,int type){
     const WalkerRecord *w=&c->walkers[id];return w->state==WalkerStateAlive&&(w->type==type||w->type==Citizen);
 }
-static void MarketBuyer(WalkerGenerationLiveState *c,int32_t id,int16_t *slot,int goods,int32_t serial,int32_t items[4]){
+static void MarketBuyer(WalkerGenerationLiveState *c,int32_t id,int16_t *slot,int goods,int32_t serial,int32_t items[4],uint8_t *routesReady){
     BuildingRecord *b=&c->buildings[id];
     if(*slot){if(!BuyerActive(c,*slot,BazaarBuyer))*slot=0;return;}
     if(*c->marketTick%8!=serial%8)return;
     (void)MapHasRoadAccess(c->road,b->x,b->y,b->size);
-    uint8_t routesReady=0;int32_t dest=c->marketDestination(c->user,id,(uint8_t)goods,items,&routesReady);
+    int32_t dest=c->marketDestination(c->user,id,(uint8_t)goods,items,routesReady);
     if(dest<=0)return;
     int32_t w=Spawn(c,b,BazaarBuyer,0,false);*slot=(int16_t)w;WalkerRecord *v=&c->walkers[w];
     v->actionState=MarketBuyerActionToSource;v->buildingId=(int16_t)id;v->entertainmentBuildingId=(int16_t)dest;
@@ -381,8 +381,11 @@ static void Market(WalkerGenerationLiveState *c,int32_t id,int32_t serial){
         if(++b->walkerSpawnDelay<=delay)return;
         SpawnSlot(c,id,BazaarTrader,&b->walkerId,1,true);
     }else c->marketSupply(c->user,id,10);
-    MarketBuyer(c,id,&b->walkerId2,0,serial,items);
-    MarketBuyer(c,id,&b->shipwrightBoatId,1,serial,items);
+    /* 0x00464C80 clears one flag for both buyers (0x00464CE8, 0x00464EB0):
+       the second reuses the first one's distance search. */
+    uint8_t routesReady=0;
+    MarketBuyer(c,id,&b->walkerId2,0,serial,items,&routesReady);
+    MarketBuyer(c,id,&b->shipwrightBoatId,1,serial,items,&routesReady);
     if(second){
         if(!b->traderWalkerId&&stock){int32_t w=Spawn(c,b,BazaarTrader,0,false);b->traderWalkerId=(int16_t)w;Home(c,w,id,1,true);}
         else if(!BuyerActive(c,b->traderWalkerId,BazaarTrader))b->traderWalkerId=0;
@@ -520,7 +523,10 @@ static void Pass(WalkerGenerationLiveState *c,int32_t id,bool *farmSeen,int32_t 
 void WalkerGenerationLive(WalkerGenerationLiveState *c){
     Prelude(c);bool farmSeen=false;int32_t marketSerial=0;
     for(int32_t i=1;i<=*c->highestBuilding;i++)
-        if(c->buildings[i].state==BuildingStateInUse)Pass(c,i,&farmSeen,&marketSerial);
+        if(c->buildings[i].state==BuildingStateInUse){
+            Pass(c,i,&farmSeen,&marketSerial);
+            if(c->afterBuilding!=NULL)c->afterBuilding(c->user,i);
+        }
     (void)c->timeGetTime(c->user);
     if(*c->resetPlayerFlag)Player(c)->osirisDoubleFarmYield=0;
 }

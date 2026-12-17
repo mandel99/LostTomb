@@ -81,12 +81,16 @@ static void BindViews(SavedSceneStorage *s)
     };
 }
 
-int32_t *SavedSceneNameCounter(const SavedSceneStorage *s, uint32_t slot)
+static uint32_t NameChunk(uint32_t slot)
 {
-    const uint32_t chunk = slot >= 20u ? ChunkCitizenNames + (40u - slot) :
+    return slot >= 20u ? ChunkCitizenNames + (40u - slot) :
         slot >= 4u ? ChunkArchitectNames + (19u - slot) :
         ChunkFirstEnemyExtraNames + (3u - slot);
-    return s->destinations[chunk];
+}
+
+int32_t *SavedSceneNameCounter(const SavedSceneStorage *s, uint32_t slot)
+{
+    return s->destinations[NameChunk(slot)];
 }
 
 int32_t SavedSceneStorageOpen(SavedSceneStorage *s,
@@ -132,6 +136,8 @@ int32_t SavedSceneStorageOpen(SavedSceneStorage *s,
     s->destinations[ChunkIsCustomScenario] = &settings->isCustomScenario;
     s->destinations[ChunkDifficulty] = &settings->difficulty;
     s->destinations[ChunkMissionRecords] = &s->missionRecords.started;
+    for (uint32_t slot = 0; slot < 41u; ++slot)
+        s->destinations[NameChunk(slot)] = &s->walkerNames[slot];
     BindViews(s);
     MonumentSpotAnimation *const spots[9] = {
         s->destinations[ChunkSmallObeliskSpots], s->destinations[ChunkLargeObeliskSpots], s->destinations[ChunkSphinxSpots],

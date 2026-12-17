@@ -300,6 +300,62 @@
       "evidence": [
         "build/ui-window-run/cells/c1-cellcheck.txt"
       ]
+    },
+    {
+      "id": "random-seeds-not-saved",
+      "window": "saved chunks ChunkRandomFirst/Second (0x00D3B384/0x00D3B380)",
+      "status": "fixed",
+      "route": "build/ui-window-run/cells/k5.txt (load, sync, adopt, ticktrace)",
+      "difference": "LostTomb's game random generator lived in host->windowStartup.randomGenerator; the saved seed chunks were separate cells, so loading kept the old seeds and saving wrote stale ones. After loading the same save the two games drew different random numbers",
+      "resolution": "MissionScene aliases both chunk destinations to the live generator seeds; the map random init 0x0046FC80 (grid reset before load) now advances the live generator"
+    },
+    {
+      "id": "route-search-counter-copy",
+      "window": "saved ChunkRouteSearchCount 0x00EADFD4",
+      "status": "fixed",
+      "route": "build/ui-window-run/cells/k5.txt (load, sync, adopt, ticktrace)",
+      "difference": "RoutingSearchState kept its own totalRoutesCalculated value; citizen routing 0x00518B30, citizen access and legion routes counted there while the other routes counted in the saved cell",
+      "resolution": "totalRoutesCalculated is a pointer to the saved cell"
+    },
+    {
+      "id": "house-list-private",
+      "window": "0x0078E178 (saved ChunkWaterLiftList)",
+      "status": "fixed",
+      "route": "build/ui-window-run/cells/k5.txt (load, sync, adopt, ticktrace)",
+      "difference": "Native uses one 4000-entry list at 0x0078E178 for the house rebuild 0x004583F0, migration, the frog plague and the water lift rebuild 0x004555D0; LostTomb kept the house list in a private array",
+      "resolution": "migration.houseIds points at the saved list"
+    },
+    {
+      "id": "walker-name-counters-copy",
+      "window": "walker name counters 0x00D05640 (41 saved chunks)",
+      "status": "fixed",
+      "route": "build/ui-window-run/cells/k5.txt (load, sync, adopt, ticktrace)",
+      "difference": "LostTomb copied the counters in and out around some walker creating steps only; walkers created elsewhere and the festival celebrant counters (slots 23..40, copied back after the step) overwrote or missed counter changes",
+      "resolution": "SavedSceneStorage keeps one 41-DWORD array that the 41 chunks point into; the simulation and festivals use it directly"
+    },
+    {
+      "id": "market-buyer-route-flag",
+      "window": "bazaar buyers 0x00464A17",
+      "status": "fixed",
+      "route": "build/ui-window-run/cells/k5.txt (load, sync, adopt, ticktrace)",
+      "difference": "Native clears one route-ready flag (0x00464C80) for both buyer slots (calls 0x00464CE8 and 0x00464EB0); LostTomb cleared it per buyer and ran the entertainer distance search 0x00519A30 twice",
+      "resolution": "Market passes one flag to both buyers"
+    },
+    {
+      "id": "weighted-route-counter-copy",
+      "window": "saved ChunkWeightedRouteCount 0x00EADFD8",
+      "status": "fixed",
+      "route": "build/ui-window-run/cells/k5.txt (load, sync, adopt, ticktrace)",
+      "difference": "Animal weighted routing counted in a host field instead of the saved cell",
+      "resolution": "weightedCount points at the saved cell"
+    },
+    {
+      "id": "message-counter-copies",
+      "window": "saved ChunkMessageDelays 0x00E95124, ChunkMessageCounts 0x00E95174, ChunkVegetationRates 0x00978D88, ChunkSoldierStrengthTicks 0x00D0562C",
+      "status": "fixed",
+      "route": "build/ui-window-run/cells/k5.txt (load, sync, adopt, ticktrace)",
+      "difference": "Host fields copied saved cells: the 20 message delays, the dock warning timer (0x00E9519C), blocked ship messages (0x00E95184), the vegetation found bytes (0x00978D98) and the soldier strength ticks; found by a source scan for value fields whose native address lies in a saved chunk",
+      "resolution": "All point at the saved cells"
     }
   ],
   "matching": [
@@ -370,6 +426,10 @@
     "State diff: LostTomb's WindowsNativeCells registry resolves native addresses through the saved chunks (SavedSceneNativeAddress) and registered host cells. 'cells NAME' dumps every resolvable range in LostTomb (celllist/cells commands) and reads the same ranges from the original with the Frida peekbytes RPC; NAME-cells.json lists the ranges that differ with element indexes, NAME-cells.bin and NAME-cells-original.bin keep both byte sets",
     "'cellcheck NAME' lists registered host cells and two kinds of conflict: two host pointers for one native range, and a registered cell inside a saved chunk that is not the chunk storage",
     "Unbound city actions now log 'LostTomb: city action 0x... unbound' once per token instead of doing nothing silently",
-    "After loading the same save, differences in ChunkTickCounter, random seeds, walkers, city sounds, monument spot animation frames and building counters at byte 167 follow the different number of ticks each game ran; compare those only at matched tick counts"
+    "After loading the same save, differences in ChunkTickCounter, random seeds, walkers, city sounds, monument spot animation frames and building counters at byte 167 follow the different number of ticks each game ran; compare those only at matched tick counts",
+    "Lockstep: 'sync' ticks the game that is behind to the same tick (days*51 + day tick); 'adopt NAME' writes LostTomb's differing saved chunks and its CRT seed into the original; 'ticktrace N NAME' ticks both one at a time (LostTomb 'tick' command, original SimulationTickRun 0x004D7090 through the agent call) and stops at the first differing saved chunk",
+    "Frame-driven state: ChunkImages and ChunkBuildingDamage (tile animation) change every frame even while paused; the CRT rand() 0x00604950 advances in every city frame (GameFrameLive 0x004D6F7C). LostTomb logs its CRT seed at the tick start and the frame times its tick gives to srand 0x0056233E; the agent writes the seed before the original's tick and redirects srand to a queue of those values",
+    "Frida listeners ignore nested hooks on their thread, and the agent runs native calls inside the wndproc listener, so lockstep handling is plain C in the agent's CModule",
+    "Source scan for value fields whose commented native address lies in a saved chunk: build the list with the address map from SavedSceneNative.c; host fields in game/platform are the risky ones"
   ]
 }

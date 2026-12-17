@@ -19,8 +19,8 @@ static uint32_t Begin(RoutingSearchState *s, int32_t x, int32_t y,
     MemoryFillBytes((uint32_t *)(void *)s->distance, 0x32c40, 0);
     s->sourceOffset = (int32_t)((uint32_t)s->gridStart +
         (uint32_t)y * RoutingGridWidth + (uint32_t)x);
-    s->totalRoutesCalculated =
-        (int32_t)((uint32_t)s->totalRoutesCalculated + 1u);
+    *s->totalRoutesCalculated =
+        (int32_t)((uint32_t)*s->totalRoutesCalculated + 1u);
     s->distance[s->sourceOffset] = 1;
     s->queueItems[0] = s->sourceOffset;
     s->queueHead = 0;

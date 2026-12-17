@@ -856,6 +856,8 @@ WindowsMissionRuntime *WindowsMissionRuntimeCreate(
     MissionSceneInputs inputs={.program=MissionSceneProgramData(r->program),
         .settings=&host->settings,.editorFlag=(const int32_t *)(const void *)&host->editorActive,
         .scrollRequested=&host->cityScrollRequested,.briefing=briefing,.windowId=window,.gamePaused=&r->gamePaused,
+        .randomSeed1=&host->windowStartup.randomGenerator.seed1, /* 0x00D3B384 */
+        .randomSeed2=&host->windowStartup.randomGenerator.seed2, /* 0x00D3B380 */
         .redrawRequested=&host->graphics.redrawRequested,.text=&host->textCatalog,
         .packageFiles=&r->files,.buildingModels=&host->buildingModelContext,
         .figureModels=&host->figureModelContext,.taxModel=&host->taxModelContext,
@@ -884,6 +886,7 @@ WindowsMissionRuntime *WindowsMissionRuntimeCreate(
     WindowsNativeCellsBindStorage(MissionSceneStorage(r->scene));
     WindowsNativeCellRegister(0x00E38E60u,&r->gamePaused,1,"runtime.gamePaused");
     WindowsNativeCellRegister(0x00EA184Cu,r->saveFilename,32,"runtime.saveFilename");
+    WindowsNativeCellRegister(0x00604950u,MissionSceneRandom(r->scene),4,"scene.crtRandom");
     /* 0x00414BD0 resizes the city view and the external-image cell. */
     WindowsDisplayModeBindMission(MissionSceneCityView(r->scene),
         &r->externalPixels);
@@ -2223,6 +2226,39 @@ int32_t WindowsMissionRuntimeDiagnosticBeginGame(WindowsMissionRuntime *r)
 
 int32_t *WindowsMissionRuntimeToolCell(WindowsMissionRuntime *r)
 {return r!=NULL?&r->constructionTool:NULL;}
+/* Diagnostics: N simulation ticks 0x004D7090 regardless of the pause and the
+   tick gate, as the original's state diff calls 0x004D7090 directly. No
+   autosave: that step belongs to the frame, not to the tick. */
+int32_t WindowsMissionRuntimeDiagnosticTicks(WindowsMissionRuntime *r,int32_t count)
+{
+    int32_t done=0;
+    if(r==NULL) return -1;
+    if(!r->simulationChecked) CreateCityHosts(r);
+    if(r->simulation==NULL||r->simulationEnabled==0) return -1;
+    r->host->currentWindowId=*r->window;
+    {
+        /* The CRT rand() seed 0x00604950 at the first tick: frames advance it
+           too, so a lockstep run gives this value to the original's tick. */
+        char line[64];
+        (void)snprintf(line,sizeof line,"LostTomb: tick seed 0x%08X\n",
+            (unsigned)MissionSceneRandom(r->scene)->seed);
+        WindowsDiagnosticLog(line);
+    }
+    WindowsSimulationDiagnosticClockLog(r->simulation,1);
+    for(;done<count;++done) {
+        BindMessageRequests(r);
+        WindowsSimulationTick(r->simulation);
+    }
+    WindowsSimulationDiagnosticClockLog(r->simulation,0);
+    {
+        char line[64];
+        (void)snprintf(line,sizeof line,"LostTomb: tick end seed 0x%08X\n",
+            (unsigned)MissionSceneRandom(r->scene)->seed);
+        WindowsDiagnosticLog(line);
+    }
+    if(r->host->currentWindowId!=*r->window)*r->window=r->host->currentWindowId;
+    return done;
+}
 void WindowsMissionRuntimeDiagnosticFlood(WindowsMissionRuntime *r,int32_t out[3])
 {if(r!=NULL)WindowsSimulationDiagnosticFlood(r->simulation,out);else out[0]=out[1]=out[2]=-1;}
 int32_t WindowsMissionRuntimeDiagnosticMessage(WindowsMissionRuntime *r,int32_t message,
@@ -2482,12 +2518,34 @@ static void LoadTerrainOutside(void *userData)
         MissionSceneStorage(r->scene)->view.terrain);
 }
 
+/* 0x0046FC80 advances the one native generator 0x00D3B1C4..0x00D3B387.
+   MapRandomState has its own field order, so the live generator is copied in
+   and back around the call. */
 static void LoadRandomInit(void *userData)
 {
     WindowsMissionRuntime *const r = userData;
-    MapRandomInit(
-        MissionSceneStorage(r->scene)->view.random,
-        &r->loadMapRandom);
+    const RandomGeneratorContext *const live =
+        WindowsStartupHostGameRandom(r->host);
+    MapRandomState *const m = &r->loadMapRandom;
+    if (live != NULL) {
+        RandomGeneratorValues *const v = live->values;
+        memcpy(m->pool, live->pool, sizeof m->pool);
+        m->poolIndex = *live->poolIndex;
+        m->iv1 = v->seed1; m->iv2 = v->seed2;
+        m->random13bit = v->random1_3Bit; m->random17bit = v->random1_7Bit;
+        m->random115bit = v->random1_15Bit; m->random23bit = v->random2_3Bit;
+        m->random27bit = v->random2_7Bit; m->random215bit = v->random2_15Bit;
+    }
+    MapRandomInit(MissionSceneStorage(r->scene)->view.random, m);
+    if (live != NULL) {
+        RandomGeneratorValues *const v = live->values;
+        memcpy(live->pool, m->pool, sizeof m->pool);
+        *live->poolIndex = m->poolIndex;
+        v->seed1 = m->iv1; v->seed2 = m->iv2;
+        v->random1_3Bit = m->random13bit; v->random1_7Bit = m->random17bit;
+        v->random1_15Bit = m->random115bit; v->random2_3Bit = m->random23bit;
+        v->random2_7Bit = m->random27bit; v->random2_15Bit = m->random215bit;
+    }
 }
 
 /* 0x00475B80 takes its grass base from 0x00F56B54, the cached first image of

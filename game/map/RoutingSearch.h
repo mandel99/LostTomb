@@ -19,7 +19,7 @@ typedef struct RoutingSearchState {
     int32_t sourceOffset;          /* 0x00EAE004 */
     int32_t queueHead;             /* 0x00EAE00C */
     int32_t queueTail;             /* 0x00EAE008 */
-    int32_t totalRoutesCalculated; /* 0x00EADFD4 */
+    int32_t *totalRoutesCalculated; /* 0x00EADFD4, the saved ChunkRouteSearchCount */
     RoutingTileQuery noFightingFriendly; /* 0x0051AFF0 */
     void *userData;
 } RoutingSearchState;
