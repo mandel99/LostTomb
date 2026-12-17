@@ -20,10 +20,8 @@ typedef struct BuildingRecord {
     int32_t gridOffset;
     int16_t buildingType;
     int16_t subtype;
-    union {
-        int16_t loadsStored;
-        uint8_t roadNetworkId;
-    };
+    uint8_t roadNetworkId;
+    uint8_t roadNetworkPad;
     int16_t serialNumber;
     int16_t housesCovered;
     int16_t laborShare; /* workers the labor pass assigns; below 1 the overlay flags no labor */
@@ -49,7 +47,10 @@ typedef struct BuildingRecord {
     uint8_t reserved4;
     int16_t prevPartBuildingId;
     union { int16_t nextStorageBuildingId, nextPartBuildingId; };
-    int16_t storedAmount; /* the raw material or the goods of a storage yard part */
+    union { /* the raw material or the goods of a storage yard part */
+        int16_t storedAmount;
+        int16_t loadsStored; /* 0x0040F2C0, 0x0045B700, 0x0045FE20 read +0x3C */
+    };
     uint8_t reserved5;
     uint8_t hasWellAccess; /* set by the well coverage pass */
     int16_t numWorkers;
