@@ -475,6 +475,10 @@
     {
       "window": "WindowBuildingInfo (9), every building type on the Khensthoth autosave",
       "note": "2026-12-17: one panel per type listed by the buildings step (16 types: houses 11-15, gold mine, Bast shrine, road, empty land, booth, water supply, village palace, walker panel): the panels match; the walker panel thumbnails differ only because walkers move (build/ui-window-run/cells/bi.txt)"
+    },
+    {
+      "window": "WindowBuildingInfo (9), newly built types with workers and goods poked in",
+      "note": "2026-12-17: both games build the same types on the same tiles (unpause, click, pause); numWorkers=40 and stored goods 400 poked into each new building. Panels match for senet house, juggler school, conservatory, dance school, zoo, dentist, apothecary, physician, mortuary, firehouse, architect, police, tax collector, courthouse, recruiter, academy, weaponsmith, chariot workshop, hunting lodge, work camp, granary, bazaar, storage yard; the same placements fail in both games (library, mansion, palace, festival square, booth/bandstand/pavilion, roadblock) with the same warnings (build/ui-window-run/cells/g1-g4.txt)"
     }
   ],
   "harness_notes": [
@@ -495,6 +499,7 @@
     "Lockstep: 'sync' ticks the game that is behind to the same tick (days*51 + day tick); 'adopt NAME' writes LostTomb's differing saved chunks and its CRT seed into the original; 'ticktrace N NAME' ticks both one at a time (LostTomb 'tick' command, original SimulationTickRun 0x004D7090 through the agent call) and stops at the first differing saved chunk",
     "Frame-driven state: ChunkImages and ChunkBuildingDamage (tile animation) change every frame even while paused; the CRT rand() 0x00604950 advances in every city frame (GameFrameLive 0x004D6F7C). LostTomb logs its CRT seed at the tick start and the frame times its tick gives to srand 0x0056233E; the agent writes the seed before the original's tick and redirects srand to a queue of those values",
     "Frida listeners ignore nested hooks on their thread, and the agent runs native calls inside the wndproc listener, so lockstep handling is plain C in the agent's CModule",
-    "Source scan for value fields whose commented native address lies in a saved chunk: build the list with the address map from SavedSceneNative.c; host fields in game/platform are the risky ones"
+    "Source scan for value fields whose commented native address lies in a saved chunk: build the list with the address map from SavedSceneNative.c; host fields in game/platform are the risky ones",
+    "drag X0 Y0 X1 Y1 STEPS: a left-button drag in both games (roads, areas); a click on land builds only while the game runs"
   ]
 }

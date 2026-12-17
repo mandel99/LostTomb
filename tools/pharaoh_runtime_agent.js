@@ -562,6 +562,58 @@ rpc.exports = {
         applyVirtualSample();
         return true;
     },
+    drag(x0, y0, x1, y1, steps) {
+        /* A left-button drag: press at (x0,y0), `steps` cursor moves with one
+         * frame each, release at (x1,y1) (construction areas, roads). */
+        if (pendingInput !== null) throw new Error('Another input action is active');
+        x0 = Number(x0); y0 = Number(y0); x1 = Number(x1); y1 = Number(y1);
+        steps = Math.max(1, Number(steps));
+        const window = findGameWindow();
+        const mask = mouseButtonMasks.left;
+        function place(x, y) {
+            virtualCursor = clientPoint(window, x, y);
+            virtualClient = { x: x, y: y };
+            applyVirtualSample();
+        }
+        place(x0, y0);
+        setInputCell('mask', mask);
+        const start = { up: inputCounter('up') };
+        const action = { kind: 'drag', window: window, error: null };
+        pendingInput = action;
+        return new Promise(function (resolve, reject) {
+            function finish() {
+                rawButtonBits.writeU8(rawButtonBits.readU8() & ~mask & 0xff);
+                pendingInput = null;
+                if (action.error !== null) reject(new Error(action.error));
+                else resolve({ x0: x0, y0: y0, x1: x1, y1: y1, steps: steps,
+                    after: readCell('currentWindow') });
+            }
+            postMessage(window, diagnosticMessageFrame, ptr(0), ptr(0));
+            setTimeout(function () {
+                if (!postMessage(window, diagnosticMessageDown, ptr(0), ptr(0))) {
+                    action.error = 'Could not post the press';
+                    finish();
+                    return;
+                }
+                let i = 0;
+                const timer = setInterval(function () {
+                    ++i;
+                    place(Math.round(x0 + (x1 - x0) * i / steps),
+                        Math.round(y0 + (y1 - y0) * i / steps));
+                    postMessage(window, diagnosticMessageFrame, ptr(0), ptr(0));
+                    if (i < steps) return;
+                    clearInterval(timer);
+                    setTimeout(function () {
+                        if (!postMessage(window, diagnosticMessageUp, ptr(0), ptr(0)))
+                            action.error = 'Could not post the release';
+                        waitForCounter('up', start.up + 1, 5000, function () {
+                            postFrames(action, 3, finish);
+                        });
+                    }, 80);
+                }, 80);
+            }, 40);
+        });
+    },
     click(x, y, frames, button) {
         if (pendingInput !== null) throw new Error('Another input action is active');
         x = Number(x);

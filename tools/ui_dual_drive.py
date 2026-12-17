@@ -99,6 +99,8 @@ class Original:
             frames = int(words[3]) if len(words) > 3 else 10
             return self.api.click(int(words[1]), int(words[2]), frames,
                                   "left" if kind == "click" else "right")
+        if kind == "drag":
+            return self.api.drag(*[int(w) for w in words[1:6]])
         if kind == "move":
             result = self.api.move(int(words[1]), int(words[2]))
             self.api.frames(2)
@@ -178,6 +180,13 @@ class Restored:
         if kind in ("click", "rclick"):
             frames = int(words[3]) if len(words) > 3 else 10
             self.send(f"{kind} {words[1]} {words[2]}", f"wait {frames}")
+        elif kind == "drag":
+            x0, y0, x1, y1, steps = (int(w) for w in words[1:6])
+            self.send(f"mouse {x0} {y0} 0", "wait 1", f"mouse {x0} {y0} 1")
+            for i in range(1, steps + 1):
+                self.send(f"mouse {round(x0 + (x1 - x0) * i / steps)} "
+                          f"{round(y0 + (y1 - y0) * i / steps)} 1", "wait 1")
+            self.send(f"mouse {x1} {y1} 0", "wait 3")
         elif kind == "move":
             self.send(f"mouse {words[1]} {words[2]} 0", "wait 2")
         elif kind == "key":
