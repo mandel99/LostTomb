@@ -5856,6 +5856,11 @@ const int32_t *WindowsSimulationCurrentYear(
     return simulation != NULL ? simulation->day.year : NULL;
 }
 
+int32_t *WindowsSimulationUndoReady(WindowsSimulation *simulation)
+{
+    return simulation != NULL ? &simulation->g.undoReady : NULL;
+}
+
 int32_t *WindowsSimulationMinimapDirty(WindowsSimulation *simulation)
 {
     return simulation != NULL ? &simulation->g.phaseFlag : NULL;

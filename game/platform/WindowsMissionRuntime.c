@@ -1597,7 +1597,8 @@ int32_t WindowsMissionRuntimeGameFrame(
         messages->messagesUsed,messages->countProblem,&r->tint,r->scene,&r->renderer.text,
         WindowsSimulationMinimapDirty(r->simulation),
         &r->selectedWalkerX,&r->selectedWalkerY,&r->gamePaused,
-        &r->constructionRoyalTomb};
+        &r->constructionRoyalTomb,WindowsSimulationUndoReady(r->simulation),
+        (int32_t *)(void *)MissionSceneUndo(r->scene)->available};
     /* E92E0C is the actual shared timeGetTime sample already published by
      * the Native mouse-update binding, not a second render clock. The game
      * frame 0x004D6B60 updates the animation slots (0x0040F270) before it

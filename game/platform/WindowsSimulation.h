@@ -79,6 +79,8 @@ const int32_t *WindowsSimulationCurrentYear(
     const WindowsSimulation *simulation);
 /* 0x00F53FD0: set by tick phases 3 and 30, consumed by the sidebar minimap. */
 int32_t *WindowsSimulationMinimapDirty(WindowsSimulation *simulation);
+/* 0x00BC968C: set when the last construction may be undone. */
+int32_t *WindowsSimulationUndoReady(WindowsSimulation *simulation);
 /* 0x0044BB90 without creating: the next invasion event after `previous`
    (search flag 0x0078A634 and current index kept by the simulation). */
 ScenarioEvent *WindowsSimulationNextInvasion(

@@ -32,6 +32,9 @@ typedef struct WindowsCityUiScene {
     const int32_t *selectedWalkerX,*selectedWalkerY;
     const uint8_t *gamePaused;     /* 0x00E38E60, toggled by the P key */
     const uint8_t *royalTombTool; /* 0x006DE514, the royal tomb placement tool */
+    /* 0x00BC968C/0x00BC9694: the sidebar undo button is enabled when both
+       are set; NULL keeps the UI's own cells (no simulation). */
+    int32_t *undoReady,*undoAvailable;
 } WindowsCityUiScene;
 /* Actual locked frame and live scene inputs. The current scene adapter
  * supports the normal mission view and its overlays; the editor fails. */

@@ -1018,7 +1018,8 @@ int32_t WindowsCityUiBeginFrame(WindowsStartupHost *h,
     u->editorFlag=editor;
     /* 0x004023A0 reads the editor flag 0x00605A3C and clears 0x00BC9694. */
     u->menuState.restartCells.editorMode=editor;
-    u->menuState.restartCells.buildingToolPending=&u->commandB;
+    u->menuState.restartCells.buildingToolPending=
+        scene->undoAvailable!=NULL?scene->undoAvailable:&u->commandB;
     u->options=(OptionsWindowState){
         .originX=&h->graphics.uiOriginX,.originY=&h->graphics.uiOriginY,
         .focus=&u->optionsFocus,
@@ -1084,7 +1085,8 @@ int32_t WindowsCityUiBeginFrame(WindowsStartupHost *h,
         /* 0x0051ED30 captions the current overlay E94E0C (0 is "Overlays"). */
         .caption=scene->overlay,.bodyFont=u->topbar.bodyFont,.originX=u->topbar.originX,.originY=u->topbar.originY,
         .previousCaption=&u->previousCaption,.uiRedraw=&u->uiRedraw,
-        .commandA=&u->commandA,.commandB=&u->commandB,.commandButton=&u->inputProgram.expandedBuild[12],
+        .commandA=scene->undoReady!=NULL?scene->undoReady:&u->commandA,
+        .commandB=scene->undoAvailable!=NULL?scene->undoAvailable:&u->commandB,.commandButton=&u->inputProgram.expandedBuild[12],
         .expandedControls=u->inputProgram.expandedExtra,.expandedBuildings=u->inputProgram.expandedBuild,
         .expandedExtra=u->inputProgram.expandedTop,.collapsedControl=u->inputProgram.collapsedExpand,
         .collapsedBuildings=u->inputProgram.collapsedBuild,
