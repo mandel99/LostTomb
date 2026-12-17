@@ -365,6 +365,30 @@
       "route": "build/ui-window-run/cells/k5.txt (load, sync, adopt, ticktrace)",
       "difference": "Host fields copied saved cells: the 20 message delays, the dock warning timer (0x00E9519C), blocked ship messages (0x00E95184), the vegetation found bytes (0x00978D98) and the soldier strength ticks; found by a source scan for value fields whose native address lies in a saved chunk",
       "resolution": "All point at the saved cells"
+    },
+    {
+      "id": "options-percent-space",
+      "window": "WindowSoundOptions (11), WindowSpeedOptions (12)",
+      "status": "fixed",
+      "route": "build/ui-window-run/cells/mn.txt",
+      "difference": "LostTomb drew the volumes and speeds as \"80 %\"; the original draws \"80%\" (0x00531CC0 and 0x00531EF0 pass the suffix 0x005E03FC)",
+      "resolution": "The options binding uses the suffix \"%\""
+    },
+    {
+      "id": "file-dialog-sidebar-caption",
+      "window": "WindowFileDialog (13) from File > Load/Save/Delete",
+      "status": "open",
+      "route": "build/ui-window-run/cells/mn.txt, cap.txt",
+      "difference": "Under the file dialog the original keeps the sidebar caption \"Overlays\"; in LostTomb the caption area is blank parchment from the first frame after the menu item click",
+      "note": "Native: the item action 0x00402450 only sets window 0x0D and the redraw flag; 0x004D71C0 case 0x0D draws only 0x00532340, which sets 0x00E38DC9 and draws no sidebar. Excluding window 0x0D from the host sidebar redraw changed nothing, so the blank comes from another host path (not found yet). Cells 0x00E38DC9, 0x00F53DB0 and 0x00F53F78 are now registered"
+    },
+    {
+      "id": "world-map-button-unbound",
+      "window": "Sidebar world map button (0x0040B590) -> WindowWorldMap (20)",
+      "status": "fixed",
+      "route": "build/ui-window-run/cells/wm.txt",
+      "difference": "In a mission the original opens the world map; LostTomb only showed the tooltip, because the route context of 0x0040B590 was bound only in the map editor",
+      "resolution": "The context is bound in play mode too; the world map, a 100-pixel hover sweep over it and a click on it now match pixel for pixel"
     }
   ],
   "matching": [
@@ -431,6 +455,10 @@
     {
       "window": "WindowBuildMenu (6)",
       "note": "2026-12-17, all buildings allowed: the 12 sidebar categories open the same windows and the same rows (for example the entertainment list with the zoo); the clicked sidebar button differs only in the press animation frame"
+    },
+    {
+      "window": "File/Options/Help dialogs",
+      "note": "2026-12-17: Load, Save, Delete (13), Display (10), Sound (11), Speed (12), Popup messages (86), Difficulty (69), Help contents and About (5) open the same window ids, and their panels match after the percent fix; the city behind differs only by animation and the known bottom rows (build/ui-window-run/cells/mn.txt)"
     }
   ],
   "harness_notes": [

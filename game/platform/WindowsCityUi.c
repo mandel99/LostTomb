@@ -763,6 +763,9 @@ static void BindInfoDrawing(struct WindowsCityUi *u,
     info->focusSecondary=&u->infoFocusSecondary;
     info->focusBuilding=&u->infoFocusBuilding;
     WindowsNativeCellRegister(0x007056B8u,&u->infoFocusBuilding,4,"info.focusBuilding");
+    WindowsNativeCellRegister(0x00E38DC9u,&u->uiRedraw,1,"sidebar.uiRedraw");
+    WindowsNativeCellRegister(0x00F53DB0u,&u->previousCaption,4,"sidebar.previousCaption");
+    WindowsNativeCellRegister(0x00F53F78u,&u->collapsed,4,"sidebar.collapsed");
     /* Native tag baseF55BB4,stride8. These are loaded SG3 values. */
     info->resourceImages=&groups[ImageGroupResources];info->panelButtonImages=&groups[ImageGroupPanelButton];
     info->fontBlack=&groups[ImageGroupFontBlack];info->fontGreen=&groups[ImageGroupFontGreen];
@@ -1030,7 +1033,7 @@ int32_t WindowsCityUiBeginFrame(WindowsStartupHost *h,
         .effectsOn=&h->settings.soundEffectsEnabled,.citySoundsOn=&h->settings.soundCityEnabled,
         .musicVolume=&h->settings.soundMusicVolume,.speechVolume=&h->settings.soundSpeechVolume,
         .effectsVolume=&h->settings.soundEffectsVolume,.cityVolume=&h->settings.soundCityVolume,
-        .difficulty=&h->settings.difficulty,.percentSuffix=" %",
+        .difficulty=&h->settings.difficulty,.percentSuffix="%", /* 0x005E03FC */
         .difficultyArrows=u->optionsDifficultyArrows,
         .displayRedraw=&u->labelAnimations[2],
         .gameRedraw=&u->labelAnimations[15],

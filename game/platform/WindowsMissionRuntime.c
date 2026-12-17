@@ -1622,8 +1622,10 @@ int32_t WindowsMissionRuntimeGameFrame(
             WindowsAdvisorsDialogClose(r->advisors),
             WindowsSimulationMessageQueue(r->simulation),panelX,panelY);
     }
+    /* 0x0040B590 is the editor's city route and the play-mode world map
+       button (the sidebar's top right button). */
+    WindowsCityUiBindEditorRoute(h,WindowsAdvisorsEditorRoute(r->advisors));
     if(h->editorActive==1) {
-        WindowsCityUiBindEditorRoute(h,WindowsAdvisorsEditorRoute(r->advisors));
         WindowsCityUiBindEditorPopup(h,WindowsAdvisorsEditorPopup,r->advisors);
         WindowsAdvisorsBindEmpireLoad(r->advisors,
             WindowsCustomScenarioEmpireLoadSlot,r->custom);
