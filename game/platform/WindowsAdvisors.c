@@ -3223,7 +3223,7 @@ static int32_t BindMessageDialog(WindowsAdvisors *a)
         .textWidth=a->globals.textWidth,.textHeight=h->textInput.drawing.cursorY,
         .scrollY=&a->dialogPadding,.scrollOffset=&a->dialogBodyY,
         .lines=&a->dialogBodyHeight,.linesMinusOne=&a->dialogVisibleLines,
-        .lineWidth=&a->dialogBodyWidth,.suffix=percentText,.user=a,
+        .lineWidth=&a->dialogBodyWidth,.suffix=suffixSpace, /* 0x0057C048 " " */.user=a,
         .format=DialogFormat,.city=DialogCity,.sidebar=DialogSidebar,
         .resetLinks=DialogResetLinks,.video=MessageWindowVideo,
         .dimensions=MessageWindowImageSize,.inner=DialogInner,
