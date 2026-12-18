@@ -30,11 +30,11 @@ void WindowsDisplayModeBindKeys(struct WindowsStartupHost *host,
 /* The display change of the movie loop 0x00413690 (0x004D01E0, 0x004CFDC0,
    0x00414BD0, 0x004E2AB0, 0x004D0220, 0x00402DA0): the owners of the F-key
    path, with the host as user data. The loop runs it only while 0x00E38E5C
-   is set; the host session stays windowed, so it is bound but not reached. */
+   is set, after F6 has switched the session to full screen. */
 struct VideoLoopOperations;
 void WindowsDisplayModeBindVideo(struct VideoLoopOperations *loop);
 
-/* WM_KEYDOWN VK_F5 and VK_F7..VK_F9 when no mission key table is bound.
+/* WM_KEYDOWN VK_F5..VK_F9 when no mission key table is bound.
    Returns 1 with the procedure's result when the key was handled. */
 int32_t WindowsDisplayModeKey(struct WindowsStartupHost *host,
     void *window, uint32_t key, intptr_t lparam, intptr_t *result);

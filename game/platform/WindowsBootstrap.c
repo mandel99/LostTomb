@@ -641,16 +641,6 @@ static LRESULT CALLBACK BootstrapWindowProc(HWND window, UINT message,
                 message, (uintptr_t)wparam, (intptr_t)lparam, &ignored);
             return 0;
         }
-        if (message == WM_KEYDOWN && wparam == VK_F12) {
-            char capturePath[MAX_PATH];
-            DWORD length = GetTempPathA(MAX_PATH, capturePath);
-            if (length > 0 && length < MAX_PATH - 20) {
-                (void)lstrcatA(capturePath, "LostTomb-ui.bmp");
-                (void)WindowsStartupHostCaptureFrame(
-                    &startupHost, capturePath);
-            }
-            return 0;
-        }
         if (message == WM_KEYDOWN && wparam == VK_ESCAPE) {
             WindowsStartupDispatchEscape(&startupDispatch);
             return 0;

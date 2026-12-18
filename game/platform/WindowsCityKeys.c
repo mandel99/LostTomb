@@ -699,10 +699,9 @@ int32_t WindowsCityKeysMessage(WindowsStartupHost *host,
         return 0;
     /* F6 0x0041614C flips 0x00E38E5C and re-creates the session; with the
        flag set 0x00426B40 takes the exclusive cooperative level 0x13 and
-       SetDisplayMode, then maximizes the window. The native path has no
-       windowed form, and the host keeps its windowed session, so F6 and
-       the Options full-screen row (which posts F6) change nothing here. */
-    if (message == WM_KEYDOWN && (wparam == VK_ESCAPE || wparam == VK_F6))
+       SetDisplayMode, then maximizes the window. The Options full-screen
+       row posts F6, so both switch like the native game. */
+    if (message == WM_KEYDOWN && wparam == VK_ESCAPE)
         return 0;
     *result = WindowProcedureKeyboard(&keys.context, window, message,
         wparam, lparam);

@@ -40,11 +40,14 @@ reconstruction. Unless a row says otherwise, LostTomb behaves the same.
 | Ctrl+Alt+C | city window only | Open the cheat prompt. The first confirmed entry enables cheats and shows a warning. |
 | Ctrl+Alt+F | city window only, campaign loaded | Unlock every mission and save the player profile |
 | F5 | windowed | Centre the window |
-| F6 | | Switch between window and full screen (LostTomb keeps its window) |
+| F6 | | Switch between window and full screen (also the Options full-screen row) |
 | F7-F9 | | Display modes |
-| F12 | | Native display toggle. LostTomb instead saves `%TEMP%\LostTomb-ui.bmp`. |
+| F12 | city | Minimap: toggle between the visible area and the whole map |
 | Esc | | Quit prompt |
 | Alt+X, Alt+Z, Alt+D | | Quit prompt, flood editor refresh, extra camera bounds |
+
+Both the original and LostTomb start in a window; F6 switches to full screen
+and back.
 
 Both screenshot keys need the real Alt key. On a Czech (or any AltGr)
 keyboard the right Alt is AltGr, which Windows sends as Ctrl+Alt, so
@@ -75,8 +78,7 @@ LostTomb.exe -debug
 | Ctrl+H | city | Choose the level (1-3) | original |
 | Ctrl+J | city | Choose the effect (0-4) | original |
 | Ctrl+K | city | Cast the chosen god effect | original |
-| Ctrl+A | city | Toggle "every building allowed" | original |
-| Ctrl+A | any window except name entry, with a player | Unlock every mission and save the player profile | original |
+| Ctrl+A | any window except name entry, with a player | Unlock every mission and save the player profile. In the city window the same press also toggles "every building allowed". | original |
 | NumPad2 | any | Step the debug grid overlay | original |
 | Ctrl+1 | city | Walker info panel | LostTomb |
 | Ctrl+2 | city | City info panel | LostTomb |

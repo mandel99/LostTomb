@@ -261,8 +261,8 @@ void WindowsDisplayModeBindKeys(WindowsStartupHost *host,
     operations->openDisplayConfirmation = OpenDisplayConfirmation;
     if (operations->clearWarnings == NULL) operations->clearWarnings = ClearWarnings;
     context->redraw = &host->graphics.redrawRequested;
-    /* 0x00E38E5C: the host session stays windowed (see the F6 note in
-       WindowsCityKeys.c). */
+    /* 0x00E38E5C: F6 flips it; the session starts windowed (see
+       keepWindowedMode in GraphicsStartup.h). */
     context->fullscreen = &host->graphics.colorModeSelection;
     context->displayTransition =
         (int32_t *)(void *)&host->graphics.displayInitializationInProgress;
@@ -279,7 +279,7 @@ int32_t WindowsDisplayModeKey(WindowsStartupHost *host,
     void *window, uint32_t key, intptr_t lparam, intptr_t *result)
 {
     if (host == NULL || result == NULL ||
-            (key != VK_F5 && (key < VK_F7 || key > VK_F9)))
+            key < VK_F5 || key > VK_F9)
         return 0;
     display.operations = (WindowKeyOperations){.userData = host};
     display.context = (WindowKeyContext){.operations = &display.operations,
