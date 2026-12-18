@@ -406,11 +406,12 @@ static void ReadState(void *data,int32_t file)
     /* 0x004D58B0 indexes mission1.pak by settings->missionId, so every
      * campaign mission reads from the same package the mission0 path uses and
      * the scenario name only reaches the custom-map branch of 0x005405B0.
-     * What this factory cannot host is a custom scenario, whose branch needs
-     * mapExists and setupNewGame. Placed buildings and monuments are rebuilt
-     * by the load (0x00485F70).*/
-    if(r->inputs.settings->isCustomScenario!=0 ||
-        *r->saved.view.currentPlayer<0 || *r->saved.view.currentPlayer>1) {
+     * The custom-map branch does not read through here. The settings chunk
+     * just read may carry a custom flag (Selima's package does); 0x005405B0
+     * chose the campaign branch before the read and clears that flag after
+     * it, so it is not a reason to stop. Placed buildings and monuments are
+     * rebuilt by the load (0x00485F70).*/
+    if(*r->saved.view.currentPlayer<0 || *r->saved.view.currentPlayer>1) {
         r->status=MissionSceneUnsupported;return;
     }
     BindLive(r);

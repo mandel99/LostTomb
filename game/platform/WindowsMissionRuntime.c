@@ -992,10 +992,13 @@ void WindowsMissionRuntimeBriefing(WindowsMissionRuntime *r,
     if(r->ioFailed || MissionSceneStatus(r->scene)<0) {
         /* One report: a briefing that cannot load leaves the screen frozen. */
         if(r->briefingLoadReported==0) {
-            char line[120];r->briefingLoadReported=1;
+            char line[160];r->briefingLoadReported=1;
+            const SavedSceneStorage *const saved=MissionSceneStorage(r->scene);
             (void)snprintf(line,sizeof(line),
-                "LostTomb: briefing load failed io %u scene status %d\n",
-                (unsigned)r->ioFailed,(int)MissionSceneStatus(r->scene));
+                "LostTomb: briefing load failed io %u scene status %d (custom %d mission %d player %d)\n",
+                (unsigned)r->ioFailed,(int)MissionSceneStatus(r->scene),
+                (int)h->settings.isCustomScenario,(int)h->settings.missionId,
+                saved!=NULL&&saved->view.currentPlayer!=NULL?(int)*saved->view.currentPlayer:-99);
             WindowsDiagnosticLog(line);
         }
         return;
