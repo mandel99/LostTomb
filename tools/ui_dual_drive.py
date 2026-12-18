@@ -296,6 +296,23 @@ def absolute_tick(read) -> int:
     return days * TICKS_PER_DAY + tick
 
 
+def seeded_ticks(original, restored, count: int) -> dict:
+    """Tick both games COUNT ticks one at a time; the original starts each
+    tick from LostTomb's rand() seed and srand frame times, so CRT random
+    draws (flood quality, events) stay the same in both."""
+    mismatched = 0
+    for _ in range(count):
+        restored.step(["tick", "1"])
+        seed = restored.last_tick_seed()
+        srands = restored.last_tick_srands()
+        if seed is not None:
+            original.api.tickseed(seed, srands)
+        else:
+            mismatched += 1
+        original.step(["tick", "1"])
+    return {"ticks": count, "unseeded": mismatched}
+
+
 def sync_ticks(original, restored, work: Path, limit: int = 100000) -> dict:
     """Tick the game that is behind until both are at the same simulation tick."""
     history = []
@@ -555,7 +572,7 @@ def run(args) -> int:
                                  "restored": restored.cell(address, len(data) // 2, images) == bytes.fromhex(data)}
                 print(f"   poke {words[1]} {len(data) // 2} bytes {entry['poke']['restored']}")
             elif words[0] == "eventfire":
-                # eventfire I [TICKS]: move scenario event I (0x00785D74 +
+                # eventfire I [TICKS [seeded]]: move scenario event I (0x00785D74 +
                 # I*124) to the next month in both games, then tick both
                 # TICKS (800 is a month) when it was moved. The clock is not
                 # moved: skipping days leaves the two games' flood sweeps apart.
@@ -579,7 +596,9 @@ def run(args) -> int:
                         original.api.pokebytes(address, data.hex())
                         restored.send(f"pokebytes 0x{address:08X} {data.hex()}")
                     info["fired"] = True
-                    if len(words) > 2:
+                    if len(words) > 3 and words[3] == "seeded":
+                        info["ticks"] = seeded_ticks(original, restored, int(words[2], 0))
+                    elif len(words) > 2:
                         original.step(["tick", words[2]])
                         restored.step(["tick", words[2]])
                 entry["event"] = info
@@ -592,6 +611,8 @@ def run(args) -> int:
                 original.api.call(0x00404350, [])
                 original.api.call(0x004051A0, [])
                 restored.send("buildmenu")
+            elif words[0] == "seeded":
+                entry["seeded"] = seeded_ticks(original, restored, int(words[1], 0))
             elif words[0] == "sync":
                 entry["sync"] = sync_ticks(original, restored, images)
                 if not entry["sync"]["synced"]:
