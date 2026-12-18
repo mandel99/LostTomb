@@ -3203,7 +3203,7 @@ static int32_t BindMessageDialog(WindowsAdvisors *a)
         /* 0x00785D70 count, 0x00785D74 records of the event manager. */
         .eventCount=&EventManager(a)->count,
         .events=EventManager(a)!=NULL?EventManager(a)->events:NULL,
-        .suffixGeneral=suffixSpace,.suffixQuantity=percentText,
+        .suffixGeneral=suffixSpace,.suffixQuantity=suffixDebens, /* 0x005E03EC " Db" */
         .ops=&a->dialogOps};
     a->messageWindow=(MessageWindowLive){.draw=&a->draw,
         .definitions=(const MessageDefinitionLive *)(const void *)(h->textCatalog.mediaIndex+0x18),
