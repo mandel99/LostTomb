@@ -1667,6 +1667,9 @@ int32_t WindowsMissionRuntimeGameFrame(
             &h->keyScrollEast,&h->keyScrollNorth,&h->keyScrollSouth,
             &r->navigationTick,&h->settings.scrollSpeed,&clock};
         const int32_t drawn=WindowsAdvisorsFrame(r->advisors,mouseX,mouseY,&scroll);
+        /* 0x004D6B60 draws the top bar 0x0051F0A0(0) and the message count
+           after every window, the message dialog (window 5) included. */
+        WindowsCityUiDrawTopbar(h);
         WindowsStartupHostEndGameFrame(h);
         r->diagnosticFrameStatus=drawn?1:-11;
         return drawn;
@@ -1690,6 +1693,7 @@ int32_t WindowsMissionRuntimeGameFrame(
             .warnings=WindowsSimulationCityWarnings(r->simulation),
             .events=eventsBound?&events:NULL};
         const int32_t drawn=WindowsCheatsFrame(h,r->window,&cells);
+        WindowsCityUiDrawTopbar(h);
         WindowsStartupHostEndGameFrame(h);
         r->diagnosticFrameStatus=drawn?1:-12;
         return drawn;
@@ -1698,6 +1702,7 @@ int32_t WindowsMissionRuntimeGameFrame(
        0x004E1E10 over the frozen city. */
     if(entryWindow==WindowMessageList&&WindowsMessageListFrame(h,r->scene,
            r->simulation,r->window,redrawAtEntry)) {
+        WindowsCityUiDrawTopbar(h);
         WindowsStartupHostEndGameFrame(h);
         r->diagnosticFrameStatus=1;
         return 1;
