@@ -495,6 +495,10 @@
     {
       "window": "construction constraints and venue panels",
       "note": "2026-12-17: both games apply the same placement rules: groundwater (well, water supply, mansions, palaces; terrain flag 0x80 at 0x00AF598C+4*(origin 13282+y*228+x)), only one palace/festival square, library needs 500 papyrus in player stock (0x00EAAB94), venues over road crossings (booth on the crossing, bandstand one tile west, festival square two tiles NW), roadblock on a road. Panels match for mansion, well, water supply, library, booth, bandstand, festival square, roadblock. No pavilion placement around a plain crossing succeeded in either game. Papyrus totals differ briefly only because the stock rebuild (tick 0x10) ran earlier in one process."
+    },
+    {
+      "window": "build submenus and their buildings",
+      "note": "2026-12-18: submenus open at the clicked row (items at x=640): shrines/temples (Bast only), fort (infantry 392, archers 416, charioteers 440 from row 328), defenses (wall 392, tower 416, gatehouse 440 from row 280), water crossings (bridge 424, ferry 448), beautification (gardens 344 .. large statue 440), raw materials (gold mine only). Panels match for shrine and temple to Bast, small/medium/large statue, gardens, wall, fort and its infantry company. Not compared: tower/gatehouse (need walls), plaza (needs road), bridge/ferry (water), gold mine (rocks), pavilion."
     }
   ],
   "harness_notes": [
