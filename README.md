@@ -25,6 +25,71 @@ The original EXE is not needed, but the original game data is. This project
 does not distribute game data, music, videos, original executables or
 third-party DLLs. Test on a copy of your installation and saves.
 
+## Keyboard shortcuts and debug mode
+
+These findings come from the pinned original `Pharaoh.exe` and its C
+reconstruction. Unless a row says otherwise, LostTomb behaves the same.
+
+### Shortcuts of the original game
+
+| Keys | Where | Effect |
+| --- | --- | --- |
+| F1-F4 | city | Centre the view on bookmark 1-4 |
+| Ctrl+F1-F4 | city | Store the current view as bookmark 1-4 |
+| left Alt+1, left Alt+2 | city window only | Save a screenshot to `shot1.bmp` or `shot2.bmp` in the game directory (24-bit BMP, overwritten each time). Windows beeps because the game passes the key on to the default window handling. |
+| Ctrl+Alt+C | city window only | Open the cheat prompt. The first confirmed entry enables cheats and shows a warning. |
+| Ctrl+Alt+F | city window only, campaign loaded | Unlock every mission and save the player profile |
+| F5 | windowed | Centre the window |
+| F6 | | Switch between window and full screen (LostTomb keeps its window) |
+| F7-F9 | | Display modes |
+| F12 | | Native display toggle. LostTomb instead saves `%TEMP%\LostTomb-ui.bmp`. |
+| Esc | | Quit prompt |
+| Alt+X, Alt+Z, Alt+D | | Quit prompt, flood editor refresh, extra camera bounds |
+
+Both screenshot keys need the real Alt key. On a Czech (or any AltGr)
+keyboard the right Alt is AltGr, which Windows sends as Ctrl+Alt, so
+AltGr+1 does not take a screenshot.
+
+The virtual-key codes do not depend on the keyboard layout: the top-row
+digits are `VK_1`..`VK_0` on the Czech QWERTZ, QWERTY and programmer
+layouts as on US English.
+
+### Debug mode
+
+The original game cannot enter debug mode. Its debug lock is a byte that
+the executable initialises to "locked" and never writes. No key, command-line
+switch or setting clears it, so the debug keys below and the three debug-only
+cheats (`mockattack1`, `mockattack2`, `framecounter`) are unreachable in the
+original. Every other cheat of the prompt works without debug mode.
+
+LostTomb adds the command-line switch `-debug` (or `/debug`), which clears
+that lock:
+
+```
+LostTomb.exe -debug
+```
+
+| Keys | Where | Effect | Source |
+| --- | --- | --- | --- |
+| Ctrl+G | city | Choose the god (0-4) | original |
+| Ctrl+H | city | Choose the level (1-3) | original |
+| Ctrl+J | city | Choose the effect (0-4) | original |
+| Ctrl+K | city | Cast the chosen god effect | original |
+| Ctrl+A | city | Toggle "every building allowed" | original |
+| Ctrl+A | any window except name entry, with a player | Unlock every mission and save the player profile | original |
+| NumPad2 | any | Step the debug grid overlay | original |
+| Ctrl+1 | city | Walker info panel | LostTomb |
+| Ctrl+2 | city | City info panel | LostTomb |
+| Ctrl+3 | city | Evolution info panel | LostTomb |
+| Ctrl+4 | city | Building info panel | LostTomb |
+
+The info panels exist in the original but have no keys there; their titles
+still name F1-F4. LostTomb binds them to Ctrl+1-4, which the original leaves
+unused, so F1-F4 stay bookmarks.
+
+Ctrl+A in debug mode, Ctrl+Alt+F and winning or advancing a mission write
+`Save/<player>.dat`. Back up the profile before you test them.
+
 ## Repository layout
 
 | Path | Contents |
