@@ -92,6 +92,10 @@ int32_t WindowsCityUiOpenEmptyTerrain(struct WindowsStartupHost *,
 int32_t WindowsCityUiEmptyInfoInput(struct WindowsStartupHost *);
 int32_t WindowsCityUiDrawEmptyInfo(struct WindowsStartupHost *,
     struct CityRenderContext *);
+/* The frame tail of 0x004D6B60 after the foreground: the top bar 0x0051F0A0
+   and the message count 0x0051F680, for windows drawn outside
+   WindowsCityUiDrawForeground. */
+void WindowsCityUiDrawTopbar(struct WindowsStartupHost *);
 /* Fill the shared window draw operations (advisor and dialog pages) with the
    city UI's live owners. Returns 0 before the city UI exists. */
 struct WindowDrawOperations;

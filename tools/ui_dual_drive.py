@@ -396,18 +396,24 @@ def read_records(path: Path) -> dict:
 
 
 # Host cells outside the saved chunks that hold one native state and that a
-# lockstep run must start from: the CRT rand() seed 0x00604950.
-ADOPT_CELLS = {"scene.crtRandom"}
+# lockstep run must start from: the CRT rand() seed 0x00604950 and the game
+# generator 0x00D3B364 with its pool 0x00D3B1C8/index 0x00D3B1C4.
+ADOPT_CELLS = {"scene.crtRandom", "host.gameRandom", "host.gameRandomPool",
+               "host.gameRandomPoolIndex"}
 
 
-def adopt_cells(original, images: Path, name: str, keep=("ChunkPlayerNames",)) -> dict:
+def adopt_cells(original, images: Path, name: str, keep=("ChunkPlayerNames",),
+                only=()) -> dict:
     """Write LostTomb's bytes of every differing saved chunk of dump NAME
-    into the original, so both continue from the same saved state."""
+    into the original, so both continue from the same saved state; ONLY
+    limits it to the named ranges (e.g. scene.crtRandom)."""
     report = json.loads((images / f"{name}-cells.json").read_text(encoding="utf-8"))
     records, written = read_records(images / f"{name}-cells.bin"), []
     for entry in report["ranges"]:
         if "differing_bytes" not in entry or entry["name"] in keep or not (
                 entry["name"].startswith("Chunk") or entry["name"] in ADOPT_CELLS):
+            continue
+        if only and entry["name"] not in only:
             continue
         address = int(entry["address"], 16)
         found, data = records[address]
@@ -494,7 +500,7 @@ def run(args) -> int:
                 if entry["cells"]["differing"]:
                     report["findings"].append({"line": number, "kind": "cells", **entry["cells"]})
             elif words[0] == "adopt":
-                entry["adopt"] = adopt_cells(original, images, words[1])
+                entry["adopt"] = adopt_cells(original, images, words[1], only=tuple(words[2:]))
             elif words[0] == "ticktrace":
                 # ticktrace N NAME: tick both games one at a time; after each
                 # tick compare FNV-1a hashes of every saved chunk (computed

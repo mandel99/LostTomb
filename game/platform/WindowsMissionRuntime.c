@@ -891,6 +891,13 @@ WindowsMissionRuntime *WindowsMissionRuntimeCreate(
     WindowsNativeCellsBindStorage(MissionSceneStorage(r->scene));
     WindowsNativeCellRegister(0x00E38E60u,&r->gamePaused,1,"runtime.gamePaused");
     WindowsNativeCellRegister(0x00604950u,MissionSceneRandom(r->scene),4,"scene.crtRandom");
+    /* The game generator 0x004CDD60: seeds, draw pool and its index. */
+    WindowsNativeCellRegister(0x00D3B364u,&r->host->windowStartup.randomGenerator,
+        sizeof r->host->windowStartup.randomGenerator,"host.gameRandom");
+    WindowsNativeCellRegister(0x00D3B1C8u,r->host->gameRandomPool,
+        sizeof r->host->gameRandomPool,"host.gameRandomPool");
+    WindowsNativeCellRegister(0x00D3B1C4u,&r->host->gameRandomPoolIndex,4,
+        "host.gameRandomPoolIndex");
     /* 0x00414BD0 resizes the city view and the external-image cell. */
     WindowsDisplayModeBindMission(MissionSceneCityView(r->scene),
         &r->externalPixels);
@@ -2149,10 +2156,12 @@ int32_t WindowsMissionRuntimeGameFrame(
         if(!WindowsCityUiDrawEmptyInfo(h,&r->cityRender)) {
             r->diagnosticFrameStatus=-8;WindowsStartupHostEndGameFrame(h);return 0;
         }
+        WindowsCityUiDrawTopbar(h); /* 0x004D6B60 draws it after every window */
     } else if(*r->window==WindowCitySidebarSlide) {
         if(!WindowsCityUiSidebarSlide(h,&r->cityRender)) {
             r->diagnosticFrameStatus=-10;WindowsStartupHostEndGameFrame(h);return 0;
         }
+        WindowsCityUiDrawTopbar(h);
     } else WindowsCityUiDrawForeground(h);
     /* 0x004D75D0 window 1 (editor off): the construction cost 0x0043E1A0 after
        the mission status, at the anchor tile 0x00BCA300/0x00BCA304/0x00BCA308. */

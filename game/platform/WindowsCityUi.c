@@ -1960,6 +1960,14 @@ static void InfoFestivalBorder(void *data)
 
 /* 0x004D75D0 case 9: the background 0x004F8E60, the foreground 0x004F94A0
    and the window buttons. */
+void WindowsCityUiDrawTopbar(WindowsStartupHost *h)
+{
+    struct WindowsCityUi *const u=h->cityUi;
+    if(u==NULL) return;
+    CityDrawTopbar(&u->topbar,0);
+    SidebarDrawMessageCount(&u->content,1);
+}
+
 int32_t WindowsCityUiDrawEmptyInfo(WindowsStartupHost *h,
     CityRenderContext *city)
 {
