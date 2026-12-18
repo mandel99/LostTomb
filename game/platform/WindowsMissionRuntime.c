@@ -2261,16 +2261,15 @@ int32_t WindowsMissionRuntimeDiagnosticTicks(WindowsMissionRuntime *r,int32_t co
     if(!r->simulationChecked) CreateCityHosts(r);
     if(r->simulation==NULL||r->simulationEnabled==0) return -1;
     r->host->currentWindowId=*r->window;
-    {
-        /* The CRT rand() seed 0x00604950 at the first tick: frames advance it
-           too, so a lockstep run gives this value to the original's tick. */
+    WindowsSimulationDiagnosticClockLog(r->simulation,1);
+    for(;done<count;++done) {
+        /* The CRT rand() seed 0x00604950 at each tick: frames advance it
+           too, so a lockstep run gives these values to the original's ticks
+           (each followed by that tick's srand lines). */
         char line[64];
         (void)snprintf(line,sizeof line,"LostTomb: tick seed 0x%08X\n",
             (unsigned)MissionSceneRandom(r->scene)->seed);
         WindowsDiagnosticLog(line);
-    }
-    WindowsSimulationDiagnosticClockLog(r->simulation,1);
-    for(;done<count;++done) {
         BindMessageRequests(r);
         WindowsSimulationTick(r->simulation);
     }

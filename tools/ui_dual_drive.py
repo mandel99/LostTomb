@@ -300,17 +300,24 @@ def seeded_ticks(original, restored, count: int) -> dict:
     """Tick both games COUNT ticks one at a time; the original starts each
     tick from LostTomb's rand() seed and srand frame times, so CRT random
     draws (flood quality, events) stay the same in both."""
-    mismatched = 0
-    for _ in range(count):
-        restored.step(["tick", "1"])
-        seed = restored.last_tick_seed()
-        srands = restored.last_tick_srands()
-        if seed is not None:
-            original.api.tickseed(seed, srands)
-        else:
-            mismatched += 1
-        original.step(["tick", "1"])
-    return {"ticks": count, "unseeded": mismatched}
+    # LostTomb runs all COUNT ticks in one command and logs each tick's seed
+    # and srand values; the original then replays them tick by tick.
+    log = Path(restored.directory) / "game.log"
+    start = log.stat().st_size
+    restored.step(["tick", str(count)])
+    with open(log, "rb") as source:
+        source.seek(start)
+        lines = source.read().decode("utf-8", errors="replace").splitlines()
+    ticks = []
+    for line in lines:
+        if line.startswith("LostTomb: tick seed "):
+            ticks.append([int(line.split()[-1], 16), []])
+        elif line.startswith("LostTomb: tick srand ") and ticks:
+            ticks[-1][1].append(int(line.split()[-1], 16))
+    for seed, srands in ticks:
+        original.api.tickseed(seed, srands)
+        original.api.call(0x004D7090, [])
+    return {"ticks": count, "unseeded": count - len(ticks)}
 
 
 def sync_ticks(original, restored, work: Path, limit: int = 100000) -> dict:
@@ -594,6 +601,15 @@ def run(args) -> int:
                 info = {"index": index, "count": count, "type": kind, "flags": flags,
                         "year": year, "month": month, "start": start,
                         "same": restored.cell(base, 124, images) == record}
+                # skip=K or only=K (last word) leaves out or keeps event kind K,
+                # so invasions that end a city can run after the other events.
+                filt = words[-1] if words[-1].split("=")[0] in ("skip", "only") else ""
+                if filt:
+                    words = words[:-1]
+                    mode, k = filt.split("=")
+                    if (kind == int(k, 0)) != (mode == "only"):
+                        info["filtered"] = filt
+                        flags |= 0x11
                 if index < count and not flags & 0x11:
                     next_month, next_year = (month + 1) % 12, year + (month == 11)
                     writes = [(base + 3, bytes([next_month])),
