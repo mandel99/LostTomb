@@ -554,6 +554,34 @@ def run(args) -> int:
                 entry["poke"] = {"address": words[1], "bytes": len(data) // 2,
                                  "restored": restored.cell(address, len(data) // 2, images) == bytes.fromhex(data)}
                 print(f"   poke {words[1]} {len(data) // 2} bytes {entry['poke']['restored']}")
+            elif words[0] == "eventfire":
+                # eventfire I: move scenario event I (0x00785D74 + I*124) to the
+                # next month and set the clock to the last tick of the month,
+                # in both games; a following `tick 2` runs the month change.
+                import struct
+                index = int(words[1], 0)
+                base = 0x00785D74 + index * 124
+                count = struct.unpack("<i", bytes(original.api.peekbytes(0x00785D70, 4)))[0]
+                record = bytes(original.api.peekbytes(base, 124))
+                year = original.api.peek(0x0078D7BC, 4)
+                month = original.api.peek(0x0078D7C0, 4)
+                start = original.api.peek(0x007848D8, 2)
+                kind, flags = record[2], struct.unpack("<I", record[40:44])[0]
+                info = {"index": index, "count": count, "type": kind, "flags": flags,
+                        "year": year, "month": month, "start": start,
+                        "same": restored.cell(base, 124, images) == record}
+                if index < count and not flags & 0x11:
+                    next_month, next_year = (month + 1) % 12, year + (month == 11)
+                    writes = [(base + 3, bytes([next_month])),
+                              (base + 20, struct.pack("<h", next_year - start)),
+                              (0x0078D7C4, struct.pack("<i", 15)),
+                              (0x0078D7CC, struct.pack("<i", 50))]
+                    for address, data in writes:
+                        original.api.pokebytes(address, data.hex())
+                        restored.send(f"pokebytes 0x{address:08X} {data.hex()}")
+                    info["fired"] = True
+                entry["event"] = info
+                print(f"   event {info}")
             elif words[0] == "buildings":
                 # buildings PATH: LostTomb lists id type size x y screenX screenY.
                 restored.send("buildings " + " ".join(words[1:]))

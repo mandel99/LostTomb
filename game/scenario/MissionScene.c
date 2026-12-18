@@ -1125,7 +1125,8 @@ void MissionSceneSortMessages(MissionScene *r)
 {
     const CityPendingMessageContext c={
         .messages=r->messages.messages,.swap=&r->messageSwap,
-        .selectedMessage=r->messages.currentId,.messageCount=r->messages.messagesUsed,
+        .selectedMessage=r->messages.shownIndex, /* E951E4, as 0x004E1640 */
+        .messageCount=r->messages.messagesUsed,
         .scrollLimit=&r->messageScroll,.scrollIndex=&r->messageListScroll};
     CityMessagesSort(&c);
 }

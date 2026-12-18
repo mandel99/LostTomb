@@ -2824,6 +2824,9 @@ static void DialogRich(void *data,const uint8_t *text,int32_t x,int32_t y,
     if(rich==NULL) return;
     /* 0x004C8070 centres @G images on D3B14C, the body width 0x004C5E60 set. */
     rich->textWidthBlocks=a->dialogBodyWidth;
+    /* 0x004C8070 advances the shared text height 0x00E20774 by 16 a line;
+       the dialog places the request terms below it (0x004C6C70). */
+    if(a->dialog.textHeight!=NULL) rich->currentYAdvance=*a->dialog.textHeight;
     a->dialogLineCount=WindowsStartupHostDrawRichText(a->host,rich,text,
         /* 0x004C8590 draws a link with D3B164 (fontA) and other text with
            D3B168 (fontB). */
@@ -2831,6 +2834,7 @@ static void DialogRich(void *data,const uint8_t *text,int32_t x,int32_t y,
         /* The scrolled-to line is 0x00D3B130, the position the thumb 0x004C72B0
            reads; 0x00D3B134 is its maximum, not the offset the text draws at. */
         a->dialogScrollPosition,a->dialogVisibleLines,clip);
+    if(a->dialog.textHeight!=NULL) *a->dialog.textHeight=rich->currentYAdvance;
 }
 static void DialogInner(void *data,int32_t x,int32_t y,int32_t w,int32_t h)
 {WindowsAdvisors *a=data;a->draw.innerPanel(a->draw.userData,x,y,w,h,0,0);}
