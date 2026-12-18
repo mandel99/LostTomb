@@ -10650,7 +10650,9 @@ static void EventsPost(void *data, int32_t type, int32_t a, int32_t b, const int
 static bool EventsChainTarget(void *data, const ScenarioEvent *e, int32_t target) /* 0x004496D0 */
 {
     WindowsSimulation *s = data;
-    return EventLinkDistinctResult(EventsFirst(s), EventsCount(s), e, target) != 0;
+    /* Callers test AL only: a linked event without the chain-only flag
+       returns its address with AL cleared, which is false. */
+    return (uint8_t)EventLinkDistinctResult(EventsFirst(s), EventsCount(s), e, target) != 0;
 }
 static int32_t EventsReason(void *data, const ScenarioEvent *e, int32_t action)
 { return InvasionReason(data, (ScenarioEvent *)(uintptr_t)e, action); }

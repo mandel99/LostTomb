@@ -364,7 +364,7 @@ struct WindowsAdvisors {
     ButtonHitState dialogHit;
     ImageButtonInputState dialogInput;
     uint32_t dialogControlsReported;
-    int32_t dialogResource,dialogMonth,dialogYearValue;
+    int32_t dialogMonth,dialogYearValue;
     uint8_t dialogScrollUp,dialogScrollDown;
     uint32_t dialogReported;
     int32_t dialogBound;
@@ -3191,9 +3191,11 @@ static int32_t BindMessageDialog(WindowsAdvisors *a)
         .clipRight=spriteClip!=NULL?&spriteClip->clipXMax:&a->dialogClipRight,
         .clipTop=spriteClip!=NULL?&spriteClip->clipYMin:&a->dialogClipTop,
         .clipBottom=spriteClip!=NULL?&spriteClip->clipYMax:&a->dialogClipBottom,
-        .month=&a->dialogMonth,.year=&a->dialogYearValue,
-        .parameter=(const int32_t *)(const void *)&m->dialogParameter,
-        .resource=&a->dialogResource,
+        /* D3B174/D3B178/D3B170/D3B16C are the shown message's month, year
+           and first and second arguments the queue 0x004E1E60 stores. */
+        .month=(const int32_t *)(const void *)&m->month,.year=&m->year,
+        .parameter=(const int32_t *)(const void *)&m->first,
+        .resource=(const int32_t *)(const void *)&m->second,
         .currentPlayer=saved->view.currentPlayer,
         .players=saved->view.players,
         .alternateNames=&h->settings.classicalNames,
