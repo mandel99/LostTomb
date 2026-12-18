@@ -356,7 +356,10 @@ int32_t WindowsCheatsWindowMessage(WindowsStartupHost *host,
     /* 0x004158E1/0x004162D9: VK_CONTROL down and up. */
     if (message == WM_KEYDOWN && wparam == VK_CONTROL) cheats.ctrlHeld = 1;
     if (message == WM_KEYUP && wparam == VK_CONTROL) cheats.ctrlHeld = 0;
+    /* Ctrl+1..4 are unbound in the native city window (Alt+1/2 take
+       screenshots); F1..F4 keep their native bookmark path. */
     if (cheats.cheatsDisabled == 0 && message == WM_KEYDOWN &&
+            cheats.ctrlHeld != 0 && *window == WindowCity &&
             WindowsDebugPanelsKey(wparam) != 0) {
         host->graphics.redrawRequested = 1;
         return 1;

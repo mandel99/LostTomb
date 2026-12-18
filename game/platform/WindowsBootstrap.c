@@ -500,14 +500,20 @@ static void DispatchBootFrame(void *userData)
            LOSTTOMB_DIAGNOSTIC_CHEAT_TEXT through the field-7 key path. */
         if(diagnosticGameNavigation==4&&diagnosticGameFrames==5)
             WindowsCheatsOpen(&startupHost,&dispatch->refresh.currentWindowId);
-        /* LOSTTOMB_DIAGNOSTIC_DEBUG_PANELS="1234": F1..F4 through the key path. */
+        /* LOSTTOMB_DIAGNOSTIC_DEBUG_PANELS="1234": Ctrl+1..4 through the key path. */
         if(diagnosticGameFrames==6) {
             char keys[8];
             const DWORD n=GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_DEBUG_PANELS",keys,sizeof(keys));
-            for(DWORD i=0;n<sizeof(keys)&&i<n;++i)
-                if(keys[i]>='1'&&keys[i]<='4')
-                    (void)WindowsCheatsWindowMessage(&startupHost,
-                        &dispatch->refresh.currentWindowId,WM_KEYDOWN,(uintptr_t)(VK_F1+keys[i]-'1'));
+            if(n>0&&n<sizeof(keys)) {
+                (void)WindowsCheatsWindowMessage(&startupHost,
+                    &dispatch->refresh.currentWindowId,WM_KEYDOWN,VK_CONTROL);
+                for(DWORD i=0;i<n;++i)
+                    if(keys[i]>='1'&&keys[i]<='4')
+                        (void)WindowsCheatsWindowMessage(&startupHost,
+                            &dispatch->refresh.currentWindowId,WM_KEYDOWN,(uintptr_t)keys[i]);
+                (void)WindowsCheatsWindowMessage(&startupHost,
+                    &dispatch->refresh.currentWindowId,WM_KEYUP,VK_CONTROL);
+            }
         }
         /* LOSTTOMB_DIAGNOSTIC_DEBUG_KEYS: letters as virtual keys, '^' toggles
            Ctrl and '2' is the numeric-pad 2, through the key path at frame 40. */

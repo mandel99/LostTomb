@@ -7,8 +7,9 @@ struct SavedSceneStorage;
 struct CityViewContext;
 struct MissionScene;
 
-/* Under -debug: F1 walker, F2 city, F3 evolution and F4 building panel
-   toggles. Returns 1 for one of those keys. */
+/* Under -debug, with Ctrl held in the city window: the digit keys 1 walker,
+   2 city, 3 evolution and 4 building panel toggles. Returns 1 for one of
+   those keys. */
 int32_t WindowsDebugPanelsKey(uintptr_t key);
 
 /* The city-window panels after the sidebar, in the 0x004D75D0 order: city

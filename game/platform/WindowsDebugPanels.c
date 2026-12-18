@@ -2,9 +2,10 @@
    0x00534DF0, building 0x00535080 and walker 0x00536120, drawn by the
    foreground 0x004D75D0 in the city window in that order. The shipped game
    only clears their flags (0x00540B65); under -debug the host toggles them
-   with F2 (city), F3 (evolution), F4 (building) and F1 (walker), the keys the
-   panel titles name. The flags are host cells, so saved games stay as the
-   shipped game writes them. */
+   in the city window with Ctrl+1 (walker), Ctrl+2 (city), Ctrl+3 (evolution)
+   and Ctrl+4 (building). The panel titles keep their native F1..F4 names, but
+   F1..F4 stay the native bookmark keys of 0x004158D4. The flags are host
+   cells, so saved games stay as the shipped game writes them. */
 #include "platform/WindowsDebugPanels.h"
 #include "platform/WindowsCityUi.h"
 #include "platform/WindowsGameInput.h"
@@ -34,10 +35,10 @@ int32_t WindowsDebugPanelsKey(uintptr_t key)
 {
     int32_t *flag = NULL;
     switch (key) {
-    case VK_F1: flag = &panels.walker; break;
-    case VK_F2: flag = &panels.city; break;
-    case VK_F3: flag = &panels.evolution; break;
-    case VK_F4: flag = &panels.building; break;
+    case '1': flag = &panels.walker; break;
+    case '2': flag = &panels.city; break;
+    case '3': flag = &panels.evolution; break;
+    case '4': flag = &panels.building; break;
     default: return 0;
     }
     *flag = *flag != 1;
