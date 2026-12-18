@@ -409,6 +409,18 @@
       "status": "fixed",
       "window": "sidebar (build)",
       "note": "2026-12-17: after construction the original lights the undo button (0x00BC968C and 0x00BC9694 both set); LostTomb tested two private UI cells. Fixed by binding the live cells (7270c3fa)."
+    },
+    {
+      "id": "event-request-dialog-previous-record",
+      "status": "fixed",
+      "window": "message dialog (event request)",
+      "note": "2026-12-18: a fired goods request (Men-nefer) showed 'xxxxx' and '0 Nothing / 0 Months to comply' in LostTomb. The scene message sort 0x004E1640 followed 0x00E951E8 instead of the shown index 0x00E951E4, so the popup drew the previous record; the request terms also overlapped the body because the dialog's rich text did not advance 0x00E20774. Fixed in f7a2ca74."
+    },
+    {
+      "id": "floodplain-edge-sprites-after-clock-jump",
+      "status": "harness artifact",
+      "window": "city view (floodplain)",
+      "note": "2026-12-18: after the eventfire step the original showed grown floodplain edge sprites (FloodplainEdge offsets 37/43) where LostTomb kept 36/42. The step had written day 15 and tick 50, skipping half a month. Over 18 months of plain ticking in Men-nefer the image ids 0x00B7482C, terrain 0x00AF598C and fertility 0x00A5D4CC match month by month, apart from two reads in the middle of a flood sweep that agree again by the next month. eventfire no longer moves the clock; it ticks a month instead, and the floodplain then matches."
     }
   ],
   "matching": [
