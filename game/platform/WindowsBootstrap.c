@@ -441,6 +441,10 @@ static void ControlFrame(WindowsStartupDispatch *dispatch)
                 "settings.tooltips");
             WindowsNativeCellRegister(0x00E38EF0u, &startupHost.settings.messageFilter, 4,
                 "settings.messageFilter");
+            WindowsNativeCellRegister(0x00E38EAAu, &startupHost.settings.previousCampaignLink, 2,
+                "settings.campaignLinks");
+            WindowsNativeCellRegister(0x006FDD08u, &startupHost.campaignIndex,
+                sizeof startupHost.campaignIndex, "campaign.index");
             if (startupHost.textCatalog.mediaIndex != NULL)
                 WindowsNativeCellRegister(0x00E209A0u, startupHost.textCatalog.mediaIndex,
                     0x13898u, "text.mediaIndex");

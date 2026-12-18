@@ -2983,7 +2983,9 @@ static const BriefingMessage *HostBriefingMessage(void *data,int32_t id)
 static uint8_t BriefingHasChoices(void *data)
 {
     const WindowsStartupHost *const host=BriefingHost(data);
-    return CampaignHasChoices(&host->campaignIndex,host->settings.campaignLink);
+    /* 0x0041B8F0 reads the choice link 0x00E38EAA, not the current link. */
+    return CampaignHasChoices(&host->campaignIndex,
+        (int8_t)host->settings.previousCampaignLink);
 }
 static void BriefingBackground(void *data,int32_t group,int32_t offset,int32_t x,int32_t y)
 {DrawSpritePixels(BriefingHost(data),MenuGroupImage(BriefingHost(data),(uint32_t)group)+(uint32_t)offset,x,y,0);}
