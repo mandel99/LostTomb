@@ -136,23 +136,6 @@ html, body {
 .score-table th, .score-table td { padding: 0.2em 0.5em; text-align: left; }
 .score-table .number { text-align: right; }
 
-/* Map selection. */
-.map-selection {
-  width: min(100%, 64rem);
-  display: grid;
-  grid-template: "title title" auto "list info" 1fr "buttons buttons" auto / minmax(12rem, 1fr) 2fr;
-}
-.map-selection > h1 { grid-area: title; }
-.map-list { grid-area: list; }
-.map-info { grid-area: info; display: grid; gap: var(--gap); align-content: start; }
-.map-selection > .button-row { grid-area: buttons; }
-.scenario-picture { max-width: 100%; justify-self: center; }
-.scenario-facts { margin: 0; padding-left: 1.2em; }
-.scenario-facts .highlight { font-weight: bold; list-style: none; margin-left: -1.2em; }
-@media (max-width: 700px) {
-  .map-selection { grid-template: "title" auto "list" auto "info" auto "buttons" auto / 1fr; }
-}
-
 /* Campaign menu. */
 .period-list { display: grid; gap: 4px; }
 .period-list button[aria-current="true"] { outline: 3px solid var(--ink); }
@@ -199,7 +182,6 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 }
 .game-textures .list-view,
 .game-textures .briefing-text,
-.game-textures .scenario-details,
 .game-textures .panel input[type="text"] {
   background: none;
   border: calc(16px * var(--px, 1)) solid transparent;
@@ -226,7 +208,6 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 }
 .game-textures .panel button:active { border-style: solid; filter: brightness(0.92); }
 .game-textures .list-view li[aria-selected="true"] { background: rgb(90 55 20 / 0.55); color: #fff8e0; }
-.game-textures .scenario-picture { border: calc(16px * var(--px, 1)) solid transparent; border-image: var(--ui-border) 16 / calc(16px * var(--px, 1)) round; }
 .game-textures .menu-dropdown > div,
 .game-textures .topbar,
 .game-textures .sidebar {
@@ -234,7 +215,6 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
   border: calc(16px * var(--px, 1)) solid transparent;
   border-image: var(--ui-outer-panel) 16 fill / calc(16px * var(--px, 1)) round;
 }
-.game-textures .scenario-details .briefing-text { border: 0; border-image: none; }
 .game-textures .list-view li:hover { background: rgb(255 240 200 / 0.25); }
 /* Words drawn with the game fonts (js/ui/gameFont.js), scaled with the menu pictures. */
 .glyph-word {
@@ -355,7 +335,7 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
   background: var(--paint) 0 0 / 100% 100% no-repeat border-box !important;
   image-rendering: pixelated;
 }
-.game-textures .painted:is(button, .scenario-picture) { background-origin: border-box; }
+.game-textures .painted:is(button) { background-origin: border-box; }
 .game-textures button.painted:is(:hover, :focus-visible, .selected) { background-image: var(--paint-hover, var(--paint)) !important; }
 /* Screens laid out in a native frame fill the window like their picture. */
 .menu-screen:has(> .native-frame) { padding: 0; }
@@ -378,7 +358,7 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 .native-frame button.centred-text { padding-right: 0 !important; }
 /* List rows: glyphs 3 pixels above the row position like every native text. */
 .game-textures .native-frame .list-view li .glyph-word { margin-top: calc(-1px * (var(--headroom) + 3) * var(--px, 1)); }
-.native-frame p.wrapped .glyph-word[style*="--lead"] { margin-left: calc(var(--lead) * var(--px, 1) * 1px); }
+.native-frame .glyph-word[style*="--lead"] { margin-left: calc(var(--lead) * var(--px, 1) * 1px); }
 /* Painted labels need no side borders; the picture covers the whole button. */
 .game-textures .native-frame button.label { border-width: 0; }
 /* Label text is drawn 6 pixels below the label top (FrontTextY, CampaignMenuDraw), glyphs 3 higher. */
@@ -387,3 +367,10 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 /* Touch screens: taps act at once (no double-tap zoom), and a long press opens no text selection or callout. */
 .screen { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .screen input, .screen textarea { -webkit-user-select: text; user-select: text; }
+/* Map selection (MapSelectionWindowDraw): the information column holds placed lines only. */
+.map-information { display: contents; }
+.native-frame span[style*="--x"] { position: absolute; white-space: nowrap; }
+/* Its list rows start 9 pixels in and 15 down from the list panel (MapSelectionListDraw). */
+.game-textures .native-frame .list-view.map-list { padding: calc(15px * var(--px, 1)) 0 0 calc(9px * var(--px, 1)); }
+.game-textures .native-frame .list-view.map-list li { padding: 0; }
+.menu-screen:has(> .native-frame) { overflow: hidden; }

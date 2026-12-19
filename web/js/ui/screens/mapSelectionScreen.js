@@ -1,11 +1,16 @@
 /**
  * Map selection for custom maps (Maps/*.map) and individual campaign missions.
- * Original owners: game/ui/CustomMapSelection.c, MapSelection*.c (MapSelectionActivate,
- * MapSelectionStart, MapSelectionBack), MapSelectionWindowDraw.c (DrawScenarioFacts, DrawBriefing).
+ * Original owners: game/ui/CustomMapSelection.c (MapSelectionActivate, MapSelectionStart,
+ * MapSelectionBack, MapSelectionAdjustDifficulty), MapSelectionListDraw.c and
+ * MapSelectionWindowDraw.c (DrawScenarioFacts, DrawBriefing).
+ *
+ * Everything is placed at the original's coordinates over the 1024 x 768 picture.
  */
-import { el, render, button } from "../dom.js";
+import { el, render, button, place } from "../dom.js";
 import { ListView } from "../listView.js";
-import { setMenuBackground, mapSelectionImage, MenuImage } from "../menuImages.js";
+import { setMenuBackground, mapSelectionImage } from "../menuImages.js";
+import { imageButton } from "../uiTextures.js";
+import { listScrollbar } from "../scrollbar.js";
 import { parseScenarioFile, scenarioInfo, scenarioRating } from "../../assets/saveFile.js";
 import { parseMapDescription } from "../../assets/mapDescription.js";
 import { scenarioFactLines } from "../scenarioFacts.js";
@@ -14,15 +19,72 @@ import { individualMissionEntries, loadCampaignMissionInfo } from "../../sim/cam
 const MAPS_FOLDER = "Maps";
 const MAP_EXTENSION = ".map";
 
-/** Buttons of the panel (group 44). */
+/** Pictures of the two lists (1024 x 768): the campaign picture and the night picture of custom maps. */
+const CAMPAIGN_BACKGROUND = { group: 33, offset: 0 };
+const CUSTOM_BACKGROUND = { group: 32, offset: 0 };
+
+/** Texts of group 44. */
 const Text = Object.freeze({
+  GoToCity: [44, 136],
+  PlayMission: [44, 215],
   Exit: [44, 217],
-  StartMission: [44, 218],
   ShowPriorResults: [44, 220],
   ShowObjectives: [44, 221],
 });
+/** "Explore History" title (group 293) and the list toggles (group 294). */
+const TITLE_TEXT = [293, 6];
+const TOGGLE_TEXT = Object.freeze({ IndividualMissions: [294, 38], Campaigns: [294, 39] });
+/** Mission briefing texts (297, one per mission) and the note of a mission not played yet (305). */
+const BRIEFING_GROUP = 297;
+const NOT_PLAYED_TEXT = [305, 0];
+/** Prior-result lines (group 298) and difficulty names (group 153). */
+const RESULT_GROUP = 298;
+const Result = Object.freeze({ Culture: 0, Prosperity: 1, Kingdom: 3, Population: 4, Treasury: 5, Years: 6, Difficulty: 7, Score: 8, YearsSuffix: 9 });
+const DIFFICULTY_GROUP = 153;
+/** "BC" and "AD" (group 20). */
+const ERA_GROUP = 20;
 
-/** Lists custom maps by file name (scan order of the original is not sorted; we sort by name). */
+/** Layout of each list: first row, row count, picture and up-arrow heights (MapSelectionNativeButtonLayout). */
+const LAYOUT = Object.freeze({
+  campaign: { top: 252, rows: 13, pictureY: 56, upY: 247 },
+  custom: { top: 220, rows: 15, pictureY: 36, upY: 215 },
+});
+const SCROLL_DOWN = Object.freeze({ x: 282, y: 435 });
+const EXIT_ICON = Object.freeze({ x: 335, y: 440, tag: 365, offset: 4 });
+const START_ARROW = Object.freeze({ x: 600, y: 440, tag: 461, offset: 0 });
+/** Difficulty buttons of custom maps: harder (tag 481) and easier (tag 285), 17 x 17 pixels. */
+const DIFFICULTY_UP = Object.freeze({ x: 368, y: 392, tag: 481, offset: 0 });
+const DIFFICULTY_DOWN = Object.freeze({ x: 385, y: 392, tag: 285, offset: 0 });
+const DIFFICULTY_COUNT = 5;
+/** Explore-mode list toggles and the objectives toggle (250 x 23 at (350, 410)). */
+const LIST_TOGGLES = Object.freeze([[32, 208, 192, 233], [195, 208, 288, 233]]);
+const INFO_TOGGLE = Object.freeze([350, 410, 600, 433]);
+/** Columns of the information panel. */
+const INFO_X = 335;
+const INFO_WIDTH = 260;
+const WRAP_X = 345;
+const BRIEFING_WIDTH = 270;
+const NUMBER_X = 410;
+/** Bitmap text is drawn this many pixels below the position given to the elements here. */
+const TEXT_DROP = 3;
+
+/** Places an element from a [left, top, right, bottom] rectangle. */
+function placeRect(element, [left, top, right, bottom]) {
+  return place(element, left, top, right - left, bottom - top);
+}
+
+/** A line of text at the original drawing position (x, y); centred in `width`, or wrapped at `wrap`. */
+function textAt(text, x, y, { width, font, wrap } = {}) {
+  const element = el(wrap ? "p" : "span", {}, text);
+  if (wrap) {
+    element.className = "wrapped";
+    element.dataset.wrap = String(wrap);
+  } else if (width) element.className = "centred";
+  if (font) element.dataset.font = font;
+  return place(element, x, y - TEXT_DROP, width ?? wrap);
+}
+
+/** Lists custom maps by file name (sorted by name). */
 async function customMapEntries(gameFolder) {
   const files = await gameFolder.list(MAPS_FOLDER, MAP_EXTENSION);
   return files.map((file) => ({ kind: "custom", name: file.slice(0, -MAP_EXTENSION.length) }));
@@ -39,21 +101,51 @@ async function loadCustomMapInfo(gameFolder, name) {
   };
 }
 
-/** Renders the fact lines of the selected scenario. */
-function factList(texts, lines) {
-  return el(
-    "ul",
-    { class: "scenario-facts" },
-    lines.map(({ text, value, suffix, highlight }) =>
-      el(
-        "li",
-        { class: highlight ? "highlight" : null },
-        value !== undefined ? `${value.toLocaleString()} ` : "",
-        texts.get(...text),
-        suffix ? ` ${texts.get(...suffix)}` : "",
-      ),
-    ),
-  );
+/** The start year at (410, 105) as BitmapTextDrawYearNative writes it: " 3500 BC" or "AD 30 ". */
+function yearText(texts, year) {
+  const number = ` ${Math.abs(year)} `;
+  return textAt(year < 0 ? `${number}${texts.get(ERA_GROUP, 0)}` : `${texts.get(ERA_GROUP, 1)}${number}`, NUMBER_X, 105);
+}
+
+/** DrawScenarioFacts: climate, size, enemies, rating, the win conditions and the difficulty. */
+function scenarioFacts(texts, info, difficulty) {
+  const lines = scenarioFactLines(info, { difficulty, invasionCount: info.invasionCount ?? 0, rating: info.rating ?? 0 });
+  const elements = [];
+  let goalY = 245;
+  let requirementY = 341;
+  lines.forEach((line, index) => {
+    const label = texts.get(...line.text);
+    if (index < 4) elements.push(textAt(label, INFO_X, 125 + index * 20, { width: INFO_WIDTH }));
+    else if (line.wrapped) elements.push(textAt(label, WRAP_X, 225, { wrap: INFO_WIDTH }));
+    else if (line.highlight) elements.push(textAt(label, INFO_X, 217, { width: INFO_WIDTH, font: "White" }));
+    else if (line.suffix) elements.push(textAt(`${label} ${texts.get(...line.suffix)}`, NUMBER_X, 392));
+    else if (line.value !== undefined) {
+      // Goal: the number with its blank prefix and a space after it, then the label (Goal in the C draw).
+      elements.push(textAt(` ${line.value}  ${label}`, NUMBER_X, goalY));
+      goalY += 16;
+    } else {
+      elements.push(textAt(label, 350, requirementY, { width: INFO_WIDTH }));
+      requirementY += 16;
+    }
+  });
+  return elements;
+}
+
+/** DrawBriefing: the mission's briefing and the family's best result in it. */
+function priorResults(texts, missionIndex, record, goals) {
+  const line = (entry, value, y, { suffix = "", font } = {}) =>
+    textAt(`${texts.get(RESULT_GROUP, entry)} ${value} ${suffix}`, WRAP_X, y, { width: BRIEFING_WIDTH, font });
+  return [
+    textAt(texts.get(BRIEFING_GROUP, missionIndex), WRAP_X, 125, { wrap: BRIEFING_WIDTH }),
+    goals.culture ? line(Result.Culture, record.ratingCulture, 285) : null,
+    goals.prosperity ? line(Result.Prosperity, record.ratingProsperity, 301) : null,
+    goals.kingdom ? line(Result.Kingdom, record.ratingKingdom, 317) : null,
+    goals.population ? line(Result.Population, record.population, 333) : null,
+    line(Result.Treasury, record.treasury, 349),
+    textAt(`${texts.get(RESULT_GROUP, Result.Difficulty)} ${texts.get(DIFFICULTY_GROUP, record.difficulty + 1)}`, INFO_X, 365, { width: BRIEFING_WIDTH }),
+    line(Result.Years, Math.trunc(record.months / 12), 381, { suffix: texts.get(RESULT_GROUP, Result.YearsSuffix) }),
+    line(Result.Score, record.score, 397, { font: "White" }),
+  ];
 }
 
 export const mapSelectionScreen = {
@@ -61,33 +153,56 @@ export const mapSelectionScreen = {
 
   /**
    * `params.list` is "custom" or "campaign"; `params.returnTo` is the screen Back opens
-   * (the front menu when entered from there, otherwise the family menu).
+   * (the front menu when entered from there, otherwise the family or campaign menu).
    */
   async mount(root, context, { list = "custom", returnTo = "main-menu" } = {}) {
-    const { texts, gameFolder, settings } = context;
-    await setMenuBackground(root, context, MenuImage.FamilyMenu);
-    const entries =
-      list === "custom" ? await customMapEntries(gameFolder) : individualMissionEntries(context.campaign);
+    const { texts, gameFolder } = context;
+    const settings = (context.settings ??= {});
+    const campaign = list === "campaign";
+    const layout = LAYOUT[campaign ? "campaign" : "custom"];
+    root.classList.add("wide-backdrop");
+    await setMenuBackground(root, context, campaign ? CAMPAIGN_BACKGROUND : CUSTOM_BACKGROUND);
+    const entries = campaign ? individualMissionEntries(context.campaign) : await customMapEntries(gameFolder);
 
-    const picture = el("img", { class: "scenario-picture", alt: "" });
-    const details = el("div", { class: "scenario-details" });
-    const startButton = button(texts.get(...Text.StartMission), () => start(), { disabled: true });
+    const picture = place(el("img", { alt: "" }), 78, layout.pictureY, 181, 140);
+    const information = el("div", { class: "map-information" });
+    // Campaign missions open on the family's prior results; custom maps show their objectives.
+    let showObjectives = !campaign;
     let selected = null;
+
+    /** Draws the information column of the selected entry (MapSelectionWindowDraw). */
+    const drawInformation = () => {
+      if (!selected) return render(information);
+      const { entry, info } = selected;
+      const record = context.profile?.missionRecords?.[entry.missionIndex];
+      const goals = {
+        culture: info.goals?.culture?.enabled,
+        prosperity: info.goals?.prosperity?.enabled,
+        kingdom: info.goals?.kingdom?.enabled,
+        population: info.population?.enabled,
+      };
+      let body;
+      if (showObjectives) body = scenarioFacts(texts, info, settings.difficulty ?? 2);
+      else if (!record?.score) body = [textAt(texts.get(...NOT_PLAYED_TEXT), WRAP_X, 125, { wrap: INFO_WIDTH })];
+      else body = priorResults(texts, entry.missionIndex, record, goals);
+      render(
+        information,
+        // The entry's name, then the scenario's own title in the highlight font.
+        textAt(entry.name, INFO_X, 65, { width: INFO_WIDTH }),
+        textAt(info.title ?? "", INFO_X, 85, { width: INFO_WIDTH, font: "White" }),
+        yearText(texts, info.startYear ?? 0),
+        body,
+        campaign ? textAt(texts.get(...(showObjectives ? Text.ShowPriorResults : Text.ShowObjectives)), 354, 414, { width: 250 }) : null,
+      );
+    };
 
     /** Shows the selected entry (MapSelectionActivate). */
     const activate = async (entry) => {
-      const info =
-        entry.kind === "custom" ? await loadCustomMapInfo(gameFolder, entry.name) : await loadCampaignMissionInfo(context, entry);
+      const info = entry.kind === "custom" ? await loadCustomMapInfo(gameFolder, entry.name) : await loadCampaignMissionInfo(context, entry);
       selected = { entry, info };
       const image = mapSelectionImage(info.scenarioImageId);
       picture.src = await context.sprites.groupUrl(image.library, image.group, image.offset).catch(() => "");
-      render(
-        details,
-        el("h2", {}, info.title || entry.name),
-        el("p", {}, info.description ?? ""),
-        factList(texts, scenarioFactLines(info, { difficulty: settings?.difficulty ?? 2, invasionCount: info.invasionCount ?? 0, rating: info.rating ?? 0 })),
-      );
-      startButton.disabled = false;
+      drawInformation();
     };
 
     /** Starts the selected scenario (MapSelectionStart): campaign missions run as replays. */
@@ -102,6 +217,13 @@ export const mapSelectionScreen = {
           : { missionIndex: entry.missionIndex, isReplay: true },
       );
     };
+    const back = () => context.screens.show(returnTo);
+
+    /** Raises or lowers the difficulty one step within very easy .. very hard (MapSelectionAdjustDifficulty). */
+    const adjustDifficulty = (step) => {
+      settings.difficulty = Math.min(DIFFICULTY_COUNT - 1, Math.max(0, (settings.difficulty ?? 2) + step));
+      drawInformation();
+    };
 
     const listView = new ListView({
       renderItem: (entry) => entry.label ?? entry.name,
@@ -109,17 +231,60 @@ export const mapSelectionScreen = {
       onActivate: () => start(),
     });
     listView.setItems(entries);
+    // MapSelectionListDraw: inner panel of 16 blocks at (15, first row - 15), one row taller than the list.
+    const listPanel = place(listView.element, 15, layout.top - 15, 256, (layout.rows + 1) * 16);
+    listPanel.classList.add("map-list");
+
+    const scrollbar = await listScrollbar(context, listView, {
+      up: { x: 282, y: layout.upY },
+      down: SCROLL_DOWN,
+      track: { x: 286, y: layout.top + 22, widthBlocks: 2, heightBlocks: layout.rows - 3 },
+      thumb: { x: 291, y: layout.top + 21 },
+      travel: (layout.rows - 3) * 16 - 30,
+      rows: layout.rows,
+    });
+
+    const exit = place(await imageButton(context, EXIT_ICON, texts.get(...Text.Exit), back), EXIT_ICON.x, EXIT_ICON.y);
+    const footer = campaign
+      ? [exit, textAt(texts.get(...Text.Exit), 380, 446), textAt(texts.get(...Text.PlayMission), 460, 446)]
+      : [
+          exit,
+          textAt(texts.get(...Text.GoToCity), 505, 446),
+          place(await imageButton(context, DIFFICULTY_UP, "+", () => adjustDifficulty(1)), DIFFICULTY_UP.x, DIFFICULTY_UP.y),
+          place(await imageButton(context, DIFFICULTY_DOWN, "-", () => adjustDifficulty(-1)), DIFFICULTY_DOWN.x, DIFFICULTY_DOWN.y),
+        ];
+    const toggles = campaign
+      ? [
+          // "Individual Missions" is the current view, drawn selected; "Campaigns" returns to the periods.
+          placeRect(button(texts.get(...TOGGLE_TEXT.IndividualMissions), () => {}, { className: "selected" }), LIST_TOGGLES[0]),
+          placeRect(button(texts.get(...TOGGLE_TEXT.Campaigns), () => context.screens.show("campaign-menu")), LIST_TOGGLES[1]),
+          placeRect(
+            button("", () => {
+              showObjectives = !showObjectives;
+              drawInformation();
+            }, { className: "info-toggle" }),
+            INFO_TOGGLE,
+          ),
+        ]
+      : [];
 
     render(
       root,
       el(
         "div",
-        { class: "panel map-selection" },
-        el("div", { class: "map-list" }, listView.element),
-        el("div", { class: "map-info" }, picture, details),
-        el("div", { class: "button-row" }, startButton, button(texts.get(...Text.Exit), () => context.screens.show(returnTo))),
+        { class: `native-frame map-selection ${campaign ? "campaign" : "custom"}` },
+        campaign ? place(el("h1", {}, texts.get(...TITLE_TEXT)), 20, 11, 600) : null,
+        picture,
+        toggles,
+        listPanel,
+        scrollbar,
+        information,
+        footer,
+        place(await imageButton(context, START_ARROW, texts.get(...(campaign ? Text.PlayMission : Text.GoToCity)), start), START_ARROW.x, START_ARROW.y),
       ),
     );
-    if (entries.length) listView.select(0);
+    context.screens.setBack(back);
+    if (entries.length) await listView.select(0);
+    listView.element.focus({ preventScroll: true });
   },
 };

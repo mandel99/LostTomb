@@ -213,6 +213,8 @@ export class GameFonts {
   async render(element, raw, tag) {
     const text = raw.trim();
     const words = splitWords(text);
+    // Spaces between the words: a run of spaces is drawn as wide as all of them.
+    const gaps = (text.replace(/[_#]/g, " ").match(/\s+/g) ?? []).map((run) => run.length);
     const pictures = await Promise.all(words.map((word) => this.word(word, tag)));
     if (pictures.some((picture) => !picture)) return false;
     const space = await this.spaceWidth(tag);
@@ -228,6 +230,8 @@ export class GameFonts {
       element.style.setProperty("--text-x", Math.max(0, free) + centred.dx);
       element.classList.add("centred-text");
     }
+    // Uncentred text keeps its leading spaces.
+    const leading = centred ? 0 : (raw.length - raw.trimStart().length) * space;
     element.replaceChildren(
       ...pictures.flatMap(({ url, width, height, headroom }, index) => {
         const image = document.createElement("img");
@@ -237,7 +241,8 @@ export class GameFonts {
         image.style.setProperty("--w", width);
         image.style.setProperty("--h", height);
         image.style.setProperty("--headroom", headroom);
-        image.style.setProperty("--space", index < pictures.length - 1 && !lineStarts.has(index + 1) ? space : 0);
+        image.style.setProperty("--space", index < pictures.length - 1 && !lineStarts.has(index + 1) ? space * (gaps[index] ?? 1) : 0);
+        if (index === 0 && leading) image.style.setProperty("--lead", leading);
         if (!lineStarts.has(index)) return [image];
         // A wrapped line keeps the space before its first word (BitmapTextDrawWrappedNative).
         image.style.setProperty("--lead", space);
@@ -256,7 +261,7 @@ export class GameFonts {
  */
 function centringBox(element) {
   if (!element.closest(".native-frame")) return null;
-  const box = element.closest("button, h1, h2, h3");
+  const box = element.closest("button, h1, h2, h3, .centred");
   const width = box && Number(box.style.getPropertyValue("--w"));
   if (!width) return null;
   const framed = box.tagName === "BUTTON" && !box.classList.contains("label");

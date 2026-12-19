@@ -379,7 +379,8 @@ export function scenarioInfo(parsed) {
     startYear: i16(META.startYear),
     empireSlot: i16(META.empireSlot),
     climate: u8(META.climate),
-    openPlay: u8(META.openPlay),
+    // 1 marks an open-play map; maps from the editor store 255 when it is off (ScenarioSettingsWindow).
+    openPlay: u8(META.openPlay) === 1,
     mapWidth: i32(META.mapWidth),
     mapHeight: i32(META.mapHeight),
     initialFunds: i32(META.initialFunds),

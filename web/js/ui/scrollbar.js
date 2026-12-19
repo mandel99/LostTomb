@@ -6,11 +6,12 @@
 import { el, place } from "./dom.js";
 import { imageButton, tagImageUrl } from "./uiTextures.js";
 
-/** Tag of the scroll arrows and the thumb. */
+/** Tag of the scroll arrows and their offsets. */
 const SCROLL_TAG = 365;
-/** Offsets of the up arrow, the down arrow and the thumb picture in that tag. */
 const UP_ARROW = 8;
 const DOWN_ARROW = 12;
+/** The thumb: picture 39 of the panel button images (group 284, ListScrollLive). */
+const THUMB_TAG = 284;
 const THUMB = 39;
 /** Height of one list row in game pixels. */
 const ROW = 16;
@@ -33,7 +34,7 @@ export async function listScrollbar(context, list, { up, down, track, thumb, tra
 
   const thumbPicture = place(el("img", { class: "scroll-thumb", alt: "", hidden: true }), thumb.x, thumb.y);
   thumbPicture.addEventListener("load", () => place(thumbPicture, thumb.x, thumb.y, thumbPicture.naturalWidth, thumbPicture.naturalHeight), { once: true });
-  thumbPicture.src = (await tagImageUrl(context, SCROLL_TAG, THUMB)) ?? "";
+  thumbPicture.src = (await tagImageUrl(context, THUMB_TAG, THUMB)) ?? "";
 
   /** Moves the thumb to the first visible row, hidden while everything fits. */
   const update = () => {

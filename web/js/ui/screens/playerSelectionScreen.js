@@ -120,7 +120,7 @@ export const playerSelectionScreen = {
         back,
       ),
     );
-    list.element.focus();
+    list.element.focus({ preventScroll: true });
 
     // A right click returns to the front menu, as in the original dispatcher.
     context.screens.setBack(() => context.screens.show("front-menu"));

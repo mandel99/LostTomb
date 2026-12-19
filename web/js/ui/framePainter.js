@@ -142,14 +142,14 @@ export class FramePainter {
 const KINDS = Object.freeze([
   ["label", ".menu button, .period-list button, .native-frame button.label"],
   ["outer", ".panel:not(.bare), dialog, .topbar, .sidebar, .menu-dropdown > div"],
-  ["inner", ".list-view, .scroll-track, .briefing-text, .scenario-details, input[type='text']"],
-  ["border", ".panel button, dialog button, .native-frame button:not(.label, .image-button), .scenario-picture"],
+  ["inner", ".list-view, .scroll-track, .briefing-text, input[type='text']"],
+  ["border", ".panel button, dialog button, .native-frame button:not(.label, .image-button)"],
 ]);
 const ALL = KINDS.map(([, selector]) => selector).join(", ");
 
 /** Kind of a painted element, or null. Nested briefing text inside scenario details stays bare. */
 function kindOf(element) {
-  if (element.matches(".scenario-details .briefing-text, .image-button")) return null;
+  if (element.matches(".image-button")) return null;
   return KINDS.find(([, selector]) => element.matches(selector))?.[0] ?? null;
 }
 
