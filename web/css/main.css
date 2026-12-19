@@ -305,21 +305,6 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 .game-textures .period-list button[aria-current="true"] { border-image-source: var(--ui-button-focus); }
 .game-textures .menu button .glyph-word,
 .game-textures .period-list button .glyph-word { margin-top: calc((3 - var(--headroom)) * var(--px, 1) * 1px); }
-/* Family menu (WindowsStartupHostDrawMainMenu): outer panel of 24 x 21 blocks at (128, 40), the title
-   centred 20 pixels below its top, five 225 x 25 framed buttons at (208, 128) one every 48 pixels. */
-.game-textures .family-menu {
-  align-self: start;
-  margin-top: calc((100vh - 480px * var(--px, 1)) / 2 + 40px * var(--px, 1) - var(--gap));
-  width: calc(384px * var(--px, 1));
-  height: calc(336px * var(--px, 1));
-  /* The 16-pixel panel border is part of the box; the title starts one pixel below it. */
-  padding: calc(1px * var(--px, 1)) 0 0;
-  gap: calc(23px * var(--px, 1));
-  align-items: center;
-}
-.game-textures .family-menu h1 { height: calc(48px * var(--px, 1)); margin: 0; }
-.game-textures .family-menu > button,
-.game-textures .family-menu > .menu-slot { width: calc(225px * var(--px, 1)); height: calc(25px * var(--px, 1)); flex: none; }
 /* Screens whose picture is 1024 x 768 (the original draws it 192 and 144 pixels left of and above
    the 640 x 480 menu area), scaled like the 640 x 480 pictures. */
 .menu-screen.wide-backdrop { padding: 0; background-size: calc(1024px * var(--px, 1)) auto; }
@@ -384,3 +369,18 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 .game-textures .native-frame .list-view li { height: calc(16px * var(--px, 1)); padding: 0; background: none; display: flex; align-items: flex-start; }
 .game-textures .native-frame .list-view li .glyph-word { margin-top: calc(-1px * var(--headroom) * var(--px, 1)); }
 .native-frame .scroll-thumb { image-rendering: pixelated; pointer-events: none; }
+/* In a native frame the list's painted panel replaces its border: rows start 16 pixels in and
+   8 pixels down (rows at (160, 128) on the panel at (144, 120)). */
+.game-textures .native-frame .list-view { border-width: 0; }
+/* Centred native text is positioned by the original measure (gameFont.js sets --text-x). */
+.native-frame .centred-text { justify-content: flex-start !important; text-align: left !important; padding-left: calc(var(--text-x) * var(--px, 1) * 1px) !important; }
+.native-frame button:has(> .centred-text) { justify-content: flex-start; padding: 0; }
+.native-frame button.centred-text { padding-right: 0 !important; }
+/* List rows: glyphs 3 pixels above the row position like every native text. */
+.game-textures .native-frame .list-view li .glyph-word { margin-top: calc(-1px * (var(--headroom) + 3) * var(--px, 1)); }
+.native-frame p.wrapped .glyph-word[style*="--lead"] { margin-left: calc(var(--lead) * var(--px, 1) * 1px); }
+/* Painted labels need no side borders; the picture covers the whole button. */
+.game-textures .native-frame button.label { border-width: 0; }
+/* Label text is drawn 6 pixels below the label top (FrontTextY, CampaignMenuDraw), glyphs 3 higher. */
+.game-textures .native-frame button.label { align-items: flex-start; }
+.game-textures .native-frame button.label .glyph-word { margin-top: calc((6 - 3 - var(--headroom)) * var(--px, 1) * 1px); }

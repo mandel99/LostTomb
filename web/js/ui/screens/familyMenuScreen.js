@@ -4,7 +4,7 @@
  * game/ui/MainMenuAction.c (MainMenuRunContinue, MainMenuRunCampaign, MainMenuRunLoadSave,
  * MainMenuRunCustomMaps).
  */
-import { el, render, button } from "../dom.js";
+import { el, render, button, place } from "../dom.js";
 import { askPopup, Popup } from "../popups.js";
 import { MenuImage, setMenuBackground } from "../menuImages.js";
 import { listSavedGames } from "../../core/profiles.js";
@@ -69,21 +69,25 @@ export const familyMenuScreen = {
     const state = await menuState(context);
     const label = (index) => texts.get(MENU_GROUP, index, { playerName });
 
-    // The five buttons keep their fixed places (gameMenuRects); an unavailable one leaves its place empty.
-    const slot = (available, text, action) => (available ? button(label(text), action) : el("span", { class: "menu-slot" }));
+    // WindowsStartupHostDrawMainMenu: outer panel of 24 x 21 blocks at (128, 40), the title centred in
+    // (140, 60, 368) and five framed buttons of 225 x 25 at (208, 128), one every 48 pixels
+    // (gameMenuRects). An unavailable button leaves its place empty.
+    const slots = [
+      [true, state.selectedSaveAvailable ? Text.Resume : Text.BeginFamilyHistory, () => runContinue(context, state)],
+      [state.campaignPeriodOpen, Text.ChooseMission, () => runCampaign(context, state)],
+      [state.saveDirectoryHasFiles, Text.LoadSavedGame, () => context.screens.show("file-dialog", { mode: "load", returnTo: "main-menu" })],
+      [true, Text.CustomMissions, () => context.screens.show("map-selection", { list: "custom", returnTo: "main-menu" })],
+      [true, Text.ReturnToRegistry, () => context.screens.show("player-selection")],
+    ];
     render(
       root,
       el(
         "nav",
-        { class: "panel family-menu" },
-        el("h1", {}, label(Text.FamilyTitle)),
-        slot(true, state.selectedSaveAvailable ? Text.Resume : Text.BeginFamilyHistory, () => runContinue(context, state)),
-        slot(state.campaignPeriodOpen, Text.ChooseMission, () => runCampaign(context, state)),
-        slot(state.saveDirectoryHasFiles, Text.LoadSavedGame, () =>
-          context.screens.show("file-dialog", { mode: "load", returnTo: "main-menu" }),
-        ),
-        slot(true, Text.CustomMissions, () => context.screens.show("map-selection", { list: "custom", returnTo: "main-menu" })),
-        slot(true, Text.ReturnToRegistry, () => context.screens.show("player-selection")),
+        { class: "native-frame family-menu" },
+        place(el("div", { class: "panel" }), 128, 40, 384, 336),
+        // Title-font text sits six pixels above its drawing position (see the campaign menu title).
+        place(el("h1", {}, label(Text.FamilyTitle)), 140, 54, 368),
+        slots.map(([available, text, action], index) => (available ? place(button(label(text), action), 208, 128 + index * 48, 225, 25) : null)),
       ),
     );
   },

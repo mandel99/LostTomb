@@ -17,13 +17,16 @@ export const GameFont = Object.freeze({
   Heading: 641,
 });
 
-/** Space width, extra gap after each glyph and baseline per font (BitmapTextDrawNative). */
+/**
+ * Space width, extra gap after each glyph and baseline per font when drawing (BitmapTextDrawNative),
+ * and the space and gap used to measure text for centring (BitmapTextWidthNative).
+ */
 const FONT_METRICS = Object.freeze({
-  [GameFont.Title]: { space: 8, gap: 0, baseline: 23 },
-  [GameFont.Heading]: { space: 8, gap: 0, baseline: 24 },
-  [GameFont.Small]: { space: 4, gap: 1, baseline: 9 },
+  [GameFont.Title]: { space: 8, gap: 0, baseline: 23, measureSpace: 10, measureGap: 1 },
+  [GameFont.Heading]: { space: 8, gap: 0, baseline: 24, measureSpace: 10, measureGap: 1 },
+  [GameFont.Small]: { space: 4, gap: 1, baseline: 9, measureSpace: 4, measureGap: 1 },
 });
-const DEFAULT_METRICS = Object.freeze({ space: 6, gap: 0, baseline: 11 });
+const DEFAULT_METRICS = Object.freeze({ space: 6, gap: 0, baseline: 11, measureSpace: 6, measureGap: 0 });
 
 /** First character code of the glyph table below. */
 const FIRST_PRINTABLE = 32;
@@ -168,6 +171,21 @@ export class GameFonts {
     return width;
   }
 
+  /** Width of a text as the original measures it for centring (BitmapTextWidthNative). */
+  async centringWidth(text, tag) {
+    const font = await this.#font(tag);
+    if (!font) return 0;
+    let width = 0;
+    for (const character of text) {
+      if (character === " ") width += font.metrics.measureSpace;
+      else {
+        const image = font.glyphs.get(glyphOf(character));
+        if (image) width += image.width + font.metrics.measureGap;
+      }
+    }
+    return width;
+  }
+
   /**
    * Indices of the words that start a new line when the words are wrapped into `width` pixels
    * (BitmapTextDrawWrappedNative): a word, with its leading space, goes to the next line once the
@@ -192,14 +210,24 @@ export class GameFonts {
    * Replaces an element's text with word pictures; the text stays as its accessible name.
    * An element with `data-wrap` breaks its lines at that width in game pixels like the original.
    */
-  async render(element, text, tag) {
+  async render(element, raw, tag) {
+    const text = raw.trim();
     const words = splitWords(text);
     const pictures = await Promise.all(words.map((word) => this.word(word, tag)));
     if (pictures.some((picture) => !picture)) return false;
     const space = await this.spaceWidth(tag);
     const lineStarts = element.dataset.wrap ? await this.lineStarts(words, tag, Number(element.dataset.wrap)) : new Set();
     element.dataset.gameText = text;
+    element.dataset.rawText = raw;
     element.setAttribute("aria-label", text);
+    // Centred text in a native frame starts where the original puts it: half the measured free width
+    // in from the left (BitmapTextDrawCenteredNative), plus 4 pixels on framed buttons (MenuDrawCenteredRect).
+    const centred = centringBox(element);
+    if (centred) {
+      const free = Math.trunc((centred.width - (await this.centringWidth(raw, tag))) / 2);
+      element.style.setProperty("--text-x", Math.max(0, free) + centred.dx);
+      element.classList.add("centred-text");
+    }
     element.replaceChildren(
       ...pictures.flatMap(({ url, width, height, headroom }, index) => {
         const image = document.createElement("img");
@@ -211,6 +239,8 @@ export class GameFonts {
         image.style.setProperty("--headroom", headroom);
         image.style.setProperty("--space", index < pictures.length - 1 && !lineStarts.has(index + 1) ? space : 0);
         if (!lineStarts.has(index)) return [image];
+        // A wrapped line keeps the space before its first word (BitmapTextDrawWrappedNative).
+        image.style.setProperty("--lead", space);
         const lineBreak = document.createElement("span");
         lineBreak.className = "line-break";
         return [lineBreak, image];
@@ -220,10 +250,25 @@ export class GameFonts {
   }
 }
 
+/**
+ * Width and extra offset for an element whose text the original centres in a native frame: placed
+ * headings and button labels with a width. Returns null for other text.
+ */
+function centringBox(element) {
+  if (!element.closest(".native-frame")) return null;
+  const box = element.closest("button, h1, h2, h3");
+  const width = box && Number(box.style.getPropertyValue("--w"));
+  if (!width) return null;
+  const framed = box.tagName === "BUTTON" && !box.classList.contains("label");
+  return { width, dx: framed ? 4 : 0 };
+}
+
 /** Default font of an element (title, heading or body text), unless it names one in data-font. */
 function fontOf(element) {
   if (element.dataset.font) return GameFont[element.dataset.font] ?? GameFont.Black;
-  if (element.closest(".list-view")) return GameFont.White;
+  // List rows (UiProfileRowsDrawLive): the selected row in white, the others in black.
+  const row = element.closest(".list-view li");
+  if (row) return row.getAttribute("aria-selected") === "true" ? GameFont.White : GameFont.Black;
   if (element.tagName === "H1") return GameFont.Title;
   if (element.tagName === "H2") return GameFont.Heading;
   return GameFont.Black;
@@ -259,14 +304,19 @@ export function useGameFonts(root, fonts) {
     const elements = [...pending];
     pending.clear();
     for (const element of elements) {
-      if (isTextLeaf(element)) fonts.render(element, element.textContent.trim(), fontOf(element));
+      const raw = isTextLeaf(element) ? element.textContent : element.dataset.rawText;
+      if (raw?.trim()) fonts.render(element, raw, fontOf(element));
     }
   };
 
   const observer = new MutationObserver((mutations) => {
     for (const mutation of mutations) {
       if (mutation.type === "characterData") collect(mutation.target);
-      else {
+      else if (mutation.type === "attributes") {
+        // A row selected or a font changed: draw the text already shown again.
+        const target = mutation.target;
+        for (const element of [target, ...target.querySelectorAll("[data-game-text]")]) if (element.dataset.gameText) pending.add(element);
+      } else {
         collect(mutation.target);
         mutation.addedNodes.forEach(collect);
       }
@@ -276,7 +326,7 @@ export function useGameFonts(root, fonts) {
       requestAnimationFrame(flush);
     }
   });
-  observer.observe(root, { childList: true, characterData: true, subtree: true });
+  observer.observe(root, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["aria-selected", "data-font"] });
   collect(root);
   flush();
   return observer;

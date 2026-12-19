@@ -111,7 +111,7 @@ export const playerSelectionScreen = {
         "div",
         { class: "native-frame family-registry" },
         place(el("div", { class: "panel" }), 128, 40, 384, 368),
-        place(el("h1", {}, texts.get(...Text.Title)), 128, 55, 384),
+        place(el("h1", {}, texts.get(...Text.Title)), 128, 52, 384),
         place(list.element, 144, 120, 320, 208),
         scrollbar,
         create,

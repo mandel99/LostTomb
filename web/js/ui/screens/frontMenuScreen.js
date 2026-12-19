@@ -2,7 +2,7 @@
  * Front (title) menu. Original owners: game/ui/FrontMenuAction.c (FrontMenuDispatchAction),
  * FrontMenuRender.c, FrontMenuInput.c.
  */
-import { el, render, button } from "../dom.js";
+import { el, render, button, place } from "../dom.js";
 import { askPopup, Popup } from "../popups.js";
 import { MenuImage, setMenuBackground } from "../menuImages.js";
 
@@ -11,6 +11,13 @@ export const MENU_MUSIC = "AUDIO/Music/setup.mp3";
 
 /** Text group of the front-menu labels. */
 const FRONT_TEXT = 30;
+
+/** Site the support button opens (the executable's support address). */
+const SUPPORT_WEBSITE = "https://www.gog.com";
+
+/** Large labels 256 x 25 pixels at (192, 100), one every 40 pixels (frontMenuRects). */
+const FIRST_LABEL_Y = 100;
+const LABEL_STEP = 40;
 
 /** Asks "Leave the Kingdom?" and, on yes, closes the game session (back to the folder screen). */
 export async function confirmQuit(context) {
@@ -29,24 +36,25 @@ export const frontMenuScreen = {
     context.music.play(MENU_MUSIC);
 
     const label = (index) => texts.get(FRONT_TEXT, index);
+    // Five labels in their fixed order (frontMenuLabels): play, support site, custom maps, high scores, quit.
+    const actions = [
+      [0, () => {
+        context.continueCampaignPending = false;
+        context.screens.show("player-selection");
+      }],
+      [2, () => open(SUPPORT_WEBSITE, "_blank", "noopener")],
+      [3, () => context.screens.show("map-selection", { list: "custom", returnTo: "front-menu" })],
+      [5, () => context.screens.show("high-scores")],
+      [4, () => confirmQuit(context)],
+    ];
     render(
       root,
       el(
         "nav",
-        { class: "panel menu bare" },
-        // Action 0: family registry; a pending "continue campaign" is cleared.
-        button(label(0), () => {
-          context.continueCampaignPending = false;
-          context.screens.show("player-selection");
-        }),
-        // Action 1: support web site (opened in a new tab instead of minimising the game).
-        context.supportWebsite ? button(label(2), () => open(context.supportWebsite, "_blank", "noopener")) : null,
-        // Action 2: custom maps; map selection returns to this menu afterwards.
-        button(label(3), () => context.screens.show("map-selection", { list: "custom", returnTo: "front-menu" })),
-        // Action 3: greatest families (high scores).
-        button(label(5), () => context.screens.show("high-scores")),
-        // Action 4: quit, same as Escape.
-        button(label(4), () => confirmQuit(context)),
+        { class: "native-frame front-menu" },
+        actions.map(([text, action], index) =>
+          place(button(el("span", {}, label(text)), action, { className: "label" }), 192, FIRST_LABEL_Y + index * LABEL_STEP, 256, 25),
+        ),
       ),
     );
 

@@ -162,7 +162,7 @@ export const campaignMenuScreen = {
       el(
         "div",
         { class: "native-frame campaign-menu" },
-        place(el("h1", {}, texts.get(...TITLE_TEXT[menu.mode], { playerName: context.playerName })), 20, 14, 600),
+        place(el("h1", {}, texts.get(...TITLE_TEXT[menu.mode], { playerName: context.playerName })), 20, 11, 600),
         picture,
         periodTitle,
         description,
