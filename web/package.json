@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Browser port of LostTomb in plain ES modules. No dependencies.",
   "scripts": {
-    "test": "node --test tests/",
+    "test": "node --test \"tests/*.test.js\"",
     "serve": "python -m http.server 8080"
   }
 }

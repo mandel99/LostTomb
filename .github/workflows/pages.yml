@@ -25,7 +25,7 @@ jobs:
           node-version: 22
       - name: Unit tests (game-file tests skip without an installation)
         working-directory: web
-        run: node --test tests/
+        run: node --test 'tests/*.test.js'
 
   deploy:
     needs: test
