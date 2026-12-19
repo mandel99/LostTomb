@@ -4,25 +4,27 @@
  * loading progress of WindowsStartupHostLoadAssets. Once start-up finishes, the logo screen is shown.
  */
 import { el, render } from "../dom.js";
+import { applyUiTextures } from "../uiTextures.js";
 import {
   runStartup,
   locateRuntimeImage,
+  locateLoadingBackground,
   LOADING_STAGE_IMAGE,
-  LOADING_BACKGROUND_IMAGE,
 } from "../../core/startup.js";
 
 /**
- * Returns a PNG blob URL of a runtime image, or null when no loaded library holds it. Results are cached in `urls`.
+ * Returns a PNG blob URL of an image location ({library, imageIndex}), or null when there is none.
+ * Results are cached in `urls` by library and index.
  */
-async function pictureUrl(context, runtimeId, urls) {
-  if (urls.has(runtimeId)) return urls.get(runtimeId);
-  const location = locateRuntimeImage(context.runtimeImages, runtimeId);
+async function pictureUrl(context, location, urls) {
   if (!location) return null;
+  const key = `${location.library}#${location.imageIndex}`;
+  if (urls.has(key)) return urls.get(key);
   const { width, height, data } = await context.sprites.decode(location.library, location.imageIndex);
   const canvas = new OffscreenCanvas(width, height);
   canvas.getContext("2d").putImageData(new ImageData(data, width, height), 0, 0);
   const url = URL.createObjectURL(await canvas.convertToBlob({ type: "image/png" }));
-  urls.set(runtimeId, url);
+  urls.set(key, url);
   return url;
 }
 
@@ -48,9 +50,9 @@ export const loadingScreen = {
       label.textContent = message;
       if (stage === null) return;
       pictures = pictures.then(async () => {
-        stagePicture.src = (await pictureUrl(context, LOADING_STAGE_IMAGE + stage, urls)) ?? "";
+        stagePicture.src = (await pictureUrl(context, locateRuntimeImage(context.runtimeImages, LOADING_STAGE_IMAGE + stage), urls)) ?? "";
         if (background) {
-          backgroundPicture.src = (await pictureUrl(context, LOADING_BACKGROUND_IMAGE, urls)) ?? "";
+          backgroundPicture.src = (await pictureUrl(context, locateLoadingBackground(context.runtimeImages), urls)) ?? "";
           backgroundPicture.hidden = backgroundPicture.src === "";
         }
       });
@@ -68,6 +70,7 @@ export const loadingScreen = {
       for (const url of urls.values()) URL.revokeObjectURL(url);
       urls.clear();
     }
+    await applyUiTextures(context);
     await context.screens.show("logo");
   },
 };

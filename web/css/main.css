@@ -134,8 +134,9 @@ html, body {
 .map-selection {
   width: min(100%, 64rem);
   display: grid;
-  grid-template: "list info" 1fr "buttons buttons" auto / minmax(12rem, 1fr) 2fr;
+  grid-template: "title title" auto "list info" 1fr "buttons buttons" auto / minmax(12rem, 1fr) 2fr;
 }
+.map-selection > h1 { grid-area: title; }
 .map-list { grid-area: list; }
 .map-info { grid-area: info; display: grid; gap: var(--gap); align-content: start; }
 .map-selection > .button-row { grid-area: buttons; }
@@ -143,7 +144,7 @@ html, body {
 .scenario-facts { margin: 0; padding-left: 1.2em; }
 .scenario-facts .highlight { font-weight: bold; list-style: none; margin-left: -1.2em; }
 @media (max-width: 700px) {
-  .map-selection { grid-template: "list" auto "info" auto "buttons" auto / 1fr; }
+  .map-selection { grid-template: "title" auto "list" auto "info" auto "buttons" auto / 1fr; }
 }
 
 /* Campaign menu. */
@@ -180,3 +181,52 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 .menu-dropdown button { font: inherit; text-align: left; background: none; border: 0; padding: 0.3em 0.8em; cursor: pointer; }
 .menu-dropdown button:hover { background: var(--sand-dark); }
 .city-title { margin-left: auto; font-weight: bold; }
+
+/* Game textures (js/ui/uiTextures.js): panels and buttons drawn with the original tiles.
+   Without the game files the plain look above stays. */
+.game-textures .panel,
+.game-textures dialog.message-box,
+.game-textures dialog.options-dialog {
+  background: none;
+  border: 16px solid transparent;
+  border-image: var(--ui-outer-panel) 16 fill / 16px round;
+}
+.game-textures .list-view,
+.game-textures .briefing-text,
+.game-textures .scenario-details,
+.game-textures .panel input[type="text"] {
+  background: none;
+  border: 16px solid transparent;
+  border-image: var(--ui-inner-panel) 16 fill / 16px round;
+}
+.game-textures .panel button,
+.game-textures dialog button {
+  min-height: 25px;
+  padding: 0.25em 1em;
+  background: none;
+  border: 0 solid transparent;
+  border-width: 0 16px;
+  border-image: var(--ui-button) 0 16 fill / 0 16px stretch;
+  color: var(--ink);
+}
+.game-textures .panel button:hover,
+.game-textures .panel button:focus-visible,
+.game-textures .panel button.selected,
+.game-textures .panel button[aria-current="true"],
+.game-textures dialog button:hover {
+  border-image-source: var(--ui-button-focus);
+  outline: none;
+  filter: none;
+}
+.game-textures .panel button:active { border-style: solid; filter: brightness(0.92); }
+.game-textures .list-view li[aria-selected="true"] { background: rgb(90 55 20 / 0.55); color: #fff8e0; }
+.game-textures .scenario-picture { border: 16px solid transparent; border-image: var(--ui-border) 16 / 16px round; }
+.game-textures .menu-dropdown > div,
+.game-textures .topbar,
+.game-textures .sidebar {
+  background: none;
+  border: 16px solid transparent;
+  border-image: var(--ui-outer-panel) 16 fill / 16px round;
+}
+.game-textures .scenario-details .briefing-text { border: 0; border-image: none; }
+.game-textures .list-view li:hover { background: rgb(255 240 200 / 0.25); }

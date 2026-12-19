@@ -77,3 +77,21 @@ test("brace rows: values between braces, one row per line, comments skipped", ()
   const rows = parseBraceRows(new TextEncoder().encode(text));
   assert.deepEqual(rows, [[3, 3, 3], [3, 2, 2], [-1, 0]]);
 });
+
+test("image tags follow loaded groups past the system images", async () => {
+  const { appendImageTags, locateTagImage } = await import("../js/core/startup.js");
+  const tags = [];
+  appendImageTags(tags, "first", { groups: [{ group: 2, firstImage: 5 }, { group: 1, firstImage: 1 }] }, 0);
+  appendImageTags(tags, "second", { groups: [{ group: 0, firstImage: 1 }, { group: 1, firstImage: 201 }, { group: 2, firstImage: 210 }] }, 200);
+  appendImageTags(tags, "missing", null, 0);
+  assert.deepEqual(tags.map((t) => `${t.library}#${t.imageIndex}`), ["first#0", "first#4", "second#200", "second#209"]);
+  assert.deepEqual(locateTagImage(tags, 4, 2), { library: "second", imageIndex: 211 });
+  assert.equal(locateTagImage(tags, 9), null);
+});
+
+test("the loading background comes from the expansion library", async () => {
+  const { locateLoadingBackground } = await import("../js/core/startup.js");
+  const table = [{ name: "Pharaoh_Unloaded", first: 1, count: 900, last: 900, skip: 0 }, { name: "expansion", first: 901, count: 700, last: 1600, skip: 200 }];
+  assert.deepEqual(locateLoadingBackground(table), { library: "expansion", imageIndex: 899 });
+  assert.equal(locateLoadingBackground([{ name: "expansion", first: 1, count: 10, last: 10, skip: 200 }]), null);
+});

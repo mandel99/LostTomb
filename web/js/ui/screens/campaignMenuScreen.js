@@ -80,7 +80,8 @@ export const campaignMenuScreen = {
   /** Builds the period list, the period description and the mode buttons. */
   async mount(root, context) {
     const { texts } = context;
-    const menu = (context.campaignMenu ??= { selectedPeriod: 0, latestPeriod: 0, mode: CampaignMenuMode.Family });
+    // The selected and latest periods persist between visits like the original globals (both start at 0).
+    const menu = (context.campaignMenu = { selectedPeriod: 0, latestPeriod: 0, mode: CampaignMenuMode.Family, ...context.campaignMenu });
     const text = (index) => texts.get(CAMPAIGN_TEXT, index, { playerName: context.playerName });
     await setMenuBackground(root, context, MenuImage.FamilyMenu);
 

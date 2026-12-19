@@ -1,0 +1,98 @@
+/**
+ * Game textures for the HTML interface. The original draws panels and buttons from 16-pixel
+ * tiles (game/ui/PanelFrame.c, MenuButtonFrame.c, LabelText.c). Here the tiles are assembled
+ * once into small sheets and handed to CSS as `border-image` sources, so the layout stays
+ * responsive while the look comes from the game files.
+ */
+import { locateTagImage } from "../core/startup.js";
+
+/** Game image tags of the interface pieces (ImageGroups.h). */
+const ImageTag = Object.freeze({
+  PanelButton: 284,
+  OuterPanel: 401,
+  InnerPanel: 402,
+  ButtonBorder: 443,
+});
+
+/** Edge length of one panel tile. */
+const TILE = 16;
+
+/** Tiles per row and column of the outer panel sheet (PanelFrameDraw cycles through 12 x 12 tiles). */
+const OUTER_PANEL_TILES = 12;
+/** Tiles per row and column of the inner panel sheet (InnerPanelFrameDraw cycles through 7 x 7 tiles). */
+const INNER_PANEL_TILES = 7;
+
+/** Pieces of one large label style (left, middle, right) and the offset of the focused style. */
+const LABEL_PIECES = 3;
+/** Offset of the selected button-border set (MenuButtonFrameDraw). */
+const BORDER_SELECTED_OFFSET = 8;
+/** Button-border pieces laid out as a 3 x 3 sheet; null leaves the centre empty. */
+const BORDER_LAYOUT = Object.freeze([
+  [0, 1, 2],
+  [7, null, 3],
+  [6, 5, 4],
+]);
+
+/** Builds a square sheet layout where tile (row, column) is image row * size + column. */
+function sheetLayout(size) {
+  return Array.from({ length: size }, (_, row) => Array.from({ length: size }, (_, column) => row * size + column));
+}
+
+/**
+ * Draws images of one tag into a sheet. `layout` holds image offsets per row (null = empty);
+ * every column is as wide as its widest image and every row as high as its tallest one.
+ * Returns a PNG blob URL, or null when the tag is not loaded.
+ */
+async function composeSheet(context, tag, layout, baseOffset = 0) {
+  const start = locateTagImage(context.imageTags, tag, baseOffset);
+  if (!start) return null;
+  const images = await Promise.all(
+    layout.map((row) =>
+      Promise.all(row.map((offset) => (offset === null ? null : context.sprites.decode(start.library, start.imageIndex + offset)))),
+    ),
+  );
+  const columnWidths = layout[0].map((_, column) => Math.max(TILE, ...images.map((row) => row[column]?.width ?? 0)));
+  const rowHeights = images.map((row) => Math.max(TILE, ...row.map((image) => image?.height ?? 0)));
+  const canvas = new OffscreenCanvas(
+    columnWidths.reduce((sum, width) => sum + width, 0),
+    rowHeights.reduce((sum, height) => sum + height, 0),
+  );
+  const graphics = canvas.getContext("2d");
+  let y = 0;
+  images.forEach((row, rowIndex) => {
+    let x = 0;
+    row.forEach((image, column) => {
+      if (image) graphics.putImageData(new ImageData(image.data, image.width, image.height), x, y);
+      x += columnWidths[column];
+    });
+    y += rowHeights[rowIndex];
+  });
+  return URL.createObjectURL(await canvas.convertToBlob({ type: "image/png" }));
+}
+
+/** CSS custom properties set on the document root, with the sheet each one is built from. */
+const TEXTURES = Object.freeze([
+  ["--ui-outer-panel", ImageTag.OuterPanel, sheetLayout(OUTER_PANEL_TILES), 0],
+  ["--ui-inner-panel", ImageTag.InnerPanel, sheetLayout(INNER_PANEL_TILES), 0],
+  ["--ui-button", ImageTag.PanelButton, [[0, 1, 2]], 0],
+  ["--ui-button-focus", ImageTag.PanelButton, [[0, 1, 2]], LABEL_PIECES],
+  ["--ui-border", ImageTag.ButtonBorder, BORDER_LAYOUT, 0],
+  ["--ui-border-selected", ImageTag.ButtonBorder, BORDER_LAYOUT, BORDER_SELECTED_OFFSET],
+]);
+
+/**
+ * Builds the interface textures from the loaded sprite libraries and switches the page to the
+ * textured look (class "game-textures" on <html>). Missing pieces keep the plain CSS fallback.
+ */
+export async function applyUiTextures(context) {
+  const root = document.documentElement;
+  for (const [property, tag, layout, offset] of TEXTURES) {
+    try {
+      const url = await composeSheet(context, tag, layout, offset);
+      if (url) root.style.setProperty(property, `url("${url}")`);
+    } catch (error) {
+      console.warn(`Texture ${property} unavailable:`, error.message);
+    }
+  }
+  root.classList.add("game-textures");
+}

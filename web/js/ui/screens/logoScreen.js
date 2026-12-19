@@ -47,7 +47,7 @@ export const logoScreen = {
   async mount(root, context) {
     root.style.backgroundImage = "";
     await playIntro(root, context);
-    await setMenuBackground(root, context, MenuImage.Title);
+    await setMenuBackground(root, context, MenuImage.Logo);
     if (context.settings?.soundMusicEnabled ?? 1) context.music.play(MENU_MUSIC);
     render(root, el("p", { class: "click-to-start" }, context.texts.get(...CLICK_TO_START)));
 

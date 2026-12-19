@@ -31,8 +31,18 @@ export const LOADING_TEXT_GROUP = 11;
 /** Runtime image id of the first loading picture (Load1); stages 0 to 3 use the next three ids. */
 export const LOADING_STAGE_IMAGE = 509;
 
-/** Runtime image id of the picture drawn over the last stage. */
+/**
+ * Runtime image id of the picture drawn over the last stage. The host resolves it inside the
+ * expansion library (DrawSpritePixels): its first image plus the id minus the system images and
+ * the one reserved id.
+ */
 export const LOADING_BACKGROUND_IMAGE = 900;
+
+/** Library that holds the loading background picture. */
+const LOADING_BACKGROUND_LIBRARY = "expansion";
+
+/** Runtime ids reserved before the first loaded image. */
+const RESERVED_RUNTIME_IMAGES = 1;
 
 /** Images at the start of each non-first sprite library that belong to the system bitmap set. */
 const SYSTEM_IMAGE_COUNT = 200;
@@ -148,11 +158,42 @@ export function appendRuntimeImage(table, name, sg3) {
   return table;
 }
 
+/**
+ * Appends one library's image tags (SpriteLibraryRead): every group whose first image lies past the
+ * skipped system images takes the next tag, in group order. A missing library takes no tags.
+ */
+export function appendImageTags(tags, name, sg3, skip) {
+  if (!sg3) return tags;
+  const groups = [...sg3.groups].sort((a, b) => a.group - b.group);
+  for (const { firstImage } of groups) {
+    if (firstImage - skip <= 0) continue;
+    tags.push({ library: name, imageIndex: firstImage - 1 });
+  }
+  return tags;
+}
+
+/**
+ * Finds the image `offset` images after the first image of a game image tag (tags count from 1).
+ * Returns { library, imageIndex } or null when no loaded library owns the tag.
+ */
+export function locateTagImage(tags, tag, offset = 0) {
+  const entry = tags?.[tag - 1];
+  return entry ? { library: entry.library, imageIndex: entry.imageIndex + offset } : null;
+}
+
 /** Finds the library and sg3 image index behind a runtime image id; null when no loaded library holds it. */
 export function locateRuntimeImage(table, runtimeId) {
   const entry = table.find((item) => item.count > 0 && runtimeId >= item.first && runtimeId <= item.last);
   if (!entry) return null;
   return { library: entry.name, imageIndex: entry.skip + runtimeId - entry.first };
+}
+
+/** Finds the loading background picture in the expansion library; null when that library is missing or too short. */
+export function locateLoadingBackground(table) {
+  const entry = table.find((item) => item.name === LOADING_BACKGROUND_LIBRARY);
+  const local = LOADING_BACKGROUND_IMAGE - SYSTEM_IMAGE_COUNT - RESERVED_RUNTIME_IMAGES;
+  if (!entry || entry.count === 0 || local >= entry.count) return null;
+  return { library: entry.name, imageIndex: entry.skip + local };
 }
 
 /** Parses the `{ ... }` rows of a model or table file (one row per line, comments skipped). */
@@ -226,11 +267,13 @@ async function prepareFoldersStep(context) {
 /** Loads the given sprite libraries in order; missing ones take no image ids, as in the original. */
 async function loadSpriteLibrariesStep(context, step) {
   context.runtimeImages ??= [];
+  context.imageTags ??= [];
   for (const index of step.libraries) {
     const name = SPRITE_LIBRARIES[index];
     const present = await context.gameFolder.has(`Data/${name}.sg3`);
     const sg3 = present ? await context.sprites.library(name) : null;
     appendRuntimeImage(context.runtimeImages, name, sg3);
+    appendImageTags(context.imageTags, name, sg3, context.runtimeImages.at(-1).skip);
   }
 }
 
@@ -295,6 +338,7 @@ const HANDLERS = Object.freeze({
  */
 export async function runStartup(context, { onProgress = () => {} } = {}) {
   context.runtimeImages = [];
+  context.imageTags = [];
   const total = STARTUP_STEPS.length;
   for (const [index, step] of STARTUP_STEPS.entries()) {
     if (step.libraries) await loadSpriteLibrariesStep(context, step);
