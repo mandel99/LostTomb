@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,32 +8,15 @@
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
-  <!-- Each screen is a <section data-screen>; screenManager shows exactly one. -->
+  <!-- Each screen is a <section data-screen>; the other screens are created by js/ui/screenManager.js. -->
   <section data-screen="folder" class="screen panel-screen">
     <div class="panel">
       <h1>LostTomb</h1>
-      <p>Vyberte složku s nainstalovanou hrou. Soubory se čtou jen lokálně v prohlížeči.</p>
-      <button type="button" data-action="pick-folder">Vybrat herní složku…</button>
-      <button type="button" data-action="reuse-folder" hidden>Použít naposledy vybranou složku</button>
+      <p>Select the folder of your installed game. Game files are read and saves are written locally by your browser; nothing is uploaded.</p>
+      <button type="button" data-action="pick-folder">Select game folder…</button>
+      <button type="button" data-action="reuse-folder" hidden>Use the last folder</button>
       <p class="status" data-role="folder-status"></p>
     </div>
-  </section>
-
-  <section data-screen="main-menu" class="screen panel-screen" hidden>
-    <nav class="panel menu">
-      <h1>LostTomb</h1>
-      <button type="button" data-action="campaign">Kampaň</button>
-      <button type="button" data-action="custom-map">Vlastní mapa</button>
-      <button type="button" data-action="load-game">Nahrát hru</button>
-      <button type="button" data-action="options">Nastavení</button>
-      <button type="button" data-action="change-folder">Změnit herní složku</button>
-    </nav>
-  </section>
-
-  <section data-screen="city" class="screen city-screen" hidden>
-    <header class="topbar" data-role="topbar"></header>
-    <canvas class="map-canvas" data-role="map-canvas"></canvas>
-    <aside class="sidebar" data-role="sidebar"></aside>
   </section>
 </body>
 </html>

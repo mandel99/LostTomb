@@ -80,3 +80,103 @@ html, body {
   }
   .sidebar { max-height: 35vh; }
 }
+
+/* Menu screens: game picture as a scaled background, content centred. */
+.menu-screen {
+  display: grid;
+  place-items: center;
+  min-height: 100%;
+  padding: var(--gap);
+  background: var(--bg) center / contain no-repeat;
+}
+@media (max-aspect-ratio: 4/3) { .menu-screen { background-size: contain; } }
+
+.panel.wide { width: min(100%, 48rem); }
+.panel .scroll { max-height: 55vh; overflow: auto; }
+.button-row { display: flex; flex-wrap: wrap; gap: var(--gap); }
+.button-row > * { flex: 1 1 8rem; }
+.panel input[type="text"] { font: inherit; padding: 0.4em; border: 2px inset var(--sand-dark); background: #f3e6c4; }
+
+/* Selectable list. */
+.list-view {
+  list-style: none; margin: 0; padding: 0;
+  max-height: 45vh; overflow-y: auto;
+  background: #f3e6c4; border: 2px inset var(--sand-dark);
+}
+.list-view li { padding: 0.25em 0.6em; cursor: pointer; }
+.list-view li:hover { background: #ead7a8; }
+.list-view li[aria-selected="true"] { background: var(--sand-dark); color: #fff8e0; }
+.list-view:focus-visible { outline: 3px solid var(--ink); }
+
+/* Name choices of a new family. */
+.name-choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.name-choices ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.name-choices .heading { font-weight: bold; }
+.name-choices button { width: 100%; padding: 0.2em 0.5em; }
+
+/* Logo screen. */
+.click-to-start { align-self: end; margin-bottom: 6vh; color: #fff8e0; font-size: 1.4rem; text-shadow: 0 0 6px #000; }
+.fullscreen-video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+
+/* Loading screen. */
+.loading { display: grid; justify-items: center; gap: var(--gap); width: min(100%, 40rem); }
+.loading-picture, .loading-background { max-width: 100%; height: auto; }
+.loading-bar { width: 100%; height: 1rem; }
+.loading-label, .loading-error { color: var(--sand); margin: 0; }
+.loading-error { color: #ff9b8a; }
+
+/* High scores. */
+.score-table { width: 100%; border-collapse: collapse; }
+.score-table th, .score-table td { padding: 0.2em 0.5em; text-align: left; }
+.score-table .number { text-align: right; }
+
+/* Map selection. */
+.map-selection {
+  width: min(100%, 64rem);
+  display: grid;
+  grid-template: "list info" 1fr "buttons buttons" auto / minmax(12rem, 1fr) 2fr;
+}
+.map-list { grid-area: list; }
+.map-info { grid-area: info; display: grid; gap: var(--gap); align-content: start; }
+.map-selection > .button-row { grid-area: buttons; }
+.scenario-picture { max-width: 100%; justify-self: center; }
+.scenario-facts { margin: 0; padding-left: 1.2em; }
+.scenario-facts .highlight { font-weight: bold; list-style: none; margin-left: -1.2em; }
+@media (max-width: 700px) {
+  .map-selection { grid-template: "list" auto "info" auto "buttons" auto / 1fr; }
+}
+
+/* Campaign menu. */
+.period-list { display: grid; gap: 4px; }
+.period-list button[aria-current="true"] { outline: 3px solid var(--ink); }
+.period-group h2 { margin: 0.4em 0 0.2em; font-size: 1.1rem; }
+
+/* Briefing. */
+.briefing-text { max-height: 50vh; overflow-y: auto; white-space: pre-line; }
+
+/* Dialogs. */
+dialog.message-box, dialog.options-dialog {
+  background: var(--sand); color: var(--ink);
+  border: 4px ridge var(--sand-dark);
+  width: min(92vw, 30rem);
+  font-family: var(--font);
+}
+dialog::backdrop { background: rgb(0 0 0 / 0.5); }
+dialog h2 { margin-top: 0; }
+.dialog-buttons { display: flex; gap: var(--gap); justify-content: flex-end; margin-top: var(--gap); }
+dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark); border: 2px outset var(--sand); cursor: pointer; }
+.option-row { display: flex; align-items: center; gap: var(--gap); margin: 4px 0; }
+.option-row output { min-width: 3.5em; text-align: center; }
+.choice-list { display: grid; gap: 4px; }
+.choice-list button.selected { border-style: inset; font-weight: bold; }
+
+/* City screen menu bar. */
+.menu-dropdown { position: relative; }
+.menu-dropdown summary { cursor: pointer; list-style: none; padding: 0 0.5em; }
+.menu-dropdown > div {
+  position: absolute; z-index: 10; display: grid; min-width: 14rem;
+  background: var(--sand); border: 2px outset var(--sand-dark);
+}
+.menu-dropdown button { font: inherit; text-align: left; background: none; border: 0; padding: 0.3em 0.8em; cursor: pointer; }
+.menu-dropdown button:hover { background: var(--sand-dark); }
+.city-title { margin-left: auto; font-weight: bold; }

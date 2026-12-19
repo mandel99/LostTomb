@@ -12,6 +12,13 @@ Cíl: hratelný LostTomb v prohlížeči. Zachovává herní logiku C rekonstruk
 - Každá funkce má nad sebou stručný JSDoc komentář (1–2 věty, co dělá).
 - Funkce camelCase, třídy PascalCase, konstanty UPPER_SNAKE. Žádná hex čísla
   bez jména: pojmenovaná konstanta nebo enum objekt (`BuildingType.Firehouse`).
+- **Nikde žádné nativní adresy** (`0x004D58B0` apod.) – ani v kódu, komentářích,
+  dokumentaci či `porting-map.csv`. Odkazuje se jménem C funkce a souborem.
+  Datové konstanty formátů piš desítkově nebo jako pojmenovanou konstantu;
+  hex jen tam, kde je to bitová maska/barva a dává smysl (`UNCOMPRESSED_FLAG`).
+- Moderní JS: `const`/`let`, třídy s `#private` poli, `async`/`await`,
+  destrukturalizace, `?.`/`??`, `for…of`, šablonové řetězce, žádné `var`
+  ani callbackové pyramidy.
 - Simulace (`js/sim/`) nesahá na DOM ani canvas: dostane `state`, vrátí/změní
   `state`. Díky tomu jde testovat v Node (`npm test`).
 - Žádné globální proměnné; sdílený stav jde přes `context` / `state`.

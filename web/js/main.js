@@ -1,11 +1,23 @@
 /**
- * Entry point: builds the shared context, registers screens and opens the first one.
+ * Entry point: builds the shared context, registers every screen and opens the folder picker.
+ * Flow (as in the original): folder → loading → logo (intro movie) → front menu → ...
  */
 import { EventBus } from "./core/events.js";
 import { createGameState } from "./core/gameState.js";
 import { ScreenManager } from "./ui/screenManager.js";
 import { folderScreen } from "./ui/screens/folderScreen.js";
-import { mainMenuScreen } from "./ui/screens/mainMenuScreen.js";
+import { loadingScreen } from "./ui/screens/loadingScreen.js";
+import { logoScreen } from "./ui/screens/logoScreen.js";
+import { frontMenuScreen } from "./ui/screens/frontMenuScreen.js";
+import { playerSelectionScreen } from "./ui/screens/playerSelectionScreen.js";
+import { nameInputScreen } from "./ui/screens/nameInputScreen.js";
+import { familyMenuScreen } from "./ui/screens/familyMenuScreen.js";
+import { campaignMenuScreen } from "./ui/screens/campaignMenuScreen.js";
+import { mapSelectionScreen } from "./ui/screens/mapSelectionScreen.js";
+import { briefingScreen } from "./ui/screens/briefingScreen.js";
+import { fileDialogScreen } from "./ui/screens/fileDialogScreen.js";
+import { highScoresScreen } from "./ui/screens/highScoresScreen.js";
+import { cityScreen } from "./ui/screens/cityScreen.js";
 
 /** Creates the context object shared by all screens. */
 function createContext() {
@@ -13,6 +25,8 @@ function createContext() {
     bus: new EventBus(),
     state: createGameState(),
     gameFolder: null,
+    playerName: "",
+    profile: null,
     screens: null,
   };
   context.screens = new ScreenManager(context);
@@ -22,8 +36,11 @@ function createContext() {
 /** Starts the application. */
 function main() {
   const context = createContext();
-  context.screens.register(folderScreen);
-  context.screens.register(mainMenuScreen);
+  context.screens.register(
+    folderScreen, loadingScreen, logoScreen, frontMenuScreen, playerSelectionScreen, nameInputScreen,
+    familyMenuScreen, campaignMenuScreen, mapSelectionScreen, briefingScreen, fileDialogScreen,
+    highScoresScreen, cityScreen,
+  );
   context.screens.show("folder");
 }
 

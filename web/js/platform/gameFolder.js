@@ -1,5 +1,6 @@
 /**
- * Read-only access to the player's installed game through the File System Access API.
+ * Access to the player's installed game through the File System Access API.
+ * Game data is read from it and saves/profiles are written back into its folders.
  * Original files never leave the browser and are never part of this repository.
  */
 import { saveFolderHandle, loadFolderHandle } from "./handleStore.js";
@@ -10,7 +11,8 @@ const MARKER_FILE = "Pharaoh_Text.eng";
 /** Wraps a directory handle with case-insensitive file lookup (Windows file names). */
 export class GameFolder {
   #root;
-  #index = null;
+  /** Directory handle -> Map(lowercase name -> handle), filled on first visit. */
+  #listings = new WeakMap();
 
   constructor(rootHandle) {
     this.#root = rootHandle;
@@ -21,37 +23,121 @@ export class GameFolder {
     return this.#root.name;
   }
 
-  /** Builds a lowercase path -> handle index of the folder tree (once). */
-  async #buildIndex() {
-    if (this.#index) return this.#index;
-    this.#index = new Map();
-    const walk = async (dir, prefix) => {
-      for await (const [name, handle] of dir.entries()) {
-        const path = prefix + name;
-        if (handle.kind === "directory") await walk(handle, path + "/");
-        else this.#index.set(path.toLowerCase(), handle);
-      }
-    };
-    await walk(this.#root, "");
-    return this.#index;
+  /** Returns the cached lowercase listing of one directory. */
+  async #listing(dir) {
+    let entries = this.#listings.get(dir);
+    if (!entries) {
+      entries = new Map();
+      for await (const [name, handle] of dir.entries()) entries.set(name.toLowerCase(), handle);
+      this.#listings.set(dir, entries);
+    }
+    return entries;
   }
 
-  /** Returns true when the file exists (path relative to the game folder, "/" separators). */
+  /** Resolves a relative "/"-separated path case-insensitively; null when missing. */
+  async #resolve(path) {
+    let handle = this.#root;
+    for (const part of path.split(/[\\/]/).filter(Boolean)) {
+      if (handle.kind !== "directory") return null;
+      handle = (await this.#listing(handle)).get(part.toLowerCase());
+      if (!handle) return null;
+    }
+    return handle;
+  }
+
+  /** Returns true when the file exists (path relative to the game folder). */
   async has(path) {
-    return (await this.#buildIndex()).has(path.toLowerCase());
+    return (await this.#resolve(path))?.kind === "file";
   }
 
   /** Reads a file as an ArrayBuffer; throws when it is missing. */
   async readBytes(path) {
-    const handle = (await this.#buildIndex()).get(path.toLowerCase());
-    if (!handle) throw new Error(`Game file not found: ${path}`);
+    const handle = await this.#resolve(path);
+    if (handle?.kind !== "file") throw new Error(`Game file not found: ${path}`);
     return (await handle.getFile()).arrayBuffer();
   }
 
-  /** Lists file paths whose lowercase path ends with the given extension (e.g. ".map"). */
-  async list(extension) {
+  /** Reads a file as an ArrayBuffer, or returns null when it is missing. */
+  async tryReadBytes(path) {
+    return (await this.has(path)) ? this.readBytes(path) : null;
+  }
+
+  /** Returns a File (for media URLs), or null when missing. */
+  async getFile(path) {
+    const handle = await this.#resolve(path);
+    return handle?.kind === "file" ? handle.getFile() : null;
+  }
+
+  /** Returns the directory handle of `folder`, creating missing levels. */
+  async #directory(folder) {
+    let dir = this.#root;
+    for (const part of folder.split(/[\\/]/).filter(Boolean)) {
+      const listing = await this.#listing(dir);
+      let next = listing.get(part.toLowerCase());
+      if (!next) {
+        next = await dir.getDirectoryHandle(part, { create: true });
+        listing.set(part.toLowerCase(), next);
+      }
+      dir = next;
+    }
+    return dir;
+  }
+
+  /** Splits "Save/Name.dat" into its folder and file name. */
+  static #split(path) {
+    const parts = path.split(/[\\/]/).filter(Boolean);
+    return { folder: parts.slice(0, -1).join("/"), fileName: parts.at(-1) };
+  }
+
+  /** Writes bytes to a file in the game folder, replacing it (keeps the existing name's case). */
+  async writeBytes(path, data) {
+    const { folder, fileName } = GameFolder.#split(path);
+    const dir = await this.#directory(folder);
+    const listing = await this.#listing(dir);
+    const existing = listing.get(fileName.toLowerCase());
+    const file = existing ?? (await dir.getFileHandle(fileName, { create: true }));
+    const writable = await file.createWritable();
+    await writable.write(data);
+    await writable.close();
+    listing.set(fileName.toLowerCase(), file);
+  }
+
+  /** Deletes a file from the game folder; missing files are ignored. */
+  async deleteFile(path) {
+    const { folder, fileName } = GameFolder.#split(path);
+    const dir = await this.#resolve(folder);
+    const listing = dir?.kind === "directory" ? await this.#listing(dir) : null;
+    const file = listing?.get(fileName.toLowerCase());
+    if (!file) return;
+    await dir.removeEntry(file.name);
+    listing.delete(fileName.toLowerCase());
+  }
+
+  /** Creates a folder (and missing parents) if it does not exist. */
+  async ensureFolder(path) {
+    await this.#directory(path);
+  }
+
+  /** Removes an empty folder; missing folders are ignored. */
+  async deleteFolder(path) {
+    const { folder, fileName } = GameFolder.#split(path);
+    const parent = await this.#resolve(folder);
+    const listing = parent?.kind === "directory" ? await this.#listing(parent) : null;
+    const target = listing?.get(fileName.toLowerCase());
+    if (target?.kind !== "directory") return;
+    await parent.removeEntry(target.name);
+    listing.delete(fileName.toLowerCase());
+    this.#listings.delete(target);
+  }
+
+  /** Lists file names (original case) in a subfolder, optionally filtered by extension. */
+  async list(folder = "", extension = "") {
+    const dir = await this.#resolve(folder);
+    if (dir?.kind !== "directory") return [];
     const ext = extension.toLowerCase();
-    return [...(await this.#buildIndex()).keys()].filter((p) => p.endsWith(ext));
+    return [...(await this.#listing(dir)).values()]
+      .filter((h) => h.kind === "file" && h.name.toLowerCase().endsWith(ext))
+      .map((h) => h.name);
   }
 }
 
@@ -64,14 +150,14 @@ export function isFolderAccessSupported() {
 async function openValidated(handle) {
   const folder = new GameFolder(handle);
   if (!(await folder.has(MARKER_FILE))) {
-    throw new Error(`Složka „${handle.name}“ neobsahuje ${MARKER_FILE}.`);
+    throw new Error(`Folder “${handle.name}” does not contain ${MARKER_FILE}. Pick the game installation folder.`);
   }
   return folder;
 }
 
 /** Asks the player to pick the game folder and remembers the choice. */
 export async function pickGameFolder() {
-  const handle = await window.showDirectoryPicker({ id: "losttomb-game", mode: "read" });
+  const handle = await window.showDirectoryPicker({ id: "losttomb-game", mode: "readwrite" });
   const folder = await openValidated(handle);
   await saveFolderHandle(handle);
   return folder;
@@ -84,7 +170,7 @@ export async function getRememberedFolderHandle() {
 
 /** Re-grants read permission for a remembered handle (needs a user click) and opens it. */
 export async function reopenGameFolder(handle) {
-  const permission = await handle.requestPermission({ mode: "read" });
-  if (permission !== "granted") throw new Error("Přístup ke složce nebyl povolen.");
+  const permission = await handle.requestPermission({ mode: "readwrite" });
+  if (permission !== "granted") throw new Error("Access to the folder was not granted.");
   return openValidated(handle);
 }

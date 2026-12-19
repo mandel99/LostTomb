@@ -1,0 +1,73 @@
+/**
+ * Family (player) profiles stored in the game folder exactly like the original:
+ * `Save/<name>.dat` holds the campaign record, `Save/<name>/` the family's saved games.
+ * Original owners: game/ui/PlayerSelection.c, PlayerProfileActions.c.
+ */
+import { parseProfile, serializeProfile } from "../assets/profileFile.js";
+import { createCampaignProfile } from "../sim/campaign.js";
+
+const SAVE_FOLDER = "Save";
+const PROFILE_EXTENSION = ".dat";
+const SAVE_EXTENSION = ".sav";
+
+/** Removes surrounding spaces from a typed family name (PlayerNameTrim). */
+export function trimPlayerName(name) {
+  return name.trim();
+}
+
+/** Lists family names (file names without extension), sorted case-insensitively. */
+export async function listProfiles(gameFolder) {
+  const files = await gameFolder.list(SAVE_FOLDER, PROFILE_EXTENSION);
+  return files
+    .map((file) => file.slice(0, -PROFILE_EXTENSION.length))
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+}
+
+/** Path of a family's profile record. */
+export function profilePath(name) {
+  return `${SAVE_FOLDER}/${name}${PROFILE_EXTENSION}`;
+}
+
+/** Folder holding a family's saved games. */
+export function familyFolder(name) {
+  return `${SAVE_FOLDER}/${name}`;
+}
+
+/** Loads and parses a family's profile record. */
+export async function loadProfile(gameFolder, name) {
+  return parseProfile(await gameFolder.readBytes(profilePath(name)));
+}
+
+/** Writes a family's profile record back to its file. */
+export async function saveProfile(gameFolder, name, profile) {
+  await gameFolder.writeBytes(profilePath(name), serializeProfile(profile));
+}
+
+/** Returns true when a family with this name already exists (case-insensitive like Windows). */
+export async function profileExists(gameFolder, name) {
+  return gameFolder.has(profilePath(name));
+}
+
+/** Creates a new family from campaign.txt, writes its record and returns the profile. */
+export async function createFamily(gameFolder, name) {
+  const campaign = await gameFolder.readBytes("campaign.txt");
+  const profile = createCampaignProfile(name, campaign);
+  await saveProfile(gameFolder, name, profile);
+  await gameFolder.ensureFolder(familyFolder(name));
+  return profile;
+}
+
+/** Lists a family's saved games (file names without extension). */
+export async function listSavedGames(gameFolder, name) {
+  const files = await gameFolder.list(familyFolder(name), SAVE_EXTENSION);
+  return files.map((file) => file.slice(0, -SAVE_EXTENSION.length));
+}
+
+/** Deletes a family: its record, every saved game and then its folder (PlayerSelectionConfirmDelete). */
+export async function deleteFamily(gameFolder, name) {
+  await gameFolder.deleteFile(profilePath(name));
+  for (const save of await listSavedGames(gameFolder, name)) {
+    await gameFolder.deleteFile(`${familyFolder(name)}/${save}${SAVE_EXTENSION}`);
+  }
+  await gameFolder.deleteFolder(familyFolder(name));
+}
