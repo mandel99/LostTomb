@@ -13,6 +13,8 @@ import { listScrollbar } from "../scrollbar.js";
 import { richTextLines } from "../richText.js";
 import { GameFont } from "../gameFont.js";
 import { campaignBriefingMessageId, loadCampaignMissionInfo } from "../../sim/campaign.js";
+import { missionSpeechPath } from "../../sim/missionSpeech.js";
+import { SpeechPlayer } from "../../assets/media.js";
 
 /** Texts of the briefing (group 62), the difficulty line (44:216, group 153) and house names (group 29). */
 const BRIEFING_GROUP = 62;
@@ -43,6 +45,36 @@ const DIFFICULTY_UP = Object.freeze({ x: PANEL + 110, y: PANEL + 416, tag: 481, 
 const DIFFICULTY_DOWN = Object.freeze({ x: PANEL + 127, y: PANEL + 416, tag: 285, offset: 0 });
 /** Bitmap text is drawn this many pixels below the position given to the elements here. */
 const TEXT_DROP = 3;
+
+/** The timed transition before the briefing lasts a second (CampaignBeginBriefing). */
+const TRANSITION_MS = 1000;
+
+/**
+ * The mission load transition (MissionSpeechScreenDraw, kind 0): the briefing backdrop alone while the
+ * mission's speech starts and the music fades. Ends after a second, or at once on a right-click (or a
+ * tap on phones, which have no right button).
+ */
+async function missionLoadTransition(root, context, missionId) {
+  const { settings } = context;
+  render(root);
+  if (settings.soundSpeechEnabled ?? 1) {
+    const path = missionSpeechPath(missionId, { classical: Boolean(settings.classicalNames) });
+    if (path) {
+      context.music.stop();
+      context.speech ??= new SpeechPlayer(context.gameFolder);
+      void context.speech.play(path, (settings.soundSpeechVolume ?? 100) / 100);
+    }
+  }
+  await new Promise((resolve) => {
+    const controller = new AbortController();
+    const finish = () => (controller.abort(), resolve());
+    const timer = setTimeout(finish, TRANSITION_MS);
+    controller.signal.addEventListener("abort", () => clearTimeout(timer));
+    root.addEventListener("pointerup", (event) => {
+      if (event.button === 2 || event.pointerType === "touch") finish();
+    }, { signal: controller.signal });
+  });
+}
 
 /**
  * Tutorial hint of the first five campaign missions before anything was built (BriefingSelectTutorialHint
@@ -89,6 +121,7 @@ export const briefingScreen = {
     const { texts, messages } = context;
     const settings = (context.settings ??= {});
     const run = context.campaignRun;
+    this.context = context;
     root.classList.add("wide-backdrop");
     await setMenuBackground(root, context, MenuImage.BriefingBackdrop);
     const messageId = campaignBriefingMessageId(context.campaign, {
@@ -97,7 +130,10 @@ export const briefingScreen = {
       classicalNames: Boolean(settings.classicalNames),
     });
     const message = messages.get(messageId);
-    const info = await loadCampaignMissionInfo(context, { missionIndex: run.missionId, name: "" }).catch(() => ({}));
+    const [info] = await Promise.all([
+      loadCampaignMissionInfo(context, { missionIndex: run.missionId, name: "" }).catch(() => ({})),
+      missionLoadTransition(root, context, run.missionId),
+    ]);
 
     const back = () => context.screens.show("campaign-menu");
     const begin = () => context.screens.show("city", { missionIndex: run.missionId, isReplay: run.isReplay, campaignLink: run.link });
@@ -161,5 +197,10 @@ export const briefingScreen = {
         place(await imageButton(context, START_ARROW, texts.get(BRIEFING_GROUP, Text.ToTheCity), begin), START_ARROW.x, START_ARROW.y),
       ),
     );
+  },
+
+  /** Stops the mission speech when the briefing is left. */
+  unmount() {
+    this.context?.speech?.stop();
   },
 };

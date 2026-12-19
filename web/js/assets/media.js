@@ -69,3 +69,27 @@ export class MusicPlayer {
     this.#currentPath = null;
   }
 }
+
+/** Single speech channel (the mission speeches): a new speech replaces the one playing. */
+export class SpeechPlayer {
+  #gameFolder;
+  #audio = new Audio();
+
+  constructor(gameFolder) {
+    this.#gameFolder = gameFolder;
+  }
+
+  /** Plays a speech at a volume from 0 to 1; missing files are ignored. */
+  async play(path, volume = 1) {
+    const url = await mediaUrl(this.#gameFolder, path);
+    if (!url) return;
+    this.#audio.src = url;
+    this.#audio.volume = Math.min(1, Math.max(0, volume));
+    await this.#audio.play().catch(() => {});
+  }
+
+  /** Stops the speech. */
+  stop() {
+    this.#audio.pause();
+  }
+}
