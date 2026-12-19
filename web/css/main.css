@@ -382,3 +382,6 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 @keyframes caret-blink { 0% { opacity: 0; } 33.333% { opacity: 1; } }
 .name-choices-layer, .name-choices { display: contents; }
 .game-textures .native-frame button.plain, .native-frame button.plain { background: none; border: 0; border-image: none; box-shadow: none; padding: 0; display: flex; align-items: flex-start; }
+/* High scores: rows of 16 pixels that scroll by touch or wheel without a browser scrollbar. */
+.high-scores .score-rows { overflow-y: auto; scrollbar-width: none; }
+.high-scores .score-rows > div { position: relative; height: calc(16px * var(--px, 1)); }
