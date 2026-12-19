@@ -109,7 +109,9 @@ const MENU_HEIGHT = 480;
  * Keeps `--px` (one game pixel in CSS pixels) equal to the scale of the menu pictures, which fill the
  * window like `background-size: contain`, so textures and glyphs grow together with the backgrounds.
  */
-function trackUiScale() {
+export function trackUiScale() {
+  if (trackUiScale.active) return;
+  trackUiScale.active = true;
   const update = () => {
     const scale = Math.min(innerWidth / MENU_WIDTH, innerHeight / MENU_HEIGHT);
     document.documentElement.style.setProperty("--px", String(Math.max(0.5, scale)));

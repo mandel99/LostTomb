@@ -118,12 +118,18 @@ html, body {
 .click-to-start { align-self: end; margin-bottom: 6vh; color: #fff8e0; font-size: 1.4rem; text-shadow: 0 0 6px #000; }
 .fullscreen-video { width: 100%; height: 100%; object-fit: contain; background: #000; }
 
-/* Loading screen. */
-.loading { display: grid; justify-items: center; gap: var(--gap); width: min(100%, 40rem); }
-.loading-picture, .loading-background { max-width: 100%; height: auto; }
-.loading-bar { width: 100%; height: 1rem; }
-.loading-label, .loading-error { color: var(--sand); margin: 0; }
-.loading-error { color: #ff9b8a; }
+/* Loading screen (StartupAssetSetup, DrawLoadingStatusText): black window, 640x480 stage picture in the
+   middle, status line in the system font on a white box. Sizes follow the menu picture scale. */
+.loading-screen { display: grid; place-items: center; height: 100%; background: #000; }
+.loading { position: relative; width: calc(640px * var(--px, 1)); height: calc(480px * var(--px, 1)); }
+.loading-picture { position: absolute; inset: 0; width: 100%; height: 100%; }
+.loading-status {
+  position: absolute; left: 50%; top: calc(409px * var(--px, 1)); transform: translateX(-50%);
+  margin: 0; padding: calc(10px * var(--px, 1)) calc(25px * var(--px, 1));
+  background: #fff; color: #000; border: calc(1px * var(--px, 1)) solid #000; white-space: nowrap;
+  font: 700 calc(13px * var(--px, 1)) / calc(16px * var(--px, 1)) "System", "Microsoft Sans Serif", "MS Sans Serif", Tahoma, sans-serif;
+}
+.loading-error { position: absolute; inset: auto 0 0; margin: 0; padding: var(--gap); color: #ff9b8a; text-align: center; }
 
 /* High scores. */
 .score-table { width: 100%; border-collapse: collapse; }

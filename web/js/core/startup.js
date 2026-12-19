@@ -97,7 +97,7 @@ const TAX_ROW_COUNT = 26;
 const FALLBACK_DIFFICULTY = 2;
 
 /**
- * Ordered start-up steps for the progress bar. `libraries` lists sprite library indices (in SPRITE_LIBRARIES),
+ * Ordered start-up steps (StartupAssetSetup and the data loads after it). `libraries` lists sprite library indices (in SPRITE_LIBRARIES),
  * `stage` is the loading picture shown after the step, `textEntry` the status line of group LOADING_TEXT_GROUP.
  */
 export const STARTUP_STEPS = Object.freeze([
