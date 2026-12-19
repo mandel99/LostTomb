@@ -56,6 +56,7 @@ typedef struct WindowsStartupHost {
     TextLoadContext textContext;
     ApplicationConfiguration configuration;
     GraphicsStartupState graphics;
+    int32_t applicationPaused; /* 0x00E39128, minimized or surfaces lost */
     GraphicsStartupOperations graphicsOperations;
     ApplicationDirectoryOperations directoryOperations;
     ApplicationWindowOperations windowOperations;

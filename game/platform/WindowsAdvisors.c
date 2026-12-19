@@ -257,7 +257,7 @@ struct WindowsAdvisors {
     /* Runtime cells: F53DD4 formation count, F53DD0 ship count, 5F8518 recall shown. */
     int32_t formationCount,shipCount;
     uint8_t recallShown;
-    int32_t selectedRequest; /* 0x006057E4 */
+    int32_t selectedRequest; /* 0x006057E4 until the city messages are bound */
     struct {
         NativeLegionOrderContext orders;
         RequestTravelContext travel;
@@ -1239,6 +1239,14 @@ const RequestDispatchContext *WindowsAdvisorsRequestDispatch(
         .currentPlayer=(const int32_t *)(const void *)saved->view.currentPlayer};
     return &a->requestOwners.dispatch;
 }
+/* The single current-request cell 0x006057E4: the event action 0x0044CDC0 and
+   the message popup 0x004E0F90 share it with the political and military
+   request buttons. */
+static int32_t *AdvisorCurrentRequest(WindowsAdvisors *a)
+{
+    WindowsCityMessages *const messages=WindowsSimulationCityMessages(a->simulation);
+    return messages!=NULL?&messages->currentRequest:&a->selectedRequest;
+}
 static void MilitaryRequestDispatch(void *data,int32_t request) /* 0x0044C1A0 */
 {
     WindowsAdvisors *const a=data;
@@ -1263,7 +1271,7 @@ static int MilitaryActions(WindowsAdvisors *a,MilitaryOverseerActionContext *c)
         .mapGridStart=&MissionSceneGeometry(a->scene)->gridStart,
         .currentWindow=a->currentWindow,.redrawRequested=&a->host->graphics.redrawRequested,
         .player=AdvisorPlayer(a),.dispatchShown=&a->recallShown,
-        .selectedRequest=&a->selectedRequest,.userData=a,
+        .selectedRequest=AdvisorCurrentRequest(a),.userData=a,
         .nthActiveFormation=MilitaryNthActive,.focusTile=MilitaryFocusTile,
         .legionCommand=MilitaryLegionCommand,.requestsPresent=HostMilitaryRequestsPresent,
         .requestsScan=HostMilitaryRequestsScan,.formationOnShip=MilitaryOnShip,
@@ -1616,13 +1624,13 @@ static const PoliticalRules politicalRules={
 static PoliticalState HostPoliticalState(WindowsAdvisors *a)
 {
     return (PoliticalState){.popupAnswer=a->popup.popupFlag, /* D3B439 */
-        .currentRequest=a->selectedRequest,.buttonParameter=a->host->buttonParameter,
+        .currentRequest=*AdvisorCurrentRequest(a),.buttonParameter=a->host->buttonParameter,
         .empireServiceLegions=AdvisorPlayer(a)->militaryCounts[PlayerCountLegionsReady],
         .windowId=*a->currentWindow,.redrawRequest=a->host->graphics.redrawRequested};
 }
 static void PoliticalStore(WindowsAdvisors *a,const PoliticalState *s)
 {
-    a->selectedRequest=s->currentRequest; /* 0x006057E4 */
+    *AdvisorCurrentRequest(a)=s->currentRequest; /* 0x006057E4 */
     AdvisorPlayer(a)->militaryCounts[PlayerCountLegionsReady]=s->empireServiceLegions;
     if(s->redrawRequest!=0) a->host->graphics.redrawRequested=1;
 }

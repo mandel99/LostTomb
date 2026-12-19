@@ -5,7 +5,8 @@
 #include <stdint.h>
 
 typedef struct GraphicsRefreshState {
-    int32_t skipRefresh; /* 0x005E06B0 */
+    /* The display-transition cell 0x005E06B0 owned by the graphics session. */
+    const uint32_t *skipRefresh;
     int32_t smackerVideoPlaying; /* 0x00F54054 */
     int32_t smackerUsesFrontSurface; /* 0x00E92E04 */
     uint8_t currentWindowId; /* 0x00E38DDA */

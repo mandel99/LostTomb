@@ -537,11 +537,10 @@ static int32_t FrontMenuShowExitBox(void *userData, const char *title,
     state.currentWindowId = &dispatch->refresh.currentWindowId;
     state.redrawRequest = &dispatch->host->graphics.redrawRequested;
     state.postCloseRequested = &dispatch->exitPostCloseRequested;
-    state.displayUnavailable = &dispatch->messageBoxDisplayUnavailable;
-    state.displayReady = &dispatch->messageBoxDisplayReady;
+    state.displayUnavailable =
+        (uint32_t *)(void *)&dispatch->host->applicationPaused;
+    state.displayReady = &dispatch->host->graphics.frameRenderingEnabled;
     dispatch->exitMessageBoxActive = 1;
-    dispatch->messageBoxDisplayUnavailable = 0;
-    dispatch->messageBoxDisplayReady = 1;
     dispatch->host->currentWindowId = WindowModalMessageBox;
     result = MessageBoxShow(&state, &operations, title, body, type);
     dispatch->exitMessageBoxActive = 0;
@@ -1881,15 +1880,14 @@ static void BindModalBox(WindowsStartupDispatch *dispatch)
         box->titleFont = 640;
         box->bodyFont = 635;
         box->titleDrawFont = 641;
-        dispatch->messageBoxDisplayUnavailable = 0;
-        dispatch->messageBoxDisplayReady = 1;
     }
     dispatch->modalBox = (MessageBoxModalState){ .box = box,
         .currentWindowId = &dispatch->refresh.currentWindowId,
         .redrawRequest = &dispatch->host->graphics.redrawRequested,
         .postCloseRequested = &dispatch->exitPostCloseRequested,
-        .displayUnavailable = &dispatch->messageBoxDisplayUnavailable,
-        .displayReady = &dispatch->messageBoxDisplayReady };
+        .displayUnavailable =
+            (uint32_t *)(void *)&dispatch->host->applicationPaused,
+        .displayReady = &dispatch->host->graphics.frameRenderingEnabled };
     dispatch->modalBoxOperations = (MessageBoxModalOperations){
         .userData = dispatch, .hasMessage = ExitBoxHasMessage,
         .getTranslateDispatch = ExitBoxGetDispatchMessage,
@@ -2029,6 +2027,8 @@ int32_t WindowsStartupDispatchBind(
     dispatch->refreshOperations.drawSidebarBackground =
         RefreshDrawSidebarBackground;
     dispatch->refresh.screenFade = &host->graphics.surfaceContext;
+    dispatch->refresh.skipRefresh =
+        &host->graphics.displayInitializationInProgress;
     WindowsCityKeysBindLists(dispatch);
     dispatch->platformMeasurement.displayMode = host->settings.displayMode;
     dispatch->platformMeasurementOperations = (PlatformMeasurementOperations){

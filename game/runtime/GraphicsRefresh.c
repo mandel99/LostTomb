@@ -102,7 +102,7 @@ void GraphicsRefreshScreen(
     const GraphicsRefreshOperations *operations,
     int32_t forceRefresh)
 {
-    if (state->skipRefresh == 1 ||
+    if ((state->skipRefresh != NULL && *state->skipRefresh == 1) ||
         (state->smackerVideoPlaying != 0 &&
             state->smackerUsesFrontSurface != 0)) {
         return;

@@ -9,6 +9,7 @@
 #include "platform/WindowsGameInput.h"
 #include "platform/WindowsFrameGate.h"
 #include "runtime/ApplicationMessageLoop.h"
+#include "runtime/ApplicationWindowMessages.h"
 #include "runtime/StatusLogFormat.h"
 #include "runtime/CursorSelection.h"
 #include "runtime/GameFrameLive.h"
@@ -31,9 +32,9 @@
 static WindowsStartupHost startupHost;
 static WindowsStartupDispatch startupDispatch;
 static int32_t dispatcherBound;
-static int32_t idleBlocked;
-static int32_t messageLoopActive = 1;
-static int32_t paused;
+/* The frame gate hooks of the message loop, for the 0x004CFFE0 restore of
+   the WM_ACTIVATEAPP arm. */
+static const FrameGateHooks *activeFrameGateHooks;
 static int32_t diagnosticCaptureCountdown;
 static char diagnosticCapturePath[MAX_PATH];
 /* Frames between the game start and the diagnostic capture (default 30).
@@ -673,8 +674,54 @@ static LRESULT CALLBACK BootstrapWindowProc(HWND window, UINT message,
             if (wparam == VK_DOWN) startupHost.keyScrollSouth = 1;
         }
     }
-    if (message == WM_SIZE) {
-        idleBlocked = wparam == SIZE_MINIMIZED;
+    /* 0x00414E8A, the shared WM_MOVE/WM_SIZE arm: a minimized window pauses
+       the loop (0x004CFF90), otherwise the foreground window resumes it
+       (0x004CFFC0) and frames are enabled again (0x00E3912C). */
+    if (message == WM_MOVE || message == WM_SIZE) {
+        if (IsIconic(window) != 0) {
+            ApplicationWindowPauseIfMinimized(window,
+                &startupHost.applicationPaused, &startupHost, ReportPaused);
+        } else {
+            ApplicationWindowClearPauseIfForeground(window,
+                &startupHost.applicationPaused);
+            startupHost.graphics.frameRenderingEnabled = 1;
+        }
+    }
+    /* 0x00414F86, WM_ACTIVATEAPP: frames run only while the application is
+       active, in the foreground and not minimized. Reactivating a paused
+       application restores the surfaces (0x004CFFE0) or, failing that,
+       restarts the graphics session (0x004D0220) before resuming. */
+    if (message == WM_ACTIVATEAPP) {
+        /* Diagnostic control drives a window that another one may cover:
+           it keeps the frames running (not native). */
+        const int32_t active = (wparam != 0 &&
+            GetForegroundWindow() == window && IsIconic(window) == 0) ||
+            GetEnvironmentVariableA("LOSTTOMB_DIAGNOSTIC_CONTROL", NULL, 0) != 0;
+        startupHost.graphics.frameRenderingEnabled = active != 0 ? 1u : 0u;
+        StatusLogFormat(active != 0 ? "OK :Active.  " : "OK :Not active.  ",
+            NULL, 0, &startupHost.logFormatState,
+            &startupHost.logFormatOperations);
+        if (startupHost.applicationPaused != 0 &&
+            startupHost.graphics.frameRenderingEnabled != 0) {
+            int32_t resumed = activeFrameGateHooks != NULL &&
+                activeFrameGateHooks->restoreSurfaces(
+                    activeFrameGateHooks->context) != 0;
+            if (resumed == 0 && GetForegroundWindow() == window) {
+                StatusLogFormat("ERR:Re-initializing direct draw.  ", NULL, 0,
+                    &startupHost.logFormatState,
+                    &startupHost.logFormatOperations);
+                resumed = GraphicsSessionBegin(&startupHost.graphics,
+                    &startupHost.graphicsOperations);
+                startupHost.settings.displayMode =
+                    startupHost.graphics.displayModeSelection;
+            }
+            if (resumed != 0) {
+                ApplicationWindowClearPauseIfForeground(window,
+                    &startupHost.applicationPaused);
+            }
+        }
+        startupHost.graphics.redrawRequested = 1;
+        startupDispatch.refresh.forceRefresh = 1;
     }
     if (message == WM_CLOSE) {
         startupHost.shutdownRequested = 1;
@@ -853,7 +900,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine,
     frameGate.restore.statusState = &startupHost.logFormatState;
     frameGate.restore.statusOperations = &startupHost.logFormatOperations;
     frameGate.window = window;
-    frameGate.pausedState = &paused;
+    frameGate.pausedState = &startupHost.applicationPaused;
     frameGate.reportUserData = &startupHost;
     frameGate.reportPaused = ReportPaused;
     frameGate.quitRequestedState = &startupHost.shutdownRequested;
@@ -862,12 +909,15 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine,
     startupDispatch.diagnosticModalFrame = ControlFrame;
     WindowsFrameGateBind(&frameGate, &gateState, &gateHooks);
     loop.window = &window;
-    loop.nativeIdleFrameConditionFirst = &idleBlocked;
-    loop.nativeIdleFrameConditionSecond = &messageLoopActive;
+    loop.nativeIdleFrameConditionFirst = &startupHost.applicationPaused;
+    loop.nativeIdleFrameConditionSecond =
+        (const int32_t *)(const void *)&startupHost.graphics.frameRenderingEnabled;
+    activeFrameGateHooks = &gateHooks;
     loop.postCloseMessageRequested = &postCloseRequested;
     loop.frameGateState = &gateState;
     loop.frameGateHooks = &gateHooks;
     const int32_t exitCode = ApplicationMessageLoopRun(&loop);
+    activeFrameGateHooks = NULL;
     dispatcherBound = 0;
     WindowsStartupDispatchClose(&startupDispatch);
     WindowsSoundClose(&startupHost.sound);
