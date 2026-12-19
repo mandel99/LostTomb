@@ -32,8 +32,8 @@ export const MenuImage = Object.freeze({
   FrontMenu: Object.freeze({ group: 14, offset: 0 }),
   /** Player selection: FE_Registry.BMP, 640x480 (group 29). */
   PlayerSelection: Object.freeze({ group: 29, offset: 0 }),
-  /** Name input and name list use the player-selection picture (profile backdrop, group 29). */
-  NameInput: Object.freeze({ group: 29, offset: 0 }),
+  /** Name input and name list draw over the front-menu hall (group 14), as the original shows them. */
+  NameInput: Object.freeze({ group: 14, offset: 0 }),
   /** Main (family) menu: FE_ChooseGame.BMP, 640x480 (group 31). */
   FamilyMenu: Object.freeze({ group: 31, offset: 0 }),
   /** Options windows: Senate.bmp, 1024x768 (settings backdrop, group 11). */

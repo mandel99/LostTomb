@@ -3,8 +3,9 @@
  * Original owners: game/ui/FamilyMenuActions.c (FamilyBeginNew, FamilyOpenNameChoices,
  * FamilyChooseName), PlayerProfileActions.c (PlayerProfileAcceptNew).
  */
-import { el, render, button } from "../dom.js";
-import { askPopup, Popup, CommonText } from "../popups.js";
+import { el, render, button, place } from "../dom.js";
+import { askPopup, Popup } from "../popups.js";
+import { imageButton } from "../uiTextures.js";
 import { MenuImage, setMenuBackground } from "../menuImages.js";
 import { trimPlayerName, profileExists, createFamily } from "../../core/profiles.js";
 
@@ -40,45 +41,93 @@ async function acceptName(context, typed) {
   context.screens.show("main-menu");
 }
 
-/** Builds the grid of name choices (FamilyOpenNameChoices); a click fills the input. */
-function nameChoices(texts, input) {
-  const columns = [[], []];
+/** Accept arrow (tag 461) beside "Continue". */
+const ACCEPT_ARROW = Object.freeze({ x: 464, y: 249, tag: 461, offset: 0 });
+/** "OK" under the name choices (group 18). */
+const OK_TEXT = [18, 3];
+
+/**
+ * The list of Egyptian names (PlayerNameChoicesDraw): an outer panel of 26 x 28 blocks at (110, 30),
+ * two columns of 21 rows 20 pixels apart, the headings in the normal font and the chosen name in red.
+ * Picking a name fills the field; OK closes the list.
+ */
+function nameChoices(texts, current, choose, close) {
+  const names = [];
   for (let index = 0; index < NAME_COUNT; index++) {
-    const column = columns[index < NAME_COUNT / 2 ? 0 : 1];
+    const column = index >= NAME_COUNT / 2 ? 1 : 0;
+    const row = index - column * (NAME_COUNT / 2);
     const text = texts.get(NAME_GROUP, index);
-    column.push(
-      NAME_HEADINGS.has(index)
-        ? el("li", { class: "heading" }, text)
-        : el("li", {}, button(text, () => {
-            input.value = text;
-            input.focus();
-          })),
-    );
+    const x = 110 + (column ? 235 : 10);
+    const y = 30 + 14 + row * 20 - 3;
+    if (NAME_HEADINGS.has(index)) {
+      names.push(place(el("span", {}, text), x, y));
+      continue;
+    }
+    const pick = button(el("span", { "data-font": text === current ? "Red" : "Black" }, text), () => choose(text), { className: "plain" });
+    names.push(place(pick, x, y));
   }
-  return el("div", { class: "name-choices" }, columns.map((items) => el("ul", {}, items)));
+  return el(
+    "div",
+    { class: "name-choices" },
+    place(el("div", { class: "panel" }), 110, 30, 416, 448),
+    names,
+    place(button(texts.get(...OK_TEXT), close), 435, 444, 75, 18),
+  );
 }
 
 export const nameInputScreen = {
   name: "name-input",
 
-  /** Shows the name field with Continue and the optional list of names. */
+  /**
+   * Draws the panel like PlayerNameInputDraw: outer panel of 24 x 8 blocks at (128, 160), the title,
+   * the name field on an inner panel of 20 x 2 blocks at (160, 208) with a blinking caret, the
+   * name-list button and "Continue" with its arrow. A transparent text input over the field takes the
+   * typing, so phones open their keyboard when the field is touched.
+   */
   async mount(root, context) {
     const { texts } = context;
     await setMenuBackground(root, context, MenuImage.NameInput);
 
-    const input = el("input", { type: "text", maxlength: MAX_NAME_LENGTH, autocomplete: "off", "aria-label": texts.get(...Text.Title) });
-    const form = el(
-      "form",
-      { class: "panel name-input", onsubmit: (event) => (event.preventDefault(), acceptName(context, input.value)) },
-      el("h1", {}, texts.get(...Text.Title)),
-      input,
-      el("button", { type: "submit" }, texts.get(...Text.Continue)),
-      el("details", {}, el("summary", {}, texts.get(...Text.ChooseName)), nameChoices(texts, input)),
-      button(texts.get(...CommonText.Cancel), () => context.screens.show("player-selection")),
+    const input = el("input", { type: "text", maxlength: MAX_NAME_LENGTH, autocomplete: "off", "aria-label": texts.get(...Text.Title), class: "typing" });
+    const shown = el("span", { class: "typed-name", "data-font": "White" });
+    const showName = () => (shown.textContent = input.value);
+    input.addEventListener("input", showName);
+    const accept = () => acceptName(context, input.value);
+    const choices = el("div", { class: "name-choices-layer" });
+
+    /** Opens or closes the list of names (FamilyOpenNameChoices / FamilyChooseName). */
+    const openChoices = () => {
+      const close = () => {
+        render(choices);
+        input.focus({ preventScroll: true });
+      };
+      const choose = (name) => {
+        input.value = name;
+        showName();
+        render(choices, nameChoices(texts, name, choose, close));
+      };
+      render(choices, nameChoices(texts, input.value, choose, close));
+    };
+
+    render(
+      root,
+      el(
+        "form",
+        { class: "native-frame name-input", onsubmit: (event) => (event.preventDefault(), accept()) },
+        place(el("div", { class: "panel" }), 128, 160, 384, 128),
+        place(el("h1", {}, texts.get(...Text.Title)), 128, 166, 384),
+        place(el("div", { class: "inner-panel" }), 160, 208, 320, 32),
+        place(shown, 176, 213),
+        place(input, 160, 208, 320, 32),
+        place(button("", openChoices), 352, 246, 25, 25),
+        place(el("span", { class: "centred" }, texts.get(...Text.ChooseName)), 145, 253, 180),
+        place(el("span", {}, texts.get(...Text.Continue)), 395, 252),
+        place(await imageButton(context, ACCEPT_ARROW, texts.get(...Text.Continue), accept), ACCEPT_ARROW.x, ACCEPT_ARROW.y),
+        choices,
+      ),
     );
-    render(root, form);
-    input.focus();
-    // Back (the cancel button's action) returns to the family registry.
-    context.screens.setBack(() => context.screens.show("player-selection"));
+    input.focus({ preventScroll: true });
+    // Back closes the name list first, otherwise returns to the family registry.
+    context.screens.setBack(() => (choices.firstChild ? render(choices) : context.screens.show("player-selection")));
   },
 };

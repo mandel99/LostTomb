@@ -109,10 +109,6 @@ html, body {
 .list-view:focus-visible { outline: 3px solid var(--ink); }
 
 /* Name choices of a new family. */
-.name-choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
-.name-choices ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-.name-choices .heading { font-weight: bold; }
-.name-choices button { width: 100%; padding: 0.2em 0.5em; }
 
 /* Logo screen. */
 .click-to-start { align-self: end; margin-bottom: 6vh; color: #fff8e0; font-size: 1.4rem; text-shadow: 0 0 6px #000; }
@@ -374,3 +370,15 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 .game-textures .native-frame .list-view.map-list { padding: calc(15px * var(--px, 1)) 0 0 calc(9px * var(--px, 1)); }
 .game-textures .native-frame .list-view.map-list li { padding: 0; }
 .menu-screen:has(> .native-frame) { overflow: hidden; }
+/* Name input (PlayerNameInputDraw): the typed name in the white font with the original's caret, a
+   4 x 2 white bar 18 pixels under the text top that is hidden 200 of every 600 ms. */
+.name-input .typing { opacity: 0; border: 0; padding: 0; background: none; }
+.name-input .typed-name { display: inline-flex; align-items: flex-start; min-height: calc(20px * var(--px, 1)); }
+.name-input .typed-name::after {
+  content: ""; width: calc(4px * var(--px, 1)); height: calc(2px * var(--px, 1));
+  margin-top: calc(18px * var(--px, 1)); background: #fff; animation: caret-blink 600ms step-end infinite;
+}
+.name-input:not(:focus-within) .typed-name::after { visibility: hidden; }
+@keyframes caret-blink { 0% { opacity: 0; } 33.333% { opacity: 1; } }
+.name-choices-layer, .name-choices { display: contents; }
+.game-textures .native-frame button.plain, .native-frame button.plain { background: none; border: 0; border-image: none; box-shadow: none; padding: 0; display: flex; align-items: flex-start; }

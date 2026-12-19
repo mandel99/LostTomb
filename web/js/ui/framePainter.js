@@ -142,8 +142,8 @@ export class FramePainter {
 const KINDS = Object.freeze([
   ["label", ".menu button, .period-list button, .native-frame button.label"],
   ["outer", ".panel:not(.bare), dialog, .topbar, .sidebar, .menu-dropdown > div"],
-  ["inner", ".list-view, .scroll-track, .briefing-text, input[type='text']"],
-  ["border", ".panel button, dialog button, .native-frame button:not(.label, .image-button)"],
+  ["inner", ".list-view, .scroll-track, .inner-panel, .briefing-text, input[type='text']:not(.typing)"],
+  ["border", ".panel button, dialog button, .native-frame button:not(.label, .image-button, .plain)"],
 ]);
 const ALL = KINDS.map(([, selector]) => selector).join(", ");
 
