@@ -31,13 +31,13 @@ int32_t RecruiterCreateTowerSentry(RecruiterSpawnContext *c,
         w = &c->walkers[walkerId];
         w->actionState = ActionGoingToTower;
         /* The native road query reports through the shared result globals. */
-        c->roadAccess->resultX = *c->resultX;
-        c->roadAccess->resultY = *c->resultY;
+        *c->roadAccess->resultX = *c->resultX;
+        *c->roadAccess->resultY = *c->resultY;
         if (MapHasRoadAccess(c->roadAccess, tower->x, tower->y, tower->size) == 0) {
             w->state = WalkerStateDead;
         }
-        *c->resultX = c->roadAccess->resultX;
-        *c->resultY = c->roadAccess->resultY;
+        *c->resultX = *c->roadAccess->resultX;
+        *c->resultY = *c->roadAccess->resultY;
         w->destinationX = (int16_t)*c->resultX;
         w->destinationY = (int16_t)*c->resultY;
         w->buildingId = (int16_t)id;

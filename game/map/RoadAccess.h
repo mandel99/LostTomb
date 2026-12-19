@@ -15,8 +15,9 @@ typedef struct RoadAccessContext {
     const uint32_t *currentPlayer; /* 0x00EAAC28 */
     const int32_t *ringOffsets; /* 0x005CC9E0 */
     const int32_t *ringXy; /* 0x005CCE98 */
-    int32_t resultX; /* 0x00D3B4E4 */
-    int32_t resultY; /* 0x00D3B4E0 */
+    /* The one native result pair, shared with every other map query. */
+    int32_t *resultX; /* 0x00D3B4E4 */
+    int32_t *resultY; /* 0x00D3B4E0 */
 } RoadAccessContext;
 
 int32_t MapHasRoadAccess(RoadAccessContext *c,

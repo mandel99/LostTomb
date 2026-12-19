@@ -556,7 +556,7 @@ static void Configure(MissionScene *r)
         .water=r->routingCells[2],.walls=r->routingCells[3],.clearedBuildingImage=&in->groups[ImageGroupNone].firstImage,
         .floodImageBase=&in->groups[ImageGroupFloodplainEdge].firstImage,.buildingsWithoutIdCleared=&r->buildingsWithoutId};
     r->roads=(RoadNetworkContext){.geometry=&r->geometry,.citizenRouting=(const int8_t *)r->routingCells[0],.regions=r->regions,.shades=r->shades,.queue=r->roadQueue};
-    r->roadAccess=(RoadAccessContext){.ringOffsets=p->roadTables!=NULL?p->roadTables->ringOffsets:NULL,.ringXy=p->roadTables!=NULL?p->roadTables->ringXy:NULL};
+    r->roadAccess=(RoadAccessContext){.resultX=&r->areaX,.resultY=&r->areaY,.ringOffsets=p->roadTables!=NULL?p->roadTables->ringOffsets:NULL,.ringXy=p->roadTables!=NULL?p->roadTables->ringXy:NULL};
     r->access=(RoadAccessMap){.routingDistance=r->routeDistance,.regionColor=r->regions,
         .perimeterOffsets=p->accessTables!=NULL?p->accessTables->perimeterOffsets:NULL,.coordinateOffsets=p->accessTables!=NULL?p->accessTables->coordinateOffsets:NULL,
         .resultX=&r->areaX,.resultY=&r->areaY,.lastTile=&r->lastAccessTile}; /* one native pair 0x00D3B4E4/0x00D3B4E0 */

@@ -10,8 +10,8 @@ uint32_t BuyerSetDestination(const BuyerDestinationContext *c,int32_t walker,int
     w->direction=WalkerDirectionTop;
     if(MapHasRoadAccess(c->road,b->x,b->y,b->size) ||
        MapHasRoadAccess(c->road,b->x,b->y,3)) {
-        w->destinationX=(int16_t)c->road->resultX;
-        w->destinationY=(int16_t)c->road->resultY;
+        w->destinationX=(int16_t)*c->road->resultX;
+        w->destinationY=(int16_t)*c->road->resultY;
     } else {
         w->actionState=MarketBuyerActionReturnHome;
         w->destinationX=w->sourceX;

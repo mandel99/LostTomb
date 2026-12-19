@@ -62,8 +62,8 @@ static int32_t PublishRoadResult(const BuildingInfoInitProviders *p,int32_t Resu
     /* All four whole C children update their result fields only on success;
      * native failure leaves the genuine shared DWORD outputs untouched. */
     if(Result) {
-        *p->roadResultX=p->road->resultX;
-        *p->roadResultY=p->road->resultY;
+        *p->roadResultX=*p->road->resultX;
+        *p->roadResultY=*p->road->resultY;
     }
     return Result;
 }

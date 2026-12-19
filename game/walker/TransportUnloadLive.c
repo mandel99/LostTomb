@@ -19,7 +19,7 @@ void TransportUnloadLive(const TransportUnloadLiveState *c,int32_t ship,int32_t 
         if(a->state!=WalkerStateAlive||a->actionState!=WalkerActionOnFerry)continue;
         const BuildingRecord *b=&c->buildings[building];
         MapHasRoadAccess(c->road,b->x,b->y,2);
-        Position(a,c->road->resultX,c->road->resultY,*c->gridOrigin);
+        Position(a,*c->road->resultX,*c->road->resultY,*c->gridOrigin);
         a->actionState=a->actionStateBeforeWait;a->progressOnTile=15;
         WalkerAttachToTile(c->tileChain,id);
         for(int32_t j=1;j<2000;j++){

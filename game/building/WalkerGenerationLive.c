@@ -68,7 +68,7 @@ static bool Delayed(WalkerGenerationLiveState *c,BuildingRecord *b,const uint8_t
     uint8_t *delay=&b->walkerSpawnDelay;++*delay;return *delay>t;
 }
 static int32_t Spawn(WalkerGenerationLiveState *c,BuildingRecord *b,int type,int dir,bool atBuilding){
-    int32_t x=atBuilding?b->x:c->road->resultX,y=atBuilding?b->y:c->road->resultY;
+    int32_t x=atBuilding?b->x:*c->road->resultX,y=atBuilding?b->y:*c->road->resultY;
     return WalkerCreate(c->create,b->player,type,x,y,(int8_t)dir);
 }
 static void Home(WalkerGenerationLiveState *c,int32_t w,int32_t id,uint8_t action,bool patrol){
@@ -364,7 +364,7 @@ static void MarketBuyer(WalkerGenerationLiveState *c,int32_t id,int16_t *slot,in
     BuildingRecord *target=&c->buildings[dest];
     if(!MapHasRoadAccess(c->road,target->x,target->y,target->size)&&!MapHasRoadAccess(c->road,target->x,target->y,3)){
         v->actionState=MarketBuyerActionReturnHome;v->destinationX=v->x;v->destinationY=v->y;
-    }else{v->destinationX=(int16_t)c->road->resultX;v->destinationY=(int16_t)c->road->resultY;}
+    }else{v->destinationX=(int16_t)*c->road->resultX;v->destinationY=(int16_t)*c->road->resultY;}
 }
 static void Market(WalkerGenerationLiveState *c,int32_t id,int32_t serial){
     static const uint8_t ticks[5]={2,3,4,5,10};
@@ -414,10 +414,10 @@ static void StorageDispatch(WalkerGenerationLiveState *c,int32_t id,bool granary
     if(b->housesCovered<=100)WorkCampSpawnFloodplainWalker(c->camp,id);
     if(first&&second)return;
     int32_t a=0,bb=0,p1=100,p2=100,src1=0,src2=0;
-    int32_t x=c->road->resultX,y=c->road->resultY;
+    int32_t x=*c->road->resultX,y=*c->road->resultY;
     c->storageRequests(c->user,id,&a,&bb,&p1,&p2,&src1,&src2);
     int32_t r=c->storageSend(c->user,id,a,granary);
-    c->road->resultX=x;c->road->resultY=y;
+    *c->road->resultX=x;*c->road->resultY=y;
     if(r<0)return;
     if(r){
         if(first)return;

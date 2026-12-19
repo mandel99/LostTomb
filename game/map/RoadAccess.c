@@ -56,8 +56,8 @@ int32_t MapHasRoadAccess(RoadAccessContext *c,
         if (candidate < best) { best = candidate; bestIndex = i; }
     }
     if (best > RankUnlisted) return 0;
-    c->resultX = x + c->ringXy[2 * (start + bestIndex)];
-    c->resultY = y + c->ringXy[2 * (start + bestIndex) + 1];
+    *c->resultX = x + c->ringXy[2 * (start + bestIndex)];
+    *c->resultY = y + c->ringXy[2 * (start + bestIndex) + 1];
     return 1;
 }
 
@@ -78,8 +78,8 @@ int32_t MapHasRoadAccessNearby(RoadAccessContext *c,
         if (candidate < best) { best = candidate; bestIndex = i; }
     }
     if (best > RankUnlisted) return 0;
-    c->resultX = x + nearby[bestIndex][1];
-    c->resultY = y + nearby[bestIndex][2];
+    *c->resultX = x + nearby[bestIndex][1];
+    *c->resultY = y + nearby[bestIndex][2];
     return 1;
 }
 
@@ -106,7 +106,7 @@ int32_t MapHasRoadAccessTempleComplex(RoadAccessContext *c,
     }
     if (best > RankUnlisted) return 0;
     bestOffset = (int32_t)((uint32_t)bestOffset - (uint32_t)c->gridStart);
-    c->resultX = bestOffset % 228;
-    c->resultY = bestOffset / 228;
+    *c->resultX = bestOffset % 228;
+    *c->resultY = bestOffset / 228;
     return 1;
 }

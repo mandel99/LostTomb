@@ -87,7 +87,7 @@ void UniqueBuildingSpawnCelebrant(GodEffectContext *c, int32_t buildingId)
         return;
     }
     walkerId = WalkerCreate(c->walkerCreate, b->player, FestivalPriest,
-        c->roadAccess->resultX, c->roadAccess->resultY, WalkerDirectionTop);
+        *c->roadAccess->resultX, *c->roadAccess->resultY, WalkerDirectionTop);
     b->walkerId = (int16_t)walkerId;
     w = &c->walkers[walkerId];
     w->actionState = FestivalPriestActionCreated;

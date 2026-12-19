@@ -898,6 +898,11 @@ WindowsMissionRuntime *WindowsMissionRuntimeCreate(
         sizeof r->host->gameRandomPool,"host.gameRandomPool");
     WindowsNativeCellRegister(0x00D3B1C4u,&r->host->gameRandomPoolIndex,4,
         "host.gameRandomPoolIndex");
+    /* The unsaved road network grids 0x0046FA40 clears: region and shade. */
+    WindowsNativeCellRegister(0x00A76AECu,MissionSceneRoadRegions(r->scene),
+        RoadGridTiles,"scene.roadRegions");
+    WindowsNativeCellRegister(0x00A69FDCu,MissionSceneRoadShades(r->scene),
+        RoadGridTiles,"scene.roadShades");
     /* 0x00414BD0 resizes the city view and the external-image cell. */
     WindowsDisplayModeBindMission(MissionSceneCityView(r->scene),
         &r->externalPixels);

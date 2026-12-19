@@ -13,7 +13,7 @@ enum {
    road-access result tile. Native restores that result after 0x004B1DF0. */
 void WorkCampSpawnFloodplainWalker(WorkCampContext *c, int32_t buildingId)
 {
-    const int32_t x = c->roadAccess->resultX, y = c->roadAccess->resultY;
+    const int32_t x = *c->roadAccess->resultX, y = *c->roadAccess->resultY;
     BuildingRecord *b = &c->buildings[buildingId];
     const int16_t walkerId = b->walkerId2;
 
@@ -27,8 +27,8 @@ void WorkCampSpawnFloodplainWalker(WorkCampContext *c, int32_t buildingId)
         c->walkers[id].actionState = 1;
         c->walkers[id].buildingId = (int16_t)buildingId;
         WalkerPatrolSetTarget(c->patrol, id);
-        c->roadAccess->resultX = x;
-        c->roadAccess->resultY = y;
+        *c->roadAccess->resultX = x;
+        *c->roadAccess->resultY = y;
         return;
     }
     if (c->walkers[walkerId].state == WalkerStateUnused) {
@@ -57,8 +57,8 @@ void WorkCampSpawnLaborers(WorkCampContext *c, int32_t buildingId)
     if (b->housesCovered < 0x33) {
         WorkCampSpawnFloodplainWalker(c, buildingId);
     }
-    x = c->roadAccess->resultX;
-    y = c->roadAccess->resultY;
+    x = *c->roadAccess->resultX;
+    y = *c->roadAccess->resultY;
     percent = ScaleValueToPercent(b->numWorkers, c->models[b->buildingType].laborers).value;
     if (percent >= 100) {
         delayLimit = 3;
