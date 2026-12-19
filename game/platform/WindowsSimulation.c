@@ -700,7 +700,8 @@ struct WindowsSimulation {
     LocustLive locust;                     /* type 107 */
     FiremanLive fireman;                   /* type 10 */
     WalkerFireDispatchContext fireDispatch;
-    FireSearchState fireSearch;           /* 0x0078D7F8/0x0078D800 scratch */
+    FireSearchState fireSearch;           /* 0x0078D7F8/0x0078D800/0x00D3B4FC/0x00D3B4F8 */
+    int32_t fireSearchBest;               /* 0x0078D7F8 */
     JavelinLive javelin;                   /* type 60 */
     BallistaLive ballista;                 /* type 62 */
     CombatTargetContext combatTarget;
@@ -1269,7 +1270,7 @@ static void YearlyTradeStep(WindowsSimulation *s)
 {
     EmpireCityResetYearlyTradeAmounts(
         (const EmpireCityRecord *)(const void *)s->saved->destinations[ChunkEmpireCities],
-        (EmpireTradeAmounts *)(void *)s->saved->destinations[ChunkTradeLimits]);
+        (EmpireTradeAmounts *)(void *)s->saved->destinations[ChunkTradeAmounts]);
 }
 
 static void TributeStep(WindowsSimulation *s)
@@ -7902,8 +7903,8 @@ static int32_t RoadAccessResult(WindowsSimulation *s, int32_t found)
 {
     MapSurfaceContext *surface = MissionSceneSurface(s->scene);
     if (found != 0 && surface != NULL && surface->areaX != NULL && surface->areaY != NULL) {
-        *surface->areaX = s->lifecycle.roadAccess->resultX;
-        *surface->areaY = s->lifecycle.roadAccess->resultY;
+        *surface->areaX = *s->lifecycle.roadAccess->resultX;
+        *surface->areaY = *s->lifecycle.roadAccess->resultY;
     }
     return found;
 }
@@ -8713,7 +8714,7 @@ static void BindWalkerGeneration(WindowsSimulation *s, const int32_t (*groups)[2
     s->genGuild = (GuildSpawnContext){.buildings = v->buildings,
         .walkers = v->walkers,
         .models=s->host->buildingModels,
-        .roadX = &road->resultX, .roadY = &road->resultY,
+        .roadX = road->resultX, .roadY = road->resultY,
         .currentWalker = s->walkerCycle.currentWalker, .user = s,
         .hasRoadAccess = GenRoadAccess, .spawnFloodplainWalker = GenFloodplainWalker,
         .createWalker = CreateWalker, .setPatrolTarget = MiscPatrol,
@@ -8734,7 +8735,7 @@ static void BindWalkerGeneration(WindowsSimulation *s, const int32_t (*groups)[2
         .candidateCount = &s->g.wellCount,
         .candidateCursor = &s->g.wellIndex,
         .candidateIds = Saved(s, ChunkWellList), .distanceDx = &s->g.distanceX,
-        .distanceDy = &s->g.distanceY, .resultX = &road->resultX, .resultY = &road->resultY,
+        .distanceDy = &s->g.distanceY, .resultX = road->resultX, .resultY = road->resultY,
         .currentWalker = s->walkerCycle.currentWalker, .buildingGrid = v->buildingIds,
         .buildings = v->buildings, .walkers = v->walkers, .ops = &s->genLaborerOps};
     if (s->genLaborer.locustCountdown == NULL || s->genLaborer.candidateIds == NULL) return;
@@ -8754,7 +8755,7 @@ static void BindWalkerGeneration(WindowsSimulation *s, const int32_t (*groups)[2
         .walkers = v->walkers, .walkerCreate = &s->walkerCreate, .roadAccess = road,
         .highestBuildingId = highest,
         .soldiersAvailable = soldiers,
-        .resultX = &road->resultX, .resultY = &road->resultY};
+        .resultX = road->resultX, .resultY = road->resultY};
     s->genCombatReset = (WalkerCombatResetContext){.walkers = v->walkers,
         .properties = s->host->figureModels};
     s->genMarketImage = (MarketImageContext){.surface = surface,
@@ -8787,8 +8788,8 @@ static void BindWalkerGeneration(WindowsSimulation *s, const int32_t (*groups)[2
     s->genRecruitment = (RecruitmentLiveContext){
         .formations = s->soldierFormations.formations,
         .buildings = v->buildings, .walkers = v->walkers, .create = &s->walkerCreate,
-        .road = road, .counts = &s->soldierFormations, .resultX = &road->resultX,
-        .resultY = &road->resultY, .distanceDx = &s->g.distanceX,
+        .road = road, .counts = &s->soldierFormations, .resultX = road->resultX,
+        .resultY = road->resultY, .distanceDx = &s->g.distanceX,
         .distanceDy = &s->g.distanceY,
         .gridOrigin = (const int32_t *)(const void *)&geometry->gridStart, .userData = s,
         .findAcademy = GenFindAcademy, .trainingBonusEax = GenTrainingBonus};
@@ -11006,10 +11007,12 @@ static void BindFireman(WindowsSimulation *s, const int32_t (*groups)[2])
     const int16_t *burningList = Saved(s, ChunkBurningList);    /* 0x0078DD90 */
     const int32_t *burningCount = &s->g.burningCount;                                                         /* 0x0078D7FC */
     if (surface == NULL || routing == NULL || burningTotal == NULL || burningList == NULL) return;
+    s->fireSearch = (FireSearchState){&s->fireSearchBest,
+        Saved(s, ChunkBurningScratch), &s->g.distanceX, &s->g.distanceY};
     s->fireDispatch = (WalkerFireDispatchContext){.walkers = v->walkers,
         .buildings = v->buildings, .burningCount = burningTotal, .burningIds = burningList,
         .burningListCount = burningCount,
-        .dispatchCount = &s->fireSearch.bestUnassignedDistance,
+        .dispatchCount = &s->fireSearchBest,
         .search = &s->fireSearch, .slotWalkers = s->ferry.slotWalkers};
     s->fireman = (FiremanLive){.userData = s, .dispatchToFire = FiremanDispatch,
         .melee = WalkerMelee, .corpseTick = GathererWait, .roadWithin = CriminalRoadWithin,

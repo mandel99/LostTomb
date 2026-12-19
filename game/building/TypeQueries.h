@@ -83,11 +83,12 @@ typedef struct BuildingRepairQueueEntry {
     int32_t buildingId;
 } BuildingRepairQueueEntry;
 
+/* The native cells the search writes; other owners read and save them. */
 typedef struct FireSearchState {
-    int32_t bestUnassignedDistance; /* 0x0078D7F8 */
-    int32_t searchRemaining; /* 0x0078D800 */
-    int32_t distanceX; /* 0x00D3B4FC */
-    int32_t distanceY; /* 0x00D3B4F8 */
+    int32_t *bestUnassignedDistance; /* 0x0078D7F8 */
+    int32_t *searchRemaining; /* 0x0078D800, saved */
+    int32_t *distanceX; /* 0x00D3B4FC */
+    int32_t *distanceY; /* 0x00D3B4F8 */
 } FireSearchState;
 
 int32_t BuildingIsMansion(

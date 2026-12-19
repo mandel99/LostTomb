@@ -1564,10 +1564,10 @@ int32_t BuildingMaintenanceGetClosestBurningRuin(
     int32_t assignedDistance = 10000;
     int32_t index;
 
-    search->bestUnassignedDistance = 10000;
-    search->searchRemaining = 0;
+    *search->bestUnassignedDistance = 10000;
+    *search->searchRemaining = 0;
     if (burningBuildingCount <= 0) return 0;
-    search->searchRemaining = burningBuildingCount;
+    *search->searchRemaining = burningBuildingCount;
     for (index = 0; index < burningBuildingCount; ++index) {
         const int32_t buildingId = burningBuildingIds[index];
         const BuildingRecord *building = &buildings[buildingId];
@@ -1577,16 +1577,16 @@ int32_t BuildingMaintenanceGetClosestBurningRuin(
             building->distanceFromEntry == 0) continue;
         dx = BuildingCoordinateDifference(x, building->x);
         dy = BuildingCoordinateDifference(y, building->y);
-        search->distanceX = dx;
-        search->distanceY = dy;
+        *search->distanceX = dx;
+        *search->distanceY = dy;
         distance = dx >= dy ? dx : dy;
         if (building->walkerId4 != 0) {
             if (distance < assignedDistance) {
                 assignedDistance = distance;
                 assigned = buildingId;
             }
-        } else if (distance < search->bestUnassignedDistance) {
-            search->bestUnassignedDistance = distance;
+        } else if (distance < *search->bestUnassignedDistance) {
+            *search->bestUnassignedDistance = distance;
             unassigned = buildingId;
         }
     }
