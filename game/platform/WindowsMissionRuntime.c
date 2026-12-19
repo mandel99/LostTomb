@@ -966,6 +966,10 @@ void WindowsMissionRuntimeDestroy(WindowsMissionRuntime *r)
     WindowsCityConstructionDestroy(r->construction);
     WindowsAdvisorsDestroy(r->advisors);
     WindowsSimulationDestroy(r->simulation);
+    /* The saved chunks die with the scene: a later native-address lookup
+       (the next mission's tick cells, a diagnostic read between missions)
+       must not reach the freed storage. */
+    if(r->scene!=NULL) WindowsNativeCellsUnbindStorage(MissionSceneStorage(r->scene));
     MissionSceneDestroy(r->scene);MissionSceneProgramDestroy(r->program);
     free(r->imagePixels);free(r->imageGroupFirst);
     free(r->spriteOffsetX);free(r->spriteOffsetY);
@@ -1081,14 +1085,18 @@ static void ChoiceDrawLanguageMultiline(void *data,int32_t group,int32_t entry,
     WindowsMissionRuntime *r=data;
     WindowsStartupHost *const h=r->host;
     const BitmapFont *const f=WindowsStartupHostNativeFont(h,font);
-    if(f==NULL) return;
+    if(f==NULL||f->firstImage==0) return;
+    /* The native passes the font cell's first glyph image (0x00F56F8C), not
+       the tag; the word metrics measure against the loaded images. */
+    r->renderer.text.images=h->spriteImages;
+    r->renderer.text.imageCount=h->loadedLibraries->nextImage;
     const BitmapWrappedNativeContext drawing={f,&h->textInput.drawing,
         &r->renderer.text,(uint8_t *)(void *)(h->bitmapTextBuffers+256+100),
         &r->renderer.text.maximumLineWidth};
     const BitmapTextCatalogWrappedNativeContext catalog={&h->textSelection,
         &drawing,&h->textSelection.current};
-    BitmapTextDrawCatalogWrappedNative(&catalog,group,entry,x,y,width,font,
-        (uint16_t)color);
+    BitmapTextDrawCatalogWrappedNative(&catalog,group,entry,x,y,width,
+        (int32_t)f->firstImage,(uint16_t)color);
 }
 /* 0x0047D350, the fanfare request of the pick, returns at once. */
 static void ChoiceFanfare(void *data,const char *path,uint32_t one,uint32_t zero)

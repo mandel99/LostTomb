@@ -129,7 +129,10 @@ void CampaignBeginBriefing(
     TimedWindowTransitionStart(&context->transition,
         0, UINT8_C(0x35), 1000);
     context->briefing->started = 0;
-    context->briefing->scrollPosition = 0;
+    context->briefing->scrollPosition = 0;            /* 0x00D3B130 */
+    /* 0x00D3B138: the line count, so the next draw measures the new text
+       and sets the scroll range again. */
+    context->briefing->lineCount = 0;
     context->briefing->scrollDrag = 0;
     context->briefing->messageId = CampaignBriefingMessageId(
         context->index, context->settings, context->isCustomScenario);

@@ -13,6 +13,8 @@
 void WindowsNativeCellRegister(uint32_t address, void *pointer,
     uint32_t bytes, const char *name);
 void WindowsNativeCellsBindStorage(const SavedSceneStorage *storage);
+/* Drops the binding when it still names this (released) storage. */
+void WindowsNativeCellsUnbindStorage(const SavedSceneStorage *storage);
 
 /* Host storage of `bytes` bytes at a native address, or NULL. */
 void *WindowsNativeCellResolve(uint32_t address, uint32_t bytes);

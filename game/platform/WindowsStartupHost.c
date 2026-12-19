@@ -1733,13 +1733,15 @@ void WindowsStartupHostDrawCampaignMenu(
     if (campaignMode == CampaignMenuExploreHistory) {
         MainMenuDrawBorder(host, 0, originX + 32, originY + 208,
             160, 25, focusedButton == 10);
+        /* 0x004CD240 centres the label over the full rect width, shifted
+           by (4, 7): the width is the border's, not width - 8. */
         DrawMenuLanguage(host, 294, 0x26, originX + 36,
-            originY + 215, 152, 635, 0);
+            originY + 215, 160, 635, 0);
         /* Campaigns is the selected native tab (0041BE10). */
         MainMenuDrawBorder(host, 0, originX + 195, originY + 208,
             93, 25, 1);
         DrawMenuLanguage(host, 294, 0x27, originX + 199,
-            originY + 215, 85, 635, 0);
+            originY + 215, 93, 635, 0);
     }
 
     if (selectedEnabled) {

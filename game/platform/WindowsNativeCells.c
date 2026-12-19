@@ -40,6 +40,11 @@ void WindowsNativeCellsBindStorage(const SavedSceneStorage *storage)
     boundStorage = storage;
 }
 
+void WindowsNativeCellsUnbindStorage(const SavedSceneStorage *storage)
+{
+    if (boundStorage == storage) boundStorage = NULL;
+}
+
 static void *Chunk(uint32_t address, uint32_t bytes)
 {
     return boundStorage != NULL ?

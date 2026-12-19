@@ -1491,7 +1491,7 @@ static void HostFileDialogConfirm(WindowsStartupDispatch *dispatch,
     context.secondaryText = &dispatch->fileDialogSecondaryText;
     context.campaignReplay = replay != NULL ? replay :
         &dispatch->fileDialogReplayFallback;
-    context.replayPath = dispatch->fileDialogReplayPath;
+    context.replayPath = host->campaign.savedGamePath; /* 0x00700998 */
     context.lastFile = dispatch->fileDialogLastName;
     FileDialogConfirm(&context, &operations);
     host->currentWindowId = dispatch->refresh.currentWindowId;
@@ -2009,7 +2009,9 @@ int32_t WindowsStartupDispatchBind(
     host->missionReplayUser = dispatch;
     host->missionReplay = MissionReplayHook;
     host->missionReplayAvailable = MissionReplayAvailableHook;
-    host->replaySavePath = dispatch->fileDialogReplayPath;
+    /* 0x00700998 is the campaign's saved-game path: the replay autosave and
+       the file dialog write it, and the profile write stores it. */
+    host->replaySavePath = host->campaign.savedGamePath;
     if (WindowsSmackerOpenLibrary(&dispatch->smacker) == 0) {
         return 0;
     }

@@ -645,6 +645,23 @@ static LRESULT CALLBACK BootstrapWindowProc(HWND window, UINT message,
     if (dispatcherBound != 0) {
         WindowsStartupDispatchMouse(&startupDispatch,
             message, lparam);
+        /* 0x004D8331: every frame's input dispatch 0x004D8310 clears the
+           active text field 0x00E20990; only the name input 0x36 (draw
+           0x004DD34B, field 1), the file dialogs 0x0D/0x10 (0x004D91A5,
+           0x004D92AE), the cheat prompt and the editor's city view
+           (0x004D87AB, field 5) set it again before the next message.
+           Elsewhere a key reaches 0x004CC250 with no field, so city hotkeys
+           such as P never write into the family name. */
+        if ((message == WM_CHAR || message == WM_KEYDOWN) &&
+                startupHost.textInput.activeField != NULL) {
+            const uint8_t current = startupDispatch.refresh.currentWindowId;
+            if (current != WindowNameInput && current != WindowFileDialog &&
+                    current != WindowMapFileDialog &&
+                    current != WindowCheatInput &&
+                    !(current == WindowCity && startupHost.editorActive != 0)) {
+                *startupHost.textInput.activeField = 0;
+            }
+        }
         /* 0x00414DC9 runs the hotkey 0x0041D110 before the message switch. */
         if (WindowsCheatsWindowMessage(&startupHost,
                 &startupDispatch.refresh.currentWindowId, message,
