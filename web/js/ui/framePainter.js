@@ -85,16 +85,26 @@ export function borderTiles(width, height) {
   return tiles;
 }
 
+/** Bitmaps of the tiles already drawn, by library and image index. */
+const tileBitmaps = new Map();
+
+/** Returns the bitmap of one tile image, decoding it the first time. */
+function tileBitmap(context, library, imageIndex) {
+  const key = `${library}#${imageIndex}`;
+  if (!tileBitmaps.has(key)) {
+    tileBitmaps.set(key, context.sprites.decode(library, imageIndex).then((image) => createImageBitmap(new ImageData(image.data, image.width, image.height))));
+  }
+  return tileBitmaps.get(key);
+}
+
 /** Draws game images of one tag into a picture and returns its PNG blob URL. */
 async function drawPicture(context, tag, width, height, pieces) {
   const start = locateTagImage(context.imageTags, tag);
   if (!start) return null;
   const canvas = new OffscreenCanvas(width, height);
   const graphics = canvas.getContext("2d");
-  for (const [offset, x, y] of pieces) {
-    const image = await context.sprites.decode(start.library, start.imageIndex + offset);
-    graphics.drawImage(await createImageBitmap(new ImageData(image.data, image.width, image.height)), x, y);
-  }
+  const bitmaps = await Promise.all(pieces.map(([offset]) => tileBitmap(context, start.library, start.imageIndex + offset)));
+  pieces.forEach(([, x, y], index) => graphics.drawImage(bitmaps[index], x, y));
   return URL.createObjectURL(await canvas.convertToBlob({ type: "image/png" }));
 }
 

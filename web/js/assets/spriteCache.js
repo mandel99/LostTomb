@@ -5,12 +5,15 @@
 import { parseSg3, decodeSg3Image, pixelFileName } from "./sg3.js";
 
 const DATA_FOLDER = "Data";
+/** Images up to this many pixels stay decoded in memory. */
+const KEPT_IMAGE_PIXELS = 128 * 128;
 
 export class SpriteCache {
   #folder;
   #libraries = new Map();
   #pixelFiles = new Map();
   #urls = new Map();
+  #decoded = new Map();
 
   constructor(gameFolder) {
     this.#folder = gameFolder;
@@ -44,11 +47,19 @@ export class SpriteCache {
     return entry.firstImage - 1 + offset;
   }
 
-  /** Decodes one image to RGBA pixels. */
+  /**
+   * Decodes one image to RGBA pixels. Small images (glyphs, frame tiles, buttons) are decoded once and
+   * kept, because the interface draws them again and again; large pictures are decoded on each call.
+   */
   async decode(libraryName, imageIndex) {
+    const key = `${libraryName}#${imageIndex}`;
+    const kept = this.#decoded.get(key);
+    if (kept) return kept;
     const sg3 = await this.library(libraryName);
     const pixels = await this.#pixels(pixelFileName(sg3, imageIndex, `${libraryName}.sg3`));
-    return decodeSg3Image(sg3, imageIndex, pixels);
+    const image = decodeSg3Image(sg3, imageIndex, pixels);
+    if (image.width * image.height <= KEPT_IMAGE_PIXELS) this.#decoded.set(key, image);
+    return image;
   }
 
   /** Returns an ImageBitmap for drawing on a canvas. */
