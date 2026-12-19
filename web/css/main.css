@@ -138,7 +138,6 @@ html, body {
 .period-group h2 { margin: 0.4em 0 0.2em; font-size: 1.1rem; }
 
 /* Briefing. */
-.briefing-text { max-height: 50vh; overflow-y: auto; white-space: pre-line; }
 
 /* Dialogs. */
 dialog.message-box, dialog.options-dialog {
@@ -177,7 +176,6 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
   border-image: var(--ui-outer-panel) 16 fill / calc(16px * var(--px, 1)) round;
 }
 .game-textures .list-view,
-.game-textures .briefing-text,
 .game-textures .panel input[type="text"] {
   background: none;
   border: calc(16px * var(--px, 1)) solid transparent;
@@ -385,3 +383,6 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 /* High scores: rows of 16 pixels that scroll by touch or wheel without a browser scrollbar. */
 .high-scores .score-rows { overflow-y: auto; scrollbar-width: none; }
 .high-scores .score-rows > div { position: relative; height: calc(16px * var(--px, 1)); }
+/* Briefing text (RichTextDraw): lines 16 pixels apart below the clip top, scrolled by touch or wheel. */
+.briefing .briefing-lines { overflow-y: auto; scrollbar-width: none; padding-top: calc(var(--first-line) * var(--px, 1) * 1px); }
+.briefing .briefing-lines > div { position: relative; height: calc(16px * var(--px, 1)); }

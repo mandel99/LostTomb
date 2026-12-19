@@ -40,6 +40,8 @@ export const MenuImage = Object.freeze({
   Options: Object.freeze({ group: 11, offset: 0 }),
   /** Mission intermezzo and speech screens: 0_fired.BMP, 1024x768 (mission backdrop, group 18). */
   MissionBackdrop: Object.freeze({ group: 18, offset: 0 }),
+  /** Backdrop behind the mission briefing (BriefingDraw draws picture 1 of the group). */
+  BriefingBackdrop: Object.freeze({ group: 18, offset: 1 }),
   /** Message pictures: dialougedrawing.bmp, 467x202 (group 16). Message boxes themselves are drawn as code panels. */
   MessagePicture: Object.freeze({ group: 16, offset: 0 }),
   /** Briefing picture: Picture9.bmp, 181x140 (briefing tag 28). Not a full-screen background. */

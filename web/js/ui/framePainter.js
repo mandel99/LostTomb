@@ -13,6 +13,8 @@ const ImageTag = Object.freeze({ PanelButton: 284, OuterPanel: 401, InnerPanel: 
 const TILE = 16;
 /** Pieces of one label style (left, middle, right); the focused style follows. */
 const LABEL_PIECES = 3;
+/** Small labels (LabelDrawAnimated): pieces from picture 40 of the panel button images, three per style. */
+const SMALL_LABEL_IMAGES = 40;
 /** Offset of the selected button-frame pieces. */
 const BORDER_SELECTED_OFFSET = 8;
 
@@ -128,6 +130,15 @@ export class FramePainter {
     });
   }
 
+  /** Small label of whole blocks in one of its styles (1 is the orange goal label of the briefing). */
+  smallLabel(blocks, style, height) {
+    return this.#cached(`small:${blocks}:${style}:${height}`, () => {
+      const first = SMALL_LABEL_IMAGES + style * LABEL_PIECES;
+      const pieces = Array.from({ length: blocks }, (_, index) => [first + labelPiece(index, blocks), index * TILE, 0]);
+      return drawPicture(this.#context, ImageTag.PanelButton, blocks * TILE, height, pieces);
+    });
+  }
+
   /** Button frame around a rectangle of any pixel size; `selected` draws the highlighted pieces. */
   border(width, height, selected) {
     return this.#cached(`border:${width}x${height}:${selected}`, () => {
@@ -141,8 +152,9 @@ export class FramePainter {
 /** Elements of each kind; buttons are framed unless they are labels or image buttons. */
 const KINDS = Object.freeze([
   ["label", ".menu button, .period-list button, .native-frame button.label"],
+  ["small-label", ".small-label"],
   ["outer", ".panel:not(.bare), dialog, .topbar, .sidebar, .menu-dropdown > div"],
-  ["inner", ".list-view, .scroll-track, .inner-panel, .briefing-text, input[type='text']:not(.typing)"],
+  ["inner", ".list-view, .scroll-track, .inner-panel, input[type='text']:not(.typing)"],
   ["border", ".panel button, dialog button, .native-frame button:not(.label, .image-button, .plain)"],
 ]);
 const ALL = KINDS.map(([, selector]) => selector).join(", ");
@@ -181,6 +193,8 @@ export function useFramePainter(root, painter) {
         ? await Promise.all([painter.label(blocks(width), false), painter.label(blocks(width), true)])
         : kind === "border"
           ? await Promise.all([painter.border(width, height, false), painter.border(width, height, true)])
+          : kind === "small-label"
+            ? [await painter.smallLabel(blocks(width), Number(element.dataset.labelStyle ?? 1), height), null]
           : [await painter.panel(kind, blocks(width), blocks(height)), null];
     if (!normal || sizes.get(element) !== key) return;
     element.style.setProperty("--paint", `url("${normal}")`);

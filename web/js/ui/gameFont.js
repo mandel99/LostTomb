@@ -162,13 +162,20 @@ export class GameFonts {
    * than its image, a space four pixels.
    */
   async measure(text, tag) {
+    return (await this.measurer(tag))(text);
+  }
+
+  /** A synchronous `measure` for one font, for code that measures many words (rich text). */
+  async measurer(tag) {
     const font = await this.#font(tag);
-    let width = 0;
-    for (const character of text) {
-      if (character === " ") width += WRAP_SPACE_WIDTH;
-      else width += (font?.glyphs.get(glyphOf(character))?.width ?? -1) + 1;
-    }
-    return width;
+    return (text) => {
+      let width = 0;
+      for (const character of text) {
+        if (character === " ") width += WRAP_SPACE_WIDTH;
+        else width += (font?.glyphs.get(glyphOf(character))?.width ?? -1) + 1;
+      }
+      return width;
+    };
   }
 
   /** Width of a text as the original measures it for centring (BitmapTextWidthNative). */

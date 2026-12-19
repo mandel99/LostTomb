@@ -1,0 +1,28 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { richTextLines } from "../js/ui/richText.js";
+
+/** Every character 5 pixels wide, spaces 4 (the original's word measure with uniform glyphs). */
+const measure = (text) => [...text].reduce((width, character) => width + (character === " " ? 4 : 5), 0);
+
+test("rich text breaks lines before the word that reaches the width", () => {
+  const lines = richTextLines("aaaa bbbb cccc", 50, measure);
+  assert.deepEqual(lines.map((line) => line.text), ["aaaa bbbb", "cccc"]);
+});
+
+test("@P indents the next line by 50 pixels and @L only breaks it", () => {
+  const lines = richTextLines("one@P two @L three", 200, measure);
+  assert.deepEqual(lines, [
+    { text: "one", indent: 0 },
+    { text: "two", indent: 50 },
+    { text: "three", indent: 0 },
+  ]);
+});
+
+test("link markers draw nothing", () => {
+  assert.equal(richTextLines("see @12here", 200, measure)[0].text, "see here");
+});
+
+test("a paragraph code inside a word keeps the rest of the word for the next line", () => {
+  assert.deepEqual(richTextLines("beyond.@POur story", 200, measure).map((line) => line.text), ["beyond.", "Our story"]);
+});

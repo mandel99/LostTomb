@@ -1,67 +1,164 @@
 /**
  * Mission briefing shown before a campaign mission starts.
- * Original owners: game/ui/CampaignMenu.c (CampaignBeginBriefing, CampaignBriefingMessageId)
- * and game/ui/Briefing.c (the scrolling message panel; Continue starts the mission).
+ * Original owners: game/ui/CampaignMenu.c (CampaignBeginBriefing, CampaignBriefingMessageId),
+ * game/ui/Briefing.c (BriefingDraw), BriefingHint.c (BriefingSelectTutorialHint) and
+ * RichText.c (the message text).
+ *
+ * Everything is placed at the original's coordinates: the panel is the 640 x 480 area inset by 16 pixels.
  */
-import { el, render, button } from "../dom.js";
+import { el, render, place } from "../dom.js";
 import { MenuImage, setMenuBackground } from "../menuImages.js";
-import { campaignBriefingMessageId } from "../../sim/campaign.js";
-import { CommonText } from "../popups.js";
+import { imageButton } from "../uiTextures.js";
+import { listScrollbar } from "../scrollbar.js";
+import { richTextLines } from "../richText.js";
+import { GameFont } from "../gameFont.js";
+import { campaignBriefingMessageId, loadCampaignMissionInfo } from "../../sim/campaign.js";
 
-/** "Begin" label of the campaign menu, reused by the briefing's start button (group 294). */
-const BEGIN_TEXT = [294, 36];
+/** Texts of the briefing (group 62), the difficulty line (44:216, group 153) and house names (group 29). */
+const BRIEFING_GROUP = 62;
+const Text = Object.freeze({ ToTheCity: 7, Objectives: 10, Population: 11, FirstRating: 12 });
+const DIFFICULTY_TEXT = [44, 216];
+const DIFFICULTY_GROUP = 153;
+const HOUSE_GROUP = 29;
+/** House goal names start at text 20 of the house group (BriefingHousingFirstText). */
+const HOUSE_GOAL_TEXT = 20;
+const DIFFICULTY_COUNT = 5;
+
+/** Places of the six goal labels inside the panel (goalPositions) and the panel's inset. */
+const PANEL = 16;
+const GOAL_POSITIONS = Object.freeze([[32, 90], [288, 90], [32, 112], [288, 112], [32, 134], [288, 134]]);
+const GOAL_LABEL_BLOCKS = 15;
+const HINT_LABEL_BLOCKS = 34;
+const GOAL_LABEL_HEIGHT = 20;
+/** Rich text: left edge, first line, width, visible lines and the clip rectangle (BriefingDraw). */
+const TEXT_X = PANEL + 32;
+const TEXT_Y = PANEL + 180;
+const TEXT_WIDTH = 35 * 16 - 16;
+const VISIBLE_LINES = 14;
+const CLIP_TOP = PANEL + 171;
+const CLIP_BOTTOM = PANEL + 405;
+/** Image buttons: "to the city" arrow (tag 461) and the difficulty buttons (tags 481 and 285). */
+const START_ARROW = Object.freeze({ x: PANEL + 564, y: PANEL + 410, tag: 461, offset: 0 });
+const DIFFICULTY_UP = Object.freeze({ x: PANEL + 110, y: PANEL + 416, tag: 481, offset: 0 });
+const DIFFICULTY_DOWN = Object.freeze({ x: PANEL + 127, y: PANEL + 416, tag: 285, offset: 0 });
+/** Bitmap text is drawn this many pixels below the position given to the elements here. */
+const TEXT_DROP = 3;
 
 /**
- * Converts the game's rich-text markup to paragraphs: "@P" starts a paragraph, "@L" breaks a line;
- * other "@" codes (fonts, links, images) are dropped.
+ * Tutorial hint of the first five campaign missions before anything was built (BriefingSelectTutorialHint
+ * with no tutorial step done): the text number in group 62, or null.
  */
-export function richTextParagraphs(content) {
-  return content
-    .split(/@P/i)
-    .map((paragraph) =>
-      paragraph
-        .replace(/@L/gi, "\n")
-        .replace(/@[A-Z]-?\d*/gi, "")
-        .replace(/[ \t]+/g, " ")
-        .trim(),
-    )
-    .filter(Boolean);
+export function tutorialHint(missionId) {
+  return [21, 24, 28, 33, 31][missionId] ?? null;
+}
+
+/** A text at a drawing position in a font. */
+function textAt(text, x, y, font = "Black", drop = TEXT_DROP) {
+  return place(el("span", { "data-font": font }, text), x, y - drop);
+}
+
+/**
+ * Goal labels in the original order: population, houses, then the four ratings (culture, prosperity,
+ * monument, kingdom); at most six. Each is the label text and its number.
+ */
+function goalTexts(texts, info) {
+  const goals = [];
+  if (info.population?.enabled) goals.push(`${texts.get(BRIEFING_GROUP, Text.Population)} ${info.population.value}`);
+  const houses = info.houses ?? { count: 0, level: 0 };
+  if (houses.count) goals.push(` ${houses.count}  ${texts.get(HOUSE_GROUP, houses.level + HOUSE_GOAL_TEXT)}`);
+  ["culture", "prosperity", "monument", "kingdom"].forEach((name, index) => {
+    const goal = info.goals?.[name];
+    if (goal?.enabled) goals.push(`${texts.get(BRIEFING_GROUP, Text.FirstRating + index)} ${goal.value}`);
+  });
+  return goals.slice(0, GOAL_POSITIONS.length);
+}
+
+/** One orange goal label with its red text (DrawGoalFrame + the goal text 8 and 3 pixels in). */
+function goalLabel(text, [x, y], blocks) {
+  return [
+    place(el("div", { class: "small-label", "data-label-style": "1" }), PANEL + x, PANEL + y, blocks * 16, GOAL_LABEL_HEIGHT),
+    textAt(text, PANEL + x + 8, PANEL + y + 3, "Red"),
+  ];
 }
 
 export const briefingScreen = {
   name: "briefing",
 
-  /** Shows the briefing message of the pending campaign run and starts the mission on Begin. */
+  /** Draws the briefing of the pending campaign run; the arrow starts the mission. */
   async mount(root, context) {
-    const { texts, messages, settings } = context;
+    const { texts, messages } = context;
+    const settings = (context.settings ??= {});
     const run = context.campaignRun;
-    await setMenuBackground(root, context, MenuImage.MissionBackdrop);
+    root.classList.add("wide-backdrop");
+    await setMenuBackground(root, context, MenuImage.BriefingBackdrop);
     const messageId = campaignBriefingMessageId(context.campaign, {
       link: run.link,
       missionId: run.missionId,
-      classicalNames: Boolean(settings?.classicalNames),
+      classicalNames: Boolean(settings.classicalNames),
     });
     const message = messages.get(messageId);
+    const info = await loadCampaignMissionInfo(context, { missionIndex: run.missionId, name: "" }).catch(() => ({}));
 
-    /** Starts the mission of the run (city screen with the campaign mission). */
-    // The back image button (campaignBack) returns to the campaign menu; every back action does too.
-    context.screens.setBack(() => context.screens.show("campaign-menu"));
+    const back = () => context.screens.show("campaign-menu");
     const begin = () => context.screens.show("city", { missionIndex: run.missionId, isReplay: run.isReplay, campaignLink: run.link });
+    context.screens.setBack(back);
+
+    // Goals: population, houses and ratings, then the tutorial hint on the third row.
+    const goals = goalTexts(texts, info).flatMap((text, index) => goalLabel(text, GOAL_POSITIONS[index], GOAL_LABEL_BLOCKS));
+    const hint = tutorialHint(run.missionId);
+    if (hint !== null) goals.push(...goalLabel(texts.get(BRIEFING_GROUP, hint), GOAL_POSITIONS[4], HINT_LABEL_BLOCKS));
+
+    // The message text, broken like RichTextDraw and scrolled 16 pixels per line inside its clip.
+    const measure = await context.fonts.measurer(GameFont.White);
+    const lines = richTextLines(message?.content ?? "", TEXT_WIDTH, measure);
+    const body = el(
+      "div",
+      { class: "briefing-lines" },
+      lines.map((line) => el("div", {}, line.text ? textAt(line.text, line.indent, TEXT_DROP, "White") : null)),
+    );
+    body.style.setProperty("--first-line", TEXT_Y - CLIP_TOP);
+    const scrollbar =
+      lines.length > VISIBLE_LINES
+        ? await listScrollbar(context, { element: body }, {
+            up: { x: PANEL + 554, y: PANEL + 166 },
+            down: { x: PANEL + 554, y: PANEL + 378 },
+            track: { x: PANEL + 557, y: PANEL + 192, widthBlocks: 2, heightBlocks: 12 },
+            thumb: { x: PANEL + 562, y: PANEL + 191 },
+            travel: 12 * 16 - 30,
+            rows: VISIBLE_LINES,
+          })
+        : [];
+
+    const difficulty = textAt("", PANEL + 150, PANEL + 417);
+    const showDifficulty = () => {
+      difficulty.textContent = `${texts.get(...DIFFICULTY_TEXT)} ${texts.get(DIFFICULTY_GROUP, (settings.difficulty ?? 2) + 1)}`;
+    };
+    /** Raises or lowers the difficulty one step (the briefing's difficulty buttons). */
+    const adjustDifficulty = (step) => {
+      settings.difficulty = Math.min(DIFFICULTY_COUNT - 1, Math.max(0, (settings.difficulty ?? 2) + step));
+      showDifficulty();
+    };
+    showDifficulty();
 
     render(
       root,
       el(
-        "article",
-        { class: "panel briefing" },
-        el("h1", {}, message?.title || context.campaign.missionNames[run.missionId] || ""),
-        message?.subtitle ? el("h2", {}, message.subtitle) : null,
-        el("div", { class: "briefing-text" }, richTextParagraphs(message?.content ?? "").map((text) => el("p", {}, text))),
-        el(
-          "div",
-          { class: "button-row" },
-          button(texts.get(...BEGIN_TEXT), begin),
-          button(texts.get(...CommonText.Cancel), () => context.screens.show("campaign-menu")),
-        ),
+        "div",
+        { class: "native-frame briefing" },
+        place(el("div", { class: "panel" }), PANEL, PANEL, 38 * 16, 28 * 16),
+        textAt(message?.title || context.campaign.missionNames[run.missionId] || "", PANEL + 16, PANEL + 16, "Title"),
+        textAt(message?.subtitle ?? "", PANEL + 16, PANEL + 46),
+        place(el("div", { class: "inner-panel" }), PANEL + 16, PANEL + 64, 36 * 16, 6 * 16),
+        textAt(texts.get(BRIEFING_GROUP, Text.Objectives), PANEL + 32, PANEL + 72, "White"),
+        goals,
+        place(el("div", { class: "inner-panel" }), PANEL + 16, PANEL + 168, 33 * 16, 15 * 16),
+        place(body, TEXT_X, CLIP_TOP, TEXT_WIDTH + 16, CLIP_BOTTOM - CLIP_TOP),
+        scrollbar,
+        difficulty,
+        place(await imageButton(context, DIFFICULTY_UP, "+", () => adjustDifficulty(1)), DIFFICULTY_UP.x, DIFFICULTY_UP.y),
+        place(await imageButton(context, DIFFICULTY_DOWN, "-", () => adjustDifficulty(-1)), DIFFICULTY_DOWN.x, DIFFICULTY_DOWN.y),
+        textAt(texts.get(BRIEFING_GROUP, Text.ToTheCity), PANEL + 476, PANEL + 417),
+        place(await imageButton(context, START_ARROW, texts.get(BRIEFING_GROUP, Text.ToTheCity), begin), START_ARROW.x, START_ARROW.y),
       ),
     );
   },
