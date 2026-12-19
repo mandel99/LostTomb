@@ -406,6 +406,17 @@ static void ControlCommand(WindowsStartupDispatch *dispatch, char *line)
         WindowsDiagnosticLog(logLine);
         if (startupHost.currentWindowId != dispatch->refresh.currentWindowId)
             dispatch->refresh.currentWindowId = startupHost.currentWindowId;
+    } else if (strcmp(line, "tickstep") == 0) {
+        /* "tickstep K": step K (0..9) of one tick 0x004D7090 (bisection). */
+        const int32_t done = WindowsMissionRuntimeDiagnosticTickStep(
+            dispatch->missionRuntime, (int32_t)strtol(arg, NULL, 0));
+        (void)snprintf(logLine, sizeof(logLine), "LostTomb: tickstep %s %d\n", arg, (int)done);
+        WindowsDiagnosticLog(logLine);
+    } else if (strcmp(line, "cellload") == 0) {
+        /* "cellload IN": write a "cells" dump back into the host storage. */
+        (void)snprintf(logLine, sizeof(logLine), "LostTomb: cellload %d\n",
+            (int)WindowsNativeCellsLoad(arg));
+        WindowsDiagnosticLog(logLine);
     } else if (strcmp(line, "celllist") == 0) {
         /* "celllist OUT": every native range the host can resolve. */
         (void)WindowsNativeCellsList(arg);

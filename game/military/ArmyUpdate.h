@@ -69,7 +69,7 @@ typedef struct ArmyUpdateContext {
     int32_t *currentEventIndex;   /* 0x005D9A40 */
     const CityRecord *players;         /* 0x00EA1870 */
     const uint32_t *currentPlayer;           /* 0x00EAAC28 */
-    const int32_t *formationTotals;          /* 0x00D05630..0x00D0563C */
+    const uint32_t *formationTotals[4];      /* 0x00D05630 0x00D05634 0x00D05638 0x00D0563C */
     int32_t *soldierStrengthTicks;          /* 0x00D0562C */
     const int32_t *mapResultX, *mapResultY;   /* 0x00D3B4E4 / 0x00D3B4E0 */
     const int32_t *moveResultX, *moveResultY; /* 0x00BCB9A8 / 0x00BCB9A4 */

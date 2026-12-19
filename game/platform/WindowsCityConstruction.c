@@ -101,10 +101,8 @@ struct WindowsCityConstruction {
     uint32_t walkTile; /* EAE000 */
     MapAreaCursor terrainCursor;
     int32_t obeliskSize,pyramidChoice;
-    uint32_t distanceX,distanceY;
+    uint32_t *distanceX,*distanceY; /* 0x00D3B4FC/0x00D3B4F8: the simulation's one pair */
     int32_t startStatus,endStatus;
-    uint32_t deltaX,deltaY;
-    uint32_t searchTile;
     int32_t selectedLegion;
     int32_t selectedWarship,warshipActive;
     int32_t selectedTransport,transportActive;
@@ -373,6 +371,7 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
 
     WindowsSimulationConstruction *const shared=&m->shared;
     WindowsSimulationBindConstruction(simulation,shared);
+    m->distanceX=shared->distanceX;m->distanceY=shared->distanceY;
     const CityBuildingCounts *const counts=MissionSceneCounts(scene);
 
     m->mapView=(MapTerrainView){v->terrain,(int32_t)geometry->gridStart,
@@ -384,7 +383,7 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .players=v->players,.currentPlayer=currentPlayer,
         .difficulty=&saved->view.metadata->difficultyLevel,
         .random=h->gameRandomGenerator,
-        .search={v->terrain,v->walkerIds,v->walkers,&m->searchTile,
+        .search={v->terrain,v->walkerIds,v->walkers,surface->currentTile, /* 0x00BC9768 */
             geometry->gridStart,geometry->width,geometry->height}};
     m->allocation=(BuildingAllocationContext){.surface=surface,.players=v->players,
         .houseModels=h->houseModels,.definitions=buildingAllocationDefinitions,
@@ -437,7 +436,7 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .houseImage=&h->spriteTags[305].imageIndex,
         .placedCount=shared->placedCount,.mapChanged=&h->graphics.redrawRequested};
     m->alert=(ConstructionAlertContext){
-        formations,&m->distanceX,&m->distanceY};
+        formations,m->distanceX,m->distanceY};
     /* Road and canal routes: EED760/F203A0 with the citizen grid EE0C50. */
     {
         const SpriteGroupRecord *const groups=
@@ -649,7 +648,7 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
         .models=h->buildingModels,.footprints=surface->footprints,
         .cleared=v->canalWater,.dragStarted=cells->dragStarted,
         .startStatus=&m->startStatus,.endStatus=&m->endStatus,
-        .deltaX=&m->deltaX,.deltaY=&m->deltaY,.previewCost=&m->previewCost};
+        .deltaX=m->distanceX,.deltaY=m->distanceY,.previewCost=&m->previewCost};
     m->preview=(ConstructionPreviewContext){.commit=&m->commit,
         .connection=&m->connection,
         .cities=v->players,
@@ -732,8 +731,8 @@ WindowsCityConstruction *WindowsCityConstructionCreate(
 void WindowsCityConstructionDistanceCells(
     WindowsCityConstruction *m, uint32_t **x, uint32_t **y)
 {
-    *x = m != NULL ? &m->distanceX : NULL;
-    *y = m != NULL ? &m->distanceY : NULL;
+    *x = m != NULL ? m->distanceX : NULL;
+    *y = m != NULL ? m->distanceY : NULL;
 }
 
 uint32_t *WindowsCityConstructionPreviewCost(WindowsCityConstruction *m)

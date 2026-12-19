@@ -375,13 +375,11 @@ typedef struct SimulationRuntimeGlobals {
     uint8_t tombMaterialRequests[4]; /* 0x006F936C/6F5694/6DEA2C/6E91D4 */
     int32_t mapWidth, mapHeight; /* 0x00BCA2D0/0x00BCA2D4 */
     int32_t wellCount, wellIndex; /* 0x0078D7F0/0x0078D7F4 when not saved */
-    int32_t desirabilityMark;      /* 0x00BC9768 */
     uint32_t fireSpreadDirection; /* 0x0078D808, not in a saved chunk */
     int32_t highestWalker;         /* 0x00BCD5F0, rebuilt from the walker table */
     uint8_t farmSchedule[10];      /* 0x00BCA350 */
     int32_t menuItemCounts[TutorialMenuButtonCount]; /* 0x006FDC58 */
     uint32_t tileRows, tileColumns; /* 0x00BC9738/0x00BC973C */
-    uint32_t searchTile;           /* ring actor search cursor */
     int32_t buildRotation;         /* 0x00BC9714, owned by construction UI natively */
     uint32_t ferryState, firstFerry; /* 0x00BCA310/0x00BC9800 until the runtime binds */
     BuildingRepairQueueEntry repairQueue[10]; /* 0x009783C0 when not saved */
@@ -391,7 +389,6 @@ typedef struct SimulationRuntimeGlobals {
     int32_t specialSpawned;        /* 0x0078D584 when not saved */
     uint8_t generationReset;       /* 0x00BCA348 when not saved */
     int32_t gatherResource;        /* 0x0078D58C when not saved */
-    int32_t floodState;            /* copy of 0x00D386D4 for the laborer search */
     /* Command-window ship selection 0x00D05700/04/08/0C: owned by the city
        construction host; no selection reaches the simulation yet. */
     int32_t selectedTransport, selectedWarship, transportSelected, warshipSelected;
@@ -409,16 +406,14 @@ typedef struct SimulationRuntimeGlobals {
     AnimationTickCounters animation; /* 0x00D3B40C..0x00D3B430 */
     uint32_t activeWalkers;        /* 0x00D056F4 */
     int32_t walkerMoveMode;       /* 0x00BCD5E8 */
-    uint32_t serviceRow, serviceColumn, serviceCursor; /* 0x00D3B4E0/E4, 0x00BC9768 scratch */
+    uint32_t serviceCursor;        /* stands in for 0x00BC9768 without a scene surface */
     uint32_t bridgeTurn;           /* 0x00BC96C8, written by the rotation 0x00409EB0 */
     int32_t maximumCrime, maximumTax; /* 0x009AB9DC/0x009AB9E8 */
     int32_t maximumWall, maximumNearby; /* 0x009AB9E0/0x009AB9E4 */
-    uint32_t roamChoices[8];       /* 0x00BC97C0 */
-    int32_t animalResultY;        /* 0x00D3B4E0 search scratch */
     int32_t distanceX, distanceY; /* 0x00D3B4FC/0x00D3B4F8 distance scratch */
     int32_t walkerDirection, walkerCartDirection; /* 0x00E94E00/0x00BCB9A0 */
     uint8_t reversePath[500];      /* 0x00F533C8 */
-    uint32_t adjacentTile, adjacentFlags[8]; /* 0x00BC9768/0x00BC97C0 flood scratch */
+    uint32_t adjacentFlags[8];     /* stands in for 0x00BC97C0 without a scene surface */
     int32_t recedeTick, lastRecedeTick; /* 0x005DF75C/0x005DF760, native initial -1 */
     double floodYearScale;        /* 0x00D05718 */
     uint8_t populationFailure, forceWin; int8_t outcome; /* 0x00EA17FC/0x00E38DD8/0x00E38DD9 */
@@ -448,7 +443,6 @@ typedef struct SimulationRuntimeGlobals {
     int32_t workshopGold[2];            /* gold delivered/total; Ptah never adds gold */
     int32_t rangedTargetX, rangedTargetY; /* 0x00D3B4E4/0x00D3B4E0 soldier scratch */
     int32_t rangedLimit;                /* 0x00BCD5EC */
-    int32_t armyTotals[4];              /* copy of 0x00D05630..0x00D0563C for 0x004B8CF0 */
     int32_t legionMoveOffsets[16];     /* 0x00BCA360 */
     int32_t legionResultX, legionResultY; /* 0x00BCB9A8/0x00BCB9A4 */
     uint32_t walkerSoundEnabled;       /* closed gate while the walker catalog is not loaded */
@@ -1159,6 +1153,21 @@ static int32_t *ResultCellY(WindowsSimulation *s)
     return surface != NULL && surface->areaY != NULL ? surface->areaY : &s->g.rangedTargetY;
 }
 
+/* 0x00BC9768 is one native scan cell and 0x00BC97C0 one eight-slot neighbour
+   scratch for every map pass: the scene's cells. The host cells stand in only
+   without a surface. */
+static uint32_t *ScanTileCell(WindowsSimulation *s)
+{
+    MapSurfaceContext *surface = MissionSceneSurface(s->scene);
+    return surface != NULL && surface->currentTile != NULL ? surface->currentTile : &s->g.serviceCursor;
+}
+
+static uint32_t *AdjacentCells(WindowsSimulation *s)
+{
+    MapSurfaceContext *surface = MissionSceneSurface(s->scene);
+    return surface != NULL && surface->adjacent != NULL ? surface->adjacent : s->g.adjacentFlags;
+}
+
 static int32_t CriminalRoadWithin(void *data, int32_t x, int32_t y, int32_t size,
     int32_t distance)
 {
@@ -1293,7 +1302,10 @@ static void TributeStep(WindowsSimulation *s)
         .provisionalTribute=city->provisionalTribute,
         .netCurrentYear=(uint32_t)city->netCurrentYear};
     FinancePayTribute(&state);
-    city->treasury=(int32_t)(uint32_t)state.closingTreasury;
+    /* 0x0045A79A stores the closing balance in the year-start copy
+       0x00EA452C; the treasury itself holds the same balance. */
+    city->treasury=state.treasury;
+    city->treasuryCopy=state.closingTreasury;
     city->carriedIncomePreviousYear=(uint32_t)state.carriedIncomePrevious;
     city->carriedIncomeCurrentYear=(uint32_t)state.carriedIncomeCurrent;
     city->goldIncomePreviousYear=(uint32_t)state.secondaryIncomePrevious;
@@ -4569,7 +4581,7 @@ static void BindServices(WindowsSimulation *s)
         .models = s->host->houseModels,
         .mapWidth = &s->g.mapWidth, .mapHeight = &s->g.mapHeight,
         .gridBase = (const uint32_t *)(const void *)&geometry->gridStart,
-        .row = &s->g.serviceRow, .column = &s->g.serviceColumn, .cursor = &s->g.serviceCursor,
+        .row = (uint32_t *)(void *)ResultCellY(s), .column = (uint32_t *)(void *)ResultCellX(s), .cursor = ScanTileCell(s),
         .waterServiceBlocked = Saved(s, ChunkSweepCountdown),
         .maximumCrime = &s->g.maximumCrime, .maximumTaxMetric = &s->g.maximumTax,
         .marketContext = &s->economy};
@@ -4613,7 +4625,7 @@ static void BindServices(WindowsSimulation *s)
     s->walkerService.dancerWithMode = DancerService;
     s->roamMelee = (WalkerMeleeContext){&s->walkerContact, s->ferry.slotWalkers};
     s->roamChoices = (ServiceChoicesContext){v->walkers, v->buildings, v->terrain,
-        v->buildingIds, s->g.roamChoices, v->serviceVisits, walkerServiceChannels};
+        v->buildingIds, AdjacentCells(s), v->serviceVisits, walkerServiceChannels};
     s->roadTurn = (WalkerRoadTurnContext){v->walkers, &geometry->gridStart, v->terrain,
         walkerSteps};
     s->roam = (ServiceRoamContext){.walkers = v->walkers,
@@ -4648,11 +4660,11 @@ static void BindServices(WindowsSimulation *s)
                 (const uint8_t *)(const void *)&((const HostAnimalTerrainRow *)(const void *)predatorTerrain)->amphibious};
             s->animalNeighbor = (AnimalNeighborLive){&s->landRouting, AnimalDivideFault};
             s->animalSearch = (MapRingActorSearchContext){v->terrain, v->walkerIds, v->walkers,
-                &s->g.searchTile, geometry->gridStart, geometry->width, geometry->height};
+                ScanTileCell(s), geometry->gridStart, geometry->width, geometry->height};
             s->herdReact = (HerdActionLive){.walkers = v->walkers,
                 .slotWalkers = s->ferry.slotWalkers, .search = &s->animalSearch,
                 .approachKinds = herdApproachKinds, .herdKinds = herdPredatorKinds,
-                .searchResultY = &s->g.animalResultY, .random = s->host->gameRandomGenerator,
+                .searchResultY = ResultCellY(s), .random = s->host->gameRandomGenerator,
                 .crtRandom = s->random, .user = s, .milliseconds = HerdMilliseconds,
                 .findMeetingTile = HerdMeetingTile};
             s->herd = (HerdAnimalContext){.walkers = v->walkers, .buildings = v->buildings,
@@ -4893,8 +4905,8 @@ static void BindNativeTick(WindowsSimulation *s)
         .nativeTileByte = v->buildingDamageGrid, .buildingIds = v->buildingIds,
         .buildings = v->buildings, .chain = &s->tileChain,
         .players = v->players, .currentPlayer = current,
-        .mapOrigin = &geometry->gridStart, .adjacentTile = &s->g.adjacentTile,
-        .adjacentFlags = s->g.adjacentFlags, .routing = routing, .surface = surface,
+        .mapOrigin = &geometry->gridStart, .adjacentTile = ScanTileCell(s),
+        .adjacentFlags = AdjacentCells(s), .routing = routing, .surface = surface,
         .occupancy = MissionSceneOccupancy(s->scene), .numericUser = s,
         .fertilityX87 = FloodFertility};
     s->floodProcess = (FloodProcessOperations){.userData = s, .scale = &floodListScale,
@@ -5005,7 +5017,7 @@ static void Bind(WindowsSimulation *s)
     /* The rotation 0x00409EB0 writes the bridge turn the bridge pass 0x0047FB70
        reads; neither is saved. */
     s->mapLeaf.bridgeTurn = &s->g.bridgeTurn;
-    s->mapLeaf.cursor = &s->g.serviceCursor;
+    s->mapLeaf.cursor = ScanTileCell(s);
     s->lifecycle.terrain=surface->map;
     s->lifecycle.mapLeaf=&s->mapLeaf;
     s->lifecycle.wellList=Saved(s, ChunkWellList);
@@ -5013,7 +5025,7 @@ static void Bind(WindowsSimulation *s)
     s->lifecycle.wellIndex=&s->g.wellIndex;
     s->desirabilityRings=(DesirabilityRingContext){
         .rings=surface->rings,.distanceGridOffsets=surface->distanceOffsets,
-        .desirability=Saved(s, ChunkDesirability),.markCursor=&s->g.desirabilityMark,
+        .desirability=Saved(s, ChunkDesirability),.markCursor=(int32_t *)(void *)ScanTileCell(s),
         .gridStart=&geometry->gridStart,.mapWidth=&s->g.mapWidth,.mapHeight=&s->g.mapHeight};
     s->desirability=(DesirabilityRebuildContext){
         .rings=&s->desirabilityRings,.buildings=v->buildings,
@@ -5105,7 +5117,7 @@ static void Bind(WindowsSimulation *s)
             .players=v->players,
             .currentPlayer=currentPlayer,.difficulty=&s->saved->view.metadata->difficultyLevel,
             .random=s->host->gameRandomGenerator,
-            .search={v->terrain,v->walkerIds,v->walkers,&s->g.searchTile,
+            .search={v->terrain,v->walkerIds,v->walkers,ScanTileCell(s),
                 geometry->gridStart,geometry->width,geometry->height}};
         s->allocation=(BuildingAllocationContext){.surface=surfaceLive,
             .players=v->players,
@@ -5431,7 +5443,7 @@ static void Bind(WindowsSimulation *s)
             .citizenRoutes=(const int8_t *)(const void *)routing->noncitizen,  /* 0x00EC7630 */
             .buildingGrid=v->buildingIds,.gridOrigin=&geometry->gridStart,
             .fighting=&s->fighting,.mapWidth=&s->g.mapWidth,.mapHeight=&s->g.mapHeight,
-            .cursor=&s->g.desirabilityMark,                                  /* 0x00BC9768 */
+            .cursor=(int32_t *)(void *)ScanTileCell(s),                                  /* 0x00BC9768 */
             .blocked=Saved(s, ChunkDesirability),                           /* 0x00AC2D4C */
             .terrain=v->terrain};
         s->canals=(FloodCanalContext){
@@ -5440,7 +5452,7 @@ static void Bind(WindowsSimulation *s)
             .footprintFlags=v->properties,.visited=v->canalWater,
             .canalImageBase=(const int32_t *)(const void *)&s->host->spriteTags[506].imageIndex, /* 0x00F56B84 */
             .queue=s->g.canalQueue,.queueHead=&s->g.canalHead,.queueTail=&s->g.canalTail,
-            .markCursor=&s->g.desirabilityMark,.neighborOffsets=canalNeighbors,
+            .markCursor=(int32_t *)(void *)ScanTileCell(s),.neighborOffsets=canalNeighbors,
             .surface=MissionSceneSurface(s->scene),
             .footprintMap=&s->liftFootprint,.waterLift=&s->liftImage};
         s->liftPlacement=(ConstructionFootprintContext){
@@ -5576,6 +5588,74 @@ void WindowsSimulationMapReady(WindowsSimulation *s)
     FindHighestWalker(s);
 }
 
+/* Cells outside the saved chunks that carry state from one tick, or from
+   one native function, to the next: registered for the lockstep diff
+   (ticktrace hashes them, adopt copies them). Names start with "tick.". */
+static void RegisterTickCell(uint32_t address, void *pointer, uint32_t bytes,
+    const char *name)
+{
+    /* A cell the saved chunks already hold is the chunk's storage. */
+    if (WindowsNativeCellResolveChunk(address, bytes) == NULL)
+        WindowsNativeCellRegister(address, pointer, bytes, name);
+}
+
+static void RegisterTickCells(WindowsSimulation *s)
+{
+    MapSurfaceContext *const surface = MissionSceneSurface(s->scene);
+    RegisterTickCell(0x00BC9768u, ScanTileCell(s), 4, "tick.scanTile");
+    RegisterTickCell(0x00BC97C0u, AdjacentCells(s), 32, "tick.adjacentFlags");
+    RegisterTickCell(0x00D3B4E4u, ResultCellX(s), 4, "tick.resultX");
+    RegisterTickCell(0x00D3B4E0u, ResultCellY(s), 4, "tick.resultY");
+    if (surface != NULL) {
+        RegisterTickCell(0x00BC9764u, surface->scanX, 4, "tick.scanX");
+        RegisterTickCell(0x00BC9760u, surface->scanY, 4, "tick.scanY");
+    }
+    RegisterTickCell(0x00D3B4FCu, &s->g.distanceX, 4, "tick.distanceX");
+    RegisterTickCell(0x00D3B4F8u, &s->g.distanceY, 4, "tick.distanceY");
+    RegisterTickCell(0x0078D808u, s->fireSpreadDirection, 4, "tick.fireSpreadDirection");
+    RegisterTickCell(0x00978D70u, (void *)(uintptr_t)s->imageRefresh.housesFrozen, 4, "tick.housesFrozen");
+    RegisterTickCell(0x00BC9684u, s->lifecycle.undoCursor, 4, "tick.undoCursor");
+    RegisterTickCell(0x00BC9688u, s->lifecycle.undoTicks, 4, "tick.undoTicks");
+    RegisterTickCell(0x00BC968Cu, s->lifecycle.undoReady, 4, "tick.undoReady");
+    RegisterTickCell(0x00BC9690u, (void *)(uintptr_t)s->lifecycle.buildingTool, 4,
+        "tick.buildingTool");
+    RegisterTickCell(0x00BCD5E8u, &s->g.walkerMoveMode, 4, "tick.walkerMoveMode");
+    RegisterTickCell(0x00BCD5ECu, &s->g.rangedLimit, 4, "tick.rangedLimit");
+    RegisterTickCell(0x00BCD5F0u, &s->g.highestWalker, 4, "tick.highestWalker");
+    RegisterTickCell(0x009AB9DCu, &s->g.maximumCrime, 4, "tick.maximumCrime");
+    RegisterTickCell(0x009AB9E0u, &s->g.maximumWall, 4, "tick.maximumWall");
+    RegisterTickCell(0x009AB9E4u, &s->g.maximumNearby, 4, "tick.maximumNearby");
+    RegisterTickCell(0x009AB9E8u, &s->g.maximumTax, 4, "tick.maximumTax");
+    RegisterTickCell(0x00EADB28u, &s->g.winHouseCount, 4, "tick.winHouseCount");
+    RegisterTickCell(0x0070E124u, &s->g.diseaseHouse, 4, "tick.diseaseHouse");
+    RegisterTickCell(0x0070E128u, &s->g.malariaHouse, 4, "tick.malariaHouse");
+    RegisterTickCell(0x0070E12Cu, &s->g.plagueHouse, 4, "tick.plagueHouse");
+    RegisterTickCell(0x0070E130u, &s->g.diseasePending, 4, "tick.diseasePending");
+    RegisterTickCell(0x0070E134u, &s->g.malariaPending, 4, "tick.malariaPending");
+    RegisterTickCell(0x0070E138u, &s->g.plagueActive, 4, "tick.plagueActive");
+    RegisterTickCell(0x005D9A40u, &s->g.currentEventIndex, 4, "tick.currentEventIndex");
+    RegisterTickCell(0x0078A634u, &s->g.invasionSearchFlag, 1, "tick.invasionSearchFlag");
+    RegisterTickCell(0x005DF75Cu, &s->g.recedeTick, 4, "tick.recedeTick");
+    RegisterTickCell(0x005DF760u, &s->g.lastRecedeTick, 4, "tick.lastRecedeTick");
+    RegisterTickCell(0x00D05718u, &s->g.floodYearScale, 8, "tick.floodYearScale");
+    RegisterTickCell(0x0096E6B0u, &s->g.candidateCount, 4, "tick.candidateCount");
+    RegisterTickCell(0x00BCA844u, &s->g.enemyCount, 4, "tick.enemyCount");
+    RegisterTickCell(0x00BCB9A4u, &s->g.legionResultY, 4, "tick.legionResultY");
+    RegisterTickCell(0x00BCB9A8u, &s->g.legionResultX, 4, "tick.legionResultX");
+    RegisterTickCell(0x00E94E00u, &s->g.walkerDirection, 4, "tick.walkerDirection");
+    RegisterTickCell(0x00BCB9A0u, &s->g.walkerCartDirection, 4, "tick.walkerCartDirection");
+    RegisterTickCell(0x00775678u, &s->g.obeliskState, 4, "tick.obeliskState");
+    RegisterTickCell(0x0077567Cu, &s->g.pavedRefreshPending, 4, "tick.pavedRefreshPending");
+    RegisterTickCell(0x0078D7FCu, &s->g.burningCount, 4, "tick.burningCount");
+    RegisterTickCell(0x00BC971Cu, &s->g.roadsPlaced, 4, "tick.roadsPlaced");
+    RegisterTickCell(0x00D3B40Cu, &s->g.animation, (uint32_t)sizeof s->g.animation,
+        "tick.animationCounters");
+    RegisterTickCell(0x00D056F4u, &s->g.activeWalkers, 4, "tick.activeWalkers");
+    if (s->lifecycle.currentWalkerId != NULL)
+        RegisterTickCell(0x00D056F8u, (void *)(uintptr_t)s->lifecycle.currentWalkerId, 4,
+            "tick.currentWalker");
+}
+
 WindowsSimulation *WindowsSimulationCreate(WindowsStartupHost *host,
     MissionScene *scene)
 {
@@ -5604,6 +5684,7 @@ WindowsSimulation *WindowsSimulationCreate(WindowsStartupHost *host,
     BindNativeTick(s);
     BindWalkers(s);
     WindowsSimulationBindMissionRecords(s);
+    RegisterTickCells(s);
     return s;
 }
 
@@ -5715,7 +5796,42 @@ int32_t WindowsSimulationBindMessages(WindowsSimulation *s,
 
 void WindowsSimulationDestroy(WindowsSimulation *simulation)
 {
+    /* The diagnostic registry must not keep cells of a freed simulation. */
+    if (simulation != NULL) WindowsNativeCellsForget("tick.");
     free(simulation);
+}
+
+/* One step of SimulationTickRun 0x004D7090, in its order, for a diagnostic
+   bisection: 0 generator, 1 animation 0x004CDC70, 2 undo 0x00485DC0,
+   3 city 0x00451C50, 4 countdown 0x004E7E40, 5 floods 0x004BE770 (and the
+   Osiris farm flag), 6 walkers 0x00489B70, 7 monuments 0x0041FF60,
+   8 earthquakes 0x0044BCA0, 9 victory 0x004EA2C0. Steps 3..5 run only
+   while 0x00605A3C is clear, as in the tick. */
+int32_t WindowsSimulationTickStep(WindowsSimulation *simulation, int32_t step)
+{
+    if (simulation == NULL) return 0;
+    const SimulationTickContext *const c = &simulation->nativeTick;
+    const SimulationTickOperations *const o = c->operations;
+    if (o == NULL) return 0;
+    if (step >= 3 && step <= 5 && *c->suppressFloodEvent != 0) return 1;
+    switch (step) {
+    case 0: RandomGeneratorAdvance(c->randomGenerator); break;
+    case 1: AnimationTickCountersAdvance(c->animationCounters); break;
+    case 2: o->reduceUndoTime(o->userData); break;
+    case 3: o->dispatchCitySimulation(o->userData); break;
+    case 4: CityPlayerOneCountdownAdvance(c->cityPlayerOneCountdown); break;
+    case 5:
+        o->updateFloods(o->userData);
+        if (*c->floodState == 3 && *c->osirisFloodDestroysFarms == 2)
+            *c->osirisFloodDestroysFarms = 0;
+        break;
+    case 6: o->updateWalkers(o->userData); break;
+    case 7: o->animateMonuments(o->userData); break;
+    case 8: o->processEarthquakes(o->userData); break;
+    case 9: o->checkCityVictory(o->userData); break;
+    default: return 0;
+    }
+    return 1;
 }
 
 void WindowsSimulationTick(WindowsSimulation *simulation)
@@ -5895,9 +6011,9 @@ CityRotationContext *WindowsSimulationCityRotation(
         .markedTiles = MissionSceneRouting(s->scene)->walls, /* 0x00EBAB20 */
         .origin = &g->gridStart, .width = &g->width, .height = &g->height,
         .currentWalker = (const volatile uint32_t *)(const void *)s->lifecycle.currentWalkerId,
-        .searchTile = (int32_t *)(void *)&s->g.serviceCursor,
-        .resultX = (int32_t *)(void *)&s->g.serviceColumn,
-        .resultY = (int32_t *)(void *)&s->g.serviceRow};
+        .searchTile = (int32_t *)(void *)ScanTileCell(s),
+        .resultX = ResultCellX(s),
+        .resultY = ResultCellY(s)};
     s->rotation = (CityRotationContext){.view = MissionSceneCityView(s->scene),
         .cityOrientation = s->saved->view.cityOrientation,
         .mapOrientation = MissionSceneMapOrientation(s->scene),
@@ -5905,8 +6021,8 @@ CityRotationContext *WindowsSimulationCityRotation(
         .bridgeTurn = (uint32_t *)(uintptr_t)s->mapLeaf.bridgeTurn,
         .undoAvailable = (uint32_t *)(void *)MissionSceneUndo(s->scene)->available,
         .redrawRequested = &s->host->graphics.redrawRequested,
-        .resultX = (int32_t *)(void *)&s->g.serviceColumn,
-        .resultY = (int32_t *)(void *)&s->g.serviceRow,
+        .resultX = ResultCellX(s),
+        .resultY = ResultCellY(s),
         .surface = MissionSceneSurface(s->scene), .mapLeaf = &s->mapLeaf,
         .rotatedBuildings = MissionSceneRotatedBuildings(s->scene),
         .routing = MissionSceneRouting(s->scene),
@@ -6020,6 +6136,12 @@ void WindowsSimulationBindPlayerCells(WindowsSimulation *s,
     s->warshipActive = s->warship.selectedWarshipActive = units->warshipActive;
 }
 
+void WindowsSimulationDistanceCells(WindowsSimulation *s, int32_t **x, int32_t **y)
+{
+    *x = s != NULL ? &s->g.distanceX : NULL;
+    *y = s != NULL ? &s->g.distanceY : NULL;
+}
+
 void WindowsSimulationBindConstruction(WindowsSimulation *s,
     WindowsSimulationConstruction *out)
 {
@@ -6039,6 +6161,7 @@ void WindowsSimulationBindConstruction(WindowsSimulation *s,
         .routeMarks = s->g.deferredVisits,
         .rotation = (uint32_t *)(void *)&s->g.buildRotation,
         .dockCount = s->lifecycle.dockCount, .roads = &s->roads, .displaced = &s->displaced,
+        .distanceX = (uint32_t *)(void *)&s->g.distanceX, .distanceY = (uint32_t *)(void *)&s->g.distanceY,
         .dockAccess = &s->dockAccess, .ferryQueues = s->ferry.queues,
         .invasionSearchFlag = &s->g.invasionSearchFlag,
         .currentEventIndex = &s->g.currentEventIndex,
@@ -6254,7 +6377,6 @@ static void ArmyFigures(void *data) /* 0x004B7C80 */
 {
     WindowsSimulation *s = data;
     FormationCalculateFigures(&s->soldierFormations);
-    for (int32_t i = 0; i < 4; ++i) s->g.armyTotals[i] = (int32_t)*s->soldierFormations.totals[i];
 }
 
 static void ArmyStrength(void *data) { UpdateSoldierStrength(&Sim(data)->armyEnemy); }
@@ -6372,7 +6494,9 @@ static int ArmyBind(WindowsSimulation *s)
         .invasionSearchFlag = &s->g.invasionSearchFlag,
         .currentEventIndex = &s->g.currentEventIndex,
         .players = v->players, .currentPlayer = current,
-        .formationTotals = s->g.armyTotals, .soldierStrengthTicks = Saved(s, ChunkSoldierStrengthTicks), /* 0x00D0562C */
+        .formationTotals = {s->soldierFormations.totals[0], s->soldierFormations.totals[1],
+            s->soldierFormations.totals[2], s->soldierFormations.totals[3]}, /* 0x00D05630..0x00D0563C */
+        .soldierStrengthTicks = Saved(s, ChunkSoldierStrengthTicks), /* 0x00D0562C */
         .mapResultX = ResultCellX(s), .mapResultY = ResultCellY(s),
         .moveResultX = &s->g.legionResultX, .moveResultY = &s->g.legionResultY,
         .regroupOffsets = armyRegroupOffsets, .routing = &s->landRouting,
@@ -6855,28 +6979,29 @@ static void NativeLandFlag(WindowsSimulation *s, int32_t x, int32_t y,
     uint8_t *grid = Saved(s, ChunkEdges);
     int32_t x0 = x - radius, y0 = y - radius;
     int32_t x1 = x + size + radius - 1, y1 = y + size + radius - 1;
-    uint32_t offset;
+    uint32_t offset, *const cursor = ScanTileCell(s);
+    int32_t *const resultY = ResultCellY(s), *const resultX = ResultCellX(s);
     if (grid == NULL) return;
     if (x0 < 0) x0 = 0;
     if (y0 < 0) y0 = 0;
     if (x1 >= g->width) x1 = g->width - 1;
     if (y1 >= g->height) y1 = g->height - 1;
     offset = (uint32_t)(g->gridStart + y0 * 228 + x0);
-    s->g.serviceRow = (uint32_t)y0;
-    s->g.serviceCursor = offset;
+    *resultY = y0;
+    *cursor = offset;
     if (y0 > y1) return;
-    s->g.serviceRow = (uint32_t)(y1 + 1);
-    for (int32_t row = y0; row <= y1; ++row) {
-        s->g.serviceColumn = (uint32_t)x0;
+    *resultY = y1 + 1;
+    for (int32_t line = y0; line <= y1; ++line) {
+        *resultX = x0;
         if (x0 <= x1) {
             for (int32_t column = x0; column <= x1; ++column, ++offset)
                 grid[offset] = set ? (uint8_t)(grid[offset] | 0x80u) :
                     (uint8_t)(grid[offset] & 0x7fu);
-            s->g.serviceColumn = (uint32_t)(x1 + 1);
+            *resultX = x1 + 1;
         }
         offset += (uint32_t)(x0 - x1 + 227);
     }
-    s->g.serviceCursor = offset;
+    *cursor = offset;
 }
 
 static void NativeLandMark(void *data, int32_t x, int32_t y, int32_t size,
@@ -7096,9 +7221,9 @@ static void CollapseRepairSentries(void *data)
         .markedTiles = MissionSceneRouting(s->scene)->walls, /* 0x00EBAB20 */
         .origin = &g->gridStart, .width = &g->width, .height = &g->height,
         .currentWalker = (const volatile uint32_t *)(const void *)s->lifecycle.currentWalkerId,
-        .searchTile = (int32_t *)(void *)&s->g.serviceCursor,
-        .resultX = (int32_t *)(void *)&s->g.serviceColumn,
-        .resultY = (int32_t *)(void *)&s->g.serviceRow};
+        .searchTile = (int32_t *)(void *)ScanTileCell(s),
+        .resultX = ResultCellX(s),
+        .resultY = ResultCellY(s)};
     CityRotationRepairSentries(&c);
 }
 static void CollapseWallRegion(void *data, int32_t x, int32_t y, int32_t size)
@@ -7557,7 +7682,7 @@ static void BindNaval(WindowsSimulation *s, const int32_t (*groups)[2])
     s->navalNavigation = (WalkerNavigationLive2){.walkers = v->walkers,
         .buildings = v->buildings, .marks = (const uint8_t *)(const void *)routing->walls,
         .origin = &geometry->gridStart, .width = &s->g.mapWidth, .height = &s->g.mapHeight,
-        .resultTile = (int32_t *)(void *)&s->g.serviceCursor,
+        .resultTile = (int32_t *)(void *)ScanTileCell(s),
         .resultX = ResultCellX(s), .resultY = ResultCellY(s),
         .formations = formations,
         .bestDistance = &s->g.rangedLimit, .distanceX = &s->g.distanceX,
@@ -8727,7 +8852,7 @@ static void BindWalkerGeneration(WindowsSimulation *s, const int32_t (*groups)[2
         .levelTile = GenLevelTile, .pendingPiece = GenPendingPiece,
         .storageSource = GenStorageSource, .pyramidTarget = GenPyramidTarget,
         .detachSlot = WalkerDetachSlot};
-    s->genLaborer = (LaborerWorkLive){.floodState = &s->g.floodState,
+    s->genLaborer = (LaborerWorkLive){.floodState = &MissionSceneFloodWorld(s->scene)->state, /* 0x00D386D4 live */
         .highestBuilding = highest, .locustCountdown = Saved(s, ChunkLocustCountdown),
         .pyramidStyle = MissionScenePyramidStyle(s->scene),
         .pyramidParts = (const int32_t *)(const void *)pyramidPartCounts,
@@ -9102,9 +9227,8 @@ static int WalkerGenerationStep(WindowsSimulation *s)
     const CityRecord *player;
     if (!s->generationBound) return 0;
     player = &s->saved->view.players[*s->tick.currentPlayer];
-    s->g.floodState = MissionSceneFloodState(s->scene); /* 0x00D386D4 */
     s->genFarm.day = *s->generation.marketTick;                     /* 0x0078D7C4 */
-    s->genFarm.floodState = s->g.floodState;
+    s->genFarm.floodState = MissionSceneFloodState(s->scene); /* 0x00D386D4 */
     memcpy(&s->genFarm.osirisDoubleFarmYield, &player->osirisDoubleFarmYield, 4); /* 0x00EA6204 */
     WalkerGenerationLive(&s->generation);
     return 1;

@@ -16,6 +16,14 @@ void WindowsNativeCellsBindStorage(const SavedSceneStorage *storage);
 
 /* Host storage of `bytes` bytes at a native address, or NULL. */
 void *WindowsNativeCellResolve(uint32_t address, uint32_t bytes);
+/* The saved chunk storage of a native range only, or NULL. */
+void *WindowsNativeCellResolveChunk(uint32_t address, uint32_t bytes);
+/* Drop every registered cell whose name starts with `prefix` (its owner is
+   being freed). */
+void WindowsNativeCellsForget(const char *prefix);
+/* "cellload IN": write a "cells" dump back into the host storage (records
+   with found == 1 only). Returns the records written, -1 on a file error. */
+int32_t WindowsNativeCellsLoad(const char *inPath);
 
 /* "cells IN|OUT": IN has lines "address bytes"; OUT gets one record per line,
    u32 address, u32 bytes, u32 found, then `bytes` bytes (zero if missing). */

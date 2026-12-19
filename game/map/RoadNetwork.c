@@ -66,19 +66,19 @@ void CityRebuildRoadNetworks(RoadNetworkContext *c)
     memset(c->shades, 0, RoadGridTiles);
     c->shade = 1;
     c->shadeSteps = 0;
-    c->scanTile = (uint32_t)c->geometry->gridStart;
+    *c->scanTile = (uint32_t)c->geometry->gridStart;
     if (c->geometry->height <= 0) return;
     width = c->geometry->width;
     do {
         for (int32_t column = 0; column < width; ++column) {
-            if ((c->terrain[c->scanTile] & TerrainMaskWaterRoad) == TerrainFlagRoad &&
-                c->regions[c->scanTile] == 0) {
+            if ((c->terrain[*c->scanTile] & TerrainMaskWaterRoad) == TerrainFlagRoad &&
+                c->regions[*c->scanTile] == 0) {
                 uint32_t i;
                 c->regionSize = 1;
                 /* Possible native bug: region256 becomes the unvisited
                  * BYTE label0, while ranks retain the full DWORD id.
                  * Preserve the native widths; intent is unproven. */
-                MapColorRoadRegion(c, c->scanTile, (uint8_t)region);
+                MapColorRoadRegion(c, *c->scanTile, (uint8_t)region);
                 ranks = c->players[*c->currentPlayer].largestRoadNetworks;
                 for (i = 0; i < RoadNetworkRanks; ++i)
                     if ((int32_t)c->regionSize > (int32_t)ranks[i].size) break;
@@ -90,9 +90,9 @@ void CityRebuildRoadNetworks(RoadNetworkContext *c)
                 ++region;
                 width = c->geometry->width;
             }
-            ++c->scanTile;
+            ++*c->scanTile;
         }
         ++row;
-        c->scanTile += (uint32_t)c->geometry->gridBorder;
+        *c->scanTile += (uint32_t)c->geometry->gridBorder;
     } while ((int32_t)row < c->geometry->height);
 }

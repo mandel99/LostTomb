@@ -65,8 +65,10 @@ struct MissionScene {
     BuildingRecord undoBuildings[4000];
     int16_t undoIds[525];
     uint32_t undoCount,undoAvailable;
+    /* currentTile is the one native scan cell 0x00BC9768; adjacent 0x00BC97C0;
+       areaX/areaY the result pair 0x00D3B4E4/0x00D3B4E0. */
     uint32_t currentTile,adjacent[8],channelsPending,placementFailed,snapshotCalls;
-    int32_t scanX,scanY,areaX,areaY,areaOffset;
+    int32_t scanX,scanY,areaX,areaY;
     int32_t rowXStart[SceneRows],rowXEnd[SceneRows],rowStart[SceneRows];
     void *customSetupUser;
     int32_t (*customSetup)(void *user);
@@ -110,7 +112,6 @@ struct MissionScene {
     RoadAccessMap access;
     SpecialEntryMap specialEntry;
     AccessRepairMap repair;
-    int32_t lastAccessTile;
     OccupancyState occupancy;
     SceneCounts countsContext;
     CityBuildingCounts counts;
@@ -499,7 +500,7 @@ static void Configure(MissionScene *r)
         .exitX=r->saved.destinations[ChunkExitX],.exitY=r->saved.destinations[ChunkExitY],
         .entryTile=r->saved.destinations[ChunkEntryTile],.exitTile=r->saved.destinations[ChunkExitTile],
         .rowXStart=r->rowXStart,.rowXEnd=r->rowXEnd,.rowStartOffset=r->rowStart,
-        .areaX=&r->areaX,.areaY=&r->areaY,.areaOffset=&r->areaOffset,.channelsRefreshPending=&r->channelsPending,
+        .areaX=&r->areaX,.areaY=&r->areaY,.areaOffset=(int32_t *)(void *)&r->currentTile,.channelsRefreshPending=&r->channelsPending,
         .currentTile=&r->currentTile,.adjacent=r->adjacent,.scanX=&r->scanX,.scanY=&r->scanY,
         /* 0x00487450 reads the metadata's climate byte 0x00784CB0, not the
            scene's current climate: an editor map load keeps the latter. */
@@ -555,11 +556,11 @@ static void Configure(MissionScene *r)
     r->routing=(SceneRouting){.geometry=&r->geometry,.citizen=r->routingCells[0],.noncitizen=r->routingCells[1],
         .water=r->routingCells[2],.walls=r->routingCells[3],.clearedBuildingImage=&in->groups[ImageGroupNone].firstImage,
         .floodImageBase=&in->groups[ImageGroupFloodplainEdge].firstImage,.buildingsWithoutIdCleared=&r->buildingsWithoutId};
-    r->roads=(RoadNetworkContext){.geometry=&r->geometry,.citizenRouting=(const int8_t *)r->routingCells[0],.regions=r->regions,.shades=r->shades,.queue=r->roadQueue};
+    r->roads=(RoadNetworkContext){.scanTile=&r->currentTile,.geometry=&r->geometry,.citizenRouting=(const int8_t *)r->routingCells[0],.regions=r->regions,.shades=r->shades,.queue=r->roadQueue};
     r->roadAccess=(RoadAccessContext){.resultX=&r->areaX,.resultY=&r->areaY,.ringOffsets=p->roadTables!=NULL?p->roadTables->ringOffsets:NULL,.ringXy=p->roadTables!=NULL?p->roadTables->ringXy:NULL};
     r->access=(RoadAccessMap){.routingDistance=r->routeDistance,.regionColor=r->regions,
         .perimeterOffsets=p->accessTables!=NULL?p->accessTables->perimeterOffsets:NULL,.coordinateOffsets=p->accessTables!=NULL?p->accessTables->coordinateOffsets:NULL,
-        .resultX=&r->areaX,.resultY=&r->areaY,.lastTile=&r->lastAccessTile}; /* one native pair 0x00D3B4E4/0x00D3B4E0 */
+        .resultX=&r->areaX,.resultY=&r->areaY,.lastTile=(int32_t *)(void *)&r->currentTile}; /* one native pair 0x00D3B4E4/0x00D3B4E0, scan cell 0x00BC9768 */
     /* 0x00481210 reads the entrance rows 0x005F3878/0x005F5498 and the pyramid
      * layout directions 0x005E4EF8 for every placed monument. */
     r->specialEntry=(SpecialEntryMap){.buildings=r->saved.view.buildings,
@@ -571,7 +572,7 @@ static void Configure(MissionScene *r)
         .pyramidStyle=&r->pyramidStyle,.origin=&r->geometry.gridStart};
     r->routeSearch=(RoutingSearchState){.distance=r->routeDistance,.queueItems=r->routeQueue,.landCitizen=(const int8_t *)r->routingCells[0]};
     r->repair.routing=&r->routeSearch;
-    r->occupancy=(OccupancyState){.offsets=(const OccupancyOffset *)(const void *)tables->footprints,
+    r->occupancy=(OccupancyState){.lastOrigin=&r->currentTile,.offsets=(const OccupancyOffset *)(const void *)tables->footprints,
         .objects=(const uint8_t *const *)(const void *)r->floodWorld.tiles,.buildings=v->buildings};
     r->countsContext=(SceneCounts){.roads=&r->roads,.access=&r->roadAccess,
         .totalBuildings=r->counts.total,.activeBuildings=r->counts.active,

@@ -35,6 +35,8 @@ void WindowsSimulationDestroy(WindowsSimulation *simulation);
 /* One native simulation tick 0x004D7090: random and animation counters, undo timer,
    city phase 0x00451C50 (the day tick after 50), floods, walkers and outcome. */
 void WindowsSimulationTick(WindowsSimulation *simulation);
+/* Diagnostics: step STEP (0..9) of the tick 0x004D7090 alone; 0 if unknown. */
+int32_t WindowsSimulationTickStep(WindowsSimulation *simulation, int32_t step);
 
 /* Bit n set: TickStep / DayTickStep n was reached but is not
    bound to its clean owner yet. */
@@ -116,6 +118,7 @@ typedef struct WindowsSimulationConstruction {
     uint8_t *routeMarks;                     /* 0x00EAE010 */
     uint32_t *rotation;                       /* 0x00BC9714 */
     int32_t *dockCount;                      /* 0x00BCB9B0 */
+    uint32_t *distanceX, *distanceY;        /* 0x00D3B4FC/0x00D3B4F8, the one distance pair */
     const RouteTilePlacementContext *roads;
     const DisplacedPopulationContext *displaced;
     const DockAccessContext *dockAccess;
@@ -129,6 +132,9 @@ typedef struct WindowsSimulationConstruction {
 } WindowsSimulationConstruction;
 void WindowsSimulationBindConstruction(WindowsSimulation *simulation,
     WindowsSimulationConstruction *out);
+/* The one native distance pair 0x00D3B4FC/0x00D3B4F8; NULL without a simulation. */
+void WindowsSimulationDistanceCells(WindowsSimulation *simulation,
+    int32_t **x, int32_t **y);
 /* The player cells the city input owns: the construction tool 0x006059E8 the
    mission outcome clears, and the selected ship cells 0x00D05700..0x00D0570C
    the ship figures read. NULL cells keep the simulation's own zeros. */

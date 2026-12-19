@@ -46,6 +46,42 @@ static void *Chunk(uint32_t address, uint32_t bytes)
         SavedSceneNativeAddress(boundStorage, address, bytes) : NULL;
 }
 
+void *WindowsNativeCellResolveChunk(uint32_t address, uint32_t bytes)
+{
+    return Chunk(address, bytes);
+}
+
+void WindowsNativeCellsForget(const char *prefix)
+{
+    const size_t length = strlen(prefix);
+    uint32_t kept = 0;
+    for (uint32_t i = 0; i < cellCount; ++i)
+        if (strncmp(cells[i].name, prefix, length) != 0) cells[kept++] = cells[i];
+    cellCount = kept;
+}
+
+int32_t WindowsNativeCellsLoad(const char *inPath)
+{
+    FILE *in = NULL;
+    uint32_t header[3];
+    int32_t records = 0;
+    if (fopen_s(&in, inPath, "rb") != 0 || in == NULL) return -1;
+    while (fread(header, sizeof header, 1, in) == 1) {
+        const uint32_t address = header[0], bytes = header[1];
+        if (bytes == 0 || bytes > 0x400000u) break;
+        uint8_t *const target = header[2] != 0 ?
+            WindowsNativeCellResolve(address, bytes) : NULL;
+        if (target != NULL) {
+            if (fread(target, 1, bytes, in) != bytes) break;
+            ++records;
+        } else if (fseek(in, (long)bytes, SEEK_CUR) != 0) {
+            break;
+        }
+    }
+    fclose(in);
+    return records;
+}
+
 void *WindowsNativeCellResolve(uint32_t address, uint32_t bytes)
 {
     void *const saved = Chunk(address, bytes);

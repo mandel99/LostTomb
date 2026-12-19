@@ -74,7 +74,6 @@ static uint8_t HasActiveOccupant(const FoodSupplyQueryContext *c,
     c->occupancy->gridOrigin = (uint32_t)*c->mapOrigin;
     const uint8_t result = (uint8_t)RegionHasActiveOccupant(
         c->occupancy, b->x, b->y, 3, 3);
-    *c->currentTile = c->occupancy->lastOrigin;
     return result;
 }
 

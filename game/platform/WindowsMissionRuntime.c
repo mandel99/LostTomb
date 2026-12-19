@@ -2269,6 +2269,28 @@ int32_t *WindowsMissionRuntimeToolCell(WindowsMissionRuntime *r)
 /* Diagnostics: N simulation ticks 0x004D7090 regardless of the pause and the
    tick gate, as the original's state diff calls 0x004D7090 directly. No
    autosave: that step belongs to the frame, not to the tick. */
+int32_t WindowsMissionRuntimeDiagnosticTickStep(WindowsMissionRuntime *r,int32_t step)
+{
+    char line[64];
+    int32_t done;
+    if(r==NULL) return -1;
+    if(!r->simulationChecked) CreateCityHosts(r);
+    if(r->simulation==NULL||r->simulationEnabled==0) return -1;
+    r->host->currentWindowId=*r->window;
+    (void)snprintf(line,sizeof line,"LostTomb: tick seed 0x%08X\n",
+        (unsigned)MissionSceneRandom(r->scene)->seed);
+    WindowsDiagnosticLog(line);
+    WindowsSimulationDiagnosticClockLog(r->simulation,1);
+    BindMessageRequests(r);
+    done=WindowsSimulationTickStep(r->simulation,step);
+    WindowsSimulationDiagnosticClockLog(r->simulation,0);
+    (void)snprintf(line,sizeof line,"LostTomb: tick end seed 0x%08X\n",
+        (unsigned)MissionSceneRandom(r->scene)->seed);
+    WindowsDiagnosticLog(line);
+    if(r->host->currentWindowId!=*r->window)*r->window=r->host->currentWindowId;
+    return done;
+}
+
 int32_t WindowsMissionRuntimeDiagnosticTicks(WindowsMissionRuntime *r,int32_t count)
 {
     int32_t done=0;

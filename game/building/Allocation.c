@@ -22,7 +22,6 @@ static bool Occupied(void *data,int32_t id)
  /* Inline native894A0's coordinate adaptation; retain native AL consumption. */
  c->occupancy->gridOrigin=(uint32_t)c->surface->map->origin;
  const uint8_t result=(uint8_t)RegionHasActiveOccupant(c->occupancy,b->x,b->y,3,3);
- *c->surface->currentTile=c->occupancy->lastOrigin;
  return result!=0;
 }
 static int32_t FloodplainFarm(BuildingAllocationContext *c,int32_t id)

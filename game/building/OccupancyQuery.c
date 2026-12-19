@@ -7,7 +7,7 @@ uint32_t RegionHasBlockingTile(OccupancyState *state,
     const uint32_t origin = state->gridOrigin + (uint32_t)y * 228u +
         (uint32_t)x;
     uint32_t row;
-    state->lastOrigin = origin;
+    *state->lastOrigin = origin;
     if (height > 0 && width > 0) {
         for (row = 0; (int32_t)row < height; ++row) {
             uint32_t column;
@@ -64,7 +64,7 @@ void FarmReduceFertility(OccupancyState *state,
     record = &state->buildings[building];
     base = state->gridOrigin + (uint32_t)record->x +
         (uint32_t)((int32_t)record->y * 228);
-    state->lastOrigin = base;
+    *state->lastOrigin = base;
     for (row = 0; row < 3; ++row) {
         int32_t column;
         for (column = 0; column < 3; ++column) {

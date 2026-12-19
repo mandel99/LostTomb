@@ -18,7 +18,7 @@ typedef struct RoadNetworkContext {
     uint32_t shade; /* 0x0078C408 */
     uint32_t queueHead; /* 0x0078C410 */
     uint32_t queueTail; /* 0x0078C40C */
-    uint32_t scanTile; /* 0x00BC9768 */
+    uint32_t *scanTile; /* 0x00BC9768, the scene's one scan cell */
     /* RoadQueueSize tiles. */
     uint32_t *queue; /* 0x0078C414 */
 } RoadNetworkContext;

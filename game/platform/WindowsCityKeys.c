@@ -147,13 +147,15 @@ static void FocusNextLegion(void *data) /* 0x00416A20 */
     const CityViewContext *const live = MissionSceneView(keys.city.scene);
     if (saved == NULL || geometry == NULL || live == NULL) return;
     CityViewContext view = *live;
-    int32_t focusX = 0, focusY = 0;
+    /* 0x00D3B4E4/0x00D3B4E0: the scene's one map result pair. */
+    MapSurfaceContext *const surface = MissionSceneSurface(keys.city.scene);
+    if (surface == NULL || surface->areaX == NULL || surface->areaY == NULL) return;
     LegionFocusCycleContext c = {
         .currentWindow = keys.city.currentWindow,
         .focusedLegion = &keys.focusedLegion,
         .legions = saved->destinations[ChunkFormations],
         .gridStart = &geometry->gridStart, .view = &view,
-        .focusX = &focusX, .focusY = &focusY,
+        .focusX = surface->areaX, .focusY = surface->areaY,
         .redrawRequested = &h->graphics.redrawRequested};
     if (c.legions == NULL) return;
     LegionFocusNext(&c);
@@ -479,12 +481,13 @@ static void GoToBookmark(void *data, int32_t bookmark) /* 0x00416AC0 */
     const CityViewContext *const live = MissionSceneView(keys.city.scene);
     CityHotkeyContext c = HotkeyContext();
     CityViewContext view;
-    int32_t focusX = 0, focusY = 0; /* 0x00D3B4E4, 0x00D3B4E0 */
+    /* 0x00D3B4E4/0x00D3B4E0: the scene's one map result pair. */
+    MapSurfaceContext *const surface = MissionSceneSurface(keys.city.scene);
     c.bookmarks = CityBookmarks();
     c.view = &view;
-    c.focusX = &focusX;
-    c.focusY = &focusY;
-    if (c.bookmarks == NULL || live == NULL) return;
+    c.focusX = surface != NULL ? surface->areaX : NULL;
+    c.focusY = surface != NULL ? surface->areaY : NULL;
+    if (c.bookmarks == NULL || live == NULL || c.focusX == NULL || c.focusY == NULL) return;
     view = *live;
     CityHotkeyGoToBookmark(&c, bookmark);
 }

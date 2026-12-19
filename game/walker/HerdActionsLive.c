@@ -143,6 +143,9 @@ static int CommonAction(const HerdAnimalContext *c, WalkerRecord *w,
             return 1;
         } else if (w->direction == WalkerDirectionArrived) {
             Arrived(c, w);
+            /* 0x0049CE1E: an antelope that arrived does not react this tick;
+               the ostrich 0x0049C3E1 falls through to its reaction. */
+            if (!ostrich) break;
         }
         if (due) React(c);
         break;

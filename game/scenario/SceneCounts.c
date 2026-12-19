@@ -156,13 +156,11 @@ static void Counts(void *userData)
     SceneCounts *c = userData;
     c->occupancy->gridOrigin = (uint32_t)c->initialize->geometry->gridStart;
     c->occupancy->terrain = c->roads->terrain;
-    c->occupancy->lastOrigin = c->roads->scanTile;
     c->access->gridStart = c->initialize->geometry->gridStart;
     c->access->players = c->initialize->players;
     c->access->currentPlayer =
         (const uint32_t *)(const void *)c->initialize->currentPlayer;
     CityRebuildBuildingCounts(c);
-    c->roads->scanTile = c->occupancy->lastOrigin;
 }
 
 static void Roads(void *userData)

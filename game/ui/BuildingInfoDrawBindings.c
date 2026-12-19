@@ -609,6 +609,8 @@ static enum BuildingInfoDrawSupport IndustryReady(const BuildingInfoDrawBindings
          * probe keeps that write local; its grids and objects remain borrowed.
          * Readiness must not advance the actual Native occupancy scratch. */
         OccupancyState probe=*o;
+        uint32_t probeOrigin=0;
+        probe.lastOrigin=&probeOrigin;
         const uint8_t active=(uint8_t)BuildingHasActiveOccupant(&probe,u->window->buildingId);
         if(!active&&!i->harvestMonths)return InfoDrawMissingContext;
         const FoodSupplyQueryContext *food=i->food;

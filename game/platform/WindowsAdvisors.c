@@ -433,7 +433,7 @@ struct WindowsAdvisors {
     uint32_t worldEditorKind,worldEditorActive; /* 0x00775928, 0x00775920 */
     EmpireEventMarker worldMarkers[100]; /* 0x00F535D0 */
     int32_t worldMarkerCount; /* 0x00F53FDC */
-    int32_t worldDistanceX,worldDistanceY; /* hit test scratch of 0x00407A10 */
+    int32_t worldDistanceX,worldDistanceY; /* stand in for 0x00D3B4FC/F8 without a simulation */
     int32_t worldRouteFocus; /* 0x007056C4 */
     int32_t worldSelectedCity; /* 0x00784F18 when the saved game has no cell */
     int32_t *worldSelectedObject,*worldSelectedCityCell; /* 0x00784F14, 0x00784F18 */
@@ -3604,14 +3604,18 @@ static int32_t BindWorldMap(WindowsAdvisors *a)
         .players=saved->view.players,
         .currentPlayer=(const int32_t *)(const void *)saved->view.currentPlayer,
         .numberSuffix=worldNumberSuffix,.draw=&a->worldTradeOps};
+    /* 0x00407A10 writes the one distance pair 0x00D3B4FC/0x00D3B4F8. */
+    int32_t *worldDistanceX=NULL,*worldDistanceY=NULL;
+    WindowsSimulationDistanceCells(a->simulation,&worldDistanceX,&worldDistanceY);
+    if(worldDistanceX==NULL){worldDistanceX=&a->worldDistanceX;worldDistanceY=&a->worldDistanceY;}
     a->worldHit=(EmpireHitTestView){.rightWentDown=&h->gameInput->mouse.rightButtonPressed,
         .mouseX=&h->gameInput->mouse.logicalX,.mouseY=&h->gameInput->mouse.logicalY,
         .windowWidth=&h->graphics.renderWidth,.windowHeight=&h->graphics.renderHeight,
         .horizontalInset=&worldInsetX,.topInset=&worldInsetY,.bottomInset=&worldInsetBottom,
         .scrollX=scrollX,.scrollY=scrollY,.expandedLayout=&a->worldEditorZero,
         .objects=(const EmpireObjectRecord *)(const void *)objects,.markers=a->worldMarkers,
-        .markerCount=&a->worldMarkerCount,.distanceX=&a->worldDistanceX,
-        .distanceY=&a->worldDistanceY,.redrawRequested=&h->graphics.redrawRequested};
+        .markerCount=&a->worldMarkerCount,.distanceX=worldDistanceX,
+        .distanceY=worldDistanceY,.redrawRequested=&h->graphics.redrawRequested};
 #undef WORLD_GROUP
     return 1;
 }

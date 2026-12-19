@@ -11,7 +11,7 @@ typedef struct OccupancyOffset {
 
 typedef struct OccupancyState {
     uint32_t gridOrigin;                     /* 0x00BCA2D8 */
-    uint32_t lastOrigin;                     /* 0x00BC9768 */
+    uint32_t *lastOrigin;                    /* 0x00BC9768, the scene's one scan cell */
     const OccupancyOffset *offsets;    /* 0x005CC8C0 */
     const uint32_t *terrain;                  /* 0x00AF598C */
     const uint8_t *const *objects;            /* 0x00D05720 */

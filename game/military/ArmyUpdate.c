@@ -90,7 +90,7 @@ static void UpdateEnemy(const ArmyUpdateContext *c, FormationRecord *f,
     bool halt = false, regroup = false, attack = false;
     int32_t target = 0;
 
-    if (c->formationTotals[0] * 2 < c->formationTotals[2] && f->walkerType != Archer)
+    if ((int32_t)*c->formationTotals[0] * 2 < (int32_t)*c->formationTotals[2] && f->walkerType != Archer)
         army->ignoreSoldiers = 1;
     if (f->missileFired != 0) --f->missileFired;
     if (f->missileAttackTimeout != 0) --f->missileAttackTimeout;
@@ -209,7 +209,7 @@ void FormationEnemyUpdate(const ArmyUpdateContext *c)
     ScenarioEvent *event;
     int32_t romanDistance = 0;
 
-    if (c->formationTotals[3] < 1) {
+    if ((int32_t)*c->formationTotals[3] < 1) {
         for (event = InvasionNext(c, NULL); event; event = InvasionNext(c, event))
             event->data.invasionData.ignoreSoldiers = 0;
         op->setEnemyDestination(c->userData, 0);
