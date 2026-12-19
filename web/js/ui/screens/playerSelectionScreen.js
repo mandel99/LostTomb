@@ -6,7 +6,7 @@
 import { el, render, button, place } from "../dom.js";
 import { listScrollbar } from "../scrollbar.js";
 import { ListView } from "../listView.js";
-import { askPopup, tellPopup, Popup } from "../popups.js";
+import { familyPopup, Popup } from "../popups.js";
 import { MenuImage, setMenuBackground } from "../menuImages.js";
 import { listProfiles, loadProfile, deleteFamily } from "../../core/profiles.js";
 import { MENU_MUSIC } from "./frontMenuScreen.js";
@@ -44,7 +44,7 @@ async function selectFamily(context, name) {
 /** Opens the family menu, or tells the player that a name is required (PlayerProfileOpenMenu). */
 async function proceed(context) {
   if (!context.playerName) {
-    await tellPopup(context.texts, Popup.NameRequired);
+    await familyPopup(context, Popup.NameRequired);
     return;
   }
   context.screens.show("main-menu");
@@ -84,7 +84,7 @@ export const playerSelectionScreen = {
     /** Deletes the selected family after confirmation, then reloads the list. */
     const deleteSelected = async () => {
       if (!list.selected) return;
-      if (await askPopup(texts, Popup.DeleteFamily)) await deleteFamily(gameFolder, list.selected);
+      if (await familyPopup(context, Popup.DeleteFamily, { ask: true })) await deleteFamily(gameFolder, list.selected);
       context.playerName = "";
       context.screens.show("player-selection");
     };

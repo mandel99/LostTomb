@@ -147,9 +147,9 @@ dialog.message-box, dialog.options-dialog {
   font-family: var(--font);
 }
 dialog::backdrop { background: rgb(0 0 0 / 0.5); }
-dialog h2 { margin-top: 0; }
+dialog:not(.native-modal) h2 { margin-top: 0; }
 .dialog-buttons { display: flex; gap: var(--gap); justify-content: flex-end; margin-top: var(--gap); }
-dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark); border: 2px outset var(--sand); cursor: pointer; }
+dialog:not(.native-modal) button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark); border: 2px outset var(--sand); cursor: pointer; }
 .option-row { display: flex; align-items: center; gap: var(--gap); margin: 4px 0; }
 .option-row output { min-width: 3.5em; text-align: center; }
 .choice-list { display: grid; gap: 4px; }
@@ -182,7 +182,7 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
   border-image: var(--ui-inner-panel) 16 fill / calc(16px * var(--px, 1)) round;
 }
 .game-textures .panel button,
-.game-textures dialog button {
+.game-textures dialog:not(.native-modal) button {
   min-height: calc(25px * var(--px, 1));
   padding: 0.25em 1em;
   background: none;
@@ -195,7 +195,7 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 .game-textures .panel button:focus-visible,
 .game-textures .panel button.selected,
 .game-textures .panel button[aria-current="true"],
-.game-textures dialog button:hover {
+.game-textures dialog:not(.native-modal) button:hover {
   border-image-source: var(--ui-button-focus);
   outline: none;
   filter: none;
@@ -222,7 +222,7 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 .game-textures .panel.bare { background: none; border: 0; border-image: none; width: calc(256px * var(--px, 1)); }
 /* Large labels are 25 game pixels high (LargeLabelDrawAnimated); words are centred on them. */
 .game-textures .panel button,
-.game-textures dialog button {
+.game-textures dialog:not(.native-modal) button {
   height: calc(25px * var(--px, 1));
   min-height: 0;
   padding-block: 0;
@@ -243,18 +243,18 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 /* Label text (MenuDrawCenteredRect with dy 6, glyphs raised 3): letters start 3 game pixels below the
    label top; the word pictures carry `--headroom` pixels of space for accents above the letters. */
 .game-textures .panel button,
-.game-textures dialog button { align-items: flex-start; }
+.game-textures dialog:not(.native-modal) button { align-items: flex-start; }
 .game-textures .panel button .glyph-word,
-.game-textures dialog button .glyph-word { margin-top: calc((3 - var(--headroom)) * var(--px, 1) * 1px); }
+.game-textures dialog:not(.native-modal) button .glyph-word { margin-top: calc((3 - var(--headroom)) * var(--px, 1) * 1px); }
 .game-textures .panel button,
-.game-textures dialog button { flex-wrap: nowrap; white-space: nowrap; }
+.game-textures dialog:not(.native-modal) button { flex-wrap: nowrap; white-space: nowrap; }
 .game-textures .button-row > * { flex: 1 1 auto; }
 /* List rows are 16 game pixels apart, white text on the inner panel (player list, file lists). */
 .game-textures .list-view li { padding: 0 calc(4px * var(--px, 1)); height: calc(16px * var(--px, 1)); display: flex; align-items: center; }
 /* Ordinary buttons are framed rectangles over the panel (MenuDrawBorderRect, button border tiles);
    menus and campaign period rows use large labels instead (LargeLabelDrawAnimated). */
 .game-textures .panel button,
-.game-textures dialog button {
+.game-textures dialog:not(.native-modal) button {
   border: 0;
   border-image: var(--ui-border) 16 / calc(16px * var(--px, 1)) / 0 round;
   height: calc(26px * var(--px, 1));
@@ -263,9 +263,9 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 .game-textures .panel button:hover,
 .game-textures .panel button:focus-visible,
 .game-textures .panel button.selected,
-.game-textures dialog button:hover { border-image-source: var(--ui-border-selected); }
+.game-textures dialog:not(.native-modal) button:hover { border-image-source: var(--ui-border-selected); }
 .game-textures .panel button .glyph-word,
-.game-textures dialog button .glyph-word { margin-top: calc((7 - 3 - var(--headroom)) * var(--px, 1) * 1px); }
+.game-textures dialog:not(.native-modal) button .glyph-word { margin-top: calc((7 - 3 - var(--headroom)) * var(--px, 1) * 1px); }
 .game-textures .menu button,
 .game-textures .period-list button {
   border-image: var(--ui-button) 0 16 fill / 0 calc(16px * var(--px, 1)) stretch;
@@ -388,3 +388,12 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 .briefing .briefing-lines > div { position: relative; height: calc(16px * var(--px, 1)); }
 .file-dialog .file-rows { overflow-y: auto; scrollbar-width: none; }
 .file-dialog .file-rows > div { position: relative; height: calc(16px * var(--px, 1)); }
+/* Modal windows at the original's coordinates (dialogs.js): a transparent layer over the whole
+   viewport that centres its 640 x 480 area like the screens do. */
+dialog.native-modal {
+  max-width: none; max-height: none; width: 100%; height: 100%; margin: 0; padding: 0; border: 0;
+  background: none; display: grid; place-items: center; overflow: hidden;
+}
+dialog.native-modal::backdrop { background: none; }
+/* Message box buttons draw their label 8 pixels below the button top. */
+.game-textures .native-frame button.box-button .glyph-word { margin-top: calc((5 - var(--headroom)) * var(--px, 1) * 1px); }

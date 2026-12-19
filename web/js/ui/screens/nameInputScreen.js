@@ -4,7 +4,7 @@
  * FamilyChooseName), PlayerProfileActions.c (PlayerProfileAcceptNew).
  */
 import { el, render, button, place } from "../dom.js";
-import { askPopup, Popup } from "../popups.js";
+import { familyPopup, Popup } from "../popups.js";
 import { imageButton } from "../uiTextures.js";
 import { MenuImage, setMenuBackground } from "../menuImages.js";
 import { trimPlayerName, profileExists, createFamily } from "../../core/profiles.js";
@@ -33,7 +33,7 @@ async function acceptName(context, typed) {
   const { gameFolder, texts } = context;
   if (await profileExists(gameFolder, name)) {
     // Duplicate family: accepting the popup begins a new family again.
-    if (await askPopup(texts, Popup.DuplicateFamily)) context.screens.show("name-input");
+    if (await familyPopup(context, Popup.DuplicateFamily)) context.screens.show("name-input");
     return;
   }
   context.profile = await createFamily(gameFolder, name);

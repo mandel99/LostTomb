@@ -49,7 +49,7 @@ function runContinue(context, state) {
 
 /** Choose a Mission: explores history or opens the campaign mission list (MainMenuRunCampaign). */
 async function runCampaign(context, state) {
-  if (!campaignAnyMissionPlayed(context.campaign) && !(await askPopup(context.texts, Popup.NoMissionsWon))) return;
+  if (!campaignAnyMissionPlayed(context.campaign) && !(await askPopup(context, Popup.NoMissionsWon))) return;
   if (state.campaignPeriodOpen) {
     context.campaignMenu = { ...context.campaignMenu, mode: CampaignMenuMode.ExploreHistory };
     context.screens.show("campaign-menu");

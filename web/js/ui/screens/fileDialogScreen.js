@@ -110,7 +110,7 @@ export const fileDialogScreen = {
         context.screens.show("file-dialog", { mode, returnTo, save });
         return;
       }
-      if (exists && !(await askPopup(texts, Popup.FileExists))) return;
+      if (exists && !(await askPopup(context, Popup.FileExists))) return;
       await save(path);
       context.lastSaveName = name;
       back();

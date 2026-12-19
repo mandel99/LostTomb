@@ -1,8 +1,9 @@
 /**
- * Game popup messages. Original owner: game/ui/PopupMessage.c — a popup shows text group 5:
- * entry `id` as the title and `id + 1` as the body; without buttons "Click to continue" is shown.
+ * Game popup messages: text group 5 holds each message's title at `id` and its body at `id + 1`.
+ * Original owners: game/ui/PopupMessage.c and WindowsStartupHostDrawFamilyMessage (the popup window
+ * of the family registry) and game/ui/MessageBox.c (the Yes/No box of the menus and file dialog).
  */
-import { confirmDialog, messageDialog } from "./dialogs.js";
+import { messageBox, popupWindow } from "./dialogs.js";
 
 /** Text group of popup messages. */
 const POPUP_GROUP = 5;
@@ -26,17 +27,35 @@ export const Popup = Object.freeze({
   NoMissionsWon: 141,
 });
 
-/** Yes/No labels from the game texts. */
-export function yesNoLabels(texts) {
-  return { yes: texts.get(...CommonText.Yes), no: texts.get(...CommonText.No) };
+/** Title and body of a popup message. */
+function popupTexts(texts, id) {
+  return [texts.get(POPUP_GROUP, id), texts.get(POPUP_GROUP, id + 1)];
 }
 
-/** Shows a popup with Yes/No buttons; resolves true for Yes. */
-export function askPopup(texts, id) {
-  return confirmDialog(texts.get(POPUP_GROUP, id), texts.get(POPUP_GROUP, id + 1), yesNoLabels(texts));
+/** Asks with the Yes/No message box (MessageBox type 4); resolves true for Yes. */
+export function askPopup(context, id) {
+  return askYesNo(context, ...popupTexts(context.texts, id));
 }
 
-/** Shows a button-less popup (closed by click, like the original "Click to continue"). */
-export function tellPopup(texts, id) {
-  return messageDialog(texts.get(POPUP_GROUP, id), texts.get(POPUP_GROUP, id + 1), texts.get(...CommonText.Ok));
+/** The front menu's quit question: FrontMenuConfirmExit takes the title from 5:1 and the body from 5:0. */
+export function askQuit(context) {
+  const [body, title] = popupTexts(context.texts, Popup.QuitGame);
+  return askYesNo(context, title, body);
+}
+
+/** Yes/No message box with a title and body. */
+function askYesNo(context, title, body) {
+  const { texts } = context;
+  return messageBox(context, title, body, [
+    { label: texts.get(...CommonText.Yes), value: true },
+    { label: texts.get(...CommonText.No), value: false },
+  ]);
+}
+
+/**
+ * Shows the popup window of the family registry. With `ask` it has the accept and cancel buttons and
+ * resolves true for accept; without, only the accept button closes it.
+ */
+export function familyPopup(context, id, { ask = false } = {}) {
+  return popupWindow(context, ...popupTexts(context.texts, id), { ask });
 }

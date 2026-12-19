@@ -3,7 +3,7 @@
  * FrontMenuRender.c, FrontMenuInput.c.
  */
 import { el, render, button, place } from "../dom.js";
-import { askPopup, Popup } from "../popups.js";
+import { askQuit } from "../popups.js";
 import { MenuImage, setMenuBackground } from "../menuImages.js";
 
 /** Music of the logo, front and family menus (FrontMenuUpdateMusic). */
@@ -25,7 +25,7 @@ const LABEL_STEP = 40;
 
 /** Asks "Leave the Kingdom?" and, on yes, closes the game session (back to the folder screen). */
 export async function confirmQuit(context) {
-  if (!(await askPopup(context.texts, Popup.QuitGame))) return;
+  if (!(await askQuit(context))) return;
   context.music.stop();
   context.screens.show("folder");
 }

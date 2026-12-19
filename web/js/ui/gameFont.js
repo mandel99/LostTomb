@@ -271,7 +271,8 @@ function centringBox(element) {
   const box = element.closest("button, h1, h2, h3, .centred");
   const width = box && Number(box.style.getPropertyValue("--w"));
   if (!width) return null;
-  const framed = box.tagName === "BUTTON" && !box.classList.contains("label");
+  // Message box buttons centre their label over the plain button width (MessageBoxDraw).
+  const framed = box.tagName === "BUTTON" && !box.classList.contains("label") && !box.classList.contains("box-button");
   return { width, dx: framed ? 4 : 0 };
 }
 
