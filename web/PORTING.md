@@ -1,70 +1,71 @@
-# LostTomb Web – pravidla překladu
+# LostTomb Web – porting rules
 
-Cíl: hratelný LostTomb v prohlížeči. Zachovává herní logiku C rekonstrukce
-(`game/`), ale nekopíruje ji 1:1 (bez emulace paměti, offsetů a Win32).
+Goal: a playable LostTomb in the browser. It keeps the game logic of the C
+reconstruction (`game/`) but does not copy it 1:1 (no memory emulation,
+offsets or Win32).
 
-## Zásady
+## Principles
 
-- Čisté ES moduly, žádné externí knihovny, žádný bundler.
-- UI = HTML/CSS (`index.html`, `css/`, `js/ui/`); herní mapa = `<canvas>` (`js/render/`).
-- Originální soubory hry čte prohlížeč ze složky, kterou vybere hráč
-  (File System Access API, Chrome/Edge). Do gitu nikdy nejdou.
-- Každá funkce má nad sebou stručný JSDoc komentář (1–2 věty, co dělá).
-- Funkce camelCase, třídy PascalCase, konstanty UPPER_SNAKE. Žádná hex čísla
-  bez jména: pojmenovaná konstanta nebo enum objekt (`BuildingType.Firehouse`).
-- **Nikde žádné nativní adresy** (`0x004D58B0` apod.) – ani v kódu, komentářích,
-  dokumentaci či `porting-map.csv`. Odkazuje se jménem C funkce a souborem.
-  Datové konstanty formátů piš desítkově nebo jako pojmenovanou konstantu;
-  hex jen tam, kde je to bitová maska/barva a dává smysl (`UNCOMPRESSED_FLAG`).
-- Moderní JS: `const`/`let`, třídy s `#private` poli, `async`/`await`,
-  destrukturalizace, `?.`/`??`, `for…of`, šablonové řetězce, žádné `var`
-  ani callbackové pyramidy.
-- Simulace (`js/sim/`) nesahá na DOM ani canvas: dostane `state`, vrátí/změní
-  `state`. Díky tomu jde testovat v Node (`npm test`).
-- Žádné globální proměnné; sdílený stav jde přes `context` / `state`.
+- Plain ES modules, no external libraries, no bundler.
+- UI = HTML/CSS (`index.html`, `css/`, `js/ui/`); game map = `<canvas>` (`js/render/`).
+- The browser reads the original game files from a folder the player picks
+  (File System Access API, Chrome/Edge). They never go into git.
+- Every function has a short JSDoc comment above it (1–2 sentences on what it does).
+- Functions camelCase, classes PascalCase, constants UPPER_SNAKE. No unnamed
+  hex numbers: use a named constant or an enum object (`BuildingType.Firehouse`).
+- **No native addresses anywhere** – not in code, comments, documentation or
+  `porting-map.csv`. Refer to the C function name and file instead.
+  Write format data constants in decimal or as a named constant; use hex only
+  for bit masks or colours where it makes sense (`UNCOMPRESSED_FLAG`).
+- Modern JS: `const`/`let`, classes with `#private` fields, `async`/`await`,
+  destructuring, `?.`/`??`, `for…of`, template strings, no `var` and no
+  callback pyramids.
+- The simulation (`js/sim/`) never touches the DOM or the canvas: it takes
+  `state` and returns or changes `state`, so it can be tested in Node (`npm test`).
+- No global variables; shared state goes through `context` / `state`.
 
-## Responzivní UI (ne hitboxy)
+## Responsive UI (not hitboxes)
 
-- Z C UI kódu se přebírá jen **logika**: jaké akce okno nabízí, kdy je
-  tlačítko aktivní, jaký text/hodnotu ukazuje. Nepřebírají se pixelové
-  souřadnice, obdélníky tlačítek, ruční hit-testy ani pevné 640×480/1024×768.
-- Ovládací prvky jsou sémantické HTML (`<button>`, `<input type=range>`,
-  `<select>`, `<dialog>`, seznamy); klik, fokus a klávesnice řeší prohlížeč.
-- Rozložení přes CSS grid/flex, velikosti přes `clamp()`/`rem`; musí fungovat
-  od úzkého okna po širokoúhlý monitor (`@media` pro úzké obrazovky).
-- Canvas mapy sleduje velikost svého prvku (`ResizeObserver`) a ostří na
-  `devicePixelRatio`. Hit-test zůstává jen na mapě (dlaždice pod kurzorem).
-- Originální grafika (rámy, ikony) se smí použít jako vzhled, ne jako layout.
+- Only the **logic** is taken from the C UI code: which actions a window offers,
+  when a button is enabled, which text or value it shows. Pixel coordinates,
+  button rectangles, manual hit tests and fixed 640×480/1024×768 layouts are not.
+- Controls are semantic HTML (`<button>`, `<input type=range>`, `<select>`,
+  `<dialog>`, lists); the browser handles clicks, focus and the keyboard.
+- Layout uses CSS grid/flex and sizes use `clamp()`/`rem`; it must work from a
+  narrow window to a widescreen monitor (`@media` for narrow screens).
+- The map canvas follows the size of its element (`ResizeObserver`) and renders
+  sharply at `devicePixelRatio`. Hit testing stays only on the map (tile under the cursor).
+- Original graphics (frames, icons) may be used for the look, not for the layout.
 
-## Struktura
+## Structure
 
-| Složka | Obsah | C předloha |
+| Folder | Contents | C source |
 |---|---|---|
-| `js/core/` | stav hry, smyčka, event bus | `game/core`, `game/runtime` |
-| `js/platform/` | herní složka, ukládání | `game/platform` |
-| `js/assets/` | parsery `.sg3/.555`, `.eng`, `.map`, `.pak` | `game/assets` |
-| `js/render/` | canvas mapa, sprity | `game/rendering` |
-| `js/ui/` | HTML obrazovky a panely | `game/ui` |
-| `js/sim/` | simulace: budovy, chodci, ekonomika, … | `game/building`, `walker`, `city`, `commerce`, … |
+| `js/core/` | game state, loop, event bus, startup | `game/core`, `game/runtime` |
+| `js/platform/` | game folder, saving | `game/platform` |
+| `js/assets/` | readers for `.sg3/.555`, `.eng`, `.map`, `.sav`, `.pak`, text files | `game/assets` |
+| `js/render/` | map canvas, sprites | `game/rendering` |
+| `js/ui/` | HTML screens and panels | `game/ui` |
+| `js/sim/` | simulation: campaign, settings, buildings, walkers, economy, … | `game/scenario`, `building`, `walker`, `city`, `commerce`, … |
 
-## Postup překladu (dávka)
+## Translation workflow (batch)
 
-1. Kořenový agent vybere spojenou skupinu C funkcí (10–30) a cílový JS modul.
-2. Překladatel (Haiku) dostane brief podle šablony níže, napíše JS + test.
-3. `npm test` musí projít; kořenový agent zkontroluje a zapíše řádky do
-   `porting-map.csv` (C adresa/jméno → JS soubor/funkce, stav).
+1. The root agent picks a connected group of C functions (10–30) and a target JS module.
+2. The translator (Haiku) gets a brief from the template below and writes JS + a test.
+3. `npm test` must pass; the root agent reviews and records rows in
+   `porting-map.csv` (C name → JS file/function, status).
 
-## Šablona briefu pro překladatele
+## Translator brief template
 
 ```
-Přelož do JS modulu web/js/<cesta>.js tyto C funkce: <jména> z <C soubory>.
-Pravidla: web/PORTING.md. Čti jen uvedená těla funkcí (rg -n, ohraničené výřezy).
-Zachovej logiku, ne paměťový layout: struktury -> objekty, pole -> pole/TypedArray,
-globály -> pole na `state`. Každá funkce: JSDoc 1-2 věty. Bez externích knihoven.
-UI: přenes jen akce/stavy, ne souřadnice a hit-testy; layout = HTML + CSS grid/flex.
-Přidej test do web/tests/<modul>.test.js. Spusť `npm test` ve web/.
-Vrať: změněné soubory, počet funkcí, výsledek testů, nejasnosti (max 10 řádků).
+Translate these C functions into the JS module web/js/<path>.js: <names> from <C files>.
+Rules: web/PORTING.md. Read only the listed function bodies (rg -n, bounded excerpts).
+Keep the logic, not the memory layout: structs -> objects, arrays -> arrays/TypedArray,
+globals -> fields on `state`. Every function: 1-2 sentence JSDoc. No external libraries.
+UI: port only actions/states, not coordinates and hit tests; layout = HTML + CSS grid/flex.
+Add a test in web/tests/<module>.test.js. Run `npm test` in web/.
+Return: changed files, function count, test result, open questions (max 10 lines).
 ```
 
-Stav: `porting-map.csv` (`CName,CSource,JsFile,JsName,Status,Note`; Status =
+Status: `porting-map.csv` (`CName,CSource,JsFile,JsName,Status,Note`; Status =
 `todo|ported|tested|skipped`).
