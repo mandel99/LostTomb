@@ -194,7 +194,11 @@ export function useFramePainter(root, painter) {
         : kind === "border"
           ? await Promise.all([painter.border(width, height, false), painter.border(width, height, true)])
           : kind === "small-label"
-            ? [await painter.smallLabel(blocks(width), Number(element.dataset.labelStyle ?? 1), height), null]
+            ? await Promise.all([
+                painter.smallLabel(blocks(width), Number(element.dataset.labelStyle ?? 1), height),
+                // Small label rows (buttons) switch to the focused style 1 under the pointer.
+                element.matches("button") ? painter.smallLabel(blocks(width), 1, height) : null,
+              ])
           : [await painter.panel(kind, blocks(width), blocks(height)), null];
     if (!normal || sizes.get(element) !== key) return;
     element.style.setProperty("--paint", `url("${normal}")`);

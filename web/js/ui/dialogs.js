@@ -53,6 +53,23 @@ function openModal(build, cancelValue) {
 }
 
 /**
+ * Opens a window whose content `draw(redraw, close)` returns and redraws after every change, like the
+ * option windows that the original draws each frame. Resolves when it closes; right-click, Escape and
+ * back run `onCancel` first.
+ */
+export function nativeWindow(draw, onCancel) {
+  let frame;
+  return openModal((close) => {
+    frame = el("div", { class: "native-window" });
+    const redraw = () => frame.replaceChildren(...[draw(redraw, () => close(true))].flat(Infinity).filter(Boolean));
+    redraw();
+    return frame;
+  }, false).then((closedByButton) => {
+    if (!closedByButton) onCancel?.();
+  });
+}
+
+/**
  * Popup window (window 63): panel of 30 x 10 blocks at (80, 80), the title centred 20 pixels down,
  * the body centred 60 pixels down when it is narrower than 420 pixels, else wrapped from x 110, and the
  * accept button, with the cancel button left of it when `ask` is true. Resolves true for accept.

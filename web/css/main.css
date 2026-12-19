@@ -397,3 +397,6 @@ dialog.native-modal {
 dialog.native-modal::backdrop { background: none; }
 /* Message box buttons draw their label 8 pixels below the button top. */
 .game-textures .native-frame button.box-button .glyph-word { margin-top: calc((5 - var(--headroom)) * var(--px, 1) * 1px); }
+/* Option windows (optionsDialogs.js): rows are small labels without a frame of their own. */
+.native-window { display: contents; }
+.native-frame button.small-label { background-color: transparent; border: 0; border-image: none; box-shadow: none; padding: 0; }

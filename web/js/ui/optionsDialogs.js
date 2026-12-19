@@ -1,20 +1,31 @@
 /**
- * Options windows (display, sound, speed, difficulty, game options) as modal dialogs.
- * Original owners: game/ui/OptionsWindows.c (drawing), SettingsActions.c (logic, ported to
- * js/sim/settingsActions.js). In the original they are opened from the city and return to it.
+ * Options windows (display, sound, speed, difficulty, game options) over the city.
+ * Original owners: game/ui/OptionsWindows.c (drawing), the option rows and arrow records of
+ * WindowsCityUi.c, and SettingsActions.c (logic, ported to js/sim/settingsActions.js).
+ *
+ * Everything is placed at the original's coordinates in the 640 x 480 area. Right-click, Escape and the
+ * phone back gesture leave a window like its cancel row (or like accept where it has none).
  */
-import { el, button } from "./dom.js";
-import { CommonText } from "./popups.js";
+import { el, place } from "./dom.js";
+import { nativeWindow } from "./dialogs.js";
+import { locateRuntimeImage } from "../core/startup.js";
 import {
   Adjust, SoundToggle, GAME_OPTION_COUNT, captureDefaults, toggleSound, adjustVolume,
   cancelSound, adjustScrollSpeed, cancelSpeed, isGameOptionEnabled, toggleGameOption,
 } from "../sim/settingsActions.js";
 import { saveSettings, applyMusicSettings } from "../core/settings.js";
 
-const DisplayText = { Title: [42, 0], FullScreen: [42, 1], Windowed: [42, 2] };
-const SpeedText = { Title: [45, 0], Cancel: [45, 1], GameSpeed: [45, 2], ScrollSpeed: [45, 3], Ok: [45, 4] };
-const SoundText = { Title: [46, 0], Cancel: [46, 9], CurrentState: [46, 10], Volume: [46, 11], Ok: [46, 12] };
-/** Sound toggle labels: [off, on] text ids per toggle (group 46). */
+const DISPLAY_GROUP = 42;
+const SPEED_GROUP = 45;
+const SOUND_GROUP = 46;
+const DIFFICULTY_GROUP = 153;
+const GAME_OPTIONS_GROUP = 310;
+const SoundText = Object.freeze({ Title: 0, Cancel: 9, CurrentState: 10, Volume: 11, Ok: 12 });
+const SpeedText = Object.freeze({ Title: 0, Cancel: 1, GameSpeed: 2, ScrollSpeed: 3, Ok: 4 });
+const DisplayText = Object.freeze({ Title: 0, FullScreen: 1, Windowed: 2, FirstMode: 3 });
+const DifficultyText = Object.freeze({ Title: 0, Hint: 8 });
+const GameOptionsText = Object.freeze({ Title: 0, Hint: 1, FirstOption: 2, Ok: 14, Cancel: 15 });
+/** Texts of each sound channel when off and on (group 46). */
 const SOUND_LABELS = {
   [SoundToggle.Music]: [1, 2],
   [SoundToggle.Speech]: [3, 4],
@@ -27,149 +38,198 @@ const SOUND_FIELDS = {
   [SoundToggle.Effects]: ["soundEffectsEnabled", "soundEffectsVolume"],
   [SoundToggle.City]: ["soundCityEnabled", "soundCityVolume"],
 };
-const DIFFICULTY_GROUP = 153;
-const DifficultyText = { Title: [153, 0], GodsOff: [153, 6], GodsOn: [153, 7] };
-const GAME_OPTIONS_GROUP = 310;
-const GameOptionsText = { Title: [310, 0], Hint: [310, 1], Ok: [310, 14], Cancel: [310, 15] };
-/** Difficulty levels: very easy (0) to very hard (4). */
 const DIFFICULTY_LEVELS = 5;
+const DISPLAY_MODES = 3;
+/** Rows of the game options window (GameOptionsDraw labelY). */
+const GAME_OPTION_ROWS = Object.freeze([116, 140, 164, 188, 212, 236, 260, 284, 308, 332, 356, 380, 428, 452]);
+/** Arrow buttons: runtime images 16 (up) and 18 (down); each shows the previous image while pressed. */
+const ArrowImage = Object.freeze({ Up: 16, Down: 18 });
+/** Height of a small label, the drop of its text and the drop of bitmap text. */
+const LABEL_HEIGHT = 20;
+const LABEL_TEXT_DROP = 4;
+const TEXT_DROP = 3;
 
-/** Opens a <dialog> whose content is rebuilt by `draw()` after every change; resolves when closed. */
-function openOptionsDialog(draw) {
-  return new Promise((resolve) => {
-    const dialog = el("dialog", { class: "options-dialog" });
-    const redraw = () => dialog.replaceChildren(...draw(redraw, () => dialog.close()));
-    dialog.addEventListener("close", () => (dialog.remove(), resolve()));
-    redraw();
-    document.body.append(dialog);
-    dialog.showModal();
-  });
+/** A text at a drawing position (default font Black). */
+function textAt(text, x, y, font = "Black") {
+  return place(el("span", { "data-font": font }, text), x, y - TEXT_DROP);
 }
 
-/** A row with a label and −/+ buttons around a percentage value. */
-function percentRow(label, value, onAdjust) {
-  return el(
-    "div",
-    { class: "option-row" },
-    el("span", {}, label),
-    button("−", () => onAdjust(Adjust.Down), { className: "arrow" }),
-    el("output", {}, `${value}%`),
-    button("+", () => onAdjust(Adjust.Up), { className: "arrow" }),
+/** Text centred over `width` pixels from x at a drawing position. */
+function centredAt(text, x, y, width, font = "Black") {
+  return place(el("span", { class: "centred", "data-font": font }, text), x, y - TEXT_DROP, width);
+}
+
+/** A percentage as the game draws numbers: a blank prefix, then the value and "%". */
+function percent(value) {
+  return ` ${value}%`;
+}
+
+/**
+ * A small label row (LabelDrawAnimated): `blocks` wide at (x, y), focused under the pointer, with its
+ * text centred 4 pixels down over `textWidth` pixels starting at `textX`.
+ */
+function labelRow(text, x, y, blocks, onclick, { textX = x, textWidth = blocks * 16, font = "Black" } = {}) {
+  const row = place(el("button", { type: "button", class: "small-label", "data-label-style": "2", "aria-label": text, onclick }), x, y, blocks * 16, LABEL_HEIGHT);
+  return [row, place(el("span", { class: "centred", "data-font": font }, text), textX, y + LABEL_TEXT_DROP - TEXT_DROP, textWidth)];
+}
+
+/** Picture URL of a runtime image, or "" when it is not loaded. */
+async function runtimeImageUrl(context, id) {
+  const location = locateRuntimeImage(context.runtimeImages, id);
+  return location ? ((await context.sprites.imageUrl(location.library, location.imageIndex)) ?? "") : "";
+}
+
+/** Loads the four arrow pictures once per context. */
+async function arrowPictures(context) {
+  context.optionArrows ??= Object.fromEntries(
+    await Promise.all(
+      [ArrowImage.Up, ArrowImage.Down].map(async (id) => [id, [await runtimeImageUrl(context, id), await runtimeImageUrl(context, id - 1)]]),
+    ),
+  );
+  return context.optionArrows;
+}
+
+/** An arrow button (InfoSquareButtonsDraw) at (x, y); `image` is ArrowImage.Up or Down. */
+function arrowButton(pictures, image, label, x, y, onclick) {
+  const [normal, pressed] = pictures[image];
+  const picture = el("img", { alt: "", src: normal });
+  const node = el("button", { type: "button", class: "image-button", "aria-label": label, onclick }, picture);
+  node.addEventListener("pointerdown", () => (picture.src = pressed || normal));
+  for (const end of ["pointerup", "pointerleave", "pointercancel"]) node.addEventListener(end, () => (picture.src = normal));
+  return place(node, x, y);
+}
+
+/** Saves the settings file. */
+function save(context) {
+  return saveSettings(context.gameFolder, context.settings);
+}
+
+/** Sound options (SoundOptionsDraw): four channel toggles with volumes, OK and Cancel. */
+export async function openSoundOptions(context) {
+  const { texts, settings } = context;
+  const text = (entry) => texts.get(SOUND_GROUP, entry);
+  const arrows = await arrowPictures(context);
+  const defaults = captureDefaults(settings);
+  const apply = () => applyMusicSettings(context.music, settings);
+  const cancel = () => (cancelSound(settings, defaults), apply());
+  return nativeWindow(
+    (redraw, close) => [
+      place(el("div", { class: "panel" }), 48, 80, 24 * 16, 18 * 16),
+      centredAt(text(SoundText.Title), 96, 92, 288, "Title"),
+      textAt(text(SoundText.CurrentState), 112, 142),
+      textAt(text(SoundText.Volume), 336, 142),
+      Object.values(SoundToggle).map((toggle, index) => {
+        const [enabledField, volumeField] = SOUND_FIELDS[toggle];
+        const [offText, onText] = SOUND_LABELS[toggle];
+        const y = 162 + index * 30;
+        const adjust = (direction) => () => (adjustVolume(settings, toggle, direction), apply(), redraw());
+        return [
+          labelRow(text(settings[enabledField] ? onText : offText), 64, y, 14, () => (toggleSound(settings, toggle), apply(), redraw())),
+          arrowButton(arrows, ArrowImage.Down, text(SoundText.Volume), 320, y - 2, adjust(Adjust.Down)),
+          arrowButton(arrows, ArrowImage.Up, text(SoundText.Volume), 344, y - 2, adjust(Adjust.Up)),
+          textAt(percent(settings[volumeField]), 370, y + 4),
+        ];
+      }),
+      labelRow(text(SoundText.Ok), 144, 296, 12, async () => (await save(context), close()), { textX: 128, textWidth: 224 }),
+      labelRow(text(SoundText.Cancel), 144, 326, 12, () => (cancel(), close()), { textX: 128, textWidth: 224 }),
+    ],
+    cancel,
   );
 }
 
-/** Sound options: four toggles with volumes; Cancel restores the values from opening. */
-export function openSoundOptions(context) {
+/** Speed options (SpeedOptionsDraw): game and scroll speed with arrows, OK and Cancel. */
+export async function openSpeedOptions(context) {
   const { texts, settings } = context;
+  const text = (entry) => texts.get(SPEED_GROUP, entry);
+  const arrows = await arrowPictures(context);
   const defaults = captureDefaults(settings);
-  const apply = ({ stopStream } = {}) => {
-    applyMusicSettings(context.music, settings);
-    void stopStream; // speech and city streams are not played by the menus yet
-  };
-  return openOptionsDialog((redraw, close) => [
-    el("h2", {}, texts.get(...SoundText.Title)),
-    el("p", {}, texts.get(...SoundText.CurrentState), " / ", texts.get(...SoundText.Volume)),
-    ...Object.values(SoundToggle).map((toggle) => {
-      const [enabledField, volumeField] = SOUND_FIELDS[toggle];
-      const [offText, onText] = SOUND_LABELS[toggle];
-      const label = texts.get(46, settings[enabledField] ? onText : offText);
-      return el(
-        "div",
-        { class: "option-row" },
-        button(label, () => (apply(toggleSound(settings, toggle)), redraw())),
-        percentRow("", settings[volumeField], (direction) => (adjustVolume(settings, toggle, direction), apply(), redraw())),
-      );
-    }),
-    el(
-      "div",
-      { class: "dialog-buttons" },
-      button(texts.get(...SoundText.Ok), async () => (await saveSettings(context.gameFolder, settings), close())),
-      button(texts.get(...SoundText.Cancel), () => (apply(cancelSound(settings, defaults)), close())),
-    ),
-  ]);
+  const cancel = () => cancelSpeed(settings, defaults);
+  const speeds = [
+    [SpeedText.GameSpeed, "gameSpeed", (direction) => context.adjustGameSpeed?.(settings, direction), 146],
+    [SpeedText.ScrollSpeed, "scrollSpeed", (direction) => adjustScrollSpeed(settings, direction), 182],
+  ];
+  return nativeWindow(
+    (redraw, close) => [
+      place(el("div", { class: "panel" }), 96, 80, 18 * 16, 14 * 16),
+      centredAt(text(SpeedText.Title), 128, 92, 224, "Title"),
+      speeds.map(([label, field, adjust, y]) => [
+        textAt(text(label), 144, y),
+        arrowButton(arrows, ArrowImage.Down, text(label), 240, y - 6, () => (adjust(Adjust.Down), redraw())),
+        arrowButton(arrows, ArrowImage.Up, text(label), 264, y - 6, () => (adjust(Adjust.Up), redraw())),
+        textAt(percent(settings[field]), 296, y),
+      ]),
+      labelRow(text(SpeedText.Ok), 144, 232, 12, async () => (await save(context), close()), { textX: 128, textWidth: 224 }),
+      labelRow(text(SpeedText.Cancel), 144, 262, 12, () => (cancel(), close()), { textX: 128, textWidth: 224 }),
+    ],
+    cancel,
+  );
 }
 
-/** Speed options: game and scroll speed; Cancel restores both. */
-export function openSpeedOptions(context) {
-  const { texts, settings } = context;
-  const defaults = captureDefaults(settings);
-  return openOptionsDialog((redraw, close) => [
-    el("h2", {}, texts.get(...SpeedText.Title)),
-    percentRow(texts.get(...SpeedText.GameSpeed), settings.gameSpeed, (direction) => {
-      context.adjustGameSpeed?.(settings, direction);
-      redraw();
-    }),
-    percentRow(texts.get(...SpeedText.ScrollSpeed), settings.scrollSpeed, (direction) => (adjustScrollSpeed(settings, direction), redraw())),
-    el(
-      "div",
-      { class: "dialog-buttons" },
-      button(texts.get(...SpeedText.Ok), async () => (await saveSettings(context.gameFolder, settings), close())),
-      button(texts.get(...SpeedText.Cancel), () => (cancelSpeed(settings, defaults), close())),
-    ),
-  ]);
-}
-
-/** Display options: the browser's full-screen mode replaces the original resolutions. */
+/**
+ * Display options (DisplayOptionsDraw): the full-screen toggle, the three display modes and accept.
+ * The browser's full-screen mode stands for the original's; a display mode only closes the window,
+ * because the page scales to any window size.
+ */
 export function openDisplayOptions(context) {
   const { texts } = context;
-  return openOptionsDialog((redraw, close) => [
-    el("h2", {}, texts.get(...DisplayText.Title)),
-    button(texts.get(...(document.fullscreenElement ? DisplayText.Windowed : DisplayText.FullScreen)), async () => {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen();
-      close();
-    }),
-    button(texts.get(...CommonText.Cancel), close),
+  const text = (entry) => texts.get(DISPLAY_GROUP, entry);
+  /** Switches the page in or out of full-screen mode. */
+  const toggleFullScreen = async () => {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  };
+  return nativeWindow((redraw, close) => [
+    place(el("div", { class: "panel" }), 96, 80, 18 * 16, 12 * 16),
+    centredAt(text(DisplayText.Title), 128, 94, 224, "Title"),
+    labelRow(text(document.fullscreenElement ? DisplayText.Windowed : DisplayText.FullScreen), 128, 136, 14, () => toggleFullScreen().then(close, close)),
+    Array.from({ length: DISPLAY_MODES + 1 }, (_, index) => labelRow(text(DisplayText.FirstMode + index), 128, 160 + index * 24, 14, close)),
   ]);
 }
 
-/** Difficulty and gods options. */
-export function openDifficultyOptions(context) {
+/** Difficulty options (DifficultyOptionsDraw): the level between two arrows and the hint below. */
+export async function openDifficultyOptions(context) {
   const { texts, settings } = context;
-  return openOptionsDialog((redraw, close) => [
-    el("h2", {}, texts.get(...DifficultyText.Title)),
-    el(
-      "div",
-      { class: "choice-list", role: "radiogroup" },
-      Array.from({ length: DIFFICULTY_LEVELS }, (_, level) =>
-        button(texts.get(DIFFICULTY_GROUP, level + 1), () => ((settings.difficulty = level), redraw()), {
-          className: settings.difficulty === level ? "selected" : "",
-        }),
-      ),
-    ),
-    button(texts.get(...(settings.godsEnabled ? DifficultyText.GodsOn : DifficultyText.GodsOff)), () => {
-      settings.godsEnabled = settings.godsEnabled ? 0 : 1;
-      redraw();
-    }),
-    button(texts.get(...CommonText.Ok), async () => (await saveSettings(context.gameFolder, settings), close())),
-  ]);
+  const text = (entry) => texts.get(DIFFICULTY_GROUP, entry);
+  const arrows = await arrowPictures(context);
+  /** Raises (Adjust.Up) or lowers the difficulty one step (MapSelectionAdjustDifficulty). */
+  const adjust = (direction) => {
+    const step = direction === Adjust.Up ? 1 : -1;
+    settings.difficulty = Math.min(DIFFICULTY_LEVELS - 1, Math.max(0, (settings.difficulty ?? 2) + step));
+  };
+  return nativeWindow(
+    (redraw, close) => [
+      place(el("div", { class: "panel" }), 48, 80, 24 * 16, 12 * 16),
+      centredAt(text(DifficultyText.Title), 48, 94, 384, "Title"),
+      centredAt(text((settings.difficulty ?? 2) + 1), 80, 174, 224),
+      arrowButton(arrows, ArrowImage.Up, text(DifficultyText.Title), 288, 166, () => (adjust(Adjust.Up), redraw())),
+      arrowButton(arrows, ArrowImage.Down, text(DifficultyText.Title), 312, 166, () => (adjust(Adjust.Down), redraw())),
+      // "Right-click to continue"; a tap on it does the same on phones.
+      centredAt(text(DifficultyText.Hint), 48, 246, 384),
+      place(el("button", { type: "button", class: "plain", "aria-label": text(DifficultyText.Hint), onclick: () => (close(), save(context)) }), 48, 240, 384, 20),
+    ],
+    () => save(context),
+  );
 }
 
-/** Game options: twelve message filters; OK keeps the flags, Cancel discards them. */
+/** Game options (GameOptionsDraw): twelve message filters, enabled ones in the red font (638); OK and Cancel. */
 export function openGameOptions(context) {
   const { texts, settings } = context;
+  const text = (entry) => texts.get(GAME_OPTIONS_GROUP, entry);
   let flags = settings.messageFilter;
-  return openOptionsDialog((redraw, close) => [
-    el("h2", {}, texts.get(...GameOptionsText.Title)),
-    el("p", {}, texts.get(...GameOptionsText.Hint)),
-    el(
-      "div",
-      { class: "choice-list" },
-      Array.from({ length: GAME_OPTION_COUNT }, (_, index) =>
-        button(texts.get(GAME_OPTIONS_GROUP, index + 2), () => ((flags = toggleGameOption(flags, index)), redraw()), {
-          className: isGameOptionEnabled(flags, index) ? "selected" : "",
-        }),
-      ),
-    ),
-    el(
-      "div",
-      { class: "dialog-buttons" },
-      button(texts.get(...GameOptionsText.Ok), async () => {
-        settings.messageFilter = flags;
-        await saveSettings(context.gameFolder, settings);
-        close();
+  return nativeWindow((redraw, close) => [
+    place(el("div", { class: "panel" }), 32, 38, 26 * 16, 28 * 16),
+    centredAt(text(GameOptionsText.Title), 48, 60, 384, "Title"),
+    centredAt(text(GameOptionsText.Hint), 48, 95, 384),
+    Array.from({ length: GAME_OPTION_COUNT }, (_, index) =>
+      labelRow(text(GameOptionsText.FirstOption + index), 128, GAME_OPTION_ROWS[index], 14, () => ((flags = toggleGameOption(flags, index)), redraw()), {
+        font: isGameOptionEnabled(flags, index) ? "Red" : "Black",
       }),
-      button(texts.get(...GameOptionsText.Cancel), close),
     ),
+    labelRow(text(GameOptionsText.Ok), 128, GAME_OPTION_ROWS[12], 14, async () => {
+      settings.messageFilter = flags;
+      await save(context);
+      close();
+    }),
+    labelRow(text(GameOptionsText.Cancel), 128, GAME_OPTION_ROWS[13], 14, close),
   ]);
 }
