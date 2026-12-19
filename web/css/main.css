@@ -370,13 +370,13 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 .menu-screen:has(> .native-frame) { overflow: hidden; }
 /* Name input (PlayerNameInputDraw): the typed name in the white font with the original's caret, a
    4 x 2 white bar 18 pixels under the text top that is hidden 200 of every 600 ms. */
-.name-input .typing { opacity: 0; border: 0; padding: 0; background: none; }
-.name-input .typed-name { display: inline-flex; align-items: flex-start; min-height: calc(20px * var(--px, 1)); }
-.name-input .typed-name::after {
+.native-frame .typing { opacity: 0; border: 0; padding: 0; background: none; }
+.native-frame .typed-name { display: inline-flex; align-items: flex-start; min-height: calc(20px * var(--px, 1)); }
+.native-frame .typed-name::after {
   content: ""; width: calc(4px * var(--px, 1)); height: calc(2px * var(--px, 1));
   margin-top: calc(18px * var(--px, 1)); background: #fff; animation: caret-blink 600ms step-end infinite;
 }
-.name-input:not(:focus-within) .typed-name::after { visibility: hidden; }
+.native-frame:not(:focus-within) .typed-name::after { visibility: hidden; }
 @keyframes caret-blink { 0% { opacity: 0; } 33.333% { opacity: 1; } }
 .name-choices-layer, .name-choices { display: contents; }
 .game-textures .native-frame button.plain, .native-frame button.plain { background: none; border: 0; border-image: none; box-shadow: none; padding: 0; display: flex; align-items: flex-start; }
@@ -386,3 +386,5 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 /* Briefing text (RichTextDraw): lines 16 pixels apart below the clip top, scrolled by touch or wheel. */
 .briefing .briefing-lines { overflow-y: auto; scrollbar-width: none; padding-top: calc(var(--first-line) * var(--px, 1) * 1px); }
 .briefing .briefing-lines > div { position: relative; height: calc(16px * var(--px, 1)); }
+.file-dialog .file-rows { overflow-y: auto; scrollbar-width: none; }
+.file-dialog .file-rows > div { position: relative; height: calc(16px * var(--px, 1)); }

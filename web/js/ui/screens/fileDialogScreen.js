@@ -1,12 +1,15 @@
 /**
  * Load / save / delete dialog for a family's saved games (Save/<family>/*.sav).
- * Original owners: game/ui/LoadSaveActions.c (EnterDialog, LoadSaveSelectRow),
- * FileDialogConfirm.c (FileDialogConfirm), LoadSaveDialog.c.
+ * Original owners: game/ui/FileMenuDrawLive.c (UiFileListDrawLive), LoadSaveActions.c
+ * (LoadSaveSelectRow), FileDialogConfirm.c (FileDialogConfirm) and LoadSaveDialog.c (the scrollbar).
+ *
+ * Everything is placed at the original's coordinates in the 640 x 480 area.
  */
-import { el, render, button } from "../dom.js";
-import { ListView } from "../listView.js";
-import { askPopup, Popup, CommonText } from "../popups.js";
+import { el, render, place } from "../dom.js";
+import { askPopup, Popup } from "../popups.js";
 import { MenuImage, setMenuBackground } from "../menuImages.js";
+import { imageButton } from "../uiTextures.js";
+import { listScrollbar } from "../scrollbar.js";
 import { listSavedGames, familyFolder } from "../../core/profiles.js";
 
 const SAVE_EXTENSION = ".sav";
@@ -19,12 +22,40 @@ const Text = Object.freeze({
   Proceed: [43, 5],
   DeleteTitle: [43, 6],
 });
-
 const TITLES = { save: Text.SaveTitle, load: Text.LoadTitle, delete: Text.DeleteTitle };
+
+/** The cancel and accept image buttons of the dialog (tag 365); the scroll arrows come with the scrollbar. */
+const Buttons = Object.freeze({
+  Cancel: { x: 344, y: 335, tag: 365, offset: 4 },
+  Accept: { x: 392, y: 335, tag: 365, offset: 0 },
+});
+/** Visible rows, first row y, row height and the text position (UiFileListDrawLive). */
+const VISIBLE_ROWS = 12;
+const ROW_X = 160;
+const FIRST_ROW_Y = 130;
+const ROW_HEIGHT = 16;
+/** The "file missing" title stays for 100 drawn frames (FileDialogConfirm sets the error to 100). */
+const NOTICE_FRAMES = 100;
+/** Bitmap text is drawn this many pixels below the position given to the elements here. */
+const TEXT_DROP = 3;
+/** Measured against the original: the title and the list rows need 6 and 7 pixels. */
+const TITLE_DROP = 6;
+const ROW_DROP = 7;
 
 /** Strips a typed ".sav" so the extension is always added exactly once. */
 function baseName(name) {
   return name.trim().replace(/\.sav$/i, "");
+}
+
+/** A text at a drawing position in a font. */
+function textAt(text, x, y, font = "Black") {
+  return place(el("span", { "data-font": font }, text), x, y - TEXT_DROP);
+}
+
+/** Runs `done` after `frames` animation frames. */
+function afterFrames(frames, done) {
+  const step = (left) => (left <= 0 ? done() : requestAnimationFrame(() => step(left - 1)));
+  step(frames);
 }
 
 export const fileDialogScreen = {
@@ -38,22 +69,35 @@ export const fileDialogScreen = {
     const { texts, gameFolder, playerName } = context;
     await setMenuBackground(root, context, MenuImage.FamilyMenu);
     const names = await listSavedGames(gameFolder, playerName);
-    const input = el("input", { type: "text", autocomplete: "off", value: context.lastSaveName ?? "" });
-    const message = el("p", { class: "status", role: "status" });
     const back = () => context.screens.show(returnTo);
     context.screens.setBack(back);
 
-    /** Confirms the typed name like FileDialogConfirm. */
+    // The name field: a transparent text input over the typed name, so phones open their keyboard.
+    const input = el("input", { type: "text", autocomplete: "off", class: "typing", "aria-label": texts.get(...TITLES[mode]) });
+    input.value = context.lastSaveName ?? "";
+    const shown = el("span", { class: "typed-name", "data-font": "White" });
+    const showName = () => (shown.textContent = input.value);
+    input.addEventListener("input", showName);
+    showName();
+
+    const title = place(el("h1", {}, texts.get(...TITLES[mode])), 160, 50 - TITLE_DROP, 304);
+    /** Shows the red "file missing" title for a while (the dialog's error countdown). */
+    const showMissing = () => {
+      title.textContent = texts.get(...Text.FileMissing);
+      title.dataset.font = "Red";
+      afterFrames(NOTICE_FRAMES, () => {
+        title.textContent = texts.get(...TITLES[mode]);
+        delete title.dataset.font;
+      });
+    };
+
+    /** Accepts the typed name like FileDialogConfirm. */
     const confirm = async () => {
       const name = baseName(input.value);
       if (!name) return;
       const path = `${familyFolder(playerName)}/${name}${SAVE_EXTENSION}`;
       const exists = await gameFolder.has(path);
-      if (mode !== "save" && !exists) {
-        message.textContent = texts.get(...Text.FileMissing);
-        input.value = context.lastSaveName ?? "";
-        return;
-      }
+      if (mode !== "save" && !exists) return showMissing();
       if (mode === "load") {
         context.music.stop();
         context.lastSaveName = name;
@@ -62,6 +106,7 @@ export const fileDialogScreen = {
       }
       if (mode === "delete") {
         await gameFolder.deleteFile(path);
+        context.lastSaveName = name;
         context.screens.show("file-dialog", { mode, returnTo, save });
         return;
       }
@@ -71,30 +116,50 @@ export const fileDialogScreen = {
       back();
     };
 
-    const list = new ListView({
-      onSelect: (name) => (input.value = name),
-      onActivate: (name) => ((input.value = name), confirm()),
+    // The saved games: green rows, white under the pointer; a click copies the name into the field.
+    const rows = el(
+      "div",
+      { class: "file-rows" },
+      names.map((name) => {
+        const row = el("button", { type: "button", class: "plain", "data-font": "Green" }, name);
+        row.addEventListener("pointerenter", () => (row.dataset.font = "White"));
+        row.addEventListener("pointerleave", () => (row.dataset.font = "Green"));
+        row.addEventListener("click", () => {
+          input.value = name;
+          showName();
+        });
+        row.addEventListener("dblclick", confirm);
+        return el("div", {}, place(row, 0, -ROW_DROP));
+      }),
+    );
+    const scrollbar = await listScrollbar(context, { element: rows }, {
+      up: { x: 464, y: 120 },
+      down: { x: 464, y: 300 },
+      track: { x: 467, y: 144, widthBlocks: 2, heightBlocks: 10 },
+      thumb: { x: 472, y: 145 },
+      travel: 130,
+      rows: VISIBLE_ROWS,
     });
-    list.setItems(names);
 
     render(
       root,
       el(
         "form",
-        { class: "panel file-dialog", onsubmit: (event) => (event.preventDefault(), confirm()) },
-        el("h1", {}, texts.get(...TITLES[mode])),
-        list.element,
-        input,
-        message,
-        el(
-          "div",
-          { class: "button-row" },
-          el("button", { type: "submit" }, texts.get(...Text.Proceed)),
-          button(texts.get(...CommonText.Cancel), back),
-        ),
+        { class: "native-frame file-dialog", onsubmit: (event) => (event.preventDefault(), confirm()) },
+        place(el("div", { class: "panel" }), 128, 40, 24 * 16, 21 * 16),
+        place(el("div", { class: "inner-panel" }), 144, 80, 20 * 16, 2 * 16),
+        place(el("div", { class: "inner-panel" }), 144, 120, 20 * 16, 13 * 16),
+        title,
+        place(rows, ROW_X, FIRST_ROW_Y, 300, VISIBLE_ROWS * ROW_HEIGHT),
+        scrollbar,
+        place(shown, ROW_X, 90 - TEXT_DROP),
+        place(input, 144, 80, 20 * 16, 2 * 16),
+        textAt(texts.get(...Text.Proceed), 224, 342),
+        place(await imageButton(context, Buttons.Cancel, texts.get(...TITLES[mode]), back), Buttons.Cancel.x, Buttons.Cancel.y),
+        place(await imageButton(context, Buttons.Accept, texts.get(...Text.Proceed), confirm), Buttons.Accept.x, Buttons.Accept.y),
       ),
     );
-    input.focus();
+    input.focus({ preventScroll: true });
     input.setSelectionRange(input.value.length, input.value.length);
   },
 };
