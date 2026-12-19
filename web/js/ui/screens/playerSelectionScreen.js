@@ -3,7 +3,8 @@
  * Original owners: game/ui/PlayerSelection.c, PlayerProfileActions.c (PlayerProfileOpenSelection,
  * PlayerProfileLoadClicked, PlayerProfileOpenMenu, PlayerSelectionConfirmDelete).
  */
-import { el, render, button } from "../dom.js";
+import { el, render, button, place } from "../dom.js";
+import { listScrollbar } from "../scrollbar.js";
 import { ListView } from "../listView.js";
 import { askPopup, tellPopup, Popup } from "../popups.js";
 import { MenuImage, setMenuBackground } from "../menuImages.js";
@@ -18,6 +19,21 @@ const Text = Object.freeze({
   Title: [292, 3],
   Return: [292, 4],
 });
+
+/** Action buttons as [left, top, right, bottom] in game pixels: Create, Delete, Proceed, Return. */
+const ACTION_RECTS = Object.freeze([
+  [142, 332, 267, 357],
+  [276, 332, 406, 357],
+  [418, 332, 498, 357],
+  [196, 362, 446, 387],
+]);
+/** Visible family rows (12 rows of 16 pixels from (160, 128)). */
+const VISIBLE_ROWS = 12;
+
+/** Places a button from a [left, top, right, bottom] rectangle. */
+function placeRect(element, [left, top, right, bottom]) {
+  return place(element, left, top, right - left, bottom - top);
+}
 
 /** Loads the chosen family's profile into the context (PlayerProfileLoadClicked). */
 async function selectFamily(context, name) {
@@ -73,21 +89,35 @@ export const playerSelectionScreen = {
       context.screens.show("player-selection");
     };
 
+    // UiProfileScreenDrawLive: outer panel 24 x 23 blocks at (128, 40), the title centred on it 18 pixels
+    // lower, the list on an inner panel of 20 x 13 blocks at (144, 120) and the scrollbar beside it.
+    const [create, remove, proceedButton, back] = [
+      button(texts.get(...Text.Create), () => context.screens.show("name-input")),
+      button(texts.get(...Text.Delete), deleteSelected),
+      button(texts.get(...Text.Proceed), () => proceed(context)),
+      button(texts.get(...Text.Return), () => context.screens.show("front-menu")),
+    ].map((action, index) => placeRect(action, ACTION_RECTS[index]));
+    const scrollbar = await listScrollbar(context, list, {
+      up: { x: 464, y: 120 },
+      down: { x: 464, y: 300 },
+      track: { x: 467, y: 146, widthBlocks: 2, heightBlocks: 10 },
+      thumb: { x: 472, y: 145 },
+      travel: 130,
+      rows: VISIBLE_ROWS,
+    });
     render(
       root,
       el(
         "div",
-        { class: "panel family-registry" },
-        el("h1", {}, texts.get(...Text.Title)),
-        list.element,
-        el(
-          "div",
-          { class: "button-row" },
-          button(texts.get(...Text.Create), () => context.screens.show("name-input")),
-          button(texts.get(...Text.Delete), deleteSelected),
-          button(texts.get(...Text.Proceed), () => proceed(context)),
-        ),
-        button(texts.get(...Text.Return), () => context.screens.show("front-menu")),
+        { class: "native-frame family-registry" },
+        place(el("div", { class: "panel" }), 128, 40, 384, 368),
+        place(el("h1", {}, texts.get(...Text.Title)), 128, 55, 384),
+        place(list.element, 144, 120, 320, 208),
+        scrollbar,
+        create,
+        remove,
+        proceedButton,
+        back,
       ),
     );
     list.element.focus();

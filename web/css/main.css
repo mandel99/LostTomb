@@ -305,20 +305,6 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 .game-textures .period-list button[aria-current="true"] { border-image-source: var(--ui-button-focus); }
 .game-textures .menu button .glyph-word,
 .game-textures .period-list button .glyph-word { margin-top: calc((3 - var(--headroom)) * var(--px, 1) * 1px); }
-/* Family registry (UiProfileScreenDrawLive): outer panel 24 x 23 blocks, title 18 pixels below its top,
-   list on an inner panel of 20 x 13 blocks 80 pixels down, action buttons under the list. */
-.game-textures .family-registry {
-  width: calc(384px * var(--px, 1));
-  height: calc(368px * var(--px, 1));
-  padding: 0;
-  gap: calc(6px * var(--px, 1));
-  align-items: center;
-}
-.game-textures .family-registry h1 { height: calc(58px * var(--px, 1)); margin: 0; display: flex; align-items: flex-end; justify-content: center; }
-.game-textures .family-registry .list-view { width: calc(320px * var(--px, 1)); height: calc(208px * var(--px, 1)); max-height: none; padding: calc(6px * var(--px, 1)) calc(8px * var(--px, 1)); }
-.game-textures .family-registry .button-row { flex-wrap: nowrap; gap: calc(10px * var(--px, 1)); width: calc(352px * var(--px, 1)); }
-.game-textures .family-registry > button { width: calc(250px * var(--px, 1)); }
-.game-textures .family-registry { align-self: start; margin-top: calc((100vh - 480px * var(--px, 1)) / 2 + 40px * var(--px, 1) - var(--gap)); }
 /* Family menu (WindowsStartupHostDrawMainMenu): outer panel of 24 x 21 blocks at (128, 40), the title
    centred 20 pixels below its top, five 225 x 25 framed buttons at (208, 128) one every 48 pixels. */
 .game-textures .family-menu {
@@ -386,3 +372,15 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 }
 .game-textures .painted:is(button, .scenario-picture) { background-origin: border-box; }
 .game-textures button.painted:is(:hover, :focus-visible, .selected) { background-image: var(--paint-hover, var(--paint)) !important; }
+/* Screens laid out in a native frame fill the window like their picture. */
+.menu-screen:has(> .native-frame) { padding: 0; }
+/* Family registry list: rows 16 pixels high from (160, 128) on the inner panel; no browser scrollbar. */
+.game-textures .native-frame .list-view {
+  padding: calc(8px * var(--px, 1)) 0 0 calc(16px * var(--px, 1));
+  overflow-y: auto;
+  scrollbar-width: none;
+  max-height: none;
+}
+.game-textures .native-frame .list-view li { height: calc(16px * var(--px, 1)); padding: 0; background: none; display: flex; align-items: flex-start; }
+.game-textures .native-frame .list-view li .glyph-word { margin-top: calc(-1px * var(--headroom) * var(--px, 1)); }
+.native-frame .scroll-thumb { image-rendering: pixelated; pointer-events: none; }
