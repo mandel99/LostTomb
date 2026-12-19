@@ -111,7 +111,8 @@ html, body {
 /* Name choices of a new family. */
 
 /* Logo screen. */
-.click-to-start { align-self: end; margin-bottom: 6vh; color: #fff8e0; font-size: 1.4rem; text-shadow: 0 0 6px #000; }
+/* Text drawn with the colour 0xffff over a dark font shows white. */
+.white-tint { filter: brightness(0) invert(1); }
 .fullscreen-video { width: 100%; height: 100%; object-fit: contain; background: #000; }
 
 /* Loading screen (StartupAssetSetup, DrawLoadingStatusText): black window, 640x480 stage picture in the
