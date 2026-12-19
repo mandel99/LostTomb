@@ -33,7 +33,7 @@ export const frontMenuScreen = {
       root,
       el(
         "nav",
-        { class: "panel menu" },
+        { class: "panel menu bare" },
         // Action 0: family registry; a pending "continue campaign" is cleared.
         button(label(0), () => {
           context.continueCampaignPending = false;

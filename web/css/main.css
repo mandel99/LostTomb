@@ -188,25 +188,25 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 .game-textures dialog.message-box,
 .game-textures dialog.options-dialog {
   background: none;
-  border: 16px solid transparent;
-  border-image: var(--ui-outer-panel) 16 fill / 16px round;
+  border: calc(16px * var(--px, 1)) solid transparent;
+  border-image: var(--ui-outer-panel) 16 fill / calc(16px * var(--px, 1)) round;
 }
 .game-textures .list-view,
 .game-textures .briefing-text,
 .game-textures .scenario-details,
 .game-textures .panel input[type="text"] {
   background: none;
-  border: 16px solid transparent;
-  border-image: var(--ui-inner-panel) 16 fill / 16px round;
+  border: calc(16px * var(--px, 1)) solid transparent;
+  border-image: var(--ui-inner-panel) 16 fill / calc(16px * var(--px, 1)) round;
 }
 .game-textures .panel button,
 .game-textures dialog button {
-  min-height: 25px;
+  min-height: calc(25px * var(--px, 1));
   padding: 0.25em 1em;
   background: none;
   border: 0 solid transparent;
-  border-width: 0 16px;
-  border-image: var(--ui-button) 0 16 fill / 0 16px stretch;
+  border-width: 0 calc(16px * var(--px, 1));
+  border-image: var(--ui-button) 0 16 fill / 0 calc(16px * var(--px, 1)) stretch;
   color: var(--ink);
 }
 .game-textures .panel button:hover,
@@ -220,13 +220,96 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 }
 .game-textures .panel button:active { border-style: solid; filter: brightness(0.92); }
 .game-textures .list-view li[aria-selected="true"] { background: rgb(90 55 20 / 0.55); color: #fff8e0; }
-.game-textures .scenario-picture { border: 16px solid transparent; border-image: var(--ui-border) 16 / 16px round; }
+.game-textures .scenario-picture { border: calc(16px * var(--px, 1)) solid transparent; border-image: var(--ui-border) 16 / calc(16px * var(--px, 1)) round; }
 .game-textures .menu-dropdown > div,
 .game-textures .topbar,
 .game-textures .sidebar {
   background: none;
-  border: 16px solid transparent;
-  border-image: var(--ui-outer-panel) 16 fill / 16px round;
+  border: calc(16px * var(--px, 1)) solid transparent;
+  border-image: var(--ui-outer-panel) 16 fill / calc(16px * var(--px, 1)) round;
 }
 .game-textures .scenario-details .briefing-text { border: 0; border-image: none; }
 .game-textures .list-view li:hover { background: rgb(255 240 200 / 0.25); }
+/* Words drawn with the game fonts (js/ui/gameFont.js), scaled with the menu pictures. */
+.glyph-word {
+  width: calc(var(--w) * var(--px, 1) * 1px);
+  height: calc(var(--h) * var(--px, 1) * 1px);
+  margin-right: calc(var(--space) * var(--px, 1) * 1px);
+  image-rendering: pixelated;
+  vertical-align: middle;
+}
+/* Front menu: the original draws its buttons straight over the picture, without a panel. */
+.game-textures .panel.bare { background: none; border: 0; border-image: none; width: calc(256px * var(--px, 1)); }
+/* Large labels are 25 game pixels high (LargeLabelDrawAnimated); words are centred on them. */
+.game-textures .panel button,
+.game-textures dialog button {
+  height: calc(25px * var(--px, 1));
+  min-height: 0;
+  padding-block: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+/* Front menu geometry (frontMenuRects): first button 100 game pixels below the top of the 640x480
+   picture, one button every 40 pixels. */
+.game-textures .panel.bare {
+  align-self: start;
+  margin-top: calc((100vh - 480px * var(--px, 1)) / 2 + 100px * var(--px, 1) - var(--gap));
+  gap: calc(15px * var(--px, 1));
+  padding: 0;
+}
+/* Label text (MenuDrawCenteredRect with dy 6, glyphs raised 3): letters start 3 game pixels below the
+   label top; the word pictures carry `--headroom` pixels of space for accents above the letters. */
+.game-textures .panel button,
+.game-textures dialog button { align-items: flex-start; }
+.game-textures .panel button .glyph-word,
+.game-textures dialog button .glyph-word { margin-top: calc((3 - var(--headroom)) * var(--px, 1) * 1px); }
+.game-textures .panel button,
+.game-textures dialog button { flex-wrap: nowrap; white-space: nowrap; }
+.game-textures .button-row > * { flex: 1 1 auto; }
+/* List rows are 16 game pixels apart, white text on the inner panel (player list, file lists). */
+.game-textures .list-view li { padding: 0 calc(4px * var(--px, 1)); height: calc(16px * var(--px, 1)); display: flex; align-items: center; }
+/* Ordinary buttons are framed rectangles over the panel (MenuDrawBorderRect, button border tiles);
+   menus and campaign period rows use large labels instead (LargeLabelDrawAnimated). */
+.game-textures .panel button,
+.game-textures dialog button {
+  border: 0;
+  border-image: var(--ui-border) 16 / calc(16px * var(--px, 1)) / 0 round;
+  height: calc(26px * var(--px, 1));
+  padding-inline: calc(8px * var(--px, 1));
+}
+.game-textures .panel button:hover,
+.game-textures .panel button:focus-visible,
+.game-textures .panel button.selected,
+.game-textures dialog button:hover { border-image-source: var(--ui-border-selected); }
+.game-textures .panel button .glyph-word,
+.game-textures dialog button .glyph-word { margin-top: calc((7 - 3 - var(--headroom)) * var(--px, 1) * 1px); }
+.game-textures .menu button,
+.game-textures .period-list button {
+  border-image: var(--ui-button) 0 16 fill / 0 calc(16px * var(--px, 1)) stretch;
+  border-width: 0 calc(16px * var(--px, 1));
+  border-style: solid;
+  height: calc(25px * var(--px, 1));
+}
+.game-textures .menu button:hover,
+.game-textures .menu button:focus-visible,
+.game-textures .period-list button:hover,
+.game-textures .period-list button[aria-current="true"] { border-image-source: var(--ui-button-focus); }
+.game-textures .menu button .glyph-word,
+.game-textures .period-list button .glyph-word { margin-top: calc((3 - var(--headroom)) * var(--px, 1) * 1px); }
+/* Family registry (UiProfileScreenDrawLive): outer panel 24 x 23 blocks, title 18 pixels below its top,
+   list on an inner panel of 20 x 13 blocks 80 pixels down, action buttons under the list. */
+.game-textures .family-registry {
+  width: calc(384px * var(--px, 1));
+  height: calc(368px * var(--px, 1));
+  padding: 0;
+  gap: calc(6px * var(--px, 1));
+  align-items: center;
+}
+.game-textures .family-registry h1 { height: calc(58px * var(--px, 1)); margin: 0; display: flex; align-items: flex-end; justify-content: center; }
+.game-textures .family-registry .list-view { width: calc(320px * var(--px, 1)); height: calc(208px * var(--px, 1)); max-height: none; padding: calc(6px * var(--px, 1)) calc(8px * var(--px, 1)); }
+.game-textures .family-registry .button-row { flex-wrap: nowrap; gap: calc(10px * var(--px, 1)); width: calc(352px * var(--px, 1)); }
+.game-textures .family-registry > button { width: calc(250px * var(--px, 1)); }
+.game-textures .family-registry { align-self: start; margin-top: calc((100vh - 480px * var(--px, 1)) / 2 + 40px * var(--px, 1) - var(--gap)); }

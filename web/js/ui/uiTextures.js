@@ -5,6 +5,7 @@
  * responsive while the look comes from the game files.
  */
 import { locateTagImage } from "../core/startup.js";
+import { GameFonts, useGameFonts } from "./gameFont.js";
 
 /** Game image tags of the interface pieces (ImageGroups.h). */
 const ImageTag = Object.freeze({
@@ -95,4 +96,24 @@ export async function applyUiTextures(context) {
     }
   }
   root.classList.add("game-textures");
+  trackUiScale();
+  context.fonts ??= new GameFonts(context);
+  context.fontObserver ??= useGameFonts(document.body, context.fonts);
+}
+
+/** Native size of the menu pictures the interface is laid over. */
+const MENU_WIDTH = 640;
+const MENU_HEIGHT = 480;
+
+/**
+ * Keeps `--px` (one game pixel in CSS pixels) equal to the scale of the menu pictures, which fill the
+ * window like `background-size: contain`, so textures and glyphs grow together with the backgrounds.
+ */
+function trackUiScale() {
+  const update = () => {
+    const scale = Math.min(innerWidth / MENU_WIDTH, innerHeight / MENU_HEIGHT);
+    document.documentElement.style.setProperty("--px", String(Math.max(0.5, scale)));
+  };
+  update();
+  addEventListener("resize", update);
 }

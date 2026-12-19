@@ -1,0 +1,239 @@
+/**
+ * Game fonts for the HTML interface. The original draws every text with bitmap glyphs from the
+ * sprite libraries (game/ui/BitmapFont.c: BitmapTextDrawNative, BitmapFontDrawGlyph). Here each word is
+ * drawn once into a small picture; words stay separate inline images, so the browser still wraps
+ * lines and the layout stays responsive. The text itself is kept as the element's accessible name.
+ */
+import { locateTagImage } from "../core/startup.js";
+
+/** Font image tags (ImageGroups.h). */
+export const GameFont = Object.freeze({
+  Small: 634,
+  Black: 635,
+  Green: 636,
+  White: 637,
+  Red: 638,
+  Title: 640,
+  Heading: 641,
+});
+
+/** Space width, extra gap after each glyph and baseline per font (BitmapTextDrawNative). */
+const FONT_METRICS = Object.freeze({
+  [GameFont.Title]: { space: 8, gap: 0, baseline: 23 },
+  [GameFont.Heading]: { space: 8, gap: 0, baseline: 24 },
+  [GameFont.Small]: { space: 4, gap: 1, baseline: 9 },
+});
+const DEFAULT_METRICS = Object.freeze({ space: 6, gap: 0, baseline: 11 });
+
+/** First character code of the glyph table below. */
+const FIRST_PRINTABLE = 32;
+/** Characters from this code on may carry an accent above the baseline. */
+const FIRST_ACCENTED = 128;
+/** Accented character drawn without the accent shift (ç; BitmapFontDrawGlyph tests its index 199). */
+const UNSHIFTED_ACCENTED = new Set([231]);
+
+/** Glyph number (1-based, 0 = none) of each Windows-1252 byte from 32 to 255 (the game's glyph map). */
+const GLYPHS = Uint8Array.from([
+  0, 63, 64, 0, 0, 65, 0, 74, 67, 68, 66, 70, 78, 69, 79, 77,
+  62, 53, 54, 55, 56, 57, 58, 59, 60, 61, 72, 73, 0, 71, 0, 75,
+  0, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41,
+  42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 0, 99, 0, 0, 80,
+  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+  16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 0, 0, 0, 0, 0,
+  101, 97, 86, 84, 81, 83, 1, 103, 129, 85, 87, 89, 110, 93, 105, 27,
+  106, 103, 109, 96, 93, 95, 100, 99, 25, 123, 107, 0, 111, 0, 0, 0,
+  82, 127, 94, 98, 102, 108, 1, 15, 128, 0, 0, 0, 0, 0, 0, 0,
+  130, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 128,
+  114, 112, 113, 113, 105, 131, 109, 101, 116, 106, 115, 115, 119, 117, 118, 118,
+  0, 108, 122, 120, 121, 121, 123, 0, 132, 126, 124, 125, 107, 51, 0, 104,
+  83, 82, 84, 81, 81, 133, 103, 101, 87, 86, 88, 85, 91, 90, 92, 89,
+  0, 102, 95, 94, 96, 96, 93, 0, 134, 99, 98, 100, 97, 25, 0, 25,
+]);
+
+/** Windows-1252 byte of a character (the game texts are Windows-1252). */
+const CP1252 = (() => {
+  const map = new Map();
+  const decoder = new TextDecoder("windows-1252");
+  for (let byte = FIRST_PRINTABLE; byte < 256; byte++) map.set(decoder.decode(Uint8Array.of(byte)), byte);
+  return map;
+})();
+
+/** Glyph number of a character, or 0 when the font has none. "_" is drawn as a space like in the game. */
+export function glyphOf(character) {
+  const byte = CP1252.get(character) ?? 0;
+  return byte >= FIRST_PRINTABLE ? GLYPHS[byte - FIRST_PRINTABLE] : 0;
+}
+
+/** Splits a text into words; "_" and "#" separate words like spaces (BitmapTextDrawNative). */
+export function splitWords(text) {
+  return text.replace(/[_#]/g, " ").split(/\s+/).filter(Boolean);
+}
+
+/** Renders words with the game's bitmap fonts and caches the pictures. */
+export class GameFonts {
+  #context;
+  #fonts = new Map();
+  #words = new Map();
+
+  constructor(context) {
+    this.#context = context;
+  }
+
+  /** Loads the glyph images of a font once; returns null when the font tag is not loaded. */
+  async #font(tag) {
+    if (!this.#fonts.has(tag)) {
+      this.#fonts.set(tag, (async () => {
+        const first = locateTagImage(this.#context.imageTags, tag);
+        if (!first) return null;
+        const metrics = FONT_METRICS[tag] ?? DEFAULT_METRICS;
+        const glyphs = new Map();
+        let headroom = 0;
+        let height = 0;
+        for (const glyph of new Set(GLYPHS)) {
+          if (glyph === 0) continue;
+          try {
+            const image = await this.#context.sprites.decode(first.library, first.imageIndex + glyph - 1);
+            glyphs.set(glyph, image);
+            height = Math.max(height, image.height);
+          } catch {
+            // A glyph outside the font simply stays undrawn.
+          }
+        }
+        for (let byte = FIRST_ACCENTED; byte < 256; byte++) {
+          const image = glyphs.get(GLYPHS[byte - FIRST_PRINTABLE]);
+          if (image && !UNSHIFTED_ACCENTED.has(byte)) headroom = Math.max(headroom, image.height - metrics.baseline);
+        }
+        return { metrics, glyphs, headroom, height: headroom + height };
+      })());
+    }
+    return this.#fonts.get(tag);
+  }
+
+  /** Space width of a font in game pixels. */
+  async spaceWidth(tag) {
+    return (await this.#font(tag))?.metrics.space ?? DEFAULT_METRICS.space;
+  }
+
+  /**
+   * Draws one word and returns { url, width, height } in game pixels, or null when the font is
+   * missing. Accented capitals rise above the line by their height over the baseline.
+   */
+  async word(text, tag) {
+    const key = `${tag}:${text}`;
+    if (!this.#words.has(key)) {
+      this.#words.set(key, (async () => {
+        const font = await this.#font(tag);
+        if (!font) return null;
+        const placed = [];
+        let x = 0;
+        for (const character of text) {
+          const byte = CP1252.get(character) ?? 0;
+          const image = font.glyphs.get(glyphOf(character));
+          if (!image) {
+            x += font.metrics.space;
+            continue;
+          }
+          const accent = byte >= FIRST_ACCENTED && !UNSHIFTED_ACCENTED.has(byte) ? Math.max(0, image.height - font.metrics.baseline) : 0;
+          placed.push({ image, x, y: font.headroom - accent });
+          x += image.width + font.metrics.gap;
+        }
+        const width = Math.max(1, x);
+        const canvas = new OffscreenCanvas(width, font.height);
+        const graphics = canvas.getContext("2d");
+        for (const { image, x: left, y } of placed) {
+          const bitmap = await createImageBitmap(new ImageData(image.data, image.width, image.height));
+          graphics.drawImage(bitmap, left, y);
+        }
+        const url = URL.createObjectURL(await canvas.convertToBlob({ type: "image/png" }));
+        return { url, width, height: font.height, headroom: font.headroom };
+      })());
+    }
+    return this.#words.get(key);
+  }
+
+  /** Replaces an element's text with word pictures; the text stays as its accessible name. */
+  async render(element, text, tag) {
+    const words = splitWords(text);
+    const pictures = await Promise.all(words.map((word) => this.word(word, tag)));
+    if (pictures.some((picture) => !picture)) return false;
+    const space = await this.spaceWidth(tag);
+    element.dataset.gameText = text;
+    element.setAttribute("aria-label", text);
+    element.replaceChildren(
+      ...pictures.map(({ url, width, height, headroom }, index) => {
+        const image = document.createElement("img");
+        image.className = "glyph-word";
+        image.src = url;
+        image.alt = "";
+        image.style.setProperty("--w", width);
+        image.style.setProperty("--h", height);
+        image.style.setProperty("--headroom", headroom);
+        image.style.setProperty("--space", index < pictures.length - 1 ? space : 0);
+        return image;
+      }),
+    );
+    return true;
+  }
+}
+
+/** Default font of an element (title, heading or body text), unless it names one in data-font. */
+function fontOf(element) {
+  if (element.dataset.font) return GameFont[element.dataset.font] ?? GameFont.Black;
+  if (element.closest(".list-view")) return GameFont.White;
+  if (element.tagName === "H1") return GameFont.Title;
+  if (element.tagName === "H2") return GameFont.Heading;
+  return GameFont.Black;
+}
+
+/** Elements whose text is drawn with game fonts. */
+const TEXT_SELECTOR = "h1, h2, h3, p, li, button, label, th, td, summary, output, span, a, legend, dt, dd";
+
+/** True for an element that holds only text (no child elements). */
+function isTextLeaf(element) {
+  return element.children.length === 0 && element.textContent.trim() !== "";
+}
+
+/**
+ * Draws all text inside `root` with game fonts and keeps it updated when screens change their text.
+ * Inputs, text areas and options keep the browser font, so typing stays native.
+ */
+export function useGameFonts(root, fonts) {
+  const pending = new Set();
+  let scheduled = false;
+
+  /** Queues every text element inside a node. */
+  const collect = (node) => {
+    if (node.nodeType === Node.TEXT_NODE) node = node.parentElement;
+    if (!(node instanceof Element)) return;
+    const candidates = node.matches(TEXT_SELECTOR) ? [node, ...node.querySelectorAll(TEXT_SELECTOR)] : node.querySelectorAll(TEXT_SELECTOR);
+    for (const element of candidates) if (isTextLeaf(element) && !element.closest("[data-native-font]")) pending.add(element);
+  };
+
+  /** Renders the queued elements once per frame. */
+  const flush = () => {
+    scheduled = false;
+    const elements = [...pending];
+    pending.clear();
+    for (const element of elements) {
+      if (isTextLeaf(element)) fonts.render(element, element.textContent.trim(), fontOf(element));
+    }
+  };
+
+  const observer = new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      if (mutation.type === "characterData") collect(mutation.target);
+      else {
+        collect(mutation.target);
+        mutation.addedNodes.forEach(collect);
+      }
+    }
+    if (pending.size && !scheduled) {
+      scheduled = true;
+      requestAnimationFrame(flush);
+    }
+  });
+  observer.observe(root, { childList: true, characterData: true, subtree: true });
+  collect(root);
+  flush();
+  return observer;
+}
