@@ -31,19 +31,29 @@ export class MapCanvas {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.camera = { x: 0, y: 0 };
+    this.observer = new ResizeObserver(() => this.resize());
+    this.observer.observe(canvas);
+    this.resize();
   }
 
-  /** Matches the canvas bitmap to its CSS size. */
+  /** Matches the canvas bitmap to its CSS size and the screen's pixel density. */
   resize() {
-    this.canvas.width = this.canvas.clientWidth;
-    this.canvas.height = this.canvas.clientHeight;
+    const scale = window.devicePixelRatio || 1;
+    this.canvas.width = Math.round(this.canvas.clientWidth * scale);
+    this.canvas.height = Math.round(this.canvas.clientHeight * scale);
+    this.ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  }
+
+  /** Stops watching the canvas size (call when the city screen closes). */
+  dispose() {
+    this.observer.disconnect();
   }
 
   /** Draws every tile of the map as a placeholder diamond. */
   draw(state) {
     const { ctx, camera } = this;
     const { width, height } = state.map;
-    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.clearRect(0, 0, this.canvas.clientWidth, this.canvas.clientHeight);
     ctx.strokeStyle = "#6b5a3a";
     for (let y = 0; y < height; y++) {
       for (let x = 0; x < width; x++) {

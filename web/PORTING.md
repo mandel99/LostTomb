@@ -16,6 +16,19 @@ Cíl: hratelný LostTomb v prohlížeči. Zachovává herní logiku C rekonstruk
   `state`. Díky tomu jde testovat v Node (`npm test`).
 - Žádné globální proměnné; sdílený stav jde přes `context` / `state`.
 
+## Responzivní UI (ne hitboxy)
+
+- Z C UI kódu se přebírá jen **logika**: jaké akce okno nabízí, kdy je
+  tlačítko aktivní, jaký text/hodnotu ukazuje. Nepřebírají se pixelové
+  souřadnice, obdélníky tlačítek, ruční hit-testy ani pevné 640×480/1024×768.
+- Ovládací prvky jsou sémantické HTML (`<button>`, `<input type=range>`,
+  `<select>`, `<dialog>`, seznamy); klik, fokus a klávesnice řeší prohlížeč.
+- Rozložení přes CSS grid/flex, velikosti přes `clamp()`/`rem`; musí fungovat
+  od úzkého okna po širokoúhlý monitor (`@media` pro úzké obrazovky).
+- Canvas mapy sleduje velikost svého prvku (`ResizeObserver`) a ostří na
+  `devicePixelRatio`. Hit-test zůstává jen na mapě (dlaždice pod kurzorem).
+- Originální grafika (rámy, ikony) se smí použít jako vzhled, ne jako layout.
+
 ## Struktura
 
 | Složka | Obsah | C předloha |
@@ -41,6 +54,7 @@ Přelož do JS modulu web/js/<cesta>.js tyto C funkce: <jména> z <C soubory>.
 Pravidla: web/PORTING.md. Čti jen uvedená těla funkcí (rg -n, ohraničené výřezy).
 Zachovej logiku, ne paměťový layout: struktury -> objekty, pole -> pole/TypedArray,
 globály -> pole na `state`. Každá funkce: JSDoc 1-2 věty. Bez externích knihoven.
+UI: přenes jen akce/stavy, ne souřadnice a hit-testy; layout = HTML + CSS grid/flex.
 Přidej test do web/tests/<modul>.test.js. Spusť `npm test` ve web/.
 Vrať: změněné soubory, počet funkcí, výsledek testů, nejasnosti (max 10 řádků).
 ```
