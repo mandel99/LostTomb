@@ -184,10 +184,7 @@ export const campaignMenuScreen = {
         footer,
       ),
     );
-    root.addEventListener("contextmenu", (event) => {
-      event.preventDefault();
-      context.screens.show("main-menu");
-    });
+    context.screens.setBack(() => context.screens.show("main-menu"));
     await select(Math.min(menu.selectedPeriod, PERIOD_COUNT - 1));
   },
 };

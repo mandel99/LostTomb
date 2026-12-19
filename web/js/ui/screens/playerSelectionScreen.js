@@ -123,14 +123,7 @@ export const playerSelectionScreen = {
     list.element.focus();
 
     // A right click returns to the front menu, as in the original dispatcher.
-    root.oncontextmenu = (event) => {
-      event.preventDefault();
-      context.screens.show("front-menu");
-    };
+    context.screens.setBack(() => context.screens.show("front-menu"));
   },
 
-  /** Removes the right-click handler. */
-  unmount() {
-    document.querySelector('[data-screen="player-selection"]').oncontextmenu = null;
-  },
 };

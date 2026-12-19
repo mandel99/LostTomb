@@ -2,15 +2,53 @@
  * Switches between screens. Each screen owns one <section data-screen="name">;
  * sections not present in index.html are created on first use.
  * A screen module exports `{ name, className?, mount(root, context, params), unmount?() }`.
+ *
+ * Step back: a screen registers its back action with `setBack` while it is shown. The original
+ * takes the right mouse button for it; here the right button, Escape and the phone's back gesture
+ * (browser history) all run it. An open popup is cancelled first.
  */
 export class ScreenManager {
   #screens = new Map();
   #current = null;
   #context;
+  #back = null;
 
   /** `context` is passed to every screen (game folder, texts, sprites, profile...). */
   constructor(context) {
     this.#context = context;
+    addEventListener("contextmenu", (event) => {
+      if (event.target.closest?.("input, textarea")) return;
+      event.preventDefault();
+      // A long press on a touch screen also opens the context menu; only the mouse's right button steps back.
+      if (event.pointerType && event.pointerType !== "mouse") return;
+      this.back();
+    });
+    addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      this.back();
+    });
+    // The page keeps one history entry of its own, so a phone's back gesture stays in the game.
+    history.pushState({ game: true }, "");
+    addEventListener("popstate", () => {
+      history.pushState({ game: true }, "");
+      this.back();
+    });
+  }
+
+  /** Sets the action that steps back from the current screen (null: none). */
+  setBack(action) {
+    this.#back = action;
+  }
+
+  /** Steps back: cancels an open popup, or runs the current screen's back action. */
+  back() {
+    const dialog = document.querySelector("dialog[open]");
+    if (dialog) {
+      dialog.close("");
+      return;
+    }
+    this.#back?.();
   }
 
   /** Name of the visible screen. */
@@ -32,6 +70,7 @@ export class ScreenManager {
       this.#sectionOf(this.#current).hidden = true;
     }
     this.#current = next;
+    this.#back = null;
     const root = this.#sectionOf(next);
     root.hidden = false;
     await next.mount(root, this.#context, params);

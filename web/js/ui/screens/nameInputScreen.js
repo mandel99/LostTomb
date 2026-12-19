@@ -78,5 +78,7 @@ export const nameInputScreen = {
     );
     render(root, form);
     input.focus();
+    // Back (the cancel button's action) returns to the family registry.
+    context.screens.setBack(() => context.screens.show("player-selection"));
   },
 };

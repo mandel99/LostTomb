@@ -79,6 +79,8 @@ export const familyMenuScreen = {
       [true, Text.CustomMissions, () => context.screens.show("map-selection", { list: "custom", returnTo: "main-menu" })],
       [true, Text.ReturnToRegistry, () => context.screens.show("player-selection")],
     ];
+    // Right button: back to the family registry (WindowMainMenu input).
+    context.screens.setBack(() => context.screens.show("player-selection"));
     render(
       root,
       el(

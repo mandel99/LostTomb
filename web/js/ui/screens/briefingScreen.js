@@ -44,6 +44,8 @@ export const briefingScreen = {
     const message = messages.get(messageId);
 
     /** Starts the mission of the run (city screen with the campaign mission). */
+    // The back image button (campaignBack) returns to the campaign menu; every back action does too.
+    context.screens.setBack(() => context.screens.show("campaign-menu"));
     const begin = () => context.screens.show("city", { missionIndex: run.missionId, isReplay: run.isReplay, campaignLink: run.link });
 
     render(

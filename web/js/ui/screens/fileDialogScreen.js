@@ -41,6 +41,7 @@ export const fileDialogScreen = {
     const input = el("input", { type: "text", autocomplete: "off", value: context.lastSaveName ?? "" });
     const message = el("p", { class: "status", role: "status" });
     const back = () => context.screens.show(returnTo);
+    context.screens.setBack(back);
 
     /** Confirms the typed name like FileDialogConfirm. */
     const confirm = async () => {

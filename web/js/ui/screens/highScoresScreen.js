@@ -67,11 +67,7 @@ export const highScoresScreen = {
       root,
       el("div", { class: "panel wide" }, el("h1", {}, texts.get(...Text.Title)), el("div", { class: "scroll" }, table), button(texts.get(...CommonText.Ok), back)),
     );
-    root.oncontextmenu = (event) => (event.preventDefault(), back());
+    context.screens.setBack(back);
   },
 
-  /** Removes the right-click handler. */
-  unmount() {
-    document.querySelector('[data-screen="high-scores"]').oncontextmenu = null;
-  },
 };
