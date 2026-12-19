@@ -1602,9 +1602,14 @@ int32_t WindowsMissionRuntimeGameFrame(
         .externalPixels=&r->externalPixels,.bitmapNameScratch=r->bitmapName};
     h->gameImageDraw=&r->imageDraw;
     const CityMessageScenarioReset *const messages=MissionSceneMessages(r->scene);
+    WindowsCityMessages *const cityMessages=r->simulation!=NULL?
+        WindowsSimulationCityMessages(r->simulation):NULL;
+    /* 0x0051F680 enables the go-to-problem button from E951D8, the shared
+       special-message flag and problem count, not from E950D4. */
     const WindowsCityUiScene uiScene={saved,view,
         MissionSceneBuildMenu(r->scene),MissionSceneCurrentOverlay(r->scene),
-        messages->messagesUsed,messages->countProblem,&r->tint,r->scene,&r->renderer.text,
+        messages->messagesUsed,cityMessages!=NULL?
+            (const int32_t *)(const void *)&cityMessages->specialPresent:messages->countProblem,&r->tint,r->scene,&r->renderer.text,
         WindowsSimulationMinimapDirty(r->simulation),
         &r->selectedWalkerX,&r->selectedWalkerY,&r->gamePaused,
         &r->constructionRoyalTomb,WindowsSimulationUndoReady(r->simulation),
