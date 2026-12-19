@@ -1,0 +1,10 @@
+{
+  "name": "losttomb-web",
+  "private": true,
+  "type": "module",
+  "description": "Browser port of LostTomb in plain ES modules. No dependencies.",
+  "scripts": {
+    "test": "node --test tests/",
+    "serve": "python -m http.server 8080"
+  }
+}
