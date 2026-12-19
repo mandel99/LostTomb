@@ -11,6 +11,7 @@
 #include "walker/WalkerMotionIds.h"
 #include "building/BuildingTypeIds.h"
 #include "platform/WindowsTimedWindow.h"
+#include "platform/WindowsNativeCells.h"
 #include "ui/WindowIds.h"
 #include "platform/WindowsGameInput.h"
 #include "building/BuildingStateIds.h"
@@ -371,7 +372,6 @@ typedef struct SimulationRuntimeGlobals {
     uint8_t autosaveDone;         /* 0x00E3908C */
     int32_t undoReady;            /* 0x00BC968C */
     uint32_t eventPopup;          /* 0x00E950DC */
-    int32_t serviceDecayCounter; /* 0x00BCA344 */
     uint8_t tombMaterialRequests[4]; /* 0x006F936C/6F5694/6DEA2C/6E91D4 */
     int32_t mapWidth, mapHeight; /* 0x00BCA2D0/0x00BCA2D4 */
     int32_t wellCount, wellIndex; /* 0x0078D7F0/0x0078D7F4 when not saved */
@@ -379,7 +379,6 @@ typedef struct SimulationRuntimeGlobals {
     uint32_t fireSpreadDirection; /* 0x0078D808, not in a saved chunk */
     int32_t highestWalker;         /* 0x00BCD5F0, rebuilt from the walker table */
     uint8_t farmSchedule[10];      /* 0x00BCA350 */
-    int32_t criminalTick;          /* 0x00978D80 when not saved */
     int32_t menuItemCounts[TutorialMenuButtonCount]; /* 0x006FDC58 */
     uint32_t tileRows, tileColumns; /* 0x00BC9738/0x00BC973C */
     uint32_t searchTile;           /* ring actor search cursor */
@@ -459,6 +458,11 @@ typedef struct SimulationRuntimeGlobals {
     uint32_t mathBypass;                /* 0x012663C0 */
     int32_t mathErrno;                  /* 0x01266430 */
 } SimulationRuntimeGlobals;
+
+/* 0x00BCA344 (service visit decay days) and 0x00978D80 (criminal tick) are
+   process globals that only their own step reads and writes: no load, new
+   game or mission start resets them, so they keep counting across missions. */
+static int32_t serviceDecayCounter, criminalTick;
 
 struct WindowsSimulation {
     WindowsStartupHost *host;
@@ -5075,7 +5079,7 @@ static void Bind(WindowsSimulation *s)
             .highestBuilding=s->lifecycle.highestBuildingId,
             .houseModels=s->host->houseModels,
             .players=players,.currentPlayer=currentPlayer,
-            .tick=&s->g.criminalTick,
+            .tick=&criminalTick,
             /* 0x00E20768 is the selected text pointer; 0x00E38EA8 the mission id. */
             .scenario=(const uint8_t *const *)(const void *)&s->host->textSelection.current,
             .robberWarning=&s->host->settings.missionId,
@@ -5394,7 +5398,7 @@ static void Bind(WindowsSimulation *s)
         .mapOrigin=&geometry->gridStart};
     s->migration.displaced=&s->displaced;
     s->serviceDecay=(ServiceVisitDecayState){
-        .grid=v->serviceVisits,.counter=&s->g.serviceDecayCounter,
+        .grid=v->serviceVisits,.counter=&serviceDecayCounter,
         .rowCount=geometry->height,.rowOffsets=surface->rowStartOffset,
         .rowStart=surface->rowXStart,.rowEnd=surface->rowXEnd};
     s->yearlyImportsTotal=(uint32_t *)Saved(s, ChunkIndustryActive) + GameMeat;
@@ -5587,6 +5591,10 @@ WindowsSimulation *WindowsSimulationCreate(WindowsStartupHost *host,
     s->scene = scene;
     s->saved = MissionSceneStorage(scene);
     s->g.currentEventIndex = -1;
+    WindowsNativeCellRegister(0x00BCA344u, &serviceDecayCounter, 4,
+        "simulation.serviceDecayCounter");
+    WindowsNativeCellRegister(0x00978D80u, &criminalTick, 4,
+        "simulation.criminalTick");
     Bind(s);
     if (!BoundOk(s)) {
         free(s);

@@ -406,7 +406,8 @@ def read_records(path: Path) -> dict:
 # lockstep run must start from: the CRT rand() seed 0x00604950 and the game
 # generator 0x00D3B364 with its pool 0x00D3B1C8/index 0x00D3B1C4.
 ADOPT_CELLS = {"scene.crtRandom", "host.gameRandom", "host.gameRandomPool",
-               "host.gameRandomPoolIndex"}
+               "host.gameRandomPoolIndex", "simulation.serviceDecayCounter",
+               "simulation.criminalTick"}
 
 
 def adopt_cells(original, images: Path, name: str, keep=("ChunkPlayerNames",),
