@@ -421,6 +421,66 @@
       "status": "harness artifact",
       "window": "city view (floodplain)",
       "note": "2026-12-18: after the eventfire step the original showed grown floodplain edge sprites (FloodplainEdge offsets 37/43) where LostTomb kept 36/42. The step had written day 15 and tick 50, skipping half a month. Over 18 months of plain ticking in Men-nefer the image ids 0x00B7482C, terrain 0x00AF598C and fertility 0x00A5D4CC match month by month, apart from two reads in the middle of a flood sweep that agree again by the next month. eventfire no longer moves the clock; it ticks a month instead, and the floodplain then matches."
+    },
+    {
+      "id": "campaign-chain-event-al-test",
+      "status": "fixed 9712ec6f",
+      "window": "WindowMessageDialog (5)",
+      "note": "2026-12-18: in campaign mission 9 LostTomb raised an extra Pharaoh request. EventsChainTarget tested the whole EAX of the linked-event query; the callers test AL only, and a linked event without the chain-only flag returns its address with AL cleared."
+    },
+    {
+      "id": "request-dialog-months-to-comply",
+      "status": "fixed 9712ec6f",
+      "window": "WindowMessageDialog (5)",
+      "note": "2026-12-18: the months-to-comply text was missing in request dialogs. The dialog bound a private copy instead of the message queue cells for month, year and the two message arguments."
+    },
+    {
+      "id": "message-amount-suffixes",
+      "status": "fixed 2258b220, 339e9463",
+      "window": "WindowMessageDialog (5)",
+      "note": "2026-12-18: an amount showed '25%' (mission 13) and a price change '7%' (mission 18). The suffixes are ' ' (0x0057C048) and ' Db' (0x005E03EC)."
+    },
+    {
+      "id": "topbar-after-windows",
+      "status": "fixed 341bee12",
+      "window": "top bar",
+      "note": "2026-12-18: under the message dialog LostTomb kept a stale date in the top bar (mission 27, event 17). 0x004D6B60 draws the top bar and message count after the advisor, message and cheat windows."
+    },
+    {
+      "id": "campaign-custom-flag-load",
+      "status": "fixed 6dfb4c70",
+      "window": "WindowMissionBriefing",
+      "note": "2026-12-18: campaign missions whose package carries the custom flag did not load in LostTomb; the custom-scenario test was removed from ReadState."
+    },
+    {
+      "id": "go-to-problem-button-flag",
+      "status": "fixed 5fd350da",
+      "window": "sidebar",
+      "note": "2026-12-19: after locust and request events (mission 40) the original enabled the go-to-problem button; LostTomb kept it disabled. 0x0051F680 tests E951D8 (special-message flag and problem count); the city UI read the message problem counter E950D4."
+    },
+    {
+      "id": "defeat-panel-delay",
+      "status": "open",
+      "window": "WindowDefeat (51)",
+      "note": "2026-12-18/19: after an invasion defeat (missions 11, 46) LostTomb shows the Defeat! panel at once; the original shows the night background first and its panel only some frames later (in mission 46 not within the captured frames). Not investigated."
+    },
+    {
+      "id": "hailstorm-fade-frame",
+      "status": "open",
+      "window": "building info (9)",
+      "note": "2026-12-19: mission 44 event 13: during the hailstorm transition the original city view was solid black and later solid white; LostTomb showed a grey and later a pale tinted city with the info window. It may be the captured fade phase; ScreenFade steps were not compared."
+    },
+    {
+      "id": "crime-wave-dust",
+      "status": "open",
+      "window": "city view",
+      "note": "2026-12-19: mission 40 event 5 (Crime Wave): LostTomb shows dust clouds above the tomb that the original does not show in the same frame. The dialog matches."
+    },
+    {
+      "id": "populated-city-drift",
+      "status": "open",
+      "window": "city simulation",
+      "note": "2026-12-18/19: populated campaign cities drift: population 460/446 (m23), farm fields (m25), 251/266 (m26), treasury and palace vault (m34), 618/671 (m42), fires and different dialogs (m50). In mission 51 building 15 (type 79) had fire risk 20 in the original and 200 in LostTomb before the first fired event, so the state already differs after the first unsynchronised ticks; the building later burnt to rubble only in LostTomb. Damage risk matched."
     }
   ],
   "matching": [
@@ -532,6 +592,7 @@
     "Frame-driven state: ChunkImages and ChunkBuildingDamage (tile animation) change every frame even while paused; the CRT rand() 0x00604950 advances in every city frame (GameFrameLive 0x004D6F7C). LostTomb logs its CRT seed at the tick start and the frame times its tick gives to srand 0x0056233E; the agent writes the seed before the original's tick and redirects srand to a queue of those values",
     "Frida listeners ignore nested hooks on their thread, and the agent runs native calls inside the wndproc listener, so lockstep handling is plain C in the agent's CModule",
     "Source scan for value fields whose commented native address lies in a saved chunk: build the list with the address map from SavedSceneNative.c; host fields in game/platform are the risky ones",
-    "drag X0 Y0 X1 Y1 STEPS: a left-button drag in both games (roads, areas); a click on land builds only while the game runs"
+    "drag X0 Y0 X1 Y1 STEPS: a left-button drag in both games (roads, areas); a click on land builds only while the game runs",
+    "Campaign event pass 2026-12-18/19: cells/one.sh ROW fires the first 24 events of campaign row ROW (invasions last, seeded batched ticks) and compares each dialog; rows 9..52 done, row 53 repeats row 52. Floodplain phase and walker positions differ by start timing and are not UI findings."
   ]
 }
