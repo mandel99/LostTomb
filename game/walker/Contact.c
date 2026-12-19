@@ -114,13 +114,15 @@ static void BeginPair(int32_t id,int32_t targetId,
             tx=(int16_t)targetX;ty=(int16_t)targetY;x=a->previousX;y=a->previousY;
         }else{tx=t->previousX;ty=t->previousY;x=a->previousX;y=a->previousY;}
     }else{tx=t->previousX;ty=t->previousY;x=a->previousX;y=a->previousY;}
-    direction=(uint8_t)MapGeneralDirection(x,y,tx,ty);a->direction=direction;
-    if((int8_t)direction>=8)a->direction=WalkerDirectionTop;
+    /* 0x004B1611: the fight's facing goes to the attack direction (+0x13),
+       the walking direction (+0x11) stays as it was. */
+    direction=(uint8_t)MapGeneralDirection(x,y,tx,ty);a->attackDirection=direction;
+    if((int8_t)direction>=8)a->attackDirection=0;
     state=t->actionState;
     if(state!=WalkerActionFighting){
         t->actionStateBeforeWait=state;t->actionState=WalkerActionFighting;t->combatDelay=0;
-        direction=(uint8_t)(a->direction+4u);t->direction=direction;
-        if((int8_t)direction>=8)t->direction=(uint8_t)(direction-8u);
+        direction=(uint8_t)(a->attackDirection+4u);t->attackDirection=direction;
+        if((int8_t)direction>=8)t->attackDirection=(uint8_t)(direction-8u);
     }
     queue=t->attackerCount;
     if(queue==0){t->firstAttackerId=(int16_t)id;t->opponentId=(int16_t)id;t->attackerCount=1;}
