@@ -6,6 +6,7 @@
  */
 import { locateTagImage } from "../core/startup.js";
 import { GameFonts, useGameFonts } from "./gameFont.js";
+import { FramePainter, useFramePainter } from "./framePainter.js";
 
 /** Game image tags of the interface pieces (ImageGroups.h). */
 const ImageTag = Object.freeze({
@@ -33,6 +34,35 @@ const BORDER_LAYOUT = Object.freeze([
   [7, null, 3],
   [6, 5, 4],
 ]);
+
+/**
+ * Returns a PNG blob URL of an image of a game image tag (`offset` images after its first one),
+ * or null when the tag is not loaded.
+ */
+export async function tagImageUrl(context, tag, offset = 0) {
+  const location = locateTagImage(context.imageTags, tag, offset);
+  return location ? context.sprites.imageUrl(location.library, location.imageIndex) : null;
+}
+
+/**
+ * Creates an image button (ImageButtonsDraw): the tag's image at `offset`, the next image while the
+ * pointer is over it. `label` is read by assistive technology only.
+ */
+export async function imageButton(context, { tag, offset }, label, onclick) {
+  const [normal, focused] = await Promise.all([tagImageUrl(context, tag, offset), tagImageUrl(context, tag, offset + 1)]);
+  const picture = document.createElement("img");
+  picture.alt = "";
+  picture.src = normal ?? "";
+  const node = document.createElement("button");
+  node.type = "button";
+  node.className = "image-button";
+  node.setAttribute("aria-label", label);
+  node.append(picture);
+  node.addEventListener("click", onclick);
+  node.addEventListener("pointerenter", () => focused && (picture.src = focused));
+  node.addEventListener("pointerleave", () => normal && (picture.src = normal));
+  return node;
+}
 
 /** Builds a square sheet layout where tile (row, column) is image row * size + column. */
 function sheetLayout(size) {
@@ -99,6 +129,10 @@ export async function applyUiTextures(context) {
   trackUiScale();
   context.fonts ??= new GameFonts(context);
   context.fontObserver ??= useGameFonts(document.body, context.fonts);
+  if (!context.framePainter) {
+    context.framePainter = new FramePainter(context);
+    useFramePainter(document.body, context.framePainter);
+  }
 }
 
 /** Native size of the menu pictures the interface is laid over. */

@@ -70,6 +70,9 @@ export function splitWords(text) {
 }
 
 /** Renders words with the game's bitmap fonts and caches the pictures. */
+/** Width of a space when the original measures words for line breaking. */
+const WRAP_SPACE_WIDTH = 4;
+
 export class GameFonts {
   #context;
   #fonts = new Map();
@@ -151,16 +154,54 @@ export class GameFonts {
     return this.#words.get(key);
   }
 
-  /** Replaces an element's text with word pictures; the text stays as its accessible name. */
+  /**
+   * Width of a word for line breaking (RichTextCharacterWidth): every glyph counts one pixel more
+   * than its image, a space four pixels.
+   */
+  async measure(text, tag) {
+    const font = await this.#font(tag);
+    let width = 0;
+    for (const character of text) {
+      if (character === " ") width += WRAP_SPACE_WIDTH;
+      else width += (font?.glyphs.get(glyphOf(character))?.width ?? -1) + 1;
+    }
+    return width;
+  }
+
+  /**
+   * Indices of the words that start a new line when the words are wrapped into `width` pixels
+   * (BitmapTextDrawWrappedNative): a word, with its leading space, goes to the next line once the
+   * line would reach the width.
+   */
+  async lineStarts(words, tag, width) {
+    const starts = new Set();
+    let lineWidth = 0;
+    for (const [index, word] of words.entries()) {
+      const wordWidth = await this.measure(lineWidth === 0 ? word : ` ${word}`, tag);
+      if (lineWidth > 0 && lineWidth + wordWidth >= width) {
+        starts.add(index);
+        lineWidth = await this.measure(` ${word}`, tag);
+      } else {
+        lineWidth += wordWidth;
+      }
+    }
+    return starts;
+  }
+
+  /**
+   * Replaces an element's text with word pictures; the text stays as its accessible name.
+   * An element with `data-wrap` breaks its lines at that width in game pixels like the original.
+   */
   async render(element, text, tag) {
     const words = splitWords(text);
     const pictures = await Promise.all(words.map((word) => this.word(word, tag)));
     if (pictures.some((picture) => !picture)) return false;
     const space = await this.spaceWidth(tag);
+    const lineStarts = element.dataset.wrap ? await this.lineStarts(words, tag, Number(element.dataset.wrap)) : new Set();
     element.dataset.gameText = text;
     element.setAttribute("aria-label", text);
     element.replaceChildren(
-      ...pictures.map(({ url, width, height, headroom }, index) => {
+      ...pictures.flatMap(({ url, width, height, headroom }, index) => {
         const image = document.createElement("img");
         image.className = "glyph-word";
         image.src = url;
@@ -168,8 +209,11 @@ export class GameFonts {
         image.style.setProperty("--w", width);
         image.style.setProperty("--h", height);
         image.style.setProperty("--headroom", headroom);
-        image.style.setProperty("--space", index < pictures.length - 1 ? space : 0);
-        return image;
+        image.style.setProperty("--space", index < pictures.length - 1 && !lineStarts.has(index + 1) ? space : 0);
+        if (!lineStarts.has(index)) return [image];
+        const lineBreak = document.createElement("span");
+        lineBreak.className = "line-break";
+        return [lineBreak, image];
       }),
     );
     return true;

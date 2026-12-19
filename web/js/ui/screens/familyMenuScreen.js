@@ -69,19 +69,21 @@ export const familyMenuScreen = {
     const state = await menuState(context);
     const label = (index) => texts.get(MENU_GROUP, index, { playerName });
 
+    // The five buttons keep their fixed places (gameMenuRects); an unavailable one leaves its place empty.
+    const slot = (available, text, action) => (available ? button(label(text), action) : el("span", { class: "menu-slot" }));
     render(
       root,
       el(
         "nav",
-        { class: "panel menu" },
+        { class: "panel family-menu" },
         el("h1", {}, label(Text.FamilyTitle)),
-        button(label(state.selectedSaveAvailable ? Text.Resume : Text.BeginFamilyHistory), () => runContinue(context, state)),
-        state.campaignPeriodOpen ? button(label(Text.ChooseMission), () => runCampaign(context, state)) : null,
-        state.saveDirectoryHasFiles
-          ? button(label(Text.LoadSavedGame), () => context.screens.show("file-dialog", { mode: "load", returnTo: "main-menu" }))
-          : null,
-        button(label(Text.CustomMissions), () => context.screens.show("map-selection", { list: "custom", returnTo: "main-menu" })),
-        button(label(Text.ReturnToRegistry), () => context.screens.show("player-selection")),
+        slot(true, state.selectedSaveAvailable ? Text.Resume : Text.BeginFamilyHistory, () => runContinue(context, state)),
+        slot(state.campaignPeriodOpen, Text.ChooseMission, () => runCampaign(context, state)),
+        slot(state.saveDirectoryHasFiles, Text.LoadSavedGame, () =>
+          context.screens.show("file-dialog", { mode: "load", returnTo: "main-menu" }),
+        ),
+        slot(true, Text.CustomMissions, () => context.screens.show("map-selection", { list: "custom", returnTo: "main-menu" })),
+        slot(true, Text.ReturnToRegistry, () => context.screens.show("player-selection")),
       ),
     );
   },

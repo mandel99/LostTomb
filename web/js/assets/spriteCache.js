@@ -66,6 +66,13 @@ export class SpriteCache {
     return this.#urls.get(key);
   }
 
+  /** Returns a cached PNG blob URL of an image by its index in a library. */
+  async imageUrl(libraryName, imageIndex) {
+    const key = `${libraryName}#${imageIndex}`;
+    if (!this.#urls.has(key)) this.#urls.set(key, this.#imageUrl(libraryName, imageIndex));
+    return this.#urls.get(key);
+  }
+
   /** Renders an image through an offscreen canvas into a PNG blob URL. */
   async #imageUrl(libraryName, imageIndex) {
     const { width, height, data } = await this.decode(libraryName, imageIndex);

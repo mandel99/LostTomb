@@ -319,3 +319,70 @@ dialog button { font: inherit; padding: 0.4em 1em; background: var(--sand-dark);
 .game-textures .family-registry .button-row { flex-wrap: nowrap; gap: calc(10px * var(--px, 1)); width: calc(352px * var(--px, 1)); }
 .game-textures .family-registry > button { width: calc(250px * var(--px, 1)); }
 .game-textures .family-registry { align-self: start; margin-top: calc((100vh - 480px * var(--px, 1)) / 2 + 40px * var(--px, 1) - var(--gap)); }
+/* Family menu (WindowsStartupHostDrawMainMenu): outer panel of 24 x 21 blocks at (128, 40), the title
+   centred 20 pixels below its top, five 225 x 25 framed buttons at (208, 128) one every 48 pixels. */
+.game-textures .family-menu {
+  align-self: start;
+  margin-top: calc((100vh - 480px * var(--px, 1)) / 2 + 40px * var(--px, 1) - var(--gap));
+  width: calc(384px * var(--px, 1));
+  height: calc(336px * var(--px, 1));
+  /* The 16-pixel panel border is part of the box; the title starts one pixel below it. */
+  padding: calc(1px * var(--px, 1)) 0 0;
+  gap: calc(23px * var(--px, 1));
+  align-items: center;
+}
+.game-textures .family-menu h1 { height: calc(48px * var(--px, 1)); margin: 0; }
+.game-textures .family-menu > button,
+.game-textures .family-menu > .menu-slot { width: calc(225px * var(--px, 1)); height: calc(25px * var(--px, 1)); flex: none; }
+/* Screens whose picture is 1024 x 768 (the original draws it 192 and 144 pixels left of and above
+   the 640 x 480 menu area), scaled like the 640 x 480 pictures. */
+.menu-screen.wide-backdrop { padding: 0; background-size: calc(1024px * var(--px, 1)) auto; }
+/* The 640 x 480 menu area; children placed with `place()` use game-pixel positions. */
+.native-frame { position: relative; width: calc(640px * var(--px, 1)); height: calc(480px * var(--px, 1)); }
+.native-frame [style*="--x"] { position: absolute; margin: 0; left: calc(var(--x) * var(--px, 1) * 1px); top: calc(var(--y) * var(--px, 1) * 1px); }
+.native-frame [style*="--w"] { width: calc(var(--w) * var(--px, 1) * 1px); }
+.native-frame [style*="--h"] { height: calc(var(--h) * var(--px, 1) * 1px); }
+.native-frame h1, .native-frame h2 { text-align: center; }
+.campaign-start { display: contents; }
+/* Large labels in a native frame (LargeLabelDrawAnimated); the focused pieces only under the pointer. */
+.game-textures .native-frame button.label {
+  border-style: solid;
+  border-width: 0 calc(16px * var(--px, 1));
+  border-image: var(--ui-button) 0 16 fill / 0 calc(16px * var(--px, 1)) stretch;
+  padding: 0;
+  align-items: flex-start;
+}
+.game-textures .native-frame button.label:hover { border-image-source: var(--ui-button-focus); }
+.game-textures .native-frame button.label .glyph-word { margin-top: calc((3 - var(--headroom)) * var(--px, 1) * 1px); }
+.image-button { padding: 0; border: 0; background: none; cursor: pointer; line-height: 0; }
+.image-button img { zoom: var(--px, 1); image-rendering: pixelated; }
+/* Wrapped text (BitmapTextDrawWrappedNative): lines 5 pixels plus the font baseline apart, 16 pixels
+   for the normal fonts. */
+.native-frame p.wrapped { display: flex; flex-wrap: wrap; align-content: flex-start; }
+.native-frame p.wrapped .glyph-word { margin-bottom: calc((16 - var(--h) + var(--headroom)) * var(--px, 1) * 1px); }
+.native-frame button { white-space: nowrap; flex-wrap: nowrap; display: inline-flex; justify-content: center; overflow: visible; }
+.native-frame button > span { display: inline-flex; flex-wrap: nowrap; }
+/* Framed buttons in a native frame (MenuDrawBorderRect); text 7 pixels below the top. */
+.game-textures .native-frame button:not(.label, .image-button) {
+  border: 0;
+  border-image: var(--ui-border) 16 / calc(16px * var(--px, 1)) / 0 round;
+  background: none;
+  padding: 0;
+  align-items: flex-start;
+}
+.game-textures .native-frame button:not(.label, .image-button):hover,
+.game-textures .native-frame button.selected { border-image-source: var(--ui-border-selected); }
+.game-textures .native-frame button:not(.label, .image-button) .glyph-word { margin-top: calc((4 - var(--headroom)) * var(--px, 1) * 1px); }
+.native-frame p.wrapped .line-break { flex-basis: 100%; height: 0; }
+/* Placed text starts at its game position: the space word pictures keep above letters for accents
+   sits above it, like the original drawing accented capitals higher than the line. */
+.native-frame :is(h1, h2, h3, p, span)[style*="--x"] .glyph-word { margin-top: calc(-1px * var(--headroom) * var(--px, 1)); }
+/* Frames painted as one picture per size (framePainter.js) replace the tiled border images. */
+.game-textures .painted {
+  border-image: none !important;
+  border-color: transparent !important;
+  background: var(--paint) 0 0 / 100% 100% no-repeat border-box !important;
+  image-rendering: pixelated;
+}
+.game-textures .painted:is(button, .scenario-picture) { background-origin: border-box; }
+.game-textures button.painted:is(:hover, :focus-visible, .selected) { background-image: var(--paint-hover, var(--paint)) !important; }

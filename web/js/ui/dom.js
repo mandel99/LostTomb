@@ -29,3 +29,15 @@ export function render(parent, ...children) {
 export function button(label, onclick, { disabled = false, hidden = false, className = "" } = {}) {
   return el("button", { type: "button", class: className || null, onclick, disabled, hidden }, label);
 }
+
+/**
+ * Places an element in a `.native-frame` (the 640 x 480 area the original draws its menus in).
+ * `x`, `y`, `width` and `height` are game pixels; the frame scales them with the menu picture.
+ */
+export function place(element, x, y, width, height) {
+  element.style.setProperty("--x", x);
+  element.style.setProperty("--y", y);
+  if (width !== undefined) element.style.setProperty("--w", width);
+  if (height !== undefined) element.style.setProperty("--h", height);
+  return element;
+}

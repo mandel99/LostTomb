@@ -7,8 +7,9 @@
  * Explore-history mode: every period can be replayed ("Play"), and a toggle switches to
  * the individual-mission list.
  */
-import { el, render, button } from "../dom.js";
-import { campaignTitleImage, MenuImage, setMenuBackground } from "../menuImages.js";
+import { el, render, button, place } from "../dom.js";
+import { campaignTitleImage, setMenuBackground } from "../menuImages.js";
+import { imageButton } from "../uiTextures.js";
 import { mediaUrl, playableVideoPath } from "../../assets/media.js";
 import { CampaignMenuMode, PERIOD_COUNT, PERIODS_WITH_MOVIE, startCampaignPeriod } from "../../sim/campaign.js";
 
@@ -26,6 +27,25 @@ const Text = Object.freeze({
 const TITLE_TEXT = { [CampaignMenuMode.Family]: [293, 5], [CampaignMenuMode.ExploreHistory]: [293, 6] };
 /** Exit label of explore mode (group 44). */
 const EXIT_TEXT = [44, 217];
+
+/** Picture of the campaign menu and the campaign mission list (1024 x 768, group 33). */
+const CAMPAIGN_BACKGROUND = { group: 33, offset: 0 };
+
+/** Period rows as [left, top, right, bottom] in game pixels (the menu's button table). */
+const PERIOD_RECTS = Object.freeze([
+  [20, 291, 164, 316], [20, 321, 164, 346], [172, 261, 316, 286], [172, 291, 316, 316], [172, 321, 316, 346],
+  [20, 391, 164, 416], [20, 421, 164, 446], [172, 391, 316, 416], [172, 421, 316, 446],
+]);
+/** Explore-mode toggle buttons "Individual Missions" and "Campaigns". */
+const TOGGLE_RECTS = Object.freeze([[32, 208, 192, 233], [195, 208, 288, 233]]);
+/** Image buttons: start arrow (tag 461) and exit (tag 365), 27 x 27 pixels. */
+const START_ARROW = Object.freeze({ x: 600, y: 440, tag: 461, offset: 0 });
+const EXIT_ICON = Object.freeze({ x: 335, y: 440, tag: 365, offset: 4 });
+
+/** Places a button in the menu area from a [left, top, right, bottom] rectangle. */
+function placeRect(element, [left, top, right, bottom]) {
+  return place(element, left, top, right - left, bottom - top);
+}
 
 /** Intro movies of the first five periods (campaignPeriodMovies, high-resolution column). */
 const PERIOD_MOVIES = Object.freeze([
@@ -77,29 +97,45 @@ async function playPeriodMovie(root, context, period) {
 export const campaignMenuScreen = {
   name: "campaign-menu",
 
-  /** Builds the period list, the period description and the mode buttons. */
+  /** Draws the menu like CampaignMenuDraw: everything at its original place over the 1024 x 768 picture. */
   async mount(root, context) {
     const { texts } = context;
     // The selected and latest periods persist between visits like the original globals (both start at 0).
     const menu = (context.campaignMenu = { selectedPeriod: 0, latestPeriod: 0, mode: CampaignMenuMode.Family, ...context.campaignMenu });
     const text = (index) => texts.get(CAMPAIGN_TEXT, index, { playerName: context.playerName });
-    await setMenuBackground(root, context, MenuImage.FamilyMenu);
+    const explore = menu.mode === CampaignMenuMode.ExploreHistory;
+    root.classList.add("wide-backdrop");
+    await setMenuBackground(root, context, CAMPAIGN_BACKGROUND);
 
-    const picture = el("img", { class: "scenario-picture", alt: "" });
-    const description = el("div", { class: "scenario-details" });
-    const startButton = button("", () => start());
+    const picture = place(el("img", { alt: "" }), 78, explore ? 56 : 60, 181, 140);
+    const periodTitle = place(el("h2", { "data-font": "Heading" }), 339, 57, 283);
+    const description = place(el("p", { "data-font": "Green", "data-wrap": 269, class: "wrapped" }), 347, 113, 269);
+    const footer = el("div", { class: "campaign-start" });
 
     /** Shows the selected period (CampaignMenuSelectPeriod + CampaignMenuDraw). */
     const select = async (period) => {
       menu.selectedPeriod = period;
       for (const row of periodRows) row.setAttribute("aria-current", String(Number(row.dataset.period) === period));
-      const entry = periodDescriptionEntry(menu.mode, period, menu.latestPeriod);
-      render(description, el("h2", {}, text(period * 4)), el("p", { class: "briefing-text" }, text(period * 4 + entry)));
-      const startable = periodStartable(menu.mode, period, menu.latestPeriod);
-      startButton.hidden = !startable;
-      startButton.textContent = text(menu.mode === CampaignMenuMode.Family ? Text.Begin : Text.Play);
+      periodTitle.textContent = text(period * 4);
+      description.textContent = text(period * 4 + periodDescriptionEntry(menu.mode, period, menu.latestPeriod));
       const image = campaignTitleImage(menu.mode, period);
       picture.src = await context.sprites.groupUrl(image.library, image.group, image.offset).catch(() => "");
+      await drawStartButtons();
+    };
+
+    /** Start and exit: image buttons and their labels, shown only when the period can be started. */
+    const drawStartButtons = async () => {
+      if (!periodStartable(menu.mode, menu.selectedPeriod, menu.latestPeriod)) return render(footer);
+      const arrow = place(await imageButton(context, START_ARROW, text(explore ? Text.Play : Text.Begin), () => start()), START_ARROW.x, START_ARROW.y);
+      if (!explore) return render(footer, arrow, place(el("span", {}, text(Text.Begin)), 420, 442));
+      const exit = () => context.screens.show("main-menu");
+      render(
+        footer,
+        place(await imageButton(context, EXIT_ICON, texts.get(...EXIT_TEXT), exit), EXIT_ICON.x, EXIT_ICON.y),
+        place(el("span", {}, texts.get(...EXIT_TEXT)), 380, 442),
+        place(el("span", {}, text(Text.Play)), 550, 442),
+        arrow,
+      );
     };
 
     /** Starts the period: plays its movie, finds its first mission and opens the briefing. */
@@ -112,40 +148,40 @@ export const campaignMenuScreen = {
       context.screens.show("briefing");
     };
 
-    const periodRows = Array.from({ length: PERIOD_COUNT }, (_, period) => {
-      const row = button(text(period * 4), () => select(period));
+    // Family mode writes the periods other than the latest one in the red font (CampaignMenuDraw).
+    const periodRows = PERIOD_RECTS.map((rect, period) => {
+      const locked = !explore && period !== menu.latestPeriod;
+      const row = placeRect(button(el("span", { "data-font": locked ? "Red" : "Black" }, text(period * 4)), () => select(period), { className: "label" }), rect);
       row.dataset.period = String(period);
       row.addEventListener("dblclick", () => start());
       return row;
     });
 
-    const explore = menu.mode === CampaignMenuMode.ExploreHistory;
     render(
       root,
       el(
         "div",
-        { class: "panel map-selection campaign-menu" },
-        el("h1", {}, texts.get(...TITLE_TEXT[menu.mode], { playerName: context.playerName })),
-        el(
-          "div",
-          { class: "map-list" },
-          explore
-            ? el(
-                "div",
-                { class: "button-row" },
+        { class: "native-frame campaign-menu" },
+        place(el("h1", {}, texts.get(...TITLE_TEXT[menu.mode], { playerName: context.playerName })), 20, 14, 600),
+        picture,
+        periodTitle,
+        description,
+        place(el("p", {}, text(Text.PharaohFooter)), 30, 263, 144),
+        place(el("p", {}, text(Text.CleopatraFooter)), 30, 363, 144),
+        explore
+          ? [
+              placeRect(
                 button(text(Text.IndividualMissions), () =>
                   context.screens.show("map-selection", { list: "campaign", returnTo: "campaign-menu" }),
                 ),
-                // "Campaigns" is the current view, drawn as the selected toggle (CampaignMenuOpenCampaigns).
-                button(text(Text.Campaigns), () => {}, { className: "selected" }),
-              )
-            : null,
-          el("div", { class: "period-list" }, periodRows),
-          el("p", { class: "footer-note" }, text(Text.PharaohFooter)),
-          el("p", { class: "footer-note" }, text(Text.CleopatraFooter)),
-        ),
-        el("div", { class: "map-info" }, picture, description),
-        el("div", { class: "button-row" }, startButton, button(texts.get(...EXIT_TEXT), () => context.screens.show("main-menu"))),
+                TOGGLE_RECTS[0],
+              ),
+              // "Campaigns" is the current view, drawn as the selected toggle (CampaignMenuOpenCampaigns).
+              placeRect(button(text(Text.Campaigns), () => {}, { className: "selected" }), TOGGLE_RECTS[1]),
+            ]
+          : null,
+        periodRows,
+        footer,
       ),
     );
     root.addEventListener("contextmenu", (event) => {
