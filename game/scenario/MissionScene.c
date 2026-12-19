@@ -65,9 +65,10 @@ struct MissionScene {
     BuildingRecord undoBuildings[4000];
     int16_t undoIds[525];
     uint32_t undoCount,undoAvailable;
-    /* currentTile is the one native scan cell 0x00BC9768; adjacent 0x00BC97C0;
-       areaX/areaY the result pair 0x00D3B4E4/0x00D3B4E0. */
-    uint32_t currentTile,adjacent[8],channelsPending,placementFailed,snapshotCalls;
+    /* currentTile is the one native scan cell 0x00BC9768; adjacent 0x00BC97C0
+       holds 16 dwords (0x00475FD0 clears all 16; the neighbour flags use the
+       first 8); areaX/areaY the result pair 0x00D3B4E4/0x00D3B4E0. */
+    uint32_t currentTile,adjacent[16],channelsPending,placementFailed,snapshotCalls;
     int32_t scanX,scanY,areaX,areaY;
     int32_t rowXStart[SceneRows],rowXEnd[SceneRows],rowStart[SceneRows];
     void *customSetupUser;

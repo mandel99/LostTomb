@@ -44,8 +44,9 @@ int32_t FloodManagerGetFloodQuality(
     const BuildingRecord *buildings,
     int32_t osirisComplexBuildingId,
     int16_t osirisComplexCount); /* 0x004BD590 */
-/* The month is the flood object 0x00D05720 field +0x32FB0 (0x00D386D0). */
-int32_t FloodPreviousMonth(int32_t currentMonth);
+/* The argument is the flood object 0x00D05720 season month field +0x32FB0
+   (0x00D386D0), not the calendar month. */
+int32_t FloodPreviousMonth(int32_t seasonMonth);
 FloodTile *FloodTileInitialize(
     FloodTile *tile, int32_t gridOffset, int32_t x, int32_t y,
     int32_t depth, FloodList *list, uint8_t isFloodplain);

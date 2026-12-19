@@ -570,6 +570,18 @@ def run(args) -> int:
                         restored.step(["tick", words[2]])
                 entry["event"] = info
                 print(f"   event {info}")
+            elif words[0] == "stateload":
+                # stateload PATH: a lockstep state record file (ticktrace
+                # NAME-previous.bin) into LostTomb and the original.
+                import lockstep_trace
+                restored.send(f"cellload {words[1]}")
+                entry["stateload"] = lockstep_trace.write_records(
+                    original, lockstep_trace.load_records(Path(words[1])),
+                    names=chunk_names())
+            elif words[0] == "dispatch":
+                # dispatch I: send request event I's goods in both (0x0044C1A0).
+                original.api.call(0x0044C1A0, [int(words[1], 0)])
+                restored.send(f"dispatch {int(words[1], 0)}")
             elif words[0] == "buildings":
                 # buildings PATH: LostTomb lists id type size x y screenX screenY.
                 restored.send("buildings " + " ".join(words[1:]))
@@ -578,6 +590,14 @@ def run(args) -> int:
                 original.api.call(0x00404350, [])
                 original.api.call(0x004051A0, [])
                 restored.send("buildmenu")
+            elif words[0] == "seedmonth":
+                # seedmonth MARGIN [MONTHS]: seeded ticks up to MARGIN ticks
+                # before the start of the MONTHS-th next month (16 days of 51).
+                day = original.api.peek(0x0078D7C4, 4)
+                tick = original.api.peek(0x0078D7CC, 4)
+                months = int(words[2], 0) if len(words) > 2 else 1
+                count = (15 - day) * 51 + (51 - tick) + (months - 1) * 816 - int(words[1], 0)
+                entry["seeded"] = seeded_ticks(original, restored, max(0, count))
             elif words[0] == "seeded":
                 entry["seeded"] = seeded_ticks(original, restored, int(words[1], 0))
             elif words[0] == "sync":

@@ -58,6 +58,7 @@ int32_t WindowsMissionRuntimeDiagnosticTicks(struct WindowsMissionRuntime *runti
 int32_t WindowsMissionRuntimeDiagnosticTickStep(struct WindowsMissionRuntime *runtime, int32_t step);
 /* Diagnostics: rebuild the build menu 0x00404350 and sidebar 0x004051A0. */
 void WindowsMissionRuntimeDiagnosticBuildMenu(WindowsMissionRuntime *runtime);
+int WindowsMissionRuntimeDiagnosticDispatch(WindowsMissionRuntime *runtime, int32_t event);
 /* Diagnostics: post a city message through the loaded simulation. */
 int32_t WindowsMissionRuntimeDiagnosticMessage(struct WindowsMissionRuntime *runtime,
     int32_t message, uint32_t argument0, uint32_t argument1, uint8_t forcePopup);

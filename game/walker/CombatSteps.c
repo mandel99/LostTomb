@@ -31,7 +31,8 @@ void WalkerFollowChainSteps(const WalkerMotionContext *c,
     }
 }
 
-/* Whole current/old mixed Unit01414 melee C; preserve wrapped DWORD math. */
+/* Whole current/old mixed Unit01414 melee C; preserve wrapped DWORD math.
+   The facing checks read the walkers' attack directions, as 0x004B17D0 does. */
 void WalkerMeleeTick(const WalkerMeleeContext *context,int32_t id)
 {
     const WalkerContactContext *c=context->contact;
@@ -66,7 +67,7 @@ void WalkerMeleeTick(const WalkerMeleeContext *context,int32_t id)
     attack=c->properties[a->type].attack;
     defense=(int32_t)((uint32_t)c->properties[t->type].defense+(uint32_t)bonus);
     if(defense>=20)defense=20;
-    if(t->opponentId!=id&&DirectionIsSameOrAdjacent((int8_t)a->direction,(int8_t)t->direction)){
+    if(t->opponentId!=id&&DirectionIsSameOrAdjacent((int8_t)a->attackDirection,(int8_t)t->attackDirection)){
         kind=af->walkerType;
         if(kind==Infantry||kind==Charioteer){
             attack=(int32_t)((uint32_t)attack+4u);
@@ -77,12 +78,12 @@ void WalkerMeleeTick(const WalkerMeleeContext *context,int32_t id)
     if(c->formationCounts->formations[formation].allMembersInPlace){
         kind=af->walkerType;
         if(kind==Infantry){
-            if(DirectionIsSameOrAdjacent((int8_t)a->direction,af->direction)){
+            if(DirectionIsSameOrAdjacent((int8_t)a->attackDirection,af->direction)){
                 count=af->layout;
                 if(count>FormationLayoutColumn){if(count<=FormationLayoutTightLineTurned)attack=(int32_t)((uint32_t)attack+4u);else if(count==FormationLayoutMopUp)attack=(int32_t)((uint32_t)attack+2u);}
             }
         }else if(kind==Archer||kind==Charioteer){
-            if(DirectionIsSameOrAdjacent((int8_t)a->direction,af->direction)&&af->layout==FormationLayoutMopUp)
+            if(DirectionIsSameOrAdjacent((int8_t)a->attackDirection,af->direction)&&af->layout==FormationLayoutMopUp)
                 attack=(int32_t)((uint32_t)attack+2u);
         }
     }
@@ -90,20 +91,20 @@ void WalkerMeleeTick(const WalkerMeleeContext *context,int32_t id)
     if(c->formationCounts->formations[targetFormation].allMembersInPlace){
         kind=tf->walkerType;
         if(kind==Infantry){
-            if(DirectionIsSameOrAdjacent((int8_t)t->direction,tf->direction)){
+            if(DirectionIsSameOrAdjacent((int8_t)t->attackDirection,tf->direction)){
                 count=tf->layout;
                 if(count>FormationLayoutColumn){if(count<=FormationLayoutTightLineTurned)defense=(int32_t)((uint32_t)defense+4u);else if(count==FormationLayoutMopUp)defense=(int32_t)((uint32_t)defense-2u);}
             }else defense=(int32_t)((uint32_t)defense-4u);
         }else if(kind==Archer||kind==Charioteer){
-            if(DirectionIsSameOrAdjacent((int8_t)t->direction,tf->direction)){
+            if(DirectionIsSameOrAdjacent((int8_t)t->attackDirection,tf->direction)){
                 if(tf->layout==FormationLayoutMopUp)defense=(int32_t)((uint32_t)defense-2u);
             }else defense=(int32_t)((uint32_t)defense-4u);
         }
     }
-    if(af->walkerType==KingdomSoldier&&DirectionIsSameOrAdjacent((int8_t)a->direction,af->direction)){
+    if(af->walkerType==KingdomSoldier&&DirectionIsSameOrAdjacent((int8_t)a->attackDirection,af->direction)){
         count=af->layout;if(count>FormationLayoutColumn&&count<=FormationLayoutTightLineTurned)attack=(int32_t)((uint32_t)attack+4u);
     }
-    if(tf->walkerType==KingdomSoldier&&DirectionIsSameOrAdjacent((int8_t)t->direction,tf->direction)){
+    if(tf->walkerType==KingdomSoldier&&DirectionIsSameOrAdjacent((int8_t)t->attackDirection,tf->direction)){
         count=tf->layout;if(count>FormationLayoutColumn&&count<=FormationLayoutTightLineTurned)defense=(int32_t)((uint32_t)defense+4u);
     }
     limit=c->properties[t->type].maximumDamage;

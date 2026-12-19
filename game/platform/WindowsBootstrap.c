@@ -380,6 +380,13 @@ static void ControlCommand(WindowsStartupDispatch *dispatch, char *line)
     } else if (strcmp(line, "buildmenu") == 0) {
         WindowsMissionRuntimeDiagnosticBuildMenu(dispatch->missionRuntime);
         WindowsDiagnosticLog("LostTomb: buildmenu\n");
+    } else if (strcmp(line, "dispatch") == 0) {
+        /* "dispatch EVENT": send request EVENT's goods (0x0044C1A0). */
+        const int done = WindowsMissionRuntimeDiagnosticDispatch(
+            dispatch->missionRuntime, (int32_t)strtol(arg, NULL, 0));
+        (void)snprintf(logLine, sizeof(logLine), "LostTomb: dispatch %s %s\n",
+            arg, done ? "ok" : "unbound");
+        WindowsDiagnosticLog(logLine);
     } else if (strcmp(line, "pokebytes") == 0) {
         /* "pokebytes ADDR HEX": write bytes into the cell or saved chunk that
            holds the native range (diagnostics only). */

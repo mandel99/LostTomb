@@ -119,8 +119,11 @@ void LocustEventStartLive(const LocustEventContext *c) {
             }
         }
     }
-    if(DigitalSoundStreamIsPlaying(c->sound,0,c->soundOps)) DigitalSoundStreamClose(c->sound,0,c->soundOps);
+    /* A host without a sound device passes no sound state: the swarm still
+       starts, as native does when the streams are not open. */
+    if(c->sound!=NULL&&DigitalSoundStreamIsPlaying(c->sound,0,c->soundOps)) DigitalSoundStreamClose(c->sound,0,c->soundOps);
     *c->ambientFlag=1;
+    if(c->sound==NULL) return;
     if(DigitalSoundStreamIsPlaying(c->sound,2,c->soundOps)) DigitalSoundStreamClose(c->sound,2,c->soundOps);
     (void)DigitalSoundStreamPlay(c->sound,"audio\\ambient\\locusts.mp3",2,1,c->soundOps);
 }

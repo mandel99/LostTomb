@@ -413,7 +413,7 @@ typedef struct SimulationRuntimeGlobals {
     int32_t distanceX, distanceY; /* 0x00D3B4FC/0x00D3B4F8 distance scratch */
     int32_t walkerDirection, walkerCartDirection; /* 0x00E94E00/0x00BCB9A0 */
     uint8_t reversePath[500];      /* 0x00F533C8 */
-    uint32_t adjacentFlags[8];     /* stands in for 0x00BC97C0 without a scene surface */
+    uint32_t adjacentFlags[16];    /* stands in for 0x00BC97C0 (16 dwords) without a scene surface */
     int32_t recedeTick, lastRecedeTick; /* 0x005DF75C/0x005DF760, native initial -1 */
     double floodYearScale;        /* 0x00D05718 */
     uint8_t populationFailure, forceWin; int8_t outcome; /* 0x00EA17FC/0x00E38DD8/0x00E38DD9 */
@@ -1410,16 +1410,17 @@ static int FestivalMonthStep(WindowsSimulation *s)
     return 1;
 }
 
+/* 0x004BECF0 reads the flood season month (0x00D386D0), not the calendar. */
 static int32_t LocustPreviousFloodMonth(void *data)
 {
     WindowsSimulation *s=data;
-    return FloodPreviousMonth(*s->day.month);
+    return FloodPreviousMonth(MissionSceneFloodWorld(s->scene)->seasonMonth);
 }
 
 static int LocustEventStep(WindowsSimulation *s)
 {
     int32_t *countdown=Saved(s, ChunkLocustCountdown);
-    if(countdown==NULL||!s->namesOk||!s->host->sound.ready||
+    if(countdown==NULL||!s->namesOk||
        s->day.month==NULL||s->day.mapWidth==NULL||s->lifecycle.highestBuildingId==NULL||
        s->tick.currentPlayer==NULL||s->host->gameRandomGenerator.values==NULL||
        s->host->gameRandomGenerator.pool==NULL||s->host->gameRandomGenerator.poolIndex==NULL||
@@ -1435,7 +1436,8 @@ static int LocustEventStep(WindowsSimulation *s)
         .currentPlayer=(const int32_t *)(const void *)s->tick.currentPlayer,
         .buildings=s->saved->view.buildings,.walkers=s->saved->view.walkers,
         .random=s->host->gameRandomGenerator,.create=&s->walkerCreate,
-        .tileChain=&s->tileChain,.sound=&s->host->sound.state,
+        .tileChain=&s->tileChain,
+        .sound=s->host->sound.ready?&s->host->sound.state:NULL,
         .soundOps=&s->host->sound.streamOperations,.userData=s,
         .previousFloodMonth=LocustPreviousFloodMonth};
     LocustEventStartLive(&c);
@@ -5603,13 +5605,20 @@ static void RegisterTickCells(WindowsSimulation *s)
 {
     MapSurfaceContext *const surface = MissionSceneSurface(s->scene);
     RegisterTickCell(0x00BC9768u, ScanTileCell(s), 4, "tick.scanTile");
-    RegisterTickCell(0x00BC97C0u, AdjacentCells(s), 32, "tick.adjacentFlags");
+    RegisterTickCell(0x00BC97C0u, AdjacentCells(s), 64, "tick.adjacentFlags");
     RegisterTickCell(0x00D3B4E4u, ResultCellX(s), 4, "tick.resultX");
     RegisterTickCell(0x00D3B4E0u, ResultCellY(s), 4, "tick.resultY");
     if (surface != NULL) {
         RegisterTickCell(0x00BC9764u, surface->scanX, 4, "tick.scanX");
         RegisterTickCell(0x00BC9760u, surface->scanY, 4, "tick.scanY");
+        /* Diamond row tables: 228 rows each. */
+        if (surface->rowStartOffset != NULL) {
+            RegisterTickCell(0x00BC9804u, (void *)(uintptr_t)surface->rowStartOffset, 912, "tick.rowStartOffset");
+            RegisterTickCell(0x00BC9F24u, (void *)(uintptr_t)surface->rowXStart, 912, "tick.rowXStart");
+            RegisterTickCell(0x00BC9B94u, (void *)(uintptr_t)surface->rowXEnd, 912, "tick.rowXEnd");
+        }
     }
+    RegisterTickCell(0x00BCA2D4u, &s->g.mapHeight, 4, "tick.mapHeight");
     RegisterTickCell(0x00D3B4FCu, &s->g.distanceX, 4, "tick.distanceX");
     RegisterTickCell(0x00D3B4F8u, &s->g.distanceY, 4, "tick.distanceY");
     RegisterTickCell(0x0078D808u, s->fireSpreadDirection, 4, "tick.fireSpreadDirection");

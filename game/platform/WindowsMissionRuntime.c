@@ -1,3 +1,4 @@
+#include "scenario/RequestDispatch.h"
 #include "assets/ImageGroups.h"
 #include "core/NativeFunctionIds.h"
 #include "runtime/FileExistsMediaFallback.h"
@@ -1452,6 +1453,18 @@ static void CheatCityRefreshBuildMenu(void *data) /* 0x00404350, 0x004051A0 */
 void WindowsMissionRuntimeDiagnosticBuildMenu(WindowsMissionRuntime *r)
 {
     if(r!=NULL&&r->scene!=NULL) CheatCityRefreshBuildMenu(r);
+}
+
+/* Diagnostics: send the goods of request event EVENT as the dispatch
+   button does (0x0044C1A0). */
+int WindowsMissionRuntimeDiagnosticDispatch(WindowsMissionRuntime *r,int32_t event)
+{
+    const RequestDispatchContext *c;
+    if(r==NULL||r->scene==NULL||r->advisors==NULL) return 0;
+    c=WindowsAdvisorsRequestDispatch(r->advisors);
+    if(c==NULL) return 0;
+    ScenarioRequestDispatch(c,event);
+    return 1;
 }
 
 static void MusicSetVolume(void *data,int32_t volume) /* 0x0055F38D */
