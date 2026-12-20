@@ -14,6 +14,7 @@ import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
 import { decodeFormations } from "./military/formations.js";
 import { createSoldierCombatHooks } from "./military/combat.js";
+import { createProjectileHooks } from "./military/projectiles.js";
 import { enemySoldierTick } from "./military/soldierTick.js";
 import { SoldierImageGroup, StandardBearerImageGroup, ENEMY_SOLDIER_IMAGE_GROUPS } from "./walkerImages.js";
 import { scaleValueToPercent } from "./percentage.js";
@@ -444,7 +445,7 @@ export function attachHostConfig(state, { parsed, info, models, groupBase }) {
   state.ratingHooks = { templeWageBonus: 0, hasCompletedMonument: false };
   /* Melee and corpse hooks of the soldiers (military/combat.js), the walker type columns of the figure model, the
      move speeds (the model speed column) and the runtime base image of the soldier image groups. */
-  state.soldierHooks = createSoldierCombatHooks();
+  state.soldierHooks = { ...createSoldierCombatHooks(), ...createProjectileHooks() };
   /* Enemy soldier movement and combat tick (military/soldierTick.js, native SoldierTickLive). */
   state.enemySoldierTick = enemySoldierTick;
   state.walkerTypes = walkerTypesOf(models?.figure);
@@ -465,6 +466,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase }) {
       riverExitX: info.riverExit.x, riverExitY: info.riverExit.y,
     });
   }
+  /* Grid offset of the map's first tile: map coordinates (x, y) address grid cell gridStart + y * 228 + x. */
+  if (info && Number.isFinite(info.gridStart)) state.gridStart = info.gridStart;
   attachShipServices(state);
   Object.defineProperty(state, "raTempleComplex", {
     get() { return templeTypeIs(state, BuildingType.TempleComplexRa); },

@@ -34,6 +34,8 @@ import { DOCK_PUSHER_UPDATES } from "./walkerTypes/dockPushers.js";
 import { FERRY_BOAT_TYPE, createFerryBoatUpdate, createFerryHooks, stepFerryBoats } from "./ferry.js";
 import { stepTraders as runTradersStep, yearlyTrade } from "./trade.js";
 import { stepMonuments as runMonumentsStep, stepPyramids as runPyramidsStep } from "./monuments.js";
+import { animateMonumentGroups } from "./monumentAnimation.js";
+import { createCrtRandom } from "./random.js";
 import { WALKER_UPDATES as GATHERER_UPDATES } from "./walkerTypes/gatherers.js";
 import { WALKER_UPDATES as CRIME_UPDATES } from "./walkerTypes/crime.js";
 import { updateImmigrant, updateEmigrant, updateHomeless } from "./migrantWalkers.js";
@@ -109,8 +111,17 @@ function reduceUndoTime(state) { void state; }
 function advancePlayerOneCountdown(state) { void state; }
 /** TODO: port updateFloods (game/simulation/FloodSimulation.c). */
 function updateFloods(state) { if (state.rng) updateFlood(state); }
-/** TODO: port animateMonuments (game/rendering/MonumentSpotAnimation.c). */
-function animateMonuments(state) { void state; }
+/**
+ * Work-spot animation of the monuments (MonumentAnimateAll, monumentAnimation.js). Runs only when the city has a
+ * registry in state.monumentAnimation; the scene scripts and the spot bindings are not registered yet.
+ * @param {Object} state city state (monumentAnimation registry, walkers, crtRandom)
+ */
+function animateMonuments(state) {
+  const registry = state.monumentAnimation;
+  if (!registry) return;
+  state.crtRandom ??= createCrtRandom(state.crtSeed ?? 0);
+  animateMonumentGroups(registry, registry.scripts ?? [], state.walkers ?? [], state.crtRandom);
+}
 /** Earthquake step of every earthquake event (events.js; EarthquakeStep.c). */
 function processEarthquakes(state) { runEarthquakeSteps(state); }
 /** City victory and defeat check (victory.js; MissionEvaluateOutcomeLive); emits state.onEvent. */

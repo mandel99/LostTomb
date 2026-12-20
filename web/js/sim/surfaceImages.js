@@ -15,7 +15,7 @@
  * Also ported: the tree pass (refreshTreeImages) and the garden pass (refreshGardenImages), which run before the
  * empty ground in the native order.
  *
- * Not ported: the floodplain edge redraw, marshland, water edge and road passes of SurfaceRefreshAll,
+ * The floodplain pass is in floodplainImages.js. Not ported: marshland, water edge and road passes of SurfaceRefreshAll,
  * the building parts of the royal tomb rock rule, and the flood tile check (the grids carry no flood records).
  */
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";

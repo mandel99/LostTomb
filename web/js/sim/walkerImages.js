@@ -236,6 +236,127 @@ export const ENEMY_SOLDIER_IMAGE_GROUPS = Object.freeze([
   EnemySoldierImageGroup.chariotCart,
 ]);
 
+/** Corpse frame offset per wait step of a dying soldier (walkerCorpseOffsets in WindowsSimulation.c; index waitTicks / 2). */
+export const ENEMY_CORPSE_OFFSETS = Object.freeze([
+  0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
+  5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
+  5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
+  6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
+]);
+
+/** Missile frame offset per combat step of a volley (walkerMissileOffsets; index combatDelay / 2, zero past the table). */
+export const ENEMY_MISSILE_OFFSETS = Object.freeze([
+  0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5,
+  ...new Array(112).fill(0),
+]);
+
+/** Image counts of the one-sheet enemy groups: fight images (12 frames of 8 directions), corpse images, short corpses. */
+export const SHEET_FIGHT_IMAGES = 96;
+export const SHEET_CORPSE_IMAGES = 144;
+export const SHORT_SHEET_CORPSE_IMAGES = 104;
+
+/** Facing that marks a soldier's fight pose (SoldierFightFacing in EnemySoldierLive.c). */
+export const SOLDIER_FIGHT_FACING = 11;
+
+/** Action states that the sheet images read (WalkerActionIds.h): dying, fighting, and the enemy regrouping state. */
+const SHEET_DYING_ACTION = 4;
+const SHEET_FIGHTING_ACTION = 5;
+const SHEET_REGROUPING_ACTION = 9;
+
+/** Clamps a wait or combat counter to a corpse or missile table index. */
+function tableIndex(value, length) {
+  return Math.min(Math.trunc(value / 2), length - 1);
+}
+
+/**
+ * Fight image of a soldier of a walk group (native FightImage): the first twelve combat steps use the direction only,
+ * then each pair of steps moves one frame of eight directions.
+ * @param {number} combatDelay the soldier's combat delay (frame)
+ * @param {number} direction image direction 0 to 7
+ * @param {number} fight first image of the fight group
+ * @returns {number} image id
+ */
+export function fightSoldierImage(combatDelay, direction, fight) {
+  if (combatDelay < 12) return direction + fight;
+  return direction + Math.trunc((combatDelay - 12) / 2) * 8 + fight;
+}
+
+/**
+ * Dying image of a soldier of a walk group (native SoldierImage dying branch): the death group plus the corpse offset.
+ * @param {number} waitTicks the dying walker's wait counter
+ * @param {number} death first image of the death group
+ * @returns {number} image id
+ */
+export function dyingSoldierImage(waitTicks, death) {
+  return death + ENEMY_CORPSE_OFFSETS[tableIndex(waitTicks, ENEMY_CORPSE_OFFSETS.length)];
+}
+
+/**
+ * Volley image of a regrouping archer of a walk group (native SoldierImage volley branch): the missile offset of its
+ * combat step, eight directions per frame, on the fight group.
+ * @param {number} combatDelay the archer's combat delay
+ * @param {number} direction image direction 0 to 7
+ * @param {number} fight first image of the fight group
+ * @returns {number} image id
+ */
+export function volleySoldierImage(combatDelay, direction, fight) {
+  return direction + ENEMY_MISSILE_OFFSETS[tableIndex(combatDelay, ENEMY_MISSILE_OFFSETS.length)] * 8 + fight;
+}
+
+/**
+ * Image of a sheet archer (native SheetArcherImage, types 46 skirmisher and 52 heavy barbarian archer, sheet = the
+ * infantry walk alternate group): the fight-facing walk, the fight, the volley, the corpse, or the walk.
+ * @param {{direction: number, actionState: number, animationFrame: number, combatDelay: number, waitTicks: number}} walker soldier record
+ * @param {number} direction published image direction 0 to 7
+ * @param {number} sheet first image of the sheet group
+ * @returns {number} image id
+ */
+export function sheetArcherImage(walker, direction, sheet) {
+  if (walker.direction === SOLDIER_FIGHT_FACING) return direction + walker.animationFrame * 8 + sheet;
+  if (walker.actionState === SHEET_FIGHTING_ACTION) return direction + sheet;
+  if (walker.actionState === SHEET_REGROUPING_ACTION) {
+    return direction + ENEMY_MISSILE_OFFSETS[tableIndex(walker.combatDelay, ENEMY_MISSILE_OFFSETS.length)] * 8 +
+      SHEET_FIGHT_IMAGES + sheet;
+  }
+  if (walker.actionState === SHEET_DYING_ACTION) {
+    return ENEMY_CORPSE_OFFSETS[tableIndex(walker.waitTicks, ENEMY_CORPSE_OFFSETS.length)] + sheet + SHEET_CORPSE_IMAGES;
+  }
+  return direction + walker.animationFrame * 8 + sheet;
+}
+
+/**
+ * Image of a sheet heavy infantryman (native WalkerEnemyHeavyInfantryActionLive, type 48; sheet = the chariot walk
+ * alternate group): the fight walk, the corpse, or the walk.
+ * @param {{direction: number, actionState: number, animationFrame: number, waitTicks: number}} walker soldier record
+ * @param {number} direction published image direction 0 to 7
+ * @param {number} sheet first image of the sheet group
+ * @returns {number} image id
+ */
+export function sheetHeavyInfantryImage(walker, direction, sheet) {
+  if (walker.direction === SOLDIER_FIGHT_FACING || walker.actionState === SHEET_FIGHTING_ACTION) {
+    return direction + (walker.animationFrame >> 1) * 8 + SHEET_FIGHT_IMAGES + sheet;
+  }
+  if (walker.actionState === SHEET_DYING_ACTION) {
+    return ENEMY_CORPSE_OFFSETS[tableIndex(walker.waitTicks, ENEMY_CORPSE_OFFSETS.length)] + sheet + SHEET_CORPSE_IMAGES;
+  }
+  return direction + walker.animationFrame * 8 + sheet;
+}
+
+/**
+ * Image of a sheet heavy archer (native WalkerEnemyHeavyArcherActionLive, type 47; sheet = the infantry walk alternate
+ * group): the short corpse of a dying soldier that is not in its fight facing, else the walk.
+ * @param {{direction: number, actionState: number, animationFrame: number, waitTicks: number}} walker soldier record
+ * @param {number} direction published image direction 0 to 7
+ * @param {number} sheet first image of the sheet group
+ * @returns {number} image id
+ */
+export function sheetHeavyArcherImage(walker, direction, sheet) {
+  if (walker.direction !== SOLDIER_FIGHT_FACING && walker.actionState === SHEET_DYING_ACTION) {
+    return ENEMY_CORPSE_OFFSETS[tableIndex(walker.waitTicks, ENEMY_CORPSE_OFFSETS.length)] + sheet + SHORT_SHEET_CORPSE_IMAGES;
+  }
+  return direction + walker.animationFrame * 8 + sheet;
+}
+
 /** Image groups of the ferry boat (native ImageGroupFerrySail, FerrySink, FerryIdle, the swept groups and the wreck). */
 export const FERRY_IMAGE_GROUPS = Object.freeze({
   sail: 177,

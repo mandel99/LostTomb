@@ -94,13 +94,14 @@ export function num(value) {
 }
 
 /**
- * Grid offset of a map tile.
+ * Grid offset of a map tile (native gridStart + y * 228 + x; map coordinates start at the grid start of the scenario).
  * @param {number} x map x
  * @param {number} y map y
+ * @param {number} [gridStart] grid offset of the map's first tile (scenario mapGridStart)
  * @returns {number} the offset in the city grids
  */
-export function gridOffsetOf(x, y) {
-  return num(y) * GRID_SIZE + num(x);
+export function gridOffsetOf(x, y, gridStart = 0) {
+  return num(gridStart) + num(y) * GRID_SIZE + num(x);
 }
 
 /**
@@ -296,7 +297,7 @@ export function roadNear(state, x, y, size, distance) {
       const tx = num(x) + dx;
       const ty = num(y) + dy;
       if (tx < 0 || ty < 0 || tx >= GRID_SIZE || ty >= GRID_SIZE) continue;
-      const offset = gridOffsetOf(tx, ty);
+      const offset = gridOffsetOf(tx, ty, state.gridStart);
       if (isRoadTile(grids, offset)) return offset;
     }
   }

@@ -418,6 +418,12 @@ export const WalkerField = Object.freeze({
   firstAttackerId: { offset: 140, type: ValueType.I16 },
   secondAttackerId: { offset: 142, type: ValueType.I16 },
   opponentId: { offset: 144, type: ValueType.I16 },
+  /* Projectile fields (WalkerRecord missileDamage, targetWalkerId, targetedByWalkerId and the sequence pair). */
+  missileDamage: { offset: 28, type: ValueType.U8 },
+  targetWalkerId: { offset: 130, type: ValueType.I16 },
+  targetedByWalkerId: { offset: 132, type: ValueType.I16 },
+  createdSequence: { offset: 134, type: ValueType.I16 },
+  targetWalkerCreatedSequence: { offset: 136, type: ValueType.I16 },
 });
 
 /**

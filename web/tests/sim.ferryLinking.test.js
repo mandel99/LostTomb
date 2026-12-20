@@ -189,7 +189,7 @@ test("a walker whose road route reaches the staffed linked landing joins the que
   linkFerryLanding(state, grids, 2);
   grids.buildingIds[gridIndex(20, 10)] = 2;
   state.walkers[5] = { state: WalkerState.Alive, actionState: 3, actionStateBeforeWait: 0 };
-  const cells = routeCellsTo(grids, gridIndex(9, 10), gridIndex(20, 10));
+  const cells = routeCellsTo(grids, gridIndex(11, 9), gridIndex(20, 10));
   assert.notEqual(cells, null);
   assert.equal(cells[cells.length - 1], gridIndex(20, 10));
   assert.equal(findFerryOnRoute(state, cells, 1), 1);

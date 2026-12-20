@@ -177,7 +177,7 @@ export function updateImmigrant(state, walker) {
       walker.state = WalkerState.Dead;
     } else if (walker.direction === WalkerDirection.arrived) {
       walker.actionState = MigrantAction.entering;
-      walker.destinationGridOffset = gridOffsetOf(num(house.x), num(house.y));
+      walker.destinationGridOffset = gridOffsetOf(num(house.x), num(house.y), state.gridStart);
       walker.roamLength = 0;
     }
     return;
@@ -236,7 +236,7 @@ export function updateEmigrant(state, walker) {
     if (walker.direction === WalkerDirection.arrived) {
       const city = state.cities[state.currentCity];
       walker.actionState = MigrantAction.entering;
-      setRoute(walker, gridOffsetOf(num(city.kingdomEntryX), num(city.kingdomEntryY)));
+      setRoute(walker, gridOffsetOf(num(city.kingdomEntryX), num(city.kingdomEntryY), state.gridStart));
       walker.progressOnTile = PROGRESS_PER_TILE;
       walker.isGhost = 0;
     }
@@ -274,7 +274,7 @@ export function updateHomeless(state, walker) {
     if (houseId === 0) {
       const city = state.cities[state.currentCity];
       walker.actionState = MigrantAction.leaving;
-      setRoute(walker, gridOffsetOf(num(city.kingdomExitX), num(city.kingdomExitY)));
+      setRoute(walker, gridOffsetOf(num(city.kingdomExitX), num(city.kingdomExitY), state.gridStart));
       walker.waitTicks = 0;
     } else if (!goToHouse(state, walker, houseId)) {
       walker.state = WalkerState.Dead;
