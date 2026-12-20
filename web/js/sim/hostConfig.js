@@ -14,12 +14,15 @@ import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
 import { decodeFormations } from "./military/formations.js";
 import { createSoldierCombatHooks } from "./military/combat.js";
-import { SoldierImageGroup, StandardBearerImageGroup } from "./walkerImages.js";
+import { enemySoldierTick } from "./military/soldierTick.js";
+import { SoldierImageGroup, StandardBearerImageGroup, ENEMY_SOLDIER_IMAGE_GROUPS } from "./walkerImages.js";
 import { scaleValueToPercent } from "./percentage.js";
 import { decodeScenarioEvents } from "../assets/saveFile.js";
 import { createEventHooks, createEventTrade, createVictoryHooks } from "./scenarioHooks.js";
 import { createGodEffects } from "./godEffects.js";
 import { attachShipServices } from "./shipRouting.js";
+import { pyramidStyleOfGoals } from "./pyramidPlacement.js";
+import { ensureRoutingGrids } from "./routingGrids.js";
 
 /** Labour category of each building type (BuildingTypeProperties.laborCategory, rows 0 to 236; -1 employs nobody). */
 const LABOR_CATEGORY_BY_TYPE = Object.freeze([
@@ -350,7 +353,7 @@ export function walkerTypesOf(figureModel) {
 export function imageGroupBasesOf(groupBase) {
   const groups = new Set([
     ...Object.values(SoldierImageGroup.walk), ...Object.values(SoldierImageGroup.alternateWalk),
-    StandardBearerImageGroup.flag, StandardBearerImageGroup.pole,
+    StandardBearerImageGroup.flag, StandardBearerImageGroup.pole, ...ENEMY_SOLDIER_IMAGE_GROUPS,
   ]);
   const bases = {};
   for (const group of groups) {
@@ -430,6 +433,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase }) {
   state.mapWidth = info?.mapWidth ?? state.mapWidth;
   state.mapHeight = info?.mapHeight ?? state.mapHeight;
   state.mapOrigin = mapOriginOf(state.buildings);
+  /* Pyramid style of the scenario goals (native ScenarioGetPyramidStyle over the three goal definition ids). */
+  state.pyramidStyle = pyramidStyleOfGoals(info?.requirements);
   state.rng = createRandomGenerator(state.random?.first ?? 0, state.random?.second ?? 0);
   state.foodConfig = foodConfigOf(state, { laborersByType, houseModels, granaryRoadAccess });
   state.storages = decodeStorages(sections.storages);
@@ -440,6 +445,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase }) {
   /* Melee and corpse hooks of the soldiers (military/combat.js), the walker type columns of the figure model, the
      move speeds (the model speed column) and the runtime base image of the soldier image groups. */
   state.soldierHooks = createSoldierCombatHooks();
+  /* Enemy soldier movement and combat tick (military/soldierTick.js, native SoldierTickLive). */
+  state.enemySoldierTick = enemySoldierTick;
   state.walkerTypes = walkerTypesOf(models?.figure);
   state.figureSpeeds = Object.fromEntries(Object.entries(state.walkerTypes).map(([type, row]) => [type, row.speed]));
   state.imageGroupBases = imageGroupBasesOf(groupBase);
@@ -464,5 +471,6 @@ export function attachHostConfig(state, { parsed, info, models, groupBase }) {
     configurable: true,
     enumerable: true,
   });
+  ensureRoutingGrids(state);
   return state;
 }

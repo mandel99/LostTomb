@@ -13,6 +13,7 @@ import { buildingSize } from "./buildingSizes.js";
 import { BuildingState } from "./cityState.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { isMonumentPlacementType, checkMonumentSite } from "./monumentPlacement.js";
+import { landingShoreOk } from "./ferryLanding.js";
 
 /** Terrain flag bits of the native TerrainFlags.h, as decimal values. */
 export const TERRAIN_TREE = 1;
@@ -230,9 +231,10 @@ function activeDockCount(state) {
  * @param {number} x placement column
  * @param {number} y placement row
  * @param {{[type: number]: {size?: number}}} [models] building models by BuildingType; a size there overrides the table
+ * @param {number} [orientation] view orientation, a WalkerDirection value; the ferry landing shore rule uses it
  * @returns {{ok: boolean, warning: string | null}} ok when the site qualifies; warning names the failed requirement
  */
-export function checkPlacement(map, state, type, x, y, models = null) {
+export function checkPlacement(map, state, type, x, y, models = null, orientation = 0) {
   const size = models?.[type]?.size || buildingSize(type);
   if (isMonumentPlacementType(type)) {
     // Monument parts are checked by their own tile tests (monumentPlacement.js), not by a square footprint.
@@ -269,6 +271,10 @@ export function checkPlacement(map, state, type, x, y, models = null) {
   }
   if (type === BuildingType.Roadblock) {
     if (!areaAll(map, x, y, 1, 0, TERRAIN_ROAD)) return { ok: false, warning: SiteWarning.roadblocksOnRoads };
+    return { ok: true, warning: null };
+  }
+  if (type === BuildingType.FerryLanding) {
+    if (!landingShoreOk(map, orientation, x, y)) return { ok: false, warning: null };
     return { ok: true, warning: null };
   }
   if (GROUNDWATER_TYPES.has(type)) {

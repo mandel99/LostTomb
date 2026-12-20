@@ -9,11 +9,14 @@
  * Pass one gives a tile a single image when its random byte has no high bits. Pass two places a 4x4, 3x3 or 2x2
  * block, or a single image, on the tiles that pass one left empty.
  *
- * Also ported: the rock and dune passes (refreshRockImages, refreshDuneImages), which run around this one in the
- * native order of MapRefreshAllTiles.
+ * Also ported: the rock, meadow and dune passes (refreshRockImages, refreshMeadowImages, refreshDuneImages), which run
+ * around this one in the native order of MapRefreshAllTiles.
  *
- * Not ported: the floodplain edge redraw, meadow, marshland, water edge, tree, garden and road passes of
- * SurfaceRefreshAll, the building parts of the royal tomb rock rule, and the flood tile check (the grids carry no flood records).
+ * Also ported: the tree pass (refreshTreeImages) and the garden pass (refreshGardenImages), which run before the
+ * empty ground in the native order.
+ *
+ * Not ported: the floodplain edge redraw, marshland, water edge and road passes of SurfaceRefreshAll,
+ * the building parts of the royal tomb rock rule, and the flood tile check (the grids carry no flood records).
  */
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { groupRuntimeId } from "./buildingImages.js";
@@ -430,6 +433,232 @@ export function refreshDuneImages(grids, context = null, orientation = 0) {
         placeSurfaceSquare(grids, x, y, 2, 2, groupImage(context, DUNE_GROUP, (random & 3) + 8), TERRAIN_DUNE, orientation);
       } else {
         grids.images[index] = groupImage(context, DUNE_GROUP, random & 7);
+      }
+    }
+  }
+}
+
+/** Native sprite groups of the meadow pass (ImageGroup 534 meadow, 563 bare meadow, 552 edge, 551 corner). */
+export const MEADOW_GROUP = 534;
+export const MEADOW_BARE_GROUP = 563;
+export const MEADOW_EDGE_GROUP = 552;
+export const MEADOW_CORNER_GROUP = 551;
+
+/** Terrain flag bits excluded from the meadow pass (native TerrainFlagCanal, Garden, Road, Building, Rubble). */
+const TERRAIN_CANAL = 256;
+const TERRAIN_GARDEN = 32;
+const TERRAIN_ROAD = 64;
+const TERRAIN_BUILDING = 8;
+const TERRAIN_RUBBLE = 4096;
+const MEADOW_EXCLUDED = TERRAIN_CANAL | TERRAIN_ELEVATED | TERRAIN_ROAD | TERRAIN_GARDEN | TERRAIN_RUBBLE;
+
+/** Divisors of the meadow image: the native first step is (value - 1) / 33 and the second is (fertility - 1) / 8. */
+const MEADOW_FIRST_DIVISOR = 33;
+const MEADOW_SECOND_DIVISOR = 8;
+
+/**
+ * Tests whether a meadow tile is left to the empty-ground and other passes: canal, elevation, access ramp, road,
+ * garden or rubble, or a building that is not a monument site (native MapRefreshMeadow).
+ * @param {number} terrain the terrain flags of the tile
+ * @returns {boolean} true when the tile gets no meadow image
+ */
+function meadowExcluded(terrain) {
+  if ((terrain & MEADOW_EXCLUDED) !== 0) return true;
+  return (terrain & TERRAIN_BUILDING) !== 0 && (terrain & TERRAIN_MONUMENT_SITE) === 0;
+}
+
+/**
+ * Returns the meadow image of one tile from its meadow value and fertility (native MapSetMeadowImage). The first
+ * step counts from the meadow value, the second from the fertility (clamped to 100). The bare, edge and corner
+ * groups take the random low bits as their variant.
+ * @param {{meadow?: Uint8Array, fertility?: Uint8Array, random: Uint8Array}} grids the city grids
+ * @param {number} index grid index of the tile
+ * @param {object | null} context game context with imageTags and runtimeImages; without it the image is 0
+ * @returns {number} runtime image id, or 0 when the group is not loaded
+ */
+function meadowImage(grids, index, context) {
+  const value = grids.meadow?.[index] ?? 0;
+  const fertility = Math.min(grids.fertility?.[index] ?? 0, 100);
+  let first = Math.trunc((value - 1) / MEADOW_FIRST_DIVISOR);
+  let second = Math.trunc((fertility - 1) / MEADOW_SECOND_DIVISOR);
+  let group = MEADOW_GROUP;
+  const random = grids.random[index] & 7;
+  if (first === 0 && second === 0) {
+    group = MEADOW_BARE_GROUP;
+    second = random;
+  } else if (first === 2 && second === 0) {
+    group = MEADOW_EDGE_GROUP;
+    first = 0;
+    second = random;
+  } else if (first === 2 && second === 11) {
+    group = MEADOW_CORNER_GROUP;
+    first = 0;
+    second = random;
+  }
+  const base = groupBase(context, group);
+  return base === 0 ? 0 : base + first * 12 + second;
+}
+
+/**
+ * Rewrites the images of the meadow tiles, the native MapRefreshMeadow. Every meadow tile outside the excluded
+ * ground takes its meadow image, and its property nibble and draw flag are updated as the native pass does. The
+ * native neighbourhood redraw writes the same tiles, so each eligible tile is computed once here.
+ * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, random: Uint8Array, meadow?: Uint8Array, fertility?: Uint8Array}} grids the city grids
+ * @param {object | null} context game context with imageTags and runtimeImages; without it the images are 0
+ * @returns {void}
+ */
+export function refreshMeadowImages(grids, context = null) {
+  for (let index = 0; index < MAP_SIDE * MAP_SIDE; index++) {
+    const terrain = grids.terrain[index];
+    if ((terrain & TERRAIN_MEADOW) === 0 || meadowExcluded(terrain)) continue;
+    grids.images[index] = meadowImage(grids, index, context);
+    grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
+    grids.edges[index] |= DRAW_TILE_FLAG;
+  }
+}
+
+/** Terrain bit of a tree tile (native TerrainFlagTree). */
+const TERRAIN_TREE = 1;
+
+/** Terrain bits of a tree or rock tile, the native TerrainMaskTreeRock (tree and rock). */
+const TERRAIN_TREE_ROCK = TERRAIN_TREE | TERRAIN_ROCK;
+
+/** Native sprite group of trees with the tree variation tag (native group 509). */
+export const TREE_VARIATION_GROUP = 509;
+
+/** Native sprite group of trees placed by the wooded ring search (native group 501). */
+export const TREE_GROUP = 501;
+
+/** Native sprite group of garden tiles (ImageGroupGarden, native group 328). */
+export const GARDEN_GROUP = 328;
+
+/** Variation tag byte of a tile without a variation (native variationTag 255). */
+const VARIATION_NONE = 255;
+
+/** Fertility steps of the tree image bands: one band per 34 fertility points, capped at 100 (native band). */
+const TREE_BAND_STEP = 34;
+
+/** Fertility cap of the tree band and of the garden pass (native fertility clamp). */
+const FERTILITY_CAP = 100;
+
+/** Largest ring searched for wooded neighbours of a tree (native search from ring 3 down to 1). */
+const TREE_RING_MAX = 3;
+
+/** Image offsets of the tree bands and wooded rings (native band and ring offsets of group 501 and 509). */
+const TREE_RING_STEP = 8;
+const TREE_OPEN_BAND = 48;
+const TREE_BAND_SHIFT = 4;
+
+/** Image offsets inside the garden group: the 3x3 block, the 2x2 block variants and the single tile pattern. */
+const GARDEN_BLOCK_THREE = 7;
+const GARDEN_BLOCK_TWO_SMALL = 6;
+const GARDEN_BLOCK_TWO_MID = 5;
+const GARDEN_BLOCK_TWO_LARGE = 4;
+
+/**
+ * Tests whether a tree's ring of the given Chebyshev distance holds only trees or rocks, the native MapRingIsWooded
+ * for one ring. Ring points that lie past the outside margin of the map are skipped (native MapRingPointIsOutside);
+ * a point on the grid without tree or rock fails the ring, and so does a point off the grid.
+ * @param {{terrain: Uint32Array}} grids the city grids
+ * @param {number} x column of the tree
+ * @param {number} y row of the tree
+ * @param {number} level Chebyshev distance of the ring (1 to 3)
+ * @returns {boolean} whether every counted ring point is wooded
+ */
+function woodedRing(grids, x, y, level) {
+  for (let dy = -level; dy <= level; dy++) {
+    for (let dx = -level; dx <= level; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== level) continue;
+      const px = x + dx;
+      const py = y + dy;
+      if (px < -1 || py < -1 || px > MAP_SIDE || py > MAP_SIDE) continue;
+      if (px < 0 || py < 0 || px >= MAP_SIDE || py >= MAP_SIDE) return false;
+      if ((grids.terrain[gridIndex(px, py)] & TERRAIN_TREE_ROCK) === 0) return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Returns the image of one tree tile, the tree branch of the native MapSetVegetationImage. A tile with a variation
+ * tag takes the tagged tree group by its random low bits and fertility band. Other trees search the wooded rings
+ * 3, 2, 1 and 0, and take the band of the ring found (the bands shift by the ring for the lower two rings).
+ * @param {{fertility?: Uint8Array, random?: Uint8Array, variation?: Uint8Array, terrain: Uint32Array}} grids the city grids
+ * @param {object | null} context game context with imageTags and runtimeImages
+ * @param {number} x column of the tree
+ * @param {number} y row of the tree
+ * @returns {number} runtime image id, or 0 when the group is not loaded
+ */
+function treeImage(grids, context, x, y) {
+  const index = gridIndex(x, y);
+  const fertility = Math.min(grids.fertility?.[index] ?? 0, FERTILITY_CAP);
+  let band = Math.floor(fertility / TREE_BAND_STEP);
+  const random = (grids.random?.[index] ?? 0) & 7;
+  if ((grids.variation?.[index] ?? VARIATION_NONE) !== VARIATION_NONE) {
+    return groupImage(context, TREE_VARIATION_GROUP, random + band * TREE_RING_STEP);
+  }
+  let ring = TREE_RING_MAX;
+  while (ring > 0 && !woodedRing(grids, x, y, ring)) ring--;
+  if (ring < 2) {
+    band *= 1 << TREE_BAND_SHIFT;
+  } else {
+    band = TREE_OPEN_BAND;
+    ring -= 2;
+  }
+  return groupImage(context, TREE_GROUP, random + ring * TREE_RING_STEP + band);
+}
+
+/**
+ * Redraws the images of every tree tile that is not elevated, the native MapRefreshTrees over the whole map. Each
+ * tree tile takes its image from treeImage, clears the low property nibble and gets the draw flag. The native
+ * neighbourhood rewrite of MapSetTreeImage gives the same images, since it only repeats this per-tile step.
+ * The canal water byte is not in the grids and is not cleared.
+ * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, random?: Uint8Array, fertility?: Uint8Array, variation?: Uint8Array}} grids the city grids
+ * @param {object | null} context game context with imageTags and runtimeImages
+ * @returns {void}
+ */
+export function refreshTreeImages(grids, context = null) {
+  for (let y = 0; y < MAP_SIDE; y++) {
+    for (let x = 0; x < MAP_SIDE; x++) {
+      const index = gridIndex(x, y);
+      if ((grids.terrain[index] & TERRAIN_TREE) === 0 || (grids.terrain[index] & TERRAIN_ELEVATED) !== 0) continue;
+      grids.images[index] = treeImage(grids, context, x, y);
+      grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
+      grids.edges[index] |= DRAW_TILE_FLAG;
+    }
+  }
+}
+
+/**
+ * Redraws the garden tiles, the native MapRefreshGardens. Every garden tile that is not elevated loses its image and
+ * its low property nibble and gets the draw flag. Then, row by row, each bare garden tile takes the 3x3 block image
+ * when a 3x3 block of bare garden fits, else the 2x2 block image chosen by its random low bits, else a single tile
+ * image by the column and row parity.
+ * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, random?: Uint8Array}} grids the city grids
+ * @param {object | null} context game context with imageTags and runtimeImages
+ * @param {number} orientation surface orientation (0, 2, 4 or 6), the corner flag of the blocks
+ * @returns {void}
+ */
+export function refreshGardenImages(grids, context = null, orientation = 0) {
+  for (let index = 0; index < MAP_SIDE * MAP_SIDE; index++) {
+    if ((grids.terrain[index] & TERRAIN_GARDEN) === 0 || (grids.terrain[index] & TERRAIN_ELEVATED) !== 0) continue;
+    grids.images[index] = 0;
+    grids.footprints[index] &= PROPERTY_KEPT_ON_REDRAW;
+    grids.edges[index] |= DRAW_TILE_FLAG;
+  }
+  for (let y = 0; y < MAP_SIDE; y++) {
+    for (let x = 0; x < MAP_SIDE; x++) {
+      const index = gridIndex(x, y);
+      if ((grids.terrain[index] & TERRAIN_GARDEN) === 0 || (grids.terrain[index] & TERRAIN_ELEVATED) !== 0) continue;
+      if (grids.images[index] !== 0) continue;
+      if (surfaceRectangleFits(grids, x, y, 3, 3, TERRAIN_GARDEN)) {
+        placeSurfaceSquare(grids, x, y, 3, 3, groupImage(context, GARDEN_GROUP, GARDEN_BLOCK_THREE), TERRAIN_GARDEN, orientation);
+      } else if (surfaceRectangleFits(grids, x, y, 2, 2, TERRAIN_GARDEN)) {
+        const variation = (grids.random?.[index] ?? 0) & 3;
+        const offset = variation <= 1 ? GARDEN_BLOCK_TWO_SMALL : variation === 2 ? GARDEN_BLOCK_TWO_MID : GARDEN_BLOCK_TWO_LARGE;
+        placeSurfaceSquare(grids, x, y, 2, 2, groupImage(context, GARDEN_GROUP, offset), TERRAIN_GARDEN, orientation);
+      } else {
+        grids.images[index] = groupImage(context, GARDEN_GROUP, (x & 1) + (y & 1) * 2);
       }
     }
   }

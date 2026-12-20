@@ -12,6 +12,8 @@ import { createCityState } from "../../sim/cityState.js";
 import { advanceTick } from "../../sim/simulationTick.js";
 import { canPlace, clearLandArea, constructionTiles, placeBuilding, placeRoadLine } from "../../sim/construction.js";
 import { drawGhost } from "../../render/constructionGhost.js";
+import { pyramidFootprintTiles, pyramidSpecOf } from "../../sim/pyramidPlacement.js";
+import { monumentLiftAt } from "../../render/monumentStages.js";
 import { drawWalkers } from "../../render/walkerLayer.js";
 import { buildingImage } from "../../sim/buildingImages.js";
 import { groundImage } from "../../sim/groundImages.js";
@@ -266,8 +268,11 @@ export const cityScreen = {
       hover: (tile) => {
         if (construction.type === null || !tile) return;
         const grids = this.map;
+        const spec = pyramidSpecOf(state);
         construction.ghost = {
-          tiles: constructionTiles(construction.type, tile.x, tile.y),
+          tiles: construction.type === BuildingType.Pyramid
+            ? (spec ? pyramidFootprintTiles(tile.x, tile.y, spec) : [])
+            : constructionTiles(construction.type, tile.x, tile.y),
           valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
         };
         this.redraw();
@@ -354,6 +359,8 @@ export const cityScreen = {
     await this.map.load(parsed);
     // The walkers move on the map grids that the renderer holds.
     state.grids = this.map;
+    // Pyramid parts still under construction are drawn raised (monumentStages.js).
+    this.map.monumentLift = (renderer, index) => monumentLiftAt(state, renderer.buildingIds, index);
     state.evolveContext = { imageContext: context };
     state.lifecycleContext = { ...context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };
     this.minimap = new Minimap(this.chrome.minimap, this.map);

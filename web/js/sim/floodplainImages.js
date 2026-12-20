@@ -1,0 +1,96 @@
+/**
+ * Floodplain surface images of the web port: the native MapRefreshFloodplain pass of game/map/FloodplainImages.c,
+ * run by MapRefreshAllTiles twice (after the empty ground and again after the dunes).
+ *
+ * A floodplain tile without a road, a canal or a building takes an image of the floodplain edge group (native
+ * ImageGroupFloodplainEdge, 528). A tile that belongs to a flood list (the native FloodTile instance) adds the
+ * list's receded-pass count and a variant: the meadow value scaled by 0.01 and then by 8 (truncated), with its low
+ * bit replaced by the low bit of the random byte, times six sprites.
+ *
+ * The native bank table match (the neighbour pattern of the water and floodplain flags) only sets the animation
+ * frame, which is always zero for the bank records, and an orientation offset, which the pass zeroes before use.
+ * The image therefore does not depend on the neighbours or on the view orientation, so the match is not ported.
+ *
+ * Not ported: the blood variant. The native pass takes the blood groups (720 and 721) on tiles that a map sweep has
+ * passed, and the web port keeps no sweep state yet.
+ */
+import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
+import { groupRuntimeId } from "./buildingImages.js";
+
+/** Native sprite group of the floodplain edge images (ImageGroupFloodplainEdge). */
+export const FLOODPLAIN_EDGE_GROUP = 528;
+
+/** Terrain bits that take no floodplain image: a building, a road, a canal (native TerrainFlagBuilding, Road, Canal). */
+const TERRAIN_BUILDING = 8;
+const TERRAIN_ROAD = 64;
+const TERRAIN_CANAL = 256;
+
+/** Terrain bit of a floodplain tile (native TerrainFlagFloodplain). */
+const TERRAIN_FLOODPLAIN = 65536;
+
+/** Footprint bits that the pass keeps (native propertyFlags & 240). */
+const FOOTPRINT_KEPT_BITS = 240;
+
+/** Edge flag that marks a tile as drawn (native edgeFlags | 64). */
+const EDGE_FLAG_DRAWN = 64;
+
+/** Scale of the meadow value to the variant, applied as value * first * second (native bankFirstScale, bankSecondScale). */
+const BANK_FIRST_SCALE = 0.01;
+const BANK_SECOND_SCALE = 8;
+
+/** Sprites per variant step of the floodplain edge group (native variant * 6). */
+const VARIANT_STRIDE = 6;
+
+/**
+ * Runtime image id of the first image of a native sprite group, or 0 when no loaded library holds it.
+ * @param {object | null} context game context with imageTags and runtimeImages
+ * @param {number} group native sprite group number
+ * @returns {number} runtime image id or 0
+ */
+function groupBase(context, group) {
+  return groupRuntimeId(context, group) ?? 0;
+}
+
+/**
+ * Maps each tile of the flood lists to its list, the native floodTiles lookup.
+ * @param {Array<{recedePasses: number, tiles: Array<{gridOffset: number}>}> | undefined} lists the 30 flood lists
+ * @returns {Map<number, {recedePasses: number}>} list by grid offset of its tiles
+ */
+function floodListByTile(lists) {
+  const byTile = new Map();
+  for (const list of lists ?? []) {
+    for (const tile of list?.tiles ?? []) byTile.set(tile.gridOffset, list);
+  }
+  return byTile;
+}
+
+/**
+ * Rewrites the images, the edge flags and the kept footprint bits of every floodplain tile without a road,
+ * canal or building, the native MapRefreshFloodplain. Each tile is computed once; the native pass recomputes a
+ * tile for each neighbour that is a floodplain tile, with the same result.
+ * @param {{images: Uint32Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, random: Uint8Array, meadow: Uint8Array}} grids the city grids
+ * @param {object | null} context game context with imageTags and runtimeImages; without it the images are 0
+ * @param {Array<{recedePasses: number, tiles: Array<{gridOffset: number}>}> | undefined} lists the flood lists (state.flood.lists)
+ * @returns {void}
+ */
+export function refreshFloodplainImages(grids, context = null, lists = undefined) {
+  const edgeBase = groupBase(context, FLOODPLAIN_EDGE_GROUP);
+  const byTile = floodListByTile(lists);
+  for (let y = 0; y < MAP_SIDE; y++) {
+    for (let x = 0; x < MAP_SIDE; x++) {
+      const index = gridIndex(x, y);
+      const terrain = grids.terrain[index];
+      if ((terrain & TERRAIN_FLOODPLAIN) === 0 || (terrain & (TERRAIN_BUILDING | TERRAIN_ROAD | TERRAIN_CANAL)) !== 0) continue;
+      let sprite = edgeBase;
+      const list = byTile.get(index);
+      if (list && edgeBase !== 0) {
+        const scaled = Math.trunc(grids.meadow[index] * BANK_FIRST_SCALE * BANK_SECOND_SCALE);
+        const variant = (scaled & ~1) | (grids.random[index] & 1);
+        sprite += list.recedePasses + variant * VARIANT_STRIDE;
+      }
+      grids.images[index] = edgeBase === 0 ? 0 : sprite;
+      grids.edges[index] |= EDGE_FLAG_DRAWN;
+      grids.footprints[index] &= FOOTPRINT_KEPT_BITS;
+    }
+  }
+}

@@ -226,3 +226,9 @@ export const MASTABA_PART_LAYOUTS = Object.freeze([
     [5, 0], [5, 0], [5, 0], [5, 0],
   ]),
 ]);
+
+/** Complex temple tile offset of each pyramid size variant (native pyramidComplexTempleOffsets); 0 means no complex temple. */
+export const PYRAMID_COMPLEX_TEMPLE_OFFSETS = Object.freeze([0, 0, 0, 240, 242]);
+
+/** Diamond ring radius of the preview search for each pyramid size variant (native radiusByTool, pyramidWorkWords). */
+export const PYRAMID_RING_RADII = Object.freeze([4, 6, 8, 10, 12]);

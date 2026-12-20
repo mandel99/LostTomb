@@ -12,12 +12,14 @@
  * dock) returns the dock's registry slot (0 to DOCK_SLOTS-1); canLeaveDock(state, walker) tells whether the ship may
  * cast off (default true); step(state, walker) moves the ship one tick on water and returns its route direction;
  * swept(state, x, y) tells whether a sweep passed. Without step a ship does not move: a leaving ship is removed.
- * Goods are exchanged with the storage yards through state.tradeHooks (trade.js): at a dock the ship sells its
- * carried goods to a yard and buys the next load. This exchange is a simplified stand-in for the dock pusher
- * (WalkerDockPusherActionLive, not ported): the once-per-visit timing (DOCK_TICKS) is not verified.
+ * Goods are exchanged by the dock pusher (walkerTypes/dockPushers.js), which a docked ship asks for at its first
+ * tick at the dock. The ship's sailing follows the boat speed cadence (boatSpeed.js, WalkerUpdateBoatSpeed). The
+ * once-per-visit timing (DOCK_TICKS) is not verified.
  */
-import { WalkerDirection } from "../walkers.js";
+import { WalkerDirection, PROGRESS_PER_TILE } from "../walkers.js";
 import { setDead, setImage, imageFacing } from "./common.js";
+import { boatSpeedTick } from "../boatSpeed.js";
+import { ensureDockPusher } from "./dockPushers.js";
 
 /** Walker type id of the trade ship (game/walker/WalkerTypeIds.h TradeShip). */
 export const TRADE_SHIP_TYPE = 20;
@@ -63,13 +65,21 @@ export const SHIP_SPAWN_WAIT = 10;
 export const SHIP_IMPORT_BALANCE = 12;
 
 /**
- * Moves a ship one tick on water and returns its route direction (native ShipMoved and its route end).
+ * Moves a ship one tick on water (native ShipMoved and its route end). The boat speed cadence gives the speed units of
+ * this tick (boatSpeed.js); the ship steps to the next water tile when its progress along the tile reaches
+ * PROGRESS_PER_TILE. A tick without a move call keeps the facing. Without a type model the ship steps every tick.
  * Without the step hook the ship has no water route and is reported lost.
- * @param {Object} state city state with the optional shipHooks
+ * @param {Object} state city state with the optional shipHooks and walkerTypes
  * @param {Object} walker ship walker record
  * @returns {void}
  */
 function moveShip(state, walker) {
+  const model = state.walkerTypes?.[walker.type];
+  const speed = model ? boatSpeedTick(walker, model, true) : PROGRESS_PER_TILE;
+  if (speed <= 0) return;
+  walker.progressOnTile = (walker.progressOnTile ?? 0) + speed;
+  if (walker.progressOnTile < PROGRESS_PER_TILE) return;
+  walker.progressOnTile -= PROGRESS_PER_TILE;
   const step = state.shipHooks?.step;
   walker.direction = step ? step(state, walker) : WalkerDirection.lost;
   walker.heightAdjustedTicks = 0;
@@ -140,35 +150,6 @@ function requeue(state, walker, dockId) {
   }
   leave(state, walker);
   return true;
-}
-
-/**
- * Exchanges goods with the storage yards at a dock (simplified dock pusher): the carried load is sold to a yard, and
- * the next load is bought from one. The trade hooks count the goods and move the money.
- * @param {Object} state city state with tradeHooks
- * @param {Object} walker ship walker record
- * @returns {void}
- */
-function exchangeAtDock(state, walker) {
-  const hooks = state.tradeHooks;
-  if (!hooks) return;
-  if (walker.tradeResource > 0) {
-    const yard = hooks.yardSearch(state, walker, walker.tradeCityId ?? 0, 0);
-    if (yard && hooks.storageCanImport(state, walker, yard)) {
-      const sold = hooks.tradeImport(state, walker, yard);
-      if (sold) hooks.recordSold(state, walker, sold);
-    }
-  }
-  if (!walker.tradeResource) {
-    const yard = hooks.yardSearch(state, walker, walker.tradeCityId ?? 0, 0);
-    if (yard && hooks.storageCanExport(state, walker, yard)) {
-      const bought = hooks.tradeExport(state, walker, yard);
-      if (bought) {
-        walker.tradeResource = bought;
-        hooks.recordBought(state, walker, bought);
-      }
-    }
-  }
 }
 
 /**
@@ -264,7 +245,10 @@ export function updateTradeShip(state, walker) {
     case TradeShipAction.docked: {
       moving = false;
       const dockId = walker.entertainmentBuildingId;
-      if (walker.waitTicks === 0) exchangeAtDock(state, walker);
+      if (walker.waitTicks === 0) {
+        walker.loadedAtDock = 0;
+        if (dockId && state.buildings?.[dockId]) ensureDockPusher(state, dockId);
+      }
       walker.waitTicks += 1;
       const canLeave = state.shipHooks?.canLeaveDock ? state.shipHooks.canLeaveDock(state, walker) : true;
       if (walker.waitTicks > DOCK_TICKS && canLeave) {

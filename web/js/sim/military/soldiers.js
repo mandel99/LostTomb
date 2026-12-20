@@ -40,6 +40,8 @@ export const SoldierAction = Object.freeze({
   moppingUp: 14,
   atRest: 8,
   returningToRest: 9,
+  goingToAcademy: 13,
+  joiningLegion: 22,
   dismissed: 10,
   marching: 11,
   deployed: 12,

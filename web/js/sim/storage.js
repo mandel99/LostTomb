@@ -201,3 +201,59 @@ export function findStorageDestination(state, walker, resource, sourceRootId = 0
   }
   return best;
 }
+
+/**
+ * Stock of one resource summed over every storage yard of the city (native StorageyardResourceAmount use). Only the
+ * root part of each in-use yard is counted; the root's chain holds the goods.
+ * @param {{buildings: Array<Object>}} state city state with buildings
+ * @param {number} resource resource id
+ * @returns {number} the stored amount over all yards
+ */
+export function yardStockOf(state, resource) {
+  let total = 0;
+  for (const yard of yardRoots(state)) total += storageAmount(state, yard, resource);
+  return total;
+}
+
+/**
+ * Withdraws a resource from the storage yards of the city (native StorageWithdrawCity): yards are visited in id order
+ * and each gives up goods through removeStorageLoad until the amount is met. The web keeps no city-wide stock total,
+ * so this is the only source of stone that monuments take.
+ * @param {Object} state city state with buildings
+ * @param {number} resource resource id
+ * @param {number} amount amount to withdraw
+ * @returns {number} the amount actually withdrawn
+ */
+export function withdrawFromYards(state, resource, amount) {
+  const wanted = Math.max(0, amount);
+  let left = wanted;
+  for (const yard of yardRoots(state)) {
+    if (left <= 0) break;
+    left -= removeStorageLoad(state, yard, resource, left);
+  }
+  return wanted - left;
+}
+
+/**
+ * Lists the root ids of the in-use storage yards, in building id order.
+ * @param {{buildings: Array<Object>}} state city state with buildings
+ * @returns {number[]} root building ids of the yards
+ */
+function yardRoots(state) {
+  const roots = [];
+  for (let id = 1; state.buildings && id < state.buildings.length; id += 1) {
+    const b = state.buildings[id];
+    if (!b || b.state !== BuildingState.InUse || !isStorageYard(b) || (b.prevPartBuildingId ?? 0) !== 0) continue;
+    roots.push(id);
+  }
+  return roots;
+}
+
+/**
+ * Tells whether a building is a storage yard (native StorageYard and StorageYardUp types).
+ * @param {{buildingType: number}} b building record
+ * @returns {boolean} true for the two yard types
+ */
+function isStorageYard(b) {
+  return b.buildingType === BuildingType.StorageYard || b.buildingType === BuildingType.StorageYardUp;
+}

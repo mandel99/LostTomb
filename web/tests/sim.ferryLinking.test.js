@@ -1,0 +1,248 @@
+// Tests for the ferry landing linking (js/sim/ferry.js, js/sim/ferryLanding.js): the shore rule, the water tile of a
+// landing, the linked pair with its crossing road, the boat spawn, the passengers and the boat images.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  linkFerryLanding, ferryRouteValid, spawnFerryBoat, boardFerryPassengers, unloadFerryPassengers,
+  ferryPassengerCount, enqueueFerryPassenger, FERRY_BOAT_TYPE, FerryAction, PassengerAction, FerryLink,
+  ferryLandingArrival, FerryArrival, findFerryOnRoute, unlinkFerryLanding, ferryQueueSize, FERRY_QUEUE_CAPACITY,
+} from "../js/sim/ferry.js";
+import { routeCellsTo } from "../js/sim/walkers.js";
+import { waterTileNextTo, roadAccessTile } from "../js/sim/ferryLanding.js";
+import { ferryBoatImage, FERRY_IMAGE_GROUPS } from "../js/sim/walkerImages.js";
+import { checkPlacement, TERRAIN_WATER, TERRAIN_ROAD } from "../js/sim/constructionRequirements.js";
+import { BuildingType } from "../js/sim/buildMenu.js";
+import { BuildingState, WalkerState } from "../js/sim/cityState.js";
+import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
+
+const LANDING_SIZE = 2;
+
+/**
+ * Builds grids with the given flags on a set of tiles.
+ * @param {Array<[number, number, number]>} tiles [x, y, flags] entries
+ * @returns {{terrain: Uint32Array, buildingIds: Uint16Array}} grids
+ */
+function makeGrids(tiles) {
+  const terrain = new Uint32Array(MAP_SIDE * MAP_SIDE);
+  for (const [x, y, flags] of tiles) terrain[gridIndex(x, y)] = flags;
+  return { terrain, buildingIds: new Uint16Array(MAP_SIDE * MAP_SIDE) };
+}
+
+/**
+ * Builds a rectangle of tiles with the given flags.
+ * @param {number} x0 left column
+ * @param {number} y0 top row
+ * @param {number} x1 right column
+ * @param {number} y1 bottom row
+ * @param {number} flags terrain flags of each tile
+ * @returns {Array<[number, number, number]>} tile entries
+ */
+function rect(x0, y0, x1, y1, flags) {
+  const tiles = [];
+  for (let y = y0; y <= y1; y += 1) for (let x = x0; x <= x1; x += 1) tiles.push([x, y, flags]);
+  return tiles;
+}
+
+/**
+ * Builds a city-like state for the ferry tests.
+ * @param {{terrain: Uint32Array}} grids grids of the state
+ * @returns {Object} state with buildings, walkers, ferry tables and a laborer model
+ */
+function makeState(grids) {
+  return {
+    grids,
+    buildings: Array.from({ length: 10 }, () => ({ state: BuildingState.Unused })),
+    walkers: Array.from({ length: 40 }, () => ({ state: WalkerState.Unused })),
+    ferryLink: { ferryState: FerryLink.none, firstFerry: 0 },
+    ferryQueues: Array.from({ length: 50 }, () => ({ buildingId: 0, passengers: [] })),
+    ferryPaths: [],
+    laborConfig: { laborersOf: () => 10 },
+  };
+}
+
+/**
+ * Places a landing record in the state.
+ * @param {Object} state city state
+ * @param {number} id building id
+ * @param {number} x footprint column
+ * @param {number} y footprint row
+ * @returns {void}
+ */
+function placeLanding(state, id, x, y) {
+  state.buildings[id] = {
+    state: BuildingState.InUse, buildingType: BuildingType.FerryLanding, x, y, size: LANDING_SIZE,
+    numWorkers: 10, player: 0, walkerId: 0, linkedFerryBuildingId: 0, ferryQueueId: 0, walkerSpawnDelay: 0,
+  };
+}
+
+/**
+ * A lake from column 6 to 24 and rows 6 to 12, with a road tile west of each landing, at (9, 10) and (19, 10).
+ * @returns {{terrain: Uint32Array, buildingIds: Uint16Array}} grids
+ */
+function lakeGrids() {
+  return makeGrids([...rect(6, 6, 24, 12, TERRAIN_WATER), [9, 10, TERRAIN_ROAD], [19, 10, TERRAIN_ROAD]]);
+}
+
+test("the landing shore rule accepts a shore and refuses dry land", () => {
+  const shore = makeGrids([[5, 10, TERRAIN_WATER], [6, 10, TERRAIN_WATER]]);
+  assert.equal(checkPlacement(shore, null, BuildingType.FerryLanding, 5, 10).ok, true);
+  const dry = makeGrids([]);
+  assert.equal(checkPlacement(dry, null, BuildingType.FerryLanding, 5, 10).ok, false);
+});
+
+test("the water tile of a landing is the first ring tile with eight water neighbours", () => {
+  const grids = lakeGrids();
+  assert.deepEqual(waterTileNextTo(grids, 10, 10, LANDING_SIZE), { x: 11, y: 9 });
+  const single = makeGrids([[10, 9, TERRAIN_WATER]]);
+  assert.equal(waterTileNextTo(single, 10, 10, LANDING_SIZE), null);
+});
+
+test("the road access of a landing skips the water tiles and takes the road tile", () => {
+  const access = roadAccessTile(lakeGrids(), null, 10, 10, LANDING_SIZE);
+  assert.deepEqual(access, { x: 9, y: 10 });
+});
+
+test("two landings link into a pair, mark the crossing road and return the link to none", () => {
+  const grids = lakeGrids();
+  const state = makeState(grids);
+  placeLanding(state, 1, 10, 10);
+  assert.deepEqual(linkFerryLanding(state, grids, 1), { linked: false });
+  assert.equal(state.ferryLink.ferryState, FerryLink.firstPlaced);
+  assert.equal(state.buildings[1].ferryQueueId > 0, true);
+
+  placeLanding(state, 2, 20, 10);
+  assert.equal(ferryRouteValid(state, grids, 1, { x: 20, y: 10, size: LANDING_SIZE }), true);
+  assert.deepEqual(linkFerryLanding(state, grids, 2), { linked: true });
+  assert.equal(state.buildings[1].linkedFerryBuildingId, 2);
+  assert.equal(state.buildings[2].linkedFerryBuildingId, 1);
+  assert.equal(state.ferryLink.ferryState, FerryLink.none);
+  assert.notEqual(grids.terrain[gridIndex(11, 9)] & TERRAIN_ROAD, 0);
+  assert.notEqual(grids.terrain[gridIndex(15, 9)] & TERRAIN_ROAD, 0);
+});
+
+test("a second landing with no water path to the first is refused", () => {
+  const grids = makeGrids([...rect(6, 6, 9, 12, TERRAIN_WATER), ...rect(20, 6, 24, 12, TERRAIN_WATER)]);
+  const state = makeState(grids);
+  placeLanding(state, 1, 8, 9);
+  linkFerryLanding(state, grids, 1);
+  assert.equal(ferryRouteValid(state, grids, 1, { x: 22, y: 9, size: LANDING_SIZE }), false);
+});
+
+test("a linked landing spawns a boat after its delay and the boat idles at the water", () => {
+  const grids = lakeGrids();
+  const state = makeState(grids);
+  placeLanding(state, 1, 10, 10);
+  linkFerryLanding(state, grids, 1);
+  placeLanding(state, 2, 20, 10);
+  linkFerryLanding(state, grids, 2);
+  let boat = 0;
+  for (let tick = 0; tick < 4 && boat === 0; tick += 1) boat = spawnFerryBoat(state, 1);
+  assert.ok(boat > 0);
+  const walker = state.walkers[boat];
+  assert.equal(walker.type, FERRY_BOAT_TYPE);
+  assert.equal(walker.actionState, FerryAction.idle);
+  assert.equal(walker.buildingId, 1);
+  assert.equal(state.buildings[1].walkerId, boat);
+  assert.equal(spawnFerryBoat(state, 1), 0, "a second boat waits while the first one lives");
+});
+
+test("passengers board the boat from the queue and step off at the far landing", () => {
+  const grids = lakeGrids();
+  const state = makeState(grids);
+  placeLanding(state, 1, 10, 10);
+  linkFerryLanding(state, grids, 1);
+  placeLanding(state, 2, 20, 10);
+  linkFerryLanding(state, grids, 2);
+  let boat = 0;
+  for (let tick = 0; tick < 4 && boat === 0; tick += 1) boat = spawnFerryBoat(state, 1);
+  state.walkers[5] = { state: WalkerState.Alive, actionState: PassengerAction.waitingForFerry, actionStateBeforeWait: 3 };
+  state.walkers[6] = { state: WalkerState.Alive, actionState: PassengerAction.waitingForFerry, actionStateBeforeWait: 3 };
+  enqueueFerryPassenger(state, state.buildings[1].ferryQueueId, 5);
+  enqueueFerryPassenger(state, state.buildings[1].ferryQueueId, 6);
+  boardFerryPassengers(state, boat, 1, 1);
+  assert.equal(state.walkers[5].actionState, PassengerAction.onFerry);
+  assert.equal(state.walkers[6].actionState, PassengerAction.waitingForFerry);
+  assert.equal(ferryPassengerCount(state, boat), 1);
+  unloadFerryPassengers(state, boat, 2);
+  assert.equal(state.walkers[5].actionState, 3);
+  assert.deepEqual([state.walkers[5].x, state.walkers[5].y], [19, 10]);
+  assert.equal(ferryPassengerCount(state, boat), 0);
+});
+
+test("boat images follow the native sail, idle, sinking and wreck groups", () => {
+  const idle = { direction: 0, previousDirection: 0, actionState: FerryAction.idle, animationFrame: 0, waitTicks: 0 };
+  assert.equal(ferryBoatImage(idle, 0, false), FERRY_IMAGE_GROUPS.idle);
+  const sailing = { direction: 2, previousDirection: 0, actionState: FerryAction.toFarDock, animationFrame: 3, waitTicks: 0 };
+  assert.equal(ferryBoatImage(sailing, 0, false), FERRY_IMAGE_GROUPS.sail + 8 + 2);
+  const sinking = { direction: 0, previousDirection: 0, actionState: 4, animationFrame: 0, waitTicks: 0 };
+  assert.equal(ferryBoatImage(sinking, 0, false), FERRY_IMAGE_GROUPS.sink);
+  const wreck = { direction: 0, previousDirection: 0, actionState: 4, animationFrame: 0, waitTicks: 40 };
+  assert.equal(ferryBoatImage(wreck, 0, false), FERRY_IMAGE_GROUPS.wreck + 7);
+});
+
+test("a walker whose road route reaches the staffed linked landing joins the queue with the wait action", () => {
+  const grids = lakeGrids();
+  const state = makeState(grids);
+  placeLanding(state, 1, 10, 10);
+  linkFerryLanding(state, grids, 1);
+  placeLanding(state, 2, 20, 10);
+  linkFerryLanding(state, grids, 2);
+  grids.buildingIds[gridIndex(20, 10)] = 2;
+  state.walkers[5] = { state: WalkerState.Alive, actionState: 3, actionStateBeforeWait: 0 };
+  const cells = routeCellsTo(grids, gridIndex(9, 10), gridIndex(20, 10));
+  assert.notEqual(cells, null);
+  assert.equal(cells[cells.length - 1], gridIndex(20, 10));
+  assert.equal(findFerryOnRoute(state, cells, 1), 1);
+  assert.equal(ferryLandingArrival(state, 5, 1, cells), FerryArrival.queued);
+  assert.equal(state.walkers[5].actionState, PassengerAction.waitingForFerry);
+  assert.equal(state.walkers[5].actionStateBeforeWait, 3);
+  assert.equal(ferryQueueSize(state, state.buildings[1].ferryQueueId), 1);
+  assert.equal(ferryLandingArrival(state, 5, 1, cells), FerryArrival.queued);
+  assert.equal(ferryQueueSize(state, state.buildings[1].ferryQueueId), 1);
+});
+
+test("a walker whose route does not reach the linked landing keeps walking, and an unstaffed one is rerouted", () => {
+  const grids = lakeGrids();
+  const state = makeState(grids);
+  placeLanding(state, 1, 10, 10);
+  linkFerryLanding(state, grids, 1);
+  placeLanding(state, 2, 20, 10);
+  linkFerryLanding(state, grids, 2);
+  grids.buildingIds[gridIndex(20, 10)] = 2;
+  state.walkers[5] = { state: WalkerState.Alive, actionState: 3, actionStateBeforeWait: 0 };
+  assert.equal(ferryLandingArrival(state, 5, 1, [gridIndex(11, 10)]), FerryArrival.onRoute);
+  state.buildings[2].numWorkers = 0;
+  assert.equal(ferryLandingArrival(state, 5, 1, [gridIndex(20, 10)]), FerryArrival.reroute);
+  assert.equal(state.walkers[5].actionState, 3);
+});
+
+test("a full passenger queue turns the walker away", () => {
+  const grids = lakeGrids();
+  const state = makeState(grids);
+  placeLanding(state, 1, 10, 10);
+  linkFerryLanding(state, grids, 1);
+  placeLanding(state, 2, 20, 10);
+  linkFerryLanding(state, grids, 2);
+  grids.buildingIds[gridIndex(20, 10)] = 2;
+  const slot = state.buildings[1].ferryQueueId;
+  for (let i = 0; i < FERRY_QUEUE_CAPACITY; i += 1) state.ferryQueues[slot].passengers.push(0);
+  state.walkers[5] = { state: WalkerState.Alive, actionState: 3, actionStateBeforeWait: 0 };
+  assert.equal(ferryLandingArrival(state, 5, 1, [gridIndex(20, 10)]), FerryArrival.turnedAway);
+  assert.equal(state.walkers[5].actionState, 3);
+});
+
+test("demolishing a linked landing unlinks its partner and resumes the waiting passengers", () => {
+  const grids = lakeGrids();
+  const state = makeState(grids);
+  placeLanding(state, 1, 10, 10);
+  linkFerryLanding(state, grids, 1);
+  placeLanding(state, 2, 20, 10);
+  linkFerryLanding(state, grids, 2);
+  grids.buildingIds[gridIndex(20, 10)] = 2;
+  state.walkers[5] = { state: WalkerState.Alive, actionState: 3, actionStateBeforeWait: 0 };
+  ferryLandingArrival(state, 5, 1, [gridIndex(20, 10)]);
+  unlinkFerryLanding(state, 1);
+  assert.equal(state.buildings[2].linkedFerryBuildingId, -1);
+  assert.equal(state.walkers[5].actionState, 3);
+  assert.equal(ferryQueueSize(state, state.buildings[1].ferryQueueId), 0);
+});

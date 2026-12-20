@@ -14,6 +14,7 @@
  */
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
+import { yardStockOf, withdrawFromYards } from "./storage.js";
 import { MonumentKind, createMonumentSite } from "./monuments.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 
@@ -286,30 +287,30 @@ export function registerMonumentSite(state, type, buildingId, models = null) {
 }
 
 /**
- * Tells whether the city's granite stock covers the granite a monument withdraws at placement (native ConstructionCommit
- * obelisk case: stored granite below the amount refuses the placement). Monuments without a withdrawal always pass.
- * @param {Object | null} state city state with city.resourcesStored, or null to skip the check
+ * Tells whether the granite held in the storage yards covers the granite a monument withdraws at placement (native
+ * ConstructionCommit obelisk case: yards holding less than the amount refuse the placement). Monuments without a
+ * withdrawal always pass.
+ * @param {Object | null} state city state with buildings, or null to skip the check
  * @param {number} type BuildingType value of a monument
- * @returns {boolean} true when the stock covers the withdrawal or none is withdrawn
+ * @returns {boolean} true when the yards cover the withdrawal or none is withdrawn
  */
 export function monumentStockCovers(state, type) {
   const amount = monumentDefinition(type)?.stoneWithdrawn ?? 0;
-  if (!(amount > 0) || !state?.city) return true;
-  return (state.city.resourcesStored?.[ResourceId.Granite] ?? 0) >= amount;
+  if (!(amount > 0) || !state?.buildings) return true;
+  return yardStockOf(state, ResourceId.Granite) >= amount;
 }
 
 /**
- * Withdraws the granite of a monument at placement (native WithdrawCity of Granite, the web keeps one city stock, so the
- * amount is taken from city.resourcesStored directly).
- * @param {Object} state city state with city.resourcesStored
+ * Withdraws the granite of a monument at placement from the storage yards (native WithdrawCity of Granite, which
+ * takes from the yards through StorageWithdrawCity).
+ * @param {Object} state city state with buildings
  * @param {number} type BuildingType value of a monument
  * @returns {number} the granite withdrawn, 0 when the monument withdraws none
  */
 export function withdrawMonumentStone(state, type) {
   const amount = monumentDefinition(type)?.stoneWithdrawn ?? 0;
-  if (!(amount > 0) || !state?.city) return 0;
-  state.city.resourcesStored[ResourceId.Granite] -= amount;
-  return amount;
+  if (!(amount > 0) || !state?.buildings) return 0;
+  return withdrawFromYards(state, ResourceId.Granite, amount);
 }
 
 /**

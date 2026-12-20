@@ -66,7 +66,7 @@ function post(state, messageId) {
  * @param {number} delta change of the rating
  * @returns {void}
  */
-function changeKingdomRating(city, delta) {
+export function changeKingdomRating(city, delta) {
   city.kingdomRating = Math.min(KINGDOM_MAX, Math.max(KINGDOM_MIN, ((city.kingdomRating | 0) + delta) | 0));
 }
 

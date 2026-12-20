@@ -126,6 +126,7 @@ const PORTED_WALKER_IMAGE_GROUPS = Object.freeze({
   88: { group: 59, frames: 12, directions: 8 },
   89: { group: 251, frames: 12, directions: 8 },
   25: { group: 173, frames: 12, directions: 8 },
+  38: { group: 165, frames: 12, directions: 8 },
 });
 
 /**
@@ -133,6 +134,13 @@ const PORTED_WALKER_IMAGE_GROUPS = Object.freeze({
  * @type {Readonly<Record<number, {group: number, frames: number, directions: number}>>}
  */
 export const walkerImageGroups = Object.freeze({ ...BASE_WALKER_IMAGE_GROUPS, ...PORTED_WALKER_IMAGE_GROUPS });
+
+/**
+ * Image groups of the locust swarm: the flying swarm and the eating swarm (ImageGroups of LocustLive.c, SwarmGroup and
+ * EatGroup) and the animation frame count. The locust update sets imageId itself, so these are not in walkerImageGroups.
+ * @type {Readonly<{swarm: number, eat: number, frames: number}>}
+ */
+export const LOCUST_IMAGE_GROUPS = Object.freeze({ swarm: 689, eat: 691, frames: 6 });
 
 /**
  * Turns a walker facing into the image facing relative to the city orientation (the native subtracts the
@@ -211,3 +219,68 @@ const CART_HEAVY_OFFSET = 16;
 /** Stone resources (Bricks, PlainStone, Limestone, Granite, Sandstone, Marble) always draw the first image. */
 export const STONE_RESOURCES = Object.freeze([ResourceId.Bricks, ResourceId.PlainStone, ResourceId.Limestone,
   ResourceId.Granite, ResourceId.Sandstone, ResourceId.Marble]);
+
+/**
+ * Image groups of the enemy and kingdom soldiers (game/assets/ImageGroups.h: ImageGroupKingdomArcher, Infantry,
+ * Chariot and their attack groups) and of the chariot cart sprite (the CartGroup of EnemySoldierLive.c). Each soldier
+ * group is followed by its death group (+1) and fight group (+2).
+ */
+export const EnemySoldierImageGroup = Object.freeze({
+  kingdomArcher: 649, kingdomArcherAttack: 651, kingdomInfantry: 653, kingdomChariot: 656, kingdomChariotAttack: 658,
+  chariotCart: 152,
+});
+
+/** Image groups that the enemy and kingdom soldiers read, including their death and fight groups (for hostConfig). */
+export const ENEMY_SOLDIER_IMAGE_GROUPS = Object.freeze([
+  ...[100, 103, 106, 253, 257, 266, 649, 653, 656].flatMap((group) => [group, group + 1, group + 2]),
+  EnemySoldierImageGroup.chariotCart,
+]);
+
+/** Image groups of the ferry boat (native ImageGroupFerrySail, FerrySink, FerryIdle, the swept groups and the wreck). */
+export const FERRY_IMAGE_GROUPS = Object.freeze({
+  sail: 177,
+  sink: 178,
+  idle: 179,
+  sailSwept: 705,
+  sinkSwept: 706,
+  idleSwept: 707,
+  wreck: 588,
+});
+
+/** Frames of the ferry sinking animation and of the wreck (native SinkFrames and WreckFrames). */
+export const FERRY_IMAGE_FRAMES = Object.freeze({ sink: 33, wreck: 22 });
+
+/** Ferry action states that mean sailing (native FerryActionToFarDock and FerryActionToHomeDock). */
+const FERRY_SAILING_ACTIONS = Object.freeze({ first: 9, last: 10 });
+
+/** Walker action of a sinking boat (native WalkerActionDying). */
+const FERRY_DYING_ACTION = 4;
+
+/**
+ * Picks the image of a ferry boat (native FerryImage). The facing is the walker's direction, or its previous one
+ * when the direction is not a facing, turned by the view orientation. A dying boat shows the sinking frames and then
+ * the wreck; a sailing boat shows the sail frames by its animation frame; an idle boat shows the idle facing.
+ * @param {{direction: number, previousDirection: number, actionState: number, animationFrame: number, waitTicks: number}} walker boat record fields
+ * @param {number} orientation view orientation, a WalkerDirection value 0 to 7
+ * @param {boolean} swept true when a map sweep has passed the boat, which selects the swept groups
+ * @returns {number} the image id of the boat
+ */
+export function ferryBoatImage(walker, orientation, swept) {
+  const facing = walker.direction >= 8 ? walker.previousDirection : walker.direction;
+  let imageDirection = facing - orientation;
+  if (imageDirection < 0) imageDirection += 8;
+  const groups = FERRY_IMAGE_GROUPS;
+  if (walker.actionState === FERRY_DYING_ACTION) {
+    if (walker.waitTicks < FERRY_IMAGE_FRAMES.sink) {
+      const base = swept ? groups.sinkSwept : groups.sink;
+      return base + Math.trunc(walker.waitTicks / 3) + Math.trunc(imageDirection / 8);
+    }
+    const frame = Math.min(walker.waitTicks - FERRY_IMAGE_FRAMES.sink, FERRY_IMAGE_FRAMES.wreck);
+    return groups.wreck + frame;
+  }
+  if (walker.actionState >= FERRY_SAILING_ACTIONS.first && walker.actionState <= FERRY_SAILING_ACTIONS.last) {
+    const base = swept ? groups.sailSwept : groups.sail;
+    return base + Math.trunc(walker.animationFrame / 3) * 8 + imageDirection;
+  }
+  return (swept ? groups.idleSwept : groups.idle) + imageDirection;
+}

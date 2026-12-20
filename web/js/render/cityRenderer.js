@@ -306,6 +306,11 @@ export class CityRenderer {
      * null keeps the normal tile. Unset, the passes draw as before.
      */
     this.overlayTile = null;
+    /**
+     * Optional hook `(renderer, gridOffset) => pixels` giving the upward lift of a building top (monumentStages.js
+     * monumentLiftAt for pyramid parts under construction). Unset or 0, the top is drawn in place.
+     */
+    this.monumentLift = null;
     this.images = null;
     this.buildingIds = null;
     this.footprints = null;
@@ -358,6 +363,11 @@ export class CityRenderer {
     this.edges = readGrid(s.edges, BYTES_PER_U8, false);
     // Per-tile random bytes the fire and house steps read; absent in scenarios.
     this.random = s.random ? readGrid(s.random, BYTES_PER_U8, false) : new Uint8Array(this.terrain.length);
+    // Per-tile meadow value and fertility the meadow surface pass reads (rotation redraw).
+    this.meadow = readGrid(s.meadow, BYTES_PER_U8, false);
+    this.fertility = readGrid(s.fertility, BYTES_PER_U8, false);
+    // Per-tile variation tag the tree pass reads (255 when the tile has no tag).
+    this.variation = s.variation ? readGrid(s.variation, BYTES_PER_U8, false) : new Uint8Array(CELL_COUNT).fill(255);
     this.orientation = readSingleU32(s.cityOrientation, 0);
     this.spriteFrames = new Uint8Array(CELL_COUNT);
     this.buildingTypes = decodeBuildingTypes(s.buildings);
@@ -578,7 +588,8 @@ export class CityRenderer {
           if (overlayImage !== null) this.#drawTile(index, sx, sy, SG3_LAYER.body, overlayImage);
           else this.#drawGround(index, sx, sy, advance);
         } else if (overlayImage === null) {
-          this.#drawTile(index, sx, sy, SG3_LAYER.top, this.images[index]);
+          const lift = this.monumentLift?.(this, index) ?? 0;
+          this.#drawTile(index, sx, sy - lift, SG3_LAYER.top, this.images[index]);
           this.#drawAnimation(index, sx, sy);
         }
       }

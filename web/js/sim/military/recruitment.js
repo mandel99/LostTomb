@@ -7,6 +7,7 @@
  */
 import { SOLDIER_TYPES, SoldierAction } from "./soldiers.js";
 import { BuildingState } from "../cityState.js";
+import { createWalkerRecord, findRoadAccess } from "../walkerSpawn.js";
 
 /** Recruit type numbers of a legion (LegionRecruitType in FormationIds.h). */
 export const LegionRecruit = Object.freeze({ None: 0, Archers: 1, Infantry: 2, Charioteers: 3 });
@@ -129,4 +130,64 @@ export function updateStrengthAfterRecruit(legion, bonus) {
     const rounded = divideRoundUp((2 * members - 1) * strength + bonus, 2 * members);
     legion.strength = rounded < MAX_STRENGTH ? rounded : MAX_STRENGTH;
   }
+}
+
+/** Terrain usage of a recruit that walks to its academy (TerrainUsageSoldier, TerrainUsageIds.h). */
+const TERRAIN_USAGE_SOLDIER = 10;
+/** Direction of a newly created recruit (WalkerDirectionTop). */
+const DIRECTION_TOP = 0;
+/** Map grid row width in tiles (the native grid stride, 228). */
+const GRID_WIDTH = 228;
+
+/**
+ * Creates the recruit of a fort (native RecruiterCreateSoldierLive): picks the legion, creates the soldier at the fort
+ * road, consumes the weapon, sends the recruit to an academy with road access or to the legion, and raises the legion
+ * strength with the training bonus. Walker creation uses the road access of the fort (approximation of the native
+ * result tile), and the academy and training bonus are supplied by the caller.
+ * Original owner: game/military/RecruitmentLive.c (RecruiterCreateSoldierLive).
+ * @param {Object} state city state with formations, buildings, grids, walkers and mapOrigin
+ * @param {number} buildingId fort building id
+ * @param {{findAcademy?: (formationId: number) => number, trainingBonus?: (academy: number) => number,
+ *   recountFigures?: () => void}} hooks academy lookup, training bonus of an academy (0 without one), and the figure recount
+ * @returns {number} 1 when a recruit was created, 0 otherwise
+ */
+export function createRecruitSoldier(state, buildingId, hooks = {}) {
+  const building = state.buildings[buildingId];
+  const origin = state.mapOrigin ?? 0;
+  const best = chooseRecruitLegion(state.formations, building, state.buildings);
+  let academy = 0;
+  if (best !== 0) {
+    const legion = state.formations[best];
+    const at = findRoadAccess(state.grids, building, origin) ?? { x: building.x, y: building.y };
+    const id = createWalkerRecord(state, { owner: building.player ?? 0, type: legion.walkerType, x: at.x, y: at.y,
+      direction: DIRECTION_TOP, maxRoamLength: 0 });
+    const recruit = state.walkers[id];
+    if (recruit) {
+      recruit.formationIndex = best;
+      recruit.formationAtRest = 1;
+    }
+    consumeRecruitWeapon(building, legion.walkerType);
+    academy = hooks.findAcademy ? hooks.findAcademy(best) : 0;
+    if (recruit && id !== 0) {
+      if (!academy) {
+        recruit.actionState = SoldierAction.joiningLegion;
+      } else {
+        const place = findRoadAccess(state.grids, state.buildings[academy], origin);
+        if (!place) {
+          recruit.actionState = SoldierAction.returningToRest;
+        } else {
+          recruit.terrainUsage = TERRAIN_USAGE_SOLDIER;
+          recruit.actionState = SoldierAction.goingToAcademy;
+          recruit.destinationX = place.x;
+          recruit.destinationY = place.y;
+          recruit.destinationGridOffset = origin + place.y * GRID_WIDTH + place.x;
+        }
+      }
+    }
+  }
+  if (hooks.recountFigures) hooks.recountFigures();
+  const bonus = hooks.trainingBonus ? hooks.trainingBonus(academy) : 0;
+  if (best === 0) return 0;
+  updateStrengthAfterRecruit(state.formations[best], bonus);
+  return 1;
 }

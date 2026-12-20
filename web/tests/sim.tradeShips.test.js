@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { spawnTradeCaravans, tradeWeight } from "../js/sim/tradeSpawn.js";
 import { updateTradeShip, TRADE_SHIP_TYPE, TradeShipAction, TRADE_SHIP_IMAGES } from "../js/sim/walkerTypes/tradeShips.js";
 import { WalkerState, BuildingState } from "../js/sim/cityState.js";
+import { DOCK_PUSHER_TYPE } from "../js/sim/walkerTypes/dockPushers.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { EmpireCityType, EmpireObjectKind, EmpireRouteKind, RESOURCE_COUNT } from "../js/sim/empire.js";
 
@@ -121,27 +122,18 @@ test("a ship claims a dock through the water hooks, sails there and docks", () =
   assert.equal(ship.entertainmentBuildingId, 1);
 });
 
-test("a docked ship sells its load to a yard and buys the next load", () => {
-  const sold = [];
-  const bought = [];
+test("a docked ship asks for a dock pusher and keeps its load for the pusher to unload", () => {
   const state = {
     city: { riverExitX: 0, riverExitY: 0 },
-    buildings: [null, { state: BuildingState.InUse, x: 7, y: 7, size: 2, boatWalkerId: 1 }],
-    walkers: [],
-    tradeHooks: {
-      yardSearch: () => 1,
-      storageCanImport: () => 1,
-      tradeImport: (_s, walker) => { walker.tradeResource = 0; return WHEAT; },
-      recordSold: (_s, _w, resource) => sold.push(resource),
-      storageCanExport: () => 1,
-      tradeExport: () => WHEAT,
-      recordBought: (_s, _w, resource) => bought.push(resource),
-    },
+    buildings: [null, { id: 1, state: BuildingState.InUse, buildingType: BuildingType.Dock, x: 7, y: 7, size: 2, boatWalkerId: 1 }],
+    walkers: Array.from({ length: 4 }, (_, id) => ({ id, state: WalkerState.Unused })),
   };
-  const ship = makeShip({ actionState: TradeShipAction.docked, entertainmentBuildingId: 1, tradeResource: WHEAT });
+  const ship = makeShip({ id: 1, state: WalkerState.Alive, actionState: TradeShipAction.docked, entertainmentBuildingId: 1, waitTicks: 0, tradeResource: WHEAT });
+  state.walkers[1] = ship;
   updateTradeShip(state, ship);
-  assert.deepEqual(sold, [WHEAT]);
-  assert.deepEqual(bought, [WHEAT]);
+  const pusherId = state.buildings[1].dockPusherId;
+  assert.ok(pusherId > 0, "a pusher was spawned at the dock");
+  assert.equal(state.walkers[pusherId].type, DOCK_PUSHER_TYPE);
   assert.equal(ship.tradeResource, WHEAT);
 });
 

@@ -446,6 +446,23 @@ export function routeFirstDirection(grids, start, destination) {
 }
 
 /**
+ * Lists the grid cells of the road route from a start cell to a destination, in walking order. The route is the one
+ * routeFirstDirection searches, so the cells match the first step the walker would take.
+ * @param {{terrain: ArrayLike<number>}} grids city grids holding the terrain flags
+ * @param {number} start grid index the walker stands on (not listed)
+ * @param {number} destination grid index of the route end (listed last)
+ * @returns {number[] | null} the cells after start up to and including destination, [] when they are equal, or null
+ *   when no road route exists
+ */
+export function routeCellsTo(grids, start, destination) {
+  if (start === destination) return [];
+  if (routeFirstDirection(grids, start, destination) < 0) return null;
+  const cells = [];
+  for (let cell = destination; cell !== start; cell = routeParent[cell]) cells.push(cell);
+  return cells.reverse();
+}
+
+/**
  * One tick of a walker that moves toward its route destination. It arrives when it stands on the destination,
  * chooses the next facing at each tile end, and is lost when no road route exists.
  * @param {Object} walker walker record fields (gridOffset, destinationGridOffset, direction)

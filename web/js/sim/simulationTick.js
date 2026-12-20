@@ -30,6 +30,8 @@ import { WALKER_UPDATES as HUNTER_UPDATES } from "./walkerTypes/hunters.js";
 import { WALKER_UPDATES as FISHING_BOAT_UPDATES } from "./walkerTypes/fishingBoats.js";
 import { WALKER_UPDATES as TRADER_UPDATES } from "./walkerTypes/traders.js";
 import { WALKER_UPDATES as TRADE_SHIP_UPDATES } from "./walkerTypes/tradeShips.js";
+import { DOCK_PUSHER_UPDATES } from "./walkerTypes/dockPushers.js";
+import { FERRY_BOAT_TYPE, createFerryBoatUpdate, createFerryHooks, stepFerryBoats } from "./ferry.js";
 import { stepTraders as runTradersStep, yearlyTrade } from "./trade.js";
 import { stepMonuments as runMonumentsStep, stepPyramids as runPyramidsStep } from "./monuments.js";
 import { WALKER_UPDATES as GATHERER_UPDATES } from "./walkerTypes/gatherers.js";
@@ -54,8 +56,20 @@ import {
   recordPopulationHistory, requestYearlyPopulationUpdate, updateFireDirection, updateHouseCrimeRisk,
 } from "./calendarSteps.js";
 import { stepDebtBailout as runDebtBailout, stepDebtPenalty, payYearlyTribute } from "./debtSteps.js";
-import { stepEnemyCompanies } from "./military/armyUpdate.js";
+import { legionUpdate, stepEnemyCompanies } from "./military/armyUpdate.js";
 import { WALKER_UPDATES as SOLDIER_UPDATES } from "./military/soldiers.js";
+import { ENEMY_SOLDIER_UPDATES } from "./military/enemySoldiers.js";
+import { decayServiceVisits } from "./serviceDecay.js";
+import { updateTombMaterialRequests } from "./tombMaterials.js";
+import { updateKingdomGroup } from "./kingdomGroup.js";
+import { updateMonthlyMoraleDeployed, updateMoraleLive } from "./military/formationMorale.js";
+import { updateRecruitType } from "./military/recruitment.js";
+import { isEnemyCompany } from "./military/formations.js";
+import { BuildingType } from "./buildMenu.js";
+import { updateRoadNetworks } from "./roadNetworks.js";
+import { ensureRoutingGrids } from "./routingGrids.js";
+import { updateKingdomAccess } from "./kingdomAccess.js";
+import { stepLocusts, tickLocustCountdown } from "./locusts.js";
 
 registerWalkerUpdate(migration.MigrantWalkerType.immigrant, updateImmigrant);
 registerWalkerUpdate(migration.MigrantWalkerType.emigrant, updateEmigrant);
@@ -65,11 +79,14 @@ for (const [type, update] of Object.entries(LABORER_UPDATES)) registerWalkerUpda
 for (const [type, update] of Object.entries(ENTERTAINER_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(HERD_ANIMAL_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(BIRD_UPDATES)) registerWalkerUpdate(Number(type), update);
+for (const [type, update] of Object.entries(ENEMY_SOLDIER_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(FROG_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(HUNTER_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(FISHING_BOAT_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(TRADER_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(TRADE_SHIP_UPDATES)) registerWalkerUpdate(Number(type), update);
+for (const [type, update] of Object.entries(DOCK_PUSHER_UPDATES)) registerWalkerUpdate(Number(type), update);
+registerWalkerUpdate(FERRY_BOAT_TYPE, createFerryBoatUpdate(createFerryHooks));
 for (const [type, update] of Object.entries(GATHERER_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(CRIME_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(SOLDIER_UPDATES)) registerWalkerUpdate(Number(type), update);
@@ -107,10 +124,53 @@ function stepGodsMood(state) { cityPhases.stepGodsMood(state); }
 function stepExportKeep(state) { void state; }
 /** TickStepDebtBailout (phase 4): bailout and debt warning (debtSteps.js; DebtBailout.c). */
 function stepDebtBailout(state) { runDebtBailout(state); }
-/** TickStepArmies / ArmyUpdateAll (phases 5 and 29): the enemy companies only; player legions are not ported (military/armyUpdate.js). */
-function stepArmies(state, second) { void second; stepEnemyCompanies(state); }
-/** TODO: port TickStepRoadNetworks (phase 7). */
-function stepRoadNetworks(state) { void state; }
+/**
+ * Threat counts of the player legions (ArmyLegionUpdate): enemies, rioters and attacking natives of the city, and the
+ * in-use enemy companies (state.formations).
+ * @param {Object} state city state
+ * @returns {{enemies: number, rioters: number, attackingNatives: number, enemyFormations: number}} threat counts
+ */
+function armyThreats(state) {
+  let enemyFormations = 0;
+  for (const f of state.formations) if (f && isEnemyCompany(f)) enemyFormations += 1;
+  return {
+    enemies: state.city.enemiesInCity ?? 0,
+    rioters: state.city.rioters ?? 0,
+    attackingNatives: state.city.attackingNatives ?? 0,
+    enemyFormations,
+  };
+}
+/**
+ * TickStepArmies / ArmyUpdateAll (phases 5 and 29). Phase 5 (second 0) runs the monthly deployed morale first, then the
+ * player legions (legionUpdate, with the city threats) and the enemy companies in both phases.
+ * @param {Object} state city state
+ * @param {number} second 0 for phase 5, 1 for phase 29
+ */
+export function stepArmies(state, second) {
+  if (state.formations?.length) {
+    if (second === 0) updateMonthlyMoraleDeployed(state.formations);
+    if (state.walkers) legionUpdate(state, armyThreats(state));
+  }
+  stepEnemyCompanies(state);
+}
+/**
+ * Recruit type of each legion at a fort (GenRecruitType, WalkerGenerationLive case Fort; recruitment.js). The soldier
+ * creation is createRecruitSoldier (recruitment.js); its fort trigger (SpawnFromRecruiter) is not wired yet.
+ * @param {Object} state city state
+ */
+export function updateFortRecruitTypes(state) {
+  if (!state.formations?.length || !state.buildings || !state.walkers) return;
+  for (const building of state.buildings) {
+    if (!building || building.buildingType !== BuildingType.Fort || building.formationIndex <= 0) continue;
+    const legion = state.formations[building.formationIndex];
+    if (legion) updateRecruitType(legion, building, state.walkers);
+  }
+}
+/**
+ * Phase 7: road regions of the city (TickStepRoadNetworks; roadNetworks.js).
+ * @param {Object} state city state
+ */
+function stepRoadNetworks(state) { ensureRoutingGrids(state); updateRoadNetworks(state); }
 /**
  * Phase 8: granary distribution candidates (GranarySupply.c). Port in food.js.
  * @param {Object} state city state
@@ -151,8 +211,11 @@ function stepDockWater(state) { void state; }
 function stepProduction(state) { updateIndustry(state); }
 /** TODO: port TickStepVegetation (phase 20). */
 function stepVegetation(state) { void state; }
-/** TODO: port TickStepKingdomAccess (phase 21). */
-function stepKingdomAccess(state) { void state; }
+/**
+ * Phase 21: kingdom entry flood and house road access (TickStepKingdomAccess; kingdomAccess.js).
+ * @param {Object} state city state
+ */
+function stepKingdomAccess(state) { updateKingdomAccess(state); }
 /** TickStepHousingCapacity (phase 22); migration.js. */
 function stepHousingCapacity(state) { migration.stepHousingCapacity(state); }
 /** TickStepMigration (phase 23); migration.js. */
@@ -185,6 +248,7 @@ function stepWaterLifts(state) { void state; }
 function stepWaterAccess(state) { cityPhasesB.stepWaterAccess(state); }
 /** Walker generation and farm harvest deliveries (TickStepWalkerGeneration, phase 31). */
 function stepWalkerGeneration(state) {
+  updateFortRecruitTypes(state);
   if (state.grids) spawnWalkers(state);
   updateFarms(state);
 }
@@ -218,8 +282,8 @@ function stepBurningRuins(state) { if (state.rng) updateBurningRuins(state); }
 function stepFireDamage(state) { if (state.rng && state.grids?.random) updateFire(state); }
 /** TickStepCriminals (phase 45); cityPhases.js. */
 function stepCriminals(state) { cityPhases.stepCriminals(state); }
-/** TODO: port TickStepServiceDecay (phase 45). */
-function stepServiceDecay(state) { void state; }
+/** Service visit decay every twenty ticks (TickStepServiceDecay, phase 45; serviceDecay.js). */
+function stepServiceDecay(state) { decayServiceVisits(state); }
 /** TickStepResetCounters (phase 47); cityPhases.js. */
 function stepResetCounters(state) { cityPhases.stepResetCounters(state); }
 /** TickStepTaxCollectorDecay (phase 48); cityPhases.js. */
@@ -306,14 +370,17 @@ function monthlyBlockBeforeMonth(state) {
   runHealthStep(state);
   if (state.rng) updateDisease(state);
   runHouseFoodStep(state);
+  if (state.formations?.length) updateMoraleLive(state.formations);
 }
 /**
  * Monthly debt penalty (DayStepDebt, debtSteps.js), then the monthly scenario event pass (EventsMonthTick;
- * events.js). DayStepLocusts through DayStepTombMaterials are still TODO.
+ * events.js), the locust start (DayStepLocusts; locusts.js), then the tomb material requests (DayStepTombMaterials; tombMaterials.js).
  */
 function monthlyBlockAfterMonth(state) {
   stepDebtPenalty(state);
   runScenarioEvents(state);
+  stepLocusts(state);
+  updateTombMaterialRequests(state);
 }
 /**
  * Yearly trade reset (YearlyTrade, trade.js) and yearly house population request (DayStepYearHousePopulation,
@@ -383,6 +450,7 @@ export function runDayStep(state) {
       yearlyFinance(state);
       yearlyTail(state);
       updateRatings(state, { yearly: true, hooks: state.ratingHooks });
+      updateKingdomGroup(state);
     }
     if (CITY_STATE_WORD_MONTHS.includes(state.month)) {
       state.city.cityStateWord = CITY_STATE_WORD_VALUE;
@@ -404,6 +472,7 @@ export function runDayStep(state) {
 export function cityTickPhase(state) {
   runTickPhase(state);
   /* TODO: port the sound countdowns and the map sweep (CityTickPhase, TickPhaseContext). */
+  tickLocustCountdown(state);
   if (advanceTickCounter(state)) runDayStep(state);
   if (state.pyramidActive) stepPyramids(state);
 }
@@ -422,6 +491,7 @@ export function advanceTick(state) {
     advancePlayerOneCountdown(state);
     updateFloods(state);
   }
+  stepFerryBoats(state);
   updateWalkers(state);
   animateMonuments(state);
   processEarthquakes(state);

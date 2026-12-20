@@ -1,0 +1,847 @@
+/**
+ * Ferry crossings: the shore pattern of a landing, the crossing scan from a landing across the water, the water
+ * distance field and the four-way path over it, and the ferry boat walker (WalkerFerryActionLive).
+ *
+ * Original owners: game/map/FerryRouting.c (MapShorePattern, MapFerryWaterDistances, MapWaterPath4dir),
+ * game/map/FerryCrossingLive.c (FerryScanCrossing), game/walker/NavalWalkersLive.c (WalkerFerryActionLive and its
+ * helpers), game/walker/WalkerMotionIds.h (ferry action states).
+ *
+ * Landing geometry (shore patterns, water tile beside a landing, road access) lives in ferryLanding.js and the ring
+ * tables in ringTables.js. Linking a landing pair (linkFerryLanding), its crossing road (ferryUpdateTiles), the
+ * queues and the boarding and unloading of passengers, and the boat spawn (spawnFerryBoat, stepFerryBoats) are here.
+ *
+ * Not ported: the orientation-radius test of a route in the preview (only the water path is checked), the land
+ * walkers' cost grid of the crossing (the road flag alone routes them), the sweep of a map flood past a boat (images
+ * use the unswept groups), the detachment of followers from a boarding passenger, the warnings of the link stages,
+ * and the removal of a crossing when a landing is demolished (the crossing road stays, as native does).
+ */
+import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
+import { WalkerDirection, waitScheduleStep, advanceProgress } from "./walkers.js";
+import { WalkerState, BuildingState } from "./cityState.js";
+import { BuildingType } from "./buildMenu.js";
+import { shorePattern, NO_SHORE_PATTERN, waterTileNextTo, roadAccessTile } from "./ferryLanding.js";
+import { ferryBoatImage } from "./walkerImages.js";
+import { laborShare, createWalkerRecord } from "./walkerSpawn.js";
+import {
+  TERRAIN_TREE, TERRAIN_WATER, TERRAIN_BUILDING, TERRAIN_ROAD, TERRAIN_FLOODPLAIN,
+} from "./constructionRequirements.js";
+
+/** Shore placement helpers, re-exported for the callers that read the crossing geometry from this module. */
+export { shorePattern, NO_SHORE_PATTERN };
+
+/** Walker type id of the ferry boat (native WalkerTypeFerryBoat). */
+export const FERRY_BOAT_TYPE = 76;
+
+/** Passengers one ferry carries (native FerryCapacity). */
+export const FERRY_CAPACITY = 4;
+
+/** Ticks a boat waits for a full load before it sails with what it has (native FerryPatience). */
+export const FERRY_PATIENCE = 100;
+
+/** Animation frames of one sailing cycle (native ShipFrames). */
+export const SHIP_FRAMES = 12;
+
+/** Frames of the sinking animation and of the wreck (native SinkFrames and WreckFrames). */
+export const SINK_FRAMES = 33;
+export const WRECK_FRAMES = 22;
+
+/** Action states of the ferry boat (native FerryAction, WalkerMotionIds.h). */
+export const FerryAction = Object.freeze({
+  idle: 8,
+  toFarDock: 9,
+  toHomeDock: 10,
+  loading: 11,
+  unloadingHome: 12,
+  loadingFar: 13,
+  unloadingFar: 14,
+});
+
+/** Walker action of a sinking boat (native WalkerActionDying). */
+const ACTION_DYING = 4;
+
+/** Native direction that a boat on its way is blocked by (WalkerDirection Blocked in NavalWalkersLive.c). */
+const DIRECTION_BLOCKED = 9;
+
+/** Native limit on the steps of one water path: a longer path is refused. */
+const PATH_LIMIT = 500;
+
+/** Native limit on the tiles one distance search may process. */
+const SEARCH_LIMIT = 50000;
+
+/** Four-way steps [dx, dy] by walker direction (top, right, bottom, left). */
+const STEP_BY_DIRECTION = new Map([
+  [WalkerDirection.top, [0, -1]],
+  [WalkerDirection.right, [1, 0]],
+  [WalkerDirection.bottom, [0, 1]],
+  [WalkerDirection.left, [-1, 0]],
+]);
+
+/** Four-way neighbour steps in the native search order: north, east, south, west. */
+const STEPS_4 = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0]]);
+
+/** Eight neighbour steps around a tile, in the native order (MapFerryWaterDistances). */
+const NEARBY_8 = Object.freeze([[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]]);
+
+/**
+ * Reads the terrain word of a tile, treating tiles off the map as land without flags.
+ * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
+ * @param {number} x tile column
+ * @param {number} y tile row
+ * @returns {number} the terrain flags, or 0 off the map
+ */
+function terrainAt(grids, x, y) {
+  if (x < 0 || y < 0 || x >= MAP_SIDE || y >= MAP_SIDE) return 0;
+  return grids.terrain[gridIndex(x, y)] ?? 0;
+}
+
+/**
+ * Tells whether a tile is inside the map.
+ * @param {number} x tile column
+ * @param {number} y tile row
+ * @returns {boolean} true for a tile on the map
+ */
+function inMap(x, y) {
+  return x >= 0 && y >= 0 && x < MAP_SIDE && y < MAP_SIDE;
+}
+
+/**
+ * Scans from a landing across the water in the direction of its shore pattern (native FerryScanCrossing). The scan
+ * stops at a tree or an obstruction; it reports the last water tile when the far shore is reached. The native code
+ * returns length 40 once an endpoint is found; that value is kept.
+ * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
+ * @param {number} orientation view orientation, a WalkerDirection value
+ * @param {number} x landing column
+ * @param {number} y landing row
+ * @param {{restrictWater?: boolean, obstructed?: (x: number, y: number) => boolean}} [options] scan options
+ * @returns {{endpoint: {x: number, y: number} | null, direction: number, length: number}} the scan result
+ */
+export function scanCrossing(grids, orientation, x, y, options = {}) {
+  const pattern = shorePattern(grids, orientation, x, y);
+  const direction = pattern * 2;
+  const step = STEP_BY_DIRECTION.get(direction);
+  if (!step) return { endpoint: null, direction: WalkerDirection.top, length: 0 };
+  const [dx, dy] = step;
+  const restrictWater = options.restrictWater === true;
+  const obstructed = options.obstructed ?? (() => false);
+  let cx = x;
+  let cy = y;
+  let distance = 1;
+  for (let i = 0; i < 40; i += 1) {
+    cx += dx;
+    cy += dy;
+    distance += 1;
+    const px = cx + dx;
+    const py = cy + dy;
+    const flags = terrainAt(grids, px, py);
+    if ((flags & TERRAIN_TREE) !== 0 || obstructed(px, py)) break;
+    if ((flags & TERRAIN_WATER) === 0) return { endpoint: { x: cx, y: cy }, direction, length: 40 };
+    if (restrictWater && (flags & (TERRAIN_BUILDING | TERRAIN_ROAD)) !== 0) break;
+  }
+  return { endpoint: null, direction, length: distance };
+}
+
+/**
+ * Builds the water distance field between two water tiles (native MapFerryWaterDistances). The start has distance 1
+ * and each reached tile one more than its predecessor. A tile is entered only when it is not blocked, not floodplain
+ * and not a road, and when its eight neighbours hold no road and no blocked or floodplain tile before the start or
+ * end is seen.
+ * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
+ * @param {{x: number, y: number}} start first water tile
+ * @param {{x: number, y: number}} end last water tile
+ * @param {(x: number, y: number) => boolean} [blocked] tiles the boat may not enter (native waterCost 255)
+ * @returns {{distances: Int32Array, reached: boolean}} the field by grid index, and false when the start is blocked
+ */
+export function waterDistances(grids, start, end, blocked = () => false) {
+  const distances = new Int32Array(MAP_SIDE * MAP_SIDE);
+  if (blocked(start.x, start.y)) return { distances, reached: false };
+  const isEdge = (x, y) => (x === start.x && y === start.y) || (x === end.x && y === end.y);
+  distances[gridIndex(start.x, start.y)] = 1;
+  const queue = [gridIndex(start.x, start.y)];
+  let head = 0;
+  let processed = 0;
+  while (head < queue.length) {
+    processed += 1;
+    if (processed > SEARCH_LIMIT) break;
+    const cell = queue[head];
+    head += 1;
+    const cx = cell % MAP_SIDE;
+    const cy = Math.floor(cell / MAP_SIDE);
+    const next = distances[cell] + 1;
+    for (const [sx, sy] of STEPS_4) {
+      const nx = cx + sx;
+      const ny = cy + sy;
+      if (!inMap(nx, ny)) continue;
+      const index = gridIndex(nx, ny);
+      if (distances[index] !== 0) continue;
+      if (!isEdge(nx, ny) && !canEnterWater(grids, nx, ny, blocked, isEdge)) continue;
+      distances[index] = next;
+      queue.push(index);
+    }
+  }
+  return { distances, reached: true };
+}
+
+/**
+ * Tells whether the boat may enter a water tile of the distance search (the destination checks of
+ * MapFerryWaterDistances): not blocked, not floodplain, not a road, and the neighbour ring is clear.
+ * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
+ * @param {number} x tile column
+ * @param {number} y tile row
+ * @param {(x: number, y: number) => boolean} blocked tiles the boat may not enter
+ * @param {(x: number, y: number) => boolean} isEdge true for the start and end tiles
+ * @returns {boolean} true when the tile may be entered
+ */
+function canEnterWater(grids, x, y, blocked, isEdge) {
+  if (blocked(x, y)) return false;
+  const flags = terrainAt(grids, x, y);
+  if ((flags & (TERRAIN_FLOODPLAIN | TERRAIN_ROAD)) !== 0) return false;
+  for (const [sx, sy] of NEARBY_8) {
+    const ax = x + sx;
+    const ay = y + sy;
+    const around = terrainAt(grids, ax, ay);
+    if ((around & TERRAIN_ROAD) !== 0) return false;
+    if (isEdge(ax, ay)) return true;
+    if (blocked(ax, ay) || (around & TERRAIN_FLOODPLAIN) !== 0) return false;
+  }
+  return true;
+}
+
+/**
+ * Walks the distance field downhill from a tile to the start (native MapWaterPath4dir with variation 0). Equal
+ * neighbours are taken as well, as the native preference test does. The directions come back in the order from the
+ * start to the tile.
+ * @param {Int32Array} distances distance field from waterDistances, by grid index
+ * @param {number} x tile column to walk from
+ * @param {number} y tile row to walk from
+ * @returns {number[]} the walker directions of the path, or an empty list when there is no path
+ */
+export function waterPath(distances, x, y) {
+  let cx = x;
+  let cy = y;
+  let level = distances[gridIndex(cx, cy)];
+  const path = [];
+  if (level <= 0) return path;
+  let opposite = -1;
+  while (level > 1) {
+    let current = distances[gridIndex(cx, cy)];
+    let best = -1;
+    for (const direction of STEP_BY_DIRECTION.keys()) {
+      if (direction === opposite) continue;
+      const [sx, sy] = STEP_BY_DIRECTION.get(direction);
+      const nx = cx + sx;
+      const ny = cy + sy;
+      const neighbor = inMap(nx, ny) ? distances[gridIndex(nx, ny)] : 0;
+      if (neighbor !== 0 && neighbor <= current) {
+        best = direction;
+        current = neighbor;
+      }
+    }
+    if (best === -1) return [];
+    const [mx, my] = STEP_BY_DIRECTION.get(best);
+    cx += mx;
+    cy += my;
+    opposite = (best + 4) % 8;
+    path.push(opposite);
+    if (path.length >= PATH_LIMIT) return [];
+    level = current;
+  }
+  return path.reverse();
+}
+
+/**
+ * Builds the boat update of the ferry (native WalkerFerryActionLive), bound to the hooks of the city. The hooks
+ * supply what the native code reads from the city: the buildings, the ferry queues and the passengers.
+ * @param {Object | ((state: Object) => Object)} hooks ferry hooks, or a factory that builds them from the city state
+ *   (createFerryHooks, the form that simulationTick.js registers)
+ * @param {(id: number) => Object | null} hooks.building building record by id, or null
+ * @param {(id: number) => Object | null} hooks.walker walker record by id, or null
+ * @param {(queueId: number) => number} hooks.queueSize passengers waiting in a ferry queue
+ * @param {(walkerId: number, buildingId: number, count: number) => void} hooks.boardPassengers loads passengers
+ * @param {(walkerId: number) => number} hooks.passengerCount passengers on the boat
+ * @param {(walkerId: number, buildingId: number) => void} hooks.unload unloads the passengers at a landing
+ * @param {(walkerId: number, limit: number) => void} hooks.waitSchedule advances the wait of the boat
+ * @param {(x: number, y: number, size: number) => {x: number, y: number} | null} hooks.waterTileNextTo the water
+ *   tile by a building footprint
+ * @param {(numWorkers: number, buildingType: number) => number} hooks.laborPercent staffing percent of a landing
+ * @param {(walkerId: number, pathId: number) => void} hooks.endPath ends the route path of the boat
+ * @returns {(state: Object, walker: Object) => void} the update, for registerWalkerUpdate
+ */
+export function createFerryBoatUpdate(hooks) {
+  return (state, walker) => updateFerryBoat(state, walker, typeof hooks === "function" ? hooks(state) : hooks);
+}
+
+/**
+ * Runs one tick of a ferry boat (native WalkerFerryActionLive).
+ * @param {Object} state city state (unused; kept for the walker update signature)
+ * @param {Object} walker ferry boat walker record
+ * @param {Object} hooks ferry hooks, see createFerryBoatUpdate
+ * @returns {void}
+ */
+function updateFerryBoat(state, walker, hooks) {
+  void state;
+  walker.isBoat = 1;
+  const homeId = walker.buildingId;
+  const home = hooks.building(homeId);
+  if (!home) {
+    walker.state = WalkerState.Dead;
+    return;
+  }
+  const farId = home.linkedFerryBuildingId ?? 0;
+  const far = hooks.building(farId) ?? EMPTY_LANDING;
+  const waitLimit = Math.trunc((100 - hooks.laborPercent(home.numWorkers, home.buildingType)) / 10);
+  const path = walker.ferryPathId;
+  walker.animationFrame = (walker.animationFrame + 1) % SHIP_FRAMES;
+  const action = walker.actionState;
+  if (action === ACTION_DYING) {
+    walker.state = WalkerState.Dead;
+    return;
+  }
+  const sink = (fromAction) => sinkBoat(hooks, walker, fromAction, path);
+  const abandoned = docksAbandoned(home, far);
+  switch (action) {
+    case FerryAction.idle:
+      walker.actionState = hooks.passengerCount(walker.id) > 0 ? FerryAction.toFarDock : FerryAction.toHomeDock;
+      if (abandoned || home.numWorkers === 0 || far.numWorkers === 0) sink(walker.actionState);
+      break;
+    case FerryAction.toFarDock:
+      hooks.waitSchedule(walker.id, waitLimit);
+      if (abandoned) sink(walker.actionState);
+      else afterCrossing(walker, FerryAction.unloadingFar);
+      break;
+    case FerryAction.toHomeDock:
+      hooks.waitSchedule(walker.id, waitLimit);
+      if (abandoned) sink(walker.actionState);
+      else afterCrossing(walker, FerryAction.unloadingHome);
+      break;
+    case FerryAction.loading:
+      if (farId <= 0 || home.state === DOCK_ABANDONED || far.state === DOCK_ABANDONED ||
+        home.numWorkers === 0 || far.numWorkers === 0) {
+        sink(action);
+      } else {
+        loadAtHome(hooks, walker, homeId, farId, far, home.ferryQueueId, far.walkerId);
+      }
+      break;
+    case FerryAction.unloadingHome:
+      hooks.unload(walker.id, homeId);
+      walker.actionState = FerryAction.loading;
+      break;
+    case FerryAction.loadingFar: {
+      const count = Math.min(hooks.queueSize(far.ferryQueueId), FERRY_CAPACITY);
+      if (hooks.queueSize(far.ferryQueueId) !== 0) hooks.boardPassengers(walker.id, farId, count);
+      walker.criminalTargetId = walker.buildingId;
+      walker.actionState = FerryAction.toHomeDock;
+      walker.waitTicks = 0;
+      walker.destinationX = walker.sourceX;
+      walker.destinationY = walker.sourceY;
+      break;
+    }
+    case FerryAction.unloadingFar:
+      hooks.unload(walker.id, farId);
+      walker.actionState = FerryAction.loadingFar;
+      break;
+    default:
+      break;
+  }
+  walker.imageId = ferryBoatImage(walker, 0, false);
+}
+
+/** Stand-in landing record for a missing linked landing (native zero entry of the building table). */
+const EMPTY_LANDING = Object.freeze({
+  state: 0, numWorkers: 0, x: 0, y: 0, size: 0, ferryQueueId: 0, walkerId: 0, linkedFerryBuildingId: 0,
+});
+
+/** Building state of an abandoned dock (native DockAbandoned in NavalWalkersLive.c). */
+const DOCK_ABANDONED = 2;
+
+/**
+ * Tells whether both landings of a crossing are abandoned (native DocksAbandoned).
+ * @param {Object} a one landing
+ * @param {Object} b the other landing
+ * @returns {boolean} true when both are abandoned
+ */
+function docksAbandoned(a, b) {
+  return a.state === DOCK_ABANDONED && b.state === DOCK_ABANDONED;
+}
+
+/**
+ * Ends the crossing of a boat that cannot sail on (native FerrySink): a boat that was not already dying waits
+ * from the sink, its action becomes dying and its path ends.
+ * @param {Object} hooks ferry hooks
+ * @param {Object} walker ferry boat walker record
+ * @param {number} fromAction the action the boat was in when it was stopped
+ * @param {number} path route path id of the boat
+ * @returns {void}
+ */
+function sinkBoat(hooks, walker, fromAction, path) {
+  if (fromAction !== ACTION_DYING) walker.waitTicks = -1;
+  walker.actionState = ACTION_DYING;
+  hooks.endPath(walker.id, path);
+}
+
+/**
+ * Sets the next action after a crossing (native FerryAfterCrossing): an arrival starts the given action, a blocked
+ * or lost boat goes back to idle.
+ * @param {Object} walker ferry boat walker record
+ * @param {number} arrivedAction the action to start on arrival
+ * @returns {void}
+ */
+function afterCrossing(walker, arrivedAction) {
+  if (walker.direction === WalkerDirection.arrived) walker.actionState = arrivedAction;
+  else if (walker.direction === DIRECTION_BLOCKED || walker.direction === WalkerDirection.lost) {
+    walker.actionState = FerryAction.idle;
+  }
+}
+
+/**
+ * Loads the passengers at the home landing and sets the boat on its way to the far landing (native FerryLoadHome).
+ * The boat leaves when the queue is full, when it has waited past FERRY_PATIENCE, or when the lead walker of the far
+ * landing is already sailing.
+ * @param {Object} hooks ferry hooks
+ * @param {Object} walker ferry boat walker record
+ * @param {number} homeId home landing id
+ * @param {number} farId far landing id
+ * @param {Object} far far landing record
+ * @param {number} homeQueue ferry queue id of the home landing
+ * @param {number} leader walker id of the far landing's lead boat
+ * @returns {void}
+ */
+function loadAtHome(hooks, walker, homeId, farId, far, homeQueue, leader) {
+  const leaderWalker = hooks.walker(leader);
+  let board = leaderWalker !== null && leaderWalker.actionState === FerryAction.toFarDock;
+  if (hooks.queueSize(homeQueue) !== 0) {
+    walker.waitTicks += 1;
+    if (walker.waitTicks > FERRY_PATIENCE || hooks.queueSize(homeQueue) >= FERRY_CAPACITY) board = true;
+  }
+  if (!board) return;
+  hooks.boardPassengers(walker.id, homeId, Math.min(hooks.queueSize(homeQueue), FERRY_CAPACITY));
+  walker.criminalTargetId = farId;
+  const water = hooks.waterTileNextTo(far.x, far.y, far.size);
+  if (water) {
+    walker.destinationX = water.x;
+    walker.destinationY = water.y;
+  }
+  walker.sourceX = walker.x;
+  walker.sourceY = walker.y;
+  walker.actionState = FerryAction.toFarDock;
+  walker.waitTicks = 0;
+}
+
+/** Ferry link stages (native FerryLinkState, building/FerryLinkIds.h). */
+export const FerryLink = Object.freeze({ none: 0, firstPlaced: 1, existingFirst: 2, secondLinked: 3 });
+
+/** Walker actions of a passenger that waits for a ferry or sits on one (native WalkerActionWaiting and OnFerry). */
+export const PassengerAction = Object.freeze({ onFerry: 6, waitingForFerry: 7 });
+
+/**
+ * Tells whether a tile is water a boat may sail on (not water-blocked by a building).
+ * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
+ * @param {number} x tile column
+ * @param {number} y tile row
+ * @returns {boolean} true when the tile is open water
+ */
+function isOpenWater(grids, x, y) {
+  const flags = terrainAt(grids, x, y);
+  return (flags & TERRAIN_WATER) !== 0 && (flags & TERRAIN_BUILDING) === 0;
+}
+
+/**
+ * Finds the water path between two landings: the water tile beside each, the distance field and the path from the
+ * second to the first (native ConstructionFerryRouteIsValid and FerryUpdateTiles, which share that search).
+ * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
+ * @param {{x: number, y: number, size: number}} first first landing
+ * @param {{x: number, y: number, size: number}} second second landing
+ * @returns {{start: {x: number, y: number}, end: {x: number, y: number}, path: number[]} | null} the two water tiles
+ *   and the directions from the start to the end, or null when a landing has no water tile or no path joins them
+ */
+export function findCrossingPath(grids, first, second) {
+  const start = waterTileNextTo(grids, first.x, first.y, first.size);
+  const end = waterTileNextTo(grids, second.x, second.y, second.size);
+  if (!start || !end) return null;
+  const blocked = (x, y) => !isOpenWater(grids, x, y);
+  const { distances, reached } = waterDistances(grids, start, end, blocked);
+  if (!reached) return null;
+  const path = waterPath(distances, end.x, end.y);
+  if (path.length === 0) return null;
+  return { start, end, path };
+}
+
+/**
+ * Tells whether a landing can be linked to the first landing of a pair (native ConstructionFerryRouteIsValid,
+ * without the orientation-radius test of the preview: a water path joins the two shores).
+ * @param {Object} state city state with the buildings records
+ * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
+ * @param {number} firstId building id of the landing already placed
+ * @param {{x: number, y: number, size: number}} candidate footprint of the landing being placed
+ * @returns {boolean} true when the crossing exists
+ */
+export function ferryRouteValid(state, grids, firstId, candidate) {
+  const first = state.buildings?.[firstId];
+  if (!first) return false;
+  return findCrossingPath(grids, first, candidate) !== null;
+}
+
+/**
+ * Allocates a ferry queue slot for a landing (native ferryQueueAllocate). Slot 0 is reserved.
+ * @param {Object} state city state with ferryQueues
+ * @param {number} buildingId landing building id that owns the queue
+ * @returns {number} the slot index, or 0 when every slot is in use
+ */
+export function ferryQueueAllocate(state, buildingId) {
+  for (let slot = 1; slot < state.ferryQueues.length; slot += 1) {
+    const queue = state.ferryQueues[slot];
+    if (queue.buildingId === 0) {
+      queue.buildingId = buildingId;
+      queue.passengers = [];
+      return slot;
+    }
+  }
+  return 0;
+}
+
+/**
+ * Frees a ferry queue slot. Each waiting passenger resumes the action it had before the wait, as native
+ * FerryQueueRelease does, and the queue is emptied.
+ * @param {Object} state city state with ferryQueues and walkers
+ * @param {number} slot queue slot, 0 is ignored
+ * @returns {void}
+ */
+export function ferryQueueRelease(state, slot) {
+  if (slot <= 0 || !state.ferryQueues[slot]) return;
+  for (const id of state.ferryQueues[slot].passengers) {
+    const walker = state.walkers[id];
+    if (walker) walker.actionState = walker.actionStateBeforeWait;
+  }
+  state.ferryQueues[slot] = { buildingId: 0, passengers: [] };
+}
+
+/**
+ * Removes a landing's link when the landing is demolished (native Lifecycle FerryLanding case). The linked landing
+ * loses its link (-1), and the queues of both landings are released so their passengers resume. The crossing road
+ * stays, as the native lifecycle does not clear it.
+ * @param {Object} state city state with buildings, walkers and ferryQueues
+ * @param {number} buildingId demolished landing
+ * @returns {void}
+ */
+export function unlinkFerryLanding(state, buildingId) {
+  const landing = state.buildings[buildingId];
+  if (!landing) return;
+  const linked = landing.linkedFerryBuildingId ?? 0;
+  if (linked <= 0) return;
+  const far = state.buildings[linked];
+  if (far) {
+    far.linkedFerryBuildingId = -1;
+    ferryQueueRelease(state, far.ferryQueueId ?? 0);
+  }
+  ferryQueueRelease(state, landing.ferryQueueId ?? 0);
+  landing.ferryQueueId = 0;
+}
+
+/** Passenger queue capacity: the native queue is a RingQueue of 50 walkers (RingQueueCapacity). */
+export const FERRY_QUEUE_CAPACITY = 50;
+
+/** Outcomes of a walker that reaches a ferry landing (native TerrainCheckLive FerryLanding branch). */
+export const FerryArrival = Object.freeze({
+  queued: "queued", turnedAway: "turnedAway", onRoute: "onRoute", reroute: "reroute",
+});
+
+/**
+ * Finds whether the rest of a walker's road route reaches the linked landing of a landing, with both landings staffed
+ * (native WalkerRouteFindFerryOnPath).
+ * @param {Object} state city state with grids, buildings
+ * @param {number[]} cells grid cells of the remaining route, in walking order (routeCellsTo)
+ * @param {number} landingId landing the walker stands on
+ * @returns {number} 1 when the linked landing is reached and both are staffed, 0 when it is reached unstaffed, 2 when
+ *   the route does not reach it
+ */
+export function findFerryOnRoute(state, cells, landingId) {
+  const linked = state.buildings[landingId]?.linkedFerryBuildingId ?? 0;
+  if (linked <= 0 || !state.buildings[linked]) return 2;
+  for (const cell of cells) {
+    if (state.grids.buildingIds[cell] !== linked) continue;
+    if (state.buildings[landingId].numWorkers > 0 && state.buildings[linked].numWorkers > 0) return 1;
+    return 0;
+  }
+  return 2;
+}
+
+/**
+ * Lets a walker that reaches a ferry landing join the landing's queue and cross (native TerrainCheckLive FerryLanding
+ * branch). A walker whose route reaches the linked staffed landing waits in the queue with the wait action, and the
+ * boat's wait counter is reset. A walker that is already waiting is left alone. A full queue turns the walker away;
+ * the native relocation of the turned-away walker is not ported here.
+ * @param {Object} state city state with grids, buildings, walkers, ferryLink and ferryQueues
+ * @param {number} walkerId walker that reached the landing
+ * @param {number} landingId landing the walker stands on
+ * @param {number[]} cells grid cells of the walker's remaining route (routeCellsTo)
+ * @returns {string} one of FerryArrival: queued, turnedAway, onRoute (keep walking) or reroute (pick a new route)
+ */
+export function ferryLandingArrival(state, walkerId, landingId, cells) {
+  const walker = state.walkers[walkerId];
+  const landing = state.buildings[landingId];
+  if (!walker || !landing || landing.buildingType !== BuildingType.FerryLanding) return FerryArrival.reroute;
+  const result = findFerryOnRoute(state, cells, landingId);
+  if (result === 2) return FerryArrival.onRoute;
+  if (result === 0) return FerryArrival.reroute;
+  if (walker.actionState === PassengerAction.waitingForFerry) return FerryArrival.queued;
+  const queue = state.ferryQueues[landing.ferryQueueId ?? 0];
+  if (!queue || queue.passengers.length >= FERRY_QUEUE_CAPACITY) return FerryArrival.turnedAway;
+  if (!enqueueFerryPassenger(state, landing.ferryQueueId, walkerId)) return FerryArrival.turnedAway;
+  walker.actionStateBeforeWait = walker.actionState;
+  walker.actionState = PassengerAction.waitingForFerry;
+  const boat = state.walkers[landing.walkerId];
+  if (boat) boat.waitTicks = 0;
+  return FerryArrival.queued;
+}
+
+/**
+ * Number of passengers waiting in a ferry queue (native FerryQueueSize).
+ * @param {Object} state city state with ferryQueues
+ * @param {number} slot queue slot
+ * @returns {number} the waiting passengers
+ */
+export function ferryQueueSize(state, slot) {
+  return state.ferryQueues[slot]?.passengers.length ?? 0;
+}
+
+/**
+ * Adds a walker to the end of a ferry queue, as a passenger that waits for the boat.
+ * @param {Object} state city state with ferryQueues
+ * @param {number} slot queue slot
+ * @param {number} walkerId walker that waits
+ * @returns {boolean} true when the walker was queued
+ */
+export function enqueueFerryPassenger(state, slot, walkerId) {
+  const queue = state.ferryQueues[slot];
+  if (!queue || slot <= 0) return false;
+  queue.passengers.push(walkerId);
+  return true;
+}
+
+/**
+ * Allocates a boat path, reusing an inactive one (native ferryAllocate).
+ * @param {Object} state city state with ferryPaths
+ * @returns {number} the path index, from 1
+ */
+function allocateFerryPath(state) {
+  for (let path = 1; path < state.ferryPaths.length; path += 1) {
+    if (!state.ferryPaths[path].active) {
+      state.ferryPaths[path] = { active: 1, children: new Array(FERRY_CAPACITY).fill(0) };
+      return path;
+    }
+  }
+  if (state.ferryPaths.length === 0) state.ferryPaths.push(null);
+  state.ferryPaths.push({ active: 1, children: new Array(FERRY_CAPACITY).fill(0) });
+  return state.ferryPaths.length - 1;
+}
+
+/**
+ * Counts the passengers on a boat (native FerryPassengers): the positive passenger slots of its path.
+ * @param {Object} state city state with walkers and ferryPaths
+ * @param {number} walkerId boat walker id
+ * @returns {number} the passengers aboard
+ */
+export function ferryPassengerCount(state, walkerId) {
+  const path = state.ferryPaths[state.walkers[walkerId]?.formationId ?? 0];
+  if (!path) return 0;
+  return path.children.filter((id) => id > 0).length;
+}
+
+/**
+ * Loads passengers from a landing's queue onto a boat (native FerryBoardPassengers). A queued walker that is no
+ * longer waiting is skipped; the others board in queue order and take the next passenger slot of the boat.
+ * @param {Object} state city state with buildings, walkers, ferryQueues and ferryPaths
+ * @param {number} ferryId boat walker id
+ * @param {number} buildingId landing whose queue is loaded
+ * @param {number} count passengers to take at most
+ * @returns {void}
+ */
+export function boardFerryPassengers(state, ferryId, buildingId, count) {
+  const queue = state.ferryQueues[state.buildings[buildingId]?.ferryQueueId ?? 0];
+  const path = state.ferryPaths[state.walkers[ferryId]?.formationId ?? 0];
+  if (!queue || !path) return;
+  const taken = Math.min(count, queue.passengers.length);
+  for (let i = 0; i < taken; i += 1) {
+    const id = queue.passengers.shift();
+    const walker = state.walkers[id];
+    if (!walker || walker.state !== WalkerState.Alive || walker.actionState !== PassengerAction.waitingForFerry) continue;
+    walker.actionState = PassengerAction.onFerry;
+    walker.imageId = 0;
+    path.children[i] = id;
+  }
+}
+
+/**
+ * Unloads the passengers of a boat at a landing (native TransportUnloadLive): each passenger that is still on the
+ * boat stands on the road access of the landing and resumes the action it had before the wait.
+ * @param {Object} state city state with grids, buildings, walkers and ferryPaths
+ * @param {number} ferryId boat walker id
+ * @param {number} buildingId landing where the boat unloads
+ * @returns {void}
+ */
+export function unloadFerryPassengers(state, ferryId, buildingId) {
+  const path = state.ferryPaths[state.walkers[ferryId]?.formationId ?? 0];
+  const building = state.buildings[buildingId];
+  if (!path || !building) return;
+  const access = roadAccessTile(state.grids, state, building.x, building.y, 2);
+  for (let i = 0; i < path.children.length; i += 1) {
+    const id = path.children[i];
+    path.children[i] = 0;
+    const walker = state.walkers[id];
+    if (!id || !walker || walker.state !== WalkerState.Alive || walker.actionState !== PassengerAction.onFerry) continue;
+    if (access) {
+      walker.x = access.x;
+      walker.y = access.y;
+      walker.gridOffset = gridIndex(access.x, access.y);
+    }
+    walker.actionState = walker.actionStateBeforeWait;
+    walker.progressOnTile = PROGRESS_ON_LANDING;
+  }
+}
+
+/** Progress along a tile given to a passenger that steps off a boat (native progressOnTile 15). */
+const PROGRESS_ON_LANDING = 15;
+
+/**
+ * Sets the road tiles of a crossing, or clears them when the crossing is removed (native FerryUpdateTiles). The water
+ * tiles of the path and the start tile become road, so land walkers can route across the water.
+ * @param {Object} state city state with buildings
+ * @param {{terrain: Uint32Array}} grids city grids to mark
+ * @param {number} buildingId landing whose crossing is marked
+ * @param {boolean} enabled true to lay the road, false to remove it
+ * @returns {boolean} true when a crossing was marked
+ */
+export function ferryUpdateTiles(state, grids, buildingId, enabled) {
+  const landing = state.buildings[buildingId];
+  const linked = landing?.linkedFerryBuildingId ?? 0;
+  if (!grids || linked <= 0 || !state.buildings[linked]) return false;
+  const far = state.buildings[linked];
+  const crossing = findCrossingPath(grids, landing, far);
+  if (!crossing) return false;
+  let cx = crossing.start.x;
+  let cy = crossing.start.y;
+  const mark = () => {
+    const index = gridIndex(cx, cy);
+    const flags = grids.terrain[index];
+    grids.terrain[index] = (enabled ? flags | TERRAIN_ROAD : flags & ~TERRAIN_ROAD) >>> 0;
+  };
+  mark();
+  for (const direction of crossing.path) {
+    if (direction === WalkerDirection.top) cy -= 1;
+    else if (direction === WalkerDirection.right) cx += 1;
+    else if (direction === WalkerDirection.bottom) cy += 1;
+    else cx -= 1;
+    mark();
+  }
+  return true;
+}
+
+/**
+ * Places a ferry landing in the link state (native ConstructionFerryLandingPlaced with Allocation.c). The first
+ * landing waits for its partner; the second one links to the first, marks the crossing and returns the link state to
+ * none. The landing gets a queue slot in both cases.
+ * @param {Object} state city state with ferryLink, ferryQueues and buildings
+ * @param {{terrain: Uint32Array}} grids city grids, for the road marking of a new pair
+ * @param {number} buildingId the landing record just placed
+ * @returns {{linked: boolean}} linked is true when this landing completed a pair
+ */
+export function linkFerryLanding(state, grids, buildingId) {
+  const landing = state.buildings[buildingId];
+  const link = state.ferryLink;
+  landing.linkedFerryBuildingId = -1;
+  landing.ferryQueueId = ferryQueueAllocate(state, buildingId);
+  if (link.ferryState === FerryLink.firstPlaced) {
+    const first = link.firstFerry;
+    landing.linkedFerryBuildingId = first;
+    state.buildings[first].linkedFerryBuildingId = buildingId;
+    link.ferryState = FerryLink.none;
+    ferryUpdateTiles(state, grids, buildingId, true);
+    return { linked: true };
+  }
+  link.firstFerry = buildingId;
+  link.ferryState = FerryLink.firstPlaced;
+  return { linked: false };
+}
+
+/**
+ * Tries to spawn a ferry boat at a linked landing (native SpawnFerryBoat). The landing needs road access and a water
+ * tile beside it; the boat comes after a delay that shortens with the staffing of the landing.
+ * @param {Object} state city state with grids, buildings, walkers and ferryPaths
+ * @param {number} landingId landing building id
+ * @returns {number} the new boat walker id, or 0 when no boat was spawned this tick
+ */
+export function spawnFerryBoat(state, landingId) {
+  const landing = state.buildings[landingId];
+  const grids = state.grids;
+  if (!landing || !grids || !roadAccessTile(grids, state, landing.x, landing.y, landing.size)) return 0;
+  const share = laborShare(state, landing);
+  const other = landing.linkedFerryBuildingId ?? 0;
+  if (other < 0 || share < 1) return 0;
+  const delay = share >= 100 ? 3 : share >= 75 ? 7 : share >= 50 ? 15 : share >= 25 ? 29 : -1;
+  landing.walkerSpawnDelay = (landing.walkerSpawnDelay + 1) % 256;
+  if (landing.walkerSpawnDelay <= delay) return 0;
+  landing.walkerSpawnDelay = 0;
+  const current = state.walkers[landing.walkerId];
+  if (current && current.state === WalkerState.Alive && current.type === FERRY_BOAT_TYPE) return 0;
+  const water = waterTileNextTo(grids, landing.x, landing.y, landing.size);
+  if (!water) return 0;
+  const walkerId = createWalkerRecord(state, {
+    type: FERRY_BOAT_TYPE,
+    x: water.x,
+    y: water.y,
+    direction: 0,
+    owner: landing.player ?? 0,
+    maxRoamLength: 0,
+  });
+  if (walkerId === 0) return 0;
+  const walker = state.walkers[walkerId];
+  walker.formationId = allocateFerryPath(state);
+  walker.actionState = FerryAction.idle;
+  walker.buildingId = landingId;
+  landing.walkerId = walkerId;
+  return walkerId;
+}
+
+/**
+ * Runs the boat spawn of every linked landing for one tick (the walker generation of native ferry landings).
+ * @param {Object} state city state
+ * @returns {void}
+ */
+export function stepFerryBoats(state) {
+  for (let id = 1; id < state.buildings.length; id += 1) {
+    const landing = state.buildings[id];
+    if (!landing || landing.state !== BuildingState.InUse || landing.buildingType !== BuildingType.FerryLanding) continue;
+    spawnFerryBoat(state, id);
+  }
+}
+
+/**
+ * Builds the boat hooks of a city state (the production hooks behind createFerryBoatUpdate). Passengers and queues
+ * are the city's own records; the water tile search uses the city grids.
+ * @param {Object} state city state
+ * @returns {Object} the hooks object of createFerryBoatUpdate
+ */
+export function createFerryHooks(state) {
+  return {
+    building: (id) => state.buildings[id] ?? null,
+    walker: (id) => state.walkers[id] ?? null,
+    queueSize: (slot) => ferryQueueSize(state, slot),
+    boardPassengers: (walkerId, buildingId, count) => boardFerryPassengers(state, walkerId, buildingId, count),
+    passengerCount: (walkerId) => ferryPassengerCount(state, walkerId),
+    unload: (walkerId, buildingId) => unloadFerryPassengers(state, walkerId, buildingId),
+    waitSchedule: (walkerId, limit) => {
+      const walker = state.walkers[walkerId];
+      if (walker) {
+        waitScheduleStep(walker, limit, (target, steps) => {
+          for (let i = 0; i < steps; i += 1) advanceProgress(target);
+          return steps;
+        });
+      }
+    },
+    waterTileNextTo: (x, y, size) => waterTileNextTo(state.grids, x, y, size),
+    laborPercent: (numWorkers, buildingType) => laborShare(state, { numWorkers, buildingType }),
+    endPath: (walkerId, path) => {
+      if (state.ferryPaths[path]) state.ferryPaths[path].active = 0;
+      void walkerId;
+    },
+  };
+}

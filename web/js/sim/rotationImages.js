@@ -5,14 +5,18 @@
  * The images grid stores one runtime image id per tile, chosen for the orientation that was current when the
  * tile was placed. Turning the view changes the variant of roads and of the half-turn buildings, so the grid
  * is rewritten for the new orientation here. Houses keep their evolved images (houseEvolve owns them).
- * The surface passes run first, in the native MapRefreshAllTiles order: rocks, empty ground, then dunes
- * (surfaceImages.js), so no rock or dune tile keeps an image from the previous orientation.
+ * The surface passes run first, in the native MapRefreshAllTiles order: rocks, trees, gardens, empty ground,
+ * floodplain, meadow, dunes and floodplain again (surfaceImages.js, floodplainImages.js), so no rock, tree, garden,
+ * floodplain or dune tile keeps an image from the previous orientation.
  */
 import { BuildingType } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { buildingImage, roadImage } from "./buildingImages.js";
-import { refreshDuneImages, refreshEmptyGround, refreshRockImages } from "./surfaceImages.js";
+import {
+  refreshDuneImages, refreshEmptyGround, refreshGardenImages, refreshMeadowImages, refreshRockImages, refreshTreeImages,
+} from "./surfaceImages.js";
+import { refreshFloodplainImages } from "./floodplainImages.js";
 
 /** Terrain bits of a road and of a submerged road (the native road flags; see construction.js). */
 const TERRAIN_ROAD = 64;
@@ -39,8 +43,13 @@ function isHouseType(type) {
  */
 export function refreshRotatedImages(context, state, grids, orientation) {
   refreshRockImages(grids, context, orientation);
+  refreshTreeImages(grids, context);
+  refreshGardenImages(grids, context, orientation);
   refreshEmptyGround(grids, context);
+  refreshFloodplainImages(grids, context, state.flood?.lists);
+  refreshMeadowImages(grids, context);
   refreshDuneImages(grids, context, orientation);
+  refreshFloodplainImages(grids, context, state.flood?.lists);
   for (const building of state.buildings) {
     if (!building || building.state !== BuildingState.InUse || isHouseType(building.buildingType)) continue;
     const anchor = gridIndex(building.x, building.y);

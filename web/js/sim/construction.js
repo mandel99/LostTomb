@@ -10,15 +10,20 @@
  * strips, the venue plazas and the monument sites.
  */
 import { BuildingState } from "./cityState.js";
+import { refreshCitizenRouting } from "./routingGrids.js";
 import { BuildingType } from "./buildMenu.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { roadImage } from "./buildingImages.js";
 import { buildingSize } from "./buildingSizes.js";
 import { checkPlacement } from "./constructionRequirements.js";
+import { FerryLink, ferryRouteValid, linkFerryLanding, unlinkFerryLanding } from "./ferry.js";
 import {
   isMonumentPlacementType, checkMonumentSite, monumentFootprint, registerMonumentSite, monumentStockCovers,
   withdrawMonumentStone, oneObeliskAtATimeBlocks,
 } from "./monumentPlacement.js";
+import {
+  pyramidSpecOf, pyramidPreviewIsAllowed, registerPyramidSite, pyramidPartPlan, pyramidBlockTotal,
+} from "./pyramidPlacement.js";
 export { buildingSize };
 
 /** Tiles kept clear at each map edge; native MapEmptyRectangleFits and MapGridSizeReachesOutside use 3. */
@@ -177,13 +182,116 @@ export function canPlace(grids, type, x, y, state = null, models = null) {
     if (!monumentStockCovers(state, type)) return { ok: false, reason: PlacementReason.stone, warning: null };
     return { ok: true, reason: null, warning: null };
   }
+  if (type === BuildingType.Pyramid) {
+    const spec = pyramidSpecOf(state);
+    if (!spec) return { ok: false, reason: PlacementReason.unsupported, warning: null };
+    const preview = pyramidPreviewIsAllowed(grids, x, y, spec);
+    if (!preview.ok) {
+      return { ok: false, reason: preview.outside ? PlacementReason.outsideMap : PlacementReason.terrain, warning: null };
+    }
+    return { ok: true, reason: null, warning: null };
+  }
   const size = buildingSize(type);
   if (size === 0) return { ok: false, reason: PlacementReason.unsupported, warning: null };
   const footprint = checkFootprint(grids, size, x, y);
   if (!footprint.ok) return { ok: false, reason: footprint.reason, warning: null };
   const requirement = checkPlacement(grids, state, type, x, y, models);
   if (!requirement.ok) return { ok: false, reason: PlacementReason.requirement, warning: requirement.warning };
+  if (type === BuildingType.FerryLanding && state?.ferryLink?.ferryState === FerryLink.firstPlaced &&
+      !ferryRouteValid(state, grids, state.ferryLink.firstFerry, { x, y, size })) {
+    return { ok: false, reason: PlacementReason.requirement, warning: null };
+  }
   return { ok: true, reason: null, warning: null };
+}
+
+/**
+ * Finds the first run of free building records as long as count (record ids from 1), for the root of a pyramid.
+ * @param {Object} state city state with buildings
+ * @param {number} count number of records the run needs
+ * @returns {Object | null} the record at the start of the run, or null when no run fits
+ */
+function contiguousFreeRecord(state, count) {
+  const buildings = state.buildings;
+  for (let start = 1; start + count <= buildings.length; start++) {
+    let free = true;
+    for (let k = 0; k < count && free; k++) free = buildings[start + k]?.state === BuildingState.Unused;
+    if (free) return buildings[start];
+  }
+  return null;
+}
+
+/**
+ * Chooses the record ids of a pyramid's parts and its entry tile without writing them (native PyramidCreateParts:
+ * part k takes the record after part k-1; the entry tile takes the first free record that is not a part).
+ * @param {Object} state city state with buildings
+ * @param {number} rootId record id of the root part
+ * @param {{parts: Array<unknown>, entry: {x: number, y: number} | null}} plan pyramid part plan
+ * @returns {{partIds: number[], entryId: number} | null} the ids (entryId 0 when there is no entry), or null when a
+ *   record is taken
+ */
+function pyramidRecordIds(state, rootId, plan) {
+  const partIds = [rootId];
+  for (let k = 1; k < plan.parts.length; k++) {
+    const id = rootId + k;
+    if (state.buildings[id]?.state !== BuildingState.Unused) return null;
+    partIds.push(id);
+  }
+  let entryId = 0;
+  if (plan.entry) {
+    entryId = state.buildings.findIndex((b, i) => i > 0 && b.state === BuildingState.Unused && !partIds.includes(i));
+    if (entryId < 0) return null;
+  }
+  return { partIds, entryId };
+}
+
+/**
+ * Writes the records of a placed pyramid: each part with its anchor, footprint size, chain links, size variant and
+ * layout (native InitPyramidPart), the root with the stone total (native monumentRemainingBlocks), and the entry tile
+ * record with its root in subtype (native PyramidCreateEntryTile).
+ * @param {Object} state city state with buildings
+ * @param {{partIds: number[], entryId: number}} ids record ids from pyramidRecordIds
+ * @param {{style: number, size: number, sampleCount: number}} spec placement spec
+ * @param {{parts: Array<{x: number, y: number, layers: number}>, entry: {x: number, y: number} | null}} plan part plan
+ * @returns {void}
+ */
+function writePyramidRecords(state, ids, spec, plan) {
+  const count = ids.partIds.length;
+  plan.parts.forEach((part, k) => {
+    const record = state.buildings[ids.partIds[k]];
+    Object.assign(record, {
+      state: BuildingState.InUse,
+      player: state.currentCity,
+      size: 2,
+      houseSize: 0,
+      x: part.x,
+      y: part.y,
+      gridOffset: gridIndex(part.x, part.y),
+      buildingType: BuildingType.Pyramid,
+      subtype: k,
+      prevPartBuildingId: k === 0 ? 0 : ids.partIds[k - 1],
+      nextPartBuildingId: k + 1 < count ? ids.partIds[k + 1] : 0,
+      housePopulation: 0,
+      pyramidSizeVariant: spec.size,
+      pyramidWorkPhase: 2,
+      pyramidTargetLayers: part.layers,
+      pyramidPrepMask: 15,
+    });
+  });
+  state.buildings[ids.partIds[0]].monumentRemainingBlocks = pyramidBlockTotal(spec.style, spec.size);
+  if (ids.entryId !== 0 && plan.entry) {
+    Object.assign(state.buildings[ids.entryId], {
+      state: BuildingState.InUse,
+      player: state.currentCity,
+      size: 1,
+      houseSize: 0,
+      x: plan.entry.x,
+      y: plan.entry.y,
+      gridOffset: gridIndex(plan.entry.x, plan.entry.y),
+      buildingType: BuildingType.PyramidEntryTile,
+      subtype: ids.partIds[0],
+      housePopulation: 0,
+    });
+  }
 }
 
 /**
@@ -202,16 +310,26 @@ export function placeBuilding(grids, state, type, x, y, models) {
   if (!check.ok) return { ok: false, reason: check.reason, id: 0, cost: 0 };
   const city = state.city;
   if (city.treasury <= CREDIT_LIMIT) return { ok: false, reason: PlacementReason.outOfCredit, id: 0, cost: 0 };
-  const record = state.buildings.find((b, i) => i > 0 && b.state === BuildingState.Unused);
+  const pyramid = type === BuildingType.Pyramid ? pyramidSpecOf(state) : null;
+  const plan = pyramid ? pyramidPartPlan(x, y, pyramid) : null;
+  if (plan && plan.parts.length === 0) return { ok: false, reason: PlacementReason.unsupported, id: 0, cost: 0 };
+  // A pyramid takes a run of records as wide as its parts (native contiguous allocation); other types take the first free.
+  const record = plan
+    ? contiguousFreeRecord(state, plan.parts.length)
+    : state.buildings.find((b, i) => i > 0 && b.state === BuildingState.Unused);
   if (!record) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
+  const id = record.id;
+  const ids = plan ? pyramidRecordIds(state, id, plan) : null;
+  if (plan && !ids) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
 
   const parts = isMonumentPlacementType(type)
     ? monumentFootprint(type, x, y)
-    : [{ size: buildingSize(type), tiles: constructionTiles(type, x, y) }];
+    : plan
+      ? plan.parts.map((part) => ({ size: 2, tiles: part.tiles }))
+      : [{ size: buildingSize(type), tiles: constructionTiles(type, x, y) }];
   const size = parts[0].size;
   const cost = models?.[type]?.cost ?? 0;
   const image = models?.[type]?.image ?? 0;
-  const id = record.id;
 
   city.treasury -= cost;
   state.onEvent?.("treasuryChanged", { treasury: city.treasury });
@@ -230,21 +348,36 @@ export function placeBuilding(grids, state, type, x, y, models) {
     housePopulation: 0,
   });
 
-  // Each part is a square (or a monument part list); the draw corner is the first part's bottom-left tile.
-  for (const [partIndex, part] of parts.entries()) {
+  if (ids) writePyramidRecords(state, ids, pyramid, plan);
+  // Each part is a square (or a monument part list); the draw corner is the first part's bottom-left tile. A pyramid
+  // stamps each part with its own record id, then its entry tile with the entry record.
+  const stamps = parts.map((part, partIndex) => ({ ...part, id: ids ? ids.partIds[partIndex] : id, image }));
+  if (ids && ids.entryId !== 0) {
+    stamps.push({
+      size: 1, tiles: [plan.entry], id: ids.entryId, image: models?.[BuildingType.PyramidEntryTile]?.image ?? 0,
+    });
+  }
+  for (const [partIndex, part] of stamps.entries()) {
     const sideCode = part.size >= 2 && part.size <= MAX_FOOTPRINT_SIDE ? part.size - 1 : 0;
     const corner = part.tiles[(part.size - 1) * part.size];
     const cornerIndex = partIndex === 0 ? gridIndex(corner.x, corner.y) : -1;
     for (const tile of part.tiles) {
       const index = gridIndex(tile.x, tile.y);
       grids.terrain[index] = ((grids.terrain[index] & TERRAIN_KEPT_ON_BUILD) | TERRAIN_BUILDING) >>> 0;
-      grids.buildingIds[index] = id;
+      grids.buildingIds[index] = part.id;
       grids.footprints[index] = (grids.footprints[index] & FOOTPRINT_KEPT_BITS) | sideCode;
-      grids.images[index] = image;
+      grids.images[index] = part.image;
       grids.edges[index] = index === cornerIndex ? DRAW_TILE_FLAG : 0;
     }
   }
+  if (state) {
+    const tiles = stamps.flatMap((part) => part.tiles);
+    refreshCitizenRouting(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,
+      Math.max(...tiles.map((t) => t.x)) + 1, Math.max(...tiles.map((t) => t.y)) + 1);
+  }
+  if (type === BuildingType.FerryLanding) linkFerryLanding(state, grids, id);
   registerMonumentSite(state, type, id, models);
+  if (pyramid) registerPyramidSite(state, id, pyramid);
   return { ok: true, reason: null, id, cost };
 }
 
@@ -392,6 +525,7 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
     }
   }
   refreshRoadRegion(grids, context?.roadContext ?? null, left - 1, top - 1, right + 1, bottom + 1);
+  refreshCitizenRouting(state, left - 1, top - 1, right + 1, bottom + 1);
   const unit = context?.models?.[BuildingType.ClearLand]?.cost ?? 0;
   const cost = count * unit;
   state.city.treasury -= cost;
@@ -467,6 +601,7 @@ function demolishBuildingAt(grids, state, id, groundImage) {
   }
   markPartChain(state, id, "prevPartBuildingId");
   markPartChain(state, id, "nextPartBuildingId");
+  if (record.buildingType === BuildingType.FerryLanding) unlinkFerryLanding(state, id);
   record.state = BuildingState.DeletedByPlayer;
   record.demolitionMarked = true;
   return true;

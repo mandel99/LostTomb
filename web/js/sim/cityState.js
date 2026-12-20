@@ -11,6 +11,9 @@ const ValueType = Object.freeze({ U8: "u8", I8: "i8", I16: "i16", U16: "u16", I3
 
 /** Stride of one CityRecord (native sizeof, asserted in game/building/ConstructionBasicWarnings.c). */
 export const CITY_RECORD_SIZE = 18904;
+/** Ferry queue slots of the city (native FerryQueueCount); slot 0 is reserved. */
+export const FERRY_QUEUE_COUNT = 50;
+
 /** Stride of one BuildingRecord (native sizeof 264). */
 export const BUILDING_RECORD_SIZE = 264;
 /** Stride of one WalkerRecord (native sizeof, RecordQueries.h). */
@@ -42,6 +45,13 @@ export const CityField = Object.freeze({
   prosperityRating: { offset: 17104, type: ValueType.I32 },
   monumentRating: { offset: 17108, type: ValueType.I32 },
   kingdomRating: { offset: 17112, type: ValueType.I32 },
+  /* Kingdom entry and exit of the road (CityRecord kingdomEntryX and kingdomExitTile; kingdomAccess.js). */
+  kingdomEntryX: { offset: 10104, type: ValueType.I16 },
+  kingdomEntryY: { offset: 10106, type: ValueType.I16 },
+  kingdomEntryTile: { offset: 10108, type: ValueType.I32 },
+  kingdomExitX: { offset: 10112, type: ValueType.I16 },
+  kingdomExitY: { offset: 10114, type: ValueType.I16 },
+  kingdomExitTile: { offset: 10116, type: ValueType.I32 },
   peaceRating: { offset: 17116, type: ValueType.I32 },
   wageRate: { offset: 11272, type: ValueType.U32 },
   laborEmployed: { offset: 11252, type: ValueType.I32 },
@@ -99,6 +109,15 @@ export const CityField = Object.freeze({
   giftCount: { offset: 17760, type: ValueType.I32 },
   tributeUnpaid: { offset: 17640, type: ValueType.I32 },
   tributeUnpaidYears: { offset: 17644, type: ValueType.I32 },
+  /* Debt and tribute of the kingdom (CityRecord members of scenario/PlayerRecord.h; debtSteps.js). */
+  bailoutReceived: { offset: 17560, type: ValueType.I32 },
+  debtWarningShown: { offset: 17564, type: ValueType.I32 },
+  carriedIncomeCurrentYear: { offset: 17496, type: ValueType.U32 },
+  goldIncomeCurrentYear: { offset: 18352, type: ValueType.U32 },
+  provisionalTribute: { offset: 17632, type: ValueType.U32 },
+  tributeDue: { offset: 17636, type: ValueType.U32 },
+  debtMonths: { offset: 18476, type: ValueType.I32 },
+  debtYears: { offset: 18480, type: ValueType.I32 },
   wageUnitsPreviousYear: { offset: 17832, type: ValueType.U32 },
   salaryPenalty: { offset: 17792, type: ValueType.I32 },
   milestonePenalty: { offset: 17796, type: ValueType.I32 },
@@ -172,6 +191,8 @@ export const CityField = Object.freeze({
   migrationReason: { offset: 17424, type: ValueType.I32 },
   kingdomSoldiersPresent: { offset: 17988, type: ValueType.I32 },
   enemiesInCity: { offset: 17972, type: ValueType.I32 },
+  rioters: { offset: 17452, type: ValueType.I32 },
+  attackingNatives: { offset: 18216, type: ValueType.I32 },
   /* Health and education demand, and houses requiring each service. */
   healthDemand: { offset: 17436, type: ValueType.I32 },
   educationDemand: { offset: 17444, type: ValueType.I32 },
@@ -228,6 +249,9 @@ export const CityField = Object.freeze({
 export const BuildingField = Object.freeze({
   /** Signed serial of the building; -1 marks an unclaimed tomb for the robbers (cityPhases.js). */
   serialNumber: { offset: 22, type: ValueType.I16 },
+  /* Ferry landings: the linked landing (BuildingRecord linkedFerryBuildingId, negative while unlinked) and the queue slot. */
+  linkedFerryBuildingId: { offset: 196, type: ValueType.I32 },
+  ferryQueueId: { offset: 202, type: ValueType.U8 },
   /** Money value of a non-house building, refreshed each tick (stepMoneyValues). */
   moneyValue: { offset: 184, type: ValueType.U32 },
   state: { offset: 0, type: ValueType.U8 },
@@ -241,6 +265,10 @@ export const BuildingField = Object.freeze({
   buildingType: { offset: 16, type: ValueType.I16 },
   subtype: { offset: 18, type: ValueType.I16 },
   housePopulation: { offset: 28, type: ValueType.I16 },
+  /* Road network label (native roadNetworkId, byte 20) and kingdom access (KingdomAccess.c, roadAccess and failure ticks). */
+  roadNetworkId: { offset: 20, type: ValueType.U8 },
+  accessFailureTicks: { offset: 36, type: ValueType.U16 },
+  immigrantWalkerId: { offset: 46, type: ValueType.I16 },
   /** Nonzero when the house carries the tax bonus (BuildingRecord byte 136). */
   taxBonus: { offset: 136, type: ValueType.U8 },
   taxCollectorService: { offset: 78, type: ValueType.U8 },
@@ -361,6 +389,9 @@ export const WalkerField = Object.freeze({
   progressOnTile: { offset: 57, type: ValueType.I8 },
   /* Home building (WalkerRecord buildingId), wait counter and speed phase (WalkerSpeedScheduleLive). */
   buildingId: { offset: 90, type: ValueType.I16 },
+  /* Target building and entertainment or destination building of the walker (WalkerRecord targetBuildingId and its union). */
+  targetBuildingId: { offset: 92, type: ValueType.I16 },
+  entertainmentBuildingId: { offset: 94, type: ValueType.I16 },
   waitTicks: { offset: 54, type: ValueType.I16 },
   speedPhase: { offset: 352, type: ValueType.U8 },
   isOnRoad: { offset: 65, type: ValueType.U8 },
@@ -551,6 +582,12 @@ export function createCityState(parsed) {
     moneyConfig: null,
     /** Highest building id in use, the scan bound of the phases; defaults to the table end when absent. */
     highestBuildingId: undefined,
+    /** Ferry link stage and the landing waiting for its partner (native ferryState and firstFerry; ferry.js). */
+    ferryLink: { ferryState: 0, firstFerry: 0 },
+    /** Ferry passenger queues, FERRY_QUEUE_COUNT slots with slot 0 reserved (native FerryQueueRecord table). */
+    ferryQueues: Array.from({ length: FERRY_QUEUE_COUNT }, () => ({ buildingId: 0, passengers: [] })),
+    /** Route paths of the ferry boats: active flag and passenger walker ids per boat (native ferry path table). */
+    ferryPaths: [],
   };
   Object.defineProperty(state, "city", {
     /** @returns {Object} the active player's city record */

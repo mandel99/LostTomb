@@ -14,9 +14,13 @@ import { TRADE_HOOKS } from "../js/sim/trade.js";
 
 /** Row of the water channel in the fixture. */
 const CHANNEL_Y = 5;
-/** First and last column of the water channel. */
-const CHANNEL_FIRST_X = 0;
+/** Columns and rows of the sea in the fixture. Native routing blocks a water tile with a land neighbour, so the water
+ * is five rows deep (rows 3 to 7) and starts at column 2: the river entry at column 3 and the rows 4 to 6 are open. */
+const CHANNEL_FIRST_X = 3;
 const CHANNEL_LAST_X = 12;
+const SEA_FIRST_X = 2;
+const SEA_TOP_Y = 3;
+const SEA_BOTTOM_Y = 7;
 
 /**
  * Builds a terrain grid with a straight water channel along one row.
@@ -24,7 +28,9 @@ const CHANNEL_LAST_X = 12;
  */
 function makeChannelGrids() {
   const terrain = new Uint32Array(MAP_SIDE * MAP_SIDE);
-  for (let x = CHANNEL_FIRST_X; x <= CHANNEL_LAST_X; x += 1) terrain[gridIndex(x, CHANNEL_Y)] = TERRAIN_WATER;
+  for (let y = SEA_TOP_Y; y <= SEA_BOTTOM_Y; y += 1) {
+    for (let x = SEA_FIRST_X; x <= CHANNEL_LAST_X; x += 1) terrain[gridIndex(x, y)] = TERRAIN_WATER;
+  }
   return { terrain };
 }
 
@@ -37,7 +43,7 @@ function makeHarbour() {
   return {
     grids: makeChannelGrids(),
     city: { riverEntryX: CHANNEL_FIRST_X, riverEntryY: CHANNEL_Y, riverExitX: CHANNEL_FIRST_X + 1, riverExitY: CHANNEL_Y },
-    buildings: [null, { id: 1, state: BuildingState.InUse, buildingType: BuildingType.Dock, x: 6, y: 3, size: 2, boatWalkerId: 0, numWorkers: 0 }],
+    buildings: [null, { id: 1, state: BuildingState.InUse, buildingType: BuildingType.Dock, x: 6, y: 1, size: 2, boatWalkerId: 0, numWorkers: 0 }],
     walkers: [null],
   };
 }
@@ -58,20 +64,20 @@ function makeShip(fields = {}) {
 
 test("the water route runs along the channel and fails across land", () => {
   const grids = makeChannelGrids();
-  const route = findWaterRoute(grids, CHANNEL_FIRST_X, CHANNEL_Y, 4, CHANNEL_Y);
-  assert.equal(route.length, 4);
-  assert.equal(route[route.length - 1], gridIndex(4, CHANNEL_Y));
-  assert.equal(findWaterRoute(grids, CHANNEL_FIRST_X, CHANNEL_Y, 4, 0), null);
+  const route = findWaterRoute(grids, CHANNEL_FIRST_X, CHANNEL_Y, 8, CHANNEL_Y);
+  assert.equal(route.length, 5);
+  assert.equal(route[route.length - 1], gridIndex(8, CHANNEL_Y));
+  assert.equal(findWaterRoute(grids, CHANNEL_FIRST_X, CHANNEL_Y, 8, 0), null);
 });
 
 test("a ship steps one tile per call facing east and arrives at its destination", () => {
   const state = makeHarbour();
-  const ship = makeShip({ destinationX: 2, destinationY: CHANNEL_Y });
+  const ship = makeShip({ destinationX: 5, destinationY: CHANNEL_Y });
   assert.equal(stepShipOnWater(state, ship), WalkerDirection.right);
-  assert.equal(ship.x, 1);
+  assert.equal(ship.x, 4);
   assert.equal(stepShipOnWater(state, ship), WalkerDirection.right);
   assert.equal(stepShipOnWater(state, ship), WalkerDirection.arrived);
-  assert.equal(ship.x, 2);
+  assert.equal(ship.x, 5);
 });
 
 test("a ship with no water route to its destination is lost", () => {
@@ -86,7 +92,7 @@ test("the dock claim picks a dock with a sea tile beside it, once per trip", () 
   const ship = makeShip();
   assert.equal(hooks.claimDock(state, ship), 1);
   assert.equal(state.buildings[1].boatWalkerId, ship.id);
-  assert.deepEqual(hooks.dockPoint(state, 1), { x: 5, y: CHANNEL_Y });
+  assert.deepEqual(hooks.dockPoint(state, 1), { x: 5, y: SEA_TOP_Y });
   assert.equal(hooks.dockSlot(state, 1), 0);
   assert.equal(hooks.claimDock(state, ship), 0);
 });
@@ -123,13 +129,19 @@ test("attachShipServices keeps hooks that are already set", () => {
   assert.equal(typeof state.shipHooks.step, "function");
 });
 
-test("the water route goes around land and takes no diagonal shortcut", () => {
+test("a land tile in the sea blocks the coast beside it, so no route crosses it", () => {
   const grids = makeChannelGrids();
-  grids.terrain[gridIndex(2, CHANNEL_Y)] = 0;
-  for (const x of [1, 2, 3]) grids.terrain[gridIndex(x, CHANNEL_Y + 1)] = TERRAIN_WATER;
-  const route = findWaterRoute(grids, 1, CHANNEL_Y, 3, CHANNEL_Y);
-  assert.deepEqual(route, [gridIndex(1, CHANNEL_Y + 1), gridIndex(2, CHANNEL_Y + 1), gridIndex(3, CHANNEL_Y + 1),
-    gridIndex(3, CHANNEL_Y)]);
+  grids.terrain[gridIndex(5, CHANNEL_Y)] = 0;
+  assert.equal(findWaterRoute(grids, 4, CHANNEL_Y, 6, CHANNEL_Y), null);
+});
+
+test("a route still reaches a destination through deferred water on the outer ring of the map", () => {
+  const grids = makeChannelGrids();
+  grids.width = 13;
+  grids.height = 9;
+  const route = findWaterRoute(grids, CHANNEL_FIRST_X, CHANNEL_Y, 9, CHANNEL_Y);
+  assert.ok(route, "the route is found");
+  assert.equal(route[route.length - 1], gridIndex(9, CHANNEL_Y));
 });
 
 test("a water route to the start tile itself is empty", () => {

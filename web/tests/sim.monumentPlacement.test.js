@@ -18,6 +18,7 @@ import { canPlace, placeBuilding } from "../js/sim/construction.js";
 import { checkPlacement } from "../js/sim/constructionRequirements.js";
 import { BuildingType, ResourceId } from "../js/sim/buildMenu.js";
 import { BuildingState } from "../js/sim/cityState.js";
+import { yardStockOf } from "../js/sim/storage.js";
 import { MonumentKind } from "../js/sim/monuments.js";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
 
@@ -202,30 +203,38 @@ test("obelisk site refuses shrub and floodplain but allows meadow and groundwate
   assert.equal(checkMonumentSite(grids, BuildingType.LargeObelisk, 10, 10).reason, "terrain");
 });
 
+/** Adds a storage yard root that holds granite, as the yards of the city hold the stone monuments take. */
+function addGraniteYard(state, id, amount) {
+  state.buildings[id] = {
+    id, state: BuildingState.InUse, buildingType: BuildingType.StorageYard, prevPartBuildingId: 0, nextPartBuildingId: 0,
+    resourceId: ResourceId.Granite, storedAmount: amount,
+  };
+}
+
 test("placeBuilding writes the small obelisk footprint, charges the cost and makes no stone site", () => {
   const grids = emptyGrids();
   const state = emptyState();
-  state.city.resourcesStored[ResourceId.Granite] = 100;
+  addGraniteYard(state, 15, 100);
   const result = placeBuilding(grids, state, BuildingType.SmallObelisk, 20, 20, { [BuildingType.SmallObelisk]: { cost: 30 } });
   assert.equal(result.ok, true);
   assert.equal(state.buildings[result.id].size, 3);
   assert.equal(grids.buildingIds[gridIndex(22, 22)], result.id);
   assert.equal(grids.buildingIds[gridIndex(23, 23)], 0);
   assert.equal(state.city.treasury, 970);
-  assert.equal(state.city.resourcesStored[ResourceId.Granite], 0);
+  assert.equal(state.buildings[15].storedAmount, 0);
   assert.equal(state.monumentSites.length, 0);
 });
 
-test("obelisks need the granite stock and withdraw it at placement", () => {
+test("obelisks need the granite held in the storage yards and withdraw it from them at placement", () => {
   const grids = emptyGrids();
   const state = emptyState();
   assert.equal(canPlace(grids, BuildingType.LargeObelisk, 20, 20, state).reason, "stone");
-  state.city.resourcesStored[ResourceId.Granite] = 199;
+  addGraniteYard(state, 15, 199);
   assert.equal(monumentStockCovers(state, BuildingType.LargeObelisk), false);
-  state.city.resourcesStored[ResourceId.Granite] = 200;
+  addGraniteYard(state, 16, 1);
   assert.equal(canPlace(grids, BuildingType.LargeObelisk, 20, 20, state).ok, true);
   assert.equal(withdrawMonumentStone(state, BuildingType.LargeObelisk), 200);
-  assert.equal(state.city.resourcesStored[ResourceId.Granite], 0);
+  assert.equal(yardStockOf(state, ResourceId.Granite), 0);
   assert.equal(monumentStockCovers(null, BuildingType.LargeObelisk), true);
   assert.equal(withdrawMonumentStone(state, BuildingType.Lighthouse), 0);
 });
@@ -233,14 +242,14 @@ test("obelisks need the granite stock and withdraw it at placement", () => {
 test("one obelisk at a time: a second obelisk waits until the first is finished", () => {
   const grids = emptyGrids();
   const state = emptyState();
-  state.city.resourcesStored[ResourceId.Granite] = 300;
+  addGraniteYard(state, 15, 300);
   const first = placeBuilding(grids, state, BuildingType.SmallObelisk, 20, 20, null);
   assert.equal(first.ok, true);
   assert.equal(oneObeliskAtATimeBlocks(state, BuildingType.LargeObelisk), true);
   const second = placeBuilding(grids, state, BuildingType.LargeObelisk, 60, 60, null);
   assert.equal(second.ok, false);
   assert.equal(second.reason, "one-obelisk");
-  assert.equal(state.city.resourcesStored[ResourceId.Granite], 200);
+  assert.equal(yardStockOf(state, ResourceId.Granite), 200);
   assert.equal(oneObeliskAtATimeBlocks(state, BuildingType.Lighthouse), false);
   state.completedMonuments = [first.id];
   assert.equal(oneObeliskAtATimeBlocks(state, BuildingType.LargeObelisk), false);
@@ -283,7 +292,10 @@ test("pyramid preview passes on clear land and reports sample, strip and outside
   assert.deepEqual(pyramidPreviewIsAllowed(grids, 100, 100, spec), { ok: false, failureFlags: PyramidFailure.strip, outside: false });
   grids.terrain[stripTile] = TERRAIN_ROAD;
   assert.equal(pyramidPreviewIsAllowed(grids, 100, 100, spec).ok, true);
-  assert.deepEqual(pyramidPreviewIsAllowed(grids, 2, 100, spec), { ok: false, failureFlags: 0, outside: true });
+  // Native diamond edge of the full grid: (57, 56) lies on the edge line, so its size-3 square reaches outside.
+  assert.deepEqual(pyramidPreviewIsAllowed(grids, 57, 56, spec), { ok: false, failureFlags: 0, outside: true });
+  // (2, 100) lies off the diamond, which the native MapGridSizeReachesOutside reports as not reaching outside.
+  assert.deepEqual(pyramidPreviewIsAllowed(grids, 2, 100, spec), { ok: true, failureFlags: 0, outside: false });
 });
 
 test("pyramids and mastabas register a site with their block total", () => {
