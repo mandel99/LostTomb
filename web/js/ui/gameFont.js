@@ -5,6 +5,7 @@
  * lines and the layout stays responsive. The text itself is kept as the element's accessible name.
  */
 import { locateTagImage } from "../core/startup.js";
+import { TEXT_PENDING } from "./paintGate.js";
 
 /** Font image tags (ImageGroups.h). */
 export const GameFont = Object.freeze({
@@ -83,6 +84,8 @@ export class GameFonts {
   #context;
   #fonts = new Map();
   #words = new Map();
+  /** Decoded word pictures, kept so the browser shows a word at once when it is used again. */
+  #decoded = [];
 
   constructor(context) {
     this.#context = context;
@@ -154,6 +157,10 @@ export class GameFonts {
           graphics.drawImage(bitmap, left, y);
         }
         const url = URL.createObjectURL(await canvas.convertToBlob({ type: "image/png" }));
+        const picture = new Image();
+        picture.src = url;
+        await picture.decode().catch(() => null);
+        this.#decoded.push(picture);
         return { url, width, height: font.height, headroom: font.headroom };
       })());
     }
@@ -304,24 +311,31 @@ function isTextLeaf(element) {
  */
 export function useGameFonts(root, fonts) {
   const pending = new Set();
-  let scheduled = false;
+  /** Latest drawing of each element; an older one finishing does not reveal the element. */
+  const drawings = new WeakMap();
 
   /** Queues every text element inside a node. */
   const collect = (node) => {
     if (node.nodeType === Node.TEXT_NODE) node = node.parentElement;
     if (!(node instanceof Element)) return;
     const candidates = node.matches(TEXT_SELECTOR) ? [node, ...node.querySelectorAll(TEXT_SELECTOR)] : node.querySelectorAll(TEXT_SELECTOR);
-    for (const element of candidates) if (isTextLeaf(element) && !element.closest("[data-native-font]")) pending.add(element);
+    for (const element of candidates) {
+      if (!isTextLeaf(element) || element.closest("[data-native-font]")) continue;
+      pending.add(element);
+      // Hidden until its glyphs are drawn, so the browser font never shows for a frame.
+      element.classList.add(TEXT_PENDING);
+    }
   };
 
-  /** Renders the queued elements once per frame. */
+  /** Renders the queued elements before the browser paints them; cached words land in the same frame. */
   const flush = () => {
-    scheduled = false;
     const elements = [...pending];
     pending.clear();
     for (const element of elements) {
       const raw = isTextLeaf(element) ? element.textContent : element.dataset.rawText;
-      if (raw?.trim()) fonts.render(element, raw, fontOf(element));
+      const drawing = raw?.trim() ? fonts.render(element, raw, fontOf(element)).catch(() => false) : Promise.resolve();
+      drawings.set(element, drawing);
+      drawing.then(() => drawings.get(element) === drawing && element.classList.remove(TEXT_PENDING));
     }
   };
 
@@ -337,10 +351,7 @@ export function useGameFonts(root, fonts) {
         mutation.addedNodes.forEach(collect);
       }
     }
-    if (pending.size && !scheduled) {
-      scheduled = true;
-      requestAnimationFrame(flush);
-    }
+    if (pending.size) flush();
   });
   observer.observe(root, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["aria-selected", "data-font"] });
   collect(root);

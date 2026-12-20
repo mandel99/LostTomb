@@ -9,6 +9,7 @@
 import { el, place } from "./dom.js";
 import { imageButton } from "./uiTextures.js";
 import { GameFont } from "./gameFont.js";
+import { whenPainted } from "./paintGate.js";
 
 /** Popup window: panel place and size, text widths and its two image buttons (tag 365). */
 const POPUP_X = 80;
@@ -47,8 +48,11 @@ function openModal(build, cancelValue) {
       dialog.remove();
       resolve(answer);
     });
+    // Drawn hidden first, then shown in one piece.
+    dialog.classList.add("preparing");
     document.body.append(dialog);
     dialog.showModal();
+    whenPainted(dialog).then(() => dialog.classList.remove("preparing"));
   });
 }
 
@@ -61,7 +65,16 @@ export function nativeWindow(draw, onCancel) {
   let frame;
   return openModal((close) => {
     frame = el("div", { class: "native-window" });
-    const redraw = () => frame.replaceChildren(...[draw(redraw, () => close(true))].flat(Infinity).filter(Boolean));
+    // A redraw is built in a hidden layer over the current one and replaces it once drawn.
+    const redraw = () => {
+      const layer = el("div", { class: "native-layer preparing" }, [draw(redraw, () => close(true))].flat(Infinity).filter(Boolean));
+      frame.append(layer);
+      whenPainted(layer).then(() => {
+        if (!layer.isConnected) return;
+        while (frame.firstChild !== layer) frame.firstChild.remove();
+        layer.classList.remove("preparing");
+      });
+    };
     redraw();
     return frame;
   }, false).then((closedByButton) => {

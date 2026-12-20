@@ -6,7 +6,15 @@
  * Step back: a screen registers its back action with `setBack` while it is shown. The original
  * takes the right mouse button for it; here the right button, Escape and the phone's back gesture
  * (browser history) all run it. An open popup is cancelled first.
+ *
+ * A new screen is built hidden over the old one and replaces it only once its pictures are drawn, so
+ * no half-drawn window ever shows.
  */
+import { whenPainted } from "./paintGate.js";
+
+/** A screen still busy after this long (a movie, a timed transition) is shown while it works. */
+const REVEAL_AFTER_MS = 400;
+
 export class ScreenManager {
   #screens = new Map();
   #current = null;
@@ -65,15 +73,21 @@ export class ScreenManager {
   async show(name, params = {}) {
     const next = this.#screens.get(name);
     if (!next) throw new Error(`Unknown screen: ${name}`);
-    if (this.#current) {
-      this.#current.unmount?.();
-      this.#sectionOf(this.#current).hidden = true;
-    }
+    this.#current?.unmount?.();
     this.#current = next;
     this.#back = null;
     const root = this.#sectionOf(next);
+    // The old screen stays visible until the new one is drawn.
+    root.classList.add("preparing");
     root.hidden = false;
-    await next.mount(root, this.#context, params);
+    const mounting = next.mount(root, this.#context, params);
+    await Promise.race([mounting, new Promise((resolve) => setTimeout(resolve, REVEAL_AFTER_MS))]);
+    await whenPainted(root);
+    if (this.#current === next) {
+      for (const section of document.querySelectorAll("[data-screen]")) if (section !== root) section.hidden = true;
+      root.classList.remove("preparing");
+    }
+    await mounting;
   }
 
   /** Finds or creates the <section> element of a screen. */

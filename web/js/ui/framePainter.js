@@ -5,6 +5,7 @@
  * game/ui/LabelText.c (LargeLabelDrawAnimated) and game/ui/MenuButtonFrame.c (MenuButtonFrameDraw).
  */
 import { locateTagImage } from "../core/startup.js";
+import { PAINT_PENDING } from "./paintGate.js";
 
 /** Game image tags of the pieces. */
 const ImageTag = Object.freeze({ PanelButton: 284, OuterPanel: 401, InnerPanel: 402, ButtonBorder: 443 });
@@ -112,6 +113,8 @@ async function drawPicture(context, tag, width, height, pieces) {
 export class FramePainter {
   #context;
   #pictures = new Map();
+  /** Decoded pictures, kept so the browser shows a picture at once when it is used again. */
+  #decoded = [];
 
   constructor(context) {
     this.#context = context;
@@ -119,7 +122,17 @@ export class FramePainter {
 
   /** Returns the cached picture for `key`, drawing it with `draw` the first time. */
   #cached(key, draw) {
-    if (!this.#pictures.has(key)) this.#pictures.set(key, draw().catch(() => null));
+    if (!this.#pictures.has(key)) {
+      this.#pictures.set(key, draw().then(async (url) => {
+        if (url) {
+          const picture = new Image();
+          picture.src = url;
+          await picture.decode().catch(() => null);
+          this.#decoded.push(picture);
+        }
+        return url;
+      }).catch(() => null));
+    }
     return this.#pictures.get(key);
   }
 
@@ -190,12 +203,12 @@ export function useFramePainter(root, painter) {
   /** Paints one element for its current size. */
   const paint = async (element) => {
     const kind = kindOf(element);
-    if (!kind) return;
+    if (!kind) return element.classList.remove(PAINT_PENDING);
     const px = scale();
     const width = Math.max(1, Math.round(element.offsetWidth / px));
     const height = Math.max(1, Math.round(element.offsetHeight / px));
     const key = `${kind}:${width}x${height}`;
-    if (sizes.get(element) === key) return;
+    if (sizes.get(element) === key) return element.classList.remove(PAINT_PENDING);
     sizes.set(element, key);
     const blocks = (pixels) => Math.max(2, Math.round(pixels / TILE));
     const [normal, hover] =
@@ -210,7 +223,9 @@ export function useFramePainter(root, painter) {
                 element.matches("button") ? painter.smallLabel(blocks(width), 1, height) : null,
               ])
           : [await painter.panel(kind, blocks(width), blocks(height)), null];
-    if (!normal || sizes.get(element) !== key) return;
+    if (sizes.get(element) !== key) return;
+    element.classList.remove(PAINT_PENDING);
+    if (!normal) return;
     element.style.setProperty("--paint", `url("${normal}")`);
     if (hover) element.style.setProperty("--paint-hover", `url("${hover}")`);
     element.classList.add("painted");
@@ -223,6 +238,8 @@ export function useFramePainter(root, painter) {
   const watch = (node) => {
     if (!(node instanceof Element)) return;
     for (const element of node.matches(ALL) ? [node, ...node.querySelectorAll(ALL)] : node.querySelectorAll(ALL)) {
+      // Hidden until its picture is drawn, so the plain look never shows for a frame.
+      if (!element.classList.contains("painted")) element.classList.add(PAINT_PENDING);
       resizes.observe(element);
     }
   };
