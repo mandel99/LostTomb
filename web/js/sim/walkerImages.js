@@ -53,6 +53,14 @@ export const WalkerImageGroup = Object.freeze({
   marketBuyerCorpse: 56,
 });
 
+/** Laborer image groups (game/assets/ImageGroups.h: ImageGroupLaborer*); the laborer draws them by action, see laborerWalkers.js. */
+export const LaborerImageGroup = Object.freeze({
+  walk: 155,
+  corpse: 156,
+  work: 157,
+  haul: 160,
+});
+
 /** Base image group of the cart sprites of the early resources; the resource id is added to it (CartResourceSpriteGroup). */
 export const CART_SPRITE_GROUP_BASE = 116;
 

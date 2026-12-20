@@ -1,0 +1,62 @@
+/**
+ * Image refresh after the city view turns (native CityRotationRebuild: MapRefreshAllTiles for the road
+ * images, MapRefreshRotatedBuildingImages for the buildings whose sprite depends on the surface orientation).
+ *
+ * The images grid stores one runtime image id per tile, chosen for the orientation that was current when the
+ * tile was placed. Turning the view changes the variant of roads and of the half-turn buildings, so the grid
+ * is rewritten for the new orientation here. Houses keep their evolved images (houseEvolve owns them).
+ */
+import { BuildingType } from "./buildMenu.js";
+import { BuildingState } from "./cityState.js";
+import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
+import { buildingImage, roadImage } from "./buildingImages.js";
+
+/** Terrain bits of a road and of a submerged road (the native road flags; see construction.js). */
+const TERRAIN_ROAD = 64;
+const TERRAIN_SUBMERGED_ROAD = 134217728;
+
+/**
+ * Returns true when a building type is one of the house types, whose images houseEvolve manages.
+ * @param {number} type BuildingType value
+ * @returns {boolean} whether the type is a house
+ */
+function isHouseType(type) {
+  return type >= BuildingType.HouseCrudeHut && type <= BuildingType.HousePalatialEstate;
+}
+
+/**
+ * Rewrites the images grid of the roads and the non-house buildings for a surface orientation, so that the
+ * sprites follow the turned view. Building images are written on every footprint tile, as placeBuilding does.
+ * @param {object} context game context with imageTags and runtimeImages
+ * @param {{buildings: Array}} state city state holding the building records
+ * @param {{images: Uint8Array | Uint32Array, buildingIds: Uint16Array, terrain: Uint32Array, footprints: Uint8Array, random: Uint8Array}} grids the city grids (the map renderer)
+ * @param {number} orientation the new surface orientation (Orientation value)
+ * @returns {void}
+ */
+export function refreshRotatedImages(context, state, grids, orientation) {
+  for (const building of state.buildings) {
+    if (!building || building.state !== BuildingState.InUse || isHouseType(building.buildingType)) continue;
+    const anchor = gridIndex(building.x, building.y);
+    const image = buildingImage(context, building.buildingType, { orientation, random: grids.random?.[anchor] ?? 0 });
+    if (image === 0) continue;
+    const size = building.size || 1;
+    for (let row = 0; row < size; row++) {
+      for (let col = 0; col < size; col++) {
+        const x = building.x + col;
+        const y = building.y + row;
+        if (x >= MAP_SIDE || y >= MAP_SIDE) continue;
+        const index = gridIndex(x, y);
+        if (grids.buildingIds[index] === building.id) grids.images[index] = image;
+      }
+    }
+  }
+  for (let y = 0; y < MAP_SIDE; y++) {
+    for (let x = 0; x < MAP_SIDE; x++) {
+      const index = gridIndex(x, y);
+      if ((grids.terrain[index] & (TERRAIN_ROAD | TERRAIN_SUBMERGED_ROAD)) === 0) continue;
+      if (grids.buildingIds[index] !== 0) continue;
+      const image = roadImage(context, grids, x, y, { orientation });
+      if (image !== 0) grids.images[index] = image;
+    }
+  }
+}

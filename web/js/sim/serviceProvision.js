@@ -3,7 +3,7 @@
  * two tiles of its position (native population/ServiceProvision.c ServiceScan and the Stamp effect) with the freshness
  * value that the daily culture decay then counts down. Original owners: game/walker/ServiceDispatchLive.c
  * (WalkerDispatchServiceLive chooses the house effect per walker type) and game/population/ServiceProvision.c.
- * The water carrier, the bazaar, the crime and the disease effects of ServiceProvision.c are not ported here.
+ * The bazaar, the crime and the disease effects of ServiceProvision.c are not ported here.
  */
 
 /** Row stride of the tile grids (native 228-wide map grid). */
@@ -32,6 +32,7 @@ export const ServiceWalkerType = Object.freeze({
   priest: 27,
   teacher: 29,
   librarian: 30,
+  waterCarrier: 87,
   dentist: 31,
   physician: 32,
   herbalist: 33,
@@ -49,6 +50,7 @@ const ACCESS_FIELD_BY_WALKER = Object.freeze(new Map([
   [ServiceWalkerType.zookeeper, "houseZooAccess"],
   [ServiceWalkerType.teacher, "houseSchoolAccess"],
   [ServiceWalkerType.librarian, "houseLibraryAccess"],
+  [ServiceWalkerType.waterCarrier, "houseWaterService"],
   [ServiceWalkerType.dentist, "houseDentistAccess"],
   [ServiceWalkerType.physician, "housePhysicianAccess"],
   [ServiceWalkerType.herbalist, "houseApothecaryAccess"],

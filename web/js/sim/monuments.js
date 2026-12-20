@@ -1,0 +1,80 @@
+/**
+ * Monument sites: the stone a monument still needs, the completion check (one completed monument per tick) and the
+ * pyramid speedup flag. A site is {buildingId, kind, stoneNeeded, stoneDelivered, complete}; the list is
+ * state.monumentSites and completed sites are also recorded in state.completedMonuments (building ids).
+ * Original owners: game/platform/WindowsSimulation.c (MonumentsStep, TickStepMonuments, and the pyramid step
+ * TickStepPyramids), game/monuments/* (MonumentCheckCompletionLive), game/scenario/SavedGameStateRead.c
+ * (pyramidSpeedupActive is set while the speedup countdown is above zero).
+ * Not ported yet: laborers and sled pullers delivering the stone, the levelling and block steps of
+ * PyramidConstructionTick, the completion message and popup, and the speedup countdown itself.
+ */
+
+/** Kinds of monument site, one per construction family in game/monuments (names are internal to the web port). */
+export const MonumentKind = Object.freeze({
+  pyramid: "pyramid",
+  mastaba: "mastaba",
+  obelisk: "obelisk",
+  sphinx: "sphinx",
+  sunTemple: "sunTemple",
+  templeComplex: "templeComplex",
+  lighthouse: "lighthouse",
+});
+
+/**
+ * Creates a monument site with no stone delivered yet.
+ * @param {number} buildingId building id of the monument
+ * @param {string} kind a MonumentKind value
+ * @param {number} stoneNeeded stone the monument needs to be finished (must be positive)
+ * @returns {{buildingId: number, kind: string, stoneNeeded: number, stoneDelivered: number, complete: boolean}} the site
+ */
+export function createMonumentSite(buildingId, kind, stoneNeeded) {
+  if (!(stoneNeeded > 0)) throw new RangeError("stoneNeeded must be positive");
+  return { buildingId, kind, stoneNeeded, stoneDelivered: 0, complete: false };
+}
+
+/**
+ * Adds stone to a site, never more than the site still needs.
+ * @param {{stoneNeeded: number, stoneDelivered: number, complete: boolean}} site monument site
+ * @param {number} amount stone offered
+ * @returns {number} the stone accepted
+ */
+export function deliverStone(site, amount) {
+  if (site.complete || !(amount > 0)) return 0;
+  const accepted = Math.min(amount, site.stoneNeeded - site.stoneDelivered);
+  site.stoneDelivered += accepted;
+  return accepted;
+}
+
+/**
+ * Tells whether a site has all its stone but is not yet marked complete.
+ * @param {{stoneNeeded: number, stoneDelivered: number, complete: boolean}} site monument site
+ * @returns {boolean} true when the completion check should finish the site
+ */
+export function monumentIsReady(site) {
+  return !site.complete && site.stoneDelivered >= site.stoneNeeded;
+}
+
+/**
+ * Monument tick (TickStepMonuments): finishes at most one ready site, in list order, and records it.
+ * @param {Object} state city state with monumentSites
+ * @returns {Object|null} the site completed this tick, or null
+ */
+export function stepMonuments(state) {
+  const sites = state.monumentSites ?? [];
+  const site = sites.find(monumentIsReady);
+  if (!site) return null;
+  site.complete = true;
+  state.completedMonuments ??= [];
+  state.completedMonuments.push(site.buildingId);
+  return site;
+}
+
+/**
+ * Pyramid tick (TickStepPyramids): sets state.pyramidSpeedupActive while the speedup countdown is above zero.
+ * @param {Object} state city state with pyramidSpeedupCountdown
+ * @returns {boolean} the new speedup flag
+ */
+export function stepPyramids(state) {
+  state.pyramidSpeedupActive = (state.pyramidSpeedupCountdown ?? 0) > 0;
+  return state.pyramidSpeedupActive;
+}

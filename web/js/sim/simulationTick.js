@@ -21,6 +21,7 @@ import { runFoodStep, runGranarySupplyStep, runHouseFoodStep } from "./food.js";
 import { updateWalkers, registerWalkerUpdate } from "./walkers.js";
 import * as migration from "./migration.js";
 import { CARGO_WALKER_UPDATES } from "./cargoWalkers.js";
+import { WALKER_UPDATES as LABORER_UPDATES } from "./laborerWalkers.js";
 import { WALKER_UPDATES as ENTERTAINER_UPDATES } from "./walkerTypes/entertainers.js";
 import { WALKER_UPDATES as HERD_ANIMAL_UPDATES } from "./walkerTypes/herdAnimals.js";
 import { WALKER_UPDATES as BIRD_UPDATES } from "./walkerTypes/birds.js";
@@ -28,6 +29,8 @@ import { WALKER_UPDATES as FROG_UPDATES } from "./walkerTypes/frogs.js";
 import { WALKER_UPDATES as HUNTER_UPDATES } from "./walkerTypes/hunters.js";
 import { WALKER_UPDATES as FISHING_BOAT_UPDATES } from "./walkerTypes/fishingBoats.js";
 import { WALKER_UPDATES as TRADER_UPDATES } from "./walkerTypes/traders.js";
+import { stepTraders as runTradersStep, yearlyTrade } from "./trade.js";
+import { stepMonuments as runMonumentsStep, stepPyramids as runPyramidsStep } from "./monuments.js";
 import { WALKER_UPDATES as GATHERER_UPDATES } from "./walkerTypes/gatherers.js";
 import { WALKER_UPDATES as CRIME_UPDATES } from "./walkerTypes/crime.js";
 import { updateImmigrant, updateEmigrant, updateHomeless } from "./migrantWalkers.js";
@@ -47,11 +50,13 @@ import { runEarthquakeSteps, runScenarioEvents } from "./events.js";
 import { checkCityVictory as runVictoryCheck } from "./victory.js";
 import { festivalMonthlyUpdate } from "./gods.js";
 import { recordPopulationHistory, requestYearlyPopulationUpdate, updateHouseCrimeRisk } from "./calendarSteps.js";
+import { stepEnemyCompanies } from "./military/armyUpdate.js";
 
 registerWalkerUpdate(migration.MigrantWalkerType.immigrant, updateImmigrant);
 registerWalkerUpdate(migration.MigrantWalkerType.emigrant, updateEmigrant);
 registerWalkerUpdate(migration.MigrantWalkerType.homeless, updateHomeless);
 for (const [type, update] of Object.entries(CARGO_WALKER_UPDATES)) registerWalkerUpdate(Number(type), update);
+for (const [type, update] of Object.entries(LABORER_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(ENTERTAINER_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(HERD_ANIMAL_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(BIRD_UPDATES)) registerWalkerUpdate(Number(type), update);
@@ -95,8 +100,8 @@ function stepGodsMood(state) { cityPhases.stepGodsMood(state); }
 function stepExportKeep(state) { void state; }
 /** TODO: port TickStepDebtBailout (game/city/DebtBailout.c, phase 4). */
 function stepDebtBailout(state) { void state; }
-/** TODO: port TickStepArmies / armies(0) (phase 5). */
-function stepArmies(state, second) { void state; void second; }
+/** TickStepArmies / ArmyUpdateAll (phases 5 and 29): the enemy companies only; player legions are not ported (military/armyUpdate.js). */
+function stepArmies(state, second) { void second; stepEnemyCompanies(state); }
 /** TODO: port TickStepRoadNetworks (phase 7). */
 function stepRoadNetworks(state) { void state; }
 /**
@@ -176,10 +181,10 @@ function stepWalkerGeneration(state) {
   if (state.grids) spawnWalkers(state);
   updateFarms(state);
 }
-/** TODO: port TickStepTraders (phase 32). */
-function stepTraders(state) { void state; }
-/** TODO: port TickStepMonuments (phase 32). */
-function stepMonuments(state) { void state; }
+/** Trade hooks of the trader walkers (TickStepTraders, phase 32; trade.js). Trader spawning is still TODO. */
+function stepTraders(state) { runTradersStep(state); }
+/** Completion of one ready monument per tick (TickStepMonuments, phase 32; monuments.js). */
+function stepMonuments(state) { runMonumentsStep(state); }
 /** Active building counts of the venues and houses (TickStepBuildingCounts, phase 33; partial, see cultureCoverage.js). */
 function stepBuildingCounts(state) { countActiveBuildings(state); }
 /** Venue coverage percentages (TickStepServiceCoverage, phase 33; entertainment part, see cultureCoverage.js). */
@@ -214,8 +219,8 @@ function stepResetCounters(state) { cityPhases.stepResetCounters(state); }
 function stepTaxCollectorDecay(state) { cityPhases.stepTaxCollectorDecay(state); }
 /** TickStepEntertainment (phase 49); cityPhasesB.js. */
 function stepEntertainment(state) { cityPhasesB.stepEntertainment(state); }
-/** TODO: port TickStepPyramids (game/monuments, runs while the pyramid is active). */
-function stepPyramids(state) { void state; }
+/** Pyramid speedup flag (TickStepPyramids; monuments.js). */
+function stepPyramids(state) { runPyramidsStep(state); }
 
 /**
  * Runs the update of the current tick phase (RunPhase in TickPhases.c).
@@ -298,10 +303,11 @@ function monthlyBlockBeforeMonth(state) {
 /** Monthly scenario event pass (EventsMonthTick; events.js). DayStepLocusts through DayStepTombMaterials are still TODO. */
 function monthlyBlockAfterMonth(state) { runScenarioEvents(state); }
 /**
- * Yearly house population request (DayStepYearHousePopulation, calendarSteps.js). The other yearly steps are still TODO.
+ * Yearly trade reset (YearlyTrade, trade.js) and yearly house population request (DayStepYearHousePopulation,
+ * calendarSteps.js). The other yearly steps are still TODO.
  * @param {Object} state city state
  */
-function yearlyTail(state) { requestYearlyPopulationUpdate(state); }
+function yearlyTail(state) { yearlyTrade(state); requestYearlyPopulationUpdate(state); }
 /**
  * Monthly population history (DayStepPopulationHistory, calendarSteps.js). DayStepFestivals and the autosave hook
  * are still TODO.

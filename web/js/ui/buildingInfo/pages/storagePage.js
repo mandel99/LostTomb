@@ -9,6 +9,7 @@ import {
   hasRoad, noRoadNode, employmentNodes,
 } from "../buildingInfoPage.js";
 import { el, place } from "../../dom.js";
+import { openSpecialOrders } from "../storageOrdersWindow.js";
 
 /** Title text group of each storage type; the info window title is entry 0 of the group (Title in BuildingInfoDrawLive.c). */
 export const STORAGE_GROUPS = Object.freeze(new Map([
@@ -55,6 +56,9 @@ const FOOD_X = [34, 240];
 const WORKERS_Y = 163;
 const WORKERS_BLOCKS = 5;
 const CART_Y = 200;
+/** Storage yard text group 99 entry 2 is the "Special orders" button label. */
+const ORDERS_TEXT_GROUP = 99;
+const ORDERS_TEXT_ENTRY = 2;
 const SPECIAL_ORDERS = Object.freeze({ x: 100, up: 34, width: 270, height: 18 });
 
 /**
@@ -116,6 +120,20 @@ export function storageHeightBlocks(rowCount) {
 }
 
 /**
+ * Special orders button at the bottom of a storage window; it opens the orders window of the building.
+ * @param {object} context game context
+ * @param {{state: object, buildingId: number, heightBlocks: number}} view window view
+ * @param {number} group text group of the button label
+ * @param {number} entry text entry of the button label
+ * @returns {HTMLElement} the placed button
+ */
+function specialOrdersButton(context, view, group, entry) {
+  const button = el("button", { type: "button", class: "label" }, gameText(context, group, entry));
+  button.addEventListener("click", () => openSpecialOrders(context, view.state, view.buildingId));
+  return place(button, SPECIAL_ORDERS.x, view.heightBlocks * BLOCK - SPECIAL_ORDERS.up, SPECIAL_ORDERS.width, SPECIAL_ORDERS.height);
+}
+
+/**
  * Granary page (InfoDrawGranary): the title, the stock line with the space left, the stored food with its icons and
  * amounts, the workers, the delivery man message and the special orders button (no order changes are made here).
  * @param {object} context game context
@@ -146,8 +164,7 @@ export async function granaryPage(context, view) {
   if ((building.numWorkers ?? 0) > 0 && !((building.walkerId ?? 0) > 0)) {
     nodes.push(text(32, CART_Y, [gameText(context, CART_GROUP, CART_MESSAGE)]));
   }
-  const button = el("button", { type: "button", class: "label" }, gameText(context, GranaryText.Group, GranaryText.SpecialOrders));
-  nodes.push(place(button, SPECIAL_ORDERS.x, heightBlocks * BLOCK - SPECIAL_ORDERS.up, SPECIAL_ORDERS.width, SPECIAL_ORDERS.height));
+  nodes.push(specialOrdersButton(context, view, GranaryText.Group, GranaryText.SpecialOrders));
   return nodes;
 }
 
@@ -164,6 +181,7 @@ export async function storagePage(context, view) {
   const nodes = [panel(0, 0, WIDTH_BLOCKS, heightBlocks), centred(0, TITLE_Y, WIDTH, [gameText(context, group, 0)], "Title")];
   const rows = storedRows(building);
   nodes.push(innerPanel(INNER_X, ROW_TOP - 4, INNER_WIDTH, Math.ceil((rows.length * 4) / 3)));
+  nodes.push(specialOrdersButton(context, view, ORDERS_TEXT_GROUP, ORDERS_TEXT_ENTRY));
   for (let index = 0; index < rows.length; index++) {
     const row = rows[index];
     const y = ROW_TOP + index * ROW_STEP;

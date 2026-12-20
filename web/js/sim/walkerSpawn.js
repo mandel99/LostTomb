@@ -39,6 +39,7 @@ export const SpawnWalkerType = Object.freeze({
   dentist: 31,
   physician: 32,
   herbalist: 33,
+  waterCarrier: 87,
   constable: 88,
   magistrate: 89,
 });
@@ -192,6 +193,8 @@ export function createWalkerRecord(state, fields) {
       y: fields.y,
       previousX: fields.x,
       previousY: fields.y,
+      destinationX: fields.x,
+      destinationY: fields.y,
       gridOffset: (state.mapOrigin ?? 0) + fields.y * GRID_SIZE + fields.x,
       direction: fields.direction,
       previousDirection: fields.direction,
@@ -301,6 +304,27 @@ export function runGenericService(state, building, spec) {
   if (!findRoadAccess(state.grids, building, state.mapOrigin ?? 0)) return;
   if (!spawnDelayPassed(state, building, spec.ticks)) return;
   spawnServiceWalker(state, building, spec);
+}
+
+/** Delay table of the water carrier spawn (WalkerGenerationLive.c SpawnWaterCarrier). */
+const WATER_CARRIER_TICKS = Object.freeze([1, 3, 7, 15, 29]);
+/** Action state a water carrier starts with (native SpawnSlot action 1). */
+const WATER_CARRIER_ACTION = 1;
+
+/**
+ * Spawns a water carrier from a water supply (native SpawnWaterCarrier): the supply needs water access and road
+ * access, its slot must be free, and its laborer-share delay must have passed. The camp floodplain walker and the
+ * desirability halving of the delay are not ported.
+ * @param {Object} state city state with grids, walkers and laborConfig
+ * @param {Object} building water supply record
+ * @returns {void}
+ */
+export function spawnWaterCarrier(state, building) {
+  if (!building.waterAccessState) return;
+  if (hasValidSlot(state, building, SpawnWalkerType.waterCarrier)) return;
+  if (!findRoadAccess(state.grids, building, state.mapOrigin ?? 0)) return;
+  if (!spawnDelayPassed(state, building, WATER_CARRIER_TICKS)) return;
+  spawnServiceWalker(state, building, { type: SpawnWalkerType.waterCarrier, action: WATER_CARRIER_ACTION });
 }
 
 /** Delay table of the slow stocked spawns (WalkerGenerationLive.c slow). */
@@ -531,6 +555,7 @@ export const SPECIAL_SPAWNS = Object.freeze({
   [BuildingType.WoodCutter]: (state, building) => spawnGatherers(state, building, true),
   [BuildingType.ReedGatherer]: (state, building) => spawnGatherers(state, building, false),
   [BuildingType.HuntingLodge]: (state, building) => spawnHunters(state, building),
+  [BuildingType.WaterSupply]: (state, building) => spawnWaterCarrier(state, building),
 });
 
 /**

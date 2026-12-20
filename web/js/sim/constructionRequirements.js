@@ -12,6 +12,7 @@ import { BuildingType } from "./buildMenu.js";
 import { buildingSize } from "./buildingSizes.js";
 import { BuildingState } from "./cityState.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
+import { isMonumentPlacementType, checkMonumentSite } from "./monumentPlacement.js";
 
 /** Terrain flag bits of the native TerrainFlags.h, as decimal values. */
 export const TERRAIN_TREE = 1;
@@ -233,6 +234,10 @@ function activeDockCount(state) {
  */
 export function checkPlacement(map, state, type, x, y, models = null) {
   const size = models?.[type]?.size || buildingSize(type);
+  if (isMonumentPlacementType(type)) {
+    // Monument parts are checked by their own tile tests (monumentPlacement.js), not by a square footprint.
+    return { ok: checkMonumentSite(map, type, x, y).ok, warning: null };
+  }
   if (DOCK_TYPES.has(type)) {
     if (!touchesWater(map, x, y, size)) return { ok: false, warning: SiteWarning.inlandLakeNoAccessSea };
     if (LIMITED_DOCK_TYPES.has(type) && activeDockCount(state) >= MAX_ACTIVE_DOCKS) {

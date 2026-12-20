@@ -12,7 +12,11 @@
 import { createRandomGenerator } from "./random.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
+import { decodeFormations } from "./military/formations.js";
 import { scaleValueToPercent } from "./percentage.js";
+import { decodeScenarioEvents } from "../assets/saveFile.js";
+import { createEventHooks, createEventTrade, createVictoryHooks } from "./scenarioHooks.js";
+import { createGodEffects } from "./godEffects.js";
 
 /** Labour category of each building type (BuildingTypeProperties.laborCategory, rows 0 to 236; -1 employs nobody). */
 const LABOR_CATEGORY_BY_TYPE = Object.freeze([
@@ -356,6 +360,11 @@ export function attachHostConfig(state, { parsed, info, models }) {
     /* The native robber warning is the mission id and the scenario penalty is the custom-scenario flag. */
     robberWarning: missionId,
     scenarioPenalty: isCustomScenario,
+    goals: info.goals,
+    houses: info.houses,
+    deadline: info.deadline,
+    survival: info.survival,
+    deadlineYear: sectionInt32(sections.deadlineYear),
   };
   state.laborConfig = laborConfigOf(state, laborersByType);
   state.sentimentConfig = sentimentConfigOf(state, {
@@ -373,8 +382,18 @@ export function attachHostConfig(state, { parsed, info, models }) {
   state.rng = createRandomGenerator(state.random?.first ?? 0, state.random?.second ?? 0);
   state.foodConfig = foodConfigOf(state, { laborersByType, houseModels, granaryRoadAccess });
   state.storages = decodeStorages(sections.storages);
+  /* Formation (company) records of the save, named fields in native order (military/formations.js). */
+  state.formations = decodeFormations(sections.formations);
   /* The temple wage bonus and the monument completion check are not ported: neutral hook values. */
   state.ratingHooks = { templeWageBonus: 0, hasCompletedMonument: false };
+  /* Scenario events of the save (records with named fields), the price table and the event and victory hooks. */
+  state.scenarioEvents = sections.events ? decodeScenarioEvents(sections.events) : [];
+  state.trade = createEventTrade(sections.resourcePrices);
+  state.eventHooks = createEventHooks();
+  state.victoryHooks = createVictoryHooks();
+  /* God effects of the curses and blessings that are ported (godEffects.js); the others stay no-ops. */
+  state.godEffects = createGodEffects();
+  state.city.festivalGod ??= state.city.festivalGodChoice ?? 0;
   Object.defineProperty(state, "raTempleComplex", {
     get() { return templeTypeIs(state, BuildingType.TempleComplexRa); },
     configurable: true,

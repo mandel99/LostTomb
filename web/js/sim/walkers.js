@@ -52,6 +52,7 @@ export const WalkerType = Object.freeze({
   priest: 27,
   teacher: 29,
   librarian: 30,
+  waterCarrier: 87,
   missionary: 64,
 });
 
@@ -63,6 +64,7 @@ export const ROAMING_TYPES = Object.freeze([
   WalkerType.priest,
   WalkerType.teacher,
   WalkerType.librarian,
+  WalkerType.waterCarrier,
   WalkerType.missionary,
 ]);
 
@@ -310,6 +312,11 @@ export function roamTick(walker, grids) {
   if (!walker.roamChoseDestination && walker.destinationGridOffset !== 0 && walker.direction !== WalkerDirection.arrived) {
     routeTick(walker, grids);
     if (walker.state !== WalkerState.Alive) return;
+  }
+  /* Native WalkerUpdateRouteDirection: a walker without a route whose destination is its own tile has arrived, which
+   * starts the roam of a freshly spawned service walker (native WalkerCreate sets the destination to the spawn tile). */
+  if (!walker.roamChoseDestination && walker.destinationGridOffset === 0 && walker.x === walker.destinationX && walker.y === walker.destinationY) {
+    walker.direction = WalkerDirection.arrived;
   }
   if (!startRoaming(walker)) return;
   if (advanceProgress(walker)) {

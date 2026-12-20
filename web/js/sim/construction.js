@@ -15,6 +15,7 @@ import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { roadImage } from "./buildingImages.js";
 import { buildingSize } from "./buildingSizes.js";
 import { checkPlacement } from "./constructionRequirements.js";
+import { isMonumentPlacementType, checkMonumentSite, monumentFootprint, registerMonumentSite } from "./monumentPlacement.js";
 export { buildingSize };
 
 /** Tiles kept clear at each map edge; native MapEmptyRectangleFits and MapGridSizeReachesOutside use 3. */
@@ -164,6 +165,10 @@ function checkFootprint(grids, size, x, y) {
  *   first failed check, and warning carries the requirement warning key when reason is requirement
  */
 export function canPlace(grids, type, x, y, state = null, models = null) {
+  if (isMonumentPlacementType(type)) {
+    const site = checkMonumentSite(grids, type, x, y);
+    return { ok: site.ok, reason: site.reason, warning: null };
+  }
   const size = buildingSize(type);
   if (size === 0) return { ok: false, reason: PlacementReason.unsupported, warning: null };
   const footprint = checkFootprint(grids, size, x, y);
@@ -192,7 +197,10 @@ export function placeBuilding(grids, state, type, x, y, models) {
   const record = state.buildings.find((b, i) => i > 0 && b.state === BuildingState.Unused);
   if (!record) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
 
-  const size = buildingSize(type);
+  const parts = isMonumentPlacementType(type)
+    ? monumentFootprint(type, x, y)
+    : [{ size: buildingSize(type), tiles: constructionTiles(type, x, y) }];
+  const size = parts[0].size;
   const cost = models?.[type]?.cost ?? 0;
   const image = models?.[type]?.image ?? 0;
   const id = record.id;
@@ -213,11 +221,13 @@ export function placeBuilding(grids, state, type, x, y, models) {
     housePopulation: 0,
   });
 
-  const sideCode = size >= 2 && size <= MAX_FOOTPRINT_SIDE ? size - 1 : 0;
-  const cornerIndex = gridIndex(x, y + size - 1);
-  for (let row = 0; row < size; row++) {
-    for (let col = 0; col < size; col++) {
-      const index = gridIndex(x + col, y + row);
+  // Each part is a square (or a monument part list); the draw corner is the first part's bottom-left tile.
+  for (const [partIndex, part] of parts.entries()) {
+    const sideCode = part.size >= 2 && part.size <= MAX_FOOTPRINT_SIDE ? part.size - 1 : 0;
+    const corner = part.tiles[(part.size - 1) * part.size];
+    const cornerIndex = partIndex === 0 ? gridIndex(corner.x, corner.y) : -1;
+    for (const tile of part.tiles) {
+      const index = gridIndex(tile.x, tile.y);
       grids.terrain[index] = ((grids.terrain[index] & TERRAIN_KEPT_ON_BUILD) | TERRAIN_BUILDING) >>> 0;
       grids.buildingIds[index] = id;
       grids.footprints[index] = (grids.footprints[index] & FOOTPRINT_KEPT_BITS) | sideCode;
@@ -225,6 +235,7 @@ export function placeBuilding(grids, state, type, x, y, models) {
       grids.edges[index] = index === cornerIndex ? DRAW_TILE_FLAG : 0;
     }
   }
+  registerMonumentSite(state, type, id, models);
   return { ok: true, reason: null, id, cost };
 }
 

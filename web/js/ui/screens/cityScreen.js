@@ -15,7 +15,9 @@ import { drawGhost } from "../../render/constructionGhost.js";
 import { drawWalkers } from "../../render/walkerLayer.js";
 import { buildingImage } from "../../sim/buildingImages.js";
 import { groundImage } from "../../sim/groundImages.js";
+import { refreshRotatedImages } from "../../sim/rotationImages.js";
 import { attachHostConfig } from "../../sim/hostConfig.js";
+import { handleOutcome } from "../outcomeFlow.js";
 import { isTickDue } from "../../sim/speed.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo, serializeSaveGame } from "../../assets/saveFile.js";
 import { parseMissionPak } from "../../assets/missionPak.js";
@@ -92,11 +94,13 @@ const TAP_DISTANCE = 6;
  * @param {CityRenderer} map the city map being shown
  * @param {number} part compass part from the click (see compassPart in cityChrome.js)
  * @param {() => void} redraw redraws the city view
+ * @param {() => void} refresh rewrites the images of the turned view
  * @returns {void}
  */
-function rotateCityView(map, part, redraw) {
+function rotateCityView(map, part, redraw, refresh) {
   if (part === 0) map.faceNorth();
   else map.rotateView(part === 1 ? 1 : -1);
+  refresh();
   redraw();
 }
 
@@ -305,7 +309,7 @@ export const cityScreen = {
           this.map.overlayTile = overlay === OVERLAYS.None ? null : (renderer, index) => overlayTileImage(renderer, state, overlay, index);
           this.redraw();
         });
-        case "rotate": return rotateCityView(this.map, parameter, () => this.redraw());
+        case "rotate": return rotateCityView(this.map, parameter, () => this.redraw(), () => refreshRotatedImages(context, state, this.map, this.map.orientation));
         case "empire": return void openEmpire(context, { state, info, parsed });
         case "messages": return void openMessageList(context, state);
         case "advisors": return void openAdvisors(context, { state, info, parsed }, this.advisor ?? Advisor.Labor);
@@ -365,7 +369,18 @@ export const cityScreen = {
 
     // The calendar and the city run while the city window is in front (GameTickGatePoll): at most one tick
     // per frame, once the delay of the game speed has passed; an open window pauses them.
-    state.onEvent = () => this.chrome.update();
+    // Victory and defeat windows run after the tick that ended the mission; a dialog pauses the ticks meanwhile.
+    const outcomeActions = {
+      root,
+      next: () => context.screens.show(context.campaignRun ? "campaign-menu" : "main-menu"),
+      replay: () => context.screens.show("briefing", params),
+      menu: () => context.screens.show("main-menu"),
+      shown: new Set(),
+    };
+    state.onEvent = (name, data) => {
+      this.chrome.update();
+      if (name === "victory" || name === "defeat") void handleOutcome(context, name, data, outcomeActions);
+    };
     let lastTick = performance.now();
     const step = (now) => {
       if (controller.signal.aborted) return;

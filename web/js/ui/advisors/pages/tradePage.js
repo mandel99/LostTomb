@@ -4,6 +4,7 @@
  * and the amounts, plus the filter button at the foot. The price view and the scroll buttons are not drawn.
  */
 import { innerPanel, border, sprite, text, centred, gameText } from "../advisorPage.js";
+import { setTradeStatus } from "../../../sim/empireTrade.js";
 
 /** Text groups: the trade page texts and the resource names. */
 const TEXTS = 54;
@@ -150,4 +151,51 @@ export async function tradePage(context, data) {
     centred(FILTER_BUTTON_RIGHT_LEFT, FOOTER_TOP, FILTER_BUTTON_WIDTH, t(filterOn ? Entry.FilterPrices : Entry.Filter), "Black"),
   );
   return nodes;
+}
+
+/**
+ * Resource shown in a visible row of the trade list, using the scroll position of the city.
+ * @param {{city: {resourceScroll?: number}, resourceIds?: number[]}} state city state with the list order
+ * @param {number} row visible row, 0 for the first
+ * @returns {number} the resource code, or 0 when the row is empty
+ */
+export function resourceForRow(state, row) {
+  const ids = state.resourceIds ?? [];
+  const start = firstVisibleRow(state.city?.resourceScroll ?? 1, ids.length);
+  return ids[start - 1 + row] ?? 0;
+}
+
+/**
+ * Trade advisor command: sets the trade status of the resource in a visible row (empireTrade.js setTradeStatus).
+ * @param {{city: object, empire?: object, resourceIds?: number[]}} state city state with the list order and empire
+ * @param {number} row visible row, 0 for the first
+ * @param {number} mode a TradeMode value
+ * @returns {number} the resulting status, or -1 when the row is empty or the mode is refused
+ */
+export function setRowTradeStatus(state, row, mode) {
+  const resource = resourceForRow(state, row);
+  return resource ? setTradeStatus(state, resource, mode) : -1;
+}
+
+/**
+ * Trade advisor command: flips the filter that shows the buy and sell prices in place of the trade status.
+ * @param {{city: {resourceListFilter?: number}}} state city state
+ * @returns {number} the filter after the flip (0 or 1)
+ */
+export function toggleTradeFilter(state) {
+  state.city.resourceListFilter = (state.city.resourceListFilter ?? 0) !== 0 ? 0 : 1;
+  return state.city.resourceListFilter;
+}
+
+/**
+ * Trade advisor command: scrolls the resource list by rows. The first row stays between 1 and the number of
+ * resources less the visible rows, plus one (a list that fits shows row 1).
+ * @param {{city: {resourceScroll?: number}, resourceIds?: number[]}} state city state with the list order
+ * @param {number} delta rows to scroll (negative scrolls up)
+ * @returns {number} the new first row
+ */
+export function scrollTradeList(state, delta) {
+  const last = Math.max(1, (state.resourceIds ?? []).length - VISIBLE_ROWS + 1);
+  state.city.resourceScroll = Math.min(last, Math.max(1, (state.city.resourceScroll ?? 1) + delta));
+  return state.city.resourceScroll;
 }

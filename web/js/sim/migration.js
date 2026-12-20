@@ -18,7 +18,7 @@
  * Host hooks in state.migrationHooks (all optional): changeHouseType(state, buildingId, type),
  * changeHouseToVacantLot(state, buildingId), postMigrationWarning(state).
  *
- * Not ported yet: the yearly ageing and births (they need the death and birth rate tables), the native house list
+ * Not ported yet: the native house list
  * cursor (houseIndex), the native road search order (roadNear takes the first road tile of the search box).
  */
 import { AGE_BUCKET_COUNT, BuildingState, WalkerState } from "./cityState.js";
@@ -27,6 +27,7 @@ import { adjustByPercentage, scaleValueToPercent } from "./percentage.js";
 import { createWalkerRecord } from "./walkerSpawn.js";
 import { WalkerDirection, isRoadTile } from "./walkers.js";
 import { MessageId, publish } from "./cityMessages.js";
+import { runYearlyPopulationUpdate } from "./yearlyPopulation.js";
 
 /** Mask of a 16-bit house population (the native int16 field, read as unsigned). */
 const UINT16_MASK = 65535;
@@ -655,7 +656,7 @@ export function stepHousingCapacity(state) {
 
 /**
  * Phase 23: the monthly migration tick: the percentage, the immigration and emigration batches, the workforce
- * and the population milestones (PopulationManagerMonthlyUpdate). The yearly ageing and births are not ported.
+ * and the population milestones (PopulationManagerMonthlyUpdate). The yearly ageing and births run in yearlyPopulation.js.
  * @param {Object} state city state
  * @returns {void}
  */
@@ -670,6 +671,7 @@ export function stepMigration(state) {
   runBatch(state, city, num(city.emigrationAmountPerBatch), "emigrationQueue", processEmigration);
   city.immigrationAmountPerBatch = 0;
   city.emigrationAmountPerBatch = 0;
+  runYearlyPopulationUpdate(state, playerId);
   updateWorkforce(state);
   checkMilestones(state);
 }

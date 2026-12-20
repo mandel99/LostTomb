@@ -1,0 +1,112 @@
+/**
+ * Empire trade rules: whether the empire can import or export a resource through an open trading city, the guard
+ * that clears a trade status the empire can no longer serve, the per-route traded counts, and the trade status
+ * setter used by the trade advisor. The empire data is `state.empire` (readEmpire in js/sim/empire.js):
+ * {objects, routes, limits, traded}. A city sells a resource when its object lists it in `sold`, and buys it when
+ * it lists it in `bought` (the native EmpireObjectCitySellsResource and BuysResource).
+ * Original owners: game/commerce/EmpireQueries.c (EmpireCanTradeResource, EmpireCanImportResource,
+ * EmpireCanExportResource), game/commerce/TradeModeLive.c (TradeDisableUnavailableMode), game/commerce/TradeIds.h
+ * (TradeStatus) and game/walker/TraderLive.c (CountTraded).
+ */
+import { EmpireObjectKind, RESOURCE_COUNT, hasTradeLimit, isTradingCity, raTradeValues } from "./empire.js";
+
+/** Trade status of a resource in the player record (game/commerce/TradeIds.h TradeStatus). */
+export const TradeMode = Object.freeze({
+  none: 0, import: 1, export: 2, importAsNeeded: 3, exportSurplus: 4,
+});
+
+/** Trade status values the advisor may set (all TradeMode values). */
+const MODE_VALUES = Object.freeze(Object.values(TradeMode));
+
+/**
+ * Whether the empire has an open trading city for a resource (EmpireCanTradeResource): the city trades, is open
+ * when required, lists the resource (sold for an import, bought for an export) and has a trade limit for it.
+ * @param {{objects?: Array<object>, limits?: number[][]}} empire empire data
+ * @param {number} resource resource code
+ * @param {boolean} importing true to look for a city that sells the resource, false for one that buys it
+ * @param {boolean} requireOpen true when the city must be open
+ * @param {{bonus: number, penalty: number, minorPenalty: number}} ra RA trade values
+ * @returns {boolean} true when a city can trade the resource
+ */
+export function canTradeResource(empire, resource, importing, requireOpen, ra) {
+  const limits = empire?.limits ?? [];
+  for (const city of empire?.objects ?? []) {
+    if (city.kind !== EmpireObjectKind.City || !isTradingCity(city.cityType)) continue;
+    if (requireOpen && !city.isOpen) continue;
+    const listed = importing ? city.sold.includes(resource) : city.bought.includes(resource);
+    if (listed && hasTradeLimit(city, limits, resource, ra)) return true;
+  }
+  return false;
+}
+
+/**
+ * Whether the player can import a resource: an open city sells it (EmpireCanImportResource).
+ * @param {{city?: object, empire?: object}} state city state with the empire data
+ * @param {number} resource resource code
+ * @returns {boolean} true when importable
+ */
+export function canImportResource(state, resource) {
+  return canTradeResource(state.empire, resource, true, true, raTradeValues(state));
+}
+
+/**
+ * Whether the player can export a resource: an open city buys it (EmpireCanExportResource).
+ * @param {{city?: object, empire?: object}} state city state with the empire data
+ * @param {number} resource resource code
+ * @returns {boolean} true when exportable
+ */
+export function canExportResource(state, resource) {
+  return canTradeResource(state.empire, resource, false, true, raTradeValues(state));
+}
+
+/**
+ * Clears the trade status of a resource when the empire can no longer serve it (TradeDisableUnavailableMode):
+ * an import needs an importable resource, an export needs an exportable one.
+ * @param {{city: {tradeStatus: number[]}, empire?: object}} state city state with the empire data
+ * @param {number} resource resource code
+ * @returns {boolean} true when the status was cleared
+ */
+export function clearUnavailableTradeStatus(state, resource) {
+  const statuses = state.city.tradeStatus;
+  const mode = statuses[resource];
+  if ((mode === TradeMode.import || mode === TradeMode.importAsNeeded) && !canImportResource(state, resource)) {
+    statuses[resource] = TradeMode.none;
+    return true;
+  }
+  if ((mode === TradeMode.export || mode === TradeMode.exportSurplus) && !canExportResource(state, resource)) {
+    statuses[resource] = TradeMode.none;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Sets the trade status of a resource from the trade advisor, then clears it when the empire cannot serve it.
+ * Values outside TradeMode or resources outside the table are refused.
+ * @param {{city: {tradeStatus: number[]}, empire?: object}} state city state with the empire data
+ * @param {number} resource resource code
+ * @param {number} mode a TradeMode value
+ * @returns {number} the resulting trade status, or -1 when the request was refused
+ */
+export function setTradeStatus(state, resource, mode) {
+  if (!MODE_VALUES.includes(mode) || resource <= 0 || resource >= RESOURCE_COUNT) return -1;
+  state.city.tradeStatus[resource] = mode;
+  clearUnavailableTradeStatus(state, resource);
+  return state.city.tradeStatus[resource];
+}
+
+/**
+ * Counts one trade in the per-route traded table (CountTraded): the route of the trading city gets one more of the
+ * resource. Nothing changes when the city or the table is missing.
+ * @param {{empire?: {objects?: Array<object>, traded?: number[][]}}} state city state with the empire data
+ * @param {number} cityId object index of the trading city (0 for none)
+ * @param {number} resource resource code
+ * @returns {void}
+ */
+export function countTraded(state, cityId, resource) {
+  const empire = state.empire;
+  const route = empire?.objects?.[cityId]?.routeId;
+  if (route === undefined || !empire.traded || resource <= 0 || resource >= RESOURCE_COUNT) return;
+  empire.traded[route] ??= new Array(RESOURCE_COUNT).fill(0);
+  empire.traded[route][resource] += 1;
+}
