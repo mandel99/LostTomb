@@ -16,6 +16,9 @@ import { BuildingType } from "./buildMenu.js";
 import { PyramidStyle } from "./pyramidPlacement.js";
 import { advancePyramidBlock } from "./pyramidWork.js";
 import { pyramidRampEntries } from "./pyramidRampTable.js";
+import {
+  PYRAMID_WORK_DESCRIPTORS, PYRAMID_WORK_DESCRIPTOR_COUNTS, PyramidWorkDescriptorStride,
+} from "./pyramidWorkDescriptors.js";
 
 /** Property names of the pyramid fields on a building record (named fields of BuildingRecord). */
 export const PyramidPartField = Object.freeze({
@@ -29,7 +32,14 @@ export const PyramidPartField = Object.freeze({
   remainingBlocks: "monumentRemainingBlocks",
   sizeVariant: "pyramidSizeVariant",
   subtype: "subtype",
+  workColumn: "pyramidWorkColumn",
+  workRowIndex: "pyramidWorkRow",
+  firstWorkerStaged: "pyramidFirstWorkerStaged",
+  secondWorkerStaged: "pyramidSecondWorkerStaged",
 });
+
+/** Columns of one work row of a pyramid part grid (native position = column + row * 6). */
+const PYRAMID_COLUMNS_PER_ROW = 6;
 
 /** Work phase values of a part (pyramidWorkPhase): laying blocks up, then taking them down again. */
 export const PyramidWorkPhase = Object.freeze({ laying: 0, removing: 1 });
@@ -49,6 +59,38 @@ const REMOVE_DELAY = 40;
  */
 export function pyramidBlockDelay(part) {
   return part[PyramidPartField.workPhase] === PyramidWorkPhase.laying ? BUILD_DELAY_A + BUILD_DELAY_B : REMOVE_DELAY;
+}
+
+/**
+ * Number of workers a part admits right now (native PyramidAvailableWorkerSlot): 0 for none, 1 when the first worker
+ * may start, 2 when the second may. A mastaba has no slots, and a part being taken down admits none when its root is
+ * also being taken down. The first worker is admitted once the part's column position reaches the first threshold of its
+ * descriptor, and the second once the position reaches the second threshold; each admission needs its stage flag clear.
+ * @param {Array<Object>} buildings building records indexed by id
+ * @param {number} partId building id of the part
+ * @param {number} style PyramidStyle value of the monument
+ * @returns {number} the number of workers the part admits: 0, 1 or 2
+ */
+export function pyramidAvailableWorkerSlot(buildings, partId, style) {
+  if (style === PyramidStyle.mastaba) return 0;
+  const part = buildings[partId];
+  if (part[PyramidPartField.workPhase] === PyramidWorkPhase.removing) {
+    const root = buildings[partId - part[PyramidPartField.subtype]];
+    if (root[PyramidPartField.workPhase] === PyramidWorkPhase.removing) return 0;
+  }
+  const position = part[PyramidPartField.workColumn] + part[PyramidPartField.workRowIndex] * PYRAMID_COLUMNS_PER_ROW;
+  const variant = part[PyramidPartField.sizeVariant];
+  const count = PYRAMID_WORK_DESCRIPTOR_COUNTS[variant] ?? 0;
+  for (let index = 0; index < count; index++) {
+    const descriptor = PYRAMID_WORK_DESCRIPTORS[variant * PyramidWorkDescriptorStride + index];
+    if (descriptor.part !== part[PyramidPartField.subtype]) continue;
+    if (descriptor.firstWorkerThreshold > 0 && descriptor.firstWorkerThreshold <= position
+      && !part[PyramidPartField.firstWorkerStaged]) return 1;
+    if (descriptor.secondWorkerThreshold <= 0 || position < descriptor.secondWorkerThreshold
+      || part[PyramidPartField.secondWorkerStaged]) return 0;
+    return 2;
+  }
+  return 0;
 }
 
 /**

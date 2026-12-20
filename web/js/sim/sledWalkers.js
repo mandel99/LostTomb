@@ -3,13 +3,15 @@
  * sled keeps while following, the sled's image group per resource and the facing index.
  * Original owners: game/walker/SledLive.c (WalkerSledActionLive, SledImageGroup) and game/walker/SledPullerLive.c.
  */
-import { ResourceId } from "./buildMenu.js";
+import { SLED_IMAGE_GROUPS } from "./walkerImages.js";
 
 /** Walker types of the sled chain (walker/WalkerTypeIds.h). */
 export const SledWalkerType = Object.freeze({ laborer: 85, sled: 86, sledPuller: 96 });
 
 /** Laborer actions that keep a sled behind them (native SledLeaderKeepsSled, walker/WalkerActionIds.h). */
 const LABORER_SLED_ACTIONS = Object.freeze(new Set([17, 18, 19, 20, 23, 34, 35, 31, 26, 29, 30, 36]));
+/** Laborer actions that keep a puller behind them (native SledLeaderKeepsPuller: as the sled list, without hauling to a tomb). */
+const LABORER_PULLER_ACTIONS = Object.freeze(new Set([17, 18, 19, 20, 23, 34, 35, 31, 26, 29, 30]));
 /** Walker actions while waiting for and riding a ferry (walker/WalkerMotionIds.h). */
 const FERRY_ACTIONS = Object.freeze(new Set([6, 7]));
 
@@ -18,6 +20,8 @@ export const SledAction = Object.freeze({ following: 8, waiting: 6, unloading: 2
 
 /** Gap used by a sled that is not unloading (native default of WalkerSledActionLive). */
 const DEFAULT_FOLLOW_GAP = 12;
+/** Gap used by a sled puller that is not unloading its sled (native default of WalkerSledPullerActionLive). */
+const DEFAULT_PULLER_FOLLOW_GAP = 7;
 
 /**
  * Whether a walker keeps its sled behind it (native SledLeaderKeepsSled): a laborer while hauling or waiting at a
@@ -28,6 +32,19 @@ const DEFAULT_FOLLOW_GAP = 12;
 export function leaderKeepsSled(leader) {
   if (leader.type === SledWalkerType.laborer) {
     return LABORER_SLED_ACTIONS.has(leader.actionState) || FERRY_ACTIONS.has(leader.actionState);
+  }
+  return leader.type === SledWalkerType.sledPuller && leader.actionState === SledAction.following;
+}
+
+/**
+ * Whether a walker keeps its sled puller behind it (native SledLeaderKeepsPuller): a laborer while hauling or waiting
+ * at a monument (not while hauling to a tomb), a sled puller that is itself following.
+ * @param {{type: number, actionState: number}} leader the walker a puller follows
+ * @returns {boolean} true when the puller stays attached
+ */
+export function leaderKeepsPuller(leader) {
+  if (leader.type === SledWalkerType.laborer) {
+    return LABORER_PULLER_ACTIONS.has(leader.actionState) || FERRY_ACTIONS.has(leader.actionState);
   }
   return leader.type === SledWalkerType.sledPuller && leader.actionState === SledAction.following;
 }
@@ -47,6 +64,19 @@ export function sledFollowGap(sledAction, position, waitTicks) {
 }
 
 /**
+ * Follow gap of a sled puller behind its leader (native WalkerSledPullerActionLive). A puller while its sled unloads
+ * keeps a gap from its queue position, clamped to one to seven; otherwise seven.
+ * @param {number} sledAction action state of the sled the puller pulls
+ * @param {number} position queue position of the puller
+ * @param {number} waitTicks wait counter of the sled
+ * @returns {number} gap in tiles
+ */
+export function pullerFollowGap(sledAction, position, waitTicks) {
+  if (sledAction !== SledAction.unloading) return DEFAULT_PULLER_FOLLOW_GAP;
+  return Math.min(DEFAULT_PULLER_FOLLOW_GAP, Math.max(1, position * 7 - waitTicks));
+}
+
+/**
  * Sled image group for a resource (native SledImageGroup): the moving group and the standing group of each cargo.
  * Lamps and copper share one moving group; the default cargo uses the copper moving group.
  * @param {number} resource ResourceId carried by the sled
@@ -54,21 +84,9 @@ export function sledFollowGap(sledAction, position, waitTicks) {
  * @returns {number} native image group number
  */
 export function sledImageGroup(resource, moving) {
-  const pair = SLED_GROUPS[resource] ?? SLED_GROUPS.default;
+  const pair = SLED_IMAGE_GROUPS[resource] ?? SLED_IMAGE_GROUPS.default;
   return moving ? pair[0] : pair[1];
 }
-
-/** Moving and standing image groups per resource: [moving, standing]. */
-const SLED_GROUPS = Object.freeze({
-  [ResourceId.PlainStone]: [213, 206],
-  [ResourceId.Limestone]: [214, 207],
-  [ResourceId.Granite]: [215, 208],
-  [ResourceId.Copper]: [218, 686],
-  [ResourceId.Sandstone]: [217, 210],
-  [ResourceId.Lamps]: [218, 698],
-  [ResourceId.Marble]: [216, 209],
-  default: [218, 211],
-});
 
 /**
  * Facing index of a walker image (native direction arithmetic): the walker direction relative to the view

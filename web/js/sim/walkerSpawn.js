@@ -11,8 +11,8 @@
  *
  * Not ported yet: the patrol target of the clinic walkers, the stocked and entertainment spawns (they need the
  * stored goods, the show days and the bazaar slots), the priest, tax collector, water, granary, market, guild,
- * camp, dock, ferry, shipwright, gatherer and recruit spawns, and the missionary (it needs the population and the
- * spawn gate). The labor seeker is not spawned here: the native creates it from the house service visit
+ * camp, dock, ferry, shipwright, gatherer and recruit spawns. The missionary of the mission post is spawnMissionary
+ * (population and road access; the native spawn gate of the natives is not ported). The labor seeker is not spawned here: the native creates it from the house service visit
  * (game/population/ServiceProvision.c, HouseServiceLaborSeeker). The road access is an approximation of the
  * native ring search (game/map/RoadAccess.c), which uses size-dependent ring tables not yet ported.
  */
@@ -39,6 +39,7 @@ export const SpawnWalkerType = Object.freeze({
   dentist: 31,
   physician: 32,
   herbalist: 33,
+  missionary: 64,
   waterCarrier: 87,
   constable: 88,
   magistrate: 89,
@@ -308,6 +309,30 @@ export function runGenericService(state, building, spec) {
   spawnServiceWalker(state, building, spec);
 }
 
+/** Action state a missionary starts with (native SpawnSlot action 1, as the water carrier). */
+const MISSIONARY_ACTION = 1;
+/** Spawn delay the mission post counts up to before it sends a missionary (native walkerSpawnDelay > 1). */
+const MISSIONARY_DELAY = 1;
+
+/**
+ * Sends a missionary from a mission post (native WalkerGenerationLive MissionPost): the post needs road access and a
+ * city population, its slot must be free, and its spawn delay must pass. The walker's roam length is set by its own
+ * update (natives.js), so the spawn keeps the default.
+ * @param {Object} state city state with grids, city.population and walkers
+ * @param {{id: number, player: number, walkerId: number, walkerSpawnDelay: number}} building mission post record
+ * @returns {number} the new walker id, or 0 when no missionary was sent
+ */
+export function spawnMissionary(state, building) {
+  if (hasValidSlot(state, building, SpawnWalkerType.missionary)) return 0;
+  if (!findRoadAccess(state.grids, building, state.mapOrigin ?? 0)) return 0;
+  if ((state.city?.population ?? 0) <= 0) return 0;
+  building.walkerSpawnDelay = (building.walkerSpawnDelay ?? 0) + 1;
+  if (building.walkerSpawnDelay <= MISSIONARY_DELAY) return 0;
+  const walkerId = spawnAtRoad(state, building, SpawnWalkerType.missionary, MISSIONARY_ACTION);
+  if (walkerId !== 0) building.walkerId = walkerId;
+  return walkerId;
+}
+
 /** Delay table of the water carrier spawn (WalkerGenerationLive.c SpawnWaterCarrier). */
 const WATER_CARRIER_TICKS = Object.freeze([1, 3, 7, 15, 29]);
 /** Action state a water carrier starts with (native SpawnSlot action 1). */
@@ -562,6 +587,7 @@ export const SPECIAL_SPAWNS = Object.freeze({
   [BuildingType.ReedGatherer]: (state, building) => spawnGatherers(state, building, false),
   [BuildingType.HuntingLodge]: (state, building) => spawnHunters(state, building),
   [BuildingType.WaterSupply]: (state, building) => spawnWaterCarrier(state, building),
+  [BuildingType.MissionPost]: (state, building) => spawnMissionary(state, building),
 });
 
 /**

@@ -28,6 +28,7 @@ import { attachShipServices } from "./shipRouting.js";
 import { pyramidStyleOfGoals } from "./pyramidPlacement.js";
 import { ensureRoutingGrids } from "./routingGrids.js";
 import { createMonumentRegistry } from "./monumentRegistry.js";
+import { linkNativeHuts } from "./natives.js";
 
 /** Labour category of each building type (BuildingTypeProperties.laborCategory, rows 0 to 236; -1 employs nobody). */
 const LABOR_CATEGORY_BY_TYPE = Object.freeze([
@@ -476,6 +477,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase }) {
   if (info && Number.isFinite(info.gridStart)) state.gridStart = info.gridStart;
   /* mapOrigin (read by the sim grid walkers) is the same grid index; the scenario value wins over the building guess. */
   if (Number.isFinite(state.gridStart)) state.mapOrigin = state.gridStart;
+  /* Native huts link to their nearest meeting place once the buildings are read (NativeSettlementsBuild). */
+  linkNativeHuts(state);
   attachShipServices(state);
   Object.defineProperty(state, "raTempleComplex", {
     get() { return templeTypeIs(state, BuildingType.TempleComplexRa); },

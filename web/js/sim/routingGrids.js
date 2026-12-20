@@ -8,11 +8,12 @@
  * rectangle refresh that construction and clearing call.
  * Not ported: the flood-tile branch (the Nile flood image records), the road-link clear of water tiles that need the
  * native tile direction, the ferry tile updates of the landing records, the cleared-rubble side effect (a building
- * tile without a building record keeps its previous cost), the water and wall routing grids, and the noncitizen grid.
+ * tile without a building record keeps its previous cost), the wall routing grid and the noncitizen grid. The water routing grid is floodDepth.js.
  * The water-lift cost uses the building orientation as stored by the web port.
  */
 import { MAP_SIDE } from "../render/cityGeometry.js";
 import { BuildingType } from "./buildMenu.js";
+import { buildFloodDepth } from "./floodDepth.js";
 
 /** Terrain flags used by the citizen cost table (native TerrainFlags.h, decimal values). */
 const FLAG_TREE = 1;
@@ -166,6 +167,7 @@ export function ensureRoutingGrids(state) {
   const grids = state.grids;
   if (!grids?.terrain || !grids.buildingIds) return false;
   if (!grids.citizenRouting) buildCitizenRouting(state);
+  if (!grids.floodDepth) buildFloodDepth(state);
   return true;
 }
 

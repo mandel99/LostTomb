@@ -61,6 +61,22 @@ export const LaborerImageGroup = Object.freeze({
   haul: 160,
 });
 
+/** Sled puller image groups (native SledPullerLive: pullImage is the laborer haul group, walkImage the puller walk group).
+ * A puller on side 1 draws haul, a puller on side 0 draws walk. */
+export const SledPullerImageGroup = Object.freeze({ haul: LaborerImageGroup.haul, walk: 161 });
+
+/** Sled image groups per stone resource: [moving, standing] (native SledImageGroup of game/walker/SledLive.c). */
+export const SLED_IMAGE_GROUPS = Object.freeze({
+  [ResourceId.PlainStone]: [213, 206],
+  [ResourceId.Limestone]: [214, 207],
+  [ResourceId.Granite]: [215, 208],
+  [ResourceId.Copper]: [218, 686],
+  [ResourceId.Sandstone]: [217, 210],
+  [ResourceId.Lamps]: [218, 698],
+  [ResourceId.Marble]: [216, 209],
+  default: [218, 211],
+});
+
 /** Base image group of the cart sprites of the early resources; the resource id is added to it (CartResourceSpriteGroup). */
 export const CART_SPRITE_GROUP_BASE = 116;
 

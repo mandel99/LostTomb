@@ -1,0 +1,103 @@
+/**
+ * Flood depth grid: the water routing grid of the city, read as signed bytes (native routing->water, the grid that
+ * MapRoutingInitializeWater and MapRoutingUpdateWaterRect, game/scenario/SceneRouting.c, fill). A value of zero or more
+ * marks a tile a ship can sail or a walker can stand on in water; a negative value marks a tile that is not water
+ * (-4, native 0xfc), a coastal water tile with a land neighbour or a tile off the map (-1, native 0xff), or an outer-ring
+ * water tile (-2, native 0xfe).
+ *
+ * The grid is not saved: like the native routing grids it is rebuilt from the terrain when the city grids are attached
+ * (routingGrids.js ensureRoutingGrids), and updateFloodTile (flood.js) refreshes the 3 by 3 tiles around a flooded or
+ * drained tile. The grid index of a tile is the grid offset gridStart + y * MAP_SIDE + x (mapTileGridIndex).
+ *
+ * Not ported: the native tile-direction blocks (values -1 and -3 from tileDirection), which the city grid does not hold.
+ */
+import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
+
+/** Terrain flag bit of a water tile (native TerrainFlagWater). */
+export const TERRAIN_WATER = 4;
+/** Routing value of a tile that is not water (native 0xfc). */
+export const ROUTE_NOT_WATER = -4;
+/** Routing value of a blocked tile: a coastal water tile or a tile off the map (native 0xff). */
+export const ROUTE_BLOCKED = -1;
+/** Routing value of a water tile on the outer ring of the map (native 0xfe). */
+export const ROUTE_OUTER_RING = -2;
+/** Neighbour offsets of the eight tiles around a tile. */
+const NEIGHBOURS_EIGHT = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]]);
+
+/**
+ * Tells whether a map tile lies inside the map.
+ * @param {Object} state city state with mapWidth and mapHeight (MAP_SIDE when unknown)
+ * @param {number} x map column
+ * @param {number} y map row
+ * @returns {boolean} true when the tile is inside the map
+ */
+function insideMap(state, x, y) {
+  return x >= 0 && y >= 0 && x < (state.mapWidth ?? MAP_SIDE) && y < (state.mapHeight ?? MAP_SIDE);
+}
+
+/**
+ * Computes the routing value of a map tile from the terrain flags (native MapRoutingUpdateWaterRect, without the
+ * tile-direction blocks).
+ * @param {Object} state city state with grids.terrain, mapWidth, mapHeight and gridStart
+ * @param {number} x map column
+ * @param {number} y map row
+ * @returns {number} the routing value: 0 for an open water tile, a negative blocking value otherwise
+ */
+export function waterRoutingValue(state, x, y) {
+  const terrain = state.grids.terrain;
+  const origin = state.gridStart ?? 0;
+  if (!insideMap(state, x, y)) return ROUTE_BLOCKED;
+  if ((terrain[mapTileGridIndex(x, y, origin)] & TERRAIN_WATER) === 0) return ROUTE_NOT_WATER;
+  for (const [dx, dy] of NEIGHBOURS_EIGHT) {
+    const nx = x + dx;
+    const ny = y + dy;
+    if (!insideMap(state, nx, ny) || (terrain[mapTileGridIndex(nx, ny, origin)] & TERRAIN_WATER) === 0) {
+      return ROUTE_BLOCKED;
+    }
+  }
+  const width = state.mapWidth ?? MAP_SIDE;
+  const height = state.mapHeight ?? MAP_SIDE;
+  if (y < 1 || x < 1 || y > height - 2 || x > width - 2) return ROUTE_OUTER_RING;
+  return 0;
+}
+
+/**
+ * Builds the flood depth grid of the city from its terrain (native MapRoutingInitializeWater) and keeps it on
+ * state.grids.floodDepth. Tiles off the map keep the blocked value.
+ * @param {Object} state city state with grids.terrain
+ * @returns {Int8Array} the new grid
+ */
+export function buildFloodDepth(state) {
+  const depth = new Int8Array(state.grids.terrain.length).fill(ROUTE_BLOCKED);
+  const width = state.mapWidth ?? MAP_SIDE;
+  const height = state.mapHeight ?? MAP_SIDE;
+  const origin = state.gridStart ?? 0;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      depth[mapTileGridIndex(x, y, origin)] = waterRoutingValue(state, x, y);
+    }
+  }
+  state.grids.floodDepth = depth;
+  return depth;
+}
+
+/**
+ * Refreshes the flood depth values of a tile and its eight neighbours after its terrain changed (native routing
+ * refresh of a flood tile). Does nothing until the grid is built.
+ * @param {Object} state city state with grids.floodDepth and grids.terrain
+ * @param {number} x map column of the changed tile
+ * @param {number} y map row of the changed tile
+ * @returns {void}
+ */
+export function refreshFloodDepthAround(state, x, y) {
+  const depth = state.grids?.floodDepth;
+  if (!depth || !state.grids.terrain) return;
+  const origin = state.gridStart ?? 0;
+  for (let dy = -1; dy <= 1; dy += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      const tx = x + dx;
+      const ty = y + dy;
+      if (insideMap(state, tx, ty)) depth[mapTileGridIndex(tx, ty, origin)] = waterRoutingValue(state, tx, ty);
+    }
+  }
+}

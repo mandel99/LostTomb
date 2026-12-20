@@ -18,6 +18,10 @@ import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { TRADE_HOOKS } from "./trade.js";
+import { landFarthestOnLine, nearestFreeLand } from "./shipLanding.js";
+import { legionMoveTo } from "./legionRoute.js";
+import { dockOrderRank } from "./shipyardQueue.js";
+import { floodMoveWalkerToDryTile } from "./floodWalkers.js";
 
 /** Terrain flag bit of a water tile (native TerrainFlagWater). */
 export const TERRAIN_WATER = 4;
@@ -387,13 +391,40 @@ export function createShipHooks() {
 }
 
 /**
+ * Builds the water distance field from a tile (native WaterRoutingBuildDistance with the tile as the source) and returns
+ * the reach test of the ships: a tile is reached when the field gives it a distance and its routing class is not blocked
+ * (native WaterReachable). The test reads the field of the last build, so it is valid until the next field is built.
+ * @param {{terrain: ArrayLike<number>}|undefined} grids city grids holding the terrain flags
+ * @param {number} x source column
+ * @param {number} y source row
+ * @returns {(x: number, y: number) => boolean} the reach test; always false for a land source
+ */
+export function waterFieldFrom(grids, x, y) {
+  if (!isWaterTile(grids, x, y)) return () => false;
+  const cell = gridIndex(x, y);
+  if (!buildWaterDistance(grids, cell, cell)) return () => false;
+  const generation = fieldGeneration;
+  return (tx, ty) => isWaterTile(grids, tx, ty) && fieldStamp[gridIndex(tx, ty)] === generation
+    && routingClass(grids, tx, ty) !== ROUTE_BLOCKED;
+}
+
+/**
  * Trade hooks and ship hooks of a city state, set once: the ships sell and buy through the storage yards (TRADE_HOOKS)
- * and sail on the water routes (createShipHooks). Existing hooks are kept.
+ * and sail on the water routes (createShipHooks). The legion march and the shipyard queue rank of the transports and
+ * the flood hook of the walkers on the water (floodMoveWalkerToDryTile) are supplied when missing. Existing hooks are kept.
  * @param {Object} state city state
  * @returns {Object} the same state
  */
 export function attachShipServices(state) {
   state.tradeHooks ??= TRADE_HOOKS;
   state.shipHooks ??= createShipHooks();
+  state.shipHooks.landFarthestOnLine ??= landFarthestOnLine;
+  state.shipHooks.nearestFreeLand ??= nearestFreeLand;
+  state.shipHooks.legionMoveTo ??= legionMoveTo;
+  state.shipHooks.dockOrderRank ??= dockOrderRank;
+  if (state.flood) {
+    state.flood.hooks ??= {};
+    state.flood.hooks.moveWalkerToDryTile ??= floodMoveWalkerToDryTile;
+  }
   return state;
 }

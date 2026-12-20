@@ -10,6 +10,9 @@ import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { WalkerDirection } from "../js/sim/walkers.js";
 
+/** Cells of the native 228 by 228 grid; the ring search of a hut reads its tiles, so the fixture covers the grid. */
+const GRID_CELLS = 228 * 228;
+
 /**
  * Builds a small city with one native hut linked to a meeting place and one guard walker in the hut.
  * @param {Object} [options] overrides: restless flag, city guards target, and the guard's action state
@@ -27,7 +30,7 @@ function makeCity(options = {}) {
     waitTicks: 0, sourceX: 10, sourceY: 10, destinationGridOffset: 0, criminalTargetId: 0,
   };
   const state = {
-    buildings, walkers: [null, guard], grids: { terrain: new Array(1000).fill(0) }, gridStart: 0, orientation: 0,
+    buildings, walkers: [null, guard], grids: { terrain: new Array(GRID_CELLS).fill(0) }, gridStart: 0, orientation: 0,
     city: { attackingNatives: 0, lawBreach: 0, nativesRestless: options.restless ? 1 : 0 },
     cityGuards: options.cityGuards,
   };

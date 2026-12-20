@@ -14,6 +14,7 @@
 import { BuildingType } from "./buildMenu.js";
 import { isFarmType } from "./farms.js";
 import { BuildingState } from "./cityState.js";
+import { refreshFloodDepthAround } from "./floodDepth.js";
 
 /** Flood states of the calendar (game/simulation/FloodStateIds.h). */
 export const FloodState = Object.freeze({
@@ -344,6 +345,7 @@ export function updateFloodTile(state, tile, flooded) {
       t = (t & ~TERRAIN.ROAD) | TERRAIN.SUBMERGED_ROAD;
       terrain[o] = t;
     }
+    refreshFloodDepthAround(state, tile.x, tile.y);
     if (hooks.refreshTile) hooks.refreshTile(state, tile);
     if ((masked & TERRAIN.BUILDING) !== 0 && id !== 0) floodBuilding(state, id, tile);
     killWalkersOnTile(state, o, hooks);
@@ -355,6 +357,7 @@ export function updateFloodTile(state, tile, flooded) {
     t &= ~(TERRAIN.WATER | TERRAIN.DEEP_WATER);
     if (t & TERRAIN.SUBMERGED_ROAD) t = (t & ~TERRAIN.SUBMERGED_ROAD) | TERRAIN.ROAD;
     terrain[o] = t;
+    refreshFloodDepthAround(state, tile.x, tile.y);
     if (hooks.refreshTile) hooks.refreshTile(state, tile);
     if (hooks.moveStrandedWalkers) hooks.moveStrandedWalkers(state, o);
   } else if (hooks.refreshTile) {

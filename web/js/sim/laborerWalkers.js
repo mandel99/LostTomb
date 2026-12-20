@@ -24,12 +24,12 @@
 import { BuildingState, WalkerState } from "./cityState.js";
 import { routeTick, roamTick, WalkerDirection, DIRECTION_COUNT } from "./walkers.js";
 import { WalkerMotion } from "./cargoWalkers.js";
+import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { SledWalkerType } from "./sledWalkers.js";
 import { LaborerImageGroup, walkerImageFacing } from "./walkerImages.js";
 import { deliverStone, monumentIsReady } from "./monuments.js";
-import { claimPyramidRampPart } from "./pyramidCrew.js";
+import { claimPyramidRampPart, PyramidPartField } from "./pyramidCrew.js";
 import { pyramidPartCount } from "./pyramidPlacement.js";
-import { pyramidSiteOf } from "./pyramidStoneSleds.js";
 
 /** Walker type id of the laborer (walker/WalkerTypeIds.h: Laborer). */
 export const LABORER_TYPE = SledWalkerType.laborer;
@@ -123,15 +123,16 @@ const HAUL_ACTIONS = Object.freeze(new Set([
 
 /**
  * Road tile a laborer walks to from its camp or site: the road access of a building, or its own tile.
+ * The grid offset is computed from the access tile and the grid start, so a route to a part or camp always names the
+ * tile the walker steps onto.
  * @param {Object} building building record
+ * @param {{gridStart?: number}} state city state with the grid start
  * @returns {{x: number, y: number, gridOffset: number}} the tile
  */
-function roadTileOf(building) {
-  return {
-    x: building.roadAccessX ?? building.x,
-    y: building.roadAccessY ?? building.y,
-    gridOffset: building.gridOffset ?? 0,
-  };
+function roadTileOf(building, state) {
+  const x = building.roadAccessX ?? building.x;
+  const y = building.roadAccessY ?? building.y;
+  return { x, y, gridOffset: mapTileGridIndex(x, y, state.gridStart ?? 0) };
 }
 
 /**
@@ -247,7 +248,7 @@ function leaveCamp(state, walker, home, hooks) {
     return;
   }
   if ((state.pyramidSpeedupCountdown ?? 0) >= 1) return;
-  const tile = hooks.leaveTile ? hooks.leaveTile(state, walker, home) : roadTileOf(home);
+  const tile = hooks.leaveTile ? hooks.leaveTile(state, walker, home) : roadTileOf(home, state);
   if (!tile) return;
   walker.actionState = LaborerAction.leavingCamp;
   setRoute(walker, tile);
@@ -289,7 +290,7 @@ function roam(state, walker, home, hooks) {
       return;
     }
     walker.actionState = LaborerAction.returningHome;
-    setRoute(walker, hooks.roamTarget ? hooks.roamTarget(state, walker, home) : roadTileOf(home));
+    setRoute(walker, hooks.roamTarget ? hooks.roamTarget(state, walker, home) : roadTileOf(home, state));
   }
   if (state.grids) roamTick(walker, state.grids);
 }
@@ -381,22 +382,23 @@ export function findLaborerWork(state, walker) {
     walker.state = WalkerState.Dead;
     return false;
   }
-  assignLaborer(walker, best);
+  assignLaborer(state, walker, best);
   return true;
 }
 
 /**
  * Assigns a laborer to a monument site: the haul action of the site and the road tile of the site as destination.
+ * @param {Object} state city state with the grid start
  * @param {Object} walker laborer walker record
  * @param {{site: Object, building: Object, action: number}} target the chosen site, its building and haul action
  * @returns {void}
  */
-function assignLaborer(walker, target) {
+function assignLaborer(state, walker, target) {
   walker.entertainmentBuildingId = target.site.buildingId;
   walker.leadingWalkerId = 0;
   walker.waitTicks = 0;
   walker.actionState = target.action;
-  setRoute(walker, roadTileOf(target.building));
+  setRoute(walker, roadTileOf(target.building, state));
   walker.roamLength = 0;
 }
 
@@ -639,7 +641,21 @@ function findPyramidRampWork(state, walker) {
   walker.waitTicks = 0;
   walker.roamLength = 0;
   walker.actionState = LaborerAction.onPyramidRamp;
-  setRoute(walker, roadTileOf(part));
+  setRoute(walker, roadTileOf(part, state));
+}
+
+/**
+ * Tells whether the monument of a claimed part has no blocks left, so its claim no longer has work to serve (native
+ * PyramidAvailableWorkerSlot returns no slot for a finished root).
+ * @param {{buildings?: Array<Object>}} state city state with buildings
+ * @param {number} partId building id of the claimed part (0 when none)
+ * @returns {boolean} true when the root of the part has no blocks remaining or the part record is missing
+ */
+function pyramidPartIsFinished(state, partId) {
+  const part = state.buildings?.[partId];
+  if (!part) return true;
+  const root = state.buildings[partId - (part.subtype ?? 0)];
+  return !root || (root[PyramidPartField.remainingBlocks] ?? 0) < 1;
 }
 
 /**
@@ -655,10 +671,13 @@ function pyramidRampStep(state, walker) {
     walker.actionState = LaborerAction.idle;
     return;
   }
+  if (pyramidPartIsFinished(state, walker.targetBuildingId)) {
+    releasePyramidPart(state, walker);
+    walker.actionState = LaborerAction.idle;
+    return;
+  }
   const direction = moveAlongRoute(state, walker);
   if (direction === WalkerDirection.arrived) {
-    const site = pyramidSiteOf(state, walker.entertainmentBuildingId);
-    if (site) deliverStone(site, LOAD_AMOUNT);
     releasePyramidPart(state, walker);
     walker.actionState = LaborerAction.resting;
     walker.waitTicks = 0;

@@ -8,8 +8,9 @@
  * Image groups: the warship draws the carpenter walk, corpse and work groups, as the native host binds them; the transport
  * ship draws its own groups and the swept groups where a sweep has passed (shipHooks.swept).
  * The legion boarding, landing and drowning of the transports live in shipLegion.js. Not ported yet: the slot links and
- * the dock queue (the ship is docked on arrival; no dockOrderRank or enqueue), the ram and escape choices of the attack
- * and evade actions (BoatEvade, BoatMoveToDock), the flood check and the passenger train followers of the unload.
+ * the ram choice of the attack action and the passenger train followers of the unload. The boat evade and dock functions
+ * (boatEvade, boatMoveToDock, pickEscapePoint, exported at the end) are not yet called by the state machines above, which
+ * still dock a ship on arrival; the shipyard queue is in shipyardQueue.js.
  */
 import { WalkerDirection, DIRECTION_COUNT, PROGRESS_PER_TILE, PROGRESS_MOVE_TILE, generalDirection,
   registerWalkerUpdate, speedScheduleStep } from "./walkers.js";
@@ -22,6 +23,7 @@ import { ShipImageGroup } from "./walkerImages.js";
 import { boatSpeedTick } from "./boatSpeed.js";
 import { gridIndex } from "../render/cityGeometry.js";
 import { legionReady, boardLegion, landLegion, drownLegion } from "./shipLegion.js";
+import { waterFarthestOnLine, waterFindFreeTile } from "./shipWaterLine.js";
 
 /** Walker type ids of the player ships (WalkerTypeIds.h). */
 export const WARSHIP_TYPE = 78;
@@ -929,3 +931,119 @@ export function unloadTransportPassengers(state, shipId, buildingId) {
 
 registerWalkerUpdate(WARSHIP_TYPE, updateWarship);
 registerWalkerUpdate(TRANSPORT_SHIP_TYPE, updateTransportShip);
+
+/** Ship order codes of the boat dock states (native shipOrder: 9 sails to the dock, 16 waits for the evade). */
+export const BoatOrder = Object.freeze({ sailToDock: 9, evadeWait: 16 });
+/** Ticks a boat waits at its berth before it looks for an enemy to evade (native BoatEvade wait limit). */
+const EVADE_WAIT_TICKS = 75;
+/** Range of the enemy search of an evading boat (native findClosest range). */
+const EVADE_SEARCH_RANGE = 18;
+/** Escape offsets by the direction of the enemy: dx0, dy0, dx1, dy1, dx2, dy2 (native escape table of BoatEvade). */
+const ESCAPE_OFFSETS = Object.freeze([
+  Object.freeze([0, -10, 10, -10, -10, -10]),
+  Object.freeze([0, -10, 10, -10, 10, 0]),
+  Object.freeze([10, -10, 10, 0, 10, 10]),
+  Object.freeze([10, 0, 10, 10, 0, 10]),
+  Object.freeze([10, 10, 0, 10, -10, 10]),
+  Object.freeze([0, 10, -10, 0, -10, 10]),
+  Object.freeze([-10, 0, -10, 10, -10, -10]),
+  Object.freeze([-10, 0, -10, -10, 0, -10]),
+]);
+
+/**
+ * Chooses the escape point of a boat (native EnemyShipPickEscapePoint): the farthest water on the first and the second
+ * escape line (the second wins ties), the third line moves the point only when it ties the best, and the nearest free
+ * water tile is taken at the end.
+ * @param {Object} state city state with grids and walkers
+ * @param {Object} walker the boat (x, y)
+ * @param {number[]} offsets the six escape offsets dx0, dy0, dx1, dy1, dx2, dy2 (ESCAPE_OFFSETS)
+ * @returns {{x: number, y: number}} the escape tile
+ */
+export function pickEscapePoint(state, walker, offsets) {
+  const [dx0, dy0, dx1, dy1, dx2, dy2] = offsets;
+  const first = waterFarthestOnLine(state, walker.x, walker.y, walker.x + dx0, walker.y + dy0);
+  let x = first.x;
+  let y = first.y;
+  let best = first.distance;
+  const second = waterFarthestOnLine(state, walker.x, walker.y, walker.x + dx1, walker.y + dy1);
+  if (second.distance >= best) {
+    x = second.x;
+    y = second.y;
+    best = second.distance;
+  }
+  const third = waterFarthestOnLine(state, walker.x, walker.y, walker.x + dx2, walker.y + dy2);
+  if (third.distance >= best) {
+    x = third.x;
+    y = third.y;
+  }
+  return waterFindFreeTile(state, x, y);
+}
+
+/**
+ * Sails a boat to its dock and tells whether it is still moving (native BoatMoveToDock). On arrival a boat that is neither
+ * holding its position nor sailing to a dock, and that lies at its berth, starts to evade. The dock records the boat when
+ * the boat stands on the water tile beside the dock.
+ * @param {Object} state city state with buildings, walkers, grids and walkerTypes
+ * @param {Object} walker the boat (buildingId is its dock)
+ * @param {boolean} moving whether the boat was moving
+ * @returns {boolean} the moving flag after the step
+ */
+export function boatMoveToDock(state, walker, moving) {
+  const buildingId = walker.buildingId;
+  let stillMoving = moving;
+  if (walker.x === walker.destinationX && walker.y === walker.destinationY) {
+    walker.direction = WalkerDirection.arrived;
+  } else {
+    moveAtTypeSpeed(state, walker);
+  }
+  if (walker.direction === WalkerDirection.reroute || walker.direction === WalkerDirection.lost) {
+    detachShipRoute(walker);
+  } else if (walker.direction === WalkerDirection.arrived) {
+    stillMoving = false;
+    if (walker.actionState !== TransportShipAction.holdingPosition
+      && walker.actionState !== TransportShipAction.sailingToDock && shipIsDocked(state, walker)) {
+      walker.actionState = TransportShipAction.evading;
+      walker.shipOrder = BoatOrder.evadeWait;
+    }
+  }
+  const dock = buildingId ? state.buildings[buildingId] : null;
+  if (dock) {
+    const point = dockWaterPoint(state, buildingId);
+    dock.boatWalkerId = point && point.x === walker.x && point.y === walker.y ? walker.id : 0;
+  }
+  return stillMoving;
+}
+
+/**
+ * Runs one tick of the evade state of a boat (native BoatEvade). A boat that sails to its dock steps on; a boat that waits
+ * counts its ticks and, after the wait, takes an escape point away from the nearest enemy and sails there.
+ * @param {Object} state city state with buildings, walkers, grids and walkerTypes
+ * @param {Object} walker the boat
+ * @param {boolean} moving whether the boat was moving
+ * @returns {boolean} the moving flag after the tick
+ */
+export function boatEvade(state, walker, moving) {
+  if (walker.shipOrder === BoatOrder.sailToDock) {
+    const stillMoving = boatMoveToDock(state, walker, moving);
+    if (walker.direction === WalkerDirection.arrived) {
+      walker.shipOrder = BoatOrder.evadeWait;
+      return false;
+    }
+    return stillMoving;
+  }
+  if (walker.shipOrder !== BoatOrder.evadeWait) return moving;
+  walker.waitTicks = ((walker.waitTicks ?? 0) + 1) << 16 >> 16;
+  if (walker.waitTicks < EVADE_WAIT_TICKS) return false;
+  walker.waitTicks = 0;
+  const enemy = findWarshipEnemy(state, walker, EVADE_SEARCH_RANGE);
+  if (!enemy) return false;
+  let direction = generalDirection(enemy.x, enemy.y, walker.x, walker.y);
+  if (direction > WalkerDirection.left) direction = WalkerDirection.topLeft;
+  const point = pickEscapePoint(state, walker, ESCAPE_OFFSETS[direction]);
+  walker.destinationX = point.x;
+  walker.destinationY = point.y;
+  detachShipRoute(walker);
+  walker.shipOrder = BoatOrder.sailToDock;
+  walker.animationFrame = 0;
+  return false;
+}
