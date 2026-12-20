@@ -1,0 +1,221 @@
+/**
+ * Core city state decoded from a saved game (.sav) section map.
+ * Native layouts: CityRecord (scenario/PlayerRecord.h, stride 18904, two players),
+ * BuildingRecord (building/BuildingRecord.h, 264 bytes, 4000 entries) and
+ * WalkerRecord (walker/WalkerRecord.h, 388 bytes, 2000 entries).
+ * Field offsets follow the C static asserts that pin each struct member.
+ */
+
+/** Stored value types of the native records. */
+const ValueType = Object.freeze({ U8: "u8", I8: "i8", I16: "i16", U16: "u16", I32: "i32", U32: "u32" });
+
+/** Stride of one CityRecord (native sizeof, asserted in game/building/ConstructionBasicWarnings.c). */
+export const CITY_RECORD_SIZE = 18904;
+/** Stride of one BuildingRecord (native sizeof 264). */
+export const BUILDING_RECORD_SIZE = 264;
+/** Stride of one WalkerRecord (native sizeof, RecordQueries.h). */
+export const WALKER_RECORD_SIZE = 388;
+/** Building table entries in a saved game. */
+export const BUILDING_CAPACITY = 4000;
+/** Walker table entries in a saved game. */
+export const WALKER_CAPACITY = 2000;
+/** Number of age buckets in CityRecord.peopleAtAge. */
+export const AGE_BUCKET_COUNT = 100;
+
+/** Building record state values (building/BuildingStateIds.h). */
+export const BuildingState = Object.freeze({
+  Unused: 0, InUse: 1, Undo: 2, Created: 3, Rubble: 4, DeletedByGame: 5, DeletedByPlayer: 6,
+});
+
+/** Walker record state values (walker/WalkerStateIds.h). */
+export const WalkerState = Object.freeze({ Unused: 0, Alive: 1 });
+
+/** CityRecord fields this port reads and writes, keyed by name. */
+export const CityField = Object.freeze({
+  taxRate: { offset: 8, type: ValueType.I32 },
+  treasury: { offset: 12, type: ValueType.I32 },
+  healthRating: { offset: 24, type: ValueType.I32 },
+  population: { offset: 36, type: ValueType.I32 },
+  peopleAtAge: { offset: 9668, type: ValueType.I16, count: AGE_BUCKET_COUNT },
+  highestPopulation: { offset: 18076, type: ValueType.I32 },
+  cultureRating: { offset: 17100, type: ValueType.I32 },
+  prosperityRating: { offset: 17104, type: ValueType.I32 },
+  monumentRating: { offset: 17108, type: ValueType.I32 },
+  kingdomRating: { offset: 17112, type: ValueType.I32 },
+  peaceRating: { offset: 17116, type: ValueType.I32 },
+  wageRate: { offset: 11272, type: ValueType.U32 },
+  laborEmployed: { offset: 11252, type: ValueType.I32 },
+  wagesCurrentYear: { offset: 11284, type: ValueType.U32 },
+  wagesPreviousYear: { offset: 11292, type: ValueType.U32 },
+  wageUnitsCurrentYear: { offset: 17628, type: ValueType.U32 },
+  wageUnitsPreviousYear: { offset: 17832, type: ValueType.U32 },
+  salary: { offset: 11416, type: ValueType.U32 },
+  salaryPreviousYear: { offset: 11408, type: ValueType.U32 },
+  salaryCurrentYear: { offset: 11424, type: ValueType.U32 },
+  personalSavings: { offset: 17488, type: ValueType.I32 },
+  cityStateWord: { offset: 18204, type: ValueType.I32 },
+  mansionPlaced: { offset: 18844, type: ValueType.U32 },
+});
+
+/** BuildingRecord fields used by the port. */
+export const BuildingField = Object.freeze({
+  state: { offset: 0, type: ValueType.U8 },
+  player: { offset: 1, type: ValueType.U8 },
+  size: { offset: 3, type: ValueType.U8 },
+  houseSize: { offset: 5, type: ValueType.U8 },
+  x: { offset: 6, type: ValueType.I16 },
+  y: { offset: 8, type: ValueType.I16 },
+  gridOffset: { offset: 12, type: ValueType.I32 },
+  buildingType: { offset: 16, type: ValueType.I16 },
+  subtype: { offset: 18, type: ValueType.I16 },
+  housePopulation: { offset: 28, type: ValueType.I16 },
+});
+
+/** WalkerRecord fields used by the port. */
+export const WalkerField = Object.freeze({
+  type: { offset: 10, type: ValueType.U8 },
+  state: { offset: 14, type: ValueType.U8 },
+  owner: { offset: 15, type: ValueType.U8 },
+  direction: { offset: 17, type: ValueType.U8 },
+  x: { offset: 20, type: ValueType.I16 },
+  y: { offset: 22, type: ValueType.I16 },
+  actionState: { offset: 56, type: ValueType.U8 },
+});
+
+/**
+ * Reads one stored value from a record.
+ * @param {DataView} view view over the whole section
+ * @param {number} at byte offset of the record start in the view
+ * @param {{offset:number,type:string}} spec field layout
+ * @returns {number} the decoded value
+ */
+function readValue(view, at, spec) {
+  const pos = at + spec.offset;
+  switch (spec.type) {
+    case ValueType.U8: return view.getUint8(pos);
+    case ValueType.I8: return view.getInt8(pos);
+    case ValueType.I16: return view.getInt16(pos, true);
+    case ValueType.U16: return view.getUint16(pos, true);
+    case ValueType.I32: return view.getInt32(pos, true);
+    case ValueType.U32: return view.getUint32(pos, true);
+    default: throw new RangeError(`unknown value type ${spec.type}`);
+  }
+}
+
+/**
+ * Decodes the named fields of one record.
+ * @param {DataView} view section view
+ * @param {number} at record start in the view
+ * @param {Object<string,{offset:number,type:string,count?:number}>} layout named field layout
+ * @returns {Object<string,number|number[]>} plain object with one entry per field
+ */
+export function decodeRecord(view, at, layout) {
+  const out = {};
+  for (const [name, spec] of Object.entries(layout)) {
+    if (spec.count) {
+      out[name] = Array.from({ length: spec.count }, (_, i) => readValue(view, at + i * 2, { offset: spec.offset, type: spec.type }));
+    } else {
+      out[name] = readValue(view, at, spec);
+    }
+  }
+  return out;
+}
+
+/**
+ * Writes one named field of a record back into its bytes (for round-trip tests and later writers).
+ * @param {DataView} view section view
+ * @param {number} at record start in the view
+ * @param {{offset:number,type:string}} spec field layout
+ * @param {number} value new value
+ */
+export function writeValue(view, at, spec, value) {
+  const pos = at + spec.offset;
+  switch (spec.type) {
+    case ValueType.U8: view.setUint8(pos, value); break;
+    case ValueType.I8: view.setInt8(pos, value); break;
+    case ValueType.I16: view.setInt16(pos, value, true); break;
+    case ValueType.U16: view.setUint16(pos, value, true); break;
+    case ValueType.I32: view.setInt32(pos, value, true); break;
+    case ValueType.U32: view.setUint32(pos, value >>> 0, true); break;
+    default: throw new RangeError(`unknown value type ${spec.type}`);
+  }
+}
+
+/**
+ * Returns a DataView over a decoded section's bytes.
+ * @param {{data:Uint8Array}|undefined} section a section from parseSaveGame
+ * @returns {DataView|null} view, or null when the section is missing
+ */
+function viewOf(section) {
+  if (!section) return null;
+  return new DataView(section.data.buffer, section.data.byteOffset, section.data.byteLength);
+}
+
+/**
+ * Reads the first little-endian int32 of a section, or 0 when the section is missing.
+ * Used for the year, which is negative before year 0 (the game counts years B.C. as negatives).
+ * @param {{data:Uint8Array}|undefined} section a plain 4-byte section
+ * @returns {number} the stored value
+ */
+function firstI32(section) {
+  const view = viewOf(section);
+  return view && view.byteLength >= 4 ? view.getInt32(0, true) : 0;
+}
+
+/**
+ * Reads the first little-endian u32 of a section, or 0 when the section is missing.
+ * @param {{data:Uint8Array}|undefined} section a plain 4-byte section
+ * @returns {number} the stored value
+ */
+function firstU32(section) {
+  const view = viewOf(section);
+  return view && view.byteLength >= 4 ? view.getUint32(0, true) : 0;
+}
+
+/**
+ * Decodes a fixed-stride table of records.
+ * @param {{data:Uint8Array}|undefined} section table section
+ * @param {number} stride record size in bytes
+ * @param {number} capacity maximum entries kept
+ * @param {Object} layout named field layout
+ * @returns {Object[]} decoded records; index equals the native record id
+ */
+function decodeTable(section, stride, capacity, layout) {
+  const view = viewOf(section);
+  if (!view) return [];
+  const count = Math.min(capacity, Math.floor(view.byteLength / stride));
+  return Array.from({ length: count }, (_, i) => ({ id: i, ...decodeRecord(view, i * stride, layout) }));
+}
+
+/**
+ * Builds the core city state from the sections of a parsed saved game.
+ * Time fields are stored flat on the state; the active player is `state.city`.
+ * Buildings and walkers are index-addressed like the native arrays (index 0 is unused).
+ * @param {{sections:Object<string,{data:Uint8Array}>}} parsed result of parseSaveGame
+ * @returns {Object} state with tick, day, month, year, totalDays, cities, currentCity, buildings, walkers and random
+ */
+export function createCityState(parsed) {
+  const sections = parsed.sections;
+  const cities = decodeTable(sections.cities, CITY_RECORD_SIZE, 2, CityField);
+  const currentCity = firstU32(sections.currentCity);
+  const state = {
+    tick: firstU32(sections.tickCounter),
+    day: firstU32(sections.day),
+    month: firstU32(sections.month),
+    year: firstI32(sections.year),
+    totalDays: firstU32(sections.totalDays),
+    cities,
+    currentCity,
+    buildings: decodeTable(sections.buildings, BUILDING_RECORD_SIZE, BUILDING_CAPACITY, BuildingField),
+    walkers: decodeTable(sections.walkers, WALKER_RECORD_SIZE, WALKER_CAPACITY, WalkerField),
+    random: { first: firstU32(sections.randomFirst), second: firstU32(sections.randomSecond) },
+    /** Optional listener: state.onEvent?.(name, data) for newDay, newMonth, newYear and treasuryChanged. */
+    onEvent: null,
+  };
+  Object.defineProperty(state, "city", {
+    /** @returns {Object} the active player's city record */
+    get() { return cities[currentCity] ?? cities[0]; },
+    enumerable: false,
+  });
+  return state;
+}
