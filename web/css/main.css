@@ -111,6 +111,17 @@ html, body {
 .sprite-button:disabled { cursor: default; }
 .sprite-button:focus-visible { outline: 2px solid #ffd070; }
 .city-minimap { image-rendering: pixelated; background: #000; }
+/* Build popup: label strips 20 pixels high, 24 apart, ending 5 pixels left of the sidebar; the text 8 pixels
+   in and the cost 77 pixels from the right end (CityBuildPopupDrawForeground). */
+.city-build-popup {
+  position: absolute; z-index: 2; right: calc(167px * var(--px)); top: calc(var(--top) * var(--px) * 1px);
+  display: grid; row-gap: calc((var(--step) - 20) * var(--px) * 1px);
+}
+.city-build-popup button {
+  all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 1fr calc(77px * var(--px));
+  column-gap: calc(27px * var(--px)); height: calc(20px * var(--px)); padding: calc(3px * var(--px)) 0 0 calc(8px * var(--px));
+  background: #c8a060 no-repeat 0 0 / 100% 100%; white-space: nowrap;
+}
 
 /* Menu screens: game picture as a scaled background, content centred. */
 .menu-screen {

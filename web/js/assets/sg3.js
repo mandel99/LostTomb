@@ -46,9 +46,12 @@ const DRAW_TYPE_ISOMETRIC = 30;
 const DIAMOND_WIDTH = 58;
 const DIAMOND_HEIGHT = 30;
 /** Rows of the diamond's upper half; the lower half mirrors it. */
-const DIAMOND_HALF_ROWS = 15;
-/** Rows trimmed from the top of an isometric image before its run-length body starts. */
-const ISOMETRIC_BODY_TRIM_ROWS = 16;
+/** Diamond rows of one terrain tile; a footprint of n tiles has 30 * n rows. */
+const DIAMOND_ROWS_PER_TILE = 30;
+/** Pixels per footprint tile: a footprint of n tiles is 60 * n - 2 pixels wide. */
+const FOOTPRINT_TILE_STEP = 60;
+/** Layers of an isometric image: the whole image, only the diamond top, or only the run-length body. */
+export const SG3_LAYER = Object.freeze({ full: "full", top: "top", body: "body" });
 
 /** Raw RGB555 value that marks a transparent pixel in the source files. */
 const TRANSPARENT_KEY = 0xf81f;
@@ -214,13 +217,17 @@ function decodeRleInto(out, width, bytes, start, rows, firstRow) {
   return position;
 }
 
-/** Decodes the packed 58x30 terrain diamond: rows widen from 2 to 58 pixels, then narrow again. */
-function decodeDiamondInto(out, width, bytes, start) {
+/**
+ * Decodes a packed diamond of `rows` rows: rows widen by 4 pixels from 2 to 2 * rows - 2, then narrow again.
+ * Returns the byte position after the last pixel.
+ */
+function decodeDiamondInto(out, width, bytes, start, rows) {
   let position = start;
-  for (let row = 0; row < DIAMOND_HEIGHT; row++) {
-    const half = row < DIAMOND_HALF_ROWS ? row : DIAMOND_HEIGHT - 1 - row;
+  const diamondWidth = rows * 2 - 2;
+  for (let row = 0; row < rows; row++) {
+    const half = row < rows / 2 ? row : rows - 1 - row;
     const rowWidth = half * 4 + 2;
-    const left = (DIAMOND_WIDTH - rowWidth) >> 1;
+    const left = (diamondWidth - rowWidth) >> 1;
     for (let column = 0; column < rowWidth; column++) {
       const value = readPixel(bytes, position);
       position += 2;
@@ -236,10 +243,72 @@ function imagePixelStart(image) {
 }
 
 /**
- * Decodes one image of a parsed .sg3 into RGBA pixels.
+ * Decodes one image of a parsed .sg3 into RGBA pixels (the whole image).
  * `pixelData` is the .555 file holding the image (see `pixelFileName`).
  */
 export function decodeSg3Image(sg3, imageIndex, pixelData) {
+  return decodeSg3Layer(sg3, imageIndex, pixelData, SG3_LAYER.full);
+}
+
+/** Bytes of one packed terrain diamond (58 x 30 pixels, 900 of them stored). */
+const DIAMOND_TILE_BYTES = 1800;
+
+/**
+ * Number of terrain tiles along one side of an isometric image `width` pixels wide (58 for one tile, then
+ * 60 pixels more per tile: 118, 178, 238, 298, 358).
+ * @param {number} width image width in pixels
+ * @returns {number} tiles per side
+ */
+export function footprintTiles(width) {
+  return Math.round((width + 2) / FOOTPRINT_TILE_STEP);
+}
+
+/**
+ * Draws the footprint of an isometric image: its n x n terrain diamonds, stored one after another and laid
+ * out diagonal by diagonal from the top tile (TerrainFootprintDraw in TerrainDiamond.c), into the bottom
+ * 30 * n rows of the image.
+ */
+function decodeFootprintInto(out, width, height, bytes, start, tiles) {
+  const firstRow = height - tiles * DIAMOND_ROWS_PER_TILE;
+  let tile = 0;
+  for (let diagonal = 0; diagonal < 2 * tiles - 1; diagonal++) {
+    const count = diagonal < tiles ? diagonal + 1 : 2 * tiles - 1 - diagonal;
+    const left = (tiles - 1) * (FOOTPRINT_TILE_STEP / 2) - (count - 1) * (FOOTPRINT_TILE_STEP / 2);
+    for (let column = 0; column < count; column++, tile++) {
+      const x = left + column * FOOTPRINT_TILE_STEP;
+      const y = firstRow + diagonal * (DIAMOND_ROWS_PER_TILE / 2);
+      decodeDiamondAt(out, width, bytes, start + tile * DIAMOND_TILE_BYTES, x, y);
+    }
+  }
+}
+
+/** Draws one packed 58 x 30 terrain diamond with its top-left corner at (x, y) of the image. */
+function decodeDiamondAt(out, width, bytes, start, x, y) {
+  let position = start;
+  for (let row = 0; row < DIAMOND_HEIGHT; row++) {
+    const half = row < DIAMOND_HEIGHT / 2 ? row : DIAMOND_HEIGHT - 1 - row;
+    const rowWidth = half * 4 + 2;
+    const left = (DIAMOND_WIDTH - rowWidth) >> 1;
+    const outRow = y + row;
+    for (let column = 0; column < rowWidth; column++) {
+      const value = readPixel(bytes, position);
+      position += 2;
+      if (outRow >= 0 && value !== TRANSPARENT_KEY) writeRgb555(out, outRow * width + x + left + column, value);
+    }
+  }
+}
+
+/**
+ * Decodes one layer of an isometric image (terrain or footprint kind): a packed diamond top, then a
+ * run-length body that starts below the top. The native top pass draws the top again above neighbours.
+ * A layer of an image without a separate top is null for the top layer; other kinds have only a full layer.
+ * @param {object} sg3 parsed library from parseSg3
+ * @param {number} imageIndex 0-based image index
+ * @param {Uint8Array | ArrayBuffer} pixelData the .555 file holding the image
+ * @param {string} layer one of SG3_LAYER
+ * @returns {{width: number, height: number, data: Uint8ClampedArray} | null} RGBA pixels
+ */
+export function decodeSg3Layer(sg3, imageIndex, pixelData, layer = SG3_LAYER.full) {
   const image = sg3.images[imageIndex];
   if (!image) throw new RangeError(`SG3 image ${imageIndex} does not exist`);
   if (image.width <= 0 || image.height <= 0) {
@@ -247,8 +316,21 @@ export function decodeSg3Image(sg3, imageIndex, pixelData) {
   }
   const bytes = pixelData instanceof ArrayBuffer ? new Uint8Array(pixelData) : pixelData;
   const { width, height } = image;
-  const out = new Uint8ClampedArray(width * height * 4);
   const start = imagePixelStart(image);
+  const out = new Uint8ClampedArray(width * height * 4);
+
+  // Isometric images (ImageDraw and ImageDrawIsometricTop): the footprint diamonds fill the bottom 30 * n
+  // rows; the run-length top starts at the first row and covers the image down to the middle of the footprint.
+  if (image.kind === SG3_KIND.isometric || image.kind === SG3_KIND.footprint) {
+    const tiles = footprintTiles(width);
+    if (layer !== SG3_LAYER.top) decodeFootprintInto(out, width, height, bytes, start, tiles);
+    if (layer === SG3_LAYER.body) return { width, height, data: out };
+    if (!image.hasIsometricTop) return layer === SG3_LAYER.top ? null : { width, height, data: out };
+    const topRows = height - (tiles * DIAMOND_ROWS_PER_TILE) / 2 - 1;
+    decodeRleInto(out, width, bytes, start + image.isometricTopBytes, topRows, 0);
+    return { width, height, data: out };
+  }
+  if (layer === SG3_LAYER.top) return null;
 
   switch (image.kind) {
     case SG3_KIND.plain:
@@ -258,17 +340,10 @@ export function decodeSg3Image(sg3, imageIndex, pixelData) {
       decodeRleInto(out, width, bytes, start, height, 0);
       break;
     case SG3_KIND.diamond:
-      decodeDiamondInto(out, width, bytes, start);
+      decodeDiamondInto(out, width, bytes, start, DIAMOND_HEIGHT);
       break;
-    case SG3_KIND.isometric: {
-      // The diamond top comes first, then the run-length body overlays it from ISOMETRIC_BODY_TRIM_ROWS down.
-      decodeDiamondInto(out, width, bytes, start);
-      const bodyStart = start + image.isometricTopBytes;
-      decodeRleInto(out, width, bytes, bodyStart, height - ISOMETRIC_BODY_TRIM_ROWS, ISOMETRIC_BODY_TRIM_ROWS);
-      break;
-    }
     default:
-      throw new Error(`SG3 image ${imageIndex} is an isometric footprint, which is not decoded yet`);
+      throw new Error(`SG3 image ${imageIndex} has an unknown kind`);
   }
   return { width, height, data: out };
 }

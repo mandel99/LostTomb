@@ -96,6 +96,19 @@ const CATEGORY_PICTURE = Object.freeze({ x: 11, y: 211 });
 /** Message count drawn over the messages button (SidebarDrawMessageCount). */
 const MESSAGE_COUNT = Object.freeze({ x: 47, y: 453, width: 32 });
 
+/**
+ * Top of the build popup by its number of rows (buildPopupSizes, first values): the rows are 24 pixels
+ * apart from 110 pixels below it (CityBuildPopupDrawForeground).
+ */
+const BUILD_POPUP_TOPS = Object.freeze([
+  44, 322, 306, 274, 258, 226, 210, 178, 162, 130, 114, 82, 66, 34, 18, -14, -30, -46, -62, -78, -78, -94, -94,
+  -110, -110, 162, 162, 162, 162, 162, 162,
+]);
+const BUILD_POPUP_ROW_TOP = 110;
+const BUILD_POPUP_ROW_STEP = 24;
+/** Money suffix after a cost ("Db", the native popup postfix). */
+const MONEY_POSTFIX = "Db";
+
 /** Text of a year as BitmapTextDrawYearNative writes it: "2500 BC" or "AD 30". */
 export function yearText(texts, year) {
   return year < 0 ? `${-year} ${texts.get(TopText.Era, 0)}` : `${texts.get(TopText.Era, 1)} ${year}`;
@@ -136,10 +149,28 @@ async function sprite(context, group, offset, x, y) {
   return image;
 }
 
+/**
+ * Text entries of the rows that show a setting, from the settings as SettingsLoad and the Menu* toggles
+ * in MenuSystemActions.c set them (the autosave entry follows the native rule as it is).
+ */
+const SETTING_ENTRIES = Object.freeze({
+  tooltips: (s) => [2, 3, 4][s.tooltips] ?? 4,
+  warnings: (s) => (s.warnings === 1 ? 6 : 5),
+  autosave: (s) => (s.autosave ? 1 : 0) + 9,
+  pyramidSpeedup: (s) => (s.pyramidSpeedup ? 1 : 0) + 4,
+  classicalNames: (s) => (s.classicalNames ? 1 : 0) + 7,
+});
+
+/** Text entry of a menu row: its own, or the one showing the current setting. */
+function rowEntry(context, entry, action) {
+  const settingEntry = SETTING_ENTRIES[action];
+  return settingEntry && context.settings ? settingEntry(context.settings) : entry;
+}
+
 /** Opens a dropdown of one game menu under its title; `run(action, parameter)` runs a chosen row. */
 function openDropdown(context, menu, title, run, close) {
   const rows = menu.rows.map(([entry, action, parameter]) => {
-    const row = el("button", { type: "button", role: "menuitem", "data-font": "Black" }, context.texts.get(menu.group, entry));
+    const row = el("button", { type: "button", role: "menuitem", "data-font": "Black" }, context.texts.get(menu.group, rowEntry(context, entry, action)));
     row.addEventListener("click", () => {
       close();
       run(action, parameter);
@@ -216,8 +247,11 @@ export async function buildCityChrome(root, context, map, city) {
       place(await spriteButton(context, group, offset, tooltip(Tooltip.Extra + index), () => city.run(action)), x, SIDEBAR_TOP + y, w, h)),
     ...TOP_BUTTONS.map(async ([action, x, y, w, h, group, offset], index) =>
       place(await spriteButton(context, group, offset, tooltip(Tooltip.Top + index), () => city.run(action)), x, SIDEBAR_TOP + y, w, h)),
-    ...BUILD_BUTTONS.map(async ([x, y, w, h, offset, category], index) =>
-      place(await spriteButton(context, ImageGroup.BuildButtons, offset, tooltip(Tooltip.Build + index), () => city.run("buildMenu", category)), x, SIDEBAR_TOP + y, w, h)),
+    ...BUILD_BUTTONS.map(async ([x, y, w, h, offset, category], index) => {
+      const node = await spriteButton(context, ImageGroup.BuildButtons, offset, tooltip(Tooltip.Build + index), () => city.run("buildMenu", category));
+      node.dataset.category = category;
+      return place(node, x, SIDEBAR_TOP + y, w, h);
+    }),
     ...COMMAND_BUTTONS.map(async ([action, x, y, w, h, offset], index) => {
       const node = await spriteButton(context, ImageGroup.BuildButtons, offset, tooltip(Tooltip.Build + BUILD_BUTTONS.length + index), () => city.run(action));
       node.dataset.action = action;
@@ -258,7 +292,47 @@ export async function buildCityChrome(root, context, map, city) {
     commands.undo?.setEnabled(Boolean(city.canUndo?.()));
   };
 
+  let popup = null;
+  /** Closes the build popup. */
+  const closeBuildPopup = () => {
+    popup?.remove();
+    popup = null;
+  };
+  /**
+   * Shows the build popup left of the sidebar with `rows` ({ text: [group, entry], cost }); `choose(row)`
+   * runs for a picked row. A press outside it closes it.
+   */
+  const openBuildPopup = (rows, choose) => {
+    closeBuildPopup();
+    if (rows.length === 0) return;
+    const top = BUILD_POPUP_TOPS[Math.min(rows.length, BUILD_POPUP_TOPS.length - 1)] + BUILD_POPUP_ROW_TOP;
+    popup = el("div", { class: "city-build-popup", role: "menu" },
+      rows.map((row) => {
+        const item = el("button", { type: "button", role: "menuitem" },
+          el("span", { "data-font": "Black" }, texts.get(...row.text)),
+          el("span", { "data-font": "Black", class: "cost" }, row.cost ? `${row.cost}${MONEY_POSTFIX}` : ""));
+        // The focused row is drawn with the green font (tag 636), the others with the normal one.
+        const font = (name) => item.querySelectorAll("[data-font]").forEach((span) => (span.dataset.font = name));
+        item.addEventListener("pointerenter", () => font("Green"));
+        item.addEventListener("pointerleave", () => font("Black"));
+        item.addEventListener("click", (event) => {
+          event.stopPropagation();
+          closeBuildPopup();
+          choose(row);
+        });
+        return item;
+      }));
+    popup.style.setProperty("--top", top);
+    popup.style.setProperty("--step", BUILD_POPUP_ROW_STEP);
+    root.append(popup);
+  };
+  addEventListener("pointerdown", (event) => popup && !popup.contains(event.target) && !frame.contains(event.target) && closeBuildPopup(), { capture: true, signal: city.signal });
+
+  const categoryButtons = [...frame.querySelectorAll("[data-category]")];
+  /** Enables the build category buttons in the sidebar order (SidebarUpdateBuildButtons). */
+  const setBuildEnabled = (enabled) => categoryButtons.forEach((node, index) => node.setEnabled(enabled[index] !== false));
+
   await setCategory(0);
   update();
-  return { update, setCategory, minimap, closeMenu };
+  return { update, setCategory, setBuildEnabled, minimap, closeMenu, openBuildPopup, closeBuildPopup };
 }

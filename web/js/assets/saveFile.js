@@ -365,11 +365,9 @@ export function scenarioInfo(parsed) {
     const y = i32(META.invasionY + i * 4);
     if (x >= 0 && y >= 0) invasionPoints.push({ x, y });
   }
-  const allowedBuildings = [];
-  for (let i = 0; i < META.allowedBuildingSlots; i += 1) {
-    const id = u16(META.allowedBuildings + i * 2);
-    if (id !== 0) allowedBuildings.push(id);
-  }
+  // Every permission slot (indexed like the build menu's allowed-building slots), and the granted ones.
+  const allowedBuildingSlots = Array.from({ length: META.allowedBuildingSlots }, (_, i) => u16(META.allowedBuildings + i * 2));
+  const allowedBuildings = allowedBuildingSlots.filter((id) => id !== 0);
   const events = parsed.sections.events ? decodeEvents(parsed.sections.events) : [];
   const invasionCount = countInvasionEvents(events);
   const ratingGoals = Array.from({ length: RATING_GOAL_COUNT }, (_, i) => i32(META.ratingGoals + i * 4));
@@ -407,6 +405,7 @@ export function scenarioInfo(parsed) {
     godStatus,
     requestEventCount: countRequestEvents(events),
     allowedBuildings,
+    allowedBuildingSlots,
     invasionPoints,
     invasionCount,
   };

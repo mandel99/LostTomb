@@ -1,0 +1,263 @@
+/**
+ * Pure tile and screen math of the isometric city map. No DOM, no canvas: everything here is testable in Node.
+ *
+ * Coordinates:
+ * - map tile (x, y): column x and row y of the 228 x 228 city grid; grid index = y * MAP_SIDE + x.
+ * - rotated tile (a, b): the map turned by the city orientation so that the view is always "north up".
+ * - screen (px, py): pixels of the city canvas. One tile is a 58 x 30 diamond; its centre sits at
+ *   (a - b) * TILE_HALF_WIDTH and (a + b) * TILE_HALF_HEIGHT pixels from the camera's centre.
+ */
+
+/** Side of the square city grid in tiles. */
+export const MAP_SIDE = 228;
+/** Horizontal and vertical half-steps of one isometric tile in pixels. */
+export const TILE_HALF_WIDTH = 30;
+export const TILE_HALF_HEIGHT = 15;
+/** Offset from a diamond's centre to its top-left corner (the drawn image origin). */
+export const DIAMOND_LEFT = 29;
+export const DIAMOND_TOP = 15;
+
+/** City orientation values stored in the save's cityOrientation section (OrientationIds.h). */
+export const Orientation = Object.freeze({ top: 0, right: 1, bottom: 2, left: 3 });
+
+/**
+ * Pixel offsets of multi-tile footprint pieces, indexed by the footprint code (1 to 5) stored in the low
+ * nibble of the footprints grid. The piece's image is drawn at (x + dx, y - dy) from the tile origin.
+ */
+export const FOOTPRINT_OFFSETS = Object.freeze([
+  null,
+  Object.freeze({ dx: 30, dy: 15 }),
+  Object.freeze({ dx: 60, dy: 30 }),
+  Object.freeze({ dx: 90, dy: 45 }),
+  Object.freeze({ dx: 120, dy: 60 }),
+  Object.freeze({ dx: 150, dy: 75 }),
+]);
+
+/** Mask of the footprint code inside the footprints grid byte. */
+export const FOOTPRINT_CODE_MASK = 15;
+
+/**
+ * Returns the grid index of map tile (x, y).
+ * @param {number} x column, 0 to MAP_SIDE - 1
+ * @param {number} y row, 0 to MAP_SIDE - 1
+ * @returns {number} index into the 228 x 228 grids
+ */
+export function gridIndex(x, y) {
+  return y * MAP_SIDE + x;
+}
+
+/**
+ * Returns the map tile of a grid index.
+ * @param {number} index grid index
+ * @returns {{x: number, y: number}} map tile
+ */
+export function gridXY(index) {
+  return { x: index % MAP_SIDE, y: Math.floor(index / MAP_SIDE) };
+}
+
+/**
+ * Tells whether a map tile lies inside the city grid.
+ * @param {number} x column
+ * @param {number} y row
+ * @returns {boolean} true for tiles on the grid
+ */
+export function insideMap(x, y) {
+  return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < MAP_SIDE && y < MAP_SIDE;
+}
+
+/**
+ * Turns map tile coordinates by the city orientation (clockwise quarter turns).
+ * Works on fractional coordinates too, so it can be used for the camera.
+ * @param {number} x map column
+ * @param {number} y map row
+ * @param {number} orientation one of Orientation
+ * @returns {{a: number, b: number}} rotated tile
+ */
+export function rotateTile(x, y, orientation) {
+  const last = MAP_SIDE - 1;
+  switch (orientation) {
+    case Orientation.right: return { a: y, b: last - x };
+    case Orientation.bottom: return { a: last - x, b: last - y };
+    case Orientation.left: return { a: last - y, b: x };
+    default: return { a: x, b: y };
+  }
+}
+
+/**
+ * Inverse of rotateTile.
+ * @param {number} a rotated column
+ * @param {number} b rotated row
+ * @param {number} orientation one of Orientation
+ * @returns {{x: number, y: number}} map tile
+ */
+export function unrotateTile(a, b, orientation) {
+  const last = MAP_SIDE - 1;
+  switch (orientation) {
+    case Orientation.right: return { x: last - b, y: a };
+    case Orientation.bottom: return { x: last - a, y: last - b };
+    case Orientation.left: return { x: b, y: last - a };
+    default: return { x: a, y: b };
+  }
+}
+
+/**
+ * Screen position of a diamond centre, relative to the canvas centre, for a rotated tile.
+ * @param {number} a rotated column of the tile
+ * @param {number} b rotated row of the tile
+ * @param {number} camA rotated column of the camera tile
+ * @param {number} camB rotated row of the camera tile
+ * @returns {{dx: number, dy: number}} offset of the diamond centre from the canvas centre
+ */
+export function isoOffset(a, b, camA, camB) {
+  const da = a - camA;
+  const db = b - camB;
+  return { dx: (da - db) * TILE_HALF_WIDTH, dy: (da + db) * TILE_HALF_HEIGHT };
+}
+
+/**
+ * Inverse of isoOffset: the fractional rotated tile under a point, relative to the canvas centre.
+ * @param {number} dx pixels right of the canvas centre
+ * @param {number} dy pixels below the canvas centre
+ * @param {number} camA rotated column of the camera tile
+ * @param {number} camB rotated row of the camera tile
+ * @returns {{a: number, b: number}} fractional rotated tile
+ */
+export function isoPoint(dx, dy, camA, camB) {
+  const p = dx / TILE_HALF_WIDTH;
+  const q = dy / TILE_HALF_HEIGHT;
+  return { a: camA + (p + q) / 2, b: camB + (q - p) / 2 };
+}
+
+/**
+ * Finds the map tile under a canvas pixel. Diamonds tile the plane, and each covers a unit square in rotated
+ * tile space, so rounding the fractional rotated tile picks the tile.
+ * @param {number} px canvas x in pixels
+ * @param {number} py canvas y in pixels
+ * @param {number} canvasWidth canvas width in pixels
+ * @param {number} canvasHeight canvas height in pixels
+ * @param {{x: number, y: number}} camera camera tile in map coordinates
+ * @param {number} orientation one of Orientation
+ * @returns {{x: number, y: number} | null} map tile, or null outside the city grid
+ */
+export function screenToTile(px, py, canvasWidth, canvasHeight, camera, orientation) {
+  const cam = rotateTile(camera.x, camera.y, orientation);
+  const p = isoPoint(px - canvasWidth / 2, py - canvasHeight / 2, cam.a, cam.b);
+  const map = unrotateTile(Math.round(p.a), Math.round(p.b), orientation);
+  return insideMap(map.x, map.y) ? map : null;
+}
+
+/**
+ * Screen position of a map tile's diamond centre on the canvas.
+ * @param {number} x map column
+ * @param {number} y map row
+ * @param {number} canvasWidth canvas width in pixels
+ * @param {number} canvasHeight canvas height in pixels
+ * @param {{x: number, y: number}} camera camera tile in map coordinates
+ * @param {number} orientation one of Orientation
+ * @returns {{sx: number, sy: number}} diamond centre in pixels
+ */
+export function tileCentre(x, y, canvasWidth, canvasHeight, camera, orientation) {
+  const cam = rotateTile(camera.x, camera.y, orientation);
+  const t = rotateTile(x, y, orientation);
+  const { dx, dy } = isoOffset(t.a, t.b, cam.a, cam.b);
+  return { sx: canvasWidth / 2 + dx, sy: canvasHeight / 2 + dy };
+}
+
+/**
+ * Converts a pixel scroll into a camera move in map tiles. Like window.scrollBy, a positive dx moves the
+ * viewport right, so the drawn content moves left; the caller gets the camera's change in map tiles.
+ * @param {number} dx horizontal scroll in pixels
+ * @param {number} dy vertical scroll in pixels
+ * @param {number} orientation one of Orientation
+ * @returns {{x: number, y: number}} camera move in map tiles
+ */
+export function scrollToTiles(dx, dy, orientation) {
+  const p = dx / TILE_HALF_WIDTH;
+  const q = dy / TILE_HALF_HEIGHT;
+  const deltaA = (p + q) / 2;
+  const deltaB = (q - p) / 2;
+  // The rotation is linear plus a constant, so the change of a tile is the linear part alone.
+  const moved = unrotateTile(deltaA, deltaB, orientation);
+  const origin = unrotateTile(0, 0, orientation);
+  return { x: moved.x - origin.x, y: moved.y - origin.y };
+}
+
+/**
+ * Returns the range of rotated diagonals needed to cover a canvas, with a margin of one tile.
+ * Tiles are visited in increasing a + b so that nearer diamonds are drawn last.
+ * @param {number} canvasWidth canvas width in pixels
+ * @param {number} canvasHeight canvas height in pixels
+ * @returns {{minSum: number, maxSum: number, minDiff: number, maxDiff: number}} bounds of (a + b) and (a - b)
+ */
+export function visibleDiagonalRange(canvasWidth, canvasHeight) {
+  const halfW = canvasWidth / 2 + 2 * TILE_HALF_WIDTH;
+  const halfH = canvasHeight / 2 + 2 * TILE_HALF_HEIGHT;
+  return {
+    minDiff: Math.floor(-halfW / TILE_HALF_WIDTH),
+    maxDiff: Math.ceil(halfW / TILE_HALF_WIDTH),
+    minSum: Math.floor(-halfH / TILE_HALF_HEIGHT),
+    maxSum: Math.ceil(halfH / TILE_HALF_HEIGHT),
+  };
+}
+
+/** Size of the projected cell grid of the saved camera: `rows` (cameraY) by `columns` (cameraX). */
+export const PROJECTION_ROWS = 457;
+export const PROJECTION_COLUMNS = 231;
+
+/**
+ * Projection traversal per orientation, as the native city lookup walks the map: a map tile (column x,
+ * row y) lands at projected row X = startX + y * rowStepX + x * columnStepX and projected column
+ * Y = floor((startDoubledY + y * rowStepDoubledY + x * columnStepDoubledY) / 2).
+ */
+const PROJECTION_TRAVERSAL = Object.freeze({
+  [Orientation.top]: Object.freeze({ startX: 1, rowStepX: 1, columnStepX: 1, startD: 230, rowStepD: -1, columnStepD: 1 }),
+  [Orientation.right]: Object.freeze({ startX: 230, rowStepX: 1, columnStepX: -1, startD: 1, rowStepD: 1, columnStepD: 1 }),
+  [Orientation.bottom]: Object.freeze({ startX: 455, rowStepX: -1, columnStepX: -1, startD: 230, rowStepD: 1, columnStepD: -1 }),
+  [Orientation.left]: Object.freeze({ startX: 230, rowStepX: -1, columnStepX: 1, startD: 455, rowStepD: -1, columnStepD: -1 }),
+});
+
+/**
+ * Projected cell of a map tile, as used by the saved camera (cameraY is the row, cameraX the column).
+ * @param {number} x map column
+ * @param {number} y map row
+ * @param {number} orientation one of Orientation
+ * @returns {{row: number, column: number}} projected cell
+ */
+export function projectedCell(x, y, orientation) {
+  const t = PROJECTION_TRAVERSAL[orientation] ?? PROJECTION_TRAVERSAL[Orientation.top];
+  return {
+    row: t.startX + y * t.rowStepX + x * t.columnStepX,
+    column: Math.floor((t.startD + y * t.rowStepD + x * t.columnStepD) / 2),
+  };
+}
+
+/**
+ * Finds the map tile whose projected cell is (row, column), the inverse of projectedCell.
+ * @param {number} row projected row (saved cameraY)
+ * @param {number} column projected column (saved cameraX)
+ * @param {number} orientation one of Orientation
+ * @returns {{x: number, y: number} | null} the map tile, or null when no map tile projects there
+ */
+export function tileFromProjectedCell(row, column, orientation) {
+  for (let y = 0; y < MAP_SIDE; y++) {
+    for (let x = 0; x < MAP_SIDE; x++) {
+      const cell = projectedCell(x, y, orientation);
+      if (cell.row === row && cell.column === column) return { x, y };
+    }
+  }
+  return null;
+}
+
+/**
+ * Camera tile that puts a map tile's diamond centre at a given offset from the canvas centre.
+ * @param {{x: number, y: number}} tile map tile to place
+ * @param {number} dx pixels right of the canvas centre
+ * @param {number} dy pixels below the canvas centre
+ * @param {number} orientation one of Orientation
+ * @returns {{x: number, y: number}} camera in map tiles (may be fractional)
+ */
+export function cameraPlacingTile(tile, dx, dy, orientation) {
+  const d = isoPoint(dx, dy, 0, 0);
+  const t = rotateTile(tile.x, tile.y, orientation);
+  return unrotateTile(t.a - d.a, t.b - d.b, orientation);
+}

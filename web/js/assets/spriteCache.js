@@ -2,7 +2,7 @@
  * Loads sprite libraries (.sg3 + .555) from the game folder on demand and turns
  * single images into blob URLs for HTML/CSS or into ImageBitmaps for the canvas.
  */
-import { parseSg3, decodeSg3Image, pixelFileName } from "./sg3.js";
+import { parseSg3, decodeSg3Layer, pixelFileName, SG3_LAYER } from "./sg3.js";
 
 const DATA_FOLDER = "Data";
 /** Images up to this many pixels stay decoded in memory. */
@@ -48,23 +48,32 @@ export class SpriteCache {
   }
 
   /**
-   * Decodes one image to RGBA pixels. Small images (glyphs, frame tiles, buttons) are decoded once and
-   * kept, because the interface draws them again and again; large pictures are decoded on each call.
+   * Decodes one image (or one layer of an isometric image, see SG3_LAYER) to RGBA pixels. Small images
+   * (glyphs, frame tiles, buttons) are decoded once and kept, because the interface draws them again and
+   * again; large pictures are decoded on each call. Resolves to null for an empty layer.
    */
-  async decode(libraryName, imageIndex) {
-    const key = `${libraryName}#${imageIndex}`;
+  async decode(libraryName, imageIndex, layer = SG3_LAYER.full) {
+    const key = `${libraryName}#${imageIndex}#${layer}`;
     const kept = this.#decoded.get(key);
     if (kept) return kept;
     const sg3 = await this.library(libraryName);
     const pixels = await this.#pixels(pixelFileName(sg3, imageIndex, `${libraryName}.sg3`));
-    const image = decodeSg3Image(sg3, imageIndex, pixels);
-    if (image.width * image.height <= KEPT_IMAGE_PIXELS) this.#decoded.set(key, image);
+    const image = decodeSg3Layer(sg3, imageIndex, pixels, layer);
+    if (image && image.width * image.height <= KEPT_IMAGE_PIXELS) this.#decoded.set(key, image);
     return image;
   }
 
-  /** Returns an ImageBitmap for drawing on a canvas. */
-  async bitmap(libraryName, imageIndex) {
-    const { width, height, data } = await this.decode(libraryName, imageIndex);
+  /**
+   * Returns an ImageBitmap for drawing on a canvas, or null when the requested layer is empty.
+   * @param {string} libraryName sprite library name
+   * @param {number} imageIndex 0-based image index
+   * @param {string} layer one of SG3_LAYER
+   * @returns {Promise<ImageBitmap | null>} the bitmap
+   */
+  async bitmap(libraryName, imageIndex, layer = SG3_LAYER.full) {
+    const image = await this.decode(libraryName, imageIndex, layer);
+    if (!image) return null;
+    const { width, height, data } = image;
     return createImageBitmap(new ImageData(data, width, height));
   }
 

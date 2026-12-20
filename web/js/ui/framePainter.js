@@ -174,9 +174,9 @@ export class FramePainter {
 
 /** Elements of each kind; buttons are framed unless they are labels or image buttons. */
 const KINDS = Object.freeze([
-  ["label", ".menu button, .period-list button, .native-frame button.label"],
+  ["label", ".menu button, .period-list button, .native-frame button.label, .city-build-popup button"],
   ["small-label", ".small-label"],
-  ["outer", ".panel:not(.bare), dialog:not(.native-modal), .topbar, .sidebar, .menu-dropdown > div"],
+  ["outer", ".panel:not(.bare), dialog:not(.native-modal)"],
   ["inner", ".list-view, .scroll-track, .inner-panel, input[type='text']:not(.typing)"],
   ["border", ".panel button, dialog:not(.native-modal) button, .native-frame button:not(.label, .image-button, .plain)"],
 ]);
@@ -188,9 +188,9 @@ function kindOf(element) {
   return KINDS.find(([, selector]) => element.matches(selector))?.[0] ?? null;
 }
 
-/** Current scale of one game pixel in CSS pixels. */
-function scale() {
-  return Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--px")) || 1;
+/** Scale of one game pixel in CSS pixels where `element` is laid out (the city interface has its own). */
+function scale(element) {
+  return Number.parseFloat(getComputedStyle(element).getPropertyValue("--px")) || 1;
 }
 
 /**
@@ -204,7 +204,7 @@ export function useFramePainter(root, painter) {
   const paint = async (element) => {
     const kind = kindOf(element);
     if (!kind) return element.classList.remove(PAINT_PENDING);
-    const px = scale();
+    const px = scale(element);
     const width = Math.max(1, Math.round(element.offsetWidth / px));
     const height = Math.max(1, Math.round(element.offsetHeight / px));
     const key = `${kind}:${width}x${height}`;
