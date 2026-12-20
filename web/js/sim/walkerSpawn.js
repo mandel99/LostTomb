@@ -123,8 +123,10 @@ export function laborShare(state, building) {
  * @param {readonly number[]} ticks delay table of the service
  * @returns {boolean} true when the building spawns this day
  */
-export function spawnDelayPassed(state, building, ticks) {
-  const interval = spawnInterval(laborShare(state, building), ticks);
+export function spawnDelayPassed(state, building, ticks, halveShare = false) {
+  let share = laborShare(state, building);
+  if (halveShare) share = Math.trunc(share / 2);
+  const interval = spawnInterval(share, ticks);
   if (interval < 0) return false;
   building.walkerSpawnDelay = ((building.walkerSpawnDelay ?? 0) + 1) % BYTE_RANGE;
   return building.walkerSpawnDelay > interval;
@@ -286,7 +288,7 @@ export function spawnServiceWalker(state, building, spec) {
   state.walkers[walkerId].actionState = spec.action;
   state.walkers[walkerId].buildingId = building.id;
   building.walkerId = walkerId;
-  if (spec.type === SpawnWalkerType.priest) patrolSetTarget(state, state.walkers[walkerId]);
+  if (spec.type === SpawnWalkerType.priest || spec.patrol) patrolSetTarget(state, state.walkers[walkerId]);
   return walkerId;
 }
 
@@ -310,12 +312,15 @@ export function runGenericService(state, building, spec) {
 const WATER_CARRIER_TICKS = Object.freeze([1, 3, 7, 15, 29]);
 /** Action state a water carrier starts with (native SpawnSlot action 1). */
 const WATER_CARRIER_ACTION = 1;
+/** Desirability below which the water carrier spawn share is halved (WalkerGenerationLive.c SpawnWaterCarrier). */
+const WATER_CARRIER_LOW_DESIRABILITY = 30;
 
 /**
  * Spawns a water carrier from a water supply (native SpawnWaterCarrier): the supply needs water access and road
- * access, its slot must be free, and its laborer-share delay must have passed. The camp floodplain walker and the
- * desirability halving of the delay are not ported.
- * @param {Object} state city state with grids, walkers and laborConfig
+ * access, its slot must be free, and its laborer-share delay must have passed. A carrier patrols like a priest
+ * (native SpawnSlot patrol flag); the share is halved where the desirability is below 30. The camp floodplain walker
+ * is not ported.
+ * @param {Object} state city state with grids, walkers, laborConfig and desirabilityGrid
  * @param {Object} building water supply record
  * @returns {void}
  */
@@ -323,8 +328,9 @@ export function spawnWaterCarrier(state, building) {
   if (!building.waterAccessState) return;
   if (hasValidSlot(state, building, SpawnWalkerType.waterCarrier)) return;
   if (!findRoadAccess(state.grids, building, state.mapOrigin ?? 0)) return;
-  if (!spawnDelayPassed(state, building, WATER_CARRIER_TICKS)) return;
-  spawnServiceWalker(state, building, { type: SpawnWalkerType.waterCarrier, action: WATER_CARRIER_ACTION });
+  const desirability = state.desirabilityGrid?.[(state.mapOrigin ?? 0) + building.y * GRID_SIZE + building.x] ?? 0;
+  if (!spawnDelayPassed(state, building, WATER_CARRIER_TICKS, desirability < WATER_CARRIER_LOW_DESIRABILITY)) return;
+  spawnServiceWalker(state, building, { type: SpawnWalkerType.waterCarrier, action: WATER_CARRIER_ACTION, patrol: true });
 }
 
 /** Delay table of the slow stocked spawns (WalkerGenerationLive.c slow). */

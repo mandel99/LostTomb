@@ -65,6 +65,19 @@ export const LaborerImageGroup = Object.freeze({
 export const CART_SPRITE_GROUP_BASE = 116;
 
 /**
+ * Native image groups of the player soldiers (game/assets/ImageGroups.h: ImageGroupArcherWalk, InfantryWalk,
+ * ChariotWalk and their Alternate variants) and of the legion standard (ImageGroupStandardFlag, StandardPole).
+ * The walk groups hold 12 frames of 8 facings; the walk image is group + frame * 8 + facing (SoldierLive.c).
+ */
+export const SoldierImageGroup = Object.freeze({
+  walk: Object.freeze({ archer: 100, infantry: 103, charioteer: 106 }),
+  alternateWalk: Object.freeze({ archer: 253, infantry: 257, charioteer: 266 }),
+});
+
+/** Standard bearer image groups: the flag (ImageGroupStandardFlag) and the pole (ImageGroupStandardPole). */
+export const StandardBearerImageGroup = Object.freeze({ flag: 323, pole: 395 });
+
+/**
  * Walk image group and frame count per walker type. A type that is absent here has no verified group.
  * @type {Readonly<Record<number, {group: number, frames: number, directions: number}>>}
  */
@@ -107,6 +120,9 @@ const PORTED_WALKER_IMAGE_GROUPS = Object.freeze({
   90: { group: 76, frames: 12, directions: 8 },
   23: { group: 71, frames: 12, directions: 8 },
   24: { group: 687, frames: 12, directions: 8 },
+  11: { group: 100, frames: 12, directions: 8 },
+  12: { group: 103, frames: 12, directions: 8 },
+  13: { group: 106, frames: 12, directions: 8 },
   88: { group: 59, frames: 12, directions: 8 },
   89: { group: 251, frames: 12, directions: 8 },
   25: { group: 173, frames: 12, directions: 8 },

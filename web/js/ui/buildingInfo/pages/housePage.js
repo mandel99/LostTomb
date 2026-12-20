@@ -1,11 +1,17 @@
 /**
  * House info page (HouseDraw, HouseDrawPopulation, HouseDrawTaxes, HouseDrawCrime and HouseDrawVacantLot in
- * BuildingInfoPanels.c): population, tax, crime and food, or the vacant lot with its road message.
+ * BuildingInfoPanels.c; InfoDrawHouse, HouseGood, HouseWorst and InfoHouseFindWorstDesirability in
+ * BuildingInfoContentLive.c): population, tax, crime, food, the goods rows, the evolve text and the nearby
+ * desirability message, or the vacant lot with its road message.
  */
 import {
   BLOCK, WIDTH_BLOCKS, ImageTag, InfoIcon, amountText, frameTitle, rightClickHint, hasRoad, innerPanel,
-  sprite, text, gameText,
+  sprite, text, gameText, multiline, resourceImage,
 } from "../buildingInfoPage.js";
+import { BuildingType, ResourceId } from "../../../sim/buildMenu.js";
+import { BuildingState } from "../../../sim/cityState.js";
+import { houseEvolveText } from "../../../sim/houseEvolve.js";
+import { MAP_SIDE, gridIndex } from "../../../render/cityGeometry.js";
 
 /** House text group and entries (GroupHouse 127, GroupVacant 128). */
 export const HouseText = Object.freeze({
@@ -96,5 +102,155 @@ export async function housePage(context, view) {
     text(TEXT_X, CRIME_Y, [gameText(context, HouseText.Group,
       crimeEntry(building.houseSentiment ?? 0, view.info?.crimeThresholds ?? CRIME_THRESHOLDS))]),
     ...(building.houseFoodVariety ? [] : [text(TEXT_X, FOOD_Y, [gameText(context, HouseText.Group, HouseText.HutsNeedFood)])]),
+    ...(await goodsRows(context, building)),
+    ...evolveNodes(context, view, building),
+  ];
+}
+
+/** Evolve text entries of group 127: the worst-desirability code, its label offset and the second line offset. */
+const WORST_CODE = 62;
+const EVOLVE_OFFSET = 40;
+const WORST_SECOND_LINE = 41;
+/** Building names of the nearby building message (group 41, entry = building type). */
+const NEARBY_NAME_GROUP = 41;
+const EVOLVE_Y = 36;
+const EVOLVE_SECOND_Y = 52;
+const DESCRIPTION_WIDTH = (WIDTH_BLOCKS - 4) * BLOCK;
+const DESCRIPTION_X = 32;
+/** Goods rows (HouseGood): the food row at 110, the house goods row at 130, columns 110 pixels apart. */
+const FOOD_ROW_Y = 110;
+const GOODS_ROW_Y = 130;
+const GOOD_COLUMN = 110;
+const GOOD_ICON_X = 32;
+const GOOD_AMOUNT_X = 64;
+/** Market stock index of the goods that are not foods (HouseInventoryIndex); foods use resource - 1. */
+const GOOD_INVENTORY = Object.freeze({
+  [ResourceId.Pottery]: 9, [ResourceId.Beer]: 8, [ResourceId.Linen]: 10, [ResourceId.LuxuryGoods]: 11,
+});
+/** House goods shown in the second row, in native order. */
+const HOUSE_GOODS = Object.freeze([ResourceId.Pottery, ResourceId.LuxuryGoods, ResourceId.Linen, ResourceId.Beer]);
+/** Radius of the desirability search around a house (InfoHouseFindWorstDesirability). */
+const NEARBY_RADIUS = 6;
+
+/**
+ * Market stock index of a resource (HouseInventoryIndex), -1 when the resource is not a house good.
+ * @param {number} resource ResourceId value
+ * @returns {number} stock index or -1
+ */
+function inventoryIndex(resource) {
+  if (resource >= ResourceId.Grain && resource <= ResourceId.GameMeat) return resource - 1;
+  return GOOD_INVENTORY[resource] ?? -1;
+}
+
+/**
+ * Stock of a house resource (HouseGood amount).
+ * @param {object} building building record fields (marketStock)
+ * @param {number} resource ResourceId value
+ * @returns {number} stock amount, 0 when the resource is not kept
+ */
+function stockAmount(building, resource) {
+  const index = inventoryIndex(resource);
+  return index >= 0 ? (building.marketStock?.[index] ?? 0) : 0;
+}
+
+/**
+ * Foods the house holds (the food rows of HouseDraw): food resources in id order with a nonzero stock.
+ * @param {object} building building record fields
+ * @returns {number[]} ResourceId values
+ */
+function houseFoods(building) {
+  const foods = [];
+  for (let resource = ResourceId.Grain; resource <= ResourceId.GameMeat; resource++) {
+    if (stockAmount(building, resource) !== 0) foods.push(resource);
+  }
+  return foods;
+}
+
+/**
+ * Goods rows of a house (HouseGood): each good is an icon with its amount, the foods on the first row and the four
+ * house goods on the second.
+ * @param {object} context game context with sprites and texts
+ * @param {object} building building record fields
+ * @returns {Promise<object[]>} nodes
+ */
+async function goodsRows(context, building) {
+  const nodes = [];
+  const rows = [[houseFoods(building), FOOD_ROW_Y], [HOUSE_GOODS, GOODS_ROW_Y]];
+  for (const [resources, y] of rows) {
+    for (let column = 0; column < resources.length; column++) {
+      const x = column * GOOD_COLUMN;
+      nodes.push(await resourceImage(context, resources[column], x + GOOD_ICON_X, y));
+      nodes.push(text(x + GOOD_AMOUNT_X, y, [stockAmount(building, resources[column])]));
+    }
+  }
+  return nodes;
+}
+
+/**
+ * Nearby building with the worst desirability (InfoHouseFindWorstDesirability): the square of radius six around
+ * the house, buildings in use that lower the desirability (a value below zero, reduced by distance), the lowest
+ * value wins. Only a house is compared with buildings of a lower type.
+ * @param {object} state city state with buildings, grids, desirabilityModels and map size
+ * @param {number} buildingId index of the house in state.buildings
+ * @returns {{score: number, building: number}} worst score (0 when none) and the building id (0 when none)
+ */
+export function worstNearbyDesirability(state, buildingId) {
+  const result = { score: 0, building: 0 };
+  const selected = state.buildings?.[buildingId];
+  const ids = state.grids?.buildingIds;
+  if (!selected || !ids) return result;
+  const models = state.desirabilityModels ?? [];
+  const width = state.mapWidth ?? MAP_SIDE;
+  const height = state.mapHeight ?? MAP_SIDE;
+  const left = Math.max(0, selected.x - NEARBY_RADIUS);
+  const right = Math.min(width - 1, selected.x + NEARBY_RADIUS);
+  const top = Math.max(0, selected.y - NEARBY_RADIUS);
+  const bottom = Math.min(height - 1, selected.y + NEARBY_RADIUS);
+  for (let y = top; y <= bottom; y++) {
+    for (let x = left; x <= right; x++) {
+      const id = ids[gridIndex(x, y)];
+      if (!(id > 0) || id === buildingId) continue;
+      const b = state.buildings[id];
+      if (!b || b.state !== BuildingState.InUse) continue;
+      if (b.houseSize && b.buildingType >= selected.buildingType) continue;
+      const model = models[b.buildingType];
+      if (!model || model.value >= 0) continue;
+      const distance = Math.max(Math.abs(x - selected.x), Math.abs(y - selected.y));
+      if (distance > model.range) continue;
+      const value = distance > 1 ? model.value + (distance - 1) * model.stepSize : model.value;
+      if (value < result.score) {
+        result.score = value;
+        result.building = id;
+      }
+    }
+  }
+  return result;
+}
+
+/**
+ * Evolve text of a house (InfoDrawHouse): the evolve code from the house rules, then the description of its entry
+ * in group 127. The worst-desirability code names the nearby building that lowers the desirability.
+ * @param {object} context game context with texts
+ * @param {object} view window view (state, buildingId)
+ * @param {object} building building record fields
+ * @returns {object[]} nodes
+ */
+function evolveNodes(context, view, building) {
+  const state = view.state ?? {};
+  const worst = worstNearbyDesirability(state, view.buildingId);
+  const ctx = { models: state.houseModels ?? [], luxuryKinds: state.city?.luxuryKindsAvailable ?? 0 };
+  const code = houseEvolveText(ctx, building, worst.building !== 0, building.houseNoSpaceToExpand === 1);
+  if (code !== WORST_CODE) {
+    return [multiline(DESCRIPTION_X, EVOLVE_Y, DESCRIPTION_WIDTH, [gameText(context, HouseText.Group, code + EVOLVE_OFFSET)])];
+  }
+  const nearby = state.buildings[worst.building];
+  const vacant = nearby.buildingType === BuildingType.HouseCrudeHut && (nearby.housePopulation ?? 0) === 0;
+  const nearbyName = vacant
+    ? gameText(context, VacantText.Group, VacantText.Vacant)
+    : gameText(context, NEARBY_NAME_GROUP, nearby.buildingType);
+  return [
+    text(DESCRIPTION_X, EVOLVE_Y, [gameText(context, HouseText.Group, code + EVOLVE_OFFSET), nearbyName, ")"]),
+    multiline(DESCRIPTION_X, EVOLVE_SECOND_Y, DESCRIPTION_WIDTH,
+      [gameText(context, HouseText.Group, code + WORST_SECOND_LINE)]),
   ];
 }

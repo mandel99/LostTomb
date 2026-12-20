@@ -1,12 +1,14 @@
 /**
  * Monument placement: the part tables, footprint tiles and site validity of the monument building types, and the
  * site registration that hands a placed monument to monuments.js. Ported from game/monuments/Placement.c
- * (MonumentPlacementCheck, CheckArea and the per-part tile predicates) with the lighthouse part table of
- * game/monuments/ComplexMonumentTables.c. Native callers keep the same tile order: parts in table order, rows
- * then columns inside each square part.
- * Not ported yet: the part tables of the other monument families (Abu Simbel, Caesareum, Alexandria library,
- * royal tombs, sun temple, mausoleum and the pyramid placement words in game/monuments/PyramidPlacementTables.c),
- * their orientation handling, and the stone needed by each monument (the caller passes it in models).
+ * (MonumentPlacementCheck, CheckArea and the per-part tile predicates), the lighthouse part table of
+ * game/monuments/ComplexMonumentTables.c and the sun temple part table of game/monuments/SunTempleParts.c with
+ * its site rule (game/building/ConstructionSiteChecks.c SunTempleCanPlace and SiteArea). Native callers keep the
+ * same tile order: parts in table order, rows then columns inside each square part.
+ * Not ported yet: the mausoleum (its part table is re-described per orientation by game/monuments/MausoleumProjection.c),
+ * the other monument families (Abu Simbel, Caesareum, Alexandria library, royal tombs, pyramids and mastabas with
+ * the words of game/monuments/PyramidPlacementTables.c, obelisks, sphinx and temple complexes), their orientation
+ * handling, and the stone of the families whose native cost is not a single amount.
  */
 import { BuildingType } from "./buildMenu.js";
 import { MonumentKind, createMonumentSite } from "./monuments.js";
@@ -47,6 +49,63 @@ export const LIGHTHOUSE_PARTS = Object.freeze([
   Object.freeze({ dx: 2, dy: 6, size: 1, kind: 1 }),
 ]);
 
+/** Stone the sun temple needs: 220 blocks of sandstone (native placement amount 22000, 100 units per block). */
+export const SUN_TEMPLE_STONE = 220;
+
+/**
+ * Builds one frozen part record of a monument part table.
+ * @param {number} dx column offset from the anchor
+ * @param {number} dy row offset from the anchor
+ * @param {number} size side of the square part in tiles
+ * @param {number} kind native part kind (drawing code; placement tests do not read it for the sun temple)
+ * @returns {Readonly<{dx: number, dy: number, size: number, kind: number}>} the part record
+ */
+function sunPart(dx, dy, size, kind) {
+  return Object.freeze({ dx, dy, size, kind });
+}
+
+/**
+ * Sun temple part table (native sunTempleParts, 100 square parts in table order): {dx, dy, size, kind}.
+ * Every part is tested with the same site rule (native SunTempleCanPlace and SiteArea).
+ */
+export const SUN_TEMPLE_PARTS = Object.freeze([
+  sunPart(-3, -8, 5, 0), sunPart(0, 0, 2, 1), sunPart(-1, 0, 1, 7), sunPart(2, 0, 1, 7),
+  sunPart(-2, 0, 1, 7), sunPart(3, 0, 1, 7), sunPart(-3, 0, 1, 7), sunPart(-4, 0, 1, 7),
+  sunPart(-5, 0, 1, 7), sunPart(4, 0, 1, 4), sunPart(-6, 0, 1, 5), sunPart(4, -1, 1, 6),
+  sunPart(-6, -1, 1, 6), sunPart(4, -2, 1, 6), sunPart(-6, -2, 1, 6), sunPart(4, -3, 1, 6),
+  sunPart(-6, -3, 1, 6), sunPart(4, -4, 1, 6), sunPart(-6, -4, 1, 6), sunPart(4, -5, 1, 6),
+  sunPart(-6, -5, 1, 6), sunPart(4, -6, 1, 6), sunPart(-6, -6, 1, 6), sunPart(4, -7, 1, 6),
+  sunPart(-6, -7, 1, 6), sunPart(4, -8, 1, 6), sunPart(-6, -8, 1, 6), sunPart(4, -9, 1, 3),
+  sunPart(-6, -9, 1, 2), sunPart(3, -9, 1, 7), sunPart(-5, -9, 1, 7), sunPart(2, -9, 1, 7),
+  sunPart(-4, -9, 1, 7), sunPart(1, -9, 1, 7), sunPart(-3, -9, 1, 7), sunPart(0, -9, 1, 7),
+  sunPart(-2, -9, 1, 7), sunPart(-1, -9, 1, 7), sunPart(-4, -8, 1, 11), sunPart(-4, -6, 1, 11),
+  sunPart(-4, -4, 1, 11), sunPart(2, -8, 1, 11), sunPart(2, -6, 1, 11), sunPart(2, -4, 1, 11),
+  sunPart(-5, -8, 1, 8), sunPart(-5, -7, 1, 8), sunPart(-4, -7, 1, 10), sunPart(3, -8, 1, 8),
+  sunPart(3, -7, 1, 8), sunPart(2, -7, 1, 10), sunPart(-5, -6, 1, 8), sunPart(-5, -5, 1, 8),
+  sunPart(-4, -5, 1, 10), sunPart(3, -6, 1, 8), sunPart(3, -5, 1, 8), sunPart(2, -5, 1, 10),
+  sunPart(-5, -4, 1, 8), sunPart(-5, -3, 1, 8), sunPart(-4, -3, 1, 8), sunPart(3, -4, 1, 8),
+  sunPart(3, -3, 1, 8), sunPart(2, -3, 1, 8), sunPart(-3, -3, 1, 8), sunPart(-2, -3, 1, 8),
+  sunPart(-1, -3, 1, 8), sunPart(0, -3, 1, 8), sunPart(-5, -2, 1, 8), sunPart(-4, -2, 1, 8),
+  sunPart(-3, -2, 1, 8), sunPart(-2, -2, 1, 8), sunPart(-1, -2, 1, 8), sunPart(0, -2, 1, 8),
+  sunPart(2, -2, 1, 8), sunPart(3, -2, 1, 8), sunPart(3, -1, 1, 8), sunPart(2, -1, 1, 8),
+  sunPart(-5, -1, 1, 8), sunPart(-4, -1, 1, 8), sunPart(-3, -1, 1, 8), sunPart(-2, -1, 1, 8),
+  sunPart(-1, -1, 1, 8), sunPart(0, -1, 1, 8), sunPart(1, -3, 1, 9), sunPart(1, -2, 1, 9),
+  sunPart(1, -1, 1, 9), sunPart(0, 2, 1, 9), sunPart(1, 2, 1, 9), sunPart(0, 3, 1, 9),
+  sunPart(1, 3, 1, 9), sunPart(0, 4, 1, 9), sunPart(1, 4, 1, 9), sunPart(0, 5, 1, 9),
+  sunPart(1, 5, 1, 9), sunPart(0, 6, 1, 9), sunPart(1, 6, 1, 9), sunPart(0, 7, 1, 9),
+  sunPart(1, 7, 1, 9), sunPart(0, 8, 1, 9), sunPart(1, 8, 1, 9), sunPart(-1, 9, 3, 12),
+]);
+
+/**
+ * Tells whether one tile of a monument site is free of the monument blocking bits (native SiteArea, used by the
+ * sun temple and the mausoleum: TerrainMaskMonumentBlocked, which lets trees through).
+ * @param {number} terrain terrain word of the tile
+ * @returns {boolean} true when the tile is free for a monument site
+ */
+export function monumentSiteTileIsFree(terrain) {
+  return (terrain & MONUMENT_BLOCKED_MASK) === 0;
+}
+
 /**
  * Tells whether one tile of a generic monument part may be used: no blocking bit is set (native MonumentTileIsFree).
  * @param {number} terrain terrain word of the tile
@@ -68,19 +127,28 @@ export function lighthouseTileIsFree(terrain, partKind) {
   return partKind === 1 ? bits === 0 : bits === MonumentTerrain.rock;
 }
 
-/** Monument definitions by BuildingType: the site kind, the part table and the tile test of each part. */
+/**
+ * Monument definitions by BuildingType: the site kind, the part table, the tile test of each part and, when the
+ * native cost is known, the stone the monument needs (stoneNeeded).
+ */
 const MONUMENT_DEFINITIONS = Object.freeze({
   [BuildingType.Lighthouse]: Object.freeze({
     kind: MonumentKind.lighthouse,
     parts: LIGHTHOUSE_PARTS,
     tileTest: lighthouseTileIsFree,
   }),
+  [BuildingType.SunTemple]: Object.freeze({
+    kind: MonumentKind.sunTemple,
+    parts: SUN_TEMPLE_PARTS,
+    tileTest: monumentSiteTileIsFree,
+    stoneNeeded: SUN_TEMPLE_STONE,
+  }),
 });
 
 /**
  * Returns the definition of a monument building type.
  * @param {number} type BuildingType value
- * @returns {{kind: string, parts: ReadonlyArray<{dx: number, dy: number, size: number, kind: number}>, tileTest: Function} | null}
+ * @returns {{kind: string, parts: ReadonlyArray<{dx: number, dy: number, size: number, kind: number}>, tileTest: Function, stoneNeeded?: number} | null}
  *   the definition, or null when the type is not a monument placed through this module
  */
 export function monumentDefinition(type) {
@@ -156,7 +224,7 @@ export function checkMonumentSite(grids, type, x, y, orientation = 0) {
  */
 export function registerMonumentSite(state, type, buildingId, models = null) {
   const def = monumentDefinition(type);
-  const stone = models?.[type]?.stoneNeeded ?? 0;
+  const stone = models?.[type]?.stoneNeeded ?? def?.stoneNeeded ?? 0;
   if (!def || !(stone > 0)) return null;
   const site = createMonumentSite(buildingId, def.kind, stone);
   state.monumentSites ??= [];

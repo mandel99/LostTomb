@@ -47,7 +47,7 @@ test("tradePrice reads the buy and sell pair of a resource", () => {
 });
 
 test("a trader taking a load credits the sell price to the treasury and the trade income", () => {
-  const state = makeCity({ stock: 3 });
+  const state = makeCity({ stock: 300 });
   assert.equal(TRADE_HOOKS.tradeExport(state, { x: 0, y: 0 }, YARD), WHEAT);
   assert.equal(state.city.treasury, 500 + SELL_PRICE);
   assert.equal(state.city.tradeIncomeCurrentYear, SELL_PRICE);
@@ -55,7 +55,7 @@ test("a trader taking a load credits the sell price to the treasury and the trad
 });
 
 test("the RA exports bonus raises the sale by 150 percent", () => {
-  const state = makeCity({ stock: 3, bonusMonths: 2 });
+  const state = makeCity({ stock: 300, bonusMonths: 2 });
   TRADE_HOOKS.tradeExport(state, { x: 0, y: 0 }, YARD);
   const bonus = Math.floor((SELL_PRICE * 150) / 100);
   assert.equal(state.city.treasury, 500 + bonus);

@@ -5,14 +5,18 @@
  * route (3 for 26 or more, 2 for 16 or more, 1 for more than zero), averaged over the candidates. Each city holds up
  * to three caravans and waits 4 ticks between attempts. Only one caravan starts per update.
  * Original owner: game/commerce/TraderSpawn.c (TraderSpawnUpdate; the land branch).
- * Not ported: the trade ships of the sea routes (the dock gate, the river entry and the sea counters), the luxury
- * kinds count and the dock warning. Sea cities are skipped, so their entry delays do not run. The trade fees come from
- * the route limits (WindowsSimulation.c passes the limits table as tradeFees).
+ * Sea cities send a trade ship from the river entry (state.city.riverEntryX, riverEntryY; -1 or missing means no
+ * entry) when the city has a dock; the ship's behaviour is in walkerTypes/tradeShips.js. The sea branch uses the sea
+ * entry delay (30 ticks) and the sea cooldown. Not ported: the luxury kinds count and the dock warning message.
+ * The trade fees come from the route limits (WindowsSimulation.c passes the limits table as tradeFees).
  */
 import { EmpireObjectKind, EmpireRouteKind, RESOURCE_COUNT, hasTradeLimit, raTradeValues } from "./empire.js";
 import { createWalkerRecord } from "./walkerSpawn.js";
 import { TraderType, TradeCaravanAction } from "./walkerTypes/traders.js";
 import { WalkerDirection } from "./walkers.js";
+import { BuildingState } from "./cityState.js";
+import { BuildingType } from "./buildMenu.js";
+import { SHIP_IMPORT_BALANCE, SHIP_SPAWN_WAIT, TRADE_SHIP_TYPE, TradeShipAction } from "./walkerTypes/tradeShips.js";
 
 /** Fee thresholds of the weight (TraderSpawn.c: 26 for three, 16 for two, above zero for one). */
 const FEE_HIGH = 26;
@@ -29,6 +33,8 @@ const LAND_ENTRY_DELAY = 4;
 const CARAVAN_WAIT_TICKS = 10;
 /** Number of donkeys that follow each caravan. */
 const DONKEYS_PER_CARAVAN = 2;
+/** Ticks between spawn attempts of a sea city (TraderSpawn.c: 30 for a ship, 4 for a caravan). */
+const SEA_ENTRY_DELAY = 30;
 
 /**
  * Counts a cooldown down to zero (TraderSpawn.c Cooldown).
@@ -88,10 +94,60 @@ function spawnCaravan(state, city) {
 }
 
 /**
- * Runs one spawn update over the empire (TraderSpawnUpdate, land branch). Needs `state.empire` and the city state;
- * without them nothing spawns. Only the first ready city sends a caravan, and the update then ends.
- * @param {{city: object, empire?: object, walkers: Array<object>}} state city state with the empire data
- * @returns {number} the caravan leader's walker id, or 0 when none started
+ * Creates a trade ship at the river entry (TraderSpawn.c sea branch): it waits at the entry with its cargo balance
+ * and its trade city.
+ * @param {Object} state city state with walkers and city (riverEntryX, riverEntryY)
+ * @param {{index: number}} city decoded city object that sends the ship
+ * @returns {number} the ship's walker id, or 0 when the walker table is full
+ */
+function spawnShip(state, city) {
+  const entry = state.city;
+  const ship = createWalkerRecord(state, {
+    type: TRADE_SHIP_TYPE, x: entry.riverEntryX, y: entry.riverEntryY, direction: WalkerDirection.top,
+    owner: 0, maxRoamLength: 0,
+  });
+  if (ship === 0) return 0;
+  const record = state.walkers[ship];
+  record.shipImportBalance = SHIP_IMPORT_BALANCE;
+  record.tradeLoadsHeld = 0;
+  record.tradeCityId = city.index;
+  record.actionState = TradeShipAction.waiting;
+  record.waitTicks = SHIP_SPAWN_WAIT;
+  record.carrierStockIndex = 0;
+  return ship;
+}
+
+/**
+ * Tells whether the state has a river entry for the ships (TraderSpawn.c: the entry coordinates are not -1).
+ * @param {{city: Object}} state city state
+ * @returns {boolean} true when the entry is set
+ */
+function hasRiverEntry(state) {
+  const entry = state.city;
+  return entry.riverEntryX !== undefined && entry.riverEntryY !== undefined
+    && !(entry.riverEntryX === -1 && entry.riverEntryY === -1);
+}
+
+/**
+ * Counts the docks in use (TraderSpawn.c dockCount).
+ * @param {{buildings?: Array<Object>}} state city state
+ * @returns {number} the number of docks that are in use
+ */
+function countDocks(state) {
+  let count = 0;
+  for (const building of state.buildings ?? []) {
+    if (!building || building.state !== BuildingState.InUse) continue;
+    if (building.buildingType === BuildingType.Dock || building.buildingType === BuildingType.DockUp) count += 1;
+  }
+  return count;
+}
+
+/**
+ * Runs one spawn update over the empire (TraderSpawnUpdate). Needs `state.empire` and the city state; without them
+ * nothing spawns. Only the first ready city sends a caravan or a ship, and the update then ends. A land city sends a
+ * caravan from the kingdom entry; a sea city sends a ship from the river entry when it has a dock.
+ * @param {{city: object, empire?: object, walkers: Array<object>, buildings?: Array<object>}} state city state
+ * @returns {number} the walker id of the caravan leader or ship, or 0 when none started
  */
 export function spawnTradeCaravans(state) {
   const empire = state.empire;
@@ -100,11 +156,19 @@ export function spawnTradeCaravans(state) {
   entry.landTraderCooldown = cooled(entry.landTraderCooldown ?? 0);
   entry.seaTraderCooldown = cooled(entry.seaTraderCooldown ?? 0);
   entry.landTradeCities = 0;
+  entry.seaTradeCities = 0;
   const ra = raTradeValues(state);
+  const docks = countDocks(state);
   for (const city of empire.objects) {
     if (!city || city.kind !== EmpireObjectKind.City || city.index < 1 || !city.isOpen) continue;
-    if (empire.routes[city.routeId]?.kind !== EmpireRouteKind.Land) continue;
-    entry.landTradeCities += 1;
+    const sea = empire.routes[city.routeId]?.kind === EmpireRouteKind.Sea;
+    if (sea) {
+      if (docks < 1 || !hasRiverEntry(state)) continue;
+      entry.seaTradeCities += 1;
+    } else {
+      if (empire.routes[city.routeId]?.kind !== EmpireRouteKind.Land) continue;
+      entry.landTradeCities += 1;
+    }
     const weight = tradeWeight(city, empire, ra);
     if (weight <= 0 || city.traderBlocked) continue;
     city.traderWalkers ??= new Array(SLOT_LIMIT).fill(0);
@@ -115,7 +179,14 @@ export function spawnTradeCaravans(state) {
       city.traderEntryDelay -= 1;
       continue;
     }
-    city.traderEntryDelay = LAND_ENTRY_DELAY;
+    city.traderEntryDelay = sea ? SEA_ENTRY_DELAY : LAND_ENTRY_DELAY;
+    if (sea) {
+      if (entry.seaTraderCooldown !== 0 || (entry.raNoTradeMonths ?? 0) >= 1) continue;
+      const ship = spawnShip(state, city);
+      if (ship === 0) continue;
+      city.traderWalkers[slot] = ship;
+      return ship;
+    }
     if (entry.landTraderCooldown !== 0 || (entry.raNoTradeMonths ?? 0) >= 1) continue;
     const leader = spawnCaravan(state, city);
     if (leader === 0) continue;

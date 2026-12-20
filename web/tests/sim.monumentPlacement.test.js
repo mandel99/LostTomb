@@ -1,9 +1,9 @@
-// Tests for the monument placement (js/sim/monumentPlacement.js): terrain masks, the lighthouse part table, site
-// validity through canPlace and placeBuilding, and the site registration with monuments.js.
+// Tests for the monument placement (js/sim/monumentPlacement.js): terrain masks, the lighthouse and sun temple part
+// tables, site validity through canPlace and placeBuilding, and the site registration with monuments.js.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  MonumentTerrain, PLACEMENT_BLOCKED_MASK, MONUMENT_BLOCKED_MASK, LIGHTHOUSE_PARTS,
+  MonumentTerrain, PLACEMENT_BLOCKED_MASK, MONUMENT_BLOCKED_MASK, LIGHTHOUSE_PARTS, SUN_TEMPLE_PARTS, SUN_TEMPLE_STONE,
   monumentFootprint, checkMonumentSite, registerMonumentSite, isMonumentPlacementType,
 } from "../js/sim/monumentPlacement.js";
 import { canPlace, placeBuilding } from "../js/sim/construction.js";
@@ -132,4 +132,40 @@ test("registerMonumentSite needs a positive stone count", () => {
   assert.equal(registerMonumentSite(state, BuildingType.Pyramid, 3, { [BuildingType.Pyramid]: { stoneNeeded: 5 } }), null);
   assert.equal(registerMonumentSite(state, BuildingType.Lighthouse, 3, { [BuildingType.Lighthouse]: { stoneNeeded: 5 } }).stoneNeeded, 5);
   assert.equal(state.monumentSites.length, 1);
+});
+
+test("sun temple part table keeps the native 100 parts in order", () => {
+  assert.equal(SUN_TEMPLE_PARTS.length, 100);
+  assert.deepEqual([SUN_TEMPLE_PARTS[0].dx, SUN_TEMPLE_PARTS[0].dy, SUN_TEMPLE_PARTS[0].size], [-3, -8, 5]);
+  assert.deepEqual([SUN_TEMPLE_PARTS[1].dx, SUN_TEMPLE_PARTS[1].dy, SUN_TEMPLE_PARTS[1].size], [0, 0, 2]);
+  assert.deepEqual([SUN_TEMPLE_PARTS[99].dx, SUN_TEMPLE_PARTS[99].dy, SUN_TEMPLE_PARTS[99].size], [-1, 9, 3]);
+  assert.equal(SUN_TEMPLE_PARTS.reduce((sum, p) => sum + p.size * p.size, 0), 135);
+  assert.equal(SUN_TEMPLE_STONE, 220);
+  assert.equal(isMonumentPlacementType(BuildingType.SunTemple), true);
+});
+
+test("sun temple footprint covers every part and its site rule ignores shrub but not buildings", () => {
+  const parts = monumentFootprint(BuildingType.SunTemple, 60, 60);
+  assert.equal(parts.length, 100);
+  assert.deepEqual(parts[0].tiles[0], { x: 57, y: 52 });
+  const grids = emptyGrids();
+  assert.equal(checkMonumentSite(grids, BuildingType.SunTemple, 60, 60).ok, true);
+  assert.equal(checkMonumentSite(grids, BuildingType.SunTemple, 60, 10).reason, "outside-map");
+  grids.terrain[gridIndex(57, 52)] = MonumentTerrain.shrub;
+  assert.equal(checkMonumentSite(grids, BuildingType.SunTemple, 60, 60).ok, true);
+  grids.terrain[gridIndex(57, 52)] = MonumentTerrain.tree;
+  assert.equal(checkMonumentSite(grids, BuildingType.SunTemple, 60, 60).ok, true);
+  grids.terrain[gridIndex(57, 52)] = MonumentTerrain.building;
+  assert.equal(checkMonumentSite(grids, BuildingType.SunTemple, 60, 60).reason, "terrain");
+});
+
+test("placeBuilding registers a sun temple site with the native stone", () => {
+  const grids = emptyGrids();
+  const state = emptyState();
+  const result = placeBuilding(grids, state, BuildingType.SunTemple, 60, 60, null);
+  assert.equal(result.ok, true);
+  assert.equal(grids.buildingIds[gridIndex(57, 52)], result.id);
+  assert.equal(state.monumentSites.length, 1);
+  assert.equal(state.monumentSites[0].kind, MonumentKind.sunTemple);
+  assert.equal(state.monumentSites[0].stoneNeeded, 220);
 });

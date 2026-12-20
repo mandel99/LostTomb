@@ -19,6 +19,7 @@ import { populationPage } from "./pages/populationPage.js";
 import { healthPage } from "./pages/healthPage.js";
 import { educationPage } from "./pages/educationPage.js";
 import { entertainmentPage } from "./pages/entertainmentPage.js";
+import { dispatchRequest, sendGift } from "../../sim/requests.js";
 
 /** Advisor ids in tab order (AdvisorIds.h). */
 export const Advisor = Object.freeze({
@@ -111,6 +112,12 @@ export async function openAdvisors(context, data, advisor) {
   let nodes = [];
   let redraw = null;
   let close = null;
+  data.requestActions ??= {
+    /** Dispatches the goods or money of one kingdom request, then redraws the page. */
+    dispatch: (id) => { dispatchRequest(data.state ?? {}, id); void show(); },
+    /** Sends a gift of the chosen size to the kingdom, then redraws the page. */
+    sendGift: (choice) => { sendGift(data.state ?? {}, choice); void show(); },
+  };
 
   /** Builds the frame and the page of the current advisor, then redraws the window. */
   const show = async () => {

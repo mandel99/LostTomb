@@ -29,6 +29,7 @@ import { WALKER_UPDATES as FROG_UPDATES } from "./walkerTypes/frogs.js";
 import { WALKER_UPDATES as HUNTER_UPDATES } from "./walkerTypes/hunters.js";
 import { WALKER_UPDATES as FISHING_BOAT_UPDATES } from "./walkerTypes/fishingBoats.js";
 import { WALKER_UPDATES as TRADER_UPDATES } from "./walkerTypes/traders.js";
+import { WALKER_UPDATES as TRADE_SHIP_UPDATES } from "./walkerTypes/tradeShips.js";
 import { stepTraders as runTradersStep, yearlyTrade } from "./trade.js";
 import { stepMonuments as runMonumentsStep, stepPyramids as runPyramidsStep } from "./monuments.js";
 import { WALKER_UPDATES as GATHERER_UPDATES } from "./walkerTypes/gatherers.js";
@@ -51,6 +52,7 @@ import { checkCityVictory as runVictoryCheck } from "./victory.js";
 import { festivalMonthlyUpdate } from "./gods.js";
 import { recordPopulationHistory, requestYearlyPopulationUpdate, updateHouseCrimeRisk } from "./calendarSteps.js";
 import { stepEnemyCompanies } from "./military/armyUpdate.js";
+import { WALKER_UPDATES as SOLDIER_UPDATES } from "./military/soldiers.js";
 
 registerWalkerUpdate(migration.MigrantWalkerType.immigrant, updateImmigrant);
 registerWalkerUpdate(migration.MigrantWalkerType.emigrant, updateEmigrant);
@@ -64,8 +66,10 @@ for (const [type, update] of Object.entries(FROG_UPDATES)) registerWalkerUpdate(
 for (const [type, update] of Object.entries(HUNTER_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(FISHING_BOAT_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(TRADER_UPDATES)) registerWalkerUpdate(Number(type), update);
+for (const [type, update] of Object.entries(TRADE_SHIP_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(GATHERER_UPDATES)) registerWalkerUpdate(Number(type), update);
 for (const [type, update] of Object.entries(CRIME_UPDATES)) registerWalkerUpdate(Number(type), update);
+for (const [type, update] of Object.entries(SOLDIER_UPDATES)) registerWalkerUpdate(Number(type), update);
 
 export { SALARY_TREASURY_FLOOR, payMonthlyWages, payMonthlySalary } from "./finance.js";
 /** Months that set the city state word (DayTick: months 0 and 6). */

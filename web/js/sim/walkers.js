@@ -304,9 +304,10 @@ export function startRoaming(walker) {
  * the next tile at half progress. A walker with no road ahead is finished and removed.
  * @param {Object} walker walker record fields
  * @param {{terrain: ArrayLike<number>}} grids city grids holding the terrain flags
+ * @param {boolean} [countTiles=true] whether each tile step counts toward the roam length and ends the roam
  * @returns {void}
  */
-export function roamTick(walker, grids) {
+export function roamTick(walker, grids, countTiles = true) {
   /* A patrolling walker first walks its route to the patrol target, until the route reports arrival (native movement
    * before WalkerServiceRoamLive). */
   if (!walker.roamChoseDestination && walker.destinationGridOffset !== 0 && walker.direction !== WalkerDirection.arrived) {
@@ -334,11 +335,76 @@ export function roamTick(walker, grids) {
   }
   if (walker.progressOnTile === PROGRESS_MOVE_TILE) {
     moveToNextTile(walker, grids);
-    walker.roamLength += 1;
+    if (countTiles) walker.roamLength += 1;
     walker.animationFrame = (walker.animationFrame + 1) & 255;
     walker.roamTicksUntilTurn = (walker.roamTicksUntilTurn - 1) & 255;
-    if (walker.roamLength >= walker.maxRoamLength) walker.state = WalkerState.Dead;
+    if (countTiles && walker.roamLength >= walker.maxRoamLength) walker.state = WalkerState.Dead;
   }
+}
+
+/** Action of a service roamer that walks back to the road next to its home (native ServiceRoamerActionReturning). */
+export const SERVICE_RETURNING_ACTION = 2;
+/** Road distance from a home building that ends a service roam (native MapRoadExistsWithinDistance 2). */
+const SERVICE_HOME_ROAD_RADIUS = 2;
+
+/**
+ * Finds the road tile nearest to a building within the native home road distance (MapRoadExistsWithinDistance):
+ * the rings of tiles around its footprint are read outward, and the first road tile on a ring is taken.
+ * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
+ * @param {{x: number, y: number, size: number}} building home building footprint fields
+ * @returns {{x: number, y: number, gridOffset: number} | null} the road tile, or null when none is that near
+ */
+function roadTileNearHome(grids, building) {
+  const size = Math.max(1, building.size | 0);
+  for (let ring = 1; ring <= SERVICE_HOME_ROAD_RADIUS; ring += 1) {
+    for (let y = building.y - ring; y < building.y + size + ring; y += 1) {
+      for (let x = building.x - ring; x < building.x + size + ring; x += 1) {
+        const onRing = x === building.x - ring || x === building.x + size - 1 + ring
+          || y === building.y - ring || y === building.y + size - 1 + ring;
+        if (!onRing || x < 0 || y < 0 || x >= GRID_SIZE || y >= GRID_SIZE) continue;
+        const gridOffset = y * GRID_SIZE + x;
+        if (isRoadTile(grids, gridOffset)) return { x, y, gridOffset };
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * One tick of a service roamer (native WalkerUpdateServiceRoaming). Each tick while roaming adds one to the roam
+ * length; at the roam length the walker walks back to the road next to its home and is removed on arrival, or is
+ * removed at once when no road is near the home. The tiles it walks do not count toward the roam length.
+ * @param {{grids: Object, buildings: Array<Object>}} state city state with grids and buildings
+ * @param {Object} walker a living service roamer (roamLength, maxRoamLength, buildingId, actionState)
+ * @returns {void}
+ */
+export function serviceRoamTick(state, walker) {
+  const grids = state.grids;
+  if (walker.actionState === SERVICE_RETURNING_ACTION) {
+    routeTick(walker, grids);
+    if (walker.direction === WalkerDirection.arrived || walker.direction === WalkerDirection.reroute
+      || walker.direction === WalkerDirection.lost) {
+      walker.state = WalkerState.Dead;
+    }
+    return;
+  }
+  walker.roamLength += 1;
+  if (walker.roamLength >= walker.maxRoamLength) {
+    const home = state.buildings?.[walker.buildingId];
+    const road = home ? roadTileNearHome(grids, home) : null;
+    if (!road) {
+      walker.state = WalkerState.Dead;
+      return;
+    }
+    walker.actionState = SERVICE_RETURNING_ACTION;
+    walker.roamLength = 0;
+    walker.destinationX = road.x;
+    walker.destinationY = road.y;
+    walker.destinationGridOffset = road.gridOffset;
+    routeTick(walker, grids);
+    return;
+  }
+  roamTick(walker, grids, false);
 }
 
 /**
@@ -554,7 +620,7 @@ export function updateWalkers(state) {
     if (custom) {
       custom(state, walker);
     } else if (ROAMING_TYPES.includes(walker.type)) {
-      roamTick(walker, grids);
+      serviceRoamTick(state, walker);
     } else if (walker.destinationGridOffset !== 0) {
       routeTick(walker, grids);
     }

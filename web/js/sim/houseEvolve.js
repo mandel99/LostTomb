@@ -275,6 +275,84 @@ export function houseDesirabilityStatus(ctx, record) {
 }
 
 /**
+ * Reason code of the first unmet requirement of a house level (native HouseUnmetReason); 0 when all are met. The
+ * codes are entries of the house text group (1 to 29, with 30 added for the next level; 68 to 74 for goods).
+ * @param {Object} ctx working context with models and luxuryKinds
+ * @param {Object} record house record
+ * @param {boolean} next whether the requirements of the next level are checked
+ * @returns {number} reason code, 0 when the requirements are met
+ */
+export function houseUnmetReason(ctx, record, next) {
+  const model = ctx.models[field(record, "subtype") + (next ? 1 : 0)];
+  if (!model) return 0;
+  const offset = next ? 30 : 0;
+  const size = field(record, "size");
+  const water = model.water ?? 0;
+  if (water === 1 && !record.waterAccessState && !record.hasWellAccess) return 1 + offset;
+  if (water === 2 && !record.waterAccessState) return 2 + offset;
+  const entertainment = field(record, "houseEntertainment");
+  const wantedEntertainment = model.entertainment ?? 0;
+  if (entertainment < wantedEntertainment) {
+    if (!entertainment) return 3 + offset;
+    return (wantedEntertainment < 10 ? 4 : wantedEntertainment < 25 ? 5 : wantedEntertainment < 50 ? 6
+      : wantedEntertainment < 80 ? 7 : 8) + offset;
+  }
+  const foodTypes = model.foodTypes ?? 0;
+  if (field(record, "houseFoodVariety") < foodTypes && foodTypes >= 1 && foodTypes <= 3) return foodTypes + 8 + offset;
+  const education = model.education ?? 0;
+  if (toInt8(field(record, "houseEducationLevel")) < education) {
+    if (education === 1) return 14 + offset;
+    if (education === 2) {
+      if (field(record, "houseSchoolAccess")) return 15 + offset;
+      if (field(record, "houseLibraryAccess")) return 16 + offset;
+    } else if (education === 3 && !next) return 17;
+  }
+  if (field(record, "houseCourthouseAccess") < (model.courthouse ?? 0)) return 18 + offset;
+  const pottery = goodsRequired(model.pottery ?? 0, size);
+  if (field(record, "housePottery") < pottery) return 19 + offset;
+  const religion = model.religion ?? 0;
+  if (field(record, "houseGodCount") < religion && religion >= 1 && religion <= 3) return religion + 19 + offset;
+  if (field(record, "houseDentistAccess") < (model.dentist ?? 0)) return 23 + offset;
+  const health = model.health ?? 0;
+  if (toInt8(field(record, "houseHealthLevel")) < health) {
+    if (health === 1) return 24 + offset;
+    return (field(record, "housePhysicianAccess") ? 25 : 26) + offset;
+  }
+  const beer = goodsRequired(model.beer ?? 0, size);
+  if (field(record, "houseBeer") < beer) return 29 + offset;
+  const linen = goodsRequired(model.linen ?? 0, size);
+  if (field(record, "houseLinen") < linen) return 27 + offset;
+  const jewelry = goodsRequired(model.jewelry ?? 0, size);
+  if (field(record, "houseJewelry") < jewelry) return next ? 68 : 72;
+  if (jewelry > 1 && ctx.luxuryKinds < 2) return next ? 74 : 70;
+  return 0;
+}
+
+/**
+ * Evolve text code of a house (native HouseUpdateEvolveText): the reason the house does not evolve, devolve or
+ * is at its top level. 0 when the desirability is below the devolve threshold.
+ * @param {Object} ctx working context with models and luxuryKinds
+ * @param {Object} record house record
+ * @param {boolean} negativeInfluence whether a nearby building lowers the desirability (the window's worst search)
+ * @param {boolean} noSpaceToExpand whether the house has no space to expand
+ * @returns {number} evolve text code (house text group entry)
+ */
+export function houseEvolveText(ctx, record, negativeInfluence, noSpaceToExpand) {
+  const level = field(record, "subtype");
+  const model = ctx.models[level] ?? {};
+  const desirability = field(record, "houseDesirability");
+  if (desirability <= (model.devolveDesirability ?? 0)) return 0;
+  const mode = desirability >= (model.evolveDesirability ?? 0);
+  const current = houseUnmetReason(ctx, record, false);
+  if (current) return current;
+  if (level >= TOP_EVOLVE_LEVEL + 1) return 60;
+  if (!mode) return negativeInfluence ? 62 : 30;
+  const next = houseUnmetReason(ctx, record, true);
+  if (next) return next;
+  return noSpaceToExpand ? 64 : 61;
+}
+
+/**
  * Evaluates the evolve status of a house (native Evaluate): the desirability, then the current requirements (a
  * failure gives -1), then with `recheck` the next level's requirements when the desirability passed.
  * @param {Object} ctx working context

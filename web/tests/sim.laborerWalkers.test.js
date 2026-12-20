@@ -125,16 +125,16 @@ test("a lost haul sends the laborer idle", () => {
 test("the haul image uses the haul group and the facing offset", () => {
   const state = makeState();
   const walker = makeLaborer({
-    actionState: LaborerAction.travellingOnPyramid, animationFrame: 3, direction: WalkerDirection.right,
+    actionState: LaborerAction.haulingToSunTemple, animationFrame: 3, direction: WalkerDirection.right,
   });
   updateLaborer(state, walker);
   assert.equal(walker.imageGroup, LaborerImageGroup.haul);
-  assert.equal(walker.imageOffset, 3 * 8 + 2);
+  assert.equal(walker.imageOffset, 4 * 8 + 2);
 });
 
-test("a laborer that walks to a farm of a removed building dies", () => {
+test("a farm walk whose farm is gone looks for monument work", () => {
   const state = makeState();
   const walker = makeLaborer({ actionState: LaborerAction.goingToFarm, laborerSiteId: 9 });
   updateLaborer(state, walker);
-  assert.equal(walker.actionState, LaborerAction.idle);
+  assert.equal(walker.actionState, LaborerAction.haulingToPyramid);
 });

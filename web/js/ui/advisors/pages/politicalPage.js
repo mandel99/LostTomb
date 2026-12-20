@@ -5,6 +5,8 @@
  * empire has enough of it.
  */
 import { panel, innerPanel, border, sprite, text, multiline, gameText } from "../advisorPage.js";
+import { button, place } from "../../dom.js";
+import { dispatchRows, giftCosts } from "../../../sim/requests.js";
 
 /** Text groups: the page texts, the goods names, the month labels. */
 const TEXTS = 52;
@@ -59,6 +61,18 @@ const GOODS_LEFT = 40;
 const AMOUNT_LEFT = 66;
 const MONTHS_LEFT = 310;
 const STATUS_LEFT = 80;
+/** Dispatch button at the right end of a request row, and the gift buttons under the list. */
+const DISPATCH_LEFT = 470;
+const DISPATCH_TOP = 8;
+const DISPATCH_WIDTH = 90;
+const DISPATCH_HEIGHT = 24;
+const GIFT_TOP = 330;
+const GIFT_LEFT = 64;
+const GIFT_WIDTH = 150;
+const GIFT_HEIGHT = 28;
+const GIFT_STEP = 170;
+/** Status code of a dispatchable request (RequestDispatchStatus returns the request id + 1 when ready). */
+const DISPATCH_READY = 1;
 
 /**
  * Whether a request item is an unscaled amount (native amounts of these items are not multiplied by 100).
@@ -134,6 +148,8 @@ export async function politicalPage(context, data) {
     innerPanel(LIST_PANEL_LEFT, LIST_PANEL_TOP, LIST_PANEL_WIDTH, LIST_PANEL_HEIGHT),
   ];
   const rows = visibleRequests(data.requests);
+  const statuses = new Map(dispatchRows(data.state ?? {}).map((row) => [row.id, row.status]));
+  const actions = data.requestActions ?? {};
   rows.forEach((request, index) => {
     const top = ROW_TOP + index * ROW_STEP;
     const item = request.itemRuntimeValue;
@@ -152,9 +168,15 @@ export async function politicalPage(context, data) {
     nodes.push(text(AMOUNT_LEFT, top + 6, [amount, " ", goods(requestLabelEntry(item, amount))], HEADING_FONT));
     nodes.push(text(MONTHS_LEFT, top + 6, [data.monthsLeft?.(request) ?? 0, " ", months(MONTHS_ENTRY)], HEADING_FONT));
     nodes.push(text(GOODS_LEFT, top + 24, [available, " ", t(item === ITEM_TREASURY ? Entry.AvailableTreasury : Entry.AvailableGoods), "  ", t(requestStatusEntry(available, amount))], HEADING_FONT));
+    const ready = (statuses.get(request.id) ?? 0) >= DISPATCH_READY;
+    nodes.push(place(button("\u25B6", () => actions.dispatch?.(request.id), { disabled: !ready, className: "dispatch" }), DISPATCH_LEFT, top + DISPATCH_TOP, DISPATCH_WIDTH, DISPATCH_HEIGHT));
   });
   if (rows.length === 0) {
     nodes.push(multiline(EMPTY_LEFT, EMPTY_TOP, EMPTY_WIDTH, t(Entry.NoRequests), HEADING_FONT));
   }
+  const savings = city.personalSavings ?? 0;
+  giftCosts(savings).forEach((cost, choice) => {
+    nodes.push(place(button(String(cost), () => actions.sendGift?.(choice), { disabled: cost > savings, className: "gift" }), GIFT_LEFT + choice * GIFT_STEP, GIFT_TOP, GIFT_WIDTH, GIFT_HEIGHT));
+  });
   return nodes;
 }

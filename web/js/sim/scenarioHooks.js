@@ -4,13 +4,14 @@
  * Original owners: game/events/EventActions.c (price, demand and wage handlers, EventProcessRequest,
  * EventProcessContaminatedWater), game/scenario/MissionOutcomeLive.c (house goal) and the price table of the save
  * (section resourcePrices: one {buy, sell} int32 pair per resource).
- * Not ported yet: gifts (goods are stored in the storage yards), request dialogs and their accept or refuse
- * answers, city status changes, the building destruction and plague hooks, the trade route limits and the god
+ * Requests run their state machine in requests.js (dispatch, gifts and donations are called from the advisor page).
+ * Not ported yet: the Pharaoh's gift events (GiftEvent.c), chained follow-up events, city status changes, the
+ * building destruction and plague hooks, the trade route limits and the god
  * effects of game/religion/GodCurses.c and GodEffects.c. Those hooks are left undefined, so events.js does nothing.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
-import { isEventDue } from "./events.js";
+import { processRequest } from "./requests.js";
 
 /** Health range of the city rating (percent). */
 const HEALTH_MIN = 0;
@@ -75,8 +76,8 @@ export function createEventTrade(priceSection) {
 }
 
 /**
- * Builds the event hooks of events.js for a city state. A request is announced through state.onEvent("request")
- * when it is due this month; the answer dialog is not ported yet.
+ * Builds the event hooks of events.js for a city state. Each monthly request runs processRequest (requests.js), which
+ * announces it through state.onEvent("request") at its start, reminder, overdue and compliance steps.
  * @returns {Object} the hook table (state.eventHooks); callers pass it the city state through the hook arguments
  */
 export function createEventHooks() {
@@ -86,9 +87,9 @@ export function createEventHooks() {
       const city = st.city;
       city.healthRating = Math.min(HEALTH_MAX, Math.max(HEALTH_MIN, (city.healthRating ?? 0) + delta));
     },
-    /** A request that is due this month is announced to the UI; the event itself is updated by events.js. */
+    /** The monthly request check (requests.js): start, reminder, overdue penalty, refusal, and the announcements. */
     request(st, event) {
-      if (isEventDue(st, event)) st.onEvent?.("request", { event, amount: event.amountRuntimeValue, item: event.itemRuntimeValue });
+      processRequest(st, event);
     },
   };
 }

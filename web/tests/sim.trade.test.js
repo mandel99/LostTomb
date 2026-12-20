@@ -32,20 +32,20 @@ function makeCity({ stock = 0, resource = WHEAT } = {}) {
 }
 
 test("largestYardStock picks the resource with the most goods", () => {
-  const state = makeCity({ stock: 3 });
+  const state = makeCity({ stock: 300 });
   assert.equal(largestYardStock(state, YARD), WHEAT);
   assert.equal(largestYardStock(makeCity(), YARD), 0);
 });
 
 test("a trader buys one load from a stocked yard and the bought counter rises", () => {
-  const state = makeCity({ stock: 3 });
+  const state = makeCity({ stock: 300 });
   stepTraders(state);
   const walker = { x: 0, y: 0 };
   assert.equal(TRADE_HOOKS.yardSearch(state, walker, 0, 0), YARD);
   assert.equal(TRADE_HOOKS.storageCanExport(state, walker, YARD), 1);
   const resource = TRADE_HOOKS.tradeExport(state, walker, YARD);
   assert.equal(resource, WHEAT);
-  assert.equal(state.buildings[YARD].storedAmount, 3 - TRADE_LOAD);
+  assert.equal(state.buildings[YARD].storedAmount, 300 - TRADE_LOAD);
   TRADE_HOOKS.recordBought(state, walker, resource);
   assert.equal(state.tradeStats.bought[WHEAT], 1);
 });
@@ -73,7 +73,7 @@ test("yardSearch returns 0 when no yard has goods or wanted resources", () => {
 });
 
 test("yearlyTrade reports the year's totals and clears the counters", () => {
-  const state = makeCity({ stock: 3 });
+  const state = makeCity({ stock: 300 });
   stepTraders(state);
   TRADE_HOOKS.recordBought(state, {}, WHEAT);
   TRADE_HOOKS.recordBought(state, {}, WHEAT);
@@ -96,4 +96,27 @@ test("stepTraders installs the hooks once and keeps existing ones", () => {
   stepTraders(state);
   assert.equal(state.tradeHooks, custom);
   assert.equal(state.walkerHooks.follow, followLeader);
+});
+
+test("a trade moves one native load of 100 goods", () => {
+  assert.equal(TRADE_LOAD, 100);
+  const state = makeCity({ stock: 100 });
+  assert.equal(TRADE_HOOKS.tradeExport(state, { x: 0, y: 0 }, YARD), WHEAT);
+  assert.equal(state.buildings[YARD].storedAmount, 0);
+});
+
+test("a trader does not take a stock shorter than one load", () => {
+  const state = makeCity({ stock: 99 });
+  assert.equal(TRADE_HOOKS.storageCanExport(state, {}, YARD), 0);
+  assert.equal(TRADE_HOOKS.tradeExport(state, { x: 0, y: 0 }, YARD), 0);
+  assert.equal(state.buildings[YARD].storedAmount, 99);
+});
+
+test("a trader leaves its load only when the whole load fits, and keeps it otherwise", () => {
+  const state = makeCity({ stock: 350 });
+  const walker = { x: 0, y: 0, tradeResource: WHEAT };
+  assert.equal(TRADE_HOOKS.storageCanImport(state, walker, YARD), 0);
+  assert.equal(TRADE_HOOKS.tradeImport(state, walker, YARD), 0);
+  assert.equal(walker.tradeResource, WHEAT);
+  assert.equal(state.buildings[YARD].storedAmount, 350);
 });
