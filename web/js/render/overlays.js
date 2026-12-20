@@ -4,10 +4,12 @@
  * height of a value, the column rules pick the value each overlay shows, and drawOverlay draws the columns in the
  * renderer's walker pass.
  *
- * Not ported yet: the tile overlays (OverlayTiles.c: water, irrigation, fertility, desirability and goods ground
- * images) and the column sprites (the canvas draws bars instead of the game's pictures). Building fields that the
- * city state does not decode yet (fire and damage risk, entertainment and education, god count, the access flags
- * other than physician and mortuary) make their column rule return null, so the overlay shows no column for them.
+ * Tile overlays (OverlayTiles.c, CityGround.c DrawOverlayTile): overlayTileImage returns the flat ground image of a
+ * tile while an overlay is active, or null to keep the normal image. Columns are drawn with the native column
+ * sprites (OverlayColumnDraw.c). Not ported yet: the water and irrigation tiles, the problem edges of multi-tile
+ * buildings, the storage amounts, and the building fields that the city state does not decode (fire and damage
+ * risk, entertainment and education, god count, the access flags other than physician and mortuary). Their column
+ * rule returns null, so the overlay shows no column for them.
  */
 import { scaleValueToPercent } from "../sim/percentage.js";
 
@@ -69,6 +71,48 @@ const TAX_RATE_DIVISOR = 100;
 const FERTILITY_BANDS = Object.freeze([10, 20, 30, 40, 50, 60, 70, 80]);
 /** Desirability thresholds of OverlayDesirabilityHeight. */
 const DESIRABILITY_FLOOR = -10;
+
+/** Image group of the overlay column pictures (spriteTags 372, columnImageBase of WindowsMissionRuntime.c). */
+export const COLUMN_GROUP = 372;
+/** Image groups of the overlay tiles (OverlayTiles.c enum). */
+export const TileGroup = Object.freeze({
+  meadow: 507, problem: 517, desirability: 554, desirabilityHouse: 555, levelShades: 542,
+});
+/** Offset of the house problem pictures after the building ones (OverlayTiles.c, GroupProblem + 4). */
+const HOUSE_PROBLEM_OFFSET = 4;
+/** Column sprite offset from the column picture base (OverlayColumnDraw: the cap is two pictures on). */
+const CAP_OFFSET = 2;
+/** Terrain flags of the tile rules (TerrainFlag, as the renderer reads them). */
+const TILE_FLAG = Object.freeze({ building: 8, garden: 32, road: 64, canal: 256 });
+/** Grid footprint mask: the low nibble holds the part of a multi-tile building (CityGround.c). */
+const FOOTPRINT_MASK = 15;
+/** Royal tombs and Abu Simbel keep their own image under every overlay (CityGround.c SpecialBuilding). */
+const SPECIAL_BUILDINGS = new Set([229, 230, 234, 235, 236]);
+/** Scale of a goods stock into a shade level (OverlayTiles.c: 0.0003125 times -9, truncated). */
+const GOODS_SCALE = 0.0003125;
+const GOODS_LEVEL_SCALE = -9;
+/** Shade level of a house stock of 4 per unit (OverlayTiles.c amount * 4 for houses). */
+const HOUSE_GOODS_FACTOR = 4;
+/** Highest shade level of the goods and desirability pictures. */
+const MAX_SHADE_LEVEL = 9;
+/** Desirability picture levels: values above the floor shift by two, from 70 on the top level. */
+const DESIRABILITY_LEVEL_TOP = 70;
+const DESIRABILITY_SHIFT = 2;
+
+/**
+ * Overlays whose tiles get their own ground image: resource overlays (goods pictures per the resource pair of
+ * CityGround.c DrawOverlayTile: the resource and the house resource, both 0 based), desirability and fertility.
+ * Water and irrigation keep the normal tile.
+ */
+const GOODS_RESOURCES = new Map([
+  [OVERLAYS.Grain, [1, 0]], [OVERLAYS.Chickpeas, [3, 2]], [OVERLAYS.Pomegranates, [6, 5]], [OVERLAYS.Figs, [2, 1]],
+  [OVERLAYS.Meat, [4, 3]], [OVERLAYS.Game, [5, 4]], [OVERLAYS.Pottery, [13, 9]], [OVERLAYS.Jewelry, [19, 11]],
+  [OVERLAYS.Linen, [17, 10]], [OVERLAYS.Beer, [15, 8]],
+]);
+/** Building types of the goods rules (BuildingTypeIds.h): bazaars, granaries, storage yards and rooms. */
+const GoodsBuilding = Object.freeze({
+  bazaars: [70, 190], granaries: [71, 191], storageYards: [72, 193], storageRoom: 73,
+});
 
 /**
  * Column height of a soil fertility byte (OverlayFertilityHeight): zero for no fertility, then one per ten.
@@ -341,50 +385,148 @@ function bazaarColumn(building, context) {
   return { height: Math.trunc(percent / PERCENT_PER_LEVEL), style: OverlayStyle.Service };
 }
 
-/** Canvas fill of each style's column pieces. */
-const STYLE_FILL = Object.freeze({
-  [OverlayStyle.Service]: "rgb(96 150 220)",
-  [OverlayStyle.Risk]: "rgb(214 92 60)",
-  [OverlayStyle.Water]: "rgb(60 170 200)",
-});
-/** Canvas size of a column piece in pixels. */
-const PIECE_WIDTH = 8;
-const PIECE_HEIGHT = 8;
+/**
+ * Shade picture of a level 0 to 9 (OverlayTiles.c GroupLevelShades plus the level).
+ * @param {{groupRuntimeId?: (group: number) => number | null}} renderer city renderer
+ * @param {number} level shade level
+ * @returns {number | null} runtime image id, or null while the group is not loaded
+ */
+function shadeImage(renderer, level) {
+  const base = renderer.groupRuntimeId?.(TileGroup.levelShades) ?? null;
+  return base === null ? null : base + level;
+}
 
 /**
- * Draws one column above the tile centre `(x, y)` with canvas rectangles (the native draws the game's pictures).
- * @param {CanvasRenderingContext2D} ctx canvas context
- * @param {number} x tile centre x in pixels
- * @param {number} y tile centre y in pixels
+ * Shade level of a goods stock (OverlayDrawGoodsGround): four minus the truncated stock scaled by -9, capped at 9.
+ * @param {number} amount stock amount
+ * @returns {number} level 0 to 9
+ */
+export function goodsShadeLevel(amount) {
+  return Math.min(MAX_SHADE_LEVEL, 4 - Math.trunc(amount * GOODS_SCALE * GOODS_LEVEL_SCALE));
+}
+
+/**
+ * Shade level a building shows under a goods overlay (OverlayDrawGoodsGround): bazaars count the house resource,
+ * granaries the resource, houses four times their stock of the house resource, and other non-house buildings
+ * show level 0. Storage yards and rooms show no stock yet, so they read as an empty stock.
+ * @param {Object} building building record
+ * @param {number} resource goods resource
+ * @param {number} houseResource house inventory index
+ * @returns {number} shade level 0 to 9
+ */
+export function goodsBuildingLevel(building, resource, houseResource) {
+  const type = building.buildingType;
+  if (GoodsBuilding.bazaars.includes(type)) return goodsShadeLevel(building.resourceStock?.[houseResource] ?? 0);
+  if (GoodsBuilding.granaries.includes(type)) return goodsShadeLevel(building.resourceStock?.[resource] ?? 0);
+  if (GoodsBuilding.storageYards.includes(type) || type === GoodsBuilding.storageRoom) return goodsShadeLevel(0);
+  if (building.houseSize === 0) return 0;
+  return goodsShadeLevel((building.houseInventory?.[houseResource] ?? 0) * HOUSE_GOODS_FACTOR);
+}
+
+/**
+ * Flat ground image of a building tile under a goods overlay; roads, canals and open ground keep their image.
+ * @param {Object} renderer city renderer
+ * @param {number[]} pair resource and house resource of the overlay
+ * @param {number} terrain terrain flags of the tile
+ * @param {Object | undefined} building building record of the tile, when it has one
+ * @returns {number | null} runtime image id or null
+ */
+function goodsTile(renderer, pair, terrain, building) {
+  if ((terrain & TILE_FLAG.building) === 0 || building === undefined) return null;
+  return shadeImage(renderer, goodsBuildingLevel(building, pair[0], pair[1]));
+}
+
+/**
+ * Overlay tile image of one grid cell, or null to keep the normal tile (CityGround.c DrawOverlayTile). Desirability
+ * and fertility shade the ground; goods overlays shade the buildings; every other overlay shows the building
+ * tiles (not roads or canals) as the flat problem picture of their building kind (OverlayDrawBuildingProblems).
+ * The multi-tile parts keep their image, because their edges are not ported yet.
+ * @param {{groupRuntimeId?: (group: number) => number | null, terrain?: number[], buildingIds?: number[],
+ *   footprints?: number[]}} renderer city renderer (its grids and groupRuntimeId)
+ * @param {{buildings?: Array<Object>, grids?: {fertility?: number[], desirability?: number[]}}} state city state
+ * @param {number} overlayId OVERLAYS value of the active overlay
+ * @param {number} gridOffset grid index of the tile
+ * @returns {number | null} runtime image id to draw instead of the tile's own image, or null
+ */
+export function overlayTileImage(renderer, state, overlayId, gridOffset) {
+  if (overlayId === OVERLAYS.None || overlayId === OVERLAYS.Water || overlayId === OVERLAYS.HideCliffs) return null;
+  const terrain = renderer.terrain?.[gridOffset] ?? 0;
+  const buildingId = renderer.buildingIds?.[gridOffset] ?? 0;
+  const building = buildingId > 0 ? state?.buildings?.[buildingId] : undefined;
+  if (building !== undefined && SPECIAL_BUILDINGS.has(building.buildingType)) return null;
+  const pair = GOODS_RESOURCES.get(overlayId);
+  if (pair) return goodsTile(renderer, pair, terrain, building);
+  if (overlayId === OVERLAYS.Fertility) {
+    const value = state?.grids?.fertility?.[gridOffset] ?? 0;
+    return value === 0 ? null : shadeImage(renderer, fertilityHeight(value));
+  }
+  if (overlayId === OVERLAYS.Desirability) {
+    const value = state?.grids?.desirability?.[gridOffset];
+    if (value === undefined || (terrain & (TILE_FLAG.road | TILE_FLAG.canal)) !== 0) return null;
+    const ground = (terrain & (TILE_FLAG.building | TILE_FLAG.garden)) !== 0;
+    if (!ground && value === 0) return null;
+    const group = building !== undefined && building.houseSize !== 0 ? TileGroup.desirabilityHouse : TileGroup.desirability;
+    const level = value > DESIRABILITY_FLOOR - 1 ? (value < DESIRABILITY_LEVEL_TOP ? Math.trunc(value / 10) + DESIRABILITY_SHIFT : MAX_SHADE_LEVEL) : 0;
+    const base = renderer.groupRuntimeId?.(group) ?? null;
+    return base === null ? null : base + level;
+  }
+  if ((terrain & TILE_FLAG.building) === 0 || (terrain & (TILE_FLAG.road | TILE_FLAG.canal)) !== 0) return null;
+  if (building === undefined || ((renderer.footprints?.[gridOffset] ?? 0) & FOOTPRINT_MASK) !== 0) return null;
+  const base = renderer.groupRuntimeId?.(TileGroup.problem) ?? null;
+  return base === null ? null : base + (building.houseSize !== 0 ? HOUSE_PROBLEM_OFFSET : 0);
+}
+
+/**
+ * Draws one column above the tile centre `(x, y)` with the native column pictures (OverlayColumnDraw): a cap on
+ * the building, a base picture at the top of the stack and one middle picture per level below it. The picture
+ * set is the style's offset from `columnBase`.
+ * @param {{drawRuntimeImage: (imageId: number, x: number, y: number) => void, imageHeight: (imageId: number) => number}} renderer
+ *   city renderer that draws a runtime image with its origin at (x, y)
+ * @param {number} x tile centre x in backing-store pixels
+ * @param {number} y tile centre y in backing-store pixels
  * @param {number} height column height
  * @param {number} style OverlayStyle value
+ * @param {number} columnBase runtime image id of the first column picture (COLUMN_GROUP)
  * @returns {void}
  */
-export function drawColumn(ctx, x, y, height, style) {
-  ctx.fillStyle = STYLE_FILL[style] ?? STYLE_FILL[OverlayStyle.Service];
-  for (const piece of columnPieces(height)) {
-    ctx.fillRect(Math.round(x + piece.dx), Math.round(y + piece.dy), PIECE_WIDTH, PIECE_HEIGHT);
+export function drawColumn(renderer, x, y, height, style, columnBase) {
+  const level = Math.min(height, COLUMN_MAX_HEIGHT);
+  const image = columnBase + columnSpriteOffset(level, style);
+  renderer.drawRuntimeImage(image + CAP_OFFSET, x + 9, y - 8);
+  if (level === 0) return;
+  const topHeight = renderer.imageHeight(image);
+  if (level === 1) {
+    renderer.drawRuntimeImage(image, x + 5, y - topHeight + 5);
+    return;
+  }
+  renderer.drawRuntimeImage(image, x + 5, y - level * COLUMN_STEP_PIXELS - topHeight + 15);
+  for (let step = 0; step < level - 1; step++) {
+    renderer.drawRuntimeImage(image + 1, x + 17, y - 5 - step * COLUMN_STEP_PIXELS);
   }
 }
 
 /**
  * Draws the column overlay `overlayId` for every house and building of the city state. It matches the walker
  * pass hook of the city renderer: `renderer.walkerPass = (ctx, r) => drawOverlay(ctx, r, state, id, options)`.
- * Overlays without columns (the tile overlays) draw nothing here.
- * @param {CanvasRenderingContext2D} ctx canvas context of the city renderer
- * @param {{tileCentre: (x: number, y: number) => {sx: number, sy: number}}} renderer city renderer
+ * Overlays without columns (the tile overlays) draw nothing here. The column pictures come from COLUMN_GROUP,
+ * or from `context.columnBase` when the caller has already resolved it.
+ * @param {CanvasRenderingContext2D} ctx canvas context of the city renderer (unused: the renderer draws the sprites)
+ * @param {{tileCentre: (x: number, y: number) => {sx: number, sy: number}, groupRuntimeId: (group: number) => number | null,
+ *   drawRuntimeImage: Function, imageHeight: Function}} renderer city renderer
  * @param {{buildings: Array<Object>}} state city state from createCityState
  * @param {number} overlayId OVERLAYS value
- * @param {Object} [context] lookups passed to the column rules (houseModels, canProduce, canImport)
+ * @param {Object} [context] lookups passed to the column rules (houseModels, canProduce, canImport) and columnBase
  * @returns {void}
  */
 export function drawOverlay(ctx, renderer, state, overlayId, context = {}) {
   if (overlayId === OVERLAYS.None) return;
+  const columnBase = context.columnBase ?? renderer.groupRuntimeId(COLUMN_GROUP);
+  if (columnBase === null || columnBase === undefined) return;
   for (const building of state?.buildings ?? []) {
     if (building.state !== BUILDING_IN_USE) continue;
     const column = columnFor(overlayId, building, context);
     if (!column) continue;
     const centre = renderer.tileCentre(building.gridOffset % GRID_COLUMNS, Math.trunc(building.gridOffset / GRID_COLUMNS));
-    drawColumn(ctx, centre.sx, centre.sy, column.height, column.style);
+    drawColumn(renderer, centre.sx, centre.sy, column.height, column.style, columnBase);
   }
 }

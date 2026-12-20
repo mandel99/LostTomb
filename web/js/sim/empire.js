@@ -2,11 +2,12 @@
  * Empire data of a saved game: the object table (cities, labels, ornaments, invasion points), the trade
  * routes with their rebuilt path samples, and the per-route trade limit and traded tables.
  * Sections come from parseSaveGame (js/assets/saveFile.js): empireObjects, empireRoutes, tradeLimits,
- * tradeAmounts. Field offsets are the saved record layout (EmpireObjectRecord stores 76 bytes per object).
+ * tradeAmounts, empireScrollX/Y and selectedEmpireObject. Field offsets are the saved record layout
+ * (EmpireObjectRecord stores 98 bytes per object).
  */
 
 /** Saved object record: its size and the number of object slots in the table. */
-export const OBJECT_BYTES = 76;
+export const OBJECT_BYTES = 98;
 export const OBJECT_CAPACITY = 200;
 /** Saved route record: its size and the number of routes. */
 export const ROUTE_BYTES = 324;
@@ -15,6 +16,8 @@ export const ROUTE_CAPACITY = 50;
 export const TRADE_TABLE_BYTES = 144;
 export const TRADE_TABLE_CAPACITY = 20;
 export const RESOURCE_COUNT = 36;
+/** Credit limit below which the native editor refuses a route payment (EditorRequestCityPayment). */
+export const TREASURY_REFUSAL = -5000;
 /** Slots of sold and bought resource codes in an object record. */
 const SOLD_SLOTS = 14;
 const BOUGHT_SLOTS = 8;
@@ -258,15 +261,52 @@ export function raTradeValues(state) {
 
 /**
  * Reads the empire data from a parsed save. Missing sections give empty tables.
+ * `scroll` is the saved map offset and `selected` the selected object's index (-1 when none or not a city);
+ * the saved selection is 1-based, as the native window reads it.
  * @param {{sections: object}} parsed parsed save (parseSaveGame result)
- * @returns {{objects: object[], routes: object[], limits: number[][], traded: number[][]}} empire data
+ * @returns {{objects: object[], routes: object[], limits: number[][], traded: number[][],
+ *   scroll: {x: number, y: number}, selected: number}} empire data
  */
 export function readEmpire(parsed) {
   const sections = parsed?.sections ?? {};
+  const objects = sections.empireObjects ? decodeEmpireObjects(sections.empireObjects.data) : [];
+  const picked = sectionInt32(sections, "selectedEmpireObject") - 1;
+  const selectedCity = objects[picked];
   return {
-    objects: sections.empireObjects ? decodeEmpireObjects(sections.empireObjects.data) : [],
+    objects,
     routes: sections.empireRoutes ? decodeEmpireRoutes(sections.empireRoutes.data) : [],
     limits: sections.tradeLimits ? decodeTradeTable(sections.tradeLimits.data) : [],
     traded: sections.tradeAmounts ? decodeTradeTable(sections.tradeAmounts.data) : [],
+    scroll: { x: sectionInt32(sections, "empireScrollX"), y: sectionInt32(sections, "empireScrollY") },
+    selected: selectedCity?.kind === EmpireObjectKind.City ? picked : -1,
   };
+}
+
+/**
+ * Reads the first little-endian int32 of a one-value section.
+ * @param {object} sections parsed sections
+ * @param {string} name section name
+ * @returns {number} the stored value, or 0 when the section is missing
+ */
+function sectionInt32(sections, name) {
+  const section = sections[name];
+  if (!section || section.data.byteLength < 4) return 0;
+  return new DataView(section.data.buffer, section.data.byteOffset, section.data.byteLength).getInt32(0, true);
+}
+
+/**
+ * Opens the trade route of a trading city: its cost is paid from the city treasury and the city is marked
+ * open (EditorConfirmCityPayment). Nothing changes when the city is not a closed trading city or the
+ * treasury is at or below the refusal limit (EditorRequestCityPayment).
+ * @param {{city: {treasury: number}, onEvent?: Function}} state city state
+ * @param {object|undefined} city decoded city object
+ * @returns {boolean} true when the route was opened
+ */
+export function openTradeRoute(state, city) {
+  if (!state?.city || !city || city.kind !== EmpireObjectKind.City || city.isOpen) return false;
+  if (!isTradingCity(city.cityType) || state.city.treasury <= TREASURY_REFUSAL) return false;
+  state.city.treasury -= city.costToOpen;
+  city.isOpen = true;
+  state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
+  return true;
 }

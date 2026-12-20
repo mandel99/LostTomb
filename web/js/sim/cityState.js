@@ -142,6 +142,8 @@ export const CityField = Object.freeze({
   godDisplayedMoods: { offset: 17306, type: ValueType.I8, count: 5 },
   godWrathBolts: { offset: 17316, type: ValueType.I8, count: 5 },
   godHappyAnkhs: { offset: 18454, type: ValueType.I8, count: 5 },
+  /** Months of the low-mood delay: 20 while a displayed mood is below 30, then counted down (cityPhases.js). */
+  godLowMoodDelay: { offset: 17880, type: ValueType.I32 },
   godMonthsSinceFestival: { offset: 17376, type: ValueType.I32, count: 5 },
   angriestGod: { offset: 17416, type: ValueType.I32 },
   religionDemand: { offset: 17440, type: ValueType.I32 },
@@ -200,9 +202,14 @@ export const CityField = Object.freeze({
 
 /** BuildingRecord fields used by the port. */
 export const BuildingField = Object.freeze({
+  /** Signed serial of the building; -1 marks an unclaimed tomb for the robbers (cityPhases.js). */
+  serialNumber: { offset: 22, type: ValueType.I16 },
+  /** Money value of a non-house building, refreshed each tick (stepMoneyValues). */
+  moneyValue: { offset: 184, type: ValueType.U32 },
   state: { offset: 0, type: ValueType.U8 },
   player: { offset: 1, type: ValueType.U8 },
   size: { offset: 3, type: ValueType.U8 },
+  houseIsMerged: { offset: 4, type: ValueType.U8 },
   houseSize: { offset: 5, type: ValueType.U8 },
   x: { offset: 6, type: ValueType.I16 },
   y: { offset: 8, type: ValueType.I16 },
@@ -235,6 +242,33 @@ export const BuildingField = Object.freeze({
   housePhysicianAccess: { offset: 110, type: ValueType.U8 },
   houseDiseaseState: { offset: 135, type: ValueType.U8 },
   houseDiseaseCountdown: { offset: 240, type: ValueType.I32 },
+  /* Houses: service access levels (BuildingRecord union at the house access block, offsets from building/BuildingRecord.h). */
+  houseBoothAccess: { offset: 108, type: ValueType.U8 },
+  houseBandstandAccess: { offset: 109, type: ValueType.U8 },
+  houseCourthouseAccess: { offset: 112, type: ValueType.U8 },
+  houseSenetAccess: { offset: 113, type: ValueType.U8 },
+  houseSchoolAccess: { offset: 114, type: ValueType.U8 },
+  houseLibraryAccess: { offset: 115, type: ValueType.U8 },
+  houseDentistAccess: { offset: 117, type: ValueType.U8 },
+  houseApothecaryAccess: { offset: 118, type: ValueType.U8 },
+  houseWaterService: { offset: 119, type: ValueType.U8 },
+  houseGodAccess: { offset: 121, type: ValueType.U8, count: 5 },
+  houseNoSpaceToExpand: { offset: 126, type: ValueType.U8 },
+  houseEntertainment: { offset: 128, type: ValueType.I8 },
+  houseEducationLevel: { offset: 129, type: ValueType.U8 },
+  houseHealthLevel: { offset: 130, type: ValueType.U8 },
+  houseGodCount: { offset: 131, type: ValueType.I8 },
+  houseDevolveDelay: { offset: 132, type: ValueType.U8 },
+  houseZooAccess: { offset: 134, type: ValueType.U8 },
+  /* Houses: goods stock in the house union (beer, pottery, linen, jewelry) and the water and well flags of a house. */
+  houseBeer: { offset: 100, type: ValueType.I16 },
+  housePottery: { offset: 102, type: ValueType.I16 },
+  houseLinen: { offset: 104, type: ValueType.I16 },
+  houseJewelry: { offset: 106, type: ValueType.I16 },
+  waterAccessState: { offset: 53, type: ValueType.U8 },
+  /* Patrol cycle of a temple: the facing of its next priest patrol target (WalkerPatrolSetTarget). */
+  walkerRoamDirection: { offset: 52, type: ValueType.U8 },
+  hasWellAccess: { offset: 63, type: ValueType.U8 },
   /* Stock: house inventory and house food (12 and 8 WORD slots), granary food and granary stock (9 and 36 WORDs). */
   houseInventory: { offset: 84, type: ValueType.I16, count: 12 },
   houseFood: { offset: 84, type: ValueType.I16, count: 8 },
@@ -465,6 +499,20 @@ export function createCityState(parsed) {
     houseTaxMultipliers: [],
     /** Optional listener: state.onEvent?.(name, data) for newDay, newMonth, newYear and treasuryChanged. */
     onEvent: null,
+    /** Tick flag of the native global cleared by stepFlagReset (cityPhases.js). */
+    unusedTickFlag: 0,
+    /** Maintenance counters reset by stepResetCounters (cityPhases.js): first..fourth. */
+    maintenanceCounters: { first: 0, second: 0, third: 0, fourth: 0 },
+    /** Ticks counted by the criminal check; the check runs every tenth tick (stepCriminals). */
+    criminalTick: 0,
+    /** Host hooks of the gods mood step (cityPhases.js stepGodsMood); null leaves the step off. */
+    godConfig: null,
+    /** Host hooks and scenario inputs of the criminal check (stepCriminals); null leaves the step off. */
+    criminalConfig: null,
+    /** Host hook of the money values step (moneyValueForBuilding(state, id)); null leaves the step off. */
+    moneyConfig: null,
+    /** Highest building id in use, the scan bound of the phases; defaults to the table end when absent. */
+    highestBuildingId: undefined,
   };
   Object.defineProperty(state, "city", {
     /** @returns {Object} the active player's city record */

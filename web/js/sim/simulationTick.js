@@ -18,14 +18,26 @@ import {
 import { runSentimentStep } from "./sentiment.js";
 import { runHealthStep } from "./health.js";
 import { runFoodStep, runGranarySupplyStep, runHouseFoodStep } from "./food.js";
-import { updateWalkers } from "./walkers.js";
+import { updateWalkers, registerWalkerUpdate } from "./walkers.js";
+import * as migration from "./migration.js";
+import { CARGO_WALKER_UPDATES } from "./cargoWalkers.js";
+import { updateImmigrant, updateEmigrant, updateHomeless } from "./migrantWalkers.js";
 import { spawnWalkers } from "./walkerSpawn.js";
-import { evolveHouses, decayHouseCulture } from "./houseEvolve.js";
+import { evolveHouses, decayHouseCulture, calculateHouseCulture, updateBuildingDesirability } from "./houseEvolve.js";
+import { updateDesirabilityGrid } from "./desirability.js";
+import { countActiveBuildings, updateVenueCoverage } from "./cultureCoverage.js";
 import { updateFlood } from "./flood.js";
 import { updateFarms } from "./farms.js";
 import { updateIndustry } from "./industry.js";
 import { updateDisease } from "./disease.js";
 import { updateFire, updateBurningRuins } from "./fire.js";
+import { stepLifecycle as runLifecycle } from "./lifecycle.js";
+import * as cityPhases from "./cityPhases.js";
+
+registerWalkerUpdate(migration.MigrantWalkerType.immigrant, updateImmigrant);
+registerWalkerUpdate(migration.MigrantWalkerType.emigrant, updateEmigrant);
+registerWalkerUpdate(migration.MigrantWalkerType.homeless, updateHomeless);
+for (const [type, update] of Object.entries(CARGO_WALKER_UPDATES)) registerWalkerUpdate(Number(type), update);
 
 export { SALARY_TREASURY_FLOOR, payMonthlyWages, payMonthlySalary } from "./finance.js";
 /** Months that set the city state word (DayTick: months 0 and 6). */
@@ -54,8 +66,8 @@ function checkCityVictory(state) { void state; }
 
 /* ---- Tick phase steps (TickStep enum, game/simulation/TickPhases.h) ---- */
 
-/** TODO: port TickStepGodsMood / GodsMoodStep (game/religion, phase 1). */
-function stepGodsMood(state) { void state; }
+/** TickStepGodsMood / GodsMoodStep (game/religion, phase 1); cityPhases.js. */
+function stepGodsMood(state) { cityPhases.stepGodsMood(state); }
 /** TODO: port TickStepExportKeep (phase 2). */
 function stepExportKeep(state) { void state; }
 /** TODO: port TickStepDebtBailout (game/city/DebtBailout.c, phase 4). */
@@ -69,8 +81,8 @@ function stepRoadNetworks(state) { void state; }
  * @param {Object} state city state
  */
 function stepGranarySupply(state) { runGranarySupplyStep(state); }
-/** TODO: port TickStepFlagReset (phase 9). */
-function stepFlagReset(state) { void state; }
+/** TickStepFlagReset (phase 9); cityPhases.js. */
+function stepFlagReset(state) { cityPhases.stepFlagReset(state); }
 /** TODO: port TickStepHighestIds (phase 10). */
 function stepHighestIds(state) { void state; }
 
@@ -87,8 +99,8 @@ function stepPopulationCensus(state) {
   if (city.highestPopulation < total) city.highestPopulation = total;
 }
 
-/** TODO: port TickStepHousesCovered (phase 12). */
-function stepHousesCovered(state) { void state; }
+/** TickStepHousesCovered (phase 12); cityPhases.js. */
+function stepHousesCovered(state) { cityPhases.stepHousesCovered(state); }
 /** TODO: port TickStepWarehouseStock (phase 16). */
 function stepWarehouseStock(state) { void state; }
 /**
@@ -106,12 +118,12 @@ function stepProduction(state) { updateIndustry(state); }
 function stepVegetation(state) { void state; }
 /** TODO: port TickStepKingdomAccess (phase 21). */
 function stepKingdomAccess(state) { void state; }
-/** TODO: port TickStepHousingCapacity (phase 22). */
-function stepHousingCapacity(state) { void state; }
-/** TODO: port TickStepMigration (phase 23). */
-function stepMigration(state) { void state; }
-/** TODO: port TickStepOvercrowding (phase 24). */
-function stepOvercrowding(state) { void state; }
+/** TickStepHousingCapacity (phase 22); migration.js. */
+function stepHousingCapacity(state) { migration.stepHousingCapacity(state); }
+/** TickStepMigration (phase 23); migration.js. */
+function stepMigration(state) { migration.stepMigration(state); }
+/** TickStepOvercrowding (phase 24); migration.js. */
+function stepOvercrowding(state) { migration.stepOvercrowding(state); }
 /**
  * Phase 25: worker demand per category (Labor.c). Port in labor.js.
  * @param {Object} state city state
@@ -145,36 +157,38 @@ function stepWalkerGeneration(state) {
 function stepTraders(state) { void state; }
 /** TODO: port TickStepMonuments (phase 32). */
 function stepMonuments(state) { void state; }
-/** TODO: port TickStepBuildingCounts (phase 33). */
-function stepBuildingCounts(state) { void state; }
-/** TODO: port TickStepServiceCoverage (phase 33). */
-function stepServiceCoverage(state) { void state; }
-/** TODO: port TickStepMoneyValues (phase 34). */
-function stepMoneyValues(state) { void state; }
+/** Active building counts of the venues and houses (TickStepBuildingCounts, phase 33; partial, see cultureCoverage.js). */
+function stepBuildingCounts(state) { countActiveBuildings(state); }
+/** Venue coverage percentages (TickStepServiceCoverage, phase 33; entertainment part, see cultureCoverage.js). */
+function stepServiceCoverage(state) { updateVenueCoverage(state); }
+/** TickStepMoneyValues (phase 34); cityPhases.js. */
+function stepMoneyValues(state) { cityPhases.stepMoneyValues(state); }
 /** House culture decay (TickStepCultureDecay, phase 35); the temple god bonus branch is still TODO. */
 function stepCultureDecay(state) { decayHouseCulture(state); }
-/** TODO: port TickStepHouseCulture (phase 36). */
-function stepHouseCulture(state) { void state; }
-/** TODO: port TickStepDesirabilityBuildings and TickStepDesirabilityTerrain (phase 37). */
-function stepDesirability(state) { void state; }
-/** TODO: port TickStepBuildingDesirability (phase 38). */
-function stepBuildingDesirability(state) { void state; }
+/** House culture access (TickStepHouseCulture, phase 36): entertainment, education, health and god counts. */
+function stepHouseCulture(state) { calculateHouseCulture(state, state.venueCoverage ?? []); }
+/** Desirability grid from the buildings and the terrain (TickStepDesirabilityBuildings and Terrain, phase 37; desirability.js). */
+function stepDesirability(state) { updateDesirabilityGrid(state); }
+/** Desirability of every building from the grid and the elevation (TickStepBuildingDesirability, phase 38). */
+function stepBuildingDesirability(state) {
+  updateBuildingDesirability(state, { desirability: state.desirabilityGrid ?? [], elevation: state.elevationGrid ?? [] });
+}
 /** House evolution (TickStepHouseEvolve, phase 39; houseEvolve.js). */
 function stepHouseEvolve(state) { if (state.grids) evolveHouses(state, state.evolveContext ?? {}); }
-/** TODO: port TickStepLifecycle (phase 40). */
-function stepLifecycle(state) { void state; }
+/** Removal of deleted buildings and rubble (TickStepLifecycle, phase 40; lifecycle.js). */
+function stepLifecycle(state) { if (state.grids) runLifecycle(state, state.lifecycleContext ?? null); }
 /** Burning ruins (TickStepBurningRuins, phase 43; fire.js). */
 function stepBurningRuins(state) { if (state.rng) updateBurningRuins(state); }
 /** Fire and collapse risk (TickStepFireDamage, phase 44; fire.js). */
 function stepFireDamage(state) { if (state.rng && state.grids?.random) updateFire(state); }
-/** TODO: port TickStepCriminals (phase 45). */
-function stepCriminals(state) { void state; }
+/** TickStepCriminals (phase 45); cityPhases.js. */
+function stepCriminals(state) { cityPhases.stepCriminals(state); }
 /** TODO: port TickStepServiceDecay (phase 45). */
 function stepServiceDecay(state) { void state; }
-/** TODO: port TickStepResetCounters (phase 47). */
-function stepResetCounters(state) { void state; }
-/** TODO: port TickStepTaxCollectorDecay (phase 48). */
-function stepTaxCollectorDecay(state) { void state; }
+/** TickStepResetCounters (phase 47); cityPhases.js. */
+function stepResetCounters(state) { cityPhases.stepResetCounters(state); }
+/** TickStepTaxCollectorDecay (phase 48); cityPhases.js. */
+function stepTaxCollectorDecay(state) { cityPhases.stepTaxCollectorDecay(state); }
 /** TODO: port TickStepEntertainment (phase 49). */
 function stepEntertainment(state) { void state; }
 /** TODO: port TickStepPyramids (game/monuments, runs while the pyramid is active). */

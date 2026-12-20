@@ -299,6 +299,12 @@ export class CityRenderer {
     this.onImageReady = null;
     /** Optional hook `(ctx, renderer) => void` that draws walkers after the buildings. */
     this.walkerPass = null;
+    /**
+     * Optional hook `(renderer, gridOffset) => imageId | null` (overlays.js overlayTileImage, bound to the active
+     * overlay and city state by the owner). A returned image replaces the ground tile and hides the building top;
+     * null keeps the normal tile. Unset, the passes draw as before.
+     */
+    this.overlayTile = null;
     this.images = null;
     this.buildingIds = null;
     this.footprints = null;
@@ -434,6 +440,39 @@ export class CityRenderer {
   }
 
   /**
+   * Runtime image id of the first image of a native image group, or null while the group is not loaded.
+   * @param {number} group native image group (tag)
+   * @returns {number | null} runtime image id
+   */
+  groupRuntimeId(group) {
+    return this.#groupRuntimeId(group);
+  }
+
+  /**
+   * Height in pixels of a runtime image, or 0 while it is not loaded.
+   * @param {number} imageId runtime image id
+   * @returns {number} height in pixels
+   */
+  imageHeight(imageId) {
+    return this.#bitmap(imageId, SG3_LAYER.full)?.height ?? 0;
+  }
+
+  /**
+   * Draws a runtime image with its origin at (x, y) in backing-store pixels, as the native ImageDraw does: the
+   * image's own sprite offset is taken off. Nothing is drawn while the image is not loaded.
+   * @param {number} imageId runtime image id
+   * @param {number} x origin x in backing-store pixels
+   * @param {number} y origin y in backing-store pixels
+   * @returns {void}
+   */
+  drawRuntimeImage(imageId, x, y) {
+    const record = this.#record(imageId);
+    const bitmap = this.#bitmap(imageId, SG3_LAYER.full);
+    if (!record || !bitmap) return;
+    this.ctx.drawImage(bitmap, Math.round(x - record.offsetX), Math.round(y - record.offsetY));
+  }
+
+  /**
    * Returns the four canvas corners as fractional map tiles, for outlining the view on the minimap.
    * @returns {Array<{x: number, y: number}>} corners in top-left, top-right, bottom-right, bottom-left order
    */
@@ -498,8 +537,12 @@ export class CityRenderer {
           continue;
         }
         if ((this.edges[index] & DRAW_TILE_FLAG) === 0) continue;
-        if (pass === PassKind.ground) this.#drawGround(index, sx, sy, advance);
-        else {
+        // The overlay hook (see the overlayTile field) replaces the ground and hides the building top.
+        const overlayImage = this.overlayTile?.(this, index) ?? null;
+        if (pass === PassKind.ground) {
+          if (overlayImage !== null) this.#drawTile(index, sx, sy, SG3_LAYER.body, overlayImage);
+          else this.#drawGround(index, sx, sy, advance);
+        } else if (overlayImage === null) {
           this.#drawTile(index, sx, sy, SG3_LAYER.top, this.images[index]);
           this.#drawAnimation(index, sx, sy);
         }

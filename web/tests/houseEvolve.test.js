@@ -197,14 +197,14 @@ test("culture computes the base entertainment from venue coverage and the access
   assert.equal(b.houseHealthLevel, 1);
 });
 
-test("desirability reads the tile, then the elevation step on top of the base byte", () => {
-  const b = house(1, BuildingType.HouseCrudeHut, 7, 7, { houseDesirabilityByte: 5 });
+test("desirability reads the tile, then the elevation step on the tile value (native shared byte)", () => {
+  const b = house(1, BuildingType.HouseCrudeHut, 7, 7, { houseDesirability: 5 });
   const desirability = new Array(CELLS).fill(0);
   const elevation = new Array(CELLS).fill(0);
   desirability[b.gridOffset] = 20;
   elevation[b.gridOffset] = 2;
   updateBuildingDesirability(stateOf([b]), { desirability, elevation });
-  assert.equal(b.houseDesirability, 5 + 12);
+  assert.equal(b.houseDesirability, 20 + 12);
 });
 
 test("goods consumption takes the daily share from the house stock", () => {

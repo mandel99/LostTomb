@@ -35,6 +35,7 @@ export const SpawnWalkerType = Object.freeze({
   musician: 16,
   dancer: 17,
   senetPlayer: 18,
+  priest: 27,
   dentist: 31,
   physician: 32,
   herbalist: 33,
@@ -53,6 +54,15 @@ const FAST_TICKS = Object.freeze([3, 7, 15, 29, 44]);
 const MIDDLE_TICKS = Object.freeze([5, 10, 20, 35, 60]);
 const VERY_SLOW_TICKS = Object.freeze([7, 15, 30, 60, 90]);
 const IMMEDIATE_TICKS = Object.freeze([0, 1, 3, 7, 15]);
+/** Delay table of the temple priests (native SpawnPriest ticks). */
+const PRIEST_TICKS = Object.freeze([3, 7, 10, 15, 20]);
+/** Temple types that send a priest (native SpawnPriest dispatch, WalkerGenerationLive.c). */
+const TEMPLE_TYPES = Object.freeze([
+  BuildingType.TempleOsiris, BuildingType.TempleRa, BuildingType.TemplePtah, BuildingType.TempleSeth,
+  BuildingType.TempleBast, BuildingType.TempleComplexOsiris, BuildingType.TempleComplexRa,
+  BuildingType.TempleComplexPtah, BuildingType.TempleComplexSeth, BuildingType.TempleComplexBast,
+  BuildingType.TempleGod5, BuildingType.TempleComplexGod5,
+]);
 
 /**
  * Generic service spawns by building type (GenericService cases of WalkerGenerationLive.c Pass): the walker type,
@@ -73,6 +83,10 @@ export const GENERIC_SERVICE_SPAWNS = new Map([
   [BuildingType.Dentist, { type: SpawnWalkerType.dentist, ticks: FAST_TICKS, checkSlot: true, action: ACTION_CLINIC, patrol: true }],
   [BuildingType.Apothecary, { type: SpawnWalkerType.herbalist, ticks: FAST_TICKS, checkSlot: true, action: ACTION_CLINIC, patrol: true }],
 ]);
+/* Temples spawn a priest from their head part only (SpawnPriest returns for the parts with a previous part). */
+for (const type of TEMPLE_TYPES) {
+  GENERIC_SERVICE_SPAWNS.set(type, { type: SpawnWalkerType.priest, ticks: PRIEST_TICKS, checkSlot: true, action: ACTION_CLINIC, patrol: true, headOnly: true });
+}
 
 /**
  * Delay band of a laborer share (native Interval): -1 when the share is below 1 percent, else the delay of the band.
@@ -120,9 +134,10 @@ export function spawnDelayPassed(state, building, ticks) {
  * (an approximation of the native MapHasRoadAccess ring search).
  * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
  * @param {{x: number, y: number, size: number}} building building footprint fields
+ * @param {number} [origin=0] grid index of map tile (0, 0); tile coordinates are map relative
  * @returns {{x: number, y: number} | null} the road tile, or null when no road is near
  */
-export function findRoadAccess(grids, building) {
+export function findRoadAccess(grids, building, origin = 0) {
   const size = Math.max(1, building.size | 0);
   for (let ring = 1; ring <= ROAD_ACCESS_RADIUS; ring += 1) {
     for (let y = building.y - ring; y < building.y + size + ring; y += 1) {
@@ -130,7 +145,7 @@ export function findRoadAccess(grids, building) {
         const onRing = x === building.x - ring || x === building.x + size - 1 + ring
           || y === building.y - ring || y === building.y + size - 1 + ring;
         if (!onRing || x < 0 || y < 0 || x >= GRID_SIZE || y >= GRID_SIZE) continue;
-        if (isRoadTile(grids, y * GRID_SIZE + x)) return { x, y };
+        if (isRoadTile(grids, origin + y * GRID_SIZE + x)) return { x, y };
       }
     }
   }
@@ -177,7 +192,7 @@ export function createWalkerRecord(state, fields) {
       y: fields.y,
       previousX: fields.x,
       previousY: fields.y,
-      gridOffset: fields.y * GRID_SIZE + fields.x,
+      gridOffset: (state.mapOrigin ?? 0) + fields.y * GRID_SIZE + fields.x,
       direction: fields.direction,
       previousDirection: fields.direction,
       maxRoamLength: fields.maxRoamLength,
@@ -189,6 +204,62 @@ export function createWalkerRecord(state, fields) {
 }
 
 /**
+ * Finds the nearest road tile in the rings from minRing to maxRing around a tile, clipped to the map (native
+ * MapRoadExistsWithinDistance), searching the rings in order and each ring in row order.
+ * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
+ * @param {{x: number, y: number}} tile centre tile, map relative
+ * @param {{origin: number, width: number, height: number}} map grid origin and map size
+ * @param {number} minRing smallest ring distance
+ * @param {number} maxRing largest ring distance
+ * @returns {{x: number, y: number} | null} the road tile, or null when none is within range
+ */
+export function findRoadWithin(grids, tile, map, minRing, maxRing) {
+  for (let ring = minRing; ring <= maxRing; ring += 1) {
+    for (let y = tile.y - ring; y <= tile.y + ring; y += 1) {
+      for (let x = tile.x - ring; x <= tile.x + ring; x += 1) {
+        const onRing = x === tile.x - ring || x === tile.x + ring || y === tile.y - ring || y === tile.y + ring;
+        if (!onRing || x < 0 || y < 0 || x >= map.width || y >= map.height) continue;
+        if (isRoadTile(grids, map.origin + y * GRID_SIZE + x)) return { x, y };
+      }
+    }
+  }
+  return null;
+}
+
+/** Distance from the temple to its patrol target, in tiles, and the road search rings around the target (native). */
+const PATROL_DISTANCE = 8;
+const PATROL_RING_MIN = 1;
+const PATROL_RING_MAX = 6;
+/** Patrol target of a priest: the next of the four points around the home temple (native WalkerPatrolSetTarget). */
+export function patrolSetTarget(state, walker) {
+  const home = state.buildings[walker.buildingId];
+  if (!home) return;
+  const map = { origin: state.mapOrigin ?? 0, width: state.mapWidth ?? GRID_SIZE, height: state.mapHeight ?? GRID_SIZE };
+  const cycle = home.walkerRoamDirection ?? 0;
+  let x = home.x;
+  let y = home.y;
+  if (cycle === 0) y -= PATROL_DISTANCE;
+  else if (cycle === 2) x += PATROL_DISTANCE;
+  else if (cycle === 4) y += PATROL_DISTANCE;
+  else if (cycle === 6) x -= PATROL_DISTANCE;
+  home.walkerRoamDirection = cycle + 2 > 6 ? 0 : cycle + 2;
+  x = Math.min(map.width - 1, Math.max(0, x));
+  y = Math.min(map.height - 1, Math.max(0, y));
+  walker.progressOnTile = 15;
+  walker.roamChoseDestination = 0;
+  walker.roamTicksUntilTurn = 255;
+  walker.roamTurnDirection = 2;
+  const road = findRoadWithin(state.grids, { x, y }, map, PATROL_RING_MIN, PATROL_RING_MAX);
+  if (road) {
+    walker.destinationX = road.x;
+    walker.destinationY = road.y;
+    walker.destinationGridOffset = map.origin + road.y * GRID_SIZE + road.x;
+  } else {
+    walker.roamChoseDestination = 1;
+  }
+}
+
+/**
  * Creates a service walker at a building's road access and makes it the building's walker slot (native SpawnSlot
  * with Home): the walker's home is the building and its action state is set.
  * @param {Object} state city state with grids
@@ -197,7 +268,7 @@ export function createWalkerRecord(state, fields) {
  * @returns {number} the new walker id, or 0 when no walker was created
  */
 export function spawnServiceWalker(state, building, spec) {
-  const road = findRoadAccess(state.grids, building);
+  const road = findRoadAccess(state.grids, building, state.mapOrigin ?? 0);
   if (!road) return 0;
   building.walkerSpawnDelay = 0;
   const walkerId = createWalkerRecord(state, {
@@ -212,6 +283,7 @@ export function spawnServiceWalker(state, building, spec) {
   state.walkers[walkerId].actionState = spec.action;
   state.walkers[walkerId].buildingId = building.id;
   building.walkerId = walkerId;
+  if (spec.type === SpawnWalkerType.priest) patrolSetTarget(state, state.walkers[walkerId]);
   return walkerId;
 }
 
@@ -224,8 +296,9 @@ export function spawnServiceWalker(state, building, spec) {
  * @returns {void}
  */
 export function runGenericService(state, building, spec) {
+  if (spec.headOnly && building.prevPartBuildingId) return;
   if (spec.checkSlot && hasValidSlot(state, building, spec.type)) return;
-  if (!findRoadAccess(state.grids, building)) return;
+  if (!findRoadAccess(state.grids, building, state.mapOrigin ?? 0)) return;
   if (!spawnDelayPassed(state, building, spec.ticks)) return;
   spawnServiceWalker(state, building, spec);
 }

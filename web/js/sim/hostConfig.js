@@ -72,10 +72,11 @@ const STORAGE_RESOURCE_COUNT = 36;
 const BUILDING_MODEL_LABORERS = 5;
 /** Field indexes of the house model row (HouseModel): foodTypes, crimeGrowth and taxMultiplier. */
 const HOUSE_MODEL_FOOD_TYPES = 10;
-/** Named house model fields in their native order (devolve and evolve desirability, then the needs). */
+/** Named house model fields in their native order (HouseModel in game/building/ModelTypes.h). */
 const HOUSE_MODEL_FIELDS = Object.freeze([
-  "devolve", "evolve", "entertainment", "water", "religion", "education", "market", "dentist", "courthouse",
-  "health", "foodTypes", "pottery", "linen", "jewelry", "beer",
+  "devolveDesirability", "evolveDesirability", "entertainment", "water", "religion", "education", "market", "dentist", "courthouse",
+  "health", "foodTypes", "pottery", "linen", "jewelry", "beer", "crimeGrowth", "crimeBase", "prosperity", "maxPeople",
+  "taxMultiplier", "malariaRisk", "diseaseRisk",
 ]);
 const HOUSE_MODEL_CRIME_GROWTH = 15;
 const HOUSE_MODEL_TAX_MULTIPLIER = 19;
@@ -168,6 +169,42 @@ function housingMoodOf(state) {
   if (share >= HUT_SHARE_MIDDLE) return 0;
   if (share >= HUT_SHARE_LOW) return -1;
   return minimumStep - 3;
+}
+
+/** Row stride of the tile grids (native 228-wide map grid). */
+const MAP_GRID_STRIDE = 228;
+
+/**
+ * Grid index of map tile (0, 0). Every building record keeps gridOffset = origin + y * 228 + x (native
+ * BuildingRecord), so the origin is read from the first building in use; the save does not store it.
+ * @param {Object[]} buildings building records, index 0 unused
+ * @returns {number} the grid index of tile (0, 0), 0 when no building is in use
+ */
+function mapOriginOf(buildings) {
+  for (const b of buildings) {
+    if (b && b.state === BuildingState.InUse && b.gridOffset) return b.gridOffset - (b.y * MAP_GRID_STRIDE + b.x);
+  }
+  return 0;
+}
+
+/**
+ * Builds the desirability ring model of each building type, indexed by type id: the value, step, step size and range
+ * (the first four building model fields after the cost). Native ModelTypes.h BuildingModelRecord.
+ * @param {{typeId:number|null, fields:number[]}[]} buildings building model rows
+ * @returns {({value:number, step:number, stepSize:number, range:number}|undefined)[]} models by type id
+ */
+function desirabilityModelsOf(buildings) {
+  const models = [];
+  for (const row of buildings) {
+    if (row.typeId === null || row.typeId === undefined) continue;
+    models[row.typeId] = {
+      value: row.fields[1] ?? 0,
+      step: row.fields[2] ?? 0,
+      stepSize: row.fields[3] ?? 0,
+      range: row.fields[4] ?? 0,
+    };
+  }
+  return models;
 }
 
 /**
@@ -328,6 +365,11 @@ export function attachHostConfig(state, { parsed, info, models }) {
   });
   state.healthConfig = healthConfigOf();
   state.houseModels = houseModels;
+  state.desirabilityModels = desirabilityModelsOf(buildingModel.buildings);
+  /* Map size of the scenario, read by the disease and service walkers (scenario info mapWidth and mapHeight). */
+  state.mapWidth = info?.mapWidth ?? state.mapWidth;
+  state.mapHeight = info?.mapHeight ?? state.mapHeight;
+  state.mapOrigin = mapOriginOf(state.buildings);
   state.rng = createRandomGenerator(state.random?.first ?? 0, state.random?.second ?? 0);
   state.foodConfig = foodConfigOf(state, { laborersByType, houseModels, granaryRoadAccess });
   state.storages = decodeStorages(sections.storages);

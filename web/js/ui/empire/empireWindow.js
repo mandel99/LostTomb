@@ -10,7 +10,7 @@ import { locateRuntimeImage } from "../../core/startup.js";
 import { border, centred, gameText, text } from "../advisors/advisorPage.js";
 import {
   EmpireCityType, EmpireObjectKind, EmpireRouteKind, adjustedLimit, hasTradeLimit, isTradingCity,
-  raTradeValues, readEmpire, routeIsOpen,
+  openTradeRoute, raTradeValues, readEmpire, routeIsOpen,
 } from "../../sim/empire.js";
 
 /** The 640 x 480 area of the window and the map's content size (the native world content values). */
@@ -28,13 +28,28 @@ const VIEW_HEIGHT = AREA_HEIGHT - INSET_Y - INSET_BOTTOM;
 const DRAG_THRESHOLD = 4;
 /** Image tags (image groups) of the window. */
 const ImageTag = Object.freeze({
-  Arrows: 440, Banner: 491, Dots: 418, Land: 447, Ship: 448, Resources: 713, EmpireMap: 576,
+  Arrows: 440, Border: 441, Banner: 491, Dots: 418, Land: 447, Ship: 448, Resources: 713, EmpireMap: 576,
 });
+/** Border pieces: their image offsets from the first picture of the border group (EmpireWindowDrawBorder). */
+const BorderPiece = Object.freeze({ Vertical: 0, Horizontal: 1, Corner: 2, Band: 3 });
+/** Border tile sizes: bottom bands of 70 pixels, horizontal runs of 86, edge pieces 16 pixels wide. */
+const BAND_TILE = 70;
+const RUN_TILE = 86;
+const EDGE = 16;
+/** Rows counted up from the bottom: the bottom panel's band rows, the horizontal pieces and the corners. */
+const BAND_ROWS = Object.freeze([120, 80, 40]);
+const HORIZONTAL_ROWS = Object.freeze([130, 16]);
+/** The selected city's name under the map (EmpireWindowDrawCityName): its width and distance from the bottom. */
+const NAME_WIDTH = 332;
+const NAME_FROM_BOTTOM = 118;
 /** Banner frames of a trading city: the frames read from the banner group (the count is assumed). */
 const BANNER_FRAMES = 4;
 /** Text groups: trade panel, city names and map labels. */
 const TRADE_TEXTS = 47;
 const CITY_NAMES = 195;
+/** Window area used by the native borders and the title (640 x 480). */
+const WINDOW_WIDTH = AREA_WIDTH;
+const WINDOW_HEIGHT = AREA_HEIGHT;
 const LABEL_TEXTS = 196;
 /** Trade panel text entries (group 47). */
 const Entry = Object.freeze({
@@ -94,6 +109,7 @@ const HINT_BY_TYPE = Object.freeze({ [EmpireCityType.Ours]: 1, [EmpireCityType.P
 /** Pointer-down position and state. */
 const NO_PRESS = null;
 
+
 /**
  * Loads an image once and caches the promise, so every redraw reuses the decoded picture.
  * @param {Map<string, Promise<HTMLImageElement|null>>} cache picture cache
@@ -141,6 +157,7 @@ async function loadArt(context, objects, cache) {
   const banners = await Promise.all(Array.from({ length: BANNER_FRAMES }, (_, i) => tag(ImageTag.Banner, i)));
   const resources = await Promise.all(Array.from({ length: LAST_RESOURCE + 1 }, (_, r) => tag(ImageTag.Resources, r)));
   const arrows = await Promise.all([0, 1, 2].map((i) => tag(ImageTag.Arrows, i)));
+  const borders = await Promise.all([0, 1, 2, 3].map((i) => tag(ImageTag.Border, i)));
   const objectUrls = await Promise.all(ids.map(async (id) => [id, await runtimeImageUrl(context, id)]));
   const load = (url) => loadPicture(cache, url);
   const objectPictures = new Map();
@@ -153,6 +170,7 @@ async function loadArt(context, objects, cache) {
     banners: await Promise.all(banners.map(load)),
     resources: await Promise.all(resources.map(load)),
     arrows: await Promise.all(arrows.map(load)),
+    border: await Promise.all(borders.map(load)),
     objects: objectPictures,
   };
 }
@@ -360,6 +378,51 @@ function tradePanel(view) {
 }
 
 /**
+ * Start positions of a run of pieces across `length` (EmpireWindowDrawBorder): one per whole tile from the
+ * start, then one flush with the far edge.
+ * @param {number} length run length in pixels
+ * @param {number} tile piece size in pixels
+ * @returns {number[]} start positions
+ */
+function runPositions(length, tile) {
+  const positions = Array.from({ length: Math.floor(length / tile) }, (_, i) => i * tile);
+  return [...positions, length - tile];
+}
+
+/**
+ * Border of the window (EmpireWindowDrawBorder): bottom bands, horizontal runs at the top, above the bottom
+ * panel and at the bottom, vertical edges from the top corner, and the corner pieces.
+ * @param {Array<HTMLImageElement|null>} borders loaded border pictures by BorderPiece role
+ * @returns {Array<HTMLElement|null>} border nodes in area coordinates
+ */
+function borderNodes(borders) {
+  const piece = (role, x, y) => picture(borders[role], x, y);
+  const bandRows = BAND_ROWS.map((row) => WINDOW_HEIGHT - row);
+  const runRows = [0, ...HORIZONTAL_ROWS.map((row) => WINDOW_HEIGHT - row)];
+  const edgeRows = [...Array.from({ length: Math.floor(WINDOW_HEIGHT / RUN_TILE) }, (_, i) => EDGE + i * RUN_TILE),
+    WINDOW_HEIGHT - RUN_TILE];
+  const right = WINDOW_WIDTH - EDGE;
+  const nodes = [];
+  for (const x of runPositions(WINDOW_WIDTH, BAND_TILE)) for (const y of bandRows) nodes.push(piece(BorderPiece.Band, x, y));
+  for (const x of runPositions(WINDOW_WIDTH, RUN_TILE)) for (const y of runRows) nodes.push(piece(BorderPiece.Horizontal, x, y));
+  for (const y of edgeRows) nodes.push(piece(BorderPiece.Vertical, 0, y), piece(BorderPiece.Vertical, right, y));
+  for (const y of runRows) nodes.push(piece(BorderPiece.Corner, 0, y), piece(BorderPiece.Corner, right, y));
+  return nodes;
+}
+
+/**
+ * The selected city's name centred under the map (EmpireWindowDrawCityName), when a city is selected.
+ * @param {object} view window view
+ * @returns {HTMLElement[]} the name node, or an empty list
+ */
+function cityTitle(view) {
+  const city = view.selected >= 0 ? view.objects[view.selected] : null;
+  if (!city || city.kind !== EmpireObjectKind.City) return [];
+  const left = (WINDOW_WIDTH - NAME_WIDTH) / 2;
+  return [centred(left, WINDOW_HEIGHT - NAME_FROM_BOTTOM, NAME_WIDTH, view.texts(CITY_NAMES, city.nameId))];
+}
+
+/**
  * Draws the scene into the viewport: the map picture, the open routes, the objects with their pictures,
  * the city banners and the names (the native EmpireMapDrawLive on the world map).
  * @param {object} view window view
@@ -378,8 +441,8 @@ function paintScene(view) {
     const sx = object.x - scroll.x;
     const sy = object.y - scroll.y;
     if (object.kind === EmpireObjectKind.Label) {
-      const node = el("span", { class: "empire-label", "data-font": "Small" }, texts(LABEL_TEXTS, object.nameId));
-      Object.assign(node.style, { position: "absolute", left: `${sx}px`, top: `${sy}px`, width: `${LABEL_WIDTH}px`, textAlign: "center" });
+      const node = place(el("span", { class: "empire-label", "data-font": "Small" }, texts(LABEL_TEXTS, object.nameId)), sx, sy, LABEL_WIDTH);
+      node.style.textAlign = "center";
       nodes.push(node);
       continue;
     }
@@ -391,8 +454,8 @@ function paintScene(view) {
     const banner = isTradingCity(object.cityType) && frames.length > 0 ? frames[object.animationFrame % frames.length] : null;
     if (banner) ctx.drawImage(banner, sx + object.imageWidth / 2, sy + object.imageHeight - banner.height);
     const pos = namePlacement(object, sx, sy);
-    const name = el("span", { class: "empire-name", "data-font": "Small" }, texts(CITY_NAMES, object.nameId));
-    Object.assign(name.style, { position: "absolute", left: `${pos.left}px`, top: `${pos.top}px`, transform: pos.transform });
+    const name = place(el("span", { class: "empire-name", "data-font": "Small" }, texts(CITY_NAMES, object.nameId)), pos.left, pos.top);
+    name.style.transform = pos.transform;
     nodes.push(name);
   }
   labels.replaceChildren(...nodes);
@@ -400,9 +463,9 @@ function paintScene(view) {
 
 /**
  * Opens the empire map window. `data` holds the city state, the scenario info and the parsed save; the
- * window resolves when it closes. `context.empire.openRoute(objectIndex)` is an optional hook called when
- * the route button of a closed trading city is pressed.
- * @param {object} context render context (texts, sprites, runtimeImages)
+ * window resolves when it closes. The map starts at the saved scroll and selection; the route button of a
+ * closed trading city opens its route (openTradeRoute) and redraws the window.
+ * @param {object} context render context (texts, sprites, runtimeImages, imageTags)
  * @param {{state?: object, info?: object, parsed?: object}} data window data
  * @returns {Promise<void>} resolves when the window closes
  */
@@ -410,6 +473,12 @@ export async function openEmpire(context, { state, parsed } = {}) {
   const empire = readEmpire(parsed);
   const cache = new Map();
   const pictures = await loadArt(context, empire.objects, cache);
+  let redraw = null;
+  /** Opens the route of the city at `index` and redraws the window when the route opened.
+   * @param {number} index object index of the city */
+  const openRoute = (index) => {
+    if (openTradeRoute(state, empire.objects[index])) redraw?.();
+  };
   const view = {
     texts: (group, entry) => gameText(context, group, entry),
     state,
@@ -418,13 +487,15 @@ export async function openEmpire(context, { state, parsed } = {}) {
     routes: empire.routes,
     limits: empire.limits,
     traded: empire.traded,
-    onOpenRoute: context.empire?.openRoute,
-    scroll: { x: 0, y: 0 },
-    selected: -1,
+    onOpenRoute: state?.city ? openRoute : null,
+    scroll: {
+      x: clampScroll(empire.scroll.x, CONTENT_WIDTH, VIEW_WIDTH),
+      y: clampScroll(empire.scroll.y, CONTENT_HEIGHT, VIEW_HEIGHT),
+    },
+    selected: empire.selected,
     canvas: null,
     labels: null,
   };
-  let redraw = null;
 
   /**
    * Selects the city under a pointer position on the canvas and rebuilds the trade panel.
@@ -473,19 +544,20 @@ export async function openEmpire(context, { state, parsed } = {}) {
   };
 
   /**
-   * Builds the window content: the viewport with the map canvas and the city names, then the trade panel.
+   * Builds the window content: the frame border, the map viewport with the city names, the city title and
+   * the trade panel at the bottom.
    * @returns {HTMLElement[]} nodes of the window
    */
   const build = () => {
     view.canvas = mapCanvas();
-    place(view.canvas, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     view.labels = el("div", { class: "empire-labels" });
-    Object.assign(view.labels.style, { position: "absolute", left: "0px", top: "0px", width: `${VIEW_WIDTH}px`, height: `${VIEW_HEIGHT}px` });
     const viewport = el("div", { class: "empire-viewport" }, view.canvas, view.labels);
     place(viewport, INSET_X, INSET_Y, VIEW_WIDTH, VIEW_HEIGHT);
     viewport.style.overflow = "hidden";
+    place(view.canvas, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+    place(view.labels, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     paintScene(view);
-    return [viewport, ...tradePanel(view)];
+    return [...borderNodes(pictures.border), viewport, ...cityTitle(view), ...tradePanel(view)];
   };
 
   await nativeWindow((again) => {

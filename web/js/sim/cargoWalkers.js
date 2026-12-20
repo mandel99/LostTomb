@@ -1,0 +1,497 @@
+/**
+ * Goods-moving walkers: the cart pusher (carries a load from a producer to a storage yard and walks home),
+ * the warehouseman (carries goods between a storage yard and the road), the market buyer and the market trader.
+ * Each update runs one tick of one walker; CARGO_WALKER_UPDATES maps the walker type id to its update.
+ *
+ * Original owners: game/walker/CartPusherLive.c (WalkerCartPusherActionLive, PushCart, ChooseDestination,
+ * WaitForDestination, UnloadReady), game/walker/CartImageLive.c (cart image, see walkerImages.js),
+ * game/walker/WarehousemanLive.c (WalkerWarehousemanActionLive, Travel, UnloadAt, Leave),
+ * game/walker/MarketBuyerLive.c (WalkerMarketBuyerActionLive), game/walker/MarketTraderLive.c
+ * (WalkerMarketTraderActionLive).
+ *
+ * Not ported yet (see the report of the port): the granary, workshop and recruiter deliveries (they finish with
+ * nothing delivered), the warehouseman's idle source search and the withdraw from a yard, the market buyer's shop
+ * (through the optional state.cargoHooks.shop), the market trader's stock check (state.cargoHooks.marketStock),
+ * the ferry queue, the fight and the corpse, and the laborer walkers (monument haul system).
+ *
+ * Walker fields that the walker record layout does not hold yet are kept as plain properties: resourceId,
+ * carriedAmount, destinationBuildingId, cartImage. They are not saved with the city.
+ */
+import { BuildingState, WalkerState } from "./cityState.js";
+import { routeTick, roamTick, WalkerDirection, DIRECTION_COUNT } from "./walkers.js";
+import { createWalkerRecord } from "./walkerSpawn.js";
+import { buildingOf, addStorageLoad, findStorageDestination } from "./storage.js";
+import { WalkerTypeNumber, cartImageFor, STONE_RESOURCES, walkerImageFacing } from "./walkerImages.js";
+
+/** Width of the city grid in cells; a grid offset is y * this plus x (game/map: 228 cells per row). */
+const GRID_WIDTH = 228;
+/** Animation frames of a walking figure before it wraps to frame 0. */
+const ANIMATION_FRAMES = 12;
+/** Roam length of a market buyer, in tiles (MarketBuyerLive.c BuyerRoamLength). */
+const BUYER_ROAM_LENGTH = 800;
+/** Roam length of a market trader, in tiles (MarketTraderLive.c RoamLength). */
+const TRADER_ROAM_LENGTH = 384;
+/** Roam steps after which an empty market trader heads back (MarketTraderLive.c EmptyReturnLength). */
+const TRADER_EMPTY_RETURN_LENGTH = 96;
+/** Ticks a cart pusher waits at the producer before it chooses a destination (WaitForDestination). */
+const PRODUCER_WAIT_TICKS = 30;
+/** Ticks before a cart pusher unloads at a storage yard (UnloadReady delay). */
+const STORAGE_UNLOAD_TICKS = 10;
+/** Ticks a warehouseman waits at a yard or granary before the load is taken (LoadAt waits). */
+const LOAD_WAIT_TICKS = 4;
+/** Walk-image offset of each facing for the cart (the native cartOffsets table: x and y per facing). */
+const CART_OFFSETS = Object.freeze([
+  [13, -7], [18, -1], [12, 7], [0, 11], [-13, 6], [-18, -1], [-13, -7], [0, -12],
+]);
+/** Facing offset that turns the cart to the far side for the stone resources. */
+const CART_REVERSE_FACINGS = DIRECTION_COUNT / 2;
+
+/** Cart pusher action states (WalkerActionIds.h CartPusherAction). */
+export const CartPusherAction = Object.freeze({
+  waiting: 8,
+  toStorageYard: 9,
+  toGranary: 10,
+  toWorkshop: 11,
+  atStorageYard: 12,
+  atGranary: 13,
+  atWorkshop: 14,
+  returning: 15,
+  toRecruiter: 16,
+  atRecruiter: 17,
+});
+
+/** Warehouseman action states (WalkerActionIds.h WarehousemanAction) used by the ported legs. */
+export const WarehousemanAction = Object.freeze({
+  idle: 8,
+  deliver: 9,
+  unloading: 10,
+  leave: 11,
+  returnGoods: 17,
+});
+
+/** Market buyer action states (WalkerActionIds.h MarketBuyerAction). */
+export const MarketBuyerAction = Object.freeze({ toSource: 8, returnHome: 9 });
+
+/** Shared walker motion states (WalkerMotionIds.h). */
+export const WalkerMotion = Object.freeze({ dying: 4, fighting: 5, onFerry: 6, waitingForFerry: 7 });
+
+/** Walker action of a service roamer that roams (ServiceRoamerActionRoaming). */
+const ROAMING_ACTION = 1;
+
+/**
+ * Sets the walker's route destination to a tile.
+ * @param {Object} walker walker record (destinationX, destinationY, destinationGridOffset are updated)
+ * @param {number} x destination column
+ * @param {number} y destination row
+ * @returns {void}
+ */
+function setRoute(walker, x, y) {
+  walker.destinationX = x;
+  walker.destinationY = y;
+  walker.destinationGridOffset = y * GRID_WIDTH + x;
+}
+
+/**
+ * Clears the walker's route destination (native RemoveRoute).
+ * @param {Object} walker walker record
+ * @returns {void}
+ */
+function clearRoute(walker) {
+  walker.destinationGridOffset = 0;
+}
+
+/**
+ * Moves a walker one tick along its route. A lost route keeps the walker alive so the caller decides what it does
+ * next (the native cart and warehouse actions handle the lost direction themselves).
+ * @param {{grids?: Object}} state city state with grids
+ * @param {Object} walker walker record with a destination
+ * @returns {number} the walker direction after the tick
+ */
+function moveOnRoute(state, walker) {
+  if (!state.grids?.terrain) return walker.direction;
+  routeTick(walker, state.grids);
+  if (walker.direction === WalkerDirection.lost) walker.state = WalkerState.Alive;
+  return walker.direction;
+}
+
+/**
+ * Advances the animation frame of a walker (wraps after ANIMATION_FRAMES).
+ * @param {Object} walker walker record (animationFrame is updated)
+ * @returns {void}
+ */
+function advanceFrame(walker) {
+  walker.animationFrame = (walker.animationFrame + 1) % ANIMATION_FRAMES;
+}
+
+/**
+ * Sets the cart image of a walker from its load (native CartImage) and the cart offset of its facing.
+ * @param {Object} state city state with the orientation
+ * @param {Object} walker walker record (cartImage and cartOffsetX/Y are updated)
+ * @returns {void}
+ */
+function refreshCart(state, walker) {
+  walker.cartImage = cartImageFor(walker);
+  walker.cartImageId = walker.cartImage ? 1 : 0;
+  if (!walker.cartImageId) return;
+  const facing = walker.direction < DIRECTION_COUNT ? walker.direction : walker.previousDirection;
+  let turned = walkerImageFacing(facing, state.orientation ?? 0);
+  if (STONE_RESOURCES.includes(walker.resourceId ?? 0)) {
+    turned = (turned + CART_REVERSE_FACINGS) % DIRECTION_COUNT;
+  }
+  [walker.cartOffsetX, walker.cartOffsetY] = CART_OFFSETS[turned];
+}
+
+/**
+ * Chooses the destination of a cart pusher at its producer (native ChooseDestination): the nearest storage room
+ * that accepts the producer's resource. Without a storage the walker keeps waiting.
+ * @param {Object} state city state with buildings and storages
+ * @param {Object} walker cart pusher record
+ * @returns {boolean} true when a destination was chosen
+ */
+function chooseCartDestination(state, walker) {
+  const producer = buildingOf(state, walker.buildingId);
+  const resource = producer?.resourceId ?? 0;
+  walker.waitTicks = 0;
+  const target = findStorageDestination(state, walker, resource);
+  if (!target) {
+    walker.waitReason = 1;
+    walker.animationFrame = 0;
+    return false;
+  }
+  const storage = buildingOf(state, target);
+  walker.resourceId = resource;
+  walker.destinationBuildingId = target;
+  walker.actionState = CartPusherAction.toStorageYard;
+  setRoute(walker, storage.x, storage.y);
+  walker.animationFrame = 0;
+  return true;
+}
+
+/**
+ * Waits at the producer until the producer still holds the walker and a destination exists (WaitForDestination).
+ * @param {Object} state city state
+ * @param {Object} walker cart pusher record
+ * @returns {void}
+ */
+function waitAtProducer(state, walker) {
+  refreshCart(state, walker);
+  const producer = buildingOf(state, walker.buildingId);
+  if (!producer || producer.state !== BuildingState.InUse || producer.walkerId !== walker.id) {
+    walker.state = WalkerState.Dead;
+    return;
+  }
+  if (++walker.waitTicks > PRODUCER_WAIT_TICKS) chooseCartDestination(state, walker);
+  else walker.animationFrame = 0;
+}
+
+/**
+ * Pushes the cart one tick toward its destination and switches the action on arrival (native PushCart).
+ * @param {Object} state city state
+ * @param {Object} walker cart pusher record
+ * @param {number} arrivedAction action state on arrival
+ * @param {number} blockedAction action state when the route is lost (0 removes the walker)
+ * @param {boolean} checkStorage whether the walker dies when its destination building is no longer in use
+ * @returns {void}
+ */
+function pushCart(state, walker, arrivedAction, blockedAction, checkStorage) {
+  refreshCart(state, walker);
+  moveOnRoute(state, walker);
+  if (walker.direction === WalkerDirection.arrived) {
+    walker.actionState = arrivedAction;
+  } else if (walker.direction === WalkerDirection.reroute) {
+    clearRoute(walker);
+    walker.actionState = CartPusherAction.waiting;
+    walker.waitTicks = 0;
+  } else if (walker.direction === WalkerDirection.lost) {
+    if (blockedAction) {
+      walker.actionState = blockedAction;
+      walker.waitTicks = 0;
+    } else {
+      walker.state = WalkerState.Dead;
+    }
+  }
+  if (checkStorage) {
+    const target = buildingOf(state, walker.destinationBuildingId);
+    if (!target || target.state !== BuildingState.InUse) walker.state = WalkerState.Dead;
+  }
+}
+
+/**
+ * Counts one tick of unloading and tells whether the unload runs (native UnloadReady).
+ * @param {Object} state city state
+ * @param {Object} walker cart pusher record (waitTicks is updated)
+ * @param {number} delay ticks to wait before the unload
+ * @returns {boolean} true when the unload runs this tick
+ */
+function unloadReady(state, walker, delay) {
+  refreshCart(state, walker);
+  walker.waitTicks += 1;
+  return walker.waitTicks > delay;
+}
+
+/**
+ * Ends a delivery: the delivered amount leaves the cart and the cart walks back to its producer.
+ * @param {Object} state city state with buildings
+ * @param {Object} walker cart pusher record (carriedAmount is updated)
+ * @param {number} delivered amount the destination took
+ * @returns {void}
+ */
+function finishDelivery(state, walker, delivered) {
+  walker.carriedAmount = Math.max(0, (walker.carriedAmount ?? 0) - delivered);
+  const producer = buildingOf(state, walker.buildingId);
+  if (!producer) {
+    walker.state = WalkerState.Dead;
+    return;
+  }
+  setRoute(walker, producer.x, producer.y);
+  walker.actionState = CartPusherAction.returning;
+}
+
+/**
+ * Runs one tick of a cart pusher (native WalkerCartPusherActionLive): waits at the producer, pushes the cart to a
+ * storage yard, unloads it and walks back. Image and cart offset are refreshed each tick. The walker's route
+ * movement uses the walkers.js helpers.
+ * @param {Object} state city state with grids, buildings and storages
+ * @param {Object} walker cart pusher record
+ * @returns {void}
+ */
+export function updateCartPusher(state, walker) {
+  advanceFrame(walker);
+  walker.cartImageId = 0;
+  switch (walker.actionState) {
+    case CartPusherAction.waiting:
+      waitAtProducer(state, walker);
+      break;
+    case CartPusherAction.toStorageYard:
+      pushCart(state, walker, CartPusherAction.atStorageYard, 0, true);
+      break;
+    case CartPusherAction.atStorageYard:
+      if (unloadReady(state, walker, STORAGE_UNLOAD_TICKS)) {
+        const stored = addStorageLoad(state, walker.destinationBuildingId, walker.resourceId ?? 0,
+          walker.carriedAmount ?? 0);
+        finishDelivery(state, walker, stored);
+      }
+      walker.animationFrame = 0;
+      break;
+    case CartPusherAction.returning:
+      refreshCart(state, walker);
+      moveOnRoute(state, walker);
+      if (walker.direction === WalkerDirection.arrived) {
+        walker.actionState = CartPusherAction.waiting;
+        walker.state = WalkerState.Dead;
+      } else if (walker.direction === WalkerDirection.reroute) {
+        clearRoute(walker);
+      } else if (walker.direction === WalkerDirection.lost) {
+        walker.state = WalkerState.Dead;
+      }
+      break;
+    case WalkerMotion.onFerry:
+      walker.cartImageId = 0;
+      break;
+    case WalkerMotion.dying:
+    case WalkerMotion.fighting:
+      break;
+    default:
+      walker.actionState = CartPusherAction.waiting;
+      break;
+  }
+}
+
+/**
+ * Walks a warehouseman one tick toward its destination and tells whether it arrived (native Travel).
+ * @param {Object} state city state
+ * @param {Object} walker warehouseman record
+ * @returns {boolean} true when the walker stands on its destination this tick
+ */
+function travel(state, walker) {
+  refreshCart(state, walker);
+  return moveOnRoute(state, walker) === WalkerDirection.arrived;
+}
+
+/**
+ * Sends a walker away from its storage: it walks to its home building and dies there (native Leave).
+ * @param {Object} state city state with buildings
+ * @param {Object} walker warehouseman record
+ * @returns {void}
+ */
+function leaveTowardHome(state, walker) {
+  const home = buildingOf(state, walker.buildingId);
+  if (!home) {
+    walker.state = WalkerState.Dead;
+    return;
+  }
+  setRoute(walker, home.x, home.y);
+  walker.actionState = WarehousemanAction.leave;
+}
+
+/**
+ * Runs one tick of a warehouseman (native WalkerWarehousemanActionLive) for the ported legs: a delivery into a
+ * storage yard, a return of goods from the road to the home storage, and the walk away afterwards. The idle source
+ * search is not ported yet, so an idle warehouseman stays where it is.
+ * @param {Object} state city state with grids, buildings and storages
+ * @param {Object} walker warehouseman record
+ * @returns {void}
+ */
+export function updateWarehouseman(state, walker) {
+  advanceFrame(walker);
+  walker.cartImageId = 0;
+  switch (walker.actionState) {
+    case WarehousemanAction.deliver:
+      if (travel(state, walker)) walker.actionState = WarehousemanAction.unloading;
+      break;
+    case WarehousemanAction.unloading: {
+      const stored = addStorageLoad(state, walker.destinationBuildingId, walker.resourceId ?? 0,
+        walker.carriedAmount ?? 0);
+      walker.carriedAmount = Math.max(0, (walker.carriedAmount ?? 0) - stored);
+      leaveTowardHome(state, walker);
+      break;
+    }
+    case WarehousemanAction.returnGoods:
+      if (travel(state, walker)) {
+        const home = walker.buildingId;
+        const stored = addStorageLoad(state, home, walker.resourceId ?? 0, walker.carriedAmount ?? 0);
+        walker.carriedAmount = Math.max(0, (walker.carriedAmount ?? 0) - stored);
+        leaveTowardHome(state, walker);
+      }
+      break;
+    case WarehousemanAction.leave:
+      refreshCart(state, walker);
+      moveOnRoute(state, walker);
+      if (walker.direction === WalkerDirection.arrived || walker.direction === WalkerDirection.lost) {
+        walker.state = WalkerState.Dead;
+      } else if (walker.direction === WalkerDirection.reroute) {
+        clearRoute(walker);
+      }
+      break;
+    case WalkerMotion.dying:
+    case WalkerMotion.fighting:
+      break;
+    default:
+      walker.actionState = WarehousemanAction.idle;
+      break;
+  }
+}
+
+/**
+ * Runs one tick of a market buyer (native WalkerMarketBuyerActionLive): walks to the granary or storage it buys
+ * from, shops there, and walks back to its bazaar. The shop is done by the optional state.cargoHooks.shop(state,
+ * walker, bazaarId, sourceId) hook; without it the buyer walks home after the visit.
+ * @param {Object} state city state with buildings, grids and the optional cargoHooks
+ * @param {Object} walker market buyer record
+ * @returns {void}
+ */
+export function updateMarketBuyer(state, walker) {
+  const bazaarId = walker.buildingId;
+  const bazaar = buildingOf(state, bazaarId);
+  walker.maxRoamLength = BUYER_ROAM_LENGTH;
+  if (!bazaar || bazaar.state !== BuildingState.InUse) walker.state = WalkerState.Dead;
+  else if (bazaar.walkerId !== walker.id && bazaar.walkerId2 !== walker.id) walker.state = WalkerState.Dead;
+  advanceFrame(walker);
+  switch (walker.actionState) {
+    case WalkerMotion.dying:
+    case WalkerMotion.fighting:
+    case WalkerMotion.onFerry:
+      break;
+    case MarketBuyerAction.toSource: {
+      const direction = moveOnRoute(state, walker);
+      if (direction === WalkerDirection.arrived) {
+        state.cargoHooks?.shop?.(state, walker, bazaarId, walker.destinationBuildingId);
+        returnBuyerHome(state, walker, bazaar);
+      } else if (direction === WalkerDirection.lost) {
+        returnBuyerHome(state, walker, bazaar);
+      }
+      break;
+    }
+    case MarketBuyerAction.returnHome: {
+      const direction = moveOnRoute(state, walker);
+      if (direction === WalkerDirection.arrived || direction === WalkerDirection.lost) {
+        walker.state = WalkerState.Dead;
+      } else if (direction === WalkerDirection.reroute) {
+        clearRoute(walker);
+        if (bazaar?.walkerId === walker.id) bazaar.walkerId = 0;
+        if (bazaar?.walkerId2 === walker.id) bazaar.walkerId2 = 0;
+      }
+      break;
+    }
+    default:
+      returnBuyerHome(state, walker, bazaar);
+      break;
+  }
+}
+
+/**
+ * Sends a market buyer back to its bazaar (native GoHome; the bazaar position stands in for the native source).
+ * @param {Object} state city state
+ * @param {Object} walker market buyer record
+ * @param {Object|null} bazaar bazaar building record
+ * @returns {void}
+ */
+function returnBuyerHome(state, walker, bazaar) {
+  walker.actionState = MarketBuyerAction.returnHome;
+  if (bazaar) setRoute(walker, bazaar.x, bazaar.y);
+  else clearRoute(walker);
+}
+
+/**
+ * Runs one tick of a market trader (native WalkerMarketTraderActionLive): roams the roads from its market and heads
+ * back once the market is empty after the empty-return length. The stock comes from the optional
+ * state.cargoHooks.marketStock(state, marketId) hook; without it the trader never heads back early.
+ * @param {Object} state city state with grids and buildings
+ * @param {Object} walker market trader record
+ * @returns {void}
+ */
+export function updateMarketTrader(state, walker) {
+  const marketId = walker.buildingId;
+  const market = buildingOf(state, marketId);
+  walker.useCrossCountry = 0;
+  walker.maxRoamLength = TRADER_ROAM_LENGTH;
+  if (!market || market.state !== BuildingState.InUse) walker.state = WalkerState.Dead;
+  else if (market.walkerId !== walker.id && market.traderWalkerId !== walker.id) walker.state = WalkerState.Dead;
+  advanceFrame(walker);
+  if (walker.actionState === ROAMING_ACTION) {
+    const stock = state.cargoHooks?.marketStock?.(state, marketId);
+    if (stock !== undefined && stock <= 0 && walker.roamLength >= TRADER_EMPTY_RETURN_LENGTH) {
+      walker.roamLength = walker.maxRoamLength;
+    }
+  }
+  if (state.grids?.terrain) roamTick(walker, state.grids);
+}
+
+/**
+ * Creates a cart pusher at a producer building carrying a load (WalkerCreate with the producer as home). The walker
+ * starts waiting at the producer for a destination.
+ * @param {Object} state city state with walkers
+ * @param {{id: number, x: number, y: number, player?: number}} producer producer building record
+ * @param {number} resource resource id carried
+ * @param {number} amount load carried
+ * @returns {number} the new walker id, or 0 when the walker table is full
+ */
+export function spawnCartPusher(state, producer, resource, amount) {
+  const walkerId = createWalkerRecord(state, {
+    type: WalkerTypeNumber.cartPusher,
+    x: producer.x,
+    y: producer.y,
+    direction: 0,
+    owner: producer.player ?? 0,
+    maxRoamLength: 0,
+  });
+  if (walkerId === 0) return 0;
+  const walker = state.walkers[walkerId];
+  walker.actionState = CartPusherAction.waiting;
+  walker.buildingId = producer.id;
+  walker.resourceId = resource;
+  walker.carriedAmount = amount;
+  return walkerId;
+}
+
+/**
+ * Update function per goods-moving walker type id. The walker tick uses it instead of the generic route or roam
+ * step for these types; the image step runs afterwards.
+ * @type {Readonly<Record<number, (state: Object, walker: Object) => void>>}
+ */
+export const CARGO_WALKER_UPDATES = Object.freeze({
+  [WalkerTypeNumber.cartPusher]: updateCartPusher,
+  [WalkerTypeNumber.warehouseman]: updateWarehouseman,
+  [WalkerTypeNumber.marketBuyer]: updateMarketBuyer,
+  [WalkerTypeNumber.marketTrader]: updateMarketTrader,
+});

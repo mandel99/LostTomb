@@ -7,7 +7,7 @@ import { parseSaveGame } from "../js/assets/saveFile.js";
 import {
   OBJECT_BYTES, ROUTE_BYTES, TRADE_TABLE_BYTES, EmpireCityType, EmpireObjectKind, EmpireRouteKind,
   adjustTradeQuota, adjustedLimit, decodeEmpireObjects, decodeEmpireRoutes, decodeTradeTable,
-  hasTradeLimit, isTradingCity, rebuildRoutePath, raTradeValues, readEmpire, routeIsOpen,
+  hasTradeLimit, isTradingCity, openTradeRoute, rebuildRoutePath, raTradeValues, readEmpire, routeIsOpen,
 } from "../js/sim/empire.js";
 import {
   cityAt, clampScroll, displayedAmount, namePlacement, routeDrawn, tradeRowResources,
@@ -195,7 +195,26 @@ test("routes draw only when open and rebuilt", () => {
 
 test("readEmpire returns empty tables for a missing save section", () => {
   const empty = readEmpire({ sections: {} });
-  assert.deepEqual(empty, { objects: [], routes: [], limits: [], traded: [] });
+  assert.deepEqual(empty, { objects: [], routes: [], limits: [], traded: [], scroll: { x: 0, y: 0 }, selected: -1 });
+});
+
+test("openTradeRoute pays the cost once and opens a closed trading city", () => {
+  const city = { kind: EmpireObjectKind.City, cityType: EmpireCityType.PharaohTrade, isOpen: false, costToOpen: 300 };
+  const events = [];
+  const state = { city: { treasury: 1000 }, onEvent: (name, data) => events.push([name, data.treasury]) };
+  assert.equal(openTradeRoute(state, city), true);
+  assert.equal(state.city.treasury, 700);
+  assert.equal(city.isOpen, true);
+  assert.deepEqual(events, [["treasuryChanged", 700]]);
+  assert.equal(openTradeRoute(state, city), false);
+  assert.equal(state.city.treasury, 700);
+});
+
+test("openTradeRoute refuses at the native credit limit and for non-trading cities", () => {
+  const trading = { kind: EmpireObjectKind.City, cityType: EmpireCityType.EgyptianTrade, isOpen: false, costToOpen: 10 };
+  assert.equal(openTradeRoute({ city: { treasury: -5000 } }, trading), false);
+  const plain = { ...trading, cityType: EmpireCityType.Pharaoh };
+  assert.equal(openTradeRoute({ city: { treasury: 50 } }, plain), false);
 });
 
 test("the save's empire sections decode with the saved sizes", (t) => {

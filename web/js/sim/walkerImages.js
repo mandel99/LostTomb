@@ -10,6 +10,7 @@
  * their record already holds until their walk groups are ported.
  */
 import { walkerFacing } from "./walkers.js";
+import { ResourceId } from "./buildMenu.js";
 
 /** Facings of a walking figure: eight consecutive images per animation frame (WalkerMotionIds.h). */
 export const WALKER_DIRECTION_COUNT = 8;
@@ -28,6 +29,10 @@ export const WalkerTypeNumber = Object.freeze({
   teacher: 29,
   librarian: 30,
   missionary: 64,
+  cartPusher: 4,
+  warehouseman: 9,
+  marketBuyer: 39,
+  marketTrader: 26,
 });
 
 /** Native walk image groups of the roamer actions (the numbers passed to RoamerWithHomeWalker). */
@@ -40,7 +45,16 @@ export const WalkerImageGroup = Object.freeze({
   physicianWalk: 110,
   apothecaryWalk: 219,
   embalmerWalk: 234,
+  /* Cart pusher and warehouseman walk with the same group; the cart pusher dies with its own group. */
+  cartPusherWalk: 82,
+  cartPusherDeath: 83,
+  warehousemanWalk: 82,
+  marketBuyerWalk: 55,
+  marketBuyerCorpse: 56,
 });
+
+/** Base image group of the cart sprites of the early resources; the resource id is added to it (CartResourceSpriteGroup). */
+export const CART_SPRITE_GROUP_BASE = 116;
 
 /**
  * Walk image group and frame count per walker type. A type that is absent here has no verified group.
@@ -55,6 +69,9 @@ export const walkerImageGroups = Object.freeze({
   [WalkerTypeNumber.apothecary]: { group: WalkerImageGroup.apothecaryWalk, frames: WALKER_ANIMATION_FRAMES, directions: WALKER_DIRECTION_COUNT },
   [WalkerTypeNumber.embalmer]: { group: WalkerImageGroup.embalmerWalk, frames: WALKER_ANIMATION_FRAMES, directions: WALKER_DIRECTION_COUNT },
   [WalkerTypeNumber.missionary]: { group: WalkerImageGroup.laborSeekerWalk, frames: WALKER_ANIMATION_FRAMES, directions: WALKER_DIRECTION_COUNT },
+  [WalkerTypeNumber.cartPusher]: { group: WalkerImageGroup.cartPusherWalk, frames: WALKER_ANIMATION_FRAMES, directions: WALKER_DIRECTION_COUNT },
+  [WalkerTypeNumber.warehouseman]: { group: WalkerImageGroup.warehousemanWalk, frames: WALKER_ANIMATION_FRAMES, directions: WALKER_DIRECTION_COUNT },
+  [WalkerTypeNumber.marketBuyer]: { group: WalkerImageGroup.marketBuyerWalk, frames: WALKER_ANIMATION_FRAMES, directions: WALKER_DIRECTION_COUNT },
 });
 
 /**
@@ -84,3 +101,52 @@ export function walkerImage(walker, context = {}) {
   const facing = walkerImageFacing(walkerFacing(walker), orientation);
   return { group: entry.group, offset: frame * entry.directions + facing };
 }
+
+/**
+ * Sprite group of the cart carrying a resource (native CartResourceSpriteGroup): resources 1 to Granite use
+ * the base group plus the resource id, the others have their own groups, and unknown resources use the base group.
+ * @param {number} resource resource id
+ * @returns {number} the cart image group
+ */
+export function cartSpriteGroup(resource) {
+  if (resource >= 1 && resource <= ResourceId.Granite) return CART_SPRITE_GROUP_BASE + resource;
+  switch (resource) {
+    case ResourceId.Chariots: return 144;
+    case ResourceId.Copper: return 146;
+    case ResourceId.Sandstone: return 147;
+    case ResourceId.Oil: return 674;
+    case ResourceId.Henna: return 675;
+    case ResourceId.Paint: return 676;
+    case ResourceId.Lamps: return 677;
+    case ResourceId.Marble: return 678;
+    default: return CART_SPRITE_GROUP_BASE;
+  }
+}
+
+/**
+ * Picks the cart image of a walker (native WalkerCartImageLive, cart pusher branch): the load size selects the
+ * image offset (up to 200 units offset 0, up to 400 offset 8, above offset 16); the stone resources always use
+ * offset 0. An empty cart has no image of its own and returns null (the caller draws the default cart).
+ * @param {{carriedAmount?: number, resourceId?: number}} walker walker load fields
+ * @returns {{group: number, offset: number}|null} cart image group and offset, or null for an empty cart
+ */
+export function cartImageFor(walker) {
+  const amount = walker.carriedAmount ?? 0;
+  const resource = walker.resourceId ?? 0;
+  if (amount <= 0) return null;
+  let offset = amount <= CART_LIGHT_LOAD ? 0 : amount <= CART_MEDIUM_LOAD ? CART_MEDIUM_OFFSET : CART_HEAVY_OFFSET;
+  if (STONE_RESOURCES.includes(resource)) offset = 0;
+  return { group: cartSpriteGroup(resource), offset };
+}
+
+/** Load up to which the cart uses the first image of its group. */
+const CART_LIGHT_LOAD = 200;
+/** Load up to which the cart uses the medium image offset. */
+const CART_MEDIUM_LOAD = 400;
+/** Image offset of a medium load (the group holds eight images per load class). */
+const CART_MEDIUM_OFFSET = 8;
+/** Image offset of a heavy load. */
+const CART_HEAVY_OFFSET = 16;
+/** Stone resources (Bricks, PlainStone, Limestone, Granite, Sandstone, Marble) always draw the first image. */
+export const STONE_RESOURCES = Object.freeze([ResourceId.Bricks, ResourceId.PlainStone, ResourceId.Limestone,
+  ResourceId.Granite, ResourceId.Sandstone, ResourceId.Marble]);

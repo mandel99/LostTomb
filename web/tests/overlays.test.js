@@ -2,9 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  OVERLAYS, OverlayStyle, OverlayBuildingType, columnFor, columnPieces, columnSpriteOffset, crimeHeight,
-  desirabilityHeight, drawOverlay, fertilityHeight, foodStockHeight, malariaHeight,
+  OVERLAYS, OverlayStyle, OverlayBuildingType, COLUMN_GROUP, TileGroup, columnFor, columnPieces, columnSpriteOffset,
+  crimeHeight, desirabilityHeight, drawOverlay, fertilityHeight, foodStockHeight, goodsShadeLevel, malariaHeight,
+  overlayTileImage,
 } from "../js/render/overlays.js";
+import { pickedRowOverlay, submenuItems } from "../js/ui/city/overlayMenu.js";
 
 test("overlay ids keep the native numbering used by the menus", () => {
   assert.equal(OVERLAYS.Religion, 4);
@@ -74,20 +76,71 @@ test("bazaar access counts the stock of the foods the city can supply", () => {
   assert.deepEqual(columnFor(OVERLAYS.BazaarAccess, building, context), { height: 2, style: OverlayStyle.Service });
 });
 
-test("drawOverlay draws one column per standing house at its tile centre", () => {
+/** Fake renderer: groups map to runtime ids, and drawRuntimeImage records each picture it draws. */
+function fakeRenderer(extra = {}) {
   const calls = [];
-  const ctx = { fillStyle: "", fillRect: (...args) => calls.push(args) };
-  const renderer = { tileCentre: (x, y) => ({ sx: x * 10, sy: y * 10 }) };
+  const groups = { [COLUMN_GROUP]: 1000, [TileGroup.levelShades]: 2000, [TileGroup.problem]: 3000,
+    [TileGroup.desirability]: 4000, [TileGroup.desirabilityHouse]: 5000 };
+  return {
+    calls,
+    tileCentre: (x, y) => ({ sx: x * 10, sy: y * 10 }),
+    groupRuntimeId: (group) => groups[group] ?? null,
+    imageHeight: () => 0,
+    drawRuntimeImage: (image, x, y) => calls.push({ image, x, y }),
+    ...extra,
+  };
+}
+
+test("drawOverlay draws the native column pictures for standing houses only", () => {
+  const renderer = fakeRenderer();
   const state = {
     buildings: [
-      { state: 1, gridOffset: 228 + 2, houseSize: 1, houseMalariaRisk: 300 },
-      { state: 0, gridOffset: 0, houseSize: 1, houseMalariaRisk: 300 },
+      { state: 1, gridOffset: 228 + 2, houseSize: 1, houseMalariaRisk: 700 },
+      { state: 0, gridOffset: 0, houseSize: 1, houseMalariaRisk: 700 },
     ],
   };
-  drawOverlay(ctx, renderer, state, OVERLAYS.Malaria);
-  assert.ok(calls.length > 0);
-  assert.ok(calls.every(([x]) => x >= 20 && x <= 40), "only the standing house is drawn");
-  const before = calls.length;
-  drawOverlay(ctx, renderer, state, OVERLAYS.Grain);
-  assert.equal(calls.length, before, "tile overlays draw nothing in this port");
+  drawOverlay(null, renderer, state, OVERLAYS.Malaria);
+  // Height 7 uses the risk band 6: the cap is the picture two on from the base, then base and seven middles.
+  assert.equal(renderer.calls[0].image, 1000 + 6 + 2);
+  assert.equal(renderer.calls.length, 2 + 6, "cap, base and one middle per level below the top");
+  assert.ok(renderer.calls.every((call) => call.x >= 20 && call.x <= 40), "only the standing house is drawn");
+  const before = renderer.calls.length;
+  drawOverlay(null, renderer, state, OVERLAYS.Grain);
+  assert.equal(renderer.calls.length, before, "goods overlays draw tiles, not columns");
+});
+
+test("goods shade levels follow the native scale from four downwards", () => {
+  assert.equal(goodsShadeLevel(0), 4);
+  assert.equal(goodsShadeLevel(1000), 6);
+  assert.equal(goodsShadeLevel(1000000), 9, "capped at the top level");
+});
+
+test("tile overlays replace building tiles with flat pictures and keep roads and water", () => {
+  const renderer = fakeRenderer({ terrain: [8, 8, 64, 8, 8], footprints: [0, 0, 0, 1, 0], buildingIds: [0, 7, 0, 8, 9] });
+  const state = {
+    buildings: [],
+    grids: { fertility: [0, 0, 0, 0, 45] },
+  };
+  state.buildings[7] = { buildingType: 1, houseSize: 0 };
+  state.buildings[8] = { buildingType: 1, houseSize: 1 };
+  state.buildings[9] = { buildingType: OverlayBuildingType.Sphinx, houseSize: 0 };
+  assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fire, 1), 3000, "non-house buildings use the first problem picture");
+  assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fire, 3), null, "a multi-tile part keeps its image");
+  assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fire, 2), null, "roads keep their image");
+  assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fire, 0), null, "ground without a building keeps its image");
+  assert.equal(overlayTileImage(renderer, state, OVERLAYS.Water, 1), null, "water and irrigation are not ported");
+  assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fertility, 4), 2000 + fertilityHeight(45));
+  assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fertility, 0), null, "no fertility keeps the image");
+  state.buildings[7].houseSize = 1;
+  assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fire, 1), 3000 + 4, "houses use the house problem picture");
+  assert.equal(overlayTileImage(renderer, state, OVERLAYS.Fire, 3), null, "multi-tile parts keep their image");
+  assert.equal(overlayTileImage(renderer, state, OVERLAYS.Desirability, 1), null, "no desirability grid keeps the image");
+});
+
+test("the overlay menu picks overlays as the native rows do", () => {
+  assert.equal(pickedRowOverlay(OVERLAYS.None), OVERLAYS.None, "None clears the overlay");
+  assert.equal(pickedRowOverlay(OVERLAYS.Water), OVERLAYS.Water);
+  assert.equal(pickedRowOverlay(OVERLAYS.RisksMenu), null, "menu rows only open their submenu");
+  assert.equal(submenuItems(1).length, 5);
+  assert.deepEqual(submenuItems(0), []);
 });

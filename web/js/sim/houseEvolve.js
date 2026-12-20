@@ -776,10 +776,10 @@ export function updateBuildingDesirability(state, context = {}) {
       }
       b.houseDesirability = toInt8(value);
     }
-    const base = field(b, "houseDesirabilityByte");
-    if (b.hasWaterNearby) b.houseDesirability = toInt8(base + WATER_DESIRABILITY_STEP);
+    /* The native byte is one union with houseDesirability, so each step adds to the value just written. */
+    if (b.hasWaterNearby) b.houseDesirability = toInt8(b.houseDesirability + WATER_DESIRABILITY_STEP);
     const level = elevation[offset] ?? 0;
-    if (level >= 1) b.houseDesirability = toInt8(base + ELEVATION_STEPS[Math.min(level, ELEVATION_STEPS.length) - 1]);
+    if (level >= 1) b.houseDesirability = toInt8(b.houseDesirability + ELEVATION_STEPS[Math.min(level, ELEVATION_STEPS.length) - 1]);
   }
 }
 

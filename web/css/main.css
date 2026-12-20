@@ -123,6 +123,33 @@ html, body {
   background: #c8a060 no-repeat 0 0 / 100% 100%; white-space: nowrap;
 }
 
+/* Overlay menu: ten label strips 20 pixels high, 24 apart from 74 pixels down, right edge 172 pixels from the
+   right; a submenu starts at its row and sits 178 pixels left of it, with the arrow beside it (OverlayMenu). */
+.city-overlay-menu {
+  position: absolute; z-index: 3; right: calc(var(--right) * var(--px) * 1px); top: calc(var(--top) * var(--px) * 1px);
+  display: grid; row-gap: calc((var(--step) - 20) * var(--px) * 1px);
+}
+.city-overlay-row { position: relative; height: calc(20px * var(--px)); }
+.city-overlay-menu button {
+  all: unset; box-sizing: border-box; cursor: pointer; display: block; width: calc(var(--row-width) * var(--px) * 1px);
+  height: calc(20px * var(--px)); padding: calc(3px * var(--px)) 0 0 calc(8px * var(--px));
+  background: #c8a060 no-repeat 0 0 / 100% 100%; white-space: nowrap;
+}
+.city-overlay-menu button.current { outline: 1px solid #ffd070; }
+.city-overlay-sub {
+  position: absolute; z-index: 4; top: 0; right: calc(var(--sub-left) * var(--px) * 1px);
+  display: grid; row-gap: calc((var(--step) - 20) * var(--px) * 1px);
+}
+.city-overlay-sub button {
+  all: unset; box-sizing: border-box; cursor: pointer; display: block; width: calc(var(--row-width) * var(--px) * 1px);
+  height: calc(20px * var(--px)); padding: calc(3px * var(--px)) 0 0 calc(8px * var(--px));
+  background: #c8a060 no-repeat 0 0 / 100% 100%; white-space: nowrap;
+}
+.city-overlay-sub button.current { outline: 1px solid #ffd070; }
+.city-overlay-arrow {
+  position: absolute; z-index: 4; left: calc(-var(--arrow-left) * var(--px) * 1px); top: calc(var(--arrow-top) * var(--px) * 1px);
+}
+
 /* Menu screens: game picture as a scaled background, content centred. */
 .menu-screen {
   display: grid;

@@ -10,10 +10,11 @@ import { MAP_SIDE } from "../../render/cityGeometry.js";
 import { Minimap } from "../../render/minimap.js";
 import { createCityState } from "../../sim/cityState.js";
 import { advanceTick } from "../../sim/simulationTick.js";
-import { canPlace, constructionTiles, placeBuilding, placeRoadLine } from "../../sim/construction.js";
+import { canPlace, clearLandArea, constructionTiles, placeBuilding, placeRoadLine } from "../../sim/construction.js";
 import { drawGhost } from "../../render/constructionGhost.js";
 import { drawWalkers } from "../../render/walkerLayer.js";
 import { buildingImage } from "../../sim/buildingImages.js";
+import { groundImage } from "../../sim/groundImages.js";
 import { attachHostConfig } from "../../sim/hostConfig.js";
 import { isTickDue } from "../../sim/speed.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo, serializeSaveGame } from "../../assets/saveFile.js";
@@ -28,7 +29,8 @@ import { openEmpire } from "../empire/empireWindow.js";
 import { openMessageList } from "../messages/messageList.js";
 import { openMessage } from "../messages/messageDialog.js";
 import { createMessageQueue, processQueue } from "../../sim/cityMessages.js";
-import { drawOverlay, OVERLAYS } from "../../render/overlays.js";
+import { drawOverlay, overlayTileImage, OVERLAYS } from "../../render/overlays.js";
+import { openOverlayMenu } from "../city/overlayMenu.js";
 import { saveSettings } from "../../core/settings.js";
 import { buildCityChrome } from "../city/cityChrome.js";
 import { buildMenuRows, sidebarCategoryEnabled, BuildingType } from "../../sim/buildMenu.js";
@@ -201,7 +203,10 @@ export const cityScreen = {
     /** Opens the build popup of a category; a row with a submenu opens that one, others pick the building. */
     const openBuildMenu = (category) => {
       void this.chrome.setCategory(category);
-      this.chrome.openBuildPopup(buildMenuRows(buildMenu, category), (row) => {
+      const rows = buildMenuRows(buildMenu, category);
+      // A category with a single building (housing, roads, clear land) starts it without a popup.
+      if (rows.length === 1 && (rows[0].submenu === null || rows[0].submenu === undefined)) return void construction.start(rows[0].type);
+      this.chrome.openBuildPopup(rows, (row) => {
         if (row.submenu !== null && row.submenu !== undefined) openBuildMenu(row.submenu);
         else construction.start(row.type);
       });
@@ -244,12 +249,15 @@ export const cityScreen = {
         if (construction.type === null) return void showBuildingInfo(tile);
         construction.hover(tile);
         const models = buildMenu.models;
-        if (construction.type === BuildingType.Road) {
+        if (construction.type === BuildingType.Road || construction.type === BuildingType.ClearLand) {
+          // Roads and cleared areas run from the first tap to the second.
           if (!construction.roadStart) {
             construction.roadStart = tile;
             return;
           }
-          placeRoadLine(this.map, state, construction.roadStart.x, construction.roadStart.y, tile.x, tile.y, models, context);
+          const start = construction.roadStart;
+          if (construction.type === BuildingType.Road) placeRoadLine(this.map, state, start.x, start.y, tile.x, tile.y, models, context);
+          else clearLandArea(this.map, state, start.x, start.y, tile.x, tile.y, { models, roadContext: context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) });
           construction.roadStart = null;
         } else {
           const type = construction.type;
@@ -270,6 +278,12 @@ export const cityScreen = {
     const run = (action, parameter) => {
       switch (action) {
         case "buildMenu": return openBuildMenu(parameter);
+        case "overlay": return void openOverlayMenu(context, document.activeElement, this.overlay).then((overlay) => {
+          if (overlay === null || overlay === undefined) return;
+          this.overlay = overlay;
+          this.map.overlayTile = overlay === OVERLAYS.None ? null : (renderer, index) => overlayTileImage(renderer, state, overlay, index);
+          this.redraw();
+        });
         case "empire": return void openEmpire(context, { state, info, parsed });
         case "messages": return void openMessageList(context, state);
         case "advisors": return void openAdvisors(context, { state, info, parsed }, this.advisor ?? Advisor.Labor);
@@ -310,6 +324,7 @@ export const cityScreen = {
     // The walkers move on the map grids that the renderer holds.
     state.grids = this.map;
     state.evolveContext = { imageContext: context };
+    state.lifecycleContext = { ...context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };
     this.minimap = new Minimap(this.chrome.minimap, this.map);
     this.redraw = startMapView(canvas, this.map, this.minimap, controller.signal, construction);
     this.map.walkerPass = (ctx, renderer) => {

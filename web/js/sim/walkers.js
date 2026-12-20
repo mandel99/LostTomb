@@ -12,6 +12,7 @@
  * Image groups are read from state.walkerImageGroups when the city screen supplies them; otherwise imageId is kept.
  */
 import { WalkerState } from "./cityState.js";
+import { provideServiceVisit } from "./serviceProvision.js";
 
 /** Width and height of the city grids (game/map: 228 cells per row). */
 const GRID_SIZE = 228;
@@ -153,22 +154,128 @@ export function advanceProgress(walker) {
 }
 
 /**
- * Chooses the facing a roaming walker takes at the end of a tile (WalkerServiceRoamLive). It takes an orthogonal
- * road neighbour, preferring the ones that are not behind it; a dead end returns the reverse facing; a walker with
- * no road returns -1.
- * @param {Object} walker walker record fields (previousDirection, roamRandomCounter)
- * @param {{terrain: ArrayLike<number>}} grids city grids holding the terrain flags
- * @returns {number} facing 0 to 7, or -1 when no road leads on
+ * General direction from one tile toward another (native MapGeneralDirection, TerrainQueries.c): 0 up, 1 up-right,
+ * 2 right, 3 down-right, 4 down, 5 down-left, 6 left, 7 up-left; 8 when the tiles are the same.
+ * @param {number} fromX start tile x
+ * @param {number} fromY start tile y
+ * @param {number} toX target tile x
+ * @param {number} toY target tile y
+ * @returns {number} the direction 0 to 8
+ */
+export function generalDirection(fromX, fromY, toX, toY) {
+  if (toX < fromX) {
+    if (toY < fromY) return 7;
+    if (toY === fromY) return 6;
+    return 5;
+  }
+  if (toX === fromX) {
+    if (toY < fromY) return 0;
+    if (toY > fromY) return 4;
+    return 8;
+  }
+  if (toY < fromY) return 1;
+  if (toY === fromY) return 2;
+  return 3;
+}
+
+/**
+ * Turns a roaming walker's facing by its turn direction, stopping at the orthogonal facings (native Rotate).
+ * @param {Object} walker walker record fields (direction, roamTurnDirection)
+ * @returns {void}
+ */
+function rotateRoam(walker) {
+  const turned = toSignedByte(walker.direction + toSignedByte(walker.roamTurnDirection));
+  walker.direction = turned > 6 ? ORTHOGONAL_DIRECTIONS[0] : turned < 0 ? ORTHOGONAL_DIRECTIONS[3] : turned;
+}
+
+/**
+ * Wraps a number to a signed byte, as the native int8 casts do.
+ * @param {number} value any integer
+ * @returns {number} the value in -128..127
+ */
+function toSignedByte(value) {
+  return (value << 24) >> 24;
+}
+
+/**
+ * Picks the road turn of a roaming walker toward its destination (native WalkerChooseRoadTurn): the nearest
+ * orthogonal road facing from the general direction of the destination, on the side that needs fewer steps, and the
+ * turn direction that goes with it.
+ * @param {Object} walker walker record fields (x, y, destinationX, destinationY, gridOffset)
+ * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
+ * @returns {void}
+ */
+function chooseRoadTurn(walker, grids) {
+  let initial = generalDirection(walker.x, walker.y, walker.destinationX, walker.destinationY);
+  if (initial >= DIRECTION_COUNT) initial = 0;
+  let forward = 0;
+  let backward = 4;
+  let stepsForward = 0;
+  let stepsBackward = 0;
+  let d = initial;
+  for (; stepsForward < DIRECTION_COUNT; stepsForward += 1, d = (d + 1) % DIRECTION_COUNT) {
+    if (!(d & 1) && isRoadTile(grids, walker.gridOffset + DIRECTION_DELTA[d])) {
+      forward = d;
+      break;
+    }
+  }
+  d = initial;
+  for (; stepsBackward < DIRECTION_COUNT; stepsBackward += 1, d = (d + DIRECTION_COUNT - 1) % DIRECTION_COUNT) {
+    if (!(d & 1) && isRoadTile(grids, walker.gridOffset + DIRECTION_DELTA[d])) {
+      backward = d;
+      break;
+    }
+  }
+  const takeForward = stepsForward <= stepsBackward;
+  walker.direction = takeForward ? forward : backward;
+  walker.roamTurnDirection = takeForward ? 2 : 254;
+  walker.roamTicksUntilTurn = 5;
+}
+
+/**
+ * Chooses the facing a roaming walker takes at the end of a tile (native WalkerServiceRoamLive): one road leads on,
+ * two roads turn toward the destination on a road-turn chooser, three or more take the tile's random facing when it
+ * is a road and not the way back. A turn that has no road rotates until one is found. Sets walker.direction.
+ * @param {Object} walker walker record fields (direction, previousDirection, roamRandomCounter, roamTicksUntilTurn)
+ * @param {{terrain: ArrayLike<number>, random?: ArrayLike<number>}} grids city grids with terrain and the random byte
+ * @returns {number} the facing 0 to 7, or -1 when no road leads on
  */
 export function chooseRoamDirection(walker, grids) {
-  const reverse = (walker.previousDirection + 4) % DIRECTION_COUNT;
-  const roads = ORTHOGONAL_DIRECTIONS.filter((d) => hasNeighbour(walker.gridOffset, d)
+  const open = ORTHOGONAL_DIRECTIONS.map((d) => hasNeighbour(walker.gridOffset, d)
     && isRoadTile(grids, walker.gridOffset + DIRECTION_DELTA[d]));
-  if (roads.length === 0) return -1;
-  if (roads.length === 1) return roads[0];
-  const forward = roads.filter((d) => d !== reverse);
-  if (forward.length === 0) return reverse;
-  return forward[walker.roamRandomCounter % forward.length];
+  const isOpen = (d) => open[d >> 1];
+  const count = open.filter(Boolean).length;
+  if (count <= 0) return -1;
+  if (count === 1) {
+    walker.direction = ORTHOGONAL_DIRECTIONS[open.indexOf(true)];
+    return walker.direction;
+  }
+  let reverse = (walker.previousDirection + 4) % DIRECTION_COUNT;
+  let search = true;
+  if (count === 2) {
+    if (walker.roamTicksUntilTurn === 255) {
+      chooseRoadTurn(walker, grids);
+      reverse = -1;
+    }
+  } else {
+    walker.direction = ((grids.random?.[walker.gridOffset] ?? 0) + walker.roamRandomCounter) & 6;
+    if (isOpen(walker.direction) && walker.direction !== reverse) {
+      search = false;
+    } else {
+      walker.roamTicksUntilTurn = (walker.roamTicksUntilTurn - 1) & 255;
+      if (toSignedByte(walker.roamTicksUntilTurn) <= 0) {
+        chooseRoadTurn(walker, grids);
+        reverse = -1;
+      }
+    }
+  }
+  if (search) {
+    for (let turns = 0; !isOpen(walker.direction) || walker.direction === reverse; turns += 1) {
+      rotateRoam(walker);
+      if (turns >= 4) break;
+    }
+  }
+  return walker.direction;
 }
 
 /**
@@ -198,6 +305,12 @@ export function startRoaming(walker) {
  * @returns {void}
  */
 export function roamTick(walker, grids) {
+  /* A patrolling walker first walks its route to the patrol target, until the route reports arrival (native movement
+   * before WalkerServiceRoamLive). */
+  if (!walker.roamChoseDestination && walker.destinationGridOffset !== 0 && walker.direction !== WalkerDirection.arrived) {
+    routeTick(walker, grids);
+    if (walker.state !== WalkerState.Alive) return;
+  }
   if (!startRoaming(walker)) return;
   if (advanceProgress(walker)) {
     walker.roamRandomCounter = (walker.roamRandomCounter + 1) & 255;
@@ -409,6 +522,19 @@ export function selectWalkerImage(walker, group) {
  * @param {Object} state city state with walkers, and grids (terrain) once the city screen sets them
  * @returns {void}
  */
+/** Per-type walker actions registered by other modules (migrants, cargo walkers), by walker type id. */
+const walkerUpdates = new Map();
+
+/**
+ * Registers the action of one walker type; such walkers run it instead of the generic roaming and route movement.
+ * @param {number} type walker type id
+ * @param {(state: Object, walker: Object) => void} update action run once per tick for each living walker of the type
+ * @returns {void}
+ */
+export function registerWalkerUpdate(type, update) {
+  walkerUpdates.set(type, update);
+}
+
 export function updateWalkers(state) {
   const grids = state.grids;
   const walkers = state.walkers;
@@ -417,12 +543,21 @@ export function updateWalkers(state) {
   for (let id = 1; id < walkers.length; id += 1) {
     const walker = walkers[id];
     if (!walker || walker.state !== WalkerState.Alive) continue;
-    if (ROAMING_TYPES.includes(walker.type)) {
+    const custom = walkerUpdates.get(walker.type);
+    if (custom) {
+      custom(state, walker);
+    } else if (ROAMING_TYPES.includes(walker.type)) {
       roamTick(walker, grids);
     } else if (walker.destinationGridOffset !== 0) {
       routeTick(walker, grids);
     }
+    /* Native UpdateCycleLive: a walker that died this tick is deleted, which frees its building's walker slot. */
+    if (walker.state === WalkerState.Dead) {
+      walker.state = WalkerState.Unused;
+      continue;
+    }
     if (walker.state !== WalkerState.Alive) continue;
+    provideServiceVisit(state, walker);
     const group = groups[walker.type];
     if (group) walker.imageId = selectWalkerImage(walker, group);
   }

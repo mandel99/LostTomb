@@ -1,0 +1,318 @@
+/**
+ * Walker actions of immigrants, emigrants and the homeless: the state machines of walker types 1 (immigrant),
+ * 2 (emigrant) and 3 (homeless), run by the city tick instead of the generic route tick.
+ * Original owners: game/walker/MigrantActionsLive.c (WalkerImmigrantAction, WalkerEmigrantAction,
+ * WalkerHomelessAction) and game/walker/WalkerMotionIds.h (directions) and WalkerActionIds.h (actions).
+ *
+ * Movement uses the route tick of walkers.js (routeTick), one progress step per tick. Not ported yet: the
+ * cross-country walk into a house (the walker enters on the tick after it reaches the road), the per-type speed
+ * schedule (the route tick moves every tick), melee and the dying wait tick, the slot link detaches, and the native
+ * house search order (closestHouseWithRoom takes the nearest house by Manhattan distance).
+ */
+import { BuildingState, WalkerState } from "./cityState.js";
+import { BuildingType } from "./buildMenu.js";
+import { PROGRESS_PER_TILE, WalkerDirection, routeTick } from "./walkers.js";
+import {
+  MigrantAction, addDisplacedToCensus, changeCityPopulation, gridOffsetOf, houseCapacity, houseIdList, isHouseType,
+  isPlagued, joinHouse, limitWalkerGroup, num, roadNear,
+} from "./migration.js";
+
+/** Animation frames of a migrant walker (the frame wraps at this count). */
+const ANIMATION_FRAMES = 12;
+/** Ticks an emigrant waits at home before it leaves (MigrantActionStart of WalkerEmigrantAction). */
+const EMIGRANT_WAIT_TICKS = 5;
+/** Ticks a homeless walker waits before it looks for a house. */
+const HOMELESS_WAIT_TICKS = 51;
+/** Ticks a homeless walker that leaves the city waits before it looks for a house again. */
+const HOMELESS_RETRY_TICKS = 30;
+/** Road search distance of a house (the house footprint plus two tiles). */
+const HOUSE_ROAD_DISTANCE = 2;
+/** Road search distance of a walker at home. */
+const HOME_ROAD_DISTANCE = 5;
+/** Walker actions that the migrant state machines do not run (WalkerActionIds.h). */
+const WalkerAction = Object.freeze({ dying: 4, fighting: 5 });
+
+/**
+ * Advances the animation frame of a walker, wrapping at ANIMATION_FRAMES.
+ * @param {Object} walker walker record (animationFrame is updated)
+ * @returns {void}
+ */
+function advanceFrame(walker) {
+  walker.animationFrame = ((num(walker.animationFrame) + 1) & 255);
+  if (walker.animationFrame >= ANIMATION_FRAMES) walker.animationFrame = 0;
+}
+
+/**
+ * Moves a walker along its route for one tick when it has a destination and the city has grids.
+ * @param {Object} state city state with grids
+ * @param {Object} walker walker record
+ * @returns {void}
+ */
+function moveAlongRoute(state, walker) {
+  if (state.grids && walker.destinationGridOffset) routeTick(walker, state.grids);
+}
+
+/**
+ * Sets a new route: the walker walks to the grid offset, and its first facing is chosen on the next route tick.
+ * @param {Object} walker walker record (destination, direction, progress and roam length are set)
+ * @param {number} gridOffset destination grid offset
+ * @returns {void}
+ */
+function setRoute(walker, gridOffset) {
+  walker.destinationGridOffset = gridOffset;
+  walker.direction = WalkerDirection.top;
+  walker.progressOnTile = PROGRESS_PER_TILE;
+  walker.roamLength = 0;
+}
+
+/**
+ * Finds the house with room nearest to a point (HousePopulationClosestWithRoom; Manhattan distance, first on ties).
+ * @param {Object} state city state
+ * @param {number} x point x
+ * @param {number} y point y
+ * @returns {number} building id of the house, or 0 when no house has room
+ */
+function closestHouseWithRoom(state, x, y) {
+  let best = 0;
+  let bestDistance = Infinity;
+  for (const id of houseIdList(state)) {
+    const house = state.buildings[id];
+    if (num(house.housePopulationRoom) <= 0) continue;
+    const distance = Math.abs(num(house.x) - x) + Math.abs(num(house.y) - y);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = id;
+    }
+  }
+  return best;
+}
+
+/**
+ * Whether a house record is still a valid target of a migrant walker.
+ * @param {Object} house building record or undefined
+ * @returns {boolean} true when the house is in use and has a house size
+ */
+function isLiveHouse(house) {
+  return Boolean(house) && house.state === BuildingState.InUse && num(house.houseSize) !== 0;
+}
+
+/**
+ * Sends a homeless walker to a house: the house records the walker and the walker walks to its road.
+ * @param {Object} state city state
+ * @param {Object} walker homeless walker
+ * @param {number} houseId house to go to
+ * @returns {boolean} false when the house has no road
+ */
+function goToHouse(state, walker, houseId) {
+  const house = state.buildings[houseId];
+  const road = roadNear(state, num(house.x), num(house.y), num(house.size), HOUSE_ROAD_DISTANCE);
+  if (road < 0) return false;
+  house.immigrantWalkerId = walker.id;
+  walker.targetBuildingId = houseId;
+  walker.actionState = MigrantAction.walking;
+  setRoute(walker, road);
+  return true;
+}
+
+/**
+ * Adds a homeless walker's group to a house (HomelessEnter in MigrantActionsLive.c).
+ * @param {Object} state city state
+ * @param {Object} walker homeless walker
+ * @returns {void}
+ */
+function homelessEnter(state, walker) {
+  const houseId = num(walker.targetBuildingId);
+  const house = state.buildings[houseId];
+  walker.state = WalkerState.Dead;
+  if (houseId === 0 || !house || !isHouseType(house.buildingType) || isPlagued(house)) return;
+  const capacity = houseCapacity(state, house);
+  limitWalkerGroup(state, walker, houseId, capacity);
+  if (num(house.housePopulation) === 0) {
+    state.migrationHooks?.changeHouseType?.(state, houseId, BuildingType.HouseCrudeHut);
+  }
+  addDisplacedToCensus(state, state.currentCity, joinHouse(state, walker, houseId, capacity));
+  house.immigrantWalkerId = 0;
+}
+
+/**
+ * Runs one tick of an immigrant walker: it waits at the map entry, walks to its house and adds its group
+ * to the house on arrival (WalkerImmigrantAction). The walker is removed when its house is gone.
+ * @param {{buildings: Array<Object>, cities: Array<Object>, currentCity: number, grids?: Object}} state city state
+ * @param {Object} walker immigrant walker record (updated in place)
+ * @returns {void}
+ */
+export function updateImmigrant(state, walker) {
+  const house = state.buildings[num(walker.targetBuildingId)];
+  if (!isLiveHouse(house) || num(house.immigrantWalkerId) !== walker.id) {
+    walker.state = WalkerState.Dead;
+    return;
+  }
+  advanceFrame(walker);
+  const action = walker.actionState;
+  if (action === WalkerAction.fighting || action === WalkerAction.dying) return;
+  if (action === MigrantAction.start) {
+    walker.isGhost = 1;
+    walker.animationFrame = 0;
+    walker.waitTicks = num(walker.waitTicks) - 1;
+    if (walker.waitTicks > 0) return;
+    const road = roadNear(state, num(house.x), num(house.y), num(house.size), HOUSE_ROAD_DISTANCE);
+    if (road < 0) {
+      walker.state = WalkerState.Dead;
+      return;
+    }
+    walker.actionState = MigrantAction.walking;
+    setRoute(walker, road);
+    walker.roamLength = 0;
+    return;
+  }
+  if (action === MigrantAction.walking) {
+    walker.isGhost = 0;
+    moveAlongRoute(state, walker);
+    if (walker.direction === WalkerDirection.reroute) {
+      walker.actionState = MigrantAction.start;
+      walker.waitTicks = 1;
+    } else if (walker.direction === WalkerDirection.lost) {
+      house.immigrantWalkerId = 0;
+      house.distanceFromEntry = 0;
+      walker.state = WalkerState.Dead;
+    } else if (walker.direction === WalkerDirection.arrived) {
+      walker.actionState = MigrantAction.entering;
+      walker.destinationGridOffset = gridOffsetOf(num(house.x), num(house.y));
+      walker.roamLength = 0;
+    }
+    return;
+  }
+  if (action === MigrantAction.entering) {
+    const houseId = num(walker.targetBuildingId);
+    const capacity = houseCapacity(state, house);
+    walker.useCrossCountry = 1;
+    walker.isGhost = 1;
+    // Stand-in for the cross-country advance: the walker enters the house on this tick.
+    walker.state = WalkerState.Dead;
+    limitWalkerGroup(state, walker, houseId, capacity);
+    if (num(house.housePopulation) === 0 && !state.housesFrozen) {
+      state.migrationHooks?.changeHouseType?.(state, houseId, BuildingType.HouseCrudeHut);
+    }
+    if (!isPlagued(house)) {
+      changeCityPopulation(state, state.currentCity, joinHouse(state, walker, houseId, capacity));
+    }
+    house.immigrantWalkerId = 0;
+    walker.isGhost = 0;
+    return;
+  }
+  walker.actionState = MigrantAction.start;
+}
+
+/**
+ * Runs one tick of an emigrant walker: it waits at home, walks to a road, then leaves by the kingdom entry
+ * (WalkerEmigrantAction). Without a road within reach the walker dies.
+ * @param {{grids?: Object, cities: Array<Object>, currentCity: number}} state city state
+ * @param {Object} walker emigrant walker record (updated in place)
+ * @returns {void}
+ */
+export function updateEmigrant(state, walker) {
+  advanceFrame(walker);
+  const action = walker.actionState;
+  if (action === WalkerAction.fighting || action === WalkerAction.dying) return;
+  if (action === MigrantAction.start) {
+    walker.isGhost = 1;
+    walker.animationFrame = 0;
+    walker.waitTicks = num(walker.waitTicks) + 1;
+    if (walker.waitTicks < EMIGRANT_WAIT_TICKS) return;
+    const road = roadNear(state, num(walker.x), num(walker.y), 1, HOME_ROAD_DISTANCE);
+    walker.actionState = MigrantAction.walking;
+    if (road < 0) {
+      walker.state = WalkerState.Dead;
+      return;
+    }
+    setRoute(walker, road);
+    walker.roamLength = 0;
+    return;
+  }
+  if (action === MigrantAction.walking) {
+    walker.useCrossCountry = 1;
+    walker.isGhost = 1;
+    moveAlongRoute(state, walker);
+    if (walker.direction === WalkerDirection.arrived) {
+      const city = state.cities[state.currentCity];
+      walker.actionState = MigrantAction.entering;
+      setRoute(walker, gridOffsetOf(num(city.kingdomEntryX), num(city.kingdomEntryY)));
+      walker.progressOnTile = PROGRESS_PER_TILE;
+      walker.isGhost = 0;
+    }
+    return;
+  }
+  if (action === MigrantAction.entering) {
+    walker.useCrossCountry = 0;
+    walker.isGhost = 0;
+    moveAlongRoute(state, walker);
+    if (walker.direction === WalkerDirection.arrived ||
+        walker.direction === WalkerDirection.reroute || walker.direction === WalkerDirection.lost) {
+      walker.state = WalkerState.Dead;
+    }
+    return;
+  }
+  walker.actionState = MigrantAction.start;
+}
+
+/**
+ * Runs one tick of a homeless walker: it waits, looks for a house with room, walks there and joins it; without
+ * one it leaves the city and tries again from the kingdom exit (WalkerHomelessAction).
+ * @param {{buildings: Array<Object>, cities: Array<Object>, currentCity: number, grids?: Object}} state city state
+ * @param {Object} walker homeless walker record (updated in place)
+ * @returns {void}
+ */
+export function updateHomeless(state, walker) {
+  advanceFrame(walker);
+  const action = walker.actionState;
+  if (action === WalkerAction.fighting || action === WalkerAction.dying) return;
+  if (action === MigrantAction.start) {
+    walker.animationFrame = 0;
+    walker.waitTicks = num(walker.waitTicks) + 1;
+    if (walker.waitTicks <= HOMELESS_WAIT_TICKS) return;
+    const houseId = closestHouseWithRoom(state, num(walker.x), num(walker.y));
+    if (houseId === 0) {
+      const city = state.cities[state.currentCity];
+      walker.actionState = MigrantAction.leaving;
+      setRoute(walker, gridOffsetOf(num(city.kingdomExitX), num(city.kingdomExitY)));
+      walker.waitTicks = 0;
+    } else if (!goToHouse(state, walker, houseId)) {
+      walker.state = WalkerState.Dead;
+    }
+    return;
+  }
+  if (action === MigrantAction.walking) {
+    walker.isGhost = 0;
+    moveAlongRoute(state, walker);
+    const house = state.buildings[num(walker.targetBuildingId)];
+    if (walker.direction === WalkerDirection.reroute || walker.direction === WalkerDirection.lost) {
+      walker.state = WalkerState.Dead;
+      if (house) house.immigrantWalkerId = 0;
+    } else if (walker.direction === WalkerDirection.arrived) {
+      walker.actionState = MigrantAction.entering;
+      walker.roamLength = 0;
+    }
+    return;
+  }
+  if (action === MigrantAction.leaving) {
+    moveAlongRoute(state, walker);
+    if (walker.direction === WalkerDirection.arrived || walker.direction === WalkerDirection.lost) {
+      walker.state = WalkerState.Dead;
+    }
+    walker.waitTicks = num(walker.waitTicks) + 1;
+    if (walker.waitTicks > HOMELESS_RETRY_TICKS) {
+      walker.waitTicks = 0;
+      const houseId = closestHouseWithRoom(state, num(walker.x), num(walker.y));
+      if (houseId > 0) goToHouse(state, walker, houseId);
+    }
+    return;
+  }
+  if (action === MigrantAction.entering) {
+    walker.useCrossCountry = 1;
+    walker.isGhost = 1;
+    // Stand-in for the cross-country advance: the walker joins its house on this tick.
+    homelessEnter(state, walker);
+    return;
+  }
+  walker.actionState = MigrantAction.start;
+}

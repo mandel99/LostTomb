@@ -62,7 +62,7 @@ export const GAME_MENUS = Object.freeze([
 
 /** Text group of the sidebar tooltips and the first entry of each button row (ImageTooltip calls). */
 const TOOLTIP_GROUP = 68;
-const Tooltip = Object.freeze({ Extra: 10, Build: 30, Top: 50 });
+const Tooltip = Object.freeze({ Extra: 10, Build: 20, Top: 41 });
 
 /** Build-category buttons (initialExpandedBuild): x, y, width, height, picture offset and category. */
 const BUILD_BUTTONS = Object.freeze([
