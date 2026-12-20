@@ -78,15 +78,15 @@ test("roadUnderCanal refuses a bridge when a road lies along the crossing axis o
 
 test("a road route crosses a canal column by a bridge only when the canal image allows it", () => {
   const open = emptyGrids();
-  layCanalColumn(open, 2, CANAL_NORTH_SOUTH);
+  layCanalColumn(open, 5, CANAL_NORTH_SOUTH);
   open.imageBases = BASES;
-  const route = plannedRoute(open, emptyState(), BuildingType.Road, 0, 2, 4, 2);
+  const route = plannedRoute(open, emptyState(), BuildingType.Road, 3, 10, 7, 10);
   assert.ok(route, "a bridge route exists");
-  assert.ok(route.some((tile) => tile.x === 2 && tile.y === 2), "the route stands on the canal");
+  assert.ok(route.some((tile) => tile.x === 5 && tile.y === 10), "the route stands on the canal");
 
   const blocked = emptyGrids();
-  layCanalColumn(blocked, 2, CANAL_NORTH_SOUTH);
-  assert.equal(plannedRoute(blocked, emptyState(), BuildingType.Road, 0, 2, 4, 2), null);
+  layCanalColumn(blocked, 5, CANAL_NORTH_SOUTH);
+  assert.equal(plannedRoute(blocked, emptyState(), BuildingType.Road, 3, 10, 7, 10), null);
 });
 
 test("canPlaceCanalOnRoad accepts a paved road whose axis runs along the canal and refuses a canal beside the road", () => {

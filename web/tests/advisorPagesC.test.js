@@ -51,7 +51,7 @@ test("happiness message bands and detail", () => {
   assert.deepEqual(happinessMessage(0, 0), { message: 20, font: "Red", cause: -1 });
   assert.equal(happinessMessage(0, 2).cause, 34);
   assert.deepEqual(happinessMessage(100), { message: 31, font: "Green", cause: -1 });
-  assert.deepEqual(happinessMessage(35, 0), { message: 24, font: "Heading", cause: -1 });
+  assert.deepEqual(happinessMessage(35, 0), { message: 24, font: "White", cause: -1 });
   assert.equal(happinessMessage(40, 3).cause, 34);
   assert.equal(happinessMessage(75, 3).font, "Green");
 });

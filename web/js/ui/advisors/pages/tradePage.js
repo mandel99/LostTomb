@@ -119,14 +119,14 @@ export async function tradePage(context, data) {
     const stored = city.resourcesStored?.[resource] ?? 0;
     nodes.push(
       sprite(context, ImageTag.Resources, resource, ICON_LEFT, top - 4),
-      text(NAME_LEFT, top, goods(resource), city.resourcePermissions?.[resource] === 1 ? "Red" : "Heading"),
-      centred(STOCK_LEFT, top, STOCK_WIDTH, String(stockValue(resource, stored)), "Heading"),
+      text(NAME_LEFT, top, goods(resource), city.resourcePermissions?.[resource] === 1 ? "Red" : "White"),
+      centred(STOCK_LEFT, top, STOCK_WIDTH, String(stockValue(resource, stored)), "White"),
     );
     if (city.resourceStockpiled?.[resource]) nodes.push(text(STOCKPILED_LEFT, top, t(Entry.Stockpiled)));
     if (filterOn) {
       nodes.push(
-        centred(PRICE_BUY_LEFT, top, STOCK_WIDTH, String(city.prices?.[resource]?.first ?? 0), "Heading"),
-        centred(PRICE_SELL_LEFT, top, STOCK_WIDTH, String(city.prices?.[resource]?.second ?? 0), "Heading"),
+        centred(PRICE_BUY_LEFT, top, STOCK_WIDTH, String(city.prices?.[resource]?.first ?? 0), "White"),
+        centred(PRICE_SELL_LEFT, top, STOCK_WIDTH, String(city.prices?.[resource]?.second ?? 0), "White"),
       );
       continue;
     }
@@ -141,7 +141,7 @@ export async function tradePage(context, data) {
       if (availability) nodes.push(text(STATUS_LEFT, top, t(availability.entry), availability.potential ? "Green" : "Black"));
     } else {
       const amount = stockValue(resource, (city.tradeAmountHundreds?.[resource] ?? 0) * 100);
-      nodes.push(text(STATUS_LEFT, top, [t(mode === TradeStatus.Import ? Entry.Import : Entry.Export), " ", amount], "Heading"));
+      nodes.push(text(STATUS_LEFT, top, [t(mode === TradeStatus.Import ? Entry.Import : Entry.Export), " ", amount], "White"));
     }
   }
   nodes.push(

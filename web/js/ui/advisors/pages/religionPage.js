@@ -23,7 +23,7 @@ const FESTIVAL_GRAPH_GROUP = 21;
 const ImageTag = Object.freeze({ Portraits: 397, WrathBolt: 380, HappyAnkh: 278 });
 const PORTRAIT = 9;
 /** Font names by the native font index (FontNormal 0 ... FontTitle 10). */
-export const Font = Object.freeze({ Normal: "Black", Alternate: "Green", Heading: "Heading", Highlight: "Red", Title: "Title" });
+export const Font = Object.freeze({ Normal: "Black", Alternate: "Green", Heading: "White", Highlight: "Red", Title: "Title" });
 /** Row layout: five gods, 40 pixels apart, starting at y 66. */
 const GOD_COUNT = 5;
 const ROW_STEP = 40;

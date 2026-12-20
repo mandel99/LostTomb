@@ -25,7 +25,7 @@ test("food ratio picks the entry and its font", () => {
   assert.equal(foodRatioEntry(100), 45);
   assert.equal(foodRatioEntry(60), 36);
   assert.equal(foodFont(60), "Red");
-  assert.equal(foodFont(80), "Heading");
+  assert.equal(foodFont(80), "White");
   assert.equal(foodFont(100), "Green");
 });
 

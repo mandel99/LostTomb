@@ -91,7 +91,7 @@ export function foodRatioEntry(ratio) {
  */
 export function foodFont(ratio) {
   if (ratio > 85) return "Green";
-  if (ratio > 70) return "Heading";
+  if (ratio > 70) return "White";
   return "Red";
 }
 
@@ -293,28 +293,28 @@ function migrationReport(context, city, t) {
   const reason = city.migrationReason ?? 0;
   const detail = () => {
     const entry = REASON_ENTRIES[reason];
-    return entry === undefined ? [] : [text(75, MIGRATION_DETAIL_Y, t(entry), "Heading")];
+    return entry === undefined ? [] : [text(75, MIGRATION_DETAIL_Y, t(entry), "White")];
   };
   if (state === 2 || state === 3) {
-    return [multiline(75, MIGRATION_TITLE_Y, 496, t(state === 2 ? 30 : 31), "Heading")];
+    return [multiline(75, MIGRATION_TITLE_Y, 496, t(state === 2 ? 30 : 31), "White")];
   }
-  if (state === 1) return [text(75, MIGRATION_TITLE_Y, t(26), "Heading"), ...detail()];
+  if (state === 1) return [text(75, MIGRATION_TITLE_Y, t(26), "White"), ...detail()];
   if ((city.kingdomSoldiersPresent ?? 0) + (city.enemiesInCity ?? 0) > 3) {
-    return [text(75, MIGRATION_TITLE_Y, t(26), "Heading"), text(75, MIGRATION_DETAIL_Y, gameText(context, DETAIL_TEXTS, 43), "Heading")];
+    return [text(75, MIGRATION_TITLE_Y, t(26), "White"), text(75, MIGRATION_DETAIL_Y, gameText(context, DETAIL_TEXTS, 43), "White")];
   }
   if (newcomers > 4) {
-    return [text(75, MIGRATION_TITLE_Y, t(25), "Heading"), text(75, MIGRATION_DETAIL_Y, [newcomers, " ", t(18)], "Heading")];
+    return [text(75, MIGRATION_TITLE_Y, t(25), "White"), text(75, MIGRATION_DETAIL_Y, [newcomers, " ", t(18)], "White")];
   }
   if ((city.refusedImmigrantsToday ?? 0) !== 0 || (city.roomInHouses ?? 0) < 1) {
-    return [text(75, MIGRATION_TITLE_Y, t(25), "Heading"), text(75, MIGRATION_DETAIL_Y, t(20), "Heading")];
+    return [text(75, MIGRATION_TITLE_Y, t(25), "White"), text(75, MIGRATION_DETAIL_Y, t(20), "White")];
   }
   if ((city.migrationPercentage ?? 0) > 79) {
     return [
-      text(75, MIGRATION_TITLE_Y, t(25), "Heading"),
-      text(75, MIGRATION_DETAIL_Y, [newcomers, " ", t(newcomers === 1 ? 19 : 18)], "Heading"),
+      text(75, MIGRATION_TITLE_Y, t(25), "White"),
+      text(75, MIGRATION_DETAIL_Y, [newcomers, " ", t(newcomers === 1 ? 19 : 18)], "White"),
     ];
   }
-  return [text(75, MIGRATION_TITLE_Y, t(26), "Heading"), ...detail()];
+  return [text(75, MIGRATION_TITLE_Y, t(26), "White"), ...detail()];
 }
 
 /**
@@ -363,21 +363,21 @@ export async function populationPage(context, data) {
   nodes.push(text(75, FOOD_DETAIL_Y, t(entry), foodFont(ratio)));
 
   if ((info.kingdomSuppliesGrain ?? 0) !== 0) {
-    nodes.push(text(75, GRANARY_Y, t(11), "Heading"));
+    nodes.push(text(75, GRANARY_Y, t(11), "White"));
   } else {
     // One line, as the native draw continues each text after the previous amount (its text width).
     const months = city.foodMonths ?? 0;
     const granaries = [city.staffedGranaries ?? 0, " ", gameText(context, AMOUNT_TEXTS, 6)];
     if (months > 0) {
-      nodes.push(text(75, GRANARY_Y, [...granaries, " ", t(12), " ", months, " ", gameText(context, AMOUNT_TEXTS, 4)], "Heading"));
+      nodes.push(text(75, GRANARY_Y, [...granaries, " ", t(12), " ", months, " ", gameText(context, AMOUNT_TEXTS, 4)], "White"));
     } else {
       const workers = city.foodStoredTotal ?? 0;
       const demand = city.foodMonthlyNeed ?? 0;
       const line = workers > Math.trunc(demand / 2) ? 13 : workers <= 0 ? 14 : 15;
-      nodes.push(text(75, GRANARY_Y, [...granaries, " ", t(line)], "Heading"));
+      nodes.push(text(75, GRANARY_Y, [...granaries, " ", t(line)], "White"));
     }
   }
-  nodes.push(text(75, ROOM_Y, [t(16), " ", city.roomInHouses ?? 0, " ", t(17)], "Heading"));
+  nodes.push(text(75, ROOM_Y, [t(16), " ", city.roomInHouses ?? 0, " ", t(17)], "White"));
   nodes.push(...migrationReport(context, city, t));
   return nodes;
 }

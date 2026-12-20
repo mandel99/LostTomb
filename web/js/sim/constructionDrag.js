@@ -8,7 +8,7 @@
  */
 import { BuildingType } from "./buildMenu.js";
 import { buildingSize } from "./buildingSizes.js";
-import { canClearTile, canPlace, canPlaceRoadTile, constructionTiles, ROAD_BLOCKING_TERRAIN } from "./construction.js";
+import { canClearTile, canPlace, canPlaceRoadTile, constructionTiles, MAP_MARGIN, ROAD_BLOCKING_TERRAIN } from "./construction.js";
 import { canPlaceCanalOnRoad, canPlaceRoadOnCanalObject, roadUnderCanal } from "./canalRouting.js";
 import { generalDirection } from "./walkers.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
@@ -118,6 +118,17 @@ function endpointAllowed(grids, state, x, y, allowBuilding) {
 }
 
 /**
+ * Tells whether a tile may take part in a route: inside the map and not in the map-edge margin (native route fill
+ * stops at the margin, as canPlaceRoadTile does).
+ * @param {number} x tile column
+ * @param {number} y tile row
+ * @returns {boolean} true when the tile is inside the routable area
+ */
+function routeInside(x, y) {
+  return x >= MAP_MARGIN && y >= MAP_MARGIN && x < MAP_SIDE - MAP_MARGIN && y < MAP_SIDE - MAP_MARGIN;
+}
+
+/**
  * Builds the native distance field of a road (mode 0) or an irrigation ditch (mode 1) from its start tile: a
  * breadth-first search over the four neighbours that starts at distance 1 (native MapConstructionCheckedDistances,
  * game/map/LandRouteFill.c). A canal tile with a bridge possible (roadUnderCanal) is entered by both modes; another
@@ -134,6 +145,7 @@ function endpointAllowed(grids, state, x, y, allowBuilding) {
 function roadDistanceField(grids, state, start, mode) {
   const routing = grids.citizenRouting;
   const terrain = grids.terrain;
+  if (!routeInside(start % MAP_SIDE, Math.floor(start / MAP_SIDE))) return null;
   const flags = terrain[start];
   const cost = routing[start];
   if (cost === COST_BLOCKED || (flags & LAND_ROUTE_BLOCKED) !== 0) {
@@ -161,7 +173,7 @@ function roadDistanceField(grids, state, start, mode) {
     for (let d = 0; d < 4; d++) {
       const nx = ox + NEIGHBOURS[d][0];
       const ny = oy + NEIGHBOURS[d][1];
-      if (!insideMap(nx, ny)) continue;
+      if (!routeInside(nx, ny)) continue;
       const index = gridIndex(nx, ny);
       if (distance[index] !== 0) continue;
       const nextCost = routing[index];

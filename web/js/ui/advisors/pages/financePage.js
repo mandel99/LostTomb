@@ -11,7 +11,7 @@ const DEBEN = "Db";
 const ImageTag = Object.freeze({ Portraits: 397 });
 const PORTRAIT = 10;
 /** Font names of the native font indexes (FontNormal, FontHeading, FontHighlight, FontTitle). */
-const Font = Object.freeze({ Normal: "Black", Heading: "Heading", Highlight: "Red", Title: "Title" });
+const Font = Object.freeze({ Normal: "Black", Heading: "White", Highlight: "Red", Title: "Title" });
 /** Columns of the income table: the labels, the previous-year and the current-year amounts. */
 const LABEL_X = 80;
 const PREVIOUS_X = 290;

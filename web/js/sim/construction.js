@@ -14,6 +14,7 @@ import { refreshCitizenRouting } from "./routingGrids.js";
 import { BuildingType } from "./buildMenu.js";
 import { MAP_SIDE, gridIndex, mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
 import { roadImage } from "./buildingImages.js";
+import { bridgeImageAt, roadUnderCanal } from "./canalRouting.js";
 import { buildingSize } from "./buildingSizes.js";
 import { checkPlacement } from "./constructionRequirements.js";
 import { FerryLink, ferryRouteValid, linkFerryLanding, unlinkFerryLanding } from "./ferry.js";
@@ -394,7 +395,9 @@ export function canPlaceRoadTile(grids, x, y) {
   if (x < MAP_MARGIN || y < MAP_MARGIN || x >= last || y >= last) return false;
   const index = gridIndex(x, y);
   if (grids.buildingIds[index] !== 0) return false;
-  return (grids.terrain[index] & ROAD_BLOCKING_TERRAIN) === 0;
+  const blocking = grids.terrain[index] & ROAD_BLOCKING_TERRAIN;
+  if ((blocking & TERRAIN_CANAL) !== 0) return (blocking & ~TERRAIN_CANAL) === 0 && roadUnderCanal(grids, index);
+  return blocking === 0;
 }
 
 /**
@@ -425,13 +428,15 @@ export function canClearTile(grids, x, y) {
  * @param {number} bottom last row
  * @returns {void}
  */
-function refreshRoadRegion(grids, context, left, top, right, bottom) {
+function refreshRoadRegion(grids, context, left, top, right, bottom, state = null) {
   for (let y = Math.max(0, top); y <= Math.min(MAP_SIDE - 1, bottom); y++) {
     for (let x = Math.max(0, left); x <= Math.min(MAP_SIDE - 1, right); x++) {
       const index = gridIndex(x, y);
       if ((grids.terrain[index] & (TERRAIN_ROAD | TERRAIN_SUBMERGED_ROAD)) === 0) continue;
       if (grids.buildingIds[index] !== 0) continue;
-      const image = roadImage(context, grids, x, y);
+      const image = (grids.terrain[index] & TERRAIN_CANAL) !== 0
+        ? bridgeImageAt(grids, state, context, index)
+        : roadImage(context, grids, x, y);
       if (image !== 0) grids.images[index] = image;
       grids.edges[index] |= DRAW_TILE_FLAG;
     }
@@ -493,7 +498,7 @@ export function placeRoadTiles(grids, state, route, models, context = null) {
     right = Math.max(right, x);
     bottom = Math.max(bottom, y);
   }
-  if (laid > 0) refreshRoadRegion(grids, context, left - 1, top - 1, right + 1, bottom + 1);
+  if (laid > 0) refreshRoadRegion(grids, context, left - 1, top - 1, right + 1, bottom + 1, state);
   const cost = laid * unit;
   state.city.treasury -= cost;
   state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
@@ -557,7 +562,7 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
       count++;
     }
   }
-  refreshRoadRegion(grids, context?.roadContext ?? null, left - 1, top - 1, right + 1, bottom + 1);
+  refreshRoadRegion(grids, context?.roadContext ?? null, left - 1, top - 1, right + 1, bottom + 1, state);
   refreshCitizenRouting(state, left - 1, top - 1, right + 1, bottom + 1);
   const unit = context?.models?.[BuildingType.ClearLand]?.cost ?? 0;
   const cost = count * unit;

@@ -13,11 +13,16 @@ const ImageTag = Object.freeze({ Portraits: 397, Priority: 363 });
 const PORTRAIT = 0;
 /** Text entries (TEXTS group) of the summary and headings. */
 const Entry = Object.freeze({
-  Title: 0, Employed: 12, FreeWorkers: 13, Wages: 14, WagesKingdom: 18, WagesForecast: 19,
+  Title: 0, Employed: 12, FreeWorkers: 13, Wages: 14, Deben: 15, WagesKingdom: 18, WagesForecast: 19,
   HeadingEmployed: 21, HeadingNeeded: 22, HeadingAssigned: 23, HeadingPriority: 24,
 });
-/** Font of an assigned figure that differs from its demand (FontHighlight; the game font name is unconfirmed). */
+/** Font names of the native advisor font indexes: FontHeading is the White font, FontHighlight the Red font. */
+const HEADING_FONT = "White";
 const HIGHLIGHT_FONT = "Red";
+/** Suffix after the forecast payroll (debenText). */
+const DEBEN_SUFFIX = " Db";
+/** Closing suffix after the kingdom wage (spaceCloseText). */
+const PAREN_SUFFIX = " )";
 /** Number of labor categories and the vertical step between their rows. */
 const CATEGORY_COUNT = 9;
 const CATEGORY_STEP = 25;
@@ -61,7 +66,7 @@ export function categoryRowTop(index) {
  * @returns {string} game font name for the figure
  */
 export function assignedFont(assigned, demand) {
-  return assigned !== demand ? HIGHLIGHT_FONT : "Heading";
+  return assigned !== demand ? HIGHLIGHT_FONT : HEADING_FONT;
 }
 
 /**
@@ -98,26 +103,25 @@ export async function laborPage(context, data) {
     text(NAME_LEFT, COLUMN_TOP, t(Entry.HeadingNeeded)),
     text(400, COLUMN_TOP, t(Entry.HeadingAssigned)),
     text(500, COLUMN_TOP, t(Entry.HeadingPriority)),
-    text(32, SUMMARY_TOP, [city.laborEmployed ?? 0, " ", t(Entry.Employed), "   ", city.laborFreeWorkers ?? 0, " ", t(Entry.FreeWorkers), "   ", city.unemploymentRate ?? 0, "%"]),
+    text(32, SUMMARY_TOP, [city.laborEmployed ?? 0, " ", t(Entry.Employed), "   ", city.laborFreeWorkers ?? 0, " ", t(Entry.FreeWorkers), "   ", city.unemploymentRate ?? 0, "%)"]),
     innerPanel(64, 350, 32, 2),
-    text(70, WAGE_TOP, t(Entry.Wages), "Heading"),
-    text(230, WAGE_TOP, [city.wageRate ?? 0, " ", t(Entry.Wages)], "Heading"),
-    text(230, WAGE_TOP + 20, [(city.wageRateKingdom ?? 0) + bonus, " ", t(Entry.WagesKingdom)], "Heading"),
-    text(64, FORECAST_TOP, [city.wagesForecast ?? 0, " ", t(Entry.WagesForecast)]),
+    text(70, WAGE_TOP, t(Entry.Wages), HEADING_FONT),
+    text(230, WAGE_TOP, [city.wageRate ?? 0, " ", t(Entry.Deben), " ", t(Entry.WagesKingdom), " ", (city.wageRateKingdom ?? 0) + bonus, PAREN_SUFFIX], HEADING_FONT),
+    text(64, FORECAST_TOP, [t(Entry.WagesForecast), " ", city.wagesForecast ?? 0, DEBEN_SUFFIX]),
     innerPanel(LIST_PANEL_LEFT, LIST_PANEL_TOP, LIST_PANEL_WIDTH, LIST_PANEL_HEIGHT),
   ];
   laborCategories(city).forEach((category, index) => {
     const top = categoryRowTop(index);
     nodes.push(
       border(CATEGORY_LEFT, top, CATEGORY_WIDTH, CATEGORY_HEIGHT, index === selected),
-      text(NAME_LEFT, top + 5, t(index + 1), "Heading"),
-      text(NEEDED_LEFT, top + 5, category.demand, "Heading"),
+      text(NAME_LEFT, top + 5, t(index + 1), HEADING_FONT),
+      text(NEEDED_LEFT, top + 5, category.demand, HEADING_FONT),
       text(ASSIGNED_LEFT, top + 5, category.allocated, assignedFont(category.allocated, category.demand)),
     );
     if (category.priority !== 0) {
       nodes.push(
         sprite(context, ImageTag.Priority, 0, PRIORITY_LEFT, top + 3),
-        text(PRIORITY_TEXT_LEFT, top + 5, category.priority, "Heading"),
+        text(PRIORITY_TEXT_LEFT, top + 5, category.priority, HEADING_FONT),
       );
     }
   });

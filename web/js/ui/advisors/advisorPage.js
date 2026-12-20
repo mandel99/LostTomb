@@ -10,8 +10,8 @@ import { tagImageUrl } from "../uiTextures.js";
 export const BLOCK = 16;
 /** Bitmap text is drawn this many pixels below the position given to the text elements. */
 const TEXT_DROP = 3;
-/** Title and heading fonts are drawn twice as far below their position. */
-const LARGE_FONTS = new Set(["Title", "Heading"]);
+/** The title font is drawn twice as far below its position (its baseline sits lower than the body fonts). */
+const LARGE_FONTS = new Set(["Title"]);
 
 /** Top of a text element for a native text position `y` in `font`. */
 function textTop(y, font) {

@@ -105,7 +105,7 @@ export async function ratingsPage(context, data) {
   });
   nodes.push(innerPanel(64, 356, 32, 4));
   const [title, detail, message, centre] = explanation(city);
-  if (title >= 0) nodes.push(text(72, 359, [t(title), detail >= 0 ? t(detail) : ""], "Heading"));
+  if (title >= 0) nodes.push(text(72, 359, [t(title), detail >= 0 ? t(detail) : ""], "White"));
   if (message >= 0) {
     nodes.push(centre ? centred(72, 380, 496, t(message)) : multiline(72, 374, 496, t(message)));
   }

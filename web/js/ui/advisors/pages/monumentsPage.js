@@ -54,7 +54,7 @@ export async function monumentsPage(context, data) {
     if (row.kind !== "pyramid") return;
     const message = pyramidMessage(row);
     if (message.highlight && data.focus === index) nodes.push(border(40, top - 4, 560, ROW_STEP - 4, true));
-    nodes.push(text(60, top, gameText(context, TEXTS, message.message), "Heading"));
+    nodes.push(text(60, top, gameText(context, TEXTS, message.message), "White"));
     if (message.detail >= 0) nodes.push(text(60, top + 14, gameText(context, TEXTS, message.detail), "Black"));
     if (message.percent < 100) nodes.push(text(420, top, [message.percent, "%"], "Red"));
   });

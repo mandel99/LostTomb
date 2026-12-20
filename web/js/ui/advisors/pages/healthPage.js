@@ -73,10 +73,10 @@ export async function healthPage(context, data) {
     const y = FIRST_ROW_Y + index * ROW_STEP;
     const cover = coverage[row.coverage] ?? 0;
     const amount = cover && population ? adjustByPercentage(population, cover) : 0;
-    nodes.push(text(40, y, t(row.label), "Heading"));
-    nodes.push(centred(150, y, 100, String(services[row.service] ?? 0), "Heading"));
-    nodes.push(text(280, y, [amount, " ", t(6)], "Heading"));
-    nodes.push(centred(420, y, 200, t(coverageEntry(cover)), "Heading"));
+    nodes.push(text(40, y, t(row.label), "White"));
+    nodes.push(centred(150, y, 100, String(services[row.service] ?? 0), "White"));
+    nodes.push(text(280, y, [amount, " ", t(6)], "White"));
+    nodes.push(centred(420, y, 200, t(coverageEntry(cover)), "White"));
   });
   nodes.push(text(60, LINE_Y, [services[SERVICE_LINE] ?? 0, " ", t(SERVICE_LINE_ENTRY)]));
   nodes.push(multiline(60, PLAGUE_LINE_Y, 512, t(plagueEntry(city.plagueHouseCount ?? 0))));

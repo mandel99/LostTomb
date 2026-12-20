@@ -18,7 +18,7 @@ const ImageTag = Object.freeze({ Portraits: 397, Resources: 713 });
 const PORTRAIT = 2;
 /** Font names: the title, the heading and the normal text font. */
 const TITLE_FONT = "Title";
-const HEADING_FONT = "Heading";
+const HEADING_FONT = "White";
 const NORMAL_FONT = "Black";
 /** Item codes of a request: the treasury and the trade route (ScenarioEvent item values). */
 const ITEM_TREASURY = 36;

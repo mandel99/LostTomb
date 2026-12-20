@@ -18,7 +18,7 @@ const ROW_STEP = 20;
 const HEADING_X = 60;
 const MESSAGE_X = 200;
 /** Font names of the native fonts: good (Alternate), normal (Heading) and bad (Highlight). */
-const Font = Object.freeze({ Good: "Green", Normal: "Heading", Bad: "Red" });
+const Font = Object.freeze({ Good: "Green", Normal: "White", Bad: "Red" });
 /** Message entries of the happiness row and the mood cause offsets (CitySummaryDrawLive, row 1). */
 const HAPPINESS_EMPTY = 20;
 const HAPPINESS_FULL = 31;
@@ -63,7 +63,7 @@ export async function summaryPage(context, data) {
     panel(0, 0, 40, 24),
     sprite(context, ImageTag.Portraits, PORTRAIT, 10, 10),
     text(60, 12, t(0), "Title"),
-    text(60, 350, t(218), "Heading"),
+    text(60, 350, t(218), "White"),
     innerPanel(32, 60, 36, 17),
   ];
   for (let row = 0; row < ROW_COUNT; row += 1) {

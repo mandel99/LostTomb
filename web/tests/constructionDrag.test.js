@@ -38,12 +38,12 @@ function emptyState(treasury = 1000) {
 
 test("plannedRoute walks around a tree column from the pointer back to the pressed tile", () => {
   const grids = emptyGrids();
-  for (let y = 0; y <= 3; y++) grids.terrain[gridIndex(2, y)] = TREE;
-  const route = plannedRoute(grids, emptyState(), BuildingType.Road, 0, 1, 4, 1);
+  for (let y = 3; y <= 6; y++) grids.terrain[gridIndex(6, y)] = TREE;
+  const route = plannedRoute(grids, emptyState(), BuildingType.Road, 3, 4, 9, 4);
   assert.ok(route);
-  assert.deepEqual(route[0], { x: 4, y: 1 });
-  assert.deepEqual(route[route.length - 1], { x: 0, y: 1 });
-  for (const tile of route) assert.ok(!(tile.x === 2 && tile.y <= 3));
+  assert.deepEqual(route[0], { x: 9, y: 4 });
+  assert.deepEqual(route[route.length - 1], { x: 3, y: 4 });
+  for (const tile of route) assert.ok(!(tile.x === 6 && tile.y >= 3 && tile.y <= 6));
   for (let i = 1; i < route.length; i++) {
     assert.equal(Math.abs(route[i].x - route[i - 1].x) + Math.abs(route[i].y - route[i - 1].y), 1);
   }

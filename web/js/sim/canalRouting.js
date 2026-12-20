@@ -5,12 +5,13 @@
  * either side of it. A canal may cross a road only where the road image runs along the canal axis. The predicates
  * read the image ids of the grid (grids.images), the group bases (grids.imageBases, see canalImageBases) and the
  * view orientation (grids.orientation). Without the bases every predicate answers no, so routes stay blocked.
- * Not ported: the plaza road test (no plaza flag in the web grids) and the floodplain flood-object lookup, which
- * is answered as unknown (no canal object is then placeable over a road).
+ * Plaza roads are tested through the footprint plaza flag. Not ported: the floodplain flood-object lookup, which
+ * is answered as unknown (no canal object is then placeable over a road). Canal and bridge images: canalImageAt,
+ * refreshCanalImage and bridgeImageAt.
  */
 import { BuildingType } from "./buildMenu.js";
 import { Orientation, MAP_SIDE } from "../render/cityGeometry.js";
-import { groupRuntimeId } from "./buildingImages.js";
+import { groupRuntimeId, isBuildableTile } from "./buildingImages.js";
 import { FLOODPLAIN_EDGE_GROUP } from "./floodplainImages.js";
 
 /** Terrain bit of a building tile (native TerrainFlagBuilding). */
@@ -37,6 +38,52 @@ const OBJECT_SIDE_ZERO = new Set([52, 48]);
 const OBJECT_SIDE_ONE = new Set([54, 50]);
 /** Terrain bits of a road that blocks a canal crossing: a road tile or a submerged road. */
 const TERRAIN_ROAD_ANY = 64 | 134217728;
+/** Footprint bit of a plaza road tile (native propertyFlags 128). */
+const FOOTPRINT_PLAZA = 128;
+/** Image offset added to a canal or bridge image on floodplain tiles (native MapRoadCanalFloodplainImage). */
+const FLOODPLAIN_CANAL_SHIFT = 21;
+/** Image offset of the dry canal variant: an image at or above this offset of the canal group is dry (native shift of 48). */
+const CANAL_DRY_SHIFT = 48;
+/** Draw flag of a re-imaged tile (native edge flag of 64). */
+const DRAW_TILE_FLAG = 64;
+/** Terrain bit of a water tile (native TerrainFlagWater). */
+const TERRAIN_WATER = 4;
+/** Grid offsets of the four cardinal neighbours: north, east, south, west (native delta table). */
+const SIDE_DELTA = Object.freeze([-MAP_SIDE, 1, MAP_SIDE, -1]);
+/** Grid offset of the opposite cardinal neighbour of each side (native opposite table). */
+const SIDE_OPPOSITE = Object.freeze([MAP_SIDE, -1, -MAP_SIDE, 1]);
+/**
+ * Neighbour offsets of the channel side test per cardinal side (native MapAdjacentAddChannelSide table): the side
+ * itself, the two tiles along the side, then the two diagonal tiles beyond it.
+ */
+const CHANNEL_SIDE_OFFSETS = Object.freeze([
+  Object.freeze([-MAP_SIDE, -1, 1, -MAP_SIDE - 1, -MAP_SIDE + 1]),
+  Object.freeze([1, -MAP_SIDE, MAP_SIDE, -MAP_SIDE + 1, MAP_SIDE + 1]),
+  Object.freeze([MAP_SIDE, -1, 1, MAP_SIDE - 1, MAP_SIDE + 1]),
+  Object.freeze([-1, -MAP_SIDE, MAP_SIDE, -MAP_SIDE - 1, MAP_SIDE - 1]),
+]);
+/**
+ * Canal image rows of the native channel table (SurfaceImageTables.c .channel), first match wins: the eight neighbour
+ * requirements (0 no canal, 1 canal, 2 either), the four orientation offsets and the value kept as the canal water byte.
+ */
+const CANAL_IMAGE_ROWS = Object.freeze([
+  { neighbours: [1, 2, 1, 2, 0, 2, 0, 2], offsets: [2, 5, 4, 3], value: 7 },
+  { neighbours: [0, 2, 1, 2, 1, 2, 0, 2], offsets: [3, 2, 5, 4], value: 8 },
+  { neighbours: [0, 2, 0, 2, 1, 2, 1, 2], offsets: [4, 3, 2, 5], value: 9 },
+  { neighbours: [1, 2, 0, 2, 0, 2, 1, 2], offsets: [5, 4, 3, 2], value: 10 },
+  { neighbours: [1, 2, 0, 2, 1, 2, 0, 2], offsets: [1, 0, 1, 0], value: 5 },
+  { neighbours: [0, 2, 1, 2, 0, 2, 1, 2], offsets: [0, 1, 0, 1], value: 6 },
+  { neighbours: [1, 2, 0, 2, 0, 2, 0, 2], offsets: [1, 0, 1, 0], value: 1 },
+  { neighbours: [0, 2, 1, 2, 0, 2, 0, 2], offsets: [0, 1, 0, 1], value: 2 },
+  { neighbours: [0, 2, 0, 2, 1, 2, 0, 2], offsets: [1, 0, 1, 0], value: 3 },
+  { neighbours: [0, 2, 0, 2, 0, 2, 1, 2], offsets: [0, 1, 0, 1], value: 4 },
+  { neighbours: [1, 2, 1, 2, 1, 2, 0, 2], offsets: [10, 13, 12, 11], value: 11 },
+  { neighbours: [0, 2, 1, 2, 1, 2, 1, 2], offsets: [11, 10, 13, 12], value: 12 },
+  { neighbours: [1, 2, 0, 2, 1, 2, 1, 2], offsets: [12, 11, 10, 13], value: 13 },
+  { neighbours: [1, 2, 1, 2, 0, 2, 1, 2], offsets: [13, 12, 11, 10], value: 14 },
+  { neighbours: [1, 2, 1, 2, 1, 2, 1, 2], offsets: [14, 14, 14, 14], value: 15 },
+  { neighbours: [2, 2, 2, 2, 2, 2, 2, 2], offsets: [1, 1, 1, 1], value: 0 },
+]);
 
 /**
  * Reads the terrain flags of a grid index, 0 outside the grid.
@@ -135,6 +182,9 @@ export function canPlaceCanalOnRoad(grids, state, index) {
   if (id !== 0 && state?.buildings?.[id]?.buildingType === BuildingType.Roadblock) return true;
   const flags = terrainAt(grids, index);
   const bases = grids.imageBases ?? {};
+  if ((flags & TERRAIN_FLOODPLAIN) === 0 && ((grids.footprints?.[index] ?? 0) & FOOTPRINT_PLAZA) !== 0) {
+    return canPlaceCanalOnPlazaRoad(grids, state, index, bases.plazaRoad);
+  }
   let base;
   if ((flags & TERRAIN_FLOODPLAIN) !== 0) base = bases.floodplainRoad;
   else base = grids.buildableAt?.(index) === false ? bases.dirtRoad : bases.pavedRoad;
@@ -166,7 +216,201 @@ export function canalImageBases(context) {
     canal: first(506),
     floodplainEdge: first(FLOODPLAIN_EDGE_GROUP),
     floodplainRoad: first(548),
+    plazaRoad: first(437),
     pavedRoad: first(530),
     dirtRoad: first(540),
   };
+}
+
+/**
+ * Counts the cardinal neighbours that take a road connection (native MapAdjacentRoadCount): a road or submerged road,
+ * or a roadblock or ferry landing building.
+ * @param {Object} grids grid object with terrain and buildingIds
+ * @param {Object | null} state city state with the building records
+ * @param {number} index grid index of the tile
+ * @returns {number} the number of connected cardinal neighbours, 0 to 4
+ */
+function roadConnectionCount(grids, state, index) {
+  let count = 0;
+  for (const delta of SIDE_DELTA) {
+    const neighbour = index + delta;
+    const flags = terrainAt(grids, neighbour);
+    if ((flags & TERRAIN_ROAD_ANY) !== 0) {
+      count++;
+      continue;
+    }
+    if ((flags & TERRAIN_BUILDING) === 0) continue;
+    const type = state?.buildings?.[grids.buildingIds[neighbour]]?.buildingType;
+    if (type === BuildingType.Roadblock || type === BuildingType.FerryLanding) count++;
+  }
+  return count;
+}
+
+/**
+ * Tells whether a canal may cross a plaza road tile (native MapCanPlaceCanalOnRoad, plaza branch): the plaza image must
+ * be one of the first three of its group, at most two cardinal roads may join the tile, and no diagonal road pair may
+ * cross it.
+ * @param {Object} grids grid object with terrain, images, buildingIds
+ * @param {Object | null} state city state with the building records
+ * @param {number} index grid index of the plaza road tile
+ * @param {number | null | undefined} plazaBase runtime image of the plaza road group
+ * @returns {boolean} true when a canal may be laid over the plaza road
+ */
+function canPlaceCanalOnPlazaRoad(grids, state, index, plazaBase) {
+  if (!Number.isFinite(plazaBase)) return false;
+  if (grids.images[index] - plazaBase >= 3) return false;
+  if (roadConnectionCount(grids, state, index) > 2) return false;
+  const onRoad = (offset) => (terrainAt(grids, offset) & TERRAIN_ROAD_ANY) !== 0;
+  const vertical = onRoad(index - MAP_SIDE) || onRoad(index + MAP_SIDE);
+  const horizontal = onRoad(index + 1) || onRoad(index - 1);
+  return !(vertical && horizontal);
+}
+
+/**
+ * Tells whether a canal tile is connected to one cardinal side (native MapAdjacentAddChannelSide). A canal beside the
+ * tile connects, except that a road tile joins only a canal side without a road on the two tiles beside it.
+ * @param {Object} grids grid object with terrain
+ * @param {number} index grid index of the canal tile
+ * @param {number} side cardinal side: 0 north, 1 east, 2 south, 3 west
+ * @returns {boolean} true when the canal side connects
+ */
+function channelSideConnected(grids, index, side) {
+  const offsets = CHANNEL_SIDE_OFFSETS[side];
+  const neighbour = terrainAt(grids, index + offsets[0]);
+  if ((neighbour & TERRAIN_CANAL) === 0) return false;
+  const roadAt = (offset) => (terrainAt(grids, index + offset) & TERRAIN_ROAD_ANY) !== 0;
+  if ((terrainAt(grids, index) & TERRAIN_ROAD) !== 0) {
+    if ((neighbour & TERRAIN_ROAD_ANY) !== 0) return false;
+    return roadAt(offsets[1]) || roadAt(offsets[2]);
+  }
+  return (neighbour & TERRAIN_ROAD_ANY) === 0 || roadAt(offsets[3]) || roadAt(offsets[4]);
+}
+
+/**
+ * Lists the neighbour flags of a canal tile for the channel table (native MapAdjacentChannelFlags): the floodplain
+ * water edges, the connected canal sides and the water lift sides. A water lift takes a side when its orientation
+ * axis faces the tile; a lift record without an orientation takes none.
+ * @param {Object} grids grid object with terrain and buildingIds
+ * @param {Object | null} state city state with the building records
+ * @param {number} index grid index of the canal tile
+ * @returns {Uint8Array} eight flags in the native order, only the cardinal entries 0, 2, 4 and 6 can be set
+ */
+export function canalNeighbourFlags(grids, state, index) {
+  const adjacent = new Uint8Array(8);
+  const current = terrainAt(grids, index);
+  if ((current & TERRAIN_FLOODPLAIN) !== 0) {
+    for (let side = 0; side < 4; side++) {
+      if ((terrainAt(grids, index + SIDE_DELTA[side]) & TERRAIN_WATER) !== 0) adjacent[side * 2] = 1;
+    }
+  }
+  for (let side = 0; side < 4; side++) {
+    if (channelSideConnected(grids, index, side)) adjacent[side * 2] = 1;
+  }
+  for (let side = 0; side < 4; side++) {
+    const neighbour = index + SIDE_DELTA[side];
+    if ((terrainAt(grids, neighbour) & TERRAIN_BUILDING) === 0) continue;
+    const record = state?.buildings?.[grids.buildingIds[neighbour]];
+    if (record?.buildingType !== BuildingType.WaterLift || record.orientation === undefined) continue;
+    if ((terrainAt(grids, index + SIDE_OPPOSITE[side]) & current & TERRAIN_ROAD) !== 0) continue;
+    const axis = record.orientation & 1;
+    if ((side & 1) !== 0 ? axis !== 0 : axis === 0) adjacent[side * 2] = 1;
+  }
+  return adjacent;
+}
+
+/**
+ * Finds the first channel row whose neighbour requirements match the flags (native MapImageContextMatch with the
+ * channel table; a requirement of 2 accepts either value).
+ * @param {Uint8Array} adjacent eight neighbour flags from canalNeighbourFlags
+ * @returns {{neighbours: number[], offsets: number[], value: number}} the matching row
+ */
+function matchChannelRow(adjacent) {
+  for (const row of CANAL_IMAGE_ROWS) {
+    let matched = true;
+    for (let i = 0; i < 8 && matched; i++) {
+      const control = row.neighbours[i];
+      if (control !== 2 && (control !== 0) !== (adjacent[i] !== 0)) matched = false;
+    }
+    if (matched) return row;
+  }
+  return CANAL_IMAGE_ROWS[CANAL_IMAGE_ROWS.length - 1];
+}
+
+/**
+ * Chooses the image of a canal tile by its neighbours (native MapRefreshChannelRegion, image part). The image is the
+ * canal group base plus the orientation offset of the matching row and the wet or dry alternate. A road on the tile
+ * (a bridge) adds 42 on buildable ground or 15 otherwise; a floodplain tile adds the floodplain shift.
+ * @param {Object} grids grid object with terrain, images, buildingIds, imageBases and orientation
+ * @param {Object | null} state city state with the building records
+ * @param {{heights?: Uint8Array | number[]} | null} context image context with the tile heights for the buildable test
+ * @param {number} index grid index of the canal tile
+ * @param {number} alternate 0 for the wet variant, the dry shift for the dry variant
+ * @returns {number | null} the runtime image id, or null without a canal group base
+ */
+export function canalImageAt(grids, state, context, index, alternate) {
+  const base = grids.imageBases?.canal;
+  if (!Number.isFinite(base)) return null;
+  const row = matchChannelRow(canalNeighbourFlags(grids, state, index));
+  const flags = terrainAt(grids, index);
+  let offset = row.offsets[(grids.orientation ?? 0) % 4];
+  if ((flags & TERRAIN_ROAD) !== 0) {
+    if (row.value === 0) offset = (terrainAt(grids, index - MAP_SIDE) & TERRAIN_ROAD) === 0 ? 1 : 0;
+    offset += isBuildableTile(context, grids, index) ? 42 : 15;
+  }
+  let image = base + offset + alternate;
+  if ((flags & TERRAIN_FLOODPLAIN) !== 0) image += FLOODPLAIN_CANAL_SHIFT;
+  return image;
+}
+
+/**
+ * Re-images a canal tile by its neighbours (native MapRefreshChannelRegion): a canal tile without water or a building
+ * takes the image of canalImageAt. The wet or dry variant is kept from the current image: an image at or above the dry
+ * shift of the group, or outside the group, is dry. Not ported: the canal water byte, which only the animation reads.
+ * @param {Object} grids grid object with terrain, images, edges, buildingIds, imageBases and orientation
+ * @param {Object | null} state city state with the building records
+ * @param {{heights?: Uint8Array | number[]} | null} context image context with the tile heights
+ * @param {number} index grid index of the tile
+ * @returns {boolean} true when the tile was re-imaged
+ */
+export function refreshCanalImage(grids, state, context, index) {
+  const flags = terrainAt(grids, index);
+  if ((flags & TERRAIN_CANAL) === 0 || (flags & (TERRAIN_WATER | TERRAIN_BUILDING)) !== 0) return false;
+  const base = grids.imageBases?.canal;
+  if (!Number.isFinite(base)) return false;
+  const difference = grids.images[index] - base;
+  const alternate = difference < 0 || difference >= CANAL_DRY_SHIFT ? CANAL_DRY_SHIFT : 0;
+  const image = canalImageAt(grids, state, context, index, alternate);
+  if (image === null) return false;
+  grids.images[index] = image;
+  grids.edges[index] |= DRAW_TILE_FLAG;
+  return true;
+}
+
+/**
+ * Image of a road laid on a canal tile, a bridge (native MapSetRoadImage, canal branch). The wet or dry state is kept
+ * from the old image. A bridge with no canal row takes the orientation from the canal beside it on the west or east
+ * side. Buildable ground adds 42 and other ground adds 15, plus the floodplain shift on dry ground only.
+ * @param {Object} grids grid object with terrain, images, buildingIds, footprints, imageBases and orientation
+ * @param {Object | null} state city state with the building records
+ * @param {{heights?: Uint8Array | number[]} | null} context image context with the tile heights
+ * @param {number} index grid index of the canal tile
+ * @returns {number} the runtime image id, or 0 when the tile takes no bridge image
+ */
+export function bridgeImageAt(grids, state, context, index) {
+  const base = grids.imageBases?.canal;
+  if (!Number.isFinite(base) || grids.buildingIds[index] !== 0) return 0;
+  if ((grids.footprints[index] & FOOTPRINT_PLAZA) !== 0) return 0;
+  const saved = grids.images[index] - base >= CANAL_DRY_SHIFT ? CANAL_DRY_SHIFT : 0;
+  const row = matchChannelRow(canalNeighbourFlags(grids, state, index));
+  let offset;
+  if (row.value === 0) {
+    offset = (terrainAt(grids, index - 1) & TERRAIN_CANAL) !== 0 ? 0 : 1;
+    if (offset === 1 && (terrainAt(grids, index + 1) & TERRAIN_CANAL) !== 0) offset = 0;
+  } else {
+    offset = row.offsets[(grids.orientation ?? 0) % 4];
+  }
+  if (isBuildableTile(context, grids, index)) return base + offset + saved + 42;
+  let image = base + offset + saved + 15;
+  if ((terrainAt(grids, index) & TERRAIN_FLOODPLAIN) !== 0) image += FLOODPLAIN_CANAL_SHIFT;
+  return image;
 }

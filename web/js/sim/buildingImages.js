@@ -324,6 +324,19 @@ function neighbourRoadFlags(grids, x, y) {
 }
 
 /**
+ * Tells whether a tile counts as buildable for road and canal images (native MapLastTileIsBuildableForEditor): a height
+ * above 4, or a height of at least 1 with the buildable terrain bit.
+ * @param {{heights?: Uint8Array | number[]} | null} context image context with the optional tile heights
+ * @param {{terrain: Uint32Array}} grids grid object with the terrain flags
+ * @param {number} index grid index of the tile
+ * @returns {boolean} true when the tile is buildable
+ */
+export function isBuildableTile(context, grids, index) {
+  const height = context?.heights?.[index] ?? DEFAULT_HEIGHT;
+  return height > 4 || (height >= 1 && (grids.terrain[index] & TERRAIN_BUILDABLE_BIT) !== 0);
+}
+
+/**
  * Finds the first matching row of a road table: a row matches when every neighbour requirement holds, where 2
  * accepts either value (native MapImageContextMatch).
  * @param {Array} rows table rows as [neighbours, orientationOffsets, value, frameCount]

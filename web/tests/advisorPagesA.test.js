@@ -20,7 +20,7 @@ test("labor category rows step down from the first box and fill nine records", (
 });
 
 test("labor assigned figure is highlighted only when it differs from the demand", () => {
-  assert.equal(assignedFont(3, 3), "Heading");
+  assert.equal(assignedFont(3, 3), "White");
   assert.equal(assignedFont(2, 3), "Red");
 });
 
