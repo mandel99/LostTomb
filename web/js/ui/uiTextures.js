@@ -138,6 +138,10 @@ export async function applyUiTextures(context) {
 /** Native size of the menu pictures the interface is laid over. */
 const MENU_WIDTH = 640;
 const MENU_HEIGHT = 480;
+/** The city interface is laid out for this screen; it is never drawn below this scale. */
+const CITY_WIDTH = 1024;
+const CITY_HEIGHT = 768;
+const CITY_MIN_SCALE = 0.75;
 
 /**
  * Keeps `--px` (one game pixel in CSS pixels) equal to the scale of the menu pictures, which fill the
@@ -149,6 +153,8 @@ export function trackUiScale() {
   const update = () => {
     const scale = Math.min(innerWidth / MENU_WIDTH, innerHeight / MENU_HEIGHT);
     document.documentElement.style.setProperty("--px", String(Math.max(0.5, scale)));
+    const cityScale = Math.min(innerWidth / CITY_WIDTH, innerHeight / CITY_HEIGHT);
+    document.documentElement.style.setProperty("--city-px", String(Math.max(CITY_MIN_SCALE, cityScale)));
   };
   update();
   addEventListener("resize", update);

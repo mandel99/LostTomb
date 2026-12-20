@@ -1,0 +1,264 @@
+/**
+ * Interface around the city map: the top bar (menus, funds, population, date) and the sidebar (overlay
+ * button, minimap, advisors, build categories, messages). Layout and pictures follow the native city
+ * window (game/ui/CityTopbar.c, CityChromeDraw.c, SidebarBackground.c, SidebarContent.c and the button
+ * rows of CityInputProgramData.c); it is HTML laid out in game pixels and scaled with the screen.
+ */
+import { el, place } from "../dom.js";
+import { tagImageUrl } from "../uiTextures.js";
+
+/** Image groups of the city interface (ImageGroups.h). */
+const ImageGroup = Object.freeze({
+  Sidebar: 390,
+  SidebarButtons: 379,
+  OverlayButton: 362,
+  AdvisorButtons: 387,
+  BuildCategories: 386,
+  BuildButtons: 405,
+});
+
+/** Pictures of the Sidebar group, after its first image. */
+const SidebarPicture = Object.freeze({ Expanded: 0, Collapsed: 1, Extension: 4, CollapsedExtension: 5, Header: 8 });
+
+/** Image offsets after a button's own picture: pointer over it, activated, disabled (ImageButtonsDraw). */
+const ButtonState = Object.freeze({ Focused: 1, Activated: 2, Disabled: 3 });
+
+/** Width of the sidebar and of the screen layout whose top bar positions are used. */
+const SIDEBAR_WIDTH = 162;
+const LAYOUT_WIDTH = 1024;
+/** Sidebar picture top; its buttons are placed from here (SidebarDrawButtons origin). */
+const SIDEBAR_TOP = 30;
+/** Height of the sidebar picture and of the extension drawn below it on taller screens. */
+const SIDEBAR_HEIGHT = 450;
+
+/** Text groups of the top bar: labels (6), months (25), "BC"/"AD" (20) and the menu titles 1-4. */
+const TopText = Object.freeze({ Funds: [6, 0], Population: [6, 1], Months: 25, Era: 20 });
+/** Top-bar texts at the 1024-pixel layout, as distances from the right edge (CityDrawTopbar). */
+const TOP_RIGHT = Object.freeze({ funds: LAYOUT_WIDTH - 493, population: LAYOUT_WIDTH - 645, date: LAYOUT_WIDTH - 883 });
+/** Gaps between a label and its number (the number positions less the label positions). */
+const TOP_GAP = Object.freeze({ funds: 8, population: 6 });
+/** Top-bar baseline and the first menu title (nativeGameMenu: left 10, top 6, 10 pixels apart). */
+const TOP_TEXT_Y = 5;
+const MENU_LEFT = 10;
+const MENU_TOP = 6;
+const MENU_SPACING = 10;
+
+/** Advisor numbers opened by the rows of the Overseers menu (the rows' parameters). */
+const ADVISORS = [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+
+/**
+ * Menu rows of the four game menus (WindowsCityUiMenuRows.inc): each is the text entry in the menu's
+ * own text group and the action it runs (WindowsMenuStateFillRowActions).
+ */
+export const GAME_MENUS = Object.freeze([
+  { group: 1, rows: [[1, "restart"], [2, "replay"], [3, "load"], [4, "save"], [6, "delete"], [5, "exit"]] },
+  {
+    group: 2,
+    rows: [[1, "display"], [2, "sound"], [3, "speed"], [11, "gameOptions"], [7, "classicalNames"], [6, "difficulty"], [9, "autosave"], [15, "pyramidSpeedup"]],
+  },
+  { group: 3, rows: [[1, "help"], [2, "tooltips"], [5, "warnings"], [7, "about"]] },
+  { group: 4, rows: Array.from({ length: 13 }, (_, index) => [index + 1, "advisor", ADVISORS[index]]) },
+]);
+
+/** Text group of the sidebar tooltips and the first entry of each button row (ImageTooltip calls). */
+const TOOLTIP_GROUP = 68;
+const Tooltip = Object.freeze({ Extra: 10, Build: 30, Top: 50 });
+
+/** Build-category buttons (initialExpandedBuild): x, y, width, height, picture offset and category. */
+const BUILD_BUTTONS = Object.freeze([
+  [9, 251, 34, 48, 0, 1], [9, 300, 34, 48, 4, 3], [9, 351, 34, 48, 8, 2],
+  [46, 251, 34, 48, 12, 4], [46, 300, 34, 48, 16, 10], [46, 351, 34, 48, 20, 12],
+  [86, 251, 34, 48, 24, 8], [86, 300, 34, 48, 28, 6], [86, 351, 34, 48, 32, 7],
+  [125, 251, 34, 48, 36, 5], [125, 300, 34, 48, 40, 9], [125, 351, 34, 48, 44, 11],
+]);
+/** The row under the categories: undo, messages, go to problem, start timer (same table). */
+const COMMAND_BUTTONS = Object.freeze([
+  ["undo", 9, 404, 35, 45, 48],
+  ["messages", 46, 404, 38, 45, 52],
+  ["problem", 86, 404, 28, 45, 56],
+  ["timer", 116, 404, 43, 45, 60],
+]);
+/** Advisors and empire buttons (initialExpandedTop) and the extra row (initialExpandedExtra). */
+const TOP_BUTTONS = Object.freeze([
+  ["advisors", 16, 143, 60, 36, ImageGroup.AdvisorButtons, 0],
+  ["empire", 90, 143, 62, 36, ImageGroup.AdvisorButtons, 4],
+]);
+const EXTRA_BUTTONS = Object.freeze([
+  ["collapse", 128, 0, 33, 20, ImageGroup.SidebarButtons, 7],
+  ["overlay", 8, -5, 117, 25, ImageGroup.OverlayButton, 0],
+]);
+/** Category picture shown under the advisors (SidebarDrawCategory offsets by category). */
+const CATEGORY_PICTURES = Object.freeze([0, 1, 9, 5, 10, 4, 7, 11, 3, 8, 6, 12, 2]);
+/** Minimap area and the caption above it (SidebarDrawMinimap, SidebarDrawCaption). */
+const MINIMAP = Object.freeze({ x: 13, y: 59, width: 146, height: 111 });
+const CAPTION = Object.freeze({ x: 11, y: 34, width: 117, text: [6, 4] });
+const CATEGORY_PICTURE = Object.freeze({ x: 11, y: 211 });
+/** Message count drawn over the messages button (SidebarDrawMessageCount). */
+const MESSAGE_COUNT = Object.freeze({ x: 47, y: 453, width: 32 });
+
+/** Text of a year as BitmapTextDrawYearNative writes it: "2500 BC" or "AD 30". */
+export function yearText(texts, year) {
+  return year < 0 ? `${-year} ${texts.get(TopText.Era, 0)}` : `${texts.get(TopText.Era, 1)} ${year}`;
+}
+
+/**
+ * Creates a sprite button: the group's picture at `offset`, the next one while the pointer is over it or
+ * pressed, and the disabled picture while `disabled` is set. Its `element.setEnabled(on)` switches that.
+ */
+async function spriteButton(context, group, offset, label, onPress) {
+  const urls = await Promise.all([0, ButtonState.Focused, ButtonState.Activated, ButtonState.Disabled]
+    .map((state) => tagImageUrl(context, group, offset + state)));
+  const picture = el("img", { alt: "", draggable: "false" });
+  const node = el("button", { type: "button", class: "sprite-button", "aria-label": label ?? "" }, picture);
+  let state = 0;
+  const show = () => (picture.src = urls[node.disabled ? ButtonState.Disabled : state] ?? urls[0] ?? "");
+  node.addEventListener("pointerenter", () => ((state = ButtonState.Focused), show()));
+  node.addEventListener("pointerleave", () => ((state = 0), show()));
+  node.addEventListener("click", () => onPress?.());
+  node.setEnabled = (on) => ((node.disabled = !on), show());
+  show();
+  return node;
+}
+
+/** Sets a picture and sizes it in game pixels once it is decoded. */
+async function setPicture(image, url) {
+  image.src = url ?? "";
+  if (!url) return;
+  await image.decode().catch(() => null);
+  image.style.setProperty("--w", image.naturalWidth);
+  image.style.setProperty("--h", image.naturalHeight);
+}
+
+/** A sprite picture placed at native coordinates. */
+async function sprite(context, group, offset, x, y) {
+  const image = place(el("img", { alt: "", draggable: "false", class: "sprite" }), x, y);
+  await setPicture(image, await tagImageUrl(context, group, offset));
+  return image;
+}
+
+/** Opens a dropdown of one game menu under its title; `run(action, parameter)` runs a chosen row. */
+function openDropdown(context, menu, title, run, close) {
+  const rows = menu.rows.map(([entry, action, parameter]) => {
+    const row = el("button", { type: "button", role: "menuitem", "data-font": "Black" }, context.texts.get(menu.group, entry));
+    row.addEventListener("click", () => {
+      close();
+      run(action, parameter);
+    });
+    return row;
+  });
+  const list = el("div", { class: "city-dropdown", role: "menu" }, rows);
+  list.style.setProperty("--left", title.offsetLeft);
+  return list;
+}
+
+/**
+ * Builds the city interface into `root` around the map element `map`. `city` supplies
+ * `{ funds(), population(), date() -> {month, year}, messages() }` and `run(action, parameter)` for menu
+ * rows and buttons. Returns `{ update(), setCategory(c), minimap }`.
+ */
+export async function buildCityChrome(root, context, map, city) {
+  const { texts } = context;
+
+  // Top bar: the header picture, the four menu titles and the funds, population and date.
+  const header = await tagImageUrl(context, ImageGroup.Sidebar, SidebarPicture.Header);
+  const menus = el("nav", { class: "city-menus", "aria-label": "Game" });
+  let openMenu = null;
+  /** Closes the open dropdown. */
+  const closeMenu = () => {
+    openMenu?.list.remove();
+    openMenu?.title.removeAttribute("aria-expanded");
+    openMenu = null;
+  };
+  GAME_MENUS.forEach((menu) => {
+    const title = el("button", { type: "button", class: "city-menu-title", "data-font": "Black", "aria-haspopup": "menu" }, texts.get(menu.group, 0));
+    title.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const wasOpen = openMenu?.title === title;
+      closeMenu();
+      if (wasOpen) return;
+      const list = openDropdown(context, menu, title, city.run, closeMenu);
+      menus.append(list);
+      title.setAttribute("aria-expanded", "true");
+      openMenu = { title, list };
+    });
+    // Moving over another title while a menu is open opens that one, as in the original menu bar.
+    title.addEventListener("pointerenter", () => openMenu && openMenu.title !== title && title.click());
+    menus.append(title);
+  });
+  addEventListener("pointerdown", (event) => openMenu && !menus.contains(event.target) && closeMenu(), { capture: true, signal: city.signal });
+
+  const funds = el("span", { "data-font": "Black" });
+  const population = el("span", { "data-font": "Black" });
+  const date = el("span", { "data-font": "Black" });
+  const stat = (label, value, right, gap) => {
+    const node = el("span", { class: "city-stat" }, el("span", { "data-font": "Black" }, label), value);
+    node.style.setProperty("--right", right);
+    node.style.setProperty("--gap", gap);
+    return node;
+  };
+  const topbar = el("header", { class: "city-topbar" }, menus,
+    stat(texts.get(...TopText.Funds), funds, TOP_RIGHT.funds, TOP_GAP.funds),
+    stat(texts.get(...TopText.Population), population, TOP_RIGHT.population, TOP_GAP.population),
+    stat("", date, TOP_RIGHT.date, 0));
+  if (header) topbar.style.backgroundImage = `url("${header}")`;
+  topbar.style.setProperty("--menu-left", MENU_LEFT);
+  topbar.style.setProperty("--menu-top", MENU_TOP);
+  topbar.style.setProperty("--menu-spacing", MENU_SPACING);
+  topbar.style.setProperty("--text-y", TOP_TEXT_Y);
+
+  // Sidebar: picture, extension, buttons, caption, minimap and category picture.
+  const tooltip = (entry) => texts.get(TOOLTIP_GROUP, entry);
+  const frame = el("div", { class: "city-sidebar-frame" });
+  const parts = await Promise.all([
+    sprite(context, ImageGroup.Sidebar, SidebarPicture.Expanded, 0, SIDEBAR_TOP),
+    sprite(context, ImageGroup.Sidebar, SidebarPicture.Extension, 0, SIDEBAR_TOP + SIDEBAR_HEIGHT),
+    ...EXTRA_BUTTONS.map(async ([action, x, y, w, h, group, offset], index) =>
+      place(await spriteButton(context, group, offset, tooltip(Tooltip.Extra + index), () => city.run(action)), x, SIDEBAR_TOP + y, w, h)),
+    ...TOP_BUTTONS.map(async ([action, x, y, w, h, group, offset], index) =>
+      place(await spriteButton(context, group, offset, tooltip(Tooltip.Top + index), () => city.run(action)), x, SIDEBAR_TOP + y, w, h)),
+    ...BUILD_BUTTONS.map(async ([x, y, w, h, offset, category], index) =>
+      place(await spriteButton(context, ImageGroup.BuildButtons, offset, tooltip(Tooltip.Build + index), () => city.run("buildMenu", category)), x, SIDEBAR_TOP + y, w, h)),
+    ...COMMAND_BUTTONS.map(async ([action, x, y, w, h, offset], index) => {
+      const node = await spriteButton(context, ImageGroup.BuildButtons, offset, tooltip(Tooltip.Build + BUILD_BUTTONS.length + index), () => city.run(action));
+      node.dataset.action = action;
+      return place(node, x, SIDEBAR_TOP + y, w, h);
+    }),
+  ]);
+  const caption = place(el("span", { class: "centred", "data-font": "Black" }, texts.get(...CAPTION.text)), CAPTION.x, CAPTION.y, CAPTION.width);
+  const minimap = place(el("canvas", { class: "city-minimap", width: MINIMAP.width, height: MINIMAP.height }), MINIMAP.x, MINIMAP.y, MINIMAP.width, MINIMAP.height);
+  const categoryPicture = place(el("img", { alt: "", class: "sprite" }), CATEGORY_PICTURE.x, CATEGORY_PICTURE.y);
+  const messageCount = place(el("span", { class: "centred white-tint", "data-font": "Small" }), MESSAGE_COUNT.x, MESSAGE_COUNT.y, MESSAGE_COUNT.width);
+  frame.append(...parts, caption, minimap, categoryPicture, messageCount);
+  const sidebar = el("aside", { class: "city-sidebar" }, frame);
+  frame.style.setProperty("--w", SIDEBAR_WIDTH);
+
+  root.classList.add("city-screen");
+  root.replaceChildren(map, topbar, sidebar);
+
+  const commands = Object.fromEntries([...frame.querySelectorAll("[data-action]")].map((node) => [node.dataset.action, node]));
+
+  /** Shows the build category picture of `category` (0: none chosen). */
+  const setCategory = async (category) => {
+    const offset = CATEGORY_PICTURES[category] ?? 0;
+    await setPicture(categoryPicture, await tagImageUrl(context, ImageGroup.BuildCategories, offset));
+  };
+
+  /** Redraws the changing texts and button states from the city. */
+  const update = () => {
+    const money = city.funds();
+    funds.textContent = ` ${money}`;
+    funds.dataset.font = money < 0 ? "Red" : "Black";
+    population.textContent = ` ${city.population()}`;
+    const { month, year } = city.date();
+    date.textContent = `${texts.get(TopText.Months, month)} ${yearText(texts, year)}`;
+    const messages = city.messages?.() ?? 0;
+    messageCount.textContent = messages > 0 ? String(messages) : "";
+    commands.messages?.setEnabled(messages > 0);
+    commands.problem?.setEnabled((city.problems?.() ?? 0) > 0);
+    commands.undo?.setEnabled(Boolean(city.canUndo?.()));
+  };
+
+  await setCategory(0);
+  update();
+  return { update, setCategory, minimap, closeMenu };
+}

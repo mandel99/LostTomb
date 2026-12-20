@@ -1,8 +1,10 @@
 /**
- * City screen. The simulation is not ported yet: the screen loads the scenario or saved game,
- * draws its map grid on the canvas and offers the in-game menu (options, save, exit).
+ * City screen: loads the scenario or saved game and shows the map with the city interface (top bar menus,
+ * funds, population, date and the sidebar). The menu rows and sidebar buttons run the actions of the
+ * original city window (WindowsMenuState.c, CityInputProgramData.c); parts of the game that are not ported
+ * yet leave their action without effect.
  */
-import { el, render, button } from "../dom.js";
+import { el } from "../dom.js";
 import { MapCanvas } from "../../render/mapCanvas.js";
 import { createGameState } from "../../core/gameState.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo, serializeSaveGame } from "../../assets/saveFile.js";
@@ -10,13 +12,8 @@ import { parseMissionPak } from "../../assets/missionPak.js";
 import {
   openDisplayOptions, openSoundOptions, openSpeedOptions, openDifficultyOptions, openGameOptions,
 } from "../optionsDialogs.js";
-
-/** Labels of the options entries in the in-game Options menu (group 2). */
-const OptionsText = Object.freeze({
-  Display: [2, 1], Sound: [2, 2], Speed: [2, 3], Difficulty: [2, 6], GameOptions: [2, 11],
-});
-/** File menu entries (group 1). */
-const FileText = Object.freeze({ Menu: [1, 0], SaveGame: [1, 4], ExitGame: [1, 5] });
+import { confirmQuit } from "../popups.js";
+import { buildCityChrome } from "../city/cityChrome.js";
 
 /** Loads the parsed game file for the given start parameters. */
 async function loadGameFile(gameFolder, { savePath, mapPath, missionIndex }) {
@@ -26,56 +23,69 @@ async function loadGameFile(gameFolder, { savePath, mapPath, missionIndex }) {
   return parseSaveGame(pak.getScenario(missionIndex));
 }
 
+/** Reads a little-endian signed number of `bytes` bytes from the start of a saved section, or 0. */
+function sectionNumber(parsed, name) {
+  const data = parsed.sections?.[name]?.data;
+  if (!data?.length) return 0;
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  if (data.length >= 4) return view.getInt32(0, true);
+  return data.length >= 2 ? view.getInt16(0, true) : view.getInt8(0);
+}
+
 export const cityScreen = {
   name: "city",
   className: "city-screen",
 
-  /** Loads the game file and shows the map with the in-game menu bar. */
+  /** Loads the game file and shows the map with the city interface. */
   async mount(root, context, params = {}) {
-    const { texts, gameFolder } = context;
+    const { gameFolder } = context;
     const parsed = await loadGameFile(gameFolder, params);
     const info = scenarioInfo(parsed);
     context.game = { parsed, info, params };
     context.state = createGameState({ width: info.mapWidth, height: info.mapHeight });
+    const controller = new AbortController();
+    this.controller = controller;
 
-    const canvas = el("canvas", { class: "map-canvas" });
+    const saved = Boolean(params.savePath || params.missionIndex !== undefined);
     /** Saves the loaded game unchanged into the family folder (save dialog callback). */
     const save = async (path) => gameFolder.writeBytes(path, serializeSaveGame(parsed));
-    const menu = (label, ...items) => el("details", { class: "menu-dropdown" }, el("summary", {}, label), el("div", {}, items));
 
-    render(
-      root,
-      el(
-        "header",
-        { class: "topbar" },
-        menu(
-          texts.get(...FileText.Menu),
-          params.savePath || params.missionIndex !== undefined
-            ? button(texts.get(...FileText.SaveGame), () => context.screens.show("file-dialog", { mode: "save", returnTo: "main-menu", save }))
-            : null,
-          button(texts.get(...FileText.ExitGame), () => context.screens.show(context.playerName ? "main-menu" : "front-menu")),
-        ),
-        menu(
-          texts.get(2, 0),
-          button(texts.get(...OptionsText.Display), () => openDisplayOptions(context)),
-          button(texts.get(...OptionsText.Sound), () => openSoundOptions(context)),
-          button(texts.get(...OptionsText.Speed), () => openSpeedOptions(context)),
-          button(texts.get(...OptionsText.Difficulty), () => openDifficultyOptions(context)),
-          button(texts.get(...OptionsText.GameOptions), () => openGameOptions(context)),
-        ),
-        el("span", { class: "city-title" }, info.title),
-      ),
-      canvas,
-      el("aside", { class: "sidebar" }, el("p", {}, `${info.mapWidth} × ${info.mapHeight}`)),
-    );
+    /** Runs a menu row or sidebar button of the original city window. */
+    const run = (action) => {
+      switch (action) {
+        case "restart": return context.screens.show("city", params);
+        case "replay": return context.screens.show("briefing", params);
+        case "load": return context.screens.show("file-dialog", { mode: "load", returnTo: "city" });
+        case "save": return saved && context.screens.show("file-dialog", { mode: "save", returnTo: "main-menu", save });
+        case "delete": return context.screens.show("file-dialog", { mode: "delete", returnTo: "main-menu" });
+        case "exit": return confirmQuit(context);
+        case "display": return openDisplayOptions(context);
+        case "sound": return openSoundOptions(context);
+        case "speed": return openSpeedOptions(context);
+        case "gameOptions": return openGameOptions(context);
+        case "difficulty": return openDifficultyOptions(context);
+        default: return undefined;
+      }
+    };
+
+    const canvas = el("canvas", { class: "map-canvas" });
+    this.chrome = await buildCityChrome(root, context, canvas, {
+      signal: controller.signal,
+      run,
+      funds: () => context.state.treasury || sectionNumber(parsed, "treasury"),
+      population: () => context.state.population,
+      date: () => ({ month: sectionNumber(parsed, "month"), year: sectionNumber(parsed, "year") || (info.startYear ?? 0) }),
+      messages: () => sectionNumber(parsed, "messageCount"),
+    });
 
     this.map = new MapCanvas(canvas);
     this.map.camera = { x: -canvas.clientWidth / 2, y: 0 };
     this.map.draw(context.state);
   },
 
-  /** Stops watching the canvas size. */
+  /** Stops watching the canvas size and the page events of the interface. */
   unmount() {
+    this.controller?.abort();
     this.map?.dispose();
   },
 };
