@@ -22,6 +22,7 @@ import { routeTick, roamTick, WalkerDirection, DIRECTION_COUNT } from "./walkers
 import { createWalkerRecord } from "./walkerSpawn.js";
 import { buildingOf, addStorageLoad, findStorageDestination } from "./storage.js";
 import { WalkerTypeNumber, cartImageFor, STONE_RESOURCES, walkerImageFacing } from "./walkerImages.js";
+import { mapTileGridIndex } from "../render/cityGeometry.js";
 
 /** Width of the city grid in cells; a grid offset is y * this plus x (game/map: 228 cells per row). */
 const GRID_WIDTH = 228;
@@ -83,12 +84,13 @@ const ROAMING_ACTION = 1;
  * @param {Object} walker walker record (destinationX, destinationY, destinationGridOffset are updated)
  * @param {number} x destination column
  * @param {number} y destination row
+ * @param {number} gridStart grid index of map tile (0, 0) (state.gridStart)
  * @returns {void}
  */
-function setRoute(walker, x, y) {
+function setRoute(walker, x, y, gridStart) {
   walker.destinationX = x;
   walker.destinationY = y;
-  walker.destinationGridOffset = y * GRID_WIDTH + x;
+  walker.destinationGridOffset = mapTileGridIndex(x, y, gridStart);
 }
 
 /**
@@ -162,7 +164,7 @@ function chooseCartDestination(state, walker) {
   walker.resourceId = resource;
   walker.destinationBuildingId = target;
   walker.actionState = CartPusherAction.toStorageYard;
-  setRoute(walker, storage.x, storage.y);
+  setRoute(walker, storage.x, storage.y, state.gridStart);
   walker.animationFrame = 0;
   return true;
 }
@@ -243,7 +245,7 @@ function finishDelivery(state, walker, delivered) {
     walker.state = WalkerState.Dead;
     return;
   }
-  setRoute(walker, producer.x, producer.y);
+  setRoute(walker, producer.x, producer.y, state.gridStart);
   walker.actionState = CartPusherAction.returning;
 }
 
@@ -320,7 +322,7 @@ function leaveTowardHome(state, walker) {
     walker.state = WalkerState.Dead;
     return;
   }
-  setRoute(walker, home.x, home.y);
+  setRoute(walker, home.x, home.y, state.gridStart);
   walker.actionState = WarehousemanAction.leave;
 }
 
@@ -428,7 +430,7 @@ export function updateMarketBuyer(state, walker) {
  */
 function returnBuyerHome(state, walker, bazaar) {
   walker.actionState = MarketBuyerAction.returnHome;
-  if (bazaar) setRoute(walker, bazaar.x, bazaar.y);
+  if (bazaar) setRoute(walker, bazaar.x, bazaar.y, state.gridStart);
   else clearRoute(walker);
 }
 

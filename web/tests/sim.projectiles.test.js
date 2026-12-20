@@ -132,6 +132,17 @@ test("a spear that reaches a soldier on its tile damages it and flags the format
   assert.equal(state.formations[1].missileAttackTimeout, 6);
 });
 
+test("an enemy arrow (type 59) on the tile of a player soldier hits it and flags the formation", () => {
+  const state = makeState();
+  state.walkerTypes[59] = { missileAttack: 10, missileDefense: 0, maximumDamage: 0 };
+  const victim = placeWalker(state, 12, 5, 5);
+  const arrow = placeWalker(state, 59, 5, 5, { ownerWalkerId: 0, progressOnTile: 0 });
+  updateWalkers(state);
+  assert.equal(state.walkers[victim].damage, 10);
+  assert.notEqual(state.walkers[arrow].state, WalkerState.Alive);
+  assert.equal(state.formations[1].missileAttackTimeout, 6);
+});
+
 test("sheet, dying and volley images use the native offsets", () => {
   assert.equal(fightSoldierImage(14, 2, 300), 310);
   assert.equal(dyingSoldierImage(6, 500), 503);

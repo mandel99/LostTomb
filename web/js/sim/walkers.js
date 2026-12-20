@@ -351,10 +351,11 @@ const SERVICE_HOME_ROAD_RADIUS = 2;
  * Finds the road tile nearest to a building within the native home road distance (MapRoadExistsWithinDistance):
  * the rings of tiles around its footprint are read outward, and the first road tile on a ring is taken.
  * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
- * @param {{x: number, y: number, size: number}} building home building footprint fields
+ * @param {{x: number, y: number, size: number}} building home building footprint fields (map coordinates)
+ * @param {number} [origin=0] grid index of map tile (0, 0) (state.gridStart)
  * @returns {{x: number, y: number, gridOffset: number} | null} the road tile, or null when none is that near
  */
-function roadTileNearHome(grids, building) {
+function roadTileNearHome(grids, building, origin = 0) {
   const size = Math.max(1, building.size | 0);
   for (let ring = 1; ring <= SERVICE_HOME_ROAD_RADIUS; ring += 1) {
     for (let y = building.y - ring; y < building.y + size + ring; y += 1) {
@@ -362,7 +363,7 @@ function roadTileNearHome(grids, building) {
         const onRing = x === building.x - ring || x === building.x + size - 1 + ring
           || y === building.y - ring || y === building.y + size - 1 + ring;
         if (!onRing || x < 0 || y < 0 || x >= GRID_SIZE || y >= GRID_SIZE) continue;
-        const gridOffset = y * GRID_SIZE + x;
+        const gridOffset = origin + y * GRID_SIZE + x;
         if (isRoadTile(grids, gridOffset)) return { x, y, gridOffset };
       }
     }
@@ -391,7 +392,7 @@ export function serviceRoamTick(state, walker) {
   walker.roamLength += 1;
   if (walker.roamLength >= walker.maxRoamLength) {
     const home = state.buildings?.[walker.buildingId];
-    const road = home ? roadTileNearHome(grids, home) : null;
+    const road = home ? roadTileNearHome(grids, home, state.mapOrigin ?? 0) : null;
     if (!road) {
       walker.state = WalkerState.Dead;
       return;

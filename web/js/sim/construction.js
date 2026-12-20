@@ -12,7 +12,7 @@
 import { BuildingState } from "./cityState.js";
 import { refreshCitizenRouting } from "./routingGrids.js";
 import { BuildingType } from "./buildMenu.js";
-import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
+import { MAP_SIDE, gridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
 import { roadImage } from "./buildingImages.js";
 import { buildingSize } from "./buildingSizes.js";
 import { checkPlacement } from "./constructionRequirements.js";
@@ -263,8 +263,8 @@ function writePyramidRecords(state, ids, spec, plan) {
       player: state.currentCity,
       size: 2,
       houseSize: 0,
-      x: part.x,
-      y: part.y,
+      x: mapTileOfGrid(part.x, part.y, state.gridStart).x,
+      y: mapTileOfGrid(part.x, part.y, state.gridStart).y,
       gridOffset: gridIndex(part.x, part.y),
       buildingType: BuildingType.Pyramid,
       subtype: k,
@@ -284,8 +284,8 @@ function writePyramidRecords(state, ids, spec, plan) {
       player: state.currentCity,
       size: 1,
       houseSize: 0,
-      x: plan.entry.x,
-      y: plan.entry.y,
+      x: mapTileOfGrid(plan.entry.x, plan.entry.y, state.gridStart).x,
+      y: mapTileOfGrid(plan.entry.x, plan.entry.y, state.gridStart).y,
       gridOffset: gridIndex(plan.entry.x, plan.entry.y),
       buildingType: BuildingType.PyramidEntryTile,
       subtype: ids.partIds[0],
@@ -340,8 +340,8 @@ export function placeBuilding(grids, state, type, x, y, models) {
     player: state.currentCity,
     size,
     houseSize: 0,
-    x,
-    y,
+    x: mapTileOfGrid(x, y, state.gridStart).x,
+    y: mapTileOfGrid(x, y, state.gridStart).y,
     gridOffset: gridIndex(x, y),
     buildingType: type,
     subtype: 0,

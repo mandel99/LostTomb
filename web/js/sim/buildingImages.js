@@ -198,6 +198,20 @@ export function houseLevelImage(context, type, random = 0) {
 }
 
 /**
+ * Runtime image id of a house of the given level once it is merged into a 2x2 house (native HouseMergeTo2x2):
+ * the level's image group plus 5 when the level has an unmerged offset, else plus 4. Returns 0 for a non-house type.
+ * @param {object} context game context with imageTags and runtimeImages
+ * @param {number} type house BuildingType
+ * @returns {number} runtime image id of the merged house, or 0 when unknown or not loaded
+ */
+export function houseMergedImage(context, type) {
+  const index = type - FIRST_HOUSE_TYPE;
+  if (index < 0 || index >= HOUSE_TYPE_COUNT) return 0;
+  const merged = HOUSE_UNMERGED_OFFSETS[index] !== 0 ? 5 : 4;
+  return groupImage(context, HOUSE_IMAGE_GROUPS[index], merged);
+}
+
+/**
  * Runtime image id that the original writes into the images grid for a building of `type` when it is placed.
  * Houses start as vacant lots (native HouseChangeToVacantLots, no population). Orientation variants read
  * orientation / 2 as the native surface orientation does. The placement path has no climate branch.

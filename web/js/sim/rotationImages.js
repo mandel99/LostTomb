@@ -11,7 +11,7 @@
  */
 import { BuildingType } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
-import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
+import { MAP_SIDE, gridIndex, gridTileOfMap, mapTileGridIndex } from "../render/cityGeometry.js";
 import { buildingImage, roadImage } from "./buildingImages.js";
 import {
   refreshDuneImages, refreshEmptyGround, refreshGardenImages, refreshMeadowImages, refreshRockImages, refreshTreeImages,
@@ -52,16 +52,15 @@ export function refreshRotatedImages(context, state, grids, orientation) {
   refreshFloodplainImages(grids, context, state.flood?.lists);
   for (const building of state.buildings) {
     if (!building || building.state !== BuildingState.InUse || isHouseType(building.buildingType)) continue;
-    const anchor = gridIndex(building.x, building.y);
+    const anchor = mapTileGridIndex(building.x, building.y, state.gridStart);
     const image = buildingImage(context, building.buildingType, { orientation, random: grids.random?.[anchor] ?? 0 });
     if (image === 0) continue;
     const size = building.size || 1;
     for (let row = 0; row < size; row++) {
       for (let col = 0; col < size; col++) {
-        const x = building.x + col;
-        const y = building.y + row;
-        if (x >= MAP_SIDE || y >= MAP_SIDE) continue;
-        const index = gridIndex(x, y);
+        const tile = gridTileOfMap(building.x + col, building.y + row, state.gridStart);
+        if (tile.x >= MAP_SIDE || tile.y >= MAP_SIDE) continue;
+        const index = gridIndex(tile.x, tile.y);
         if (grids.buildingIds[index] === building.id) grids.images[index] = image;
       }
     }

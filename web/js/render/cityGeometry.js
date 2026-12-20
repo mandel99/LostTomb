@@ -56,6 +56,41 @@ export function gridXY(index) {
 }
 
 /**
+ * Returns the grid index of a map tile as native records address it: gridStart + y * MAP_SIDE + x. Building,
+ * walker and route coordinates are map coordinates; the grids are indexed absolutely.
+ * @param {number} x map column relative to the scenario's first tile
+ * @param {number} y map row relative to the scenario's first tile
+ * @param {number} [gridStart] grid index of the scenario's first tile (state.gridStart); 0 when unknown
+ * @returns {number} index into the grids
+ */
+export function mapTileGridIndex(x, y, gridStart = 0) {
+  return gridStart + y * MAP_SIDE + x;
+}
+
+/**
+ * Returns the grid tile (column, row) of a map tile: the map tile shifted by the grid position of the
+ * scenario's first tile, which sits at column gridStart % MAP_SIDE and row floor(gridStart / MAP_SIDE).
+ * @param {number} x map column
+ * @param {number} y map row
+ * @param {number} [gridStart] grid index of the scenario's first tile; 0 when unknown
+ * @returns {{x: number, y: number}} grid tile
+ */
+export function gridTileOfMap(x, y, gridStart = 0) {
+  return { x: x + (gridStart % MAP_SIDE), y: y + Math.floor(gridStart / MAP_SIDE) };
+}
+
+/**
+ * Returns the map tile of a grid tile, the inverse of gridTileOfMap.
+ * @param {number} x grid column
+ * @param {number} y grid row
+ * @param {number} [gridStart] grid index of the scenario's first tile; 0 when unknown
+ * @returns {{x: number, y: number}} map tile relative to the scenario's first tile
+ */
+export function mapTileOfGrid(x, y, gridStart = 0) {
+  return { x: x - (gridStart % MAP_SIDE), y: y - Math.floor(gridStart / MAP_SIDE) };
+}
+
+/**
  * Tells whether a map tile lies inside the city grid.
  * @param {number} x column
  * @param {number} y row

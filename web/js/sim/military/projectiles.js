@@ -4,22 +4,28 @@
  * SpearLive.c, ArrowLive.c, RecordQueries.c WalkerFindNearestUnassignedSoldier, WalkerSelectProjectileTarget,
  * WalkerFindCombatTargetOnTile and WalkerFindProjectileVictimOnTile, Motion.c WalkerCrossCountryAdvance).
  * createProjectileHooks returns the four soldier hooks that soldierTick.js reads (findNearestUnassigned, findRangedTarget,
- * targetDirection, projectileCreate); importing the module registers the spear and arrow walker updates.
+ * targetDirection, projectileCreate); importing the module registers the spear, arrow, bolt and javelin walker updates
+ * and exports rangedAttackTick (WalkerRangedAttackLive, the naval volley).
  * Positions use the cross-country pixel grid (15 pixels per tile). A projectile keeps its cross-country setup in
  * walker.crossCountrySetup and its shooter in walker.ownerWalkerId.
  * Assumptions and gaps: the facing rule of a formation hit uses directionIsSameOrAdjacent (the native spear facing; the
  * arrow facing hook is assumed to match); there are no tile chains, so victims are found by equal tile coordinates; the
  * building bitfield of the path check is read from grids.bitfields when present; the ranking flag of the second target
- * class is not decoded, so that class always ranks 20; the boat branches of the spear hit are not ported; the enemy spear
- * and arrow sprites are not drawn (no verified group numbers); the tower and player archer volleys are not ported.
+ * class is hasLegionAboard (a transport carrying a legion ranks 40); the spear hit on boats is not ported; spears draw
+ * the hunter sprite (the enemy sprite test in SpearLive.c never holds). Type 59 (arrow) is the enemy arrow kind
+ * (enemyArrowTick: hits player walkers, marks the target formation); type 61 (bolt) is the player arrow kind.
+ * The tower sentry (native type 41, TowerSentryLive.c) is not a missile shooter and is not ported here.
  */
 import { WalkerDirection, generalDirection, registerWalkerUpdate } from "../walkers.js";
 import { WalkerState } from "../cityState.js";
 import { scaleValueToPercent, PERCENTAGE_SCALE_OK } from "../percentage.js";
 import { createWalkerRecord } from "../walkerSpawn.js";
-import { formationContactLoss, directionIsSameOrAdjacent } from "./combat.js";
+import {
+  formationContactLoss, directionIsSameOrAdjacent, isDangerousAnimal, isHerdAnimal, CombatType,
+} from "./combat.js";
 import { FormationLayout } from "./formationIds.js";
 import { gridOffsetOf } from "./soldiers.js";
+import { SpearImageGroup } from "../walkerImages.js";
 
 /** Projectile walker types (game/walker/WalkerTypeIds.h): arrow, javelin, bolt and spear. */
 export const ProjectileType = Object.freeze({ arrow: 59, javelin: 60, bolt: 61, spear: 71 });
@@ -27,7 +33,8 @@ export const ProjectileType = Object.freeze({ arrow: 59, javelin: 60, bolt: 61, 
 /** Walker type ids that the targeting rules name (WalkerTypeIds.h). */
 const TypeId = Object.freeze({
   walkerNone: 0, explosion: 6, archer: 11, infantry: 12, charioteer: 13, standardBearer: 14, mapFlag: 36,
-  flotsam: 37, indigenousNative: 41, enemyArcher: 43, kingdomSoldier: 57, ferryBoat: 76, carpenter: 79,
+  flotsam: 37, indigenousNative: 41, sentry: 42, enemyArcher: 43, kingdomSoldier: 57, ferryBoat: 76,
+  transport: 77, warship: 78, carpenter: 79, ballista: 62,
   crocodile: 82, hyena: 83, hippo: 84, enemyTransport: 92, enemyWarship: 93, bedouinInfantry: 99,
   egyptianWarship: 100, egyptianTransport: 101, asp: 102, lion: 103, scorpion: 104, mummy: 109,
 });
@@ -81,9 +88,28 @@ const ANGLE_HALF_TURN = 3.1429;
 const ANGLE_BIAS = 5.500075;
 const ANGLE_SCALE = 5.090839670368132;
 
+/** Formation enemy type whose spears use the enemy sprite (SpearLive.c EnemyTypeFour). */
+const ENEMY_SPEAR_FORMATION_TYPE = 4;
+/** Facings of a spear sprite (32 steps of the direction; the shooter's orientation turns it by four). */
+const SPEAR_DIRECTIONS = 32;
+
 /** Image group of the arrow sprites and the image offset of a player arrow (ArrowLive.c ArrowGroup, PlayerArrow). */
 const ARROW_GROUP = 270;
 const PLAYER_ARROW_IMAGE_OFFSET = 32;
+const ENEMY_ARROW_IMAGE_OFFSET = 16;
+/** Image groups of the javelin sprites: the player javelin with its shadow, and the enemy javelin with its shadow. */
+const JAVELIN_IMAGE_GROUPS = Object.freeze({ player: 39, playerShadow: 40, enemy: 621, enemyShadow: 620 });
+/** Image groups that the projectile sprites read (added to the image group bases by hostConfig.js). */
+export const PROJECTILE_IMAGE_GROUPS = Object.freeze([ARROW_GROUP, ...Object.values(JAVELIN_IMAGE_GROUPS)]);
+/** Facings of a javelin sprite (32 steps; the shooter's orientation turns it by four). */
+const JAVELIN_DIRECTIONS = 32;
+/** Javelin damage divisor (ArrowLive.c JavelinHit, the literal 20 that equals MaxDefense). */
+const JAVELIN_DIVISOR = 20;
+/** Strength cap of a formation credited with a kill (MaxStrength in ArrowLive.c). */
+const MAX_STRENGTH = 100;
+/** Byte wrap of the reload timer and the combat delay, and the last combat delay of a volley (RangedAttackLive.c). */
+const BYTE_COUNT = 256;
+const VOLLEY_CYCLE_END = 100;
 
 /**
  * Wraps a number to the signed 16-bit range (native WORD store).
@@ -445,7 +471,7 @@ export function findRangedTarget(state, walker, maximumDistance) {
     let rank;
     if (branch === 0) continue;
     if (branch === 1) rank = 50;
-    else if (branch === 2) rank = 20;
+    else if (branch === 2) rank = other.hasLegionAboard ? 40 : 20;
     else if (branch === 3) rank = 30;
     else {
       if (!allowCivilian) continue;
@@ -630,6 +656,32 @@ function arrowTick(state, walker) {
 }
 
 /**
+ * Runs one tick of an enemy arrow (native WalkerEnemyArrowActionLive, type 59): the same flight and expiry as the player
+ * arrow, but the victim is the first player walker on its tile (native WalkerFindProjectileVictimOnTile), the hit ends the
+ * flight and flags the target formation, and the sprite uses the enemy image offset.
+ * @param {Object} state city state
+ * @param {Object} walker the enemy arrow walker, updated in place
+ * @returns {void}
+ */
+function enemyArrowTick(state, walker) {
+  walker.useCrossCountry = 1;
+  walker.progressOnTile = signedByte(walker.progressOnTile + 1);
+  if (walker.progressOnTile > PROJECTILE_MAX_TICKS) walker.state = WalkerState.Dead;
+  const hit = crossCountryAdvance(walker, PROJECTILE_STEPS);
+  const targetId = findProjectileVictimOnTile(state, walker);
+  if (targetId) {
+    arrowHit(state, walker, targetId, true);
+    walker.state = WalkerState.Dead;
+  } else if (hit) {
+    walker.state = WalkerState.Dead;
+  }
+  let direction = walker.direction - (state.orientation ?? 0) * 2;
+  if (direction < 0) direction += 16;
+  const base = state.imageGroupBases ? state.imageGroupBases[ARROW_GROUP] : undefined;
+  if (base !== undefined) walker.imageId = base + direction + ENEMY_ARROW_IMAGE_OFFSET;
+}
+
+/**
  * Applies a spear hit to a walker (native SpearHit, non-boat branch): the bonus of a player soldier, the defence rule,
  * the damage, the death of the victim, and the missile flag of the shooter's formation on the victim formation.
  * @param {Object} state city state with walkers, formations, walkerTypes, currentPlayer
@@ -662,8 +714,30 @@ function spearHit(state, projectile, targetId, shooterFormation) {
 }
 
 /**
+ * Sets the sprite of a spear from its flight direction (native WalkerSpearActionLive sprite branch). The enemy sprite
+ * is chosen when the walker's own type is an enemy archer and its shooter's formation is enemy type four; as written
+ * in SpearLive.c this test reads the spear's own type, so it never holds for a spear and the hunter sprite is used.
+ * @param {Object} state city state with walkers, formations, orientation and imageGroupBases
+ * @param {Object} walker the spear walker, imageId and cartImageId updated in place
+ * @returns {void}
+ */
+function spearSprite(state, walker) {
+  let direction = walker.direction - (state.orientation ?? 0) * 4;
+  if (direction < 0) direction += SPEAR_DIRECTIONS;
+  state.imageDirection = direction;
+  const shooter = state.walkers[walker.ownerWalkerId] ?? state.walkers[0];
+  const shooterFormation = state.formations[shooter?.formationIndex ?? 0];
+  const enemy = walker.type === TypeId.enemyArcher && shooterFormation?.enemyType === ENEMY_SPEAR_FORMATION_TYPE;
+  const image = enemy ? SpearImageGroup.enemySpear : SpearImageGroup.hunterSpear;
+  const shadow = enemy ? SpearImageGroup.enemySpearShadow : SpearImageGroup.hunterSpearShadow;
+  const bases = state.imageGroupBases ?? {};
+  if (bases[image] !== undefined) walker.imageId = bases[image] + direction;
+  if (bases[shadow] !== undefined) walker.cartImageId = bases[shadow] + direction;
+}
+
+/**
  * Runs one tick of a spear (native WalkerSpearActionLive, non-boat branch): the expiry, the flight, the hit on a victim of
- * its tile, and the end of the flight.
+ * its tile, the end of the flight, and the sprite of the flight direction.
  * @param {Object} state city state
  * @param {Object} walker the spear walker, updated in place
  * @returns {void}
@@ -681,6 +755,149 @@ function spearTick(state, walker) {
   } else if (hit) {
     walker.state = WalkerState.Dead;
   }
+  spearSprite(state, walker);
+}
+
+/**
+ * Tells whether a walker type has hit points instead of damage (native HasHitPoints: the enemy and Egyptian warships
+ * and transports).
+ * @param {number} type walker type id
+ * @returns {boolean} true for the four ship types
+ */
+function hasHitPoints(type) {
+  return type === TypeId.enemyWarship || type === TypeId.enemyTransport ||
+    type === TypeId.egyptianWarship || type === TypeId.egyptianTransport;
+}
+
+/**
+ * Marks a walker dying after a fatal javelin hit (the native die and contact loss pair of JavelinHit).
+ * @param {Object} state city state with formations
+ * @param {Object} target the walker that dies
+ * @returns {void}
+ */
+function javelinKill(state, target) {
+  target.actionState = DYING_ACTION;
+  target.waitTicks = 0;
+  formationContactLoss(state, target.formationIndex);
+}
+
+/**
+ * Applies a javelin hit (native JavelinHit, ArrowLive.c): the attacker is a ballista, a warship or the shooter's formation
+ * type; ships lose hit points, other walkers take damage. A fatal hit on a walker that is not an animal, herd animal or
+ * criminal adds one strength point to the shooter's formation (capped) when the shooter is the player's. The target
+ * formation is then flagged with the missile attack.
+ * @param {Object} state city state with walkers, formations, walkerTypes and currentPlayer
+ * @param {number} targetId walker id of the victim
+ * @param {Object} shooter the javelin's shooter walker
+ * @param {number} shooterFormation formation index of the shooter
+ * @returns {void}
+ */
+function javelinHit(state, targetId, shooter, shooterFormation) {
+  const target = state.walkers[targetId];
+  const targetFormation = target.formationIndex;
+  const type = target.type;
+  const attacker = shooter.type === TypeId.ballista ? TypeId.ballista
+    : shooter.type === TypeId.warship ? TypeId.warship : state.formations[shooterFormation].walkerType;
+  const types = state.walkerTypes;
+  const maxDamage = hasHitPoints(type) ? (target.maximumHitPoints ?? 0) : types[type].maximumDamage;
+  const attack = types[attacker].missileAttack;
+  const defense = Math.min(types[type].missileDefense, MAX_DEFENSE);
+  const damage = attack > 0 ? Math.max(Math.trunc((MAX_DEFENSE - defense) * attack / JAVELIN_DIVISOR), 0) : 0;
+  if (hasHitPoints(type)) {
+    const left = (target.hitPoints ?? 0) - damage;
+    if (left > 0) {
+      target.hitPoints = left;
+    } else {
+      target.hitPoints = 0;
+      javelinKill(state, target);
+    }
+  } else {
+    const total = target.damage + damage;
+    if (total > maxDamage) {
+      target.damage = maxDamage + 1;
+      javelinKill(state, target);
+      if (!isDangerousAnimal(type) && !isHerdAnimal(type) && type !== CombatType.criminal &&
+          shooter.owner === (state.currentPlayer ?? 0)) {
+        const formation = state.formations[shooterFormation];
+        formation.strength = Math.min(formation.strength + 1, MAX_STRENGTH);
+      }
+    } else {
+      target.damage = total;
+    }
+  }
+  if (targetFormation) {
+    const formation = state.formations[targetFormation];
+    formation.missileAttackTimeout = MISSILE_ATTACK_TICKS;
+    formation.missileAttackFormationId = shooterFormation;
+  }
+}
+
+/**
+ * Runs one tick of a javelin or bolt (native WalkerJavelinActionLive): the expiry, the flight, the hit on the first
+ * enemy on its tile (a warship that has sunk does not hit), and the sprite of the flight direction. A javelin shot by a
+ * sentry or a ballista uses the enemy javelin sprite.
+ * @param {Object} state city state
+ * @param {Object} walker the javelin walker, updated in place
+ * @returns {void}
+ */
+function javelinTick(state, walker) {
+  walker.useCrossCountry = 1;
+  walker.progressOnTile = signedByte(walker.progressOnTile + 1);
+  if (walker.progressOnTile > PROJECTILE_MAX_TICKS) walker.state = WalkerState.Dead;
+  const hit = crossCountryAdvance(walker, PROJECTILE_STEPS);
+  const targetId = findCombatTargetOnTile(state, walker);
+  const shooter = state.walkers[walker.ownerWalkerId] ?? state.walkers[0] ?? {};
+  const shooterFormation = shooter.formationIndex ?? 0;
+  if (targetId) {
+    if (!(shooter.type === TypeId.warship && shooter.state === WalkerState.Dead)) {
+      javelinHit(state, targetId, shooter, shooterFormation);
+    }
+    walker.state = WalkerState.Dead;
+  } else if (hit) {
+    walker.state = WalkerState.Dead;
+  }
+  let direction = walker.direction - (state.orientation ?? 0) * 4;
+  if (direction < 0) direction += JAVELIN_DIRECTIONS;
+  state.imageDirection = direction;
+  const enemy = shooter.type === TypeId.sentry || shooter.type === TypeId.ballista;
+  const image = enemy ? JAVELIN_IMAGE_GROUPS.enemy : JAVELIN_IMAGE_GROUPS.player;
+  const shadow = enemy ? JAVELIN_IMAGE_GROUPS.enemyShadow : JAVELIN_IMAGE_GROUPS.playerShadow;
+  const bases = state.imageGroupBases ?? {};
+  if (bases[image] !== undefined) walker.imageId = bases[image] + direction;
+  if (bases[shadow] !== undefined) walker.cartImageId = bases[shadow] + direction;
+}
+
+/**
+ * Runs one tick of a naval ranged volley (native WalkerRangedAttackLive, RangedAttackLive.c): the reload timer, the
+ * target search after the reload, the aim at the target, and a spear launched on the first step of the combat delay,
+ * which then cycles to zero after VOLLEY_CYCLE_END. A failed aim keeps the combat delay and launches nothing, as in the
+ * native code.
+ * @param {Object} state city state with walkers, walkerTypes and grids
+ * @param {Object} walker the shooting walker (id, x, y, type), updated in place
+ * @returns {void}
+ */
+export function rangedAttackTick(state, walker) {
+  const properties = state.walkerTypes?.[walker.type] ?? {};
+  let target = null;
+  walker.attackTimer = ((walker.attackTimer ?? 0) + 1) % BYTE_COUNT;
+  if (walker.attackTimer > (properties.missileDelay ?? 0)) {
+    walker.attackTimer = 0;
+    target = findRangedTarget(state, walker, properties.missileRange ?? 0);
+    if (target) {
+      walker.combatDelay = 1;
+      const aim = unitTargetDirection(walker.x, walker.y, target.x, target.y);
+      if (aim.status !== PERCENTAGE_SCALE_OK) return;
+      walker.direction = aim.direction;
+    } else {
+      walker.combatDelay = 0;
+    }
+  }
+  if (!walker.combatDelay) return;
+  if (walker.combatDelay === 1 && target) {
+    createProjectile(state, walker.id, walker.x, walker.y, target.x, target.y, ProjectileType.spear);
+  }
+  walker.combatDelay = (walker.combatDelay + 1) % BYTE_COUNT;
+  if (walker.combatDelay > VOLLEY_CYCLE_END) walker.combatDelay = 0;
 }
 
 /**
@@ -706,4 +923,6 @@ export function createProjectileHooks() {
 }
 
 registerWalkerUpdate(ProjectileType.spear, spearTick);
-registerWalkerUpdate(ProjectileType.arrow, arrowTick);
+registerWalkerUpdate(ProjectileType.arrow, enemyArrowTick);
+registerWalkerUpdate(ProjectileType.bolt, arrowTick);
+registerWalkerUpdate(ProjectileType.javelin, javelinTick);

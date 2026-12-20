@@ -311,6 +311,12 @@ export class CityRenderer {
      * monumentLiftAt for pyramid parts under construction). Unset or 0, the top is drawn in place.
      */
     this.monumentLift = null;
+    /**
+     * Optional hook `(renderer, gridOffset, originX, originY) => void` that draws the monument stages of a building
+     * after its top (monumentDraw.js drawMonumentStages). The origin is the top-left corner of the building's diamond.
+     * Called once per building, on its drawing tile only. Unset, nothing extra is drawn.
+     */
+    this.monumentDraw = null;
     this.images = null;
     this.buildingIds = null;
     this.footprints = null;
@@ -518,6 +524,16 @@ export class CityRenderer {
   }
 
   /**
+   * Sprite offset of a runtime image (the amount ImageDraw takes off its origin), zero while it is not loaded.
+   * @param {number} imageId runtime image id
+   * @returns {{x: number, y: number}} the offset in pixels
+   */
+  spriteOffsetOf(imageId) {
+    const record = this.#record(imageId);
+    return record ? { x: record.offsetX, y: record.offsetY } : { x: 0, y: 0 };
+  }
+
+  /**
    * Returns the four canvas corners as fractional map tiles, for outlining the view on the minimap.
    * @returns {Array<{x: number, y: number}>} corners in top-left, top-right, bottom-right, bottom-left order
    */
@@ -591,6 +607,7 @@ export class CityRenderer {
           const lift = this.monumentLift?.(this, index) ?? 0;
           this.#drawTile(index, sx, sy - lift, SG3_LAYER.top, this.images[index]);
           this.#drawAnimation(index, sx, sy);
+          this.monumentDraw?.(this, index, sx - DIAMOND_LEFT, sy - DIAMOND_TOP - lift);
         }
       }
     }

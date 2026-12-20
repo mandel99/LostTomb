@@ -34,6 +34,7 @@ import { DOCK_PUSHER_UPDATES } from "./walkerTypes/dockPushers.js";
 import { FERRY_BOAT_TYPE, createFerryBoatUpdate, createFerryHooks, stepFerryBoats } from "./ferry.js";
 import { stepTraders as runTradersStep, yearlyTrade } from "./trade.js";
 import { stepMonuments as runMonumentsStep, stepPyramids as runPyramidsStep } from "./monuments.js";
+import { stepMonumentWork } from "./monumentWorkers.js";
 import { animateMonumentGroups } from "./monumentAnimation.js";
 import { createCrtRandom } from "./random.js";
 import { WALKER_UPDATES as GATHERER_UPDATES } from "./walkerTypes/gatherers.js";
@@ -341,7 +342,7 @@ function runTickPhase(state) {
     case 29: stepArmies(state, 1); break;
     case 30: state.phaseFlag = 1; break;
     case 31: stepWalkerGeneration(state); break;
-    case 32: stepTraders(state); stepMonuments(state); break;
+    case 32: stepTraders(state); stepMonuments(state); stepMonumentWork(state); break;
     case 33: stepBuildingCounts(state); stepServiceCoverage(state); break;
     case 34: stepMoneyValues(state); break;
     case 35: stepCultureDecay(state); break;

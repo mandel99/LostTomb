@@ -11,7 +11,7 @@ import {
 import { BuildingType, ResourceId } from "../../../sim/buildMenu.js";
 import { BuildingState } from "../../../sim/cityState.js";
 import { houseEvolveText } from "../../../sim/houseEvolve.js";
-import { MAP_SIDE, gridIndex } from "../../../render/cityGeometry.js";
+import { MAP_SIDE, mapTileGridIndex } from "../../../render/cityGeometry.js";
 
 /** House text group and entries (GroupHouse 127, GroupVacant 128). */
 export const HouseText = Object.freeze({
@@ -208,7 +208,7 @@ export function worstNearbyDesirability(state, buildingId) {
   const bottom = Math.min(height - 1, selected.y + NEARBY_RADIUS);
   for (let y = top; y <= bottom; y++) {
     for (let x = left; x <= right; x++) {
-      const id = ids[gridIndex(x, y)];
+      const id = ids[mapTileGridIndex(x, y, state.gridStart)];
       if (!(id > 0) || id === buildingId) continue;
       const b = state.buildings[id];
       if (!b || b.state !== BuildingState.InUse) continue;

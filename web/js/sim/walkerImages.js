@@ -230,6 +230,24 @@ export const EnemySoldierImageGroup = Object.freeze({
   chariotCart: 152,
 });
 
+/** Image groups of the spear sprites: the hunter spear and its shadow, the enemy spear and its shadow (ImageGroups.h). */
+export const SpearImageGroup = Object.freeze({ hunterSpear: 39, hunterSpearShadow: 40, enemySpear: 621, enemySpearShadow: 620 });
+
+/** Spear sprite groups as a list, for the group bases the hosts resolve (hostConfig.js). */
+export const SPEAR_IMAGE_GROUPS = Object.freeze(Object.values(SpearImageGroup));
+
+/** Ship sprite groups as the native host passes them (WindowsSimulation.c BindShips): the warship uses the carpenter
+ * walk, corpse and work groups for its sail, sink and idle sprites; the transport ship uses its own groups and the swept
+ * groups; both share the sinking ship wreck and the selection marker. */
+export const ShipImageGroup = Object.freeze({
+  warshipSail: 180, warshipSink: 181, warshipIdle: 182, transportSail: 73, transportSink: 74, transportIdle: 75,
+  transportSailSwept: 702, transportSinkSwept: 703, transportIdleSwept: 704,
+  sinkingShip: 588, shipMarker: 495,
+});
+
+/** Ship sprite groups as a list, for the group bases the hosts resolve (hostConfig.js). */
+export const SHIP_IMAGE_GROUPS = Object.freeze(Object.values(ShipImageGroup));
+
 /** Image groups that the enemy and kingdom soldiers read, including their death and fight groups (for hostConfig). */
 export const ENEMY_SOLDIER_IMAGE_GROUPS = Object.freeze([
   ...[100, 103, 106, 253, 257, 266, 649, 653, 656].flatMap((group) => [group, group + 1, group + 2]),

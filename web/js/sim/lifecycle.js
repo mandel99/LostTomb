@@ -7,7 +7,7 @@
  * refreshes, the routing reset and the undo tool's finish-build callback.
  */
 import { BuildingState } from "./cityState.js";
-import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
+import { MAP_SIDE, gridTileOfMap, mapTileGridIndex } from "../render/cityGeometry.js";
 import { groundImage } from "./groundImages.js";
 
 /** Terrain flag bit that marks a tile as holding a building (native TerrainFlagBuilding). */
@@ -22,23 +22,25 @@ const FOOTPRINT_KEPT_BITS = 224;
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
  * @param {number} id building record index owning the tiles
  * @param {Object} record building record with x, y and size
- * @param {(grids: Object, x: number, y: number) => number} ground ground image provider for the cleared tiles
+ * @param {(grids: Object, x: number, y: number) => number} ground ground image provider for the cleared tiles (grid tile)
+ * @param {number} [gridStart] grid index of the scenario's first tile (state.gridStart)
  * @returns {void}
  */
-function clearOwnedTiles(grids, id, record, ground) {
+function clearOwnedTiles(grids, id, record, ground, gridStart = 0) {
   const size = Math.max(1, record.size ?? 1);
   for (let row = 0; row < size; row++) {
     for (let col = 0; col < size; col++) {
-      const tx = record.x + col;
-      const ty = record.y + row;
-      if (tx < 0 || ty < 0 || tx >= MAP_SIDE || ty >= MAP_SIDE) continue;
-      const index = gridIndex(tx, ty);
+      const mx = record.x + col;
+      const my = record.y + row;
+      if (mx < 0 || my < 0 || mx >= MAP_SIDE || my >= MAP_SIDE) continue;
+      const index = mapTileGridIndex(mx, my, gridStart);
       if (grids.buildingIds[index] !== id) continue;
+      const tile = gridTileOfMap(mx, my, gridStart);
       grids.buildingIds[index] = 0;
       grids.terrain[index] = (grids.terrain[index] & ~TERRAIN_BUILDING) >>> 0;
       grids.footprints[index] &= FOOTPRINT_KEPT_BITS;
       grids.edges[index] = 0;
-      grids.images[index] = ground(grids, tx, ty);
+      grids.images[index] = ground(grids, tile.x, tile.y);
     }
   }
 }
@@ -98,14 +100,14 @@ export function stepLifecycle(state, context = null) {
     if (record.state === BuildingState.Created) record.state = BuildingState.InUse;
     if (record.state === BuildingState.InUse && record.houseSize !== 0) continue;
     if (record.state === BuildingState.DeletedByPlayer) {
-      clearOwnedTiles(grids, id, record, ground);
+      clearOwnedTiles(grids, id, record, ground, state.gridStart);
       freeRecord(state, id);
       freed++;
     } else if (record.state === BuildingState.Rubble) {
       if (record.houseSize !== 0 && record.housePopulation !== 0) {
         state.fireHooks?.removePeople?.(state, record.housePopulation);
       }
-      clearOwnedTiles(grids, id, record, ground);
+      clearOwnedTiles(grids, id, record, ground, state.gridStart);
       freeRecord(state, id);
       freed++;
     } else if (record.state === BuildingState.DeletedByGame) {

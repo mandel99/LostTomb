@@ -230,17 +230,56 @@ function isAdjacent(walker, cell) {
  * @returns {number} the facing of the step (WalkerDirection 0 to 7), arrived, or lost
  */
 export function stepShipOnWater(state, walker) {
-  if (walker.x === walker.destinationX && walker.y === walker.destinationY) return WalkerDirection.arrived;
+  const step = peekShipStep(state, walker);
+  if (step.cell >= 0) enterShipCell(state, walker, step.cell);
+  return step.facing;
+}
+
+/**
+ * Looks at the next water tile of a ship without moving it (native WalkerRouteStep: the facing is chosen at the tile
+ * end, the tile is entered later at the middle of the tile).
+ * @param {Object} state city state with the terrain grid (state.grids)
+ * @param {Object} walker ship walker record with its destination
+ * @returns {{facing: number, cell: number}} the facing (WalkerDirection 0 to 7, arrived or lost) and the grid index of
+ *   the next water tile, or -1 when the ship does not enter a tile
+ */
+export function peekShipStep(state, walker) {
+  if (walker.x === walker.destinationX && walker.y === walker.destinationY) {
+    return { facing: WalkerDirection.arrived, cell: -1 };
+  }
   const cells = remainingRoute(state.grids, walker);
-  if (!cells || cells.length === 0) return WalkerDirection.lost;
-  const next = cells.shift();
+  if (!cells || cells.length === 0) return { facing: WalkerDirection.lost, cell: -1 };
+  const next = cells[0];
   const nx = next % MAP_SIDE;
   const ny = (next - nx) / MAP_SIDE;
-  const facing = generalDirection(walker.x, walker.y, nx, ny);
+  return { facing: generalDirection(walker.x, walker.y, nx, ny), cell: next };
+}
+
+/**
+ * Enters the water tile that peekShipStep returned: the ship stands on it, and its grid offset is the city grid start
+ * plus the tile index.
+ * @param {Object} state city state with the terrain grid and gridStart
+ * @param {Object} walker ship walker record, updated in place
+ * @param {number} cell grid index of the tile (the first cell of the remaining route)
+ * @returns {void}
+ */
+export function enterShipCell(state, walker, cell) {
+  const cells = remainingRoute(state.grids, walker);
+  if (cells && cells[0] === cell) cells.shift();
+  const nx = cell % MAP_SIDE;
   walker.x = nx;
-  walker.y = ny;
-  walker.gridOffset = next;
-  return facing;
+  walker.y = (cell - nx) / MAP_SIDE;
+  walker.gridOffset = (state.gridStart ?? 0) + cell;
+}
+
+/**
+ * Drops the cached water route of a ship, so that its next step routes again (native WalkerDetachSlot and the
+ * removeRoute of the ship actions).
+ * @param {Object} walker ship walker record
+ * @returns {void}
+ */
+export function detachShipRoute(walker) {
+  routes.delete(walker);
 }
 
 /**

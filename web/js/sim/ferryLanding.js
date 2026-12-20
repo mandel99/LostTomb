@@ -10,7 +10,7 @@
  * here the first usable ring tile is taken. The native water test of a ring tile counts its eight neighbours as
  * water; the same count is used here.
  */
-import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
+import { MAP_SIDE, gridIndex, gridTileOfMap, mapTileOfGrid } from "../render/cityGeometry.js";
 import { WalkerDirection } from "./walkers.js";
 import { BuildingType } from "./buildMenu.js";
 import { roadRingOffset, roadRingStep, RING_SLOTS } from "./ringTables.js";
@@ -155,10 +155,13 @@ function isUsableRoadAccess(grids, state, x, y) {
  * @returns {{x: number, y: number} | null} the access tile, or null when the ring holds no usable road
  */
 export function roadAccessTile(grids, state, x, y, size) {
+  /* x and y are the map coordinates of a building record; the ring is searched in grid tiles and returned as map tiles. */
+  const gridStart = state?.gridStart ?? 0;
+  const origin = gridTileOfMap(x, y, gridStart);
   for (let slot = 0; slot < RING_SLOTS; slot += 1) {
     if (roadRingOffset(size, slot) === 0) return null;
     const [dx, dy] = roadRingStep(size, slot);
-    if (isUsableRoadAccess(grids, state, x + dx, y + dy)) return { x: x + dx, y: y + dy };
+    if (isUsableRoadAccess(grids, state, origin.x + dx, origin.y + dy)) return mapTileOfGrid(origin.x + dx, origin.y + dy, gridStart);
   }
   return null;
 }

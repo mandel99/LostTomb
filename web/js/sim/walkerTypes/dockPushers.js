@@ -16,7 +16,7 @@ import { WalkerState, BuildingState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
 import { createWalkerRecord } from "../walkerSpawn.js";
 import { WalkerDirection } from "../walkers.js";
-import { gridIndex } from "../../render/cityGeometry.js";
+import { mapTileGridIndex } from "../../render/cityGeometry.js";
 import { routeStep, setDead } from "./common.js";
 import { TradeShipAction } from "./tradeShips.js";
 
@@ -64,12 +64,13 @@ function isDock(building) {
  * @param {Object} walker pusher walker record
  * @param {number} x destination column
  * @param {number} y destination row
+ * @param {number} gridStart grid index of map tile (0, 0) (state.gridStart)
  * @returns {void}
  */
-function setRoute(walker, x, y) {
+function setRoute(walker, x, y, gridStart) {
   walker.destinationX = x;
   walker.destinationY = y;
-  walker.destinationGridOffset = gridIndex(x, y);
+  walker.destinationGridOffset = mapTileGridIndex(x, y, gridStart);
 }
 
 /**
@@ -99,7 +100,7 @@ function chooseImport(state, walker, ship) {
   walker.resourceId = ship.tradeResource;
   walker.tradeCityId = ship.tradeCityId ?? 0;
   walker.destinationBuildingId = yard;
-  setRoute(walker, state.buildings[yard].x, state.buildings[yard].y);
+  setRoute(walker, state.buildings[yard].x, state.buildings[yard].y, state.gridStart);
   walker.actionState = DockerAction.waitingToUnload;
   walker.waitTicks = 0;
   return true;
@@ -121,7 +122,7 @@ function chooseExport(state, walker, ship) {
   if (!yard || !hooks.storageCanExport(state, carrier, yard)) return false;
   walker.tradeCityId = ship.tradeCityId ?? 0;
   walker.destinationBuildingId = yard;
-  setRoute(walker, state.buildings[yard].x, state.buildings[yard].y);
+  setRoute(walker, state.buildings[yard].x, state.buildings[yard].y, state.gridStart);
   walker.actionState = DockerAction.toExportYard;
   return true;
 }
@@ -132,10 +133,10 @@ function chooseExport(state, walker, ship) {
  * @param {Object} dock dock building record
  * @returns {void}
  */
-function returnToDock(walker, dock) {
+function returnToDock(state, walker, dock) {
   walker.actionState = DockerAction.returning;
   walker.waitTicks = 0;
-  setRoute(walker, dock.x, dock.y);
+  setRoute(walker, dock.x, dock.y, state.gridStart);
 }
 
 /**
@@ -252,12 +253,12 @@ function unloadAtYard(state, walker, dock, ship) {
     ship.tradeResource = 0;
     hooks.recordSold(state, walker, sold);
     walker.resourceId = 0;
-    returnToDock(walker, dock);
-    if (!chooseExport(state, walker, ship)) returnToDock(walker, dock);
+    returnToDock(state, walker, dock);
+    if (!chooseExport(state, walker, ship)) returnToDock(state, walker, dock);
     return;
   }
   walker.tradeResource = 0;
-  returnToDock(walker, dock);
+  returnToDock(state, walker, dock);
 }
 
 /**
@@ -277,11 +278,11 @@ function loadAtYard(state, walker, dock, ship) {
   if (bought && ship) {
     walker.tradeResource = bought;
     walker.actionState = DockerAction.toShip;
-    setRoute(walker, dock.x, dock.y);
+    setRoute(walker, dock.x, dock.y, state.gridStart);
     hooks.recordBought(state, walker, bought);
     return;
   }
-  returnToDock(walker, dock);
+  returnToDock(state, walker, dock);
 }
 
 /**

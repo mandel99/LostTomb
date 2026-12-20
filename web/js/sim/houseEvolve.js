@@ -17,9 +17,20 @@
  */
 import { BuildingType } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
-import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
-import { houseLevelImage } from "./buildingImages.js";
+import { MAP_SIDE, gridTileOfMap, mapTileGridIndex } from "../render/cityGeometry.js";
+import { houseLevelImage, houseMergedImage } from "./buildingImages.js";
 import { BUILDING_BLOCKING_TERRAIN, DRAW_TILE_FLAG, MAP_MARGIN } from "./construction.js";
+
+/**
+ * Grid index of a map tile of a house record (native gridStart + y * 228 + x); record x and y are map coordinates.
+ * @param {{state: Object}} ctx working context whose state carries gridStart
+ * @param {number} x map column
+ * @param {number} y map row
+ * @returns {number} index into the grids
+ */
+function recordIndex(ctx, x, y) {
+  return mapTileGridIndex(x, y, ctx.state.gridStart);
+}
 
 /** Terrain bit of a building tile (TerrainFlagBuilding). */
 const TERRAIN_BUILDING = 8;
@@ -127,6 +138,16 @@ function levelImage(ctx, type, variant) {
 }
 
 /**
+ * Image id of a merged 2x2 house of a type (native HouseMergeTo2x2 image), or 0 without an image context.
+ * @param {Object} ctx working context
+ * @param {number} type house BuildingType
+ * @returns {number} runtime image id
+ */
+function mergedImage(ctx, type) {
+  return ctx.imageContext ? houseMergedImage(ctx.imageContext, type) : 0;
+}
+
+/**
  * Paints a square footprint of a building: the building id, terrain bit, image and footprint side on every tile,
  * and the draw flag on the corner tile (the native MapPlaceSquare).
  * @param {Object} ctx working context
@@ -140,10 +161,10 @@ function levelImage(ctx, type, variant) {
 function placeSquare(ctx, id, x, y, size, image) {
   const grids = ctx.grids;
   const sideCode = size >= 2 && size <= MAX_FOOTPRINT_SIDE ? size - 1 : 0;
-  const corner = gridIndex(x, y + size - 1);
+  const corner = recordIndex(ctx, x, y + size - 1);
   for (let row = 0; row < size; row++) {
     for (let col = 0; col < size; col++) {
-      const index = gridIndex(x + col, y + row);
+      const index = recordIndex(ctx, x + col, y + row);
       grids.terrain[index] = (grids.terrain[index] | TERRAIN_BUILDING) >>> 0;
       grids.buildingIds[index] = id;
       grids.footprints[index] = (grids.footprints[index] & FOOTPRINT_KEPT_BITS) | sideCode;
@@ -168,7 +189,7 @@ function clearTiles(ctx, id, record) {
       const x = record.x + col;
       const y = record.y + row;
       if (x < 0 || y < 0 || x >= MAP_SIDE || y >= MAP_SIDE) continue;
-      const index = gridIndex(x, y);
+      const index = recordIndex(ctx, x, y);
       if (grids.buildingIds[index] !== id) continue;
       grids.buildingIds[index] = 0;
       grids.terrain[index] = (grids.terrain[index] & ~TERRAIN_BUILDING) >>> 0;
@@ -415,10 +436,12 @@ function canExpand(ctx, id, tiles) {
   const record = ctx.state.buildings[id];
   const side = Math.round(Math.sqrt(tiles));
   const last = MAP_SIDE - MAP_MARGIN;
-  let fits = record.x >= MAP_MARGIN && record.y >= MAP_MARGIN && record.x + side - 1 < last && record.y + side - 1 < last;
+  /* The margin test runs on grid columns and rows, so the map corner is shifted to its grid tile first. */
+  const corner = gridTileOfMap(record.x, record.y, ctx.state.gridStart);
+  let fits = corner.x >= MAP_MARGIN && corner.y >= MAP_MARGIN && corner.x + side - 1 < last && corner.y + side - 1 < last;
   for (let row = 0; fits && row < side; row++) {
     for (let col = 0; fits && col < side; col++) {
-      const index = gridIndex(record.x + col, record.y + row);
+      const index = recordIndex(ctx, record.x + col, record.y + row);
       if ((ctx.grids.terrain[index] & (BUILDING_BLOCKING_TERRAIN & ~TERRAIN_BUILDING)) !== 0) fits = false;
       const other = ctx.grids.buildingIds[index];
       if (other !== 0 && other !== id && !isHouse(ctx.state.buildings[other])) fits = false;
@@ -442,7 +465,7 @@ function splitNeighbours(ctx, id, tiles) {
   const origin = ctx.state.buildings[id];
   for (let row = 0; row < side; row++) {
     for (let col = 0; col < side; col++) {
-      const index = gridIndex(origin.x + col, origin.y + row);
+      const index = recordIndex(ctx, origin.x + col, origin.y + row);
       if ((ctx.grids.terrain[index] & TERRAIN_BUILDING) === 0) continue;
       const other = ctx.grids.buildingIds[index];
       const record = ctx.state.buildings[other];
@@ -495,7 +518,7 @@ function splitHouse(ctx, id, n, newType) {
         houseSize: 1,
         x: record.x + col,
         y: record.y + row,
-        gridOffset: gridIndex(record.x + col, record.y + row),
+        gridOffset: recordIndex(ctx, record.x + col, record.y + row),
         buildingType: type,
         subtype: type - HOUSE_FIRST,
         housePopulation: Math.trunc(people / parts),
@@ -504,7 +527,7 @@ function splitHouse(ctx, id, n, newType) {
         houseIsMerged: 0,
       });
       placeSquare(ctx, child, record.x + col, record.y + row, 1,
-        levelImage(ctx, type, ctx.variantAt(gridIndex(record.x + col, record.y + row)) & 1));
+        levelImage(ctx, type, ctx.variantAt(recordIndex(ctx, record.x + col, record.y + row)) & 1));
     }
   }
 }
@@ -539,8 +562,8 @@ function shrinkHouse(ctx, id, n, parts, type, withParity) {
   const variant = withParity ? ctx.variantAt(record.gridOffset) & 1 : 0;
   placeSquare(ctx, id, record.x, record.y, m, levelImage(ctx, type, variant));
   for (let i = 0; i < n; i++) {
-    ctx.grids.terrain[gridIndex(record.x + m, record.y + i)] |= TERRAIN_GARDEN;
-    ctx.grids.terrain[gridIndex(record.x + i, record.y + m)] |= TERRAIN_GARDEN;
+    ctx.grids.terrain[recordIndex(ctx, record.x + m, record.y + i)] |= TERRAIN_GARDEN;
+    ctx.grids.terrain[recordIndex(ctx, record.x + i, record.y + m)] |= TERRAIN_GARDEN;
   }
 }
 
@@ -560,7 +583,7 @@ function collectStock(ctx, id, tiles) {
   let people = 0;
   for (let row = 0; row < side; row++) {
     for (let col = 0; col < side; col++) {
-      const index = gridIndex(origin.x + col, origin.y + row);
+      const index = recordIndex(ctx, origin.x + col, origin.y + row);
       const other = ctx.grids.buildingIds[index];
       if (other === 0 || other === id || seen.has(other) || !isHouse(ctx.state.buildings[other])) continue;
       seen.add(other);
@@ -656,7 +679,7 @@ function tryMerge(ctx, id) {
   record.houseSize = 2;
   absorb(record, collected.people, collected.stock);
   record.houseIsMerged = 1;
-  placeSquare(ctx, id, record.x, record.y, 2, levelImage(ctx, record.buildingType, 0));
+  placeSquare(ctx, id, record.x, record.y, 2, mergedImage(ctx, record.buildingType));
   ctx.changes++;
   return true;
 }

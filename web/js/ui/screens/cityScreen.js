@@ -14,6 +14,7 @@ import { canPlace, clearLandArea, constructionTiles, placeBuilding, placeRoadLin
 import { drawGhost } from "../../render/constructionGhost.js";
 import { pyramidFootprintTiles, pyramidSpecOf } from "../../sim/pyramidPlacement.js";
 import { monumentLiftAt } from "../../render/monumentStages.js";
+import { drawMonumentStages } from "../../render/monumentDraw.js";
 import { drawWalkers } from "../../render/walkerLayer.js";
 import { buildingImage } from "../../sim/buildingImages.js";
 import { groundImage } from "../../sim/groundImages.js";
@@ -361,6 +362,10 @@ export const cityScreen = {
     state.grids = this.map;
     // Pyramid parts still under construction are drawn raised (monumentStages.js).
     this.map.monumentLift = (renderer, index) => monumentLiftAt(state, renderer.buildingIds, index);
+    this.map.monumentDraw = (renderer, index, x, y) => {
+      const id = renderer.buildingIds?.[index] ?? 0;
+      if (id !== 0) drawMonumentStages(renderer, { registry: state.monumentAnimation, style: state.pyramidStyle }, state.buildings?.[id], x, y);
+    };
     state.evolveContext = { imageContext: context };
     state.lifecycleContext = { ...context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };
     this.minimap = new Minimap(this.chrome.minimap, this.map);

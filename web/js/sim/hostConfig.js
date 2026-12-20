@@ -14,9 +14,12 @@ import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
 import { decodeFormations } from "./military/formations.js";
 import { createSoldierCombatHooks } from "./military/combat.js";
-import { createProjectileHooks } from "./military/projectiles.js";
+import { createProjectileHooks, PROJECTILE_IMAGE_GROUPS } from "./military/projectiles.js";
 import { enemySoldierTick } from "./military/soldierTick.js";
-import { SoldierImageGroup, StandardBearerImageGroup, ENEMY_SOLDIER_IMAGE_GROUPS } from "./walkerImages.js";
+import {
+  SoldierImageGroup, StandardBearerImageGroup, ENEMY_SOLDIER_IMAGE_GROUPS, SPEAR_IMAGE_GROUPS, SHIP_IMAGE_GROUPS,
+} from "./walkerImages.js";
+import "./warships.js";
 import { scaleValueToPercent } from "./percentage.js";
 import { decodeScenarioEvents } from "../assets/saveFile.js";
 import { createEventHooks, createEventTrade, createVictoryHooks } from "./scenarioHooks.js";
@@ -24,6 +27,7 @@ import { createGodEffects } from "./godEffects.js";
 import { attachShipServices } from "./shipRouting.js";
 import { pyramidStyleOfGoals } from "./pyramidPlacement.js";
 import { ensureRoutingGrids } from "./routingGrids.js";
+import { createMonumentRegistry } from "./monumentRegistry.js";
 
 /** Labour category of each building type (BuildingTypeProperties.laborCategory, rows 0 to 236; -1 employs nobody). */
 const LABOR_CATEGORY_BY_TYPE = Object.freeze([
@@ -354,7 +358,8 @@ export function walkerTypesOf(figureModel) {
 export function imageGroupBasesOf(groupBase) {
   const groups = new Set([
     ...Object.values(SoldierImageGroup.walk), ...Object.values(SoldierImageGroup.alternateWalk),
-    StandardBearerImageGroup.flag, StandardBearerImageGroup.pole, ...ENEMY_SOLDIER_IMAGE_GROUPS,
+    StandardBearerImageGroup.flag, StandardBearerImageGroup.pole, ...ENEMY_SOLDIER_IMAGE_GROUPS, ...SPEAR_IMAGE_GROUPS,
+    ...PROJECTILE_IMAGE_GROUPS, ...SHIP_IMAGE_GROUPS,
   ]);
   const bases = {};
   for (const group of groups) {
@@ -436,6 +441,7 @@ export function attachHostConfig(state, { parsed, info, models, groupBase }) {
   state.mapOrigin = mapOriginOf(state.buildings);
   /* Pyramid style of the scenario goals (native ScenarioGetPyramidStyle over the three goal definition ids). */
   state.pyramidStyle = pyramidStyleOfGoals(info?.requirements);
+  state.monumentAnimation = createMonumentRegistry(state);
   state.rng = createRandomGenerator(state.random?.first ?? 0, state.random?.second ?? 0);
   state.foodConfig = foodConfigOf(state, { laborersByType, houseModels, granaryRoadAccess });
   state.storages = decodeStorages(sections.storages);
@@ -468,6 +474,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase }) {
   }
   /* Grid offset of the map's first tile: map coordinates (x, y) address grid cell gridStart + y * 228 + x. */
   if (info && Number.isFinite(info.gridStart)) state.gridStart = info.gridStart;
+  /* mapOrigin (read by the sim grid walkers) is the same grid index; the scenario value wins over the building guess. */
+  if (Number.isFinite(state.gridStart)) state.mapOrigin = state.gridStart;
   attachShipServices(state);
   Object.defineProperty(state, "raTempleComplex", {
     get() { return templeTypeIs(state, BuildingType.TempleComplexRa); },

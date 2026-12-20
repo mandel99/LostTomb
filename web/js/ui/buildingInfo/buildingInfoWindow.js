@@ -178,7 +178,8 @@ export async function openBuildingInfo(context, data, buildingId, placement = {}
  */
 export async function openTerrainInfo(context, data, tile, placement = {}) {
   const road = hasRoadAccessAt(data.state, { x: tile.x, y: tile.y, size: 1 });
-  const terrain = data.state.grids?.terrain?.[(data.state.mapOrigin ?? 0) + gridIndex(tile.x, tile.y)] ?? 0;
+  /* The clicked tile is a grid tile (cityScreen), so its grid index needs no map origin. */
+  const terrain = data.state.grids?.terrain?.[gridIndex(tile.x, tile.y)] ?? 0;
   const view = {
     building: { x: tile.x, y: tile.y, size: 1, hasRoadAccess: road ? 1 : 0, numWorkers: 0, housesCovered: 0 },
     buildingId: -1, type: null, state: data.state, info: data.info, parsed: data.parsed, laborers: 0,

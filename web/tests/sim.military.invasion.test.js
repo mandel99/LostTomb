@@ -118,9 +118,9 @@ test("an enemy on a flooded tile is removed before its action", () => {
   assert.equal(walker.state, WalkerState.Unused);
 });
 
-test("the enemy action table covers the six enemy and kingdom soldier types", () => {
+test("the enemy action table covers the enemy, sheet and kingdom soldier types", () => {
   const keys = Object.keys(ENEMY_SOLDIER_UPDATES).map(Number).sort((a, b) => a - b);
-  assert.deepEqual(keys, [43, 44, 45, 54, 55, 56]);
+  assert.deepEqual(keys, [43, 44, 45, 46, 47, 48, 52, 54, 55, 56]);
 });
 
 test("a fort creates a recruit in its legion and takes the infantry weapon", () => {

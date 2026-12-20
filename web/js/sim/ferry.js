@@ -15,7 +15,7 @@
  * use the unswept groups), the detachment of followers from a boarding passenger, the warnings of the link stages,
  * and the removal of a crossing when a landing is demolished (the crossing road stays, as native does).
  */
-import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
+import { MAP_SIDE, gridIndex, gridTileOfMap, mapTileGridIndex } from "../render/cityGeometry.js";
 import { WalkerDirection, waitScheduleStep, advanceProgress } from "./walkers.js";
 import { WalkerState, BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
@@ -453,7 +453,20 @@ function isOpenWater(grids, x, y) {
  * @returns {{start: {x: number, y: number}, end: {x: number, y: number}, path: number[]} | null} the two water tiles
  *   and the directions from the start to the end, or null when a landing has no water tile or no path joins them
  */
-export function findCrossingPath(grids, first, second) {
+export function findCrossingPath(grids, first, second, gridStart = 0) {
+  const a = gridTileOfMap(first.x, first.y, gridStart);
+  const b = gridTileOfMap(second.x, second.y, gridStart);
+  return crossingBetweenGridTiles(grids, { x: a.x, y: a.y, size: first.size }, { x: b.x, y: b.y, size: second.size });
+}
+
+/**
+ * Water path between two landings given as grid tiles (the search of findCrossingPath).
+ * @param {{terrain: ArrayLike<number>}} grids city grids with the terrain flags
+ * @param {{x: number, y: number, size: number}} first first landing, grid tile
+ * @param {{x: number, y: number, size: number}} second second landing, grid tile
+ * @returns {{start: {x: number, y: number}, end: {x: number, y: number}, path: number[]} | null} see findCrossingPath
+ */
+function crossingBetweenGridTiles(grids, first, second) {
   const start = waterTileNextTo(grids, first.x, first.y, first.size);
   const end = waterTileNextTo(grids, second.x, second.y, second.size);
   if (!start || !end) return null;
@@ -477,7 +490,9 @@ export function findCrossingPath(grids, first, second) {
 export function ferryRouteValid(state, grids, firstId, candidate) {
   const first = state.buildings?.[firstId];
   if (!first) return false;
-  return findCrossingPath(grids, first, candidate) !== null;
+  /* The candidate is a grid tile from the placement cursor; the stored first landing is a map record. */
+  const origin = gridTileOfMap(first.x, first.y, state.gridStart ?? 0);
+  return crossingBetweenGridTiles(grids, { x: origin.x, y: origin.y, size: first.size }, candidate) !== null;
 }
 
 /**
@@ -691,7 +706,7 @@ export function unloadFerryPassengers(state, ferryId, buildingId) {
     if (access) {
       walker.x = access.x;
       walker.y = access.y;
-      walker.gridOffset = gridIndex(access.x, access.y);
+      walker.gridOffset = mapTileGridIndex(access.x, access.y, state.gridStart ?? 0);
     }
     walker.actionState = walker.actionStateBeforeWait;
     walker.progressOnTile = PROGRESS_ON_LANDING;
@@ -715,7 +730,7 @@ export function ferryUpdateTiles(state, grids, buildingId, enabled) {
   const linked = landing?.linkedFerryBuildingId ?? 0;
   if (!grids || linked <= 0 || !state.buildings[linked]) return false;
   const far = state.buildings[linked];
-  const crossing = findCrossingPath(grids, landing, far);
+  const crossing = findCrossingPath(grids, landing, far, state.gridStart ?? 0);
   if (!crossing) return false;
   let cx = crossing.start.x;
   let cy = crossing.start.y;

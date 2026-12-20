@@ -7,11 +7,15 @@
  *
  * The movement and combat tick (game/walker/SoldierTickLive.c) is state.enemySoldierTick(state, walker), installed by
  * hostConfig.js from military/soldierTick.js; a missing hook skips the tick.
- * Not ported: the dying and volley image variants (their corpse and missile offset tables are not in the C sources
- * here), the sheet image types 46 to 53, and the fight sounds (state.enemySoundHook, optional).
+ * Image variants: fight, volley (regrouping archers), dying (death group), walk, and the one-sheet types 46, 47, 48
+ * and 52 (walkerImages.js sheet helpers). Types 49, 50, 51 and 53 only publish their facing and are not listed here.
+ * Not ported: the fight sounds are sent to state.enemySoundHook (optional).
  * Inputs (state): walkers, formations, imageGroupBases, orientation, openPlay.
  */
-import { EnemySoldierImageGroup } from "../walkerImages.js";
+import {
+  EnemySoldierImageGroup, dyingSoldierImage, sheetArcherImage, sheetHeavyArcherImage,
+  sheetHeavyInfantryImage, volleySoldierImage,
+} from "../walkerImages.js";
 import { InvaderType, LaunchTerrain } from "./invasionLaunch.js";
 import { WalkerAction } from "./combat.js";
 import { WalkerState } from "../cityState.js";
@@ -24,6 +28,14 @@ const FIGHT_FACING = 11;
 const DIRECTIONS = 8;
 /** Walk frames that the fight image uses before its second half (native fight frame split). */
 const FIGHT_FRAME_SPLIT = 12;
+/** Action state of an enemy archer that regroups after a volley (native EnemyActionRegrouping). */
+const REGROUPING_ACTION = 9;
+/** One-sheet image groups of the sheet types: infantry walk alternate and chariot walk alternate (ImageGroups.h). */
+const SHEET_GROUP = Object.freeze({ infantryWalkAlternate: 257, chariotWalkAlternate: 266 });
+/** Walker type ids of the one-sheet soldiers (WalkerTypeIds.h): skirmisher, heavy archer, heavy infantry, barbarian heavy archer. */
+const SheetType = Object.freeze({ skirmisher: 46, heavyArcher: 47, heavyInfantry: 48, barbarianHeavyArcher: 52 });
+/** Terrain usage of the preferred-roads route of the heavy types (TerrainUsagePreferRoads). */
+const PREFER_ROADS = 4;
 /** Cart sprite offsets per facing, as signed x and y pairs (SoldierCart table). */
 const CART_OFFSETS = Object.freeze([
   [22, -18], [27, -3], [23, 17], [0, 11], [-21, 17], [-25, -1], [-17, -17], [0, -12],
@@ -150,15 +162,20 @@ export function fightImage(frame, direction, fight) {
 }
 
 /**
- * Sets the image of a soldier of a walk group (native SoldierImage without the dying and volley variants): the fight
- * image while fighting, the fight-facing image, or the walk image of the frame and facing.
+ * Sets the image of a soldier of a walk group (native SoldierImage): the fight image while fighting, the volley image
+ * of a regrouping archer when volley is set, the dying image, the fight-facing image, or the walk image of the frame.
  * @param {Object} walker soldier record, imageId updated in place
  * @param {number} direction image direction
- * @param {{walk: number, fight: number}} images first image of the walk and fight groups
+ * @param {{walk: number, death: number, fight: number}} images first image of the walk, death and fight groups
+ * @param {boolean} [volley=false] true for an archer, whose regrouping state draws the volley
  */
-export function setSoldierImage(walker, direction, images) {
+export function setSoldierImage(walker, direction, images, volley = false) {
   if (walker.actionState === WalkerAction.fighting) {
     walker.imageId = fightImage(walker.combatDelay, direction, images.fight);
+  } else if (volley && walker.actionState === REGROUPING_ACTION) {
+    walker.imageId = volleySoldierImage(walker.combatDelay, direction, images.fight);
+  } else if (walker.actionState === WalkerAction.dying) {
+    walker.imageId = dyingSoldierImage(walker.waitTicks, images.death);
   } else if (walker.direction === FIGHT_FACING) {
     walker.imageId = images.fight + Math.trunc(walker.animationFrame / 2) * DIRECTIONS + direction;
   } else {
@@ -221,7 +238,7 @@ export function updateEnemyArcher(state, walker) {
   const set = ENEMY_SET[InvaderType.enemyArcher];
   walkingAction(state, walker, ROUTE.roads, WATER_FLOODPLAIN,
     () => volleyFacing(state, walker, walker.formationIndex),
-    (direction) => setSoldierImage(walker, direction, enemyImages(state, set)));
+    (direction) => setSoldierImage(walker, direction, enemyImages(state, set), true));
 }
 
 /**
@@ -322,25 +339,95 @@ export function updateKingdomChariot(state, walker) {
  */
 function enemyImages(state, set) {
   const groups = enemyGroups(state, set);
-  return { walk: groupBase(state, groups.walk), fight: groupBase(state, groups.fight) };
+  return { walk: groupBase(state, groups.walk), death: groupBase(state, groups.death), fight: groupBase(state, groups.fight) };
 }
 
 /**
- * Image set of a kingdom soldier: the walk group with its fight group two steps after it.
+ * Image set of a kingdom soldier: the walk group with its death group and fight group after it.
  * @param {Object} state city state
  * @param {number} walkGroup walk group of the kingdom soldier
- * @returns {{walk: number, fight: number}} the first image of the walk and fight groups
+ * @returns {{walk: number, death: number, fight: number}} the first image of the walk, death and fight groups
  */
 function kingdomImages(state, walkGroup) {
-  return { walk: groupBase(state, walkGroup), fight: groupBase(state, walkGroup + 2) };
+  return { walk: groupBase(state, walkGroup), death: groupBase(state, walkGroup + 1), fight: groupBase(state, walkGroup + 2) };
+}
+
+/**
+ * Sheet archer action (WalkerEnemySkirmisherActionLive, WalkerBarbarianHeavyArcherActionLive): the volley facing, then
+ * the sheet image of the walk or the fight, the volley, the corpse.
+ * @param {Object} state city state
+ * @param {Object} walker archer record
+ * @param {number} routeMode terrain usage of the route
+ * @param {boolean} prepare true to remove a soldier on a flooded tile first (SoldierPrepare)
+ * @returns {void}
+ */
+function sheetArcherAction(state, walker, routeMode, prepare) {
+  if (prepare && soldierPrepare(state, walker, routeMode, WATER_FLOODPLAIN) === null) return;
+  if (!prepare) soldierAdvance(walker, routeMode);
+  const formation = walker.formationIndex;
+  state.enemySoldierTick?.(state, walker);
+  const direction = publishDirection(state, volleyFacing(state, walker, formation));
+  walker.imageId = sheetArcherImage(walker, direction, groupBase(state, SHEET_GROUP.infantryWalkAlternate));
+}
+
+/**
+ * Skirmisher action (WalkerEnemySkirmisherActionLive, type 46): a sheet archer on the roads.
+ * @param {Object} state city state
+ * @param {Object} walker skirmisher record
+ * @returns {void}
+ */
+export function updateEnemySkirmisher(state, walker) {
+  sheetArcherAction(state, walker, ROUTE.roads, false);
+}
+
+/**
+ * Barbarian heavy archer action (WalkerBarbarianHeavyArcherActionLive, type 52): a sheet archer on the preferred roads.
+ * @param {Object} state city state
+ * @param {Object} walker archer record
+ * @returns {void}
+ */
+export function updateBarbarianHeavyArcher(state, walker) {
+  sheetArcherAction(state, walker, PREFER_ROADS, true);
+}
+
+/**
+ * Heavy archer action (WalkerEnemyHeavyArcherActionLive, type 47): the walk on the roads, the facing, and the sheet image
+ * (the short corpse of a dying walker).
+ * @param {Object} state city state
+ * @param {Object} walker archer record
+ * @returns {void}
+ */
+export function updateEnemyHeavyArcher(state, walker) {
+  soldierAdvance(walker, ROUTE.roads);
+  state.enemySoldierTick?.(state, walker);
+  const direction = publishDirection(state, soldierFacing(walker));
+  walker.imageId = sheetHeavyArcherImage(walker, direction, groupBase(state, SHEET_GROUP.infantryWalkAlternate));
+}
+
+/**
+ * Heavy infantry action (WalkerEnemyHeavyInfantryActionLive, type 48): the walk on the preferred roads, the facing, and
+ * the sheet image of the chariot walk alternate group.
+ * @param {Object} state city state
+ * @param {Object} walker infantry record
+ * @returns {void}
+ */
+export function updateEnemyHeavyInfantry(state, walker) {
+  soldierAdvance(walker, PREFER_ROADS);
+  state.enemySoldierTick?.(state, walker);
+  const direction = publishDirection(state, soldierFacing(walker));
+  walker.imageId = sheetHeavyInfantryImage(walker, direction, groupBase(state, SHEET_GROUP.chariotWalkAlternate));
 }
 
 /**
  * Walker updates of the enemy and kingdom soldiers, keyed by walker type id; the walker tick uses them instead of the
- * generic route step. Types that are not listed here (the sheet and barbarian types) keep the generic path.
+ * generic route step. Types that are not listed here (the barbarian facing-only types) keep the generic path.
  * @type {Readonly<Record<number, (state: Object, walker: Object) => void>>}
  */
 export const ENEMY_SOLDIER_UPDATES = Object.freeze({
+  [SheetType.skirmisher]: updateEnemySkirmisher,
+  [SheetType.heavyArcher]: updateEnemyHeavyArcher,
+  [SheetType.heavyInfantry]: updateEnemyHeavyInfantry,
+  [SheetType.barbarianHeavyArcher]: updateBarbarianHeavyArcher,
   [InvaderType.enemyArcher]: updateEnemyArcher,
   [InvaderType.enemyInfantry]: updateEnemyInfantry,
   [InvaderType.enemyChariot]: updateEnemyChariot,
