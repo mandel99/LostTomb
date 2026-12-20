@@ -52,13 +52,16 @@ let quitAsked = false;
  */
 export async function confirmQuit(context) {
   if (quitAsked) return;
+  // On the browser's back the question is about leaving the page, and yes leaves it.
+  const viaHistory = context.screens.historyBack;
   quitAsked = true;
   const leave = await askQuit(context).finally(() => (quitAsked = false));
   if (!leave) return;
   for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
   context.music?.stop();
   context.speech?.stop();
-  context.screens.show("folder");
+  if (viaHistory) context.screens.leave();
+  else context.screens.show("folder");
 }
 
 /** Yes/No message box with a title and body. */

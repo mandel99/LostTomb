@@ -2,16 +2,23 @@
  * Plays a Bink movie of the game the way the original video player does (VideoPlayerPlay and
  * VideoPlayerPlayLoop in game/runtime/VideoPlayer.c): the music, city and speech streams stop, the
  * movie is drawn at its own size in the middle of a black screen with the cursor hidden, its sound comes
- * from the movie itself at full volume (the original sets no movie volume), and a key press or a left mouse press (a touch on phones) ends it.
+ * from the movie itself at full volume (the original sets no movie volume), and a key press or a left
+ * mouse press (a touch on phones) ends it.
+ *
+ * Frames and sound are decoded a little ahead of the picture shown, so a slow frame never delays the
+ * sound; the picture follows the sound as it is heard.
  */
 import { el, place, render } from "./dom.js";
 import { BinkAudioDecoder, BinkVideoDecoder, parseBink, yuvToRgba } from "../assets/bink/index.js";
+import { audioOutput, outputDelay } from "../assets/audioOutput.js";
 
 /** Size of the area the interface is laid out in; the movie is centred in it. */
 const SCREEN_WIDTH = 640;
 const SCREEN_HEIGHT = 480;
-/** Delay before the first sound, so the first buffers are queued in time. */
-const SOUND_START_SECONDS = 0.05;
+/** Seconds of movie decoded ahead of the picture shown. */
+const DECODE_AHEAD_SECONDS = 0.5;
+/** Longest decoding work per animation frame, in milliseconds, so the page stays responsive. */
+const DECODE_BUDGET_MS = 12;
 
 /** Reads and parses a movie, or returns null when it is missing or not a Bink file. */
 async function openMovie(gameFolder, path) {
@@ -25,27 +32,32 @@ async function openMovie(gameFolder, path) {
   }
 }
 
-/** Longest wait for the browser to allow sound before the movie plays silently. */
-const SOUND_PERMISSION_MS = 300;
-
 /**
- * Schedules the movie's first audio track in Web Audio. Resolves to `{ push(packets), clock(), stop() }`,
- * or null when the movie has no sound or the browser does not allow sound now; `clock()` is the playing
- * time in seconds.
+ * The movie's first audio track on the shared audio output. Returns `{ push(packets), begin(), clock(),
+ * stop() }`, or null when the movie has no sound or the page may not play sound yet. Sound is queued by
+ * sample count from `begin()`, so it never drifts from the movie time; `clock()` is the movie time heard.
  */
-async function movieSound(movie) {
+function movieSound(movie) {
   const track = movie.audioTracks[0];
-  if (!track) return null;
-  const audio = new AudioContext();
-  await Promise.race([audio.resume().catch(() => null), new Promise((resolve) => setTimeout(resolve, SOUND_PERMISSION_MS))]);
-  if (audio.state !== "running") {
-    audio.close().catch(() => null);
-    return null;
-  }
+  const audio = audioOutput();
+  if (!track || audio.state !== "running") return null;
   const decoder = new BinkAudioDecoder(track);
   const channels = track.isStereo ? 2 : 1;
-  const start = audio.currentTime + SOUND_START_SECONDS;
-  let queued = start;
+  const output = audio.createGain();
+  output.connect(audio.destination);
+  const pending = [];
+  let start = null;
+  let queuedSeconds = 0;
+
+  /** Starts one decoded block at its place on the movie time line. */
+  const schedule = (buffer) => {
+    const source = audio.createBufferSource();
+    source.buffer = buffer;
+    source.connect(output);
+    source.start(Math.max(audio.currentTime, start + queuedSeconds));
+    queuedSeconds += buffer.duration;
+  };
+
   return {
     /** Decodes the audio packets of one frame and queues them after the sound already queued. */
     push(packets) {
@@ -58,22 +70,29 @@ async function movieSound(movie) {
           const data = buffer.getChannelData(channel);
           for (let index = 0; index < length; index++) data[index] = samples[index * channels + channel];
         }
-        const source = audio.createBufferSource();
-        source.buffer = buffer;
-        source.connect(audio.destination);
-        source.start(Math.max(queued, audio.currentTime));
-        queued = Math.max(queued, audio.currentTime) + buffer.duration;
+        if (start === null) pending.push(buffer);
+        else schedule(buffer);
       }
     },
-    /** Playing time of the movie in seconds. */
+    /** Starts the sound decoded so far; the movie time starts with it. */
+    begin() {
+      start = audio.currentTime + outputDelay();
+      for (const buffer of pending.splice(0)) schedule(buffer);
+    },
+    /** Movie time in seconds, as heard. */
     clock() {
-      return Math.max(0, audio.currentTime - start);
+      return start === null ? 0 : Math.max(0, audio.currentTime - start);
     },
     /** Stops the sound. */
     stop() {
-      audio.close().catch(() => null);
+      output.disconnect();
     },
   };
+}
+
+/** Resolves at the next animation frame. */
+function nextFrame() {
+  return new Promise((resolve) => requestAnimationFrame(resolve));
 }
 
 /**
@@ -91,10 +110,11 @@ export async function playBinkMovie(root, context, path) {
     place(canvas, Math.trunc((SCREEN_WIDTH - movie.width) / 2), Math.trunc((SCREEN_HEIGHT - movie.height) / 2), movie.width, movie.height));
   render(root, frame);
   const graphics = canvas.getContext("2d");
-  const picture = graphics.createImageData(movie.width, movie.height);
   const video = new BinkVideoDecoder(movie);
   const secondsPerFrame = movie.fpsDenominator / movie.fpsNumerator;
-  const sound = await movieSound(movie);
+  const frameCount = movie.frames.length;
+  const aheadFrames = Math.max(1, Math.ceil(DECODE_AHEAD_SECONDS / secondsPerFrame));
+  const sound = movieSound(movie);
 
   let stopped = false;
   const controller = new AbortController();
@@ -102,22 +122,38 @@ export async function playBinkMovie(root, context, path) {
   addEventListener("keydown", stop, { signal: controller.signal });
   addEventListener("pointerdown", (event) => event.button === 0 && stop(), { signal: controller.signal, capture: true });
 
-  const started = performance.now();
-  const clock = () => (sound ? sound.clock() : (performance.now() - started) / 1000);
-  try {
-    for (let index = 0; index < movie.frames.length && !stopped; index++) {
-      const packet = movie.readFrame(index);
+  const decoded = [];
+  let nextToDecode = 0;
+  /** Decodes frames (picture and sound) until `aheadFrames` wait or the time budget is spent. */
+  const decodeAhead = (budgetMs) => {
+    const until = performance.now() + budgetMs;
+    while (nextToDecode < frameCount && decoded.length < aheadFrames && performance.now() < until) {
+      const packet = movie.readFrame(nextToDecode);
       sound?.push(packet.audioPackets);
+      const picture = graphics.createImageData(movie.width, movie.height);
       yuvToRgba(video.decode(packet), picture.data);
-      // Each frame waits for its time on the movie clock (BinkWait).
-      while (!stopped && clock() < index * secondsPerFrame) {
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-      }
-      graphics.putImageData(picture, 0, 0);
+      decoded.push({ index: nextToDecode, picture });
+      nextToDecode++;
     }
-    // The last frame stays until its sound has played out.
-    while (!stopped && clock() < movie.frames.length * secondsPerFrame) {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
+  };
+
+  try {
+    // The first half second is ready before the movie time starts.
+    decodeAhead(Number.POSITIVE_INFINITY);
+    const wallStart = performance.now();
+    sound?.begin();
+    const clock = () => (sound ? sound.clock() : (performance.now() - wallStart) / 1000);
+    let shown = -1;
+    while (!stopped && (shown < frameCount - 1 || clock() < frameCount * secondsPerFrame)) {
+      // Each frame waits for its time on the movie clock (BinkWait); late frames are drawn at once.
+      let latest = null;
+      while (decoded.length > 0 && decoded[0].index * secondsPerFrame <= clock()) latest = decoded.shift();
+      if (latest) {
+        graphics.putImageData(latest.picture, 0, 0);
+        shown = latest.index;
+      }
+      decodeAhead(DECODE_BUDGET_MS);
+      await nextFrame();
     }
   } finally {
     controller.abort();

@@ -28,6 +28,8 @@ export class ScreenManager {
   #current = null;
   #context;
   #back = null;
+  /** True while a back action runs because of the browser's back (gesture or button). */
+  #historyBack = false;
 
   /** `context` is passed to every screen (game folder, texts, sprites, profile...). */
   constructor(context) {
@@ -49,12 +51,46 @@ export class ScreenManager {
         toggleFullscreen();
       }
     });
-    // The page keeps one history entry of its own, so a phone's back gesture stays in the game.
-    history.pushState({ game: true }, "");
+    this.#guardHistory();
+  }
+
+  /**
+   * Keeps the browser's back inside the game. The page holds one history entry of its own; browsers skip
+   * entries added without user input, so it is added again on the next press or key after each use.
+   * Backing past it runs the current back action, or asks to leave the game where there is none; leaving
+   * the page in another way makes the browser ask first once the game is loaded.
+   */
+  #guardHistory() {
+    const arm = () => {
+      if (!history.state?.game) history.pushState({ game: true }, "");
+    };
+    for (const type of ["pointerdown", "keydown"]) addEventListener(type, arm, { capture: true, passive: true });
     addEventListener("popstate", () => {
-      history.pushState({ game: true }, "");
-      this.back();
+      if (!this.#context.texts) return history.back();
+      this.#historyBack = true;
+      try {
+        if (document.querySelector("dialog[open]") || this.#back) this.back();
+        else confirmQuit(this.#context);
+      } finally {
+        this.#historyBack = false;
+      }
     });
+    addEventListener("beforeunload", (event) => {
+      if (!this.#context.texts || this.leaving) return;
+      event.preventDefault();
+      event.returnValue = "";
+    });
+  }
+
+  /** True when the back action now running came from the browser's back; read it before any await. */
+  get historyBack() {
+    return this.#historyBack;
+  }
+
+  /** Leaves the page the way the player came, after the game has asked (the quit question on back). */
+  leave() {
+    this.leaving = true;
+    history.back();
   }
 
   /** Sets the action that steps back from the current screen (null: none). */

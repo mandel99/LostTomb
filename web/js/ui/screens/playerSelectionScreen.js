@@ -65,21 +65,25 @@ export const playerSelectionScreen = {
       return;
     }
 
-    const previous = context.playerName;
+    // The selection is kept as a place in the list; it starts at the first family like the native
+    // state does, so a single family is ready to proceed (PlayerSelectionLoadProfiles).
+    const previous = context.familyRegistryIndex ?? 0;
     context.playerName = "";
     context.profile = null;
 
     const list = new ListView({
       label: texts.get(...Text.Title),
-      onSelect: (name) => selectFamily(context, name),
+      onSelect: (name) => {
+        context.familyRegistryIndex = names.indexOf(name);
+        return selectFamily(context, name);
+      },
       onActivate: async (name) => {
         await selectFamily(context, name);
         proceed(context);
       },
     });
     list.setItems(names);
-    const previousIndex = names.indexOf(previous);
-    if (previousIndex >= 0) await list.select(previousIndex);
+    if (previous >= 0 && previous < names.length) await list.select(previous);
 
     /** Deletes the selected family after confirmation, then reloads the list. */
     const deleteSelected = async () => {
