@@ -23,16 +23,16 @@ function percentOf(value, range) {
 
 /**
  * Builds the scrollbar of `list` (a ListView placed in a `.native-frame`). Positions are game pixels:
- * `up` and `down` place the arrows, `track` is the inner panel ({x, y, widthBlocks, heightBlocks}),
+ * `rowHeight` is the row pitch in game pixels (16 by default). `up` and `down` place the arrows, `track` is the inner panel ({x, y, widthBlocks, heightBlocks}),
  * `thumb` the thumb's top-left at the first row and `travel` how far it moves. `rows` rows are visible.
  * With `pageRows`, the up and down keys scroll one row and Page Up and Page Down that many rows, like the
  * window procedure does for the family, file and map lists (VerticalArrow and PageKey).
  * Returns the elements to add to the frame.
  */
-export async function listScrollbar(context, list, { up, down, track, thumb, travel, rows, pageRows = 0 }) {
+export async function listScrollbar(context, list, { up, down, track, thumb, travel, rows, pageRows = 0, rowHeight = ROW }) {
   const scale = () => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--px")) || 1;
-  const first = () => Math.round(list.element.scrollTop / (ROW * scale()));
-  const scrollTo = (row) => (list.element.scrollTop = row * ROW * scale());
+  const first = () => Math.round(list.element.scrollTop / (rowHeight * scale()));
+  const scrollTo = (row) => (list.element.scrollTop = row * rowHeight * scale());
 
   const thumbPicture = place(el("img", { class: "scroll-thumb", alt: "", hidden: true }), thumb.x, thumb.y);
   thumbPicture.addEventListener("load", () => place(thumbPicture, thumb.x, thumb.y, thumbPicture.naturalWidth, thumbPicture.naturalHeight), { once: true });

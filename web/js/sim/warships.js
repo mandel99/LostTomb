@@ -8,9 +8,10 @@
  * Image groups: the warship draws the carpenter walk, corpse and work groups, as the native host binds them; the transport
  * ship draws its own groups and the swept groups where a sweep has passed (shipHooks.swept).
  * The legion boarding, landing and drowning of the transports live in shipLegion.js. Not ported yet: the slot links and
- * the ram choice of the attack action and the passenger train followers of the unload. The boat evade and dock functions
- * (boatEvade, boatMoveToDock, pickEscapePoint, exported at the end) are not yet called by the state machines above, which
- * still dock a ship on arrival; the shipyard queue is in shipyardQueue.js.
+ * the ram choice of the attack action and the passenger train followers of the unload. The transport ship uses the boat
+ * dock and evade functions (boatMoveToDock, boatEvade, exported at the end) as native WalkerTransportShipActionLive does;
+ * the warship evades with its own WarshipEvade, and trade ships and fishing boats call no boat function natively.
+ * The shipyard queue is in shipyardQueue.js.
  */
 import { WalkerDirection, DIRECTION_COUNT, PROGRESS_PER_TILE, PROGRESS_MOVE_TILE, generalDirection,
   registerWalkerUpdate, speedScheduleStep } from "./walkers.js";
@@ -18,12 +19,13 @@ import { WalkerState, BuildingState } from "./cityState.js";
 import { scaleValueToPercent, PERCENTAGE_SCALE_OK } from "./percentage.js";
 import { peekShipStep, enterShipCell, detachShipRoute, createShipHooks, dockWaterPoint } from "./shipRouting.js";
 import { waterTileNextTo, roadAccessTile } from "./ferryLanding.js";
-import { createProjectile, ProjectileType } from "./military/projectiles.js";
+import { createProjectile, ProjectileType, unitTargetDirection } from "./military/projectiles.js";
 import { ShipImageGroup } from "./walkerImages.js";
 import { boatSpeedTick } from "./boatSpeed.js";
 import { gridIndex } from "../render/cityGeometry.js";
 import { legionReady, boardLegion, landLegion, drownLegion } from "./shipLegion.js";
 import { waterFarthestOnLine, waterFindFreeTile } from "./shipWaterLine.js";
+import { floodMoveWalkerToDryTile } from "./floodWalkers.js";
 
 /** Walker type ids of the player ships (WalkerTypeIds.h). */
 export const WARSHIP_TYPE = 78;
@@ -61,6 +63,8 @@ const SINK_FRAMES = 33;
 const WRECK_FRAMES = 22;
 const VOLLEY_TICKS = 100;
 const FACE_TICKS = 20;
+/** Ticks a docked transport waits between two turns to its enemy (native TransportFaceEnemyWait). */
+const TRANSPORT_FACE_TICKS = 20;
 const PATROL_RADIUS = 10;
 const PATROL_RANGE_BONUS = 10;
 const HUNT_SEARCH_RANGE = 228;
@@ -725,6 +729,23 @@ function transportImage(state, walker, moving) {
 }
 
 /**
+ * Turns a docked transport ship towards the nearest enemy every twenty ticks (native TransportDocked, TransportFaceEnemyWait).
+ * The enemy search uses the warship range of five tiles; without an enemy the facing follows the map's first walker, as the
+ * native does. The facing uses the soldier direction (UnitTargetDirection), not the warship one.
+ * @param {Object} state city state
+ * @param {Object} walker the docked transport ship, updated in place
+ * @returns {void}
+ */
+function transportDocked(state, walker) {
+  walker.waitTicks = (walker.waitTicks ?? 0) + 1;
+  if (walker.waitTicks < TRANSPORT_FACE_TICKS) return;
+  walker.waitTicks = 0;
+  const enemy = findWarshipEnemy(state, walker, FACE_ENEMY_RANGE);
+  const target = enemy ? state.walkers[enemy.id] : state.walkers[0];
+  if (target) walker.previousDirection = unitTargetDirection(walker.x, walker.y, target.x, target.y).direction;
+}
+
+/**
  * Runs one tick of a transport ship (native WalkerTransportShipActionLive, without the flood and legion parts). Waiting,
  * evading and holding ships keep their berth; a ship that sails to a dock is docked on arrival.
  * @param {Object} state city state
@@ -733,6 +754,7 @@ function transportImage(state, walker, moving) {
  */
 export function updateTransportShip(state, walker) {
   let moving = true;
+  floodMoveWalkerToDryTile(state, walker.id);
   walker.isBoat = 1;
   walker.cartImageId = 0;
   if (walker.buildingId) markBerth(state, walker);
@@ -761,9 +783,11 @@ export function updateTransportShip(state, walker) {
       moving = false;
       break;
     case TransportShipAction.moving:
-    case TransportShipAction.evading:
     case TransportShipAction.holdingPosition:
-      moving = moveShip(state, walker, false) !== WalkerDirection.arrived;
+      moving = boatMoveToDock(state, walker, moving);
+      break;
+    case TransportShipAction.evading:
+      moving = boatEvade(state, walker, moving);
       break;
     case TransportShipAction.sailingToDock:
       if (landingSail(state, walker)) moving = false;
@@ -780,6 +804,7 @@ export function updateTransportShip(state, walker) {
       if (sailToLanding(state, walker)) moving = false;
       break;
     case TransportShipAction.docked:
+      transportDocked(state, walker);
       moving = false;
       break;
     case TransportShipAction.leaving:

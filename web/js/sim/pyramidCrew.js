@@ -7,8 +7,9 @@
  * record. The block arithmetic itself is advancePyramidBlock in pyramidWork.js.
  *
  * Simplified: the scan uses the ramp descriptors when the caller passes them (pyramidRampTable.js), and otherwise visits
- * every part of an in-use pyramid root. The native slot-availability check and the layout target of the laborer are
- * not ported; the walker's action states and travel are not modelled here. An optional stone gate (hasStone) holds a
+ * every part of an in-use pyramid root. The layout target of the laborer is not ported, and the walker's action states and
+ * travel are not modelled here. Parts are gated by pyramidAvailableWorkerSlot: laborers claim only ramp parts with an
+ * open slot, and masons claim only parts without one (native LaborerFindPyramidRampJob and PyramidAssignWorker). An optional stone gate (hasStone) holds a
  * block until stone is available; it is not sourced from storage here.
  */
 import { BuildingState } from "./cityState.js";
@@ -34,8 +35,8 @@ export const PyramidPartField = Object.freeze({
   subtype: "subtype",
   workColumn: "pyramidWorkColumn",
   workRowIndex: "pyramidWorkRow",
-  firstWorkerStaged: "pyramidFirstWorkerStaged",
-  secondWorkerStaged: "pyramidSecondWorkerStaged",
+  firstWorkerStaged: "pyramidRamp1Height",
+  secondWorkerStaged: "pyramidRamp2Height",
 });
 
 /** Columns of one work row of a pyramid part grid (native position = column + row * 6). */
@@ -94,6 +95,43 @@ export function pyramidAvailableWorkerSlot(buildings, partId, style) {
 }
 
 /**
+ * Raises a part's ramp when its level reaches a ramp descriptor (native PyramidBuildRamp in
+ * game/monuments/PyramidConstruction.c): the first ramp is set at its first height, the second at its second height, and
+ * a stepped pyramid also sets the linked part's ramp. The ramp heights are the stage bytes that close a worker slot
+ * (pyramidAvailableWorkerSlot). A part with no open slot, and a mastaba, builds nothing.
+ * @param {Array<Object>} buildings building records indexed by id
+ * @param {number} partId id of the part whose ramp is built
+ * @param {number} style PyramidStyle value of the monument
+ * @returns {void}
+ */
+export function buildPyramidRamp(buildings, partId, style) {
+  const part = buildings[partId];
+  if (style === PyramidStyle.mastaba || pyramidAvailableWorkerSlot(buildings, partId, style) === 0) return;
+  const rootId = partId - part[PyramidPartField.subtype];
+  const level = part[PyramidPartField.workColumn] + part[PyramidPartField.workRowIndex] * PYRAMID_COLUMNS_PER_ROW;
+  for (const ramp of pyramidRampEntries(part[PyramidPartField.sizeVariant])) {
+    if (part[PyramidPartField.subtype] !== ramp.part) continue;
+    let height = 0;
+    let link = 0;
+    let heightField = PyramidPartField.ramp1Height;
+    if (ramp.firstHeight < 1 || level < ramp.firstHeight || part[PyramidPartField.ramp1Height] !== 0) {
+      if (ramp.secondHeight > 0 && ramp.secondHeight <= level && part[PyramidPartField.ramp2Height] === 0) {
+        link = ramp.secondLink;
+        height = ramp.secondHeight;
+        heightField = PyramidPartField.ramp2Height;
+      }
+    } else {
+      link = ramp.firstLink;
+      height = ramp.firstHeight;
+    }
+    if (height === 0) continue;
+    part[heightField] = height;
+    if (style === PyramidStyle.stepped && link !== 0) buildings[link + rootId][heightField] = height;
+    return;
+  }
+}
+
+/**
  * Whether a walker may work on a part: no worker holds it, or the walker itself does.
  * @param {{pyramidWorkerId: number}} part pyramid part record
  * @param {number} walkerId id of the walker asking
@@ -127,6 +165,7 @@ export function claimPyramidWorkPart(buildings, walkerId, options) {
       for (const ramp of options.rampEntries(variant)) {
         const part = buildings[id + ramp.part];
         if (!part || root[PyramidPartField.remainingBlocks] < 1) continue;
+        if (pyramidAvailableWorkerSlot(buildings, id + ramp.part, options.style) === 0) continue;
         if (!pyramidPartIsFreeFor(part, walkerId)) break;
         part[PyramidPartField.workerId] = walkerId;
         return id + ramp.part;
@@ -138,6 +177,7 @@ export function claimPyramidWorkPart(buildings, walkerId, options) {
       const partId = id + k;
       const part = buildings[partId];
       if (!part || root[PyramidPartField.remainingBlocks] < 1) continue;
+      if (pyramidAvailableWorkerSlot(buildings, partId, options.style) !== 0) continue;
       if (!pyramidPartIsFreeFor(part, walkerId)) continue;
       part[PyramidPartField.workerId] = walkerId;
       return partId;
@@ -149,7 +189,7 @@ export function claimPyramidWorkPart(buildings, walkerId, options) {
 
 /**
  * Laborer side of the pyramid claim: claims the first free ramp part of a pyramid (native LaborerFindPyramidRampJob,
- * which reads the ramp descriptors of the size variant). The masons do not use this scan (PyramidClaim.c).
+ * which reads the ramp descriptors of the size variant). Masons use the plain scan of claimPyramidWorkPart.
  * @param {Array<Object>} buildings building records indexed by id (index 0 unused)
  * @param {number} walkerId id of the laborer that claims the part
  * @param {{style: number, partCountOf: (sizeVariant: number) => number}} options style and part counts of the monument
@@ -162,6 +202,7 @@ export function claimPyramidRampPart(buildings, walkerId, options) {
 /**
  * One work tick of a mason on a claimed part (native PyramidBlockWorkTickLive). The walker counts its waitTicks up to
  * the block delay; when the delay is over the part's next block is laid or taken down and the claim is released.
+ * After a block the part's ramp is raised when its worker slot is open (buildPyramidRamp, native PyramidConstructionTick).
  * A root with no blocks left finishes the walker at once.
  * @param {Array<Object>} buildings building records indexed by id
  * @param {number} partId id of the part the walker works on
@@ -187,5 +228,6 @@ export function tickPyramidWork(buildings, partId, walker, options) {
   }
   walker.waitTicks = 0;
   const result = advancePyramidBlock(buildings, partId, options);
+  buildPyramidRamp(buildings, partId, options.style);
   return { status: "placed", remaining: result.remaining };
 }

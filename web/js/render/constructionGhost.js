@@ -36,10 +36,43 @@ function fillDiamond(ctx, cx, cy) {
  * @returns {void}
  */
 export function drawGhost(ctx, renderer, ghost) {
-  if (!ghost || !ghost.tiles || ghost.tiles.length === 0) return;
+  if (!ghost) return;
+  if (ghost.cells) {
+    // A drag preview colours every cell by its own validity.
+    for (const cell of ghost.cells) {
+      ctx.fillStyle = cell.valid ? GHOST_VALID_COLOUR : GHOST_INVALID_COLOUR;
+      const { sx, sy } = renderer.tileCentre(cell.x, cell.y);
+      fillDiamond(ctx, sx, sy);
+    }
+    return;
+  }
+  if (!ghost.tiles || ghost.tiles.length === 0) return;
   ctx.fillStyle = ghost.valid ? GHOST_VALID_COLOUR : GHOST_INVALID_COLOUR;
   for (const tile of ghost.tiles) {
     const { sx, sy } = renderer.tileCentre(tile.x, tile.y);
     fillDiamond(ctx, sx, sy);
   }
+}
+
+/**
+ * Writes the total cost of a drag preview beside its last cell, so the player sees the charge while dragging.
+ * @param {CanvasRenderingContext2D} ctx canvas context to draw on
+ * @param {{tileCentre: function(number, number): {sx: number, sy: number}}} renderer city renderer that maps tiles to canvas pixels
+ * @param {{cells?: Array<{x: number, y: number}>, cost?: number} | null} ghost drag preview with its cost
+ * @returns {void}
+ */
+export function drawGhostCost(ctx, renderer, ghost) {
+  if (!ghost || !ghost.cells || ghost.cells.length === 0) return;
+  const last = ghost.cells[ghost.cells.length - 1];
+  const { sx, sy } = renderer.tileCentre(last.x, last.y);
+  ctx.save();
+  ctx.font = "bold 14px sans-serif";
+  ctx.textAlign = "left";
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = "rgba(0, 0, 0, 0.8)";
+  ctx.fillStyle = "rgb(255, 255, 255)";
+  const text = `${ghost.cost ?? 0}`;
+  ctx.strokeText(text, sx + TILE_HALF_WIDTH, sy - TILE_HALF_HEIGHT);
+  ctx.fillText(text, sx + TILE_HALF_WIDTH, sy - TILE_HALF_HEIGHT);
+  ctx.restore();
 }

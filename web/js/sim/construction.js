@@ -12,7 +12,7 @@
 import { BuildingState } from "./cityState.js";
 import { refreshCitizenRouting } from "./routingGrids.js";
 import { BuildingType } from "./buildMenu.js";
-import { MAP_SIDE, gridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
+import { MAP_SIDE, gridIndex, mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
 import { roadImage } from "./buildingImages.js";
 import { buildingSize } from "./buildingSizes.js";
 import { checkPlacement } from "./constructionRequirements.js";
@@ -258,14 +258,15 @@ function writePyramidRecords(state, ids, spec, plan) {
   const count = ids.partIds.length;
   plan.parts.forEach((part, k) => {
     const record = state.buildings[ids.partIds[k]];
+    const tile = mapTileOfGrid(part.x, part.y, state.gridStart);
     Object.assign(record, {
       state: BuildingState.InUse,
       player: state.currentCity,
       size: 2,
       houseSize: 0,
-      x: mapTileOfGrid(part.x, part.y, state.gridStart).x,
-      y: mapTileOfGrid(part.x, part.y, state.gridStart).y,
-      gridOffset: gridIndex(part.x, part.y),
+      x: tile.x,
+      y: tile.y,
+      gridOffset: mapTileGridIndex(tile.x, tile.y, state.gridStart),
       buildingType: BuildingType.Pyramid,
       subtype: k,
       prevPartBuildingId: k === 0 ? 0 : ids.partIds[k - 1],
@@ -397,6 +398,23 @@ export function canPlaceRoadTile(grids, x, y) {
 }
 
 /**
+ * Checks whether clearLandArea would clear a tile: rock, elevation, marshland and dunes are kept, a building or
+ * monument floor is demolished, and water or bare ground without content is skipped.
+ * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
+ * @param {number} x tile column
+ * @param {number} y tile row
+ * @returns {boolean} true when the tile would count as cleared
+ */
+export function canClearTile(grids, x, y) {
+  if (x < 0 || y < 0 || x >= MAP_SIDE || y >= MAP_SIDE) return false;
+  const index = gridIndex(x, y);
+  const masked = (grids.terrain[index] & ~TERRAIN_NOT_CLEAR_BITS) >>> 0;
+  if ((masked & (TERRAIN_ROCK | TERRAIN_ELEVATION | TERRAIN_MARSHLAND | TERRAIN_DUNE)) !== 0) return false;
+  if ((masked & (TERRAIN_BUILDING | TERRAIN_MONUMENT_FLOOR)) !== 0) return grids.buildingIds[index] !== 0;
+  return masked !== 0 && (masked & TERRAIN_WATER) === 0;
+}
+
+/**
  * Recomputes the road images of the road tiles in a rectangle (native MapRefreshRoadRegion): each road tile
  * gets its neighbour-based image and the draw flag. Tiles with a building or no road are left alone.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
@@ -437,9 +455,24 @@ function refreshRoadRegion(grids, context, left, top, right, bottom) {
 export function placeRoadLine(grids, state, x0, y0, x1, y1, models, context = null) {
   const route = [];
   const step = x1 >= x0 ? 1 : -1;
-  for (let x = x0; x !== x1 + step; x += step) route.push([x, y0]);
+  for (let x = x0; x !== x1 + step; x += step) route.push({ x, y: y0 });
   const vstep = y1 >= y0 ? 1 : -1;
-  for (let y = y0 + vstep; y !== y1 + vstep; y += vstep) route.push([x1, y]);
+  for (let y = y0 + vstep; y !== y1 + vstep; y += vstep) route.push({ x: x1, y });
+  return placeRoadTiles(grids, state, route, models, context);
+}
+
+/**
+ * Lays a road on the given tiles in order (the route of a drag, or the L route of placeRoadLine). Tiles that
+ * cannot take a road are skipped; the cost is charged per laid tile and the road images around the laid tiles
+ * are refreshed.
+ * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
+ * @param {Object} state city state from createCityState (city, onEvent)
+ * @param {Array<{x: number, y: number}>} route tiles to lay, in order
+ * @param {{[type: number]: {cost?: number}}} models building models by BuildingType
+ * @param {object | null} [context] game context with imageTags and runtimeImages; without it the road images stay 0
+ * @returns {{laid: number, skipped: number, cost: number}} counts of laid and skipped tiles and the charge
+ */
+export function placeRoadTiles(grids, state, route, models, context = null) {
   const unit = models?.[BuildingType.Road]?.cost ?? 0;
   let laid = 0;
   let skipped = 0;
@@ -447,7 +480,7 @@ export function placeRoadLine(grids, state, x0, y0, x1, y1, models, context = nu
   let top = MAP_SIDE;
   let right = -1;
   let bottom = -1;
-  for (const [x, y] of route) {
+  for (const { x, y } of route) {
     if (!canPlaceRoadTile(grids, x, y)) {
       skipped++;
       continue;

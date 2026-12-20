@@ -17,6 +17,7 @@ import { industryPage } from "./pages/industryPage.js";
 import { storagePage, storedRows, storageHeightBlocks, isGranary } from "./pages/storagePage.js";
 import { monumentsPage } from "./pages/monumentsPage.js";
 import { genericPage } from "./pages/genericPage.js";
+import { templePage } from "./pages/templePage.js";
 import { terrainPage, TerrainInfo } from "./pages/terrainPage.js";
 
 /** Page of each building kind; each is `async (context, view) => nodes`. */
@@ -26,6 +27,7 @@ const PAGES = Object.freeze({
   [BuildingKind.Industry]: industryPage,
   [BuildingKind.Storage]: storagePage,
   [BuildingKind.Monument]: monumentsPage,
+  [BuildingKind.Temple]: templePage,
   [BuildingKind.Generic]: genericPage,
 });
 

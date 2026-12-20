@@ -185,3 +185,12 @@ export function isFormationInUse(formation) {
 export function isEnemyCompany(formation) {
   return isFormationInUse(formation) && formation.isLegion === 0 && formation.herdKind === 0;
 }
+
+/**
+ * Tells whether a formation is a company of the player: an in-use legion (not an invading company and not a herd).
+ * @param {{state: number, isLegion: number, herdKind: number}} formation decoded record
+ * @returns {boolean} true for a legion of the player
+ */
+export function isPlayerCompany(formation) {
+  return isFormationInUse(formation) && formation.isLegion !== 0 && formation.herdKind === 0;
+}

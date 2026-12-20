@@ -7,6 +7,17 @@
 import { locateTagImage } from "../core/startup.js";
 import { TEXT_PENDING } from "./paintGate.js";
 
+/** Colour of a text in RGB565 (the native colour argument of the bitmap text draws). */
+export const FontColour = Object.freeze({
+  /** City names on the empire map (EmpireMapDrawLive, RGB565 pixel mode). */
+  CityName: 33220,
+  /** Red highlight: keeps the red channel of the glyph pixels (the Red font). */
+  RedMask: 63488,
+});
+
+/** Draw type of glyphs drawn in the text colour (ImageDrawCompressedColor, ImageDrawTypeIds.h). */
+const DRAW_TYPE_COMPRESSED_COLOR = 20;
+
 /** Font image tags (ImageGroups.h). */
 export const GameFont = Object.freeze({
   Small: 634,
@@ -65,6 +76,53 @@ const CP1252 = (() => {
 /** Glyph numbers a font draws from (each one is the image `glyph - 1` after the font's first image). */
 export const FONT_GLYPHS = Object.freeze([...new Set(GLYPHS)].filter(Boolean));
 
+/**
+ * Expands a 5-bit colour channel to 8 bits (the top bits repeat in the low bits).
+ * @param {number} value channel value from 0 to 31
+ * @returns {number} channel value from 0 to 255
+ */
+function expand5(value) {
+  return (value << 3) | (value >> 2);
+}
+
+/**
+ * Expands a 6-bit colour channel to 8 bits (the top bits repeat in the low bits).
+ * @param {number} value channel value from 0 to 63
+ * @returns {number} channel value from 0 to 255
+ */
+function expand6(value) {
+  return (value << 2) | (value >> 4);
+}
+
+/**
+ * A glyph picture in a text colour, as the native bitmap glyph draw does it: a glyph drawn in the colour
+ * (ImageDrawCompressedColor) takes the colour on every drawn pixel; a plain glyph keeps its own pixels
+ * masked by the colour's channels (the mask blit ANDs the channels). The source picture is not changed.
+ * @param {{width: number, height: number, data: Uint8ClampedArray}} image decoded glyph (RGBA)
+ * @param {number} colour text colour in RGB565
+ * @param {boolean} solid true for a glyph drawn in the colour
+ * @returns {{width: number, height: number, data: Uint8ClampedArray}} the coloured glyph
+ */
+export function colourGlyph(image, colour, solid) {
+  const data = new Uint8ClampedArray(image.data);
+  const red = colour >> 11;
+  const green = (colour >> 5) & 63;
+  const blue = colour & 31;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] === 0) continue;
+    if (solid) {
+      data[i] = expand5(red);
+      data[i + 1] = expand6(green);
+      data[i + 2] = expand5(blue);
+    } else {
+      data[i] = expand5((data[i] >> 3) & red);
+      data[i + 1] = expand6((data[i + 1] >> 2) & green);
+      data[i + 2] = expand5((data[i + 2] >> 3) & blue);
+    }
+  }
+  return { width: image.width, height: image.height, data };
+}
+
 /** Glyph number of a character, or 0 when the font has none. "_" is drawn as a space like in the game. */
 export function glyphOf(character) {
   const byte = CP1252.get(character) ?? 0;
@@ -99,6 +157,8 @@ export class GameFonts {
         if (!first) return null;
         const metrics = FONT_METRICS[tag] ?? DEFAULT_METRICS;
         const glyphs = new Map();
+        const solid = new Set();
+        const library = await this.#context.sprites.library(first.library);
         let headroom = 0;
         let height = 0;
         for (const glyph of new Set(GLYPHS)) {
@@ -106,6 +166,7 @@ export class GameFonts {
           try {
             const image = await this.#context.sprites.decode(first.library, first.imageIndex + glyph - 1);
             glyphs.set(glyph, image);
+            if (library.images[first.imageIndex + glyph - 1]?.type === DRAW_TYPE_COMPRESSED_COLOR) solid.add(glyph);
             height = Math.max(height, image.height);
           } catch {
             // A glyph outside the font simply stays undrawn.
@@ -115,7 +176,7 @@ export class GameFonts {
           const image = glyphs.get(GLYPHS[byte - FIRST_PRINTABLE]);
           if (image && !UNSHIFTED_ACCENTED.has(byte)) headroom = Math.max(headroom, image.height - metrics.baseline);
         }
-        return { metrics, glyphs, headroom, height: headroom + height };
+        return { metrics, glyphs, solid, headroom, height: headroom + height };
       })());
     }
     return this.#fonts.get(tag);
@@ -127,11 +188,15 @@ export class GameFonts {
   }
 
   /**
-   * Draws one word and returns { url, width, height } in game pixels, or null when the font is
-   * missing. Accented capitals rise above the line by their height over the baseline.
+   * Draws one word in a text colour and returns { url, width, height } in game pixels, or null when the
+   * font is missing. Accented capitals rise above the line by their height over the baseline.
+   * @param {string} text word to draw
+   * @param {number} tag font image tag
+   * @param {number|undefined} colour text colour in RGB565; undefined keeps the glyphs' own pixels
+   * @returns {Promise<object|null>} the word picture
    */
-  async word(text, tag) {
-    const key = `${tag}:${text}`;
+  async word(text, tag, colour) {
+    const key = `${tag}:${colour}:${text}`;
     if (!this.#words.has(key)) {
       this.#words.set(key, (async () => {
         const font = await this.#font(tag);
@@ -140,7 +205,9 @@ export class GameFonts {
         let x = 0;
         for (const character of text) {
           const byte = CP1252.get(character) ?? 0;
-          const image = font.glyphs.get(glyphOf(character));
+          const glyph = glyphOf(character);
+          const source = font.glyphs.get(glyph);
+          const image = source && colour !== undefined ? colourGlyph(source, colour, font.solid.has(glyph)) : source;
           if (!image) {
             x += font.metrics.space;
             continue;
@@ -232,7 +299,8 @@ export class GameFonts {
     const words = splitWords(text);
     // Spaces between the words: a run of spaces is drawn as wide as all of them.
     const gaps = (text.replace(/[_#]/g, " ").match(/\s+/g) ?? []).map((run) => run.length);
-    const pictures = await Promise.all(words.map((word) => this.word(word, tag)));
+    const colour = colourOf(element, tag);
+    const pictures = await Promise.all(words.map((word) => this.word(word, tag, colour)));
     if (pictures.some((picture) => !picture)) return false;
     const space = await this.spaceWidth(tag);
     const lineStarts = element.dataset.wrap ? await this.lineStarts(words, tag, Number(element.dataset.wrap)) : new Set();
@@ -284,6 +352,18 @@ function centringBox(element) {
   // Message box buttons centre their label over the plain button width (MessageBoxDraw).
   const framed = box.tagName === "BUTTON" && !box.classList.contains("label") && !box.classList.contains("box-button");
   return { width, dx: framed ? 4 : 0 };
+}
+
+/**
+ * Text colour of an element in RGB565: its data-colour, else the colour of its font (the Red font is drawn
+ * with the red mask). Undefined keeps the glyphs' own pixels.
+ * @param {HTMLElement} element text element
+ * @param {number} tag font image tag
+ * @returns {number|undefined} colour or undefined
+ */
+function colourOf(element, tag) {
+  if (element.dataset.colour) return Number(element.dataset.colour);
+  return tag === GameFont.Red ? FontColour.RedMask : undefined;
 }
 
 /** Default font of an element (title, heading or body text), unless it names one in data-font. */
@@ -353,7 +433,7 @@ export function useGameFonts(root, fonts) {
     }
     if (pending.size) flush();
   });
-  observer.observe(root, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["aria-selected", "data-font"] });
+  observer.observe(root, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["aria-selected", "data-font", "data-colour"] });
   collect(root);
   flush();
   return observer;

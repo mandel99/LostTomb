@@ -17,7 +17,7 @@ import { WalkerState } from "../cityState.js";
 import { routeTick, WalkerDirection } from "../walkers.js";
 import { FormationLayout } from "./formationIds.js";
 import { SOLDIER_FORMATION_SPOTS, SOLDIER_TURN_OFFSETS } from "./soldierTables.js";
-import { SoldierImageGroup, StandardBearerImageGroup } from "../walkerImages.js";
+import { SoldierImageGroup, StandardBearerImageGroup, ChariotAttackImageGroup, chariotChargeOffset } from "../walkerImages.js";
 
 /** Walker type ids of the soldiers and the standard bearer (game/walker/WalkerTypeIds.h). */
 export const SOLDIER_TYPES = Object.freeze({ archer: 11, infantry: 12, charioteer: 13 });
@@ -48,6 +48,7 @@ export const SoldierAction = Object.freeze({
   onShip: 18,
   charging: 19,
   chargeEngaging: 20,
+  attacking: 21,
 });
 
 /** Layout rows of the charioteer in the two moving layouts (SoldierChariotLayoutWide and Deep). */
@@ -208,6 +209,14 @@ function updateSoldierImage(state, walker) {
   if (imageDirection < 0) imageDirection += DIRECTION_COUNT;
   if (imageDirection > DIRECTION_COUNT - 1) imageDirection -= DIRECTION_COUNT;
   const groups = soldierWalkGroups(walker.type, Boolean(state.alternateImages));
+  if (walker.type === SOLDIER_TYPES.charioteer && walker.actionState === SoldierAction.chargeEngaging) {
+    const charge = chariotChargeOffset(walker.attackImageOffset ?? 0, imageDirection);
+    if (charge >= 0) {
+      const attackGroup = state.alternateImages ? ChariotAttackImageGroup.alternate : ChariotAttackImageGroup.main;
+      walker.imageId = groupBase(state, attackGroup) + charge;
+      return;
+    }
+  }
   walker.imageId = groupBase(state, groups) + walker.animationFrame * DIRECTION_COUNT + imageDirection;
   if (walker.actionState === SoldierAction.onShip) {
     walker.imageId = 0;

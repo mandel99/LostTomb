@@ -300,13 +300,28 @@ function healthConfigOf() {
 }
 
 /**
+ * Ratio prices of the food query: the DWORDs 8 (first) and 7 (second) of the saved industry-active chunk
+ * (CityFoodSupplyQuery reads destinations[ChunkIndustryActive] + 8 and + 7). Zero when the section is missing.
+ * @param {{data: Uint8Array}} [section] industry-active section
+ * @returns {{first: number, second: number}} the two ratio prices
+ */
+function industryRatioPrices(section) {
+  if (!section || section.data.byteLength < 36) return { first: 0, second: 0 };
+  const view = new DataView(section.data.buffer, section.data.byteOffset, section.data.byteLength);
+  return { first: view.getUint32(8 * 4, true), second: view.getUint32(7 * 4, true) };
+}
+
+/**
  * Builds the food configuration: consumption rate, granary road access, laborers and the house food models.
  * @param {Object} state city state
  * @param {Object} parts laborer lookup, house models and the granary road access snapshot
  * @returns {Object} the food config
  */
-function foodConfigOf(state, { laborersByType, houseModels, granaryRoadAccess }) {
+function foodConfigOf(state, { laborersByType, houseModels, granaryRoadAccess, ratioPrices }) {
   return {
+    /** Ratio prices of the import and export balance (FoodSupplyQuery firstRatioPrice and secondRatioPrice). */
+    firstRatioPrice: ratioPrices.first,
+    secondRatioPrice: ratioPrices.second,
     /** Consumption rate in percent of the population (CityFoodConsumptionRate; the Osiris upgrade is not ported). */
     consumptionRate: (st) => (templeTypeIs(st, BuildingType.TempleComplexBast) ? FOOD_RATE_BAST : FOOD_RATE_BASE),
     /** Granary road access at a tile, from the saved flags of the granaries (snapshot taken at attach time). */
@@ -444,7 +459,7 @@ export function attachHostConfig(state, { parsed, info, models, groupBase }) {
   state.pyramidStyle = pyramidStyleOfGoals(info?.requirements);
   state.monumentAnimation = createMonumentRegistry(state);
   state.rng = createRandomGenerator(state.random?.first ?? 0, state.random?.second ?? 0);
-  state.foodConfig = foodConfigOf(state, { laborersByType, houseModels, granaryRoadAccess });
+  state.foodConfig = foodConfigOf(state, { laborersByType, houseModels, granaryRoadAccess, ratioPrices: industryRatioPrices(sections.industryActive) });
   state.storages = decodeStorages(sections.storages);
   /* Formation (company) records of the save, named fields in native order (military/formations.js). */
   state.formations = decodeFormations(sections.formations);

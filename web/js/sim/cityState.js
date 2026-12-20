@@ -56,6 +56,10 @@ export const CityField = Object.freeze({
   wageRate: { offset: 11272, type: ValueType.U32 },
   laborEmployed: { offset: 11252, type: ValueType.I32 },
   wagesCurrentYear: { offset: 11284, type: ValueType.U32 },
+  importsCurrentYear: { offset: 18284, type: ValueType.U32 },
+  importsPreviousYear: { offset: 18288, type: ValueType.U32 },
+  exportsCurrentYear: { offset: 18296, type: ValueType.U32 },
+  exportsPreviousYear: { offset: 18300, type: ValueType.U32 },
   wagesPreviousYear: { offset: 11292, type: ValueType.U32 },
   wageUnitsCurrentYear: { offset: 17628, type: ValueType.U32 },
   wageUnitsPreviousYear: { offset: 17832, type: ValueType.U32 },
@@ -317,6 +321,7 @@ export const BuildingField = Object.freeze({
   jugglerShowDays: { offset: 167, type: ValueType.U8 },
   musicianShowDays: { offset: 168, type: ValueType.U8 },
   dancerShowDays: { offset: 169, type: ValueType.U8 },
+  templeUpgrade: { offset: 169, type: ValueType.U8 },
   houseDevolveDelay: { offset: 132, type: ValueType.U8 },
   houseZooAccess: { offset: 134, type: ValueType.U8 },
   /* Houses: goods stock in the house union (beer, pottery, linen, jewelry) and the water and well flags of a house. */

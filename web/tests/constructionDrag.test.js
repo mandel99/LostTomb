@@ -1,0 +1,136 @@
+/** Tests of the drag construction (sim/constructionDrag.js) and the drag preview drawing on synthetic grids. */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  areaAnchors, committedAnchors, dragPreview, plannedRoute, rectangleTiles, straightLine,
+} from "../js/sim/constructionDrag.js";
+import { placeRoadTiles } from "../js/sim/construction.js";
+import { BuildingType } from "../js/sim/buildMenu.js";
+import { drawGhost, drawGhostCost } from "../js/render/constructionGhost.js";
+import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
+
+const CELLS = MAP_SIDE * MAP_SIDE;
+const TREE = 1;
+const ROCK = 2;
+const MODELS = {
+  [BuildingType.HouseCrudeHut]: { cost: 5 },
+  [BuildingType.Road]: { cost: 2 },
+  [BuildingType.ClearLand]: { cost: 3 },
+};
+
+/** @returns {Object} empty grids of the city size */
+function emptyGrids() {
+  return {
+    images: new Uint32Array(CELLS),
+    buildingIds: new Int16Array(CELLS),
+    footprints: new Uint8Array(CELLS),
+    edges: new Uint8Array(CELLS),
+    terrain: new Uint32Array(CELLS),
+    citizenRouting: new Int8Array(CELLS).fill(4),
+  };
+}
+
+/** @returns {Object} a city state with free building records and a treasury */
+function emptyState(treasury = 1000) {
+  const buildings = Array.from({ length: 10 }, (_, id) => ({ id, state: 0, player: 0, size: 0 }));
+  return { buildings, city: { treasury }, currentCity: 0, onEvent: null };
+}
+
+test("plannedRoute walks around a tree column from the pointer back to the pressed tile", () => {
+  const grids = emptyGrids();
+  for (let y = 0; y <= 3; y++) grids.terrain[gridIndex(2, y)] = TREE;
+  const route = plannedRoute(grids, emptyState(), BuildingType.Road, 0, 1, 4, 1);
+  assert.ok(route);
+  assert.deepEqual(route[0], { x: 4, y: 1 });
+  assert.deepEqual(route[route.length - 1], { x: 0, y: 1 });
+  for (const tile of route) assert.ok(!(tile.x === 2 && tile.y <= 3));
+  for (let i = 1; i < route.length; i++) {
+    assert.equal(Math.abs(route[i].x - route[i - 1].x) + Math.abs(route[i].y - route[i - 1].y), 1);
+  }
+});
+
+test("plannedRoute lays the straight row when the way is open and null when the goal is walled off", () => {
+  const grids = emptyGrids();
+  const open = plannedRoute(grids, emptyState(), BuildingType.Road, 3, 5, 6, 5);
+  assert.deepEqual(open.map((tile) => tile.x).sort((a, b) => a - b), [3, 4, 5, 6]);
+  for (let y = 0; y < MAP_SIDE; y++) grids.terrain[gridIndex(9, y)] = TREE;
+  assert.equal(plannedRoute(grids, emptyState(), BuildingType.Road, 3, 5, 9, 5), null);
+});
+
+test("straightLine lays the row to the end column and then the column", () => {
+  assert.deepEqual(straightLine(1, 1, 2, 3), [{ x: 1, y: 1 }, { x: 2, y: 1 }, { x: 2, y: 2 }, { x: 2, y: 3 }]);
+});
+
+test("areaAnchors steps by the footprint and covers the dragged rectangle", () => {
+  const anchors = areaAnchors(BuildingType.HouseCrudeHut, 10, 10, 12, 11);
+  assert.equal(anchors.length, 6);
+  assert.deepEqual(anchors[5], { x: 12, y: 11 });
+  assert.equal(rectangleTiles(10, 10, 12, 11).length, 6);
+});
+
+test("dragPreview of a road marks each route tile and charges the valid ones", () => {
+  const grids = emptyGrids();
+  const preview = dragPreview(grids, emptyState(), BuildingType.Road, 20, 20, 23, 20, MODELS);
+  assert.equal(preview.routed, true);
+  assert.equal(preview.cells.length, 4);
+  assert.ok(preview.cells.every((cell) => cell.valid));
+  assert.equal(preview.cost, 8);
+  assert.equal(committedAnchors(preview).length, 4);
+});
+
+test("dragPreview of a road through a tree stays routed around it and marks no blocked route red", () => {
+  const grids = emptyGrids();
+  grids.terrain[gridIndex(21, 20)] = TREE;
+  const preview = dragPreview(grids, emptyState(), BuildingType.Road, 20, 20, 22, 20, MODELS);
+  assert.equal(preview.routed, true);
+  assert.ok(!preview.cells.some((cell) => cell.x === 21 && cell.y === 20));
+});
+
+test("dragPreview of clear land colours rock red and charges only the cleared tiles", () => {
+  const grids = emptyGrids();
+  grids.terrain[gridIndex(31, 30)] = ROCK;
+  grids.terrain[gridIndex(30, 30)] = TREE;
+  const preview = dragPreview(grids, emptyState(), BuildingType.ClearLand, 30, 30, 31, 30, MODELS);
+  const byTile = new Map(preview.cells.map((cell) => [`${cell.x},${cell.y}`, cell.valid]));
+  assert.equal(byTile.get("30,30"), true);
+  assert.equal(byTile.get("31,30"), false);
+  assert.equal(preview.cost, 3);
+});
+
+test("dragPreview of houses lists one anchor per tile of the area with the house cost", () => {
+  const grids = emptyGrids();
+  const preview = dragPreview(grids, emptyState(), BuildingType.HouseCrudeHut, 40, 40, 41, 41, MODELS);
+  assert.equal(preview.anchors.length, 4);
+  assert.equal(preview.cost, preview.anchors.filter((anchor) => anchor.valid).length * 5);
+});
+
+test("placeRoadTiles lays the given route in order and charges the laid tiles", () => {
+  const grids = emptyGrids();
+  const state = emptyState(100);
+  const route = [{ x: 50, y: 50 }, { x: 50, y: 51 }, { x: 51, y: 51 }];
+  const result = placeRoadTiles(grids, state, route, MODELS, null);
+  assert.deepEqual([result.laid, result.skipped, result.cost], [3, 0, 6]);
+  assert.equal(state.city.treasury, 94);
+  assert.ok(grids.terrain[gridIndex(51, 51)] !== 0);
+});
+
+test("drawGhost colours each cell by its validity and drawGhostCost writes the cost", () => {
+  const calls = [];
+  const ctx = new Proxy({}, {
+    get: (target, name) => {
+      if (name === "fillText" || name === "strokeText") return (text) => calls.push([name, text]);
+      if (name === "fill" || name === "beginPath" || name === "closePath" || name === "save" || name === "restore") return () => {};
+      if (name === "moveTo" || name === "lineTo") return () => {};
+      return target[name];
+    },
+    set: (target, name, value) => {
+      target[name] = value;
+      return true;
+    },
+  });
+  const renderer = { tileCentre: (x, y) => ({ sx: x * 10, sy: y * 10 }) };
+  const ghost = { tiles: [], valid: true, cells: [{ x: 1, y: 1, valid: true }, { x: 2, y: 1, valid: false }], cost: 9 };
+  drawGhost(ctx, renderer, ghost);
+  drawGhostCost(ctx, renderer, ghost);
+  assert.ok(calls.some(([name, text]) => name === "fillText" && text === "9"));
+});

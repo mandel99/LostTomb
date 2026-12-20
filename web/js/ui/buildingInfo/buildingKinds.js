@@ -11,6 +11,7 @@ export const BuildingKind = Object.freeze({
   Industry: "industry",
   Storage: "storage",
   Monument: "monument",
+  Temple: "temple",
   Generic: "generic",
 });
 
@@ -88,6 +89,15 @@ const MONUMENT_TYPES = new Set([
 ]);
 
 /**
+ * Whether a building type is a temple or shrine, shown by the god page (pages/templePage.js).
+ * @param {number} type BuildingType value
+ * @returns {boolean} true for temples and shrines
+ */
+function isGodBuildingType(type) {
+  return (type >= BuildingType.ShrineOsiris && type <= BuildingType.ShrineGod9) || (type >= BuildingType.TempleOsiris && type <= BuildingType.TempleBast);
+}
+
+/**
  * Page kind of a building type.
  * @param {number} type BuildingType value
  * @returns {string} one of BuildingKind
@@ -95,6 +105,7 @@ const MONUMENT_TYPES = new Set([
 export function buildingKind(type) {
   if (type >= BuildingType.HouseCrudeHut && type <= BuildingType.HousePalatialEstate) return BuildingKind.House;
   if (MONUMENT_TYPES.has(type)) return BuildingKind.Monument;
+  if (isGodBuildingType(type)) return BuildingKind.Temple;
   if (SERVICE_TYPES.has(type)) return BuildingKind.Service;
   if (INDUSTRY_TYPES.has(type)) return BuildingKind.Industry;
   if (STORAGE_TYPES.has(type)) return BuildingKind.Storage;

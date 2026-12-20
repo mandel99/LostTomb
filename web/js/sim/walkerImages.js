@@ -393,6 +393,45 @@ export function sheetHeavyArcherImage(walker, direction, sheet) {
   return direction + walker.animationFrame * 8 + sheet;
 }
 
+/**
+ * Frame of the charioteer charge image by attack step (native soldierFrameTables, table 1 of SoldierLive.c, read at
+ * attackImageOffset / 2). The charge image is the charge group plus frame * 8 plus the direction.
+ */
+export const CHARIOT_CHARGE_FRAMES = Object.freeze([
+  0, 1, 2, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 1, 2, 3, 4, 5, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+]);
+
+/** Image groups of the charioteer attack (native ImageGroupChariotAttack and its alternate). */
+export const ChariotAttackImageGroup = Object.freeze({ main: 108, alternate: 268 });
+
+/**
+ * Image offset of a charging charioteer within its attack group (native SoldierImage charge branch, action 20): the
+ * charge frame of the attack step plus the direction. A walker without an attack step keeps the walk image.
+ * @param {number} attackImageOffset attack step of the walker (0 means none)
+ * @param {number} direction image direction 0 to 7
+ * @returns {number} offset from the group's first image, or -1 when the walker has no attack step
+ */
+export function chariotChargeOffset(attackImageOffset, direction) {
+  if (attackImageOffset === 0) return -1;
+  const step = Math.min(attackImageOffset >> 1, CHARIOT_CHARGE_FRAMES.length - 1);
+  return CHARIOT_CHARGE_FRAMES[step] * 8 + direction;
+}
+
 /** Image groups of the ferry boat (native ImageGroupFerrySail, FerrySink, FerryIdle, the swept groups and the wreck). */
 export const FERRY_IMAGE_GROUPS = Object.freeze({
   sail: 177,

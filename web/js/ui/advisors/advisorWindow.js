@@ -20,6 +20,7 @@ import { healthPage } from "./pages/healthPage.js";
 import { educationPage } from "./pages/educationPage.js";
 import { entertainmentPage } from "./pages/entertainmentPage.js";
 import { dispatchRequest, sendGift } from "../../sim/requests.js";
+import { legionReturnToFort } from "../../sim/legionRoute.js";
 
 /** Advisor ids in tab order (AdvisorIds.h). */
 export const Advisor = Object.freeze({
@@ -117,6 +118,12 @@ export async function openAdvisors(context, data, advisor) {
     dispatch: (id) => { dispatchRequest(data.state ?? {}, id); void show(); },
     /** Sends a gift of the chosen size to the kingdom, then redraws the page. */
     sendGift: (choice) => { sendGift(data.state ?? {}, choice); void show(); },
+  };
+  data.militaryActions ??= {
+    /** Sends a company back to its fort (native MilitaryOverseerReturnCompanyToFort), then redraws the page. */
+    returnToFort: (company) => { legionReturnToFort(data.state ?? {}, company.homeX, company.homeY, company.id); void show(); },
+    /** Focuses the city on a company and closes the advisors (native MilitaryOverseerGoToCompany). */
+    goTo: (company) => { context.goToTile?.({ x: company.x, y: company.y }); close?.(); },
   };
 
   /** Builds the frame and the page of the current advisor, then redraws the window. */

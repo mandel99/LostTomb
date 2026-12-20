@@ -2,8 +2,7 @@
  * Flood depth grid: the water routing grid of the city, read as signed bytes (native routing->water, the grid that
  * MapRoutingInitializeWater and MapRoutingUpdateWaterRect, game/scenario/SceneRouting.c, fill). A value of zero or more
  * marks a tile a ship can sail or a walker can stand on in water; a negative value marks a tile that is not water
- * (-4, native 0xfc), a coastal water tile with a land neighbour or a tile off the map (-1, native 0xff), or an outer-ring
- * water tile (-2, native 0xfe).
+ * (-4), a coastal water tile with a land neighbour or a tile off the map (-1), or an outer-ring water tile (-2).
  *
  * The grid is not saved: like the native routing grids it is rebuilt from the terrain when the city grids are attached
  * (routingGrids.js ensureRoutingGrids), and updateFloodTile (flood.js) refreshes the 3 by 3 tiles around a flooded or
@@ -15,11 +14,11 @@ import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
 
 /** Terrain flag bit of a water tile (native TerrainFlagWater). */
 export const TERRAIN_WATER = 4;
-/** Routing value of a tile that is not water (native 0xfc). */
+/** Routing value of a tile that is not water. */
 export const ROUTE_NOT_WATER = -4;
-/** Routing value of a blocked tile: a coastal water tile or a tile off the map (native 0xff). */
+/** Routing value of a blocked tile: a coastal water tile or a tile off the map. */
 export const ROUTE_BLOCKED = -1;
-/** Routing value of a water tile on the outer ring of the map (native 0xfe). */
+/** Routing value of a water tile on the outer ring of the map. */
 export const ROUTE_OUTER_RING = -2;
 /** Neighbour offsets of the eight tiles around a tile. */
 const NEIGHBOURS_EIGHT = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]]);

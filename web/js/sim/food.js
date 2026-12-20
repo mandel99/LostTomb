@@ -11,6 +11,7 @@
 import { BuildingState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { adjustByPercentage, scaleValueToPercent } from "./percentage.js";
+import { refreshFoodSupply } from "./foodSupply.js";
 
 /** Granary workforce coverage (percent) below which the granary counts as under half staffed (FoodSupply.c: under50). */
 const GRANARY_COVERAGE_HALF = 50;
@@ -171,6 +172,7 @@ export function rebuildFood(state) {
 export function runFoodStep(state) {
   if (!state.foodConfig || !state.city || state.foodEnabled === false) return;
   rebuildFood(state);
+  refreshFoodSupply(state);
 }
 
 /**

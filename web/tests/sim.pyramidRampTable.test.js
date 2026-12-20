@@ -33,6 +33,9 @@ test("the claim scans only ramp parts, in table order, and skips a part that is 
   const buildings = [{ state: BuildingState.Unused }];
   for (let i = 0; i < 20; i++) buildings.push(part(i, i === 0 ? 5 : 0));
   // Root id 1 with blocks left; the first ramp part of variant 0 is part 13 (buildings index 1 + 13 = 14).
+  // A laborer claims a ramp part only once its worker slot is open (native LaborerFindPyramidRampJob): part 13 opens at
+  // position 1, so its first block is laid here.
+  buildings[14].pyramidWorkColumn = 1;
   const options = { style: PyramidStyle.pyramid, partCountOf: () => 16 };
   assert.equal(claimPyramidRampPart(buildings, 7, options), 14);
   assert.equal(buildings[14].pyramidWorkerId, 7);

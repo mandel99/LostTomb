@@ -1,15 +1,39 @@
 /**
- * Military advisor page (MilitaryAdvisorDraw in MilitaryAdvisor.c): the soldier and legion counts, the
- * threat line, the battle summary and the active formations over the advisor background. The formation
- * rows need the formation records, which the city state does not carry yet; they are listed as a count.
+ * Military advisor page (MilitaryAdvisorDraw in MilitaryAdvisor.c): the soldier and legion counts, the threat line,
+ * the battle summary, and one row per player company with its go-to and return-to-fort buttons over the advisor
+ * background. Attack-near, to-standard and the service toggle are not on the page yet.
  */
-import { panel, innerPanel, sprite, text, multiline, gameText } from "../advisorPage.js";
+import { panel, innerPanel, sprite, text, centred, multiline, gameText } from "../advisorPage.js";
+import { imageButton } from "../../uiTextures.js";
+import { place } from "../../dom.js";
+import { isPlayerCompany } from "../../../sim/military/formations.js";
+import { SOLDIER_TYPES } from "../../../sim/military/soldiers.js";
 
 /** Text group of the page and the alternate-font text group of its empty message. */
 const TEXTS = 51;
 const ALTERNATE_TEXTS = 138;
 /** Image tags: the advisor portraits, the bullets, the legion footer. */
-const ImageTag = Object.freeze({ Portraits: 397, Bullet: 427, Footer: 273 });
+const ImageTag = Object.freeze({ Portraits: 397, Bullet: 427, Footer: 273, Standard: 396, Buttons: 400 });
+/** Offsets in the command button group: go to, return to fort (not at the fort) and return to fort (at the fort). */
+const ButtonOffset = Object.freeze({ GoTo: 0, Return: 1, AtFort: 2 });
+/** Company rows (native DrawFormationRow): first row and row step, and the columns of the standard, name and buttons. */
+const ROW_TOP = 82;
+const ROW_STEP = 44;
+const ROW_MAX = 6;
+const STANDARD_LEFT = 48;
+const NAME_LEFT = 100;
+const MORALE_LEFT = 200;
+const MORALE_WIDTH = 150;
+const GOTO_LEFT = 440;
+const RETURN_LEFT = 503;
+const BUTTON_WIDTH = 34;
+const BUTTON_HEIGHT = 24;
+/** Text group of the company names and texts (native text 138): soldier types 33 charioteer, 34 infantry, 35 archer. */
+const COMPANY_TEXT = 138;
+const TypeEntry = Object.freeze({ [SOLDIER_TYPES.charioteer]: 33, [SOLDIER_TYPES.infantry]: 34, [SOLDIER_TYPES.archer]: 35 });
+/** Morale entry: MORALE_ENTRY plus morale / 5 (native morale / 5 plus 37). */
+const MORALE_ENTRY = 37;
+const MORALE_DIVISOR = 5;
 /** Offset of the military advisor's portrait in its image group (the native adds one to the base). */
 const PORTRAIT = 1;
 const FOOTER = 0;
@@ -54,6 +78,54 @@ export function militaryCount(city, index) {
 }
 
 /**
+ * Company records of the page: the player's legions in the formation table (in table order).
+ * @param {object} state city state with formations
+ * @returns {Array<object>} company records with their formation index as `id`
+ */
+export function companyRows(state) {
+  return (state?.formations ?? []).map((formation, id) => ({ ...formation, id }))
+    .filter((formation) => formation.id > 0 && isPlayerCompany(formation));
+}
+
+/**
+ * Places one command button of a company row; a row at the fort shows its inactive return button.
+ * @param {object} context render context
+ * @param {number} offset image offset in the command button group
+ * @param {number} x button left in window pixels
+ * @param {number} y button top in window pixels
+ * @param {Function | null} onclick click handler, or null for a shown but inactive button
+ * @returns {Promise<object>} the placed node
+ */
+async function commandButton(context, offset, x, y, onclick) {
+  if (!onclick) return sprite(context, ImageTag.Buttons, offset, x, y);
+  const node = await imageButton(context, { tag: ImageTag.Buttons, offset }, "", onclick);
+  return place(node, x, y, BUTTON_WIDTH, BUTTON_HEIGHT);
+}
+
+/**
+ * Nodes of one company row: the standard, the name, the soldier count, the morale and the go-to and return buttons.
+ * @param {object} context render context
+ * @param {object} company company record with `id`
+ * @param {number} row row index
+ * @param {{goTo?: Function, returnToFort?: Function}} actions order callbacks of the page
+ * @returns {Promise<Array>} nodes of the row
+ */
+async function companyRow(context, company, row, actions) {
+  const top = ROW_TOP + row * ROW_STEP;
+  const atFort = company.isAtFort !== 0;
+  const typeText = gameText(context, COMPANY_TEXT, TypeEntry[company.walkerType] ?? TypeEntry[SOLDIER_TYPES.infantry]);
+  return [
+    await sprite(context, ImageTag.Standard, company.legionId, STANDARD_LEFT, top),
+    text(NAME_LEFT, top + 1, gameText(context, COMPANY_TEXT, company.legionId)),
+    text(NAME_LEFT, top + 18, [company.memberCount ?? 0, " ", typeText]),
+    centred(MORALE_LEFT, top + 9, MORALE_WIDTH, [gameText(context, COMPANY_TEXT, MORALE_ENTRY + Math.trunc((company.morale ?? 0) / MORALE_DIVISOR))]),
+    await commandButton(context, ButtonOffset.GoTo, GOTO_LEFT, top + 1, actions.goTo ? () => actions.goTo(company) : null),
+    await commandButton(context, atFort ? ButtonOffset.AtFort : ButtonOffset.Return, RETURN_LEFT, top + 1,
+      !atFort && actions.returnToFort ? () => actions.returnToFort(company) : null),
+  ];
+}
+
+/**
  * Whether the page lists formations (formations exist) or the empty message.
  * @param {Array} formations active formation records
  * @returns {boolean} true when at least one formation is active
@@ -73,7 +145,8 @@ export function hasFormations(formations) {
 export async function militaryPage(context, data) {
   const city = data.state?.city ?? {};
   const t = (entry) => gameText(context, TEXTS, entry);
-  const formations = data.formations ?? [];
+  const formations = data.formations ?? companyRows(data.state);
+  const actions = data.militaryActions ?? {};
   const nodes = [
     panel(0, 0, PANEL_WIDTH, PANEL_HEIGHT),
     sprite(context, ImageTag.Portraits, PORTRAIT, 10, 10),
@@ -97,6 +170,10 @@ export async function militaryPage(context, data) {
   if (threatLine !== undefined) {
     nodes.push(sprite(context, ImageTag.Bullet, 0, 50, THREAT_TOP));
     nodes.push(text(70, THREAT_TOP, t(threatLine), NORMAL_FONT));
+  }
+  if (hasFormations(formations)) {
+    const rows = formations.slice(0, ROW_MAX);
+    for (const [row, company] of rows.entries()) nodes.push(...(await companyRow(context, company, row, actions)));
   }
   if (!hasFormations(formations)) {
     nodes.push(multiline(EMPTY_LEFT, EMPTY_TOP, EMPTY_WIDTH, t(Entry.FormationsEmpty), ALTERNATE_FONT));

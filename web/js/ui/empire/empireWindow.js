@@ -8,6 +8,8 @@ import { nativeWindow } from "../dialogs.js";
 import { tagImageUrl } from "../uiTextures.js";
 import { locateRuntimeImage } from "../../core/startup.js";
 import { border, centred, gameText, text } from "../advisors/advisorPage.js";
+import { openAdvisors, Advisor } from "../advisors/advisorWindow.js";
+import { FontColour } from "../gameFont.js";
 import {
   EmpireCityType, EmpireObjectKind, EmpireRouteKind, adjustedLimit, hasTradeLimit, isTradingCity,
   openTradeRoute, raTradeValues, readEmpire, routeIsOpen,
@@ -34,9 +36,11 @@ const ImageTag = Object.freeze({
   Buttons: 403,
 });
 /** Image group of the world-map buttons (nativeWorldMapButtons imageGroup); help is image 0 and exit image 4. */
-const ButtonImage = Object.freeze({ Help: 0, Exit: 4 });
+const ButtonImage = Object.freeze({ Help: 0, Exit: 4, Commerce: 12 });
 /** Help sits 20 pixels from the left edge; the exit 44 pixels from the right edge; both 44 pixels above the bottom. */
 const HELP_BUTTON = Object.freeze({ left: 20, size: 27 });
+/** Trade (commerce) button: 20 pixels from the left edge, 110 pixels above the bottom, 28 pixels square. */
+const COMMERCE_BUTTON = Object.freeze({ left: 20, bottom: 110, size: 28 });
 const EXIT_BUTTON = Object.freeze({ inset: 44, size: 24 });
 /** Border pieces: their image offsets from the first picture of the border group (EmpireWindowDrawBorder). */
 const BorderPiece = Object.freeze({ Vertical: 0, Horizontal: 1, Corner: 2, Band: 3 });
@@ -166,7 +170,7 @@ async function loadArt(context, objects, cache) {
   const resources = await Promise.all(Array.from({ length: LAST_RESOURCE + 1 }, (_, r) => tag(ImageTag.Resources, r)));
   const arrows = await Promise.all([0, 1, 2].map((i) => tag(ImageTag.Arrows, i)));
   const borders = await Promise.all([0, 1, 2, 3].map((i) => tag(ImageTag.Border, i)));
-  const buttonUrls = await Promise.all([ButtonImage.Help, ButtonImage.Exit].map((i) => tag(ImageTag.Buttons, i)));
+  const buttonUrls = await Promise.all([ButtonImage.Help, ButtonImage.Exit, ButtonImage.Commerce].map((i) => tag(ImageTag.Buttons, i)));
   const buttons = await Promise.all(buttonUrls.map((url) => loadPicture(cache, url)));
   const objectUrls = await Promise.all(ids.map(async (id) => [id, await runtimeImageUrl(context, id)]));
   const load = (url) => loadPicture(cache, url);
@@ -465,7 +469,7 @@ function paintScene(view) {
     const banner = isTradingCity(object.cityType) && frames.length > 0 ? frames[object.animationFrame % frames.length] : null;
     if (banner) ctx.drawImage(banner, sx + object.imageWidth / 2, sy + object.imageHeight - banner.height);
     const pos = namePlacement(object, sx, sy);
-    const name = place(el("span", { class: "empire-name", "data-font": "Small" }, texts(CITY_NAMES, object.nameId)), pos.left, pos.top);
+    const name = place(el("span", { class: "empire-name", "data-font": "Small", "data-colour": String(FontColour.CityName) }, texts(CITY_NAMES, object.nameId)), pos.left, pos.top);
     name.style.transform = pos.transform;
     nodes.push(name);
   }
@@ -479,13 +483,17 @@ function paintScene(view) {
  * @param {() => void} done closes the window
  * @returns {HTMLElement[]} the button nodes in screen coordinates
  */
-function windowButtons(pictures, done) {
+function windowButtons(pictures, done, onCommerce) {
   const help = picture(pictures[0], HELP_BUTTON.left, SCREEN_HEIGHT - 44);
+  const commerce = el("button", { type: "button", class: "image-button", "aria-label": "Trade advisor" },
+    el("img", { alt: "", class: "advisor-sprite", src: pictures[2]?.src ?? "" }));
+  commerce.addEventListener("click", onCommerce);
+  const commercePicture = place(commerce, COMMERCE_BUTTON.left, SCREEN_HEIGHT - COMMERCE_BUTTON.bottom, COMMERCE_BUTTON.size, COMMERCE_BUTTON.size);
   const exitImage = el("img", { alt: "", class: "advisor-sprite", src: pictures[1]?.src ?? "" });
   const exit = el("button", { type: "button", class: "image-button", "aria-label": "Exit" }, exitImage);
   exit.addEventListener("click", () => done());
   const exitPicture = place(exit, SCREEN_WIDTH - EXIT_BUTTON.inset, SCREEN_HEIGHT - 44, EXIT_BUTTON.size, EXIT_BUTTON.size);
-  return [help, exitPicture];
+  return [help, exitPicture, commercePicture];
 }
 
 /**
@@ -496,7 +504,7 @@ function windowButtons(pictures, done) {
  * @param {{state?: object, info?: object, parsed?: object}} data window data
  * @returns {Promise<void>} resolves when the window closes
  */
-export async function openEmpire(context, { state, parsed } = {}) {
+export async function openEmpire(context, { state, info, parsed } = {}) {
   const empire = readEmpire(parsed);
   const cache = new Map();
   const pictures = await loadArt(context, empire.objects, cache);
@@ -585,7 +593,11 @@ export async function openEmpire(context, { state, parsed } = {}) {
     place(view.labels, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     paintScene(view);
     const screen = [...borderNodes(pictures.border), viewport, ...cityTitle(view), ...tradePanel(view),
-      ...windowButtons(pictures.buttons, done)].filter(Boolean);
+      ...windowButtons(pictures.buttons, done, () => {
+        // The trade button closes the map and shows the trade advisor (ActionShowAdvisor with Advisor.Trade).
+        done();
+        void openAdvisors(context, { state, info, parsed }, Advisor.Trade);
+      })].filter(Boolean);
     // The screen-sized content is placed from the frame's centre, so its origin is the frame's negative offset.
     return [place(el("div", { class: "empire-screen" }, screen), -FRAME_LEFT, -FRAME_TOP)];
   };

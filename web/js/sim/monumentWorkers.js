@@ -22,6 +22,7 @@ import { claimPyramidWorkPart, tickPyramidWork, PyramidPartField, PyramidWorkPha
 import { spawnAtRoad } from "./walkerSpawn.js";
 import { registerWalkerUpdate } from "./walkers.js";
 import { consumeSiteStone, pyramidSiteOf, stepPyramidStoneSleds, STONE_PER_BLOCK } from "./pyramidStoneSleds.js";
+import { stepPyramidPreparation } from "./pyramidPrep.js";
 
 /** Walker type ids of the two block layers (walker/WalkerTypeIds.h: Bricklayer, StoneMason). */
 export const MasonWalkerType = Object.freeze({ bricklayer: 80, stoneMason: 81 });
@@ -98,6 +99,7 @@ export function hasPyramidWork(state) {
  */
 export function stepMonumentWork(state) {
   stepPyramidStoneSleds(state);
+  stepPyramidPreparation(state);
   if (!state.grids?.terrain || !hasPyramidWork(state)) return 0;
   let spawned = 0;
   const buildings = state.buildings ?? [];

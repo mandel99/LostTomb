@@ -7,12 +7,21 @@
  * and its routing class is passable (native RouteTileAllowed): a class of -3, of -1 on rubble, or of 0, 2, 4 or 6 (the
  * classes 1 and 3 are blocked). The search has no ferry: it stops at the first tile that reaches the target.
  *
- * Not ported: the member order assignment of legionMoveTo (the morale warnings, the charioteer charge and the per-soldier
- * orders), which the native runs when quiet is 0; the warnings of an unreachable target.
+ * When quiet is 0, the members march to the new order (native per-soldier loop): an eligible member leaves its action
+ * and marches. A charioteer company whose first member is charging gets the charge first (unless the button parameter
+ * is 1). A walker that ignores orders (on a ferry, waiting for one, joining a legion) is never sent. Not ported: the
+ * morale warnings and the warnings of an unreachable target.
  * Coordinates are map coordinates; the grid index of a tile is y * MAP_SIDE + x.
  */
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
-import { WalkerAction } from "./military/combat.js";
+import { WalkerAction, applyFormationMorale } from "./military/combat.js";
+import { SoldierAction, SOLDIER_TYPES } from "./military/soldiers.js";
+import { FormationLayout } from "./military/formationIds.js";
+
+/** Member slots of a formation (native memberIds[16]). */
+const MEMBER_SLOTS = 16;
+/** Morale change of a member that marches while its formation has low morale (native FormationChangeMoraleNative 10). */
+const MARCH_MORALE_CHANGE = 10;
 
 /** Terrain flag of rubble (native TerrainFlagRubble). */
 const TERRAIN_RUBBLE = 4096;
@@ -25,6 +34,10 @@ const CLASS_PASSABLE_LIMIT = 4;
 const CLASS_PASSABLE_SIX = 6;
 /** Neighbour order of the native search: north, east, south, west. */
 const NEIGHBOURS = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0]]);
+/** Button parameter that keeps a charging company on its march (native FormationLegionMoveToNative, parameter 1). */
+const BUTTON_KEEPS_MARCH = 1;
+/** Walker action states that ignore orders (WalkerMotionIds.h: on ferry, waiting for ferry, joining legion, joining from academy). */
+const IgnoredOrderAction = Object.freeze({ onFerry: 6, waitingForFerry: 7, joiningLegion: 22, joiningFromAcademy: 23 });
 
 /**
  * Tells whether a citizen routing class lets a legion step onto the tile (native RouteTileAllowed).
@@ -113,10 +126,12 @@ export function legionCitizenRouteNoFerry(state, fromX, fromY, toX, toY) {
  * @param {number} x target column
  * @param {number} y target row
  * @param {number} formationId formation index in state.formations
- * @param {number} quiet the native quiet flag; the warnings it guards are not ported, so it does not change the result
+ * @param {number} quiet the native quiet flag; 0 also sends the members on the march (marchMembers)
+ * @param {{buttonParameter?: number, selectedWalkerId?: number}} [options] the button parameter (1 keeps a charge) and
+ *   the selected walker, whose animation frame the charge resets
  * @returns {number} 1 when the order was set, 0 otherwise
  */
-export function legionMoveTo(state, x, y, formationId, quiet) {
+export function legionMoveTo(state, x, y, formationId, quiet, options = {}) {
   const formation = state.formations?.[formationId];
   if (!formation) return 0;
   let fromX = formation.x;
@@ -133,5 +148,220 @@ export function legionMoveTo(state, x, y, formationId, quiet) {
   formation.orderX = x;
   formation.orderY = y;
   formation.isAtFort = 0;
+  if (quiet) return 1;
+  const firstMember = state.walkers?.[formation.memberIds?.[0]];
+  if (formation.walkerType === SOLDIER_TYPES.charioteer && firstMember?.actionState === SoldierAction.charging &&
+      (options.buttonParameter ?? 0) !== BUTTON_KEEPS_MARCH) {
+    chargeMembers(state, formation, options.selectedWalkerId ?? 0);
+  }
+  marchMembers(state, formation);
   return 1;
+}
+
+/**
+ * Starts the march of a formation back to its fort (native FormationLegionReturnToFortNative). The route is searched from
+ * the standard soldier. The members march in the column layout with the charging action and leave their slot chains.
+ * @param {Object} state city state with formations, walkers and grids
+ * @param {number} x fort column
+ * @param {number} y fort row
+ * @param {number} formationId formation index in state.formations
+ * @returns {number} 1 when the order was set, 0 otherwise
+ */
+export function legionReturnToFort(state, x, y, formationId) {
+  const formation = state.formations?.[formationId];
+  const leader = state.walkers?.[formation?.standardWalkerId];
+  if (!formation || !leader) return 0;
+  if (!legionCitizenRouteNoFerry(state, leader.x, leader.y, x, y)) return 0;
+  if (x === formation.x && y === formation.y) return 0;
+  if (formation.cursedBySeth !== 0) return 0;
+  formation.orderX = x;
+  formation.orderY = y;
+  formation.moveOrderActive = 1;
+  formation.moveOrderTicks = 0;
+  formation.isAtFort = 0;
+  formation.layout = FormationLayout.Column;
+  for (let index = 0; index < MEMBER_SLOTS; index += 1) {
+    const id = formation.memberIds?.[index];
+    if (!id) break;
+    const walker = state.walkers?.[id];
+    if (!walker || !memberTakesOrder(walker, formation, true)) continue;
+    if (formation.monthsLowMorale === 1) applyFormationMorale(formation, MARCH_MORALE_CHANGE);
+    walker.alternativeLocationIndex = 0;
+    walker.marchTilesMoved = 0;
+    walker.marchLastX = walker.x;
+    walker.marchLastY = walker.y;
+    walker.actionState = SoldierAction.charging;
+    state.soldierHooks?.detachSlot?.(state, walker);
+  }
+  return 1;
+}
+
+/** Offsets of the nine tiles that the attack-near order searches, the centre tile first (native delta table, row by row). */
+const ATTACK_NEAR_OFFSETS = Object.freeze([[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 0], [0, 1], [1, -1], [1, 0], [1, 1]]);
+
+/**
+ * Starts an attack-near order (native FormationLegionAttackNearNative): the first of the nine tiles around (x, y) that
+ * the standard soldier can reach is the target. The formation keeps its old coordinates as the order position, the
+ * members of a charioteer company that charges get the charge first (unless the button parameter is 1), then every
+ * eligible member attacks and leaves its slot chain. Not ported: the low-morale warning and the unreachable warning.
+ * @param {Object} state city state with formations, walkers and grids
+ * @param {number} x target column
+ * @param {number} y target row
+ * @param {number} formationId formation index in state.formations
+ * @param {{task?: number, buttonParameter?: number, selectedWalkerId?: number, commandLocked?: boolean}} [options] the target
+ *   formation of the order, the button parameter and the selected walker, whose animation frame the charge resets
+ * @returns {number} 1 when the order was set, 0 otherwise
+ */
+export function legionAttackNear(state, x, y, formationId, options = {}) {
+  const formation = state.formations?.[formationId];
+  const leader = state.walkers?.[formation?.standardWalkerId];
+  if (!formation || !leader || options.commandLocked) return 0;
+  let target = null;
+  for (const [dx, dy] of ATTACK_NEAR_OFFSETS) {
+    const tx = x + dx;
+    const ty = y + dy;
+    if (legionCitizenRouteNoFerry(state, leader.x, leader.y, tx, ty)) {
+      target = { x: tx, y: ty };
+      break;
+    }
+  }
+  if (!target) return 0;
+  if (target.x === formation.x && target.y === formation.y) return 0;
+  if (formation.cursedBySeth !== 0) return 0;
+  formation.orderX = formation.x;
+  formation.orderY = formation.y;
+  formation.isAtFort = 0;
+  formation.targetFormationId = options.task ?? 0;
+  if (formation.walkerType === SOLDIER_TYPES.charioteer && firstMemberCharging(state, formation) &&
+      (options.buttonParameter ?? 0) !== BUTTON_KEEPS_MARCH) {
+    chargeMembers(state, formation, options.selectedWalkerId ?? 0);
+  }
+  for (let index = 0; index < MEMBER_SLOTS; index += 1) {
+    const id = formation.memberIds?.[index];
+    if (!id) break;
+    const walker = state.walkers?.[id];
+    if (!walker || !memberTakesOrder(walker, formation, true)) continue;
+    if (formation.monthsLowMorale === 1) applyFormationMorale(formation, MARCH_MORALE_CHANGE);
+    walker.alternativeLocationIndex = 0;
+    walker.actionState = SoldierAction.attacking;
+    walker.targetWalkerId = 0;
+    state.soldierHooks?.detachSlot?.(state, walker);
+  }
+  return 1;
+}
+
+/**
+ * Whether the first member of a formation is charging (the charge test of the button orders).
+ * @param {Object} state city state with walkers
+ * @param {Object} formation formation record with memberIds
+ * @returns {boolean} true when the first member's action is the charge
+ */
+function firstMemberCharging(state, formation) {
+  const first = state.walkers?.[formation.memberIds?.[0]];
+  return first?.actionState === SoldierAction.charging;
+}
+
+/**
+ * Sends a land company back to its standard (native FormationLegionToStandardNative for a company that walks): the
+ * route runs from the standard soldier to the home tile; when it is reachable the formation is at the fort and each
+ * eligible member returns to its rest spot and leaves its slot chain. A company on a ship is served by shipLegion.js and
+ * returns 0 here.
+ * @param {Object} state city state with formations, walkers and grids
+ * @param {number} formationId formation index in state.formations
+ * @returns {number} 1 when the order was set, 0 otherwise
+ */
+export function legionToStandard(state, formationId) {
+  const formation = state.formations?.[formationId];
+  const leader = state.walkers?.[formation?.standardWalkerId];
+  if (!formation || !leader || formation.shipWalkerId !== 0) return 0;
+  const x = formation.homeX;
+  const y = formation.homeY;
+  if (!legionCitizenRouteNoFerry(state, leader.x, leader.y, x, y)) return 0;
+  if (formation.cursedBySeth !== 0) return 0;
+  formation.isAtFort = 1;
+  for (let index = 0; index < MEMBER_SLOTS; index += 1) {
+    const id = formation.memberIds?.[index];
+    if (!id) break;
+    const walker = state.walkers?.[id];
+    if (!walker || !memberTakesOrder(walker, formation, true)) continue;
+    if (formation.monthsLowMorale === 1) applyFormationMorale(formation, MARCH_MORALE_CHANGE);
+    walker.actionState = SoldierAction.returningToRest;
+    state.soldierHooks?.detachSlot?.(state, walker);
+  }
+  return 1;
+}
+
+/**
+ * Tells whether a walker is one that ignores orders (native WalkerIgnoresOrders in game/walker/RecordQueries.c): a passenger
+ * on or waiting for a ferry, or a recruit that joins a legion.
+ * @param {Object} walker walker record
+ * @returns {boolean} true when orders do not reach the walker
+ */
+export function walkerIgnoresOrders(walker) {
+  const action = walker.actionState;
+  return action === IgnoredOrderAction.onFerry || action === IgnoredOrderAction.waitingForFerry ||
+    action === IgnoredOrderAction.joiningLegion || action === IgnoredOrderAction.joiningFromAcademy;
+}
+
+/**
+ * Tells whether a member of a formation takes an order (native OrderEligible): a dying walker, one that ignores orders
+ * and, when skipFighting is set, a fighting walker do not. Any member is refused while the formation has very low morale
+ * or more than one month of low morale.
+ * @param {Object} walker member walker record
+ * @param {Object} formation formation record
+ * @param {boolean} skipFighting whether a fighting walker is left out
+ * @returns {boolean} true when the member takes the order
+ */
+function memberTakesOrder(walker, formation, skipFighting = true) {
+  if (walker.actionState === WalkerAction.dying) return false;
+  if (skipFighting && walker.actionState === WalkerAction.fighting) return false;
+  if (formation.monthsVeryLowMorale !== 0 || formation.monthsLowMorale > 1) return false;
+  return !walkerIgnoresOrders(walker);
+}
+
+/**
+ * Starts the charge of a charioteer company (native FormationLegionMoveToNative charge loop): each member that takes the
+ * order resets its march, enters the charge engagement and the charge layout; the selected walker's frame restarts.
+ * @param {Object} state city state with walkers
+ * @param {Object} formation formation record with memberIds, morale and monthsLowMorale
+ * @param {number} selectedWalkerId id of the selected walker, whose animation frame restarts
+ * @returns {void}
+ */
+function chargeMembers(state, formation, selectedWalkerId) {
+  for (let index = 0; index < MEMBER_SLOTS; index += 1) {
+    const id = formation.memberIds?.[index];
+    if (!id) break;
+    const walker = state.walkers?.[id];
+    if (!walker || !memberTakesOrder(walker, formation, false)) continue;
+    if (formation.monthsLowMorale === 1) applyFormationMorale(formation, MARCH_MORALE_CHANGE);
+    walker.alternativeLocationIndex = 0;
+    walker.marchTilesMoved = 0;
+    formation.layout = FormationLayout.Charge;
+    walker.marchLastX = walker.x;
+    walker.marchLastY = walker.y;
+    walker.actionState = SoldierAction.chargeEngaging;
+    const selected = state.walkers?.[selectedWalkerId];
+    if (selected) selected.animationFrame = 0;
+  }
+}
+
+/**
+ * Sends the members of a formation on the march after a move order (native FormationLegionMoveToNative member loop):
+ * each eligible member loses its alternative location, enters the marching action and leaves its slot chain. While the
+ * formation has low morale for one month, each marching member changes the morale by MARCH_MORALE_CHANGE.
+ * @param {Object} state city state with walkers and soldierHooks (detachSlot, optional)
+ * @param {Object} formation formation record with memberIds, morale and monthsLowMorale
+ * @returns {void}
+ */
+function marchMembers(state, formation) {
+  for (let index = 0; index < MEMBER_SLOTS; index += 1) {
+    const id = formation.memberIds?.[index];
+    if (!id) break;
+    const walker = state.walkers?.[id];
+    if (!walker || !memberTakesOrder(walker, formation)) continue;
+    if (formation.monthsLowMorale === 1) applyFormationMorale(formation, MARCH_MORALE_CHANGE);
+    walker.alternativeLocationIndex = 0;
+    walker.actionState = SoldierAction.marching;
+    state.soldierHooks?.detachSlot?.(state, walker);
+  }
 }

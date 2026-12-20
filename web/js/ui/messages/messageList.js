@@ -9,6 +9,7 @@ import { panel, innerPanel, text, centred, multiline, gameText } from "../adviso
 import { openMessage, openMessageType, messageLayout } from "./messageDialog.js";
 import { ImageTag, HelpCloseOffset, windowImageButton } from "../buildingInfo/buildingInfoPage.js";
 import { yearText } from "../city/cityChrome.js";
+import { listScrollbar } from "../scrollbar.js";
 import { NO_MESSAGE, MESSAGE_CAPACITY } from "../../sim/cityMessages.js";
 
 /** Text group of the message list (its title, empty text, column headings and footer). */
@@ -59,6 +60,16 @@ export const VISIBLE_ROWS = 10;
 const EMPTY_INSET = 16;
 const EMPTY_TOP = 80;
 const EMPTY_WIDTH_TRIM = 3;
+/** Scroll arrows and track at the inner panel's right edge (WarningScrollLive; arrows 26 pixels high). */
+const SCROLL_X = INNER_LEFT + INNER_WIDTH_BLOCKS * BLOCK;
+const ARROW_HEIGHT = 26;
+const SCROLL_UP = Object.freeze({ x: SCROLL_X + 1, y: INNER_TOP });
+const SCROLL_DOWN = Object.freeze({ x: SCROLL_X + 1, y: INNER_TOP + INNER_HEIGHT_BLOCKS * BLOCK - ARROW_HEIGHT });
+const TRACK_TOP = INNER_TOP + ARROW_HEIGHT;
+const TRACK_BLOCKS = 9;
+const THUMB_X = SCROLL_X + 9;
+/** Thumb travel: the track minus the thumb's height (WarningScrollDragLive subtracts 25). */
+const THUMB_TRAVEL = TRACK_BLOCKS * BLOCK - 13;
 
 /**
  * The filed messages in list order, each with its record index. The scroll position in
@@ -86,27 +97,37 @@ export function listTitle(context, messageType) {
 }
 
 /**
- * Builds the nodes of one list row: month, year and title in the row's band.
+ * Current pixel scale of the window (the `--px` factor of the native frame).
+ * @returns {number} the scale, 1 when unset
+ */
+function pixelScale() {
+  return Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--px")) || 1;
+}
+
+/**
+ * Builds one list row: a band of ROW_STEP pixels holding the read marker, month, year and title. Its
+ * children are placed relative to the row, which sits in the scrolling list at its own position.
  * @param {Object} context game context
  * @param {{index: number, record: Object}} row listed message
- * @param {number} rowIndex visible row number from 0
+ * @param {number} rowIndex row number in the list from 0
  * @param {(index: number) => void} onOpen opens the message at a record index
- * @returns {Array<HTMLElement>} placed nodes of the row
+ * @returns {HTMLElement} the placed row
  */
-function rowNodes(context, { index, record }, rowIndex, onOpen) {
-  const top = rowIndex * ROW_STEP + INNER_TOP + ROW_TEXT_DROP;
-  const hit = place(el("button", { type: "button", class: "small-label message-row", "data-unread": record.isRead ? "false" : "true" }), INNER_LEFT, INNER_TOP + rowIndex * ROW_STEP, INNER_WIDTH_BLOCKS * BLOCK, ROW_STEP);
+function rowElement(context, { index, record }, rowIndex, onOpen) {
+  const line = place(el("div", { class: "message-line" }), 0, rowIndex * ROW_STEP, INNER_WIDTH_BLOCKS * BLOCK, ROW_STEP);
+  const hit = place(el("button", { type: "button", class: "small-label message-row", "data-unread": record.isRead ? "false" : "true" }), 0, 0, INNER_WIDTH_BLOCKS * BLOCK, ROW_STEP);
   Object.assign(hit.style, { background: "none", backgroundImage: "none", border: "0", borderImage: "none", boxShadow: "none", padding: "0", margin: "0", cursor: "pointer" });
   hit.addEventListener("click", () => onOpen(index));
-  const icon = place(el("span", { class: "message-icon" }), ICON_X, top - ROW_TEXT_DROP + 1, ICON_SIZE, ICON_HEIGHT);
+  const icon = place(el("span", { class: "message-icon" }), ICON_X - INNER_LEFT, 1, ICON_SIZE, ICON_HEIGHT);
   Object.assign(icon.style, { display: "block", position: "absolute", background: "rgb(170, 40, 30)", border: "1px solid rgb(90, 20, 10)" });
-  return [
+  line.append(
     hit,
     icon,
-    text(INNER_LEFT + MONTH_COLUMN, top, gameText(context, MONTHS_GROUP, record.month), "Black"),
-    text(INNER_LEFT + YEAR_COLUMN, top, yearText(context.texts, record.year), "Black"),
-    text(INNER_LEFT + TITLE_COLUMN, top, listTitle(context, record.type), "Black"),
-  ];
+    text(MONTH_COLUMN, ROW_TEXT_DROP, gameText(context, MONTHS_GROUP, record.month), "Black"),
+    text(YEAR_COLUMN, ROW_TEXT_DROP, yearText(context.texts, record.year), "Black"),
+    text(TITLE_COLUMN, ROW_TEXT_DROP, listTitle(context, record.type), "Black"),
+  );
+  return line;
 }
 
 /**
@@ -139,8 +160,6 @@ export async function openMessageList(context, state) {
   await nativeWindow((redraw, done) => {
     close = done;
     const rows = listedMessages(state);
-    const scroll = state.cityMessages.scroll ?? 0;
-    const shown = rows.slice(scroll, scroll + VISIBLE_ROWS);
     const onOpen = (index) => { close(true); void openMessage(context, state, index); };
     const onDelete = () => { deleteOpenedMessages(state); redraw(); };
     const nodes = [
@@ -157,13 +176,49 @@ export async function openMessageList(context, state) {
       nodes.push(
         text(INNER_LEFT + MONTH_COLUMN, INNER_TOP - HEADING_DROP, gameText(context, LIST_GROUP, 2), "Heading"),
         text(INNER_LEFT + TITLE_COLUMN, INNER_TOP - HEADING_DROP, gameText(context, LIST_GROUP, 3), "Heading"),
+        listRows(context, state, rows, onOpen, nodes),
       );
-      shown.forEach((row, rowIndex) => nodes.push(...rowNodes(context, row, rowIndex, onOpen)));
     }
     const frame = place(el("div", { class: "message-list" }), 0, 0);
     frame.append(...nodes, help, closeButton);
     return [frame];
   }, null, "city-window messages-window");
+}
+
+/**
+ * The scrolling list of rows at the inner panel, with its scrollbar when more than VISIBLE_ROWS messages
+ * are listed. The scroll position is kept in `state.cityMessages.scroll` (the first row shown).
+ * @param {Object} context game context
+ * @param {{cityMessages: {scroll?: number}}} state city state
+ * @param {Array<{index: number, record: Object}>} rows listed messages
+ * @param {(index: number) => void} onOpen opens the message at a record index
+ * @param {Array<Node>} nodes window nodes; the scrollbar is appended to it when it is ready
+ * @returns {HTMLElement} the placed list
+ */
+function listRows(context, state, rows, onOpen, nodes) {
+  const scroller = place(el("div", { class: "message-scroll" }), INNER_LEFT, INNER_TOP, INNER_WIDTH_BLOCKS * BLOCK, VISIBLE_ROWS * ROW_STEP);
+  scroller.style.overflow = "hidden";
+  scroller.append(...rows.map((row, rowIndex) => rowElement(context, row, rowIndex, onOpen)));
+  const lastFirst = Math.max(0, rows.length - VISIBLE_ROWS);
+  const first = Math.min(state.cityMessages.scroll ?? 0, lastFirst);
+  scroller.addEventListener("scroll", () => {
+    state.cityMessages.scroll = Math.round(scroller.scrollTop / (ROW_STEP * pixelScale()));
+  });
+  requestAnimationFrame(() => { scroller.scrollTop = first * ROW_STEP * pixelScale(); });
+  if (rows.length > VISIBLE_ROWS) {
+    const holder = place(el("div", { class: "message-scrollbar" }), 0, 0);
+    nodes.push(holder);
+    void listScrollbar(context, { element: scroller }, {
+      up: SCROLL_UP,
+      down: SCROLL_DOWN,
+      track: { x: SCROLL_X + 4, y: TRACK_TOP, widthBlocks: 2, heightBlocks: TRACK_BLOCKS },
+      thumb: { x: THUMB_X, y: TRACK_TOP },
+      travel: THUMB_TRAVEL,
+      rows: VISIBLE_ROWS,
+      rowHeight: ROW_STEP,
+    }).then((parts) => holder.append(...parts));
+  }
+  return scroller;
 }
 
 /**

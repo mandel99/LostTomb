@@ -10,8 +10,10 @@ import { MAP_SIDE } from "../../render/cityGeometry.js";
 import { Minimap } from "../../render/minimap.js";
 import { createCityState } from "../../sim/cityState.js";
 import { advanceTick } from "../../sim/simulationTick.js";
-import { canPlace, clearLandArea, constructionTiles, placeBuilding, placeRoadLine } from "../../sim/construction.js";
-import { drawGhost } from "../../render/constructionGhost.js";
+import { canPlace, clearLandArea, constructionTiles, placeBuilding, placeRoadLine, placeRoadTiles } from "../../sim/construction.js";
+import { committedAnchors, dragPreview } from "../../sim/constructionDrag.js";
+import { canalImageBases } from "../../sim/canalRouting.js";
+import { drawGhost, drawGhostCost } from "../../render/constructionGhost.js";
 import { pyramidFootprintTiles, pyramidSpecOf } from "../../sim/pyramidPlacement.js";
 import { monumentLiftAt } from "../../render/monumentStages.js";
 import { drawMonumentStages } from "../../render/monumentDraw.js";
@@ -148,7 +150,7 @@ function startMapView(canvas, map, minimap, signal, tools = {}) {
   canvas.addEventListener("pointerdown", (event) => {
     pointerY = (event.clientY - canvas.getBoundingClientRect().top) / cityScale();
     if (event.button === 2) return;
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: 0 };
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: 0, startTile: tileOf(event), building: false };
     canvas.setPointerCapture(event.pointerId);
   }, { signal });
   canvas.addEventListener("pointermove", (event) => {
@@ -160,6 +162,18 @@ function startMapView(canvas, map, minimap, signal, tools = {}) {
     const dx = (drag.x - event.clientX) / scale;
     const dy = (drag.y - event.clientY) / scale;
     drag.moved += Math.abs(dx) + Math.abs(dy);
+    // In the construction mode a drag builds along the path or over the area instead of scrolling the view.
+    if (tools.drawing?.()) {
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+      if (drag.moved < TAP_DISTANCE) return;
+      if (!drag.building) {
+        drag.building = true;
+        tools.dragStart?.(drag.startTile);
+      }
+      tools.dragMove?.(tileOf(event));
+      return;
+    }
     if (drag.moved < TAP_DISTANCE) return;
     map.scrollBy(dx, dy);
     drag.x = event.clientX;
@@ -168,10 +182,15 @@ function startMapView(canvas, map, minimap, signal, tools = {}) {
   }, { signal });
   canvas.addEventListener("pointerup", (event) => {
     if (drag?.id !== event.pointerId) return;
-    if (drag.moved < TAP_DISTANCE) tools.tap?.(tileOf(event));
+    if (drag.building) tools.dragEnd?.(tileOf(event));
+    else if (drag.moved < TAP_DISTANCE) tools.tap?.(tileOf(event));
     drag = null;
   }, { signal });
-  canvas.addEventListener("pointercancel", (event) => drag?.id === event.pointerId && (drag = null), { signal });
+  canvas.addEventListener("pointercancel", (event) => {
+    if (drag?.id !== event.pointerId) return;
+    if (drag.building) tools.dragCancel?.();
+    drag = null;
+  }, { signal });
   // Right-click leaves the construction mode (the original's right button).
   canvas.addEventListener("contextmenu", (event) => {
     event.preventDefault();
@@ -252,6 +271,9 @@ export const cityScreen = {
       type: null,
       ghost: null,
       roadStart: null,
+      dragFrom: null,
+      dragTo: null,
+      preview: null,
       /** Starts placing buildings of `type`. */
       start: (type) => {
         construction.type = type;
@@ -302,6 +324,59 @@ export const cityScreen = {
         construction.hover(tile);
         this.chrome.update();
         this.redraw();
+      },
+      /** Whether a press-and-drag builds: a building type is chosen. */
+      drawing: () => construction.type !== null,
+      /** Starts a drag at `tile`, the tile where the button or finger went down. */
+      dragStart: (tile) => {
+        construction.roadStart = null;
+        construction.dragFrom = tile ?? null;
+        construction.dragTo = tile ?? null;
+      },
+      /** Shows the preview of the drag from its start to `tile`: the cells, their validity and the cost. */
+      dragMove: (tile) => {
+        if (construction.type === null || !construction.dragFrom || !tile) return;
+        construction.dragTo = tile;
+        const from = construction.dragFrom;
+        this.map.imageBases ??= canalImageBases(context);
+        const preview = dragPreview(this.map, state, construction.type, from.x, from.y, tile.x, tile.y, buildMenu.models);
+        construction.preview = preview;
+        construction.ghost = { tiles: [], valid: true, cells: preview.cells, cost: preview.cost };
+        this.redraw();
+      },
+      /** Ends the drag at `tile` and places the valid part of the preview. */
+      dragEnd: (tile) => {
+        if (!construction.dragFrom) return;
+        construction.dragMove(tile);
+        const preview = construction.preview;
+        const type = construction.type;
+        const from = construction.dragFrom;
+        const to = construction.dragTo ?? from;
+        construction.dragFrom = null;
+        construction.preview = null;
+        construction.ghost = null;
+        if (type === null || !preview) return void this.redraw();
+        const models = buildMenu.models;
+        if (type === BuildingType.ClearLand) {
+          clearLandArea(this.map, state, from.x, from.y, to.x, to.y, { models, roadContext: context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) });
+        } else if (type === BuildingType.Road) {
+          placeRoadTiles(this.map, state, committedAnchors(preview), models, context);
+        } else {
+          for (const anchor of committedAnchors(preview)) {
+            if (!canPlace(this.map, type, anchor.x, anchor.y, state, models).ok) continue;
+            const image = buildingImage(context, type, { orientation: this.map.orientation, random: Math.trunc(Math.random() * 256) });
+            placeBuilding(this.map, state, type, anchor.x, anchor.y, { ...models, [type]: { ...models[type], image } });
+          }
+        }
+        this.chrome.update();
+        this.redraw();
+      },
+      /** Drops a drag that the pointer cancelled. */
+      dragCancel: () => {
+        construction.dragFrom = null;
+        construction.preview = null;
+        construction.ghost = null;
+        this.redraw?.();
       },
     };
     addEventListener("keydown", (event) => {
@@ -376,6 +451,7 @@ export const cityScreen = {
       if (this.overlay !== OVERLAYS.None) drawOverlay(ctx, renderer, state, this.overlay, { houseModels: state.houseModels });
       drawWalkers(ctx, renderer, state);
       drawGhost(ctx, renderer, construction.ghost);
+      drawGhostCost(ctx, renderer, construction.ghost);
     };
     this.minimap.onPick(({ x, y }) => {
       this.map.setCamera(x, y);

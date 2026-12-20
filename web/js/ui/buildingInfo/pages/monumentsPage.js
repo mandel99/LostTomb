@@ -8,20 +8,18 @@ import {
 } from "../buildingInfoPage.js";
 import { INDUSTRY_SPECS, renderIndustry } from "./industryPage.js";
 import { renderService } from "./servicePage.js";
+import { fortPage } from "./fortPage.js";
 
 /** Text entries of the monument text (Described, Text and the tower states). */
 const DESCRIPTION_ENTRY = 1;
 const NO_WORKERS_ENTRY = 2;
 const WORKING_ENTRY = 3;
-const FORT_ENTRY = 2;
 /** Description bottom of the gatehouses, forts and the roadblock (Described and Fort: y+158). */
 const DESCRIPTION_BOTTOM = 158;
 /** Gatehouse help id and roadblock help id (Described). */
 const GATEHOUSE_HELP = 85;
 const ROADBLOCK_HELP = 358;
 const ROADBLOCK_GROUP = 155;
-const FORT_HELP = 37;
-const FORT_GROUP = 89;
 const TOWER_DESCRIPTION_Y = 220;
 
 /** Text group of each gatehouse type (mud 90, brick 167, clay 168). */
@@ -97,13 +95,6 @@ export async function monumentsPage(context, view) {
   if (GATEHOUSES.has(type)) return described(context, view, GATEHOUSE_HELP, GATEHOUSES.get(type));
   if (type === BuildingType.Roadblock) return described(context, view, ROADBLOCK_HELP, ROADBLOCK_GROUP);
   if (TOWERS.has(type)) return towerPage(context, view, TOWERS.get(type));
-  if (FORTS.has(type)) {
-    view.helpId = FORT_HELP;
-    return [
-      ...frameTitle(context, view.heightBlocks, FORT_GROUP, 0),
-      multiline(32, view.heightBlocks * BLOCK - DESCRIPTION_BOTTOM, (WIDTH_BLOCKS - 4) * BLOCK,
-        [gameText(context, FORT_GROUP, FORT_ENTRY)]),
-    ];
-  }
+  if (FORTS.has(type)) return fortPage(context, view);
   return [];
 }
