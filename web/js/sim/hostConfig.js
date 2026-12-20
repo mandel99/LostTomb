@@ -13,10 +13,13 @@ import { createRandomGenerator } from "./random.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
 import { decodeFormations } from "./military/formations.js";
+import { createSoldierCombatHooks } from "./military/combat.js";
+import { SoldierImageGroup, StandardBearerImageGroup } from "./walkerImages.js";
 import { scaleValueToPercent } from "./percentage.js";
 import { decodeScenarioEvents } from "../assets/saveFile.js";
 import { createEventHooks, createEventTrade, createVictoryHooks } from "./scenarioHooks.js";
 import { createGodEffects } from "./godEffects.js";
+import { attachShipServices } from "./shipRouting.js";
 
 /** Labour category of each building type (BuildingTypeProperties.laborCategory, rows 0 to 236; -1 employs nobody). */
 const LABOR_CATEGORY_BY_TYPE = Object.freeze([
@@ -316,6 +319,53 @@ function postHostMessage(state, kind, message) {
   state.hostMessages.push({ kind, message });
 }
 
+/** Names of the columns of a figure model row, in the native WalkerTypeProperties order. */
+const WALKER_TYPE_COLUMNS = Object.freeze([
+  "category", "maximumDamage", "attack", "defense", "missileDefense", "missileAttack", "missileRange", "missileDelay",
+  "speed", "invasionPercentage", "fastRunTileLimit", "activeMoveCallLimit", "modelColumnM", "modelColumnN",
+]);
+
+/**
+ * Walker type columns of the figure model rows, keyed by walker type id (the native WalkerTypeProperties table).
+ * @param {{figures?: Array<{typeId: number|null, fields: number[]}>}|undefined} figureModel parsed Figure_model file
+ * @returns {Object<number, Object<string, number>>} the columns of each typed row
+ */
+export function walkerTypesOf(figureModel) {
+  const types = {};
+  for (const row of figureModel?.figures ?? []) {
+    if (row.typeId === null) continue;
+    const columns = {};
+    WALKER_TYPE_COLUMNS.forEach((name, index) => { columns[name] = row.fields[index] ?? 0; });
+    types[row.typeId] = Object.freeze(columns);
+  }
+  return types;
+}
+
+/**
+ * Runtime base image of each soldier and standard bearer image group (the walker image group bases of the save),
+ * resolved on first read through the caller's group lookup and cached once known.
+ * @param {((group: number) => number|null)|undefined} groupBase lookup of a group's first runtime image, or null
+ * @returns {Object<number, number|undefined>} bases by group number; an unknown group reads undefined
+ */
+export function imageGroupBasesOf(groupBase) {
+  const groups = new Set([
+    ...Object.values(SoldierImageGroup.walk), ...Object.values(SoldierImageGroup.alternateWalk),
+    StandardBearerImageGroup.flag, StandardBearerImageGroup.pole,
+  ]);
+  const bases = {};
+  for (const group of groups) {
+    let known;
+    Object.defineProperty(bases, group, {
+      enumerable: true,
+      get() {
+        if (known === undefined && groupBase) known = groupBase(group) ?? undefined;
+        return known;
+      },
+    });
+  }
+  return bases;
+}
+
 /**
  * Attaches the host configuration to a city state so that the daily steps run on the loaded save.
  * Takes the labour, sentiment, health and food tables from the models and the saved game sections, the scenario
@@ -323,11 +373,12 @@ function postHostMessage(state, kind, message) {
  * neutral values of the unported temple wage bonus and monument check. raTempleComplex is live: it follows the
  * temple complex of the active city.
  * @param {Object} state city state from createCityState
- * @param {{parsed:Object, info:Object, models:{building?:Object, figure?:Object, taxSentiment?:number[][]}}} host
- *   the parsed saved game, its scenario info (scenarioInfo) and the loaded models
+ * @param {{parsed:Object, info:Object, models:{building?:Object, figure?:Object, taxSentiment?:number[][]}, groupBase?: (group: number) => number|null}} host
+ *   the parsed saved game, its scenario info (scenarioInfo), the loaded models, and the runtime base image of an image
+ *   group (buildingImages.js groupRuntimeId, bound to the renderer's image tables)
  * @returns {Object} the same state, for chaining
  */
-export function attachHostConfig(state, { parsed, info, models }) {
+export function attachHostConfig(state, { parsed, info, models, groupBase }) {
   const sections = parsed.sections;
   const buildingModel = models?.building ?? { buildings: [], houses: [] };
   const laborersByType = new Map(
@@ -386,6 +437,12 @@ export function attachHostConfig(state, { parsed, info, models }) {
   state.formations = decodeFormations(sections.formations);
   /* The temple wage bonus and the monument completion check are not ported: neutral hook values. */
   state.ratingHooks = { templeWageBonus: 0, hasCompletedMonument: false };
+  /* Melee and corpse hooks of the soldiers (military/combat.js), the walker type columns of the figure model, the
+     move speeds (the model speed column) and the runtime base image of the soldier image groups. */
+  state.soldierHooks = createSoldierCombatHooks();
+  state.walkerTypes = walkerTypesOf(models?.figure);
+  state.figureSpeeds = Object.fromEntries(Object.entries(state.walkerTypes).map(([type, row]) => [type, row.speed]));
+  state.imageGroupBases = imageGroupBasesOf(groupBase);
   /* Scenario events of the save (records with named fields), the price table and the event and victory hooks. */
   state.scenarioEvents = sections.events ? decodeScenarioEvents(sections.events) : [];
   state.trade = createEventTrade(sections.resourcePrices);
@@ -394,6 +451,14 @@ export function attachHostConfig(state, { parsed, info, models }) {
   /* God effects of the curses and blessings that are ported (godEffects.js); the others stay no-ops. */
   state.godEffects = createGodEffects();
   state.city.festivalGod ??= state.city.festivalGodChoice ?? 0;
+  /* River entry and exit of the ships (scenario metadata; -1 means none) and the trade and ship services of the sea. */
+  if (info?.riverEntry) {
+    Object.assign(state.city, {
+      riverEntryX: info.riverEntry.x, riverEntryY: info.riverEntry.y,
+      riverExitX: info.riverExit.x, riverExitY: info.riverExit.y,
+    });
+  }
+  attachShipServices(state);
   Object.defineProperty(state, "raTempleComplex", {
     get() { return templeTypeIs(state, BuildingType.TempleComplexRa); },
     configurable: true,

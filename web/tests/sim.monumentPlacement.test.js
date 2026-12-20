@@ -5,10 +5,18 @@ import assert from "node:assert/strict";
 import {
   MonumentTerrain, PLACEMENT_BLOCKED_MASK, MONUMENT_BLOCKED_MASK, LIGHTHOUSE_PARTS, SUN_TEMPLE_PARTS, SUN_TEMPLE_STONE,
   monumentFootprint, checkMonumentSite, registerMonumentSite, isMonumentPlacementType,
+  SMALL_OBELISK_PARTS, LARGE_OBELISK_PARTS, OBELISK_BLOCKED_MASK, SMALL_OBELISK_STONE, LARGE_OBELISK_STONE,
+  monumentStockCovers, withdrawMonumentStone, oneObeliskAtATimeBlocks,
 } from "../js/sim/monumentPlacement.js";
+import {
+  PyramidStyle, PyramidFailure, pyramidPartCount, pyramidPieceOffset, pyramidStrip, pyramidSampleOffset,
+  pyramidPartLayout, pyramidBlockTotal, pyramidPreviewIsAllowed, registerPyramidSite,
+} from "../js/sim/pyramidPlacement.js";
+import { PYRAMID_PART_COUNTS, MASTABA_PART_COUNTS, PYRAMID_PIECE_OFFSETS, PYRAMID_PART_LAYOUTS } from "../js/sim/pyramidPlacementData.js";
+import { TERRAIN_ROAD } from "../js/sim/constructionRequirements.js";
 import { canPlace, placeBuilding } from "../js/sim/construction.js";
 import { checkPlacement } from "../js/sim/constructionRequirements.js";
-import { BuildingType } from "../js/sim/buildMenu.js";
+import { BuildingType, ResourceId } from "../js/sim/buildMenu.js";
 import { BuildingState } from "../js/sim/cityState.js";
 import { MonumentKind } from "../js/sim/monuments.js";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
@@ -40,7 +48,7 @@ function rockGrids() {
 function emptyState() {
   const buildings = [{ id: 0, state: BuildingState.Unused }];
   for (let id = 1; id < 20; id++) buildings.push({ id, state: BuildingState.Unused });
-  return { buildings, city: { treasury: 1000 }, currentCity: 1, monumentSites: [], onEvent: null };
+  return { buildings, city: { treasury: 1000, resourcesStored: [] }, currentCity: 1, monumentSites: [], onEvent: null };
 }
 
 test("terrain masks match the native placement masks", () => {
@@ -168,4 +176,124 @@ test("placeBuilding registers a sun temple site with the native stone", () => {
   assert.equal(state.monumentSites.length, 1);
   assert.equal(state.monumentSites[0].kind, MonumentKind.sunTemple);
   assert.equal(state.monumentSites[0].stoneNeeded, 220);
+});
+
+test("obelisk part tables are one square part each, sized 3 and 5 tiles", () => {
+  assert.deepEqual(SMALL_OBELISK_PARTS.map((p) => [p.dx, p.dy, p.size]), [[0, 0, 3]]);
+  assert.deepEqual(LARGE_OBELISK_PARTS.map((p) => [p.dx, p.dy, p.size]), [[0, 0, 5]]);
+  assert.equal(SMALL_OBELISK_STONE, 100);
+  assert.equal(LARGE_OBELISK_STONE, 200);
+  assert.equal(isMonumentPlacementType(BuildingType.SmallObelisk), true);
+  assert.equal(isMonumentPlacementType(BuildingType.LargeObelisk), true);
+  assert.equal(OBELISK_BLOCKED_MASK, (~(
+    MonumentTerrain.groundwater | MonumentTerrain.meadow | MonumentTerrain.wellAccess | MonumentTerrain.irrigated
+  )) >>> 0);
+});
+
+test("obelisk site refuses shrub and floodplain but allows meadow and groundwater", () => {
+  const grids = emptyGrids();
+  assert.equal(checkMonumentSite(grids, BuildingType.LargeObelisk, 10, 10).ok, true);
+  assert.equal(checkMonumentSite(grids, BuildingType.LargeObelisk, 2, 10).reason, "outside-map");
+  grids.terrain[gridIndex(12, 12)] = MonumentTerrain.shrub;
+  assert.equal(checkMonumentSite(grids, BuildingType.LargeObelisk, 10, 10).reason, "terrain");
+  grids.terrain[gridIndex(12, 12)] = MonumentTerrain.meadow | MonumentTerrain.groundwater;
+  assert.equal(checkMonumentSite(grids, BuildingType.LargeObelisk, 10, 10).ok, true);
+  grids.terrain[gridIndex(12, 12)] = 65536;
+  assert.equal(checkMonumentSite(grids, BuildingType.LargeObelisk, 10, 10).reason, "terrain");
+});
+
+test("placeBuilding writes the small obelisk footprint, charges the cost and makes no stone site", () => {
+  const grids = emptyGrids();
+  const state = emptyState();
+  state.city.resourcesStored[ResourceId.Granite] = 100;
+  const result = placeBuilding(grids, state, BuildingType.SmallObelisk, 20, 20, { [BuildingType.SmallObelisk]: { cost: 30 } });
+  assert.equal(result.ok, true);
+  assert.equal(state.buildings[result.id].size, 3);
+  assert.equal(grids.buildingIds[gridIndex(22, 22)], result.id);
+  assert.equal(grids.buildingIds[gridIndex(23, 23)], 0);
+  assert.equal(state.city.treasury, 970);
+  assert.equal(state.city.resourcesStored[ResourceId.Granite], 0);
+  assert.equal(state.monumentSites.length, 0);
+});
+
+test("obelisks need the granite stock and withdraw it at placement", () => {
+  const grids = emptyGrids();
+  const state = emptyState();
+  assert.equal(canPlace(grids, BuildingType.LargeObelisk, 20, 20, state).reason, "stone");
+  state.city.resourcesStored[ResourceId.Granite] = 199;
+  assert.equal(monumentStockCovers(state, BuildingType.LargeObelisk), false);
+  state.city.resourcesStored[ResourceId.Granite] = 200;
+  assert.equal(canPlace(grids, BuildingType.LargeObelisk, 20, 20, state).ok, true);
+  assert.equal(withdrawMonumentStone(state, BuildingType.LargeObelisk), 200);
+  assert.equal(state.city.resourcesStored[ResourceId.Granite], 0);
+  assert.equal(monumentStockCovers(null, BuildingType.LargeObelisk), true);
+  assert.equal(withdrawMonumentStone(state, BuildingType.Lighthouse), 0);
+});
+
+test("one obelisk at a time: a second obelisk waits until the first is finished", () => {
+  const grids = emptyGrids();
+  const state = emptyState();
+  state.city.resourcesStored[ResourceId.Granite] = 300;
+  const first = placeBuilding(grids, state, BuildingType.SmallObelisk, 20, 20, null);
+  assert.equal(first.ok, true);
+  assert.equal(oneObeliskAtATimeBlocks(state, BuildingType.LargeObelisk), true);
+  const second = placeBuilding(grids, state, BuildingType.LargeObelisk, 60, 60, null);
+  assert.equal(second.ok, false);
+  assert.equal(second.reason, "one-obelisk");
+  assert.equal(state.city.resourcesStored[ResourceId.Granite], 200);
+  assert.equal(oneObeliskAtATimeBlocks(state, BuildingType.Lighthouse), false);
+  state.completedMonuments = [first.id];
+  assert.equal(oneObeliskAtATimeBlocks(state, BuildingType.LargeObelisk), false);
+  assert.equal(placeBuilding(grids, state, BuildingType.LargeObelisk, 60, 60, null).ok, true);
+  const other = emptyState();
+  other.buildings[1] = { id: 1, state: BuildingState.InUse, player: 2, buildingType: BuildingType.SmallObelisk };
+  assert.equal(oneObeliskAtATimeBlocks(other, BuildingType.SmallObelisk), false);
+});
+
+test("pyramid and mastaba tables match the native counts, offsets, layouts and totals", () => {
+  assert.deepEqual(PYRAMID_PART_COUNTS, [16, 36, 64, 100, 144]);
+  assert.deepEqual(MASTABA_PART_COUNTS, [10, 21, 36]);
+  assert.equal(pyramidPartCount(PyramidStyle.pyramid, 4), 144);
+  assert.equal(pyramidPartCount(PyramidStyle.mastaba, 2), 36);
+  assert.equal(PYRAMID_PIECE_OFFSETS.length, 144);
+  assert.equal(pyramidPieceOffset(PyramidStyle.pyramid, 1), 2);
+  assert.deepEqual(pyramidStrip(PyramidStyle.pyramid, 4), { count: 24, offset: 3182 });
+  assert.deepEqual(pyramidStrip(PyramidStyle.mastaba, 0), { count: 4, offset: 1366 });
+  assert.equal(pyramidSampleOffset(1, 1), -1);
+  assert.equal(pyramidBlockTotal(PyramidStyle.pyramid, 4), 3048);
+  assert.equal(pyramidBlockTotal(PyramidStyle.stepped, 0), 120);
+  assert.equal(pyramidBlockTotal(PyramidStyle.mastaba, 2), 373);
+  assert.equal(pyramidBlockTotal(0, 0), 0);
+  assert.deepEqual(pyramidPartLayout(PyramidStyle.pyramid, 0, 0), { kind: 0, layers: 1 });
+  assert.deepEqual(pyramidPartLayout(PyramidStyle.pyramid, 0, 1), { kind: 3, layers: 1 });
+  assert.equal(PYRAMID_PART_LAYOUTS[4].length, 144);
+  assert.equal(pyramidPartLayout(PyramidStyle.pyramid, 0, 144), null);
+});
+
+test("pyramid preview passes on clear land and reports sample, strip and outside failures", () => {
+  const grids = emptyGrids();
+  const spec = { style: PyramidStyle.pyramid, size: 0, orientation: 0, sampleCount: 4 };
+  assert.deepEqual(pyramidPreviewIsAllowed(grids, 100, 100, spec), { ok: true, failureFlags: 0, outside: false });
+  const center = gridIndex(100, 100);
+  grids.terrain[center] = MonumentTerrain.building;
+  assert.equal(pyramidPreviewIsAllowed(grids, 100, 100, spec).failureFlags, PyramidFailure.sample);
+  grids.terrain[center] = 0;
+  const stripTile = center + pyramidStrip(PyramidStyle.pyramid, 0).offset;
+  grids.terrain[stripTile] = MonumentTerrain.rock;
+  assert.deepEqual(pyramidPreviewIsAllowed(grids, 100, 100, spec), { ok: false, failureFlags: PyramidFailure.strip, outside: false });
+  grids.terrain[stripTile] = TERRAIN_ROAD;
+  assert.equal(pyramidPreviewIsAllowed(grids, 100, 100, spec).ok, true);
+  assert.deepEqual(pyramidPreviewIsAllowed(grids, 2, 100, spec), { ok: false, failureFlags: 0, outside: true });
+});
+
+test("pyramids and mastabas register a site with their block total", () => {
+  const state = { monumentSites: [] };
+  const pyramid = registerPyramidSite(state, 5, { style: PyramidStyle.pyramid, size: 0 });
+  assert.equal(pyramid.kind, MonumentKind.pyramid);
+  assert.equal(pyramid.stoneNeeded, 216);
+  const mastaba = registerPyramidSite(state, 6, { style: PyramidStyle.mastaba, size: 0 });
+  assert.equal(mastaba.kind, MonumentKind.mastaba);
+  assert.equal(mastaba.stoneNeeded, 55);
+  assert.equal(registerPyramidSite(state, 7, { style: 0, size: 0 }), null);
+  assert.equal(state.monumentSites.length, 2);
 });

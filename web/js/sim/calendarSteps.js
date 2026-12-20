@@ -8,6 +8,7 @@
  * upgrade); both default to false.
  */
 import { BuildingState, BUILDING_CAPACITY } from "./cityState.js";
+import { createCrtRandom, crtRandomNext } from "./random.js";
 
 /** Crime risk bounds of a house (PopulationUpdateHouseCrimeRisk clamp). */
 const CRIME_RISK_MIN = 0;
@@ -109,4 +110,18 @@ export function recordPopulationHistory(state) {
 export function requestYearlyPopulationUpdate(state) {
   state.city.yearlyUpdateRequested = 1;
   calculateHousePopulationTypes(state, highestBuildingIdOf(state));
+}
+
+/** Mask of the fire spread direction: eight neighbours (BuildingMaintenanceUpdateFireDirection). */
+const FIRE_DIRECTION_MASK = 7;
+
+/**
+ * Fire spread direction of the year (DayStepFireDirection, BuildingMaintenanceUpdateFireDirection): one CRT roll
+ * masked to eight directions. The fire step reads it as state.spreadDirection.
+ * @param {Object} state city state; state.crtRandom holds the CRT rand state (created from state.crtSeed when absent)
+ * @returns {void}
+ */
+export function updateFireDirection(state) {
+  state.crtRandom ??= createCrtRandom(state.crtSeed ?? 0);
+  state.spreadDirection = crtRandomNext(state.crtRandom) & FIRE_DIRECTION_MASK;
 }

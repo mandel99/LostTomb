@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { stepLifecycle } from "../js/sim/lifecycle.js";
-import { groundImage, rubbleImage, GRASS_GROUP, MEADOW_GROUP, RUBBLE_GROUP } from "../js/sim/groundImages.js";
+import { groundImage, rubbleImage, RUBBLE_GROUP } from "../js/sim/groundImages.js";
+import { EMPTY_GROUND_GROUP, EMPTY_GROUND_GROUP_FLAGGED } from "../js/sim/surfaceImages.js";
 import { clearLandArea } from "../js/sim/construction.js";
 import { BuildingState } from "../js/sim/cityState.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
@@ -10,7 +11,6 @@ import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
 
 const CELLS = MAP_SIDE * MAP_SIDE;
 const TERRAIN_BUILDING = 8;
-const TERRAIN_MEADOW = 2048;
 const LIBRARY_FIRST = 5000;
 const LIBRARY_COUNT = 1000;
 
@@ -82,7 +82,8 @@ test("a player-deleted building loses its tiles to the grass ground image and it
   assert.equal(state.grids.buildingIds[index], 0);
   assert.equal(state.grids.terrain[index] & TERRAIN_BUILDING, 0);
   assert.equal(state.grids.edges[index], 0);
-  assert.equal(state.grids.images[index], expectedGroup(GRASS_GROUP) + (5 & 7));
+  // The building footprint byte has bit 32 set, so the flagged empty-ground group applies.
+  assert.equal(state.grids.images[index], expectedGroup(EMPTY_GROUND_GROUP_FLAGGED) + (5 & 7));
 });
 
 test("a tile now owned by another record is left alone when a record is removed", () => {
@@ -124,14 +125,14 @@ test("freeing a record unlinks its neighbouring parts", () => {
   assert.equal(state.buildings[2].prevPartBuildingId, 0);
 });
 
-test("ground images use the grass group, the meadow group for meadow tiles, and the random byte", () => {
+test("ground images use the empty-ground group chosen by footprint bit 32, and the random byte", () => {
   const grids = emptyGrids();
   const context = syntheticContext();
-  assert.equal(groundImage(grids, 3, 3, context), expectedGroup(GRASS_GROUP) + 5);
+  assert.equal(groundImage(grids, 3, 3, context), expectedGroup(EMPTY_GROUND_GROUP) + 5);
   grids.random[gridIndex(3, 3)] = 14;
-  assert.equal(groundImage(grids, 3, 3, context), expectedGroup(GRASS_GROUP) + 6);
-  grids.terrain[gridIndex(3, 3)] = TERRAIN_MEADOW;
-  assert.equal(groundImage(grids, 3, 3, context), expectedGroup(MEADOW_GROUP) + 6);
+  assert.equal(groundImage(grids, 3, 3, context), expectedGroup(EMPTY_GROUND_GROUP) + 6);
+  grids.footprints[gridIndex(3, 3)] = 32;
+  assert.equal(groundImage(grids, 3, 3, context), expectedGroup(EMPTY_GROUND_GROUP_FLAGGED) + 6);
 });
 
 test("without loaded images the ground and rubble images are 0", () => {
@@ -158,5 +159,5 @@ test("clearing land with the ground provider gives cleared tiles the grass image
   clearLandArea(grids, state, 30, 30, 30, 30, {
     models: {}, groundImage: (g, x, y) => groundImage(g, x, y, context),
   });
-  assert.equal(grids.images[gridIndex(30, 30)], expectedGroup(GRASS_GROUP) + 5);
+  assert.equal(grids.images[gridIndex(30, 30)], expectedGroup(EMPTY_GROUND_GROUP) + 5);
 });

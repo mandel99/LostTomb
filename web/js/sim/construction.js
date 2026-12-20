@@ -15,7 +15,10 @@ import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { roadImage } from "./buildingImages.js";
 import { buildingSize } from "./buildingSizes.js";
 import { checkPlacement } from "./constructionRequirements.js";
-import { isMonumentPlacementType, checkMonumentSite, monumentFootprint, registerMonumentSite } from "./monumentPlacement.js";
+import {
+  isMonumentPlacementType, checkMonumentSite, monumentFootprint, registerMonumentSite, monumentStockCovers,
+  withdrawMonumentStone, oneObeliskAtATimeBlocks,
+} from "./monumentPlacement.js";
 export { buildingSize };
 
 /** Tiles kept clear at each map edge; native MapEmptyRectangleFits and MapGridSizeReachesOutside use 3. */
@@ -107,6 +110,8 @@ export const PlacementReason = Object.freeze({
   outOfCredit: "out-of-credit",
   noFreeRecord: "no-free-record",
   requirement: "requirement",
+  oneObelisk: "one-obelisk",
+  stone: "stone",
 });
 
 
@@ -166,8 +171,11 @@ function checkFootprint(grids, size, x, y) {
  */
 export function canPlace(grids, type, x, y, state = null, models = null) {
   if (isMonumentPlacementType(type)) {
+    if (oneObeliskAtATimeBlocks(state, type)) return { ok: false, reason: PlacementReason.oneObelisk, warning: null };
     const site = checkMonumentSite(grids, type, x, y);
-    return { ok: site.ok, reason: site.reason, warning: null };
+    if (!site.ok) return { ok: false, reason: site.reason, warning: null };
+    if (!monumentStockCovers(state, type)) return { ok: false, reason: PlacementReason.stone, warning: null };
+    return { ok: true, reason: null, warning: null };
   }
   const size = buildingSize(type);
   if (size === 0) return { ok: false, reason: PlacementReason.unsupported, warning: null };
@@ -207,6 +215,7 @@ export function placeBuilding(grids, state, type, x, y, models) {
 
   city.treasury -= cost;
   state.onEvent?.("treasuryChanged", { treasury: city.treasury });
+  withdrawMonumentStone(state, type);
 
   Object.assign(record, {
     state: BuildingState.InUse,

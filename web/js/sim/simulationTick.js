@@ -50,7 +50,10 @@ import * as cityPhasesB from "./cityPhasesB.js";
 import { runEarthquakeSteps, runScenarioEvents } from "./events.js";
 import { checkCityVictory as runVictoryCheck } from "./victory.js";
 import { festivalMonthlyUpdate } from "./gods.js";
-import { recordPopulationHistory, requestYearlyPopulationUpdate, updateHouseCrimeRisk } from "./calendarSteps.js";
+import {
+  recordPopulationHistory, requestYearlyPopulationUpdate, updateFireDirection, updateHouseCrimeRisk,
+} from "./calendarSteps.js";
+import { stepDebtBailout as runDebtBailout, stepDebtPenalty, payYearlyTribute } from "./debtSteps.js";
 import { stepEnemyCompanies } from "./military/armyUpdate.js";
 import { WALKER_UPDATES as SOLDIER_UPDATES } from "./military/soldiers.js";
 
@@ -102,8 +105,8 @@ function checkCityVictory(state) { runVictoryCheck(state); }
 function stepGodsMood(state) { cityPhases.stepGodsMood(state); }
 /** TODO: port TickStepExportKeep (phase 2). */
 function stepExportKeep(state) { void state; }
-/** TODO: port TickStepDebtBailout (game/city/DebtBailout.c, phase 4). */
-function stepDebtBailout(state) { void state; }
+/** TickStepDebtBailout (phase 4): bailout and debt warning (debtSteps.js; DebtBailout.c). */
+function stepDebtBailout(state) { runDebtBailout(state); }
 /** TickStepArmies / ArmyUpdateAll (phases 5 and 29): the enemy companies only; player legions are not ported (military/armyUpdate.js). */
 function stepArmies(state, second) { void second; stepEnemyCompanies(state); }
 /** TODO: port TickStepRoadNetworks (phase 7). */
@@ -304,14 +307,24 @@ function monthlyBlockBeforeMonth(state) {
   if (state.rng) updateDisease(state);
   runHouseFoodStep(state);
 }
-/** Monthly scenario event pass (EventsMonthTick; events.js). DayStepLocusts through DayStepTombMaterials are still TODO. */
-function monthlyBlockAfterMonth(state) { runScenarioEvents(state); }
+/**
+ * Monthly debt penalty (DayStepDebt, debtSteps.js), then the monthly scenario event pass (EventsMonthTick;
+ * events.js). DayStepLocusts through DayStepTombMaterials are still TODO.
+ */
+function monthlyBlockAfterMonth(state) {
+  stepDebtPenalty(state);
+  runScenarioEvents(state);
+}
 /**
  * Yearly trade reset (YearlyTrade, trade.js) and yearly house population request (DayStepYearHousePopulation,
  * calendarSteps.js). The other yearly steps are still TODO.
  * @param {Object} state city state
  */
-function yearlyTail(state) { yearlyTrade(state); requestYearlyPopulationUpdate(state); }
+function yearlyTail(state) {
+  yearlyTrade(state);
+  requestYearlyPopulationUpdate(state);
+  updateFireDirection(state);
+}
 /**
  * Monthly population history (DayStepPopulationHistory, calendarSteps.js). DayStepFestivals and the autosave hook
  * are still TODO.
@@ -345,6 +358,7 @@ function monthlyInterest(state) {
  */
 function yearlyFinance(state) {
   rolloverYearlyFinance(state);
+  payYearlyTribute(state);
 }
 
 /**

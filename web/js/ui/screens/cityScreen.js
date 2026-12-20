@@ -17,6 +17,7 @@ import { buildingImage } from "../../sim/buildingImages.js";
 import { groundImage } from "../../sim/groundImages.js";
 import { refreshRotatedImages } from "../../sim/rotationImages.js";
 import { attachHostConfig } from "../../sim/hostConfig.js";
+import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { handleOutcome } from "../outcomeFlow.js";
 import { isTickDue } from "../../sim/speed.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo, serializeSaveGame } from "../../assets/saveFile.js";
@@ -207,7 +208,10 @@ export const cityScreen = {
       else openTerrainInfo(context, { state, info, parsed }, tile, placement);
     };
     // Scenario, model and building tables that the daily, monthly and yearly city steps read.
-    attachHostConfig(state, { parsed, info, models: context.models });
+    attachHostConfig(state, {
+      parsed, info, models: context.models,
+      groupBase: (group) => groupRuntimeId(context, group),
+    });
     context.state = state;
     const controller = new AbortController();
     this.controller = controller;

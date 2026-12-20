@@ -5,12 +5,15 @@
  * game/monuments/ComplexMonumentTables.c and the sun temple part table of game/monuments/SunTempleParts.c with
  * its site rule (game/building/ConstructionSiteChecks.c SunTempleCanPlace and SiteArea). Native callers keep the
  * same tile order: parts in table order, rows then columns inside each square part.
+ * The small and large obelisks (native ConstructionCommit obelisk case: one square part of 3 or 5 tiles, the
+ * floodplain-free terrain mask, and the granite withdrawn once at placement, which is no site stone).
+ * The granite stock check and withdrawal and the one-obelisk-at-a-time rule (native ObeliskFirstUnfinished) are here.
+ * Pyramids and mastabas are in pyramidPlacement.js (preview, tables, site registration).
  * Not ported yet: the mausoleum (its part table is re-described per orientation by game/monuments/MausoleumProjection.c),
- * the other monument families (Abu Simbel, Caesareum, Alexandria library, royal tombs, pyramids and mastabas with
- * the words of game/monuments/PyramidPlacementTables.c, obelisks, sphinx and temple complexes), their orientation
- * handling, and the stone of the families whose native cost is not a single amount.
+ * the other monument families (Abu Simbel, Caesareum, Alexandria library, royal tombs), and the sphinx and temple complexes.
  */
-import { BuildingType } from "./buildMenu.js";
+import { BuildingType, ResourceId } from "./buildMenu.js";
+import { BuildingState } from "./cityState.js";
 import { MonumentKind, createMonumentSite } from "./monuments.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 
@@ -97,6 +100,44 @@ export const SUN_TEMPLE_PARTS = Object.freeze([
 ]);
 
 /**
+ * Builds one frozen square part of a monument part table, anchored at its top-left tile (native footprint of
+ * MapEmptyRectangleFits, which starts at the anchor tile).
+ * @param {number} size side of the square in tiles
+ * @returns {Readonly<{dx: number, dy: number, size: number, kind: number}>} the part record at the anchor
+ */
+function squarePart(size) {
+  return Object.freeze({ dx: 0, dy: 0, size, kind: 0 });
+}
+
+/** Small obelisk part table (native footprint 3 tiles): one square part. */
+export const SMALL_OBELISK_PARTS = Object.freeze([squarePart(3)]);
+
+/** Large obelisk part table (native footprint 5 tiles): one square part. */
+export const LARGE_OBELISK_PARTS = Object.freeze([squarePart(5)]);
+
+/**
+ * Terrain bits that block an obelisk tile: every bit except groundwater, meadow, well access and irrigation, so
+ * shrub, the floodplain bit and the monument site bit block too (the native mask with allowFloodplain off). Written
+ * in decimal, as the rest of this module.
+ */
+export const OBELISK_BLOCKED_MASK = 4278179711;
+
+/** Granite the small obelisk withdraws at placement: 100 blocks (native amount 10000, 100 units per block). */
+export const SMALL_OBELISK_STONE = 100;
+
+/** Granite the large obelisk withdraws at placement: 200 blocks (native amount 20000, 100 units per block). */
+export const LARGE_OBELISK_STONE = 200;
+
+/**
+ * Tells whether one tile of an obelisk is free (native MapEmptyRectangleFits with the obelisk mask, floodplain off).
+ * @param {number} terrain terrain word of the tile
+ * @returns {boolean} true when no obelisk-blocking bit is set
+ */
+export function obeliskTileIsFree(terrain) {
+  return (terrain & OBELISK_BLOCKED_MASK) === 0;
+}
+
+/**
  * Tells whether one tile of a monument site is free of the monument blocking bits (native SiteArea, used by the
  * sun temple and the mausoleum: TerrainMaskMonumentBlocked, which lets trees through).
  * @param {number} terrain terrain word of the tile
@@ -142,6 +183,18 @@ const MONUMENT_DEFINITIONS = Object.freeze({
     parts: SUN_TEMPLE_PARTS,
     tileTest: monumentSiteTileIsFree,
     stoneNeeded: SUN_TEMPLE_STONE,
+  }),
+  [BuildingType.SmallObelisk]: Object.freeze({
+    kind: MonumentKind.obelisk,
+    parts: SMALL_OBELISK_PARTS,
+    tileTest: obeliskTileIsFree,
+    stoneWithdrawn: SMALL_OBELISK_STONE,
+  }),
+  [BuildingType.LargeObelisk]: Object.freeze({
+    kind: MonumentKind.obelisk,
+    parts: LARGE_OBELISK_PARTS,
+    tileTest: obeliskTileIsFree,
+    stoneWithdrawn: LARGE_OBELISK_STONE,
   }),
 });
 
@@ -230,4 +283,47 @@ export function registerMonumentSite(state, type, buildingId, models = null) {
   state.monumentSites ??= [];
   state.monumentSites.push(site);
   return site;
+}
+
+/**
+ * Tells whether the city's granite stock covers the granite a monument withdraws at placement (native ConstructionCommit
+ * obelisk case: stored granite below the amount refuses the placement). Monuments without a withdrawal always pass.
+ * @param {Object | null} state city state with city.resourcesStored, or null to skip the check
+ * @param {number} type BuildingType value of a monument
+ * @returns {boolean} true when the stock covers the withdrawal or none is withdrawn
+ */
+export function monumentStockCovers(state, type) {
+  const amount = monumentDefinition(type)?.stoneWithdrawn ?? 0;
+  if (!(amount > 0) || !state?.city) return true;
+  return (state.city.resourcesStored?.[ResourceId.Granite] ?? 0) >= amount;
+}
+
+/**
+ * Withdraws the granite of a monument at placement (native WithdrawCity of Granite, the web keeps one city stock, so the
+ * amount is taken from city.resourcesStored directly).
+ * @param {Object} state city state with city.resourcesStored
+ * @param {number} type BuildingType value of a monument
+ * @returns {number} the granite withdrawn, 0 when the monument withdraws none
+ */
+export function withdrawMonumentStone(state, type) {
+  const amount = monumentDefinition(type)?.stoneWithdrawn ?? 0;
+  if (!(amount > 0) || !state?.city) return 0;
+  state.city.resourcesStored[ResourceId.Granite] -= amount;
+  return amount;
+}
+
+/**
+ * Tells whether placing an obelisk is refused by the one-obelisk-at-a-time rule (native ObeliskFirstUnfinished: the
+ * current city already has an obelisk in use that is not finished). The web has no obelisk work phase yet, so an
+ * obelisk counts as finished only when its building id is in state.completedMonuments.
+ * @param {Object | null} state city state with buildings and currentCity, or null to skip the rule
+ * @param {number} type BuildingType value of the building to place
+ * @returns {boolean} true when another obelisk of the current city is still unfinished
+ */
+export function oneObeliskAtATimeBlocks(state, type) {
+  if (!state || monumentDefinition(type)?.kind !== MonumentKind.obelisk) return false;
+  const finished = new Set(state.completedMonuments ?? []);
+  return (state.buildings ?? []).some((b, i) => i > 0 && b.state === BuildingState.InUse &&
+    b.player === state.currentCity && monumentDefinition(b.buildingType)?.kind === MonumentKind.obelisk &&
+    !finished.has(b.id ?? i));
 }

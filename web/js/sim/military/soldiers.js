@@ -37,6 +37,7 @@ const WALKER_ACTION_FIGHTING = 5;
 /** Soldier action states (game/walker/WalkerMotionIds.h SoldierAction). */
 export const SoldierAction = Object.freeze({
   retreating: 3,
+  moppingUp: 14,
   atRest: 8,
   returningToRest: 9,
   dismissed: 10,

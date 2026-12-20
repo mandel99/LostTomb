@@ -377,6 +377,16 @@ export const WalkerField = Object.freeze({
   /** Cart offset pair: cartOffsetX and cartOffsetY (signed bytes). */
   cartOffset: { offset: 108, type: ValueType.I8, count: 2 },
   cartImageId: { offset: 384, type: ValueType.I32 },
+  /* Melee fields (walker/WalkerRecord.h; the offsets are asserted in the native SoldierTickLive.c and SpearLive.c). */
+  actionStateBeforeWait: { offset: 16, type: ValueType.U8 },
+  attackDirection: { offset: 19, type: ValueType.U8 },
+  damage: { offset: 29, type: ValueType.U8 },
+  formationIndex: { offset: 96, type: ValueType.I16 },
+  combatDelay: { offset: 106, type: ValueType.U8 },
+  attackerCount: { offset: 139, type: ValueType.U8 },
+  firstAttackerId: { offset: 140, type: ValueType.I16 },
+  secondAttackerId: { offset: 142, type: ValueType.I16 },
+  opponentId: { offset: 144, type: ValueType.I16 },
 });
 
 /**

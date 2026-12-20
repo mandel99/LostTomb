@@ -1,0 +1,137 @@
+// Tests for the water routing of the sea ships (js/sim/shipRouting.js): the water route search, the step along it,
+// the ship hooks that claim a dock and sail back to the river exit, and the river entry read from the scenario.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  findWaterRoute, stepShipOnWater, createShipHooks, attachShipServices, TERRAIN_WATER,
+} from "../js/sim/shipRouting.js";
+import { updateTradeShip, TRADE_SHIP_TYPE, TradeShipAction } from "../js/sim/walkerTypes/tradeShips.js";
+import { WalkerState, BuildingState } from "../js/sim/cityState.js";
+import { BuildingType } from "../js/sim/buildMenu.js";
+import { WalkerDirection } from "../js/sim/walkers.js";
+import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
+import { TRADE_HOOKS } from "../js/sim/trade.js";
+
+/** Row of the water channel in the fixture. */
+const CHANNEL_Y = 5;
+/** First and last column of the water channel. */
+const CHANNEL_FIRST_X = 0;
+const CHANNEL_LAST_X = 12;
+
+/**
+ * Builds a terrain grid with a straight water channel along one row.
+ * @returns {{terrain: Uint32Array}} grids with the channel flagged as water
+ */
+function makeChannelGrids() {
+  const terrain = new Uint32Array(MAP_SIDE * MAP_SIDE);
+  for (let x = CHANNEL_FIRST_X; x <= CHANNEL_LAST_X; x += 1) terrain[gridIndex(x, CHANNEL_Y)] = TERRAIN_WATER;
+  return { terrain };
+}
+
+/**
+ * Builds a city state with the channel, a river entry at the west end, a river exit next to it and one dock on the
+ * north bank of the channel.
+ * @returns {Object} city state with grids, buildings and walkers
+ */
+function makeHarbour() {
+  return {
+    grids: makeChannelGrids(),
+    city: { riverEntryX: CHANNEL_FIRST_X, riverEntryY: CHANNEL_Y, riverExitX: CHANNEL_FIRST_X + 1, riverExitY: CHANNEL_Y },
+    buildings: [null, { id: 1, state: BuildingState.InUse, buildingType: BuildingType.Dock, x: 6, y: 3, size: 2, boatWalkerId: 0, numWorkers: 0 }],
+    walkers: [null],
+  };
+}
+
+/**
+ * Builds a ship walker record at the river entry, waiting to look for a dock.
+ * @param {Object} fields overrides of the record
+ * @returns {Object} ship walker record
+ */
+function makeShip(fields = {}) {
+  return {
+    id: 1, type: TRADE_SHIP_TYPE, state: WalkerState.Alive, actionState: TradeShipAction.waiting, waitTicks: 21,
+    animationFrame: 0, direction: 0, previousDirection: 0, x: CHANNEL_FIRST_X, y: CHANNEL_Y,
+    destinationX: CHANNEL_FIRST_X, destinationY: CHANNEL_Y, entertainmentBuildingId: 0, tradeResource: 0,
+    tradeCityId: 1, ...fields,
+  };
+}
+
+test("the water route runs along the channel and fails across land", () => {
+  const grids = makeChannelGrids();
+  const route = findWaterRoute(grids, CHANNEL_FIRST_X, CHANNEL_Y, 4, CHANNEL_Y);
+  assert.equal(route.length, 4);
+  assert.equal(route[route.length - 1], gridIndex(4, CHANNEL_Y));
+  assert.equal(findWaterRoute(grids, CHANNEL_FIRST_X, CHANNEL_Y, 4, 0), null);
+});
+
+test("a ship steps one tile per call facing east and arrives at its destination", () => {
+  const state = makeHarbour();
+  const ship = makeShip({ destinationX: 2, destinationY: CHANNEL_Y });
+  assert.equal(stepShipOnWater(state, ship), WalkerDirection.right);
+  assert.equal(ship.x, 1);
+  assert.equal(stepShipOnWater(state, ship), WalkerDirection.right);
+  assert.equal(stepShipOnWater(state, ship), WalkerDirection.arrived);
+  assert.equal(ship.x, 2);
+});
+
+test("a ship with no water route to its destination is lost", () => {
+  const state = makeHarbour();
+  const ship = makeShip({ destinationX: 4, destinationY: 0 });
+  assert.equal(stepShipOnWater(state, ship), WalkerDirection.lost);
+});
+
+test("the dock claim picks a dock with a sea tile beside it, once per trip", () => {
+  const state = makeHarbour();
+  const hooks = createShipHooks();
+  const ship = makeShip();
+  assert.equal(hooks.claimDock(state, ship), 1);
+  assert.equal(state.buildings[1].boatWalkerId, ship.id);
+  assert.deepEqual(hooks.dockPoint(state, 1), { x: 5, y: CHANNEL_Y });
+  assert.equal(hooks.dockSlot(state, 1), 0);
+  assert.equal(hooks.claimDock(state, ship), 0);
+});
+
+test("a ship sails from the river entry to the dock and back to the river exit", () => {
+  const sold = [];
+  const state = makeHarbour();
+  state.tradeHooks = {
+    ...TRADE_HOOKS,
+    yardSearch: () => 0,
+    recordSold: (_s, _w, resource) => sold.push(resource),
+  };
+  state.shipHooks = createShipHooks();
+  const ship = makeShip();
+  state.walkers.push(ship);
+  let reachedDock = false;
+  let leftDock = false;
+  for (let tick = 0; tick < 400 && ship.state !== WalkerState.Dead; tick += 1) {
+    updateTradeShip(state, ship);
+    if (ship.actionState === TradeShipAction.docked) reachedDock = true;
+    if (reachedDock && ship.actionState === TradeShipAction.leaving) leftDock = true;
+  }
+  assert.ok(reachedDock, "the ship reached the dock");
+  assert.ok(leftDock, "the ship cast off from the dock");
+  assert.equal(ship.state, WalkerState.Dead, "the ship reached the river exit and left the map");
+  assert.equal(state.buildings[1].boatWalkerId, 0, "the dock was freed");
+});
+
+test("attachShipServices keeps hooks that are already set", () => {
+  const custom = { yardSearch: () => 7 };
+  const state = attachShipServices({ tradeHooks: custom });
+  assert.equal(state.tradeHooks, custom);
+  assert.equal(typeof state.shipHooks.claimDock, "function");
+  assert.equal(typeof state.shipHooks.step, "function");
+});
+
+test("the water route goes around land and takes no diagonal shortcut", () => {
+  const grids = makeChannelGrids();
+  grids.terrain[gridIndex(2, CHANNEL_Y)] = 0;
+  for (const x of [1, 2, 3]) grids.terrain[gridIndex(x, CHANNEL_Y + 1)] = TERRAIN_WATER;
+  const route = findWaterRoute(grids, 1, CHANNEL_Y, 3, CHANNEL_Y);
+  assert.deepEqual(route, [gridIndex(1, CHANNEL_Y + 1), gridIndex(2, CHANNEL_Y + 1), gridIndex(3, CHANNEL_Y + 1),
+    gridIndex(3, CHANNEL_Y)]);
+});
+
+test("a water route to the start tile itself is empty", () => {
+  assert.deepEqual(findWaterRoute(makeChannelGrids(), CHANNEL_FIRST_X, CHANNEL_Y, CHANNEL_FIRST_X, CHANNEL_Y), []);
+});

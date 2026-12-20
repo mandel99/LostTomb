@@ -5,11 +5,14 @@
  * The images grid stores one runtime image id per tile, chosen for the orientation that was current when the
  * tile was placed. Turning the view changes the variant of roads and of the half-turn buildings, so the grid
  * is rewritten for the new orientation here. Houses keep their evolved images (houseEvolve owns them).
+ * The surface passes run first, in the native MapRefreshAllTiles order: rocks, empty ground, then dunes
+ * (surfaceImages.js), so no rock or dune tile keeps an image from the previous orientation.
  */
 import { BuildingType } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { buildingImage, roadImage } from "./buildingImages.js";
+import { refreshDuneImages, refreshEmptyGround, refreshRockImages } from "./surfaceImages.js";
 
 /** Terrain bits of a road and of a submerged road (the native road flags; see construction.js). */
 const TERRAIN_ROAD = 64;
@@ -27,6 +30,7 @@ function isHouseType(type) {
 /**
  * Rewrites the images grid of the roads and the non-house buildings for a surface orientation, so that the
  * sprites follow the turned view. Building images are written on every footprint tile, as placeBuilding does.
+ * Surface passes are redrawn first, so no tile keeps an image from the previous orientation.
  * @param {object} context game context with imageTags and runtimeImages
  * @param {{buildings: Array}} state city state holding the building records
  * @param {{images: Uint8Array | Uint32Array, buildingIds: Uint16Array, terrain: Uint32Array, footprints: Uint8Array, random: Uint8Array}} grids the city grids (the map renderer)
@@ -34,6 +38,9 @@ function isHouseType(type) {
  * @returns {void}
  */
 export function refreshRotatedImages(context, state, grids, orientation) {
+  refreshRockImages(grids, context, orientation);
+  refreshEmptyGround(grids, context);
+  refreshDuneImages(grids, context, orientation);
   for (const building of state.buildings) {
     if (!building || building.state !== BuildingState.InUse || isHouseType(building.buildingType)) continue;
     const anchor = gridIndex(building.x, building.y);

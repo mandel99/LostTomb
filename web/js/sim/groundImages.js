@@ -1,25 +1,16 @@
 /**
- * Ground images of the web port: the plain grass and meadow tile images that cleared land and demolished
- * buildings receive, and the rubble image of a burning ruin tile (native MapPropertyInitAlternateTerrain,
- * the meadow group of the overlay tiles, and RubbleImage in the fire code).
+ * Ground images of the web port: the empty-ground image that cleared land and demolished buildings receive (the
+ * surface pass of surfaceImages.js, native MapRefreshEmptyRegion), and the rubble image of a burning ruin tile
+ * (native RubbleImage).
  *
- * The ground variant comes from the grid's per-tile random byte (grids.random); its low three bits pick one
- * of eight grass images, and the low two bits of the building's tile pick one of four rubble images.
+ * The rubble variant comes from the low two bits of the random byte at the building's anchor tile.
  */
 import { gridIndex } from "../render/cityGeometry.js";
 import { groupRuntimeId } from "./buildingImages.js";
-
-/** Native sprite group of the grass ground images (spriteTags 500, the base of MapPropertyInitAlternateTerrain). */
-export const GRASS_GROUP = 500;
-
-/** Native sprite group of the meadow ground images (GroupMeadow in the overlay tiles). */
-export const MEADOW_GROUP = 507;
+import { emptyGroundImage } from "./surfaceImages.js";
 
 /** Native sprite group of the rubble images (spriteTags 533, the base of RubbleImage). */
 export const RUBBLE_GROUP = 533;
-
-/** Terrain flag bit of a meadow tile (native TerrainFlagMeadow); meadow tiles take the meadow images. */
-const TERRAIN_MEADOW = 2048;
 
 /** Image offsets of the four rubble variants from the rubble group base (native RubbleImage). */
 const RUBBLE_OFFSETS = [0, 9, 18, 27];
@@ -36,20 +27,16 @@ function groupBase(context, group) {
 }
 
 /**
- * Returns the ground image of a tile for clear land and demolition: a meadow tile takes one of the meadow images,
- * every other tile one of the grass images, chosen by the tile's random byte.
- * @param {Object} grids grid object with terrain and random arrays
+ * Returns the ground image of a tile for clear land and demolition: the empty-ground image of the tile (see
+ * emptyGroundImage in surfaceImages.js), chosen by its footprint bit and its random byte.
+ * @param {Object} grids grid object with footprints, random and terrain arrays
  * @param {number} x tile column
  * @param {number} y tile row
  * @param {object | null} context game context with imageTags and runtimeImages; without it the result is 0
  * @returns {number} runtime image id, or 0 when the group is not loaded
  */
 export function groundImage(grids, x, y, context = null) {
-  const index = gridIndex(x, y);
-  const variant = (grids.random?.[index] ?? 0) & 7;
-  const group = (grids.terrain[index] & TERRAIN_MEADOW) !== 0 ? MEADOW_GROUP : GRASS_GROUP;
-  const base = groupBase(context, group);
-  return base === 0 ? 0 : base + variant;
+  return emptyGroundImage(grids, x, y, context);
 }
 
 /**

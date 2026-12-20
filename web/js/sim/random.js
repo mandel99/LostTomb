@@ -73,3 +73,42 @@ export function fillRandomPool(generator) {
   generator.poolIndex = 0;
   for (let item = 0; item < RANDOM_POOL_LENGTH; item++) advanceRandom(generator);
 }
+
+/** Multiplier of the C runtime rand generator (CrtRandomNext). */
+const CRT_MULTIPLIER = 214013;
+/** Increment of the C runtime rand generator (CrtRandomNext). */
+const CRT_INCREMENT = 2531011;
+/** Shift that exposes the high bits of the CRT seed (CrtRandomNext). */
+const CRT_OUTPUT_SHIFT = 16;
+/** Mask of the 15-bit CRT output (CrtRandomNext). */
+const CRT_OUTPUT_MASK = 32767;
+
+/**
+ * Creates the C runtime rand state (game/core/CrtRandom.c): a single 32-bit seed. The mission seeds it at start.
+ * @param {number} [seed=0] initial seed
+ * @returns {{seed: number}} the state
+ */
+export function createCrtRandom(seed = 0) {
+  return { seed: seed >>> 0 };
+}
+
+/**
+ * Reseeds the C runtime rand state (CrtRandomSeed).
+ * @param {{seed: number}} random the state
+ * @param {number} seed new seed
+ * @returns {void}
+ */
+export function crtRandomSeed(random, seed) {
+  random.seed = seed >>> 0;
+}
+
+/**
+ * Next 15-bit value of the C runtime rand generator (CrtRandomNext): seed = seed * 214013 + 2531011 (mod 2^32),
+ * then bits 16 to 30 of the seed.
+ * @param {{seed: number}} random the state, updated in place
+ * @returns {number} value from 0 to 32767
+ */
+export function crtRandomNext(random) {
+  random.seed = (Math.imul(random.seed, CRT_MULTIPLIER) + CRT_INCREMENT) >>> 0;
+  return (random.seed >>> CRT_OUTPUT_SHIFT) & CRT_OUTPUT_MASK;
+}
