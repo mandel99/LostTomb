@@ -6,11 +6,12 @@
  * Grids are a plain object { images, buildingIds, footprints, edges, terrain } of typed arrays, each
  * MAP_SIDE x MAP_SIDE, indexed by y * MAP_SIDE + x. Not ported yet: floodplain and meadow rules that need
  * per-tile flood data, the per-kind requirements (farms, wells, quarries, roads next to a building), the
- * clear-land tool, the wall and gatehouse strips, the venue plazas and the monument sites.
+ * canal and floodplain road images, the clear-land bridges and monuments, the wall and gatehouse strips, the venue plazas and the monument sites.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
+import { roadImage } from "./buildingImages.js";
 
 /** Tiles kept clear at each map edge; native MapEmptyRectangleFits and MapGridSizeReachesOutside use 3. */
 export const MAP_MARGIN = 3;
@@ -32,6 +33,53 @@ const TERRAIN_BUILDING = 8;
 
 /** Terrain flag bit of a road tile (native TerrainFlagRoad). */
 const TERRAIN_ROAD = 64;
+
+/** Terrain flag bit of a submerged road tile (native TerrainFlagSubmergedRoad). */
+const TERRAIN_SUBMERGED_ROAD = 134217728;
+
+/** Terrain flag bit of a canal tile (native TerrainFlagCanal). */
+const TERRAIN_CANAL = 256;
+
+/** Terrain flag bit of a water tile (native TerrainFlagWater); bridges are not ported, so such tiles are left alone. */
+const TERRAIN_WATER = 4;
+
+/** Terrain flag bit of a rock tile (native TerrainFlagRock); clear land leaves these alone. */
+const TERRAIN_ROCK = 2;
+
+/** Terrain flag bit of an elevation tile (native TerrainFlagElevation); clear land leaves these alone. */
+const TERRAIN_ELEVATION = 512;
+
+/** Terrain flag bit of a marshland tile (native TerrainFlagMarshland); clear land leaves these alone. */
+const TERRAIN_MARSHLAND = 262144;
+
+/** Terrain flag bit of a dune tile (native TerrainFlagDune); clear land leaves these alone. */
+const TERRAIN_DUNE = 33554432;
+
+/** Terrain flag bit of a monument floor (native TerrainFlagMonumentFloor); demolished as a building. */
+const TERRAIN_MONUMENT_FLOOR = 1073741824;
+
+/** Terrain bits that clear land does not remove: groundwater, meadow, well access, floodplain, irrigation, monument site. */
+const TERRAIN_NOT_CLEAR_BITS = 128 | 2048 | 8192 | 65536 | 16777216 | 268435456;
+
+/** Terrain bits kept when clear land removes a tile's content (native TerrainMaskKeptOnClear). */
+const TERRAIN_KEPT_ON_CLEAR = 512 | 1024 | 128 | 2048 | 8192 | 65536 | 262144 | 16777216 | 33554432;
+
+/** Footprint byte bits kept when a cleared tile is republished (native propertyFlags bits 4 to 6). */
+const FOOTPRINT_KEPT_ON_CLEAR = 112;
+
+/** Footprint byte bits kept when a demolished building's tiles are cleared (the top three bits). */
+const FOOTPRINT_KEPT_ON_DEMOLISH = 224;
+
+/** Building types that clear land never demolishes (native PreservedKind plus the protected forts, temples and pyramid). */
+const PROTECTED_DEMOLITION_TYPES = new Set([
+  BuildingType.BurningRuin, BuildingType.NativeHut, BuildingType.NativeMeeting, BuildingType.NativeCrops,
+  BuildingType.MortuaryTemple, BuildingType.Causeway, BuildingType.ValleyTemple, BuildingType.PyramidEntryTile,
+  BuildingType.Fort, BuildingType.FortGround, BuildingType.Pyramid,
+  BuildingType.TempleComplexOsiris, BuildingType.TempleComplexRa, BuildingType.TempleComplexPtah,
+  BuildingType.TempleComplexSeth, BuildingType.TempleComplexBast, BuildingType.SubmenuTempleComplexes,
+  BuildingType.TempleComplexGod5, BuildingType.TempleComplexGod6, BuildingType.TempleComplexGod7,
+  BuildingType.TempleComplexGod8, BuildingType.TempleComplexGod9,
+]);
 
 /**
  * Terrain bits that block an ordinary building (native MapEmptyRectangleFits with mask all bits). The
@@ -213,6 +261,30 @@ export function canPlaceRoadTile(grids, x, y) {
 }
 
 /**
+ * Recomputes the road images of the road tiles in a rectangle (native MapRefreshRoadRegion): each road tile
+ * gets its neighbour-based image and the draw flag. Tiles with a building or no road are left alone.
+ * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
+ * @param {object | null} context game context for the road image groups
+ * @param {number} left first column
+ * @param {number} top first row
+ * @param {number} right last column
+ * @param {number} bottom last row
+ * @returns {void}
+ */
+function refreshRoadRegion(grids, context, left, top, right, bottom) {
+  for (let y = Math.max(0, top); y <= Math.min(MAP_SIDE - 1, bottom); y++) {
+    for (let x = Math.max(0, left); x <= Math.min(MAP_SIDE - 1, right); x++) {
+      const index = gridIndex(x, y);
+      if ((grids.terrain[index] & (TERRAIN_ROAD | TERRAIN_SUBMERGED_ROAD)) === 0) continue;
+      if (grids.buildingIds[index] !== 0) continue;
+      const image = roadImage(context, grids, x, y);
+      if (image !== 0) grids.images[index] = image;
+      grids.edges[index] |= DRAW_TILE_FLAG;
+    }
+  }
+}
+
+/**
  * Lays a dragged road from (x0, y0) to (x1, y1) along an L-shaped route: first along the row to the end
  * column, then along that column to the end row. Tiles that cannot take a road are skipped, and the cost
  * is charged per laid tile. The native route search is not ported, so the shape of longer routes may differ.
@@ -223,9 +295,10 @@ export function canPlaceRoadTile(grids, x, y) {
  * @param {number} x1 end column
  * @param {number} y1 end row
  * @param {{[type: number]: {cost?: number}}} models building models by BuildingType
+ * @param {object | null} [context] game context with imageTags and runtimeImages; without it the road images stay 0
  * @returns {{laid: number, skipped: number, cost: number}} counts of laid and skipped tiles and the charge
  */
-export function placeRoadLine(grids, state, x0, y0, x1, y1, models) {
+export function placeRoadLine(grids, state, x0, y0, x1, y1, models, context = null) {
   const route = [];
   const step = x1 >= x0 ? 1 : -1;
   for (let x = x0; x !== x1 + step; x += step) route.push([x, y0]);
@@ -234,6 +307,10 @@ export function placeRoadLine(grids, state, x0, y0, x1, y1, models) {
   const unit = models?.[BuildingType.Road]?.cost ?? 0;
   let laid = 0;
   let skipped = 0;
+  let left = MAP_SIDE;
+  let top = MAP_SIDE;
+  let right = -1;
+  let bottom = -1;
   for (const [x, y] of route) {
     if (!canPlaceRoadTile(grids, x, y)) {
       skipped++;
@@ -242,9 +319,99 @@ export function placeRoadLine(grids, state, x0, y0, x1, y1, models) {
     const index = gridIndex(x, y);
     grids.terrain[index] = (grids.terrain[index] | TERRAIN_ROAD) >>> 0;
     laid++;
+    left = Math.min(left, x);
+    top = Math.min(top, y);
+    right = Math.max(right, x);
+    bottom = Math.max(bottom, y);
   }
+  if (laid > 0) refreshRoadRegion(grids, context, left - 1, top - 1, right + 1, bottom + 1);
   const cost = laid * unit;
   state.city.treasury -= cost;
   state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
   return { laid, skipped, cost };
+}
+
+/**
+ * Clears the land of a rectangle like the native ClearLand tool (ConstructionDemolish): trees, rubble, roads,
+ * gardens, walls and similar tiles lose their content; a building is demolished whole, its footprint emptied
+ * and its record marked deleted by the player; rock, elevation, marshland, dunes, water and protected buildings
+ * are left alone. Each cleared tile or demolished building counts once, and the cost is that count times the
+ * ClearLand model cost, charged to the treasury. Cleared tiles get no image (the native refresh would restore
+ * the ground image, which is not ported), and the road images around the rectangle are recomputed.
+ * Not ported: bridges on water, canal bank bytes, population displacement, storages, ship and ferry queues,
+ * pyramid and monument side effects.
+ * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
+ * @param {Object} state city state from createCityState (buildings, city, onEvent)
+ * @param {number} x0 first corner column
+ * @param {number} y0 first corner row
+ * @param {number} x1 second corner column
+ * @param {number} y1 second corner row
+ * @param {{[type: number]: {cost?: number}}} models building models by BuildingType
+ * @param {object | null} [context] game context with imageTags and runtimeImages for the road images
+ * @returns {number} the cost charged for the cleared tiles and demolished buildings
+ */
+export function clearLand(grids, state, x0, y0, x1, y1, models, context = null) {
+  const left = Math.max(0, Math.min(x0, x1));
+  const right = Math.min(MAP_SIDE - 1, Math.max(x0, x1));
+  const top = Math.max(0, Math.min(y0, y1));
+  const bottom = Math.min(MAP_SIDE - 1, Math.max(y0, y1));
+  let count = 0;
+  for (let y = top; y <= bottom; y++) {
+    for (let x = left; x <= right; x++) {
+      const index = gridIndex(x, y);
+      const flags = grids.terrain[index];
+      const masked = (flags & ~TERRAIN_NOT_CLEAR_BITS) >>> 0;
+      if ((masked & (TERRAIN_ROCK | TERRAIN_ELEVATION | TERRAIN_MARSHLAND | TERRAIN_DUNE)) !== 0) continue;
+      if ((masked & (TERRAIN_BUILDING | TERRAIN_MONUMENT_FLOOR)) !== 0) {
+        if (demolishBuildingAt(grids, state, grids.buildingIds[index])) count++;
+        continue;
+      }
+      if (masked === 0 || (masked & TERRAIN_WATER) !== 0) continue;
+      grids.terrain[index] = (flags & TERRAIN_KEPT_ON_CLEAR) >>> 0;
+      if ((masked & TERRAIN_CANAL) === 0) {
+        grids.footprints[index] &= FOOTPRINT_KEPT_ON_CLEAR;
+        grids.edges[index] |= DRAW_TILE_FLAG;
+        grids.images[index] = 0;
+      }
+      count++;
+    }
+  }
+  refreshRoadRegion(grids, context, left - 1, top - 1, right + 1, bottom + 1);
+  const unit = models?.[BuildingType.ClearLand]?.cost ?? 0;
+  const cost = count * unit;
+  state.city.treasury -= cost;
+  state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
+  return cost;
+}
+
+/**
+ * Demolishes the building of one grid id for clear land: empties its whole footprint and marks its record
+ * deleted by the player. Protected types, records already deleted and ids without a record are skipped.
+ * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
+ * @param {Object} state city state with the buildings records
+ * @param {number} id building record index from the buildingIds grid (0 for none)
+ * @returns {boolean} true when the building was demolished now
+ */
+function demolishBuildingAt(grids, state, id) {
+  if (!id) return false;
+  const record = state.buildings[id];
+  if (!record || record.state === BuildingState.DeletedByPlayer) return false;
+  if (PROTECTED_DEMOLITION_TYPES.has(record.buildingType)) return false;
+  const size = Math.max(1, record.size ?? 1);
+  for (let row = 0; row < size; row++) {
+    for (let col = 0; col < size; col++) {
+      const tx = record.x + col;
+      const ty = record.y + row;
+      if (tx < 0 || ty < 0 || tx >= MAP_SIDE || ty >= MAP_SIDE) continue;
+      const index = gridIndex(tx, ty);
+      if (grids.buildingIds[index] !== id) continue;
+      grids.buildingIds[index] = 0;
+      grids.terrain[index] = (grids.terrain[index] & ~TERRAIN_BUILDING) >>> 0;
+      grids.footprints[index] &= FOOTPRINT_KEPT_ON_DEMOLISH;
+      grids.edges[index] = 0;
+      grids.images[index] = 0;
+    }
+  }
+  record.state = BuildingState.DeletedByPlayer;
+  return true;
 }

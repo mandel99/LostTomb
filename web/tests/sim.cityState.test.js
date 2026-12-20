@@ -115,3 +115,51 @@ test("building and walker records use the native strides and named fields", () =
     { type: 33, state: 1, direction: 6, x: 12, y: 77 },
   );
 });
+
+test("advisor fields of a real save decode to plausible values", (t) => {
+  const buffer = gameFile(SAVE_PATH);
+  if (!buffer) return t.skip("game save not installed");
+  const city = createCityState(parseSaveGame(buffer)).city;
+  assert.ok(city.happiness >= 0 && city.happiness <= 100, `happiness ${city.happiness}`);
+  assert.equal(city.laborCategories.length, 10);
+  assert.equal(city.militaryCounts.length, 11);
+  assert.equal(city.resourcesStored.length, 36);
+  assert.equal(city.resourceStockpiled.length, 36);
+  assert.equal(city.godMoods.length, 5);
+  assert.equal(city.populationHistory.length, 2400);
+  assert.equal(city.granaryFoodTotals.length, 9);
+  assert.ok(city.population >= 0, `population ${city.population}`);
+  assert.ok(city.migrationPercentage >= -100 && city.migrationPercentage <= 100, `migration ${city.migrationPercentage}`);
+  for (const row of city.laborCategories) {
+    assert.ok(Number.isInteger(row.demand) && Number.isInteger(row.allocated) && Number.isInteger(row.priority));
+  }
+});
+
+test("labor categories decode as five-word rows and walker image fields are named", () => {
+  const cityBytes = section(CITY_RECORD_SIZE, (v) => {
+    const row = CityField.laborCategories.offset + 3 * CityField.laborCategories.stride;
+    v.setInt32(row, 7, true);
+    v.setInt32(row + 4, 5, true);
+    v.setInt32(row + 16, 2, true);
+    v.setInt32(CityField.happiness.offset, 61, true);
+  });
+  const walkers = section(WALKER_RECORD_SIZE, (v) => {
+    v.setInt32(WalkerField.imageId.offset, 930, true);
+    v.setInt8(WalkerField.progressOnTile.offset, -4);
+    v.setUint8(WalkerField.isOnRoad.offset, 1);
+    v.setInt16(WalkerField.crossCountryX.offset, 33, true);
+    v.setInt8(WalkerField.cartOffset.offset + 1, -9);
+    v.setInt32(WalkerField.cartImageId.offset, 412, true);
+  });
+  const state = createCityState({ sections: { cities: cityBytes, walkers } });
+  assert.equal(state.cities[0].laborCategories.length, 10);
+  assert.deepEqual(state.cities[0].laborCategories[3], { demand: 7, allocated: 5, covered: 0, buildingCount: 0, priority: 2 });
+  assert.equal(state.cities[0].happiness, 61);
+  const w = state.walkers[0];
+  assert.equal(w.imageId, 930);
+  assert.equal(w.progressOnTile, -4);
+  assert.equal(w.isOnRoad, 1);
+  assert.equal(w.crossCountryX, 33);
+  assert.deepEqual(w.cartOffset, [0, -9]);
+  assert.equal(w.cartImageId, 412);
+});

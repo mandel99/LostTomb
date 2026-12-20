@@ -17,6 +17,9 @@ import { locateRuntimeImage } from "../core/startup.js";
 import { Orientation } from "./cityGeometry.js";
 import { SG3_LAYER } from "../assets/sg3.js";
 
+
+/** Columns of the map grid (index = row * GRID_SIZE + column). */
+const GRID_SIZE = 228;
 /** Load states of a walker sprite in the per-renderer cache. */
 const SpriteState = Object.freeze({ loading: "loading", ready: "ready", failed: "failed" });
 /** Walker sprite caches, one per city renderer, so the renderer itself is not changed. */
@@ -236,7 +239,8 @@ export function drawWalkers(ctx, renderer, state) {
     const sprite = walkerSprite(renderer, walker.imageId);
     if (!sprite) continue;
     const facing = imageFacing(figureFacing(walker), renderer.orientation);
-    const centre = renderer.tileCentre(walker.x, walker.y);
+    // Map x and y are relative to the map's start; the renderer works in grid columns and rows.
+    const centre = renderer.tileCentre(walker.gridOffset % GRID_SIZE, Math.trunc(walker.gridOffset / GRID_SIZE));
     const offset = figureOffset(walker, facing, renderer.orientation);
     const { left, top } = figureTopLeft(centre, offset, sprite);
     ctx.drawImage(sprite.bitmap, Math.round(left), Math.round(top));

@@ -12,6 +12,12 @@ import {
   collectMonthlyTaxes, payMonthlyInterest, payMonthlySalary, payMonthlyWages, rolloverYearlyFinance,
 } from "./finance.js";
 import { updateRatings } from "./ratings.js";
+import {
+  runLaborAssignStep, runLaborDemandStep, runLaborSharesStep, runLaborUnemploymentStep,
+} from "./labor.js";
+import { runSentimentStep } from "./sentiment.js";
+import { runHealthStep } from "./health.js";
+import { runFoodStep, runGranarySupplyStep, runHouseFoodStep } from "./food.js";
 
 export { SALARY_TREASURY_FLOOR, payMonthlyWages, payMonthlySalary } from "./finance.js";
 /** Months that set the city state word (DayTick: months 0 and 6). */
@@ -52,8 +58,11 @@ function stepDebtBailout(state) { void state; }
 function stepArmies(state, second) { void state; void second; }
 /** TODO: port TickStepRoadNetworks (phase 7). */
 function stepRoadNetworks(state) { void state; }
-/** TODO: port TickStepGranarySupply (phase 8). */
-function stepGranarySupply(state) { void state; }
+/**
+ * Phase 8: granary distribution candidates (GranarySupply.c). Port in food.js.
+ * @param {Object} state city state
+ */
+function stepGranarySupply(state) { runGranarySupplyStep(state); }
 /** TODO: port TickStepFlagReset (phase 9). */
 function stepFlagReset(state) { void state; }
 /** TODO: port TickStepHighestIds (phase 10). */
@@ -76,8 +85,11 @@ function stepPopulationCensus(state) {
 function stepHousesCovered(state) { void state; }
 /** TODO: port TickStepWarehouseStock (phase 16). */
 function stepWarehouseStock(state) { void state; }
-/** TODO: port TickStepFood (phase 17). */
-function stepFood(state) { void state; }
+/**
+ * Phase 17: granary and house food totals (FoodSupply.c). Port in food.js.
+ * @param {Object} state city state
+ */
+function stepFood(state) { runFoodStep(state); }
 /** TODO: port TickStepWorkshopStock (phase 18). */
 function stepWorkshopStock(state) { void state; }
 /** TODO: port TickStepDockWater (phase 19). */
@@ -94,14 +106,26 @@ function stepHousingCapacity(state) { void state; }
 function stepMigration(state) { void state; }
 /** TODO: port TickStepOvercrowding (phase 24). */
 function stepOvercrowding(state) { void state; }
-/** TODO: port TickStepLaborDemand (phase 25). */
-function stepLaborDemand(state) { void state; }
-/** TODO: port TickStepUnemployment (phase 25). */
-function stepUnemployment(state) { void state; }
-/** TODO: port TickStepLaborShares (phase 25). */
-function stepLaborShares(state) { void state; }
-/** TODO: port TickStepLaborAssign (phase 25). */
-function stepLaborAssign(state) { void state; }
+/**
+ * Phase 25: worker demand per category (Labor.c). Port in labor.js.
+ * @param {Object} state city state
+ */
+function stepLaborDemand(state) { runLaborDemandStep(state); }
+/**
+ * Phase 25: allocation of the workers and the senate unemployment (LaborUnemployment.c). Port in labor.js.
+ * @param {Object} state city state
+ */
+function stepUnemployment(state) { runLaborUnemploymentStep(state); }
+/**
+ * Phase 25: labour share per building (Labor.c). Port in labor.js.
+ * @param {Object} state city state
+ */
+function stepLaborShares(state) { runLaborSharesStep(state); }
+/**
+ * Phase 25: workers assigned to the buildings (Labor.c). Port in labor.js.
+ * @param {Object} state city state
+ */
+function stepLaborAssign(state) { runLaborAssignStep(state); }
 /** TODO: port TickStepWaterLifts (phase 27). */
 function stepWaterLifts(state) { void state; }
 /** TODO: port TickStepWaterAccess (phase 28). */
@@ -205,12 +229,22 @@ function runTickPhase(state) {
 
 /* ---- Finance and ratings (ported in finance.js and ratings.js) ---- */
 
-/** TODO: port DayStepSentiment (days 0 and 8) and DayStepFloodPrediction (day 8) (dailySentiment). */
-function dailySentiment(state) { void state; }
+/**
+ * Daily sentiment on days 0 and 8 (DayStepSentiment, sentiment.js). DayStepFloodPrediction (day 8) is not ported yet.
+ * @param {Object} state city state
+ */
+function dailySentiment(state) { runSentimentStep(state); }
 /** TODO: port DayStepHousePopulation (every day). */
 function dailyHousePopulation(state) { void state; }
-/** TODO: port DayStepHealthRating, DayStepHouseFood through DayStepRoads (monthly block before the month increment). */
-function monthlyBlockBeforeMonth(state) { void state; }
+/**
+ * Monthly block before the month increment: the health rating (health.js) and the house food (food.js); the
+ * remaining steps through DayStepRoads are still TODO.
+ * @param {Object} state city state
+ */
+function monthlyBlockBeforeMonth(state) {
+  runHealthStep(state);
+  runHouseFoodStep(state);
+}
 /** TODO: port DayStepLocusts through DayStepTombMaterials (monthly block after the month increment). */
 function monthlyBlockAfterMonth(state) { void state; }
 /** TODO: port YearHousePopulation, RollTrade, RollConstruction, RollInterest, RollSalary, RollSundries, RollRequests, Tribute, YearlyTrade, FireDirection, KingdomGroup. */

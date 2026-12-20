@@ -107,6 +107,81 @@ export const CityField = Object.freeze({
   taxForecast: { offset: 17900, type: ValueType.U32 },
   goldIncomePreviousYear: { offset: 18348, type: ValueType.U32 },
   templeComplexBuildingId: { offset: 18220, type: ValueType.U32 },
+  /* Labour: ten LaborCategory rows (demand, allocated, covered, buildingCount, priority; 20 bytes each). */
+  laborCategories: { offset: 11052, count: 10, stride: 20, fields: {
+    demand: { offset: 0, type: ValueType.I32 },
+    allocated: { offset: 4, type: ValueType.I32 },
+    covered: { offset: 8, type: ValueType.I32 },
+    buildingCount: { offset: 12, type: ValueType.I32 },
+    priority: { offset: 16, type: ValueType.I32 },
+  } },
+  laborFreeWorkers: { offset: 11256, type: ValueType.I32 },
+  wagesForecast: { offset: 18080, type: ValueType.U32 },
+  /* Finance: current-year income and expenses, net balances (the pages read the previous-year and tax fields above). */
+  incomeCurrentYear: { offset: 11432, type: ValueType.U32 },
+  expensesCurrentYear: { offset: 11440, type: ValueType.U32 },
+  netPreviousYear: { offset: 11444, type: ValueType.I32 },
+  netCurrentYear: { offset: 11448, type: ValueType.I32 },
+  taxForecast: { offset: 17900, type: ValueType.U32 },
+  /* Religion: five gods, indexed 0..4 by the page code (1-based angriestGod is converted there). */
+  godMoods: { offset: 17296, type: ValueType.I8, count: 5 },
+  godDisplayedMoods: { offset: 17306, type: ValueType.I8, count: 5 },
+  godWrathBolts: { offset: 17316, type: ValueType.I8, count: 5 },
+  godHappyAnkhs: { offset: 18454, type: ValueType.I8, count: 5 },
+  godMonthsSinceFestival: { offset: 17376, type: ValueType.I32, count: 5 },
+  angriestGod: { offset: 17416, type: ValueType.I32 },
+  religionDemand: { offset: 17440, type: ValueType.I32 },
+  housesRequiringReligion: { offset: 17244, type: ValueType.I32 },
+  /* Population and migration. populationHistory holds 2400 history values, then its write index and count. */
+  roomInHouses: { offset: 56, type: ValueType.I32 },
+  populationHistory: { offset: 60, type: ValueType.I32, count: 2400 },
+  populationHistoryWriteIndex: { offset: 9660, type: ValueType.I32 },
+  populationHistoryRecordedCount: { offset: 9664, type: ValueType.I32 },
+  migrationState: { offset: 10048, type: ValueType.I32 },
+  migrationNewcomers: { offset: 10044, type: ValueType.I32 },
+  migrationPercentage: { offset: 10028, type: ValueType.I32 },
+  refusedImmigrantsToday: { offset: 10024, type: ValueType.I32 },
+  migrationReason: { offset: 17424, type: ValueType.I32 },
+  kingdomSoldiersPresent: { offset: 17988, type: ValueType.I32 },
+  enemiesInCity: { offset: 17972, type: ValueType.I32 },
+  /* Health and education demand, and houses requiring each service. */
+  healthDemand: { offset: 17436, type: ValueType.I32 },
+  educationDemand: { offset: 17444, type: ValueType.I32 },
+  housesRequiringSchool: { offset: 17176, type: ValueType.I32 },
+  housesRequiringLibrary: { offset: 17180, type: ValueType.I32 },
+  housesMissingEntertainment: { offset: 17288, type: ValueType.I32 },
+  housesMissingMoreEntertainment: { offset: 17164, type: ValueType.I32 },
+  entertainmentAdviceMode: { offset: 17280, type: ValueType.I32 },
+  entertainmentAdviceFlag: { offset: 17284, type: ValueType.I32 },
+  festivalSquareShows: { offset: 17608, type: ValueType.I32 },
+  plagueHouseCount: { offset: 18256, type: ValueType.I32 },
+  foodTypesAvailable: { offset: 10608, type: ValueType.U32 },
+  /* Food: stored total, monthly need, months of stock, staffed granaries and the nine granary totals. */
+  foodStoredTotal: { offset: 10604, type: ValueType.U32 },
+  foodMonthlyNeed: { offset: 17836, type: ValueType.I32 },
+  foodMonths: { offset: 11032, type: ValueType.U32 },
+  staffedGranaries: { offset: 11036, type: ValueType.U32 },
+  granaryFoodTotals: { offset: 18492, type: ValueType.U32, count: 9 },
+  /* Summary: happiness is at offset 16; sentiment cause and crime grade. */
+  happiness: { offset: 16, type: ValueType.I32 },
+  sentimentLowMoodCause: { offset: 17728, type: ValueType.I32 },
+  crimeLevel: { offset: 18272, type: ValueType.I32 },
+  /* Ratings advisor: selected button and explanation codes. */
+  selectedRating: { offset: 17456, type: ValueType.I32 },
+  cultureExplanation: { offset: 17460, type: ValueType.I32 },
+  prosperityExplanation: { offset: 17464, type: ValueType.I32 },
+  kingdomExplanation: { offset: 17472, type: ValueType.I32 },
+  /* Trade and resources, indexed by resource id (36 entries). */
+  tradeStatus: { offset: 10278, type: ValueType.I16, count: 36 },
+  tradeAmountHundreds: { offset: 10350, type: ValueType.I16, count: 36 },
+  resourcePermissions: { offset: 10422, type: ValueType.I16, count: 36 },
+  resourceStockpiled: { offset: 10888, type: ValueType.I32, count: 36 },
+  resourcesStored: { offset: 18672, type: ValueType.U32, count: 36 },
+  resourceScroll: { offset: 18484, type: ValueType.I32 },
+  resourceListFilter: { offset: 18892, type: ValueType.U8 },
+  /* Military: counts by PlayerMilitaryCount (11 bytes) and the soldier total. */
+  militaryCounts: { offset: 18021, type: ValueType.U8, count: 11 },
+  soldiers: { offset: 18040, type: ValueType.I32 },
 });
 
 /** BuildingRecord fields used by the port. */
@@ -135,7 +210,21 @@ export const WalkerField = Object.freeze({
   direction: { offset: 17, type: ValueType.U8 },
   x: { offset: 20, type: ValueType.I16 },
   y: { offset: 22, type: ValueType.I16 },
+  /** Grid index of the walker's tile (map x and y are relative to the map's start in the grid). */
+  gridOffset: { offset: 32, type: ValueType.I32 },
   actionState: { offset: 56, type: ValueType.U8 },
+  /* Image and movement state (walker/WalkerRecord.h; the walker layer reads these native names). */
+  imageId: { offset: 4, type: ValueType.I32 },
+  useCrossCountry: { offset: 12, type: ValueType.U8 },
+  previousDirection: { offset: 18, type: ValueType.U8 },
+  progressOnTile: { offset: 57, type: ValueType.I8 },
+  isOnRoad: { offset: 65, type: ValueType.U8 },
+  crossCountryX: { offset: 74, type: ValueType.I16 },
+  crossCountryY: { offset: 76, type: ValueType.I16 },
+  currentHeight: { offset: 120, type: ValueType.U8 },
+  /** Cart offset pair: cartOffsetX and cartOffsetY (signed bytes). */
+  cartOffset: { offset: 108, type: ValueType.I8, count: 2 },
+  cartImageId: { offset: 384, type: ValueType.I32 },
 });
 
 /**
@@ -170,16 +259,19 @@ function readValue(view, at, spec) {
 }
 
 /**
- * Decodes the named fields of one record.
+ * Decodes the named fields of one record. A spec with `fields` and `stride` (and `count`) decodes
+ * an array of sub-records, each read with `fields` relative to its own start (used for LaborCategory).
  * @param {DataView} view section view
  * @param {number} at record start in the view
- * @param {Object<string,{offset:number,type:string,count?:number}>} layout named field layout
- * @returns {Object<string,number|number[]>} plain object with one entry per field
+ * @param {Object<string,{offset:number,type?:string,count?:number,stride?:number,fields?:Object}>} layout named field layout
+ * @returns {Object<string,number|number[]|Object[]>} plain object with one entry per field
  */
 export function decodeRecord(view, at, layout) {
   const out = {};
   for (const [name, spec] of Object.entries(layout)) {
-    if (spec.count) {
+    if (spec.fields) {
+      out[name] = Array.from({ length: spec.count }, (_, i) => decodeRecord(view, at + spec.offset + i * spec.stride, spec.fields));
+    } else if (spec.count) {
       const size = elementSize(spec.type);
       out[name] = Array.from({ length: spec.count }, (_, i) => readValue(view, at + i * size, spec));
     } else {

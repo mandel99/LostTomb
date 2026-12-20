@@ -244,7 +244,7 @@ export const cityScreen = {
             construction.roadStart = tile;
             return;
           }
-          placeRoadLine(this.map, state, construction.roadStart.x, construction.roadStart.y, tile.x, tile.y, models);
+          placeRoadLine(this.map, state, construction.roadStart.x, construction.roadStart.y, tile.x, tile.y, models, context);
           construction.roadStart = null;
         } else {
           const type = construction.type;

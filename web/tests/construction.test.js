@@ -2,15 +2,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  buildingSize, canPlace, constructionTiles, placeBuilding, placeRoadLine, PlacementReason,
+  buildingSize, canPlace, clearLand, constructionTiles, placeBuilding, placeRoadLine, PlacementReason,
 } from "../js/sim/construction.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
+import { roadImage } from "../js/sim/buildingImages.js";
+import { BuildingState } from "../js/sim/cityState.js";
 import { drawGhost, GHOST_VALID_COLOUR, GHOST_INVALID_COLOUR } from "../js/render/constructionGhost.js";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
 
 const CELLS = MAP_SIDE * MAP_SIDE;
-const TREE = 0x1;
-const ROAD = 0x40;
+const TREE = 1;
+const ROAD = 64;
 const SIZE_TWO_TYPE = 20;
 
 /** @returns {Object} empty grids of the city size */
@@ -31,7 +33,7 @@ function emptyState(treasury = 1000) {
   return { buildings, city, currentCity: 0, onEvent: null };
 }
 
-const MODELS = { [BuildingType.HouseCrudeHut]: { cost: 5, image: 77 }, [BuildingType.Road]: { cost: 2 } };
+const MODELS = { [BuildingType.HouseCrudeHut]: { cost: 5, image: 77 }, [BuildingType.Road]: { cost: 2 }, [BuildingType.ClearLand]: { cost: 3 } };
 
 test("buildingSize reads the native footprint table", () => {
   assert.equal(buildingSize(BuildingType.HouseCrudeHut), 1);
@@ -74,7 +76,7 @@ test("placeBuilding writes the record, grids and charges the treasury", () => {
   assert.equal(grids.buildingIds[index], 1);
   assert.equal(grids.images[index], 77);
   assert.equal(grids.edges[index], 64);
-  assert.ok((grids.terrain[index] & 0x8) !== 0);
+  assert.ok((grids.terrain[index] & 8) !== 0);
 });
 
 test("placeBuilding puts the draw flag on the corner tile of a two-tile footprint", () => {
@@ -133,4 +135,74 @@ test("drawGhost fills each tile diamond green when valid and red when not", () =
   assert.deepEqual(calls, [GHOST_VALID_COLOUR, GHOST_VALID_COLOUR, GHOST_INVALID_COLOUR, GHOST_INVALID_COLOUR]);
   drawGhost(ctx, renderer, { tiles: [], valid: true });
   assert.equal(calls.length, 4);
+});
+
+/** @returns {Object} a game context whose road groups resolve to runtime ids 1529 (paved) and 1539 (dirt) */
+function roadContext() {
+  return {
+    imageTags: Array.from({ length: 600 }, (_, i) => ({ library: "L", imageIndex: i })),
+    runtimeImages: [{ name: "L", count: 100000, skip: 0, first: 1000 }],
+  };
+}
+
+test("roadImage gives an isolated dirt road the wildcard row of the dirt table", () => {
+  const grids = emptyGrids();
+  grids.terrain[gridIndex(30, 30)] = ROAD;
+  assert.equal(roadImage(roadContext(), grids, 30, 30), 1551);
+});
+
+test("roadImage picks the dirt row that matches a single west neighbour", () => {
+  const grids = emptyGrids();
+  grids.terrain[gridIndex(30, 30)] = ROAD;
+  grids.terrain[gridIndex(29, 30)] = ROAD;
+  assert.equal(roadImage(roadContext(), grids, 30, 30), 1550);
+});
+
+test("roadImage returns 0 on a tile with a building", () => {
+  const grids = emptyGrids();
+  grids.terrain[gridIndex(30, 30)] = ROAD;
+  grids.buildingIds[gridIndex(30, 30)] = 3;
+  assert.equal(roadImage(roadContext(), grids, 30, 30), 0);
+});
+
+test("placeRoadLine writes road images with the draw flag and refreshes the neighbour road", () => {
+  const grids = emptyGrids();
+  const state = emptyState(100);
+  placeRoadLine(grids, state, 10, 20, 12, 20, MODELS, roadContext());
+  for (const x of [10, 11, 12]) {
+    assert.equal(grids.edges[gridIndex(x, 20)], 64);
+    assert.ok(grids.images[gridIndex(x, 20)] > 0);
+  }
+  assert.equal(grids.images[gridIndex(11, 20)], roadImage(roadContext(), grids, 11, 20));
+});
+
+test("clearLand removes a tree, skips rock and charges the ClearLand cost per tile", () => {
+  const grids = emptyGrids();
+  grids.terrain[gridIndex(30, 30)] = TREE;
+  grids.terrain[gridIndex(31, 30)] = 2;
+  grids.images[gridIndex(30, 30)] = 9;
+  const state = emptyState(100);
+  const cost = clearLand(grids, state, 30, 30, 31, 30, MODELS);
+  assert.equal(cost, 3);
+  assert.equal(state.city.treasury, 97);
+  assert.equal(grids.terrain[gridIndex(30, 30)] & TREE, 0);
+  assert.equal(grids.terrain[gridIndex(31, 30)], 2);
+  assert.equal(grids.images[gridIndex(30, 30)], 0);
+  assert.equal(grids.edges[gridIndex(30, 30)], 64);
+});
+
+test("clearLand demolishes a whole building, marks its record and charges one unit", () => {
+  const grids = emptyGrids();
+  const state = emptyState(100);
+  const placed = placeBuilding(grids, state, BuildingType.HouseCrudeHut, 40, 40, MODELS);
+  assert.ok(placed.ok);
+  const tiles = constructionTiles(BuildingType.HouseCrudeHut, 40, 40);
+  const first = tiles[0];
+  const cost = clearLand(grids, state, first.x, first.y, first.x, first.y, MODELS);
+  assert.equal(cost, 3);
+  assert.equal(state.buildings[placed.id].state, BuildingState.DeletedByPlayer);
+  for (const tile of tiles) {
+    assert.equal(grids.buildingIds[gridIndex(tile.x, tile.y)], 0);
+    assert.equal(grids.terrain[gridIndex(tile.x, tile.y)] & 8, 0);
+  }
 });

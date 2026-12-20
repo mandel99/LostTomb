@@ -9,6 +9,7 @@
  */
 import { BuildingType } from "./buildMenu.js";
 import { locateTagImage } from "../core/startup.js";
+import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 
 /** Native ImageGroup numbers used by the placement table (ImageGroups.h). */
 export const ImageGroup = Object.freeze({
@@ -80,6 +81,8 @@ export const ImageGroup = Object.freeze({
   Causeway: 761,
   ValleyTemple: 762,
   VacantLot: 305,
+  PavedRoad: 530,
+  DirtRoad: 540,
 });
 
 /** Image groups of the house levels, one per house type (native HouseImageData.imageGroups). */
@@ -225,4 +228,135 @@ export function buildingImage(context, type, options = {}) {
       return group === undefined ? 0 : groupImage(context, group);
     }
   }
+}
+
+/** Terrain bits of a road image: road and submerged road (native MapAdjacentTerrainAny mask). */
+const ROAD_NEIGHBOUR_MASK = 64 + 134217728;
+
+/** Terrain bit of a canal tile (native TerrainFlagCanal); canal images are not ported. */
+const TERRAIN_CANAL = 256;
+
+/** Terrain bit of a floodplain tile (native TerrainFlagFloodplain); floodplain images are not ported. */
+const TERRAIN_FLOODPLAIN = 65536;
+
+/** Footprint byte bit that blocks a road image (native propertyFlags top bit). */
+const FOOTPRINT_NO_ROAD = 128;
+
+/** Terrain bit 13 (native MapLastTileIsBuildableForEditor reads it as the buildable bit). */
+const TERRAIN_BUILDABLE_BIT = 8192;
+
+/** Heights are not stored in the city grids; a flat tile of height 1 is assumed when none is given. */
+const DEFAULT_HEIGHT = 1;
+
+/** Neighbour offsets as [dx, dy], clockwise from north (native neighbor table, -228, -227, +1, ...). */
+const NEIGHBOUR_STEPS = Object.freeze([[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]]);
+
+/** Paved road matching rows (native pavedRoad table): neighbour requirements, orientation offsets, value, frame count. */
+const PAVED_ROAD_ROWS = Object.freeze([
+  [[1, 0, 1, 0, 1, 0, 1, 0],[17, 17, 17, 17],0,1], [[1, 0, 1, 0, 1, 2, 0, 2],[13, 16, 15, 14],0,1],
+  [[1, 1, 1, 1, 1, 2, 0, 2],[18, 21, 20, 19],0,1], [[1, 0, 1, 1, 1, 2, 0, 2],[26, 33, 32, 31],0,1],
+  [[1, 1, 1, 0, 1, 2, 0, 2],[30, 29, 28, 27],0,1], [[0, 2, 1, 0, 1, 0, 1, 2],[14, 13, 16, 15],0,1],
+  [[0, 2, 1, 1, 1, 1, 1, 2],[19, 18, 21, 20],0,1], [[0, 2, 1, 0, 1, 1, 1, 2],[31, 26, 33, 32],0,1],
+  [[0, 2, 1, 1, 1, 0, 1, 2],[27, 30, 29, 28],0,1], [[1, 2, 0, 2, 1, 0, 1, 0],[15, 14, 13, 16],0,1],
+  [[1, 2, 0, 2, 1, 1, 1, 1],[20, 19, 18, 21],0,1], [[1, 2, 0, 2, 1, 0, 1, 1],[32, 31, 26, 33],0,1],
+  [[1, 2, 0, 2, 1, 1, 1, 0],[28, 27, 30, 29],0,1], [[1, 0, 1, 2, 0, 2, 1, 0],[16, 15, 14, 13],0,1],
+  [[1, 1, 1, 2, 0, 2, 1, 1],[21, 20, 19, 18],0,1], [[1, 1, 1, 2, 0, 2, 1, 0],[33, 32, 31, 26],0,1],
+  [[1, 0, 1, 2, 0, 2, 1, 1],[29, 28, 27, 30],0,1], [[1, 1, 1, 2, 0, 0, 0, 2],[22, 25, 24, 23],0,1],
+  [[0, 2, 1, 1, 1, 2, 0, 0],[23, 22, 25, 24],0,1], [[0, 0, 0, 2, 1, 1, 1, 2],[24, 23, 22, 25],0,1],
+  [[1, 2, 0, 0, 0, 2, 1, 1],[25, 24, 23, 22],0,1], [[1, 0, 1, 0, 1, 1, 1, 1],[34, 37, 36, 35],0,1],
+  [[1, 1, 1, 0, 1, 0, 1, 1],[35, 34, 37, 36],0,1], [[1, 1, 1, 1, 1, 0, 1, 0],[36, 35, 34, 37],0,1],
+  [[1, 0, 1, 1, 1, 1, 1, 0],[37, 36, 35, 34],0,1], [[1, 0, 1, 0, 1, 0, 1, 1],[38, 41, 40, 39],0,1],
+  [[1, 1, 1, 0, 1, 0, 1, 0],[39, 38, 41, 40],0,1], [[1, 0, 1, 1, 1, 0, 1, 0],[40, 39, 38, 41],0,1],
+  [[1, 0, 1, 0, 1, 1, 1, 0],[41, 40, 39, 38],0,1], [[1, 1, 1, 1, 1, 0, 1, 1],[42, 45, 44, 43],0,1],
+  [[1, 1, 1, 1, 1, 1, 1, 0],[43, 42, 45, 44],0,1], [[1, 0, 1, 1, 1, 1, 1, 1],[44, 43, 42, 45],0,1],
+  [[1, 1, 1, 0, 1, 1, 1, 1],[45, 44, 43, 42],0,1], [[1, 1, 1, 0, 1, 1, 1, 0],[46, 47, 46, 47],0,1],
+  [[1, 0, 1, 1, 1, 0, 1, 1],[47, 46, 47, 46],0,1], [[1, 2, 1, 2, 0, 2, 0, 2],[4, 7, 6, 5],0,1],
+  [[0, 2, 1, 2, 1, 2, 0, 2],[5, 4, 7, 6],0,1], [[0, 2, 0, 2, 1, 2, 1, 2],[6, 5, 4, 7],0,1],
+  [[1, 2, 0, 2, 0, 2, 1, 2],[7, 6, 5, 4],0,1], [[1, 2, 0, 2, 1, 2, 0, 2],[0, 1, 0, 1],0,1],
+  [[0, 2, 1, 2, 0, 2, 1, 2],[1, 0, 1, 0],0,1], [[1, 2, 0, 2, 0, 2, 0, 2],[8, 11, 10, 9],0,1],
+  [[0, 2, 1, 2, 0, 2, 0, 2],[9, 8, 11, 10],0,1], [[0, 2, 0, 2, 1, 2, 0, 2],[10, 9, 8, 11],0,1],
+  [[0, 2, 0, 2, 0, 2, 1, 2],[11, 10, 9, 8],0,1], [[0, 0, 0, 0, 0, 0, 0, 0],[12, 12, 12, 12],0,1],
+  [[1, 1, 1, 1, 1, 1, 1, 1],[48, 48, 48, 48],0,1], [[2, 2, 2, 2, 2, 2, 2, 2],[12, 12, 12, 12],0,1],
+]);
+
+/** Dirt road matching rows (native dirtRoad table), same layout as PAVED_ROAD_ROWS. */
+const DIRT_ROAD_ROWS = Object.freeze([
+  [[1, 2, 1, 2, 1, 2, 1, 2],[17, 17, 17, 17],0,1], [[1, 2, 1, 2, 1, 2, 0, 2],[13, 16, 15, 14],0,1],
+  [[0, 2, 1, 2, 1, 2, 1, 2],[14, 13, 16, 15],0,1], [[1, 2, 0, 2, 1, 2, 1, 2],[15, 14, 13, 16],0,1],
+  [[1, 2, 1, 2, 0, 2, 1, 2],[16, 15, 14, 13],0,1], [[1, 2, 1, 2, 0, 2, 0, 2],[4, 7, 6, 5],0,1],
+  [[0, 2, 1, 2, 1, 2, 0, 2],[5, 4, 7, 6],0,1], [[0, 2, 0, 2, 1, 2, 1, 2],[6, 5, 4, 7],0,1],
+  [[1, 2, 0, 2, 0, 2, 1, 2],[7, 6, 5, 4],0,1], [[1, 2, 0, 2, 1, 2, 0, 2],[0, 1, 0, 1],0,1],
+  [[0, 2, 1, 2, 0, 2, 1, 2],[1, 0, 1, 0],0,1], [[1, 2, 0, 2, 0, 2, 0, 2],[8, 11, 10, 9],0,1],
+  [[0, 2, 1, 2, 0, 2, 0, 2],[9, 8, 11, 10],0,1], [[0, 2, 0, 2, 1, 2, 0, 2],[10, 9, 8, 11],0,1],
+  [[0, 2, 0, 2, 0, 2, 1, 2],[11, 10, 9, 8],0,1], [[0, 2, 0, 2, 0, 2, 0, 2],[12, 12, 12, 12],0,1],
+  [[2, 2, 2, 2, 2, 2, 2, 2],[12, 12, 12, 12],0,1],
+]);
+
+/**
+ * Reads the road flags of the eight neighbours of a tile, clockwise from north, as 0 or 1 (native
+ * MapAdjacentTerrainAny followed by MapAdjacentFlagsNormalize). Tiles outside the map count as no road.
+ * @param {Object} grids grid object with a terrain array
+ * @param {number} x tile column
+ * @param {number} y tile row
+ * @returns {number[]} eight 0/1 values in NEIGHBOUR_STEPS order
+ */
+function neighbourRoadFlags(grids, x, y) {
+  return NEIGHBOUR_STEPS.map(([dx, dy]) => {
+    const nx = x + dx;
+    const ny = y + dy;
+    if (nx < 0 || ny < 0 || nx >= MAP_SIDE || ny >= MAP_SIDE) return 0;
+    return (grids.terrain[gridIndex(nx, ny)] & ROAD_NEIGHBOUR_MASK) !== 0 ? 1 : 0;
+  });
+}
+
+/**
+ * Finds the first matching row of a road table: a row matches when every neighbour requirement holds, where 2
+ * accepts either value (native MapImageContextMatch).
+ * @param {Array} rows table rows as [neighbours, orientationOffsets, value, frameCount]
+ * @param {number[]} adjacent eight 0/1 neighbour flags
+ * @returns {Array | null} the matching row, or null
+ */
+function matchRoadRow(rows, adjacent) {
+  for (const row of rows) {
+    const requirements = row[0];
+    let matched = true;
+    for (let i = 0; i < 8 && matched; i++) {
+      const control = requirements[i];
+      if (control !== 2 && (control !== 0) !== (adjacent[i] !== 0)) matched = false;
+    }
+    if (matched) return row;
+  }
+  return null;
+}
+
+/**
+ * Runtime image id of the road drawn on a tile from its neighbours (native MapSetRoadImage). A road is paved
+ * when the tile is buildable, otherwise dirt. Tiles with a building, a canal or a floodplain take no road image
+ * here (those native paths are not ported), and neither do tiles whose group is not loaded.
+ * The animation frame is always 0, because every road row has one frame.
+ * @param {object} context game context with imageTags and runtimeImages (and optional heights, forcePavedRoads)
+ * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
+ * @param {number} x tile column
+ * @param {number} y tile row
+ * @param {{orientation?: number}} [options] surface orientation (default 0)
+ * @returns {number} runtime image id, or 0 when the tile takes no road image
+ */
+export function roadImage(context, grids, x, y, options = {}) {
+  if (x < 0 || y < 0 || x >= MAP_SIDE || y >= MAP_SIDE) return 0;
+  const index = gridIndex(x, y);
+  if (grids.buildingIds[index] !== 0) return 0;
+  if ((grids.footprints[index] & FOOTPRINT_NO_ROAD) !== 0) return 0;
+  const terrain = grids.terrain[index];
+  const forcePaved = context?.forcePavedRoads === true;
+  if (!forcePaved && (terrain & (TERRAIN_CANAL | TERRAIN_FLOODPLAIN)) !== 0) return 0;
+  const height = context?.heights?.[index] ?? DEFAULT_HEIGHT;
+  const buildable = height > 4 || (height >= 1 && ((terrain & TERRAIN_BUILDABLE_BIT) !== 0));
+  const paved = forcePaved || buildable;
+  const rows = paved ? PAVED_ROAD_ROWS : DIRT_ROAD_ROWS;
+  const row = matchRoadRow(rows, neighbourRoadFlags(grids, x, y));
+  if (row === null) return 0;
+  const base = groupRuntimeId(context, paved ? ImageGroup.PavedRoad : ImageGroup.DirtRoad);
+  if (base === null) return 0;
+  const orientation = options.orientation ?? 0;
+  return base + row[1][Math.floor(orientation / 2) % 4];
 }
