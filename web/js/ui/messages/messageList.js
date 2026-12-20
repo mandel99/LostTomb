@@ -6,7 +6,8 @@
 import { el, place } from "../dom.js";
 import { nativeWindow } from "../dialogs.js";
 import { panel, innerPanel, text, centred, multiline, gameText } from "../advisors/advisorPage.js";
-import { openMessage, messageLayout } from "./messageDialog.js";
+import { openMessage, openMessageType, messageLayout } from "./messageDialog.js";
+import { ImageTag, HelpCloseOffset, windowImageButton } from "../buildingInfo/buildingInfoPage.js";
 import { yearText } from "../city/cityChrome.js";
 import { NO_MESSAGE, MESSAGE_CAPACITY } from "../../sim/cityMessages.js";
 
@@ -47,6 +48,11 @@ const DELETE_HEIGHT = 25;
 const ICON_X = 31;
 const ICON_SIZE = 16;
 const ICON_HEIGHT = 14;
+/** Help and close corner buttons (MessageWindowLive HelpClose records): help 27 squares, close 24 squares. */
+const HELP_BUTTON = Object.freeze({ x: 14, y: 340, size: 27 });
+const CLOSE_BUTTON = Object.freeze({ x: 442, y: 344, size: 24 });
+/** Message type the help button shows (CityMessageListHelp opens message 34). */
+const HELP_MESSAGE = 34;
 /** Messages shown at once (the list shows ten rows). */
 export const VISIBLE_ROWS = 10;
 /** Width of the empty-list text inside the inner panel, and its offsets. */
@@ -125,7 +131,13 @@ export function deleteOpenedMessages(state) {
  * @returns {Promise<void>} resolves when the list closes
  */
 export async function openMessageList(context, state) {
-  await nativeWindow((redraw, close) => {
+  let close = null;
+  const help = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Help, x: HELP_BUTTON.x, y: HELP_BUTTON.y, width: HELP_BUTTON.size, height: HELP_BUTTON.size },
+    "Help", () => void openMessageType(context, state, HELP_MESSAGE));
+  const closeButton = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Close, x: CLOSE_BUTTON.x, y: CLOSE_BUTTON.y, width: CLOSE_BUTTON.size, height: CLOSE_BUTTON.size },
+    "Close", () => close?.(true));
+  await nativeWindow((redraw, done) => {
+    close = done;
     const rows = listedMessages(state);
     const scroll = state.cityMessages.scroll ?? 0;
     const shown = rows.slice(scroll, scroll + VISIBLE_ROWS);
@@ -149,7 +161,7 @@ export async function openMessageList(context, state) {
       shown.forEach((row, rowIndex) => nodes.push(...rowNodes(context, row, rowIndex, onOpen)));
     }
     const frame = place(el("div", { class: "message-list" }), 0, 0);
-    frame.append(...nodes);
+    frame.append(...nodes, help, closeButton);
     return [frame];
   }, null, "city-window messages-window");
 }

@@ -58,6 +58,8 @@ export const CityField = Object.freeze({
   /* Finance and labour (static asserts of scenario/PlayerRecord.h). */
   populationInPoorHousing: { offset: 9992, type: ValueType.I32 },
   populationInFineHousing: { offset: 9996, type: ValueType.I32 },
+  /* Set by the year's house population step; the yearly ageing and births consume it (CityRecord yearlyUpdateRequested). */
+  yearlyUpdateRequested: { offset: 10004, type: ValueType.I32 },
   tierPopulation: { offset: 9868, type: ValueType.U32, count: 20 },
   taxPopulationCollected: { offset: 11296, type: ValueType.U32, count: 2 },
   taxPopulationUncollected: { offset: 11304, type: ValueType.U32, count: 2 },
@@ -180,6 +182,12 @@ export const CityField = Object.freeze({
   entertainmentAdviceMode: { offset: 17280, type: ValueType.I32 },
   entertainmentAdviceFlag: { offset: 17284, type: ValueType.I32 },
   festivalSquareShows: { offset: 17608, type: ValueType.I32 },
+  festivalSquareNoShows: { offset: 17612, type: ValueType.I32 },
+  /* House averages of the culture pass (cityPhasesB.js stepEntertainment). averageEntertainment shares its offset with entertainmentAdviceFlag. */
+  averageEntertainment: { offset: 17284, type: ValueType.I32 },
+  averageReligion: { offset: 17688, type: ValueType.I32 },
+  averageEducation: { offset: 17692, type: ValueType.I32 },
+  averageHealth: { offset: 17696, type: ValueType.I32 },
   plagueHouseCount: { offset: 18256, type: ValueType.I32 },
   foodTypesAvailable: { offset: 10608, type: ValueType.U32 },
   /* Food: stored total, monthly need, months of stock, staffed granaries and the nine granary totals. */
@@ -203,6 +211,12 @@ export const CityField = Object.freeze({
   resourcePermissions: { offset: 10422, type: ValueType.I16, count: 36 },
   resourceStockpiled: { offset: 10888, type: ValueType.I32, count: 36 },
   resourcesStored: { offset: 18672, type: ValueType.U32, count: 36 },
+  /* Warehouse space and workshop stock tables (cityPhasesB.js stepWarehouseStock and stepWorkshopStock). */
+  storageSpace: { offset: 18528, type: ValueType.U32, count: 36 },
+  workshopStock: { offset: 15460, type: ValueType.I32, count: 40 },
+  workshopSpace: { offset: 15620, type: ValueType.I32, count: 40 },
+  /** Nonzero when the second player slot is active (cityPhasesB.js workshop and warehouse steps). */
+  playerActive: { offset: 2, type: ValueType.U8 },
   resourceScroll: { offset: 18484, type: ValueType.I32 },
   resourceListFilter: { offset: 18892, type: ValueType.U8 },
   /* Military: counts by PlayerMilitaryCount (11 bytes) and the soldier total. */
@@ -268,6 +282,10 @@ export const BuildingField = Object.freeze({
   houseEducationLevel: { offset: 129, type: ValueType.U8 },
   houseHealthLevel: { offset: 130, type: ValueType.U8 },
   houseGodCount: { offset: 131, type: ValueType.I8 },
+  /** Show days of the juggler, musician and dancer of a venue (cityPhasesB.js stepEntertainment). */
+  jugglerShowDays: { offset: 167, type: ValueType.U8 },
+  musicianShowDays: { offset: 168, type: ValueType.U8 },
+  dancerShowDays: { offset: 169, type: ValueType.U8 },
   houseDevolveDelay: { offset: 132, type: ValueType.U8 },
   houseZooAccess: { offset: 134, type: ValueType.U8 },
   /* Houses: goods stock in the house union (beer, pottery, linen, jewelry) and the water and well flags of a house. */

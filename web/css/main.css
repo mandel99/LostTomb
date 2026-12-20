@@ -119,7 +119,7 @@ html, body {
 .city-hint { position: absolute; z-index: 2; background: #b46929; box-shadow: inset 0 0 0 calc(1px * var(--px)) #a43810; }
 .city-hint > * { position: absolute; }
 .city-hint img.hint-cap { position: absolute; }
-.city-hint .centred { top: calc(4px * var(--px)); white-space: nowrap; }
+.city-hint .centred { top: calc(4px * var(--px)); white-space: nowrap; text-align: center; }
 /* Build popup: label strips 20 pixels high, 24 apart, ending 5 pixels left of the sidebar; the text 8 pixels
    in and the cost 77 pixels from the right end (CityBuildPopupDrawForeground). */
 .city-build-popup {
@@ -141,17 +141,19 @@ html, body {
 .city-overlay-row { position: relative; height: calc(20px * var(--px)); }
 .city-overlay-menu button {
   all: unset; box-sizing: border-box; cursor: pointer; display: block; width: calc(var(--row-width) * var(--px) * 1px);
-  height: calc(20px * var(--px)); padding: calc(3px * var(--px)) 0 0 calc(8px * var(--px));
+  height: calc(20px * var(--px)); padding: 0 0 0 calc(8px * var(--px));
   background: #c8a060 no-repeat 0 0 / 100% 100%; white-space: nowrap;
 }
 .city-overlay-menu button.current { outline: 1px solid #ffd070; }
+/* Overlay labels sit 10 game pixels higher than the strip's text line (OverlayMenu label rows). */
+.city-overlay-menu button .glyph-word, .city-overlay-sub button .glyph-word { position: relative; top: calc(-10px * var(--px)); }
 .city-overlay-sub {
   position: absolute; z-index: 4; top: 0; right: calc(var(--sub-left) * var(--px) * 1px);
   display: grid; row-gap: calc((var(--step) - 20) * var(--px) * 1px);
 }
 .city-overlay-sub button {
   all: unset; box-sizing: border-box; cursor: pointer; display: block; width: calc(var(--row-width) * var(--px) * 1px);
-  height: calc(20px * var(--px)); padding: calc(3px * var(--px)) 0 0 calc(8px * var(--px));
+  height: calc(20px * var(--px)); padding: 0 0 0 calc(8px * var(--px));
   background: #c8a060 no-repeat 0 0 / 100% 100%; white-space: nowrap;
 }
 .city-overlay-sub button.current { outline: 1px solid #ffd070; }
@@ -473,5 +475,8 @@ dialog.city-window::backdrop { background: #000; }
 .native-frame .advisor-text { white-space: nowrap; }
 .native-frame .advisor-column { background-image: var(--piece); background-repeat: repeat-y; background-size: 100% calc(var(--px, 1) * 1px); image-rendering: pixelated; }
 .game-textures .native-frame .border-box.focused.painted { background-image: var(--paint-hover, var(--paint)); }
+/* Message list rows: the painted band shows only under the pointer (MessageListDraw), not on every row. */
+.game-textures button.message-row.painted { background-image: none !important; }
+.game-textures button.message-row.painted:hover { background-image: var(--paint-hover, var(--paint)) !important; }
 /* Info and message windows float over the city, which stays visible. */
 dialog.building-info-window::backdrop, dialog.messages-window::backdrop { background: transparent; }

@@ -21,6 +21,15 @@ import { runFoodStep, runGranarySupplyStep, runHouseFoodStep } from "./food.js";
 import { updateWalkers, registerWalkerUpdate } from "./walkers.js";
 import * as migration from "./migration.js";
 import { CARGO_WALKER_UPDATES } from "./cargoWalkers.js";
+import { WALKER_UPDATES as ENTERTAINER_UPDATES } from "./walkerTypes/entertainers.js";
+import { WALKER_UPDATES as HERD_ANIMAL_UPDATES } from "./walkerTypes/herdAnimals.js";
+import { WALKER_UPDATES as BIRD_UPDATES } from "./walkerTypes/birds.js";
+import { WALKER_UPDATES as FROG_UPDATES } from "./walkerTypes/frogs.js";
+import { WALKER_UPDATES as HUNTER_UPDATES } from "./walkerTypes/hunters.js";
+import { WALKER_UPDATES as FISHING_BOAT_UPDATES } from "./walkerTypes/fishingBoats.js";
+import { WALKER_UPDATES as TRADER_UPDATES } from "./walkerTypes/traders.js";
+import { WALKER_UPDATES as GATHERER_UPDATES } from "./walkerTypes/gatherers.js";
+import { WALKER_UPDATES as CRIME_UPDATES } from "./walkerTypes/crime.js";
 import { updateImmigrant, updateEmigrant, updateHomeless } from "./migrantWalkers.js";
 import { spawnWalkers } from "./walkerSpawn.js";
 import { evolveHouses, decayHouseCulture, calculateHouseCulture, updateBuildingDesirability } from "./houseEvolve.js";
@@ -33,11 +42,25 @@ import { updateDisease } from "./disease.js";
 import { updateFire, updateBurningRuins } from "./fire.js";
 import { stepLifecycle as runLifecycle } from "./lifecycle.js";
 import * as cityPhases from "./cityPhases.js";
+import * as cityPhasesB from "./cityPhasesB.js";
+import { runEarthquakeSteps, runScenarioEvents } from "./events.js";
+import { checkCityVictory as runVictoryCheck } from "./victory.js";
+import { festivalMonthlyUpdate } from "./gods.js";
+import { recordPopulationHistory, requestYearlyPopulationUpdate, updateHouseCrimeRisk } from "./calendarSteps.js";
 
 registerWalkerUpdate(migration.MigrantWalkerType.immigrant, updateImmigrant);
 registerWalkerUpdate(migration.MigrantWalkerType.emigrant, updateEmigrant);
 registerWalkerUpdate(migration.MigrantWalkerType.homeless, updateHomeless);
 for (const [type, update] of Object.entries(CARGO_WALKER_UPDATES)) registerWalkerUpdate(Number(type), update);
+for (const [type, update] of Object.entries(ENTERTAINER_UPDATES)) registerWalkerUpdate(Number(type), update);
+for (const [type, update] of Object.entries(HERD_ANIMAL_UPDATES)) registerWalkerUpdate(Number(type), update);
+for (const [type, update] of Object.entries(BIRD_UPDATES)) registerWalkerUpdate(Number(type), update);
+for (const [type, update] of Object.entries(FROG_UPDATES)) registerWalkerUpdate(Number(type), update);
+for (const [type, update] of Object.entries(HUNTER_UPDATES)) registerWalkerUpdate(Number(type), update);
+for (const [type, update] of Object.entries(FISHING_BOAT_UPDATES)) registerWalkerUpdate(Number(type), update);
+for (const [type, update] of Object.entries(TRADER_UPDATES)) registerWalkerUpdate(Number(type), update);
+for (const [type, update] of Object.entries(GATHERER_UPDATES)) registerWalkerUpdate(Number(type), update);
+for (const [type, update] of Object.entries(CRIME_UPDATES)) registerWalkerUpdate(Number(type), update);
 
 export { SALARY_TREASURY_FLOOR, payMonthlyWages, payMonthlySalary } from "./finance.js";
 /** Months that set the city state word (DayTick: months 0 and 6). */
@@ -59,10 +82,10 @@ function advancePlayerOneCountdown(state) { void state; }
 function updateFloods(state) { if (state.rng) updateFlood(state); }
 /** TODO: port animateMonuments (game/rendering/MonumentSpotAnimation.c). */
 function animateMonuments(state) { void state; }
-/** TODO: port processEarthquakes (earthquake step, game/platform/WindowsSimulation.c). */
-function processEarthquakes(state) { void state; }
-/** TODO: port checkCityVictory (victory check, game/platform/WindowsSimulation.c). */
-function checkCityVictory(state) { void state; }
+/** Earthquake step of every earthquake event (events.js; EarthquakeStep.c). */
+function processEarthquakes(state) { runEarthquakeSteps(state); }
+/** City victory and defeat check (victory.js; MissionEvaluateOutcomeLive); emits state.onEvent. */
+function checkCityVictory(state) { runVictoryCheck(state); }
 
 /* ---- Tick phase steps (TickStep enum, game/simulation/TickPhases.h) ---- */
 
@@ -83,8 +106,8 @@ function stepRoadNetworks(state) { void state; }
 function stepGranarySupply(state) { runGranarySupplyStep(state); }
 /** TickStepFlagReset (phase 9); cityPhases.js. */
 function stepFlagReset(state) { cityPhases.stepFlagReset(state); }
-/** TODO: port TickStepHighestIds (phase 10). */
-function stepHighestIds(state) { void state; }
+/** TickStepHighestIds (phase 10); cityPhasesB.js. */
+function stepHighestIds(state) { cityPhasesB.stepHighestIds(state); }
 
 /**
  * Phase 11: population is the sum of the age buckets and the highest population is kept.
@@ -101,15 +124,15 @@ function stepPopulationCensus(state) {
 
 /** TickStepHousesCovered (phase 12); cityPhases.js. */
 function stepHousesCovered(state) { cityPhases.stepHousesCovered(state); }
-/** TODO: port TickStepWarehouseStock (phase 16). */
-function stepWarehouseStock(state) { void state; }
+/** TickStepWarehouseStock (phase 16); cityPhasesB.js. */
+function stepWarehouseStock(state) { cityPhasesB.stepWarehouseStock(state); }
 /**
  * Phase 17: granary and house food totals (FoodSupply.c). Port in food.js.
  * @param {Object} state city state
  */
 function stepFood(state) { runFoodStep(state); }
-/** TODO: port TickStepWorkshopStock (phase 18). */
-function stepWorkshopStock(state) { void state; }
+/** TickStepWorkshopStock (phase 18); cityPhasesB.js. */
+function stepWorkshopStock(state) { cityPhasesB.stepWorkshopStock(state); }
 /** TODO: port TickStepDockWater (phase 19). */
 function stepDockWater(state) { void state; }
 /** Workshop and raw-material production (TickStepProduction, phase 20; industry.js). */
@@ -146,8 +169,8 @@ function stepLaborShares(state) { runLaborSharesStep(state); }
 function stepLaborAssign(state) { runLaborAssignStep(state); }
 /** TODO: port TickStepWaterLifts (phase 27). */
 function stepWaterLifts(state) { void state; }
-/** TODO: port TickStepWaterAccess (phase 28). */
-function stepWaterAccess(state) { void state; }
+/** TickStepWaterAccess (phase 28); cityPhasesB.js. */
+function stepWaterAccess(state) { cityPhasesB.stepWaterAccess(state); }
 /** Walker generation and farm harvest deliveries (TickStepWalkerGeneration, phase 31). */
 function stepWalkerGeneration(state) {
   if (state.grids) spawnWalkers(state);
@@ -189,8 +212,8 @@ function stepServiceDecay(state) { void state; }
 function stepResetCounters(state) { cityPhases.stepResetCounters(state); }
 /** TickStepTaxCollectorDecay (phase 48); cityPhases.js. */
 function stepTaxCollectorDecay(state) { cityPhases.stepTaxCollectorDecay(state); }
-/** TODO: port TickStepEntertainment (phase 49). */
-function stepEntertainment(state) { void state; }
+/** TickStepEntertainment (phase 49); cityPhasesB.js. */
+function stepEntertainment(state) { cityPhasesB.stepEntertainment(state); }
 /** TODO: port TickStepPyramids (game/monuments, runs while the pyramid is active). */
 function stepPyramids(state) { void state; }
 
@@ -257,8 +280,11 @@ function runTickPhase(state) {
  * @param {Object} state city state
  */
 function dailySentiment(state) { runSentimentStep(state); }
-/** TODO: port DayStepHousePopulation (every day). */
-function dailyHousePopulation(state) { void state; }
+/**
+ * Daily house crime risk (DayStepHousePopulation, calendarSteps.js).
+ * @param {Object} state city state
+ */
+function dailyHousePopulation(state) { updateHouseCrimeRisk(state); }
 /**
  * Monthly block before the month increment: the health rating (health.js) and the house food (food.js); the
  * remaining steps through DayStepRoads are still TODO.
@@ -269,12 +295,19 @@ function monthlyBlockBeforeMonth(state) {
   if (state.rng) updateDisease(state);
   runHouseFoodStep(state);
 }
-/** TODO: port DayStepLocusts through DayStepTombMaterials (monthly block after the month increment). */
-function monthlyBlockAfterMonth(state) { void state; }
-/** TODO: port YearHousePopulation, RollTrade, RollConstruction, RollInterest, RollSalary, RollSundries, RollRequests, Tribute, YearlyTrade, FireDirection, KingdomGroup. */
-function yearlyTail(state) { void state; }
-/** TODO: port DayStepPopulationHistory and DayStepFestivals (monthly block tail) and the autosave hook. */
-function monthlyTail(state) { void state; }
+/** Monthly scenario event pass (EventsMonthTick; events.js). DayStepLocusts through DayStepTombMaterials are still TODO. */
+function monthlyBlockAfterMonth(state) { runScenarioEvents(state); }
+/**
+ * Yearly house population request (DayStepYearHousePopulation, calendarSteps.js). The other yearly steps are still TODO.
+ * @param {Object} state city state
+ */
+function yearlyTail(state) { requestYearlyPopulationUpdate(state); }
+/**
+ * Monthly population history (DayStepPopulationHistory, calendarSteps.js). DayStepFestivals and the autosave hook
+ * are still TODO.
+ * @param {Object} state city state
+ */
+function monthlyTail(state) { recordPopulationHistory(state); festivalMonthlyUpdate(state); }
 
 /**
  * Monthly taxes of the day step (DayStepTaxes): collection from the house tax table and the treasury update.

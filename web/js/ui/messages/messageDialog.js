@@ -83,6 +83,25 @@ function tokenLookup(context) {
  * @param {{phrases: number[]} | null} [record] filed city message, which supplies the token values
  * @returns {{title: string, subtitle: string, body: string}} texts to draw
  */
+/**
+ * Opens a message dialog by its message type with no record (the help message of the message list). The date
+ * line is the city's current date.
+ * @param {Object} context game context
+ * @param {{month: number, year: number}} state city state with the current month and year
+ * @param {number} messageType message id
+ * @returns {Promise<void>} resolves when the dialog closes
+ */
+export async function openMessageType(context, state, messageType) {
+  const layout = messageLayout(context, messageType);
+  if (!layout) return;
+  const texts = messageTexts(context, layout, null);
+  await nativeWindow((_redraw) => {
+    const frame = place(el("div", { class: "message-dialog" }), 0, 0);
+    frame.append(...dialogNodes(context, layout, { year: state.year, month: state.month }, texts, null));
+    return [frame];
+  }, null, "city-window messages-window");
+}
+
 export function messageTexts(context, layout, record = null) {
   const values = messageTokens(record ?? { phrases: [] }, tokenLookup(context));
   const body = formatMessageText(layout.content, values);

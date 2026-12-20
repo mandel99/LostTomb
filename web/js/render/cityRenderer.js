@@ -20,6 +20,7 @@ const TILE_STEP = 60;
 const DIAMOND_ROWS = 30;
 import {
   MAP_SIDE,
+  Orientation,
   cameraPlacingTile,
   tileFromProjectedCell,
   DIAMOND_LEFT,
@@ -409,6 +410,25 @@ export class CityRenderer {
   scrollBy(dx, dy) {
     const move = scrollToTiles(dx, dy, this.orientation);
     this.camera = { x: this.camera.x + move.x, y: this.camera.y + move.y };
+  }
+
+  /**
+   * Turns the city view by quarter turns (CityViewRotateRight, CityViewRotateLeft). The camera keeps its map
+   * tile, so the centre stays on the same place. The caller redraws.
+   * @param {number} quarterTurns 1 turns the view right (clockwise), -1 left (counter-clockwise)
+   * @returns {void}
+   */
+  rotateView(quarterTurns) {
+    this.orientation = (((this.orientation + quarterTurns) % 4) + 4) % 4;
+  }
+
+  /**
+   * Turns the city view back to north up (the Orientation top), as CityRotateCommand does for the middle part
+   * of the compass. The caller redraws.
+   * @returns {void}
+   */
+  faceNorth() {
+    this.orientation = Orientation.top;
   }
 
   /**

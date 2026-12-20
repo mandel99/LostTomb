@@ -60,7 +60,7 @@ export const CART_SPRITE_GROUP_BASE = 116;
  * Walk image group and frame count per walker type. A type that is absent here has no verified group.
  * @type {Readonly<Record<number, {group: number, frames: number, directions: number}>>}
  */
-export const walkerImageGroups = Object.freeze({
+const BASE_WALKER_IMAGE_GROUPS = Object.freeze({
   [WalkerTypeNumber.laborSeeker]: { group: WalkerImageGroup.laborSeekerWalk, frames: WALKER_ANIMATION_FRAMES, directions: WALKER_DIRECTION_COUNT },
   [WalkerTypeNumber.teacher]: { group: WalkerImageGroup.teacherWalk, frames: WALKER_ANIMATION_FRAMES, directions: WALKER_DIRECTION_COUNT },
   [WalkerTypeNumber.librarian]: { group: WalkerImageGroup.librarianWalk, frames: WALKER_ANIMATION_FRAMES, directions: WALKER_DIRECTION_COUNT },
@@ -73,6 +73,42 @@ export const walkerImageGroups = Object.freeze({
   [WalkerTypeNumber.warehouseman]: { group: WalkerImageGroup.warehousemanWalk, frames: WALKER_ANIMATION_FRAMES, directions: WALKER_DIRECTION_COUNT },
   [WalkerTypeNumber.marketBuyer]: { group: WalkerImageGroup.marketBuyerWalk, frames: WALKER_ANIMATION_FRAMES, directions: WALKER_DIRECTION_COUNT },
 });
+
+/**
+ * Walk image group, frame count and facing count of the walker types ported in walkerTypes/*.js. The numbers are the
+ * walk groups of the native action routines (game/walker/*Live.c, the ImageGroups of game/assets/ImageGroups.h) and
+ * the images of the walker table of game/platform/WindowsSimulation.c. Types whose group depends on the state or the
+ * palette (festival priest, hunter, fishing boat) keep their group in walker.imageGroup, set by their update.
+ * Frame counts: 12 walk frames for the walking figures (EntertainerLive.c, TraderLive.c, LumberjackLive.c, ...); the
+ * frog and the bird keep their own frame counts in their updates (FrogLive.c, BirdLive.c), so they are not listed here.
+ * @type {Readonly<Record<number, {group: number, frames: number, directions: number}>>}
+ */
+const PORTED_WALKER_IMAGE_GROUPS = Object.freeze({
+  15: { group: 169, frames: 12, directions: 8 },
+  16: { group: 230, frames: 12, directions: 8 },
+  17: { group: 167, frames: 12, directions: 8 },
+  18: { group: 171, frames: 12, directions: 8 },
+  105: { group: 679, frames: 12, directions: 8 },
+  69: { group: 195, frames: 12, directions: 8 },
+  70: { group: 607, frames: 12, directions: 8 },
+  73: { group: 223, frames: 12, directions: 8 },
+  19: { group: 597, frames: 12, directions: 8 },
+  58: { group: 82, frames: 12, directions: 8 },
+  21: { group: 91, frames: 12, directions: 8 },
+  75: { group: 112, frames: 12, directions: 8 },
+  90: { group: 76, frames: 12, directions: 8 },
+  23: { group: 71, frames: 12, directions: 8 },
+  24: { group: 687, frames: 12, directions: 8 },
+  88: { group: 59, frames: 12, directions: 8 },
+  89: { group: 251, frames: 12, directions: 8 },
+  25: { group: 173, frames: 12, directions: 8 },
+});
+
+/**
+ * Walk image group and frame count per walker type: the service and cargo types of the base table plus the ported types.
+ * @type {Readonly<Record<number, {group: number, frames: number, directions: number}>>}
+ */
+export const walkerImageGroups = Object.freeze({ ...BASE_WALKER_IMAGE_GROUPS, ...PORTED_WALKER_IMAGE_GROUPS });
 
 /**
  * Turns a walker facing into the image facing relative to the city orientation (the native subtracts the
@@ -89,14 +125,15 @@ export function walkerImageFacing(facing, orientation) {
 /**
  * Returns the image group and image offset a walker draws with, for its type, facing and animation frame.
  * The caller adds the group's runtime base image to the offset.
- * @param {{type: number, direction: number, previousDirection: number, animationFrame: number}} walker walker record fields
+ * @param {{type: number, direction: number, previousDirection: number, animationFrame: number, imageGroup?: number, imageOffset?: number}} walker walker record fields; imageGroup and imageOffset, when an update set them, win over the table
  * @param {{orientation?: number}} [context] city context; orientation defaults to 0
  * @returns {{group: number, offset: number} | null} group and offset, or null when the type has no verified group
  */
 export function walkerImage(walker, context = {}) {
+  const orientation = context.orientation ?? 0;
+  if (walker.imageGroup) return { group: walker.imageGroup, offset: walker.imageOffset ?? 0 };
   const entry = walkerImageGroups[walker.type];
   if (!entry) return null;
-  const orientation = context.orientation ?? 0;
   const frame = walker.animationFrame % entry.frames;
   const facing = walkerImageFacing(walkerFacing(walker), orientation);
   return { group: entry.group, offset: frame * entry.directions + facing };

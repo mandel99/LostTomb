@@ -88,6 +88,19 @@ function cityScale() {
 const TAP_DISTANCE = 6;
 
 /**
+ * Runs a compass part of the city view: 0 faces north, 1 turns right, 2 turns left; then redraws.
+ * @param {CityRenderer} map the city map being shown
+ * @param {number} part compass part from the click (see compassPart in cityChrome.js)
+ * @param {() => void} redraw redraws the city view
+ * @returns {void}
+ */
+function rotateCityView(map, part, redraw) {
+  if (part === 0) map.faceNorth();
+  else map.rotateView(part === 1 ? 1 : -1);
+  redraw();
+}
+
+/**
  * Shows the map view in the canvas and lets the player scroll it by dragging with the mouse or a
  * finger, the arrow keys, and the minimap. A press released without dragging is a tap; `tools` receives
  * `hover(tile)`, `tap(tile)` and `cancel()` for the construction mode.
@@ -292,6 +305,7 @@ export const cityScreen = {
           this.map.overlayTile = overlay === OVERLAYS.None ? null : (renderer, index) => overlayTileImage(renderer, state, overlay, index);
           this.redraw();
         });
+        case "rotate": return rotateCityView(this.map, parameter, () => this.redraw());
         case "empire": return void openEmpire(context, { state, info, parsed });
         case "messages": return void openMessageList(context, state);
         case "advisors": return void openAdvisors(context, { state, info, parsed }, this.advisor ?? Advisor.Labor);

@@ -27,6 +27,12 @@ const FOOD_Y = 234;
 const TEXT_X = 36;
 
 /**
+ * Crime thresholds of the house sentiment, highest first (InfoDrawHouseCrime): sentiment 50 and up reports no
+ * crime (entry NoCrime), each lower threshold one entry further, and below 1 the thieves entry.
+ */
+export const CRIME_THRESHOLDS = Object.freeze([50, 40, 30, 20, 10, 1]);
+
+/**
  * Crime entry of a house sentiment (CrimeText): the first threshold the sentiment reaches, else thieves.
  * @param {number} sentiment house sentiment
  * @param {number[]} thresholds crime thresholds from the scenario data, highest first
@@ -88,7 +94,7 @@ export async function housePage(context, view) {
     text(50, POPULATION_Y + 14, [population, " ", gameText(context, HouseText.Group, HouseText.Occupants)]),
     text(TEXT_X, TAX_Y, [taxLine(context, building)]),
     text(TEXT_X, CRIME_Y, [gameText(context, HouseText.Group,
-      crimeEntry(building.houseSentiment ?? 0, view.info?.crimeThresholds ?? []))]),
+      crimeEntry(building.houseSentiment ?? 0, view.info?.crimeThresholds ?? CRIME_THRESHOLDS))]),
     ...(building.houseFoodVariety ? [] : [text(TEXT_X, FOOD_Y, [gameText(context, HouseText.Group, HouseText.HutsNeedFood)])]),
   ];
 }

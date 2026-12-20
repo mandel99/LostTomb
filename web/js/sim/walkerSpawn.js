@@ -303,6 +303,236 @@ export function runGenericService(state, building, spec) {
   spawnServiceWalker(state, building, spec);
 }
 
+/** Delay table of the slow stocked spawns (WalkerGenerationLive.c slow). */
+const SLOW_TICKS = Object.freeze([7, 15, 30, 50, 80]);
+/** Delay table of the triple entertainment spawn (WalkerGenerationLive.c triple). */
+const TRIPLE_TICKS = Object.freeze([6, 12, 20, 40, 70]);
+/** Walker type ids of the spawned entertainers, gatherers and hunters (game/walker/WalkerTypeIds.h). */
+const JUGGLER_TYPE = 15;
+const MUSICIAN_TYPE = 16;
+const DANCER_TYPE = 17;
+const SENET_PLAYER_TYPE = 18;
+const ZOOKEEPER_TYPE = 105;
+const LUMBERJACK_SPAWN_TYPE = 75;
+const REED_GATHERER_SPAWN_TYPE = 90;
+const HUNTER_SPAWN_TYPE = 73;
+const CART_PUSHER_TYPE = 4;
+/** Action states the spawned walkers start with (WalkerActionIds.h). */
+const ENTERTAINER_AT_HOME = 8;
+/** Action state of the stocked and venue entertainers: they start roaming (native SpawnSlot action 12). */
+const ENTERTAINER_ROAMING = 12;
+const LOOKING_FOR_TREE = 8;
+const LOOKING_FOR_REEDS = 8;
+const HUNTER_RESTING = 14;
+const CART_PUSHER_WAITING = 8;
+/** Ticks a cart pusher waits at a gatherer before it moves (WalkerGenerationLive.c Gatherers). */
+const CART_WAIT_TICKS = 30;
+/** Wood and reed stock needed for a cart load (Gatherers: 100 wood, more than 50 reeds). */
+const WOOD_CART_STOCK = 100;
+const REED_CART_STOCK = 50;
+/** Storage limit of a gatherer's stock (Gatherers and StockGatherers: 500). */
+const GATHERER_STORE_LIMIT = 500;
+
+/**
+ * Counts the living walkers of a type that work for a building (native WalkerCountAssignedToBuilding).
+ * @param {Object} state city state with walkers
+ * @param {number} buildingId building id
+ * @param {number} type walker type id
+ * @returns {number} the number of walkers of the type assigned to the building
+ */
+export function countAssignedWalkers(state, buildingId, type) {
+  let count = 0;
+  for (const walker of state.walkers) {
+    if (walker && walker.state === WalkerState.Alive && walker.type === type && walker.buildingId === buildingId) count += 1;
+  }
+  return count;
+}
+
+/**
+ * Places a new walker at the road access of a building and sets its home and action (native Spawn with atBuilding
+ * false: the road tile found by the road search).
+ * @param {Object} state city state with grids and mapOrigin
+ * @param {Object} building building record the walker belongs to
+ * @param {number} type walker type id
+ * @param {number} action action state the walker starts with
+ * @returns {number} the new walker id, or 0 when no road or no free walker slot exists
+ */
+export function spawnAtRoad(state, building, type, action) {
+  const road = findRoadAccess(state.grids, building, state.mapOrigin ?? 0);
+  if (!road) return 0;
+  building.walkerSpawnDelay = 0;
+  const walkerId = createWalkerRecord(state, { type, x: road.x, y: road.y, direction: 0, owner: building.player ?? 0, maxRoamLength: 0 });
+  if (walkerId === 0) return 0;
+  state.walkers[walkerId].actionState = action;
+  state.walkers[walkerId].buildingId = building.id;
+  return walkerId;
+}
+
+/**
+ * Spawns the entertainers of a school or a venue (native Entertainment): a booth (1), a bandstand (2) or a pavilion (3)
+ * spawns a juggler, a musician and a dancer when their show days and supplies allow it.
+ * @param {Object} state city state
+ * @param {Object} building venue building record
+ * @param {number} count venue count of native Entertainment (1 booth, 2 bandstand, 3 pavilion)
+ * @returns {void}
+ */
+export function spawnEntertainers(state, building, count) {
+  if (building.prevPartBuildingId) return;
+  if (count === 1 && building.walkerId && isLiveWalker(state, building.walkerId, JUGGLER_TYPE)) return;
+  if (!hasRoadAccessNear(state, building, 50)) return;
+  if (count === 1) {
+    if (spawnDelayPassed(state, building, FAST_TICKS) && building.jugglerShowDays) {
+      building.walkerId = spawnAtRoad(state, building, JUGGLER_TYPE, ENTERTAINER_ROAMING);
+    }
+    return;
+  }
+  if (building.bazaarPotterySupply && building.bazaarJewelrySupply && (count === 2 || building.bazaarLinenSupply)) return;
+  if (!spawnDelayPassed(state, building, count === 2 ? FAST_TICKS : TRIPLE_TICKS)) return;
+  if (building.jugglerShowDays && !building.bazaarPotterySupply) {
+    building.bazaarPotterySupply = spawnAtRoad(state, building, JUGGLER_TYPE, ENTERTAINER_ROAMING);
+    if (count === 2) return;
+  }
+  if (building.musicianShowDays && !building.bazaarJewelrySupply) {
+    building.bazaarJewelrySupply = spawnAtRoad(state, building, MUSICIAN_TYPE, ENTERTAINER_ROAMING);
+  }
+  if (count === 3 && building.bazaarLinenBuyerEnabled && !building.bazaarLinenSupply) {
+    building.bazaarLinenSupply = spawnAtRoad(state, building, DANCER_TYPE, ENTERTAINER_ROAMING);
+  }
+}
+
+/**
+ * Spawns a stocked entertainer at a senet house or a zoo (native Stocked): the building pays the walker cost from its
+ * stored goods (and from the secondary stock for the zoo) on the slow delay.
+ * @param {Object} state city state with buildingModels (walkerCost per building type)
+ * @param {Object} building senet house or zoo record
+ * @param {number} type walker type id (senet player or zookeeper)
+ * @param {boolean} second whether the zoo's secondary input stock also pays the cost
+ * @returns {void}
+ */
+export function spawnStockedEntertainer(state, building, type, second) {
+  if (isLiveWalker(state, building.walkerId, type)) return;
+  if (!hasRoadAccessNear(state, building, 50) || !spawnDelayPassed(state, building, SLOW_TICKS)) return;
+  const cost = state.buildingModels?.[building.buildingType]?.walkerCost ?? 0;
+  if ((building.storedAmount ?? 0) < cost || (second && (building.secondaryInputStock ?? 0) < cost)) return;
+  building.storedAmount = (building.storedAmount ?? 0) - cost;
+  if (second) building.secondaryInputStock = (building.secondaryInputStock ?? 0) - cost;
+  building.walkerId = spawnAtRoad(state, building, type, ENTERTAINER_ROAMING);
+}
+
+/**
+ * Whether a walker id names a live walker of a type (native ValidSlot test for the entertainer slots).
+ * @param {Object} state city state with walkers
+ * @param {number} walkerId walker id (0 for none)
+ * @param {number} type walker type id
+ * @returns {boolean} true when the walker is alive and of the type
+ */
+function isLiveWalker(state, walkerId, type) {
+  const walker = walkerId ? state.walkers[walkerId] : null;
+  return Boolean(walker && walker.state === WalkerState.Alive && walker.type === type);
+}
+
+/**
+ * Whether a building has a road within the road-access limit of its footprint (native HasRoadAccess with a limit).
+ * @param {Object} state city state with grids
+ * @param {Object} building building record
+ * @param {number} limit houses-covered limit of the native check (kept for the call sites)
+ * @returns {boolean} true when a road tile touches the building
+ */
+function hasRoadAccessNear(state, building, limit) {
+  void limit;
+  return findRoadAccess(state.grids, building, state.mapOrigin ?? 0) !== null;
+}
+
+/**
+ * Spawns the gatherers of a woodcutter or a reed gatherer (native Gatherers): a cart pusher carries the stock home
+ * when there is enough, and the gatherer walkers are kept up to the count the laborers allow.
+ * @param {Object} state city state with treesFound and reedsFound flags (false when absent)
+ * @param {Object} building woodcutter or reed gatherer record
+ * @param {boolean} wood true for the woodcutter, false for the reed gatherer
+ * @returns {void}
+ */
+export function spawnGatherers(state, building, wood) {
+  if (!hasRoadAccessNear(state, building, 50)) return;
+  const share = laborShare(state, building);
+  if (share < 1) return;
+  const type = wood ? LUMBERJACK_SPAWN_TYPE : REED_GATHERER_SPAWN_TYPE;
+  let want = wood ? (share >= 100 ? 3 : share >= 50 ? 2 : 1) : (share >= 100 ? 5 : share >= 75 ? 4 : share >= 50 ? 2 : 1);
+  const stock = building.storedAmount ?? 0;
+  const cartStock = wood ? stock >= WOOD_CART_STOCK : stock > REED_CART_STOCK;
+  if (!isLiveWalker(state, building.walkerId, CART_PUSHER_TYPE) && cartStock) {
+    const cartId = spawnAtRoad(state, building, CART_PUSHER_TYPE, CART_PUSHER_WAITING);
+    building.walkerId = cartId;
+    if (cartId) {
+      building.storedAmount = stock - WOOD_CART_STOCK;
+      const cart = state.walkers[cartId];
+      cart.waitTicks = CART_WAIT_TICKS;
+      cart.carriedAmount = WOOD_CART_STOCK;
+    }
+  }
+  const cost = wood ? 25 : 50;
+  const space = GATHERER_STORE_LIMIT - (building.storedAmount ?? 0);
+  if (want * cost > space) want = Math.floor(space / cost);
+  const assigned = countAssignedWalkers(state, building.id, type);
+  if (wood) {
+    if (assigned >= want || !state.treesFound) return;
+  } else if (!state.reedsFound) {
+    return;
+  }
+  building.walkerSpawnDelay = 0;
+  let count = assigned;
+  while (count < want) {
+    const id = spawnAtRoad(state, building, type, wood ? LOOKING_FOR_TREE : LOOKING_FOR_REEDS);
+    if (id === 0) break;
+    state.walkers[id].waitTicks = state.rng.advance().random1_15Bit % 30;
+    count += 1;
+  }
+}
+
+/**
+ * Keeps the hunters of a hunting lodge at the count the laborers allow (native StockGatherers): a cart pusher carries
+ * the meat out, then the hunters are spawned resting.
+ * @param {Object} state city state with rng
+ * @param {Object} building hunting lodge record
+ * @returns {void}
+ */
+export function spawnHunters(state, building) {
+  if (!hasRoadAccessNear(state, building, 100)) return;
+  const share = laborShare(state, building);
+  if (share < 1) return;
+  let want = share >= 100 ? 3 : share >= 75 ? 2 : share >= 25 ? 1 : 0;
+  if (!isLiveWalker(state, building.walkerId, CART_PUSHER_TYPE) && (building.storedAmount ?? 0) > 0) {
+    const cartId = spawnAtRoad(state, building, CART_PUSHER_TYPE, CART_PUSHER_WAITING);
+    building.walkerId = cartId;
+    if (cartId) {
+      const cart = state.walkers[cartId];
+      cart.waitTicks = CART_WAIT_TICKS;
+      cart.carriedAmount = WOOD_CART_STOCK;
+      building.storedAmount -= WOOD_CART_STOCK;
+    }
+  }
+  const space = GATHERER_STORE_LIMIT - (building.storedAmount ?? 0);
+  if (want * WOOD_CART_STOCK > space) want = Math.floor(space / WOOD_CART_STOCK);
+  if (countAssignedWalkers(state, building.id, HUNTER_SPAWN_TYPE) >= want) return;
+  building.walkerSpawnDelay = 0;
+  while (countAssignedWalkers(state, building.id, HUNTER_SPAWN_TYPE) < want) {
+    const id = spawnAtRoad(state, building, HUNTER_SPAWN_TYPE, HUNTER_RESTING);
+    if (id === 0) break;
+    state.walkers[id].waitTicks = state.rng.advance().random1_15Bit & 31;
+  }
+}
+
+/** Building types with an entertainer, gatherer or hunter spawn (native Pass cases not in GENERIC_SERVICE_SPAWNS). */
+export const SPECIAL_SPAWNS = Object.freeze({
+  [BuildingType.Booth]: (state, building) => spawnEntertainers(state, building, 1),
+  [BuildingType.Bandstand]: (state, building) => spawnEntertainers(state, building, 2),
+  [BuildingType.Pavilion]: (state, building) => spawnEntertainers(state, building, 3),
+  [BuildingType.SenetHouse]: (state, building) => spawnStockedEntertainer(state, building, SENET_PLAYER_TYPE, false),
+  [BuildingType.Zoo]: (state, building) => spawnStockedEntertainer(state, building, ZOOKEEPER_TYPE, true),
+  [BuildingType.WoodCutter]: (state, building) => spawnGatherers(state, building, true),
+  [BuildingType.ReedGatherer]: (state, building) => spawnGatherers(state, building, false),
+  [BuildingType.HuntingLodge]: (state, building) => spawnHunters(state, building),
+});
+
 /**
  * Runs the walker spawns of the daily tick for every building in use, in building order (native
  * WalkerGenerationLive). Buildings are skipped when the city has no terrain grid, because road access needs it.
@@ -317,6 +547,8 @@ export function spawnWalkers(state) {
     if (!building || building.state !== BuildingState.InUse) continue;
     const spec = GENERIC_SERVICE_SPAWNS.get(building.buildingType);
     if (spec) runGenericService(state, building, spec);
+    const special = SPECIAL_SPAWNS[building.buildingType];
+    if (special && !building.prevPartBuildingId) special(state, building);
   }
   const after = state.walkers.filter((walker) => walker && walker.state !== WalkerState.Unused).length;
   return after - before;

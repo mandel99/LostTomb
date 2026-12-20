@@ -11,7 +11,7 @@ import { implode } from "./pkImplode.js";
 /** Chunk codec values from the C ChunkDescriptor: plain bytes or a compressed chunk with a 4-byte prefix. */
 const ChunkCodec = Object.freeze({ Plain: 0, Compressed: 1 });
 /** Prefix value marking a compressed-codec chunk that is stored uncompressed. */
-const UNCOMPRESSED_PREFIX = 0x80000000;
+const UNCOMPRESSED_PREFIX = 2147483648;
 /** Prefix value of a chunk that is all zeros and has no payload. */
 const ZERO_PREFIX = 0;
 /** Bytes of one stored record: codec, destination, elementSize, elementCount, migrations. */
@@ -336,6 +336,85 @@ function countRequestEvents(events) {
     if (events[index].type === EVENT_TYPE.request) count += 1;
   }
   return count;
+}
+
+/** Named field layout of one full ScenarioEvent record (C ScenarioEvent; 124 bytes). */
+const EVENT_RECORD = Object.freeze({
+  id: { offset: 0, type: "i16" },
+  type: { offset: 2, type: "u8" },
+  month: { offset: 3, type: "u8" },
+  itemRuntimeValue: { offset: 4, type: "i16" },
+  amountRuntimeValue: { offset: 12, type: "i16" },
+  yearRuntimeValue: { offset: 20, type: "i16" },
+  routeRuntimeValue: { offset: 28, type: "i16" },
+  onCompleted: { offset: 36, type: "i16" },
+  onRefusal: { offset: 38, type: "i16" },
+  flags: { offset: 40, type: "u32" },
+  monthsInitial: { offset: 44, type: "i16" },
+  monthsLeft: { offset: 46, type: "i16" },
+  state: { offset: 48, type: "i16" },
+  isActive: { offset: 50, type: "u8" },
+  canComplyShown: { offset: 51, type: "u8" },
+  parentId: { offset: 52, type: "i16" },
+  phraseVariant: { offset: 54, type: "u8" },
+  parentPhraseVariant: { offset: 55, type: "u8" },
+  attackTarget: { offset: 56, type: "i16" },
+  earthquakeDuration: { offset: 58, type: "i16" },
+  earthquakeDelay: { offset: 60, type: "i16" },
+  earthquakeTicks: { offset: 62, type: "i16" },
+  earthquakeLocations: { offset: 64, type: "i16", count: 8 },
+  earthquakeStep: { offset: 80, type: "i16" },
+  onTooLate: { offset: 82, type: "i16" },
+  onDefeat: { offset: 84, type: "i16" },
+  senderFaction: { offset: 86, type: "u8" },
+  invasionWarningsShown: { offset: 87, type: "u8" },
+  invasionValue: { offset: 88, type: "i16" },
+  subtype: { offset: 96, type: "u8" },
+  monthsMargin: { offset: 97, type: "u8" },
+  coin: { offset: 98, type: "u8" },
+  parentCity: { offset: 99, type: "u8" },
+  parentPhrase: { offset: 100, type: "i16" },
+  parentItem: { offset: 102, type: "i16" },
+  parentAmount: { offset: 104, type: "i16" },
+  chainMarked: { offset: 110, type: "u8" },
+});
+/** Byte size of one ScenarioEvent record. */
+const EVENT_RECORD_SIZE = 124;
+
+/**
+ * Decodes one named field of a ScenarioEvent record.
+ * @param {DataView} view view over the events section
+ * @param {number} base byte offset of the record
+ * @param {{offset: number, type: string, count?: number}} field layout entry
+ * @returns {number|number[]} the value, or an array for a count field
+ */
+function readEventField(view, base, field) {
+  const read = (at) => {
+    if (field.type === "u8") return view.getUint8(at);
+    if (field.type === "u32") return view.getUint32(at, true);
+    return view.getInt16(at, true);
+  };
+  if (!field.count) return read(base + field.offset);
+  const step = field.type === "u8" ? 1 : 2;
+  return Array.from({ length: field.count }, (_, i) => read(base + field.offset + i * step));
+}
+
+/**
+ * Decodes every ScenarioEvent record (all named fields) from the events section of a parsed .map or .sav.
+ * The event table count is read from the section head; records are capped at the scenario capacity.
+ * @param {{data: Uint8Array}} section events section
+ * @returns {Object[]} records keyed by the EVENT_RECORD field names (index = event id slot)
+ */
+export function decodeScenarioEvents(section) {
+  const { data } = section;
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const count = Math.max(0, Math.min(EVENT_CAPACITY, view.getInt32(0, true)));
+  return Array.from({ length: count }, (_, index) => {
+    const base = EVENT_COUNT_BYTES + index * EVENT_RECORD_SIZE;
+    const record = {};
+    for (const [name, field] of Object.entries(EVENT_RECORD)) record[name] = readEventField(view, base, field);
+    return record;
+  });
 }
 
 /** Returns the scenario invasion count from the events section of a parsed .map or .sav. */

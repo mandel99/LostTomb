@@ -174,7 +174,7 @@ export class FramePainter {
 
 /** Elements of each kind; buttons are framed unless they are labels or image buttons. */
 const KINDS = Object.freeze([
-  ["label", ".menu button, .period-list button, .native-frame button.label, .city-build-popup button"],
+  ["label", ".menu button, .period-list button, .native-frame button.label, .city-build-popup button, .city-overlay-menu button, .city-overlay-sub button"],
   ["small-label", ".small-label"],
   ["outer", ".panel:not(.bare), dialog:not(.native-modal)"],
   ["inner", ".list-view, .scroll-track, .inner-panel, input[type='text']:not(.typing)"],

@@ -91,8 +91,8 @@ const EXTRA_BUTTONS = Object.freeze([
 ]);
 /** Compass button left of the date (CityMenuButtonDraw; its x is the date's x less 47, its y is 0). */
 const COMPASS = Object.freeze({ x: 838, y: 0, width: 36, height: 21, offset: 0, action: "rotate" });
-/** Build category shown at the start: food (its build button is the second of the top row). */
-const FOOD_CATEGORY = 4;
+/** Category whose picture the reference city shows at the start (native category 12, picture offset 2). */
+const START_CATEGORY = 12;
 /** Category picture shown under the advisors (SidebarDrawCategory offsets by category). */
 const CATEGORY_PICTURES = Object.freeze([0, 1, 9, 5, 10, 4, 7, 11, 3, 8, 6, 12, 2]);
 /** Minimap area and the caption above it (SidebarDrawMinimap, SidebarDrawCaption). */
@@ -103,7 +103,7 @@ const CATEGORY_PICTURE = Object.freeze({ x: 11, y: 211 });
  * Mission hint strip under the top bar (WarningDrawLive): a label 464 pixels wide from x 193, its caps at 194 and
  * 622 (x - 228 and x + 200 with x 422) and the centred text 4 pixels down, 460 pixels wide. Its text group is 62.
  */
-const HINT = Object.freeze({ x: 193, y: 30, width: 464, height: 20, capGroup: 403, cap: 16, capX: [1, 429], capY: 2, textY: 4, textWidth: 460, group: 62 });
+const HINT = Object.freeze({ x: 193, y: 30, width: 464, height: 20, capGroup: 403, cap: 16, capX: [1, 429], capY: 2, textY: -7, textWidth: 460, group: 62 });
 /** Message count drawn over the messages button (SidebarDrawMessageCount). */
 const MESSAGE_COUNT = Object.freeze({ x: 47, y: 453, width: 32 });
 /** The count is drawn in white with a black shadow one pixel up-left (SidebarDrawMessageCount). */
@@ -128,6 +128,20 @@ export function yearText(texts, year) {
 }
 
 /**
+ * Part of the compass a click at `clientX` hits (CityRotateButtonInput): 1 the left third (turn right), 2 the
+ * right third (turn left), 0 the middle (face north).
+ * @param {HTMLElement} node the compass button
+ * @param {number} clientX pointer x in viewport pixels
+ * @returns {number} 0, 1 or 2
+ */
+function compassPart(node, clientX) {
+  const rect = node.getBoundingClientRect();
+  const fraction = (clientX - rect.left) / rect.width;
+  if (fraction < 1 / 3) return 1;
+  return fraction >= 2 / 3 ? 2 : 0;
+}
+
+/**
  * Creates a sprite button: the group's picture at `offset`, the next one while the pointer is over it or
  * pressed, and the disabled picture while `disabled` is set. Its `element.setEnabled(on)` switches that.
  */
@@ -140,7 +154,7 @@ async function spriteButton(context, group, offset, label, onPress) {
   const show = () => (picture.src = urls[node.disabled ? ButtonState.Disabled : state] ?? urls[0] ?? "");
   node.addEventListener("pointerenter", () => ((state = ButtonState.Focused), show()));
   node.addEventListener("pointerleave", () => ((state = 0), show()));
-  node.addEventListener("click", () => onPress?.());
+  node.addEventListener("click", (event) => onPress?.(event));
   node.setEnabled = (on) => ((node.disabled = !on), show());
   show();
   return node;
@@ -245,7 +259,7 @@ export async function buildCityChrome(root, context, map, city) {
     stat(texts.get(...TopText.Population), population, TOP_RIGHT.population, TOP_GAP.population),
     stat("", date, TOP_RIGHT.date, 0));
   if (header) topbar.style.backgroundImage = `url("${header}")`;
-  const compass = await spriteButton(context, ImageGroup.SidebarButtons, COMPASS.offset, "", () => city.run(COMPASS.action));
+  const compass = await spriteButton(context, ImageGroup.SidebarButtons, COMPASS.offset, "", (event) => city.run(COMPASS.action, compassPart(compass, event.clientX)));
   compass.classList.add("city-compass");
   compass.style.left = `calc(${COMPASS.x} * var(--px) * 1px)`;
   compass.style.top = `calc(${COMPASS.y} * var(--px) * 1px)`;
@@ -386,8 +400,8 @@ export async function buildCityChrome(root, context, map, city) {
   /** Enables the build category buttons in the sidebar order (SidebarUpdateBuildButtons). */
   const setBuildEnabled = (enabled) => categoryButtons.forEach((node, index) => node.setEnabled(enabled[index] !== false));
 
-  // The category picture starts on the food category (the reference city shows its farm picture).
-  await setCategory(FOOD_CATEGORY);
+  // The category picture starts on the reference city's picture (START_CATEGORY).
+  await setCategory(START_CATEGORY);
   setHint(null);
   update();
   return { update, setCategory, setBuildEnabled, setHint, minimap, closeMenu, openBuildPopup, closeBuildPopup };
