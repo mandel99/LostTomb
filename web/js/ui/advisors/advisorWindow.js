@@ -1,0 +1,149 @@
+/**
+ * The advisor window (AdvisorFrameDraw and AdvisorWindowDraw): the full-screen background, the bar of
+ * 14 advisor tabs under the 640 x 480 area and the page of the selected advisor. Pages live in
+ * ./pages/*.js and register in ADVISOR_PAGES; an advisor without a page shows only its frame.
+ */
+import { el, place } from "../dom.js";
+import { nativeWindow } from "../dialogs.js";
+import { tagImageUrl } from "../uiTextures.js";
+import { ratingsPage } from "./pages/ratingsPage.js";
+import { laborPage } from "./pages/laborPage.js";
+import { militaryPage } from "./pages/militaryPage.js";
+import { politicalPage } from "./pages/politicalPage.js";
+import { tradePage } from "./pages/tradePage.js";
+import { religionPage } from "./pages/religionPage.js";
+import { financePage } from "./pages/financePage.js";
+import { summaryPage } from "./pages/summaryPage.js";
+import { monumentsPage } from "./pages/monumentsPage.js";
+import { populationPage } from "./pages/populationPage.js";
+import { healthPage } from "./pages/healthPage.js";
+import { educationPage } from "./pages/educationPage.js";
+import { entertainmentPage } from "./pages/entertainmentPage.js";
+
+/** Advisor ids in tab order (AdvisorIds.h). */
+export const Advisor = Object.freeze({
+  None: 0, Labor: 1, Military: 2, Navy: 3, Political: 4, Ratings: 5, Trade: 6, Population: 7,
+  Health: 8, Education: 9, Entertainment: 10, Religion: 11, Finance: 12, Summary: 13, Monuments: 14,
+});
+
+/** Pages by advisor id; each is `async (context, data) => nodes` placed in the 640 x 480 area. */
+export const ADVISOR_PAGES = {
+  [Advisor.Labor]: laborPage,
+  [Advisor.Military]: militaryPage,
+  [Advisor.Political]: politicalPage,
+  [Advisor.Ratings]: ratingsPage,
+  [Advisor.Trade]: tradePage,
+  [Advisor.Population]: populationPage,
+  [Advisor.Health]: healthPage,
+  [Advisor.Education]: educationPage,
+  [Advisor.Entertainment]: entertainmentPage,
+  [Advisor.Religion]: religionPage,
+  [Advisor.Finance]: financePage,
+  [Advisor.Summary]: summaryPage,
+  [Advisor.Monuments]: monumentsPage,
+};
+
+/** Image tags of the frame: the screen background, the tab bar and the tab buttons. */
+const ImageTag = Object.freeze({ Background: 11, TabBar: 429, Tabs: 428 });
+/** The native screen the background covers and the tab bar's place below the 640 x 480 area. */
+const SCREEN_WIDTH = 1024;
+const SCREEN_HEIGHT = 768;
+const AREA_WIDTH = 640;
+const AREA_HEIGHT = 480;
+const TAB_BAR_Y = 432;
+/** Button image states after the normal image: focused, activated (the open advisor) and disabled. */
+const TabState = Object.freeze({ Normal: 0, Focused: 1, Active: 2, Disabled: 3 });
+
+/**
+ * Tab buttons of the bar (advisors.tabs): x, y, width and height in the bar, the first image of the
+ * button in tag 428 and the advisor it opens. The navy has no tab; the last button returns to the city.
+ */
+const TABS = Object.freeze([
+  [12, 9, 33, 32, 0, Advisor.Labor],
+  [52, 9, 39, 32, 4, Advisor.Military],
+  [96, 9, 34, 32, 8, Advisor.Political],
+  [135, 9, 38, 32, 12, Advisor.Ratings],
+  [178, 9, 46, 32, 16, Advisor.Trade],
+  [229, 9, 48, 32, 20, Advisor.Population],
+  [282, 9, 35, 32, 24, Advisor.Health],
+  [321, 9, 38, 32, 28, Advisor.Education],
+  [363, 9, 39, 32, 32, Advisor.Entertainment],
+  [406, 9, 35, 32, 36, Advisor.Religion],
+  [445, 9, 40, 32, 40, Advisor.Finance],
+  [490, 9, 46, 32, 44, Advisor.Summary],
+  [542, 9, 40, 32, 48, Advisor.Monuments],
+  [588, 9, 42, 32, 52, Advisor.None],
+]);
+
+/**
+ * True when the scenario lets the player open `advisor` (the saved menu flags, indexed by advisor id;
+ * a save without them allows every advisor).
+ */
+export function advisorAvailable(menuFlags, advisor) {
+  if (!menuFlags || advisor >= menuFlags.length) return true;
+  return menuFlags[advisor] !== 0;
+}
+
+/** Creates one tab button with its image states; `onPick` runs on click when it is enabled. */
+async function tabButton(context, [x, y, width, height, offset, advisor], state, onPick) {
+  const urls = await Promise.all([0, 1, 2, 3].map((step) => tagImageUrl(context, ImageTag.Tabs, offset + step)));
+  const picture = el("img", { alt: "", class: "advisor-sprite" });
+  const show = (step) => { picture.src = urls[step] ?? ""; };
+  show(state);
+  const node = el("button", { type: "button", class: "image-button", disabled: state === TabState.Disabled }, picture);
+  if (state === TabState.Normal) {
+    node.addEventListener("pointerenter", () => show(TabState.Focused));
+    node.addEventListener("pointerleave", () => show(TabState.Normal));
+  }
+  node.addEventListener("click", () => onPick(advisor));
+  return place(node, x, TAB_BAR_Y + y, width, height);
+}
+
+/**
+ * Opens the advisor window on `advisor`. `data` is what the pages read: `{ state, info, parsed }`
+ * (the city state, the scenario info and the parsed save). Resolves when the window closes.
+ */
+export async function openAdvisors(context, data, advisor) {
+  const menuFlags = data.parsed?.sections?.menuFlags?.data;
+  const background = await tagImageUrl(context, ImageTag.Background, 0);
+  const tabBar = await tagImageUrl(context, ImageTag.TabBar, 0);
+  let current = advisor;
+  let nodes = [];
+  let redraw = null;
+  let close = null;
+
+  /** Builds the frame and the page of the current advisor, then redraws the window. */
+  const show = async () => {
+    const tabs = await Promise.all(TABS.map((tab, index) => {
+      const last = index === TABS.length - 1;
+      const state = tab[5] === current ? TabState.Active
+        : !last && !advisorAvailable(menuFlags, tab[5]) ? TabState.Disabled : TabState.Normal;
+      return tabButton(context, tab, state, pick);
+    }));
+    const page = ADVISOR_PAGES[current];
+    const pageNodes = page ? (await Promise.all([await page(context, data)].flat(Infinity))).flat(Infinity) : [];
+    nodes = [
+      place(el("img", { alt: "", class: "advisor-sprite", src: background ?? "" }),
+        -(SCREEN_WIDTH - AREA_WIDTH) / 2, -(SCREEN_HEIGHT - AREA_HEIGHT) / 2),
+      place(el("img", { alt: "", class: "advisor-sprite", src: tabBar ?? "" }), 0, TAB_BAR_Y),
+      ...tabs,
+      ...pageNodes,
+    ];
+    redraw?.();
+  };
+
+  /** Switches to another advisor, or closes the window for the city button. */
+  function pick(next) {
+    if (next === Advisor.None) return close?.();
+    if (next === current) return;
+    current = next;
+    void show();
+  }
+
+  await show();
+  return nativeWindow((again, done) => {
+    redraw = again;
+    close = done;
+    return nodes;
+  }, null, "city-window advisors-window");
+}

@@ -178,7 +178,7 @@ const KINDS = Object.freeze([
   ["small-label", ".small-label"],
   ["outer", ".panel:not(.bare), dialog:not(.native-modal)"],
   ["inner", ".list-view, .scroll-track, .inner-panel, input[type='text']:not(.typing)"],
-  ["border", ".panel button, dialog:not(.native-modal) button, .native-frame button:not(.label, .image-button, .plain)"],
+  ["border", ".panel button, dialog:not(.native-modal) button, .native-frame button:not(.label, .image-button, .plain), .native-frame .border-box"],
 ]);
 const ALL = KINDS.map(([, selector]) => selector).join(", ");
 

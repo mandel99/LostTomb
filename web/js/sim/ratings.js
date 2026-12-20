@@ -1,0 +1,231 @@
+/**
+ * City rating updates: kingdom (with the milestone checks), monument, prosperity, and the labour unemployment
+ * figure that the senate sees.
+ * Original owners: game/city/RatingUpdates.c (CityRatingsUpdate, CityRatingsUpdateProsperity,
+ * CityRatingsUpdateKingdom, CityRatingsUpdateMonument, Milestone), game/city/Prosperity.c (completed monument) and
+ * game/city/LaborUnemployment.c (CityLaborUpdateUnemployment, senate smoothing only).
+ * Culture, the prosperity cap, the monument value, the temple wage bonus and the monument check are computed by
+ * other ports; the caller passes them through `hooks` (see updateRatings).
+ */
+import { adjustByPercentage, scaleValueToPercent } from "./percentage.js";
+
+/** Lowest and highest value of every rating. */
+const RATING_MIN = 0;
+const RATING_MAX = 100;
+/** Kingdom rating of a fixed-kingdom scenario (RatingUpdates.c). */
+const FIXED_KINGDOM_RATING = 50;
+/** Months after which the gift counter restarts (RatingUpdates.c: months > 11). */
+const GIFT_RESET_MONTHS = 11;
+/** Milestone percentages checked in the first, second and third milestone years (25, 50 and 75). */
+const MILESTONE_PERCENTS = Object.freeze([25, 50, 75]);
+/** Kingdom rating change for a met and a missed milestone. */
+const MILESTONE_MET_CHANGE = 5;
+const MILESTONE_MISSED_CHANGE = -2;
+/** Penalty months set by a missed milestone. */
+const MILESTONE_PENALTY_MONTHS = 2;
+/** Share of poor housing (percent) above which prosperity falls; and of fine housing above which it rises. */
+const POOR_HOUSING_SHARE_LIMIT = 95;
+const FINE_HOUSING_SHARE_LIMIT = 10;
+/** Months of the year in which prosperity is recalculated (RatingUpdates.c: months 0, 3, 6 and 9). */
+const PROSPERITY_MONTHS = Object.freeze([0, 3, 6, 9]);
+/** Largest yearly rise of the senate unemployment figure (LaborUnemployment.c). */
+const SENATE_INCREASE_LIMIT = 5;
+const PERCENT_SCALE = 100;
+
+/** Indices of the rating goals in scenario.ratingGoals (MapSelection order). */
+const GOAL = Object.freeze({ culture: 0, prosperity: 1, monument: 2, kingdom: 3 });
+
+/**
+ * Clamps a rating into the 0..100 range.
+ * @param {number} rating rating value
+ * @returns {number} clamped value
+ */
+export function clampRating(rating) {
+  return Math.min(RATING_MAX, Math.max(RATING_MIN, rating | 0));
+}
+
+/**
+ * Truncates a double to the low 32 bits of a 64-bit integer (the native __ftol result).
+ * Values outside the 64-bit range give 0.
+ * @param {number} value the double
+ * @returns {number} the int32 low word
+ */
+export function truncateToLowWord(value) {
+  if (!(value > -9223372036854775808 && value < 9223372036854775808)) return 0;
+  return Number(BigInt.asIntN(32, BigInt(Math.trunc(value))));
+}
+
+/**
+ * Monument rating from its value: truncated, clamped, and the reset flag cleared (CityRatingsUpdateMonument).
+ * @param {Object} city the active city record
+ * @param {number} value monument value from the monument hook
+ */
+export function updateMonumentRating(city, value) {
+  city.monumentRating = clampRating(truncateToLowWord(value));
+  city.monumentRatingReset = 0;
+}
+
+/**
+ * Prosperity rating for the month (CityRatingsUpdateProsperity). Income and expenses come from the previous year.
+ * @param {Object} city the active city record
+ * @param {{templeWageBonus?:number, hasCompletedMonument?:boolean}} context temple wage bonus and monument flag
+ */
+export function updateProsperityRating(city, { templeWageBonus = 0, hasCompletedMonument = false } = {}) {
+  const salaries = city.constructionPreviousYear | 0;
+  const income = (city.goldIncomePreviousYear + city.carriedIncomePreviousYear + city.taxesPreviousYear + city.tradeIncomePreviousYear) | 0;
+  const expenses = (city.salaryPreviousYear + city.interestPreviousYear + city.wagesPreviousYear + city.tradeExpensePreviousYear + salaries) | 0;
+  let change = 0;
+  if (income - expenses > 0) change = 5;
+  else if (Math.trunc(salaries / 2) - expenses + income > 0) change = 3;
+  else if (income - expenses < 0) change = -8;
+  else if (salaries - expenses + income < 0) change = -5;
+
+  const tradeIncome = city.tradeIncomePreviousYear | 0;
+  const tradeExpense = city.tradeExpensePreviousYear | 0;
+  if (tradeIncome > tradeExpense) change += 1;
+  else if (tradeIncome < tradeExpense) change -= 1;
+
+  if (city.laborUnfilled < 1) {
+    const unemployment = city.unemploymentRate;
+    if (unemployment < 5) change += 2;
+    else if (unemployment > 9) change -= unemployment < 15 ? 1 : unemployment < 20 ? 2 : 3;
+  } else {
+    change -= 1;
+  }
+  if (city.prosperitySupplyLevel >= 0 && city.prosperitySupplyLevel < 2) change -= 1;
+
+  const wageGap = (Math.trunc(city.wageUnitsPreviousYear / 12) - city.wageRateKingdom - templeWageBonus) | 0;
+  if (wageGap >= 6) change += 2;
+  else if (wageGap >= 1) change += 1;
+  else if (wageGap < -10) change -= 3;
+  else if (wageGap < -5) change -= 2;
+  else if (wageGap < 0) change -= 1;
+
+  const poorShare = scaleValueToPercent(city.populationInPoorHousing, city.population).value;
+  const fineShare = scaleValueToPercent(city.populationInFineHousing, city.population).value;
+  if (poorShare > POOR_HOUSING_SHARE_LIMIT) change -= 1;
+  if (fineShare > FINE_HOUSING_SHARE_LIMIT) change += 2;
+  if (city.tributeUnpaid !== 0) change -= 1;
+  if (city.venueShows[3 * 2] > 0) change += 1;
+  if (hasCompletedMonument) change += 1;
+
+  change += city.prosperityRating;
+  city.prosperityRating = change;
+  if (city.prosperityCap < change) city.prosperityRating = city.prosperityCap;
+  city.prosperityRating = clampRating(city.prosperityRating);
+}
+
+/**
+ * Milestone check of the kingdom rating (Milestone in RatingUpdates.c). Every enabled goal must be reached at the
+ * given percentage of its target; the population goal counts too.
+ * @param {Object} city the active city record
+ * @param {number} percent milestone percentage (25, 50 or 75)
+ * @param {Object} scenario scenario goals: ratingGoals, populationGoal, and the enabled flags
+ */
+function checkMilestone(city, percent, scenario) {
+  const rating = [city.cultureRating, city.prosperityRating, city.monumentRating, city.kingdomRating];
+  let met = true;
+  for (let i = 0; i < 3; i += 1) {
+    const goal = scenario.ratingGoals[i];
+    if (goal.enabled && rating[i] < adjustByPercentage(goal.value, percent)) met = false;
+    if (i === GOAL.prosperity && scenario.populationGoal.enabled &&
+      city.population < adjustByPercentage(scenario.populationGoal.value, percent)) met = false;
+  }
+  const kingdomGoal = scenario.ratingGoals[GOAL.kingdom];
+  if (kingdomGoal.enabled && city.kingdomRating < adjustByPercentage(kingdomGoal.value, percent)) met = false;
+  if (met) {
+    city.kingdomRating += MILESTONE_MET_CHANGE;
+  } else {
+    city.kingdomRating += MILESTONE_MISSED_CHANGE;
+    city.milestonePenalty = MILESTONE_PENALTY_MONTHS;
+  }
+}
+
+/**
+ * Kingdom rating (CityRatingsUpdateKingdom). Monthly it counts the gift months; yearly it applies the tribute,
+ * the income, the rank and the milestone rules, then records the change for the advisor.
+ * @param {Object} city the active city record
+ * @param {{yearly:boolean, year:number, scenario:Object}} context year, yearly flag and scenario inputs
+ */
+export function updateKingdomRating(city, { yearly, year, scenario }) {
+  if (scenario.kingdomFixed) {
+    city.kingdomRating = FIXED_KINGDOM_RATING;
+    return;
+  }
+  const months = city.giftSent + 1;
+  city.giftSent = months;
+  if (months > GIFT_RESET_MONTHS) city.giftCount = 0;
+  if (yearly) {
+    city.salaryPenalty = 0;
+    city.milestonePenalty = 0;
+    city.ignoredRequestPenalty = 0;
+    if (scenario.robberWarning > 1 || scenario.kingdomPenalty !== 0) city.kingdomRating -= 1;
+    if (city.tributeUnpaid === 0) {
+      if (city.expensesPreviousYear < city.incomePreviousYear) city.kingdomRating += 1;
+    } else {
+      const years = city.tributeUnpaidYears;
+      city.kingdomRating += years < 2 ? -3 : years < 3 ? -5 : -8;
+    }
+    const missing = city.rankClamped - city.initialRank;
+    if (city.initialRank === 0) {
+      if (missing > 0) {
+        city.kingdomRating -= missing;
+        city.salaryPenalty = missing;
+      }
+    } else if (missing > 0) {
+      city.kingdomRating -= missing;
+      city.salaryPenalty = missing + 1;
+    } else if (missing < 0) {
+      city.kingdomRating += 1;
+    }
+    const milestones = scenario.milestoneYears.map((years) => scenario.startYear + years);
+    const index = milestones.indexOf(year);
+    if (index >= 0) checkMilestone(city, MILESTONE_PERCENTS[index], scenario);
+    const last = city.kingdomRatingLast;
+    const now = city.kingdomRating;
+    city.kingdomChange = last < now ? 2 : last === now ? 1 : 0;
+    city.kingdomRatingLast = city.kingdomRating;
+  }
+  city.kingdomRating = clampRating(city.kingdomRating);
+}
+
+/**
+ * Smooths the senate unemployment figure toward the current rate (CityLaborUpdateUnemployment). A rise is limited
+ * to 5 points per update; the value is capped at 100.
+ * @param {Object} city the active city record
+ * @returns {boolean} true when a worker shortage has just started (no unfilled labour before, unfilled labour now)
+ */
+export function smoothSenateUnemployment(city, priorUnfilled = city.laborUnfilled) {
+  const current = city.unemploymentRate;
+  const previous = city.unemploymentPercentageForSenate;
+  if (current < previous || current - SENATE_INCREASE_LIMIT < previous) {
+    city.unemploymentPercentageForSenate = current;
+  } else {
+    city.unemploymentPercentageForSenate = previous + SENATE_INCREASE_LIMIT;
+  }
+  if (city.unemploymentPercentageForSenate > PERCENT_SCALE) city.unemploymentPercentageForSenate = PERCENT_SCALE;
+  return priorUnfilled === 0 && city.laborUnfilled > 0;
+}
+
+/**
+ * Runs the rating updates of one day step (CityRatingsUpdate). Culture and the prosperity cap are computed by other
+ * ports and come in through hooks; a missing monument hook keeps the monument rating unchanged.
+ * Order: culture, kingdom, monument, then prosperity in the months 0, 3, 6 and 9.
+ * @param {Object} state city state with the month, the year and the city record
+ * @param {{yearly?:boolean, hooks?:{updateCulture?:function(Object):void, monumentValue?:number,
+ *   templeWageBonus?:number, hasCompletedMonument?:boolean}}} options yearly flag and the external hooks
+ */
+export function updateRatings(state, { yearly = false, hooks = {} } = {}) {
+  const city = state.city;
+  const scenario = state.scenario;
+  if (hooks.updateCulture) hooks.updateCulture(state);
+  if (scenario) updateKingdomRating(city, { yearly, year: state.year, scenario });
+  if (hooks.monumentValue !== undefined) updateMonumentRating(city, hooks.monumentValue);
+  if (PROSPERITY_MONTHS.includes(state.month)) {
+    updateProsperityRating(city, {
+      templeWageBonus: hooks.templeWageBonus ?? 0,
+      hasCompletedMonument: hooks.hasCompletedMonument ?? false,
+    });
+  }
+}
+

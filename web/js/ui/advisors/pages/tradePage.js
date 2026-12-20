@@ -1,0 +1,153 @@
+/**
+ * Trade (resources) advisor page (ResourceListDrawLive in ResourceListLive.c): the scrolled list of
+ * resources with the stock in the granary, the trade status (import, export or the availability of trade)
+ * and the amounts, plus the filter button at the foot. The price view and the scroll buttons are not drawn.
+ */
+import { innerPanel, border, sprite, text, centred, gameText } from "../advisorPage.js";
+
+/** Text groups: the trade page texts and the resource names. */
+const TEXTS = 54;
+const RESOURCE_TEXTS = 23;
+/** Image tag of the resource icons and their offset base. */
+const ImageTag = Object.freeze({ Resources: 713 });
+/** Trade status values of a resource (commerce TradeStatus): none, import and export. */
+export const TradeStatus = Object.freeze({ None: 0, Import: 1, Export: 2 });
+/** Resources drawn at once, the row step and the first row's top. */
+const VISIBLE_ROWS = 15;
+const ROW_STEP = 22;
+const FIRST_ROW_TOP = 61;
+/** Resources with a unit-based stock (their stored amounts are in hundredths) and the special goods. */
+const UNIT_RESOURCES = Object.freeze([10, 28, 36]);
+const SPECIAL_RESOURCES = Object.freeze([24, 25, 26, 30, 35]);
+/** Text entries of the page (TEXTS group); the price view and the scroll buttons are not drawn. */
+const Entry = Object.freeze({
+  Title: 0, Import: 5, Export: 6, Stockpiled: 3, Filter: 2, FilterPrices: 46, LeftButton: 30,
+  AvailableBoth: 33, AvailableImport: 31, AvailableExport: 32,
+  PotentialBoth: 36, PotentialImport: 34, PotentialExport: 35,
+});
+/** Layout in pixels (window origin at 0, 0). */
+const LIST_PANEL_LEFT = 16;
+const LIST_PANEL_TOP = 52;
+const LIST_PANEL_WIDTH = 36;
+const LIST_PANEL_HEIGHT = 21;
+const ICON_LEFT = 22;
+const NAME_LEFT = 44;
+const STOCK_LEFT = 140;
+const STOCK_WIDTH = 100;
+const STOCKPILED_LEFT = 232;
+const STATUS_LEFT = 324;
+const PRICE_BUY_LEFT = 175;
+const PRICE_SELL_LEFT = 275;
+const FOOTER_TOP = 402;
+const FILTER_BUTTON_LEFT = 98;
+const FILTER_BUTTON_WIDTH = 200;
+const FILTER_BUTTON_HEIGHT = 24;
+const FILTER_BUTTON_TOP = 396;
+const FILTER_BUTTON_RIGHT_LEFT = 398;
+const TITLE_LEFT = 60;
+
+/**
+ * Whether a resource stock or amount is stored in hundredths of a unit (the native Unit test).
+ * @param {number} resource resource code
+ * @returns {boolean} true for unit-based resources
+ */
+export function isUnitResource(resource) {
+  return SPECIAL_RESOURCES.includes(resource) || UNIT_RESOURCES.includes(resource);
+}
+
+/**
+ * Stock to show for a resource: stored hundredths are divided by 100 for unit-based resources.
+ * @param {number} resource resource code
+ * @param {number} stored stored stock
+ * @returns {number} the stock as shown
+ */
+export function stockValue(resource, stored) {
+  return isUnitResource(resource) ? Math.trunc(stored / 100) : stored;
+}
+
+/**
+ * Availability entry of a resource with no trade status: the import and export options, or the
+ * potential ones (EmpireCanImport/ExportResource and their potential forms in the native list).
+ * @param {{canImport: boolean, canExport: boolean, potentialImport: boolean, potentialExport: boolean}} flags
+ * @returns {{entry: number, potential: boolean}|null} the text entry and whether the potential font is used
+ */
+export function availabilityEntry({ canImport, canExport, potentialImport, potentialExport }) {
+  if (canImport && canExport) return { entry: Entry.AvailableBoth, potential: false };
+  if (canImport) return { entry: Entry.AvailableImport, potential: false };
+  if (canExport) return { entry: Entry.AvailableExport, potential: false };
+  if (potentialImport && potentialExport) return { entry: Entry.PotentialBoth, potential: true };
+  if (potentialImport) return { entry: Entry.PotentialImport, potential: true };
+  if (potentialExport) return { entry: Entry.PotentialExport, potential: true };
+  return null;
+}
+
+/**
+ * First resource row shown for a scroll position: the scroll keeps a full page when there are enough
+ * resources, and never goes below the first resource (ResourceListDrawLive).
+ * @param {number} scroll stored scroll position (1-based)
+ * @param {number} count number of resources in the list
+ * @returns {number} the 1-based position of the first row
+ */
+export function firstVisibleRow(scroll, count) {
+  let start = scroll;
+  if (count - start + 1 < VISIBLE_ROWS) start = count - (VISIBLE_ROWS - 1);
+  return Math.max(1, start);
+}
+
+/**
+ * Draws the trade page. `data.state.city` holds the player's stock, trade status and amounts;
+ * `data.state.resourceIds` lists the resources in the list order.
+ * @param {object} context render context with the texts and image lookups
+ * @param {{state: object, info: object, parsed: object}} data advisor data
+ * @returns {Promise<Array>} nodes placed in the advisor area
+ */
+export async function tradePage(context, data) {
+  const city = data.state?.city ?? {};
+  const ids = data.state?.resourceIds ?? [];
+  const t = (entry) => gameText(context, TEXTS, entry);
+  const goods = (resource) => gameText(context, RESOURCE_TEXTS, resource);
+  const filterOn = (city.resourceListFilter ?? 0) !== 0;
+  const nodes = [
+    text(TITLE_LEFT, 12, t(Entry.Title), "Title"),
+    innerPanel(LIST_PANEL_LEFT, LIST_PANEL_TOP, LIST_PANEL_WIDTH, LIST_PANEL_HEIGHT),
+  ];
+  const start = firstVisibleRow(city.resourceScroll ?? 1, ids.length);
+  for (let row = 0; row < VISIBLE_ROWS && start - 1 + row < ids.length; row += 1) {
+    const resource = ids[start - 1 + row];
+    const top = FIRST_ROW_TOP + row * ROW_STEP;
+    const stored = city.resourcesStored?.[resource] ?? 0;
+    nodes.push(
+      sprite(context, ImageTag.Resources, resource, ICON_LEFT, top - 4),
+      text(NAME_LEFT, top, goods(resource), city.resourcePermissions?.[resource] === 1 ? "Red" : "Heading"),
+      centred(STOCK_LEFT, top, STOCK_WIDTH, String(stockValue(resource, stored)), "Heading"),
+    );
+    if (city.resourceStockpiled?.[resource]) nodes.push(text(STOCKPILED_LEFT, top, t(Entry.Stockpiled)));
+    if (filterOn) {
+      nodes.push(
+        centred(PRICE_BUY_LEFT, top, STOCK_WIDTH, String(city.prices?.[resource]?.first ?? 0), "Heading"),
+        centred(PRICE_SELL_LEFT, top, STOCK_WIDTH, String(city.prices?.[resource]?.second ?? 0), "Heading"),
+      );
+      continue;
+    }
+    const mode = city.tradeStatus?.[resource] ?? TradeStatus.None;
+    if (mode === TradeStatus.None) {
+      const availability = availabilityEntry({
+        canImport: city.canImport?.[resource] ?? false,
+        canExport: city.canExport?.[resource] ?? false,
+        potentialImport: city.potentialImport?.[resource] ?? false,
+        potentialExport: city.potentialExport?.[resource] ?? false,
+      });
+      if (availability) nodes.push(text(STATUS_LEFT, top, t(availability.entry), availability.potential ? "Green" : "Black"));
+    } else {
+      const amount = stockValue(resource, (city.tradeAmountHundreds?.[resource] ?? 0) * 100);
+      nodes.push(text(STATUS_LEFT, top, [t(mode === TradeStatus.Import ? Entry.Import : Entry.Export), " ", amount], "Heading"));
+    }
+  }
+  nodes.push(
+    border(FILTER_BUTTON_LEFT, FILTER_BUTTON_TOP, FILTER_BUTTON_WIDTH, FILTER_BUTTON_HEIGHT, false),
+    centred(FILTER_BUTTON_LEFT, FOOTER_TOP, FILTER_BUTTON_WIDTH, t(Entry.LeftButton), "Black"),
+    border(FILTER_BUTTON_RIGHT_LEFT, FILTER_BUTTON_TOP, FILTER_BUTTON_WIDTH, FILTER_BUTTON_HEIGHT, false),
+    centred(FILTER_BUTTON_RIGHT_LEFT, FOOTER_TOP, FILTER_BUTTON_WIDTH, t(filterOn ? Entry.FilterPrices : Entry.Filter), "Black"),
+  );
+  return nodes;
+}

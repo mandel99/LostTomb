@@ -428,3 +428,12 @@ dialog.native-modal::backdrop { background: none; }
 /* Option windows (optionsDialogs.js): rows are small labels without a frame of their own. */
 .native-window { display: contents; }
 .native-frame button.small-label { background-color: transparent; border: 0; border-image: none; box-shadow: none; padding: 0; }
+
+/* City windows (advisors and others) are drawn at the city scale; the 640 x 480 area is centred. */
+dialog.city-window { --px: var(--city-px, 1); }
+dialog.city-window::backdrop { background: #000; }
+.native-frame .advisor-sprite { zoom: var(--px, 1); image-rendering: pixelated; }
+.native-frame .advisor-sprite[style*="--x"] { left: calc(var(--x) * 1px); top: calc(var(--y) * 1px); }
+.native-frame .advisor-text { white-space: nowrap; }
+.native-frame .advisor-column { background-image: var(--piece); background-repeat: repeat-y; background-size: 100% calc(var(--px, 1) * 1px); image-rendering: pixelated; }
+.game-textures .native-frame .border-box.focused.painted { background-image: var(--paint-hover, var(--paint)); }

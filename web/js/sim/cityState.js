@@ -55,6 +55,58 @@ export const CityField = Object.freeze({
   personalSavings: { offset: 17488, type: ValueType.I32 },
   cityStateWord: { offset: 18204, type: ValueType.I32 },
   mansionPlaced: { offset: 18844, type: ValueType.U32 },
+  /* Finance and labour (static asserts of scenario/PlayerRecord.h). */
+  populationInPoorHousing: { offset: 9992, type: ValueType.I32 },
+  populationInFineHousing: { offset: 9996, type: ValueType.I32 },
+  tierPopulation: { offset: 9868, type: ValueType.U32, count: 20 },
+  taxPopulationCollected: { offset: 11296, type: ValueType.U32, count: 2 },
+  taxPopulationUncollected: { offset: 11304, type: ValueType.U32, count: 2 },
+  taxCoverage: { offset: 11312, type: ValueType.U32, count: 3 },
+  taxesCollected: { offset: 11324, type: ValueType.U32, count: 2 },
+  taxesUncollected: { offset: 11332, type: ValueType.U32, count: 2 },
+  taxesCurrentYear: { offset: 11340, type: ValueType.U32 },
+  taxesPreviousYear: { offset: 11344, type: ValueType.U32 },
+  /** Four TaxWeightedBand words: [band * 2] collected, [band * 2 + 1] uncollected. */
+  taxWeighted: { offset: 11348, type: ValueType.U32, count: 4 },
+  tradeIncomeCurrentYear: { offset: 11364, type: ValueType.U32 },
+  tradeIncomePreviousYear: { offset: 11368, type: ValueType.U32 },
+  tradeExpenseCurrentYear: { offset: 11372, type: ValueType.U32 },
+  tradeExpensePreviousYear: { offset: 11376, type: ValueType.U32 },
+  interestCurrentYear: { offset: 11380, type: ValueType.U32 },
+  interestPreviousYear: { offset: 11384, type: ValueType.U32 },
+  sundriesPreviousYear: { offset: 11392, type: ValueType.U32 },
+  sundriesCurrentYear: { offset: 11396, type: ValueType.U32 },
+  constructionPreviousYear: { offset: 11400, type: ValueType.U32 },
+  constructionCurrentYear: { offset: 11404, type: ValueType.U32 },
+  rankClamped: { offset: 11420, type: ValueType.I32 },
+  incomePreviousYear: { offset: 11428, type: ValueType.U32 },
+  expensesPreviousYear: { offset: 11436, type: ValueType.U32 },
+  unemploymentRate: { offset: 11260, type: ValueType.I32 },
+  unemploymentPercentageForSenate: { offset: 11264, type: ValueType.I32 },
+  laborUnfilled: { offset: 11268, type: ValueType.I32 },
+  wageRateKingdom: { offset: 11276, type: ValueType.I32 },
+  prosperitySupplyLevel: { offset: 10612, type: ValueType.I32 },
+  /** Four-by-two venue show counts, flat: [row * 2] shows (booth, bandstand, pavilion, senet house). */
+  venueShows: { offset: 17248, type: ValueType.I32, count: 8 },
+  monumentRatingReset: { offset: 17468, type: ValueType.I32 },
+  prosperityTrend: { offset: 17124, type: ValueType.I32 },
+  initialRank: { offset: 17484, type: ValueType.I32 },
+  carriedIncomePreviousYear: { offset: 17492, type: ValueType.U32 },
+  templeComplexPlaced: { offset: 17528, type: ValueType.I16 },
+  giftSent: { offset: 17756, type: ValueType.I32 },
+  giftCount: { offset: 17760, type: ValueType.I32 },
+  tributeUnpaid: { offset: 17640, type: ValueType.I32 },
+  tributeUnpaidYears: { offset: 17644, type: ValueType.I32 },
+  wageUnitsPreviousYear: { offset: 17832, type: ValueType.U32 },
+  salaryPenalty: { offset: 17792, type: ValueType.I32 },
+  milestonePenalty: { offset: 17796, type: ValueType.I32 },
+  ignoredRequestPenalty: { offset: 17800, type: ValueType.I32 },
+  kingdomRatingLast: { offset: 17804, type: ValueType.I32 },
+  kingdomChange: { offset: 17808, type: ValueType.I32 },
+  prosperityCap: { offset: 18088, type: ValueType.I32 },
+  taxForecast: { offset: 17900, type: ValueType.U32 },
+  goldIncomePreviousYear: { offset: 18348, type: ValueType.U32 },
+  templeComplexBuildingId: { offset: 18220, type: ValueType.U32 },
 });
 
 /** BuildingRecord fields used by the port. */
@@ -69,6 +121,10 @@ export const BuildingField = Object.freeze({
   buildingType: { offset: 16, type: ValueType.I16 },
   subtype: { offset: 18, type: ValueType.I16 },
   housePopulation: { offset: 28, type: ValueType.I16 },
+  /** Nonzero when the house carries the tax bonus (BuildingRecord byte 136). */
+  taxBonus: { offset: 136, type: ValueType.U8 },
+  taxCollectorService: { offset: 78, type: ValueType.U8 },
+  houseTaxIncome: { offset: 140, type: ValueType.I32 },
 });
 
 /** WalkerRecord fields used by the port. */
@@ -81,6 +137,17 @@ export const WalkerField = Object.freeze({
   y: { offset: 22, type: ValueType.I16 },
   actionState: { offset: 56, type: ValueType.U8 },
 });
+
+/**
+ * Byte size of one stored value of the given type.
+ * @param {string} type a ValueType entry
+ * @returns {number} size in bytes
+ */
+function elementSize(type) {
+  if (type === ValueType.U8 || type === ValueType.I8) return 1;
+  if (type === ValueType.I16 || type === ValueType.U16) return 2;
+  return 4;
+}
 
 /**
  * Reads one stored value from a record.
@@ -113,7 +180,8 @@ export function decodeRecord(view, at, layout) {
   const out = {};
   for (const [name, spec] of Object.entries(layout)) {
     if (spec.count) {
-      out[name] = Array.from({ length: spec.count }, (_, i) => readValue(view, at + i * 2, { offset: spec.offset, type: spec.type }));
+      const size = elementSize(spec.type);
+      out[name] = Array.from({ length: spec.count }, (_, i) => readValue(view, at + i * size, spec));
     } else {
       out[name] = readValue(view, at, spec);
     }
@@ -209,6 +277,10 @@ export function createCityState(parsed) {
     buildings: decodeTable(sections.buildings, BUILDING_RECORD_SIZE, BUILDING_CAPACITY, BuildingField),
     walkers: decodeTable(sections.walkers, WALKER_RECORD_SIZE, WALKER_CAPACITY, WalkerField),
     random: { first: firstU32(sections.randomFirst), second: firstU32(sections.randomSecond) },
+    /** Scenario inputs the host supplies (debtInterestRate, startYear, kingdomFixed, robberWarning, kingdomPenalty, milestoneYears, ratingGoals, populationGoal). */
+    scenario: null,
+    /** House tax multipliers by tier (HouseModel.taxMultiplier, 20 entries), supplied by the host. */
+    houseTaxMultipliers: [],
     /** Optional listener: state.onEvent?.(name, data) for newDay, newMonth, newYear and treasuryChanged. */
     onEvent: null,
   };

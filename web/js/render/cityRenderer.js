@@ -4,11 +4,16 @@
  * Draw order: first every tile without a building (ground, full sprites), then the building bodies, then the
  * diamond tops of the buildings, each pass from the back of the view to the front, as the native city pass
  * repeats the top parts above their neighbours. A multi-tile building piece is drawn at its footprint offset.
- * Not drawn yet: the invalid-tile background (a flat colour stands in), animations, and the walker layer,
- * which is left as the `walkerPass` hook.
+ * Ground pass (CityDrawGround / DrawNormalTile): water tiles cycle through their animation frames once per game
+ * frame (see `advanceAnimation`), footprint bit 16 draws the cleared-land image, royal tomb images in the window
+ * from +48 to +72 of the monument image are left to the tomb pass, and cells holding the invalid-tile value draw
+ * their own image. Sprite animations of buildings are advanced, but not yet drawn (see `advanceAnimation`).
+ * The walker layer is left as the `walkerPass` hook.
  */
-import { locateRuntimeImage } from "../core/startup.js";
+import { locateRuntimeImage, locateTagImage } from "../core/startup.js";
 import { SG3_LAYER, footprintTiles } from "../assets/sg3.js";
+import { BUILDING_CAPACITY, BUILDING_RECORD_SIZE, BuildingField } from "../sim/cityState.js";
+import { BuildingType } from "../sim/buildMenu.js";
 
 /** Horizontal step between footprint tiles and the rows of one terrain diamond. */
 const TILE_STEP = 60;
@@ -104,6 +109,177 @@ function readSingleU32(section, fallback) {
 
 /** Edge flag of the tile from which a tile's image is drawn (CityDrawGround draws only these tiles). */
 const DRAW_TILE_FLAG = 64;
+/** Image groups of ImageGroups.h that the ground pass uses. */
+export const GroundGroup = Object.freeze({
+  riverbank: 516,
+  clearedLand: 517,
+  deepWater: 558,
+  deepWaterBlood: 718,
+  monumentRock: 743,
+});
+/** Water cycles of DrawNormalTile: shallow water steps 1 image in 6 frames, deep water steps 15 in 6 frames. */
+export const WaterCycle = Object.freeze({
+  shallow: Object.freeze({ step: 1, span: 6 }),
+  deep: Object.freeze({ step: 15, span: 90 }),
+});
+/** Terrain flag of deep water (TerrainFlags.h). */
+const TERRAIN_DEEP_WATER = 67108864;
+/** Footprint bit that replaces the ground image with the cleared-land image (CityGround.c). */
+const CLEARED_FOOTPRINT_BIT = 16;
+/** Cell values from this number up are invalid tiles; the image id is the value minus this bias (CityView.c). */
+const INVALID_TILE_BIAS = 268369920;
+/** Images from this offset to the next one after the monument image are skipped by the ground pass. */
+const TOMB_SKIP_FROM = 48;
+const TOMB_SKIP_TO = 72;
+/** Animation slots of the native frame state (AnimationFrameState.h) and the tick gap between slots. */
+export const ANIMATION_SLOT_COUNT = 51;
+export const ANIMATION_STAGGER_TICKS = 20;
+/** Bit of a 32-bit tick that marks the sign when two ticks are compared. */
+const TICK_SIGN_BIT = 2147483648;
+/** Sprite byte bit that stores the reverse direction of a reversible animation (BuildingAnimationOffset.c). */
+const SPRITE_REVERSE_BIT = 128;
+/** Mask of the frame number in a sprite byte. */
+const SPRITE_FRAME_MASK = 127;
+/** Image group of the bandstand gate (CityTop/BuildingAnimations.c); other bandstand images use the stage group. */
+const BANDSTAND_GATE_SOURCE_GROUP = 361;
+
+/**
+ * Compares two 32-bit game ticks the way the native frame state does, so the comparison survives the wrap.
+ * @param {number} currentTick the tick now
+ * @param {number} deadline the tick from which an update is due
+ * @returns {boolean} true when `currentTick` has reached `deadline`
+ */
+export function tickAtOrAfter(currentTick, deadline) {
+  const current = currentTick >>> 0;
+  const due = deadline >>> 0;
+  if (((current ^ due) & TICK_SIGN_BIT) !== 0) return (due & TICK_SIGN_BIT) !== 0;
+  return current >= due;
+}
+
+/**
+ * Marks which animation slots are due this tick (AnimationFrameStateUpdate): slot n is due every
+ * ANIMATION_STAGGER_TICKS * n ticks after its last update, and a due slot records the current tick.
+ * @param {{lastUpdateTick: Uint32Array, updateDue: Uint8Array}} state slot state, changed in place
+ * @param {number} currentTick the game tick of this frame
+ * @returns {void}
+ */
+export function advanceAnimationSlots(state, currentTick) {
+  for (let slot = 0; slot < ANIMATION_SLOT_COUNT; slot++) state.updateDue[slot] = 0;
+  for (let slot = 0; slot < ANIMATION_SLOT_COUNT; slot++) {
+    const deadline = (state.lastUpdateTick[slot] + slot * ANIMATION_STAGGER_TICKS) >>> 0;
+    if (tickAtOrAfter(currentTick, deadline)) {
+      state.updateDue[slot] = 1;
+      state.lastUpdateTick[slot] = currentTick >>> 0;
+    }
+  }
+}
+
+/**
+ * Returns the next frame image of a water tile (CityGround.c DrawNormalTile). An image outside the cycle
+ * [base, base + step * 6) stays as it is; inside it, the image steps on and wraps back by the span.
+ * @param {number} image current runtime image id of the tile
+ * @param {number} base first runtime image of the water variant
+ * @param {{step: number, span: number}} cycle WaterCycle.shallow or WaterCycle.deep
+ * @returns {number} the image id for this frame
+ */
+export function nextWaterImage(image, base, cycle) {
+  const last = base - 1 + cycle.step * 6;
+  if (image < base || image > last) return image;
+  let next = image + cycle.step;
+  if (next > last) next -= cycle.span;
+  return next;
+}
+
+/**
+ * Advances one building sprite byte (AdvanceSprite in BuildingAnimationOffset.c). A reversible animation runs
+ * forward to its last frame, then backward to the first; other animations wrap from the last frame to the first.
+ * @param {number} sprite stored sprite byte: frame number, with the reverse bit set while running backward
+ * @param {{sprites: number, canReverse: boolean}} animation frame count and reverse flag of the image's record
+ * @param {boolean} shouldAdvance whether the animation speed slot is due this tick
+ * @returns {number} the sprite byte to store; a not-due sprite keeps its frame without the reverse bit
+ */
+export function advanceSpriteFrame(sprite, animation, shouldAdvance) {
+  if (!shouldAdvance) return sprite & SPRITE_FRAME_MASK;
+  const frames = animation.sprites;
+  if (!animation.canReverse) {
+    const next = sprite + 1;
+    return next > frames ? 1 : next;
+  }
+  let frame = sprite & SPRITE_FRAME_MASK;
+  let reverse = (sprite & SPRITE_REVERSE_BIT) !== 0;
+  if (!reverse) {
+    frame += 1;
+    if (frame > frames) {
+      frame = frames;
+      reverse = true;
+    }
+  } else {
+    frame -= 1;
+    if (frame < 1) {
+      frame = 1;
+      reverse = false;
+    }
+  }
+  return frame | (reverse ? SPRITE_REVERSE_BIT : 0);
+}
+
+/**
+ * Reads the building type of every record of a saved game's buildings section (the building table is indexed
+ * by building id; id 0 is unused and stays 0).
+ * @param {{data: Uint8Array} | undefined} section the buildings section, or undefined when the save lacks it
+ * @returns {Uint16Array} building type per building id
+ */
+export function decodeBuildingTypes(section) {
+  const types = new Uint16Array(BUILDING_CAPACITY);
+  if (!section) return types;
+  const count = Math.min(BUILDING_CAPACITY, Math.floor(section.data.byteLength / BUILDING_RECORD_SIZE));
+  const view = new DataView(section.data.buffer, section.data.byteOffset, section.data.byteLength);
+  for (let id = 0; id < count; id++) {
+    types[id] = view.getInt16(id * BUILDING_RECORD_SIZE + BuildingField.buildingType.offset, true);
+  }
+  return types;
+}
+
+/**
+ * Lists the animated sprites drawn over a building (DetailAnimation in CityTop.c and BuildingDraw*Animation in
+ * BuildingAnimations.c). Each entry names an image group, the image in it is `frame - 1` after the group's first
+ * image, and the offset of the sprite from the tile's top-left corner.
+ * @param {number} type building type (BuildingType)
+ * @param {number} baseImage runtime image id of the building's base image
+ * @param {number | null} gateImage runtime id of the first bandstand-gate image, or null when unknown
+ * @returns {Array<{group: number, dx: number, dy: number}>} sprites to draw; empty for types without animation
+ */
+export function animationPlacesFor(type, baseImage, gateImage) {
+  switch (type) {
+    case BuildingType.Granary:
+    case BuildingType.GranaryUp:
+      return [{ group: 624, dx: 113, dy: 3 }];
+    case BuildingType.StorageYard:
+    case BuildingType.StorageYardUp:
+      return [{ group: 628, dx: 22, dy: 24 }];
+    case BuildingType.GoldMine:
+    case BuildingType.GemstoneMine:
+    case BuildingType.CopperMine:
+      return [{ group: 625, dx: 54, dy: 15 }];
+    case BuildingType.StoneQuarry:
+    case BuildingType.LimestoneQuarry:
+    case BuildingType.GraniteQuarry:
+    case BuildingType.SandstoneQuarry:
+      return [{ group: 626, dx: 90, dy: 17 }, { group: 627, dx: 40, dy: 20 }];
+    case BuildingType.Bandstand:
+      return baseImage === gateImage ? [{ group: 586, dx: 52, dy: -3 }] : [{ group: 587, dx: 20, dy: 0 }];
+    case BuildingType.Conservatory:
+      return [{ group: 587, dx: 82, dy: 14 }];
+    case BuildingType.Booth:
+      return [{ group: 584, dx: 29, dy: 14 }];
+    case BuildingType.Pavilion:
+      return [{ group: 583, dx: 64, dy: 0 }];
+    case BuildingType.DanceSchool:
+      return [{ group: 583, dx: 108, dy: 1 }];
+    default:
+      return [];
+  }
+}
 
 /** Draws the city of a loaded saved game onto a canvas. */
 export class CityRenderer {
@@ -117,6 +293,8 @@ export class CityRenderer {
     this.ctx = canvas.getContext("2d");
     this.sprites = context.sprites;
     this.runtimeImages = context.runtimeImages ?? [];
+    /** Image tags of the loaded libraries, used to find the first image of a native image group. */
+    this.imageTags = context.imageTags ?? [];
     /** Called with no arguments when a sprite finishes loading, so the owner can draw again. */
     this.onImageReady = null;
     /** Optional hook `(ctx, renderer) => void` that draws walkers after the buildings. */
@@ -130,6 +308,33 @@ export class CityRenderer {
     this.camera = { x: MAP_SIDE / 2, y: MAP_SIDE / 2 };
     this.bitmaps = new Map();
     this.disposed = false;
+    /** Slot state of the animation frame (see advanceAnimation). */
+    this.animation = { lastUpdateTick: new Uint32Array(ANIMATION_SLOT_COUNT), updateDue: new Uint8Array(ANIMATION_SLOT_COUNT) };
+    /** Tick used when advanceAnimation is called without one. */
+    this.frameTick = 0;
+    /** Set by advanceAnimation; the next draw() moves the water tiles on and clears it. */
+    this.waterDue = false;
+    /** Animation frame byte of every tile (AdvanceSprite's `c->sprites`); 0 until the first advance. */
+    this.spriteFrames = new Uint8Array(CELL_COUNT);
+    /** Building type per building id, from the buildings section of the save. */
+    this.buildingTypes = new Uint16Array(BUILDING_CAPACITY);
+    /** Animation record per runtime image id: undefined while loading, null when the image is missing. */
+    this.records = new Map();
+  }
+
+  /**
+   * Starts one game frame of animation. Call it once per game frame, from the city screen's frame loop, before
+   * draw(): it updates the animation slots (native AnimationFrameStateUpdate) and marks the frame as due for
+   * the water cycles. Building sprite frames advance on the slot of their speed id, as in the native code.
+   * Several draw() calls between two frames show the same water frame.
+   * @param {number} [tick] the game tick counter of this frame; when omitted, an internal frame counter is used
+   * @returns {void}
+   */
+  advanceAnimation(tick) {
+    const now = tick === undefined ? (this.frameTick = (this.frameTick + 1) >>> 0) : tick >>> 0;
+    advanceAnimationSlots(this.animation, now);
+    this.waterDue = true;
+    this.#advanceSprites();
   }
 
   /**
@@ -145,6 +350,8 @@ export class CityRenderer {
     this.terrain = readGrid(s.terrain, BYTES_PER_U32, false);
     this.edges = readGrid(s.edges, BYTES_PER_U8, false);
     this.orientation = readSingleU32(s.cityOrientation, 0);
+    this.spriteFrames = new Uint8Array(CELL_COUNT);
+    this.buildingTypes = decodeBuildingTypes(s.buildings);
     this.camera = this.#savedCamera(readSingleU32(s.cameraY, 0), readSingleU32(s.cameraX, 0));
   }
 
@@ -194,8 +401,10 @@ export class CityRenderer {
     const { width, height } = this.#size();
     this.ctx.fillStyle = EMPTY_GROUND_COLOUR;
     this.ctx.fillRect(0, 0, width, height);
-    this.#drawPass(width, height, PassKind.ground);
-    this.#drawPass(width, height, PassKind.top);
+    const advance = this.waterDue;
+    this.waterDue = false;
+    this.#drawPass(width, height, PassKind.ground, advance);
+    this.#drawPass(width, height, PassKind.top, false);
     if (this.walkerPass) this.walkerPass(this.ctx, this);
   }
 
@@ -265,9 +474,10 @@ export class CityRenderer {
    * @param {number} width canvas width
    * @param {number} height canvas height
    * @param {string} pass one of PassKind
+   * @param {boolean} advance whether the water cycles move on this pass (ground pass only)
    * @returns {void}
    */
-  #drawPass(width, height, pass) {
+  #drawPass(width, height, pass, advance) {
     const cam = rotateTile(this.camera.x, this.camera.y, this.orientation);
     const baseA = Math.round(cam.a);
     const baseB = Math.round(cam.b);
@@ -280,11 +490,161 @@ export class CityRenderer {
         const tile = unrotateTile(a, b, this.orientation);
         if (!insideMap(tile.x, tile.y)) continue;
         const index = gridIndex(tile.x, tile.y);
-        if ((this.edges[index] & DRAW_TILE_FLAG) === 0) continue;
         const { sx, sy } = this.#centreOf(a, b, cam);
-        this.#drawTile(index, sx, sy, pass === PassKind.ground ? SG3_LAYER.body : SG3_LAYER.top);
+        if (pass === PassKind.ground && this.images[index] >= INVALID_TILE_BIAS) {
+          this.#drawInvalid(index, sx, sy);
+          continue;
+        }
+        if ((this.edges[index] & DRAW_TILE_FLAG) === 0) continue;
+        if (pass === PassKind.ground) this.#drawGround(index, sx, sy, advance);
+        else {
+          this.#drawTile(index, sx, sy, SG3_LAYER.top, this.images[index]);
+          this.#drawAnimation(index, sx, sy);
+        }
       }
     }
+  }
+
+  /**
+   * Draws one ground tile the way DrawNormalTile does: the cleared-land image for footprint bit 16, the water
+   * cycle for water tiles without a footprint, and the royal tomb window that the tomb pass draws instead.
+   * @param {number} index grid index of the tile
+   * @param {number} sx diamond centre x in backing-store pixels
+   * @param {number} sy diamond centre y in backing-store pixels
+   * @param {boolean} advance whether the water cycles move on this pass
+   * @returns {void}
+   */
+  #drawGround(index, sx, sy, advance) {
+    let imageId = this.images[index];
+    if ((this.footprints[index] & CLEARED_FOOTPRINT_BIT) !== 0) {
+      imageId = this.#groupRuntimeId(GroundGroup.clearedLand) ?? imageId;
+    }
+    if ((this.footprints[index] & FOOTPRINT_CODE_MASK) === 0) {
+      if (advance) imageId = this.#moveWater(index, imageId);
+      const tomb = this.#groupRuntimeId(GroundGroup.monumentRock);
+      if (tomb !== null && imageId >= tomb + TOMB_SKIP_FROM && imageId < tomb + TOMB_SKIP_TO) return;
+    }
+    this.#drawTile(index, sx, sy, SG3_LAYER.body, imageId);
+  }
+
+  /**
+   * Moves a water tile to its next frame and stores it in the images grid (DrawNormalTile, deep water uses the
+   * shallow frame set's neighbour variant A; the blood variant that the native sweep picks is not tracked yet).
+   * @param {number} index grid index of the tile
+   * @param {number} imageId the tile's current runtime image id
+   * @returns {number} the image id to draw this frame
+   */
+  #moveWater(index, imageId) {
+    const flags = this.terrain[index];
+    if ((flags & TerrainFlag.water) === 0) return imageId;
+    const deep = (flags & TERRAIN_DEEP_WATER) !== 0;
+    const base = this.#groupRuntimeId(deep ? GroundGroup.deepWater : GroundGroup.riverbank);
+    if (base === null) return imageId;
+    const next = nextWaterImage(imageId, base, deep ? WaterCycle.deep : WaterCycle.shallow);
+    if (next !== imageId) this.images[index] = next;
+    return next;
+  }
+
+  /**
+   * Draws the image named by an invalid cell value (a cell value of INVALID_TILE_BIAS plus the image id), at
+   * the top-left of its diamond.
+   * @param {number} index grid index of the tile
+   * @param {number} sx diamond centre x in backing-store pixels
+   * @param {number} sy diamond centre y in backing-store pixels
+   * @returns {void}
+   */
+  #drawInvalid(index, sx, sy) {
+    const bitmap = this.#bitmap(this.images[index] - INVALID_TILE_BIAS, SG3_LAYER.full);
+    if (!bitmap) return;
+    this.ctx.drawImage(bitmap, Math.round(sx - DIAMOND_LEFT), Math.round(sy - DIAMOND_TOP));
+  }
+
+  /**
+   * Moves the animation frame of every animated image on the map (BuildingAnimationOffset's AdvanceSprite, run
+   * for every tile whose base image is animated). Frames advance on the speed slot of their image; the native
+   * gating by workers and stock is not ported yet, so every animated tile advances when its slot is due.
+   * @returns {void}
+   */
+  #advanceSprites() {
+    if (!this.images) return;
+    for (let index = 0; index < CELL_COUNT; index++) {
+      const imageId = this.images[index];
+      if (imageId === NO_IMAGE) continue;
+      const animation = this.#record(imageId);
+      if (!animation || !(animation.sprites > 0)) continue;
+      const due = this.animation.updateDue[animation.speed] === 1;
+      this.spriteFrames[index] = advanceSpriteFrame(this.spriteFrames[index], animation, due);
+    }
+  }
+
+  /**
+   * Draws the animation sprites of one building tile over its diamond (DetailAnimation's group branches).
+   * Nothing is drawn before the first frame advance, while the sprite images load, or for other building types.
+   * @param {number} index grid index of the tile
+   * @param {number} sx diamond centre x in backing-store pixels
+   * @param {number} sy diamond centre y in backing-store pixels
+   * @returns {void}
+   */
+  #drawAnimation(index, sx, sy) {
+    const frame = this.spriteFrames[index] & SPRITE_FRAME_MASK;
+    if (frame === 0) return;
+    const type = this.buildingTypes[this.buildingIds[index]];
+    const gate = this.#groupRuntimeId(BANDSTAND_GATE_SOURCE_GROUP);
+    const places = animationPlacesFor(type, this.images[index], gate);
+    for (const place of places) {
+      const first = this.#groupRuntimeId(place.group);
+      if (first === null) continue;
+      const imageId = first + frame - 1;
+      const record = this.#record(imageId);
+      const bitmap = this.#bitmap(imageId, SG3_LAYER.full);
+      if (!record || !bitmap) continue;
+      this.ctx.drawImage(
+        bitmap,
+        Math.round(sx - DIAMOND_LEFT + place.dx - record.offsetX),
+        Math.round(sy - DIAMOND_TOP + place.dy - record.offsetY),
+      );
+    }
+  }
+
+  /**
+   * Returns the animation record of a runtime image (its frame count, speed and sprite offset), reading the
+   * library the first time. The record is undefined until it loads; onImageReady is called then.
+   * @param {number} imageId runtime image id
+   * @returns {{sprites: number, speed: number, canReverse: boolean, offsetX: number, offsetY: number} | null | undefined}
+   *   the record, null when the image has none, or undefined while loading
+   */
+  #record(imageId) {
+    if (this.records.has(imageId)) return this.records.get(imageId);
+    const location = locateRuntimeImage(this.runtimeImages, imageId);
+    if (!location) {
+      this.records.set(imageId, null);
+      return null;
+    }
+    this.records.set(imageId, undefined);
+    this.sprites.library(location.library).then(
+      (sg3) => {
+        const image = sg3.images[location.imageIndex];
+        this.records.set(imageId, image ? image.animation : null);
+        if (!this.disposed) this.onImageReady?.();
+      },
+      () => this.records.set(imageId, null),
+    );
+    return undefined;
+  }
+
+  /**
+   * Returns the runtime image id of the first image of a native image group, found through the image tags.
+   * @param {number} group group number from GroundGroup
+   * @returns {number | null} the runtime image id, or null when no loaded library holds the group
+   */
+  #groupRuntimeId(group) {
+    const tag = locateTagImage(this.imageTags, group);
+    if (!tag) return null;
+    const entry = this.runtimeImages.find(
+      (item) => item.name === tag.library && item.count > 0 &&
+        tag.imageIndex >= item.skip && tag.imageIndex < item.skip + item.count,
+    );
+    return entry ? entry.first + tag.imageIndex - entry.skip : null;
   }
 
   /**
@@ -306,10 +666,10 @@ export class CityRenderer {
    * @param {number} sx diamond centre x in backing-store pixels
    * @param {number} sy diamond centre y in backing-store pixels
    * @param {string} layer one of SG3_LAYER
+   * @param {number} imageId runtime image id to draw (the grid value, or an animated or cleared image)
    * @returns {void}
    */
-  #drawTile(index, sx, sy, layer) {
-    const imageId = this.images[index];
+  #drawTile(index, sx, sy, layer, imageId) {
     if (imageId === NO_IMAGE) return;
     const bitmap = this.#bitmap(imageId, layer);
     if (!bitmap) return;

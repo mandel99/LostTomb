@@ -31,9 +31,9 @@ const TEXT_DROP = 3;
  * Opens a modal window whose content `build(close)` returns; resolves with the value passed to
  * `close`, or with `cancelValue` when the window is closed by right-click or back.
  */
-function openModal(build, cancelValue) {
+function openModal(build, cancelValue, className = "") {
   return new Promise((resolve) => {
-    const dialog = el("dialog", { class: "native-modal" });
+    const dialog = el("dialog", { class: `native-modal ${className}`.trim() });
     let answer = cancelValue;
     const close = (value) => {
       answer = value;
@@ -61,9 +61,9 @@ function openModal(build, cancelValue) {
 /**
  * Opens a window whose content `draw(redraw, close)` returns and redraws after every change, like the
  * option windows that the original draws each frame. Resolves when it closes; right-click and back run
- * `onCancel` first.
+ * `onCancel` first. `className` is added to the dialog (city windows use it for their scale).
  */
-export function nativeWindow(draw, onCancel) {
+export function nativeWindow(draw, onCancel, className = "") {
   let frame;
   return openModal((close) => {
     frame = el("div", { class: "native-window" });
@@ -79,7 +79,7 @@ export function nativeWindow(draw, onCancel) {
     };
     redraw();
     return frame;
-  }, false).then((closedByButton) => {
+  }, false, className).then((closedByButton) => {
     if (!closedByButton) onCancel?.();
   });
 }

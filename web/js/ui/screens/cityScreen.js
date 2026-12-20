@@ -9,6 +9,10 @@ import { CityRenderer } from "../../render/cityRenderer.js";
 import { Minimap } from "../../render/minimap.js";
 import { createCityState } from "../../sim/cityState.js";
 import { advanceTick } from "../../sim/simulationTick.js";
+import { canPlace, constructionTiles, placeBuilding, placeRoadLine } from "../../sim/construction.js";
+import { drawGhost } from "../../render/constructionGhost.js";
+import { drawWalkers } from "../../render/walkerLayer.js";
+import { buildingImage } from "../../sim/buildingImages.js";
 import { isTickDue } from "../../sim/speed.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo, serializeSaveGame } from "../../assets/saveFile.js";
 import { parseMissionPak } from "../../assets/missionPak.js";
@@ -16,9 +20,10 @@ import {
   openDisplayOptions, openSoundOptions, openSpeedOptions, openDifficultyOptions, openGameOptions,
 } from "../optionsDialogs.js";
 import { confirmQuit } from "../popups.js";
+import { openAdvisors, Advisor } from "../advisors/advisorWindow.js";
 import { saveSettings } from "../../core/settings.js";
 import { buildCityChrome } from "../city/cityChrome.js";
-import { buildMenuRows, sidebarCategoryEnabled } from "../../sim/buildMenu.js";
+import { buildMenuRows, sidebarCategoryEnabled, BuildingType } from "../../sim/buildMenu.js";
 
 /** Loads the parsed game file for the given start parameters. */
 async function loadGameFile(gameFolder, { savePath, mapPath, missionIndex }) {
@@ -67,7 +72,18 @@ function cityScale() {
  * Keeps the map canvas sized in game pixels and lets the player scroll it: dragging with a mouse button or a
  * finger, the arrow keys, and the minimap. Returns a function that redraws the view on the next frame.
  */
-function startMapView(canvas, map, minimap, signal) {
+/** Field of the house model rows that holds the tax multiplier (HouseModel.taxMultiplier). */
+const HOUSE_TAX_MULTIPLIER = 19;
+
+/** A pointer that moves less than this many game pixels between press and release is a tap. */
+const TAP_DISTANCE = 6;
+
+/**
+ * Shows the map view in the canvas and lets the player scroll it by dragging with the mouse or a
+ * finger, the arrow keys, and the minimap. A press released without dragging is a tap; `tools` receives
+ * `hover(tile)`, `tap(tile)` and `cancel()` for the construction mode.
+ */
+function startMapView(canvas, map, minimap, signal, tools = {}) {
   let pending = false;
   /** Draws the map and the minimap once on the next animation frame. */
   const redraw = () => {
@@ -90,22 +106,44 @@ function startMapView(canvas, map, minimap, signal) {
   observer.observe(canvas);
   signal.addEventListener("abort", () => observer.disconnect());
 
+  /** Map tile under a pointer event, or null. */
+  const tileOf = (event) => {
+    const rect = canvas.getBoundingClientRect();
+    const scale = cityScale();
+    return map.tileAt((event.clientX - rect.left) / scale, (event.clientY - rect.top) / scale);
+  };
   let drag = null;
   canvas.addEventListener("pointerdown", (event) => {
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    if (event.button === 2) return;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: 0 };
     canvas.setPointerCapture(event.pointerId);
   }, { signal });
   canvas.addEventListener("pointermove", (event) => {
-    if (drag?.id !== event.pointerId) return;
+    if (drag?.id !== event.pointerId) {
+      if (event.pointerType === "mouse") tools.hover?.(tileOf(event));
+      return;
+    }
     const scale = cityScale();
-    map.scrollBy((drag.x - event.clientX) / scale, (drag.y - event.clientY) / scale);
+    const dx = (drag.x - event.clientX) / scale;
+    const dy = (drag.y - event.clientY) / scale;
+    drag.moved += Math.abs(dx) + Math.abs(dy);
+    if (drag.moved < TAP_DISTANCE) return;
+    map.scrollBy(dx, dy);
     drag.x = event.clientX;
     drag.y = event.clientY;
     redraw();
   }, { signal });
-  const release = (event) => drag?.id === event.pointerId && (drag = null);
-  canvas.addEventListener("pointerup", release, { signal });
-  canvas.addEventListener("pointercancel", release, { signal });
+  canvas.addEventListener("pointerup", (event) => {
+    if (drag?.id !== event.pointerId) return;
+    if (drag.moved < TAP_DISTANCE) tools.tap?.(tileOf(event));
+    drag = null;
+  }, { signal });
+  canvas.addEventListener("pointercancel", (event) => drag?.id === event.pointerId && (drag = null), { signal });
+  // Right-click leaves the construction mode (the original's right button).
+  canvas.addEventListener("contextmenu", (event) => {
+    event.preventDefault();
+    tools.cancel?.();
+  }, { signal });
   addEventListener("keydown", (event) => {
     if (document.querySelector("dialog[open]")) return;
     const move = { ArrowLeft: [-KEY_SCROLL, 0], ArrowRight: [KEY_SCROLL, 0], ArrowUp: [0, -KEY_SCROLL], ArrowDown: [0, KEY_SCROLL] }[event.key];
@@ -128,6 +166,17 @@ export const cityScreen = {
     const info = scenarioInfo(parsed);
     context.game = { parsed, info, params };
     const state = createCityState(parsed);
+    // Scenario inputs of the monthly finance and rating steps, and the tax multiplier of each house level.
+    state.scenario = {
+      ratingGoals: [info.goals.culture, info.goals.prosperity, info.goals.monument, info.goals.kingdom],
+      populationGoal: info.population,
+      startYear: info.startYear ?? 0,
+      kingdomFixed: info.kingdomFixed ?? 0,
+      milestoneYears: info.milestoneYears ?? [],
+      robberWarning: 0,
+      kingdomPenalty: 0,
+    };
+    state.houseTaxMultipliers = (context.models?.building?.houses ?? []).map((row) => row.fields[HOUSE_TAX_MULTIPLIER]);
     context.state = state;
     const controller = new AbortController();
     this.controller = controller;
@@ -150,13 +199,73 @@ export const cityScreen = {
       void this.chrome.setCategory(category);
       this.chrome.openBuildPopup(buildMenuRows(buildMenu, category), (row) => {
         if (row.submenu !== null && row.submenu !== undefined) openBuildMenu(row.submenu);
-        else this.construction = { type: row.type };
+        else construction.start(row.type);
       });
     };
+
+    /**
+     * Construction mode: the chosen building follows the pointer as a green or red preview; a tap places
+     * it (a road is laid from the first tap to the second) and right-click or Escape cancels.
+     */
+    const construction = {
+      type: null,
+      ghost: null,
+      roadStart: null,
+      /** Starts placing buildings of `type`. */
+      start: (type) => {
+        construction.type = type;
+        construction.ghost = null;
+        construction.roadStart = null;
+      },
+      /** Leaves the construction mode. */
+      cancel: () => {
+        construction.type = null;
+        construction.ghost = null;
+        construction.roadStart = null;
+        this.redraw?.();
+      },
+      /** Moves the preview to `tile`. */
+      hover: (tile) => {
+        if (construction.type === null || !tile) return;
+        const grids = this.map;
+        construction.ghost = {
+          tiles: constructionTiles(construction.type, tile.x, tile.y),
+          valid: canPlace(grids, construction.type, tile.x, tile.y).ok,
+        };
+        this.redraw();
+      },
+      /** Places the building on `tile`. */
+      tap: (tile) => {
+        if (construction.type === null || !tile) return;
+        construction.hover(tile);
+        const models = buildMenu.models;
+        if (construction.type === BuildingType.Road) {
+          if (!construction.roadStart) {
+            construction.roadStart = tile;
+            return;
+          }
+          placeRoadLine(this.map, state, construction.roadStart.x, construction.roadStart.y, tile.x, tile.y, models);
+          construction.roadStart = null;
+        } else {
+          const type = construction.type;
+          const image = buildingImage(context, type, { orientation: this.map.orientation, random: Math.trunc(Math.random() * 256) });
+          placeBuilding(this.map, state, type, tile.x, tile.y, { ...models, [type]: { ...models[type], image } });
+        }
+        construction.hover(tile);
+        this.chrome.update();
+        this.redraw();
+      },
+    };
+    addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || construction.type === null) return;
+      event.stopImmediatePropagation();
+      construction.cancel();
+    }, { signal: controller.signal, capture: true });
 
     const run = (action, parameter) => {
       switch (action) {
         case "buildMenu": return openBuildMenu(parameter);
+        case "advisors": return void openAdvisors(context, { state, info, parsed }, this.advisor ?? Advisor.Labor);
         case "restart": return context.screens.show("city", params);
         case "replay": return context.screens.show("briefing", params);
         case "load": return context.screens.show("file-dialog", { mode: "load", returnTo: "city" });
@@ -192,7 +301,11 @@ export const cityScreen = {
     this.map = new CityRenderer(canvas, context);
     await this.map.load(parsed);
     this.minimap = new Minimap(this.chrome.minimap, this.map);
-    this.redraw = startMapView(canvas, this.map, this.minimap, controller.signal);
+    this.redraw = startMapView(canvas, this.map, this.minimap, controller.signal, construction);
+    this.map.walkerPass = (ctx, renderer) => {
+      drawWalkers(ctx, renderer, state);
+      drawGhost(ctx, renderer, construction.ghost);
+    };
     this.minimap.onPick(({ x, y }) => {
       this.map.setCamera(x, y);
       this.redraw();
@@ -209,6 +322,9 @@ export const cityScreen = {
       else if (isTickDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 })) {
         lastTick = now;
         advanceTick(state);
+        // Water and building animations step with the game frames, then the view is drawn again.
+        this.map.advanceAnimation();
+        this.redraw();
       }
       requestAnimationFrame(step);
     };

@@ -8,9 +8,12 @@
  */
 import { advanceTickCounter, advanceDay, advanceMonth, advanceYear, emitCalendarEvent } from "./gameTime.js";
 import { AGE_BUCKET_COUNT } from "./cityState.js";
+import {
+  collectMonthlyTaxes, payMonthlyInterest, payMonthlySalary, payMonthlyWages, rolloverYearlyFinance,
+} from "./finance.js";
+import { updateRatings } from "./ratings.js";
 
-/** Treasury floor below which the monthly salary is not paid (FinancePayMonthlySalary). */
-export const SALARY_TREASURY_FLOOR = -5000;
+export { SALARY_TREASURY_FLOOR, payMonthlyWages, payMonthlySalary } from "./finance.js";
 /** Months that set the city state word (DayTick: months 0 and 6). */
 const CITY_STATE_WORD_MONTHS = Object.freeze([0, 6]);
 /** Value written to the city state word at those months. */
@@ -200,94 +203,47 @@ function runTickPhase(state) {
   }
 }
 
-/* ---- Finance (FinanceCalendar.c with the CityRecord mapping of WindowsSimulation.c) ---- */
+/* ---- Finance and ratings (ported in finance.js and ratings.js) ---- */
 
-/**
- * Stores a treasury change and emits treasuryChanged when the value differs.
- * @param {Object} state city state
- * @param {number} next new treasury value (int32)
- */
-function setTreasury(state, next) {
-  const city = state.city;
-  const value = next | 0;
-  if (value === city.treasury) return;
-  const delta = (value - city.treasury) | 0;
-  city.treasury = value;
-  emitCalendarEvent(state, "treasuryChanged", { treasury: value, delta });
-}
-
-/**
- * Monthly wages: cost = (workers * wageRate / 10) / 12 in 32-bit arithmetic (FinancePayMonthlyWages).
- * @param {Object} state city state
- */
-export function payMonthlyWages(state) {
-  const city = state.city;
-  const product = Math.imul(city.laborEmployed, city.wageRate) >>> 0;
-  const cost = Math.trunc(Math.trunc((product | 0) / 10) / 12) >>> 0;
-  setTreasury(state, city.treasury - cost);
-  city.wagesCurrentYear = (city.wagesCurrentYear + cost) >>> 0;
-  city.wageUnitsCurrentYear = (city.wageUnitsCurrentYear + city.wageRate) >>> 0;
-}
-
-/**
- * Monthly salary of the personal mansion, paid unless the treasury is in debt beyond the floor (FinancePayMonthlySalary).
- * @param {Object} state city state
- */
-export function payMonthlySalary(state) {
-  const city = state.city;
-  if (city.treasury <= SALARY_TREASURY_FLOOR || city.mansionPlaced === 0) return;
-  const salary = city.salary;
-  city.salaryCurrentYear = (city.salaryCurrentYear + salary) >>> 0;
-  city.personalSavings = (city.personalSavings + salary) | 0;
-  setTreasury(state, city.treasury - salary);
-}
-
-/**
- * Yearly rollover of the wage totals (FinanceRolloverWages).
- * @param {Object} state city state
- */
-export function rolloverYearlyWages(state) {
-  const city = state.city;
-  city.wagesPreviousYear = city.wagesCurrentYear;
-  city.wagesCurrentYear = 0;
-  city.wageUnitsPreviousYear = city.wageUnitsCurrentYear;
-  city.wageUnitsCurrentYear = 0;
-}
-
-/**
- * Yearly rollover of the salary totals (FinanceRolloverSalary).
- * @param {Object} state city state
- */
-export function rolloverYearlySalary(state) {
-  const city = state.city;
-  city.salaryPreviousYear = city.salaryCurrentYear;
-  city.salaryCurrentYear = 0;
-}
-
-/** TODO: port DayStepTaxes (CityTaxesCollectMonth, game/city/Taxes.c; needs the house model tax table). */
-function monthlyTaxes(state) { void state; }
-/** TODO: port DayStepInterest (FinancePayMonthlyInterest, needs the interest rate and the Ra group check). */
-function monthlyInterest(state) { void state; }
-/** TODO: port the daily steps: DayStepSentiment (days 0 and 8), DayStepFloodPrediction (day 8) and DayStepHousePopulation (every day). */
-function dailyPopulationAndSentiment(state) { void state; }
+/** TODO: port DayStepSentiment (days 0 and 8) and DayStepFloodPrediction (day 8) (dailySentiment). */
+function dailySentiment(state) { void state; }
+/** TODO: port DayStepHousePopulation (every day). */
+function dailyHousePopulation(state) { void state; }
 /** TODO: port DayStepHealthRating, DayStepHouseFood through DayStepRoads (monthly block before the month increment). */
 function monthlyBlockBeforeMonth(state) { void state; }
 /** TODO: port DayStepLocusts through DayStepTombMaterials (monthly block after the month increment). */
 function monthlyBlockAfterMonth(state) { void state; }
-/** TODO: port updateRatings(yearly = false) (GameDayTick, game/city/RatingUpdates.c). */
-function updateRatingsMonthly(state) { void state; }
-/** TODO: port updateRatings(yearly = true) and the yearly steps YearHousePopulation, YearFinance, RollTrade, RollConstruction, RollInterest, RollSalary, RollSundries, RollRequests, Tribute, YearlyTrade, FireDirection, KingdomGroup. */
-function updateRatingsYearly(state) { void state; }
+/** TODO: port YearHousePopulation, RollTrade, RollConstruction, RollInterest, RollSalary, RollSundries, RollRequests, Tribute, YearlyTrade, FireDirection, KingdomGroup. */
+function yearlyTail(state) { void state; }
 /** TODO: port DayStepPopulationHistory and DayStepFestivals (monthly block tail) and the autosave hook. */
 function monthlyTail(state) { void state; }
 
 /**
- * Yearly block of GameDayTick run after the year wraps (ported parts: wage and salary rollovers).
+ * Monthly taxes of the day step (DayStepTaxes): collection from the house tax table and the treasury update.
+ * @param {Object} state city state
+ */
+function monthlyTaxes(state) {
+  collectMonthlyTaxes(state, state.houseTaxMultipliers);
+}
+
+/**
+ * Monthly interest of the day step (DayStepInterest): interest on a negative treasury, Ra group reduction.
+ * The Ra group flag comes from state.raTempleComplex (the Ra group index is not ported yet).
+ * @param {Object} state city state with scenario.debtInterestRate
+ */
+function monthlyInterest(state) {
+  payMonthlyInterest(state, {
+    interestRate: state.scenario?.debtInterestRate ?? 0,
+    raTempleComplex: state.raTempleComplex === true,
+  });
+}
+
+/**
+ * Yearly finance of the year wrap: the rollovers of the finance record (see finance.js).
  * @param {Object} state city state
  */
 function yearlyFinance(state) {
-  rolloverYearlyWages(state);
-  rolloverYearlySalary(state);
+  rolloverYearlyFinance(state);
 }
 
 /**
@@ -306,11 +262,12 @@ export function runDayStep(state) {
     monthlyBlockAfterMonth(state);
     const yearEnded = advanceMonth(state);
     if (!yearEnded) {
-      updateRatingsMonthly(state);
+      updateRatings(state, { yearly: false, hooks: state.ratingHooks });
     } else {
       advanceYear(state);
       yearlyFinance(state);
-      updateRatingsYearly(state);
+      yearlyTail(state);
+      updateRatings(state, { yearly: true, hooks: state.ratingHooks });
     }
     if (CITY_STATE_WORD_MONTHS.includes(state.month)) {
       state.city.cityStateWord = CITY_STATE_WORD_VALUE;
@@ -319,7 +276,8 @@ export function runDayStep(state) {
     emitCalendarEvent(state, "newMonth", { month: state.month, year: state.year });
     if (yearEnded) emitCalendarEvent(state, "newYear", { year: state.year });
   }
-  dailyPopulationAndSentiment(state);
+  dailySentiment(state);
+  dailyHousePopulation(state);
   emitCalendarEvent(state, "newDay", { day: state.day, month: state.month, year: state.year, totalDays: state.totalDays });
 }
 
