@@ -1,6 +1,10 @@
 /**
  * Small DOM helpers so screens can build markup declaratively without a framework.
  */
+import { whenPainted } from "./paintGate.js";
+
+/** Class of freshly rendered parts that wait for their pictures. */
+const RENDERING = "rendering";
 
 /**
  * Creates an element: `el("button", { class: "x", onclick }, "Label", child...)`.
@@ -22,7 +26,12 @@ export function el(tag, attributes = {}, ...children) {
 
 /** Replaces all children of `parent` with the given nodes. */
 export function render(parent, ...children) {
-  parent.replaceChildren(...children.flat().filter(Boolean));
+  const nodes = children.flat().filter(Boolean);
+  // New parts stay invisible until all their game pictures are drawn, then appear together.
+  const parts = nodes.filter((node) => node instanceof Element);
+  for (const part of parts) part.classList.add(RENDERING);
+  parent.replaceChildren(...nodes);
+  if (parts.length) whenPainted(parent).then(() => parts.forEach((part) => part.classList.remove(RENDERING)));
 }
 
 /** Creates a standard menu button. */

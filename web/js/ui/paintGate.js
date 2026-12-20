@@ -13,9 +13,29 @@ export const TEXT_PENDING = "text-pending";
 /** Longest wait for the pictures; anything later simply appears when it is ready. */
 const LIMIT_MS = 2000;
 
+/**
+ * Resolves in the next rendering step, after the frame painter's resize observer (created earlier) has
+ * run, but before the browser paints. Pictures already drawn are applied by then, so a part whose
+ * pictures are all cached is revealed in the very frame it was added.
+ */
+function nextLayout() {
+  return new Promise((resolve) => {
+    const observer = new ResizeObserver(() => {
+      observer.disconnect();
+      resolve();
+    });
+    observer.observe(document.documentElement);
+  });
+}
+
 /** Resolves at the next animation frame. */
 function nextFrame() {
   return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+}
+
+/** Resolves after `ms` milliseconds; a hidden page renders no frames, so the limit needs a timer too. */
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
 }
 
 /** Whether an element takes up space on the page (hidden and empty elements are never drawn). */
@@ -33,6 +53,9 @@ function busy(root) {
 /** Resolves once every frame, text and picture inside `root` is drawn (or after a time limit). */
 export async function whenPainted(root, limit = LIMIT_MS) {
   const end = performance.now() + limit;
-  do await nextFrame();
-  while (busy(root) && performance.now() < end);
+  await Promise.race([nextLayout(), delay(limit)]);
+  // Later checks start at a frame, so each observer is delivered within its own rendering step.
+  while (busy(root) && performance.now() < end) {
+    await Promise.race([nextFrame().then(nextLayout), delay(end - performance.now())]);
+  }
 }

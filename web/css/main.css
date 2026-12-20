@@ -22,7 +22,7 @@ html, body {
 
 .screen[hidden] { display: none !important; }
 /* Parts still being drawn stay invisible (paintGate.js); a new screen waits over the old one. */
-.game-textures .paint-pending, .game-textures .text-pending, dialog.preparing, .native-layer.preparing { visibility: hidden; }
+.game-textures .paint-pending, .game-textures .text-pending, .rendering, dialog.preparing, .native-layer.preparing { visibility: hidden; }
 .screen.preparing { position: fixed; inset: 0; visibility: hidden; }
 .native-layer { display: contents; }
 
