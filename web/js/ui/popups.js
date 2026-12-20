@@ -43,6 +43,24 @@ export function askQuit(context) {
   return askYesNo(context, title, body);
 }
 
+/** Whether the quit question is open, so a second Escape does not open another one. */
+let quitAsked = false;
+
+/**
+ * Asks "Leave the Kingdom?" and, on yes, closes the game session: every window closes, sound stops and
+ * the folder screen returns (the web page cannot close itself like the original's WM_CLOSE).
+ */
+export async function confirmQuit(context) {
+  if (quitAsked) return;
+  quitAsked = true;
+  const leave = await askQuit(context).finally(() => (quitAsked = false));
+  if (!leave) return;
+  for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
+  context.music?.stop();
+  context.speech?.stop();
+  context.screens.show("folder");
+}
+
 /** Yes/No message box with a title and body. */
 function askYesNo(context, title, body) {
   const { texts } = context;

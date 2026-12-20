@@ -3,7 +3,7 @@
  * FrontMenuRender.c, FrontMenuInput.c.
  */
 import { el, render, button, place } from "../dom.js";
-import { askQuit } from "../popups.js";
+import { confirmQuit } from "../popups.js";
 import { MenuImage, setMenuBackground } from "../menuImages.js";
 
 /** Music of the logo, front and family menus (FrontMenuUpdateMusic). */
@@ -22,13 +22,6 @@ const PROJECT_LABEL = "Visit LostTomb on GitHub";
 /** Large labels 256 x 25 pixels at (192, 100), one every 40 pixels (frontMenuRects). */
 const FIRST_LABEL_Y = 100;
 const LABEL_STEP = 40;
-
-/** Asks "Leave the Kingdom?" and, on yes, closes the game session (back to the folder screen). */
-export async function confirmQuit(context) {
-  if (!(await askQuit(context))) return;
-  context.music.stop();
-  context.screens.show("folder");
-}
 
 export const frontMenuScreen = {
   name: "front-menu",

@@ -18,6 +18,8 @@ import { individualMissionEntries, loadCampaignMissionInfo } from "../../sim/cam
 
 const MAPS_FOLDER = "Maps";
 const MAP_EXTENSION = ".map";
+/** Rows that Page Up and Page Down move the list (PageKey). */
+const MAP_PAGE_ROWS = 15;
 
 /** Pictures of the two lists (1024 x 768): the campaign picture and the night picture of custom maps. */
 const CAMPAIGN_BACKGROUND = { group: 33, offset: 0 };
@@ -242,6 +244,7 @@ export const mapSelectionScreen = {
       thumb: { x: 291, y: layout.top + 21 },
       travel: (layout.rows - 3) * 16 - 30,
       rows: layout.rows,
+      pageRows: MAP_PAGE_ROWS,
     });
 
     const exit = place(await imageButton(context, EXIT_ICON, texts.get(...Text.Exit), back), EXIT_ICON.x, EXIT_ICON.y);

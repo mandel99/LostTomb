@@ -11,6 +11,7 @@
  */
 import { el, render } from "../dom.js";
 import { applyUiTextures, trackUiScale } from "../uiTextures.js";
+import { installClickSound } from "../clickSound.js";
 import {
   runStartup,
   locateRuntimeImage,
@@ -76,6 +77,7 @@ export const loadingScreen = {
       await runStartup(context, { onProgress });
       await drawing;
       await applyUiTextures(context);
+      installClickSound(context);
     } catch (error) {
       console.error(error);
       failure.textContent = `Start-up failed: ${error.message}`;

@@ -93,3 +93,52 @@ export class SpeechPlayer {
     this.#audio.pause();
   }
 }
+
+/**
+ * Interface sound effects through Web Audio, decoded once so a click sounds without delay. Like the
+ * native sample request, a sound that is still playing is not started again.
+ */
+export class SoundEffects {
+  #gameFolder;
+  #audio = null;
+  #buffers = new Map();
+  #playing = new Set();
+
+  constructor(gameFolder) {
+    this.#gameFolder = gameFolder;
+  }
+
+  /** Reads and decodes a sound file once; resolves to null when it is missing or unreadable. */
+  #buffer(path) {
+    if (!this.#buffers.has(path)) {
+      this.#buffers.set(path, (async () => {
+        const bytes = await this.#gameFolder.tryReadBytes(path);
+        if (!bytes) return null;
+        this.#audio ??= new AudioContext();
+        return this.#audio.decodeAudioData(bytes.slice().buffer).catch(() => null);
+      })());
+    }
+    return this.#buffers.get(path);
+  }
+
+  /** Loads a sound ahead of its first use. */
+  prepare(path) {
+    return this.#buffer(path);
+  }
+
+  /** Plays a sound at a volume from 0 to 1 unless it is already playing. */
+  async play(path, volume = 1) {
+    if (this.#playing.has(path)) return;
+    const buffer = await this.#buffer(path);
+    if (!buffer || this.#playing.has(path)) return;
+    if (this.#audio.state === "suspended") await this.#audio.resume().catch(() => null);
+    const source = this.#audio.createBufferSource();
+    const gain = this.#audio.createGain();
+    gain.gain.value = Math.min(1, Math.max(0, volume));
+    source.buffer = buffer;
+    source.connect(gain).connect(this.#audio.destination);
+    this.#playing.add(path);
+    source.addEventListener("ended", () => this.#playing.delete(path));
+    source.start();
+  }
+}

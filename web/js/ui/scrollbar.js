@@ -25,9 +25,11 @@ function percentOf(value, range) {
  * Builds the scrollbar of `list` (a ListView placed in a `.native-frame`). Positions are game pixels:
  * `up` and `down` place the arrows, `track` is the inner panel ({x, y, widthBlocks, heightBlocks}),
  * `thumb` the thumb's top-left at the first row and `travel` how far it moves. `rows` rows are visible.
+ * With `pageRows`, the up and down keys scroll one row and Page Up and Page Down that many rows, like the
+ * window procedure does for the family, file and map lists (VerticalArrow and PageKey).
  * Returns the elements to add to the frame.
  */
-export async function listScrollbar(context, list, { up, down, track, thumb, travel, rows }) {
+export async function listScrollbar(context, list, { up, down, track, thumb, travel, rows, pageRows = 0 }) {
   const scale = () => Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--px")) || 1;
   const first = () => Math.round(list.element.scrollTop / (ROW * scale()));
   const scrollTo = (row) => (list.element.scrollTop = row * ROW * scale());
@@ -48,6 +50,18 @@ export async function listScrollbar(context, list, { up, down, track, thumb, tra
   list.element.addEventListener("scroll", update);
   new MutationObserver(update).observe(list.element, { childList: true });
   requestAnimationFrame(update);
+
+  if (pageRows > 0) {
+    const steps = { ArrowUp: -1, ArrowDown: 1, PageUp: -pageRows, PageDown: pageRows };
+    const controller = new AbortController();
+    addEventListener("keydown", (event) => {
+      // The listener ends with the list; typing in a text field keeps its own keys.
+      if (!list.element.isConnected) return controller.abort();
+      if (!(event.key in steps) || document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      scrollTo(Math.max(0, first() + steps[event.key]));
+    }, { signal: controller.signal });
+  }
 
   const arrow = async (offset, position, step, label) =>
     place(await imageButton(context, { tag: SCROLL_TAG, offset }, label, () => scrollTo(first() + step)), position.x, position.y);

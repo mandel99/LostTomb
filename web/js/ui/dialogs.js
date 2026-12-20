@@ -3,7 +3,7 @@
  * Original owners: game/ui/MessageBox.c (MessageBoxDraw) and WindowsStartupHostDrawFamilyMessage
  * with PopupMessage.c (the popup window with image buttons).
  *
- * Each window is a native <dialog>: right-click, Escape and the phone back gesture close it with the
+ * Each window is a native <dialog>: right-click and the phone back gesture close it with the
  * cancel answer (ScreenManager closes an open dialog first).
  */
 import { el, place } from "./dom.js";
@@ -29,7 +29,7 @@ const TEXT_DROP = 3;
 
 /**
  * Opens a modal window whose content `build(close)` returns; resolves with the value passed to
- * `close`, or with `cancelValue` when the window is closed by right-click, Escape or back.
+ * `close`, or with `cancelValue` when the window is closed by right-click or back.
  */
 function openModal(build, cancelValue) {
   return new Promise((resolve) => {
@@ -40,6 +40,8 @@ function openModal(build, cancelValue) {
       dialog.close();
     };
     dialog.append(el("div", { class: "native-frame" }, build(close)));
+    // Escape asks to leave the game (screenManager.js) instead of closing the window.
+    dialog.addEventListener("cancel", (event) => event.preventDefault());
     dialog.addEventListener("contextmenu", (event) => {
       event.preventDefault();
       dialog.close();
@@ -58,8 +60,8 @@ function openModal(build, cancelValue) {
 
 /**
  * Opens a window whose content `draw(redraw, close)` returns and redraws after every change, like the
- * option windows that the original draws each frame. Resolves when it closes; right-click, Escape and
- * back run `onCancel` first.
+ * option windows that the original draws each frame. Resolves when it closes; right-click and back run
+ * `onCancel` first.
  */
 export function nativeWindow(draw, onCancel) {
   let frame;

@@ -3,8 +3,8 @@
  * Original owners: game/ui/OptionsWindows.c (drawing), the option rows and arrow records of
  * WindowsCityUi.c, and SettingsActions.c (logic, ported to js/sim/settingsActions.js).
  *
- * Everything is placed at the original's coordinates in the 640 x 480 area. Right-click, Escape and the
- * phone back gesture leave a window like its cancel row (or like accept where it has none).
+ * Everything is placed at the original's coordinates in the 640 x 480 area. Right-click and the phone
+ * back gesture leave a window like its cancel row (or like accept where it has none).
  */
 import { el, place } from "./dom.js";
 import { nativeWindow } from "./dialogs.js";

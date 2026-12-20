@@ -104,6 +104,7 @@ export const playerSelectionScreen = {
       thumb: { x: 472, y: 145 },
       travel: 130,
       rows: VISIBLE_ROWS,
+      pageRows: VISIBLE_ROWS,
     });
     render(
       root,

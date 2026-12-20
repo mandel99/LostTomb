@@ -4,16 +4,24 @@
  * A screen module exports `{ name, className?, mount(root, context, params), unmount?() }`.
  *
  * Step back: a screen registers its back action with `setBack` while it is shown. The original
- * takes the right mouse button for it; here the right button, Escape and the phone's back gesture
- * (browser history) all run it. An open popup is cancelled first.
+ * takes the right mouse button for it; here the right button and the phone's back gesture (browser
+ * history) run it. An open popup is cancelled first. Escape asks to leave the game in every window,
+ * like the original's window procedure (WindowProcedureKeyboard), and F6 switches full screen.
  *
  * A new screen is built hidden over the old one and replaces it only once its pictures are drawn, so
  * no half-drawn window ever shows.
  */
 import { whenPainted } from "./paintGate.js";
+import { confirmQuit } from "./popups.js";
 
 /** A screen still busy after this long (a movie, a timed transition) is shown while it works. */
 const REVEAL_AFTER_MS = 400;
+
+/** Switches the page between full screen and a window (the original's F6). */
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => null);
+  else document.documentElement.requestFullscreen?.().catch(() => null);
+}
 
 export class ScreenManager {
   #screens = new Map();
@@ -32,9 +40,14 @@ export class ScreenManager {
       this.back();
     });
     addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || document.querySelector("dialog[open]")) return;
-      event.preventDefault();
-      this.back();
+      if (event.key === "Escape") {
+        event.preventDefault();
+        // The texts come with the game folder; the folder and loading screens have nothing to leave.
+        if (this.#context.texts) confirmQuit(this.#context);
+      } else if (event.key === "F6") {
+        event.preventDefault();
+        toggleFullscreen();
+      }
     });
     // The page keeps one history entry of its own, so a phone's back gesture stays in the game.
     history.pushState({ game: true }, "");
