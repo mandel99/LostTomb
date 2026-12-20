@@ -11,7 +11,6 @@ import { parseBuildingModel, parseFigureModel } from "../assets/modelFiles.js";
 import { parseEventMessages, parseReasonPhrases, REASON_ROW_COUNT } from "../assets/eventMessages.js";
 import { parseMusic } from "../assets/musicFile.js";
 import { decodeText } from "../assets/binaryReader.js";
-import { playableVideoPath } from "../assets/media.js";
 import { loadGameData } from "./gameData.js";
 import { preloadInterface } from "../ui/preload.js";
 
@@ -133,11 +132,6 @@ export function introVideoPath(settings, screenHeight) {
   return screenHeight < LOW_INTRO_MAX_HEIGHT
     ? "BINKS/low/intro.bik"
     : "BINKS/High/Intro_big.bik";
-}
-
-/** Returns the playable intro path (a .mp4 beside the .bik) or null when none exists; the intro is then skipped. */
-export async function findIntroVideo(gameFolder, screenHeight, settings = null) {
-  return playableVideoPath(gameFolder, introVideoPath(settings, screenHeight));
 }
 
 /** Returns the system-image count skipped by a library: only non-first libraries whose first bitmap is system.bmp. */

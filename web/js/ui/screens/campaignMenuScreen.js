@@ -10,7 +10,7 @@
 import { el, render, button, place } from "../dom.js";
 import { campaignTitleImage, setMenuBackground } from "../menuImages.js";
 import { imageButton } from "../uiTextures.js";
-import { mediaUrl, playableVideoPath } from "../../assets/media.js";
+import { playBinkMovie } from "../binkPlayer.js";
 import { CampaignMenuMode, PERIOD_COUNT, PERIODS_WITH_MOVIE, startCampaignPeriod } from "../../sim/campaign.js";
 
 /** Text group of the campaign menu; each period owns four entries starting at period * 4. */
@@ -71,27 +71,10 @@ export function periodStartable(mode, period, latestPeriod) {
   return mode !== CampaignMenuMode.Family || period === latestPeriod;
 }
 
-/** Plays a period movie full-screen; any key or left click skips it. Missing movies are skipped. */
+/** Plays a period movie (binkPlayer.js); a key or left press skips it and a missing movie is skipped. */
 async function playPeriodMovie(root, context, period) {
   if (period >= PERIODS_WITH_MOVIE) return;
-  const path = await playableVideoPath(context.gameFolder, PERIOD_MOVIES[period]);
-  const url = path && (await mediaUrl(context.gameFolder, path));
-  if (!url) return;
-  const video = el("video", { class: "fullscreen-video", src: url, autoplay: true });
-  render(root, video);
-  await new Promise((resolve) => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    const finish = () => {
-      video.pause();
-      controller.abort();
-      resolve();
-    };
-    video.addEventListener("ended", finish, { signal });
-    video.addEventListener("error", finish, { signal });
-    globalThis.addEventListener("keydown", finish, { signal });
-    root.addEventListener("mousedown", (event) => event.button === 0 && finish(), { signal });
-  });
+  await playBinkMovie(root, context, PERIOD_MOVIES[period]);
 }
 
 export const campaignMenuScreen = {

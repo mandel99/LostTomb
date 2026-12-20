@@ -5,7 +5,6 @@ import {
   STARTUP_STEPS,
   SPRITE_LIBRARIES,
   introVideoPath,
-  findIntroVideo,
   appendRuntimeImage,
   locateRuntimeImage,
   parseBraceRows,
@@ -14,11 +13,6 @@ import {
 /** Fake sg3 library with `count` images and an optional first bitmap name. */
 function fakeLibrary(count, firstBitmap = "") {
   return { bitmaps: firstBitmap ? [{ index: 0, name: firstBitmap }] : [], images: Array.from({ length: count }) };
-}
-
-/** Fake game folder that only knows the given relative paths. */
-function fakeFolder(files) {
-  return { has: async (path) => files.includes(path) };
 }
 
 test("start-up steps run in the native order and cover every sprite library once", () => {
@@ -44,12 +38,6 @@ test("intro movie: low below 233 pixels, high otherwise", () => {
   assert.equal(introVideoPath(null, 480), "BINKS/High/Intro_big.bik");
   assert.equal(introVideoPath(null, 233), "BINKS/High/Intro_big.bik");
   assert.equal(introVideoPath({ difficulty: 0 }, 1080), "BINKS/High/Intro_big.bik");
-});
-
-test("intro movie: the .mp4 beside the .bik is used, and a missing one skips the intro", async () => {
-  assert.equal(await findIntroVideo(fakeFolder(["BINKS/High/Intro_big.mp4"]), 1080), "BINKS/High/Intro_big.mp4");
-  assert.equal(await findIntroVideo(fakeFolder(["BINKS/High/Intro_big.bik"]), 1080), null);
-  assert.equal(await findIntroVideo(fakeFolder([]), 480), null);
 });
 
 test("runtime image table: library image ids accumulate, system bitmaps are skipped after library 0", () => {

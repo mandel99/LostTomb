@@ -21,13 +21,6 @@ export function releaseMediaUrls() {
   createdUrls.clear();
 }
 
-/** Maps a video path to a playable one: ".bik" becomes the ".mp4" beside it if present. */
-export async function playableVideoPath(gameFolder, path) {
-  if (!/\.bik$/i.test(path)) return (await gameFolder.has(path)) ? path : null;
-  const mp4 = path.replace(/\.bik$/i, ".mp4");
-  return (await gameFolder.has(mp4)) ? mp4 : null;
-}
-
 /** Plays one sound effect; resolves when it ends (or immediately when missing). */
 export async function playSound(gameFolder, path, volume = 1) {
   const url = await mediaUrl(gameFolder, path);
@@ -115,7 +108,7 @@ export class SoundEffects {
         const bytes = await this.#gameFolder.tryReadBytes(path);
         if (!bytes) return null;
         this.#audio ??= new AudioContext();
-        return this.#audio.decodeAudioData(bytes.slice().buffer).catch(() => null);
+        return this.#audio.decodeAudioData(bytes).catch(() => null);
       })());
     }
     return this.#buffers.get(path);

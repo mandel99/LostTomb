@@ -1,13 +1,13 @@
 /**
  * Logo screen after start-up: plays the intro movie, then shows the title picture with "Click to Start".
- * Original owners: WindowsStartupHostPlayIntro and VideoPlayer.c (a key press or left click ends the movie),
+ * Original owners: WindowsStartupHostPlayIntro and VideoPlayer.c (binkPlayer.js),
  * LogoWindowDraw in MenuScreens.c (menu music and picture), StartupWindowTransition.c and InputDispatchPartial.c
  * (the logo window leaves for the front menu when a mouse button is released; keys do nothing there).
  */
 import { el, render, place } from "../dom.js";
 import { MenuImage, setMenuBackground } from "../menuImages.js";
-import { mediaUrl } from "../../assets/media.js";
-import { findIntroVideo } from "../../core/startup.js";
+import { introVideoPath } from "../../core/startup.js";
+import { playBinkMovie } from "../binkPlayer.js";
 import { MENU_MUSIC } from "./frontMenuScreen.js";
 
 /** Text group and entry of "Click to Start". */
@@ -15,31 +15,12 @@ const CLICK_TO_START = [13, 7];
 /** Bitmap text is drawn this many pixels below the position given to the elements here. */
 const TEXT_DROP = 3;
 
-/**
- * Plays the intro movie full-screen; resolves when it ends, fails, or the player presses a key or the left button.
- * Resolves at once when the movie is missing (for example when no .mp4 stands in for the .bik).
- */
+/** Height of the game screen, which picks the intro movie (WindowsStartupHostPlayIntro). */
+const SCREEN_HEIGHT = 480;
+
+/** Plays the intro movie; a missing movie is skipped. */
 async function playIntro(root, context) {
-  const path = await findIntroVideo(context.gameFolder, globalThis.innerHeight, context.settings);
-  const url = path && (await mediaUrl(context.gameFolder, path));
-  if (!url) return;
-  const video = el("video", { class: "fullscreen-video", src: url, autoplay: true });
-  render(root, video);
-  await new Promise((resolve) => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    const finish = () => {
-      video.pause();
-      controller.abort();
-      resolve();
-    };
-    video.addEventListener("ended", finish, { signal });
-    video.addEventListener("error", finish, { signal });
-    globalThis.addEventListener("keydown", finish, { signal });
-    root.addEventListener("mousedown", (event) => {
-      if (event.button === 0) finish();
-    }, { signal });
-  });
+  await playBinkMovie(root, context, introVideoPath(context.settings, SCREEN_HEIGHT));
 }
 
 export const logoScreen = {

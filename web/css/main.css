@@ -117,7 +117,9 @@ html, body {
 /* Logo screen. */
 /* Text drawn with the colour 0xffff over a dark font shows white. */
 .white-tint { filter: brightness(0) invert(1); }
-.fullscreen-video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+/* Movies (binkPlayer.js) play over a cleared black screen with the cursor hidden. */
+.screen:has(.movie-screen) { background: #000 !important; cursor: none; }
+.movie-screen canvas { image-rendering: pixelated; }
 
 /* Loading screen (StartupAssetSetup, DrawLoadingStatusText): black window, 640x480 stage picture in the
    middle, status line in the system font on a white box. Sizes follow the menu picture scale. */
