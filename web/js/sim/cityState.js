@@ -116,6 +116,20 @@ export const CityField = Object.freeze({
     priority: { offset: 16, type: ValueType.I32 },
   } },
   laborFreeWorkers: { offset: 11256, type: ValueType.I32 },
+  /* Workers available to the labour pass (laborAvailable, set by the migration census). */
+  laborAvailable: { offset: 11048, type: ValueType.I32 },
+  /* Health target and the sentiment and food values of the last month (static asserts of scenario/PlayerRecord.h). */
+  targetHealth: { offset: 20, type: ValueType.I32 },
+  previousHappiness: { offset: 17720, type: ValueType.I32 },
+  sentimentWageRate: { offset: 17976, type: ValueType.I32 },
+  sentimentUnemployment: { offset: 17716, type: ValueType.I32 },
+  sentimentHousingDue: { offset: 18059, type: ValueType.U8 },
+  foodConsumedLastMonth: { offset: 17884, type: ValueType.I32 },
+  foodProducedLastMonth: { offset: 17888, type: ValueType.I32 },
+  foodProducedThisMonth: { offset: 17892, type: ValueType.I32 },
+  /* Census of the housing mood: people in huts and in residences (static asserts of scenario/PlayerRecord.h). */
+  populationInHuts: { offset: 17980, type: ValueType.I32 },
+  populationInResidences: { offset: 17984, type: ValueType.I32 },
   wagesForecast: { offset: 18080, type: ValueType.U32 },
   /* Finance: current-year income and expenses, net balances (the pages read the previous-year and tax fields above). */
   incomeCurrentYear: { offset: 11432, type: ValueType.U32 },
@@ -200,6 +214,33 @@ export const BuildingField = Object.freeze({
   taxBonus: { offset: 136, type: ValueType.U8 },
   taxCollectorService: { offset: 78, type: ValueType.U8 },
   houseTaxIncome: { offset: 140, type: ValueType.I32 },
+  /* Labour: share, workers and houses covered (static asserts of building/BuildingRecord.h and city/Labor.c). */
+  laborShare: { offset: 26, type: ValueType.I16 },
+  numWorkers: { offset: 64, type: ValueType.I16 },
+  housesCovered: { offset: 24, type: ValueType.I16 },
+  prevPartBuildingId: { offset: 56, type: ValueType.I16 },
+  resourceId: { offset: 67, type: ValueType.U8 },
+  /* Houses: mood, crime, hunger and food variety (BuildingRecord, computed from the union layout). */
+  houseSentiment: { offset: 194, type: ValueType.I8 },
+  houseCrimeRisk: { offset: 228, type: ValueType.I32 },
+  houseHungerMonths: { offset: 188, type: ValueType.U8 },
+  houseFoodVariety: { offset: 127, type: ValueType.U8 },
+  /* Houses: disease risks and access flags (static asserts of building/Demolition.c and building/Allocation.c). */
+  houseMalariaRisk: { offset: 232, type: ValueType.I32 },
+  housePlagueRisk: { offset: 252, type: ValueType.I32 },
+  houseMortuaryAccess: { offset: 120, type: ValueType.U8 },
+  housePhysicianAccess: { offset: 110, type: ValueType.U8 },
+  houseDiseaseState: { offset: 135, type: ValueType.U8 },
+  houseDiseaseCountdown: { offset: 240, type: ValueType.I32 },
+  /* Stock: house inventory and house food (12 and 8 WORD slots), granary food and granary stock (9 and 36 WORDs). */
+  houseInventory: { offset: 84, type: ValueType.I16, count: 12 },
+  houseFood: { offset: 84, type: ValueType.I16, count: 8 },
+  granaryFood: { offset: 86, type: ValueType.I16, count: 9 },
+  granaryResourceStored: { offset: 86, type: ValueType.I16, count: 36 },
+  /* Granary road access, distance from the entry and the storage record of a granary. */
+  hasRoadAccess: { offset: 68, type: ValueType.U8 },
+  distanceFromEntry: { offset: 32, type: ValueType.I16 },
+  storageId: { offset: 193, type: ValueType.U8 },
 });
 
 /** WalkerRecord fields used by the port. */
@@ -210,15 +251,30 @@ export const WalkerField = Object.freeze({
   direction: { offset: 17, type: ValueType.U8 },
   x: { offset: 20, type: ValueType.I16 },
   y: { offset: 22, type: ValueType.I16 },
+  previousX: { offset: 24, type: ValueType.I16 },
+  previousY: { offset: 26, type: ValueType.I16 },
   /** Grid index of the walker's tile (map x and y are relative to the map's start in the grid). */
   gridOffset: { offset: 32, type: ValueType.I32 },
+  destinationX: { offset: 36, type: ValueType.I16 },
+  destinationY: { offset: 38, type: ValueType.I16 },
+  destinationGridOffset: { offset: 40, type: ValueType.I32 },
   actionState: { offset: 56, type: ValueType.U8 },
   /* Image and movement state (walker/WalkerRecord.h; the walker layer reads these native names). */
+  animationFrame: { offset: 1, type: ValueType.U8 },
   imageId: { offset: 4, type: ValueType.I32 },
   useCrossCountry: { offset: 12, type: ValueType.U8 },
   previousDirection: { offset: 18, type: ValueType.U8 },
+  routeProgress: { offset: 60, type: ValueType.I16 },
+  routeLength: { offset: 62, type: ValueType.I16 },
   progressOnTile: { offset: 57, type: ValueType.I8 },
   isOnRoad: { offset: 65, type: ValueType.U8 },
+  /* Roaming state of the service walkers (WalkerRecord.h roam fields). */
+  maxRoamLength: { offset: 66, type: ValueType.I16 },
+  roamLength: { offset: 68, type: ValueType.I16 },
+  roamChoseDestination: { offset: 70, type: ValueType.U8 },
+  roamRandomCounter: { offset: 71, type: ValueType.U8 },
+  roamTurnDirection: { offset: 72, type: ValueType.U8 },
+  roamTicksUntilTurn: { offset: 73, type: ValueType.U8 },
   crossCountryX: { offset: 74, type: ValueType.I16 },
   crossCountryY: { offset: 76, type: ValueType.I16 },
   currentHeight: { offset: 120, type: ValueType.U8 },

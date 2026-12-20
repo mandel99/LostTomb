@@ -18,6 +18,7 @@ import {
 import { runSentimentStep } from "./sentiment.js";
 import { runHealthStep } from "./health.js";
 import { runFoodStep, runGranarySupplyStep, runHouseFoodStep } from "./food.js";
+import { updateWalkers } from "./walkers.js";
 
 export { SALARY_TREASURY_FLOOR, payMonthlyWages, payMonthlySalary } from "./finance.js";
 /** Months that set the city state word (DayTick: months 0 and 6). */
@@ -37,8 +38,6 @@ function reduceUndoTime(state) { void state; }
 function advancePlayerOneCountdown(state) { void state; }
 /** TODO: port updateFloods (game/simulation/FloodSimulation.c). */
 function updateFloods(state) { void state; }
-/** TODO: port updateWalkers (walker tick, game/platform/WindowsSimulation.c). */
-function updateWalkers(state) { void state; }
 /** TODO: port animateMonuments (game/rendering/MonumentSpotAnimation.c). */
 function animateMonuments(state) { void state; }
 /** TODO: port processEarthquakes (earthquake step, game/platform/WindowsSimulation.c). */

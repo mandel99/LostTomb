@@ -1,0 +1,333 @@
+/**
+ * Host configuration of the daily simulation steps. attachHostConfig builds the static tables that the labour,
+ * sentiment, health and food steps read (state.laborConfig, sentimentConfig, healthConfig, foodConfig, storages,
+ * ratingHooks, raTempleComplex) from a loaded saved game, its scenario info and the building, figure and tax models.
+ * Native sources: game/platform/WindowsSimulation.c (labour weights, sentiment base mood, health population bonus,
+ * the sentiment and health wiring), game/scenario/MissionSceneProgram.c (labour category per building type,
+ * BuildingTypeProperties rows), game/building/ModelTypes.h (model rows), game/commerce/StorageQueries.h (storage
+ * records) and game/population/PlayerCensusLive.c (housing mood).
+ * Not ported yet, so the host supplies neutral values: floodplain farms, temple upgrades, plague and disease rolls,
+ * the temple wage bonus and the monument completion hook.
+ */
+import { BuildingType, ResourceId } from "./buildMenu.js";
+import { BuildingState } from "./cityState.js";
+import { scaleValueToPercent } from "./percentage.js";
+
+/** Labour category of each building type (BuildingTypeProperties.laborCategory, rows 0 to 236; -1 employs nobody). */
+const LABOR_CATEGORY_BY_TYPE = Object.freeze([
+  -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
+  -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 2, 2, 2, 2, 2, 2, 2, -1, -1, -1,
+  -1, -1, -1, -1, -1, -1, 5, 5, -1, 5, -1, 4, -1, 4, -1, 6, -1, 8, 8, 8,
+  3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 1, -1, 1, 1, 0, -1, -1, -1,
+  -1, 6, -1, -1, 7, 7, 7, 7, -1, -1, 0, -1, -1, -1, 8, 8, -1, 0, -1, -1,
+  1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 8, 1, 1, 0, -1, -1, -1, -1,
+  -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 6, -1, -1, -1,
+  3, 3, 3, 3, 3, 3, 3, 3, 3, 3, -1, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+  3, 1, 1, -1, -1, -1, -1, 6, -1, -1, -1, -1, 8, 8, -1, -1, -1, 1, 1, 1,
+  5, 8, 8, -1, 7, 8, 8, 7, 7, 7, 0, 0, 0, 0, 0, 1, 0, -1, -1, 0,
+  8, 8, 8, 1, 1, 8, 5, 7, 7, -1, 7, -1, -1, 7, -1, 7, 1, 1, 7, 7,
+  7, 1, 7, -1, 1, 7, 2, 7, 7, 7, 7, 1, 1, 1, 0, 0, 0
+]);
+
+/** Allocation weights of the first nine labour categories: category index and weight (laborWeights). */
+const LABOR_WEIGHTS = Object.freeze([
+  { category: 0, weight: 4 }, { category: 1, weight: 3 }, { category: 6, weight: 2 },
+  { category: 3, weight: 3 }, { category: 5, weight: 1 }, { category: 8, weight: 2 },
+  { category: 7, weight: 1 }, { category: 2, weight: 1 }, { category: 4, weight: 1 },
+]);
+
+/** Number of labour categories that carry a priority and a weight. */
+const RANKED_CATEGORY_COUNT = 9;
+
+/** Base house mood per difficulty level (sentimentBaseMood in WindowsSimulation.c). */
+const SENTIMENT_BASE_MOOD = Object.freeze([80, 70, 60, 55, 50]);
+
+/** Health population bonus pairs: [population below, bonus] (healthPopulationBonus in WindowsSimulation.c). */
+const HEALTH_POPULATION_BONUS = Object.freeze([
+  [200, 100], [400, 90], [600, 80], [800, 70], [1000, 60],
+  [1100, 50], [1200, 40], [1300, 30], [1400, 20], [1500, 10],
+]);
+
+/** Food resources of a mission: the eight food types from grain to game meat. */
+const FOOD_RESOURCES = Object.freeze(
+  Array.from({ length: ResourceId.GameMeat - ResourceId.Grain + 1 }, (_, i) => ResourceId.Grain + i),
+);
+
+/** Scenario metadata offset of debtInterestRate (ScenarioMetadata static assert). */
+const DEBT_INTEREST_RATE_OFFSET = 1284;
+
+/** Stride of one BuildingStorageRecord (StorageQueries.h static assert). */
+const STORAGE_RECORD_SIZE = 196;
+/** Storage table entries kept (BuildingStorageCount). */
+const STORAGE_CAPACITY = 200;
+/** Byte offsets inside one storage record. */
+const STORAGE_BUILDING_ID_OFFSET = 4;
+const STORAGE_IN_USE_OFFSET = 8;
+const STORAGE_RESOURCE_STATE_OFFSET = 10;
+/** Resource slots of one storage record. */
+const STORAGE_RESOURCE_COUNT = 36;
+
+/** Field indexes of the building model row (BuildingModelRecord): laborers. */
+const BUILDING_MODEL_LABORERS = 5;
+/** Field indexes of the house model row (HouseModel): foodTypes, crimeGrowth and taxMultiplier. */
+const HOUSE_MODEL_FOOD_TYPES = 10;
+const HOUSE_MODEL_CRIME_GROWTH = 15;
+const HOUSE_MODEL_TAX_MULTIPLIER = 19;
+
+/** Consumption rates of the food step (CityFoodConsumptionRate): the base rate and the Bast temple rate. */
+const FOOD_RATE_BASE = 25;
+const FOOD_RATE_BAST = 20;
+
+/** Housing mood thresholds (PopulationRatioPenalty): percent of people in huts. */
+const HUT_SHARE_HIGH = 56;
+const HUT_SHARE_MIDDLE = 40;
+const HUT_SHARE_LOW = 26;
+const HUT_SHARE_MINIMUM = 10;
+
+/**
+ * Reads one little-endian int32 of a section, or 0 when the section or the bytes are missing.
+ * @param {{data:Uint8Array}|undefined} section a parsed section
+ * @param {number} offset byte offset of the value
+ * @returns {number} the stored value
+ */
+function sectionInt32(section, offset = 0) {
+  if (!section || section.data.byteLength < offset + 4) return 0;
+  const view = new DataView(section.data.buffer, section.data.byteOffset, section.data.byteLength);
+  return view.getInt32(offset, true);
+}
+
+/**
+ * Reads the first byte of a section, or 0 when the section is missing (the mission id is an 8-bit chunk).
+ * @param {{data:Uint8Array}|undefined} section a parsed section
+ * @returns {number} the stored byte
+ */
+function sectionByte(section) {
+  return section && section.data.byteLength > 0 ? section.data[0] : 0;
+}
+
+/**
+ * Decodes the storage records of the saved game (BuildingStorageRecord, the table index is the storage id).
+ * @param {{data:Uint8Array}|undefined} section the storages section
+ * @returns {{id:number, buildingId:number, inUse:number, resourceState:number[]}[]} one record per storage id
+ */
+function decodeStorages(section) {
+  if (!section) return [];
+  const view = new DataView(section.data.buffer, section.data.byteOffset, section.data.byteLength);
+  const count = Math.min(STORAGE_CAPACITY, Math.floor(view.byteLength / STORAGE_RECORD_SIZE));
+  return Array.from({ length: count }, (_, id) => {
+    const at = id * STORAGE_RECORD_SIZE;
+    return {
+      id,
+      buildingId: view.getInt16(at + STORAGE_BUILDING_ID_OFFSET, true),
+      inUse: view.getUint8(at + STORAGE_IN_USE_OFFSET),
+      resourceState: Array.from({ length: STORAGE_RESOURCE_COUNT },
+        (_, r) => view.getUint8(at + STORAGE_RESOURCE_STATE_OFFSET + r)),
+    };
+  });
+}
+
+/**
+ * Tests whether the active city's temple complex is of a given building type.
+ * @param {Object} state city state
+ * @param {number} type building type id (BuildingType)
+ * @returns {boolean} true when a temple complex is placed and has that type
+ */
+function templeTypeIs(state, type) {
+  const city = state.city;
+  if (!city || !city.templeComplexPlaced) return false;
+  return state.buildings[city.templeComplexBuildingId]?.buildingType === type;
+}
+
+/**
+ * Computes the housing mood of the city from the share of people in huts (PopulationRatioPenalty).
+ * @param {Object} state city state with the census fields of the active city
+ * @returns {number} the housing mood effect
+ */
+function housingMoodOf(state) {
+  const city = state.city;
+  const share = scaleValueToPercent(city.populationInHuts ?? 0, city.population ?? 0).value;
+  const minimumStep = share >= HUT_SHARE_MINIMUM ? 1 : 0;
+  if ((city.populationInFineHousing ?? 0) > 0) {
+    if (share > HUT_SHARE_HIGH) return 0;
+    if (share >= HUT_SHARE_MIDDLE) return -3;
+    if (share >= HUT_SHARE_LOW) return -4;
+    return minimumStep - 6;
+  }
+  if ((city.populationInResidences ?? 0) > 0) {
+    if (share > HUT_SHARE_HIGH) return 0;
+    if (share >= HUT_SHARE_MIDDLE) return -2;
+    if (share >= HUT_SHARE_LOW) return -3;
+    return minimumStep - 5;
+  }
+  if (share >= HUT_SHARE_MIDDLE) return 0;
+  if (share >= HUT_SHARE_LOW) return -1;
+  return minimumStep - 3;
+}
+
+/**
+ * Builds the house model table the sentiment and food steps index by house subtype.
+ * @param {{fields:number[]}[]} houses house model rows, in subtype order
+ * @returns {{foodTypes:number, crimeGrowth:number}[]} one entry per subtype
+ */
+function houseModelsOf(houses) {
+  return houses.map((row) => ({
+    foodTypes: row.fields[HOUSE_MODEL_FOOD_TYPES] ?? 0,
+    crimeGrowth: row.fields[HOUSE_MODEL_CRIME_GROWTH] ?? 0,
+  }));
+}
+
+/**
+ * Builds the labour configuration. Priorities are read live from the saved category records of the city.
+ * @param {Object} state city state the functions read
+ * @param {Map<number, number>} laborersByType laborers per building type from the building model
+ * @returns {Object} the labour config of the labour steps
+ */
+function laborConfigOf(state, laborersByType) {
+  return {
+    categoryOf: (type) => LABOR_CATEGORY_BY_TYPE[type] ?? -1,
+    laborersOf: (type) => laborersByType.get(type) ?? 0,
+    /* Floodplain farms are not ported: no farm counts as flooded, so every farm keeps its category. */
+    isFloodplainFarm: () => false,
+    resourcePermitted: (st, id) => (st.city.resourcePermissions?.[st.buildings[id].resourceId] ?? 0) !== 0,
+    availableWorkers: (st) => st.city.laborAvailable ?? 0,
+    get priorities() {
+      return state.city.laborCategories.slice(0, RANKED_CATEGORY_COUNT).map((category) => category.priority);
+    },
+    weights: LABOR_WEIGHTS,
+  };
+}
+
+/**
+ * Builds the sentiment configuration (mood tables, house models, housing mood and warnings).
+ * @param {Object} state city state
+ * @param {Object} parts difficulty, tax mood rows, house models and the message poster
+ * @returns {Object} the sentiment config
+ */
+function sentimentConfigOf(state, { difficulty, taxRows, houseModels }) {
+  return {
+    difficulty,
+    /* The temple wage bonus needs the temple upgrade level, which is not ported: no bonus. */
+    wageBonus: () => 0,
+    taxMood: taxRows.flat(),
+    baseMood: SENTIMENT_BASE_MOOD,
+    houseModels,
+    housingMood: housingMoodOf,
+    templeIsBast: (st) => templeTypeIs(st, BuildingType.TempleComplexBast),
+    templeUpgradePresent: () => false,
+    postWarning: (st, message) => postHostMessage(st, "warning", message),
+  };
+}
+
+/**
+ * Builds the health configuration. House health updates, plague and malaria spread and the disease roll are not
+ * ported yet, so they keep the saved house flags; messages go to state.hostMessages.
+ * @returns {Object} the health config
+ */
+function healthConfigOf() {
+  return {
+    populationBonus: HEALTH_POPULATION_BONUS,
+    updateHouse: () => {},
+    spreadPlague: () => {},
+    spreadMalaria: () => {},
+    rollDisease: () => false,
+    startPlague: () => {},
+    decreasePlagueDistance: () => {},
+    postDiseaseMessages: () => {},
+    postMessage: (st, message) => postHostMessage(st, "health", message),
+    templeIsBast: (st) => templeTypeIs(st, BuildingType.TempleComplexBast),
+    templeUpgradePresent: () => false,
+  };
+}
+
+/**
+ * Builds the food configuration: consumption rate, granary road access, laborers and the house food models.
+ * @param {Object} state city state
+ * @param {Object} parts laborer lookup, house models and the granary road access snapshot
+ * @returns {Object} the food config
+ */
+function foodConfigOf(state, { laborersByType, houseModels, granaryRoadAccess }) {
+  return {
+    /** Consumption rate in percent of the population (CityFoodConsumptionRate; the Osiris upgrade is not ported). */
+    consumptionRate: (st) => (templeTypeIs(st, BuildingType.TempleComplexBast) ? FOOD_RATE_BAST : FOOD_RATE_BASE),
+    /** Granary road access at a tile, from the saved flags of the granaries (snapshot taken at attach time). */
+    roadAccessGranary: (st, x, y) => granaryRoadAccess.get(`${x},${y}`) === true,
+    laborersOf: (type) => laborersByType.get(type) ?? 0,
+    houseModels,
+    foodResources: FOOD_RESOURCES,
+  };
+}
+
+/**
+ * Records a host message (warnings, health and disease messages) on the state for the city screen.
+ * @param {Object} state city state
+ * @param {string} kind message group name
+ * @param {number} message native message id
+ */
+function postHostMessage(state, kind, message) {
+  if (!state.hostMessages) state.hostMessages = [];
+  state.hostMessages.push({ kind, message });
+}
+
+/**
+ * Attaches the host configuration to a city state so that the daily steps run on the loaded save.
+ * Takes the labour, sentiment, health and food tables from the models and the saved game sections, the scenario
+ * scalars from the scenario info, and the storage records from the storages section. The ratings hooks keep the
+ * neutral values of the unported temple wage bonus and monument check. raTempleComplex is live: it follows the
+ * temple complex of the active city.
+ * @param {Object} state city state from createCityState
+ * @param {{parsed:Object, info:Object, models:{building?:Object, figure?:Object, taxSentiment?:number[][]}}} host
+ *   the parsed saved game, its scenario info (scenarioInfo) and the loaded models
+ * @returns {Object} the same state, for chaining
+ */
+export function attachHostConfig(state, { parsed, info, models }) {
+  const sections = parsed.sections;
+  const buildingModel = models?.building ?? { buildings: [], houses: [] };
+  const laborersByType = new Map(
+    buildingModel.buildings.filter((row) => row.typeId !== null)
+      .map((row) => [row.typeId, row.fields[BUILDING_MODEL_LABORERS] ?? 0]),
+  );
+  const houseModels = houseModelsOf(buildingModel.houses);
+  const difficulty = sectionInt32(sections.difficulty);
+  const missionId = sectionByte(sections.missionId);
+  const isCustomScenario = sectionInt32(sections.isCustomScenario);
+  const granaryRoadAccess = new Map();
+  for (const building of state.buildings) {
+    if (!building || building.state !== BuildingState.InUse) continue;
+    if (building.buildingType === BuildingType.Granary || building.buildingType === BuildingType.GranaryUp) {
+      granaryRoadAccess.set(`${building.x},${building.y}`, building.hasRoadAccess === 1);
+    }
+  }
+  state.difficulty = difficulty;
+  state.warningMode = missionId;
+  state.scenarioMode = isCustomScenario;
+  state.highestBuildingId = sectionInt32(sections.highestBuilding);
+  state.houseTaxMultipliers = buildingModel.houses.map((row) => row.fields[HOUSE_MODEL_TAX_MULTIPLIER] ?? 0);
+  state.scenario = {
+    debtInterestRate: sectionInt32(sections.scenario, DEBT_INTEREST_RATE_OFFSET),
+    startYear: info.startYear,
+    kingdomFixed: info.kingdomFixed,
+    milestoneYears: info.milestoneYears,
+    ratingGoals: info.winCriteria.ratingGoals,
+    populationGoal: info.population,
+    /* The native robber warning is the mission id and the scenario penalty is the custom-scenario flag. */
+    robberWarning: missionId,
+    scenarioPenalty: isCustomScenario,
+  };
+  state.laborConfig = laborConfigOf(state, laborersByType);
+  state.sentimentConfig = sentimentConfigOf(state, {
+    difficulty,
+    taxRows: models?.taxSentiment ?? [],
+    houseModels,
+  });
+  state.healthConfig = healthConfigOf();
+  state.foodConfig = foodConfigOf(state, { laborersByType, houseModels, granaryRoadAccess });
+  state.storages = decodeStorages(sections.storages);
+  /* The temple wage bonus and the monument completion check are not ported: neutral hook values. */
+  state.ratingHooks = { templeWageBonus: 0, hasCompletedMonument: false };
+  Object.defineProperty(state, "raTempleComplex", {
+    get() { return templeTypeIs(state, BuildingType.TempleComplexRa); },
+    configurable: true,
+    enumerable: true,
+  });
+  return state;
+}

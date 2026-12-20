@@ -13,6 +13,7 @@ import { canPlace, constructionTiles, placeBuilding, placeRoadLine } from "../..
 import { drawGhost } from "../../render/constructionGhost.js";
 import { drawWalkers } from "../../render/walkerLayer.js";
 import { buildingImage } from "../../sim/buildingImages.js";
+import { attachHostConfig } from "../../sim/hostConfig.js";
 import { isTickDue } from "../../sim/speed.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo, serializeSaveGame } from "../../assets/saveFile.js";
 import { parseMissionPak } from "../../assets/missionPak.js";
@@ -72,9 +73,6 @@ function cityScale() {
  * Keeps the map canvas sized in game pixels and lets the player scroll it: dragging with a mouse button or a
  * finger, the arrow keys, and the minimap. Returns a function that redraws the view on the next frame.
  */
-/** Field of the house model rows that holds the tax multiplier (HouseModel.taxMultiplier). */
-const HOUSE_TAX_MULTIPLIER = 19;
-
 /** A pointer that moves less than this many game pixels between press and release is a tap. */
 const TAP_DISTANCE = 6;
 
@@ -166,17 +164,8 @@ export const cityScreen = {
     const info = scenarioInfo(parsed);
     context.game = { parsed, info, params };
     const state = createCityState(parsed);
-    // Scenario inputs of the monthly finance and rating steps, and the tax multiplier of each house level.
-    state.scenario = {
-      ratingGoals: [info.goals.culture, info.goals.prosperity, info.goals.monument, info.goals.kingdom],
-      populationGoal: info.population,
-      startYear: info.startYear ?? 0,
-      kingdomFixed: info.kingdomFixed ?? 0,
-      milestoneYears: info.milestoneYears ?? [],
-      robberWarning: 0,
-      kingdomPenalty: 0,
-    };
-    state.houseTaxMultipliers = (context.models?.building?.houses ?? []).map((row) => row.fields[HOUSE_TAX_MULTIPLIER]);
+    // Scenario, model and building tables that the daily, monthly and yearly city steps read.
+    attachHostConfig(state, { parsed, info, models: context.models });
     context.state = state;
     const controller = new AbortController();
     this.controller = controller;
@@ -300,6 +289,8 @@ export const cityScreen = {
 
     this.map = new CityRenderer(canvas, context);
     await this.map.load(parsed);
+    // The walkers move on the map grids that the renderer holds.
+    state.grids = this.map;
     this.minimap = new Minimap(this.chrome.minimap, this.map);
     this.redraw = startMapView(canvas, this.map, this.minimap, controller.signal, construction);
     this.map.walkerPass = (ctx, renderer) => {
