@@ -9,6 +9,7 @@
  * Not ported yet, so the host supplies neutral values: floodplain farms, temple upgrades, plague and disease rolls,
  * the temple wage bonus and the monument completion hook.
  */
+import { createRandomGenerator } from "./random.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
 import { scaleValueToPercent } from "./percentage.js";
@@ -71,6 +72,11 @@ const STORAGE_RESOURCE_COUNT = 36;
 const BUILDING_MODEL_LABORERS = 5;
 /** Field indexes of the house model row (HouseModel): foodTypes, crimeGrowth and taxMultiplier. */
 const HOUSE_MODEL_FOOD_TYPES = 10;
+/** Named house model fields in their native order (devolve and evolve desirability, then the needs). */
+const HOUSE_MODEL_FIELDS = Object.freeze([
+  "devolve", "evolve", "entertainment", "water", "religion", "education", "market", "dentist", "courthouse",
+  "health", "foodTypes", "pottery", "linen", "jewelry", "beer",
+]);
 const HOUSE_MODEL_CRIME_GROWTH = 15;
 const HOUSE_MODEL_TAX_MULTIPLIER = 19;
 
@@ -171,6 +177,7 @@ function housingMoodOf(state) {
  */
 function houseModelsOf(houses) {
   return houses.map((row) => ({
+    ...Object.fromEntries(HOUSE_MODEL_FIELDS.map((name, index) => [name, row.fields[index] ?? 0])),
     foodTypes: row.fields[HOUSE_MODEL_FOOD_TYPES] ?? 0,
     crimeGrowth: row.fields[HOUSE_MODEL_CRIME_GROWTH] ?? 0,
   }));
@@ -320,6 +327,8 @@ export function attachHostConfig(state, { parsed, info, models }) {
     houseModels,
   });
   state.healthConfig = healthConfigOf();
+  state.houseModels = houseModels;
+  state.rng = createRandomGenerator(state.random?.first ?? 0, state.random?.second ?? 0);
   state.foodConfig = foodConfigOf(state, { laborersByType, houseModels, granaryRoadAccess });
   state.storages = decodeStorages(sections.storages);
   /* The temple wage bonus and the monument completion check are not ported: neutral hook values. */

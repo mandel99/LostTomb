@@ -6,6 +6,7 @@
  */
 import { el } from "../dom.js";
 import { CityRenderer } from "../../render/cityRenderer.js";
+import { MAP_SIDE } from "../../render/cityGeometry.js";
 import { Minimap } from "../../render/minimap.js";
 import { createCityState } from "../../sim/cityState.js";
 import { advanceTick } from "../../sim/simulationTick.js";
@@ -22,6 +23,12 @@ import {
 } from "../optionsDialogs.js";
 import { confirmQuit } from "../popups.js";
 import { openAdvisors, Advisor } from "../advisors/advisorWindow.js";
+import { openBuildingInfo } from "../buildingInfo/buildingInfoWindow.js";
+import { openEmpire } from "../empire/empireWindow.js";
+import { openMessageList } from "../messages/messageList.js";
+import { openMessage } from "../messages/messageDialog.js";
+import { createMessageQueue, processQueue } from "../../sim/cityMessages.js";
+import { drawOverlay, OVERLAYS } from "../../render/overlays.js";
 import { saveSettings } from "../../core/settings.js";
 import { buildCityChrome } from "../city/cityChrome.js";
 import { buildMenuRows, sidebarCategoryEnabled, BuildingType } from "../../sim/buildMenu.js";
@@ -164,6 +171,14 @@ export const cityScreen = {
     const info = scenarioInfo(parsed);
     context.game = { parsed, info, params };
     const state = createCityState(parsed);
+    state.cityMessages = createMessageQueue();
+    state.cityMessages.onDialog = (entry) => openMessage(context, state, entry.index);
+    this.overlay = OVERLAYS.None;
+    /** Opens the info window of the building on `tile`, if there is one. */
+    const showBuildingInfo = (tile) => {
+      const buildingId = this.map.buildingIds?.[tile.y * MAP_SIDE + tile.x] ?? 0;
+      if (buildingId > 0) openBuildingInfo(context, { state, info, parsed }, buildingId);
+    };
     // Scenario, model and building tables that the daily, monthly and yearly city steps read.
     attachHostConfig(state, { parsed, info, models: context.models });
     context.state = state;
@@ -219,13 +234,14 @@ export const cityScreen = {
         const grids = this.map;
         construction.ghost = {
           tiles: constructionTiles(construction.type, tile.x, tile.y),
-          valid: canPlace(grids, construction.type, tile.x, tile.y).ok,
+          valid: canPlace(grids, construction.type, tile.x, tile.y, state, buildMenu.models).ok,
         };
         this.redraw();
       },
       /** Places the building on `tile`. */
       tap: (tile) => {
-        if (construction.type === null || !tile) return;
+        if (!tile) return;
+        if (construction.type === null) return void showBuildingInfo(tile);
         construction.hover(tile);
         const models = buildMenu.models;
         if (construction.type === BuildingType.Road) {
@@ -254,6 +270,8 @@ export const cityScreen = {
     const run = (action, parameter) => {
       switch (action) {
         case "buildMenu": return openBuildMenu(parameter);
+        case "empire": return void openEmpire(context, { state, info, parsed });
+        case "messages": return void openMessageList(context, state);
         case "advisors": return void openAdvisors(context, { state, info, parsed }, this.advisor ?? Advisor.Labor);
         case "restart": return context.screens.show("city", params);
         case "replay": return context.screens.show("briefing", params);
@@ -282,7 +300,7 @@ export const cityScreen = {
       funds: () => state.city?.treasury ?? 0,
       population: () => state.city?.population ?? 0,
       date: () => ({ month: state.month, year: state.year }),
-      messages: () => sectionNumber(parsed, "messageCount"),
+      messages: () => state.cityMessages.records.filter((record) => record.type).length,
     });
 
     this.chrome.setBuildEnabled(sidebarCategoryEnabled(buildMenu));
@@ -291,9 +309,11 @@ export const cityScreen = {
     await this.map.load(parsed);
     // The walkers move on the map grids that the renderer holds.
     state.grids = this.map;
+    state.evolveContext = { imageContext: context };
     this.minimap = new Minimap(this.chrome.minimap, this.map);
     this.redraw = startMapView(canvas, this.map, this.minimap, controller.signal, construction);
     this.map.walkerPass = (ctx, renderer) => {
+      if (this.overlay !== OVERLAYS.None) drawOverlay(ctx, renderer, state, this.overlay, { houseModels: state.houseModels });
       drawWalkers(ctx, renderer, state);
       drawGhost(ctx, renderer, construction.ghost);
     };
@@ -313,6 +333,7 @@ export const cityScreen = {
       else if (isTickDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 })) {
         lastTick = now;
         advanceTick(state);
+        processQueue(state);
         // Water and building animations step with the game frames, then the view is drawn again.
         this.map.advanceAnimation();
         this.redraw();

@@ -4,14 +4,18 @@
  * and MapPlaceSurfaceSquare in the C reconstruction).
  *
  * Grids are a plain object { images, buildingIds, footprints, edges, terrain } of typed arrays, each
- * MAP_SIDE x MAP_SIDE, indexed by y * MAP_SIDE + x. Not ported yet: floodplain and meadow rules that need
- * per-tile flood data, the per-kind requirements (farms, wells, quarries, roads next to a building), the
- * canal and floodplain road images, the clear-land bridges and monuments, the wall and gatehouse strips, the venue plazas and the monument sites.
+ * MAP_SIDE x MAP_SIDE, indexed by y * MAP_SIDE + x. The per-type site requirements (farms, wells, quarries, docks,
+ * towers, roadblocks) are in constructionRequirements.js and run from canPlace. Clear land is clearLandArea.
+ * Not ported yet: the canal and floodplain road images, the clear-land bridges and monuments, the wall and gatehouse
+ * strips, the venue plazas and the monument sites.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { roadImage } from "./buildingImages.js";
+import { buildingSize } from "./buildingSizes.js";
+import { checkPlacement } from "./constructionRequirements.js";
+export { buildingSize };
 
 /** Tiles kept clear at each map edge; native MapEmptyRectangleFits and MapGridSizeReachesOutside use 3. */
 export const MAP_MARGIN = 3;
@@ -101,38 +105,9 @@ export const PlacementReason = Object.freeze({
   occupied: "occupied",
   outOfCredit: "out-of-credit",
   noFreeRecord: "no-free-record",
+  requirement: "requirement",
 });
 
-/**
- * Footprint side in tiles of each building type, indexed by BuildingType (native
- * buildingAllocationDefinitions, first field; 0 for types that have no square footprint).
- */
-const BUILDING_SIZES = Object.freeze([
-  0, 0, 0, 0, 0, 1, 1, 2, 1, 0, 1, 1, 1, 1, 1, 1,
-  1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 1, 1,
-  4, 2, 3, 4, 2, 3, 1, 1, 3, 1, 2, 3, 3, 3, 1, 2,
-  0, 1, 3, 2, 0, 3, 4, 1, 3, 3, 2, 2, 3, 3, 3, 3,
-  3, 3, 3, 3, 3, 3, 2, 4, 1, 1, 3, 3, 2, 3, 4, 5,
-  2, 1, 1, 1, 0, 5, 2, 0, 1, 2, 2, 0, 1, 1, 4, 3,
-  0, 0, 2, 1, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2,
-  2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-  1, 2, 1, 1, 1, 1, 1, 0, 2, 1, 1, 1, 1, 1, 1, 1,
-  1, 1, 1, 1, 1, 1, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3,
-  3, 2, 2, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 0, 0,
-  0, 2, 2, 2, 2, 2, 3, 2, 3, 4, 4, 4, 5, 6, 2, 4,
-  3, 1, 3, 2, 3, 1, 1, 2, 2, 2, 2, 2, 2, 4, 2, 3,
-  5, 5, 6, 0, 0, 1, 1, 1, 2, 2, 2, 2, 2, 2, 1, 1,
-  3, 1, 6, 1, 1, 1, 1, 2, 2, 2, 0, 0, 0,
-]);
-
-/**
- * Returns the footprint side of a building type.
- * @param {number} type BuildingType value
- * @returns {number} side length in tiles, 0 when the type has no square footprint or is unknown
- */
-export function buildingSize(type) {
-  return BUILDING_SIZES[type] ?? 0;
-}
 
 /**
  * Returns the map tiles a building of this type covers when placed at (x, y), in row-major order, starting
@@ -177,17 +152,25 @@ function checkFootprint(grids, size, x, y) {
 
 /**
  * Decides whether a building of the given type can be placed with its placement tile at (x, y), following
- * the native commit: the footprint must be inside the margin, free of buildings and free of blocking terrain.
+ * the native commit: the footprint must be inside the margin, free of buildings and free of blocking terrain,
+ * then the type's site requirements (constructionRequirements.js) must hold.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
  * @param {number} type BuildingType value
  * @param {number} x placement column
  * @param {number} y placement row
- * @returns {{ok: boolean, reason: string | null}} ok when placeable; reason names the first failed check
+ * @param {Object | null} [state] city state for the dock limit; null skips that limit
+ * @param {Object | null} [models] building models by BuildingType
+ * @returns {{ok: boolean, reason: string | null, warning: string | null}} ok when placeable; reason names the
+ *   first failed check, and warning carries the requirement warning key when reason is requirement
  */
-export function canPlace(grids, type, x, y) {
+export function canPlace(grids, type, x, y, state = null, models = null) {
   const size = buildingSize(type);
-  if (size === 0) return { ok: false, reason: PlacementReason.unsupported };
-  return checkFootprint(grids, size, x, y);
+  if (size === 0) return { ok: false, reason: PlacementReason.unsupported, warning: null };
+  const footprint = checkFootprint(grids, size, x, y);
+  if (!footprint.ok) return { ok: false, reason: footprint.reason, warning: null };
+  const requirement = checkPlacement(grids, state, type, x, y, models);
+  if (!requirement.ok) return { ok: false, reason: PlacementReason.requirement, warning: requirement.warning };
+  return { ok: true, reason: null, warning: null };
 }
 
 /**
@@ -202,7 +185,7 @@ export function canPlace(grids, type, x, y) {
  * @returns {{ok: boolean, reason: string | null, id: number, cost: number}} result; id is the record index
  */
 export function placeBuilding(grids, state, type, x, y, models) {
-  const check = canPlace(grids, type, x, y);
+  const check = canPlace(grids, type, x, y, state, models);
   if (!check.ok) return { ok: false, reason: check.reason, id: 0, cost: 0 };
   const city = state.city;
   if (city.treasury <= CREDIT_LIMIT) return { ok: false, reason: PlacementReason.outOfCredit, id: 0, cost: 0 };
@@ -331,30 +314,42 @@ export function placeRoadLine(grids, state, x0, y0, x1, y1, models, context = nu
   return { laid, skipped, cost };
 }
 
+/** Monument building types, which clear land skips unless the native sensitive-site confirmation is given. */
+const MONUMENT_TYPES = new Set([
+  BuildingType.SunTemple, BuildingType.AlexandriaLibrary, BuildingType.AbuSimbel, BuildingType.Caesareum,
+  BuildingType.SmallRoyalTomb, BuildingType.MediumRoyalTomb, BuildingType.LargeRoyalTomb, BuildingType.GrandRoyalTomb,
+  BuildingType.Lighthouse, BuildingType.Mausoleum, BuildingType.SmallObelisk, BuildingType.LargeObelisk,
+  BuildingType.Sphinx,
+]);
+
+/** Native bound on the part chain walk (MarkChain runs at most 525 links). */
+const MAX_PART_CHAIN = 525;
+
 /**
  * Clears the land of a rectangle like the native ClearLand tool (ConstructionDemolish): trees, rubble, roads,
- * gardens, walls and similar tiles lose their content; a building is demolished whole, its footprint emptied
- * and its record marked deleted by the player; rock, elevation, marshland, dunes, water and protected buildings
- * are left alone. Each cleared tile or demolished building counts once, and the cost is that count times the
- * ClearLand model cost, charged to the treasury. Cleared tiles get no image (the native refresh would restore
- * the ground image, which is not ported), and the road images around the rectangle are recomputed.
- * Not ported: bridges on water, canal bank bytes, population displacement, storages, ship and ferry queues,
- * pyramid and monument side effects.
+ * gardens, walls and similar tiles lose their content; a building is demolished whole with its multi-part chain,
+ * its footprint emptied and its record marked deleted by the player; rock, elevation, marshland, dunes, water,
+ * monuments and protected buildings are left alone. Each cleared tile or demolished building counts once, and
+ * the cost is that count times the ClearLand model cost, charged to the treasury.
+ * Cleared tiles take the ground image from context.groundImage(grids, x, y) when given, else 0; the road images
+ * around the rectangle are recomputed. Not ported: bridges on water, canal bank bytes, population displacement,
+ * storage, ship and ferry queues, pyramid and monument side effects, and the terrain-derived refresh passes.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
  * @param {Object} state city state from createCityState (buildings, city, onEvent)
- * @param {number} x0 first corner column
- * @param {number} y0 first corner row
- * @param {number} x1 second corner column
- * @param {number} y1 second corner row
- * @param {{[type: number]: {cost?: number}}} models building models by BuildingType
- * @param {object | null} [context] game context with imageTags and runtimeImages for the road images
+ * @param {number} x1 first corner column
+ * @param {number} y1 first corner row
+ * @param {number} x2 second corner column
+ * @param {number} y2 second corner row
+ * @param {{models?: Object, roadContext?: object | null, groundImage?: (grids: Object, x: number, y: number) => number}} [context]
+ *   building models for the clear cost, the game context for road images and the ground image restore
  * @returns {number} the cost charged for the cleared tiles and demolished buildings
  */
-export function clearLand(grids, state, x0, y0, x1, y1, models, context = null) {
-  const left = Math.max(0, Math.min(x0, x1));
-  const right = Math.min(MAP_SIDE - 1, Math.max(x0, x1));
-  const top = Math.max(0, Math.min(y0, y1));
-  const bottom = Math.min(MAP_SIDE - 1, Math.max(y0, y1));
+export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
+  const left = Math.max(0, Math.min(x1, x2));
+  const right = Math.min(MAP_SIDE - 1, Math.max(x1, x2));
+  const top = Math.max(0, Math.min(y1, y2));
+  const bottom = Math.min(MAP_SIDE - 1, Math.max(y1, y2));
+  const groundImage = context?.groundImage ?? null;
   let count = 0;
   for (let y = top; y <= bottom; y++) {
     for (let x = left; x <= right; x++) {
@@ -363,7 +358,7 @@ export function clearLand(grids, state, x0, y0, x1, y1, models, context = null) 
       const masked = (flags & ~TERRAIN_NOT_CLEAR_BITS) >>> 0;
       if ((masked & (TERRAIN_ROCK | TERRAIN_ELEVATION | TERRAIN_MARSHLAND | TERRAIN_DUNE)) !== 0) continue;
       if ((masked & (TERRAIN_BUILDING | TERRAIN_MONUMENT_FLOOR)) !== 0) {
-        if (demolishBuildingAt(grids, state, grids.buildingIds[index])) count++;
+        if (demolishBuildingAt(grids, state, grids.buildingIds[index], groundImage)) count++;
         continue;
       }
       if (masked === 0 || (masked & TERRAIN_WATER) !== 0) continue;
@@ -371,13 +366,13 @@ export function clearLand(grids, state, x0, y0, x1, y1, models, context = null) 
       if ((masked & TERRAIN_CANAL) === 0) {
         grids.footprints[index] &= FOOTPRINT_KEPT_ON_CLEAR;
         grids.edges[index] |= DRAW_TILE_FLAG;
-        grids.images[index] = 0;
+        grids.images[index] = groundImage ? groundImage(grids, x, y) : 0;
       }
       count++;
     }
   }
-  refreshRoadRegion(grids, context, left - 1, top - 1, right + 1, bottom + 1);
-  const unit = models?.[BuildingType.ClearLand]?.cost ?? 0;
+  refreshRoadRegion(grids, context?.roadContext ?? null, left - 1, top - 1, right + 1, bottom + 1);
+  const unit = context?.models?.[BuildingType.ClearLand]?.cost ?? 0;
   const cost = count * unit;
   state.city.treasury -= cost;
   state.onEvent?.("treasuryChanged", { treasury: state.city.treasury });
@@ -385,18 +380,56 @@ export function clearLand(grids, state, x0, y0, x1, y1, models, context = null) 
 }
 
 /**
- * Demolishes the building of one grid id for clear land: empties its whole footprint and marks its record
- * deleted by the player. Protected types, records already deleted and ids without a record are skipped.
+ * Clears land with the same rules as clearLandArea and the older positional signature: the models and the road
+ * context are read from the optional arguments.
+ * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
+ * @param {Object} state city state from createCityState (buildings, city, onEvent)
+ * @param {number} x0 first corner column
+ * @param {number} y0 first corner row
+ * @param {number} x1 second corner column
+ * @param {number} y1 second corner row
+ * @param {{[type: number]: {cost?: number}}} models building models by BuildingType
+ * @param {object | null} [context] game context with imageTags and runtimeImages for the road images
+ * @returns {number} the cost charged
+ */
+export function clearLand(grids, state, x0, y0, x1, y1, models, context = null) {
+  return clearLandArea(grids, state, x0, y0, x1, y1, { models, roadContext: context });
+}
+
+/**
+ * Marks every part of a multi-part building as deleted by the player, walking one chain direction (native MarkChain).
+ * @param {Object} state city state with the buildings records
+ * @param {number} id first record of the chain
+ * @param {"prevPartBuildingId" | "nextPartBuildingId"} link record field that holds the next part id
+ * @returns {void}
+ */
+function markPartChain(state, id, link) {
+  let node = id;
+  for (let step = 0; step < MAX_PART_CHAIN; step++) {
+    node = state.buildings[node]?.[link] ?? 0;
+    if (node <= 0) break;
+    const part = state.buildings[node];
+    if (!part) break;
+    part.state = BuildingState.DeletedByPlayer;
+    part.demolitionMarked = true;
+  }
+}
+
+/**
+ * Demolishes the building of one grid id for clear land: empties its whole footprint, marks its part chain and its
+ * record deleted by the player. Protected and monument types, records already deleted and ids without a record are
+ * skipped.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
  * @param {Object} state city state with the buildings records
  * @param {number} id building record index from the buildingIds grid (0 for none)
+ * @param {((grids: Object, x: number, y: number) => number) | null} groundImage ground image restore, or null for 0
  * @returns {boolean} true when the building was demolished now
  */
-function demolishBuildingAt(grids, state, id) {
+function demolishBuildingAt(grids, state, id, groundImage) {
   if (!id) return false;
   const record = state.buildings[id];
   if (!record || record.state === BuildingState.DeletedByPlayer) return false;
-  if (PROTECTED_DEMOLITION_TYPES.has(record.buildingType)) return false;
+  if (PROTECTED_DEMOLITION_TYPES.has(record.buildingType) || MONUMENT_TYPES.has(record.buildingType)) return false;
   const size = Math.max(1, record.size ?? 1);
   for (let row = 0; row < size; row++) {
     for (let col = 0; col < size; col++) {
@@ -409,9 +442,12 @@ function demolishBuildingAt(grids, state, id) {
       grids.terrain[index] = (grids.terrain[index] & ~TERRAIN_BUILDING) >>> 0;
       grids.footprints[index] &= FOOTPRINT_KEPT_ON_DEMOLISH;
       grids.edges[index] = 0;
-      grids.images[index] = 0;
+      grids.images[index] = groundImage ? groundImage(grids, tx, ty) : 0;
     }
   }
+  markPartChain(state, id, "prevPartBuildingId");
+  markPartChain(state, id, "nextPartBuildingId");
   record.state = BuildingState.DeletedByPlayer;
+  record.demolitionMarked = true;
   return true;
 }

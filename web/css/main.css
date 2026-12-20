@@ -437,3 +437,5 @@ dialog.city-window::backdrop { background: #000; }
 .native-frame .advisor-text { white-space: nowrap; }
 .native-frame .advisor-column { background-image: var(--piece); background-repeat: repeat-y; background-size: 100% calc(var(--px, 1) * 1px); image-rendering: pixelated; }
 .game-textures .native-frame .border-box.focused.painted { background-image: var(--paint-hover, var(--paint)); }
+/* Info and message windows float over the city, which stays visible. */
+dialog.building-info-window::backdrop, dialog.messages-window::backdrop { background: transparent; }

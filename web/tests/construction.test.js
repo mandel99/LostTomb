@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  buildingSize, canPlace, clearLand, constructionTiles, placeBuilding, placeRoadLine, PlacementReason,
+  buildingSize, canPlace, clearLand, clearLandArea, constructionTiles, placeBuilding, placeRoadLine, PlacementReason,
 } from "../js/sim/construction.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { roadImage } from "../js/sim/buildingImages.js";
@@ -206,3 +206,20 @@ test("clearLand demolishes a whole building, marks its record and charges one un
     assert.equal(grids.terrain[gridIndex(tile.x, tile.y)] & 8, 0);
   }
 });
+
+test("clearLandArea demolishes a placed house and restores the ground image of the cleared tile", () => {
+  const grids = emptyGrids();
+  const state = emptyState(1000);
+  const placed = placeBuilding(grids, state, BuildingType.HouseCrudeHut, 30, 30, MODELS);
+  assert.equal(placed.ok, true);
+  const GROUND_IMAGE = 9;
+  const cost = clearLandArea(grids, state, 30, 30, 30, 30, {
+    models: MODELS,
+    groundImage: () => GROUND_IMAGE,
+  });
+  assert.equal(cost, MODELS[BuildingType.ClearLand].cost);
+  assert.equal(grids.buildingIds[gridIndex(30, 30)], 0);
+  assert.equal(state.buildings[placed.id].state, BuildingState.DeletedByPlayer);
+  assert.equal(grids.images[gridIndex(30, 30)], GROUND_IMAGE);
+});
+

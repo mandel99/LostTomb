@@ -1,0 +1,440 @@
+/**
+ * City message queue, publication and policy (CityMessageQueue.c, CityMessagePublish.c, CityMessagePolicy.c,
+ * CityMessageText.c and MessageTokens.c). Messages are kept in a fixed table of records; a message that
+ * pops up opens the message dialog at once, otherwise it waits in a small queue of sequence numbers that
+ * the city screen drains one at a time. The policy decides from the message options whether a message pops
+ * up or is replaced by a city warning instead.
+ */
+
+/** Number of message records in the table (CityMessageRecordCapacity). */
+export const MESSAGE_CAPACITY = 1000;
+/** Number of pending sequence slots of the popup queue. */
+export const QUEUE_SLOTS = 20;
+/** Ticks the queue waits after showing a message before the next one (native delay of five). */
+export const QUEUE_DELAY_TICKS = 5;
+/** Records that the queue scan reads; the native end is exclusive of the last record. */
+export const QUEUE_SCAN_LIMIT = 999;
+/** Number of phrase slots a message record carries. */
+export const PHRASE_COUNT = 15;
+/** Phrase value meaning that the slot has no text id. */
+export const PHRASE_MISSING = -1;
+/** Message type of an unused record. */
+export const NO_MESSAGE = 0;
+/** Sound effect requested when a message is published (native sound id nine). */
+export const MESSAGE_SOUND = 9;
+/** First message id whose text is shifted by 99 (ids below this) or by 199 (ids from it). */
+const TEXT_ID_SPLIT = 51;
+/** Text id shift of the lower message ids. */
+const TEXT_ID_SHIFT_LOW = 99;
+/** Text id shift of the higher message ids. */
+const TEXT_ID_SHIFT_HIGH = 199;
+/** Number of population milestone messages starting at MessageId.FirstPopulationMilestone. */
+const POPULATION_MILESTONE_COUNT = 10;
+/** Menu option bits of the message options (the saved message settings). */
+export const MessageOption = Object.freeze({
+  Nilometer: 2, Festival: 32, PopulationMilestone: 4, Compliance: 8, KingdomStanding: 16,
+  MinorGod: 64, TradeChange: 256, PriceChange: 128, WageChange: 512, Disease: 1024, Malaria: 2048,
+  Employees: 4096,
+});
+
+/** Message ids (MessageIds.h) that the policy and the categories name. */
+export const MessageId = Object.freeze({
+  FirstPopulationMilestone: 100, Request: 130, TextTemplate: 131, Gift: 132, CityUnemployment: 135,
+  EmployeesNeeded: 136, CommonFestival: 137, GrandFestival: 139, PharaohRaisesWages: 267,
+  PharaohLowersWages: 268, TradeIncreasesWithCity: 273, TradeDecreasesWithCity: 274,
+  PriceIncrease: 277, PriceDecrease: 278, Illness: 301, Disease: 302, Pestilence: 303,
+  CompliancePossibleDebens: 309, CompliancePossibleStorageYards: 314, SmallBlessingFromOsiris: 321,
+  SmallBlessingFromBast: 325, DiseaseStrikes: 326, Malaria: 328, MinorBlessingFromRaTrade: 331,
+  NilometerPredictionMediocre: 342, NilometerPredictionPoor: 343, NilometerPredictionNoInundation: 344,
+  NilometerPredictionPoorOsiris: 345, NilometerPredictionMediocreOsiris: 346,
+  NilometerPredictionGood: 347, NilometerPredictionExcellent: 348, NilometerPredictionPerfect: 349,
+  ForeignArmyMonthsAway: 113, ForeignArmyYearAway: 118, ForeignArmyYearsAway: 119,
+  BarbariansAttack: 122, LegionAttacks: 123, PharaohArmyMonthsAway: 124, PharaohArmyYearAway: 125,
+  PharaohArmyYearsAway: 126, EgyptianArmyMonthsAway: 127, EgyptianArmyYearAway: 128,
+  EgyptianArmyYearsAway: 129,
+});
+
+/** Message layout subtypes (MessageSubtype in MessageIds.h). */
+export const MessageSubtype = Object.freeze({
+  General: 0, Disaster: 1, Request: 2, Emigration: 3, Tutorial: 4, DemandChange: 5, PriceChange: 6, Invasion: 7,
+});
+
+/** City warning ids posted by the policy (WarningIds.h). */
+export const WarningId = Object.freeze({
+  FloodPerfect: 219, FloodExcellent: 220, FloodGood: 221, FloodMediocre: 222, FloodPoor: 223,
+  FloodFail: 224, PriceIncrease: 225, PriceDecrease: 226, WagesLoweredInKingdom: 227,
+  WagesRaisedInKingdom: 228, TradeDecreasesWithCity: 229, TradeIncreasesWithCity: 230,
+  KingdomStandingClimbs: 231, PopulationMilestoneReached: 232, MinorGodBlessingReceived: 233,
+  FestivalStarting: 234, ComplianceNowPossible: 235, DiseaseStrikes: 246, MalariaStrikes: 247,
+  EmployeesNeeded: 271,
+});
+
+/** Parameter value that marks a text-template message as a kingdom standing message. */
+const KINGDOM_STANDING_PARAMETER = 192;
+
+/**
+ * Text id of a message record (CityMessageTextId): the message id moved into the text file's numbering.
+ * @param {number} messageId message id
+ * @returns {number} text id
+ */
+export function messageTextId(messageId) {
+  return messageId + (messageId < TEXT_ID_SPLIT ? TEXT_ID_SHIFT_LOW : TEXT_ID_SHIFT_HIGH);
+}
+
+/**
+ * Category of a message for the message list filter (CityMessageSetCategory).
+ * @param {number} message message id
+ * @returns {number} category 0 to 8
+ */
+export function messageCategory(message) {
+  if (ARMY_MESSAGES.has(message)) return 5;
+  if (message === MessageId.Request || message === MessageId.CompliancePossibleDebens
+    || message === MessageId.CompliancePossibleStorageYards) return 4;
+  if (message === MessageId.Gift) return 8;
+  if (message === MessageId.CityUnemployment || message === MessageId.EmployeesNeeded) return 1;
+  if (message === MessageId.Illness || message === MessageId.Disease || message === MessageId.Pestilence) return 6;
+  return 0;
+}
+
+/** Messages of an army on its way, which fall in the military category (category 5). */
+const ARMY_MESSAGES = new Set([
+  MessageId.ForeignArmyMonthsAway, MessageId.ForeignArmyYearAway, MessageId.ForeignArmyYearsAway,
+  MessageId.BarbariansAttack, MessageId.LegionAttacks, MessageId.PharaohArmyMonthsAway,
+  MessageId.PharaohArmyYearAway, MessageId.PharaohArmyYearsAway, MessageId.EgyptianArmyMonthsAway,
+  MessageId.EgyptianArmyYearAway, MessageId.EgyptianArmyYearsAway,
+]);
+
+/**
+ * A blank message record: unused type, phrases marked missing.
+ * @returns {{parameter1: number, parameter2: number, year: number, type: number, sequence: number, isRead: boolean, month: number, phrases: number[]}} record
+ */
+export function createMessageRecord() {
+  return {
+    parameter1: 0, parameter2: 0, year: 0, type: NO_MESSAGE, sequence: 0, isRead: false, month: 0,
+    phrases: new Array(PHRASE_COUNT).fill(PHRASE_MISSING),
+  };
+}
+
+/**
+ * Creates the message table and the queue state (CityMessageInitializeScenario, without the timers).
+ * @param {{subtypeOf?: (message: number) => number, videoExists?: (message: number) => boolean}} [hooks] layout lookups
+ * @returns {Object} the message queue state, kept as state.cityMessages
+ */
+export function createMessageQueue(hooks = {}) {
+  return {
+    records: Array.from({ length: MESSAGE_CAPACITY }, createMessageRecord),
+    queue: new Array(QUEUE_SLOTS).fill(0),
+    delay: 0,
+    nextSequence: 0,
+    messagesUsed: 0,
+    newestIndex: 0,
+    shownIndex: 0,
+    currentMessage: -1,
+    category: 0,
+    year: 0,
+    month: 0,
+    first: 0,
+    second: 0,
+    showVideo: false,
+    popup: false,
+    postedOnce: true,
+    buttonAlert: false,
+    pendingSound: 0,
+    subtypeOf: hooks.subtypeOf ?? (() => MessageSubtype.General),
+    videoExists: hooks.videoExists ?? (() => false),
+    /** Called with { message, templated, index } when a message dialog should open. */
+    onDialog: null,
+  };
+}
+
+/**
+ * Index of the first unused record, or -1 when the table is full (CityMessageNewId).
+ * @param {Array<{type: number}>} records message table
+ * @returns {number} index or -1
+ */
+export function findFreeRecord(records) {
+  for (let index = 0; index < records.length; index++) {
+    if (records[index].type === NO_MESSAGE) return index;
+  }
+  return -1;
+}
+
+/**
+ * The popup decision of a message (CityMessageShouldPopup). The warning replaces the popup when the
+ * option that silences the message is set; `dispatchCompliance` asks the caller to send the goods of a
+ * request that became possible.
+ * @param {number} options message option bits (state.messageOptions)
+ * @param {number} message message id
+ * @param {number[] | null} parameters phrase values of the message, or null
+ * @returns {{popup: boolean, warning: number | null, dispatchCompliance: boolean}} decision
+ */
+export function shouldPopup(options, message, parameters) {
+  if (message === MessageId.Gift) return SHOWN;
+  if (message === MessageId.NilometerPredictionPerfect) return silencedBy(options, MessageOption.Nilometer, WarningId.FloodPerfect);
+  if (message === MessageId.NilometerPredictionExcellent) return silencedBy(options, MessageOption.Nilometer, WarningId.FloodExcellent);
+  if (message === MessageId.NilometerPredictionGood) return silencedBy(options, MessageOption.Nilometer, WarningId.FloodGood);
+  if (message === MessageId.NilometerPredictionMediocre || message === MessageId.NilometerPredictionMediocreOsiris) {
+    return silencedBy(options, MessageOption.Nilometer, WarningId.FloodMediocre);
+  }
+  // Native: a plain poor prediction always posts the poor-flood warning; only the Osiris form is optional.
+  if (message === MessageId.NilometerPredictionPoor) return warnedOnly(WarningId.FloodPoor);
+  if (message === MessageId.NilometerPredictionPoorOsiris) return silencedBy(options, MessageOption.Nilometer, WarningId.FloodPoor);
+  return shouldPopupOther(options, message, parameters, SHOWN);
+}
+
+/** The default decision: the message pops up and posts no warning. */
+const SHOWN = Object.freeze({ popup: true, warning: null, dispatchCompliance: false });
+
+/**
+ * Decision of a message that is replaced by a warning when its option bit is set.
+ * @param {number} options message option bits
+ * @param {number} bit option bit that silences the message
+ * @param {number} warning warning posted when silenced
+ * @returns {{popup: boolean, warning: number | null, dispatchCompliance: boolean}} decision
+ */
+function silencedBy(options, bit, warning) {
+  return (options & bit) !== 0 ? warnedOnly(warning) : SHOWN;
+}
+
+/**
+ * Decision that posts a warning and suppresses the popup.
+ * @param {number} warning warning id
+ * @returns {{popup: boolean, warning: number, dispatchCompliance: boolean}} decision
+ */
+function warnedOnly(warning) {
+  return { popup: false, warning, dispatchCompliance: false };
+}
+
+/**
+ * Policy of the remaining message ids (the tail of CityMessageShouldPopup).
+ * @param {number} options message option bits
+ * @param {number} message message id
+ * @param {number[] | null} parameters phrase values of the message, or null
+ * @param {{popup: boolean, warning: number | null, dispatchCompliance: boolean}} shown the default decision
+ * @returns {{popup: boolean, warning: number | null, dispatchCompliance: boolean}} decision
+ */
+function shouldPopupOther(options, message, parameters, shown) {
+  const silenced = (bit, warning) => ((options & bit) !== 0 ? warnedOnly(warning) : null);
+  if (message === MessageId.NilometerPredictionNoInundation) return silenced(MessageOption.Nilometer, WarningId.FloodFail) ?? shown;
+  if (message === MessageId.PriceIncrease) return silenced(MessageOption.PriceChange, WarningId.PriceIncrease) ?? shown;
+  if (message === MessageId.PriceDecrease) return silenced(MessageOption.PriceChange, WarningId.PriceDecrease) ?? shown;
+  if (message === MessageId.PharaohLowersWages) return silenced(MessageOption.WageChange, WarningId.WagesLoweredInKingdom) ?? shown;
+  if (message === MessageId.PharaohRaisesWages) return silenced(MessageOption.WageChange, WarningId.WagesRaisedInKingdom) ?? shown;
+  if (message === MessageId.TradeDecreasesWithCity) return silenced(MessageOption.TradeChange, WarningId.TradeDecreasesWithCity) ?? shown;
+  if (message === MessageId.TradeIncreasesWithCity) return silenced(MessageOption.TradeChange, WarningId.TradeIncreasesWithCity) ?? shown;
+  if (message === MessageId.TextTemplate) {
+    if (!parameters || parameters[0] !== KINGDOM_STANDING_PARAMETER) return shown;
+    return silenced(MessageOption.KingdomStanding, WarningId.KingdomStandingClimbs) ?? shown;
+  }
+  const milestone = message - MessageId.FirstPopulationMilestone;
+  if (milestone >= 0 && milestone < POPULATION_MILESTONE_COUNT) {
+    return silenced(MessageOption.PopulationMilestone, WarningId.PopulationMilestoneReached) ?? shown;
+  }
+  const blessing = (message >= MessageId.SmallBlessingFromOsiris && message <= MessageId.SmallBlessingFromBast)
+    || message === MessageId.MinorBlessingFromRaTrade;
+  if (blessing) return silenced(MessageOption.MinorGod, WarningId.MinorGodBlessingReceived) ?? shown;
+  if (message >= MessageId.CommonFestival && message <= MessageId.GrandFestival) {
+    return silenced(MessageOption.Festival, WarningId.FestivalStarting) ?? shown;
+  }
+  if (message === MessageId.CompliancePossibleDebens) {
+    return { popup: false, warning: WarningId.ComplianceNowPossible, dispatchCompliance: true };
+  }
+  if (message === MessageId.CompliancePossibleStorageYards) {
+    if ((options & MessageOption.Compliance) === 0) return shown;
+    return { popup: false, warning: WarningId.ComplianceNowPossible, dispatchCompliance: true };
+  }
+  if (message === MessageId.DiseaseStrikes) return silenced(MessageOption.Disease, WarningId.DiseaseStrikes) ?? shown;
+  if (message === MessageId.Malaria) return silenced(MessageOption.Malaria, WarningId.MalariaStrikes) ?? shown;
+  if (message === MessageId.EmployeesNeeded) return silenced(MessageOption.Employees, WarningId.EmployeesNeeded) ?? shown;
+  return shown;
+}
+
+/**
+ * Files a message (CityMessagePost). It is recorded in the table; if it pops up while the city window is
+ * open it shows at once, if it pops up otherwise it waits in the queue, and if it does not pop up the
+ * alert button is marked. Warnings and compliance dispatch from the policy are reported on the state.
+ * @param {Object} state city state; its cityMessages table receives the message
+ * @param {number} messageType message id
+ * @param {{argument0?: number, argument1?: number, phrases?: number[] | null, forcePopup?: boolean, cityWindow?: boolean, options?: number, year?: number, month?: number}} [params] message values
+ * @returns {number} record index, or -1 when the table is full
+ */
+export function publish(state, messageType, params = {}) {
+  const queue = state.cityMessages;
+  const parameters = params.phrases ?? null;
+  const decision = shouldPopup(params.options ?? state.messageOptions ?? 0, messageType, parameters);
+  queue.popup = params.forcePopup ? true : decision.popup;
+  const cityWindow = params.cityWindow !== false;
+  if (decision.warning !== null) (state.warnings ??= []).push(decision.warning);
+  if (decision.dispatchCompliance) state.onComplianceDispatch?.(state.currentRequest ?? null);
+  let index = findFreeRecord(queue.records);
+  if (index === -1) return -1;
+  queue.pendingSound = MESSAGE_SOUND;
+  if (!queue.popup) queue.buttonAlert = true;
+  const event = queue.records[index];
+  event.type = messageType;
+  event.isRead = false;
+  event.year = params.year ?? state.year ?? 0;
+  event.month = params.month ?? state.month ?? 0;
+  event.parameter1 = params.argument0 ?? 0;
+  event.parameter2 = params.argument1 ?? 0;
+  event.sequence = queue.nextSequence;
+  queue.messagesUsed += 1;
+  queue.newestIndex = index;
+  queue.nextSequence += 1;
+  let templated = false;
+  if (parameters === null) {
+    event.phrases[0] = PHRASE_MISSING;
+    event.phrases[1] = PHRASE_MISSING;
+    event.phrases[2] = PHRASE_MISSING;
+  } else {
+    for (let slot = 0; slot < PHRASE_COUNT; slot++) event.phrases[slot] = parameters[slot] ?? PHRASE_MISSING;
+    templated = parameters[0] >= 0;
+  }
+  if (cityWindow) {
+    queue.category = messageCategory(messageType);
+    index = queue.newestIndex;
+  }
+  const subtype = queue.subtypeOf(messageType);
+  if (subtype === MessageSubtype.Disaster || subtype === MessageSubtype.Invasion) {
+    state.specialMessagePresent = true;
+    state.specialMessageFlag = true;
+  }
+  if (queue.popup) {
+    if (cityWindow) {
+      showMessage(queue, index, messageType, templated);
+    } else {
+      const slot = queue.queue.indexOf(0);
+      if (slot !== -1) queue.queue[slot] = queue.records[index].sequence;
+    }
+  }
+  queue.postedOnce = true;
+  queue.popup = false;
+  return index;
+}
+
+/**
+ * Makes a message the shown one: marks it read, sets the date and the delay, and opens its dialog.
+ * @param {Object} queue message queue state
+ * @param {number} index record index
+ * @param {number} message message id
+ * @param {boolean} templated whether the body is a phrase id (the text is formatted by the caller)
+ * @returns {void}
+ */
+function showMessage(queue, index, message, templated) {
+  const event = queue.records[index];
+  queue.shownIndex = index;
+  queue.delay = QUEUE_DELAY_TICKS;
+  event.isRead = true;
+  queue.year = event.year;
+  queue.month = event.month;
+  queue.first = event.parameter1;
+  queue.second = event.parameter2;
+  queue.currentMessage = message;
+  queue.showVideo = queue.videoExists(message);
+  queue.onDialog?.({ message, templated, index });
+}
+
+/**
+ * Advances the popup queue one step (CityMessageQueueProcess): waits out the delay, then shows the next
+ * queued message of the city window. Does nothing while another window is open.
+ * @param {Object} state city state
+ * @param {{cityWindow?: boolean}} [options] whether the city window is the open window (default true)
+ * @returns {void}
+ */
+export function processQueue(state, { cityWindow = true } = {}) {
+  const queue = state.cityMessages;
+  if (!cityWindow) return;
+  if (queue.delay > 0) {
+    queue.delay -= 1;
+    return;
+  }
+  const slot = queue.queue.findIndex((sequence) => sequence !== 0);
+  if (slot === -1) return;
+  const sequence = queue.queue[slot];
+  queue.queue[slot] = 0;
+  if (sequence <= 0) return;
+  let index = -1;
+  for (let scan = 0; scan < QUEUE_SCAN_LIMIT; scan++) {
+    if (queue.records[scan].type === NO_MESSAGE) return;
+    if (queue.records[scan].sequence === sequence) {
+      index = scan;
+      break;
+    }
+  }
+  if (index === -1) return;
+  const event = queue.records[index];
+  queue.category = messageCategory(event.type);
+  showMessage(queue, index, event.type, event.phrases[0] >= 0);
+}
+
+/**
+ * Splits a text template into literal text and `[name]` tokens and replaces each token with its value
+ * (TokenExpand). Returns null when a token is unknown or unterminated, as the native expansion fails.
+ * @param {string} template text with `[name]` tokens
+ * @param {Map<string, string>} tokens token name to replacement text
+ * @returns {string | null} expanded text, or null on failure
+ */
+export function formatMessageText(template, tokens) {
+  let out = "";
+  let position = 0;
+  for (;;) {
+    const open = template.indexOf("[", position);
+    if (open === -1) return out + template.slice(position);
+    const close = template.indexOf("]", open + 1);
+    if (close === -1) return null;
+    const name = template.slice(open + 1, close);
+    if (!tokens.has(name)) return null;
+    out += template.slice(position, open) + tokens.get(name);
+    position = close + 1;
+  }
+}
+
+/** Resource ids whose requested amount is not counted in loads (MessageTokens.c RequestAmountIsInLoads). */
+const UNIT_RESOURCES = new Set([10, 24, 25, 26, 28, 30, 35, 36]);
+/** Number of units in a load (LoadUnits). */
+const LOAD_UNITS = 100;
+/** Number of gods in the god table; a god id past it names Osiris. */
+const GOD_COUNT = 5;
+/** Index of Ra in the god variants of a message. */
+const GOD_RA = 1;
+/** Index of Osiris in the god table (the default god). */
+const GOD_OSIRIS = 0;
+/** Bits in one byte of a phrase value, and the mask of one byte. */
+const BITS_PER_BYTE = 8;
+const BYTE_MASK = 255;
+
+/**
+ * Values of the message tokens of a record, keyed by token name (MessageTokens.c and the token table of
+ * WindowsEventText.c). `lookup` supplies the names the record only refers to by id:
+ * `{rankName(rank), cityName(cityIndex), pharaohName(), foreignArmyName(type), godName(god),
+ *   resourceName(resource), formatPhrase(phrase, alternate), playerRank, enemyType, classicalCityNames}`.
+ * @param {{phrases: number[]}} record message record
+ * @param {Object} lookup text lookups and scenario values
+ * @param {boolean} [alternate] true for the reason fields (the reason phrase of a request or disaster)
+ * @returns {Map<string, string>} token values
+ */
+export function messageTokens(record, lookup, alternate = false) {
+  const phrase = (slot) => record.phrases[slot];
+  const shownItem = phrase(alternate ? 13 : 5);
+  const shownCity = phrase(alternate ? 9 : 3);
+  const amountField = phrase(alternate ? 12 : 4);
+  const requestedAmount = phrase(10) * (UNIT_RESOURCES.has(phrase(5)) ? 1 : LOAD_UNITS);
+  const godByte = alternate ? GOD_RA : 0;
+  let god = (phrase(14) >> (godByte * BITS_PER_BYTE)) & BYTE_MASK;
+  if (god >= GOD_COUNT) god = GOD_OSIRIS;
+  const values = new Map([
+    ["greeting", lookup.rankName(lookup.playerRank)],
+    ["cityName", lookup.cityName(shownCity)],
+    ["amount", String(amountField * (UNIT_RESOURCES.has(shownItem) ? 1 : LOAD_UNITS))],
+    ["item", lookup.resourceName(shownItem)],
+    ["timeAllotted", String(phrase(6))],
+    ["travelTime", String(phrase(6))],
+    ["timeUntilAttack", String(phrase(7))],
+    ["reasonPhrase", lookup.formatPhrase(phrase(8), true)],
+    ["pharaohName", lookup.pharaohName()],
+    ["amountGranted", String(requestedAmount)],
+    ["foreignArmy", lookup.foreignArmyName(lookup.enemyType)],
+    ["god", lookup.godName(god)],
+  ]);
+  return values;
+}

@@ -349,6 +349,8 @@ export class CityRenderer {
     this.footprints = readGrid(s.footprints, BYTES_PER_U8, false);
     this.terrain = readGrid(s.terrain, BYTES_PER_U32, false);
     this.edges = readGrid(s.edges, BYTES_PER_U8, false);
+    // Per-tile random bytes the fire and house steps read; absent in scenarios.
+    this.random = s.random ? readGrid(s.random, BYTES_PER_U8, false) : new Uint8Array(this.terrain.length);
     this.orientation = readSingleU32(s.cityOrientation, 0);
     this.spriteFrames = new Uint8Array(CELL_COUNT);
     this.buildingTypes = decodeBuildingTypes(s.buildings);

@@ -28,7 +28,7 @@ export const BuildingState = Object.freeze({
 });
 
 /** Walker record state values (walker/WalkerStateIds.h). */
-export const WalkerState = Object.freeze({ Unused: 0, Alive: 1 });
+export const WalkerState = Object.freeze({ Unused: 0, Alive: 1, Dead: 2 });
 
 /** CityRecord fields this port reads and writes, keyed by name. */
 export const CityField = Object.freeze({
@@ -219,6 +219,9 @@ export const BuildingField = Object.freeze({
   numWorkers: { offset: 64, type: ValueType.I16 },
   housesCovered: { offset: 24, type: ValueType.I16 },
   prevPartBuildingId: { offset: 56, type: ValueType.I16 },
+  /* Walker slot of the building and its spawn delay counter (BuildingRecord walkerId and walkerSpawnDelay). */
+  walkerId: { offset: 42, type: ValueType.I16 },
+  walkerSpawnDelay: { offset: 50, type: ValueType.U8 },
   resourceId: { offset: 67, type: ValueType.U8 },
   /* Houses: mood, crime, hunger and food variety (BuildingRecord, computed from the union layout). */
   houseSentiment: { offset: 194, type: ValueType.I8 },
@@ -241,6 +244,33 @@ export const BuildingField = Object.freeze({
   hasRoadAccess: { offset: 68, type: ValueType.U8 },
   distanceFromEntry: { offset: 32, type: ValueType.I16 },
   storageId: { offset: 193, type: ValueType.U8 },
+  /* Fire and collapse risk (BuildingRecord damageRisk, fireRisk, ruinTimer block; static layout of building/BuildingRecord.h). */
+  damageRisk: { offset: 70, type: ValueType.I16 },
+  fireRisk: { offset: 72, type: ValueType.I16 },
+  ruinTimer: { offset: 74, type: ValueType.I16 },
+  isFireProof: { offset: 76, type: ValueType.U8 },
+  spawnWaitRandom: { offset: 77, type: ValueType.U8 },
+  ruinHasPlague: { offset: 189, type: ValueType.U8 },
+  demolitionMarked: { offset: 191, type: ValueType.U8 },
+  /* Chain of multi-part buildings (static asserts of building/BuildingRecord.h). */
+  nextPartBuildingId: { offset: 58, type: ValueType.I16 },
+  /* Stock of an industry or storage part (static assert storedAmount == 60). */
+  storedAmount: { offset: 60, type: ValueType.I16 },
+  /* Second input stock and its resource model (static asserts secondaryInputStock == 204, secondaryResourceModel == 206). */
+  secondaryInputStock: { offset: 204, type: ValueType.I16 },
+  secondaryResourceModel: { offset: 206, type: ValueType.I16 },
+  /* Farm and industry progress share one WORD (native union; static assert farmProgress == 84). */
+  farmProgress: { offset: 84, type: ValueType.I16 },
+  /* Farm workers and industry pauses (static asserts assignedWalkerCount == 166, farmLaborDays == 167, farmLaborerId == 180). */
+  assignedWalkerCount: { offset: 166, type: ValueType.U8 },
+  farmLaborDays: { offset: 167, type: ValueType.U8 },
+  industryPauseDays: { offset: 169, type: ValueType.U8 },
+  industryCurseDays: { offset: 173, type: ValueType.U8 },
+  farmLaborerId: { offset: 180, type: ValueType.I16 },
+  /* Flood and disease distances (static asserts marshDistance == 248, waterDistance == 244; housePlagueDistance follows houseMalariaRisk). */
+  housePlagueDistance: { offset: 236, type: ValueType.I32 },
+  waterDistance: { offset: 244, type: ValueType.I32 },
+  marshDistance: { offset: 248, type: ValueType.I32 },
 });
 
 /** WalkerRecord fields used by the port. */
@@ -267,6 +297,10 @@ export const WalkerField = Object.freeze({
   routeProgress: { offset: 60, type: ValueType.I16 },
   routeLength: { offset: 62, type: ValueType.I16 },
   progressOnTile: { offset: 57, type: ValueType.I8 },
+  /* Home building (WalkerRecord buildingId), wait counter and speed phase (WalkerSpeedScheduleLive). */
+  buildingId: { offset: 90, type: ValueType.I16 },
+  waitTicks: { offset: 54, type: ValueType.I16 },
+  speedPhase: { offset: 352, type: ValueType.U8 },
   isOnRoad: { offset: 65, type: ValueType.U8 },
   /* Roaming state of the service walkers (WalkerRecord.h roam fields). */
   maxRoamLength: { offset: 66, type: ValueType.I16 },
@@ -439,3 +473,51 @@ export function createCityState(parsed) {
   });
   return state;
 }
+
+/**
+ * Port-only state added by the disaster and industry steps (not decoded from the save file).
+ * Each step reads its own optional fields and skips the parts whose host hooks are missing.
+ *
+ * @typedef {Object} FloodState flood calendar and floodplain lists (state.flood, flood.js)
+ * @property {boolean} hasFloodplain whether the map has a floodplain
+ * @property {number} state FloodState value (1 imminent .. 6 none)
+ * @property {number} currentList index of the list being processed (0..30)
+ * @property {number} seasonMonth season month, season / 30
+ * @property {number} progress length of the flood, in calendar cycles
+ * @property {FloodSettings} settings floodplain settings of the season
+ * @property {Array<{tiles: Array<FloodTile>, cursor: number|null, recedePasses: number}>} lists 30 flood lists
+ * @property {number} recedeTick last recede tick selected
+ * @property {number} lastRecedeTick previous recede tick, so a tick is handled once
+ * @property {number} processed set to 0 after a list pass
+ * @property {number} recalculate set to 1 when the flood needs routing and terrain refresh
+ * @property {Object} [hooks] optional hooks: farmWarning(state), moveWalkerToDryTile(state, id), killWalker(state, id)
+ *
+ * @typedef {Object} FloodSettings floodplain settings (FloodplainSettings)
+ * @property {number} initialSeason season start for the default year
+ * @property {number} initialDuration flood duration
+ * @property {number} initialQuality quality of the default flood
+ * @property {number} season season start of the current year
+ * @property {number} duration duration of the current flood
+ * @property {number} quality flood quality, 0..100
+ * @property {number} nextQuality quality of the next flood, 0..100
+ * @property {number} lastQuality quality of the last flood
+ *
+ * @typedef {Object} FloodTile floodplain tile of a list (FloodTile)
+ * @property {number} gridOffset tile index in state.grids
+ * @property {number} x map x
+ * @property {number} y map y
+ * @property {number} depth depth of the flood at the tile
+ * @property {boolean} isFloodplain whether the tile is a floodplain tile
+ *
+ * @property {Object} state.rng random generator: advance() returns the values object (seed1, random1_15Bit, random1_7Bit)
+ * @property {Object} [state.grids] tile grids: terrain, buildingIds, footprint, random, fertility (flat arrays, row stride 228)
+ * @property {number} [state.mapOrigin] grid index of map tile (0, 0)
+ * @property {Object} [state.farmHooks] farm hooks: growthPercentage, farmCapacity, placeFarm, reduceFertility, hasWaterAccess, laborerFindWork, expectedProduce, showWarning
+ * @property {Object} [state.industryHooks] industry hooks: resourceBlocked, productionPaused, templeUpgradePresent, godGroup, models
+ * @property {Object} [state.diseaseHooks] disease hooks: infectHouse, publishMessage, nearestTerrain
+ * @property {Object} [state.fireHooks] fire hooks: removePeople, clearBuildingTiles, placeRubble, postDisaster, setTutorialFlag
+ * @property {number} [state.gameTick] running game tick used for the fire message spacing
+ * @property {boolean} [state.housesFrozen] true while houses are frozen (no risk updates)
+ * @property {Array<Object>} [state.houseModels] house models by subtype (diseaseRisk, malariaRisk)
+ * @property {Array<Object>} [state.buildingModels] building models by type (laborers, fireRiskIncrement, damageRiskIncrement)
+ */

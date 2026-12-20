@@ -16,6 +16,8 @@ import { WalkerState } from "../sim/cityState.js";
 import { locateRuntimeImage } from "../core/startup.js";
 import { Orientation } from "./cityGeometry.js";
 import { SG3_LAYER } from "../assets/sg3.js";
+import { walkerImage } from "../sim/walkerImages.js";
+import { groupRuntimeId } from "../sim/buildingImages.js";
 
 
 /** Columns of the map grid (index = row * GRID_SIZE + column). */
@@ -226,17 +228,39 @@ export function walkerSprite(renderer, imageId) {
 }
 
 /**
+ * Runtime image id a walker draws with. A type with a verified walk group (walkerImages.js) takes its group's
+ * first runtime image plus the group offset for its facing and frame; other types keep the imageId of their record.
+ * @param {{imageTags: Array, runtimeImages: Array}} renderer city renderer holding the image tables
+ * @param {Object} walker walker record fields
+ * @param {Map<number, number|null>} baseCache group base per group number, shared by one draw pass
+ * @param {number} orientation city orientation (Orientation value)
+ * @returns {number} runtime image id, or 0 when the walker has no image
+ */
+export function walkerRuntimeImageId(renderer, walker, baseCache, orientation) {
+  const image = walkerImage(walker, { orientation });
+  if (!image) return walker.imageId;
+  if (!baseCache.has(image.group)) {
+    baseCache.set(image.group, groupRuntimeId({ imageTags: renderer.imageTags, runtimeImages: renderer.runtimeImages }, image.group));
+  }
+  const base = baseCache.get(image.group);
+  return base === null ? walker.imageId : base + image.offset;
+}
+
+/**
  * Draws every alive walker after the buildings. Figures whose image is not decoded yet are skipped; the
  * renderer's onImageReady redraws them once the sprite arrives.
  * @param {CanvasRenderingContext2D} ctx canvas context of the city renderer
- * @param {{tileCentre: Function, sprites: Object, runtimeImages: Array, onImageReady: (Function|null), disposed: boolean, orientation: number}} renderer the city renderer
+ * @param {{tileCentre: Function, sprites: Object, runtimeImages: Array, imageTags: Array, onImageReady: (Function|null), disposed: boolean, orientation: number}} renderer the city renderer
  * @param {{walkers: Array<Object>}} state city state from createCityState
  * @returns {void}
  */
 export function drawWalkers(ctx, renderer, state) {
+  const baseCache = new Map();
   for (const walker of state?.walkers ?? []) {
-    if (!isDrawableWalker(walker)) continue;
-    const sprite = walkerSprite(renderer, walker.imageId);
+    if (walker.state !== WalkerState.Alive) continue;
+    const imageId = walkerRuntimeImageId(renderer, walker, baseCache, renderer.orientation);
+    if (imageId <= 0) continue;
+    const sprite = walkerSprite(renderer, imageId);
     if (!sprite) continue;
     const facing = imageFacing(figureFacing(walker), renderer.orientation);
     // Map x and y are relative to the map's start; the renderer works in grid columns and rows.

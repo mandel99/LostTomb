@@ -19,6 +19,13 @@ import { runSentimentStep } from "./sentiment.js";
 import { runHealthStep } from "./health.js";
 import { runFoodStep, runGranarySupplyStep, runHouseFoodStep } from "./food.js";
 import { updateWalkers } from "./walkers.js";
+import { spawnWalkers } from "./walkerSpawn.js";
+import { evolveHouses, decayHouseCulture } from "./houseEvolve.js";
+import { updateFlood } from "./flood.js";
+import { updateFarms } from "./farms.js";
+import { updateIndustry } from "./industry.js";
+import { updateDisease } from "./disease.js";
+import { updateFire, updateBurningRuins } from "./fire.js";
 
 export { SALARY_TREASURY_FLOOR, payMonthlyWages, payMonthlySalary } from "./finance.js";
 /** Months that set the city state word (DayTick: months 0 and 6). */
@@ -29,7 +36,7 @@ const CITY_STATE_WORD_VALUE = 2;
 /* ---- Per-tick dispatcher (SimulationTickRun order) ---- */
 
 /** TODO: port RandomGeneratorAdvance (SimulationTick.c, random generator in the save's randomFirst/randomSecond). */
-function advanceRandomGenerator(state) { void state; }
+function advanceRandomGenerator(state) { state.rng?.advance(); }
 /** TODO: port AnimationTickCountersAdvance (game/runtime/AnimationTickCounters.c). */
 function advanceAnimationCounters(state) { void state; }
 /** TODO: port reduceUndoTime (game/building/TickCounters.c, undo timer). */
@@ -37,7 +44,7 @@ function reduceUndoTime(state) { void state; }
 /** TODO: port CityPlayerOneCountdownAdvance (SimulationTick.c countdown of player one). */
 function advancePlayerOneCountdown(state) { void state; }
 /** TODO: port updateFloods (game/simulation/FloodSimulation.c). */
-function updateFloods(state) { void state; }
+function updateFloods(state) { if (state.rng) updateFlood(state); }
 /** TODO: port animateMonuments (game/rendering/MonumentSpotAnimation.c). */
 function animateMonuments(state) { void state; }
 /** TODO: port processEarthquakes (earthquake step, game/platform/WindowsSimulation.c). */
@@ -93,8 +100,8 @@ function stepFood(state) { runFoodStep(state); }
 function stepWorkshopStock(state) { void state; }
 /** TODO: port TickStepDockWater (phase 19). */
 function stepDockWater(state) { void state; }
-/** TODO: port TickStepProduction (phase 20). */
-function stepProduction(state) { void state; }
+/** Workshop and raw-material production (TickStepProduction, phase 20; industry.js). */
+function stepProduction(state) { updateIndustry(state); }
 /** TODO: port TickStepVegetation (phase 20). */
 function stepVegetation(state) { void state; }
 /** TODO: port TickStepKingdomAccess (phase 21). */
@@ -129,8 +136,11 @@ function stepLaborAssign(state) { runLaborAssignStep(state); }
 function stepWaterLifts(state) { void state; }
 /** TODO: port TickStepWaterAccess (phase 28). */
 function stepWaterAccess(state) { void state; }
-/** TODO: port TickStepWalkerGeneration (phase 31). */
-function stepWalkerGeneration(state) { void state; }
+/** Walker generation and farm harvest deliveries (TickStepWalkerGeneration, phase 31). */
+function stepWalkerGeneration(state) {
+  if (state.grids) spawnWalkers(state);
+  updateFarms(state);
+}
 /** TODO: port TickStepTraders (phase 32). */
 function stepTraders(state) { void state; }
 /** TODO: port TickStepMonuments (phase 32). */
@@ -141,22 +151,22 @@ function stepBuildingCounts(state) { void state; }
 function stepServiceCoverage(state) { void state; }
 /** TODO: port TickStepMoneyValues (phase 34). */
 function stepMoneyValues(state) { void state; }
-/** TODO: port TickStepCultureDecay, including the temple god bonus branch of phase 35. */
-function stepCultureDecay(state) { void state; }
+/** House culture decay (TickStepCultureDecay, phase 35); the temple god bonus branch is still TODO. */
+function stepCultureDecay(state) { decayHouseCulture(state); }
 /** TODO: port TickStepHouseCulture (phase 36). */
 function stepHouseCulture(state) { void state; }
 /** TODO: port TickStepDesirabilityBuildings and TickStepDesirabilityTerrain (phase 37). */
 function stepDesirability(state) { void state; }
 /** TODO: port TickStepBuildingDesirability (phase 38). */
 function stepBuildingDesirability(state) { void state; }
-/** TODO: port TickStepHouseEvolve (phase 39). */
-function stepHouseEvolve(state) { void state; }
+/** House evolution (TickStepHouseEvolve, phase 39; houseEvolve.js). */
+function stepHouseEvolve(state) { if (state.grids) evolveHouses(state, state.evolveContext ?? {}); }
 /** TODO: port TickStepLifecycle (phase 40). */
 function stepLifecycle(state) { void state; }
-/** TODO: port TickStepBurningRuins (phase 43). */
-function stepBurningRuins(state) { void state; }
-/** TODO: port TickStepFireDamage (phase 44). */
-function stepFireDamage(state) { void state; }
+/** Burning ruins (TickStepBurningRuins, phase 43; fire.js). */
+function stepBurningRuins(state) { if (state.rng) updateBurningRuins(state); }
+/** Fire and collapse risk (TickStepFireDamage, phase 44; fire.js). */
+function stepFireDamage(state) { if (state.rng && state.grids?.random) updateFire(state); }
 /** TODO: port TickStepCriminals (phase 45). */
 function stepCriminals(state) { void state; }
 /** TODO: port TickStepServiceDecay (phase 45). */
@@ -242,6 +252,7 @@ function dailyHousePopulation(state) { void state; }
  */
 function monthlyBlockBeforeMonth(state) {
   runHealthStep(state);
+  if (state.rng) updateDisease(state);
   runHouseFoodStep(state);
 }
 /** TODO: port DayStepLocusts through DayStepTombMaterials (monthly block after the month increment). */

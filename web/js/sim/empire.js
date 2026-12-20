@@ -1,0 +1,272 @@
+/**
+ * Empire data of a saved game: the object table (cities, labels, ornaments, invasion points), the trade
+ * routes with their rebuilt path samples, and the per-route trade limit and traded tables.
+ * Sections come from parseSaveGame (js/assets/saveFile.js): empireObjects, empireRoutes, tradeLimits,
+ * tradeAmounts. Field offsets are the saved record layout (EmpireObjectRecord stores 76 bytes per object).
+ */
+
+/** Saved object record: its size and the number of object slots in the table. */
+export const OBJECT_BYTES = 76;
+export const OBJECT_CAPACITY = 200;
+/** Saved route record: its size and the number of routes. */
+export const ROUTE_BYTES = 324;
+export const ROUTE_CAPACITY = 50;
+/** One trade table (EmpireTradeAmounts): 36 int32 resource amounts, and the table count. */
+export const TRADE_TABLE_BYTES = 144;
+export const TRADE_TABLE_CAPACITY = 20;
+export const RESOURCE_COUNT = 36;
+/** Slots of sold and bought resource codes in an object record. */
+const SOLD_SLOTS = 14;
+const BOUGHT_SLOTS = 8;
+/** Route points: each point is x, y (int16), segment and a reserved byte. */
+const POINT_BYTES = 6;
+const POINT_CAPACITY = 50;
+
+/** Field offsets of an object record. */
+const OBJECT = Object.freeze({
+  kind: 0, inUse: 1, animationFrame: 2, x: 4, y: 6, imageWidth: 8, imageHeight: 10,
+  imageId: 12, imageOffset: 14, textAlign: 19, secondaryX: 20, secondaryY: 22,
+  cityType: 24, nameId: 25, routeId: 26, isOpen: 27, costToOpen: 28,
+  soldResources: 30, boughtResources: 52, invasionPathId: 60, invasionYears: 61,
+});
+/** Field offsets of a route record. */
+const ROUTE = Object.freeze({
+  step: 0, points: 8, pathLength: 308, pathCapacity: 312, firstObject: 316,
+  lastObject: 318, kind: 320, pointCount: 321, inUse: 322,
+});
+
+/** Object kinds (EmpireObjectKind). */
+export const EmpireObjectKind = Object.freeze({ Ornament: 0, City: 1, Label: 2, InvasionPoint: 3 });
+/** City types that trade (the trade panel opens for these only). */
+export const EmpireCityType = Object.freeze({
+  Ours: 0, PharaohTrade: 1, Pharaoh: 2, EgyptianTrade: 3, Egyptian: 4, ForeignTrade: 5, Foreign: 6,
+});
+/** Route kinds (EmpireRouteKind): a land route or a sea route. */
+export const EmpireRouteKind = Object.freeze({ Land: 1, Sea: 2 });
+
+/** City types whose trade panel opens (the trade code accepts these three types only). */
+const TRADE_CITY_TYPES = Object.freeze([EmpireCityType.PharaohTrade, EmpireCityType.EgyptianTrade, EmpireCityType.ForeignTrade]);
+/** Milestone weights of the three RA values (NativePlayerMilestoneCode). */
+const MILESTONE_FIRST = 1;
+const MILESTONE_SECOND = 2;
+const MILESTONE_THIRD = 1;
+
+/**
+ * True for the city types that open the trade panel (trade routes exist only for trading cities).
+ * @param {number} cityType city type code
+ * @returns {boolean} whether the city trades
+ */
+export function isTradingCity(cityType) {
+  return TRADE_CITY_TYPES.includes(cityType);
+}
+
+/**
+ * Decodes the object table. Like the native map loop, the table ends at the first unused record.
+ * @param {Uint8Array} data section data of empireObjects
+ * @returns {Array<object>} object records; the array index is the native object index
+ */
+export function decodeEmpireObjects(data) {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const count = Math.min(OBJECT_CAPACITY, Math.floor(data.byteLength / OBJECT_BYTES));
+  const objects = [];
+  for (let index = 0; index < count; index += 1) {
+    const base = index * OBJECT_BYTES;
+    if (view.getUint8(base + OBJECT.inUse) === 0) break;
+    objects.push({
+      index,
+      kind: view.getUint8(base + OBJECT.kind),
+      animationFrame: view.getUint8(base + OBJECT.animationFrame),
+      x: view.getInt16(base + OBJECT.x, true),
+      y: view.getInt16(base + OBJECT.y, true),
+      imageWidth: view.getInt16(base + OBJECT.imageWidth, true),
+      imageHeight: view.getInt16(base + OBJECT.imageHeight, true),
+      imageId: view.getUint16(base + OBJECT.imageId, true),
+      textAlign: view.getUint8(base + OBJECT.textAlign),
+      cityType: view.getUint8(base + OBJECT.cityType),
+      nameId: view.getUint8(base + OBJECT.nameId),
+      routeId: view.getUint8(base + OBJECT.routeId),
+      isOpen: view.getUint8(base + OBJECT.isOpen) !== 0,
+      costToOpen: view.getInt16(base + OBJECT.costToOpen, true),
+      sold: Array.from({ length: SOLD_SLOTS }, (_, i) => view.getUint8(base + OBJECT.soldResources + i)).filter(Boolean),
+      bought: Array.from({ length: BOUGHT_SLOTS }, (_, i) => view.getUint8(base + OBJECT.boughtResources + i)).filter(Boolean),
+      invasionPathId: view.getUint8(base + OBJECT.invasionPathId),
+      invasionYears: view.getUint8(base + OBJECT.invasionYears),
+    });
+  }
+  return objects;
+}
+
+/**
+ * Rebuilds the path samples of a route from its points and step, as the native SavedRouteRebuild does:
+ * samples every `step` pixels along each segment, truncated toward zero.
+ * @param {{step: number, points: Array<{x: number, y: number}>}} route route with its points
+ * @returns {Array<{x: number, y: number, segment: number}>} path samples
+ */
+export function rebuildRoutePath(route) {
+  const samples = [];
+  for (let i = 1; i < route.points.length; i += 1) {
+    const from = route.points[i - 1];
+    const to = route.points[i];
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const length = Math.hypot(dx, dy);
+    if (length === 0 || route.step === 0) continue;
+    for (let distance = 0; distance < length; distance += route.step) {
+      samples.push({
+        x: Math.trunc(from.x + (dx / length) * distance),
+        y: Math.trunc(from.y + (dy / length) * distance),
+        segment: i - 1,
+      });
+    }
+  }
+  return samples;
+}
+
+/**
+ * Decodes the route table. A route with fewer than two points is not in use (the native map clears it).
+ * @param {Uint8Array} data section data of empireRoutes
+ * @returns {Array<object>} routes indexed by route id, each with its points and rebuilt `path`
+ */
+export function decodeEmpireRoutes(data) {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const count = Math.min(ROUTE_CAPACITY, Math.floor(data.byteLength / ROUTE_BYTES));
+  return Array.from({ length: count }, (_, index) => {
+    const base = index * ROUTE_BYTES;
+    const pointCount = Math.min(POINT_CAPACITY, view.getUint8(base + ROUTE.pointCount));
+    const points = Array.from({ length: pointCount }, (__, p) => {
+      const at = base + ROUTE.points + p * POINT_BYTES;
+      return { x: view.getInt16(at, true), y: view.getInt16(at + 2, true) };
+    });
+    const route = {
+      index,
+      step: view.getUint8(base + ROUTE.step),
+      kind: view.getUint8(base + ROUTE.kind),
+      pointCount,
+      points,
+      firstObject: view.getInt16(base + ROUTE.firstObject, true),
+      lastObject: view.getInt16(base + ROUTE.lastObject, true),
+      inUse: view.getUint8(base + ROUTE.inUse) !== 0 && pointCount >= 2,
+      path: [],
+    };
+    route.path = route.inUse ? rebuildRoutePath(route) : [];
+    return route;
+  });
+}
+
+/**
+ * Decodes a table of trade rows (tradeLimits or tradeAmounts): one row per route, 36 resource amounts each.
+ * @param {Uint8Array} data section data
+ * @returns {Array<number[]>} rows of resource amounts, indexed by resource code
+ */
+export function decodeTradeTable(data) {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const count = Math.min(TRADE_TABLE_CAPACITY, Math.floor(data.byteLength / TRADE_TABLE_BYTES));
+  return Array.from({ length: count }, (_, row) =>
+    Array.from({ length: RESOURCE_COUNT }, (__, r) => view.getInt32(row * TRADE_TABLE_BYTES + r * 4, true)));
+}
+
+/**
+ * Applies the RA trade milestones to a trade quota (GodsRaAdjustValue). The three milestone values
+ * (bonus, penalty, minor penalty in months) select one of the adjustment tables.
+ * @param {number} value quota before the adjustment
+ * @param {number} bonus first RA value (positive gives a bonus)
+ * @param {number} penalty second RA value (positive gives a penalty)
+ * @param {number} minorPenalty third RA value (positive gives a minor penalty)
+ * @returns {number} the adjusted quota
+ */
+export function adjustTradeQuota(value, bonus, penalty, minorPenalty) {
+  if (value === 0) return 0;
+  const milestone = (bonus > 0 ? MILESTONE_FIRST : 0) - (penalty > 0 ? MILESTONE_SECOND : 0)
+    - (minorPenalty > 0 ? MILESTONE_THIRD : 0);
+  if (milestone === MILESTONE_FIRST) {
+    if (value === 25) return 40;
+    if (value === 15) return 25;
+    return value < 15 ? 15 : value;
+  }
+  if (milestone === -MILESTONE_FIRST) {
+    if (value === 40) return 25;
+    if (value === 25) return 15;
+    if (value === 15) return 0;
+    return value;
+  }
+  if (milestone >= 0) return value;
+  if (value === 40) return 15;
+  if (value === 25 || value === 15) return 0;
+  return value;
+}
+
+/**
+ * The first city object that uses a route (EmpireCityIsTradeRouteOpen reads the city records).
+ * @param {Array<object>} objects decoded objects
+ * @param {number} routeId route id
+ * @returns {object|null} the city object or null
+ */
+export function routeCity(objects, routeId) {
+  return objects.find((o) => o.kind === EmpireObjectKind.City && o.routeId === routeId) ?? null;
+}
+
+/**
+ * Whether a route is open: its city is open (EmpireCityIsTradeRouteOpen).
+ * @param {Array<object>} objects decoded objects
+ * @param {number} routeId route id
+ * @returns {boolean} true when open
+ */
+export function routeIsOpen(objects, routeId) {
+  return routeCity(objects, routeId)?.isOpen ?? false;
+}
+
+/**
+ * Whether a city can trade a resource: it has a limit above zero after the RA adjustment
+ * (EmpireCityHasTradeLimit).
+ * @param {{routeId: number}} city city object
+ * @param {Array<number[]>} limits trade limit rows
+ * @param {number} resource resource code
+ * @param {{bonus: number, penalty: number, minorPenalty: number}} ra RA trade values
+ * @returns {boolean} true when the city has a limit for the resource
+ */
+export function hasTradeLimit(city, limits, resource, ra) {
+  return adjustedLimit(city, limits, resource, ra) > 0;
+}
+
+/**
+ * The trade limit of a city's route for a resource after the RA adjustment (AdjustedLimit).
+ * @param {{routeId: number}} city city object
+ * @param {Array<number[]>} limits trade limit rows
+ * @param {number} resource resource code
+ * @param {{bonus: number, penalty: number, minorPenalty: number}} ra RA trade values
+ * @returns {number} the adjusted limit, or 0 when the route has no row
+ */
+export function adjustedLimit(city, limits, resource, ra) {
+  const row = limits[city.routeId];
+  if (!row) return 0;
+  return adjustTradeQuota(row[resource] ?? 0, ra.bonus, ra.penalty, ra.minorPenalty);
+}
+
+/**
+ * Trade-limit values of the RA gods from a city state: the three months values, zero when absent.
+ * @param {object} state city state (may hold `city.raTradeBonusMonths` and the penalties)
+ * @returns {{bonus: number, penalty: number, minorPenalty: number}} the RA trade values
+ */
+export function raTradeValues(state) {
+  const city = state?.city ?? {};
+  return {
+    bonus: city.raTradeBonusMonths ?? 0,
+    penalty: city.raTradePenaltyMonths ?? 0,
+    minorPenalty: city.raTradeMinorPenaltyMonths ?? 0,
+  };
+}
+
+/**
+ * Reads the empire data from a parsed save. Missing sections give empty tables.
+ * @param {{sections: object}} parsed parsed save (parseSaveGame result)
+ * @returns {{objects: object[], routes: object[], limits: number[][], traded: number[][]}} empire data
+ */
+export function readEmpire(parsed) {
+  const sections = parsed?.sections ?? {};
+  return {
+    objects: sections.empireObjects ? decodeEmpireObjects(sections.empireObjects.data) : [],
+    routes: sections.empireRoutes ? decodeEmpireRoutes(sections.empireRoutes.data) : [],
+    limits: sections.tradeLimits ? decodeTradeTable(sections.tradeLimits.data) : [],
+    traded: sections.tradeAmounts ? decodeTradeTable(sections.tradeAmounts.data) : [],
+  };
+}

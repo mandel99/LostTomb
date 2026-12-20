@@ -5,9 +5,10 @@
  * (WalkerServiceChoicesLive), game/walker/RecordQueries.c (WalkerMovementAdvanceTick), game/map/RouteExtensions.c
  * (WalkerMoveToNextTile), game/walker/WalkerMotionIds.h (directions) and game/walker/WalkerStateIds.h (states).
  *
- * Not ported yet: cross-country walkers (useCrossCountry), the native speed schedule, the random generator (the
+ * Not ported yet: cross-country walkers (useCrossCountry), the random generator (the
  * roam turn uses roamRandomCounter as a stand-in), the service visit counts that thin out crowded crossings, the
- * road-turn chooser, bridge heights, contact with other walkers, combat, and the per-type image group tables.
+ * road-turn chooser, bridge heights, contact with other walkers, combat. The speed and wait schedules are ported
+ * (speedScheduleStep, waitScheduleStep) but not yet called by the tick: the per-type speed mode is not traced yet.
  * Image groups are read from state.walkerImageGroups when the city screen supplies them; otherwise imageId is kept.
  */
 import { WalkerState } from "./cityState.js";
@@ -287,6 +288,105 @@ export function routeTick(walker, grids) {
     walker.animationFrame = (walker.animationFrame + 1) & 255;
     if (walker.gridOffset === walker.destinationGridOffset) walker.direction = WalkerDirection.arrived;
   }
+}
+
+/** Signed 16-bit range bounds of the native wait counter (WalkerWaitScheduleLive keeps an int16). */
+const INT16_RANGE = 65536;
+const INT16_MAX = 32767;
+/** Wait counter value above which the native counter resets to 0 (WalkerWaitScheduleLive). */
+const WAIT_RESET_TICKS = 100;
+/** Speed modes that leave the phase untouched and advance by 0, 1, 2 or 3 steps (WalkerSpeedScheduleLive). */
+const SPEED_MODE_ZERO = 0;
+const SPEED_MODE_SIX = 6;
+const SPEED_MODE_TWELVE = 12;
+const SPEED_MODE_LAST_PLAIN = 17;
+/** Speed modes 4 to 17 use one rule each, indexed by mode - SPEED_MODE_FIRST_RULE. */
+const SPEED_MODE_FIRST_RULE = 4;
+/** Phase rules of speed modes 4 to 17: threshold (phase below it advances), active steps, reset steps (-1 none). */
+const SPEED_RULES = Object.freeze([
+  { threshold: 2, active: 1, reset: -1 }, { threshold: 3, active: 1, reset: -1 }, { threshold: 0, active: 0, reset: -1 },
+  { threshold: 3, active: 1, reset: 2 }, { threshold: 2, active: 1, reset: 2 }, { threshold: 1, active: 1, reset: 2 },
+  { threshold: 2, active: 2, reset: 1 }, { threshold: 3, active: 2, reset: 1 }, { threshold: 0, active: 0, reset: -1 },
+  { threshold: 3, active: 2, reset: 3 }, { threshold: 2, active: 2, reset: 3 }, { threshold: 1, active: 3, reset: 2 },
+  { threshold: 2, active: 3, reset: 2 }, { threshold: 3, active: 3, reset: 2 },
+]);
+
+/**
+ * Wraps a number into the signed 16-bit range, the native int16 store of the wait counter.
+ * @param {number} value integer to wrap
+ * @returns {number} the value as a signed 16-bit integer
+ */
+function wrapInt16(value) {
+  const wrapped = ((value % INT16_RANGE) + INT16_RANGE) % INT16_RANGE;
+  return wrapped > INT16_MAX ? wrapped - INT16_RANGE : wrapped;
+}
+
+/**
+ * Speed schedule of a walker (WalkerSpeedScheduleLive): each mode decides how many progress steps the walker
+ * advances this tick, using the walker's speedPhase. Modes 0, 6, 12 and above 17 advance by a fixed count (0, 1,
+ * 2 or 3) and leave the phase untouched.
+ * @param {{speedPhase: number}} walker walker record fields (speedPhase is updated)
+ * @param {number} mode speed mode of the walker type
+ * @param {(walker: Object, steps: number) => number} advance advances the walker by steps and returns its result
+ * @returns {number} the value returned by advance
+ */
+export function speedScheduleStep(walker, mode, advance) {
+  if (mode === SPEED_MODE_ZERO || mode === SPEED_MODE_SIX || mode === SPEED_MODE_TWELVE || mode > SPEED_MODE_LAST_PLAIN) {
+    const fixed = mode === SPEED_MODE_ZERO ? 0 : mode === SPEED_MODE_SIX ? 1 : mode === SPEED_MODE_TWELVE ? 2 : 3;
+    return advance(walker, fixed);
+  }
+  if (mode === 1) {
+    if (walker.speedPhase > 2) {
+      const result = advance(walker, 1);
+      walker.speedPhase = 0;
+      return result;
+    }
+    walker.speedPhase += 1;
+    return 0;
+  }
+  if (mode === 2) {
+    if (walker.speedPhase > 1) {
+      walker.speedPhase = 0;
+      return advance(walker, 1);
+    }
+    walker.speedPhase += 1;
+    return 0;
+  }
+  if (mode === 3) {
+    if (walker.speedPhase === 0) {
+      const result = advance(walker, 1);
+      walker.speedPhase = 1;
+      return result;
+    }
+    walker.speedPhase = 0;
+    return 0;
+  }
+  const rule = SPEED_RULES[mode - SPEED_MODE_FIRST_RULE];
+  if (walker.speedPhase < rule.threshold) {
+    const result = advance(walker, rule.active);
+    walker.speedPhase += 1;
+    return result;
+  }
+  const result = rule.reset >= 0 ? advance(walker, rule.reset) : 0;
+  walker.speedPhase = 0;
+  return result;
+}
+
+/**
+ * Wait schedule of a walker (WalkerWaitScheduleLive): counts the walker's wait ticks and advances it once every
+ * interval ticks. An interval of 1 or less advances every tick.
+ * @param {{waitTicks: number}} walker walker record fields (waitTicks is updated)
+ * @param {number} interval ticks between two advances
+ * @param {(walker: Object, steps: number) => number} advance advances the walker by steps and returns its result
+ * @returns {number} the value returned by advance, or the number of advances due this tick
+ */
+export function waitScheduleStep(walker, interval, advance) {
+  if (interval <= 1) return advance(walker, 1);
+  walker.waitTicks = wrapInt16(walker.waitTicks + 1);
+  const count = walker.waitTicks;
+  if (count % interval !== 0) return advance(walker, 1);
+  if (count > WAIT_RESET_TICKS) walker.waitTicks = 0;
+  return Math.trunc(count / interval);
 }
 
 /**

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   updateWalkers, moveToNextTile, chooseRoamDirection, roamTick, routeFirstDirection, routeTick,
-  selectWalkerImage, WalkerDirection, WalkerType, ROAMING_TYPES, PROGRESS_PER_TILE, PROGRESS_MOVE_TILE,
+  selectWalkerImage, speedScheduleStep, waitScheduleStep, WalkerDirection, WalkerType, ROAMING_TYPES, PROGRESS_PER_TILE, PROGRESS_MOVE_TILE,
 } from "../js/sim/walkers.js";
 import { WalkerState } from "../js/sim/cityState.js";
 
@@ -169,4 +169,52 @@ test("updateWalkers does nothing without the terrain grids", () => {
 test("the roaming types are the service walkers of the roam table", () => {
   assert.ok(ROAMING_TYPES.includes(WalkerType.taxCollector));
   assert.ok(!ROAMING_TYPES.includes(85));
+});
+
+/**
+ * Advance callback that records the steps it was asked for and returns them.
+ * @param {Object} walker walker record (unused)
+ * @param {number} steps steps requested
+ * @returns {number} the steps requested
+ */
+function echoSteps(walker, steps) {
+  return steps;
+}
+
+test("speed mode 0, 6 and 12 advance by a fixed count and keep the phase", () => {
+  const walker = { speedPhase: 2 };
+  assert.equal(speedScheduleStep(walker, 0, echoSteps), 0);
+  assert.equal(speedScheduleStep(walker, 6, echoSteps), 1);
+  assert.equal(speedScheduleStep(walker, 12, echoSteps), 2);
+  assert.equal(walker.speedPhase, 2);
+});
+
+test("speed mode 3 steps on every second tick", () => {
+  const walker = { speedPhase: 0 };
+  assert.equal(speedScheduleStep(walker, 3, echoSteps), 1);
+  assert.equal(speedScheduleStep(walker, 3, echoSteps), 0);
+  assert.equal(speedScheduleStep(walker, 3, echoSteps), 1);
+});
+
+test("speed mode 4 steps while the phase is below its threshold, then resets", () => {
+  const walker = { speedPhase: 0 };
+  assert.equal(speedScheduleStep(walker, 4, echoSteps), 1);
+  assert.equal(walker.speedPhase, 1);
+  assert.equal(speedScheduleStep(walker, 4, echoSteps), 1);
+  assert.equal(speedScheduleStep(walker, 4, echoSteps), 0);
+  assert.equal(walker.speedPhase, 0);
+});
+
+test("a wait schedule advances once every interval ticks and resets its counter past 100", () => {
+  const walker = { waitTicks: 0 };
+  assert.equal(waitScheduleStep(walker, 2, echoSteps), 1);
+  assert.equal(waitScheduleStep(walker, 2, echoSteps), 1);
+  assert.equal(walker.waitTicks, 2);
+  const fast = { waitTicks: 100 };
+  assert.equal(waitScheduleStep(fast, 1, echoSteps), 1);
+  assert.equal(waitScheduleStep(fast, 1, echoSteps), 1);
+  assert.equal(waitScheduleStep({ waitTicks: 99 }, 4, echoSteps), 25);
+  const reset = { waitTicks: 101 };
+  assert.equal(waitScheduleStep(reset, 2, echoSteps), 51);
+  assert.equal(reset.waitTicks, 0);
 });
