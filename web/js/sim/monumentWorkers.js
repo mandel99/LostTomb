@@ -21,6 +21,7 @@ import { pyramidPartCount } from "./pyramidPlacement.js";
 import { claimPyramidWorkPart, tickPyramidWork, PyramidPartField, PyramidWorkPhase } from "./pyramidCrew.js";
 import { spawnAtRoad } from "./walkerSpawn.js";
 import { registerWalkerUpdate } from "./walkers.js";
+import { consumeSiteStone, pyramidSiteOf, stepPyramidStoneSleds, STONE_PER_BLOCK } from "./pyramidStoneSleds.js";
 
 /** Walker type ids of the two block layers (walker/WalkerTypeIds.h: Bricklayer, StoneMason). */
 export const MasonWalkerType = Object.freeze({ bricklayer: 80, stoneMason: 81 });
@@ -63,14 +64,19 @@ function claimOptions(state) {
 }
 
 /**
- * Block options for one part of a monument (advancePyramidBlock and tickPyramidWork).
- * @param {{pyramidStyle?: number}} state city state with the monument style
+ * Block options for one part of a monument (advancePyramidBlock and tickPyramidWork). A monument with a registered
+ * site lays a block only while the site holds stone from the sleds; a monument without a site is not gated.
+ * @param {{pyramidStyle?: number, monumentSites?: Array<Object>}} state city state with the monument style and sites
  * @param {{pyramidSizeVariant: number}} root root record of the monument
- * @returns {{style: number, partCount: number, oneLayerFlag: () => boolean}} block options
+ * @param {number} rootId building id of the root record
+ * @returns {{style: number, partCount: number, oneLayerFlag: () => boolean, hasStone?: () => boolean}} block options
  */
-function blockOptions(state, root) {
+function blockOptions(state, root, rootId) {
   const style = state.pyramidStyle ?? 0;
-  return { style, partCount: pyramidPartCount(style, root.pyramidSizeVariant), oneLayerFlag: noOneLayerFlag };
+  const options = { style, partCount: pyramidPartCount(style, root.pyramidSizeVariant), oneLayerFlag: noOneLayerFlag };
+  const site = pyramidSiteOf(state, rootId);
+  if (site) options.hasStone = () => (site.stoneOnSite ?? 0) >= STONE_PER_BLOCK;
+  return options;
 }
 
 /**
@@ -91,6 +97,7 @@ export function hasPyramidWork(state) {
  * @returns {number} the number of walkers spawned this tick
  */
 export function stepMonumentWork(state) {
+  stepPyramidStoneSleds(state);
   if (!state.grids?.terrain || !hasPyramidWork(state)) return 0;
   let spawned = 0;
   const buildings = state.buildings ?? [];
@@ -147,8 +154,10 @@ export function updateMason(state, walker) {
     return;
   }
   const part = buildings[walker.targetBuildingId];
-  const root = buildings[walker.targetBuildingId - part.subtype];
-  const result = tickPyramidWork(buildings, walker.targetBuildingId, walker, blockOptions(state, root));
+  const rootId = walker.targetBuildingId - part.subtype;
+  const root = buildings[rootId];
+  const result = tickPyramidWork(buildings, walker.targetBuildingId, walker, blockOptions(state, root, rootId));
+  if (result.status === "placed") consumeSiteStone(pyramidSiteOf(state, rootId), STONE_PER_BLOCK);
   if (result.status === "done") {
     endMason(state, walker);
   } else if (result.status === "blocked") {

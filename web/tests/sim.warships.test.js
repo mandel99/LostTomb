@@ -9,6 +9,7 @@ import {
 import { WalkerState, BuildingState } from "../js/sim/cityState.js";
 import { SHIP_IMAGE_GROUPS } from "../js/sim/walkerImages.js";
 import { MAP_SIDE } from "../js/render/cityGeometry.js";
+import { waterTileNextTo } from "../js/sim/ferryLanding.js";
 import { TERRAIN_WATER } from "../js/sim/constructionRequirements.js";
 
 /**
@@ -107,5 +108,47 @@ test("unloading a transport releases its passengers into their resumed action", 
   unloadTransportPassengers(state, ship, 1);
   assert.equal(state.walkers[passenger].actionState, 1);
   assert.equal(state.walkers[passenger].progressOnTile, 15);
-  assert.equal(state.transportPassengers[3][0], 0);
+  assert.equal(state.transportPassengers[3][0], -1);
+});
+
+test("a transport at the boat cadence crosses water tiles over several ticks, not one tile per tick", () => {
+  const state = makeState();
+  state.walkerTypes[TRANSPORT_SHIP_TYPE].speed = 18;
+  const ship = placeShip(state, 1, TRANSPORT_SHIP_TYPE, 2, 2, {
+    buildingId: 1, actionState: TransportShipAction.moving, destinationX: 30, destinationY: 2,
+  });
+  for (let tick = 0; tick < 10; tick += 1) updateTransportShip(state, state.walkers[ship]);
+  const moved = state.walkers[ship].x - 2;
+  assert.ok(moved > 0 && moved < 10, `moved ${moved} tiles in 10 ticks`);
+  assert.equal(state.walkers[ship].y, 2);
+});
+
+test("a warship that reaches its berth starts to patrol from it (native WarshipSailToDestination)", () => {
+  const state = makeState();
+  const berth = waterTileNextTo(state.grids, 10, 10, 3);
+  const ship = placeShip(state, 1, WARSHIP_TYPE, berth.x, berth.y, {
+    buildingId: 1, actionState: WarshipAction.sailing, destinationX: berth.x, destinationY: berth.y,
+  });
+  state.buildings[1].boatWalkerId = ship;
+  updateWarship(state, state.walkers[ship]);
+  assert.equal(state.walkers[ship].actionState, WarshipAction.patrolling);
+  assert.equal(state.walkers[ship].shipOrder, 22);
+  assert.equal(state.walkers[ship].savedSourceX, berth.x);
+});
+
+test("a warship draws the carpenter groups that the native host binds, and a transport the swept sink group", () => {
+  const state = makeState();
+  const bases = {};
+  for (const group of SHIP_IMAGE_GROUPS) bases[group] = 1000 + group * 10;
+  state.imageGroupBases = bases;
+  const ship = placeShip(state, 1, WARSHIP_TYPE, 9, 9, { buildingId: 1, actionState: WarshipAction.docked });
+  updateWarship(state, state.walkers[ship]);
+  const idle = bases[182];
+  assert.ok(state.walkers[ship].imageId >= idle && state.walkers[ship].imageId < idle + 8);
+  state.shipHooks = { swept: () => true };
+  const dying = placeShip(state, 2, TRANSPORT_SHIP_TYPE, 9, 9, {
+    buildingId: 1, actionState: TransportShipAction.dying, waitTicks: 0,
+  });
+  updateTransportShip(state, state.walkers[dying]);
+  assert.ok(state.walkers[dying].imageId >= bases[703] && state.walkers[dying].imageId < bases[703] + 8);
 });

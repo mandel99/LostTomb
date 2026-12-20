@@ -270,6 +270,8 @@ export const ENEMY_MISSILE_OFFSETS = Object.freeze([
 
 /** Image counts of the one-sheet enemy groups: fight images (12 frames of 8 directions), corpse images, short corpses. */
 export const SHEET_FIGHT_IMAGES = 96;
+/** Image group of the indigenous native guard: the alternate infantry walk (native ImageGroupInfantryWalkAlternate). */
+export const NATIVE_SENTRY_IMAGE_GROUP = 257;
 export const SHEET_CORPSE_IMAGES = 144;
 export const SHORT_SHEET_CORPSE_IMAGES = 104;
 

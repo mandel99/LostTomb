@@ -193,6 +193,9 @@ export const CityField = Object.freeze({
   enemiesInCity: { offset: 17972, type: ValueType.I32 },
   rioters: { offset: 17452, type: ValueType.I32 },
   attackingNatives: { offset: 18216, type: ValueType.I32 },
+  /* Native law breach countdown and the restless natives flag (natives.js; the tower sentry reads nativesRestless). */
+  lawBreach: { offset: 17732, type: ValueType.I32 },
+  nativesRestless: { offset: 17812, type: ValueType.I32 },
   /* Health and education demand, and houses requiring each service. */
   healthDemand: { offset: 17436, type: ValueType.I32 },
   educationDemand: { offset: 17444, type: ValueType.I32 },

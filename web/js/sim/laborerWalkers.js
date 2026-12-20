@@ -12,7 +12,8 @@
  *
  * Simplified or hook-driven (state.laborerHooks, every hook optional):
  * - Storage: no storage yard is modelled, so a laborer walks straight to the site (no GoingToStorage / AtStorage load).
- * - Pyramid ramp, levels, mason waits, team waits, counted blocks (library, caesareum, lighthouse), tomb deliveries and
+ * - Pyramid ramp (findWork and pyramidStep, supplied by pyramidLaborerHooks), levels, mason waits, team waits, counted
+ *   blocks (library, caesareum, lighthouse), tomb deliveries and
  *   work-site steps run through hooks: pyramidStep, workSite, deliverToTomb, releaseSite, detachSlot, melee,
  *   corpseTick, arriveAtFarm, queuedForFerry, crossCountryAdvance, crossCountrySetup, roadWithin, leaveTile, roamTarget,
  *   findWork. Without a hook the walker goes idle, or the corpse is removed.
@@ -26,6 +27,9 @@ import { WalkerMotion } from "./cargoWalkers.js";
 import { SledWalkerType } from "./sledWalkers.js";
 import { LaborerImageGroup, walkerImageFacing } from "./walkerImages.js";
 import { deliverStone, monumentIsReady } from "./monuments.js";
+import { claimPyramidRampPart } from "./pyramidCrew.js";
+import { pyramidPartCount } from "./pyramidPlacement.js";
+import { pyramidSiteOf } from "./pyramidStoneSleds.js";
 
 /** Walker type id of the laborer (walker/WalkerTypeIds.h: Laborer). */
 export const LABORER_TYPE = SledWalkerType.laborer;
@@ -579,14 +583,101 @@ export function updateLaborer(state, walker) {
   walker.laborerCycle = (walker.laborerCycle + 1) % CYCLE_LENGTH;
   const home = state.buildings?.[walker.buildingId];
   if (!home || home.state !== BuildingState.InUse) {
+    releasePyramidPart(state, walker);
     walker.state = WalkerState.Dead;
     return;
   }
-  const hooks = state.laborerHooks ?? {};
+  const hooks = { ...pyramidLaborerHooks, ...(state.laborerHooks ?? {}) };
   runAction(state, walker, home, hooks);
-  if (walker.state === WalkerState.Dead) home.assignedWalkerCount = (home.assignedWalkerCount ?? 0) - 1;
+  if (walker.state === WalkerState.Dead) {
+    releasePyramidPart(state, walker);
+    home.assignedWalkerCount = (home.assignedWalkerCount ?? 0) - 1;
+  }
   refreshImage(state, walker);
 }
+
+/**
+ * Pyramid claim options of a laborer's ramp search (claimPyramidRampPart): the monument style and part counts.
+ * @param {{pyramidStyle?: number}} state city state with the monument style
+ * @returns {{style: number, partCountOf: (sizeVariant: number) => number}} claim options
+ */
+function rampClaimOptions(state) {
+  const style = state.pyramidStyle ?? 0;
+  return { style, partCountOf: (sizeVariant) => pyramidPartCount(style, sizeVariant) };
+}
+
+/**
+ * Gives up the pyramid part a laborer claimed. Only a claim held by this walker is cleared.
+ * @param {{buildings?: Array<Object>}} state city state with buildings
+ * @param {{id: number, targetBuildingId: number}} walker laborer walker record (targetBuildingId names the part)
+ * @returns {void}
+ */
+function releasePyramidPart(state, walker) {
+  const part = state.buildings?.[walker.targetBuildingId];
+  if (part && part.pyramidWorkerId === walker.id) part.pyramidWorkerId = 0;
+  walker.targetBuildingId = 0;
+}
+
+/**
+ * Pyramid find-work hook (native LaborerFindPyramidRampJob): claims the first free ramp part of a pyramid that still
+ * needs blocks and sends the laborer up that ramp carrying one load. When no ramp part is free the laborer takes the
+ * monument search (findLaborerWork).
+ * @param {Object} state city state with buildings and monumentSites
+ * @param {Object} walker laborer walker record
+ * @returns {void}
+ */
+function findPyramidRampWork(state, walker) {
+  const partId = claimPyramidRampPart(state.buildings ?? [], walker.id, rampClaimOptions(state));
+  if (partId === 0) {
+    findLaborerWork(state, walker);
+    return;
+  }
+  const part = state.buildings[partId];
+  walker.targetBuildingId = partId;
+  walker.entertainmentBuildingId = partId - part.subtype;
+  walker.leadingWalkerId = 0;
+  walker.waitTicks = 0;
+  walker.roamLength = 0;
+  walker.actionState = LaborerAction.onPyramidRamp;
+  setRoute(walker, roadTileOf(part));
+}
+
+/**
+ * Pyramid step hook: a laborer on its ramp walks up to its claimed part; on arrival it delivers its load to the
+ * pyramid site and rests. Any other pyramid action, or a failed route, gives the part up and the laborer goes idle.
+ * @param {Object} state city state with buildings and monumentSites
+ * @param {Object} walker laborer walker record
+ * @returns {void}
+ */
+function pyramidRampStep(state, walker) {
+  if (walker.actionState !== LaborerAction.onPyramidRamp) {
+    releasePyramidPart(state, walker);
+    walker.actionState = LaborerAction.idle;
+    return;
+  }
+  const direction = moveAlongRoute(state, walker);
+  if (direction === WalkerDirection.arrived) {
+    const site = pyramidSiteOf(state, walker.entertainmentBuildingId);
+    if (site) deliverStone(site, LOAD_AMOUNT);
+    releasePyramidPart(state, walker);
+    walker.actionState = LaborerAction.resting;
+    walker.waitTicks = 0;
+  } else if (direction === WalkerDirection.reroute || direction === WalkerDirection.lost) {
+    releasePyramidPart(state, walker);
+    walker.actionState = LaborerAction.idle;
+  }
+}
+
+/**
+ * Pyramid hooks of a laborer (state.laborerHooks overrides them): the ramp find-work and the ramp step. Other hooks
+ * keep their defaults in runAction.
+ * @type {Readonly<{findWork: Function, pyramidStep: Function, releaseSite: Function}>}
+ */
+export const pyramidLaborerHooks = Object.freeze({
+  findWork: findPyramidRampWork,
+  pyramidStep: pyramidRampStep,
+  releaseSite: releasePyramidPart,
+});
 
 /**
  * Laborer update per walker type id, for registerWalkerUpdate in walkers.js.

@@ -1,23 +1,27 @@
 /**
  * Player warships and transport ships (native WalkerWarshipActionLive, WalkerTransportShipActionLive, WarshipPatrolLive,
- * WarshipHelpersLive, TransportUnloadLive, NavalWalkersLive.c). Both kinds sail the water grid through shipRouting.js and
- * are registered with registerWalkerUpdate for type 78 (warship) and type 77 (transport ship).
- * Warships claim their shipwright's wharf after the wait, patrol or hunt enemy ships in range, and fire javelins in
- * volleys (createProjectile, the naval volley of RangedAttackLive.c). Transport ships wait at their building, sail to a
- * dock and unload their passengers on the road beside a building (unloadTransportPassengers).
- * Gaps (not ported, see the report of the change): the slot and route links (WalkerDetachSlotLink, routes), the dock
- * queue and the order rank of WarshipReturnToDockLive, the legion boarding and landing of transports, the flood check,
- * the swept sprite groups, the boat speed table and the sink timing of the native sink hook (approximated here).
- * Native image groups for the warship are ImageGroupWarshipSail/Sink/Idle (walkerImages.js ShipImageGroup).
+ * WarshipHelpersLive, TransportUnloadLive, NavalWalkersLive.c, the host bindings in WindowsSimulation.c BindShips). Both
+ * kinds sail the water grid through shipRouting.js at the native boat cadence (boatSpeed.js, WalkerUpdateBoatSpeed, and
+ * the speed schedule of walkers.js) and are registered for type 78 (warship) and type 77 (transport ship).
+ * Warships claim their wharf after the wait, patrol or hunt enemy ships in range, and fire javelins in volleys. Transport
+ * ships wait at their building, sail to a dock and unload their passengers on the road beside a building.
+ * Image groups: the warship draws the carpenter walk, corpse and work groups, as the native host binds them; the transport
+ * ship draws its own groups and the swept groups where a sweep has passed (shipHooks.swept).
+ * The legion boarding, landing and drowning of the transports live in shipLegion.js. Not ported yet: the slot links and
+ * the dock queue (the ship is docked on arrival; no dockOrderRank or enqueue), the ram and escape choices of the attack
+ * and evade actions (BoatEvade, BoatMoveToDock), the flood check and the passenger train followers of the unload.
  */
-import { WalkerDirection, generalDirection, registerWalkerUpdate } from "./walkers.js";
+import { WalkerDirection, DIRECTION_COUNT, PROGRESS_PER_TILE, PROGRESS_MOVE_TILE, generalDirection,
+  registerWalkerUpdate, speedScheduleStep } from "./walkers.js";
 import { WalkerState, BuildingState } from "./cityState.js";
 import { scaleValueToPercent, PERCENTAGE_SCALE_OK } from "./percentage.js";
-import { stepShipOnWater, createShipHooks, dockWaterPoint } from "./shipRouting.js";
+import { peekShipStep, enterShipCell, detachShipRoute, createShipHooks, dockWaterPoint } from "./shipRouting.js";
 import { waterTileNextTo, roadAccessTile } from "./ferryLanding.js";
 import { createProjectile, ProjectileType } from "./military/projectiles.js";
 import { ShipImageGroup } from "./walkerImages.js";
+import { boatSpeedTick } from "./boatSpeed.js";
 import { gridIndex } from "../render/cityGeometry.js";
+import { legionReady, boardLegion, landLegion, drownLegion } from "./shipLegion.js";
 
 /** Walker type ids of the player ships (WalkerTypeIds.h). */
 export const WARSHIP_TYPE = 78;
@@ -56,16 +60,16 @@ const WRECK_FRAMES = 22;
 const VOLLEY_TICKS = 100;
 const FACE_TICKS = 20;
 const PATROL_RADIUS = 10;
-const HUNT_SEARCH_RANGE = 228;
 const PATROL_RANGE_BONUS = 10;
+const HUNT_SEARCH_RANGE = 228;
+const FACE_ENEMY_RANGE = 5;
 const ANIMATION_STEPS = 3;
-const DIRECTION_COUNT = 8;
 const MISSILE_IMAGE_LIMIT = 100;
 const DOCKED_MOVEMENT_PHASE = 2;
 const TILE_SUBDIVISION = 15;
-
-/** Movement phase of a warship that holds its position (WalkerMotionIds.h, WarshipHolding). */
-const WARSHIP_HOLDING_PHASE = 2;
+const BYTE_MASK = 255;
+/** Speed mode used for a ship whose type row is missing: the fastest pace of the speed schedule. */
+const FALLBACK_SPEED_MODE = 18;
 
 /**
  * Chebyshev distance between two tiles (native WalkerChebyshevDistance).
@@ -94,7 +98,7 @@ export function findWarshipEnemy(state, walker, range) {
   let bestDistance = range;
   for (let id = 1; id < state.walkers.length; id += 1) {
     const other = state.walkers[id];
-    if (other.state !== WalkerState.Alive || other.actionState === WarshipAction.dying) continue;
+    if (!other || other.state !== WalkerState.Alive || other.actionState === WarshipAction.dying) continue;
     const distance = chebyshev(walker.x, walker.y, other.x, other.y);
     let score;
     switch (other.type) {
@@ -122,16 +126,88 @@ export function findWarshipEnemy(state, walker, range) {
 }
 
 /**
- * Steps a ship one water tile towards its destination and keeps its last facing (native ShipMoved).
- * @param {Object} state city state with grids
- * @param {Object} walker the ship, updated in place
- * @returns {number} the WalkerDirection of the step: a facing 0 to 7, arrived or lost
+ * Tells whether a ship lies at its berth: its building names it as the docked boat (native ShipIsDocked).
+ * @param {Object} state city state with buildings
+ * @param {Object} walker the ship
+ * @returns {boolean} true when the ship's building has the ship as its boat walker
  */
-function moveShip(state, walker) {
-  const direction = stepShipOnWater(state, walker);
-  walker.direction = direction;
-  if (direction < DIRECTION_COUNT) walker.previousDirection = direction;
-  return direction;
+function shipIsDocked(state, walker) {
+  return walker.buildingId !== 0 && state.buildings[walker.buildingId]?.boatWalkerId === walker.id;
+}
+
+/**
+ * The map exit of the ships. Native BindShips reads the scenario river entry for the ship exit point, so the entry tile
+ * of the city is used; a missing entry (-1, -1 or absent) gives no exit.
+ * @param {Object} state city state with city.riverEntryX and city.riverEntryY
+ * @returns {{x: number, y: number}|null} the exit tile, or null when the map has none
+ */
+function shipExitPoint(state) {
+  const x = state.city?.riverEntryX;
+  const y = state.city?.riverEntryY;
+  if (x === undefined || y === undefined || (x === -1 && y === -1)) return null;
+  return { x, y };
+}
+
+/**
+ * Advances a ship by progress steps (native WalkerRouteTicksLive). Each step adds one progress unit. At the end of a tile
+ * the ship chooses its facing (a route end stops it); at the middle of the tile it enters the next water tile.
+ * @param {Object} state city state with the terrain grid and gridStart
+ * @param {Object} walker ship walker record, updated in place
+ * @param {number} ticks progress steps to take
+ * @returns {number} the walker's direction after the steps
+ */
+function advanceShip(state, walker, ticks) {
+  for (let step = 0; step < ticks; step += 1) {
+    walker.progressOnTile = (walker.progressOnTile ?? 0) + 1;
+    if (walker.progressOnTile >= PROGRESS_PER_TILE) {
+      walker.progressOnTile = PROGRESS_PER_TILE;
+      const choice = peekShipStep(state, walker);
+      walker.direction = choice.facing;
+      if (choice.facing >= DIRECTION_COUNT) break;
+      walker.previousDirection = choice.facing;
+      walker.progressOnTile = 0;
+    }
+    if (walker.progressOnTile === PROGRESS_MOVE_TILE) {
+      const next = peekShipStep(state, walker);
+      if (next.cell >= 0) enterShipCell(state, walker, next.cell);
+      if (walker.x === walker.destinationX && walker.y === walker.destinationY) walker.direction = WalkerDirection.arrived;
+    }
+  }
+  return walker.direction;
+}
+
+/**
+ * Moves a ship at the boat cadence (native NavalMoveShip, WalkerUpdateBoatSpeed): the pace of boatSpeed.js gives the
+ * speed mode of this tick, and the speed schedule turns the mode into progress steps.
+ * @param {Object} state city state with walkerTypes and the terrain grid
+ * @param {Object} walker ship walker record, updated in place
+ * @param {boolean} timed true for the timed fast run (native cautious move, used for attacks)
+ * @returns {number} the walker's direction after the move
+ */
+function moveShip(state, walker, timed) {
+  if (walker.x === walker.destinationX && walker.y === walker.destinationY && walker.direction === WalkerDirection.arrived) {
+    return WalkerDirection.arrived;
+  }
+  const model = state.walkerTypes?.[walker.type];
+  const mode = model ? boatSpeedTick(walker, model, timed) : FALLBACK_SPEED_MODE;
+  walker.speedPhase = walker.speedPhase ?? 0;
+  speedScheduleStep(walker, mode, (w, ticks) => advanceShip(state, w, ticks));
+  return walker.direction;
+}
+
+/**
+ * Moves a ship at the type's own speed (native moveTicks with the type speed, the sail of a transport, the leave and the
+ * return of a warship).
+ * @param {Object} state city state with walkerTypes and the terrain grid
+ * @param {Object} walker ship walker record, updated in place
+ * @returns {number} the walker's direction after the move
+ */
+function moveAtTypeSpeed(state, walker) {
+  const model = state.walkerTypes?.[walker.type];
+  const mode = model?.speed ?? FALLBACK_SPEED_MODE;
+  walker.speedPhase = walker.speedPhase ?? 0;
+  speedScheduleStep(walker, mode, (w, ticks) => advanceShip(state, w, ticks));
+  return walker.direction;
 }
 
 /**
@@ -184,11 +260,12 @@ function assignDock(state, walker, returnAction) {
   walker.destinationX = point.x;
   walker.destinationY = point.y;
   walker.actionState = returnAction;
+  detachShipRoute(walker);
 }
 
 /**
  * Claims the wharf of a warship after its wait and sails it to the water tile beside the wharf (native
- * WarshipWaitAtWharfLive).
+ * WarshipWaitAtWharfLive). The route is dropped so that the ship routes to the new destination.
  * @param {Object} state city state
  * @param {Object} walker the warship, updated in place
  * @returns {boolean} false while the ship keeps waiting
@@ -208,6 +285,7 @@ function waitAtWharf(state, walker) {
     walker.destinationX = tile.x;
     walker.destinationY = tile.y;
   }
+  detachShipRoute(walker);
   return true;
 }
 
@@ -224,33 +302,34 @@ function fireAndAdvance(state, walker, target) {
   if (walker.attackImageOffset === 1) {
     createProjectile(state, walker.id, walker.x, walker.y, target.x, target.y, ProjectileType.javelin);
   }
-  walker.attackImageOffset = ((walker.attackImageOffset ?? 0) + 1) & 255;
+  walker.attackImageOffset = ((walker.attackImageOffset ?? 0) + 1) & BYTE_MASK;
   if (walker.attackImageOffset > MISSILE_IMAGE_LIMIT) walker.attackImageOffset = 0;
 }
 
 /**
  * Runs the volley timer of a warship and fires at the nearest enemy in range (native WarshipFireAtEnemyLive): the timer
- * waits for the fire delay, then the first tick of a found enemy launches a javelin and the volley runs out.
+ * waits for the fire delay, then a found enemy starts a volley whose first tick launches a javelin.
  * @param {Object} state city state
  * @param {Object} walker the warship, updated in place
  * @returns {void}
  */
 function fireAtEnemy(state, walker) {
   const properties = state.walkerTypes?.[walker.type] ?? {};
-  walker.attackTimer = ((walker.attackTimer ?? 0) + 1) & 255;
+  walker.attackTimer = ((walker.attackTimer ?? 0) + 1) & BYTE_MASK;
   if (walker.attackTimer > (properties.missileDelay ?? 0)) {
     walker.attackTimer = 0;
     const enemy = findWarshipEnemy(state, walker, properties.missileRange ?? 0);
     walker.combatDelay = enemy ? 1 : 0;
     if (enemy) createProjectile(state, walker.id, walker.x, walker.y, enemy.x, enemy.y, ProjectileType.javelin);
   }
-  if (walker.combatDelay === 0 || walker.combatDelay === undefined) return;
-  walker.combatDelay = (walker.combatDelay + 1) & 255;
+  if (!walker.combatDelay) return;
+  walker.combatDelay = (walker.combatDelay + 1) & BYTE_MASK;
   if (walker.combatDelay > VOLLEY_TICKS) walker.combatDelay = 0;
 }
 
 /**
- * Turns a warship towards the nearest enemy in missile range every few ticks (native WarshipFaceEnemyLive).
+ * Turns a warship towards the nearest ship within five tiles every twenty ticks, unless it rests (native
+ * WarshipFaceEnemyLive). Without an enemy the facing follows the map's first walker, as the native does.
  * @param {Object} state city state
  * @param {Object} walker the warship, updated in place
  * @returns {void}
@@ -260,90 +339,61 @@ function faceEnemy(state, walker) {
   if (walker.waitTicks < FACE_TICKS) return;
   walker.waitTicks = 0;
   if (walker.movementPhase === DOCKED_MOVEMENT_PHASE) return;
-  const enemy = findWarshipEnemy(state, walker, state.walkerTypes?.[walker.type]?.missileRange ?? 0);
-  if (enemy) walker.previousDirection = generalDirection(walker.x, walker.y, enemy.x, enemy.y);
+  const enemy = findWarshipEnemy(state, walker, FACE_ENEMY_RANGE);
+  const target = enemy ? state.walkers[enemy.id] : state.walkers[0];
+  if (target) walker.previousDirection = generalDirection(walker.x, walker.y, target.x, target.y);
 }
 
 /**
- * Patrols or hunts for a warship (native WarshipPatrolLive): the attack mode fires at its target while it closes in, the
- * intercept mode returns to the patrol point after the strike, and the patrol mode picks up enemies near the patrol point.
+ * Sails a warship to its destination (native WarshipSailToDestination). On arrival a ship that lies at its berth starts
+ * to patrol from that tile; a blocked or lost route is dropped.
  * @param {Object} state city state
  * @param {Object} walker the warship, updated in place
- * @returns {boolean} true when the ship should be moved by the caller (native moveShip at the end)
+ * @returns {boolean} true while the ship is moving
  */
-function patrolWarship(state, walker) {
-  const properties = state.walkerTypes?.[walker.type] ?? {};
-  const missileRange = properties.missileRange ?? 0;
-  const missileDelay = properties.missileDelay ?? 0;
-  switch (walker.shipOrder) {
-    case PatrolOrder.attack: {
-      const targetId = walker.targetWalkerId ?? 0;
-      if (walker.actionState !== WarshipAction.hunting) walker.shipOrder = PatrolOrder.patrol;
-      const target = state.walkers[targetId];
-      let shoot = 0;
-      if (chebyshev(walker.x, walker.y, target.x, target.y) < missileRange) {
-        walker.attackTimer = ((walker.attackTimer ?? 0) + 1) & 255;
-        if (walker.attackTimer > missileDelay) {
-          walker.attackTimer = 0;
-          shoot = targetId !== 0 ? 1 : 0;
-        }
-      }
-      walker.attackImageOffset = shoot;
-      fireAndAdvance(state, walker, target);
-      moveShip(state, walker);
-      if (walker.direction === WalkerDirection.arrived) walker.shipOrder = PatrolOrder.seek;
-      return false;
-    }
-    case PatrolOrder.seek: {
-      if (walker.actionState !== WarshipAction.hunting) walker.shipOrder = PatrolOrder.patrol;
-      const enemy = findWarshipEnemy(state, walker, HUNT_SEARCH_RANGE);
-      if (enemy) {
-        walker.shipOrder = PatrolOrder.attack;
-        walker.direction = walker.previousDirection;
-        walker.destinationX = enemy.x;
-        walker.destinationY = enemy.y;
-        walker.targetWalkerId = enemy.id;
-        return false;
-      }
-      break;
-    }
-    case PatrolOrder.intercept: {
-      if (walker.actionState !== WarshipAction.patrolling) walker.shipOrder = PatrolOrder.seek;
-      if (chebyshev(walker.x, walker.y, walker.savedSourceX, walker.savedSourceY) < PATROL_RADIUS) {
-        const targetId = walker.targetWalkerId ?? 0;
-        const target = state.walkers[targetId];
-        if (chebyshev(walker.x, walker.y, target.x, target.y) < missileRange) {
-          walker.attackTimer = ((walker.attackTimer ?? 0) + 1) & 255;
-          if (walker.attackTimer > missileDelay) {
-            walker.attackTimer = 0;
-            walker.attackImageOffset = targetId !== 0 ? 1 : 0;
-          }
-          fireAndAdvance(state, walker, target);
-          moveShip(state, walker);
-          if (walker.direction !== WalkerDirection.arrived) return false;
-        }
-      }
-      resumePatrol(walker);
-      return false;
-    }
-    case PatrolOrder.patrol: {
-      const enemy = findWarshipEnemy(state, walker, missileRange + PATROL_RANGE_BONUS);
-      if (walker.actionState !== WarshipAction.patrolling) walker.shipOrder = PatrolOrder.seek;
-      if (enemy && chebyshev(walker.savedSourceX, walker.savedSourceY, enemy.x, enemy.y) < PATROL_RADIUS) {
-        walker.shipOrder = PatrolOrder.intercept;
-        walker.targetWalkerId = enemy.id;
-        walker.direction = walker.previousDirection;
-        walker.destinationX = enemy.x;
-        walker.destinationY = enemy.y;
-        return false;
-      }
-      break;
-    }
-    default:
-      return false;
+function sailToDestination(state, walker) {
+  if (walker.x === walker.destinationX && walker.y === walker.destinationY) {
+    walker.direction = WalkerDirection.arrived;
+  } else {
+    moveShip(state, walker, false);
   }
-  moveShip(state, walker);
+  if (walker.direction === WalkerDirection.reroute || walker.direction === WalkerDirection.lost) {
+    detachShipRoute(walker);
+    return true;
+  }
+  if (walker.direction !== WalkerDirection.arrived) return true;
+  if (walker.actionState !== WarshipAction.holdingPosition && walker.actionState !== WarshipAction.hunting &&
+      walker.actionState !== WarshipAction.returningToDock && shipIsDocked(state, walker)) {
+    walker.actionState = WarshipAction.patrolling;
+    walker.shipOrder = PatrolOrder.patrol;
+    walker.savedSourceX = walker.x;
+    walker.savedSourceY = walker.y;
+  }
+  return false;
+}
+
+/**
+ * Moves a warship to attack at the timed boat cadence (native WarshipMoveToAttack without the ram). A route that is
+ * blocked or lost is dropped.
+ * @param {Object} state city state
+ * @param {Object} walker the warship, updated in place
+ * @returns {boolean} true while the ship is moving
+ */
+function moveToAttack(state, walker) {
+  moveShip(state, walker, true);
+  if (walker.direction === WalkerDirection.arrived) return false;
+  if (walker.direction === WalkerDirection.reroute || walker.direction === WalkerDirection.lost) detachShipRoute(walker);
   return true;
+}
+
+/**
+ * Returns the target walker of a patrol order: the walker with the target id, or the ship itself when it has none.
+ * @param {Object} state city state with walkers
+ * @param {Object} walker the warship
+ * @returns {Object} the target walker record
+ */
+function targetOf(state, walker) {
+  return state.walkers[walker.targetWalkerId ?? 0] ?? walker;
 }
 
 /**
@@ -355,6 +405,95 @@ function resumePatrol(walker) {
   walker.shipOrder = PatrolOrder.patrol;
   walker.destinationX = walker.savedSourceX;
   walker.destinationY = walker.savedSourceY;
+  detachShipRoute(walker);
+}
+
+/**
+ * Patrols or hunts for a warship (native WarshipPatrolLive): the attack mode fires at its target while it closes in, the
+ * intercept mode strikes and returns to the patrol point, and the patrol mode picks up enemies near the patrol point.
+ * @param {Object} state city state
+ * @param {Object} walker the warship, updated in place
+ * @returns {boolean} true while the ship is moving
+ */
+function patrolWarship(state, walker) {
+  const properties = state.walkerTypes?.[walker.type] ?? {};
+  const missileRange = properties.missileRange ?? 0;
+  const missileDelay = properties.missileDelay ?? 0;
+  switch (walker.shipOrder) {
+    case PatrolOrder.attack: {
+      if (walker.actionState !== WarshipAction.hunting) walker.shipOrder = PatrolOrder.patrol;
+      const target = targetOf(state, walker);
+      let shoot = 0;
+      if (chebyshev(walker.x, walker.y, target.x, target.y) < missileRange) {
+        walker.attackTimer = ((walker.attackTimer ?? 0) + 1) & BYTE_MASK;
+        if (walker.attackTimer > missileDelay) {
+          walker.attackTimer = 0;
+          shoot = (walker.targetWalkerId ?? 0) !== 0 ? 1 : 0;
+        }
+      }
+      walker.attackImageOffset = shoot;
+      fireAndAdvance(state, walker, target);
+      const moving = moveToAttack(state, walker);
+      if (walker.direction === WalkerDirection.arrived) {
+        walker.shipOrder = PatrolOrder.seek;
+        detachShipRoute(walker);
+      }
+      return moving;
+    }
+    case PatrolOrder.seek: {
+      if (walker.actionState !== WarshipAction.hunting) walker.shipOrder = PatrolOrder.patrol;
+      const enemy = findWarshipEnemy(state, walker, HUNT_SEARCH_RANGE);
+      if (enemy) {
+        walker.shipOrder = PatrolOrder.attack;
+        walker.direction = walker.previousDirection;
+        walker.destinationX = enemy.x;
+        walker.destinationY = enemy.y;
+        walker.targetWalkerId = enemy.id;
+        detachShipRoute(walker);
+        return true;
+      }
+      break;
+    }
+    case PatrolOrder.intercept: {
+      if (walker.actionState !== WarshipAction.patrolling) walker.shipOrder = PatrolOrder.seek;
+      if (chebyshev(walker.x, walker.y, walker.savedSourceX, walker.savedSourceY) < PATROL_RADIUS) {
+        const target = targetOf(state, walker);
+        let moving = true;
+        if (chebyshev(walker.x, walker.y, target.x, target.y) < missileRange) {
+          walker.attackTimer = ((walker.attackTimer ?? 0) + 1) & BYTE_MASK;
+          if (walker.attackTimer > missileDelay) {
+            walker.attackTimer = 0;
+            walker.attackImageOffset = (walker.targetWalkerId ?? 0) !== 0 ? 1 : 0;
+          }
+          fireAndAdvance(state, walker, target);
+          moving = moveToAttack(state, walker);
+          if (walker.direction !== WalkerDirection.arrived) return moving;
+        }
+        resumePatrol(walker);
+        return moving;
+      }
+      resumePatrol(walker);
+      return true;
+    }
+    case PatrolOrder.patrol: {
+      const enemy = findWarshipEnemy(state, walker, missileRange + PATROL_RANGE_BONUS);
+      if (walker.actionState !== WarshipAction.patrolling) walker.shipOrder = PatrolOrder.seek;
+      if (enemy && chebyshev(walker.savedSourceX, walker.savedSourceY, enemy.x, enemy.y) < PATROL_RADIUS) {
+        walker.shipOrder = PatrolOrder.intercept;
+        walker.targetWalkerId = enemy.id;
+        walker.direction = walker.previousDirection;
+        walker.destinationX = enemy.x;
+        walker.destinationY = enemy.y;
+        detachShipRoute(walker);
+        return true;
+      }
+      break;
+    }
+    default:
+      return true;
+  }
+  moveShip(state, walker, false);
+  return walker.direction !== WalkerDirection.arrived;
 }
 
 /**
@@ -376,7 +515,7 @@ function shipImage(state, walker, moving) {
       const frame = Math.min(walker.waitTicks - SINK_FRAMES, WRECK_FRAMES);
       walker.imageId = groups[ShipImageGroup.sinkingShip] + frame;
     }
-  } else if (moving && walker.movementPhase !== WARSHIP_HOLDING_PHASE) {
+  } else if (moving && walker.movementPhase !== DOCKED_MOVEMENT_PHASE) {
     walker.imageId = groups[ShipImageGroup.warshipSail] + Math.trunc(walker.animationFrame / ANIMATION_STEPS) * DIRECTION_COUNT + direction;
   } else {
     walker.imageId = groups[ShipImageGroup.warshipIdle] + direction;
@@ -395,21 +534,23 @@ function shipImage(state, walker, moving) {
  */
 export function updateWarship(state, walker) {
   let moving = true;
-  walker.isBoat = 1;
-  walker.cartImageId = 0;
   if (walker.requestEventId >= 0) {
     if (walker.actionState === WarshipAction.left) {
       walker.isGhost = 1;
       return;
     }
     if (walker.actionState !== WarshipAction.leaving) {
+      detachShipRoute(walker);
       walker.roamLength = 0;
       walker.progressOnTile = 0;
       walker.actionState = WarshipAction.leaving;
     }
   }
+  if (state.city) state.city.soldiers = (state.city.soldiers ?? 0) + 1;
   if (walker.buildingId) markBerth(state, walker);
+  walker.isBoat = 1;
   walker.isGhost = 0;
+  walker.cartImageId = 0;
   walker.animationFrame = ((walker.animationFrame ?? 0) + 1) % SHIP_FRAMES;
   if (!walker.buildingId || state.buildings[walker.buildingId]?.state !== BuildingState.InUse) sinkShip(walker);
   if (walker.hitPoints <= 0) sinkShip(walker);
@@ -431,7 +572,7 @@ export function updateWarship(state, walker) {
       break;
     case WarshipAction.movingToAttack:
     case WarshipAction.attackingShip:
-      moving = moveShip(state, walker) !== WalkerDirection.arrived;
+      moving = moveToAttack(state, walker);
       fireAtEnemy(state, walker);
       break;
     case WarshipAction.hunting:
@@ -440,10 +581,13 @@ export function updateWarship(state, walker) {
       break;
     case WarshipAction.sailing:
     case WarshipAction.evading:
-    case WarshipAction.holdingPosition:
-      sailTowards(state, walker);
+      moving = sailToDestination(state, walker);
       fireAtEnemy(state, walker);
-      if (walker.actionState === WarshipAction.holdingPosition) faceEnemy(state, walker);
+      break;
+    case WarshipAction.holdingPosition:
+      moving = sailToDestination(state, walker);
+      fireAtEnemy(state, walker);
+      faceEnemy(state, walker);
       break;
     case WarshipAction.returningToDock:
       moving = returnToDock(state, walker);
@@ -452,7 +596,7 @@ export function updateWarship(state, walker) {
       moving = false;
       break;
     case WarshipAction.leaving:
-      moving = leaveMap(state, walker);
+      leaveMap(state, walker);
       break;
     case WarshipAction.left:
       walker.isGhost = 1;
@@ -461,7 +605,9 @@ export function updateWarship(state, walker) {
     case WarshipAction.returning:
       walker.isGhost = 0;
       walker.waitTicks = 0;
-      if (moveShip(state, walker) === WalkerDirection.arrived) walker.actionState = WarshipAction.waitingAtWharf;
+      if (moveAtTypeSpeed(state, walker) !== WalkerDirection.arrived) break;
+      if (moveAtTypeSpeed(state, walker) === WalkerDirection.arrived) walker.actionState = WarshipAction.waitingAtWharf;
+      else routeEnd(walker);
       break;
     default:
       sinkShip(walker);
@@ -471,93 +617,105 @@ export function updateWarship(state, walker) {
 }
 
 /**
- * Sails a ship one step towards its destination and records the arrival (the sail action of the native warship).
- * @param {Object} state city state
+ * Drops the route of a ship that is blocked, or sinks it when its route is lost (native WarshipRouteEnd).
  * @param {Object} walker the ship, updated in place
  * @returns {void}
  */
-function sailTowards(state, walker) {
-  const direction = moveShip(state, walker);
-  if (direction === WalkerDirection.arrived && walker.actionState === WarshipAction.sailing) {
-    walker.actionState = WarshipAction.waitingAtWharf;
-  }
+function routeEnd(walker) {
+  if (walker.direction === WalkerDirection.reroute) detachShipRoute(walker);
+  else if (walker.direction === WalkerDirection.lost) sinkShip(walker);
 }
 
 /**
- * Sails a warship back to its dock; the ship docks on arrival, and a blocked or lost route ends the trip.
+ * Sails a warship back to its dock (native WarshipReturnToDockLive). The ship is docked on arrival (the dock queue is not
+ * ported); a blocked route is dropped and a lost route turns the ship into a corpse.
  * @param {Object} state city state
  * @param {Object} walker the warship, updated in place
  * @returns {boolean} true while the ship is moving
  */
 function returnToDock(state, walker) {
-  const direction = moveShip(state, walker);
-  if (direction === WalkerDirection.arrived) {
+  moveShip(state, walker, false);
+  if (walker.direction === WalkerDirection.arrived) {
     walker.waitTicks = 0;
     walker.actionState = WarshipAction.docked;
     return false;
   }
-  if (direction === WalkerDirection.lost) sinkShip(walker);
+  if (walker.direction === WalkerDirection.reroute) detachShipRoute(walker);
+  else if (walker.direction === WalkerDirection.lost) walker.actionState = WarshipAction.dying;
   return true;
 }
 
 /**
- * Sails a leaving ship to the map exit and turns it into a ghost there (native Leaving branch). A map without an exit
- * point leaves the ship where it is.
- * @param {Object} state city state with an optional exitPoint
+ * Sails a leaving warship to the map exit and turns it into a ghost there (native WarshipActionLeaving). A map without an
+ * exit point leaves the ship where it is.
+ * @param {Object} state city state with the ship exit
  * @param {Object} walker the ship, updated in place
- * @returns {boolean} true while the ship is moving
+ * @returns {void}
  */
 function leaveMap(state, walker) {
-  const exit = state.exitPoint;
+  const exit = shipExitPoint(state);
   if (exit) {
     walker.destinationX = exit.x;
     walker.destinationY = exit.y;
   }
-  const direction = moveShip(state, walker);
-  if (direction === WalkerDirection.arrived) walker.actionState = WarshipAction.left;
-  else if (direction === WalkerDirection.lost) sinkShip(walker);
-  return direction !== WalkerDirection.arrived;
+  if (moveAtTypeSpeed(state, walker) === WalkerDirection.arrived) {
+    walker.actionState = WarshipAction.left;
+    detachShipRoute(walker);
+  } else {
+    routeEnd(walker);
+  }
 }
 
 /**
  * Sends a transport ship out of the map, or sinks it when its route is lost (native ShipToExit).
- * @param {Object} state city state with an optional exitPoint
+ * @param {Object} state city state with the ship exit
  * @param {Object} walker the transport ship, updated in place
  * @returns {void}
  */
 function shipToExit(state, walker) {
-  const exit = state.exitPoint;
+  const exit = shipExitPoint(state);
   if (exit) {
     walker.destinationX = exit.x;
     walker.destinationY = exit.y;
   }
-  const direction = moveShip(state, walker);
-  if (direction === WalkerDirection.arrived) walker.actionState = TransportShipAction.left;
-  else if (direction === WalkerDirection.lost) walker.actionState = TransportShipAction.dying;
+  const direction = moveAtTypeSpeed(state, walker);
+  if (direction === WalkerDirection.arrived) {
+    walker.actionState = TransportShipAction.left;
+    detachShipRoute(walker);
+  } else if (direction === WalkerDirection.reroute) {
+    detachShipRoute(walker);
+  } else if (direction === WalkerDirection.lost) {
+    walker.actionState = TransportShipAction.dying;
+  }
 }
 
 /**
- * Sets the image of a transport ship from its facing and sprite groups (native ShipImage, unswept sprites).
- * @param {Object} state city state with imageGroupBases and orientation
+ * Sets the image of a transport ship from its facing and sprite groups (native ShipImage), with the swept groups when a
+ * sweep has passed the ship.
+ * @param {Object} state city state with imageGroupBases, orientation and shipHooks
  * @param {Object} walker the transport ship, updated in place
  * @param {boolean} moving true when the ship moved this tick
  * @returns {void}
  */
 function transportImage(state, walker, moving) {
   const groups = state.imageGroupBases ?? {};
+  const swept = state.shipHooks?.swept ? state.shipHooks.swept(state, walker.x, walker.y) : false;
   let direction = walker.direction >= DIRECTION_COUNT ? walker.previousDirection : walker.direction;
   direction -= state.orientation ?? 0;
   if (direction < 0) direction += DIRECTION_COUNT;
   if (walker.actionState === TransportShipAction.dying) {
     if (walker.waitTicks < SINK_FRAMES) {
-      walker.imageId = groups[ShipImageGroup.transportSink] + Math.trunc(walker.waitTicks / ANIMATION_STEPS) + Math.trunc(direction / DIRECTION_COUNT);
+      const sink = swept ? ShipImageGroup.transportSinkSwept : ShipImageGroup.transportSink;
+      walker.imageId = groups[sink] + Math.trunc(walker.waitTicks / ANIMATION_STEPS) + Math.trunc(direction / DIRECTION_COUNT);
     } else {
       walker.imageId = groups[ShipImageGroup.sinkingShip] + Math.min(walker.waitTicks - SINK_FRAMES, WRECK_FRAMES);
     }
   } else if (moving) {
-    walker.imageId = groups[ShipImageGroup.transportSail] + Math.trunc(walker.animationFrame / ANIMATION_STEPS) * DIRECTION_COUNT + direction;
+    const sail = swept ? ShipImageGroup.transportSailSwept : ShipImageGroup.transportSail;
+    walker.imageId = groups[sail] + Math.trunc(walker.animationFrame / ANIMATION_STEPS) * DIRECTION_COUNT + direction;
   } else {
-    walker.imageId = groups[ShipImageGroup.transportIdle] + direction;
+    const idle = swept ? ShipImageGroup.transportIdleSwept : ShipImageGroup.transportIdle;
+    walker.imageId = groups[idle] + direction;
   }
   if (state.selectedTransport === walker.id && state.selectedTransportActive) {
     walker.cartImageId = groups[ShipImageGroup.shipMarker] + Math.trunc((walker.animationFrame * DIRECTION_COUNT) / SHIP_FRAMES);
@@ -589,6 +747,7 @@ export function updateTransportShip(state, walker) {
   switch (walker.actionState) {
     case TransportShipAction.dying:
       dyingTick(walker);
+      drownLegion(state, walker);
       moving = false;
       break;
     case TransportShipAction.waitingAtBuilding:
@@ -600,25 +759,30 @@ export function updateTransportShip(state, walker) {
       moving = false;
       break;
     case TransportShipAction.moving:
+    case TransportShipAction.evading:
     case TransportShipAction.holdingPosition:
-      moving = moveShip(state, walker) !== WalkerDirection.arrived;
+      moving = moveShip(state, walker, false) !== WalkerDirection.arrived;
       break;
     case TransportShipAction.sailingToDock:
+      if (landingSail(state, walker)) moving = false;
+      break;
     case TransportShipAction.sailingToLegion:
+      if (sailToLegion(state, walker)) moving = false;
+      break;
     case TransportShipAction.sailingToLanding:
+      if (sailToLanding(state, walker)) moving = false;
+      break;
     case TransportShipAction.landing:
     case TransportShipAction.relanding:
-      if (moveShip(state, walker) === WalkerDirection.arrived) {
-        walker.actionState = TransportShipAction.docked;
-        moving = false;
-      }
+      walker.waitTicks = 0;
+      if (sailToLanding(state, walker)) moving = false;
       break;
     case TransportShipAction.docked:
       moving = false;
       break;
     case TransportShipAction.leaving:
       shipToExit(state, walker);
-      moving = walker.actionState === TransportShipAction.leaving;
+      moving = true;
       break;
     case TransportShipAction.left:
       walker.isGhost = 1;
@@ -632,8 +796,107 @@ export function updateTransportShip(state, walker) {
 }
 
 /**
+ * Sails a transport ship at its type speed to its dock or landing (native Sail, the sailing actions of the transport).
+ * The ship is docked on arrival, and a blocked route is dropped; the legion steps are not ported.
+ * @param {Object} state city state
+ * @param {Object} walker the transport ship, updated in place
+ * @returns {boolean} true when the ship arrived
+ */
+function landingSail(state, walker) {
+  const direction = moveAtTypeSpeed(state, walker);
+  if (direction === WalkerDirection.arrived) {
+    walker.waitTicks = 0;
+    walker.actionState = TransportShipAction.docked;
+    return true;
+  }
+  if (direction === WalkerDirection.reroute || direction === WalkerDirection.lost) detachShipRoute(walker);
+  return false;
+}
+
+/**
+ * Sails a transport ship to its legion and boards the legion once it is ready (native TransportSailToLegion). A legion
+ * that is ready at the ship takes the ship; a ship whose legion is taken by another ship sails on as sailingToLegion.
+ * @param {Object} state city state with formations and walkers
+ * @param {Object} walker the transport ship, updated in place
+ * @returns {boolean} true when the ship stops (arrived), false while it sails
+ */
+function sailToLegion(state, walker) {
+  const direction = moveAtTypeSpeed(state, walker);
+  if (direction === WalkerDirection.arrived) {
+    const formationId = legionReady(state, walker);
+    if (formationId !== 0 && formationId === walker.shipFormationId) {
+      const legion = state.formations[formationId];
+      if (legion.shipWalkerId === 0) {
+        walker.hasLegionAboard = 1;
+        legion.orderX = walker.x;
+        legion.orderY = walker.y;
+        boardLegion(state, formationId);
+        walker.actionState = TransportShipAction.moving;
+        legion.shipWalkerId = walker.id;
+        walker.waitTicks = 0;
+        return true;
+      }
+      walker.actionState = TransportShipAction.sailingToLegion;
+      walker.shipFormationId = 0;
+    }
+    walker.waitTicks = 0;
+    return true;
+  }
+  if (direction === WalkerDirection.reroute) {
+    detachShipRoute(walker);
+  } else if (direction === WalkerDirection.lost) {
+    detachShipRoute(walker);
+    walker.actionState = TransportShipAction.evading;
+  }
+  return false;
+}
+
+/**
+ * Sails a transport ship with a legion aboard to its landing point and lands the legion there (native
+ * TransportSailToLanding). The landing tile is the farthest land on the line from the landing order to the ship, then
+ * the nearest free land tile; both come from the optional shipHooks landFarthestOnLine(state, fromX, fromY, toX, toY)
+ * and nearestFreeLand(state, x, y), each returning {x, y}. Without the hooks the ship waits at the landing order.
+ * @param {Object} state city state with formations, walkers and shipHooks
+ * @param {Object} walker the transport ship, updated in place
+ * @returns {boolean} true when the ship stops (arrived), false while it sails
+ */
+function sailToLanding(state, walker) {
+  const direction = moveAtTypeSpeed(state, walker);
+  if (direction === WalkerDirection.arrived) {
+    const hooks = state.shipHooks ?? {};
+    if (walker.shipLandingX === 0 && walker.shipLandingY === 0) return true;
+    if (!hooks.landFarthestOnLine || !hooks.nearestFreeLand) return true;
+    const formationId = walker.shipFormationId;
+    const far = hooks.landFarthestOnLine(state, walker.shipLandingX, walker.shipLandingY, walker.x, walker.y);
+    const point = hooks.nearestFreeLand(state, far.x, far.y);
+    const legion = state.formations[formationId];
+    legion.orderX = point.x;
+    legion.orderY = point.y;
+    legion.x = point.x;
+    legion.y = point.y;
+    legion.shipWalkerId = 0;
+    landLegion(state, formationId, point.x, point.y);
+    walker.hasLegionAboard = 0;
+    walker.shipFormationId = 0;
+    hooks.legionMoveTo?.(state, walker.shipLandingX, walker.shipLandingY, formationId, 0);
+    walker.actionState = TransportShipAction.moving;
+    walker.shipLandingX = 0;
+    walker.shipLandingY = 0;
+    return true;
+  }
+  if (direction === WalkerDirection.reroute) {
+    detachShipRoute(walker);
+  } else if (direction === WalkerDirection.lost) {
+    detachShipRoute(walker);
+    walker.actionState = TransportShipAction.evading;
+  }
+  return false;
+}
+
+/**
  * Unloads the passengers of a transport ship onto the road beside a building (native TransportUnloadLive, passengers
- * only). Each passenger in the ship's group takes the road access tile and resumes its action before the wait.
+ * only). Each passenger in the ship's group takes the road access tile and resumes its action before the wait; the
+ * group's slots are cleared to -1 as the native does.
  * @param {Object} state city state with walkers, buildings, grids, gridStart and transportPassengers (group arrays)
  * @param {number} shipId walker id of the transport ship
  * @param {number} buildingId building that receives the passengers
@@ -647,9 +910,9 @@ export function unloadTransportPassengers(state, shipId, buildingId) {
   const access = roadAccessTile(state.grids, state, building.x, building.y, 2);
   for (let i = 0; i < list.length; i += 1) {
     const id = list[i];
-    list[i] = 0;
+    list[i] = -1;
     const passenger = state.walkers[id];
-    if (!id || !passenger || passenger.state !== WalkerState.Alive || passenger.actionState !== ONBOARD_ACTION) continue;
+    if (!id || id < 0 || !passenger || passenger.state !== WalkerState.Alive || passenger.actionState !== ONBOARD_ACTION) continue;
     if (access) {
       passenger.x = access.x;
       passenger.y = access.y;
