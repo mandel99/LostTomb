@@ -11,7 +11,6 @@
  */
 import { el, render } from "../dom.js";
 import { applyUiTextures, trackUiScale } from "../uiTextures.js";
-import { preloadInterface } from "../preload.js";
 import {
   runStartup,
   locateRuntimeImage,
@@ -86,8 +85,6 @@ export const loadingScreen = {
       for (const url of urls.values()) URL.revokeObjectURL(url);
       urls.clear();
     }
-    // Menu pictures are prepared in the background while the intro and logo are shown.
-    void preloadInterface(context);
     // WindowsStartupHostFinishLoading clears the window to black before the intro.
     render(root);
     await context.screens.show("logo");

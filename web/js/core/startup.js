@@ -13,6 +13,7 @@ import { parseMusic } from "../assets/musicFile.js";
 import { decodeText } from "../assets/binaryReader.js";
 import { playableVideoPath } from "../assets/media.js";
 import { loadGameData } from "./gameData.js";
+import { preloadInterface } from "../ui/preload.js";
 
 /** Sprite libraries loaded at boot, in native order; each library's image ids follow the previous one's. */
 export const SPRITE_LIBRARIES = Object.freeze([
@@ -275,6 +276,8 @@ async function loadSpriteLibrariesStep(context, step) {
     appendRuntimeImage(context.runtimeImages, name, sg3);
     appendImageTags(context.imageTags, name, sg3, context.runtimeImages.at(-1).skip);
   }
+  // With the last libraries in, the interface pictures are decoded like the native keeps them in memory.
+  if (step.background) await preloadInterface(context);
 }
 
 /** Reads the building, figure and tax models for the chosen difficulty; the files are required. */

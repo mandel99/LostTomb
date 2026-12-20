@@ -61,6 +61,9 @@ const CP1252 = (() => {
   return map;
 })();
 
+/** Glyph numbers a font draws from (each one is the image `glyph - 1` after the font's first image). */
+export const FONT_GLYPHS = Object.freeze([...new Set(GLYPHS)].filter(Boolean));
+
 /** Glyph number of a character, or 0 when the font has none. "_" is drawn as a space like in the game. */
 export function glyphOf(character) {
   const byte = CP1252.get(character) ?? 0;

@@ -1,10 +1,10 @@
 /**
- * Prepares the interface pictures in the background after start-up, so the first opening of a menu
- * window does not wait for its glyphs, frame tiles, buttons and background to be decoded. The original
- * has every image in memory once loading ends; this brings the web port close to that.
+ * Prepares the interface pictures during the sprite loading stage of start-up, so the first opening of a
+ * menu window does not wait for its glyphs, frame tiles, buttons and background to be decoded. The
+ * original holds every image in memory once loading ends; this brings the web port close to that.
  */
 import { locateTagImage } from "../core/startup.js";
-import { GameFont } from "./gameFont.js";
+import { FONT_GLYPHS, GameFont } from "./gameFont.js";
 import { MENU_LIBRARY, MenuImage } from "./menuImages.js";
 
 /** Image tags of the frames, labels and buttons, with the number of images each one draws from. */
@@ -32,18 +32,16 @@ const BACKGROUNDS = Object.freeze([
   MenuImage.MessagePicture,
 ]);
 
-/** Gives the browser a moment between steps, so the intro movie and input stay smooth. */
-function idle() {
-  return new Promise((resolve) => (globalThis.requestIdleCallback ?? setTimeout)(resolve));
-}
-
-/** Decodes the images of one interface tag; images the tag does not have are skipped. */
-async function decodeTag(context, { tag, count }) {
+/** Decodes images of one tag at the given offsets; images the tag does not have are skipped. */
+async function decodeTag(context, tag, offsets) {
   const start = locateTagImage(context.imageTags, tag);
   if (!start) return;
-  for (let offset = 0; offset < count; offset++) {
-    await context.sprites.decode(start.library, start.imageIndex + offset).catch(() => null);
-  }
+  await Promise.all(offsets.map((offset) => context.sprites.decode(start.library, start.imageIndex + offset).catch(() => null)));
+}
+
+/** Offsets 0 to `count - 1`. */
+function range(count) {
+  return Array.from({ length: count }, (_, offset) => offset);
 }
 
 /** Builds and decodes a menu background, so showing it later only swaps a ready picture. */
@@ -56,20 +54,12 @@ async function prepareBackground(context, { library = MENU_LIBRARY, group, offse
 }
 
 /**
- * Loads the fonts, interface tiles and menu backgrounds one after another while the browser is idle.
+ * Decodes the font glyphs, interface tiles and menu backgrounds of the loaded sprite libraries.
  * Failures are ignored: anything not prepared here still loads when it is first shown.
  */
 export async function preloadInterface(context) {
-  for (const tag of Object.values(GameFont)) {
-    await context.fonts.spaceWidth(tag).catch(() => null);
-    await idle();
-  }
-  for (const entry of INTERFACE_TAGS) {
-    await decodeTag(context, entry);
-    await idle();
-  }
-  for (const image of BACKGROUNDS) {
-    await prepareBackground(context, image);
-    await idle();
-  }
+  const glyphOffsets = FONT_GLYPHS.map((glyph) => glyph - 1);
+  await Promise.all(Object.values(GameFont).map((tag) => decodeTag(context, tag, glyphOffsets)));
+  await Promise.all(INTERFACE_TAGS.map(({ tag, count }) => decodeTag(context, tag, range(count))));
+  for (const image of BACKGROUNDS) await prepareBackground(context, image);
 }
