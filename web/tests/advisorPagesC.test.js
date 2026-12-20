@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { iconCount, religionMessageEntry, godBuildingCount } from "../js/ui/advisors/pages/religionPage.js";
+import { BuildingType } from "../js/sim/buildMenu.js";
 import { effectiveTaxRate, uncollectedTaxes, debenText } from "../js/ui/advisors/pages/financePage.js";
 import { happinessMessage, rowTop } from "../js/ui/advisors/pages/summaryPage.js";
 import { pyramidBase, pyramidMessage } from "../js/ui/advisors/pages/monumentsPage.js";
@@ -24,8 +25,12 @@ test("religion message follows the angriest god and the demand", () => {
 });
 
 test("god building counts read the per-god table", () => {
-  const data = { godBuildings: { temple: [2, 0, 0, 0, 1] } };
+  const active = [];
+  active[BuildingType.TempleBast] = 1;
+  active[BuildingType.TempleOsiris] = 2;
+  const data = { state: { activeBuildings: active } };
   assert.equal(godBuildingCount(data, "temple", 4), 1);
+  assert.equal(godBuildingCount(data, "temple", 0), 2);
   assert.equal(godBuildingCount(data, "shrine", 0), 0);
   assert.equal(godBuildingCount({}, "complex", 1), 0);
 });

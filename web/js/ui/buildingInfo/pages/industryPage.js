@@ -5,7 +5,7 @@
  */
 import { BuildingType, ResourceId as RES } from "../../../sim/buildMenu.js";
 import {
-  BLOCK, WIDTH_BLOCKS, frameTitle, hasRoad, noRoadNode, workersNodes, multiline, resourceImage, gameText,
+  BLOCK, WIDTH_BLOCKS, frameTitle, hasRoad, noRoadNode, workersNodes, multiline, resourceImage, gameText, text,
 } from "../buildingInfoPage.js";
 
 /** Kinds of industry spec (the Draw function each one follows). */
@@ -16,6 +16,12 @@ const DESCRIPTION_BOTTOM = 113;
 const DESCRIPTION_ENTRY = 1;
 const PRODUCER_STATE_Y = 70;
 const WORKSHOP_STATE_Y = 86;
+/** Production line of raw producers (Production, y 44) and its progress scale (Progress(c, 200)). */
+const PRODUCTION_Y = 44;
+const PRODUCTION_SCALE = 200;
+/** Production text entries: "Production is " (2) and " complete." (3). */
+const PRODUCTION_BEFORE = 2;
+const PRODUCTION_AFTER = 3;
 /** State entries: no workers (5), full staff (6). */
 const NO_WORKERS_ENTRY = 5;
 const FULL_STAFF_ENTRY = 6;
@@ -53,6 +59,19 @@ export const INDUSTRY_SPECS = Object.freeze(new Map([
 ]));
 
 /**
+ * Production line of a raw producer: the progress of the building as a percent of the scale (Progress and
+ * ScaleValueToPercent, truncated and kept within 0 to 100).
+ * @param {object} context game context
+ * @param {{farmProgress?: number}} building building record fields
+ * @param {number} group text group of the industry
+ * @returns {string} the production line
+ */
+export function productionText(context, building, group) {
+  const percent = Math.min(100, Math.max(0, Math.trunc(((building.farmProgress ?? 0) * 100) / PRODUCTION_SCALE)));
+  return `${gameText(context, group, PRODUCTION_BEFORE)} ${percent}% ${gameText(context, group, PRODUCTION_AFTER)}`;
+}
+
+/**
  * Renders an industry building from its spec: the title with its resource image, the state line, the workers
  * block and, for raw producers and farms, the description.
  * @param {object} context game context
@@ -73,6 +92,7 @@ export async function renderIndustry(context, view, spec) {
     nodes.push(multiline(32, stateY, (WIDTH_BLOCKS - 4) * BLOCK, [gameText(context, spec.group, entry)]));
   }
   nodes.push(...await workersNodes(context, view));
+  if (spec.kind === IndustryKind.Raw) nodes.push(text(32, PRODUCTION_Y, [productionText(context, building, spec.group)]));
   if (producer) {
     nodes.push(multiline(32, heightBlocks * BLOCK - DESCRIPTION_BOTTOM, (WIDTH_BLOCKS - 4) * BLOCK,
       [gameText(context, spec.group, DESCRIPTION_ENTRY)]));

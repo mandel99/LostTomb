@@ -33,6 +33,20 @@ const YEAR_COLUMN = 90;
 const TITLE_COLUMN = 200;
 const ROW_STEP = 20;
 const ROW_TEXT_DROP = 8;
+/** Footer text, its width and top, and the "Delete opened messages" button (TextGroup 63, entries 4 and 6). */
+const FOOTER_ENTRY = 4;
+const DELETE_ENTRY = 6;
+const FOOTER_X = 55;
+const FOOTER_TOP = 312;
+const FOOTER_WIDTH = 330;
+const DELETE_X = 100;
+const DELETE_TOP = 343;
+const DELETE_WIDTH = 277;
+const DELETE_HEIGHT = 25;
+/** Unread marker drawn left of each row (native message scroll icon). */
+const ICON_X = 31;
+const ICON_SIZE = 16;
+const ICON_HEIGHT = 14;
 /** Messages shown at once (the list shows ten rows). */
 export const VISIBLE_ROWS = 10;
 /** Width of the empty-list text inside the inner panel, and its offsets. */
@@ -75,10 +89,14 @@ export function listTitle(context, messageType) {
  */
 function rowNodes(context, { index, record }, rowIndex, onOpen) {
   const top = rowIndex * ROW_STEP + INNER_TOP + ROW_TEXT_DROP;
-  const hit = place(el("button", { type: "button", class: "message-row", "data-unread": record.isRead ? "false" : "true" }), INNER_LEFT, INNER_TOP + rowIndex * ROW_STEP, INNER_WIDTH_BLOCKS * BLOCK, ROW_STEP);
+  const hit = place(el("button", { type: "button", class: "small-label message-row", "data-unread": record.isRead ? "false" : "true" }), INNER_LEFT, INNER_TOP + rowIndex * ROW_STEP, INNER_WIDTH_BLOCKS * BLOCK, ROW_STEP);
+  Object.assign(hit.style, { background: "none", backgroundImage: "none", border: "0", borderImage: "none", boxShadow: "none", padding: "0", margin: "0", cursor: "pointer" });
   hit.addEventListener("click", () => onOpen(index));
+  const icon = place(el("span", { class: "message-icon" }), ICON_X, top - ROW_TEXT_DROP + 1, ICON_SIZE, ICON_HEIGHT);
+  Object.assign(icon.style, { display: "block", position: "absolute", background: "rgb(170, 40, 30)", border: "1px solid rgb(90, 20, 10)" });
   return [
     hit,
+    icon,
     text(INNER_LEFT + MONTH_COLUMN, top, gameText(context, MONTHS_GROUP, record.month), "Black"),
     text(INNER_LEFT + YEAR_COLUMN, top, yearText(context.texts, record.year), "Black"),
     text(INNER_LEFT + TITLE_COLUMN, top, listTitle(context, record.type), "Black"),
@@ -86,32 +104,66 @@ function rowNodes(context, { index, record }, rowIndex, onOpen) {
 }
 
 /**
- * Opens the message list window. Clicking a row opens that message's dialog. Resolves when the list closes.
+ * Deletes the opened (read) messages from the table, as the "Delete opened messages" button does.
+ * @param {{cityMessages: {records: Array<Object>, messagesUsed: number}}} state city state
+ * @returns {void}
+ */
+export function deleteOpenedMessages(state) {
+  for (const record of state.cityMessages.records) {
+    if (record.type !== NO_MESSAGE && record.isRead) {
+      record.type = NO_MESSAGE;
+      state.cityMessages.messagesUsed = Math.max(0, state.cityMessages.messagesUsed - 1);
+    }
+  }
+}
+
+/**
+ * Opens the message list window. Clicking a row opens that message's dialog (the list closes first); the
+ * footer button deletes the opened messages. Resolves when the list closes.
  * @param {Object} context game context
  * @param {{cityMessages: {records: Array<Object>, scroll?: number}}} state city state
  * @returns {Promise<void>} resolves when the list closes
  */
 export async function openMessageList(context, state) {
-  const rows = listedMessages(state);
-  const scroll = state.cityMessages.scroll ?? 0;
-  const shown = rows.slice(scroll, scroll + VISIBLE_ROWS);
-  const onOpen = (index) => { void openMessage(context, state, index); };
-  const nodes = [
-    panel(0, PANEL_TOP, PANEL_WIDTH_BLOCKS, PANEL_HEIGHT_BLOCKS),
-    centred(0, PANEL_TOP + TITLE_TOP, PANEL_WIDTH_BLOCKS * BLOCK, gameText(context, LIST_GROUP, 0), "Title"),
-    innerPanel(INNER_LEFT, INNER_TOP, INNER_WIDTH_BLOCKS, INNER_HEIGHT_BLOCKS),
-  ];
-  if (rows.length === 0) {
-    nodes.push(multiline(INNER_LEFT + EMPTY_INSET, INNER_TOP + EMPTY_TOP,
-      (INNER_WIDTH_BLOCKS - EMPTY_WIDTH_TRIM) * BLOCK, gameText(context, LIST_GROUP, 1), "Heading"));
-  } else {
-    nodes.push(
-      text(INNER_LEFT + MONTH_COLUMN, INNER_TOP - HEADING_DROP, gameText(context, LIST_GROUP, 2), "Heading"),
-      text(INNER_LEFT + TITLE_COLUMN, INNER_TOP - HEADING_DROP, gameText(context, LIST_GROUP, 3), "Heading"),
-    );
-    shown.forEach((row, rowIndex) => nodes.push(...rowNodes(context, row, rowIndex, onOpen)));
-  }
-  const frame = place(el("div", { class: "message-list" }), 0, 0);
-  frame.append(...nodes);
-  await nativeWindow(() => [frame], null, "city-window messages-window");
+  await nativeWindow((redraw, close) => {
+    const rows = listedMessages(state);
+    const scroll = state.cityMessages.scroll ?? 0;
+    const shown = rows.slice(scroll, scroll + VISIBLE_ROWS);
+    const onOpen = (index) => { close(true); void openMessage(context, state, index); };
+    const onDelete = () => { deleteOpenedMessages(state); redraw(); };
+    const nodes = [
+      panel(0, PANEL_TOP, PANEL_WIDTH_BLOCKS, PANEL_HEIGHT_BLOCKS),
+      centred(0, PANEL_TOP + TITLE_TOP, PANEL_WIDTH_BLOCKS * BLOCK, gameText(context, LIST_GROUP, 0), "Title"),
+      innerPanel(INNER_LEFT, INNER_TOP, INNER_WIDTH_BLOCKS, INNER_HEIGHT_BLOCKS),
+      multiline(FOOTER_X, FOOTER_TOP, FOOTER_WIDTH, gameText(context, LIST_GROUP, FOOTER_ENTRY), "Black"),
+      deleteButton(context, onDelete),
+    ];
+    if (rows.length === 0) {
+      nodes.push(multiline(INNER_LEFT + EMPTY_INSET, INNER_TOP + EMPTY_TOP,
+        (INNER_WIDTH_BLOCKS - EMPTY_WIDTH_TRIM) * BLOCK, gameText(context, LIST_GROUP, 1), "Heading"));
+    } else {
+      nodes.push(
+        text(INNER_LEFT + MONTH_COLUMN, INNER_TOP - HEADING_DROP, gameText(context, LIST_GROUP, 2), "Heading"),
+        text(INNER_LEFT + TITLE_COLUMN, INNER_TOP - HEADING_DROP, gameText(context, LIST_GROUP, 3), "Heading"),
+      );
+      shown.forEach((row, rowIndex) => nodes.push(...rowNodes(context, row, rowIndex, onOpen)));
+    }
+    const frame = place(el("div", { class: "message-list" }), 0, 0);
+    frame.append(...nodes);
+    return [frame];
+  }, null, "city-window messages-window");
+}
+
+/**
+ * The "Delete opened messages" button under the list.
+ * @param {Object} context game context with the texts
+ * @param {() => void} onClick deletes the opened messages
+ * @returns {HTMLElement} placed button
+ */
+function deleteButton(context, onClick) {
+  const button = place(el("button", { type: "button", class: "message-delete" }, gameText(context, LIST_GROUP, DELETE_ENTRY)),
+    DELETE_X, DELETE_TOP, DELETE_WIDTH, DELETE_HEIGHT);
+  Object.assign(button.style, { background: "none", border: "1px solid rgb(90, 20, 10)", padding: "0", margin: "0", cursor: "pointer" });
+  button.addEventListener("click", onClick);
+  return button;
 }

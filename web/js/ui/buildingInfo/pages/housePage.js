@@ -13,6 +13,9 @@ export const HouseText = Object.freeze({
   NoCrime: 26, Thieves: 32, HutsNeedFood: 33,
 });
 export const VacantText = Object.freeze({ Group: 128, Vacant: 1, NoRoad: 2, TitleY: 8, MessageY: 113 });
+/** House level names: group 29 with one entry per house type from the first house type (Crude Hut, entry 0). */
+export const HOUSE_NAME_GROUP = 29;
+const FIRST_HOUSE_TYPE = 10;
 
 /** Row tops of the house lines (y of Emit calls in HouseDraw). */
 const INNER_Y = 148;
@@ -79,7 +82,7 @@ export async function housePage(context, view) {
   if ((building.housePopulation ?? 0) < 1) return vacantLotPage(context, view);
   const population = building.housePopulation ?? 0;
   return [
-    ...frameTitle(context, heightBlocks, 0, type),
+    ...frameTitle(context, heightBlocks, HOUSE_NAME_GROUP, type - FIRST_HOUSE_TYPE),
     innerPanel(16, INNER_Y, WIDTH_BLOCKS - 2, INNER_BLOCKS),
     await sprite(context, ImageTag.PanelButton, InfoIcon.Population, 34, POPULATION_Y + 4),
     text(50, POPULATION_Y + 14, [population, " ", gameText(context, HouseText.Group, HouseText.Occupants)]),

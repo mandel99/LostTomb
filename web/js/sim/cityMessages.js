@@ -147,6 +147,89 @@ export function createMessageQueue(hooks = {}) {
   };
 }
 
+/** Stored size of one CityMessageRecord (game/ui/CityMessageRecord.h). */
+export const MESSAGE_RECORD_SIZE = 48;
+/** Stored field layout of one CityMessageRecord, with the phrase ids after the flags. */
+const MessageRecordField = Object.freeze({
+  parameter1: { offset: 0, type: "u32" },
+  parameter2: { offset: 4, type: "u32" },
+  year: { offset: 8, type: "i16" },
+  type: { offset: 10, type: "i16" },
+  sequence: { offset: 12, type: "i16" },
+  isRead: { offset: 14, type: "u8" },
+  month: { offset: 15, type: "u8" },
+});
+/** Stored position of the first phrase id; each phrase is an i16. */
+const MESSAGE_PHRASES_AT = 16;
+const PHRASE_BYTES = 2;
+
+/**
+ * Reads one stored value of a message record.
+ * @param {DataView} view view over the message chunk
+ * @param {number} at byte position of the record
+ * @param {{offset: number, type: string}} field field layout entry
+ * @returns {number} the value
+ */
+function readMessageValue(view, at, field) {
+  const position = at + field.offset;
+  if (field.type === "u8") return view.getUint8(position);
+  if (field.type === "i16") return view.getInt16(position, true);
+  if (field.type === "u32") return view.getUint32(position, true);
+  return view.getInt32(position, true);
+}
+
+/**
+ * Decodes one stored message record into the queue's record shape.
+ * @param {DataView} view view over the message chunk
+ * @param {number} at byte position of the record
+ * @returns {Object} the message record (see createMessageRecord)
+ */
+function decodeMessageRecord(view, at) {
+  const record = createMessageRecord();
+  for (const [name, field] of Object.entries(MessageRecordField)) record[name] = readMessageValue(view, at, field);
+  record.isRead = record.isRead !== 0;
+  for (let slot = 0; slot < PHRASE_COUNT; slot++) {
+    record.phrases[slot] = view.getInt16(at + MESSAGE_PHRASES_AT + slot * PHRASE_BYTES, true);
+  }
+  return record;
+}
+
+/**
+ * Reads a single u32 from a saved section, or the fallback when the section is missing.
+ * @param {{data: Uint8Array} | undefined} section saved section
+ * @param {number} fallback value when the section is missing or short
+ * @returns {number} the value
+ */
+function savedU32(section, fallback = 0) {
+  const data = section?.data;
+  if (!data || data.byteLength < 4) return fallback;
+  return new DataView(data.buffer, data.byteOffset, data.byteLength).getUint32(0, true);
+}
+
+/**
+ * Creates the message queue from a saved game: the message records, the next sequence number, the used
+ * count and the newest index (the message chunks of the native save). Popup slots and timers are not saved,
+ * so they start empty.
+ * @param {{sections: Object<string, {data: Uint8Array}>}} parsed parsed saved game
+ * @param {{subtypeOf?: (message: number) => number, videoExists?: (message: number) => boolean}} [hooks] layout lookups
+ * @returns {Object} the message queue state, kept as state.cityMessages
+ */
+export function loadMessageQueue(parsed, hooks = {}) {
+  const queue = createMessageQueue(hooks);
+  const data = parsed.sections.messages?.data;
+  if (data) {
+    const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+    const count = Math.min(MESSAGE_CAPACITY, Math.floor(data.byteLength / MESSAGE_RECORD_SIZE));
+    for (let index = 0; index < count; index++) {
+      queue.records[index] = decodeMessageRecord(view, index * MESSAGE_RECORD_SIZE);
+    }
+  }
+  queue.nextSequence = savedU32(parsed.sections.nextMessageSequence, 0);
+  queue.messagesUsed = savedU32(parsed.sections.messageCount, 0);
+  queue.newestIndex = savedU32(parsed.sections.newestMessage, 0);
+  return queue;
+}
+
 /**
  * Index of the first unused record, or -1 when the table is full (CityMessageNewId).
  * @param {Array<{type: number}>} records message table

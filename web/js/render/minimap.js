@@ -1,10 +1,9 @@
 /**
  * Sidebar minimap of the city, drawn as the native Minimap.c does it. The map is read through the projection the
  * saved camera uses (231 columns by 457 rows). Each projected cell is two canvas pixels wide and one pixel tall,
- * the box scrolls around the camera when the projection is larger than the box, and the white rectangle marks the
- * part of the city the main view shows.
+ * odd rows shift one pixel left (the native phase), and the view rectangle of the main map is outlined.
  */
-import { MAP_SIDE, PROJECTION_COLUMNS, PROJECTION_ROWS, gridIndex, insideMap, projectedCell } from "./cityGeometry.js";
+import { MAP_SIDE, PROJECTION_COLUMNS, PROJECTION_ROWS, gridIndex, insideMap, projectedCell, screenToTile } from "./cityGeometry.js";
 import { TerrainFlag } from "./cityRenderer.js";
 
 /** Native terrain bits that TerrainFlag does not name (game/map/TerrainFlags.h), as bit shifts. */
@@ -30,35 +29,53 @@ export const WalkerKind = Object.freeze({ none: 0, walker: 1, hostile: 2, animal
 /** Kinds of building, as given by `minimap.state.buildingKinds` (indexed by building id). */
 export const BuildingKind = Object.freeze({ generic: 0, house: 1, civic: 2, industry: 3, farm: 4, storage: 5, service: 6, ruin: 7 });
 
-/** Colours of the minimap as 0xRRGGBB. */
+/**
+ * Packs red, green and blue (0 to 255) into a red-green-blue number number.
+ * @param {number} r red channel
+ * @param {number} g green channel
+ * @param {number} b blue channel
+ * @returns {number} colour as red-green-blue number
+ */
+function rgb(r, g, b) {
+  return (r << 16) | (g << 8) | b;
+}
+
+/**
+ * Colours of the minimap as red-green-blue number. Walkers use the 16-bit pixel pairs of MinimapDraw (background red, the
+ * climate-0 highlight for hostiles, black for animals); the terrain colours stand in for the sprite images
+ * Minimap.c copies, which the web port does not decode yet.
+ */
 export const MinimapColour = Object.freeze({
-  sand: 0xd2b27a,
-  building: 0x8a7c63,
-  water: 0x2e6fa8,
-  canal: 0x3c8fb0,
-  road: 0x5a5a5a,
-  tree: 0x2f5d2a,
-  rock: 0x6b5e4e,
-  meadow: 0x7da24a,
-  garden: 0x9bb95a,
-  monument: 0xc9a14a,
-  dune: 0xe0c98f,
-  wall: 0x9c8f7a,
-  black: 0x000000,
-  walker: 0xf2d16b,
-  hostile: 0xe03c31,
-  outline: 0xffffff,
+  sand: rgb(226, 180, 122),
+  building: rgb(138, 124, 99),
+  water: rgb(57, 97, 98),
+  canal: rgb(60, 143, 176),
+  road: rgb(90, 90, 90),
+  tree: rgb(47, 93, 42),
+  rock: rgb(107, 94, 78),
+  meadow: rgb(125, 162, 74),
+  garden: rgb(155, 185, 90),
+  monument: rgb(201, 161, 74),
+  dune: rgb(224, 201, 143),
+  wall: rgb(156, 143, 122),
+  black: rgb(0, 0, 0),
+  walker: rgb(247, 0, 0),
+  hostile: rgb(24, 0, 255),
 });
+
+/** Colour of the view rectangle: the 16-bit view colour of MinimapDraw expanded to 8 bits per channel. */
+const VIEW_RECT_COLOUR = rgb(231, 227, 90);
 
 /** Colour of each building kind, indexed by BuildingKind. */
 const BuildingKindColour = Object.freeze([
-  MinimapColour.building, 0xc9a66b, 0xe0d3a8, 0x7a5230, 0x9bb95a, 0x8c6e3a, 0x5f8fa0, 0x3a3a3a,
+  MinimapColour.building, rgb(201, 166, 107), rgb(224, 211, 168), rgb(122, 82, 48),
+  rgb(155, 185, 90), rgb(140, 110, 58), rgb(95, 143, 160), rgb(58, 58, 58),
 ]);
 
 /**
  * Picks the ground colour of a tile from its terrain flags, in the order Minimap.c tests them.
  * @param {number} flags terrain flags of the tile
- * @returns {number} colour as 0xRRGGBB
+ * @returns {number} colour as red-green-blue number
  */
 export function terrainColour(flags) {
   if (flags & Bit.monumentFloor) return MinimapColour.building;
@@ -79,7 +96,7 @@ export function terrainColour(flags) {
  * Picks the minimap colour of one grid tile: a building first, otherwise the terrain.
  * @param {number} buildingId building index of the tile (0 when empty)
  * @param {number} flags terrain flags of the tile
- * @returns {number} colour as 0xRRGGBB
+ * @returns {number} colour as red-green-blue number
  */
 export function tileColour(buildingId, flags) {
   if (buildingId > 0) return MinimapColour.building;
@@ -90,9 +107,9 @@ export function tileColour(buildingId, flags) {
 export class Minimap {
   /** Click handler bound once in the constructor. */
   #onClick;
-  /** Projection of the map for the orientation last drawn, see #projection. */
+  /** Projection of the map for the orientation and terrain last drawn, see #projection. */
   #cache = null;
-  /** Projection origin and cell grid of the last draw, used to map clicks back to tiles. */
+  /** Box origin and projection of the last draw, used to map clicks back to tiles. */
   #frame = null;
 
   /**
@@ -113,7 +130,7 @@ export class Minimap {
   }
 
   /**
-   * Draws the city's ground, buildings and walkers, then the white outline of the visible area.
+   * Draws the city's ground, buildings, walkers and the view rectangle as the native minimap does.
    * @returns {void}
    */
   draw() {
@@ -125,8 +142,8 @@ export class Minimap {
     this.#frame = frame;
     const image = this.ctx.createImageData(this.canvas.width, this.canvas.height);
     this.#paintCells(image, frame, columns, rows);
+    this.#paintViewRect(image, frame, columns, rows);
     this.ctx.putImageData(image, 0, 0);
-    this.#outline(frame);
   }
 
   /**
@@ -148,40 +165,59 @@ export class Minimap {
   }
 
   /**
-   * Returns the projection of the whole map for an orientation, building it once per orientation.
+   * Returns the projection for an orientation and terrain grid, building it once per pair. Only tiles inside the
+   * map count towards the extents, as the native lookup stores only valid cells.
    * @param {number} orientation one of Orientation
-   * @returns {{orientation: number, cells: Int32Array, minRow: number, maxRow: number, minColumn: number, maxColumn: number}}
-   *   cell grid holding the map index per projected cell (-1 when empty) and the extent of the projected map
+   * @param {Uint32Array|null} terrain terrain flags of the map, or null before a city is loaded
+   * @returns {{cells: Int32Array, minRow: number, maxRow: number, minColumn: number, maxColumn: number}}
+   *   map index per projected cell (-1 when empty) and the extent of the projected map
    */
-  #projection(orientation) {
-    if (this.#cache?.orientation === orientation) return this.#cache;
+  #projection(orientation, terrain) {
+    if (this.#cache && this.#cache.orientation === orientation && this.#cache.terrain === terrain) return this.#cache;
     const cells = new Int32Array(PROJECTION_ROWS * PROJECTION_COLUMNS).fill(-1);
     let minRow = Infinity, maxRow = -Infinity, minColumn = Infinity, maxColumn = -Infinity;
     for (let y = 0; y < MAP_SIDE; y++) {
       for (let x = 0; x < MAP_SIDE; x++) {
         const cell = projectedCell(x, y, orientation);
         cells[cell.row * PROJECTION_COLUMNS + cell.column] = gridIndex(x, y);
+        if (terrain && (terrain[gridIndex(x, y)] & Bit.outsideMap)) continue;
         minRow = Math.min(minRow, cell.row);
         maxRow = Math.max(maxRow, cell.row);
         minColumn = Math.min(minColumn, cell.column);
         maxColumn = Math.max(maxColumn, cell.column);
       }
     }
-    this.#cache = { orientation, cells, minRow, maxRow, minColumn, maxColumn };
+    this.#cache = { orientation, terrain, cells, minRow, maxRow, minColumn, maxColumn };
     return this.#cache;
   }
 
   /**
-   * Places the box over the projection the way CityView's projection origin does: centred on the camera, then
-   * clamped to the projected map, and kept even in its row origin.
+   * Projected cell of the top-left corner of the main view, the native cameraX (column) and cameraY (row).
+   * Falls back to the camera's own cell when the corner lies off the city grid.
+   * @returns {{row: number, column: number}} projected cell of the view's top-left corner
+   */
+  #viewCell() {
+    const { renderer } = this;
+    const orientation = renderer.orientation;
+    const tile = renderer.canvas
+      ? screenToTile(0, 0, renderer.canvas.width, renderer.canvas.height, renderer.camera, orientation)
+      : null;
+    if (tile) return projectedCell(tile.x, tile.y, orientation);
+    return projectedCell(Math.floor(renderer.camera.x), Math.floor(renderer.camera.y), orientation);
+  }
+
+  /**
+   * Places the box over the projection the way MinimapCalculateProjectionOrigin does: centred on the view's
+   * corner cell when the projected map is larger than the box, clamped to the projected map, and kept even in
+   * its row origin. Otherwise the box sits in the middle of the projection.
    * @param {number} columns box width in projected cells
    * @param {number} rows box height in pixels, one per projected row
-   * @returns {{x: number, y: number, projection: object, camColumn: number, camRow: number}} origin and camera cell
+   * @returns {{x: number, y: number, projection: object, camera: {row: number, column: number}}} origin and view cell
    */
   #buildFrame(columns, rows) {
-    const orientation = this.renderer.orientation;
-    const projection = this.#projection(orientation);
-    const camera = projectedCell(Math.floor(this.renderer.camera.x), Math.floor(this.renderer.camera.y), orientation);
+    const { renderer } = this;
+    const projection = this.#projection(renderer.orientation, renderer.terrain ?? null);
+    const camera = this.#viewCell();
     const { widthTiles, heightTiles } = this.viewport;
     const roomX = projection.maxColumn - projection.minColumn - columns;
     const roomY = projection.maxRow - projection.minRow - rows;
@@ -196,11 +232,12 @@ export class Minimap {
       y = Math.max(projection.minRow, Math.min(y, projection.maxRow - rows));
     }
     y -= y % 2;
-    return { x, y, projection, camColumn: camera.column, camRow: camera.row };
+    return { x, y, projection, camera };
   }
 
   /**
-   * Writes one colour per box pixel: walkers over buildings over terrain, as Minimap.c layers them.
+   * Writes one colour per box pixel: walkers over buildings over terrain, as Minimap.c layers them. Odd rows
+   * shift one pixel left, the native phase; pixels left of the box are not written.
    * @param {ImageData} image pixel buffer of the whole canvas
    * @param {object} frame origin and projection from #buildFrame
    * @param {number} columns box width in projected cells
@@ -212,18 +249,57 @@ export class Minimap {
     const data = image.data;
     const width = this.canvas.width;
     for (let row = 0; row < rows; row++) {
+      const shift = row & 1 ? -1 : 0;
       for (let col = 0; col < columns; col++) {
         const tile = this.#tileAt(frame, col, row);
         const colour = tile < 0 ? MinimapColour.black : this.#tileColourAt(tile, state, renderer);
         if (colour === null) continue;
         for (let dx = 0; dx < 2; dx++) {
-          const p = (row * width + col * 2 + dx) * 4;
+          const px = col * 2 + shift + dx;
+          if (px < 0 || px >= width) continue;
+          const p = (row * width + px) * 4;
           data[p] = (colour >> 16) & 255;
           data[p + 1] = (colour >> 8) & 255;
           data[p + 2] = colour & 255;
           data[p + 3] = 255;
         }
       }
+    }
+  }
+
+  /**
+   * Outlines the part of the city the main view shows, as MinimapDraw does: the camera offset from the box origin
+   * in two pixels per column, the view size of the viewport in pixels.
+   * @param {ImageData} image pixel buffer of the whole canvas
+   * @param {object} frame origin and camera cell from #buildFrame
+   * @param {number} columns box width in projected cells
+   * @param {number} rows box height in pixels
+   * @returns {void}
+   */
+  #paintViewRect(image, frame, columns, rows) {
+    const { widthTiles, heightTiles } = this.viewport;
+    const width = this.canvas.width;
+    const height = this.canvas.height;
+    const left = Math.max(0, (frame.camera.column - frame.x) * 2);
+    const top = frame.camera.row - frame.y;
+    const right = Math.min(width - 1, left + widthTiles * 2 - 1);
+    const bottom = Math.min(Math.min(height, rows) - 1, top + heightTiles - 1);
+    const data = image.data;
+    const put = (px, py) => {
+      if (px < 0 || py < 0 || px >= width || py >= height) return;
+      const p = (py * width + px) * 4;
+      data[p] = (VIEW_RECT_COLOUR >> 16) & 255;
+      data[p + 1] = (VIEW_RECT_COLOUR >> 8) & 255;
+      data[p + 2] = VIEW_RECT_COLOUR & 255;
+      data[p + 3] = 255;
+    };
+    for (let px = left; px <= right; px++) {
+      put(px, top);
+      put(px, bottom);
+    }
+    for (let py = top; py <= bottom; py++) {
+      put(left, py);
+      put(right, py);
     }
   }
 
@@ -246,7 +322,7 @@ export class Minimap {
    * @param {number} tile map index of the tile
    * @param {object|null} state optional walker and building kinds
    * @param {object} renderer renderer holding the grids
-   * @returns {number|null} colour as 0xRRGGBB, or null when the tile paints nothing
+   * @returns {number|null} colour as red-green-blue number, or null when the tile paints nothing
    */
   #tileColourAt(tile, state, renderer) {
     const flags = renderer.terrain ? renderer.terrain[tile] : 0;
@@ -265,21 +341,6 @@ export class Minimap {
   }
 
   /**
-   * Outlines the part of the city the main view shows, in box pixels.
-   * @param {object} frame origin and camera cell from #buildFrame
-   * @returns {void}
-   */
-  #outline(frame) {
-    const { widthTiles, heightTiles } = this.viewport;
-    const rx = Math.max(0, (frame.camColumn - frame.x) * 2);
-    const ry = frame.camRow - frame.y;
-    const ctx = this.ctx;
-    ctx.strokeStyle = `#${MinimapColour.outline.toString(16).padStart(6, "0")}`;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(rx + 0.5, ry + 0.5, widthTiles * 2, heightTiles);
-  }
-
-  /**
    * Converts a click position into a map tile of the last drawn frame and reports it.
    * @param {MouseEvent} event click event on the minimap canvas
    * @returns {void}
@@ -289,7 +350,8 @@ export class Minimap {
     const rect = this.canvas.getBoundingClientRect();
     const px = Math.floor(((event.clientX - rect.left) / rect.width) * this.canvas.width);
     const py = Math.floor(((event.clientY - rect.top) / rect.height) * this.canvas.height);
-    const tile = this.#tileAt(this.#frame, Math.floor(px / 2), py);
+    const shift = py & 1 ? -1 : 0;
+    const tile = this.#tileAt(this.#frame, Math.floor((px - shift) / 2), py);
     if (tile < 0) return;
     const x = tile % MAP_SIDE;
     const y = (tile - x) / MAP_SIDE;

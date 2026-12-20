@@ -360,7 +360,19 @@ export class CityRenderer {
     this.orientation = readSingleU32(s.cityOrientation, 0);
     this.spriteFrames = new Uint8Array(CELL_COUNT);
     this.buildingTypes = decodeBuildingTypes(s.buildings);
-    this.camera = this.#savedCamera(readSingleU32(s.cameraY, 0), readSingleU32(s.cameraX, 0));
+    // The saved cell is placed once the canvas has its real size (see #applySavedCamera).
+    this.pendingCell = { row: readSingleU32(s.cameraY, 0), column: readSingleU32(s.cameraX, 0) };
+  }
+
+  /**
+   * Applies the saved view when the canvas has its final size. The saved cell is placed from the canvas
+   * size, and at load the canvas still has its default size, so the camera is set on the first draw or lookup.
+   * @returns {void}
+   */
+  #applySavedCamera() {
+    if (!this.pendingCell) return;
+    this.camera = this.#savedCamera(this.pendingCell.row, this.pendingCell.column);
+    this.pendingCell = null;
   }
 
   /**
@@ -406,6 +418,7 @@ export class CityRenderer {
    */
   draw() {
     if (this.disposed || !this.images) return;
+    this.#applySavedCamera();
     const { width, height } = this.#size();
     this.ctx.fillStyle = EMPTY_GROUND_COLOUR;
     this.ctx.fillRect(0, 0, width, height);
@@ -424,6 +437,7 @@ export class CityRenderer {
    */
   tileAt(px, py) {
     if (!this.images) return null;
+    this.#applySavedCamera();
     const { width, height } = this.#size();
     return screenToTile(px, py, width, height, this.camera, this.orientation);
   }
@@ -435,6 +449,7 @@ export class CityRenderer {
    * @returns {{sx: number, sy: number}} centre in backing-store pixels (may lie off the canvas)
    */
   tileCentre(x, y) {
+    this.#applySavedCamera();
     const { width, height } = this.#size();
     return tileCentre(x, y, width, height, this.camera, this.orientation);
   }

@@ -24,15 +24,17 @@ import {
 } from "../optionsDialogs.js";
 import { confirmQuit } from "../popups.js";
 import { openAdvisors, Advisor } from "../advisors/advisorWindow.js";
-import { openBuildingInfo } from "../buildingInfo/buildingInfoWindow.js";
+import { openBuildingInfo, openTerrainInfo } from "../buildingInfo/buildingInfoWindow.js";
 import { openEmpire } from "../empire/empireWindow.js";
 import { openMessageList } from "../messages/messageList.js";
 import { openMessage } from "../messages/messageDialog.js";
-import { createMessageQueue, processQueue } from "../../sim/cityMessages.js";
+import { loadMessageQueue, processQueue } from "../../sim/cityMessages.js";
+import { milestonesFromSave } from "../../sim/migration.js";
 import { drawOverlay, overlayTileImage, OVERLAYS } from "../../render/overlays.js";
 import { openOverlayMenu } from "../city/overlayMenu.js";
 import { saveSettings } from "../../core/settings.js";
 import { buildCityChrome } from "../city/cityChrome.js";
+import { cityHintEntry } from "../city/cityHint.js";
 import { buildMenuRows, sidebarCategoryEnabled, BuildingType } from "../../sim/buildMenu.js";
 
 /** Loads the parsed game file for the given start parameters. */
@@ -120,7 +122,10 @@ function startMapView(canvas, map, minimap, signal, tools = {}) {
     return map.tileAt((event.clientX - rect.left) / scale, (event.clientY - rect.top) / scale);
   };
   let drag = null;
+  /** Pointer height in screen pixels at the last press (PositionWindow places info windows by it). */
+  let pointerY = 0;
   canvas.addEventListener("pointerdown", (event) => {
+    pointerY = (event.clientY - canvas.getBoundingClientRect().top) / cityScale();
     if (event.button === 2) return;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: 0 };
     canvas.setPointerCapture(event.pointerId);
@@ -173,13 +178,16 @@ export const cityScreen = {
     const info = scenarioInfo(parsed);
     context.game = { parsed, info, params };
     const state = createCityState(parsed);
-    state.cityMessages = createMessageQueue();
+    state.cityMessages = loadMessageQueue(parsed);
+    state.populationMilestones = milestonesFromSave(parsed);
     state.cityMessages.onDialog = (entry) => openMessage(context, state, entry.index);
     this.overlay = OVERLAYS.None;
     /** Opens the info window of the building on `tile`, if there is one. */
     const showBuildingInfo = (tile) => {
       const buildingId = this.map.buildingIds?.[tile.y * MAP_SIDE + tile.x] ?? 0;
-      if (buildingId > 0) openBuildingInfo(context, { state, info, parsed }, buildingId);
+      const placement = { mouseY: pointerY };
+      if (buildingId > 0) openBuildingInfo(context, { state, info, parsed }, buildingId, placement);
+      else openTerrainInfo(context, { state, info, parsed }, tile, placement);
     };
     // Scenario, model and building tables that the daily, monthly and yearly city steps read.
     attachHostConfig(state, { parsed, info, models: context.models });
@@ -315,6 +323,7 @@ export const cityScreen = {
       population: () => state.city?.population ?? 0,
       date: () => ({ month: state.month, year: state.year }),
       messages: () => state.cityMessages.records.filter((record) => record.type).length,
+      hint: () => cityHintEntry(state, info, buildMenu.missionId, parsed.sections.tutorialFlags?.data),
     });
 
     this.chrome.setBuildEnabled(sidebarCategoryEnabled(buildMenu));
@@ -327,6 +336,8 @@ export const cityScreen = {
     state.lifecycleContext = { ...context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };
     this.minimap = new Minimap(this.chrome.minimap, this.map);
     this.redraw = startMapView(canvas, this.map, this.minimap, controller.signal, construction);
+    // "Go to site of event" in a message dialog centres the view on the event tile.
+    context.goToTile = (tile) => { this.map.setCamera(tile.x, tile.y); this.redraw(); };
     this.map.walkerPass = (ctx, renderer) => {
       if (this.overlay !== OVERLAYS.None) drawOverlay(ctx, renderer, state, this.overlay, { houseModels: state.houseModels });
       drawWalkers(ctx, renderer, state);

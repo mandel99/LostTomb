@@ -23,9 +23,11 @@ const SidebarPicture = Object.freeze({ Expanded: 0, Collapsed: 1, Extension: 4, 
 /** Image offsets after a button's own picture: pointer over it, activated, disabled (ImageButtonsDraw). */
 const ButtonState = Object.freeze({ Focused: 1, Activated: 2, Disabled: 3 });
 
-/** Width of the sidebar and of the screen layout whose top bar positions are used. */
-const SIDEBAR_WIDTH = 162;
+/** Width of the sidebar column (SidebarDrawBackground places it 184 pixels from the right edge) and of the layout. */
+const SIDEBAR_WIDTH = 184;
 const LAYOUT_WIDTH = 1024;
+/** Decorative strip down the right edge of the screen, drawn 1000 pixels from the left (SidebarDrawRightEdge1024). */
+const RIGHT_EDGE = Object.freeze({ offset: 2, x: 160, y: 0 });
 /** Sidebar picture top; its buttons are placed from here (SidebarDrawButtons origin). */
 const SIDEBAR_TOP = 30;
 /** Height of the sidebar picture and of the extension drawn below it on taller screens. */
@@ -87,14 +89,25 @@ const EXTRA_BUTTONS = Object.freeze([
   ["collapse", 128, 0, 33, 20, ImageGroup.SidebarButtons, 7],
   ["overlay", 8, -5, 117, 25, ImageGroup.OverlayButton, 0],
 ]);
+/** Compass button left of the date (CityMenuButtonDraw; its x is the date's x less 47, its y is 0). */
+const COMPASS = Object.freeze({ x: 838, y: 0, width: 36, height: 21, offset: 0, action: "rotate" });
+/** Build category shown at the start: food (its build button is the second of the top row). */
+const FOOD_CATEGORY = 4;
 /** Category picture shown under the advisors (SidebarDrawCategory offsets by category). */
 const CATEGORY_PICTURES = Object.freeze([0, 1, 9, 5, 10, 4, 7, 11, 3, 8, 6, 12, 2]);
 /** Minimap area and the caption above it (SidebarDrawMinimap, SidebarDrawCaption). */
 const MINIMAP = Object.freeze({ x: 13, y: 59, width: 146, height: 111 });
 const CAPTION = Object.freeze({ x: 11, y: 34, width: 117, text: [6, 4] });
 const CATEGORY_PICTURE = Object.freeze({ x: 11, y: 211 });
+/**
+ * Mission hint strip under the top bar (WarningDrawLive): a label 464 pixels wide from x 193, its caps at 194 and
+ * 622 (x - 228 and x + 200 with x 422) and the centred text 4 pixels down, 460 pixels wide. Its text group is 62.
+ */
+const HINT = Object.freeze({ x: 193, y: 30, width: 464, height: 20, capGroup: 403, cap: 16, capX: [1, 429], capY: 2, textY: 4, textWidth: 460, group: 62 });
 /** Message count drawn over the messages button (SidebarDrawMessageCount). */
 const MESSAGE_COUNT = Object.freeze({ x: 47, y: 453, width: 32 });
+/** The count is drawn in white with a black shadow one pixel up-left (SidebarDrawMessageCount). */
+const MESSAGE_SHADOW = Object.freeze({ dx: 1, dy: -1 });
 
 /**
  * Top of the build popup by its number of rows (buildPopupSizes, first values): the rows are 24 pixels
@@ -201,7 +214,7 @@ export async function buildCityChrome(root, context, map, city) {
     openMenu = null;
   };
   GAME_MENUS.forEach((menu) => {
-    const title = el("button", { type: "button", class: "city-menu-title", "data-font": "Black", "aria-haspopup": "menu" }, texts.get(menu.group, 0));
+    const title = el("button", { type: "button", class: "city-menu-title", "data-font": "White", "aria-haspopup": "menu" }, texts.get(menu.group, 0));
     title.addEventListener("click", (event) => {
       event.stopPropagation();
       const wasOpen = openMenu?.title === title;
@@ -218,11 +231,11 @@ export async function buildCityChrome(root, context, map, city) {
   });
   addEventListener("pointerdown", (event) => openMenu && !menus.contains(event.target) && closeMenu(), { capture: true, signal: city.signal });
 
-  const funds = el("span", { "data-font": "Black" });
-  const population = el("span", { "data-font": "Black" });
-  const date = el("span", { "data-font": "Black" });
+  const funds = el("span", { "data-font": "White" });
+  const population = el("span", { "data-font": "White" });
+  const date = el("span", { "data-font": "White" });
   const stat = (label, value, right, gap) => {
-    const node = el("span", { class: "city-stat" }, el("span", { "data-font": "Black" }, label), value);
+    const node = el("span", { class: "city-stat" }, el("span", { "data-font": "White" }, label), value);
     node.style.setProperty("--right", right);
     node.style.setProperty("--gap", gap);
     return node;
@@ -232,6 +245,13 @@ export async function buildCityChrome(root, context, map, city) {
     stat(texts.get(...TopText.Population), population, TOP_RIGHT.population, TOP_GAP.population),
     stat("", date, TOP_RIGHT.date, 0));
   if (header) topbar.style.backgroundImage = `url("${header}")`;
+  const compass = await spriteButton(context, ImageGroup.SidebarButtons, COMPASS.offset, "", () => city.run(COMPASS.action));
+  compass.classList.add("city-compass");
+  compass.style.left = `calc(${COMPASS.x} * var(--px) * 1px)`;
+  compass.style.top = `calc(${COMPASS.y} * var(--px) * 1px)`;
+  compass.style.width = `calc(${COMPASS.width} * var(--px) * 1px)`;
+  compass.style.height = `calc(${COMPASS.height} * var(--px) * 1px)`;
+  topbar.append(compass);
   topbar.style.setProperty("--menu-left", MENU_LEFT);
   topbar.style.setProperty("--menu-top", MENU_TOP);
   topbar.style.setProperty("--menu-spacing", MENU_SPACING);
@@ -260,14 +280,33 @@ export async function buildCityChrome(root, context, map, city) {
   ]);
   const caption = place(el("span", { class: "centred", "data-font": "Black" }, texts.get(...CAPTION.text)), CAPTION.x, CAPTION.y, CAPTION.width);
   const minimap = place(el("canvas", { class: "city-minimap", width: MINIMAP.width, height: MINIMAP.height }), MINIMAP.x, MINIMAP.y, MINIMAP.width, MINIMAP.height);
+  const hintBar = el("div", { class: "city-hint", hidden: true });
+  hintBar.style.left = `calc(${HINT.x} * var(--px) * 1px)`;
+  hintBar.style.top = `calc(${HINT.y} * var(--px) * 1px)`;
+  hintBar.style.width = `calc(${HINT.width} * var(--px) * 1px)`;
+  hintBar.style.height = `calc(${HINT.height} * var(--px) * 1px)`;
+  const hintText = el("span", { class: "centred", "data-font": "White" });
+  hintText.style.left = "0";
+  hintText.style.top = `calc(${HINT.textY} * var(--px) * 1px)`;
+  hintText.style.width = `calc(${HINT.textWidth} * var(--px) * 1px)`;
+  const hintCaps = await Promise.all(HINT.capX.map(async (x) => {
+    const cap = el("img", { alt: "", draggable: "false", class: "sprite hint-cap" });
+    cap.style.left = `calc(${x} * var(--px) * 1px)`;
+    cap.style.top = `calc(${HINT.capY} * var(--px) * 1px)`;
+    await setPicture(cap, await tagImageUrl(context, HINT.capGroup, HINT.cap));
+    return cap;
+  }));
+  hintBar.append(...hintCaps, hintText);
   const categoryPicture = place(el("img", { alt: "", class: "sprite" }), CATEGORY_PICTURE.x, CATEGORY_PICTURE.y);
-  const messageCount = place(el("span", { class: "centred white-tint", "data-font": "Small" }), MESSAGE_COUNT.x, MESSAGE_COUNT.y, MESSAGE_COUNT.width);
-  frame.append(...parts, caption, minimap, categoryPicture, messageCount);
+  const messageShadow = place(el("span", { class: "centred", "data-font": "Small" }), MESSAGE_COUNT.x + MESSAGE_SHADOW.dx, MESSAGE_COUNT.y + MESSAGE_SHADOW.dy, MESSAGE_COUNT.width);
+  const messageCount = place(el("span", { class: "centred", "data-font": "White" }), MESSAGE_COUNT.x, MESSAGE_COUNT.y, MESSAGE_COUNT.width);
+  const rightEdge = await sprite(context, ImageGroup.Sidebar, RIGHT_EDGE.offset, RIGHT_EDGE.x, RIGHT_EDGE.y);
+  frame.append(rightEdge, ...parts, caption, minimap, categoryPicture, messageShadow, messageCount);
   const sidebar = el("aside", { class: "city-sidebar" }, frame);
   frame.style.setProperty("--w", SIDEBAR_WIDTH);
 
   root.classList.add("city-screen");
-  root.replaceChildren(map, topbar, sidebar);
+  root.replaceChildren(map, topbar, sidebar, hintBar);
 
   const commands = Object.fromEntries([...frame.querySelectorAll("[data-action]")].map((node) => [node.dataset.action, node]));
 
@@ -277,16 +316,31 @@ export async function buildCityChrome(root, context, map, city) {
     await setPicture(categoryPicture, await tagImageUrl(context, ImageGroup.BuildCategories, offset));
   };
 
+  let hintEntry = null;
+  /**
+   * Shows the mission hint `entry` of the hint text group, or hides the strip for null.
+   * @param {number|null} entry text entry of the hint, or null for none
+   * @returns {void}
+   */
+  const setHint = (entry) => {
+    if (entry === hintEntry) return;
+    hintEntry = entry;
+    hintBar.hidden = entry === null;
+    hintText.textContent = entry === null ? "" : texts.get(HINT.group, entry);
+  };
+
   /** Redraws the changing texts and button states from the city. */
   const update = () => {
+    setHint(city.hint?.() ?? null);
     const money = city.funds();
     funds.textContent = ` ${money}`;
-    funds.dataset.font = money < 0 ? "Red" : "Black";
+    funds.dataset.font = money < 0 ? "Red" : "White";
     population.textContent = ` ${city.population()}`;
     const { month, year } = city.date();
     date.textContent = `${texts.get(TopText.Months, month)} ${yearText(texts, year)}`;
     const messages = city.messages?.() ?? 0;
     messageCount.textContent = messages > 0 ? String(messages) : "";
+    messageShadow.textContent = messageCount.textContent;
     commands.messages?.setEnabled(messages > 0);
     commands.problem?.setEnabled((city.problems?.() ?? 0) > 0);
     commands.undo?.setEnabled(Boolean(city.canUndo?.()));
@@ -332,7 +386,9 @@ export async function buildCityChrome(root, context, map, city) {
   /** Enables the build category buttons in the sidebar order (SidebarUpdateBuildButtons). */
   const setBuildEnabled = (enabled) => categoryButtons.forEach((node, index) => node.setEnabled(enabled[index] !== false));
 
-  await setCategory(0);
+  // The category picture starts on the food category (the reference city shows its farm picture).
+  await setCategory(FOOD_CATEGORY);
+  setHint(null);
   update();
-  return { update, setCategory, setBuildEnabled, minimap, closeMenu, openBuildPopup, closeBuildPopup };
+  return { update, setCategory, setBuildEnabled, setHint, minimap, closeMenu, openBuildPopup, closeBuildPopup };
 }

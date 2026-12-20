@@ -4,6 +4,7 @@
  */
 import { panel, innerPanel, sprite, text, centred, multiline, gameText } from "../advisors/advisorPage.js";
 import { el, place } from "../dom.js";
+import { imageButton as tagImageButton } from "../uiTextures.js";
 
 export { panel, innerPanel, sprite, text, centred, multiline, gameText };
 
@@ -14,7 +15,10 @@ export const WIDTH_BLOCKS = 29;
 export const WIDTH = WIDTH_BLOCKS * BLOCK;
 
 /** Image tags: the panel button sheet (icons of the info panels) and the resource images. */
-export const ImageTag = Object.freeze({ PanelButton: 284, Resources: 713 });
+/** HelpClose is the image group of the help and close buttons (infoProgramImageSeeds: offset 0 help, 4 close). */
+export const ImageTag = Object.freeze({ PanelButton: 284, Resources: 713, HelpClose: 403 });
+/** Help button offset and close button offset in the HelpClose group. */
+export const HelpCloseOffset = Object.freeze({ Help: 0, Close: 4 });
 /** Icon ids in the panel button sheet (InfoIcon). */
 export const InfoIcon = Object.freeze({ Population: 13, Workers: 14 });
 
@@ -24,6 +28,10 @@ export const AMOUNT_ENTRY = 10;
 /** Hint text group and the right-click hint entry (GroupHints, TextRightClick). */
 export const HINT_GROUP = 13;
 export const HINT_RIGHT_CLICK = 1;
+/** Amount entry of the employee count ("Employee"/"Employees") and the "(n needed)" text group and entry. */
+export const EMPLOYEES_ENTRY = 12;
+export const NEEDED_GROUP = 69;
+export const NEEDED_ENTRY = 0;
 /** Text group of the employment messages (EmploymentText entries are drawn from group 0). */
 export const EMPLOYMENT_GROUP = 0;
 /** Labour access below this many houses is poor (GoodLaborAccess). */
@@ -85,14 +93,13 @@ export function employmentEntry(building, laborers, cityPopulation, allocated) {
  */
 export async function employmentNodes(context, y, building, laborers, cityPopulation, allocated = false) {
   const entry = employmentEntry(building, laborers, cityPopulation, allocated);
-  const needed = entry === Employment.EmployeesNeeded;
-  const lineY = y + (needed ? 16 : 10);
+  const lineY = y + (entry === Employment.EmployeesNeeded ? 16 : 10);
   const nodes = [
     await sprite(context, ImageTag.PanelButton, InfoIcon.Workers, 40, y + 6),
-    text(60, lineY, [amountText(context, building.numWorkers ?? 0)]),
-    text(70, lineY, [laborers]),
+    text(60, lineY, [amountText(context, building.numWorkers ?? 0, EMPLOYEES_ENTRY),
+      ` (${laborers} ${gameText(context, NEEDED_GROUP, NEEDED_ENTRY)}`]),
   ];
-  if (!needed) nodes.push(text(70, y + 26, [gameText(context, EMPLOYMENT_GROUP, entry)]));
+  if (entry !== Employment.EmployeesNeeded) nodes.push(text(70, y + 26, [gameText(context, EMPLOYMENT_GROUP, entry)]));
   return nodes;
 }
 
@@ -138,8 +145,16 @@ export function resourceImage(context, resource, x, y) {
   return sprite(context, ImageTag.Resources, resource, x, y);
 }
 
-/** A window button placed at (x, y); its label is for assistive technology only. */
-export function windowButton(x, y, label, glyph, onclick) {
-  const node = el("button", { type: "button", class: "image-button building-info-button", "aria-label": label, onclick }, glyph);
-  return place(node, x, y, BLOCK + 4, BLOCK + 4);
+/**
+ * Native image button placed in the window: the image `offset` of game image tag `tag` at (x, y) with the button
+ * size of the native record (ImageInput and ImageTooltip). `label` is for assistive technology only.
+ * @param {object} context game context with the image tags and sprites
+ * @param {{tag: number, offset: number, x: number, y: number, width: number, height: number}} spec button placement
+ * @param {string} label accessible label
+ * @param {Function} onclick click handler
+ * @returns {Promise<object>} the placed button node
+ */
+export async function windowImageButton(context, spec, label, onclick) {
+  const node = await tagImageButton(context, { tag: spec.tag, offset: spec.offset }, label, onclick);
+  return place(node, spec.x, spec.y, spec.width, spec.height);
 }

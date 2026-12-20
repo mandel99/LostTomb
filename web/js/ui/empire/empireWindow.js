@@ -13,23 +13,31 @@ import {
   openTradeRoute, raTradeValues, readEmpire, routeIsOpen,
 } from "../../sim/empire.js";
 
-/** The 640 x 480 area of the window and the map's content size (the native world content values). */
-const AREA_WIDTH = 640;
-const AREA_HEIGHT = 480;
+/** The screen the window fills (EmpireWindowDraw* use the screen size), the 640 x 480 frame centred on it, and the map's content size (the native world content values). */
+const SCREEN_WIDTH = 1024;
+const SCREEN_HEIGHT = 768;
+const FRAME_LEFT = (SCREEN_WIDTH - 640) / 2;
+const FRAME_TOP = (SCREEN_HEIGHT - 480) / 2;
 const CONTENT_WIDTH = 1200;
 const CONTENT_HEIGHT = 1600;
 /** Viewport insets: 16 pixels on the left, top and right; the bottom leaves room for the trade panel. */
 const INSET_X = 16;
 const INSET_Y = 16;
 const INSET_BOTTOM = 130;
-const VIEW_WIDTH = AREA_WIDTH - 2 * INSET_X;
-const VIEW_HEIGHT = AREA_HEIGHT - INSET_Y - INSET_BOTTOM;
+const VIEW_WIDTH = SCREEN_WIDTH - 2 * INSET_X;
+const VIEW_HEIGHT = SCREEN_HEIGHT - INSET_Y - INSET_BOTTOM;
 /** Pointer travel in pixels that turns a press into a drag. */
 const DRAG_THRESHOLD = 4;
 /** Image tags (image groups) of the window. */
 const ImageTag = Object.freeze({
   Arrows: 440, Border: 441, Banner: 491, Dots: 418, Land: 447, Ship: 448, Resources: 713, EmpireMap: 576,
+  Buttons: 403,
 });
+/** Image group of the world-map buttons (nativeWorldMapButtons imageGroup); help is image 0 and exit image 4. */
+const ButtonImage = Object.freeze({ Help: 0, Exit: 4 });
+/** Help sits 20 pixels from the left edge; the exit 44 pixels from the right edge; both 44 pixels above the bottom. */
+const HELP_BUTTON = Object.freeze({ left: 20, size: 27 });
+const EXIT_BUTTON = Object.freeze({ inset: 44, size: 24 });
 /** Border pieces: their image offsets from the first picture of the border group (EmpireWindowDrawBorder). */
 const BorderPiece = Object.freeze({ Vertical: 0, Horizontal: 1, Corner: 2, Band: 3 });
 /** Border tile sizes: bottom bands of 70 pixels, horizontal runs of 86, edge pieces 16 pixels wide. */
@@ -48,8 +56,8 @@ const BANNER_FRAMES = 4;
 const TRADE_TEXTS = 47;
 const CITY_NAMES = 195;
 /** Window area used by the native borders and the title (640 x 480). */
-const WINDOW_WIDTH = AREA_WIDTH;
-const WINDOW_HEIGHT = AREA_HEIGHT;
+const WINDOW_WIDTH = SCREEN_WIDTH;
+const WINDOW_HEIGHT = SCREEN_HEIGHT;
 const LABEL_TEXTS = 196;
 /** Trade panel text entries (group 47). */
 const Entry = Object.freeze({
@@ -60,13 +68,13 @@ const Entry = Object.freeze({
 const FIRST_RESOURCE = 1;
 const LAST_RESOURCE = 35;
 /** Trade panel layout in area pixels (the native positions for the 640 x 480 area). */
-const PANEL_LEFT = 70;
-const PANEL_TOP = 372;
-const HINT_TOP = 404;
+const PANEL_LEFT = (SCREEN_WIDTH - 500) / 2;
+const PANEL_TOP = SCREEN_HEIGHT - 108;
+const HINT_TOP = SCREEN_HEIGHT - 76;
 const HINT_WIDTH = 640;
-const CENTRE_LEFT = 200;
+const CENTRE_LEFT = (SCREEN_WIDTH - 240) / 2;
 const CENTRE_WIDTH = 240;
-const CENTRE_TOP = 434;
+const CENTRE_TOP = SCREEN_HEIGHT - 46;
 const DIVIDER_OFFSET = 240;
 const DIVIDER_TOP = 15;
 const DIVIDER_HEIGHT = 75;
@@ -158,6 +166,8 @@ async function loadArt(context, objects, cache) {
   const resources = await Promise.all(Array.from({ length: LAST_RESOURCE + 1 }, (_, r) => tag(ImageTag.Resources, r)));
   const arrows = await Promise.all([0, 1, 2].map((i) => tag(ImageTag.Arrows, i)));
   const borders = await Promise.all([0, 1, 2, 3].map((i) => tag(ImageTag.Border, i)));
+  const buttonUrls = await Promise.all([ButtonImage.Help, ButtonImage.Exit].map((i) => tag(ImageTag.Buttons, i)));
+  const buttons = await Promise.all(buttonUrls.map((url) => loadPicture(cache, url)));
   const objectUrls = await Promise.all(ids.map(async (id) => [id, await runtimeImageUrl(context, id)]));
   const load = (url) => loadPicture(cache, url);
   const objectPictures = new Map();
@@ -171,6 +181,7 @@ async function loadArt(context, objects, cache) {
     resources: await Promise.all(resources.map(load)),
     arrows: await Promise.all(arrows.map(load)),
     border: await Promise.all(borders.map(load)),
+    buttons,
     objects: objectPictures,
   };
 }
@@ -462,6 +473,22 @@ function paintScene(view) {
 }
 
 /**
+ * The buttons of the world map (nativeWorldMapButtons): help at the bottom left, drawn without a
+ * world-map action, and the exit button at the bottom right, which commits the map view and closes the window.
+ * @param {Array<HTMLImageElement|null>} pictures button pictures from the Buttons group (help, exit)
+ * @param {() => void} done closes the window
+ * @returns {HTMLElement[]} the button nodes in screen coordinates
+ */
+function windowButtons(pictures, done) {
+  const help = picture(pictures[0], HELP_BUTTON.left, SCREEN_HEIGHT - 44);
+  const exitImage = el("img", { alt: "", class: "advisor-sprite", src: pictures[1]?.src ?? "" });
+  const exit = el("button", { type: "button", class: "image-button", "aria-label": "Exit" }, exitImage);
+  exit.addEventListener("click", () => done());
+  const exitPicture = place(exit, SCREEN_WIDTH - EXIT_BUTTON.inset, SCREEN_HEIGHT - 44, EXIT_BUTTON.size, EXIT_BUTTON.size);
+  return [help, exitPicture];
+}
+
+/**
  * Opens the empire map window. `data` holds the city state, the scenario info and the parsed save; the
  * window resolves when it closes. The map starts at the saved scroll and selection; the route button of a
  * closed trading city opens its route (openTradeRoute) and redraws the window.
@@ -548,7 +575,7 @@ export async function openEmpire(context, { state, parsed } = {}) {
    * the trade panel at the bottom.
    * @returns {HTMLElement[]} nodes of the window
    */
-  const build = () => {
+  const build = (done) => {
     view.canvas = mapCanvas();
     view.labels = el("div", { class: "empire-labels" });
     const viewport = el("div", { class: "empire-viewport" }, view.canvas, view.labels);
@@ -557,11 +584,14 @@ export async function openEmpire(context, { state, parsed } = {}) {
     place(view.canvas, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     place(view.labels, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
     paintScene(view);
-    return [...borderNodes(pictures.border), viewport, ...cityTitle(view), ...tradePanel(view)];
+    const screen = [...borderNodes(pictures.border), viewport, ...cityTitle(view), ...tradePanel(view),
+      ...windowButtons(pictures.buttons, done)].filter(Boolean);
+    // The screen-sized content is placed from the frame's centre, so its origin is the frame's negative offset.
+    return [place(el("div", { class: "empire-screen" }, screen), -FRAME_LEFT, -FRAME_TOP)];
   };
 
-  await nativeWindow((again) => {
+  await nativeWindow((again, done) => {
     redraw = again;
-    return build();
+    return build(done);
   }, null, "city-window empire-window");
 }

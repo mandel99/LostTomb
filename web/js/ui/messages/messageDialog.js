@@ -8,6 +8,7 @@ import { nativeWindow } from "../dialogs.js";
 import { panel, multiline, centred, text, gameText } from "../advisors/advisorPage.js";
 import { yearText } from "../city/cityChrome.js";
 import { messageTokens, formatMessageText, MessageSubtype, NO_MESSAGE } from "../../sim/cityMessages.js";
+import { MAP_SIDE } from "../../render/cityGeometry.js";
 
 /** Text group of the month names (TopText.Months). */
 const MONTHS_GROUP = 25;
@@ -17,10 +18,16 @@ const PLAYER_GROUP = 63;
 const RESOURCE_GROUP = 23;
 /** Pixels per layout block. */
 const BLOCK = 16;
-/** Left inset of the body. */
-const INSET_X = 16;
-/** Left inset of the date line from the body's left edge (native bodyX + 10). */
-const DATE_INSET_X = 10;
+/** Left inset of the body and the date line inside the box (native text column). */
+const INSET_X = 25;
+/** Width of the body text column. */
+const BODY_WIDTH = 392;
+/** Text group and entry of the "Go to site of event" label (TextGroup 12). */
+const GO_TO_SITE_GROUP = 12;
+const GO_TO_SITE_ENTRY = 1;
+/** Position of the "Go to site" label inside the box, and its top. */
+const GO_TO_SITE_X = 99;
+const GO_TO_SITE_TOP = 90;
 /** Top of the body below a centred title, and below a title placed by its own position. */
 const TITLE_BODY_TOP = 48;
 const RAW_TITLE_BODY_TOP = 32;
@@ -32,6 +39,10 @@ const BODY_DROP_TUTORIAL = 6;
 const BODY_DROP_EVENT = 86;
 /** Vertical offset of the date line below the body top. */
 const DATE_DROP = 6;
+/** Width of the "Go to site" button in pixels. */
+const GO_TO_SITE_WIDTH = 230;
+/** Row height of the "Go to site" button in pixels. */
+const GO_TO_SITE_HEIGHT = 20;
 
 /**
  * Looks up the message layout record for a message id.
@@ -79,36 +90,66 @@ export function messageTexts(context, layout, record = null) {
 }
 
 /**
- * Places the title, date, subtitle and body of a message in the panel (the dialog's draw order).
+ * Places the title, date, subtitle, body and the "Go to site" button of a message in its box (the dialog's
+ * draw order). The box sits at the layout's position inside the window frame.
  * @param {Object} context game context
  * @param {Object} layout message layout record
  * @param {{year: number, month: number}} date date of the message
  * @param {{title: string, subtitle: string, body: string}} texts texts to draw
+ * @param {() => void} [onGoToSite] opens the site of the event; omitted for messages without a site
  * @returns {Array<HTMLElement>} placed nodes
  */
-function dialogNodes(context, layout, date, texts) {
+function dialogNodes(context, layout, date, texts, onGoToSite) {
   const width = layout.boxWidth * BLOCK;
-  const nodes = [panel(0, 0, layout.boxWidth, layout.boxHeight)];
+  const left = layout.boxX;
+  const top = layout.boxY;
+  const nodes = [place(el("div", { class: "panel" }), left, top, width, layout.boxHeight * BLOCK)];
   let bodyTop;
   if (layout.titleX === 0) {
-    nodes.push(centred(0, TITLE_TOP, width, texts.title, "Title"));
+    nodes.push(centred(left, top + TITLE_TOP, width, texts.title, "Title"));
     bodyTop = TITLE_BODY_TOP;
   } else {
-    nodes.push(text(layout.titleX, layout.titleY, texts.title, "Title"));
+    nodes.push(text(left + layout.titleX, top + layout.titleY, texts.title, "Title"));
     bodyTop = RAW_TITLE_BODY_TOP;
   }
   if (layout.subtype !== MessageSubtype.Tutorial) {
     const dateLine = `${gameText(context, MONTHS_GROUP, date.month)} ${yearText(context.texts, date.year)}`;
-    nodes.push(text(INSET_X + DATE_INSET_X, bodyTop + DATE_DROP, dateLine, "Black"));
+    nodes.push(text(left + INSET_X, top + bodyTop + DATE_DROP, dateLine, "Black"));
   }
   if (layout.subtitleX > 0) {
-    nodes.push(multiline(layout.subtitleX, layout.subtitleY, width - layout.subtitleX - INSET_X, texts.subtitle, "Heading"));
+    nodes.push(multiline(left + layout.subtitleX, top + layout.subtitleY, width - layout.subtitleX - INSET_X, texts.subtitle, "Heading"));
   }
   const drop = layout.subtype === MessageSubtype.Tutorial ? BODY_DROP_TUTORIAL
     : layout.subtype === MessageSubtype.Disaster || layout.subtype === MessageSubtype.Invasion ? BODY_DROP_EVENT
       : BODY_DROP_DEFAULT;
-  nodes.push(multiline(INSET_X, bodyTop + drop, width - INSET_X * 2, texts.body, "Black"));
+  nodes.push(multiline(left + INSET_X, top + bodyTop + drop, BODY_WIDTH, texts.body, "Black"));
+  if (onGoToSite) nodes.push(goToSiteButton(context, left, top, onGoToSite));
   return nodes;
+}
+
+/**
+ * The "Go to site of event" button: a plain label that scrolls the city to the event.
+ * @param {Object} context game context with the texts
+ * @param {number} left box left in the frame
+ * @param {number} top box top in the frame
+ * @param {() => void} onClick called when the label is clicked
+ * @returns {HTMLElement} placed button
+ */
+function goToSiteButton(context, left, top, onClick) {
+  const button = place(el("button", { type: "button", class: "small-label message-go-to-site" }, gameText(context, GO_TO_SITE_GROUP, GO_TO_SITE_ENTRY)),
+    left + GO_TO_SITE_X, top + GO_TO_SITE_TOP, GO_TO_SITE_WIDTH, GO_TO_SITE_HEIGHT);
+  Object.assign(button.style, { background: "none", backgroundImage: "none", border: "0", borderImage: "none", boxShadow: "none", padding: "0", margin: "0", cursor: "pointer", textAlign: "left" });
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+/**
+ * Grid offset of an event's site as stored in the message record: the map column and row (x = offset % map side).
+ * @param {{parameter2: number}} record filed city message
+ * @returns {{x: number, y: number}} map tile of the event
+ */
+export function eventTile(record) {
+  return { x: record.parameter2 % MAP_SIDE, y: Math.floor(record.parameter2 / MAP_SIDE) };
 }
 
 /**
@@ -126,8 +167,11 @@ export async function openMessage(context, state, index) {
   if (!layout) return;
   record.isRead = true;
   const texts = messageTexts(context, layout, record);
-  const nodes = dialogNodes(context, layout, { year: record.year, month: record.month }, texts);
-  const frame = place(el("div", { class: "message-dialog" }), 0, 0);
-  frame.append(...nodes);
-  await nativeWindow(() => [frame], null, "city-window messages-window");
+  const hasSite = layout.subtype === MessageSubtype.Disaster || layout.subtype === MessageSubtype.Invasion;
+  await nativeWindow((_redraw, close) => {
+    const onGoToSite = hasSite ? () => { context.goToTile?.(eventTile(record)); close(true); } : null;
+    const frame = place(el("div", { class: "message-dialog" }), 0, 0);
+    frame.append(...dialogNodes(context, layout, { year: record.year, month: record.month }, texts, onGoToSite));
+    return [frame];
+  }, null, "city-window messages-window");
 }

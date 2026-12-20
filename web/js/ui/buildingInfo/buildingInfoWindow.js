@@ -1,18 +1,23 @@
 /**
  * The building info window (BuildingInfoLive.c, BuildingInfoPanels.c and the per-kind info files). The window is
  * 29 blocks wide and as high as its page needs (windowHeightBlocks); the page for the building kind draws its
- * contents over the outer panel. Help and close buttons sit at the top right; right-click, Escape and the close
- * button close the window.
+ * contents over the outer panel. Help sits bottom left and close bottom right (the "?" and "V" of the native
+ * window); right-click, Escape and the close button close the window.
  */
 import { nativeWindow } from "../dialogs.js";
-import { BuildingKind, buildingKind, windowHeightBlocks } from "./buildingKinds.js";
-import { WIDTH, windowButton } from "./buildingInfoPage.js";
+import { el, place } from "../dom.js";
+import { findRoadAccess } from "../../sim/walkerSpawn.js";
+import { TERRAIN_TREE } from "../../sim/constructionRequirements.js";
+import { gridIndex } from "../../render/cityGeometry.js";
+import { BuildingKind, HeightBlocks, buildingKind, windowHeightBlocks } from "./buildingKinds.js";
+import { BLOCK, ImageTag, HelpCloseOffset, windowImageButton } from "./buildingInfoPage.js";
 import { housePage } from "./pages/housePage.js";
 import { servicePage } from "./pages/servicePage.js";
 import { industryPage } from "./pages/industryPage.js";
-import { storagePage, storedRows, storageHeightBlocks } from "./pages/storagePage.js";
+import { storagePage, storedRows, storageHeightBlocks, isGranary } from "./pages/storagePage.js";
 import { monumentsPage } from "./pages/monumentsPage.js";
 import { genericPage } from "./pages/genericPage.js";
+import { terrainPage, TerrainInfo } from "./pages/terrainPage.js";
 
 /** Page of each building kind; each is `async (context, view) => nodes`. */
 const PAGES = Object.freeze({
@@ -24,24 +29,114 @@ const PAGES = Object.freeze({
   [BuildingKind.Generic]: genericPage,
 });
 
-/** Window button size and the top-right placement of the help and close buttons. */
-const BUTTON_SIZE = 20;
-const BUTTON_Y = 4;
-const CLOSE_X = WIDTH - BUTTON_SIZE - 4;
-const HELP_X = CLOSE_X - BUTTON_SIZE - 4;
+/** Native placement of the help and close buttons inside the window (BuildingInfoLive HelpClose records). */
+const BOTTOM_BUTTONS_UP = 40;
+const HELP_BUTTON = Object.freeze({ x: 14, y: 0, width: 27, height: 27 });
+const CLOSE_BUTTON = Object.freeze({ x: 424, y: 3, width: 24, height: 24 });
 
 /** Key that closes the window (the rest of the keys go to the game). */
 const ESCAPE_KEY = "Escape";
 
+/** Screen origin of the 640 x 480 modal frame on the 1024 x 768 screen (the frame is centred). */
+const FRAME_ORIGIN = Object.freeze({ x: 192, y: 144 });
+/** PositionWindow for a 768 pixel display: x 188 (248 with the panel on the right), bottom 760 or top 32. */
+const WINDOW_X = 188;
+const WINDOW_X_PANEL = 248;
+const WINDOW_TOP = 32;
+const WINDOW_BOTTOM = 760;
+/** Pointer heights at or above this value put the window at the top of the screen (PositionWindow). */
+const POINTER_SPLIT = 396;
+
 /**
- * Laborers a building type employs, from the building model rows the host supplies (labor config of the
- * building model); 0 when the host has no model.
- * @param {object} context game context
+ * Laborers a building type employs, from the labor configuration of the city state (the building model rows
+ * of the host); 0 when the state has no configuration.
+ * @param {object} state city state with the labor configuration
  * @param {number} type BuildingType value
  * @returns {number} laborers
  */
-export function laborersOf(context, type) {
-  return context.models?.building?.buildings?.[type]?.laborers ?? 0;
+export function laborersOf(state, type) {
+  return state?.laborConfig?.laborersOf?.(type) ?? 0;
+}
+
+/**
+ * True when a road lies within the walker access radius of the footprint (the road access the native window
+ * recomputes from the map, not the stored flag, which only industries and granaries keep up to date).
+ * @param {object} state city state with the grids and map origin
+ * @param {{x: number, y: number, size?: number}} footprint tile and footprint size
+ * @returns {boolean} true when there is road access
+ */
+export function hasRoadAccessAt(state, footprint) {
+  if (!state?.grids?.terrain) return false;
+  return findRoadAccess(state.grids, { x: footprint.x, y: footprint.y, size: footprint.size ?? 1 }, state.mapOrigin ?? 0) !== null;
+}
+
+/**
+ * Window origin on the screen (PositionWindow): the bottom of the screen when the pointer is in the upper half,
+ * else the top; the panel position mode moves the window to the right.
+ * @param {number} heightBlocks window height in blocks
+ * @param {{mouseY?: number, panelPositionMode?: number}} [placement] pointer height and panel mode
+ * @returns {{x: number, y: number}} window origin in screen pixels
+ */
+export function windowOrigin(heightBlocks, placement = {}) {
+  const mouseY = placement.mouseY ?? 0;
+  const y = mouseY <= POINTER_SPLIT ? WINDOW_BOTTOM - heightBlocks * BLOCK : WINDOW_TOP;
+  const x = placement.panelPositionMode === 1 ? WINDOW_X_PANEL : WINDOW_X;
+  return { x, y };
+}
+
+/**
+ * Places the window contents in the modal frame: the body is a box at the window origin, so every node keeps
+ * its window-relative position.
+ * @param {object[]} nodes window nodes
+ * @param {{x: number, y: number}} origin window origin in screen pixels
+ * @returns {object} the body node
+ */
+function windowBody(nodes, origin) {
+  return place(el("div", { class: "building-info-body" }, ...nodes), origin.x - FRAME_ORIGIN.x, origin.y - FRAME_ORIGIN.y);
+}
+
+/**
+ * Placement of a button record relative to the bottom buttons row.
+ * @param {number} rowTop top of the bottom buttons row in window pixels
+ * @param {{x: number, y: number, width: number, height: number}} record native button record
+ * @returns {{x: number, y: number, width: number, height: number}} placement in window pixels
+ */
+function helpAt(rowTop, record) {
+  return { x: record.x, y: rowTop + record.y, width: record.width, height: record.height };
+}
+
+/**
+ * Shows a built window: the page nodes, the help and close buttons, the Escape key and the window placement.
+ * Resolves when the window closes.
+ * @param {object} context game context (texts, sprites, optional showHelp(helpId))
+ * @param {object} view window view (heightBlocks, helpId, building ...)
+ * @param {Function} page page function `async (context, view) => nodes`
+ * @param {object} [placement] pointer height and panel mode
+ * @returns {Promise<void>} resolves when the window is closed
+ */
+async function showWindow(context, view, page, placement) {
+  const nodes = await page(context, view);
+  const origin = windowOrigin(view.heightBlocks, placement);
+  const buttonY = view.heightBlocks * BLOCK - BOTTOM_BUTTONS_UP;
+  let close = null;
+  const onKey = (event) => {
+    if (event.key !== ESCAPE_KEY) return;
+    event.preventDefault();
+    close?.();
+  };
+  const help = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Help, ...helpAt(buttonY, HELP_BUTTON) },
+    "Help", () => context.showHelp?.(view.helpId));
+  const closeButton = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Close, ...helpAt(buttonY, CLOSE_BUTTON) },
+    "Close", () => close?.(true));
+  document.addEventListener("keydown", onKey, true);
+  try {
+    await nativeWindow((_again, done) => {
+      close = done;
+      return [windowBody([...nodes, help, closeButton], origin)];
+    }, null, "city-window building-info-window");
+  } finally {
+    document.removeEventListener("keydown", onKey, true);
+  }
 }
 
 /**
@@ -50,39 +145,46 @@ export function laborersOf(context, type) {
  * @param {object} context game context (texts, imageTags, sprites, models, optional showHelp(helpId))
  * @param {{state: object, info?: object, parsed?: object}} data city state, scenario info and parsed save
  * @param {number} buildingId index of the building in state.buildings
+ * @param {{mouseY?: number, panelPositionMode?: number}} [placement] pointer height and panel mode
  * @returns {Promise<void|null>} resolves when the window is closed
  */
-export async function openBuildingInfo(context, data, buildingId) {
+export async function openBuildingInfo(context, data, buildingId, placement = {}) {
   const building = data?.state?.buildings?.[buildingId];
   if (!building) return null;
   const type = building.buildingType;
   const kind = buildingKind(type);
+  const road = hasRoadAccessAt(data.state, building);
   const view = {
-    building, buildingId, type, state: data.state, info: data.info, parsed: data.parsed,
-    laborers: laborersOf(context, type),
+    building: { ...building, hasRoadAccess: road ? 1 : 0 }, buildingId, type, state: data.state, info: data.info,
+    parsed: data.parsed,
+    laborers: laborersOf(data.state, type),
     cityPopulation: data.state.city?.population ?? 0,
     allocated: false,
     helpId: null,
     heightBlocks: windowHeightBlocks(type),
   };
-  if (kind === BuildingKind.Storage) view.heightBlocks = storageHeightBlocks(storedRows(building).length);
-  const nodes = await PAGES[kind](context, view);
-  let close = null;
-  const onKey = (event) => {
-    if (event.key !== ESCAPE_KEY) return;
-    event.preventDefault();
-    close?.();
+  if (kind === BuildingKind.Storage && !isGranary(type)) view.heightBlocks = storageHeightBlocks(storedRows(building).length);
+  return showWindow(context, view, PAGES[kind], placement);
+}
+
+/**
+ * Opens the terrain info window of an empty tile (InfoDrawTerrain): trees and woodland, or empty land.
+ * Resolves when the window is closed.
+ * @param {object} context game context
+ * @param {{state: object, info?: object, parsed?: object}} data city state, scenario info and parsed save
+ * @param {{x: number, y: number}} tile map tile under the pointer
+ * @param {{mouseY?: number, panelPositionMode?: number}} [placement] pointer height and panel mode
+ * @returns {Promise<void>} resolves when the window is closed
+ */
+export async function openTerrainInfo(context, data, tile, placement = {}) {
+  const road = hasRoadAccessAt(data.state, { x: tile.x, y: tile.y, size: 1 });
+  const terrain = data.state.grids?.terrain?.[(data.state.mapOrigin ?? 0) + gridIndex(tile.x, tile.y)] ?? 0;
+  const view = {
+    building: { x: tile.x, y: tile.y, size: 1, hasRoadAccess: road ? 1 : 0, numWorkers: 0, housesCovered: 0 },
+    buildingId: -1, type: null, state: data.state, info: data.info, parsed: data.parsed, laborers: 0,
+    cityPopulation: data.state.city?.population ?? 0, allocated: false, helpId: null,
+    heightBlocks: HeightBlocks.Default,
+    terrainKind: (terrain & TERRAIN_TREE) !== 0 ? TerrainInfo.Woodland : TerrainInfo.EmptyLand,
   };
-  document.addEventListener("keydown", onKey, true);
-  try {
-    await nativeWindow((_again, done) => {
-      close = done;
-      const help = windowButton(HELP_X, BUTTON_Y, "Help", "?", () => context.showHelp?.(view.helpId));
-      const closeButton = windowButton(CLOSE_X, BUTTON_Y, "Close", "X", () => done(true));
-      return [...nodes, help, closeButton];
-    }, null, "city-window building-info-window");
-    return undefined;
-  } finally {
-    document.removeEventListener("keydown", onKey, true);
-  }
+  return showWindow(context, view, terrainPage, placement);
 }

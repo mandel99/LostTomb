@@ -3,14 +3,22 @@
  * temples and shrines, festival months, moods, wrath bolts and happy ankhs, the god-count table of the
  * selected mode, and the message about the angriest god.
  */
-import { panel, innerPanel, sprite, text, centred, multiline, gameText } from "../advisorPage.js";
+import { panel, innerPanel, border, sprite, text, centred, multiline, gameText } from "../advisorPage.js";
+import { BuildingType } from "../../../sim/buildMenu.js";
 
 /** Text groups: the page labels, the god names and the god-status labels. */
 const TEXTS = 59;
 const HEADER_TEXTS = 28;
 const GOD_NAMES = 158;
+/** Short names of the gods (text group 157, one entry per god), drawn on the status line. */
+const GOD_SHORT_NAMES = 157;
 const GOD_STATUS = 187;
 const MESSAGES = 59;
+/** Festival texts: the amounts (group 8), the festival message group (295), the months (160) and the festival graph. */
+const AMOUNT_TEXTS = 8;
+const FESTIVAL_MESSAGES = 295;
+const MONTH_NAMES = 160;
+const FESTIVAL_GRAPH_GROUP = 21;
 /** Image tags: the advisor portraits, the wrath bolt and the happy ankh. */
 const ImageTag = Object.freeze({ Portraits: 397, WrathBolt: 380, HappyAnkh: 278 });
 const PORTRAIT = 9;
@@ -54,16 +62,25 @@ export function religionMessageEntry(city) {
   return flag ? god + 14 : 13;
 }
 
+/** Building types of the five gods by column kind (ReligionBuildingTypeForGod): temple, complex and shrine. */
+const GOD_BUILDING_TYPES = Object.freeze({
+  temple: [BuildingType.TempleOsiris, BuildingType.TempleRa, BuildingType.TemplePtah, BuildingType.TempleSeth, BuildingType.TempleBast],
+  complex: [BuildingType.TempleComplexOsiris, BuildingType.TempleComplexRa, BuildingType.TempleComplexPtah,
+    BuildingType.TempleComplexSeth, BuildingType.TempleComplexBast],
+  shrine: [BuildingType.ShrineOsiris, BuildingType.ShrineRa, BuildingType.ShrinePtah, BuildingType.ShrineSeth, BuildingType.ShrineBast],
+});
+
 /**
- * Building count of a god column: `data.godBuildings` holds `temple`, `shrine` and `complex` arrays indexed by
- * god (the counts ReligionBuildingTypeForGod resolves in the native draw).
- * @param {object} data the page data
+ * Building count of a god column: the active buildings of the god's type (the counts GodCount reads from
+ * the city's building counts).
+ * @param {object} data the page data with the city state
  * @param {string} kind `temple`, `shrine` or `complex`
  * @param {number} god god index 0..4
  * @returns {number} the count, 0 when unknown
  */
 export function godBuildingCount(data, kind, god) {
-  return data.godBuildings?.[kind]?.[god] ?? 0;
+  const type = GOD_BUILDING_TYPES[kind]?.[god];
+  return type === undefined ? 0 : data.state?.activeBuildings?.[type] ?? 0;
 }
 
 /**
@@ -78,9 +95,11 @@ export function godBuildingCount(data, kind, god) {
 async function godStatusRow(context, city, data, god) {
   const row = god * ROW_STEP;
   const y = ROW_TOP + row;
-  const enabled = (city.godEnabled?.[god] ?? 0) !== 0;
+  const status = data.info?.godStatus?.[god] ?? 0;
+  const enabled = status !== 0;
   const nodes = [
-    text(100, 67 + row, gameText(context, GOD_STATUS, city.godEnabled?.[god] ?? 0), Font.Normal),
+    text(40, 67 + row, gameText(context, GOD_SHORT_NAMES, god), Font.Normal),
+    text(100, 67 + row, gameText(context, GOD_STATUS, status), Font.Normal),
     text(40, 87 + row, gameText(context, GOD_NAMES, god), Font.Alternate),
   ];
   if (enabled) {
@@ -99,7 +118,7 @@ async function godStatusRow(context, city, data, god) {
   } else {
     for (const x of [TEMPLE_X, SHRINE_X, MONTHS_X, MOOD_X]) nodes.push(centred(x, y, 50, gameText(context, TEXTS, 37), Font.Heading));
   }
-  nodes.push(city.templeEnabled?.[god] === 1
+  nodes.push(data.info?.complexesAllowed?.[god]
     ? centred(COMPLEX_X, y, 50, String(godBuildingCount(data, "complex", god)), Font.Heading)
     : centred(COMPLEX_X, y, 50, gameText(context, TEXTS, 37), Font.Heading));
   return nodes;
@@ -115,6 +134,62 @@ function godMoodRow(city, god) {
   const y = ROW_TOP + god * ROW_STEP;
   const values = [city.godWrathBolts?.[god], city.godHappyAnkhs?.[god], city.godMoods?.[god], city.godDisplayedMoods?.[god]];
   return values.map((value, column) => centred(MODE_COLUMNS[column], y, 50, String(value ?? 0), Font.Heading));
+}
+
+/**
+ * Message entry of the festival status (AdvisorFestivalStatusLive): the planned festival's message when one is
+ * planned, the waiting message when both waits are set, otherwise the message by months since the last festival.
+ * @param {object} city the player record
+ * @returns {number} entry of the festival message group
+ */
+export function festivalMessageEntry(city) {
+  const size = city.festivalSize ?? 0;
+  const months = city.festivalMonthsLeft ?? 0;
+  if (size) {
+    const base = size === 1 ? 10 : size === 2 ? 20 : 31;
+    return base + months - 1;
+  }
+  const since = city.monthsSinceFestival ?? 0;
+  if (city.festivalWaitA && city.festivalWaitB) return since <= 1 ? 7 : 8 + (since > 6 ? 1 : 0);
+  if (since <= 1) return 0;
+  if (since <= 6) return 1;
+  if (since <= 12) return 2;
+  if (since <= 18) return 3;
+  if (since <= 24) return 4;
+  return 5 + (since > 30 ? 1 : 0);
+}
+
+/**
+ * Festival status under the gods (AdvisorFestivalStatusLive): the months since the last festival, the planned
+ * festival or the wait line, the festival bar and the message, beside the festival graph.
+ * @param {object} context the port context with the texts
+ * @param {object} city the player record
+ * @param {number} month current month (0 to 11)
+ * @returns {object[]} the status nodes
+ */
+function festivalStatus(context, city, month) {
+  const t = (entry) => gameText(context, TEXTS, entry);
+  const since = city.monthsSinceFestival ?? 0;
+  const nodes = [
+    innerPanel(48, 320, 34, 6),
+    sprite(context, FESTIVAL_GRAPH_GROUP, 15, 460, 323),
+    text(112, 328, [since, " ", gameText(context, AMOUNT_TEXTS, 4), " ", t(15)], Font.Normal),
+    border(102, 348, 300, 20),
+  ];
+  const size = city.festivalSize ?? 0;
+  const months = city.festivalMonthsLeft ?? 0;
+  if (size) {
+    const limit = size === 1 ? 2 : size === 2 ? 3 : 4;
+    const first = months > limit ? t(53) : t(34);
+    const until = months === 1 ? t(54) : gameText(context, MONTH_NAMES, (months + month) % 12);
+    nodes.push(text(102, 352, [first, " ", until], Font.Normal));
+  } else if (city.festivalWaitA && city.festivalWaitB) {
+    nodes.push(centred(102, 352, 300, t(52), Font.Normal));
+  } else {
+    nodes.push(centred(102, 352, 300, t(16), Font.Normal));
+  }
+  nodes.push(multiline(56, 373, 380, gameText(context, FESTIVAL_MESSAGES, festivalMessageEntry(city)), Font.Normal));
+  return nodes;
 }
 
 /**
@@ -147,5 +222,6 @@ export async function religionPage(context, data) {
     for (let god = 0; god < GOD_COUNT; god += 1) nodes.push(...godMoodRow(city, god));
   }
   nodes.push(multiline(60, 272, 512, gameText(context, MESSAGES, religionMessageEntry(city)), Font.Normal));
+  nodes.push(...festivalStatus(context, city, data.state?.month ?? 0));
   return nodes;
 }

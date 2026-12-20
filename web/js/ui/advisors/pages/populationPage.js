@@ -4,6 +4,7 @@
  */
 import { el, place } from "../../dom.js";
 import { panel, innerPanel, border, sprite, text, centred, multiline, gameText } from "../advisorPage.js";
+import { yearText } from "../../city/cityChrome.js";
 
 /** Text groups: the page (55) and the amount group (8) and the migration detail group (61). */
 const TEXTS = 55;
@@ -32,6 +33,17 @@ const SCALE_LIMITS = Object.freeze([101, 201, 401, 801, 1601, 3201, 6401, 12801,
 const CAPTIONS = Object.freeze([
   [6, 4, 5], [6, 5, 4], [7, 3, 5], [7, 5, 3], [8, 3, 4], [8, 4, 3],
 ]);
+/** Graph kinds: history (kind 0), age buckets (kind 1) and census tiers (kind 2). */
+const HISTORY = 0;
+const CENSUS = 2;
+/** Size of the large graph's bar area and the red of the bars (the native red fill). */
+const LARGE_WIDTH = 400;
+const BAR_RED = "rgb(255, 0, 0)";
+/** Population history ring: values per history, and the calendar months per year. */
+const HISTORY_CAPACITY = 2400;
+const MONTHS_PER_YEAR = 12;
+/** Month names of the calendar (text group 25) and the group of the graph dates. */
+const MONTH_TEXTS = 25;
 /** Drawing order of each mode: kind 0 history, kind 1 age buckets, kind 2 census tiers. */
 const GRAPH_ORDER = Object.freeze([
   [0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0],
@@ -90,60 +102,185 @@ function graphValues(city, census) {
 }
 
 /**
- * A large graph at (x, y): bars rising from the bottom edge, the scale labels at its left and, for the age
- * graph, the age numbers below; the census graph gets its two captions (AdvisorGraphsLive.c Graph).
- * Returns the nodes and the shift used, which the small graphs of the same mode reuse.
+ * Number of samples of the history graph for `recorded` monthly values (AdvisorPopulationHistoryLive): the
+ * smallest of 20, 40, 100, 200 or 400 that holds them; the small graph takes 20 or 100.
+ * @param {number} recorded values recorded so far
+ * @param {boolean} large true for the large graph
+ * @returns {number} sample count
  */
-function largeGraph(values, census, x, y, t) {
+export function historyCount(recorded, large) {
+  const n = recorded <= 20 ? 20 : recorded <= 40 ? 40 : recorded <= 100 ? 100 : recorded <= 200 ? 200 : 400;
+  if (large) return n;
+  return n <= 40 ? 20 : 100;
+}
+
+/**
+ * The value `offset` samples after the one `monthsBack` months ago in the city's history ring
+ * (PopulationHistoryAtMonth): zero before the history was recorded.
+ * @param {object} city city record with populationHistory, its write index and recorded count
+ * @param {number} monthsBack months back from the newest value
+ * @param {number} offset samples after that value
+ * @returns {number} the population value
+ */
+export function historyValue(city, monthsBack, offset) {
+  const recorded = city.populationHistoryRecordedCount ?? 0;
+  let index = monthsBack < recorded ? (city.populationHistoryWriteIndex ?? 0) - monthsBack : 0;
+  if (index < 0) index += HISTORY_CAPACITY;
+  index += offset;
+  if (index >= HISTORY_CAPACITY) index -= HISTORY_CAPACITY;
+  return city.populationHistory?.[index] ?? 0;
+}
+
+/**
+ * Calendar labels of the history graph (PopulationGraphDates): the first and last month and year that the
+ * `distance` samples cover, counted back from the current month.
+ * @param {object} city city record with the recorded history count
+ * @param {{month: number, year: number}} date current game month (0 to 11) and year
+ * @param {number} startYear scenario start year
+ * @param {number} distance number of samples
+ * @returns {{startMonth: number, startYear: number, endMonth: number, endYear: number}} the dates
+ */
+export function populationGraphDates(city, date, startYear, distance) {
+  const years = Math.trunc(distance / MONTHS_PER_YEAR);
+  const remainder = distance % MONTHS_PER_YEAR;
+  if ((city.populationHistoryRecordedCount ?? 0) <= distance) {
+    return { startMonth: 0, startYear, endMonth: remainder, endYear: startYear + years };
+  }
+  let year = date.year;
+  let endMonth = date.month - 1;
+  if (endMonth < 0) {
+    endMonth += MONTHS_PER_YEAR;
+    year -= 1;
+  }
+  let startMonth = endMonth - remainder;
+  if (startMonth < 0) startMonth += MONTHS_PER_YEAR;
+  // Native deliberately does not borrow another year for this correction.
+  return { startMonth, startYear: year - years, endMonth, endYear: year };
+}
+
+/**
+ * A large graph at (x, y): bars rising from the bottom edge, the scale labels at its left and the axis below.
+ * The age and census graphs get their captions (AdvisorGraphsLive.c Graph); the history graph gets its dates.
+ * Returns the nodes and the shift used, which the small graphs of the same mode reuse.
+ * @param {number[]} values bar values
+ * @param {number} x left of the graph
+ * @param {number} y top of the graph
+ * @param {(x: number, y: number, scale: number) => HTMLElement[]} axis builds the axis nodes
+ * @returns {{nodes: HTMLElement[], shift: number}} the graph nodes and the shift
+ */
+function largeGraph(values, x, y, axis) {
   const max = values.reduce((top, value) => Math.max(top, value), 0);
   const { scale, shift } = populationGraphScale(max);
-  const barWidth = census ? 20 : 4;
-  const canvas = el("canvas", { class: "advisor-graph", width: values.length * barWidth, height: GRAPH_HEIGHT });
+  const barWidth = LARGE_WIDTH / values.length;
+  const canvas = el("canvas", { class: "advisor-graph", width: LARGE_WIDTH, height: GRAPH_HEIGHT });
   const drawing = canvas.getContext?.("2d");
+  if (drawing) drawing.fillStyle = BAR_RED;
   values.forEach((value, index) => {
     const height = graphBarHeight(value, shift);
-    if (height > 0 && drawing) drawing.fillRect(index * barWidth, GRAPH_HEIGHT - height, barWidth - 1, height);
+    if (height > 0 && drawing) drawing.fillRect(index * barWidth, GRAPH_HEIGHT - height, barWidth >= 4 ? barWidth - 1 : barWidth, height);
   });
   const nodes = [
-    place(canvas, x, y, values.length * barWidth, GRAPH_HEIGHT),
+    place(canvas, x, y, LARGE_WIDTH, GRAPH_HEIGHT),
     centred(x - 66, y - 3, 60, String(scale)),
     centred(x - 66, y + 96, 60, String(Math.trunc(scale / 2))),
     centred(x - 66, y + 196, 60, "0"),
+    ...axis(x, y, scale),
   ];
-  if (census) {
-    nodes.push(centred(x - 80, y + 210, 200, t(9)), centred(x + 280, y + 210, 200, t(10)));
-  } else {
-    for (let step = 0; step <= 100; step += 10) nodes.push(centred(x - 22 + 4 * step, y + 210, 40, String(step)));
-  }
   return { nodes, shift };
 }
 
 /**
- * A small graph at (x, y): thin bars above the baseline at the large graph's shift plus two, drawn as lines
- * for the age graph and as 5-pixel bars for the census graph (AdvisorGraphsLive.c, non-large branch).
+ * The axis of an age or census graph: the age numbers 0 to 100 below the graph, or the two captions of the
+ * census graph (AdvisorDrawPopulationAgeGroupGraph's caption entries 9 and 10).
+ * @param {boolean} census true for the census graph
+ * @param {(entry: number) => string} t page text by entry
+ * @returns {(x: number, y: number) => HTMLElement[]} axis node builder
  */
-function smallGraph(values, census, x, y, shift) {
-  const step = census ? 5 : 1;
+function valueAxis(census, t) {
+  return (x, y) => {
+    if (census) return [centred(x - 80, y + 210, 200, t(9)), centred(x + 280, y + 210, 200, t(10))];
+    const nodes = [];
+    for (let step = 0; step <= 100; step += 10) nodes.push(centred(x - 22 + 4 * step, y + 210, 40, String(step)));
+    return nodes;
+  };
+}
+
+/**
+ * The large history graph at (x, y): the recorded monthly values and the first and last month and year of
+ * the samples under the graph (AdvisorPopulationHistoryLive, large branch).
+ * @param {object} city city record
+ * @param {object} state game state with the current month, year and scenario start year
+ * @param {(group: number, entry: number) => string} texts text lookup
+ * @param {object} context render context
+ * @param {number} x left of the graph
+ * @param {number} y top of the graph
+ * @returns {{nodes: HTMLElement[], shift: number}} the graph nodes and the shift
+ */
+function largeHistory(city, state, context, x, y) {
+  const n = historyCount(city.populationHistoryRecordedCount ?? 0, true);
+  const values = Array.from({ length: n }, (_, i) => historyValue(city, n, i));
+  const dates = populationGraphDates(city, { month: state.month ?? 0, year: state.year ?? 0 },
+    state.scenario?.startYear ?? 0, n);
+  const monthName = (month) => gameText(context, MONTH_TEXTS, month);
+  const axis = (ax, ay) => [
+    text(ax - 20, ay + 210, [monthName(dates.startMonth), " ", yearText(context.texts, dates.startYear)]),
+    text(ax + 380, ay + 210, [monthName(dates.endMonth), " ", yearText(context.texts, dates.endYear)]),
+  ];
+  return largeGraph(values, x, y, axis);
+}
+
+/**
+ * A small graph at (x, y): thin bars above the baseline at the large graph's shift plus two, drawn as lines
+ * for the age graph and as 5-pixel bars for the wide graphs (census tiers and 20-sample history).
+ * @param {number[]} values bar values
+ * @param {boolean} wide true for the 5-pixel bars
+ * The small graph scales its own values (Graph in AdvisorGraphsLive.c recomputes the shift), then shifts two more.
+ * @param {number[]} values bar values
+ * @param {boolean} wide true for the 5-pixel bars
+ * @param {number} x left of the graph
+ * @param {number} y top of the graph
+ * @returns {HTMLElement} the canvas node
+ */
+function smallGraph(values, wide, x, y) {
+  const step = wide ? 5 : 1;
   const canvas = el("canvas", { class: "advisor-graph small", width: values.length * step, height: SMALL_HEIGHT });
   const drawing = canvas.getContext?.("2d");
+  if (drawing) drawing.fillStyle = BAR_RED;
+  const shift = populationGraphScale(values.reduce((top, value) => Math.max(top, value), 0)).shift + 2;
   values.forEach((value, index) => {
-    const height = value > 0 ? value >> (shift + 2) : 0;
-    if (height > 0 && drawing) drawing.fillRect(index * step, SMALL_HEIGHT - height, census ? 4 : 1, height + 1);
+    const height = value > 0 ? value >> shift : 0;
+    if (height > 0 && drawing) drawing.fillRect(index * step, SMALL_HEIGHT - height, wide ? 4 : 1, height + 1);
   });
   return place(canvas, x, y, values.length * step, SMALL_HEIGHT);
 }
 
 /**
  * The three graphs of a graph mode: the large graph at (64, 64) first, then the two small graphs on the
- * right. The history kind (0) has no data in this port, so its graph is left out.
+ * right. Each kind draws its own values: history from the monthly ring, age buckets and census tiers from
+ * the city record.
+ * @param {object} context render context
+ * @param {object} data window data with the city state and the current date
+ * @param {object} city city record
+ * @param {number} mode graph mode 0 to 5
+ * @param {(entry: number) => string} t page text by entry
+ * @returns {HTMLElement[]} graph nodes
  */
-function modeGraphs(city, mode, t) {
+function modeGraphs(context, data, city, mode, t) {
   const order = GRAPH_ORDER[mode];
-  const kindValues = (kind) => (kind === 0 ? null : graphValues(city, kind === 2));
-  const large = largeGraph(kindValues(order[0]) ?? [], order[0] === 2, 64, 64, t);
-  const nodes = kindValues(order[0]) ? large.nodes : [];
-  if (kindValues(order[1])) nodes.push(smallGraph(kindValues(order[1]), order[1] === 2, 505, 63, large.shift));
-  if (kindValues(order[2])) nodes.push(smallGraph(kindValues(order[2]), order[2] === 2, 505, 163, large.shift));
+  const state = data.state ?? {};
+  const census = (kind) => kind === CENSUS;
+  const values = (kind, n) => (kind === HISTORY
+    ? Array.from({ length: n }, (_, i) => historyValue(city, n, i))
+    : graphValues(city, census(kind)));
+  const large = order[0] === HISTORY
+    ? largeHistory(city, state, context, 64, 64)
+    : largeGraph(values(order[0]), 64, 64, valueAxis(census(order[0]), t));
+  const nodes = [...large.nodes];
+  for (const [kind, y] of [[order[1], 63], [order[2], 163]]) {
+    const n = kind === HISTORY ? historyCount(city.populationHistoryRecordedCount ?? 0, false) : 0;
+    const samples = kind === HISTORY ? values(kind, n) : values(kind);
+    nodes.push(smallGraph(samples, kind === CENSUS || (kind === HISTORY && n === 20), 505, y));
+  }
   return nodes;
 }
 
@@ -181,13 +318,24 @@ function migrationReport(context, city, t) {
 }
 
 /**
+ * The graph mode saved with the city (ChunkGraphMode, a 4-byte integer); -1 when the save holds none.
+ * @param {object|undefined} parsed parsed save
+ * @returns {number} graph mode
+ */
+export function readGraphMode(parsed) {
+  const raw = parsed?.sections?.graphMode?.data;
+  if (!raw || raw.byteLength < 4) return -1;
+  return new DataView(raw.buffer, raw.byteOffset, raw.byteLength).getInt32(0, true);
+}
+
+/**
  * Draws the population page. `data.state.city` is the player's city record, `data.info` the scenario info
  * and `data.graphMode` the selected graph mode (-1 when none). Missing city fields read as 0.
  */
 export async function populationPage(context, data) {
   const city = data.state?.city ?? {};
   const info = data.info ?? {};
-  const mode = data.graphMode ?? -1;
+  const mode = data.graphMode ?? readGraphMode(data.parsed);
   const t = (entry) => gameText(context, TEXTS, entry);
   const nodes = [
     panel(0, 0, 40, 27),
@@ -199,7 +347,7 @@ export async function populationPage(context, data) {
   if (mode >= 0 && mode < 6) {
     const [main, upper, lower] = CAPTIONS[mode];
     nodes.push(centred(60, 280, 400, t(main)), centred(504, 120, 100, t(upper)), centred(504, 220, 100, t(lower)));
-    nodes.push(...modeGraphs(city, mode, t));
+    nodes.push(...modeGraphs(context, data, city, mode, t));
   }
   nodes.push(innerPanel(48, 305, 34, 7));
   for (const y of BULLET_Y) nodes.push(sprite(context, ImageTag.Bullet, 0, 56, y));
@@ -211,21 +359,22 @@ export async function populationPage(context, data) {
   const delta = city.migrationPercentage ?? 0;
   if (delta < 0) entry += 1;
   else if (delta > 0) entry += 2;
-  nodes.push(text(75, FOOD_LINE_Y, [t(34), supply, t(35)], "Green"));
+  nodes.push(text(75, FOOD_LINE_Y, [t(34), " ", supply, " ", t(35)], "Green"));
   nodes.push(text(75, FOOD_DETAIL_Y, t(entry), foodFont(ratio)));
 
   if ((info.kingdomSuppliesGrain ?? 0) !== 0) {
     nodes.push(text(75, GRANARY_Y, t(11), "Heading"));
   } else {
+    // One line, as the native draw continues each text after the previous amount (its text width).
     const months = city.foodMonths ?? 0;
-    nodes.push(text(75, GRANARY_Y, [city.staffedGranaries ?? 0, " ", gameText(context, AMOUNT_TEXTS, 6)], "Heading"));
+    const granaries = [city.staffedGranaries ?? 0, " ", gameText(context, AMOUNT_TEXTS, 6)];
     if (months > 0) {
-      nodes.push(text(75, GRANARY_Y, [t(12), " ", months, " ", gameText(context, AMOUNT_TEXTS, 4)], "Heading"));
+      nodes.push(text(75, GRANARY_Y, [...granaries, " ", t(12), " ", months, " ", gameText(context, AMOUNT_TEXTS, 4)], "Heading"));
     } else {
       const workers = city.foodStoredTotal ?? 0;
       const demand = city.foodMonthlyNeed ?? 0;
       const line = workers > Math.trunc(demand / 2) ? 13 : workers <= 0 ? 14 : 15;
-      nodes.push(text(75, GRANARY_Y, t(line), "Heading"));
+      nodes.push(text(75, GRANARY_Y, [...granaries, " ", t(line)], "Heading"));
     }
   }
   nodes.push(text(75, ROOM_Y, [t(16), " ", city.roomInHouses ?? 0, " ", t(17)], "Heading"));

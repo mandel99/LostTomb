@@ -593,6 +593,20 @@ function updateWorkforce(state) {
   city.laborAvailable = adjustByPercentage(working, city.lowerClassPercentage);
 }
 
+/** Offset of the first milestone flag in the saved populationMilestones chunk (its first byte is unused). */
+const SAVED_MILESTONE_FIRST = 1;
+
+/**
+ * Reads the population milestone flags from a saved game, so milestones already reached stay silent on load
+ * (the populationMilestones chunk of the native save).
+ * @param {{sections: Object<string, {data: Uint8Array}>}} parsed parsed saved game
+ * @returns {number[]} one flag (0 or 1) per milestone, zeros when the chunk is missing
+ */
+export function milestonesFromSave(parsed) {
+  const data = parsed.sections.populationMilestones?.data;
+  return Array.from({ length: POPULATION_MILESTONES.length }, (_, index) => (data?.[SAVED_MILESTONE_FIRST + index] ? 1 : 0));
+}
+
 /**
  * Posts the population milestone messages once each (PopulationManagerMonthlyUpdate).
  * @param {Object} state city state

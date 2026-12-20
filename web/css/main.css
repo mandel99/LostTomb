@@ -71,14 +71,18 @@ html, body {
   user-select: none; -webkit-user-select: none; touch-action: none;
 }
 .city-screen .map-canvas {
-  position: absolute; left: 0; top: calc(24px * var(--px)); display: block;
-  width: calc(100% - 162px * var(--px)); height: calc(100% - 24px * var(--px));
+  position: absolute; left: 0; top: 0; display: block;
+  width: calc(100% - 184px * var(--px)); height: 100%;
 }
 .city-topbar {
-  position: absolute; z-index: 1; inset: 0 0 auto 0; height: calc(24px * var(--px));
-  background: #3a2a14 no-repeat right top / auto calc(30px * var(--px));
+  position: absolute; z-index: 1; inset: 0 0 auto 0; height: calc(30px * var(--px));
+  background: #3a2a14 repeat-x left top / auto calc(30px * var(--px));
 }
+.city-compass { position: absolute; }
 .city-stat { position: absolute; top: calc(5px * var(--px)); display: flex; white-space: nowrap; }
+/* Top-bar words sit at the top of their line (the picture is drawn from the bar's top edge). */
+.city-topbar, .city-topbar .city-menus, .city-topbar .city-stat { line-height: 0; }
+.city-topbar .glyph-word { vertical-align: top; margin-top: calc(-1px * var(--headroom, 0) * var(--px, 1)); }
 .city-topbar .city-stat { left: calc(100% - var(--right) * var(--px) * 1px); gap: calc(var(--gap) * var(--px) * 1px); }
 .city-menus {
   position: absolute; left: calc(var(--menu-left) * var(--px) * 1px); top: calc(var(--menu-top) * var(--px) * 1px);
@@ -95,11 +99,11 @@ html, body {
 }
 .game-textures .city-dropdown { background: none; border-image: var(--ui-outer-panel) 16 fill / 0 round; }
 .city-sidebar {
-  position: absolute; right: 0; top: 0; bottom: 0; width: calc(162px * var(--px));
+  position: absolute; right: 0; top: 0; bottom: 0; width: calc(184px * var(--px));
   overflow-x: hidden; overflow-y: auto; scrollbar-width: none;
   background: linear-gradient(transparent calc(30px * var(--px)), #2a1d0c 0);
 }
-.city-sidebar-frame { position: relative; width: calc(162px * var(--px)); height: calc(768px * var(--px)); }
+.city-sidebar-frame { position: relative; width: calc(184px * var(--px)); height: calc(768px * var(--px)); }
 .city-sidebar-frame [style*="--x"] {
   position: absolute; margin: 0; left: calc(var(--x) * var(--px) * 1px); top: calc(var(--y) * var(--px) * 1px);
 }
@@ -111,6 +115,11 @@ html, body {
 .sprite-button:disabled { cursor: default; }
 .sprite-button:focus-visible { outline: 2px solid #ffd070; }
 .city-minimap { image-rendering: pixelated; background: #000; }
+/* Mission hint strip (WarningDrawLive): an orange label with the text centred on it; its caps are sprites. */
+.city-hint { position: absolute; z-index: 2; background: #b46929; box-shadow: inset 0 0 0 calc(1px * var(--px)) #a43810; }
+.city-hint > * { position: absolute; }
+.city-hint img.hint-cap { position: absolute; }
+.city-hint .centred { top: calc(4px * var(--px)); white-space: nowrap; }
 /* Build popup: label strips 20 pixels high, 24 apart, ending 5 pixels left of the sidebar; the text 8 pixels
    in and the cost 77 pixels from the right end (CityBuildPopupDrawForeground). */
 .city-build-popup {
@@ -180,13 +189,13 @@ html, body {
 /* Name choices of a new family. */
 
 /* Logo screen. */
-/* Text drawn with the colour 0xffff over a dark font shows white. */
+/* Text drawn with the colour 65535 over a dark font shows white. */
 .white-tint { filter: brightness(0) invert(1); }
 /* Movies (binkPlayer.js) play over a cleared black screen with the cursor hidden. */
 .screen:has(.movie-screen) { background: #000 !important; cursor: none; }
 .movie-screen canvas { image-rendering: pixelated; }
 
-/* Loading screen (StartupAssetSetup, DrawLoadingStatusText): black window, 640x480 stage picture in the
+/* Loading screen (StartupAssetSetup, DrawLoadingStatusText): black window, 641152 stage picture in the
    middle, status line in the system font on a white box. Sizes follow the menu picture scale. */
 .loading-screen { display: grid; place-items: center; height: 100%; background: #000; }
 .loading { position: relative; width: calc(640px * var(--px, 1)); height: calc(480px * var(--px, 1)); }
@@ -287,7 +296,7 @@ dialog:not(.native-modal) button { font: inherit; padding: 0.4em 1em; background
   flex-wrap: wrap;
   overflow: visible;
 }
-/* Front menu geometry (frontMenuRects): first button 100 game pixels below the top of the 640x480
+/* Front menu geometry (frontMenuRects): first button 100 game pixels below the top of the 641152
    picture, one button every 40 pixels. */
 .game-textures .panel.bare {
   align-self: start;
