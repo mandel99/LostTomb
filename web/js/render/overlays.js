@@ -6,9 +6,8 @@
  *
  * Tile overlays (OverlayTiles.c, CityGround.c DrawOverlayTile): overlayTileImage returns the flat ground image of a
  * tile while an overlay is active, or null to keep the normal image. Columns are drawn with the native column
- * sprites (OverlayColumnDraw.c). Not ported yet: the irrigation tiles, the storage amounts, and the building fields that the city state does not decode (fire and damage
- * risk, entertainment and education, god count, the access flags other than physician and mortuary). Their column
- * rule returns null, so the overlay shows no column for them.
+ * sprites (OverlayColumnDraw.c). Not ported yet: the irrigation tiles and the storage amounts. A column rule (columnFor) returns null, so the overlay
+ * shows no column, when the decoded building lacks the field it reads.
  */
 import { scaleValueToPercent } from "../sim/percentage.js";
 import { buildingParts } from "./overlayEdges.js";

@@ -24,8 +24,8 @@ import { healthPage } from "./pages/healthPage.js";
 import { educationPage } from "./pages/educationPage.js";
 import { entertainmentPage } from "./pages/entertainmentPage.js";
 import { dispatchRequest, sendGift, donate, advanceGiftNames } from "../../sim/requests.js";
-import { donatePage, giftPage, salaryPage, updateGiftCosts, DONATION_AMOUNTS, SALARY_BY_RANK } from "./requestDialogs.js";
-import { updateKingdomExplanation } from "../../sim/ratings.js";
+import { donatePage, giftPage, salaryPage, updateGiftCosts, DONATION_AMOUNTS } from "./requestDialogs.js";
+import { setSalaryRank } from "../../sim/ratings.js";
 import { legionReturnToFort } from "../../sim/legionRoute.js";
 import { openFestivalWindow } from "../festivalWindow.js";
 import { openLaborPriority, setLaborPriority, changeWageRate } from "../../sim/laborActions.js";
@@ -182,11 +182,7 @@ export async function openAdvisors(context, data, advisor) {
     openSalary: () => { data.requestDialog = "salary"; void show(); },
     /** Sets the salary rank and its salary unless a countdown runs, then returns to the request page (RequestSetSalary). */
     setSalary: (rank) => {
-      const city = data.state?.city ?? {};
-      if ((city.countdownValue ?? 0) > 0) return;
-      city.rankClamped = rank;
-      city.salary = SALARY_BY_RANK[rank];
-      updateKingdomExplanation(city);
+      if (!setSalaryRank(data.state?.city ?? {}, rank)) return;
       data.requestDialog = null;
       void show();
     },

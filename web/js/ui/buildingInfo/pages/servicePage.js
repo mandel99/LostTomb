@@ -6,6 +6,8 @@ import { BuildingType, ResourceId } from "../../../sim/buildMenu.js";
 import { penLine, border } from "../../advisors/advisorPage.js";
 import { runtimeImageUrl } from "../../runtimeImage.js";
 import { changeTaxRate } from "../../../sim/finance.js";
+import { setSalaryRank } from "../../../sim/ratings.js";
+import { salaryPage } from "../../advisors/requestDialogs.js";
 import { el, place } from "../../dom.js";
 import {
   BLOCK, WIDTH_BLOCKS, ImageTag, frameTitle, hasRoad, noRoadNode, workersNodes, employmentNodes, innerPanel, sprite,
@@ -314,6 +316,9 @@ async function venuePage(context, view, spec) {
   }
 }
 
+/** Click rectangle of the salary row of the mansion page (the salary button record of the info window program data). */
+const SALARY_BUTTON = Object.freeze({ x: 40, y: 61, width: 325, height: 25 });
+
 /**
  * The money buildings: mansions, palaces, tax collectors and the courthouse.
  * @param {object} context game context
@@ -334,6 +339,14 @@ async function moneyPage(context, view, spec) {
     nodes.push(...await penLine(context, 44, 65, [
       { text: gameText(context, 103, (city.rankClamped ?? 0) + 3) }, { number: city.salary ?? 0 }, { text: gameText(context, 103, 2) },
     ], "Black"));
+    /* The salary row opens the salary window over the page (RequestOpenSalary from the info window, WindowSalaryFromInfo). */
+    const open = el("button", { type: "button", class: "plain", "aria-label": gameText(context, 103, (city.rankClamped ?? 0) + 3), onclick: () => { view.salaryOpen = true; view.redraw?.(); } });
+    nodes.push(place(open, SALARY_BUTTON.x, SALARY_BUTTON.y, SALARY_BUTTON.width, SALARY_BUTTON.height));
+    if (view.salaryOpen) {
+      const close = () => { view.salaryOpen = false; view.redraw?.(); };
+      nodes.push(...await salaryPage(context, { state: view.state, requestActions: {
+        setSalary: (rank) => { if (setSalaryRank(city, rank)) close(); }, closeDialog: close } }));
+    }
     return nodes;
   }
   if (isPalace) {

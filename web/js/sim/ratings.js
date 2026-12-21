@@ -173,6 +173,24 @@ export function updateKingdomExplanation(city) {
   return reason;
 }
 
+/** Salary by clamped rank (salaryRates,. */
+export const SALARY_BY_RANK = Object.freeze([0, 2, 5, 8, 12, 20, 30, 40, 60, 80, 100]);
+
+/**
+ * Sets the salary rank (RequestSetSalary): nothing changes while the countdown runs; otherwise the rank and its salary
+ * are stored and the kingdom explanation is recomputed.
+ * @param {Object} city the active city record
+ * @param {number} rank salary rank row, 0 to 10
+ * @returns {boolean} true when the salary was set
+ */
+export function setSalaryRank(city, rank) {
+  if ((city.countdownValue ?? 0) > 0) return false;
+  city.rankClamped = rank;
+  city.salary = SALARY_BY_RANK[rank];
+  updateKingdomExplanation(city);
+  return true;
+}
+
 /**
  * Kingdom rating (CityRatingsUpdateKingdom). Monthly it counts the gift months; yearly it applies the tribute,
  * the income, the rank and the milestone rules, then records the change for the advisor.

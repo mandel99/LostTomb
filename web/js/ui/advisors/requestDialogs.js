@@ -10,6 +10,7 @@ import { panel, innerPanel, border, sprite, text, centred, centredNumber, multil
 import { runtimeImageUrl } from "../runtimeImage.js";
 import { GameFont } from "../gameFont.js";
 import { giftCosts } from "../../sim/requests.js";
+import { SALARY_BY_RANK } from "../../sim/ratings.js";
 
 /** Text group of the windows and the shared button text group (Back). */
 const TEXTS = 52;
@@ -206,7 +207,6 @@ export async function giftPage(context, data) {
 const SalaryEntry = Object.freeze({ Title: 15, FirstRank: 4, Raised: 71, Countdown: 77, Normal: 76 });
 /** Number of rank rows of the salary window and the salary of each rank (salaryRates,. */
 export const SALARY_RANK_COUNT = 11;
-export const SALARY_BY_RANK = Object.freeze([0, 2, 5, 8, 12, 20, 30, 40, 60, 80, 100]);
 /** Suffix of a salary amount (rateSuffix). */
 const SALARY_SUFFIX = " Db";
 /** Salary window geometry (panel origin 0, 0). */

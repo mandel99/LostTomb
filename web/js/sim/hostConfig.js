@@ -6,8 +6,6 @@
  * the sentiment and health wiring), game/scenario/MissionSceneProgram.c (labour category per building type,
  * BuildingTypeProperties rows), game/building/ModelTypes.h (model rows), game/commerce/StorageQueries.h (storage
  * records) and game/population/PlayerCensusLive.c (housing mood).
- * Not ported yet, so the host supplies neutral values: floodplain farms, plague and disease rolls and the monument
- * completion hook (CityHasCompletedMonument).
  */
 import { findRoadAccess } from "./walkerSpawn.js";
 import { bindRouteStatistics } from "./routeStatistics.js";
@@ -34,6 +32,9 @@ import { updateHouseHealth, spreadPlague, spreadMalaria, decreasePlagueDistance,
 import { cityStartPlague } from "./godCurses.js";
 import { ringTerrainSearch } from "./animalSearch.js";
 import { publish } from "./cityMessages.js";
+import { mapGridGeometry } from "./mapGeometry.js";
+import { segmentMissingTile } from "./pyramidPlacement.js";
+import { PYRAMID_COMPLEX_TEMPLE_OFFSETS } from "./pyramidPlacementData.js";
 import { createFireHooks } from "./destruction.js";
 import { attachShipServices } from "./shipRouting.js";
 import { pyramidStyleOfGoals } from "./pyramidPlacement.js";
@@ -200,6 +201,36 @@ function templeTypeIs(state, type) {
 const TEMPLE_ALL_UPGRADES = 3;
 /** Wage change of an Ra temple complex with its second upgrade (native CityTempleComplexWageBonus). */
 const RA_WAGE_BONUS = -2;
+
+/** Number of building records (native BuildingRecordCount). */
+const BUILDING_RECORD_COUNT = 4000;
+/** Sphinx stage from which the sphinx counts as a completed monument (native CityHasCompletedMonument). */
+const SPHINX_COMPLETE_STAGE = 16;
+/** Cells per grid row (native 228). */
+const GRID_ROW = 228;
+
+/**
+ * Whether the city has a completed monument (native CityHasCompletedMonument): a pyramid without blocks left whose
+ * temple segment search finds no missing piece, or a sphinx at its last stages.
+ * @param {Object} state city state with buildings, grids, city and map size
+ * @returns {boolean} true when a monument is complete
+ */
+function hasCompletedMonumentOf(state) {
+  const geometry = mapGridGeometry(state.mapWidth, state.mapHeight);
+  for (let id = 1; id < Math.min(BUILDING_RECORD_COUNT, state.buildings.length); id += 1) {
+    const b = state.buildings[id];
+    if (!b || b.state !== BuildingState.InUse) continue;
+    if (b.buildingType === BuildingType.Pyramid) {
+      if (b.monumentRemainingBlocks >= 1) continue;
+      const relative = (PYRAMID_COMPLEX_TEMPLE_OFFSETS[b.pyramidSizeVariant] ?? 0) + b.gridOffset;
+      const missing = segmentMissingTile(state.grids, relative % GRID_ROW, Math.trunc(relative / GRID_ROW), geometry);
+      if (missing.tile === 0) return true;
+    } else if (b.buildingType === BuildingType.Sphinx && state.city.sphinxStage >= SPHINX_COMPLETE_STAGE) {
+      return true;
+    }
+  }
+  return false;
+}
 
 /**
  * Whether a temple complex building has an upgrade (native TempleUpgradePresent).
@@ -403,8 +434,9 @@ function foodConfigOf(state, { laborersByType, houseModels, granaryRoadAccess, r
     /** Ratio prices of the import and export balance (FoodSupplyQuery firstRatioPrice and secondRatioPrice). */
     firstRatioPrice: ratioPrices.first,
     secondRatioPrice: ratioPrices.second,
-    /** Consumption rate in percent of the population (CityFoodConsumptionRate; the Osiris upgrade is not ported). */
-    consumptionRate: (st) => (templeTypeIs(st, BuildingType.TempleComplexBast) ? FOOD_RATE_BAST : FOOD_RATE_BASE),
+    /** Consumption rate in percent of the population (CityFoodConsumptionRate): a Bast complex, or an Osiris complex with its first upgrade, lowers it. */
+    consumptionRate: (st) => (templeTypeIs(st, BuildingType.TempleComplexBast) ||
+      (templeTypeIs(st, BuildingType.TempleComplexOsiris) && cityTempleUpgrade(st, 1)) ? FOOD_RATE_BAST : FOOD_RATE_BASE),
     /** Granary road access at a tile (MapHasRoadAccessGranary): the ring search of the granary when the grids exist,
         else the saved flags of the granaries (snapshot taken at attach time). */
     roadAccessGranary: (st, x, y) => {
@@ -519,8 +551,8 @@ export function imageGroupBasesOf(groupBase) {
 /**
  * Attaches the host configuration to a city state so that the daily steps run on the loaded save.
  * Takes the labour, sentiment, health and food tables from the models and the saved game sections, the scenario
- * scalars from the scenario info, and the storage records from the storages section. The ratings hooks keep the
- * neutral values of the unported temple wage bonus and monument check. raTempleComplex is live: it follows the
+ * scalars from the scenario info, and the storage records from the storages section. The ratings hooks read the temple wage
+ * bonus and the monument check live. raTempleComplex is live: it follows the
  * temple complex of the active city.
  * @param {Object} state city state from createCityState
  * @param {{parsed:Object, info:Object, models:{building?:Object, figure?:Object, taxSentiment?:number[][]}, groupBase?: (group: number) => number|null, tradeRecommendations?: number[][]}} host
@@ -616,8 +648,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   state.storages = decodeStorages(sections.storages);
   /* Formation (company) records of the save, named fields in native order (military/formations.js). */
   state.formations = decodeFormations(sections.formations);
-  /* The temple wage bonus is read from the temple complex when asked; the monument completion check (CityHasCompletedMonument) is not ported. */
-  state.ratingHooks = { get templeWageBonus() { return templeWageBonusOf(state); }, hasCompletedMonument: false };
+  /* The temple wage bonus is read from the temple complex when asked; the monument completion check is hasCompletedMonumentOf. */
+  state.ratingHooks = { get templeWageBonus() { return templeWageBonusOf(state); }, get hasCompletedMonument() { return hasCompletedMonumentOf(state); } };
   state.industryHooks = { ...state.industryHooks, templeUpgradePresent: templeUpgradeAt };
   /* Kingdom route repair (BuildingUpdateKingdomAccess repair loop, always active natively), the monument position
      finders (sun temple, library, Abu Simbel, Caesareum, lighthouse, mausoleum, royal tombs) and the removal of the

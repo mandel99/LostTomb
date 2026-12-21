@@ -3,8 +3,9 @@
  * providers bound in MinimapMetricBindings.c). Under an overlay the minimap picks the picture level from a per-overlay
  * building metric, clamps it to ten and takes the overlay picture group at level times five.
  *
- * Ported metrics: fire risk, damage risk, crime, labor, native, disease, malaria and water crossings. Not ported (the city
- * inputs they read have no web source yet): religion, entertainment, the service coverages, tax income, food stock,
+ * Ported metrics: fire risk, damage risk, crime, labor, native, disease, malaria and water crossings. Not ported (MinimapMetricBindings.c; the
+ * city inputs they read are not kept in the web state: the per-type active building counts, the service enabled flags, the
+ * food supply and the tile metrics): religion, entertainment, the service coverages, tax income, food stock,
  * fertility, desirability, the goods overlays, problems and city defenses; and the damaged-terrain metric of damage tiles
  * that hold a road, canal or wall. The caller draws the ordinary building picture for those.
  */
