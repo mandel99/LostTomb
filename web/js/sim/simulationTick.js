@@ -82,6 +82,7 @@ import { updateKingdomGroup } from "./kingdomGroup.js";
 import { updateMonthlyMoraleDeployed, updateMoraleLive } from "./military/formationMorale.js";
 import { updateRecruitType } from "./military/recruitment.js";
 import { isEnemyCompany } from "./military/formations.js";
+import { calculateFigures, stepSoldierStrengthTicks } from "./military/formationFigures.js";
 import { BuildingType } from "./buildMenu.js";
 import { updateRoadNetworks } from "./roadNetworks.js";
 import { ensureRoutingGrids } from "./routingGrids.js";
@@ -220,9 +221,11 @@ function armyThreats(state) {
  */
 export function stepArmies(state, second) {
   if (state.formations?.length) {
+    calculateFigures(state);
     if (second === 0) updateMonthlyMoraleDeployed(state.formations);
     if (state.walkers) legionUpdate(state, armyThreats(state));
   }
+  stepSoldierStrengthTicks(state);
   setEnemiesFleeing(state);
   stepEnemyCompanies(state);
 }

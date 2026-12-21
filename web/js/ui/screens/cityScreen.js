@@ -36,6 +36,7 @@ import { createAnimationSource } from "../../render/animationSource.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo } from "../../assets/saveFile.js";
 import { serializeLiveSaveGame } from "../../sim/saveGameWriter.js";
 import { cornerCell } from "../../render/cameraBounds.js";
+import { bookmarkSlotOfKey, bookmarkTile, setBookmark } from "../../sim/cityBookmarks.js";
 import { parseMissionPak } from "../../assets/missionPak.js";
 import {
   openDisplayOptions, openSoundOptions, openSpeedOptions, openDifficultyOptions, openGameOptions,
@@ -613,6 +614,21 @@ export const cityScreen = {
     controller.signal.addEventListener("abort", () => context.tooltips.detachCity(tooltipSource));
     // "Go to site of event" in a message dialog centres the view on the event tile.
     context.goToTile = (tile) => { this.map.setCamera(tile.x, tile.y); this.redraw(); };
+    // Ctrl+F1..F4 store the tile at the middle of the view, F1..F4 centre the view on it (cityBookmarks.js).
+    addEventListener("keydown", (event) => {
+      const slot = bookmarkSlotOfKey(event.key);
+      if (slot < 0 || event.altKey || event.shiftKey || document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      if (event.ctrlKey) {
+        setBookmark(state, slot, this.map.tileAt(canvas.width / 2, canvas.height / 2));
+        return;
+      }
+      const tile = bookmarkTile(state, slot);
+      if (!tile) return;
+      this.map.setCamera(tile.x, tile.y);
+      this.map.settleView();
+      this.redraw();
+    }, { signal: controller.signal });
     // The row passes of the renderer draw the walkers in the native order (bases, walkers, animations, walkers; with an
     // overlay: walkers, tops and columns, animations), and any walker off the tile chain is drawn by the final pass.
     const drawnWalkers = new Set();

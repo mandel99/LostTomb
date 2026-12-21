@@ -17,6 +17,7 @@
  * statusUpdate(resource), cityCount(sea), setTraderCooldown(sea, months) }.
  */
 import { publish } from "./cityMessages.js";
+import { floodSettingsOf } from "./floodSettings.js";
 import { increaseNextFloodQuality, decreaseNextFloodQuality } from "./flood.js";
 import { clampRating } from "./ratings.js";
 import { applyCityStatus, statusAnnouncement, statusChangeCity } from "./scenarioEffects.js";
@@ -397,7 +398,7 @@ function messageEvent(state, event) {
 function floodChange(state, event, amount) {
   if (state.editorActive === 1 || !isEventDue(state, event, true)) return;
   markFired(event);
-  const settings = state.flood?.settings;
+  const settings = floodSettingsOf(state);
   const crtNext = () => state.rng.advance().random1_15Bit;
   const worse = amount === 0;
   if (settings) {

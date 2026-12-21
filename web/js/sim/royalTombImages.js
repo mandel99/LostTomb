@@ -35,7 +35,7 @@ const MONUMENT_GROUND_GROUP = 500;
 const MONUMENT_ROCK_GROUP = 743;
 
 /** Chamber kinds the image query and the tile update test (native TombChamber values). */
-const ChamberKind = Object.freeze({ entrance: 0, cliff1: 27, cliff2: 28, hallwayEnd: 29 });
+const ChamberKind = Object.freeze({ entrance: 18, cliff1: 27, cliff2: 28, hallwayEnd: 29 });
 /** Stage of a part whose first work is done, and the phase steps of the later stages (native phaseDelta 4, 8 and 12). */
 const STAGE_PHASE_DELTA = Object.freeze({ 3: 4, 4: 8, 5: 12 });
 /** Phase step added by a completed tomb or a claimed one (native phaseDelta += 4). */

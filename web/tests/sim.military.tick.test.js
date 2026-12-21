@@ -39,6 +39,8 @@ function stateWith(formations) {
 test("phase 5 runs the monthly morale, phase 29 does not", () => {
   const formations = [null, legion({ morale: 15 })];
   const state = stateWith(formations);
+  // The recount of every army step rebuilds the roster from the walkers, so the three members exist as living soldiers.
+  state.walkers = [null, ...[1, 2, 3].map(() => ({ type: SOLDIER_TYPES.infantry, state: 1, actionState: 0, damage: 0, formationIndex: 1, direction: 0 }))];
   stepArmies(state, 1);
   assert.equal(formations[1].monthsVeryLowMorale, 0);
   stepArmies(state, 0);

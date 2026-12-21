@@ -36,6 +36,7 @@ import {
   rotateTile,
   scrollToTiles,
   screenToTile,
+  TILE_HALF_HEIGHT,
   tileCentre,
   unrotateTile,
   visibleDiagonalRange,
@@ -138,6 +139,8 @@ const INVALID_TILE_BIAS = 268369920;
 /** Images from this offset to the next one after the monument image are skipped by the ground pass. */
 const TOMB_SKIP_FROM = 48;
 const TOMB_SKIP_TO = 72;
+/** Rows the plateau top images of a monument rock rise above their tile (CityTop DrawBase: y - 150). */
+const TOMB_PLATEAU_LIFT = 150;
 /** Animation slots of the native frame state (AnimationFrameState.h) and the tick gap between slots. */
 export const ANIMATION_SLOT_COUNT = 51;
 export const ANIMATION_STAGGER_TICKS = 20;
@@ -783,6 +786,8 @@ export class CityRenderer {
     const baseA = Math.round(cam.a);
     const baseB = Math.round(cam.b);
     const range = visibleDiagonalRange(width, height);
+    // The raised plateau tops of a monument rock stand TOMB_PLATEAU_LIFT rows above tiles that lie below the view.
+    if (pass === PassKind.top) range.maxSum += Math.ceil(TOMB_PLATEAU_LIFT / TILE_HALF_HEIGHT);
     for (let sum = range.minSum; sum <= range.maxSum; sum++) {
       // Native CityDrawOverlayTop row order: the walkers of the row, then its tops and columns, then its animations.
       if (pass === PassKind.top && this.overlayTile) this.#drawRowWalkers(sum, range, baseA, baseB, cam, null);
@@ -817,7 +822,12 @@ export class CityRenderer {
           }
           const lift = this.monumentLift?.(this, index) ?? 0;
           this.tint = this.demolitionTint?.(this, index) ?? 0;
-          this.#drawTile(index, sx, sy - lift, SG3_LAYER.top, this.images[index]);
+          const plateau = this.#isPlateauImage(this.images[index]);
+          if (plateau) {
+            // Native DrawBase: ImageDraw then ImageDrawIsometricTop, both 150 rows above the tile, without footprint offset.
+            this.#drawTile(index, sx, sy - TOMB_PLATEAU_LIFT, SG3_LAYER.body, this.images[index]);
+            this.#drawTile(index, sx, sy - TOMB_PLATEAU_LIFT, SG3_LAYER.top, this.images[index]);
+          } else this.#drawTile(index, sx, sy - lift, SG3_LAYER.top, this.images[index]);
           this.monumentDraw?.(this, index, sx - DIAMOND_LEFT, sy - DIAMOND_TOP - lift);
           this.tint = 0;
         }
@@ -1017,6 +1027,17 @@ export class CityRenderer {
       if (tomb !== null && imageId >= tomb + TOMB_SKIP_FROM && imageId < tomb + TOMB_SKIP_TO) return;
     }
     this.#drawTile(index, sx, sy, SG3_LAYER.body, imageId);
+  }
+
+  /**
+   * Tells whether an image is a plateau top of a monument rock: the images from 48 to 71 after the first image of the
+   * monument rock group, which the ground pass skips and the top pass draws raised (CityGround DrawNormalTile, CityTop DrawBase).
+   * @param {number} imageId runtime image id of a grid tile
+   * @returns {boolean} true for a plateau image
+   */
+  #isPlateauImage(imageId) {
+    const rock = this.#groupRuntimeId(GroundGroup.monumentRock);
+    return rock !== null && imageId >= rock + TOMB_SKIP_FROM && imageId < rock + TOMB_SKIP_TO;
   }
 
   /**

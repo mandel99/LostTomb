@@ -13,6 +13,7 @@
  */
 import { WALKER_NAME_CHUNKS } from "./walkerNames.js";
 import { encodeShipQueues } from "./dynamicQueue.js";
+import { encodeFloodSettings, floodSettingsOf } from "./floodSettings.js";
 import { BuildingState, MESSAGE_COUNT_FIRE, MESSAGE_COUNT_COLLAPSE, MESSAGE_COUNT_DOCK_TIMER } from "./cityState.js";
 
 /** Words of a service count chunk (industryTotal and industryActive). */
@@ -128,6 +129,18 @@ function formationTotal(key) {
 }
 
 /**
+ * Creates the encoder of one soldier total chunk (ChunkFormationTotal0..3), from state.formationTotals of the formation recount.
+ * @param {number} index total 0 to 3
+ * @returns {(ctx: Object) => (Uint8Array|null)} the encoder
+ */
+function formationTotalWord(index) {
+  return (ctx) => {
+    const total = ctx.state?.formationTotals?.[index];
+    return total === undefined ? null : writeWords(ctx.baseline(), [[0, total]]);
+  };
+}
+
+/**
  * Encodes the building type grid (ChunkBuildingTypes): the type of the building each cleared tile belonged to (MapClearBuildingRect).
  * @param {Object} ctx encoder context
  * @returns {Uint8Array|null} chunk bytes
@@ -165,6 +178,7 @@ export const AUXILIARY_ENCODERS = Object.freeze({
   industryTotal: serviceCounts("serviceTotals"),
   industryActive: serviceCounts("serviceActives"),
   burningList: encodeBurningList,
+  burningScratch: (ctx) => (ctx.state?.burning?.scratch === undefined ? null : writeWords(ctx.baseline(), [[0, ctx.state.burning.scratch]])),
   burningTotal: (ctx) => (ctx.state?.burning ? writeWords(ctx.baseline(), [[0, ctx.state.burning.total]]) : null),
   messageCounts: encodeMessageCounts,
   buildingTypes: encodeBuildingTypes,
@@ -175,6 +189,12 @@ export const AUXILIARY_ENCODERS = Object.freeze({
     flags.forEach((flag, index) => { if (index < bytes.length) bytes[index] = flag ? 1 : 0; });
     return bytes;
   },
+  floodplain: (ctx) => (floodSettingsOf(ctx.state ?? {}) ? encodeFloodSettings(ctx.baseline(), floodSettingsOf(ctx.state)) : null),
+  formationTotal0: formationTotalWord(0),
+  formationTotal1: formationTotalWord(1),
+  formationTotal2: formationTotalWord(2),
+  formationTotal3: formationTotalWord(3),
+  soldierStrengthTicks: (ctx) => (ctx.state?.soldierStrengthTicks === undefined ? null : writeWords(ctx.baseline(), [[0, ctx.state.soldierStrengthTicks]])),
   legionCount: formationTotal("count"),
   lastLegionId: formationTotal("last"),
   highestFormationId: formationTotal("highest"),

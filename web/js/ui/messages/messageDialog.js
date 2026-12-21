@@ -39,7 +39,7 @@ const GO_TO_SITE_DROP = 44;
 /** The go-to icon (DialogControlsLive.c, group 462) sits 64 pixels right of the box and 36 below the body top. */
 const EXTRA_BUTTON = Object.freeze({ tag: 462, x: 64, drop: 36, size: 27 });
 /** Help and dismiss buttons: help 16 right and 40 above the box bottom, dismiss 38 left of the right edge and 36 above the bottom. */
-const HELP_BUTTON = Object.freeze({ x: 16, rise: 40, width: 18, height: 27 });
+const HELP_BUTTON = Object.freeze({ x: 16, rise: 40, width: 27, height: 27 });
 const DISMISS_BUTTON = Object.freeze({ inset: 38, rise: 36, size: 24 });
 /** Image focus ids of the dialog's buttons (ImageTooltip ids of DialogControlsLive.c: dismiss 11, go-to 15; help is the category 0 button). */
 const TIP_IMAGE = Object.freeze({ Dismiss: 11, Extra: 15 });

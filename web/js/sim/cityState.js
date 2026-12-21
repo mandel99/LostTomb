@@ -10,6 +10,7 @@ import { decodeFerryQueues, decodeFerryPaths } from "./savedFerry.js";
 import { loadTraderTable } from "./traderRecords.js";
 import { loadWalkerNames } from "./walkerNames.js";
 import { loadShipQueues } from "./dynamicQueue.js";
+import { loadFloodSettings } from "./floodSettings.js";
 
 /** Stored value types of the native records. */
 const ValueType = Object.freeze({ U8: "u8", I8: "i8", I16: "i16", U16: "u16", I32: "i32", U32: "u32" });
@@ -517,6 +518,9 @@ export const WalkerField = Object.freeze({
   attackDirection: { offset: 19, type: ValueType.U8 },
   damage: { offset: 29, type: ValueType.U8 },
   formationIndex: { offset: 96, type: ValueType.I16 },
+  /* Roster slot in the formation and the at-rest flag (WalkerRecord indexInFormation and formationAtRest; FormationCalculateFigures). */
+  indexInFormation: { offset: 98, type: ValueType.U8 },
+  formationAtRest: { offset: 99, type: ValueType.U8 },
   combatDelay: { offset: 106, type: ValueType.U8 },
   attackerCount: { offset: 139, type: ValueType.U8 },
   firstAttackerId: { offset: 140, type: ValueType.I16 },
@@ -791,6 +795,11 @@ export function createCityState(parsed) {
     routeBytes: sections.routeSteps ? sections.routeSteps.data.slice() : undefined,
     cityBookmarks: loadBookmarks(sections.cityBookmarks),
     walkerSequence: firstU32(sections.walkerSequence),
+    /** Soldier totals of the last formation recount (ChunkFormationTotal0..3) and the soldier strength tick counter (military/formationFigures.js). */
+    formationTotals: [0, 1, 2, 3].map((index) => wordAt(sections[`formationTotal${index}`], 0)),
+    soldierStrengthTicks: wordAt(sections.soldierStrengthTicks, 0),
+    /** Floodplain settings of the chunk (floodSettings.js); the nilometer events and god effects change the next quality. */
+    floodSettings: loadFloodSettings(sections.floodplain) ?? undefined,
     /** Advisor menu flags of the tutorial (ChunkMenuFlags, tutorialFlags.js updateMenuFlags). */
     menuFlags: Array.from({ length: MENU_FLAG_COUNT }, (_, i) => sections.menuFlags?.data?.[i] ?? 0),
     /** Ticks until the next no-dock warning (word 10 of ChunkMessageCounts, tradeSpawn.js). */

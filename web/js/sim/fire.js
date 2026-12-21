@@ -447,7 +447,8 @@ function collapseBuilding(state, id, b) {
  */
 export function updateBurningRuins(state) {
   const hooks = state.fireHooks || {};
-  const burning = state.burning || (state.burning = { list: [], count: 0, total: 0 });
+  const burning = state.burning || (state.burning = { list: [], count: 0, total: 0, scratch: 0 });
+  burning.scratch = 0;
   burning.count = 0;
   burning.total = 0;
   let routing = false;

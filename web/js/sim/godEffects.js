@@ -6,6 +6,7 @@
  * ported yet, so they are left undefined and gods.js treats them as no-ops.
  */
 import { BuildingState } from "./cityState.js";
+import { floodSettingsOf } from "./floodSettings.js";
 import { BuildingType } from "./buildMenu.js";
 import { startLocusts } from "./locusts.js";
 import {
@@ -27,7 +28,7 @@ const FLOOD_QUALITY_MAX = 100;
  * @returns {number} the next flood quality after the change, 0 when there are no flood settings
  */
 export function floodQualityAdd(state, delta) {
-  const settings = state.flood?.settings;
+  const settings = floodSettingsOf(state);
   if (!settings) return 0;
   const value = settings.nextQuality + delta;
   settings.nextQuality = Math.min(FLOOD_QUALITY_MAX, Math.max(FLOOD_QUALITY_MIN, value));
