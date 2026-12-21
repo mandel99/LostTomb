@@ -12,7 +12,7 @@ import {
   adjustHouseSentiment, cityStartPlague, destroyBestHouses, frogPlague, hailstorm, ptahMajorCurse, ptahMinorCurse,
   sethDestroyStrongestFort, sethStorageCurse, sinkAllShips,
 } from "./godCurses.js";
-import { bastMajorBlessing } from "./godBlessings.js";
+import { bastMajorBlessing, ptahMinorBlessing } from "./godBlessings.js";
 
 /** Flood quality range (percent), as the host clamps it. */
 const FLOOD_QUALITY_MIN = 0;
@@ -89,5 +89,6 @@ export function createGodEffects() {
     sinkAllShips,
     cityStartPlague,
     bastMajorBlessing,
+    ptahMinorBlessing,
   };
 }

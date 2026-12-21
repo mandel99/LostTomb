@@ -1,13 +1,15 @@
 /**
- * God blessings that change the houses and bazaars: the Bast major blessing that fills the house stocks and the
- * bazaar food goods. Original owner: game/religion/BastBlessing.c (BastMajorBlessing, BazaarSlot,
- * HouseGoodRequirement).
+ * God blessings that change the houses, bazaars and workshops: the Bast major blessing that fills the house stocks
+ * and the bazaar food goods, and the Ptah minor blessing that fills the input stock of a weaver, jeweler or shipwright.
+ * Original owners: game/religion/BastBlessing.c (BastMajorBlessing, BazaarSlot, HouseGoodRequirement),
+ * game/religion/BuildingTypes.c (PtahMinorBlessing, PtahBlessingCapacity, PtahBlessingResource).
  *
  * Inputs: state.buildings (houseInventory, housePopulation, subtype, size, buildingType, state) and state.houseModels
  * (beer, pottery, linen and jewelry requirements per house level). Bazaar goods use the food resources 1 to 8.
  */
 import { BuildingState } from "./cityState.js";
-import { BuildingType } from "./buildMenu.js";
+import { BuildingType, ResourceId } from "./buildMenu.js";
+import { addWorkshopInput } from "./workshopInput.js";
 
 /** Inventory slots of a house: the first eight are foods, then beer, pottery, linen and jewelry (native order). */
 const FOOD_SLOTS = 8;
@@ -125,4 +127,88 @@ export function bastMajorBlessing(state) {
       blessBazaar(b);
     }
   }
+}
+
+/** Stock a Ptah blessing fills a workshop to, by building type (PtahBlessingCapacity); other types use 200. */
+const PTAH_SENET_CAPACITY = 300;
+const PTAH_LIBRARY_CAPACITY = 500;
+const PTAH_PALACE_CAPACITY = 100000;
+const PTAH_DEFAULT_CAPACITY = 200;
+/** Resource of each workshop input model, indexed by the model id (PtahBlessingResource; -1 is none). */
+const PTAH_RESOURCE_BY_MODEL = Object.freeze([
+  ResourceId.ResourceNone, ResourceId.Flax, ResourceId.ResourceNone, ResourceId.PlainStone, ResourceId.Wood,
+  ResourceId.Clay, ResourceId.Limestone, ResourceId.Bricks, ResourceId.Weapons, ResourceId.Barley,
+  ResourceId.Gems, ResourceId.Reeds, ResourceId.Papyrus, ResourceId.Straw, ResourceId.Chariots,
+  ResourceId.Gold, ResourceId.Linen, ResourceId.Copper, ResourceId.Sandstone, ResourceId.ResourceNone,
+  ResourceId.Henna, ResourceId.Meat, ResourceId.GameMeat, ResourceId.Oil, ResourceId.Pottery,
+  ResourceId.Paint, ResourceId.Lamps,
+]);
+
+/**
+ * Stock a Ptah blessing fills a workshop of a type to (native PtahBlessingCapacity).
+ * @param {number} type building type
+ * @returns {number} the target stock
+ */
+function ptahBlessingCapacity(type) {
+  switch (type) {
+    case BuildingType.SenetHouse: case BuildingType.ScribalSchool: return PTAH_SENET_CAPACITY;
+    case BuildingType.Mortuary: case BuildingType.Library: return PTAH_LIBRARY_CAPACITY;
+    case BuildingType.VillagePalace: case BuildingType.TownPalace: case BuildingType.TaxCollector:
+    case BuildingType.TaxCollectorUp: case BuildingType.Courthouse: case BuildingType.VillagePalaceUp:
+    case BuildingType.TownPalaceUp: case BuildingType.CityPalace:
+      return PTAH_PALACE_CAPACITY;
+    default: return PTAH_DEFAULT_CAPACITY;
+  }
+}
+
+/**
+ * Counts the buildings in use of a type (native buildingCountTotal).
+ * @param {Array<Object>} buildings building records by id
+ * @param {number} type building type
+ * @returns {number} the count
+ */
+function countInUseType(buildings, type) {
+  let count = 0;
+  for (const b of buildings) if (b && b.state === BuildingState.InUse && b.buildingType === type) count += 1;
+  return count;
+}
+
+/**
+ * Counts the buildings in use that produce a resource (native buildingCountIndustryActive).
+ * @param {Array<Object>} buildings building records by id
+ * @param {number} resource resource id
+ * @returns {number} the count
+ */
+function countInUseProducing(buildings, resource) {
+  let count = 0;
+  for (const b of buildings) if (b && b.state === BuildingState.InUse && b.resourceId === resource) count += 1;
+  return count;
+}
+
+/**
+ * Ptah minor blessing (native PtahMinorBlessing): one of the weaver, jeweler and shipwright (each only when the city
+ * has one, or a linen or luxury goods producer for the weaver and jeweler) is picked at random, and every building of
+ * that type in use gets its input stock filled to its capacity. Does nothing when no type qualifies.
+ * @param {Object} state city state with buildings and rng (advance() gives random1_15Bit)
+ * @returns {number} 1 when a type was blessed, 0 when none qualified
+ */
+export function ptahMinorBlessing(state) {
+  const buildings = state.buildings;
+  const candidates = [
+    { type: BuildingType.Shipwright, resource: ResourceId.ResourceNone },
+    { type: BuildingType.Weaver, resource: ResourceId.Linen },
+    { type: BuildingType.Jeweler, resource: ResourceId.LuxuryGoods },
+  ].filter((c) => countInUseType(buildings, c.type) > 0 ||
+    (c.resource !== ResourceId.ResourceNone && countInUseProducing(buildings, c.resource) > 0));
+  if (candidates.length === 0) return 0;
+  const choice = state.rng.advance().random1_15Bit % candidates.length;
+  const type = candidates[choice].type;
+  for (let id = 1; id < buildings.length; id += 1) {
+    const b = buildings[id];
+    if (!b || b.state !== BuildingState.InUse || b.buildingType !== type) continue;
+    const amount = Math.max(0, ptahBlessingCapacity(type) - (b.storedAmount ?? 0));
+    const resource = PTAH_RESOURCE_BY_MODEL[b.subtype] ?? ResourceId.ResourceNone;
+    addWorkshopInput(state, id, amount, resource);
+  }
+  return 1;
 }

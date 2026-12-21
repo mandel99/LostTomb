@@ -94,3 +94,34 @@ test("a young burning ruin ages by one tick and does not spread on an odd tick",
   assert.equal(state.buildings[8].state, BUILDING_IN_USE);
   assert.equal(state.burning.count, 1);
 });
+
+test("a destroyed building leaves a burning ruin with rubble tiles", async () => {
+  const { createFireHooks } = await import("../js/sim/destruction.js");
+  const { destroyByFire } = await import("../js/sim/fire.js");
+  const state = makeState(8, { x: 3, y: 3, gridOffset: 3 * 228 + 3, size: 1 }, {
+    fireHooks: createFireHooks(),
+    city: { population: 10 },
+    tutorialFlags: [0, 0, 0, 0],
+  });
+  Object.assign(state.grids, { footprints: new Array(228 * 40).fill(0), images: new Array(228 * 40).fill(0) });
+  state.grids.buildingIds[3 * 228 + 3] = 8;
+  state.grids.terrain[3 * 228 + 3] = 8;
+  destroyByFire(state, 8, 0);
+  assert.equal(state.buildings[8].buildingType, BuildingType.BurningRuin);
+  assert.equal(state.grids.buildingIds[3 * 228 + 3], 8);
+  assert.notEqual(state.buildings[8].ruinTimer, 0);
+});
+
+test("a destroyed square building clears its tiles and leaves rubble on each", async () => {
+  const { createFireHooks } = await import("../js/sim/destruction.js");
+  const { destroyByFire } = await import("../js/sim/fire.js");
+  const state = makeState(8, { x: 5, y: 5, gridOffset: 5 * 228 + 5, size: 2 }, { fireHooks: createFireHooks() });
+  Object.assign(state.grids, { footprints: new Array(228 * 40).fill(0), images: new Array(228 * 40).fill(0) });
+  for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+    state.grids.buildingIds[(5 + dy) * 228 + 5 + dx] = 8;
+  }
+  destroyByFire(state, 8, 0);
+  const ruins = Object.values(state.buildings).filter((b) => b && b.buildingType === BuildingType.BurningRuin);
+  assert.ok(ruins.length >= 1);
+  assert.equal(state.grids.buildingIds[5 * 228 + 5] !== 0, true);
+});

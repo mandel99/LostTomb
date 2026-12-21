@@ -62,6 +62,7 @@ import {
 } from "./calendarSteps.js";
 import { stepDebtBailout as runDebtBailout, stepDebtPenalty, payYearlyTribute } from "./debtSteps.js";
 import { legionUpdate, stepEnemyCompanies } from "./military/armyUpdate.js";
+import { setEnemiesFleeing } from "./military/enemyFlee.js";
 import { WALKER_UPDATES as SOLDIER_UPDATES } from "./military/soldiers.js";
 import { ENEMY_SOLDIER_UPDATES } from "./military/enemySoldiers.js";
 import { decayServiceVisits } from "./serviceDecay.js";
@@ -165,6 +166,7 @@ export function stepArmies(state, second) {
     if (second === 0) updateMonthlyMoraleDeployed(state.formations);
     if (state.walkers) legionUpdate(state, armyThreats(state));
   }
+  setEnemiesFleeing(state);
   stepEnemyCompanies(state);
 }
 /**

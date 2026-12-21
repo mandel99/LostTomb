@@ -51,6 +51,7 @@ function place(state, id, fields) {
 test("module exports one function per ported step", () => {
   assert.deepEqual(Object.keys(phasesB).sort(), [
     "stepEntertainment", "stepHighestIds", "stepWarehouseStock", "stepWaterAccess", "stepWorkshopStock",
+    "workshopCapacity",
   ]);
 });
 

@@ -39,7 +39,7 @@ test("createGodEffects exposes the ported effects", () => {
   assert.equal(typeof effects.storageYardCount, "function");
   assert.equal(typeof effects.sinkAllShips, "function");
   assert.equal(typeof effects.bastMajorBlessing, "function");
-  assert.equal(effects.ptahMinorBlessing, undefined);
+  assert.equal(typeof effects.ptahMinorBlessing, "function");
 });
 
 test("the victory movie is the high-resolution win_grand movie of the mission data", () => {

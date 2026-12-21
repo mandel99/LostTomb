@@ -9,8 +9,9 @@
  * game/walker/MarketBuyerLive.c (WalkerMarketBuyerActionLive), game/walker/MarketTraderLive.c
  * (WalkerMarketTraderActionLive).
  *
- * Not ported yet (see the report of the port): the granary, workshop and recruiter deliveries (they finish with
- * nothing delivered), the warehouseman's idle source search and the withdraw from a yard, the market buyer's shop
+ * Workshop deliveries go through workshopInput.js (the nearest workshop with room for the load). Not ported yet
+ * (see the report of the port): the granary and recruiter deliveries (they finish with nothing delivered), the
+ * warehouseman's idle source search and the withdraw from a yard, the market buyer's shop
  * (through the optional state.cargoHooks.shop), the market trader's stock check (state.cargoHooks.marketStock),
  * the ferry queue, the fight and the corpse, and the laborer walkers (monument haul system).
  *
@@ -21,6 +22,7 @@ import { BuildingState, WalkerState } from "./cityState.js";
 import { routeTick, roamTick, WalkerDirection, DIRECTION_COUNT } from "./walkers.js";
 import { createWalkerRecord } from "./walkerSpawn.js";
 import { buildingOf, addStorageLoad, findStorageDestination } from "./storage.js";
+import { addWorkshopInput, findWorkshopDestination } from "./workshopInput.js";
 import { WalkerTypeNumber, cartImageFor, STONE_RESOURCES, walkerImageFacing } from "./walkerImages.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 
@@ -144,8 +146,9 @@ function refreshCart(state, walker) {
 }
 
 /**
- * Chooses the destination of a cart pusher at its producer (native ChooseDestination): the nearest storage room
- * that accepts the producer's resource. Without a storage the walker keeps waiting.
+ * Chooses the destination of a cart pusher at its producer (native ChooseDestination): the nearest workshop with
+ * room for the producer's resource, else the nearest storage room that accepts it. Without either the walker keeps
+ * waiting.
  * @param {Object} state city state with buildings and storages
  * @param {Object} walker cart pusher record
  * @returns {boolean} true when a destination was chosen
@@ -154,7 +157,8 @@ function chooseCartDestination(state, walker) {
   const producer = buildingOf(state, walker.buildingId);
   const resource = producer?.resourceId ?? 0;
   walker.waitTicks = 0;
-  const target = findStorageDestination(state, walker, resource);
+  const workshop = findWorkshopDestination(state, walker, resource);
+  const target = workshop || findStorageDestination(state, walker, resource);
   if (!target) {
     walker.waitReason = 1;
     walker.animationFrame = 0;
@@ -163,7 +167,7 @@ function chooseCartDestination(state, walker) {
   const storage = buildingOf(state, target);
   walker.resourceId = resource;
   walker.destinationBuildingId = target;
-  walker.actionState = CartPusherAction.toStorageYard;
+  walker.actionState = workshop ? CartPusherAction.toWorkshop : CartPusherAction.toStorageYard;
   setRoute(walker, storage.x, storage.y, state.gridStart);
   walker.animationFrame = 0;
   return true;
@@ -266,6 +270,17 @@ export function updateCartPusher(state, walker) {
       break;
     case CartPusherAction.toStorageYard:
       pushCart(state, walker, CartPusherAction.atStorageYard, 0, true);
+      break;
+    case CartPusherAction.toWorkshop:
+      pushCart(state, walker, CartPusherAction.atWorkshop, 0, true);
+      break;
+    case CartPusherAction.atWorkshop:
+      if (unloadReady(state, walker, STORAGE_UNLOAD_TICKS)) {
+        const taken = addWorkshopInput(state, walker.destinationBuildingId, walker.carriedAmount ?? 0,
+          walker.resourceId ?? 0);
+        finishDelivery(state, walker, taken);
+      }
+      walker.animationFrame = 0;
       break;
     case CartPusherAction.atStorageYard:
       if (unloadReady(state, walker, STORAGE_UNLOAD_TICKS)) {

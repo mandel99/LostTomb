@@ -175,7 +175,7 @@ export function stepWaterAccess(state) {
  * @param {number} type building type
  * @returns {number} the capacity
  */
-function workshopCapacity(type) {
+export function workshopCapacity(type) {
   if (type === BuildingType.SenetHouse || type === BuildingType.ScribalSchool) return 300;
   if (type === BuildingType.Mortuary || type === BuildingType.Library) return 500;
   if (UNLIMITED_CAPACITY_TYPES.has(type)) return 100000;

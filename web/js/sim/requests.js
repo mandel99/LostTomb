@@ -15,6 +15,7 @@
  */
 import { EventFlag, EventType, isEventDue } from "./events.js";
 import { clampRating } from "./ratings.js";
+import { scaleValueToPercent, PERCENTAGE_SCALE_OK } from "./percentage.js";
 
 /** Request states (RequestState in game/events/EventActions.h). */
 export const RequestState = Object.freeze({
@@ -277,4 +278,42 @@ export function advanceGiftNames(names, choice) {
   const next = names.slice(0, 3);
   if (choice >= 0 && choice <= 2) next[choice] = (next[choice] + 1) % GIFT_NAME_VARIANTS;
   return next;
+}
+
+/**
+ * Losses of a troops request by the share of strength above the required strength (the tail of native
+ * ScenarioTroopsRequestDispatched): the thinner the surplus, the more the legion loses.
+ * @param {number} surplusPercent strength above the requirement, in percent of the strength
+ * @returns {number} the loss percent
+ */
+function troopsRequestLossPercent(surplusPercent) {
+  if (surplusPercent < 10) return 70;
+  if (surplusPercent < 25) return 50;
+  if (surplusPercent < 50) return 25;
+  if (surplusPercent < 75) return 15;
+  if (surplusPercent < 100) return 10;
+  return surplusPercent > 149 ? 0 : 5;
+}
+
+/**
+ * Resolves the dispatch of a troops request (native ScenarioTroopsRequestDispatched). A forced resolution
+ * (city.forceRequestResolution, set by the Ra-style god effect) is used up and the request is met without losses.
+ * Below the required strength the request fails and the legion loses all of it. Otherwise the request is met and the
+ * losses follow the surplus. The legion's losses are applied by the caller (the legion state is not ported).
+ * @param {Object} state city state with city.forceRequestResolution
+ * @param {number} required strength the request needs
+ * @param {number} strength strength of the legion that dispatches it
+ * @returns {{dispatched: number, lossPercent: number|null}} dispatched 1 or 0; lossPercent null when no losses follow
+ */
+export function troopsRequestDispatched(state, required, strength) {
+  const city = state.city;
+  if ((city.forceRequestResolution ?? 0) !== 0) {
+    city.forceRequestResolution = 0;
+    return { dispatched: 1, lossPercent: 0 };
+  }
+  if (strength < required) return { dispatched: 0, lossPercent: 100 };
+  if (strength === 0) return { dispatched: 1, lossPercent: null };
+  const scaled = scaleValueToPercent(strength - required, strength);
+  if (scaled.status !== PERCENTAGE_SCALE_OK) return { dispatched: 1, lossPercent: null };
+  return { dispatched: 1, lossPercent: troopsRequestLossPercent(scaled.value) };
 }

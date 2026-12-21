@@ -114,7 +114,7 @@ export function isHouseType(type) {
 }
 
 /**
- * Lists the houses of the city in record order (HousePopulationRebuildList): buildings in use of a house type.
+ * Lists the houses of the city in record order (HousePopulationRebuildList): buildings in use with a house size.
  * @param {{buildings: Array<Object>}} state city state
  * @returns {number[]} building ids of the houses
  */
@@ -123,7 +123,7 @@ export function houseIdsOf(state) {
   const buildings = state.buildings;
   for (let id = 1; id < buildings.length; id += 1) {
     const building = buildings[id];
-    if (building && building.state === BuildingState.InUse && isHouseType(building.buildingType)) ids.push(id);
+    if (building && building.state === BuildingState.InUse && num(building.houseSize) !== 0) ids.push(id);
   }
   return ids;
 }

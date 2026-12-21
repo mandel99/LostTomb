@@ -24,6 +24,7 @@ import { scaleValueToPercent } from "./percentage.js";
 import { decodeScenarioEvents } from "../assets/saveFile.js";
 import { createEventHooks, createEventTrade, createVictoryHooks } from "./scenarioHooks.js";
 import { createGodEffects } from "./godEffects.js";
+import { createFireHooks } from "./destruction.js";
 import { attachShipServices } from "./shipRouting.js";
 import { pyramidStyleOfGoals } from "./pyramidPlacement.js";
 import { ensureRoutingGrids } from "./routingGrids.js";
@@ -480,6 +481,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase }) {
   state.victoryHooks = createVictoryHooks();
   /* God effects of the curses and blessings that are ported (godEffects.js); the others stay no-ops. */
   state.godEffects = createGodEffects();
+  /* Building destruction of fires and curses: rubble tiles, cleared building tiles and the house population (destruction.js). */
+  state.fireHooks = createFireHooks();
   state.city.festivalGod ??= state.city.festivalGodChoice ?? 0;
   /* River entry and exit of the ships (scenario metadata; -1 means none) and the trade and ship services of the sea. */
   if (info?.riverEntry) {
