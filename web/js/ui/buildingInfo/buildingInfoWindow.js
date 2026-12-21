@@ -138,6 +138,8 @@ async function showWindow(context, view, page, placement) {
   const origin = windowOrigin(view.heightBlocks, placement);
   const buttonY = view.heightBlocks * BLOCK - BOTTOM_BUTTONS_UP;
   let close = null;
+  /* Pages that hand over to the map (the legion target button) close the window through the view. */
+  view.close = () => close?.(true);
   const onKey = (event) => {
     if (event.key !== ESCAPE_KEY) return;
     event.preventDefault();

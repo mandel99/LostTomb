@@ -47,3 +47,25 @@ export function isTickDue({ lastTickMs, nowMs, gameSpeed }) {
   if (elapsed < 0) elapsed = GAME_TICK_READY_INTERVAL_MS;
   return elapsed >= interval;
 }
+
+/** Most simulation ticks run for one frame: GameFrameLive runs at most one tick per frame; a longer backlog is dropped. */
+export const MAX_TICKS_PER_FRAME = 1;
+
+/**
+ * Number of simulation ticks that the native main loop would have run between two browser frames. The native loop is
+ * not throttled (no sleep or frame limit in the C): it polls GameTickGatePoll many times per 60 Hz frame and runs one
+ * tick each time msPerTick has passed since the last tick, so ticks follow the speed table exactly instead of being
+ * rounded up to the browser frame length.
+ * @param {{lastTickMs:number, nowMs:number, gameSpeed:number}} clock time of the last tick, now, and the speed setting
+ * @returns {{count:number, lastTickMs:number}} ticks to run (0 to MAX_TICKS_PER_FRAME) and the new time of the last tick
+ */
+export function ticksDue({ lastTickMs, nowMs, gameSpeed }) {
+  const interval = msPerTick(gameSpeed);
+  if (interval === Infinity) return { count: 0, lastTickMs };
+  let elapsed = nowMs - lastTickMs;
+  if (elapsed < 0) elapsed = GAME_TICK_READY_INTERVAL_MS;
+  if (elapsed < interval) return { count: 0, lastTickMs };
+  const whole = Math.floor(elapsed / interval);
+  if (whole > MAX_TICKS_PER_FRAME) return { count: MAX_TICKS_PER_FRAME, lastTickMs: nowMs };
+  return { count: whole, lastTickMs: lastTickMs + whole * interval };
+}

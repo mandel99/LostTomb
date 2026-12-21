@@ -91,9 +91,6 @@ html, body {
   display: flex; gap: calc(var(--menu-spacing) * var(--px) * 1px);
 }
 .city-menus button { all: unset; cursor: pointer; }
-.city-menu-title:hover, .city-menu-title[aria-expanded], .city-dropdown button:hover, .city-dropdown button:focus-visible {
-  filter: sepia(1) saturate(6) hue-rotate(-12deg) brightness(1.15);
-}
 .city-dropdown {
   position: absolute; z-index: 20; left: calc(var(--left) * 1px); top: calc(18px * var(--px));
   display: grid; padding: calc(12px * var(--px)) calc(24px * var(--px)) calc(8px * var(--px)) calc(8px * var(--px));
@@ -513,6 +510,9 @@ dialog.city-window::backdrop { background: #000; }
 .native-frame .advisor-sprite { zoom: var(--px, 1); image-rendering: pixelated; }
 .native-frame .advisor-sprite[style*="--x"] { left: calc(var(--x) * 1px); top: calc(var(--y) * 1px); }
 .native-frame .advisor-text { white-space: nowrap; }
+/* Body text of a message dialog: clipped to the body frame, scrolling when it has more lines than fit. */
+.native-frame .message-body { overflow: hidden auto; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-y; }
+.native-frame .message-body-end { width: 1px; height: 1px; }
 .native-frame .advisor-column { background-image: var(--piece); background-repeat: repeat-y; background-size: 100% calc(var(--px, 1) * 1px); image-rendering: pixelated; }
 .game-textures .native-frame .border-box.focused.painted { background-image: var(--paint-hover, var(--paint)); }
 /* Message list rows: the painted band shows only under the pointer (MessageListDraw), not on every row. */

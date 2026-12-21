@@ -121,7 +121,7 @@ test("advanceAnimation keeps the public renderer API and needs no loaded grids",
   assert.equal(typeof renderer.advanceAnimation, "function");
   assert.doesNotThrow(() => renderer.advanceAnimation(1));
   assert.doesNotThrow(() => renderer.advanceAnimation());
-  assert.equal(renderer.frameTick, 1);
+  assert.equal(renderer.gatingDirty, true);
   assert.equal(renderer.waterDue, true);
 });
 

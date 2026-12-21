@@ -7,6 +7,7 @@
  * BuildingTypeProperties rows), game/building/ModelTypes.h (model rows), game/commerce/StorageQueries.h (storage
  * records) and game/population/PlayerCensusLive.c (housing mood).
  */
+import { FlagGroup } from "./walkerTypes/mapFlags.js";
 import { findRoadAccess } from "./walkerSpawn.js";
 import { bindRouteStatistics } from "./routeStatistics.js";
 import { createCriminalConfig } from "./criminalConfig.js";
@@ -540,6 +541,7 @@ export function imageGroupBasesOf(groupBase) {
     ...Object.values(SoldierImageGroup.walk), ...Object.values(SoldierImageGroup.alternateWalk),
     StandardBearerImageGroup.flag, StandardBearerImageGroup.pole, ...ENEMY_SOLDIER_IMAGE_GROUPS, ...SPEAR_IMAGE_GROUPS,
     ...PROJECTILE_IMAGE_GROUPS, ...SHIP_IMAGE_GROUPS, HUNTER_ARROW_GROUP, ...Object.values(TOWER_SENTRY_IMAGE_GROUPS), BALLISTA_GROUP, BALLISTA_FIRING_GROUP,
+    ...Object.values(FlagGroup),
   ]);
   const bases = {};
   for (const group of groups) {

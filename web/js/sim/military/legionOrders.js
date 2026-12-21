@@ -1,0 +1,112 @@
+/**
+ * Layout orders of a player legion (native LegionOrderButtonBorrowed, game/military/LegionOrders.c, bound by
+ * UnitLegionOrderButton in game/ui/UnitCommandUi.c): the five order buttons of the legion window pick the tight line,
+ * the loose line (the column for charioteers), the charge or the mop-up layout. A charging chariot company first stops
+ * its chariots, and the order toggle flips between the straight and the turned layout.
+ *
+ * The native fields are shared with other records: the order mode is monthsLowMorale, the disabled flag is
+ * monthsVeryLowMorale, the sub kind is enemyType, the alternate-order flag is layoutToggled, the task is targetFormationId
+ * and the availability is requestEventId (a legion with a pending request ignores orders). The walker fields are the
+ * walker's alternativeLocationIndex (native state byte), animationFrame, x, y, actionState, marchTilesMoved, marchLastX
+ * and marchLastY.
+ */
+import { FormationLayout } from "./formationIds.js";
+import { SOLDIER_TYPES, SoldierAction } from "./soldiers.js";
+import { applyFormationMorale } from "./combat.js";
+import { legionToStandard } from "../legionRoute.js";
+
+/** Order button parameters of the legion window (the native buttonParameter). */
+export const LegionOrderButton = Object.freeze({ tightLine: 0, looseLine: 1, charge: 2, mopUp: 3 });
+/** Native walker action while dying (WalkerActionDying) and the action a halted chariot takes (SoldierActionDeployed). */
+const WALKER_ACTION_DYING = 4;
+/** Morale a charioteer company gains when its charge is stopped by an order. */
+const CHARGE_STOP_MORALE = 10;
+/** Native task value that clears a legion's task (all bits set). */
+const NO_TASK = -1;
+/** Sidebar refresh codes the order button leaves for the host (native sidebarUpdateCode values). */
+export const LegionSidebarUpdate = Object.freeze({ mopUp: 1, column: 73, moving: 9, other: 30 });
+
+/**
+ * Stops the chariots of a charging company before an order takes effect (the first part of LegionOrderButtonBorrowed and
+ * LegionReturnButtonNative): every living chariot halts on its tile and takes the deployed action; with the low-morale mode set
+ * the company's morale rises first. Does nothing unless the first chariot charges and the order is not the loose-line one.
+ * @param {Object} state city state with formations, walkers and currentWalkerId
+ * @param {number} formationId formation index
+ * @param {number} button order button parameter
+ * @returns {void}
+ */
+export function stopChargingChariots(state, formationId, button) {
+  const formation = state.formations[formationId];
+  const first = state.walkers[formation.memberIds[0]];
+  if (formation.walkerType !== SOLDIER_TYPES.charioteer || first?.actionState !== SoldierAction.charging || button === LegionOrderButton.looseLine) return;
+  const selected = state.currentWalkerId ?? 0;
+  for (const id of formation.memberIds) {
+    if (id === 0) break;
+    const walker = state.walkers[id];
+    if (walker.actionState === WALKER_ACTION_DYING || formation.monthsVeryLowMorale !== 0 || formation.monthsLowMorale > 1) continue;
+    if (formation.monthsLowMorale === 1 && formationId !== 0) applyFormationMorale(formation, CHARGE_STOP_MORALE);
+    walker.alternativeLocationIndex = 0;
+    walker.marchTilesMoved = 0;
+    walker.marchLastX = walker.x;
+    walker.marchLastY = walker.y;
+    walker.actionState = SoldierAction.deployed;
+    if (state.walkers[selected]) state.walkers[selected].animationFrame = 0;
+  }
+}
+
+/**
+ * Runs one order button of a legion (native LegionOrderButtonBorrowed). Does nothing for a legion with a pending request or
+ * while commands are locked.
+ * @param {{formations: Object[], walkers: Object[], currentWalkerId?: number, commandLocked?: number}} state city state
+ * @param {number} formationId formation index of the legion
+ * @param {number} button order button parameter (LegionOrderButton)
+ * @returns {number|null} the sidebar update code the order leaves for the host, or null when nothing changed
+ */
+export function legionOrderButton(state, formationId, button) {
+  const formation = state.formations[formationId];
+  if (!formation || formation.requestEventId >= 0 || (state.commandLocked ?? 0) !== 0) return null;
+  const mode = button;
+  if (mode === LegionOrderButton.mopUp && formation.layout !== FormationLayout.MopUp) {
+    formation.previousLayout = formation.layout;
+  }
+  stopChargingChariots(state, formationId, button);
+  const turned = formation.layoutToggled !== 0;
+  if (mode === LegionOrderButton.tightLine) {
+    formation.layout = turned ? FormationLayout.TightLineTurned : FormationLayout.TightLine;
+  } else if (mode === LegionOrderButton.looseLine) {
+    if (formation.walkerType === SOLDIER_TYPES.charioteer) {
+      if (formation.moveOrderActive === 0) {
+        if (formation.layout !== FormationLayout.Column) formation.resumeLayout = formation.layout;
+        formation.layout = FormationLayout.Column;
+      }
+    } else {
+      formation.layout = turned ? FormationLayout.LooseLineTurned : FormationLayout.LooseLine;
+    }
+  } else if (mode === LegionOrderButton.charge) {
+    formation.layout = FormationLayout.Charge;
+  } else if (mode === LegionOrderButton.mopUp) {
+    formation.layout = FormationLayout.MopUp;
+  }
+  state.activeFormationId = formationId;
+  formation.targetFormationId = NO_TASK;
+  if (formation.layout === FormationLayout.MopUp) return LegionSidebarUpdate.mopUp;
+  if (formation.layout === FormationLayout.Column) return LegionSidebarUpdate.column;
+  if (formation.moveOrderActive !== 0 && button === LegionOrderButton.looseLine) return LegionSidebarUpdate.moving;
+  return LegionSidebarUpdate.other;
+}
+
+/**
+ * The to-standard button of the legion window (native LegionReturnButtonNative): a charging chariot company is first stopped
+ * like an order does, then the legion goes back to its standard. Does nothing for a legion with a pending request, one that is
+ * already at its fort, or while commands are locked.
+ * @param {Object} state city state with formations, walkers and grids
+ * @param {number} formationId formation index of the legion
+ * @returns {boolean} true when the order was given
+ */
+export function legionReturnButton(state, formationId) {
+  const formation = state.formations[formationId];
+  if (!formation || formation.requestEventId >= 0 || formation.isAtFort === 1 || (state.commandLocked ?? 0) !== 0) return false;
+  stopChargingChariots(state, formationId, LegionOrderButton.tightLine);
+  legionToStandard(state, formationId);
+  return true;
+}

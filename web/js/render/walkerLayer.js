@@ -17,7 +17,7 @@ import { WalkerState } from "../sim/cityState.js";
 import { locateRuntimeImage } from "../core/startup.js";
 import { Orientation } from "./cityGeometry.js";
 import { SG3_LAYER } from "../assets/sg3.js";
-import { walkerImage } from "../sim/walkerImages.js";
+import { walkerImage, walkerImageGroups, cartSpriteGroup, WALKER_ANIMATION_FRAMES, WALKER_DIRECTION_COUNT } from "../sim/walkerImages.js";
 import { groupRuntimeId } from "../sim/buildingImages.js";
 import { ensureTileChain } from "../sim/tileChain.js";
 import { drawFlagNumber } from "./flagNumber.js";
@@ -142,6 +142,8 @@ export function figureOffset(walker, facing, orientation) {
     const base = crossCountryOffset(walker, orientation);
     return { x: FIGURE_PIXEL_X + base.x, y: baseY(walker) + base.y };
   }
+  // A pyramid walker stands at its work position: the step progress and height do not apply (native pyramidWalkMode >= 1).
+  if ((walker.monumentWalkMode ?? 0) >= 1) return { x: FIGURE_PIXEL_X, y: baseY(walker) };
   const progress = progressOffset(facing, walker.progressOnTile);
   return {
     x: FIGURE_PIXEL_X + progress.x,
@@ -202,14 +204,14 @@ export function walkerSprite(renderer, imageId) {
   }
   const entry = cache.get(imageId);
   if (entry) return entry.state === SpriteState.ready ? entry.sprite : null;
-  const record = { state: SpriteState.loading, sprite: null };
+  const record = { state: SpriteState.loading, sprite: null, ready: null };
   cache.set(imageId, record);
   const location = locateRuntimeImage(renderer.runtimeImages, imageId);
   if (!location) {
     record.state = SpriteState.failed;
     return null;
   }
-  Promise.all([
+  record.ready = Promise.all([
     renderer.sprites.library(location.library),
     renderer.sprites.bitmap(location.library, location.imageIndex, SG3_LAYER.full),
   ]).then(
@@ -325,16 +327,18 @@ function legionGroupBase(renderer, group, baseCache) {
  * @param {{formations: Array<Object>}} state city state (the standard bearer reads its formation)
  * @param {Object} walker walker record
  * @param {Map<number, number|null>} baseCache group base per group number, shared by one draw pass
+ * @param {{sx: number, sy: number}|null} [centreOverride] tile centre to draw from instead of the walker's tile (the pyramid
+ *   walkers, whose position comes from their work position)
  * @returns {void}
  */
-function drawFigure(ctx, renderer, state, walker, baseCache) {
+export function drawFigure(ctx, renderer, state, walker, baseCache, centreOverride = null) {
   const imageId = walkerRuntimeImageId(renderer, walker, baseCache, renderer.orientation);
   if (imageId <= 0) return;
   const sprite = walkerSprite(renderer, imageId);
   if (!sprite) return;
   const facing = imageFacing(figureFacing(walker), renderer.orientation);
   // Map x and y are relative to the map's start; the renderer works in grid columns and rows.
-  const centre = renderer.tileCentre(walker.gridOffset % GRID_SIZE, Math.trunc(walker.gridOffset / GRID_SIZE));
+  const centre = centreOverride ?? renderer.tileCentre(walker.gridOffset % GRID_SIZE, Math.trunc(walker.gridOffset / GRID_SIZE));
   const offset = figureOffset(walker, facing, renderer.orientation);
   const { left, top } = figureTopLeft(centre, offset, sprite);
   const cartId = cartRuntimeImageId(renderer, walker, baseCache);
@@ -458,8 +462,48 @@ export function drawWalkers(ctx, renderer, state, drawn = new Set()) {
   const baseCache = new Map();
   for (const walker of state?.walkers ?? []) {
     if (walker.state !== WalkerState.Alive || drawn.has(walker)) continue;
+    // A walker with a monument walk mode is drawn by the pyramid part it works on (render/pyramidDraw.js), never here.
+    if ((walker.monumentWalkMode ?? 0) !== 0) continue;
     /* Native CityObjectLayers draws a ghost with a height timer (a wall sentry) on the high layer. */
     if (walker.isGhost && !(walker.heightAdjustedTicks > 0)) continue;
     drawFigure(ctx, renderer, state, walker, baseCache);
+  }
+}
+
+/** Number of cart resource ids whose cart groups are preloaded (resource ids start at 0 for the default cart). */
+const CART_RESOURCE_COUNT = 40;
+/** Images in a cart group (three load classes of eight images). */
+const CART_GROUP_IMAGES = 24;
+
+/**
+ * Decodes every figure picture the city can show before the view opens (the native loading step holds all walker images):
+ * the walk groups of the walker table, the groups of the walkers alive now, and the cart groups.
+ * @param {Object} renderer the city renderer
+ * @param {Array<Object>} walkers walker records of the loaded city
+ * @param {number} orientation city orientation
+ * @returns {Promise<void>} resolves when all pictures are decoded
+ */
+export async function preloadWalkerSprites(renderer, walkers, orientation) {
+  const groups = new Map();
+  for (const entry of Object.values(walkerImageGroups)) groups.set(entry.group, entry.frames * entry.directions);
+  for (const walker of walkers ?? []) {
+    if (!walker || walker.state !== WalkerState.Alive) continue;
+    const image = walkerImage(walker, { orientation });
+    if (image && !groups.has(image.group)) groups.set(image.group, WALKER_ANIMATION_FRAMES * WALKER_DIRECTION_COUNT);
+    if (walker.cartImage && !groups.has(walker.cartImage.group)) groups.set(walker.cartImage.group, CART_GROUP_IMAGES);
+  }
+  for (let resource = 0; resource <= CART_RESOURCE_COUNT; resource++) groups.set(cartSpriteGroup(resource), CART_GROUP_IMAGES);
+  const ids = [];
+  for (const [group, count] of groups) {
+    const base = groupRuntimeId({ imageTags: renderer.imageTags, runtimeImages: renderer.runtimeImages }, group);
+    for (let offset = 0; base !== null && offset < count; offset++) ids.push(base + offset);
+  }
+  for (const walker of walkers ?? []) if (walker?.state === WalkerState.Alive && walker.imageId > 0) ids.push(walker.imageId);
+  const batch = 24;
+  for (let at = 0; at < ids.length && !renderer.disposed; at += batch) {
+    await Promise.all(ids.slice(at, at + batch).map((id) => {
+      walkerSprite(renderer, id);
+      return spriteCaches.get(renderer)?.get(id)?.ready ?? null;
+    }));
   }
 }

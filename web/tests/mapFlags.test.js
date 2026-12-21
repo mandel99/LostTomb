@@ -32,3 +32,15 @@ test("updateMapFlag places the flag and steps its animation", () => {
   assert.equal(walker.gridOffset, 3 + 4 * 228);
   assert.equal(walker.crossCountryX, 52);
 });
+
+test("createReservedFlags makes the 41 flags in native order", async () => {
+  const { createReservedFlags } = await import("../js/sim/walkerTypes/mapFlags.js");
+  const state = { walkers: Array.from({ length: 60 }, (_, id) => ({ id, state: id === 3 ? 1 : 0 })), formations: [], walkerSequence: 9 };
+  const ids = createReservedFlags(state);
+  assert.equal(ids.length, 41);
+  assert.deepEqual(ids.slice(0, 5).map((id) => state.walkers[id].resourceId), [1, 2, 3, 0, 12]);
+  assert.equal(state.walkers[ids[40]].resourceId, 65);
+  assert.equal(state.walkers[ids[0]].type, 36);
+  assert.equal(state.walkers[ids[0]].x, -1);
+  assert.equal(state.walkerSequence, 41);
+});

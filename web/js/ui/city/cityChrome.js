@@ -50,6 +50,8 @@ const TOP_TEXT_Y = 2;
 const MENU_LEFT = 10;
 const MENU_TOP = 3;
 const MENU_SPACING = 16;
+/** RGB565 colour of the selected menu header (CityMenuBarDraw). */
+const MENU_HIGHLIGHT_COLOUR = 64193;
 
 /** Advisor numbers opened by the rows of the Overseers menu (the rows' parameters). */
 const ADVISORS = [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
@@ -263,6 +265,12 @@ function rowEntry(context, entry, action) {
 function openDropdown(context, menu, title, run, close) {
   const rows = menu.rows.map(([entry, action, parameter]) => {
     const row = el("button", { type: "button", role: "menuitem", "data-font": "Black" }, context.texts.get(menu.group, rowEntry(context, entry, action)));
+    // The row under the pointer is drawn in the Red font (highlightFont, tag 638); the others in Black.
+    const mark = (on) => row.setAttribute("data-font", on ? "Red" : "Black");
+    row.addEventListener("pointerenter", () => mark(true));
+    row.addEventListener("pointerleave", () => mark(false));
+    row.addEventListener("focus", () => mark(true));
+    row.addEventListener("blur", () => mark(false));
     row.addEventListener("click", () => {
       close();
       run(action, parameter);
@@ -290,11 +298,16 @@ export async function buildCityChrome(root, context, map, city) {
   const closeMenu = () => {
     openMenu?.list.remove();
     openMenu?.title.removeAttribute("aria-expanded");
+    openMenu?.title.removeAttribute("data-colour");
     openMenu = null;
   };
   GAME_MENUS.forEach((menu, menuIndex) => {
     // data-tip-menu is the menu bar header focus the hover rules read (1 to 4).
     const title = el("button", { type: "button", class: "city-menu-title", "data-font": "Black", "aria-haspopup": "menu", "data-tip-menu": menuIndex + 1 }, texts.get(menu.group, 0));
+    // The selected header is drawn in the Black font tinted with the highlight colour (CityMenuBarDraw: 64193).
+    const mark = (on) => (on ? title.setAttribute("data-colour", MENU_HIGHLIGHT_COLOUR) : title.removeAttribute("data-colour"));
+    title.addEventListener("pointerenter", () => mark(true));
+    title.addEventListener("pointerleave", () => !title.hasAttribute("aria-expanded") && mark(false));
     title.addEventListener("click", (event) => {
       event.stopPropagation();
       const wasOpen = openMenu?.title === title;
@@ -303,13 +316,34 @@ export async function buildCityChrome(root, context, map, city) {
       const list = openDropdown(context, menu, title, city.run, closeMenu);
       menus.append(list);
       title.setAttribute("aria-expanded", "true");
+      mark(true);
       openMenu = { title, list };
     });
     // Moving over another title while a menu is open opens that one, as in the original menu bar.
-    title.addEventListener("pointerenter", () => openMenu && openMenu.title !== title && title.click());
+    // Only a mouse hovers; a finger's pointerenter would reopen the menu its own tap then closes.
+    title.addEventListener("pointerenter", (event) => event.pointerType === "mouse" && openMenu && openMenu.title !== title && title.click());
     menus.append(title);
   });
-  addEventListener("pointerdown", (event) => openMenu && !menus.contains(event.target) && closeMenu(), { capture: true, signal: city.signal });
+  // A press outside the open menu only closes it (the native dropdown consumes that click); the click that follows is swallowed.
+  addEventListener("pointerdown", (event) => {
+    if (!openMenu || menus.contains(event.target)) return;
+    closeMenu();
+    event.stopPropagation();
+    event.preventDefault();
+    const swallow = (click) => { click.stopPropagation(); click.preventDefault(); };
+    addEventListener("click", swallow, { capture: true, once: true });
+    setTimeout(() => removeEventListener("click", swallow, { capture: true }), 600);
+  }, { capture: true, signal: city.signal });
+  addEventListener("contextmenu", (event) => {
+    if (!openMenu) return;
+    event.preventDefault();
+    closeMenu();
+  }, { capture: true, signal: city.signal });
+  addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !openMenu) return;
+    event.stopImmediatePropagation();
+    closeMenu();
+  }, { capture: true, signal: city.signal });
 
   // Top-bar texts: CityDrawTopbar draws them in its body font (tag 635, the dark glyphs) with colour 0 or 65535,
   // both of which keep the glyphs' own pixels.

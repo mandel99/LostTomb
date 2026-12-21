@@ -16,6 +16,7 @@ import { confirmQuit } from "./popups.js";
 
 /** A screen still busy after this long (a movie, a timed transition) is shown while it works. */
 const REVEAL_AFTER_MS = 400;
+// A screen with `revealWhenMounted: true` is shown only once its mount has finished (all its pictures decoded).
 
 /** Switches the page between full screen and a window (the original's F6). */
 function toggleFullscreen() {
@@ -130,7 +131,8 @@ export class ScreenManager {
     root.classList.add("preparing");
     root.hidden = false;
     const mounting = next.mount(root, this.#context, params);
-    await Promise.race([mounting, new Promise((resolve) => setTimeout(resolve, REVEAL_AFTER_MS))]);
+    if (next.revealWhenMounted) await mounting;
+    else await Promise.race([mounting, new Promise((resolve) => setTimeout(resolve, REVEAL_AFTER_MS))]);
     await whenPainted(root);
     if (this.#current === next) {
       for (const section of document.querySelectorAll("[data-screen]")) if (section !== root) section.hidden = true;

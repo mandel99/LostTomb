@@ -107,7 +107,7 @@ export function recordPopulationHistory(state) {
 
 /**
  * Yearly house population step (DayStepYearHousePopulation): marks the yearly census update as requested for the
- * current city and recomputes the house population classes. The ageing and births consume the flag (not ported yet).
+ * current city and recomputes the house population classes. The yearly ageing and births consume the flag (yearlyPopulation.js).
  * @param {Object} state city state with city and buildings
  * @returns {void}
  */

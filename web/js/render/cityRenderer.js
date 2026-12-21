@@ -37,11 +37,13 @@ import {
   scrollToTiles,
   screenToTile,
   TILE_HALF_HEIGHT,
+  TILE_HALF_WIDTH,
   tileCentre,
   unrotateTile,
   visibleDiagonalRange,
 } from "./cityGeometry.js";
-import { cameraForCorner, clampCamera, settleCamera, terrainOnMap, viewBounds } from "./cameraBounds.js";
+import { VIEW_TOP, cameraForCorner, clampCamera, settleCamera, terrainOnMap, viewBounds } from "./cameraBounds.js";
+import { countSlotDue, passesFor } from "./animationClock.js";
 
 /** Number of tiles in one city grid. */
 const CELL_COUNT = MAP_SIDE * MAP_SIDE;
@@ -323,8 +325,19 @@ export function genericAnimationOffset(record, footprint) {
 export class CityRenderer {
   /** Cached native view bounds with the orientation and terrain they were computed for. */
   #boundsKey = null;
-  /** Native view size in cells (the 1024-pixel view with the sidebar); the clamp uses it. */
-  viewport = { widthTiles: 14, heightTiles: 50 };
+  /**
+   * Native view size in cells for the canvas, as CityViewSetViewport sets it: the view is widthTiles columns of
+   * (tile width + 2 = two half widths) pixels and heightTiles rows of half a tile height below the top bar, so the 838 x 768 view
+   * beside the sidebar gives 14 by 50 and a larger or smaller canvas gives the whole cells that fit. The clamp uses it.
+   * @returns {{widthTiles: number, heightTiles: number}} view size in cells
+   */
+  get viewport() {
+    const { width, height } = this.#size();
+    return {
+      widthTiles: Math.max(1, Math.floor((width + 2) / (TILE_HALF_WIDTH * 2))),
+      heightTiles: Math.max(1, Math.floor((height - VIEW_TOP) / TILE_HALF_HEIGHT) + 1),
+    };
+  }
 
   /**
    * @param {HTMLCanvasElement} canvas target canvas; its backing-store size is the drawing area
@@ -370,6 +383,11 @@ export class CityRenderer {
      */
     this.monumentDraw = null;
     /**
+     * Optional hook `(renderer, index, x, y) => boolean` that draws the pyramid part on a base tile whole (render/pyramidDraw.js,
+     * native PyramidDrawPart) and returns true; false leaves the tile to the ordinary draw. The origin is the diamond's top-left corner.
+     */
+    this.pyramidPart = null;
+    /**
      * Optional hook `(renderer, gridOffset) => number` returning the tint (RGB565) of the building on a tile: the native
      * demolition marker sets 63587 while the building is drawn (CityGround, CityTop). Zero draws the plain picture.
      */
@@ -396,6 +414,10 @@ export class CityRenderer {
     this.animation = { lastUpdateTick: new Uint32Array(ANIMATION_SLOT_COUNT), updateDue: new Uint8Array(ANIMATION_SLOT_COUNT) };
     /** Tick used when advanceAnimation is called without one. */
     this.frameTick = 0;
+    /** Clock reading of the previous advanceFrame call (null before the first). */
+    this.lastFrameMs = null;
+    /** Set by a simulation tick; the next advanceFrame re-reads the building gating. */
+    this.gatingDirty = false;
     /** Set by advanceAnimation; the next draw() moves the water tiles on and clears it. */
     this.waterDue = false;
     /** Animation frame byte of every tile (AdvanceSprite's `c->sprites`); 0 until the first advance. */
@@ -423,10 +445,33 @@ export class CityRenderer {
    * @returns {void}
    */
   advanceAnimation(tick) {
-    const now = tick === undefined ? (this.frameTick = (this.frameTick + 1) >>> 0) : tick >>> 0;
-    advanceAnimationSlots(this.animation, now);
     this.waterDue = true;
+    if (tick === undefined) {
+      // Simulation tick: the building gating (workers, stock) is re-read on the next animation frame.
+      this.gatingDirty = true;
+      return;
+    }
+    advanceAnimationSlots(this.animation, tick >>> 0);
     this.#advanceSprites();
+  }
+
+  /**
+   * Advances the building animations by real time (GameFrameLive: AnimationFrameStateUpdate with the millisecond clock
+   * on every frame, independent of the game speed). Call it once per browser frame.
+   * @param {number} nowMs clock reading in milliseconds (performance.now)
+   * @returns {boolean} true when a building frame may have changed and the view needs a redraw
+   */
+  advanceFrame(nowMs) {
+    const now = Math.floor(nowMs) >>> 0;
+    const counts = countSlotDue(this.animation, this.lastFrameMs, now);
+    this.lastFrameMs = now;
+    const passes = Math.max(passesFor(counts), this.gatingDirty ? 1 : 0);
+    this.gatingDirty = false;
+    for (let pass = 0; pass < passes; pass++) {
+      for (let slot = 0; slot < ANIMATION_SLOT_COUNT; slot++) this.animation.updateDue[slot] = counts[slot] > pass ? 1 : 0;
+      this.#advanceSprites();
+    }
+    return passes > 0;
   }
 
   /**
@@ -682,6 +727,22 @@ export class CityRenderer {
   }
 
   /**
+   * Draws one layer of an isometric picture at a raw origin, the way ImageDraw (body layer) and ImageDrawIsometricTop (top layer)
+   * place it without any footprint shift: (x, y) is the top left of the picture's top tile.
+   * @param {number} imageId runtime image id
+   * @param {number} x left of the top tile in backing-store pixels
+   * @param {number} y top of the top tile in backing-store pixels
+   * @param {string} layer SG3_LAYER.body or SG3_LAYER.top
+   * @returns {void}
+   */
+  drawIsometricLayer(imageId, x, y, layer) {
+    const bitmap = this.#bitmap(imageId, layer);
+    if (!bitmap) return;
+    const tiles = footprintTiles(bitmap.width);
+    this.ctx.drawImage(bitmap, Math.round(x - (tiles - 1) * (TILE_STEP / 2)), Math.round(y - (bitmap.height - tiles * DIAMOND_ROWS)));
+  }
+
+  /**
    * Draws the image of a named sprite library (a Data .sg3 file that the game loads on demand, such as the mausoleum
    * block libraries) with its origin at (x, y), as drawRuntimeImage does. The image is the first group's first image
    * less the variant (native SpriteLibraryLoadFile result of MausoleumQueryImage). Nothing is drawn until the image is
@@ -744,6 +805,80 @@ export class CityRenderer {
       const p = isoPoint(px - width / 2, py - height / 2, cam.a, cam.b);
       return unrotateTile(p.a, p.b, this.orientation);
     });
+  }
+
+  /**
+   * Loads the library record of a runtime image (frame count, speed, sprite offset) and waits for it.
+   * @param {number} imageId runtime image id
+   * @returns {Promise<{sprites: number, speed: number, canReverse: boolean, offsetX: number, offsetY: number, height: number} | null>} the record
+   */
+  async #loadedRecord(imageId) {
+    if (!this.records.has(imageId) || this.records.get(imageId) === undefined) {
+      const location = locateRuntimeImage(this.runtimeImages, imageId);
+      const sg3 = location ? await this.sprites.library(location.library) : null;
+      const image = sg3?.images[location.imageIndex];
+      this.records.set(imageId, image ? { ...image.animation, height: image.height } : null);
+    }
+    return this.records.get(imageId);
+  }
+
+  /**
+   * Decodes every picture the loaded city draws before the view is shown, as the native loading step holds all of its
+   * graphics in memory: the ground and top pictures of each tile image, the frames of animated buildings and their
+   * sprite groups, the detail sprites of the buildings, and every frame of the water cycles. Nothing pops in later.
+   * @returns {Promise<void>} resolves when all pictures are decoded
+   */
+  async preload() {
+    const wanted = new Map();
+    /** Adds one picture to the wanted set. */
+    const want = (imageId, layer) => {
+      if (imageId > 0 && imageId < INVALID_TILE_BIAS) wanted.set(`${imageId}:${layer}`, [imageId, layer]);
+    };
+    const distinct = new Set(this.images);
+    const gate = this.#groupRuntimeId(BANDSTAND_GATE_SOURCE_GROUP);
+    for (const id of distinct) {
+      if (id >= INVALID_TILE_BIAS) {
+        want(id - INVALID_TILE_BIAS, SG3_LAYER.full);
+        continue;
+      }
+      want(id, SG3_LAYER.body);
+      want(id, SG3_LAYER.top);
+    }
+    const water = [[GroundGroup.riverbank, WaterCycle.shallow], [GroundGroup.deepWater, WaterCycle.deep]];
+    for (const [group, cycle] of water) {
+      const base = this.#groupRuntimeId(group);
+      if (base !== null) for (let image = base; image < base + cycle.span; image++) want(image, SG3_LAYER.body);
+    }
+    const records = await Promise.all([...distinct].filter((id) => id > 0 && id < INVALID_TILE_BIAS).map(async (id) => [id, await this.#loadedRecord(id)]));
+    const frames = new Map(records.filter(([, record]) => record && record.sprites > 0).map(([id, record]) => [id, record.sprites]));
+    for (const [id, count] of frames) for (let frame = 1; frame <= count; frame++) want(id + frame, SG3_LAYER.full);
+    for (let index = 0; index < CELL_COUNT; index++) {
+      const buildingId = this.buildingIds[index];
+      if (buildingId <= 0) continue;
+      const building = this.animationSource?.buildings?.[buildingId];
+      const type = building?.buildingType ?? this.buildingTypes[buildingId];
+      const count = frames.get(this.images[index]) ?? 0;
+      const animated = count > 0;
+      for (const place of animationPlacesFor(type, this.images[index], gate)) {
+        const first = this.#groupRuntimeId(place.group);
+        for (let frame = 0; first !== null && frame < count; frame++) want(first + frame, SG3_LAYER.full);
+      }
+      const sprites = storageYardTopSprites(type).slice();
+      if (building) sprites.push(...topSprites(type, building, animated), ...stockSprites(type, building, this.orientation));
+      for (const sprite of sprites) {
+        const first = this.#groupRuntimeId(sprite.group);
+        if (first !== null) want(first + sprite.index, SG3_LAYER.full);
+      }
+    }
+    const pictures = [...wanted.values()];
+    const batch = 24;
+    for (let at = 0; at < pictures.length && !this.disposed; at += batch) {
+      await Promise.all(pictures.slice(at, at + batch).map(([imageId, layer]) => {
+        this.#bitmap(imageId, layer);
+        return this.bitmaps.get(`${imageId}:${layer}`)?.ready ?? null;
+      }));
+      await Promise.all(pictures.slice(at, at + batch).map(([imageId]) => this.#loadedRecord(imageId)));
+    }
   }
 
   /**
@@ -822,6 +957,12 @@ export class CityRenderer {
           }
           const lift = this.monumentLift?.(this, index) ?? 0;
           this.tint = this.demolitionTint?.(this, index) ?? 0;
+          // A pyramid part is drawn whole by the pyramid part hook (native PyramidDrawPart replaces the base draw).
+          if (this.pyramidPart?.(this, index, sx - DIAMOND_LEFT, sy - DIAMOND_TOP)) {
+            this.tint = 0;
+            if (pass === PassKind.top) this.overlayColumn?.(this, index);
+            continue;
+          }
           const plateau = this.#isPlateauImage(this.images[index]);
           if (plateau) {
             // Native DrawBase: ImageDraw then ImageDrawIsometricTop, both 150 rows above the tile, without footprint offset.
@@ -1335,12 +1476,12 @@ export class CityRenderer {
       this.bitmaps.set(key, { state: ImageState.failed, bitmap: null });
       return null;
     }
-    const record = { state: ImageState.loading, bitmap: null };
+    const record = { state: ImageState.loading, bitmap: null, ready: null };
     this.bitmaps.set(key, record);
     const decoded = tint === 0
       ? this.sprites.bitmap(location.library, location.imageIndex, layer)
       : this.#tintedBitmap(location, layer, tint);
-    decoded.then(
+    record.ready = decoded.then(
       (bitmap) => {
         if (!bitmap) {
           record.state = ImageState.failed;

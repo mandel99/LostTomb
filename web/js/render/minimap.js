@@ -344,7 +344,7 @@ export class Minimap {
     const { renderer } = this;
     const projection = this.#projection(renderer.orientation, renderer.terrain ?? null);
     const camera = this.#viewCell();
-    const { widthTiles, heightTiles } = this.viewport;
+    const { widthTiles, heightTiles } = this.renderer.viewport ?? this.viewport;
     const roomX = projection.maxColumn - projection.minColumn - columns;
     const roomY = projection.maxRow - projection.minRow - rows;
     let x = Math.trunc((PROJECTION_COLUMNS - columns) / 2);
@@ -588,7 +588,7 @@ export class Minimap {
    * @returns {void}
    */
   #paintViewRect(image, frame, columns, rows) {
-    const { widthTiles, heightTiles } = this.viewport;
+    const { widthTiles, heightTiles } = this.renderer.viewport ?? this.viewport;
     const width = this.canvas.width;
     const height = this.canvas.height;
     const left = Math.max(0, (frame.camera.column - frame.x) * 2);

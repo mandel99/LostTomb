@@ -55,6 +55,8 @@ const SITE_GROUP = 41;
 const SITE_LEFT = 240;
 /** The body frame starts 16 pixels in, takes the box width less 2 blocks and the box height less its own padding. */
 const BODY_FRAME_LEFT = 16;
+/** Pixels between the body frame and the clip rectangle of its text. */
+const BODY_CLIP_INSET = 3;
 const BODY_FRAME_WIDTH_TRIM = 2;
 /** Padding under the body frame in pixels: 48 for a help page, 32 for a message. */
 const PADDING_HELP = 48;
@@ -226,9 +228,18 @@ function dialogNodes(context, layout, date, texts, parts, record) {
   const event = layout.subtype === MessageSubtype.Disaster || layout.subtype === MessageSubtype.Invasion;
   if (isMessage && event) nodes.push(text(left + GO_TO_SITE_X, top + bodyTop + GO_TO_SITE_DROP, gameText(context, GO_TO_SITE_GROUP, GO_TO_SITE_ENTRY), "White"));
   const drop = !isMessage ? DATE_DROP : layout.subtype === MessageSubtype.Tutorial ? BODY_DROP_TUTORIAL : event ? BODY_DROP_EVENT : BODY_DROP_DEFAULT;
+  // The body text is clipped to the frame less 3 pixels all round (MessageDialogDrawLive clipLeft/Top/Right/Bottom); a body of more
+  // lines than fit scrolls inside that rectangle.
+  const clipLeft = left + BODY_FRAME_LEFT + BODY_CLIP_INSET;
+  const clipTop = top + bodyTop + BODY_CLIP_INSET;
+  const clip = place(el("div", { class: "message-body" }), clipLeft, clipTop,
+    (layout.boxWidth - BODY_FRAME_WIDTH_TRIM) * BLOCK - 2 * BODY_CLIP_INSET, (available - 1) * BLOCK - 2 * BODY_CLIP_INSET);
   parts.lines.forEach((line, index) => {
-    if (line.text) nodes.push(text(left + BODY_FRAME_LEFT + BODY_TEXT_LEFT + line.indent, top + bodyTop + drop + index * BODY_LINE + RICH_TEXT_DROP, line.text, "White"));
+    if (line.text) clip.append(text(left + BODY_FRAME_LEFT + BODY_TEXT_LEFT + line.indent - clipLeft, top + bodyTop + drop + index * BODY_LINE + RICH_TEXT_DROP - clipTop, line.text, "White"));
   });
+  // The last line's bottom keeps the scrollable height.
+  clip.append(place(el("span", { class: "message-body-end" }), 0, drop + parts.lines.length * BODY_LINE));
+  nodes.push(clip);
   nodes.push(...[parts.help, parts.dismiss, parts.extra].filter(Boolean));
   return nodes;
 }

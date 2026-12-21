@@ -1,45 +1,73 @@
 /**
- * Fort company info (the legion window of BuildingInfoLive for a fort): the company's standard and name, its soldier
- * count and type, its morale, and the go-to and return-to-fort commands of the legion (native
- * MilitaryOverseerGoToCompany and MilitaryOverseerReturnCompanyToFort). A fort without a company keeps its description.
- * The health line, the formation layout buttons, attack-near and to-standard are not ported here.
+ * Fort legion window (native UnitPanelDrawLegion and UnitPanelDrawLegionForeground, game/ui/UnitPanelLive.c): the legion's
+ * badge, soldier type, morale and experience pictures, the member count, damage, experience and morale lines, the five order
+ * buttons (tight line, loose line or column, charge, mop-up, and the command button) with the selected order's title and
+ * description, and the to-standard button at the bottom (native LegionReturnButtonNative). A fort without members shows
+ * the recruitment hint; a fort without a company keeps its description.
+ * The fifth button closes the window and runs context.legionCommand, which starts the map targeting of the city screen
+ * when the host supplies it, and stays inactive otherwise.
  */
-import { legionReturnToFort } from "../../../sim/legionRoute.js";
+import { legionOrderButton, legionReturnButton, LegionOrderButton } from "../../../sim/military/legionOrders.js";
+import { FormationLayout } from "../../../sim/military/formationIds.js";
 import { isPlayerCompany } from "../../../sim/military/formations.js";
 import { SOLDIER_TYPES } from "../../../sim/military/soldiers.js";
-import { BLOCK, WIDTH_BLOCKS, frameTitle, multiline, gameText, sprite, text, centred } from "../buildingInfoPage.js";
-import { imageButton } from "../../uiTextures.js";
-import { place } from "../../dom.js";
+import { recruiterCounts } from "../../../sim/warehousemanDeliveries.js";
+import { BLOCK, WIDTH_BLOCKS, frameTitle, multiline, centred, gameText, sprite, text, windowImageButton } from "../buildingInfoPage.js";
+import { border, penLine } from "../../advisors/advisorPage.js";
+import { el, place } from "../../dom.js";
 
-/** Text group of the company names and texts (native text 138) and the entries of its soldier types and morale. */
+/** Text group of the company names and texts (native text 138) and the entries of its lines. */
 const COMPANY_TEXT = 138;
-const TypeEntry = Object.freeze({ [SOLDIER_TYPES.charioteer]: 33, [SOLDIER_TYPES.infantry]: 34, [SOLDIER_TYPES.archer]: 35 });
-/** Entry of the morale text: MORALE_ENTRY plus morale / 5 (native morale / 5 plus 37). */
-const MORALE_ENTRY = 37;
-const MORALE_DIVISOR = 5;
-/** Image groups: the legion standards and the legion command buttons (native ImageGroupLegionStandard, ...Buttons). */
-const STANDARD_GROUP = 396;
-const BUTTON_GROUP = 400;
-/** Offsets in the command button group: go to, return to fort (not at the fort) and return to fort (at the fort). */
-const ButtonOffset = Object.freeze({ GoTo: 0, Return: 1, AtFort: 2 });
-/** Geometry of the company block in window pixels. */
-const STANDARD_LEFT = 40;
-const STANDARD_TOP = 44;
-const NAME_LEFT = 80;
-const NAME_TOP = 46;
-const COUNT_TOP = 66;
-const MORALE_TOP = 86;
-const MORALE_WIDTH = 150;
-const BUTTON_WIDTH = 34;
-const BUTTON_HEIGHT = 24;
-const GOTO_LEFT = 40;
-const RETURN_LEFT = 90;
-const BUTTON_BOTTOM = 84;
-/** Description bottom of a fort without a company (Described and Fort: y + 158). */
-const DESCRIPTION_BOTTOM = 158;
+const Entry = Object.freeze({
+  count: 23, damage: 24, experience: 25, morale: 36, colon: 73, cursed: 59, toStandard: 77,
+  damageLevels: [26, 27, 28, 29, 30, 31, 32], moraleBase: 37, experienceBase: 60, noMembers: 10, noMembersNoRecruiter: 11,
+});
+const TypeTitle = Object.freeze({ charioteer: 76, infantry: 74, archer: 75 });
+/** Image groups (native tags): legion badges, type pictures, morale bars, experience bars, experience icons and order buttons. */
+const ImageGroup = Object.freeze({ badge: 396, type: 395, morale: 323, experienceBar: 493, experienceIcon: 271, infantry: 34, archer: 35, charioteer: 36 });
+/** Offsets in the type picture group: charioteer 0, archer 9, infantry 18; plus 8 when all members are in place. */
+const TypeOffset = Object.freeze({ charioteer: 0, archer: 9, infantry: 18, inPlace: 8 });
+/** Fort group text (native 89): the cursed fort hint entry. */
 const FORT_GROUP = 89;
 const FORT_ENTRY = 2;
-const FORT_HELP = 37;
+const FORT_CURSED_ENTRY = 1;
+/** Help id of the legion window (native 87) and of the fort description (37). */
+const FORT_HELP = 87;
+const DESCRIPTION_HELP = 37;
+/** Description bottom of a fort without a company (Described and Fort: y + 158). */
+const DESCRIPTION_BOTTOM = 158;
+/** Geometry in window pixels (native Px and Py). */
+const COLUMN_LEFT = 16;
+const COLUMN_WIDTH = 40;
+const BADGE_TOP = 16;
+const TYPE_TITLE_TOP = 30;
+const LABEL_LEFT = 100;
+const VALUE_LEFT = 300;
+const COUNT_LEFT = 294;
+const ICON_LEFT = 275;
+const BUTTON_COUNT = 5;
+const BUTTON_STEP = 85;
+const BUTTON_LEFT = 21;
+const BUTTON_TOP = 141;
+const BUTTON_SIZE = 84;
+const BORDER_LEFT = 19;
+const BORDER_TOP = 139;
+const HEADING_TOP = 236;
+const DESCRIPTION_TOP = 252;
+const TEXT_LEFT = 24;
+const RETURN_WIDTH = 320;
+const RETURN_HEIGHT = 30;
+const RETURN_BORDER_BOTTOM = 40;
+const RETURN_BLOCKS_OFFSET = 20;
+/** Experience value steps: icon and text index come from (strength + 10) / 20, the bar from (strength + 3) / 5. */
+const EXPERIENCE_ROUND = 10;
+const EXPERIENCE_DIVISOR = 20;
+const BAR_ROUND = 3;
+const BAR_DIVISOR = 5;
+const BAR_BASE = 20;
+const MORALE_DIVISOR = 5;
+/** Damage percentage limits of the damage text levels (native thresholds 1, 21, 41, 56, 71 and 91). */
+const DAMAGE_LIMITS = Object.freeze([1, 21, 41, 56, 71, 91]);
 
 /**
  * Company record of a fort: the formation the fort houses, when it is a player's company.
@@ -54,65 +82,189 @@ export function fortCompany(state, formationId) {
 }
 
 /**
- * Text of the soldier count line: the member count, a space and the soldier type text.
- * @param {object} context game context
- * @param {object} company company record
- * @returns {Array} text parts
+ * Damage text entry of a company (native thresholds on the damage percentage).
+ * @param {{damageTotal: number, hitPointsTotal: number}} company company record
+ * @returns {number} entry in the company text group
  */
-function countParts(context, company) {
-  return [company.memberCount ?? 0, " ", gameText(context, COMPANY_TEXT, TypeEntry[company.walkerType] ?? TypeEntry[SOLDIER_TYPES.infantry])];
+function damageEntry(company) {
+  const percent = company.hitPointsTotal === 0 ? 0 : Math.trunc((company.damageTotal * 100) / company.hitPointsTotal);
+  let level = 0;
+  while (level < DAMAGE_LIMITS.length && percent >= DAMAGE_LIMITS[level]) level += 1;
+  return Entry.damageLevels[level];
 }
 
 /**
- * Places one command button of the company block.
- * @param {object} context game context
- * @param {number} offset image offset in the command button group
- * @param {number} x button left in window pixels
- * @param {number} y button top in window pixels
- * @param {Function | null} onclick click handler, or null for a shown but inactive button
- * @returns {Promise<object>} the placed node
+ * Picture of the soldier type of a company (native type base plus the type offset, and the in-place offset).
+ * @param {object} company company record
+ * @returns {{title: number, offset: number}} title entry and image offset in the type group
  */
-async function commandButton(context, offset, x, y, onclick) {
-  if (!onclick) return sprite(context, BUTTON_GROUP, offset, x, y);
-  const node = await imageButton(context, { tag: BUTTON_GROUP, offset }, "", onclick);
-  return place(node, x, y, BUTTON_WIDTH, BUTTON_HEIGHT);
+function typeOf(company) {
+  let title = TypeTitle.archer;
+  let offset = TypeOffset.archer;
+  if (company.walkerType === SOLDIER_TYPES.charioteer) {
+    title = TypeTitle.charioteer;
+    offset = TypeOffset.charioteer;
+  } else if (company.walkerType === SOLDIER_TYPES.infantry) {
+    title = TypeTitle.infantry;
+    offset = TypeOffset.infantry;
+  }
+  return { title, offset: offset + (company.allMembersInPlace !== 0 ? TypeOffset.inPlace : 0) };
 }
 
 /**
- * Draws the company block of a fort: the standard, the name, the soldier count, the morale and the two commands.
+ * Places a picture of the left column: its left edge is centred in the forty pixel column (native LegionColumnImage).
  * @param {object} context game context
- * @param {object} view window view with state and heightBlocks
+ * @param {number} tag image tag
+ * @param {number} offset image offset in the tag
+ * @param {number} y top in window pixels
+ * @returns {Promise<{node: object, height: number}>} the node and the picture height
+ */
+async function columnPicture(context, tag, offset, y) {
+  const node = await sprite(context, tag, offset, COLUMN_LEFT, y);
+  await node.decode?.().catch(() => {});
+  const width = node.naturalWidth || 0;
+  place(node, COLUMN_LEFT + Math.trunc((COLUMN_WIDTH - width) / 2), y);
+  return { node, height: node.naturalHeight || 0 };
+}
+
+/**
+ * Entry of the selected order's title and help text (native foreground selection from the focus or the layout).
  * @param {object} company company record
+ * @param {number} focus the focused button, 1 to 5, or 0
+ * @returns {{title: number, help: number}} the title and description entries
+ */
+function orderTexts(company, focus) {
+  if (focus === 1) return { title: 12, help: 13 };
+  if (focus === 2) return company.walkerType === SOLDIER_TYPES.charioteer ? { title: 20, help: 21 } : { title: 14, help: 15 };
+  if (focus === 3) return { title: 16, help: 17 };
+  if (focus === 4) return { title: 18, help: 19 };
+  if (focus === 5) return { title: 58, help: 22 };
+  const layout = company.layout;
+  if (layout === FormationLayout.TightLine || layout === FormationLayout.TightLineTurned) return { title: 12, help: 13 };
+  if (layout === FormationLayout.LooseLine || layout === FormationLayout.LooseLineTurned) return { title: 14, help: 15 };
+  if (layout === FormationLayout.Column) return { title: 20, help: 21 };
+  if (layout === FormationLayout.Charge) return { title: 16, help: 17 };
+  if (layout === FormationLayout.MopUp) return { title: 18, help: 19 };
+  return { title: 58, help: 22 };
+}
+
+/**
+ * Whether order button `index` is drawn selected for the company's layout (native foreground test without a focus).
+ * @param {object} company company record
+ * @param {number} index button index 0 to 4
+ * @returns {boolean} true when the button shows the current order
+ */
+function orderSelected(company, index) {
+  const layout = company.layout;
+  return ((layout === FormationLayout.TightLine || layout === FormationLayout.TightLineTurned) && index === 0)
+    || ((layout === FormationLayout.LooseLine || layout === FormationLayout.LooseLineTurned) && index === 1)
+    || (layout === 0 && index === 1 && company.moveOrderActive === 0)
+    || (layout === FormationLayout.Charge && index === 2)
+    || (layout === FormationLayout.MopUp && index === 3);
+}
+
+/**
+ * Image offset and mirroring of order button `index` (native UnitPanelDrawLegion): the chariot column button, the at-fort
+ * return picture, and the plain index; a toggled layout or a map turned across an axis reflects the picture.
+ * @param {object} company company record
+ * @param {number} index button index 0 to 4
+ * @param {number} orientation city orientation (Orientation value; top and bottom turn the layout axis)
+ * @returns {{offset: number, mirrored: boolean}} the picture
+ */
+function buttonPicture(company, index, orientation) {
+  const chariot = company.walkerType === SOLDIER_TYPES.charioteer;
+  if (chariot && index === 1) return { offset: company.moveOrderActive === 0 ? 1 : 6, mirrored: false };
+  if (index === 4 && company.isAtFort !== 0) return { offset: 5, mirrored: false };
+  const axis = orientation === 0 || orientation === 4;
+  const alternate = index < 4 && company.layoutToggled !== 0;
+  return { offset: index, mirrored: alternate !== axis };
+}
+
+/**
+ * Draws the legion window of a fort (UnitPanelDrawLegion and its foreground).
+ * @param {object} context game context
+ * @param {object} view window view with state, heightBlocks and redraw
+ * @param {object} company company record (a copy of the formation)
  * @returns {Promise<object[]>} nodes
  */
 async function companyNodes(context, view, company) {
-  const buttonTop = view.heightBlocks * BLOCK - BUTTON_BOTTOM;
-  const atFort = company.isAtFort !== 0;
-  const goTo = () => context.goToTile?.({ x: company.x, y: company.y });
-  const home = () => {
-    legionReturnToFort(view.state, company.homeX, company.homeY, company.id);
-  };
-  return [
-    await sprite(context, STANDARD_GROUP, company.legionId, STANDARD_LEFT, STANDARD_TOP),
-    text(NAME_LEFT, NAME_TOP, gameText(context, COMPANY_TEXT, company.legionId)),
-    text(NAME_LEFT, COUNT_TOP, countParts(context, company)),
-    centred(NAME_LEFT, MORALE_TOP, MORALE_WIDTH, [gameText(context, COMPANY_TEXT, MORALE_ENTRY + Math.trunc((company.morale ?? 0) / MORALE_DIVISOR))]),
-    await commandButton(context, ButtonOffset.GoTo, GOTO_LEFT, buttonTop, goTo),
-    await commandButton(context, atFort ? ButtonOffset.AtFort : ButtonOffset.Return, RETURN_LEFT, buttonTop, atFort ? null : home),
-  ];
+  view.helpId = FORT_HELP;
+  const state = view.state;
+  const nodes = [];
+  const badge = await columnPicture(context, ImageGroup.badge, company.legionId, BADGE_TOP);
+  nodes.push(badge.node);
+  const type = typeOf(company);
+  const typePicture = await columnPicture(context, ImageGroup.type, type.offset, BADGE_TOP + badge.height);
+  nodes.push(typePicture.node);
+  nodes.push(centred(0, TYPE_TITLE_TOP, WIDTH_BLOCKS * BLOCK, [gameText(context, COMPANY_TEXT, type.title)], "Title"));
+  const barTop = typePicture.height + BADGE_TOP + badge.height;
+  nodes.push((await columnPicture(context, ImageGroup.morale, BAR_BASE - Math.trunc(company.morale / MORALE_DIVISOR), barTop)).node);
+  nodes.push((await columnPicture(context, ImageGroup.experienceBar, BAR_BASE - Math.trunc((company.strength + BAR_ROUND) / BAR_DIVISOR), barTop)).node);
+  const experience = Math.trunc((company.strength + EXPERIENCE_ROUND) / EXPERIENCE_DIVISOR);
+  nodes.push(text(LABEL_LEFT, 60, gameText(context, COMPANY_TEXT, Entry.count)));
+  nodes.push(text(COUNT_LEFT, 60, [company.memberCount, " "]));
+  nodes.push(text(LABEL_LEFT, 80, gameText(context, COMPANY_TEXT, Entry.damage)));
+  nodes.push(text(VALUE_LEFT, 80, gameText(context, COMPANY_TEXT, damageEntry(company))));
+  nodes.push(...await penLine(context, LABEL_LEFT, 100, [
+    { text: gameText(context, COMPANY_TEXT, Entry.colon) }, { text: gameText(context, COMPANY_TEXT, Entry.experience) },
+  ], "Black"));
+  nodes.push(await sprite(context, ImageGroup.experienceIcon, experience, ICON_LEFT, 100));
+  nodes.push(text(VALUE_LEFT, 100, gameText(context, COMPANY_TEXT, experience + Entry.experienceBase)));
+  if (company.cursedBySeth === 0) {
+    nodes.push(...await penLine(context, LABEL_LEFT, 120, [
+      { text: gameText(context, COMPANY_TEXT, Entry.colon) }, { text: gameText(context, COMPANY_TEXT, Entry.morale) },
+    ], "Black"));
+    nodes.push(text(VALUE_LEFT, 120, gameText(context, COMPANY_TEXT, Math.trunc(company.morale / MORALE_DIVISOR) + Entry.moraleBase)));
+  } else {
+    nodes.push(text(LABEL_LEFT, 120, gameText(context, COMPANY_TEXT, Entry.cursed)));
+  }
+  if (company.memberCount === 0) {
+    const cursed = company.cursedBySeth !== 0;
+    const entry = cursed ? FORT_CURSED_ENTRY : (recruiterCounts(state).active === 0 ? Entry.noMembersNoRecruiter : Entry.noMembers);
+    nodes.push(multiline(32, 172, (WIDTH_BLOCKS - 4) * BLOCK, [gameText(context, cursed ? FORT_GROUP : COMPANY_TEXT, entry)]));
+    return nodes;
+  }
+  const base = company.walkerType === SOLDIER_TYPES.charioteer ? ImageGroup.charioteer
+    : company.walkerType === SOLDIER_TYPES.archer ? ImageGroup.archer : ImageGroup.infantry;
+  for (let index = 0; index < BUTTON_COUNT; index += 1) {
+    const x = BUTTON_LEFT + index * BUTTON_STEP;
+    const picture = buttonPicture(company, index, state.orientation ?? 0);
+    nodes.push(border(BORDER_LEFT + index * BUTTON_STEP, BORDER_TOP, BUTTON_SIZE, BUTTON_SIZE, orderSelected(company, index)));
+    const onclick = index < BUTTON_COUNT - 1
+      ? () => { legionOrderButton(state, company.id, index); view.redraw?.(); }
+      : (context.legionCommand ? () => { view.close?.(); context.legionCommand(company.id); } : null);
+    const node = onclick
+      ? await windowImageButton(context, { tag: base, offset: picture.offset, x, y: BUTTON_TOP, width: BUTTON_SIZE, height: BUTTON_SIZE }, "", onclick)
+      : await sprite(context, base, picture.offset, x, BUTTON_TOP);
+    if (picture.mirrored) node.style.transform = "scaleX(-1)";
+    nodes.push(node);
+  }
+  const texts = orderTexts(company, 0);
+  nodes.push(text(TEXT_LEFT, HEADING_TOP, gameText(context, COMPANY_TEXT, texts.title), "White"));
+  nodes.push(multiline(TEXT_LEFT, DESCRIPTION_TOP, (WIDTH_BLOCKS - 4) * BLOCK, [gameText(context, COMPANY_TEXT, texts.help)], "Green"));
+  const returnLeft = Math.trunc(((WIDTH_BLOCKS - RETURN_BLOCKS_OFFSET) * BLOCK) / 2);
+  nodes.push(border(returnLeft, view.heightBlocks * BLOCK - RETURN_BORDER_BOTTOM, RETURN_WIDTH, RETURN_HEIGHT, false));
+  const toStandard = el("button", { type: "button", class: "image-button", "aria-label": gameText(context, COMPANY_TEXT, Entry.toStandard) });
+  toStandard.addEventListener("click", () => { legionReturnButton(state, company.id); view.redraw?.(); });
+  place(toStandard, returnLeft, view.heightBlocks * BLOCK - RETURN_BORDER_BOTTOM, RETURN_WIDTH, RETURN_HEIGHT);
+  nodes.push(centred(returnLeft, (view.heightBlocks - 2) * BLOCK, RETURN_WIDTH, [gameText(context, COMPANY_TEXT, Entry.toStandard)]), toStandard);
+  return nodes;
 }
 
 /**
- * Fort page: the company block when the fort houses a player's company, otherwise the fort description.
+ * Fort page: the legion window when the fort houses a player's company, otherwise the fort description.
  * @param {object} context game context
- * @param {object} view window view (building with formationId, state, heightBlocks, helpId)
+ * @param {object} view window view (building with formationId, state, heightBlocks, helpId, redraw)
  * @returns {Promise<object[]>} nodes
  */
 export async function fortPage(context, view) {
-  view.helpId = FORT_HELP;
-  const nodes = frameTitle(context, view.heightBlocks, FORT_GROUP, 0);
+  view.helpId = DESCRIPTION_HELP;
   const company = fortCompany(view.state, view.building?.formationId);
-  if (company) return [...nodes, ...(await companyNodes(context, view, company))];
+  if (company) {
+    const legion = { ...company, cursedBySeth: company.cursedBySeth ?? 0 };
+    return [...frameTitle(context, view.heightBlocks, COMPANY_TEXT, company.legionId), ...(await companyNodes(context, view, legion))];
+  }
+  const nodes = frameTitle(context, view.heightBlocks, FORT_GROUP, 0);
   nodes.push(multiline(32, view.heightBlocks * BLOCK - DESCRIPTION_BOTTOM, (WIDTH_BLOCKS - 4) * BLOCK,
     [gameText(context, FORT_GROUP, FORT_ENTRY)]));
   return nodes;

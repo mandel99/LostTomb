@@ -86,6 +86,14 @@ test("a player-deleted building loses its tiles to the grass ground image and it
   assert.equal(state.grids.images[index], expectedGroup(EMPTY_GROUND_GROUP_FLAGGED) + (5 & 7));
 });
 
+test("a record in the undo state (a displaced house) is removed like a player-deleted one", () => {
+  const state = stateWith([record(1, { state: BuildingState.Undo, buildingType: BuildingType.HouseCrudeHut, size: 1, x: 12, y: 12 })]);
+  own(state.grids, 1, 12, 12, 1);
+  assert.equal(stepLifecycle(state, syntheticContext()), 1);
+  assert.equal(state.buildings[1].state, BuildingState.Unused);
+  assert.equal(state.grids.buildingIds[gridIndex(12, 12)], 0);
+});
+
 test("a tile now owned by another record is left alone when a record is removed", () => {
   const state = stateWith([record(1, { state: BuildingState.DeletedByPlayer, size: 1, x: 4, y: 4 })]);
   own(state.grids, 2, 4, 4, 1);

@@ -3,12 +3,15 @@
  * records that the player deleted or that became rubble lose their tiles on the city grids and their record is
  * freed for reuse. Created records become in use first, as the native loop does.
  *
+ * A record in the undo state (a house the city displaced, or one the undo tool took back) is removed like a player-deleted
+ * one (native RemoveBuilding), and the citizen and noncitizen routing is refreshed around each removed building.
  * Not ported yet: the undo tool's gatehouse and venue removal, the monument tile removal, the flood and canal
- * refreshes, the routing reset and the undo tool's finish-build callback.
+ * refreshes and the undo tool's finish-build callback.
  */
 import { BuildingState } from "./cityState.js";
 import { MAP_SIDE, gridTileOfMap, mapTileGridIndex } from "../render/cityGeometry.js";
 import { groundImage } from "./groundImages.js";
+import { refreshCitizenRouting } from "./routingGrids.js";
 
 /** Terrain flag bit that marks a tile as holding a building (native TerrainFlagBuilding). */
 const TERRAIN_BUILDING = 8;
@@ -99,8 +102,10 @@ export function stepLifecycle(state, context = null) {
     if (!record) continue;
     if (record.state === BuildingState.Created) record.state = BuildingState.InUse;
     if (record.state === BuildingState.InUse && record.houseSize !== 0) continue;
-    if (record.state === BuildingState.DeletedByPlayer) {
+    if (record.state === BuildingState.DeletedByPlayer || record.state === BuildingState.Undo) {
       clearOwnedTiles(grids, id, record, ground, state.gridStart);
+      const size = Math.max(1, record.size ?? 1);
+      refreshCitizenRouting(state, record.x - 1, record.y - 1, record.x + size, record.y + size);
       freeRecord(state, id);
       freed++;
     } else if (record.state === BuildingState.Rubble) {

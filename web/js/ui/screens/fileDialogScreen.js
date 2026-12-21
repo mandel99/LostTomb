@@ -75,14 +75,14 @@ export const fileDialogScreen = {
   name: "file-dialog",
 
   /**
-   * `params.mode` is "load", "save" or "delete"; `params.returnTo` is the screen to go back to;
+   * `params.mode` is "load", "save" or "delete"; `params.returnTo` is the screen to go back to with `params.returnParams`;
    * `params.save(path)` writes the current game for save mode.
    */
-  async mount(root, context, { mode = "load", returnTo = "main-menu", save } = {}) {
+  async mount(root, context, { mode = "load", returnTo = "main-menu", returnParams, save } = {}) {
     const { texts, gameFolder, playerName } = context;
     await setMenuBackground(root, context, MenuImage.FamilyMenu);
     const names = await listSavedGames(gameFolder, playerName);
-    const back = () => context.screens.show(returnTo);
+    const back = () => context.screens.show(returnTo, returnParams);
     context.screens.setBack(back);
 
     // The name field: a transparent text input over the typed name, so phones open their keyboard.
@@ -121,7 +121,7 @@ export const fileDialogScreen = {
       if (mode === "delete") {
         await gameFolder.deleteFile(path);
         context.lastSaveName = name;
-        context.screens.show("file-dialog", { mode, returnTo, save });
+        context.screens.show("file-dialog", { mode, returnTo, returnParams, save });
         return;
       }
       if (exists && !(await askPopup(context, Popup.FileExists))) return;

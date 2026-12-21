@@ -490,6 +490,12 @@ export const BuildingField = Object.freeze({
   pyramidRamp2Height: { offset: 90, type: ValueType.U8 },
   pyramidPrepMask: { offset: 91, type: ValueType.U8 },
   pyramidWorkerId: { offset: 100, type: ValueType.I16 },
+  /* Ramp work positions and picture of a pyramid part (native pyramidWorkerXA/YA/XB/YB at 92 to 98 and pyramidWorkerImage at 104, written by PyramidUpdatePieceImage, read by the part draw). */
+  pyramidWorkerXA: { offset: 92, type: ValueType.I16 },
+  pyramidWorkerYA: { offset: 94, type: ValueType.I16 },
+  pyramidWorkerXB: { offset: 96, type: ValueType.I16 },
+  pyramidWorkerYB: { offset: 98, type: ValueType.I16 },
+  pyramidWorkerImage: { offset: 104, type: ValueType.U32 },
   monumentRemainingBlocks: { offset: 200, type: ValueType.I16 },
   /* Royal tomb part (static asserts complexProgressFlags == 100, royalTombChamberKind == 104, royalTombNeighbourOffsets == 108, royalTombRemainingWork == 132, royalTombView == 144; BuildingRecord.h order: progress, take-workers flag, chamber kind, view, completed image, stock, closed image). */
   royalTombProgress: { offset: 96, type: ValueType.I32 },

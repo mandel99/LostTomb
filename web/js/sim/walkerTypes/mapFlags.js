@@ -4,11 +4,13 @@
  * its resource id and sits on that tile with the matching flag picture (native WalkerMapFlagActionLive, game/walker/MarkerWalkersLive.c).
  * The drawing of the flag and its number is render/walkerLayer.js.
  *
- * Not ported: the creation of the reserved flag walkers of a new game (native WalkerReservedInitialize, game/walker/Create.c). The new
- * game builder (newGame.js) writes saved chunks, not live walkers, and the native creation also draws from the C runtime random
- * through the walker name counters, so the flags exist only in games whose walker chunk already holds them.
+ * createReservedFlags is the creation of the reserved flag walkers (native WalkerReservedInitialize, game/walker/Create.c). The
+ * native game calls it only when the map editor starts a scenario (ScenarioNewGameSetup, WindowsCustomScenario EditorPrepare),
+ * so a city game never creates flags; they exist in games whose walker chunk already holds them.
  */
 import { attachToTile, detachFromTile } from "../tileChain.js";
+import { WalkerState } from "../cityState.js";
+import { createWalkerRecord } from "../walkerSpawn.js";
 
 /** Walker type id of the map flag (game/walker/WalkerTypeIds.h MapFlag). */
 export const MAP_FLAG_TYPE = 36;
@@ -21,7 +23,7 @@ const GRID_SIZE = 228;
 const PLACE_OFFSET = 7;
 
 /** Image groups of the flag pictures (native Group indexes in MarkerWalkersLive.c). */
-const FlagGroup = Object.freeze({ animation: 408, point: 409, herd: 396, river: 446, other: 348, fishing: 713 });
+export const FlagGroup = Object.freeze({ animation: 408, point: 409, herd: 396, river: 446, other: 348, fishing: 713 });
 
 /**
  * Byte positions of the point coordinates in the scenario metadata (native MarkerWalkersLive.c; one byte per coordinate,
@@ -93,6 +95,38 @@ export function updateMapFlag(state, walker) {
   walker.crossCountryY = (walker.y * PIXELS_PER_TILE) + PLACE_OFFSET;
   walker.gridOffset = (state.mapOrigin ?? 0) + walker.x + walker.y * GRID_SIZE;
   if (chain) attachToTile(chain, walker);
+}
+
+/** Resource ids of the reserved flags in creation order: three entry and exit flags, then a flag without id, then two ranges. */
+const RESERVED_FLAG_RESOURCES = Object.freeze([
+  1, 2, 3, 0,
+  ...Array.from({ length: 21 }, (_, index) => 12 + index),
+  ...Array.from({ length: 16 }, (_, index) => 50 + index),
+]);
+/** Direction of a new flag (native WalkerDirectionTop) and the off-map tile it starts on. */
+const FLAG_DIRECTION_TOP = 0;
+const OFF_MAP_TILE = -1;
+
+/**
+ * Creates the reserved flag walkers (native WalkerReservedInitialize, walker part): the walker table is cleared first
+ * (WalkerInitScenario: every record, the highest id and the created sequence), then 41 flags are created in order, each
+ * through the normal walker creation, so each one draws its phrase counter from the C runtime random and takes a walker name.
+ * The flags start off the map (tile -1, -1) and the tick moves them to their scenario points. The clearing of the invasion
+ * amounts of the scenario events, which the native function also runs first, belongs to the scenario event table.
+ * @param {Object} state city state with walkers, formations and the C runtime random
+ * @returns {number[]} ids of the created flags
+ */
+export function createReservedFlags(state) {
+  for (let id = 0; id < state.walkers.length; id += 1) state.walkers[id] = { id, state: WalkerState.Unused };
+  state.walkerSequence = 0;
+  if (state.grids) state.grids.tileChain = null;
+  const ids = [];
+  for (const resourceId of RESERVED_FLAG_RESOURCES) {
+    const id = createWalkerRecord(state, { type: MAP_FLAG_TYPE, x: OFF_MAP_TILE, y: OFF_MAP_TILE, direction: FLAG_DIRECTION_TOP, owner: 1, maxRoamLength: 0 });
+    if (resourceId !== 0) state.walkers[id].resourceId = resourceId;
+    ids.push(id);
+  }
+  return ids;
 }
 
 /** Walker updates of the map flag, keyed by walker type id. */

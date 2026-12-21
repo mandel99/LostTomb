@@ -23,20 +23,22 @@ import { drawSphinxGhost } from "../../render/sphinxGhost.js";
 import { pyramidFootprintTiles, pyramidSpecOf } from "../../sim/pyramidPlacement.js";
 import { monumentLiftAt } from "../../render/monumentStages.js";
 import { drawMonumentStages } from "../../render/monumentDraw.js";
-import { drawTileWalkers, drawWalkers } from "../../render/walkerLayer.js";
+import { drawPyramidPart } from "../../render/pyramidDraw.js";
+import { drawTileWalkers, drawWalkers, preloadWalkerSprites } from "../../render/walkerLayer.js";
 import { buildingImage } from "../../sim/buildingImages.js";
 import { gatehousePreview, isGatehouseStripType } from "../../sim/gatehousePlacement.js";
 import { groundImage } from "../../sim/groundImages.js";
 import { refreshRotatedImages, refreshSurfaceImages } from "../../sim/rotationImages.js";
 import { buildWallRouting } from "../../sim/routingGrids.js";
 import { repairSentries } from "../../sim/military/towerSentry.js";
+import { LegionCommandMode, legionMapInput } from "../../sim/military/legionTarget.js";
 import { rebuildMapImages } from "../../sim/savedGameImages.js";
 import { attachHostConfig } from "../../sim/hostConfig.js";
 import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { handleOutcome } from "../outcomeFlow.js";
 import { RunKind, missionRunOf, replaySavePath } from "../../sim/missionEnd.js";
 import { applyMissionRecords, carriedSavings, startCampaignMission } from "../../sim/missionStart.js";
-import { isTickDue } from "../../sim/speed.js";
+import { ticksDue } from "../../sim/speed.js";
 import { createAnimationSource } from "../../render/animationSource.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo } from "../../assets/saveFile.js";
 import { serializeLiveSaveGame } from "../../sim/saveGameWriter.js";
@@ -55,7 +57,7 @@ import { openAdvisors, Advisor } from "../advisors/advisorWindow.js";
 import { openBuildingInfo, openTerrainInfo } from "../buildingInfo/buildingInfoWindow.js";
 import { openEmpire } from "../empire/empireWindow.js";
 import { openMessageList } from "../messages/messageList.js";
-import { openMessage } from "../messages/messageDialog.js";
+import { openMessage, openMessageType } from "../messages/messageDialog.js";
 import { loadMessageQueue, processQueue } from "../../sim/cityMessages.js";
 import { milestonesFromSave } from "../../sim/migration.js";
 import { drawOverlayColumnAt, overlayDrawsAllTiles, overlayTileImage, OVERLAYS } from "../../render/overlays.js";
@@ -77,7 +79,8 @@ import { playWalkerSounds } from "../walkerSound.js";
 const DEMOLITION_TINT = 63587;
 
 /** Loads the parsed game file for the given start parameters. */
-async function loadGameFile(gameFolder, { savePath, mapPath, missionIndex }) {
+async function loadGameFile(gameFolder, { savePath, saveBytes, mapPath, missionIndex }) {
+  if (saveBytes) return parseSaveGame(saveBytes);
   if (savePath) return parseSaveGame(await gameFolder.readBytes(savePath));
   if (mapPath) return parseScenarioFile(await gameFolder.readBytes(mapPath));
   const pak = parseMissionPak(await gameFolder.readBytes("mission1.pak"));
@@ -86,6 +89,10 @@ async function loadGameFile(gameFolder, { savePath, mapPath, missionIndex }) {
 
 /** Build categories that bypass the popup: housing, clear land and roads (CitySidebarBuildClick). */
 const DIRECT_CATEGORIES = new Set([1, 2, 3]);
+
+/** Messages of the Help menu rows: the help overview and the about box (MenuHelp, MenuAbout). */
+const HELP_MESSAGE = 10;
+const ABOUT_MESSAGE = 0;
 
 /** Next value of each setting a menu row switches (MenuCycleTooltips and the Menu*Toggle owners). */
 const SETTING_TOGGLES = Object.freeze({
@@ -229,6 +236,8 @@ function startMapView(canvas, map, minimap, signal, tools = {}) {
 export const cityScreen = {
   name: "city",
   className: "city-screen",
+  /** The city is shown only when every picture it draws is decoded (the native loading step holds them all). */
+  revealWhenMounted: true,
 
   /** Loads the game file and shows the map with the city interface. */
   async mount(root, context, params = {}) {
@@ -246,6 +255,10 @@ export const cityScreen = {
     state.populationMilestones = milestonesFromSave(parsed);
     state.cityMessages.onDialog = (entry) => openMessage(context, state, entry.index);
     this.overlay = OVERLAYS.None;
+    // The fifth button of the legion window starts the map targeting (native WindowLegionCommand).
+    context.legionCommand = (formationId) => {
+      construction.legion = { formationId, mode: LegionCommandMode.target };
+    };
     /** Opens the info window of the building on `tile`, if there is one. */
     const showBuildingInfo = (tile) => {
       const buildingId = this.map.buildingIds?.[tile.y * MAP_SIDE + tile.x] ?? 0;
@@ -331,6 +344,8 @@ export const cityScreen = {
      */
     const construction = {
       type: null,
+      /** Active legion command ({formationId, mode}) while the map targeting of a company runs, else null. */
+      legion: null,
       ghost: null,
       roadStart: null,
       dragFrom: null,
@@ -344,6 +359,7 @@ export const cityScreen = {
       },
       /** Leaves the construction mode. */
       cancel: () => {
+        construction.legion = null;
         construction.type = null;
         construction.ghost = null;
         construction.roadStart = null;
@@ -379,6 +395,11 @@ export const cityScreen = {
       /** Places the building on `tile`. */
       tap: (tile) => {
         if (!tile) return;
+        // The legion command window (native WindowLegionCommand): a map click gives the active company its target.
+        if (construction.legion) {
+          legionMapInput(state, construction.legion.mode, construction.legion.formationId, tile);
+          return void this.redraw?.();
+        }
         if (construction.type === null) return void showBuildingInfo(tile);
         construction.hover(tile);
         // Native ConstructionBegin: the undo backup runs at the first tile of a construction (a road's second tap commits).
@@ -475,10 +496,19 @@ export const cityScreen = {
       if (construction.ghost?.anchor) construction.hover(construction.ghost.anchor);
     }, { signal: controller.signal });
     addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || construction.type === null) return;
+      if (event.key !== "Escape" || (construction.type === null && !construction.legion)) return;
       event.stopImmediatePropagation();
       construction.cancel();
     }, { signal: controller.signal, capture: true });
+
+    /**
+     * Opens the saved-game dialog over the running game: the dialog is a screen of its own, so the live game goes
+     * into memory and a cancelled or finished dialog returns to it as the game loaded from those bytes.
+     */
+    const openFileDialog = (mode) => context.screens.show("file-dialog", {
+      mode, returnTo: "city", save,
+      returnParams: { saveBytes: serializeLiveSaveGame({ parsed, state, grids: this.map, cameraCell }) },
+    });
 
     const run = (action, parameter) => {
       switch (action) {
@@ -505,11 +535,16 @@ export const cityScreen = {
           return undefined;
         case "messages": return void openMessageList(context, state);
         case "advisors": return void openAdvisors(context, { state, info, parsed }, this.advisor ?? Advisor.Labor);
+        // Overseers menu rows: the row parameter is the advisor number (native 40A0E0 reads it from the button parameter).
+        case "advisor": return void openAdvisors(context, { state, info, parsed }, parameter);
+        // Help menu: MenuHelp shows message 10 and MenuAbout message 0 (MenuSystemActions.c).
+        case "help": return void openMessageType(context, state, HELP_MESSAGE);
+        case "about": return void openMessageType(context, state, ABOUT_MESSAGE);
         case "restart": return context.screens.show("city", params);
         case "replay": return context.screens.show("briefing", params);
-        case "load": return context.screens.show("file-dialog", { mode: "load", returnTo: "city" });
-        case "save": return saved && context.screens.show("file-dialog", { mode: "save", returnTo: "main-menu", save });
-        case "delete": return context.screens.show("file-dialog", { mode: "delete", returnTo: "main-menu" });
+        case "load": return openFileDialog("load");
+        case "save": return saved && openFileDialog("save");
+        case "delete": return openFileDialog("delete");
         case "exit": return confirmQuit(context);
         case "display": return openDisplayOptions(context);
         case "sound": return openSoundOptions(context);
@@ -579,6 +614,9 @@ export const cityScreen = {
     await loadSceneMonumentLibraries(context, { monumentEra: info.monumentEra ?? 0, missionId: params.missionIndex ?? buildMenu.missionId, pyramidStyle: state.pyramidStyle });
     // A saved sphinx and the saved obelisks show their stage libraries (native ConstructionPlaceSphinx / ObeliskUpdateImage at load).
     loadSavedMonumentLibraries(context, state);
+    // The native loading step has every city picture in memory before the view opens; decode them now, not while drawing.
+    await this.map.preload();
+    await preloadWalkerSprites(this.map, state.walkers, this.map.orientation);
     state.lifecycleContext = { ...context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };
     this.minimap = new Minimap(this.chrome.minimap, this.map);
     this.minimap.cityState = () => state;
@@ -614,6 +652,8 @@ export const cityScreen = {
     // overlay: walkers, tops and columns, animations), and any walker off the tile chain is drawn by the final pass.
     const drawnWalkers = new Set();
     const walkerBases = new Map();
+    // A pyramid part is drawn whole with the walkers that work on it (native PyramidDrawPart).
+    this.map.pyramidPart = (renderer, index, x, y) => drawPyramidPart(renderer, state, index, x, y, { ctx: renderer.ctx, baseCache: walkerBases, drawn: drawnWalkers });
     this.map.tileWalkers = (ctx, renderer, tile) => {
       drawTileWalkers(ctx, renderer, state, tile, walkerBases, drawnWalkers);
     };
@@ -658,14 +698,16 @@ export const cityScreen = {
     const step = (now) => {
       if (controller.signal.aborted) return;
       if (document.querySelector("dialog[open]") || state.gamePaused || outcomeActions.busy) lastTick = now;
-      else if (isTickDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 })) {
-        lastTick = now;
+      else if (ticksDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 }).count > 0) {
+        const due = ticksDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 });
+        lastTick = due.lastTickMs;
         // The first tick of a family mission writes its replay save (the autosave of the mission start).
         if (!outcomeActions.replaySaved && params.campaignLink !== undefined && context.missionRun.kind === RunKind.family && context.playerName) {
           outcomeActions.replaySaved = true;
           void save(replaySavePath(context.playerName)).catch((error) => console.error("Replay save failed", error));
         }
-        advanceTick(state);
+        // The native loop polls the tick gate far more often than once per browser frame: run the ticks that fell due.
+        for (let tick = 0; tick < due.count && !outcomeActions.busy; tick++) advanceTick(state);
         context.ambient?.sync(state, context.settings);
         playWalkerSounds(state, this.map, context.effects, context.settings);
         processQueue(state);
@@ -673,6 +715,8 @@ export const cityScreen = {
         this.map.advanceAnimation();
         this.redraw();
       }
+      // Building animations run on the millisecond clock of every frame, whatever the game speed (GameFrameLive).
+      if (!document.querySelector("dialog[open]") && this.map.advanceFrame(now)) this.map.draw();
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
