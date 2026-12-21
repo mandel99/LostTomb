@@ -250,7 +250,8 @@ const META = Object.freeze({
   kingdomSuppliesGrain: 740,
   invasionX: 744,
   invasionY: 776,
-  invasionSlots: 8,
+  /* Signed 16-bit point slots: land 0..7, sea 8..15 (the native InvasionLaunchContext pointX/pointY arrays). */
+  invasionSlots: 16,
   riverEntryX: 948,
   riverEntryY: 950,
   riverExitX: 952,
@@ -505,8 +506,8 @@ export function scenarioInfo(parsed) {
   });
   const invasionPoints = [];
   for (let i = 0; i < META.invasionSlots; i += 1) {
-    const x = i32(META.invasionX + i * 4);
-    const y = i32(META.invasionY + i * 4);
+    const x = i16(META.invasionX + i * 2);
+    const y = i16(META.invasionY + i * 2);
     if (x >= 0 && y >= 0) invasionPoints.push({ x, y });
   }
   // Every permission slot (indexed like the build menu's allowed-building slots), and the granted ones.

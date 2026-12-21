@@ -446,6 +446,18 @@ export const BuildingField = Object.freeze({
   /* Shipwright boat order (union with farmLaborerId, static assert boatOrder == 180) and the monument stage (static assert monumentStage == 88). */
   boatOrder: { offset: 180, type: ValueType.I16 },
   monumentStage: { offset: 88, type: ValueType.I32 },
+  /* Pyramid part fields (static asserts pyramidSizeVariant == 84, pyramidWorkPhase == 85, pyramidWorkColumn == 86, pyramidWorkRow == 87,
+     monumentStage == 88 with its byte view, pyramidWorkerId == 100, monumentRemainingBlocks == 200). */
+  pyramidSizeVariant: { offset: 84, type: ValueType.U8 },
+  pyramidWorkPhase: { offset: 85, type: ValueType.U8 },
+  pyramidWorkColumn: { offset: 86, type: ValueType.U8 },
+  pyramidWorkRow: { offset: 87, type: ValueType.U8 },
+  pyramidTargetLayers: { offset: 88, type: ValueType.U8 },
+  pyramidRamp1Height: { offset: 89, type: ValueType.U8 },
+  pyramidRamp2Height: { offset: 90, type: ValueType.U8 },
+  pyramidPrepMask: { offset: 91, type: ValueType.U8 },
+  pyramidWorkerId: { offset: 100, type: ValueType.I16 },
+  monumentRemainingBlocks: { offset: 200, type: ValueType.I16 },
   /* Royal tomb part (static asserts complexProgressFlags == 100, royalTombChamberKind == 104, royalTombNeighbourOffsets == 108, royalTombRemainingWork == 132, royalTombView == 144; BuildingRecord.h order: progress, take-workers flag, chamber kind, view, completed image, stock, closed image). */
   royalTombProgress: { offset: 96, type: ValueType.I32 },
   tombCanTakeWorkers: { offset: 100, type: ValueType.I32 },
