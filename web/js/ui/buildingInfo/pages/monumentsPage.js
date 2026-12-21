@@ -21,6 +21,8 @@ import { seededMonumentPage } from "./seededMonumentPage.js";
 const DESCRIPTION_ENTRY = 1;
 const NO_WORKERS_ENTRY = 2;
 const WORKING_ENTRY = 3;
+/** Tower state line while no sentry stands on the tower (native entry 4). */
+const NO_SENTRY_ENTRY = 4;
 /** Description bottom of the gatehouses, forts and the roadblock (Described and Fort: y+158). */
 const DESCRIPTION_BOTTOM = 158;
 /** Gatehouse help id and roadblock help id (Described). */
@@ -144,7 +146,7 @@ async function towerPage(context, view, tower) {
   const nodes = frameTitle(context, view.heightBlocks, tower.group, 0);
   if (!hasRoad(view.building)) nodes.push(noRoadNode(context, tower.stateY));
   else {
-    const entry = (view.building.numWorkers ?? 0) < 1 ? NO_WORKERS_ENTRY : WORKING_ENTRY;
+    const entry = (view.building.numWorkers ?? 0) < 1 ? NO_WORKERS_ENTRY : (view.building.walkerId ?? 0) < 1 ? NO_SENTRY_ENTRY : WORKING_ENTRY;
     nodes.push(multiline(32, tower.stateY, (WIDTH_BLOCKS - 4) * BLOCK, [gameText(context, tower.group, entry)]));
   }
   if (tower.description) {

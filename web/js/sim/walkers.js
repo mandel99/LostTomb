@@ -855,6 +855,8 @@ export function updateWalkers(state) {
   for (let id = 1; id < walkers.length; id += 1) {
     const walker = walkers[id];
     if (!walker || walker.state !== WalkerState.Alive) continue;
+    /* Native currentWalkerId: the walker whose action runs (read by the sentry repair of a collapse). */
+    state.currentWalkerId = id;
     const custom = walkerUpdates.get(walker.type);
     if (custom) {
       custom(state, walker);

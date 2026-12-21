@@ -19,7 +19,11 @@ import { detachRouteSlot } from "../walkerRouteSlots.js";
 import { detachFromTile, attachToTile } from "../tileChain.js";
 import { findCombatTarget } from "./playerSoldierCombat.js";
 import { createProjectile, unitTargetDirection, ProjectileType } from "./projectiles.js";
-import { SENTRY_WALKER_TYPE } from "./recruiterSpawn.js";
+import { BuildingType } from "../buildMenu.js";
+import { registerBuildingSpawn, roadAccessChecked } from "../walkerSpawn.js";
+
+/** Walker type of a tower sentry (native WalkerTypeIds.h Sentry). */
+const SENTRY_WALKER_TYPE = 42;
 
 /** Actions of a sentry (native WallSentryAction) and the shared fighting, dying and ferry actions. */
 export const SentryAction = Object.freeze({
@@ -127,7 +131,7 @@ function movementAdvanceTick(walker) {
 }
 
 /**
- * Advances the movement ticks of a walker that stands still (native TowerSentryMovementTicks, 0x004B28A0).
+ * Advances the movement ticks of a walker that stands still (native TowerSentryMovementTicks,.
  * @param {Object} walker walker record, updated in place
  * @param {number} ticks number of ticks
  * @returns {void}
@@ -443,4 +447,58 @@ export function spawnTowerSentry(state, building, hasRoad) {
   if (building.walkerId <= 0) state.soldiersAvailable = SOLDIERS_DUE;
 }
 
+/** Tiles around a sentry that the repair searches for an unmarked tile (native radius 2) and the cross-country pixels per tile. */
+const REPAIR_RADIUS = 2;
+const TILE_PIXELS = 15;
+
+/**
+ * Moves the sentries that stand on a marked wall tile (native CityRotationRepairSentries, run after a collapse or a
+ * rotation): a sentry with an unmarked tile within two tiles steps there and the walker that is running (native
+ * currentWalkerId) is sent to its source tile; a sentry without one is put back on its tower and patrols.
+ * @param {Object} state city state with walkers, buildings, grids.wallRouting and the tile chain
+ * @returns {void}
+ */
+export function repairSentries(state) {
+  const marks = state.grids?.wallRouting;
+  if (!marks) return;
+  const chain = state.grids.tileChain;
+  for (let id = 1; id < state.walkers.length; id += 1) {
+    const walker = state.walkers[id];
+    if (!walker || walker.type !== SENTRY_WALKER_TYPE || marks[walker.gridOffset] === 0) continue;
+    const found = findUnmarkedTile(state, walker.x, walker.y, REPAIR_RADIUS);
+    if (!found) {
+      walker.actionState = SentryAction.patrolling;
+      if (chain) detachFromTile(chain, walker);
+      const tower = state.buildings[walker.buildingId];
+      walker.x = tower.x;
+      walker.sourceX = tower.x;
+      walker.y = tower.y;
+      walker.sourceY = tower.y;
+      walker.gridOffset = originOf(state) + walker.x + walker.y * GRID_WIDTH;
+      if (chain) attachToTile(chain, walker);
+      walker.actionState = SentryAction.patrolling;
+      detachRouteSlot(state, walker);
+    } else {
+      const current = state.walkers[state.currentWalkerId ?? id] ?? walker;
+      detachRouteSlot(state, current);
+      walker.progressOnTile = 0;
+      if (chain) detachFromTile(chain, walker);
+      walker.x = found.x;
+      walker.previousX = found.x;
+      walker.y = found.y;
+      walker.previousY = found.y;
+      walker.crossCountryX = found.x * TILE_PIXELS;
+      walker.crossCountryY = found.y * TILE_PIXELS;
+      walker.gridOffset = originOf(state) + found.x + found.y * GRID_WIDTH;
+      if (chain) attachToTile(chain, walker);
+      current.actionState = SentryAction.returning;
+      current.destinationX = current.sourceX;
+      current.destinationY = current.sourceY;
+    }
+  }
+}
+
 registerWalkerUpdate(SENTRY_WALKER_TYPE, updateTowerSentry);
+for (const type of [BuildingType.MudTower, BuildingType.BrickTower, BuildingType.Tower]) {
+  registerBuildingSpawn(type, (state, building) => spawnTowerSentry(state, building, roadAccessChecked(state, building, 50) !== null));
+}

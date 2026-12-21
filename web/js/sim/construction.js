@@ -7,7 +7,7 @@
  * MAP_SIDE x MAP_SIDE, indexed by y * MAP_SIDE + x. The per-type site requirements (farms, wells, quarries, docks,
  * towers, roadblocks) are in constructionRequirements.js and run from canPlace. Clear land is clearLandArea.
  * Walls are laid by wallPlacement.js (placeWallStrip). Road images on floodplain tiles come from buildingImages.js.
- * Not ported yet: the gatehouse strips, the venue plazas and the monument sites.
+ * The gatehouse strip is gatehousePlacement.js (site test and picture). Not ported yet: the venue plazas and the monument sites.
  */
 import { BuildingState } from "./cityState.js";
 import { allocateBuildingRecord } from "./buildingAllocator.js";
@@ -17,6 +17,7 @@ import { refreshMarshImages, refreshWaterShoreImages } from "./surfaceImages.js"
 import { BuildingType } from "./buildMenu.js";
 import { inactiveFloodTiles } from "./farmTypes.js";
 import { MAP_SIDE, gridIndex, mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
+import { createFortLegion, fortGroundOffset, isFortKind } from "./fortLegion.js";
 import { mausoleumRecordIds, writeMausoleumRecords } from "./mausoleumRecords.js";
 import { sunTempleRecordIds, writeSunTempleRecords } from "./sunTempleRecords.js";
 import { resetSunTempleSpots } from "./sunTempleWorkers.js";
@@ -28,8 +29,12 @@ import { roadImage } from "./buildingImages.js";
 import { bridgeImageAt, roadUnderCanal } from "./canalRouting.js";
 import { updateWaterLiftImage, waterLiftImageBases, waterLiftOrientation } from "./waterLifts.js";
 import { buildingSize } from "./buildingSizes.js";
+import { areaHasEntryPoint } from "./entryPoints.js";
+import { gatehouseSiteFits, gatehouseSiteTiles, gatehouseUpdateMap, isGatehouseStripType } from "./gatehousePlacement.js";
 import { allocateStorageRecord } from "./storage.js";
 import { checkPlacement } from "./constructionRequirements.js";
+import { buildVenue, isVenueType } from "./venues.js";
+import { refreshChannelRegion, refreshWallRegion } from "./imageRefresh.js";
 import { FerryLink, ferryPreviewLink, ferryRouteValid, linkFerryLanding, unlinkFerryLanding } from "./ferry.js";
 import { shorePattern } from "./ferryLanding.js";
 import { WalkerDirection } from "./walkers.js";
@@ -51,6 +56,8 @@ export { buildingSize };
 
 /** Tiles kept clear at each map edge; native MapEmptyRectangleFits and MapGridSizeReachesOutside use 3. */
 export const MAP_MARGIN = 3;
+/** Side of the parade ground that comes with a fort. */
+const FORT_GROUND_SIZE = 4;
 
 /** Work spot group of the monument types whose spots restart at placement (native Library, Caesareum, Lighthouse and AbuSimbel ResetWorkSpots). */
 const SPOT_GROUPS = Object.freeze({
@@ -91,6 +98,9 @@ export const FOOTPRINT_KEPT_BITS = 224;
 /** Edge flag on the corner tile from which a building's image is drawn (native edge flag 64). */
 export const DRAW_TILE_FLAG = 64;
 
+/** Terrain bit of a gatehouse tile and the wall region radius around a new tower (native ConstructionTowerWallRadius). */
+const TERRAIN_GATEHOUSE_FLAG = 32768;
+const TOWER_WALL_RADIUS = 10;
 /** Terrain bits kept when a building is placed (native TerrainMaskKeptOnClear). */
 export const TERRAIN_KEPT_ON_BUILD = 50671232;
 
@@ -184,6 +194,8 @@ export const PlacementReason = Object.freeze({
   oneObelisk: "one-obelisk",
   onlySphinx: "only-one",
   stone: "stone",
+  protectedArea: "protected-area",
+  clearedLand: "must-build-on-cleared-land",
 });
 
 
@@ -246,6 +258,28 @@ function checkFootprint(grids, size, x, y, options = {}) {
 }
 
 /**
+ * Decides whether a gatehouse strip can be placed (native ConstructionCommit: the entry point guard over the footprint of
+ * the tool, then GatehouseSiteFits with the build rotation).
+ * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
+ * @param {Object | null} state city state with the scenario entry points and the build rotation
+ * @param {number} type BuildingType of the gate tool
+ * @param {number} x placement column
+ * @param {number} y placement row
+ * @returns {{ok: boolean, reason: string | null, warning: null}} the result and the refusal reason
+ */
+function gatehouseCanPlace(grids, state, type, x, y) {
+  const size = buildingSize(type);
+  const tile = mapTileOfGrid(x, y, state?.gridStart ?? 0);
+  if (areaHasEntryPoint(state?.scenarioEntries, tile.x, tile.y, tile.x + size - 1, tile.y + size - 1)) {
+    return { ok: false, reason: PlacementReason.protectedArea, warning: null };
+  }
+  if (!gatehouseSiteFits(grids, state, x, y, state?.buildRotation ?? 0)) {
+    return { ok: false, reason: PlacementReason.clearedLand, warning: null };
+  }
+  return { ok: true, reason: null, warning: null };
+}
+
+/**
  * Decides whether a building of the given type can be placed with its placement tile at (x, y), following
  * the native commit: the footprint must be inside the margin, free of buildings and free of blocking terrain,
  * then the type's site requirements (constructionRequirements.js) must hold.
@@ -280,8 +314,15 @@ export function canPlace(grids, type, x, y, state = null, models = null) {
     }
     return { ok: true, reason: null, warning: null };
   }
+  if (isVenueType(type) && state) {
+    // Native EntertainmentBuild* in preview mode: the site and the slots are checked, nothing is placed.
+    const at = mapTileOfGrid(x, y, state.gridStart);
+    return buildVenue(state, venueImageContext(state), type, at.x, at.y, true) !== 0
+      ? { ok: true, reason: null, warning: null } : { ok: false, reason: PlacementReason.requirement, warning: null };
+  }
   const size = buildingSize(type);
   if (size === 0) return { ok: false, reason: PlacementReason.unsupported, warning: null };
+  if (isGatehouseStripType(type)) return gatehouseCanPlace(grids, state, type, x, y);
   // Native FerryLanding preview: a waiting landing under the cursor is the first landing, tested before the footprint.
   if (type === BuildingType.FerryLanding && state &&
       ferryPreviewLink(state, grids.buildingIds[gridIndex(x, y)]).accepted) {
@@ -431,6 +472,15 @@ function placeSphinx(grids, state, x, y, models) {
 }
 
 /**
+ * Image context of the venue builders (the UI keeps it in state.evolveContext.imageContext).
+ * @param {Object} state city state
+ * @returns {object | null} the game context with imageTags and runtimeImages
+ */
+function venueImageContext(state) {
+  return state.evolveContext?.imageContext ?? state.spriteSlotContext ?? state.lifecycleContext ?? null;
+}
+
+/**
  * Places a building: checks the site, charges the treasury the model cost, takes the first free building
  * record and writes the building id, image, footprint, edges and terrain flag of every covered tile.
  * @param {Object} grids grid object { images, buildingIds, footprints, edges, terrain }
@@ -451,6 +501,17 @@ export function placeBuilding(grids, state, type, x, y, models) {
   const city = state.city;
   if (city.treasury <= CREDIT_LIMIT) return { ok: false, reason: PlacementReason.outOfCredit, id: 0, cost: 0 };
   if (type === BuildingType.Sphinx) return placeSphinx(grids, state, x, y, models);
+  if (isVenueType(type)) {
+    // Native ConstructionCommit venue branch: the builder allocates the parts and lays the plaza.
+    const at = mapTileOfGrid(x, y, state.gridStart);
+    const venueId = buildVenue(state, venueImageContext(state), type, at.x, at.y);
+    if (venueId === 0) return { ok: false, reason: PlacementReason.noFreeRecord, id: 0, cost: 0 };
+    const venueCost = models?.[type]?.cost ?? 0;
+    city.treasury -= venueCost;
+    state.onEvent?.("treasuryChanged", { treasury: city.treasury });
+    finishConstruction(state, venueCost);
+    return { ok: true, reason: null, id: venueId, cost: venueCost };
+  }
   const pyramid = type === BuildingType.Pyramid ? pyramidSpecOf(state) : null;
   const plan = pyramid ? pyramidPartPlan(x, y, pyramid) : null;
   if (plan && plan.parts.length === 0) return { ok: false, reason: PlacementReason.unsupported, id: 0, cost: 0 };
@@ -514,13 +575,29 @@ export function placeBuilding(grids, state, type, x, y, models) {
   // Each part is a square (or a monument part list); the draw corner is the first part's bottom-left tile. A pyramid
   // stamps each part with its own record id, then its entry tile with the entry record. A mausoleum draws every part
   // at its own corner (its stage images are drawn there), and only the root keeps the building top image.
-  const stamps = parts.map((part, partIndex) => ({
+  // A gatehouse draws its four parts itself (gatehouseUpdateMap, native GatehouseUpdateMap).
+  const gateStrip = isGatehouseStripType(type);
+  const stamps = gateStrip ? [] : parts.map((part, partIndex) => ({
     ...part, id: ids ? ids.partIds[partIndex] : id, image: type === BuildingType.Mausoleum && partIndex > 0 ? 0 : image,
   }));
   if (ids && ids.entryId !== 0) {
     stamps.push({
       size: 1, tiles: [plan.entry], id: ids.entryId, image: models?.[BuildingType.PyramidEntryTile]?.image ?? 0,
     });
+  }
+  // A new fort makes its legion and its parade ground (ConstructionPlaceFort, creating branch).
+  if (isFortKind(type) && state.formations) {
+    const ground = fortGroundOffset();
+    const groundId = createFortLegion(state, id, (tile) => allocateBuildingRecord(state, state.currentCity, BuildingType.FortGround, tile.x, tile.y, 0, 0, null, grids));
+    if (groundId > 0) {
+      const at = { x: x + ground.dx, y: y + ground.dy };
+      const mapAt = mapTileOfGrid(at.x, at.y, state.gridStart);
+      Object.assign(state.buildings[groundId], {
+        state: BuildingState.InUse, player: state.currentCity, size: FORT_GROUND_SIZE, x: mapAt.x, y: mapAt.y,
+        gridOffset: gridIndex(at.x, at.y), buildingType: BuildingType.FortGround,
+      });
+      stamps.push({ size: FORT_GROUND_SIZE, tiles: constructionTiles(BuildingType.FortGround, at.x, at.y), id: groundId, image: image + 1 });
+    }
   }
   for (const [partIndex, part] of stamps.entries()) {
     const sideCode = part.size >= 2 && part.size <= MAX_FOOTPRINT_SIDE ? part.size - 1 : 0;
@@ -535,13 +612,20 @@ export function placeBuilding(grids, state, type, x, y, models) {
       grids.edges[index] = index === cornerIndex ? DRAW_TILE_FLAG : 0;
     }
   }
+  // A tower tile is also a gatehouse tile (native ConstructionLoad Tower: Building|Gatehouse), and the walls around it are redrawn.
+  if (type === BuildingType.Tower && state) {
+    for (const part of stamps) for (const tile of part.tiles) grids.terrain[gridIndex(tile.x, tile.y)] |= TERRAIN_GATEHOUSE_FLAG;
+    const at = mapTileOfGrid(x, y, state.gridStart);
+    refreshWallRegion(state, at.x, at.y, TOWER_WALL_RADIUS, grids);
+  }
   // The native tomb constructor redraws every part after writing the records (updateMap of each part), then refreshes all tiles.
   if (ids && isRoyalTombType(type)) {
     for (const partId of ids.partIds) royalTombUpdateMap(state, partId, { grids });
     state?.surfaceRefresh?.(state);
   }
+  if (gateStrip) gatehouseUpdateMap(state.spriteSlotContext ?? state.lifecycleContext ?? null, state, grids, id, state.godConfig?.godStatus ?? state.godStatus ?? null);
   if (state) {
-    const tiles = stamps.flatMap((part) => part.tiles);
+    const tiles = gateStrip ? gatehouseSiteTiles(grids, state, x, y, state.buildRotation ?? 0) : stamps.flatMap((part) => part.tiles);
     refreshCitizenRoutingOfGrid(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,
       Math.max(...tiles.map((t) => t.x)) + 1, Math.max(...tiles.map((t) => t.y)) + 1);
   }
@@ -746,7 +830,12 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
   const surface = context?.roadContext ?? null;
   const orientation = grids.orientation ?? 0;
   refreshMarshImages(grids, surface, orientation, rect);
+  const origin = state.mapOrigin ?? 0;
+  const topLeft = mapTileOfGrid(left, top, state.gridStart ?? origin);
+  const bottomRight = mapTileOfGrid(right, bottom, state.gridStart ?? origin);
+  refreshChannelRegion(state, topLeft.x, topLeft.y, bottomRight.x, bottomRight.y, grids);
   refreshRoadRegion(grids, surface, left - 1, top - 1, right + 1, bottom + 1, state);
+  refreshWallRegion(state, topLeft.x, topLeft.y, Math.max(bottomRight.x - topLeft.x + 1, bottomRight.y - topLeft.y + 1) + 2, grids);
   refreshWaterShoreImages(grids, surface, orientation, state.flood?.lists, rect);
   refreshCitizenRoutingOfGrid(state, left - 1, top - 1, right + 1, bottom + 1);
   const unit = context?.models?.[BuildingType.ClearLand]?.cost ?? 0;

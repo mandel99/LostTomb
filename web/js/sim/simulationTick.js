@@ -39,6 +39,7 @@ import { WALKER_UPDATES as TRADER_UPDATES } from "./walkerTypes/traders.js";
 import { WALKER_UPDATES as TRADE_SHIP_UPDATES } from "./walkerTypes/tradeShips.js";
 import { DOCK_PUSHER_UPDATES } from "./walkerTypes/dockPushers.js";
 import { beginNativeCycle, stepNativeSpawns } from "./natives.js";
+import "./military/towerSentry.js";
 import { FERRY_BOAT_TYPE, createFerryBoatUpdate, createFerryHooks, ferryRouteArrival, stepFerryBoats } from "./ferry.js";
 import { stepTraders as runTradersStep, yearlyTrade } from "./trade.js";
 import { stepMonuments as runMonumentsStep, advancePyramidSpeedupCountdown } from "./monuments.js";

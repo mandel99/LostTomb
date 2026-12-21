@@ -146,7 +146,7 @@ export function createTowerSentry(state, recruiterId) {
   for (let id = 1; id < state.buildings.length; id += 1) {
     const tower = state.buildings[id];
     if (!tower || tower.state !== BuildingState.InUse || tower.roadNetworkId !== recruiter.roadNetworkId ||
-        tower.buildingType !== BuildingType.Tower || tower.numWorkers <= 0 || tower.walkerId2 !== 0) continue;
+        tower.buildingType !== BuildingType.Tower || tower.numWorkers <= 0 || tower.walkerId !== 0) continue;
     const walkerId = createWalkerRecord(state, {
       owner: recruiter.player ?? 0, type: SENTRY_WALKER_TYPE, x: at.x, y: at.y, direction: DIRECTION_TOP, maxRoamLength: 0,
     });
@@ -157,11 +157,13 @@ export function createTowerSentry(state, recruiterId) {
     if (reach) {
       sentry.destinationX = reach.x;
       sentry.destinationY = reach.y;
+      sentry.destinationGridOffset = mapTileGridIndex(reach.x, reach.y, state.gridStart ?? state.mapOrigin ?? 0);
     } else {
       sentry.state = WalkerState.Dead;
     }
     sentry.buildingId = id;
-    tower.walkerId2 = walkerId;
+    /* The pinned executable stores the sentry in the tower's first walker slot (the reconstructed C names the second). */
+    tower.walkerId = walkerId;
     return 1;
   }
   return 0;

@@ -311,7 +311,9 @@ export function drawTileWalkers(ctx, renderer, state, tile, baseCache, drawn) {
 export function drawWalkers(ctx, renderer, state, drawn = new Set()) {
   const baseCache = new Map();
   for (const walker of state?.walkers ?? []) {
-    if (walker.state !== WalkerState.Alive || walker.isGhost || drawn.has(walker)) continue;
+    if (walker.state !== WalkerState.Alive || drawn.has(walker)) continue;
+    /* Native CityObjectLayers draws a ghost with a height timer (a wall sentry) on the high layer. */
+    if (walker.isGhost && !(walker.heightAdjustedTicks > 0)) continue;
     drawFigure(ctx, renderer, walker, baseCache);
   }
 }

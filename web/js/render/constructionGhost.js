@@ -162,6 +162,11 @@ export function drawGhost(ctx, renderer, ghost) {
     }
     return;
   }
+  if (ghost.parts && ghost.parts.length > 0) {
+    // A gate strip that fits is drawn as its part pictures in view order.
+    for (const part of ghost.parts) drawSprite(ctx, renderer, part);
+    return;
+  }
   if (!ghost.tiles || ghost.tiles.length === 0) return;
   if (ghost.valid && ghost.image && ghost.anchor && drawSprite(ctx, renderer, ghost)) return;
   for (const tile of ghost.tiles) {
@@ -178,7 +183,7 @@ export function drawGhost(ctx, renderer, ghost) {
  * @returns {void}
  */
 export function drawGhostCost(ctx, renderer, ghost) {
-  if (!ghost || !ghost.cells || ghost.cells.length === 0) return;
+  if (!ghost || !ghost.cells || ghost.cells.length === 0 || ghost.cost === undefined) return;
   const last = ghost.cells[ghost.cells.length - 1];
   const { sx, sy } = renderer.tileCentre(last.x, last.y);
   ctx.save();

@@ -73,24 +73,44 @@ function addWallFlags(out, terrain, index) {
  */
 export function refreshIrrigationDitches(grids, context = null) {
   const base = groupRuntimeId(context, IRRIGATION_DITCH_GROUP);
-  const orientation = grids.orientation ?? 0;
-  const selection = createSelection();
-  const adjacent = [0, 0, 0, 0, 0, 0, 0, 0];
-  const imageOf = (offset) => (base === null ? 0 : base + offset);
-  for (let index = 0; index < grids.terrain.length; index++) {
-    const flags = grids.terrain[index];
-    if ((flags & TERRAIN_WALL) === 0 || (flags & TERRAIN_BUILDING) !== 0) continue;
-    adjacentTerrainAny(adjacent, grids.terrain, index, TERRAIN_WALL);
-    invertAdjacentFlags(adjacent);
-    matchRecords(adjacent, orientation, WALL_MATCH, -1, false, selection);
-    grids.footprints[index] &= PROPERTY_KEPT;
-    grids.edges[index] |= DRAW_TILE_FLAG;
-    grids.images[index] = imageOf(selection.frame + selection.orientationOffset);
-    if (markGatehouseCardinals(adjacent, grids.terrain, index)) {
-      addWallFlags(adjacent, grids.terrain, index);
-      if (matchRecords(adjacent, orientation, WALL_FLOOD_MATCH, -1, false, selection) !== 0) {
-        grids.images[index] = imageOf(selection.frame + selection.orientationOffset);
-      }
+  const work = createWallWork(grids, base);
+  for (let index = 0; index < grids.terrain.length; index++) refreshWallDitchTile(grids, index, work);
+}
+
+/**
+ * Creates the scratch state of the wall tile refresh: the match selection, the neighbour array and the image lookup.
+ * @param {{orientation?: number}} grids city grids
+ * @param {number | null} base runtime id of the first ditch image, or null when the group is unknown
+ * @returns {{base: number | null, orientation: number, selection: Object, adjacent: number[]}} the work state
+ */
+export function createWallWork(grids, base) {
+  return { base, orientation: grids.orientation ?? 0, selection: createSelection(), adjacent: [0, 0, 0, 0, 0, 0, 0, 0] };
+}
+
+/**
+ * Re-images one wall tile without a building as an irrigation ditch (the body of native MapRefreshCanals, and the WallCell
+ * of MapRefreshWallRegion without its surrounding refresh).
+ * @param {Object} grids city grids
+ * @param {number} index grid index of the tile
+ * @param {{base: number | null, orientation: number, selection: Object, adjacent: number[]}} work scratch state of createWallWork
+ * @returns {boolean} true when the tile was re-imaged
+ */
+export function refreshWallDitchTile(grids, index, work) {
+  const { adjacent, selection, orientation } = work;
+  const imageOf = (offset) => (work.base === null ? 0 : work.base + offset);
+  const flags = grids.terrain[index];
+  if ((flags & TERRAIN_WALL) === 0 || (flags & TERRAIN_BUILDING) !== 0) return false;
+  adjacentTerrainAny(adjacent, grids.terrain, index, TERRAIN_WALL);
+  invertAdjacentFlags(adjacent);
+  matchRecords(adjacent, orientation, WALL_MATCH, -1, false, selection);
+  grids.footprints[index] &= PROPERTY_KEPT;
+  grids.edges[index] |= DRAW_TILE_FLAG;
+  grids.images[index] = imageOf(selection.frame + selection.orientationOffset);
+  if (markGatehouseCardinals(adjacent, grids.terrain, index)) {
+    addWallFlags(adjacent, grids.terrain, index);
+    if (matchRecords(adjacent, orientation, WALL_FLOOD_MATCH, -1, false, selection) !== 0) {
+      grids.images[index] = imageOf(selection.frame + selection.orientationOffset);
     }
   }
+  return true;
 }

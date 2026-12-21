@@ -21,7 +21,8 @@ import { PyramidStyle, pyramidHasComplexTemple } from "./pyramidPlacement.js";
 import { MASTABA_PART_COUNTS, PYRAMID_PART_COUNTS } from "./pyramidPlacementData.js";
 import { pyramidMissingTemplePiece } from "./pyramidTempleWork.js";
 import { sunTempleProgress } from "./sunTempleProgress.js";
-import { mausoleumProgress } from "./mausoleumProgress.js";
+import { mausoleumProgress, mausoleumPartKind, MAUSOLEUM_DONE } from "./mausoleumProgress.js";
+import { MAUSOLEUM_PART_COUNT } from "./mausoleumParts.js";
 import { seededProgressPercent } from "./seededMonumentWork.js";
 import { ROYAL_TOMB_PART_COUNTS } from "./royalTombProgress.js";
 
@@ -207,4 +208,75 @@ export function checkMonumentCompletion(state) {
     }
   }
   return false;
+}
+
+/** Parts of the library, and the stage value of a part that was kept from an earlier mission (native LibraryParts, KeptFromEarlierMission). */
+const LIBRARY_PART_TOTAL = 25;
+const KEPT_SERIAL = 65535;
+/** Flag of a finished monument in complexProgressFlags (native WorkComplete) and the root marks of the lighthouse and mausoleum. */
+const WORK_COMPLETE_FLAG = 1;
+const LIGHTHOUSE_ROOT_MARK = 3;
+const MAUSOLEUM_ROOT_MARK = 3;
+/** Mausoleum part kinds below this are block parts whose stage is a subtile mask; the others start at the foundation stage. */
+const MAUSOLEUM_BLOCK_KINDS = 4;
+const MAUSOLEUM_FOUNDATION_STAGE = 2;
+/** Flag byte that the reset of the mausoleum parts writes in every part. */
+const MAUSOLEUM_RESET_FLAGS = 255;
+
+/**
+ * Completes a library at once (native LibrarySetCompleted): every part gets the finished stage, the root mark, the shown flag
+ * and the kept serial.
+ * @param {Array<Object>} buildings building records by id
+ * @param {number} main record id of the first part
+ * @returns {number[]} the record ids of the library, to redraw
+ */
+export function completeLibrary(buildings, main) {
+  const ids = [];
+  for (let id = main; id < main + LIBRARY_PART_TOTAL; id += 1) {
+    const part = buildings[id];
+    part.monumentStage = LIBRARY_DONE_STAGE;
+    part.monumentIsRoot = 1;
+    part.complexCompletionShown = 1;
+    part.serialNumber = KEPT_SERIAL;
+    ids.push(id);
+  }
+  return ids;
+}
+
+/**
+ * Completes a lighthouse at once (native LighthouseCompleteInstant): the part gets the finished stage and flag.
+ * @param {Array<Object>} buildings building records by id
+ * @param {number} id record id of the lighthouse part
+ * @returns {number[]} the record ids changed, to redraw
+ */
+export function completeLighthouse(buildings, id) {
+  const part = buildings[id];
+  part.monumentStage = LIGHTHOUSE_DONE_STAGE;
+  part.complexProgressFlags = WORK_COMPLETE_FLAG;
+  part.monumentIsRoot = LIGHTHOUSE_ROOT_MARK;
+  part.complexCompletionShown = 1;
+  part.serialNumber = KEPT_SERIAL;
+  return [id];
+}
+
+/**
+ * Completes a mausoleum at once (native CityUndoResetMausoleumParts): every part gets its finished stage (a block part the
+ * full mask, the others the foundation stage), the flags, the root mark, the shown flag and the serial -1.
+ * @param {Array<Object>} buildings building records by id
+ * @param {number} id record id of any part of the mausoleum
+ * @returns {number[]} the record ids of the mausoleum, to redraw
+ */
+export function completeMausoleum(buildings, id) {
+  const first = id - buildings[id].subtype;
+  const ids = [];
+  for (let index = 0; index < MAUSOLEUM_PART_COUNT; index += 1) {
+    const part = buildings[first + index];
+    part.monumentStage = mausoleumPartKind(index) < MAUSOLEUM_BLOCK_KINDS ? MAUSOLEUM_DONE : MAUSOLEUM_FOUNDATION_STAGE;
+    part.complexProgressFlags = MAUSOLEUM_RESET_FLAGS;
+    part.monumentIsRoot = MAUSOLEUM_ROOT_MARK;
+    part.mausoleumCompletionShown = 1;
+    part.serialNumber = -1;
+    ids.push(first + index);
+  }
+  return ids;
 }

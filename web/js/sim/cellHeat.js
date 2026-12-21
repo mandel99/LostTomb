@@ -4,11 +4,9 @@
  *
  * A collapse kills the tower sentries at a wall tile without a building (WalkerKillTowerSentriesAt in game/walker/
  * RecordQueries.c) and ends with the three full routing rebuilds (MapRoutingInitializeCitizen, Noncitizen and Walls).
- * Not ported, with no web owner (the web has no tower sentry walkers and no venue undo; the hooks of state.fireHooks run
- * them when the host supplies them): undoVenueRemove (CityUndoVenueRemove of game/city, booth, bandstand, pavilion and
- * festival square), repairSentries (CityRotationRepairSentries of game/runtime/CityRotation.c, which moves sentries that
- * stand on a marked wall tile) and the wall and channel image refresh (MapRefreshWallRegion, MapRefreshChannelRegion; the
- * web draws those images from the surface refresh).
+ * A venue part removes the whole venue (undoVenueRemove of venues.js, CityUndoVenueRemove), a collapse repairs the sentries on
+ * marked wall tiles (repairSentries of military/towerSentry.js) and refreshes the wall and channel images around the cell
+ * (imageRefresh.js). The hooks of state.fireHooks replace each of them when the host supplies one.
  */
 import { BuildingType } from "./buildMenu.js";
 import { BuildingState, WalkerState } from "./cityState.js";
@@ -17,12 +15,18 @@ import { adjustByPercentage } from "./percentage.js";
 import { followLink, destroyLinkedParts } from "./fire.js";
 import { clearBuildingRect } from "./destruction.js";
 import { TERRAIN_WALL } from "./constructionRequirements.js";
+import { repairSentries } from "./military/towerSentry.js";
+import { refreshWallRegion, refreshChannelRegion } from "./imageRefresh.js";
+import { removeVenueOfPart } from "./venues.js";
 
 /** Walker type of the tower sentry (native Sentry) and the dying action state (native WalkerActionDying). */
 const WALKER_TYPE_SENTRY = 42;
 const ACTION_DYING = 4;
 /** Width of the native grid (GridWidth). */
 const GRID_WIDTH = 228;
+/** Wall region size and channel region reach (tiles) refreshed after a collapse (native 3 and x - 2 to x + 2). */
+const COLLAPSE_WALL_SIZE = 3;
+const COLLAPSE_CHANNEL_REACH = 2;
 /** Collapse count ceiling of the player (native 12). */
 const COLLAPSE_COUNT_LIMIT = 12;
 /** Percent of the savings or the building money lost to a robbery by difficulty (native rates table). */
@@ -137,7 +141,7 @@ export function collapseCell(state, x, y, cell) {
       hooks.clearComplexParts?.(state, id);
     } else if (b.buildingType === BuildingType.Booth || b.buildingType === BuildingType.Bandstand
       || b.buildingType === BuildingType.Pavilion || b.buildingType === BuildingType.FestivalSquare) {
-      hooks.undoVenueRemove?.(state, id);
+      (hooks.undoVenueRemove ?? removeVenueOfPart)(state, id);
     } else {
       clearBuildingRect(state, id, b.x, b.y, b.size, b.size);
     }
@@ -149,7 +153,9 @@ export function collapseCell(state, x, y, cell) {
       destroyLinkedParts(state, id, 0);
     }
   }
-  hooks.repairSentries?.(state);
+  (hooks.repairSentries ?? repairSentries)(state);
+  (hooks.refreshWallRegion ?? refreshWallRegion)(state, x, y, COLLAPSE_WALL_SIZE);
+  (hooks.refreshChannelRegion ?? refreshChannelRegion)(state, x - COLLAPSE_CHANNEL_REACH, y - COLLAPSE_CHANNEL_REACH, x + COLLAPSE_CHANNEL_REACH, y + COLLAPSE_CHANNEL_REACH);
   if (grids.citizenRouting) buildCitizenRouting(state);
   if (grids.noncitizenRouting) buildNoncitizenRouting(state);
   if (grids.wallRouting) buildWallRouting(state);

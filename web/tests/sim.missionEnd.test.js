@@ -13,7 +13,8 @@ import { createProfile } from "../js/assets/profileFile.js";
 import { evaluateMissionOutcome } from "../js/sim/victory.js";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { monumentDefinition, MonumentTerrain } from "../js/sim/monumentPlacement.js";
-import { canPlace } from "../js/sim/construction.js";
+import { completeLibrary, completeLighthouse, completeMausoleum } from "../js/sim/monumentCompletion.js";
+import { canPlace, placeBuilding } from "../js/sim/construction.js";
 import { gridIndex, mapTileOfGrid } from "../js/render/cityGeometry.js";
 import { applyMissionRecords, startCampaignMission, storeMonumentPlaces } from "../js/sim/missionStart.js";
 import {
@@ -193,11 +194,46 @@ test("a recorded royal tomb and the legion records are carried into the next mis
   const texts = { get: () => "1,1,V,0" };
   const context = { texts, profile, missionRecords: { savings: 5, legions: [{ legionId: 3, experience: 9, soldiers: 20 }] } };
   const treasury = state.city.treasury;
-  const { tombs } = applyMissionRecords(context, { state, grids: state.grids, models, missionId: FIRST_MISSION + 1 });
+  const { placed: tombs } = applyMissionRecords(context, { state, grids: state.grids, models, missionId: FIRST_MISSION + 1 });
   assert.equal(tombs.length, 1);
   assert.equal(state.city.treasury, treasury, "the kept monument is free");
   assert.equal(state.buildings[tombs[0]].royalTombCompletionShown, 1);
   assert.equal(context.missionRecords.legions[0].soldiers, 20, "legions are kept when the mission asks");
   assert.equal(context.missionRecords.legions[1].legionId, 255);
   applyMissionRecords({ ...context, texts: { get: () => "1,0,V,0" } }, { state, grids: state.grids, models, missionId: 2 });
+});
+
+test("a new fort makes a legion with its ground and takes the carried soldiers", (t) => {
+  const state = missionCity(FIRST_MISSION);
+  if (!state) return t.skip("game files not available");
+  state.grids.terrain.fill(0);
+  state.carriedLegions = [{ legionId: 3, experience: 7, soldiers: 2 }, { legionId: 255, experience: -1, soldiers: 0 }, { legionId: 255, experience: -1, soldiers: 0 }];
+  const models = { [BuildingType.FortInfantry]: { cost: 0, image: 1 } };
+  const before = state.formations.filter((f) => f.state).length;
+  const result = placeBuilding(state.grids, state, BuildingType.FortInfantry, ANCHOR, ANCHOR, models);
+  assert.ok(result.ok, result.reason);
+  const fort = state.buildings[result.id];
+  assert.ok(fort.formationId > 0);
+  assert.equal(state.formations.filter((f) => f.state).length, before + 1);
+  const formation = state.formations[fort.formationId];
+  assert.equal(formation.isLegion, 1);
+  assert.equal(formation.legionId, 3, "the carried legion id");
+  assert.equal(state.buildings[fort.nextPartBuildingId].buildingType, BuildingType.FortGround);
+  assert.equal(state.carriedLegions[0].soldiers, 0, "the carried soldiers are used up");
+  assert.equal(state.walkers.filter((w) => w.state === 1 && w.formationIndex === fort.formationId && w.type === 12).length, 2);
+});
+
+test("kept monuments are completed at once: library, lighthouse and mausoleum", () => {
+  const buildings = Array.from({ length: 200 }, (_, id) => ({ id, subtype: 0 }));
+  completeLibrary(buildings, 1);
+  assert.equal(buildings[25].monumentStage, 21);
+  assert.equal(buildings[25].complexCompletionShown, 1);
+  completeLighthouse(buildings, 30);
+  assert.equal(buildings[30].monumentStage, 9);
+  assert.equal(buildings[30].complexProgressFlags, 1);
+  for (let part = 0; part < 116; part += 1) buildings[40 + part].subtype = part;
+  const ids = completeMausoleum(buildings, 45);
+  assert.equal(ids.length, 116);
+  assert.equal(buildings[40].mausoleumCompletionShown, 1);
+  assert.equal(buildings[40].serialNumber, -1);
 });

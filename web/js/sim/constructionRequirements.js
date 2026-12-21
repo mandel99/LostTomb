@@ -4,10 +4,9 @@
  * footprint: farms on meadow or floodplain, quarries and mines next to rock or ore, clay pits next to water,
  * towers on thick walls, roadblocks on roads, water lifts and wells on groundwater, and docks next to water.
  *
- * Docks use the native water field from the river entry (dockAccess.js). Not ported: gatehouse seating
- * (GatehouseSiteFits in game/building/ConstructionSiteChecks.c over the four-part gate table of game/building/
- * TempleImageTables.c; the web has no gatehouse strip placement to call it from), the forest and marshland branches (the
- * native dispatch never sets those flags), and the per-player statistics of the native warnings.
+ * Docks use the native water field from the river entry (dockAccess.js). The gatehouse seating is not a requirement here:
+ * its strip test (GatehouseSiteFits) is gatehousePlacement.js, called by canPlace. Not ported: the forest and marshland
+ * branches (the native dispatch never sets those flags), and the per-player statistics of the native warnings.
  */
 import { BuildingType } from "./buildMenu.js";
 import { buildingSize } from "./buildingSizes.js";

@@ -17,6 +17,7 @@ import { decodeFormations } from "./military/formations.js";
 import { createSoldierCombatHooks } from "./military/combat.js";
 import { createProjectileHooks, PROJECTILE_IMAGE_GROUPS } from "./military/projectiles.js";
 import { HUNTER_ARROW_GROUP } from "./walkerTypes/hunterSpear.js";
+import { TOWER_SENTRY_IMAGE_GROUPS } from "./military/towerSentry.js";
 import { createPlayerSoldierHooks } from "./military/playerSoldierCombat.js";
 import { enemySoldierTick } from "./military/soldierTick.js";
 import {
@@ -538,7 +539,7 @@ export function imageGroupBasesOf(groupBase) {
   const groups = new Set([
     ...Object.values(SoldierImageGroup.walk), ...Object.values(SoldierImageGroup.alternateWalk),
     StandardBearerImageGroup.flag, StandardBearerImageGroup.pole, ...ENEMY_SOLDIER_IMAGE_GROUPS, ...SPEAR_IMAGE_GROUPS,
-    ...PROJECTILE_IMAGE_GROUPS, ...SHIP_IMAGE_GROUPS, HUNTER_ARROW_GROUP,
+    ...PROJECTILE_IMAGE_GROUPS, ...SHIP_IMAGE_GROUPS, HUNTER_ARROW_GROUP, ...Object.values(TOWER_SENTRY_IMAGE_GROUPS),
   ]);
   const bases = {};
   for (const group of groups) {

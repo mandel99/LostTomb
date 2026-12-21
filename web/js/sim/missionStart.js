@@ -8,8 +8,8 @@
  * and salary.
  *
  * Not ported: the tutorial rule flags set at the start (EnableTutorialRules), the legions and monuments carried over from the
- * last mission beyond what applyMissionRecords does (the royal tombs; the mausoleum, library and lighthouse have no completion
- * call in the web, and fort placement does not reserve the carried legion ids) and the walker action initialisation.
+ * last mission beyond what applyMissionRecords does (its legions are used by fort placement, fortLegion.js) and the
+ * walker action initialisation.
  */
 import { adjustByPercentage } from "./percentage.js";
 import { BuildingState } from "./cityState.js";
@@ -17,6 +17,7 @@ import { BuildingType } from "./buildMenu.js";
 import { saveProfile } from "../core/profiles.js";
 import { placeBuilding } from "./construction.js";
 import { completeRoyalTomb } from "./royalTombProgress.js";
+import { completeLibrary, completeLighthouse, completeMausoleum } from "./monumentCompletion.js";
 import { royalTombPartTotal } from "./royalTombRecords.js";
 import { gridTileOfMap } from "../render/cityGeometry.js";
 import { DIFFICULTY_PERCENTAGES, STARTING_FAVOR, SALARY_BY_RANK, MAX_RANK, ScenarioStart } from "./newGame.js";
@@ -138,6 +139,10 @@ export async function storeMonumentPlaces(context, state, missionId) {
 /** Position of the option that selects the kind of monuments to carry (the third option of the text) and its two kinds. */
 const MONUMENT_OPTION = 4;
 const TOMB_KIND = "V";
+const WONDER_KIND = "A";
+/** The mission whose carried library and lighthouse are recreated, and the mask of the mausoleum's x coordinate (13 bits). */
+const WONDER_MISSION = 51;
+const MAUSOLEUM_X_MASK = 8191;
 /** Position of the option that keeps the legions (the second option of the text). */
 const LEGION_OPTION = 2;
 const LEGION_KEPT = "1";
@@ -150,18 +155,44 @@ const LARGE_TOMB_FROM = 41;
 
 /**
  * Takes over the records of the last mission when a mission starts (MissionRecordsApply): the savings are handled by
- * carriedSavings; the recorded royal tombs are placed at their stored places and completed; the carried legion records are
+ * carriedSavings; the recorded monuments (mausoleum, library, lighthouse, royal tombs) are placed at their stored places and completed; the carried legion records are
  * cleared unless the mission keeps legions.
  * @param {{texts: {get: Function}, profile: ?Object, missionRecords?: Object}} context application context
  * @param {{state: Object, grids: Object, models: Object, missionId: number, imageOf?: Function}} city the new city, its grids,
  *   the building models, the mission about to start and the picture a placed building type gets
- * @returns {{tombs: number[]}} the record ids of the tombs placed
+ * @returns {{placed: number[]}} the record ids of the monuments placed
  */
 export function applyMissionRecords(context, { state, grids, models, missionId, imageOf }) {
   const options = context.texts.get(MISSION_RECORD_TEXT_GROUP, missionId) ?? "";
   const words = context.profile?.suffix;
-  const tombs = [];
-  if (options[MONUMENT_OPTION] === TOMB_KIND && words) {
+  const placed = [];
+  /** Places a kept monument at a stored place without paying (RecreateMonument) and completes it with `complete`. */
+  const recreate = (type, x, y, complete) => {
+    const cell = gridTileOfMap(x, y, state.gridStart);
+    const result = placeBuilding(grids, state, type, cell.x, cell.y, { ...models, [type]: { ...models[type], image: imageOf?.(type) } });
+    if (!result.ok) return;
+    // The original adds the kept monument to the map without paying for it.
+    state.city.treasury += result.cost;
+    complete(result.id);
+    placed.push(result.id);
+  };
+  if (options[MONUMENT_OPTION] === WONDER_KIND && words) {
+    const mausoleumX = toSigned(words[PositionWord.mausoleumXAndOrientation]);
+    if (mausoleumX !== 0 && words[PositionWord.mausoleumY] !== 0) {
+      recreate(BuildingType.Mausoleum, words[PositionWord.mausoleumXAndOrientation] & MAUSOLEUM_X_MASK, toSigned(words[PositionWord.mausoleumY]),
+        (id) => completeMausoleum(state.buildings, id));
+    }
+    if (missionId === WONDER_MISSION) {
+      if (words[PositionWord.sunTempleX] && words[PositionWord.sunTempleY]) {
+        recreate(BuildingType.AlexandriaLibrary, toSigned(words[PositionWord.sunTempleX]), toSigned(words[PositionWord.sunTempleY]),
+          (id) => completeLibrary(state.buildings, id));
+      }
+      if (words[PositionWord.lighthouseX] && words[PositionWord.lighthouseY]) {
+        recreate(BuildingType.Lighthouse, toSigned(words[PositionWord.lighthouseX]), toSigned(words[PositionWord.lighthouseY]),
+          (id) => completeLighthouse(state.buildings, id));
+      }
+    }
+  } else if (options[MONUMENT_OPTION] === TOMB_KIND && words) {
     const places = [
       [BuildingType.SmallRoyalTomb, PositionWord.smallRoyalTombX, 0],
       [BuildingType.MediumRoyalTomb, PositionWord.mediumRoyalTombX, MEDIUM_TOMB_FROM],
@@ -171,13 +202,7 @@ export function applyMissionRecords(context, { state, grids, models, missionId, 
       const x = words[word];
       const y = words[word + 1];
       if (!x || !y || missionId < from) continue;
-      const cell = gridTileOfMap(toSigned(x), toSigned(y), state.gridStart);
-      const result = placeBuilding(grids, state, type, cell.x, cell.y, { ...models, [type]: { ...models[type], image: imageOf?.(type) } });
-      if (!result.ok) continue;
-      // The original adds the kept monument to the map without paying for it.
-      state.city.treasury += result.cost;
-      completeRoyalTomb(state.buildings, result.id, royalTombPartTotal(type));
-      tombs.push(result.id);
+      recreate(type, toSigned(x), toSigned(y), (id) => completeRoyalTomb(state.buildings, id, royalTombPartTotal(type)));
     }
   }
   const records = context.missionRecords ?? {};
@@ -186,8 +211,10 @@ export function applyMissionRecords(context, { state, grids, models, missionId, 
     ...records,
     legions: Array.from({ length: LEGION_KINDS }, (_, kind) => (kept ? { ...(records.legions?.[kind] ?? NO_LEGION) } : { ...NO_LEGION })),
   };
+  // Fort placement takes the carried soldiers and keeps their legion ids free (fortLegion.js).
+  state.carriedLegions = context.missionRecords.legions;
   state.tutorialLegionsMessagePosted = kept ? 0 : 1;
-  return { tombs };
+  return { placed };
 }
 
 /**

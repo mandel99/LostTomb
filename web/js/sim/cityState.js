@@ -129,6 +129,10 @@ export const CityField = Object.freeze({
   missionWonWindowShown: { offset: 18200, type: ValueType.I32 },
   /* Difficulty of the mission (0 very easy to 4 impossible) and the score base the city score subtracts (CityRecord difficulty, cityScoreBase). */
   difficulty: { offset: 18344, type: ValueType.I32 },
+  /* Festival square position and placed flag (static asserts festivalSquareX == 18336, festivalSquarePlaced == 18452); -1 while none is built. */
+  festivalSquareX: { offset: 18336, type: ValueType.I32 },
+  festivalSquareY: { offset: 18340, type: ValueType.I32 },
+  festivalSquarePlaced: { offset: 18452, type: ValueType.I16 },
   cityScoreBase: { offset: 17568, type: ValueType.I32 },
   carriedIncomePreviousYear: { offset: 17492, type: ValueType.U32 },
   templeComplexPlaced: { offset: 17528, type: ValueType.I16 },
@@ -451,11 +455,17 @@ export const BuildingField = Object.freeze({
   demolitionMarked: { offset: 191, type: ValueType.U8 },
   /* Chain of multi-part buildings (static asserts of building/BuildingRecord.h). */
   nextPartBuildingId: { offset: 58, type: ValueType.I16 },
+  /* The legion formation of a fort and its parade ground (BuildingRecord formationId). */
+  formationId: { offset: 80, type: ValueType.I16 },
   /* Stock of an industry or storage part (static assert storedAmount == 60). */
   storedAmount: { offset: 60, type: ValueType.I16 },
   /* Second input stock and its resource model (static asserts secondaryInputStock == 204, secondaryResourceModel == 206). */
   secondaryInputStock: { offset: 204, type: ValueType.I16 },
   secondaryResourceModel: { offset: 206, type: ValueType.I16 },
+  /* Venue plaza anchor grid offset, view orientation of the stage pair and plaza flag (static asserts venueGridOffset == 208, venueOrientation == 212, venueHasPlaza == 216). */
+  venueGridOffset: { offset: 208, type: ValueType.U32 },
+  venueOrientation: { offset: 212, type: ValueType.I32 },
+  venueHasPlaza: { offset: 216, type: ValueType.I32 },
   /* Farm and industry progress share one WORD (native union; static assert farmProgress == 84). */
   farmProgress: { offset: 84, type: ValueType.I16 },
   /* Farm workers and industry pauses (static asserts assignedWalkerCount == 166, farmLaborDays == 167, farmLaborerId == 180). */

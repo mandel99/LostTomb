@@ -25,6 +25,7 @@ import { monumentLiftAt } from "../../render/monumentStages.js";
 import { drawMonumentStages } from "../../render/monumentDraw.js";
 import { drawTileWalkers, drawWalkers } from "../../render/walkerLayer.js";
 import { buildingImage } from "../../sim/buildingImages.js";
+import { gatehousePreview, isGatehouseStripType } from "../../sim/gatehousePlacement.js";
 import { groundImage } from "../../sim/groundImages.js";
 import { refreshRotatedImages, refreshSurfaceImages } from "../../sim/rotationImages.js";
 import { rebuildMapImages } from "../../sim/savedGameImages.js";
@@ -351,6 +352,15 @@ export const cityScreen = {
         if (construction.type === null || !tile) return;
         const grids = this.map;
         const spec = pyramidSpecOf(state);
+        if (isGatehouseStripType(construction.type)) {
+          // Native GhostDrawGatehouse: the part pictures when the strip fits, else the red and green tile masks.
+          const gate = gatehousePreview(grids, state, context, tile.x, tile.y, state.buildRotation ?? 0, this.map.orientation, info.godStatus ?? []);
+          construction.ghost = {
+            tiles: [], valid: gate.fits, cells: gate.fits && gate.parts.length > 0 ? undefined : gate.cells, parts: gate.parts, anchor: tile,
+          };
+          this.redraw();
+          return;
+        }
         construction.ghost = {
           tiles: construction.type === BuildingType.Pyramid
             ? (spec ? pyramidFootprintTiles(tile.x, tile.y, spec) : [])
@@ -456,6 +466,12 @@ export const cityScreen = {
         this.redraw?.();
       },
     };
+    // Native GhostDrawGatehouse: the R key turns the gate strip between its two rotations.
+    addEventListener("keydown", (event) => {
+      if ((event.key !== "r" && event.key !== "R") || event.repeat || !isGatehouseStripType(construction.type)) return;
+      state.buildRotation = state.buildRotation === 1 ? 0 : 1;
+      if (construction.ghost?.anchor) construction.hover(construction.ghost.anchor);
+    }, { signal: controller.signal });
     addEventListener("keydown", (event) => {
       if (event.key !== "Escape" || construction.type === null) return;
       event.stopImmediatePropagation();
@@ -520,6 +536,8 @@ export const cityScreen = {
     await this.map.load(parsed);
     // The walkers move on the map grids that the renderer holds.
     state.grids = this.map;
+    // The god statuses of the save pick the god picture of a new gatehouse (native GatehouseUpdateMap).
+    state.godStatus ??= info.godStatus ?? null;
     // A campaign mission takes over the monuments of the last one (MissionRecordsApply).
     if (params.campaignLink !== undefined) {
       applyMissionRecords(context, {
