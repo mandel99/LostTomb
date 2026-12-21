@@ -18,6 +18,7 @@ import { MAP_SIDE, gridIndex, mapTileGridIndex, mapTileOfGrid } from "../render/
 import { mausoleumRecordIds, writeMausoleumRecords } from "./mausoleumRecords.js";
 import { sunTempleRecordIds, writeSunTempleRecords } from "./sunTempleRecords.js";
 import { resetSunTempleSpots } from "./sunTempleWorkers.js";
+import { resetMonumentSpots } from "./monumentStageWork.js";
 import { royalTombPartTotal, royalTombRecordIds, writeRoyalTombRecords } from "./royalTombRecords.js";
 import { isRoyalTombType } from "./royalTombProgress.js";
 import { roadImage } from "./buildingImages.js";
@@ -46,6 +47,21 @@ export { buildingSize };
 
 /** Tiles kept clear at each map edge; native MapEmptyRectangleFits and MapGridSizeReachesOutside use 3. */
 export const MAP_MARGIN = 3;
+
+/** Work spot group of the monument types whose spots restart at placement (native Library, Caesareum, Lighthouse and AbuSimbel ResetWorkSpots). */
+const SPOT_GROUPS = Object.freeze({
+  [BuildingType.AlexandriaLibrary]: "library", [BuildingType.Caesareum]: "caesareum",
+  [BuildingType.Lighthouse]: "lighthouse", [BuildingType.AbuSimbel]: "abuSimbel",
+});
+
+/**
+ * Spot group a placed monument type restarts.
+ * @param {number} type BuildingType value
+ * @returns {string | undefined} the monument registry group name, or undefined
+ */
+function spotGroupOf(type) {
+  return SPOT_GROUPS[type];
+}
 
 /** Record run each monument commit asks the allocator for (native ConstructionCommit switch); other types take one. */
 const CONTIGUOUS_RUN = Object.freeze({
@@ -500,6 +516,7 @@ export function placeBuilding(grids, state, type, x, y, models) {
   registerMonumentSite(state, type, id, models);
   if (type === BuildingType.SmallObelisk || type === BuildingType.LargeObelisk) obeliskCreate(state, id);
   if (type === BuildingType.SunTemple) resetSunTempleSpots(state);
+  if (spotGroupOf(type)) resetMonumentSpots(state, spotGroupOf(type));
   if (pyramid) registerPyramidSite(state, id, pyramid);
   if (type !== BuildingType.TriumphalArch) finishConstruction(state, cost);
   return { ok: true, reason: null, id, cost };

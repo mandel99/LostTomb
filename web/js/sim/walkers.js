@@ -428,13 +428,14 @@ export function serviceRoamTick(state, walker) {
  * @param {number} destination grid index of the destination tile
  * @param {number} kind route kind (RouteKind)
  * @param {number} [usage] native terrain usage; defaults from the kind
+ * @param {Object | null} [state] city state for the fighting tests of the search
  * @returns {Uint8Array | null | undefined} the facings, null when no route exists, undefined when the web search applies
  */
-function nativePath(grids, start, destination, kind, usage) {
+function nativePath(grids, start, destination, kind, usage, state = null) {
   if (kind === RouteKind.noncitizen || !grids.citizenRouting) return undefined;
   const useUsage = usage !== undefined && hasNativeLandRoute(usage)
     ? usage : (kind === RouteKind.road ? TerrainUsage.roads : TerrainUsage.any);
-  return nativeLandRoute(grids, start, destination, useUsage);
+  return nativeLandRoute(grids, start, destination, useUsage, state);
 }
 
 /**
@@ -539,62 +540,126 @@ export function advanceMovementPixels(walker, heading) {
 const heldRoutes = new WeakMap();
 
 /**
- * The facing of the next route step of a walker. The walker keeps the route found at the start of its way (native route
- * slot) and follows its stored facings; a new route is searched when it has none, stands elsewhere than the route
- * expects, has a new destination, used up its steps, or the next tile no longer lets a walker in (web guard: the native
- * terrain check of the step is in walkerRouteSlots.js). Kinds without a native search use the web shortest route.
+ * Gives up the route a walker holds (native removeRoute, WalkerDetachSlot): the next step searches a new route.
+ * @param {Object} walker walker record
+ * @returns {void}
+ */
+export function removeHeldRoute(walker) {
+  heldRoutes.delete(walker);
+}
+
+/** City state of each grids object, set by updateWalkers; the terrain check of the route tick reads buildings and queues from it. */
+const stateOfGrids = new WeakMap();
+
+/** The native terrain check of the next step (walkerRouteSlots.js checkNextTerrain), installed by the simulation tick. */
+let terrainCheckHook = null;
+
+/**
+ * Installs the terrain check that the route tick runs on each step (native WalkerCheckNextTerrainLive).
+ * @param {((state: Object, walker: Object, link: Object | null) => void) | null} hook hook, or null to remove it
+ * @returns {void}
+ */
+export function setTerrainCheckHook(hook) {
+  terrainCheckHook = hook;
+}
+
+/**
+ * The route link of a held route, as the ferry branch of the terrain check reads and moves it.
+ * @param {Object} walker walker record
+ * @param {{path: Uint8Array, index: number, cell: number, destination: number}} held the route the walker holds
+ * @returns {Object} the link (progress, length, facingAt, detach, advance)
+ */
+function heldLink(walker, held) {
+  return {
+    progress: held.index,
+    length: held.path.length,
+    facingAt: (position) => held.path[position],
+    detach: () => heldRoutes.delete(walker),
+    advance: () => {
+      if (held.index >= held.path.length) {
+        heldRoutes.delete(walker);
+        walker.direction = WalkerDirection.arrived;
+      } else {
+        walker.direction = held.path[held.index];
+        held.cell = walker.gridOffset + DIRECTION_DELTA[walker.direction];
+      }
+      walker.previousDirection = walker.direction;
+      held.index += 1;
+    },
+  };
+}
+
+/**
+ * The route step of a walker. The walker keeps the route found at the start of its way (native route slot) and follows its
+ * stored facings; a new route is searched when it has none, stands elsewhere than the route expects, has a new
+ * destination or used up its steps. The step is committed by commitRouteStep after the terrain check. Kinds without a
+ * native search use the web shortest route.
  * @param {Object} walker walker record fields (gridOffset, destinationGridOffset, terrainUsage)
  * @param {Object} grids city grids
  * @param {number} kind route kind (RouteKind)
- * @returns {number} facing 0 to 7, or -1 when no route exists
+ * @param {Object | null} state city state for the fighting tests of the search
+ * @returns {{facing: number, held: Object | null}} the facing (0 to 7, or -1 when no route exists) and the held route
  */
-function nextRouteFacing(walker, grids, kind) {
+function nextRouteFacing(walker, grids, kind, state) {
   const usage = walker.terrainUsage ? walker.terrainUsage : undefined;
   const destination = walker.destinationGridOffset;
   let held = heldRoutes.get(walker);
-  const next = held && held.index < held.path.length ? walker.gridOffset + DIRECTION_DELTA[held.path[held.index]] : -1;
-  const usable = held && held.destination === destination && held.cell === walker.gridOffset && next >= 0
-    && (next === destination || usage === TerrainUsage.unrestricted
-      || citizenRouteEnterable(grids.citizenRouting[next], grids.terrain[next]));
+  const usable = held && held.destination === destination && held.cell === walker.gridOffset && held.index < held.path.length;
   if (!usable) {
-    const path = nativePath(grids, walker.gridOffset, destination, kind, usage);
-    if (path === undefined) return routeFirstDirection(grids, walker.gridOffset, destination, kind, usage);
+    const path = nativePath(grids, walker.gridOffset, destination, kind, usage, state);
+    if (path === undefined) return { facing: routeFirstDirection(grids, walker.gridOffset, destination, kind, usage), held: null };
     if (path === null) {
       heldRoutes.delete(walker);
-      return -1;
+      return { facing: -1, held: null };
     }
     held = { path, index: 0, cell: walker.gridOffset, destination };
     heldRoutes.set(walker, held);
   }
-  const facing = held.path[held.index];
+  return { facing: held.path[held.index], held };
+}
+
+/**
+ * Counts the route step that the terrain check let pass (native routeProgress increment): the held route moves on and
+ * expects the walker on the next tile.
+ * @param {Object} walker walker record
+ * @param {Object | null} held the route the step was read from
+ * @returns {void}
+ */
+function commitRouteStep(walker, held) {
+  if (!held || heldRoutes.get(walker) !== held) return;
   held.index += 1;
-  held.cell = walker.gridOffset + DIRECTION_DELTA[facing];
-  return facing;
+  held.cell = walker.gridOffset + (walker.direction < DIRECTION_COUNT ? DIRECTION_DELTA[walker.direction] : 0);
 }
 
 /**
  * One tick of a walker that moves toward its route destination. It arrives when it stands on the destination,
- * chooses the next facing at each tile end, and is lost when no road route exists.
+ * chooses the next facing at each tile end, is lost when no route exists, and gets the direction reroute (9) when the
+ * native terrain check refuses the next tile (the walker action decides what follows, as in the native code).
  * @param {Object} walker walker record fields (gridOffset, destinationGridOffset, direction)
  * @param {{terrain: ArrayLike<number>}} grids city grids holding the terrain flags
  * @param {number} [kind=RouteKind.citizen] route kind, as in routeFirstDirection
+ * @param {Object | null} [state] city state; default: the state updateWalkers last ran for these grids
  * @returns {void}
  */
-export function routeTick(walker, grids, kind = RouteKind.citizen) {
+export function routeTick(walker, grids, kind = RouteKind.citizen, state = null) {
   if (walker.gridOffset === walker.destinationGridOffset) {
     walker.direction = WalkerDirection.arrived;
     return;
   }
   if (walker.direction >= DIRECTION_COUNT) walker.progressOnTile = PROGRESS_PER_TILE;
   if (advanceProgress(walker)) {
-    const next = nextRouteFacing(walker, grids, kind);
-    if (next < 0) {
+    const owner = state ?? stateOfGrids.get(grids) ?? null;
+    const step = nextRouteFacing(walker, grids, kind, owner);
+    if (step.facing < 0) {
       walker.direction = WalkerDirection.lost;
       walker.state = WalkerState.Dead;
       return;
     }
-    walker.direction = next;
-    walker.previousDirection = next;
+    walker.direction = step.facing;
+    if (terrainCheckHook) terrainCheckHook(owner ?? { grids }, walker, step.held ? heldLink(walker, step.held) : null);
+    if (walker.direction >= DIRECTION_COUNT) return;
+    commitRouteStep(walker, step.held);
+    walker.previousDirection = walker.direction;
     walker.progressOnTile = 0;
   }
   const heading = walker.direction;
@@ -754,6 +819,7 @@ export function updateWalkers(state) {
   const grids = state.grids;
   const walkers = state.walkers;
   if (!grids || !grids.terrain || !walkers) return;
+  stateOfGrids.set(grids, state);
   const groups = state.walkerImageGroups || {};
   for (let id = 1; id < walkers.length; id += 1) {
     const walker = walkers[id];

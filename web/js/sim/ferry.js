@@ -20,6 +20,7 @@ import { MAP_SIDE, gridIndex, gridTileOfMap, mapTileGridIndex } from "../render/
 import { WalkerDirection, waitScheduleStep, advanceProgress, routeCellsTo } from "./walkers.js";
 import { WalkerState, BuildingState } from "./cityState.js";
 import { nearestFreeLand } from "./shipLanding.js";
+import { attachToTile, detachFromTile } from "./tileChain.js";
 import { BuildingType } from "./buildMenu.js";
 import { shorePattern, NO_SHORE_PATTERN, waterTileNextTo, roadAccessTile } from "./ferryLanding.js";
 import { ferryBoatImage } from "./walkerImages.js";
@@ -727,10 +728,13 @@ export function relocateTurnedAwayWalker(state, walkerId) {
   const walker = state.walkers[walkerId];
   if (!walker) return;
   const tile = nearestFreeLand(state, walker.x, walker.y);
+  const chain = state.grids?.tileChain;
+  if (chain) detachFromTile(chain, walker);
   walker.x = tile.x;
   walker.y = tile.y;
   walker.gridOffset = mapTileGridIndex(tile.x, tile.y, state.gridStart ?? 0);
   walker.progressOnTile = PROGRESS_ON_LANDING;
+  if (chain) attachToTile(chain, walker);
   const type = walker.type ?? 0;
   if (type < FERRY_FALLBACK_FIRST_TYPE || type > FERRY_FALLBACK_LAST_TYPE) return;
   const kind = FERRY_FALLBACK_KIND[type - FERRY_FALLBACK_FIRST_TYPE];

@@ -114,7 +114,7 @@ test("placeBuilding writes every monument part and registers the site", () => {
   assert.equal(state.city.treasury, 950);
   assert.equal(state.buildings[result.id].size, 6);
   assert.equal(grids.buildingIds[gridIndex(15, 15)], result.id);
-  assert.equal(grids.buildingIds[gridIndex(12, 16)], result.id);
+  assert.equal(grids.buildingIds[gridIndex(12, 16)], result.id + 1);
   assert.equal(grids.buildingIds[gridIndex(16, 16)], 0);
   assert.equal(grids.edges[gridIndex(10, 15)] !== 0, true);
   assert.equal(state.monumentSites.length, 1);

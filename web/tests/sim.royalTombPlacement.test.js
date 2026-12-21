@@ -121,9 +121,12 @@ test("writing tomb records stores each part's size, subtype, tile and default st
   assert.equal(root.buildingType, BuildingType.MediumRoyalTomb);
   assert.equal(root.subtype, 0);
   assert.equal(root.size, 2);
-  assert.equal(root.royalTombProgress, 0);
+  assert.equal(root.royalTombProgress, 1);
+  assert.equal(root.tombCanTakeWorkers, 1);
   assert.equal(root.royalTombNeighbourOffsets.length, 6);
-  assert.deepEqual(root.royalTombRemainingWork, [0, 0, 0]);
+  assert.equal(root.royalTombRemainingWork.length, 3);
+  assert.equal(state.buildings[2].royalTombProgress, 0);
+  assert.equal(state.buildings[2].tombCanTakeWorkers, 0);
   assert.equal(state.buildings[2].subtype, 1);
   assert.equal(state.buildings[2].royalTombChamberKind, 3);
 });

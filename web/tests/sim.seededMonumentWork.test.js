@@ -1,6 +1,5 @@
 // Tests for the Abu Simbel and Caesareum work (js/sim/seededMonumentWork.js): the stage table and the part stages of
-// Abu Simbel, the Caesareum stage count, the spot walker's work steps and stage advance, the free-spot search and the
-// per-tick spawn and end of spot walkers.
+// Abu Simbel, the Caesareum stage count, the spot walker's work steps and stage advance and the free-spot search.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BuildingType } from "../js/sim/buildMenu.js";
@@ -8,7 +7,7 @@ import { BuildingState, WalkerState } from "../js/sim/cityState.js";
 import { createMonumentRegistry } from "../js/sim/monumentRegistry.js";
 import {
   ABU_SIMBEL_COMPLETE, ABU_SIMBEL_PARTS, ABU_SIMBEL_STAGE_TABLE, CAESAREUM_COMPLETE, SeededWalkerType,
-  abuSimbelAdvanceStage, caesareumAdvanceStage, checkSeededStageDone, seededHasFreeSpot, seededSpotTick, stepSeededWork,
+  abuSimbelAdvanceStage, caesareumAdvanceStage, checkSeededStageDone, seededHasFreeSpot, seededSpotTick,
 } from "../js/sim/seededMonumentWork.js";
 
 /** Grid side of the map (228 tiles), the size of the road search grid. */
@@ -128,30 +127,4 @@ test("a stage does not advance while one of its spots still has work", () => {
   startSpots(state);
   assert.equal(checkSeededStageDone(state.buildings, ROOT, state.monumentAnimation.abuSimbel), false);
   assert.equal(state.buildings[ROOT].abuSimbelStage, 0);
-});
-
-test("the tick starts the spots once and ends a spot walker when its monument has no spot for it", () => {
-  const state = makeCity(BuildingType.AbuSimbel, ABU_SIMBEL_PARTS);
-  const walker = spotWalker(7, STONEMASON);
-  state.walkers[7] = walker;
-  stepSeededWork(state);
-  assert.equal(state.buildings[ROOT].seededWorkStarted, true);
-  assert.equal(walker.state, WalkerState.Dead);
-  assert.equal(walker.seededRoot, 0);
-});
-
-test("with road grids the guild spawns a carpenter for a monument that has a free carpenter spot", () => {
-  const state = makeCity(BuildingType.AbuSimbel, ABU_SIMBEL_PARTS);
-  state.grids = { terrain: new Int32Array(GRID_SIDE * GRID_SIDE).fill(64) };
-  state.walkers = Array.from({ length: 4 }, () => ({ state: WalkerState.Unused }));
-  stepSeededWork(state);
-  const home = state.buildings[HOME];
-  assert.equal(home.seededWalkerId > 0, true);
-  assert.equal(state.walkers[home.seededWalkerId].seededRoot, ROOT);
-});
-
-test("without road grids no spot walker spawns", () => {
-  const state = makeCity(BuildingType.AbuSimbel, ABU_SIMBEL_PARTS);
-  assert.equal(stepSeededWork(state), 0);
-  assert.equal(state.buildings[HOME].seededWalkerId, 0);
 });

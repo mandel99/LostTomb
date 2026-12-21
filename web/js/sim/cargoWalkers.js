@@ -19,7 +19,7 @@
  * carriedAmount, destinationBuildingId, cartImage. They are not saved with the city.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
-import { routeTick, serviceRoamTick, WalkerDirection, DIRECTION_COUNT } from "./walkers.js";
+import { routeTick, removeHeldRoute, serviceRoamTick, WalkerDirection, DIRECTION_COUNT } from "./walkers.js";
 import { buyerShop, marketTraderStock, sendBuyerHome } from "./bazaar.js";
 import { createWalkerRecord } from "./walkerSpawn.js";
 import { buildingOf, storageDeliver, storageRecordOf, STORAGE_POLICY_GET } from "./storage.js";
@@ -125,6 +125,9 @@ function setRoute(walker, x, y, gridStart) {
   walker.destinationGridOffset = mapTileGridIndex(x, y, gridStart);
 }
 
+/** Trade status values of a resource that keep the cart route (native CartPusherLive ChooseDestination tests 2 and 4). */
+const KEEP_ROUTE_TRADE_STATUSES = Object.freeze([2, 4]);
+
 /**
  * Clears the walker's route destination (native RemoveRoute).
  * @param {Object} walker walker record
@@ -195,7 +198,8 @@ function actionToward(state, target) {
  * Chooses the destination of a cart pusher at its producer (native ChooseDestination, which asks
  * DeliveryChooseDestinationLive): the monument recruiter, a workshop, a storage yard, then a food granary (without and
  * with the stop override). Without a destination the walker keeps waiting, and the wait reason is 2 when a building was
- * skipped for lack of staff. The native removal of the route of a stopped resource without trade is not ported.
+ * skipped for lack of staff. A resource that is not stockpiled and has no trade status 2 or 4 first
+ * gives up the route the cart holds (native removeRoute, the release of the route slot).
  * @param {Object} state city state with buildings and storages
  * @param {Object} walker cart pusher record
  * @returns {boolean} true when a destination was chosen
@@ -204,6 +208,9 @@ function chooseCartDestination(state, walker) {
   const producer = buildingOf(state, walker.buildingId);
   walker.resourceId = producer?.resourceId ?? 0;
   state.destinationUnderstaffed = 0;
+  const resource = walker.resourceId;
+  const trade = (state.city?.tradeStatus?.[resource] ?? 0) & 65535;
+  if ((state.city?.resourceStockpiled?.[resource] ?? 0) === 0 && !KEEP_ROUTE_TRADE_STATUSES.includes(trade)) removeHeldRoute(walker);
   const target = chooseDeliveryDestination(state, walker, networkOf(state, walker));
   walker.waitTicks = 0;
   if (!target) {

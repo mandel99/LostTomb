@@ -4,7 +4,7 @@
  * Original owners: game/monuments/GuildSpawners.c (GuildSpawnStonemason, GuildSpawnBricklayer, GuildSpawnMonumentWorker and
  * the shared AllowedWalkers and Create rules), game/walker/WalkerTypeIds.h (type ids).
  *
- * Not ported here: a walker of the seeded monument path keeps its own tick (seededMonumentWork.js); the guild's stock word of the original is the guild's farmProgress field (the same record word).
+ * Not ported here: the guild's stock word of the original is the guild's farmProgress field (the same record word).
  * The labor seeker of a guild (spawnFloodplainWalker) runs through roadAccessChecked on every spawn check, as the native
  * AllowedWalkers does.
  */
@@ -13,11 +13,11 @@ import { BuildingType } from "./buildMenu.js";
 import { spawnAtRoad, laborShare, roadAccessChecked } from "./walkerSpawn.js";
 import { registerWalkerUpdate } from "./walkers.js";
 import { stepPyramidPreparation } from "./pyramidPrep.js";
-import { stepSeededWork } from "./seededMonumentWork.js";
 import {
   updateStonemasonWalker, updateBricklayerWalker, updateCarpenterWalker, findCarpenterJob,
 } from "./monumentBuilders.js";
 import { CarpenterAction } from "./pyramidWorkerSelection.js";
+import { TombWorkerType, dispatchTombArtisan } from "./royalTombWorkers.js";
 
 /** Walker type ids of the three builders (walker/WalkerTypeIds.h: Carpenter, Bricklayer, StoneMason). */
 export const MasonWalkerType = Object.freeze({ carpenter: 79, bricklayer: 80, stoneMason: 81 });
@@ -91,11 +91,32 @@ function spawnCarpenter(state, guild, allowed) {
   return true;
 }
 
+/**
+ * Spawns one tomb artisan of an artisans' guild (native GuildSpawnArtisan): the guild keeps fewer artisans than its laborer
+ * share allows; the artisan is dispatched to a painting or lamp task of a tomb, or becomes a ghost in the dying state.
+ * @param {Object} state city state
+ * @param {Object} guild artisans' guild record
+ * @param {number} allowed walkers the guild allows
+ * @returns {boolean} true when an artisan was created
+ */
+function spawnArtisan(state, guild, allowed) {
+  if (allowed === 0 || (guild.assignedWalkerCount ?? 0) >= allowed) return false;
+  const walkerId = spawnAtRoad(state, guild, TombWorkerType.artisan, MASON_SPAWN_ACTION, true);
+  if (walkerId === 0) return false;
+  const walker = state.walkers[walkerId];
+  walker.roamLength = 0;
+  guild.assignedWalkerCount = (guild.assignedWalkerCount ?? 0) + 1;
+  guild.farmProgress = 0;
+  dispatchTombArtisan(state, guild, walker);
+  return true;
+}
+
 /** Walker type to the guild building type it belongs to (native Prelude of WalkerGenerationLive). */
 const GUILD_OF_WALKER = new Map([
   [MasonWalkerType.carpenter, BuildingType.CarpentersGuild],
   [MasonWalkerType.bricklayer, BuildingType.BricklayersGuild],
   [MasonWalkerType.stoneMason, BuildingType.StonemasonsGuild],
+  [TombWorkerType.artisan, BuildingType.ArtisansGuild],
 ]);
 /** Walkers of one guild above which the newest are sent away as ghosts (native Prelude limit of 4). */
 const GUILD_WALKER_LIMIT = 4;
@@ -137,7 +158,6 @@ function recountGuildWalkers(state) {
  */
 export function stepMonumentWork(state) {
   stepPyramidPreparation(state);
-  stepSeededWork(state);
   if (!state.grids?.terrain) return 0;
   recountGuildWalkers(state);
   let spawned = 0;
@@ -145,6 +165,10 @@ export function stepMonumentWork(state) {
   for (let id = 1; id < buildings.length; id++) {
     const guild = buildings[id];
     if (!guild || guild.state !== BuildingState.InUse) continue;
+    if (guild.buildingType === BuildingType.ArtisansGuild) {
+      if (spawnArtisan(state, guild, allowedGuildWalkers(state, guild, false))) spawned += 1;
+      continue;
+    }
     const type = GUILD_WALKERS.get(guild.buildingType);
     if (type === undefined) continue;
     const allowed = allowedGuildWalkers(state, guild, type === MasonWalkerType.carpenter);

@@ -2,12 +2,27 @@
  * Royal tomb part records: the contiguous building records of one placed tomb (small 167, medium 158, large 437,
  * grand 513 parts), one per part. Part 0 is the main part; each record stores its map tile, its size, its part index
  * in subtype, its chamber kind, the progress and remaining work of its stages, and the six neighbour offsets that the
- * stage advance opens (royalTombStage in royalTombProgress.js). Parts are placed as the native constructors do, with
- * the tomb's own part geometry; the geometry itself is not in the source, so the caller supplies the part footprints.
+ * stage advance opens (royalTombStage in royalTombProgress.js). Parts are placed as the native constructors do: the chamber
+ * kinds, neighbour offsets and stage work come from royalTombPartData.js (the stored defaults of the native tomb constructors),
+ * the footprints from the part tables of monumentPlacement.js. The first part starts at the first stage and takes workers.
+ * Not stored: the view, the closed image (a random ground variant per part) and the completed image of the native parts.
  */
 import { BuildingState } from "./cityState.js";
 import { ROYAL_TOMB_PART_COUNTS, RoyalTombStage, TOMB_CHAMBER_GROUND } from "./royalTombProgress.js";
 import { mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
+import { BuildingType } from "./buildMenu.js";
+import { ROYAL_TOMB_PART_DATA } from "./royalTombPartData.js";
+
+/** Part table name of each royal tomb type (royalTombPartData.js). */
+const TOMB_NAME = Object.freeze({
+  [BuildingType.SmallRoyalTomb]: "small",
+  [BuildingType.MediumRoyalTomb]: "medium",
+  [BuildingType.LargeRoyalTomb]: "large",
+  [BuildingType.GrandRoyalTomb]: "grand",
+});
+/** Neighbour offsets and remaining-work counts stored per part (native six neighbours and three stages). */
+const NEIGHBOURS_PER_PART = 6;
+const STAGES_PER_PART = 3;
 
 /** Neighbour offset of a part that opens no neighbour (native offsets are -1 when unused). */
 const NO_NEIGHBOUR = -1;
@@ -42,6 +57,7 @@ export function royalTombRecordIds(state, rootId, partCount) {
  * @returns {void}
  */
 export function writeRoyalTombRecords(state, buildingType, ids, parts, player) {
+  const data = ROYAL_TOMB_PART_DATA[TOMB_NAME[buildingType]];
   ids.forEach((id, k) => {
     const record = state.buildings[id];
     const part = parts[k];
@@ -57,10 +73,20 @@ export function writeRoyalTombRecords(state, buildingType, ids, parts, player) {
       gridOffset: mapTileGridIndex(tile.x, tile.y, state.gridStart),
       buildingType,
       subtype: k,
-      royalTombChamberKind: part.chamberKind ?? TOMB_CHAMBER_GROUND,
-      royalTombProgress: 0,
-      royalTombNeighbourOffsets: part.neighbours ?? Array(RoyalTombStage.neighbours).fill(NO_NEIGHBOUR),
-      royalTombRemainingWork: part.remainingWork ?? [0, 0, 0],
+      royalTombChamberKind: part.chamberKind ?? data?.kinds[k] ?? TOMB_CHAMBER_GROUND,
+      /* Native tomb construction: the first part starts at the first stage and may take workers (the flag
+       * tombCanTakeWorkers is the record word that complexProgressFlags names in other monuments); the others wait for a neighbour to open them. */
+      royalTombProgress: k === 0 ? 1 : 0,
+      tombCanTakeWorkers: k === 0 ? 1 : 0,
+      monumentStage: 0,
+      monumentWorkerId: 0,
+      royalTombStock: 0,
+      royalTombNeighbourOffsets: part.neighbours ?? (data
+        ? Array.from(data.neighbours.slice(k * NEIGHBOURS_PER_PART, (k + 1) * NEIGHBOURS_PER_PART))
+        : Array(RoyalTombStage.neighbours).fill(NO_NEIGHBOUR)),
+      royalTombRemainingWork: part.remainingWork ?? (data
+        ? Array.from(data.work.slice(k * STAGES_PER_PART, (k + 1) * STAGES_PER_PART))
+        : [0, 0, 0]),
       housePopulation: 0,
     });
   });

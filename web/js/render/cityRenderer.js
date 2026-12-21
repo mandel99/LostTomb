@@ -15,6 +15,7 @@ import { SG3_LAYER, footprintTiles } from "../assets/sg3.js";
 import { BUILDING_CAPACITY, BUILDING_RECORD_SIZE, BuildingField } from "../sim/cityState.js";
 import { BuildingType } from "../sim/buildMenu.js";
 import { buildingAnimationOffset } from "./buildingAnimationOffset.js";
+import { colourGlyph } from "../ui/gameFont.js";
 import { boatAnimationSprite, hasBoatAnimation } from "./boatAnimations.js";
 import { granarySprites, stockSprites, storageYardTopSprites, topSprites } from "./buildingDetails.js";
 
@@ -365,6 +366,15 @@ export class CityRenderer {
      * Called once per building, on its drawing tile only. Unset, nothing extra is drawn.
      */
     this.monumentDraw = null;
+    /**
+     * Optional hook `(renderer, gridOffset) => number` returning the tint (RGB565) of the building on a tile: the native
+     * demolition marker sets 63587 while the building is drawn (CityGround, CityTop). Zero draws the plain picture.
+     */
+    this.demolitionTint = null;
+    /** Optional hook `(renderer, building) => void` that draws the annex of an upgraded gatehouse (gatehouseAnnex.js). */
+    this.gatehouseAnnex = null;
+    /** Tint (RGB565) the draws of the current tile apply to their pictures (native ImageDraw tint word); 0 for none. */
+    this.tint = 0;
     /** Food list of the frame for the granary piles, read once per frame from animationSource.foods. */
     this.foodList = null;
     this.images = null;
@@ -778,7 +788,11 @@ export class CityRenderer {
         const overlayImage = this.overlayTile?.(this, index) ?? null;
         if (pass === PassKind.ground) {
           if (overlayImage !== null) this.#drawOverlayImage(index, sx, sy, SG3_LAYER.body, overlayImage);
-          else this.#drawGround(index, sx, sy, advance);
+          else {
+            this.tint = this.demolitionTint?.(this, index) ?? 0;
+            this.#drawGround(index, sx, sy, advance);
+            this.tint = 0;
+          }
         } else if (overlayImage !== null) {
           this.#drawOverlayImage(index, sx, sy, SG3_LAYER.top, overlayImage);
         } else {
@@ -787,8 +801,10 @@ export class CityRenderer {
             continue;
           }
           const lift = this.monumentLift?.(this, index) ?? 0;
+          this.tint = this.demolitionTint?.(this, index) ?? 0;
           this.#drawTile(index, sx, sy - lift, SG3_LAYER.top, this.images[index]);
           this.monumentDraw?.(this, index, sx - DIAMOND_LEFT, sy - DIAMOND_TOP - lift);
+          this.tint = 0;
         }
         if (pass === PassKind.top) this.overlayColumn?.(this, index);
       }
@@ -862,6 +878,19 @@ export class CityRenderer {
    * @returns {void}
    */
   #drawDetail(index, sx, sy) {
+    this.tint = this.demolitionTint?.(this, index) ?? 0;
+    this.#drawDetailBody(index, sx, sy);
+    this.tint = 0;
+  }
+
+  /**
+   * Body of #drawDetail, drawn with the tint of the tile's building.
+   * @param {number} index grid index of the tile
+   * @param {number} sx diamond centre x in backing-store pixels
+   * @param {number} sy diamond centre y in backing-store pixels
+   * @returns {void}
+   */
+  #drawDetailBody(index, sx, sy) {
     const buildingId = this.buildingIds[index];
     const source = this.animationSource;
     const building = buildingId > 0 ? source?.buildings?.[buildingId] : null;
@@ -872,6 +901,8 @@ export class CityRenderer {
       return;
     }
     if (building) {
+      // CityTop DrawDetail: an upgraded gatehouse without animation draws its annex at the tile with the draw bit.
+      if (type === BuildingType.GatehouseUp && !animated && (this.edges[index] & DRAW_TILE_FLAG) !== 0) this.gatehouseAnnex?.(this, building);
       if (type === BuildingType.Granary || type === BuildingType.GranaryUp) {
         this.foodList ??= source?.foods?.() ?? [];
         this.#drawDetailSprites(granarySprites(building, this.foodList), sx, sy);
@@ -1238,13 +1269,29 @@ export class CityRenderer {
   }
 
   /**
+   * Decodes one layer of an image with the tint word applied: the mask blit keeps each channel's bits that the tint
+   * holds (native ImageBlitCompressedMask), as the placement ghost does.
+   * @param {{library: string, imageIndex: number}} location library and image index
+   * @param {string} layer one of SG3_LAYER
+   * @param {number} tint tint colour in RGB565
+   * @returns {Promise<ImageBitmap | null>} the tinted bitmap, or null when the layer is empty
+   */
+  async #tintedBitmap(location, layer, tint) {
+    const image = await this.sprites.decode(location.library, location.imageIndex, layer);
+    if (!image) return null;
+    const tinted = colourGlyph(image, tint, false);
+    return createImageBitmap(new ImageData(tinted.data, tinted.width, tinted.height));
+  }
+
+  /**
    * Returns the decoded bitmap of one layer of a runtime image id, starting its decode when first needed.
    * @param {number} imageId runtime image id from the images grid
    * @param {string} layer one of SG3_LAYER
    * @returns {ImageBitmap | null} the bitmap, or null while loading or when the layer is empty or missing
    */
   #bitmap(imageId, layer) {
-    const key = `${imageId}:${layer}`;
+    const tint = this.tint;
+    const key = tint === 0 ? `${imageId}:${layer}` : `${imageId}:${layer}:${tint}`;
     const entry = this.bitmaps.get(key);
     if (entry) return entry.state === ImageState.ready ? entry.bitmap : null;
     const location = locateRuntimeImage(this.runtimeImages, imageId);
@@ -1254,7 +1301,10 @@ export class CityRenderer {
     }
     const record = { state: ImageState.loading, bitmap: null };
     this.bitmaps.set(key, record);
-    this.sprites.bitmap(location.library, location.imageIndex, layer).then(
+    const decoded = tint === 0
+      ? this.sprites.bitmap(location.library, location.imageIndex, layer)
+      : this.#tintedBitmap(location, layer, tint);
+    decoded.then(
       (bitmap) => {
         if (!bitmap) {
           record.state = ImageState.failed;

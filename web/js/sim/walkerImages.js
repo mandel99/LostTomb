@@ -66,6 +66,7 @@ export const BuilderImageGroup = Object.freeze({
   carpenter: Object.freeze({ walk: 180, corpse: 181, work: 182 }),
   bricklayer: Object.freeze({ walk: 144, corpse: 145, work: 146, carry: 147 }),
   stonemason: Object.freeze({ walk: 185, corpse: 186, work: 187, carry: 190 }),
+  tombArtisan: Object.freeze({ walk: 694, corpse: 695, work: 697 }),
 });
 
 /** Sled puller image groups (native SledPullerLive: pullImage is the laborer haul group, walkImage the puller walk group).

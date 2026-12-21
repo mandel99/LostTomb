@@ -68,15 +68,14 @@ export const SENATE_LABELS = Object.freeze([135, 136, 137, 138, 139, 142]);
 export const SENATE_PERCENT_ROWS = Object.freeze([true, false, false, false, false, true]);
 
 /**
- * Converts an RGB565 colour to CSS (each channel expanded to eight bits like the colour tint of the glyphs).
+ * Converts an RGB565 colour to CSS as the display shows it (each channel scaled to 255 and truncated; the reference
+ * screenshots show the panel fill as 189, 113, 65).
  * @param {number} value colour in RGB565
  * @returns {string} CSS rgb colour
  */
 export function rgb565Css(value) {
-  const red = value >> 11;
-  const green = (value >> 5) & 63;
-  const blue = value & 31;
-  return `rgb(${(red << 3) | (red >> 2)}, ${(green << 2) | (green >> 4)}, ${(blue << 3) | (blue >> 2)})`;
+  const channel = (part, maximum) => Math.trunc((part * 255) / maximum);
+  return `rgb(${channel(value >> 11, 31)}, ${channel((value >> 5) & 63, 63)}, ${channel(value & 31, 31)})`;
 }
 
 /**

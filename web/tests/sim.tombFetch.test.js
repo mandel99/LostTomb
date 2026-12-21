@@ -74,14 +74,14 @@ test("a tomb laborer is sent to the yard holding Lamps and the tomb is marked bu
   assert.equal(walker.targetBuildingId, TOMB);
   assert.equal(walker.destinationX, 6);
   assert.equal(walker.destinationY, 7);
-  assert.equal(state.buildings[TOMB].royalTombFetchPending, 1);
+  assert.deepEqual(state.tombFetchBusy.includes(1), true);
 });
 
-test("no tomb fetch when the yard is empty or the tomb already has a fetch on its way", () => {
+test("no tomb fetch when the yard is empty or its tomb kind already has a fetch on its way", () => {
   const empty = tombCity(0);
   assert.equal(findTombFetchWork(empty, laborer()), false);
   const busy = tombCity(400);
-  busy.buildings[TOMB].royalTombFetchPending = 1;
+  busy.tombFetchBusy = [1, 1, 1, 1];
   assert.equal(findTombFetchWork(busy, laborer()), false);
 });
 

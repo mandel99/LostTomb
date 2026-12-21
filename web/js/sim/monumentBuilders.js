@@ -22,6 +22,11 @@ import { mausoleumFindWork, mausoleumWork } from "./mausoleumWorkers.js";
 import { sphinxFindWork, sphinxWalkerWorkTick } from "./sphinxWork.js";
 import { obeliskFindWork, obeliskWalkerWorkTick } from "./obeliskWork.js";
 import { sunTempleFindWork, sunTempleWork } from "./sunTempleWorkers.js";
+import { royalTombFindWork, royalTombWork } from "./royalTombWorkers.js";
+import { isRoyalTombType } from "./royalTombProgress.js";
+import { libraryFindWork, caesareumFindWork, lighthouseFindWork } from "./monumentMaterialChecks.js";
+import { libraryWork, caesareumWork, lighthouseWork } from "./monumentStageWork.js";
+import { abuSimbelFindWork, abuSimbelWork } from "./abuSimbelWorkers.js";
 import { BuildingType } from "./buildMenu.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { routeTick, roamTick, WalkerDirection } from "./walkers.js";
@@ -195,14 +200,14 @@ export function assignPyramidWorker(state, walker, mode) {
 }
 
 /**
- * The job finder of the stone mason (native LaborerFindPriorityJob): the pyramid first (mode 1, none for a mastaba).
+ * The job finder of the stone mason (native LaborerFindPriorityJob): the pyramid first (mode 1; a mastaba is served too, its parts have no ramp slots).
  * The finders of the other monument kinds belong to the walkers of those monuments in this port.
  * @param {Object} state city state
  * @param {Object} walker stone mason record
  * @returns {number} the claimed part id, or 0
  */
 export function findStonemasonJob(state, walker) {
-  const pyramid = (state.pyramidStyle ?? 0) === PyramidStyle.mastaba ? 0 : assignPyramidWorker(state, walker, 1);
+  const pyramid = assignPyramidWorker(state, walker, 1);
   if (pyramid !== 0) return pyramid;
   const sphinx = sphinxFindWork(state, walker);
   if (sphinx !== 0) return sphinx;
@@ -211,6 +216,16 @@ export function findStonemasonJob(state, walker) {
   /* Native LaborerFindPriorityJob order: pyramid, sphinx, obelisk, sun temple, library, Abu Simbel, lighthouse, tombs, caesareum, mausoleum. */
   const sunTemple = sunTempleFindWork(state, walker);
   if (sunTemple !== 0) return sunTemple;
+  const library = libraryFindWork(state, walker);
+  if (library !== 0) return library;
+  const abuSimbel = abuSimbelFindWork(state, walker);
+  if (abuSimbel !== 0) return abuSimbel;
+  const lighthouse = lighthouseFindWork(state, walker);
+  if (lighthouse !== 0) return lighthouse;
+  const tomb = royalTombFindWork(state, walker);
+  if (tomb !== 0) return tomb;
+  const caesareum = caesareumFindWork(state, walker);
+  if (caesareum !== 0) return caesareum;
   return mausoleumFindWork(state, walker);
 }
 
@@ -228,8 +243,16 @@ export function findCarpenterJob(state, walker) {
   const obelisk = obeliskFindWork(state, walker);
   if (obelisk !== 0) return obelisk;
   /* Native LaborerFindMonumentJob order: ramp, sphinx, obelisk, caesareum, lighthouse, sun temple, library, Abu Simbel, mausoleum. */
+  const caesareum = caesareumFindWork(state, walker);
+  if (caesareum !== 0) return caesareum;
+  const lighthouse = lighthouseFindWork(state, walker);
+  if (lighthouse !== 0) return lighthouse;
   const sunTemple = sunTempleFindWork(state, walker);
   if (sunTemple !== 0) return sunTemple;
+  const library = libraryFindWork(state, walker);
+  if (library !== 0) return library;
+  const abuSimbel = abuSimbelFindWork(state, walker);
+  if (abuSimbel !== 0) return abuSimbel;
   return mausoleumFindWork(state, walker);
 }
 
@@ -513,6 +536,15 @@ function isSphinxOrObelisk(type) {
 }
 
 /**
+ * Tells whether a building type is the library, the Caesareum or the lighthouse, whose stone masons wait for a load.
+ * @param {number | undefined} type building type
+ * @returns {boolean} true for the three monuments
+ */
+function isWaitingComplexType(type) {
+  return type === BuildingType.AlexandriaLibrary || type === BuildingType.Caesareum || type === BuildingType.Lighthouse;
+}
+
+/**
  * The stone mason's walk to the monument (native StonemasonGoToSite). Other monument kinds than the pyramid are not served
  * here, so a mason that reaches one goes home.
  * @param {Object} state city state
@@ -536,8 +568,13 @@ function stonemasonGoToSite(state, walker) {
         /* Native StonemasonArrivalState: the main part works at once, every other part waits for the load. */
         walker.actionState = state.buildings[tile].subtype !== 0 ? StonemasonAction.waiting : StonemasonAction.working;
         walker.waitTicks = 0;
-      } else if (isSphinxOrObelisk(state.buildings[tile].buildingType)) {
+      } else if (isSphinxOrObelisk(state.buildings[tile].buildingType) || state.buildings[tile].buildingType === BuildingType.AbuSimbel
+        || isRoyalTombType(state.buildings[tile].buildingType)) {
         walker.actionState = StonemasonAction.working;
+        walker.waitTicks = 0;
+      } else if (isWaitingComplexType(state.buildings[tile].buildingType)) {
+        /* Native StonemasonArrivalState: the library, Caesareum and lighthouse masons wait for a load. */
+        walker.actionState = StonemasonAction.waiting;
         walker.waitTicks = 0;
       } else {
         walker.actionState = StonemasonAction.goingHome;
@@ -559,7 +596,9 @@ function stonemasonGoToSite(state, walker) {
       walker.waitTicks = 0;
       return;
     }
-    walker.actionState = StonemasonAction.roaming;
+    /* Native StonemasonGoToSite: a lost mason of the library, Abu Simbel, Caesareum or lighthouse keeps its action. */
+    const siteType = state.buildings[walker.entertainmentBuildingId]?.buildingType;
+    if (!isWaitingComplexType(siteType) && siteType !== BuildingType.AbuSimbel) walker.actionState = StonemasonAction.roaming;
     walker.waitTicks = 0;
   }
 }
@@ -587,6 +626,10 @@ function stonemasonWait(state, walker) {
   }
   if (site && (site.buildingType === BuildingType.Mausoleum || site.buildingType === BuildingType.SunTemple)) {
     if (walker.id !== site.monumentWorkerId) walker.actionState = StonemasonAction.goingHome;
+    return;
+  }
+  if (site && isWaitingComplexType(site.buildingType)) {
+    if (walker.id !== state.buildings[tile - site.subtype].monumentWorkerId) walker.actionState = StonemasonAction.goingHome;
     return;
   }
   walker.actionState = StonemasonAction.roaming;
@@ -631,6 +674,26 @@ function stonemasonWork(state, walker, home) {
   }
   if (site.buildingType === BuildingType.SunTemple) {
     sunTempleWork(state, tile, walker, StonemasonAction.goingHome);
+    return false;
+  }
+  if (isRoyalTombType(site.buildingType)) {
+    royalTombWork(state, tile, walker, StonemasonAction.goingHome);
+    return false;
+  }
+  if (site.buildingType === BuildingType.Caesareum) {
+    caesareumWork(state, tile, walker, StonemasonAction.goingHome);
+    return false;
+  }
+  if (site.buildingType === BuildingType.Lighthouse) {
+    lighthouseWork(state, tile, walker, StonemasonAction.goingHome);
+    return false;
+  }
+  if (site.buildingType === BuildingType.AlexandriaLibrary) {
+    libraryWork(state, tile, walker, StonemasonAction.goingHome);
+    return false;
+  }
+  if (site.buildingType === BuildingType.AbuSimbel) {
+    abuSimbelWork(state, tile, walker, StonemasonAction.goingHome);
     return false;
   }
   walker.actionState = StonemasonAction.goingHome;
@@ -861,6 +924,9 @@ function carpenterLookForJob(state, walker, home) {
   if (state.grids) roamTick(walker, state.grids, false);
 }
 
+/** Searches for more Abu Simbel work a carpenter makes before it goes home (native AbuSimbelRetries). */
+const ABU_SIMBEL_RETRIES = 4;
+
 /**
  * The carpenter's walk to the monument (native CarpenterGoToSite). A tile that is not a pyramid sends it home.
  * @param {Object} state city state
@@ -871,7 +937,7 @@ function carpenterGoToSite(state, walker) {
   const tile = state.grids.buildingIds[walker.destinationGridOffset];
   walker.isGhost = 0;
   const walkSite = tile !== 0 && (state.buildings[tile].buildingType === BuildingType.Mausoleum
-    || state.buildings[tile].buildingType === BuildingType.SunTemple);
+    || state.buildings[tile].buildingType === BuildingType.SunTemple || isWaitingComplexType(state.buildings[tile].buildingType));
   walker.terrainUsage = walkSite ? 7 : 3;
   moveToDestination(state, walker);
   if (walker.direction === WalkerDirection.arrived) {
@@ -879,7 +945,8 @@ function carpenterGoToSite(state, walker) {
       walker.actionState = CarpenterAction.onRamp;
       resetMonumentTravel(state, walker);
     } else if (tile && (state.buildings[tile].buildingType === BuildingType.Mausoleum
-      || state.buildings[tile].buildingType === BuildingType.SunTemple)) {
+      || state.buildings[tile].buildingType === BuildingType.SunTemple || isWaitingComplexType(state.buildings[tile].buildingType)
+      || state.buildings[tile].buildingType === BuildingType.AbuSimbel)) {
       walker.actionState = CarpenterAction.working;
       walker.waitTicks = 0;
     } else if (tile && isSphinxOrObelisk(state.buildings[tile].buildingType)) {
@@ -924,6 +991,29 @@ function carpenterWork(state, walker, home) {
   }
   if (state.buildings[tile].buildingType === BuildingType.SunTemple) {
     sunTempleWork(state, tile, walker, CarpenterAction.headingHome);
+    return;
+  }
+  if (state.buildings[tile].buildingType === BuildingType.Caesareum) {
+    caesareumWork(state, tile, walker, CarpenterAction.headingHome);
+    return;
+  }
+  if (state.buildings[tile].buildingType === BuildingType.Lighthouse) {
+    lighthouseWork(state, tile, walker, CarpenterAction.headingHome);
+    return;
+  }
+  if (state.buildings[tile].buildingType === BuildingType.AlexandriaLibrary) {
+    libraryWork(state, tile, walker, CarpenterAction.headingHome);
+    return;
+  }
+  if (state.buildings[tile].buildingType === BuildingType.AbuSimbel) {
+    abuSimbelWork(state, tile, walker, CarpenterAction.headingHome);
+    if (walker.actionState !== CarpenterAction.headingHome) return;
+    walker.retryCount = (walker.retryCount ?? 0) + 1;
+    if (walker.retryCount >= ABU_SIMBEL_RETRIES) {
+      walker.retryCount = 0;
+      return;
+    }
+    abuSimbelFindWork(state, walker, 1);
     return;
   }
   if (state.buildings[tile].buildingType === BuildingType.Sphinx) {

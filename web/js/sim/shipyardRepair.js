@@ -7,13 +7,17 @@
  * The order of a shipyard is the boatOrder field, which shares the native record slot with boatWalkerId (a shipyard has
  * no boat walker): the order kind in the top four bits (ORDER_BUILD for a new boat, ORDER_REPAIR for a repair) and the
  * walker id of the ship below them.
- * Not ported: the boat building branch (ShipwrightBoatNeeded, ShipwrightBoatDestination and the new boat spawn), which
- * the shipyard also runs from this function. An order of the build kind is left untouched, as no web code creates one.
+ * The boat building branch (boat demand, wharf choice, launch and boat initialisation) is in this file and
+ * shipwrightBoats.js.
  * The free repair of the cheat mode (native freeBoats) reads state.cheatAllowAll, which no web code sets.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
-import { laborShare, roadAccessChecked } from "./walkerSpawn.js";
+import { laborShare, roadAccessChecked, createWalkerRecord } from "./walkerSpawn.js";
+import { waterTileNextTo } from "./ferryLanding.js";
+import {
+  BoatType, shipwrightBoatNeeded, shipwrightBoatDestination, boatInitTransport, boatInitCombat,
+} from "./shipwrightBoats.js";
 
 /** Order kinds in the top four bits of the order. */
 const ORDER_BUILD = 4096;
@@ -25,6 +29,10 @@ const FULL_SHARE = 100;
 const THREE_QUARTERS = 75;
 const HALF_SHARE = 50;
 const QUARTER_SHARE = 25;
+/** Stored goods one transport ship or warship costs (native 100). */
+const BOAT_GOODS = 100;
+/** Build progress at which a boat is launched (native 160). */
+const BUILD_THRESHOLD = 160;
 /** Road access limit of the shipyard (native HasRoadAccess limit 50). */
 const ROAD_LIMIT = 50;
 /** Action state of a repaired ship: it waits at its wharf or building (WalkerMotionIds.h waiting, 8). */
@@ -59,36 +67,51 @@ export function repairRate(share) {
 }
 
 /**
- * Runs the repair branch of one shipyard for one day (native SpawnFromShipwright): an idle shipyard with road access takes
- * the next ship of its queue; a shipyard with a repair order heals that ship, using one unit of the stored goods per day
- * unless the cheat mode is on, and releases the ship when it is whole.
- * @param {Object} state city state with walkers, shipQueues and laborConfig
+ * Runs one shipyard for one day (native SpawnFromShipwright): an idle shipyard takes the next ship of its queue as a
+ * repair order, or else the boat the city needs as a build order (transports and warships need 100 stored goods). A build
+ * order accumulates progress by the staffing rate and then launches the boat to a wharf without one; a repair order heals
+ * the ship by the staffing rate each day, using one unit of the stored goods unless the cheat mode is on, and releases the
+ * ship when it is whole.
+ * @param {Object} state city state with walkers, buildings, grids, shipQueues and laborConfig
  * @param {Object} shipwright shipyard building record (boatWalkerId holds its order)
  * @returns {void}
  */
 export function serveShipQueue(state, shipwright) {
   if ((shipwright.housesCovered ?? 0) <= 0) shipwright.problemFlag = PROBLEM_NO_COVERAGE;
-  if (!roadAccessChecked(state, shipwright, ROAD_LIMIT)) return;
+  const road = roadAccessChecked(state, shipwright, ROAD_LIMIT);
+  if (!road) return;
   const order = (shipwright.boatWalkerId ?? 0) & 65535;
   const kind = order & ORDER_KIND_MASK;
+  const free = Boolean(state.cheatAllowAll);
   if (!kind) {
     const shipId = popShipOrder(state, shipwright);
-    if (shipId) shipwright.boatWalkerId = (shipId | ORDER_REPAIR) << 16 >> 16;
+    if (shipId) {
+      shipwright.boatWalkerId = (shipId | ORDER_REPAIR) << 16 >> 16;
+      return;
+    }
+    const needed = shipwrightBoatNeeded(state);
+    if (needed !== null && ((needed !== BoatType.Transport && needed !== BoatType.Warship) || shipwright.storedAmount >= BOAT_GOODS)) {
+      shipwright.boatWalkerId = (needed | ORDER_BUILD) << 16 >> 16;
+    }
     return;
   }
   if (kind !== ORDER_BUILD && kind !== ORDER_REPAIR) {
     shipwright.boatWalkerId = 0;
     return;
   }
-  if (kind === ORDER_BUILD) return;
-  const ship = state.walkers[order & ORDER_ID_MASK];
+  const rate = repairRate(laborShare(state, shipwright));
+  const type = order & ORDER_ID_MASK;
+  if (kind === ORDER_BUILD) {
+    buildBoat(state, shipwright, road, type, rate, free);
+    return;
+  }
+  const ship = state.walkers[type];
   if (!ship || ship.state === WalkerState.Dead) {
     shipwright.boatWalkerId = 0;
     return;
   }
-  const free = Boolean(state.cheatAllowAll);
   if (shipwright.storedAmount < 1 && !free) return;
-  const hitPoints = (ship.hitPoints + repairRate(laborShare(state, shipwright))) | 0;
+  const hitPoints = (ship.hitPoints + rate) | 0;
   ship.hitPoints = hitPoints;
   if (!free) shipwright.storedAmount = (shipwright.storedAmount - 1) << 16 >> 16;
   if (hitPoints >= ship.maximumHitPoints) {
@@ -96,6 +119,57 @@ export function serveShipQueue(state, shipwright) {
     shipwright.boatWalkerId = 0;
     ship.actionState = WAITING_ACTION;
   }
+}
+
+/**
+ * The build order branch of the shipyard spawn (native SpawnFromShipwright, order kind 4096): without a wharf for the
+ * boat the order is dropped; progress grows by the staffing rate (none for a transport or warship without stored goods
+ * and without free boats; the order is dropped when a fishing boat is what the city needs) and at the threshold the boat
+ * is created at the road access of the shipyard, if the shipyard has water beside it.
+ * @param {Object} state city state
+ * @param {Object} shipwright shipyard record
+ * @param {{x: number, y: number}} road road tile of the shipyard (native road access result)
+ * @param {number} type boat walker type of the order
+ * @param {number} rate progress per day by staffing
+ * @param {boolean} free whether boats cost nothing (cheat mode)
+ * @returns {void}
+ */
+function buildBoat(state, shipwright, road, type, rate, free) {
+  const destination = shipwrightBoatDestination(state, type);
+  if (!destination) {
+    shipwright.boatWalkerId = 0;
+    shipwright.farmProgress = 0;
+    return;
+  }
+  let progressRate = rate;
+  if (shipwright.storedAmount < BOAT_GOODS && !free && type !== BoatType.Fishing) {
+    progressRate = 0;
+    if (shipwrightBoatNeeded(state) === BoatType.Fishing) {
+      shipwright.boatWalkerId = 0;
+      shipwright.farmProgress = 0;
+    }
+  }
+  shipwright.farmProgress = ((shipwright.farmProgress ?? 0) + progressRate) << 16 >> 16;
+  if (shipwright.farmProgress < BUILD_THRESHOLD) return;
+  shipwright.farmProgress = 0;
+  if (!waterTileNextTo(state.grids, shipwright.x, shipwright.y, shipwright.size)) return;
+  const walkerId = createWalkerRecord(state, { type, x: road.x, y: road.y, direction: 0, owner: shipwright.player ?? 0, maxRoamLength: 0 });
+  if (!walkerId) return;
+  const boat = state.walkers[walkerId];
+  boat.actionState = WAITING_ACTION;
+  if (type === BoatType.Fishing) {
+    const maximum = state.walkerTypes?.[BoatType.Fishing]?.maximumDamage ?? 0;
+    boat.unusedCombatCell = 0;
+    boat.hitPoints = maximum;
+    boat.maximumHitPoints = maximum;
+  } else {
+    shipwright.storedAmount = (shipwright.storedAmount - BOAT_GOODS) << 16 >> 16;
+    if (type === BoatType.Transport) boatInitTransport(state, walkerId);
+    else boatInitCombat(state, walkerId);
+  }
+  boat.buildingId = destination;
+  state.buildings[destination].shipwrightBoatId = walkerId;
+  shipwright.boatWalkerId = 0;
 }
 
 /**

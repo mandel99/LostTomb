@@ -33,6 +33,8 @@ export const Advisor = Object.freeze({
 
 /** Help message by advisor id (native advisorHelpTopics, one entry per advisor id). */
 const ADVISOR_HELP_TOPICS = Object.freeze([0, 20, 21, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 373]);
+/** Image focus ids the hover tooltips read (WindowsAdvisors.c: the tabs from 10, the help button 25). */
+const TipImage = Object.freeze({ FirstTab: 10, Help: 25 });
 /** Help button of the frame: image tag and offset of the question mark, placement (matched to the reference screenshots; the native record says 11) and size in pixels. */
 const HELP_BUTTON = Object.freeze({ tag: 403, offset: 0, x: 9, width: 27, height: 27 });
 /** Pixels between the bottom of the outer panel and the top of the help button (native panelHeight - 2 blocks, less the button record's y of seven). */
@@ -61,6 +63,7 @@ async function helpButton(context, data, advisor, panelHeight) {
   if (topic === undefined || advisor === Advisor.None) return null;
   const node = await imageButton(context, { tag: HELP_BUTTON.tag, offset: HELP_BUTTON.offset }, "Help",
     () => openMessageType(context, data.state ?? {}, topic));
+  node.dataset.tipImage = String(TipImage.Help);
   return place(node, HELP_BUTTON.x, panelHeight - HELP_BOTTOM_GAP, HELP_BUTTON.width, HELP_BUTTON.height);
 }
 
@@ -182,11 +185,12 @@ export async function openAdvisors(context, data, advisor) {
         : !last && !advisorAvailable(menuFlags, tab[5]) ? TabState.Disabled : TabState.Normal;
       return tabButton(context, tab, state, pick);
     }));
+    tabs.forEach((tab, index) => { tab.dataset.tipImage = String(TipImage.FirstTab + index); });
     const page = ADVISOR_PAGES[current];
     const pageNodes = page ? (await Promise.all([await page(context, data)].flat(Infinity))).flat(Infinity) : [];
     const help = await helpButton(context, data, current, pagePanelHeight(pageNodes));
     nodes = [
-      place(el("img", { alt: "", class: "advisor-sprite", src: background ?? "" }),
+      place(el("img", { alt: "", class: "advisor-sprite", src: background ?? "", "data-tip-advisor": current }),
         -(SCREEN_WIDTH - AREA_WIDTH) / 2, -(SCREEN_HEIGHT - AREA_HEIGHT) / 2),
       place(el("img", { alt: "", class: "advisor-sprite", src: tabBar ?? "" }), 0, TAB_BAR_Y),
       ...tabs,

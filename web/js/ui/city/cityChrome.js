@@ -70,6 +70,8 @@ export const GAME_MENUS = Object.freeze([
 /** Text group of the sidebar tooltips and the first entry of each button row (ImageTooltip calls). */
 const TOOLTIP_GROUP = 68;
 const Tooltip = Object.freeze({ Extra: 10, Build: 20, Top: 41 });
+/** First image focus id of each button row (ImageTooltip calls in CityIngameDispatch.c); the hover rules map it to the text entry. */
+const TipImage = Object.freeze({ Extra: 10, Build: 30, Top: 50 });
 
 /** Build-category buttons (initialExpandedBuild): x, y, width, height, picture offset and category. */
 const BUILD_BUTTONS = Object.freeze([
@@ -174,12 +176,13 @@ function compassPart(node, clientX) {
 /**
  * Creates a sprite button: the group's picture at `offset`, the next one while the pointer is over it or
  * pressed, and the disabled picture while `disabled` is set. Its `element.setEnabled(on)` switches that.
+ * `tipImage` is the image focus id the hover tooltip rules read (data-tip-image).
  */
-async function spriteButton(context, group, offset, label, onPress) {
+async function spriteButton(context, group, offset, label, onPress, tipImage) {
   const urls = await Promise.all([0, ButtonState.Focused, ButtonState.Activated, ButtonState.Disabled]
     .map((state) => tagImageUrl(context, group, offset + state)));
   const picture = el("img", { alt: "", draggable: "false" });
-  const node = el("button", { type: "button", class: "sprite-button", "aria-label": label ?? "" }, picture);
+  const node = el("button", { type: "button", class: "sprite-button", "aria-label": label ?? "", "data-tip-image": tipImage }, picture);
   let state = 0;
   const show = () => (picture.src = urls[node.disabled ? ButtonState.Disabled : state] ?? urls[0] ?? "");
   node.addEventListener("pointerenter", () => ((state = ButtonState.Focused), show()));
@@ -257,8 +260,9 @@ export async function buildCityChrome(root, context, map, city) {
     openMenu?.title.removeAttribute("aria-expanded");
     openMenu = null;
   };
-  GAME_MENUS.forEach((menu) => {
-    const title = el("button", { type: "button", class: "city-menu-title", "data-font": "Black", "aria-haspopup": "menu" }, texts.get(menu.group, 0));
+  GAME_MENUS.forEach((menu, menuIndex) => {
+    // data-tip-menu is the menu bar header focus the hover rules read (1 to 4).
+    const title = el("button", { type: "button", class: "city-menu-title", "data-font": "Black", "aria-haspopup": "menu", "data-tip-menu": menuIndex + 1 }, texts.get(menu.group, 0));
     title.addEventListener("click", (event) => {
       event.stopPropagation();
       const wasOpen = openMenu?.title === title;
@@ -280,8 +284,10 @@ export async function buildCityChrome(root, context, map, city) {
   const funds = el("span", { "data-font": "Black" });
   const population = el("span", { "data-font": "Black" });
   const date = el("span", { "data-font": "Black" });
+  /** Number of the top-bar figure (funds 1, population 2, date 3), the focus the hover rules read. */
+  let statIndex = 0;
   const stat = (label, value, right, gap) => {
-    const node = el("span", { class: "city-stat" }, el("span", { "data-font": "Black" }, label), value);
+    const node = el("span", { class: "city-stat", "data-tip-top-info": ++statIndex }, el("span", { "data-font": "Black" }, label), value);
     node.style.setProperty("--right", right);
     node.style.setProperty("--gap", gap);
     return node;
@@ -310,22 +316,22 @@ export async function buildCityChrome(root, context, map, city) {
     sprite(context, ImageGroup.Sidebar, SidebarPicture.Expanded, 0, SIDEBAR_TOP),
     sprite(context, ImageGroup.Sidebar, SidebarPicture.Extension, 0, SIDEBAR_TOP + SIDEBAR_HEIGHT),
     ...EXTRA_BUTTONS.map(async ([action, x, y, w, h, group, offset], index) =>
-      place(await spriteButton(context, group, offset, tooltip(Tooltip.Extra + index), () => city.run(action)), x, SIDEBAR_TOP + y, w, h)),
+      place(await spriteButton(context, group, offset, tooltip(Tooltip.Extra + index), () => city.run(action), TipImage.Extra + index), x, SIDEBAR_TOP + y, w, h)),
     ...TOP_BUTTONS.map(async ([action, x, y, w, h, group, offset], index) =>
-      place(await spriteButton(context, group, offset, tooltip(Tooltip.Top + index), () => city.run(action)), x, SIDEBAR_TOP + y, w, h)),
+      place(await spriteButton(context, group, offset, tooltip(Tooltip.Top + index), () => city.run(action), TipImage.Top + index), x, SIDEBAR_TOP + y, w, h)),
     ...BUILD_BUTTONS.map(async ([x, y, w, h, offset, category], index) => {
-      const node = await spriteButton(context, ImageGroup.BuildButtons, offset, tooltip(Tooltip.Build + index), () => city.run("buildMenu", category));
+      const node = await spriteButton(context, ImageGroup.BuildButtons, offset, tooltip(Tooltip.Build + index), () => city.run("buildMenu", category), TipImage.Build + index);
       node.dataset.category = category;
       return place(node, x, SIDEBAR_TOP + y, w, h);
     }),
     ...COMMAND_BUTTONS.map(async ([action, x, y, w, h, offset], index) => {
-      const node = await spriteButton(context, ImageGroup.BuildButtons, offset, tooltip(Tooltip.Build + BUILD_BUTTONS.length + index), () => city.run(action));
+      const node = await spriteButton(context, ImageGroup.BuildButtons, offset, tooltip(Tooltip.Build + BUILD_BUTTONS.length + index), () => city.run(action), TipImage.Build + BUILD_BUTTONS.length + index);
       node.dataset.action = action;
       return place(node, x, SIDEBAR_TOP + y, w, h);
     }),
   ]);
   const caption = place(el("span", { class: "centred", "data-font": "Black" }, texts.get(...CAPTION.text)), CAPTION.x, CAPTION.y, CAPTION.width);
-  const minimap = place(el("canvas", { class: "city-minimap", width: MINIMAP.width, height: MINIMAP.height }), MINIMAP.x, MINIMAP.y, MINIMAP.width, MINIMAP.height);
+  const minimap = place(el("canvas", { class: "city-minimap", "data-tip-navigation": 1, width: MINIMAP.width, height: MINIMAP.height }), MINIMAP.x, MINIMAP.y, MINIMAP.width, MINIMAP.height);
   const hintBar = el("div", { class: "city-hint", hidden: true });
   hintBar.style.left = `calc(${HINT.x} * var(--px) * 1px)`;
   hintBar.style.top = `calc(${HINT.y} * var(--px) * 1px)`;

@@ -42,6 +42,12 @@ import { LaborerImageGroup, walkerImageFacing } from "./walkerImages.js";
 import { deliverStone, monumentIsReady } from "./monuments.js";
 import { mausoleumAccessTile, mausoleumCheckWork, mausoleumFindWork, mausoleumWork, mausoleumWorkerActive } from "./mausoleumWorkers.js";
 import { sunTempleCheckWork, sunTempleFindWork, sunTempleWork, sunTempleWorkerActive } from "./sunTempleWorkers.js";
+import { royalTombSizeIndex, royalTombWorkerActive } from "./royalTombWorkers.js";
+import {
+  caesareumCheckWork, caesareumWorkerActive, libraryCheckWork, libraryFindWork, libraryWorkerActive, lighthouseCheckWork,
+  lighthouseWorkerActive,
+} from "./monumentMaterialChecks.js";
+import { handCountedBlock, libraryWork } from "./monumentStageWork.js";
 import {
   deliverTombGoods, findTombGoodsSource, isRoyalTombType, tombWantsGoods, TOMB_LOAD_AMOUNT,
 } from "./royalTombProgress.js";
@@ -164,6 +170,16 @@ const RETURN_TO_WORK = Object.freeze(new Map([
   [LaborerAction.returningToMausoleum, LaborerAction.workingMausoleum],
   [LaborerAction.returningToLibrary, LaborerAction.workingLibrary],
 ]));
+/** Work checks of the monuments with counted hauls, by building type (native WorkCheck table of the laborer). */
+const COMPLEX_CHECKS = new Map([
+  [BuildingType.Caesareum, caesareumCheckWork], [BuildingType.Lighthouse, lighthouseCheckWork],
+  [BuildingType.AlexandriaLibrary, libraryCheckWork],
+]);
+/** Haul action of each monument with counted hauls, by building type (native LaborerAtStorage switch). */
+const COMPLEX_HAUL_ACTIONS = new Map([
+  [BuildingType.Caesareum, LaborerAction.haulingToCaesareum], [BuildingType.Lighthouse, LaborerAction.haulingToLighthouse],
+  [BuildingType.AlexandriaLibrary, LaborerAction.haulingToLibrary],
+]);
 /** Haul actions that deliver one load on arrival (native HandBlockToMason and the counted variants). */
 const HAUL_ACTIONS = Object.freeze(new Set([
   LaborerAction.haulingToPyramid, LaborerAction.haulingToSunTemple, LaborerAction.haulingToMausoleum,
@@ -229,8 +245,15 @@ export function haulActionFor(kind) {
  */
 function haulToSite(state, walker, hooks) {
   const direction = moveAlongRoute(state, walker);
+  const tomb = walker.actionState === LaborerAction.haulingToTomb;
   if (direction === WalkerDirection.arrived) {
     handBlockToSite(state, walker, hooks);
+    /* Native DeliverToTomb is followed by the death of the laborer. */
+    if (tomb) walker.state = WalkerState.Dead;
+  } else if (tomb && (direction === WalkerDirection.reroute || direction === WalkerDirection.lost)) {
+    if (direction === WalkerDirection.reroute) hooks.detachSlot?.(state, walker);
+    walker.state = WalkerState.Dead;
+    hooks.releaseSite?.(state, walker);
   } else if (direction === WalkerDirection.reroute) {
     hooks.detachSlot?.(state, walker);
     if (walker.actionState === LaborerAction.haulingToMausoleum) walker.roamLength = 0;
@@ -255,6 +278,13 @@ function handBlockToSite(state, walker, hooks) {
       mason.actionState = MASON_WORKING;
       mason.waitTicks = 0;
     }
+  } else if (walker.actionState === LaborerAction.haulingToLibrary || walker.actionState === LaborerAction.haulingToCaesareum
+    || walker.actionState === LaborerAction.haulingToLighthouse) {
+    /* Native HandCountedBlock: every mode-th load restarts a waiting mason. */
+    const kind = walker.actionState === LaborerAction.haulingToLibrary ? "library"
+      : walker.actionState === LaborerAction.haulingToCaesareum ? "caesareum" : "lighthouse";
+    handCountedBlock(state, walker, kind);
+    return;
   } else if (walker.actionState === LaborerAction.haulingToTomb) {
     hooks.deliverToTomb?.(state, walker);
   } else {
@@ -488,6 +518,16 @@ export function findLaborerWork(state, walker) {
       if (!sunTempleCheckWork(state, id, walker, true)) walker.state = WalkerState.Dead;
     });
   }
+  /* Native CollectMonuments, Caesareum, lighthouse and library: every in-use part the laborer can work is a candidate. */
+  for (let id = 1; id < buildings.length; id += 1) {
+    const part = buildings[id];
+    const check = part && part.state === BuildingState.InUse ? COMPLEX_CHECKS.get(part.buildingType) : undefined;
+    if (!check || !check(state, id, walker, false)) continue;
+    const distance = Math.max(Math.abs(walker.x - part.x), Math.abs(walker.y - part.y));
+    consider(id, distance, () => {
+      if (!check(state, id, walker, true)) walker.state = WalkerState.Dead;
+    });
+  }
   for (const { id, source, building } of tombFetchCandidates(state)) {
     const distance = Math.max(Math.abs(walker.x - building.x), Math.abs(walker.y - building.y));
     consider(id, distance, () => assignTombFetch(state, walker, id, source));
@@ -512,6 +552,7 @@ function tombFetchCandidates(state) {
   for (let id = 1; id < buildings.length; id++) {
     const tomb = buildings[id];
     if (!tomb || tomb.state !== BuildingState.InUse || !isRoyalTombType(tomb.buildingType)) continue;
+    if (state.tombFetchBusy?.[royalTombSizeIndex(tomb.buildingType)] || royalTombWorkerActive(state, id)) continue;
     if (!tombWantsGoods(buildings, id)) continue;
     const source = findTombGoodsSource(state, id, ResourceId.Lamps);
     if (source === 0) continue;
@@ -555,7 +596,7 @@ function assignTombFetch(state, walker, tomb, source) {
   walker.actionState = LaborerAction.goingToStorage;
   setRoute(walker, roadTileOf(state.buildings[source], state));
   walker.roamLength = 0;
-  state.buildings[tomb].royalTombFetchPending = 1;
+  (state.tombFetchBusy ??= [0, 0, 0, 0])[royalTombSizeIndex(state.buildings[tomb].buildingType)] = 1;
 }
 
 /**
@@ -633,6 +674,30 @@ function workSunTemple(state, walker) {
     return;
   }
   sunTempleFindWork(state, walker);
+}
+
+/**
+ * Runs the work step of a laborer at a library part (native WorkSite with the library hooks): a part tile that is not built
+ * goes idle; after the step a finished laborer looks again for library work, at most WORK_SEARCH_TRIES times.
+ * @param {Object} state city state with grids and buildings
+ * @param {Object} walker laborer walker record
+ * @returns {void}
+ */
+function workLibrary(state, walker) {
+  walker.isGhost = 0;
+  const tile = buildingAtCell(state, walker.destinationGridOffset);
+  if (tile === 0) {
+    walker.actionState = LaborerAction.idle;
+    return;
+  }
+  libraryWork(state, tile, walker, LaborerAction.idle);
+  if (walker.actionState !== LaborerAction.idle) return;
+  walker.retryCount = (walker.retryCount ?? 0) + 1;
+  if (walker.retryCount >= WORK_SEARCH_TRIES) {
+    walker.retryCount = 0;
+    return;
+  }
+  libraryFindWork(state, walker);
 }
 
 /**
@@ -733,7 +798,7 @@ function runAction(state, walker, home, hooks) {
       workSunTemple(state, walker);
       break;
     case LaborerAction.workingLibrary:
-      workSite(state, walker, hooks);
+      workLibrary(state, walker);
       break;
     default:
       runSiteAction(state, walker, hooks);
@@ -960,7 +1025,10 @@ function takePyramidLoad(state, walker) {
   const siteType = tile !== 0 ? state.buildings[tile].buildingType : 0;
   /* Native SiteStillActive: the mausoleum and the sun temple ask their worker claim, the pyramid its claim. */
   const siteActive = siteType === BuildingType.Mausoleum ? mausoleumWorkerActive(state, tile)
-    : siteType === BuildingType.SunTemple ? sunTempleWorkerActive(state, tile) : pyramidWorkerClaimActive(state, tile);
+    : siteType === BuildingType.SunTemple ? sunTempleWorkerActive(state, tile)
+    : siteType === BuildingType.AlexandriaLibrary ? libraryWorkerActive(state, tile)
+    : siteType === BuildingType.Caesareum ? caesareumWorkerActive(state, tile)
+    : siteType === BuildingType.Lighthouse ? lighthouseWorkerActive(state, tile) : pyramidWorkerClaimActive(state, tile);
   if (tile === 0 || !siteActive) {
     detachRouteSlot(state, walker);
     walker.state = WalkerState.Dead;
@@ -991,6 +1059,10 @@ function takePyramidLoad(state, walker) {
   }
   if (state.buildings[target].buildingType === BuildingType.SunTemple) {
     haulToSunTemple(state, walker, target);
+    return;
+  }
+  if (COMPLEX_HAUL_ACTIONS.has(state.buildings[target].buildingType)) {
+    haulToComplex(state, walker, target, COMPLEX_HAUL_ACTIONS.get(state.buildings[target].buildingType));
     return;
   }
   loadPyramidSled(state, walker, target, yard);
@@ -1030,6 +1102,28 @@ function haulToSunTemple(state, walker, tile) {
   const part = state.buildings[tile];
   walker.destinationX = part.roadAccessX;
   walker.actionState = LaborerAction.haulingToSunTemple;
+  walker.destinationY = part.roadAccessY;
+  walker.destinationGridOffset = part.gridOffset;
+  walker.roamLength = 0;
+  const player = part.player ?? 0;
+  spawnSled(state, walker, player, spawnLaborerTeam(state, walker, player), false);
+  walker.waitTicks = 0;
+  walker.animationFrame = 0;
+}
+
+/**
+ * Starts the haul of a load to a Caesareum, lighthouse or library (native LaborerAtStorage, HeadForSite): the laborer heads
+ * for the site's road access with its team of pullers and the sled behind it.
+ * @param {Object} state city state with buildings and walkers
+ * @param {Object} walker laborer walker record carrying the load
+ * @param {number} tile the monument part the carrier stonemason waits at
+ * @param {number} action the haul action of the monument
+ * @returns {void}
+ */
+function haulToComplex(state, walker, tile, action) {
+  const part = state.buildings[tile];
+  walker.destinationX = part.roadAccessX;
+  walker.actionState = action;
   walker.destinationY = part.roadAccessY;
   walker.destinationGridOffset = part.gridOffset;
   walker.roamLength = 0;
@@ -1346,6 +1440,18 @@ export const pyramidLaborerHooks = Object.freeze({
 });
 
 /**
+ * Clears the fetch flag of the tomb kind a laborer was working for (native ReleaseTomb): the site is the laborer's site
+ * record, which names a tomb only once the load is on its way to it.
+ * @param {Object} state city state with buildings and tombFetchBusy
+ * @param {Object} walker laborer walker record
+ * @returns {void}
+ */
+function releaseTombFetch(state, walker) {
+  const site = state.buildings?.[walker.laborerSiteId ?? 0];
+  if (site && state.tombFetchBusy && isRoyalTombType(site.buildingType)) state.tombFetchBusy[royalTombSizeIndex(site.buildingType)] = 0;
+}
+
+/**
  * Tomb delivery hook of a laborer: a load reaching a royal tomb part adds its goods to the tomb stock (native
  * DeliverToTomb). The part ids to redraw are collected in state.tombRedraw.
  * @param {Object} state city state with buildings
@@ -1356,6 +1462,7 @@ function deliverLoadToTomb(state, walker) {
   const site = walker.laborerSiteId ?? walker.targetBuildingId ?? 0;
   walker.tombFetch = false;
   const result = deliverTombGoods(state.buildings ?? [], site);
+  if (result && state.tombFetchBusy) state.tombFetchBusy[royalTombSizeIndex(state.buildings[site].buildingType)] = 0;
   if (result) (state.tombRedraw ??= []).push(...result.updated);
 }
 
@@ -1395,6 +1502,7 @@ function withdrawTombLoad(state, walker) {
  * @type {Readonly<{deliverToTomb: Function, atStorage: Function}>}
  */
 export const tombLaborerHooks = Object.freeze({
+  releaseSite: releaseTombFetch,
   deliverToTomb: deliverLoadToTomb,
   atStorage: withdrawTombLoad,
 });

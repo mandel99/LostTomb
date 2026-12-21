@@ -37,6 +37,8 @@ import {
   openDisplayOptions, openSoundOptions, openSpeedOptions, openDifficultyOptions, openGameOptions,
 } from "../optionsDialogs.js";
 import { confirmQuit } from "../popups.js";
+
+import { drawGatehouseAnnex } from "../../render/gatehouseAnnex.js";
 import { loadSavedMonumentLibraries } from "../../sim/monumentLibraries.js";
 import { openAdvisors, Advisor } from "../advisors/advisorWindow.js";
 import { openBuildingInfo, openTerrainInfo } from "../buildingInfo/buildingInfoWindow.js";
@@ -49,9 +51,14 @@ import { drawOverlayColumnAt, overlayDrawsAllTiles, overlayTileImage, OVERLAYS }
 import { openOverlayMenu } from "../city/overlayMenu.js";
 import { saveSettings } from "../../core/settings.js";
 import { buildCityChrome } from "../city/cityChrome.js";
+import { installTooltips } from "../tooltip/tooltips.js";
+import { createCitySource } from "../tooltip/citySource.js";
 import { cityHintEntry } from "../city/cityHint.js";
 import { buildMenuRows, sidebarCategoryEnabled, BuildingType } from "../../sim/buildMenu.js";
 import { canProduceResource, canProducePotentially, supplyFromState } from "../../sim/resourceSupply.js";
+
+/** Tint word of a building marked for demolition (RGB565; the native tint written in decimal). */
+const DEMOLITION_TINT = 63587;
 
 /** Loads the parsed game file for the given start parameters. */
 async function loadGameFile(gameFolder, { savePath, mapPath, missionIndex }) {
@@ -545,6 +552,9 @@ export const cityScreen = {
     // Pyramid parts still under construction are drawn raised (monumentStages.js).
     // Building animations follow the native gating by workers, stock and shows (buildingAnimationOffset.js).
     this.map.animationSource = createAnimationSource(state);
+    // A building marked for demolition is drawn tinted (native CityGround and CityTop: tint 63587 for demolitionMarked).
+    this.map.demolitionTint = (renderer, index) => (state.buildings?.[renderer.buildingIds?.[index] ?? 0]?.demolitionMarked ? DEMOLITION_TINT : 0);
+    this.map.gatehouseAnnex = (renderer, building) => drawGatehouseAnnex(renderer, building, info.godStatus ?? [], state.gridStart);
     this.map.monumentLift = (renderer, index) => monumentLiftAt(state, renderer.buildingIds, index);
     this.map.monumentDraw = (renderer, index, x, y) => {
       const id = renderer.buildingIds?.[index] ?? 0;
@@ -561,6 +571,10 @@ export const cityScreen = {
     this.minimap.attach(context, state.buildings, () => this.redraw?.());
     loadGhostMask(context).then(() => this.redraw?.());
     this.redraw = startMapView(canvas, this.map, this.minimap, controller.signal, construction);
+    // Hover tooltips (game/ui/TooltipHoverLive.c): the controller reads this city's map, state and overlay.
+    const tooltipSource = createCitySource({ canvas, renderer: this.map, state, overlay: () => this.overlay });
+    installTooltips(context).attachCity(tooltipSource);
+    controller.signal.addEventListener("abort", () => context.tooltips.detachCity(tooltipSource));
     // "Go to site of event" in a message dialog centres the view on the event tile.
     context.goToTile = (tile) => { this.map.setCamera(tile.x, tile.y); this.redraw(); };
     // The row passes of the renderer draw the walkers in the native order (bases, walkers, animations, walkers; with an

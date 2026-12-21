@@ -63,6 +63,11 @@ const GLYPHS = Uint8Array.from([
   0, 102, 95, 94, 96, 96, 93, 0, 134, 99, 98, 100, 97, 25, 0, 25,
 ]);
 
+/** Rich text in the small font (RichTextDrawLine): extra advance after a glyph, the advance of a space and the height the glyphs rise over. */
+const RICH_EXTRA_ADVANCE = 2;
+const RICH_SPACE = 6;
+const RICH_BASELINE = 11;
+
 /** Windows-1252 byte of a character (the game texts are Windows-1252). */
 const CP1252 = (() => {
   const map = new Map();
@@ -246,6 +251,65 @@ export class GameFonts {
         await picture.decode().catch(() => null);
         this.#decoded.push(picture);
         return { url, width, height: font.height, headroom: font.headroom };
+      })());
+    }
+    return this.#words.get(key);
+  }
+
+  /**
+   * Draws one line of rich text in the small font as RichTextDrawLine does for it (RichTextDrawGlyph): every glyph advances
+   * by its width plus two, a space or a character without a glyph by six, and the line is drawn twice, a shadow at the line
+   * origin and the face one pixel up and to the left. Glyphs of accented characters rise by their height over eleven.
+   * @param {string} text the line
+   * @param {number} tag font image tag
+   * @param {number} shadowColour colour of the shadow in RGB565
+   * @param {number} faceColour colour of the face in RGB565
+   * @returns {Promise<{url: string, width: number, height: number, originX: number, originY: number}|null>} the picture and the
+   *   place of the line origin inside it, or null when the font is missing
+   */
+  async richLine(text, tag, shadowColour, faceColour) {
+    const key = `rich:${tag}:${shadowColour}:${faceColour}:${text}`;
+    if (!this.#words.has(key)) {
+      this.#words.set(key, (async () => {
+        const font = await this.#font(tag);
+        if (!font) return null;
+        const placed = [];
+        let pen = 0;
+        let rise = 0;
+        let tallest = 0;
+        for (const character of text) {
+          const glyph = glyphOf(character);
+          const source = font.glyphs.get(glyph);
+          if (!source) {
+            pen += RICH_SPACE;
+            continue;
+          }
+          const byte = CP1252.get(character) ?? 0;
+          const lift = byte >= FIRST_ACCENTED && !UNSHIFTED_ACCENTED.has(byte) ? Math.max(0, source.height - RICH_BASELINE) : 0;
+          placed.push({ glyph, source, x: pen, lift });
+          rise = Math.max(rise, lift);
+          tallest = Math.max(tallest, source.height);
+          pen += source.width + RICH_EXTRA_ADVANCE;
+        }
+        const originX = 1;
+        const originY = rise + 1;
+        const width = Math.max(1, pen + 1);
+        const height = Math.max(1, originY + tallest);
+        const canvas = new OffscreenCanvas(width, height);
+        const graphics = canvas.getContext("2d");
+        for (const [colour, shift] of [[shadowColour, 0], [faceColour, -1]]) {
+          for (const { glyph, source, x, lift } of placed) {
+            const image = colourGlyph(source, colour, font.solid.has(glyph));
+            const bitmap = await createImageBitmap(new ImageData(image.data, image.width, image.height));
+            graphics.drawImage(bitmap, originX + x + shift, originY - lift + shift);
+          }
+        }
+        const url = URL.createObjectURL(await canvas.convertToBlob({ type: "image/png" }));
+        const picture = new Image();
+        picture.src = url;
+        await picture.decode().catch(() => null);
+        this.#decoded.push(picture);
+        return { url, width, height, originX, originY };
       })());
     }
     return this.#words.get(key);

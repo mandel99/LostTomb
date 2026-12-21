@@ -160,6 +160,9 @@ export const LIBRARY_PARTS = Object.freeze([
 /** Library part width per subtype (the size of each LIBRARY_PARTS row), for libraryWorkTile before stage 3. */
 export const LIBRARY_PART_WIDTHS = Object.freeze(LIBRARY_PARTS.map((part) => part.size));
 
+/** Papyrus the library withdraws at placement: 5 loads (native amount 500, 100 units per load, resource Papyrus). */
+export const LIBRARY_PAPYRUS = 5;
+
 /** Granite the small obelisk withdraws at placement: 100 blocks (native amount 10000, 100 units per block). */
 export const SMALL_OBELISK_STONE = 100;
 
@@ -241,6 +244,13 @@ const MONUMENT_DEFINITIONS = Object.freeze({
     kind: MonumentKind.lighthouse,
     parts: LIGHTHOUSE_PARTS,
     tileTest: lighthouseTileIsFree,
+  }),
+  [BuildingType.AlexandriaLibrary]: Object.freeze({
+    kind: MonumentKind.library,
+    parts: LIBRARY_PARTS,
+    tileTest: monumentTileIsFree,
+    stoneWithdrawn: LIBRARY_PAPYRUS,
+    withdrawnResource: ResourceId.Papyrus,
   }),
   [BuildingType.SunTemple]: Object.freeze({
     kind: MonumentKind.sunTemple,
@@ -451,7 +461,7 @@ export function registerMonumentSite(state, type, buildingId, models = null) {
 export function monumentStockCovers(state, type) {
   const amount = monumentDefinition(type)?.stoneWithdrawn ?? 0;
   if (!(amount > 0) || !state?.buildings) return true;
-  return yardStockOf(state, ResourceId.Granite) >= amount;
+  return yardStockOf(state, monumentDefinition(type).withdrawnResource ?? ResourceId.Granite) >= amount;
 }
 
 /**
@@ -464,7 +474,7 @@ export function monumentStockCovers(state, type) {
 export function withdrawMonumentStone(state, type) {
   const amount = monumentDefinition(type)?.stoneWithdrawn ?? 0;
   if (!(amount > 0) || !state?.buildings) return 0;
-  return withdrawFromYards(state, ResourceId.Granite, amount);
+  return withdrawFromYards(state, monumentDefinition(type).withdrawnResource ?? ResourceId.Granite, amount);
 }
 
 /**

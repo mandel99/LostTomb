@@ -50,8 +50,8 @@ const CAP_STONES = 30000;
 const CAP_DEFAULT = 15000;
 /** Byte offsets of the scenario metadata tables (ScenarioMetadata): planned monument kinds, required and delivered. */
 const METADATA_PLANNED_KINDS = 1288;
-const METADATA_REQUIRED = 1296;
-const METADATA_DELIVERED = 1440;
+export const METADATA_REQUIRED = 1296;
+export const METADATA_DELIVERED = 1440;
 const INT32_BYTES = 4;
 const INT16_BYTES = 2;
 /** Monument types of the three slots that the demand knows. */
@@ -167,7 +167,7 @@ export function plannedCost(kind, resource) {
  * @param {boolean} wide true for int32 elements, false for int16 elements
  * @returns {number} the value, 0 when the section is missing or too short
  */
-function metadataValue(section, base, index, wide) {
+export function metadataValue(section, base, index, wide) {
   if (!section) return 0;
   const { data } = section;
   const width = wide ? INT32_BYTES : INT16_BYTES;

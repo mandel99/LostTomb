@@ -21,7 +21,8 @@ import { SledWalkerType } from "./sledWalkers.js";
 import { SUN_TEMPLE_PARTS } from "./monumentPlacement.js";
 import { findStoneSource } from "./pyramidStoneSleds.js";
 import { spotWorkTick } from "./monumentSpotWork.js";
-import { MonumentSpotMode } from "./monumentAnimation.js";
+import { MonumentSpotMode, monumentSpotStart } from "./monumentAnimation.js";
+import { createCrtRandom } from "./random.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 
 /** Walker type ids (walker/WalkerTypeIds.h: Carpenter, StoneMason, Laborer). */
@@ -377,12 +378,16 @@ export function sunTempleWork(state, buildingId, walker, doneAction) {
 
 /**
  * Starts the work spots of a new sun temple from the scene table values (native SunTempleResetWorkSpots): every spot is
- * free and idle and gets its initial work.
+ * released, started idle with the CRT random (native MonumentSpotStart) and gets its initial work.
  * @param {{monumentAnimation?: {sunTemple?: Array<Object>}}} state city state
  * @returns {void}
  */
 export function resetSunTempleSpots(state) {
+  state.crtRandom ??= createCrtRandom(state.crtSeed ?? 0);
   for (const entry of state.monumentAnimation?.sunTemple ?? []) {
-    Object.assign(entry.spot, { workRemaining: entry.initialWorkRemaining, walkerId: 0, walkerAction: 0, mode: MonumentSpotMode.idle });
+    entry.spot.walkerId = 0;
+    entry.spot.walkerAction = 0;
+    monumentSpotStart(entry.spot, MonumentSpotMode.idle, state.monumentAnimation.scripts ?? [], state.crtRandom);
+    entry.spot.workRemaining = entry.initialWorkRemaining;
   }
 }

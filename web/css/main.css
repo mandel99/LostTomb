@@ -523,3 +523,14 @@ dialog.building-info-window::backdrop, dialog.messages-window::backdrop { backgr
   animation: rotate-phone 2.4s ease-in-out infinite;
 }
 @keyframes rotate-phone { 0%, 20% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+
+/* Hover tooltip (js/ui/tooltip/tooltipLayer.js): a panel in the top layer above the windows; the frame and the lines are placed in game pixels. */
+.game-tooltip {
+  position: fixed; margin: 0; padding: 0; border: 0; background: none; overflow: visible; inset: auto;
+  pointer-events: none; user-select: none; color: inherit;
+}
+.game-tooltip[hidden] { display: none; }
+.game-tooltip .tip-frame { position: absolute; left: 0; top: 0; box-sizing: border-box; }
+.game-tooltip .tip-line { position: absolute; line-height: 0; white-space: nowrap; }
+.game-tooltip .tip-line .glyph-word { vertical-align: top; margin-top: calc(-1px * var(--headroom, 0) * var(--px, 1)); }
+.game-tooltip .tip-text { position: absolute; max-width: none; image-rendering: pixelated; }

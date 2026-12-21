@@ -9,9 +9,11 @@
  * for the terrain check of each step).
  *
  * The stored path is the native land route (routeSearch.js nativeLandRoute: distance fill, path build, step limit). Unresolved
- * against the native code: the usages Attack, Animal and Legion have their own searches that are not ported (the web route search stands
- * in, as it does for a city without routing grids); the water and boat routes are not ported. The terrain check leaves out the ferry landing (a ferry landing
- * forces a reroute; ferry.js handles the ferry walkers).
+ * against the native code: the water and boat routes are not ported; a city without routing grids has no native route and the
+ * web route search stands in. The terrain check (checkNextTerrain, also used by the route
+ * tick of walkers.js through setTerrainCheckHook) is complete for land walkers, with the ferry landing branch. Unresolved: the
+ * heat that an attacking walker adds to the tile of a building (native CityCellAddHeat, which collapses buildings) has no
+ * web counterpart; it is applied only when state.walkerHooks.addHeat exists. The boat branch of the check is not ported.
  */
 import { WalkerState } from "./cityState.js";
 import {
@@ -22,6 +24,8 @@ import { nativeLandRoute, hasNativeLandRoute } from "./routeSearch.js";
 import { BuildingType } from "./buildMenu.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { nearestFreeLand } from "./shipLanding.js";
+import { attachToTile, detachFromTile } from "./tileChain.js";
+import { FERRY_QUEUE_CAPACITY, enqueueFerryPassenger, relocateTurnedAwayWalker } from "./ferry.js";
 
 /** Number of route slots; slot 0 means no slot (native routeOwners table size). */
 export const ROUTE_SLOT_COUNT = 1000;
@@ -42,6 +46,8 @@ const TERRAIN_MONUMENT_FLOOR = 1073741824;
 const TERRAIN_NOT_CLEAR = ~(128 | 2048 | 8192 | 65536 | 16777216 | 268435456 | 32 | 4096) >>> 0;
 /** Terrain usages the step check reads (native TerrainUsage). */
 const USAGE_ANY = 0;
+const USAGE_ATTACK = 2;
+const USAGE_WALLS = 4;
 const USAGE_ROADS_OR_SITE = 7;
 const USAGE_OPEN_TERRAIN = 6;
 const USAGE_UNRESTRICTED = 11;
@@ -49,6 +55,8 @@ const USAGE_UNRESTRICTED = 11;
 const WALKER_TYPE_HOMELESS = 3;
 const WALKER_TYPE_FUNERAL = 94;
 const TERRAIN_FLOODPLAIN = 65536;
+/** Route steps a walker takes at once across a ferry landing without boarding (native loop of three). */
+const FERRY_CROSSING_STEPS = 3;
 
 /**
  * Route owner table of the city: the walker that holds each slot.
@@ -129,10 +137,9 @@ export function routeToDestination(state, walker) {
   if (slot === 0) return;
   const destination = mapTileGridIndex(walker.destinationX, walker.destinationY, state.gridStart ?? 0);
   const usage = walker.terrainUsage ?? 0;
-  let facings = nativeLandRoute(state.grids, walker.gridOffset, destination, usage);
+  let facings = nativeLandRoute(state.grids, walker.gridOffset, destination, usage, state);
   if (!facings && (!hasNativeLandRoute(usage) || !state.grids.citizenRouting)) {
-    /* The usages Attack, Animal and Legion are not ported and a city without routing grids has none: the web route
-     * search stands in. */
+    /* A city without routing grids has no native route: the web route search stands in. */
     const cells = routeCellsTo(state.grids, walker.gridOffset, destination);
     if (cells && cells.length > 0 && cells.length < ROUTE_STEP_LIMIT) {
       let previous = walker.gridOffset;
@@ -180,29 +187,161 @@ function slotDirection(state, walker) {
   return routeBytes(state)[walker.slotLinkId * ROUTE_STEP_LIMIT + walker.routeProgress];
 }
 
+/** Walker action of a walker that waits for a ferry (WalkerMotionIds.h WalkerActionWaitingForFerry). */
+const ACTION_WAITING_FOR_FERRY = 7;
+/** Direction a soldier takes when its next tile is an enemy building to attack (native 11). */
+const DIRECTION_ATTACK = 11;
+/** Largest walker type of the ferry kind table (native TombArtisan). */
+const FERRY_KIND_LAST_TYPE = 108;
+/** Ferry kind per walker type from type 1 (native switch byte map at 4B3B70): 0 keeps walking, 1 boards, 2 reroutes. */
+const FERRY_KIND = Object.freeze([
+  0, 0, 0, 1, 2, 2, 2, 2, 1, 2, 1, 1, 1, 2, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2,
+  2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 1, 2, 2, 2, 1, 1,
+  1, 2, 2, 2, 1, 2, 2, 2, 2, 1, 2, 2, 2, 0, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 2, 1,
+]);
+/** Heat a tile gets from an attacking walker in the attack check: 10 for classes 1 and 2, 200 for class 3, else 400. */
+const HEAT_LIGHT = 10;
+const HEAT_CLASS_THREE = 200;
+const HEAT_OTHER = 400;
+
 /**
- * Checks the tile of the next step (native WalkerCheckNextTerrainLive, land walker): roads, access ramps and monument floor
- * are open, walls, gatehouses, water and buildings force a reroute, except a monument site tile and a pyramid for a walker
- * that may cross it.
- * @param {Object} state city state with grids
- * @param {Object} walker walker record whose direction is a facing
+ * The route link of a walker on a route slot, as the ferry branch of the terrain check reads and moves it.
+ * @param {Object} state city state
+ * @param {Object} walker walker record with a route slot
+ * @returns {{progress: number, length: number, facingAt: Function, detach: Function, advance: Function}} the link
+ */
+function slotLink(state, walker) {
+  return {
+    progress: walker.routeProgress ?? 0,
+    length: walker.routeLength ?? 0,
+    facingAt: (position) => routeBytes(state)[walker.slotLinkId * ROUTE_STEP_LIMIT + position],
+    detach: () => detachRouteSlot(state, walker),
+    advance: () => {
+      walker.direction = slotDirection(state, walker);
+      walker.previousDirection = walker.direction;
+      walker.routeProgress = (walker.routeProgress ?? 0) + 1;
+    },
+  };
+}
+
+/**
+ * Finds whether the rest of a walker's route reaches the linked landing of a ferry landing (native
+ * WalkerRouteFindFerryOnPath): the route is followed from the walker's tile.
+ * @param {Object} state city state with buildings and grids
+ * @param {Object} walker walker record
+ * @param {{progress: number, length: number, facingAt: Function}} link route link of the walker
+ * @param {number} landingId the landing on the next tile
+ * @returns {number} 1 when the linked landing is reached and both are staffed, 0 when it is reached unstaffed, 2 when not reached
+ */
+function findFerryOnPath(state, walker, link, landingId) {
+  let position = link.progress;
+  let tile = walker.gridOffset;
+  const linked = state.buildings[landingId]?.linkedFerryBuildingId ?? 0;
+  while (position < link.length) {
+    const onTile = state.grids.buildingIds?.[tile] ?? 0;
+    if (state.buildings[onTile]?.buildingType === BuildingType.FerryLanding && onTile === linked) {
+      return (state.buildings[landingId].numWorkers > 0 && state.buildings[linked].numWorkers > 0) ? 1 : 0;
+    }
+    tile += FACING_DELTA[link.facingAt(position)];
+    position += 1;
+  }
+  return 2;
+}
+
+/**
+ * The ferry landing branch of the terrain check: a walker of a boarding kind queues for the ferry when its route reaches the
+ * staffed linked landing (and is turned away when the queue is full), a walker of the walking kind crosses the landing in
+ * three route steps, the others reroute.
+ * @param {Object} state city state with buildings, grids, walkers and ferryQueues
+ * @param {Object} walker walker record
+ * @param {number} landingId building id of the landing on the next tile
+ * @param {Object | null} link route link of the walker, or null when it has no route
  * @returns {void}
  */
-function checkNextTerrain(state, walker) {
+function checkFerryLanding(state, walker, landingId, link) {
+  const type = walker.type ?? 0;
+  if (type === 0 || type > FERRY_KIND_LAST_TYPE) {
+    walker.direction = WalkerDirection.reroute;
+    return;
+  }
+  const kind = FERRY_KIND[type - 1];
+  if (kind === 0) return;
+  if (kind === 2 || !link) {
+    walker.direction = WalkerDirection.reroute;
+    return;
+  }
+  const landing = state.buildings[landingId];
+  const result = findFerryOnPath(state, walker, link, landingId);
+  if (result === 1) {
+    const queue = state.ferryQueues?.[landing.ferryQueueId ?? 0];
+    const full = !queue || queue.passengers.length >= FERRY_QUEUE_CAPACITY;
+    if (!full && landing.numWorkers > 0 && state.buildings[landing.linkedFerryBuildingId].numWorkers > 0) {
+      if (walker.actionState === ACTION_WAITING_FOR_FERRY) return;
+      enqueueFerryPassenger(state, landing.ferryQueueId, walker.id);
+      walker.actionStateBeforeWait = walker.actionState;
+      walker.actionState = ACTION_WAITING_FOR_FERRY;
+      link.detach();
+      const boat = state.walkers[landing.walkerId];
+      if (boat) boat.waitTicks = 0;
+      return;
+    }
+    link.detach();
+    relocateTurnedAwayWalker(state, walker.id);
+    return;
+  }
+  if (result !== 2) {
+    walker.direction = WalkerDirection.reroute;
+    return;
+  }
+  for (let step = 0; step < FERRY_CROSSING_STEPS; step += 1) {
+    link.advance();
+    moveToNextTile(walker, state.grids);
+    if (walker.direction >= DIRECTION_COUNT) return;
+  }
+}
+
+/**
+ * Checks the tile of the next step (native WalkerCheckNextTerrainLive, land walker): roads, access ramps and monument floor
+ * are open, walls, gatehouses, water and buildings force a reroute, except a monument site tile, a pyramid for a walker
+ * that may cross it and some buildings. The attack usage reads the noncitizen grid (a tile of a building to attack turns the
+ * walker to the attack direction), the walls usage the wall grid, and a ferry landing queues or lets the walker cross.
+ * @param {Object} state city state with grids
+ * @param {Object} walker walker record whose direction is a facing
+ * @param {Object | null} [link] route link of the walker (progress, length, facingAt, detach, advance); default: its route slot
+ * @returns {void}
+ */
+export function checkNextTerrain(state, walker, link = null) {
   const direction = walker.direction;
   if (direction >= DIRECTION_COUNT || walker.terrainUsage === USAGE_UNRESTRICTED) return;
   const tile = walker.gridOffset + FACING_DELTA[direction];
   const raw = state.grids.terrain[tile];
   const masked = (raw & TERRAIN_NOT_CLEAR) >>> 0;
+  const usage = walker.terrainUsage ?? USAGE_ANY;
+  if (usage === USAGE_ATTACK) {
+    const value = state.grids.noncitizenRouting?.[tile] ?? 0;
+    if (value < 0) walker.direction = WalkerDirection.reroute;
+    else if (value !== 0 && value !== 5 && !(value === 2 && (raw & TERRAIN_ACCESS_RAMP) !== 0)) {
+      walker.attackDirection = direction;
+      walker.direction = DIRECTION_ATTACK;
+      if (((state.tick ?? 0) & 3) === 0) {
+        state.walkerHooks?.addHeat?.(state, tile, (value === 1 || value === 2) ? HEAT_LIGHT : value === 3 ? HEAT_CLASS_THREE : HEAT_OTHER);
+      }
+    }
+    return;
+  }
+  if (usage === USAGE_WALLS) {
+    if ((state.grids.wallRouting?.[tile] ?? 0) < 0) walker.direction = WalkerDirection.reroute;
+    return;
+  }
   const land = state.grids.citizenRouting?.[tile] ?? 0;
-  if (walker.terrainUsage === USAGE_OPEN_TERRAIN) {
+  if (usage === USAGE_OPEN_TERRAIN) {
     if (land === -1 && (raw & (TERRAIN_WATER | TERRAIN_FLOODPLAIN)) === 0) walker.direction = WalkerDirection.reroute;
     return;
   }
   const type = walker.type ?? 0;
   if ((land === 1 || land === 3) && (type === 0 || (type > WALKER_TYPE_HOMELESS && type !== WALKER_TYPE_FUNERAL))) {
     relocateWalker(state, walker);
-    detachRouteSlot(state, walker);
+    (link ?? slotLink(state, walker)).detach();
     walker.direction = WalkerDirection.reroute;
   }
   if ((masked & (TERRAIN_ROAD | TERRAIN_ACCESS_RAMP | TERRAIN_MONUMENT_FLOOR)) !== 0) return;
@@ -215,27 +354,34 @@ function checkNextTerrain(state, walker) {
     return;
   }
   if ((raw & TERRAIN_MONUMENT_SITE) !== 0) return;
-  const building = state.buildings?.[state.grids.buildingIds?.[tile] ?? 0];
-  const buildingType = building?.buildingType;
+  const buildingId = state.grids.buildingIds?.[tile] ?? 0;
+  const buildingType = state.buildings?.[buildingId]?.buildingType;
   if (buildingType === BuildingType.TriumphalArch || buildingType === BuildingType.FestivalSquare
-    || (buildingType === BuildingType.FortGround && walker.terrainUsage !== USAGE_ANY)
-    || (buildingType === BuildingType.Pyramid && walker.terrainUsage === USAGE_ROADS_OR_SITE)) return;
-  /* A ferry landing is entered by the ferry walkers of ferry.js (ferryLandingArrival); here it forces a reroute. */
-  walker.direction = WalkerDirection.reroute;
+    || (buildingType === BuildingType.FortGround && usage !== USAGE_ANY)
+    || (buildingType === BuildingType.Pyramid && usage === USAGE_ROADS_OR_SITE)) return;
+  if (buildingType !== BuildingType.FerryLanding) {
+    walker.direction = WalkerDirection.reroute;
+    return;
+  }
+  checkFerryLanding(state, walker, buildingId, link ?? (walker.slotLinkId > 0 ? slotLink(state, walker) : null));
 }
 
 /**
- * Moves a walker to the nearest free land tile with progress 15 (native TerrainCheckLive Relocate).
+ * Moves a walker to the nearest free land tile with progress 15 (native TerrainCheckLive Relocate): it leaves the tile
+ * chain of its old tile and joins the one of the new tile.
  * @param {Object} state city state with grids
  * @param {Object} walker walker record
  * @returns {void}
  */
 function relocateWalker(state, walker) {
   const tile = nearestFreeLand(state, walker.x, walker.y);
+  const chain = state.grids.tileChain;
+  if (chain) detachFromTile(chain, walker);
   walker.x = tile.x;
   walker.y = tile.y;
   walker.gridOffset = mapTileGridIndex(tile.x, tile.y, state.gridStart ?? 0);
   walker.progressOnTile = PROGRESS_PER_TILE;
+  if (chain) attachToTile(chain, walker);
 }
 
 /**

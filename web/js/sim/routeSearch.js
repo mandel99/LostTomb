@@ -5,11 +5,16 @@
  * game/map/RouteExtensions.c (MapReachableUnrestricted, MapReachableLandCostSix), game/map/RouteTargetsAndPaths.c
  * (MapRouteBuildLand) and the terrain usage switch of game/walker/RouteToDestinationLive.c.
  *
- * Unresolved against the native code: the usages Attack, Animal and Legion have their own searches that are not ported
- * (nativeLandRoute returns null for them); the friendly-fighting test of the Extended, ExcludeThree, RoadOrFive and
- * CostSix fills (MapNoFightingFriendly) is not applied, because the web has no fighting grid.
+ * The fills that test the fighting of friendly soldiers (Extended, ExcludeThree, RoadOrFive, ExtendedExcludeThree, CostSix and
+ * the legion fill) read the walker tile chain (tileChain.js) as native MapNoFightingFriendly does; the attack usage
+ * (MapRoutingWeightedDistances) tests the fighting of enemies (MapNoFightingEnemy), and the animal usage
+ * (MapRoutingAnimalCanTravel, game/map/AnimalRouting.c) tests it on its left step only.
+ * Without a tile chain no walker is known to fight.
+ * Unresolved against the native code: the water routes of boats are not ported; the native MapNoFightingEnemy has no
+ * guard against a self-linked chain entry and would not end, here the walk stops at it.
  */
 import { generalDirection } from "./walkers.js";
+import { ensureTileChain } from "./tileChain.js";
 
 /** Side of the square grid (native row stride). */
 const GRID_SIDE = 228;
@@ -39,7 +44,23 @@ export const TerrainUsage = Object.freeze({
 /** Cost rules of the distance fills (native ReachCostRule). */
 export const ReachRule = Object.freeze({
   road: 1, excludeThree: 2, roadOrFive: 3, extended: 4, extendedExcludeThree: 5, costSix: 6, openTerrain: 7, unrestricted: 8,
+  nonnegative: 9, legionTarget: 10,
 });
+
+/** Rules whose fill refuses tiles where a friendly soldier fights (native checkFighting of Search, restricted of LandSearch). */
+const FIGHTING_RULES = new Set([
+  ReachRule.excludeThree, ReachRule.roadOrFive, ReachRule.extended, ReachRule.extendedExcludeThree, ReachRule.costSix,
+  ReachRule.legionTarget,
+]);
+/** Walker action of a fighting walker (WalkerMotionIds.h WalkerActionFighting). */
+const ACTION_FIGHTING = 5;
+/** Last index of the native fill ring (51984 cells, native 51983). */
+const RING_LAST = GRID_CELLS - 1;
+/** Native step limit of the weighted fill of the attack usage. */
+const WEIGHTED_STEP_LIMIT = 100000;
+/** Extra distance of a tile of routing class 3 and of class 1 in the weighted fill. */
+const WEIGHT_CLASS_THREE = 40;
+const WEIGHT_CLASS_ONE = 10;
 
 /** Distance grid of the last fill (native search distance table). */
 const distance = new Int32Array(GRID_CELLS);
@@ -64,6 +85,10 @@ export function costAllowed(rule, cost, flags, building) {
     case ReachRule.openTerrain:
       return cost >= 0 || (cost === -1 && (flags & (TERRAIN_WATER | TERRAIN_FLOODPLAIN)) !== 0 && building === 0);
     case ReachRule.unrestricted: return true;
+    case ReachRule.nonnegative: return cost >= 0;
+    case ReachRule.legionTarget:
+      if (!(cost >= 0 || cost === -3 || (cost === -1 && (flags & TERRAIN_RUBBLE) !== 0))) return false;
+      return cost !== 1 && cost !== 3 && (cost <= 4 || cost === 6);
     default: {
       if (!(cost >= 0 || cost === -3 || (cost === -1 && (flags & TERRAIN_RUBBLE) !== 0))) return false;
       if (rule === ReachRule.costSix) return cost <= 4 || cost === 6;
@@ -74,16 +99,40 @@ export function costAllowed(rule, cost, flags, building) {
 }
 
 /**
+ * Tells whether no soldier of the given side fights on a tile (native MapNoFightingFriendly and MapNoFightingEnemy,
+ * game/map/WaterTargets.c): the walkers of the tile chain are visited from the head of the tile.
+ * @param {{gridHeads: Int16Array, walkers: Array<Object>} | null} chain walker tile chain, or null when none is known
+ * @param {number} tile grid index
+ * @param {number} friendly 1 to test friendly fighters, 0 to test enemy fighters
+ * @returns {boolean} true when no walker of that side fights on the tile
+ */
+function noFighting(chain, tile, friendly) {
+  if (!chain) return true;
+  let id = chain.gridHeads[tile] ?? 0;
+  if (id <= 0) return true;
+  do {
+    const walker = chain.walkers[id];
+    if (walker && walker.isFriendly === friendly && walker.actionState === ACTION_FIGHTING) return false;
+    const next = walker?.nextWalkerIdOnSameTile ?? 0;
+    if (id === next) return true;
+    id = next;
+  } while (id !== 0);
+  return true;
+}
+
+/**
  * Fills the distance grid from a start tile in the orthogonal facing order until the destination is dequeued (native
- * Search: the start has distance 1, a tile entered from a tile of distance d has d + 1).
+ * Search: the start has distance 1, a tile entered from a tile of distance d has d + 1). The rules that test fighting
+ * refuse a tile with a fighting friendly soldier before they read its cost.
  * @param {{terrain: ArrayLike<number>, buildingIds?: ArrayLike<number>}} grids city grids
  * @param {ArrayLike<number>} costGrid routing grid read by the rule
  * @param {number} rule ReachRule
  * @param {number} start grid index of the start tile
  * @param {number} destination grid index of the destination tile
+ * @param {{gridHeads: Int16Array, walkers: Array<Object>} | null} chain walker tile chain for the fighting test
  * @returns {boolean} true when the destination got a distance
  */
-function fillDistances(grids, costGrid, rule, start, destination) {
+function fillDistances(grids, costGrid, rule, start, destination, chain) {
   distance.fill(0);
   distance[start] = 1;
   queue[0] = start;
@@ -91,6 +140,7 @@ function fillDistances(grids, costGrid, rule, start, destination) {
   let tail = 1;
   const terrain = grids.terrain;
   const buildingIds = grids.buildingIds;
+  const fighting = FIGHTING_RULES.has(rule);
   while (head < tail) {
     const tile = queue[head++];
     if (tile === destination) break;
@@ -98,11 +148,141 @@ function fillDistances(grids, costGrid, rule, start, destination) {
     for (let k = 0; k < FILL_FACINGS.length; k += 1) {
       const cell = tile + FACING_DELTA[FILL_FACINGS[k]];
       if (cell < 0 || cell >= GRID_CELLS || distance[cell] !== 0) continue;
+      if (fighting && !noFighting(chain, cell, 1)) continue;
       if (rule !== ReachRule.unrestricted && !costAllowed(rule, costGrid[cell], terrain[cell], buildingIds?.[cell] ?? 0)) continue;
       distance[cell] = next;
       queue[tail++] = cell;
     }
   }
+  return distance[destination] !== 0;
+}
+
+/**
+ * Whether a tile of the citizen grid lets an animal walk (native LandPassable): classes 0 or more and -3, except 1 and 3.
+ * @param {number} cost signed routing class
+ * @returns {boolean} true when the tile is passable
+ */
+function animalPassable(cost) {
+  return (cost >= 0 || cost === -3) && cost !== 1 && cost !== 3;
+}
+
+/**
+ * The animal fill (native MapRoutingAnimalCanTravel): a first-in first-out fill over the citizen grid in the facing
+ * order top, right, bottom, left, where only the left step tests the fighting of friendly soldiers.
+ * @param {ArrayLike<number>} costGrid citizen routing grid
+ * @param {number} start grid index of the start tile
+ * @param {number} destination grid index of the destination tile
+ * @param {{gridHeads: Int16Array, walkers: Array<Object>} | null} chain walker tile chain
+ * @returns {boolean} true when the destination got a distance
+ */
+function fillAnimal(costGrid, start, destination, chain) {
+  distance.fill(0);
+  distance[start] = 1;
+  queue[0] = start;
+  let head = 0;
+  let tail = 1;
+  while (head < tail) {
+    const tile = queue[head++];
+    if (tile === destination) break;
+    const next = distance[tile] + 1;
+    for (let k = 0; k < FILL_FACINGS.length; k += 1) {
+      const cell = tile + FACING_DELTA[FILL_FACINGS[k]];
+      if (cell < 0 || cell >= GRID_CELLS || distance[cell] !== 0) continue;
+      if (k === FILL_FACINGS.length - 1 && !noFighting(chain, cell, 1)) continue;
+      if (!animalPassable(costGrid[cell])) continue;
+      distance[cell] = next;
+      queue[tail++] = cell;
+    }
+  }
+  return distance[destination] !== 0;
+}
+
+/**
+ * Picks the queue entry with the smallest distance (native PickCheapest of MapRoutingWeightedDistances): the scan starts
+ * after the head, stops at the first entry not above the best cost seen so far, and follows the ring when the queue wraps.
+ * @param {number} head ring index of the queue head
+ * @param {number} tail ring index after the last queued entry
+ * @param {{value: number}} best the best cost so far (updated)
+ * @returns {number} ring index of the chosen entry
+ */
+function pickCheapest(head, tail, best) {
+  let pick = head;
+  let cost = distance[queue[head]];
+  if (best.value >= cost) return pick;
+  if (head < tail) {
+    for (let i = head + 1; i < tail; i += 1) {
+      const value = distance[queue[i]];
+      if (value < cost) {
+        cost = value;
+        pick = i;
+        if (value <= best.value) break;
+      }
+    }
+    best.value = cost;
+    return pick;
+  }
+  for (let i = head + 1; i < GRID_CELLS; i += 1) {
+    const value = distance[queue[i]];
+    if (value < cost) {
+      cost = value;
+      pick = i;
+      if (value <= best.value) {
+        best.value = cost;
+        return pick;
+      }
+    }
+  }
+  if (best.value < cost) {
+    for (let i = 0; i < tail; i += 1) {
+      const value = distance[queue[i]];
+      if (value < cost) {
+        cost = value;
+        pick = i;
+      }
+    }
+  }
+  best.value = cost;
+  return pick;
+}
+
+/**
+ * The weighted fill of the attack usage (native MapRoutingWeightedDistances without a building): the cheapest queued tile
+ * is expanded first over the noncitizen grid, classes 0 to 4 enter (class 3 costs 40 more, class 1 costs 10 more) and a
+ * tile where an enemy fights is refused. The fill ends at the destination or after the step limit.
+ * @param {ArrayLike<number>} costGrid noncitizen routing grid
+ * @param {number} start grid index of the start tile
+ * @param {number} destination grid index of the destination tile
+ * @param {{gridHeads: Int16Array, walkers: Array<Object>} | null} chain walker tile chain
+ * @returns {boolean} true when the destination got a distance
+ */
+function fillWeighted(costGrid, start, destination, chain) {
+  distance.fill(0);
+  distance[start] = 1;
+  queue[0] = start;
+  let head = 0;
+  let tail = 1;
+  const best = { value: 0 };
+  let steps = 0;
+  do {
+    const pick = pickCheapest(head, tail, best);
+    const tile = queue[pick];
+    if (pick !== head) queue[pick] = queue[head];
+    steps += 1;
+    if (tile === destination || steps > WEIGHTED_STEP_LIMIT) break;
+    const next = distance[tile] + 1;
+    for (let k = 0; k < FILL_FACINGS.length; k += 1) {
+      const cell = tile + FACING_DELTA[FILL_FACINGS[k]];
+      if (cell < 0 || cell >= GRID_CELLS || distance[cell] !== 0 || !noFighting(chain, cell, 0)) continue;
+      const cost = costGrid[cell];
+      if (cost < 0 || cost >= 5) continue;
+      distance[cell] = next + (cost === 3 ? WEIGHT_CLASS_THREE : cost === 1 ? WEIGHT_CLASS_ONE : 0);
+      queue[tail] = cell;
+      tail += 1;
+      if (tail > RING_LAST) tail = 0;
+    }
+    head += 1;
+    if (head > RING_LAST) head = 0;
+  } while (head !== tail);
   return distance[destination] !== 0;
 }
 
@@ -155,25 +335,30 @@ function buildPath(start, destination, directions) {
 }
 
 /**
- * The fills a terrain usage tries, in native order (RouteToDestinationLive switch): each attempt names the routing grid,
- * the rule and whether a found route is built with the four orthogonal facings first. A later attempt runs only when
- * the earlier ones found no route.
+ * The fills a terrain usage tries, in native order (RouteToDestinationLive switch): each attempt names the search (a
+ * rule fill, the animal fill or the weighted fill), the routing grid, the rule and whether a found route is built with the
+ * four orthogonal facings first. A later attempt runs only when the earlier ones found no route.
  * @param {number} usage TerrainUsage
- * @returns {Array<{wall: boolean, rule: number, four: boolean}> | null} the attempts, or null for an unported usage
+ * @returns {Array<{search: string, grid: string, rule: number, four: boolean}> | null} the attempts, or null for an unported usage
  */
 function usageAttempts(usage) {
+  const fill = (grid, rule, four) => ({ search: "fill", grid, rule, four });
   switch (usage) {
-    case TerrainUsage.walls: return [{ wall: true, rule: ReachRule.road, four: true }];
+    case TerrainUsage.attack:
+      return [{ search: "weighted", grid: "noncitizen", rule: 0, four: false }, fill("noncitizen", ReachRule.nonnegative, false)];
+    case TerrainUsage.walls: return [fill("wall", ReachRule.road, true)];
+    case TerrainUsage.animal: return [{ search: "animal", grid: "citizen", rule: 0, four: false }];
     case TerrainUsage.preferRoads:
-      return [{ wall: false, rule: ReachRule.road, four: true }, { wall: false, rule: ReachRule.extendedExcludeThree, four: false }];
+      return [fill("citizen", ReachRule.road, true), fill("citizen", ReachRule.extendedExcludeThree, false)];
     case TerrainUsage.openTerrain:
-      return [{ wall: false, rule: ReachRule.openTerrain, four: false }, { wall: false, rule: ReachRule.extended, four: false }];
-    case TerrainUsage.roads: return [{ wall: false, rule: ReachRule.road, four: true }];
-    case TerrainUsage.any: return [{ wall: false, rule: ReachRule.extended, four: false }];
-    case TerrainUsage.soldier: return [{ wall: false, rule: ReachRule.costSix, four: false }];
+      return [fill("citizen", ReachRule.openTerrain, false), fill("citizen", ReachRule.extended, false)];
+    case TerrainUsage.roads: return [fill("citizen", ReachRule.road, true)];
+    case TerrainUsage.any: return [fill("citizen", ReachRule.extended, false)];
+    case TerrainUsage.legion: return [fill("citizen", ReachRule.legionTarget, false)];
+    case TerrainUsage.soldier: return [fill("citizen", ReachRule.costSix, false)];
     case TerrainUsage.roadsOrSite:
-      return [{ wall: false, rule: ReachRule.roadOrFive, four: true }, { wall: false, rule: ReachRule.excludeThree, four: false }];
-    case TerrainUsage.unrestricted: return [{ wall: false, rule: ReachRule.unrestricted, four: false }];
+      return [fill("citizen", ReachRule.roadOrFive, true), fill("citizen", ReachRule.excludeThree, false)];
+    case TerrainUsage.unrestricted: return [fill("citizen", ReachRule.unrestricted, false)];
     default: return null;
   }
 }
@@ -187,26 +372,36 @@ export function hasNativeLandRoute(usage) {
   return usageAttempts(usage) !== null;
 }
 
+/** Routing grid of each attempt grid name. */
+const GRID_FIELD = Object.freeze({ citizen: "citizenRouting", noncitizen: "noncitizenRouting", wall: "wallRouting" });
+
 /**
  * Finds the native land route of a walker: the facing of every step from its tile to the destination (native
  * WalkerRouteToDestinationLive land branch). The orthogonal build is tried first for the usages that ask for it, then
  * the eight-facing build over the same distance grid.
  * @param {{terrain: ArrayLike<number>, buildingIds?: ArrayLike<number>, citizenRouting?: ArrayLike<number>,
- *   wallRouting?: ArrayLike<number>}} grids city grids
+ *   noncitizenRouting?: ArrayLike<number>, wallRouting?: ArrayLike<number>, tileChain?: Object}} grids city grids
  * @param {number} start grid index of the walker's tile
  * @param {number} destination grid index of the destination tile
  * @param {number} usage TerrainUsage of the walker
+ * @param {Object | null} [state] city state; its walker tile chain serves the fighting tests (without it the chain of
+ *   the grids is used when one exists)
  * @returns {Uint8Array | null} the facings, or null without a route or for an unported usage or a missing grid
  */
-export function nativeLandRoute(grids, start, destination, usage) {
+export function nativeLandRoute(grids, start, destination, usage, state = null) {
   const attempts = usageAttempts(usage);
   if (!attempts || !grids?.terrain || start === destination) return null;
+  const chain = (state ? ensureTileChain(state) : null) ?? grids.tileChain ?? null;
   let four = false;
   let found = false;
   for (const attempt of attempts) {
-    const costGrid = attempt.wall ? grids.wallRouting : grids.citizenRouting;
+    const costGrid = grids[GRID_FIELD[attempt.grid]];
     if (!costGrid && attempt.rule !== ReachRule.unrestricted) return null;
-    if (fillDistances(grids, costGrid, attempt.rule, start, destination)) {
+    let reached;
+    if (attempt.search === "weighted") reached = fillWeighted(costGrid, start, destination, chain);
+    else if (attempt.search === "animal") reached = fillAnimal(costGrid, start, destination, chain);
+    else reached = fillDistances(grids, costGrid, attempt.rule, start, destination, chain);
+    if (reached) {
       found = true;
       four = attempt.four;
       break;
