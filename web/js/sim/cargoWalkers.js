@@ -11,7 +11,8 @@
  *
  * Workshop deliveries go through workshopInput.js (the nearest workshop with room for the load). Not ported yet
  * (see the report of the port): the granary and recruiter deliveries (they finish with nothing delivered), the
- * warehouseman's granary sources and its delivery search for goods it holds, the market buyer's shop
+ * warehouseman's granary sources and the choice of a delivery for a load beyond the workshop search (it returns home
+ * with the goods when no workshop has room), the market buyer's shop
  * (through the optional state.cargoHooks.shop), the market trader's stock check (state.cargoHooks.marketStock),
  * the ferry queue, the fight and the corpse, and the laborer walkers (monument haul system).
  *
@@ -76,6 +77,7 @@ export const WarehousemanAction = Object.freeze({
   toYardSource: 15,
   loadAtYard: 16,
   returnGoods: 17,
+  deliverWorkshop: 18,
 });
 
 /** Market buyer action states (WalkerActionIds.h MarketBuyerAction). */
@@ -425,25 +427,49 @@ function withdrawLoad(state, walker, next) {
   const amount = pickupAmount(resource);
   const source = buildingOf(state, walker.entertainmentBuildingId);
   const remaining = source?.buildingType === BuildingType.Granary
-    ? withdrawFromGranary(source, resource, amount)
+    ? withdrawFromGranary(source, resource, amount, state)
     : withdrawFromYardChain(state, walker.entertainmentBuildingId, resource, amount);
   walker.carriedAmount = amount - remaining;
   loaded(state, walker, next);
 }
 
 /**
+ * Sends a warehouseman that holds a load (an outgoing dispatch load, native delivery): to the nearest workshop with
+ * room for the kind (deliverWorkshop), else home with the goods (returnGoods). Its yard slot is released.
+ * @param {Object} state city state with buildings, grids and workshops
+ * @param {Object} walker warehouseman record holding resourceId and carriedAmount
+ * @returns {boolean} true (the walker keeps its place in the world)
+ */
+function carryLoad(state, walker) {
+  const workshop = findWorkshopDestination(state, walker, walker.resourceId ?? 0);
+  const target = workshop ? buildingOf(state, workshop) : null;
+  if (target) {
+    walker.destinationBuildingId = workshop;
+    walker.actionState = WarehousemanAction.deliverWorkshop;
+    setRoute(walker, target.roadAccessX, target.roadAccessY, state.gridStart);
+  } else {
+    const home = buildingOf(state, walker.buildingId);
+    walker.actionState = WarehousemanAction.returnGoods;
+    setRoute(walker, home?.roadAccessX ?? walker.x, home?.roadAccessY ?? walker.y, state.gridStart);
+  }
+  walker.waitTicks = 0;
+  detachWarehouseman(state, walker);
+  return true;
+}
+
+/**
  * Searches the source of an empty warehouseman in its yard (native YardIdle, branch without goods). The two kinds
  * the yard is emptiest in are ranked; the first is taken unless the yard's third warehouseman has the second. The
- * nearest source yard of that kind is walked to, or the walker dies when there is none. A walker that holds goods
- * goes idle, since its delivery search is not ported.
+ * nearest source yard of that kind is walked to, or the walker dies when there is none. A walker that holds a load
+ * is sent to deliver it instead (carryLoad).
  * @param {Object} state city state with buildings and storages
  * @param {Object} walker warehouseman record
  * @returns {boolean} false when the walker was removed
  */
 function yardIdle(state, walker) {
   if ((walker.resourceId ?? 0) !== 0) {
-    walker.actionState = WarehousemanAction.idle;
-    return true;
+    if ((walker.carriedAmount ?? 0) > 0) return carryLoad(state, walker);
+    walker.resourceId = 0;
   }
   const home = buildingOf(state, walker.buildingId);
   const rank = rankYardGathering(state, walker.buildingId);
@@ -513,6 +539,14 @@ export function updateWarehouseman(state, walker) {
       break;
     case WarehousemanAction.deliver:
       if (travel(state, walker)) walker.actionState = WarehousemanAction.unloading;
+      break;
+    case WarehousemanAction.deliverWorkshop:
+      if (travelOrEnd(state, walker)) {
+        const taken = addWorkshopInput(state, walker.destinationBuildingId, walker.carriedAmount ?? 0,
+          walker.resourceId ?? 0);
+        walker.carriedAmount = Math.max(0, (walker.carriedAmount ?? 0) - taken);
+        leaveTowardHome(state, walker);
+      }
       break;
     case WarehousemanAction.unloading: {
       const stored = addStorageLoad(state, walker.destinationBuildingId, walker.resourceId ?? 0,

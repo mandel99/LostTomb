@@ -574,6 +574,28 @@ function decodeTable(section, stride, capacity, layout) {
   return Array.from({ length: count }, (_, i) => ({ id: i, ...decodeRecord(view, i * stride, layout) }));
 }
 
+/** Saved vegetation rates (native ChunkVegetationRates): land base, water base, land extra and water extra. */
+export const VegetationRateField = Object.freeze({
+  landBase: { offset: 0, type: ValueType.I32 },
+  waterBase: { offset: 4, type: ValueType.I32 },
+  landExtra: { offset: 8, type: ValueType.I32 },
+  waterExtra: { offset: 12, type: ValueType.I32 },
+});
+
+/** Bytes of the four vegetation rates at the start of the vegetationRates section (the found flags follow). */
+const VEGETATION_RATE_BYTES = 16;
+
+/**
+ * Reads the saved vegetation rates; null when the section is missing or too short, so the vegetation step keeps its
+ * defaults.
+ * @param {{sections: Object<string,{data:Uint8Array}>}} sections the sections of a parsed saved game
+ * @returns {Object|null} the rates by VegetationRateField names, or null
+ */
+function loadVegetationRates(sections) {
+  const view = viewOf(sections.vegetationRates);
+  return view && view.byteLength >= VEGETATION_RATE_BYTES ? decodeRecord(view, 0, VegetationRateField) : null;
+}
+
 /**
  * Builds the core city state from the sections of a parsed saved game.
  * Time fields are stored flat on the state; the active player is `state.city`.
@@ -605,6 +627,8 @@ export function createCityState(parsed) {
     /** Tick flag of the native global cleared by stepFlagReset (cityPhases.js). */
     /** Trader records of the trade caravans and ships (native TraderRecord ring, traderRecords.js). */
     traderTable: loadTraderTable(sections),
+    /** Saved vegetation rates of the regrowth step (vegetationGrowth.js); null uses the defaults. */
+    vegetationRates: loadVegetationRates(sections),
     unusedTickFlag: 0,
     /** Maintenance counters reset by stepResetCounters (cityPhases.js): first..fourth. */
     maintenanceCounters: { first: 0, second: 0, third: 0, fourth: 0 },

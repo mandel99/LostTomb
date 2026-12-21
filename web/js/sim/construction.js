@@ -81,7 +81,7 @@ const TERRAIN_DUNE = 33554432;
 const TERRAIN_MONUMENT_FLOOR = 1073741824;
 
 /** Terrain bits that clear land does not remove: groundwater, meadow, well access, floodplain, irrigation, monument site. */
-const TERRAIN_NOT_CLEAR_BITS = 128 | 2048 | 8192 | 65536 | 16777216 | 268435456;
+export const TERRAIN_NOT_CLEAR_BITS = 128 | 2048 | 8192 | 65536 | 16777216 | 268435456;
 
 /** Terrain bits kept when clear land removes a tile's content (native TerrainMaskKeptOnClear). */
 export const TERRAIN_KEPT_ON_CLEAR = 512 | 1024 | 128 | 2048 | 8192 | 65536 | 262144 | 16777216 | 33554432;

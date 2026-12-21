@@ -10,16 +10,14 @@
  * fields: devolveDesirability, evolveDesirability, entertainment, water, religion, education, dentist, courthouse,
  * health, foodTypes, pottery, linen, jewelry, beer. The grids are the construction grids of construction.js.
  *
- * Approximations (not verified against native code): the expansion square starts at the house's own tile, the
- * merge square is the 2x2 block from the house tile, the tile variant byte is read from `context.variantAt` (0
- * when absent), the 2x2 merged image reuses the level image, and the expansion collects the neighbours' people and
- * stock by deleting their records. Not ported: the native demand counters, the garden refresh, the routing refresh.
+ * Not ported yet: the native demand counters, the garden refresh and the routing refresh after an expansion or
+ * shrink, and the native allocator (children of a split are placed directly in the record table).
  */
-import { BuildingType } from "./buildMenu.js";
+import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
-import { MAP_SIDE, gridTileOfMap, mapTileGridIndex } from "../render/cityGeometry.js";
+import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
 import { houseLevelImage, houseMergedImage } from "./buildingImages.js";
-import { BUILDING_BLOCKING_TERRAIN, DRAW_TILE_FLAG, MAP_MARGIN } from "./construction.js";
+import { DRAW_TILE_FLAG, TERRAIN_NOT_CLEAR_BITS } from "./construction.js";
 
 /**
  * Grid index of a map tile of a house record (native gridStart + y * 228 + x); record x and y are map coordinates.
@@ -85,8 +83,25 @@ const HOUSE_STATELY_MANOR = BuildingType.HouseStatelyManor;
 /** Extra goods used on each day phase (native extraUse table of HouseConsumption.c). */
 const EXTRA_GOOD_USE = Object.freeze([[1, 1, 0], [0, 0, 1], [0, 1, 1], [0, 0, 1]]);
 
-/** Tile offsets of the 2x2 merge square, from the house tile (row stride MAP_SIDE). */
-const MERGE_OFFSETS = Object.freeze([0, 1, MAP_SIDE, MAP_SIDE + 1]);
+/** Tile steps (dx, dy) of the square tiles of a 2x2, 3x3 or 4x4 house, in native order (expansionTiles). */
+const SQUARE_TILE_STEPS = Object.freeze([
+  [0, 0], [1, 0], [0, 1], [1, 1], [2, 0], [2, 1], [2, 2], [1, 2], [0, 2],
+  [3, 0], [3, 1], [3, 2], [3, 3], [2, 3], [1, 3], [0, 3],
+].map((step) => Object.freeze(step)));
+/** Expansion directions (dx, dy) of the square origin relative to the house tile: top, right, bottom, left (native expansionDeltas). */
+const EXPANSION_DIRECTIONS = Object.freeze([[0, 0], [-1, -1], [-1, 0], [0, -1]].map((d) => Object.freeze(d)));
+/** Number of search passes of the expansion square test (native BuildingHouseCanExpand). */
+const EXPANSION_PASSES = 3;
+/** Last pass of the expansion square test, which also accepts garden tiles (native pass two). */
+const EXPANSION_GARDEN_PASS = 2;
+/** Tiles of the 2x2 merge square: the first four square tile steps (native HouseTryMerge). */
+const MERGE_TILE_COUNT = 4;
+/** Native state of a record deleted by the game (BuildingStateDeletedByGame). */
+const DELETED_BY_GAME = BuildingState.DeletedByGame;
+/** Inventory slots of the goods foods (native FoodIndex); grain and meat resources use resource minus one. */
+const FOOD_SLOT_OF_GOODS = Object.freeze(new Map([
+  [ResourceId.Pottery, 9], [ResourceId.Beer, 8], [ResourceId.Linen, 10], [ResourceId.LuxuryGoods, 11],
+]));
 
 /**
  * Converts a number to a signed 8-bit value, as the native int8 casts do.
@@ -110,7 +125,8 @@ function field(record, name) {
 /**
  * Builds the working context of one evolve pass from the state and the host context.
  * @param {Object} state city state with buildings, grids and optional houseModels
- * @param {Object} context host context: grids, houseModels, imageContext, housesFrozen, variantAt, luxuryKindsAvailable
+ * @param {Object} context host context: grids, houseModels, imageContext, housesFrozen, variantAt (optional tile
+ *   variant hook; the grid random byte otherwise), foodResources, luxuryKindsAvailable
  * @returns {Object} the working context
  */
 function evolveContext(state, context) {
@@ -120,21 +136,71 @@ function evolveContext(state, context) {
     models: context.houseModels ?? state.houseModels ?? [],
     imageContext: context.imageContext ?? null,
     housesFrozen: context.housesFrozen === true,
-    variantAt: context.variantAt ?? (() => 0),
+    variantAt: context.variantAt ?? null,
+    foods: context.foodResources ?? state.foodConfig?.foodResources ?? [],
     luxuryKinds: context.luxuryKindsAvailable ?? state.city?.luxuryKindsAvailable ?? 0,
     changes: 0,
   };
 }
 
 /**
- * Image id of a house level for a tile variant, or 0 without an image context.
+ * Image id of a house level for a tile variant, or 0 without an image context (native HouseChangeTypeImage for an
+ * unmerged house: the variant is masked by the variant count of the level).
  * @param {Object} ctx working context
  * @param {number} type house BuildingType
- * @param {number} variant tile variant (parity or random byte)
+ * @param {number} variant tile variant byte
  * @returns {number} runtime image id
  */
 function levelImage(ctx, type, variant) {
   return ctx.imageContext ? houseLevelImage(ctx.imageContext, type, variant) : 0;
+}
+
+/**
+ * Tile variant byte of a grid index: the context hook when given, else the grid random byte (native tileVariant).
+ * @param {Object} ctx working context
+ * @param {number} index grid index
+ * @returns {number} the variant byte
+ */
+function tileVariant(ctx, index) {
+  if (ctx.variantAt) return ctx.variantAt(index);
+  return ctx.grids.random?.[index] ?? 0;
+}
+
+/**
+ * Grid index of a map tile, or -1 when it lies outside the grid arrays. Native code reads such tiles without a
+ * check; the map border is blocked terrain, so an outside tile is treated as never clear.
+ * @param {Object} ctx working context
+ * @param {number} x map column
+ * @param {number} y map row
+ * @returns {number} grid index or -1
+ */
+function tileIndex(ctx, x, y) {
+  const index = recordIndex(ctx, x, y);
+  return index >= 0 && index < ctx.grids.terrain.length ? index : -1;
+}
+
+/**
+ * Image of a house level without the tile parity: the level's image group plus its unmerged offset (native
+ * LevelImage). Zero without an image context.
+ * @param {Object} ctx working context
+ * @param {number} type house BuildingType
+ * @returns {number} runtime image id
+ */
+function baseLevelImage(ctx, type) {
+  return ctx.imageContext ? houseLevelImage(ctx.imageContext, type, 0) : 0;
+}
+
+/**
+ * Image of a house level plus the tile parity of a grid index, the parity not masked by the variant count (native
+ * Parity + LevelImage). Zero without an image context.
+ * @param {Object} ctx working context
+ * @param {number} type house BuildingType
+ * @param {number} index grid index whose variant gives the parity
+ * @returns {number} runtime image id
+ */
+function parityLevelImage(ctx, type, index) {
+  if (!ctx.imageContext) return 0;
+  return houseLevelImage(ctx.imageContext, type, 0) + (tileVariant(ctx, index) & 1);
 }
 
 /**
@@ -201,7 +267,8 @@ function clearTiles(ctx, id, record) {
 }
 
 /**
- * Changes the type of a house and its level (subtype = type - first house type) and repaints an unmerged house.
+ * Changes the type of a house and its level (subtype = type - first house type) and repaints it, merged or not
+ * (native HouseChangeTypeImage through EvolveChangeType).
  * @param {Object} ctx working context
  * @param {number} id house record index
  * @param {number} type new house BuildingType
@@ -211,10 +278,10 @@ function changeType(ctx, id, type) {
   const record = ctx.state.buildings[id];
   record.buildingType = type;
   record.subtype = type - HOUSE_FIRST;
-  if (!record.houseIsMerged) {
-    const image = levelImage(ctx, type, ctx.variantAt(record.gridOffset) & 1);
-    placeSquare(ctx, id, record.x, record.y, Math.max(1, field(record, "size")), image);
-  }
+  const image = record.houseIsMerged
+    ? mergedImage(ctx, type)
+    : levelImage(ctx, type, tileVariant(ctx, record.gridOffset));
+  placeSquare(ctx, id, record.x, record.y, Math.max(1, field(record, "size")), image);
 }
 
 /**
@@ -244,6 +311,34 @@ function goodsRequired(quantity, size) {
 }
 
 /**
+ * Stock of a food in a house (native FoodStock): the inventory slot of the goods foods, or the word before the
+ * inventory for any other resource.
+ * @param {Object} record house record
+ * @param {number} resource food resource id
+ * @returns {number} stored amount
+ */
+function foodStock(record, resource) {
+  const grain = resource >= ResourceId.Grain && resource <= ResourceId.GameMeat;
+  const slot = grain ? resource - ResourceId.Grain : (FOOD_SLOT_OF_GOODS.get(resource) ?? -1);
+  if (slot < 0) return record.houseStockBeforeInventory ?? 0;
+  return record.houseInventory?.[slot] ?? 0;
+}
+
+/**
+ * Number of the city's food resources a house holds right now (native FoodVarieties).
+ * @param {Object} ctx working context with the food resource list
+ * @param {Object} record house record
+ * @returns {number} the count of foods in stock
+ */
+function foodVarieties(ctx, record) {
+  let count = 0;
+  for (const resource of ctx.foods ?? []) {
+    if (resource && foodStock(record, resource) !== 0) count++;
+  }
+  return count;
+}
+
+/**
  * Checks the requirements of a house for its current level, or for the next level when `next` is true (native
  * HouseCheckRequirements). A missing model passes. Demand counters are not kept.
  * @param {Object} ctx working context
@@ -270,7 +365,7 @@ export function houseRequirementsMet(ctx, record, next) {
   if (field(record, "houseDentistAccess") < (model.dentist ?? 0)) return false;
   if (field(record, "houseCourthouseAccess") < (model.courthouse ?? 0)) return false;
   if (toInt8(field(record, "houseHealthLevel")) < (model.health ?? 0)) return false;
-  if (field(record, "houseFoodVariety") < (model.foodTypes ?? 0)) return false;
+  if (foodVarieties(ctx, record) < (model.foodTypes ?? 0)) return false;
   if (field(record, "housePottery") < pottery) return false;
   if (beer && field(record, "houseBeer") <= 0) return false;
   if (field(record, "houseLinen") < linen) return false;
@@ -319,7 +414,7 @@ export function houseUnmetReason(ctx, record, next) {
       : wantedEntertainment < 80 ? 7 : 8) + offset;
   }
   const foodTypes = model.foodTypes ?? 0;
-  if (field(record, "houseFoodVariety") < foodTypes && foodTypes >= 1 && foodTypes <= 3) return foodTypes + 8 + offset;
+  if (foodVarieties(ctx, record) < foodTypes && foodTypes >= 1 && foodTypes <= 3) return foodTypes + 8 + offset;
   const education = model.education ?? 0;
   if (toInt8(field(record, "houseEducationLevel")) < education) {
     if (education === 1) return 14 + offset;
@@ -425,61 +520,87 @@ function isHouse(record) {
 }
 
 /**
- * Tests whether an expansion square fits: inside the map margin, with no blocking terrain and no building other
- * than houses (the own record and neighbour houses are allowed; neighbours are split first). Sets houseNoSpaceToExpand.
+ * Whether a house is one of the neighbours an expansion may absorb or split (native HouseExpansionNeighbourMatches):
+ * the house itself, or an in-use house of at most the same level.
+ * @param {Object} ctx working context
+ * @param {number} tileId building id on the tile
+ * @param {number} id expanding house record index
+ * @returns {boolean} true when the tile's house may be part of the square
+ */
+function houseExpansionNeighbourMatches(ctx, tileId, id) {
+  if (tileId === id) return true;
+  const other = ctx.state.buildings[tileId];
+  return !!other && other.state === BuildingState.InUse && field(other, "houseSize") !== 0 &&
+    other.subtype <= ctx.state.buildings[id].subtype;
+}
+
+/**
+ * Finds the square of an expansion (native BuildingHouseCanExpand): the directions top, right, bottom and left are
+ * tried in order over three passes. Pass one needs the tiles to be neighbour houses; pass two accepts clear tiles
+ * and neighbour houses; pass three also accepts garden tiles. The first fitting origin is stored in ctx.expansion.
+ * Sets houseNoSpaceToExpand only when no square fits (as native).
  * @param {Object} ctx working context
  * @param {number} id house record index
  * @param {number} tiles tiles of the square (4, 9 or 16)
- * @returns {boolean} true when the expansion may proceed
+ * @returns {boolean} true when an expansion square was found
  */
 function canExpand(ctx, id, tiles) {
   const record = ctx.state.buildings[id];
-  const side = Math.round(Math.sqrt(tiles));
-  const last = MAP_SIDE - MAP_MARGIN;
-  /* The margin test runs on grid columns and rows, so the map corner is shifted to its grid tile first. */
-  const corner = gridTileOfMap(record.x, record.y, ctx.state.gridStart);
-  let fits = corner.x >= MAP_MARGIN && corner.y >= MAP_MARGIN && corner.x + side - 1 < last && corner.y + side - 1 < last;
-  for (let row = 0; fits && row < side; row++) {
-    for (let col = 0; fits && col < side; col++) {
-      const index = recordIndex(ctx, record.x + col, record.y + row);
-      if ((ctx.grids.terrain[index] & (BUILDING_BLOCKING_TERRAIN & ~TERRAIN_BUILDING)) !== 0) fits = false;
-      const other = ctx.grids.buildingIds[index];
-      if (other !== 0 && other !== id && !isHouse(ctx.state.buildings[other])) fits = false;
-      if (other === 0 && (ctx.grids.terrain[index] & TERRAIN_BUILDING) !== 0) fits = false;
+  for (let pass = 0; pass < EXPANSION_PASSES; pass++) {
+    for (const [dx, dy] of EXPANSION_DIRECTIONS) {
+      let count = 0;
+      for (let i = 0; i < tiles; i++) {
+        const [sx, sy] = SQUARE_TILE_STEPS[i];
+        const index = tileIndex(ctx, record.x + dx + sx, record.y + dy + sy);
+        if (index < 0) continue;
+        const houseOnTile = houseExpansionNeighbourMatches(ctx, ctx.grids.buildingIds[index], id);
+        if (pass === 0) {
+          if ((ctx.grids.terrain[index] & TERRAIN_BUILDING) !== 0 && houseOnTile) count++;
+          continue;
+        }
+        const blocked = (ctx.grids.terrain[index] & ~TERRAIN_NOT_CLEAR_BITS) >>> 0;
+        if (blocked === 0) count++;
+        if ((blocked & TERRAIN_BUILDING) !== 0) {
+          if (houseOnTile) count++;
+        } else if (pass === EXPANSION_GARDEN_PASS && (blocked & TERRAIN_GARDEN) !== 0) {
+          count++;
+        }
+      }
+      if (count === tiles) {
+        ctx.expansion = { x: record.x + dx, y: record.y + dy };
+        return true;
+      }
     }
   }
-  record.houseNoSpaceToExpand = fits ? 0 : 1;
-  return fits;
+  record.houseNoSpaceToExpand = 1;
+  return false;
 }
 
 /**
  * Splits the neighbour houses inside an expansion square (native HouseSplitNeighbours): merged houses split into
- * their parts, 2x2 and 3x3 houses split into single houses.
+ * their parts, 2x2 and 3x3 houses split into single houses. The square is ctx.expansion.
  * @param {Object} ctx working context
  * @param {number} id expanding house record index
  * @param {number} tiles tiles of the square
  * @returns {void}
  */
 function splitNeighbours(ctx, id, tiles) {
-  const side = Math.round(Math.sqrt(tiles));
-  const origin = ctx.state.buildings[id];
-  for (let row = 0; row < side; row++) {
-    for (let col = 0; col < side; col++) {
-      const index = recordIndex(ctx, origin.x + col, origin.y + row);
-      if ((ctx.grids.terrain[index] & TERRAIN_BUILDING) === 0) continue;
-      const other = ctx.grids.buildingIds[index];
-      const record = ctx.state.buildings[other];
-      if (other === id || !isHouse(record)) continue;
-      if (record.houseIsMerged === 1) splitHouse(ctx, other, 2, -1);
-      else if (record.size === 2) splitHouse(ctx, other, 2, HOUSE_1X1);
-      else if (record.size === 3) splitHouse(ctx, other, 3, HOUSE_1X1);
-    }
+  for (let i = 0; i < tiles; i++) {
+    const [sx, sy] = SQUARE_TILE_STEPS[i];
+    const index = tileIndex(ctx, ctx.expansion.x + sx, ctx.expansion.y + sy);
+    if (index < 0 || (ctx.grids.terrain[index] & TERRAIN_BUILDING) === 0) continue;
+    const other = ctx.grids.buildingIds[index];
+    const record = ctx.state.buildings[other];
+    if (other === id || !record || field(record, "houseSize") === 0) continue;
+    if (record.houseIsMerged === 1) splitHouse(ctx, other, 2, -1);
+    else if (record.size === 2) splitHouse(ctx, other, 2, HOUSE_1X1);
+    else if (record.size === 3) splitHouse(ctx, other, 3, HOUSE_1X1);
   }
 }
 
 /**
  * Splits a house into n x n single houses (native Split): the parent keeps the remainder and one share, and each
- * child gets one share, placed in row order.
+ * child gets one share, placed in row order. Every part is painted with its level image and tile parity.
  * @param {Object} ctx working context
  * @param {number} id house record index
  * @param {number} n side of the split
@@ -504,13 +625,13 @@ function splitHouse(ctx, id, n, newType) {
   record.housePopulation = (people % parts) + Math.trunc(people / parts);
   record.houseInventory = rest.map((value, i) => value + share[i]);
   record.distanceFromEntry = 0;
-  const baseImage = levelImage(ctx, record.buildingType, ctx.variantAt(record.gridOffset) & 1);
-  placeSquare(ctx, id, record.x, record.y, 1, baseImage);
+  placeSquare(ctx, id, record.x, record.y, 1, parityLevelImage(ctx, record.buildingType, record.gridOffset));
   for (let row = 0; row < n; row++) {
     for (let col = row === 0 ? 1 : 0; col < n; col++) {
       const child = freeRecord(ctx.state);
       if (!child) return;
       const type = newType >= 0 ? newType : record.buildingType;
+      const index = recordIndex(ctx, record.x + col, record.y + row);
       Object.assign(ctx.state.buildings[child], {
         state: BuildingState.InUse,
         player: field(record, "player"),
@@ -518,7 +639,7 @@ function splitHouse(ctx, id, n, newType) {
         houseSize: 1,
         x: record.x + col,
         y: record.y + row,
-        gridOffset: recordIndex(ctx, record.x + col, record.y + row),
+        gridOffset: index,
         buildingType: type,
         subtype: type - HOUSE_FIRST,
         housePopulation: Math.trunc(people / parts),
@@ -526,8 +647,7 @@ function splitHouse(ctx, id, n, newType) {
         distanceFromEntry: 0,
         houseIsMerged: 0,
       });
-      placeSquare(ctx, child, record.x + col, record.y + row, 1,
-        levelImage(ctx, type, ctx.variantAt(recordIndex(ctx, record.x + col, record.y + row)) & 1));
+      placeSquare(ctx, child, record.x + col, record.y + row, 1, parityLevelImage(ctx, record.buildingType, index));
     }
   }
 }
@@ -559,8 +679,8 @@ function shrinkHouse(ctx, id, n, parts, type, withParity) {
   record.housePopulation = Math.trunc(people / parts) + (people % parts);
   record.houseInventory = rest.map((value, i) => value + share[i]);
   record.distanceFromEntry = 0;
-  const variant = withParity ? ctx.variantAt(record.gridOffset) & 1 : 0;
-  placeSquare(ctx, id, record.x, record.y, m, levelImage(ctx, type, variant));
+  const image = withParity ? parityLevelImage(ctx, type, record.gridOffset) : baseLevelImage(ctx, type);
+  placeSquare(ctx, id, record.x, record.y, m, image);
   for (let i = 0; i < n; i++) {
     ctx.grids.terrain[recordIndex(ctx, record.x + m, record.y + i)] |= TERRAIN_GARDEN;
     ctx.grids.terrain[recordIndex(ctx, record.x + i, record.y + m)] |= TERRAIN_GARDEN;
@@ -568,31 +688,29 @@ function shrinkHouse(ctx, id, n, parts, type, withParity) {
 }
 
 /**
- * Collects the people and stock of the other houses inside an expansion square (native EvolveCollectStock). The
- * collected houses are deleted and their tiles emptied.
- * @param {Object} ctx working context
+ * Collects the people and stock of the other houses inside the expansion square (native EvolveCollectStock /
+ * BuildingHouseCollectExpansionStock). A house is counted once per tile it covers, as native does; each counted
+ * house loses its population and is marked deleted by the game. Its inventory and tiles stay as native leaves them.
+ * @param {Object} ctx working context with ctx.expansion set
  * @param {number} id expanding house record index
  * @param {number} tiles tiles of the square
  * @returns {{people: number, stock: number[]}} the collected population and stock slots
  */
 function collectStock(ctx, id, tiles) {
-  const side = Math.round(Math.sqrt(tiles));
-  const origin = ctx.state.buildings[id];
-  const seen = new Set();
   const stock = Array.from({ length: STOCK_SLOTS }, () => 0);
   let people = 0;
-  for (let row = 0; row < side; row++) {
-    for (let col = 0; col < side; col++) {
-      const index = recordIndex(ctx, origin.x + col, origin.y + row);
-      const other = ctx.grids.buildingIds[index];
-      if (other === 0 || other === id || seen.has(other) || !isHouse(ctx.state.buildings[other])) continue;
-      seen.add(other);
-      const record = ctx.state.buildings[other];
-      people += field(record, "housePopulation");
-      (record.houseInventory ?? []).forEach((value, i) => { stock[i] += value; });
-      clearTiles(ctx, other, record);
-      record.state = BuildingState.DeletedByPlayer;
-    }
+  for (let i = 0; i < tiles; i++) {
+    const [sx, sy] = SQUARE_TILE_STEPS[i];
+    const index = tileIndex(ctx, ctx.expansion.x + sx, ctx.expansion.y + sy);
+    if (index < 0 || (ctx.grids.terrain[index] & TERRAIN_BUILDING) === 0) continue;
+    const donorId = ctx.grids.buildingIds[index];
+    if (donorId === id) continue;
+    const donor = ctx.state.buildings[donorId];
+    if (!donor || field(donor, "houseSize") === 0) continue;
+    people += field(donor, "housePopulation");
+    (donor.houseInventory ?? []).forEach((value, slot) => { stock[slot] += value; });
+    donor.housePopulation = 0;
+    donor.state = DELETED_BY_GAME;
   }
   return { people, stock };
 }
@@ -611,9 +729,10 @@ function absorb(record, people, stock) {
 }
 
 /**
- * Expands a house to a larger square with the given type and level (native Expand2x2, 3x3 and 4x4 with the
- * absorbed people and stock).
- * @param {Object} ctx working context
+ * Expands a house to a larger square with the given type and level (native Expand2x2, 3x3 and 4x4): the house
+ * absorbs the collected people and stock, is painted with its level image (with the tile parity when asked) and
+ * moves to the expansion origin.
+ * @param {Object} ctx working context with ctx.expansion set
  * @param {number} id house record index
  * @param {number} type new house BuildingType
  * @param {number} size new side
@@ -623,14 +742,17 @@ function absorb(record, people, stock) {
  */
 function expandHouse(ctx, id, type, size, withParity, collected) {
   const record = ctx.state.buildings[id];
-  clearTiles(ctx, id, record);
   record.buildingType = type;
   record.subtype = type - HOUSE_FIRST;
   record.size = size;
   record.houseSize = size;
   absorb(record, collected.people, collected.stock);
-  const variant = withParity ? ctx.variantAt(record.gridOffset) & 1 : 0;
-  placeSquare(ctx, id, record.x, record.y, size, levelImage(ctx, type, variant));
+  const image = withParity ? parityLevelImage(ctx, type, record.gridOffset) : baseLevelImage(ctx, type);
+  clearTiles(ctx, id, record);
+  record.x = ctx.expansion.x;
+  record.y = ctx.expansion.y;
+  record.gridOffset = recordIndex(ctx, record.x, record.y);
+  placeSquare(ctx, id, record.x, record.y, size, image);
 }
 
 /**
@@ -655,29 +777,32 @@ function expandSquare(ctx, id, tiles) {
 
 /**
  * Tries to merge a house with the three neighbours of its 2x2 square (native HouseTryMerge): the house must be
- * unmerged and in a permitted variant, and the other three tiles must hold unmerged houses of the same level.
+ * unmerged and in a permitted variant, and the other three tiles must hold unmerged houses of the same level. The
+ * merged house keeps the square origin of its own tile and absorbs the people and stock of the square.
  * @param {Object} ctx working context
  * @param {number} id house record index
  * @returns {boolean} true when the house merged
  */
 function tryMerge(ctx, id) {
   const record = ctx.state.buildings[id];
-  if (record.houseIsMerged || (ctx.variantAt(record.gridOffset) & VARIANT_MASK) >= VARIANT_NO_MERGE) return false;
+  if (record.houseIsMerged || (tileVariant(ctx, record.gridOffset) & VARIANT_MASK) >= VARIANT_NO_MERGE) return false;
   let matches = 0;
-  for (const offset of MERGE_OFFSETS) {
-    const index = record.gridOffset + offset;
-    if ((ctx.grids.terrain[index] & TERRAIN_BUILDING) === 0) continue;
+  for (let i = 0; i < MERGE_TILE_COUNT; i++) {
+    const [sx, sy] = SQUARE_TILE_STEPS[i];
+    const index = tileIndex(ctx, record.x + sx, record.y + sy);
+    if (index < 0 || (ctx.grids.terrain[index] & TERRAIN_BUILDING) === 0) continue;
     const other = ctx.grids.buildingIds[index];
     const o = ctx.state.buildings[other];
     if (other === id || (o && o.state === BuildingState.InUse && field(o, "houseSize") !== 0 &&
         o.subtype === record.subtype && !o.houseIsMerged)) matches++;
   }
-  if (matches !== MERGE_OFFSETS.length) return false;
-  const collected = collectStock(ctx, id, 4);
-  clearTiles(ctx, id, record);
+  if (matches !== MERGE_TILE_COUNT) return false;
+  ctx.expansion = { x: record.x, y: record.y };
+  const collected = collectStock(ctx, id, MERGE_TILE_COUNT);
   record.size = 2;
   record.houseSize = 2;
   absorb(record, collected.people, collected.stock);
+  clearTiles(ctx, id, record);
   record.houseIsMerged = 1;
   placeSquare(ctx, id, record.x, record.y, 2, mergedImage(ctx, record.buildingType));
   ctx.changes++;
@@ -778,7 +903,7 @@ function evolveHouse(ctx, id) {
  * their image; otherwise each house tries to merge, evolve, expand, split or shrink by its level.
  * @param {Object} state city state with buildings, grids, the highest building id and optional houseModels
  * @param {Object} context host context: grids, houseModels, imageContext (game context for house images), housesFrozen,
- *   variantAt(index) for the tile variant, luxuryKindsAvailable
+ *   variantAt(index) for the tile variant (optional), foodResources, luxuryKindsAvailable
  * @returns {{changes: number}} the number of evolutions, merges, splits and shrinks made
  */
 export function evolveHouses(state, context = {}) {

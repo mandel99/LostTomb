@@ -14,7 +14,8 @@ import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { destroyByFire, destroyLinkedParts } from "./fire.js";
 import { findPlagueHouse } from "./disease.js";
-import { createWalkerRecord } from "./walkerSpawn.js";
+import { createWalkerRecord, patrolSetTarget } from "./walkerSpawn.js";
+import { setTutorialFlag, tutorialIsDue, TUTORIAL_PLAGUE } from "./tutorialFlags.js";
 import { changeCityPopulation } from "./migration.js";
 import { crtRandom } from "./gods.js";
 import { storageAmount, storageParts, storageRecordOf, storageRootOf } from "./storage.js";
@@ -60,8 +61,8 @@ export const WalkerKind = Object.freeze({
   fishingBoat: 25, transport: 77, warship: 78, enemyTransport: 92, enemyWarship: 93, egyptianWarship: 100,
   egyptianTransport: 101, shipwreck: 67, plaguedCitizen: 98, frog: 106,
 });
-/** Walker action of a freshly created walker (the zero default of a new walker record). */
-const ACTION_CREATED = 0;
+/** Walker action of a freshly created plague or frog walker (native ActionCreated in GodEffects.c). */
+const ACTION_CREATED = 8;
 /** First resource id past the goods a yard stores (native ResourceStorableEnd). */
 const STORABLE_END = 36;
 
@@ -158,8 +159,8 @@ export function cityStartPlague(state, force) {
 }
 
 /**
- * Empties a house and creates its plagued citizen (native HousePlagueSpawn with HousePlagueClear). The patrol target
- * of the plagued citizen is not ported (the walker stays at its home).
+ * Empties a house, sets the plague tutorial when it is due, and creates its plagued citizen with the patrol target of
+ * its home (native HousePlagueSpawn with HousePlagueClear and WalkerPatrolSetTarget).
  * @param {Object} state city state
  * @param {number} house house id, 0 for none
  * @returns {boolean} true when a plague was started in the house
@@ -174,6 +175,7 @@ function housePlagueSpawn(state, house) {
   b.houseDiseaseCountdown = 2;
   b.housePlagueRisk = 0;
   b.houseMalariaRisk = 0;
+  if (tutorialIsDue(state, TUTORIAL_PLAGUE)) setTutorialFlag(state, TUTORIAL_PLAGUE);
   const city = state.cities?.[player];
   if (city) city.plagueWalkers = (city.plagueWalkers ?? 0) + 1;
   const walkerId = createWalkerRecord(state, {
@@ -184,6 +186,7 @@ function housePlagueSpawn(state, house) {
     walker.waitTicks = PLAGUE_WAIT_TICKS;
     walker.buildingId = house;
     walker.actionState = ACTION_CREATED;
+    patrolSetTarget(state, walker);
   }
   return true;
 }

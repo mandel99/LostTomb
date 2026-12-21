@@ -110,9 +110,6 @@ function readSingleU32(section, fallback) {
 
 /** Edge flag of the tile from which a tile's image is drawn (CityDrawGround draws only these tiles). */
 const DRAW_TILE_FLAG = 64;
-/** Bridge piece bytes in tileDirection: the first and the last piece of the bridge sprite set (BridgePlacement.c). */
-const BRIDGE_PIECE_FIRST = 1;
-const BRIDGE_PIECE_LAST = 15;
 /** Image groups of ImageGroups.h that the ground pass uses. */
 export const GroundGroup = Object.freeze({
   bridge: 560,
@@ -658,6 +655,10 @@ export class CityRenderer {
           if (overlayImage !== null) this.#drawTile(index, sx, sy, SG3_LAYER.body, overlayImage);
           else this.#drawGround(index, sx, sy, advance);
         } else if (overlayImage === null) {
+          if (this.#isBridgeTile(index)) {
+            this.#drawBridgePiece(index, sx, sy);
+            continue;
+          }
           const lift = this.monumentLift?.(this, index) ?? 0;
           this.#drawTile(index, sx, sy - lift, SG3_LAYER.top, this.images[index]);
           this.#drawAnimation(index, sx, sy);
@@ -687,25 +688,32 @@ export class CityRenderer {
       if (tomb !== null && imageId >= tomb + TOMB_SKIP_FROM && imageId < tomb + TOMB_SKIP_TO) return;
     }
     this.#drawTile(index, sx, sy, SG3_LAYER.body, imageId);
-    this.#drawBridgePiece(index, sx, sy);
   }
 
   /**
-   * Draws the bridge piece of a water tile over its ground (native bridge sprites): the piece byte of tileDirection is
-   * an offset from the bridge image group. Bytes outside the bridge pieces (1 to 15) and tiles without water are not
-   * bridges, so they draw nothing.
+   * Tells whether a tile is a bridge tile (native DrawDetail): water and road terrain together, with a nonzero piece
+   * byte in tileDirection.
+   * @param {number} index grid index of the tile
+   * @returns {boolean} true when the tile draws a bridge piece instead of its top
+   */
+  #isBridgeTile(index) {
+    const flags = this.terrain[index];
+    const bridgeFlags = TerrainFlag.water | TerrainFlag.road;
+    return (flags & bridgeFlags) === bridgeFlags && (this.tileDirection?.[index] ?? 0) !== 0;
+  }
+
+  /**
+   * Draws the bridge piece of a bridge tile (native CityTop DrawDetail): the image is the first image of group 560
+   * plus the piece byte minus one, drawn one tile height above the diamond row (native y - tileHeight).
    * @param {number} index grid index of the tile
    * @param {number} sx diamond centre x in backing-store pixels
    * @param {number} sy diamond centre y in backing-store pixels
    * @returns {void}
    */
   #drawBridgePiece(index, sx, sy) {
-    const piece = this.tileDirection?.[index] ?? 0;
-    if (piece < BRIDGE_PIECE_FIRST || piece > BRIDGE_PIECE_LAST) return;
-    if ((this.terrain[index] & TerrainFlag.water) === 0) return;
     const base = this.#groupRuntimeId(GroundGroup.bridge);
     if (base === null) return;
-    this.#drawTile(index, sx, sy, SG3_LAYER.body, base + piece);
+    this.#drawTile(index, sx, sy - DIAMOND_ROWS, SG3_LAYER.body, base + this.tileDirection[index] - 1);
   }
 
   /**

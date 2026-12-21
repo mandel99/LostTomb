@@ -391,6 +391,7 @@ const EVENT_RECORD = Object.freeze({
   parentPhrase: { offset: 100, type: "i16" },
   parentItem: { offset: 102, type: "i16" },
   parentAmount: { offset: 104, type: "i16" },
+  reason: { offset: 106, type: "u8", count: 4 },
   chainMarked: { offset: 110, type: "u8" },
 });
 /** Byte size of one ScenarioEvent record. */

@@ -460,9 +460,15 @@ export function processScenarioEvent(state, event) {
  */
 export function runScenarioEvents(state) {
   const events = state.scenarioEvents ?? [];
-  for (const event of events) {
-    if ((event.flags & EventFlag.chainOnly) === 0) processScenarioEvent(state, event);
+  state.invasionSearchFlag = 0;
+  for (let i = 0; i < events.length; i += 1) {
+    const event = events[i];
+    if ((event.flags & EventFlag.chainOnly) === 0) {
+      state.currentEventIndex = i;
+      processScenarioEvent(state, event);
+    }
   }
+  state.currentEventIndex = -1;
 }
 
 /**

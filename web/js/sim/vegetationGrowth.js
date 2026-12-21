@@ -10,7 +10,7 @@
  * plus a 0 to 9 roll, scaled by 125% with the Osiris temple upgrade). The search finds whether a working woodcutter
  * (trees) or reed gatherer (reeds) can reach a candidate over the citizen routing grid; the result is stored as
  * state.treesFound and state.reedsFound for the gatherer spawn.
- * Not ported: the image refresh of the changed tiles (MapSetVegetationImage); the surface pass redraws them.
+ * Each grown tile takes its vegetation image again (setVegetationImage, native MapSetVegetationImage).
  */
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { adjustByPercentage } from "./percentage.js";
@@ -18,6 +18,7 @@ import { mapGridGeometry } from "./mapGeometry.js";
 import { BuildingType } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
 import { WalkerAction } from "./military/combat.js";
+import { setVegetationImage } from "./surfaceImages.js";
 
 /** Terrain flag of a tree tile (native TerrainFlagTree); the native "water" branch is the tree branch. */
 const TERRAIN_TREE = 1;
@@ -219,6 +220,7 @@ export function stepVegetationGrowth(state) {
   const landExtra = rates.landExtra ?? 0;
   const waterExtra = rates.waterExtra ?? 0;
   const routing = { citizen: grids.citizenRouting, terrain: grids.terrain, blocked: fightingTiles(state) };
+  const context = state.evolveContext?.imageContext ?? null;
   const percent = growthPercent(state);
   const terrain = grids.terrain;
   const growth = grids.variation;
@@ -246,6 +248,7 @@ export function stepVegetationGrowth(state) {
           const value = roll + (water ? waterBase : landBase) + (water ? waterExtra : landExtra);
           const delta = adjustByPercentage(value, percent);
           growth[tile] = (growth[tile] + delta) & 255;
+          setVegetationImage(grids, context, tile);
         }
         if (water) vegetation.waterPresent = true;
         else vegetation.landPresent = true;

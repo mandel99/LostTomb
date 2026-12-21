@@ -6,11 +6,22 @@
  * game/map/SurfaceQueries.c (MapTerrainAnyTileInSquareWith), game/commerce/WarehouseTrade.c (WarehouseRebuildStock),
  * game/population/CultureMetrics.c (EntertainmentCalculateCulture).
  * Road access is approximated with the ring search of walkerSpawn.js (findRoadAccess), not the native road tables.
- * The warehouse tutorial flags are not ported. Dock water, vegetation and service decay are not in this module.
+ * The warehouse tutorial flags (pottery, beer and bricks stored) are checked after the stock refresh (tutorialFlags.js).
+ * Dock water, vegetation and service decay are not in this module.
  */
 import { BuildingState, BUILDING_CAPACITY } from "./cityState.js";
-import { BuildingType } from "./buildMenu.js";
+import { BuildingType, ResourceId } from "./buildMenu.js";
 import { findRoadAccess } from "./walkerSpawn.js";
+import {
+  checkStoredTutorial, TUTORIAL_BEER_STORED, TUTORIAL_BRICKS_STORED, TUTORIAL_POTTERY_STORED, TUTORIAL_SCRIBE,
+} from "./tutorialFlags.js";
+
+/** Stock of the warehouse tutorials: rule index, prerequisite rule, resource and minimum (CheckTutorial calls). */
+const WAREHOUSE_TUTORIALS = Object.freeze([
+  Object.freeze({ flag: TUTORIAL_POTTERY_STORED, prerequisite: 0, resource: ResourceId.Pottery, minimum: 200 }),
+  Object.freeze({ flag: TUTORIAL_BEER_STORED, prerequisite: 0, resource: ResourceId.Beer, minimum: 300 }),
+  Object.freeze({ flag: TUTORIAL_BRICKS_STORED, prerequisite: TUTORIAL_SCRIBE, resource: ResourceId.Bricks, minimum: 800 }),
+]);
 
 /** Row stride of the tile grids (native 228-wide map grid, MapGridWidth). */
 const GRID_STRIDE = 228;
@@ -282,6 +293,9 @@ export function stepWarehouseStock(state) {
       city.storageSpace[room.subtype] += ROOM_CAPACITY - stock;
       city.resourcesStored[room.subtype] += stock;
     }
+  }
+  for (const tutorial of WAREHOUSE_TUTORIALS) {
+    checkStoredTutorial(state, tutorial.flag, tutorial.prerequisite, city.resourcesStored, tutorial.resource, tutorial.minimum);
   }
 }
 

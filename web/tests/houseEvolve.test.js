@@ -5,7 +5,7 @@ import {
   calculateHouseCulture, consumeHouseGoods, decayHouseCulture, evolveHouses, houseRequirementsMet, toInt8,
   updateBuildingDesirability,
 } from "../js/sim/houseEvolve.js";
-import { BuildingType } from "../js/sim/buildMenu.js";
+import { BuildingType, ResourceId } from "../js/sim/buildMenu.js";
 import { BuildingState } from "../js/sim/cityState.js";
 import { MAP_SIDE, gridIndex } from "../js/render/cityGeometry.js";
 
@@ -31,7 +31,7 @@ function emptyGrids() {
     footprints: new Uint8Array(CELLS),
     edges: new Uint8Array(CELLS),
     terrain: new Uint32Array(CELLS),
-    variants: new Uint8Array(CELLS),
+    random: new Uint8Array(CELLS),
   };
 }
 
@@ -174,7 +174,7 @@ test("four unmerged houses of one level merge into a 2x2 house and absorb the ot
   assert.equal(records[0].houseIsMerged, 1);
   assert.equal(records[0].size, 2);
   assert.equal(records[0].housePopulation, MERGE_POPULATION + 3 * MERGE_NEIGHBOUR_POPULATION);
-  for (const r of records.slice(1)) assert.equal(r.state, BuildingState.DeletedByPlayer);
+  for (const r of records.slice(1)) assert.equal(r.state, BuildingState.DeletedByGame);
 });
 
 test("culture access decays by one step and stops at one", () => {
@@ -213,4 +213,25 @@ test("goods consumption takes the daily share from the house stock", () => {
   const b = house(1, BuildingType.HouseCrudeHut, 5, 5, { houseBeer: BEER_STOCK });
   consumeHouseGoods(stateOf([b]), 1, 0, levels);
   assert.equal(b.houseBeer, BEER_STOCK - 1);
+});
+
+test("a one-tile house expands to a 2x2 square at the first direction that fits, from the square origin", () => {
+  const grids = emptyGrids();
+  const record = house(1, BuildingType.HouseSpaciousApartment, 40, 40, { housePopulation: 3 });
+  paint(grids, 1, 40, 40, 1);
+  grids.terrain[gridIndex(41, 41)] |= TERRAIN_BUILDING;
+  evolveHouses(stateOf([record]), { grids, houseModels: models() });
+  assert.equal(record.buildingType, BuildingType.HouseCommonResidence);
+  assert.equal(record.size, 2);
+  assert.equal(record.x, 39);
+  assert.equal(record.y, 39);
+});
+
+test("a house holding a food resource counts it for the food requirement", () => {
+  const record = house(1, BuildingType.HouseCrudeHut, 10, 10, { houseInventory: Array.from({ length: GOODS_SLOTS }, () => 0) });
+  const ctx = { models: models(), luxuryKinds: 2, foods: [ResourceId.Pottery] };
+  ctx.models[CRUDE_LEVEL].foodTypes = 1;
+  assert.equal(houseRequirementsMet(ctx, record, false), false);
+  record.houseInventory[9] = 1;
+  assert.equal(houseRequirementsMet(ctx, record, false), true);
 });

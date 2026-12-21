@@ -281,21 +281,50 @@ export function pickupAmount(resource) {
     : PICKUP_LIGHT;
 }
 
+/** Number of city food totals, one per granary food kind (native granaryFoodTotals[9]). */
+const GRANARY_TOTAL_COUNT = 9;
+
 /**
- * Takes up to an amount of a food kind from a granary's stock (the warehouseman's pick-up from a granary source). Only
- * granaryResourceStored of the kind is reduced; the native GranaryRemoveResource is not decoded, so the granary's food
- * totals are not adjusted (unverified).
+ * Removes an amount of a food kind from a granary (native GranaryRemoveResource). The granary's stock of the kind
+ * drops by the amount taken, and the city's food total of the kind drops with it. A stock smaller than the amount
+ * empties the kind and returns the rest. The native code also adds the amount taken to granary slot 0 (the first
+ * stock word, which belongs to no food kind); that credit is kept here.
+ * @param {Object|null} state city state with city.granaryFoodTotals (null skips the city totals)
+ * @param {{granaryResourceStored?: number[]}} granary granary building record
+ * @param {number} resource goods kind id (a food kind)
+ * @param {number} amount amount to take
+ * @returns {number} the amount that was NOT taken (0 when the stock covered it)
+ */
+export function granaryRemoveResource(state, granary, resource, amount) {
+  if (amount <= 0 || !granary?.granaryResourceStored) return 0;
+  const stored = granary.granaryResourceStored;
+  const stock = stored[resource] ?? 0;
+  const totals = state?.city?.granaryFoodTotals;
+  const inTotals = totals !== undefined && resource >= 0 && resource < GRANARY_TOTAL_COUNT;
+  if (stock <= amount) {
+    if (inTotals) totals[resource] = (totals[resource] ?? 0) - stock;
+    stored[0] = (stored[0] ?? 0) + stock;
+    stored[resource] = 0;
+    return amount - stock;
+  }
+  if (inTotals) totals[resource] = (totals[resource] ?? 0) - amount;
+  stored[0] = (stored[0] ?? 0) + amount;
+  stored[resource] = stock - amount;
+  return 0;
+}
+
+/**
+ * Takes up to an amount of a food kind from a granary's stock (the warehouseman's pick-up from a granary source), with
+ * the native granary removal (granaryRemoveResource). Without a city state the city food totals are not changed.
  * @param {{granaryResourceStored?: number[]}} granary granary building record
  * @param {number} resource goods kind id
  * @param {number} amount amount to take
+ * @param {Object|null} [state=null] city state with city.granaryFoodTotals
  * @returns {number} the amount that was NOT taken (the same convention as withdrawFromYardChain)
  */
-export function withdrawFromGranary(granary, resource, amount) {
+export function withdrawFromGranary(granary, resource, amount, state = null) {
   if (amount <= 0 || !granary?.granaryResourceStored) return Math.max(0, amount);
-  const stock = granary.granaryResourceStored[resource] ?? 0;
-  const taken = Math.min(stock, amount);
-  granary.granaryResourceStored[resource] = stock - taken;
-  return amount - taken;
+  return granaryRemoveResource(state, granary, resource, amount);
 }
 
 /**

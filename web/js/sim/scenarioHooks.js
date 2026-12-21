@@ -7,7 +7,7 @@
  * Requests run their state machine in requests.js (dispatch, gifts and donations are called from the advisor page).
  * Gifts from the Pharaoh run in giftEvents.js; the trade routes (open, city, limits, status) read the empire data
  * (state.empire, empire.js) and the status rules of empireTrade.js.
- * Not ported yet: chained follow-up events (EventScheduleFollowup), city status changes, the
+ * Not ported yet: city status changes, the
  * building destruction and plague hooks, the trader cooldowns and the god
  * effects of game/religion/GodCurses.c and GodEffects.c. Those hooks are left undefined, so events.js does nothing.
  */
@@ -16,7 +16,7 @@ import { BuildingType } from "./buildMenu.js";
 import { clearUnavailableTradeStatus } from "./empireTrade.js";
 import { routeCity, routeIsOpen } from "./empire.js";
 import { processGift } from "./giftEvents.js";
-import { scheduleFollowup } from "./eventFollowup.js";
+import { chainFollowup, isChainTarget, scheduleFollowup } from "./eventFollowup.js";
 import { processRequest } from "./requests.js";
 
 /** Health range of the city rating (percent). */
@@ -139,6 +139,14 @@ export function createEventHooks() {
     /** Chained follow-up of an outcome (eventFollowup.js, EventScheduleFollowup). The second id is the parent id the caller passes; the template is the fourth argument, and the reason is optional. */
     scheduleFollowup(st, parent, parentId, templateId, reason = 0) {
       return scheduleFollowup(st, parent, templateId, reason);
+    },
+    /** Chain target test of events.js (EventsChainTarget): a chain-only event other than the event itself. */
+    isChainTarget(st, event, target) {
+      return isChainTarget(st, event, target);
+    },
+    /** Chain step of events.js (EventsChain): the linked event is scheduled with the outcome's reason phrase. */
+    chain(st, event, target, action) {
+      chainFollowup(st, event, target, action);
     },
   };
 }

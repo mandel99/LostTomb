@@ -236,6 +236,7 @@ export const cityScreen = {
     attachHostConfig(state, {
       parsed, info, models: context.models,
       groupBase: (group) => groupRuntimeId(context, group),
+      reasonTable: context.reasonTable,
     });
     context.state = state;
     const controller = new AbortController();
@@ -250,6 +251,7 @@ export const cityScreen = {
       missionId: new Int8Array(parsed.sections.missionId?.data ?? [0])[0] ?? 0,
       isCustomScenario: (parsed.sections.isCustomScenario?.data?.[0] ?? 0) !== 0,
       allowedBuildings: info.allowedBuildingSlots ?? [],
+      tutorialFlags: state.tutorialFlags ?? [],
       godStatus: info.godStatus,
       buildings: state.buildings,
       models: buildingCosts(context),

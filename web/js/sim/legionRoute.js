@@ -9,8 +9,9 @@
  *
  * When quiet is 0, the members march to the new order (native per-soldier loop): an eligible member leaves its action
  * and marches. A charioteer company whose first member is charging gets the charge first (unless the button parameter
- * is 1). A walker that ignores orders (on a ferry, waiting for one, joining a legion) is never sent. Not ported: the
- * morale warnings and the warnings of an unreachable target.
+ * is 1). A walker that ignores orders (on a ferry, waiting for one, joining a legion) is never sent. The order calls post
+ * the low-morale warning (morale at or below 20, when the order marches) and the unreachable warning (no route) on
+ * state.warnings.
  * Coordinates are map coordinates; the grid index of a tile is y * MAP_SIDE + x.
  */
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
@@ -22,6 +23,21 @@ import { FormationLayout } from "./military/formationIds.js";
 const MEMBER_SLOTS = 16;
 /** Morale change of a member that marches while its formation has low morale (native FormationChangeMoraleNative 10). */
 const MARCH_MORALE_CHANGE = 10;
+/** Warning when the formation morale is at or below the limit (native f->morale<=20, WarningCompanyMoraleTooLowRespond). */
+const MORALE_WARNING_LIMIT = 20;
+const WARNING_COMPANY_MORALE_TOO_LOW = 51;
+/** Warning when no route reaches the target (native WarningCompanyCannotReachIntendedDestination, WarningIds.h). */
+const WARNING_COMPANY_CANNOT_REACH = 211;
+
+/**
+ * Posts a city warning on the state (the warnings list that the policy also fills, as cityMessages.js does).
+ * @param {Object} state city state
+ * @param {number} warning warning id (game/ui/WarningIds.h)
+ * @returns {void}
+ */
+function postWarning(state, warning) {
+  (state.warnings ??= []).push(warning);
+}
 
 /** Terrain flag of rubble (native TerrainFlagRubble). */
 const TERRAIN_RUBBLE = 4096;
@@ -142,13 +158,17 @@ export function legionMoveTo(state, x, y, formationId, quiet, options = {}) {
     fromX = leader.x;
     fromY = leader.y;
   }
-  if (!legionCitizenRouteNoFerry(state, fromX, fromY, x, y)) return 0;
+  if (!legionCitizenRouteNoFerry(state, fromX, fromY, x, y)) {
+    postWarning(state, WARNING_COMPANY_CANNOT_REACH);
+    return 0;
+  }
   if (x === formation.x && y === formation.y) return 0;
   if (formation.cursedBySeth !== 0) return 0;
   formation.orderX = x;
   formation.orderY = y;
   formation.isAtFort = 0;
   if (quiet) return 1;
+  if (formation.morale <= MORALE_WARNING_LIMIT) postWarning(state, WARNING_COMPANY_MORALE_TOO_LOW);
   const firstMember = state.walkers?.[formation.memberIds?.[0]];
   if (formation.walkerType === SOLDIER_TYPES.charioteer && firstMember?.actionState === SoldierAction.charging &&
       (options.buttonParameter ?? 0) !== BUTTON_KEEPS_MARCH) {
@@ -171,7 +191,10 @@ export function legionReturnToFort(state, x, y, formationId) {
   const formation = state.formations?.[formationId];
   const leader = state.walkers?.[formation?.standardWalkerId];
   if (!formation || !leader) return 0;
-  if (!legionCitizenRouteNoFerry(state, leader.x, leader.y, x, y)) return 0;
+  if (!legionCitizenRouteNoFerry(state, leader.x, leader.y, x, y)) {
+    postWarning(state, WARNING_COMPANY_CANNOT_REACH);
+    return 0;
+  }
   if (x === formation.x && y === formation.y) return 0;
   if (formation.cursedBySeth !== 0) return 0;
   formation.orderX = x;
@@ -179,6 +202,7 @@ export function legionReturnToFort(state, x, y, formationId) {
   formation.moveOrderActive = 1;
   formation.moveOrderTicks = 0;
   formation.isAtFort = 0;
+  if (formation.morale <= MORALE_WARNING_LIMIT) postWarning(state, WARNING_COMPANY_MORALE_TOO_LOW);
   formation.layout = FormationLayout.Column;
   for (let index = 0; index < MEMBER_SLOTS; index += 1) {
     const id = formation.memberIds?.[index];
@@ -203,7 +227,7 @@ const ATTACK_NEAR_OFFSETS = Object.freeze([[-1, -1], [-1, 0], [-1, 1], [0, -1], 
  * Starts an attack-near order (native FormationLegionAttackNearNative): the first of the nine tiles around (x, y) that
  * the standard soldier can reach is the target. The formation keeps its old coordinates as the order position, the
  * members of a charioteer company that charges get the charge first (unless the button parameter is 1), then every
- * eligible member attacks and leaves its slot chain. Not ported: the low-morale warning and the unreachable warning.
+ * eligible member attacks and leaves its slot chain. The low-morale and unreachable warnings are posted on state.warnings.
  * @param {Object} state city state with formations, walkers and grids
  * @param {number} x target column
  * @param {number} y target row
@@ -225,13 +249,17 @@ export function legionAttackNear(state, x, y, formationId, options = {}) {
       break;
     }
   }
-  if (!target) return 0;
+  if (!target) {
+    postWarning(state, WARNING_COMPANY_CANNOT_REACH);
+    return 0;
+  }
   if (target.x === formation.x && target.y === formation.y) return 0;
   if (formation.cursedBySeth !== 0) return 0;
   formation.orderX = formation.x;
   formation.orderY = formation.y;
   formation.isAtFort = 0;
   formation.targetFormationId = options.task ?? 0;
+  if (formation.morale <= MORALE_WARNING_LIMIT) postWarning(state, WARNING_COMPANY_MORALE_TOO_LOW);
   if (formation.walkerType === SOLDIER_TYPES.charioteer && firstMemberCharging(state, formation) &&
       (options.buttonParameter ?? 0) !== BUTTON_KEEPS_MARCH) {
     chargeMembers(state, formation, options.selectedWalkerId ?? 0);
@@ -276,7 +304,10 @@ export function legionToStandard(state, formationId) {
   if (!formation || !leader || formation.shipWalkerId !== 0) return 0;
   const x = formation.homeX;
   const y = formation.homeY;
-  if (!legionCitizenRouteNoFerry(state, leader.x, leader.y, x, y)) return 0;
+  if (!legionCitizenRouteNoFerry(state, leader.x, leader.y, x, y)) {
+    postWarning(state, WARNING_COMPANY_CANNOT_REACH);
+    return 0;
+  }
   if (formation.cursedBySeth !== 0) return 0;
   formation.isAtFort = 1;
   for (let index = 0; index < MEMBER_SLOTS; index += 1) {

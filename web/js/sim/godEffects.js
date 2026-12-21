@@ -63,7 +63,7 @@ function setCityField(state, field, value) {
  * Creates the god effect table for a city state (state.godEffects). The curses and blessings of the gods are
  * ported here: the flood and storage effects, the Osiris, Ra and Seth counters, and the curses of
  * godCurses.js, the Bast blessing of godBlessings.js, the celebrants and the pyramid progress band and monument hurry
- * of pyramidProgress.js. Ptah minor blessing is still a no-op.
+ * of pyramidProgress.js, and the Ptah minor blessing of godBlessings.js.
  * @returns {Object} the effect table read by gods.js
  */
 export function createGodEffects() {

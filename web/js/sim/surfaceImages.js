@@ -941,6 +941,24 @@ function marshVegetation(grids, context, index) {
 }
 
 /**
+ * Sets the vegetation image of one tile after its growth (native MapSetVegetationImage): a tree tile takes its tree
+ * image, and a marsh tile with marsh on all eight sides takes its marsh vegetation image. Other tiles keep their image.
+ * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, random: Uint8Array, fertility?: Uint8Array, variation?: Uint8Array}} grids the city grids
+ * @param {object | null} context game context with imageTags and runtimeImages
+ * @param {number} index grid index of the tile
+ * @returns {void}
+ */
+export function setVegetationImage(grids, context, index) {
+  const flags = grids.terrain[index];
+  if ((flags & TERRAIN_TREE) !== 0 && (flags & TERRAIN_OUTSIDE_MAP) === 0) {
+    grids.images[index] = treeImage(grids, context, index % MAP_SIDE, Math.floor(index / MAP_SIDE));
+    return;
+  }
+  if ((flags & TERRAIN_MARSHLAND) === 0 || (flags & TERRAIN_OUTSIDE_MAP) !== 0) return;
+  marshVegetation(grids, context, index);
+}
+
+/**
  * Rewrites the fault images, the native MapRefreshFaults with its MapSetFaultImage calls. Each fault tile (rock with
  * the fixed-image bit) is recomputed for itself and for each fault tile of its 3x3 block, in native order. The
  * neighbour table cycles its frame on every match, so the frame state lives on the grids and persists across calls.

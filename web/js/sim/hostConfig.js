@@ -410,7 +410,7 @@ export function imageGroupBasesOf(groupBase) {
  *   group (buildingImages.js groupRuntimeId, bound to the renderer's image tables)
  * @returns {Object} the same state, for chaining
  */
-export function attachHostConfig(state, { parsed, info, models, groupBase }) {
+export function attachHostConfig(state, { parsed, info, models, groupBase, reasonTable }) {
   const sections = parsed.sections;
   const buildingModel = models?.building ?? { buildings: [], houses: [] };
   const laborersByType = new Map(
@@ -430,6 +430,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase }) {
   }
   state.difficulty = difficulty;
   state.warningMode = missionId;
+  state.missionId = missionId;
+  state.tutorialFlags = Array.from(sections.tutorialFlags?.data ?? []);
   state.scenarioMode = isCustomScenario;
   state.highestBuildingId = sectionInt32(sections.highestBuilding);
   state.houseTaxMultipliers = buildingModel.houses.map((row) => row.fields[HOUSE_MODEL_TAX_MULTIPLIER] ?? 0);
@@ -498,6 +500,8 @@ export function attachHostConfig(state, { parsed, info, models, groupBase }) {
   state.scenarioEvents = sections.events ? decodeScenarioEvents(sections.events) : [];
   state.trade = createEventTrade(sections.resourcePrices, state);
   state.eventHooks = createEventHooks();
+  /* Reason phrase table of the outcomes (auto reason phrases.txt, eventReasonPhrases.js). */
+  state.reasonTable = reasonTable ?? null;
   /* Empire objects and routes of the save: the trade and route hooks read state.empire. */
   state.empire = readEmpire({ sections });
   state.victoryHooks = createVictoryHooks();

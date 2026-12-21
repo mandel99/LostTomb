@@ -1,35 +1,71 @@
 /**
- * Warehouseman spawns of the storage yards and granaries (native WalkerGenerationLive StorageDispatch, the fetch leg).
- * A yard or granary with road access and enough labor sends a warehouseman to fetch the goods kind it is short of
- * from the nearest source. The walker takes one of the two warehouseman slots of the building (walkerId, then
- * walkerId2) and starts idle, so the idle search of cargoWalkers.js walks it to its source.
+ * Warehouseman spawns of the storage yards and granaries (native WalkerGenerationLive StorageDispatch). A storage
+ * building with road access and enough labor first runs the outgoing dispatch (native GenStorageSend): a granary
+ * sends a food kind out (GranaryResourceToSend), a storage yard a kind for a workshop or a yard part that is set to
+ * be emptied (StorageYardDispatch, without the monument recruiter branch). An outgoing load takes one warehouseman
+ * slot (walkerId) and leaves the store at once. Without an outgoing load and when the yard gathers its wanted kind
+ * (r equal to 0), the fetch leg sends a warehouseman to the nearest source in the second slot or the first free one.
  *
- * Not ported: the outgoing loads of the native dispatch (StorageYardDispatch for workshops and monument sites, and
- * GranaryResourceToSend for a granary that sends food out), which the native dispatch tries before the fetch leg; a
- * yard that would send goods out spawns its fetch walker here instead. The work camp floodplain walker of the native
- * pass, the problem flag copy to the yard parts, and the granary road check (the road access flag stands in for it).
+ * Not ported: the monument recruiter branch of StorageYardDispatch (the web keeps no recruiter building id), the
+ * gather side effect of the native dispatch (the gathered kind is the ranking's first kind here), the work camp
+ * floodplain walker of the native pass, the problem flag copy to the yard parts, and the granary road check (the
+ * road access flag stands in for it).
  *
- * Original owner: game/building/WalkerGenerationLive.c (StorageDispatch, StorageCart, SlotValid).
+ * Original owner: game/building/WalkerGenerationLive.c (StorageDispatch, StorageCart, SlotValid),
+ * game/commerce/IndustryDelivery.c (StorageYardDispatch), game/commerce/StorageQueries.c (GranaryResourceToSend),
+ * game/population/HouseEconomy.c (GranaryRemoveResource).
  *
  * Read from the city state: buildings (state, buildingType, numWorkers, walkerId, walkerId2, hasRoadAccess, roadAccessX,
- * roadAccessY, player, storageId), walkers, storages, city.resourceStockpiled and laborConfig.
+ * roadAccessY, roadNetworkId, player, storageId, storedAmount, resourceId, nextPartBuildingId, subtype is resourceId),
+ * walkers, storages (resourceState, getAmount), city.resourceStockpiled, city.workshopSpace, city.granaryFoodTotals
+ * and laborConfig.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
-import { BuildingType } from "./buildMenu.js";
+import { BuildingType, ResourceId } from "./buildMenu.js";
 import { WalkerTypeNumber } from "./walkerImages.js";
 import { WalkerDirection } from "./walkers.js";
 import { createWalkerRecord, laborShare } from "./walkerSpawn.js";
 import { WarehousemanAction } from "./cargoWalkers.js";
-import { rankYardGathering, chooseStorageWanted } from "./warehouseSearch.js";
+import {
+  rankYardGathering, chooseStorageWanted, granaryRemoveResource, withdrawFromYardChain,
+} from "./warehouseSearch.js";
+import { buildingOf, storageRecordOf, storageAmount, STORAGE_POLICY_GET } from "./storage.js";
+import { workshopInputModel } from "./workshopInput.js";
 
 /** Labor share in percent below which a storage building sends no warehouseman (native ScaleValueToPercent under 50). */
 const MIN_LABOR_SHARE = 50;
 /** Building fields of the two warehouseman slots (native walkerId and shipwrightBoatId, the second storage slot). */
 const FIRST_SLOT = "walkerId";
 const SECOND_SLOT = "walkerId2";
+/** Storage order that sends a kind out of the store (native StorageOrderEmpty). */
+const STORAGE_ORDER_EMPTY = 3;
+/** Goods kinds a yard gathers or sends: the native loops run over kinds 1 to 35. */
+const YARD_KIND_END = 36;
+/** Parts of a storage yard after its root (native eight-part loops). */
+const YARD_PARTS = 8;
+/** Load limit of a dispatched kind (native StorageDispatch limit), and the larger limit for the set kinds. */
+const LIMIT_SMALL = 100;
+const LIMIT_LARGE = 400;
+/** Kinds 24 to 35 with the large limit (native special table, indexed from kind 24). */
+const LARGE_LIMIT_SPECIAL = [0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 0];
+/** Kinds that never take the large limit (native exclusions in StorageDispatch). */
+const LARGE_LIMIT_EXCLUDED = new Set([10, 12, 28]);
+/** Food kinds a granary sends out: native GranaryResourceToSend loops Grain to GameMeat. */
+const GRANARY_KIND_FIRST = ResourceId.Grain;
+const GRANARY_KIND_LAST = ResourceId.GameMeat;
+/** Stock step a workshop input needs free (native IndustryDelivery loops add 100 per load). */
+const WORKSHOP_STEP = 100;
 /** Building types that run the storage dispatch: the storage yards and the granaries (native case labels). */
 const STORAGE_DISPATCH_TYPES = new Set([
   BuildingType.StorageYard, BuildingType.StorageYardUp, BuildingType.Granary, BuildingType.GranaryUp,
+]);
+/** Building types that take industry goods (native IndustryAcceptsGoods, besides the Brewery to Potter range). */
+const INDUSTRY_GOODS_TYPES = new Set([
+  BuildingType.SenetHouse, BuildingType.Mortuary, BuildingType.ScribalSchool, BuildingType.Library,
+  BuildingType.Shipwright, BuildingType.CarpentersGuild, BuildingType.BricklayersGuild,
+  BuildingType.VillagePalaceUp, BuildingType.TownPalaceUp, BuildingType.CityPalace, BuildingType.CattleRanch,
+  BuildingType.PapyrusMaker, BuildingType.Brickworks, BuildingType.ChariotMaker, BuildingType.Zoo,
+  BuildingType.ArtisansGuild, BuildingType.LampMaker, BuildingType.PaintMaker,
 ]);
 
 /**
@@ -53,24 +89,200 @@ function liveSlot(state, building, field) {
 }
 
 /**
- * Runs the fetch leg of the storage dispatch for one storage building (native StorageDispatch without the outgoing
- * loads): when a slot is free and a goods kind is short with a source, a warehouseman starts idle in the slot.
- * @param {Object} state city state with buildings, walkers, storages and laborConfig
- * @param {Object} building storage yard or granary record
+ * Tells whether a storage building is a granary (native GranaryResourceToSend and StorageDispatch granary flag).
+ * @param {Object} building storage building record
+ * @returns {boolean} true for a granary or an upgraded granary
+ */
+function isGranary(building) {
+  return building.buildingType === BuildingType.Granary || building.buildingType === BuildingType.GranaryUp;
+}
+
+/**
+ * Tells whether a goods kind is held back from the yard's outgoing loads (native StorageYardDispatch YardStop).
+ * @param {Object} state city state with city.resourceStockpiled
+ * @param {number} resource goods kind id
+ * @returns {boolean} true when the city stops the kind
+ */
+function yardStopped(state, resource) {
+  return (state.city?.resourceStockpiled?.[resource] ?? 0) !== 0;
+}
+
+/**
+ * Stock capacity of an industry building (native IndustryCapacity).
+ * @param {number} type building type
+ * @returns {number} the stock capacity of an input
+ */
+function industryCapacity(type) {
+  switch (type) {
+    case BuildingType.SenetHouse: case BuildingType.ScribalSchool: return 300;
+    case BuildingType.Mortuary: case BuildingType.Library: return 500;
+    case BuildingType.VillagePalaceUp: case BuildingType.TownPalaceUp: case BuildingType.CityPalace:
+    case BuildingType.TaxCollector: case BuildingType.TaxCollectorUp: case BuildingType.Courthouse:
+    case BuildingType.VillagePalace: case BuildingType.TownPalace:
+      return 100000;
+    default: return 200;
+  }
+}
+
+/**
+ * Tells whether an industry building takes goods (native IndustryAcceptsGoods): the Brewery to Potter range and the
+ * listed building types.
+ * @param {number} type building type
+ * @returns {boolean} true when the building takes industry goods
+ */
+function acceptsIndustryGoods(type) {
+  if (type >= BuildingType.Brewery && type <= BuildingType.Potter) return true;
+  return INDUSTRY_GOODS_TYPES.has(type);
+}
+
+/**
+ * Maximum amount of a kind one outgoing dispatch takes (native StorageDispatch limit): 400 for a kind the storage sets
+ * to empty and that is in the large set, else 100.
+ * @param {Object|null} record storage record with resourceState
+ * @param {number} resource goods kind id
+ * @returns {number} the load limit
+ */
+function outgoingLimit(record, resource) {
+  if (record?.resourceState?.[resource] !== STORAGE_ORDER_EMPTY) return LIMIT_SMALL;
+  const large = resource < 24 || resource > 35 || LARGE_LIMIT_SPECIAL[resource - 24] === 1;
+  return large && !LARGE_LIMIT_EXCLUDED.has(resource) ? LIMIT_LARGE : LIMIT_SMALL;
+}
+
+/**
+ * Outgoing kind of a granary (native GranaryResourceToSend): with a wanted kind the granary holds nothing out while a
+ * kind is set to fetch (0), else the first food kind set to empty that the granary holds.
+ * @param {Object} state city state with buildings, storages and laborConfig
+ * @param {Object} building granary record
+ * @param {number} wanted the kind the warehouseman would fetch (0 for none)
+ * @returns {number} the food kind to send out, 0 when the fetch leg runs, or -1 for none
+ */
+export function granaryResourceToSend(state, building, wanted) {
+  if (laborShare(state, building) < MIN_LABOR_SHARE) return -1;
+  const modes = storageRecordOf(state, building)?.resourceState ?? [];
+  if (wanted !== 0) {
+    for (let r = GRANARY_KIND_FIRST; r <= GRANARY_KIND_LAST; r += 1) {
+      if (modes[r] === STORAGE_POLICY_GET) return 0;
+    }
+  }
+  for (let r = GRANARY_KIND_FIRST; r <= GRANARY_KIND_LAST; r += 1) {
+    if (modes[r] === STORAGE_ORDER_EMPTY && (building.granaryResourceStored?.[r] ?? 0) !== 0) return r;
+  }
+  return -1;
+}
+
+/**
+ * Tells whether a workshop of the city takes a load of a kind from a yard part (native IndustryDelivery workshop pass):
+ * the workshop must hold room for one more step of the kind as its primary or its secondary input.
+ * @param {Object} state city state with buildings and city.workshopSpace
+ * @param {number} resource goods kind id
+ * @returns {boolean} true when a workshop that takes the kind has room and demand
+ */
+function workshopNeedsKind(state, resource) {
+  const type = workshopInputModel(resource);
+  if (type < 0) return false;
+  return (state.city?.workshopSpace?.[type] ?? 0) > 0;
+}
+
+/**
+ * Outgoing kind of a storage yard (native StorageYardDispatch without the monument recruiter branch): with a wanted
+ * kind the yard holds and the wanted kind is at or under its fetch limit, it gathers (0). Else the first kind of a
+ * part that a workshop of the yard's road network takes with room (the workshop stock or its secondary stock), else the
+ * first part kind that the yard sets to empty (-1 when none).
+ * @param {Object} state city state with buildings, storages, city.resourceStockpiled and city.workshopSpace
+ * @param {Object} building storage yard record
+ * @param {number} wanted the kind the warehouseman would fetch (0 for none)
+ * @returns {number} the kind to send out, 0 when the fetch leg runs, or -1 for none
+ */
+export function yardResourceToSend(state, building, wanted) {
+  if (laborShare(state, building) < MIN_LABOR_SHARE) return -1;
+  const record = storageRecordOf(state, building);
+  const modes = record?.resourceState ?? [];
+  if (wanted !== 0) {
+    for (let r = 1; r < YARD_KIND_END; r += 1) {
+      if (modes[r] !== STORAGE_POLICY_GET || yardStopped(state, r)) continue;
+      if (storageAmount(state, building.id, r) <= (record?.getAmount?.[r] ?? 0)) return 0;
+    }
+  }
+  const network = building.roadNetworkId;
+  for (let id = 1; id < state.buildings.length; id += 1) {
+    const b = state.buildings[id];
+    if (!b || b.state === BuildingState.Unused || (b.numWorkers ?? 0) === 0 || !acceptsIndustryGoods(b.buildingType)) {
+      continue;
+    }
+    const cap = industryCapacity(b.buildingType);
+    let part = building.id;
+    for (let i = 0; i < YARD_PARTS; i += 1) {
+      part = buildingOf(state, part)?.nextPartBuildingId ?? 0;
+      const p = part > 0 ? buildingOf(state, part) : null;
+      if (!p || (p.storedAmount ?? 0) <= 0 || b.roadNetworkId !== network) continue;
+      const resource = p.resourceId ?? 0;
+      if (yardStopped(state, resource) || !workshopNeedsKind(state, resource)) continue;
+      const type = workshopInputModel(resource);
+      if (b.subtype === type) {
+        if ((b.storedAmount ?? 0) < cap && (b.storedAmount ?? 0) + WORKSHOP_STEP <= cap) return resource;
+      } else if ((b.secondaryResourceModel ?? 0) !== 0 && b.secondaryResourceModel === type) {
+        if ((b.secondaryInputStock ?? 0) < cap && (b.secondaryInputStock ?? 0) + WORKSHOP_STEP <= cap) return resource;
+      }
+    }
+  }
+  let part = building.id;
+  for (let i = 0; ; i += 1) {
+    part = buildingOf(state, part)?.nextPartBuildingId ?? 0;
+    const p = part >= 1 ? buildingOf(state, part) : null;
+    if (p && (p.storedAmount ?? 0) >= 1 && modes[p.resourceId ?? 0] === STORAGE_ORDER_EMPTY) return p.resourceId ?? 0;
+    if (i >= YARD_PARTS - 1) return -1;
+  }
+}
+
+/**
+ * Sends out a load of a kind from a storage building (native StorageDispatch outgoing branch): a warehouseman takes
+ * the first slot, carries the amount up to the limit and the store gives the amount up at once (the granary removal
+ * or the yard withdraw).
+ * @param {Object} state city state with buildings, walkers and storages
+ * @param {Object} building storage building record
+ * @param {number} resource goods kind id sent out
  * @returns {number} the new walker id, or 0 when no walker was created
  */
-export function spawnStorageWarehouseman(state, building) {
-  if (!state.walkers || !state.storages || building.state !== BuildingState.InUse) return 0;
-  if (!building.hasRoadAccess) return 0;
-  const first = liveSlot(state, building, FIRST_SLOT);
-  const second = liveSlot(state, building, SECOND_SLOT);
-  if (first && second) return 0;
-  if (laborShare(state, building) < MIN_LABOR_SHARE) return 0;
-  const granary = building.buildingType === BuildingType.Granary || building.buildingType === BuildingType.GranaryUp;
-  const rank = rankYardGathering(state, building.id);
+function sendOutgoingLoad(state, building, resource) {
+  const granary = isGranary(building);
+  const limit = outgoingLimit(storageRecordOf(state, building), resource);
+  const stock = granary
+    ? (building.granaryResourceStored?.[resource] ?? 0)
+    : storageAmount(state, building.id, resource);
+  const amount = Math.min(stock, limit);
+  const walkerId = createWalkerRecord(state, {
+    type: WalkerTypeNumber.warehouseman,
+    x: building.roadAccessX,
+    y: building.roadAccessY,
+    direction: WalkerDirection.bottom,
+    owner: building.player ?? 0,
+    maxRoamLength: 0,
+  });
+  if (walkerId === 0) return 0;
+  const walker = state.walkers[walkerId];
+  walker.actionState = WarehousemanAction.idle;
+  walker.resourceId = resource;
+  walker.carriedAmount = amount;
+  walker.buildingId = building.id;
+  building[FIRST_SLOT] = walkerId;
+  if (granary) granaryRemoveResource(state, building, resource, amount);
+  else withdrawFromYardChain(state, building.id, resource, amount);
+  return walkerId;
+}
+
+/**
+ * Runs the fetch leg of the storage dispatch for one storage building (native StorageDispatch fetch branch): when a
+ * slot is free and a goods kind is short with a source, a warehouseman starts idle in the slot.
+ * @param {Object} state city state with buildings, walkers, storages and laborConfig
+ * @param {Object} building storage yard or granary record
+ * @param {Object} rank the gathering ranking of the building (rankYardGathering)
+ * @param {boolean} first whether the first slot is taken
+ * @param {boolean} second whether the second slot is taken
+ * @returns {number} the new walker id, or 0 when no walker was created
+ */
+function fetchLeg(state, building, rank, first, second) {
   const a = rank.first;
   const b = rank.second;
-  if (granary && a === 0) return 0;
   const count = (a !== 0 ? 1 : 0) + (b !== 0 ? 1 : 0);
   if (count === 0) return 0;
   const choice = chooseStorageWanted(rank.firstPercent ?? 100, rank.secondPercent ?? 100, count);
@@ -109,6 +321,31 @@ export function spawnStorageWarehouseman(state, building) {
   walker.buildingId = building.id;
   building[slot] = walkerId;
   return walkerId;
+}
+
+/**
+ * Runs the storage dispatch of one storage yard or granary (native StorageDispatch): the outgoing dispatch first
+ * (sendOutgoingLoad), then the fetch leg when the dispatch gathers (0).
+ * @param {Object} state city state with buildings, walkers, storages and laborConfig
+ * @param {Object} building storage yard or granary record
+ * @returns {number} the new walker id, or 0 when no walker was created
+ */
+export function spawnStorageWarehouseman(state, building) {
+  if (!state.walkers || !state.storages || building.state !== BuildingState.InUse) return 0;
+  if (!building.hasRoadAccess) return 0;
+  const first = liveSlot(state, building, FIRST_SLOT);
+  const second = liveSlot(state, building, SECOND_SLOT);
+  if (first && second) return 0;
+  const rank = rankYardGathering(state, building.id);
+  const sent = isGranary(building)
+    ? granaryResourceToSend(state, building, rank.first)
+    : yardResourceToSend(state, building, rank.first);
+  if (sent < 0) return 0;
+  if (sent > 0) {
+    if (first) return 0;
+    return sendOutgoingLoad(state, building, sent);
+  }
+  return fetchLeg(state, building, rank, first, second);
 }
 
 /**

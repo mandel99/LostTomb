@@ -33,7 +33,8 @@ test("land-fallback walk finds a target over open ground and misses a wall of bl
 test("a tick grows a tree tile and records the woodcutter's tree search", () => {
   const grids = {
     terrain: new Uint32Array(MAP_SIDE * MAP_SIDE), variation: new Uint8Array(MAP_SIDE * MAP_SIDE).fill(255),
-    citizenRouting: new Int8Array(MAP_SIDE * MAP_SIDE),
+    citizenRouting: new Int8Array(MAP_SIDE * MAP_SIDE), images: new Uint32Array(MAP_SIDE * MAP_SIDE).fill(77),
+    random: new Uint8Array(MAP_SIDE * MAP_SIDE), fertility: new Uint8Array(MAP_SIDE * MAP_SIDE),
   };
   const tree = gridIndex(100, 100);
   grids.terrain[tree] = 1;
@@ -53,4 +54,28 @@ test("a tick grows a tree tile and records the woodcutter's tree search", () => 
   assert.equal(typeof state.treesFound, "boolean");
   assert.equal(state.vegetation.waterPresent, true);
   assert.ok(createVegetationState().candidates.length === 4000);
+  assert.notEqual(grids.images[tree], 77, "the grown tree takes its vegetation image again");
+});
+
+/** Builds a one-tree map with a woodcutter and a fixed roll of zero, for the saved rate tests. @returns {Object} state */
+function rateState(vegetationRates) {
+  const grids = {
+    terrain: new Uint32Array(MAP_SIDE * MAP_SIDE), variation: new Uint8Array(MAP_SIDE * MAP_SIDE).fill(255),
+    citizenRouting: new Int8Array(MAP_SIDE * MAP_SIDE), images: new Uint32Array(MAP_SIDE * MAP_SIDE),
+    random: new Uint8Array(MAP_SIDE * MAP_SIDE), fertility: new Uint8Array(MAP_SIDE * MAP_SIDE),
+  };
+  grids.terrain[gridIndex(100, 100)] = 1;
+  grids.variation[gridIndex(100, 100)] = 10;
+  const rng = { advance: () => ({ random1_15Bit: 0 }) };
+  return { grids, buildings: [], rng, walkers: [], mapWidth: MAP_SIDE, mapHeight: MAP_SIDE, city: { templeComplexPlaced: 0 },
+    vegetationRates };
+}
+
+test("saved vegetation rates replace the defaults of the growth", () => {
+  const withDefaults = rateState(undefined);
+  stepVegetationGrowth(withDefaults);
+  assert.equal(withDefaults.grids.variation[gridIndex(100, 100)], 10 + 35, "default water base 35 with a roll of 0");
+  const saved = rateState({ landBase: 0, waterBase: 0, landExtra: 0, waterExtra: 0 });
+  stepVegetationGrowth(saved);
+  assert.equal(saved.grids.variation[gridIndex(100, 100)], 10, "saved zero rates leave the tree unchanged");
 });
