@@ -8,8 +8,8 @@
  * and exports rangedAttackTick (WalkerRangedAttackLive, the naval volley).
  * Positions use the cross-country pixel grid (15 pixels per tile). A projectile keeps its cross-country setup in
  * walker.crossCountrySetup and its shooter in walker.ownerWalkerId.
- * Assumptions and gaps: the facing rule of a formation hit uses directionIsSameOrAdjacent (the native spear facing; the
- * arrow facing hook is assumed to match); there are no tile chains, so victims are found by equal tile coordinates; the
+ * Gaps: the facing rule of a formation hit uses directionIsSameOrAdjacent (the native spear facing, also used for the
+ * arrow facing hook); there are no tile chains, so victims are found by equal tile coordinates; the
  * building bitfield of the path check is read from grids.bitfields when present; the ranking flag of the second target
  * class is hasLegionAboard (a transport carrying a legion ranks 40); spears hit boats by hit points (isSpearBoat); spears draw
  * the hunter sprite (the enemy sprite test in SpearLive.c never holds). Type 59 (arrow) is the enemy arrow kind

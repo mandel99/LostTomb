@@ -282,7 +282,7 @@ const FOOTPRINT_NO_ROAD = 128;
 /** Terrain bit 13 (native MapLastTileIsBuildableForEditor reads it as the buildable bit). */
 const TERRAIN_BUILDABLE_BIT = 8192;
 
-/** Heights are not stored in the city grids; a flat tile of height 1 is assumed when none is given. */
+/** Not in the C reconstruction: tile heights are not kept in the city grids, so a flat tile of height 1 is used when the caller gives none. */
 const DEFAULT_HEIGHT = 1;
 
 /** Neighbour offsets as [dx, dy], clockwise from north (native neighbor table, -228, -227, +1, ...). */

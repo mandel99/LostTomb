@@ -5,9 +5,9 @@
  * best target building of the attack priority list. Every company then takes that destination, runs its halt, regroup and
  * advance timers (enemyArmyTiming.js) and its walkers follow the company destination (soldierTick.js).
  *
- * Not ported, with the reason: the native end of the tick sets the default destination of formation record 0
- * (FormationSetEnemyDestination with id 0, which also refills the shared distance grid); that record is never read, so
- * the call has no effect on the city.
+ * The tick ends with the default destination of formation record 0 (setEnemyDestination, FormationSetEnemyDestination
+ * with id 0, which also refills the shared distance grid). That record is the native city guards record that the tower
+ * sentry reads for its alert (natives.js).
  */
 import { BuildingState, WalkerState } from "../cityState.js";
 import { BuildingType } from "../buildMenu.js";
@@ -326,6 +326,53 @@ function updateEnemy(state, f, id, shared) {
   }
 }
 
+/** Largest building record id scanned by the destination search (native BuildingRecordCount). */
+const BUILDING_RECORD_COUNT = 4000;
+/** Distance a destination candidate has to beat (native EnemyStartDistance). */
+const ENEMY_START_DISTANCE = 10000;
+/** Building types an invading army never picks as its destination (native IsIgnoredEnemyTarget). */
+const IGNORED_TARGETS = new Set([
+  BuildingType.MissionPost, BuildingType.NativeHut, BuildingType.NativeMeeting, BuildingType.NativeCrops,
+  BuildingType.StorageYard, BuildingType.StorageYardUp, BuildingType.Fort,
+]);
+
+/**
+ * Sets the destination of a company to the reachable building nearest to the meeting point of the natives (native
+ * FormationSetEnemyDestination): the shared distance grid is filled from the company and buildings it does not reach are
+ * skipped. The destination stays unchanged when no building qualifies.
+ * @param {Object} state city state with formations, buildings, grids, cities and mapOrigin
+ * @param {number} id formation record id
+ * @returns {void}
+ */
+export function setEnemyDestination(state, id) {
+  const f = state.formations?.[id];
+  const city = state.cities?.[state.currentCity ?? 0];
+  if (!f || !city || !state.grids) return;
+  const origin = state.mapOrigin ?? state.gridStart ?? 0;
+  const reach = nonnegativeDistancesFrom(state.grids, gridOffsetOf(f.x, f.y, origin), state);
+  if (!reach) return;
+  const meetingX = city.meetingPointX ?? 0;
+  const meetingY = city.meetingPointY ?? 0;
+  let bestId = 0;
+  let best = ENEMY_START_DISTANCE;
+  const count = Math.min(BUILDING_RECORD_COUNT, state.buildings.length);
+  for (let buildingId = 1; buildingId < count; buildingId += 1) {
+    const b = state.buildings[buildingId];
+    if (!b || b.state !== BuildingState.InUse || IGNORED_TARGETS.has(b.buildingType)) continue;
+    if (reach[gridOffsetOf(b.x, b.y, origin)] <= 0) continue;
+    const distance = Math.max(Math.abs(meetingX - b.x), Math.abs(meetingY - b.y));
+    if (distance < best) {
+      bestId = buildingId;
+      best = distance;
+    }
+  }
+  if (bestId > 0) {
+    f.destinationX = state.buildings[bestId].x;
+    f.destinationY = state.buildings[bestId].y;
+    f.destinationBuildingId = bestId;
+  }
+}
+
 /**
  * The enemy part of the army tick (native FormationEnemyUpdate): with enemy figures present every invasion starts the tick
  * unplanned and each company in use is updated in record order.
@@ -334,10 +381,14 @@ function updateEnemy(state, f, id, shared) {
  */
 export function updateEnemyArmies(state) {
   if (!state.scenarioEvents || !state.formations || !state.walkers || !state.grids) return;
-  if (!beginEnemyArmyTick(state)) return;
+  if (!beginEnemyArmyTick(state)) {
+    setEnemyDestination(state, 0);
+    return;
+  }
   const shared = { romanDistance: 0 };
   for (let id = 1; id <= LAST_FORMATION; id += 1) {
     const f = state.formations[id];
     if (f && f.state === BuildingState.InUse && f.isLegion === 0 && f.herdKind === 0) updateEnemy(state, f, id, shared);
   }
+  setEnemyDestination(state, 0);
 }

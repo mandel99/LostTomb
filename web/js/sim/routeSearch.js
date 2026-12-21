@@ -15,6 +15,7 @@
  */
 import { generalDirection } from "./walkers.js";
 import { ensureTileChain } from "./tileChain.js";
+import { countRouteSearch, countWeightedSearch } from "./routeStatistics.js";
 
 /** Side of the square grid (native row stride). */
 const GRID_SIDE = 228;
@@ -133,6 +134,7 @@ function noFighting(chain, tile, friendly) {
  * @returns {boolean} true when the destination got a distance
  */
 function fillDistances(grids, costGrid, rule, start, destination, chain) {
+  countRouteSearch();
   distance.fill(0);
   distance[start] = 1;
   queue[0] = start;
@@ -176,6 +178,7 @@ function animalPassable(cost) {
  * @returns {boolean} true when the destination got a distance
  */
 function fillAnimal(costGrid, start, destination, chain) {
+  countRouteSearch();
   distance.fill(0);
   distance[start] = 1;
   queue[0] = start;
@@ -257,6 +260,7 @@ function pickCheapest(head, tail, best) {
  * @returns {boolean} true when the destination got a distance
  */
 function fillWeighted(costGrid, start, destination, chain, limit = WEIGHTED_STEP_LIMIT) {
+  countWeightedSearch();
   distance.fill(0);
   distance[start] = 1;
   queue[0] = start;

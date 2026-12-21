@@ -15,6 +15,7 @@
  * Coordinates are map coordinates; the grid index of a tile is y * MAP_SIDE + x.
  */
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
+import { countRouteSearch } from "./routeStatistics.js";
 import { WalkerAction, applyFormationMorale } from "./military/combat.js";
 import { SoldierAction, SOLDIER_TYPES } from "./military/soldiers.js";
 import { FormationLayout } from "./military/formationIds.js";
@@ -109,6 +110,7 @@ export function legionCitizenRouteNoFerry(state, fromX, fromY, toX, toY) {
   const queue = new Int32Array(cells);
   const start = gridIndex(fromX, fromY);
   const target = gridIndex(toX, toY);
+  countRouteSearch();
   let head = 0;
   let tail = 0;
   distance[start] = 1;

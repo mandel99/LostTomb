@@ -38,7 +38,7 @@ const LABORER_TYPE = SledWalkerType.laborer;
 const NEW_WALKER_PROGRESS = 15;
 /** Sub-tile steps per map tile (native cross-country coordinates). */
 const CROSS_COUNTRY_STEPS = 15;
-/** Stand-in for the zeroed walker record 0 that the native chain search returns when it finds no laborer. */
+/** The zeroed walker record 0 that the native chain search returns when it finds no laborer. */
 const EMPTY_RECORD = Object.freeze({ actionState: 0, waitTicks: 0, type: 0, leadingWalkerId: 0 });
 
 /**

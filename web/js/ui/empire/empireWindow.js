@@ -59,7 +59,7 @@ const NAME_FROM_BOTTOM = 118;
 const TEXT_DROP = 3;
 /** Colour of the map labels in RGB565 (the native pixel-mode colour 43786, about rgb(172, 97, 82)). */
 const LABEL_COLOUR = 43786;
-/** Banner frames of a trading city: the frames read from the banner group (the count is assumed). */
+/** Banner frames of a trading city: the frames read from the banner group (the native frame comes from the sprite animation record, SpriteAnimationNextFrame; the web reads four frames). */
 const BANNER_FRAMES = 4;
 /** Text groups: trade panel, city names and map labels. */
 const TRADE_TEXTS = 47;

@@ -4,13 +4,15 @@
  * Original owners: game/walker/MigrantActionsLive.c (WalkerImmigrantAction, WalkerEmigrantAction,
  * WalkerHomelessAction) and game/walker/WalkerMotionIds.h (directions) and WalkerActionIds.h (actions).
  *
- * Movement uses the route tick of walkers.js (routeTick), one progress step per tick. Not ported yet: the
- * cross-country walk into a house (the walker enters on the tick after it reaches the road), the per-type speed
+ * Movement uses the route tick of walkers.js (routeTick), one progress step per tick. The walk
+ * from the road into the house is the cross-country advance (advanceCrossCountry). Not ported yet: the per-type speed
  * schedule (the route tick moves every tick), melee and the dying wait tick, and the slot link detaches.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { PROGRESS_PER_TILE, WalkerDirection, routeTick } from "./walkers.js";
+import { advanceCrossCountry } from "./pyramidLevelling.js";
+import { setCrossCountry } from "./military/projectiles.js";
 import {
   MigrantAction, addDisplacedToCensus, changeCityPopulation, gridOffsetOf, houseCapacity, isHouseType,
   isPlagued, joinHouse, limitWalkerGroup, num, roadNear,
@@ -28,8 +30,24 @@ const HOMELESS_RETRY_TICKS = 30;
 const HOUSE_ROAD_DISTANCE = 2;
 /** Road search distance of a walker at home. */
 const HOME_ROAD_DISTANCE = 5;
+/** Cells per grid row (native 228). */
+const GRID_ROW = 228;
 /** Walker actions that the migrant state machines do not run (WalkerActionIds.h). */
 const WalkerAction = Object.freeze({ dying: 4, fighting: 5 });
+
+/**
+ * Sets the walker up to cross open ground to a house (native CrossCountryToDestination): the destination is the house
+ * origin tile and the pixel line starts where the walker stands.
+ * @param {Object} walker migrant walker record (destinationX, destinationY and the cross-country setup are updated)
+ * @param {Object} house house building record
+ * @returns {void}
+ */
+function crossCountryToHouse(walker, house) {
+  walker.destinationX = num(house.x);
+  walker.destinationY = num(house.y);
+  setCrossCountry(walker, num(walker.crossCountryX), num(walker.crossCountryY),
+    walker.destinationX * PROGRESS_PER_TILE, walker.destinationY * PROGRESS_PER_TILE, false);
+}
 
 /**
  * Advances the animation frame of a walker, wrapping at ANIMATION_FRAMES.
@@ -183,6 +201,7 @@ export function updateImmigrant(state, walker) {
     } else if (walker.direction === WalkerDirection.arrived) {
       walker.actionState = MigrantAction.entering;
       walker.destinationGridOffset = gridOffsetOf(num(house.x), num(house.y), state.gridStart);
+      crossCountryToHouse(walker, house);
       walker.roamLength = 0;
     }
     return;
@@ -192,17 +211,18 @@ export function updateImmigrant(state, walker) {
     const capacity = houseCapacity(state, house);
     walker.useCrossCountry = 1;
     walker.isGhost = 1;
-    // Stand-in for the cross-country advance: the walker enters the house on this tick.
-    walker.state = WalkerState.Dead;
-    limitWalkerGroup(state, walker, houseId, capacity);
-    if (num(house.housePopulation) === 0 && !state.housesFrozen) {
-      state.migrationHooks?.changeHouseType?.(state, houseId, BuildingType.HouseCrudeHut);
+    if (advanceCrossCountry(state, walker) === 1) {
+      walker.state = WalkerState.Dead;
+      limitWalkerGroup(state, walker, houseId, capacity);
+      if (num(house.housePopulation) === 0 && !state.housesFrozen) {
+        state.migrationHooks?.changeHouseType?.(state, houseId, BuildingType.HouseCrudeHut);
+      }
+      if (!isPlagued(house)) {
+        changeCityPopulation(state, state.currentCity, joinHouse(state, walker, houseId, capacity));
+      }
+      house.immigrantWalkerId = 0;
     }
-    if (!isPlagued(house)) {
-      changeCityPopulation(state, state.currentCity, joinHouse(state, walker, houseId, capacity));
-    }
-    house.immigrantWalkerId = 0;
-    walker.isGhost = 0;
+    walker.isGhost = num(walker.crossCountryTerrainTimer) !== 0 ? 1 : 0;
     return;
   }
   walker.actionState = MigrantAction.start;
@@ -230,21 +250,24 @@ export function updateEmigrant(state, walker) {
       walker.state = WalkerState.Dead;
       return;
     }
-    setRoute(walker, road);
+    const roadTile = road - num(state.gridStart);
+    walker.destinationX = roadTile % GRID_ROW;
+    walker.destinationY = Math.floor(roadTile / GRID_ROW);
+    setCrossCountry(walker, num(walker.crossCountryX), num(walker.crossCountryY),
+      walker.destinationX * PROGRESS_PER_TILE, walker.destinationY * PROGRESS_PER_TILE, false);
     walker.roamLength = 0;
     return;
   }
   if (action === MigrantAction.walking) {
     walker.useCrossCountry = 1;
     walker.isGhost = 1;
-    moveAlongRoute(state, walker);
-    if (walker.direction === WalkerDirection.arrived) {
+    if (advanceCrossCountry(state, walker) === 1) {
       const city = state.cities[state.currentCity];
       walker.actionState = MigrantAction.entering;
       setRoute(walker, gridOffsetOf(num(city.kingdomEntryX), num(city.kingdomEntryY), state.gridStart));
       walker.progressOnTile = PROGRESS_PER_TILE;
-      walker.isGhost = 0;
     }
+    walker.isGhost = num(walker.crossCountryTerrainTimer) !== 0 ? 1 : 0;
     return;
   }
   if (action === MigrantAction.entering) {
@@ -295,6 +318,7 @@ export function updateHomeless(state, walker) {
       if (house) house.immigrantWalkerId = 0;
     } else if (walker.direction === WalkerDirection.arrived) {
       walker.actionState = MigrantAction.entering;
+      if (house) crossCountryToHouse(walker, house);
       walker.roamLength = 0;
     }
     return;
@@ -315,8 +339,7 @@ export function updateHomeless(state, walker) {
   if (action === MigrantAction.entering) {
     walker.useCrossCountry = 1;
     walker.isGhost = 1;
-    // Stand-in for the cross-country advance: the walker joins its house on this tick.
-    homelessEnter(state, walker);
+    if (advanceCrossCountry(state, walker) === 1) homelessEnter(state, walker);
     return;
   }
   walker.actionState = MigrantAction.start;

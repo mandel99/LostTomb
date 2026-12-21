@@ -6,9 +6,8 @@
  * Original owners: game/map/FerryRouting.c (MapShorePattern, MapWaterTileNextTo) and game/map/RoadAccess.c
  * (MapHasRoadAccess). The ring tables are in ringTables.js.
  *
- * Simplifications: the native road access ranks the road networks (largestRoadNetworks) and keeps the best rank;
- * here the first usable ring tile is taken. The native water test of a ring tile counts its eight neighbours as
- * water; the same count is used here.
+ * The road access ranks the road networks (largestRoadNetworks) and keeps the best rank, the first ring tile on a tie.
+ * The native water test of a ring tile counts its eight neighbours as water; the same count is used here.
  */
 import { MAP_SIDE, gridIndex, gridTileOfMap, mapTileOfGrid } from "../render/cityGeometry.js";
 import { WalkerDirection } from "./walkers.js";
@@ -144,9 +143,32 @@ function isUsableRoadAccess(grids, state, x, y) {
   return (flags & TERRAIN_ROAD) !== 0 && (flags & TERRAIN_WATER) === 0;
 }
 
+/** Ranked road networks of the city (native RoadNetworkRanks). */
+const ROAD_NETWORK_RANKS = 10;
+/** Rank of a road tile whose network is not ranked (native RankUnlisted). */
+const ROAD_RANK_UNLISTED = 11;
+/** Rank a search starts with before any road tile is found (native RankNone). */
+const ROAD_RANK_NONE = 12;
+
 /**
- * Finds the road tile that gives a footprint access, walking its road ring in order (native MapHasRoadAccess,
- * first usable tile; see the header for the rank that is not modelled).
+ * Rank of a road tile among the largest road networks (native Rank).
+ * @param {{roadNetwork?: ArrayLike<number>}} grids city grids with the road network labels
+ * @param {Object | null} state city state with largestRoadNetworks, or null
+ * @param {number} index absolute grid index of the tile
+ * @returns {number} the position in the ranked networks, or ROAD_RANK_UNLISTED
+ */
+function roadNetworkRank(grids, state, index) {
+  const label = grids.roadNetwork ? grids.roadNetwork[index] : 0;
+  const ranks = state?.largestRoadNetworks ?? [];
+  for (let i = 0; i < ranks.length && i < ROAD_NETWORK_RANKS; i += 1) {
+    if (ranks[i].id === label) return i;
+  }
+  return ROAD_RANK_UNLISTED;
+}
+
+/**
+ * Finds the road tile that gives a footprint access, walking its road ring in order (native MapHasRoadAccess):
+ * the usable tile of the best road network rank wins, the first one on a tie.
  * @param {{terrain: ArrayLike<number>, buildingIds?: ArrayLike<number>}} grids city grids
  * @param {Object | null} state city state with the buildings records, or null
  * @param {number} x footprint origin column
@@ -158,10 +180,17 @@ export function roadAccessTile(grids, state, x, y, size) {
   /* x and y are the map coordinates of a building record; the ring is searched in grid tiles and returned as map tiles. */
   const gridStart = state?.gridStart ?? 0;
   const origin = gridTileOfMap(x, y, gridStart);
+  let best = ROAD_RANK_NONE;
+  let found = null;
   for (let slot = 0; slot < RING_SLOTS; slot += 1) {
-    if (roadRingOffset(size, slot) === 0) return null;
+    if (roadRingOffset(size, slot) === 0) break;
     const [dx, dy] = roadRingStep(size, slot);
-    if (isUsableRoadAccess(grids, state, origin.x + dx, origin.y + dy)) return mapTileOfGrid(origin.x + dx, origin.y + dy, gridStart);
+    if (!isUsableRoadAccess(grids, state, origin.x + dx, origin.y + dy)) continue;
+    const rank = roadNetworkRank(grids, state, gridIndex(origin.x + dx, origin.y + dy));
+    if (rank < best) {
+      best = rank;
+      found = mapTileOfGrid(origin.x + dx, origin.y + dy, gridStart);
+    }
   }
-  return null;
+  return best > ROAD_RANK_UNLISTED ? null : found;
 }

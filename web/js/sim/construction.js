@@ -13,6 +13,7 @@ import { BuildingState } from "./cityState.js";
 import { allocateBuildingRecord } from "./buildingAllocator.js";
 import { captureUndoBuilding, finishConstruction } from "./undoArming.js";
 import { refreshCitizenRoutingOfGrid } from "./routingGrids.js";
+import { refreshMarshImages, refreshWaterShoreImages } from "./surfaceImages.js";
 import { BuildingType } from "./buildMenu.js";
 import { inactiveFloodTiles } from "./farmTypes.js";
 import { MAP_SIDE, gridIndex, mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
@@ -740,7 +741,13 @@ export function clearLandArea(grids, state, x1, y1, x2, y2, context = {}) {
       count++;
     }
   }
-  refreshRoadRegion(grids, context?.roadContext ?? null, left - 1, top - 1, right + 1, bottom + 1, state);
+  // Native ConstructionDemolish refresh order: marshland first, the water shore images after the road region.
+  const rect = { left, top, right, bottom };
+  const surface = context?.roadContext ?? null;
+  const orientation = grids.orientation ?? 0;
+  refreshMarshImages(grids, surface, orientation, rect);
+  refreshRoadRegion(grids, surface, left - 1, top - 1, right + 1, bottom + 1, state);
+  refreshWaterShoreImages(grids, surface, orientation, state.flood?.lists, rect);
   refreshCitizenRoutingOfGrid(state, left - 1, top - 1, right + 1, bottom + 1);
   const unit = context?.models?.[BuildingType.ClearLand]?.cost ?? 0;
   const cost = count * unit;

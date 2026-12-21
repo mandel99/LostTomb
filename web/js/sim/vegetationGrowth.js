@@ -13,6 +13,7 @@
  * Each grown tile takes its vegetation image again (setVegetationImage, native MapSetVegetationImage).
  */
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
+import { countRouteSearch } from "./routeStatistics.js";
 import { adjustByPercentage } from "./percentage.js";
 import { mapGridGeometry } from "./mapGeometry.js";
 import { BuildingType } from "./buildMenu.js";
@@ -149,6 +150,7 @@ export function routeFindLandFallbackIndex(routing, x, y, targets, offset, count
   const distance = new Int32Array(GRID_TILES);
   for (let i = 0; i < count; i += 1) distance[targets[offset + i]] = -1 - i;
   const source = origin + y * MAP_SIDE + x;
+  countRouteSearch();
   distance[source] = 1;
   const queue = [source];
   for (let head = 0; head < queue.length; head += 1) {

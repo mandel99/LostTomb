@@ -8,6 +8,7 @@ import { ENEMY_FORMATION_GROUP, ENEMY_FORMATION_OFFSET, WALKER_KIND_GROUP, enemy
   walkerNameEntry, walkerPreviewNode } from "../walkerInfo.js";
 import { WalkerKind, phraseEntry, phraseGroup, phraseTop, portraitImage } from "../walkerPhrase.js";
 import { ImageTag } from "../buildingInfoPage.js";
+import { HeightBlocks } from "../buildingKinds.js";
 import { hasTradeLimit, raTradeValues } from "../../../sim/empire.js";
 import { traderRecordOf, TRADER_RESOURCE_COUNT } from "../../../sim/traderRecords.js";
 import { TradeCaravanAction } from "../../../sim/walkerTypes/traders.js";
@@ -279,9 +280,97 @@ async function traderNodes(context, walker, ctx) {
   return nodes;
 }
 
+/** Special terrain pages (TerrainPanels.c, InfoDrawMudWall, InfoDrawBrickWall and InfoDrawStrongWall): text group of each kind. */
+const GARDENS_GROUP = 79;
+const DITCH_GROUP = 141;
+const PLAZA_GROUP = 137;
+const RUBBLE_GROUP = 140;
+const MUD_WALL_GROUP = 139;
+const BRICK_WALL_GROUP = 165;
+const STRONG_WALL_GROUP = 166;
+/** Building type names (rubble line, group 41), title and description entries, and the ditch watered and dry entries. */
+const BUILDING_TYPES_GROUP = 41;
+const SPECIAL_X = 32;
+const SPECIAL_TITLE_ENTRY = 0;
+const SPECIAL_DESCRIPTION_ENTRY = 1;
+const DITCH_WATERED_ENTRY = 1;
+const DITCH_DRY_ENTRY = 2;
+/** Description tops above the bottom of the window: gardens and walls, plaza (with its walker list), ditch, rubble. */
+const SPECIAL_DESCRIPTION_UP = 158;
+const RUBBLE_TYPE_UP = 173;
+const RUBBLE_DESCRIPTION_UP = 143;
+const DITCH_DESCRIPTION_BLOCKS_UP = 8;
+/** Help ids of the terrain windows (InfoDrawTerrain). */
+const TerrainHelp = Object.freeze({ Road: 57, Bridge: 58, Ditch: 59, Wall: 85, Gardens: 79, Plaza: 79, Walker: 42, ShipWalker: 330 });
+
+/**
+ * Window height of a terrain kind in blocks (BuildingInfoLiveHeightClass, terrain mode): gardens, the walls and rubble
+ * take the middle height, the ditch the lowest.
+ * @param {number} kind a TerrainInfo kind
+ * @returns {number} window height in blocks
+ */
+export function terrainHeightBlocks(kind) {
+  switch (kind) {
+    case TerrainInfo.Gardens: case TerrainInfo.MudWall: case TerrainInfo.BrickWall: case TerrainInfo.Wall: case TerrainInfo.Rubble:
+      return HeightBlocks.Mid;
+    case TerrainInfo.IrrigationDitch: return HeightBlocks.Four;
+    default: return HeightBlocks.Default;
+  }
+}
+
+/**
+ * Title and description of a special terrain page: frame, centred title and the description at the given distance
+ * above the window bottom (FrameAndTitle and Description of TerrainPanels.c).
+ * @param {object} context game context with texts
+ * @param {number} heightBlocks window height in blocks
+ * @param {number} group text group of the kind
+ * @param {number} descriptionEntry description entry
+ * @param {number} descriptionTop description top in window pixels
+ * @returns {object[]} nodes
+ */
+function specialNodes(context, heightBlocks, group, descriptionEntry, descriptionTop) {
+  return [panel(0, 0, WIDTH_BLOCKS, heightBlocks),
+    centred(0, TITLE_Y, WIDTH, [gameText(context, group, SPECIAL_TITLE_ENTRY)], "Title"),
+    multiline(SPECIAL_X, descriptionTop, (WIDTH_BLOCKS - 4) * BLOCK, [gameText(context, group, descriptionEntry)])];
+}
+
+/**
+ * Special terrain page of gardens, the walls, the irrigation ditch and rubble (InfoDrawTerrain branches); null for
+ * other kinds.
+ * @param {object} context game context with texts
+ * @param {object} view window view (terrainKind, heightBlocks, canalWater, rubbleType)
+ * @returns {object[]|null} nodes, or null when the kind has no special page
+ */
+function specialTerrainNodes(context, view) {
+  const { terrainKind, heightBlocks } = view;
+  const bottom = heightBlocks * BLOCK;
+  switch (terrainKind) {
+    case TerrainInfo.Gardens:
+      view.helpId = TerrainHelp.Gardens;
+      return specialNodes(context, heightBlocks, GARDENS_GROUP, SPECIAL_DESCRIPTION_ENTRY, bottom - SPECIAL_DESCRIPTION_UP);
+    case TerrainInfo.MudWall: case TerrainInfo.BrickWall: case TerrainInfo.Wall: {
+      view.helpId = TerrainHelp.Wall;
+      const group = terrainKind === TerrainInfo.MudWall ? MUD_WALL_GROUP : terrainKind === TerrainInfo.BrickWall ? BRICK_WALL_GROUP : STRONG_WALL_GROUP;
+      return specialNodes(context, heightBlocks, group, SPECIAL_DESCRIPTION_ENTRY, bottom - SPECIAL_DESCRIPTION_UP);
+    }
+    case TerrainInfo.IrrigationDitch:
+      view.helpId = TerrainHelp.Ditch;
+      return specialNodes(context, heightBlocks, DITCH_GROUP, view.canalWater ? DITCH_WATERED_ENTRY : DITCH_DRY_ENTRY,
+        (heightBlocks - DITCH_DESCRIPTION_BLOCKS_UP) * BLOCK);
+    case TerrainInfo.Rubble: {
+      view.helpId = null;
+      const nodes = specialNodes(context, heightBlocks, RUBBLE_GROUP, SPECIAL_DESCRIPTION_ENTRY, bottom - RUBBLE_DESCRIPTION_UP);
+      nodes.push(text(SPECIAL_X, bottom - RUBBLE_TYPE_UP, gameText(context, BUILDING_TYPES_GROUP, view.rubbleType ?? 0), "Black"));
+      return nodes;
+    }
+    default: return null;
+  }
+}
+
 /**
  * Terrain info page: frame, title (only while no walker stands on the tile), the walker list with the "No people" line
- * when empty, and the description of the terrain kind.
+ * when empty, and the description of the terrain kind. Gardens, walls, the ditch and rubble have their own pages, and
+ * an empty plaza uses the plaza texts (InfoDrawTerrain).
  * @param {object} context game context with texts
  * @param {object} view window view (terrainKind, heightBlocks, walkers: walker records on the tile)
  * @returns {Promise<object[]>} nodes
@@ -289,13 +378,21 @@ async function traderNodes(context, walker, ctx) {
 export async function terrainPage(context, view) {
   const { terrainKind, heightBlocks } = view;
   const walkers = view.walkers ?? [];
-  view.helpId = null;
+  view.helpId = terrainKind === TerrainInfo.Road ? TerrainHelp.Road : terrainKind === TerrainInfo.Bridge ? TerrainHelp.Bridge : null;
+  const special = specialTerrainNodes(context, view);
+  if (special) return special;
+  const plaza = terrainKind === TerrainInfo.Plaza && walkers.length === 0;
+  if (plaza) view.helpId = TerrainHelp.Plaza;
   const nodes = [panel(0, 0, WIDTH_BLOCKS, heightBlocks)];
-  if (walkers.length === 0) nodes.push(centred(0, TITLE_Y, WIDTH, [gameText(context, TERRAIN_GROUP, terrainKind + TITLE_OFFSET)], "Title"));
+  if (walkers.length === 0) {
+    nodes.push(centred(0, TITLE_Y, WIDTH, [plaza ? gameText(context, PLAZA_GROUP, SPECIAL_TITLE_ENTRY)
+      : gameText(context, TERRAIN_GROUP, terrainKind + TITLE_OFFSET)], "Title"));
+  }
   nodes.push(innerPanel(16, LIST_TOP, WIDTH_BLOCKS - 2, LIST_BLOCKS));
   if (walkers.length === 0) nodes.push(centred(0, NO_PEOPLE_Y, WIDTH, [gameText(context, TERRAIN_GROUP, NO_PEOPLE_ENTRY)], "Green"));
   else {
     const selected = selectedWalkerIndex(view.selectedWalker, walkers.length);
+    view.helpId = walkers[selected].type < WalkerKind.Shipwreck ? TerrainHelp.Walker : TerrainHelp.ShipWalker;
     const onSelect = (index) => {
       view.selectedWalker = index;
       view.onSelectWalker?.(walkers[index]);
@@ -305,8 +402,11 @@ export async function terrainPage(context, view) {
       formations: view.state?.formations ?? [], state: view.state, classicalNames: view.state?.classicalNames === true };
     nodes.push(...await walkerListNodes(context, walkers, selected, onSelect, ctx));
   }
-  /* The road and plaza windows have no description (InfoDrawTerrain). */
-  if (terrainKind !== TerrainInfo.Road && terrainKind !== TerrainInfo.Plaza) {
+  /* The road and plaza windows have no description (InfoDrawTerrain), an empty plaza has its own. */
+  if (plaza) {
+    nodes.push(multiline(SPECIAL_X, heightBlocks * BLOCK - DESCRIPTION_UP, (WIDTH_BLOCKS - 4) * BLOCK,
+      [gameText(context, PLAZA_GROUP, SPECIAL_DESCRIPTION_ENTRY)]));
+  } else if (terrainKind !== TerrainInfo.Road && terrainKind !== TerrainInfo.Plaza) {
     nodes.push(multiline(DESCRIPTION_X, heightBlocks * BLOCK - DESCRIPTION_UP, (WIDTH_BLOCKS - 4) * BLOCK,
       [gameText(context, TERRAIN_GROUP, terrainKind + DESCRIPTION_OFFSET)]));
   }

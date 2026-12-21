@@ -6,8 +6,8 @@
  * Named fields: PyramidPartField maps the meaning of each pyramid record field to its property name on the building
  * record. The block arithmetic itself is advancePyramidBlock in pyramidWork.js.
  *
- * Simplified: the ramp claim of the laborer does not set the layout target (LaborerPyramidSetLayoutTarget; see
- * findPyramidRampJob in monumentBuilders.js for the full finder). Parts are gated by pyramidAvailableWorkerSlot.
+ * The ramp claim of the laborer only claims the part; the layout target (LaborerPyramidSetLayoutTarget) is set by
+ * setLayoutTarget in laborerWalkers.js and the full finder is findPyramidRampJob in monumentBuilders.js. Parts are gated by pyramidAvailableWorkerSlot.
  */
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";

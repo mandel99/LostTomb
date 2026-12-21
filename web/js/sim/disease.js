@@ -189,7 +189,7 @@ export function spreadPlague(state, id) {
  * @param {Object} state city state with buildings and highestBuildingId
  * @returns {void}
  */
-function decreasePlagueDistance(state) {
+export function decreasePlagueDistance(state) {
   const last = Math.min(state.highestBuildingId ?? state.buildings.length - 1, BUILDING_LIMIT - 1);
   for (let id = 1; id <= last; id += 1) {
     const b = state.buildings[id];
@@ -209,7 +209,7 @@ function decreasePlagueDistance(state) {
  * @param {Object} state city state with the pending flags and house ids
  * @returns {void}
  */
-function postDiseaseMessages(state) {
+export function postDiseaseMessages(state) {
   const hooks = state.diseaseHooks || {};
   const events = [
     { flag: "plaguePending", house: "plagueHouse", message: DiseaseMessage.Plague },

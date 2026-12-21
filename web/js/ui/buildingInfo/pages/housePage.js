@@ -57,19 +57,26 @@ export function crimeEntry(sentiment, thresholds = []) {
   return HouseText.Thieves;
 }
 
+/** Text group of the tax amount word (InfoTextDrawAmount group 8, entry 0, plural after it). */
+const TAX_AMOUNT_GROUP = 8;
+const TAX_AMOUNT_ENTRY = 0;
+/** Width of the "needs food" description in blocks less than the window (InfoDrawHouse: widthBlocks - 6). */
+const FOOD_WIDTH = (WIDTH_BLOCKS - 6) * BLOCK;
+
 /**
- * Tax lines of a house (HouseDrawTaxes): covered by a tax collector or not, and the tax income.
- * @param {object} context game context
+ * Tax line of a house (InfoDrawHouseTaxes): "not visited" when no tax collector covers the house, else the label, the
+ * tax income with its word and the closing label, each drawn after the pen of the one before, in the green font.
+ * @param {object} context game context with texts and fonts
  * @param {object} building building record fields
- * @returns {string} the tax line
+ * @returns {Promise<object[]>} the text nodes
  */
-export function taxLine(context, building) {
-  if (!(building.taxCollectorService > 0)) return gameText(context, HouseText.Group, HouseText.NoTax);
-  return [
-    gameText(context, HouseText.Group, HouseText.TaxGenerated),
-    amountText(context, building.houseTaxIncome ?? 0),
-    gameText(context, HouseText.Group, HouseText.TaxSoFar),
-  ].join(" ");
+async function taxNodes(context, building) {
+  if (!(building.taxCollectorService > 0)) return [text(TEXT_X, TAX_Y, [gameText(context, HouseText.Group, HouseText.NoTax)], "Green")];
+  return penLine(context, TEXT_X, TAX_Y, [
+    { text: gameText(context, HouseText.Group, HouseText.TaxGenerated) },
+    { amount: { value: building.houseTaxIncome ?? 0, word: (plural) => gameText(context, TAX_AMOUNT_GROUP, TAX_AMOUNT_ENTRY + (plural ? 1 : 0)) } },
+    { text: gameText(context, HouseText.Group, HouseText.TaxSoFar) },
+  ], "Green");
 }
 
 /**
@@ -121,10 +128,10 @@ export async function housePage(context, view) {
     innerPanel(16, INNER_Y, WIDTH_BLOCKS - 2, INNER_BLOCKS),
     await sprite(context, ImageTag.ContextIcons, InfoIcon.Population, 34, POPULATION_Y + 4),
     ...await populationLine(context, building, population),
-    text(TEXT_X, TAX_Y, [taxLine(context, building)]),
+    ...await taxNodes(context, building),
     text(TEXT_X, CRIME_Y, [gameText(context, HouseText.Group,
-      crimeEntry(building.houseSentiment ?? 0, view.info?.crimeThresholds ?? CRIME_THRESHOLDS))]),
-    ...(building.houseFoodVariety ? [] : [text(TEXT_X, FOOD_Y, [gameText(context, HouseText.Group, HouseText.HutsNeedFood)])]),
+      crimeEntry(building.houseSentiment ?? 0, view.info?.crimeThresholds ?? CRIME_THRESHOLDS))], "Green"),
+    ...(view.state?.houseModels?.[building.subtype]?.foodTypes !== 0 ? [] : [multiline(TEXT_X, FOOD_Y, FOOD_WIDTH, [gameText(context, HouseText.Group, HouseText.HutsNeedFood)], "Green")]),
     ...(await goodsRows(context, building, listedFoods(view.state ?? {}))),
     ...evolveNodes(context, view, building),
   ];

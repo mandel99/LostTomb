@@ -32,7 +32,7 @@ import {
 import { FAULT_RECORDS, FLOODPLAIN_EDGE_RECORDS, WATER_RECORDS } from "./surfaceMatchTables.js";
 import { gridSizeReachesOutside } from "./mapGeometry.js";
 import {
-  forEachAroundCentre, forEachDiamondTile, forEachRectTile, neighbourhoodMask, surfaceBoundsOf,
+  forEachAroundCentre, forEachClippedRectTile, forEachDiamondTile, forEachRectTile, neighbourhoodMask, surfaceBoundsOf,
 } from "./surfaceBounds.js";
 
 /** Native sprite group of empty ground whose footprint bit 32 is clear (native image group 507). */
@@ -932,13 +932,15 @@ function spriteImage(context, sprite) {
  * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, random: Uint8Array, variation?: Uint8Array}} grids the city grids
  * @param {object | null} context game context with imageTags and runtimeImages; without it the images are 0
  * @param {number} [orientation] the surface orientation, a value from 0 to 7
+ * @param {{left: number, top: number, right: number, bottom: number} | null} [rect] centre rectangle (native
+ *   MapRefreshMarshland corners, clamped to the map); the whole map when null
  * @returns {void}
  */
-export function refreshMarshImages(grids, context = null, orientation = 0) {
+export function refreshMarshImages(grids, context = null, orientation = 0, rect = null) {
   const selection = createSelection();
   const adjacent = new Uint8Array(NEIGHBOUR_DELTAS.length);
   const terrain = grids.terrain;
-  forEachRectTile(grids, (centreIndex, x, y) => {
+  forEachClippedRectTile(grids, rect, (centreIndex, x, y) => {
     const centre = terrain[centreIndex];
     if ((centre & TERRAIN_MARSHLAND) === 0 || (centre & TERRAIN_BUILDING) !== 0) return;
     forEachAround(grids, x, y, (index) => {
@@ -1200,15 +1202,17 @@ function shoreFallbackSprite(state, index) {
  * @param {object | null} context game context with imageTags and runtimeImages; without it the images are 0
  * @param {number} [orientation] the surface orientation, a value from 0 to 7
  * @param {Array<{tiles: Array<{gridOffset: number, isFloodplain: boolean}>}> | undefined} [lists] the flood lists (state.flood.lists)
+ * @param {{left: number, top: number, right: number, bottom: number} | null} [rect] centre rectangle (native MapRefreshWater
+ *   corners, clamped to the map); the whole map when null
  * @returns {void}
  */
-export function refreshWaterShoreImages(grids, context = null, orientation = 0, lists = undefined) {
+export function refreshWaterShoreImages(grids, context = null, orientation = 0, lists = undefined, rect = null) {
   const state = {
     grids, context, orientation, selection: createSelection(),
     adjacent: new Uint8Array(NEIGHBOUR_DELTAS.length), floodTiles: floodTileByIndex(lists),
   };
   const terrain = grids.terrain;
-  forEachRectTile(grids, (centreIndex, x, y) => {
+  forEachClippedRectTile(grids, rect, (centreIndex, x, y) => {
     if (!isShoreTile(terrain[centreIndex])) return;
     forEachAround(grids, x, y, (index) => {
       if (isShoreTile(terrain[index])) setShoreImage(state, index);

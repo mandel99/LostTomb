@@ -14,7 +14,7 @@
  * corner, crosses to it over open ground and waits on it until the corner is levelled (pyramidLevelling.js). Route slots
  * (walkerRouteSlots.js) give the team wait and the route-gap check their route lengths.
  *
- * Simplified or hook-driven (state.laborerHooks, every hook optional):
+ * Hook-driven (state.laborerHooks, every hook optional) or not in this module:
  * - Storage: a pyramid laborer walks to a yard, takes one load and spawns its sled team (takePyramidLoad). A laborer of
  *   another monument still walks straight to the site (no GoingToStorage / AtStorage load).
  * - Pyramid ramp (findWork and pyramidStep, supplied by pyramidLaborerHooks), mason waits, team waits, counted

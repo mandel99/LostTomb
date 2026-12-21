@@ -6,6 +6,8 @@
  */
 import { BuildingType, ResourceId } from "../../sim/buildMenu.js";
 import { isPendingRequest } from "../../sim/requests.js";
+import { burialRequired } from "../../sim/burialGoods.js";
+import { monumentResourceRequired, workCampRequired } from "../../sim/monumentDemand.js";
 import { isFloodplainFarmBuilding } from "../../render/animationSource.js";
 import { imageButton } from "../uiTextures.js";
 import { place } from "../dom.js";
@@ -64,16 +66,30 @@ const TYPE_ROWS = [
   [[B.CarpentersGuild, B.BricklayersGuild, B.StonemasonsGuild], [Slot.Monuments], true],
   [[B.Pyramid, B.SmallObelisk, B.LargeObelisk, B.Sphinx, B.SunTemple, B.Mausoleum], [Slot.Monuments], false],
   [[B.PapyrusMaker], [Slot.Trade, Slot.Education], true],
-  [[B.Brickworks], [], true],
-  [[B.WorkCamp, B.StoneQuarry, B.LimestoneQuarry, B.WoodCutter, B.GraniteQuarry, B.SandstoneQuarry], [], true],
+  [[B.Brickworks, B.WorkCamp, B.StoneQuarry, B.LimestoneQuarry, B.WoodCutter, B.GraniteQuarry, B.SandstoneQuarry], [], true],
   [[B.MilitaryAcademy, B.Recruiter, B.Gatehouse, B.Tower, B.GatehouseUp], [Slot.Military], true],
   [[B.Dock, B.ClayPit, B.Brewery, B.Weaver, B.Jeweler, B.Potter, B.GemstoneMine, B.DockUp, B.ReedGatherer], [Slot.Trade], true],
 ];
 
+/** Types whose row also tests the monuments' need of the goods they supply (the Supply call of InfoAdvisorButtons). */
+const SUPPLY_TYPES = new Set([
+  B.Dock, B.ClayPit, B.Brewery, B.Weaver, B.Jeweler, B.Potter, B.GemstoneMine, B.DockUp, B.ReedGatherer,
+  B.MilitaryAcademy, B.Recruiter, B.Gatehouse, B.Tower, B.GatehouseUp, B.StoneQuarry, B.LimestoneQuarry, B.WoodCutter,
+  B.GraniteQuarry, B.SandstoneQuarry, B.Weaponsmith, B.ChariotMaker, B.HuntingLodge, B.PapyrusMaker,
+]);
+/** Resources that count as monument material for the Supply test (native Material). */
+const R = ResourceId;
+const MATERIALS = new Set([R.Grain, R.GameMeat, R.Weapons, R.Pottery, R.Beer, R.Linen, R.Gems, R.LuxuryGoods, R.Wood, R.Papyrus,
+  R.PlainStone, R.Limestone, R.Granite, R.Chariots, R.Sandstone]);
+/** Resource each quarry type needs the monuments to ask for (native StoneQuarry, LimestoneQuarry ... cases). */
+const QUARRY_RESOURCE = new Map([
+  [B.StoneQuarry, R.PlainStone], [B.LimestoneQuarry, R.Limestone], [B.WoodCutter, R.Wood], [B.GraniteQuarry, R.Granite],
+  [B.SandstoneQuarry, R.Sandstone],
+]);
+
 /**
- * Advisor slots a building relates to (InfoAdvisorButtons). Not covered: the slots the native table sets from the
- * saved monument required amounts and the monument build requirements (a supply or a quarry resource the monuments
- * need), which the web state does not hold.
+ * Advisor slots a building relates to (InfoAdvisorButtons), including the monuments slot that the monuments' needs
+ * set (Supply, the quarries, the brickworks, the work camp and the guilds).
  * @param {{building: object, type: number, state: object, laborers: number, buildingId: number}} view window view
  * @returns {boolean[]} one flag per advisor slot
  */
@@ -86,6 +102,10 @@ export function relatedAdvisors(view) {
     slots.forEach((slot) => { out[slot] = true; });
     if (withWorkers) workers();
   }
+  if (SUPPLY_TYPES.has(type) && MATERIALS.has(building.resourceId) && burialRequired(view.state, building.resourceId) !== 0) out[Slot.Monuments] = true;
+  if (QUARRY_RESOURCE.has(type) && monumentResourceRequired(view.state, QUARRY_RESOURCE.get(type))) out[Slot.Monuments] = true;
+  if (type === B.Brickworks && monumentResourceRequired(view.state, R.Bricks)) out[Slot.Monuments] = true;
+  if (type === B.WorkCamp && workCampRequired(view.state)) out[Slot.Monuments] = true;
   if (type === B.Granary || type === B.StorageYard) {
     workers();
     out[type === B.Granary ? Slot.Population : Slot.Trade] = true;

@@ -7,12 +7,13 @@
  * pyramidWorkColumn, pyramidWorkerId, pyramidPrepMask, monumentStage and monumentRemainingBlocks (root). Walkers
  * are read from state.walkers (type, state, targetBuildingId).
  *
- * Simplified: a worker counts as claiming a part when its target is that part (the native claim depends on walker
- * action states, which are not modelled); waiting workers are therefore never counted, so the waiting and material
- * counts stay 0. A zero denominator gives 0 instead of the native abort.
+ * A worker counts as claiming a part by the native claim test (pyramidWorkerClaimActive, which clears a stale claim as
+ * the native does); waiting masons and bricklayers feed the waiting and material counts. A zero denominator gives 0
+ * instead of the native abort.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
+import { pyramidWorkerClaimActive, linkedWorkerActive, BricklayerAction, StonemasonAction } from "./pyramidWorkerSelection.js";
 import { PyramidStyle, pyramidBlockTotal, pyramidPartCount, pyramidPartLayout } from "./pyramidPlacement.js";
 
 /** Mask of one byte of a stage field (native uint8 casts). */
@@ -219,16 +220,30 @@ export function partHasPendingWork(buildings, partId, style) {
 }
 
 /**
- * Whether a part's worker is actively working the part (simplified claim: the worker's target is the part).
+ * Whether a part's worker is actively working the part (native PyramidWorkerClaimActive).
  * @param {Object} state city state with buildings and walkers
  * @param {number} partId part id
- * @returns {boolean} true when a live worker targets the part
+ * @returns {boolean} true when the claim of the part's worker is active
  */
 function claimIsActive(state, partId) {
   const workerId = state.buildings[partId].pyramidWorkerId ?? 0;
-  if (!workerId) return false;
-  const walker = state.walkers?.[workerId];
-  return Boolean(walker) && walker.state === WalkerState.Alive && walker.targetBuildingId === partId;
+  if (!workerId || !state.walkers?.[workerId]) return false;
+  return pyramidWorkerClaimActive(state, partId);
+}
+
+/**
+ * Counts a waiting mason or bricklayer that no laborer serves (native Pyramid54WaitingWorker).
+ * @param {Object} state city state with buildings and walkers
+ * @param {Object} report report being built
+ * @param {{partId: number, workerId: number, style: number, casing: boolean}} site part, worker, style and casing flag
+ * @returns {void}
+ */
+function addWaitingWorker(state, report, site) {
+  const leader = state.walkers[site.workerId].leadingWalkerId ?? 0;
+  if (leader && linkedWorkerActive(state, leader, site.workerId)) return;
+  report.waiting += 1;
+  if (!partHasPendingWork(state.buildings, site.partId, site.style) && site.casing) report.waitingCasing += 1;
+  else report.waitingMain += 1;
 }
 
 /**
@@ -254,13 +269,14 @@ function addTotals(report, part, info) {
 }
 
 /**
- * Counts a part's worker into the report (native Pyramid54Workers, without the waiting-worker branch).
+ * Counts a part's worker into the report (native Pyramid54Workers).
  * @param {Object} state city state with buildings and walkers
  * @param {Object} report report being built
  * @param {number} partId part id
+ * @param {{style: number, casing: boolean}} site monument style and casing flag
  * @returns {void}
  */
-function addWorkers(state, report, partId) {
+function addWorkers(state, report, partId, site) {
   const workerId = state.buildings[partId].pyramidWorkerId ?? 0;
   if (!workerId) return;
   const walker = state.walkers?.[workerId];
@@ -272,10 +288,12 @@ function addWorkers(state, report, partId) {
     case WalkerType.bricklayer:
       report.bricklayers += 1;
       report.blockWorkers += 1;
+      if (walker.actionState === BricklayerAction.waiting) addWaitingWorker(state, report, { partId, workerId, ...site });
       break;
     case WalkerType.stoneMason:
       report.stonemasons += 1;
       report.blockWorkers += 1;
+      if (walker.actionState === StonemasonAction.waiting) addWaitingWorker(state, report, { partId, workerId, ...site });
       break;
     case WalkerType.laborer:
       report.laborers += 1;
@@ -319,7 +337,7 @@ function addPreparation(state, report, site) {
     const partId = root + index;
     const layers = pyramidPartLayout(style, size, index)?.layers ?? 0;
     addTotals(report, state.buildings[partId], { style, size, index, layers, casing });
-    addWorkers(state, report, partId);
+    addWorkers(state, report, partId, { style, casing });
   }
 }
 
@@ -382,7 +400,7 @@ function addConstruction(state, report, site) {
       else report.mainPlaced += FULL_LAYER_UNITS;
     }
     addTotals(report, part, { style, size, index, layers, casing });
-    addWorkers(state, report, partId);
+    addWorkers(state, report, partId, { style, casing });
   }
   if (report.phase === 2) {
     for (const partId of frontier) {

@@ -119,6 +119,8 @@ export const CityField = Object.freeze({
   monumentRatingReset: { offset: 17468, type: ValueType.I32 },
   prosperityTrend: { offset: 17124, type: ValueType.I32 },
   initialRank: { offset: 17484, type: ValueType.I32 },
+  /** Running countdown that locks the salary window (CityRecord countdownValue). */
+  countdownValue: { offset: 17620, type: ValueType.I32 },
   carriedIncomePreviousYear: { offset: 17492, type: ValueType.U32 },
   templeComplexPlaced: { offset: 17528, type: ValueType.I16 },
   /** Herd animals, birds and predators ticked in this walker cycle (CityRecord animalCount). */
@@ -233,6 +235,9 @@ export const CityField = Object.freeze({
   /* Native law breach countdown and the restless natives flag (natives.js; the tower sentry reads nativesRestless). */
   lawBreach: { offset: 17732, type: ValueType.I32 },
   nativesRestless: { offset: 17812, type: ValueType.I32 },
+  /* Meeting point of the natives: the first native meeting place, the reference of the enemy destination (natives.js, enemyArmyPlan.js). */
+  meetingPointX: { offset: 17824, type: ValueType.I32 },
+  meetingPointY: { offset: 17828, type: ValueType.I32 },
   /* Health and education demand, and houses requiring each service. */
   healthDemand: { offset: 17436, type: ValueType.I32 },
   educationDemand: { offset: 17444, type: ValueType.I32 },

@@ -35,8 +35,8 @@ export function msPerTick(gameSpeed) {
 }
 
 /**
- * Whether a simulation tick is due, given the time of the last tick (GameTickGatePoll, simplified:
- * no pause or window suppression; the caller applies those).
+ * Whether a simulation tick is due, given the time of the last tick (GameTickGatePoll). Not in this function: the pause flag, the window tick
+ * suppression and the tick blockers of the native gate; the caller applies those.
  * @param {{lastTickMs:number, nowMs:number, gameSpeed:number}} clock clock readings and the speed setting
  * @returns {boolean} true when at least msPerTick milliseconds have passed
  */

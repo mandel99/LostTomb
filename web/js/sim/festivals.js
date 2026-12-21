@@ -230,7 +230,7 @@ export function nextCelebrantName(counters, sequence) {
  * @returns {number} the walker id, or 0 when no road or no free walker slot
  */
 export function spawnCelebrant(state, building) {
-  const road = findRoadAccess(state.grids, building, state.mapOrigin ?? 0);
+  const road = findRoadAccess(state.grids, building, state.mapOrigin ?? 0, state);
   if (!road) return 0;
   const walkerId = createWalkerRecord(state, {
     type: FESTIVAL_PRIEST_TYPE, x: road.x, y: road.y, direction: 0, owner: building.player ?? 0,

@@ -142,6 +142,38 @@ function checkMilestone(city, percent, scenario) {
 }
 
 /**
+ * Reason shown by the kingdom rating advisor (CityRatingsKingdomExplanation): the salary penalty of the rank above the
+ * starting rank, then the first matching cause of the rating change. The peace explanation of the native routine is
+ * written by the peace rating code and is not part of this function.
+ * @param {Object} city the active city record
+ * @returns {number} the explanation entry, also stored in city.kingdomExplanation
+ */
+export function updateKingdomExplanation(city) {
+  city.salaryPenalty = 0;
+  let difference = (city.rankClamped - city.initialRank) | 0;
+  if (difference > 0) {
+    if (city.initialRank !== 0) difference += 1;
+    city.salaryPenalty = difference;
+  }
+  difference = city.salaryPenalty;
+  let reason;
+  if (difference >= 8) reason = 1;
+  else if (city.tributeUnpaidYears >= 3) reason = 2;
+  else if (city.ignoredRequestPenalty >= 5) reason = 3;
+  else if (difference >= 5) reason = 4;
+  else if (city.tributeUnpaidYears >= 2) reason = 5;
+  else if (city.ignoredRequestPenalty >= 3) reason = 6;
+  else if (difference >= 3) reason = 7;
+  else if (city.tributeUnpaid !== 0) reason = 8;
+  else if (difference >= 2) reason = 9;
+  else if (city.milestonePenalty !== 0) reason = 10;
+  else if (difference !== 0) reason = 11;
+  else reason = city.kingdomChange === 2 ? 12 : city.kingdomChange === 1 ? 13 : 0;
+  city.kingdomExplanation = reason;
+  return reason;
+}
+
+/**
  * Kingdom rating (CityRatingsUpdateKingdom). Monthly it counts the gift months; yearly it applies the tribute,
  * the income, the rank and the milestone rules, then records the change for the advisor.
  * @param {Object} city the active city record
@@ -187,6 +219,7 @@ export function updateKingdomRating(city, { yearly, year, scenario }) {
     city.kingdomRatingLast = city.kingdomRating;
   }
   city.kingdomRating = clampRating(city.kingdomRating);
+  updateKingdomExplanation(city);
 }
 
 /**

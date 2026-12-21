@@ -21,6 +21,7 @@
  */
 import { publish } from "./cityMessages.js";
 import { clampRating } from "./ratings.js";
+import { createCrtRandom, crtRandomNext } from "./random.js";
 
 /** God ids (game/religion/GodIds.h). */
 export const God = Object.freeze({ osiris: 0, ra: 1, ptah: 2, seth: 3, bast: 4 });
@@ -80,12 +81,13 @@ function i8(value) {
 }
 
 /**
- * Next value of the CRT random generator used by the god rolls (CrtRand; approximated by the city rng).
- * @param {Object} state city state with rng
+ * Next value of the CRT random generator used by the god rolls (CrtRandomNext on the shared state.crtRandom).
+ * @param {Object} state city state; state.crtRandom is created from state.crtSeed when absent
  * @returns {number} 15-bit random value
  */
 export function crtRandom(state) {
-  return state.rng.advance().random1_15Bit;
+  state.crtRandom ??= createCrtRandom(state.crtSeed ?? 0);
+  return crtRandomNext(state.crtRandom);
 }
 
 /**

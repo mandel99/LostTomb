@@ -7,7 +7,7 @@
  * Record fields used: pyramidWorkPhase (a stage 2..11 while levelling, 0 once the blocks are laid), pyramidPrepMask
  * (the corner bits levelled in the current stage; PREP_DONE when all four are), x and y (map coordinates of the part).
  *
- * Simplified: the terrain and ground images of levelled tiles are not written. The worker-claim checks of the native finder
+ * Not ported: the terrain and ground images of levelled tiles are not written. The worker-claim checks of the native finder
  * are made only when the caller passes the claim test (the laborer search and retarget); the per-tick levelling passes none,
  * as native PyramidLevelOneTile does.
  */

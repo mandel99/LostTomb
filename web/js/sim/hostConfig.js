@@ -6,10 +6,11 @@
  * the sentiment and health wiring), game/scenario/MissionSceneProgram.c (labour category per building type,
  * BuildingTypeProperties rows), game/building/ModelTypes.h (model rows), game/commerce/StorageQueries.h (storage
  * records) and game/population/PlayerCensusLive.c (housing mood).
- * Not ported yet, so the host supplies neutral values: floodplain farms, temple upgrades, plague and disease rolls,
- * the temple wage bonus and the monument completion hook.
+ * Not ported yet, so the host supplies neutral values: floodplain farms, plague and disease rolls and the monument
+ * completion hook (CityHasCompletedMonument).
  */
 import { findRoadAccess } from "./walkerSpawn.js";
+import { bindRouteStatistics } from "./routeStatistics.js";
 import { createCriminalConfig } from "./criminalConfig.js";
 import { createRandomGenerator } from "./random.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
@@ -29,6 +30,10 @@ import { decodeScenarioEvents } from "../assets/saveFile.js";
 import { createEventHooks, createEventTrade, createVictoryHooks } from "./scenarioHooks.js";
 import { readEmpire } from "./empire.js";
 import { createGodEffects } from "./godEffects.js";
+import { updateHouseHealth, spreadPlague, spreadMalaria, decreasePlagueDistance, postDiseaseMessages } from "./disease.js";
+import { cityStartPlague } from "./godCurses.js";
+import { ringTerrainSearch } from "./animalSearch.js";
+import { publish } from "./cityMessages.js";
 import { createFireHooks } from "./destruction.js";
 import { attachShipServices } from "./shipRouting.js";
 import { pyramidStyleOfGoals } from "./pyramidPlacement.js";
@@ -128,6 +133,7 @@ const HUT_SHARE_MINIMUM = 10;
 const SAVED_COUNTER_CHUNKS = Object.freeze([
   "locustCountdown", "hailstormCountdown", "frogsCountdown", "pyramidSpeedupCountdown",
   "sweepTotal", "sweepCountdown", "soldiersAvailable", "mummyLimit", "highestBuildingEver", "repairAttempts", "repairFailures",
+  "routeSearchCount", "weightedRouteCount",
 ]);
 
 /**
@@ -188,6 +194,43 @@ function templeTypeIs(state, type) {
   const city = state.city;
   if (!city || !city.templeComplexPlaced) return false;
   return state.buildings[city.templeComplexBuildingId]?.buildingType === type;
+}
+
+/** Temple upgrade value that holds every upgrade (native TempleUpgradePresent). */
+const TEMPLE_ALL_UPGRADES = 3;
+/** Wage change of an Ra temple complex with its second upgrade (native CityTempleComplexWageBonus). */
+const RA_WAGE_BONUS = -2;
+
+/**
+ * Whether a temple complex building has an upgrade (native TempleUpgradePresent).
+ * @param {Object} state city state with buildings
+ * @param {number} buildingId temple complex building id
+ * @param {number} level asked upgrade level
+ * @returns {boolean} true when the upgrade value is the level or every upgrade
+ */
+function templeUpgradeAt(state, buildingId, level) {
+  const current = state.buildings[buildingId]?.templeUpgrade ?? 0;
+  return current === TEMPLE_ALL_UPGRADES || current === level;
+}
+
+/**
+ * Whether the temple complex of the city has an upgrade (native TempleUpgradePresent on templeComplexBuildingId).
+ * @param {Object} state city state with city and buildings
+ * @param {number} level asked upgrade level
+ * @returns {boolean} true when present
+ */
+function cityTempleUpgrade(state, level) {
+  return templeUpgradeAt(state, state.city?.templeComplexBuildingId ?? 0, level);
+}
+
+/**
+ * Wage bonus of the temple complex (native CityTempleComplexWageBonus): an Ra complex with its second upgrade.
+ * @param {Object} state city state with city and buildings
+ * @returns {number} the wage change, 0 or -2
+ */
+function templeWageBonusOf(state) {
+  if (!state.city?.templeComplexPlaced) return 0;
+  return templeTypeIs(state, BuildingType.TempleComplexRa) && cityTempleUpgrade(state, 2) ? RA_WAGE_BONUS : 0;
 }
 
 /**
@@ -294,36 +337,46 @@ function laborConfigOf(state, laborersByType) {
 function sentimentConfigOf(state, { difficulty, taxRows, houseModels }) {
   return {
     difficulty,
-    /* The temple wage bonus needs the temple upgrade level, which is not ported: no bonus. */
-    wageBonus: () => 0,
+    wageBonus: templeWageBonusOf,
     taxMood: taxRows.flat(),
     baseMood: SENTIMENT_BASE_MOOD,
     houseModels,
     housingMood: housingMoodOf,
     templeIsBast: (st) => templeTypeIs(st, BuildingType.TempleComplexBast),
-    templeUpgradePresent: () => false,
+    templeUpgradePresent: cityTempleUpgrade,
     postWarning: (st, message) => postHostMessage(st, "warning", message),
   };
 }
 
 /**
- * Builds the health configuration. House health updates, plague and malaria spread and the disease roll are not
- * ported yet, so they keep the saved house flags; messages go to state.hostMessages.
+ * Rolls whether a disease strikes this month (native RandomGeneratorRollDisease): a 15-bit roll modulo 100 below
+ * 40 minus the health rating.
+ * @param {Object} state city state with rng
+ * @param {number} healthRating health rating of the city
+ * @returns {boolean} true when the plague starts
+ */
+function rollDiseaseOf(state, healthRating) {
+  return state.rng.advance().random1_15Bit % 100 < 40 - healthRating;
+}
+
+/**
+ * Builds the health configuration: the house health update, the plague and malaria spread and the plague countdown are
+ * disease.js, the plague start is godCurses.js; the health rating messages go to state.hostMessages.
  * @returns {Object} the health config
  */
 function healthConfigOf() {
   return {
     populationBonus: HEALTH_POPULATION_BONUS,
-    updateHouse: () => {},
-    spreadPlague: () => {},
-    spreadMalaria: () => {},
-    rollDisease: () => false,
-    startPlague: () => {},
-    decreasePlagueDistance: () => {},
-    postDiseaseMessages: () => {},
+    updateHouse: updateHouseHealth,
+    spreadPlague,
+    spreadMalaria,
+    rollDisease: rollDiseaseOf,
+    startPlague: (st) => cityStartPlague(st, 0),
+    decreasePlagueDistance,
+    postDiseaseMessages,
     postMessage: (st, message) => postHostMessage(st, "health", message),
     templeIsBast: (st) => templeTypeIs(st, BuildingType.TempleComplexBast),
-    templeUpgradePresent: () => false,
+    templeUpgradePresent: cityTempleUpgrade,
   };
 }
 
@@ -506,6 +559,7 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   state.highestBuildingId = sectionInt32(sections.highestBuilding);
   // Saved counters of the disasters, the sweep, the hurry order and the soldier/mummy limits, read back like the native load.
   for (const name of SAVED_COUNTER_CHUNKS) if (sections[name]) state[name] = sectionInt32(sections[name]);
+  bindRouteStatistics(state);
   if (sections.invasionSequence) state.invasionCounter = new DataView(sections.invasionSequence.data.buffer, sections.invasionSequence.data.byteOffset).getInt16(0, true);
   if (sections.nextBuildingSerial) state.allocation = { nextSerial: sectionInt32(sections.nextBuildingSerial) };
   state.houseTaxMultipliers = buildingModel.houses.map((row) => row.fields[HOUSE_MODEL_TAX_MULTIPLIER] ?? 0);
@@ -535,6 +589,10 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
     houseModels,
   });
   state.healthConfig = healthConfigOf();
+  state.diseaseHooks = {
+    nearestTerrain: (st, x, y, flag, radius) => ringTerrainSearch(st, x, y, flag, radius),
+    publishMessage: (st, message, type, grid) => publish(st, message, { argument0: type, argument1: grid }),
+  };
   state.houseModels = houseModels;
   state.desirabilityModels = desirabilityModelsOf(buildingModel.buildings);
   /* Map size of the scenario, read by the disease and service walkers (scenario info mapWidth and mapHeight). */
@@ -558,8 +616,9 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   state.storages = decodeStorages(sections.storages);
   /* Formation (company) records of the save, named fields in native order (military/formations.js). */
   state.formations = decodeFormations(sections.formations);
-  /* The temple wage bonus and the monument completion check are not ported: neutral hook values. */
-  state.ratingHooks = { templeWageBonus: 0, hasCompletedMonument: false };
+  /* The temple wage bonus is read from the temple complex when asked; the monument completion check (CityHasCompletedMonument) is not ported. */
+  state.ratingHooks = { get templeWageBonus() { return templeWageBonusOf(state); }, hasCompletedMonument: false };
+  state.industryHooks = { ...state.industryHooks, templeUpgradePresent: templeUpgradeAt };
   /* Kingdom route repair (BuildingUpdateKingdomAccess repair loop, always active natively), the monument position
      finders (sun temple, library, Abu Simbel, Caesareum, lighthouse, mausoleum, royal tombs) and the removal of the
      highest building. The library reads its part widths here (native LibraryEntranceDefinition), and the pyramid entry
@@ -609,7 +668,7 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   if (info?.scenarioEntries) state.scenarioEntries = info.scenarioEntries;
   /* Grid offset of the map's first tile: map coordinates (x, y) address grid cell gridStart + y * 228 + x. */
   if (info && Number.isFinite(info.gridStart)) state.gridStart = info.gridStart;
-  /* mapOrigin (read by the sim grid walkers) is the same grid index; the scenario value wins over the building guess. */
+  /* mapOrigin (read by the sim grid walkers) is the same grid index; the scenario value wins over the value read from the buildings. */
   if (Number.isFinite(state.gridStart)) state.mapOrigin = state.gridStart;
   /* Native huts link to their nearest meeting place once the buildings are read (NativeSettlementsBuild). */
   linkNativeHuts(state);

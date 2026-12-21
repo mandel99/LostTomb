@@ -18,6 +18,7 @@
  * destinationPayloadTotal of the receiving buildings are plain properties that are not saved with the city.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
+import { countRouteSearch } from "./routeStatistics.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { buildingOf, storageRecordOf, storageRootOf, storageDeliver, storageAccepts, STORAGE_POLICY_GET }
   from "./storage.js";
@@ -101,6 +102,7 @@ export function routeToClosest(state, walker, tiles) {
   const routing = state.grids?.citizenRouting;
   if (!routing || tiles.length === 0) return 0;
   const source = tileIndex(state, walker.x, walker.y);
+  countRouteSearch();
   searchGeneration += 1;
   let head = 0;
   let tail = 1;

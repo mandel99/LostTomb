@@ -5,7 +5,7 @@
  * (CityUpdateWaterAccess, CityWorkshopStockRebuild), game/map/NativeLeafFlags.c (MapMarkWellAccess),
  * game/map/SurfaceQueries.c (MapTerrainAnyTileInSquareWith), game/commerce/WarehouseTrade.c (WarehouseRebuildStock),
  * game/population/CultureMetrics.c (EntertainmentCalculateCulture).
- * Road access is approximated with the ring search of walkerSpawn.js (findRoadAccess), not the native road tables.
+ * Road access is the native ring search with the road network ranks (findRoadAccess of walkerSpawn.js, MapHasRoadAccess).
  * The warehouse tutorial flags (pottery, beer and bricks stored) are checked after the stock refresh (tutorialFlags.js).
  * Dock water, vegetation and service decay are not in this module.
  */
@@ -203,13 +203,13 @@ function isIndustryTarget(type) {
 }
 
 /**
- * Finds the road access of a footprint, as the ring search of walkerSpawn.js approximates it.
+ * Finds the road access of a footprint (native MapHasRoadAccess through findRoadAccess).
  * @param {Object} state city state with grids and mapOrigin
  * @param {{x: number, y: number, size: number}} b footprint
  * @returns {boolean} true when a road is near the footprint
  */
 function hasRoad(state, b) {
-  return findRoadAccess(state.grids, b, state.mapOrigin ?? 0) !== null;
+  return findRoadAccess(state.grids, b, state.mapOrigin ?? 0, state) !== null;
 }
 
 /**

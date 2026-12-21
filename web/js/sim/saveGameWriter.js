@@ -569,8 +569,16 @@ const ENCODERS = Object.freeze({
   sweepCountdown: scalar((ctx) => ctx.state?.sweepCountdown, "i32"),
   soldiersAvailable: scalar((ctx) => ctx.state?.soldiersAvailable, "i32"),
   mummyLimit: scalar((ctx) => ctx.state?.mummyLimit, "i32"),
+  scenario: (ctx) => {
+    const data = ctx.state?.scenarioMetadata?.data;
+    const bytes = ctx.baseline();
+    if (data?.length === bytes.length) bytes.set(data);
+    return bytes;
+  },
   repairAttempts: scalar((ctx) => ctx.state?.repairAttempts, "i32"),
   repairFailures: scalar((ctx) => ctx.state?.repairFailures, "i32"),
+  routeSearchCount: scalar((ctx) => ctx.state?.routeSearchCount, "i32"),
+  weightedRouteCount: scalar((ctx) => ctx.state?.weightedRouteCount, "i32"),
   invasionSequence: scalar((ctx) => ctx.state?.invasionCounter, "i16"),
   nextTradeBoat: scalar((ctx) => ctx.state?.traderTable?.nextIndex, "u32"),
   nextMessageSequence: scalar((ctx) => ctx.state?.cityMessages?.nextSequence, "u32"),
@@ -708,7 +716,7 @@ export function serializeLiveSaveGame(source) {
 }
 
 /**
- * Decodes the per-tile grids of a parsed saved game into the arrays the live city holds (a headless stand-in for the renderer).
+ * Decodes the per-tile grids of a parsed saved game into the arrays the live city holds (host helper: the arrays the renderer would read).
  * @param {Object} parsed parsed saved game
  * @returns {Object} grids with images, edges, buildingIds, terrain, canalWater, walkerIds, footprints, tileDirection, random,
  *   desirability, meadow, fertility, variation and orientation

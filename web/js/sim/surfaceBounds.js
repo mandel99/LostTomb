@@ -82,6 +82,30 @@ export function forEachRectTile(grids, visit) {
 }
 
 /**
+ * Calls a visitor for each tile of a rectangle clipped to the map rectangle, row by row (the loops of MapRefreshWater and
+ * MapRefreshMarshland: the corners are clamped to zero and to the last column and row). Without a rectangle the whole map
+ * rectangle is visited.
+ * @param {object} grids the city grids
+ * @param {{left: number, top: number, right: number, bottom: number} | null | undefined} rect the corners, inclusive
+ * @param {(index: number, x: number, y: number) => void} visit called with the grid index and the grid column and row
+ * @returns {void}
+ */
+export function forEachClippedRectTile(grids, rect, visit) {
+  if (!rect) {
+    forEachRectTile(grids, visit);
+    return;
+  }
+  const b = surfaceBoundsOf(grids);
+  const top = Math.max(b.top, rect.top);
+  const bottom = Math.min(b.bottom, rect.bottom);
+  const left = Math.max(b.left, rect.left);
+  const right = Math.min(b.right, rect.right);
+  for (let y = top; y <= bottom; y++) {
+    for (let x = left; x <= right; x++) visit(y * MAP_SIDE + x, x, y);
+  }
+}
+
+/**
  * Calls a visitor for each tile of the diamond rows in row order (the loops of the rock, dune and garden passes).
  * Without attached bounds every grid tile is visited.
  * @param {object} grids the city grids

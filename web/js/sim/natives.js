@@ -7,8 +7,9 @@
  * game/walker/UpdateCycleLive.c (per-cycle reset of attackingNatives and the law breach countdown),
  * game/population/ServiceProvision.c (MissionaryVisit), game/walker/WalkerActionIds.h (IndigenousNativeAction).
  *
- * Simplified:
- * - The alert destination is state.cityGuards {x, y} when the city supplies it, else the guard stays at rest.
+ * Not in the C reconstruction or not ported here:
+ * - The alert destination is the destination of formation record 0 (native cityGuards, set by setEnemyDestination of
+ *   enemyArmyPlan.js); state.cityGuards replaces it when the host supplies one.
  * - Leaving the hut frees its walker slot and the guard is then no longer checked against the hut.
  * - A missionary visit clears the shared byte that holds both native anger and house sentiment (a union in the record).
  * - The missionary walker is registered here: it roams on the short roam length and its visit calms the natives.
@@ -229,11 +230,11 @@ function setGuardImage(state, walker) {
  * @returns {boolean} true when the guard set out (the city supplies a target)
  */
 function setAlertRoute(state, walker) {
-  const target = state.cityGuards;
+  const target = state.cityGuards ?? state.formations?.[0];
   if (!target) return false;
   walker.actionState = IndigenousNativeAction.goingToAlert;
-  routeTo(state, walker, target.x, target.y);
-  walker.criminalTargetId = target.buildingId ?? 0;
+  routeTo(state, walker, target.destinationX ?? target.x, target.destinationY ?? target.y);
+  walker.criminalTargetId = target.destinationBuildingId ?? target.buildingId ?? 0;
   return true;
 }
 
@@ -358,6 +359,11 @@ export function linkNativeHuts(state) {
     if (b && b.state === BuildingState.InUse && b.buildingType === BuildingType.NativeMeeting) meetings.push(id);
   }
   if (meetings.length === 0) return;
+  const city = state.cities?.[state.currentCity ?? 0];
+  if (city && !city.meetingPointX) {
+    city.meetingPointX = state.buildings[meetings[0]].x;
+    city.meetingPointY = state.buildings[meetings[0]].y;
+  }
   for (let id = 1; id < state.buildings.length; id += 1) {
     const hut = state.buildings[id];
     if (!hut || hut.state !== BuildingState.InUse || hut.buildingType !== BuildingType.NativeHut) continue;

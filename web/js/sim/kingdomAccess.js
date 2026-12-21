@@ -23,6 +23,7 @@
  * without the grid the step changes nothing.
  */
 import { BuildingState } from "./cityState.js";
+import { countRouteSearch } from "./routeStatistics.js";
 import { BuildingType } from "./buildMenu.js";
 import { roadNear } from "./migration.js";
 import { followLink } from "./fire.js";
@@ -64,6 +65,7 @@ export const MESSAGE_KINGDOM_ROAD_BLOCKED = 279;
  */
 export function floodKingdomDistance(grids, distance, source) {
   distance.fill(0);
+  countRouteSearch();
   if (source < 0 || source >= distance.length) return;
   const queue = new Int32Array(distance.length);
   const delta = [-MAP_SIDE, 1, MAP_SIDE, -1];

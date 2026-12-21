@@ -142,8 +142,7 @@ const GRID_WIDTH = 228;
 /**
  * Creates the recruit of a fort (native RecruiterCreateSoldierLive): picks the legion, creates the soldier at the fort
  * road, consumes the weapon, sends the recruit to an academy with road access or to the legion, and raises the legion
- * strength with the training bonus. Walker creation uses the road access of the fort (approximation of the native
- * result tile), and the academy and training bonus are supplied by the caller.
+ * strength with the training bonus. Walker creation uses the road access of the fort (MapHasRoadAccess), and the academy and training bonus are supplied by the caller.
  * Original owner: game/military/RecruitmentLive.c (RecruiterCreateSoldierLive).
  * @param {Object} state city state with formations, buildings, grids, walkers and mapOrigin
  * @param {number} buildingId fort building id
@@ -158,7 +157,7 @@ export function createRecruitSoldier(state, buildingId, hooks = {}) {
   let academy = 0;
   if (best !== 0) {
     const legion = state.formations[best];
-    const at = findRoadAccess(state.grids, building, origin) ?? { x: building.x, y: building.y };
+    const at = findRoadAccess(state.grids, building, origin, state) ?? { x: building.x, y: building.y };
     const id = createWalkerRecord(state, { owner: building.player ?? 0, type: legion.walkerType, x: at.x, y: at.y,
       direction: DIRECTION_TOP, maxRoamLength: 0 });
     const recruit = state.walkers[id];
@@ -172,7 +171,7 @@ export function createRecruitSoldier(state, buildingId, hooks = {}) {
       if (!academy) {
         recruit.actionState = SoldierAction.joiningLegion;
       } else {
-        const place = findRoadAccess(state.grids, state.buildings[academy], origin);
+        const place = findRoadAccess(state.grids, state.buildings[academy], origin, state);
         if (!place) {
           recruit.actionState = SoldierAction.returningToRest;
         } else {

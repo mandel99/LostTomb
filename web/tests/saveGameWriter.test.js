@@ -17,6 +17,7 @@ import { parseMissionPak } from "../js/assets/missionPak.js";
 import { newGameFromMap } from "../js/sim/newGame.js";
 import { SAVED_CHUNK_EVIDENCE } from "../js/assets/savedChunkEvidence.js";
 import { createRandomGenerator } from "../js/sim/random.js";
+import { burialDelivered, setBurialDelivered } from "../js/sim/burialGoods.js";
 import { decodeFormations } from "../js/sim/military/formations.js";
 import { attachHostConfig, decodeStorages } from "../js/sim/hostConfig.js";
 import { advanceTick } from "../js/sim/simulationTick.js";
@@ -327,4 +328,28 @@ test("start from a scenario map -> run days -> save -> load equals the live stat
   assert.equal(start.chunkCount, SAVED_CHUNK_COUNT);
   const { state, again } = runAndSave(start);
   assertSameState(state, again);
+});
+
+test("save -> load -> save is chunk-identical on a second sample save (every chunk compared, version words aside)", { skip: !gameFile(CITY_SAVE) }, () => {
+  const parsed = parseSaveGame(gameFile(CITY_SAVE));
+  const first = new Uint8Array(serializeLiveSaveGame({ parsed, state: liveStateOf(parsed) }));
+  const reparsed = parseSaveGame(first.buffer);
+  const second = new Uint8Array(serializeLiveSaveGame({ parsed: reparsed, state: liveStateOf(reparsed) }));
+  assert.equal(second.length, first.length);
+  const a = parseSaveGame(first.buffer);
+  const b = parseSaveGame(second.buffer);
+  assert.equal(a.sectionList.length, SAVED_CHUNK_COUNT);
+  for (const section of a.sectionList) {
+    assert.ok(sameBytes(b.sections[section.name].data, section.data), `${section.name} differs`);
+  }
+});
+
+test("burial goods delivered amounts survive save -> load", { skip: !gameFile(CITY_SAVE) }, () => {
+  const parsed = parseSaveGame(gameFile(CITY_SAVE));
+  const state = liveStateOf(parsed);
+  state.scenarioMetadata = { ...parsed.sections.scenario, data: new Uint8Array(parsed.sections.scenario.data) };
+  setBurialDelivered(state, 3, 1234);
+  const reparsed = parseSaveGame(serializeLiveSaveGame({ parsed, state }));
+  const reloaded = { scenarioMetadata: reparsed.sections.scenario };
+  assert.equal(burialDelivered(reloaded, 3), 1234);
 });

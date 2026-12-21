@@ -350,7 +350,7 @@ function updateFerryBoat(state, walker, hooks) {
   walker.imageId = ferryBoatImage(walker, 0, false);
 }
 
-/** Stand-in landing record for a missing linked landing (native zero entry of the building table). */
+/** Landing record for a missing linked landing: the zeroed entry of the native building table. */
 const EMPTY_LANDING = Object.freeze({
   state: 0, numWorkers: 0, x: 0, y: 0, size: 0, ferryQueueId: 0, walkerId: 0, linkedFerryBuildingId: 0,
 });

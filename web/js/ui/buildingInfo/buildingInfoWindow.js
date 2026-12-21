@@ -19,7 +19,7 @@ import { storagePage, storedRows, storageHeightBlocks, isGranary } from "./pages
 import { monumentsPage } from "./pages/monumentsPage.js";
 import { genericPage } from "./pages/genericPage.js";
 import { templePage } from "./pages/templePage.js";
-import { terrainPage, TerrainInfo } from "./pages/terrainPage.js";
+import { terrainPage, terrainHeightBlocks, TerrainInfo } from "./pages/terrainPage.js";
 import { terrainKindOf, TERRAIN_KEEP } from "./terrainKind.js";
 import { warshipPage } from "./pages/warshipPage.js";
 import { walkersOnTile, WARSHIP_WINDOW_BLOCKS } from "./walkerInfo.js";
@@ -204,6 +204,16 @@ function sectionDword(parsed, name) {
 }
 
 /**
+ * Type of the building a cleared tile belonged to, from the saved building type grid (ChunkBuildingTypes).
+ * @param {{sections?: object}|null|undefined} parsed parsed save
+ * @param {number} index grid index of the tile
+ * @returns {number} building type, 0 when the save has no entry
+ */
+function savedRubbleType(parsed, index) {
+  return parsed?.sections?.buildingTypes?.data?.[index] ?? 0;
+}
+
+/**
  * Opens the terrain info window of an empty tile (InfoDrawTerrain): trees and woodland, or empty land.
  * Resolves when the window is closed.
  * @param {object} context game context
@@ -231,8 +241,10 @@ export async function openTerrainInfo(context, data, tile, placement = {}) {
     building: { x: tile.x, y: tile.y, size: 1, hasRoadAccess: road ? 1 : 0, numWorkers: 0, housesCovered: 0 },
     buildingId: -1, type: null, state: data.state, info: data.info, parsed: data.parsed, laborers: 0,
     cityPopulation: data.state.city?.population ?? 0, allocated: false, helpId: null,
-    heightBlocks: HeightBlocks.Default,
+    heightBlocks: terrainHeightBlocks(terrainKind),
     terrainKind,
+    canalWater: (data.state.grids?.canalWater?.[index] ?? 0) !== 0,
+    rubbleType: data.state.rubbleTypes?.get(index) ?? savedRubbleType(data.parsed, index),
     walkers,
     climate: data.info?.climate ?? 0,
     orientation: placement.orientation ?? 0,

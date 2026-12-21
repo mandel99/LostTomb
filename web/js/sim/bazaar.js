@@ -17,6 +17,7 @@
  * The kingdomSuppliesGrain flag is read from state.kingdomSuppliesGrain (scenario metadata, set by hostConfig.js).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
+import { countRouteSearch } from "./routeStatistics.js";
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { TradeMode } from "./empireTrade.js";
 import { storageRecordOf } from "./storage.js";
@@ -111,6 +112,7 @@ let queueScratch = new Int32Array(0);
 function routeSearch(state, source, targets) {
   const routing = state.grids?.citizenRouting;
   if (!routing) return 0;
+  countRouteSearch();
   if (distanceScratch.length !== routing.length) {
     distanceScratch = new Int32Array(routing.length);
     queueScratch = new Int32Array(routing.length);

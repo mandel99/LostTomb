@@ -4,7 +4,6 @@
  * (CityTickPhase, RunPhase), game/simulation/DayTick.c (GameDayTick), game/simulation/FinanceCalendar.c
  * (FinancePayMonthlyWages, FinancePayMonthlySalary, FinanceRollover*) and game/platform/WindowsSimulation.c
  * (FinanceLoad/FinanceStore, which map the CityRecord fields to the ledger).
- * Steps not yet ported are named no-ops; each TODO names the native step it stands for.
  */
 import { advanceTickCounter, advanceDay, advanceYear, emitCalendarEvent } from "./gameTime.js";
 import { AGE_BUCKET_COUNT } from "./cityState.js";

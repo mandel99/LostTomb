@@ -20,9 +20,9 @@ import { changeCityPopulation } from "./migration.js";
 import { crtRandom } from "./gods.js";
 import { storageyardResourceAmount, storageDeliver, storageRemoveLoads } from "./storage.js";
 import { isDangerousAnimal } from "./military/combat.js";
-import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { TERRAIN_WATER, TERRAIN_MARSHLAND } from "./constructionRequirements.js";
 import { WalkerDirection } from "./walkers.js";
+import { ringTerrainSearch } from "./animalSearch.js";
 
 /** Building record count of the native tables (BuildingRecordCount): the id scans stop before it. */
 const RECORD_COUNT = 4000;
@@ -283,28 +283,20 @@ export function hailstorm(state) {
 }
 
 /**
- * Finds the nearest tile of a terrain kind to a building, scanning the whole map (the native ring search is
- * approximated by a scan in row order, the nearest tile by Euclidean distance wins).
+ * Finds the first tile of a terrain kind in the square-ring search around a building (native MapRingActorSearch with a flag
+ * mask and the larger map dimension as the ring limit) and its truncated distance (native DistanceTo).
  * @param {Object} state city state with grids and map size
  * @param {Object} b building record
  * @param {number} flag terrain bit to find
- * @returns {{x: number, y: number, distance: number}|null} the nearest tile or null when none exists
+ * @returns {{x: number, y: number, distance: number}|null} the tile found or null when none is in range
  */
 function nearestTerrain(state, b, flag) {
-  const width = state.mapWidth ?? 0;
-  const height = state.mapHeight ?? 0;
-  const limit = Math.max(width, height);
-  let best = null;
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      if ((state.grids.terrain[mapTileGridIndex(x, y, state.gridStart)] & flag) === 0) continue;
-      const dx = b.x - x;
-      const dy = b.y - y;
-      const distance = Math.trunc(Math.sqrt(dx * dx + dy * dy));
-      if (distance < limit && (best === null || distance < best.distance)) best = { x, y, distance };
-    }
-  }
-  return best;
+  const limit = Math.max(state.mapWidth ?? 0, state.mapHeight ?? 0);
+  const found = ringTerrainSearch(state, b.x, b.y, flag, limit);
+  if (!found) return null;
+  const dx = b.x - found.x;
+  const dy = b.y - found.y;
+  return { x: found.x, y: found.y, distance: Math.trunc(Math.sqrt(dx * dx + dy * dy)) };
 }
 
 /**

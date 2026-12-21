@@ -5,8 +5,7 @@
  * (WalkerServiceChoicesLive), game/walker/RecordQueries.c (WalkerMovementAdvanceTick), game/map/RouteExtensions.c
  * (WalkerMoveToNextTile), game/walker/WalkerMotionIds.h (directions) and game/walker/WalkerStateIds.h (states).
  *
- * Not ported yet: cross-country walkers (useCrossCountry), the random generator (the
- * roam turn uses roamRandomCounter as a stand-in), the service visit counts that thin out crowded crossings, the
+ * Not ported yet: cross-country walkers (useCrossCountry), the service visit counts that thin out crowded crossings, the
  * road-turn chooser, bridge heights, contact with other walkers, combat. The speed and wait schedules are ported
  * (speedScheduleStep, waitScheduleStep) but not yet called by the tick: the per-type speed mode is not traced yet.
  * Image groups are read from state.walkerImageGroups when the city screen supplies them; otherwise imageId is kept.

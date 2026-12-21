@@ -201,3 +201,67 @@ export async function giftPage(context, data) {
   nodes.push(backFrame, hitArea(GIFT.back, gameText(context, COMMON_TEXTS, 4), () => actions.closeDialog?.(), backFrame));
   return nodes;
 }
+
+/** Salary window entries of the text group (UiFinanceRatesPanel): the title, the first rank row and the three explanations. */
+const SalaryEntry = Object.freeze({ Title: 15, FirstRank: 4, Raised: 71, Countdown: 77, Normal: 76 });
+/** Number of rank rows of the salary window and the salary of each rank (salaryRates,. */
+export const SALARY_RANK_COUNT = 11;
+export const SALARY_BY_RANK = Object.freeze([0, 2, 5, 8, 12, 20, 30, 40, 60, 80, 100]);
+/** Suffix of a salary amount (rateSuffix). */
+const SALARY_SUFFIX = " Db";
+/** Salary window geometry (panel origin 0, 0). */
+const SALARY = Object.freeze({
+  panel: { x: 128, y: 32, width: 24, height: 25 },
+  icon: { x: 144, y: 48 },
+  title: { x: 144, y: 48, width: 368 },
+  inner: { x: 144, y: 80, width: 22, height: 15 },
+  rowLabel: { x: 176, y: 90, step: 20 },
+  explanation: { x: 152, y: 336, width: 336 },
+  back: { x: 240, y: 395, width: 160, height: 20, labelX: 176, labelY: 400, labelWidth: 288 },
+  select: { x: 144, y: 85, width: 288, height: 20, step: 20 },
+});
+
+/**
+ * Entry of the explanation under the salary rows (UiFinanceRatesPanel): a running countdown, a rank above the
+ * starting rank, or the plain text.
+ * @param {{countdownValue?: number, rankClamped?: number, initialRank?: number}} city player record
+ * @returns {number} entry of the window text group
+ */
+function salaryExplanationEntry(city) {
+  if ((city.countdownValue ?? 0) > 0) return SalaryEntry.Countdown;
+  return (city.rankClamped ?? 0) > (city.initialRank ?? 0) ? SalaryEntry.Raised : SalaryEntry.Normal;
+}
+
+/**
+ * The salary window (UiFinanceRatesPanel and the salaryButtons rows of WindowsAdvisors.c): one row per rank with its
+ * salary (the row under the pointer takes the selected font), the explanation, and the Back button.
+ * @param {object} context render context with the texts and images
+ * @param {{state: object, requestActions: object}} data advisor data
+ * @returns {Promise<HTMLElement[]>} the nodes of the window
+ */
+export async function salaryPage(context, data) {
+  const city = data.state?.city ?? {};
+  const actions = data.requestActions ?? {};
+  const t = (entry) => gameText(context, TEXTS, entry);
+  const nodes = [
+    panel(SALARY.panel.x, SALARY.panel.y, SALARY.panel.width, SALARY.panel.height),
+    await sprite(context, RESOURCES_TAG, TREASURY_ICON, SALARY.icon.x, SALARY.icon.y),
+    centred(SALARY.title.x, SALARY.title.y, SALARY.title.width, t(SalaryEntry.Title), "Title"),
+    innerPanel(SALARY.inner.x, SALARY.inner.y, SALARY.inner.width, SALARY.inner.height),
+  ];
+  for (let rank = 0; rank < SALARY_RANK_COUNT; rank += 1) {
+    const label = t(SalaryEntry.FirstRank + rank);
+    const amount = `@${SALARY_BY_RANK[rank]}${SALARY_SUFFIX}`;
+    const row = await penLine(context, SALARY.rowLabel.x, SALARY.rowLabel.y + SALARY.rowLabel.step * rank, [{ text: label }, { text: amount }], "White");
+    const area = hitArea({ x: SALARY.select.x, y: SALARY.select.y + SALARY.select.step * rank, width: SALARY.select.width, height: SALARY.select.height },
+      label, () => actions.setSalary?.(rank));
+    area.addEventListener("pointerenter", () => row.forEach((node) => node.setAttribute("data-font", "Red")));
+    area.addEventListener("pointerleave", () => row.forEach((node) => node.setAttribute("data-font", "White")));
+    nodes.push(...row, area);
+  }
+  nodes.push(multiline(SALARY.explanation.x, SALARY.explanation.y, SALARY.explanation.width, t(salaryExplanationEntry(city)), "Black"));
+  const backFrame = border(SALARY.back.x, SALARY.back.y, SALARY.back.width, SALARY.back.height);
+  nodes.push(backFrame, centred(SALARY.back.labelX, SALARY.back.labelY, SALARY.back.labelWidth, gameText(context, COMMON_TEXTS, 4), "Black"));
+  nodes.push(hitArea(SALARY.back, gameText(context, COMMON_TEXTS, 4), () => actions.closeDialog?.(), backFrame));
+  return nodes;
+}

@@ -1,6 +1,6 @@
 /**
  * Draws the city map on a <canvas> in isometric projection.
- * Placeholder diamonds for now; sprites come from js/assets once the loaders exist.
+ * Host drawing, not game logic: the grid as plain diamond outlines and the tile/screen conversion; the sprite layers of the city screen are in js/render.
  */
 
 /** Size of one isometric tile in screen pixels (original game tile footprint). */
@@ -49,7 +49,7 @@ export class MapCanvas {
     this.observer.disconnect();
   }
 
-  /** Draws every tile of the map as a placeholder diamond. */
+  /** Draws every tile of the map as a plain diamond outline. */
   draw(state) {
     const { ctx, camera } = this;
     const { width, height } = state.map;

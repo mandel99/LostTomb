@@ -208,7 +208,7 @@ export class Minimap {
     this.viewport = DEFAULT_VIEWPORT;
     this.#onClick = (event) => this.#pick(event);
     canvas.addEventListener("click", this.#onClick);
-    /** Pictures of the cell groups, set by `attach` (null: the stand-in colours are drawn). */
+    /** Pictures of the cell groups, set by `attach` (null: plain colours are drawn). */
     this.pictures = null;
     /** SG3 draw type of each loaded picture, by group name (the ruin tint masks only plain pictures). */
     this.drawTypes = null;
@@ -224,7 +224,7 @@ export class Minimap {
 
   /**
    * Loads the 2x1 cell pictures the native minimap copies and the buildings whose kind picks the picture,
-   * then redraws. Until the pictures are ready the stand-in colours are drawn.
+   * then redraws. Until the pictures are ready plain colours are drawn (host loading order, not native behaviour).
    * @param {object} context game context holding the sprite cache and the image tags
    * @param {object[]|null} buildings building records by id
    * @param {() => void} [onReady] called once the pictures are loaded

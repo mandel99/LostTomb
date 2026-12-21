@@ -16,6 +16,21 @@ function fixedRng(random1_15Bit) {
 }
 
 /**
+ * C runtime rand state whose first CrtRandomNext value is the given 15-bit value (the seed is solved backwards).
+ * @param {number} value first value wanted, 0 to 32767
+ * @returns {{seed: number}} CRT rand state
+ */
+function crtGiving(value) {
+  const multiplier = 214013n;
+  const modulus = 1n << 32n;
+  let inverse = 1n;
+  for (let i = 0; i < 6; i += 1) inverse = (inverse * (2n - multiplier * inverse)) % modulus;
+  const target = BigInt(value) << 16n;
+  const seed = (((target - 2531011n) % modulus + modulus) % modulus * inverse) % modulus;
+  return { seed: Number(seed) };
+}
+
+/**
  * Builds a city record with the god arrays used by the triggers.
  * @returns {Object} city record
  */
@@ -47,7 +62,7 @@ function makeState(overrides = {}) {
     messageOptions: 0,
     year: 1200,
     month: 3,
-    rng: fixedRng(0),
+    rng: fixedRng(0), crtRandom: crtGiving(0),
     godConfig: { godStatus: [1, 1, 1, 1, 1] },
     city: makeCity(),
     ...overrides,
@@ -86,7 +101,7 @@ test("a major blessing from Seth lets ten enemies leave and posts the Seth messa
 test("a forced minor blessing from Osiris adds flood quality through the host", () => {
   const deltas = [];
   const state = makeState({
-    rng: fixedRng(0),
+    rng: fixedRng(0), crtRandom: crtGiving(0),
     godEffects: { floodQualityAdd: (_s, delta) => deltas.push(delta) },
   });
   checkBlessingWrathTrigger(state, God.osiris, 2);
@@ -96,7 +111,7 @@ test("a forced minor blessing from Osiris adds flood quality through the host", 
 });
 
 test("a minor Ra blessing without the coin raises the kingdom rating by five", () => {
-  const state = makeState({ rng: fixedRng(1) });
+  const state = makeState({ rng: fixedRng(1), crtRandom: crtGiving(1) });
   checkBlessingWrathTrigger(state, God.ra, 2);
   assert.equal(state.city.kingdomRating, 55);
   assert.ok(postedTypes(state).includes(322));
@@ -104,7 +119,7 @@ test("a minor Ra blessing without the coin raises the kingdom rating by five", (
 
 test("a major wrath from Ra with the first roll lowers trade for a year", () => {
   const seen = [];
-  const state = makeState({ rng: fixedRng(3), godEffects: { raTradePenaltyMonths: (_s, m) => seen.push(m) } });
+  const state = makeState({ rng: fixedRng(3), crtRandom: crtGiving(3), godEffects: { raTradePenaltyMonths: (_s, m) => seen.push(m) } });
   state.city.godWrathBolts[God.ra] = 50;
   state.city.godMonthsSinceFestival[God.ra] = 5;
   checkBlessingWrathTrigger(state, God.ra, -1);

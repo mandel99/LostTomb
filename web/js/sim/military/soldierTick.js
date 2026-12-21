@@ -48,7 +48,7 @@ const RANGED_TYPES = new Set([
   InvaderType.enemyArcher, 46, 51, 52, InvaderType.egyptianArcher,
 ]);
 
-/** Stand-in record of an empty walker slot (walker id 0 or an unknown id). */
+/** Record of an empty walker slot: the zeroed native walker record 0 (walker id 0 or an unknown id). */
 const EMPTY_WALKER = Object.freeze({ state: 0, actionState: 0, x: 0, y: 0, createdSequence: 0 });
 
 /**
@@ -76,7 +76,7 @@ function hookOf(state, name) {
  * Reads a walker by id (native walkers[id]); an unknown id reads as an empty slot.
  * @param {Object} state city state with walkers
  * @param {number} id walker id
- * @returns {Object} the walker record, or the empty slot stand-in
+ * @returns {Object} the walker record, or the zeroed slot record
  */
 function walkerAt(state, id) {
   return state.walkers[id] ?? EMPTY_WALKER;

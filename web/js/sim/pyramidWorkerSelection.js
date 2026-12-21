@@ -301,7 +301,7 @@ export function pyramidWorkerClaimActive(state, buildingId) {
  * @param {number} ownerId mason id the laborer should be linked to
  * @returns {boolean} true when the laborer is alive, a laborer in a delivery state, and linked to the owner
  */
-function linkedWorkerActive(state, walkerId, ownerId) {
+export function linkedWorkerActive(state, walkerId, ownerId) {
   const walker = state.walkers[walkerId];
   if (walker.state === WalkerState.Unused || walker.type !== WorkerType.laborer) return false;
   const action = effectiveAction(walker);
