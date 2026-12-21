@@ -97,7 +97,9 @@ export function monumentName(context, state, building) {
  *   casingRemaining?: number, mainTotal?: number, casingTotal?: number, percent?: number}} [pyramid] pyramid report
  * @property {{material: number, percent: number, materialTotal?: number}} [mausoleum] mausoleum report cells
  * @property {{material: number, percent: number, materialTotal?: number}} [sunTemple] sun temple report cells 11 to 13
- * @property {{material?: number, percent: number}} [caesareum] Caesareum report cells (the percent token reads them)
+ * @property {{material?: number, percent: number}} [caesareum] Caesareum report cells 5 and 6
+ * @property {{material: number, percent: number}} [lighthouse] lighthouse report cells 5 and 6
+ * @property {{material: number, percent: number}} [library] library report cells 11 and 12
  * @property {number} [tombPercent] royal tomb percent (native report cell royalTomb[5])
  * @property {number} [abuSimbelPercent] Abu Simbel percent (native report cell abuSimbel[3])
  */
@@ -124,19 +126,39 @@ export function monumentTokenValues(context, state, cells) {
   };
   const loadsWord = (count) => text(AMOUNT_GROUP, (count !== 1 ? 1 : 0) + LOAD_WORD);
   const loadsText = (count) => `${count} ${loadsWord(count) ?? ""}`;
+  /** The stored material of the report cells (native sunTempleMaterial, lighthouse, Caesareum, library, mausoleum). */
   const material = type === Type.mausoleum ? cells.mausoleum?.material ?? 0
-    : type === Type.sunTemple ? cells.sunTemple?.material ?? 0 : null;
-  /** Native RemainingMainLoads for the monuments these cells describe. */
+    : type === Type.sunTemple ? cells.sunTemple?.material ?? 0
+      : type === Type.lighthouse ? cells.lighthouse?.material ?? 0
+        : type === Type.caesareum ? cells.caesareum?.material ?? 0
+          : type === Type.library ? cells.library?.material ?? 0 : null;
+  /** Native RemainingMainLoads. */
   const remainingMainLoads = () => {
     if (type === Type.pyramid) return p.mainRemaining;
-    if (type === Type.mausoleum || type === Type.sunTemple) return Math.trunc(material / LOADS_PER_UNIT);
-    return null;
+    let value = material;
+    if (type === Type.caesareum) {
+      if (first === ResourceId.Granite && value > SCRIPTED_STOCK_LIMIT) return CAESAREUM_GRANITE_REMAINDER_LOADS;
+    } else if (type === Type.library) {
+      if (first === ResourceId.Copper) {
+        if (material > LIBRARY_STOCK_LIMIT) return LIBRARY_COPPER_REMAINDER_LOADS;
+        value = material - SCRIPTED_STOCK_LIMIT;
+      } else if (material > LIBRARY_STOCK_LIMIT) value = material - LIBRARY_STOCK_FIRST_PART;
+      else return material < SCRIPTED_STOCK_LIMIT ? 0 : LIBRARY_REMAINDER_SMALL_LOADS;
+    } else if (material === null) return null;
+    return Math.trunc(value / LOADS_PER_UNIT);
   };
-  /** Native RemainingMainAmount for the monuments these cells describe. */
+  /** Native RemainingMainAmount for the first resource. */
   const remainingMainAmount = () => {
     if (type === Type.pyramid) return firstAmount(p.mainRemaining);
-    if (type === Type.mausoleum || type === Type.sunTemple) return Math.trunc(material / PROGRESS_PER_UNIT);
-    return null;
+    let value = material;
+    if (type === Type.caesareum) {
+      if (first === ResourceId.Granite && value > SCRIPTED_STOCK_LIMIT) return CAESAREUM_GRANITE_REMAINDER;
+    } else if (type === Type.library) {
+      if (first === ResourceId.Copper) return material > LIBRARY_STOCK_LIMIT ? LIBRARY_STOCK_FIRST_PART : material - SCRIPTED_STOCK_LIMIT;
+      if (material <= LIBRARY_STOCK_LIMIT) return material < SCRIPTED_STOCK_LIMIT ? 0 : LIBRARY_REMAINDER_SMALL;
+      value = material - LIBRARY_STOCK_FIRST_PART;
+    } else if (material === null) return null;
+    return Math.trunc(value / PROGRESS_PER_UNIT);
   };
   /** Native MonumentTokenPercentComplete for the monuments these cells describe. */
   const percentComplete = () => {
@@ -145,6 +167,8 @@ export function monumentTokenValues(context, state, cells) {
     else if (type === Type.mausoleum) value = cells.mausoleum?.percent ?? 0;
     else if (type === Type.caesareum) value = cells.caesareum?.percent ?? 0;
     else if (type === Type.sunTemple) value = cells.sunTemple?.percent ?? 0;
+    else if (type === Type.library) value = cells.library?.percent ?? 0;
+    else if (type === Type.lighthouse) value = cells.lighthouse?.percent ?? 0;
     else if (type === Type.smallTomb || type === Type.mediumTomb || type === Type.largeTomb || type === Type.grandTomb) {
       value = cells.tombPercent ?? 0;
     }

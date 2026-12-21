@@ -87,7 +87,7 @@ export function royalTombPercent(buildings, id, sizeIndex) {
  * @param {number} id id of any part of the library
  * @returns {number} the percent
  */
-function libraryPercent(buildings, id) {
+export function libraryPercent(buildings, id) {
   const stage = buildings[id - (buildings[id].subtype ?? 0)].monumentStage ?? 0;
   return stage === LIBRARY_DONE_STAGE ? COMPLETE_PERCENT : Math.trunc(stage * LIBRARY_STAGE_STEP * 100);
 }
@@ -98,7 +98,7 @@ function libraryPercent(buildings, id) {
  * @param {number} id id of any part of the lighthouse
  * @returns {number} the percent
  */
-function lighthousePercent(buildings, id) {
+export function lighthousePercent(buildings, id) {
   const stage = buildings[id - (buildings[id].subtype ?? 0)].monumentStage ?? 0;
   return stage === LIGHTHOUSE_DONE_STAGE ? COMPLETE_PERCENT : (stage * 5 + 5) * 2;
 }

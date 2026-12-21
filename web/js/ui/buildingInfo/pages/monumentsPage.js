@@ -19,14 +19,14 @@ import { mausoleumWorkerCounts } from "../../../sim/mausoleumWorkers.js";
 import { FloodState } from "../../../sim/flood.js";
 import { expandMonumentText, monumentTokenValues } from "../monumentTokens.js";
 import { GameFont, splitWords } from "../../gameFont.js";
-import { seededMonumentPage } from "./seededMonumentPage.js";
-import { SeededWalkerType } from "../../../sim/seededMonumentWork.js";
+import { SeededWalkerType, seededProgressPercent } from "../../../sim/seededMonumentWork.js";
 import { obeliskBindings, obeliskPartNumber } from "../../../sim/obeliskWork.js";
 import { SPHINX_WORK_SPOT_COUNT as SPHINX_SPOTS } from "../../../sim/sphinxWork.js";
 import { penLine } from "../../advisors/advisorPage.js";
 import { sunTempleProgress } from "../../../sim/sunTempleProgress.js";
 import { CHAMBER_COUNTS, royalTombClass, tombIsIdle } from "../../../sim/royalTombImages.js";
-import { royalTombPercent } from "../../../sim/monumentCompletion.js";
+import { libraryPercent, lighthousePercent, royalTombPercent } from "../../../sim/monumentCompletion.js";
+import { caesareumWorkerActive, libraryWorkerActive, lighthouseWorkerActive, monumentHasFreeSpot } from "../../../sim/monumentMaterialChecks.js";
 import { TombWorkerType, royalTombWorkerActive } from "../../../sim/royalTombWorkers.js";
 import { monumentResourcesComplete } from "../../../sim/missionEnd.js";
 import { updateKingdomAccess } from "../../../sim/kingdomAccess.js";
@@ -58,7 +58,7 @@ const TEXT = Object.freeze({
   finishingOutside: 1, taskIs: 2, clearingSite: 3, roof: 11, noWorkCamp: 13, noStonemasons: 14, noBricklayers: 15,
   noCarpenters: 16, noPeasants: 17, stonemasonsNotComing: 18, bricklayersNotComing: 19, carpentersNotComing: 20,
   waitingForCarpenter: 21, needsStone: 22, needsLimestone: 23, needsSandstone: 24, needsGranite: 25, needsMarble: 26,
-  needsBricks: 27, stagingAreaBlocked: 52, courseNone: 62, courseOne: 63, courses: 64, courseNeedsMain: 65,
+  needsBricks: 27, needsCopper: 29, stagingAreaBlocked: 52, courseNone: 62, courseOne: 63, courses: 64, courseNeedsMain: 65,
   courseNeedsCasing: 66, courseNeedsBoth: 67,
 });
 /** Pyramid phases of the progress report (native report phase 1 site, 2 blocks, 3 finishing). */
@@ -79,6 +79,11 @@ const STYLE_RULES = Object.freeze({
   4: Object.freeze({ help: 38, main: ResourceId.PlainStone, casing: ResourceId.Limestone, stonemasons: true, bricklayers: false }),
   5: Object.freeze({ help: 371, main: ResourceId.Bricks, casing: -1, stonemasons: false, bricklayers: true }),
 });
+/** Stockpiled line of each material (native MonumentText*Stockpiled 98 to 104). */
+const STOCKPILED_TEXT = Object.freeze(new Map([
+  [ResourceId.PlainStone, 98], [ResourceId.Limestone, 99], [ResourceId.Sandstone, 100], [ResourceId.Marble, 101],
+  [ResourceId.Granite, 102], [ResourceId.Bricks, 103], [ResourceId.Copper, 104],
+]));
 /** Stock text of each material the pyramid still needs (native MonumentMaterialShortageText, not stockpiled). */
 const NEEDS_TEXT = Object.freeze(new Map([
   [ResourceId.PlainStone, TEXT.needsStone], [ResourceId.Limestone, TEXT.needsLimestone],
@@ -603,6 +608,11 @@ const SPHINX_HELP = 362;
 const OBELISK_HELP = 372;
 /** Map row stride of the native road-access index (x + 228 * y). */
 const MAP_STRIDE = 228;
+/** Monuments of the scripted monument page. */
+const SCRIPTED_TYPES = new Set([BuildingType.AbuSimbel, BuildingType.Caesareum, BuildingType.Lighthouse,
+  BuildingType.AlexandriaLibrary]);
+/** Stone mason action of a mason waiting for material (native StonemasonActionWaiting). */
+const STONEMASON_WAITING = 10;
 /** Native MonumentLineHeight: the gap below the lamps line of the tomb page. */
 const MONUMENT_LINE_HEIGHT = 24;
 /** The royal tomb types. */
@@ -918,6 +928,275 @@ async function royalTombPage(context, view) {
   return nodes;
 }
 
+/** Scripted monument page texts, helps and limits (native BuildingInfoMonumentsLive.c enum values). */
+const SCRIPTED = Object.freeze({
+  libraryHelp: 481, abuSimbelHelp: 492, caesareumHelp: 482, lighthouseHelp: 487,
+  libraryClearing: 114, caesareumClearing: 122, lighthouseClearing: 132, lighthouseComplete: 140,
+  abuSimbelWorking: 141, abuSimbelWalkers: 142, monumentBlocked: 149,
+  materialLoadsPerBlock: 400, libraryMarbleStageEnd: 21, libraryCopperStock: 800,
+  caesareumMarbleStageEnd: 18, caesareumGraniteStageEnd: 19, caesareumMarbleStock: 800, lighthouseStageDone: 9,
+  abuSimbelWalkersStage: 56, caesareumComplete: 19, caesareumParts: 2, lighthouseParts: 3, libraryParts: 2,
+  libraryFirstCostStage: 3, libraryStartCost: 14400, partLoad: 400,
+});
+/** Stage ends of the library and Caesareum stage texts (native MonumentLibraryStageText, MonumentCaesareumStageText). */
+const LIBRARY_STAGE_ENDS = Object.freeze([3, 6, 9, 12, 16, 20]);
+const CAESAREUM_STAGE_ENDS = Object.freeze([6, 9, 12, 14, 17]);
+/** Lighthouse stage text offsets by stage 0 to 8 (native MonumentLighthouseStageText). */
+const LIGHTHOUSE_STAGE_OFFSETS = Object.freeze([1, 2, 3, 3, 4, 5, 5, 6, 7]);
+/**
+ * The Caesareum report cells of the last Caesareum window (native report cells that the info init fills only for a
+ * Caesareum; the library and Abu Simbel pages read its worker counts as the native does). They live as long as the
+ * page module, like the native process globals; zero until a Caesareum window opens.
+ */
+const lastCaesareumReport = { stage: 0, stonemasons: 0, stonemasonsWaiting: 0, laborers: 0, carpenters: 0, material: 0, percent: 0 };
+
+/**
+ * Worker of the main part of a scripted monument (native CountWorker of BaseProgress.c): when the main part's worker is
+ * active, its carpenter, stone mason (and whether it waits) or laborer gives a count of one.
+ * @param {Object} state city state
+ * @param {number} root main part id
+ * @param {(state: Object, id: number) => boolean} active the monument's worker-active test
+ * @returns {{stonemasons: number, stonemasonsWaiting: number, laborers: number, carpenters: number}} the counts
+ */
+function mainPartWorker(state, root, active) {
+  const counts = { stonemasons: 0, stonemasonsWaiting: 0, laborers: 0, carpenters: 0 };
+  if (!active(state, root)) return counts;
+  const walker = state.walkers[state.buildings[root].monumentWorkerId];
+  if (!walker) return counts;
+  if (walker.type === SeededWalkerType.carpenter) counts.carpenters = 1;
+  else if (walker.type === SeededWalkerType.stoneMason) {
+    counts.stonemasons = 1;
+    if (walker.actionState === STONEMASON_WAITING) counts.stonemasonsWaiting = 1;
+  } else if (walker.type === TombWorkerType.laborer) counts.laborers = 1;
+  return counts;
+}
+
+/**
+ * Report of a scripted monument page (native CaesareumProgress, LighthouseProgress and LibraryProgress cells).
+ * @param {Object} state city state
+ * @param {number} buildingId window building id
+ * @returns {{stage: number, stonemasons: number, stonemasonsWaiting: number, laborers: number, carpenters: number,
+ *   material: number, percent: number}} the report
+ */
+export function scriptedMonumentReport(state, buildingId) {
+  const buildings = state.buildings;
+  const root = buildingId - (buildings[buildingId].subtype ?? 0);
+  const type = buildings[root].buildingType;
+  const stage = buildings[root].monumentStage ?? 0;
+  const positive = (value) => Math.max(value, 0);
+  if (type === BuildingType.Caesareum) {
+    return { stage, ...mainPartWorker(state, root, caesareumWorkerActive),
+      material: positive((38 - SCRIPTED.caesareumParts * stage) * SCRIPTED.partLoad),
+      percent: stage === SCRIPTED.caesareumComplete ? 100 : stage * 5 + 5 };
+  }
+  if (type === BuildingType.Lighthouse) {
+    return { stage, ...mainPartWorker(state, root, lighthouseWorkerActive),
+      material: positive((SCRIPTED.lighthouseStageDone - stage) * SCRIPTED.lighthouseParts * SCRIPTED.partLoad),
+      percent: lighthousePercent(buildings, buildingId) };
+  }
+  const material = stage > SCRIPTED.libraryFirstCostStage
+    ? positive((36 - (stage - SCRIPTED.libraryFirstCostStage) * SCRIPTED.libraryParts) * SCRIPTED.partLoad) : SCRIPTED.libraryStartCost;
+  return { stage, ...mainPartWorker(state, root, libraryWorkerActive), material, percent: libraryPercent(buildings, buildingId) };
+}
+
+/**
+ * Guild line (native MonumentGuildText).
+ * @param {Object} state city state
+ * @param {boolean} stonemasonsWanted a stone mason spot is free
+ * @param {boolean} carpentersWanted a carpenter spot is free
+ * @param {number} stonemasons stone masons delivered
+ * @param {number} carpenters carpenters delivered
+ * @returns {number} the entry, 0 when none applies
+ */
+function guildText(state, stonemasonsWanted, carpentersWanted, stonemasons, carpenters) {
+  if (stonemasonsWanted) {
+    if (builtCount(state, Type.StonemasonsGuild) === 0) return TEXT.noStonemasons;
+    if (!isWorking(state, Type.StonemasonsGuild) && stonemasons === 0) return TEXT.stonemasonsNotComing;
+  }
+  if (carpentersWanted) {
+    if (builtCount(state, Type.CarpentersGuild) === 0) return TEXT.noCarpenters;
+    if (!isWorking(state, Type.CarpentersGuild) && carpenters === 0) return TEXT.carpentersNotComing;
+  }
+  return 0;
+}
+
+/**
+ * Work camp line (native MonumentWorkCampText).
+ * @param {Object} state city state
+ * @param {number} laborers laborers delivered
+ * @returns {number} the entry, 0 when none applies
+ */
+function workCampText(state, laborers) {
+  if (builtCount(state, Type.WorkCamp) === 0) return TEXT.noWorkCamp;
+  return !isWorking(state, Type.WorkCamp) && laborers === 0 ? TEXT.noPeasants : 0;
+}
+
+/**
+ * Shortage line of a material (native MonumentMaterialShortageText).
+ * @param {Object} state city state
+ * @param {number} resource ResourceId value
+ * @returns {number} the entry
+ */
+function materialShortageText(state, resource) {
+  const stockpiled = (state?.city?.resourceStockpiled?.[resource] ?? 0) !== 0;
+  // The native switch gives every other material the copper lines.
+  return stockpiled ? STOCKPILED_TEXT.get(resource) ?? STOCKPILED_TEXT.get(ResourceId.Copper)
+    : NEEDS_TEXT.get(resource) ?? TEXT.needsCopper;
+}
+
+/**
+ * Status entry and requirement lines of a scripted monument page (native InfoMonumentsDrawCaesareum,
+ * InfoMonumentsDrawLighthouse, InfoMonumentsDrawGreatLibrary and InfoMonumentsDrawAbuSimbel).
+ * @param {Object} state city state
+ * @param {number} buildingId window building id
+ * @returns {{help: number, entry: number, lines: Array<{first: number}>, cells: Object}} the help, the status entry
+ *   (-1 for none), the requirement lines in order with their first material, and the token cells
+ */
+export function scriptedMonumentStatus(state, buildingId) {
+  const buildings = state.buildings;
+  const root = buildingId - (buildings[buildingId].subtype ?? 0);
+  const type = buildings[root].buildingType;
+  const { carpenter, stoneMason } = SeededWalkerType;
+  const blocked = () => monumentBlocked(state, buildingId, buildingId);
+  const unavailable = (resource, waiting) => resourceUnavailable(state, resource, waiting * SCRIPTED.materialLoadsPerBlock);
+  const percentLine = { first: ResourceId.Marble, percent: true };
+  if (type === BuildingType.AbuSimbel) {
+    const stage = buildings[root].abuSimbelStage ?? 0;
+    const bindings = state.monumentAnimation?.abuSimbel;
+    const percent = seededProgressPercent(buildings[root]);
+    let entry = blocked() ? SCRIPTED.monumentBlocked : guildText(state, monumentHasFreeSpot(bindings, stage, stoneMason),
+      monumentHasFreeSpot(bindings, stage, carpenter), lastCaesareumReport.stonemasons, lastCaesareumReport.carpenters);
+    if (entry === 0) entry = stage < SCRIPTED.abuSimbelWalkersStage ? SCRIPTED.abuSimbelWorking : SCRIPTED.abuSimbelWalkers;
+    return { help: SCRIPTED.abuSimbelHelp, entry, lines: percent < 100 ? [percentLine] : [], cells: { abuSimbelPercent: percent } };
+  }
+  const report = scriptedMonumentReport(state, buildingId);
+  const stage = report.stage;
+  if (type === BuildingType.Caesareum) {
+    Object.assign(lastCaesareumReport, report);
+    const bindings = state.monumentAnimation?.caesareum;
+    const resource = stage < SCRIPTED.caesareumMarbleStageEnd ? ResourceId.Marble
+      : stage < SCRIPTED.caesareumGraniteStageEnd ? ResourceId.Granite : -1;
+    const resourceOk = resource >= 0 && unavailable(resource, report.stonemasonsWaiting);
+    let entry;
+    if (blocked()) entry = SCRIPTED.monumentBlocked;
+    else if (report.stonemasonsWaiting !== 0 && resourceOk && report.material !== 0) entry = materialShortageText(state, resource);
+    else {
+      entry = workCampText(state, report.laborers)
+        || guildText(state, monumentHasFreeSpot(bindings, stage, stoneMason), monumentHasFreeSpot(bindings, stage, carpenter),
+          report.stonemasons, report.carpenters)
+        || caesareumStageText(stage);
+    }
+    const lines = report.percent >= 100 ? [] : [percentLine,
+      ...(report.material > SCRIPTED.caesareumMarbleStock ? [{ first: ResourceId.Marble }] : []),
+      ...(report.material !== 0 ? [{ first: ResourceId.Granite }] : [])];
+    return { help: SCRIPTED.caesareumHelp, entry, lines, cells: { caesareum: { material: report.material, percent: report.percent } } };
+  }
+  const library = type === BuildingType.AlexandriaLibrary;
+  const bindings = library ? state.monumentAnimation?.library : state.monumentAnimation?.lighthouse;
+  const stonemasonFree = monumentHasFreeSpot(bindings, stage, stoneMason);
+  const carpenterFree = monumentHasFreeSpot(bindings, stage, carpenter);
+  let shortage = -1;
+  let resourceOk;
+  if (library) {
+    // The native tests the marble end (21) before the copper ends (20 and 19), so its copper branches never run: marble
+    // below stage 21, and from stage 21 no material check and no shortage line.
+    shortage = stage < SCRIPTED.libraryMarbleStageEnd ? ResourceId.Marble : -1;
+    resourceOk = shortage >= 0 && unavailable(shortage, report.stonemasonsWaiting);
+  } else {
+    shortage = ResourceId.Marble;
+    resourceOk = unavailable(ResourceId.Marble, report.stonemasonsWaiting);
+  }
+  const masons = library ? lastCaesareumReport.stonemasons : report.stonemasons;
+  const carpenters = library ? lastCaesareumReport.carpenters : report.carpenters;
+  let entry;
+  if (!library && stage >= SCRIPTED.lighthouseStageDone) entry = SCRIPTED.lighthouseComplete;
+  else if (blocked()) entry = SCRIPTED.monumentBlocked;
+  else if (report.stonemasonsWaiting !== 0 && resourceOk && report.material !== 0) {
+    entry = shortage >= 0 ? materialShortageText(state, shortage) : -1;
+  } else {
+    entry = 0;
+    if (stonemasonFree) entry = workCampText(state, report.laborers) || guildText(state, true, false, masons, 0);
+    if (entry === 0 && carpenterFree) entry = guildText(state, false, true, 0, carpenters);
+    if (entry === 0) entry = library ? libraryStageText(stage) : lighthouseStageText(stage);
+  }
+  const lines = report.percent >= 100 ? [] : [percentLine,
+    ...(report.material !== 0 ? [{ first: ResourceId.Marble }] : []),
+    ...(library && report.material > SCRIPTED.libraryCopperStock ? [{ first: ResourceId.Copper }] : [])];
+  const cells = library ? { library: { material: report.material, percent: report.percent } }
+    : { lighthouse: { material: report.material, percent: report.percent } };
+  return { help: library ? SCRIPTED.libraryHelp : SCRIPTED.lighthouseHelp, entry, lines, cells };
+}
+
+/**
+ * Library stage text (native MonumentLibraryStageText).
+ * @param {number} stage main part stage
+ * @returns {number} the entry
+ */
+function libraryStageText(stage) {
+  const index = LIBRARY_STAGE_ENDS.findIndex((end) => stage < end);
+  if (index >= 0) return SCRIPTED.libraryClearing + index;
+  return SCRIPTED.libraryClearing + (stage === 20 ? 6 : 7);
+}
+
+/**
+ * Caesareum stage text (native MonumentCaesareumStageText).
+ * @param {number} stage main part stage
+ * @returns {number} the entry
+ */
+function caesareumStageText(stage) {
+  if (stage < 0) return SCRIPTED.caesareumClearing;
+  if (stage === 0) return SCRIPTED.caesareumClearing + 1;
+  const index = CAESAREUM_STAGE_ENDS.findIndex((end) => stage < end);
+  if (index >= 0) return SCRIPTED.caesareumClearing + 2 + index;
+  if (stage === 17) return SCRIPTED.caesareumClearing + 7;
+  return SCRIPTED.caesareumClearing + (stage === 18 ? 8 : 9);
+}
+
+/**
+ * Lighthouse stage text (native MonumentLighthouseStageText).
+ * @param {number} stage main part stage
+ * @returns {number} the entry, -1 past stage 8
+ */
+function lighthouseStageText(stage) {
+  if (stage < 0) return SCRIPTED.lighthouseClearing;
+  const offset = LIGHTHOUSE_STAGE_OFFSETS[stage];
+  return offset === undefined ? -1 : SCRIPTED.lighthouseClearing + offset;
+}
+
+/**
+ * Scripted monument page: the status text at the text top, then from the requirements line the percent line and the
+ * remainder lines, each with its first material.
+ * @param {object} context game context
+ * @param {object} view window view
+ * @returns {Promise<object[]>} nodes
+ */
+async function scriptedMonumentPage(context, view) {
+  const state = view.state ?? {};
+  const record = state.buildings?.[view.buildingId];
+  const nodes = frameTitle(context, view.heightBlocks, MAUSOLEUM.group, MAUSOLEUM.title);
+  if (!record) return nodes;
+  const { help, entry, lines, cells } = scriptedMonumentStatus(state, view.buildingId);
+  view.helpId = help;
+  const statusWidth = WIDTH_BLOCKS * STATUS_WIDTH_PER_BLOCK;
+  let y = REQUIREMENTS_Y;
+  if (entry >= 0) {
+    const status = gameText(context, MAUSOLEUM.group, entry);
+    nodes.push(multiline(MAUSOLEUM.textX, MAUSOLEUM.textY, statusWidth, [status]));
+    y += await wrappedHeight(context, status, statusWidth);
+  }
+  const width = WIDTH_BLOCKS * BLOCK - REQUIREMENT_MARGIN;
+  const root = view.buildingId - (record.subtype ?? 0);
+  for (const line of lines) {
+    const values = monumentTokenValues(context, state, {
+      buildingId: view.buildingId, buildingType: state.buildings[root].buildingType, resources: { first: line.first, second: 0 }, ...cells,
+    });
+    const text = expandMonumentText(context, line.percent ? MAUSOLEUM.percentComplete : MAUSOLEUM.remainderNeedsMain, values);
+    nodes.push(multiline(MAUSOLEUM.textX, y, width, [text]));
+    y += await wrappedHeight(context, text, width);
+  }
+  return nodes;
+}
+
 /**
  * Monuments page entry point: dispatches on the building type like the native monuments draws.
  * @param {object} context game context
@@ -933,7 +1212,7 @@ export async function monumentsPage(context, view) {
   if (type === BuildingType.SunTemple) return sunTemplePage(context, view);
   if (ROYAL_TOMBS.has(type)) return royalTombPage(context, view);
   if (type === BuildingType.SmallObelisk || type === BuildingType.LargeObelisk) return obeliskPage(context, view);
-  if (type === BuildingType.AbuSimbel || type === BuildingType.Caesareum) return seededMonumentPage(context, view);
+  if (SCRIPTED_TYPES.has(type)) return scriptedMonumentPage(context, view);
   if (isWharfType(type)) return wharfPage(context, view);
   if (type === BuildingType.BullfightSchool) return renderService(context, view, { help: 0, group: 78 });
   if (GATEHOUSES.has(type)) return described(context, view, GATEHOUSE_HELP, GATEHOUSES.get(type));

@@ -1,11 +1,10 @@
 // Tests for the Abu Simbel and Caesareum completion percent (seededProgressPercent), the Caesareum spot callback
-// (a walker holding a spot of another stage ends its work) and the guild line of the info page (guildLineEntry).
+// (a walker holding a spot of another stage ends its work).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BuildingType } from "../js/sim/buildMenu.js";
 import { BuildingState } from "../js/sim/cityState.js";
 import { seededProgressPercent, seededSpotTick, SeededWalkerType } from "../js/sim/seededMonumentWork.js";
-import { guildLineEntry, SEEDED_PAGE } from "../js/ui/buildingInfo/pages/seededMonumentPage.js";
 
 test("Abu Simbel percent scales its 56 stages and is 100 when complete", () => {
   const root = (abuSimbelStage) => ({ buildingType: BuildingType.AbuSimbel, abuSimbelStage });
@@ -41,15 +40,4 @@ test("Caesareum walker on a spot of the current stage works one step", () => {
   const walker = { id: 7, type: SeededWalkerType.stoneMason, actionState: 3 };
   assert.equal(seededSpotTick({ buildings }, 1, bindings, walker), true);
   assert.equal(spot.workRemaining, 4);
-});
-
-test("guild line names a missing guild first, then a guild that does not come", () => {
-  const buildings = [null];
-  const need = { stonemasonsWanted: true, carpentersWanted: false, stonemasons: 0, carpenters: 0 };
-  const active = [];
-  assert.equal(guildLineEntry(buildings, need, active), SEEDED_PAGE.noStonemasons);
-  buildings.push({ state: BuildingState.InUse, buildingType: BuildingType.StonemasonsGuild, numWorkers: 0 });
-  assert.equal(guildLineEntry(buildings, need, active), SEEDED_PAGE.stonemasonsNotComing);
-  active[BuildingType.StonemasonsGuild] = 1;
-  assert.equal(guildLineEntry(buildings, need, active), 0);
 });
