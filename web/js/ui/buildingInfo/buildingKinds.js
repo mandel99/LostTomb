@@ -85,7 +85,7 @@ const MONUMENT_TYPES = new Set([
   BuildingType.Fort, BuildingType.FortArchers, BuildingType.FortInfantry, BuildingType.FortGround,
   BuildingType.FortCharioteers, BuildingType.MudGatehouse, BuildingType.BrickGatehouse, BuildingType.Gatehouse,
   BuildingType.MudGatehouseUp, BuildingType.BrickGatehouseUp, BuildingType.GatehouseUp, BuildingType.Roadblock,
-  BuildingType.MudTower, BuildingType.BrickTower, BuildingType.Tower,
+  BuildingType.MudTower, BuildingType.BrickTower, BuildingType.Tower, BuildingType.Mausoleum,
 ]);
 
 /**

@@ -21,6 +21,8 @@ import { templePage } from "./pages/templePage.js";
 import { terrainPage, TerrainInfo } from "./pages/terrainPage.js";
 import { warshipPage } from "./pages/warshipPage.js";
 import { walkersOnTile, WARSHIP_WINDOW_BLOCKS } from "./walkerInfo.js";
+import { walkerSpeechPath } from "./walkerPhrase.js";
+import { SpeechPlayer } from "../../assets/media.js";
 import { WARSHIP_TYPE } from "../../sim/warships.js";
 
 /** Page of each building kind; each is `async (context, view) => nodes`. */
@@ -205,6 +207,26 @@ export async function openTerrainInfo(context, data, tile, placement = {}) {
     heightBlocks: HeightBlocks.Default,
     terrainKind: (terrain & TERRAIN_TREE) !== 0 ? TerrainInfo.Woodland : TerrainInfo.EmptyLand,
     walkers,
+    climate: data.info?.climate ?? 0,
   };
+  if (walkers.length > 0) playWalkerSpeech(context, data.state, view, walkers[0]);
   return showWindow(context, view, terrainPage, placement);
+}
+
+/**
+ * Plays the speech of the walker shown when the terrain window opens (native InfoWalkerSelectionVoice), when speech is
+ * enabled in the settings. The speech channel replaces a speech still playing.
+ * @param {object} context game context with settings and game folder
+ * @param {object} state city state with the buildings
+ * @param {{climate: number}} view window view with the scenario climate
+ * @param {object} walker walker record shown
+ * @returns {void}
+ */
+function playWalkerSpeech(context, state, view, walker) {
+  const settings = context.settings ?? {};
+  if (!(settings.soundSpeechEnabled ?? 1)) return;
+  const path = walkerSpeechPath(walker, { buildings: state.buildings, climate: view.climate });
+  if (!path) return;
+  context.speech ??= new SpeechPlayer(context.gameFolder);
+  void context.speech.play(path, (settings.soundSpeechVolume ?? 100) / 100);
 }

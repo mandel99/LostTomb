@@ -124,6 +124,22 @@ export const LARGE_OBELISK_PARTS = Object.freeze([squarePart(5)]);
  */
 export const OBELISK_BLOCKED_MASK = 4278179711;
 
+/**
+ * Alexandria library part table (native librarySeeds, 25 parts in table order): {dx, dy, size, kind}. The size of
+ * each part is its width in tiles: the native LibraryEntranceDefinition reads it as the first word of the part
+ * (preservedWord2 of the projection record), and LibraryWorkTile takes its centre from it before stage 3.
+ */
+export const LIBRARY_PARTS = Object.freeze([
+  sunPart(-3, -4, 1, 23), sunPart(2, -4, 1, 24), sunPart(-3, -3, 6, 0), sunPart(-2, 3, 4, 1), sunPart(-2, -7, 4, 2),
+  sunPart(-3, 3, 1, 7), sunPart(2, 3, 1, 8), sunPart(-4, -2, 1, 17), sunPart(3, -2, 1, 18), sunPart(-5, -1, 2, 13),
+  sunPart(3, -1, 2, 14), sunPart(-4, 1, 1, 10), sunPart(3, 1, 1, 11), sunPart(-5, 4, 3, 3), sunPart(2, 4, 3, 4),
+  sunPart(-5, -7, 3, 21), sunPart(2, -7, 3, 22), sunPart(3, 2, 2, 6), sunPart(-5, 2, 2, 5), sunPart(-5, -4, 2, 19),
+  sunPart(3, -4, 2, 20), sunPart(-5, 1, 1, 9), sunPart(4, 1, 1, 12), sunPart(-5, -2, 1, 15), sunPart(4, -2, 1, 16),
+]);
+
+/** Library part width per subtype (the size of each LIBRARY_PARTS row), for libraryWorkTile before stage 3. */
+export const LIBRARY_PART_WIDTHS = Object.freeze(LIBRARY_PARTS.map((part) => part.size));
+
 /** Granite the small obelisk withdraws at placement: 100 blocks (native amount 10000, 100 units per block). */
 export const SMALL_OBELISK_STONE = 100;
 

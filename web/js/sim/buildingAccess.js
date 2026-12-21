@@ -76,7 +76,7 @@ export function sunTempleAccessTile(buildings, id) {
 /**
  * Alexandria library work tile (native LibraryWorkTile). Before stage 3 the tile is the centre of the part, which needs
  * the library part width table; from stage 3 it is fixed on the root.
- * The width table is not ported yet: without it a part before stage 3 returns null.
+ * The width table (LIBRARY_PART_WIDTHS, monumentPlacement.js) is set by the host; without it a part before stage 3 returns null.
  * @param {ReadonlyArray<Object>} buildings building records by id
  * @param {ReadonlyArray<number> | null} widths library part width per subtype, or null when not available
  * @param {number} id library part id
@@ -164,7 +164,7 @@ export function royalTombAccessTile(buildings, id, kind) {
  * Pyramid entrance tile (native BuildingSpecialEntry). The entry part is found from the root and the size variant
  * of the root; a mastaba uses the fixed row below its entry, a pyramid shifts the entry by the layout direction.
  * The tables are passed in: mastabaEntries and pyramidEntries hold the entry offset per size variant, and
- * layoutDirections holds the walker direction per (variant * 144 + subtype). Their native source is not ported yet.
+ * layoutDirections holds the walker direction per (variant * 144 + subtype); pyramidEntranceTables.js supplies them.
  * @param {{buildings: ReadonlyArray<Object>, mastabaEntries: ReadonlyArray<number>, pyramidEntries: ReadonlyArray<number>,
  *   layoutDirections: ReadonlyArray<number>, pyramidStyle: number, origin: number}} map entrance tables and style
  * @param {number} id pyramid part id

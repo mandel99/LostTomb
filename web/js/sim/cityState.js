@@ -379,6 +379,9 @@ export const BuildingField = Object.freeze({
 /** WalkerRecord fields used by the port. */
 export const WalkerField = Object.freeze({
   type: { offset: 10, type: ValueType.U8 },
+  /* Resource the walker carries or serves, and its phrase id (WalkerRecord resourceId and phraseId; the window shows the phrase). */
+  resourceId: { offset: 11, type: ValueType.U8 },
+  phraseId: { offset: 125, type: ValueType.U8 },
   state: { offset: 14, type: ValueType.U8 },
   owner: { offset: 15, type: ValueType.U8 },
   direction: { offset: 17, type: ValueType.U8 },

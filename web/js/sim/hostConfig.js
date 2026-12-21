@@ -31,7 +31,9 @@ import { ensureRoutingGrids } from "./routingGrids.js";
 import { createMonumentRegistry } from "./monumentRegistry.js";
 import { linkNativeHuts } from "./natives.js";
 import { repairKingdomRoute, removeHighestBuilding } from "./kingdomAccess.js";
-import { monumentAccessPosition } from "./buildingAccess.js";
+import { monumentAccessPosition, buildingSpecialEntry } from "./buildingAccess.js";
+import { LIBRARY_PART_WIDTHS } from "./monumentPlacement.js";
+import { pyramidEntranceMap } from "./pyramidEntranceTables.js";
 
 /** Labour category of each building type (BuildingTypeProperties.laborCategory, rows 0 to 236; -1 employs nobody). */
 const LABOR_CATEGORY_BY_TYPE = Object.freeze([
@@ -470,11 +472,14 @@ export function attachHostConfig(state, { parsed, info, models, groupBase }) {
   state.ratingHooks = { templeWageBonus: 0, hasCompletedMonument: false };
   /* Kingdom route repair (BuildingUpdateKingdomAccess repair loop, always active natively), the monument position
      finders (sun temple, library, Abu Simbel, Caesareum, lighthouse, mausoleum, royal tombs) and the removal of the
-     highest building. The pyramid entry is not set: its entrance and layout direction tables are not ported yet. */
+     highest building. The library reads its part widths here (native LibraryEntranceDefinition), and the pyramid entry
+     comes from the entrance tables (native BuildingSpecialEntry). */
+  state.libraryWidths = LIBRARY_PART_WIDTHS;
   state.kingdomHooks = {
     ...state.kingdomHooks,
     repairRoute: repairKingdomRoute,
     findPosition: monumentAccessPosition,
+    findPyramidEntry: (host, id) => buildingSpecialEntry(pyramidEntranceMap(host), id),
     removeHighestBuilding,
   };
   /* Melee and corpse hooks of the soldiers (military/combat.js), the walker type columns of the figure model, the

@@ -2,9 +2,10 @@
  * Terrain info page of an empty tile (InfoDrawTerrain in BuildingInfoContentLive.c): the title and description of the
  * terrain kind, and the inner list of walkers, which reads "No people in this locality" when there are none.
  */
-import { BLOCK, TITLE_Y, WIDTH, WIDTH_BLOCKS, centred, innerPanel, multiline, gameText, panel, text } from "../buildingInfoPage.js";
+import { BLOCK, TITLE_Y, WIDTH, WIDTH_BLOCKS, centred, innerPanel, multiline, gameText, panel, sprite, text } from "../buildingInfoPage.js";
 import { border } from "../../advisors/advisorPage.js";
 import { WALKER_KIND_GROUP, selectedWalkerIndex, walkerNameEntry } from "../walkerInfo.js";
+import { phraseEntry, phraseGroup, phraseTop, portraitImage } from "../walkerPhrase.js";
 
 /** Terrain info kinds the window shows (TerrainInfoKind of BuildingInfoLive.h). */
 export const TerrainInfo = Object.freeze({ Woodland: 1, EmptyLand: 10 });
@@ -34,18 +35,29 @@ const NAME_LEFT = 90;
 const NAME_TOP = 108;
 const KIND_LEFT = 92;
 const KIND_TOP = 139;
+/** Walker box of the selected walker (native InfoDrawWalker border at 24, 102; 416 wide, 122 high), the portrait at 28, 112 and the phrase line from 90. */
+const DETAIL_LEFT = 24;
+const DETAIL_TOP = 102;
+const DETAIL_WIDTH = 416;
+const DETAIL_HEIGHT = 122;
+const PORTRAIT_LEFT = 28;
+const PORTRAIT_TOP = 112;
+const PHRASE_LEFT = 90;
+const PHRASE_WIDTH = (WIDTH_BLOCKS - 9) * BLOCK;
+/** Portrait code of "no text" (native group -1). */
+const NO_TEXT_GROUP = -1;
 
 /**
  * Walker list of the tile: one box per walker, the selected walker's box focused, and its name and kind lines. A click
- * on a box selects that walker (native InfoDrawWalkerList). Portraits and phrases are not ported yet, so the boxes
- * stay empty.
- * @param {object} context game context with texts
+ * on a box selects that walker (native InfoDrawWalkerList). The selected walker's box shows its portrait and phrase.
+ * @param {object} context game context with texts and sprites
  * @param {Array<object>} walkers walker records on the tile
  * @param {number} selected index of the walker shown
  * @param {Function} [onSelect] called with the index of a clicked box
- * @returns {object[]} nodes of the list
+ * @param {{buildings?: Array<object>, climate?: number}} [ctx] buildings and scenario climate for portraits and phrases
+ * @returns {Promise<object[]>} nodes of the list
  */
-export function walkerListNodes(context, walkers, selected = 0, onSelect = null) {
+export async function walkerListNodes(context, walkers, selected = 0, onSelect = null, ctx = {}) {
   const nodes = walkers.map((_, index) => {
     const box = border(BOX_LEFT + index * BOX_STEP, BOX_TOP, BOX_SIZE, BOX_SIZE, index === selected);
     if (onSelect) box.addEventListener("click", () => onSelect(index));
@@ -55,6 +67,27 @@ export function walkerListNodes(context, walkers, selected = 0, onSelect = null)
   const name = walkerNameEntry(walker);
   if (name) nodes.push(text(NAME_LEFT, NAME_TOP, gameText(context, name.group, name.entry), "Black"));
   nodes.push(text(KIND_LEFT, KIND_TOP, gameText(context, WALKER_KIND_GROUP, walker.type), "Green"));
+  nodes.push(...await walkerDetailNodes(context, walker, ctx));
+  return nodes;
+}
+
+/**
+ * Walker box of the selected walker (native InfoDrawWalker): the bordered box, the portrait and the phrase line.
+ * @param {object} context game context with texts and sprites
+ * @param {object} walker walker record shown
+ * @param {{buildings?: Array<object>, climate?: number}} ctx buildings and scenario climate
+ * @returns {Promise<object[]>} nodes of the box
+ */
+async function walkerDetailNodes(context, walker, ctx) {
+  const nodes = [border(DETAIL_LEFT, DETAIL_TOP, DETAIL_WIDTH, DETAIL_HEIGHT)];
+  const portrait = portraitImage(walker, ctx);
+  if (portrait) nodes.push(await sprite(context, portrait.group, portrait.offset, PORTRAIT_LEFT, PORTRAIT_TOP));
+  const top = phraseTop(walker.type);
+  const group = phraseGroup(walker, ctx);
+  const entry = phraseEntry(walker);
+  if (top !== null && group !== NO_TEXT_GROUP && entry !== null) {
+    nodes.push(multiline(PHRASE_LEFT, top, PHRASE_WIDTH, [gameText(context, group, entry)]));
+  }
   return nodes;
 }
 
@@ -79,7 +112,8 @@ export async function terrainPage(context, view) {
       view.selectedWalker = index;
       view.redraw?.();
     };
-    nodes.push(...walkerListNodes(context, walkers, selected, onSelect));
+    const ctx = { buildings: view.state?.buildings, climate: view.climate ?? 0 };
+    nodes.push(...await walkerListNodes(context, walkers, selected, onSelect, ctx));
   }
   nodes.push(multiline(DESCRIPTION_X, heightBlocks * BLOCK - DESCRIPTION_UP, (WIDTH_BLOCKS - 4) * BLOCK,
     [gameText(context, TERRAIN_GROUP, terrainKind + DESCRIPTION_OFFSET)]));
