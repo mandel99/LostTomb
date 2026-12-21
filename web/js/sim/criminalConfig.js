@@ -3,22 +3,24 @@
  * creation, the road search around a house whose result tile becomes the walker's start, and the robber warning.
  * state.criminalConfig is read by stepCriminals (the tenth-tick check) and by the crime wave event (crimeWave).
  *
- * Not ported: the scenario text kind (native scenario[4], a byte of the currently selected text record, which decides
- * whether unclaimed tombs count as robber targets) - without a verified source it is left empty, so only stocked
- * resources give robbers a target - and the text selection callback (selectText), which only changes the selected text.
+ * The scenario text kind (native scenario[4], a byte of the text record that CriminalsRobbersHaveTarget selects with
+ * TextSelect(307, robber warning), which decides whether unclaimed tombs count as robber targets) is the fifth character
+ * of scenarioName; the host passes that text record. The selection callback (selectText) only changes the selected text
+ * and has no other effect, so the config needs none.
  */
 import { createWalkerRecord } from "./walkerSpawn.js";
 import { findRoadWithin } from "./walkerTypes/common.js";
 
 /**
  * Builds the criminal config of a city.
+ * @param {string} [scenarioName] text record 307 of the mission id (the record that native scenario[4] reads)
  * @returns {{scenarioName: string, robberWarning: number, roadWithin: Function, roadEntry: Function, createWalker: Function}}
  *   the config; robberWarning is filled in by the caller from the mission id
  */
-export function createCriminalConfig() {
+export function createCriminalConfig(scenarioName = "") {
   let entry = { x: 0, y: 0 };
   return {
-    scenarioName: "",
+    scenarioName,
     robberWarning: 0,
     /** Tells whether a road lies within `radius` of the footprint; the road tile found is kept as the entry (roadX, roadY). */
     roadWithin(state, x, y, size, radius) {

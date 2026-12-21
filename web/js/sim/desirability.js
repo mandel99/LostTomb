@@ -3,8 +3,7 @@
  * map/DesirabilityRebuild.c MapDesirabilityRebuildBuildings and MapDesirabilityAddTerrain, and the ring adds of
  * map/DesirabilityRings.c MapDesirabilityAddAtDistance). The grid is an int8 per tile with the row stride of the
  * native 228-wide grid; a house reads it through BuildingsUpdateDesirability (houseEvolve.js updateBuildingDesirability).
- * Not ported: the out-of-map ring quirk (native clamps the footprint origin instead of the ring tile) is replaced by
- * skipping ring tiles outside the map.
+ * The out-of-map ring quirk of the native add (it clamps the footprint origin instead of the ring tile) is kept in addRing.
  */
 import { BuildingState } from "./cityState.js";
 
@@ -52,8 +51,10 @@ function clampCell(value) {
 }
 
 /**
- * Adds one value to the tiles at one Chebyshev distance around a footprint, clipped to the map (native
- * MapDesirabilityAddAtDistance without the out-of-map quirk). Each cell wraps as a byte, then clamps.
+ * Adds one value to the tiles at one Chebyshev distance around a footprint (native MapDesirabilityAddAtDistance).
+ * A ring that lies within one tile of the map adds and clamps every tile. A ring that leaves that margin adds only the
+ * tiles inside the margin, without clamping them, and clamps the cell of the footprint origin instead (the native quirk
+ * of 481A41..481A63: it adds at the ring tile but clamps the cell at the cursor). Each cell wraps as a byte.
  * @param {Int8Array} grid desirability grid
  * @param {Object} geometry {origin, width, height} of the map
  * @param {{x: number, y: number, size: number}} footprint the building's top-left tile and size
@@ -67,12 +68,18 @@ function addRing(grid, geometry, footprint, distance, value) {
   const top = footprint.y - distance;
   const right = footprint.x + footprint.size - 1 + distance;
   const bottom = footprint.y + footprint.size - 1 + distance;
+  const outside = left < -1 || top < -1 || right > width || bottom > height;
+  const cursor = origin + footprint.y * GRID_STRIDE + footprint.x;
   for (let row = top; row <= bottom; row += 1) {
     for (let column = left; column <= right; column += 1) {
-      const onRing = row === top || row === bottom || column === left || column === right;
-      if (!onRing || column < 0 || row < 0 || column >= width || row >= height) continue;
+      if (row !== top && row !== bottom && column !== left && column !== right) continue;
       const index = origin + row * GRID_STRIDE + column;
-      grid[index] = clampCell(toInt8(grid[index] + toInt8(value)));
+      if (!outside) {
+        grid[index] = clampCell(toInt8(grid[index] + toInt8(value)));
+      } else if (column >= -1 && row >= -1 && column <= width && row <= height) {
+        grid[index] = toInt8(grid[index] + toInt8(value));
+        grid[cursor] = clampCell(grid[cursor]);
+      }
     }
   }
 }

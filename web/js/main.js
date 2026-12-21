@@ -17,6 +17,7 @@ import { familyMenuScreen } from "./ui/screens/familyMenuScreen.js";
 import { campaignMenuScreen } from "./ui/screens/campaignMenuScreen.js";
 import { mapSelectionScreen } from "./ui/screens/mapSelectionScreen.js";
 import { briefingScreen } from "./ui/screens/briefingScreen.js";
+import { missionChoiceScreen } from "./ui/screens/missionChoiceScreen.js";
 import { fileDialogScreen } from "./ui/screens/fileDialogScreen.js";
 import { highScoresScreen } from "./ui/screens/highScoresScreen.js";
 import { cityScreen } from "./ui/screens/cityScreen.js";
@@ -43,7 +44,7 @@ function main() {
   const context = createContext();
   context.screens.register(
     folderScreen, loadingScreen, logoScreen, frontMenuScreen, playerSelectionScreen, nameInputScreen,
-    familyMenuScreen, campaignMenuScreen, mapSelectionScreen, briefingScreen, fileDialogScreen,
+    familyMenuScreen, campaignMenuScreen, mapSelectionScreen, briefingScreen, missionChoiceScreen, fileDialogScreen,
     highScoresScreen, cityScreen,
   );
   context.screens.show("folder");

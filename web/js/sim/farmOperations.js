@@ -112,7 +112,8 @@ export function placeFarmGround(state, id) {
   const place = (side, group, offset) => {
     const first = groupRuntimeId(context, group);
     if (first !== null) {
-      placeSurfaceSquare(state.grids, building.x, building.y, side, side, first + offset, TERRAIN_BUILDING, orientation, id);
+      placeSurfaceSquare(state.grids, building.x, building.y, side, side, first + offset, TERRAIN_BUILDING, orientation, id,
+        { context, lists: state.flood?.lists });
     }
   };
   if (building.buildingType === BuildingType.ReedGatherer) {

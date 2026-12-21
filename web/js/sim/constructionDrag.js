@@ -9,7 +9,7 @@
 import { BuildingType } from "./buildMenu.js";
 import { buildingSize } from "./buildingSizes.js";
 import { canClearTile, canPlace, canPlaceRoadTile, constructionTiles, MAP_MARGIN, ROAD_BLOCKING_TERRAIN } from "./construction.js";
-import { canPlaceCanalOnRoad, canPlaceRoadOnCanalObject, roadUnderCanal } from "./canalRouting.js";
+import { canPlaceCanalOnRoad, canPlaceRoadOnCanalObject, nonFloodplainObjects, roadUnderCanal } from "./canalRouting.js";
 import { generalDirection } from "./walkers.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { bridgePreview } from "./waterBridges.js";
@@ -159,7 +159,8 @@ function roadDistanceField(grids, state, start, mode) {
     }
   }
   if (cost === COST_RAMP) return null;
-  if (cost === COST_CANAL_OBJECT && (mode !== 0 || !canPlaceRoadOnCanalObject(grids, start))) return null;
+  const objects = nonFloodplainObjects(state);
+  if (cost === COST_CANAL_OBJECT && (mode !== 0 || !canPlaceRoadOnCanalObject(grids, start, objects))) return null;
   if (mode !== 0 && (flags & TERRAIN_ROAD) !== 0 && !canPlaceCanalOnRoad(grids, state, start)) return null;
   const distance = new Int32Array(terrain.length);
   const queue = new Int32Array(terrain.length);
@@ -187,7 +188,7 @@ function roadDistanceField(grids, state, start, mode) {
         blocked = true;
       } else if (nextCost === COST_CANAL_OBJECT) {
         if (mode !== 0) blocked = true;
-        else if (!canPlaceRoadOnCanalObject(grids, index)) {
+        else if (!canPlaceRoadOnCanalObject(grids, index, objects, distance)) {
           distance[index] = -1;
           blocked = true;
         }

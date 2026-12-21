@@ -3,6 +3,17 @@
  * (MonumentDefinition table at game/monuments/Definitions.c and MonumentResourceIsRequired in
  * game/monuments/BuildRequirements.c).
  */
+import { BuildingType, ResourceId } from "./buildMenu.js";
+import { COMPLEX_ROWS } from "./monumentCompletion.js";
+import { pyramidBuildProgressReport } from "./pyramidProgress.js";
+
+/** Percent at which a monument counts as finished, and the sphinx stage and obelisk phase that mark the same. */
+const FINISHED_PERCENT = 100;
+const SPHINX_FINISHED_STAGE = 16;
+const OBELISK_FINISHED_PHASE = 100;
+/** The stone resources that make the stonemasons guild required, in the native probe order. */
+const STONE_RESOURCES = Object.freeze([ResourceId.PlainStone, ResourceId.Limestone, ResourceId.Granite,
+  ResourceId.Sandstone, ResourceId.Lamps, ResourceId.Marble]);
 
 /** The 38 monument definitions: the three resources of each and the flag the work camp reads (third flag byte). */
 const DEFINITIONS = Object.freeze([
@@ -90,4 +101,67 @@ export function workCampRequired(state) {
     if ((DEFINITIONS[definition]?.workCampFlag ?? 0) !== 0) return true;
   }
   return false;
+}
+
+/**
+ * Whether a monument is still unfinished (the progress switch of MonumentResourceIsRequired): pyramids by their report
+ * percent, obelisks by the work phase, the sphinx by the stage and the complex monuments by their progress percent (any other type is read as a mausoleum, as the native default does).
+ * @param {Object} state city state with buildings and city
+ * @param {number} id building id of the monument
+ * @returns {boolean} true when the monument is not finished
+ */
+function monumentIncomplete(state, id) {
+  const record = state.buildings[id];
+  switch (record.buildingType) {
+    case BuildingType.Pyramid: return pyramidBuildProgressReport(state, id).percent < FINISHED_PERCENT;
+    case BuildingType.SmallObelisk:
+    case BuildingType.LargeObelisk: return record.pyramidWorkPhase !== OBELISK_FINISHED_PHASE;
+    case BuildingType.Sphinx: return state.city.sphinxStage < SPHINX_FINISHED_STAGE;
+    default: {
+      const row = COMPLEX_ROWS[record.buildingType] ?? COMPLEX_ROWS[BuildingType.Mausoleum];
+      return row.progress(state.buildings, id) < FINISHED_PERCENT;
+    }
+  }
+}
+
+/**
+ * Whether a monument of the player needs a resource (MonumentResourceIsRequired): a slot with no definition uses the
+ * planned definition of the scenario goal, a slot with a monument building counts while the monument is unfinished, or
+ * always when includeCompleted is set.
+ * @param {Object} state city state with city, goalDefinitionIds and buildings
+ * @param {number} resource resource id
+ * @param {boolean} includeCompleted true to count finished monuments too
+ * @returns {boolean} true when a monument of the player uses the resource
+ */
+export function monumentResourceIsRequired(state, resource, includeCompleted) {
+  const city = state.city ?? {};
+  for (let slot = 0; slot < 3; slot += 1) {
+    const kind = city.monumentDefinitionIds?.[slot] ?? 0;
+    if (kind === 0) {
+      if (usesResource(state.goalDefinitionIds?.[slot] ?? 0, resource)) return true;
+      continue;
+    }
+    const id = city.monumentBuildingIds?.[slot] ?? 0;
+    if (id === 0) continue;
+    if ((monumentIncomplete(state, id) || includeCompleted) && usesResource(kind, resource)) return true;
+  }
+  return false;
+}
+
+/**
+ * Whether a guild building is required by the unfinished monuments (MonumentGuildIsRequired): the carpenters need
+ * wood, the bricklayers bricks, the stonemasons any stone, the artisans paint or clay.
+ * @param {Object} state city state
+ * @param {number} buildingType building type of the guild
+ * @returns {boolean} true when the guild is required
+ */
+export function monumentGuildRequired(state, buildingType) {
+  switch (buildingType) {
+    case BuildingType.CarpentersGuild: return monumentResourceIsRequired(state, ResourceId.Wood, false);
+    case BuildingType.BricklayersGuild: return monumentResourceIsRequired(state, ResourceId.Bricks, false);
+    case BuildingType.StonemasonsGuild: return STONE_RESOURCES.some((resource) => monumentResourceIsRequired(state, resource, false));
+    case BuildingType.ArtisansGuild:
+      return monumentResourceIsRequired(state, ResourceId.Paint, false) || monumentResourceIsRequired(state, ResourceId.Clay, false);
+    default: return false;
+  }
 }

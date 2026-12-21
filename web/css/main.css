@@ -546,3 +546,11 @@ dialog.building-info-window::backdrop, dialog.messages-window::backdrop { backgr
 .game-tooltip .tip-line { position: absolute; line-height: 0; white-space: nowrap; }
 .game-tooltip .tip-line .glyph-word { vertical-align: top; margin-top: calc(-1px * var(--headroom, 0) * var(--px, 1)); }
 .game-tooltip .tip-text { position: absolute; max-width: none; image-rendering: pixelated; }
+
+/* Mission end windows (missionEndWindow.js): the mission backdrop picture behind the result and defeat panels. */
+dialog.native-modal.mission-end {
+  background: #000 var(--mission-end-image) center / calc(1024px * var(--px, 1)) auto no-repeat;
+}
+/* Campaign choice markers (missionChoiceScreen.js) are bare pictures. */
+.native-frame button.choice-marker { background: none; border: 0; border-image: none; padding: 0; box-shadow: none; cursor: pointer; }
+.native-frame button.choice-marker img { display: block; width: 100%; height: 100%; }

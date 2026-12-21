@@ -50,6 +50,12 @@ import { createFarmHooks } from "./farmOperations.js";
 import { updateSoldierStrength } from "./military/soldierStrength.js";
 import { isFloodplainFarm } from "./farmTypes.js";
 
+import { isQueuedForFerry } from "./military/playerSoldierCombat.js";
+import { detachRouteSlot } from "./walkerRouteSlots.js";
+
+/** Text group whose record the robber target check selects (TextSelect group 307). */
+const ROBBER_TEXT_GROUP = 307;
+
 /** Labour category of each building type (BuildingTypeProperties.laborCategory, rows 0 to 236; -1 employs nobody). */
 const LABOR_CATEGORY_BY_TYPE = Object.freeze([
   -1, -1, -1, -1, -1, -1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1,
@@ -558,9 +564,9 @@ export function imageGroupBasesOf(groupBase) {
  * @param {{parsed:Object, info:Object, models:{building?:Object, figure?:Object, taxSentiment?:number[][]}, groupBase?: (group: number) => number|null, tradeRecommendations?: number[][]}} host
  *   the parsed saved game, its scenario info (scenarioInfo), the loaded models, and the runtime base image of an image
  *   group (buildingImages.js groupRuntimeId, bound to the renderer's image tables)
- * @returns {Object} the same state, for chaining
+ * @returns {Object} the same state, for chaining; host.scenarioText(group, entry) returns a raw text record (the robber kind)
  */
-export function attachHostConfig(state, { parsed, info, models, groupBase, reasonTable, tradeRecommendations }) {
+export function attachHostConfig(state, { parsed, info, models, groupBase, reasonTable, tradeRecommendations, scenarioText }) {
   const sections = parsed.sections;
   /* Export keep inputs (exportKeep.js): the trade recommendation rows and the scenario metadata section. */
   state.tradeRecommendations = tradeRecommendations ?? [];
@@ -613,7 +619,13 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   };
   // The scenario flag that the kingdom supplies the grain (native kingdomSuppliesGrain); the bazaars then skip granaries.
   state.kingdomSuppliesGrain = info.kingdomSuppliesGrain ?? 0;
-  state.criminalConfig = { ...createCriminalConfig(), robberWarning: missionId };
+  // The ferry queue test and the slot release that the walker actions call (native HunterFerry and WalkerDetachSlotLink).
+  for (const name of ["walkerHooks", "laborerHooks", "cargoHooks"]) {
+    state[name] ??= {};
+    state[name].queuedForFerry ??= isQueuedForFerry;
+  }
+  state.cargoHooks.detachSlot ??= detachRouteSlot;
+  state.criminalConfig = { ...createCriminalConfig(scenarioText?.(ROBBER_TEXT_GROUP, missionId) ?? ""), robberWarning: missionId };
   state.laborConfig = laborConfigOf(state, laborersByType);
   state.sentimentConfig = sentimentConfigOf(state, {
     difficulty,

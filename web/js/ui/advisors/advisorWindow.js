@@ -28,6 +28,8 @@ import { donatePage, giftPage, salaryPage, updateGiftCosts, DONATION_AMOUNTS } f
 import { setSalaryRank } from "../../sim/ratings.js";
 import { legionReturnToFort } from "../../sim/legionRoute.js";
 import { openFestivalWindow } from "../festivalWindow.js";
+import { estimateTaxes } from "../../sim/finance.js";
+import { initializeAdvisorFinance } from "../../sim/advisorFinance.js";
 import { openLaborPriority, setLaborPriority, changeWageRate } from "../../sim/laborActions.js";
 
 /** Advisor ids in tab order (AdvisorIds.h). */
@@ -150,6 +152,10 @@ async function tabButton(context, [x, y, width, height, offset, advisor], state,
  * (the city state, the scenario info and the parsed save). Resolves when the window closes.
  */
 export async function openAdvisors(context, data, advisor) {
+  if (data.state?.city) {
+    estimateTaxes(data.state);
+    initializeAdvisorFinance(data.state);
+  }
   const menuFlags = data.parsed?.sections?.menuFlags?.data;
   const background = await tagImageUrl(context, ImageTag.Background, 0);
   const tabBar = await tagImageUrl(context, ImageTag.TabBar, 0);

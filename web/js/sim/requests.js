@@ -15,6 +15,7 @@
  */
 import { EventFlag, EventType, isEventDue } from "./events.js";
 import { clampRating } from "./ratings.js";
+import { refreshFinanceTotals } from "./advisorFinance.js";
 import { scaleValueToPercent, PERCENTAGE_SCALE_OK } from "./percentage.js";
 import { processTroopsRequest, dispatchTroopsRequest, troopsRequestStatus } from "./legionRequests.js";
 
@@ -269,6 +270,7 @@ export function donate(state, amount) {
   city.treasury += given;
   city.carriedIncomeCurrentYear = (city.carriedIncomeCurrentYear ?? 0) + given;
   city.personalSavings -= given;
+  refreshFinanceTotals(state);
   return given;
 }
 

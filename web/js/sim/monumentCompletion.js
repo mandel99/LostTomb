@@ -107,7 +107,7 @@ function lighthousePercent(buildings, id) {
  * property of the shown flag, the number of further records to skip (part count minus one), the phrase and the royal tomb
  * index (-1 when the monument is no royal tomb).
  */
-const COMPLEX_ROWS = Object.freeze({
+export const COMPLEX_ROWS = Object.freeze({
   [BuildingType.SunTemple]: { progress: (b, id) => sunTempleProgress(b, id).percent, flag: "complexCompletionShown", skip: 99, phrase: MonumentCompletionPhrase.sunTemple, tomb: -1 },
   [BuildingType.Mausoleum]: { progress: (b, id) => mausoleumProgress(b, id).percent, flag: "mausoleumCompletionShown", skip: 115, phrase: MonumentCompletionPhrase.mausoleum, tomb: -1 },
   [BuildingType.AlexandriaLibrary]: { progress: libraryPercent, flag: "complexCompletionShown", skip: 24, phrase: MonumentCompletionPhrase.library, tomb: -1 },

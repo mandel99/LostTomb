@@ -12,8 +12,7 @@
  * (HundredsMaxIndex), game/map/EntertainerDistances.c, game/map/RouteTargetsAndPaths.c (MapRouteFindRoad) and
  * game/walker/ChainCallbacks.c (WalkerCarrierTick).
  *
- * Not ported and noted where it matters: the tile refresh around the placed image (MapRefreshSurroundingEmpty); the ferry slot link of WalkerDetachSlot (state.cargoHooks
- * detachSlot hook); the walk image variants other than the table image.
+ * Not ported and noted where it matters: the walk image variants other than the table image.
  * The kingdomSuppliesGrain flag is read from state.kingdomSuppliesGrain (scenario metadata, set by hostConfig.js).
  */
 import { BuildingState, WalkerState } from "./cityState.js";
@@ -630,7 +629,7 @@ export function updateMarketImage(state, bazaar) {
   const image = context ? groupRuntimeId(context, fancy ? BAZAAR_FANCY_IMAGE_GROUP : BAZAAR_IMAGE_GROUP) : null;
   if (image !== null && state.grids?.terrain) {
     placeSurfaceSquare(state.grids, bazaar.x, bazaar.y, bazaar.size, bazaar.size, image, TERRAIN_FLAG_BUILDING,
-      state.grids.orientation ?? 0, bazaar.id);
+      state.grids.orientation ?? 0, bazaar.id, { context, lists: state.flood?.lists });
   }
   return fancy;
 }

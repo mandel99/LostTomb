@@ -1,0 +1,200 @@
+/**
+ * Start of a campaign mission: the player values the original sets after it loads the mission scenario.
+ * Original owners: game/scenario/ScenarioStartMission.c (ScenarioStartMission, campaign branch) and
+ * game/scenario/CampaignRecords.c (MissionRecordsStore, MissionRecordsApply, the personal savings part).
+ *
+ * The scenario of a campaign mission comes from mission1.pak with the funds of a normal game; the start scales them by the
+ * difficulty, sets the kingdom favor of the difficulty, takes over the savings of the last mission and derives the rank
+ * and salary.
+ *
+ * Not ported: the tutorial rule flags set at the start (EnableTutorialRules), the legions and monuments carried over from the
+ * last mission beyond what applyMissionRecords does (the royal tombs; the mausoleum, library and lighthouse have no completion
+ * call in the web, and fort placement does not reserve the carried legion ids) and the walker action initialisation.
+ */
+import { adjustByPercentage } from "./percentage.js";
+import { BuildingState } from "./cityState.js";
+import { BuildingType } from "./buildMenu.js";
+import { saveProfile } from "../core/profiles.js";
+import { placeBuilding } from "./construction.js";
+import { completeRoyalTomb } from "./royalTombProgress.js";
+import { royalTombPartTotal } from "./royalTombRecords.js";
+import { gridTileOfMap } from "../render/cityGeometry.js";
+import { DIFFICULTY_PERCENTAGES, STARTING_FAVOR, SALARY_BY_RANK, MAX_RANK, ScenarioStart } from "./newGame.js";
+
+/** Text group of the per-mission record options ("1,0,0,0   // mission 12"). */
+export const MISSION_RECORD_TEXT_GROUP = 307;
+/** Position of the savings flag in a record option text. */
+const SAVINGS_OPTION = 0;
+/** Position of the option that records the monument places (the fourth option of the text). */
+const POSITIONS_OPTION = 6;
+/** The option value that turns it on. */
+const POSITIONS_ON = "1";
+/** Words of the profile suffix (MissionSpecialPositions) by name, in file order. */
+const PositionWord = Object.freeze({
+  smallRoyalTombX: 0, smallRoyalTombY: 1, mediumRoyalTombX: 2, mediumRoyalTombY: 3, largeRoyalTombX: 4, largeRoyalTombY: 5,
+  mausoleumXAndOrientation: 6, mausoleumY: 7, sunTempleX: 8, sunTempleY: 9, lighthouseX: 10, lighthouseY: 11,
+});
+/** Bits the mausoleum orientation moves up in its word (the orientation sits above the 13 coordinate bits). */
+const ORIENTATION_SHIFT = 13;
+/** Offsets from the building position to the stored monument place, by building type (MissionRecordsStore). */
+const PLACE_OFFSETS = Object.freeze({
+  [BuildingType.AlexandriaLibrary]: { dx: -4, dy: 2 },
+  [BuildingType.SmallRoyalTomb]: { dx: -5, dy: 6 },
+  [BuildingType.MediumRoyalTomb]: { dx: -6, dy: 8 },
+  [BuildingType.LargeRoyalTomb]: { dx: 1, dy: 17 },
+});
+/** Words that take the place of a building type: [x word, y word]. */
+const PLACE_WORDS = Object.freeze({
+  [BuildingType.AlexandriaLibrary]: [PositionWord.sunTempleX, PositionWord.sunTempleY],
+  [BuildingType.SmallRoyalTomb]: [PositionWord.smallRoyalTombX, PositionWord.smallRoyalTombY],
+  [BuildingType.MediumRoyalTomb]: [PositionWord.mediumRoyalTombX, PositionWord.mediumRoyalTombY],
+  [BuildingType.LargeRoyalTomb]: [PositionWord.largeRoyalTombX, PositionWord.largeRoyalTombY],
+});
+/** Mask of a 16-bit word. */
+const WORD = 65535;
+/** The character that turns an option on. */
+const OPTION_ON = "1";
+
+/**
+ * Applies the campaign start to the player of a freshly loaded mission (ScenarioStartMission, not custom).
+ * @param {Object} state city state with city and scenarioMetadata
+ * @param {{difficulty: number, personalSavingsLastMission: number}} settings the difficulty and the savings carried over
+ * @returns {{startingFavor: number}} the favor the start set (the settings field of the same name)
+ */
+export function startCampaignMission(state, { difficulty, personalSavingsLastMission }) {
+  const city = state.city;
+  city.treasury = adjustByPercentage(city.treasury, DIFFICULTY_PERCENTAGES[difficulty]);
+  const startingFavor = STARTING_FAVOR[difficulty];
+  city.kingdomRating = startingFavor;
+  city.personalSavings = personalSavingsLastMission;
+  const spec = ScenarioStart.initialRank;
+  const data = state.scenarioMetadata?.data;
+  const rank = data ? new DataView(data.buffer, data.byteOffset, data.byteLength).getInt16(spec.offset, true) : 0;
+  city.initialRank = rank;
+  city.rankClamped = Math.min(rank, MAX_RANK);
+  city.salary = SALARY_BY_RANK[city.rankClamped];
+  city.difficulty = difficulty;
+  return { startingFavor };
+}
+
+/**
+ * The savings a mission starts with (MissionRecordsApply): the savings stored at the end of the last mission when the
+ * record options of this mission carry them over, else none.
+ * @param {{texts: {get: Function}, missionRecords?: {savings: number}}} context application context
+ * @param {number} missionId the mission about to start
+ * @returns {number} the savings of the last mission
+ */
+export function carriedSavings(context, missionId) {
+  const options = context.texts.get(MISSION_RECORD_TEXT_GROUP, missionId) ?? "";
+  return options[SAVINGS_OPTION] === OPTION_ON ? context.missionRecords?.savings ?? 0 : 0;
+}
+
+/**
+ * Stores the personal savings of the finished city for the next mission (MissionRecordsStore).
+ * @param {{missionRecords?: {savings: number}}} context application context
+ * @param {Object} state city state with city
+ * @returns {void}
+ */
+export function storeMissionSavings(context, state) {
+  context.missionRecords = { ...context.missionRecords, savings: state.city.personalSavings };
+}
+
+
+/**
+ * Writes the places of the finished monuments into the profile (the second half of MissionRecordsStore) when the record
+ * options of the mission ask for it, and saves the profile.
+ * @param {{texts: {get: Function}, profile: ?Object, gameFolder: Object, playerName: string}} context application context
+ * @param {Object} state city state with buildings
+ * @param {number} missionId the finished mission
+ * @returns {Promise<void>} resolves when the profile is saved
+ */
+export async function storeMonumentPlaces(context, state, missionId) {
+  const profile = context.profile;
+  if (!profile?.suffix) return;
+  const options = context.texts.get(MISSION_RECORD_TEXT_GROUP, missionId) ?? "";
+  if (options[POSITIONS_OPTION] !== POSITIONS_ON) return;
+  const words = profile.suffix;
+  for (let id = 1; id < state.buildings.length; id += 1) {
+    const building = state.buildings[id];
+    if (!building || building.state !== BuildingState.InUse) continue;
+    const type = building.buildingType;
+    if (type === BuildingType.Mausoleum) {
+      words[PositionWord.mausoleumY] = building.originY & WORD;
+      words[PositionWord.mausoleumXAndOrientation] = (building.originX | (building.mausoleumOrientation << ORIENTATION_SHIFT)) & WORD;
+    } else if (type === BuildingType.Lighthouse) {
+      const parent = state.buildings[id - building.subtype];
+      words[PositionWord.lighthouseX] = parent.x & WORD;
+      words[PositionWord.lighthouseY] = parent.y & WORD;
+    } else if (PLACE_WORDS[type]) {
+      const { dx, dy } = PLACE_OFFSETS[type];
+      const [xWord, yWord] = PLACE_WORDS[type];
+      words[xWord] = (building.x + dx) & WORD;
+      words[yWord] = (building.y + dy) & WORD;
+    }
+  }
+  await saveProfile(context.gameFolder, context.playerName, profile);
+}
+
+/** Position of the option that selects the kind of monuments to carry (the third option of the text) and its two kinds. */
+const MONUMENT_OPTION = 4;
+const TOMB_KIND = "V";
+/** Position of the option that keeps the legions (the second option of the text). */
+const LEGION_OPTION = 2;
+const LEGION_KEPT = "1";
+/** Number of legion records carried and the values of an empty one (MissionLegionNone, experience -1, no soldiers). */
+const LEGION_KINDS = 3;
+const NO_LEGION = Object.freeze({ legionId: 255, experience: -1, soldiers: 0 });
+/** First missions from which the medium and the large royal tomb are carried. */
+const MEDIUM_TOMB_FROM = 40;
+const LARGE_TOMB_FROM = 41;
+
+/**
+ * Takes over the records of the last mission when a mission starts (MissionRecordsApply): the savings are handled by
+ * carriedSavings; the recorded royal tombs are placed at their stored places and completed; the carried legion records are
+ * cleared unless the mission keeps legions.
+ * @param {{texts: {get: Function}, profile: ?Object, missionRecords?: Object}} context application context
+ * @param {{state: Object, grids: Object, models: Object, missionId: number, imageOf?: Function}} city the new city, its grids,
+ *   the building models, the mission about to start and the picture a placed building type gets
+ * @returns {{tombs: number[]}} the record ids of the tombs placed
+ */
+export function applyMissionRecords(context, { state, grids, models, missionId, imageOf }) {
+  const options = context.texts.get(MISSION_RECORD_TEXT_GROUP, missionId) ?? "";
+  const words = context.profile?.suffix;
+  const tombs = [];
+  if (options[MONUMENT_OPTION] === TOMB_KIND && words) {
+    const places = [
+      [BuildingType.SmallRoyalTomb, PositionWord.smallRoyalTombX, 0],
+      [BuildingType.MediumRoyalTomb, PositionWord.mediumRoyalTombX, MEDIUM_TOMB_FROM],
+      [BuildingType.LargeRoyalTomb, PositionWord.largeRoyalTombX, LARGE_TOMB_FROM],
+    ];
+    for (const [type, word, from] of places) {
+      const x = words[word];
+      const y = words[word + 1];
+      if (!x || !y || missionId < from) continue;
+      const cell = gridTileOfMap(toSigned(x), toSigned(y), state.gridStart);
+      const result = placeBuilding(grids, state, type, cell.x, cell.y, { ...models, [type]: { ...models[type], image: imageOf?.(type) } });
+      if (!result.ok) continue;
+      // The original adds the kept monument to the map without paying for it.
+      state.city.treasury += result.cost;
+      completeRoyalTomb(state.buildings, result.id, royalTombPartTotal(type));
+      tombs.push(result.id);
+    }
+  }
+  const records = context.missionRecords ?? {};
+  const kept = options[LEGION_OPTION] === LEGION_KEPT;
+  context.missionRecords = {
+    ...records,
+    legions: Array.from({ length: LEGION_KINDS }, (_, kind) => (kept ? { ...(records.legions?.[kind] ?? NO_LEGION) } : { ...NO_LEGION })),
+  };
+  state.tutorialLegionsMessagePosted = kept ? 0 : 1;
+  return { tombs };
+}
+
+/**
+ * Reads a stored 16-bit word as a signed number (the place words carry raw bits that the calls sign-extend).
+ * @param {number} word the word
+ * @returns {number} the signed value
+ */
+function toSigned(word) {
+  return (word << 16) >> 16;
+}

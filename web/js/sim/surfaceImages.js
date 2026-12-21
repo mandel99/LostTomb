@@ -441,8 +441,9 @@ function surfaceRectangleFits(grids, x, y, width, height, flags) {
 }
 
 /**
- * Places one image over a width x height block, the native MapPlaceSurfaceSquare without its empty-ground
- * refresh of the surrounding tiles (that refresh only redraws floodplain on groundwater tiles, not ported).
+ * Places one image over a width x height block (native MapPlaceSurfaceSquare). The empty-ground refresh of the
+ * surrounding tiles (MapRefreshSurroundingEmpty, which only redraws floodplain on groundwater tiles) runs when `surround`
+ * is given; the bulk passes that call this function leave it out.
  * Every tile takes the same image, the flags of the block, the footprint size code and the edge metadata of its
  * position; the corner tile of the orientation gets the draw flag.
  * @param {{images: Uint32Array | Uint8Array, terrain: Uint32Array, footprints: Uint8Array, edges: Uint8Array, buildingIds: Uint16Array}} grids the city grids
@@ -454,9 +455,10 @@ function surfaceRectangleFits(grids, x, y, width, height, flags) {
  * @param {number} flags terrain flags written over the kept bits
  * @param {number} orientation surface orientation (0, 2, 4 or 6)
  * @param {number} [buildingId] building id written to every tile (the native building argument); 0 for ground
+ * @param {{context: object | null, lists?: Array<object>} | null} [surround] image context and flood lists for the refresh around the block
  * @returns {void}
  */
-export function placeSurfaceSquare(grids, x, y, width, height, image, flags, orientation, buildingId = 0) {
+export function placeSurfaceSquare(grids, x, y, width, height, image, flags, orientation, buildingId = 0, surround = null) {
   let cornerX = 0;
   let cornerY = 0;
   if (orientation === 0) cornerY = height - 1;
@@ -475,6 +477,37 @@ export function placeSurfaceSquare(grids, x, y, width, height, image, flags, ori
       grids.images[index] = image;
       grids.edges[index] = row * 8 + col;
       if (col === cornerX && row === cornerY) grids.edges[index] |= DRAW_TILE_FLAG;
+    }
+  }
+  if (surround) refreshSurroundingEmpty(grids, x, y, width, surround.context, orientation, surround.lists);
+}
+
+/** Tiles of the refresh around a placed block: five beyond the block (native MapRefreshSurroundingEmpty), plus one. */
+const SURROUND_REACH = 6;
+
+/**
+ * Redraws the groundwater tiles around a placed block (native MapRefreshSurroundingEmpty with preserveClear: the first loop
+ * of MapRefreshEmptyRegion over x - 5 to x + 5 + size, widened by one tile and clipped to the map).
+ * @param {Object} grids city grids
+ * @param {number} x block left column
+ * @param {number} y block top row
+ * @param {number} size block width (the native third argument)
+ * @param {object | null} context game context with imageTags and runtimeImages
+ * @param {number} orientation surface orientation
+ * @param {Array<object> | undefined} lists flood lists (state.flood.lists)
+ * @returns {void}
+ */
+export function refreshSurroundingEmpty(grids, x, y, size, context, orientation, lists) {
+  const floods = floodTileByIndex(lists);
+  const scratch = { adjacent: new Uint8Array(NEIGHBOUR_DELTAS.length), selection: createSelection() };
+  const right = Math.min(MAP_SIDE - 1, x + size + SURROUND_REACH - 1 + 1);
+  const bottom = Math.min(MAP_SIDE - 1, y + size + SURROUND_REACH - 1 + 1);
+  for (let row = Math.max(0, y - SURROUND_REACH); row <= bottom; row += 1) {
+    for (let column = Math.max(0, x - SURROUND_REACH); column <= right; column += 1) {
+      const index = gridIndex(column, row);
+      if ((grids.terrain[index] & TERRAIN_GROUNDWATER) === 0) continue;
+      const image = groundwaterImage(grids, index, context, orientation, floods, scratch);
+      if (image !== null) grids.images[index] = image;
     }
   }
 }

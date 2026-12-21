@@ -6,10 +6,11 @@
  * Original owners: game/walker/TargetHerdLive.c, game/map/TerrainQueries.c (MapRingActorSearch, MapRingActorStateSearch),
  * game/map/AnimalNeighborLive.c (the meeting tile).
  *
- * Not ported: the native seeding of the C runtime random from the host clock at the start of every reaction (it only feeds
- * the phrase counters of walkers created later).
+ * Every reaction first seeds the C runtime random from the host clock (CrtRandomSeed with the sampled timeGetTime). The
+ * host supplies the clock as state.hostClock.milliseconds(); a state without it (tests, headless runs) keeps its seed.
  */
 import { gridOffsetOf } from "./migration.js";
+import { createCrtRandom, crtRandomSeed } from "./random.js";
 import { animalCanTravel } from "./routeSearch.js";
 import { ensureTileChain } from "./tileChain.js";
 import { animalTerrainAllowed } from "./animalTerrain.js";
@@ -137,6 +138,7 @@ export function reactHerdAnimal(state, w) {
   if (w.type < FIRST_HERD_TYPE || w.type > LAST_HERD_TYPE || !w.state
     || w.actionState === AnimalAction.killed || w.actionState === DYING) return false;
   if (w.actionState === AnimalAction.fleeing || w.actionState === AnimalAction.fleeingAlt) return true;
+  if (state.hostClock) crtRandomSeed(state.crtRandom ??= createCrtRandom(state.crtSeed ?? 0), state.hostClock.milliseconds());
   const rng = state.rng;
   const other = ringSearch(state, w.x, w.y, APPROACH_KINDS, 1, w.id, AnimalAction.fleeing);
   if (other) {

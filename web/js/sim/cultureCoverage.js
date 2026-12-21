@@ -4,8 +4,8 @@
  * (CityUpdateServiceCoverage, the five venue percentages). The count covers every branch of the native rebuild: houses,
  * water buildings, the service slots, fishing wharves, docks, temple complexes, shrines, the venues and the generic
  * types, with the immigrant link cleanup and the show-day countdown of the venues and floodplain farms.
- * Not ported: the floodplain test of the native count (RegionHasActiveOccupant over the 3 x 3 footprint) is
- * isFloodplainFarm of farms.js, which reads the terrain flag of the building tile.
+ * The floodplain test of the native count (RegionHasActiveOccupant over the 3 x 3 footprint) is isFloodplainFarm of
+ * farmTypes.js, which tests the terrain flag and the flood-list tiles of the whole footprint.
  */
 import { BuildingState, WalkerState } from "./cityState.js";
 import { scaleValueToPercent } from "./percentage.js";

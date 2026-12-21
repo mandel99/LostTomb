@@ -8,6 +8,7 @@
  * other ports; the caller passes them through `hooks` (see updateRatings).
  */
 import { adjustByPercentage, scaleValueToPercent } from "./percentage.js";
+import { estimateSalary } from "./advisorFinance.js";
 
 /** Lowest and highest value of every rating. */
 const RATING_MIN = 0;
@@ -187,6 +188,7 @@ export function setSalaryRank(city, rank) {
   if ((city.countdownValue ?? 0) > 0) return false;
   city.rankClamped = rank;
   city.salary = SALARY_BY_RANK[rank];
+  estimateSalary({ city });
   updateKingdomExplanation(city);
   return true;
 }

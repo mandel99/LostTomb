@@ -31,6 +31,8 @@ import { rebuildMapImages } from "../../sim/savedGameImages.js";
 import { attachHostConfig } from "../../sim/hostConfig.js";
 import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { handleOutcome } from "../outcomeFlow.js";
+import { RunKind, missionRunOf, replaySavePath } from "../../sim/missionEnd.js";
+import { applyMissionRecords, carriedSavings, startCampaignMission } from "../../sim/missionStart.js";
 import { isTickDue } from "../../sim/speed.js";
 import { createAnimationSource } from "../../render/animationSource.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo } from "../../assets/saveFile.js";
@@ -65,6 +67,7 @@ import { buildMenuRows, sidebarCategoryEnabled, BuildingType, BuildMenuGroup } f
 import { monumentMenuTool } from "../../sim/monumentMenu.js";
 import { loadSphinxStageLibraries } from "../../sim/sphinxWork.js";
 import { canProduceResource, canProducePotentially, supplyFromState } from "../../sim/resourceSupply.js";
+import { monumentGuildRequired } from "../../sim/monumentDemand.js";
 import { playWalkerSounds } from "../walkerSound.js";
 
 /** Tint word of a building marked for demolition (RGB565; the native tint written in decimal). */
@@ -252,8 +255,18 @@ export const cityScreen = {
       parsed, info, models: context.models,
       groupBase: (group) => groupRuntimeId(context, group),
       reasonTable: context.reasonTable, tradeRecommendations: context.tradeRecommendations,
+      scenarioText: (group, entry) => context.texts.getUntrimmed(group, entry),
     });
+    // The host clock that seeds the C runtime random of the herd reactions (native sampled timeGetTime).
+    state.hostClock = { milliseconds: () => Math.trunc(performance.now()) >>> 0 };
     context.state = state;
+    // Campaign starts take the difficulty values and the carried savings (ScenarioStartMission); the run says how the player came.
+    context.missionRun = missionRunOf({ params, sections: parsed.sections, campaign: context.campaign });
+    if (params.campaignLink !== undefined) {
+      startCampaignMission(state, {
+        difficulty: context.settings?.difficulty ?? 2, personalSavingsLastMission: carriedSavings(context, params.missionIndex),
+      });
+    }
     const controller = new AbortController();
     this.controller = controller;
 
@@ -286,6 +299,8 @@ export const cityScreen = {
         canProducePotentially: (resource) => canProducePotentially(supplyFromState(state), resource),
         canImport: (resource) => supplyFromState(state).canImport(resource),
       },
+      // The guild rows follow the unfinished monuments (MonumentGuildIsRequired).
+      monuments: { guildRequired: (buildingType) => monumentGuildRequired(state, buildingType) },
     };
     /** Opens the build popup of a category; a row with a submenu opens that one, others pick the building. */
     const openBuildMenu = (category) => {
@@ -505,6 +520,13 @@ export const cityScreen = {
     await this.map.load(parsed);
     // The walkers move on the map grids that the renderer holds.
     state.grids = this.map;
+    // A campaign mission takes over the monuments of the last one (MissionRecordsApply).
+    if (params.campaignLink !== undefined) {
+      applyMissionRecords(context, {
+        state, grids: this.map, models: buildMenu.models, missionId: params.missionIndex,
+        imageOf: (type) => buildingImage(context, type, { orientation: this.map.orientation, random: 0 }),
+      });
+    }
     // Native MapLoadResetLive: the flood lists of the map, then the surface images (MapRefreshAllTiles).
     // The walker grid of the save blocks the empty-ground squares (native MapEmptyRectangleFits reads walkerIds).
     const loadedWalkers = parsed.sections.walkerIds?.data;
@@ -589,10 +611,10 @@ export const cityScreen = {
     // Victory and defeat windows run after the tick that ended the mission; a dialog pauses the ticks meanwhile.
     const outcomeActions = {
       root,
-      next: () => context.screens.show(context.campaignRun ? "campaign-menu" : "main-menu"),
-      replay: () => context.screens.show("briefing", params),
-      menu: () => context.screens.show("main-menu"),
       shown: new Set(),
+      busy: false,
+      /** Stops or resumes the ticks while an end window decides. */
+      setBusy: (value) => { outcomeActions.busy = value; },
     };
     state.onEvent = (name, data) => {
       this.chrome.update();
@@ -610,9 +632,14 @@ export const cityScreen = {
     }, { signal: controller.signal });
     const step = (now) => {
       if (controller.signal.aborted) return;
-      if (document.querySelector("dialog[open]") || state.gamePaused) lastTick = now;
+      if (document.querySelector("dialog[open]") || state.gamePaused || outcomeActions.busy) lastTick = now;
       else if (isTickDue({ lastTickMs: lastTick, nowMs: now, gameSpeed: context.settings?.gameSpeed ?? 100 })) {
         lastTick = now;
+        // The first tick of a family mission writes its replay save (the autosave of the mission start).
+        if (!outcomeActions.replaySaved && params.campaignLink !== undefined && context.missionRun.kind === RunKind.family && context.playerName) {
+          outcomeActions.replaySaved = true;
+          void save(replaySavePath(context.playerName)).catch((error) => console.error("Replay save failed", error));
+        }
         advanceTick(state);
         context.ambient?.sync(state, context.settings);
         playWalkerSounds(state, this.map, context.effects, context.settings);

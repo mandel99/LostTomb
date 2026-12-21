@@ -8,14 +8,14 @@
  * Inputs: state.city (treasury, population, income and expense totals of the year, kingdomRating, prosperityRating),
  * state.difficulty, state.scenario.bailoutAmount, state.scenarioEvents, state.eventPopup, state.cityMessages and the
  * optional state.eventHooks.scheduleFollowup(state, event, id, followup) and calledOff(state, event).
- * Not ported: the bailout totals refresh (BailoutTotals, CityFinanceCalculateTotals in game/city/AdvisorFinance.c). It sums
- * the expense copy fields, which only CityFinanceEstimateWages, CityFinanceEstimateInterest and CityFinanceEstimateSalary
- * write (called from AdvisorInitialize.c when an advisor opens, so a UI event); the web keeps no such copy fields and the
- * finance page computes its own totals.
+ * The bailout refreshes the finance totals and the tribute (BailoutTotals, BailoutTribute) through advisorFinance.js.
  */
 import { EventFlag, EventType } from "./events.js";
 import { publish } from "./cityMessages.js";
 import { adjustByPercentage } from "./percentage.js";
+import { refreshFinanceTotals, calculateProvisionalTribute } from "./advisorFinance.js";
+
+export { calculateProvisionalTribute };
 
 /** Bailout percentage by difficulty (the difficultyPercentages table of the mission program). */
 export const DIFFICULTY_BAILOUT_PERCENT = Object.freeze([200, 100, 100, 100, 75]);
@@ -71,16 +71,6 @@ function post(state, messageId) {
  */
 export function changeKingdomRating(city, delta) {
   city.kingdomRating = Math.min(KINGDOM_MAX, Math.max(KINGDOM_MIN, ((city.kingdomRating | 0) + delta) | 0));
-}
-
-/**
- * Provisional tribute of the year (FinanceCalculateTribute). The native code publishes the intermediate amount
- * through a volatile store and clears it on every path, so the value left is zero.
- * @param {Object} city city record with treasury, population and netCurrentYear
- * @returns {void}
- */
-export function calculateProvisionalTribute(city) {
-  city.provisionalTribute = 0;
 }
 
 /**
@@ -174,7 +164,7 @@ export function stepDebtBailout(state) {
     const paid = adjustByPercentage(amount, percent);
     city.treasury = (city.treasury + paid) | 0;
     city.carriedIncomeCurrentYear = ((city.carriedIncomeCurrentYear ?? 0) + paid) >>> 0;
-    calculateProvisionalTribute(city);
+    refreshFinanceTotals(state);
     city.bailoutReceived = 1;
     if (amount >= 1) {
       state.eventPopup = 1;

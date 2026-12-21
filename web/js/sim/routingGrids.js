@@ -9,7 +9,7 @@
  * The wall routing grid (state.grids.wallRouting, MapRoutingInitializeWalls) is built at attach time and not refreshed,
  * as the native init step is not repeated.
  * Not ported: the flood-tile branch (the Nile flood image records), the road-link clear of water tiles that need the
- * native tile direction, the ferry tile updates of the landing records, the cleared-rubble side effect (a building
+ * native tile direction, the cleared-rubble side effect (a building
  * tile without a building record keeps its previous cost). The noncitizen grid (state.grids.noncitizenRouting) is in
  * this file too. The water routing grid is floodDepth.js.
  * The water-lift cost uses the building orientation as stored by the web port.
@@ -141,10 +141,22 @@ function waterRoadWithoutBridge(grids, index) {
   return (grids.tileDirection?.[index] ?? 0) === 0;
 }
 
+/** Ferry link update that ferry.js registers (it cannot be imported here: ferry.js reaches this module through walkers.js). */
+let ferryLinkUpdate = null;
+
+/**
+ * Registers the ferry link step that the updateLinks refresh runs after the cost pass (native SceneRouting ferry loop).
+ * @param {(state: Object, grids: Object) => void} update the step
+ * @returns {void}
+ */
+export function registerFerryLinkUpdate(update) {
+  ferryLinkUpdate = update;
+}
+
 /**
  * Refreshes the citizen routing cost of a rectangle of the map (native MapRoutingUpdateCitizenRect). With updateLinks
  * 1, a water tile with a road flag and no bridge piece (grids.tileDirection 0, native tileDirection) loses its road
- * flag before its cost is taken. The rectangle is clipped to the map; the grid is created on first use.
+ * flag before its cost is taken, and the registered ferry step updates the landing crossings afterwards (ferry.js updateFerryLinks). The rectangle is clipped to the map; the grid is created on first use.
  * @param {Object} state city state with grids (terrain, buildingIds), buildings, mapOrigin, mapWidth, mapHeight
  * @param {number} x1 left column
  * @param {number} y1 top row
@@ -176,6 +188,7 @@ export function updateCitizenRect(state, x1, y1, x2, y2, updateLinks = 0) {
       if (cost !== null) grids.citizenRouting[index] = signedByte(cost);
     }
   }
+  if (updateLinks !== 0 && ferryLinkUpdate) ferryLinkUpdate(state, grids);
 }
 
 /**

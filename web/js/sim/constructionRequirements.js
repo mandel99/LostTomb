@@ -4,8 +4,9 @@
  * footprint: farms on meadow or floodplain, quarries and mines next to rock or ore, clay pits next to water,
  * towers on thick walls, roadblocks on roads, water lifts and wells on groundwater, and docks next to water.
  *
- * Not ported: monuments (their part tables and the site masks are not in the web data), gatehouse seating on the
- * wall, the native dock access map (only adjacency to water is checked), the forest and marshland branches (the
+ * Docks use the native water field from the river entry (dockAccess.js). Not ported: gatehouse seating
+ * (GatehouseSiteFits in game/building/ConstructionSiteChecks.c over the four-part gate table of game/building/
+ * TempleImageTables.c; the web has no gatehouse strip placement to call it from), the forest and marshland branches (the
  * native dispatch never sets those flags), and the per-player statistics of the native warnings.
  */
 import { BuildingType } from "./buildMenu.js";
@@ -194,9 +195,21 @@ export function regionCountReached(grids, x, y, size, radius, bits, required) {
   return count >= required;
 }
 
+/** Dock water connection test registered by dockAccess.js (native DockIsConnectedToOpenWater); null until loaded. */
+let dockConnection = null;
+
 /**
- * Tests a dock site for open water: a water tile in the ring of tiles that touches the footprint. This stands in
- * for the native DockIsConnectedToOpenWater, which reads an access map that the web port does not hold yet.
+ * Registers the dock connection test of dockAccess.js (a registration keeps this module free of the ship routing imports).
+ * @param {(state: Object | null, x: number, y: number) => (boolean | null)} test returns null without a river entry
+ * @returns {void}
+ */
+export function registerDockConnection(test) {
+  dockConnection = test;
+}
+
+/**
+ * Tests a dock site for open water without a river entry or a loaded dock access module: a water tile in the ring of
+ * tiles that touches the footprint (the approximation that stays when the native water field cannot be built).
  * @param {Object} grids grid object with a terrain array
  * @param {number} x placement column
  * @param {number} y placement row
@@ -241,7 +254,8 @@ export function checkPlacement(map, state, type, x, y, models = null, orientatio
     return { ok: checkMonumentSite(map, type, x, y, state?.cityOrientation ?? orientation).ok, warning: null };
   }
   if (DOCK_TYPES.has(type)) {
-    if (!touchesWater(map, x, y, size)) return { ok: false, warning: SiteWarning.inlandLakeNoAccessSea };
+    const connected = dockConnection ? dockConnection(state, x, y) : null;
+    if (!(connected ?? touchesWater(map, x, y, size))) return { ok: false, warning: SiteWarning.inlandLakeNoAccessSea };
     if (LIMITED_DOCK_TYPES.has(type) && activeDockCount(state) >= MAX_ACTIVE_DOCKS) {
       return { ok: false, warning: SiteWarning.maxDocks };
     }

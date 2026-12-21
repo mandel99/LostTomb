@@ -99,14 +99,13 @@ test("canPlaceCanalOnRoad accepts a paved road whose axis runs along the canal a
   assert.equal(canPlaceCanalOnRoad(grids, emptyState(), index), false);
 });
 
-test("canPlaceRoadOnCanalObject follows the canal tile rule and refuses an unknown canal object", () => {
+test("canPlaceRoadOnCanalObject follows the canal tile rule and accepts a tile without a flood object", () => {
   const grids = { ...emptyGrids(), imageBases: BASES };
   const index = gridIndex(7, 7);
   grids.terrain[index] = CANAL;
   grids.images[index] = CANAL_NORTH_SOUTH;
   assert.equal(canPlaceRoadOnCanalObject(grids, index), true);
   const object = gridIndex(9, 9);
-  assert.equal(canPlaceRoadOnCanalObject(grids, object), false);
-  grids.canalObjectIsFloodplain = () => true;
   assert.equal(canPlaceRoadOnCanalObject(grids, object), true);
+  assert.equal(canPlaceRoadOnCanalObject(grids, object, new Set([object])), false);
 });

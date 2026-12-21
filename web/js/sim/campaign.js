@@ -299,9 +299,20 @@ export function createCampaignProfile(name, campaignTxt) {
   view.setInt32(LINK_COUNT_POSITION, links.length, true);
   missionNames.slice(0, INDEX_CAPACITY).forEach((missionName, slot) => {
     const at = NAMES_POSITION + slot * NAME_BYTES;
-    for (let i = 0; i < Math.min(missionName.length, NAME_BYTES - 1); i++) bytes[at + i] = missionName.charCodeAt(i) & 0xff;
+    for (let i = 0; i < Math.min(missionName.length, NAME_BYTES - 1); i++) bytes[at + i] = missionName.charCodeAt(i) & 255;
   });
   view.setInt32(NAME_COUNT_POSITION, Math.min(missionNames.length, INDEX_CAPACITY), true);
   profile.missionNames = missionNames.slice(0, INDEX_CAPACITY);
   return profile;
+}
+
+/**
+ * Sets the played flag of a link in the campaign index block of a family profile, the way the original saves the
+ * index after a mission (MissionAdvance marks the link and saves the profile).
+ * @param {{raw: Uint8Array}} profile family profile with its raw bytes
+ * @param {number} linkIndex index of the link in the campaign
+ * @returns {void}
+ */
+export function markProfileLinkPlayed(profile, linkIndex) {
+  profile.raw[linkIndex * LINK_BYTES + LINK_LAYOUT.played] = 1;
 }

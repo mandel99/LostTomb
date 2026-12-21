@@ -4,6 +4,7 @@
  * for the wage forecast). The priorities are stored on the city's labor category records; each change runs the
  * same allocation chain as the native (allocate, shares, assign).
  */
+import { estimateWages, refreshFinanceTotals } from "./advisorFinance.js";
 import { rebuildLaborDemand, allocateLaborCategories, rebuildBuildingShares, assignBuildingWorkers } from "./labor.js";
 
 /** Number of labor category records on the city and the ranked ones (the first nine take a priority). */
@@ -11,8 +12,6 @@ const CATEGORY_COUNT = 10;
 const RANKED_COUNT = 9;
 /** Highest wage rate the player can set (native clamp). */
 const WAGE_MAX = 100;
-/** Months per year, the divisor of the monthly payroll. */
-const MONTHS_PER_YEAR = 12;
 
 /**
  * Number of ranked categories that already hold a priority.
@@ -96,21 +95,8 @@ function runLaborChain(state) {
 }
 
 /**
- * Recalculates the payroll forecast of the year (FinanceEstimateWages): the monthly payroll of the employed workers
- * for the remaining months, plus the wages already paid this year. The previous-year wage total takes the current one.
- * @param {Object} state city state with the month
- */
-export function estimateWages(state) {
-  const city = state.city;
-  const product = Math.imul(city.laborEmployed, city.wageRate) >>> 0;
-  const monthly = Math.trunc(Math.trunc((product | 0) / 10) / MONTHS_PER_YEAR) >>> 0;
-  city.wagesPreviousYear = city.wagesCurrentYear;
-  city.wagesForecast = ((MONTHS_PER_YEAR - state.month) * monthly + city.wagesCurrentYear) >>> 0;
-}
-
-/**
  * Raises or lowers the wage rate by one step, clamped to 0 to 100 (native LaborAdvisorChangeWages), and refreshes
- * the payroll forecast.
+ * the payroll forecast, the finance totals and the tribute (LaborAdvisorChangeWages).
  * @param {Object} state city state
  * @param {number} step +1 to raise, -1 to lower
  */
@@ -118,4 +104,5 @@ export function changeWageRate(state, step) {
   const city = state.city;
   city.wageRate = Math.min(WAGE_MAX, Math.max(0, city.wageRate + step));
   estimateWages(state);
+  refreshFinanceTotals(state);
 }

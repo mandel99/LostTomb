@@ -7,6 +7,7 @@
  * Inputs the native code reads from the scenario are passed in as arguments.
  */
 import { BuildingState } from "./cityState.js";
+import { refreshFinanceTotals } from "./advisorFinance.js";
 import { emitCalendarEvent } from "./gameTime.js";
 import { adjustByPercentage, scaleValueToPercent, PERCENTAGE_SCALE_OK } from "./percentage.js";
 
@@ -126,8 +127,8 @@ function computeCoverage(city) {
 export const TAX_RATE_MAX = 25;
 
 /**
- * Changes the tax rate by one step and estimates the taxes again (FinanceAdvisorChangeTax); the native then updates the
- * finance totals and the tribute, which the web simulation derives each month.
+ * Changes the tax rate by one step, estimates the taxes again and updates the finance totals and the tribute
+ * (FinanceAdvisorChangeTax).
  * @param {Object} state city state
  * @param {number} step 1 raises the rate, -1 lowers it
  * @returns {number} the new tax rate
@@ -136,6 +137,7 @@ export function changeTaxRate(state, step) {
   const city = state.city;
   city.taxRate = Math.min(TAX_RATE_MAX, Math.max(0, (city.taxRate | 0) + step));
   estimateTaxes(state);
+  refreshFinanceTotals(state);
   return city.taxRate;
 }
 

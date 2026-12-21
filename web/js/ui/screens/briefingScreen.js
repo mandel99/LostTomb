@@ -135,8 +135,15 @@ export const briefingScreen = {
       missionLoadTransition(root, context, run.missionId),
     ]);
 
-    const back = () => context.screens.show("campaign-menu");
-    const begin = () => context.screens.show("city", { missionIndex: run.missionId, isReplay: run.isReplay, campaignLink: run.link });
+    // Back returns to the choice screen when this mission was picked there (CampaignBriefingBack), else to the campaign menu.
+    const back = () => {
+      if ((run.previousLink ?? -1) < 0) return context.screens.show("campaign-menu");
+      context.campaignRun = { ...run, link: run.previousLink, previousLink: -1 };
+      return context.screens.show("mission-choice");
+    };
+    const begin = () => context.screens.show("city", {
+      missionIndex: run.missionId, isReplay: run.isReplay, campaignLink: run.link, campaignPeriod: run.period, previousLink: run.previousLink ?? -1,
+    });
     context.screens.setBack(back);
 
     // Goals: population, houses and ratings, then the tutorial hint on the third row.

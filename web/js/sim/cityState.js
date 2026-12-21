@@ -200,6 +200,12 @@ export const CityField = Object.freeze({
   populationInHuts: { offset: 17980, type: ValueType.I32 },
   populationInResidences: { offset: 17984, type: ValueType.I32 },
   wagesForecast: { offset: 18080, type: ValueType.U32 },
+  /* Finance expense copies and the projected balance (CityRecord wagesExpenseCurrentYear and the like; advisorFinance.js). */
+  wagesExpenseCurrentYear: { offset: 11288, type: ValueType.U32 },
+  interestExpenseCurrentYear: { offset: 11388, type: ValueType.U32 },
+  salaryExpenseCurrentYear: { offset: 11412, type: ValueType.U32 },
+  treasuryCopy: { offset: 11452, type: ValueType.I32 },
+  balanceCurrentYear: { offset: 11456, type: ValueType.I32 },
   /* Finance: current-year income and expenses, net balances (the pages read the previous-year and tax fields above). */
   incomeCurrentYear: { offset: 11432, type: ValueType.U32 },
   expensesCurrentYear: { offset: 11440, type: ValueType.U32 },
@@ -477,6 +483,10 @@ export const BuildingField = Object.freeze({
   royalTombProgress: { offset: 96, type: ValueType.I32 },
   tombCanTakeWorkers: { offset: 100, type: ValueType.I32 },
   royalTombChamberKind: { offset: 104, type: ValueType.I32 },
+  /* Monument anchor (BuildingRecord originX, originY, mausoleumOrientation): read by the mission records of a finished mission. */
+  originX: { offset: 104, type: ValueType.I32 },
+  originY: { offset: 108, type: ValueType.I32 },
+  mausoleumOrientation: { offset: 112, type: ValueType.U32 },
   royalTombNeighbourOffsets: { offset: 108, type: ValueType.I32, count: 6 },
   royalTombRemainingWork: { offset: 132, type: ValueType.I32, count: 3 },
   royalTombView: { offset: 144, type: ValueType.U32 },

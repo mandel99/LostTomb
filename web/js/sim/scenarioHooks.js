@@ -13,8 +13,7 @@
  * The destruction of the first building of a kind, the river of blood, the crime wave and the city status change are
  * in scenarioEffects.js; the mummies run the spawn effect of walkerTypes/mummy.js.
  */
-import { BuildingState } from "./cityState.js";
-import { BuildingType } from "./buildMenu.js";
+import { houseCountAtLevel, monumentResourcesComplete } from "./missionEnd.js";
 import { clearUnavailableTradeStatus } from "./empireTrade.js";
 import { routeCity, routeIsOpen } from "./empire.js";
 import { processGift } from "./giftEvents.js";
@@ -190,26 +189,18 @@ export function createEventHooks() {
 }
 
 /**
- * Counts the houses of at least a level for the house goal of a mission (MissionOutcomeLive). A house level is the
- * subtype of the house building (type minus the first house type, as in houseEvolve.js).
+ * Counts the houses of at least a level for the house goal of a mission (LevelMapGetHouseCountForLevel, in missionEnd.js).
  * @param {Object} state city state with buildings
  * @param {number} level minimum house level
- * @returns {number} the number of houses in use at or above the level
+ * @returns {number} the number of houses with people at or above the level
  */
 export function countHousesAtLevel(state, level) {
-  let count = 0;
-  for (const b of state.buildings) {
-    if (!b || b.state !== BuildingState.InUse) continue;
-    if (b.buildingType < BuildingType.HouseCrudeHut || b.buildingType > BuildingType.HousePalatialEstate) continue;
-    if ((b.subtype ?? 0) >= level) count += 1;
-  }
-  return count;
+  return houseCountAtLevel(state, level);
 }
-
 /**
  * Builds the victory hooks of victory.js for a city state.
- * @returns {{countHousesAtLevel: Function}} the hook table (state.victoryHooks)
+ * @returns {{countHousesAtLevel: Function, resourcesComplete: Function}} the hook table (state.victoryHooks)
  */
 export function createVictoryHooks() {
-  return { countHousesAtLevel };
+  return { countHousesAtLevel, resourcesComplete: monumentResourcesComplete };
 }

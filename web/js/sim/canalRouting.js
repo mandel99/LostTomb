@@ -5,11 +5,12 @@
  * either side of it. A canal may cross a road only where the road image runs along the canal axis. The predicates
  * read the image ids of the grid (grids.images), the group bases (grids.imageBases, see canalImageBases) and the
  * view orientation (grids.orientation). Without the bases every predicate answers no, so routes stay blocked.
- * Plaza roads are tested through the footprint plaza flag. Not ported: the floodplain flood-object lookup, which
- * is answered as unknown (no canal object is then placeable over a road). Canal and bridge images: canalImageAt,
+ * Plaza roads are tested through the footprint plaza flag. The flood-object lookup of a canal object tile is
+ * nonFloodplainObjects. Canal and bridge images: canalImageAt,
  * refreshCanalImage and bridgeImageAt.
  */
 import { BuildingType } from "./buildMenu.js";
+import { inactiveFloodTiles } from "./farmTypes.js";
 import { Orientation, MAP_SIDE } from "../render/cityGeometry.js";
 import { groupRuntimeId, isBuildableTile } from "./buildingImages.js";
 import { FLOODPLAIN_EDGE_GROUP } from "./floodplainImages.js";
@@ -139,18 +140,30 @@ export function roadUnderCanal(grids, index) {
 }
 
 /**
+ * Grid indexes of the flood tile objects that are not floodplain (FloodTile with isFloodplain 0), over every flood list
+ * of the city (farmTypes.js inactiveFloodTiles). Every other tile has no such object, which the native road test answers
+ * like a floodplain object.
+ * @param {Object | null} state city state with the optional flood lists
+ * @returns {Set<number>} grid indexes of the non-floodplain flood objects
+ */
+export function nonFloodplainObjects(state) {
+  return state ? inactiveFloodTiles(state) : new Set();
+}
+
+/**
  * Tells whether a road may be laid on a canal object tile (native MapCanPlaceRoadOnCanalObject). A canal tile answers
- * with roadUnderCanal. A canal object without a floodplain flag needs a floodplain edge image on the axis, and the
- * grid must report it through grids.canalObjectIsFloodplain (unknown objects answer no).
- * @param {Object} grids grid object with terrain, images and the optional canalObjectIsFloodplain(index) lookup
+ * with roadUnderCanal. A tile with no flood object, or a floodplain one, answers yes. Another object needs a floodplain
+ * edge image on the axis, and the two tiles beside it on the other axis must hold neither a road nor a route distance.
+ * @param {Object} grids grid object with terrain, images, imageBases and orientation
  * @param {number} index grid index of the tile
+ * @param {Set<number>} [objects] grid indexes of the non-floodplain flood objects (nonFloodplainObjects); empty when omitted
+ * @param {Int32Array | null} [distances] route distance field in progress (positive where reached), or null
  * @returns {boolean} true when a road may be placed on the object
  */
-export function canPlaceRoadOnCanalObject(grids, index) {
+export function canPlaceRoadOnCanalObject(grids, index, objects = new Set(), distances = null) {
   if ((terrainAt(grids, index) & TERRAIN_CANAL) !== 0) return roadUnderCanal(grids, index);
-  const floodplain = grids.canalObjectIsFloodplain?.(index);
-  if (floodplain === undefined || floodplain === null) return false;
-  if (floodplain) return true;
+  if (!objects.has(index)) return true;
+  const reached = (at) => (distances?.[at] ?? 0) > 0;
   const base = grids.imageBases?.floodplainEdge;
   if (!Number.isFinite(base)) return false;
   const offset = grids.images[index] - base;
@@ -160,12 +173,13 @@ export function canPlaceRoadOnCanalObject(grids, index) {
   else return false;
   side = turnedSide(side, grids.orientation ?? Orientation.top);
   if (side !== 0) {
-    if ((terrainAt(grids, index - MAP_SIDE) & TERRAIN_ROAD_ANY) !== 0) return false;
-    if ((terrainAt(grids, index + MAP_SIDE) & TERRAIN_ROAD_ANY) !== 0) return false;
-    return true;
+    if ((terrainAt(grids, index - MAP_SIDE) & TERRAIN_ROAD) !== 0 || reached(index - MAP_SIDE)) return false;
+    if ((terrainAt(grids, index + MAP_SIDE) & TERRAIN_ROAD) !== 0) return false;
+    return !reached(index + MAP_SIDE);
   }
-  if ((terrainAt(grids, index + 1) & TERRAIN_ROAD_ANY) !== 0) return false;
-  return (terrainAt(grids, index - 1) & TERRAIN_ROAD_ANY) === 0;
+  if ((terrainAt(grids, index + 1) & TERRAIN_ROAD) !== 0 || reached(index + 1)) return false;
+  if ((terrainAt(grids, index - 1) & TERRAIN_ROAD) !== 0) return false;
+  return !reached(index - 1);
 }
 
 /**

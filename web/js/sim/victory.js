@@ -14,12 +14,23 @@
  * defeat message (MessageDefeat) when the city is lost by population or the first time without survival.
  */
 import { publish } from "./cityMessages.js";
+import { setTutorialFlag, tutorialIsDue } from "./tutorialFlags.js";
 
 /** Mission outcome values (MissionOutcomeLive: -1 lost, 0 open, 1 won). */
 export const Outcome = Object.freeze({ lost: -1, open: 0, won: 1 });
 
 /** Message id of the defeat popup (game/ui/MessageIds.h MessageDefeat). */
 export const MESSAGE_DEFEAT = 311;
+
+/** Mission id from which the game-won movie replaces the victory movies, and the movie files (MissionEvaluateOutcomeLive). */
+const LAST_MISSION_MOVIE_FROM = 10;
+/** Tutorial rule set by the mission check (education rule), the rule that must be set before it, and the house level it waits for. */
+const TUTORIAL_HOUSE_UPGRADE = 11;
+const TUTORIAL_HOUSE_PREREQUISITE = 10;
+const TUTORIAL_HOUSE_LEVEL = 9;
+export const MOVIE_GAME_WON = "SMK/win_game.smk";
+export const MOVIE_SENATE = "SMK/victory_senate.smk";
+export const MOVIE_BALCONY = "SMK/victory_balcony.smk";
 
 /** Extra years of a survival mission by difficulty: easy 7, normal 2, hard none (MissionOutcomeLive). */
 const SURVIVAL_EXTRA_YEARS = Object.freeze([7, 2]);
@@ -82,6 +93,10 @@ export function evaluateMissionOutcome(state) {
     goals += 1;
     const count = hooks.countHousesAtLevel ? hooks.countHousesAtLevel(state, houses.level) : 0;
     if (count < houses.count) outcome = Outcome.open;
+  }
+  // The first mission's tutorial sets its house-upgrade rule once a house of the tutorial level stands (TutorialSetFlag).
+  if (hooks.countHousesAtLevel && tutorialIsDue(state, TUTORIAL_HOUSE_UPGRADE) && state.tutorialFlags?.[TUTORIAL_HOUSE_PREREQUISITE] && hooks.countHousesAtLevel(state, TUTORIAL_HOUSE_LEVEL) > 0) {
+    setTutorialFlag(state, TUTORIAL_HOUSE_UPGRADE);
   }
   const survival = scenario.survival?.enabled === true;
   const deadline = scenario.deadline?.enabled === true;
@@ -155,9 +170,14 @@ function reportVictory(state) {
   if (state.victoryVideoShown) return;
   state.victoryVideoShown = true;
   state.forceWin = false;
+  // From mission ten on the game-won movie plays; before it the senate and balcony movies alternate (the SMK files).
+  if ((state.missionId ?? 0) >= LAST_MISSION_MOVIE_FROM && !state.advisorOverride) {
+    state.onEvent?.("victory", { stage: "video", movie: MOVIE_GAME_WON, year: state.year ?? 0 });
+    return;
+  }
   const alternate = state.victoryAlternate === true;
   state.victoryAlternate = !alternate;
-  state.onEvent?.("victory", { stage: "video", alternate, year: state.year ?? 0 });
+  state.onEvent?.("victory", { stage: "video", alternate, movie: alternate ? MOVIE_SENATE : MOVIE_BALCONY, year: state.year ?? 0 });
 }
 
 /**

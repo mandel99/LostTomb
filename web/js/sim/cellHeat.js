@@ -2,18 +2,25 @@
  * The heat grid of the city: an attacking walker heats the tile of a wall, gate or building it fights, and a tile whose heat
  * passes its threshold collapses. Original owners: game/city/CellCollapse.c (CityCellAddHeat, CityCellCollapse, RobberyLosses).
  *
- * Not ported (native steps with no web counterpart; the hooks of state.fireHooks run them when the host supplies them):
- * killSentriesAt (wall tile without a building), undoVenueRemove (booth, bandstand, pavilion and festival square),
- * repairSentries, refreshWallRegion, refreshChannelRegion and the noncitizen and wall routing rebuild after the collapse.
- * The citizen routing rebuild is the existing routingDirty refresh of clearBuildingRect.
+ * A collapse kills the tower sentries at a wall tile without a building (WalkerKillTowerSentriesAt in game/walker/
+ * RecordQueries.c) and ends with the three full routing rebuilds (MapRoutingInitializeCitizen, Noncitizen and Walls).
+ * Not ported, with no web owner (the web has no tower sentry walkers and no venue undo; the hooks of state.fireHooks run
+ * them when the host supplies them): undoVenueRemove (CityUndoVenueRemove of game/city, booth, bandstand, pavilion and
+ * festival square), repairSentries (CityRotationRepairSentries of game/runtime/CityRotation.c, which moves sentries that
+ * stand on a marked wall tile) and the wall and channel image refresh (MapRefreshWallRegion, MapRefreshChannelRegion; the
+ * web draws those images from the surface refresh).
  */
 import { BuildingType } from "./buildMenu.js";
-import { BuildingState } from "./cityState.js";
+import { BuildingState, WalkerState } from "./cityState.js";
+import { buildCitizenRouting, buildNoncitizenRouting, buildWallRouting } from "./routingGrids.js";
 import { adjustByPercentage } from "./percentage.js";
 import { followLink, destroyLinkedParts } from "./fire.js";
 import { clearBuildingRect } from "./destruction.js";
 import { TERRAIN_WALL } from "./constructionRequirements.js";
 
+/** Walker type of the tower sentry (native Sentry) and the dying action state (native WalkerActionDying). */
+const WALKER_TYPE_SENTRY = 42;
+const ACTION_DYING = 4;
 /** Width of the native grid (GridWidth). */
 const GRID_WIDTH = 228;
 /** Collapse count ceiling of the player (native 12). */
@@ -93,6 +100,21 @@ function robberyLosses(state, id) {
 }
 
 /**
+ * Kills the tower sentries within one tile of a position (native WalkerKillTowerSentriesAt): every living sentry that is not
+ * dying and whose largest axis distance to the tile is at most one is marked dead.
+ * @param {Object} state city state with walkers
+ * @param {number} x map column
+ * @param {number} y map row
+ * @returns {void}
+ */
+function killTowerSentriesAt(state, x, y) {
+  for (const walker of state.walkers ?? []) {
+    if (!walker || walker.state !== WalkerState.Alive || walker.type !== WALKER_TYPE_SENTRY || walker.actionState === ACTION_DYING) continue;
+    if (Math.max(Math.abs(walker.x - x), Math.abs(walker.y - y)) <= 1) walker.state = WalkerState.Dead;
+  }
+}
+
+/**
  * Collapses one grid cell (native CityCellCollapse): an empty wall tile is cleared, a building loses its footprint, turns
  * into rubble, may cost money and clears its linked parts. Monuments are left alone.
  * @param {Object} state city state with grids, buildings and fireHooks
@@ -105,7 +127,7 @@ export function collapseCell(state, x, y, cell) {
   const hooks = state.fireHooks || {};
   const grids = state.grids;
   if (grids.buildingIds[cell] < 1) {
-    if (grids.terrain[cell] & TERRAIN_WALL) hooks.killSentriesAt?.(state, x, y);
+    if (grids.terrain[cell] & TERRAIN_WALL) (hooks.killSentriesAt ?? killTowerSentriesAt)(state, x, y);
     clearBuildingRect(state, 0, x, y, 1, 1);
   } else {
     const id = followLink(state.buildings, grids.buildingIds[cell]);
@@ -128,6 +150,9 @@ export function collapseCell(state, x, y, cell) {
     }
   }
   hooks.repairSentries?.(state);
+  if (grids.citizenRouting) buildCitizenRouting(state);
+  if (grids.noncitizenRouting) buildNoncitizenRouting(state);
+  if (grids.wallRouting) buildWallRouting(state);
 }
 
 /**

@@ -11,8 +11,7 @@
  *
  * Workshop deliveries go through workshopInput.js for the cart pusher; the loaded warehouseman searches its destination
  * in warehousemanDeliveries.js. The granary warehouseman's idle search and the getter legs follow GranaryIdle,
- * GranaryGettingSourceLive and GranaryTakeFoodLive (warehouseSearch.js). The market buyer's shop and the delivery boys are in bazaar.js. Not ported yet:
- * the ferry queue, the fight and the corpse, and the laborer walkers (monument haul system). The cart pusher chooses its destination with the
+ * GranaryGettingSourceLive and GranaryTakeFoodLive (warehouseSearch.js). The market buyer's shop and the delivery boys are in bazaar.js. Laborer walkers are in laborerWalkers.js. The cart pusher chooses its destination with the
  * warehouseman's native search (chooseDeliveryDestination).
  *
  * Walker fields that the walker record layout does not hold yet are kept as plain properties: resourceId,
@@ -27,6 +26,7 @@ import { addWorkshopInput } from "./workshopInput.js";
 import { WalkerTypeNumber, cartImageFor, STONE_RESOURCES, walkerImageFacing } from "./walkerImages.js";
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { BuildingType } from "./buildMenu.js";
+import { meleeTick, corpseWaitTick } from "./military/combat.js";
 import {
   destinationResult, monumentDestination, industryDestination, foodDestination, storageDestination,
   gettingDestination, requestDestination, unloadIntoBuilding, finishUnload, granaryAddResource, chooseDeliveryDestination,
@@ -781,7 +781,7 @@ const FERRY_WAIT_LIMIT = 100;
  * from, shops there (bazaar.js buyerShop picks the loads and the next stop), and walks back to its bazaar. A buyer is dead
  * when its bazaar is gone or does not list it in one of its two buyer slots (walkerId2 and shipwrightBoatId). A buyer that
  * waits for the ferry asks state.cargoHooks.queuedForFerry(state, walker) after the wait limit and goes home when no
- * ferry takes it; the dying and fighting actions and the ferry ride have no owner here yet.
+ * ferry takes it; the dying and fighting actions run the shared corpse wait and melee tick of military/combat.js and the ferry ride clears the image.
  * @param {Object} state city state with buildings, grids and the optional cargoHooks
  * @param {Object} walker market buyer record
  * @returns {void}
@@ -797,8 +797,13 @@ export function updateMarketBuyer(state, walker) {
   advanceFrame(walker);
   switch (walker.actionState) {
     case WalkerMotion.dying:
+      corpseWaitTick(state, walker);
+      break;
     case WalkerMotion.fighting:
+      meleeTick(state, walker);
+      break;
     case WalkerMotion.onFerry:
+      walker.imageId = 0;
       break;
     case WalkerMotion.waitingForFerry:
       walker.animationFrame = 0;

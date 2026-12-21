@@ -11,10 +11,10 @@
  * queues and the boarding and unloading of passengers, and the boat spawn (spawnFerryBoat, stepFerryBoats) are here.
  *
  * The orientation-radius test of a route is ferryRadiusCovers, used by ferryRouteValid with the landing's stored
- * industry orientation; the existing-first preview is ferryPreviewLink. Not ported: the land
- * walkers' cost grid of the crossing (the road flag alone routes them), the sweep of a map flood past a boat (images
- * use the unswept groups), the detachment of followers from a boarding passenger, the warnings of the link stages,
- * and the removal of a crossing when a landing is demolished (the crossing road stays, as native does).
+ * industry orientation; the existing-first preview is ferryPreviewLink. Not ported: the
+ * sweep of a map flood past a boat (images use the unswept groups) and the "no valid spot" warning of the landing placement (native ConstructionCommit.c
+ * WarningNoValidSpotFerryLanding, which needs the link-accepted state of the preview). The removal of a crossing when a
+ * landing is demolished does not exist natively either (the crossing road stays).
  */
 import { MAP_SIDE, gridIndex, gridTileOfMap, mapTileGridIndex } from "../render/cityGeometry.js";
 import { WalkerDirection, waitScheduleStep, advanceProgress, routeCellsTo } from "./walkers.js";
@@ -22,6 +22,8 @@ import { WalkerState, BuildingState } from "./cityState.js";
 import { nearestFreeLand } from "./shipLanding.js";
 import { attachToTile, detachFromTile, ensureTileChain } from "./tileChain.js";
 import { BuildingType } from "./buildMenu.js";
+import { postCityWarning } from "./cityWarnings.js";
+import { registerFerryLinkUpdate } from "./routingGrids.js";
 import { shorePattern, NO_SHORE_PATTERN, waterTileNextTo, roadAccessTile } from "./ferryLanding.js";
 import { ferryBoatImage } from "./walkerImages.js";
 import { laborShare, createWalkerRecord, hasValidSlot, spawnFloodplainWalker } from "./walkerSpawn.js";
@@ -619,6 +621,14 @@ export function unlinkFerryLanding(state, buildingId) {
   landing.ferryQueueId = 0;
 }
 
+/** Warning of a first landing that waits for its partner (native WarningPlaceOtherFerryLanding, WarningIds.h). */
+const WARNING_PLACE_OTHER_FERRY_LANDING = 67;
+/** Link update markers of SceneRouting: both landings staffed, and every other case. */
+const FERRY_MARKER_STAFFED = 1;
+const FERRY_MARKER_OTHER = 3;
+/** Citizen routing value of a blocked tile (native 255 as a signed byte). */
+const BLOCKED_COST = -1;
+
 /** Passenger queue capacity: the native queue is a RingQueue of 50 walkers (RingQueueCapacity). */
 export const FERRY_QUEUE_CAPACITY = 50;
 
@@ -947,10 +957,13 @@ const PIXELS_PER_TILE = 15;
  * @param {Object} state city state with buildings
  * @param {{terrain: Uint32Array}} grids city grids to mark
  * @param {number} buildingId landing whose crossing is marked
+ * The citizen routing cost of the crossing follows the native marker: 1 (both landings staffed) costs 1, any other marker
+ * costs 3, a removed crossing blocks (255).
  * @param {boolean} enabled true to lay the road, false to remove it
+ * @param {number} [marker=3] 1 when both landings have workers, else 3 (the SceneRouting link update)
  * @returns {boolean} true when a crossing was marked
  */
-export function ferryUpdateTiles(state, grids, buildingId, enabled) {
+export function ferryUpdateTiles(state, grids, buildingId, enabled, marker = FERRY_MARKER_OTHER) {
   const landing = state.buildings[buildingId];
   const linked = landing?.linkedFerryBuildingId ?? 0;
   if (!grids || linked <= 0 || !state.buildings[linked]) return false;
@@ -959,20 +972,66 @@ export function ferryUpdateTiles(state, grids, buildingId, enabled) {
   if (!crossing) return false;
   let cx = crossing.start.x;
   let cy = crossing.start.y;
-  const mark = () => {
+  const cost = enabled ? (marker === FERRY_MARKER_STAFFED ? 1 : FERRY_MARKER_OTHER) : BLOCKED_COST;
+  const mark = (first) => {
     const index = gridIndex(cx, cy);
     const flags = grids.terrain[index];
     grids.terrain[index] = (enabled ? flags | TERRAIN_ROAD : flags & ~TERRAIN_ROAD) >>> 0;
+    if (grids.citizenRouting) grids.citizenRouting[index] = first && !enabled ? BLOCKED_COST : cost;
   };
-  mark();
+  mark(true);
   for (const direction of crossing.path) {
     if (direction === WalkerDirection.top) cy -= 1;
     else if (direction === WalkerDirection.right) cx += 1;
     else if (direction === WalkerDirection.bottom) cy += 1;
     else cx -= 1;
-    mark();
+    mark(false);
   }
   return true;
+}
+
+/**
+ * Empties the queues of a landing and of its linked landing (native FerryQueuesRelease): every waiting passenger resumes
+ * the action it had before the wait and gives up its route slot, and the queue is cleared. The queue slots stay allocated.
+ * @param {Object} state city state with buildings, walkers and ferryQueues
+ * @param {number} buildingId landing whose queues are released
+ * @returns {void}
+ */
+export function ferryQueuesRelease(state, buildingId) {
+  const linked = state.buildings[buildingId]?.linkedFerryBuildingId ?? 0;
+  for (const id of linked > 0 ? [buildingId, linked] : [buildingId]) {
+    const queue = state.ferryQueues[state.buildings[id]?.ferryQueueId ?? 0];
+    if (!queue) continue;
+    for (const passenger of queue.passengers) {
+      const walker = state.walkers[passenger];
+      if (!walker) continue;
+      walker.actionState = walker.actionStateBeforeWait;
+      detachRouteSlot(state, walker);
+    }
+    queue.passengers = [];
+  }
+}
+
+/**
+ * The ferry link update of a citizen routing refresh (native MapRoutingUpdateCitizenRect with updateLinks): a landing in use
+ * whose own and linked landing both have workers marks its crossing with cost 1, any other landing marks it with cost 3 and
+ * empties its queues.
+ * @param {Object} state city state with buildings
+ * @param {Object} grids city grids with terrain and citizenRouting
+ * @returns {void}
+ */
+export function updateFerryLinks(state, grids) {
+  for (let id = 0; id < state.buildings.length; id += 1) {
+    const landing = state.buildings[id];
+    if (!landing || landing.buildingType !== BuildingType.FerryLanding) continue;
+    if (landing.state !== BuildingState.InUse && landing.state !== BuildingState.Created) continue;
+    if (landing.numWorkers !== 0 && (state.buildings[landing.linkedFerryBuildingId]?.numWorkers ?? 0) > 0) {
+      ferryUpdateTiles(state, grids, id, true, FERRY_MARKER_STAFFED);
+    } else {
+      ferryUpdateTiles(state, grids, id, true, FERRY_MARKER_OTHER);
+      ferryQueuesRelease(state, id);
+    }
+  }
 }
 
 /**
@@ -994,9 +1053,10 @@ export function linkFerryLanding(state, grids, buildingId) {
     landing.linkedFerryBuildingId = first;
     state.buildings[first].linkedFerryBuildingId = buildingId;
     link.ferryState = FerryLink.none;
-    ferryUpdateTiles(state, grids, buildingId, true);
+    ferryUpdateTiles(state, grids, buildingId, true, FERRY_MARKER_OTHER);
     return { linked: true };
   }
+  if (link.ferryState === FerryLink.none) postCityWarning(state, WARNING_PLACE_OTHER_FERRY_LANDING);
   link.firstFerry = buildingId;
   link.ferryState = FerryLink.firstPlaced;
   return { linked: false };
@@ -1089,3 +1149,5 @@ export function createFerryHooks(state) {
     },
   };
 }
+
+registerFerryLinkUpdate(updateFerryLinks);

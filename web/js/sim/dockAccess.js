@@ -11,6 +11,7 @@ import { PERIMETER_TILE_DELTAS } from "./buildingAccess.js";
 import { BuildingState } from "./cityState.js";
 import { BuildingType } from "./buildMenu.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
+import { registerDockConnection } from "./constructionRequirements.js";
 
 /** Footprint size of a dock for the access ring (BuildingHasAccessNeighbor(map, x, y, 3)). */
 const DOCK_RING_SIZE = 3;
@@ -62,3 +63,20 @@ export function refreshDockWaterAccess(state) {
     dock.waterAccessState = hasReachedWaterNeighbor(reach, dock.x, dock.y) ? 1 : 0;
   }
 }
+
+/**
+ * Tells whether a dock site reaches the open water (DockIsConnectedToOpenWater): the water field is built from the river
+ * entry and the ring of the footprint must hold a reached water tile. Null when the city has no river entry.
+ * @param {Object} state city state with grids and city.riverEntryX and riverEntryY
+ * @param {number} x footprint column
+ * @param {number} y footprint row
+ * @returns {boolean | null} the answer, or null when there is no river entry to build the field from
+ */
+export function dockConnectedToOpenWater(state, x, y) {
+  const entryX = state.city?.riverEntryX;
+  const entryY = state.city?.riverEntryY;
+  if (entryX === undefined || entryY === undefined || entryX < 0 || entryY < 0 || !state.grids) return null;
+  return hasReachedWaterNeighbor(waterFieldFrom(state.grids, entryX, entryY), x, y);
+}
+
+registerDockConnection(dockConnectedToOpenWater);

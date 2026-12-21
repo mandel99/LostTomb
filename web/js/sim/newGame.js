@@ -25,13 +25,13 @@ const PLAYER_INDEX = 1;
 /** Saved chunk word of each value type the setup writes. */
 const WORD_BYTES = 4;
 /** Percent of the funds by difficulty (native 005D1960: DifficultyPercentages). */
-const DIFFICULTY_PERCENTAGES = Object.freeze([200, 100, 100, 100, 75]);
+export const DIFFICULTY_PERCENTAGES = Object.freeze([200, 100, 100, 100, 75]);
 /** Starting kingdom favor by difficulty (native 005D1988). */
-const STARTING_FAVOR = Object.freeze([70, 60, 50, 50, 40]);
+export const STARTING_FAVOR = Object.freeze([70, 60, 50, 50, 40]);
 /** Salary by clamped rank (native 005D0320). */
-const SALARY_BY_RANK = Object.freeze([0, 2, 5, 8, 12, 20, 30, 40, 60, 80, 100]);
+export const SALARY_BY_RANK = Object.freeze([0, 2, 5, 8, 12, 20, 30, 40, 60, 80, 100]);
 /** Highest rank the salary table holds (ScenarioStartMission clamps the rank to it). */
-const MAX_RANK = 10;
+export const MAX_RANK = 10;
 /** Starting values of the player record (ScenarioPlayerCustomInit). */
 const START_HEALTH = 50;
 const START_HAPPINESS = 60;
@@ -96,7 +96,7 @@ const PlayerStart = Object.freeze({
 });
 
 /** Scenario data fields the setup reads or writes (ScenarioMetadata). */
-const ScenarioStart = Object.freeze({
+export const ScenarioStart = Object.freeze({
   startYear: { offset: 0, type: "i16" },
   environment: { offset: 4, type: "i16" },
   initialFunds: { offset: 32, type: "i32" },
