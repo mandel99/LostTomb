@@ -28,6 +28,8 @@ import { isFloodplainFarm } from "./farmTypes.js";
 import { spawnMarket } from "./bazaar.js";
 import { attachToTile } from "./tileChain.js";
 import { spawnDockPushers } from "./walkerTypes/dockPushers.js";
+import { createCrtRandom, crtRandomNext } from "./random.js";
+import { setWalkerName, WALKER_NAME_COUNTER_COUNT } from "./walkerNames.js";
 
 /** Width of the city grid in cells (game/map: 228 cells per row). */
 const GRID_SIZE = 228;
@@ -240,6 +242,10 @@ export function hasValidSlot(state, building, type) {
   return false;
 }
 
+/** Progress on the tile of a new walker (native WalkerCreate). */
+const NEW_WALKER_PROGRESS = 15;
+/** Mask of the phrase counter draw (native WalkerCreate takes the low two bits of a C runtime rand). */
+const PHRASE_COUNTER_MASK = 3;
 /** Pixels of one tile in the walker pixel position (native WalkerCreate multiplies the tile by 15). */
 const PIXELS_PER_TILE = 15;
 
@@ -275,7 +281,19 @@ export function createWalkerRecord(state, fields) {
       maxRoamLength: fields.maxRoamLength,
       crossCountryX: fields.x * PIXELS_PER_TILE,
       crossCountryY: fields.y * PIXELS_PER_TILE,
+      isFriendly: 1,
+      requestEventId: -1,
+      progressOnTile: NEW_WALKER_PROGRESS,
     });
+    // The created sequence is the low 16 bits of the running counter (WalkerCreate), then the phrase counters take one C runtime rand.
+    const sequence = state.walkerSequence ?? 0;
+    record.createdSequence = (sequence << 16) >> 16;
+    state.walkerSequence = (sequence + 1) >>> 0;
+    state.crtRandom ??= createCrtRandom(state.crtSeed ?? 0);
+    record.phraseCounter = crtRandomNext(state.crtRandom) & PHRASE_COUNTER_MASK;
+    record.phraseCityCounter = record.phraseCounter;
+    state.walkerNames ??= new Array(WALKER_NAME_COUNTER_COUNT).fill(0);
+    setWalkerName(record, state.walkerNames, state.formations);
     state.walkers[id] = record;
     if (state.grids?.tileChain) attachToTile(state.grids.tileChain, record);
     return id;

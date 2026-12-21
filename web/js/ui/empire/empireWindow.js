@@ -97,6 +97,10 @@ const OPEN_NUMBER_DROP = 8;
 const INSET_WIDTH = 19;
 const INSET_HEIGHT = 17;
 const ITEM_WIDTH = 32;
+/** Side of the hover box of an open-route resource slot (EmpireTooltipColumnResource). */
+const OPEN_TIP_SIZE = 26;
+/** Image focus ids of the three buttons of the world map: help, exit and trade advisor (the native tooltip ids 10 to 12). */
+const TipImage = Object.freeze({ Help: 10, Exit: 11, Commerce: 12 });
 const CLOSED_ICON_LEFT = 100;
 const CLOSED_ARROW_LEFT = 113;
 const CLOSED_TEXT_LEFT = 50;
@@ -324,6 +328,24 @@ function inset(x, y) {
 }
 
 /**
+ * Invisible box over a traded resource whose hover shows the resource name (EmpireTradeTooltipResource): the
+ * closed rows test 19 x 17 pixels at the slot, the open columns 26 x 26 pixels.
+ * @param {number} x left in the area
+ * @param {number} y top in the area
+ * @param {number} width box width in pixels
+ * @param {number} height box height in pixels
+ * @param {{resource: number, bought: boolean, nameId: number}} hit the resource, side and the city's name id
+ * @returns {HTMLElement} the box node
+ */
+function tipBox(x, y, width, height, { resource, bought, nameId }) {
+  const node = place(el("div", { class: "empire-tip-box" }), x, y, width, height);
+  node.dataset.tipResource = String(resource);
+  node.dataset.tipBought = bought ? "1" : "0";
+  node.dataset.tipNameId = String(nameId);
+  return node;
+}
+
+/**
  * Trade panel of the selected city (EmpireWindowDrawCityTradeLive): the hint when no city is selected or
  * a non-trading city, the closed rows with the open-route button, or the open rows.
  * @param {object} view window view
@@ -351,6 +373,7 @@ function tradePanel(view) {
       const iconTop = row + (buying ? 0 : 1);
       for (const r of tradeRowResources(city, limits, buying, ra)) {
         nodes.push(inset(x + CLOSED_ICON_LEFT + width, row));
+        nodes.push(tipBox(x + CLOSED_ICON_LEFT + width, row, INSET_WIDTH, INSET_HEIGHT, { resource: r, bought: buying, nameId: city.nameId }));
         nodes.push(picture(pictures.resources[r], x + CLOSED_ICON_LEFT + 1 + width, iconTop));
         nodes.push(arrow(pictures, adjustedLimit(city, limits, r, ra), x + CLOSED_ARROW_LEFT + width, iconTop));
         width += ITEM_WIDTH;
@@ -382,6 +405,7 @@ function tradePanel(view) {
       const tradedAmount = traded[city.routeId]?.[r] ?? 0;
       const cap = Math.max(limit, tradedAmount);
       nodes.push(inset(cx, rowY + (buying ? 0 : 1)));
+      nodes.push(tipBox(cx, rowY, OPEN_TIP_SIZE, OPEN_TIP_SIZE, { resource: r, bought: buying, nameId: city.nameId }));
       nodes.push(picture(pictures.resources[r], cx + 1, rowY + (buying ? 1 : 2)));
       nodes.push(arrow(pictures, limit, cx + 13, rowY));
       // The sold-and-bought goods show no amounts in the sold list (EmpireWindowDrawCityTradeLive).
@@ -514,12 +538,15 @@ function paintScene(view) {
  */
 function windowButtons(pictures, done, onCommerce) {
   const help = picture(pictures[0], HELP_BUTTON.left, SCREEN_HEIGHT - 44);
+  if (help) help.dataset.tipImage = String(TipImage.Help);
   const commerce = el("button", { type: "button", class: "image-button", "aria-label": "Trade advisor" },
     el("img", { alt: "", class: "advisor-sprite", src: pictures[2]?.src ?? "" }));
+  commerce.dataset.tipImage = String(TipImage.Commerce);
   commerce.addEventListener("click", onCommerce);
   const commercePicture = place(commerce, COMMERCE_BUTTON.left, SCREEN_HEIGHT - COMMERCE_BUTTON.bottom, COMMERCE_BUTTON.size, COMMERCE_BUTTON.size);
   const exitImage = el("img", { alt: "", class: "advisor-sprite", src: pictures[1]?.src ?? "" });
   const exit = el("button", { type: "button", class: "image-button", "aria-label": "Exit" }, exitImage);
+  exit.dataset.tipImage = String(TipImage.Exit);
   exit.addEventListener("click", () => done());
   const exitPicture = place(exit, SCREEN_WIDTH - EXIT_BUTTON.inset, SCREEN_HEIGHT - 44, EXIT_BUTTON.size, EXIT_BUTTON.size);
   return [help, exitPicture, commercePicture];

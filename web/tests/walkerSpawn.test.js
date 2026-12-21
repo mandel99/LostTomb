@@ -117,7 +117,7 @@ test("a new walker record holds every field and starts facing the direction give
   assert.equal(id, 1);
   assert.equal(record.gridOffset, 4 * GRID_SIZE + 3);
   assert.equal(record.previousDirection, WalkerDirection.right);
-  assert.equal(record.progressOnTile, 0);
+  assert.equal(record.progressOnTile, 15); // WalkerCreate
   assert.equal(record.cartOffset.length, WalkerField.cartOffset.count);
 });
 

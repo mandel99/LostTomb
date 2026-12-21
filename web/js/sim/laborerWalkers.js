@@ -43,6 +43,7 @@ import { deliverStone, monumentIsReady } from "./monuments.js";
 import { mausoleumAccessTile, mausoleumCheckWork, mausoleumFindWork, mausoleumWork, mausoleumWorkerActive } from "./mausoleumWorkers.js";
 import { sunTempleCheckWork, sunTempleFindWork, sunTempleWork, sunTempleWorkerActive } from "./sunTempleWorkers.js";
 import { royalTombSizeIndex, royalTombWorkerActive } from "./royalTombWorkers.js";
+import { royalTombUpdatePartImages } from "./royalTombImages.js";
 import {
   caesareumCheckWork, caesareumWorkerActive, libraryCheckWork, libraryFindWork, libraryWorkerActive, lighthouseCheckWork,
   lighthouseWorkerActive,
@@ -1453,7 +1454,7 @@ function releaseTombFetch(state, walker) {
 
 /**
  * Tomb delivery hook of a laborer: a load reaching a royal tomb part adds its goods to the tomb stock (native
- * DeliverToTomb). The part ids to redraw are collected in state.tombRedraw.
+ * DeliverToTomb). The chambers of the tomb are redrawn (native LaborerTombParts).
  * @param {Object} state city state with buildings
  * @param {Object} walker laborer walker record; laborerSiteId (or targetBuildingId) names the tomb part
  * @returns {void}
@@ -1463,7 +1464,7 @@ function deliverLoadToTomb(state, walker) {
   walker.tombFetch = false;
   const result = deliverTombGoods(state.buildings ?? [], site);
   if (result && state.tombFetchBusy) state.tombFetchBusy[royalTombSizeIndex(state.buildings[site].buildingType)] = 0;
-  if (result) (state.tombRedraw ??= []).push(...result.updated);
+  if (result) royalTombUpdatePartImages(state, site);
 }
 
 /**

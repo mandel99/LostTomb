@@ -2,8 +2,10 @@
  * Construction preview of the sphinx (game/rendering/TripleBuildingGhost.c TripleBuildingGhostDraw with the tables of
  * game/platform/WindowsCityConstruction.c): the three part pictures in the valid colour, or a mask picture on every tile
  * of the three squares when a tile is blocked, a sphinx already stands or the treasury is at its credit limit.
- * Not ported: the second draw of each picture as an isometric top (DrawTop), and the diamond map border test, which the
- * web port replaces by the map margin its placement check uses (construction.js).
+ * The second native draw of each picture as an isometric top (DrawTop) is part of the full layer that drawFootprintImage
+ * draws. Open: the native top context copies the tint word once when the construction scene is built, so the top may be
+ * drawn untinted; the web tints the whole picture. Not ported: the diamond map border test, which the web port replaces
+ * by the map margin its placement check uses (construction.js).
  */
 import { MAP_SIDE, gridIndex } from "./cityGeometry.js";
 import { drawMaskDiamond } from "./constructionGhost.js";

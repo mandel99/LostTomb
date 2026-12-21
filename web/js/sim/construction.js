@@ -20,6 +20,7 @@ import { sunTempleRecordIds, writeSunTempleRecords } from "./sunTempleRecords.js
 import { resetSunTempleSpots } from "./sunTempleWorkers.js";
 import { resetMonumentSpots } from "./monumentStageWork.js";
 import { royalTombPartTotal, royalTombRecordIds, writeRoyalTombRecords } from "./royalTombRecords.js";
+import { royalTombUpdateMap } from "./royalTombImages.js";
 import { isRoyalTombType } from "./royalTombProgress.js";
 import { roadImage } from "./buildingImages.js";
 import { bridgeImageAt, roadUnderCanal } from "./canalRouting.js";
@@ -502,6 +503,8 @@ export function placeBuilding(grids, state, type, x, y, models) {
       grids.edges[index] = index === cornerIndex ? DRAW_TILE_FLAG : 0;
     }
   }
+  // The native tomb constructor redraws every part after writing the records (updateMap of each part).
+  if (ids && isRoyalTombType(type)) for (const partId of ids.partIds) royalTombUpdateMap(state, partId, { grids });
   if (state) {
     const tiles = stamps.flatMap((part) => part.tiles);
     refreshCitizenRouting(state, Math.min(...tiles.map((t) => t.x)) - 1, Math.min(...tiles.map((t) => t.y)) - 1,

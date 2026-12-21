@@ -112,7 +112,7 @@ html, body {
 .city-screen.sidebar-collapsed .city-sidebar, .city-screen.sidebar-sliding .city-sidebar { background: none; }
 .city-sidebar-expanded, .city-sidebar-collapsed { position: absolute; top: 0; height: 100%; }
 .city-sidebar-expanded { left: 0; width: 100%; transform: translateX(calc(var(--slide, 0) * var(--px) * 1px)); }
-.city-sidebar-collapsed { left: calc(120px * var(--px)); width: calc(66px * var(--px)); }
+.city-sidebar-collapsed { left: calc(120px * var(--px)); width: calc(66px * var(--px)); z-index: 2; }
 .city-sidebar-frame .city-edge { z-index: 1; }
 .city-sidebar-frame [hidden] { display: none; }
 /* The native hit rectangle of the collapsed buttons starts 6 pixels above their picture (ImageMouse origin 24, drawing 30). */

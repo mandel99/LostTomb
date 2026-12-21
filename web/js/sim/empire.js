@@ -22,18 +22,18 @@ export const TREASURY_REFUSAL = -5000;
 const SOLD_SLOTS = 14;
 const BOUGHT_SLOTS = 8;
 /** Route points: each point is x, y (int16), segment and a reserved byte. */
-const POINT_BYTES = 6;
-const POINT_CAPACITY = 50;
+export const POINT_BYTES = 6;
+export const POINT_CAPACITY = 50;
 
 /** Field offsets of an object record. */
-const OBJECT = Object.freeze({
+export const OBJECT = Object.freeze({
   kind: 0, inUse: 1, animationFrame: 2, x: 4, y: 6, imageWidth: 8, imageHeight: 10,
   imageId: 12, imageOffset: 14, textAlign: 19, secondaryX: 20, secondaryY: 22,
   cityType: 24, nameId: 25, routeId: 26, isOpen: 27, costToOpen: 28,
   soldResources: 30, boughtResources: 52, invasionPathId: 60, invasionYears: 61,
 });
 /** Field offsets of a route record. */
-const ROUTE = Object.freeze({
+export const ROUTE = Object.freeze({
   step: 0, points: 8, pathLength: 308, pathCapacity: 312, firstObject: 316,
   lastObject: 318, kind: 320, pointCount: 321, inUse: 322,
 });
@@ -263,7 +263,7 @@ export function raTradeValues(state) {
 export const CITY_RECORD_BYTES = 106;
 export const CITY_RECORD_COUNT = 61;
 /** Field offsets of an empire city record. */
-const CITY_FIELD = Object.freeze({ inUse: 0, routeId: 4, isOpen: 5 });
+export const CITY_FIELD = Object.freeze({ inUse: 0, routeId: 4, isOpen: 5 });
 
 /**
  * Decodes the empire city records of the saved section (EmpireCityRecord: in use, route id and open flag).

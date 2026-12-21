@@ -68,7 +68,7 @@ const INDUSTRY_TYPES = new Set([
   BuildingType.StoneQuarry, BuildingType.ClayPit, BuildingType.GoldMine, BuildingType.GemstoneMine,
   BuildingType.Brewery, BuildingType.Weaver, BuildingType.Weaponsmith, BuildingType.CarpentersGuild,
   BuildingType.BricklayersGuild, BuildingType.StonemasonsGuild, BuildingType.BarleyFarm, BuildingType.GrainFarm,
-  BuildingType.LettuceFarm, BuildingType.FlaxFarm,
+  BuildingType.LettuceFarm, BuildingType.FlaxFarm, BuildingType.WaterSupply,
 ]);
 
 /** Storage kinds: bazaars, granaries and storage yards (orders windows). */

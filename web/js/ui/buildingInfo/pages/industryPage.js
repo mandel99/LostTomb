@@ -4,12 +4,13 @@
  * building record fields the port reads, so those lines are not drawn (see the port notes in buildingInfoWindow.js).
  */
 import { BuildingType, ResourceId as RES } from "../../../sim/buildMenu.js";
+import { GameFont } from "../../gameFont.js";
 import {
   BLOCK, WIDTH_BLOCKS, frameTitle, hasRoad, noRoadNode, workersNodes, multiline, resourceImage, gameText, text,
 } from "../buildingInfoPage.js";
 
 /** Kinds of industry spec (the Draw function each one follows). */
-export const IndustryKind = Object.freeze({ Raw: "raw", Farm: "farm", Workshop: "workshop", Guild: "guild" });
+export const IndustryKind = Object.freeze({ Raw: "raw", Farm: "farm", Workshop: "workshop", Guild: "guild", Water: "water" });
 
 /** Description bottom of raw producers and farms (Description bottom 113) and their state line y. */
 const DESCRIPTION_BOTTOM = 113;
@@ -19,6 +20,12 @@ const WORKSHOP_STATE_Y = 86;
 /** Production line of raw producers (Production, y 44) and its progress scale (Progress(c, 200)). */
 const PRODUCTION_Y = 44;
 const PRODUCTION_SCALE = 200;
+/** The water supply's state line sits 193 above the window bottom; its text entry is 7 less the workers. */
+const WATER_STATE_BOTTOM = 193;
+const WATER_ENTRY_BASE = 7;
+/** Left of the production line and the percent suffix of its number. */
+const PRODUCTION_X = 32;
+const PERCENT_SUFFIX = "%";
 /** Production text entries: "Production is " (2) and " complete." (3). */
 const PRODUCTION_BEFORE = 2;
 const PRODUCTION_AFTER = 3;
@@ -53,22 +60,33 @@ export const INDUSTRY_SPECS = Object.freeze(new Map([
   [BuildingType.Brickworks, { kind: IndustryKind.Workshop, help: 364, group: 180, resource: RES.Bricks, raw: RES.Clay, secondary: RES.Straw, halt: RES.Bricks }],
   [BuildingType.Jeweler, { kind: IndustryKind.Workshop, help: 99, group: 125, resource: RES.LuxuryGoods, raw: RES.Gems, halt: RES.LuxuryGoods }],
   [BuildingType.Potter, { kind: IndustryKind.Workshop, help: 1, group: 126, resource: RES.Pottery, raw: RES.Clay, halt: RES.Pottery }],
+  [BuildingType.WaterSupply, { kind: IndustryKind.Water, help: 61, group: 108, resource: null }],
   [BuildingType.CarpentersGuild, { kind: IndustryKind.Guild, help: 363, group: 171, resource: null }],
   [BuildingType.BricklayersGuild, { kind: IndustryKind.Guild, help: 363, group: 172, resource: RES.Bricks, noRaw: -1 }],
   [BuildingType.StonemasonsGuild, { kind: IndustryKind.Guild, help: 363, group: 173, resource: RES.PlainStone, noRaw: 11 }],
 ]));
 
 /**
- * Production line of a raw producer: the progress of the building as a percent of the scale (Progress and
- * ScaleValueToPercent, truncated and kept within 0 to 100).
- * @param {object} context game context
+ * Production line of a raw producer (Production in BuildingInfoIndustryLive.c): the "Production is" text, the percent
+ * of the scale (Progress and ScaleValueToPercent, truncated and kept within 0 to 100) with a blank prefix glyph and the
+ * percent suffix, then the "complete." text. Each drawn string advances the pen over its glyphs and one end space.
+ * @param {object} context game context with the fonts
  * @param {{farmProgress?: number}} building building record fields
  * @param {number} group text group of the industry
- * @returns {string} the production line
+ * @returns {Promise<object[]>} the three text nodes
  */
-export function productionText(context, building, group) {
+export async function productionNodes(context, building, group) {
   const percent = Math.min(100, Math.max(0, Math.trunc(((building.farmProgress ?? 0) * 100) / PRODUCTION_SCALE)));
-  return `${gameText(context, group, PRODUCTION_BEFORE)} ${percent}% ${gameText(context, group, PRODUCTION_AFTER)}`;
+  const before = gameText(context, group, PRODUCTION_BEFORE);
+  const fonts = context.fonts;
+  const space = await fonts.spaceWidth(GameFont.Black);
+  const numberAt = PRODUCTION_X + await fonts.penAdvance(before, GameFont.Black);
+  const afterAt = numberAt + await fonts.penAdvance(`@${percent}${PERCENT_SUFFIX}`, GameFont.Black);
+  return [
+    text(PRODUCTION_X, PRODUCTION_Y, [before]),
+    text(numberAt + space, PRODUCTION_Y, [`${percent}${PERCENT_SUFFIX}`]),
+    text(afterAt, PRODUCTION_Y, [gameText(context, group, PRODUCTION_AFTER)]),
+  ];
 }
 
 /**
@@ -85,14 +103,15 @@ export async function renderIndustry(context, view, spec) {
   const nodes = frameTitle(context, heightBlocks, spec.group, 0);
   if (spec.resource !== null && spec.resource !== undefined) nodes.push(await resourceImage(context, spec.resource, 10, 10));
   const producer = spec.kind === IndustryKind.Raw || spec.kind === IndustryKind.Farm;
-  const stateY = producer ? PRODUCER_STATE_Y : WORKSHOP_STATE_Y;
+  const stateY = spec.kind === IndustryKind.Water ? heightBlocks * BLOCK - WATER_STATE_BOTTOM : producer ? PRODUCER_STATE_Y : WORKSHOP_STATE_Y;
   if (!hasRoad(building)) nodes.push(noRoadNode(context, stateY));
   else {
-    const entry = (building.numWorkers ?? 0) < 1 ? NO_WORKERS_ENTRY : FULL_STAFF_ENTRY;
+    const entry = spec.kind === IndustryKind.Water ? WATER_ENTRY_BASE - (building.numWorkers ?? 0)
+      : (building.numWorkers ?? 0) < 1 ? NO_WORKERS_ENTRY : FULL_STAFF_ENTRY;
     nodes.push(multiline(32, stateY, (WIDTH_BLOCKS - 4) * BLOCK, [gameText(context, spec.group, entry)]));
   }
   nodes.push(...await workersNodes(context, view));
-  if (spec.kind === IndustryKind.Raw) nodes.push(text(32, PRODUCTION_Y, [productionText(context, building, spec.group)]));
+  if (spec.kind === IndustryKind.Raw) nodes.push(...await productionNodes(context, building, spec.group));
   if (producer) {
     nodes.push(multiline(32, heightBlocks * BLOCK - DESCRIPTION_BOTTOM, (WIDTH_BLOCKS - 4) * BLOCK,
       [gameText(context, spec.group, DESCRIPTION_ENTRY)]));

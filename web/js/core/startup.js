@@ -268,7 +268,11 @@ async function loadSpriteLibrariesStep(context, step) {
     const present = await context.gameFolder.has(`Data/${name}.sg3`);
     const sg3 = present ? await context.sprites.library(name) : null;
     appendRuntimeImage(context.runtimeImages, name, sg3);
-    appendImageTags(context.imageTags, name, sg3, context.runtimeImages.at(-1).skip);
+    const entry = context.runtimeImages.at(-1);
+    // The slot keeps its tag range (native library firstTag and tagCount); a library swap rewrites the tags in place.
+    entry.tagStart = context.imageTags.length;
+    appendImageTags(context.imageTags, name, sg3, entry.skip);
+    entry.tagCount = context.imageTags.length - entry.tagStart;
   }
   // With the last libraries in, the interface pictures are decoded like the native keeps them in memory.
   if (step.background) await preloadInterface(context);

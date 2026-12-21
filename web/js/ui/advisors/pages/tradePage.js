@@ -4,6 +4,7 @@
  * and the amounts, plus the filter button at the foot. The price view and the scroll buttons are not drawn.
  */
 import { innerPanel, border, sprite, text, centred, gameText } from "../advisorPage.js";
+import { determineAvailable, supplyFromState } from "../../../sim/resourceSupply.js";
 import { pressExportButton, pressImportButton, setTradeStatus } from "../../../sim/empireTrade.js";
 
 /** Text groups: the trade page texts and the resource names. */
@@ -96,6 +97,21 @@ export function firstVisibleRow(scroll, count) {
 }
 
 /**
+ * Rebuilds the resource list of the trade page as UiResourceAvailabilityPanel does on every draw
+ * (CityResourceDetermineAvailable): the goods the empire can produce, import or receive by events, and the ones
+ * already known, are listed in resource order and marked known.
+ * @param {{city?: object}} state city state; `resourceIds` is set on it
+ * @returns {number[]} the listed resource codes
+ */
+function listResources(state) {
+  state.city ??= {};
+  state.city.resourceKnown ??= [];
+  state.city.foodKnown ??= [];
+  state.resourceIds = determineAvailable(supplyFromState(state), state.city).resources;
+  return state.resourceIds;
+}
+
+/**
  * Draws the trade page. `data.state.city` holds the player's stock, trade status and amounts;
  * `data.state.resourceIds` lists the resources in the list order.
  * @param {object} context render context with the texts and image lookups
@@ -104,7 +120,7 @@ export function firstVisibleRow(scroll, count) {
  */
 export async function tradePage(context, data) {
   const city = data.state?.city ?? {};
-  const ids = data.state?.resourceIds ?? [];
+  const ids = data.state ? listResources(data.state) : [];
   const t = (entry) => gameText(context, TEXTS, entry);
   const goods = (resource) => gameText(context, RESOURCE_TEXTS, resource);
   const filterOn = (city.resourceListFilter ?? 0) !== 0;

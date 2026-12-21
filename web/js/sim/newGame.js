@@ -1,0 +1,412 @@
+/**
+ * New game from a scenario map (.map): the saved game a custom mission starts with. The native start (ScenarioStartMission, custom
+ * branch -> ScenarioNewGameSetup, game/scenario/ScenarioNewGameSetup.c; ScenarioPlayerCustomInit, ScenarioWalkerNameInit,
+ * ScenarioRuntimeStateReset, ScenarioInitCustom, EmpireObjectsInitCities) clears every table, sets the player record, draws the walker
+ * name counters, reads the map's chunks and derives the entry, funds, years and trade tables from the scenario data.
+ *
+ * newGameFromMap builds the 181 chunks of that state as a parsed saved game, so the loaders of the city state read it like a save and
+ * the writer (saveGameWriter.js) saves it as a loadable game.
+ *
+ * Not reproduced (host state or steps with no saved chunk in this port):
+ *  - the empire scroll position and its clamp, the player name chunk copy, the city header record, the build menu and sidebar refresh;
+ *  - the river entry effect walkers (FloodSpawnEffectsLive through SetRiverEntry), the sound city records (host clock), the tutorial
+ *    ready cells of ScenarioStartMission and MissionRecordsApply (the finished record lives outside the saved chunks);
+ *  - the C runtime rand seed: the caller supplies it (options.crtRandom), as the native seeds it from the host.
+ */
+import { SAVED_CHUNK_TABLE } from "../assets/savedChunkTable.js";
+import { loadedChunk, SAVE_FILE_VERSION } from "./saveGameWriter.js";
+import { CityField, CITY_RECORD_SIZE, writeValue } from "./cityState.js";
+import { drawWalkerNames, WALKER_NAME_CHUNKS } from "./walkerNames.js";
+import { createCrtRandom } from "./random.js";
+import { MESSAGE_RECORD_SIZE, MESSAGE_PHRASES_AT, MESSAGE_CAPACITY } from "./cityMessages.js";
+
+/** The player record the new game uses (currentPlayer is 1; record 0 stays zero). */
+const PLAYER_INDEX = 1;
+/** Saved chunk word of each value type the setup writes. */
+const WORD_BYTES = 4;
+/** Percent of the funds by difficulty (native 005D1960: DifficultyPercentages). */
+const DIFFICULTY_PERCENTAGES = Object.freeze([200, 100, 100, 100, 75]);
+/** Starting kingdom favor by difficulty (native 005D1988). */
+const STARTING_FAVOR = Object.freeze([70, 60, 50, 50, 40]);
+/** Salary by clamped rank (native 005D0320). */
+const SALARY_BY_RANK = Object.freeze([0, 2, 5, 8, 12, 20, 30, 40, 60, 80, 100]);
+/** Highest rank the salary table holds (ScenarioStartMission clamps the rank to it). */
+const MAX_RANK = 10;
+/** Starting values of the player record (ScenarioPlayerCustomInit). */
+const START_HEALTH = 50;
+const START_HAPPINESS = 60;
+const START_WAGE_RATE = 30;
+const START_TAX_RATE = 9;
+const START_FOOD_STATE = 3;
+const START_GOD_MOOD = 50;
+const GOD_COUNT = 5;
+/** Resource id of grain (the starting caravan import). */
+const RESOURCE_GRAIN = 1;
+/** Start value of a countdown the setup sets to "none". */
+const NONE = -1;
+/** Map grid row stride (native 228 cells per row). */
+const GRID_STRIDE = 228;
+/** Marker of an unset map point in the scenario data. */
+const UNSET_POINT = 65535;
+/** Years added to the start year when the scenario has neither a survival nor a deadline goal. */
+const OPEN_ENDED_YEARS = 1000000;
+/** Trade amount codes of an empire city and the limit each stands for (EmpireObjectsInitCities). */
+const TRADE_AMOUNT_LIMITS = Object.freeze({ 1: 15, 2: 25, 3: 40 });
+/** Amounts at or above this code are not a trade amount (EmpireObjectTradeAmount). */
+const TRADE_AMOUNT_CODE_END = 41;
+/** Empire resources, objects, cities and routes (EmpireQueries.h). */
+const EMPIRE_RESOURCES = 36;
+const EMPIRE_OBJECTS = 200;
+const EMPIRE_CITIES = 61;
+const EMPIRE_ROUTE_LAST_ROW = 19;
+/** Empire object kind of a city and city types that trade (EmpireCityType: ours 0, pharaoh trade 1, egyptian trade 3, foreign trade 5). */
+const OBJECT_KIND_CITY = 1;
+const CITY_TYPE_OURS = 0;
+const TRADING_CITY_TYPES = Object.freeze([0, 1, 3, 5]);
+/** Route kind of a sea route (EmpireRouteSea). */
+const ROUTE_KIND_SEA = 2;
+/** Sold and bought resource slots of an empire object. */
+const SOLD_SLOTS = 14;
+const BOUGHT_SLOTS = 8;
+/** Initial values of an empire city record (EmpireObjectsInitCities). */
+const CITY_UNREAD_DEFAULT = 10;
+const CITY_TRADER_ENTRY_DELAY = 4;
+
+/** Player record fields the setup writes that CityField does not name (scenario/PlayerRecord.h CityRecord). */
+const PlayerStart = Object.freeze({
+  unusedOwnerFlag: { offset: 3, type: "u8" },
+  unusedFoodState: { offset: 32, type: "i32" },
+  caravanImportResource: { offset: 17092, type: "i32" },
+  caravanBackupImportResource: { offset: 17096, type: "i32" },
+  raTradeBonusMonths: { offset: 18820, type: "i16" },
+  raTradePenaltyMonths: { offset: 18822, type: "i16" },
+  raTradeMinorPenaltyMonths: { offset: 18824, type: "i16" },
+  raExportsBonusMonths: { offset: 17868, type: "i32" },
+  raNoTradeMonths: { offset: 18356, type: "i32" },
+  treasuryCopy: { offset: 11452, type: "i32" },
+  entryX: { offset: 10104, type: "i16" },
+  entryY: { offset: 10106, type: "i16" },
+  entryGridOffset: { offset: 10108, type: "i32" },
+  landExitX: { offset: 10112, type: "i16" },
+  landExitY: { offset: 10114, type: "i16" },
+  landExitGridOffset: { offset: 10116, type: "i32" },
+  difficulty: { offset: 18344, type: "i32" },
+  tutorialActiveA: { offset: 18208, type: "i32" },
+  tutorialActiveB: { offset: 18212, type: "i32" },
+});
+
+/** Scenario data fields the setup reads or writes (ScenarioMetadata). */
+const ScenarioStart = Object.freeze({
+  startYear: { offset: 0, type: "i16" },
+  environment: { offset: 4, type: "i16" },
+  initialFunds: { offset: 32, type: "i32" },
+  mapWidth: { offset: 44, type: "i32" },
+  mapHeight: { offset: 48, type: "i32" },
+  mapGridStart: { offset: 52, type: "i32" },
+  initialRank: { offset: 650, type: "i16" },
+  landEntryX: { offset: 908, type: "u16" },
+  landEntryY: { offset: 910, type: "u16" },
+  landExitX: { offset: 912, type: "u16" },
+  landExitY: { offset: 914, type: "u16" },
+  survivalMode: { offset: 880, type: "i32" },
+  survivalYears: { offset: 884, type: "i32" },
+  deadlineMode: { offset: 888, type: "i32" },
+  deadlineYears: { offset: 892, type: "i32" },
+});
+
+/** Empire object fields (EmpireObjectRecord). */
+const EmpireObjectStart = Object.freeze({
+  kind: { offset: 0, type: "u8" },
+  inUse: { offset: 1, type: "u8" },
+  cityType: { offset: 24, type: "u8" },
+  nameId: { offset: 25, type: "u8" },
+  routeId: { offset: 26, type: "u8" },
+  isOpen: { offset: 27, type: "u8" },
+  costToOpen: { offset: 28, type: "i16" },
+  soldResources: { offset: 30, type: "u8" },
+  boughtResources: { offset: 52, type: "u8" },
+  tradeAmounts: { offset: 62, type: "u8" },
+});
+/** Empire city record fields (EmpireCityRecord). */
+const EmpireCityStart = Object.freeze({
+  inUse: { offset: 0, type: "u8" },
+  kind: { offset: 2, type: "u8" },
+  nameId: { offset: 3, type: "u8" },
+  routeId: { offset: 4, type: "u8" },
+  isOpen: { offset: 5, type: "u8" },
+  buys: { offset: 6, type: "u8" },
+  sells: { offset: 42, type: "u8" },
+  costToOpen: { offset: 78, type: "i16" },
+  unreadDefault: { offset: 80, type: "i16" },
+  traderEntryDelay: { offset: 82, type: "i16" },
+  mapObject: { offset: 86, type: "i16" },
+  isSeaTrade: { offset: 88, type: "u8" },
+});
+/** Bytes of an empire slot of the empire slot chunk (its first two words are the scroll position). */
+const SLOT_BYTES = 32;
+/** Empire map content and insets (native 005D2A10..005D2A20: content width/height, horizontal, top and bottom inset). */
+const EMPIRE_BOUNDS = Object.freeze({ width: 1200, height: 1600, horizontalInset: 16, topInset: 16, bottomInset: 130 });
+/** Window size the scroll clamp uses when the caller gives none (the web screen). */
+const DEFAULT_RENDER = Object.freeze({ width: 1024, height: 768 });
+/** Size of the player name buffer, the byte mask of a name character and the header byte that flags an initialised name. */
+const NAME_BYTES = 32;
+const BYTE_MASK = 255;
+const HEADER_NAME_FLAG = 1;
+/** Bytes of the records of the empire chunks. */
+const EMPIRE_OBJECT_BYTES = 98;
+const EMPIRE_CITY_BYTES = 106;
+const EMPIRE_ROUTE_BYTES = 324;
+const EMPIRE_ROUTE_KIND_AT = 320;
+const TRADE_ROW_BYTES = 144;
+const EMPIRE_ROUTES = 50;
+
+/**
+ * Adjusts a value by a percentage (AdjustByPercentage): the 32-bit product, signed, divided by 100 toward zero.
+ * @param {number} value value
+ * @param {number} percentage percent
+ * @returns {number} the adjusted value
+ */
+export function adjustByPercentage(value, percentage) {
+  return Math.trunc(Math.imul(value, percentage) / 100) | 0;
+}
+
+/**
+ * Clamps an empire scroll position to the map (EmpireCheckScrollBoundariesBorrowed).
+ * @param {number} x scroll x
+ * @param {number} y scroll y
+ * @param {{renderWidth?: number, renderHeight?: number}} size window size
+ * @returns {{x: number, y: number}} the clamped position
+ */
+function clampEmpireScroll(x, y, { renderWidth = DEFAULT_RENDER.width, renderHeight = DEFAULT_RENDER.height } = {}) {
+  const b = EMPIRE_BOUNDS;
+  let outX = Math.max(x, 0);
+  const boundX = (b.width + b.horizontalInset * 2 - renderWidth) | 0;
+  if (boundX <= outX) outX = boundX - 1;
+  let outY = Math.max(y, 0);
+  const boundY = (b.height + b.bottomInset - renderHeight + b.topInset) | 0;
+  if (boundY <= outY) outY = boundY - 1;
+  return { x: outX, y: outY };
+}
+
+/**
+ * Reads a field of the player record.
+ * @param {DataView} view cities chunk
+ * @param {number} at record start
+ * @param {{offset: number, type: string}} spec field layout
+ * @returns {number} the value
+ */
+function readValue(view, at, spec) {
+  const read = { i32: "getInt32", u32: "getUint32" }[spec.type] ?? "getInt32";
+  return view[read](at + spec.offset, true);
+}
+
+/**
+ * Creates a writer over the chunk bytes of the new game.
+ * @param {Object<string, Uint8Array>} chunks chunk bytes by name
+ * @param {string} name chunk name
+ * @returns {{view: DataView, bytes: Uint8Array}} the bytes and a view of them
+ */
+function chunkView(chunks, name) {
+  const bytes = chunks[name];
+  return { bytes, view: new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength) };
+}
+
+/**
+ * Sets the player record: ScenarioPlayerCustomInit (health, happiness, wages, tax rate, gods, trade months) on the cleared record.
+ * @param {DataView} view cities chunk
+ * @param {number} at record start
+ * @returns {void}
+ */
+function initPlayer(view, at) {
+  const set = (layout, name, value, index = 0) => {
+    const spec = layout[name];
+    writeValue(view, at + index * ({ i16: 2, u16: 2, i32: 4, u32: 4, u8: 1, i8: 1 }[spec.type]), spec, value);
+  };
+  set(PlayerStart, "unusedOwnerFlag", 1);
+  set(CityField, "playerActive", 1);
+  set(CityField, "targetHealth", START_HEALTH);
+  set(CityField, "healthRating", START_HEALTH);
+  set(CityField, "happiness", START_HAPPINESS);
+  set(CityField, "wageRateKingdom", START_WAGE_RATE);
+  set(CityField, "wageRate", START_WAGE_RATE);
+  set(PlayerStart, "unusedFoodState", START_FOOD_STATE);
+  set(CityField, "taxRate", START_TAX_RATE);
+  set(PlayerStart, "caravanImportResource", RESOURCE_GRAIN);
+  set(PlayerStart, "caravanBackupImportResource", RESOURCE_GRAIN);
+  set(CityField, "monthsSinceFestival", 1);
+  set(CityField, "festivalSizeChoice", 1);
+  for (let god = 0; god < GOD_COUNT; god += 1) {
+    set(CityField, "godMoods", START_GOD_MOOD, god);
+    set(CityField, "godDisplayedMoods", START_GOD_MOOD, god);
+  }
+  for (const name of ["raTradeBonusMonths", "raTradePenaltyMonths", "raTradeMinorPenaltyMonths", "raExportsBonusMonths", "raNoTradeMonths"]) {
+    set(PlayerStart, name, NONE);
+  }
+}
+
+/**
+ * Builds the empire city table from the empire objects (EmpireObjectsInitCities): the city records, the route's trade limit defaults and
+ * the cleared traded amounts. An object's route id above the last route row is clamped to it.
+ * @param {Object<string, Uint8Array>} chunks chunk bytes (empireObjects, empireRoutes, empireCities, tradeLimits, tradeAmounts)
+ * @returns {void}
+ */
+function initEmpireCities(chunks) {
+  const objects = chunkView(chunks, "empireObjects");
+  const routes = chunkView(chunks, "empireRoutes");
+  const cities = chunkView(chunks, "empireCities");
+  const limits = chunkView(chunks, "tradeLimits");
+  const traded = chunkView(chunks, "tradeAmounts");
+  cities.bytes.fill(0);
+  let cityIndex = 1;
+  for (let index = 0; index < EMPIRE_OBJECTS; index += 1) {
+    const at = index * EMPIRE_OBJECT_BYTES;
+    const read = (name, offset = 0) => (objects.view[{ u8: "getUint8", i16: "getInt16" }[EmpireObjectStart[name].type]])(at + EmpireObjectStart[name].offset + offset, ...(EmpireObjectStart[name].type === "i16" ? [true] : []));
+    if (read("inUse") === 0 || read("kind") !== OBJECT_KIND_CITY) continue;
+    if (cityIndex >= EMPIRE_CITIES) return;
+    const cityAt = cityIndex * EMPIRE_CITY_BYTES;
+    cityIndex += 1;
+    const kind = read("cityType");
+    let routeId = read("routeId");
+    if (routeId > EMPIRE_ROUTE_LAST_ROW) {
+      routeId = EMPIRE_ROUTE_LAST_ROW;
+      objects.view.setUint8(at + EmpireObjectStart.routeId.offset, routeId);
+    }
+    const put = (name, value, offset = 0) => writeValue(cities.view, cityAt + offset, EmpireCityStart[name], value);
+    put("inUse", 1);
+    put("kind", kind);
+    put("nameId", read("nameId"));
+    put("routeId", routeId);
+    put("isOpen", read("isOpen"));
+    put("costToOpen", read("costToOpen"));
+    put("isSeaTrade", routeId >= 0 && routeId < EMPIRE_ROUTES && routes.view.getUint8(routeId * EMPIRE_ROUTE_BYTES + EMPIRE_ROUTE_KIND_AT) === ROUTE_KIND_SEA ? 1 : 0);
+    for (let resource = RESOURCE_GRAIN; resource < EMPIRE_RESOURCES; resource += 1) {
+      if (TRADING_CITY_TYPES.includes(kind)) {
+        for (let slot = 0; slot < SOLD_SLOTS; slot += 1) {
+          if (objects.bytes[at + EmpireObjectStart.soldResources.offset + slot] === resource) put("sells", 1, resource);
+        }
+        for (let slot = 0; slot < BOUGHT_SLOTS; slot += 1) {
+          if (objects.bytes[at + EmpireObjectStart.boughtResources.offset + slot] === resource) put("buys", 1, resource);
+        }
+      }
+      const code = objects.bytes[at + EmpireObjectStart.tradeAmounts.offset + resource];
+      const amount = kind !== CITY_TYPE_OURS && code < TRADE_AMOUNT_CODE_END ? code : 0;
+      const row = routeId;
+      limits.view.setInt32(row * TRADE_ROW_BYTES + resource * WORD_BYTES, TRADE_AMOUNT_LIMITS[amount] ?? 0, true);
+      traded.view.setInt32(row * TRADE_ROW_BYTES + resource * WORD_BYTES, 0, true);
+    }
+    put("unreadDefault", CITY_UNREAD_DEFAULT);
+    put("traderEntryDelay", CITY_TRADER_ENTRY_DELAY);
+    put("mapObject", index);
+  }
+}
+
+/**
+ * Builds the saved game a scenario map starts with.
+ * @param {{format: string, sectionList: Array}} map parsed scenario map (parseScenarioFile)
+ * @param {{difficulty: number, playerName?: string, missionId?: number, personalSavings?: number, crtRandom?: {seed: number}}} options
+ *   difficulty and player name of the settings, the settings' mission id and last-mission savings, and the C runtime rand state
+ * @returns {{format: string, version: number, chunkCount: number, sections: Object<string, {name: string, data: Uint8Array}>, crtRandom: {seed: number}}}
+ *   the parsed saved game and the C runtime rand state after the name draws
+ */
+export function newGameFromMap(map, options) {
+  const { difficulty, playerName = "", missionId = 0, personalSavings = 0 } = options;
+  const crtRandom = options.crtRandom ?? createCrtRandom(0);
+  const chunks = {};
+  for (const [name, , size, count] of SAVED_CHUNK_TABLE) chunks[name] = new Uint8Array(size * count);
+  const word = (name, value, type = "i32") => writeValue(chunkView(chunks, name).view, 0, { offset: 0, type }, value);
+
+  // Clears and the player (ScenarioNewGameSetup before the map load).
+  const cities = chunkView(chunks, "cities");
+  initPlayer(cities.view, PLAYER_INDEX * CITY_RECORD_SIZE);
+  word("currentCity", PLAYER_INDEX, "u32");
+  const messages = chunkView(chunks, "messages");
+  for (let index = 0; index < MESSAGE_CAPACITY; index += 1) messages.view.setInt16(index * MESSAGE_RECORD_SIZE + MESSAGE_PHRASES_AT, NONE, true);
+  word("newestMessage", NONE);
+  drawWalkerNames(crtRandom).forEach((value, slot) => word(WALKER_NAME_CHUNKS[slot], value));
+
+  // The map's own chunks (ScenarioLoadMap).
+  for (const [name] of SAVED_CHUNK_TABLE) {
+    const data = loadedChunk(map, name);
+    if (data && name !== "fileVersion" && name !== "schemaPresent" && name !== "schema") chunks[name].set(data.subarray(0, chunks[name].length));
+  }
+
+  // ScenarioInitCustom.
+  const scenario = chunkView(chunks, "scenario");
+  const field = (name) => {
+    const spec = ScenarioStart[name];
+    const read = { i16: "getInt16", u16: "getUint16", i32: "getInt32" }[spec.type];
+    return scenario.view[read](spec.offset, true);
+  };
+  const store = (name, value) => writeValue(scenario.view, 0, ScenarioStart[name], value);
+  let exitX = field("landEntryX");
+  let exitY = field("landEntryY");
+  if (exitX === UNSET_POINT || exitY === UNSET_POINT) {
+    exitX = (field("mapWidth") - 1) & UNSET_POINT;
+    exitY = Math.trunc(field("mapHeight") / 2) & UNSET_POINT;
+    store("landEntryX", exitX);
+    store("landEntryY", exitY);
+  }
+  const player = PLAYER_INDEX * CITY_RECORD_SIZE;
+  const setPlayer = (name, value) => writeValue(cities.view, player, PlayerStart[name], value);
+  const gridStart = field("mapGridStart");
+  setPlayer("entryX", exitX & 255);
+  setPlayer("entryY", exitY & 255);
+  setPlayer("entryGridOffset", (gridStart + (exitX & 255) + (exitY & 255) * GRID_STRIDE) | 0);
+  if (field("landExitX") === UNSET_POINT || field("landExitY") === UNSET_POINT) {
+    store("landExitX", exitX);
+    store("landExitY", exitY);
+  }
+  const quakeX = field("landExitX") & 255;
+  const quakeY = field("landExitY") & 255;
+  setPlayer("landExitX", quakeX);
+  setPlayer("landExitY", quakeY);
+  setPlayer("landExitGridOffset", (gridStart + quakeX + quakeY * GRID_STRIDE) | 0);
+  const percentage = DIFFICULTY_PERCENTAGES[difficulty];
+  const funds = adjustByPercentage(field("initialFunds"), percentage);
+  writeValue(cities.view, player, CityField.treasury, funds);
+  setPlayer("treasuryCopy", funds);
+  let year = field("startYear");
+  word("year", year);
+  year += field("survivalMode") !== 0 ? field("survivalYears") : field("deadlineMode") !== 0 ? field("deadlineYears") : OPEN_ENDED_YEARS;
+  word("deadlineYear", year | 0);
+  initEmpireCities(chunks);
+  // ResetScenarioRecords clears the trade boats; the empire scroll comes from the map's slot of its climate (stride of a slot),
+  // then the first final step clamps it to the empire map and the render size (EmpireCheckScrollBoundariesBorrowed).
+  chunks.tradeBoats.fill(0);
+  word("nextTradeBoat", 0);
+  const slots = chunkView(chunks, "empireCitySlots");
+  const slotAt = field("environment") * SLOT_BYTES;
+  const scroll = clampEmpireScroll(slots.view.getInt16(slotAt, true), slots.view.getInt16(slotAt + 2, true), options);
+  word("empireScrollX", scroll.x);
+  word("empireScrollY", scroll.y);
+
+  // The tail of ScenarioNewGameSetup: the player name copy, the header's name flag and the second funds adjustment.
+  const names = chunkView(chunks, "playerNames");
+  for (let i = 0; i < Math.min(playerName.length, NAME_BYTES - 1); i += 1) names.bytes[i] = playerName.charCodeAt(i) & BYTE_MASK;
+  chunkView(chunks, "cityHeader").bytes[HEADER_NAME_FLAG] = 1;
+  writeValue(cities.view, player, CityField.treasury, adjustByPercentage(readValue(cities.view, player, CityField.treasury), percentage));
+
+  // The start's menu step resets the four view bookmarks to unset (ScenarioStartBindings, NativeSavedPairsReset).
+  new Int32Array(chunks.cityBookmarks.buffer, chunks.cityBookmarks.byteOffset, chunks.cityBookmarks.length >> 2).fill(NONE);
+
+  // The rest of ScenarioStartMission for a custom scenario.
+  word("difficulty", difficulty);
+  word("isCustomScenario", 1);
+  word("missionId", missionId, "u8");
+  word("startingFavor", STARTING_FAVOR[difficulty]);
+  word("personalSavings", personalSavings);
+  writeValue(cities.view, player, CityField.kingdomRating, STARTING_FAVOR[difficulty]);
+  writeValue(cities.view, player, CityField.personalSavings, 0);
+  const rank = field("initialRank");
+  writeValue(cities.view, player, CityField.initialRank, rank);
+  writeValue(cities.view, player, CityField.rankClamped, Math.min(rank, MAX_RANK));
+  writeValue(cities.view, player, CityField.salary, SALARY_BY_RANK[Math.min(rank, MAX_RANK)]);
+  setPlayer("tutorialActiveA", 1);
+  setPlayer("tutorialActiveB", 1);
+  setPlayer("difficulty", difficulty);
+  chunks.tutorialFlags.fill(1);
+  chunks.menuFlags.fill(1);
+
+  const sections = Object.fromEntries(SAVED_CHUNK_TABLE.map(([name]) => [name, { name, data: chunks[name] }]));
+  return { format: "save", version: SAVE_FILE_VERSION, chunkCount: SAVED_CHUNK_TABLE.length, sections, crtRandom };
+}

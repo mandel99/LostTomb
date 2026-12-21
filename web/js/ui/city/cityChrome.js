@@ -16,6 +16,7 @@ const ImageGroup = Object.freeze({
   AdvisorButtons: 387,
   BuildCategories: 386,
   BuildButtons: 405,
+  CollapsedBuildButtons: 377,
 });
 
 /** Pictures of the Sidebar group, after its first image. */
@@ -96,6 +97,37 @@ const EXTRA_BUTTONS = Object.freeze([
   ["collapse", 128, 0, 33, 20, ImageGroup.SidebarButtons, 7],
   ["overlay", 8, -5, 117, 25, ImageGroup.OverlayButton, 0],
 ]);
+/** Expand button of the collapsed sidebar (initialCollapsedExpand): x, y, width, height, group, picture offset. */
+const COLLAPSED_EXPAND = Object.freeze({ x: 9, y: 0, width: 33, height: 20, offset: 10 });
+/** Build-category buttons of the collapsed sidebar (initialCollapsedBuild): y, height, picture offset; x 9 and width 27 are shared. */
+const COLLAPSED_BUILD_X = 9;
+const COLLAPSED_BUILD_WIDTH = 27;
+const COLLAPSED_BUILD = Object.freeze([
+  [21, 35, 0], [57, 34, 4], [92, 36, 8], [129, 33, 12], [163, 34, 16], [198, 34, 20],
+  [233, 32, 24], [266, 35, 28], [302, 34, 32], [338, 35, 36], [374, 31, 40], [406, 39, 44],
+]);
+/** Left edge of the collapsed sidebar at the 1024 layout (SidebarInitPositions). */
+const SIDEBAR_COLLAPSED_X = 958;
+/** Distance of the collapsed sidebar from the left edge of the open one (SidebarInitPositions: 958 less 838). */
+const COLLAPSED_LEFT = 120;
+/** Sidebar offsets of the slide, one per step (the pinned table sidebarSlideOffsets without its final zero). */
+const SLIDE_OFFSETS = Object.freeze([
+  1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, 16, 18, 21, 24, 27, 30, 33, 37, 41, 45, 49,
+  54, 59, 64, 70, 76, 83, 91, 99, 106, 113, 119, 125, 130, 135, 139, 143, 146,
+  149, 152, 154, 156, 158, 160, 162, 165, 0,
+]);
+/** The slide ends at this step (CitySidebarSlide). */
+const SLIDE_LAST_STEP = 47;
+/** Steps added per frame by the frame duration in milliseconds: up to 24, 60 and 96, else 4 (CitySidebarSlide). */
+const SLIDE_INCREMENTS = Object.freeze([[24, 1], [60, 2], [96, 3]]);
+const SLIDE_INCREMENT_SLOW = 4;
+/** The black fill over the minimap area while the sidebar slides: x, y, width (less the offset beyond the first 8) and height. */
+const SLIDE_FILL = Object.freeze({ x: 8, y: 59, width: 145, height: 111, leadingOffset: 8 });
+/** The collapsed buttons' hit rectangle starts this far above their picture (ImageMouse origin 24 against drawing at 30). */
+const HIT_SHIFT = 6;
+/** Interface effect 6 (audio\wavs\menu.wav) plays when the slide starts (CitySidebarCollapse). */
+const MENU_SOUND = "audio/wavs/menu.wav";
+
 /** Compass button left of the date (CityMenuButtonDraw; its x is the date's x less 47, its y is 0). */
 const COMPASS = Object.freeze({ x: 838, y: 0, width: 36, height: 21, offset: 0, action: "rotate" });
 /** Category whose picture the reference city shows at the start (native category 12, picture offset 2). */
@@ -155,7 +187,7 @@ export function yearText(texts, year) {
  * @param {number} year year, negative before the era
  * @returns {string} the year text
  */
-function topbarYear(texts, year) {
+export function topbarYear(texts, year) {
   return year < 0 ? `${-year}  ${texts.get(TopText.Era, 0)}` : `${texts.get(TopText.Era, 1)}  ${year}`;
 }
 
@@ -312,11 +344,13 @@ export async function buildCityChrome(root, context, map, city) {
   // Sidebar: picture, extension, buttons, caption, minimap and category picture.
   const tooltip = (entry) => texts.get(TOOLTIP_GROUP, entry);
   const frame = el("div", { class: "city-sidebar-frame" });
+  /** Starts or ends the sidebar slide; replaced below once the sidebar exists. */
+  let toggleSidebar = () => {};
   const parts = await Promise.all([
     sprite(context, ImageGroup.Sidebar, SidebarPicture.Expanded, 0, SIDEBAR_TOP),
     sprite(context, ImageGroup.Sidebar, SidebarPicture.Extension, 0, SIDEBAR_TOP + SIDEBAR_HEIGHT),
     ...EXTRA_BUTTONS.map(async ([action, x, y, w, h, group, offset], index) =>
-      place(await spriteButton(context, group, offset, tooltip(Tooltip.Extra + index), () => city.run(action), TipImage.Extra + index), x, SIDEBAR_TOP + y, w, h)),
+      place(await spriteButton(context, group, offset, tooltip(Tooltip.Extra + index), action === "collapse" ? () => toggleSidebar() : () => city.run(action), TipImage.Extra + index), x, SIDEBAR_TOP + y, w, h)),
     ...TOP_BUTTONS.map(async ([action, x, y, w, h, group, offset], index) =>
       place(await spriteButton(context, group, offset, tooltip(Tooltip.Top + index), () => city.run(action), TipImage.Top + index), x, SIDEBAR_TOP + y, w, h)),
     ...BUILD_BUTTONS.map(async ([x, y, w, h, offset, category], index) => {
@@ -363,12 +397,86 @@ export async function buildCityChrome(root, context, map, city) {
   const messageShadow = place(el("span", { class: "centred", "data-font": "Small", "data-colour": "0" }), MESSAGE_COUNT.x + MESSAGE_SHADOW.dx, MESSAGE_COUNT.y + MESSAGE_SHADOW.dy, MESSAGE_COUNT.width);
   const messageCount = place(el("span", { class: "centred", "data-font": "Small", "data-colour": "65535" }), MESSAGE_COUNT.x, MESSAGE_COUNT.y, MESSAGE_COUNT.width);
   const rightEdge = await sprite(context, ImageGroup.Sidebar, RIGHT_EDGE.offset, RIGHT_EDGE.x, RIGHT_EDGE.y);
-  frame.append(rightEdge, ...parts, caption, minimap, categoryPicture, messageShadow, messageCount);
+  rightEdge.classList.add("city-edge");
+  const slideFill = place(el("div", { class: "city-slide-fill", hidden: true }), SLIDE_FILL.x, SLIDE_FILL.y, SLIDE_FILL.width, SLIDE_FILL.height);
+  slideFill.style.background = "black";
+  const expanded = el("div", { class: "city-sidebar-expanded" }, ...parts, caption, minimap, categoryPicture, messageShadow, messageCount, slideFill);
+
+  // Collapsed sidebar (SidebarDrawBackground, SidebarDrawButtons): its picture, the extension under it and the expand and
+  // build buttons, positioned from the collapsed sidebar's left edge.
+  const collapsedParts = await Promise.all([
+    sprite(context, ImageGroup.Sidebar, SidebarPicture.Collapsed, 0, SIDEBAR_TOP),
+    sprite(context, ImageGroup.Sidebar, SidebarPicture.CollapsedExtension, 0, SIDEBAR_TOP + SIDEBAR_HEIGHT),
+    (async () => {
+      const node = await spriteButton(context, ImageGroup.SidebarButtons, COLLAPSED_EXPAND.offset, tooltip(Tooltip.Extra), () => toggleSidebar(), TipImage.Extra);
+      node.classList.add("hit-shifted");
+      return place(node, COLLAPSED_EXPAND.x, SIDEBAR_TOP + COLLAPSED_EXPAND.y - HIT_SHIFT, COLLAPSED_EXPAND.width, COLLAPSED_EXPAND.height);
+    })(),
+    ...COLLAPSED_BUILD.map(async ([y, h, offset], index) => {
+      const node = await spriteButton(context, ImageGroup.CollapsedBuildButtons, offset, tooltip(Tooltip.Build + index), () => city.run("buildMenu", BUILD_BUTTONS[index][5]), TipImage.Build + index);
+      node.classList.add("hit-shifted");
+      return place(node, COLLAPSED_BUILD_X, SIDEBAR_TOP + y - HIT_SHIFT, COLLAPSED_BUILD_WIDTH, h);
+    }),
+  ]);
+  const collapsedGroup = el("div", { class: "city-sidebar-collapsed", hidden: true }, ...collapsedParts);
+  frame.append(collapsedGroup, expanded, rightEdge);
   const sidebar = el("aside", { class: "city-sidebar" }, frame);
   frame.style.setProperty("--w", SIDEBAR_WIDTH);
 
   root.classList.add("city-screen");
   root.replaceChildren(map, topbar, sidebar, hintBar, pausedBanner);
+
+  // Open/collapse state and the slide between them (CitySidebarCollapse, CitySidebarSlide).
+  const collapsedWidth = LAYOUT_WIDTH - (SIDEBAR_COLLAPSED_X);
+  let collapsed = false;
+  let sliding = false;
+  /** Applies the settled layout: which sidebar shows and how much room the map leaves it. */
+  const settle = () => {
+    root.classList.toggle("sidebar-collapsed", collapsed);
+    root.classList.remove("sidebar-sliding");
+    root.style.setProperty("--sidebar-w", collapsed ? collapsedWidth : SIDEBAR_WIDTH);
+    root.style.setProperty("--map-sidebar", collapsed ? collapsedWidth : SIDEBAR_WIDTH);
+    expanded.hidden = collapsed;
+    collapsedGroup.hidden = !collapsed;
+    expanded.style.setProperty("--slide", 0);
+    slideFill.hidden = true;
+    minimap.style.visibility = "";
+    messageCount.hidden = messageShadow.hidden = false;
+  };
+  settle();
+  /** Steps per frame by the frame duration (CitySidebarSlide). */
+  const slideIncrement = (duration) => SLIDE_INCREMENTS.find(([limit]) => duration <= limit)?.[1] ?? SLIDE_INCREMENT_SLOW;
+  toggleSidebar = () => {
+    if (sliding) return;
+    sliding = true;
+    // The map takes the width without the sidebar at once (CityViewSetViewportWithoutSidebar).
+    root.style.setProperty("--map-sidebar", collapsedWidth);
+    root.style.setProperty("--sidebar-w", SIDEBAR_WIDTH);
+    root.classList.add("sidebar-sliding");
+    expanded.hidden = false;
+    collapsedGroup.hidden = false;
+    minimap.style.visibility = "hidden";
+    messageCount.hidden = messageShadow.hidden = true;
+    slideFill.hidden = false;
+    if (context.effects && context.settings?.soundEffectsEnabled !== 0) void context.effects.play(MENU_SOUND, (context.settings?.soundEffectsVolume ?? 100) / 100);
+    let step = 0;
+    let last = performance.now();
+    const tick = (now) => {
+      step += slideIncrement(now - last);
+      last = now;
+      if (step >= SLIDE_LAST_STEP) {
+        collapsed = !collapsed;
+        sliding = false;
+        settle();
+        return;
+      }
+      const offset = SLIDE_OFFSETS[collapsed ? SLIDE_LAST_STEP - step : step];
+      expanded.style.setProperty("--slide", offset);
+      slideFill.style.setProperty("--w", Math.min(offset, SLIDE_FILL.leadingOffset) - offset + SLIDE_FILL.width);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
 
   const commands = Object.fromEntries([...frame.querySelectorAll("[data-action]")].map((node) => [node.dataset.action, node]));
 

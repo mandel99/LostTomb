@@ -40,12 +40,18 @@ export function firstUnfinishedObelisk(state) {
 }
 
 /** Byte size and field offsets of one saved work spot (native MonumentSpotAnimation: five words, then mode, walker, action, reverse). */
-const SAVED_SPOT = Object.freeze({ size: 24, script: 0, sequence: 4, frame: 8, workRemaining: 12, mode: 16, walkerId: 18, walkerAction: 20, reverse: 21 });
+export const SAVED_SPOT = Object.freeze({ size: 24, script: 0, sequence: 4, frame: 8, workRemaining: 12, mode: 16, walkerId: 18, walkerAction: 20, reverse: 21 });
 /** Registry groups restored from the saved game, with their section names and spot counts. */
-const SAVED_SPOT_GROUPS = Object.freeze([
+export const SAVED_SPOT_GROUPS = Object.freeze([
   { section: "sphinxSpots", count: 22, spots: (registry) => registry.sphinx },
   { section: "smallObeliskSpots", count: 10, spots: (registry) => registry.obelisks.small },
   { section: "largeObeliskSpots", count: 18, spots: (registry) => registry.obelisks.large },
+  { section: "sunTempleSpots", count: 13, spots: (registry) => registry.sunTemple },
+  { section: "librarySpots", count: 27, spots: (registry) => registry.library },
+  { section: "caesareumSpots", count: 27, spots: (registry) => registry.caesareum },
+  { section: "lighthouseSpots", count: 15, spots: (registry) => registry.lighthouse },
+  { section: "abuSimbelSpots", count: 56, spots: (registry) => registry.abuSimbel },
+  { section: "royalTombSpots", count: 75, spots: (registry) => registry.royalTombBindings },
 ]);
 
 /**

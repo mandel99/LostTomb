@@ -26,6 +26,7 @@ import { monumentSpotStart } from "./monumentAnimation.js";
 import { createCrtRandom } from "./random.js";
 import { advanceRoyalTombPart, isRoyalTombType, TOMB_SPOT_COST, ROYAL_TOMB_PART_COUNTS } from "./royalTombProgress.js";
 import { royalTombPercent } from "./monumentCompletion.js";
+import { royalTombUpdateMap } from "./royalTombImages.js";
 import { METADATA_DELIVERED, METADATA_REQUIRED, metadataValue } from "./exportKeep.js";
 import { registerWalkerUpdate, routeTick, roamTick, WalkerDirection } from "./walkers.js";
 import { findRoadWithin } from "./walkerTypes/common.js";
@@ -230,10 +231,13 @@ export function tombGoodsComplete(state) {
  */
 export function royalTombAdvanceStage(state, buildingId) {
   const part = state.buildings[buildingId];
-  return advanceRoyalTombPart(state.buildings, buildingId, ROYAL_TOMB_PART_COUNTS[part.buildingType], {
+  const result = advanceRoyalTombPart(state.buildings, buildingId, ROYAL_TOMB_PART_COUNTS[part.buildingType], {
     victoryGoalsReached: () => (state.tombGoalsReached ?? tombGoodsComplete)(state),
     progressOf: (main) => royalTombPercent(state.buildings, main, royalTombSizeIndex(state.buildings[main].buildingType)),
   });
+  /* The native stage advance redraws every part it changed, the main part last when the tomb completed. */
+  for (const id of result.updated) royalTombUpdateMap(state, id);
+  return result;
 }
 
 /**

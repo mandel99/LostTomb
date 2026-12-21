@@ -154,7 +154,7 @@ export function createMessageQueue(hooks = {}) {
 /** Stored size of one CityMessageRecord (game/ui/CityMessageRecord.h). */
 export const MESSAGE_RECORD_SIZE = 48;
 /** Stored field layout of one CityMessageRecord, with the phrase ids after the flags. */
-const MessageRecordField = Object.freeze({
+export const MessageRecordField = Object.freeze({
   parameter1: { offset: 0, type: "u32" },
   parameter2: { offset: 4, type: "u32" },
   year: { offset: 8, type: "i16" },
@@ -164,8 +164,8 @@ const MessageRecordField = Object.freeze({
   month: { offset: 15, type: "u8" },
 });
 /** Stored position of the first phrase id; each phrase is an i16. */
-const MESSAGE_PHRASES_AT = 16;
-const PHRASE_BYTES = 2;
+export const MESSAGE_PHRASES_AT = 16;
+export const PHRASE_BYTES = 2;
 
 /**
  * Reads one stored value of a message record.

@@ -33,6 +33,20 @@ const TOP_INFO_WIDTH = 128;
 const DIALOG_WINDOWS = Object.freeze([
   ["advisors-window", TooltipWindow.Advisors], ["festival-window", TooltipWindow.Festival],
   ["building-info-window", TooltipWindow.BuildingInfo], ["messages-window", TooltipWindow.MessageList],
+  ["empire-window", TooltipWindow.WorldMap],
+]);
+/** Popups drawn inside a window that count as windows of their own for the hover rules (data-tip-popup values). */
+const POPUP_WINDOWS = Object.freeze({ laborPriority: TooltipWindow.LaborPriority });
+/** Text group of the resource names, whose entry names the resource of an empire trade hover (TextSelect 23). */
+const RESOURCE_TEXT_GROUP = 23;
+/** Luxury goods resource and the text entry its bought side shows (ActiveTooltipLive: 38). */
+const EMPIRE_LUXURY_GOODS = 19;
+const EMPIRE_LUXURY_BOUGHT_ENTRY = 38;
+/** Text entry of the luxury goods a city sells, by the city's name id (empireLuxuryGoodsText, the text field). */
+const EMPIRE_LUXURY_TEXT = Object.freeze([
+  38, 38, 40, 38, 38, 38, 38, 42, 38, 44, 38, 46, 48, 50, 46, 38, 38, 38, 44, 38, 38, 46, 38, 44, 42, 38, 48, 40, 38, 38,
+  38, 40, 38, 38, 38, 38, 46, 42, 38, 38, 38, 38, 38, 44, 46, 42, 52, 38, 52, 38, 46, 38, 52, 40, 46, 38, 38, 48, 40, 38,
+  38, 44, 38, 38, 40,
 ]);
 /** Trade advisor id, luxury goods resource, the trade statuses that list luxury kinds and the rows the list shows. */
 const ADVISOR_TRADE = 6;
@@ -74,6 +88,10 @@ export function installTooltips(context) {
     if (document.querySelector(MENU_SELECTOR)) return null;
     const dialog = target.closest("dialog");
     if (dialog) {
+      for (const popup of dialog.querySelectorAll("[data-tip-popup]")) {
+        const name = POPUP_WINDOWS[popup.dataset.tipPopup];
+        if (name) return { name, dialog };
+      }
       for (const [className, name] of DIALOG_WINDOWS) if (dialog.classList.contains(className)) return { name, dialog };
       return null;
     }
@@ -107,7 +125,7 @@ export function installTooltips(context) {
   const cityInput = (target, tile, mouseX, mouseY, scale) => {
     const base = {
       imageFocus: focusOf(target, "image"), menuFocus: focusOf(target, "menu"), topInfoFocus: topInfoFocus(mouseX, mouseY, scale),
-      navigationHover: focusOf(target, "navigation"), cityPanelMode: 0, scenarioMode: 0,
+      navigationHover: focusOf(target, "navigation"), cityPanelMode: target.closest(".city-screen.sidebar-collapsed") ? 1 : 0, scenarioMode: 0,
     };
     if (!city || !tile) return { ...base, tile: { id: 0 } };
     const raw = city.renderer.buildingIds?.[tile.offset] ?? 0;
@@ -153,14 +171,28 @@ export function installTooltips(context) {
     };
   };
 
+  /** Resource under the pointer in the empire window, as the last hover read it (EmpireTradeTooltipResource). */
+  let worldHit = null;
   /** Inputs of the hover rules for a dialog with image buttons and generic buttons marked by data attributes. */
   const dialogInput = (target, win, scale) => {
-    const rect = win.dialog.querySelector(".native-frame").getBoundingClientRect();
+    // The world map draws in screen coordinates, so its origin is the screen's, not the centred frame's.
+    const frameElement = win.name === TooltipWindow.WorldMap ? win.dialog.querySelector(".empire-screen") : win.dialog.querySelector(".native-frame");
+    const rect = frameElement.getBoundingClientRect();
     const state = city?.state ?? {};
+    const holder = target.closest("[data-tip-resource]");
+    worldHit = holder ? { resource: Number(holder.dataset.tipResource), bought: holder.dataset.tipBought === "1", nameId: Number(holder.dataset.tipNameId) } : null;
     return {
       imageFocus: focusOf(target, "image"), focus: focusOf(target, "focus"), arrowFocus: focusOf(target, "arrow"),
       festivalCounts: state.godConfig?.godStatus ?? [], origin: { x: rect.left / scale, y: rect.top / scale },
+      worldResource: () => worldHit?.resource ?? 0,
     };
+  };
+
+  /** Text of the resource hover of the empire window: the resource's name, or the luxury goods kind the city sells. */
+  const worldResourceText = () => {
+    const { resource, bought, nameId } = worldHit;
+    const entry = resource === EMPIRE_LUXURY_GOODS ? (bought ? EMPIRE_LUXURY_BOUGHT_ENTRY : EMPIRE_LUXURY_TEXT[nameId] ?? 0) : resource;
+    return context.texts.get(RESOURCE_TEXT_GROUP, entry);
   };
 
   /** Runs one frame: finds the tooltip for the pointer and shows or hides the panel. */
@@ -199,7 +231,7 @@ export function installTooltips(context) {
     } else if (result?.textId) {
       spec = result.kind === TooltipKind.Senate
         ? { kind: TooltipKind.Senate, values: senateValues() }
-        : { kind: TooltipKind.Text, text: context.texts.get(TOOLTIP_TEXT_GROUP, result.textId) };
+        : { kind: TooltipKind.Text, text: win.name === TooltipWindow.WorldMap && worldHit ? worldResourceText() : context.texts.get(TOOLTIP_TEXT_GROUP, result.textId) };
     }
     if (win.name === TooltipWindow.City && tile && city) {
       const overlay = overlayTooltip(mode, tile);

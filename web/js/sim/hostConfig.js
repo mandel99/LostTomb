@@ -83,18 +83,18 @@ const FOOD_RESOURCES = Object.freeze(
 const DEBT_INTEREST_RATE_OFFSET = 1284;
 
 /** Stride of one BuildingStorageRecord (StorageQueries.h static assert). */
-const STORAGE_RECORD_SIZE = 196;
+export const STORAGE_RECORD_SIZE = 196;
 /** Storage table entries kept (BuildingStorageCount). */
-const STORAGE_CAPACITY = 200;
+export const STORAGE_CAPACITY = 200;
 /** Byte offsets inside one storage record. */
-const STORAGE_BUILDING_ID_OFFSET = 4;
-const STORAGE_IN_USE_OFFSET = 8;
-const STORAGE_EMPTY_ALL_OFFSET = 9;
-const STORAGE_RESOURCE_STATE_OFFSET = 10;
-const STORAGE_ACCEPT_AMOUNT_OFFSET = 52;
-const STORAGE_GET_AMOUNT_OFFSET = 124;
+export const STORAGE_BUILDING_ID_OFFSET = 4;
+export const STORAGE_IN_USE_OFFSET = 8;
+export const STORAGE_EMPTY_ALL_OFFSET = 9;
+export const STORAGE_RESOURCE_STATE_OFFSET = 10;
+export const STORAGE_ACCEPT_AMOUNT_OFFSET = 52;
+export const STORAGE_GET_AMOUNT_OFFSET = 124;
 /** Resource slots of one storage record. */
-const STORAGE_RESOURCE_COUNT = 36;
+export const STORAGE_RESOURCE_COUNT = 36;
 
 /** Field indexes of the building model row (BuildingModelRecord): laborers. */
 const BUILDING_MODEL_LABORERS = 5;
@@ -118,6 +118,12 @@ const HUT_SHARE_HIGH = 56;
 const HUT_SHARE_MIDDLE = 40;
 const HUT_SHARE_LOW = 26;
 const HUT_SHARE_MINIMUM = 10;
+
+/** Saved single-value chunks that the port keeps as same-named flat state fields (written back by sim/saveGameWriter.js). */
+const SAVED_COUNTER_CHUNKS = Object.freeze([
+  "locustCountdown", "hailstormCountdown", "frogsCountdown", "pyramidSpeedupCountdown",
+  "sweepTotal", "sweepCountdown", "soldiersAvailable", "mummyLimit", "highestBuildingEver",
+]);
 
 /**
  * Reads one little-endian int32 of a section, or 0 when the section or the bytes are missing.
@@ -146,7 +152,7 @@ function sectionByte(section) {
  * @returns {{id:number, buildingId:number, inUse:number, emptyAll:number, resourceState:number[], acceptAmount:number[],
  *   getAmount:number[]}[]} one record per storage id
  */
-function decodeStorages(section) {
+export function decodeStorages(section) {
   if (!section) return [];
   const view = new DataView(section.data.buffer, section.data.byteOffset, section.data.byteLength);
   const count = Math.min(STORAGE_CAPACITY, Math.floor(view.byteLength / STORAGE_RECORD_SIZE));
@@ -448,6 +454,9 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   state.tutorialFlags = Array.from(sections.tutorialFlags?.data ?? []);
   state.scenarioMode = isCustomScenario;
   state.highestBuildingId = sectionInt32(sections.highestBuilding);
+  // Saved counters of the disasters, the sweep, the hurry order and the soldier/mummy limits, read back like the native load.
+  for (const name of SAVED_COUNTER_CHUNKS) if (sections[name]) state[name] = sectionInt32(sections[name]);
+  if (sections.invasionSequence) state.invasionCounter = new DataView(sections.invasionSequence.data.buffer, sections.invasionSequence.data.byteOffset).getInt16(0, true);
   if (sections.nextBuildingSerial) state.allocation = { nextSerial: sectionInt32(sections.nextBuildingSerial) };
   state.houseTaxMultipliers = buildingModel.houses.map((row) => row.fields[HOUSE_MODEL_TAX_MULTIPLIER] ?? 0);
   state.scenario = {

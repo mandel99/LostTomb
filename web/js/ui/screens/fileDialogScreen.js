@@ -47,6 +47,19 @@ function baseName(name) {
   return name.trim().replace(/\.sav$/i, "");
 }
 
+/** Characters a Windows file name cannot hold; a name with one would reach another folder or no file at all. */
+const INVALID_NAME_CHARACTERS = /[<>:"/\\|?*\u0000-\u001f]/;
+
+/**
+ * Tells whether a typed name is one plain file name of the family folder: no path parts, no reserved characters, and
+ * no dot or space at its end. The typed name is the only file the dialog may write or delete.
+ * @param {string} name typed name without the extension
+ * @returns {boolean} true when the name stays inside the family folder
+ */
+function isPlainFileName(name) {
+  return !INVALID_NAME_CHARACTERS.test(name) && !/[. ]$/.test(name);
+}
+
 /** A text at a drawing position in a font. */
 function textAt(text, x, y, font = "Black") {
   return place(el("span", { "data-font": font }, text), x, y - TEXT_DROP);
@@ -95,6 +108,7 @@ export const fileDialogScreen = {
     const confirm = async () => {
       const name = baseName(input.value);
       if (!name) return;
+      if (!isPlainFileName(name)) return mode === "save" ? undefined : showMissing();
       const path = `${familyFolder(playerName)}/${name}${SAVE_EXTENSION}`;
       const exists = await gameFolder.has(path);
       if (mode !== "save" && !exists) return showMissing();

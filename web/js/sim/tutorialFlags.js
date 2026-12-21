@@ -57,7 +57,34 @@ export function tutorialIsDue(state, flag) {
 export function setTutorialFlag(state, flag) {
   if (!Array.isArray(state.tutorialFlags)) state.tutorialFlags = [];
   state.tutorialFlags[flag] = 1;
+  updateMenuFlags(state);
   if (state.cityMessages) publish(state, TUTORIAL_MESSAGES[flag], { forcePopup: true });
+}
+
+/** Last mission with tutorial rules and the number of menu flags (TutorialLastMission, TutorialMenuFlagCount). */
+const TUTORIAL_LAST_MISSION = 10;
+export const TUTORIAL_MENU_FLAG_COUNT = 15;
+/** Menu flag indices each rule controls while its mission is current (the item lists of the native tutorial rules). */
+const TUTORIAL_MENU_ITEMS = Object.freeze({
+  1: [7, 0], 4: [11], 5: [10], 6: [8], 7: [1], 8: [4], 10: [12, 13], 11: [9], 12: [6], 13: [14], 19: [5], 20: [2, 3],
+});
+
+/**
+ * Updates the menu flags after a tutorial flag changed (TutorialMissionMenuFlags): every flag is on after the tutorial missions or in a
+ * custom scenario; otherwise the items of each rule of the current mission follow that rule's flag.
+ * @param {Object} state city state with missionId, scenarioMode, tutorialFlags and menuFlags
+ * @returns {void}
+ */
+export function updateMenuFlags(state) {
+  const flags = state.menuFlags ??= new Array(TUTORIAL_MENU_FLAG_COUNT).fill(0);
+  if ((state.missionId ?? 0) > TUTORIAL_LAST_MISSION || state.scenarioMode) {
+    flags.fill(1, 0, TUTORIAL_MENU_FLAG_COUNT);
+    return;
+  }
+  for (const [rule, items] of Object.entries(TUTORIAL_MENU_ITEMS)) {
+    if (TUTORIAL_RULES[rule]?.missionThreshold !== state.missionId) continue;
+    for (const item of items) flags[item] = state.tutorialFlags[rule] ? 1 : 0;
+  }
 }
 
 /**

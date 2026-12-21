@@ -8,6 +8,7 @@ import { TerrainFlag } from "./cityRenderer.js";
 import { locateTagImage } from "../core/startup.js";
 import { cornerCell, viewBounds, terrainOnMap } from "./cameraBounds.js";
 import { MINIMAP_TYPE_IMAGES } from "./minimapData.js";
+import { minimapOverlayLevel, overlayPictureOffset } from "./minimapMetrics.js";
 import { buildingTypeOverlayTileIndex, OVERLAYS } from "./overlays.js";
 import { LandKind, minimapWalkerLandKind, minimapWalkerOtherKind, minimapWalkerShipKind } from "./minimapWalkers.js";
 
@@ -126,7 +127,7 @@ const CellGroup = Object.freeze({
   black: { tag: 421, count: 1 },
   dune: { tag: 480, count: 4 },
   special: { tag: 492, count: 70 },
-  overlay: { tag: 418, count: 6 },
+  overlay: { tag: 418, count: 61 },
 });
 
 /** Terrain bits the cell picture choice (TerrainImage in Minimap.c) tests, as numbers named by TerrainFlags.h. */
@@ -143,6 +144,9 @@ const FOOTPRINT_MASK = 15;
 const WATER_LIFT = 90;
 /** Building types drawn with the road picture when they stand on a road (Booth, Bandstand, Pavilion, FestivalSquare). */
 const ROAD_VENUES = new Set([30, 31, 33, 209]);
+/** Ruin tint word of a building under a ruin timer (native MinimapDrawBuilding tint, a 5-6-5 mask) and the plain draw type that applies it. */
+const RUIN_TINT = 63587;
+const PLAIN_DRAW_TYPE = 0;
 /** Offset of the city defenses wall picture inside the overlay group (MinimapDraw). */
 const OVERLAY_WALL = 5;
 /** Terrain bits of brick and stone walls (TerrainMaskAnyWall). */
@@ -162,6 +166,22 @@ const BIG_FOOTPRINT = Object.freeze([[3, -5], [3, 1], [0, -2], [6, -2]]);
 function expandPairGreen(green) {
   const six = (green >> 3) << 1;
   return (six << 2) | (six >> 4);
+}
+
+/**
+ * ANDs a 5-6-5 mask over one pixel of the buffer (native mask blit): the channels are cut to 5, 6 and 5 bits, masked and widened.
+ * @param {Uint8ClampedArray} data pixel buffer
+ * @param {number} at index of the pixel's red byte
+ * @param {number} mask 5-6-5 mask word
+ * @returns {void}
+ */
+function maskPixel(data, at, mask) {
+  const red = (data[at] >> 3) & ((mask >> 11) & 31);
+  const green = (data[at + 1] >> 2) & ((mask >> 5) & 63);
+  const blue = (data[at + 2] >> 3) & (mask & 31);
+  data[at] = (red << 3) | (red >> 2);
+  data[at + 1] = (green << 2) | (green >> 4);
+  data[at + 2] = (blue << 3) | (blue >> 2);
 }
 
 /** Draws and handles clicks for the minimap of a CityRenderer. */
@@ -190,6 +210,8 @@ export class Minimap {
     canvas.addEventListener("click", this.#onClick);
     /** Pictures of the cell groups, set by `attach` (null: the stand-in colours are drawn). */
     this.pictures = null;
+    /** SG3 draw type of each loaded picture, by group name (the ruin tint masks only plain pictures). */
+    this.drawTypes = null;
     /** Buildings of the city by id, set by `attach`. */
     this.buildings = null;
     /**
@@ -211,15 +233,21 @@ export class Minimap {
   async attach(context, buildings, onReady) {
     this.buildings = buildings;
     const pictures = {};
+    const drawTypes = {};
     for (const [name, { tag, count }] of Object.entries(CellGroup)) {
       const first = locateTagImage(context.imageTags, tag);
       pictures[name] = first
         ? await Promise.all(Array.from({ length: count }, (_, offset) => context.sprites.decode(first.library, first.imageIndex + offset).catch(() => null)))
         : [];
+      const library = first ? await context.sprites.library(first.library) : null;
+      drawTypes[name] = Array.from({ length: count }, (_, offset) => library?.images[first.imageIndex + offset]?.type ?? -1);
     }
     const garden = locateTagImage(context.imageTags, CellGroup.garden.tag, -1);
     pictures.waterLift = [garden ? await context.sprites.decode(garden.library, garden.imageIndex).catch(() => null) : null];
+    const gardenLibrary = garden ? await context.sprites.library(garden.library) : null;
+    drawTypes.waterLift = [gardenLibrary?.images[garden.imageIndex]?.type ?? -1];
     this.pictures = pictures;
+    this.drawTypes = drawTypes;
     onReady?.();
   }
 
@@ -400,7 +428,7 @@ export class Minimap {
         const building = renderer.buildingIds ? renderer.buildingIds[tile] : 0;
         if ((flags & Cell.building) && building !== 0) {
           if (!renderer.edges || (renderer.edges[tile] & EDGE_DRAW_BUILDING) === 0) continue;
-          if (this.#paintBuilding(image, building, tile, x, row)) continue;
+          if (this.#paintBuilding(image, building, tile, x, row, overlay)) continue;
           this.#blit(image, this.pictures.special[(flags & Cell.monumentSite) ? Special.monument : Special.wall], x, row, true);
           continue;
         }
@@ -479,28 +507,41 @@ export class Minimap {
    * @param {number} tile map index of the tile
    * @param {number} x pixel column of the cell
    * @param {number} y pixel row of the cell
+   * @param {number} [overlay] current overlay; an overlay whose metric is not ported (minimapMetrics.js) draws the plain picture
    * @returns {boolean} false when the building type has no picture
    */
-  #paintBuilding(image, id, tile, x, y) {
+  #paintBuilding(image, id, tile, x, y, overlay = OVERLAYS.None) {
     const record = this.buildings?.[id];
     if (!record) return false;
     const p = this.pictures;
-    let base = { group: p.house, offset: 0 };
-    if (record.houseSize === 0) {
-      if (record.buildingType === WATER_LIFT) base = { group: p.waterLift, offset: 0 };
-      else {
-        const kind = buildingTypeOverlayTileIndex(MINIMAP_TYPE_IMAGES, record.buildingType, MINIMAP_TYPE_IMAGES.length);
-        if (kind < 0) return false;
-        base = { group: p.special, offset: kind * 5 };
+    let base = { name: "house", offset: 0 };
+    let tint = 0;
+    const level = overlay === OVERLAYS.None || overlay === OVERLAYS.HideCliffs ? null
+      : minimapOverlayLevel(overlay, record, { edge: this.renderer.edges?.[tile] ?? 0, orientation: this.renderer.orientation ?? 0, terrain: this.renderer.terrain?.[tile] ?? 0 });
+    if (level !== null) {
+      base = { name: "overlay", offset: overlayPictureOffset(level) };
+    } else {
+      if (record.houseSize === 0) {
+        if (record.buildingType === WATER_LIFT) base = { name: "waterLift", offset: 0 };
+        else {
+          const kind = buildingTypeOverlayTileIndex(MINIMAP_TYPE_IMAGES, record.buildingType, MINIMAP_TYPE_IMAGES.length);
+          if (kind < 0) return false;
+          base = { name: "special", offset: kind * 5 };
+        }
       }
+      // A building under a ruin timer is masked with the ruin tint (MinimapDrawBuilding sets the tint word).
+      tint = (record.ruinTimer ?? 0) !== 0 ? RUIN_TINT : 0;
     }
     // Venues standing on a road use the road building picture (MinimapDrawBuilding).
-    if (ROAD_VENUES.has(record.buildingType) && ((this.renderer.terrain?.[tile] ?? 0) & Cell.road) !== 0) base = { group: p.building, offset: 0 };
+    if (ROAD_VENUES.has(record.buildingType) && ((this.renderer.terrain?.[tile] ?? 0) & Cell.road) !== 0) base = { name: "building", offset: 0 };
     const footprint = (this.renderer.footprints?.[tile] ?? 0) & FOOTPRINT_MASK;
-    const at = (offset) => base.group[base.offset + offset];
-    if (footprint === 0) this.#blit(image, at(0), x, y, true);
-    else if (footprint <= MAX_SINGLE_FOOTPRINT) this.#blit(image, at(footprint), x, y - footprint);
-    else if (footprint === FOUR_PICTURE_FOOTPRINT) for (const [dx, dy] of BIG_FOOTPRINT) this.#blit(image, at(2), x + dx, y + dy);
+    const sprite = (offset, dx, dy) => {
+      const picture = p[base.name][base.offset + offset];
+      this.#blit(image, picture, x + dx, y + dy, false, this.drawTypes?.[base.name]?.[base.offset + offset] === PLAIN_DRAW_TYPE ? tint : 0);
+    };
+    if (footprint === 0) this.#blit(image, p[base.name][base.offset], x, y, true);
+    else if (footprint <= MAX_SINGLE_FOOTPRINT) sprite(footprint, 0, -footprint);
+    else if (footprint === FOUR_PICTURE_FOOTPRINT) for (const [dx, dy] of BIG_FOOTPRINT) sprite(2, dx, dy);
     return true;
   }
 
@@ -511,9 +552,10 @@ export class Minimap {
    * @param {number} x left pixel
    * @param {number} y top pixel
    * @param {boolean} raw true for the pixel-pair copy of the native minimap (the green channel is the 5-bit value shifted into 6 bits)
+   * @param {number} [tint] 5-6-5 mask ANDed over each drawn pixel (the native mask blit of a plain picture), 0 for none
    * @returns {void}
    */
-  #blit(image, picture, x, y, raw = false) {
+  #blit(image, picture, x, y, raw = false, tint = 0) {
     if (!picture) return;
     const width = this.canvas.width;
     const height = this.canvas.height;
@@ -529,6 +571,7 @@ export class Minimap {
         image.data[target + 1] = raw ? expandPairGreen(picture.data[source + 1]) : picture.data[source + 1];
         image.data[target + 2] = picture.data[source + 2];
         image.data[target + 3] = 255;
+        if (tint !== 0) maskPixel(image.data, target, tint);
       }
     }
   }

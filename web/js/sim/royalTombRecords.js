@@ -5,13 +5,14 @@
  * stage advance opens (royalTombStage in royalTombProgress.js). Parts are placed as the native constructors do: the chamber
  * kinds, neighbour offsets and stage work come from royalTombPartData.js (the stored defaults of the native tomb constructors),
  * the footprints from the part tables of monumentPlacement.js. The first part starts at the first stage and takes workers.
- * Not stored: the view, the closed image (a random ground variant per part) and the completed image of the native parts.
+ * The view, the completed-image flag and the closed image come from royalTombImageData.js (the constructor defaults).
  */
 import { BuildingState } from "./cityState.js";
 import { ROYAL_TOMB_PART_COUNTS, RoyalTombStage, TOMB_CHAMBER_GROUND } from "./royalTombProgress.js";
 import { mapTileGridIndex, mapTileOfGrid } from "../render/cityGeometry.js";
 import { BuildingType } from "./buildMenu.js";
 import { ROYAL_TOMB_PART_DATA } from "./royalTombPartData.js";
+import { ROYAL_TOMB_IMAGE_DATA } from "./royalTombImageData.js";
 
 /** Part table name of each royal tomb type (royalTombPartData.js). */
 const TOMB_NAME = Object.freeze({
@@ -23,6 +24,9 @@ const TOMB_NAME = Object.freeze({
 /** Neighbour offsets and remaining-work counts stored per part (native six neighbours and three stages). */
 const NEIGHBOURS_PER_PART = 6;
 const STAGES_PER_PART = 3;
+
+/** Character code of the digit zero, the base of the image digit strings. */
+const DIGIT_ZERO = 48;
 
 /** Neighbour offset of a part that opens no neighbour (native offsets are -1 when unused). */
 const NO_NEIGHBOUR = -1;
@@ -58,6 +62,7 @@ export function royalTombRecordIds(state, rootId, partCount) {
  */
 export function writeRoyalTombRecords(state, buildingType, ids, parts, player) {
   const data = ROYAL_TOMB_PART_DATA[TOMB_NAME[buildingType]];
+  const images = ROYAL_TOMB_IMAGE_DATA[TOMB_NAME[buildingType]];
   ids.forEach((id, k) => {
     const record = state.buildings[id];
     const part = parts[k];
@@ -81,6 +86,9 @@ export function writeRoyalTombRecords(state, buildingType, ids, parts, player) {
       monumentStage: 0,
       monumentWorkerId: 0,
       royalTombStock: 0,
+      royalTombView: images ? images.views.charCodeAt(k) - DIGIT_ZERO : 0,
+      royalTombCompletedImage: images ? images.completed.charCodeAt(k) - DIGIT_ZERO : 0,
+      royalTombClosedImage: images ? images.closed.charCodeAt(k) - DIGIT_ZERO : 0,
       royalTombNeighbourOffsets: part.neighbours ?? (data
         ? Array.from(data.neighbours.slice(k * NEIGHBOURS_PER_PART, (k + 1) * NEIGHBOURS_PER_PART))
         : Array(RoyalTombStage.neighbours).fill(NO_NEIGHBOUR)),

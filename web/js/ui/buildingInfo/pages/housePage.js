@@ -8,6 +8,7 @@ import {
   BLOCK, WIDTH_BLOCKS, ImageTag, InfoIcon, amountText, frameTitle, rightClickHint, hasRoad, innerPanel,
   sprite, text, gameText, multiline, resourceImage,
 } from "../buildingInfoPage.js";
+import { penLine } from "../../advisors/advisorPage.js";
 import { BuildingType, ResourceId } from "../../../sim/buildMenu.js";
 import { BuildingState } from "../../../sim/cityState.js";
 import { houseEvolveText } from "../../../sim/houseEvolve.js";
@@ -28,6 +29,9 @@ const FIRST_HOUSE_TYPE = 10;
 /** Row tops of the house lines (y of Emit calls in HouseDraw). */
 const INNER_Y = 148;
 const INNER_BLOCKS = 10;
+/** Left of the population line and its drop below the population row. */
+const POPULATION_X = 50;
+const POPULATION_LINE_DROP = 14;
 const POPULATION_Y = 154;
 const TAX_Y = 194;
 const CRIME_Y = 214;
@@ -86,6 +90,23 @@ export async function vacantLotPage(context, view) {
 }
 
 /**
+ * Population line (InfoDrawHousePopulation): the occupants with their label, then the people too many, or the room
+ * left, each as a drawn run after the pen of the run before. The numbers carry a blank prefix glyph and a space suffix.
+ * @param {object} context game context with texts and fonts
+ * @param {{housePopulationRoom?: number}} building building record fields
+ * @param {number} population occupants
+ * @returns {Promise<object[]>} the text nodes
+ */
+async function populationLine(context, building, population) {
+  const room = building.housePopulationRoom ?? 0;
+  const label = (entry) => ({ text: gameText(context, HouseText.Group, entry) });
+  const runs = [{ number: population }, label(HouseText.Occupants)];
+  if (room < 0) runs.push({ number: -room }, label(HouseText.TooMany));
+  else if (room > 0) runs.push(label(HouseText.Room), { number: room });
+  return penLine(context, POPULATION_X, POPULATION_Y + POPULATION_LINE_DROP, runs, "Green");
+}
+
+/**
  * House page with population, taxes, crime and food.
  * @param {object} context game context
  * @param {object} view window view: building (BuildingField values), type, heightBlocks, info (crime thresholds)
@@ -99,7 +120,7 @@ export async function housePage(context, view) {
     ...frameTitle(context, heightBlocks, HOUSE_NAME_GROUP, type - FIRST_HOUSE_TYPE),
     innerPanel(16, INNER_Y, WIDTH_BLOCKS - 2, INNER_BLOCKS),
     await sprite(context, ImageTag.ContextIcons, InfoIcon.Population, 34, POPULATION_Y + 4),
-    text(50, POPULATION_Y + 14, [population, " ", gameText(context, HouseText.Group, HouseText.Occupants)]),
+    ...await populationLine(context, building, population),
     text(TEXT_X, TAX_Y, [taxLine(context, building)]),
     text(TEXT_X, CRIME_Y, [gameText(context, HouseText.Group,
       crimeEntry(building.houseSentiment ?? 0, view.info?.crimeThresholds ?? CRIME_THRESHOLDS))]),

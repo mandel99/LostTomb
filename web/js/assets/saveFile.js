@@ -7,6 +7,7 @@
 import { explode } from "./pkExplode.js";
 import { BinaryReader, decodeCString } from "./binaryReader.js";
 import { implode } from "./pkImplode.js";
+import { SAVED_CHUNK_TABLE } from "./savedChunkTable.js";
 
 /** Chunk codec values from the C ChunkDescriptor: plain bytes or a compressed chunk with a 4-byte prefix. */
 const ChunkCodec = Object.freeze({ Plain: 0, Compressed: 1 });
@@ -24,7 +25,7 @@ const GRID_SIDE = 228;
 const MAP_MAGIC = "MAPS";
 
 /** Saved-game chunk names in file order (from the C SavedChunk enum). */
-const SAVED_CHUNK_NAMES = Object.freeze([
+export const SAVED_CHUNK_NAMES = Object.freeze([
   "missionId", "campaign", "previousCampaignLink", "campaignLink", "fileVersion", "schemaPresent",
   "schema", "images", "edges", "buildingIds", "terrain", "canalWater",
   "walkerIds", "footprints", "buildingDamage", "random", "desirability", "elevation",
@@ -162,8 +163,30 @@ function readChunkStream(buffer, layout) {
   return { sections, chunkCount, schemaRecords, consumedBytes: reader.pos, trailingBytes: reader.remaining };
 }
 
+/**
+ * Widens a chunk stored with an older record size to the current record size, as ChunkReadMigrate does when the stored
+ * descriptor differs from the current one: every record keeps its stored bytes and gets zeros after them, missing records are
+ * zero. The stored section stays in `original` so a writer that wants the file's own bytes can still reach them.
+ * @param {Object} section section read from the stream
+ * @param {readonly [string, number, number, number, number]|undefined} row current chunk table row of the section
+ * @returns {Object} the widened section, or the same section when its shape is current or is not widened by the native loader
+ */
+export function widenSection(section, row) {
+  if (!row || (section.elementSize === row[2] && section.elementCount === row[3])) return section;
+  if (section.codec !== row[1] || section.elementSize > row[2]) return section;
+  const widened = new Uint8Array(row[2] * row[3]);
+  const records = Math.min(row[3], section.elementCount);
+  for (let record = 0; record < records; record += 1) {
+    widened.set(section.data.subarray(record * section.elementSize, (record + 1) * section.elementSize), record * row[2]);
+  }
+  return { ...section, original: section, data: widened, elementSize: row[2], elementCount: row[3] };
+}
+
 /** Builds the named section map and header fields from a chunk stream. */
 function toScenario(stream, layout) {
+  if (layout.format === "save") {
+    stream.sections = stream.sections.map((section) => widenSection(section, SAVED_CHUNK_TABLE[section.index]));
+  }
   const byName = {};
   for (const section of stream.sections) byName[section.name] = section;
   return {
@@ -248,6 +271,7 @@ const META = Object.freeze({
   ratingMilestoneYears: 960,
   milestoneSlots: 3,
   climate: 984,
+  monumentEra: 996,
   openPlay: 997,
   allowedBuildings: 1032,
   allowedBuildingSlots: 100,
@@ -266,9 +290,9 @@ const EVENT = Object.freeze({
   id: 0, type: 2, onCompleted: 36, onRefusal: 38, flags: 40, onTooLate: 82, onDefeat: 84, subtype: 96, chainMarked: 110,
 });
 /** Event count field at the start of the events section, then the records. */
-const EVENT_COUNT_BYTES = 4;
+export const EVENT_COUNT_BYTES = 4;
 /** Maximum events in a scenario. */
-const EVENT_CAPACITY = 150;
+export const EVENT_CAPACITY = 150;
 /** Event types and flags used by the invasion and rating rules. */
 const EVENT_TYPE = Object.freeze({ request: 1, invasion: 2, giftFromPharaoh: 23 });
 const EVENT_FLAG = Object.freeze({ chainOnly: 1, byFavour: 16 });
@@ -349,7 +373,7 @@ function countRequestEvents(events) {
 }
 
 /** Named field layout of one full ScenarioEvent record (C ScenarioEvent; 124 bytes). */
-const EVENT_RECORD = Object.freeze({
+export const EVENT_RECORD = Object.freeze({
   id: { offset: 0, type: "i16" },
   type: { offset: 2, type: "u8" },
   month: { offset: 3, type: "u8" },
@@ -396,7 +420,7 @@ const EVENT_RECORD = Object.freeze({
   chainMarked: { offset: 110, type: "u8" },
 });
 /** Byte size of one ScenarioEvent record. */
-const EVENT_RECORD_SIZE = 124;
+export const EVENT_RECORD_SIZE = 124;
 
 /**
  * Decodes one named field of a ScenarioEvent record.
@@ -510,6 +534,8 @@ export function scenarioInfo(parsed) {
     deadline: { enabled: i32(META.deadlineMode) !== 0, years: i32(META.deadlineYears) },
     survival: { enabled: i32(META.survivalMode) !== 0, years: i32(META.survivalYears) },
     requirements: Array.from({ length: META.requirementSlots }, (_, i) => i16(META.goalDefinitionIds + i * 2)),
+    /* Monument era byte (native monumentEra, the animation set): selects the monument sprite libraries of the scene. */
+    monumentEra: u8(META.monumentEra),
     winCriteria: {
       ratingGoals,
       population,
@@ -598,7 +624,8 @@ function concatBytes(parts) {
 }
 
 /** Returns the stored form of one section: raw bytes, a zero prefix, or a prefix and recompressed payload. */
-function serializeSection(section) {
+function serializeSection(parsedSection) {
+  const section = parsedSection.original ?? parsedSection;
   if (section.codec === ChunkCodec.Plain) return section.data;
   if (section.prefix === ZERO_PREFIX) return u32Bytes(ZERO_PREFIX);
   if (section.prefix === UNCOMPRESSED_PREFIX) return concatBytes([u32Bytes(UNCOMPRESSED_PREFIX), section.data]);
@@ -607,8 +634,9 @@ function serializeSection(section) {
 }
 
 /**
- * Rebuilds a saved game (.sav) from the sections of a parsed save. Parsing the result gives the same
- * decoded sections; compressed payloads may differ from the original bytes.
+ * Rebuilds a saved game (.sav) from the sections of a parsed save, unchanged (the live game is not read). Parsing the
+ * result gives the same decoded sections; compressed payloads may differ from the original bytes. The game itself saves
+ * through serializeLiveSaveGame (sim/saveGameWriter.js).
  */
 export function serializeSaveGame(parsed) {
   return concatBytes(parsed.sectionList.map(serializeSection)).buffer;

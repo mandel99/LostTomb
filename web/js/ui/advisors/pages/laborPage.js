@@ -48,6 +48,9 @@ const CLEAR_WIDTH = 280;
 const CLEAR_HEIGHT = 25;
 const CLEAR_TEXT_TOP = 263;
 const HINT_TOP = 296;
+/** Generic button focus of the popup: the clear bar is 1, the enabled ranks follow from 2 (LaborPriorityPopupDrawFocus). */
+const CLEAR_FOCUS = 1;
+const RANK_FOCUS_FIRST = 2;
 /** Text entries of the priority popup (TEXTS group) and of the hint (group 13). */
 const PopupEntry = Object.freeze({ Title: 25, Clear: 26, FirstRank: 27 });
 const HINT_GROUP = 13;
@@ -140,10 +143,12 @@ async function runtimePicture(context, id) {
  * @param {number} height height in pixels
  * @param {string} label accessible name
  * @param {Function} onclick handler run on click
+ * @param {number} [focus] generic button focus the hover tooltip rules read (data-tip-focus), 0 for none
  * @returns {HTMLElement} the button placed over the box
  */
-function clickTarget(x, y, width, height, label, onclick) {
+function clickTarget(x, y, width, height, label, onclick, focus = 0) {
   const node = el("button", { type: "button", "aria-label": label, onclick });
+  if (focus) node.dataset.tipFocus = String(focus);
   node.style.cssText = CLICK_STYLE;
   return place(node, x, y, width, height);
 }
@@ -174,6 +179,8 @@ async function priorityPopup(context, data) {
   const t = (entry) => gameText(context, TEXTS, entry);
   const { limit } = data.laborPopup;
   const frame = panel(POPUP_LEFT, POPUP_TOP, POPUP_WIDTH / 16, POPUP_HEIGHT / 16);
+  // The popup is its own native window for the hover tooltips (WindowLaborPriority).
+  frame.dataset.tipPopup = "laborPriority";
   frame.addEventListener("contextmenu", (event) => {
     event.preventDefault();
     data.laborActions?.closePriority();
@@ -186,12 +193,12 @@ async function priorityPopup(context, data) {
     nodes.push(centred(x, RANK_LABEL_TOP, RANK_SIZE, t(PopupEntry.FirstRank + rank), "Title"));
     if (!enabled) nodes.push(place(el("div", { style: COVER_STYLE }), x + 1, RANK_TOP + 1, RANK_SIZE - 2, RANK_SIZE - 2));
     if (enabled) nodes.push(clickTarget(x, RANK_TOP, RANK_SIZE, RANK_SIZE, `Priority ${rank + 1}`,
-      () => data.laborActions?.setPriority(rank + 1)));
+      () => data.laborActions?.setPriority(rank + 1), RANK_FOCUS_FIRST + rank));
   }
   nodes.push(border(CLEAR_LEFT, CLEAR_TOP, CLEAR_WIDTH, CLEAR_HEIGHT));
   nodes.push(centred(CLEAR_LEFT, CLEAR_TEXT_TOP, CLEAR_WIDTH, t(PopupEntry.Clear), "Black"));
   nodes.push(clickTarget(CLEAR_LEFT, CLEAR_TOP, CLEAR_WIDTH, CLEAR_HEIGHT, "Clear priority",
-    () => data.laborActions?.setPriority(0)));
+    () => data.laborActions?.setPriority(0), CLEAR_FOCUS));
   nodes.push(centred(POPUP_LEFT, HINT_TOP, POPUP_WIDTH, gameText(context, HINT_GROUP, HINT_ENTRY), "Black"));
   return nodes;
 }

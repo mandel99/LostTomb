@@ -87,7 +87,8 @@ const COUNT_FONT = "Green";
 /**
  * Employee count line (Employees in BuildingInfoDrawLive.c): the count and its word from InfoTextDrawAmount at x 60,
  * then "(laborers " at x 70 plus the pen width of the amount (textWidth), then the "needed)" text after that.
- * Each piece is its own node, placed where the native pen advances to.
+ * Each piece is its own node, placed where the native pen advances to; every drawn string adds one end space
+ * to the pen (BitmapTextDrawNative).
  * @param {object} context game context with texts and fonts
  * @param {number} lineY line top in window pixels
  * @param {number} workers workers in the building
@@ -98,7 +99,7 @@ async function employeeCountNodes(context, lineY, workers, laborers) {
   const plural = workers === 1 || workers === -1 ? 0 : 1;
   const numberRun = ` ${workers}`;
   const word = gameText(context, AMOUNT_GROUP, EMPLOYEES_ENTRY + plural);
-  const numberAdvance = await context.fonts.advance(numberRun, GameFont.Green);
+  const numberAdvance = await context.fonts.penAdvance(numberRun, GameFont.Green);
   const wordNode = await penText(context, 60 + numberAdvance, lineY, word);
   const countX = 70 + numberAdvance + wordNode.advance;
   const countNode = await penText(context, countX, lineY, `(${laborers} `);
@@ -127,7 +128,7 @@ async function penText(context, x, y, run) {
   const leadAdvance = await context.fonts.advance(run.slice(0, lead), GameFont.Green);
   return {
     node: text(x + leadAdvance, y, [trimmed], COUNT_FONT),
-    advance: await context.fonts.advance(run, GameFont.Green),
+    advance: await context.fonts.penAdvance(run, GameFont.Green),
   };
 }
 

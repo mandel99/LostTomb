@@ -1,0 +1,181 @@
+/**
+ * Encoders of the saved chunks that hold counters, lists and queues the simulation writes (the writer in saveGameWriter.js merges
+ * them with its other encoders). Each encoder starts from the bytes the loaded file held for its chunk and writes only the
+ * values the live state holds, so a value the port does not model keeps its loaded bytes.
+ *
+ * Writers in the native game (game/platform/WindowsSimulation.c bindings):
+ *  - the 41 walker name counters and the created-walker sequence: WalkerCreate (game/walker/Create.c) and WalkerNameSet;
+ *  - the ten shipyard repair queues (ChunkHistory): DynamicQueuePush and DynamicQueuePop through building.repairQueueId;
+ *  - industryTotal and industryActive: the building count pass (CityRebuildBuildingCounts, cultureCoverage.js);
+ *  - burningList and burningTotal: the burning ruins pass (Fire.c, fire.js updateBurningRuins);
+ *  - messageCounts: slot 1 fire count, 2 collapse count (PostDisaster in Fire.c), 10 dock warning timer (TraderSpawn.c);
+ *  - legionCount, lastLegionId and highestFormationId: FormationCalculateLegionTotals and FormationCreateLive over the formations.
+ */
+import { WALKER_NAME_CHUNKS } from "./walkerNames.js";
+import { encodeShipQueues } from "./dynamicQueue.js";
+import { BuildingState, MESSAGE_COUNT_FIRE, MESSAGE_COUNT_COLLAPSE, MESSAGE_COUNT_DOCK_TIMER } from "./cityState.js";
+
+/** Words of a service count chunk (industryTotal and industryActive). */
+const SERVICE_WORDS = 36;
+/** Entries of the burning list chunk. */
+const BURNING_LIST_ENTRIES = 500;
+/** Formation ids the legion totals scan (the native loop starts at 1 and ends below 50). */
+const FORMATION_SCAN_END = 50;
+
+/**
+ * Writes the changed 32-bit words of a chunk.
+ * @param {Uint8Array} bytes chunk bytes (modified in place)
+ * @param {Array<[number, number|undefined]>} words word index and live value (undefined keeps the stored word)
+ * @returns {Uint8Array} the same bytes
+ */
+function writeWords(bytes, words) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (const [index, value] of words) {
+    if (value === undefined || value === null || Number.isNaN(Number(value)) || index * 4 + 4 > bytes.length) continue;
+    if (view.getInt32(index * 4, true) !== (Number(value) | 0)) view.setInt32(index * 4, Number(value) | 0, true);
+  }
+  return bytes;
+}
+
+/**
+ * Creates the encoder of one walker name counter chunk.
+ * @param {number} slot counter slot
+ * @returns {(ctx: Object) => (Uint8Array|null)} the encoder
+ */
+function nameCounter(slot) {
+  return (ctx) => {
+    const value = ctx.state?.walkerNames?.[slot];
+    return value === undefined ? null : writeWords(ctx.baseline(), [[0, value]]);
+  };
+}
+
+/**
+ * Creates the encoder of a service count chunk from the live count arrays.
+ * @param {"serviceTotals"|"serviceActives"} key state property holding the counts
+ * @returns {(ctx: Object) => (Uint8Array|null)} the encoder
+ */
+function serviceCounts(key) {
+  return (ctx) => {
+    const counts = ctx.state?.[key];
+    return Array.isArray(counts) ? writeWords(ctx.baseline(), counts.slice(0, SERVICE_WORDS).map((value, index) => [index, value])) : null;
+  };
+}
+
+/**
+ * Encodes the burning list chunk: the 16-bit building ids the burning pass listed.
+ * @param {Object} ctx encoder context
+ * @returns {Uint8Array|null} chunk bytes
+ */
+function encodeBurningList(ctx) {
+  const list = ctx.state?.burning?.list;
+  if (!Array.isArray(list)) return null;
+  const bytes = ctx.baseline();
+  const view = new DataView(bytes.buffer);
+  for (let index = 0; index < Math.min(list.length, BURNING_LIST_ENTRIES); index += 1) {
+    if (list[index] !== undefined) view.setInt16(index * 2, list[index], true);
+  }
+  return bytes;
+}
+
+/**
+ * Encodes the message counts chunk: the fire and collapse counts and the dock warning timer.
+ * @param {Object} ctx encoder context
+ * @returns {Uint8Array|null} chunk bytes
+ */
+function encodeMessageCounts(ctx) {
+  const state = ctx.state;
+  if (!state) return null;
+  return writeWords(ctx.baseline(), [
+    [MESSAGE_COUNT_FIRE, state.disaster?.fireCount], [MESSAGE_COUNT_COLLAPSE, state.disaster?.collapseCount],
+    [MESSAGE_COUNT_DOCK_TIMER, state.dockWarningTimer],
+  ]);
+}
+
+/**
+ * Finds the legion totals of the formations (FormationCalculateLegionTotals): in-use legions and the id of the last one.
+ * @param {Array<Object|undefined>} formations decoded formation records by id
+ * @returns {{count: number, last: number, highest: number}} legion count, last legion id and highest legion id in use
+ */
+function legionTotals(formations) {
+  const totals = { count: 0, last: 0, highest: 0 };
+  for (let id = 1; id < Math.min(formations.length, FORMATION_SCAN_END); id += 1) {
+    const formation = formations[id];
+    if (!formation || formation.state !== BuildingState.InUse) continue;
+    if (formation.isLegion !== 0) {
+      totals.highest = id;
+      totals.count += 1;
+      totals.last = id;
+    }
+  }
+  return totals;
+}
+
+/**
+ * Creates the encoder of one formation total chunk. The highest formation id only grows (FormationCreateLive), so it is the larger of the
+ * stored value and the highest id in use.
+ * @param {"count"|"last"|"highest"} key total to write
+ * @returns {(ctx: Object) => (Uint8Array|null)} the encoder
+ */
+function formationTotal(key) {
+  return (ctx) => {
+    const formations = ctx.state?.formations;
+    if (!Array.isArray(formations) || formations.length === 0) return null;
+    const bytes = ctx.baseline();
+    const totals = legionTotals(formations);
+    const stored = new DataView(bytes.buffer).getInt32(0, true);
+    return writeWords(bytes, [[0, key === "highest" ? Math.max(stored, totals.highest) : totals[key]]]);
+  };
+}
+
+/**
+ * Encodes the building type grid (ChunkBuildingTypes): the type of the building each cleared tile belonged to (MapClearBuildingRect).
+ * @param {Object} ctx encoder context
+ * @returns {Uint8Array|null} chunk bytes
+ */
+function encodeBuildingTypes(ctx) {
+  const types = ctx.state?.rubbleTypes;
+  if (!(types instanceof Map)) return null;
+  const bytes = ctx.baseline();
+  for (const [index, type] of types) if (index < bytes.length) bytes[index] = type;
+  return bytes;
+}
+
+/** Encoders of the counter, list and queue chunks, by chunk name. */
+export const AUXILIARY_ENCODERS = Object.freeze({
+  ...Object.fromEntries(WALKER_NAME_CHUNKS.map((name, slot) => [name, nameCounter(slot)])),
+  walkerSequence: (ctx) => (ctx.state?.walkerSequence === undefined ? null : writeWords(ctx.baseline(), [[0, ctx.state.walkerSequence]])),
+  routeWalkerIds: (ctx) => {
+    const owners = ctx.state?.routeOwners;
+    if (!owners) return null;
+    const bytes = ctx.baseline();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    owners.forEach((owner, slot) => view.setInt16(slot * 2, owner, true));
+    return bytes;
+  },
+  routeSteps: (ctx) => (ctx.state?.routeBytes ? ctx.state.routeBytes.slice(0, ctx.baseline().length) : null),
+  cityBookmarks: (ctx) => {
+    const words = ctx.state?.cityBookmarks;
+    if (!words) return null;
+    const bytes = ctx.baseline();
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    words.forEach((word, index) => view.setInt32(index * 4, word, true));
+    return bytes;
+  },
+  history: (ctx) => (ctx.state?.shipQueues ? encodeShipQueues(ctx.baseline(), ctx.state.shipQueues) : null),
+  industryTotal: serviceCounts("serviceTotals"),
+  industryActive: serviceCounts("serviceActives"),
+  burningList: encodeBurningList,
+  burningTotal: (ctx) => (ctx.state?.burning ? writeWords(ctx.baseline(), [[0, ctx.state.burning.total]]) : null),
+  messageCounts: encodeMessageCounts,
+  buildingTypes: encodeBuildingTypes,
+  menuFlags: (ctx) => {
+    const flags = ctx.state?.menuFlags;
+    if (!Array.isArray(flags)) return null;
+    const bytes = ctx.baseline();
+    flags.forEach((flag, index) => { if (index < bytes.length) bytes[index] = flag ? 1 : 0; });
+    return bytes;
+  },
+  legionCount: formationTotal("count"),
+  lastLegionId: formationTotal("last"),
+  highestFormationId: formationTotal("highest"),
+});

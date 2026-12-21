@@ -8,7 +8,7 @@ import { nativeWindow } from "../dialogs.js";
 import { panel, innerPanel, text, centred, multiline, gameText } from "../advisors/advisorPage.js";
 import { openMessage, openMessageType, messageLayout } from "./messageDialog.js";
 import { ImageTag, HelpCloseOffset, windowImageButton } from "../buildingInfo/buildingInfoPage.js";
-import { yearText } from "../city/cityChrome.js";
+import { topbarYear } from "../city/cityChrome.js";
 import { listScrollbar } from "../scrollbar.js";
 import { tagImageUrl } from "../uiTextures.js";
 import { NO_MESSAGE, MESSAGE_CAPACITY } from "../../sim/cityMessages.js";
@@ -63,6 +63,8 @@ const DELETE_X = 100;
 const DELETE_TOP = 344;
 const DELETE_WIDTH = 280;
 const DELETE_HEIGHT = 28;
+/** The label's native y is the panel height less this many pixels. */
+const DELETE_LABEL_RISE = 33;
 /** Help and close corner buttons (MessageListDrawMessages): help at (16, 342), close at (442, 348). */
 const HELP_BUTTON = Object.freeze({ x: 16, y: 342, size: 27 });
 const CLOSE_BUTTON = Object.freeze({ x: 442, y: 348, size: 24 });
@@ -156,13 +158,14 @@ function rowElement(context, { index, record }, rowIndex, onOpen, iconUrl) {
 
 /**
  * Year of a listed message as drawn by BitmapTextDrawYearNative: a BC year starts with the blank that the
- * number draw puts before its digits (prefix ' '), an AD year is the era word then the number.
+ * number draw puts before its digits (prefix ' '), an AD year is the era word then the number. Each run ends with a
+ * space, so two spaces separate the era word and the number (as in the top bar).
  * @param {Object} context game context with the texts
  * @param {number} year year of the message
  * @returns {string} the run of text for the year column
  */
 function yearRun(context, year) {
-  const run = yearText(context.texts, year);
+  const run = topbarYear(context.texts, year);
   return year < 0 ? ` ${run}` : run;
 }
 
@@ -210,6 +213,18 @@ async function rowIconUrls(context, rows) {
 }
 
 /**
+ * Label of the delete button: centred in the 280 pixels from the button's left edge at native y panel height
+ * less 33 (MessageListDraw.c); it lets clicks through to the button.
+ * @param {object} context game context with the texts
+ * @returns {HTMLElement} the label node
+ */
+function deleteLabel(context) {
+  const label = centred(DELETE_X, PANEL_TOP + PANEL_HEIGHT_BLOCKS * BLOCK - DELETE_LABEL_RISE, DELETE_WIDTH, gameText(context, LIST_GROUP, DELETE_ENTRY), "Black");
+  label.style.pointerEvents = "none";
+  return label;
+}
+
+/**
  * Deletes the opened (read) messages from the table, as the "Delete opened messages" button does.
  * @param {{cityMessages: {records: Array<Object>, messagesUsed: number}}} state city state
  * @returns {void}
@@ -248,6 +263,7 @@ export async function openMessageList(context, state) {
       innerPanel(INNER_LEFT, INNER_TOP, INNER_WIDTH_BLOCKS, INNER_HEIGHT_BLOCKS),
       multiline(FOOTER_X, FOOTER_TOP, FOOTER_WIDTH, gameText(context, LIST_GROUP, FOOTER_ENTRY), "Black"),
       deleteButton(context, onDelete),
+      deleteLabel(context),
     ];
     if (rows.length === 0) {
       nodes.push(multiline(INNER_LEFT + EMPTY_INSET, INNER_TOP + EMPTY_TOP,
@@ -310,7 +326,7 @@ function listRows(context, state, rows, onOpen, nodes, iconUrls) {
  * @returns {HTMLElement} the framed button
  */
 function deleteButton(context, onClick) {
-  const button = place(el("button", { type: "button", class: "message-delete" }, gameText(context, LIST_GROUP, DELETE_ENTRY)),
+  const button = place(el("button", { type: "button", class: "message-delete", "aria-label": gameText(context, LIST_GROUP, DELETE_ENTRY) }),
     DELETE_X, DELETE_TOP, DELETE_WIDTH, DELETE_HEIGHT);
   button.addEventListener("click", onClick);
   return button;

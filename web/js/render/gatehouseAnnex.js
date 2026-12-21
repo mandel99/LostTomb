@@ -6,6 +6,7 @@
  */
 import { DIAMOND_LEFT, DIAMOND_TOP, MAP_SIDE } from "./cityGeometry.js";
 import { WalkerDirection } from "../sim/walkers.js";
+import { BuildingState } from "../sim/cityState.js";
 
 /** Image group of the statue pictures (native ImageGroupStatueAnimation). */
 const STATUE_GROUP = 489;
@@ -23,6 +24,8 @@ const GATE_PARTS = Object.freeze([
 /** God status values (native GodStatusLocal and GodStatusPatron). */
 const GOD_STATUS_LOCAL = 1;
 const GOD_STATUS_PATRON = 2;
+/** Tint word of a building deleted by the player (native TempleComplexDrawAnnex, the 5-6-5 mask of the demolition colour). */
+const DELETED_TINT = 63587;
 /** Number of gods and the first god (native Osiris). */
 const GOD_COUNT = 5;
 /** Facings of the native directions that draw the flipped picture. */
@@ -42,7 +45,7 @@ function godWithStatus(statuses, status) {
 /**
  * Draws the two annex pictures of a gatehouse (native TempleComplexDrawAnnex).
  * @param {{tileCentre: Function, groupRuntimeId: Function, drawRuntimeImage: Function, orientation: number}} renderer city renderer
- * @param {{x: number, y: number, orientation?: number}} building GatehouseUp record (map tile and direction byte)
+ * @param {{x: number, y: number, orientation?: number, state?: number}} building GatehouseUp record (map tile, direction byte, state)
  * @param {ArrayLike<number>} godStatuses god status per god
  * @param {number} gridStart grid index of the map's first tile
  * @returns {void}
@@ -95,6 +98,9 @@ export function drawGatehouseAnnex(renderer, building, godStatuses, gridStart) {
       image = godPicture + flip;
     }
     const { sx, sy } = renderer.tileCentre(tileX + gridX, tileY + gridY);
+    // A building deleted by the player draws both pictures with the deleted tint, reset after each draw.
+    renderer.tint = building.state === BuildingState.DeletedByPlayer ? DELETED_TINT : 0;
     renderer.drawRuntimeImage(image, sx - DIAMOND_LEFT + offsetX, sy - DIAMOND_TOP + offsetY);
+    renderer.tint = 0;
   }
 }

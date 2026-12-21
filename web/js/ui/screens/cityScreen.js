@@ -33,7 +33,9 @@ import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { handleOutcome } from "../outcomeFlow.js";
 import { isTickDue } from "../../sim/speed.js";
 import { createAnimationSource } from "../../render/animationSource.js";
-import { parseScenarioFile, parseSaveGame, scenarioInfo, serializeSaveGame } from "../../assets/saveFile.js";
+import { parseScenarioFile, parseSaveGame, scenarioInfo } from "../../assets/saveFile.js";
+import { serializeLiveSaveGame } from "../../sim/saveGameWriter.js";
+import { cornerCell } from "../../render/cameraBounds.js";
 import { parseMissionPak } from "../../assets/missionPak.js";
 import {
   openDisplayOptions, openSoundOptions, openSpeedOptions, openDifficultyOptions, openGameOptions,
@@ -41,7 +43,7 @@ import {
 import { confirmQuit } from "../popups.js";
 
 import { drawGatehouseAnnex } from "../../render/gatehouseAnnex.js";
-import { loadSavedMonumentLibraries } from "../../sim/monumentLibraries.js";
+import { loadSavedMonumentLibraries, loadSceneMonumentLibraries } from "../../sim/monumentLibraries.js";
 import { openAdvisors, Advisor } from "../advisors/advisorWindow.js";
 import { openBuildingInfo, openTerrainInfo } from "../buildingInfo/buildingInfoWindow.js";
 import { openEmpire } from "../empire/empireWindow.js";
@@ -51,6 +53,7 @@ import { loadMessageQueue, processQueue } from "../../sim/cityMessages.js";
 import { milestonesFromSave } from "../../sim/migration.js";
 import { drawOverlayColumnAt, overlayDrawsAllTiles, overlayTileImage, OVERLAYS } from "../../render/overlays.js";
 import { openOverlayMenu } from "../city/overlayMenu.js";
+import { newGameFromMap } from "../../sim/newGame.js";
 import { saveSettings } from "../../core/settings.js";
 import { buildCityChrome } from "../city/cityChrome.js";
 import { installTooltips } from "../tooltip/tooltips.js";
@@ -290,10 +293,15 @@ export const cityScreen = {
   /** Loads the game file and shows the map with the city interface. */
   async mount(root, context, params = {}) {
     const { gameFolder } = context;
-    const parsed = await loadGameFile(gameFolder, params);
+    let parsed = await loadGameFile(gameFolder, params);
+    // A custom map starts the native new game (ScenarioNewGameSetup), which fills every chunk the map does not hold.
+    if (params.mapPath) {
+      parsed = newGameFromMap(parsed, { difficulty: context.settings?.difficulty ?? 2, playerName: context.settings?.playerName ?? "" });
+    }
     const info = scenarioInfo(parsed);
     context.game = { parsed, info, params };
     const state = createCityState(parsed);
+    if (parsed.crtRandom) state.crtRandom = parsed.crtRandom;
     state.cityMessages = loadMessageQueue(parsed);
     state.populationMilestones = milestonesFromSave(parsed);
     state.cityMessages.onDialog = (entry) => openMessage(context, state, entry.index);
@@ -315,9 +323,19 @@ export const cityScreen = {
     const controller = new AbortController();
     this.controller = controller;
 
-    const saved = Boolean(params.savePath || params.missionIndex !== undefined);
-    /** Saves the loaded game unchanged into the family folder (save dialog callback). */
-    const save = async (path) => gameFolder.writeBytes(path, serializeSaveGame(parsed));
+    /** Every game that is running can be saved: a loaded save, a mission start and a scenario start. */
+    const saved = true;
+    /** Top-left cell of the view that the camera chunks store (settleCamera's whole column and even row). */
+    const cameraCell = () => {
+      if (this.map.pendingCell) return this.map.pendingCell;
+      const corner = cornerCell(this.map.camera, this.map.orientation, canvas.width, canvas.height);
+      return { row: Math.floor(corner.row) & ~1, column: Math.floor(corner.column) };
+    };
+    /** Writes the live game into a saved-game file of the game folder (save dialog callback, month-end autosave). */
+    const save = async (path) => gameFolder.writeBytes(path, serializeLiveSaveGame({ parsed, state, grids: this.map, cameraCell }));
+    // Month-end autosave of the day tick (native "last.sav" of the game folder; the monthly autosave setting is read live).
+    state.hostSettings = { get monthlyAutosave() { return context.settings?.monthlyAutosave; } };
+    state.autosave = (file) => void save(file).catch((error) => console.error("Autosave failed", error));
 
     /** Runs a menu row or sidebar button of the original city window. */
     const buildMenu = {
@@ -576,6 +594,8 @@ export const cityScreen = {
     // Swapped sprite library slots (sphinx stages, obelisk stages) drop the decoded pictures of the slot's image ids.
     state.spriteSlotContext = context;
     context.onSpriteSlotChanged = (first, last) => this.map.invalidateImages(first, last);
+    // The scene's monument libraries by era (native SceneLoadMonumentLibraries): the royal tomb pictures of the tomb missions.
+    await loadSceneMonumentLibraries(context, { monumentEra: info.monumentEra ?? 0, missionId: params.missionIndex ?? buildMenu.missionId, pyramidStyle: state.pyramidStyle });
     // A saved sphinx and the saved obelisks show their stage libraries (native ConstructionPlaceSphinx / ObeliskUpdateImage at load).
     loadSavedMonumentLibraries(context, state);
     state.lifecycleContext = { ...context, groundImage: (grids, x, y) => groundImage(grids, x, y, context) };

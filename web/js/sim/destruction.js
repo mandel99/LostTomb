@@ -60,7 +60,7 @@ function imageContextOf(state) {
 
 /**
  * Clears the tiles of a rectangle that still belong to a building: the building flag and id are removed and the
- * tile takes its empty ground image (MapClearBuildingRect).
+ * tile takes its empty ground image (MapClearBuildingRect); the building type is kept in state.rubbleTypes by tile index.
  * @param {Object} state city state with grids and mapOrigin
  * @param {number} id building id owning the tiles
  * @param {number} x rectangle map column
@@ -76,6 +76,9 @@ export function clearBuildingRect(state, id, x, y, width, height) {
     for (let px = x; px < x + width; px += 1) {
       const { index, gx, gy } = gridTile(state, px, py);
       if (grids.buildingIds[index] !== id) continue;
+      // The cleared tile remembers the type of its building for the rubble info (ChunkBuildingTypes; burning ruins are not recorded).
+      const owner = state.buildings?.[id];
+      if (id && owner && owner.buildingType !== BuildingType.BurningRuin) (state.rubbleTypes ??= new Map()).set(index, owner.buildingType);
       grids.terrain[index] = (grids.terrain[index] & ~TERRAIN_BUILDING) >>> 0;
       grids.buildingIds[index] = 0;
       grids.images[index] = emptyGroundImage(grids, gx, gy, context);

@@ -6,7 +6,10 @@
  * Field offsets follow the C static asserts that pin each struct member.
  */
 
+import { decodeFerryQueues, decodeFerryPaths } from "./savedFerry.js";
 import { loadTraderTable } from "./traderRecords.js";
+import { loadWalkerNames } from "./walkerNames.js";
+import { loadShipQueues } from "./dynamicQueue.js";
 
 /** Stored value types of the native records. */
 const ValueType = Object.freeze({ U8: "u8", I8: "i8", I16: "i16", U16: "u16", I32: "i32", U32: "u32" });
@@ -426,9 +429,12 @@ export const BuildingField = Object.freeze({
   /* Shipwright boat order (union with farmLaborerId, static assert boatOrder == 180) and the monument stage (static assert monumentStage == 88). */
   boatOrder: { offset: 180, type: ValueType.I16 },
   monumentStage: { offset: 88, type: ValueType.I32 },
-  /* Royal tomb part (static asserts royalTombChamberKind == 104, royalTombView == 144; BuildingRecord.h order: progress, take-workers flag, chamber kind, view, completed image, stock, closed image). */
+  /* Royal tomb part (static asserts complexProgressFlags == 100, royalTombChamberKind == 104, royalTombNeighbourOffsets == 108, royalTombRemainingWork == 132, royalTombView == 144; BuildingRecord.h order: progress, take-workers flag, chamber kind, view, completed image, stock, closed image). */
   royalTombProgress: { offset: 96, type: ValueType.I32 },
+  tombCanTakeWorkers: { offset: 100, type: ValueType.I32 },
   royalTombChamberKind: { offset: 104, type: ValueType.I32 },
+  royalTombNeighbourOffsets: { offset: 108, type: ValueType.I32, count: 6 },
+  royalTombRemainingWork: { offset: 132, type: ValueType.I32, count: 3 },
   royalTombView: { offset: 144, type: ValueType.U32 },
   royalTombCompletedImage: { offset: 148, type: ValueType.U8 },
   royalTombClosedImage: { offset: 156, type: ValueType.U8 },
@@ -444,6 +450,13 @@ export const WalkerField = Object.freeze({
   /* Resource the walker carries or serves, and its phrase id (WalkerRecord resourceId and phraseId; the window shows the phrase). */
   resourceId: { offset: 11, type: ValueType.U8 },
   phraseId: { offset: 125, type: ValueType.U8 },
+  /* Creation fields of WalkerCreate: friendly flag, phrase counters, name id and group (WalkerNameSet), request event id. */
+  isFriendly: { offset: 13, type: ValueType.U8 },
+  phraseCounter: { offset: 124, type: ValueType.U8 },
+  phraseCityCounter: { offset: 126, type: ValueType.U8 },
+  nameId: { offset: 112, type: ValueType.I16 },
+  nameGroup: { offset: 152, type: ValueType.I32 },
+  requestEventId: { offset: 306, type: ValueType.I16 },
   /* Index of the trader record of a caravan leader or trade ship (WalkerRecord traderRecordId, after the phrase bytes). */
   traderRecordId: { offset: 127, type: ValueType.U8 },
   state: { offset: 14, type: ValueType.U8 },
@@ -647,6 +660,51 @@ function firstU32(section) {
   return view && view.byteLength >= 4 ? view.getUint32(0, true) : 0;
 }
 
+/**
+ * Reads the route slot owners (one signed word per slot) of a saved game.
+ * @param {{data: Uint8Array}|undefined} section routeWalkerIds chunk
+ * @returns {Int16Array|undefined} owner walker id per slot, or undefined when the chunk is missing
+ */
+function loadRouteOwners(section) {
+  if (!section) return undefined;
+  const view = new DataView(section.data.buffer, section.data.byteOffset, section.data.byteLength);
+  return Int16Array.from({ length: section.data.length >> 1 }, (_, slot) => view.getInt16(slot * 2, true));
+}
+
+/**
+ * Reads the view bookmarks (a tile and an unused word per bookmark; -1 is unset) of a saved game.
+ * @param {{data: Uint8Array}|undefined} section cityBookmarks chunk
+ * @returns {Int32Array} the eight words
+ */
+function loadBookmarks(section) {
+  const words = new Int32Array(BOOKMARK_WORDS).fill(-1);
+  if (!section) return words;
+  const view = new DataView(section.data.buffer, section.data.byteOffset, section.data.byteLength);
+  for (let index = 0; index < Math.min(words.length, section.data.length >> 2); index += 1) words[index] = view.getInt32(index * 4, true);
+  return words;
+}
+
+/**
+ * Reads one signed little-endian 32-bit word of a section, or 0 when the section is missing or too short.
+ * @param {{data:Uint8Array}|undefined} section saved section
+ * @param {number} index word index
+ * @returns {number} the stored value
+ */
+function wordAt(section, index) {
+  const view = viewOf(section);
+  return view && view.byteLength >= index * 4 + 4 ? view.getInt32(index * 4, true) : 0;
+}
+
+/** Menu flags of the tutorial (TutorialMenuFlagCount). */
+/** Words of the four view bookmarks (two per bookmark). */
+const BOOKMARK_WORDS = 8;
+const MENU_FLAG_COUNT = 15;
+
+/** Words of ChunkMessageCounts that the port holds: fire count, collapse count and the dock warning timer (Fire.c, TraderSpawn.c). */
+export const MESSAGE_COUNT_FIRE = 1;
+export const MESSAGE_COUNT_COLLAPSE = 2;
+export const MESSAGE_COUNT_DOCK_TIMER = 10;
+
 /** Number of message delay counters (ChunkMessageDelays: 20 DWORDs). */
 export const MESSAGE_DELAY_COUNT = 20;
 /** Message delay counter slots read by the port (WindowsSimulation.c bindings of ChunkMessageDelays). */
@@ -724,6 +782,19 @@ export function createCityState(parsed) {
     currentCity,
     buildings: decodeTable(sections.buildings, BUILDING_RECORD_SIZE, BUILDING_CAPACITY, BuildingField),
     walkers: decodeTable(sections.walkers, WALKER_RECORD_SIZE, WALKER_CAPACITY, WalkerField),
+    /** Walker name counters by slot (SavedSceneNameCounter, walkerNames.js) and the next created-walker sequence (ChunkWalkerSequence). */
+    walkerNames: loadWalkerNames(parsed),
+    /** Shipyard repair queues by repair queue id (the saved history snapshots, dynamicQueue.js). */
+    shipQueues: loadShipQueues(sections.history),
+    /** Walker route slots (ChunkRouteWalkerIds owners, ChunkRouteSteps facings; walkerRouteSlots.js) and the four view bookmarks. */
+    routeOwners: loadRouteOwners(sections.routeWalkerIds),
+    routeBytes: sections.routeSteps ? sections.routeSteps.data.slice() : undefined,
+    cityBookmarks: loadBookmarks(sections.cityBookmarks),
+    walkerSequence: firstU32(sections.walkerSequence),
+    /** Advisor menu flags of the tutorial (ChunkMenuFlags, tutorialFlags.js updateMenuFlags). */
+    menuFlags: Array.from({ length: MENU_FLAG_COUNT }, (_, i) => sections.menuFlags?.data?.[i] ?? 0),
+    /** Ticks until the next no-dock warning (word 10 of ChunkMessageCounts, tradeSpawn.js). */
+    dockWarningTimer: wordAt(sections.messageCounts, MESSAGE_COUNT_DOCK_TIMER),
     /** Message delay counters (ChunkMessageDelays), counted down monthly by decrementMessageDelays. */
     messageDelays: loadMessageDelays(sections.messageDelays),
     random: { first: firstU32(sections.randomFirst), second: firstU32(sections.randomSecond) },
@@ -754,9 +825,10 @@ export function createCityState(parsed) {
     /** Ferry link stage and the landing waiting for its partner (native ferryState and firstFerry; ferry.js). */
     ferryLink: { ferryState: 0, firstFerry: 0 },
     /** Ferry passenger queues, FERRY_QUEUE_COUNT slots with slot 0 reserved (native FerryQueueRecord table). */
-    ferryQueues: Array.from({ length: FERRY_QUEUE_COUNT }, () => ({ buildingId: 0, passengers: [] })),
+    ferryQueues: decodeFerryQueues(sections.ferryQueues)
+      ?? Array.from({ length: FERRY_QUEUE_COUNT }, () => ({ buildingId: 0, passengers: [] })),
     /** Route paths of the ferry boats: active flag and passenger walker ids per boat (native ferry path table). */
-    ferryPaths: [],
+    ferryPaths: decodeFerryPaths(sections.ferryPaths) ?? [],
   };
   Object.defineProperty(state, "city", {
     /** @returns {Object} the active player's city record */

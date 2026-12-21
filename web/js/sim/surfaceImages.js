@@ -392,6 +392,11 @@ const TERRAIN_ELEVATED = TERRAIN_ELEVATION | TERRAIN_ACCESS_RAMP;
 const PROPERTY_FIXED_IMAGE = 128;
 const PROPERTY_KEPT_ON_REDRAW = 240;
 
+/** Building types the monument rock rule reads (native AbuSimbel and the four royal tombs) and the chamber kind it skips. */
+const ABU_SIMBEL_TYPE = 230;
+const ROYAL_TOMB_TYPES = new Set([229, 234, 235, 236]);
+const TOMB_KIND_ROOT_SKIP = 18;
+
 /** Royal tomb rock image offsets by row and half-turn (native royalTombRockOffsets). */
 const ROYAL_TOMB_ROCK_OFFSETS = [
   [12, 15, 18, 21], [15, 18, 21, 12], [18, 21, 12, 15], [21, 12, 15, 18],
@@ -493,17 +498,26 @@ function clearSurfaceKind(grids, flag) {
 
 /**
  * Returns the royal tomb rock variant of a monument rock tile from its rock neighbours (native
- * MapRoyalTombRockVariant). Neighbours off the map do not count. The building neighbours of the tomb and abu
- * simbel rules are not ported (the building records carry no monument stage), so those rules do not apply here.
- * @param {{terrain: Uint32Array, random: Uint8Array}} grids the city grids
+ * MapRoyalTombRockVariant). Neighbours off the map do not count. With the building records, a neighbour tile holding
+ * Abu Simbel counts, and so does one holding a royal tomb part (not of chamber kind 18) whose root is at stage one.
+ * @param {{terrain: Uint32Array, random: Uint8Array, buildingIds?: Uint16Array}} grids the city grids
  * @param {number} index grid index of the tile
  * @param {number} orientation surface orientation (0, 2, 4 or 6)
+ * @param {Array<Object> | null} [buildings] building records, or none to skip the building neighbour rules
  * @returns {number} image offset inside the monument rock group, or -1 when no rule matches
  */
-function monumentRockVariant(grids, index, orientation) {
+export function monumentRockVariant(grids, index, orientation, buildings = null) {
   const s = NEIGHBOUR_DELTAS.map((delta) => {
     const terrain = grids.terrain[index + delta];
-    return (terrain & TERRAIN_MONUMENT_ROCK_MASK) === TERRAIN_MONUMENT_ROCK_MASK && (terrain & TERRAIN_OUTSIDE_MAP) === 0 ? 1 : 0;
+    let counts = (terrain & TERRAIN_MONUMENT_ROCK_MASK) === TERRAIN_MONUMENT_ROCK_MASK && (terrain & TERRAIN_OUTSIDE_MAP) === 0 ? 1 : 0;
+    const id = buildings ? grids.buildingIds[index + delta] : 0;
+    if (id > 0) {
+      const record = buildings[id];
+      if (record.buildingType === ABU_SIMBEL_TYPE) counts = 1;
+      else if (ROYAL_TOMB_TYPES.has(record.buildingType) && record.royalTombChamberKind !== TOMB_KIND_ROOT_SKIP
+        && buildings[id - record.subtype]?.monumentStage === 1) counts = 1;
+    }
+    return counts;
   });
   const count = s.reduce((sum, value) => sum + value, 0);
   const half = Math.floor(orientation / 2);

@@ -194,3 +194,28 @@ export function isEnemyCompany(formation) {
 export function isPlayerCompany(formation) {
   return isFormationInUse(formation) && formation.isLegion !== 0 && formation.herdKind === 0;
 }
+
+/** Setter names of a DataView by stored type (the writing counterpart of DATA_VIEW_GETTERS). */
+const DATA_VIEW_SETTERS = Object.freeze({ u8: "setUint8", i16: "setInt16", u16: "setUint16", i32: "setInt32" });
+
+/**
+ * Writes the changed fields of one formation record back into the section bytes (the inverse of decodeFormationRecord).
+ * A field is written only when it differs from the stored value, so fields that share storage keep the one that changed.
+ * @param {DataView} view section view
+ * @param {number} base byte position of the record in the view
+ * @param {Object<string, number|number[]>} record decoded record with the live values
+ * @returns {void}
+ */
+export function encodeFormationRecord(view, base, record) {
+  for (const field of FORMATION_FIELDS) {
+    const spec = LAYOUT.fields[field.name];
+    const live = record[field.name];
+    if (live === undefined) continue;
+    const count = field.count ?? 1;
+    for (let index = 0; index < count; index += 1) {
+      const value = field.count ? live[index] : live;
+      if (value === undefined || readScalar(view, base, spec, index) === value) continue;
+      view[DATA_VIEW_SETTERS[spec.type]](base + spec.at + index * TYPE_SIZE[spec.type], value, true);
+    }
+  }
+}
