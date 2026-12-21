@@ -17,6 +17,7 @@ import { buildingImage, groupRuntimeId, houseLevelImage, houseMergedImage } from
 import { buildFloodLists } from "./floodBuild.js";
 import { mapTileGridIndex, gridTileOfMap, MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
 import { refreshSurfaceImages } from "./rotationImages.js";
+import { refreshRotatedBuildingImages } from "./rotatedBuildings.js";
 import { refreshPyramidPartImages } from "./pyramidImages.js";
 import { attachSurfaceBounds, forEachDiamondTile } from "./surfaceBounds.js";
 import { gatehouseUpdateMap, isGatehouseStripType } from "./gatehousePlacement.js";
@@ -84,7 +85,7 @@ export function markGardens(grids, context) {
  * @param {number} orientation surface orientation
  * @returns {void}
  */
-function addVenueTiles(context, state, grids, building, orientation) {
+export function addVenueTiles(context, state, grids, building, orientation) {
   const type = building.buildingType;
   if (type === BuildingType.Bandstand && state.buildings[building.nextPartBuildingId]?.buildingType === BuildingType.Bandstand) {
     const roadBase = groupRuntimeId(context, VenueImageGroup.venueRoad);
@@ -224,5 +225,6 @@ export function rebuildMapImages(context, state, grids, orientation, options = {
   }
   buildFloodLists(state);
   markGardens(grids, context);
+  refreshRotatedBuildingImages(context, state, grids, orientation);
   return counts;
 }

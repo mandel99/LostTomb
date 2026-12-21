@@ -10,9 +10,8 @@
  * floodplain or dune tile keeps an image from the previous orientation.
  */
 import { BuildingType } from "./buildMenu.js";
-import { BuildingState } from "./cityState.js";
-import { MAP_SIDE, gridIndex, gridTileOfMap, mapTileGridIndex } from "../render/cityGeometry.js";
-import { buildingImage, roadImage } from "./buildingImages.js";
+import { MAP_SIDE, gridTileOfMap } from "../render/cityGeometry.js";
+import { roadImage } from "./buildingImages.js";
 import {
   refreshDuneImages, refreshEmptyGround, refreshFaultImages, refreshGardenImages, refreshMarshImages, refreshMeadowImages,
   refreshRockImages, refreshTreeImages, refreshWaterShoreImages,
@@ -24,21 +23,11 @@ import { floodListsOf } from "./floodBuild.js";
 import { attachSurfaceBounds, forEachRectTile } from "./surfaceBounds.js";
 import { placeEntryExitFlags, refreshPavedImages, refreshRubbleImages } from "./surfaceLoadPasses.js";
 import { refreshIrrigationDitches } from "./irrigationDitchImages.js";
-import { gatehouseUpdateMap, isGatehouseStripType } from "./gatehousePlacement.js";
-import { refreshPyramidPartImages } from "./pyramidImages.js";
+import { refreshRotatedBuildingImages } from "./rotatedBuildings.js";
 
 /** Terrain bits of a road and of a submerged road (the native road flags; see construction.js). */
 const TERRAIN_ROAD = 64;
 const TERRAIN_SUBMERGED_ROAD = 134217728;
-
-/**
- * Returns true when a building type is one of the house types, whose images houseEvolve manages.
- * @param {number} type BuildingType value
- * @returns {boolean} whether the type is a house
- */
-function isHouseType(type) {
-  return type >= BuildingType.HouseCrudeHut && type <= BuildingType.HousePalatialEstate;
-}
 
 /**
  * Runs the surface image passes in the native MapRefreshAllTiles order (fault, rock, tree, garden, empty ground,
@@ -143,39 +132,4 @@ export function refreshSweepImages(context, state, grids, orientation, rect) {
   refreshRotatedBuildingImages(context, state, grids, orientation);
 }
 
-/**
- * Rewrites the building images that depend on the view (native MapRefreshRotatedBuildingImages, the saved-game step
- * InitRotatedBuildings that the map sweep also runs): gatehouses, pyramids from their roots and the other buildings.
- * @param {object} context game context with imageTags and runtimeImages
- * @param {{buildings: Array}} state city state holding the building records
- * @param {object} grids the city grids (the map renderer)
- * @param {number} orientation the native city orientation (0, 2, 4 or 6)
- * @returns {void}
- */
-export function refreshRotatedBuildingImages(context, state, grids, orientation) {
-  for (const building of state.buildings) {
-    if (!building || building.state !== BuildingState.InUse || isHouseType(building.buildingType)) continue;
-    // Native MapRefreshRotatedBuildingImages: a gatehouse redraws its four parts for the new view.
-    if (isGatehouseStripType(building.buildingType)) {
-      gatehouseUpdateMap(context, state, grids, building.id, state.godConfig?.godStatus ?? state.godStatus ?? null, Math.trunc(orientation / 2));
-      continue;
-    }
-    // Native MapRefreshRotatedBuildingImages: a pyramid redraws its parts from its root, every other part is skipped.
-    if (building.buildingType === BuildingType.Pyramid) {
-      if (building.subtype === 0) refreshPyramidPartImages(state, building.id, { context, rotation: Math.trunc(orientation / 2) });
-      continue;
-    }
-    const anchor = mapTileGridIndex(building.x, building.y, state.gridStart);
-    const image = buildingImage(context, building.buildingType, { orientation, random: grids.random?.[anchor] ?? 0 });
-    if (image === 0) continue;
-    const size = building.size || 1;
-    for (let row = 0; row < size; row++) {
-      for (let col = 0; col < size; col++) {
-        const tile = gridTileOfMap(building.x + col, building.y + row, state.gridStart);
-        if (tile.x >= MAP_SIDE || tile.y >= MAP_SIDE) continue;
-        const index = gridIndex(tile.x, tile.y);
-        if (grids.buildingIds[index] === building.id) grids.images[index] = image;
-      }
-    }
-  }
-}
+export { refreshRotatedBuildingImages };
