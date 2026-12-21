@@ -32,7 +32,8 @@ const TERRAIN_SUBMERGED_ROAD = 134217728;
 /**
  * Runs the surface image passes in the native MapRefreshAllTiles order (fault, rock, tree, garden, empty ground,
  * floodplain, meadow, marsh, dune, floodplain, water shore, rubble, roads, plazas, irrigation ditches). The flood lists
- * come from floodListsOf(state). The entry and exit flags (native MapUpdateEntryExitFlags) run only when options.markers is given.
+ * come from floodListsOf(state). The entry and exit flags (native MapUpdateEntryExitFlags) run with
+ * options.markers or the city's state.landMarkers.
  * A scenario file stores road images of its editor, so the road pass (MapRefreshRoads) rewrites every road tile.
  * @param {object} context game context with imageTags and runtimeImages
  * @param {object} state city state holding the flood lists
@@ -43,12 +44,18 @@ const TERRAIN_SUBMERGED_ROAD = 134217728;
  */
 export function refreshSurfaceImages(context, state, grids, orientation, options = {}) {
   const lists = floodListsOf(state);
+  const markers = options.markers ?? state.landMarkers ?? null;
   attachSurfaceBounds(grids, state);
   refreshFaultImages(grids, context, orientation);
   refreshRockImages(grids, context, orientation);
   refreshTreeImages(grids, context);
   refreshGardenImages(grids, context, orientation);
-  if (options.markers) placeEntryExitFlags(grids, context, options.markers, orientation);
+  if (markers) {
+    const placed = placeEntryExitFlags(grids, context, markers, orientation);
+    // Native PlaceMarker keeps the flag tiles (entryX, entryY, exitX, exitY) for the removal before a turn.
+    if (placed.entry) state.entryFlag = placed.entry;
+    if (placed.exit) state.exitFlag = placed.exit;
+  }
   refreshEmptyGround(grids, context, orientation, lists, state);
   const sweep = sweepOfState(state);
   refreshFloodplainImages(grids, context, lists, sweep);
@@ -93,6 +100,22 @@ const TERRAIN_WATER = 4;
 /** Bridge piece directions (native WalkerDirection) and the turn of a right compass turn (native bridgeTurn 1). */
 const Direction = Object.freeze({ topRight: 1, right: 2, bottomRight: 3, bottom: 4, bottomLeft: 5, left: 6 });
 const RIGHT_TURN = 1;
+
+/** Terrain bits of any rock (native TerrainMaskAnyRock: rock, ore rock, second ore rock and monument rock). */
+const TERRAIN_ANY_ROCK = 2 | 1048576 | 2097152 | 536870912;
+
+/**
+ * Removes the entry and exit flags of the old view (native MapUpdateEntryExitFlags with remove set): the flag tiles lose
+ * every rock bit.
+ * @param {Object} state city state with entryFlag and exitFlag (the tiles the last placement used)
+ * @param {object} grids the city grids
+ * @returns {void}
+ */
+export function removeEntryExitFlags(state, grids) {
+  for (const flag of [state.entryFlag, state.exitFlag]) {
+    if (flag) grids.terrain[flag.index] = (grids.terrain[flag.index] & ~TERRAIN_ANY_ROCK) >>> 0;
+  }
+}
 
 /**
  * Moves the draw flag of every footprint to the corner of the new view (native MapUpdateOrientationCorners): single
@@ -148,8 +171,8 @@ export function rotateBridgeSprites(grids, turn) {
 
 /**
  * Rebuilds the map for a turned view (native CityRotationRebuild, its map part): the draw corners, the surface passes
- * (MapRefreshAllTiles), the view-dependent buildings and the bridge pieces. Not ported: the entry and exit flag removal
- * and placement (MapUpdateEntryExitFlags), since the city screen keeps no scenario entry and exit markers.
+ * (MapRefreshAllTiles, which places the entry and exit flags again), the view-dependent buildings and the bridge pieces.
+ * The flags of the old view are removed first (MapUpdateEntryExitFlags with its remove flag).
  * @param {object} context game context with imageTags and runtimeImages
  * @param {{buildings: Array}} state city state holding the building records
  * @param {object} grids the city grids (the map renderer)
@@ -159,6 +182,7 @@ export function rotateBridgeSprites(grids, turn) {
  */
 export function refreshRotatedImages(context, state, grids, orientation, bridgeTurn = 0) {
   attachSurfaceBounds(grids, state);
+  removeEntryExitFlags(state, grids);
   updateOrientationCorners(grids, orientation);
   refreshSurfaceImages(context, state, grids, orientation);
   refreshRotatedBuildingImages(context, state, grids, orientation);

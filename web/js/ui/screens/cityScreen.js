@@ -35,7 +35,7 @@ import { buildWallRouting } from "../../sim/routingGrids.js";
 import { repairSentries } from "../../sim/military/towerSentry.js";
 import { LegionCommandMode, legionMapInput } from "../../sim/military/legionTarget.js";
 import { rebuildMapImages } from "../../sim/savedGameImages.js";
-import { attachHostConfig } from "../../sim/hostConfig.js";
+import { attachHostConfig, landMarkersOf } from "../../sim/hostConfig.js";
 import { groupRuntimeId } from "../../sim/buildingImages.js";
 import { handleOutcome } from "../outcomeFlow.js";
 import { RunKind, missionRunOf, replaySavePath } from "../../sim/missionEnd.js";
@@ -645,6 +645,8 @@ export const cityScreen = {
     state.monumentEra = info.monumentEra ?? 0;
     await loadSceneMonumentLibraries(context, { monumentEra: info.monumentEra ?? 0, missionId: params.missionIndex ?? buildMenu.missionId, pyramidStyle: state.pyramidStyle });
     // Native SavedGameInitialize: clear the images, rebuild them with no flood lists, then build the flood lists.
+    // The scenario's land entry and exit, where every surface refresh puts the entry and exit flags (MapUpdateEntryExitFlags).
+    state.landMarkers = landMarkersOf(parsed.sections.scenario);
     rebuildMapImages(context, state, this.map, this.map.orientation);
     // Later collapses and flood-list builds refresh the surface images through the simulation (fire.js, floodBuild.js).
     state.surfaceRefresh = (s) => refreshSurfaceImages(context, s, this.map, this.map.orientation);

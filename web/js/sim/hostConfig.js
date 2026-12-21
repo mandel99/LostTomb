@@ -509,6 +509,22 @@ const INVASION_POINT_COUNT = 16;
 const SEA_LANDING_COUNT = 3;
 
 /**
+ * Reads the land entry and land exit of the scenario metadata (native ScenarioMetadata landEntryX, landEntryY, landExitX and
+ * landExitY, signed 16-bit), the points the entry and exit flags stand by (MapUpdateEntryExitFlags).
+ * @param {{data: Uint8Array}|undefined} section scenario metadata section
+ * @returns {{entry: {x: number, y: number}, exit: {x: number, y: number}}|null} the markers, or null without the section
+ */
+export function landMarkersOf(section) {
+  if (!section?.data) return null;
+  const view = new DataView(section.data.buffer, section.data.byteOffset, section.data.byteLength);
+  const i16 = (offset) => view.getInt16(offset, true);
+  return {
+    entry: { x: i16(InvasionMetadata.landEntryX), y: i16(InvasionMetadata.landEntryY) },
+    exit: { x: i16(InvasionMetadata.landExitX), y: i16(InvasionMetadata.landExitY) },
+  };
+}
+
+/**
  * Reads the invasion launch inputs of the scenario metadata like the native InvasionBind: the invasion entry is the land
  * exit tile and the invasion exit the land entry tile; the 16 point slots are signed 16-bit values (land slots 0 to 7,
  * sea slots 8 to 15); a point is unset when its x is -1.
