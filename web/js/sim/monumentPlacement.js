@@ -10,8 +10,8 @@
  * The granite stock check and withdrawal and the one-obelisk-at-a-time rule (native ObeliskFirstUnfinished) are here.
  * Pyramids and mastabas are in pyramidPlacement.js (preview, tables, site registration).
  * The mausoleum part table is re-described per view and orientation (mausoleumParts.js, native MausoleumPartDescribe).
- * The royal tomb site rule (native RoyalTombPlacementCheck) is royalTombSiteCheck below; the tomb part tables are
- * startup data not in the source, so no tomb type is registered here yet.
+ * The royal tomb site rule (native RoyalTombPlacementCheck) is royalTombSiteCheck below; the tomb part tables come
+ * from the startup projection (projectionRecords.js, royalTombPartTable), and the four royal tomb types are registered.
  * Not ported yet: the other monument families (Abu Simbel, Caesareum, Alexandria library), and the sphinx and temple complexes.
  */
 import { BuildingType, ResourceId } from "./buildMenu.js";
@@ -20,6 +20,7 @@ import { yardStockOf, withdrawFromYards } from "./storage.js";
 import { MonumentKind, createMonumentSite } from "./monuments.js";
 import { MAUSOLEUM_PART_ROWS, MAUSOLEUM_STONE, mausoleumParts } from "./mausoleumParts.js";
 import { MAP_SIDE, gridIndex } from "../render/cityGeometry.js";
+import { ROYAL_TOMB_SPECIAL_PART, royalTombPartTable } from "./projectionRecords.js";
 
 /** Tiles from each map edge that a monument part may not reach (native MapGridSizeReachesOutside margin). */
 export const MONUMENT_MARGIN = 3;
@@ -111,6 +112,20 @@ export const SUN_TEMPLE_PARTS = Object.freeze([
  */
 function squarePart(size) {
   return Object.freeze({ dx: 0, dy: 0, size, kind: 0 });
+}
+
+/**
+ * Monument definition of one royal tomb: its startup part table and its special part index. The tomb has no stone
+ * cost in the part tables, so placement needs none, and its site is checked by royalTombSiteCheck.
+ * @param {"small" | "medium" | "large" | "grand"} tomb royal tomb name
+ * @returns {Object} frozen definition with kind, parts and specialPart
+ */
+function royalTombDefinition(tomb) {
+  return Object.freeze({
+    kind: MonumentKind.royalTomb,
+    parts: royalTombPartTable(tomb),
+    specialPart: ROYAL_TOMB_SPECIAL_PART[tomb],
+  });
 }
 
 /** Small obelisk part table (native footprint 3 tiles): one square part. */
@@ -222,6 +237,10 @@ const MONUMENT_DEFINITIONS = Object.freeze({
     tileTest: monumentSiteTileIsFree,
     stoneNeeded: MAUSOLEUM_STONE,
   }),
+  [BuildingType.SmallRoyalTomb]: royalTombDefinition("small"),
+  [BuildingType.MediumRoyalTomb]: royalTombDefinition("medium"),
+  [BuildingType.LargeRoyalTomb]: royalTombDefinition("large"),
+  [BuildingType.GrandRoyalTomb]: royalTombDefinition("grand"),
   [BuildingType.SmallObelisk]: Object.freeze({
     kind: MonumentKind.obelisk,
     parts: SMALL_OBELISK_PARTS,
@@ -361,6 +380,7 @@ export function monumentFootprint(type, x, y, orientation = 0) {
 export function checkMonumentSite(grids, type, x, y, orientation = 0) {
   const def = monumentDefinition(type);
   if (!def) return { ok: false, reason: "unsupported" };
+  if (def.specialPart !== undefined) return royalTombSiteCheck(grids, def.parts, def.specialPart, x, y);
   const last = MAP_SIDE - MONUMENT_MARGIN;
   for (const part of monumentFootprint(type, x, y, orientation)) {
     for (const tile of part.tiles) {

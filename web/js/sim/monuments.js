@@ -19,6 +19,7 @@ export const MonumentKind = Object.freeze({
   mausoleum: "mausoleum",
   templeComplex: "templeComplex",
   lighthouse: "lighthouse",
+  royalTomb: "royalTomb",
 });
 
 /**
