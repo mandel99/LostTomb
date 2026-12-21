@@ -336,6 +336,18 @@ export function updatePyramidPieceImage(state, id, rotation, kind, context = ima
 }
 
 /**
+ * Rewrites the complex-temple segment ground of a pyramid (the part of native PyramidPublishSurfaceQueue for one queued
+ * root): PyramidMapSegmentUpdate in mode 4 from the complex temple tile, when the style and size have one.
+ * @param {Object} state city state with grids, buildings, pyramidStyle, mapWidth and mapHeight
+ * @param {Object} root root part record
+ * @param {Object | null} context image context
+ * @returns {void}
+ */
+export function refreshComplexTempleSegment(state, root, context) {
+  segmentRefresh(state, root, root.pyramidSizeVariant, context);
+}
+
+/**
  * Updates the pictures of every part of a monument (native PyramidRefreshPartImages) with the city's view turn.
  * @param {Object} state city state with grids, buildings and pyramidStyle
  * @param {number} root record id of the root part

@@ -177,3 +177,33 @@ test("a rotation redraws rock and dune tiles with the new orientation instead of
   assert.equal(grids.images[gridIndex(100, 100)], base(DUNE_GROUP) + 1);
   assert.equal(grids.images[gridIndex(101, 100)], base(ROCK_GROUP) + 1);
 });
+
+test("a monument site without a stage is redrawn as ground and keeps its building, a staged one keeps its picture", () => {
+  const SITE = 268435456 | 8;
+  const SUN_TEMPLE = 213;
+  const grids = emptyGrids(5);
+  const idle = gridIndex(20, 20);
+  const staged = gridIndex(30, 30);
+  grids.terrain[idle] = SITE;
+  grids.terrain[staged] = SITE;
+  grids.buildingIds[idle] = 1;
+  grids.buildingIds[staged] = 2;
+  grids.images[idle] = 77;
+  grids.images[staged] = 88;
+  const state = { grids, buildings: [null, { buildingType: SUN_TEMPLE, subtype: 0, monumentStage: 0 },
+    { buildingType: SUN_TEMPLE, subtype: 0, monumentStage: 2 }] };
+  refreshEmptyGround(grids, syntheticContext(), 0, undefined, state);
+  assert.equal(grids.images[idle], base(EMPTY_GROUND_GROUP) + 5);
+  assert.equal(grids.terrain[idle] & SITE, SITE);
+  assert.equal(grids.buildingIds[idle], 1);
+  assert.equal(grids.images[staged], 88);
+});
+
+test("without the city state a monument site keeps its picture", () => {
+  const grids = emptyGrids(5);
+  const tile = gridIndex(20, 20);
+  grids.terrain[tile] = 268435456 | 8;
+  grids.images[tile] = 77;
+  refreshEmptyGround(grids, syntheticContext());
+  assert.equal(grids.images[tile], 77);
+});

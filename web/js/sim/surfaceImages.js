@@ -33,6 +33,9 @@ import {
 } from "./imageContextMatch.js";
 import { FAULT_RECORDS, FLOODPLAIN_EDGE_RECORDS, WATER_RECORDS } from "./surfaceMatchTables.js";
 import { gridSizeReachesOutside } from "./mapGeometry.js";
+import { BuildingType } from "./buildMenu.js";
+import { effectiveTileStage } from "./pyramidTileStage.js";
+import { refreshComplexTempleSegment, setConstructionTileImage } from "./pyramidImages.js";
 import {
   forEachAroundCentre, forEachClippedRectTile, forEachDiamondTile, forEachRectTile, neighbourhoodMask, surfaceBoundsOf,
 } from "./surfaceBounds.js";
@@ -258,17 +261,18 @@ function redrawFloodplainImage(grids, index, context, orientation, scratch) {
 /**
  * Returns the groundwater image of a tile, or null when the native pass leaves the tile alone: a tile with content,
  * floodplain, a rock, a tree, meadow or dune is skipped, and so is a tile of a flood object that holds a building.
- * Monument sites are skipped too (their native building retain is not ported).
+ * A monument site tile is tested with its building and site bits removed (flags), as the native pass does after
+ * RetainBuilding let it through; called with the raw terrain, a site tile is skipped.
  * @param {{terrain: Uint32Array, fertility: Uint8Array, random: Uint8Array}} grids the city grids
  * @param {number} index grid index of the tile
  * @param {object | null} context game context with imageTags and runtimeImages
  * @param {number} orientation surface orientation (Orientation value)
  * @param {Map<number, {isFloodplain: boolean}>} floods flood tile records by grid index
  * @param {{adjacent: Uint8Array, selection: object}} scratch reused adjacency array and selection
+ * @param {number} [flags] terrain flags to test, default the tile's own
  * @returns {number | null} runtime image id, or null when the tile keeps its image
  */
-function groundwaterImage(grids, index, context, orientation, floods, scratch) {
-  const flags = grids.terrain[index];
+function groundwaterImage(grids, index, context, orientation, floods, scratch, flags = grids.terrain[index]) {
   if ((flags & TERRAIN_MONUMENT_SITE) !== 0) return null;
   const flood = floods.get(index);
   if (flood !== undefined && !flood.isFloodplain) {
@@ -291,28 +295,39 @@ function groundwaterImage(grids, index, context, orientation, floods, scratch) {
  * @param {object | null} context game context with imageTags and runtimeImages; without it every image is 0
  * @param {number} [orientation] surface orientation (Orientation value), default 0
  * @param {Array<{tiles: Array<{gridOffset: number, isFloodplain: boolean}>}> | undefined} [lists] flood lists (state.flood.lists)
+ * @param {Object | null} [state] city state (buildings, pyramidStyle, gridStart); with it the monument site tiles go through
+ *   the native RetainBuilding test (retainMonumentTile) and the queued pyramids get their complex temple refresh, without
+ *   it every site tile keeps its picture
  * @returns {void}
  */
-export function refreshEmptyGround(grids, context = null, orientation = 0, lists = undefined) {
+export function refreshEmptyGround(grids, context = null, orientation = 0, lists = undefined, state = null) {
   const total = MAP_SIDE * MAP_SIDE;
   const ids = new Uint32Array(total);
   const eligible = new Uint8Array(total);
   const done = new Uint8Array(total);
   const redrawn = new Uint8Array(total);
+  // Monument site tiles that the pass rewrites: the placement gives them back their building and site bits.
+  const monument = new Uint8Array(total);
   // The native MapRefreshEmptyRegion visits the map rectangle only; tiles outside it keep their image and stay empty.
   const inRect = new Uint8Array(total);
   forEachRectTile(grids, (index) => {
     inRect[index] = 1;
   });
-  for (let index = 0; index < total; index++) {
-    if ((grids.terrain[index] & TERRAIN_EXCLUDED) !== 0) ids[index] = grids.images[index];
-    else if (inRect[index] === 1) eligible[index] = 1;
-  }
+  const view = state === null || state.grids === grids ? state : { ...state, grids };
+  const queue = [];
   const floods = floodTileByIndex(lists);
   const scratch = { adjacent: new Uint8Array(NEIGHBOUR_DELTAS.length), selection: createSelection() };
   for (let index = 0; index < total; index++) {
-    if ((grids.terrain[index] & TERRAIN_GROUNDWATER) === 0 || inRect[index] === 0) continue;
-    const image = groundwaterImage(grids, index, context, orientation, floods, scratch);
+    let flags = grids.terrain[index];
+    if (inRect[index] === 1 && view !== null && (flags & TERRAIN_MONUMENT_SITE) !== 0) {
+      flags = (flags & ~(TERRAIN_BUILDING | TERRAIN_MONUMENT_SITE)) >>> 0;
+      if (retainMonumentTile(view, index, context, queue)) flags = grids.terrain[index];
+      else monument[index] = 1;
+    }
+    if ((flags & TERRAIN_EXCLUDED) !== 0) ids[index] = grids.images[index];
+    else if (inRect[index] === 1) eligible[index] = 1;
+    if ((flags & TERRAIN_GROUNDWATER) === 0 || inRect[index] === 0) continue;
+    const image = groundwaterImage(grids, index, context, orientation, floods, scratch, flags);
     if (image === null) continue;
     ids[index] = image;
     redrawn[index] = 1;
@@ -357,11 +372,77 @@ export function refreshEmptyGround(grids, context = null, orientation = 0, lists
     if (redrawn[index] === 1) grids.images[index] = ids[index];
     if (done[index] === 0) continue;
     grids.images[index] = ids[index];
-    grids.terrain[index] = (grids.terrain[index] & TERRAIN_KEPT_ON_CLEAR) >>> 0;
+    grids.terrain[index] = ((grids.terrain[index] & TERRAIN_KEPT_ON_CLEAR) |
+      (monument[index] === 1 ? TERRAIN_BUILDING | TERRAIN_MONUMENT_SITE : 0)) >>> 0;
     grids.footprints[index] &= FOOTPRINT_KEPT_BITS;
     grids.edges[index] |= DRAW_TILE_FLAG;
-    grids.buildingIds[index] = 0;
+    if (monument[index] === 0) grids.buildingIds[index] = 0;
   }
+  for (const root of queue) refreshComplexTempleSegment(view, view.buildings[root], context);
+}
+
+/** Monument kinds whose site keeps its picture while their own or their main part's stage is set (native RetainBuilding). */
+const STAGED_MONUMENTS = new Set([BuildingType.SunTemple, BuildingType.Caesareum, BuildingType.SmallRoyalTomb,
+  BuildingType.MediumRoyalTomb, BuildingType.LargeRoyalTomb, BuildingType.GrandRoyalTomb, BuildingType.Lighthouse]);
+/** Parts of the library and the lowest stage the first of them starts the minimum from (native RetainBuilding). */
+const LIBRARY_PARTS = 25;
+const LIBRARY_STAGE_START = 21;
+/** Grid step of the walk back to the pyramid that owns a site tile (native RetainBuilding: 20 tiles). */
+const SITE_WALK_STEP = 20;
+/** Most pyramids queued for the complex temple refresh (native pyramid queue of four). */
+const PYRAMID_QUEUE_SIZE = 4;
+/** Pyramid levelling stages: from 11 a tile keeps its picture, 3 to 10 take the construction picture, 4 has none. */
+const PYRAMID_KEPT_STAGE = 11;
+const PYRAMID_FIRST_PICTURE_STAGE = 3;
+const PYRAMID_CLEARED_STAGE = 4;
+
+/**
+ * Tells whether a monument site tile keeps its picture in the empty ground pass (native RetainBuilding in SurfaceTiles.c).
+ * A pyramid tile keeps it from stage 11 and takes its construction picture from stage 3 (stage 4 has none, since the
+ * native call passes no action); the staged monuments keep it while their stage or their main part's stage is set; Abu
+ * Simbel while its main part's stage is above 0; the library while the lowest stage of its 25 parts is above 0. Any other
+ * site tile walks back 20 tiles at a time to the first building or plain tile and queues that pyramid's complex temple
+ * refresh.
+ * @param {Object} state city state with grids, buildings and pyramidStyle
+ * @param {number} tile grid index of the tile
+ * @param {object | null} context game context with imageTags and runtimeImages
+ * @param {number[]} queue root ids of the queued pyramids
+ * @returns {boolean} true when the tile keeps its picture
+ */
+function retainMonumentTile(state, tile, context, queue) {
+  const grids = state.grids;
+  const id = grids.buildingIds[tile];
+  const building = state.buildings[id] ?? {};
+  const type = building.buildingType;
+  if (type === BuildingType.Pyramid) {
+    const stage = effectiveTileStage(state, tile);
+    if (stage >= PYRAMID_KEPT_STAGE) return true;
+    return stage >= PYRAMID_FIRST_PICTURE_STAGE && stage !== PYRAMID_CLEARED_STAGE &&
+      setConstructionTileImage(state, tile, stage, context);
+  }
+  const mainId = id - (building.subtype ?? 0);
+  if (STAGED_MONUMENTS.has(type)) {
+    if (building.monumentStage) return true;
+    return (state.buildings[mainId]?.monumentStage ?? 0) !== 0;
+  }
+  if (type === BuildingType.AbuSimbel) return (state.buildings[mainId]?.abuSimbelStage ?? 0) > 0;
+  if (type === BuildingType.AlexandriaLibrary) {
+    let minimum = LIBRARY_STAGE_START;
+    for (let i = 0; i < LIBRARY_PARTS; i++) minimum = Math.min(minimum, state.buildings[mainId + i]?.monumentStage ?? 0);
+    return minimum > 0;
+  }
+  const origin = state.gridStart ?? state.mapOrigin ?? 0;
+  let found = 0;
+  for (let previous = tile - SITE_WALK_STEP; previous > origin; previous -= SITE_WALK_STEP) {
+    found = grids.buildingIds[previous];
+    if (found || (grids.terrain[previous] & TERRAIN_MONUMENT_SITE) === 0) break;
+  }
+  const owner = found ? state.buildings[found] : null;
+  if (owner?.buildingType === BuildingType.Pyramid) {
+    const root = found - (owner.subtype ?? 0);
+    if (!queue.includes(root) && queue.length < PYRAMID_QUEUE_SIZE) queue.push(root);
+  }
+  return false;
 }
 
 /** Native sprite group of rock tiles (ImageGroupRock). */

@@ -60,7 +60,7 @@ export function refreshSurfaceImages(context, state, grids, orientation, options
   refreshTreeImages(grids, context);
   refreshGardenImages(grids, context, orientation);
   if (options.markers) placeEntryExitFlags(grids, context, options.markers, orientation);
-  refreshEmptyGround(grids, context, orientation, lists);
+  refreshEmptyGround(grids, context, orientation, lists, state);
   const sweep = sweepOfState(state);
   refreshFloodplainImages(grids, context, lists, sweep);
   refreshMeadowImages(grids, context);
