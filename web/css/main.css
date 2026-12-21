@@ -78,8 +78,8 @@ html, body {
   position: absolute; z-index: 1; inset: 0 0 auto 0; height: calc(30px * var(--px));
   background: #3a2a14 repeat-x left top / auto calc(30px * var(--px));
 }
-.city-compass { position: absolute; }
-.city-stat { position: absolute; top: calc(5px * var(--px)); display: flex; white-space: nowrap; }
+.city-topbar .city-compass { position: absolute; }
+.city-stat { position: absolute; top: calc(var(--text-y, 2) * var(--px) * 1px); display: flex; white-space: nowrap; }
 /* Top-bar words sit at the top of their line (the picture is drawn from the bar's top edge). */
 .city-topbar, .city-topbar .city-menus, .city-topbar .city-stat { line-height: 0; }
 .city-topbar .glyph-word { vertical-align: top; margin-top: calc(-1px * var(--headroom, 0) * var(--px, 1)); }
@@ -115,6 +115,9 @@ html, body {
 .sprite-button:disabled { cursor: default; }
 .sprite-button:focus-visible { outline: 2px solid #ffd070; }
 .city-minimap { image-rendering: pixelated; background: #000; }
+/* Sidebar texts centred in their width (SidebarDrawCaption, SidebarDrawMessageCount): words sit on the native rows. */
+.city-sidebar-frame .centred-text { text-align: left; white-space: nowrap; padding-left: calc(var(--text-x) * var(--px) * 1px); }
+.city-sidebar-frame .glyph-word { vertical-align: top; margin-top: calc(-1px * var(--headroom, 0) * var(--px, 1)); }
 /* Mission hint strip (WarningDrawLive): an orange label with the text centred on it; its caps are sprites. */
 .city-hint { position: absolute; z-index: 2; background: #b46929; box-shadow: inset 0 0 0 calc(1px * var(--px)) #a43810; }
 .city-hint > * { position: absolute; }
@@ -387,7 +390,7 @@ dialog:not(.native-modal) button { font: inherit; padding: 0.4em 1em; background
 .native-frame p.wrapped .line-break { flex-basis: 100%; height: 0; }
 /* Placed text starts at its game position: the space word pictures keep above letters for accents
    sits above it, like the original drawing accented capitals higher than the line. */
-.native-frame :is(h1, h2, h3, p, span)[style*="--x"] .glyph-word { margin-top: calc(-1px * var(--headroom) * var(--px, 1)); }
+.native-frame :is(h1, h2, h3, p, span)[style*="--x"] .glyph-word { vertical-align: top; margin-top: calc(-1px * var(--headroom) * var(--px, 1)); }
 /* Frames painted as one picture per size (framePainter.js) replace the tiled border images. */
 .game-textures .painted {
   border-image: none !important;

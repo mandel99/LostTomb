@@ -202,14 +202,18 @@ export function routeDrawn(route, objects) {
 }
 
 /**
- * Keeps a scroll offset inside the map: from zero to the content size minus the viewport.
+ * Keeps a scroll offset inside the map as the native boundary check does (EmpireCheckScrollBoundaries): a
+ * negative offset becomes zero, and an offset at or past the bound (content size minus the viewport) becomes
+ * the bound minus one.
  * @param {number} value scroll offset
  * @param {number} content content size on that axis
  * @param {number} view viewport size on that axis
  * @returns {number} the clamped scroll offset
  */
 export function clampScroll(value, content, view) {
-  return Math.min(Math.max(0, value), Math.max(0, content - view));
+  if (value < 0) return 0;
+  const bound = content - view;
+  return bound <= value ? bound - 1 : value;
 }
 
 /**

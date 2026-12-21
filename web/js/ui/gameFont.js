@@ -255,6 +255,24 @@ export class GameFonts {
     };
   }
 
+  /**
+   * Pen advance of a text drawn in a font (BitmapTextDrawNative): glyph width plus the font gap, the font space
+   * for a space. A drawn run that follows another starts at the advance of the run before it.
+   * @param {string} text text to advance over
+   * @param {number} tag font image tag
+   * @returns {Promise<number>} advance in game pixels
+   */
+  async advance(text, tag) {
+    const font = await this.#font(tag);
+    if (!font) return 0;
+    let width = 0;
+    for (const character of text) {
+      if (character === " ") width += font.metrics.space;
+      else width += (font.glyphs.get(glyphOf(character))?.width ?? 0) + font.metrics.gap;
+    }
+    return width;
+  }
+
   /** Width of a text as the original measures it for centring (BitmapTextWidthNative). */
   async centringWidth(text, tag) {
     const font = await this.#font(tag);
@@ -345,7 +363,7 @@ export class GameFonts {
  * headings and button labels with a width. Returns null for other text.
  */
 function centringBox(element) {
-  if (!element.closest(".native-frame")) return null;
+  if (!element.closest(".native-frame, .city-sidebar-frame")) return null;
   const box = element.closest("button, h1, h2, h3, .centred");
   const width = box && Number(box.style.getPropertyValue("--w"));
   if (!width) return null;

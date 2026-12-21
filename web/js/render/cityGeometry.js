@@ -267,6 +267,22 @@ export function projectedCell(x, y, orientation) {
 }
 
 /**
+ * Unrounded projected position of a map tile, for fractional tiles (the camera corners). Its floor is the
+ * projected cell of projectedCell, so bounds on cells hold for these values too.
+ * @param {number} x map column (fractions allowed)
+ * @param {number} y map row (fractions allowed)
+ * @param {number} orientation one of Orientation
+ * @returns {{row: number, column: number}} projected position, not rounded
+ */
+export function projectedPosition(x, y, orientation) {
+  const t = PROJECTION_TRAVERSAL[orientation] ?? PROJECTION_TRAVERSAL[Orientation.top];
+  return {
+    row: t.startX + y * t.rowStepX + x * t.columnStepX,
+    column: (t.startD + y * t.rowStepD + x * t.columnStepD) / 2,
+  };
+}
+
+/**
  * Finds the map tile whose projected cell is (row, column), the inverse of projectedCell.
  * @param {number} row projected row (saved cameraY)
  * @param {number} column projected column (saved cameraX)

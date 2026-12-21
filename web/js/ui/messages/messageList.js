@@ -10,7 +10,24 @@ import { openMessage, openMessageType, messageLayout } from "./messageDialog.js"
 import { ImageTag, HelpCloseOffset, windowImageButton } from "../buildingInfo/buildingInfoPage.js";
 import { yearText } from "../city/cityChrome.js";
 import { listScrollbar } from "../scrollbar.js";
+import { tagImageUrl } from "../uiTextures.js";
 import { NO_MESSAGE, MESSAGE_CAPACITY } from "../../sim/cityMessages.js";
+
+/** Image group of the message icons (ImageGroupMessageIcons, MessageListDrawMessages messageIconBase). */
+const MESSAGE_ICONS_TAG = 359;
+/** Icon offsets in the group: unread base 14, read base 15 (MessageListDrawMessages). */
+const ICON_UNREAD_BASE = 14;
+const ICON_READ_BASE = 15;
+/** Message kinds of the language record that pick an icon offset (MessageIconOffset): About 1 and kind 4. */
+const KIND_ABOUT = 1;
+const KIND_SPECIAL = 4;
+/** Icon offsets for those kinds; any other kind has offset 0. The offset 4 always draws the read icon. */
+const OFFSET_ABOUT = 2;
+const OFFSET_SPECIAL = 4;
+/** Icon position in a row: unread x 8, read x 12, y 6 (innerX+8/12, rowY+innerY+6). */
+const ICON_UNREAD_X = 8;
+const ICON_READ_X = 12;
+const ICON_Y = 6;
 
 /** Text group of the message list (its title, empty text, column headings and footer). */
 const LIST_GROUP = 63;
@@ -38,20 +55,17 @@ const ROW_TEXT_DROP = 8;
 /** Footer text, its width and top, and the "Delete opened messages" button (TextGroup 63, entries 4 and 6). */
 const FOOTER_ENTRY = 4;
 const DELETE_ENTRY = 6;
-const FOOTER_X = 55;
-const FOOTER_TOP = 312;
-const FOOTER_WIDTH = 330;
+const FOOTER_X = 56;
+const FOOTER_TOP = 313;
+const FOOTER_WIDTH = 366;
+/** Delete button frame (ButtonBorderDraw at y 344, 280 by 28). */
 const DELETE_X = 100;
-const DELETE_TOP = 343;
-const DELETE_WIDTH = 277;
-const DELETE_HEIGHT = 25;
-/** Unread marker drawn left of each row (native message scroll icon). */
-const ICON_X = 31;
-const ICON_SIZE = 16;
-const ICON_HEIGHT = 14;
-/** Help and close corner buttons (MessageWindowLive HelpClose records): help 27 squares, close 24 squares. */
-const HELP_BUTTON = Object.freeze({ x: 14, y: 340, size: 27 });
-const CLOSE_BUTTON = Object.freeze({ x: 442, y: 344, size: 24 });
+const DELETE_TOP = 344;
+const DELETE_WIDTH = 280;
+const DELETE_HEIGHT = 28;
+/** Help and close corner buttons (MessageListDrawMessages): help at (16, 342), close at (442, 348). */
+const HELP_BUTTON = Object.freeze({ x: 16, y: 342, size: 27 });
+const CLOSE_BUTTON = Object.freeze({ x: 442, y: 348, size: 24 });
 /** Message type the help button shows (CityMessageListHelp opens message 34). */
 const HELP_MESSAGE = 34;
 /** Messages shown at once (the list shows ten rows). */
@@ -113,21 +127,71 @@ function pixelScale() {
  * @param {(index: number) => void} onOpen opens the message at a record index
  * @returns {HTMLElement} the placed row
  */
-function rowElement(context, { index, record }, rowIndex, onOpen) {
+function rowElement(context, { index, record }, rowIndex, onOpen, iconUrl) {
   const line = place(el("div", { class: "message-line" }), 0, rowIndex * ROW_STEP, INNER_WIDTH_BLOCKS * BLOCK, ROW_STEP);
   const hit = place(el("button", { type: "button", class: "small-label message-row", "data-unread": record.isRead ? "false" : "true" }), 0, 0, INNER_WIDTH_BLOCKS * BLOCK, ROW_STEP);
   Object.assign(hit.style, { background: "none", backgroundImage: "none", border: "0", borderImage: "none", boxShadow: "none", padding: "0", margin: "0", cursor: "pointer" });
   hit.addEventListener("click", () => onOpen(index));
-  const icon = place(el("span", { class: "message-icon" }), ICON_X - INNER_LEFT, 1, ICON_SIZE, ICON_HEIGHT);
-  Object.assign(icon.style, { display: "block", position: "absolute", background: "rgb(170, 40, 30)", border: "1px solid rgb(90, 20, 10)" });
+  const rowTexts = [
+    text(MONTH_COLUMN, ROW_TEXT_DROP, gameText(context, MONTHS_GROUP, record.month), "White"),
+    text(YEAR_COLUMN, ROW_TEXT_DROP, yearText(context.texts, record.year), "White"),
+    text(TITLE_COLUMN, ROW_TEXT_DROP, listTitle(context, record.type), "White"),
+  ];
+  // The pointer row draws its text in the red font (MessageListDrawMessages focusedFont).
+  const setFont = (font) => rowTexts.forEach((node) => node.setAttribute("data-font", font));
+  hit.addEventListener("pointerenter", () => setFont("Red"));
+  hit.addEventListener("pointerleave", () => setFont("White"));
+  const offset = messageIconOffset(layoutKind(context, record.type));
+  const icon = place(el("img", { alt: "", class: "advisor-sprite message-icon", src: iconUrl }), record.isRead || offset === OFFSET_SPECIAL ? ICON_READ_X : ICON_UNREAD_X, ICON_Y);
   line.append(
     hit,
     icon,
-    text(MONTH_COLUMN, ROW_TEXT_DROP, gameText(context, MONTHS_GROUP, record.month), "Black"),
-    text(YEAR_COLUMN, ROW_TEXT_DROP, yearText(context.texts, record.year), "Black"),
-    text(TITLE_COLUMN, ROW_TEXT_DROP, listTitle(context, record.type), "Black"),
+    ...rowTexts,
   );
   return line;
+}
+
+/**
+ * Message kind of a listed message (the language record's messageType, MessageListDrawMessages).
+ * @param {Object} context game context with the message layouts
+ * @param {number} messageType message id
+ * @returns {number} the kind, 0 for an unknown id
+ */
+function layoutKind(context, messageType) {
+  return messageLayout(context, messageType)?.subtype ?? 0;
+}
+
+/**
+ * Icon offset for a message kind (MessageIconOffset): 4 for kind 4, 2 for About, 0 otherwise.
+ * @param {number} kind message kind
+ * @returns {number} icon offset within the message icon group
+ */
+function messageIconOffset(kind) {
+  if (kind === KIND_SPECIAL) return OFFSET_SPECIAL;
+  return kind === KIND_ABOUT ? OFFSET_ABOUT : 0;
+}
+
+/**
+ * Icon offset in the message icon group for a row (MessageListDrawMessages): the unread icon 14 + offset, or the
+ * read icon 15 + offset; the unread icon is not used for offset 4.
+ * @param {boolean} isRead read flag of the message
+ * @param {number} offset icon offset from messageIconOffset
+ * @returns {number} offset in the message icon group
+ */
+function rowIconOffset(isRead, offset) {
+  return !isRead && offset !== OFFSET_SPECIAL ? ICON_UNREAD_BASE + offset : ICON_READ_BASE + offset;
+}
+
+/**
+ * Picture URLs of the row icons, resolved before the window opens.
+ * @param {Object} context game context with the image tags
+ * @param {Array<{index: number, record: Object}>} rows listed messages
+ * @returns {Promise<Map<number, string>>} icon URL by record index
+ */
+async function rowIconUrls(context, rows) {
+  const entries = await Promise.all(rows.map(async ({ index, record }) => [index, (await tagImageUrl(context,
+    MESSAGE_ICONS_TAG, rowIconOffset(record.isRead, messageIconOffset(layoutKind(context, record.type))))) ?? ""]));
+  return new Map(entries);
 }
 
 /**
@@ -153,6 +217,7 @@ export function deleteOpenedMessages(state) {
  */
 export async function openMessageList(context, state) {
   let close = null;
+  const iconUrls = await rowIconUrls(context, listedMessages(state));
   const help = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Help, x: HELP_BUTTON.x, y: HELP_BUTTON.y, width: HELP_BUTTON.size, height: HELP_BUTTON.size },
     "Help", () => void openMessageType(context, state, HELP_MESSAGE));
   const closeButton = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Close, x: CLOSE_BUTTON.x, y: CLOSE_BUTTON.y, width: CLOSE_BUTTON.size, height: CLOSE_BUTTON.size },
@@ -171,12 +236,12 @@ export async function openMessageList(context, state) {
     ];
     if (rows.length === 0) {
       nodes.push(multiline(INNER_LEFT + EMPTY_INSET, INNER_TOP + EMPTY_TOP,
-        (INNER_WIDTH_BLOCKS - EMPTY_WIDTH_TRIM) * BLOCK, gameText(context, LIST_GROUP, 1), "Heading"));
+        (INNER_WIDTH_BLOCKS - EMPTY_WIDTH_TRIM) * BLOCK, gameText(context, LIST_GROUP, 1), "Green"));
     } else {
       nodes.push(
-        text(INNER_LEFT + MONTH_COLUMN, INNER_TOP - HEADING_DROP, gameText(context, LIST_GROUP, 2), "Heading"),
-        text(INNER_LEFT + TITLE_COLUMN, INNER_TOP - HEADING_DROP, gameText(context, LIST_GROUP, 3), "Heading"),
-        listRows(context, state, rows, onOpen, nodes),
+        text(INNER_LEFT + MONTH_COLUMN, INNER_TOP - HEADING_DROP, gameText(context, LIST_GROUP, 2), "Black"),
+        text(INNER_LEFT + TITLE_COLUMN, INNER_TOP - HEADING_DROP, gameText(context, LIST_GROUP, 3), "Black"),
+        listRows(context, state, rows, onOpen, nodes, iconUrls),
       );
     }
     const frame = place(el("div", { class: "message-list" }), 0, 0);
@@ -193,12 +258,13 @@ export async function openMessageList(context, state) {
  * @param {Array<{index: number, record: Object}>} rows listed messages
  * @param {(index: number) => void} onOpen opens the message at a record index
  * @param {Array<Node>} nodes window nodes; the scrollbar is appended to it when it is ready
+ * @param {Map<number, string>} iconUrls row icon URL by record index
  * @returns {HTMLElement} the placed list
  */
-function listRows(context, state, rows, onOpen, nodes) {
+function listRows(context, state, rows, onOpen, nodes, iconUrls) {
   const scroller = place(el("div", { class: "message-scroll" }), INNER_LEFT, INNER_TOP, INNER_WIDTH_BLOCKS * BLOCK, VISIBLE_ROWS * ROW_STEP);
   scroller.style.overflow = "hidden";
-  scroller.append(...rows.map((row, rowIndex) => rowElement(context, row, rowIndex, onOpen)));
+  scroller.append(...rows.map((row, rowIndex) => rowElement(context, row, rowIndex, onOpen, iconUrls.get(row.index))));
   const lastFirst = Math.max(0, rows.length - VISIBLE_ROWS);
   const first = Math.min(state.cityMessages.scroll ?? 0, lastFirst);
   scroller.addEventListener("scroll", () => {
@@ -225,12 +291,12 @@ function listRows(context, state, rows, onOpen, nodes) {
  * The "Delete opened messages" button under the list.
  * @param {Object} context game context with the texts
  * @param {() => void} onClick deletes the opened messages
- * @returns {HTMLElement} placed button
+ * The framed button (MenuDrawBorderRect) draws its text 7 pixels below its top, as the native label does.
+ * @returns {HTMLElement} the framed button
  */
 function deleteButton(context, onClick) {
   const button = place(el("button", { type: "button", class: "message-delete" }, gameText(context, LIST_GROUP, DELETE_ENTRY)),
     DELETE_X, DELETE_TOP, DELETE_WIDTH, DELETE_HEIGHT);
-  Object.assign(button.style, { background: "none", border: "1px solid rgb(90, 20, 10)", padding: "0", margin: "0", cursor: "pointer" });
   button.addEventListener("click", onClick);
   return button;
 }

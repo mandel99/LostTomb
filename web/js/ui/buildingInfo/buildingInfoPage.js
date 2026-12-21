@@ -5,6 +5,7 @@
 import { panel, innerPanel, sprite, text, centred, multiline, gameText } from "../advisors/advisorPage.js";
 import { el, place } from "../dom.js";
 import { imageButton as tagImageButton } from "../uiTextures.js";
+import { GameFont } from "../gameFont.js";
 
 export { panel, innerPanel, sprite, text, centred, multiline, gameText };
 
@@ -16,10 +17,10 @@ export const WIDTH = WIDTH_BLOCKS * BLOCK;
 
 /** Image tags: the panel button sheet (icons of the info panels) and the resource images. */
 /** HelpClose is the image group of the help and close buttons (infoProgramImageSeeds: offset 0 help, 4 close). */
-export const ImageTag = Object.freeze({ PanelButton: 284, Resources: 713, HelpClose: 403 });
+export const ImageTag = Object.freeze({ PanelButton: 284, Resources: 713, HelpClose: 403, ContextIcons: 403 });
 /** Help button offset and close button offset in the HelpClose group. */
 export const HelpCloseOffset = Object.freeze({ Help: 0, Close: 4 });
-/** Icon ids in the panel button sheet (InfoIcon). */
+/** Icon ids in the context icon group ImageTag.ContextIcons (contextIcons+13 population, +14 workers). */
 export const InfoIcon = Object.freeze({ Population: 13, Workers: 14 });
 
 /** Number suffix text group and entry (InfoTextDrawAmount: entry plus one for plural amounts). */
@@ -80,6 +81,56 @@ export function employmentEntry(building, laborers, cityPopulation, allocated) {
   return allocated ? Employment.LaborShiftAllocated : Employment.LaborShift;
 }
 
+/** Green font of the employee count (fontGreen in BuildingInfoDrawLive Employees). */
+const COUNT_FONT = "Green";
+
+/**
+ * Employee count line (Employees in BuildingInfoDrawLive.c): the count and its word from InfoTextDrawAmount at x 60,
+ * then "(laborers " at x 70 plus the pen width of the amount (textWidth), then the "needed)" text after that.
+ * Each piece is its own node, placed where the native pen advances to.
+ * @param {object} context game context with texts and fonts
+ * @param {number} lineY line top in window pixels
+ * @param {number} workers workers in the building
+ * @param {number} laborers laborers the building employs
+ * @returns {Promise<object[]>} nodes
+ */
+async function employeeCountNodes(context, lineY, workers, laborers) {
+  const plural = workers === 1 || workers === -1 ? 0 : 1;
+  const numberRun = ` ${workers}`;
+  const word = gameText(context, AMOUNT_GROUP, EMPLOYEES_ENTRY + plural);
+  const numberAdvance = await context.fonts.advance(numberRun, GameFont.Green);
+  const wordNode = await penText(context, 60 + numberAdvance, lineY, word);
+  const countX = 70 + numberAdvance + wordNode.advance;
+  const countNode = await penText(context, countX, lineY, `(${laborers} `);
+  const neededNode = await penText(context, countX + countNode.advance, lineY,
+    gameText(context, NEEDED_GROUP, NEEDED_ENTRY));
+  return [
+    text(60 + await context.fonts.advance(" ", GameFont.Green), lineY, [String(workers)], COUNT_FONT),
+    wordNode.node,
+    countNode.node,
+    neededNode.node,
+  ];
+}
+
+/**
+ * One run of bitmap text placed at pen position `x`: its leading spaces move the glyphs right without being drawn
+ * (the pen advances over them), and its advance includes its trailing spaces.
+ * @param {object} context game context with fonts
+ * @param {number} x pen position in window pixels
+ * @param {number} y line top in window pixels
+ * @param {string} run text to draw
+ * @returns {Promise<{node: object, advance: number}>} the text node and the pen advance of the run
+ */
+async function penText(context, x, y, run) {
+  const trimmed = run.trimStart();
+  const lead = run.length - trimmed.length;
+  const leadAdvance = await context.fonts.advance(run.slice(0, lead), GameFont.Green);
+  return {
+    node: text(x + leadAdvance, y, [trimmed], COUNT_FONT),
+    advance: await context.fonts.advance(run, GameFont.Green),
+  };
+}
+
 /**
  * Employment block at window height `y` (BuildingDrawEmployment): the workers icon, the workers against the
  * laborers needed and the employment message.
@@ -94,11 +145,8 @@ export function employmentEntry(building, laborers, cityPopulation, allocated) {
 export async function employmentNodes(context, y, building, laborers, cityPopulation, allocated = false) {
   const entry = employmentEntry(building, laborers, cityPopulation, allocated);
   const lineY = y + (entry === Employment.EmployeesNeeded ? 16 : 10);
-  const nodes = [
-    await sprite(context, ImageTag.PanelButton, InfoIcon.Workers, 40, y + 6),
-    text(60, lineY, [amountText(context, building.numWorkers ?? 0, EMPLOYEES_ENTRY),
-      ` (${laborers} ${gameText(context, NEEDED_GROUP, NEEDED_ENTRY)}`]),
-  ];
+  const nodes = [await sprite(context, ImageTag.ContextIcons, InfoIcon.Workers, 40, y + 6)];
+  nodes.push(...await employeeCountNodes(context, lineY, building.numWorkers ?? 0, laborers));
   if (entry !== Employment.EmployeesNeeded) nodes.push(text(70, y + 26, [gameText(context, EMPLOYMENT_GROUP, entry)]));
   return nodes;
 }

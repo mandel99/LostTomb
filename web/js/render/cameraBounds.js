@@ -1,0 +1,168 @@
+/**
+ * Camera limits of the city view, as the native CityViewCalculateMapBounds and CityViewCheckCameraBoundaries
+ * compute them: the projected cells that hold map tiles give the extent, and the view may not leave it.
+ * Pure math, no DOM or canvas.
+ */
+import {
+  MAP_SIDE,
+  PROJECTION_COLUMNS,
+  PROJECTION_ROWS,
+  gridIndex,
+  isoPoint,
+  projectedCell,
+  projectedPosition,
+  rotateTile,
+  unrotateTile,
+} from "./cityGeometry.js";
+
+/** Native CityProjectionCenterX: the projected row probed for the column limits. */
+const PROBE_ROW = 228;
+/** Native CityProjectionCenterY: the projected column probed for the row limits. */
+const PROBE_COLUMN = 115;
+/** Native outside-map terrain bit (TerrainFlags), set on grid tiles that are not part of the city. */
+const OUTSIDE_MAP_BIT = 1 << 19;
+
+/** Map index per projected cell for each orientation (-1 when no map tile projects there). */
+const cellTables = new Map();
+
+/**
+ * Returns the map index of each projected cell for an orientation, built once per orientation.
+ * @param {number} orientation one of Orientation
+ * @returns {Int32Array} grid index per projected cell (row * PROJECTION_COLUMNS + column), -1 when empty
+ */
+function cellTable(orientation) {
+  let table = cellTables.get(orientation);
+  if (table) return table;
+  table = new Int32Array(PROJECTION_ROWS * PROJECTION_COLUMNS).fill(-1);
+  for (let y = 0; y < MAP_SIDE; y++) {
+    for (let x = 0; x < MAP_SIDE; x++) {
+      const cell = projectedCell(x, y, orientation);
+      table[cell.row * PROJECTION_COLUMNS + cell.column] = gridIndex(x, y);
+    }
+  }
+  cellTables.set(orientation, table);
+  return table;
+}
+
+/**
+ * Computes the native view limits for an orientation: a projected cell is valid when it holds a map tile that is
+ * not outside the city. Columns are probed along the row PROBE_ROW, rows along the column PROBE_COLUMN.
+ * @param {number} orientation one of Orientation
+ * @param {(index: number) => boolean} isOnMap tells whether a grid index is part of the city
+ * @returns {{minRow: number, maxRow: number, minColumn: number, maxColumn: number}} limits of the camera cells
+ */
+export function viewBounds(orientation, isOnMap) {
+  const table = cellTable(orientation);
+  const valid = (row, column) => {
+    const index = table[row * PROJECTION_COLUMNS + column];
+    return index >= 0 && isOnMap(index);
+  };
+  let scan = 0;
+  while (scan < PROJECTION_COLUMNS - 1 && !valid(PROBE_ROW, scan)) scan++;
+  const minColumn = scan + 1;
+  scan = PROJECTION_COLUMNS - 1;
+  while (scan > 0 && !valid(PROBE_ROW, scan)) scan--;
+  const maxColumn = scan - 1;
+  scan = 0;
+  while (scan < MAP_SIDE && !valid(scan * 2, PROBE_COLUMN)) scan++;
+  const minRow = (scan * 2 + 1) & ~1;
+  scan = MAP_SIDE - 1;
+  while (scan > 0 && !valid(scan * 2, PROBE_COLUMN)) scan--;
+  const maxRow = (scan * 2 - 1) & ~1;
+  return { minRow, maxRow, minColumn, maxColumn };
+}
+
+/**
+ * Builds the isOnMap test of a terrain grid: a grid index is on the map unless its terrain has the outside bit.
+ * @param {Uint32Array|null} terrain terrain flags per grid index, or null before a city is loaded
+ * @returns {(index: number) => boolean} the test
+ */
+export function terrainOnMap(terrain) {
+  return (index) => !(terrain && (terrain[index] & OUTSIDE_MAP_BIT));
+}
+
+/**
+ * Projected cell of the view's top-left corner for a camera, the native cameraY (row) and cameraX (column).
+ * The canvas centre is the camera tile, so the corner depends on the canvas size.
+ * @param {{x: number, y: number}} camera camera tile (fractions allowed)
+ * @param {number} orientation one of Orientation
+ * @param {number} width canvas width in pixels
+ * @param {number} height canvas height in pixels
+ * @returns {{row: number, column: number}} projected position of the top-left corner (not rounded)
+ */
+export function cornerCell(camera, orientation, width, height) {
+  const cam = rotateTile(camera.x, camera.y, orientation);
+  const p = isoPoint(-width / 2, -height / 2, cam.a, cam.b);
+  const tile = unrotateTile(p.a, p.b, orientation);
+  return projectedPosition(tile.x, tile.y, orientation);
+}
+
+/**
+ * Moves a camera by a shift in projected rows and columns. The projection is affine, so the shift is solved
+ * exactly as a 2 by 2 system in map tiles.
+ * @param {{x: number, y: number}} camera camera tile
+ * @param {number} orientation one of Orientation
+ * @param {number} dRow shift in projected rows
+ * @param {number} dColumn shift in projected columns
+ * @returns {{x: number, y: number}} the shifted camera tile
+ */
+function shiftCamera(camera, orientation, dRow, dColumn) {
+  const origin = projectedPosition(0, 0, orientation);
+  const along = projectedPosition(1, 0, orientation);
+  const down = projectedPosition(0, 1, orientation);
+  const a = along.row - origin.row;
+  const b = down.row - origin.row;
+  const c = along.column - origin.column;
+  const d = down.column - origin.column;
+  const det = a * d - b * c;
+  return {
+    x: camera.x + (d * dRow - b * dColumn) / det,
+    y: camera.y + (-c * dRow + a * dColumn) / det,
+  };
+}
+
+/**
+ * Clamps a camera tile so the native view (top-left cell plus widthTiles columns and heightTiles rows) stays
+ * inside the native limits. Top and left are applied first, then bottom and right, as
+ * CityViewCheckCameraBoundaries does. The result is continuous; a view already inside is returned unchanged.
+ * @param {{x: number, y: number}} camera camera tile (fractions allowed)
+ * @param {number} orientation one of Orientation
+ * @param {{minRow: number, maxRow: number, minColumn: number, maxColumn: number}} bounds limits from viewBounds
+ * @param {number} width canvas width in pixels
+ * @param {number} height canvas height in pixels
+ * @param {{widthTiles: number, heightTiles: number}} viewport native view size in cells
+ * @returns {{x: number, y: number}} the clamped camera tile
+ */
+export function clampCamera(camera, orientation, bounds, width, height, viewport) {
+  const corner = cornerCell(camera, orientation, width, height);
+  let dRow = 0;
+  let dColumn = 0;
+  if (corner.row < bounds.minRow) dRow = bounds.minRow - corner.row;
+  if (corner.column < bounds.minColumn) dColumn = bounds.minColumn - corner.column;
+  if (corner.row + dRow + viewport.heightTiles > bounds.maxRow) dRow = bounds.maxRow - viewport.heightTiles - corner.row;
+  if (corner.column + dColumn + viewport.widthTiles > bounds.maxColumn) {
+    dColumn = bounds.maxColumn - viewport.widthTiles - corner.column;
+  }
+  if (dRow === 0 && dColumn === 0) return camera;
+  return shiftCamera(camera, orientation, dRow, dColumn);
+}
+
+/**
+ * Puts the camera on the native cell grid once a gesture ends: the top-left cell is floored to a whole column
+ * and an even row (the native cameraY mask), then the camera is clamped again.
+ * @param {{x: number, y: number}} camera camera tile
+ * @param {number} orientation one of Orientation
+ * @param {{minRow: number, maxRow: number, minColumn: number, maxColumn: number}} bounds limits from viewBounds
+ * @param {number} width canvas width in pixels
+ * @param {number} height canvas height in pixels
+ * @param {{widthTiles: number, heightTiles: number}} viewport native view size in cells
+ * @returns {{x: number, y: number}} the settled camera tile
+ */
+export function settleCamera(camera, orientation, bounds, width, height, viewport) {
+  const clamped = clampCamera(camera, orientation, bounds, width, height, viewport);
+  const corner = cornerCell(clamped, orientation, width, height);
+  const row = Math.floor(corner.row) & ~1;
+  const column = Math.floor(corner.column);
+  const moved = shiftCamera(clamped, orientation, row - corner.row, column - corner.column);
+  return clampCamera(moved, orientation, bounds, width, height, viewport);
+}

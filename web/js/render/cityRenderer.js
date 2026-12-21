@@ -38,6 +38,7 @@ import {
   unrotateTile,
   visibleDiagonalRange,
 } from "./cityGeometry.js";
+import { clampCamera, settleCamera, terrainOnMap, viewBounds } from "./cameraBounds.js";
 
 /** Number of tiles in one city grid. */
 const CELL_COUNT = MAP_SIDE * MAP_SIDE;
@@ -285,6 +286,11 @@ export function animationPlacesFor(type, baseImage, gateImage) {
 
 /** Draws the city of a loaded saved game onto a canvas. */
 export class CityRenderer {
+  /** Cached native view bounds with the orientation and terrain they were computed for. */
+  #boundsKey = null;
+  /** Native view size in cells (the 1024-pixel view with the sidebar); the clamp uses it. */
+  viewport = { widthTiles: 14, heightTiles: 50 };
+
   /**
    * @param {HTMLCanvasElement} canvas target canvas; its backing-store size is the drawing area
    * @param {{sprites: import("../assets/spriteCache.js").SpriteCache, runtimeImages: Array}} context game context
@@ -396,7 +402,7 @@ export class CityRenderer {
    */
   #applySavedCamera() {
     if (!this.pendingCell) return;
-    this.camera = this.#savedCamera(this.pendingCell.row, this.pendingCell.column);
+    this.camera = this.#clampedCamera(this.#savedCamera(this.pendingCell.row, this.pendingCell.column));
     this.pendingCell = null;
   }
 
@@ -422,18 +428,57 @@ export class CityRenderer {
    * @returns {void}
    */
   setCamera(x, y) {
-    this.camera = { x, y };
+    this.camera = this.#clampedCamera({ x, y });
   }
 
   /**
-   * Scrolls the view by pixels, like window.scrollBy: a positive dx shows the part right of the view.
+   * Scrolls the view by pixels, like window.scrollBy: a positive dx shows the part right of the view. The view
+   * stops at the map edge, as the native camera boundaries do.
    * @param {number} dx horizontal scroll in pixels
    * @param {number} dy vertical scroll in pixels
    * @returns {void}
    */
   scrollBy(dx, dy) {
     const move = scrollToTiles(dx, dy, this.orientation);
-    this.camera = { x: this.camera.x + move.x, y: this.camera.y + move.y };
+    this.camera = this.#clampedCamera({ x: this.camera.x + move.x, y: this.camera.y + move.y });
+  }
+
+  /**
+   * Limits a camera to the native view bounds for the current orientation, canvas size and terrain.
+   * @param {{x: number, y: number}} camera camera tile (fractions allowed)
+   * @returns {{x: number, y: number}} the camera, moved back inside the map edge when needed
+   */
+  #clampedCamera(camera) {
+    if (!this.terrain) return camera;
+    const { width, height } = this.#size();
+    return clampCamera(camera, this.orientation, this.#viewBounds(), width, height, this.viewport);
+  }
+
+  /**
+   * Ends a touch gesture: puts the camera on the native cell grid (whole column, even row) inside the limits.
+   * The caller redraws.
+   * @returns {void}
+   */
+  settleView() {
+    if (!this.terrain) return;
+    const { width, height } = this.#size();
+    this.camera = settleCamera(this.camera, this.orientation, this.#viewBounds(), width, height, this.viewport);
+  }
+
+  /**
+   * Native view bounds of the loaded city, computed once per orientation and terrain.
+   * @returns {{minRow: number, maxRow: number, minColumn: number, maxColumn: number}} limits of the camera cells
+   */
+  #viewBounds() {
+    const key = this.#boundsKey;
+    if (!key || key.orientation !== this.orientation || key.terrain !== this.terrain) {
+      this.#boundsKey = {
+        orientation: this.orientation,
+        terrain: this.terrain,
+        bounds: viewBounds(this.orientation, terrainOnMap(this.terrain)),
+      };
+    }
+    return this.#boundsKey.bounds;
   }
 
   /**
@@ -463,6 +508,7 @@ export class CityRenderer {
   draw() {
     if (this.disposed || !this.images) return;
     this.#applySavedCamera();
+    this.camera = this.#clampedCamera(this.camera);
     const { width, height } = this.#size();
     this.ctx.fillStyle = EMPTY_GROUND_COLOUR;
     this.ctx.fillRect(0, 0, width, height);

@@ -39,10 +39,14 @@ const TopText = Object.freeze({ Funds: [6, 0], Population: [6, 1], Months: 25, E
 const TOP_RIGHT = Object.freeze({ funds: LAYOUT_WIDTH - 493, population: LAYOUT_WIDTH - 645, date: LAYOUT_WIDTH - 883 });
 /** Gaps between a label and its number (the number positions less the label positions). */
 const TOP_GAP = Object.freeze({ funds: 8, population: 6 });
-/** Top-bar baseline and the first menu title (nativeGameMenu: left 10, top 6, 10 pixels apart). */
-const TOP_TEXT_Y = 5;
+/**
+ * Top-bar text tops and the first menu title (nativeGameMenu: left 10, 10 pixels apart). The native draws its
+ * glyphs 3 pixels above the given y (BitmapFontDrawGlyph), and the web word pictures sit 3 pixels lower than
+ * the native glyph rows, so both are set 3 pixels above the native values 5 and 6.
+ */
+const TOP_TEXT_Y = 2;
 const MENU_LEFT = 10;
-const MENU_TOP = 6;
+const MENU_TOP = 3;
 const MENU_SPACING = 10;
 
 /** Advisor numbers opened by the rows of the Overseers menu (the rows' parameters). */
@@ -97,15 +101,16 @@ const START_CATEGORY = 12;
 const CATEGORY_PICTURES = Object.freeze([0, 1, 9, 5, 10, 4, 7, 11, 3, 8, 6, 12, 2]);
 /** Minimap area and the caption above it (SidebarDrawMinimap, SidebarDrawCaption). */
 const MINIMAP = Object.freeze({ x: 13, y: 59, width: 146, height: 111 });
-const CAPTION = Object.freeze({ x: 11, y: 34, width: 117, text: [6, 4] });
+/** Caption above the minimap: native y 34 less the 3-pixel glyph offset of the word pictures (see TOP_TEXT_Y). */
+const CAPTION = Object.freeze({ x: 11, y: 31, width: 117, text: [6, 4] });
 const CATEGORY_PICTURE = Object.freeze({ x: 11, y: 211 });
 /**
  * Mission hint strip under the top bar (WarningDrawLive): a label 464 pixels wide from x 193, its caps at 194 and
  * 622 (x - 228 and x + 200 with x 422) and the centred text 4 pixels down, 460 pixels wide. Its text group is 62.
  */
 const HINT = Object.freeze({ x: 193, y: 30, width: 464, height: 20, capGroup: 403, cap: 16, capX: [1, 429], capY: 2, textY: -7, textWidth: 460, group: 62 });
-/** Message count drawn over the messages button (SidebarDrawMessageCount). */
-const MESSAGE_COUNT = Object.freeze({ x: 47, y: 453, width: 32 });
+/** Message count drawn over the messages button: native y 453 less the 3-pixel glyph offset (see TOP_TEXT_Y). */
+const MESSAGE_COUNT = Object.freeze({ x: 47, y: 450, width: 32 });
 /** The count is drawn in white with a black shadow one pixel up-left (SidebarDrawMessageCount). */
 const MESSAGE_SHADOW = Object.freeze({ dx: 1, dy: -1 });
 
@@ -245,6 +250,8 @@ export async function buildCityChrome(root, context, map, city) {
   });
   addEventListener("pointerdown", (event) => openMenu && !menus.contains(event.target) && closeMenu(), { capture: true, signal: city.signal });
 
+  // Top-bar texts: the native colour 0 (labels, funds, date) and 65535 (population number) of CityDrawTopbar
+  // are the untinted cream glyphs here (White); the native dark shadow pass is not drawn by gameFont.js.
   const funds = el("span", { "data-font": "White" });
   const population = el("span", { "data-font": "White" });
   const date = el("span", { "data-font": "White" });
@@ -312,8 +319,9 @@ export async function buildCityChrome(root, context, map, city) {
   }));
   hintBar.append(...hintCaps, hintText);
   const categoryPicture = place(el("img", { alt: "", class: "sprite" }), CATEGORY_PICTURE.x, CATEGORY_PICTURE.y);
-  const messageShadow = place(el("span", { class: "centred", "data-font": "Small" }), MESSAGE_COUNT.x + MESSAGE_SHADOW.dx, MESSAGE_COUNT.y + MESSAGE_SHADOW.dy, MESSAGE_COUNT.width);
-  const messageCount = place(el("span", { class: "centred", "data-font": "White" }), MESSAGE_COUNT.x, MESSAGE_COUNT.y, MESSAGE_COUNT.width);
+  // The count is the small font: black (colour 0) one pixel up-right, white (65535) over it (SidebarDrawMessageCount).
+  const messageShadow = place(el("span", { class: "centred", "data-font": "Small", "data-colour": "0" }), MESSAGE_COUNT.x + MESSAGE_SHADOW.dx, MESSAGE_COUNT.y + MESSAGE_SHADOW.dy, MESSAGE_COUNT.width);
+  const messageCount = place(el("span", { class: "centred", "data-font": "Small", "data-colour": "65535" }), MESSAGE_COUNT.x, MESSAGE_COUNT.y, MESSAGE_COUNT.width);
   const rightEdge = await sprite(context, ImageGroup.Sidebar, RIGHT_EDGE.offset, RIGHT_EDGE.x, RIGHT_EDGE.y);
   frame.append(rightEdge, ...parts, caption, minimap, categoryPicture, messageShadow, messageCount);
   const sidebar = el("aside", { class: "city-sidebar" }, frame);

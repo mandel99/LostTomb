@@ -98,7 +98,7 @@ export async function housePage(context, view) {
   return [
     ...frameTitle(context, heightBlocks, HOUSE_NAME_GROUP, type - FIRST_HOUSE_TYPE),
     innerPanel(16, INNER_Y, WIDTH_BLOCKS - 2, INNER_BLOCKS),
-    await sprite(context, ImageTag.PanelButton, InfoIcon.Population, 34, POPULATION_Y + 4),
+    await sprite(context, ImageTag.ContextIcons, InfoIcon.Population, 34, POPULATION_Y + 4),
     text(50, POPULATION_Y + 14, [population, " ", gameText(context, HouseText.Group, HouseText.Occupants)]),
     text(TEXT_X, TAX_Y, [taxLine(context, building)]),
     text(TEXT_X, CRIME_Y, [gameText(context, HouseText.Group,

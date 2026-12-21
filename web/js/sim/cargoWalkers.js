@@ -28,7 +28,7 @@ import { WalkerTypeNumber, cartImageFor, STONE_RESOURCES, walkerImageFacing } fr
 import { mapTileGridIndex } from "../render/cityGeometry.js";
 import { BuildingType } from "./buildMenu.js";
 import {
-  findYardSource, rankYardGathering, pickupAmount, withdrawFromYardChain, withdrawFromGranary, ROUTE_FINISHED,
+  findYardSource, rankYardGathering, pickupAmount, withdrawFromYardChain, granaryRemoveResource, ROUTE_FINISHED,
 } from "./warehouseSearch.js";
 
 /** Width of the city grid in cells; a grid offset is y * this plus x (game/map: 228 cells per row). */
@@ -45,6 +45,10 @@ const TRADER_EMPTY_RETURN_LENGTH = 96;
 const PRODUCER_WAIT_TICKS = 30;
 /** Ticks before a cart pusher unloads at a storage yard (UnloadReady delay). */
 const STORAGE_UNLOAD_TICKS = 10;
+/** Ticks a warehouseman waits at a granary before the food is taken (native LoadAtGranary, waitTicks above 4). */
+const GRANARY_LOAD_WAIT_TICKS = 4;
+/** Amount a warehouseman asks a granary for (native LoadAtGranary, granaryRemove amount 400). */
+const GRANARY_PICKUP_AMOUNT = 400;
 /** Ticks a warehouseman waits at a yard or granary before the load is taken (LoadAt waits). */
 const LOAD_WAIT_TICKS = 4;
 /** Walk-image offset of each facing for the cart (the native cartOffsets table: x and y per facing). */
@@ -77,7 +81,9 @@ export const WarehousemanAction = Object.freeze({
   toYardSource: 15,
   loadAtYard: 16,
   returnGoods: 17,
-  deliverWorkshop: 18,
+  returnFood: 14,
+  toGranarySource: 18,
+  loadAtGranary: 19,
 });
 
 /** Market buyer action states (WalkerActionIds.h MarketBuyerAction). */
@@ -425,36 +431,9 @@ function loaded(state, walker, next) {
 function withdrawLoad(state, walker, next) {
   const resource = walker.carrierStockIndex ?? 0;
   const amount = pickupAmount(resource);
-  const source = buildingOf(state, walker.entertainmentBuildingId);
-  const remaining = source?.buildingType === BuildingType.Granary
-    ? withdrawFromGranary(source, resource, amount, state)
-    : withdrawFromYardChain(state, walker.entertainmentBuildingId, resource, amount);
+  const remaining = withdrawFromYardChain(state, walker.entertainmentBuildingId, resource, amount);
   walker.carriedAmount = amount - remaining;
   loaded(state, walker, next);
-}
-
-/**
- * Sends a warehouseman that holds a load (an outgoing dispatch load, native delivery): to the nearest workshop with
- * room for the kind (deliverWorkshop), else home with the goods (returnGoods). Its yard slot is released.
- * @param {Object} state city state with buildings, grids and workshops
- * @param {Object} walker warehouseman record holding resourceId and carriedAmount
- * @returns {boolean} true (the walker keeps its place in the world)
- */
-function carryLoad(state, walker) {
-  const workshop = findWorkshopDestination(state, walker, walker.resourceId ?? 0);
-  const target = workshop ? buildingOf(state, workshop) : null;
-  if (target) {
-    walker.destinationBuildingId = workshop;
-    walker.actionState = WarehousemanAction.deliverWorkshop;
-    setRoute(walker, target.roadAccessX, target.roadAccessY, state.gridStart);
-  } else {
-    const home = buildingOf(state, walker.buildingId);
-    walker.actionState = WarehousemanAction.returnGoods;
-    setRoute(walker, home?.roadAccessX ?? walker.x, home?.roadAccessY ?? walker.y, state.gridStart);
-  }
-  walker.waitTicks = 0;
-  detachWarehouseman(state, walker);
-  return true;
 }
 
 /**
@@ -468,7 +447,10 @@ function carryLoad(state, walker) {
  */
 function yardIdle(state, walker) {
   if ((walker.resourceId ?? 0) !== 0) {
-    if ((walker.carriedAmount ?? 0) > 0) return carryLoad(state, walker);
+    if ((walker.carriedAmount ?? 0) > 0) {
+      walker.actionState = WarehousemanAction.idle;
+      return true;
+    }
     walker.resourceId = 0;
   }
   const home = buildingOf(state, walker.buildingId);
@@ -483,7 +465,8 @@ function yardIdle(state, walker) {
   walker.carrierStockIndex = resource;
   walker.carriedAmount = 0;
   walker.entertainmentBuildingId = found;
-  walker.actionState = WarehousemanAction.toYardSource;
+  walker.actionState = source.buildingType === BuildingType.StorageYard
+    ? WarehousemanAction.toYardSource : WarehousemanAction.toGranarySource;
   walker.waitTicks = 0;
   setRoute(walker, source.roadAccessX, source.roadAccessY, state.gridStart);
   return true;
@@ -540,13 +523,23 @@ export function updateWarehouseman(state, walker) {
     case WarehousemanAction.deliver:
       if (travel(state, walker)) walker.actionState = WarehousemanAction.unloading;
       break;
-    case WarehousemanAction.deliverWorkshop:
+    case WarehousemanAction.toGranarySource:
       if (travelOrEnd(state, walker)) {
-        const taken = addWorkshopInput(state, walker.destinationBuildingId, walker.carriedAmount ?? 0,
-          walker.resourceId ?? 0);
-        walker.carriedAmount = Math.max(0, (walker.carriedAmount ?? 0) - taken);
-        leaveTowardHome(state, walker);
+        walker.actionState = WarehousemanAction.loadAtGranary;
+        walker.waitTicks = 0;
       }
+      break;
+    case WarehousemanAction.loadAtGranary:
+      walker.waitTicks = (walker.waitTicks ?? 0) + 1;
+      if (walker.waitTicks > GRANARY_LOAD_WAIT_TICKS) {
+        const remaining = granaryRemoveResource(state, buildingOf(state, walker.entertainmentBuildingId),
+          walker.carrierStockIndex ?? 0, GRANARY_PICKUP_AMOUNT);
+        walker.carriedAmount = remaining === GRANARY_PICKUP_AMOUNT ? 0 : remaining === 0 ? GRANARY_PICKUP_AMOUNT : remaining;
+        const home = buildingOf(state, walker.buildingId);
+        loaded(state, walker, home?.buildingType === BuildingType.Granary ? WarehousemanAction.returnFood
+          : WarehousemanAction.returnGoods);
+      }
+      walker.animationFrame = 0;
       break;
     case WarehousemanAction.unloading: {
       const stored = addStorageLoad(state, walker.destinationBuildingId, walker.resourceId ?? 0,

@@ -10,12 +10,10 @@ import { tagImageUrl } from "../uiTextures.js";
 export const BLOCK = 16;
 /** Bitmap text is drawn this many pixels below the position given to the text elements. */
 const TEXT_DROP = 3;
-/** The title font is drawn twice as far below its position (its baseline sits lower than the body fonts). */
-const LARGE_FONTS = new Set(["Title"]);
 
-/** Top of a text element for a native text position `y` in `font`. */
-function textTop(y, font) {
-  return y - (LARGE_FONTS.has(font) ? 2 * TEXT_DROP : TEXT_DROP);
+/** Top of a text element for a native text position `y`: every font drops the glyphs 3 pixels (BitmapFontDrawGlyph). */
+function textTop(y) {
+  return y - TEXT_DROP;
 }
 
 /** Outer panel of `widthBlocks` x `heightBlocks` blocks (PanelFrameDraw). */
@@ -45,24 +43,24 @@ export async function sprite(context, tag, offset, x, y) {
  * original continues a line at the end of the previous text.
  */
 export function text(x, y, parts, font = "Black") {
-  return place(el("span", { class: "advisor-text", "data-font": font }, [parts].flat().map(String).join("")), x, textTop(y, font));
+  return place(el("span", { class: "advisor-text", "data-font": font }, [parts].flat().map(String).join("")), x, textTop(y));
 }
 
 /** Text centred in a box `width` pixels wide starting at x (TextDrawCentered). */
 export function centred(x, y, width, parts, font = "Black") {
-  return place(el("span", { class: "centred", "data-font": font }, [parts].flat().map(String).join("")), x, textTop(y, font), width);
+  return place(el("span", { class: "centred", "data-font": font }, [parts].flat().map(String).join("")), x, textTop(y), width);
 }
 
 /** Text wrapped to `width` pixels starting at (x, y) (TextDrawMultiline). */
 export function multiline(x, y, width, parts, font = "Black") {
-  return place(el("p", { class: "wrapped", "data-wrap": width, "data-font": font }, [parts].flat().map(String).join("")), x, textTop(y, font), width);
+  return place(el("p", { class: "wrapped", "data-wrap": width, "data-font": font }, [parts].flat().map(String).join("")), x, textTop(y), width);
 }
 
 /** Text right-aligned so that it ends at x (NumberDrawRightAligned and similar). */
 export function rightAligned(x, y, parts, font = "Black") {
   const node = el("span", { class: "advisor-text right", "data-font": font }, [parts].flat().map(String).join(""));
   node.style.setProperty("--right-edge", x);
-  return place(node, 0, textTop(y, font), x);
+  return place(node, 0, textTop(y), x);
 }
 
 /** Text of entry `entry` in text group `group`, or "" when it is missing. */

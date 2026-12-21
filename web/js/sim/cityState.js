@@ -39,6 +39,8 @@ export const WalkerState = Object.freeze({ Unused: 0, Alive: 1, Dead: 2 });
 export const CityField = Object.freeze({
   taxRate: { offset: 8, type: ValueType.I32 },
   treasury: { offset: 12, type: ValueType.I32 },
+  /* Reserved id stamped on each new building record (native CityRecord allocationReservedId; buildingAllocator.js). */
+  allocationReservedId: { offset: 5, type: ValueType.U8 },
   healthRating: { offset: 24, type: ValueType.I32 },
   population: { offset: 36, type: ValueType.I32 },
   peopleAtAge: { offset: 9668, type: ValueType.I16, count: AGE_BUCKET_COUNT },

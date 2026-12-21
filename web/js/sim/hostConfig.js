@@ -434,6 +434,7 @@ export function attachHostConfig(state, { parsed, info, models, groupBase, reaso
   state.tutorialFlags = Array.from(sections.tutorialFlags?.data ?? []);
   state.scenarioMode = isCustomScenario;
   state.highestBuildingId = sectionInt32(sections.highestBuilding);
+  if (sections.nextBuildingSerial) state.allocation = { nextSerial: sectionInt32(sections.nextBuildingSerial) };
   state.houseTaxMultipliers = buildingModel.houses.map((row) => row.fields[HOUSE_MODEL_TAX_MULTIPLIER] ?? 0);
   state.scenario = {
     debtInterestRate: sectionInt32(sections.scenario, DEBT_INTEREST_RATE_OFFSET),

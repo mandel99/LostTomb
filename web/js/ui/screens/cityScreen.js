@@ -114,6 +114,21 @@ function rotateCityView(map, part, redraw, refresh) {
 }
 
 /**
+ * Centre of the active touch pointers, in client pixels.
+ * @param {Map<number, {x: number, y: number}>} touches active touch pointers by pointer id
+ * @returns {{x: number, y: number}} mean position of the pointers
+ */
+function touchCentre(touches) {
+  let x = 0;
+  let y = 0;
+  for (const p of touches.values()) {
+    x += p.x;
+    y += p.y;
+  }
+  return { x: x / touches.size, y: y / touches.size };
+}
+
+/**
  * Shows the map view in the canvas and lets the player scroll it by dragging with the mouse or a
  * finger, the arrow keys, and the minimap. A press released without dragging is a tap; `tools` receives
  * `hover(tile)`, `tap(tile)` and `cancel()` for the construction mode.
@@ -147,16 +162,53 @@ function startMapView(canvas, map, minimap, signal, tools = {}) {
     const scale = cityScale();
     return map.tileAt((event.clientX - rect.left) / scale, (event.clientY - rect.top) / scale);
   };
+  /** Forgets a touch pointer; when a two-finger pan ends, the view settles on the native cell grid. */
+  const endTouch = (id) => {
+    if (!touches.delete(id)) return;
+    if (touches.size < 2 && pan) {
+      pan = null;
+      map.settleView();
+      redraw();
+    }
+  };
   let drag = null;
+  /** Active touch pointers by id, and the centre of the last two-finger move (null with fewer than two). */
+  const touches = new Map();
+  let pan = null;
   /** Pointer height in screen pixels at the last press (PositionWindow places info windows by it). */
   let pointerY = 0;
   canvas.addEventListener("pointerdown", (event) => {
     pointerY = (event.clientY - canvas.getBoundingClientRect().top) / cityScale();
+    if (event.pointerType === "touch") {
+      touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (touches.size > 1) {
+        // A second finger turns the gesture into a pan: the first finger's tap or build is dropped.
+        if (drag?.building) tools.dragCancel?.();
+        drag = null;
+        pan = touchCentre(touches);
+        canvas.setPointerCapture(event.pointerId);
+        return;
+      }
+    }
     if (event.button === 2) return;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: 0, startTile: tileOf(event), building: false };
     canvas.setPointerCapture(event.pointerId);
   }, { signal });
   canvas.addEventListener("pointermove", (event) => {
+    if (touches.has(event.pointerId)) {
+      touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (touches.size > 1) {
+        // Two fingers pan the map by the movement of their centre, continuously and clamped by the map view.
+        const centre = touchCentre(touches);
+        if (pan) {
+          const scale = cityScale();
+          map.scrollBy((pan.x - centre.x) / scale, (pan.y - centre.y) / scale);
+          redraw();
+        }
+        pan = centre;
+        return;
+      }
+    }
     if (drag?.id !== event.pointerId) {
       if (event.pointerType === "mouse") tools.hover?.(tileOf(event));
       return;
@@ -184,12 +236,14 @@ function startMapView(canvas, map, minimap, signal, tools = {}) {
     redraw();
   }, { signal });
   canvas.addEventListener("pointerup", (event) => {
+    endTouch(event.pointerId);
     if (drag?.id !== event.pointerId) return;
     if (drag.building) tools.dragEnd?.(tileOf(event));
     else if (drag.moved < TAP_DISTANCE) tools.tap?.(tileOf(event));
     drag = null;
   }, { signal });
   canvas.addEventListener("pointercancel", (event) => {
+    endTouch(event.pointerId);
     if (drag?.id !== event.pointerId) return;
     if (drag.building) tools.dragCancel?.();
     drag = null;

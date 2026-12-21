@@ -10,14 +10,21 @@
  * fields: devolveDesirability, evolveDesirability, entertainment, water, religion, education, dentist, courthouse,
  * health, foodTypes, pottery, linen, jewelry, beer. The grids are the construction grids of construction.js.
  *
- * Not ported yet: the native demand counters, the garden refresh and the routing refresh after an expansion or
- * shrink, and the native allocator (children of a split are placed directly in the record table).
+ * The demand counters (state.city) follow the native requirement checks; the children of a split come from the
+ * house allocator (buildingAllocator.js). The garden and routing refresh follows a shrink or an expansion; the
+ * full routing rebuild runs at the end of the house tick when an expansion set it. Not ported: the native warning
+ * on a full record table, the water-nearby pattern of a new record (MapPatternHasWater) and the construction undo list.
  */
 import { BuildingType, ResourceId } from "./buildMenu.js";
 import { BuildingState } from "./cityState.js";
 import { MAP_SIDE, mapTileGridIndex } from "../render/cityGeometry.js";
 import { houseLevelImage, houseMergedImage } from "./buildingImages.js";
 import { DRAW_TILE_FLAG, TERRAIN_NOT_CLEAR_BITS } from "./construction.js";
+import { allocateHouseRecord } from "./buildingAllocator.js";
+import { refreshGardenImages } from "./surfaceImages.js";
+import {
+  buildCitizenRouting, buildNoncitizenRouting, updateCitizenRect, updateNoncitizenRect,
+} from "./routingGrids.js";
 
 /**
  * Grid index of a map tile of a house record (native gridStart + y * 228 + x); record x and y are map coordinates.
@@ -123,6 +130,16 @@ function field(record, name) {
 }
 
 /**
+ * City state view that the routing functions read, with the grids of the working context (the grids the house
+ * evolve pass writes).
+ * @param {Object} ctx working context
+ * @returns {Object} a shallow copy of the city state whose grids are ctx.grids
+ */
+function routingState(ctx) {
+  return { ...ctx.state, grids: ctx.grids };
+}
+
+/**
  * Builds the working context of one evolve pass from the state and the host context.
  * @param {Object} state city state with buildings, grids and optional houseModels
  * @param {Object} context host context: grids, houseModels, imageContext, housesFrozen, variantAt (optional tile
@@ -140,6 +157,7 @@ function evolveContext(state, context) {
     foods: context.foodResources ?? state.foodConfig?.foodResources ?? [],
     luxuryKinds: context.luxuryKindsAvailable ?? state.city?.luxuryKindsAvailable ?? 0,
     changes: 0,
+    routingDirty: false,
   };
 }
 
@@ -340,7 +358,9 @@ function foodVarieties(ctx, record) {
 
 /**
  * Checks the requirements of a house for its current level, or for the next level when `next` is true (native
- * HouseCheckRequirements). A missing model passes. Demand counters are not kept.
+ * HouseCheckRequirements). A missing model passes. Each unmet requirement and each requirement that the house
+ * counts as needed adds one to the city demand counter of that requirement (state.city, DemandUnmet / DemandCount).
+ * The goods checks (pottery, beer, linen, jewelry) fail without a counter, as native does.
  * @param {Object} ctx working context
  * @param {Object} record house record
  * @param {boolean} next whether to check the next level
@@ -350,28 +370,103 @@ export function houseRequirementsMet(ctx, record, next) {
   const level = field(record, "subtype") + (next ? 1 : 0);
   const model = ctx.models[level];
   if (!model) return true;
+  const city = ctx.state?.city ?? null;
+  const unmet = (key) => {
+    countDemand(city, key);
+    return false;
+  };
   const size = field(record, "size");
   const pottery = goodsRequired(model.pottery ?? 0, size);
   const linen = goodsRequired(model.linen ?? 0, size);
   const jewelry = goodsRequired(model.jewelry ?? 0, size);
   const beer = goodsRequired(model.beer ?? 0, size);
+  const water = model.water ?? 0;
   if (!record.waterAccessState) {
-    if ((model.water ?? 0) >= 2) return false;
-    if ((model.water ?? 0) === 1 && !record.hasWellAccess) return false;
+    if (water >= 2) return unmet("housesMissingWater");
+    if (water === 1 && !record.hasWellAccess) return unmet("housesMissingWell");
   }
-  if (field(record, "houseEntertainment") < (model.entertainment ?? 0)) return false;
-  if (toInt8(field(record, "houseEducationLevel")) < (model.education ?? 0)) return false;
-  if (field(record, "houseGodCount") < (model.religion ?? 0)) return false;
-  if (field(record, "houseDentistAccess") < (model.dentist ?? 0)) return false;
-  if (field(record, "houseCourthouseAccess") < (model.courthouse ?? 0)) return false;
-  if (toInt8(field(record, "houseHealthLevel")) < (model.health ?? 0)) return false;
-  if (foodVarieties(ctx, record) < (model.foodTypes ?? 0)) return false;
+  const entertainment = model.entertainment ?? 0;
+  const entertainmentHave = field(record, "houseEntertainment");
+  if (entertainmentHave < entertainment) {
+    return unmet(entertainmentHave ? "housesMissingMoreEntertainment" : "housesMissingEntertainment");
+  }
+  const education = model.education ?? 0;
+  const educationHave = toInt8(field(record, "houseEducationLevel"));
+  if (educationHave < education) {
+    return unmet(educationHave ? "housesMissingMoreEducation" : "housesMissingEducation");
+  }
+  if (education === 2) {
+    countDemand(city, "housesRequiringSchool");
+    countDemand(city, "housesRequiringLibrary");
+  } else if (education === 1) {
+    countDemand(city, "housesRequiringSchool");
+  }
+  const religion = model.religion ?? 0;
+  if (field(record, "houseGodCount") < religion) {
+    if (religion === 1) return unmet("housesMissingReligion");
+    if (religion === 2) return unmet("housesMissingSecondReligion");
+    if (religion === 3) return unmet("housesMissingThirdReligion");
+  } else if (religion > 0) {
+    countDemand(city, "housesRequiringReligion");
+  }
+  const dentist = model.dentist ?? 0;
+  if (field(record, "houseDentistAccess") < dentist) return unmet("housesMissingDentist");
+  if (dentist === 1) countDemand(city, "housesRequiringDentist");
+  const courthouse = model.courthouse ?? 0;
+  const courthouseHave = field(record, "houseCourthouseAccess");
+  if (courthouseHave < courthouse) {
+    return unmet(courthouseHave ? "housesMissingCourthouse" : "housesMissingAnyCourthouse");
+  }
+  if (courthouse === 2) {
+    countDemand(city, "housesRequiringCourthouse");
+    countDemand(city, "housesRequiringMoreCourthouse");
+  } else if (courthouse === 1) {
+    countDemand(city, "housesRequiringCourthouse");
+  }
+  const health = model.health ?? 0;
+  if (toInt8(field(record, "houseHealthLevel")) < health) {
+    return unmet(health >= 2 ? "housesMissingMoreHealth" : "housesMissingHealth");
+  }
+  if (health > 0) countDemand(city, "housesRequiringHealth");
+  if (foodVarieties(ctx, record) < (model.foodTypes ?? 0)) return unmet("housesMissingFood");
   if (field(record, "housePottery") < pottery) return false;
   if (beer && field(record, "houseBeer") <= 0) return false;
   if (field(record, "houseLinen") < linen) return false;
   if (field(record, "houseJewelry") < jewelry) return false;
-  if (jewelry >= 2 && ctx.luxuryKinds < 2) return false;
+  if (jewelry >= 2 && ctx.luxuryKinds < 2) return unmet("housesMissingSecondLuxury");
   return true;
+}
+
+/**
+ * Adds one to a city demand counter (native DemandCount). Without a city record nothing is counted.
+ * @param {Object | null} city city state record, or null
+ * @param {string} key counter name on the city record
+ * @returns {void}
+ */
+function countDemand(city, key) {
+  if (city) city[key] = (city[key] ?? 0) + 1;
+}
+
+/** City demand counters that the house tick clears before the evolve pass (native CityHousesResetDemands). */
+const HOUSE_DEMAND_COUNTERS = Object.freeze([
+  "housesMissingWater", "housesMissingWell", "housesMissingMoreEntertainment", "housesMissingEntertainment",
+  "housesMissingMoreEducation", "housesMissingEducation", "housesMissingReligion", "housesMissingSecondReligion",
+  "housesMissingThirdReligion", "housesMissingDentist", "housesMissingCourthouse", "housesMissingHealth",
+  "housesMissingMoreHealth", "housesMissingFood", "housesRequiringSchool", "housesRequiringLibrary",
+  "housesRequiringDentist", "housesRequiringCourthouse", "housesRequiringHealth", "housesRequiringReligion",
+  "housesMissingAnyCourthouse", "housesRequiringMoreCourthouse",
+]);
+
+/**
+ * Clears the house demand counters of the city (native CityHousesResetDemands, the first step of the house tick).
+ * housesMissingSecondLuxury is not in the native list and keeps its value.
+ * @param {Object} state city state with the city record
+ * @returns {void}
+ */
+export function resetHouseDemands(state) {
+  const city = state.city;
+  if (!city) return;
+  for (const key of HOUSE_DEMAND_COUNTERS) city[key] = 0;
 }
 
 /**
@@ -499,18 +594,6 @@ function devolveDue(record) {
 }
 
 /**
- * Finds a free building record for a new house part.
- * @param {Object} state city state with the buildings records
- * @returns {number} the record index, or 0 when none is free
- */
-function freeRecord(state) {
-  for (let id = 1; id < state.buildings.length; id++) {
-    if (state.buildings[id]?.state === BuildingState.Unused) return id;
-  }
-  return 0;
-}
-
-/**
  * Tests whether a building is a house in the native sense (a house with a population record).
  * @param {Object | undefined} record building record
  * @returns {boolean} true for an in-use house
@@ -626,28 +709,16 @@ function splitHouse(ctx, id, n, newType) {
   record.houseInventory = rest.map((value, i) => value + share[i]);
   record.distanceFromEntry = 0;
   placeSquare(ctx, id, record.x, record.y, 1, parityLevelImage(ctx, record.buildingType, record.gridOffset));
+  const owner = ctx.state.currentPlayer ?? 0;
   for (let row = 0; row < n; row++) {
     for (let col = row === 0 ? 1 : 0; col < n; col++) {
-      const child = freeRecord(ctx.state);
-      if (!child) return;
       const type = newType >= 0 ? newType : record.buildingType;
-      const index = recordIndex(ctx, record.x + col, record.y + row);
-      Object.assign(ctx.state.buildings[child], {
-        state: BuildingState.InUse,
-        player: field(record, "player"),
-        size: 1,
-        houseSize: 1,
-        x: record.x + col,
-        y: record.y + row,
-        gridOffset: index,
-        buildingType: type,
-        subtype: type - HOUSE_FIRST,
-        housePopulation: Math.trunc(people / parts),
-        houseInventory: share.slice(),
-        distanceFromEntry: 0,
-        houseIsMerged: 0,
-      });
-      placeSquare(ctx, child, record.x + col, record.y + row, 1, parityLevelImage(ctx, record.buildingType, index));
+      const child = allocateHouseRecord(ctx.state, owner, type, record.x + col, record.y + row, 0, 0);
+      const k = ctx.state.buildings[child] ?? (ctx.state.buildings[child] = { id: child, state: BuildingState.Unused });
+      k.housePopulation = Math.trunc(people / parts);
+      k.houseInventory = share.slice();
+      k.distanceFromEntry = 0;
+      placeSquare(ctx, child, k.x ?? 0, k.y ?? 0, 1, parityLevelImage(ctx, record.buildingType, k.gridOffset ?? 0));
     }
   }
 }
@@ -685,6 +756,9 @@ function shrinkHouse(ctx, id, n, parts, type, withParity) {
     ctx.grids.terrain[recordIndex(ctx, record.x + m, record.y + i)] |= TERRAIN_GARDEN;
     ctx.grids.terrain[recordIndex(ctx, record.x + i, record.y + m)] |= TERRAIN_GARDEN;
   }
+  refreshGardenImages(ctx.grids, ctx.imageContext, 0);
+  updateCitizenRect(routingState(ctx), record.x, record.y, record.x + m, record.y + m);
+  updateNoncitizenRect(routingState(ctx), record.x, record.y, record.x + m, record.y + m);
 }
 
 /**
@@ -772,6 +846,8 @@ function expandSquare(ctx, id, tiles) {
   if (tiles === 4) expandHouse(ctx, id, HOUSE_COMMON_RESIDENCE, 2, true, collected);
   else if (tiles === 9) expandHouse(ctx, id, HOUSE_COMMON_MANOR, 3, false, collected);
   else expandHouse(ctx, id, HOUSE_MODEST_ESTATE, 4, false, collected);
+  ctx.routingDirty = true;
+  refreshGardenImages(ctx.grids, ctx.imageContext, 0);
   ctx.changes++;
 }
 
@@ -908,12 +984,17 @@ function evolveHouse(ctx, id) {
  */
 export function evolveHouses(state, context = {}) {
   const ctx = evolveContext(state, context);
+  resetHouseDemands(state);
   const highest = state.highestBuildingId ?? state.buildings.length - 1;
   for (let id = 1; id <= highest; id++) {
     const record = state.buildings[id];
     if (!record || record.state !== BuildingState.InUse) continue;
     if (record.buildingType < HOUSE_FIRST || record.buildingType > HOUSE_LAST) continue;
     evolveHouse(ctx, id);
+  }
+  if (ctx.routingDirty) {
+    buildCitizenRouting(routingState(ctx));
+    buildNoncitizenRouting(routingState(ctx));
   }
   return { changes: ctx.changes };
 }
