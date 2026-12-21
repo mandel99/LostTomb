@@ -14,6 +14,7 @@ import { pyramidBuildProgressReport } from "../../../sim/pyramidProgress.js";
 import { ResourceId, BuildingType as Type } from "../../../sim/buildMenu.js";
 import { BuildingState } from "../../../sim/cityState.js";
 import { yardStockOf } from "../../../sim/storage.js";
+import { mausoleumProgress } from "../../../sim/mausoleumProgress.js";
 
 /** Text entries of the monument text (Described, Text and the tower states). */
 const DESCRIPTION_ENTRY = 1;
@@ -101,6 +102,31 @@ function described(context, view, help, group) {
     ...frameTitle(context, view.heightBlocks, group, 0),
     multiline(32, view.heightBlocks * BLOCK - DESCRIPTION_BOTTOM, (WIDTH_BLOCKS - 4) * BLOCK,
       [gameText(context, group, DESCRIPTION_ENTRY)]),
+  ];
+}
+
+/** Mausoleum text: monument text group 178 (MonumentDrawText), help 368 (MonumentStartMonumentPanel), and the entries of MonumentTextMausoleumBegin, Working and Complete. */
+const MAUSOLEUM = Object.freeze({ group: 178, help: 368, begin: 58, working: 59, complete: 60 });
+
+/**
+ * Mausoleum page (InfoMonumentsDrawMausoleum): the status line of the build, from the progress of the run of parts that
+ * starts at the root. Stone and building status lines (MonumentMausoleumStoneText and BuildingText) are not ported.
+ * @param {object} context game context
+ * @param {object} view window view with state and buildingId
+ * @returns {object[]} nodes
+ */
+function mausoleumPage(context, view) {
+  const buildings = view.state?.buildings ?? [];
+  const root = view.buildingId - (buildings[view.buildingId]?.subtype ?? 0);
+  const report = mausoleumProgress(buildings, root);
+  view.helpId = MAUSOLEUM.help;
+  let entry = MAUSOLEUM.begin;
+  if (report.percent >= 100) entry = MAUSOLEUM.complete;
+  else if (report.phase > 1) entry = MAUSOLEUM.working;
+  return [
+    ...frameTitle(context, view.heightBlocks, MAUSOLEUM.group, 0),
+    multiline(32, view.heightBlocks * BLOCK - DESCRIPTION_BOTTOM, (WIDTH_BLOCKS - 4) * BLOCK,
+      [gameText(context, MAUSOLEUM.group, entry)]),
   ];
 }
 
@@ -317,6 +343,7 @@ export async function monumentsPage(context, view) {
   const { type } = view;
   if (INDUSTRY_SPECS.has(type)) return renderIndustry(context, view, INDUSTRY_SPECS.get(type));
   if (type === BuildingType.Pyramid) return pyramidPage(context, view);
+  if (type === BuildingType.Mausoleum) return mausoleumPage(context, view);
   if (isWharfType(type)) return wharfPage(context, view);
   if (type === BuildingType.BullfightSchool) return renderService(context, view, { help: 0, group: 78 });
   if (GATEHOUSES.has(type)) return described(context, view, GATEHOUSE_HELP, GATEHOUSES.get(type));

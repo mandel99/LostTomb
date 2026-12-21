@@ -34,6 +34,7 @@ import { DRAW_TILE_FLAG, TERRAIN_KEPT_ON_CLEAR } from "./construction.js";
 import { refreshCanalImage } from "./canalRouting.js";
 import { refreshIrrigationDitches } from "./irrigationDitchImages.js";
 import { refreshCitizenRouting } from "./routingGrids.js";
+import { clearBuildingRect } from "./destruction.js";
 import { refreshEmptyGround, refreshGardenImages, refreshMeadowImages } from "./surfaceImages.js";
 
 /** Search distance around a house for a road tile (native MapRoadExistsWithinDistance, 2). */
@@ -50,6 +51,8 @@ export const WARNING_CITY_PART_ISOLATED = 63;
 export const WARNING_SECTOR_STAGNATES = 64;
 /** Message: the kingdom road is obstructed and was repaired (native MessageKingdomRoadObstructed). */
 export const MESSAGE_KINGDOM_ROAD_OBSTRUCTED = 315;
+/** Message: the kingdom road is blocked and a building is removed (native MessageKingdomRoadBlocked). */
+export const MESSAGE_KINGDOM_ROAD_BLOCKED = 279;
 
 /**
  * Floods the routing distance from the kingdom entry over the citizen routing classes (native MapRoutingCitizenAccess).
@@ -363,4 +366,35 @@ export function updateKingdomAccess(state) {
     }
   }
   state.kingdomHooks.removeHighestBuilding?.(state);
+}
+
+/**
+ * Removes the newest building to free the kingdom road (native BuildingRemoveHighestSerial): the in-use or created
+ * building with the highest serial number, followed to its first part, becomes rubble and its footprint is cleared.
+ * Not ported yet: the gatehouse removal, the explosion cloud, the farm and part clears, the water refresh, and the
+ * native removal-undo flag (no JS owner found).
+ * @param {Object} state city state with buildings, grids and cityMessages
+ * @returns {void}
+ */
+export function removeHighestBuilding(state) {
+  const buildings = state.buildings;
+  let chosen = 0;
+  let best = 0;
+  for (let i = 1; i < buildings.length; i += 1) {
+    const b = buildings[i];
+    if (!b) continue;
+    const live = b.state === BuildingState.InUse || b.state === BuildingState.Created;
+    if (live && b.serialNumber > best) {
+      best = b.serialNumber;
+      chosen = i;
+    }
+  }
+  if (chosen === 0) return;
+  chosen = followLink(buildings, chosen);
+  const b = buildings[chosen];
+  state.eventPopup = 1;
+  post(state, MESSAGE_KINGDOM_ROAD_BLOCKED);
+  b.state = BuildingState.Rubble;
+  clearBuildingRect(state, chosen, b.x, b.y, b.size, b.size);
+  refreshCitizenRouting(state, b.x - b.size, b.y - b.size, b.x + b.size, b.y + b.size);
 }

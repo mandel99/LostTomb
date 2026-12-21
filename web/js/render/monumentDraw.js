@@ -10,6 +10,9 @@ import { BuildingType } from "../sim/buildMenu.js";
 import { monumentSpotDrawInfo, MONUMENT_ANIM_VIEWS } from "../sim/monumentAnimation.js";
 import { ROYAL_TOMB_SPOT_TABLE } from "../sim/monumentSceneData.js";
 import { setLibraryPositionVariant } from "../sim/monumentRegistry.js";
+import { mausoleumPartImage } from "../sim/mausoleumProgress.js";
+import { MAUSOLEUM_PART_ROWS } from "../sim/mausoleumParts.js";
+import { gridIndex } from "./cityGeometry.js";
 
 /** Image groups of ImageGroups.h used by the monument draws. */
 export const MonumentImageGroup = Object.freeze({ foundation: 568, pyramidBricks: 752 });
@@ -195,6 +198,25 @@ export function drawPyramidRamps(renderer, record, originX, originY, style) {
 }
 
 /**
+ * Draws one mausoleum part on its anchor tile (native MausoleumQueryImage through the surface map): the image of the
+ * part's stage, from the ground or foundation groups. Block parts (kinds 0 to 3) have no image here.
+ * @param {Object} renderer city renderer (groupRuntimeId, drawRuntimeImage, orientation)
+ * @param {{subtype: number, monumentStage?: number, mausoleumOrientation?: number}} record part record
+ * @param {number} originX origin x of the part's top-left diamond corner, in backing-store pixels
+ * @param {number} originY origin y of the part's top-left diamond corner, in backing-store pixels
+ * @param {number} mapOrientation native map orientation (renderer quarter turns times two)
+ * @returns {void}
+ */
+function drawMausoleumPart(renderer, record, originX, originY, mapOrientation) {
+  const kind = MAUSOLEUM_PART_ROWS[record.subtype]?.[3] & 255;
+  const image = mausoleumPartImage(kind, record.monumentStage ?? 0, record.mausoleumOrientation ?? 0, mapOrientation);
+  if (!image) return;
+  const first = renderer.groupRuntimeId(image.group);
+  if (first === null || first === undefined) return;
+  renderer.drawRuntimeImage(first + image.offset, originX, originY);
+}
+
+/**
  * Draws the stage parts of the building on an anchor tile: the sun temple blocks, the obelisk ground, the work spots of
  * every monument group and the pyramid ramps. Other building types draw nothing.
  * @param {Object} renderer city renderer
@@ -202,15 +224,19 @@ export function drawPyramidRamps(renderer, record, originX, originY, style) {
  * @param {Object | null | undefined} record building record of the anchor tile
  * @param {number} originX origin x of the building's top-left diamond corner, in backing-store pixels
  * @param {number} originY origin y of the building's top-left diamond corner, in backing-store pixels
+ * @param {number} [index] map grid index of the tile being drawn (mausoleum parts are drawn on their anchor tile only)
  * @returns {void}
  */
-export function drawMonumentStages(renderer, monuments, record, originX, originY) {
+export function drawMonumentStages(renderer, monuments, record, originX, originY, index = -1) {
   if (!record || !monuments?.registry) return;
   const { registry } = monuments;
   const mapOrientation = renderer.orientation * 2;
   const context = monumentDrawContext(renderer, registry, mapOrientation);
   const variant = Math.trunc(mapOrientation / 2) & 1;
   switch (record.buildingType) {
+    case BuildingType.Mausoleum:
+      if (index === gridIndex(record.x, record.y)) drawMausoleumPart(renderer, record, originX, originY, mapOrientation);
+      return;
     case BuildingType.SmallObelisk:
     case BuildingType.LargeObelisk:
       drawObelisk(renderer, context, registry.obelisks, record, originX, originY);

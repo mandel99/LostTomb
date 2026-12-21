@@ -1,12 +1,19 @@
 /**
  * Warship info panel (native UnitPanelDrawWarship and UnitPanelDrawWarshipOrders): the title, the five order buttons
  * (hold, patrol, hunt, repair at the dock, return to dock) with the selected order's name and description, and the
- * greyed buttons the native gating disables. The hull and crew values are not ported here.
+ * greyed buttons the native gating disables, and the hull and crew lines (UnitPanelDrawWarship).
  */
 import { WarshipAction } from "../../../sim/warships.js";
 import { warshipOrderEnabled, WarshipOrder, setWarshipOrder } from "../../../sim/warshipOrders.js";
-import { WIDTH_BLOCKS, BLOCK, frameTitle, multiline, gameText, sprite, windowImageButton } from "../buildingInfoPage.js";
+import { WIDTH_BLOCKS, BLOCK, frameTitle, multiline, gameText, sprite, text, windowImageButton } from "../buildingInfoPage.js";
 import { border } from "../../advisors/advisorPage.js";
+import { SHIP_PANEL_GROUP, SHIP_TEXT, crewEntry, hullEntry } from "../walkerInfo.js";
+
+/** Hull and crew lines: labels at x 100, values at x 300, hull at y 60 and crew at y 80 (native Px and Py). */
+const LABEL_LEFT = 100;
+const VALUE_LEFT = 300;
+const HULL_TOP = 60;
+const CREW_TOP = 80;
 
 /** Text group of the warship panel (native 184) and its title entries (warship title, the order names). */
 const PANEL_GROUP = 184;
@@ -95,6 +102,10 @@ export async function warshipPage(context, view) {
   for (let order = 0; order < BUTTON_COUNT; order += 1) {
     nodes.push(...await orderButton(context, view, order, selected));
   }
+  nodes.push(text(LABEL_LEFT, HULL_TOP, gameText(context, SHIP_PANEL_GROUP, SHIP_TEXT.hullLabel)));
+  nodes.push(text(VALUE_LEFT, HULL_TOP, gameText(context, SHIP_PANEL_GROUP, hullEntry(walker.hitPoints, walker.maximumHitPoints))));
+  nodes.push(text(LABEL_LEFT, CREW_TOP, gameText(context, SHIP_PANEL_GROUP, SHIP_TEXT.crewLabel)));
+  nodes.push(text(VALUE_LEFT, CREW_TOP, gameText(context, SHIP_PANEL_GROUP, crewEntry(walker.movementPhase))));
   const title = orderTitleEntry(walker.actionState);
   nodes.push(multiline(HEADING_LEFT, HEADING_TOP, HEADING_WIDTH, [gameText(context, PANEL_GROUP, title)]));
   nodes.push(multiline(HEADING_LEFT, HEADING_TOP + BLOCK, HEADING_WIDTH, [gameText(context, PANEL_GROUP, title + 1)]));

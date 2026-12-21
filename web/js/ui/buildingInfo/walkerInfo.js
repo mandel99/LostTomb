@@ -21,6 +21,17 @@ const HULL_FULL_ENTRY = 3;
 export const WARSHIP_WINDOW_BLOCKS = 18;
 
 /**
+ * Index of the walker shown in the tile window (native EADCE4 list index), kept inside the walker list.
+ * @param {number | undefined} selected index chosen in the list, or undefined before any choice
+ * @param {number} count walkers on the tile
+ * @returns {number} the selected index, 0 when there is no valid choice
+ */
+export function selectedWalkerIndex(selected, count) {
+  if (count <= 0 || !Number.isInteger(selected)) return 0;
+  return Math.min(Math.max(selected, 0), count - 1);
+}
+
+/**
  * Walkers that stand on a map tile: the alive walker records with a valid id at the tile (native walker grid).
  * @param {Array<object>} walkers walker records indexed by walker id (index 0 unused)
  * @param {number} x map tile column

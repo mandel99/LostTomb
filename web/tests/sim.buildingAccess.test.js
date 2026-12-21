@@ -1,104 +1,102 @@
-/** Tests of the building access search (sim/buildingAccess.js): the perimeter tables, the ranked and nearest ring
- * searches, the wide search and the sphinx access tile. */
+/** Tests of the monument access finders and the pyramid entrance (sim/buildingAccess.js) and the highest-building removal. */
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  PERIMETER_TILE_DELTAS, PERIMETER_STEP_OFFSETS, ACCESS_RING_SLOTS, ACCESS_FOOTPRINT_SIZES, ACCESS_RANK_UNRANKED,
-  roadRegionRank, buildingFindAccess, buildingFindWideAccess, mapSphinxAccessTile, SPHINX_ACCESS_DX, SPHINX_ACCESS_DY,
+  sunTempleAccessTile, libraryWorkTile, abuSimbelEntranceTile, caesareumWorkTile, lighthouseWorkTile,
+  mausoleumWorkTile, royalTombAccessTile, buildingSpecialEntry, monumentAccessPosition,
 } from "../js/sim/buildingAccess.js";
-import { MAP_SIDE } from "../js/render/cityGeometry.js";
-import { TERRAIN_ROAD, TERRAIN_WATER } from "../js/sim/roadNetworks.js";
+import { removeHighestBuilding, MESSAGE_KINGDOM_ROAD_BLOCKED } from "../js/sim/kingdomAccess.js";
+import { BuildingType } from "../js/sim/buildMenu.js";
+import { BuildingState } from "../js/sim/cityState.js";
+import { WalkerDirection } from "../js/sim/walkers.js";
 
 /**
- * Builds an empty access map over the whole grid.
- * @param {Array<{id: number}>} ranked ranked road networks, best first
- * @returns {Object} access map with zeroed grids
+ * Builds a building record with the fields the finders read.
+ * @param {number} x map column
+ * @param {number} y map row
+ * @param {Object} [extra] further fields
+ * @returns {Object} building record
  */
-function emptyMap(ranked = []) {
-  const n = MAP_SIDE * MAP_SIDE;
-  return {
-    origin: 0,
-    terrain: new Uint32Array(n),
-    routingDistance: new Uint32Array(n),
-    regionColor: new Uint8Array(n),
-    ranked,
-  };
+function record(x, y, extra = {}) {
+  return { x, y, subtype: 0, state: BuildingState.InUse, size: 1, prevPartBuildingId: 0, ...extra };
 }
 
-test("perimeter tables cover every footprint size and slot", () => {
-  assert.equal(PERIMETER_TILE_DELTAS.length, ACCESS_FOOTPRINT_SIZES);
-  assert.equal(PERIMETER_STEP_OFFSETS.length, ACCESS_FOOTPRINT_SIZES);
-  for (let size = 0; size < ACCESS_FOOTPRINT_SIZES; size += 1) {
-    assert.equal(PERIMETER_TILE_DELTAS[size].length, ACCESS_RING_SLOTS);
-    assert.equal(PERIMETER_STEP_OFFSETS[size].length, ACCESS_RING_SLOTS);
-  }
+test("sun temple access tile follows the size class of the part", () => {
+  const buildings = [null, record(10, 10, { subtype: 1 }), record(10, 10, { subtype: 2 }), record(10, 10, { subtype: 0 })];
+  assert.deepEqual(sunTempleAccessTile(buildings, 1), { x: 11, y: 11 });
+  assert.deepEqual(sunTempleAccessTile(buildings, 2), { x: 11, y: 12 });
+  assert.deepEqual(sunTempleAccessTile(buildings, 3), { x: 11, y: 9 });
 });
 
-test("each perimeter delta equals its step in grid order", () => {
-  for (let size = 0; size < ACCESS_FOOTPRINT_SIZES; size += 1) {
-    for (let slot = 0; slot < ACCESS_RING_SLOTS; slot += 1) {
-      const delta = PERIMETER_TILE_DELTAS[size][slot];
-      if (delta === 0) continue;
-      const [dx, dy] = PERIMETER_STEP_OFFSETS[size][slot];
-      assert.equal(delta, dy * MAP_SIDE + dx, `size ${size} slot ${slot}`);
-    }
-  }
+test("sun temple part with a size outside the table falls back to the record", () => {
+  const buildings = [null, record(4, 6, { subtype: 9999 })];
+  assert.deepEqual(sunTempleAccessTile(buildings, 1), { x: 4, y: 6 });
 });
 
-test("road region rank is the position among the ranked networks, otherwise unranked", () => {
-  const ranked = [{ id: 7 }, { id: 2 }];
-  assert.equal(roadRegionRank(ranked, 7), 0);
-  assert.equal(roadRegionRank(ranked, 2), 1);
-  assert.equal(roadRegionRank(ranked, 9), ACCESS_RANK_UNRANKED);
+test("library tile before stage 3 needs the width table, from stage 3 it is fixed on the root", () => {
+  const buildings = [null, record(20, 20, { subtype: 2, monumentStage: 1 }), record(30, 30, { subtype: 0, monumentStage: 3 })];
+  assert.equal(libraryWorkTile(buildings, null, 1), null);
+  assert.deepEqual(libraryWorkTile(buildings, [0, 0, 5], 1), { x: 22, y: 22 });
+  assert.deepEqual(libraryWorkTile(buildings, null, 2), { x: 33, y: 41 });
 });
 
-test("the ranked search picks the best ring road and its step", () => {
-  const map = emptyMap([{ id: 4 }]);
-  const x = 10;
-  const y = 10;
-  const base = y * MAP_SIDE + x;
-  const below = base + MAP_SIDE;
-  map.terrain[below] = TERRAIN_ROAD;
-  map.routingDistance[below] = 5;
-  map.regionColor[below] = 4;
-  const found = buildingFindAccess(map, x, y, 1);
-  assert.deepEqual(found, { tile: below, x: 10, y: 11 });
+test("Abu Simbel entrance and lighthouse and mausoleum tiles are fixed offsets", () => {
+  const buildings = [null, record(10, 10), record(40, 50, { subtype: 2 }), record(40, 50), record(7, 8)];
+  assert.deepEqual(abuSimbelEntranceTile(buildings, 3), { x: 46, y: 42 });
+  assert.deepEqual(lighthouseWorkTile(buildings, 4), { x: 9, y: 14 });
+  assert.deepEqual(mausoleumWorkTile(buildings, 4), { x: 7, y: 8 });
 });
 
-test("water roads are skipped by the ranked search but the nearest fallback still takes them", () => {
-  const map = emptyMap([{ id: 1 }]);
-  const base = 10 * MAP_SIDE + 10;
-  map.terrain[base - MAP_SIDE] = TERRAIN_ROAD | TERRAIN_WATER;
-  map.routingDistance[base - MAP_SIDE] = 5;
-  map.regionColor[base - MAP_SIDE] = 1;
-  assert.deepEqual(buildingFindAccess(map, 10, 10, 1), { tile: base - MAP_SIDE, x: 10, y: 9 });
+test("Caesareum tile depends on the quarter turn of the view", () => {
+  const buildings = [null, record(10, 10), record(20, 20, { subtype: 1 })];
+  assert.deepEqual(caesareumWorkTile(buildings, 4, 2), { x: 16, y: 9 });
+  assert.equal(caesareumWorkTile(buildings, 8, 2), null);
 });
 
-test("the nearest fallback takes the closest routed ring tile", () => {
-  const map = emptyMap();
-  const base = 10 * MAP_SIDE + 10;
-  map.routingDistance[base - 1] = 9;
-  map.routingDistance[base + 1] = 3;
-  assert.deepEqual(buildingFindAccess(map, 10, 10, 1), { tile: base + 1, x: 11, y: 10 });
+test("royal tomb access uses the rule table and the small fallback", () => {
+  const buildings = [null, record(10, 10, { subtype: 2 }), record(10, 10, { subtype: 9 }), record(10, 10, { subtype: 20 })];
+  assert.deepEqual(royalTombAccessTile(buildings, 1, "medium"), { x: 13, y: 10 });
+  assert.deepEqual(royalTombAccessTile(buildings, 2, "small"), { x: 10, y: 10 });
+  assert.equal(royalTombAccessTile(buildings, 3, "medium"), null);
 });
 
-test("the wide search tries the shifted rings", () => {
-  const map = emptyMap([{ id: 3 }]);
-  const x = 20;
-  const y = 20;
-  const shift = 3;
-  const base = y * MAP_SIDE + x + shift;
-  const tile = base + PERIMETER_TILE_DELTAS[3][0];
-  map.terrain[tile] = TERRAIN_ROAD;
-  map.routingDistance[tile] = 2;
-  map.regionColor[tile] = 3;
-  const [dx, dy] = PERIMETER_STEP_OFFSETS[3][0];
-  assert.deepEqual(buildingFindWideAccess(map, x, y, 3), { tile, x: x + shift + dx, y: y + dy });
+test("BuildingSpecialEntry shifts a pyramid entry by its layout direction and reads the mastaba row", () => {
+  const buildings = [null, record(5, 5, { pyramidSizeVariant: 0 }), record(9, 9, { subtype: 0, pyramidSizeVariant: 0 })];
+  const layoutDirections = new Array(288).fill(0);
+  layoutDirections[0] = WalkerDirection.bottom;
+  const pyramidMap = { buildings, pyramidEntries: [1, 1], mastabaEntries: [1, 1], layoutDirections, pyramidStyle: 4, origin: 1000 };
+  const pyramid = buildingSpecialEntry(pyramidMap, 1);
+  assert.deepEqual([pyramid.x, pyramid.y], [8, 9]);
+  assert.equal(pyramid.tile, 9 * 228 + 8 + 1000);
+  const mastaba = buildingSpecialEntry({ ...pyramidMap, pyramidStyle: 5 }, 1);
+  assert.deepEqual([mastaba.x, mastaba.y], [9, 11]);
 });
 
-test("the sphinx access tile sits at the record offset", () => {
-  const found = mapSphinxAccessTile(0, 5, 5);
-  assert.equal(found.x, 5 + SPHINX_ACCESS_DX);
-  assert.equal(found.y, 5 + SPHINX_ACCESS_DY);
-  assert.equal(found.tile, found.y * MAP_SIDE + found.x);
+test("monument position hook dispatches on the building type and ignores other types", () => {
+  const buildings = [null, record(3, 4, { buildingType: BuildingType.Lighthouse }), record(3, 4, { buildingType: BuildingType.Farm })];
+  assert.deepEqual(monumentAccessPosition({ buildings }, 1), { x: 5, y: 10 });
+  assert.equal(monumentAccessPosition({ buildings }, 2), null);
+});
+
+test("removeHighestBuilding turns the newest live building into rubble and reports it", () => {
+  const SIDE = 228;
+  const buildings = [
+    null,
+    record(5, 5, { buildingType: BuildingType.House, serialNumber: 3, size: 1 }),
+    record(9, 9, { buildingType: BuildingType.Farm, serialNumber: 7, size: 1 }),
+    record(12, 12, { buildingType: BuildingType.Farm, serialNumber: 99, size: 1, state: BuildingState.Rubble }),
+  ];
+  const grids = {
+    terrain: new Uint32Array(SIDE * SIDE), buildingIds: new Int32Array(SIDE * SIDE),
+    citizenRouting: new Int8Array(SIDE * SIDE), routingDistance: new Uint32Array(SIDE * SIDE),
+    footprints: new Uint8Array(SIDE * SIDE), random: new Uint8Array(SIDE * SIDE), images: new Uint32Array(SIDE * SIDE),
+  };
+  grids.buildingIds[9 * SIDE + 9] = 2;
+  const state = { buildings, grids, mapOrigin: 0, mapWidth: 20, mapHeight: 20, city: {}, cityMessages: null };
+  removeHighestBuilding(state);
+  assert.equal(buildings[2].state, BuildingState.Rubble);
+  assert.equal(buildings[1].state, BuildingState.InUse);
+  assert.equal(grids.buildingIds[9 * SIDE + 9], 0);
+  assert.equal(state.eventPopup, 1);
+  assert.equal(typeof MESSAGE_KINGDOM_ROAD_BLOCKED, "number");
 });

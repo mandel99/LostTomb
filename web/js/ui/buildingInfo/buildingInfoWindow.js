@@ -19,6 +19,9 @@ import { monumentsPage } from "./pages/monumentsPage.js";
 import { genericPage } from "./pages/genericPage.js";
 import { templePage } from "./pages/templePage.js";
 import { terrainPage, TerrainInfo } from "./pages/terrainPage.js";
+import { warshipPage } from "./pages/warshipPage.js";
+import { walkersOnTile, WARSHIP_WINDOW_BLOCKS } from "./walkerInfo.js";
+import { WARSHIP_TYPE } from "../../sim/warships.js";
 
 /** Page of each building kind; each is `async (context, view) => nodes`. */
 const PAGES = Object.freeze({
@@ -117,7 +120,13 @@ function helpAt(rowTop, record) {
  * @returns {Promise<void>} resolves when the window is closed
  */
 async function showWindow(context, view, page, placement) {
-  const nodes = await page(context, view);
+  let nodes = await page(context, view);
+  /* A redraw (order buttons, list selection) rebuilds the page nodes, then draws the window again. */
+  view.redraw = async () => {
+    nodes = await page(context, view);
+    redrawWindow?.();
+  };
+  let redrawWindow = null;
   const origin = windowOrigin(view.heightBlocks, placement);
   const buttonY = view.heightBlocks * BLOCK - BOTTOM_BUTTONS_UP;
   let close = null;
@@ -132,8 +141,9 @@ async function showWindow(context, view, page, placement) {
     "Close", () => close?.(true));
   document.addEventListener("keydown", onKey, true);
   try {
-    await nativeWindow((_again, done) => {
+    await nativeWindow((again, done) => {
       close = done;
+      redrawWindow = again;
       return [windowBody([...nodes, help, closeButton], origin)];
     }, null, "city-window building-info-window");
   } finally {
@@ -179,6 +189,12 @@ export async function openBuildingInfo(context, data, buildingId, placement = {}
  * @returns {Promise<void>} resolves when the window is closed
  */
 export async function openTerrainInfo(context, data, tile, placement = {}) {
+  const walkers = walkersOnTile(data.state.walkers, tile.x, tile.y);
+  // A warship on the tile opens its own panel (native ship panel), other walkers are listed in the terrain window.
+  const ship = walkers.find((walker) => walker.type === WARSHIP_TYPE);
+  if (ship) {
+    return showWindow(context, { state: data.state, walker: ship, heightBlocks: WARSHIP_WINDOW_BLOCKS, helpId: null }, warshipPage, placement);
+  }
   const road = hasRoadAccessAt(data.state, { x: tile.x, y: tile.y, size: 1 });
   /* The clicked tile is a grid tile (cityScreen), so its grid index needs no map origin. */
   const terrain = data.state.grids?.terrain?.[gridIndex(tile.x, tile.y)] ?? 0;
@@ -188,6 +204,7 @@ export async function openTerrainInfo(context, data, tile, placement = {}) {
     cityPopulation: data.state.city?.population ?? 0, allocated: false, helpId: null,
     heightBlocks: HeightBlocks.Default,
     terrainKind: (terrain & TERRAIN_TREE) !== 0 ? TerrainInfo.Woodland : TerrainInfo.EmptyLand,
+    walkers,
   };
   return showWindow(context, view, terrainPage, placement);
 }
