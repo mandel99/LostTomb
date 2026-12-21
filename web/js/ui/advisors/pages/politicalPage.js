@@ -6,6 +6,8 @@
  */
 import { panel, innerPanel, border, sprite, text, multiline, gameText } from "../advisorPage.js";
 import { button, place } from "../../dom.js";
+import { messageBox } from "../../dialogs.js";
+import { askPopup, CommonText } from "../../popups.js";
 import { dispatchRows, giftCosts } from "../../../sim/requests.js";
 
 /** Text groups: the page texts, the goods names, the month labels. */
@@ -61,23 +63,23 @@ const GOODS_LEFT = 40;
 const AMOUNT_LEFT = 66;
 const MONTHS_LEFT = 310;
 const STATUS_LEFT = 80;
-/** Popup message group (Pharaoh_Text group 5) and the "Dispatch goods?" body of the dispatch popup (entry 7). */
+/** Popup message group (Pharaoh_Text group 5) and the popup ids of the request confirmations (PoliticalRules). */
 const POPUP_TEXTS = 5;
-const DISPATCH_CAPTION = 7;
-/** Dispatch button at the right end of a request row, and the gift buttons under the list. */
-const DISPATCH_LEFT = 470;
-const DISPATCH_TOP = 8;
-const DISPATCH_WIDTH = 90;
-const DISPATCH_HEIGHT = 24;
+const POPUP_DISPATCH_GOODS = 6;
+const POPUP_RELIEF_FORCE = 14;
+const POPUP_NOT_ENOUGH = 8;
+/** Message popups of the request rows that cannot dispatch yet, by row status (native PoliticalRequestButton). */
+const REQUEST_MESSAGE_POPUPS = new Map([[-6, 98], [-5, 100], [-4, 10], [-3, 12], [-1, POPUP_NOT_ENOUGH]]);
+/** The gift buttons under the list. */
 const GIFT_TOP = 330;
 const GIFT_LEFT = 64;
 const GIFT_WIDTH = 150;
 const GIFT_HEIGHT = 28;
 const GIFT_STEP = 170;
-/** Status code of a dispatchable request (RequestDispatchStatus returns the request id + 1 when ready). */
-const DISPATCH_READY = 1;
 /** Status of a troop request whose land legions are ready (troopsRequestStatus in legionRequests.js). */
 const TROOPS_READY = -2;
+/** Status of a request with no row action (native requestNone). */
+const REQUEST_NONE = 0;
 
 /**
  * Whether a request item is an unscaled amount (native amounts of these items are not multiplied by 100).
@@ -132,6 +134,48 @@ export function visibleRequests(requests) {
 }
 
 /**
+ * Shows a one-button message popup of the request page (native RequestPopupMessage).
+ * @param {object} context render context with the texts
+ * @param {number} id popup id in the popup message group
+ * @returns {Promise<void>} resolves when the message is closed
+ */
+async function showRequestMessage(context, id) {
+  await messageBox(context, context.texts.get(POPUP_TEXTS, id), context.texts.get(POPUP_TEXTS, id + 1),
+    [{ label: context.texts.get(...CommonText.Ok), value: true }]);
+}
+
+/**
+ * The popup a row click opens (native PoliticalRequestButton): nothing, a message popup for the rows that
+ * cannot dispatch yet, the relief-force question for troops, or the dispatch-goods question.
+ * @param {number} status dispatch status of the row
+ * @returns {{kind: string, id?: number}} kind "none", "message" or "confirm", with the popup id
+ */
+export function requestRowAction(status) {
+  if (status === REQUEST_NONE) return { kind: "none" };
+  const message = REQUEST_MESSAGE_POPUPS.get(status);
+  if (message !== undefined) return { kind: "message", id: message };
+  return { kind: "confirm", id: status === TROOPS_READY ? POPUP_RELIEF_FORCE : POPUP_DISPATCH_GOODS };
+}
+
+/**
+ * A row click: opens the popup of requestRowAction and, when it is confirmed, dispatches the request.
+ * @param {object} context render context with the texts
+ * @param {{id: number}} request request event of the row
+ * @param {number} status dispatch status of the row
+ * @param {{dispatch?: Function}} actions request actions of the advisor
+ * @returns {Promise<void>} resolves when the popup flow ends
+ */
+export async function requestRowClick(context, request, status, actions) {
+  const action = requestRowAction(status);
+  if (action.kind === "none") return;
+  if (action.kind === "message") {
+    await showRequestMessage(context, action.id);
+    return;
+  }
+  if (await askPopup(context, action.id)) actions.dispatch?.(request.id);
+}
+
+/**
  * Draws the request page. `data.state.city` is the player record (kingdom rating, treasury, stored goods),
  * `data.requests` the request events and `data.monthsLeft(request)` the months until each is due.
  * @param {object} context render context with the texts and image lookups
@@ -174,8 +218,7 @@ export async function politicalPage(context, data) {
     nodes.push(text(MONTHS_LEFT, top + 6, [data.monthsLeft?.(request) ?? 0, " ", months(MONTHS_ENTRY)], HEADING_FONT));
     nodes.push(text(GOODS_LEFT, top + 24, [available, " ", t(item === ITEM_TREASURY ? Entry.AvailableTreasury : Entry.AvailableGoods), "  ", t(requestStatusEntry(available, amount))], HEADING_FONT));
     const status = statuses.get(request.id) ?? 0;
-    const ready = status >= DISPATCH_READY || status === TROOPS_READY;
-    nodes.push(place(button(gameText(context, POPUP_TEXTS, DISPATCH_CAPTION), () => actions.dispatch?.(request.id), { disabled: !ready, className: "dispatch" }), DISPATCH_LEFT, top + DISPATCH_TOP, DISPATCH_WIDTH, DISPATCH_HEIGHT));
+    nodes.push(place(button("", () => requestRowClick(context, request, status, actions), { className: "image-button request-row" }), ROW_LEFT, top, ROW_WIDTH, ROW_HEIGHT));
   });
   if (rows.length === 0) {
     nodes.push(multiline(EMPTY_LEFT, EMPTY_TOP, EMPTY_WIDTH, t(Entry.NoRequests), HEADING_FONT));

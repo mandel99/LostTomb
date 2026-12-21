@@ -18,6 +18,7 @@
 import { MAP_SIDE, gridIndex, gridTileOfMap, mapTileGridIndex } from "../render/cityGeometry.js";
 import { WalkerDirection, waitScheduleStep, advanceProgress, routeCellsTo } from "./walkers.js";
 import { WalkerState, BuildingState } from "./cityState.js";
+import { nearestFreeLand } from "./shipLanding.js";
 import { BuildingType } from "./buildMenu.js";
 import { shorePattern, NO_SHORE_PATTERN, waterTileNextTo, roadAccessTile } from "./ferryLanding.js";
 import { ferryBoatImage } from "./walkerImages.js";
@@ -583,7 +584,7 @@ export function findFerryOnRoute(state, cells, landingId) {
  * Lets a walker that reaches a ferry landing join the landing's queue and cross (native TerrainCheckLive FerryLanding
  * branch). A walker whose route reaches the linked staffed landing waits in the queue with the wait action, and the
  * boat's wait counter is reset. A walker that is already waiting is left alone. A full queue turns the walker away;
- * the native relocation of the turned-away walker is not ported here.
+ * relocateTurnedAwayWalker applies the native relocation of that walker.
  * @param {Object} state city state with grids, buildings, walkers, ferryLink and ferryQueues
  * @param {number} walkerId walker that reached the landing
  * @param {number} landingId landing the walker stands on
@@ -625,7 +626,54 @@ export function ferryRouteArrival(state, walkerId) {
   if (state.buildings[landingId]?.buildingType !== BuildingType.FerryLanding) return false;
   const cells = routeCellsTo(state.grids, walker.gridOffset, walker.destinationGridOffset);
   if (!cells) return false;
-  return ferryLandingArrival(state, walkerId, landingId, cells) === FerryArrival.queued;
+  const arrival = ferryLandingArrival(state, walkerId, landingId, cells);
+  if (arrival === FerryArrival.turnedAway) {
+    relocateTurnedAwayWalker(state, walkerId);
+    return false;
+  }
+  return arrival === FerryArrival.queued;
+}
+
+/** Fallback action kinds of a walker turned away from a ferry (native fallbackKind switch). */
+export const FerryFallback = Object.freeze({ actionEight: 0, dead: 1, actionNine: 2, actionFourteen: 3, keep: 4 });
+
+/** First walker type that has a fallback entry (native fallbackKind index 0 is type 4). */
+const FERRY_FALLBACK_FIRST_TYPE = 4;
+/** Last walker type with a fallback entry (Zookeeper). */
+const FERRY_FALLBACK_LAST_TYPE = 105;
+/** Fallback kind per walker type from FERRY_FALLBACK_FIRST_TYPE (native fallbackKind table, 102 entries). */
+const FERRY_FALLBACK_KIND = Object.freeze([
+  0, 4, 4, 4, 4, 0, 4, 1, 1, 1, 4, 0, 0, 0, 0, 0, 4, 4, 4, 4,
+  4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 0, 2, 4, 4, 1, 4,
+  4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
+  4, 4, 4, 4, 4, 4, 4, 4, 4, 3, 4, 0, 4, 4, 4, 0, 0, 0, 4, 4,
+  4, 0, 4, 4, 4, 4, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
+  4, 0,
+]);
+
+/**
+ * Relocates a walker turned away from a full ferry queue (native TerrainCheckLive Relocate): the walker moves to the
+ * nearest free land tile and takes progress 15 on it. Then the walker type's fallback applies (native switch): the
+ * action state 8 or 9 or 14 is set, or the walker dies, or nothing changes.
+ * @param {Object} state city state with grids, walkers
+ * @param {number} walkerId walker index in state.walkers
+ * @returns {void}
+ */
+export function relocateTurnedAwayWalker(state, walkerId) {
+  const walker = state.walkers[walkerId];
+  if (!walker) return;
+  const tile = nearestFreeLand(state, walker.x, walker.y);
+  walker.x = tile.x;
+  walker.y = tile.y;
+  walker.gridOffset = mapTileGridIndex(tile.x, tile.y, state.gridStart ?? 0);
+  walker.progressOnTile = PROGRESS_ON_LANDING;
+  const type = walker.type ?? 0;
+  if (type < FERRY_FALLBACK_FIRST_TYPE || type > FERRY_FALLBACK_LAST_TYPE) return;
+  const kind = FERRY_FALLBACK_KIND[type - FERRY_FALLBACK_FIRST_TYPE];
+  if (kind === FerryFallback.actionEight) walker.actionState = 8;
+  else if (kind === FerryFallback.dead) walker.state = WalkerState.Dead;
+  else if (kind === FerryFallback.actionNine) walker.actionState = 9;
+  else if (kind === FerryFallback.actionFourteen) walker.actionState = 14;
 }
 
 /**

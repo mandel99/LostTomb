@@ -44,7 +44,7 @@ const SIZE_ROWS = Object.freeze([
   { size: Festival.grand, entry: 33, y: 306 },
 ]);
 /** Buttons: Cancel and OK at the bottom. */
-const BUTTON = Object.freeze({ width: 70, height: 24, y: 317, cancelX: 320, okX: 400 });
+const BUTTON = Object.freeze({ width: 70, height: 24, y: 350, cancelX: 420, okX: 500 });
 
 /**
  * Draws the portrait of a god at its column, with a border on the chosen god.
@@ -89,8 +89,7 @@ export async function openFestivalWindow(context, state, onChanged) {
     for (const row of SIZE_ROWS) {
       const cost = city.festivalCosts[row.size - 1];
       const unaffordable = debt || city.treasury < cost || (row.size === Festival.grand && city.festivalGrandUnavailable);
-      nodes.push(place(el("div", { class: `native-row${row.size === city.festivalSizeChoice ? " focused" : ""}` }),
-        ROW_X, row.y, ROW_WIDTH, ROW_HEIGHT));
+      nodes.push(border(ROW_X, row.y, ROW_WIDTH, ROW_HEIGHT, row.size === city.festivalSizeChoice));
       nodes.push(text(ROW_TEXT_X, row.y + ROW_TEXT_DROP, [texts.get(FESTIVAL_GROUP, row.entry)], "Black"));
       nodes.push(text(ROW_COST_X, row.y + ROW_TEXT_DROP, [cost], "Black"));
       nodes.push(place(el("button", {

@@ -79,3 +79,12 @@ test("trade list keeps a full page of rows and starts at the first resource", ()
   assert.equal(firstVisibleRow(20, 30), 16);
   assert.equal(firstVisibleRow(1, 5), 1);
 });
+
+test("request row click opens the native popup for each dispatch status", async () => {
+  const { requestRowAction } = await import("../js/ui/advisors/pages/politicalPage.js");
+  assert.deepEqual(requestRowAction(0), { kind: "none" });
+  assert.deepEqual(requestRowAction(-1), { kind: "message", id: 8 });
+  assert.deepEqual(requestRowAction(-4), { kind: "message", id: 10 });
+  assert.deepEqual(requestRowAction(-2), { kind: "confirm", id: 14 });
+  assert.deepEqual(requestRowAction(3), { kind: "confirm", id: 6 });
+});
