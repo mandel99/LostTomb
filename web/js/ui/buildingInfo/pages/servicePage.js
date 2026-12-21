@@ -2,9 +2,14 @@
  * Service building info page (InfoServicesDraw* in BuildingInfoServicesLive.c, through Start, Service and
  * ServiceState): the title, the service state line, the workers block, and the description of the schools.
  */
-import { BuildingType } from "../../../sim/buildMenu.js";
+import { BuildingType, ResourceId } from "../../../sim/buildMenu.js";
+import { penLine, border } from "../../advisors/advisorPage.js";
+import { runtimeImageUrl } from "../../runtimeImage.js";
+import { changeTaxRate } from "../../../sim/finance.js";
+import { el, place } from "../../dom.js";
 import {
-  BLOCK, WIDTH_BLOCKS, frameTitle, hasRoad, noRoadNode, workersNodes, multiline, gameText,
+  BLOCK, WIDTH_BLOCKS, ImageTag, frameTitle, hasRoad, noRoadNode, workersNodes, employmentNodes, innerPanel, sprite,
+  text, multiline, gameText,
 } from "../buildingInfoPage.js";
 
 /**
@@ -13,6 +18,19 @@ import {
  */
 export const SERVICE_SPECS = Object.freeze(new Map([
   [BuildingType.Bandstand, { help: 72, group: 71 }],
+  [BuildingType.Zoo, { help: 479, group: 308 }],
+  [BuildingType.Courthouse, { help: 76, group: 176 }],
+  [BuildingType.TaxCollector, { help: 80, group: 106 }],
+  [BuildingType.TaxCollectorUp, { help: 80, group: 106 }],
+  [BuildingType.PersonalMansion, { help: 78, group: 41 }],
+  [BuildingType.FamilyMansion, { help: 78, group: 41 }],
+  [BuildingType.DynastyMansion, { help: 78, group: 41 }],
+  [BuildingType.VillagePalaceUp, { help: 77, group: 41 }],
+  [BuildingType.TownPalaceUp, { help: 77, group: 41 }],
+  [BuildingType.CityPalace, { help: 77, group: 41 }],
+  [BuildingType.NativeHut, { help: 0, group: 131 }],
+  [BuildingType.NativeMeeting, { help: 0, group: 132 }],
+  [BuildingType.NativeCrops, { help: 0, group: 133 }],
   [BuildingType.Booth, { help: 71, group: 72 }],
   [BuildingType.SenetHouse, { help: 74, group: 73 }],
   [BuildingType.Pavilion, { help: 73, group: 74 }],
@@ -41,6 +59,315 @@ const MISSION_Y = 106;
 /** Firehouse description bottom (Description bottom 113). */
 const DESCRIPTION_BOTTOM = 113;
 const DESCRIPTION_ENTRY = 1;
+/** Text width of the info page lines in pixels (Multiline: window width minus 4 blocks). */
+const TEXT_WIDTH = (WIDTH_BLOCKS - 4) * BLOCK;
+/** Text group and entry of the "no road" line, and the employee inner panel of a venue (VenueWorkers y 138). */
+const VENUE_WORKERS_Y = 138;
+const WORKERS_Y = 136;
+/** Window y of the second staffing line of the walker states (LocalWalkerState y+72). */
+const STAFFING_Y = 72;
+/** Text group of the amount words, the show-days entry and the plain venue stock entry (InfoTextDrawAmount). */
+const AMOUNT_GROUP = 8;
+const SHOW_DAYS_ENTRY = 44;
+const VENUE_STOCK_ENTRY = 10;
+/** Resource goods text group (stock lines name the resource). */
+const GOODS_GROUP = 23;
+/** Percent steps of the staffing text (Staffing): the entry offset by the worker share. */
+const STAFFING_STEPS = Object.freeze([[100, 0], [75, 1], [50, 2], [25, 3]]);
+const STAFFING_NONE = 4;
+/** Tax arrows of the palace and tax collector windows (infoTaxArrows at the window offset 226, -37). */
+const TAX_ARROWS = Object.freeze([
+  { image: 18, x: 406, width: 18, step: -1, label: "Lower the tax rate" },
+  { image: 16, x: 430, width: 16, step: 1, label: "Raise the tax rate" },
+]);
+const TAX_ARROW_TOP = 33;
+const TAX_ARROW_HEIGHT = 24;
+
+/**
+ * Worker share of the building in percent (the details.workerPercentage of the window: workers * 100 / laborers).
+ * @param {{numWorkers: number}} building building record fields
+ * @param {number} laborers laborers the building employs
+ * @returns {number} percent, 0 when the building employs nobody
+ */
+export function workerPercentage(building, laborers) {
+  return laborers === 0 ? 0 : Math.trunc(((building.numWorkers ?? 0) * 100) / laborers);
+}
+
+/**
+ * Staffing text entry (Staffing): the base entry plus 0 to 4 by the worker share.
+ * @param {object} view window view
+ * @param {number} base first entry
+ * @returns {number} the entry
+ */
+function staffing(view, base) {
+  const percent = workerPercentage(view.building, view.laborers ?? 0);
+  const step = STAFFING_STEPS.find(([from]) => percent >= from);
+  return base + (step ? step[1] : STAFFING_NONE);
+}
+
+/** One black multiline text of the page at window y (Multiline: x 32, window width minus 4 blocks). */
+function line(context, group, entry, y) {
+  return multiline(32, y, TEXT_WIDTH, [gameText(context, group, entry)]);
+}
+
+/** The "no road" line or the given line at y (the roadAccess check of the service draws). */
+function roadOr(context, view, y, group, entry) {
+  return hasRoad(view.building) ? line(context, group, entry, y) : noRoadNode(context, y);
+}
+
+/** Description at the bottom of the window (Description: entry 1 at height - bottom). */
+function description(context, view, group, bottom) {
+  return line(context, group, DESCRIPTION_ENTRY, view.heightBlocks * BLOCK - bottom);
+}
+
+/** Venue workers block: the inner panel of `blocks` blocks and the employment at y 138 (VenueWorkers). */
+async function venueWorkers(context, view, blocks) {
+  return [
+    innerPanel(16, WORKERS_Y, WIDTH_BLOCKS - 2, blocks),
+    ...await employmentNodes(context, VENUE_WORKERS_Y, view.building, view.laborers ?? 0, view.cityPopulation ?? 0, view.allocated ?? false),
+  ];
+}
+
+/**
+ * Show days line (ShowDays): the "no show" text, or the days text with the days left times two (green).
+ * @param {object} context game context
+ * @param {number} group text group
+ * @param {number} noShow entry shown without a show
+ * @param {number} daysText entry in front of the days
+ * @param {number} days show days counter of the building
+ * @param {number} dy window y of the line
+ * @returns {Promise<object[]>} nodes
+ */
+async function showDays(context, group, noShow, daysText, days, dy) {
+  if (!days) return [text(32, dy, [gameText(context, group, noShow)], "Green")];
+  return penLine(context, 32, dy, [
+    { text: gameText(context, group, daysText) },
+    { amount: { value: days * 2, word: (plural) => gameText(context, AMOUNT_GROUP, SHOW_DAYS_ENTRY + (plural ? 1 : 0)) } },
+  ], "Green");
+}
+
+/**
+ * Venue stock line (VenueStock): the resource image, the label and the stored amount of the venue.
+ * @param {object} context game context
+ * @param {number} resource resource id
+ * @param {number} iconX window x of the icon
+ * @param {number} textX window x of the label
+ * @param {number} group label text group
+ * @param {number} entry label entry
+ * @param {number} amount stored amount
+ * @returns {Promise<object[]>} nodes
+ */
+async function venueStock(context, resource, iconX, textX, group, entry, amount) {
+  return [
+    await sprite(context, ImageTag.Resources, resource, iconX, 36),
+    ...await penLine(context, textX, 40, [
+      { text: gameText(context, group, entry) },
+      { amount: { value: amount < 1 ? 0 : amount, word: (plural) => gameText(context, AMOUNT_GROUP, VENUE_STOCK_ENTRY + (plural ? 1 : 0)) } },
+    ], "Black"),
+  ];
+}
+
+/**
+ * Stock line of a school or the mortuary (Stock): the resource image, the stored number and the resource name.
+ * @param {object} context game context
+ * @param {object} view window view
+ * @param {number} resource resource id
+ * @returns {Promise<object[]>} nodes
+ */
+async function stockLine(context, view, resource) {
+  return [
+    await sprite(context, ImageTag.Resources, resource, 20, 30),
+    ...await penLine(context, 40, 35, [{ number: view.building.storedAmount ?? 0 }, { text: gameText(context, GOODS_GROUP, resource) }], "Black"),
+  ];
+}
+
+/**
+ * Money kept line (MoneyKept): a label and the building's money as an amount.
+ * @param {object} context game context
+ * @param {object} view window view
+ * @param {number} group label text group
+ * @param {number} entry label entry
+ * @param {number} dx window x of the label
+ * @param {number} dy window y of the line
+ * @returns {Promise<object[]>} nodes
+ */
+async function moneyKept(context, view, group, entry, dx, dy) {
+  return penLine(context, dx, dy, [
+    { text: gameText(context, group, entry) },
+    { amount: { value: view.building.moneyValue | 0, word: (plural) => gameText(context, AMOUNT_GROUP, plural ? 1 : 0) } },
+  ], "Black");
+}
+
+/** Money icon of the palaces, mansions and tax collectors (MoneyIcon: resource image 21 at 16, 36). */
+function moneyIcon(context) {
+  return sprite(context, ImageTag.Resources, 21, 16, 36);
+}
+
+/**
+ * Tax rate line and the two tax arrows of the palaces and tax collectors (MoneyAndTax).
+ * @param {object} context game context
+ * @param {object} view window view
+ * @param {number} group text group of the money label
+ * @param {number} dx window x of the money label
+ * @returns {Promise<object[]>} nodes
+ */
+async function moneyAndTax(context, view, group, dx) {
+  const nodes = await moneyKept(context, view, group, 2, dx, 43);
+  nodes.push(...await penLine(context, 260, 43, [
+    { text: gameText(context, 60, 1) }, { text: `@${view.state.city.taxRate ?? 0}%` },
+  ], "Black"));
+  for (const arrow of TAX_ARROWS) {
+    const picture = el("img", { alt: "", src: await runtimeImageUrl(context, arrow.image) });
+    const button = el("button", {
+      type: "button", class: "image-button", "aria-label": arrow.label,
+      onclick: () => { changeTaxRate(view.state, arrow.step); void view.redraw?.(); },
+    }, picture);
+    button.style.justifyContent = "flex-start";
+    nodes.push(place(button, arrow.x, TAX_ARROW_TOP, arrow.width, TAX_ARROW_HEIGHT));
+  }
+  return nodes;
+}
+
+/** Walker state of the firehouse, architect post, police station and courthouse (LocalWalkerState). */
+function walkerState(context, view, group) {
+  const building = view.building;
+  if (!hasRoad(building)) return [noRoadNode(context, STATE_Y)];
+  if ((building.numWorkers ?? 0) === 0) return [line(context, group, 9, STATE_Y)];
+  return [line(context, group, building.walkerId ? 2 : 3, STATE_Y), line(context, group, staffing(view, 4), STAFFING_Y)];
+}
+
+/** Pavilion state entry (InfoServicesDrawPavilion): by the workers and the shows running. */
+function pavilionEntry(building) {
+  const juggling = building.jugglerShowDays ? 1 : 0;
+  const music = building.musicianShowDays ? 1 : 0;
+  const dancing = building.templeUpgrade ? 1 : 0;
+  const shows = juggling + music + dancing;
+  if ((building.numWorkers ?? 0) < 1) return 10;
+  if (shows === 0) return 2;
+  if (shows === 3) return 3;
+  if (dancing && music) return 4;
+  if (dancing && juggling) return 5;
+  if (music && juggling) return 6;
+  if (juggling) return 7;
+  return music ? 8 : 9;
+}
+
+/** Bandstand state entry, or -1 for none (InfoServicesDrawBandstand). */
+function bandstandEntry(building) {
+  if ((building.numWorkers ?? 0) < 1) return 6;
+  if (building.activeShowCount === 0) return 2;
+  if (building.activeShowCount === 2) return 3;
+  if (building.musicianShowDays) return 4;
+  return building.jugglerShowDays ? 5 : -1;
+}
+
+/** Booth state entry, or -1 for none (InfoServicesDrawBooth). */
+function boothEntry(building) {
+  if ((building.numWorkers ?? 0) < 1) return 4;
+  if (building.activeShowCount === 0) return 2;
+  return building.jugglerShowDays ? 3 : -1;
+}
+
+/**
+ * The entertainment venues (InfoServicesDrawBandstand, Booth, SenetHouse, Zoo and Pavilion).
+ * @param {object} context game context
+ * @param {object} view window view
+ * @param {{group: number}} spec service spec
+ * @returns {Promise<object[]|null>} nodes, or null when the type is not a venue
+ */
+async function venuePage(context, view, spec) {
+  const { building, type } = view;
+  const group = spec.group;
+  const nodes = frameTitle(context, view.heightBlocks, group, 0);
+  const pick = (entry) => (entry >= 0 ? [roadOr(context, view, STATE_Y, group, entry)] : [hasRoad(building) ? null : noRoadNode(context, STATE_Y)].filter(Boolean));
+  switch (type) {
+    case BuildingType.Bandstand:
+      nodes.push(...pick(bandstandEntry(building)), ...await venueWorkers(context, view, 7));
+      nodes.push(...await showDays(context, group, 9, 10, building.jugglerShowDays, 182));
+      nodes.push(...await showDays(context, group, 7, 8, building.musicianShowDays, 202));
+      return nodes;
+    case BuildingType.Booth:
+      nodes.push(...pick(boothEntry(building)), ...await venueWorkers(context, view, 6));
+      nodes.push(...await showDays(context, group, 5, 6, building.jugglerShowDays, 182));
+      return nodes;
+    case BuildingType.SenetHouse:
+      nodes.push(...await venueStock(context, ResourceId.Beer, 32, 60, group, 7, building.storedAmount ?? 0));
+      if (!hasRoad(building)) nodes.push(noRoadNode(context, STATE_Y));
+      else if ((building.numWorkers ?? 0) < 1) nodes.push(line(context, group, 4, STATE_Y));
+      nodes.push(...await venueWorkers(context, view, 6));
+      return nodes;
+    case BuildingType.Zoo: {
+      nodes.push(...await venueStock(context, ResourceId.GameMeat, 32, 60, group, 6, building.storedAmount ?? 0));
+      nodes.push(...await venueStock(context, ResourceId.Straw, 255, 280, group, 7, building.secondaryInputStock ?? 0));
+      const entry = (building.numWorkers ?? 0) < 1 ? 4 : (building.storedAmount ?? 0) < 1 ? 2 : (building.secondaryInputStock ?? 0) < 1 ? 3 : 1;
+      nodes.push(roadOr(context, view, STAFFING_Y, group, entry), ...await venueWorkers(context, view, 6));
+      return nodes;
+    }
+    case BuildingType.Pavilion:
+      nodes.push(roadOr(context, view, STATE_Y, group, pavilionEntry(building)), ...await venueWorkers(context, view, 6));
+      nodes.push(...await showDays(context, group, 11, 12, building.jugglerShowDays, 182));
+      nodes.push(...await showDays(context, group, 13, 14, building.musicianShowDays, 197));
+      nodes.push(...await showDays(context, group, 15, 16, building.templeUpgrade, 212));
+      return nodes;
+    default:
+      return null;
+  }
+}
+
+/**
+ * The money buildings: mansions, palaces, tax collectors and the courthouse.
+ * @param {object} context game context
+ * @param {object} view window view
+ * @param {{group: number}} spec service spec
+ * @returns {Promise<object[]|null>} nodes, or null when the type is not one of them
+ */
+async function moneyPage(context, view, spec) {
+  const { building, type, heightBlocks } = view;
+  const city = view.state.city;
+  const group = spec.group;
+  const isMansion = type === BuildingType.PersonalMansion || type === BuildingType.FamilyMansion || type === BuildingType.DynastyMansion;
+  const isPalace = type === BuildingType.VillagePalaceUp || type === BuildingType.TownPalaceUp || type === BuildingType.CityPalace;
+  if (isMansion) {
+    const nodes = frameTitle(context, heightBlocks, group, type);
+    nodes.push(await moneyIcon(context), ...await moneyKept(context, view, 106, 2, 48, 47), description(context, view, 103, 143));
+    nodes.push(border(40, 61, 400, 25, false));
+    nodes.push(...await penLine(context, 44, 65, [
+      { text: gameText(context, 103, (city.rankClamped ?? 0) + 3) }, { number: city.salary ?? 0 }, { text: gameText(context, 103, 2) },
+    ], "Black"));
+    return nodes;
+  }
+  if (isPalace) {
+    const nodes = frameTitle(context, heightBlocks, group, type);
+    nodes.push(await moneyIcon(context), ...await moneyAndTax(context, view, 105, 32));
+    if (!hasRoad(building)) nodes.push(noRoadNode(context, STATE_Y));
+    nodes.push(...await workersNodes(context, view));
+    return nodes;
+  }
+  if (type === BuildingType.TaxCollector || type === BuildingType.TaxCollectorUp) {
+    const nodes = frameTitle(context, heightBlocks, group, 0);
+    nodes.push(await moneyIcon(context), ...await moneyAndTax(context, view, 106, 35));
+    const palace = view.state.buildings[city.palaceBuildingId];
+    const palaceShare = palace ? workerPercentage(palace, view.state.laborConfig?.laborersOf?.(palace.buildingType) ?? 0) : 0;
+    if (!hasRoad(building)) nodes.push(noRoadNode(context, STATE_Y));
+    else {
+      const entry = !city.palacePlaced ? 11 : palaceShare === 0 ? 12 : (building.numWorkers ?? 0) === 0 ? 10 : staffing(view, 5);
+      nodes.push(line(context, 106, entry, STAFFING_Y));
+    }
+    nodes.push(...await workersNodes(context, view));
+    return nodes;
+  }
+  if (type === BuildingType.Courthouse) {
+    const nodes = frameTitle(context, heightBlocks, group, 0);
+    nodes.push(...await moneyKept(context, view, 176, 9, 32, 43));
+    const y = 63;
+    if (!hasRoad(building)) nodes.push(noRoadNode(context, y));
+    else if ((building.numWorkers ?? 0) === 0) nodes.push(line(context, 176, 2, y));
+    else nodes.push(line(context, 176, building.walkerId ? 7 : 8, y), line(context, 176, 6 - staffing(view, 0), 83));
+    nodes.push(...await workersNodes(context, view), description(context, view, 176, DESCRIPTION_BOTTOM));
+    return nodes;
+  }
+  return null;
+}
 
 /**
  * Renders a service building from its spec.
@@ -50,24 +377,39 @@ const DESCRIPTION_ENTRY = 1;
  * @returns {Promise<object[]>} nodes
  */
 export async function renderService(context, view, spec) {
-  const { building, heightBlocks } = view;
+  const { building, heightBlocks, type } = view;
   view.helpId = spec.help || null;
+  const special = (await venuePage(context, view, spec)) ?? (await moneyPage(context, view, spec));
+  if (special) return special;
   const nodes = frameTitle(context, heightBlocks, spec.group, 0);
-  if (spec.group === SERVICE_SPECS.get(BuildingType.MissionPost).group) {
-    nodes.push(multiline(32, MISSION_Y, (WIDTH_BLOCKS - 4) * BLOCK,
-      [gameText(context, spec.group, DESCRIPTION_ENTRY)]));
+  const isMission = spec.group === SERVICE_SPECS.get(BuildingType.MissionPost).group;
+  if (isMission) {
+    nodes.push(line(context, spec.group, DESCRIPTION_ENTRY, MISSION_Y));
     return nodes;
   }
-  if (!hasRoad(building)) nodes.push(noRoadNode(context, STATE_Y));
-  else {
-    const entry = (building.numWorkers ?? 0) < 1 ? NO_WORKERS_ENTRY : WORKING_ENTRY;
-    nodes.push(multiline(32, STATE_Y, (WIDTH_BLOCKS - 4) * BLOCK, [gameText(context, spec.group, entry)]));
+  const native = [BuildingType.NativeHut, BuildingType.NativeMeeting, BuildingType.NativeCrops].includes(type);
+  if (native) return [...nodes, description(context, view, spec.group, 143)];
+  if (type === BuildingType.Conservatory || type === BuildingType.DanceSchool || type === BuildingType.JugglerSchool || spec.group === 78) {
+    nodes.push(roadOr(context, view, STATE_Y, spec.group, (building.numWorkers ?? 0) < 1 ? 7 : staffing(view, 2)));
+    nodes.push(...await workersNodes(context, view));
+    return nodes;
   }
+  if (type === BuildingType.PoliceStation || type === BuildingType.Firehouse || type === BuildingType.ArchitectPost) {
+    nodes.push(...walkerState(context, view, spec.group));
+    if (type === BuildingType.PoliceStation) {
+      const city = view.state.city;
+      nodes.push(text(32, 104, [`@${city.robberyCount ?? 0}${gameText(context, spec.group, 10)}`]));
+      nodes.push(text(32, 119, [`@${city.stolenAmountTotal ?? 0}${gameText(context, spec.group, 11)}`]));
+    }
+    nodes.push(...await workersNodes(context, view));
+    if (type === BuildingType.Firehouse) nodes.push(description(context, view, spec.group, DESCRIPTION_BOTTOM));
+    return nodes;
+  }
+  if (type === BuildingType.ScribalSchool || type === BuildingType.Library) nodes.push(...await stockLine(context, view, ResourceId.Papyrus));
+  if (type === BuildingType.Mortuary) nodes.push(...await stockLine(context, view, ResourceId.Linen));
+  const working = type === BuildingType.Mortuary && (building.storedAmount ?? 0) < 1 ? 4 : WORKING_ENTRY;
+  nodes.push(roadOr(context, view, STATE_Y, spec.group, (building.numWorkers ?? 0) < 1 ? NO_WORKERS_ENTRY : working));
   nodes.push(...await workersNodes(context, view));
-  if (spec.group === SERVICE_SPECS.get(BuildingType.Firehouse).group) {
-    nodes.push(multiline(32, heightBlocks * BLOCK - DESCRIPTION_BOTTOM, (WIDTH_BLOCKS - 4) * BLOCK,
-      [gameText(context, spec.group, DESCRIPTION_ENTRY)]));
-  }
   return nodes;
 }
 

@@ -70,6 +70,8 @@ html, body {
   position: fixed; inset: 0; overflow: hidden; background: #000;
   user-select: none; -webkit-user-select: none; touch-action: none;
 }
+/* The map owns every touch gesture (build drag, two-finger pan): the generic .screen rule must not hand it to the browser. */
+.screen.city-screen, .city-screen .map-canvas { touch-action: none; overscroll-behavior: none; }
 .city-screen .map-canvas {
   position: absolute; left: 0; top: 0; display: block;
   width: calc(100% - var(--map-sidebar, 186) * var(--px) * 1px); height: 100%;

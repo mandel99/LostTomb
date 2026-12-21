@@ -16,8 +16,9 @@ import { isUnitResource } from "../../advisors/pages/tradePage.js";
 import { el } from "../../dom.js";
 import { tagImageUrl } from "../../uiTextures.js";
 
-/** Terrain info kinds the window shows (TerrainInfoKind of BuildingInfoLive.h). */
-export const TerrainInfo = Object.freeze({ Woodland: 1, EmptyLand: 10 });
+import { TerrainInfo } from "../terrainKind.js";
+
+export { TerrainInfo };
 
 /** Text group of the terrain info titles and descriptions (InfoDrawTerrain uses group 70). */
 const TERRAIN_GROUP = 70;
@@ -304,7 +305,10 @@ export async function terrainPage(context, view) {
       formations: view.state?.formations ?? [], state: view.state, classicalNames: view.state?.classicalNames === true };
     nodes.push(...await walkerListNodes(context, walkers, selected, onSelect, ctx));
   }
-  nodes.push(multiline(DESCRIPTION_X, heightBlocks * BLOCK - DESCRIPTION_UP, (WIDTH_BLOCKS - 4) * BLOCK,
-    [gameText(context, TERRAIN_GROUP, terrainKind + DESCRIPTION_OFFSET)]));
+  /* The road and plaza windows have no description (InfoDrawTerrain). */
+  if (terrainKind !== TerrainInfo.Road && terrainKind !== TerrainInfo.Plaza) {
+    nodes.push(multiline(DESCRIPTION_X, heightBlocks * BLOCK - DESCRIPTION_UP, (WIDTH_BLOCKS - 4) * BLOCK,
+      [gameText(context, TERRAIN_GROUP, terrainKind + DESCRIPTION_OFFSET)]));
+  }
   return nodes;
 }

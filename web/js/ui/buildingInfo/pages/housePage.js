@@ -180,13 +180,13 @@ function inventoryIndex(resource) {
 
 /**
  * Stock of a house resource (HouseGood amount).
- * @param {object} building building record fields (marketStock)
+ * @param {object} building building record fields (houseInventory)
  * @param {number} resource ResourceId value
  * @returns {number} stock amount, 0 when the resource is not kept
  */
 function stockAmount(building, resource) {
   const index = inventoryIndex(resource);
-  return index >= 0 ? (building.marketStock?.[index] ?? 0) : 0;
+  return index >= 0 ? (building.houseInventory?.[index] ?? 0) : 0;
 }
 
 /**
@@ -225,7 +225,8 @@ async function goodsRows(context, building, foods) {
     for (let column = 0; column < resources.length; column++) {
       const x = column * GOOD_COLUMN;
       nodes.push(await resourceImage(context, resources[column], x + GOOD_ICON_X, y));
-      nodes.push(text(x + GOOD_AMOUNT_X, y, [stockAmount(building, resources[column])]));
+      /* UiTextDrawNumber: the blank prefix glyph, the digits and the employee suffix (a space). */
+      nodes.push(text(x + GOOD_AMOUNT_X, y, [`@${stockAmount(building, resources[column])} `]));
     }
   }
   return nodes;

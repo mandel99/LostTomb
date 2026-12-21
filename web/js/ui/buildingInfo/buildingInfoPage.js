@@ -50,7 +50,7 @@ export const WORKERS_PANEL_Y = 136;
 export const WORKERS_PANEL_BLOCKS = 4;
 
 /**
- * Amount with its number suffix: the value, a space and the text entry for singular or plural (InfoTextDrawAmount).
+ * Amount with its number suffix: the value, a space and the text entry for singular or plural; the number starts with the prefix glyph, a blank or the minus sign (InfoTextDrawAmount).
  * @param {object} context game context with texts
  * @param {number} value amount, negative values are written with a minus sign
  * @param {number} [entry] suffix entry, plural is entry + 1
@@ -59,8 +59,8 @@ export const WORKERS_PANEL_BLOCKS = 4;
 export function amountText(context, value, entry = AMOUNT_ENTRY) {
   const plural = value === 1 || value === -1 ? 0 : 1;
   const magnitude = Math.abs(value);
-  const sign = value < 0 ? "-" : "";
-  return `${sign}${magnitude} ${gameText(context, AMOUNT_GROUP, entry + plural)}`.trim();
+  const prefix = value < 0 ? "-" : " ";
+  return `${prefix}${magnitude} ${gameText(context, AMOUNT_GROUP, entry + plural)}`.trimEnd();
 }
 
 /**
@@ -207,5 +207,7 @@ export function resourceImage(context, resource, x, y) {
 export async function windowImageButton(context, spec, label, onclick) {
   const node = await tagImageButton(context, { tag: spec.tag, offset: spec.offset }, label, onclick);
   if (spec.tipImage) node.dataset.tipImage = String(spec.tipImage);
+  // The native draw puts the image's left edge at the record's x; the record's width is only the click area.
+  node.style.justifyContent = "flex-start";
   return place(node, spec.x, spec.y, spec.width, spec.height);
 }

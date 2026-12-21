@@ -4,11 +4,13 @@
  * the trade route, its amount, the months left, the stock in the treasury or the granary and whether the
  * empire has enough of it.
  */
-import { panel, innerPanel, border, sprite, text, multiline, gameText } from "../advisorPage.js";
-import { button, place } from "../../dom.js";
+import { panel, innerPanel, border, sprite, text, centred, multiline, gameText, penLine } from "../advisorPage.js";
+import { button, el, place } from "../../dom.js";
 import { messageBox } from "../../dialogs.js";
 import { askPopup, CommonText } from "../../popups.js";
-import { dispatchRows, giftCosts } from "../../../sim/requests.js";
+import { dispatchRows } from "../../../sim/requests.js";
+import { GameFont } from "../../gameFont.js";
+import { updateGiftCosts } from "../requestDialogs.js";
 
 /** Text groups: the page texts, the goods names, the month labels. */
 const TEXTS = 52;
@@ -70,12 +72,25 @@ const POPUP_RELIEF_FORCE = 14;
 const POPUP_NOT_ENOUGH = 8;
 /** Message popups of the request rows that cannot dispatch yet, by row status (native PoliticalRequestButton). */
 const REQUEST_MESSAGE_POPUPS = new Map([[-6, 98], [-5, 100], [-4, 10], [-3, 12], [-1, POPUP_NOT_ENOUGH]]);
-/** The gift buttons under the list. */
-const GIFT_TOP = 330;
-const GIFT_LEFT = 64;
-const GIFT_WIDTH = 150;
-const GIFT_HEIGHT = 28;
-const GIFT_STEP = 170;
+/** Controls panel under the list (AdvisorPoliticalControlsLive): geometry in window pixels and its text entries. */
+const CONTROLS = Object.freeze({
+  inner: { x: 64, y: 324, width: 32, height: 6 },
+  title: { x: 72, y: 338 },
+  savings: { x: 72, labelEnd: 80, y: 372 },
+  stolen: { x: 250, y: 372 },
+  donate: { x: 320, y: 352, width: 250, height: 20, labelY: 357 },
+  gift: { x: 320, y: 330, width: 250, height: 20, labelY: 335 },
+  salary: { x: 70, y: 393, width: 500, height: 20, labelX: 120, y: 398 },
+  noMansion: { x: 100, y: 398 },
+  hitDonate: { x: 320, y: 353, width: 250, height: 20 },
+  hitSalary: { x: 70, y: 393, width: 500, height: 20 },
+  hitGift: { x: 320, y: 332, width: 250, height: 20 },
+});
+/** Text entries of the controls (TEXTS group) and the player title group. */
+const ControlEntry = Object.freeze({ Savings: 1, Donate: 2, SalaryUnit: 3, SalaryRank: 4, GiftLabel: 49, NoMansion: 78, Stolen: 79 });
+const TITLE_GROUP = 32;
+/** Suffix of the savings number (suffixDebens). */
+const SAVINGS_SUFFIX = " Db";
 /** Status of a troop request whose land legions are ready (troopsRequestStatus in legionRequests.js). */
 const TROOPS_READY = -2;
 /** Status of a request with no row action (native requestNone). */
@@ -176,6 +191,61 @@ export async function requestRowClick(context, request, status, actions) {
 }
 
 /**
+ * Invisible click area over one of the controls rows that lights its border while hovered.
+ * @param {{x: number, y: number, width: number, height: number}} box rectangle in window pixels
+ * @param {string} label accessible name
+ * @param {Function} onclick handler run on click
+ * @param {HTMLElement} [frame] border drawn focused while the pointer is over the row
+ * @returns {HTMLElement} the placed button
+ */
+function controlsHit(box, label, onclick, frame) {
+  const node = el("button", { type: "button", class: "plain", "aria-label": label, onclick });
+  if (frame) {
+    node.addEventListener("pointerenter", () => frame.classList.add("focused"));
+    node.addEventListener("pointerleave", () => frame.classList.remove("focused"));
+  }
+  return place(node, box.x, box.y, box.width, box.height);
+}
+
+/**
+ * The controls panel under the request list (AdvisorPoliticalControlsLive): the player's title, the personal
+ * savings, the debens lost, the donate and gift rows and the salary row (or the missing-mansion hint).
+ * @param {object} context render context with the texts and fonts
+ * @param {object} city player record of the city state
+ * @param {{openDonate?: Function, openGift?: Function}} actions request actions of the advisor
+ * @returns {Promise<Array>} nodes placed in the advisor area
+ */
+async function politicalControls(context, city, actions) {
+  const t = (entry) => gameText(context, TEXTS, entry);
+  updateGiftCosts(city);
+  const nodes = [innerPanel(CONTROLS.inner.x, CONTROLS.inner.y, CONTROLS.inner.width, CONTROLS.inner.height)];
+  nodes.push(text(CONTROLS.title.x, CONTROLS.title.y, gameText(context, TITLE_GROUP, city.initialRank ?? 0), "Heading"));
+  const savingsLabel = t(ControlEntry.Savings);
+  nodes.push(text(CONTROLS.savings.x, CONTROLS.savings.y, savingsLabel, HEADING_FONT));
+  const labelPen = await context.fonts.penAdvance(savingsLabel, GameFont[HEADING_FONT]);
+  nodes.push(text(CONTROLS.savings.labelEnd + labelPen, CONTROLS.savings.y, `@${city.personalSavings ?? 0}${SAVINGS_SUFFIX}`, HEADING_FONT));
+  nodes.push(...await penLine(context, CONTROLS.stolen.x, CONTROLS.stolen.y, [
+    { number: city.festivalEventsCurrentYear ?? 0 }, { text: t(ControlEntry.Stolen) },
+  ], HEADING_FONT));
+  const donateFrame = border(CONTROLS.donate.x, CONTROLS.donate.y, CONTROLS.donate.width, CONTROLS.donate.height);
+  nodes.push(donateFrame, centred(CONTROLS.donate.x, CONTROLS.donate.labelY, CONTROLS.donate.width, t(ControlEntry.Donate), HEADING_FONT));
+  nodes.push(controlsHit(CONTROLS.hitDonate, t(ControlEntry.Donate), () => actions.openDonate?.(), donateFrame));
+  if (!city.mansionPlaced) {
+    nodes.push(text(CONTROLS.noMansion.x, CONTROLS.noMansion.y, t(ControlEntry.NoMansion), HEADING_FONT));
+  } else {
+    const salaryFrame = border(CONTROLS.salary.x, CONTROLS.salary.y, CONTROLS.salary.width, CONTROLS.salary.height);
+    nodes.push(salaryFrame, ...await penLine(context, CONTROLS.salary.labelX, CONTROLS.salary.y, [
+      { text: t(ControlEntry.SalaryRank + (city.rankClamped ?? 0)) }, { number: city.salary ?? 0 }, { text: t(ControlEntry.SalaryUnit) },
+    ], HEADING_FONT));
+    nodes.push(controlsHit(CONTROLS.hitSalary, t(ControlEntry.SalaryRank + (city.rankClamped ?? 0)), () => actions.openSalary?.(), salaryFrame));
+  }
+  const giftFrame = border(CONTROLS.gift.x, CONTROLS.gift.y, CONTROLS.gift.width, CONTROLS.gift.height);
+  nodes.push(giftFrame, centred(CONTROLS.gift.x, CONTROLS.gift.labelY, CONTROLS.gift.width, t(ControlEntry.GiftLabel), HEADING_FONT));
+  nodes.push(controlsHit(CONTROLS.hitGift, t(ControlEntry.GiftLabel), () => actions.openGift?.(), giftFrame));
+  return nodes;
+}
+
+/**
  * Draws the request page. `data.state.city` is the player record (kingdom rating, treasury, stored goods),
  * `data.requests` the request events and `data.monthsLeft(request)` the months until each is due.
  * @param {object} context render context with the texts and image lookups
@@ -223,9 +293,6 @@ export async function politicalPage(context, data) {
   if (rows.length === 0) {
     nodes.push(multiline(EMPTY_LEFT, EMPTY_TOP, EMPTY_WIDTH, t(Entry.NoRequests), HEADING_FONT));
   }
-  const savings = city.personalSavings ?? 0;
-  giftCosts(savings).forEach((cost, choice) => {
-    nodes.push(place(button(String(cost), () => actions.sendGift?.(choice), { disabled: cost > savings, className: "gift" }), GIFT_LEFT + choice * GIFT_STEP, GIFT_TOP, GIFT_WIDTH, GIFT_HEIGHT));
-  });
+  nodes.push(...await politicalControls(context, city, actions));
   return nodes;
 }

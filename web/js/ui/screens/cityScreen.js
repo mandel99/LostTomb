@@ -36,6 +36,7 @@ import { createAnimationSource } from "../../render/animationSource.js";
 import { parseScenarioFile, parseSaveGame, scenarioInfo } from "../../assets/saveFile.js";
 import { serializeLiveSaveGame } from "../../sim/saveGameWriter.js";
 import { cornerCell } from "../../render/cameraBounds.js";
+import { createMapGesture } from "../mapGesture.js";
 import { bookmarkSlotOfKey, bookmarkTile, setBookmark } from "../../sim/cityBookmarks.js";
 import { parseMissionPak } from "../../assets/missionPak.js";
 import {
@@ -118,8 +119,8 @@ function cityScale() {
  * Keeps the map canvas sized in game pixels and lets the player scroll it: dragging with a mouse button or a
  * finger, the arrow keys, and the minimap. Returns a function that redraws the view on the next frame.
  */
-/** A pointer that moves less than this many game pixels between press and release is a tap. */
-const TAP_DISTANCE = 6;
+/** Pointer height in screen pixels at the last press on the map (PositionWindow places info windows by it). */
+let pointerY = 0;
 
 /**
  * Runs a compass part of the city view: 0 faces north, 1 turns right, 2 turns left; then redraws.
@@ -134,21 +135,6 @@ function rotateCityView(map, part, redraw, refresh) {
   else map.rotateView(part === 1 ? 1 : -1);
   refresh();
   redraw();
-}
-
-/**
- * Centre of the active touch pointers, in client pixels.
- * @param {Map<number, {x: number, y: number}>} touches active touch pointers by pointer id
- * @returns {{x: number, y: number}} mean position of the pointers
- */
-function touchCentre(touches) {
-  let x = 0;
-  let y = 0;
-  for (const p of touches.values()) {
-    x += p.x;
-    y += p.y;
-  }
-  return { x: x / touches.size, y: y / touches.size };
 }
 
 /**
@@ -185,92 +171,38 @@ function startMapView(canvas, map, minimap, signal, tools = {}) {
     const scale = cityScale();
     return map.tileAt((event.clientX - rect.left) / scale, (event.clientY - rect.top) / scale);
   };
-  /** Forgets a touch pointer; when a two-finger pan ends, the view settles on the native cell grid. */
-  const endTouch = (id) => {
-    if (!touches.delete(id)) return;
-    if (touches.size < 2 && pan) {
-      pan = null;
-      map.settleView();
-      redraw();
+  const gesture = createMapGesture({ drawing: () => tools.drawing?.() === true });
+  /**
+   * Converts a pointer event for the gesture tracker: game pixels and the map tile under it.
+   * @param {PointerEvent} event the pointer event
+   * @returns {{id: number, type: string, button: number, x: number, y: number, tile: object|null}} tracker event
+   */
+  const gestureEvent = (event) => {
+    const scale = cityScale();
+    return { id: event.pointerId, type: event.pointerType, button: event.button, x: event.clientX / scale, y: event.clientY / scale, tile: tileOf(event) };
+  };
+  /**
+   * Carries out the actions of the gesture tracker on the map and the construction tools.
+   * @param {Array<object>} actions actions from the tracker
+   * @returns {void}
+   */
+  const run = (actions) => {
+    for (const a of actions) {
+      if (a.kind === "capture") canvas.setPointerCapture(a.id);
+      else if (a.kind === "scroll") {
+        map.scrollBy(a.dx, a.dy);
+        redraw();
+      } else if (a.kind === "hover") tools.hover?.(a.tile);
+      else tools[a.kind]?.(a.tile);
     }
   };
-  let drag = null;
-  /** Active touch pointers by id, and the centre of the last two-finger move (null with fewer than two). */
-  const touches = new Map();
-  let pan = null;
-  /** Pointer height in screen pixels at the last press (PositionWindow places info windows by it). */
-  let pointerY = 0;
   canvas.addEventListener("pointerdown", (event) => {
     pointerY = (event.clientY - canvas.getBoundingClientRect().top) / cityScale();
-    if (event.pointerType === "touch") {
-      touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (touches.size > 1) {
-        // A second finger turns the gesture into a pan: the first finger's tap or build is dropped.
-        if (drag?.building) tools.dragCancel?.();
-        drag = null;
-        pan = touchCentre(touches);
-        canvas.setPointerCapture(event.pointerId);
-        return;
-      }
-    }
-    if (event.button === 2) return;
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: 0, startTile: tileOf(event), building: false };
-    canvas.setPointerCapture(event.pointerId);
+    run(gesture.down(gestureEvent(event)));
   }, { signal });
-  canvas.addEventListener("pointermove", (event) => {
-    if (touches.has(event.pointerId)) {
-      touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (touches.size > 1) {
-        // Two fingers pan the map by the movement of their centre, continuously and clamped by the map view.
-        const centre = touchCentre(touches);
-        if (pan) {
-          const scale = cityScale();
-          map.scrollBy((pan.x - centre.x) / scale, (pan.y - centre.y) / scale);
-          redraw();
-        }
-        pan = centre;
-        return;
-      }
-    }
-    if (drag?.id !== event.pointerId) {
-      if (event.pointerType === "mouse") tools.hover?.(tileOf(event));
-      return;
-    }
-    const scale = cityScale();
-    const dx = (drag.x - event.clientX) / scale;
-    const dy = (drag.y - event.clientY) / scale;
-    drag.moved += Math.abs(dx) + Math.abs(dy);
-    // In the construction mode a drag builds along the path or over the area instead of scrolling the view.
-    if (tools.drawing?.()) {
-      drag.x = event.clientX;
-      drag.y = event.clientY;
-      if (drag.moved < TAP_DISTANCE) return;
-      if (!drag.building) {
-        drag.building = true;
-        tools.dragStart?.(drag.startTile);
-      }
-      tools.dragMove?.(tileOf(event));
-      return;
-    }
-    if (drag.moved < TAP_DISTANCE) return;
-    map.scrollBy(dx, dy);
-    drag.x = event.clientX;
-    drag.y = event.clientY;
-    redraw();
-  }, { signal });
-  canvas.addEventListener("pointerup", (event) => {
-    endTouch(event.pointerId);
-    if (drag?.id !== event.pointerId) return;
-    if (drag.building) tools.dragEnd?.(tileOf(event));
-    else if (drag.moved < TAP_DISTANCE) tools.tap?.(tileOf(event));
-    drag = null;
-  }, { signal });
-  canvas.addEventListener("pointercancel", (event) => {
-    endTouch(event.pointerId);
-    if (drag?.id !== event.pointerId) return;
-    if (drag.building) tools.dragCancel?.();
-    drag = null;
-  }, { signal });
+  canvas.addEventListener("pointermove", (event) => run(gesture.move(gestureEvent(event))), { signal });
+  canvas.addEventListener("pointerup", (event) => run(gesture.up(gestureEvent(event))), { signal });
+  canvas.addEventListener("pointercancel", (event) => run(gesture.cancel(gestureEvent(event))), { signal });
   // Right-click leaves the construction mode (the original's right button).
   canvas.addEventListener("contextmenu", (event) => {
     event.preventDefault();

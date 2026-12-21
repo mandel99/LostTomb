@@ -5,9 +5,10 @@
  */
 import { BuildingType, ResourceId } from "../../../sim/buildMenu.js";
 import {
-  BLOCK, WIDTH, WIDTH_BLOCKS, centred, innerPanel, panel, text, resourceImage, gameText, amountText, frameTitle,
+  BLOCK, WIDTH, WIDTH_BLOCKS, centred, innerPanel, multiline, panel, text, resourceImage, gameText, amountText, frameTitle,
   hasRoad, noRoadNode, employmentNodes,
 } from "../buildingInfoPage.js";
+import { border } from "../../advisors/advisorPage.js";
 import { el, place } from "../../dom.js";
 import { openSpecialOrders } from "../storageOrdersWindow.js";
 
@@ -27,6 +28,8 @@ export const GranaryText = Object.freeze({ Group: 98, Storing: 2, SpaceFor: 3, S
 const UNITS_ENTRY = 16;
 const CART_GROUP = 99;
 const CART_MESSAGE = 15;
+/** The walker message is drawn in the green font, as wide as the window less 4 blocks (WalkerText). */
+const CART_TEXT_TRIM_BLOCKS = 4;
 /** Resource name group (group 23) and the food range stored in granaries (Grain to ResourceFoodEnd, exclusive). */
 const RESOURCE_NAME_GROUP = 23;
 const FOOD_FIRST = ResourceId.Grain;
@@ -59,7 +62,7 @@ const CART_Y = 200;
 /** Storage yard text group 99 entry 2 is the "Special orders" button label. */
 const ORDERS_TEXT_GROUP = 99;
 const ORDERS_TEXT_ENTRY = 2;
-const SPECIAL_ORDERS = Object.freeze({ x: 100, up: 34, width: 270, height: 18 });
+const SPECIAL_ORDERS = Object.freeze({ x: 100, up: 34, height: 20, widthTrimBlocks: 12, labelX: 80, labelUp: 30, labelTrimBlocks: 10 });
 
 /**
  * True for the granary types (their window has the granary page and the window class of height 18).
@@ -120,17 +123,24 @@ export function storageHeightBlocks(rowCount) {
 }
 
 /**
- * Special orders button at the bottom of a storage window; it opens the orders window of the building.
+ * Special orders button at the bottom of a storage window (StorageOrderForeground.c DrawOrdersButton): a button border
+ * 100 pixels in, 34 above the window bottom, (window width - 12 blocks) wide and 20 high, with the label centred over
+ * a (window width - 10 blocks) wide box 30 above the bottom. The button opens the orders window of the building.
  * @param {object} context game context
  * @param {{state: object, buildingId: number, heightBlocks: number}} view window view
  * @param {number} group text group of the button label
  * @param {number} entry text entry of the button label
- * @returns {HTMLElement} the placed button
+ * @returns {HTMLElement[]} the border, the label and the click area
  */
 function specialOrdersButton(context, view, group, entry) {
-  const button = el("button", { type: "button", class: "label" }, gameText(context, group, entry));
-  button.addEventListener("click", () => openSpecialOrders(context, view.state, view.buildingId));
-  return place(button, SPECIAL_ORDERS.x, view.heightBlocks * BLOCK - SPECIAL_ORDERS.up, SPECIAL_ORDERS.width, SPECIAL_ORDERS.height);
+  const bottom = view.heightBlocks * BLOCK;
+  const frame = border(SPECIAL_ORDERS.x, bottom - SPECIAL_ORDERS.up, (WIDTH_BLOCKS - SPECIAL_ORDERS.widthTrimBlocks) * BLOCK, SPECIAL_ORDERS.height);
+  const label = centred(SPECIAL_ORDERS.labelX, bottom - SPECIAL_ORDERS.labelUp, (WIDTH_BLOCKS - SPECIAL_ORDERS.labelTrimBlocks) * BLOCK, [gameText(context, group, entry)]);
+  const hit = el("button", { type: "button", class: "image-button", "aria-label": gameText(context, group, entry) });
+  hit.addEventListener("click", () => openSpecialOrders(context, view.state, view.buildingId));
+  hit.addEventListener("pointerenter", () => frame.classList.add("focused"));
+  hit.addEventListener("pointerleave", () => frame.classList.remove("focused"));
+  return [frame, label, place(hit, SPECIAL_ORDERS.x, bottom - SPECIAL_ORDERS.up, (WIDTH_BLOCKS - SPECIAL_ORDERS.widthTrimBlocks) * BLOCK, SPECIAL_ORDERS.height)];
 }
 
 /**
@@ -156,15 +166,15 @@ export async function granaryPage(context, view) {
       const x = FOOD_X[index < 2 ? 0 : 1];
       const y = index % 2 === 0 ? FOOD_Y : FOOD_Y + FOOD_ROW_STEP;
       nodes.push(await resourceImage(context, foods[index].resource, x, y));
-      nodes.push(text(x + 34, y + 7, [foods[index].amount, " ", gameText(context, RESOURCE_NAME_GROUP, foods[index].resource)]));
+      nodes.push(text(x + 34, y + 7, [`@${foods[index].amount}  `, gameText(context, RESOURCE_NAME_GROUP, foods[index].resource)]));
     }
   }
   nodes.push(innerPanel(INNER_X, WORKERS_Y, INNER_WIDTH, WORKERS_BLOCKS));
   nodes.push(...await employmentNodes(context, WORKERS_Y, building, view.laborers ?? 0, view.cityPopulation ?? 0, false));
   if ((building.numWorkers ?? 0) > 0 && !((building.walkerId ?? 0) > 0)) {
-    nodes.push(text(32, CART_Y, [gameText(context, CART_GROUP, CART_MESSAGE)]));
+    nodes.push(multiline(32, CART_Y, (WIDTH_BLOCKS - CART_TEXT_TRIM_BLOCKS) * BLOCK, [gameText(context, CART_GROUP, CART_MESSAGE)], "Green"));
   }
-  nodes.push(specialOrdersButton(context, view, GranaryText.Group, GranaryText.SpecialOrders));
+  nodes.push(...specialOrdersButton(context, view, GranaryText.Group, GranaryText.SpecialOrders));
   return nodes;
 }
 
@@ -181,7 +191,7 @@ export async function storagePage(context, view) {
   const nodes = [panel(0, 0, WIDTH_BLOCKS, heightBlocks), centred(0, TITLE_Y, WIDTH, [gameText(context, group, 0)], "Title")];
   const rows = storedRows(building);
   nodes.push(innerPanel(INNER_X, ROW_TOP - 4, INNER_WIDTH, Math.ceil((rows.length * 4) / 3)));
-  nodes.push(specialOrdersButton(context, view, ORDERS_TEXT_GROUP, ORDERS_TEXT_ENTRY));
+  nodes.push(...specialOrdersButton(context, view, ORDERS_TEXT_GROUP, ORDERS_TEXT_ENTRY));
   for (let index = 0; index < rows.length; index++) {
     const row = rows[index];
     const y = ROW_TOP + index * ROW_STEP;

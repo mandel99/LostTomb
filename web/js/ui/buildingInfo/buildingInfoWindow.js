@@ -7,10 +7,11 @@
 import { nativeWindow } from "../dialogs.js";
 import { el, place } from "../dom.js";
 import { findRoadAccess } from "../../sim/walkerSpawn.js";
-import { TERRAIN_TREE } from "../../sim/constructionRequirements.js";
 import { gridIndex } from "../../render/cityGeometry.js";
 import { BuildingKind, HeightBlocks, buildingKind, windowHeightBlocks } from "./buildingKinds.js";
 import { BLOCK, ImageTag, HelpCloseOffset, windowImageButton } from "./buildingInfoPage.js";
+import { advisorButtonNodes } from "./advisorButtons.js";
+import { openAdvisors } from "../advisors/advisorWindow.js";
 import { housePage } from "./pages/housePage.js";
 import { servicePage } from "./pages/servicePage.js";
 import { industryPage } from "./pages/industryPage.js";
@@ -19,6 +20,7 @@ import { monumentsPage } from "./pages/monumentsPage.js";
 import { genericPage } from "./pages/genericPage.js";
 import { templePage } from "./pages/templePage.js";
 import { terrainPage, TerrainInfo } from "./pages/terrainPage.js";
+import { terrainKindOf, TERRAIN_KEEP } from "./terrainKind.js";
 import { warshipPage } from "./pages/warshipPage.js";
 import { walkersOnTile, WARSHIP_WINDOW_BLOCKS } from "./walkerInfo.js";
 import { walkerSpeechPath } from "./walkerPhrase.js";
@@ -145,12 +147,17 @@ async function showWindow(context, view, page, placement) {
     "Help", () => context.showHelp?.(view.helpId));
   const closeButton = await windowImageButton(context, { tag: ImageTag.HelpClose, offset: HelpCloseOffset.Close, tipImage: CLOSE_TIP_IMAGE, ...helpAt(buttonY, CLOSE_BUTTON) },
     "Close", () => close?.(true));
+  /* The advisor buttons of a building; a click closes the window and opens that advisor. */
+  const advisorButtons = await advisorButtonNodes(context, view, buttonY, (advisor) => {
+    close?.(true);
+    void openAdvisors(context, { state: view.state, info: view.info, parsed: view.parsed }, advisor);
+  });
   document.addEventListener("keydown", onKey, true);
   try {
     await nativeWindow((again, done) => {
       close = done;
       redrawWindow = again;
-      return [windowBody([...nodes, help, closeButton], origin)];
+      return [windowBody([...nodes, help, closeButton, ...advisorButtons], origin)];
     }, null, "city-window building-info-window");
   } finally {
     document.removeEventListener("keydown", onKey, true);
@@ -186,6 +193,17 @@ export async function openBuildingInfo(context, data, buildingId, placement = {}
 }
 
 /**
+ * First little-endian dword of a parsed save section (the entry and exit flag tiles).
+ * @param {{sections?: object}|null|undefined} parsed parsed save
+ * @param {string} name section name
+ * @returns {number|undefined} the dword, or undefined when the section is missing
+ */
+function sectionDword(parsed, name) {
+  const bytes = parsed?.sections?.[name]?.data;
+  return bytes && bytes.byteLength >= 4 ? new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0, true) : undefined;
+}
+
+/**
  * Opens the terrain info window of an empty tile (InfoDrawTerrain): trees and woodland, or empty land.
  * Resolves when the window is closed.
  * @param {object} context game context
@@ -203,13 +221,18 @@ export async function openTerrainInfo(context, data, tile, placement = {}) {
   }
   const road = hasRoadAccessAt(data.state, { x: tile.x, y: tile.y, size: 1 });
   /* The clicked tile is a grid tile (cityScreen), so its grid index needs no map origin. */
-  const terrain = data.state.grids?.terrain?.[gridIndex(tile.x, tile.y)] ?? 0;
+  const index = gridIndex(tile.x, tile.y);
+  const terrainKind = data.state.grids?.terrain
+    ? terrainKindOf(data.state.grids, index, { entryTile: sectionDword(data.parsed, "entryTile"), exitTile: sectionDword(data.parsed, "exitTile") })
+    : TerrainInfo.EmptyLand;
+  /* A tile that keeps the previous kind opens no window (native -1). */
+  if (terrainKind === TERRAIN_KEEP) return null;
   const view = {
     building: { x: tile.x, y: tile.y, size: 1, hasRoadAccess: road ? 1 : 0, numWorkers: 0, housesCovered: 0 },
     buildingId: -1, type: null, state: data.state, info: data.info, parsed: data.parsed, laborers: 0,
     cityPopulation: data.state.city?.population ?? 0, allocated: false, helpId: null,
     heightBlocks: HeightBlocks.Default,
-    terrainKind: (terrain & TERRAIN_TREE) !== 0 ? TerrainInfo.Woodland : TerrainInfo.EmptyLand,
+    terrainKind,
     walkers,
     climate: data.info?.climate ?? 0,
     orientation: placement.orientation ?? 0,

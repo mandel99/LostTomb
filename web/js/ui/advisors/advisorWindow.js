@@ -20,7 +20,8 @@ import { populationPage } from "./pages/populationPage.js";
 import { healthPage } from "./pages/healthPage.js";
 import { educationPage } from "./pages/educationPage.js";
 import { entertainmentPage } from "./pages/entertainmentPage.js";
-import { dispatchRequest, sendGift } from "../../sim/requests.js";
+import { dispatchRequest, sendGift, donate, advanceGiftNames } from "../../sim/requests.js";
+import { donatePage, giftPage, updateGiftCosts, DONATION_AMOUNTS } from "./requestDialogs.js";
 import { legionReturnToFort } from "../../sim/legionRoute.js";
 import { openFestivalWindow } from "../festivalWindow.js";
 import { openLaborPriority, setLaborPriority, changeWageRate } from "../../sim/laborActions.js";
@@ -157,8 +158,55 @@ export async function openAdvisors(context, data, advisor) {
   data.requestActions ??= {
     /** Dispatches the goods or money of one kingdom request, then redraws the page. */
     dispatch: (id) => { dispatchRequest(data.state ?? {}, id); void show(); },
-    /** Sends a gift of the chosen size to the kingdom, then redraws the page. */
-    sendGift: (choice) => { sendGift(data.state ?? {}, choice); void show(); },
+    /** Opens the donate window (RequestOpenDonate): the amount is kept within the savings. */
+    openDonate: () => {
+      const city = data.state?.city ?? {};
+      city.donationAmount = Math.min(city.donationAmount ?? 0, city.personalSavings ?? 0);
+      data.requestDialog = "donate";
+      void show();
+    },
+    /** Opens the gift window (RequestOpenGift): a gift the savings cannot pay is replaced by the next smaller one. */
+    openGift: () => {
+      const city = data.state?.city ?? {};
+      const costs = updateGiftCosts(city);
+      if (city.giftChoice === 2 && costs[2] > city.personalSavings) city.giftChoice = 1;
+      if (city.giftChoice === 1 && costs[1] > city.personalSavings) city.giftChoice = 0;
+      data.requestDialog = "gift";
+      void show();
+    },
+    /** Sets the donation to one of the five amounts, within the savings (RequestDonationAmount). */
+    setDonationAmount: (index) => {
+      const city = data.state?.city ?? {};
+      city.donationAmount = Math.max(0, Math.min(DONATION_AMOUNTS[index], city.personalSavings ?? 0));
+      void show();
+    },
+    /** Changes the donation by one arrow step, within the savings (RequestDonationStep). */
+    stepDonation: (step) => {
+      const city = data.state?.city ?? {};
+      city.donationAmount = Math.max(0, Math.min((city.donationAmount ?? 0) + step, city.personalSavings ?? 0));
+      void show();
+    },
+    /** Gives the chosen donation to the treasury and returns to the request page (RequestDonate). */
+    donate: () => { donate(data.state ?? {}, data.state?.city?.donationAmount ?? 0); data.requestDialog = null; void show(); },
+    /** Chooses a gift size when the savings can pay it (RequestSelectGift). */
+    selectGift: (choice) => {
+      const city = data.state?.city ?? {};
+      if (city.giftCost[choice] > city.personalSavings) return;
+      city.giftChoice = choice;
+      void show();
+    },
+    /** Sends a gift of the chosen size to the kingdom, then returns to the request page (RequestSendGift). */
+    sendGift: (choice) => {
+      const city = data.state?.city ?? {};
+      if (sendGift(data.state ?? {}, choice)) {
+        const names = advanceGiftNames(Array.from(city.giftNameIndex), choice);
+        names.forEach((name, index) => { city.giftNameIndex[index] = name; });
+      }
+      data.requestDialog = null;
+      void show();
+    },
+    /** Leaves the donate or gift window for the request page (RequestDialogBack). */
+    closeDialog: () => { data.requestDialog = null; void show(); },
   };
   data.laborActions ??= {
     /** Opens the priority popup of a sector (native LaborAdvisorOpenPriority), then redraws the page. */
@@ -186,9 +234,11 @@ export async function openAdvisors(context, data, advisor) {
       return tabButton(context, tab, state, pick);
     }));
     tabs.forEach((tab, index) => { tab.dataset.tipImage = String(TipImage.FirstTab + index); });
-    const page = ADVISOR_PAGES[current];
+    /* The donate and gift windows replace the request page and the help button (RequestDialogFrame). */
+    const dialog = current === Advisor.Political && data.requestDialog ? (data.requestDialog === "donate" ? donatePage : giftPage) : null;
+    const page = dialog ?? ADVISOR_PAGES[current];
     const pageNodes = page ? (await Promise.all([await page(context, data)].flat(Infinity))).flat(Infinity) : [];
-    const help = await helpButton(context, data, current, pagePanelHeight(pageNodes));
+    const help = dialog ? null : await helpButton(context, data, current, pagePanelHeight(pageNodes));
     nodes = [
       place(el("img", { alt: "", class: "advisor-sprite", src: background ?? "", "data-tip-advisor": current }),
         -(SCREEN_WIDTH - AREA_WIDTH) / 2, -(SCREEN_HEIGHT - AREA_HEIGHT) / 2),
@@ -202,6 +252,7 @@ export async function openAdvisors(context, data, advisor) {
 
   /** Switches to another advisor, or closes the window for the city button. */
   function pick(next) {
+    if (data.requestDialog) return;
     if (next === Advisor.None) return close?.();
     if (next === current) return;
     current = next;
@@ -209,10 +260,20 @@ export async function openAdvisors(context, data, advisor) {
     void show();
   }
 
+  /* A right-click inside the donate or gift window returns to the request page instead of closing the advisors. */
+  const onContextMenu = (event) => {
+    if (!data.requestDialog || !event.target.closest?.(".advisors-window")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    data.requestDialog = null;
+    void show();
+  };
+  document.addEventListener("contextmenu", onContextMenu, true);
+  data.requestDialog = null;
   await show();
   return nativeWindow((again, done) => {
     redraw = again;
     close = done;
     return nodes;
-  }, null, "city-window advisors-window");
+  }, null, "city-window advisors-window").finally(() => document.removeEventListener("contextmenu", onContextMenu, true));
 }

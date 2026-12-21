@@ -48,8 +48,8 @@ test("house crime entry is the first threshold reached, else thieves", () => {
 });
 
 test("amount text uses the plural entry except for one", () => {
-  assert.equal(amountText(context, 1), "1 8/10");
-  assert.equal(amountText(context, 5), "5 8/11");
+  assert.equal(amountText(context, 1), " 1 8/10");
+  assert.equal(amountText(context, 5), " 5 8/11");
   assert.equal(amountText(context, -3), "-3 8/11");
 });
 
